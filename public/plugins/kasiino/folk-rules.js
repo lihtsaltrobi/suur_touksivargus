@@ -80,7 +80,7 @@ export function whereIs(q,t,o){
 // ---- The staff: who stands where. role: the words they have.
 const man=(x,z,a,role,look,more={})=>({x,z,a,role,look,y:0,...more})
 export const staff=[
-  man(-2.35,25.4,-2.5,'valvur',0),man(-L.foyer.X-.95,L.foyer.desk.z+.55,-R,'garderoob',1),man(L.foyer.X+.95,L.foyer.desk.z-.93,R,'kassa',2),man(L.cash.x,L.Z+.62,0,'kassa',5),
+  man(-2.35,25.4,-2.5,'valvur',0),man(-L.foyer.X-.95,L.foyer.desk.z+.55,-R,'garderoob',1),man(L.foyer.X+.95,L.foyer.desk.z-.93,R,'kassa',2),man(L.cash.x,L.Z+.62,0,'kassa',5,{zone:'saal'}),
   ...L.roulette.map((t,i)=>man(rouletteDealer(t).x,rouletteDealer(t).z,rouletteDealer(t).a,'rulett',3+i*4)),...L.jack.map((t,i)=>man(jackDealer(t).x,jackDealer(t).z,jackDealer(t).a,'blackjack',4+i*3)),
   ...L.poker.tables.map((t,i)=>man(pokerDealer(t).x,pokerDealer(t).z,pokerDealer(t).a,'pokker',6+i*5)),
   ...[-.75,.85].map((b,i)=>man(Math.sin(b)*2.62,Math.cos(b)*2.62,b+Math.PI,'baar',8+i*3))

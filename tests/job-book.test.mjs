@@ -26,8 +26,8 @@ test('every kind of pay is a job in the book or listed as left out: a new paid j
   }
   for(const [why,at] of used)assert.ok(known.has(why),'pay for "'+why+'" ('+at+') is not in public/job-list.js (earns) nor in exempt of job-registry.js; see docs/jobs.md')
   for(const why of Object.keys(caps))assert.ok(known.has(why),'earn-rules.js "'+why+'" is not in the book nor in exempt')
-  // Pay without a reason at the call: these files are covered (desk, the friends' app, the games' own names).
-  assert.deepEqual([...new Set(blind)].sort(),['server/desk.mjs','server/friends.mjs','server/minigames.mjs'])
+  // Pay without a reason at the call: these files are covered (desk, the friends' app, the games' own names, the casino's two).
+  assert.deepEqual([...new Set(blind)].sort(),['server/casino-chips.mjs','server/desk.mjs','server/friends.mjs','server/minigames.mjs'])
   assert.ok(used.size>30)
 })
 test('no reason is both a job and left out, and none is stale',()=>{

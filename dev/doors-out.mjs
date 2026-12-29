@@ -81,7 +81,6 @@ async function check(page,[name,how]){
       row.ok=out;if(!out)fail('its own doorway does not let out '+JSON.stringify(at));return
     }
     if(!s.ways.length)return fail('no door')
-    if(name==='poker')await page.evaluate(()=>{g.p.a=Math.atan2(-g.p.x,-g.p.z)+Math.PI}) // stands up by walking away
     const d=s.ways.reduce((b,q)=>!b||Math.hypot(q.x-s.x,q.z-s.z)<Math.hypot(b.x-s.x,b.z-s.z)?q:b,null)
     if(o.shots){await page.evaluate(d=>{window.__was=[g.p.x,g.p.z];g.w.warp(d.x+Math.sin(d.a)*3.4,d.z+Math.cos(d.a)*3.4,Math.atan2(Math.sin(d.a),Math.cos(d.a)))},d);await sleep(700);await page.screenshot({path:o.shots+'/'+name+'.png'});await page.evaluate(()=>{[g.p.x,g.p.z]=__was})}
     if(Math.hypot(d.x-s.x,d.z-s.z)>7)await page.evaluate(d=>g.w.warp(d.x+Math.sin(d.a)*3,d.z+Math.cos(d.a)*3,Math.atan2(Math.sin(d.a),Math.cos(d.a))),d)

@@ -13,7 +13,7 @@ import {validLayout,catalog} from '../public/plugins/home/layout.js'
 import {validate,types,places,plan} from '../public/events-rules.js'
 import {syncedPet,moods} from '../public/pet-rules.js'
 import {scoreRound} from '../public/math-rules.js'
-import {empty,sit,start,shuffle} from '../public/plugins/poker/rules.js'
+import {empty,sit,start,shuffle,validTable} from '../public/plugins/kasiino/pokker/rules.js'
 import {validWealth} from '../public/bank-rules.js'
 import {appearance} from '../public/appearance.js'
 import {hitchOf} from '../public/hitch-rules.js'
@@ -82,7 +82,7 @@ function* packets(){
     if(f==='change')for(const h of hostile){yield {pos:pos(),change:{},seq:h,rev:0};yield {pos:pos(),change:{},seq:1,rev:h}}
   }
   // The snapshot's room picks which room state change validates.
-  for(const room of ['arena','horse','poker'])for(const h of hostile)yield {pos:pos('Fuzz',room),change:{g:h,scores:h,teams:h,turn:h,attempt:h,challenge:h,end:1},seq:1,rev:0}
+  for(const room of ['arena','horse','kasiino'])for(const h of hostile)yield {pos:pos('Fuzz',room),change:{g:h,scores:h,teams:h,turn:h,attempt:h,challenge:h,end:1},seq:1,rev:0}
   for(const h of hostile)yield h // the whole packet
 }
 
@@ -148,7 +148,7 @@ test('the validators behind those fields never throw on hostile values',()=>{
     ['event here',{type:types[0].id,title:'Pidu',place:'here',at:now+60000,len:plan.lens[0]},v=>validate(v,now,here)],
     ['pet',{k:'dog',b:2,n:'Muki',m:Object.keys(moods)[0],x:11,y:0,z:30,a:0,e:'sit',s:1},v=>syncedPet(v,here)],
     ['math',[[1,500],[2,1000]],v=>scoreRound(1,v,5000)],
-    ['poker',{g},v=>validState('poker',{...v})],
+    ['poker',g,v=>validTable(v)],
     ['city',{crate0:{x:1,y:1,z:1},'jar:ootesaal':{x:1,z:1,sum:5},heli:{x:1,y:1,z:1,a:0,owner:1},
       'ride:a':{id:'a',type:'Car',x:1,z:1,a:0,sank:0,turbo:true,wear:1,tyres:1,color:1,charge:.5,parked:1}},v=>validState('city',{...v})],
     ['arena',{scores:[1,2],teams:{a:0},end:1,round:1},v=>validState('arena',{...v})],

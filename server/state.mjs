@@ -3,7 +3,6 @@ import {validTyres} from '../public/tyres.js'
 import {validCrush} from '../public/crush-rules.js'
 import {validGlass,validLamps} from '../public/glass-rules.js'
 import {weapons,drone,grenade as bomb} from '../public/weapons.js'
-import {validTable} from '../public/plugins/poker/rules.js'
 import {validCraft} from '../public/heli-rules.js'
 import {validCraft as validOwn} from '../public/autod-rules.js' // B2069
 import {validDeck} from '../public/ferry-rules.js'
@@ -113,8 +112,8 @@ export function validState(room,v){
   if(room==='horse')return Number.isSafeInteger(v.turn)&&(!v.challenge||v.attempt)&&
     (!v.attempt||point(v.attempt)&&[v.attempt.X,v.attempt.Z,v.attempt.t,v.attempt.by].every(Number.isFinite))&&
     (!v.scores||Object.values(v.scores).every(Number.isSafeInteger))
-  // Poker: one table under g, every field whitelisted and typed (rules.js), since the table HUD shows it to everyone seated.
-  if(room==='poker')return Object.keys(v).every(k=>k==='g')&&(v.g===undefined||validTable(v.g))
+  // B2070: the casino's tables are the server's own (casino-tables.mjs): no page writes that room.
+  if(room==='kasiino')return Object.keys(v).length===0
   return true
 }
 // B906: who took which pickup. The server is single-threaded, so the first

@@ -1,0 +1,47 @@
+// B2070: the casino's money in one place (docs/casino.md, "The base"): every limit, the chips one sees, the words when a limit is reached.
+// Pure, for the server (casino-chips.mjs, casino-tables.mjs), the page (plugins/kasiino) and the tests. A chip of 1 is 1 euro of the game's
+// money, never more or less, and there is no fee; nothing here has anything to do with real money.
+export const limits={
+  // One bet in a game against the house, in chips; a place on the cloth never holds more than max from one player.
+  bet:{rulett:{min:1,max:200},blackjack:{min:5,max:200},automaat:{min:1,max:50},onneratas:{min:5,max:50},other:{min:1,max:100}},
+  // What one may lose in a day of the calendar, all games together: a share of what one has that morning, within these bounds.
+  loss:{share:.5,least:200,most:1000},
+  change:2000,       // the most in one exchange at the cashier
+  hold:1e6,          // the most chips one player may have
+  // What the cashier changes back beyond the player's own paid-in money (earn-rules.js caps): won from the house, and won from other
+  // players. each: at once, hour: what comes back in an hour. The rest stays the player's chips.
+  won:{each:2000,hour:2000},mates:{each:300,hour:300}
+}
+export const betOf=kind=>limits.bet[kind]||limits.bet.other
+export const lossOf=wealth=>Math.max(limits.loss.least,Math.min(limits.loss.most,Math.floor((wealth||0)*limits.loss.share)))
+// The chips: value, colour, the edge's stripes, the name of the colour.
+export const chips=[[1000,0xf0b54a,0x55311c,'kuldne'],[500,0x6b3fa0,0xffffff,'lilla'],[100,0x1b1b22,0xffffff,'must'],[25,0x1f8a4c,0xffffff,'roheline'],[5,0xc4242c,0xffffff,'punane'],[1,0xf4ecdc,0x3a5a8a,'valge']]
+  .map(([n,colour,edge,name])=>({n,colour,edge,name}))
+// n as the fewest chips, largest first: [[value, how many]…]. most: no more chips than that (a picture of a pile), the smallest left out.
+export function stackOf(n,most=Infinity){
+  const out=[];let left=Math.max(0,Math.floor(n)||0),room=most
+  for(const c of chips){const k=Math.min(room,Math.floor(left/c.n));if(k){out.push([c.n,k]);left-=k*c.n;room-=k}}
+  return out
+}
+// The same as single chips, largest first, with the largest changed into smaller ones till there are about `least` of them: how a pile lies.
+export function pileOf(n,least=6){
+  const list=stackOf(n).flatMap(([v,k])=>Array(Math.min(k,40)).fill(v)),values=chips.map(c=>c.n)
+  while(list.length&&list.length<least){const i=list.findIndex(v=>v>1);if(i<0)break;const v=list[i],w=values[values.indexOf(v)+1];list.splice(i,1,...Array(Math.floor(v/w)).fill(w));list.sort((a,b)=>b-a)}
+  return list
+}
+// The amounts the cashier offers of `have`: round ones, then all of it.
+export function amounts(have,most=limits.change){
+  const top=Math.min(Math.max(0,Math.floor(have)||0),most),list=[10,20,50,100,200,500,1000,2000].filter(n=>n<top)
+  return top?[...list,top]:[]
+}
+const eur=n=>Math.floor(n)+' €'
+// What is said when something is refused (why: the server's word), short and kind. me: the player's account as the server sent it.
+export function words(why,me){
+  return {
+    day:'Tänaseks on mängitud. Päevas võib kaotada kuni '+eur(me?.most??limits.loss.least)+' ja see piir on käes. Homme alustad uuelt lehelt.',
+    chips:'Žetoone ei jätku. Kassa on fuajees.',short:'Raha ei jätku.',most:'Korraga vahetan kuni '+eur(limits.change)+'.',hold:'Nii palju žetoone ei mahu enam sinu kasti.',
+    cap:'Rohkem võiduraha ma praegu välja anda ei saa. Ülejäänud žetoonid jäävad sulle, tule tunni pärast tagasi.',
+    account:'Sul ei ole pangakontot. Võta sularahas.',seated:'Istud juba ühes lauas.',full:'Laud on täis.',seat:'See koht on võetud.',room:'Tule laua juurde.',turn:'Pole sinu kord.',
+    late:'Laud ei vasta. Proovi uuesti.',shut:'Panuseid enam vastu ei võeta.',bet:'Sellist panust teha ei saa.',min:'Panus on väiksem kui lauas lubatud.',max:'Nii suurt panust see laud ei võta.'
+  }[why]||'Praegu ei saa. Proovi uuesti.'
+}

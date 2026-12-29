@@ -16,6 +16,7 @@ export function enter(w){
 }
 export const tick=dt=>life?life.tick(dt):manifest.name
 export const view=camera=>life?.view(camera)||false
+export const key=code=>{life?.key(code)}
 export const floor=(x,z,y)=>life?.floor(x,z,y)??floorAt(x,z,y)
 export const arm=(...at)=>life?.arm(...at)??Infinity
 export const exit=()=>life?.exit()

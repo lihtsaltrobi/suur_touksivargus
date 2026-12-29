@@ -276,7 +276,7 @@ test('race on: a forged racers count cannot drop the rivals; shadow compares the
 
 test('the pages drop their own prize when the server pays it, and say games:1',()=>{
   const net=read('public/net.js')
-  assert.match(net,/poker:1,games:1\}/)
+  assert.match(net,/games:1\}/)
   assert.match(net,/net\.games=new Set\(m\.games\.on\)/)
   for(const [g,n] of [['duel',1],['arena',1],['ctf',2],['race',1]]){
     const page=read('public/plugins/'+g+'/index.js')

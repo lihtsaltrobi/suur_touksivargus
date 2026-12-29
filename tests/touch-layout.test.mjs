@@ -46,7 +46,7 @@ test('chips show only what you have or need now',()=>{
   const all=layout({...base,fists:false,grenades:2,drone:true,empty:true,snack:true,skip:true}).chips.map(c=>c.id)
   assert.deepEqual(all,['skip','weapon','grenade','drone','ammo','snack'])
   assert.deepEqual(layout({...base,room:'blocks',fists:false}).chips.map(c=>c.key),['KeyF','KeyE'],'room keys, and no weapon chip in a room')
-  assert.deepEqual(layout({...base,room:'poker'}).chips,[])
+  assert.deepEqual(layout({...base,room:'kasiino'}).chips,[])
   assert.equal(keyCode('Shift'),'ShiftLeft','the helicopter prompt key lowers it')
 })
 
@@ -89,7 +89,7 @@ test('on skis: a big jump and two grabs, the stick does the rest (B1887)',()=>{
 test('every action the old phone layout reached is still reachable (buttons, chips, held Löö or the ☰ menu)',()=>{
   const states=[]
   for(const mode of ['foot','drive','seat','drone','craft','boat'])for(const fists of [true,false])for(const armed of [true,false])
-    for(const room of mode==='foot'?['','blocks','horse','skate','home','poker','jaakeegel','touksiliit','arena']:[''])
+    for(const room of mode==='foot'?['','blocks','horse','skate','home','kasiino','jaakeegel','touksiliit','arena']:[''])
       for(const extra of [{},{grenades:3,drone:true,empty:true,snack:true},{passenger:true,skip:true},{exit:'KeyX'},{exit:'KeyE',prompt:['E','Get out']},{prompt:['F','Place crate']}])
         states.push({...base,mode,fists:fists&&!room,armed,room,...extra})
   for(const s of states){

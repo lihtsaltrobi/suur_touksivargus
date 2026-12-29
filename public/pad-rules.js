@@ -12,7 +12,7 @@ export const rooms={
   varvitehas:digits,
   gym:{...digits,[Y]:'KeyF',[R]:'KeyT'},
   bar:{...digits,[R]:'KeyG'},
-  poker:{[Y]:'KeyF',[L]:'KeyQ',[R]:'KeyT'},
+  kasiino:{[Y]:'KeyF',[L]:'KeyQ',[R]:'KeyT'},
   race:{...digits,[L]:'KeyR',[R]:'KeyT'},
   rahvamaja:{...digits,[L]:'Digit5',[Y]:'KeyF',[R]:'KeyJ'},
   skate:{[Y]:'KeyF',[L]:'KeyQ',[R]:'KeyR'},

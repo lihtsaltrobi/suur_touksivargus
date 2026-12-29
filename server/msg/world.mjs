@@ -94,13 +94,10 @@ export const world={
       // B2069: the players' own helicopters and boats by the server's rules (server/msg/autod.mjs); a page's own are none of its keys.
       const craft=p.room==='city'&&w.autod&&state.rev===m.rev&&Object.keys(m.change).some(k=>k.startsWith('craft:'))
       if(craft&&craftChange(w,p,state.values,m.change))return void w.send(s,{key:p.room,state,retry:m.seq})
-      // B1631: with POKER_SERVER=on the server runs the table (server/poker.mjs): no page writes it, and the writer gets its view back.
-      if(p.room==='poker'&&w.poker?.guard(()=>w.poker.refuse(p)))return void w.send(s,{key:p.room,state:w.poker.state(p),retry:m.seq})
       // B1633: the money minigames' writes checked against their rules (server/minigames.mjs); in on mode one the rules do not
       // explain is refused whole and the writer gets the room's state back.
       const game=w.games&&state.rev===m.rev&&p.room!=='city'&&p.room!=='diamond'?w.games.guard(()=>w.games.judge(p,p.room,state.values,{...state.values,...m.change},now)):null
       if(game?.drop)return void w.send(s,{key:p.room,state,retry:m.seq})
-      const was=state.values.g
       const values=p.room==='diamond'?advance(state.values,p,m.change.action,now,w.peers.values()):gone({...state.values,...rides?.change||m.change},p.room)
       if(p.room==='city'&&values&&Object.keys(m.change||{}).some(k=>k.startsWith('horse:')))clear(values,now,id=>{for(const q of w.peers.values())if(q.id===id)return true;return false}) // B1800
       if(values && state.rev===m.rev && validState(p.room,values)){
@@ -109,8 +106,6 @@ export const world={
         if(rides)w.rides.guard(()=>w.rides.commit(rides,p))
         if(craft)craftLeft(w,m.change)
         if(game)w.games.guard(()=>w.games.commit(game,p,now)) // B1633: its prizes, paid by the server in on mode
-        // B1631: shadow, the pages' own table write checked against the game's moves (and a buy-in against the purse).
-        if(p.room==='poker'&&w.poker&&was!==values.g)w.poker.guard(()=>w.poker.observe(p,was,values.g,now,p.uid?w.money.state(p.uid,now)?.cash:null))
         w.inRoom(p.room,{key:p.room,state,by:id,seq:m.seq})
         if(p.room==='diamond'&&values.won){
           for(const [client,q] of w.peers)if(role(values,q.id)>=0)w.send(client,{diamondWin:withBot(values)?botPrize:prize})

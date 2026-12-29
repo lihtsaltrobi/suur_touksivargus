@@ -8,7 +8,7 @@ export const look=[
   [['menu'],'Menüü','Emotikonid ühesugustes kastides hägusa pildi ees. Miski ei ütle, mis on tähtis, ja mäng kaob ära.'],
   [['maakler'],'Kinnisvara','Brauseri enda valikukastid ja tumeroheline hind tumedal põhjal.'],
   [['pood'],'Poelett','Sildid katavad üksteist ja poe nime.'],
-  [['mang-poker','mang-arena','mang-band','mang-bar','mang-blocks','mang-boutique','mang-ctf','mang-diamond','mang-duel','mang-gym','mang-hiphop','mang-home','mang-horse','mang-jaakeegel','mang-kaevandus','mang-laulupidu','mang-lembitu','mang-maakler','mang-prangli','mang-race','mang-rahvamaja','mang-skate','mang-tehvandi','mang-touksiliit','mang-tunnel','mang-varvitehas'],'Mängude vaated','Teated, juhis ja seis kattuvad laua kohal; iga mäng paneb need eri kohta.'],
+  [['mang-pokker','mang-arena','mang-band','mang-bar','mang-blocks','mang-boutique','mang-ctf','mang-diamond','mang-duel','mang-gym','mang-hiphop','mang-home','mang-horse','mang-jaakeegel','mang-kaevandus','mang-laulupidu','mang-lembitu','mang-maakler','mang-prangli','mang-race','mang-rahvamaja','mang-skate','mang-tehvandi','mang-touksiliit','mang-tunnel','mang-varvitehas'],'Mängude vaated','Teated, juhis ja seis kattuvad laua kohal; iga mäng paneb need eri kohta.'],
   [['peatus'],'Sõiduplaan','Kõik liinid ühes kollases tulbas, järgmine buss ei paista välja.'],
   [['sahver'],'Köök','Pikk punane loend sellest, mida pole.'],
   [['raudkoridor'],'Raudkoridor','Kiri on telefonis loetamatult väike.'],
@@ -24,6 +24,7 @@ export const look=[
   [['pank'],'Pangaautomaat','Päris masin, oma nägu. Ainult klahvid on telefonis kitsad.'],
   [['graffiti','vihmavari'],'Graffiti ja vihmavarjud','Näed kohe, mida saad.'],
   [['stseen'],'Loo stseen','Puhas pilt, üks rida teksti.'],
+  [['kassa'],'Kasiino kassa','B2070: ühisosadest, üks kuldne nupp, žetoonid pildina.'],
   [['seaded','seaded-heli','seaded-kaamera','seaded-juhtimine','seaded-pult','seaded-klahvid'],'Seaded','B2040: kuus sakki, üks rida üks seade. Eeskuju teistele akendele.'],
   [['app-home'],'Telefon käes','Oma nägu ja elus käsi. Ainult ikoonide nimed on 10 px.'],
   [['kusimus'],'Küsimus linnas','Parim: jutumull inimese kohal, valikud all, linn jääb nähtavale.']]

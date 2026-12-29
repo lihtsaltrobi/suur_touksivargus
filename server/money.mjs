@@ -259,7 +259,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
       if(out?.took>0)try{logRow.run(who,now,-out.took,why(reason),1,null)}catch(e){console.error('money_log',e.message)}
       return out
     },
-    // B1631: a game table's chips (server/poker.mjs) in one transaction with the purse moves that bring them there or back:
+    // B1631: a game table's chips (until B2070 the poker table; now casino-chips.mjs) in one transaction with the purse moves that bring them there or back:
     // moves [{who,d,why,note?}] (a buy-in is d<0, a cash-out d>0; never capped as an earning, since a cash-out returns the
     // player's own chips) and then the rows of this game and host set to claims (Map who -> chips; who is missing or 0 has
     // none left). A buy-in beyond the cash refuses the whole step: {error:'short', who}. Otherwise {states: Map who -> state,

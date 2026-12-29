@@ -1,7 +1,7 @@
 // B2084: what goes on in the casino's rooms. They are made ahead, a few milliseconds a picture, when somebody comes near the house, and kept while one
 // is about; the hall's doors open when the hall stands. Walls, stairs, galleries and the lift (the shared one, mall-lift.js), the people (people.js),
 // the stage's hours, sound (music.js), drinks at the round bar. The tables and machines say that they open soon until a game adds itself
-// (places.js addGame).
+// (seat.js addTable). Chips and the cashier: till.js, cashier.js (B2070).
 import {readied} from '../../precompile.js'
 import {isWebGPU} from '../../renderer-rules.js'
 import {T,group} from '../../art.js'
@@ -26,6 +26,10 @@ import {setNow,nextSet,sets} from './folk-rules.js'
 import {reach,games,places} from './places.js'
 import {shop,drinks,roles,said,soon} from './lines.js'
 import {marker} from './front-rules.js'
+import {openTill,shutTill,tickTill,till} from './till.js'
+import {counterNear,openCashier,paying,tickCashier,viewCashier,leaveCashier} from './cashier.js'
+import {openSeats,tickSeats,viewSeat,keySeat,shutSeats,taken} from './seat.js'
+import './pokker/table.js'
 import {trackOf,setSongs,room as hum,hush} from './music.js'
 
 const NEAR=75,FAR=190,turn=sharer(2),bus=stageBus('kasiino',.5),waitingLow=[...low,hallDoor],levels=new Map(house.levels.map(l=>[l.n,l]))
@@ -88,9 +92,9 @@ function enter(world){
   w.root.add(A.root);w.shell={f:frame(0,0,0),place:{kind:'kodu'},h:L.H,size:{half:L.X,back:-L.Z}};w.lid={y:L.foyer.H,back:-99}
   liftRoot=group(w.root);lift=mallLift(house,liftRoot);liftRoot.traverse(o=>{o.castShadow=o.receiveShadow=false})
   greeted=false;zone='fuajee';track=''
-  w.solids=A.ready.saal?low:waitingLow;p.y=.09
+  w.solids=A.ready.saal?low:waitingLow;p.y=.09;openTill();openSeats(w.root)
 }
-function exit(){A.root.removeFromParent();lift.exit();bus.quiet();hush();liftRoot=lift=w=null}
+function exit(){shutSeats();leaveCashier();shutTill();A.root.removeFromParent();lift.exit();bus.quiet();hush();liftRoot=lift=w=null}
 // ---- Doors: they open for whoever comes near, and shut when nobody is.
 function near(x,z,r){
   if(Math.hypot(p.x-x,p.z-z)<r&&p.y<2)return true
@@ -125,9 +129,10 @@ function prompts(minutes){
     if(by(L.vip.x,-L.Z+1.6,2.2))return w.prompt('E','VIP-lift · avame peagi',tell('VIP-korrus',soon.vip))
     if(by(L.salon.x,-L.Z+1.6,2.2))return w.prompt('E','Privaatsaal · avame peagi',tell('Privaatsaal',soon.privaat));return
   }
-  const f=folk.close,r=Math.hypot(p.x,p.z)
+  const f=folk.close,r=Math.hypot(p.x,p.z),till=counterNear()
+  if(till)return w.prompt('E','Kassa · vaheta žetoone',()=>openCashier(till))
   if(r<L.bar.r1+1.8&&r>L.bar.r1-.2)return w.prompt('E','Osta juua',()=>menu(f?.how==='baar'?f.o:null))
-  const q=reach(p.x,p.z);if(q){const g=games.get(q.place.kind),{place}=q,seat=q.seat;return g?w.prompt('E',g.label||place.name,()=>g.start(place,seat)):w.prompt('E',place.name+' · avame peagi',place.dealer?()=>say(place.kind,dealerOf(place)):tell(place.name,soon[place.kind]))}
+  const q=reach(p.x,p.z);if(q){const g=games.get(q.place.kind),{place}=q,seat=q.seat;return g?w.prompt('E',typeof g.label==='function'?g.label(place,seat):g.label||place.name,()=>g.start(place,seat)):w.prompt('E',place.name+' · avame peagi',place.dealer?()=>say(place.kind,dealerOf(place)):tell(place.name,soon[place.kind]))}
   if(f&&f.kind==='staff')return w.prompt('E','Räägi · '+roles[f.q.role].toLowerCase(),()=>say(f.q.role,f.o))
   if(f)return w.prompt('E','Räägi · '+roles[f.q.role].toLowerCase(),()=>say(f.q.role,f.o))
   if(by(L.staff.x,L.back,1.8))return w.prompt('E','Töötajate uks',tell('Töötajate uks',soon.tootajad))
@@ -147,18 +152,21 @@ function tick(dt){
   w.solids=A.ready.saal&&folk.enough?lift.solids(levels.get(up?2:1)):waitingLow;lift.draw(dt,up?2:1)
   w.lid.y=inShaft(p.x,p.z)?lift.y+2.85:Math.max(p.y+2.3,lidOver(p.x,p.z,p.y))
   if(A.wheel)A.wheel.rotation.z=.35*Math.sin(t*.13)-t*.05
-  folk.move(t,dt,G.elapsed,set,p,shown,zoneOf)
+  folk.move(t,dt,G.elapsed,set,p,shown,zoneOf,taken,camera.position)
   if(!greeted&&p.z<25.2){greeted=true;for(const f of folk.list)if(f.how==='valvur')f.hi=t;toast('Valvur: „Tere tulemast! Kuldne Tamm on täiskasvanutele.“')}
-  sounds(t,set);prompts(minutes)
+  tickTill();tickCashier(dt);const game=tickSeats(dt,net.now(),shown);sounds(t,set)
+  if(game)return objective=game
+  if(!paying())prompts(minutes)
   objective=!A.ready.saal||!folk.enough?'Kuldne Tamm · saali uksed avatakse kohe':'Kuldne Tamm · '+(set?'laval „'+set.name+'“':'laval kell '+clockText(nextSet(minutes).at))
   return objective
 }
 // The camera stays under the galleries and in the rooms: the lid of the place it is over, not only of the player's.
 function view(camera){
+  if(viewCashier(camera)||viewSeat(camera)){show(camera);return true}
   const c=camera.position;show(camera)
   if(lift.riding)c.y=Math.min(c.y,lift.y+2.6)
   else{const top=isUp(p.y)?L.H-.3:lidOver(c.x,c.z,0)-.25;if(c.y>top&&top>p.y+1)c.y=top;if(isUp(p.y)&&onDeck(c.x,c.z)&&c.y<L.deck+.3)c.y=L.deck+.3}
   return false
 }
-fill({enter,exit,tick,view,arm:(...a)=>lift?lift.arm(...a):Infinity,lift:house.lift,floor:(x,z,y)=>lift?.floor(x,z,y)??floorAt(x,z,y)})
-testApi({casino:{get rooms(){return A},get folk(){return folk},get lift(){return lift},shown,places,show,make:()=>{if(!A)job=build();finish(job||(function*(){})());job=null},get done(){return !!A&&!job},get sent(){return !!A&&!job&&!ahead}}})
+fill({enter,exit,tick,view,key:keySeat,arm:(...a)=>lift?lift.arm(...a):Infinity,lift:house.lift,floor:(x,z,y)=>lift?.floor(x,z,y)??floorAt(x,z,y)})
+testApi({casino:{get rooms(){return A},get folk(){return folk},get lift(){return lift},shown,places,show,till,make:()=>{if(!A)job=build();finish(job||(function*(){})());job=null},get done(){return !!A&&!job},get sent(){return !!A&&!job&&!ahead}}})

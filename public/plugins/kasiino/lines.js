@@ -12,11 +12,16 @@ export const roles={valvur:'Valvur',garderoob:'Garderoob',kassa:'Kassapidaja',ru
 export const said={
   valvur:['Tere tulemast Kuldsesse Tamme! Siia saavad ainult täiskasvanud. Saal on otse, kassa paremal, garderoob vasakul.','Rahulikult ja viisakalt, nagu tamm. Siis saame kõik läbi.','Tõuksi jäta õue. Garderoob on proovinud, nagi ei pidanud vastu.'],
   garderoob:['Mantel siia, number kätte. Number 21 on alati juba kellegi käes.','Mul on siin kaheksateist musta mantlit ja üks väga kurb vihmavari.','Tõrud taskust välja. Need lähevad soojas kasvama.'],
-  kassa:['Žetoone veel ei müü, mängud avame peagi. Raha jääb seni sinu taskusse.','Seif on kinni ja töötab. Mõlemad on hea märk.','Loen iga õhtu kõik üle. Seni on alati null tulnud. Ilus ümmargune number.'],
+  kassa:['Raha siia, žetoonid sinna. Tule akna juurde ja vajuta E.','Seif on kinni ja töötab. Mõlemad on hea märk.','Loen iga õhtu kõik üle. Tammetõrusid on alati üks rohkem.'],
   rulett:['Avame peagi. Ratas käib seni niisama, kuulikese käsi harjutab.','Avame peagi. Panuseid veel vastu ei võta, vaadata võib.'],
   blackjack:['Avame peagi. Kaardid on segatud ja ootavad oma aega.','Avame peagi. Harjutan kahekümne üheni lugemist.'],
-  pokker:['Avame peagi. Istekohad on soojad, nägu hoia seni külm.','Avame peagi. Need siin harjutavad, kuidas mitte midagi näidata.'],
+  pokker:['Texas hold\'em, pimepanused 5 ja 10. Nägu hoia külm.','Istu, kui tool on vaba. Külaline annab koha viisakalt ära.'],
   baar:['Mida valan? Kõik on tammeleti all jahutatud ja keegi ei lähe sellest purju.'],
   laulja:['Aitäh! Pärast lugu räägime.'],pianist:['Must klahv, valge klahv. Rohkem saladusi ei ole.']
 }
 export const soon={automaat:'Avame peagi. Automaat vilgub, aga raha veel ei võta.',onneratas:'Avame peagi. Ratas on õlitatud ja õnn tellitud.',vip:'VIP-korrus avame peagi. Kuldne lift ootab juba.',privaat:'Privaatsaal avame peagi. Köis on sametist, aga päriselt ees.',tootajad:'Siit käivad ainult töötajad. Ja üks kass, aga tema on ka tööl.'}
+// B2070: the cashier over the counter, taken in turn.
+export const cashierLines={
+  buy:['Palun, žetoonid. Õnne juurde ei pane, see on omast käest.','Loetud ja laotud. Kaduma ei lähe, need on ainult sinu nimel.','Siin nad on. Värv näitab väärtust, mitte iseloomu.','Head mängu! Ja homme on ka päev.'],
+  sell:['Raha tagasi, kõik klapib.','Tark lõpetab siis, kui veel naeratab.','Žetoonid lähevad puhkama, raha tuleb sulle.','Aitäh! Seif ütles ka aitäh.']
+}

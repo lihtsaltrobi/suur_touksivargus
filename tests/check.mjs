@@ -203,11 +203,9 @@ await a.keyboard.press('e')
 await a.waitForFunction(()=>!test.w.p.ride)
 await b.waitForFunction(()=>!test.w.p.seat&&!test.w.others[0].ride&&document.querySelector('#toast').textContent.endsWith('got out'))
 console.log('Passenger rode along, got out, and was put out when the driver left')
-const cash=()=>Promise.all([a,b].map(page=>page.evaluate(()=>test.w.stats.money))).then(([x,y])=>x+y)
 await a.keyboard.press('c')
 assert.equal(await a.locator('dialog[open] #outfit').count(),0)
-for(const id of ['arena','home','boutique','horse','blocks','skate','poker','ctf']){
-  const before=await cash()
+for(const id of ['arena','home','boutique','horse','blocks','skate','ctf']){
   for(const page of [a,b]){
     // Both players need an unoccupied return point at the same marker.
     await page.evaluate(([id,side])=>{
@@ -258,17 +256,6 @@ for(const id of ['arena','home','boutique','horse','blocks','skate','poker','ctf
     await b.waitForFunction(()=>test.w.state.b0?.t&&!test.w.state.b0.o&&test.w.solids.at(-10).z<3)
     const z=await b.evaluate(()=>test.w.state.b0.z)
     await a.waitForFunction(z=>test.w.solids.at(-10).z===z,z)
-  }else if(id==='poker'){
-    // Both buy in and a heads-up hand starts. The player on turn calls and the other sees it.
-    // A leaves mid-hand: the blind stays in the pot, B wins it, and both cash out the rest.
-    const ids=await Promise.all([a,b].map(page=>page.evaluate(()=>test.w.net.id)))
-    await a.waitForFunction(ids=>{const h=test.w.state.g?.h;return h?.st===0&&h.order.length===2&&ids.every(id=>h.order.some(s=>h.p[s].id===id))},ids,{timeout:60000})
-    const seat=await a.evaluate(()=>test.w.state.g.h.turn)
-    const [actor,other]=await a.evaluate(s=>test.w.state.g.h.p[s].id===test.w.net.id,seat)?[a,b]:[b,a]
-    await actor.keyboard.press('f')
-    await other.waitForFunction(s=>test.w.state.g.h.st>0||test.w.state.g.h.p[s].ok===1,seat)
-    await a.keyboard.press('x')
-    await b.waitForFunction(id=>!Object.values(test.w.state.g.seats).some(s=>s.id===id)&&test.w.state.g.h.st===4,ids[0])
   }else if(id==='ctf'){
     // A takes the enemy flag at the far stand, B sees the carrier, then A scores at the home stand.
     // Learning the teams sends both players to their own ends, so warp only after that.
@@ -290,7 +277,6 @@ for(const id of ['arena','home','boutique','horse','blocks','skate','poker','ctf
   // Exit together so a solo bot cannot fire while the other browser is rendering its return.
   await Promise.all([a,b].map(page=>page.keyboard.press('x')))
   for(const page of [a,b])await page.waitForFunction(()=>test.w.p.room==='city'&&test.w.distance(test.w.back)<.01)
-  if(id==='poker')assert.equal(await cash(),before,'poker chips go back to the players')
   console.log(id+' joined, interacted, returned')
 }
 // The venues are spread across the city. Bring both players back to the office for the steps below.

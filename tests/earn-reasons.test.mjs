@@ -33,10 +33,10 @@ test('the server logs each earning and refusal with its reason; spending is not 
   m.open('me',T,1)
   m.change('me',T,1,40,2,{why:'race'})
   m.change('me',T,2,-10,3,{why:'shop'})
-  m.change('me',T,3,500,4,{why:'poker'}) // over the single-credit cap
+  m.change('me',T,3,500,4,{why:'rob'}) // over the single-credit cap
   m.change('me',T,4,7,5,{why:'Bad Reason!'})
   m.earn('me',9,6,'dividend')
-  assert.deepEqual(m.log('me').map(r=>[r.d,r.why,r.ok,r.note]),[[9,'dividend',1,null],[7,'game',1,null],[500,'poker',0,'earn'],[40,'race',1,null]])
+  assert.deepEqual(m.log('me').map(r=>[r.d,r.why,r.ok,r.note]),[[9,'dividend',1,null],[7,'game',1,null],[500,'rob',0,'earn'],[40,'race',1,null]])
   assert.equal(m.state('me',7).cash,start+40-10+7+9)
   m.close()
 })
@@ -70,7 +70,7 @@ test('every reason the client uses is a known kind, and the caps are sane',async
   const used=new Set(),walk=d=>{for(const e of readdirSync(d,{withFileTypes:true})){const f=d+'/'+e.name
     if(e.isDirectory())walk(f);else if(f.endsWith('.js'))for(const x of readFileSync(f,'utf8').matchAll(/\bearn\([^,]+,[^,]+,'([a-z-]+)'\)/g))used.add(x[1])}}
   walk(fileURLToPath(new URL('../public',import.meta.url)))
-  const open=['poker','rob'] // bounded only by the overall caps
+  const open=['rob'] // bounded only by the overall caps
   assert.deepEqual([...used].filter(w=>!caps[w]&&!open.includes(w)),[])
   for(const [k,c] of Object.entries(caps))assert.ok(c.each>0&&c.hour>=c.each,k)
 })

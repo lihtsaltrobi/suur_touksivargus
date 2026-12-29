@@ -1,5 +1,5 @@
 // B1917: the bags of dead players (public/bag-rules.js), kept by the server alone. At a death part of the cash leaves the
-// purse and is held for its owner (money.mjs held: the same table and rule as the poker chips, so a server that dies
+// purse and is held for its owner (money.mjs held, so a server that dies
 // gives it back), and part of the loose rounds and grenades leaves the gear record. One taker gets it, in one
 // transaction; what the taker may not have, and a bag nobody took, goes back to the owner, online or not.
 // The node process handles one packet at a time and a bag leaves the book with its payment, so it pays once.

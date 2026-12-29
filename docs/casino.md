@@ -6,7 +6,7 @@ The rows that build it, in this order: B2084 (the rooms), B2070 (chips, the cash
 
 ## What is built (B2084)
 
-The plugin `kasiino`, "Kasiino Kuldne Tamm", at the corner of Kreutzwaldi and Gonsiori (`public/plugins/kasiino/`): foyer, great hall with galleries, poker room; a front on the house's ground floor. It is always open. The tables and machines say "Avame peagi" and take no money until their game adds itself. The private room and the VIP lift upstairs are shut doors behind a velvet rope (B2234), the staff's door is locked.
+The plugin `kasiino`, "Kasiino Kuldne Tamm", at the corner of Kreutzwaldi and Gonsiori (`public/plugins/kasiino/`): foyer, great hall with galleries, poker room; a front on the house's ground floor. It is always open. The poker tables are open (B2070); the other tables and the machines say "Avame peagi" and take no money until their game adds itself. The private room and the VIP lift upstairs are shut doors behind a velvet rope (B2234), the staff's door is locked.
 
 | File | What |
 |---|---|
@@ -20,6 +20,8 @@ The plugin `kasiino`, "Kasiino Kuldne Tamm", at the corner of Kreutzwaldi and Go
 | `mold.js`, `sheet.js`, `pieces.js` | `Mold` (shapes in one mesh with the light in the corners' colours), the 2048 px sheet of pictures, tables, chairs, machines, bar; shared with the sample of style B |
 | `people.js` | everybody one sees: dealers, barkeepers, guard, cashiers, guests, singer and pianist |
 | `life.js` | building ahead, doors, the lift, prompts, drinks, sound, camera |
+| `till.js`, `cashier.js`, `chip-art.js` | B2070: the page's side of the chips and requests; the cashier's window and its moment; the chips one sees |
+| `seat.js`, `pokker/` | B2070: sitting at a table, for every game (`addTable`); poker |
 | `lines.js`, `music.js` | words and drinks; our own songs and the hum of the hall |
 
 * **Made ahead.** Within 75 m of the door the rooms are built at 2 ms a picture, beyond 190 m they are let go. The hall's doors open when the hall stands. Only the zones one can see are drawn.
@@ -66,14 +68,64 @@ Not measured: a real Xbox and a real phone.
 | `bets` | the middle of the cloth the players bet on, or null |
 | `theme` | machines: 0 Tõuksiralli, 1 Kuldkilu, 2 Viimane tramm, 3 Laulupidu |
 
-A game adds itself once, and from then on E at such a place starts it in place of the words "avame peagi":
+## The base: chips, cashier, tables (B2070)
+
+Everything is play money: a chip of 1 is 1 euro of the game, there is no fee, and nothing can be bought for real money. All limits stand in one table, `limits` in `public/casino-rules.js`: the least and most for a bet of each kind of game, the most one may lose in a day (half of what one has that day, at least 200, at most 1000), the most in one exchange, what the cashier pays out an hour beyond the player's own money. A balance of the game's money changes numbers only there.
+
+| File | What |
+|---|---|
+| `public/casino-rules.js` | pure: `limits`, the chips' values and colours, the amounts at the cashier, what is said when something is refused (`words`) |
+| `server/casino-chips.mjs` | the accounts, the chips on the tables, the book, the answers; new tables `casino_*` in the purse's file |
+| `server/casino-tables.mjs` | the keeper of all tables: seats, requests, the clock, broken connections, restarts, what each page sees |
+| `server/casino-house.mjs` | `house({…})`: a round against the house, for roulette, blackjack, the machines and the wheel |
+| `server/casino-poker.mjs`, `server/casino-games.mjs` | poker; the list of the games |
+| `server/msg/casino.mjs` | what goes over the socket |
+
+**Chips do not vanish or appear.** Every step is one transaction: the player's chips, the chips on the table (`casino_held`), the line in the book, the finished round, the answer to the request. Before it counts, the keeper adds up: what the players gained on the table and in the hand together must be what the house paid; else nothing happens and the log has `casino-fault`. A request has a name (`op`); sent twice it counts once and is answered twice. A server that stops calls its rounds off and gives everything back; what a killed one held goes back 15 seconds after its last sign of life. A round that was called off is no loss.
+
+**Who leaves.** The connection is gone: the seat waits 20 seconds and belongs to the same player under the new connection. Out of the room: 3 seconds. X or walking away: at once. Chips in one's own stack and bets that are still open come along; a bet in a closed round stays, and what it wins still comes. At poker what is in the pot stays there, as always.
+
+**The book.** `casino_log` has every move of chips with what is left after it; `casino_rounds` every finished round with its chance (the deck, the number) and who had which bet. Both are kept for 30 days.
+
+**Chance** comes only from the server (`node:crypto`). A game gets `rand()` and `pick(n)` and uses nothing else; what a page may not know yet, `view` leaves out.
+
+### A new game on the server
+
+Against the house, only what is its own; this is the whole of the tests' example "kull ja kiri" (`tests/helpers/coin-game.mjs`, which also has a machine and a game with turns):
 
 ```js
-import {addGame} from './plugins/kasiino/places.js'
-addGame('rulett',{label:'Mängi ruletti',start(place,seat){ /* place from the list, seat: number of the nearest seat */ }})
+import {house} from './casino-house.mjs'
+export const coin=house({kind:'rulett',seats:6,
+  bets:10000,show:3000,                                  // ms from the first bet till they are closed (0: at once, a machine); the result
+  wager:on=>on==='kull'||on==='kiri'?on:null,            // what a bet may lie on
+  deal:({bets,pick})=>({up:pick(2)?'kull':'kiri'}),      // the chance, once: r, plain JSON
+  pays:(r,bet)=>bet.on===r.up?bet.n*2:0})                // what comes back for a bet, the bet itself included
 ```
 
-To mind: guests sit at the tables by the clock (`folk-rules.js` `guests`, `whereIs`), so a game has to free the seat it gives to a player (leave that guest out in `people.js`). The layouts, the wheel and the screens are parts of `sheet.js`; the chips and cards that lie on the tables now are part of the hall's mesh (`pieces.js`) and go when the real ones come. The wheel of fortune is a mesh of its own, `rooms().wheel`.
+and put it into the list of `server/casino-games.mjs`. The states are `open` (bets), `play` (only with `turn`), `show`. A page asks `{bet:{on,n}}`, `{clear:true}`, `{ready:true}` (all who bet are ready: closed at once) and, with turns, `{act:…}`. For turns (blackjack): `turn(r)` is the key of who decides, `act(r,{key,what,pick})` gives `{r, more:{on,n}}` (more: a second bet, as when doubling), `idle(r,key)` decides for somebody who is late or gone, `view(r,key)` hides the dealer's card. A game that is not of this form (poker) writes the functions listed at the top of `casino-tables.mjs` itself.
+
+A player is a `key` in a game: a number for one seat taken once. `seats` of the published table says whose it is.
+
+### A new game on the page
+
+```js
+import {addTable} from './seat.js'
+addTable('rulett',{
+  begin(t){…}, end(t,answer){…},         // sat down, stood up: the game's own buttons
+  tick(t,dt,now){ return 'Panused lauale' }, // every picture while one sits; the line at the top
+  key(t,code){…},                        // keys; X and walking away stand up by themselves
+  felt(place){ return {update(t){…},tick(dt,now){…},free(){…}} } // what lies on that table, drawn for everybody in the room
+})
+```
+
+and import the file in `life.js`. `t` is `{id, place, g, seats, mine, ask}`: `t.g` the game as this player may see it, `t.mine` the own seat, `t.ask({bet:{on:'17',n:5}})` a request; a refusal is told to the player there. From then on E at a free seat sits down, the figure sits for everybody, the camera looks over the own shoulders (at a machine from the place's `camera`), a guest whose chair is taken gets up and looks on from behind. `chipPiles` in `chip-art.js` draws chips on the cloth (two draws a table), `chipSvg` one in a window. Buttons follow [ui.md](ui.md); Y, LB and RB of a controller are F, Q and T (`pad-rules.js`).
+
+The layouts, the wheel and the screens are parts of `sheet.js`; the cards and chips that lie on the roulette and blackjack tables now are part of the hall's mesh (`pieces.js`) and go when the real ones come, as those of the poker tables have. The wheel of fortune is a mesh of its own, `rooms().wheel`.
+
+```sh
+node --test tests/casino-base.test.mjs tests/casino-poker.test.mjs   # the base with the example game; poker on it
+node dev/casino-chips-check.mjs [--part two,phone,pad]                # played: chips, a hand, the server killed in the middle; phone; controller
+```
 
 ## Styles
 
@@ -117,9 +169,9 @@ Every room is entered and left by walking through its door (`way()` in `public/r
 |---|---|---|---|---|---|
 | 1. Corner of Kreutzwaldi and Gonsiori (recommended) | 1961, 500 | 3160 m² | the casino (B2084) and a hotel; before that a night club from the map data | about 10 m between the wall and Kreutzwaldi street: a lay-by has to be made | 96 % |
 | 2. The old power station, Põhja puiestee | 919, −664 | 3000 m² | nothing in the hall itself; a museum next door | lawn of 10–15 m on the street side | 86 % |
-| 3. Vana-Viru | 1031, 148 | 1040 m² | the poker game (marker 1021, 125), a night club, a bar | none | no, the hall alone is as large |
+| 3. Vana-Viru | 1031, 148 | 1040 m² | the poker game until B2070 (marker 1021, 125), a night club, a bar | none | no, the hall alone is as large |
 
-* House 1: the entrance looks north to the crossing. The night club of the map data is left out by `server/geo.mjs`. The poker marker moves here with B2070.
+* House 1: the entrance looks north to the crossing. The night club of the map data is left out by `server/geo.mjs`. The poker table of Vana-Viru has moved here (B2070).
 * House 2 is drawn as a plain block of flats; it needs a model of its own first (`public/landmark-models.js`).
 * The rooms stand apart from the street like the other minigames, so the outline does not bind the inside; it only decides whether the size is believable.
 

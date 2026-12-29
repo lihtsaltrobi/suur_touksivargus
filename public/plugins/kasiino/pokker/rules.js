@@ -1,10 +1,9 @@
 // No-limit Texas hold'em as pure functions over plain JSON, with no DOM or Three.js, so node:test can load it.
-// The table lives in shared room state. With POKER_SERVER=on (B1631, server/poker.mjs) the server deals and runs it with these
-// same functions and every page gets a view with the cards it may not see masked (viewOf); otherwise the pages run it.
+// The server deals and runs the tables of the casino's poker room with these functions (B2070, server/casino-poker.mjs) and every
+// page gets a view with the cards it may not see masked (viewOf).
 export const SB=5,BB=10,BUY=100,SEATS=6,TURN=20000
 // B1631: how long a bot thinks, the pause after a hand (longer after a showdown), how long a lone player waits for bots.
 export const BOT=1200,LONE=4000,pause=h=>h?.end?.show.length?6000:3500
-export const modeOf=env=>env==='on'||env==='off'?env:'shadow'
 export const RANKS='23456789TJQKA',SUITS='shdc'
 export const NAMES=['High card','Pair','Two pair','Three of a kind','Straight','Flush','Full house','Four of a kind','Straight flush']
 const copy=o=>JSON.parse(JSON.stringify(o))

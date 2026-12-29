@@ -1,3 +1,4 @@
+import {limits as casino} from './casino-rules.js'
 // B1624: the caps of each kind of earning the client reports (public/earn.js), checked by the server
 // (server/money.mjs) on top of the identity's overall caps. each: the most one credit may bring (euros);
 // hour: the most that kind may bring an hour (a bucket that fills at hour/h, up to hour). Set from the
@@ -11,6 +12,8 @@ export const caps={
   canvass:{each:25,hour:60},     // once a day
   burglary:{each:40,hour:120},   // B871: an NPC flat's loot (burglary-rules.js most), one per door in 30 min
   care:{each:25,hour:250},
+  casino:casino.won,             // B2070: won from the casino's house, what the cashier changes back beyond one's own money (server only)
+  'casino-mates':casino.mates,   // B2070: the same, won from other players
   chores:{each:20,hour:300},
   cider:{each:45,hour:300},
   clip:{each:20,hour:40},        // B1798: others' likes and views of one's clip, €20 a day (vilks-rules.js R.money, server only)
@@ -58,7 +61,7 @@ export const caps={
   varvitehas:{each:30,hour:600},
   vosu:{each:25,hour:100},
   work:{each:40,hour:1000}
-  // poker and rob are bounded only by the overall caps: a table's stack and a victim's cash have no fixed top.
+  // rob is bounded only by the overall caps: a victim's cash has no fixed top.
 }
 export const capOf=why=>Object.hasOwn(caps,why)?caps[why]:null
 // B1633: the minigames' prizes (plugins duel, arena, ctf, blocks, race), each within its reason's caps above. Paid by the

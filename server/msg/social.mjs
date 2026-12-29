@@ -70,9 +70,6 @@ export const social={
     // (server/arrest.mjs), and from then on the bail and the confiscation are the server's.
     const caught=w.arrests?.guard(()=>w.arrests.hello(p,m.arrest===1))
     if(caught)w.send(s,{arrest:caught})
-    // B1631: a page that plays a server-run poker table says poker:1; with POKER_SERVER=on it is told so (server/poker.mjs).
-    const dealer=w.poker?.guard(()=>w.poker.hello(p,m.poker===1))
-    if(dealer)w.send(s,{poker:dealer})
     // B1633: a page that takes the server's minigame prizes says games:1; it is told which games' mode is on (server/minigames.mjs).
     const played=w.games?.guard(()=>w.games.hello(p,m.games===1))
     if(played)w.send(s,{games:played})

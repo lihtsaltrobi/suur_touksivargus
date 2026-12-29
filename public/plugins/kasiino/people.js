@@ -9,7 +9,7 @@ import {swing} from '../../venue-people.js'
 import {Mold} from './mold.js'
 import {staff,guests,cast,routes,whereIs,onStage,FEW,MOST} from './folk-rules.js'
 
-const TAU=Math.PI*2
+const TAU=Math.PI*2,BEHIND=.95 // how far behind the chair a guest stands
 const evening=[[5,2,1,2,1,2],[4,4,1,2,1,2],[8,6,3,2,3,2],[5,3,1,3,1,2],[8,2,3,2,3,2],[4,2,1,5,1,10],[8,8,3,2,3,2],[5,7,1,10,1,10],[8,3,3,2,3,4],[2,2,4,2,3,2]]
 export function guestLook(seed){const fit=evening[seed%10],woman=fit[0]===8||fit[0]===2;return {model:woman?1:0,fit,hair:woman?[1,3,4,5][seed%4]:[0,0,2,0][seed%4],hairColor:[0,1,4,3,2,6][seed%6],skin:seed%4,gear:seed%5===3?4:0,bag:3,jewel:woman?3:0}}
 const black=[5,2,1,2,1,2],shirt=[4,4,1,2,1,2]
@@ -54,12 +54,14 @@ export function people({phone=false}={}){
     A.enough=true;for(const [i,q] of cast.entries())yield* one(looks[q.role],'cast',{...q,i:i+40});A.done=true
   })()
   // t: seconds of the shared clock; set: the stage's set or null; me: the player; zones: which rooms are drawn.
-  A.move=(t,dt,elapsed,set,me,shown,zoneOf)=>{
+  // seat(x,z): the chair by x,z that a player has, or null: the guest whose chair it is stands behind it and looks on. eye: the camera, for nobody stands in it.
+  A.move=(t,dt,elapsed,set,me,shown,zoneOf,seat=()=>null,eye=null)=>{
     A.close=null;let near=2.3
     for(let i=0;i<list.length;i++){
       const f=list[i],{q,o:fig}=f;let on=true
       if(f.kind==='guest')whereIs(q,t,o);else if(f.kind==='cast')on=!!set&&onStage(q,set.since,o);else{o.x=q.x;o.y=0;o.z=q.z;o.a=q.a;o.how=q.role;o.low=0}
-      f.zone=on?zoneOf(o.x,o.z,o.y):'';f.x=o.x;f.z=o.z;f.y=o.y;f.how=on?o.how:'';on&&=shown[f.zone];f.on=on;if(fig.visible!==on)fig.visible=on
+      if(f.kind==='guest'&&!o.y){const q=seat(o.x,o.z);if(q)f.chair=q;f.back=Math.max(0,Math.min(1,(f.back||0)+(q?dt:-dt)*1.4));if(f.back){const {x,z,a}=f.chair,far=BEHIND-Math.hypot(o.x-x,o.z-z);if(far>0){o.x+=Math.sin(a)*far*f.back;o.z+=Math.cos(a)*far*f.back;if(o.how!=='walk'&&f.back>.35){o.how='stand';o.low=0}}}}
+      f.zone=on?q.zone||zoneOf(o.x,o.z,o.y):'';f.x=o.x;f.z=o.z;f.y=o.y;f.how=on?o.how:'';on&&=shown[f.zone]&&!(eye&&f.back&&Math.hypot(eye.x-o.x,eye.z-o.z)<.9);f.on=on;if(fig.visible!==on)fig.visible=on
       if(!on){f.fresh=true;continue}
       const pos=fig.position,d=Math.hypot(me.x-o.x,me.z-o.z),walk=o.how==='walk',mine=d<2.6&&Math.abs(me.y-o.y)<2,look=mine&&(o.how==='valvur'||o.how==='baar'||o.how==='garderoob'||o.how==='kassa'||o.how==='stand')
       pos.set(o.x,o.y+o.low,o.z);const a=walk?headingOf(o.dx,o.dz):look?headingTo(pos,me):o.a

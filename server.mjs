@@ -189,8 +189,11 @@ import {outlines} from './server/areas.mjs'
 import {tookassaField,tookassaTick,tookassaGone} from './server/msg/tookassa.mjs'
 import {rideKeeper,modeOf as rideMode} from './server/rides.mjs'
 import {ridesField} from './server/msg/rides.mjs'
-import {pokerKeeper,recover as pokerRecover,modeOf as pokerMode} from './server/poker.mjs'
-import {pokerField,pokerTell} from './server/msg/poker.mjs'
+import {chipStore} from './server/casino-chips.mjs' // B2070
+import {casinoKeeper} from './server/casino-tables.mjs'
+import {games as casinoGames} from './server/casino-games.mjs'
+import {places as casinoPlaces} from './public/plugins/kasiino/places.js'
+import {casinoField,casinoPurse} from './server/msg/casino.mjs'
 import {lapKeeper,modeOf as lapMode} from './server/laps.mjs'
 import {gamesKeeper,modesOf as gameModesOf} from './server/minigames.mjs'
 import {gamesField} from './server/msg/games.mjs'
@@ -691,14 +694,13 @@ if(arrests)setInterval(()=>arrests.summary(),600000).unref()
 const rides=rideMode(process.env.RIDES_SERVER)==='off'?null:rideKeeper({mode:rideMode(process.env.RIDES_SERVER),
   online:id=>{for(const q of peers.values())if(q.id===id)return true;return false}})
 if(rides)setInterval(()=>rides.summary(),600000).unref()
-// B1631 (doc step 12): the poker table by the server's rules (server/poker.mjs). POKER_SERVER=shadow (the default) checks the
-// pages' own table writes and cash-outs against the game's moves and logs the difference; =on makes the server the dealer and
-// the chips a ledger of the purse (buy-in 'poker-in', cash-out 'poker-out'); =off is as before. Chips a stopped server still
-// held go back to their purses at start and every five minutes, whatever the mode.
-const poker=pokerMode(process.env.POKER_SERVER)==='off'?null:pokerKeeper({mode:pokerMode(process.env.POKER_SERVER),money,
-  tell:(uid,st)=>pokerTell(w)(uid,st),viewers:()=>peers.entries(),send:(s,o)=>send(s,o),online:id=>{for(const q of peers.values())if(q.id===id)return true;return false}})
-function pokerBack(){try{for(const b of pokerRecover(money,Date.now()))pokerTell(w)(b.who,b.state)}catch(e){quiet.hit('error','poker-recover',fault(e),'poker-recover')}}
+// B2070: the casino's chips and tables (server/casino-chips.mjs, casino-tables.mjs), poker among them (before it B1631, server/poker.mjs). Chips that a
+// server of the release before still held for its poker table go back to the purses at start and every five minutes.
+const casino=casinoKeeper({chips:chipStore(money,{host:randomBytes(6).toString('hex')}),games:casinoGames,places:casinoPlaces,
+  viewers:()=>peers.entries(),send:(s,o)=>send(s,o),purse:uid=>casinoPurse(w,money)(uid)})
+function pokerBack(){try{for(const b of money.unheld('poker',Date.now()-300000,Date.now(),'poker-out'))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','poker-recover',fault(e),'poker-recover')}}
 setTimeout(pokerBack,0);setInterval(pokerBack,300000).unref()
+setInterval(()=>casino.guard(()=>casino.tick(Date.now())),200).unref()
 // B1631 (doc step 12, part 3): the race's lap time measured by the server (server/laps.mjs). LAPS_SERVER=shadow (the default)
 // compares the page's lap with the server's and logs the difference; =on puts only the server's lap on the board; =off as before.
 const laps=lapMode(process.env.LAPS_SERVER)==='off'?null:lapKeeper({mode:lapMode(process.env.LAPS_SERVER),
@@ -717,10 +719,6 @@ const games=Object.values(gameModes).every(m=>m==='off')?null:gamesKeeper({modes
 if(games){
   setInterval(()=>games.summary(),600000).unref()
   setInterval(()=>games.guard(()=>games.sweep(Date.now())),5000).unref()
-}
-if(poker){
-  setInterval(()=>poker.summary(),600000).unref()
-  if(poker.owns())setInterval(()=>poker.guard(()=>poker.tick(Date.now())),200).unref()
 }
 // B870: robberies. With both purses on the server (B1496) it moves the cash itself; otherwise the
 // victim's client hands it over under the transfer id and is asked again while the answer is missing; the robber is paid once.
@@ -752,7 +750,7 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,parcels,gliders,runs,gym,klotsid,singing,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,firms,rents,pieces,autod:ownCars,locks,pals,vilks,shots,health,wanted,arrests,fines:fineKeeper({money}),rides,poker,laps,games,climate:skies,folk:crowd(),tookassa,crews,crewJobs:crewJobs(),crewMade:new Map(),parties,missions,missionLog,quietPerks,testState:!!debug||testClock,
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,parcels,gliders,runs,gym,klotsid,singing,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,firms,rents,pieces,autod:ownCars,locks,pals,vilks,shots,health,wanted,arrests,fines:fineKeeper({money}),rides,casino,laps,games,climate:skies,folk:crowd(),tookassa,crews,crewJobs:crewJobs(),crewMade:new Map(),parties,missions,missionLog,quietPerks,testState:!!debug||testClock,
   bags:process.env.BAGS==='off'?null:bagKeeper({money,gear}),connOf:p=>conns.get(p)}
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
 w.kilekott=benchTale
@@ -777,10 +775,10 @@ setInterval(()=>w.favours.tick(Date.now()),60000).unref()
 setInterval(()=>bagsTick(w,Date.now()),1000).unref()
 function bagsBack(){try{for(const b of bagRecover(money,Date.now()))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','bag-recover',fault(e),'bag-recover')}}
 setTimeout(bagsBack,0);setInterval(bagsBack,300000).unref()
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...standupField,...rapField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...autod,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...rentField,...doorField,...homeUseField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...standupField,...rapField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...autod,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...rentField,...doorField,...homeUseField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','santa','standup','rap','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','invest','autod','yacht','pieces','desk','jasper','kilekott','estate','firm','yard','cafe','baar','rent','door','homeuse','showing','haggle','sniper','farm','voice','cars','late','people','favour','fish','story','progress','bug','rides','poker','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','santa','standup','rap','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','invest','autod','yacht','pieces','desk','jasper','kilekott','estate','firm','yard','cafe','baar','rent','door','homeuse','showing','haggle','sniper','farm','voice','cars','late','people','favour','fish','story','progress','bug','rides','casino','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -904,8 +902,7 @@ function shutdown(signal){
   wanted?.summary() // B1628: the wanted counters
   arrests?.summary() // B1629: the arrest counters
   rides?.summary() // B1630: the ride counters
-  poker?.guard(()=>poker.close(Date.now())) // B1631: the chips at a server-run table back to their purses, before the sockets go
-  poker?.summary() // B1631: the poker counters
+  casino.guard(()=>casino.close(Date.now())) // B2070: what lies on the casino's tables back to its owners, before the sockets go
   laps?.summary() // B1631: the lap counters
   games?.summary() // B1633: the minigames' counters
   server.close();server.closeIdleConnections()

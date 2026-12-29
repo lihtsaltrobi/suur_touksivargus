@@ -51,7 +51,7 @@ const parts={
     T(await page.to(L.lift.x+2,L.lift.z,true,.4)&&await page.offers(/Kutsu lift/),'along the gallery to the lift',[await page.at(),await page.prompt()])
     await page.look(L.lift.x,L.lift.z);await page.keyboard.press('KeyE');T(await until(page,()=>test.mallLift.car.at===1&&test.mallLift.car.open===1,null,12000),'the lift comes');T(await page.walk([{x:L.lift.x,z:L.lift.z}],.35,5000),'in',await page.at());await page.shot('08-lift')
     await page.keyboard.press('Digit1');T(await until(page,()=>test.mallLift.car.at===0&&test.mallLift.car.open===1,null,15000)&&(await page.at()).y<.4,'down by the lift',await page.at());T(await page.walk([{x:L.lift.x+2.6,z:L.lift.z}],.4,6000),'out of it',await page.at())
-    T(await page.to(-14,-12.9,false,.5),'into the poker room',await page.at());await page.look(-14,-22);await sleep(300);await page.shot('09-pokker');T(await page.to(-11.3,-14.4,false,.7)&&await page.offers(/Pokker · avame peagi/),'the poker table opens soon',await page.prompt())
+    T(await page.to(-14,-12.9,false,.5),'into the poker room',await page.at());await page.look(-14,-22);await sleep(300);await page.shot('09-pokker');T(await page.to(-11.3,-14.4,false,.7)&&await page.offers(/Istu pokkerilauda/),'a chair at the poker table',await page.prompt())
     T(await page.to(0,24.5),'back to the foyer',await page.at());await page.keyboard.down('KeyW');await page.look(0,40);T(await until(page,()=>!g.w.game,null,8000),'out by the door',await page.at());await page.keyboard.up('KeyW');await sleep(500)
     const d=spot(entrance,0,2.7),q=await page.at();T(Math.hypot(q.x-d.x,q.z-d.z)<4,'under the canopy again',q);T(!(await page.evaluate(()=>window.out)).length,'the camera stayed in the rooms',await page.evaluate(()=>window.out))
   },

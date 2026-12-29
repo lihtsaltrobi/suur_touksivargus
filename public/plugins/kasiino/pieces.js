@@ -139,7 +139,7 @@ export function piano(k,P,c){
 // Folds of cloth from x0 to x1 at z, y0 to y1 high.
 export function curtain(k,x0,x1,y0,y1,z,c,amp=.14,f=9,dark=.8){const n=Math.ceil(Math.abs(x1-x0)*f),u=t=>x0+(x1-x0)*t/n,w=t=>z+Math.sin(t*1.9)*amp,q=t=>mix(c,0x050308,(.5-.5*Math.sin(t*1.9))*dark);for(let i=0;i<n;i++)k.m.quad([u(i),y0,w(i)],[u(i+1),y0,w(i+1)],[u(i+1),y1,w(i+1)],[u(i),y1,w(i)],c,{ks:[q(i),q(i+1),q(i+1),q(i)]})}
 
-// ---- B2084: the poker table (oval, six round it, the dealer at -z), the wheel of fortune, ropes, the counters of the foyer, the fireplace.
+// ---- B2084: the poker table (oval, six round it, the dealer at -z; its cards and chips are the game's, pokker/table.js), the wheel of fortune, ropes, the counters of the foyer, the fireplace.
 const oval=(a,b,n=28)=>Array.from({length:n},(_,i)=>{const t=-i/n*TAU,c=Math.cos(t),s=Math.sin(t),e=.72;return [Math.sign(c)*Math.abs(c)**e*a,Math.sign(s)*Math.abs(s)**e*b]})
 export function pokerTable(k,P){
   const y=.92,line=oval(1.62,.92),[a,b,c,d]=at('poker'),t=p=>[a+(p[0]+1.62)/3.24*(c-a),d-(p[2]+.92)/1.84*(d-b)]
@@ -147,9 +147,6 @@ export function pokerTable(k,P){
   rail(k.s,P.pad,line,y+.035,.085,7);rail(k.s,P.metal,line.map(([u,v])=>[u*.985,v*.985]),y-.06,.016,3)
   for(const u of [-.8,.8]){k.s.lathe(P.wood,u,0,0,[[.42,0],[.44,.05],[.32,.1],[.18,.2],[.17,.36],[.28,.5],[.45,.6]],12);k.s.ring(P.metal,u,.05,0,.435,.018,16,3)}
   k.s.box(P.metal,-.02,y+.014,-.62,.8,.02,.16);for(let i=0;i<8;i++)k.s.box(chipColours[i%7],-.34+i*.092,y+.045,-.62,.072,.05,.13,{skip:'b'})
-  const C=at('cards');[-62,-24,24,62,112,-112].forEach((g,i)=>{const q=g*Math.PI/180,u=Math.sin(q)*1.12,v=Math.cos(q)*.56;chips(k,u*1.02,y+.003,v*1.04,3+i*3%5,i);chips(k,u*1.02+.085,y+.003,v*1.04-.02,2+i%4,i+3)
-    for(const s of [0,1])k.p.at(u*.86+s*.05,y+.006+s*.002,v*.84,q+s*.16,()=>k.p.quad([-.05,0,.07],[.05,0,.07],[.05,0,-.07],[-.05,0,-.07],0x7c1c24))})
-  for(let i=0;i<3;i++){const w=(C[2]-C[0])/4;k.p.at(-.31+i*.155,y+.006,0,0,()=>k.p.quad([-.062,0,.09],[.062,0,.09],[.062,0,-.09],[-.062,0,-.09],0xffffff,{t:[[C[0]+i*w+.0006,C[1]],[C[0]+(i+1)*w-.0006,C[1]],[C[0]+(i+1)*w-.0006,C[3]],[C[0]+i*w+.0006,C[3]]]}))}
 }
 // The stand of the wheel of fortune; the wheel itself (fortuneWheel) turns in front of it.
 export function fortuneStand(k,P,y,r){

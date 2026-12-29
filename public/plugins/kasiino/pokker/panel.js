@@ -1,4 +1,4 @@
-// The table HUD: a DOM overlay made on enter and removed on exit. Sections are rebuilt only when their HTML changes,
+// The table's panel: a DOM overlay made on sitting down and removed on standing up. Sections are rebuilt only when their HTML changes,
 // so a button under the mouse survives the frame loop. Countdowns update in place every frame.
 import {SB,BB,BUY,TURN,seatList,legal,hole,board,blinds,handName,draws} from './rules.js'
 const SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},STREET=['Kaardid käes','Esimesed kolm','Neljas kaart','Viies kaart','Kaardid lauale']
@@ -20,78 +20,77 @@ const known=c=>typeof c==='string'&&c.length===2&&Object.hasOwn(RANK,c[0])&&Obje
 const card=c=>known(c)?'<i class="c'+('hd'.includes(c[1])?' red':'')+'"><span>'+RANK[c[0]]+'</span><b>'+SUIT[c[1]]+'</b></i>':'<i class="c none"></i>'
 const key=(k,t)=>'<kbd>'+k+'</kbd>'+t
 export const label=c=>known(c)?RANK[c[0]]+SUIT[c[1]]:'?'
+// Colours, sizes and corners as in docs/ui.md: ink ground, gold for whose turn it is and the main button, mint for money won.
 const CSS=`
 body.pk-on #toast{bottom:auto;top:44%}
-#pk{position:fixed;inset:0;z-index:1;pointer-events:none;font:800 14px DM,Arial;color:#fff;--cw:46px}
-#pk button{pointer-events:auto;font:inherit;color:inherit}
-#pk .panel{background:#152032ed;border-radius:18px;box-shadow:0 3px 9px #10253632}
-#pk .c{position:relative;display:inline-block;width:var(--cw);height:calc(var(--cw)*1.4);border-radius:calc(var(--cw)*.13);background:#fffdf6;color:#111a28;box-shadow:0 3px 0 #0b1424,inset 0 0 0 1px #0003;flex:none}
-#pk .c.red{color:#d0243a}
+#pk{position:fixed;inset:0;z-index:1;pointer-events:none;font:800 16px DM,Arial;color:#fff;--cw:46px;--ink:#172233;--gold:#ffca28;--dim:#c3cede;--line:#43506a;--mint:#72f6ad;--red:#ee5f69}
+#pk button{pointer-events:auto;font:inherit;color:inherit;border:0;border-radius:0;min-height:44px}
+#pk .panel{background:var(--ink)}
+#pk .c{position:relative;display:inline-block;width:var(--cw);height:calc(var(--cw)*1.4);background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line);flex:none}
+#pk .c.red{color:#c8202f}
 #pk .c span{position:absolute;left:9%;top:5%;font:1000 calc(var(--cw)*.4)/1 DM,Arial;letter-spacing:-.06em}
 #pk .c b{position:absolute;right:8%;bottom:4%;font:calc(var(--cw)*.62)/1 Arial}
-#pk .c.none{background:#ffffff0d;box-shadow:inset 0 0 0 2px #ffffff30}
+#pk .c.none{background:none;box-shadow:inset 0 0 0 2px var(--line)}
 #pk .cards{display:flex;gap:calc(var(--cw)*.14)}
-#pk .gold{color:var(--gold)}#pk .green{color:#72f6ad}#pk .dim{color:#b6c3d6}
+#pk .gold{color:var(--gold)}#pk .dim{color:var(--dim)}
 #pk .top{position:absolute;left:0;right:0;top:calc(5% + 46px);margin:auto;width:min(440px,92vw);display:flex;flex-direction:column;align-items:center;gap:8px}
 #pk .board{padding:9px 14px 10px;display:flex;flex-direction:column;align-items:center;gap:7px}
-#pk .street{display:flex;gap:10px;align-items:baseline;font-size:12px;text-transform:uppercase;letter-spacing:.08em}
-#pk .street b{color:var(--gold);font-size:14px}
-#pk .pot{font-size:20px;letter-spacing:-.02em}#pk .pot small{font-size:12px;color:#b6c3d6;margin-left:8px;letter-spacing:0}
-#pk .note{padding:9px 16px;text-align:center;font-size:13px;line-height:1.45;max-width:100%}
+#pk .street{display:flex;gap:10px;align-items:baseline;font-size:13px}
+#pk .street b{color:var(--gold);font-size:16px}
+#pk .pot{font-size:20px;letter-spacing:-.02em}#pk .pot small{font-size:13px;color:var(--dim);margin-left:8px;letter-spacing:0}
+#pk .note{padding:9px 16px;text-align:center;font-size:16px;line-height:1.35;max-width:100%}
 #pk .note:empty,#pk .log:empty,#pk .act:empty,#pk .hold:empty{display:none}
-#pk .note h3{margin:0 0 2px;font-size:16px;color:var(--gold)}
-#pk .note.win{box-shadow:0 4px var(--gold)}
+#pk .note h3{margin:0 0 2px;font-size:18px;color:var(--gold)}
+#pk .note.win{border-bottom:4px solid var(--mint)}
 #pk .shown{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin-top:6px;--cw:24px}
-#pk .shown div{display:flex;align-items:center;gap:6px;font-size:12px}
-#pk .shown .won{color:var(--gold)}
-#pk .seats{position:fixed;left:var(--pad);top:clamp(150px,24vh,190px);width:210px;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:5px}
-#pk .seat{position:relative;padding:6px 10px 7px;border-radius:13px;background:#152032e6;box-shadow:0 2px 6px #10253632;overflow:hidden;line-height:1.25}
+#pk .shown div{display:flex;align-items:center;gap:6px;font-size:13px}
+#pk .shown .won{color:var(--mint)}
+#pk .seats{position:fixed;left:var(--pad);top:clamp(150px,24vh,190px);width:224px;margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px}
+#pk .seat{position:relative;padding:6px 10px 8px;background:var(--ink);overflow:hidden;line-height:1.25}
 #pk .seat .n{display:flex;align-items:center;gap:5px;white-space:nowrap}
 #pk .seat .n b{overflow:hidden;text-overflow:ellipsis;min-width:0}
-#pk .seat .s{display:flex;gap:8px;font-size:12px;color:#c8d4e4}
-#pk .tag{flex:none;font-size:10px;line-height:15px;padding:0 5px;border-radius:8px;background:#ffffff26;color:#dfe8f3}
-#pk .tag.d{background:#fff;color:#172233}#pk .tag.bb,#pk .tag.sb{background:#2f6b4b}
+#pk .seat .s{display:flex;gap:8px;font-size:13px;color:var(--dim)}
+#pk .tag{flex:none;font-size:12px;line-height:16px;padding:0 5px;background:var(--line);color:#fff}
+#pk .tag.d{background:#fff;color:var(--ink)}
 #pk .seat .st{margin-left:auto;white-space:nowrap}
-#pk .seat.turn{background:#2b3446f2;box-shadow:inset 0 0 0 2px var(--gold)}
-#pk .seat.turn .st{color:var(--gold)}
-#pk .seat.me .n b{color:#75ffec}
-#pk .seat.fold>div,#pk .seat.out>div{opacity:.5}
-#pk .seat .bet{color:var(--gold)}#pk .seat .bet i{font-style:normal}
-#pk .seat.won{box-shadow:inset 0 0 0 2px #72f6ad}
-#pk .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--gold);width:0}
-#pk .log{position:fixed;right:var(--pad);top:clamp(190px,30vh,240px);width:230px;margin:0;padding:8px 12px;list-style:none;font-size:12px;line-height:1.55;color:#dfe8f3}
+#pk .seat.turn{box-shadow:inset 4px 0 var(--gold)}
+#pk .seat.turn .st,#pk .seat .bet{color:var(--gold)}
+#pk .seat.fold>div,#pk .seat.out>div{opacity:.6}
+#pk .seat .bet i{font-style:normal}
+#pk .seat.won{box-shadow:inset 4px 0 var(--mint)}#pk .seat.won .st{color:var(--mint)}
+#pk .bar{position:absolute;left:0;bottom:0;height:4px;background:var(--gold);width:0}
+#pk .log{position:fixed;right:var(--pad);top:clamp(230px,34vh,280px);width:240px;margin:0;padding:8px 12px;list-style:none;font-size:13px;line-height:1.5;color:var(--dim)}
 #pk .log li:last-child{color:#fff}
-#pk .dock{position:absolute;left:0;right:0;bottom:calc(var(--pad) + 58px);margin:auto;width:min(560px,calc(100vw - 2*clamp(145px,15vw,218px) - 2*var(--pad) - 24px));display:flex;flex-direction:column;align-items:center;gap:8px}
+#pk .own{display:flex;align-items:flex-end;gap:8px}
+#pk .dock{position:absolute;left:0;right:0;bottom:var(--pad);margin:auto;width:min(540px,calc(100vw - 2*clamp(145px,15vw,218px) - 2*var(--pad) - 24px));display:flex;flex-direction:column;align-items:center;gap:8px}
 #pk .hold{display:flex;align-items:center;gap:14px;padding:9px 16px 9px 10px;--cw:62px}
 #pk .hold .cards{gap:7px}
 #pk .hold.fold .cards{opacity:.45}
-#pk .hold .hand{font-size:17px;color:var(--gold);line-height:1.2}
-#pk .hold .hand small{display:block;font-size:12px;color:#72f6ad}
-#pk .hold .money{font-size:13px;color:#c8d4e4;margin-top:4px}
+#pk .hold .hand{font-size:18px;color:var(--gold);line-height:1.2}
+#pk .hold .hand small{display:block;font-size:13px;color:var(--dim)}
+#pk .hold .money{font-size:14px;color:var(--dim);margin-top:4px}
 #pk .hold .money b{color:#fff}
 #pk .act{position:relative;width:100%;padding:10px;overflow:hidden}
 #pk .act .row{display:flex;gap:8px}
-#pk .act button{flex:1;display:flex;align-items:center;justify-content:center;gap:2px;padding:11px 8px;border-radius:13px;font-size:17px;font-weight:1000;white-space:nowrap;box-shadow:0 3px #0b1424}
-#pk .act button:active{transform:translateY(2px);box-shadow:0 1px #0b1424}
+#pk .act button{flex:1;display:flex;align-items:center;justify-content:center;gap:2px;padding:9px 8px;font-size:18px;font-weight:1000;white-space:nowrap}
+#pk .act button:active{transform:translateY(2px)}
 #pk .act kbd{margin-right:7px}
-#pk .act .fold{background:#3b4558;flex:.75}#pk .act .fold:hover{background:#4a5568}
-#pk .act .call{background:#2f9e62}#pk .act .call:hover{background:#38b571;color:#fff}
-#pk .act .raise{background:var(--gold);color:var(--ink)}#pk .act .raise:hover{background:#ffdf60;color:var(--ink)}
+#pk .act :is(.fold,.call){background:var(--line)}#pk .act .fold{flex:.75}#pk .act :is(.fold,.call):hover{color:var(--gold)}
+#pk .act .raise,#pk .act .raise:hover{background:var(--gold);color:var(--ink)}
 #pk .act .raise kbd{background:var(--ink);color:#fff;box-shadow:none}
-#pk .sizes{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:8px;font-size:12px;color:#c8d4e4}
+#pk .sizes{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:8px;font-size:14px;color:var(--dim)}
 #pk .sizes span{margin-right:auto}
-#pk .sizes button{flex:none;padding:5px 10px;font-size:12px;border-radius:9px;background:#ffffff14;box-shadow:none}
-#pk .sizes button.on{background:var(--gold);color:var(--ink)}
-#pk .wait{text-align:center;font-size:15px;padding:3px 0}
+#pk .sizes button{flex:none;padding:5px 12px;font-size:14px;background:none;box-shadow:inset 0 0 0 2px var(--line)}
+#pk .sizes button.on{box-shadow:inset 0 -5px var(--gold);color:var(--gold)}
+#pk .wait{text-align:center;font-size:16px;padding:3px 0}
 #pk .wait b{color:var(--gold)}
-#pk .sit{width:100%;padding:13px;border-radius:13px;background:var(--gold);color:var(--ink)!important;font-size:18px!important;font-weight:1000;box-shadow:0 3px #bf7911}
-#pk .sit kbd{background:var(--ink);color:#fff;box-shadow:none}
-#pk .act .bar{height:4px}
-#pk .foot{display:flex;gap:12px;align-items:center;font-size:12px;color:#c8d4e4}
-#pk .foot button{padding:6px 12px 6px 7px;border-radius:12px;background:#152032ed;box-shadow:0 3px 9px #10253632}
-#pk .foot kbd{font-size:12px;padding:1px 6px;min-width:20px}
-#pk .foot i{color:#ffdc73;font-style:normal}
-@media(max-height:760px) and (min-width:761px){#pk .hold{--cw:54px}#pk .act button{padding:9px 8px}}
+#pk .foot{display:flex;flex-direction:column;gap:6px;align-items:flex-start;font-size:14px;color:var(--dim)}
+#pk .foot button{padding:6px 14px 6px 8px;background:var(--ink)}
+#pk .foot kbd{font-size:13px;padding:1px 6px;min-width:20px}
+#pk .foot i{color:var(--gold);font-style:normal}
+@media(max-height:760px) and (min-width:761px){#pk .hold{--cw:50px}#pk .top{top:calc(5% + 34px)}#pk .board{--cw:36px;padding:6px 14px}#pk .note{font-size:14px}#pk .shown{--cw:20px}}
+#pk .foot button{white-space:nowrap}.touch #pk kbd{display:none}
+@media(max-height:760px),(max-width:760px){#pk:has(.act .row) .note:not(.win){display:none}}
 @media(max-width:760px){
   body.pk-on #objective{display:none}
   body.pk-on #toast{top:40%}
@@ -101,23 +100,24 @@ body.pk-on #toast{bottom:auto;top:44%}
   #pk .street{width:100%;justify-content:center}
   #pk .pot{font-size:16px;text-align:center}
   #pk .seats{position:static;width:100%;flex-direction:row;flex-wrap:wrap;justify-content:center;gap:4px}
-  #pk .seat{width:calc(33.3% - 3px);padding:4px 7px 5px;font-size:12px}
-  #pk .seat .s{font-size:11px;gap:5px}
+  #pk .seat{width:calc(33.3% - 3px);padding:4px 7px 6px;font-size:13px}
+  #pk .seat .s{font-size:12px;gap:5px}
   #pk .seat .bet i{display:none}
-  #pk .seat .tag{font-size:9px;padding:0 3px;line-height:13px}
-  #pk .log{position:static;width:100%;padding:5px 12px;font-size:11px;line-height:1.45}
+  #pk .seat .tag{padding:0 3px;line-height:14px}
+  #pk .log{position:static;width:100%;padding:5px 12px;font-size:12px;line-height:1.45}
   #pk .log li:nth-last-child(n+3){display:none}
-  #pk .note{padding:7px 12px;font-size:12px}
-  #pk .dock{bottom:174px;width:calc(100vw - 2*var(--pad));gap:6px}
+  #pk .note{padding:7px 12px;font-size:14px}
+  #pk .dock{bottom:max(12px,env(safe-area-inset-bottom));width:calc(100vw - 2*var(--pad));gap:6px}
+  #pk .own{width:100%}#pk .hold{flex:1}#pk .foot button{padding:6px 10px;font-size:13px;line-height:1.25;white-space:normal;width:104px}
   #pk .hold{--cw:46px;padding:7px 12px 7px 8px;gap:10px}
-  #pk .hold .hand{font-size:14px}
+  #pk .hold .hand{font-size:16px}
   #pk .act{padding:8px}
   #pk .act .row{gap:6px}
-  #pk .act button{font-size:14px;padding:10px 4px}
+  #pk .act button{font-size:15px;padding:8px 4px}
   #pk .act kbd{margin-right:4px;font-size:12px;min-width:18px;padding:1px 4px}
   #pk .sizes span{display:none}
   #pk .sizes{justify-content:center}
-  #pk .foot{flex-direction:column;gap:5px}
+  #pk .foot i{display:none}
 }`
 // Main and side pots split only at the stakes of players who are all-in, so uneven bets mid-round do not count as side pots.
 export function sidePots(h){
@@ -132,7 +132,7 @@ export function mount(command){
   const style=document.createElement('style'),root=document.createElement('div')
   style.textContent=CSS;root.id='pk'
   root.innerHTML='<div class="top"><div class="board panel"></div><div class="note panel"></div><ol class="seats"></ol><ol class="log panel"></ol></div>'+
-    '<div class="dock"><div class="hold panel"></div><div class="act panel"></div><div class="foot"></div></div>'
+    '<div class="dock"><div class="own"><div class="hold panel"></div><div class="foot"></div></div><div class="act panel"></div></div>'
   document.body.append(style,root);document.body.classList.add('pk-on')
   // Buttons never take focus, so Space and the game keys keep going to the game. A locked pointer never reaches them.
   root.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()}
@@ -185,8 +185,7 @@ export function render(ui,v){
     const lines=Object.entries(h.end.win).map(([s,x])=>esc(v.you(+s))+(+s===mine?' võidad':' võidab')+' <span class="gold">'+num(x)+' €</span>'+(h.end.show.length?' · '+handName([...hole(h,+s),...board(h)]).toLowerCase():''))
     const net=handResult(h,v.playerId)
     ui.set('note','<h3>'+(net||'Jagu on läbi')+'</h3>'+lines.join(' · ')+(h.end.show.length?'<div class="shown">'+shown+'</div>':'<div class="dim">Kõik teised loobusid</div>'),'note panel'+(h.end.win[mine]?' win':''))
-  }else if(v.intro&&st)ui.set('note','<h3>Tere tulemast lauda</h3>Istusid lauda '+num(v.buy||BUY)+' euroga · pimepanused '+SB+'/'+BB+' € · käiguks on '+TURN/1000+' s.<br>Oma käigul kasuta nuppe või klahve. '+key('X','')+' viib su lauast ära ja annab žetoonide raha tagasi.','note panel')
-  else if(!st&&!live)ui.set('note','<h3>Pokker · Texas hold\'em</h3>Lauda istumine maksab '+BUY+' € (või kogu su raha, kui seda on vähem) · pimepanused '+SB+'/'+BB+' €.<br>'+key('X','')+' viib su lauast ära ja annab žetoonide raha tagasi.','note panel')
+  }else if(v.intro&&st)ui.set('note','<h3>Tere tulemast lauda</h3>Istusid lauda '+num(v.buy||BUY)+' euroga · pimepanused '+SB+'/'+BB+' € · käiguks on '+TURN/1000+' s.<br>Lauast tõustes tulevad žetoonid kaasa. Kassa vahetab need rahaks.','note panel')
   else ui.set('note','')
   // Your cards and money.
   if(st||p){
@@ -210,6 +209,6 @@ export function render(ui,v){
     ui.set('act','<div class="wait">'+(p.f?'Loobusid · ':p.a?'Panid kõik sisse · ':'')+'Mõtleb <b>'+esc(who)+'</b> · '+secs(h.at+TURN)+'</div>'+time(h.at+TURN),'act panel')
   }else if(st&&live)ui.set('act','<div class="wait">Jagu käib · mängid järgmises jaos</div>','act panel')
   else if(st)ui.set('act','<div class="wait">'+(v.wait?(h?.end?'Järgmine jagu · ':v.bots?'Ootan mängijaid · arvutid tulevad lauda · ':'Kaardid jagatakse · ')+'<b>'+secs(v.wait)+'</b>':'Ootan mängijaid')+'</div>'+(v.wait&&h?.end?time(v.wait,v.span):''),'act panel')
-  else ui.set('act',v.money<BB?'<div class="wait">Lauda istumiseks on vaja '+BB+' €</div>':'<button data-do="sit" class="sit">'+key('E','Istu lauda · '+num(Math.min(BUY,v.money))+' €')+'</button>','act panel')
-  ui.set('foot','<button data-do="leave">'+key('X',st?'Lahku lauast · saad '+num(st.s)+' €':'Tagasi linna')+'</button>'+(v.locked?'<i>Esc vabastab hiire</i>':''))
+  else ui.set('act','')
+  ui.set('foot','<button data-do="leave">'+key('X','Tõuse lauast'+(st?' · kaasa '+num(st.s)+' €':''))+'</button>'+(v.locked?'<i>Esc vabastab hiire</i>':''))
 }

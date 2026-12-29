@@ -106,7 +106,7 @@ export function connect(player,event,onContact,notice){
       const offset=(m.slot%4)*1.45
       player.x+=offset;player.z-=offset
     }
-    net.id=m.id;net.epoch=m.epoch;net.online=true;net.hurts=false;net.wantedOn=false;net.arrestOn=false;net.pokerOn=false;net.games=new Set();net.debug=m.debug===true;fails=0;net.rooms=m.rooms;sayWho();net.onPhoneConnect?.();net.update()
+    net.id=m.id;net.epoch=m.epoch;net.online=true;net.hurts=false;net.wantedOn=false;net.arrestOn=false;net.games=new Set();net.debug=m.debug===true;fails=0;net.rooms=m.rooms;sayWho();net.onPhoneConnect?.();net.update()
     if(net.restarted){net.restarted=false;dispatchEvent(new Event('touks-back'))}} // updates.js asks for the new version now
     if(m.who?.id){ // B1368: the server's identity for this browser, the same under every name
       if(m.who.token)try{localStorage.setItem('playerToken',m.who.token)}catch{} // blocked storage: a new identity each visit
@@ -135,7 +135,7 @@ export function connect(player,event,onContact,notice){
     if(m.vilks)net.onVilks?.(m.vilks) // B1798: the short-video app (vilks.js)
     if(m.tookassa)net.onTookassa?.(m.tookassa) // B1698: the job and the health insurance (tookassa.js)
     if(m.fine)net.onFine?.(m.fine) // B1695: what a speeding fine took (fines.js)
-    if(m.poker){if(m.poker.on===true)net.pokerOn=true;net.onPoker?.(m.poker)} // B1631: the server runs the poker table (plugins/poker)
+    if(m.casino)net.onCasino?.(m.casino) // B2070: chips and tables of the casino (plugins/kasiino/till.js)
     // B1633: the minigames whose prizes the server pays (server/minigames.mjs): their pages do not pay those prizes themselves.
     if(m.games){if(Array.isArray(m.games.on))net.games=new Set(m.games.on);net.onGames?.(m.games)}
     if(m.players){
@@ -241,7 +241,7 @@ export function connect(player,event,onContact,notice){
     dispatchEvent(new CustomEvent('touks-outdated',{detail:{to,notice}}))
   }
   // B1368: votes, plots, events and the Prangli house belong to this token's identity, not the name.
-  function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({dev:deviceName(navigator.userAgent,navigator.maxTouchPoints),again:!!net.uid,fresh:!net.uid&&!net.resumed?.(),voiceData:canHear()?1:0,bag:1,who:token,playerRows:1,hurt:1,wanted:1,arrest:1,poker:1,games:1})}
+  function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({dev:deviceName(navigator.userAgent,navigator.maxTouchPoints),again:!!net.uid,fresh:!net.uid&&!net.resumed?.(),voiceData:canHear()?1:0,bag:1,who:token,playerRows:1,hurt:1,wanted:1,arrest:1,games:1})}
   const ping=()=>net.send({ping:Date.now()})
   open();setInterval(()=>net.update(net.stamp),60);setInterval(ping,2000);setTimeout(ping,300);return net
 }

@@ -1,8 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {rank,pots,split,sit,start,act,leave,timeout,legal,hole,board,free,botMove,shuffle,empty,blinds,handName,draws,BB,SB,TURN} from '../public/plugins/poker/rules.js'
-import {sidePots,label,num,esc,handResult,netResult} from '../public/plugins/poker/panel.js'
-import {validState} from '../server/state.mjs'
+import {rank,pots,split,sit,start,act,leave,timeout,legal,hole,board,free,botMove,validTable,shuffle,empty,blinds,handName,draws,BB,SB,TURN} from '../public/plugins/kasiino/pokker/rules.js'
+import {sidePots,label,num,esc,handResult,netResult} from '../public/plugins/kasiino/pokker/panel.js'
 
 const r=s=>rank(s.split(' '))
 test('personal result subtracts stakes including folded hands and counts every buy-in',()=>{
@@ -210,11 +209,10 @@ test('the HUD splits side pots only at all-in stakes',()=>{
   assert.deepEqual(sidePots(g.h),[70,30],'main pot up to the all-in, the rest on the side')
 })
 
-test('the server accepts every table of real play and refuses forged tables',()=>{
-  const ok=g=>validState('poker',{g})
+test('validTable accepts every table of real play and refuses forged tables',()=>{
+  const ok=g=>validTable(g)
   let seed=11
   const rand=()=>(seed=seed*16807%2147483647)/2147483647
-  assert.ok(validState('poker',{}),'a fresh room')
   assert.ok(ok(empty()))
   // Humans and bots through several hands with leaves and timeouts: every intermediate table stays valid.
   let g=sit(sit(sit(empty(),0,1,100,0),3,'b3',100,0),4,2,37,0),hands=0
@@ -234,8 +232,7 @@ test('the server accepts every table of real play and refuses forged tables',()=
   assert.ok(ok(g)&&g.h.end&&hands>=3)
   const h=g.h,s0=String(h.order[0]),forged=f=>{const x=JSON.parse(JSON.stringify(g));f(x);return ok(x)}
   const xss='<img src=x onerror=alert(1)>'
-  assert.equal(validState('poker',{g,extra:1}),false,'only g')
-  assert.equal(validState('poker',{g:null}),false)
+  assert.equal(ok(null),false)
   assert.equal(forged(x=>{x.seats[h.order[0]]={id:1,s:xss,t:0}}),false,'stack as markup')
   assert.equal(forged(x=>{x.seats[h.order[0]]={id:1,s:'5',t:0}}),false,'stack as a numeric string')
   assert.equal(forged(x=>{x.seats[h.order[0]]={id:1,s:1.5,t:0}}),false,'fractional chips')

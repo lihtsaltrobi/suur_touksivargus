@@ -116,7 +116,7 @@ export const presence={
       ski:r==='city'&&skiing(ride)?validSki(m.pos.ski):undefined, // B1887: how the skis are turned, for the tricks
       lean:sentLean(ride,m.pos.lean), // B1151: within the ride's steepest bank
       swimming:r==='city'&&!ride&&!!m.pos.swimming,
-      bench:(r==='city'||malls.includes(r))&&!ride&&!moving&&validBench(m.pos.bench)?m.pos.bench:undefined,
+      bench:(r==='city'||r==='kasiino'||malls.includes(r))&&!ride&&!moving&&validBench(m.pos.bench)?m.pos.bench:undefined,
       wear:Number.isFinite(m.pos.wear)?Math.max(0,Math.min(3,m.pos.wear)):0, // B920: smooth wear
       crush:ride&&wheelSpots[ride]&&validCrush(m.pos.crush)?m.pos.crush.map(x=>Math.round(x*100)/100):undefined, // B1148: where it is dented
       old:ride&&validWorn(m.pos.old,ride)?m.pos.old:undefined, // B2188: its rust and odd door (car-wear-rules.js)
@@ -200,10 +200,8 @@ export const presence={
     }
     // B1375: room changes reach only those inside or at the door, so entering (or nearing the door) brings the current state.
     const near=typeof m.pos.near==='string'&&m.pos.near!==r&&m.pos.near!=='prangli'&&(w.venues.has(m.pos.near)||w.plugins.includes(m.pos.near))?m.pos.near:undefined
-    // B1631: a server-run poker table comes as this player's own view (server/poker.mjs).
-    const roomOf=k=>k==='poker'&&w.poker?.state(p)||w.room(k)
-    if(r!==was)w.send(s,{key:r,state:roomOf(r)})
-    if(near&&near!==s.near)w.send(s,{key:near,state:roomOf(near)})
+    if(r!==was)w.send(s,{key:r,state:w.room(r)})
+    if(near&&near!==s.near)w.send(s,{key:near,state:w.room(near)})
     s.near=near
     if(r!=='city')s.tx=undefined
     else w.sendTags(s,p,now)
