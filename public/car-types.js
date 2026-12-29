@@ -317,7 +317,7 @@ export const rows=[
    voice:['electric'],lives:['suburb','small'],many:2,paints:[0xf1f1ec,0xc3c9cf,0x16181c,0xb3262b]},
   {type:'Tossutay',make:'Tossuta Mudel Üü',body:'suv',price:14000,line:'Mudel 3 on nüüd suurem.',
    drive:{speed:60.3,mass:2000,power:378,pull:.52,motor:19.5,drive:'all',grip:1.12},
-   hull:{size:[1.98,4.81],high:1.624},wheels:[.826,-1.445,1.445,.71],top:[.98,-1.2,-.1,1.25,2.2],door:{hinge:-.93,length:1.2},lamps:{front:[.71,.81,-2.04],rear:[.743,1.002,2.41]},
+   hull:{size:[1.98,4.81],high:1.624},wheels:[.826,-1.445,1.445,.71],top:[.98,-1.2,-.1,1.48,2.2],door:{hinge:-.93,length:1.2},lamps:{front:[.71,.81,-2.04],rear:[.743,1.002,2.41]},
    voice:['electric'],lives:['centre','suburb','rich'],many:3,paints:[0xf1f1ec,0x16181c,0x4a4f57,0x2b4f8c,0xb3262b]},
   {type:'Idee',make:'Rahvavagun Idee 4',body:'suv',price:12000,line:'Kolm eelmist ununesid.',
    drive:{speed:44.4,mass:2110,power:150,pull:.78,motor:14,drive:'rear',grip:1},
