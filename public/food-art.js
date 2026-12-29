@@ -49,6 +49,8 @@ const plain={
     cyl(g,b.glass,0,0,0,.13,.3,.13);cyl(g,b.glass,0,.2,0,.06,.12,.06);cyl(g,b.label,0,-.01,0,.137,.12,.137)
     if(f>=1)cyl(g,0xc9a227,0,.265,0,.07,.02,.07)
   },
+  // B2088: a slice of berry cake: two layers, cream between and berries on top.
+  cake:(g,f)=>bitten(g,f,.24,0xf0d9a8,b=>{for(const [y,c,h] of [[-.05,0xe2b36a,.05],[-.015,0xfff6e4,.02],[.02,0xe2b36a,.05],[.055,0xfff6e4,.022]])box(b,c,0,y,0,.24,h,.13);for(let i=0;i<5;i++)orb(b,i%2?0x7a2f6a:0xc9304a,-.09+i*.045,.08,i%2?.03:-.025,.04,.04,.04)}),
   glass(g,f){cyl(g,0xdfeaf0,0,0,0,.13,.18,.13);cyl(g,0xb5601d,0,-.085+.08*f,0,.135,.16*f,.135);cyl(g,0x9aa4ad,0,-.06,0,.15,.05,.15);box(g,0x9aa4ad,.1,-.03,0,.05,.09,.02)},
   pasty:(g,f)=>bitten(g,f,.34,0xf3dca4,b=>{
     for(let i=0;i<5;i++){const h=i*.034+.017;box(b,i%2?0xe2a63f:0xeab252,0,h-.07,0,.68*Math.sqrt(.26-(i*.1+.05)**2),.036,.07-i*.006)}

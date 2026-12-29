@@ -192,7 +192,7 @@ test('who is worked too hard says so, waits a day and goes; a good word, a day o
 })
 test('equipment: room for two, less back than paid, and what it does',()=>{
   const b=fresh(noon);b.till=1e6;assert.ok(acts.kit(b,{id:'__proto__'},noon,half).error);assert.ok(acts.kit(b,{id:'big'},noon,half).ok);assert.equal(b.till,1e6-rates.big.price);acts.kit(b,{id:'big'},noon,half);assert.equal(b.till,1e6-rates.big.price,'once')
-  assert.ok(acts.kit(b,{id:'cart'},noon,half).ok);assert.match(acts.kit(b,{id:'bench'},noon,half).error,/ruumi/);assert.equal(ridesOf(b),rates.big.rides);acts.go(b,{place:'vanalinn'},noon,half);b.out.flat=noon
+  assert.ok(acts.kit(b,{id:'cart'},noon,half).ok);assert.match(acts.kit(b,{id:'bench'},noon,half).error,/ruumi/i);assert.equal(ridesOf(b),rates.big.rides);acts.go(b,{place:'vanalinn'},noon,half);b.out.flat=noon
   assert.ok(acts.pick(b,{i:0},noon).ok);assert.equal(b.out.got.length,2);while(b.out)acts.pick(b,{i:b.out.got.length?[...Array(8).keys()].find(i=>!b.out.got.includes(i)):0},noon);assert.equal(b.good,rates.start)
   const w=worth(b),till=b.till;assert.ok(acts.sell(b,{id:'big'},noon,half).ok);assert.equal(b.till-till,Math.floor(rates.big.price*rates.back));assert.ok(worth(b)<w);assert.ok(acts.sell(b,{id:'big'},noon,half).error);for(const k in kits)assert.ok(rates[k].price>0)
 })

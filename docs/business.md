@@ -1,6 +1,6 @@
-# A business of one's own (B2086, B2087, B2091)
+# A business of one's own (B2086, B2087, B2088, B2091)
 
-"Some big bizness where you can manage things." This page is the idea and the ground the later rows build on: four businesses in real places (B2088), property (B2089), big projects (B2090), a submarine yard (B2091). What is here now: the ground, two businesses, the scooter rental in the Tõuksihall by Põhja puiestee and the submarine yard at Noblessner, and the parts every kind of business can use: staff, a good name, equipment and surprises (B2087), proved on the rental.
+"Some big bizness where you can manage things." This page is the idea and the ground the later rows build on: four businesses in real places (B2088), property (B2089), big projects (B2090), a submarine yard (B2091). What is here now: the ground, three businesses, the scooter rental in the Tõuksihall by Põhja puiestee, the submarine yard at Noblessner and the café in Vana-Kalamaja, and the parts every kind of business can use: staff, a good name, equipment and surprises (B2087), proved on the rental.
 
 ## What the owner decides
 
@@ -77,6 +77,42 @@ Here steel and engines are goods with a real question: the cheap ones are slow t
 
 **Left out:** choosing what the ship looks like inside (nothing would follow from it), telling each welder what to do, two ships at once (the hall has one slip), and gifts or sales of ships between players.
 
+## The café (B2088)
+
+Kohvik Kõrvetis, on the ground floor of Vana-Kalamaja 9a: a room one walks into, with a shelf, a slate, tables and people who come, queue, sit down and leave. **The question that carries it: how much will be asked for tomorrow?** The baker comes at six and fills the shelf up to what the owner wrote down. What runs out is not sold and people remember it; what is left over goes off, a bun the same evening, soup too, a sandwich and a cake on the next day, coffee hardly ever.
+
+Nothing is drawn by lot. How many come and what they want follows from the hour (coffee and buns before work, soup at noon, cake in the afternoon), the day of the week, the good name, the price, the rain, and **what goes on in town tomorrow**, which the app says a day before: a run, a wind from the sea, a street fair, a tram that stands still. The app also says what a day would ask for, and what was sold, missing and thrown away yesterday, so the list is a judgement and not a riddle.
+
+| Question | One | is better when | The other | is better when |
+| --- | --- | --- | --- | --- |
+| Which price? | dear | people like the place | usual | nobody knows it yet |
+| Which price? | cheap | there are hands to spare | usual | one person is at work |
+| How much? | a little over | there are hands to spare and a cold counter | a little under | one person is at work |
+| How long a menu? | five things | somebody looks at the list every evening | three things | one looks in every other day |
+| Soup or lemonade? | soup | the list is minded | lemonade | it is not: lemonade keeps |
+| How many people? | three | there are more tables and a good name | two | it is small |
+| How many people? | two | people like the place | one | they do not |
+| Whom? | the quick one | there is a crowd | the careful one | the name sets the price |
+| What equipment? | the big coffee machine | one person is at work | the cold counter | the shelf is full |
+| What equipment? | the terrace | there are hands to spare | the big coffee machine | there are not |
+| Send for more now? | yes | the list was short and it is early | no | it is late in the day |
+
+`node dev/cafe-year.mjs --choices` sets them beside each other; a test fails when one wins everywhere.
+
+**Behind the counter** the owner can serve ten customers a day: hear what they want, take it from the shelf, hand it over. It sells what is on the shelf anyway and does the good name good; the staff run the café.
+
+**Regulars.** Five people come every day at their hour for their own dish, and stay away when it is not there. They bring others.
+
+**What one sees:** the goods on the shelf as many as there are, the prices on the slate, more tables, the coffee machine, the cold counter, the tables in the street, the staff in the firm's colour. The customers follow from the clock and the café's seed (`plugins/kohvik/room-rules.js`), so everybody in the room sees the same people and nothing is sent; they are for the eye, the book counts by its own rules.
+
+**Other players** eat there: at the counter, at the price on the slate rounded up to whole euros, and get the food into their hand. Whoever has no café sees that of an owner who is in the room, or else the one looked after last; the board by the door leads to the others. The owner hears who ate what, and the book has a line for it. What keeps two players from making money together:
+
+- The buyer pays with money they have, the till gets the same sum, and the owner takes it out under the same caps as any other profit. Nothing is added on the way.
+- The price is one of the three the rules know; the server looks at it again when the money moves, so it cannot be raised while a friend is at the counter.
+- The food was paid for by the till and is eaten: it cannot be given back, sold on or put on a shelf. There are no refunds.
+- Three things a day for one buyer, twelve for one café. A buyer is an identity, not a page: a second tab is the same buyer, and nobody buys from themselves.
+- The purse, the shelf, the till and the book change in one write, once for each message. A guest does not count as the owner looking in, and buys nothing where the café is shut.
+
 ## Why it is not a second deposit
 
 - Money comes only from rides, and rides end when the batteries are empty. Nobody earns by waiting.
@@ -94,7 +130,8 @@ Here steel and engines are goods with a real question: the cheap ones are slow t
 - **Scooters shared out over many districts:** a table to fill in, with one right answer. One district at a time is a choice.
 - **Something breaks and calls you at any moment:** it would punish whoever is driving a mission. One notice comes, when the batteries are empty, and there are hours to act.
 - **One owner for each place:** somebody who stopped playing would keep it for good. Everybody can have their own firm in the same hall; over the gate one sees one's own sign, and on the board the names of others.
-- **Dealings between players:** none yet, so no way to move or make money with a friend.
+- **Dealings between players:** only a bite to eat in a café (B2088, above). No gifts, loans, shares or sales of a firm: each would be a way to move money.
+- **A price in cents for each dish, recipes, suppliers to compare** (B2088): three price steps ask the same question as a hundred, and the other two have one right answer.
 
 ## How it is built
 
@@ -108,9 +145,12 @@ Here steel and engines are goods with a real question: the cheap ones are slow t
 | `public/business-spots.js` | where the scooters stand in each district |
 | `server/business.mjs` | the store: `business` (a row for each owner and kind of business), `business_book` (a line for each kind of a day), `business_done` (marks of messages already counted) |
 | `server/msg/business.mjs` | the messages `{firm:{…}}`, and the notice to owners in the game |
-| `public/business.js`, `business-hall.js`, `business-people.js` | the app "Äri"; the hall, the rack and the street; the people in both and talking to them |
+| `public/business.js`, `business-hall.js`, `business-people.js` | the app "Äri" with the list of all businesses; the hall, the rack and the street; the people in both and talking to them |
 | `public/yard-rules.js`, `yard-lines.js` | the submarine yard: its time, acts, orders and words; who says what |
 | `public/yard.js`, `plugins/laevatehas/` (the room, and in `life.js` what goes on there), `yard-launch.js`, `yard-launch-rules.js` | its page in the app; the hall and its front; the quay, the launch and the trial, and how these go by the second |
+| `public/cafe-rules.js`, `cafe-lines.js` | the café: its time, demand, acts and words; who says what |
+| `public/cafe.js`, `plugins/kohvik/` (`room.js` the room and the front, `room-rules.js` who comes when, `life.js` what goes on), `cafe-street.js` | its page in the app; the room; the sign and the tables in the street |
+| `dev/cafe-year.mjs`, `dev/cafe-check.mjs` | months of the café with different owners, hole-seekers and two friends; the whole thing played in a browser |
 | `public/sub-art.js` | the submarine, from the keel to the paint |
 | `dev/yard-year.mjs`, `dev/yard-check.mjs` | months of the yard with different owners; the whole thing played in a browser |
 | `dev/business-year.mjs`, `dev/business-check.mjs` | a year with different owners; the whole thing played in a browser |

@@ -2,9 +2,10 @@
 import {rates,DAY} from './business-rates.js'
 import {surprises as rental} from './business-lines.js'
 import {surprises as yards} from './yard-lines.js'
+import {surprises as cafes} from './cafe-lines.js'
 import {moods,who} from './business-staff.js'
 
-export const surprises={...rental,...yards} // yard: true marks those of the submarine yard (B2091)
+export const surprises={...rental,...yards,...cafes} // yard, cafe: true marks those of the other kinds (B2091, B2088)
 const none=()=>{},no=error=>({error})
 // ---- What people think of the firm, 0..100: what belongs to a firm people like is treated with care.
 export const careOf=b=>1-(b.fame-rates.fame)/100*rates.fameCare
@@ -26,17 +27,24 @@ export const yardKits={
   hoist:{name:'Teine kraana',line:'Mootor ja sisustus lähevad laeva kolmandiku võrra kiiremini.'},
   corner:kits.corner
 }
-export const kitsOf=b=>b.kind==='yard'?yardKits:kits
+// B2088: the café's.
+export const cafeKits={
+  masin:{name:'Suur kohvimasin',line:'Neli kohvi korraga. Leti taga jõutakse kolmandiku võrra rohkem, järjekord on lühem.'},
+  kylm:{name:'Külmlett',line:'Supp, võileivad ja koogid peavad päeva kauem vastu. Vähem läheb prügikasti.'},
+  terrass:{name:'Terrass',line:'Lauad ja varjud ukse ees. Kuiva ilmaga tuleb rohkem rahvast.'},
+  corner:{name:'Tagatuba',line:'Diivan ja teekann. Töötajad jaksavad päevas rohkem ja nende tuju püsib parem.'}
+}
+export const kitsOf=b=>b.kind==='yard'?yardKits:b.kind==='cafe'?cafeKits:kits
 export const has=(b,k)=>b.kit.includes(k)
 // A thing this release does not know (from a newer one) is worth nothing and does nothing.
 const priceOf=k=>rates[k]?.price||0
 export const kitWorth=b=>b.kit.reduce((s,k)=>s+Math.floor(priceOf(k)*rates.back),0)
 export const acts={
   kit(b,{id},now,luck,note=none){
-    if(b.rest)return no('Hall on kinni · ava see enne')
+    if(b.rest)return no('Praegu on kinni · ava uuesti')
     if(typeof id!=='string'||!Object.hasOwn(kitsOf(b),id))return no('?')
     if(has(b,id))return {ok:true}
-    if(b.kit.length>=rates.kits)return no('Hallis on ruumi '+rates.kits+' asjale')
+    if(b.kit.length>=rates.kits)return no('Ruumi on '+rates.kits+' asjale')
     if(b.till<rates[id].price)return no('Kassas ei jätku raha')
     b.till-=rates[id].price;note('kit',-rates[id].price,1);b.kit=[...b.kit,id];return {ok:true}
   },
@@ -66,7 +74,7 @@ export const acts={
 // ---- Surprises. Each is an offer: whoever does not answer loses nothing. They come only to an owner who is in the game with their hands
 // free (the page says so, the server keeps the time), one at a time, and wait for hours.
 export const waiting=(b,now)=>b.chance&&now<b.chance.until&&surprises[b.chance.id]?b.chance:null
-export function surprise(b,now,luck,may=Object.keys(surprises).filter(k=>!surprises[k].yard)){
+export function surprise(b,now,luck,may=Object.keys(surprises).filter(k=>!surprises[k].yard&&!surprises[k].cafe)){
   if(b.chance&&now>=b.chance.until)b.chance=null
   if(b.rest||b.chance||now<b.gap)return null
   const can=may.filter(k=>k!==b.lastChance&&(k!=='raise'||b.people.some(q=>q.all>=20)))

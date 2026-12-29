@@ -26,5 +26,10 @@ export function order(list){clean(list).forEach((v,i)=>{moved[i]=v})}
 export function read(g,down,value){
   for(let i=0;i<count;i++){const b=g.buttons[moved[i]];down[i]=!!b?.pressed;if(value)value[i]=b?.value||0}
 }
+// B2088: a press shorter than one picture. The game reads the pad once a picture; with a slow one a quick press began and ended in
+// between and nothing happened. between(g) looks in the meantime, late(down,was) gives what it saw to the next picture as pressed.
+const tapped=Array(count).fill(false)
+export function between(g){for(let i=0;i<count;i++)if(g.buttons[moved[i]]?.pressed)tapped[i]=true}
+export function late(down,was){for(let i=0;i<count;i++){if(tapped[i]&&!was[i])down[i]=true;tapped[i]=false}}
 if(typeof document!=='undefined')try{order(JSON.parse(localStorage.getItem('padOrder')||'null'))}catch{}
 export function keep(list){order(list);try{isPlain()?localStorage.removeItem('padOrder'):localStorage.setItem('padOrder',JSON.stringify(moved))}catch{}}

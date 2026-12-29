@@ -56,7 +56,7 @@ const parts={
     await page.evaluate(()=>test.yard.show());await sleep(500);say('far away the app shows the way',/Juhata laevatehasesse/.test(await page.app()));await page.evaluate(()=>g.phoneApp.toggle());await page.door();await page.evaluate(()=>test.yard.show());await sleep(600);await fits(page,say,'buy');await page.shot('phone-buy')
     await tap('Osta tehas');say('bought',await page.until(`!!test.yard.view`));await fits(page,say,'orders');await page.shot('phone-orders');await tap('Võta tellimus');say('ordered',await page.until(`!!test.yard.view.ship`));await fits(page,say,'ship');await page.shot('phone-ship')
     for(const t of ['Inimesed','Raha','Tehas']){await page.evaluate(t=>[...document.querySelectorAll('#firmaApp button')].filter(b=>b.innerText.trim()===t)[0].click(),t);await sleep(300);await fits(page,say,t);await page.shot('phone-'+t)}
-    await tap('Tõuksirent');say('the rental beside it',/tõuks/i.test(await page.app())&&!/Laevu ehitatud/.test(await page.app()));await tap('Laevatehas')
+    await page.evaluate(()=>{const f=g.phoneApp;f.use('home');f.use('firma')});await sleep(300);await page.locator('#phoneBack').first().tap();await sleep(300);say('the list of all',/Veel võimalusi/.test(await page.app()),await page.app());await tap('Tõuksirent');say('the rental beside it',/tõuks/i.test(await page.app())&&!/Laevu ehitatud/.test(await page.app()));await page.locator('#phoneBack').first().tap();await sleep(300);await tap('Laevatehas')
     await page.evaluate(()=>g.phoneApp.toggle());await sleep(300);await page.locator('#pad .act').first().tap().catch(()=>{});say('a tap on the hint leads in',await page.until(`g.w.game?.id==='laevatehas'`,15000));await sleep(900);await page.shot('phone-hall');return page
   },
   async pad(){
@@ -76,6 +76,8 @@ const parts={
     await b.until(`test.yardQuay.set?.t>${party?43:31}`,30000);await b.shot('splash');say('over in time',await b.until(`!test.yardQuay.set?.show`,45000));say('at its moorings for both',await b.evaluate(()=>!!test.yardQuay.set.ship)&&await a.evaluate(()=>!!test.yardQuay.set.ship))
     await a.fire('trial');say('both see the trial',await b.until(`test.yardQuay.set?.show==='trial'`));await b.until(`test.yardQuay.set?.t>46`,60000);await b.shot('trial');await a.until(`!test.yardQuay.set?.show`,30000)
     const v=await a.firm();say('the leaks are told now',v.ship.stage==='back'&&Number.isFinite(v.ship.trial.leaks),v.ship);await a.evaluate(()=>test.yard.show('ship'));await sleep(500);await a.shot('hand');await a.press('Anna laev üle');const w=await a.firm();say('handed over, paid into the till, in the log',!w.ship&&w.till>v.till&&w.log.length===1,w)
+    // B2088: the moored ship stops boats and swimmers.
+    const wet=await b.evaluate(async()=>{const {water}=await import('./boats.js'),[x,,z]=test.yardQuay.set.at,out=[];g.G.subSolids(out);return {on:water(x,z),bodies:out.length}});say('the moored ship is solid',!wet.on&&wet.bodies===7,wet)
     say('nobody left behind',await b.evaluate(()=>test.yardQuay.set.people)===0);ok('launch','no error at the other',!b.errors.length,b.errors.slice(0,3));await b.close();return a
   }
 }

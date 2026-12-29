@@ -4,7 +4,7 @@
 import {skiing} from './ski.js'
 import {B,keyOf,stick,turn,sticks,menuMove,menuPress,stickDir,steps,nearest} from './gamepad-rules.js'
 import {modeOf,firstLine,wheelIn,WHEEL_HOLD} from './pad-street-rules.js'
-import {read,moved,catcher} from './pad-buttons.js'
+import {read,late,between,moved,catcher} from './pad-buttons.js'
 import {layerNow,quitting} from './pad-extras.js'
 import * as wheel from './pad-wheel.js'
 import * as cursor from './pad-cursor.js'
@@ -187,13 +187,16 @@ let capsAt=0,swallow=true
 const edge=i=>down[i]&&!was[i],up=i=>!down[i]&&was[i]
 const end=()=>{for(let i=0;i<down.length;i++)was[i]=down[i]}
 const quiet=()=>{if(fired){trigger(false);fired=false}if(aimed){aim(false);aimed=false}}
+// B2088: with pictures further apart than a quick press the pad is looked at in between too; at an even speed this does nothing.
+let readAt=0
+setInterval(()=>{if(!name||!readAt||performance.now()-readAt<30)return;const g=first();if(g)between(g)},15).unref?.()
 onFrame(165,dt=>{
   const g=first()
   connected.on=!!g;connected.room=w.game?.id||'';connected.xbox=!!g&&/xbox|xinput|045e/i.test(g.id)
   if((capsAt-=dt)<=0){capsAt=.5;caps()}
   if(!g){if(using||held.size||layerWas||wheel.wheel.open)release();was.fill(false);if(G.elapsed>1)swallow=false;return}
   if(g.id!==name){name=g.id;toast('🎮 Pult ühendatud')}
-  read(g,down,value)
+  read(g,down,value);late(down,was);readAt=performance.now()
   const lx=g.axes[0],ly=g.axes[1],rx=g.axes[2],ry=g.axes[3]
   let any=false;for(let i=0;i<down.length;i++)if(edge(i))any=true
   if(catcher.take&&any){ // B2140: the settings wait for a button (pad-panel.js): this press is its answer, not the game's

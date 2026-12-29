@@ -7,6 +7,7 @@
 import {migrate} from './migrate.mjs'
 import * as Rent from '../public/business-rules.js'
 import * as Yard from '../public/yard-rules.js'
+import * as Cafe from '../public/cafe-rules.js'
 import {validColour,validSign} from '../public/crew-rules.js'
 
 const {rates,firmName,keyOk,dayOf,DAY}=Rent
@@ -45,8 +46,20 @@ const yard={...Yard,price:()=>Yard.R.price,at:Yard.atPlace,where:'Osta tehase uk
   // The orders seen today stay taken, the fame and the drawn luck too.
   carry(b,q){b.taken=q.taken||[];b.seed=q.seed??b.seed;b.fame=Math.min(b.fame,q.fame??b.fame);b.welds=q.welds||0;b.weldDay=q.weldDay||''},
   hurry(b,ms){const s=b.ship;if(!s)return;s.due-=ms;s.at-=ms;if(s.check)s.check-=ms;for(const k of ['steel','motor'])if(s[k]&&!s[k].here)s[k].at-=ms}}
+// B2088: the café. Who bought what there stays between the owner's state and the server; the page gets the count alone.
+const cafe={...Cafe,price:()=>Cafe.R.price,at:Cafe.atPlace,where:'Osta kohviku ukse juures',
+  spot(k,o,b,p){
+    const inside=p?.room===Cafe.room
+    if(k==='serve'&&!inside)return 'Mine leti taha'
+    if((k==='praise'||k==='meet'&&o?.way!=='far')&&!inside)return 'Mine tema juurde'
+    return ''
+  },
+  hide:Cafe.blind,front:Cafe.seen,
+  // The same day goes on: customers served by hand, guests, the baker's visit; the regulars and the name stay as they were at best.
+  carry(b,q){b.fame=Math.min(b.fame,q.fame??b.fame);if(q.day===b.day){b.shifts=q.shifts||0;b.guests=q.guests||b.guests;b.baked=q.baked||''}},
+  hurry(b,ms){b.lastShift-=ms;for(const q of b.coming)q[2]-=ms}}
 
-// The rental's store, with that of the yard as .yard: one database, one set of statements.
+// The rental's store, with that of the yard as .yard and of the café as .cafe: one database, one set of statements.
 export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
   const db=money.db,tx=money.batch
   migrate(db,'business',[`
@@ -64,9 +77,10 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
     book:db.prepare('SELECT day,kind,cents,n FROM business_book WHERE who=? AND id=? AND day>=? ORDER BY day DESC'),
     done:db.prepare('SELECT 1 n FROM business_done WHERE who=? AND key=?'),mark:db.prepare('INSERT INTO business_done(who,key,at) VALUES (?,?,?)'),
     list:db.prepare('SELECT name,colour,sign FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 6'),last:db.prepare('SELECT who FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 1'),
+    shops:db.prepare('SELECT rowid k,who,name,colour,sign FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 12'),byRow:db.prepare('SELECT rowid k,who,name FROM business WHERE rowid=? AND id=? AND closed IS NULL'),
     oldBook:db.prepare('DELETE FROM business_book WHERE day<?'),oldDone:db.prepare('DELETE FROM business_done WHERE at<?')
   }
-  return {...kindStore(rent),yard:kindStore(yard),prune(now){S.oldBook.run(dayOf(now-keepDays*DAY));S.oldDone.run(now-3*DAY)}}
+  return {...kindStore(rent),yard:kindStore(yard),cafe:kindStore(cafe),prune(now){S.oldBook.run(dayOf(now-keepDays*DAY));S.oldDone.run(now-3*DAY)}}
 
   function kindStore(K){
   const {id:ID,fresh,settle,acts,worth}=K
@@ -99,6 +113,24 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
       return null
     },
     last:()=>S.last.all(ID).map(r=>r.who),
+    // B2088: the places one may walk into: k is what the page calls one by, never whose it is; mine: that of who.
+    shops:who=>S.shops.all(ID).map(({who:w,...r})=>w===who?{...r,mine:true}:r),
+    ownerOf:k=>Number.isSafeInteger(k)&&S.byRow.get(k,ID)?.who||'',
+    // Another player buys something at a firm: their purse, the owner's till, shelf and book in one transaction, the owner in the game or not.
+    // o: {of: the firm's k, g, price (whole euros, what the page showed), card}.
+    guest(buyer,p,o,key,now){
+      if(!buyer||!keyOk(key)||!K.guest)return no(wait)
+      if(S.done.get(buyer,key))return {again:true}
+      if(p?.room!==K.room)return no('Tule leti juurde')
+      try{return tx(()=>{
+        const who=this.ownerOf(o?.of);if(!who)return no('Seda kohvikut enam ei ole')
+        if(who===buyer)return no('See on sinu enda kohvik')
+        const {r,b}=load(who),note=forward(who,b,now,true),out=K.guest(b,buyer,o,now,note)
+        if(out.error)throw stop(out.error)
+        const st=money.adjust(buyer,-out.price,now,o.card===true?'bank':'cash','card');if(!st)throw stop((o.card===true?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+out.price)
+        save(who,r,b);S.mark.run(buyer,key,now);return {ok:true,did:'eat',money:st,owner:who,price:out.price}
+      })}catch(e){if(e.said)return no(e.said);throw e}
+    },
     // Somebody may turn up at the owner's: the page says that their hands are free. True when somebody has.
     ready(who,now){
       const h=load(who);if(!h||h.b.rest||now<h.b.gap)return false
@@ -175,7 +207,7 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
       const h=load(who);if(!h)return ''
       const {b}=h,was=K.snap(b)
       forward(who,b,now,false)
-      const what=K.newsOf(was,b)||(b.left&&!b.left.told?'left':b.people.some(q=>q.warn&&!q.told)?'warn':'')
+      const what=K.newsOf(was,b,now)||(b.left&&!b.left.told?'left':b.people.some(q=>q.warn&&!q.told)?'warn':'')
       if(!what)return ''
       return tx(()=>{const f=load(who);forward(who,f.b,now,true);if(what==='left'&&f.b.left)f.b.left.told=1;if(what==='warn')for(const q of f.b.people)if(q.warn&&!q.told)q.told=now;save(who,f.r,f.b);return what})
     },

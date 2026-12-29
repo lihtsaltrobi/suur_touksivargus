@@ -18,9 +18,12 @@ import {onSetup,onFrame,onUi,testApi,p,w,ui,net,stats,phoneApp,distance,renderer
 
 export let view=null,firms=[],front=null // front: what is seen of another's firm by whoever has none
 export const changed=[] // business-hall.js: fn() when the state is new
-// B2091: another kind of business is a page of the app of its own: {id, name, draw(): what stands under the switch, key(): what it is drawn from, back(): opened again}.
+// B2091: another kind of business is a page of the app of its own: {id, name, draw(), key(): what it is drawn from, back(): opened again, mine()}.
+// B2088: brief(): one line of the list of all: {name, colour, sign, line, till, call: it wants the owner} for one's own, else {price, where}.
+// The list comes first for whoever has none or several; whoever has one comes to it at once, and the phone's Back leads to the list.
 export const others=[]
-let which=''
+let which='',direct=false // '': the list of all; direct: opened in the place itself, Back does not lead to the list
+const only=()=>{const l=all().filter(o=>o.id==='firm'?view:o.mine());return l.length===1?l[0].id:''}
 let got=false,gotOn=null,asked=0,box=null,tab='now',choice='',sure='',guided=false,waiting=null,drawn=''
 const now=()=>net.now(),open=()=>phoneApp?.open&&phoneApp.app==='firma'
 // The state brought up to this moment for show: what the server will say too, except for what breaks.
@@ -69,7 +72,7 @@ export const way=(name,o)=>{if(w.trip?.choose)w.trip.choose({kind:'place',name,x
 // Where those lie that are still out, the nearest first.
 export const left=()=>{const o=live()?.out;return o?Array.from({length:outside(view)},(_,i)=>i).filter(i=>!o.got.includes(i)).map(i=>({i,...spotOf(o.place,i)})).sort((a,b)=>distance(a)-distance(b)):[]}
 function guide(){const q=left()[0];if(!q)return;guided=true;way('Tühi tõuks',q)}
-export function show(t,kind='firm'){which=kind;tab=t||tab;if(!phoneApp.open)phoneApp.toggle?.();phoneApp.use('firma')}
+export function show(t,kind='firm'){if(!phoneApp.open)phoneApp.toggle?.();which=kind;direct=true;tab=t||tab;phoneApp.use('firma')}
 
 // ---- The app.
 const keep={}
@@ -213,26 +216,40 @@ function equipment(b){
     return card(el('b','ph-big',k.name),text(k.line),own?twice('sell'+id,'Müü ära · '+say(Math.floor(c*rates.back)),()=>send('sell',{id}),'Tagasi saad '+say(Math.floor(c*rates.back))+' · vajuta uuesti'):room>0?go('Osta · '+say(c),()=>send('kit',{id}),''):note('Ruumi ei ole.'))
   })]
 }
+// ---- All of one's businesses, each in a line, and those one could have.
+// Whether a firm waits for its owner: somebody is there to see them, or what todo() says is not one of these.
+const calm=new Set(['staff','riding','permit','check','wait','mending','work','night','late','open'])
+export const wants=(b,k)=>!!caller(b,now())||!calm.has(k)
+const mine=()=>{const b=live();if(!b)return {price:rates.price,where:hall.name+' · '+hall.street};const t=todo(b,now());return {name:b.name,colour:b.colour,sign:b.sign,line:t.text,till:b.till,call:wants(b,t.k)}}
+const all=()=>[{id:'firm',name:'Tõuksirent',brief:mine},...others]
+const pick=k=>{which=k;direct=false;sure='';keep.named=false;draw(true);if(box)box.scrollTop=0;others.find(o=>o.id===k)?.back();phoneApp.refresh?.()}
+function lobby(){
+  const l=all().map(o=>({...o,b:o.brief()})),own=l.filter(o=>o.b.name),free=l.filter(o=>!o.b.name),sum=own.reduce((s,o)=>s+o.b.till,0)
+  const line=o=>{const e=row({lead:o.b.name?signIcon(o.b.sign,o.b.colour,40):{yard:'boat',cafe:'shop'}[o.id]||'firma',title:o.b.name||o.name,sub:o.b.name?o.name+' · '+o.b.line:o.b.where,value:o.b.name?say(o.b.till):'€'+o.b.price.toLocaleString('et-EE'),under:o.b.call?'ootab sind':'',fn:()=>pick(o.id)});e.dataset.key='ari-'+o.id;return e}
+  return [...own.length?[own.length>1&&card(figure('Kassades kokku',say(sum),own.length+' äri'),note('Raha võtad välja iga äri kassast.')),heading('Sinu ärid'),list(...own.map(line))]:[card(el('b','ph-big','Tee oma äri'),text('Osta koht, pane oma nimi sildile ja palka inimesed. Iga äri käib omamoodi.'))],
+    ...free.length?[heading(own.length?'Veel võimalusi':'Vali äri'),list(...free.map(line)),note('Vaata kõigepealt, mida äri nõuab. Osta saad kohapeal.')]:[]].filter(Boolean)
+}
 export function redraw(top){if(top&&box)box.scrollTop=0;draw(true)}
-export const looking=kind=>open()&&(which||'firm')===kind
+export const looking=kind=>open()&&which===kind
 function draw(force){
   if(!box||!open())return
   const other=others.find(o=>o.id===which)
   const active=document.activeElement,typing=box.contains(active)&&active.tagName==='INPUT'
   if(typing&&!force)return
-  const b=live(),here=atHall({room:p.room,x:p.x,z:p.z}),key=other?other.key():JSON.stringify([b,here,Math.floor(now()/60e3)]);if(!force&&key===drawn)return
+  const b=live(),here=atHall({room:p.room,x:p.x,z:p.z}),key=!which?JSON.stringify(['all',all().map(o=>o.brief())]):other?other.key():JSON.stringify([b,here,Math.floor(now()/60e3)]);if(!force&&key===drawn)return
   drawn=key
   const focus=box.contains(active)&&active.dataset.key,top=box.scrollTop
-  const pick=others.length?[segmented([{id:'firm',text:'Tõuksirent'},...others.map(o=>({id:o.id,text:o.name}))],which||'firm',k=>{which=k;sure='';keep.named=false;draw(true);box.scrollTop=0;others.find(o=>o.id===k)?.back()},{label:'Äri'})]:[]
-  if(other)box.replaceChildren(...pick,...other.draw())
-  else if(!b)box.replaceChildren(...pick,...start())
-  else box.replaceChildren(...pick,segmented([{id:'now',text:'Täna'},{id:'people',text:'Inimesed'},{id:'till',text:'Raha'},{id:'firm',text:'Äri'}],tab,t=>{tab=t;sure='';keep.named=false;draw(true);box.scrollTop=0},{label:'Vaade'}),...{now:today,people,till:b=>[...till(b),...ledger()],firm}[tab](b).flat())
+  if(!which)box.replaceChildren(...lobby())
+  else if(other)box.replaceChildren(...other.draw())
+  else if(!b)box.replaceChildren(...start())
+  else box.replaceChildren(segmented([{id:'now',text:'Täna'},{id:'people',text:'Inimesed'},{id:'till',text:'Raha'},{id:'firm',text:'Äri'}],tab,t=>{tab=t;sure='';keep.named=false;draw(true);box.scrollTop=0},{label:'Vaade'}),...{now:today,people,till:b=>[...till(b),...ledger()],firm}[tab](b).flat())
   box.scrollTop=top
   if(typing&&box.contains(active))active.focus();else if(focus)box.querySelector('[data-key="'+focus+'"]')?.focus()
 }
 onSetup(()=>{
   ({box}=mount('firma','Äri'))
-  phoneApp.addApp('firma',{title:'Äri',el:box,show:on=>{if(on){phoneApp.mark('firma',0);keep.named=false;which||=!view&&others.find(o=>o.mine())?.id||'firm';load(true);others.find(o=>o.id===which)?.back();draw(true)}}})
+  phoneApp.addApp('firma',{title:'Äri',el:box,show:on=>{if(!on)return void(direct&&(which='',direct=false));{phoneApp.mark('firma',0);keep.named=false;which||=only();load(true);for(const o of others)o.back();draw(true)}},
+    page:()=>all().find(o=>o.id===which)?.name||'Äri',back(){if(!which||direct){which='';return false}pick('');return true}})
   net.onFirm=receive
 })
 let next=0

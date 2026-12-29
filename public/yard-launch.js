@@ -4,7 +4,7 @@
 import {T,group,box,cyl,batch,dispose,pedestrian} from './art.js'
 import {yard,at,quay,showLong} from './yard-rules.js'
 import {models,clients} from './yard-lines.js'
-import {submarine} from './sub-art.js'
+import {submarine,radius} from './sub-art.js'
 import {leaf,gateAt} from './plugins/laevatehas/hall.js'
 import {path,launchOf,trialOf,tune,confettiAt} from './yard-launch-rules.js'
 import {view,front,event,changed,shown,load,show} from './yard.js'
@@ -65,6 +65,32 @@ function place(v,down,pitch,roll,afloat){
 }
 const hold=v=>v<0?0:town.height(yard.x+Math.min(v,quay)*S,yard.z+Math.min(v,quay)*C)-set.y
 function moor(){const t=G.elapsed;place(path.moored(set.ship.userData.long),0,.012*Math.sin(t*.9),.03*Math.sin(t*.7),true);set.ship.position.y+=.05*Math.sin(t*1.1)}
+
+// B2088: at its moorings the ship is solid for swimmers, whoever walks on it and every boat (boats.js water, rides.js vehicleSolids). In the
+// two events it is not: nobody is run over by a ship that goes by itself. Whoever is where it comes to lie gets away first (loose).
+const pieces=Array.from({length:7},(_,i)=>({ship:true,ref:'sub',slot:i,stand:true,x:0,z:0,w:0,d:0,h:0,base:0,a:A,c:C,s:S}))
+let laid='',loose=false
+const across=(x,z)=>(x-yard.x)*C-(z-yard.z)*S,along=(x,z)=>(x-yard.x)*S+(z-yard.z)*C
+const close=(q,m)=>{const L=set.ship.userData.long;return Math.abs(across(q.x,q.z))<set.ship.userData.wide+m&&Math.abs(along(q.x,q.z)-path.moored(L))<L/2+m}
+function lies(){
+  if(!set?.ship||set.show||p.room!=='city'){laid='';return false}
+  if(laid!==set.shipKey){
+    laid=set.shipKey;loose=!!G.boat&&close(G.boat,3)||close(p,.6)
+    const L=set.ship.userData.long,R=set.ship.userData.wide,n=pieces.length
+    for(let i=0;i<n;i++){const o=pieces[i],v=path.moored(L)+((i+.5)/n-.5)*L,r=radius((i+.5)/n,R);o.x=yard.x+v*S;o.z=yard.z+v*C;o.w=r*1.7;o.d=L/n;o.top=r}
+  }
+  if(loose&&!(G.boat&&close(G.boat,3))&&!close(p,.6))loose=false
+  return !loose
+}
+G.subIn=(x,z)=>{
+  if(!lies()||!close({x,z},.2))return false
+  const L=set.ship.userData.long;return Math.abs(across(x,z))<radius(Math.max(0,Math.min(1,(along(x,z)-path.moored(L))/L+.5)),set.ship.userData.wide)
+}
+G.subSolids=out=>{
+  if(metres()>60||!lies())return
+  const y=seaLevel()+set.ship.userData.wide*.2
+  for(const o of pieces){o.base=y-o.top;o.h=y+o.top;out.push(o)}
+}
 
 function begin(e){
   set.show=e;set.t=set.was=(net.now()-e.at)/1000;ship(e.model)

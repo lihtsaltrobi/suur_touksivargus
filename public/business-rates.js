@@ -47,5 +47,24 @@ export const rates={
     back:{price:eur(220),leak:2.5,motor:14},trouble:.3,worst:.6,  // lifted out again after the trial, units for a bad engine; what one costs, the most that is taken off
     lateMost:6,drop:.1,fameDays:14,famePay:.2, // days of fines at most; the cost of giving an order up; how slowly people forget; what a good name adds
     weld:{units:.8,day:8,finds:.3}},          // a seam welded by the owner in the hall, so many a day
+  // ---- The café in Vana-Kalamaja (B2088). Prices are for one of a thing; life: days it can be sold, from the morning it came.
+  cafe:{price:Math.round(4200*scale),cash:eur(250),rent:eur(75),people:3,comfy:24,quick:1.3,
+    goods:{kohv:{fair:eur(2.6),cost:eur(.8),life:14},sai:{fair:eur(2.9),cost:eur(1.35),life:1},voi:{fair:eur(4.6),cost:eur(2.2),life:2},supp:{fair:eur(5.8),cost:eur(2.8),life:1},
+      kook:{fair:eur(4.6),cost:eur(2.2),life:2},limo:{fair:eur(3),cost:eur(1.15),life:14},pann:{fair:eur(5.2),cost:eur(2.4),life:1}},
+    menu:5,shelf:80,                           // how many kinds fit the counter, how many of one kind the shelf
+    level:{odav:{pays:.85,name:.085},tava:{pays:1,name:.042},kallis:{pays:1.15,name:.018}}, // the three prices, and what one sold so does for the good name
+    cheap:1.75,dear:[.45,.92],                   // customers at the low price; at the high one, for the worst and the best name
+    open:7,shut:20,morning:6,                  // hours, Tallinn's clock; when the baker comes
+    crowd:112,weekend:.92,name:[.62,.76],      // who would come in a day; how many of them: so many at least, and so many more for the best name
+    rain:.88,rainSoup:1.5,rainLimo:.4,         // a downpour: fewer come, they want soup and no lemonade
+    serve:6*60e3,job:5,                       // one of the staff serves so many in that time: one job
+    miss:.2,queue:.1,                          // what one who found it sold out, or the queue too long, does to the name
+    soon:{dearer:1.35,wait:30*60e3},           // sent for in the middle of the day
+    more:{price:eur(600),most:2,crowd:.13,rent:eur(9)}, // more tables
+    regular:{joy:3,most:5,crowd:.03,cross:2},  // so many good days make a regular, what each brings along, what a day without their dish costs
+    counter:{day:10,gap:5e3,name:.5},          // the owner behind the counter: customers a day, the least between two
+    guests:{day:12,each:3},                    // other players as customers: so many a day in one café, so many of them the same player
+    fameDays:6},
+  masin:{price:eur(700),speed:1.4},kylm:{price:eur(550),days:1},terrass:{price:eur(650),crowd:.28},
   robot:{price:eur(800),fault:.6},basin:{price:eur(600)},hoist:{price:eur(700),speed:1.35}
 }

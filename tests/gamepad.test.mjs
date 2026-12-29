@@ -1,6 +1,7 @@
 // B1587: the game controller's rules.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {read,late,between} from '../public/pad-buttons.js'
 import {B,keyOf,stick,turn,drive,dead} from '../public/gamepad-rules.js'
 
 test('buttons hold the keyboard keys, circle goes back',()=>{
@@ -54,4 +55,11 @@ test('B1614: in a menu the d-pad, cross and square are gamepad.js\'s own (gamepa
   assert.equal(keyOf(B.square,{modal:true}),null)
   assert.equal(keyOf(B.up),'Digit0')
   assert.equal(keyOf(B.cross),'Space')
+})
+test('B2088: a press that begins and ends between two pictures is still a press, once',()=>{
+  const pad=on=>({buttons:Array.from({length:17},(_,i)=>({pressed:i===B.square&&on}))}),down=[],was=[]
+  const picture=on=>{read(pad(on),down);late(down,was);for(let i=0;i<down.length;i++)was[i]=down[i];return down[B.square]}
+  assert.equal(picture(false),false);between(pad(true));between(pad(false))
+  assert.equal(picture(false),true,'seen late');assert.equal(picture(false),false,'and let go')
+  between(pad(true));assert.equal(picture(true),true);assert.equal(picture(true),true);between(pad(true));assert.equal(picture(false),false,'one held is no second press')
 })

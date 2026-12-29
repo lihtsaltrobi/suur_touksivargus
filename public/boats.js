@@ -28,7 +28,7 @@ const {keys,actors}=G
 let b=null,bumped=0,isle=null,marina=null,overlay=null
 const moored=new Map() // B1657: berth → its moored model
 const wood=0xb88a5c,concrete=0xb9b4a8,steel=0x3d434b
-export const water=(x,z,least)=>town.water(x,z,least)&&!town.hulls?.(x,z)&&!underPier(x,z,.2)&&!G.yachtIn?.(x,z) // B1394: ships and jetties stop a boat
+export const water=(x,z,least)=>town.water(x,z,least)&&!town.hulls?.(x,z)&&!underPier(x,z,.2)&&!G.yachtIn?.(x,z)&&!G.subIn?.(x,z) // B1394: ships and jetties stop a boat
 
 // ---- Boat models: deck at y=0, hull below, nose at local -Z like the vehicles.
 function sail(g,pts,color){

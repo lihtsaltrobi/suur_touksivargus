@@ -31,6 +31,8 @@ test('the big map pulls far venues onto its rim',()=>{
   rim(400,100,100,50,out);assert.equal(out.inside,false);assert.equal(out.x,100);assert.equal(out.y,25)
   rim(0,-300,100,50,out);assert.equal(out.y,-50);assert.equal(out.x,0)
 })
+// B2064: behind a shop door in a house wall the mark stands on the pavement at that door. B2088: such a door may be nearer to another place.
+const atDoor=new Set(['maakler','kohvik'])
 test('venues are spread over the play area with names and icons',()=>{
   for(const g of games)assert.ok(g.manifest.icon,g.id)
   // Venues in other rail cities (manifest.city) stand far from the office on purpose.
@@ -38,11 +40,9 @@ test('venues are spread over the play area with names and icons',()=>{
   for(const a of at){
     const d=Math.hypot(a.x,a.z)
     assert.ok(d>150&&d<(['duel','laulupidu'].includes(a.g.id)?4500:2500),a.g.id+' '+d)
-    for(const b of at)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>100,a.g.id+' near '+b.g.id)
+    for(const b of at)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>(atDoor.has(a.g.id)||atDoor.has(b.g.id)?30:100),a.g.id+' near '+b.g.id)
   }
 })
-// B2064: behind a shop door in a house wall the mark stands on the pavement at that door.
-const atDoor=new Set(['maakler'])
 test('every marker stands on open ground: off roads, buildings, forecourts, stops, tracks and the sea',async()=>{
   for(const g of outdoor){
     const {x,z}=spot(g.manifest.at),t=await data('tile',Math.round(x/300),Math.round(z/300))

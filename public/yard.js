@@ -6,7 +6,7 @@ import {stageName,paceName,traits,surprises} from './yard-lines.js'
 import {dayOf,say,spell,firmName,nameMost} from './business-rules.js'
 import {candidates,who,offerOf as wageOf,comfyOf,moodWord,onDuty,placesOf} from './business-staff.js'
 import {kitsOf,has,fameWord,waiting as caller} from './business-parts.js'
-import {others,redraw,looking,go as goOf,twice as twiceOf,cardPays,picker,signed,faceOf,way,free,show as open} from './business.js'
+import {others,redraw,looking,go as goOf,twice as twiceOf,cardPays,picker,signed,faceOf,way,free,wants,show as open} from './business.js'
 import {looks} from './sub-art.js'
 import {signIcon} from './crew-art.js'
 import {el,button,actions,segmented,field,input,euros,inline,card,heading,text,note,figure,facts,bar,row,list,empty} from './phone-ui.js'
@@ -168,7 +168,7 @@ function works(b){
     actions(button('Juhata laevatehasesse',guide,'','route')),heading('Lõpeta'),mayClose(b)?note(mayClose(b)+'.'):twice('yclose','Pane tehas kinni',()=>send('close',{least:back}),'Tagasi saad €'+back+' · vajuta uuesti'),
     note('Tagasi tuleb '+Math.round(rates.back*100)+'% hinnast ja see, mis on kassas. Pooleli tellimuse ettemaks läheb tellijale tagasi.')]
 }
-others.push({id:'yard',name:'Laevatehas',mine:()=>!!view,back(){keep.named=false;load(true)},key(){const b=live();return JSON.stringify(['yard',tab,here(),b&&{...b,clock:0,owed:0},Math.floor(now()/60e3)])},
+others.push({id:'yard',name:'Laevatehas',mine:()=>!!view,brief(){const b=live();if(!b)return {price:R.price,where:yard.name+' · '+yard.street};const t=todo(b,now());return {name:b.name,colour:b.colour,sign:b.sign,line:t.text,till:b.till,call:wants(b,t.k)}},back(){keep.named=false;load(true)},key(){const b=live();return JSON.stringify(['yard',tab,here(),b&&{...b,clock:0,owed:0},Math.floor(now()/60e3)])},
   draw(){const b=live();if(!b)return start();return [segmented([{id:'ship',text:'Laev'},{id:'people',text:'Inimesed'},{id:'till',text:'Raha'},{id:'works',text:'Tehas'}],tab,t=>{tab=t;keep.named=false;redraw(true)},{label:'Vaade'}),...{ship,people,till:money,works}[tab]?.(b)||ship(b)].flat()}})
 onSetup(()=>{net.onYard=receive})
 let next=0,offered=0
