@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync,mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
+import {fileURLToPath} from 'node:url'
 import {DatabaseSync} from 'node:sqlite'
 import {moneyStore} from '../server/money.mjs'
 import {reasons,kindOf,pageReason,dayOf,mondayOf,plus,jump} from '../server/economy.mjs'
@@ -11,7 +12,7 @@ import {caps} from '../public/earn-rules.js'
 import {chipStore} from '../server/casino-chips.mjs'
 import {terms} from '../public/bank-rules.js'
 
-const root=new URL('../',import.meta.url).pathname
+const root=fileURLToPath(new URL('../',import.meta.url)).replaceAll('\\','/')
 const files=(d,ext)=>readdirSync(root+d,{withFileTypes:true}).flatMap(f=>f.isDirectory()?f.name==='vendor'||f.name==='ws'?[]:files(d+'/'+f.name,ext):f.name.endsWith(ext)?[d+'/'+f.name]:[])
 const T0=Date.parse('2026-12-02T10:00:00Z'),MIN=6e4,DAY=864e5
 
