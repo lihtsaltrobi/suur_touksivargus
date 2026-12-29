@@ -349,7 +349,7 @@ export const rows=[
    voice:['v8'],lives:['centre','rich'],many:1,rare:true,paints:[0x16181c,0xf1f1ec,0x4a4f57,0xc3c9cf,0x5b6040]},
   {type:'Kolija',make:'Rahvavagun Kolija',body:'suv',price:6200,line:'Sõbrad helistavad ainult kolimise ajal.',
    drive:{speed:46.7,mass:2060,power:96,pull:.83,drive:'front',grip:.98},
-   hull:{size:[1.96,4.95],high:1.97},wheels:[.817,-1.5,1.5,.69],top:[1.19,-1.79,-.82,2.3,2.4],lamps:{front:[.75,.83,-2.3],rear:[.85,1.12,2.42]},door:{half:.95,hinge:-1.08,length:1.03,sill:.37,waist:1.13,top:1.75,inset:.15},
+   hull:{size:[1.96,4.95],high:1.97},wheels:[.817,-1.5,1.5,.69],top:[1.2,-1.79,-.82,2.3,2.4],lamps:{front:[.75,.83,-2.3],rear:[.85,1.12,2.42]},door:{half:.95,hinge:-1.08,length:1.03,sill:.37,waist:1.13,top:1.75,inset:.15},
    seats:{seats:[[.45,-.5],[-.45,.45],[.45,.45],[-.45,1.35],[.45,1.35]],y:.23,scale:.86,side:1.55,back:2.9},cab:{ahead:1.65,up:1.6},
    voice:['diesel'],lives:['suburb','flats','small','country'],many:3,paints:[0xf1f1ec,0xc3c9cf,0x1f2f52,0xb3262b,0x4a4f57]},
   {type:'Berliiner',make:'Sidrun Berliiner',body:'suv',price:2800,line:'Moosiga täidetud kaubik.',
