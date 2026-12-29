@@ -218,7 +218,7 @@ function tidy(o){
   const sound=at&&[0,1,2,3].includes(o.r??0)&&[0,1,2,3,4,5].includes(o.a??0)&&number(o.x)&&number(o.z)&&(!high||number(o.y,4))
   const item={t:o.t,r:[1,2,3].includes(o.r)?o.r:0,x:number(o.x)?tidyNumber(o.x):0,z:number(o.z)?tidyNumber(o.z):0}
   if([1,2,3,4,5].includes(o.a))item.a=o.a
-  if([1,2,3].includes(o.f))item.f=o.f
+  if([1,2,3,4].includes(o.f))item.f=o.f
   if((high||!at)&&number(o.y,4))item.y=tidyNumber(o.y)
   if(o.t==='neon'&&item.y!==undefined){const said=neonText(o.s);if(said)item.s=said}
   return sound?{item}:{odd:item}

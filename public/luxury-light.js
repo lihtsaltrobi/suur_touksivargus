@@ -94,7 +94,7 @@ ${h.floors.slice(1).map((f,i)=>`  if(q.y>=${num(f.y-.12)}){strip=${num(i+1)};foo
   return c*(up.y<-.5?.6:up.y>.5?1.:.55+.35*high)*(q.y>${num(Math.max(...h.lids.map(l=>l.y))+.05)}?.1:1.);
 }
 `+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-totalEmissiveRadiance+=mix(.5,1.,litLevel)*(diffuseColor.rgb*homeLit()${glow?'+(vHomeGlow>2.?litLevel*vec3(1.,.7,.38)*(vHomeGlow-2.):vHomeGlow*diffuseColor.rgb)':''});`)
+totalEmissiveRadiance+=mix(.5,1.,litLevel)*(diffuseColor.rgb*homeLit()${glow?'*step(-.5,vHomeGlow)+(vHomeGlow<0.?vec3(0.):vHomeGlow>2.?litLevel*vec3(1.,.7,.38)*(vHomeGlow-2.):vHomeGlow*diffuseColor.rgb)':''});`)
   }
   q.customProgramCacheKey=()=>(name?name.call(m):'')+'|b2074'+(glow?'g':'')+h.id
   made.set(key,q);return q

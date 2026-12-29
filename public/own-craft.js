@@ -7,7 +7,7 @@ import {landingFor,berthFor,bearing,farText,nearestOf,fromHull} from './own-plac
 import {float,isSub} from './sub-rules.js'
 import {ride,surface,boats,berths,quay,landings,quayFloors,aegnaFloors,openSea} from './boat-rules.js'
 import {pads} from './heli-rules.js'
-import {jetties} from './harbour-data.js'
+import {jetties} from './ships-rules.js'
 import {classAt,FOREST,SCRUB,WETLAND} from './landcover-rules.js'
 import {project} from './projection.js'
 import {inside,distance as toLine} from './shapes.js'

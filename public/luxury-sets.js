@@ -46,5 +46,78 @@ export const sets={
     ['whitebed',10.4,-5.35,0],['nightstand',9.3,-6.1,0],['tablelamp',9.3,-6.1,0,0,.5],['whitewardrobe',14.2,-6.1,0],['greyrug',10.4,-3.4,0],['linenchair',14.4,-1,3,3],['bigbear',6,-1,1,3],['paperlamp',10.4,-2.4,0],
     ['standdesk',10.2,-9.4,2],['officechair',10.2,-8.5,2],['laptop',10.2,-9.4,2,0,.752],['whiteshelf',14.8,-9.5,3],['whiteshelf',14.8,-8.4,3],['cornersofa',6.9,-10.8,0],['ragrug',7.2,-9,0],['lamp',5.6,-7.2,0],
     ['lounger',-13,3.4,0],['lounger',-11.8,3.4,0],['hottub',-7.2,3.2,1],['firepit',10.4,3.6,0],['armchair',8.6,3.6,1],['armchair',12.2,3.6,3],['cornflowers',7,5.8,2]
+  ]]},
+  // Paadimaja: white boards, sailcloth and rope, a lighthouse in the corner.
+  paadimaja:{wall:'#f1eee5',floor:'wood',tint:'#d2b48a',floors:[[
+    ['ragrug',0,9.6,1],['coatrack',-3.5,11.3,1],['dresser',-3.56,6.6,1],['bonsai',-3.56,6.6,1,0,.81],['lighthouse',-3.5,-.9,0],['linenchair',-3.3,3.4,1],['side',-3.5,4.4,0],['tablelamp',-3.5,4.4,0,0,.55],['juniper',3.5,11.4,0],
+    ['whitebed',-12.6,5.4,1],['nightstand',-13.5,6.5,1],['tablelamp',-13.5,6.5,1,0,.5],['whitebed',-12.6,10.6,1],['greyrug',-10.4,8,1],['whitewardrobe',-8.4,4.4,0],['whitewardrobe',-6.8,4.4,0],['linensofa',-8.4,11.2,2],['side',-6.9,11.3,0],['lamp',-10,11.4,0],['paperlamp',-10,8,0],['bigbear',-4.8,11.1,3],
+    ['bathtub',-13.4,2.2,1],['shower',-13.2,-.7,1],['sink',-10.8,3.6,2],['toilet',-11.4,-.9,0],['washer',-4.6,3.4,3],['towelrail',-8.6,-1.35,0,0,.9],    ['saunabucket',-11.6,-4.6,0],['lounger',-8.9,-5.4,2],['side',-8,-5.2,0],['linenchair',-4.8,-3.6,3],['towelrail',-4.165,-5.4,3,0,.9],
+    ['hammock',-2.2,-5.6,1],['woodpile',-3.55,-7.8,1],['trestle',12.9,-8,1],['trestle',12.9,-5.6,1],['blackshelf',13.55,-3.6,3],['cornflowers',8,-12.8,0],
+    ['safe',7.8,-1,0],['filecabinet',13.3,.4,3],['woodpile',9.6,-1.1,0],
+    ...row('lounger',[-16.2,-14.8,-9.4,-8],-9.4,2),['parasoltable',-12.1,-9.6,0],['juniper',-18.2,-8.7,0],['juniper',-4.8,-16.6,0],['shower',-5.2,-12.4,3]
+  ],[
+    ['linensofa',-1.05,-4.6,2],['linensofa',1.05,-4.6,2],['linenchair',-2.7,-6.8,1],['linenchair',2.7,-6.8,3],['grandrug',0,-6.8,0],['boulder',0,-6.8,0],['side',2.4,-4.6,0],['tablelamp',2.4,-4.6,0,0,.55],['fireplace',-5.1,-9.6,1],['sheepskin',-4,-9.6,1],['sleepcat',-4,-10.6,1],['piano',.2,.6,3],['lighthouse',4.9,-11.4,0],['bigplant',-4.9,-11.4,0],['whiteshelf',5.05,-1.2,3],
+    ['linenchair',-4.6,5.7,1],['side',-3.6,5.9,0],['birchtable',0,3.6,0],['aquarium',4.9,5.7,3],
+    ...line('worktop',5.95,[-1.4,-.4,.6,4.4],1),['stove',5.95,1.4,1],['counter',5.95,2.2,1],['steelfridge',5.95,3.2,1],['hood',5.845,1.4,1,0,1.55],['toaster',5.95,.6,1,0,.92],['winefridge',5.95,5.6,1],
+    ['island',8.6,-.6,1],['island',8.6,1.37,1],...line('barstool',9.5,[-.9,.2,1.4],3),['fruitbowl',8.6,1.6,1,0,.916],['pickles',8.6,-.9,1,0,.916],
+    ['birchdining',10.6,-8.4,1],['birchdining',10.6,-5.9,1],...line('birchchair',9.8,[-9.2,-8.4,-7.6,-6.7,-5.9,-5.1],1),...line('birchchair',11.4,[-9.2,-8.4,-7.6,-6.7,-5.9,-5.1],3),['paperlamp',10.6,-8.4,0],['paperlamp',10.6,-5.9,0],['sprats',10.6,-7.8,0,0,.76],['samovar',10.6,-5.6,0,0,.76],['rocker',12.8,2.6,3],['palm',13,-11.2,0],['lamp',13.4,5.9,0],
+    ['canopybed',-11,-4.05,2],['nightstand',-12.4,-3.3,2],['nightstand',-9.6,-3.3,2],['tablelamp',-12.4,-3.3,2,0,.5],['tablelamp',-9.6,-3.3,2,0,.5],['sheepskin',-11,-5.8,0],['linensofa',-11,-7.4,2],['linenchair',-7.6,-10.8,1,3],['vanity',-6.2,-9.4,3],['bigplant',-13.3,-11.4,0],['dresser',-6,-4.4,3],
+    ['bathtub',-13.3,-.1,1],['shower',-13.2,1.9,2],['sink',-9.6,-2.4,0],['toilet',-11,2,2],['towelrail',-9.6,2.475,2,0,.9],['bigduck',-9,1.7,2,2],['palm',-6.4,0,0],
+    ...row('whitewardrobe',[-13,-11.4,-9.8],2.96,0),['mirror',-9.6,6.355,2,0,1],['ragrug',-10,4.8,0],['armchair',-13.2,5.6,1],
+    ['lounger',-2.8,-14.4,2],['lounger',-1.6,-14.4,2],['side',-2.2,-14.2,0],['firepit',4.6,-14.6,0],['armchair',3,-14.6,1],['armchair',6.2,-14.6,3],['hottub',12.6,-14.4,3],['cornflowers',-3.8,-12.7,0],
+    ['parasoltable',-9,9.2,0],['grill',-12.8,11,2],['villageswing',9.8,10.6,2],['swingbench',-3.4,10.8,2],['firepit',-3.4,8.6,0],['juniper',13.4,11.4,0],['juniper',-13.4,7.3,0]
+  ],[
+    ['bossdesk',9.7,-9.6,2],['bosschair',9.7,-8.3,2],['globebar',12.6,-9.8,0],['grandrug',9.7,-4,0],['leathersofa',9.7,-2.4,2],['leatherchair',7.6,-4.6,1],['leatherchair',11.8,-4.6,3],['low',9.7,-4,0],['gramophone',9.7,-4,0,0,.35],['blackshelf',8.6,5.9,2],['blackshelf',9.6,5.9,2],['lighthouse',13.2,5.6,0],['standdesk',12.8,1.6,3],['officechair',11.9,1.6,1],['laptop',12.8,1.6,3,0,.752],['bigplant',6.4,-11.1,0],['lamp',13.3,-2,0],
+    ...line('whiteshelf',-6.05,[-.4,-1.4,-2.4],3),['cornersofa',-10,-9.6,0],['roundrug',-10,-7.4,0],['low',-10,-7.4,0],['books',-10,-7.4,0,0,.35],['linenchair',-7.6,-7.2,3],['hammock',-10,-3,0],['beanbag',-12.8,0,1],['beanbag',-12.8,1.6,1],['bigplant',-13.2,-11,0],['bigplant',-13.2,5.6,0],['rocker',-9.4,3.6,2,1],['sheepskin',-9.4,2.4,0],['arcade',-7,5.7,2],['lamp',-7,-10.8,0],
+    ['speaker',-4.8,5.8,2]
+  ]]},
+  // Männimaja: birch and moss-green wool, moose on the wall, nothing that shines.
+  mannimaja:{wall:'#efe6d6',floor:'wood',tint:'#c99f66',floors:[[
+    ['ragrug',1,10.6,1],['coatrack',-3.4,12.3,1],['dresser',-3.56,10.4,1],['pottedplant',-3.56,10.4,1,0,.81],['linenchair',-3.3,9.2,1],['woodpile',5.55,11.8,3],['birchtable',4.8,9.4,1],['juniper',5.4,6.7,0],['roosterclock',5.85,10,3,0,1.4],
+    ['blackshelf',16.4,7.4,3],['blackshelf',16.4,8.5,3],['safe',15.4,6.7,0],['woodpile',12.6,6.45,0],['filecabinet',10.4,6.6,0],
+    ['moose',-14,6.35,0,0,1.6],['birchtable',-14,7.8,2],['linenchair',-15.6,7.4,1],['bigplant',-5,6.7,0],
+    ['quiltbed',-15.7,10.4,1],['nightstand',-16.5,11.6,1],['tablelamp',-16.5,11.6,1,0,.5],['quiltbed',-11,10.2,3],['nightstand',-10,9.1,3],['greyrug',-13.2,11.4,0],['whitewardrobe',-14.2,9,0],['paperlamp',-13.2,10.8,0],['bigbear',-10.2,12.2,3],
+    ['shower',-8.8,12.2,1],['toilet',-4.7,12.2,2],['sink',-6.6,12.45,2],['washer',-4.5,9.2,3],['washer',-4.5,9.9,3],['towelrail',-8.4,8.745,0,0,.9],
+    ['saunabucket',-14.6,-.6,0],['shower',-16.2,5.3,2],['shower',-15,5.3,2],['plantwall',-14.9,1.575,0,0,1],
+    ['lounger',-11.6,-1.4,2],['lounger',-10.4,-1.4,2],['side',-11,-1.2,0],['linensofa',-11.6,5.3,2],['low',-11.6,3.8,0],['juniper',-6.8,5.3,0],['towelrail',-6.195,-2.3,3,0,.9],
+    ...line('greentop',16.45,[-2.2,-1.2,2.4,3.4,4.4],3),['greensink',16.45,.8,3],['blackstove',16.45,-.2,3],['retrofridge',16.2,5.4,3],['spices',12.8,5.825,2,0,1.5],['toaster',16.45,3.4,3,0,.92],['breadbox',16.45,2.4,3,0,.92],
+    ['island',13,.3,1],['island',13,2.27,1],...line('barstool',12.1,[-.3,.7,1.8,2.8],1),['fruitbowl',13,2.5,1,0,.916],['pickles',13,0,1,0,.916],['coffeemaker',13,.8,1,0,.916],['whiteshelf',8.6,5.6,2],['whiteshelf',9.7,5.6,2],['rocker',8,3.8,3],['ragrug',9.4,1,1],
+    ['birchdining',12.4,-6.6,0],['birchdining',14.9,-6.6,0],...row('birchchair',[11.6,12.4,13.2,14.1,14.9,15.7],-5.8,2),...row('birchchair',[11.6,12.4,13.2,14.1,14.9,15.7],-7.4,0),['paperlamp',12.4,-6.6,0],['paperlamp',14.9,-6.6,0],['samovar',12.8,-6.6,0,0,.76],['sprats',14.4,-6.6,0,0,.76],['juniper',9.2,-10.3,0],['cuckoo',8.245,-4,1,0,1.5],
+    ['linensofa',3.2,-9.9,0],['linensofa',3.2,-6.8,2],['linenchair',5.6,-6.6,3],['grandrug',3.2,-8.4,0],['boulder',3.2,-8.4,0],['sheepskin',6.2,-9,1],['linensofa',-3.6,-9.6,1],['linenchair',-1.6,-9.8,3],['ragrug',-1.9,-8.2,1],['side',-1.9,-8.7,0],['piano',-3.6,-6.2,3],['bigplant',-5.3,-10.3,0],['giraffe',7.2,-6.6,3],
+    ['birdhouse',-5.685,5.4,1,0,1.6],['swingbench',3.8,4.6,2],['firepit',3.6,1.6,0],['armchair',5,1.6,3],['armchair',3.6,0,0],['gnome',-3.6,4.9,2],['cornflowers',-4.8,2.6,1],
+    ['lounger',-14.6,-13,2],['lounger',-13.4,-13,2],['lounger',-10.2,-13,2],['parasoltable',12.6,-13,0],['grill',15.8,-12,0],['swingbench',5.4,-12.1,0],['firepit',5.4,-13.6,0],['woodpile',9.2,-11.7,0],['juniper',16.6,-14,0],['juniper',-16.6,-14,0]
+  ],[
+    ['whiteshelf',-2,-3.4,2],['whiteshelf',-3,-3.4,2],['linenchair',-4.6,-5,1],
+    ['canopybed',-11.4,2.8,2],['nightstand',-12.8,3.6,2],['nightstand',-10,3.6,2],['tablelamp',-12.8,3.6,2,0,.5],['tablelamp',-10,3.6,2,0,.5],['sheepskin',-11.4,1.2,0],['linenchair',-15,-4.4,2,2],['linenchair',-12.9,-4.4,2],['side',-14,-4.4,0],['dresser',-16.5,-4.6,1],['bigplant',-8.2,-4.9,0],['roundrug',-14,-2.6,0],['grandrug',-9.6,-1.6,0],['linensofa',-9.6,-.2,2],['low',-9.6,-1.6,0],['whiteshelf',-16.4,0,1],['whiteshelf',-16.4,1.2,1],['vanity',-6.8,1.2,3],
+    ['bathtub',-16.2,6,1],['shower',-13.8,7.5,2],['toilet',-12.4,7.6,2],['sink',-11.2,4.45,0],['sink',-10.2,4.45,0],['towelrail',-9.6,8.055,2,0,.9],['juniper',-16.3,7.5,0],['bigduck',-13.9,5.2,0,1],
+    ['mirror',-8.095,4.8,1,0,1],
+    ['standdesk',-9,9,0],['officechair',-9,9.9,0],['monitor',-9,8.85,0,0,.752],['cornersofa',-14.8,9.2,0],['ragrug',-13.4,10.4,0],['whiteshelf',-6.5,10,3],['whiteshelf',-16.4,10.8,1],['bogpicture',-11.6,8.325,0,0,1.2],['lamp',-12.6,8.8,0]
+  ],[
+    ['cornersofa',-15.4,5.7,0],['roundrug',-14.6,7.2,0],['low',-14.4,7.6,0],['mug',-14.4,7.6,0,0,.35],['linenchair',-12,6.4,3],['hammock',-11,9.4,0],['whiteshelf',-9,5.2,3],['whiteshelf',-9,6.2,3],['bigplant',-16.4,10.4,0],['sheepskin',-11,8,0],['beanbag',-9.6,7.8,3]
+  ]]},
+  // Kiviait: oak, wine-red wool and black iron, as heavy as the goods that lay here.
+  kiviait:{wall:'#efe8da',floor:'wood',tint:'#7a5636',floors:[[
+    ['redrug',-4.8,7.4,1],['coatrack',-3.35,8.6,3],['dresser',-6.02,5.4,1],['samovar',-6.02,5.4,1,0,.81],['leatherchair',-5.8,3.6,1],['trophyshelf',-6.285,8,1,0,1.2],
+    ['blackshelf',.8,2.75,0],['blackshelf',-.3,2.75,0],['safe',4.6,2.85,0],['filecabinet',5.8,2.8,0],
+    ['roundrug',0,-1.8,0],['globebar',1.8,-2.6,3],['bigplant',-2.4,1.7,0],['leatherchair',-3.8,-2.8,1],
+    ['saunabucket',4.9,-1.6,0],['shower',-5.8,-10.7,0],['shower',-4.7,-10.7,0],['lounger',-5.4,-6.8,1],['lounger',-5.4,-8,1],['towelrail',-5,-4.445,2,0,.9],['palm',-5.6,-5.3,0],['velvetchair',3.6,-5.1,0]
+  ],[
+    ['leathersofa',-1.05,8.2,2],['leathersofa',1.05,8.2,2],['leatherchair',-2.6,6.2,1],['leatherchair',2.6,6.2,3],['grandrug',0,6.2,0],['low',0,6.2,0],['books',0,6.2,0,0,.35],['arclamp',3.1,8.9,2],['fireplace',6.1,6,3],['sheepskin',5.1,6,1],['piano',-4.9,8,1],['bigplant',5.8,9,0],['blackshelf',-6.1,6,1],['chandelier',0,5.6,0],
+    ['velvetsofa',4.6,1.6,2],['grandrug',4.6,.2,0],['blacktable',4.6,.2,0],['blackshelf',6.1,-2.4,3],['blackshelf',6.1,-3.4,3],['goldscooter',.4,-4.7,0],['globebar',2.4,2.3,2],['lamp',6,2.4,0],['gramophone',4.6,.2,0,0,.75],['bossdesk',-2.4,1.6,0],['bosschair',-2.4,2.5,2],
+    ['blacktv',-3.3,-11.05,0],['speaker',-5.9,-11,0],['speaker',-.7,-11,0],['velvetsofa',-4.3,-8.2,2],['velvetsofa',-2.2,-8.2,2],['redrug',-3.3,-9.7,0],['discoball',-3.3,-8.4,0],
+    ['barcounter',3.2,-8.2,2],...row('barstool',[2.5,3.2,3.9],-7.3,2),['winefridge',5.9,-6.3,3],['winefridge',5.9,-7,3],['velvetchair',.8,-6.4,1],['goldpendant',3.2,-8.2,0]
+  ],[
+    ['steelfridge',-5.9,-9.4,1],['steelfridge',-5.9,-8.6,1],...line('navytop',-6.05,[-7.6,-6.6],1),...line('navytop',6.05,[-10.8,-9.8,-7],3),['navysink',6.05,-8.8,3],['blackstove',6.05,-8,3],['toaster',6.05,-7,3,0,.92],['spices',-6.345,-6.4,1,0,1.5],['breadbox',6.05,-9.8,3,0,.92],
+    ['island',-1,-8.4,0],['island',.97,-8.4,0],...row('barstool',[-1.6,-.6,.6,1.6],-7.5,2),['fruitbowl',-.4,-8.4,0,0,.916],['coffeemaker',1.6,-8.4,0,0,.916],['pickles',-1.6,-8.4,0,0,.916],['blackpendant',-1,-8.4,0],['blackpendant',1,-8.4,0],
+    ['blackdining',4.2,-1.6,1],['blackdining',4.2,.9,1],...line('blackchair',3.4,[-2.4,-1.6,-.8,.1,.9,1.7],1),...line('blackchair',5,[-2.4,-1.6,-.8,.1,.9,1.7],3),['goldpendant',4.2,-1.6,0],['goldpendant',4.2,.9,0],['samovar',4.2,-1.2,0,0,.76],['leatherchair',-1.2,1.9,2],['leatherchair',.6,1.9,2],['ironside',-.3,2,0],['bigplant',6,2.3,0],['bigplant',-.6,-4.9,0],
+    ['parasoltable',4.4,-14.6,0],['grill',5.9,-12.8,3],['swingbench',-4.6,-12.9,0],['firepit',-4.6,-15,0],['armchair',-3,-15,3],['armchair',-6.2,-15,1],['juniper',1.8,-12.6,0],['juniper',-1.8,-12.6,0],['cornflowers',0,-16.7,0],['gnome',6.3,-16.6,0],['hottub',1.6,-15.2,1]
+  ],[
+    ['canopybed',0,7.9,2],['nightstand',-1.4,8.6,2],['nightstand',1.4,8.6,2],['tablelamp',-1.4,8.6,2,0,.5],['tablelamp',1.4,8.6,2,0,.5],['redrug',0,6,0],['velvetwardrobe',5,3.2,0],['velvetwardrobe',-.6,3.2,0],['leatherchair',-5.2,7.6,1],['lamp',-5.6,8.8,0],['dresser',-5.8,5.6,1],['vanity',5.4,6.4,3],['bigplant',5.6,8.8,0],['ragrug',-3,4.2,0],
+    ['blackshelf',5.9,-4.2,3],['blackshelf',5.9,-3.2,3],['leathersofa',5.4,-.4,3],['low',4.2,-.4,1],['bigplant',5.8,2,0],['caseboard',-.8,2.68,2,0,1],
+    ['goldtub',-1.6,-10.8,0],['shower',-5.6,-10.7,1],['toilet',-5.7,-9.2,1],['sink',-5.8,-7.9,1],['sink',-5.8,-6.9,1],['towelrail',-1.4,-5.735,2,0,.9],['palm',-1,-6.6,0],['ragrug',-3,-8.4,0],
+    ['ironbed',4.9,-9.9,3],['nightstand',5.8,-8.9,3],['tablelamp',5.8,-8.9,3,0,.5],['blackwardrobe',.45,-7.6,1],['greyrug',2.8,-8.8,0],['linenchair',5.4,-6.4,3],['bigbear',.8,-10.6,1]
+  ],[
+    ['palm',0,7.4,0],['roundrug',0,7.4,0],['lounger',-2.6,4.2,0],['lounger',2.6,4.2,0],['bigplant',-3,8.8,0],['bigplant',3,8.8,0],['swingbench',-2.5,1.6,1],['ragrug',0,3.4,0],
+    ['palm',2.7,-10.5,0],['palm',-2.7,-10.5,0],['birchtable',0,-9.6,0],['wateringcan',2.9,-6.8,0],['velvetsofa',0,-6.4,0],['roundrug',0,-5,0],['flamingo',-3,-6.2,1],['juniper',2.9,-4.6,0],['bonsai',0,-9.6,0,0,.75],['fruitbowl',.45,-9.6,0,0,.75]
   ]]}
 }

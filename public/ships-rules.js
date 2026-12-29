@@ -1,9 +1,10 @@
 // B1394: the ships in Tallinn's harbours. Four ferries sail by a timetable: out of the Old City Harbour, a round
 // on the bay and back, stern first, to their own quay. Everything follows from the server clock alone, so every
 // player sees the same ship in the same place. Pure rules; ships.js draws them and makes them solid.
-import {jetties,moorings} from './harbour-data.js'
+import {jetties as mapped,moorings} from './harbour-data.js'
 import {smooth,measured,along,runs,reached} from './ways.js'
-export {jetties}
+// B2074: and one beside the luxury home Paadimaja, on the shore, where anybody's boat may lie.
+export const jetties={...mapped,paadimaja:[[4824.9,-2936.2,4844.7,-2920.3,2]]}
 
 // Metres: length, beam and how high the superstructure stands. All names and liveries are made up.
 export const kinds={
@@ -101,5 +102,5 @@ export function aboard(ship,x,z,grow=0){
 }
 // The yachts at the jetties of one harbour: [x, z, heading in hundredths, type]. Most are ashore in winter.
 export function yachts(harbour,season){
-  return moorings[harbour].map(([x,z,a,type],i)=>({x,z,a:a/100,type,tone:(i*7+type)%6,i})).filter(q=>(q.i*37%100)<(season==='winter'?22:season==='summer'?88:60))
+  return (moorings[harbour]||[]).map(([x,z,a,type],i)=>({x,z,a:a/100,type,tone:(i*7+type)%6,i})).filter(q=>(q.i*37%100)<(season==='winter'?22:season==='summer'?88:60))
 }

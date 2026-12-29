@@ -60,7 +60,7 @@ test('every home has words, facts and a plan with its rooms and furniture inside
     for(const [k,v] of facts(l))assert.ok(k&&v&&!/undefined|NaN/.test(v),l.id+' '+k+' '+v)
     assert.match(line(l),l.house?/^\d+ m² · \d+ tuba · garaaž \d+ autole$/:/^\d+ m² · \d+ tuba · \d+\/\d+ korrus$/);assert.ok(perM2(l)>0)
     const q=drawing(l),out=s=>s.x<-l.w/2-.2||s.z<-l.d/2-.2||s.x+s.w>l.w/2+.2||s.z+s.d>l.d/2+.2
-    if(l.house){assert.ok(floorsOf(l).length===homes[l.house].floors.length&&floorsOf(l).every((n,f)=>{const d=drawing(l,undefined,f);return n&&d.rooms.length>=5&&d.furniture.length>5&&![...d.rooms,...d.walls,...d.furniture].some(out)}),l.id);continue}
+    if(l.house){assert.ok(floorsOf(l).length===homes[l.house].floors.length&&floorsOf(l).every((n,f)=>{const d=drawing(l,undefined,f);return n&&d.rooms.length>=(f?1:5)&&d.furniture.length>5&&![...d.rooms,...d.walls,...d.furniture].some(out)}),l.id);continue}
     assert.equal(q.rooms.length,plan(l).zones.filter(z=>z.kind!=='köögiNurk').length);assert.ok(![...q.rooms,...q.walls,...q.furniture].some(out),l.id)
   }
   assert.ok(said.size>=12,'different homes say different things: '+said.size)

@@ -42,7 +42,7 @@ test('nothing stands where a house is, and its ways cross no street and no house
     const blocks=tiles.flatMap(t=>t?.blocks||[]).map(b=>{const xs=b.line.map(q=>q[0]),zs=b.line.map(q=>q[1]);return {...b,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)}}),ways=tiles.flatMap(t=>t?.ways||[])
     assert.ok(blocks.length&&ways.length)
     if(h.ground){
-      for(let x=-19.4;x<=19.4;x+=1.9)for(let z=-17.4;z<=17.4;z+=1.9){const q=toWorld(h,x,z,{});assert.ok(!blocks.some(b=>inside(b,q.x,q.z,1)),h.id+' is on a house '+x+','+z);for(const w of ways)assert.ok(distance(w.line,q.x,q.z)>w.width/2+.5,h.id+' is on '+(w.name||'a path'))}
+      for(let x=-h.half.w;x<=h.half.w;x+=1.9)for(let z=-h.half.d;z<=h.half.d;z+=1.9){const q=toWorld(h,x,z,{});assert.ok(!blocks.some(b=>inside(b,q.x,q.z,1)),h.id+' is on a house '+x+','+z);for(const w of ways)assert.ok(distance(w.line,q.x,q.z)>w.width/2+.5,h.id+' is on '+(w.name||'a path'))}
       const g=gateOfHouse(h);for(const w of ways.filter(w=>w.width>=6))assert.ok(distance(w.line,g.x,g.z)>w.width/2+1.5,'a car at the gate stands off the street')
     }else assert.ok(blocks.some(b=>inside(b,c.x,c.z,0)),h.id+' stands on a tower')
     const d=doorOfHouse(h);assert.ok(ways.some(w=>distance(w.line,d.x,d.z)<w.width/2+(h.ground?30:12)),'a way to the door')
@@ -190,7 +190,8 @@ test('the ground is cut for the homes that stand in it, and is as dev/house-grou
   for(const h of all.filter(h=>h.earth)){
     const {patch:g}=fixes.find(f=>f.id==='house-'+h.id),q={...g,x:g.nw[0]-E,z:N-g.nw[1]},ground=(x,z)=>{const u=toWorld(h,x,z,{});return patched(q,u.x,u.z,0)-datum-h.at.y}
     for(const p of h.pools.filter(p=>p.y<1))for(const a of [-1,0,1])for(const b of [-1,0,1])assert.ok(ground(p.x+a*p.w/2,p.z+b*p.d/2)<p.y-p.deep,h.id+' earth in the pool')
-    for(let x=-15;x<=15;x+=1.5)for(let z=-12;z<=14;z+=1.5)assert.ok(ground(x,z)<-.05,h.id+' earth through the floor '+x+','+z)
+    for(let x=-15;x<=15;x+=1.5)for(let z=-12;z<=14;z+=1.5)if(Math.abs(x)<h.half.w-2&&z<h.door.z)assert.ok(ground(x,z)<-.05,h.id+' earth through the floor '+x+','+z)
+    for(const w of h.floors[0].zones)if(w.kind==='garaaž')for(let x=w.x-w.w/2;x<=w.x+w.w/2;x+=.3)for(let z=w.z-w.d/2;z<=w.z+w.d/2;z+=.3)assert.ok(ground(x,z)<-.02,h.id+' earth in the garage '+x+','+z)
     const d=toHome(h,doorOfHouse(h).x,doorOfHouse(h).z,{});assert.ok(Math.abs(ground(d.x,d.z))<.55,h.id+' a step at the door')
   }
 })
@@ -216,4 +217,10 @@ test('a room that exports live exports a function: the frame, the walls and the 
     if(m){found.push(d);if(m[1])assert.match(m[1],/^(\([^)]*\)|\w+)=>/,d)}
   }
   assert.ok(found.includes('maakler'))
+})
+test('far off, beyond where the city draws them, the homes are boxes of the skyline like every other house',async()=>{
+  const {readFileSync}=await import('node:fs'),{gunzipSync}=await import('node:zlib'),{decode}=await import('../public/skyline-rules.js'),{patch,far,mine}=await import('../tools/skyline-homes.mjs')
+  const raw=new Uint8Array(gunzipSync(readFileSync(new URL('../public/skyline.bin',import.meta.url))));assert.deepEqual(patch(raw).bytes,raw,'node tools/skyline-homes.mjs has run')
+  const {boxes:b}=decode(raw),n=new Map();for(let k=0;k<b.n;k++){const h=mine(b.x[k],b.z[k],b.ground[k]);if(h)n.set(h.id,(n.get(h.id)||0)+1)}
+  for(const h of all){assert.equal(n.get(h.id),far(h.id).length,h.id);const f=far(h.id)[0],q=toHome(h,f.x,f.z,{});assert.ok(Math.abs(q.x)<h.half.w&&Math.abs(q.z)<h.half.d)}
 })

@@ -20,7 +20,7 @@ for(const h of Object.values(homes))if(h.earth){
   for(let j=0;j<cols;j++)for(let i=0;i<cols;i++){
     const x=x0+i*STEP,z=z0+j*STEP,q=toHome(h,x,z,{}),own=await natural(x,z),[a,b,c,d,y]=G.level
     let v=own;const t=soft(1-away([a,b,c,d],q)/6);v+=(floor+y-v)*t
-    if(G.hill&&q.z<14.3)v=own // the hill comes down to the house's shoulders as it was
+    if(G.hill&&q.z<G.level[1])v=own // the hill comes down to the house's shoulders as it was
     for(const [e,f,g,k,low] of G.cut)if(!away([e,f,g,k],q))v=floor+low
     out.push(+v.toFixed(2))
   }

@@ -10,6 +10,7 @@ import {readPlayerRow} from '../public/player-rows.js'
 import {listings,byId,starter,plan} from '../public/plugins/maakler/rules.js'
 import {catalog,bounds} from '../public/plugins/home/layout.js'
 import * as R from '../public/showing-rules.js'
+import {homes} from '../public/luxury-rules.js'
 import {showingField,endShowing} from '../server/msg/showing.mjs'
 import {here,moved,leave} from '../server/msg/homelock.mjs'
 
@@ -22,9 +23,9 @@ test('the tour of every home says something in every room, tells a flaw and ends
   const all=new Set(R.lines());for(const s of all)assert.ok(!/\d|[{}€]/.test(s)&&s.length<110,s)
   for(const l of listings){
     const g=R.guide(l),heard=[],list=R.zones(l);let now=0
-    const say=(x,z)=>{for(let i=0;i<200;i++){now+=250;const s=g.tick(x,z,now);if(s)heard.push(s)}}
+    const say=(x,z,f)=>{for(let i=0;i<200;i++){now+=250;const s=g.tick(x,z,now,f);if(s)heard.push(s)}}
     say(0,l.d/2-1.5);for(const q of list){
-      let at=null;for(let i=1;i<8&&!at;i++)for(let j=1;j<8&&!at;j++){const x=q.x+(i/8-.5)*q.w,z=q.z+(j/8-.5)*q.d;if(R.zoneAt(list,x,z)===q)at=[x,z]}
+      let at=null;for(let i=1;i<8&&!at;i++)for(let j=1;j<8&&!at;j++){const x=q.x+(i/8-.5)*q.w,z=q.z+(j/8-.5)*q.d;if(R.zoneAt(l.house?list.filter(o=>o.f===q.f):list,x,z)===q)at=[x,z,q.f]}
       assert.ok(at,l.id+' '+q.kind);say(...at)
     }
     assert.ok(g.done&&!g.left.length,l.id);assert.ok(heard.length>=new Set(list.map(z=>z.kind)).size+3&&heard.length<=9,l.id+' '+heard.length)
@@ -33,11 +34,21 @@ test('the tour of every home says something in every room, tells a flaw and ends
 })
 test('the broker goes ahead of the visitor, in every home, through no wall and no furniture, and stands before them',()=>{
   for(const l of listings){
-    const boxes=starter(l).items.filter(q=>!catalog[q.t].flat&&!q.f).map(q=>({x:q.x,z:q.z,...bounds(q)})),walls=plan(l).walls,door=l.house?{x:0,z:3.5}:{x:0,z:l.d/2-1.5},f=R.leader(l,boxes,.7,door.z-1.2),list=R.zones(l)
+    const boxes=starter(l).items.filter(q=>!catalog[q.t].flat&&!q.f).map(q=>({x:q.x,z:q.z,...bounds(q)})),walls=plan(l).walls,door=l.house?{x:0,z:3.5}:{x:0,z:l.d/2-1.5},f=R.leader(l,boxes,.7,door.z-1.2),list=l.house?R.zones(l,0):R.zones(l)
     const hit=b=>Math.abs(f.at.x-b.x)<b.w/2+.1&&Math.abs(f.at.z-b.z)<b.d/2+.1
     for(const q of [door,...list,...[...list].reverse()]){
       for(let i=0;i<(l.house?1400:700);i++){f.step(q.x,q.z,0,1/60);if(i>60)assert.ok(![...boxes,...walls].some(hit)&&Math.abs(f.at.x)<l.w/2&&Math.abs(f.at.z)<l.d/2,l.id+' '+f.at.x+','+f.at.z)}
       const d=Math.hypot(f.at.x-q.x,f.at.z-q.z);assert.ok(d>.6&&d<5&&!f.at.moving,l.id+' '+q.kind+' '+d)
+    }
+  }
+})
+test('in a home of several floors the broker takes the stairs after the visitor, to each floor and down again',()=>{
+  for(const l of listings.filter(l=>l.house)){
+    const h=homes[l.house],items=starter(l).items.filter(q=>!catalog[q.t].flat).map(q=>({x:q.x,z:q.z,f:q.f||0,...bounds(q)})),b=R.follow(l,items,h.spawn.x,h.spawn.z),n=h.floors.length
+    for(const f of [...Array(n).keys(),...[...Array(n-1).keys()].reverse()]){
+      const q=R.zones(l,f)[0]||h.floors[f].zones[0];let y=b.at.y
+      for(let i=0;i<60*70&&(b.floor!==f||b.at.moving||i<60);i++){b.step(q.x,q.z,0,1/60,f);assert.ok(Math.abs(b.at.y-y)<.1,l.id+' no leap');y=b.at.y}
+      assert.equal(b.floor,f,l.id+' '+f);assert.ok(Math.abs(b.at.y-h.floors[f].y)<.01);const hit=[...h.floors[f].walls,...items.filter(o=>o.f===f)].find(o=>Math.abs(b.at.x-o.x)<o.w/2+.05&&Math.abs(b.at.z-o.z)<o.d/2+.05);assert.ok(!hit,l.id+' '+f+' '+JSON.stringify(hit))
     }
   }
 })

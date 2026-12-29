@@ -25,6 +25,8 @@ floors.push(t=>{
   const mine=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
   for(const h of Object.values(homes)){
     if(mine(h.at.x,h.at.z)){
+      // The woods of the land cover ask t.keep and not the grounds (verges.js): the plot in rounds.
+      if(h.plot)for(const [x0,z0,x1,z1] of h.plot.clear){const i=Math.ceil((x1-x0)/6),j=Math.ceil((z1-z0)/6);for(let a=0;a<i;a++)for(let b=0;b<j;b++){const u=toWorld(h,x0+(a+.5)*(x1-x0)/i,z0+(b+.5)*(z1-z0)/j);t.keep.push([u.x,u.z,4.3])}}
       const put=(x,z,wide,d,y0,y1)=>{const u=toWorld(h,x,z),s=solid(u.x,u.z,wide,d,h.at.y+y1,h.at.a);s.base=h.at.y+y0;t.solids.push(s)}
       for(const b of h.parts)if((b.solid||b.slab||b.roof)&&!(b.m==='pane'&&(b.flat||b.y1-b.y0<.2)))put(b.x,b.z,b.w,b.d,b.slab&&!b.f?b.y0-3:b.y0,b.y1)
       for(const s of h.pools)put(s.x,s.z,s.w,s.d,-3,s.y-s.deep)
@@ -74,7 +76,8 @@ function site(h){
   const root=group(outside,h.at.x,h.at.y,h.at.z,h.at.a);root.name='Luksuskodu '+h.id;root.updateMatrixWorld(true)
   const s={h,root,far:null,near:null,rooms:null,job:null};sites.set(h.id,s);return s
 }
-const under=h=>(x,z)=>{const u=toWorld(h,x,z);return town.height(u.x,u.z)-h.at.y}
+// Its own tile's ground, held while the plot is made: the city may let go of the tile meanwhile, and then every height is 0.
+const under=h=>{const t=town.current(h.at.x,h.at.z);return (x,z)=>{const u=toWorld(h,x,z),q=town.current(u.x,u.z);return (q?.built?q:t).height(u.x,u.z)-h.at.y}}
 // What is next to be made for a site d metres away.
 function next(s,d){
   if(!s.far)return function*(){s.far=(yield* art.outline(s.h,s.root)).o}

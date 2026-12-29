@@ -1,7 +1,7 @@
 // B2074: a luxury home played with real keys, about a minute: shown by the broker and bought, up its stairs, out onto the terrace and into
 // the pool, a car driven to its garage and out again, the car moved from the phone, a friend let in who sees the same.
 //   MONEY_CREDIT_MAX=100000 MONEY_EARN_BURST=100000 DEBUG=1 PORT=8700 GRAFFITI_DB=:memory: APARTMENT_DB=:memory: node server.mjs
-//   node dev/luxury-check.mjs --url http://127.0.0.1:8700 [--home tormilind|pilvepiir|katlamaja|klindimaja] [--shots dir] [--renderer webgl|webgpu] [--phone]
+//   node dev/luxury-check.mjs --url http://127.0.0.1:8700 [--home tormilind|pilvepiir|katlamaja|klindimaja|paadimaja|kiviait|mannimaja] [--shots dir] [--renderer webgl|webgpu] [--phone]
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
@@ -15,7 +15,8 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),bad=[],h=homes[o.home],t0=Date.
 const ok=(name,yes,seen='')=>{console.log((yes?'✓ ':'✗ ')+((Date.now()-t0)/1000).toFixed(0)+' s '+name+(yes||seen===''?'':' · '+JSON.stringify(seen)));if(!yes)bad.push(name);return yes}
 // Where one goes in the house's own metres: {x, z, y}; the ways there go round the furniture (house-walk.mjs).
 const items=furnishedHouse(h.id).items,T=h.tests,spot=([x,z],y=0)=>({x,z,y}),top=h.floors.at(-1).y
-const goal={hall:spot(T.hall,h.floors[T.hallFloor||0].y),up:spot(T.up,top),edge:spot(T.edge,T.hallFloor?h.floors[T.hallFloor].y:0),water:T.water}
+const pool=h.pools.find(p=>Math.abs(T.water[0]-p.x)<p.w/2&&Math.abs(T.water[1]-p.z)<p.d/2).y
+const goal={hall:spot(T.hall,h.floors[T.hallFloor||0].y),up:spot(T.up,top),edge:spot(T.edge,h.floors.map(f=>f.y).sort((a,b)=>Math.abs(a-pool)-Math.abs(b-pool))[0]),water:T.water}
 async function join(name,size=[1100,700]){
   const touch=size[0]<900,{page,errors}=await open(touch?{newPage:async a=>(await browser.newContext({...a,hasTouch:true,isMobile:true})).newPage()}:browser,o.url,{size,season:'summer',time:'13:00',weather:'clear','no-freeze':true,hud:true,...o.renderer?{renderer:o.renderer}:{}},name)
   await page.evaluate(async()=>{window.g=await import('./game.js');window.L=await import('./luxury-rules.js');window.O=await import('./luxury-room.js');setInterval(()=>{if(window.__cut?.active())__cut.stop('s');g.stats.health=100;g.p.input=g.net.now()},200)})
@@ -25,13 +26,14 @@ async function join(name,size=[1100,700]){
   page.at=()=>page.evaluate(id=>{const h=L.homes[id],q=L.toHome(h,g.p.x,g.p.z,{});return {x:+q.x.toFixed(2),z:+q.z.toFixed(2),y:+(g.p.y-h.at.y).toFixed(2),room:g.p.room,said:g.G.action?.label||''}},h.id)
   page.tap=async(key,want,ms=6000)=>{const seen=!want||await page.until(w=>new RegExp(w).test(g.G.action?.label||''),want,ms);if(seen){await page.keyboard.down(key);await sleep(120);await page.keyboard.up(key)}return seen}
   // Walks there with W held, as a player does who looks where they go.
-  page.walk=async(x,z,ms=6000)=>{
-    const face=()=>page.evaluate(([id,x,z])=>{const h=L.homes[id],u=L.toWorld(h,x,z,{}),dx=u.x-g.p.x,dz=u.z-g.p.z;g.p.a=Math.atan2(-dx,-dz);g.G.pitch=.12;return Math.hypot(dx,dz)},[h.id,x,z])
-    const t=Date.now();let d=await face();await page.keyboard.down('KeyW')
-    while(d>.2&&Date.now()-t<ms){await sleep(25);d=await face()}
-    await page.keyboard.up('KeyW');return d<=.3
+  page.walk=async(x,z,ms=6000)=>{ // looks there anew in every picture, so that it does not cut a corner
+    const there=page.evaluate(([id,x,z,ms])=>new Promise(done=>{
+      const h=L.homes[id],u=L.toWorld(h,x,z,{}),end=performance.now()+ms;let was=1e9
+      const f=()=>{const dx=u.x-g.p.x,dz=u.z-g.p.z,d=Math.hypot(dx,dz);if(d<.12||d<.35&&d>was||performance.now()>end)return done(d);was=d;g.p.a=Math.atan2(-dx,-dz);g.G.pitch=.12;requestAnimationFrame(f)};f()
+    }),[h.id,x,z,ms])
+    await page.keyboard.down('KeyW');const d=await there;await page.keyboard.up('KeyW');return d<=.35
   }
-  page.goTo=async(to,cars=[])=>{const s=await page.at(),way=wayThrough(h,items,s,to,cars);if(!way)return false;for(const q of way.slice(1))if(!await page.walk(q.x,q.z))return false;return true}
+  page.goTo=async(to,cars=[])=>{const s=await page.at(),way=wayThrough(h,items,s,to,cars,.45)||wayThrough(h,items,s,to,cars,.39)||wayThrough(h,items,s,to,cars);if(!way)return false;for(const q of way.slice(1))if(!await page.walk(q.x,q.z))return false;return true}
   page.shot=n=>o.shots&&page.screenshot({path:o.shots+'/'+h.id+'-'+n+'.png'})
   page.door=async()=>{
     const d=doorOfHouse(h);await page.evaluate(([x,z])=>debug.teleport(x,z),[d.x,d.z])
@@ -49,13 +51,14 @@ try{
   ok('let in',await a.until(()=>g.p.room==='maakler'&&test.showing.tour),await a.at())
   await a.goTo(goal.hall);await sleep(500)
   const tour=await a.evaluate(()=>({...test.showing.tour}));ok('the broker stands inside the house',Math.abs(tour.x)<h.half.w&&Math.abs(tour.z)<h.half.d,tour);await a.shot('maakler')
+  await a.goTo(goal.up);ok('the broker comes up the stairs too',await a.until(y=>Math.abs((test.showing.tour?.y??-9)-y)<.1,top,45000),await a.evaluate(()=>test.showing.tour));await a.evaluate(id=>{const t=test.showing.tour,u=L.toWorld(L.homes[id],t.x,t.z,{});g.p.a=Math.atan2(g.p.x-u.x,g.p.z-u.z)+.3;g.G.pitch=.12},h.id);await sleep(500);await a.shot('maakler-yleval')
   const cash=await a.evaluate(()=>g.stats.money);await a.evaluate(id=>test.estate.purchase(id),h.id)
   ok('bought',await a.until(id=>test.estate.owned().includes(id),h.id));ok('at home at once',await a.until(()=>g.p.room==='maakler'&&!test.showing.tour&&test.homelock.here),await a.at())
   await sleep(600);const paid=cash-await a.evaluate(()=>g.stats.money);ok('for the price in the list',paid===await a.evaluate(id=>test.estate.listings.find(l=>l.id===id).price,h.id),paid)
   await a.evaluate(()=>import('./plugins/home/index.js').then(m=>{window.home=m}))
   let full=await a.evaluate(()=>home.furnishing().layout.items.length);ok('furnished',full>80,full)
   // An armchair of one's own, from the entrance; the friend sees it later, so the server has it.
-  await a.evaluate(([id,x,z])=>{const h=L.homes[id],u=L.toWorld(h,x,z,{});g.w.warp(u.x,u.z,h.at.a);g.G.pitch=.12},[h.id,h.spawn.x,h.spawn.z]);await sleep(400)
+  await a.evaluate(([id,x,z,f])=>{const h=L.homes[id],u=L.toWorld(h,x,z,{});g.w.warp(u.x,u.z,h.at.a);if(f)g.p.y=h.at.y+h.floors[f].y+.09;g.G.pitch=.12},[h.id,...(T.chair||[h.spawn.x,h.spawn.z,0])]);await sleep(400)
   await a.keyboard.press('KeyB');await sleep(500);await a.keyboard.press('KeyF');await a.locator('#aptList button').filter({hasText:/^Tugitool/}).first().click({timeout:5000});await a.tap('KeyE','^Pane siia');await sleep(400);await a.keyboard.press('KeyB');await sleep(300)
   ok('an armchair put in',await a.evaluate(()=>home.furnishing().layout.items.length)===full+1);full++;Object.assign(items,await a.evaluate(()=>JSON.parse(JSON.stringify(home.furnishing().layout.items))))
   // ---- On foot: up the stairs, down again, out and into the water.

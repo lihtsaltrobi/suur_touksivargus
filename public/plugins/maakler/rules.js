@@ -142,7 +142,13 @@ const raw=[
   house('katlamaja',{title:'Katlamaja',city:'Tallinn',area:'Kopli',street:'Korstna 1',floor:1,floors:2,rooms:5,
     note:'Üheksameetrine katlasaal, kus katel on kamin ja magamistuba ripub kraana all. Korstnat puhastati viimati eelmisel sajandil.'}),
   house('klindimaja',{title:'Klindimaja',city:'Tallinn',area:'Maarjamäe',street:'Klindi 1',floor:1,floors:3,rooms:8,
-    note:'Kolm korrust paekalda sees, bassein serva peal, terve laht ees. Koobas on päris ja nahkhiired maksavad üüri õigel ajal.'})
+    note:'Kolm korrust paekalda sees, bassein serva peal, terve laht ees. Koobas on päris ja nahkhiired maksavad üüri õigel ajal.'}),
+  house('mannimaja',{title:'Männimaja',city:'Tallinn',area:'Kose',street:'Männiõue 1',floor:1,floors:3,rooms:7,
+    note:'Palkmaja ringis ümber vana männi, tume tiik ja klaasist pesa võrade vahel. Oravad tulid majaga kaasa.'}),
+  house('kiviait',{title:'Kiviait',city:'Tallinn',area:'Vanalinn',street:'Vintsi 1',floor:1,floors:5,rooms:8,
+    note:'Kaupmehe viiekorruseline ait linnamüüri all, valgusšaht vintsiga ja bassein võlvi all. Soolakotid on välja kolinud.'}),
+  house('paadimaja',{title:'Paadimaja',city:'Tallinn',area:'Pirita',street:'Kiilu 1',floor:1,floors:3,rooms:8,
+    note:'Tagurpidi laevakere vaiadel, pool liival ja pool lahe kohal. Paat ripub toas, sest nii ei saa ta merehaigeks.'})
 ]
 function house(id,l){const h=homes[id];return {id,house:id,x:h.at.x,z:h.at.z,w:h.half.w*2,d:h.half.d*2,area2:areaOf(h),price:prices[id],garage:true,...l}}
 export const listings=raw.map(({area2,...l})=>({...l,m2:area2||l.w*l.d,cls:classOf(l.price)}))

@@ -51,7 +51,7 @@ await page.evaluate(async FOV=>{
     // The picture, and for the cover its thumbnail for the list, 400 wide.
     async webp(png,small){
       const b=await createImageBitmap(new Blob([Uint8Array.from(atob(png),c=>c.charCodeAt(0))])),at=(w,h,q)=>{const k=document.createElement('canvas'),c=k.getContext('2d');k.width=w;k.height=h;c.imageSmoothingQuality='high';c.drawImage(b,0,0,w,h);return k.toDataURL('image/webp',q).split(',')[1]}
-      return [at(b.width,b.height,.74),small&&at(400,250,.74)].filter(Boolean)
+      return [at(b.width,b.height,.58),small&&at(400,250,.58)].filter(Boolean)
     },
     async outside(l){
       v=null;if(g.w.game)test.exit();debug.teleport(l.x,l.z);await sleep(800)

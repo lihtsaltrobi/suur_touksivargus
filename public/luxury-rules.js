@@ -4,9 +4,12 @@
 import {kit} from './luxury-kit.js'
 import {boilerhouse} from './luxury-katlamaja.js'
 import {cliffhouse} from './luxury-klindimaja.js'
+import {boatshed} from './luxury-paadimaja.js'
+import {pinehouse} from './luxury-mannimaja.js'
+import {storehouse} from './luxury-kiviait.js'
 
 // ---- The prices, all in one place (docs/luxury-homes.md says why these).
-export const prices={katlamaja:22000,tormilind:26000,klindimaja:30000,pilvepiir:34000}
+export const prices={mannimaja:20000,katlamaja:22000,kiviait:24000,tormilind:26000,paadimaja:28000,klindimaja:30000,pilvepiir:34000}
 
 // ---- Villa Tormilind: a long house between the shore road of Paljassaare and the bay. Two dark timber boxes lie across a low stone
 // base with a high glass hall between them. One arrives in a stone court, comes in under the gallery, where it is low, and two steps
@@ -125,7 +128,11 @@ export const homes={
   // At Kopli the floor lies a hand over a level field, at Maarjamäe on the street at the cliff's foot. earth: how the ground is cut for
   // it, metres from its floor in the house's frame (dev/house-ground.mjs writes server/house-ground.json from it).
   katlamaja:{...boilerhouse(),at:{x:-1923,z:-2504,y:-10.2,a:-.557},ground:true},
-  klindimaja:{...cliffhouse(),at:{x:4426,z:-1448,y:.5,a:-Math.PI/2},ground:true}
+  klindimaja:{...cliffhouse(),at:{x:4426,z:-1448,y:.5,a:-Math.PI/2},ground:true},
+  // On the shoreline at Pirita, its back over the water; in the slope under the old town's wall; in the pines by Kose tee.
+  paadimaja:{...boatshed(),at:{x:4827.6,z:-2911.7,y:-13.05,a:.895},ground:true},
+  kiviait:{...storehouse(),at:{x:718,z:-464,y:2.8,a:.537},ground:true},
+  mannimaja:{...pinehouse(),at:{x:5770,z:-2330,y:-2.85,a:3.48},ground:true}
 }
 // Square metres under a roof, the garage and the terraces left out.
 export const areaOf=h=>Math.round(h.floors.reduce((s,f)=>s+f.zones.reduce((n,q)=>n+(q.high<20&&q.kind!=='garaaž'?q.w*q.d:0),0),0))

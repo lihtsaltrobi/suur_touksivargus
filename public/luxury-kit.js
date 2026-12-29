@@ -10,6 +10,17 @@
 export const HEAD=2.05
 const mid=(a,b)=>(a+b)/2
 export const inBox=(b,x,z,by=0)=>Math.abs(x-b.x)<=b.w/2+by&&Math.abs(z-b.z)<=b.d/2+by
+// A rectangle without its holes, in strips: [[x0,z0,x1,z1]…].
+export function around(x0,z0,x1,z1,holes=[]){
+  const out=[],cuts=[...new Set([z0,z1,...holes.flatMap(q=>[q[1],q[3]]).filter(z=>z>z0&&z<z1)])].sort((a,b)=>a-b)
+  for(let i=1;i<cuts.length;i++){
+    const a=cuts[i-1],b=cuts[i];let at=x0
+    const lay=to=>{if(to-at>.01)out.push([at,a,to,b])}
+    for(const q of holes.filter(q=>q[1]<b-.001&&q[3]>a+.001).sort((p,q)=>p[0]-q[0])){lay(Math.min(x1,Math.max(x0,q[0])));at=Math.max(at,q[2])}
+    lay(x1)
+  }
+  return out
+}
 export function kit(id){
   const h={id,parts:[],walk:[],floors:[],lamps:[],pools:[],lids:[],cars:[]}
   let f=0
@@ -74,10 +85,24 @@ export function kit(id){
       if(!o.outside){h.floors[f].keep.push({...k,stair:true});const g=h.floors[f+1];if(g)g.keep.push({...k,stair:true})}
       return api
     },
-    zone(kind,name,x0,z0,x1,z1,high,o={}){h.floors[f].zones.push({kind,name,x:r(mid(x0,x1)),z:r(mid(z0,z1)),w:r(x1-x0),d:r(z1-z0),high,...o});return api},
+    // holes: where its ceiling is open to the floor above.
+    zone(kind,name,x0,z0,x1,z1,high,{holes,...o}={}){if(holes)o.ceil=around(x0,z0,x1,z1,holes);h.floors[f].zones.push({kind,name,x:r(mid(x0,x1)),z:r(mid(z0,z1)),w:r(x1-x0),d:r(z1-z0),high,...o});return api},
     // Water one swims in, let into a slab: its surface at y, deep metres to the bottom.
     pool(x0,z0,x1,z1,y,deep=1.5,o={}){h.pools.push({x:r(mid(x0,x1)),z:r(mid(z0,z1)),w:r(x1-x0),d:r(z1-z0),y,deep,...o});h.floors[f].keep.push({x:mid(x0,x1),z:mid(z0,z1),w:x1-x0,d:z1-z0,why:'Siin on bassein'});return api},
     lamp(x,y,z,reach,power,colour='warm',o={}){h.lamps.push({x,y,z,r:reach,k:power,c:colour,f,...o});return api},
+    // A whole floor with holes [x0,z0,x1,z1] in it (stairs, a shaft); lid: the ceiling under it is one too.
+    floor(m,x0,z0,x1,z1,y,holes=[],{thick=.3,lid=true}={}){
+      for(const q of around(x0,z0,x1,z1,holes)){api.slab(m,...q,y,thick);if(lid)api.lid(...q,y-thick)}
+      return api
+    },
+    // Under a roof that is no flat one: strips across `way` as high as under(at) lets them be. The roof itself is drawn by the home's own
+    // hand (luxury-details.js), a 'stack' is not drawn.
+    under(under,x0,z0,x1,z1,way,n){
+      for(let i=0;i<n;i++){const X=way==='x',a=X?x0:z0,s=((X?x1:z1)-a)/n,u=a+s*i,y=Math.min(under(u),under(u+s));api.roof('stack',...X?[u,z0,u+s,z1]:[x0,u,x1,u+s],y,.3)}
+      return api
+    },
+    // Glass in a slope: its four corners.
+    slope(...quad){part('pane',Math.min(...quad.map(q=>q[0])),Math.min(...quad.map(q=>q[2])),Math.max(...quad.map(q=>q[0])),Math.max(...quad.map(q=>q[2])),Math.min(...quad.map(q=>q[1])),Math.max(...quad.map(q=>q[1])),{glass:true,quad});return api},
     keep(x0,z0,x1,z1){h.floors[f].keep.push({x:mid(x0,x1),z:mid(z0,z1),w:x1-x0,d:z1-z0});return api},
     // Where a car stands: its middle and heading.
     bay(x,z,a){const side=Math.abs(Math.sin(a))>.7;h.cars.push({x,z,a,y:api.y});h.floors[f].keep.push({x,z,w:side?4.6:2.2,d:side?2.2:4.6,why:'Siin seisab auto'});return api},
