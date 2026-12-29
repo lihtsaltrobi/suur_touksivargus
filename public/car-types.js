@@ -251,6 +251,10 @@ export const rows=[
    drive:{speed:60,mass:2110,power:173,pull:.89,drive:'all',grip:1.08},
    hull:{size:[1.99,4.91],high:1.766},wheels:[.832,-1.466,1.466,.74],top:[1.22,-1,-.14,1.62,2.2],door:{hinge:-.80,length:1.15},
    voice:['i6'],lives:['centre','suburb','rich'],many:4,paints:[0x16181c,0xf1f1ec,0x4a4f57,0xc3c9cf,0x1f2f52]},
+  {type:'Tigu',make:'Rahvavagun Tigu',body:'suv',price:5600,line:'Kodu seljas, kiiret pole.',
+   drive:{speed:51.7,mass:1590,power:103,pull:.94,drive:'all',grip:1.04},
+   hull:{size:[1.87,4.49],high:1.683},wheels:[.769,-1.302,1.302,.69],door:{hinge:-.86,length:1.06},
+   voice:['diesel'],lives:['suburb','flats','small','country'],many:3,paints:[0xc3c9cf,0x16181c,0xf1f1ec,0x4a4f57,0x4d3527]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
