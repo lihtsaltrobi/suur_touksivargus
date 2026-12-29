@@ -1,4 +1,4 @@
-// B2066: the phone's "Autod": buy a car of one's own and have it brought to the street (server/msg/autod.mjs). The car is
+// B2066: the phone's "Sõidukid" (B2079; "Autod" before): buy a car of one's own and have it brought to the street (server/msg/autod.mjs). The car is
 // an ordinary ride in the city with an 'own-' id (autod-rules.js); the server keeps who owns it.
 import {catalogue,crafts,craftBy,goods,sellFor,mostCrafts,colors,css,most,delivery,recovery,isOwn,atGate,exitSpot,garages,upgradeCost} from './autod-rules.js'
 import {byCard,payLabel} from './pay-rules.js'
@@ -57,7 +57,7 @@ function garage(){
 }
 onPrompt(41,()=>{
   if(!p.ride||w.game||!isOwn(G.rideId)||!atGate(p,6)||Math.abs(p.speed||0)>2)return false
-  return prompt('U',(view?.bays?'Pargi garaaži':'Garaaž · osta see „Autod“ äpist')+' · E välju',()=>ask({store:G.rideId}))
+  return prompt('U',(view?.bays?'Pargi garaaži':'Garaaž · osta see „Sõidukid“ äpist')+' · E välju',()=>ask({store:G.rideId}))
 })
 // B2069: a helicopter or a boat comes to the nearest place there is for it (own-craft.js); without one the app says where to go.
 function bring(c){
@@ -125,7 +125,7 @@ function got(m){
   draw()
 }
 onSetup(()=>{
-  ({box}=mount('autod','Autod'))
-  phoneApp.addApp('autod',{title:'Autod',el:box,show:on=>{if(on){draw();ask({view:true})}}})
+  ({box}=mount('autod','Sõidukid'))
+  phoneApp.addApp('autod',{title:'Sõidukid',el:box,show:on=>{if(on){draw();ask({view:true})}}})
   net.onAutod=got
 })

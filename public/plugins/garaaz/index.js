@@ -105,7 +105,7 @@ function near(){
 export function tick(){
   draw()
   const v=garageView()
-  if(!v?.bays)return 'Garaaž · sul pole siin veel boksi: osta see telefoni äpist „Autod“ · uks viib välja'
+  if(!v?.bays)return 'Garaaž · sul pole siin veel boksi: osta see telefoni äpist „Sõidukid“ · uks viib välja'
   const c=near()
   if(c)w.prompt('E','Sõida välja · '+(c.name||c.type),()=>driveOut(c.id))
   return 'Sinu garaaž · '+v.cars.filter(c=>c.bay!=null).length+' / '+v.bays+' autot · E auto juures sõidab välja · uks viib välja'

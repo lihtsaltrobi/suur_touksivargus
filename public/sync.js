@@ -18,7 +18,7 @@ import {buckler} from './melee.js'
 import {cab as taxiCar} from './taxi.js'
 import {patrolCar,vest} from './patrol.js'
 import {mupoCar} from './mupo.js'
-import {seatOf,sit} from './seats.js'
+import {seatOf,vehicleOf,sit} from './seats.js'
 import {gone} from './glass-rules.js'
 import {shards} from './glass-shards.js'
 import {skiing} from './ski.js'
@@ -313,7 +313,7 @@ export function syncActors(dt){
     // B1809: in a car the driver jumped out of, as long as it rolls on.
     const left=d&&(s.roll||!d.ride)?G.rolled.get(d===p?'me':d.id):null
     if(left)sit(actors.get(q===p?'me':q.id),left.o,left.r.type,s.at,G.elapsed)
-    else if(d?.ride)sit(actors.get(q===p?'me':q.id),actors.get(d===p?'me':d.id),d.ride,s.at,G.elapsed)
+    else if(vehicleOf(d))sit(actors.get(q===p?'me':q.id),actors.get(d===p?'me':d.id),vehicleOf(d),s.at,G.elapsed)
   }
 }
 onFrame(470,dt=>syncActors(dt))

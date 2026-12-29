@@ -13,6 +13,7 @@ import {helipad,pads,craft,stepHeli,canLeave,tilt,heli} from './heli-rules.js'
 import {craftBy,craftKey,recovery} from './autod-rules.js' // B2069
 import {heliModel} from './own-craft-art.js'
 import {mineOf,pilotOf} from './own-craft-state.js'
+import {layouts} from './seats.js'
 import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,wreck,distance,floor,roof,seldom,everybody} from './game.js'
 
 const {keys,actors}=G
@@ -40,6 +41,8 @@ function owned(){
   }
 }
 let h=null,own=stands[0],bumped=0
+// B2079: the ones that stand somewhere, not left out by far({x,z}), for one on foot (craft-mates.js).
+export const parkedAt=far=>stands.flatMap(q=>{const s=state(q);return far(s)||taken(s,q)?[]:[{x:s.x,y:s.y,z:s.z,a:s.a,type:q.look?.type||'kiil',ref:'stand:'+q.key}]})
 const home=q=>({x:q.x,z:q.z,a:q.a,y:floor(q.x,q.z)})
 // On its own pad a free craft stands on the ground each player sees: whoever wrecked it may have been far from there.
 const state=(q=own)=>{const s=net.state[q.key];if(q.mine)return resting(q,s||q.look);return !s||s.owner==null&&Math.hypot(s.x-q.x,s.z-q.z)<.5?home(q):s}
@@ -61,7 +64,7 @@ const blocked=(x,y,z)=>G.walls.some(b=>!(b.base>y+3)&&b.h>y+.4&&inside(b,x,z,2.2
 function share(){
   Object.assign(p,{x:h.x,y:h.y,z:h.z,a:h.a})
   const {p:pitch,r}=tilt(h)
-  p.heli={s:Math.round(h.spin*100)/100,p:Math.round(pitch*100)/100,r:Math.round(r*100)/100}
+  p.heli={s:Math.round(h.spin*100)/100,p:Math.round(pitch*100)/100,r:Math.round(r*100)/100,...own.look&&{t:own.look.type}}
 }
 function board(q=stands[0]){
   const s=state(q)
@@ -95,7 +98,7 @@ function leave(crash=false){
   if(crash){
     wreck.burst(at,p,G.elapsed);net.emit({wreck:{x:at.x,y:at.y,z:at.z}})
     p.fall=net.now();G.vy=0;G.grounded=false;own.spinOut=0
-    toast(own.mine?'Kopter purunes · Autod toob selle tagasi, remont €'+recovery(own.look):'Kopter purunes · uus Kiil ootab: '+own.name)
+    toast(own.mine?'Kopter purunes · Sõidukid toob selle tagasi, remont €'+recovery(own.look):'Kopter purunes · uus Kiil ootab: '+own.name)
   }else step()
   put(own.key,spot)
 }
@@ -147,7 +150,7 @@ function draw(dt){
     const {frame,rotor,tail}=o.heli
     frame.rotation.set(q.heli.r,Math.PI/2,q.heli.p,'YXZ')
     rotor.rotation.y+=dt*q.heli.s*30;tail.rotation.z+=dt*q.heli.s*45
-    if(o.body){o.body.position.set(0,.45,-.75);o.body.rotation.x=0}
+    if(o.body){const L=layouts[look?.type]||layouts.kiil;o.body.position.set(L.pilot[0],L.y,L.pilot[1]);o.body.rotation.x=0}
     if(o.gun)o.gun.visible=false
     loud=Math.max(loud,q.heli.s*Math.max(0,1-o.position.distanceTo(camera.position)/90))
   }

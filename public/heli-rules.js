@@ -70,7 +70,8 @@ export function tilt(h){
 export function validHeli(o){
   if(!o||typeof o!=='object'||![o.s,o.p,o.r].every(Number.isFinite))return undefined
   const plane=o.k===1||o.k===2,most=plane?1:.5,q={s:clamp(o.s,0,1),p:clamp(o.p,-.5,.5),r:clamp(o.r,-most,most)}
-  return plane||o.k===3?{...q,k:o.k}:q
+  if(plane||o.k===3)return {...q,k:o.k}
+  return typeof o.t==='string'&&/^[a-z0-9]{2,8}$/.test(o.t)?{...q,t:o.t}:q // B2079: t: which make of one's own (seats.js vehicleOf)
 }
 // The shared parked craft in the city state: where it stands and who flies it.
 export const validCraft=o=>!!o&&[o.x,o.y,o.z,o.a].every(Number.isFinite)&&(o.owner===undefined||Number.isSafeInteger(o.owner))&&Object.keys(o).every(k=>['x','y','z','a','owner'].includes(k))

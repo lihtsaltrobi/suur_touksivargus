@@ -182,7 +182,8 @@ share({fares})
 const phoneApp=phone(w)
 const seats=passengers({p,net,actors,toast,name:w.name,others:()=>w.others,players:()=>net.players,
   blocked:(x,z,y)=>G.walls.some(b=>inside(b,x,z)&&b.h>y+.3),reset:()=>{G.vehicleLook=G.vy=G.kick=0},
-  rolled:id=>G.rolled.get(id)?.o,jump:(v,s)=>seatJump(v,s)}) // B1809
+  rolled:id=>G.rolled.get(id)?.o,jump:(v,s)=>seatJump(v,s), // B1809
+  alight:(...a)=>G.alight?.(...a),may:(...a)=>G.mayAlight?.(...a)||''}) // B2079
 share({phoneApp,seats})
 // Ski slopes (slopes.js): the hut and lifts, and gliding on skis or a snowboard.
 const slope=slopes({p,w,net,toast,floor,solids:()=>G.walls,inside,on:(kind,detail)=>G.onSki?.(kind,detail)})

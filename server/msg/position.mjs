@@ -108,7 +108,7 @@ export const presence={
       // Passengers read the driver's speed before boarding; a passenger names the driver and seat.
       speed:ride&&Number.isFinite(m.pos.speed)?Math.max(-40,Math.min(onHorse(ride)?horseTop:40,m.pos.speed)):undefined,
       seat:ride?undefined:seatOf(m.pos)||undefined,
-      rideKey:ride||m.pos.roll?validKey(m.pos.rideKey):undefined, // B1604, B1809 (jumped out, the car rolls on with them): passengers find this driver again by it after a reconnect
+      rideKey:ride||m.pos.roll||m.pos.heli||m.pos.boat?validKey(m.pos.rideKey):undefined, // B1604, B1809 (jumped out, the car rolls on with them): passengers find this driver again by it after a reconnect
       // B905: the hitchhiker the driver picked up, drawn in that seat for everyone.
       hitch:ride?hitchOf({ride,hitch:m.pos.hitch}):undefined,
       nav:ride?navOf({ride,nav:m.pos.nav}):undefined, // B1953: the co-driver in the front seat, his mood and his words

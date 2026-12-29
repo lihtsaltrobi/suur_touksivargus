@@ -97,7 +97,7 @@ export function autodStore(path=':memory:',money){
       if(!c||c.who!==who)return {error:'See pole sinu auto'}
       if(c.bay!=null)return {bay:c.bay}
       const b=freeBay(garage.get(who)?.bays||0,taken(who))
-      if(b<0)return {error:(garage.get(who)?.bays?'Garaaž on täis':'Sul pole garaaži · osta see „Autod“ äpist')}
+      if(b<0)return {error:(garage.get(who)?.bays?'Garaaž on täis':'Sul pole garaaži · osta see „Sõidukid“ äpist')}
       setBay.run(b,id)
       return {bay:b}
     },

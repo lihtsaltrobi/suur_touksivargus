@@ -65,7 +65,7 @@ async function round(input,watch){
     else await page.keyboard.press('KeyO')
     await sleep(700)
   }
-  const autod=async()=>{await phone(true);if(await page.evaluate(()=>g.phoneApp.app)!=='autod'){await pick(/^Autod$/);await sleep(600)}}
+  const autod=async()=>{await phone(true);if(await page.evaluate(()=>g.phoneApp.app)!=='autod'){await pick(/^Sõidukid$/);await sleep(600)}}
   const press=async code=>{
     if(h)return h.press('X',120,250)
     if(input==='touch')return page.locator('#pad .act').tap()

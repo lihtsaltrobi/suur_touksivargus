@@ -66,7 +66,7 @@ test('public server accepts two same-origin players and broadcasts shared positi
   await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===13&&p.speed===40&&p.seat===undefined&&p.rideKey==='abcd1234efgh'))
   a.send(JSON.stringify({pos:{x:14,y:0,z:30,a:0,look:1,room:'city',speed:3,rideKey:'abcd1234efgh',seat:{with:second.id,at:2,type:'Car',key:'abcd1234efgh',junk:'x'.repeat(200)}}}))
   await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===14&&p.speed===undefined&&p.rideKey===undefined&&JSON.stringify(p.seat)===JSON.stringify({with:second.id,at:2,key:'abcd1234efgh'})))
-  for(const seat of [{with:'2',at:1},{with:2,at:4},{with:-1,at:1},[2,1],'2:1']){
+  for(const seat of [{with:'2',at:1},{with:2,at:6},{with:-1,at:1},[2,1],'2:1']){
     a.send(JSON.stringify({pos:{x:15,y:0,z:30,a:0,look:1,room:'city',seat}}))
     await until(b,msg=>msg.players?.some(p=>p.id===first.id&&p.x===15&&p.seat===undefined))
     a.send(JSON.stringify({pos:{x:16,y:0,z:30,a:0,look:1,room:'city'}}))

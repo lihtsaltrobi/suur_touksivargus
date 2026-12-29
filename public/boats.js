@@ -21,7 +21,7 @@ import {has,put,ready} from './vessel-model.js'
 import {craftBy,craftKey,recovery} from './autod-rules.js' // B2069
 import {boatHull} from './own-craft-art.js'
 import {pilotOf} from './own-craft-state.js'
-import {stepFrom} from './own-place-rules.js'
+import {stepFrom,fromHull} from './own-place-rules.js'
 import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,scene,camera,canvas,ui,pad,distance,floor,seldom,everybody} from './game.js'
 
 const {keys,actors}=G
@@ -385,7 +385,7 @@ function quit(to,sunk){
   if(to)Object.assign(p,{x:to.x,z:to.z,y:to.y,a:to.a})
   else if(p.room==='city'&&!p.ride&&!p.seat&&!w.game){const s=boats[at.type].beam/2+.9;p.x=at.x+Math.cos(at.a)*s;p.z=at.z-Math.sin(at.a)*s}
   G.vy=0;G.grounded=!!to;net.update()
-  toast(sunk?craftBy[v.type].make+' läks põhja · uju kaldale · Autod toob selle tagasi, remont €'+recovery(v):to?'Maal · paat jääb siia':'Vees · paat jääb siia')
+  toast(sunk?craftBy[v.type].make+' läks põhja · uju kaldale · Sõidukid toob selle tagasi, remont €'+recovery(v):to?'Maal · paat jääb siia':'Vees · paat jääb siia')
 }
 function choose(l){
   ui.choose(l.name,'Vali paat. Sõida merele; maale saad kai või ranna ääres (E). Aegna on ~15 km põhjas.',[
@@ -570,7 +570,7 @@ onPrompt(6,()=>{
 onPrompt(176,()=>{
   if(p.ride||p.seat||p.carry||G.heli||w.game)return
   // B1658: on the pier beside a moored boat E steps into it.
-  const m=p.room==='city'&&p.y>ground(quay.pier.x,quay.pier.z)+quay.pier.top-.4&&mooredBeside(p.x,p.z)
+  const m=p.room==='city'&&(p.y>ground(quay.pier.x,quay.pier.z)+quay.pier.top-.4&&mooredBeside(p.x,p.z)||quay.moored.find(m=>!p.swimming&&fromHull(m,p.x,p.z)<.3)) // B2079: or on its deck
   if(m)return ask('E','Astu paati · '+boats[m.type].name,()=>board(m.type,landings[0],m))
   // B1657: on a yacht harbour's jetty beside its Purjekas.
   const r=p.room==='city'&&berthBeside(p.x,p.z)

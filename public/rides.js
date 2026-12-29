@@ -31,7 +31,7 @@ import {motorcadeCars} from './motorcade.js' // B1918
 import {santaSolids} from './santa.js' // B1937
 import {favourCars} from './favours.js' // B1795
 import {mupoCar} from './mupo.js'
-import {seatOf} from './seats.js'
+import {seatOf,craftOf} from './seats.js'
 import {skiing} from './ski.js'
 import {mud} from './winter.js'
 import {wheelSpots} from './tyres.js'
@@ -637,6 +637,7 @@ export function vehicleSolids(){
   for(const {position:q,rotation:r,userData:u} of vans())if(distance(q)<16)add(q.x,q.y,q.z,u.hull||'Van',r.y,undefined,q)
   for(const {o,type} of motorcadeCars())if(distance(o.position)<16)add(o.position.x,o.position.y,o.position.z,type,o.rotation.y,undefined,o) // B1918
   boxes.push(...santaSolids()) // B1937
+  if(G.craftSolids)boxes.push(...G.craftSolids()) // B2079
   for(const c of favourCars())if(distance(c)<16)add(c.x,c.y,c.z,c.type,c.a,undefined,c.ref) // B1795
   for(const {g:{position:q},q:{a},kind,unit:u} of calls())if(distance(q)<16){if(kind==='fire')boxes.push({...solid(q.x,q.z,u.wide*2,u.half*2,q.y+3,a),base:q.y,stand:true,ref:q,slot:0});else add(q.x,q.y,q.z,'Van',a,undefined,q)} // B1790
   return boxes
@@ -662,7 +663,7 @@ onPrompt(180,()=>{
   // E on a free vehicle drives it; a passenger seat is offered when the occupied one is nearer.
   // Beside another player's vehicle, riding along wins over stealing a traffic car.
   const lift=seats.offer()
-  if(lift&&!(v&&distance(v)<lift.d))return ask('E','Ride with '+w.name(lift.with),()=>seats.board(lift))
+  if(lift&&!(v&&distance(v)<lift.d))return ask('E',(craftOf(lift.type)?'Mine kaasa · ':'Ride with ')+w.name(lift.with),()=>seats.board(lift))
   // The nearest vehicle counts, so traffic driving past does not replace the parked one beside the player.
   const gap=c=>distance(c.actor.position)
   near=Infinity

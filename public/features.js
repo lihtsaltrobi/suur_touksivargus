@@ -115,7 +115,8 @@ import './homelock.js' // B871: home door locks and visits
 import './burglary.js' // B871: break-ins into the NPC flats
 import './build.js' // B926
 import './boats.js' // B889
-import './own-craft.js' // B2069: helicopters and boats of one's own
+import './own-craft.js'
+import './craft-mates.js' // B2079 // B2069: helicopters and boats of one's own
 import './seaboss.js' // B890
 import './mob.js' // B880: the masked gang and Don Kilu
 import './insure.js' // B886: insuring the shops of a street

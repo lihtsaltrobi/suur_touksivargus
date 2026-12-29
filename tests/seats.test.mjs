@@ -8,6 +8,7 @@ const near=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<1e-9)
 test('cars, SUVs, estates and vans seat three passengers, the sports car, motorbike and scooter one',()=>{
   assert.deepEqual(['Car','SUV','Estate','Van','Sport','Coupe','Crossover','Pemm','Laada','Aiksamm','Aukude','Toidujota','Tosla','Hiiluks','Fantoom','Moto','Bolt','Tram'].map(capacity),[3,3,3,3,1,1,3,3,3,1,3,3,3,3,3,1,1,0])
   for(const type in layouts){
+    if(layouts[type].craft)continue // B2079: craft-mates.test.mjs
     const {seats}=layouts[type],{r,length}=vehicles[type]
     // Seats stay within the body, the front passenger first, and no two share a spot.
     for(const [x,z] of seats)assert.ok(Math.abs(x)<r&&Math.abs(z)<length+r)
@@ -18,7 +19,7 @@ test('cars, SUVs, estates and vans seat three passengers, the sports car, motorb
 
 test('a seat field is read only when it names a driver and a seat number',()=>{
   assert.deepEqual(seatOf({seat:{with:4,at:2,type:'Car'}}),{with:4,at:2})
-  for(const seat of [undefined,null,{with:'4',at:1},{with:4,at:0},{with:4,at:4},{with:0,at:1},[4,1],'4:1'])assert.equal(seatOf({seat}),null)
+  for(const seat of [undefined,null,{with:'4',at:1},{with:4,at:0},{with:4,at:6},{with:0,at:1},[4,1],'4:1'])assert.equal(seatOf({seat}),null)
   assert.equal(seatOf(undefined),null)
 })
 
