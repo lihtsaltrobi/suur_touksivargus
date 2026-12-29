@@ -1,6 +1,6 @@
 # Fifty more cars
 
-Ticket B2126. Written by `node docs/car-list.mjs` from [car-list.mjs](car-list.mjs); change it there. The tens of B2128 and B2129 have their models;
+Ticket B2126. Written by `node docs/car-list.mjs` from [car-list.mjs](car-list.mjs); change it there. The tens of B2128, B2129, B2130 and B2132 have their models;
 their rows in `public/car-types.js` hold now (a longer hull, the lamps), the ones here are what they began with. The other models come with
 B2130 to B2132, ten each. The names are made up, as in `public/parody-names.js`; the real models stand here only as
 the templates.
@@ -642,7 +642,7 @@ the templates.
 ### Uisapäisa 469 (`Uisapaisa`)
 
 - Template: UAZ-469B / 31512, 1972-2003
-- Size: 4025 x 1805 x 2015*, wheelbase 2380; 1650* kg; tyre 215/80R15*
+- Size: 4025 x 1785 x 2015, wheelbase 2380; 1650* kg; tyre 215/90R15*
 - Drives: 55 kW, all four wheels, 0-100 km/h 39* s, 110 km/h, stops from 100 in 54* m
 - petrol 2.4; 7 seats; boot 300* l; price in the game 1900
 - Seen: country, small town; often: 1, rare (judged: old forest and army hands)
@@ -650,21 +650,21 @@ the templates.
 - Sources: <https://en.wikipedia.org/wiki/UAZ-469>, <https://cararac.com/spec/uaz/31512/>
 
 ```js
-{type:'Uisapaisa',make:'Uisapäisa 469',body:'suv',price:1900,line:'Uksed on soovituslikud.',drive:{speed:30.6,mass:1650,power:55,pull:.18,drive:'all',grip:.72,gears:4},hull:{size:[1.86,4.08],high:2.015},wheels:[.767,-1.19,1.19,.72],top:[1.27,-.72,-.5,1.8,1.9],voice:['i4'],lives:['country','small'],many:1,rare:true,paints:[0x5b6040,0x2f4a3c,0xc7b58c,0xf1f1ec,0x7d858c]}
+{type:'Uisapaisa',make:'Uisapäisa 469',body:'suv',price:1900,line:'Uksed on soovituslikud.',drive:{speed:30.6,mass:1650,power:55,pull:.18,drive:'all',grip:.72,gears:4},hull:{size:[1.84,4.08],high:2.015},wheels:[.757,-1.19,1.19,.77],top:[1.27,-.72,-.5,1.8,1.9],voice:['i4'],lives:['country','small'],many:1,rare:true,paints:[0x5b6040,0x2f4a3c,0xc7b58c,0xf1f1ec,0x7d858c]}
 ```
 
 ### Nutikas Kahele (`Nutikas`)
 
 - Template: Smart Fortwo 451 1.0, 2007-2014
-- Size: 2695 x 1559 x 1542*, wheelbase 1867*; 750 kg; tyre 155/60R15*
+- Size: 2695 x 1559 x 1542, wheelbase 1867; 750 kg; tyre 155/60R15*
 - Drives: 52 kW, rear wheels, 0-100 km/h 13.3* s, 145 km/h, stops from 100 in 40* m
-- petrol 1.0; 2 seats; boot 220 l; price in the game 1900
+- petrol 1.0; 2 seats; boot 220 l; price in the game 2050
 - Seen: centre, suburb; often: 1, rare (judged: a city car one remembers)
 - Colours: must `#16181c`, valge `#f1f1ec`, punane `#b3262b`, hõbe `#c3c9cf`, kollane `#e3b62a`
 - Sources: <https://auto-data.net/en/smart-fortwo-ii-coupe-c451-1.0i-71hp-14864>
 
 ```js
-{type:'Nutikas',make:'Nutikas Kahele',body:'hatch',doors:2,price:1900,line:'Pargib risti, naerab pikuti.',drive:{speed:40.3,mass:750,power:52,pull:.54,drive:'rear',grip:.99},hull:{size:[1.62,2.75],high:1.542},wheels:[.644,-.933,.933,.57],top:[1,-.95,-.35,.85,1.2],voice:['i4'],lives:['centre','suburb'],many:1,rare:true,paints:[0x16181c,0xf1f1ec,0xb3262b,0xc3c9cf,0xe3b62a]}
+{type:'Nutikas',make:'Nutikas Kahele',body:'hatch',doors:2,price:2050,line:'Pargib risti, naerab pikuti.',drive:{speed:40.3,mass:750,power:52,pull:.54,drive:'rear',grip:.99},hull:{size:[1.62,2.75],high:1.542},wheels:[.644,-.933,.933,.57],top:[1,-.95,-.35,.85,1.2],voice:['i4'],lives:['centre','suburb'],many:1,rare:true,paints:[0x16181c,0xf1f1ec,0xb3262b,0xc3c9cf,0xe3b62a]}
 ```
 
 ### Miniatuur Kuppel (`Kuppel`)
@@ -684,7 +684,7 @@ the templates.
 ### Sobilik Impulss (`Impulss`)
 
 - Template: Subaru Impreza WRX STI GD, 2002-2005
-- Size: 4415 x 1740 x 1440*, wheelbase 2540*; 1470 kg; tyre 225/45R17*
+- Size: 4415 x 1740 x 1440*, wheelbase 2525*; 1470 kg; tyre 225/45R17*
 - Drives: 195 kW, all four wheels, 0-100 km/h 5.5 s, 244 km/h, stops from 100 in 36* m
 - petrol 2.0 turbo; 5 seats; boot 401* l; price in the game 8000
 - Seen: suburb, blocks of flats, small town; often: 1, rare (judged: the rally car of a rally country)
@@ -692,7 +692,7 @@ the templates.
 - Sources: <https://www.auto-data.net/en/subaru-impreza-ii-facelift-2002-wrx-sti-2.0-265hp-awd-16082>
 
 ```js
-{type:'Impulss',make:'Sobilik Impulss',body:'saloon',price:8000,line:'Parkla tähelend.',drive:{speed:67.8,mass:1470,power:195,pull:.86,drive:'all',grip:1.04},hull:{size:[1.8,4.47],high:1.44},wheels:[.735,-1.27,1.27,.63],voice:['i4'],lives:['suburb','flats','small'],many:1,rare:true,paints:[0x1f5fd6,0xc3c9cf,0x16181c,0xf1f1ec]}
+{type:'Impulss',make:'Sobilik Impulss',body:'saloon',price:8000,line:'Parkla tähelend.',drive:{speed:67.8,mass:1470,power:195,pull:.86,drive:'all',grip:1.04},hull:{size:[1.8,4.47],high:1.44},wheels:[.735,-1.262,1.262,.63],voice:['i4'],lives:['suburb','flats','small'],many:1,rare:true,paints:[0x1f5fd6,0xc3c9cf,0x16181c,0xf1f1ec]}
 ```
 
 ### Mastaap Kuus (`Kuus`)
@@ -712,7 +712,7 @@ the templates.
 ### Kahju Faabula (`Faabula`)
 
 - Template: Škoda Fabia II 1.4 16V, 2007-2014
-- Size: 3992* x 1642 x 1498*, wheelbase 2451*; 1060* kg; tyre 165/70R14*
+- Size: 3992 x 1642 x 1498, wheelbase 2462; 1060 kg; tyre 165/70R14*
 - Drives: 63 kW, front wheels, 0-100 km/h 12.3 s, 174 km/h, stops from 100 in 39* m
 - petrol 1.4; 5 seats; boot 300* l; price in the game 2100
 - Seen: suburb, blocks of flats, small town; often: 3 (Škoda is fourth of the makes in the used trade (646 in April 2026))
@@ -720,7 +720,7 @@ the templates.
 - Sources: <https://www.auto-data.net/en/skoda-fabia-ii-1.4-i-16v-86hp-14131>
 
 ```js
-{type:'Faabula',make:'Kahju Faabula',body:'hatch',price:2100,line:'Moraal: hoolda õigel ajal.',drive:{speed:48.3,mass:1060,power:63,pull:.86,drive:'front',grip:1},hull:{size:[1.7,4.05],high:1.498},wheels:[.686,-1.226,1.226,.59],voice:['i4'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0xf1f1ec,0xb3262b,0x8fb4cf,0x4a4f57]}
+{type:'Faabula',make:'Kahju Faabula',body:'hatch',price:2100,line:'Moraal: hoolda õigel ajal.',drive:{speed:48.3,mass:1060,power:63,pull:.86,drive:'front',grip:1},hull:{size:[1.7,4.05],high:1.498},wheels:[.686,-1.231,1.231,.59],voice:['i4'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0xf1f1ec,0xb3262b,0x8fb4cf,0x4a4f57]}
 ```
 
 ### Datša Tolmulapp (`Tolmulapp`)

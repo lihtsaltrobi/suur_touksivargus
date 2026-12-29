@@ -152,22 +152,22 @@ export const list=[
    model:'Toyota Land Cruiser 150 3.0 D-4D',years:'2009-2015',size:[4760,1885,1890,2790],kg:2125,kw:140,drive:'all',to100:10.6,kmh:175,stop:42,energy:'diesel 3.0',seats:7,boot:621,tyre:'265/65R17',guess:'length height wheelbase mass',
    lives:['suburb','rich','small','country'],many:2,why:'judged: farms and hunters',paints:['must','valge','hõbe','tumehall','beež'],from:['https://www.auto-data.net/en/toyota-land-cruiser-prado-j150-5-door-3.0-d-4d-190hp-4wd-46917']},
   {type:'Uisapaisa',ticket:'B2132',make:'Uisapäisa 469',body:'suv',price:1900,line:'Uksed on soovituslikud.',
-   model:'UAZ-469B / 31512',years:'1972-2003',size:[4025,1805,2015,2380],kg:1650,kw:55,drive:'all',gears:4,to100:39,kmh:110,stop:54,energy:'petrol 2.4',seats:7,boot:300,tyre:'215/80R15',guess:'height mass to100 boot',top:[1.27,-.72,-.5,1.8,1.9],
+   model:'UAZ-469B / 31512',years:'1972-2003',size:[4025,1785,2015,2380],kg:1650,kw:55,drive:'all',gears:4,to100:39,kmh:110,stop:54,energy:'petrol 2.4',seats:7,boot:300,tyre:'215/90R15',guess:'mass to100 boot',top:[1.27,-.72,-.5,1.8,1.9],
    lives:['country','small'],many:1,rare:true,why:'judged: old forest and army hands',paints:['oliiv','roheline','liiv','valge','hall'],from:['https://en.wikipedia.org/wiki/UAZ-469','https://cararac.com/spec/uaz/31512/']},
-  {type:'Nutikas',ticket:'B2132',make:'Nutikas Kahele',body:'hatch',doors:2,price:1900,line:'Pargib risti, naerab pikuti.',
-   model:'Smart Fortwo 451 1.0',years:'2007-2014',size:[2695,1559,1542,1867],kg:750,kw:52,drive:'rear',to100:13.3,kmh:145,stop:40,energy:'petrol 1.0',seats:2,boot:220,tyre:'155/60R15',guess:'to100 height wheelbase',top:[1,-.95,-.35,.85,1.2],
+  {type:'Nutikas',ticket:'B2132',make:'Nutikas Kahele',body:'hatch',doors:2,price:2050,line:'Pargib risti, naerab pikuti.',
+   model:'Smart Fortwo 451 1.0',years:'2007-2014',size:[2695,1559,1542,1867],kg:750,kw:52,drive:'rear',to100:13.3,kmh:145,stop:40,energy:'petrol 1.0',seats:2,boot:220,tyre:'155/60R15',guess:'to100',top:[1,-.95,-.35,.85,1.2],
    lives:['centre','suburb'],many:1,rare:true,why:'judged: a city car one remembers',paints:['must','valge','punane','hõbe','kollane'],from:['https://auto-data.net/en/smart-fortwo-ii-coupe-c451-1.0i-71hp-14864']},
   {type:'Kuppel',ticket:'B2132',make:'Miniatuur Kuppel',body:'hatch',doors:2,price:3900,line:'Väike auto, suur suhtumine.',
    model:'Mini Cooper R56 1.6',years:'2006-2013',size:[3699,1683,1407,2467],kg:1065,kw:88,drive:'front',to100:9.1,kmh:203,stop:37,energy:'petrol 1.6',seats:4,boot:160,tyre:'175/65R15',
    lives:['centre','suburb','rich'],many:2,why:'judged',paints:['punane','roheline','must','valge','hõbe'],from:['https://www.auto-data.net/en/mini-hatch-r56-cooper-1.6-i-16v-120hp-15327']},
   {type:'Impulss',ticket:'B2132',make:'Sobilik Impulss',body:'saloon',price:8000,line:'Parkla tähelend.',
-   model:'Subaru Impreza WRX STI GD',years:'2002-2005',size:[4415,1740,1440,2540],kg:1470,kw:195,drive:'all',to100:5.5,kmh:244,stop:36,energy:'petrol 2.0 turbo',seats:5,boot:401,tyre:'225/45R17',guess:'height wheelbase boot',
+   model:'Subaru Impreza WRX STI GD',years:'2002-2005',size:[4415,1740,1440,2525],kg:1470,kw:195,drive:'all',to100:5.5,kmh:244,stop:36,energy:'petrol 2.0 turbo',seats:5,boot:401,tyre:'225/45R17',guess:'height wheelbase boot',
    lives:['suburb','flats','small'],many:1,rare:true,why:'judged: the rally car of a rally country',paints:['erksinine','hõbe','must','valge'],from:['https://www.auto-data.net/en/subaru-impreza-ii-facelift-2002-wrx-sti-2.0-265hp-awd-16082']},
   {type:'Kuus',ticket:'B2132',make:'Mastaap Kuus',body:'saloon',price:7000,line:'Punane on ainuõige toon.',
    model:'Mazda 6 III GJ 2.2 Skyactiv-D 150',years:'2012-2018',size:[4870,1840,1450,2830],kg:1420,kw:110,drive:'front',to100:9,kmh:211,stop:37,energy:'diesel 2.2',seats:5,boot:489,tyre:'225/55R17',guess:'height wheelbase',
    lives:['suburb','flats','small'],many:3,why:'Mazda was eighth of the makes in the register of 2009 (24 171)',paints:['kirsipunane','must','valge','tumehall','hõbe'],from:['https://www.auto-data.net/en/mazda-6-iii-sedan-gj-2.2-skyactiv-d-150hp-i-eloop-18093']},
   {type:'Faabula',ticket:'B2132',make:'Kahju Faabula',body:'hatch',price:2100,line:'Moraal: hoolda õigel ajal.',
-   model:'Škoda Fabia II 1.4 16V',years:'2007-2014',size:[3992,1642,1498,2451],kg:1060,kw:63,drive:'front',to100:12.3,kmh:174,stop:39,energy:'petrol 1.4',seats:5,boot:300,tyre:'165/70R14',guess:'length height wheelbase mass boot',
+   model:'Škoda Fabia II 1.4 16V',years:'2007-2014',size:[3992,1642,1498,2462],kg:1060,kw:63,drive:'front',to100:12.3,kmh:174,stop:39,energy:'petrol 1.4',seats:5,boot:300,tyre:'165/70R14',guess:'boot',
    lives:['suburb','flats','small'],many:3,why:'Škoda is fourth of the makes in the used trade (646 in April 2026)',paints:['hõbe','valge','punane','helesinine','tumehall'],from:['https://www.auto-data.net/en/skoda-fabia-ii-1.4-i-16v-86hp-14131']},
   {type:'Tolmulapp',ticket:'B2132',make:'Datša Tolmulapp',body:'suv',price:4300,line:'Odav, aus ja alati veidi tolmune.',
    model:'Dacia Duster I 1.5 dCi 4x4',years:'2010-2017',size:[4315,1822,1625,2673],kg:1294,kw:81,drive:'all',to100:12.5,kmh:168,stop:41,energy:'diesel 1.5',seats:5,boot:408,tyre:'215/65R16',guess:'wheelbase',
@@ -192,7 +192,7 @@ const places={centre:'centre',suburb:'suburb',flats:'blocks of flats',rich:'well
 export function markdown(){
   const out=[`# Fifty more cars
 
-Ticket B2126. Written by \`node docs/car-list.mjs\` from [car-list.mjs](car-list.mjs); change it there. The tens of B2128 and B2129 have their models;
+Ticket B2126. Written by \`node docs/car-list.mjs\` from [car-list.mjs](car-list.mjs); change it there. The tens of B2128, B2129, B2130 and B2132 have their models;
 their rows in \`public/car-types.js\` hold now (a longer hull, the lamps), the ones here are what they began with. The other models come with
 B2130 to B2132, ten each. The names are made up, as in \`public/parody-names.js\`; the real models stand here only as
 the templates.
