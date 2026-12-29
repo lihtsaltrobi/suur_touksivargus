@@ -16,7 +16,7 @@ import {stands,share as carShare} from './far-cars-rules.js'
 import {fadeActor,restore,faded,EACH} from './fade-art.js'
 import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
 import {kitView} from './facade-kits.js'
-import {range,simpler,layerOf,layerRange} from './lod-rules.js'
+import {range,simpler,layerOf,layerRange,soonDrawn} from './lod-rules.js'
 import {farCarsCast,nearBox,keptFor,lead} from './shadow-rules.js'
 import {Row} from './rows.js'
 import {begin as beginTiny,end as endTiny} from './tiny.js'
@@ -338,7 +338,7 @@ export function* warming(...groups){
   return waitFor(materials)
 }
 // B1982: under WebGPU a tile's things have their buffers, bind groups and programs made in the pictures before it is shown, the nearest
-// and those ahead first (webgpu-ahead.js). Not those that would be drawn far off only, or in another way: they come when they are near.
+// and those ahead first (webgpu-ahead.js). Not those that the mist hides for now, or that are drawn in another way: they come when they are near.
 const reach=new T.Sphere()
 function* readying(groups){
   const early=renderer.bundles?.ahead,{x,z}=camera.position,list=[],deep=scene.fog?.far??Infinity
@@ -350,7 +350,7 @@ function* readying(groups){
     if(shape&&(!treeRange||o.userData.distant))continue // tile-join.js draws it
     if(o.isInstancedMesh&&!o.boundingSphere)o.computeBoundingSphere()
     const {center:q,radius}=reach.copy(o.boundingSphere??o.geometry.boundingSphere).applyMatrix4(o.matrixWorld),d=off(q)-radius
-    if(d>deep+20||facadeKit&&d>kitRange+20)continue
+    if(!soonDrawn(!!o.isInstancedMesh,!!facadeKit,d,deep,kitRange,20+(keep.way?.long||0)))continue
     list.push([Math.max(0,d)+((q.x-x)*way.x+(q.z-z)*way.z+radius<0?100:0),o])
   }
   list.sort((a,b)=>a[0]-b[0])

@@ -186,3 +186,12 @@ test('B1773: a traffic car changes by time once past the switch, does not go bac
   // One that comes into the picture is there at once.
   assert.equal(carShare({},at+30,5,true,0,600,59),1);assert.equal(carShare({on:true,at:4.9},at-30,5,true,0,600,59),0)
 })
+test('B1982: a new tile\'s roads are made ready beforehand behind the mist too, for they are drawn there',async()=>{
+  const {soonDrawn}=await import('../public/lod-rules.js')
+  assert.equal(soonDrawn(false,false,400,213,120,20),true,'one mesh: the mist does not take it out')
+  assert.equal(soonDrawn(true,false,400,213,120,20),false);assert.equal(soonDrawn(true,false,230,213,120,20),true);assert.equal(soonDrawn(true,false,245,213,120,20),false)
+  assert.equal(soonDrawn(true,false,245,213,120,48),true,'at speed what lies ahead is drawn earlier')
+  assert.equal(soonDrawn(true,true,150,213,120,20),false);assert.equal(soonDrawn(true,true,130,213,120,20),true)
+  // The picture's own rule, which this one follows: only what stands there in many copies is taken out.
+  const {readFileSync}=await import('node:fs');assert.match(readFileSync(new URL('../public/unseen.js',import.meta.url),'utf8'),/if\(!o\.isInstancedMesh\|\|!o\.visible\)continue/)
+})

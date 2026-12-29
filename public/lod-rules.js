@@ -113,3 +113,7 @@ export const FAST=12
 export const promptEvery=(speed=0)=>Math.abs(speed)>FAST?170:85
 // B1982: and over how many pictures, dt s each, one round of them goes: over within 50 ms or so, all at once where that is one picture.
 export const promptParts=dt=>dt<.022?3:dt<.04?2:1
+// B1982: whether a new tile's thing is drawn as soon as its tile is shown, and so is to be made ready before that (unseen.js readying). d: how far
+// it is, deep: where the mist ends, kits: how far walls have their parts, spare: metres of room. The mist takes only what stands there in many
+// copies out of the picture (fogged): the roads and the ground are drawn behind it too. Left out here, a rainy evening's roads came unprepared.
+export const soonDrawn=(copies,kit,d,deep,kits,spare)=>!(copies&&d>deep+spare)&&!(kit&&d>kits+spare)
