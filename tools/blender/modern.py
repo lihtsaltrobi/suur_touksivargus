@@ -48,12 +48,12 @@ def under(surf, way, cols, room=.012):
         return kind, at, min(lo, top - .010), top
     return [low(*c) for c in cols]
 def order(surf, way, slant, cols):
-    """Only the columns that follow one another outwards along the cut: crossed ones would turn the cutter inside out."""
-    e = math.radians(slant); at = lambda c: sorted(q[0] * math.cos(e) - q[1] * way * math.sin(e) for q in c[:2]); res, last = [], -9
+    """Only the columns whose feet and heads follow one another outwards along the cut: crossed ones would turn the cutter inside out."""
+    e = math.radians(slant); at = lambda c: [q[0] * math.cos(e) - q[1] * way * math.sin(e) for q in c[:2]]; res, last = [], [-9, -9]
     for c, w in zip(cols, wrap(surf, way, slant, cols)):
-        lo, hi = at(w)
-        if lo > last + .008: res.append(c); last = hi
-        else: print('crossed, left out:', c, round(lo, 3), round(last, 3))
+        v = at(w)
+        if min(p - q for p, q in zip(v, last)) > .006: res.append(c); last = v
+        else: print('crossed, left out:', c, [round(p - q, 3) for p, q in zip(v, last)])
     return res
 def cut(surf, g, way, cols, mat, lift, slant):
     """A piece round a corner; the exact cut now and then finds nothing or all of the body, then it is tried a hair aside."""

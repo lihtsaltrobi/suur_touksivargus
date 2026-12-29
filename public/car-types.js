@@ -309,12 +309,16 @@ export const rows=[
    voice:['diesel'],lives:['flats','small','country'],many:2,paints:[0x7a1f22,0x1f2f52,0xc3c9cf,0x2f4a3c,0x16181c]},
   {type:'Leht',make:'Nisujahu Leht',body:'hatch',price:4000,line:'Roheline isegi siis, kui on valge.',
    drive:{speed:40.3,mass:1521,power:80,pull:.76,motor:12.5,drive:'front',grip:1.02},
-   hull:{size:[1.83,4.5],high:1.55},wheels:[.75,-1.35,1.35,.63],top:[1.03,-1.24,-.14,1.68,2.12],lamps:{front:[.719,.792,-2.14],rear:[.719,.95,2.06]},
+   hull:{size:[1.83,4.5],high:1.55},wheels:[.75,-1.35,1.35,.63],top:[1.03,-1.24,-.14,1.68,2.12],door:{hinge:-.92,length:1.16},lamps:{front:[.719,.792,-2.14],rear:[.719,.95,2.06]},
    voice:['electric'],lives:['centre','suburb','flats'],many:2,paints:[0xf1f1ec,0x8fb4cf,0xc3c9cf,0x16181c,0xb3262b]},
   {type:'Muna',make:'Mitusada Muna',body:'hatch',price:2000,line:'Vallavalitsus armastas seda.',
    drive:{speed:36.1,mass:1110,power:49,pull:.6,motor:12,drive:'rear',grip:.91},
-   hull:{size:[1.54,3.54],high:1.61},wheels:[.603,-1.275,1.275,.6],top:[1.05,-1.3,-.55,1.25,1.62],lamps:{front:[.52,.74,-1.6],rear:[.56,.95,1.67]},
+   hull:{size:[1.54,3.54],high:1.61},wheels:[.603,-1.275,1.275,.6],top:[1.05,-1.3,-.55,1.25,1.62],lamps:{front:[.52,.74,-1.6],rear:[.56,.95,1.67]},door:{hinge:-.85,length:1.03},
    voice:['electric'],lives:['suburb','small'],many:2,paints:[0xf1f1ec,0xc3c9cf,0x16181c,0xb3262b]},
+  {type:'Tossutay',make:'Tossuta Mudel Üü',body:'suv',price:14000,line:'Mudel 3 on nüüd suurem.',
+   drive:{speed:60.3,mass:2000,power:378,pull:.52,motor:19.5,drive:'all',grip:1.12},
+   hull:{size:[1.98,4.81],high:1.624},wheels:[.826,-1.445,1.445,.71],top:[.98,-1.2,-.1,1.25,2.2],door:{hinge:-.93,length:1.2},lamps:{front:[.71,.81,-2.04],rear:[.743,1.002,2.41]},
+   voice:['electric'],lives:['centre','suburb','rich'],many:3,paints:[0xf1f1ec,0x16181c,0x4a4f57,0x2b4f8c,0xb3262b]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
