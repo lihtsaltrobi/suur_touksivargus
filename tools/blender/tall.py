@@ -19,6 +19,9 @@ def doors(n, lo, hi, lift=.010, mat='black'):
 def shape(surf, g, pts, mat='paint', lift=.006):
     """A piece of the side by its closed convex outline (y, z)."""
     band(surf, g, mat, [((3, y, lo), (3, y, hi), SIDE) for y, lo, hi in outline(pts)], lift, 1, True)
+def corner(surf, g, line_, over, edge="chrome", w=.018):
+    """Paint over the last upper corner of the side glass: line_, how the window ends instead [(y, z)] from its head backwards and down, over: a height in the roof's side."""
+    a, b = line_[0], line_[-1]; shape(surf, g, [*line_, (b[0] - .10, b[1]), (b[0] - .10, over), (a[0], over)], "paint", .010); line(surf, g, side(line_), SIDE, w, edge, .014)
 def strip(surf, g, way, cols, mat, lift=.006):
     """A piece across the middle of an end by its right half: (x, low, high) from the middle outwards."""
     band(surf, g, mat, flat(way, mirrored(cols)), lift)

@@ -235,6 +235,10 @@ export const rows=[
    drive:{speed:52.8,mass:1540,power:110,pull:.84,drive:'all',grip:1},
    hull:{size:[1.88,4.59],high:1.675},wheels:[.775,-1.315,1.315,.72],door:{hinge:-.92,length:1.14},
    voice:['i4'],lives:['suburb','small','country'],many:3,paints:[0xc3c9cf,0x16181c,0x4a4f57,0xb8ab8c,0x1f2f52]},
+  {type:'Kodukaru',make:'Kahju Kodukaru',body:'suv',price:10500,line:'Mahutab pere, talveune ja kelgud.',
+   drive:{speed:58.3,mass:1686,power:140,pull:.79,drive:'all',grip:1.05},
+   hull:{size:[1.94,4.76],high:1.676},wheels:[.806,-1.395,1.395,.72],lamps:{front:[.69,.89,-2.2]},door:{hinge:-.92,length:1.02},
+   voice:['diesel'],lives:['suburb','rich','small','country'],many:4,paints:[0xf1f1ec,0x16181c,0x4a4f57,0xc3c9cf,0x1f2f52]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
