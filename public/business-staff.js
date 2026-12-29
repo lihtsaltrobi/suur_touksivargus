@@ -31,7 +31,9 @@ export function onDuty(b,q,t,day){
   const p=who(b,q),h=hourOf(t)
   return !b.rest&&q.off!==day&&(p.good==='night'||h>=(p.bad==='late'?rates.late:rates.from)&&h<rates.to)
 }
-export const comfyOf=b=>b.kit.includes('corner')?rates.corner.comfy:rates.comfy
+// B2091: a yard has room for more people, whose day has fewer and longer jobs.
+export const placesOf=b=>b.kind==='yard'?rates.yard.people:rates.people
+export const comfyOf=b=>Math.round((b.kit.includes('corner')?rates.corner.comfy:rates.comfy)*(b.kind==='yard'?rates.yard.comfy/rates.comfy:1))
 export const restOf=(b,q)=>(q.less?rates.moodLess:rates.mood)+(b.kit.includes('corner')?rates.corner.mood:0)
 export function moods(q,n){q.mood=Math.max(0,Math.min(100,q.mood+n));if(q.mood<rates.warn)q.warn=1;else if(q.mood>=rates.calm){q.warn=0;q.told=0}}
 // The first job of a day: the wage. charge(kind,cents) gives what the till could pay.
@@ -42,7 +44,7 @@ export function begin(b,q,day,charge){
 }
 // ms of work in this stretch of time, by mood, tiredness and rain.
 export function pull(b,q,dt,rain){
-  const p=who(b,q);let v=(.75+q.mood/200)/(p.good==='quick'?rates.quick:1)
+  const p=who(b,q);let v=(.75+q.mood/200)/(p.good!=='quick'?1:b.kind==='yard'?1/rates.yard.quick:rates.quick)
   if(p.bad==='rain')v*=1-rain*(1-rates.wet)
   if(q.count>=comfyOf(b))v/=2
   return dt*v
@@ -68,7 +70,7 @@ export const acts={
     const q=candidates(b,now).find(q=>q.n===n)
     if(b.rest)return no('Hall on kinni · ava see enne')
     if(!q)return no('See inimene leidis juba teise töö')
-    if(b.people.length>=rates.people)return no('Siin on tööd '+rates.people+' inimesele')
+    if(b.people.length>=placesOf(b))return no('Siin on tööd '+placesOf(b)+' inimesele')
     if(b.till<rates.hire)return no('Kassas ei jätku raha tööriieteks')
     if(less===true&&refuses(b,q)){b.gone=[...b.gone,n].slice(-12);return {ok:true,no:q.first}}
     b.till-=rates.hire;note('hire',-rates.hire,1)

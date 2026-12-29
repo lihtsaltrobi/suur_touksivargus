@@ -22,7 +22,7 @@ const see=120,cast=new Map(),want=new Map(),turn=sharer(2) // cast: key -> {o, k
 const looks={star:{model:1,skin:1,hair:5,hairColor:7,gear:2,bag:3,jewel:3,fit:[8,7,3,1,3,2]},check:{model:0,skin:0,hair:0,hairColor:6,gear:3,bag:0,jewel:0,fit:[5,3,1,3,1,2]},
   thief:{model:0,skin:2,hair:0,hairColor:1,gear:1,bag:3,jewel:0,fit:[6,5,0,2,0,4]},rider:{model:1,skin:0,hair:2,hairColor:4,gear:6,bag:0,jewel:0,fit:[1,6,2,4,4,4]}}
 // The work vest in the firm's colour, with a light stripe, and a tool belt.
-function vest(actor,colour){
+export function vest(actor,colour){
   const g=group(actor.userData.joints.body),c=new T.Color(colourOf(colour)).getHex()
   cyl(g,c,0,1.2,0,.53,.5,.38);cyl(g,0xe9eef0,0,1.13,0,.54,.06,.39);cyl(g,0x3a2f28,0,.93,0,.52,.07,.38);box(g,0xffca28,.24,.88,-.05,.08,.15,.13);batch(g)
 }
@@ -94,6 +94,12 @@ onFrame(304.8,dt=>{
 
 // ---- Talking.
 const day=()=>dayOf(net.now())
+// What one can say to somebody of one's staff, in every kind of business. reply(k): what follows the server's yes (business-lines.js said).
+export const staffMenu=(q,send,reply)=>[
+  ...q.praised===day()?[]:[['Hea töö, nii jätka!',()=>send('praise',{n:q.n},reply('praised'))]],
+  ...q.off===day()||q.paid===day()?[]:[['Täna on sul vaba päev',()=>send('free',{n:q.n},reply('off'))]],
+  ...q.given===day()?[]:[['Preemia · '+say(rates.bonus),()=>send('bonus',{n:q.n},reply('bonus'))]],
+  ['Ei sega rohkem',()=>{}]]
 let turns=0
 function words(b,q,how){
   const o=who(b,q),g=o.model?'w':'m',of=k=>said[k][g]
@@ -108,11 +114,7 @@ function talk(c){
   if(c.how==='guest')return guest(b,c,how)
   if(!q){const o=who(front,c),g=o.model?'w':'m';return ui.choose(c.name,[good[o.good][g],bad[o.bad][g]][turns++%2],[['Jõudu tööle!',()=>{}]],how)}
   const o=who(b,q),g=o.model?'w':'m',reply=k=>()=>{if(cast.size)ui.choose(c.name,said[k][g],[['Selge',()=>{}]],how)}
-  ui.choose(c.name,words(b,q,c.how),[
-    ...q.praised===day()?[]:[['Hea töö, nii jätka!',()=>send('praise',{n:q.n},reply('praised'))]],
-    ...q.off===day()||q.paid===day()?[]:[['Täna on sul vaba päev',()=>send('free',{n:q.n},reply('off'))]],
-    ...q.given===day()?[]:[['Preemia · '+say(rates.bonus),()=>send('bonus',{n:q.n},reply('bonus'))]],
-    ['Ei sega rohkem',()=>{}]],how)
+  ui.choose(c.name,words(b,q,c.how),staffMenu(q,send,reply),how)
 }
 function guest(b,c,how){
   const k=b&&waiting(b,net.now());if(!k)return toast('Juba läks')

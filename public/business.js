@@ -18,6 +18,9 @@ import {onSetup,onFrame,onUi,testApi,p,w,ui,net,stats,phoneApp,distance,renderer
 
 export let view=null,firms=[],front=null // front: what is seen of another's firm by whoever has none
 export const changed=[] // business-hall.js: fn() when the state is new
+// B2091: another kind of business is a page of the app of its own: {id, name, draw(): what stands under the switch, key(): what it is drawn from, back(): opened again}.
+export const others=[]
+let which=''
 let got=false,gotOn=null,asked=0,box=null,tab='now',choice='',sure='',guided=false,waiting=null,drawn=''
 const now=()=>net.now(),open=()=>phoneApp?.open&&phoneApp.app==='firma'
 // The state brought up to this moment for show: what the server will say too, except for what breaks.
@@ -56,7 +59,7 @@ function receive(m){
   if(m.error)toast(m.error)
   if(m.did){sound.ping();if(m.did==='pick')toast(m.left?'Sõidab ise koju · veel '+m.left:'Kõik on hallis. Kuhu järgmisena?');else if(said[m.did])toast(said[m.did](m))}
   if(m.did==='go'||m.did==='buy'||m.did==='van'||m.did==='end'){choice='';if(box)box.scrollTop=0}
-  if(m.news){const [a,b]=news[m.news]();sound.ping();toast(a+' · '+b);if(!open())phoneApp?.mark('firma',1)}
+  if(m.news&&news[m.news]){const [a,b]=news[m.news]();sound.ping();toast(a+' · '+b);if(!open())phoneApp?.mark('firma',1)}
   if(mine||waiting&&m.view&&!m.news&&!m.did&&!m.error&&waiting.tries){const f=waiting.then;waiting=null;if(!m.error)f?.(m)}
   if(guided&&(m.did==='pick'||m.did==='van')){if(view?.out)guide();else guided=false}
   for(const fn of changed)fn()
@@ -66,21 +69,21 @@ export const way=(name,o)=>{if(w.trip?.choose)w.trip.choose({kind:'place',name,x
 // Where those lie that are still out, the nearest first.
 export const left=()=>{const o=live()?.out;return o?Array.from({length:outside(view)},(_,i)=>i).filter(i=>!o.got.includes(i)).map(i=>({i,...spotOf(o.place,i)})).sort((a,b)=>distance(a)-distance(b)):[]}
 function guide(){const q=left()[0];if(!q)return;guided=true;way('Tühi tõuks',q)}
-export function show(t){tab=t||tab;if(!phoneApp.open)phoneApp.toggle?.();phoneApp.use('firma')}
+export function show(t,kind='firm'){which=kind;tab=t||tab;if(!phoneApp.open)phoneApp.toggle?.();phoneApp.use('firma')}
 
 // ---- The app.
 const keep={}
 let look={colour:4,sign:'kruvi'}
-function picker(){
-  return [field('Värv',swatches(colours.map((v,i)=>({id:i,name:'Värv '+(i+1),look:v})),look.colour,i=>{look={...look,colour:i};draw(true)})),
-    field('Märk',swatches(signKeys.map(k=>({id:k,name:signs[k],look:signIcon(k,look.colour,34)})),look.sign,k=>{look={...look,sign:k};draw(true)}))]
+export const picker=(q=look,set=v=>{look=v})=>{
+  return [field('Värv',swatches(colours.map((v,i)=>({id:i,name:'Värv '+(i+1),look:v})),q.colour,i=>{set({...q,colour:i});draw(true)})),
+    field('Märk',swatches(signKeys.map(k=>({id:k,name:signs[k],look:signIcon(k,q.colour,34)})),q.sign,k=>{set({...q,sign:k});draw(true)}))]
 }
 // A name to begin with, so that a controller needs no letters.
 const nameField=()=>keep.name??=input({maxLength:nameMost,placeholder:'Näiteks Mari Rattad',value:firmName((p.name||'').slice(0,13)+' Rattad')||'Minu Rattad'},'Äri nimi')
 const busy=()=>!!waiting
-const go=(t,fn,kind='go',ic)=>{const b=button(busy()?'Oota…':t,fn,kind,ic);b.disabled=busy();return b}
-const twice=(key,name,fn,then)=>go(sure===key?then:name,()=>{if(sure===key){sure='';fn()}else{sure=key;draw(true);setTimeout(()=>{if(sure===key){sure='';draw(true)}},5000)}},'bad')
-const cardPays=n=>byCard()&&(stats.card?.left()||0)>=n
+export const go=(t,fn,kind='go',ic,wait=busy())=>{const b=button(wait?'Oota…':t,fn,kind,ic);b.disabled=wait;return b}
+export const twice=(key,name,fn,then,wait=busy())=>go(sure===key?then:name,()=>{if(sure===key){sure='';fn()}else{sure=key;draw(true);setTimeout(()=>{if(sure===key){sure='';draw(true)}},5000)}},'bad',undefined,wait)
+export const cardPays=n=>byCard()&&(stats.card?.left()||0)>=n
 const line=b=>[fleet(b)+' tõuksi',b.broken&&b.broken+' katki',b.tape+(b.out?.tape||0)&&(b.tape+(b.out?.tape||0))+' teibiga'].filter(Boolean).join(' · ')
 function start(){
   if(!got)return [empty('firma','Küsin serverilt…')]
@@ -139,7 +142,7 @@ function today(b){
   out.push(heading('Täna'),card(d.up&&text(d.up),d.down&&text(d.down),facts(['Tulemus',signed(d.profit)],['Kassas',say(b.till)],['Lubatud sõite',b.rides+' / '+permitOf(b)]),bar(b.rides/permitOf(b)),note('Linn lubab igale tõuksile '+rates.permit+' sõitu päevas.')))
   return out
 }
-const signed=c=>(c>0?'+':c<0?'−':'')+say(Math.abs(c))
+export const signed=c=>(c>0?'+':c<0?'−':'')+say(Math.abs(c))
 function book(){const m=new Map();for(const l of view?.book||[]){if(!m.has(l.day))m.set(l.day,[]);m.get(l.day).push(l)}return m}
 function till(b){
   const n=keep.sum??=euros('Summa',''),sum=()=>Math.floor(+n.input.value)||0,clear=()=>{n.input.value=''}
@@ -169,7 +172,7 @@ function firm(b){
 const faces=new Map(),wanted=[]
 export function faceOf(q){
   const img=el('img','ph-face');img.alt='';img.width=img.height=56
-  const url=faces.get(q.n+q.name);if(url)img.src=url;else if(!wanted.some(r=>r.n===q.n))wanted.push(q)
+  const url=faces.get(q.n+q.name);if(url)img.src=url;else if(!wanted.some(r=>r.n===q.n&&r.name===q.name))wanted.push(q)
   return img
 }
 onFrame(620.7,()=>{
@@ -210,27 +213,32 @@ function equipment(b){
     return card(el('b','ph-big',k.name),text(k.line),own?twice('sell'+id,'Müü ära · '+say(Math.floor(c*rates.back)),()=>send('sell',{id}),'Tagasi saad '+say(Math.floor(c*rates.back))+' · vajuta uuesti'):room>0?go('Osta · '+say(c),()=>send('kit',{id}),''):note('Ruumi ei ole.'))
   })]
 }
+export function redraw(top){if(top&&box)box.scrollTop=0;draw(true)}
+export const looking=kind=>open()&&(which||'firm')===kind
 function draw(force){
   if(!box||!open())return
+  const other=others.find(o=>o.id===which)
   const active=document.activeElement,typing=box.contains(active)&&active.tagName==='INPUT'
   if(typing&&!force)return
-  const b=live(),here=atHall({room:p.room,x:p.x,z:p.z}),key=JSON.stringify([b,here,Math.floor(now()/60e3)]);if(!force&&key===drawn)return
+  const b=live(),here=atHall({room:p.room,x:p.x,z:p.z}),key=other?other.key():JSON.stringify([b,here,Math.floor(now()/60e3)]);if(!force&&key===drawn)return
   drawn=key
   const focus=box.contains(active)&&active.dataset.key,top=box.scrollTop
-  if(!b)box.replaceChildren(...start())
-  else box.replaceChildren(segmented([{id:'now',text:'Täna'},{id:'people',text:'Inimesed'},{id:'till',text:'Raha'},{id:'firm',text:'Äri'}],tab,t=>{tab=t;sure='';keep.named=false;draw(true);box.scrollTop=0},{label:'Vaade'}),...{now:today,people,till:b=>[...till(b),...ledger()],firm}[tab](b).flat())
+  const pick=others.length?[segmented([{id:'firm',text:'Tõuksirent'},...others.map(o=>({id:o.id,text:o.name}))],which||'firm',k=>{which=k;sure='';keep.named=false;draw(true);box.scrollTop=0;others.find(o=>o.id===k)?.back()},{label:'Äri'})]:[]
+  if(other)box.replaceChildren(...pick,...other.draw())
+  else if(!b)box.replaceChildren(...pick,...start())
+  else box.replaceChildren(...pick,segmented([{id:'now',text:'Täna'},{id:'people',text:'Inimesed'},{id:'till',text:'Raha'},{id:'firm',text:'Äri'}],tab,t=>{tab=t;sure='';keep.named=false;draw(true);box.scrollTop=0},{label:'Vaade'}),...{now:today,people,till:b=>[...till(b),...ledger()],firm}[tab](b).flat())
   box.scrollTop=top
   if(typing&&box.contains(active))active.focus();else if(focus)box.querySelector('[data-key="'+focus+'"]')?.focus()
 }
 onSetup(()=>{
   ({box}=mount('firma','Äri'))
-  phoneApp.addApp('firma',{title:'Äri',el:box,show:on=>{if(on){phoneApp.mark('firma',0);keep.named=false;load(true);draw(true)}}})
+  phoneApp.addApp('firma',{title:'Äri',el:box,show:on=>{if(on){phoneApp.mark('firma',0);keep.named=false;which||=!view&&others.find(o=>o.mine())?.id||'firm';load(true);others.find(o=>o.id===which)?.back();draw(true)}}})
   net.onFirm=receive
 })
 let next=0
 onUi(620.6,()=>{const t=performance.now();if(t<next)return;next=t+1000;if(!net?.online)return;load();again();draw(false);offer(t)})
 // Somebody turns up only while the owner's hands are free: on foot in the street, no mission, no job, no police. The server keeps the time.
-const free=()=>p.room==='city'&&!w.game&&!p.seat&&!ui.modal&&!down()&&!(p.dead>0)&&!w.wanted&&!w.inMission?.()&&!G.busyHands&&!helps.care?.()&&!helps.favour?.()
+export const free=()=>p.room==='city'&&!w.game&&!p.seat&&!ui.modal&&!down()&&!(p.dead>0)&&!w.wanted&&!w.inMission?.()&&!G.busyHands&&!helps.care?.()&&!helps.favour?.()
 let offered=0
 function offer(t){if(t<offered||!view||view.rest||now()<view.gap||caller(view,now())||!free())return;offered=t+20000;net.send({firm:{ready:true}})}
 testApi({firma:{get view(){return view},get front(){return front},faces,free,get firms(){return firms},live,send,show,left,load,guide,app:()=>box?.innerText||'',get waiting(){return waiting}}})

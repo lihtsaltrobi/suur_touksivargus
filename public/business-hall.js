@@ -49,9 +49,9 @@ floors.push(t=>{
 })
 
 // ---- The firm's own sign and the names on the board: canvases, drawn again when they change.
-function picture(W,H){const c=document.createElement('canvas');c.width=W;c.height=H;const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return {c:c.getContext('2d'),map,W,H}}
+export function picture(W,H){const c=document.createElement('canvas');c.width=W;c.height=H;const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;return {c:c.getContext('2d'),map,W,H}}
 let front=null
-const letters=(c,s,x,y,most,size,ink,align='left')=>{
+export const letters=(c,s,x,y,most,size,ink,align='left')=>{
   do{c.font='1000 '+size+'px DM, Arial';size-=2}while(size>12&&c.measureText(s).width>most)
   c.fillStyle=ink;c.textAlign=align;c.textBaseline='middle';c.fillText(s,x,y)
 }
@@ -109,7 +109,7 @@ function rack(){
     const {u,v}=rackAt(i),q=at(u,v+(how==='broken'?.15:0)),y=town.height(q.x,q.z)
     flags.push(scooter(outside,q.x,y,q.z,hall.a+(how==='broken'?.5:0),how).o)
   })
-  for(const k of b.kit){const [u,v]=kitAt[k],q=at(u,v),g=group(outside,q.x,town.height(q.x,q.z),q.z,hall.a);kitArt[k](g);batch(g);flags.push(g)}
+  for(const k of b.kit)if(kitArt[k]){const [u,v]=kitAt[k],q=at(u,v),g=group(outside,q.x,town.height(q.x,q.z),q.z,hall.a);kitArt[k](g);batch(g);flags.push(g)}
 }
 function buildFront(){
   const y=town.height(hall.x,hall.z),g=group(outside,hall.x,y,hall.z,hall.a),big=picture(1024,192),list=picture(512,360)

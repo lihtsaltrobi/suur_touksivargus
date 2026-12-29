@@ -92,6 +92,9 @@ import './job-book.js' // B1881: Tööotsad, the paid jobs and missions with gui
 import './crew.js' // B1740: players' own gangs: the phone app, the chat, the map
 import './crew-hideout.js' // B1740: their hideouts, the signs on doors and walls
 import './business.js' // B2086: a business of one's own: the phone app
+import './yard.js' // B2091: the submarine yard at Noblessner: its page in the app
+import './plugins/laevatehas/life.js' // B2091: who works in its hall and what one does there
+import './yard-launch.js' // B2091: a ship goes into the water, for everybody on the quay
 import './business-people.js' // B2087: who works there and who turns up
 import './business-hall.js' // B2086: its hall by Põhja puiestee and the scooters in the street
 import './crew-job.js' // B1740, B913: the gangs' jobs

@@ -5,13 +5,48 @@
 // out from the clock when somebody looks or acts, so a restart loses nothing. What a till brings its owner is an earning under the
 // caps of earn-rules.js; only euros the owner put in come back without them. A release from before does not know the tables.
 import {migrate} from './migrate.mjs'
-import {rates,fresh,settle,acts,atHall,spotOf,pickReach,firmName,keyOk,worth,dayOf,DAY,meetAt,chancePlace,turnUp} from '../public/business-rules.js'
+import * as Rent from '../public/business-rules.js'
+import * as Yard from '../public/yard-rules.js'
 import {validColour,validSign} from '../public/crew-rules.js'
 
-const ID='touksirent',keepDays=35,shown=14,near=(p,q,r)=>p?.room==='city'&&!!q&&Math.hypot(p.x-q.x,p.z-q.z)<=r // one kind for now: the tables hold more
+const {rates,firmName,keyOk,dayOf,DAY}=Rent
+const keepDays=35,shown=14,near=(p,q,r)=>p?.room==='city'&&!!q&&Math.hypot(p.x-q.x,p.z-q.z)<=r
 const no=error=>({error}),wait='Oota, ühendus alles käib'
 const stop=error=>Object.assign(Error(error),{said:error}) // undoes the whole write and tells the player why
 
+// ---- The kinds of business (B2091). id: the row in the tables; at(p): may one buy it where p stands; spot(): why an act is not possible from there;
+// hide(b): what a page may see of the state; front(b): what anybody may see; carry(b, was): what stays used when one closed is bought again; again(b, ms): a test's clock.
+const people=b=>b.people.map(q=>({n:q.n,off:q.off,mood:rates.mood}))
+const rent={id:'touksirent',...Rent,price:()=>rates.price,at:Rent.atHall,where:'Osta Tõuksihalli ukse juures',mayClose:b=>b.out?'Too tõuksid enne linnast ära':'',
+  spot(k,o,b,p,now){
+    if(k==='pick'){const s=b.out&&Rent.spotOf(b.out.place,o?.i);if(!s||p?.room!=='city'||Math.hypot(p.x-s.x,p.z-s.z)>Rent.pickReach+2)return 'Mine tõuksi juurde'}
+    if(k==='fix'&&o?.how==='handy'&&!Rent.atHall(p))return 'Ise saad parandada Tõuksihallis'
+    if(k==='praise'){const q=b.people.find(q=>q.n===o?.n);if(q&&!Rent.atHall(p)&&!near(p,Rent.meetAt(b,q,now),6))return 'Mine tema juurde'}
+    if(k==='meet'&&o?.way!=='far'&&!near(p,Rent.chancePlace(b),7))return 'Mine tema juurde'
+    return ''
+  },
+  // What will break is not told before the round is over.
+  hide(b){if(!b.out)return b;const {badGood,badTape,part,...o}=b.out;void badGood;void badTape;void part;return {...b,out:{...o,cap:(o.good+o.tape)*(o.each||rates.rides)}}},
+  front:b=>({good:b.good,tape:b.tape,broken:b.broken,kit:b.kit,seed:b.seed,people:people(b),rest:b.rest}),
+  // Closed and bought again on one day: the day's rides, and the district one always goes to, stay used.
+  carry(b,q){b.last=q.last||'';b.streak=q.streak||0;if(q.day===b.day)b.rides=q.rides||0},
+  snap:b=>({flat:!!b.out?.flat,out:!!b.out,rest:b.rest}),
+  newsOf:(was,b)=>b.rest&&!was.rest?'rest':was.out&&!b.out?b.ended==='staff'?'home':'tow':b.out?.flat&&!was.flat?'flat':'',
+  hurry(b,ms){if(b.out?.flat)b.out.flat-=ms}}
+const yard={...Yard,price:()=>Yard.R.price,at:Yard.atPlace,where:'Osta tehase ukse juures',
+  spot(k,o,b,p){
+    const inside=p?.room===Yard.room
+    if(k==='weld'&&!inside)return 'Keevitada saad hallis'
+    if(k==='launch'&&!Yard.onQuay(p))return 'Tule tehasesse või kaile'
+    if((k==='praise'||k==='meet'&&o?.way!=='far')&&!inside)return 'Mine tema juurde'
+    return ''
+  },
+  hide:Yard.blind,front:b=>({kit:b.kit,seed:b.seed,people:people(b),rest:b.rest,built:b.built,ship:Yard.blind(b).ship&&(({client,model,stage,done,ready,extra,steel,motor,check,need})=>({client,model,stage,done,ready,extra,need,check:!!check,steel:steel&&{here:steel.here},motor:motor&&{here:motor.here,from:motor.from}}))(b.ship)}),
+  // The orders seen today stay taken, the fame and the drawn luck too.
+  carry(b,q){b.taken=q.taken||[];b.seed=q.seed??b.seed;b.fame=Math.min(b.fame,q.fame??b.fame);b.welds=q.welds||0;b.weldDay=q.weldDay||''},
+  hurry(b,ms){const s=b.ship;if(!s)return;s.due-=ms;s.at-=ms;if(s.check)s.check-=ms;for(const k of ['steel','motor'])if(s[k]&&!s[k].here)s[k].at-=ms}}
+
+// The rental's store, with that of the yard as .yard: one database, one set of statements.
 export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
   const db=money.db,tx=money.batch
   migrate(db,'business',[`
@@ -28,9 +63,13 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
     note:db.prepare('INSERT INTO business_book(who,id,day,kind,cents,n) VALUES (?,?,?,?,?,?) ON CONFLICT(who,id,day,kind) DO UPDATE SET cents=cents+excluded.cents,n=n+excluded.n'),
     book:db.prepare('SELECT day,kind,cents,n FROM business_book WHERE who=? AND id=? AND day>=? ORDER BY day DESC'),
     done:db.prepare('SELECT 1 n FROM business_done WHERE who=? AND key=?'),mark:db.prepare('INSERT INTO business_done(who,key,at) VALUES (?,?,?)'),
-    list:db.prepare('SELECT name,colour,sign FROM business WHERE closed IS NULL ORDER BY seen DESC LIMIT 6'),last:db.prepare('SELECT who FROM business WHERE closed IS NULL ORDER BY seen DESC LIMIT 1'),
+    list:db.prepare('SELECT name,colour,sign FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 6'),last:db.prepare('SELECT who FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 1'),
     oldBook:db.prepare('DELETE FROM business_book WHERE day<?'),oldDone:db.prepare('DELETE FROM business_done WHERE at<?')
   }
+  return {...kindStore(rent),yard:kindStore(yard),prune(now){S.oldBook.run(dayOf(now-keepDays*DAY));S.oldDone.run(now-3*DAY)}}
+
+  function kindStore(K){
+  const {id:ID,fresh,settle,acts,worth}=K
   function load(who){
     const r=S.row.get(who,ID);if(!r||r.closed)return null
     return {r,b:{...fresh(r.made),...JSON.parse(r.state),till:r.till,seen:r.seen}}
@@ -46,26 +85,24 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
     const {r,b}=h,book=S.book.all(who,ID,dayOf(now-shown*DAY))
     // What is not written yet stands in the book as it will.
     forward(who,b,now,false,(kind,cents,n)=>{const l=book.find(l=>l.day===b.day&&l.kind===kind);if(l){l.cents+=cents;l.n+=n}else book.push({day:b.day,kind,cents,n})})
-    // What will break is not told before the round is over.
-    let out=null;if(b.out){const {badGood,badTape,part,...o}=b.out;void badGood;void badTape;void part;out={...o,cap:(o.good+o.tape)*(o.each||rates.rides)}}
-    return {name:r.name,colour:r.colour,sign:r.sign,made:r.made,...b,out,worth:worth(b),rain:rain(now),book:book.sort((a,b)=>a.day<b.day?1:-1)}
+    return {name:r.name,colour:r.colour,sign:r.sign,made:r.made,...K.hide(b),worth:worth(b),rain:rain(now),book:book.sort((a,b)=>a.day<b.day?1:-1)}
   }
   return {
-    view,has:who=>!!load(who),list:()=>S.list.all(),
+    view,has:who=>!!load(who),list:()=>S.list.all(ID),
     // What anybody may see of a firm from the street: the sign, the rack, the equipment and who works there. whos: the first who has one.
     front(whos,now){
       for(const who of whos){
         const h=load(who);if(!h)continue
         const {r,b}=h;forward(who,b,now,false)
-        return {name:r.name,colour:r.colour,sign:r.sign,good:b.good,tape:b.tape,broken:b.broken,kit:b.kit,seed:b.seed,people:b.people.map(q=>({n:q.n,off:q.off,mood:rates.mood})),rest:b.rest}
+        return {name:r.name,colour:r.colour,sign:r.sign,...K.front(b)}
       }
       return null
     },
-    last:()=>S.last.all().map(r=>r.who),
+    last:()=>S.last.all(ID).map(r=>r.who),
     // Somebody may turn up at the owner's: the page says that their hands are free. True when somebody has.
     ready(who,now){
       const h=load(who);if(!h||h.b.rest||now<h.b.gap)return false
-      return tx(()=>{const {r,b}=load(who);forward(who,b,now,true);const c=turnUp(b,now,luck);save(who,r,b);return !!c})
+      return tx(()=>{const {r,b}=load(who);forward(who,b,now,true);const c=K.turnUp(b,now,luck);save(who,r,b);return !!c})
     },
     // The firm itself, at the hall. price: what the page showed. place: 'bank' by card.
     buy(who,p,o,key,now){
@@ -74,16 +111,15 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
       const name=firmName(o?.name)
       if(!name)return no('Nimi: 3–20 tähte või numbrit')
       if(!validColour(o.colour)||!validSign(o.sign))return no('Vali värv ja märk')
-      if(!atHall(p))return no('Osta Tõuksihalli ukse juures')
-      if(o.price!==rates.price)return no('Hind on muutunud · nüüd €'+rates.price)
+      if(!K.at(p))return no(K.where)
+      const price=K.price();if(o.price!==price)return no('Hind on muutunud · nüüd €'+price)
       const was=S.row.get(who,ID),card=o.card===true
       if(was&&!was.closed)return no('See äri on juba sinu')
       return tx(()=>{
-        const st=money.adjust(who,-rates.price,now,card?'bank':'cash','card')
-        if(!st)return no((card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+rates.price)
-        const b=fresh(now)
-        // Closed and bought again on one day: the day's rides, and the district one always goes to, stay used.
-        if(was){const q=JSON.parse(was.state);b.last=q.last||'';b.streak=q.streak||0;if(q.day===b.day)b.rides=q.rides||0}
+        const st=money.adjust(who,-price,now,card?'bank':'cash','card')
+        if(!st)return no((card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+price)
+        const b=fresh(now);if('dice' in b)b.dice=Math.floor(luck()*1e9)
+        if(was)K.carry(b,JSON.parse(was.state))
         const {till,seen,...state}=b;S.add.run(who,ID,name,o.colour,o.sign,till,now,seen,JSON.stringify(state));S.mark.run(who,key,now)
         return {ok:true,did:'buy',money:st}
       })
@@ -119,19 +155,13 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
           if(!st)throw stop(wait)
           b.till-=n*100;own-=back*100;note('take',-n*100,1);out={ok:true,money:st}
         }else if(k==='close'){
-          const w=worth(b),till=Math.max(0,Math.floor(b.till/100)),sum=w+till
-          if(b.out)throw stop('Too tõuksid enne linnast ära')
+          const sum=K.closing?K.closing(b):worth(b)+Math.max(0,Math.floor(b.till/100))
+          const why=K.mayClose(b);if(why)throw stop(why)
           if(!(o?.least<=sum))throw stop('Tagasi saad nüüd €'+sum)
           const st=sum?money.adjust(who,sum,now):money.state(who,now);if(!st)throw stop(wait)
           S.close.run(now,who,ID);b.till=0;own=0;out={ok:true,money:st,got:sum}
         }else{
-          if(k==='pick'){
-            const s=b.out&&spotOf(b.out.place,o?.i)
-            if(!s||p?.room!=='city'||Math.hypot(p.x-s.x,p.z-s.z)>pickReach+2)throw stop('Mine tõuksi juurde')
-          }
-          if(k==='fix'&&o?.how==='handy'&&!atHall(p))throw stop('Ise saad parandada Tõuksihallis')
-          if(k==='praise'){const q=b.people.find(q=>q.n===o?.n);if(q&&!atHall(p)&&!near(p,meetAt(b,q,now),6))throw stop('Mine tema juurde')}
-          if(k==='meet'&&o?.way!=='far'&&!near(p,chancePlace(b),7))throw stop('Mine tema juurde')
+          const why=K.spot(k,o,b,p,now);if(why)throw stop(why)
           out=acts[k](b,o||{},now,luck,note)
           if(out.error)throw stop(out.error)
         }
@@ -143,14 +173,14 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
     // out) or 'warn' (somebody means to; from now they wait for rates.notice); only then is anything written.
     news(who,now){
       const h=load(who);if(!h)return ''
-      const {b}=h,was={flat:!!b.out?.flat,out:!!b.out,rest:b.rest}
+      const {b}=h,was=K.snap(b)
       forward(who,b,now,false)
-      const what=b.rest&&!was.rest?'rest':was.out&&!b.out?b.ended==='staff'?'home':'tow':b.out?.flat&&!was.flat?'flat':b.left&&!b.left.told?'left':b.people.some(q=>q.warn&&!q.told)?'warn':''
+      const what=K.newsOf(was,b)||(b.left&&!b.left.told?'left':b.people.some(q=>q.warn&&!q.told)?'warn':'')
       if(!what)return ''
       return tx(()=>{const f=load(who);forward(who,f.b,now,true);if(what==='left'&&f.b.left)f.b.left.told=1;if(what==='warn')for(const q of f.b.people)if(q.warn&&!q.told)q.told=now;save(who,f.r,f.b);return what})
     },
-    prune(now){S.oldBook.run(dayOf(now-keepDays*DAY));S.oldDone.run(now-3*DAY)},
     // A test server: the clock of this firm as if ms more had passed.
-    hurry(who,ms){tx(()=>{const h=load(who);if(!h)return;const {r,b}=h;b.clock-=ms;b.seen-=ms;b.gap-=ms;if(b.out?.flat)b.out.flat-=ms;if(b.chance)b.chance.until-=ms;for(const q of b.people)if(q.told)q.told-=ms;save(who,r,b)})}
+    hurry(who,ms){tx(()=>{const h=load(who);if(!h)return;const {r,b}=h;b.clock-=ms;b.seen-=ms;b.gap-=ms;K.hurry(b,ms);if(b.chance)b.chance.until-=ms;for(const q of b.people)if(q.told)q.told-=ms;save(who,r,b)})}
   }
+}
 }

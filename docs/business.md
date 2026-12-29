@@ -1,6 +1,6 @@
-# A business of one's own (B2086, B2087)
+# A business of one's own (B2086, B2087, B2091)
 
-"Some big bizness where you can manage things." This page is the idea and the ground the later rows build on: four businesses in real places (B2088), property (B2089), big projects (B2090), a submarine yard (B2091). What is here now: the ground, one business, the scooter rental in the Tõuksihall by Põhja puiestee, and the parts every kind of business can use: staff, a good name, equipment and surprises (B2087), proved on the rental.
+"Some big bizness where you can manage things." This page is the idea and the ground the later rows build on: four businesses in real places (B2088), property (B2089), big projects (B2090), a submarine yard (B2091). What is here now: the ground, two businesses, the scooter rental in the Tõuksihall by Põhja puiestee and the submarine yard at Noblessner, and the parts every kind of business can use: staff, a good name, equipment and surprises (B2087), proved on the rental.
 
 ## What the owner decides
 
@@ -48,6 +48,35 @@ No choice is always right. `node dev/business-year.mjs --choices` sets each besi
 
 The app says each day in a sentence or two what helped and what cost most.
 
+## The submarine yard (B2091)
+
+One great thing instead of many small rounds: a ship takes four to seven real days, and each look at it shows something new. **The question that carries it: how much of a hurry is this ship worth?** What is done badly is not seen before the trial, where the whole quay sees it.
+
+The order is hull, engine, fitting out, launch, trial, hand-over. Each stage waits for the owner's look, but the hours are the people's: whoever looks in twice a day has a ship too, only later. A pressure test before the launch finds most leaks and takes three hours. After the trial one may hand the ship over as it is, for less, or have it lifted out and mended, if the time allows. Lateness is fined by the day from the till, for six days at most.
+
+| Question | One | is better when | The other | is better when |
+| --- | --- | --- | --- | --- |
+| Which order? | the scientists | one is slow and careful | the travel agency | one is quick |
+| Which order? | the millionaire | there is time for a dear ship | the travel agency | three people hurry |
+| Which pace? | a hurry | time is money, few mind a leak | with care | nothing gets tested |
+| Pressure test? | yes | it was a hurry | no | it was built with care |
+| Which steel? | by ship | one looks in seldom anyway | from the store | people would stand idle |
+| Which steel? | scrap | the work is careful and tested | from the store | nobody looks for the leaks |
+| Which engine? | new | a dear ship goes out as it is | mended | the ship is small |
+| Which engine? | from a tram | somebody has golden hands | mended | the ship is dear |
+| How many people? | three | the owner is there all day | two | one looks in once |
+| Whom? | the quick one | the ship gets tested | the careful one | it does not |
+| What equipment? | the welding robot | nothing gets tested | the test basin | everything is |
+| After the trial? | back into the hall | it leaks like a sieve | hand it over | it drips |
+
+Here steel and engines are goods with a real question: the cheap ones are slow to come or give trouble, and prices change by the day.
+
+**In the hall** the owner can weld eight seams a day. It helps a little and is there because it is fun; the people build the ship.
+
+**What others see.** Whoever has a yard sees their own, in the hall and at the quay. Whoever has none sees that of an owner who is there, or else the one looked after last: the sign, the ship, who works there. No sums. A launch and a trial are seen by everybody on the quay, whatever they own, one at a time, all by the server's clock (`yard-launch-rules.js`), so they need one message each.
+
+**Left out:** choosing what the ship looks like inside (nothing would follow from it), telling each welder what to do, two ships at once (the hall has one slip), and gifts or sales of ships between players.
+
 ## Why it is not a second deposit
 
 - Money comes only from rides, and rides end when the batteries are empty. Nobody earns by waiting.
@@ -80,6 +109,10 @@ The app says each day in a sentence or two what helped and what cost most.
 | `server/business.mjs` | the store: `business` (a row for each owner and kind of business), `business_book` (a line for each kind of a day), `business_done` (marks of messages already counted) |
 | `server/msg/business.mjs` | the messages `{firm:{…}}`, and the notice to owners in the game |
 | `public/business.js`, `business-hall.js`, `business-people.js` | the app "Äri"; the hall, the rack and the street; the people in both and talking to them |
+| `public/yard-rules.js`, `yard-lines.js` | the submarine yard: its time, acts, orders and words; who says what |
+| `public/yard.js`, `plugins/laevatehas/` (the room, and in `life.js` what goes on there), `yard-launch.js`, `yard-launch-rules.js` | its page in the app; the hall and its front; the quay, the launch and the trial, and how these go by the second |
+| `public/sub-art.js` | the submarine, from the keel to the paint |
+| `dev/yard-year.mjs`, `dev/yard-check.mjs` | months of the yard with different owners; the whole thing played in a browser |
 | `dev/business-year.mjs`, `dev/business-check.mjs` | a year with different owners; the whole thing played in a browser |
 
 Rules to keep:
@@ -93,5 +126,7 @@ Rules to keep:
 
 7. What the owner should decide has to be right only sometimes: a new choice gets a line in `choices` of `dev/business-year.mjs` with a condition for either side.
 8. Whoever has no firm sees another's at the hall (`front`): only what a passer-by could see. No sums, moods or plans.
+9. A reader leaves alone what it does not know: equipment, surprises and lines of the book of a later release (`tests/yard.test.mjs`). A new kind of business has a word of its own in the messages (`{yard:{…}}` beside `{firm:{…}}`), so that a page from before never takes it for a rental.
+10. A kind registers its page with `others` in `business.js`; with more than one the app shows a switch on top.
 
 `BUSINESS=off` shuts it for everybody; what is in the tables stays.

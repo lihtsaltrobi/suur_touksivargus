@@ -33,5 +33,19 @@ export const rates={
   kits:2,big:{price:eur(700),rides:14},cart:{price:eur(450)},bench:{price:eur(500),risk:.55},corner:{price:eur(350),mood:14,comfy:40},
   // and surprises.
   gap:20*H,gapMore:24*H,stands:6*H,           // the least between two, up to so much more, how long one waits for an answer
-  goodDay:eur(80)                             // a day the book calls good
+  goodDay:eur(80),                             // a day the book calls good
+  // ---- The submarine yard at Noblessner (B2091). A unit is an hour of one worker's work at the usual pace; needs are units, shares are of the price of the ship.
+  yard:{price:Math.round(7500*scale),cash:eur(400),rent:eur(60),people:3,comfy:18,quick:1.25,crowd:[0,1,.93,.86],party:eur(90),
+    models:{vaatleja:{hull:38,engine:14,fit:28,price:eur(1600),steel:eur(300),motor:eur(380)},aknalaev:{hull:52,engine:18,fit:42,price:eur(2180),steel:eur(420),motor:eur(520)},kuldkala:{hull:70,engine:24,fit:58,price:eur(2980),steel:eur(580),motor:eur(700)}},
+    clients:{teadus:{pays:1,first:.4,leak:.09,late:.02,slack:1.9},turism:{pays:1.07,first:.3,leak:.035,late:.07,slack:1.2},miljon:{pays:1.17,first:.1,leak:.06,late:.03,slack:1.6,whim:18}},
+    steel:{ladu:{cost:1,wait:0,fault:1},laev:{cost:.65,wait:14*H,fault:1},vana:{cost:.5,wait:0,fault:3.6}},
+    motor:{uus:{cost:.95,wait:20*H,trouble:.02},korras:{cost:.75,wait:5*H,trouble:.3},tramm:{cost:.45,wait:0,trouble:.65}},
+    sway:.15,                                 // how far prices go up and down from day to day
+    pace:{hoolas:{speed:.87,fault:.3},tava:{speed:1,fault:1},kiire:{speed:1.35,fault:2.6}},
+    fault:.045,neat:.4,clumsy:1.8,angry:1.5,forgets:.88,   // how likely a unit of work leaves a leak, and for whom
+    check:{price:eur(90),time:3*H,finds:.9},mend:1.2, // the pressure test; units to mend one leak
+    back:{price:eur(220),leak:2.5,motor:14},trouble:.3,worst:.6,  // lifted out again after the trial, units for a bad engine; what one costs, the most that is taken off
+    lateMost:6,drop:.1,fameDays:14,famePay:.2, // days of fines at most; the cost of giving an order up; how slowly people forget; what a good name adds
+    weld:{units:.8,day:8,finds:.3}},          // a seam welded by the owner in the hall, so many a day
+  robot:{price:eur(800),fault:.6},basin:{price:eur(600)},hoist:{price:eur(700),speed:1.35}
 }

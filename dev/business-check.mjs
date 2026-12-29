@@ -114,7 +114,7 @@ Object.assign(parts,{
       const c=(await page.firm()).chance,at=await page.evaluate(async()=>(await import('./business-rules.js')).chancePlace(test.firma.view))
       if(!far){await page.evaluate(()=>test.firma.show('now'));await sleep(500);await page.shot('guest-app');await page.locator('#firmaApp .ph-actions button').nth(1).click();await sleep(800);far=!(await page.firm()).chance;say('answered from the phone',far);await page.evaluate(()=>g.phoneApp.toggle())}
       else{await page.go(at.x+1.1,at.z+1.1,Math.PI/4,1200);say('stands there',await page.until(`test.firmaPeople.list.some(q=>q.how==='guest')`),c);const till=await page.firm();await page.keyboard.press('KeyE');await sleep(600);await page.shot('guest')
-        await page.keyboard.press('Digit2');await sleep(300);if(await page.evaluate(()=>!!test.firma.view.chance)){await page.keyboard.press('Digit2')}await sleep(800);const v=await page.firm();say('answered on the spot',!v.chance&&(v.till>till.till+500||v.fame>till.fame+2),v);spot=!v.chance;await page.shot('guest-after')}
+        await page.keyboard.press('Digit2');await sleep(300);if(await page.evaluate(()=>!!test.firma.view.chance)){await page.keyboard.press('Digit2')}await sleep(800);const v=await page.firm();say('answered on the spot',!v.chance&&v.lastChance===c.id,v);spot=!v.chance;await page.shot('guest-after')}
       await page.hurry(46*3600e3);await page.fire('wake')
     }
     say('both ways played',spot&&far);return page
