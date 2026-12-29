@@ -533,7 +533,7 @@ function news(kind,o){
   all({news:r})
   const e=bourse.market.event(kind,o,Date.now());if(e){news('bourse',e);round()} // B2035: what the paper tells moves the Börs
 }
-setInterval(()=>{for(const e of bourse.market.tick(Date.now()))news('bourse',e);round()},30000).unref() // B2035: the firms' prices and their news
+setInterval(()=>{for(const e of [...bourse.market.tick(Date.now()),...bourse.more.tick(Date.now())])news('bourse',e);round()},30000).unref() // B2035: the firms' prices and their news; B2038: the fund, bonds, new firms, meetings
 setInterval(()=>{const r=desk.tick(Date.now());if(r)all({news:r})},30000).unref()
 // B1525: the Hädaolukorra Hüüdja's city-wide alert and siren for something wild the handlers judged themselves;
 // it goes to everyone and makes a story in the paper too.

@@ -12,7 +12,8 @@ import {migrate} from './migrate.mjs'
 import {bookStore,validRange} from './invest-book.mjs'
 import {orderStore} from './invest-orders.mjs'
 import {marketStore,systemRandom,lag} from './market.mjs'
-import {firms,firmOf} from '../public/firms.js'
+import {moreStore} from './invest-more.mjs'
+import {firms,every,firmOf,firstOnes} from '../public/firms.js'
 import {trade,exact,dealPrice,coin,coinPrice,buyCost,sellPay,coinsFor,validName,validSym,dumpAt,newest} from '../public/invest-rules.js'
 
 export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
@@ -47,8 +48,9 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
     const from=Math.max(h.at,now-lag),was=from===h.at&&h.mark===h.at&&h.acc!=null?h.acc:market.accAt(id,from)
     return (h.owe||0)+h.qty*Math.max(0,market.acc(id,now)-was)
   }
-  // What the app shows one identity: the share, its holdings with the dividend so far, the coins.
-  function view(who,now){
+  // What the app shows one identity: the share, its holdings with the dividend so far, the coins. more: the page knows what came with B2038 (a page
+  // from before knows the first twelve firms only). name: the player's, for the board.
+  function view(who,now,more=false,name=''){
     const mine=holds.all(who).filter(h=>!firmOf(h.asset)),list=coins.all()
     for(const h of mine)if(!list.some(c=>c.sym===h.asset)){const c=getCoin.get(h.asset);if(c)list.push(c)} // B2028: an older coin one holds can be sold too
     const books=book.of(who,now),watched=orders.watched(who),open=orders.of(who)
@@ -56,8 +58,8 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
     // held: shares kept for sales that wait, coming: shares of buys that wait, watch, book: the player's sums in cents (B2037)
     const own=market.list(now).map(m=>{const h=hold.get(who,m.id),due=owed(m.id,h,now);return {...m,qty:h?.qty||0,at:h?.at||now,due:Math.floor(due),dueCents:Math.floor(due*100),
       held:sum(m.id,false),coming:sum(m.id,true),watch:watched.includes(m.id),book:books[m.id]||null}})
-    const k=own[0]
-    return {now,firms:own,news:market.news(),orders:open,alerts:orders.alerts(who),notes:orders.notes(who),
+    const k=own[0],known=id=>more||firstOnes.has(id)
+    return {now,firms:own.filter(m=>known(m.id)),news:market.news().filter(n=>known(n.id)),orders:open.filter(o=>known(o.asset)),...more&&{more:extra.view(who,now,name)},alerts:orders.alerts(who),notes:orders.notes(who),
       share:{id:k.id,name:firms[0].name,motto:firms[0].motto,cents:k.cents,qty:k.qty,due:k.due,dueCents:k.dueCents,at:k.at}, // what a page from before B2035 reads
       earn:money.limits(who,now), // B2028
       coins:list.map(coinView),hold:Object.fromEntries(mine.map(h=>[h.asset,h.qty])),own:ownCoin.get(who)?.sym||''}
@@ -90,7 +92,7 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
   function claim(who,now){
     return deal(who,now,st=>{
       const r={paid:0,state:null,held:0,to:home(st)}
-      for(const f of firms){
+      for(const f of every){
         const h=hold.get(who,f.id)
         if(Math.floor(owed(f.id,h,now))<=0)continue
         const d=settle(who,f.id,h.qty,now,r.to)
@@ -108,7 +110,7 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
   // (B2027). A dividend that goes to that place may help to pay. A buy that is refused changes nothing.
   function quote(id,n,cents,now){
     const f=firmOf(id)
-    if(!f)return {error:'Seda firmat börsil ei ole'}
+    if(!f||!market.has(id))return {error:'Seda firmat börsil ei ole'}
     if(!whole(n))return {error:'Mitu aktsiat?'}
     if(cents===undefined)return reload
     return market.quoted(id,cents,now)===null?stale:{f}
@@ -141,10 +143,14 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
     })
   }
   const orders=orderStore(db,{tx,money,market,book,deal,refused,settle,placeOf,home,has,short,out,into,said,qtyOf})
-  // After the prices have moved: the orders and alerts whose price has come (invest-orders.mjs run).
-  const fill=now=>orders.run(now,firms.map(f=>f.id))
+  // B2038: the fund, bonds, new firms, meetings and the board.
+  const extra=moreStore(db,{tx,money,market,book,deal,refused,placeOf,home,has,short,out,into,qtyOf,rand,tell:orders.tell,back:orders.back,
+    putShare:(who,id,n,now)=>putShare.run(who,id,n,now,0,market.acc(id,now),now)},{now:opened})
+  // After the prices have moved: the orders and alerts whose price has come (invest-orders.mjs run), and what extra.tick did to players.
+  const fill=now=>[...orders.run(now,market.listed().map(f=>f.id)),...extra.told()]
   // The portfolio's page: the value's graph over a range (days, 0: all) and the latest trades.
-  const portfolio=(who,range,now)=>validRange(range)?{range,graph:book.graph(who,range,now),...book.trades(who)}:null
+  const portfolio=(who,range,now,more)=>validRange(range)?{range,graph:book.graph(who,range,now),...trades(who,undefined,more)}:null
+  const trades=(who,before,more)=>{const l=book.trades(who,before);return more?l:{...l,list:l.list.filter(t=>firstOnes.has(t.asset))}}
   function make(who,by,name,sym,now,from){
     const k=placeOf(from)
     if(!k)return reload
@@ -217,5 +223,5 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
     return moved
   }
   const coinList=()=>coins.all().map(coinView)
-  return {view,claim,buyShare,sellShare,make,buyCoin,sellCoin,pump,tick,coinList,market,orders,book,fill,portfolio}
+  return {view,claim,buyShare,sellShare,make,buyCoin,sellCoin,pump,tick,coinList,market,orders,book,fill,portfolio,trades,more:extra}
 }

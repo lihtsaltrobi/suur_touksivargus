@@ -7,8 +7,12 @@
 // B2037: price beside it is what a share was said to cost or bring with the gap and the trade's own move; a page from before says none and is asked
 // to load again. {order}, {cancel}, {watch}, {alert}, {unalert} change what waits, {trades:n} is an older page of the trades, {seen:n}
 // forgets the notes shown. Any of them, or {view}, with book: a range also gets the portfolio. bourseRound sends what was filled.
+// B2038: more:true comes with everything a page that knows the fund, bonds and the later firms sends; without it the answer holds the first
+// twelve firms only. {fund}, {bond}, {ask}, {vote}, {board} are invest-more.mjs's, each trade with the key of its sheet.
 import {tell} from './money.mjs'
+import {newsName} from '../../public/news-rules.js'
 import {firmOf} from '../../public/firms.js'
+import {fundId} from '../../public/invest-more-rules.js'
 import {dealPrice} from '../../public/invest-rules.js'
 
 const int=v=>Number.isSafeInteger(v)?v:NaN
@@ -23,9 +27,9 @@ export const invest={
     const look=o.view===true||o.prices===true||typeof o.firm==='string'||o.trades!==undefined?'nextLook':'nextInvest'
     if(now<(c[look]||0))return
     c[look]=now+250
-    if(o.trades!==undefined)return whole(o.trades)&&w.send(s,{invest:{trades:{before:o.trades,...bourse.book.trades(p.uid,o.trades)}}})
-    if(typeof o.firm==='string')return w.send(s,{invest:{firm:bourse.market.firm(o.firm,now)}})
-    if(o.prices===true)return w.send(s,{invest:{prices:bourse.market.prices()}})
+    if(o.trades!==undefined)return whole(o.trades)&&w.send(s,{invest:{trades:{before:o.trades,...bourse.trades(p.uid,o.trades,o.more===true)}}})
+    if(typeof o.firm==='string')return w.send(s,{invest:{firm:o.firm===fundId?bourse.more.fundPage(now):bourse.market.firm(o.firm,now)}})
+    if(o.prices===true)return w.send(s,{invest:{prices:{...bourse.market.prices(),...bourse.more.prices()}}})
     let r=null,changed=false
     if(o.claim===true)r=bourse.claim(p.uid,now)
     else if(o.buy&&typeof o.buy==='object'){
@@ -41,8 +45,14 @@ export const invest={
     else if(o.watch&&typeof o.watch==='object')r=bourse.orders.watch(p.uid,o.watch.asset,o.watch.on===true)
     else if(o.alert&&typeof o.alert==='object')r=bourse.orders.alert(p.uid,o.alert.asset,int(o.alert.cents),now)
     else if(o.unalert!==undefined)r=bourse.orders.unalert(p.uid,int(o.unalert))
+    else if(o.fund&&typeof o.fund==='object')r=bourse.more.fundTrade(p.uid,o.fund.side,int(o.fund.n),int(o.fund.cents),o.fund.from,o.fund.key,now)
+    else if(o.bond&&typeof o.bond==='object')r=bourse.more.buyBond(p.uid,int(o.bond.n),int(o.bond.qty),o.bond.from,o.bond.key,now)
+    else if(o.ask&&typeof o.ask==='object')r=bourse.more.ask(p.uid,o.ask.firm,int(o.ask.n),o.ask.from,o.ask.key,now)
+    else if(o.vote&&typeof o.vote==='object')r=bourse.more.vote(p.uid,int(o.vote.n),o.vote.choice,now)
+    else if(typeof o.board==='boolean')r=bourse.more.join(p.uid,newsName(p.name),o.board,now)
     if(r?.state)tell(w,p.uid,r.state)
-    w.send(s,{invest:{view:bourse.view(p.uid,now),book:Number.isSafeInteger(o.book)?bourse.portfolio(p.uid,o.book,now):undefined,text:r?.text,error:r?.error}})
+    const more=o.more===true
+    w.send(s,{invest:{view:bourse.view(p.uid,now,more,newsName(p.name)),book:Number.isSafeInteger(o.book)?bourse.portfolio(p.uid,o.book,now,more):undefined,text:r?.text,error:r?.error}})
     if(changed&&!r?.error){
       for(const [t] of w.peers)if(t!==s)w.send(t,{invest:{coins:bourse.coinList()}})
       if(r.dump)w.all({invest:{dump:r.dump}})

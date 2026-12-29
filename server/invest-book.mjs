@@ -7,7 +7,8 @@
 // 'start'), and old, oldCents and oldAt say how many they are, that price and that day: the page says that what was paid is not known.
 // An older release (a rollback) trades without the book: known() sets it right before the next trade, and 'gone' is a sale it made.
 import {migrate} from './migrate.mjs'
-import {firms,firmOf} from '../public/firms.js'
+import {beside} from './beside.mjs'
+import {every,firmOf} from '../public/firms.js'
 import {sample} from './market.mjs'
 
 export const tradesKept=1000,pageOf=20
@@ -20,21 +21,26 @@ export function bookStore(db,tx,market,{now=Date.now()}={}){
       qty INTEGER NOT NULL, cents INTEGER NOT NULL, sum INTEGER NOT NULL, how TEXT NOT NULL);
     CREATE INDEX IF NOT EXISTS invest_trade_who ON invest_trade(who,n);
     CREATE TABLE IF NOT EXISTS invest_book(who TEXT NOT NULL, asset TEXT NOT NULL, qty INTEGER NOT NULL, cost INTEGER NOT NULL, spent INTEGER NOT NULL, got INTEGER NOT NULL,
-      divi INTEGER NOT NULL, old INTEGER NOT NULL, oldCents INTEGER NOT NULL, oldAt INTEGER NOT NULL, PRIMARY KEY(who,asset)) WITHOUT ROWID`])
+      divi INTEGER NOT NULL, old INTEGER NOT NULL, oldCents INTEGER NOT NULL, oldAt INTEGER NOT NULL, PRIMARY KEY(who,asset)) WITHOUT ROWID`,
+    // B2038: the trades of later firms, the fund ('TURUFOND') and bonds ('BOND-' and the firm); beside.mjs
+    `CREATE TABLE IF NOT EXISTS invest_trade_more(n INTEGER PRIMARY KEY, who TEXT NOT NULL, at INTEGER NOT NULL, asset TEXT NOT NULL, side TEXT NOT NULL,
+      qty INTEGER NOT NULL, cents INTEGER NOT NULL, sum INTEGER NOT NULL, how TEXT NOT NULL);
+    CREATE INDEX IF NOT EXISTS invest_trade_more_who ON invest_trade_more(who,n)`])
+  const lines=beside(db,'invest_trade',['who','at','asset','side','qty','cents','sum','how']);let watcher=()=>{}
   const q={
     one:db.prepare('SELECT * FROM invest_book WHERE who=? AND asset=?'),all:db.prepare('SELECT * FROM invest_book WHERE who=?'),
     put:db.prepare('INSERT OR REPLACE INTO invest_book(who,asset,qty,cost,spent,got,divi,old,oldCents,oldAt) VALUES (?,?,?,?,?,?,?,?,?,?)'),
-    add:db.prepare('INSERT INTO invest_trade(who,at,asset,side,qty,cents,sum,how) VALUES (?,?,?,?,?,?,?,?)'),
-    drop:db.prepare('DELETE FROM invest_trade WHERE who=? AND n<=(SELECT n FROM invest_trade WHERE who=? ORDER BY n DESC LIMIT 1 OFFSET '+tradesKept+')'),
-    page:db.prepare('SELECT n,at,asset,side,qty,cents,sum,how FROM invest_trade WHERE who=? AND n<? ORDER BY n DESC LIMIT '+(pageOf+1)),
-    moves:db.prepare("SELECT at,asset,side,qty FROM invest_trade WHERE who=? AND side!='dividend' ORDER BY n DESC"),
-    first:db.prepare('SELECT min(at) at FROM invest_trade WHERE who=?'),
+    drop:lines.both('DELETE FROM $ WHERE who=? AND n<=(SELECT n FROM invest_trade_all WHERE who=? ORDER BY n DESC LIMIT 1 OFFSET '+tradesKept+')'),
+    page:db.prepare('SELECT n,at,asset,side,qty,cents,sum,how FROM invest_trade_all WHERE who=? AND n<? ORDER BY n DESC LIMIT '+(pageOf+1)),
+    moves:db.prepare("SELECT at,asset,side,qty FROM invest_trade_all WHERE who=? AND side!='dividend' ORDER BY n DESC"),
+    first:db.prepare("SELECT min(at) at FROM invest_trade_all WHERE who=? AND asset!='TURUFOND' AND asset NOT LIKE 'BOND-%'"),
     apart:db.prepare('SELECT h.who,h.asset,h.qty FROM invest_hold h LEFT JOIN invest_book b ON b.who=h.who AND b.asset=h.asset WHERE h.qty!=coalesce(b.qty,0)'),
     mine:db.prepare('SELECT h.asset,h.qty FROM invest_hold h LEFT JOIN invest_book b ON b.who=h.who AND b.asset=h.asset WHERE h.who=? AND h.qty!=coalesce(b.qty,0)')
   }
   const fresh=(who,asset)=>({who,asset,qty:0,cost:0,spent:0,got:0,divi:0,old:0,oldCents:0,oldAt:0})
   const save=b=>q.put.run(b.who,b.asset,b.qty,b.cost,b.spent,b.got,b.divi,b.old,b.oldCents,b.oldAt)
-  function line(b,side,n,cents,sum,how,t){save(b);if(q.add.run(b.who,t,b.asset,side,n,cents,sum,how).lastInsertRowid%50===0)q.drop.run(b.who,b.who)}
+  function write(who,asset,side,n,cents,sum,how,t){if(lines.add(asset,who,t,asset,side,n,cents,sum,how)%50===0)q.drop.run(who,who);watcher(who)}
+  function line(b,side,n,cents,sum,how,t){save(b);write(b.who,b.asset,side,n,cents,sum,how,t)}
   // n shares leave the book with their part of the cost.
   function leave(b,n){const part=n>=b.qty?b.cost:Math.round(b.cost*n/b.qty);b.qty-=n;b.cost-=part;b.old=Math.max(0,b.old-n);return part}
   // The book's shares are to be the holding's, as they are before a trade.
@@ -51,7 +57,8 @@ export function bookStore(db,tx,market,{now=Date.now()}={}){
   const settleAll=t=>tx(()=>{for(const h of q.apart.all())if(firmOf(h.asset))known(h.who,h.asset,h.qty,t)})
   settleAll(now)
   return {
-    known,
+    known,write, // write: a line of the trades alone, for what has books of its own (invest-more.mjs)
+    watch(fn){watcher=fn}, // B2038: told after each line, in its transaction
     // A trade of n shares at `cents` for whole euros, written in the trade's own transaction.
     trade(who,asset,side,n,cents,euros,how,t){
       const b=q.one.get(who,asset)||fresh(who,asset),sum=euros*100
@@ -73,10 +80,10 @@ export function bookStore(db,tx,market,{now=Date.now()}={}){
       if(first==null)return null
       const from=Math.max(first,span?t-span:0),step=(t-from)/n,out=Array(n+1).fill(0),moves=q.moves.all(who),have=q.all.all(who)
       if(!(step>0))return null
-      for(const f of firms){
+      for(const f of every){
         const mine=moves.filter(m=>m.asset===f.id)
         let qty=have.find(b=>b.asset===f.id)?.qty||0,k=0
-        if(!qty&&!mine.some(m=>m.at>=from))continue
+        if(!market.has(f.id)||!qty&&!mine.some(m=>m.at>=from))continue
         const p=sample(market.since(f.id,from-2*day),from,step,n+1);p[n]=market.price(f.id)
         for(let i=n;i>=0;i--){
           while(k<mine.length&&mine[k].at>from+i*step&&i<n){const m=mine[k++];qty-=m.side==='buy'||m.side==='start'?m.qty:-m.qty}

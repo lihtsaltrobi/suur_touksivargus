@@ -19,7 +19,16 @@ export const firms=[
   {id:'VILDAK',name:'Vildaka Seina Ehitus AS',sector:'ehitus',temper:'keskmine',most:800,rate:.0002,motto:'Peaaegu loodis',about:'Ehitab maju üle Eesti. Seinad on omanäolised, garantii ka.'},
   {id:'KÄNNUKÄBI',name:'Kännu ja Käbi Mets AS',sector:'ehitus',temper:'rahulik',most:600,rate:.0003,motto:'Käbi ei kuku kännust kaugele',about:'Istutab, raiub ja saeb. Metsas on vaikne, saeveskis mitte.'}
 ]
-export const firmOf=id=>firms.find(f=>f.id===id)
+// B2038: firms that come to the Börs later, one after another in this order, each with a subscription first (server/invest-more.mjs). cents: what
+// a share costs then, supply: the shares on offer, ask: the most one person may ask for.
+export const coming=[
+  {id:'KILUKARP',name:'Kilukarbi Kala AS',sector:'toit',temper:'keskmine',most:600,rate:.0001,cents:800,supply:20000,ask:300,motto:'Kõik ühes karbis',about:'Püüab kilu ja paneb karpi. Karbi peal on linn, sees on meri.'},
+  {id:'PITSADROON',name:'Pitsadroon AS',sector:'transport',temper:'heitlik',most:500,rate:0,cents:1200,supply:15000,ask:200,motto:'Kuum ja kõrgelt',about:'Viib pitsa kohale õhust. Enamasti õigele aknale.'},
+  {id:'RABAMAA',name:'Rabamaa Matkad AS',sector:'transport',temper:'keskmine',most:700,rate:.0001,cents:600,supply:25000,ask:400,motto:'Peaaegu kuiva jalaga',about:'Viib inimesed laudteed mööda rappa ja enamasti ka tagasi.'},
+  {id:'VANARAUD',name:'Vana Raua Varad AS',sector:'ehitus',temper:'heitlik',most:900,rate:0,cents:500,supply:30000,ask:400,motto:'Rooste on ka värv',about:'Ostab vana rauda ja müüb seda natuke uuemana.'}
+]
+export const every=[...firms,...coming],firstOnes=new Set(firms.map(f=>f.id))
+export const firmOf=id=>every.find(f=>f.id===id)
 export const quarter=14*86400e3 // the game's quarter: every firm tells its results this often
 // Thousands of euros in words: €640 tuhat, €1,2 mln, −€35 tuhat.
 export function grand(k){

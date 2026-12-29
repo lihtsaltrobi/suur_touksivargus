@@ -41,7 +41,7 @@ export const exempt={
   business:'one\'s own firm has its own app, Äri (B2086)',
   crewday:'the held districts, to the till of a gang',crewjob:'started in the gang\'s hideout, the app Jõuk tells of it',
   burglary:'a crime, not a job',rob:'a crime, not a job',police:'what an officer drops',pickup:'things lying about',gift:'a present from a player',santa:'a present from Santa',exam:'a prize paid once in a life',benefit:'a visit to the Töötukassa',
-  poker:'the stakes of the table',insurance:'has its own app',dividend:'has its own app'
+  poker:'the stakes of the table',insurance:'has its own app',bourse:'interest on the Börs\'s bonds, has its own app',dividend:'has its own app'
 }
 
 export const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)

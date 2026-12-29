@@ -9,6 +9,7 @@
 // limit: the firm's price without the players' own trades (market.base) sets it off, so nobody can sell others' stops
 // off by selling.
 import {migrate} from './migrate.mjs'
+import {beside} from './beside.mjs'
 import {firmOf} from '../public/firms.js'
 import {trade,exact,dealPrice,kinds,validCents,mostOrders,mostAlerts} from '../public/invest-rules.js'
 
@@ -29,15 +30,20 @@ export function orderStore(db,i){
     CREATE INDEX IF NOT EXISTS invest_alert_who ON invest_alert(who);
     CREATE INDEX IF NOT EXISTS invest_alert_price ON invest_alert(asset,way,cents);
     CREATE TABLE IF NOT EXISTS invest_note(n INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL, at INTEGER NOT NULL, asset TEXT NOT NULL, text TEXT NOT NULL);
-    CREATE INDEX IF NOT EXISTS invest_note_who ON invest_note(who,n)`])
+    CREATE INDEX IF NOT EXISTS invest_note_who ON invest_note(who,n)`,
+    // B2038: the orders of the firms that came later (beside.mjs)
+    `CREATE TABLE IF NOT EXISTS invest_order_more(n INTEGER PRIMARY KEY, who TEXT NOT NULL, asset TEXT NOT NULL, kind TEXT NOT NULL, qty INTEGER NOT NULL,
+      cents INTEGER NOT NULL, place TEXT NOT NULL, held INTEGER NOT NULL, at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS invest_order_more_who ON invest_order_more(who);
+    CREATE INDEX IF NOT EXISTS invest_order_more_price ON invest_order_more(asset,kind,cents)`])
+  const open=beside(db,'invest_order',['who','asset','kind','qty','cents','place','held','at'])
   const q={
-    mine:db.prepare('SELECT n,asset,kind,qty,cents,place,held,at FROM invest_order WHERE who=? ORDER BY n'),
-    one:db.prepare('SELECT * FROM invest_order WHERE n=?'),all:db.prepare('SELECT * FROM invest_order ORDER BY n'),
-    add:db.prepare('INSERT INTO invest_order(who,asset,kind,qty,cents,place,held,at) VALUES (?,?,?,?,?,?,?,?)'),
-    del:db.prepare('DELETE FROM invest_order WHERE n=?'),count:db.prepare('SELECT count(*) n FROM invest_order WHERE who=?'),
-    sum:db.prepare("SELECT coalesce(sum(qty),0) n FROM invest_order WHERE who=? AND asset=? AND (kind='buy')=?"),
-    due:db.prepare(`SELECT n FROM invest_order WHERE asset=?1 AND kind='buy' AND cents>?2 UNION ALL SELECT n FROM invest_order WHERE asset=?1 AND kind='sell' AND cents<?2
-      UNION ALL SELECT n FROM invest_order WHERE asset=?1 AND kind='stop' AND cents>=?3 ORDER BY n`),
+    mine:db.prepare('SELECT n,asset,kind,qty,cents,place,held,at FROM invest_order_all WHERE who=? ORDER BY n'),
+    one:db.prepare('SELECT * FROM invest_order_all WHERE n=?'),all:db.prepare('SELECT * FROM invest_order_all ORDER BY n'),
+    del:open.both('DELETE FROM $ WHERE n=?'),count:db.prepare('SELECT count(*) n FROM invest_order_all WHERE who=?'),
+    sum:open.of("SELECT coalesce(sum(qty),0) n FROM $ WHERE who=? AND asset=? AND (kind='buy')=?"),
+    due:open.of(`SELECT n FROM $ WHERE asset=?1 AND kind='buy' AND cents>?2 UNION ALL SELECT n FROM $ WHERE asset=?1 AND kind='sell' AND cents<?2
+      UNION ALL SELECT n FROM $ WHERE asset=?1 AND kind='stop' AND cents>=?3 ORDER BY n`),
     watch:db.prepare('INSERT OR IGNORE INTO invest_watch(who,asset) VALUES (?,?)'),unwatch:db.prepare('DELETE FROM invest_watch WHERE who=? AND asset=?'),
     watched:db.prepare('SELECT asset FROM invest_watch WHERE who=?'),
     alerts:db.prepare('SELECT n,asset,way,cents FROM invest_alert WHERE who=? ORDER BY n'),
@@ -57,7 +63,7 @@ export function orderStore(db,i){
     if(!st)throw i.refused
     return st
   }
-  const coming=(who,id)=>q.sum.get(who,id,1).n,reserved=(who,id)=>q.sum.get(who,id,0).n
+  const coming=(who,id)=>q.sum(id).get(who,id,1).n,reserved=(who,id)=>q.sum(id).get(who,id,0).n
   function drop(o,now){ // inside a transaction
     if(!q.del.run(o.n).changes)return null
     return back(o.who,o.held,o.place,now)
@@ -79,13 +85,13 @@ export function orderStore(db,i){
     return {state,text:(buying?'Ostsid ':'Müüsid ')+o.qty+' '+o.asset+' hinnaga '+exact(p)+' · €'+(buying?cost+' '+i.out[o.place]:gain+' '+i.into[to])+i.said(d)}
   }
   return {
-    coming,reserved,
+    coming,reserved,tell,back, // tell, back: invest-more.mjs writes notes and gives money back too
     of:who=>q.mine.all(who).map(o=>({...o})),
     all:()=>q.all.all().map(o=>({...o})),
     // A new order. It is tried at once: a limit that the price already meets is a trade at the present price.
     place(who,id,kind,n,cents,now,from){
       const f=firmOf(id),k=kind==='buy'?i.placeOf(from):''
-      if(!f)return {error:'Seda firmat börsil ei ole'}
+      if(!f||!market.has(id))return {error:'Seda firmat börsil ei ole'}
       if(!kinds.includes(kind)||k===null)return {error:'Laadi leht uuesti · börs on uuenenud'}
       if(!whole(n))return {error:'Mitu aktsiat?'}
       if(!validCents(cents))return {error:'Mis hinnaga?'}
@@ -102,7 +108,7 @@ export function orderStore(db,i){
           if(n>free)return {error:'Vabu aktsiaid on '+free}
           if(kind==='stop'&&market.base(id)<=cents)return {error:'Hind on juba '+exact(cents)+' või alla selle'}
         }
-        const o=q.one.get(q.add.run(who,id,kind,n,cents,k,held,now).lastInsertRowid)
+        const o=q.one.get(open.add(id,who,id,kind,n,cents,k,held,now))
         return fill(o,now)||{state,text:'Korraldus ootel · '+(kind==='buy'?'€'+held+' on kõrvale pandud':n+' aktsiat on kõrvale pandud')}
       })
     },
@@ -120,7 +126,7 @@ export function orderStore(db,i){
       const due=[],rung=[]
       for(const id of ids){
         const c=market.price(id)
-        for(const {n} of q.due.all(id,c,market.base(id)))due.push(n)
+        for(const {n} of q.due(id).all(id,c,market.base(id)))due.push(n)
         for(const a of q.rung.all(id,c))rung.push({...a,asset:id,now:c})
       }
       if(!due.length&&!rung.length)return []
@@ -140,11 +146,11 @@ export function orderStore(db,i){
       }
       return [...safe(rung,ring),...safe(due,one)]
     },
-    watch(who,id,on){if(!firmOf(id))return {error:'Seda firmat börsil ei ole'};(on?q.watch:q.unwatch).run(who,id);return {}},
+    watch(who,id,on){if(!firmOf(id)||!market.has(id))return {error:'Seda firmat börsil ei ole'};(on?q.watch:q.unwatch).run(who,id);return {}},
     watched:who=>q.watched.all(who).map(r=>r.asset),
     alert(who,id,cents,now){
       const c=market.price(id)
-      if(!firmOf(id))return {error:'Seda firmat börsil ei ole'}
+      if(!firmOf(id)||!c)return {error:'Seda firmat börsil ei ole'}
       if(!validCents(cents))return {error:'Mis hinnaga?'}
       if(c===cents)return {error:'Hind on juba '+exact(c)}
       return tx(()=>{

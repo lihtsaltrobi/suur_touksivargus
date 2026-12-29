@@ -25,7 +25,16 @@ export const own={
   VILDAK:{up:[['Vildaka Seina uus maja on sirge, ehitajad ise imestavad','Loodi kontrolliti kolm korda.'],['Vildaka Seina Ehitus sai tellimuse tervele tänavale','Tänav tuleb kerge kurviga.'],['Vildaka Seina kraana jõudis lõpuks õigesse linna','Vahepeal käis ta Raplas.']],
     down:[['Vildaka Seina Ehitus pani ukse teisele korrusele','Trepp tuleb eraldi arvega.'],['Vildaka Seina tsement kivistus segistis','Skulptuur on müügis.'],['Vildaka Seina tellingud jäid talveks maja külge','Elanikud kuivatavad seal pesu.']]},
   KÄNNUKÄBI:{up:[['Kännu ja Käbi istutas miljon kuuske','Üks on juba jõuludeks broneeritud.'],['Kännu ja Käbi lauad läksid Soome saunadesse','Tagasi tulevad need soojalt.'],['Kännu ja Käbi sai karudelt loa raiuda','Leping on küünejälgedega.']],
-    down:[['Kännu ja Käbi saeveski seisab, saag läks nüriks','Teritaja on seenel.'],['Kännu ja Käbi metsatee on muda all','Traktor on ka muda all.'],['Kopra tamm ujutas üle Kännu ja Käbi laoplatsi','Kobras keeldub kommentaarist.']]}
+    down:[['Kännu ja Käbi saeveski seisab, saag läks nüriks','Teritaja on seenel.'],['Kännu ja Käbi metsatee on muda all','Traktor on ka muda all.'],['Kopra tamm ujutas üle Kännu ja Käbi laoplatsi','Kobras keeldub kommentaarist.']]},
+  // B2038: the firms that come later.
+  KILUKARP:{up:[['Kilukarbi Kala sai karbi, mis avaneb esimesel katsel','Avajad on tööta.'],['Kilukarbi Kala kilud jõudsid pidulauale','Muna istub nende all uhkelt.'],['Kilukarbi Kala paadid tulid tagasi täis','Kajakad saatsid neid lauluga.']],
+    down:[['Kilukarbi Kala pani karpi kogemata ainult soola','Janu müüb hästi, kala mitte.'],['Kilukarbi Kala paat sõitis kalast mööda','Kala lehvitas.'],['Kilukarbi Kala karpidel on linn tagurpidi','Tornid näitavad alla.']]},
+  PITSADROON:{up:[['Pitsadroon jõudis kohale enne tellimust','Klient mõtles veel.'],['Pitsadroon õppis uksekella vajutama','Koerad ei ole rahul.'],['Pitsadroon viis pitsa saarele ja tagasi','Tagasi tuli ainult karp.']],
+    down:[['Pitsadroon jäi puu otsa, pitsa jäi soojaks','Orav kinnitab.'],['Kajakad tellisid Pitsadroonilt kõik pitsad','Maksti sulgedes.'],['Pitsadroon viis 40 pitsat samale aknale','Aken on nüüd kinni.']]},
+  RABAMAA:{up:[['Rabamaa Matkad ehitas laudteele tooli','Järjekord algab metsast.'],['Rabamaa Matkad leidis matkaja, kes käis kaks korda','Teisel korral jope järel.'],['Rabas on jõhvikaid rohkem kui matkajaid','Matkajad asusid asja parandama.']],
+    down:[['Rabamaa Matkad kaotas laudtee lõpu','Algus on alles.'],['Rabamaa Matkade buss vajus pool ratast','Teine pool peab vastu.'],['Raba oli nädala lõpus kinni, udu ei lasknud sisse','Udu piletit ei ostnud.']]},
+  VANARAUD:{up:[['Vana Raua Varad leidis hunnikust töötava traktori','Traktor oli ise üllatunud.'],['Vana Raua Varad müüs vana värava uue maja ette','Maja näeb nüüd vanem välja.'],['Vana Raua Varad sorteeris kõik mutrid ära','Üks jäi üle.']],
+    down:[['Vana Raua Varade magnet jäi veoauto külge','Auto jäi magneti külge.'],['Vana Raua Varad müüs maha oma kaalu','Nüüd kaalutakse silma järgi.'],['Vana Raua Varade hunnik roostetas ühte tükki','Tükk ei mahu väravast välja.']]}
 }
 // What happens to many at once. to: {firm: 1 good for it, -1 bad}. perDay: how often it comes by itself; cause: what of the
 // game brings it (market.mjs event); size: the usual move.

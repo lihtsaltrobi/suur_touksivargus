@@ -10,7 +10,8 @@
 //   invest_event   when an event last moved the prices
 import {randomBytes} from 'node:crypto'
 import {migrate,hasColumn} from './migrate.mjs'
-import {firms,firmOf,quarter,grand,percent} from '../public/firms.js'
+import {beside} from './beside.mjs'
+import {firms,every,firmOf,quarter,grand,percent} from '../public/firms.js'
 import {quoteFor,moveOf,moveHalf,moveMost} from '../public/invest-rules.js'
 import {books,drift,jump,react,chance,expected,results,temper} from './market-model.mjs'
 import {own,shared,causes,crimes,rest} from './market-stories.mjs'
@@ -35,7 +36,10 @@ export function marketStore(db,tx,{rand=systemRandom,now=Date.now()}={}){
     CREATE TABLE IF NOT EXISTS invest_result(id TEXT NOT NULL, at INTEGER NOT NULL, revenue INTEGER NOT NULL, profit INTEGER NOT NULL, expect INTEGER NOT NULL, PRIMARY KEY(id,at)) WITHOUT ROWID;
     CREATE TABLE IF NOT EXISTS invest_event(id TEXT PRIMARY KEY, at INTEGER NOT NULL, told TEXT NOT NULL DEFAULT '')`,
     // B2037: a release from before leaves it alone and its price is x's
-    db=>{if(!hasColumn(db,'invest_firm','push'))db.exec('ALTER TABLE invest_firm ADD COLUMN push REAL NOT NULL DEFAULT 0')}])
+    db=>{if(!hasColumn(db,'invest_firm','push'))db.exec('ALTER TABLE invest_firm ADD COLUMN push REAL NOT NULL DEFAULT 0')},
+    `CREATE TABLE IF NOT EXISTS invest_story_more(n INTEGER PRIMARY KEY, id TEXT NOT NULL, at INTEGER NOT NULL, title TEXT NOT NULL, line TEXT NOT NULL, move REAL NOT NULL);
+    CREATE INDEX IF NOT EXISTS invest_story_more_firm ON invest_story_more(id,n)`]) // B2038: beside.mjs
+  const stories=beside(db,'invest_story',['id','at','title','line','move'])
   const q={
     all:db.prepare('SELECT * FROM invest_firm'),one:db.prepare('SELECT * FROM invest_firm WHERE id=?'),
     add:db.prepare('INSERT OR IGNORE INTO invest_firm(id,x,cents,at,acc,due,revenue,profit) VALUES (?,?,?,?,?,?,?,?)'),
@@ -44,10 +48,9 @@ export function marketStore(db,tx,{rand=systemRandom,now=Date.now()}={}){
     before:db.prepare('SELECT at,cents,acc FROM invest_price WHERE id=? AND at<=? ORDER BY at DESC LIMIT 1'),
     since:db.prepare('SELECT at,cents FROM invest_price WHERE id=? AND at>=? ORDER BY at'),
     thin:db.prepare(`DELETE FROM invest_price WHERE (at<? AND at%${hour}!=0) OR (at<? AND at%${day}!=0) OR at<?`),
-    tell:db.prepare('INSERT INTO invest_story(id,at,title,line,move) VALUES (?,?,?,?,?)'),
-    forget:db.prepare('DELETE FROM invest_story WHERE id=? AND n NOT IN (SELECT n FROM invest_story WHERE id=? ORDER BY n DESC LIMIT '+storiesKept+')'),
-    told:db.prepare('SELECT at,title,line,move FROM invest_story WHERE id=? ORDER BY n DESC LIMIT 8'),
-    latest:db.prepare('SELECT id,at,title,move FROM invest_story ORDER BY n DESC LIMIT ?'),
+    forget:stories.of('DELETE FROM $ WHERE id=? AND n NOT IN (SELECT n FROM $ WHERE id=? ORDER BY n DESC LIMIT '+storiesKept+')'),
+    told:stories.of('SELECT at,title,line,move FROM $ WHERE id=? ORDER BY n DESC LIMIT 8'),
+    latest:db.prepare('SELECT id,at,title,move FROM invest_story_all ORDER BY n DESC LIMIT ?'),
     result:db.prepare('INSERT OR IGNORE INTO invest_result(id,at,revenue,profit,expect) VALUES (?,?,?,?,?)'),
     drop:db.prepare('DELETE FROM invest_result WHERE id=? AND at NOT IN (SELECT at FROM invest_result WHERE id=? ORDER BY at DESC LIMIT '+resultsKept+')'),
     results:db.prepare('SELECT at,revenue,profit,expect FROM invest_result WHERE id=? ORDER BY at DESC LIMIT 4'),
@@ -96,7 +99,7 @@ export function marketStore(db,tx,{rand=systemRandom,now=Date.now()}={}){
   function move(r,part,t,title,line){
     const was=r.cents;put(r,r.x+Math.log(1+part),t)
     const went=r.cents/was-1
-    q.tell.run(r.id,t,title,line,went);q.forget.run(r.id,r.id)
+    stories.add(r.id,r.id,t,title,line,went);q.forget(r.id).run(r.id,r.id)
     return went
   }
   const went=(name,part)=>name+' '+percent(part)
@@ -107,6 +110,20 @@ export function marketStore(db,tx,{rand=systemRandom,now=Date.now()}={}){
   }
   let crime=[],thinned=0
   return {
+    // B2038: which firms are on the Börs; a new one's first day (its price as at the subscription; a move with a story follows, story()).
+    has:id=>!!q.one.get(id),
+    listed:()=>every.filter(f=>q.one.get(f.id)),
+    begin(id,cents,t){
+      const x=Math.log(cents/books[id].base),e=expected(id,x);let due=floor(t,quarter)+(every.findIndex(f=>f.id===id)%13+1)*day+8*hour;while(due<=t+2*day)due+=quarter
+      q.add.run(id,x,cents,t,0,due,e.revenue,e.profit);q.point.run(id,floor(t,slot),cents,0)
+    },
+    // A firm's price moved by `part` with its story, in the caller's transaction: the part it moved in whole cents. title '': no story.
+    story(id,part,t,title,line){
+      const r=q.one.get(id);if(title)return move(r,part,t,title,line)
+      const was=r.cents;put(r,r.x+Math.log(1+part),t);return r.cents/was-1
+    },
+    // Every firm's x: the price without the players' own push, for the fund.
+    xs:()=>Object.fromEntries(Object.values(rows()).map(r=>[r.id,r.x])),
     // Everybody's prices half a minute on. Returns the stories for the paper: [{headline,text}].
     tick(t){
       return tx(()=>{
@@ -179,8 +196,9 @@ export function marketStore(db,tx,{rand=systemRandom,now=Date.now()}={}){
     accAt(id,t){const r=q.one.get(id);if(r&&t>=r.at)return this.acc(id,t);const p=q.before.get(id,t);return p?p.acc+earns(firmOf(id),p.cents,t-p.at):0},
     list(t){
       const at=floor(t,hour)
-      return firms.map(f=>{
-        const r=q.one.get(f.id),line=sample(q.since.all(f.id,at-day-2*hour),at-day,hour,25);line[24]=r.cents
+      return every.flatMap(f=>{
+        const r=q.one.get(f.id);if(!r)return []
+        const line=sample(q.since.all(f.id,at-day-2*hour),at-day,hour,25);line[24]=r.cents
         return {id:f.id,cents:r.cents,day:line,next:r.due}
       })
     },
@@ -190,7 +208,7 @@ export function marketStore(db,tx,{rand=systemRandom,now=Date.now()}={}){
     firm(id,t){
       const r=q.one.get(id);if(!r||!firmOf(id))return null
       const all=q.since.all(id,0),graph=(span,n)=>{const from=Math.max(t-span,all[0]?.at??0),s=(t-from)/n,l=sample(all,from,s,n+1);l[n]=r.cents;return l}
-      return {id,at:t,graph:{1:graph(day,72),7:graph(7*day,84),30:graph(30*day,90),0:graph(t,90)},news:q.told.all(id).map(r=>({...r})),results:q.results.all(id).map(r=>({...r})),next:r.due,expect:r.profit}
+      return {id,at:t,graph:{1:graph(day,72),7:graph(7*day,84),30:graph(30*day,90),0:graph(t,90)},news:q.told(id).all(id).map(r=>({...r})),results:q.results.all(id).map(r=>({...r})),next:r.due,expect:r.profit}
     }
   }
 }
