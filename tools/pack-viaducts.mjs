@@ -133,8 +133,10 @@ async function streetsAt(o,ramps){
       if(!p.near||p.h!==p.h)continue
       p.model=await ground(p.x,p.z)
 // Along a measured line or a deck, not where the street passes under it or over it; and on the ramp of a bridge no model knows.
-      const along=g=>{const a=nearest(g.line,p.x,p.z);if(!(a?.d<g.width/2+1))return false;const b=nearest(g.line,p.x+p.u*2,p.z+p.v*2);return Math.abs(b.s-a.s)>1.4||p.s<3||p.s>s-3}
-      p.off=lying.some(along)||ramps.some(g=>g.kind==='ground'?nearest(g.line,p.x,p.z)?.d<g.width/2+2:along(g))
+      const along=(g,far=g.width/2+1)=>{const a=nearest(g.line,p.x,p.z);if(!(a?.d<far))return false;const b=nearest(g.line,p.x+p.u*2,p.z+p.v*2);return Math.abs(b.s-a.s)>1.4||p.s<3||p.s>s-3}
+      // A street that only joins a measured deck slantwise is not on it.
+      p.off=lying.some(g=>along(g,g.kind==='deck'?Math.min(2.5,g.width/2+1):undefined))||ramps.some(g=>g.kind==='ground'?nearest(g.line,p.x,p.z)?.d<g.width/2+2:along(g))
+      p.held=p.off&&lying.some(g=>g.kind==='deck'&&nearest(g.line,p.x,p.z)?.d<2.5)
       p.over=p.off?0:p.model-p.h
       p.seed=p.over>seed&&Math.min(...lines.map(l=>nearest(l,p.x,p.z)?.d??Infinity))<reach
     }
@@ -154,12 +156,13 @@ async function streetsAt(o,ramps){
     if(!pts[k].on)continue
     let e=k;while(pts[e+1]?.on)e++
     // Eased in where it meets the coarse ground; not where it goes on in the next street, or comes to a deck or a measured line.
-    const on=p=>p.node&&nodes.get(p.node).some(([l,q])=>l!==pts&&q.on),a=k&&!on(pts[k])?Math.max(0,k-3):k,b=e<pts.length-1&&!on(pts[e])?Math.min(pts.length-1,e+3):e
+    const on=p=>p.node&&nodes.get(p.node).some(([l,q])=>l!==pts&&q.on),held=(p,d)=>[1,2].find(n=>pts[p+d*n]?.held)||0,ha=held(k,-1),hb=held(e,1)
+    const a=ha?k-ha:k&&!on(pts[k])?Math.max(0,k-3):k,b=hb?e+hb:e<pts.length-1&&!on(pts[e])?Math.min(pts.length-1,e+3):e
     const part=pts.slice(a,b+1).filter(p=>p.model!==undefined),len=part.at(-1).s-part[0].s
     if(len>=6){
       const line=round(simplify(part.map(p=>[p.x,p.z,Math.min(p.h,p.model)])))
       const wide=(w.width+1)/2,ends=o.lines.flatMap(l=>[l[0],l.at(-1)]),near=Math.min(...ends.map(q=>nearest(line.map(p=>[...p,0]),...q).d))
-      out.push({w:w.width+1,edge:+Math.max(.5,Math.min(4.5,near-wide-1)).toFixed(1),blend:[a<k?Math.min(9,len/3):0,b>e?Math.min(9,len/3):0].map(v=>+v.toFixed(1)),line,most:+Math.max(...part.map(p=>p.over||0)).toFixed(1),name:w.name||'-'})
+      out.push({w:w.width+1,edge:+Math.max(.5,Math.min(4.5,near-wide-1)).toFixed(1),blend:[a<k&&!ha?Math.min(9,len/3):0,b>e&&!hb?Math.min(9,len/3):0].map(v=>+v.toFixed(1)),line,most:+Math.max(...part.map(p=>p.over||0)).toFixed(1),name:w.name||'-'})
     }
     k=e
   }
