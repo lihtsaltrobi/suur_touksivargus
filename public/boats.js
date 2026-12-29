@@ -354,26 +354,27 @@ function board(type,l,at){
   if(b||p.ride||p.seat||p.carry||w.game||G.heli)return
   // B1658: at the Linnahall quay one gets into that boat where it lies moored (B1657: or at a yacht harbour's berth).
   at??=l.id==='linnahall'?quay.moored.find(m=>m.type===type):l.boat
-  b=craft(type,at);b.from=at;G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
+  b=craft(type,at);b.from=at;b.title=[boats[type].name,''];G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
   if(boats[type].sails)rigged(b)
   share();net.update()
-  toast(boats[type].sails?'Purjekas · W/S mootor · R purjed üles · A/D rool · B kiikar · maale kai ääres (E)':boats[type].name+' · W/S gaas · A/D rool · B kiikar · randu kai või ranna ääres (E)')
+  toast(boats[type].sails?'W/S mootor · R purjed üles · A/D rool · B kiikar · maale kai ääres (E)':'W/S gaas · A/D rool · B kiikar · randu kai või ranna ääres (E)')
 }
 // B2069: into a boat of somebody's own where it lies (own-craft.js): the server says who sails it, then it is sailed as the others.
+const into=type=>boats[type].sails?'purjekale':boats[type].sub?'allveelaeva':'paati' // B2224
 export function embark(v){
   if(b||p.ride||p.seat||p.carry||w.game||G.heli||v.wear>=3)return
   net.change({[craftKey(v.id)]:{...v,owner:net.id}},()=>{
-    b=craft(v.type,v);b.from=v;b.own=v;b.wear=v.wear||0;b.y=v.y;G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
+    b=craft(v.type,v);b.from=v;b.own=v;b.wear=v.wear||0;b.y=v.y;b.title=[craftBy[v.type].make,boats[v.type].name];G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
     if(boats[v.type].sails)rigged(b)
     share();net.update()
     if(boats[v.type].sub)return G.sub.hello(b)
-    toast(craftBy[v.type].make+(boats[v.type].sails?' · W/S mootor · R purjed üles':' · W/S gaas')+' · A/D rool · B kiikar · E kalda ääres maale')
+    toast((boats[v.type].sails?'W/S mootor · R purjed üles':'W/S gaas')+' · A/D rool · B kiikar · E kalda ääres maale')
   },()=>toast(net.online?'Paat pole vaba':'Ühendus puudub'))
 }
 // B2079: a yacht's own rubber boat (yacht-play.js), from where it lies at the ship's side; left anywhere, it is back at the ship.
 export function embarkTender(id,at,text){
   if(b||p.ride||p.seat||p.carry||w.game||G.heli)return
-  b=craft('rib',at);b.from=at;b.tender=id;G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
+  b=craft('rib',at);b.from=at;b.tender=id;b.title=['Kummipaat',''];G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
   share();net.update();toast(text||'Kummipaat · W/S gaas · A/D rool · E kalda ääres maale, jahi kõrval pardale')
 }
 // Out of whatever boat onto a ship beside it.
@@ -598,10 +599,10 @@ onPrompt(176,()=>{
   if(p.ride||p.seat||p.carry||G.heli||w.game)return
   // B1658: on the pier beside a moored boat E steps into it.
   const m=p.room==='city'&&(p.y>ground(quay.pier.x,quay.pier.z)+quay.pier.top-.4&&mooredBeside(p.x,p.z)||quay.moored.find(m=>!p.swimming&&fromHull(m,p.x,p.z)<.3)) // B2079: or on its deck
-  if(m)return ask('E','Astu paati · '+boats[m.type].name,()=>board(m.type,landings[0],m))
+  if(m)return ask('E','Astu '+into(m.type),()=>board(m.type,landings[0],m))
   // B1657: on a yacht harbour's jetty beside its Purjekas.
   const r=p.room==='city'&&berthBeside(p.x,p.z)
-  if(r&&p.y>ground(p.x,p.z)+.5&&!p.swimming)return ask('E','Astu paati · '+boats[r.type].name,()=>board(r.type,r,r.boat))
+  if(r&&p.y>ground(p.x,p.z)+.5&&!p.swimming)return ask('E','Astu '+into(r.type),()=>board(r.type,r,r.boat))
   for(const l of landings){
     if(distance(l.step)<4)return ask('E',l.name+' · vali paat',()=>choose(l))
     if(l.scope&&distance(l.scope)<2.2)return ask('E','Kiikar · vaata merele',()=>binocular(true))

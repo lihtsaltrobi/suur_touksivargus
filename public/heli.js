@@ -75,9 +75,9 @@ function board(q=stands[0]){
   if(q.mine&&!net.state[q.key]||s.wear>=3)return
   net.change({[q.key]:q.mine?{...net.state[q.key],owner:net.id}:{x:s.x,y:s.y,z:s.z,a:s.a,owner:net.id}},()=>{
     copter.stop();own=q
-    h=craft(s);if(q.spec)h.spec=q.spec;G.heli=h;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.2
+    h=craft(s);if(q.spec)h.spec=q.spec;h.title=[q.make,'Kopter'];G.heli=h;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.2
     share();net.update()
-    toast(q.make+' · rootor käivitub · Space tõuseb, Shift laskub, W/S kalle, A/D pööre')
+    toast('Rootor käivitub · Space tõuseb, Shift laskub, W/S kalle, A/D pööre')
   },()=>toast(net.online?'Kopter pole vaba':'Ühendus puudub'))
 }
 // B2069: the entry of one of one's own as it is left: a wreck lies on the ground under it.
@@ -185,7 +185,7 @@ onPrompt(5,()=>{
 onPrompt(175,()=>{
   if(p.ride||p.seat||p.carry||h)return
   const q=stands.find(q=>{const s=state(q);return distance(s)<=5&&Math.abs(p.y-s.y)<=3&&!taken(s,q)&&!(s.wear>=3)})
-  return q&&ask('E','Kopter '+q.make+' · lenda',()=>board(q))
+  return q&&ask('E','Istu kopterisse',()=>board(q))
 })
 onFrame(225,dt=>h?fly(dt):seldom)
 // B889: the map tells this player-flown craft apart from the coral Päästekopter (airlift.js).

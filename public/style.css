@@ -400,6 +400,10 @@ kbd{display:inline-block;min-width:23px;padding:2px 6px;border-radius:6px;backgr
 #charge{margin-left:8px;font-size:13px}
 #cruise{margin-left:8px;font-size:13px;color:#7fe0a8} /* B1694 */
 #area{position:absolute;z-index:1;right:var(--pad);bottom:24%;max-width:min(40vw,480px);pointer-events:none;opacity:0;text-align:right;--accent:var(--gold);filter:drop-shadow(0 3px 4px #071a3270)}
+/* B2224: the name of the vehicle one got into (ride-name.js): the lower right, under the place's name; on a phone in the notes' place. */
+#rideName{position:absolute;z-index:1;right:var(--pad);bottom:calc(var(--pad) + 56px);max-width:min(40vw,480px);pointer-events:none;text-align:right;color:#fff;filter:drop-shadow(0 3px 4px #0006)}
+#rideName strong{display:block;font:1000 italic clamp(24px,2.4vw,38px)/1.1 DM,Arial;letter-spacing:-.03em;color:var(--gold);paint-order:stroke fill;-webkit-text-stroke:.16em var(--ink)}
+#rideName span{display:block;font:800 17px/1.3 DM,Arial;paint-order:stroke fill;-webkit-text-stroke:4px var(--ink)}#rideName span:empty{display:none}
 #area[data-city="Tallinn"]{--accent:#70d8ff}
 #area[data-city="Tartu"]{--accent:#ff8c83}
 #area[data-city="Pärnu"]{--accent:#66ffdf}
@@ -560,6 +564,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 .touch #notes>:is(#objective,#toast,#tip){font-size:14px;line-height:1.3;padding:7px 14px;border-radius:16px;background:#152032d9}
 .touch #tip{font-size:12px;font-weight:700}
 .touch #notes:has(>:is(#objective,#toast,#area):not([hidden])) #tip{display:none}
+.touch #notes>#rideName{position:static;max-width:min(100%,400px);text-align:center}
 .touch #area{text-align:center}.touch #area{--most:min(62vw,300px);--high:20vh}.touch #area .sign{margin:0 auto}.touch #area .sign:not(.plate) strong{font-size:26px}.touch #area .feel{margin:6px auto 0;border:0;border-radius:12px;max-width:100%;width:fit-content;text-align:center}
 /* An event's bar (mob.js, seaboss.js) is a chip too; a tap shows its bar and line. On a computer it sits under the objective. */
 .touch #tasks>:is(#mobBar,#seaBoss){position:static!important;transform:none!important;width:auto!important;max-width:42vw;padding:6px 12px!important;pointer-events:auto!important;background:#152032a6!important;font:700 12px/20px DM,Arial!important;text-align:left!important}
@@ -752,7 +757,7 @@ body.cutscene #talking{bottom:auto;top:calc(12vh + 14px)}
 #cutscene .sub b{display:block;color:#ffd35a;font-size:.78em;letter-spacing:.04em}#cutscene .sub b:empty{display:none}
 #cutscene .skip{position:absolute;right:18px;bottom:calc(6vh - 10px);color:#aaa;font-size:12px;opacity:0;transition:opacity .5s}#cutscene.on .skip{opacity:1}#cutscene .skip i{display:block;height:3px;margin-top:4px;background:#ffd35a;width:0}
 @media(max-width:760px),(max-height:480px){#cutscene .sub{font-size:18px;text-wrap:balance}#cutscene .skip{font-size:14px;color:#ccc}}
-body.cutscene :is(header,aside,footer,#notes,#tasks,#objective,#area,#prompt,#cross,#scope,#mouseHint,#tip,#toast,#mapButton,#miniZoom,#pad,#hurt,#feed,#cash,#weapon,#wanted,#chatButton){visibility:hidden!important}
+body.cutscene :is(header,aside,footer,#notes,#tasks,#objective,#area,#rideName,#prompt,#cross,#scope,#mouseHint,#tip,#toast,#mapButton,#miniZoom,#pad,#hurt,#feed,#cash,#weapon,#wanted,#chatButton){visibility:hidden!important}
 /* B1135: the cinematic camera's black bars (cinema.js) */
 #cinebars{position:fixed;inset:0;pointer-events:none;z-index:0}
 #cinebars::before,#cinebars::after{content:'';position:absolute;left:0;right:0;height:0;background:#000;transition:height .4s ease}

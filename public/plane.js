@@ -53,8 +53,8 @@ function board(q=stands[0]){
   if(taken(s,q))return toast('Lennuk on juba õhus')
   if(p.ride||p.seat||p.carry||w.game)return
   net.change({[q.key]:{x:s.x,y:s.y,z:s.z,a:s.a,owner:net.id}},()=>{
-    copter.stop();own=q;h=craft(s);G.heli=h;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.16;look=p.a=h.a
-    share();net.update();toast(q.name+' · W gaas, '+Math.round(q.spec.lift*.9*3.6)+' km/h juures Space tõstab nina · õhus A/D kallutab, kurvis tõmba nina üles, maandudes tõsta nina enne maad')
+    copter.stop();own=q;h=craft(s);h.title=[q.name,'Lennuk'];G.heli=h;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.16;look=p.a=h.a
+    share();net.update();toast('W gaas, '+Math.round(q.spec.lift*.9*3.6)+' km/h juures Space tõstab nina · õhus A/D kallutab, kurvis tõmba nina üles, maandudes tõsta nina enne maad')
   },()=>toast(net.online?'Lennuk pole vaba':'Ühendus puudub'))
 }
 function leave(crash=false){
@@ -134,7 +134,7 @@ onPrompt(177,()=>{
   for(const q of stands){
     const s=state(q)
     if(taken(s,q)||distance(s)>5||Math.abs(p.y-s.y)>3)continue
-    return ask('E','Lennuk '+q.name+' · lenda',()=>board(q))
+    return ask('E','Istu lennukisse',()=>board(q))
   }
 })
 onFrame(307,()=>{

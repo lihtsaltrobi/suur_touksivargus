@@ -15,6 +15,7 @@ import './rescue.js' // B1194
 import './movement.js'
 import './rides.js'
 import './rollaway.js' // B1809
+import './ride-name.js' // B2224: the vehicle's name when one gets in
 import './weapons-play.js'
 import './melee.js'
 import './police-play.js'

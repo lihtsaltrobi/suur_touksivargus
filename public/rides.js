@@ -27,7 +27,7 @@ import {toast} from './hud.js'
 import {rammed,ramSpeed} from './fuel.js'
 import * as sound from './sound.js'
 import {cab as taxiCar} from './taxi.js'
-import {cabPaint,cabName,isBolt,brand} from './bolt-rules.js'
+import {cabPaint,isBolt,brand} from './bolt-rules.js'
 import {shapeType} from './cab-body.js'
 import {patrolCar} from './patrol.js'
 import {live as calls} from './callout.js' // B1790
@@ -61,9 +61,8 @@ import {now as today} from './season.js'
 import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,robPatrol,vans} from './police-play.js'
 import {releaseMouse} from './pointer.js'
 import {at as turboBay} from './turbo-rules.js'
-import {cars} from './parody-names.js'
 import {isBoss} from './bosscar-rules.js'
-import {rareName} from './jasper-rules.js' // B1571: Jasper's rare cars go by their own names
+import {takeLabel} from './ride-name-rules.js' // B2224
 import {alight,putDown} from './busride.js'
 import {skipWait} from './rail-wait.js'
 import {awaited,none} from './rail-wait-rules.js'
@@ -668,26 +667,26 @@ onPrompt(40,()=>{
 })
 // 50 and 60, riding and boarding buses, are in busride.js.
 onPrompt(80,()=>p.ride&&ask('E','Välju'+(p.cab&&!w.fares?.phase?' · L taksotöö':''),()=>getOut(),true))
-onPrompt(90,()=>p.carry&&(talk.prompt()||ask('F','Place crate',pickup)))
+onPrompt(90,()=>p.carry&&(talk.prompt()||ask('F','Pane kast maha',pickup)))
 onPrompt(180,()=>{
   let v,passing,near=Infinity
   if(!below(p.x,p.z,p.y))for(const o of G.rides){const d=distance(o);if(d<near&&d<reach(o.type)){near=d;v=o}} // B2067: not one on the street over the underpass
   // E on a free vehicle drives it; a passenger seat is offered when the occupied one is nearer.
   // Beside another player's vehicle, riding along wins over stealing a traffic car.
   const lift=seats.offer()
-  if(lift&&!(v&&distance(v)<lift.d))return ask('E',(craftOf(lift.type)?'Mine kaasa · ':'Ride with ')+w.name(lift.with),()=>seats.board(lift))
+  if(lift&&!(v&&distance(v)<lift.d))return ask('E',(craftOf(lift.type)?'Mine kaasa · ':'Sõida kaasa · ')+w.name(lift.with),()=>seats.board(lift))
   // The nearest vehicle counts, so traffic driving past does not replace the parked one beside the player.
   const gap=c=>distance(c.actor.position)
   near=Infinity
   for(const t of town.tiles.values())for(const c of t.cars)if(!c.stolen&&Math.abs(c.actor.position.x-p.x)<reach(c.type)&&Math.abs(c.actor.position.y-p.y)<3){const d=gap(c);if(d<near&&d<reach(c.type)){near=d;passing=c}}
-  if(passing&&(!v||gap(passing)<distance(v)))return ask('E','Steal car',()=>steal(passing))
-  if(v?.wear===3)return ask('E','Repair · €'+price('repair',15),()=>{
+  if(passing&&(!v||gap(passing)<distance(v)))return ask('E','Varasta auto',()=>steal(passing))
+  if(v?.wear===3)return ask('E','Paranda · €'+price('repair',15),()=>{
     const cost=price('repair',15) // B913
-    if(stats.money<cost)return toast('Need €'+cost)
+    if(stats.money<cost)return toast('Vaja on €'+cost)
     net.change({['ride:'+v.id]:{...v,wear:0,tyres:0,glass:undefined,lamps:undefined}},()=>{stats.money-=cost}) // B1149: new glass and lamps too
   })
-  // B909: made-up makes (parody-names.js), Bolt stays Bolt.
-  if(v)return ask('E',v.taxi?'Drive '+cabName(true,v.color)+' · L for fares':v.police?'Drive police car':v.mupo?'Drive MUPO car':(isBoss(v)?'Võta ülemuse auto':vehicles[v.type].label)+(rareName(v.id)||cars[v.type]?' · '+(rareName(v.id)||cars[v.type]):'')+(hasBattery(v.type)?' · '+label(charged(v,net.now())):''),()=>{
+  // B2224: what the key does; the name comes up once one is in (ride-name.js).
+  if(v)return ask('E',takeLabel(v,{boss:isBoss(v)})+(hasBattery(v.type)?' · '+label(charged(v,net.now())):''),()=>{
     net.change({['ride:'+v.id]:{...v,slid:undefined,fell:undefined,owner:net.id}},()=>{
       trip=v.type==='Bolt'?carefulTrip():null
       p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,crush:v.crush,glass:v.glass||0,lamps:v.lamps||0,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi,patrol:!!v.police,mupo:v.mupo||undefined})
@@ -695,7 +694,7 @@ onPrompt(180,()=>{
     },()=>toast('Keegi jõudis ette'))
   })
 })
-onPrompt(200,()=>[...blocks.values()].some(o=>distance(o.position)<2.7)&&ask('F','Pick up crate',pickup))
+onPrompt(200,()=>[...blocks.values()].some(o=>distance(o.position)<2.7)&&ask('F','Võta kast',pickup))
 // A crashed vehicle and a car taken out of the traffic, as other clients report them.
 onEvent(110,e=>{if(!w.game&&e.wreck)wreck.burst(e.wreck,p,G.elapsed)})
 onEvent(130,(e,by)=>{if(typeof e.stolen==='string'){town.steal(e.stolen);if(!w.game)acts.theft(by,e.stolen,G.elapsed)}})

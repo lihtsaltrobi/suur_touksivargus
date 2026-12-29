@@ -49,9 +49,9 @@ function strap(){
   if(taken(s))return toast('Jetpack on juba kellegi seljas')
   if(p.ride||p.seat||p.carry||w.game||G.heli)return
   net.change({[stand.key]:{x:s.x,y:s.y,z:s.z,a:s.a,owner:net.id}},()=>{
-    copter.stop();j=pack({...s,a:p.a});G.heli=j;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22;look=p.a
+    copter.stop();j=pack({...s,a:p.a});j.title=[name,'Lennuseljakott'];G.heli=j;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22;look=p.a
     share();net.update()
-    toast(name+' · Space tõuseb, Shift laskub, W/S edasi-tagasi, A/D pööre · kütust minutiks')
+    toast('Space tõuseb, Shift laskub, W/S edasi-tagasi, A/D pööre · kütust minutiks')
   },()=>toast(net.online?'Jetpack pole vaba':'Ühendus puudub'))
 }
 // Take it off where one stands: it stays there for the next one, or goes home once nobody is near (fetch).
