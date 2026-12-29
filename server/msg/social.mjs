@@ -54,9 +54,9 @@ export const social={
     try{vilksHello(w,s,p,now)}catch(e){console.error('vilks',e.message)} // B1798: the reputation a clip brought while away
     // B1623: this identity's gear (server/gear.mjs); on:true also tells the page that purchases go through here.
     if(w.gear){
-      let have=null
-      try{have=w.gear.view(c,me.id,now)}catch{}
-      w.send(s,{gear:{on:true,have}})
+      let have=null,bought
+      try{have=w.gear.view(c,me.id,now);bought=w.gear.bought(me.id)}catch{} // B2236: the last purchase kept
+      w.send(s,{gear:{on:true,have,bought}})
     }
     // B1627: a page that applies the server's {hurt} says hurt:1; with HEALTH_SERVER=on it is told so (and the health
     // the server has for it), and from then on the server decides its PvP damage and death (server/health.mjs).

@@ -181,7 +181,8 @@ test('the page: a purchase waits for the server and hands over only then; refuse
   g.receive({on:true,have:null})
   const asked=g.buy('alma','automaat',()=>assert.fail('not local'))
   const req=sent.at(-1).gear
-  assert.deepEqual([req.buy,req.have,req.price],[{at:'alma',item:'automaat'},kit,undefined])
+  assert.match(req.buy.id,/^[a-z0-9]{16}$/) // B2236: a number of its own
+  assert.deepEqual([req.buy.at,req.buy.item,req.have,req.price],['alma','automaat',kit,undefined])
   assert.deepEqual(await g.buy('arms',0,()=>0),{ok:false,text:'Eelmine ost on veel pooleli'})
   assert.deepEqual(stats.owned,[0]) // nothing before the answer
   g.receive({ack:req.seq,ok:true,cost:alma('automaat'),text:'Alma · Automaat'})
@@ -218,9 +219,11 @@ test('the message handler: who comes first, a purchase needs the purse hello, th
   const w={gear:keeper,money,peers:new Map([[t1,p],[t2,player(A,'Mari',2)]]),send:(s,m)=>out.push([s,m])}
   const run=(m,s=t1,q=p,now=10)=>gearField.gear(m,{s,p:q,now,c:s.c??={credits:100},w})
   run({gear:{seq:1,have:kit,buy:{at:'arms',item:'grenade'}}},t1,{id:3,name:'x'}) // no identity yet
-  assert.equal(out.length,0)
+  assert.deepEqual([out.length,out[0][1].gear.ok,out[0][1].gear.wait],[1,false,true]) // B2236: always answered
+  run({gear:{seq:1,have:kit,buy:{at:'arms',item:'grenade'}}},t1,Object.assign(player(A),{stale:1}))
+  assert.deepEqual(out.at(-1)[1].gear,{ack:1,ok:false,text:'Mängid praegu teises seadmes'})
   run({gear:{seq:1,have:kit,buy:{at:'arms',item:'grenade'}}},{c:{credits:100}}) // no purse hello on this socket
-  assert.deepEqual(out.at(-1)[1].gear,{ack:1,ok:false,text:'Rahakott pole veel valmis'})
+  assert.deepEqual(out.at(-1)[1].gear,{ack:1,ok:false,wait:true,text:'Rahakott pole veel valmis'})
   out.length=0
   run({gear:{seq:2,have:kit,buy:{at:'arms',item:'grenade'}}})
   const ack=out.find(([,m])=>m.gear)[1].gear
@@ -229,6 +232,62 @@ test('the message handler: who comes first, a purchase needs the purse hello, th
   // Without the store (GEAR_SERVER=off) nothing answers.
   out.length=0;gearField.gear({gear:{seq:3,have:kit,buy:{at:'arms',item:'grenade'}}},{s:t1,p,now:20,c:{credits:100},w:{...w,gear:null}})
   assert.equal(out.length,0)
+})
+
+// B2236: the page and the server's own handler, with a connection that can lose what goes either way.
+function shop(cash=250){
+  const store=gearStore(':memory:'),money=moneyStore(':memory:',{}),notes=[],timers=[],stats=arm({health:100,ammo:90,armour:0})
+  money.open(A,T,1)
+  let keeper=gearKeeper(store,{diffLog:spy()}),s=null,p=null,down=false,deaf=false
+  const g=makeGear({wait:fn=>timers.push(fn)}),purse={ready:true,cash}
+  const w={money,peers:new Map(),get gear(){return keeper},send:(t,m)=>{if(t===s&&!deaf&&m.gear)g.receive(m.gear)}}
+  const link={online:()=>!down,send:m=>{if(s)gearField.gear(m,{s,p,now:10,c:s.c,w})}}
+  g.bind(link,{stats,purse,notice:t=>notes.push(t)})
+  const me={g,stats,notes,timers,purse,store,
+    spent:()=>money.open(A,T,20).state.cash,
+    join(){s={money:{tab:T},c:{credits:1e3}};p=player(A);down=deaf=false;w.peers=new Map([[s,p]])
+      const have=keeper.view(s.c,A,10);w.send(s,{gear:{on:true,have,bought:keeper.bought(A)}})},
+    cut(){if(p)keeper.leave(p,11);s=null;down=true},
+    restart(){me.cut();keeper=gearKeeper(store,{diffLog:spy()})},
+    deaf(){deaf=true}}
+  return me
+}
+test('B2236: a purchase cut off by a lost connection is made exactly once, and the page says how it went',async()=>{
+  // The answer is lost: it went through, also over a server restart.
+  for(const how of ['cut','restart']){
+    const a=shop();a.join();const before=a.spent();a.deaf()
+    const r=a.g.buy('arms','grenade',()=>assert.fail('not local'))
+    assert.equal(a.stats.grenades,0);a[how]();a.join()
+    assert.deepEqual(await r,{ok:true,text:'Granaat'});assert.equal(a.stats.grenades,1)
+    assert.equal(before-a.spent(),grenade.price);assert.equal(a.store.load(A,12).grenades,1)
+    a.g.report();a.cut();a.join();assert.equal(a.stats.grenades,1);assert.deepEqual(a.notes,[])
+  }
+  // The request itself is lost: asked again after the reconnect, once the purse is ready.
+  const b=shop();b.join();const before=b.spent();b.cut()
+  b.g.buy('arms','grenade',()=>0) // offline: the page's own
+  b.join();let link=b.g.buy('arms','grenade',()=>0);assert.equal((await link).ok,true)
+  assert.equal(before-b.spent(),grenade.price)
+  // Out of patience while the answer is lost: told when it is known, and not charged again.
+  const c=shop();c.join();const had=c.spent();c.deaf()
+  const late=c.g.buy('arms','grenade',()=>0);c.timers.at(-1)()
+  assert.deepEqual(await late,{ok:false,text:'Pood ei vastanud · ütlen, kui selgub, kas ost läks läbi'})
+  c.g.report();c.cut();c.join()
+  assert.deepEqual(c.notes,['Ost läks siiski läbi · Granaat']);assert.equal(c.stats.grenades,1);assert.equal(had-c.spent(),grenade.price)
+})
+test('B2236: asked too early it waits and asks again; never made, it says so and costs nothing',async()=>{
+  const {g,stats,sent,timers,link}=page(),notes=[],purse={ready:true,cash:250}
+  g.bind(link,{purse,notice:t=>notes.push(t)});g.receive({on:true,have:null,bought:''})
+  const r=g.buy('arms','grenade',()=>0),q=sent.at(-1).gear
+  g.receive({ack:q.seq,ok:false,wait:true,text:'Ühendus alles käib'})
+  purse.ready=false;let n=sent.length;g.report();assert.equal(sent.length,n)
+  purse.ready=true;g.report();assert.deepEqual(sent.at(-1).gear,q)
+  // Cut off, and the server does not know it: asked again with the same number.
+  link.up=false;timers.at(-1)();link.up=true
+  n=sent.length;g.receive({on:true,have:kit,bought:'something-else'});assert.equal(sent.length,n+1);assert.deepEqual(sent.at(-1).gear,q)
+  g.receive({ack:q.seq,ok:true,text:'Granaat'});assert.equal((await r).ok,true);assert.equal(stats.grenades,1)
+  // Given up on, then found never made.
+  const no=g.buy('arms','grenade',()=>0);timers.at(-1)();assert.equal((await no).ok,false)
+  g.receive({on:true,have:kit,bought:q.buy.id});assert.deepEqual(notes,['Ost jäi tegemata · raha on alles']);assert.equal(stats.grenades,1)
 })
 
 // Over the socket, with real servers.
@@ -272,7 +331,7 @@ test('over the socket: bought gear is charged once at the server price and is th
   let {server,url}=await r.boot()
   const a=await r.open(url,null)
   assert.equal(a.cash,start)
-  assert.deepEqual((await a.box.next(m=>m.gear)).gear,{on:true,have:null})
+  assert.deepEqual((await a.box.next(m=>m.gear)).gear,{on:true,have:null,bought:''})
   // A price in the request is never read: the vest costs its menu price.
   a.send({gear:{seq:1,have:kit,buy:{at:'alma',item:'vest',price:0}}})
   let ack=(await a.box.next(m=>m.gear?.ack===1)).gear
@@ -292,10 +351,10 @@ test('over the socket: bought gear is charged once at the server price and is th
   ;({server,url}=await r.boot())
   const b=await r.open(url,a.who.token)
   assert.equal(b.cash,start-alma('vest')-grenade.price) // charged once each
-  assert.deepEqual((await b.box.next(m=>m.gear)).gear,{on:true,have:{...kit,ammo:80,armour:30,grenades:1}})
+  assert.deepEqual((await b.box.next(m=>m.gear)).gear,{on:true,have:{...kit,ammo:80,armour:30,grenades:1},bought:''})
   // Another identity, same name, has none of it.
   const c=await r.open(url,null)
-  assert.deepEqual((await c.box.next(m=>m.gear)).gear,{on:true,have:null})
+  assert.deepEqual((await c.box.next(m=>m.gear)).gear,{on:true,have:null,bought:''})
 })
 
 test('over the socket: a found pack is added by the server, claims over it are counted, never refused',{timeout:30000},async t=>{

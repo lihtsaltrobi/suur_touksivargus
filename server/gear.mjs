@@ -28,11 +28,14 @@ export function gearStore(path=':memory:',{days=keepDays}={}){
   db.exec('PRAGMA busy_timeout=2000')
   migrate(db,'gear',[`
     CREATE TABLE IF NOT EXISTS gear(who TEXT PRIMARY KEY, owned TEXT NOT NULL, rounds TEXT NOT NULL, ammo INTEGER NOT NULL,
-      grenades INTEGER NOT NULL, drone INTEGER NOT NULL, bombs INTEGER NOT NULL, armour INTEGER NOT NULL, updated INTEGER NOT NULL)`])
+      grenades INTEGER NOT NULL, drone INTEGER NOT NULL, bombs INTEGER NOT NULL, armour INTEGER NOT NULL, updated INTEGER NOT NULL)`,
+    // B2236: the page's own number of the last purchase this record holds.
+    'ALTER TABLE gear ADD COLUMN bought TEXT'])
   const getRow=db.prepare('SELECT owned,rounds,ammo,grenades,drone,bombs,armour,updated FROM gear WHERE who=?')
   const put=db.prepare(`INSERT INTO gear(who,owned,rounds,ammo,grenades,drone,bombs,armour,updated) VALUES (?,?,?,?,?,?,?,?,?)
     ON CONFLICT(who) DO UPDATE SET owned=excluded.owned,rounds=excluded.rounds,ammo=excluded.ammo,grenades=excluded.grenades,
       drone=excluded.drone,bombs=excluded.bombs,armour=excluded.armour,updated=excluded.updated`)
+  const getBought=db.prepare('SELECT bought FROM gear WHERE who=?'),putBought=db.prepare('UPDATE gear SET bought=? WHERE who=?')
   const prune=db.prepare('DELETE FROM gear WHERE updated<?')
   let closed=false
   const parse=t=>{try{return JSON.parse(t)}catch{return null}}
@@ -45,16 +48,19 @@ export function gearStore(path=':memory:',{days=keepDays}={}){
       if(!r||r.updated<now-keep)return null
       return cleanGear({owned:parse(r.owned),rounds:parse(r.rounds),ammo:r.ammo,grenades:r.grenades,drone:!!r.drone,bombs:r.bombs,armour:r.armour})
     },
-    // Rows [{uid, have}] in one transaction; a row out of shape is skipped. Returns how many were written.
+    // B2236: the number of the identity's last purchase, or ''.
+    bought:uid=>closed||!validUid(uid)?'':getBought.get(uid)?.bought||'',
+    // Rows [{uid, have, bought?}] in one transaction; a row out of shape is skipped. Returns how many were written.
     save(rows,now){
       if(closed)throw Error('gear store closed')
       let n=0
       db.exec('BEGIN IMMEDIATE')
       try{
-        for(const {uid,have} of rows){
+        for(const {uid,have,bought} of rows){
           const g=validUid(uid)&&cleanGear(have)
           if(!g)continue
           put.run(uid,JSON.stringify(g.owned),JSON.stringify(g.rounds),g.ammo,g.grenades,g.drone?1:0,g.bombs,g.armour,now)
+          if(bought)putBought.run(bought,uid)
           n++
         }
         db.exec('COMMIT')
@@ -73,6 +79,9 @@ export function gearStore(path=':memory:',{days=keepDays}={}){
 // reports, so its ammo (more shots than the record's rounds) and kept (a report whose rounds did not go down by the
 // shots seen) flags must be near zero as well; enforcing then cuts a report to the record less the shots seen, not just
 // to the record. Until then the mode is 'shadow' and nothing is refused.
+// B2236: a purchase carries a number of its own (o.id, public/gear.js), kept with the gear it bought. The same number
+// again (its answer was lost with the connection) is not charged again, also after a server restart.
+const validId=id=>typeof id==='string'&&/^[a-z0-9_-]{8,24}$/i.test(id)
 export const modes=['shadow','off']
 export const modeOf=env=>env==='off'?'off':'shadow'
 
@@ -130,6 +139,9 @@ export function gearKeeper(store,{diffLog=throttle(60000)}={}){
       keep(p.uid,g,true)
       return diffs
     },
+    // B2236: the number of this identity's last purchase ('' without one), for the page that missed the answer.
+    bought:uid=>store.bought(uid),
+    again:(uid,id)=>validId(id)&&store.bought(uid)===id,
     // A purchase: {ok, text, cost, state} (state: the purse after the charge, for the tabs) or {ok:false, text}.
     // money is the server purse (server/money.mjs); the price comes only from gear-rules.js purchase.
     buy(c,p,o,now,money){
@@ -139,7 +151,7 @@ export function gearKeeper(store,{diffLog=throttle(60000)}={}){
       const paid=money.adjust(p.uid,-r.cost,now,'cash','bourse','gear')
       if(!paid){counts.short++;return {ok:false,short:true,text:'Raha ei jätku · '+r.cost+' €'}}
       try{
-        store.save([{uid:p.uid,have:r.gear}],now)
+        store.save([{uid:p.uid,have:r.gear,bought:validId(o.id)?o.id:null}],now)
       }catch(e){
         // Not kept, so not handed over: the money goes back.
         counts.refunds++
