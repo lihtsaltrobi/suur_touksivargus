@@ -295,6 +295,10 @@ export const rows=[
    drive:{speed:43.1,mass:945,power:51,pull:.79,drive:'front',grip:.78},
    hull:{size:[1.71,4.07],high:1.402},wheels:[.69,-1.23,1.23,.56],top:[.93,-.9,-.17,1.13,1.75],lamps:{front:[.54,.658,-1.93],rear:[.39,.69,1.91]},door:{half:.802,hinge:-.8,length:1.075,sill:.33,waist:.895,top:1.31,inset:.2},
    voice:['i4'],lives:['flats','small','country'],many:1,paints:[0x7a1f22,0xf1f1ec,0x1f2f52,0x2f4a3c,0xc3c9cf]},
+  {type:'Tammepakk',make:'Merisiga Tammepakk',body:'saloon',price:3800,line:'Miljon kilomeetrit on sissesõit.',
+   drive:{speed:48.6,mass:1390,power:67,pull:.76,drive:'rear',grip:.84},
+   hull:{size:[1.8,5],high:1.446},wheels:[.735,-1.4,1.4,.63],top:[.95,-.94,-.25,1.1,1.7],lamps:{front:[.55,.642,-2.08],rear:[.68,.68,2.46]},door:{half:.85,hinge:-.8,length:1.08,sill:.33,waist:.93,top:1.345,inset:.22},
+   voice:['diesel'],lives:['suburb','flats','small','country'],many:2,paints:[0x16181c,0x1f2f52,0xc3c9cf,0xf1f1ec,0x7a1f22]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
