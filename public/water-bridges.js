@@ -10,7 +10,7 @@ import {overWater,terrain,deck} from './streets.js'
 import {carrier} from './grades.js'
 import {bridgePieces} from './markings-rules.js'
 import {distance} from './shapes.js'
-import {ribbonOf,stations} from './deck-ribbon.js'
+import {ribbonOf,stationing} from './deck-ribbon.js'
 import {strips} from './bridge-strip.js'
 import {onTrack} from './track-way.js' // B2139
 import {late,finish} from './build-steps.js'
@@ -27,7 +27,7 @@ export function* bridging(t,fitted){
     // A hump over water is laid in short pieces, as its road is (streets.js).
     const r=ribbonOf(t,w)
     if(!r)continue
-    const at=stations(t,r,water.lift?1.5:4)
+    const at=yield* stationing(t,r,water.lift?1.5:4)
     // The slab where the deck stands clear of the ground, its top just under the road.
     const gap=(a,b)=>(a.y+b.y)/2-ground((a.x+b.x)/2,(a.z+b.z)/2),deep=(a,b)=>water.over?.3:Math.min(.7,Math.max(.25,gap(a,b)))
     if(late())yield

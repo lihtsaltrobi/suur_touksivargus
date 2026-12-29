@@ -10,6 +10,7 @@ import {carrier,madeFor} from './grades.js'
 import {edges as edgesAt} from './road-joins.js'
 import {look} from './road-surface.js'
 import {deckSteps,PIECE} from './piers.js'
+import {late,finish} from './build-steps.js'
 import {deck,deckAt,laidAt,terrain,kerbs} from './streets.js'
 
 export const RIBBON={gore:3,level:1.3,rim:.3,min:.45,far:160}
@@ -123,7 +124,9 @@ export function cuts(line,piece){
 // Stations with everything the two pieces at each share: {x,z,s, y the road's height, nx,nz sideways, sides [side 1,
 // side -1]: {e the edge's metres from the line, x,z its point, y its height, knee and ky the road's own
 // edge and its height, open: 0 a railing stands there, 1 the wedge to the next deck is filled, 2 inside another carriageway or deck}}. Null for those far from the tile.
-export function stations(t,r,piece){
+export const stations=(t,r,piece)=>r.known?.get(piece)||finish(stationing(t,r,piece))
+// B1982: a station at a time, for the tile build: a long deck's took 5 ms, on a console some 15.
+export function* stationing(t,r,piece){
   const known=(r.known??=new Map()).get(piece)
   if(known)return known
   const list=cuts(r.line,piece),others=ribbons(t).filter(q=>q!==r&&q.box[0]<r.box[1]&&q.box[1]>r.box[0]&&q.box[2]<r.box[3]&&q.box[3]>r.box[2])
@@ -138,7 +141,7 @@ export function stations(t,r,piece){
     }
     return best
   }
-  const out=list.map((p,i)=>{
+  const one=(p,i)=>{
     if(Math.max(Math.abs(p.x-t.x),Math.abs(p.z-t.z))>RIBBON.far)return null
     let a=i?list[i-1]:null,ux=p.ux,uz=p.uz,n=null
     if(a&&i<list.length-1){ux+=a.ux;uz+=a.uz}
@@ -157,8 +160,10 @@ export function stations(t,r,piece){
       }
     }
     return {x:p.x,z:p.z,s:p.s,y,ux,uz,nx:uz*m,nz:-ux*m,sides:[1,-1].map((side,k)=>({side,e:e[k],open:0,gap:Infinity}))}
-  })
+  },out=[]
+  for(let i=0;i<list.length;i++){if(late())yield;out.push(one(list[i],i))}
   for(const p of out)if(p)for(const q of p.sides){
+    if(late())yield
     const at=o=>[p.x+p.nx*q.side*o,p.z+p.nz*q.side*o],[x,z]=at(q.e+.1),level=f=>Math.abs(f(x,z)-p.y)<RIBBON.level
     if(near(x,z).some(o=>!mine.has(o.w)&&beside(o.w.line,x,z).d<o.w.width/2+.15&&level(o.at))||!r.foot&&at20(wide,x,z).some(o=>o!==r&&onRibbon(t,o,x,z,.05)&&level(o.at))){q.open=2;continue}
     if(r.foot){
@@ -194,6 +199,7 @@ export function stations(t,r,piece){
   }
   // Between two stations as well: a narrow road may cross the edge there.
   for(let i=1;i<out.length;i++){
+    if(late())yield
     const a=out[i-1],b=out[i]
     if(a&&b)for(const k of [0,1]){
       const s=k?-1:1,p=a.sides[k],q=b.sides[k],x=(a.x+b.x+a.nx*s*p.e+b.nx*s*q.e)/2,z=(a.z+b.z+a.nz*s*p.e+b.nz*s*q.e)/2,y=(a.y+b.y)/2
@@ -201,6 +207,7 @@ export function stations(t,r,piece){
     }
   }
   for(const p of out)if(p)for(const q of p.sides){
+    if(late())yield
     // The slab follows the road out to its own edge (knee) and slopes to the other deck only in the wedge.
     q.knee=q.e;q.ky=q.open===1?r.at(p.x+p.nx*q.side*q.e,p.z+p.nz*q.side*q.e):0
     if(q.open===1)q.e+=q.gap/2+.1
@@ -210,6 +217,7 @@ export function stations(t,r,piece){
     if(q.open)for(const o of near(q.x,q.z))if(!mine.has(o.w)&&beside(o.w.line,q.x,q.z).d<o.w.width/2+.15){const h=o.at(q.x,q.z);if(h<q.y&&h>p.y-RIBBON.level)q.y=h}
     if(q.open!==1)q.ky=q.y
   }
+  const had=r.known.get(piece);if(had)return had // somebody could not wait
   out.along=list.map(p=>p.s)
   r.known.set(piece,out)
   return out
@@ -224,7 +232,7 @@ export function* deckPlan(t,g){
   const r=ribbonOf(t,g)
   if(!r)return {r:null,at:[],pieces:[],roads:[]} // B1927: a deck of a tile without its ground (drawnDecks())
   if(r.plan)return r.plan
-  const at=stations(t,r,PIECE),here=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
+  const at=yield* stationing(t,r,PIECE),here=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
   const wide=i=>{const a=at[i],b=at[i+1];return a&&b?2*Math.max(...a.sides.map(q=>q.e),...b.sides.map(q=>q.e))-.6:0}
   const all=yield* deckSteps(t,g,(x,z)=>terrain(t,x,z),here,{wide})
   const pieces=all.filter(p=>at[p.i]&&at[p.i+1]);for(const p of pieces){p.a0=at[p.i];p.b0=at[p.i+1]}
