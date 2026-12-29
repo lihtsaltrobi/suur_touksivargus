@@ -6,6 +6,8 @@
 // copy of the car there. A car rolling freely stays on the shared clock, so a row is needed only when it does something
 // the last row did not foretell (stray). Pure, for shared-cars.js, server/msg/cars.mjs, road-art.js and the tests.
 
+import {clean as cleanTalk} from './shared-talk-rules.js'
+
 // REACH: metres round another player within which cars are told to them; LEAD: how far from its leader a car may be.
 export const REACH=230,LEAD=230
 // A driver counts as so many metres nearer than a walker; a new leader has to be so much nearer than the one there is.
@@ -93,7 +95,9 @@ export function unpack(m){
 // not such a message, or from someone whose place (x, z) has no such streets near.
 const whole=(v,lo,hi)=>Number.isInteger(v)&&v>=lo&&v<=hi
 export function clean(m,x,z,now){
-  if(!m||typeof m!=='object'||!Number.isFinite(m.t)||Math.abs(now-m.t)>10000||!Array.isArray(m.g)||!m.g.length||m.g.length>40)return null
+  if(!m||typeof m!=='object'||!Number.isFinite(m.t)||Math.abs(now-m.t)>10000||!Array.isArray(m.g)||!m.g.length&&m.h===undefined||m.g.length>40)return null
+  const h=m.h===undefined?null:cleanTalk(m.h,x,z) // B2136: one who stands talking
+  if(m.h!==undefined&&!h)return null
   const g=[];let rows=0
   for(const tile of m.g){
     if(!Array.isArray(tile)||tile.length!==3)return null
@@ -104,7 +108,7 @@ export function clean(m,x,z,now){
       if(!whole(n[k],0,9999)||!whole(n[k+1],0,1e6)||!whole(n[k+2],-900,900)||!whole(n[k+3],0,150)||!whole(n[k+4],0,7))return null
     g.push([i,j,[...n]])
   }
-  return {t:Math.round(m.t),g}
+  return h?{t:Math.round(m.t),g,h}:{t:Math.round(m.t),g}
 }
 // Whether q hears p's cars: in the city, in p's vehicle or within REACH m and a little of the two.
 export const hears=(p,q)=>q.room==='city'&&p.room==='city'&&(q.seat?.with===p.id||Math.hypot(q.x-p.x,q.z-p.z)<LEAD+REACH)

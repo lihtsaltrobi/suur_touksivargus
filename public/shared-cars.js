@@ -25,6 +25,8 @@ const place=(car,time)=>car.on===false||car.actor.position.y<-50?car.way.spot(ti
 function hear(m){
   if(!city()||m.by===net.id)return
   const q=player(m.by);if(!q)return
+  if(m.h)net.onTalk?.(q,m) // B2136
+  if(!m.g.length)return
   heard.set(m.by,G.elapsed)
   const index=byId(),mine=!p.seat
   for(const row of unpack(m)){

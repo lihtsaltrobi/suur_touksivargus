@@ -4,6 +4,8 @@ import {headingTo} from './facing.js'
 import {stance} from './head-turn-rules.js'
 import {stepNpc} from './npc-motion.js'
 import {speak} from './voice-rules.js'
+import {row,read,behind,TOLD,LOST,EASING,UNSEEN} from './shared-talk-rules.js'
+import {hears} from './shared-cars-rules.js'
 // Street conversations with pedestrians. The rules at the top are pure so node tests can
 // import them. talker() wires them to the city, the camera and two small HUD elements.
 // Conversations are local: other players keep seeing the walker on its shared route.
@@ -141,6 +143,23 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
     held.delete(id)
   }
   const gap=q=>Math.hypot(q.x-p.x,q.z-p.z)
+  // B2136: the others near by hear of who stands here, when it stops, now and then while it does, and when it goes.
+  function tell(id,h,now){
+    if(h.saidUntil===h.until&&(h.until!==Infinity||now-h.said<TOLD))return
+    h.said=now;h.saidUntil=h.until
+    if(net.online&&w.others.some(q=>hears(p,q)))net.send({cars:{t:Math.round(now*1000),g:[],h:row(id,h,h.o.lag(),now)}})
+  }
+  // One who talks with player q: held here as on q's page, brought there at a walk.
+  net.onTalk=(q,m)=>{
+    const now=net.now()/1000,r=read(m.h,m.t/1000),had=held.get(r.id),o=find(r.id)
+    if(had){if(had.by===q.id){had.until=Math.min(had.until,r.until);had.rate=r.rate;had.heard=now}return}
+    if(w.game||now>=r.until||!canTalk(o,reactions)||o.still!=null)return
+    const h={since:r.since,back:r.back,side:r.side,ease:Math.abs(r.side)/WALKON,lag:0,rate:r.rate,until:r.until,last:now,angle:o.actor.rotation.y,by:q.id,face:q,heard:now}
+    // Where its own page has it, a little later or earlier on its way than here.
+    h.late=r.late-o.lag();h.from=now;h.off=behind(h,now)+h.late
+    h.join=gap(o.actor.position)>UNSEEN?0:Math.min(EASING,Math.max(.6,Math.abs(h.off)/WALKON))
+    held.set(r.id,h)
+  }
   // How far off the player may be: further by the way the walker went to get off the road (B2094).
   const roam=h=>away+(h?.side?Math.min(10,Math.abs(h.side)*(h.o?.speed||1.4)):0)
   function nearest(){
@@ -201,7 +220,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
     m.count++;memory.set(o.id,m)
     // A walker that has come too close takes a small step along its route to stand apart.
     const now=net.now()/1000,back=[0,.2,-.2,.4,-.4,.6,-.6,.8,-.8,1,-1].find(k=>gap(o.route(now-k))>=1.4)??0
-    held.set(o.id,{since:now,back,lag:0,rate:.7,until:Infinity,last:now,angle:o.actor.rotation.y})
+    held.set(o.id,{tell:true,since:now,back,lag:0,rate:.7,until:Infinity,last:now,angle:o.actor.rotation.y})
     chat={id:o.id,person,health:stats.health,fall:p.fall,at:clock}
     show(o.id,state)
   }
@@ -239,6 +258,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
         if(w.game||!canTalk(o,reactions)){release(id,h);continue}
         // B2094: of two who walk together and are both held, the first one's stop is the other's too.
         h.leads??=!o.folks||o.still==null
+        if(h.by!==undefined&&now-h.heard>LOST)h.until=Math.min(h.until,now) // B2136
         // While held here, city.js leaves the walker's own pause for players in its way alone.
         o.talking=true
         const walking=now>=h.until,dt1=now-h.last,step=dt1*h.rate
@@ -250,9 +270,10 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
         }
         // B2094: off the road first.
         if(h.side===undefined){h.side=toKerb(o,h.since);if(h.side){h.back=-h.side;h.ease=Math.abs(h.side)/WALKON}}
+        if(h.tell)tell(id,h,now)
         // Paused, the walker falls behind its shared route; afterwards it walks faster
         // (or, a step ahead, slower) along the same route until it is back in step with everyone else.
-        h.lag=walking?h.lag-Math.sign(h.lag)*Math.min(step,Math.abs(h.lag)):now-h.since+h.back*Math.min(1,(now-h.since)/(h.ease||.6))
+        h.lag=walking?h.lag-Math.sign(h.lag)*Math.min(step,Math.abs(h.lag)):behind(h,now)+(h.late||0)-(h.join?h.off*Math.max(0,1-(now-h.from)/h.join):0)
         if(walking&&!h.lag){release(id,h);continue}
         const t=now-h.lag,q=o.route(t),a=o.actor
         const pace=h.t===undefined||!(dt1>0)?0:(t-h.t)/dt1,going=h.side&&!walking&&now-h.since<h.ease

@@ -1,5 +1,7 @@
 // B2094: people who stop to talk on a zebra or out on the road, and the cars that come (road-art.js, talk.js, signals.js,
 // spacing.js). The real tick of the walkers and the cars on a street of its own, as city.js drive() runs it, 30 pictures a second.
+import {clean} from '../public/shared-cars-rules.js'
+import {row,read} from '../public/shared-talk-rules.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
@@ -39,9 +41,9 @@ function street(kind){
 function world(time,kind=1){
   const t=street(kind),tiles=new Map([[0,t]]),me={x:X0,y:.08,z:Z0-40,a:0,speed:0,fall:0,room:'city'},about={walkers:[],cars:[]},obstacles=[],pool=[],fails=[]
   const town={tiles,height:()=>0,street:()=>'Proovi',seen:()=>true},traffic=turns((_,e)=>fails.push(e))
-  const W={t,me,town,time,horns:0,obstacles}
+  const W={t,me,town,time,horns:0,obstacles,net:null,w:null}
   const net={now:()=>W.time*1000,epoch:0},w={p:me,stats:{health:100},net,wanted:0,others:[],prompt:(k,l,f)=>{W.talkTo=f}}
-  share({p:me,w,net,town})
+  W.net=net;W.w=w;W.share=()=>share({p:me,w,net,town});W.share()
   const camera=new T.PerspectiveCamera()
   W.talk=talker({w,town,camera,reactions:new Map(),ui:{}})
   W.step=(n=1)=>{
@@ -76,7 +78,7 @@ function stopped(find,{at=1.5,secs=60,start=1000,side=0,after=60,rule=null,kind=
   while(W.time<when)W.step()
   const company=W.t.walkers.filter(m=>m===o||m.mate===o||o.mate===m)
   const out={W,o,company,least:Infinity,by:'',passed:0,east:0,west:0,came:new Set(),z:[]},x0=o.actor.position.x,was=new Map()
-  W.me.x=o.actor.position.x+1.5;W.me.z=o.actor.position.z;W.alone=!beside // the player is left out, so it is the walker who stops the cars
+  W.me.x=o.actor.position.x+1.5;W.me.z=beside||rule?o.actor.position.z:Z0-12;W.alone=!beside // the player is left out (and in nobody's way: B2136), so it is the walker who stops the cars
   if(rule)rule(W,o);else W.talk.held.set(o.id,{since:W.time,back:0,lag:0,rate:.7,until:W.time+secs,last:W.time,angle:o.actor.rotation.y,...side!==null&&{side}})
   W.each=()=>{
     for(const c of W.t.cars){
@@ -87,12 +89,15 @@ function stopped(find,{at=1.5,secs=60,start=1000,side=0,after=60,rule=null,kind=
         let d=reachTo(c,m.actor.position.x,m.actor.position.z,.25);if(m.shown==='parent')d=Math.min(d,reachTo(c,...pramOf(m),.25))
         if(moving&&d<out.least){out.least=d;out.by=(c.mupo?'MUPO ':'')+c.type+' '+(W.time-when).toFixed(1)+' s '+m.id}
       }
-      const w=was.get(c),s=Math.sign(q.x-x0);if(w&&w!==s&&Math.abs(q.x-x0)<10){out.passed++;if(W.time>when+secs+5)out.later=(out.later||0)+1};was.set(c,s)
+      // One in the middle of the zebra as the talk begins goes on (B2136).
+      const w=was.get(c),s=Math.sign(q.x-x0);if(w&&w!==s&&Math.abs(q.x-x0)<10&&W.time>when+1){out.passed++;if(W.time>when+secs+5)out.later=(out.later||0)+1};was.set(c,s)
       if(Math.abs(q.x-x0)<14&&c.speed<.2)out.came.add(s)
     }
     out.z.push(+o.actor.position.z.toFixed(2))
   }
-  W.step(30*secs);out.during=out.passed;W.step(30*after)
+  W.step(30*secs);out.during=out.passed
+  if(after)W.me.z=Z0-12 // and the player steps off the road
+  W.step(30*after)
   return out
 }
 const ALONE='900,300,5',LEADER='900,300,11',MATE='900,300,26' // one alone, one with a mate, the mate of another
@@ -110,6 +115,44 @@ for(const [name,id,pram] of [['alone',ALONE,false],['with a pram',ALONE,true],['
       assert.ok(r.company.every(m=>m.still===null&&!m.talking),'and nobody is held any more')
     }
   })
+// B2136: two pages of the same street, three pictures of one and three of the other (they share the turns' picture count here). The word
+// goes through what the server lets through; the second player stood in the walker's way before, so it has it later on its way.
+test('B2136: who talks with one player stands in the same place for the other, and the zebra is free again for both',()=>{
+  const A=world(1000),B=world(1000),id='900,300,5',of=W=>W.t.walkers.find(w=>w.id===id),sent=[]
+  const both=n=>{for(;n>0;n-=3)for(const W of [A,B]){W.share();W.step(3)}}
+  A.me.id=1;B.me.id=2;A.net.online=B.net.online=true;B.me.x+=30
+  A.w.others=[B.me];B.w.others=[A.me]
+  A.net.send=m=>{const told=clean(JSON.parse(JSON.stringify(m.cars)),A.me.x,A.me.z,A.time*1000);assert.ok(told);sent.push(told);if(!A.mute)B.net.onTalk(A.me,told)}
+  B.net.send=()=>assert.fail('the second page talks with nobody')
+  both(30)
+  const w=of(A);let when=0
+  for(let k=A.time+10;k<A.time+600&&!when;k+=.05){const q=w.route(k);if(Math.abs(q.z-Z0+1.5)<.1&&ZEBRAS.some(x=>Math.abs(q.x-X0-x)<1.2))when=k}
+  while(A.time<when-25)both(3)
+  for(let k=0;k<60&&of(B).lag()-w.lag()<1.2;k++){const q=of(B).actor.position,a=of(B).actor.rotation.y;B.me.x=q.x-Math.sin(a);B.me.z=q.z-Math.cos(a);both(3)}
+  Object.assign(B.me,{x:of(B).actor.position.x+20,z:Z0-12})
+  while(A.time<when)both(3)
+  const late=of(B).lag()-w.lag();assert.ok(late>.6,'later there: '+late)
+  const apart=()=>Math.hypot(of(A).actor.position.x-of(B).actor.position.x,of(A).actor.position.z-of(B).actor.position.z)
+  A.talk.held.set(id,{tell:true,since:A.time,back:0,lag:0,rate:.7,until:Infinity,last:A.time,angle:0})
+  let least=Infinity,step=0,last={...of(B).actor.position}
+  B.each=()=>{const q=of(B).actor.position;step=Math.max(step,Math.hypot(q.x-last.x,q.z-last.z));last={x:q.x,z:q.z}}
+  both(30*8);assert.ok(apart()<.1,'apart '+apart());assert.ok(B.talk.held.get(id).by===1)
+  assert.ok(!onRoad(of(B).actor.position),'off the road on both');assert.ok(step<.25,'it walks there: '+step)
+  both(30*20);assert.ok(apart()<.1);assert.ok(sent.length<=16,'a word every 2 s: '+sent.length)
+  for(const W of [A,B])assert.ok(W.t.cars.some(c=>c.speed>3),'the traffic goes on')
+  const h=A.talk.held.get(id);h.until=A.time+1;both(30);both(30*60)
+  assert.ok(!A.talk.held.has(id)&&!B.talk.held.has(id),'it goes on, for both')
+  // The other page falls silent: the walker is let go after a while.
+  A.talk.held.set(id,{tell:true,since:A.time,back:0,lag:0,rate:.7,until:Infinity,last:A.time,angle:0})
+  both(60);assert.ok(B.talk.held.has(id));A.mute=true;both(30*50);assert.ok(!B.talk.held.has(id))
+})
+test('B2136: the server passes on only a whole word about a walker near the sender',()=>{
+  const now=1e12,h=[3,1,5,1200,-350,350,20,7,-1],ok={t:now,g:[],h}
+  assert.deepEqual(clean({...ok,x:1},900,300,now),ok)
+  for(const bad of [[],h.slice(1),[...h,1],[3,1,5,-1,0,0,0,7,-1],[3,1,.5,0,0,0,0,7,-1],'x',null])assert.equal(clean({t:now,g:[],h:bad},900,300,now),null)
+  assert.equal(clean(ok,9000,300,now),null);assert.equal(clean({t:now,g:[]},900,300,now),null)
+  assert.deepEqual(read(row('900,300,5',{since:998.8,back:-3.5,side:3.5,rate:.7,until:Infinity},.2,1000),1000),{id:'900,300,5',since:998.8,back:-3.5,side:3.5,late:.2,rate:.7,until:Infinity})
+})
 test('B2094: talk out on the road where no zebra is: the cars wait or go round, and touch nobody',()=>{
   for(const id of [ALONE,LEADER,MATE])for(const at of [-1.5,0,1.5]){
     const r=stopped(who(id),{at,kind:0})
