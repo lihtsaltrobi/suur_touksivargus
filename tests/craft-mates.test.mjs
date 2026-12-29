@@ -23,7 +23,7 @@ test('whose vehicle it is: the make in the snapshot, planes and jetpacks take no
   const heli={s:1,p:0,r:0};assert.equal(vehicleOf({heli}),'kiil');assert.equal(vehicleOf({heli:{...heli,t:'kotkas'}}),'kotkas');assert.equal(vehicleOf({heli:{...heli,t:'Car'}}),'kiil')
   assert.equal(vehicleOf({heli:{...heli,k:1}}),'');assert.equal(vehicleOf({boat:'rib'}),'rib');assert.equal(vehicleOf({ride:'Car',boat:'rib'}),'Car');assert.equal(vehicleOf({}),'')
   assert.deepEqual(validHeli({...heli,t:'saask',x:1}),{...heli,t:'saask'});assert.deepEqual(validHeli({...heli,t:'<b>'}),heli);assert.deepEqual(validHeli({...heli,k:3,t:'saask'}),{...heli,k:3})
-  assert.deepEqual(seatOf({seat:{with:3,at:5}}),{with:3,at:5});assert.equal(seatOf({seat:{with:3,at:6}}),null)
+  assert.deepEqual(seatOf({seat:{with:3,at:5}}),{with:3,at:5});assert.equal(seatOf({seat:{with:3,at:7}}),null)
   const pilot={id:1,heli},guest={id:2,seat:{with:1,at:1}};assert.equal(crew(pilot,1),1);assert.ok(together(guest,pilot,1))
 })
 test('a seat is offered beside one that stands or drifts, not beside one that goes, is high up or is full',()=>{

@@ -77,7 +77,7 @@ One mesh and one draw a car, no texture and no material of its own: a new materi
 
 ## A new kind of car
 
-1. **The row** in `public/car-types.js` (B2127). `type`, `make`, `body` (`saloon`, `estate`, `hatch`, `suv`, `coupe`, `pickup`), `hull` (`size:[width,length]`, `high`), `wheels` (half the track, front axle, rear axle, tyre across) and `drive` (`mass`, `power`, `drive`) must be there; `complete()` works out the rest from them as the cars there are have it. `price` and `line` put it in the shop. No other table has to be touched, the server and the tests read the same rows.
+1. **The row** in `public/car-types.js` (B2127). `type`, `make`, `body` (`saloon`, `estate`, `hatch`, `suv`, `coupe`, `pickup`), `hull` (`size:[width,length]`, `high`), `wheels` (half the track, front axle, rear axle, tyre across) and `drive` (`mass`, `power`, `drive`) must be there; `complete()` works out the rest from them as the cars there are have it. `price` and `line` put it in the shop. `worn` (0 to 1) is for an old and cheap one: that part of them rusts, has an odd door or wing and smokes, the more in the country (B2188, `public/car-wear-rules.js`); where the rust and the odd door are comes from `wheels` and `door` of the row, so look at a worn one if those were changed. No other table has to be touched, the server and the tests read the same rows.
 2. **The model.** Copy `tools/blender/template.py`; in the copy keep the type, a `STYLE` and what the car has of its own:
 
 ```python
