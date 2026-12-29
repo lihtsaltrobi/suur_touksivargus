@@ -4,7 +4,6 @@ import {glyph,pad} from './rumble.js'
 import {forPad,layerMark} from './pad-rules.js'
 import {layerNow} from './pad-extras.js'
 import {forStreet} from './pad-street-rules.js'
-import {stops} from './rail.js'
 import {hairFields,mirror} from './hair.js'
 import {outfitFields,saveOutfit} from './outfit.js'
 import {keepLook} from './season-wear.js'
@@ -262,21 +261,6 @@ export function hud(w,city,plugins){
           b.textContent=text;b.onclick=()=>{if(i===correct)score++;step++;next()};body.append(b)
         })
       }
-    },
-    // The stations. B1889: no ski slopes, no train goes there.
-    train(from,travel,platform){
-      const choices=stops.filter(s=>s!==from)
-      show(from.label,`<div id="train" lang="et">
-        ${platform?'<p><button id="toPlatform">🚆 Mine rongile · sõida päriselt</button></p>':''}
-        <p>Vali sihtjaam · pilet sõltub kaugusest, 1. või 2. klass</p>
-        <div>${choices.map(s=>'<button>'+s.name+'</button>').join('')}</div>
-        <small>Elroni sihtkohad · Mängus on ümberistumised automaatsed</small></div>`)
-      // B1555: the platform first, then the fast travel destinations.
-      if(platform)$('toPlatform').onclick=()=>{panel.close();platform()}
-      $('train').querySelectorAll('button:not(#toPlatform)').forEach((b,i)=>b.onclick=()=>{
-        panel.close()
-        travel(choices[i])
-      })
     },
     // B1453: the record of an information post, which has no door. A door enters at once (prompts.js).
     place(places){

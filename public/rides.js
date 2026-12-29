@@ -9,6 +9,8 @@ import {inside,distance as lineDistance,solid} from './city.js'
 import {crates} from './errand-rules.js'
 import {crimes} from './chase.js'
 import {arrival} from './rail.js'
+import {stationWindow} from './station-window.js'
+import {span,realTime} from './coach-rules.js'
 import {fare,between,classes} from './train-fare-rules.js'
 import {offRoad,roadPitch,pressed} from './motion.js'
 import {roadRoll} from './ground-contact-rules.js'
@@ -41,7 +43,7 @@ import {price} from './policy.js'
 import {turnedSamples} from './pieces.js'
 import {patience} from './patient-rules.js'
 import {isWebGPU} from './renderer-rules.js'
-import {G,onFrame,onEvent,onSetup,scene,renderer,ask,onPrompt,p,w,net,town,outside,camera,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
+import {G,onFrame,onEvent,onSetup,testApi,scene,renderer,ask,onPrompt,p,w,net,town,outside,camera,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
 import {close as nearOnes} from './near-ones.js' // B1982
 import {nearby} from './shoulder.js'
 import {stays,stoodAt} from './parked-rules.js'
@@ -70,7 +72,7 @@ import {exitSpot} from './exit-rules.js'
 import {charged,drain,power,label,LOW,isCar,hasBattery} from './battery-rules.js'
 import {body} from './car-bodies.js'
 import {riderHurt} from './crash-rules.js'
-import {isTrain} from './trainride-rules.js'
+import {isTrain,trainSets} from './trainride-rules.js'
 import {stopExit} from './busride-rules.js'
 import {deckOf,onBoard} from './ferry-rules.js'
 import {damage} from './wounds.js'
@@ -367,10 +369,10 @@ export function dismount(crash=false,water=false){
   net.change({['ride:'+G.rideId]:v},leave,()=>{sinking=false;if(drop){falling.delete(v.id);drop=null}toast('Praegu ei saa väljuda · proovi uuesti')})
 }
 onDismount(dismount)
-// The train to any station (ui.train lists them). B1889: the slopes are reached by road or their local bus (ski-access.js).
+// The train to any station (station-window.js lists them). B1889: the slopes are reached by road or their local bus (ski-access.js).
 export function travel(stop){
   releaseMouse()
-  ui.train(stop,dest=>{
+  stationWindow(stop,{now:()=>town.transit.clock(),routes:town.transit.network.routes,standing:()=>{const v=waiting(stop);return v&&{r:v.r,i:v.next-1}},go:(r,i,q)=>toPlatform(stop,r,i,q),travel:dest=>{
     if(!ready(stop))return
     // B1502: a ticket by the distance, 2nd or 1st class.
     const metres=between(stop,dest)
@@ -380,19 +382,20 @@ export function travel(stop){
         if(stats.money<price)return toast('Piletiks ei jätku raha')
         stats.money-=price;go(stop,dest,name+' · €'+price+(cls===1?' · istud laua taga':' · seisad vagunis'))
       },stats.money<price]}),{here:true})
-  },()=>platform(stop))
+  }})
 }
-// B1555: beside the door of a Vikerrong standing at this station, on its platform side, to board it (trainride.js).
-function platform(stop){
-  if(!ready(stop))return
-  const v=town.transit.live.filter(v=>isTrain(v.kind)&&v.wait>2&&Math.hypot(v.boxes[0].x-stop.x,v.boxes[0].z-stop.z)<500)
+// B1555: a Vikerrong standing at this station.
+const waiting=stop=>town.transit.live.filter(v=>isTrain(v.kind)&&v.wait>2&&v.next<v.r.stops.length&&v.r.names?.[v.next-1]===stop.label&&Math.hypot(v.boxes[0].x-stop.x,v.boxes[0].z-stop.z)<500)
     .sort((a,b)=>Math.hypot(a.boxes[0].x-stop.x,a.boxes[0].z-stop.z)-Math.hypot(b.boxes[0].x-stop.x,b.boxes[0].z-stop.z))[0]
-  if(!v)return toast('Praegu ei seisa perroonil ühtegi rongi · proovi hetke pärast uuesti')
-  // B1840: by a door that is at the platform.
-  const {x,z}=stopExit(v.r,v.next-1,v.k.sections*(v.k.length+.4),0),b=v.boxes.slice(0,v.k.sections).reduce((m,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(m.x-x,m.z-z)?b:m),side=v.r.sides?.[v.next-1]??1
-  w.warp(x,z,Math.atan2(side*Math.cos(b.a),-side*Math.sin(b.a)))
+// B2160: to the platform where line r stops, beside the door nearest its middle that is at the platform (B1840), facing the
+// track: a halt has one by each. q: the train that comes (station-rules.js), when it does not stand there yet.
+function toPlatform(stop,r,i,q){
+  if(!ready(stop))return
+  const now=town.transit.clock(),{x,z,a}=stopExit(r,i,trainSets[r.mode].length,0),side=r.sides?.[i]??1
+  w.warp(x,z,a+side*Math.PI/2)
   p.y=floor(p.x,p.z)+.13;G.grounded=true;G.vy=0;net.update()
-  toast('Perroonil · '+v.r.ref+' → '+v.r.to+' · E läheb rongile')
+  const left=q?q.at-now:0
+  toast(left>1?r.ref+' → '+r.to+' tuleb siia '+(left<60?'kohe':span(left)+' pärast')+' · kell '+realTime(q.leaves):'Perroonil · '+r.ref+' → '+r.to+' · E läheb rongile')
 }
 const ready=stop=>!(down()||G.rescue||p.ride||p.seat||p.carry||w.game||distance(stop)>5)
 function go(stop,dest,ticket=''){
@@ -694,4 +697,5 @@ onPrompt(200,()=>[...blocks.values()].some(o=>distance(o.position)<2.7)&&ask('F'
 // A crashed vehicle and a car taken out of the traffic, as other clients report them.
 onEvent(110,e=>{if(!w.game&&e.wreck)wreck.burst(e.wreck,p,G.elapsed)})
 onEvent(130,(e,by)=>{if(typeof e.stolen==='string'){town.steal(e.stolen);if(!w.game)acts.theft(by,e.stolen,G.elapsed)}})
+testApi({station:{open:travel}})
 onFrame(200,()=>objects())

@@ -68,10 +68,11 @@ export const shelterAt=d=>Math.min(d.u1-3.4,Math.max(4.6,(d.u1-d.u0)/4))
 // (track, street, house) is within r metres of a point. line: {h,k} the bed's height along u.
 // far: DEEP behind the stop, or less where another track runs behind the platform (an island between two tracks): then it
 // has a safety line on that side too, and ends where there is no room for people between the two. doors: a station house's
-// doors {u,v,w} right behind it, each with a flight of its own.
+// doors {u,v,w} right behind it, each with a flight of its own. B2160: stop.deep instead of DEEP for an island as wide as
+// the room between its two tracks, so the trains of both stand at its edges.
 export function plan(stop,L,rails,line,free,doors=[]){
-  const {x,z,a}=stop,n=Math.round(L/STEP),local=rails.map(l=>l.map(([X,Z])=>toLocal(stop,X,Z))),behind=(u,v0)=>{
-    let v=DEEP+EDGE
+  const {x,z,a,deep=DEEP}=stop,n=Math.round(L/STEP),local=rails.map(l=>l.map(([X,Z])=>toLocal(stop,X,Z))),behind=(u,v0)=>{
+    let v=deep+EDGE
     for(const l of local)for(let k=1;k<l.length;k++){const n=l[k-1],m=l[k],p=n[0],q=n[1],r=m[0],s=m[1];if((p-u)*(r-u)<=0&&p!==r){const w=q+(s-q)*(u-p)/(r-p);if(w>v0&&w<v)v=w}}
     return v-EDGE
   }
@@ -84,7 +85,7 @@ export function plan(stop,L,rails,line,free,doors=[]){
   }
   let from=n>>1,to=from;while(from>0&&far[from-1]-near[from-1]>=NARROW)from--;while(to<n&&far[to+1]-near[to+1]>=NARROW)to++
   const u0=-L/2+L*from/n,u1=-L/2+L*to/n;near=near.slice(from,to+1);far=far.slice(from,to+1)
-  const deck={id:stop.name,x,z,a,u0,u1,h:+(line.h+drop).toFixed(3),k:+line.k.toFixed(5),near,far,ramps:[],stairs:[],sides:far.some(v=>v<DEEP)?[-1,1]:[-1]}
+  const deck={id:stop.name,x,z,a,u0,u1,h:+(line.h+drop).toFixed(3),k:+line.k.toFixed(5),near,far,ramps:[],stairs:[],sides:far.some(v=>v<deep)?[-1,1]:[-1]}
   const clear=(u0,u1,v0,v1)=>{for(let u=u0;u<=u1+1e-6;u+=Math.min(1,(u1-u0)/2))for(let v=v0;v<=v1+1e-6;v+=(v1-v0)/2)if(!free(...toWorld(stop,u,v)))return false;return true}
   for(const s of [-1,1]){
     // The longest and widest ramp that fits; no ramp steeper than 1:8, else steps down the end.
@@ -97,10 +98,10 @@ export function plan(stop,L,rails,line,free,doors=[]){
   }
   // Stairs down the back: one either side of the shelter (rail.js station()), the nearest free place to a quarter's way.
   const shelter=shelterAt(deck)
-  for(const q of doors)deck.stairs.push({u0:q.u-q.w/2,u1:q.u+q.w/2,v0:DEEP,v1:q.v,su:0,sv:1})
+  for(const q of doors)deck.stairs.push({u0:q.u-q.w/2,u1:q.u+q.w/2,v0:deep,v1:q.v,su:0,sv:1})
   for(const s of L>=36?[-1,1]:[-1])for(const at of [0,3,-3,6,-6,9,-9,12,-12].map(d=>s*L/4+(s>0?9:0)+d)){
-    const r={u0:at-STAIR.w/2,u1:at+STAIR.w/2,v0:DEEP,v1:DEEP+STAIR.d,su:0,sv:1}
-    if(r.u0<u0+2.2||r.u1>u1-2.2||far.some((v,i)=>v<DEEP&&u0+(u1-u0)*i/(far.length-1)>r.u0-2&&u0+(u1-u0)*i/(far.length-1)<r.u1+2)||r.u1>shelter-3.6&&r.u0<shelter+3.6||deck.stairs.some(q=>q.sv&&Math.abs((q.u0+q.u1)/2-at)<8))continue
+    const r={u0:at-STAIR.w/2,u1:at+STAIR.w/2,v0:deep,v1:deep+STAIR.d,su:0,sv:1}
+    if(r.u0<u0+2.2||r.u1>u1-2.2||far.some((v,i)=>v<deep&&u0+(u1-u0)*i/(far.length-1)>r.u0-2&&u0+(u1-u0)*i/(far.length-1)<r.u1+2)||r.u1>shelter-3.6&&r.u0<shelter+3.6||deck.stairs.some(q=>q.sv&&Math.abs((q.u0+q.u1)/2-at)<8))continue
     if(clear(r.u0,r.u1,r.v0+.4,r.v1+.5)){deck.stairs.push(r);break}
   }
   return deck
@@ -132,6 +133,8 @@ export function yard(id,frame,line,u0,u1,v0,v1){
 // In the game: the decks with their heights over the game's zero.
 // Without an elevation grid (datum null) the ground is level at 0 and so is the platform.
 export const decksOf=(list,datum)=>(list||[]).map(d=>datum===null?{...d,y:drop,k:0}:{...d,y:d.h-datum})
+// B2160: a platform's plane {h,k} along another frame beside it: the two platforms of a halt lie on one, so do their tracks.
+export function planeIn(from,line,to){const [u]=toLocal(from,to.x,to.z);return {h:line.h+line.k*u,k:line.k*Math.cos(from.a-to.a)}}
 export const topAt=(d,u)=>d.y+d.k*u
 export const groundAt=(d,u)=>topAt(d,u)-drop
 const along=(d,list,u)=>{const f=Math.max(0,Math.min(1,(u-d.u0)/(d.u1-d.u0)))*(list.length-1),i=Math.min(list.length-2,Math.floor(f));return list[i]+(list[i+1]-list[i])*(f-i)}

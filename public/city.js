@@ -9,7 +9,7 @@ import {trafficObstacles} from './spacing.js'
 import {throngs} from './throng.js'
 import {jams} from './jams.js'
 import {ALL,LOOKING,REST,turns} from './traffic-turns.js' // B1674
-import {nearby,stops,platform} from './rail.js'
+import {nearby,stops,second,platform} from './rail.js'
 import {decksOf} from './platform-rules.js'
 import {fineGround,terrain,laidAt,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
 import {begin,late} from './build-steps.js'
@@ -141,7 +141,7 @@ export function dropped(tile,b,streets,asPark=false){
   // B1613: and Eesti Rahva Muuseum, which the archives miss (a multipolygon in OSM), on its own outline (erm.js).
   if(ermLot(line))return 'käsitsi tehtud mudel on peal'
   // Replace overlapping footprints with the station, including on adjacent tiles.
-  if(stops.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9)))return 'jaam on peal'
+  if([stops,second].some(l=>l.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9))))return 'jaam on peal'
   // Hand-built models stand in for the generic blocks around Balti jaam.
   if(excluded(line)||replaced(line)||ritaLot(line)||puhvetLot(line)||jogevaLot(line)||kaarealuneLot(line)||stadiumLot(line)||vargamaeLot(line)||vabaohuLot(line))return 'käsitsi tehtud mudel on peal' // B1083: and the bus station, B1402: Rita pood, B1403: Puhvet, B1431: Jõgeva, B1488: the kaarealune, B1508: Lilleküla stadium's stands, B1801: Vargamäe
   if(tile.marks?.length&&replaces(tile.marks,line))return 'landmarks.json joonistab selle' // B1414: landmark.js draws it from landmarks.json

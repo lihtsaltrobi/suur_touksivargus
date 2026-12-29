@@ -375,7 +375,8 @@ const approach=async page=>{
 }
 const board=async(page,stop)=>{
   await page.keyboard.press('e')
-  await page.locator('#train').getByText(stop.name,{exact:true}).click()
+  await page.locator('#jaam [data-tab=linnad]').click()
+  await page.locator('#jaam').getByText(stop.label,{exact:true}).click()
   await page.waitForFunction(s=>test.w.distance(s)<3&&test.town.tiles.size===9&&
     test.town.current(s.x,s.z)?.ways.length&&document.querySelector('#prompt').textContent.includes(s.label),stop)
 }
@@ -384,10 +385,10 @@ await approach(a)
 await a.waitForFunction(()=>test.w.outside.getObjectsByProperty('name','balti-train').length>=3)
 assert.equal(await a.evaluate(()=>test.w.outside.getObjectsByProperty('name','station-chat').length),4)
 await a.keyboard.press('e')
-await a.locator('#train button').first().waitFor()
-assert.equal(await a.locator('#train>div:first-of-type button').count(),stops.length-1)
+await a.locator('#jaam [data-tab=linnad]').click()
+assert.equal(await a.locator('#jaam .win-row').count(),stops.filter(s=>!s.halt).length-1)
 await a.keyboard.press('Escape')
-await a.waitForFunction(()=>!document.querySelector('#panel').open)
+await a.waitForFunction(()=>!document.querySelector('#jaam')?.open)
 assert.ok(await a.evaluate(s=>test.w.distance(s)<4,tallinn))
 await board(a,tartu)
 await b.waitForFunction(s=>test.w.distance(s,test.w.others[0])<3,tartu)

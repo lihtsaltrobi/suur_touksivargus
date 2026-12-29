@@ -2,7 +2,7 @@ import {group,box,sign,white} from './art.js'
 import {replaced as modelled} from './jogeva-rules.js'
 import {replaced as tartuJaam} from './tartu-jaam-rules.js'
 
-export {stops,nearby} from './rail-stops.js'
+export {stops,second,nearby} from './rail-stops.js'
 import {stops,second} from './rail-stops.js'
 import {topAt,nearAt,farAt,shelterAt,DEEP} from './platform-rules.js'
 import {platforms} from './platform-art.js'
@@ -23,7 +23,7 @@ function standing(t,stop,solid){
   const {x,z,label,a}=stop,deck=stop!==stops[0]&&t.decks?.find(d=>d.id===stop.name),y=deck?topAt(deck,0):t.height(x,z),g=group(t.g,x,y,z,a)
   if(deck){platforms(t,[deck]);station(t,g,stop,deck,solid)}
   sign(g,label,0,3.97,-2.14,4.1,.78,'#172233','#fff',true)
-  if(!second.includes(stop))sign(g,'RONG',0,4.65,-2.14,2.27,.64,'#ff681e','#172233',true) // B1875: fast travel is at the first platform
+  if(stop.halt||!second.includes(stop))sign(g,'RONG',0,4.65,-2.14,2.27,.64,'#ff681e','#172233',true) // B1875: fast travel is at the first platform; B2160: at a halt at both
 }
 
 // A shelter with the station name, name boards at both platform ends and, where OSM maps a
@@ -31,7 +31,8 @@ function standing(t,stop,solid){
 function station(t,g,{x,z,a,label},deck,solid){
   const L=deck.u1-deck.u0,sx=shelterAt(deck),glass=0x9fc6d8,frame=0x3c4a57,up=u=>deck.k*u,y=topAt(deck,sx)
   // B1813: on an island between two tracks all of it stands further in.
-  const back=u=>Math.min(...[-3,0,3].map(d=>farAt(deck,u+d)))-DEEP,by=back(sx)
+  // B2160: on a broad one between two tracks it stands in the middle, with room on both sides.
+  const back=u=>{const v=Math.min(...[-3,0,3].map(d=>farAt(deck,u+d)))-DEEP;return v>0?v/2:v},by=back(sx)
   const wide=Math.min(...[-3,0,3].map(d=>farAt(deck,sx+d)-nearAt(deck,sx+d)))>=2.6 // else no room for it
   const shelter=group(wide?g:group(t.g).removeFromParent(),sx,up(sx),by)
   shelter.name='station-shelter'
@@ -60,7 +61,7 @@ function station(t,g,{x,z,a,label},deck,solid){
   const c=Math.cos(a),s=Math.sin(a)
   if(wide)t.solids.push(solid(x+sx*c+(1.85+by)*s,z-sx*s+(1.85+by)*c,6.2,.3,y+2.6,a))
   for(const u of [deck.u0+1,deck.u1-1]){
-    const v=1.6+farAt(deck,u)-DEEP
+    const v=1.6+back(u)
     box(g,frame,u,1.3+up(u),v,.12,2.6,.12)
     sign(g,label,u,2.9+up(u),v,2.8,.6,'#172233','#fff',true).name='station-board'
   }

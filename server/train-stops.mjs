@@ -56,7 +56,7 @@ export function measure(r,i,s,d=deckAt(s)){
   for(const z of c.doorsAt){const [u,v]=at(r.sides[i]*bodyHalf,z),w=Math.max(d.u0,Math.min(d.u1,u));away=Math.min(away,Math.hypot(u-w,Math.max(0,nearAt(d,w)-v,v-farAt(d,w))))}
   return {doors,at:doors.filter(g=>g!==null&&g<.3).length,least,right,away}
 }
-// Pairs of trains standing on one platform track at the same time: [{station, a, b, seconds}], each pair once an hour.
+// Pairs of trains standing on one platform track at the same time: [{station, a, b, seconds}], each pair once in the time after which both come again.
 export function meetings(routes){
   const list=[],hold=[]
   for(const r of routes)r.stops.forEach((d,i)=>{
@@ -65,7 +65,7 @@ export function meetings(routes){
   })
   hold.forEach((p,i)=>{for(const q of hold.slice(i+1)){
     if(p.r===q.r||p.name!==q.name||Math.hypot(p.x-q.x,p.z-q.z)>45||Math.abs((p.x-q.x)*side(p)[0]+(p.z-q.z)*side(p)[1])>2)continue
-    const H=p.r.headway,shift=((q.from-p.from)%H+H)%H,a=Math.min(p.to-p.from,shift+q.to-q.from)-shift,b=shift+q.to-q.from-H,s=Math.max(a,Math.min(b,p.to-p.from))
+    const H=Math.min(p.r.headway,q.r.headway),shift=((q.from-p.from)%H+H)%H,a=Math.min(p.to-p.from,shift+q.to-q.from)-shift,b=shift+q.to-q.from-H,s=Math.max(a,Math.min(b,p.to-p.from))
     if(s>0)list.push({station:p.name,a:p.r.ref+' → '+p.r.to,b:q.r.ref+' → '+q.r.to,seconds:Math.round(s)})
   }})
   return list

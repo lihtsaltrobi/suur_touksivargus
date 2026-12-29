@@ -108,22 +108,28 @@ onKey(15.5,e=>{
   return true
 })
 // A train standing at its station: board by any of its cars. Before the bus prompt (60) and the station menu (130).
+let ended=null
 onPrompt(59,()=>{
+  ended=null
   if(p.carry||G.passenger)return
-  let ended=null
   for(const v of town.transit.live){
     // B1558: a train at the end of its line stands there for its layover with the doors shut: say so.
-    const end=v.state==='end'
+    // B2160: nor does anybody get on at its last station.
+    const end=v.state==='end'||v.next>=v.r.stops.length
     if(!isTrain(v.kind)||(!end&&v.wait<=1)||Math.abs(v.y+F-.5-p.y)>1.6)continue
     for(const b of v.boxes.slice(0,v.k.sections)){
       const dx=p.x-b.x,dz=p.z-b.z,s=Math.sin(b.a),c=Math.cos(b.a),along=-dx*s-dz*c,across=dx*c-dz*s
-      if(Math.abs(along)<v.k.length/2&&Math.abs(across)<4.2){
+      // B2160: between two cars as well, which is where the middle of a train stops, by the station's own spot.
+      if(Math.abs(along)<v.k.length/2+.6&&Math.abs(across)<4.2){
         if(!end)return ask('E','Rongile · '+v.r.ref+' → '+v.r.to,()=>board(v))
         ended??=v
       }
     }
   }
-  if(ended)return ask('E','Rong lõpetas sõidu · ei sõida edasi',()=>toast(ended.r.to+' on selle rongi lõpp-peatus, uksed jäävad kinni ja rong läheb depoosse. Oota perroonil järgmist rongi või vali jaama postil (E) „Mine rongile“.'))
+})
+// B2160: after the station's menu, which such a train must not keep from whoever came with it.
+onPrompt(130.3,()=>{
+  if(ended)return ask('E','Rong lõpetas sõidu · ei sõida edasi',()=>toast(ended.r.to+' on selle rongi lõpp-peatus, uksed jäävad kinni ja rong läheb depoosse. Järgmised rongid näitab jaama aken (E).'))
 })
 // Out through an open door: walking against it while the train stands at a station.
 onPrompt(48,()=>{

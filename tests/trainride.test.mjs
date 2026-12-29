@@ -8,7 +8,6 @@ import {trainSets,trainCabin,openAt,car,carAt,boardSeat,seatEye,atDoor,doorStep,
 import {cabin,clamp,step,toWorld,validStand,freeSeat,doorway} from '../public/buswalk-rules.js'
 import {leave,stopExit} from '../public/busride-rules.js'
 import {lines,timetable,point,trip} from '../public/transit.js'
-import {stops as stations} from '../public/rail-stops.js'
 
 const json=JSON.parse(readFileSync(new URL('../server/trains.json',import.meta.url)))
 const routes=lines(json.routes)
@@ -89,7 +88,7 @@ test('the Vikerrong lines call at the stations in order, stand on rails at both 
     assert.ok(r.sides.length===r.stops.length&&r.sides.every(s=>s===1||s===-1))
     // Each stop has the middle of the train by its station.
     r.names.forEach((name,i)=>{
-      const s=stations.find(s=>s.label===name),q=point(r,r.stops[i]-set.length/2)
+      const s=platformOf(r,i),q=point(r,r.stops[i]-set.length/2)
       assert.ok(s&&Math.hypot(q.x-s.x,q.z-s.z)<60,r.ref+' '+name)
       // Stepping out at a station lands on its platform side.
       const e=stopExit(r,i,set.length,0);assert.ok(Math.hypot(e.x-q.x,e.z-q.z)>2.5)
@@ -103,7 +102,7 @@ test('the Vikerrong lines call at the stations in order, stand on rails at both 
   assert.ok(Math.abs(timetable(tartu).arrive.at(-1)/60-100)<25)
 })
 test('B1840: every train stops at the platform with its doors to it, over the rails all the way, one train a track',()=>{
-  let short=0
+  const short=new Set()
   for(const r of routes){
     const way=continuity(r)
     r.names.forEach((name,i)=>{
@@ -115,9 +114,9 @@ test('B1840: every train stops at the platform with its doors to it, over the ra
       // At a short platform only the doors at it open, for the people there and for you.
       const open=r.doors?.[i]
       assert.deepEqual(open??null,q.at<n?q.doors.flatMap((g,k)=>g===null?[]:[k]):null,what)
-      assert.equal(doorsAt(r,i).length,q.at);assert.equal(openAt(cabin(r.mode),r,i).doorsAt.length,q.at);if(open)short++
+      assert.equal(doorsAt(r,i).length,q.at);assert.equal(openAt(cabin(r.mode),r,i).doorsAt.length,q.at);if(open)short.add(name)
       const e=stopExit(r,i,trainSets[r.mode].length,0);assert.ok(doorsAt(r,i).some(d=>Math.hypot(d.x-e.x,d.z-e.z)<1.4),what+' out by an open door')
     })
   }
-  assert.equal(short,6);assert.deepEqual(meetings(routes),[])
+  assert.deepEqual([...short].sort(),['Jaanika','Koidula','Kulli','Lahinguvälja','Mustjõe','Padula','Paldiski','Parila','Rapla','Vesse']);assert.deepEqual(meetings(routes),[])
 })

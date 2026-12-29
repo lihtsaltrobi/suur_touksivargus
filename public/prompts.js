@@ -1,6 +1,6 @@
 // The E/F prompts the player sees in the city, and graffiti.
 import {local,barber} from './city.js'
-import {nearby} from './rail.js'
+import {platformNear} from './rail-stops.js'
 import {nearby as wallsBy} from './shoulder.js'
 import {DRINKS,drinkUntil} from './boost.js'
 import {price} from './policy.js'
@@ -49,7 +49,7 @@ onPrompt(120,()=>{
   })
 })
 onPrompt(130,()=>{
-  const stop=nearby(p.x,p.z,5)
+  const stop=platformNear(p.x,p.z,5)
   if(stop&&G.grounded&&!G.rescue)return ask('E','Rong · '+stop.label,()=>travel(stop))
 })
 // B910: Lokilind on street level of Toompuiestee 35; a new style costs the fee once.

@@ -5,10 +5,11 @@ import {halt} from '../public/smuggle-rules.js'
 import {prepare,surface} from '../public/grades.js'
 import {doors,world as houseWorld} from '../public/tartu-jaam-rules.js'
 import {gridHeight} from './rail-defaults.mjs'
-import {reach,plan,fit,yard,baltiDecks,platforms,toWorld,toLocal,jaam,RAMP,DEEP} from '../public/platform-rules.js'
+import {reach,plan,fit,yard,planeIn,baltiDecks,platforms,toWorld,toLocal,jaam,RAMP,DEEP} from '../public/platform-rules.js'
 
 // B1612's waiting room opens .9 m behind the platform.
 const tartuDoor=s=>{const d=doors.find(d=>d.id==='platform'),[u,v]=toLocal(s,...houseWorld(d.u,d.v));return {u,v,w:d.w+.4}}
+const PAIR=165
 const size=300,key=(x,z)=>Math.round(x/size)+','+Math.round(z/size)
 export const stations=[...stops.slice(1),halt,...second]
 const near=([x,z],[u,v],[p,q])=>{const dx=p-u,dz=q-v,f=Math.max(0,Math.min(1,((x-u)*dx+(z-v)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-u-f*dx,z-v-f*dz)}
@@ -35,16 +36,19 @@ export function platformTiles({grid,rails,ways,blocks,graded,mapped}){
     return out
   }
   const flat=async points=>points.map(([u])=>[u,0]) // no elevation: a level one, for the client that has none either
+  // B2160: the two platforms of a halt lie on one plane when they stand across the tracks from each other, or nearly end to
+  // end: each evens the ground and the tracks round it, the other's too.
+  const pair=s=>s.halt?stations.filter(q=>q.halt&&q.label===s.label&&Math.hypot(q.x-s.x,q.z-s.z)<PAIR):[s]
   async function station(s,beds){
-    const I=Math.round(s.x/size),J=Math.round(s.z/size),info=mapped(s.name),L=reach(rails(I,J),s,s.long||info?.platform||16),end=L/2+RAMP
-    const list=[];for(let u=-end;u<=end;u+=2)list.push([u,...toWorld(s,u,-3.6)])
-    const line=fit(await beds(list)),around=[];for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)around.push([I+i,J+j])
+    const I=Math.round(s.x/size),J=Math.round(s.z/size),info=mapped(s.name),L=reach(rails(I,J),s,s.long||info?.platform||16),end=L/2+RAMP,both=pair(s),first=both[0]
+    const list=[];for(const q of both){const e=q===s?end:(q.long||16)/2+RAMP;for(let u=-e;u<=e;u+=2){const at=toWorld(q,u,-3.6);list.push([q===first?u:toLocal(first,...at)[0],...at])}}
+    const fitted=fit(await beds(list)),line=s===first?fitted:planeIn(first,fitted,s),around=[];for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)around.push([I+i,J+j])
     const close=l=>l.some(([x,z])=>Math.hypot(x-s.x,z-s.z)<200),tracks=around.flatMap(q=>rails(...q)),streets=(await Promise.all(around.map(q=>ways(...q)))).flat().filter(w=>w.width>=3&&!w.bridge&&close(w.line))
     // The houses the platform does not make way for (city.js dropped(): those within 9 m of the stop go), and the station's own.
     const houses=[...(await Promise.all(around.map(q=>blocks(...q)))).flat().filter(b=>close(b.line)&&!inside(b.line,s.x,s.z)&&!b.line.some((p,k)=>k&&near([s.x,s.z],b.line[k-1],p)<9)).map(b=>b.line),...info?.house?[info.house.line]:[]]
     const free=(x,z)=>!tracks.some(l=>l.some((p,k)=>k&&near([x,z],l[k-1],p)<1.75))&&!streets.some(w=>w.line.some((p,k)=>k&&near([x,z],w.line[k-1],p)<w.width/2+.4))&&
       !houses.some(l=>inside(l,x,z)||l.some((p,k)=>k&&near([x,z],l[k-1],p)<.6))
-    return {decks:[plan(s,L,tracks,line,free,s.name==='Tartu'?[tartuDoor(s)]:[])],yards:[yard(s.name,s,line,-end-1,end+1,-5.6,DEEP+1.6)]}
+    return {decks:[plan(s,L,tracks,line,free,s.name==='Tartu'?[tartuDoor(s)]:[])],yards:[yard(s.name,s,line,-end-1,end+1,-5.6,s.deep?s.deep+3.6:DEEP+1.6)]}
   }
   async function balti(beds){
     const list=[];for(let u=-110;u<=46;u+=4)for(const [,,v0,v1] of platforms.slice(0,5))list.push([u,...toWorld(jaam,u,(v0+v1)/2-5)])

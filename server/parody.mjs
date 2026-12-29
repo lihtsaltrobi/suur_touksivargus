@@ -403,6 +403,30 @@ Jazziklubi Philly Joe's > Džässiklubi Villi Juss
 Veinibaar Paar Veini > Veinibaar Laar Veini
 Original Sokos Hotel Viru Karaokebaar > Karaoke Hölsinki
 Coco Loco Karaoke Baar > Karaoke Kokko-Lokko
+Mati Maja Pubi > Kati Kaja Pubi
+Tondi Resto > Kondi Resto
+La Cucina Restoran & Pizzeria > Kukeköök ja Pitsakoda
+MuSu resto > SuMu resto
+Robert's Coffee kohvikud > Roberti Kohvitass
+T1 keskus > Ratta keskus
+Kiirtoidurestoran Freya Foodbar Ülemiste > Aeglase Toidu Baar
+Kohvik Kringel > Kohvik Pringel
+Nõmme jaamarestoran Elsa > Nõmme jaamarestoran Kelsa
+Restoran "100" > Restoran "99"
+Kohvik Grenka > Kohvik Krõbeleib
+Snoob Resto > Snuub Resto
+Restoran Mimosa > Restoran Limoosa
+Nõmme turg > Nõmme kurg
+Hessnery Hotell > Kassneri Hotell
+Kreutzwald Hotel Tallinn > Kalevipoja Kämping
+Hestia Hotel Susi > Hotell Hunt
+Dunten Hotell > Tundeni Hotell
+Hotel Marta 8 > Hotell Marta 9
+Saunapunkti puhke- ja saunamajad > Vihapunkti saunamajad
+Nepi Hotell > Näpi Hotell
+Vanamõisa Karavanipark > Vanamõisa Kaamelipark
+Centennial Nexus Hotel Tallinn > Sajandi Sõlme Hotell
+Tallinn Apartment Hotel > Tallinna Korteri Võõrastemaja
 `
 const names=new Map(lines.trim().split('\n').map(l=>l.split(' > ')))
 const spares=['Sprotisahver','Sõõrikusaar','Kilukarbi Kohvik','Kringliklubi','Räimeraudtee']

@@ -37,7 +37,7 @@ const weekend={day:h=>h<11?.75:1,commute:()=>.65,mall:()=>1.15,market:()=>1.1,ol
 export const weekendDay=day=>day===6||day===7
 
 // ---- Where. The busy places of the map: the hitchhiker's real destinations (hitch-rules.js) that are shopping
-// centres, squares and stations, the other big shopping centres and markets, and every railway station (rail-stops.js).
+// centres, squares and stations, the other big shopping centres and markets, and every railway station (rail-stops.js; not the halts, B2160).
 // Game metres. extra: the walkers a stretch gains within r m of it, fading out over `fade` m more; hours: its curve.
 export const kinds={
   mall:{extra:1,r:160,fade:140,hours:'mall'},
@@ -56,7 +56,7 @@ const more=[
 export const centres=[
   ...named.filter(q=>roles[q.name]).map(q=>({name:q.name,kind:roles[q.name],x:q.x,z:q.z})),
   ...more.map(([name,kind,lon,lat])=>{const [x,z]=project([lon,lat]);return {name,kind,x,z}}),
-  ...stations.map(s=>({name:s.label,kind:'station',x:s.x,z:s.z}))
+  ...stations.filter(s=>!s.halt).map(s=>({name:s.label,kind:'station',x:s.x,z:s.z}))
 ]
 // Tallinn's centre: full between Viru väljak, Vabaduse väljak and the Old Town, gone some 1.8 km out (Kesklinn's edge).
 export const core={x:900,z:250,r:650,fade:1150,extra:.8}

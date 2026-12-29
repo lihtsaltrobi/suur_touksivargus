@@ -30,7 +30,7 @@ export const views=[
   row('pood','Poelett',`async()=>{${sleep}test.shops.visit('kribu');await sleep(2500);Object.assign(g.p,{x:-1.2,z:-2,a:0})}`,'#laid',{wait:1600}),
   row('relvapood','Relvapood',`()=>g.ui.arms(()=>false)`,'#arms'),
   row('juuksur','Juuksur',`()=>g.ui.barber(()=>false)`,'#salon',{wait:1800}),
-  row('jaam','Rongijaam',`async()=>{const {stops}=await import('./rail.js');g.ui.train(stops[0],()=>{},()=>{})}`,'#train'),
+  row('jaam','Rongijaam',`async()=>{const {stops}=await import('./rail.js');test.station.open(stops[0])}`,'#jaam'),
   row('kool','Kool',`()=>g.ui.school(()=>{})`,'#school'),
   row('korter','Korteri ost',`()=>g.ui.purchase(900,()=>{})`,'#buyFlat'),
   row('maakler','Kinnisvara',`()=>test.estate.open()`,'#panel[open]',{wait:1800}),

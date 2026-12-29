@@ -7,7 +7,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {lines,point} from '../public/transit.js'
 import {tracks} from '../public/trains-data.js'
 import {halt,running,out,reach,ownTrack} from '../public/trains-rules.js'
-import {when,near,hour} from '../server/train-clash.mjs'
+import {when,near,hour,every as headwayOf} from '../server/train-clash.mjs'
 import {trainSets} from '../public/trainride-rules.js'
 
 const routes=lines(JSON.parse(readFileSync(new URL('../server/trains.json',import.meta.url))).routes)
@@ -39,7 +39,7 @@ const barred=new Map(names.map(a=>[a,[]]))
 for(const r of routes){
   const L=trainSets[r.mode].length+2,pts=[],end=tracks[0].in
   for(let d=0;d<=r.length;d+=5){const q=point(r,d);if(Math.hypot(q.x-end[0],q.z-end[1])<reach+200)pts.push([q.x,q.z,when(r,d-2)+r.offset,when(r,d+L,true)+r.offset])}
-  if(pts.length)for(const a of names)barred.get(a).push(...bars(pts,runs.get(a)).map(([f,t])=>[f,t]))
+  if(pts.length)for(const a of names)for(const [f,t] of bars(pts,runs.get(a)))for(let k=0;k<hour;k+=headwayOf(r))barred.get(a).push([f+k,t+k])
 }
 const hits=(list,t,every)=>list.some(([f,e])=>{const g=((t-f)%every+every)%every;return g<=e-f})
 const orders=(rest,head=[])=>rest.length?rest.flatMap(k=>orders(rest.filter(q=>q!==k),[...head,k])):[head]

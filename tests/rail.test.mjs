@@ -13,7 +13,8 @@ test('city streets and footprints load beyond the station without external servi
 })
 
 test('all stations stream their surrounding tiles and allow return from each arrival slot',async()=>{
-  assert.equal(new Set(stops.map(s=>s.name)).size,18)
+  assert.equal(new Set(stops.filter(s=>!s.halt).map(s=>s.name)).size,18)
+  assert.equal(new Set(stops.map(s=>s.name)).size,18+33,'B2160: the halts of the commuter lines')
   for(const stop of stops){
     const {x,z}=stop
     const area=await data('tile',Math.round(x/300),Math.round(z/300))

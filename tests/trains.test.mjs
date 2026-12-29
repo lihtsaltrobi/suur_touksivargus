@@ -26,15 +26,17 @@ test('no two trains touch, on the points or on the open line',()=>{
   }
 })
 test('a train runs in, stands and runs out without a jump',()=>{
-  const id=trains(t0).find(q=>q.standing).id,find=t=>trains(t).find(q=>q.id===id);let last,seen=0,stood=0
-  for(let t=t0-cycle;t<t0+cycle*1.5;t+=.5){
+  // One that waits for a Vikerrong to pass stands for whole cycles more (B1875).
+  const {id,since,leaves}=trains(t0).find(q=>q.standing),stay=since+leaves,find=t=>trains(t).find(q=>q.id===id);let last,seen=0,stood=0
+  assert.ok(Math.abs((stay-dwell)%cycle)<1e-6)
+  for(let t=t0-since-cycle;t<t0+leaves+cycle;t+=.5){
     const q=find(t);if(!q){last=null;continue}
     const [c]=cars(q);seen++;if(q.standing)stood+=.5
     assert.ok(q.d>=halt-1e-9&&q.d+q.length<=reach&&Number.isFinite(c.x+c.z+c.a))
     if(last)assert.ok(Math.hypot(c.x-last.x,c.z-last.z)<11.5)
     last=c
   }
-  assert.ok(seen>600&&Math.abs(stood-dwell)<=1);assert.ok(out(0)===halt&&out(running)>reach)
+  assert.ok(seen>600&&Math.abs(stood-stay)<=1);assert.ok(out(0)===halt&&out(running)>reach)
 })
 test('a standing train fits along its platform with room on both sides',()=>{
   for(const q of trains(t0).filter(q=>q.standing))for(const c of cars(q)){

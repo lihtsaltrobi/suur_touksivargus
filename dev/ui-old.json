@@ -89,7 +89,6 @@
 "#talkMenu":{"colour":3,"corner":2},
 "#tasks":{"colour":6,"corner":1,"low":1},
 "#tip":{"colour":2,"corner":1},
-"#train":{"colour":2},
 "#tulemused":{"colour":2},
 "#umbrellas":{"colour":1,"corner":1},
 "#unread":{"colour":1,"corner":1,"small":1},
