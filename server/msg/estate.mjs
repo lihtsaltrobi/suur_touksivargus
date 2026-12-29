@@ -36,6 +36,7 @@ export const estate={
     }
     if(o.save&&typeof o.save==='object'&&typeof o.save.id==='string'){
       if(p.room!==room)return w.send(s,{estate:{op:'save',id:o.save.id,error:'Mine enne koju'}})
+      if(w.rents?.tenant(p.uid,o.save.id,now))return w.send(s,{estate:{...view(),op:'save',id:o.save.id,error:'Siin elab üürnik'}}) // B2089
       const r=homes.save(p.uid,o.save.id,o.save.layout,now)
       savedPieces(w,{s,p,c,now},o.save.id,r,()=>homes.view(p.uid).layouts[o.save.id]) // B2075
       if(!r.error)homeChanged(w,p,o.save.id,posted(r.layout)) // B2068: those inside see it at once

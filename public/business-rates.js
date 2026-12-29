@@ -80,6 +80,22 @@ export const rates={
     intro:{glow:.12,name:1.6,off:.4},cheer:.1,             // the owner opens the evening from the stage; what the right words do, and the wrong ones
     guests:{day:12,each:3}},
   kraanid:{price:eur(600),speed:1.4},isol:{price:eur(750)},lava:{price:eur(650),draw:.16},
+  // ---- Homes let out, repaired and sold (B2089). A home's own size of money is base+root*sqrt(price/100): the rent of a day in a home like that, at its best.
+  kodu:{most:5,base:eur(3),root:eur(7.5),       // how many may be let or offered to tenants at the same time
+    start:{peldik:45,keskmine:68,luksus:86},other:70, // the condition a class of homes is sold in, of 100
+    cond:[.5,.6],furn:[.85,.03,.2],luxe:[200,.25],    // what the rent is worth at condition 0 and how much more at 100; unfurnished, for each of five things one needs, for good furniture; how much paid furniture counts in full: so much and a share of the price
+    slot:8*H,ceil:[1.14,1,.9,.8],jitter:.06,talk:.06,wreck:25,rentMost:2, // new applicants so often; up to what share of a fair rent each of the four comes; what a neighbour's talk takes off that; nobody comes to a home in a worse state than that; the highest rent that may be asked
+    asks:2,                                    // questions to one applicant on the phone; in the home as many as there are
+    odds:{pays:[.25,.45],cares:[.25,.45],stays:[.25,.45],quiet:[.3]}, // how many are the worst and the middling kind
+    days:[[4,6],[8,13],[16,24]],more:5,mores:2,happy:72,notice:3, // days one stays; a content one stays so much longer, so many times; the owner's notice
+    wear:[2.4,.9,.3],pet:1.25,quick:2,          // points of condition a day by how one looks after things; with a pet; where the repair was cheap
+    point:.15,odav:{part:.45,to:80,value:.35},self:.75, // a point of the whole home as a share of its size of money; a cheap repair: what it costs, how far it goes, what a buyer gives for it; done by oneself
+    sign:1.5,                                  // what the portal takes for each new tenant, in days of the home's size of money
+    mood:60,cheap:120,drift:.1,angry:20,bad:40, // where a tenant's mood comes to rest, how much a rent under or over a fair one moves that, how fast; below it they move out; a home worse than that wears on it
+    late:[.32,.06,0],leak:.05,noise:.22,broke:[.2,.04,0],paint:.2,petDay:.16, // how likely a day brings each
+    wait:30*H,promise:[.7,.95,1],half:.5,back:.75,       // an answer is waited for so long; how likely a promised rent comes in full, and what comes if not; how likely a taped pipe leaks again
+    grow:.002,growMost:.14,gain:1.15,least:.4,  // a home gains so much of its price a day, at most; what a buyer gives for a point well repaired; the least a home is worth, of what it cost
+    fee:.08,now:.85,offers:[.88,.12],offer:8*H,stands:24*H,furniture:.65}, // the portal's share of a sale; what the agency gives at once; what buyers offer, how often one comes and how long the offer stands; what furniture left behind brings
   masin:{price:eur(700),speed:1.4},kylm:{price:eur(550),days:1},terrass:{price:eur(650),crowd:.28},
   robot:{price:eur(800),fault:.6},basin:{price:eur(600)},hoist:{price:eur(700),speed:1.35}
 }

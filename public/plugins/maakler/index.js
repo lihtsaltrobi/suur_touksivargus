@@ -4,6 +4,7 @@ import {front,build} from './office.js'
 import {hall,seats,ask} from './office-rules.js'
 import * as home from '../home/index.js'
 import {readLayout as readHome,wire} from '../home/layout.js'
+import {lived} from '../../rent-room-rules.js'
 import {agency,listings,byId,roomOf,readLayout,layoutKey,starter} from './rules.js'
 // B912: Maakler Mõnus on Kaarli puiestee (B2064: on the ground floor of the corner house). One room id serves two places: the agency office (the
 // marker's E), where the desk opens the listings, and a bought home, which estate.js picks with
@@ -38,9 +39,11 @@ export function enter(world){
   w=world
   if(next?.guest){
     const g=next,l=byId[g.id];next=null;mode='home'
-    home.enter(w,{guest:true,id:l.id,room:roomOf(l),sky:l.sky,title:(g.show?'':(g.host||'')+' kodu · ')+l.title+' · '+l.street,
-      load:()=>readHome(g.layout,roomOf(l))||starter(l)})
+    home.enter(w,{guest:true,id:l.id,room:roomOf(l),sky:l.sky,wear:g.host&&!g.tenant?null:()=>w.rentWear?.(l),
+      title:(g.show?'':(g.host||'')+' kodu · ')+l.title+' · '+l.street,
+      load:()=>{const v=readHome(g.layout,roomOf(l))||starter(l);return g.tenant?lived(l.id,v,g.tenant):v}})
     if(g.show)tour=w.showGuide?.(w,l,g.show)||null
+    if(g.tenant)tour=w.rentRoom?.(w,l,home,true)||null // B2089: a tenant of one's own at home
     return
   }
   const l=next&&(typeof next==='object'?next:byId[next]);next=null
@@ -48,7 +51,7 @@ export function enter(world){
   mode='home'
   // B1559: a listed home's furniture is on the server (estate.js keeps the copy); a self-built house (B926) keeps its own here.
   const own=byId[l.id]===l&&w.estateHome,store=key=>{try{return localStorage.getItem(key)}catch{return null}}
-  home.enter(w,{id:own?l.id:null,place:own?l.id:'oma',room:roomOf(l),title:l.title+' · '+l.street+(l.floor>1?' · '+l.floor+'. korrus':''),sky:l.sky,
+  home.enter(w,{wear:own?()=>w.rentWear?.(l):null,id:own?l.id:null,place:own?l.id:'oma',room:roomOf(l),title:l.title+' · '+l.street+(l.floor>1?' · '+l.floor+'. korrus':''),sky:l.sky,
     load:()=>own?own.load(l.id):readLayout(store(layoutKey(w.p.name,l.id)),l,store(layoutKey(w.p.name,l.id)+':more')),
     save:layout=>{
       if(own)return own.save(l.id,layout)
@@ -58,6 +61,7 @@ export function enter(world){
         localStorage.setItem(k,JSON.stringify(base));localStorage.setItem(k+':more',JSON.stringify(more))
       }catch{w.toast('Mööbel jääb alles selle mängukorra lõpuni')}
     }})
+  if(own)tour=w.rentRoom?.(w,l,home,false)||null // B2089: whoever comes to see it, and the repairs
 }
 export function tick(dt){
   if(mode==='home'){const said=home.tick(dt);return tour?.tick(dt)||said}

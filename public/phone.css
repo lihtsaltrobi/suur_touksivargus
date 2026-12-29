@@ -387,6 +387,11 @@ button.ph-row:hover{background:var(--s2)}
 .um-none{display:grid;gap:12px;justify-items:center;padding:24px 0}
 .um-own{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
 .um-own>span{display:grid}.um-own small{color:var(--dim);font-size:var(--sm)}
+/* B2089: one's own home: what it is used for, its rooms and repairs (rent-page.js). */
+.um-manage{display:grid;gap:12px}.um-manage>.ph-chip{justify-self:start}
+.um-room{display:grid;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}.um-room>div:first-child{display:flex;justify-content:space-between;gap:12px}.um-room small{color:var(--dim);font-size:var(--sm)}
+.um-rent,.um-offer{display:grid;gap:10px}.um-step{display:flex;align-items:center;gap:10px}.um-step>.ph-btn{min-width:var(--tap)}.um-step>b{flex:1;text-align:center;white-space:nowrap}
+.um-manage .ph-text>small{color:var(--dim);font-size:var(--sm)}
 .um-home{display:grid;gap:18px}
 .um-frame{position:relative;background:var(--s2);aspect-ratio:1.6;overflow:hidden;touch-action:pan-y}
 .um-frame>svg,.um-photo{width:100%;height:100%;object-fit:cover}

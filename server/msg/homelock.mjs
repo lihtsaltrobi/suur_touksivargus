@@ -26,7 +26,7 @@ import {flatOf,reach,slack,cooldown,failCooldown,game,lootOf,findOf,restText} fr
 const inside=new WeakMap()
 export const here=p=>inside.get(p)||null
 const tagOf=(uid,id,flat)=>id===korter?'k:'+flat:'e:'+id+':'+createHash('sha256').update(uid+'\n'+id).digest('base64url').slice(0,10)
-const owns=(w,p,c,id)=>id===korter?!!(c.owner&&w.flats?.get(c.owner)):!!w.homes?.owned(p.uid).includes(id)
+const owns=(w,p,c,id)=>id===korter?!!(c.owner&&w.flats?.get(c.owner)):!!w.homes?.owned(p.uid).includes(id)&&!w.rents?.tenant(p.uid,id) // B2089: whose home it is while it is let is the tenant's
 
 // Everyone visiting tag goes back out (why: 'locked' or 'left').
 function sendOut(w,tag,why,owner){

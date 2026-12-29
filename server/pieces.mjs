@@ -23,6 +23,7 @@ export function piecesStore(path=':memory:',money){
   const at=db.prepare('SELECT item,count(*) n FROM pieces WHERE place=? GROUP BY item'),spare=db.prepare('SELECT id FROM pieces WHERE who=? AND item=? AND place IS NULL ORDER BY id LIMIT ?')
   const here=db.prepare('SELECT id FROM pieces WHERE place=? AND item=? ORDER BY who=? DESC, id DESC LIMIT ?'),move=db.prepare('UPDATE pieces SET place=? WHERE id=?'),empty=db.prepare('UPDATE pieces SET place=NULL WHERE place=?')
   const bought=db.prepare('SELECT id FROM pieces WHERE who=? AND substr(key,1,?)=? ORDER BY id')
+  const costAt=db.prepare('SELECT sum(paid) n FROM pieces WHERE who=? AND place=?'),leaveAt=db.prepare('DELETE FROM pieces WHERE who=? AND place=?')
   const all=db.prepare('SELECT id,item,paid,at,place FROM pieces WHERE who=? ORDER BY id')
   const tx=fn=>{if(db.isTransaction)return fn();db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}
   const placed=place=>Object.fromEntries(at.all(place).map(r=>[r.item,r.n]))
@@ -131,7 +132,10 @@ export function piecesStore(path=':memory:',money){
         return n
       })
     },
-    clear:place=>empty.run(place).changes // a home that is no longer the player's (a sale to come)
+    clear:place=>empty.run(place).changes, // a home that is no longer the player's: its furniture waits in the store room (B2089)
+    // B2089: what who's furniture in a home cost, and the same furniture gone with the home that is sold.
+    costAt:(who,place)=>costAt.get(who,place).n||0,
+    leaveAt:(who,place)=>{const n=costAt.get(who,place).n||0;leaveAt.run(who,place);return n}
   }
 }
 // The names of the places.

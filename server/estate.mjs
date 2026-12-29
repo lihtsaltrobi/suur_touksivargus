@@ -33,6 +33,7 @@ export function estateStore(path=':memory:',money,pieces=null){
   const move=db.prepare('INSERT OR IGNORE INTO estate_moved(who,n,at) VALUES (?,?,?)')
   const talks=db.prepare('SELECT home,luck,used,price,deal,until FROM estate_offers WHERE who=?'),talk=db.prepare('SELECT luck,used,price,deal,until FROM estate_offers WHERE who=? AND home=?')
   const keep=db.prepare('INSERT INTO estate_offers(who,home,luck,used,price,deal,until) VALUES (?,?,?,?,?,?,?) ON CONFLICT(who,home) DO UPDATE SET used=excluded.used,price=excluded.price,deal=excluded.deal,until=excluded.until')
+  const deeds=db.prepare('SELECT home,price,bought FROM estate WHERE who=? ORDER BY bought,rowid'),gone=db.prepare('DELETE FROM estate WHERE who=? AND home=?') // B2089
   const row=r=>r?{...r,deal:!!r.deal}:null
   const homes=who=>rows.all(who).filter(r=>validId(r.home)).sort((a,b)=>order[a.home]-order[b.home])
   const owned=who=>homes(who).map(r=>r.home)
@@ -44,6 +45,10 @@ export function estateStore(path=':memory:',money,pieces=null){
   return {
     close:()=>{if(!shared)db.close()},
     owned,
+    // B2089: letting homes out and selling them (server/rent.mjs): the deeds, the oldest first, a home's furniture, and the end of a deed.
+    db,deeds:who=>deeds.all(who).filter(r=>validId(r.home)),
+    layout(who,id){const r=rows.all(who).find(r=>r.home===id);return r?layoutOf(r,who):null},
+    drop:(who,id)=>gone.run(who,id).changes>0,
     // What the client shows and furnishes: the ids in listing order and each home's furniture.
     view(who){
       const list=homes(who)

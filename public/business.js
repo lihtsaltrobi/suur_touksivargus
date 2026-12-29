@@ -21,6 +21,7 @@ export const changed=[] // business-hall.js: fn() when the state is new
 // B2091: another kind of business is a page of the app of its own: {id, name, draw(), key(): what it is drawn from, back(): opened again, mine()}.
 // B2088: brief(): one line of the list of all: {name, colour, sign, line, till, call: it wants the owner} for one's own, else {price, where}.
 // The list comes first for whoever has none or several; whoever has one comes to it at once, and the phone's Back leads to the list.
+// B2089: on(): whether it is there at all; go(): it has its pages elsewhere, and the line leads there; price 0 is said in no line.
 export const others=[]
 let which='',direct=false // '': the list of all; direct: opened in the place itself, Back does not lead to the list
 const only=()=>{const l=all().filter(o=>o.id==='firm'?view:o.mine());return l.length===1?l[0].id:''}
@@ -173,16 +174,17 @@ function firm(b){
 }
 // ---- People. A face is drawn once and kept.
 const faces=new Map(),wanted=[]
+export const faceHosts=[] // B2089: others who show faces: {on(): open now, draw()}
 export function faceOf(q){
   const img=el('img','ph-face');img.alt='';img.width=img.height=56
   const url=faces.get(q.n+q.name);if(url)img.src=url;else if(!wanted.some(r=>r.n===q.n&&r.name===q.name))wanted.push(q)
   return img
 }
 onFrame(620.7,()=>{
-  if(!wanted.length||!open())return
+  if(!wanted.length||!open()&&!faceHosts.some(h=>h.on()))return
   const q=wanted.shift(),c=document.createElement('canvas');c.width=c.height=112
   try{mirror(c,1,q.profile,renderer,false,true);faces.set(q.n+q.name,c.toDataURL('image/jpeg',.85))}catch(e){faces.set(q.n+q.name,'data:,');console.warn('No face:',e)}
-  if(!wanted.length)draw(true)
+  if(!wanted.length){draw(true);for(const h of faceHosts)if(h.on())h.draw()}
 })
 const traits=q=>[el('span','ph-text','+ '+good[q.good].line+'.'),el('span','ph-text','− '+bad[q.bad].line+'.')]
 const person=(q,sub,...more)=>card(el('div','ph-lineup',faceOf(q),el('div','',el('b','ph-big',q.name),el('small','',sub))),...traits(q),...more)
@@ -221,11 +223,11 @@ function equipment(b){
 const calm=new Set(['staff','riding','permit','check','wait','mending','work','night','late','open'])
 export const wants=(b,k)=>!!caller(b,now())||!calm.has(k)
 const mine=()=>{const b=live();if(!b)return {price:rates.price,where:hall.name+' · '+hall.street};const t=todo(b,now());return {name:b.name,colour:b.colour,sign:b.sign,line:t.text,till:b.till,call:wants(b,t.k)}}
-const all=()=>[{id:'firm',name:'Tõuksirent',brief:mine},...others]
+const all=()=>[{id:'firm',name:'Tõuksirent',brief:mine},...others.filter(o=>!o.on||o.on())]
 const pick=k=>{which=k;direct=false;sure='';keep.named=false;draw(true);if(box)box.scrollTop=0;others.find(o=>o.id===k)?.back();phoneApp.refresh?.()}
 function lobby(){
   const l=all().map(o=>({...o,b:o.brief()})),own=l.filter(o=>o.b.name),free=l.filter(o=>!o.b.name),sum=own.reduce((s,o)=>s+o.b.till,0)
-  const line=o=>{const e=row({lead:o.b.name?signIcon(o.b.sign,o.b.colour,40):{yard:'boat',cafe:'shop',baar:'mug'}[o.id]||'firma',title:o.b.name||o.name,sub:o.b.name?o.name+' · '+o.b.line:o.b.where,value:o.b.name?say(o.b.till):'€'+o.b.price.toLocaleString('et-EE'),under:o.b.call?'ootab sind':'',fn:()=>pick(o.id)});e.dataset.key='ari-'+o.id;return e}
+  const line=o=>{const e=row({lead:o.b.sign?signIcon(o.b.sign,o.b.colour,40):{yard:'boat',cafe:'shop',baar:'mug',rent:'house'}[o.id]||'firma',title:o.b.name||o.name,sub:o.b.name?(o.b.name===o.name?'':o.name+' · ')+o.b.line:o.b.where,value:o.b.name?say(o.b.till):o.b.price?'€'+o.b.price.toLocaleString('et-EE'):'',under:o.b.call?'ootab sind':'',fn:()=>o.go?o.go():pick(o.id)});e.dataset.key='ari-'+o.id;return e}
   return [...own.length?[own.length>1&&card(figure('Kassades kokku',say(sum),own.length+' äri'),note('Raha võtad välja iga äri kassast.')),heading('Sinu ärid'),list(...own.map(line))]:[card(el('b','ph-big','Tee oma äri'),text('Osta koht, pane oma nimi sildile ja palka inimesed. Iga äri käib omamoodi.'))],
     ...free.length?[heading(own.length?'Veel võimalusi':'Vali äri'),list(...free.map(line)),note('Vaata kõigepealt, mida äri nõuab. Osta saad kohapeal.')]:[]].filter(Boolean)
 }

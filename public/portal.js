@@ -6,6 +6,7 @@ import {el,button,iconButton,press,icon,label,select,facts as factList,chip,empt
 import {listings,byId,cities,agency} from './plugins/maakler/rules.js'
 import * as R from './portal-rules.js'
 import {waits} from './showing-rules.js'
+import {rentPage} from './rent-page.js'
 import {styleShots,stylePhoto} from './plugins/home/styles.js'
 
 const eur=n=>'€'+n.toLocaleString('et-EE'),KEY='uksematt'
@@ -67,7 +68,8 @@ function thumb(l){
 // api (estate.js): owned() ids, mine() homes, buying(), wallet() text, enough(price), canBuy(id), booking(), when(), agree(id, wait), callOff() (B2071), priceOf(id), dealOf(id): the price agreed with the broker (B2072), buy(id), show(l), office().
 export function portal(api){
   const kept=R.readKept(store.get(),id=>Object.hasOwn(byId,id)),find={city:'',price:0,size:0,rooms:0,garage:false,sort:'odav'}
-  let tab='kodud',open=null,shot=0,sure=false,times=false,like='',dialog,app,back0=0
+  let tab='kodud',open=null,own=null, // own (B2089): the page of a home one has, under "Minu"
+    shot=0,sure=false,times=false,like='',dialog,app,back0=0
   const box=()=>dialog?.open?dialog.firstChild:app
   const keep=()=>store.set(kept),garages=listings.some(l=>l.garage)
   function heart(l){
@@ -91,12 +93,15 @@ export function portal(api){
     const clear=button(fav?'Vaata kõiki kodusid':'Näita kõiki',()=>{Object.assign(find,{city:'',price:0,size:0,rooms:0,garage:false});tab='kodud';draw()},'go')
     return [!fav&&filters,el('p','um-count',homes.length===1?'1 kodu':homes.length+' kodu'),homes.length?el('div','um-cards',...homes.map(card)):el('div','um-none',none,clear)]
   }
+  // B2089: letting out, repairing and selling (rent-page.js), when the server has it.
+  const rent=rentPage({draw:()=>draw(),show:l=>api.show(l),on:()=>tab==='minu'&&!!box()&&(!!dialog?.open||!app.hidden)})
   function minePage(){
-    const homes=api.mine()
+    const homes=api.mine(),page=own&&rent.page(own);if(page)return [page]
     if(!homes.length)return [el('div','um-none',empty('house','Sul pole veel oma kodu','Korter 62 on Toompuiestee 35 fuajees, teised kodud siin.'),button('Vaata kodusid',()=>{tab='kodud';draw()},'go'))]
-    return [el('div','um-mine',...homes.map(h=>{
+    return [...rent.has()?rent.summary():[],el('div','um-mine',...homes.map(h=>{
+      const q=rent.of(h.id);if(q)return rent.line(q,()=>{own=h.id;draw();const b=box();if(b)b.scrollTop=0})
       const r=el('div','um-own',el('span','',el('b','',h.title),el('small','',h.street+', '+h.city+' · '+h.m2+' m²')),keyed(button('Juhata koju',()=>api.show(h),'','route'),'way-'+h.id));r.dataset.mine=h.id;return r
-    }))]
+    })),rent.has()&&rent.limits()]
   }
   function comparePage(){
     const homes=kept.cmp.map(id=>byId[id])
@@ -156,10 +161,11 @@ export function portal(api){
     const page=el('article','um-home',gallery(l),
       el('div','um-deal',el('b','um-price',eur(api.priceOf(l.id))),api.dealOf(l.id)&&el('p','um-note','Kokkulepitud hind, kehtib tunni · kuulutuses '+eur(l.price)),el('b','um-title',l.title),el('p','',R.place(l)),el('p','um-line',R.line(l)),el('div','um-buy',...deal(l)),el('div','um-more',heart(l),cmp,keyed(button('Kaardil',()=>api.show(l),'','towns'),'map'))),
       lookPart(l),el('div','um-text',el('p','um-lead',l.note),list('Mis on hästi',t.good,'check'),list('Mida tasub teada',t.bad,'bulb')),
-      el('div','um-draw',el('b','','Plaan'+(like?' · '+R.lookOf(l,like).name:'')),planDrawing(l,true,R.lookOf(l,like).items)),factList(...R.facts(l)),el('div','um-draw',el('b','','Asukoht'),mapDrawing(l)))
+      el('div','um-draw',el('b','','Plaan'+(like?' · '+R.lookOf(l,like).name:'')),planDrawing(l,true,R.lookOf(l,like).items)),factList(...R.facts(l),api.cond?.(l)&&['Seisukord',api.cond(l)]),el('div','um-draw',el('b','','Asukoht'),mapDrawing(l)))
     page.dataset.home=l.id;return [page]
   }
   const back=()=>{
+    if(tab==='minu'&&!open&&own){if(rent.calm()){draw();return true}const id=own;own=null;draw();box()?.querySelector('[data-key="mine-'+id+'"]')?.focus({preventScroll:true});return true}
     if(sure||times){sure=times=false;draw();return true}
     if(!open)return false
     const id=open;open=null;draw();const b=box();if(b){b.scrollTop=back0;b.querySelector('[data-key="home-'+id+'"]')?.focus({preventScroll:true})}
@@ -168,8 +174,8 @@ export function portal(api){
   function draw(){
     const b=box();if(!b||!dialog?.open&&app.hidden)return
     const tabs=[['kodud','Kodud'],['lemmikud','Lemmikud'+(kept.fav.length?' '+kept.fav.length:'')],['vordlus','Võrdlus'+(kept.cmp.length?' '+kept.cmp.length:'')],['minu','Minu']]
-    const nav=el('nav','um-tabs',...tabs.map(([id,text])=>{const t=keyed(button(text,()=>{tab=id;open=null;sure=false;draw();b.scrollTop=0},'plain'),'tab-'+id);t.setAttribute('aria-pressed',!open&&tab===id);return t}))
-    const step=open&&keyed(button('Tagasi',back,'','back'),'back'),l=open&&byId[open]
+    const nav=el('nav','um-tabs',...tabs.map(([id,text])=>{const t=keyed(button(text,()=>{tab=id;open=own=null;sure=false;rent.calm();draw();b.scrollTop=0},'plain'),'tab-'+id);t.setAttribute('aria-pressed',!open&&tab===id);return t}))
+    const step=(open||tab==='minu'&&own)&&keyed(button('Tagasi',back,'','back'),'back'),l=open&&byId[open]
     redraw(b,dialog?.open&&el('div','um-head',el('span','um-logo',R.name),el('small','',agency.name+' · '+R.motto),step),nav,...(l?homePage(l):tab==='minu'?minePage():tab==='vordlus'?comparePage():listPage()))
   }
   // The computer on the desk: a window with the page in it. Esc steps back, then shuts it; the arrows go from one thing to the next.
@@ -193,7 +199,7 @@ export function portal(api){
       })
       document.body.append(dialog)
     }
-    open=null;sure=false;tab='kodud'
+    open=own=null;sure=false;tab='kodud'
     if(!dialog.open)dialog.showModal()
     draw();dialog.querySelector('[data-key=tab-kodud]')?.focus()
   }
@@ -201,5 +207,9 @@ export function portal(api){
     ;({box:app}=mount('uksematt',R.name));app.classList.add('um')
     phoneApp.addApp('uksematt',{title:R.name,el:app,show:on=>{if(on){api.load();draw()}},back})
   }
-  return {desk,phone,draw,look,close:()=>dialog?.close(),get open(){return !!dialog?.open},get home(){return open}}
+  // B2089: straight to one's own homes; the clock and the server's news on that page.
+  let drawn=''
+  const mine=id=>{tab='minu';open=null;own=id||null;draw();const b=box();if(b)b.scrollTop=0}
+  function beat(force){if(tab!=='minu'||open||!box()||!dialog?.open&&app.hidden)return;const k=rent.key(own);if(!force&&k===drawn)return;if(document.activeElement?.matches?.('input')&&box().contains(document.activeElement)&&!force)return;drawn=k;draw()}
+  return {desk,phone,draw,look,mine,beat,get own(){return own},close:()=>dialog?.close(),get open(){return !!dialog?.open},get home(){return open}}
 }

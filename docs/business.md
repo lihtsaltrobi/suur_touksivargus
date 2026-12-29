@@ -1,6 +1,6 @@
-# A business of one's own (B2086, B2087, B2088, B2091, B2213)
+# A business of one's own (B2086, B2087, B2088, B2089, B2091, B2213)
 
-"Some big bizness where you can manage things." This page is the idea and the ground the later rows build on: four businesses in real places (B2088), property (B2089), big projects (B2090), a submarine yard (B2091). What is here now: the ground, four businesses, the scooter rental in the Tõuksihall by Põhja puiestee, the submarine yard at Noblessner, the café in Vana-Kalamaja and the bar in Kesk-Ameerika, and the parts every kind of business can use: staff, a good name, equipment and surprises (B2087), proved on the rental.
+"Some big bizness where you can manage things." This page is the idea and the ground the later rows build on: four businesses in real places (B2088), property (B2089), big projects (B2090), a submarine yard (B2091). What is here now: the ground, homes to let (B2089), and four businesses, the scooter rental in the Tõuksihall by Põhja puiestee, the submarine yard at Noblessner, the café in Vana-Kalamaja and the bar in Kesk-Ameerika, and the parts every kind of business can use: staff, a good name, equipment and surprises (B2087), proved on the rental.
 
 ## What the owner decides
 
@@ -145,6 +145,54 @@ An evening is put together from parts that suit each other or do not. Guests who
 
 **Adults only, and nobody drinks for sport:** all guests are grown up, the drinks and performers are made up, and a drink does to a player what any other drink in the game does. There are no rounds, contests or drunk guests.
 
+## Homes to let (B2089)
+
+A home one owns and does not live in is repaired, let and sold through the portal Uksematt. **The question that carries it: who gets the keys?** The one who pays on time may break the shelves, the careful one may leave in a week. What somebody is like shows only in what they say. Three or so apply at a time, others every eight hours. On the phone each answers two questions; whoever goes to the home meets them there and asks as much as they like. The hints are about how somebody lives (pays, looks after things, stays, is quiet) and about nothing else: no origin, belief, health or family, and the work they do says nothing either. What somebody is like never leaves the server.
+
+- **The home.** Each room has a state that wears by the day, faster or slower by who lives there. Repairs go room by room and are seen: stains, cracks and loose paper before, clean walls after; a cheap repair leaves patches and tape, goes only so far, wears twice as fast and brings little when the home is sold. Done on the spot, at the bucket by the door, it costs a quarter less.
+- **The rent.** The owner sets it. The server knows a fair one from the home's price (place and size), its state and its furniture. Each of the four who look has a limit of their own: at a low rent all apply, a little above a fair one one or two, a fifth above nobody. A tenant who pays little is in a better mood.
+- **The lease** lasts from some days to some weeks; the rent comes once a day from the hour they moved in, whether the owner is there or not. Now and then something wants a decision within thirty hours: late rent, a leak, a neighbour, something broken, a wish to paint, a pet. It is answered in the app, or better by knocking at the door: the tenant is at home with a thing of their own and their pet. Whoever is unhappy moves out by themselves; the owner may end the lease with three days' notice. Then the home is offered again, but nobody moves in before the owner has chosen.
+- **The furniture** stays the owner's. While somebody lives there it cannot be moved.
+- **Selling:** at once to the agency for 85 % of the value, or to buyers, of whom one comes every eight hours and offers 88–100 %; the portal takes 8 % of either. The value is never more than what was paid and put into repairs, plus a gain of a fifth of a percent of the price a day, at most 14 %. So buying and selling on always loses. Furniture goes to the store room, or stays with the home for less than it cost.
+- **The home one lives in** is marked and is neither let nor sold. It is the first one bought, until the owner says otherwise; moving out is a step of its own. That, offering, letting and selling are each asked twice.
+- **Five homes** at the most are offered or let at one time.
+
+A year by the rules (`node dev/rent-year.mjs`), euros a day after repairs, the portal's fee and all else. *Careful* looks in three times a day, asks, waits for somebody good and repairs well; *evening* once a day, with cheap repairs; *careless* every third day, takes the first and never repairs; *greedy* asks for a fifth more than is fair. The last two columns are the careful and the evening owner's days until the home is paid back, and what the careful one's homes sell for after the year.
+
+| Homes | Price | Careful | Evening | Careless | Greedy | Days | Sale |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| one room | €100 | 7.8 | 6.8 | 0.4 | 0.2 | 13 / 15 | €156 |
+| one room | €560 | 15.5 | 13.3 | 0.7 | 1.4 | 36 / 42 | €683 |
+| two rooms | €1600 | 26.1 | 20.9 | 2.7 | −0.4 | 61 / 77 | €1637 |
+| three rooms | €2900 | 34.1 | 27.1 | 3.5 | 2.3 | 85 / 107 | €2956 |
+| luxury | €5200 | 43.2 | 35.3 | 5.7 | 1.6 | 120 / 147 | €5163 |
+| luxury | €9800 | 60.8 | 49.5 | 9.4 | 1.3 | 161 / 198 | €9666 |
+| five cheap ones | €500 | 39.2 | 33.4 | 2.0 | 0.0 | 13 / 15 | €778 |
+| five middling ones | €11 300 | 150.9 | 123.0 | 15.7 | 1.0 | 75 / 92 | €11 590 |
+| five of the best | €43 800 | 284.0 | 234.0 | 42.7 | 6.2 | 154 / 187 | €42 964 |
+| one of each class | €14 960 | 143.8 | 118.2 | 15.8 | 6.0 | 104 / 127 | €15 082 |
+
+The rent grows with the root of the price, so a dear home brings more, but not in step. `node dev/rent-year.mjs --choices` sets the choices beside each other; a test fails when one wins everywhere.
+
+| Question | One | is better when | The other | is better when |
+| --- | --- | --- | --- | --- |
+| Which rent? | a little under | one looks in every third day | a little more | one looks in often |
+| Whom? | somebody good enough | the best of all is seldom there | not just anybody | one can wait a day |
+| Which repair? | well | one keeps the home | cheaply | the money is wanted back in weeks |
+| Late rent? | give them time | they are cross and stay long | ask for it now | they leave in a few days |
+| A leak? | the plumber | they stay on | tape | they leave tomorrow |
+| The neighbour? | talk to the tenant | they stay long and are content | a cake | they are about to decide whether to stay |
+| Something broke? | have it mended | they are cross and stay long | let them mend it | they leave soon |
+| Paint? | buy it | the room is worn | leave it | the room is good |
+| A pet? | let it come | somebody careful is about to decide | no | somebody careless |
+| A pet? | for a higher rent | they stay long | let it come | it decides whether they stay |
+
+**Holes looked for:** a rent above twice the fair one, below a euro or not a number is refused; the price of a repair or a sale must be the one the server has now; a home that is let is not sold, furnished, lived in or let again; offers do not change by putting the home up anew, nor the applicants. The rent, and what a sale brings above the owner's own money, goes into the till and leaves it as `business`, under the cap common to all businesses. There are no deals between players.
+
+A home needs nothing but its line in `plugins/maakler/rules.js`: price, class, size and plan (`cond` there sets the state it is sold in, if the class's will not do).
+
+**Left out:** shops and offices (they have no rooms, furniture or deed yet; a row of its own), deposits (one right answer), a landlord's good name, letting to other players (a way to move money).
+
 ## Why it is not a second deposit
 
 - Money comes only from rides, and rides end when the batteries are empty. Nobody earns by waiting.
@@ -189,6 +237,10 @@ An evening is put together from parts that suit each other or do not. Guests who
 | `public/bar-rules.js`, `bar-lines.js`, `bar-music.js` | the bar: its evening, acts and words; the songs, by the clock |
 | `public/bar.js`, `plugins/nurk/` (as the café's), `bar-street.js` | its page in the app; the room; the front, the door and the queue |
 | `dev/bar-year.mjs`, `dev/bar-check.mjs` | months of the bar with different owners; the whole thing played in a browser, the clock moved on for the evening |
+| `public/rent-rules.js`, `rent-lines.js` | homes to let: state, rent, people, time (`settle`), acts, sale; who says what |
+| `server/rent.mjs`, `server/msg/rent.mjs` | their store: `rent_home` (a row for each home acted upon), `rent_owner` (the till, where one lives), `rent_book`, `rent_done`, in one transaction with the purse, the deeds and the furniture; the messages `{rent:{…}}` |
+| `public/rent.js`, `rent-page.js` (in `portal.js`), `rent-room.js`, `rent-room-rules.js`, `plugins/home/wear.js` | the state and the line in "Äri"; the pages in Uksematt; who one meets in the home, and where they stand; the worn walls |
+| `dev/rent-year.mjs`, `dev/rent-check.mjs` | a year with different owners; the whole thing played in a browser |
 | `public/sub-art.js` | the submarine, from the keel to the paint |
 | `dev/yard-year.mjs`, `dev/yard-check.mjs` | months of the yard with different owners; the whole thing played in a browser |
 | `dev/business-year.mjs`, `dev/business-check.mjs` | a year with different owners; the whole thing played in a browser |

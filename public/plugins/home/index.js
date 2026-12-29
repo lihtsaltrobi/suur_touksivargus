@@ -17,6 +17,7 @@ import {homeStyles,furnished as inStyle,zonesOf,inZone,roomNames} from './styles
 import {korter,validHome} from '../../homelock-rules.js'
 import {neonSign} from './neon-sign.js'
 import {keyOf} from './use-rules.js'
+import {wear,tired} from './wear.js'
 
 // Your own flat behind the KORTER door in the office. main.js sells the key
 // (the only payment); the first entry with it claims an empty flat on the
@@ -107,7 +108,9 @@ function drawPlan(plan,H,wall){
       w.solids.push(solid(x0+.65,z.z,1.3,z.d,1),solid(x0+1.8,z0+.4,.6,.6,1))
     }
   }
-  if(plan.worn&&!restyled(layout.wall)){
+  const rooms=opts?.wear?.()
+  if(rooms)wear({box:(...a)=>box(shell,...a),group:(...a)=>group(shell,...a),bare:box,rooms,plan,rm,wall,plain:!restyled(layout.wall)})
+  if(plan.worn&&!restyled(layout.wall)&&tired(rooms)){
     // Worn wallpaper: faded patches and a torn strip on each wall; a bare bulb on its wire.
     const patch=(x,z,a,wd,ht,y,c)=>{const g=group(shell,x,y,z,a);box(g,c,0,0,0,wd,ht,.012)}
     patch(-W/2+.6,-D/2+.01,0,.8,1.1,1.6,0xb9a56f);patch(W/2-.45,-D/2+.01,0,.5,.7,.9,0xe3d6aa)
@@ -165,7 +168,7 @@ function build(){
   }
   if(plan)drawPlan(plan,H,wall)
   // A lamp of the player's own hangs in place of the home's.
-  if(!design)lid({...under,lamps:under.lamps.filter(q=>!layout.items.some(o=>catalog[o.t].at==='ceiling'&&Math.hypot(o.x-q.x,o.z-q.z)<q.r+.35))},H,plan?.worn)
+  if(!design)lid({...under,lamps:under.lamps.filter(q=>!layout.items.some(o=>catalog[o.t].at==='ceiling'&&Math.hypot(o.x-q.x,o.z-q.z)<q.r+.35))},H,plan?.worn&&tired(opts?.wear?.()))
   if(!design){doorX=doorSpot(layout.items,rm)??0;if(w.ways?.[0])w.ways[0].x=doorX}
   if(!design){
     // Two windows a quarter in from each side (x=±3 in Korter 62), one in a narrow room; none on a terrace's railing.

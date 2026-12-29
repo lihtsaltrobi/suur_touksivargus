@@ -178,6 +178,7 @@ export function connect(player,event,onContact,notice){
     if(m.kilekott)net.onKilekott?.(m.kilekott) // B913
     if(m.jasper)net.onJasper?.(m.jasper) // B1571: Jasper's list and sales
     if(m.firm)net.onFirm?.(m.firm) // B2086: a business of one's own
+    if(m.rent)net.onRent?.(m.rent) // B2089: homes let out
     if(m.cafe)net.onCafe?.(m.cafe) // B2088: the café: one's own or the one one has walked into
     if(m.baar)net.onBaar?.(m.baar) // B2213: the bar: one's own or the one one has walked into
     if(m.yard)net.onYard?.(m.yard) // B2091: the submarine yard: one's own, and the launches everybody sees

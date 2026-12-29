@@ -18,6 +18,9 @@ import {locked,hostsOf,visit,doorHears} from './homelock.js'
 import {booking,state,when,comeIn,atDoor,agree,callOff,touring,onShowing,besideBroker} from './showing.js' // B2071
 import {priceOf,dealOf,onDeals} from './broker-talk.js' // B2072
 
+import {changed as rentNews,of as rentOf,letTo,knock,load as loadRent,wearOf} from './rent.js' // B2089
+import {condWord} from './rent-rules.js'
+
 let owned=[],layouts={},got=false,gotOn=null,asked=0,legacySent=null,buying=null
 const doors=new Map() // listing id → {g,x,z,a,y,stamp}
 const marks=[]
@@ -55,7 +58,7 @@ function receive(m){
     // The old browser copy has moved (or was refused once and for all): it is not sent again.
     if(legacySent){store.drop(ownedKey(legacySent.name));for(const id of legacySent.ids)store.drop(layoutKey(legacySent.name,id));legacySent=null}
     if(m.adopted?.length)toast('Sinu kodud on nüüd kindlalt alles: '+m.adopted.map(id=>byId[id]?.title).join(', '))
-    mark()
+    mark();loadRent(true)
   }
   if(m.bought&&byId[m.bought]){
     const l=byId[m.bought]
@@ -93,12 +96,13 @@ const wallet=()=>'Sul on '+eur(stats.money)+(stats.card?.left()?' · kontol '+eu
 const flatDeed=()=>store.get('apartment:'+(p.name||'').trim().toLowerCase())==='1'
 // B2065: the listings are the pages of portal.js, on the computer of the broker's desk and in the phone.
 const pages=portal({owned:()=>owned,buying:()=>buying,wallet,load,buy:purchase,
+  cond:l=>{const r=wearOf(l);return r&&condWord(r.reduce((s,q)=>s+q.c*q.part,0))},
   mine:()=>[...(flatDeed()?[{...starterHome,...local(-5.3,7)}]:[]),...owned.map(id=>byId[id]),...moreHomes.flatMap(f=>f())],
   enough:price=>funds(stats)>=price,
   canBuy:id=>p.room==='maakler'&&!!w.game?.current&&(!w.game.current()||touring()===id),booking,touring,when,agree,callOff,priceOf,dealOf,
   show,office:()=>{w.destination={x:agency.x,z:agency.z,label:agency.name};toast('Kaardil: '+agency.name+' · '+agency.street)}})
 const draw=()=>pages.draw()
-onShowing(()=>pages.draw());onDeals(()=>pages.draw())
+rentNews.push(()=>pages.beat(true));onShowing(()=>pages.draw());onDeals(()=>pages.draw())
 function open(){releaseMouse();load();pages.desk()}
 
 // A door on the wall of the home's own building (the map's footprints), drawn once the tiles are in.
@@ -109,7 +113,8 @@ function doorsNear(){
     if(!near||p.room!=='city'){if(d&&!near){dispose(d.g);doors.delete(l.id)}continue}
     const own=tiles.filter(t=>Math.abs(t.x-l.x)<200&&Math.abs(t.z-l.z)<200)
     if(!own.some(t=>Math.round(l.x/300)*300===t.x&&Math.round(l.z/300)*300===t.z))continue
-    const stamp=own.map(t=>t.built).join()+owned.includes(l.id)
+    const let_=rentOf(l.id),word=!owned.includes(l.id)?'MÜÜGIL · '+eur(l.price):let_?.tenant?let_.tenant.first.toUpperCase():let_?.mode==='list'?'ÜÜRILE ANDA':let_?.mode==='sale'?'MÜÜGIL':'KODU'
+    const stamp=own.map(t=>t.built).join()+word
     if(d?.stamp===stamp)continue
     if(d)dispose(d.g)
     const at=frontageFor({x:l.x,z:l.z},own.flatMap(t=>t.solids),inside)||{x:l.x,z:l.z,a:0},y=town.height(at.x,at.z)
@@ -119,13 +124,13 @@ function doorsNear(){
     orb(g,0xffd57a,.41,.95,-.8,.16,.16,.16)
     batch(g)
     sign(g,l.street.toUpperCase(),0,2.75,-.82,2.6,.48,'#1d5f44','#ffffff')
-    sign(g,mine?'KODU':'MÜÜGIL · '+eur(l.price),0,1.8,-.8,1.1,.3,mine?'#2f9e6e':'#ffffff',mine?'#ffffff':'#1d5f44')
+    sign(g,word,0,1.8,-.8,1.1,.3,mine?'#2f9e6e':'#ffffff',mine?'#ffffff':'#1d5f44')
     doors.set(l.id,{g,x:at.x,z:at.z,a:at.a,y,stamp})
   }
 }
 export function goHome(id){
   const game=plugins.find(g=>g.id==='maakler')
-  if(!game?.pick||!owned.includes(id))return false
+  if(!game?.pick||!owned.includes(id)||letTo(id))return false
   game.pick(id);enter(game);return true
 }
 // The home's furniture for the room (plugins/maakler/index.js): the server's copy, kept here after each save.
@@ -135,14 +140,16 @@ const home={
 }
 // B2068: furnished on another page of this player: the next visit home starts from that.
 doorHears.push(({furniture:f})=>{if(f&&owned.includes(f.id))layouts[f.id]=f.layout})
-onSetup(()=>{w.estate=open;w.estateHome=home;w.estateBuy=purchase;w.estateGo=goHome;w.estateOwned=id=>owned.includes(id);w.showTour=touring;w.estateLook=id=>{open();pages.look(id)};net.onEstate=receive;pages.phone(phoneApp)})
-onUi(60,()=>{load();doorsNear();const b=booking();atDoor(b?doors.get(b.id):null,b?.id)})
+onSetup(()=>{w.rentPage=id=>pages.mine(id);w.estate=open;w.estateHome=home;w.estateBuy=purchase;w.estateGo=goHome;w.estateOwned=id=>owned.includes(id);w.showTour=touring;w.estateLook=id=>{open();pages.look(id)};net.onEstate=receive;pages.phone(phoneApp)})
+let beat=0
+onUi(60,()=>{if(performance.now()>beat){beat=performance.now()+1000;pages.beat()}load();doorsNear();const b=booking();atDoor(b?doors.get(b.id):null,b?.id)})
 // After the stairwell (145), before the plugin markers (160).
 onPrompt(151,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry||p.seat)return false
   for(const [id,d] of doors){
     if(distance(d)>1.8&&!besideBroker(id)||Math.abs(d.y-p.y)>2)continue
     const l=byId[id]
+    if(letTo(id))return ask('E','Koputa · '+letTo(id).first+' elab siin'+(letTo(id).ev?' · ootab sind':''),()=>knock(id)) // B2089
     if(owned.includes(id))return ask('E','Kodu · '+l.title+(locked(id)?' · 🔒 lukus':' · 🔓 lahti'),()=>goHome(id))
     if(booking()?.id===id&&state()==='now')return ask('E','Maakler ootab · astu sisse · '+l.title,comeIn)
     // B871: someone at home behind an open door of this home lets a visitor in (homelock.js).
