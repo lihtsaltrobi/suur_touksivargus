@@ -6,6 +6,7 @@ import {useLod2Cache,closeLod2Cache} from './lod2.mjs'
 import {patkuliGrades,patkuliGates} from './patkuli.mjs'
 import {vabaduseGrades,vabadusePlaza,vabaduseStreets,vabaduseSquare,vabaduseStops} from './vabaduse.mjs'
 import {viruGrades,viruStreets} from './viru-gate.mjs' // B2142
+import {wallStreets} from './town-wall.mjs' // B2193
 import {elevationCache} from './elevation.mjs'
 import {areasAt} from './areas.mjs'
 import {widen} from './widths.mjs'
@@ -692,7 +693,7 @@ export async function data(type,i,j){
     const graded=[...await linesAt(i,j),...await levelOf.ramps(i,j)] // B1892: and the paths down from the footbridges
     if(graded.length)tile.grades=graded
     const gates=patkuliGates(i,j);if(gates.length)tile.gates=gates // B1468
-    tile.ways=viruStreets(i,j,tile.ways) // B2142
+    tile.ways=wallStreets(viruStreets(i,j,tile.ways)) // B2142, B2193
     const plaza=vabadusePlaza(i,j);if(plaza)Object.assign(tile,vabaduseSquare(plaza,vabaduseStreets(i,j,tile.ways))) // B1481, B2067, B2078
     await Promise.all(tile.ways.map(async w=>{const level=w.bridge&&await levelOf(w);if(level)w.level=level})) // B1890
     tile.fuel=pumps.get(i+','+j)||[]

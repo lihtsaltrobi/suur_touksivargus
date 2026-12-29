@@ -198,6 +198,7 @@ translates, but nobody has compared it.
 | `jaani-kirik-art.js` | Jaani kirik, floodlit in the evening the same way, its glass from within (B2201) | ported |
 | `yacht-light.js` | the lamps aboard worked into the ship's paint, windows and strips that shine | ported |
 | `deep-art.js` | under water (B2092): floor, plants, animals, the surface from below, motes and lamps, each a small `ShaderMaterial` with its own light and haze | ported |
+| `town-wall-art.js` | the towers and the town wall in the Viru Gate's stones and tiles, lit from below by their corners' fourth colour number (B2193) | ported |
 | `clear-glass.js` | the glass one sees through, denser and mirroring at a slant (B1245) | ported, with its reflections |
 | `facade-kits.js` | 3D window surrounds stretched in the vertex shader (also its depth material) | ported |
 | `fade-art.js` | screen-door cross-fade between a model and its stand-in, instanced turn (also depth material) | ported |

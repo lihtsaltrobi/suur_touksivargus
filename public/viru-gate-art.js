@@ -15,7 +15,8 @@ import {limestoneSteps,band,turned as turnedOn} from './vabaduse-column-art.js'
 import * as R from './viru-gate-rules.js'
 
 grounds.push(R.taken)
-const AT=[925,215],M=3.7 // the meshes' own middle; metres of wall on the limestone's picture
+const AT=[925,215] // the meshes' own middle
+export const M=3.7 // metres of wall on the limestone's picture
 const rgb=(hex,glow=0)=>[...new T.Color(hex).toArray(),1-glow],noise=(a,b=0)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)}
 const old=rgb(0xe6d5b4),pale=rgb(0xf0e4c8),worn=rgb(0xc9b893),tile=rgb(0xc8583c),cap=rgb(0xaea387,.12),frame=rgb(0xc9bb98,.25),dark=rgb(0x2b2823),oak=rgb(0x4d3a2a),iron=rgb(0x2c2f31),gilt=rgb(0xc99a3c),slab=rgb(0x9a968c),riser=rgb(0x6d6a62),
   gravel=rgb(0xa29b8a),awning=rgb(0x8a2f3a),stripe=rgb(0xa5424c),inside=rgb(0xd8b27a,.5),wood=rgb(0x8d6a45,.1),pail=rgb(0xe8e8e2,.14),leaf=rgb(0x3f7a3a,.14),panel=rgb(0x3a3530)
@@ -34,13 +35,15 @@ export function uplit(m,tint=lamplight,name="b2142"){
   m.customProgramCacheKey=()=>key.call(m)+'|'+name
   return m
 }
-let stones=null
-function* looks(){
+let stones=null,plant=null
+// The limestone and the plain stone, for the town wall too (town-wall-art.js): no materials or programs of its own.
+export function* stoneLooks(){
   if(stones)return stones
   const lime=yield* limestoneSteps();if(late())yield
   const plaster=yield* outsideSteps();if(late())yield
-  const ivied=leaves();return stones??=[uplit(stoneOf(lime.map)),uplit(stoneOf(plaster.map)),ivied]
+  return stones??=[uplit(stoneOf(lime.map)),uplit(stoneOf(plaster.map))]
 }
+function* looks(){const both=yield* stoneLooks();return [...both,plant??=leaves()]}
 
 // ---- Shapes ----
 const ringOf=(x,z,r,n,from=0)=>Array.from({length:n},(_,k)=>{const a=from+k/n*Math.PI*2;return [x+Math.cos(a)*r,z+Math.sin(a)*r]})

@@ -74,7 +74,7 @@ test('B1477: the Toompea wall stands along Falgi tee and round the castle, and f
   lift(piece,3.5);assert.ok(Math.abs(piece.top-top-3.5)<1e-9&&piece.walls.filter((_,i)=>i%7===5).every((v,i)=>v===highs[i]+35))
   lift(piece,0);assert.equal(piece.top,top)
   // A full wall by a tower is tall enough already: lifted only where the bank climbs over 6.2 m of it.
-  const full=pieces.find(h=>h.top>8)
+  const full={walls:[0,0,40,0,0,74,1],gables:[],roofs:[],top:7.4}
   lift(full,4);assert.equal(full.walls[5],74);lift(full,7);assert.equal(full.walls[5],82)
 })
 test('B1763: the painted parts of an old wall are known: shutters, doors, shop fronts',()=>{

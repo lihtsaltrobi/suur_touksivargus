@@ -32,6 +32,8 @@ import {floorAt as onLinnahall} from './linnahall-rules.js'
 import {floorAt as onVabaduse,aisle} from './vabaduse-rules.js' // B2067
 import {floorAt as onViru,replaces as viruPlace,plansOn} from './viru-gate-rules.js' // B2142
 import {viruGate} from './viru-gate-art.js'
+import {replaces as wallPlace,plansOn as wallPlans} from './town-wall-rules.js' // B2193
+import {townWall} from './town-wall-art.js'
 import {openGround,holds as holed} from './vabaduse-art.js'
 import {filtering} from './ground-detail.js'
 import {classAt,ground as coverColor} from './landcover-rules.js'
@@ -363,7 +365,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const roads=[...t.ways||[],...t.reach||[]].filter(w=>w.width>=4&&w.line?.length>1&&!w.bridge&&!w.tunnel&&!w.passage).map(w=>({line:w.line,half:w.width/2}))
     const pos=geo.attributes.position,uv=geo.attributes.uv,side=Math.sqrt(pos.count)-1
     // B1276: an old town's ground is stone between its houses (stone-ground-rules.js).
-    const town=townEdges(t.areas,x0,z0),stone=town.length?{town,houses:[...(t.blocks||[]).filter(b=>b.line?.length>3&&!b.base).map(b=>[b.line,...b.holes||[]]),...plansOn(t)]}:null
+    const town=townEdges(t.areas,x0,z0),stone=town.length?{town,houses:[...(t.blocks||[]).filter(b=>b.line?.length>3&&!b.base).map(b=>[b.line,...b.holes||[]]),...plansOn(t),...wallPlans(t)]}:null
     const size=stone?STONE.size:PAINT.size
     const field=t.unraised?{x:t.x,z:t.z,grid:t.grid,grades:t.grades,lie:t.lie,at:pos.array}:null,heights=side>16&&!field?heightsOf(pos):null
     // B1728: the sea's shore for the sand, worked out in the same job unless an earlier build has it.
@@ -479,6 +481,7 @@ export function city(root,plugins,warm=()=>()=>true){
       t.blocks=(t.blocks||[]).filter(b=>!inOldTown(...middle(b.line)))
       for(const house of t.sources.old){
         if(viruPlace(house))continue // B2142
+        if(wallPlace(house))continue // B2193
         // A piece of the town wall has no height of its own: it stands on the ground under it, up a bank too.
         if(house.floor===null){const g=house.blocks[0].line.map(q=>terrain(t,...q));house.ground=Math.min(...g);lift(house,Math.max(...g)-house.ground)}
         else house.ground=house.floor-datum
@@ -601,6 +604,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* steps(t,'Patkuli trepp',patkuli(t));if(late())yield // B1467, B1468: after the houses, for the passage through one
     yield* steps(t,'väljak',plaza(t)) // B1481
     yield* steps(t,'Viru värav',viruGate(t)) // B2142
+    yield* steps(t,'linnamüür',townWall(t)) // B2193
     yield
     yield* steps(t,'poefassaadid',storefronts(t,solid,inside)) // B909, after the footprints it may hang a front on
     // Each station is drawn by the tile that holds its centre, unless a tall building stands there.

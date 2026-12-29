@@ -9,7 +9,10 @@ import {mapped} from '../tools/tidy-oldtown.mjs'
 import {packFar,unpackFar,farOrder} from '../public/oldtown-far-rules.js'
 import {unpack,covers,fronts,row,slopeOf,stoneTone,frontTone} from '../public/oldtown-rules.js'
 import {ownHouse,PITCHED,panes} from '../public/skyline-rules.js'
+import {taken} from '../public/town-wall-rules.js'
 
+// B2193: what a tower or the town wall was cut out of is shut by that tower or wall (public/town-wall-rules.js).
+const byWall=(x,z)=>[-1.2,-.4,0,.4,1.2].some(u=>[-1.2,-.4,0,.4,1.2].some(v=>taken(x+u,z+v)))
 const box=(x0,z0,x1,z1)=>[[x0,z0],[x1,z0],[x1,z1],[x0,z1]]
 // A gable's roof over a 12 × 8 m plan in crooked scraps, as the survey gives it: the ridge runs along x at z 0; each point is up to 8 cm off.
 let n=5;const rnd=()=>((n=n*16807%2147483647)/2147483647-.5)*.16
@@ -132,6 +135,7 @@ test('B1963: no side of a house without a neighbour is open',()=>{
         const x=p[0]+(q[0]-p[0])*t,z=p[1]+(q[1]-p[1])*t,nx=(q[1]-p[1])/L,nz=-(q[0]-p[0])/L
         if([-.1,.1].every(s=>o.plans.some(c=>inside(c,x+nx*s,z+nz*s))))continue // a seam inside the house, by an arch
         if([.3,1.2].some(s=>[s,-s].some(s=>near.some(n=>n!==o&&n.plans.some(c=>inside(c,x+nx*s+h[2]-n.h[2],z+nz*s+h[4]-n.h[4]))))))continue
+        if(byWall(x+h[2],z+h[4]))continue
         sides++;let hit=false;const X=x*10,Z=z*10
         for(let k=0;k<h[7].length&&!hit;k+=7){const [a,b,c,d,low]=h[7].slice(k,k+5),u=c-a,v=d-b,s=((X-a)*u+(Z-b)*v)/(u*u+v*v||1);hit=low<5&&s>-.02&&s<1.02&&Math.hypot(X-a-s*u,Z-b-s*v)<3}
         for(let k=0;k<h[8].length&&!hit;k+=9){const g=h[8].slice(k,k+9);hit=Math.min(g[1],g[4],g[7])<5&&X>Math.min(g[0],g[3],g[6])-3&&X<Math.max(g[0],g[3],g[6])+3&&Z>Math.min(g[2],g[5],g[8])-3&&Z<Math.max(g[2],g[5],g[8])+3}
