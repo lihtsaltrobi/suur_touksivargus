@@ -209,8 +209,9 @@ const long=()=>reaches(keep.ahead,at4[0]-eye3[0],at4[1]-eye3[1],at4[2]-eye3[2]) 
 const dozes=()=>{const x=at4[0]-eye3[0],y=at4[1]-eye3[1],z=at4[2]-eye3[2];return asleep(Math.sqrt(x*x+y*y+z*z)-at4[3])}
 // B1982: the standing things as they were chosen for some pictures, in parts (keep-rules.js). stir: which of the list may move or are
 // always handed over; members: which stand, by part. Of a part's last choice: stood: what is in it, loose: of that what no recording is
-// played for, dark: what was hidden, beside: instances that lay outside, filled: their numbers then.
-const some=()=>Array.from({length:PARTS},()=>[]),stir=[],members=some(),stood=some(),loose=some(),dark=some(),beside=some(),filled=some()
+// played for, dark: what was hidden, beside: instances that lay outside, filled: their numbers then, lent: those the one mesh of all the
+// tiles was drawn for (tile-join.js).
+const some=()=>Array.from({length:PARTS},()=>[]),stir=[],members=some(),stood=some(),loose=some(),dark=some(),beside=some(),filled=some(),lent=some()
 const looseOf=new Int32Array(PARTS)
 const known=[]
 let sorted=0,layings=1
@@ -221,9 +222,9 @@ function sorting(){
     const i=sorted,k=what[i]
     if(k!==0&&k!==3){stir.push(i);continue}
     const o=all[i],b=o.geometry?.boundingSphere?.center,m=o.matrixWorld.elements,s=seat[i]=spotOf(o)
-    const p=spots.part[s]=b?partOf(m[0]*b.x+m[4]*b.y+m[8]*b.z+m[12],m[2]*b.x+m[6]*b.y+m[10]*b.z+m[14]):0
+    const had=spots.part[s],p=spots.part[s]=b?partOf(m[0]*b.x+m[4]*b.y+m[8]*b.z+m[12],m[2]*b.x+m[6]*b.y+m[10]*b.z+m[14]):0
     members[p].push(i)
-    if(spots.listed[s]<layings-1)keep.stale[p]=1 // it was not in the list before
+    if(spots.listed[s]<layings-1||had!==p)keep.stale[p]=1 // it was not in the list before, or in another part (a wood's ball)
     spots.listed[s]=layings
   }
 }
@@ -234,9 +235,11 @@ function stirred(){
   turnedAt=walks.turned
   for(let p=0;p<PARTS;p++){
     if(stale[p])continue
-    const d=dark[p],b=beside[p],f=filled[p]
+    const d=dark[p],b=beside[p],f=filled[p],l=lent[p]
     for(let k=0;k<d.length;k++){const {o,parent}=d[k];if(o.visible&&!(o.isInstancedMesh&&!o.count)&&shown(o,parent)){stale[p]=1;break}}
     for(let k=0;k<b.length;k++)if(b[k].o.instanceMatrix?.version!==f[k]){stale[p]=1;break}
+    // (A wood come near has its own mesh again: it was out of the picture until its part was next chosen, some eight pictures later.)
+    for(let k=0;k<l.length;k++)if(spots.lent[l[k].spot]!==spots.turn&&l[k].o.visible){stale[p]=1;break}
   }
 }
 let turnedAt=-1
@@ -248,7 +251,7 @@ function ordering(camera){
   let n=0
   for(let k=0;k<stir.length;k++)order[n++]=stir[k]
   for(let p=0;p<PARTS;p++)if(keep.fresh[p]){
-    stood[p].length=dark[p].length=beside[p].length=filled[p].length=loose[p].length=0
+    stood[p].length=dark[p].length=beside[p].length=filled[p].length=loose[p].length=lent[p].length=0
     const l=members[p];for(let k=0;k<l.length;k++)order[n++]=l[k]
   }
   return n
@@ -313,7 +316,7 @@ function pick(camera,keeps=false){
       if(open[h]<0)continue
     }
     // Instances unseen.js has turned off for this picture (in the mist, in a joined mesh, in a square out of it).
-    if(k===3&&(lost=spots.gone[seat[i]<0?seat[i]=spotOf(all[i]):seat[i]],lost===spots.turn||lost===-spots.turn))continue
+    if(k===3&&(lost=spots.gone[seat[i]<0?seat[i]=spotOf(all[i]):seat[i]],lost===spots.turn||lost===-spots.turn)){if(keeps&&spots.lent[seat[i]]===spots.turn)lent[spots.part[seat[i]]].push(recordOf(i));continue}
     const o=all[i]
     const p=keeps&&(k===0||k===3)?spots.part[seat[i]]:-1
     if(!o.visible){if(p>=0)dark[p].push(recordOf(i));continue}

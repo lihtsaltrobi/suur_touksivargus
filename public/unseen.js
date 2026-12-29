@@ -577,7 +577,7 @@ export function show(render){
   }
   for(let i=0;i<dims;i++)spots.gone[dim[i]]=-spots.turn // (in no map of the sun's either)
   for(let i=0;i<misty.n;i++){const o=misty.at[i];if(o.isInstancedMesh)spots.gone[spotOf(o)]=spots.turn}
-  for(let i=0;i<quarters.n;i++)spots.gone[spotOf(quarters.at[i])]=spots.turn
+  for(let i=0;i<quarters.n;i++){const s=spotOf(quarters.at[i]);spots.gone[s]=spots.lent[s]=spots.turn}
   if(!w.game)beginTiny(G.quality,camera,tall)
   try{render()}finally{
     keep.mode=0;endTiny();wholeScene() // B1982: also when the picture failed half-way

@@ -111,18 +111,18 @@ export const laze=(o,yes)=>spots.laze(spotOf(o),yes)
 // that only what may be drawn is looked at itself: fetching a thing costs more than all that is worked out about it.
 // at: the walk that wrote it last (now: the last one); home: the place in this table of what it hung on, -1 nothing (not that thing itself: a table that is never
 // emptied held every tile that was ever taken down); gone: the picture unseen.js put it away in
-// (turn; -turn: it casts no shadow either); part: of the standing things (keep-rules.js), still: the choice of it that the thing is in,
+// (turn; -turn: it casts no shadow either); lent: the picture in which the one mesh of all the tiles was drawn for it (tile-join.js); part: of the standing things (keep-rules.js), still: the choice of it that the thing is in,
 // settled: and in a recording of webgpu-bundles.js that is played for it, listed: the last laying out of the list that had it. on: for a comparison in one page.
 export const SEEN=1,KIDS=2,AWAY=4
 const DOZES=1,LAZES=2
-export const spots={on:true,now:1,turn:1,n:0,x:new Float64Array(2048),y:new Float64Array(2048),z:new Float64Array(2048),is:new Uint8Array(2048),rest:new Uint8Array(2048),at:new Int32Array(2048),gone:new Int32Array(2048),still:new Int32Array(2048),settled:new Int32Array(2048),part:new Int32Array(2048),listed:new Int32Array(2048),home:new Int32Array(2048),
+export const spots={on:true,now:1,turn:1,n:0,x:new Float64Array(2048),y:new Float64Array(2048),z:new Float64Array(2048),is:new Uint8Array(2048),rest:new Uint8Array(2048),at:new Int32Array(2048),gone:new Int32Array(2048),lent:new Int32Array(2048),still:new Int32Array(2048),settled:new Int32Array(2048),part:new Int32Array(2048),listed:new Int32Array(2048),home:new Int32Array(2048),
   sleep(s,yes){const r=this.rest[s];if(yes!==((r&DOZES)!==0)){this.rest[s]=r^DOZES;dozers+=yes?1:-1}},
   laze(s,yes){this.sleep(s,false);this.rest[s]=yes?LAZES:0},
 }
 export function spotOf(o){
   if(o.spot!==undefined)return o.spot
   const s=o.spot=spots.n++
-  if(s>=spots.is.length)for(const k of ['x','y','z','is','rest','at','gone','still','settled','part','listed','home']){const was=spots[k];spots[k]=new was.constructor(was.length*2);spots[k].set(was)}
+  if(s>=spots.is.length)for(const k of ['x','y','z','is','rest','at','gone','lent','still','settled','part','listed','home']){const was=spots[k];spots[k]=new was.constructor(was.length*2);spots[k].set(was)}
   spots.home[s]=-1
   return s
 }
