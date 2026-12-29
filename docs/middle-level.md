@@ -1,6 +1,6 @@
 # The city's middle level
 
-Seen from the air, the full 3 x 3 tiles round the player are followed by the **middle level** (B2154): the same houses, roofs, streets, water and trees made simpler, from ready-made files. Beyond it, and wherever there is no file, stands the skyline (`public/skyline.js`). It is on with `?middle=1` or localStorage `middle=1`.
+Seen from the air, the full 3 x 3 tiles round the player are followed by the **middle level** (B2154): the same houses, roofs, streets, water and trees made simpler, from ready-made files. Beyond it, and wherever there is no file, stands the skyline (`public/skyline.js`). It is on everywhere but on phones, where it has not been tried yet (`public/middle-switch.js`): `?middle=0` or `?middle=1` turns it off or on, localStorage `middle` 0 or 1 for good.
 
 * `public/middle-rules.js`: the file format, which files are fetched, who draws which pixel. `public/middle.js`: the drawing.
 * `tools/pack-middle.mjs`: makes the files with the game's own `city()`; `tools/middle-reduce.mjs` makes a tile simpler.
@@ -42,4 +42,4 @@ Then upload `middle.bin` under exactly that address and commit `server/middle-pa
 
 ## Which full tiles are built in the air
 
-`fullReach()` in `public/middle-rules.js` says how far beside the way a full tile is still wanted, where the middle level has the picture (`full.covered`): all of them up to 40 m above the ground, then what is nearer than 150 m through the air when slow, 60 m at 90 m/s, always the tile below and those the way leads over in the next 8 seconds, and none above 260 m or faster than 90 m/s above 91 m. On the way down the height in 6 seconds counts, so all nine are asked for before one lands. A built tile stays 100 m longer than it is asked for. Without the middle level (`?middle=1` off) nothing changes.
+`fullReach()` in `public/middle-rules.js` says how far beside the way a full tile is still wanted, where the middle level has the picture (`full.covered`): all of them up to 40 m above the ground, then what is nearer than 150 m through the air when slow, 60 m at 90 m/s, always the tile below and those the way leads over in the next 8 seconds, and none above 260 m or faster than 90 m/s above 91 m. On the way down the height in 6 seconds counts, so all nine are asked for before one lands. A built tile stays 100 m longer than it is asked for. Without the middle level (`?middle=0`) nothing changes.

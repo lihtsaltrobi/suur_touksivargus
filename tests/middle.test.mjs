@@ -210,3 +210,14 @@ test('B2154: a flight over the city asks for far fewer full tiles, none twice, a
   const fast=fly(...way,85,70,.05);assert.ok(fast.asked<=f.asked);assert.equal(fast.bare,0)
   const slow=fly([600,0],[1800,900],20,50,.2);assert.equal(slow.bare,0);assert.ok(slow.again<=1,'twice: '+slow.again)
 })
+
+test('on where nothing else is said, but not on a phone; the address goes before what the browser keeps',async()=>{
+  const {chosen}=await import('../public/middle-switch.js')
+  assert.equal(chosen('',null,false),true)
+  assert.equal(chosen('',null,true),false)
+  assert.equal(chosen('?middle=0','1',false),false)
+  assert.equal(chosen('?a=1&middle=1','0',true),true)
+  assert.equal(chosen('','0',false),false)
+  assert.equal(chosen('','1',true),true)
+  assert.equal(chosen('','junk',false),true)
+})

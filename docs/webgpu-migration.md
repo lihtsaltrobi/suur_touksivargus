@@ -213,7 +213,7 @@ translates, but nobody has compared it.
 | `market-art.js` | the Christmas market's lamplight, lamps and trodden snow (B1688) | ported |
 | `ads.js` | advert boards | ported (compared in B1675) |
 | `skyline.js` | the far skyline beyond the 3×3 tiles | ported |
-| `middle.js` | the city's middle level between the full tiles and the skyline (B2154, `?middle=1`) | ported |
+| `middle.js` | the city's middle level between the full tiles and the skyline (B2154, not on phones) | ported |
 | `puddle.js` | puddles in paved 5 m cells after rain | ported (compared in B1675) |
 | `puffs.js` | tyre smoke, dust, snow and water puffs | ported (compared in B1675) |
 | `skids.js` | skid marks | ported (compared in B1675) |
