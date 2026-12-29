@@ -3,7 +3,8 @@
 // get in. Each stop of each departure has its own people, picked from the line, the departure and the stop, and every
 // move follows from the shared clock, so all players see the same people. Pure rules; transit-folk.js draws them.
 import {headingOf} from './facing.js'
-import {point,timetable,start,wait,DOORS,laneSide} from './transit.js'
+import {point,timetable,wait,DOORS,laneSide} from './transit.js'
+import {ownTime,stopTimes} from './transit-late.js'
 import {trainSets,car,isTrain,opens} from './trainride-rules.js'
 import {shapes,bodyOf} from './transit-kinds-rules.js'
 import {toWorld,lower,raise,berth,lines as ferryLines} from './ferry-rules.js'
@@ -59,7 +60,8 @@ function doorsMade(r,i,body){
 export function atStop(r,k,i,now,pole=null){
   const {arrive}=timetable(r)
   if(!(i>=0&&i<r.stops.length))return []
-  const came=start(r,k)+arrive[i],stay=wait(r,i),since=now-came
+  // B2238: until it is here they wait by its own clock, which stands while it is held on the way; from then on by everybody's.
+  const own=ownTime(r,k,now)-arrive[i],{came,leaves}=stopTimes(r,k,i),stay=Math.min(wait(r,i),leaves-came),since=own<0?own:now-came
   if(since<-early||since>stay+40)return []
   const doors=doorsAt(r,i,k),out=[],train=isTrain(r.mode)
   if(!doors.length)return out

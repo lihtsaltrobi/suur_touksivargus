@@ -247,6 +247,20 @@ export function horn(distance,at){
     osc.connect(gain);gain.connect(dest);osc.start(t);osc.stop(t+.42)
   }
 }
+// B2238: a tram rings its bell for somebody on the rails: two strokes on a gong.
+let lastBell=-Infinity
+export function tramBell(distance,at){
+  if(!live()||ctx.currentTime-lastBell<1.5)return
+  const go=send('horn',at,distance,1)
+  if(!go)return
+  lastBell=ctx.currentTime
+  const {t,dest}=go,loud=loudness('horn',distance)
+  for(const after of [0,.28])for(const [hz,part] of [[880,.13],[1760,.05],[2420,.03]]){
+    const gain=ctx.createGain(),osc=ctx.createOscillator()
+    osc.frequency.value=hz;envelope(gain.gain,t+after,part*loud,.7)
+    osc.connect(gain);gain.connect(dest);osc.start(t+after);osc.stop(t+after+.75)
+  }
+}
 // B1807: a policeman's whistle: two shrill tones close together, trilled, twice.
 export function whistle(metres){
   if(!live())return

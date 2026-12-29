@@ -46,7 +46,7 @@ import {signsAt,lay as layLimits} from './signs.mjs'
 import {camerasAt} from './cameras.mjs' // B1695
 
 import {E,N,project,inverse} from '../public/projection.js'
-import {route,nearest} from '../public/transit.js'
+import {route,nearest,lineOf} from '../public/transit.js'
 import {isSpecial,lineAt} from '../public/special-tram.js' // B2014
 import {nearStrips} from '../public/shore-rules.js'
 export {E,N,project,inverse}
@@ -286,6 +286,13 @@ const lineCache=new Map()
 // B2014: a tram outside the timetable (public/special-tram.js), cut from its line of the timetable.
 let bases=null
 export const specialLine=i=>lineAt(bases??=network.routes.filter(r=>r[0]===4).map(route),i)
+// B2238: line i as the pages have it (transit.js lines), of the road or a tram's; null for the trains.
+const driven=new Map()
+export function drivenLine(i){
+  const raw=network.routes[i];if(!raw||![1,2,4,8].includes(raw[0]))return null
+  if(!driven.has(i))driven.set(i,lineOf(raw,i))
+  return driven.get(i)
+}
 export function nearLine(i,x,z,reach){
   if(isSpecial(i)){const r=specialLine(i);return !!r&&nearest(r,x,z).off<=reach} // B2014
   const raw=network.routes[i]

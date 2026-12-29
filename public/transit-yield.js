@@ -7,7 +7,7 @@ import {point} from './transit.js'
 // left, a little once it is about to pull away, else what it covers in 2.5 s plus room to brake.
 export function reach(v){
   if(v.state==='end')return 0
-  if(v.wait>3)return 0
+  if(v.wait>3||v.held)return 0 // B2238: held by somebody on the road, who may go over before it
   if(v.wait>0)return 10
   return Math.min(30,v.speed*2.5+6)
 }

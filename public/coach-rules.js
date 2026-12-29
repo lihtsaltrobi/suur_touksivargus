@@ -2,7 +2,8 @@
 // import them; the line itself is in server/coach.json (tools/build-coach.mjs) and runs on the
 // shared timetable in transit.js like the city buses.
 import {project} from './projection.js'
-import {timetable,start} from './transit.js'
+import {timetable} from './transit.js'
+import {stopTimes} from './transit-late.js'
 
 // The cabin floor over the luggage hold, and the window seat the passenger's camera sits in.
 export const floor=1.3,seat={x:.8,y:floor+1.2,z:-1}
@@ -31,7 +32,7 @@ export const operators={
 export const operator=r=>operators[r?.ref]||operators.KT
 export const isCoach=r=>r?.mode===8
 // Seconds until departure dep of line r reaches stop i (negative once it has passed).
-export const until=(r,dep,i,now)=>start(r,dep)+timetable(r).arrive[i]-now
+export const until=(r,dep,i,now)=>stopTimes(r,dep,i).came-now
 // The whole trip, from leaving the first bay to the last, in seconds.
 export function duration(r){const {arrive}=timetable(r);return arrive.at(-1)-(r.waits?.[0]??0)}
 // B1085: a moment in server seconds as Tallinn wall-clock HH:MM. The coach keeps real time, not the

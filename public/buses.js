@@ -1,5 +1,6 @@
 import {T,box,cyl,group,sign,bake,form,dispose,wheel,ink,white} from './art.js'
-import {lines,point,pose,trip,start,running,vehicleId,parseId,laneSide,doorsOpen,fleetFor,passes} from './transit.js'
+import {lines,point,pose,running,vehicleId,parseId,laneSide,doorsOpen,fleetFor,passes} from './transit.js'
+import {tripAt} from './transit-late.js' // B2238
 import {ghost} from './hung.js'
 import {G,camera} from './game.js'
 import {post,slab,toWorld} from './props-rules.js'
@@ -180,7 +181,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
   }
   // Where the schedule puts v now; false once its trip is over.
   function sync(v){
-    const s=trip(v.r,now-start(v.r,v.dep))
+    const s=tripAt(v.r,v.dep,now)
     if(!s)return false
     Object.assign(v,s);place(v)
     for(let i=0;i<v.parts.length;i++)note((v.go??=v.parts.map(actor=>({actor})))[i],now)
@@ -199,7 +200,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
     if(!seen||Math.hypot(px-seen.x,pz-seen.z)>60){seen={x:px,z:pz};near=net.routes.filter(r=>passes(r,px,pz,520))}
     const found=[]
     for(const r of near)for(const dep of running(r,now)){
-      const s=trip(r,now-start(r,dep)),q=s&&point(r,s.d),g=q&&Math.hypot(q.x-px,q.z-pz)
+      const s=tripAt(r,dep,now),q=s&&point(r,s.d),g=q&&Math.hypot(q.x-px,q.z-pz)
       if(g<380)found.push({r,dep,g})
     }
     found.sort((a,b)=>a.g-b.g)
@@ -267,7 +268,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
       let v=live.find(v=>v.id===id)
       if(!v){
         const at=parseId(id),r=at&&lineAt(net.routes,at.index)
-        if(!r||!trip(r,now-start(r,at.k)))return null
+        if(!r||!tripAt(r,at.k,now))return null
         v=make(r,at.k);sync(v)
       }
       v.wanted=now

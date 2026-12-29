@@ -11,6 +11,7 @@ import {fare,classes,conductors} from './train-fare-rules.js'
 import {isTrain} from './trainride-rules.js'
 import {trip,start,running,point,departuresAt,headway} from './transit.js'
 import * as transit from './transit.js'
+import {tripAt} from './transit-late.js' // B2238
 import {toast} from './hud.js'
 import {viewNow} from './view-clock.js'
 import {releaseMouse} from './pointer.js'
@@ -210,7 +211,7 @@ testApi({transit,busride:{
   waiting(min=6){
     const now=town.transit.clock()
     for(const r of town.transit.network.routes)for(const k of running(r,now)){
-      const s=trip(r,now-start(r,k))
+      const s=tripAt(r,k,now)
       if(s?.wait>min&&s.next<r.stops.length){const q=point(r,s.d);return {id:r.index+':'+k,x:q.x,z:q.z,wait:s.wait}}
     }
   },

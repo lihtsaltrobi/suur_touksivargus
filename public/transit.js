@@ -1,5 +1,6 @@
 // Pure route following for buses, trolleybuses and trams, so node tests can import it.
 // A route is a polyline in world metres with stops as distances along it.
+import {lateOf,ownTime,stopTimes,CAP} from './transit-late.js' // B2238: stopped for somebody on the road
 export const modes={1:'bus',2:'trolleybus',4:'tram',8:'coach',16:'train',32:'train'}
 export function unpack(flat){
   const line=[];let x=0,z=0
@@ -251,7 +252,8 @@ export function withTurns(r,edits=turnEdits(r)){
 function spread(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return (h>>>0)%headway}
 // The bundled routes as lines: their index names vehicles, the offset is their minute. B1919: road lines never turn on
 // the spot (withTurns).
-export const lines=raw=>raw.map((x,i)=>{const r=ROAD[x[0]]?withTurns(route(x)):route(x);return Object.assign(r,{index:i,offset:r.offset??spread(i+'|'+x[1]+'|'+x[2])})})
+export const lineOf=(x,i)=>{const r=ROAD[x[0]]?withTurns(route(x)):route(x);return Object.assign(r,{index:i,offset:r.offset??spread(i+'|'+x[1]+'|'+x[2])})}
+export const lines=raw=>raw.map(lineOf)
 // When departure k reaches the first stop, in server seconds.
 export const start=(r,k)=>k*every(r)+(r.offset||0)
 // A vehicle id: the line's index and the departure number.
@@ -260,7 +262,7 @@ export function parseId(id){const m=/^(\d{1,4}):(\d{1,10})$/.exec(id||'');return
 // Departures on the road at server time now (seconds).
 export function running(r,now){
   const {gone}=timetable(r),list=[]
-  for(let k=Math.ceil((now-gone-(r.offset||0))/every(r));start(r,k)<=now;k++)list.push(k)
+  for(let k=Math.ceil((now-gone-CAP-(r.offset||0))/every(r));start(r,k)<=now;k++)if(ownTime(r,k,now)<=gone)list.push(k)
   return list
 }
 // The next n arrivals at stop i of line r after now (a vehicle standing there counts): server
@@ -269,9 +271,9 @@ export function arrivals(r,i,now,n=3){
   const {arrive}=timetable(r),out=[]
   if(!(i>=0&&i<r.stops.length))return out
   const stay=wait(r,i)
-  for(let k=Math.ceil((now-stay-arrive[i]-(r.offset||0))/every(r));out.length<n;k++){
-    const at=start(r,k)+arrive[i]
-    if(at+stay>now)out.push({id:vehicleId(r,k),at,leaves:at+stay})
+  for(let k=Math.ceil((now-stay-CAP-arrive[i]-(r.offset||0))/every(r));out.length<n;k++){
+    const late=lateOf(r,k)&&stopTimes(r,k,i),at=late?late.came:start(r,k)+arrive[i],leaves=late?late.leaves:at+stay
+    if(leaves>now)out.push({id:vehicleId(r,k),at,leaves})
   }
   return out
 }
@@ -324,7 +326,7 @@ export function board(routes,x,z,now,n=3,reach=30){
 export const DOORS=.8
 export function doorsOpen(r,s){
   if(s?.state!=='wait'||!(s.next>=1))return false
-  const stay=wait(r,s.next-1)
+  const stay=s.stay??wait(r,s.next-1)
   return stay-s.wait>=DOORS&&s.wait>=DOORS
 }
 // B1543: how many vehicles near the player are built as models, by the quality tier (0 the full picture).

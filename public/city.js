@@ -850,6 +850,7 @@ export function city(root,plugins,warm=()=>()=>true){
       looked=gap>=0&&gap<SEEN;lookedAt=time;rests=0
       trafficObstacles(obstacles,carPool,players,here) // B1982: who was on the map after the last frame's moves, not all of the tiles' again
       // Buses and trams first, so traffic makes room for where they are this frame (B1001).
+      transit.heed?.(obstacles,transit.live) // B2238: who is on the road before one
       transit.update(x,z,time,true)
       for(const v of transit.live)v.g.visible=!!v.rider||!!current(v.x,v.z)?.built // B1879: no bus before its street
       transit.block(obstacles)
