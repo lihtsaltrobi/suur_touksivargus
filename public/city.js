@@ -1,5 +1,5 @@
 import {camera,scene,G} from './game.js'
-import {exotics} from './car-mix-rules.js' // B1884
+import {exotics,dealt} from './car-mix-rules.js' // B1884
 import {previewTiles,leadPoint,velocity,airborne,passed,sky,full,comes,aloft} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
 import {bay,tide,swims,waterLevel,knownShore,seaOf,adoptShore} from './sea.js'
@@ -511,7 +511,7 @@ export function city(root,plugins,warm=()=>()=>true){
       Object.assign(t,joined)
       delete t.unjoined;walls.raise(t);yield
     }
-    if(late())yield
+    yield* dealt();if(late())yield
     const parts=facadeKits() // B960: the walls' 3D parts, near the camera
     parts.signs=signQuads() // B1280: the texts of the shop signs, one mesh for the tile
     t=Object.assign(Object.create(tile0),{kits:parts,faces:facades(parts),old:oldTown(parts),g:group(root),dynamic:hold(group(root)),solids:[],lids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],forecourts:[],keep:[],benches:[],standing:[],decked:[],bays:[],berths:[],exotic:null,jams:0,throng:0,stood:stood(tile0)}) // a tile built again counts its rush hour cars and walkers anew; B1693: no standing car of the tile before twice

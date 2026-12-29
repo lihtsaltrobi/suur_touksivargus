@@ -8,6 +8,7 @@ import * as R from '../public/vabaduse-rules.js'
 import {openGround} from '../public/vabaduse-art.js'
 import {rimming} from '../public/car-parks-rules.js'
 import {walkerWays,walkerWaysOf} from '../public/walker-ways-rules.js'
+import {dealt,mixAt,useRows} from '../public/car-mix-rules.js'
 import {vabaduseGrades,vabadusePlaza} from '../server/vabaduse.mjs'
 
 // Runs a job whose every late() says yes, and counts its pauses.
@@ -44,4 +45,12 @@ test('the rules for walkers are made a street at a time, once for a tile',()=>{
   const t={ways:Array.from({length:12},(_,i)=>({line:[[i*20,0],[i*20,90]],width:8,name:'Tänav '+i}))}
   const {n,value}=slowly(walkerWaysOf(t));assert.equal(n,12);assert.equal(walkerWays(t),value)
   assert.ok(value.asphalt(20,40,false)&&!value.asphalt(30,40,false))
+})
+test('the lanes of the car kinds are dealt in many short steps, the same as at once, also when somebody asks half way',()=>{
+  const at=()=>{const out=[];for(let x=-60e3;x<140e3;x+=1700)out.push(mixAt(x,x/3));return JSON.stringify(out)}
+  useRows();const whole=at()
+  useRows();const {n}=slowly(dealt());assert.ok(n>1000,n+' steps');assert.equal(at(),whole)
+  useRows();const job=dealt(),now=performance.now;let t=0;performance.now=()=>t+=10
+  try{for(let k=0;k<300;k++)job.next()}finally{performance.now=now}
+  assert.equal(at(),whole);assert.ok(job.next().done)
 })

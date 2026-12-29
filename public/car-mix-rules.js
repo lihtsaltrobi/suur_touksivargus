@@ -5,14 +5,15 @@
 // many there may be. The two exotics (exoticOf) are extra.
 import {project} from './projection.js'
 import {cars} from './car-types.js'
+import {late,finish} from './build-steps.js'
 
 // ---- B2127: the cars of the traffic: {type, tags: where one belongs, share: how many beside one of share 1, rare, exotic}, from the rows
 // of car-types.js (lives, many). The ordinary car is whatever the others leave. Everybody reads them through carRows().
 const rows=cars.filter(c=>c.street&&c.type!=='Car').map(({type,lives:tags,many:share,rare,exotic})=>exotic?{type,exotic}:{type,tags,share,rare})
-let used=rows,line=null
+let used=rows,line=null,dealing=null
 export const carRows=()=>used
 // For the tests: other rows (none: the game's own).
-export function useRows(list=rows){used=list;line=null;mixes.clear()}
+export function useRows(list=rows){used=list;line=dealing=null;mixes.clear()}
 export const centres=[[24.734286,59.43847],[26.7066249,58.3736865],[28.1990496,59.3684526]].map(project)
 export const downtown=1500,city=6500
 // The small towns and suburbs: [longitude, latitude, metres].
@@ -41,7 +42,10 @@ export function districtOf(x,z){
 export const LANE=250,RUN=6 // narrower: more kinds find room in Tallinn (all 55 that belong there), wider: fewer in sight (B2132)
 const FROM=-Math.ceil(135e3/LANE),LANES=Math.ceil(510e3/LANE) // the country is within these; beyond them it begins again
 export const laneOf=(x,z)=>Math.floor((x+z)*Math.SQRT1_2/LANE)
-function deal(){
+// B1982: the whole country's line at once held a console for some 60 ms, in the middle of the first tile: whoever can wait has it dealt in
+// steps before the first car is asked for, and whoever cannot (mixAt) has the rest of the same deal done at once. Whether it is all dealt.
+export function* dealt(){while(!line){dealing??=deal();const {done,value}=dealing.next();if(done){line=value;dealing=null}else yield}}
+function* deal(){
   const kinds=used.filter(q=>!q.exotic),there=Array.from({length:LANES+RUN},()=>new Set(['country'])),out=[],last=new Map()
   const mark=(tag,x,z,r)=>{const m=(x+z)*Math.SQRT1_2;for(let i=Math.floor((m-r)/LANE);i<=Math.floor((m+r)/LANE);i++)there[i-FROM]?.add(tag)}
   centres.forEach(([x,z],i)=>{mark('centre',i?x:600,i?z:0,downtown);mark('suburb',x,z,city)})
@@ -54,6 +58,7 @@ function deal(){
   const towny=kinds.filter(q=>q.tags.some(t=>t!=='small'&&t!=='country')),picky=towny.filter(q=>!q.tags.includes('suburb')),easy=towny.filter(q=>q.tags.includes('suburb'))
   for(let n=0;n<Math.max(picky.length,easy.length);n++)for(const q of [picky[n],easy[n]]){
     if(!q)continue
+    if(late())yield
     let best=-1,most=0
     for(let j=from+1;j<to+RUN-1;j++){
       if(set.has(j))continue
@@ -64,6 +69,7 @@ function deal(){
   }
   const soon=(q,j)=>{for(let i=j+1;i<j+RUN;i++)if(set.get(i)===q)return true;return false}
   for(let j=0;j<LANES+RUN-1;j++){
+    if(late())yield
     let best=set.get(j)||null,most=-Infinity
     if(!best)kinds.forEach((q,k)=>{
       const away=j-(last.get(q)??-kinds.length-k%7);if((away<=RUN||soon(q,j))&&kinds.length>2*RUN)return
@@ -86,7 +92,7 @@ export const belongs=(q,tag)=>q.tags.includes(tag)?1:(tag==='centre'||tag==='ric
 const mixes=new Map() // lane and district -> its shares
 export function mixAt(x,z){
   const lane=((laneOf(x,z)-FROM)%LANES+LANES)%LANES,tag=districtOf(x,z),key=tag+lane,had=mixes.get(key);if(had)return had
-  line??=deal()
+  if(!line)finish(dealt())
   const mix={},own=[...new Set(line.slice(lane,lane+RUN))].map(q=>[q.type,belongs(q,tag)*q.share*(q.rare?.4:1)]).filter(q=>q[1])
   // B2131: beside Tallinn's lanes the country may have none of its own: then the nearest one in the line that belongs there.
   for(let i=1;!own.length&&i<LANES;i++)for(const q of [line[lane-i],line[lane+RUN-1+i]])if(!own.length&&q&&belongs(q,tag))own.push([q.type,q.share])

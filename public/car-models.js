@@ -6,6 +6,8 @@ import {bring,present,preparing,counts} from './sport-model.js'
 import {sharedList} from './shared-list.js'
 import {velocity} from './tile-ahead.js'
 import {worn} from './vehicles-art.js'
+import {dealt} from './car-mix-rules.js'
+import {begin} from './build-steps.js'
 import {dropJoined} from './unseen.js'
 import {readied} from './precompile.js'
 
@@ -13,6 +15,7 @@ import {readied} from './precompile.js'
 preparing(list=>readied(list.filter(o=>o.isMesh).map(o=>[o,o.material])))
 
 const rides=sharedList('ride:'),moving=velocity(),others=new Set()
+const lanes=dealt()
 let next=0
 // The types a car in the city has, driven or standing (a standing one far off wears a shape of its tile's).
 function used(){
@@ -31,6 +34,7 @@ function look(now){
 onFrame(199.6,()=>{
   bring()
   const now=performance.now();if(now<next||!town)return
+  begin();if(!lanes.next().done)return // B1982: a little a picture, unless a tile's build has it dealt
   next=now+500
   if(!w.game&&p.room==='city')look(now)
   models.tidy(now)
