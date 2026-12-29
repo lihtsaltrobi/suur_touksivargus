@@ -1,8 +1,8 @@
 # Fifty more cars
 
 Ticket B2126. Written by `node docs/car-list.mjs` from [car-list.mjs](car-list.mjs); change it there. The tens of B2128, B2129, B2130 and B2132 have their models;
-their rows in `public/car-types.js` hold now (a longer hull, the lamps), the ones here are what they began with. The other models come with
-B2130 to B2132, ten each. The names are made up, as in `public/parody-names.js`; the real models stand here only as
+their rows in `public/car-types.js` hold now (a longer hull, the lamps), the ones here are what they began with. The ten of
+B2131 are made at the same time. The names are made up, as in `public/parody-names.js`; the real models stand here only as
 the templates.
 
 ## How they were chosen
@@ -684,7 +684,7 @@ the templates.
 ### Sobilik Impulss (`Impulss`)
 
 - Template: Subaru Impreza WRX STI GD, 2002-2005
-- Size: 4415 x 1740 x 1440*, wheelbase 2525*; 1470 kg; tyre 225/45R17*
+- Size: 4415 x 1740 x 1440, wheelbase 2525; 1470 kg; tyre 225/45R17*
 - Drives: 195 kW, all four wheels, 0-100 km/h 5.5 s, 244 km/h, stops from 100 in 36* m
 - petrol 2.0 turbo; 5 seats; boot 401* l; price in the game 8000
 - Seen: suburb, blocks of flats, small town; often: 1, rare (judged: the rally car of a rally country)

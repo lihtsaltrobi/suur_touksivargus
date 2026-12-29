@@ -161,7 +161,7 @@ export const list=[
    model:'Mini Cooper R56 1.6',years:'2006-2013',size:[3699,1683,1407,2467],kg:1065,kw:88,drive:'front',to100:9.1,kmh:203,stop:37,energy:'petrol 1.6',seats:4,boot:160,tyre:'175/65R15',
    lives:['centre','suburb','rich'],many:2,why:'judged',paints:['punane','roheline','must','valge','hõbe'],from:['https://www.auto-data.net/en/mini-hatch-r56-cooper-1.6-i-16v-120hp-15327']},
   {type:'Impulss',ticket:'B2132',make:'Sobilik Impulss',body:'saloon',price:8000,line:'Parkla tähelend.',
-   model:'Subaru Impreza WRX STI GD',years:'2002-2005',size:[4415,1740,1440,2525],kg:1470,kw:195,drive:'all',to100:5.5,kmh:244,stop:36,energy:'petrol 2.0 turbo',seats:5,boot:401,tyre:'225/45R17',guess:'height wheelbase boot',
+   model:'Subaru Impreza WRX STI GD',years:'2002-2005',size:[4415,1740,1440,2525],kg:1470,kw:195,drive:'all',to100:5.5,kmh:244,stop:36,energy:'petrol 2.0 turbo',seats:5,boot:401,tyre:'225/45R17',guess:'boot',
    lives:['suburb','flats','small'],many:1,rare:true,why:'judged: the rally car of a rally country',paints:['erksinine','hõbe','must','valge'],from:['https://www.auto-data.net/en/subaru-impreza-ii-facelift-2002-wrx-sti-2.0-265hp-awd-16082']},
   {type:'Kuus',ticket:'B2132',make:'Mastaap Kuus',body:'saloon',price:7000,line:'Punane on ainuõige toon.',
    model:'Mazda 6 III GJ 2.2 Skyactiv-D 150',years:'2012-2018',size:[4870,1840,1450,2830],kg:1420,kw:110,drive:'front',to100:9,kmh:211,stop:37,energy:'diesel 2.2',seats:5,boot:489,tyre:'225/55R17',guess:'height wheelbase',
@@ -193,8 +193,8 @@ export function markdown(){
   const out=[`# Fifty more cars
 
 Ticket B2126. Written by \`node docs/car-list.mjs\` from [car-list.mjs](car-list.mjs); change it there. The tens of B2128, B2129, B2130 and B2132 have their models;
-their rows in \`public/car-types.js\` hold now (a longer hull, the lamps), the ones here are what they began with. The other models come with
-B2130 to B2132, ten each. The names are made up, as in \`public/parody-names.js\`; the real models stand here only as
+their rows in \`public/car-types.js\` hold now (a longer hull, the lamps), the ones here are what they began with. The ten of
+B2131 are made at the same time. The names are made up, as in \`public/parody-names.js\`; the real models stand here only as
 the templates.
 
 ## How they were chosen
