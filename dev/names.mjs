@@ -13,7 +13,7 @@ import {readFileSync,readdirSync,existsSync} from 'node:fs'
 import {dirname,join,relative,resolve} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {parse} from './vendor/acorn/acorn.mjs'
-import {language,page,worker,node,inPage,workers,pages,mixed,packages} from './names-known.mjs'
+import {language,page,worker,worklet,node,inPage,workers,worklets,pages,mixed,packages} from './names-known.mjs'
 
 const kinds=/\.(m|c)?js$/
 export function files(root,dirs=['public','server','dev','tools']){
@@ -156,7 +156,7 @@ export async function check(root,{dirs,only,read=f=>readFileSync(f,'utf8')}={}){
     const rel=own(f),pub=rel.startsWith('public/')||pages.has(rel),jobs=[]
     // B1982: a library the worker shares with the page (three.js's core: vectors, colours) has a page's names in what only a page
     // calls; what of it our own code may use there is seen when the worker runs (tests/house-job.test.mjs).
-    const base=inWorker.has(f)&&!rel.startsWith('public/vendor/')?worker:pub||pages.has(rel)?page:node
+    const base=worklets.has(rel)?worklet:inWorker.has(f)&&!rel.startsWith('public/vendor/')?worker:pub||pages.has(rel)?page:node
     const both=mixed.has(rel)||pages.has(rel)
     const known=(name,onPage)=>language.has(name)||(onPage||both?page.has(name)||left.has(name)||both&&base.has(name):base.has(name)||pub&&leftInPublic.has(name)||isCommon(f)&&/^(require|module|exports|__dirname|__filename)$/.test(name))
     const told=new Set(),away=pub||base===node&&rel.startsWith('server')?new Set():sent(ast)

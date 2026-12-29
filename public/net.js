@@ -4,6 +4,8 @@ import {retryDelay,restarting} from './reconnect-rules.js'
 import {PROTOCOL,verdict,PATIENCE} from './protocol.js'
 import {clockSync} from './clock-sync.js'
 import {deviceName} from './link-rules.js'
+import {talk} from './voicechat-rules.js'
+import {canHear} from './voice-sound.js'
 
 export function connect(player,event,onContact,notice){
   let socket,next=0,offset=0
@@ -26,6 +28,8 @@ export function connect(player,event,onContact,notice){
     synced,
     get state(){return net.rooms[player.room]?.values||{}},
     send(data){if(hold)return;const text=JSON.stringify(data);later(out,()=>{if(socket.readyState===1&&!hold)socket.send(text)})},
+    // B2205: a voice for the server to pass on (voicechat.js), a Uint8Array. Left out while the line is behind: the game's own go first.
+    sendVoice(bytes){if(hold||socket.readyState!==1||socket.bufferedAmount>talk.backed)return false;later(out,()=>{if(socket.readyState===1&&!hold)socket.send(bytes)});return true},
     // B1375: a room's state only reaches those inside or at its door; a door prompt calls watch(id) so the room opens current.
     // B1052: the 60 ms timer stamps with the frame that moved the player (main.js sets net.stamp), not the moment it
     // fires, so the others' interpolation sees the true speed whatever this tab's frame rate. A direct call (a warp,
@@ -55,6 +59,7 @@ export function connect(player,event,onContact,notice){
   function open(){
     hold='hello'
     socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/?proto='+PROTOCOL)
+    socket.binaryType='arraybuffer'
     socket.onclose=({code,reason})=>{
       net.online=false;net.players=[];net.air?.({reset:true})
       for(const q of queue.values())q.fail?.()
@@ -78,6 +83,7 @@ export function connect(player,event,onContact,notice){
     socket.onmessage=({data})=>later(inbox,()=>receive(data))
   }
   function receive(data){
+    if(typeof data!=='string'){if(!hold)net.onVoiceData?.(new Uint8Array(data));return} // B2205
     const m=JSON.parse(data)
     // B1621: the server's protocol comes with its first message and with a refusal (public/protocol.js).
     if(hold&&hold!=='hello')return
@@ -231,7 +237,7 @@ export function connect(player,event,onContact,notice){
     dispatchEvent(new CustomEvent('touks-outdated',{detail:{to,notice}}))
   }
   // B1368: votes, plots, events and the Prangli house belong to this token's identity, not the name.
-  function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({dev:deviceName(navigator.userAgent,navigator.maxTouchPoints),again:!!net.uid,fresh:!net.uid&&!net.resumed?.(),bag:1,who:token,playerRows:1,hurt:1,wanted:1,arrest:1,poker:1,games:1})}
+  function sayWho(){let token=null;try{token=localStorage.getItem('playerToken')}catch{};net.send({dev:deviceName(navigator.userAgent,navigator.maxTouchPoints),again:!!net.uid,fresh:!net.uid&&!net.resumed?.(),voiceData:canHear()?1:0,bag:1,who:token,playerRows:1,hurt:1,wanted:1,arrest:1,poker:1,games:1})}
   const ping=()=>net.send({ping:Date.now()})
   open();setInterval(()=>net.update(net.stamp),60);setInterval(ping,2000);setTimeout(ping,300);return net
 }

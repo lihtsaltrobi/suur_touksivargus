@@ -50,6 +50,7 @@ releaseMouse();d.win.open()
 | `colour(name,value,pick)` | a colour of one's own |
 | `search(words,value,type)`, `words(items,value,pick)`, `tiles(list)` | a list too long for lines: a search, its kinds as one row of words, pictures with names |
 | `entry(name,value,fn)`, `fact(name,value)` | a line that opens or does something; one that only tells |
+| `meter(name)` | a bar that moves by itself, with a word beside it: `e.set(0.7,'Hea')` |
 | `heading`, `note`, `actions(…)`, `action(text,fn,kind)` | between and under the lines; `kind` is `'go'` (one a window), `''` or `'bad'` |
 
 **The model is the settings window** (B2040, `public/settings-window.js`). It draws the entries of `public/settings-list.js`: a new setting is one `setting({…})` there from its own module, never a line put in by hand.

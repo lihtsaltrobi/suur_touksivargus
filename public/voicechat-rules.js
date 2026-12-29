@@ -1,8 +1,11 @@
 // B1518: push-to-talk voice chat with nearby players. Pure: the range and loudness, whom a talker opens a line
 // to and when lines close, the shape of a signalling message and whether the server relays it. voicechat.js
 // runs it in the browser, server/msg/voicechat.mjs on the server.
-// Peer to peer WebRTC audio: the game's WebSocket only carries the offer, answer and ICE candidates between
-// two players; no sound passes through or stays on the server.
+// Peer to peer WebRTC audio: the game's WebSocket carries the offer, answer and ICE candidates between two players.
+// B2205: between many networks (a phone's, an office's) no such line comes up, and there is no TURN server. A listener whose
+// line is not up in `wait` ms, or falls, gets the voice through the game server instead (voice-codec.js, `route`
+// below); the server passes it on to those in range at that moment and keeps none of it.
+import {homeRooms} from './homelock-rules.js'
 export const talk={
   key:'Backquote', // the key left of 1 (ˇ on an Estonian keyboard): every letter and digit is already bound
   near:2,          // full loudness within this many metres
@@ -15,14 +18,24 @@ export const talk={
   sdpMax:12000,    // characters in an offer or answer (the socket takes 16 KiB a message)
   iceMax:600,      // characters in one ICE candidate
   burst:40,        // signalling messages a player may send at once …
-  perSecond:8      // … and how many more each second
+  perSecond:8,     // … and how many more each second
+  wait:2000,       // B2205: ms a direct line has to come up before the server carries the voice …
+  recall:300000,   // … and how long it is remembered that it did not: then the server does from the first word
+  longest:90000,   // ms one press lasts at most: a keyup that never came does not leave the microphone open
+  frames:15,       // frames of 40 ms through the server at once …
+  framesPerSecond:27, // … and each second (25 are made)
+  backed:16384     // bytes waiting on a socket from which on voice is dropped, so that the game's own messages go first
 }
 // A public STUN server, as the game has no TURN or STUN setting of its own.
 export const iceServers=[{urls:'stun:stun.l.google.com:19302'}]
 
+// B2205: every home is the same room to the server, each a place of its own (server/msg/homelock.mjs gives p.home, and p.flat for
+// Korter 62): behind another door nobody hears.
+const home=q=>q.home||(q.flat?'k:'+q.flat:'')
+const sameHome=(a,b)=>!homeRooms.includes(a.room)||!!home(a)&&home(a)===home(b)
 // Metres between two players on the ground plane, or Infinity when they are not in the same room.
 export function apart(a,b){
-  if(!a||!b||a.room!==b.room)return Infinity
+  if(!a||!b||a.room!==b.room||!sameHome(a,b))return Infinity
   const d=Math.hypot(a.x-b.x,a.z-b.z)
   return Number.isFinite(d)?d:Infinity
 }
@@ -94,4 +107,41 @@ export function allow(b,now,burst=talk.burst,perSecond=talk.perSecond){
   if(b.tokens<1)return false
   b.tokens--
   return true
+}
+
+// ---- B2205: the way of a voice, and what the talker is told.
+// Which way it goes to one listener now. was: the way so far in this press ('' at its start), up: the direct line is up,
+// waited: ms since the listener came into range in this press, slow: no line came up between these two lately. One way at a time, and
+// 'server' stays till the key is up: a line that comes up late carries the next press, so nobody hears a word twice.
+export function route({was,up,waited,slow}){
+  if(was==='server')return 'server'
+  if(up)return 'direct'
+  return was==='direct'||slow||waited>=talk.wait?'server':''
+}
+// Whom the server passes a frame to, of the listeners the talker names: in earshot now, in the same room, with their sound on.
+export const hears=(from,q)=>!!q&&q!==from&&q.id!==from.id&&!q.deaf&&apart(from,q)<talk.hear
+
+const many=(n,one,more)=>n+' '+(n===1?one:more)
+// The one line on the screen while the key is held. near: players in earshot; deaf: how many of them have their sound off; heard: how
+// many get the voice now, by either way; waited: ms since the first of them was there; level: false when the microphone gives nothing.
+export function told({near,deaf,heard,waited=0,level=true}){
+  if(!level)return 'Mikrofonist ei tule heli'
+  if(heard)return 'Räägid · '+many(heard,'kuulaja','kuulajat')
+  if(!near)return 'Keegi ei kuule · lähedal pole kedagi'
+  if(deaf>=near)return 'Keegi ei kuule · '+(near===1?'lähedal oleval mängijal on heli väljas':'lähedal olijatel on heli väljas')
+  return waited<talk.wait+2000?'Ühendan · veel ei kuule keegi':'Keegi ei kuule · ühendust ei saa'
+}
+// Why the key does nothing.
+export const whys={
+  loading:'Linn alles laeb · siis saad rääkida',
+  scene:'Stseeni ajal rääkida ei saa',
+  offline:'Mänguga pole ühendust',
+  insecure:'Hääljutt vajab turvalist (https) ühendust',
+  refused:'Mikrofon on keelatud · luba see brauseri aadressiribalt',
+  missing:'Mikrofoni ei leitud',
+  busy:'Mikrofon ei avane · ehk kasutab seda teine programm',
+  gone:'Mikrofon kadus ära',
+  opening:'Avan mikrofoni · luba see, kui brauser küsib',
+  ready:'Mikrofon on valmis · hoia nuppu all, kuni räägid',
+  long:'Mikrofon läks kinni · kui tahad, alusta uuesti'
 }

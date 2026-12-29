@@ -49,6 +49,10 @@
 .win-slider::-webkit-slider-thumb{appearance:none;width:16px;height:32px;background:#fff;border:3px solid var(--ink);transform:skewX(-8deg)}
 .win-slider::-moz-range-thumb{width:10px;height:26px;background:#fff;border:3px solid var(--ink);border-radius:0;transform:skewX(-8deg)}
 .win-val output{min-width:4.2em;text-align:right;font-weight:900}
+.win-meter{gap:14px}
+.win-meter i{width:clamp(120px,15vw,220px);height:12px;background:var(--line)}
+.win-meter i i{display:block;width:100%;background:var(--mint);transform:scaleX(0);transform-origin:0 50%}
+.win-meter b{min-width:5em;text-align:right}
 .win-h{margin:18px 0 4px;font-size:var(--l);font-weight:1000;color:var(--dim)}
 .win-note{margin:8px 22px 8px 0;font-size:var(--m);font-weight:600;max-width:640px}
 .win-actions{display:flex;flex-wrap:wrap;gap:12px;margin:14px 22px 10px 0;padding:4px 8px}
@@ -152,7 +156,7 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
   .win-said{max-width:58vw}
   .win-arrow+.win-value{width:106px;padding:0}
   .win-switch b{min-width:3.6em}
-  .win-slider{width:112px}
+  .win-slider,.win-meter>i{width:112px}
   .win-val output{min-width:3.6em;padding-right:8px}
   .win .ctlKeys{margin-left:6px;padding-right:6px}
   .win .ctlKeys>:not(.kb){margin-left:12px}

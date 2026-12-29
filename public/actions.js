@@ -81,12 +81,11 @@ function handy(gesture){
   phoneApp.close(gesture);return 'Key'+key
 }
 onSetup(()=>{if(phoneApp)phoneApp.handy=handy})
-let talking=false // B2140: the voice, turned on from the list, until it is turned off there
 const press=(type,code)=>document.body.dispatchEvent(new KeyboardEvent(type,{code,key:'',bubbles:true,cancelable:true}))
 // What a row of the controller's list does: its key pressed and let go; held as long as it takes; or down till the next time.
 export function act(row){
   if(row.run)row.run()
-  else if(row.talk){press(talking?'keyup':'keydown',row.code);talking=!talking}
+  else if(row.talk)press(G.voiceHeld?'keyup':'keydown',row.code) // B2140: turned on from the list, until it is turned off there (B2205: or stops by itself)
   else if(row.long){press('keydown',row.code);setTimeout(()=>press('keyup',row.code),700)}
   else if(row.code==='cancel'||row.code==='exit'||row.code==='local')perform(row.code)
   else{press('keydown',row.code);press('keyup',row.code)}
@@ -149,7 +148,7 @@ function padList(){
   const foot=pad.mode==='foot'&&!p.carry&&!p.swimming&&!p.seat,more=[]
   for(const o of offers){const label=o.label();if(label)more.push({code:o.code,label,run:o.run})}
   return padRows({mode:pad.mode,room:w.game?p.room:'',foot,ride:!!p.ride,fists:!!w.fists,drone:!!stats.drone,umbrella:G.umbrella||null,
-    courier:foot&&jobs.action===null?'Alusta kulleritööd':'',cruise:!!G.cruise,talking,more,listed:current().map(r=>r.code)})
+    courier:foot&&jobs.action===null?'Alusta kulleritööd':'',cruise:!!G.cruise,talking:!!G.voiceHeld,more,listed:current().map(r=>r.code)})
 }
 // B1574: ☰ → Tegevused lists what can be done here, a single choice too, and never runs it unasked.
 export function showActions(){

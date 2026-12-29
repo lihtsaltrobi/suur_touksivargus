@@ -71,7 +71,7 @@ export const bindings=[
   {keys:['KeyW','KeyA','KeyS','KeyD','Space','Shift','KeyZ','KeyQ','Digit6','KeyX'],group:V,where:'droon lendab',text:'WASD lendab, Space üles, Shift või Z alla, klõps või Q heidab pommi punasele ringile, 6 või X kutsub tagasi.'},
   {keys:['KeyP'],short:'rahu',group:V,where:'linnas',text:'Rahulik režiim sisse või välja. 5 s loendus katkeb, kui tulistatakse.'},
   // Suhtlus
-  {keys:['Backquote'],short:'räägi',group:U,where:'teiste lähedal',text:'Hoia all ja räägi: kuulevad mängijad kuni 30 m kaugusel samas kohas, mida lähemal, seda valjemalt. Mikrofoni luba küsitakse esimesel vajutusel. Eesti klaviatuuril ˇ-klahv 1 vasakul. Rääkija pea kohal on 🎙.'},
+  {keys:['Backquote'],short:'räägi',group:U,where:'teiste lähedal',text:'Hoia all ja räägi: kuulevad mängijad kuni 30 m kaugusel samas kohas, mida lähemal, seda valjemalt. Mikrofoni luba küsitakse esimesel vajutusel, mikrofoni saad proovida seadetes: Heli. Eesti klaviatuuril ˇ-klahv 1 vasakul. Rääkija pea kohal on 🎙.'},
   {keys:['Enter'],short:'vestlus',group:U,where:'kõikjal',text:'Vestle lähedal olevate mängijatega. Enter saadab, Esc sulgeb.'},
   {keys:['KeyE',...digits(1,3)],group:U,where:'jalakäija juures',text:'E alustab juttu, 1–3 valib vastuse. Eemaldu 4 m, et lõpetada.'},
   {keys:['KeyT'],short:'grafiti',group:U,where:'seina ees',text:'Kirjuta seinale grafitit, vali värv, Enter pihustab, Esc tühistab.'},

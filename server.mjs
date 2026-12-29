@@ -112,7 +112,7 @@ import {homeUseField} from './server/msg/homeuse.mjs'
 import {storyStore} from './server/story.mjs'
 import {story as storyField} from './server/msg/story.mjs'
 import {farm as farmField,farmTick} from './server/msg/farm.mjs'
-import {voicechat} from './server/msg/voicechat.mjs' // B1518
+import {voicechat,voiceFrame} from './server/msg/voicechat.mjs' // B1518, B2205
 import {cars} from './server/msg/cars.mjs' // B1921
 import {bagKeeper,recover as bagRecover} from './server/bags.mjs' // B1917
 import {bagField,bagsTick,bagsClose} from './server/msg/bags.mjs'
@@ -824,11 +824,13 @@ sockets.on('connection',(s,req)=>{
   })
   s.alive=true
   s.on('pong',()=>{s.alive=true})
-  s.on('message',raw=>{
+  s.on('message',(raw,binary)=>{
     const now=Date.now()
+    if(binary&&voiceFrame(raw,{s,p,now,c,w}))return // B2205: a voice through the server; what is over its rate counts below
     c.credits=Math.min(100,c.credits+(now-c.updated)*.05)-1
     c.updated=now
     if(c.credits<0){c.why='rate-limit';return s.close(1008)}
+    if(binary)return
     let m
     try{m=JSON.parse(raw)}catch{}
     if(!m || typeof m!=='object')return quiet.hit('warn','bad-packet',{conn:id,bytes:raw.length},'bad '+id)

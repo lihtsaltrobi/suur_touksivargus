@@ -167,6 +167,7 @@ export const presence={
       dead:r==='city'&&Number.isFinite(m.pos.dead)&&m.pos.dead>0&&Math.abs(now-m.pos.dead)<30000?m.pos.dead:undefined,
       food:ride?undefined:validFood(m.pos.food), // B1069: what this player holds and how many bites are left
       talk:m.pos.talk===true||undefined, // B1518: holding the push-to-talk key
+      deaf:m.pos.deaf===true||undefined, // B2205: their game's sound is off, so they hear no voice
       carry:!!carry,moving:!!moving,name:playerName(name),act:ride?undefined:validAct(m.pos.act,now)})
     // B1809: the car this player jumped out of, as long as it rolls on (public/rollaway.js). Gone into a room, the
     // server leaves it standing where it was.

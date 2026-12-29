@@ -27,6 +27,7 @@ export const social={
     const me=w.ids.claim(m.who,now,m.dev)
     if(me.gone)return expel(w,s) // B2008: this device was removed from its player
     s.playerRows=m.playerRows===1 // B1427: only peers opting in understand compact snapshots
+    s.voiceData=m.voiceData===1 // B2205: and only these a voice through the server
     Object.defineProperty(p,'uid',{value:me.id,enumerable:false})
     // B2008: one device of a player plays at a time, the newest. A page that may not play on only settles its purse.
     const {stop,moved}=arrive(w,s,p,me,m,now)

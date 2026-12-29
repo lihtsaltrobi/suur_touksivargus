@@ -60,6 +60,12 @@ export function entry(name,value,fn,o={}){
 }
 // A line that only tells.
 export function fact(name,value,help=''){const e=el('div','win-row still',el('span','win-name',name),el('b','win-said',value));e.dataset.help=help;return e}
+// A line that shows how much there is of something now (B2205: how loud the microphone is): set(0 to 1, the word beside the bar).
+export function meter(name,word=''){
+  const i=el('i',''),said=el('b','',word),e=el('div','win-row still',el('span','win-name',name),el('div','win-val win-meter',i,said))
+  i.append(el('i',''));e.set=(v,word)=>{i.firstChild.style.transform='scaleX('+Math.max(0,Math.min(1,v)).toFixed(2)+')';if(said.textContent!==word)said.textContent=word}
+  e.set(0,word);return e
+}
 
 // A colour of one's own (B2068): the line opens the computer's or the phone's own choice of colours.
 export function colour(name,value,pick,o={}){

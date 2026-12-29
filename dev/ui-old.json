@@ -87,7 +87,6 @@
 "#street":{"small":1},
 "#talkBubble":{"colour":3,"corner":1},
 "#talkMenu":{"colour":3,"corner":2},
-"#talking":{"colour":3,"corner":1},
 "#tasks":{"colour":6,"corner":1,"low":1},
 "#tip":{"colour":2,"corner":1},
 "#train":{"colour":2},
