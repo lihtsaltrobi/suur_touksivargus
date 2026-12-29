@@ -39,6 +39,7 @@ export function* carParks(t){
   const walled=(x,z,r)=>solidsBy(t.solids,x,z).some(b=>!b.parkHouse&&inside(b,x,z,r))
   // A feature with a yard of its own there has laid its ground already.
   const rings=outlines(t.parking,t.x,t.z).filter(ring=>!built(...middle(ring))),ways=[...t.ways,...t.reach||[]]
+  if(late())yield
   for(const ring of rings)t.lots.push({ring})
   // B2009: the floor of an open car park, also the part of one that reaches in from the next tile: each lays its own half.
   for(const b of t.solids)if(b.beyond&&b.parkHouse)floors.push(b.line)

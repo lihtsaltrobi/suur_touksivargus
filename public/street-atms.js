@@ -22,8 +22,10 @@ export function* standingAtms(t){
     const d=p.door?{x:p.door[0],z:p.door[1]}:frontageFor(p,t.solids,inside)
     if(d)doors.push(d)
   }
+  if(late())yield
+  const ground=paved(t);if(late())yield
   const world=worldOf(t.solids,{height,ways:[...t.ways,...t.reach||[]],rails:t.rails,trams:t.trams,stops:t.stops,doors,entrances:t.kits?.entrances||[],
-    wet:(x,z)=>waterbed(t,x,z),spots:t.keep||[],machines:list,marks:t.marks||[],...paved(t)})
+    wet:(x,z)=>waterbed(t,x,z),spots:t.keep||[],machines:list,marks:t.marks||[],...ground})
   for(const row of t.atms){
     if(late())yield
     const q=yield* settling(world,row),b=bankOf(row.bank)

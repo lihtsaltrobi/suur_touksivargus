@@ -143,10 +143,11 @@ function* merging(items,ox,oy,oz){
     plates.push(own)
   }
   for(const q of items){if(late())yield;lay(q)}
+  if(late())yield
   const geo=new T.BufferGeometry();geo.setIndex(new T.BufferAttribute(index,1))
   geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(way,4,true));geo.setAttribute('color',new T.BufferAttribute(tint,4,true))
   geo.setAttribute('grime',new T.BufferAttribute(dirt,2));geo.setAttribute('variety',new T.BufferAttribute(seeds,1))
-  geo.computeBoundingSphere()
+  geo.computeBoundingSphere();if(late())yield
   return {geometry:geo,cast,open,clear,plates}
 }
 const merge=(...a)=>finish(merging(...a))

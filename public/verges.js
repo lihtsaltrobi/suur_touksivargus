@@ -1,4 +1,4 @@
-import {grove,species,quarter} from './grove.js'
+import {growing,species,quarter} from './grove.js'
 import {plantings,roadside,classAt,FOREST,PARK} from './landcover-rules.js'
 import {KINDS,CLEAR,ROW,REACH,SHORE,LOT,CAP,sapling,choose,settingOf,placeOf,streetSpot,rowSeed,isFill,parkShare,limit,shrubs} from './tree-rules.js'
 import {tagsOf} from './ads-rules.js'
@@ -301,6 +301,6 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   const pits=t.pits=[] // for the page's map, when a worker does this (street-side.js)
   for(const [x,z] of trees)if(stoneAt(t.stone,x,z)){pit(t.stone,x,z);pits.push([x,z])}
   if(late())yield
-  grove(t.g,[...trees,...bushes],ground,(x,z,top)=>t.props?.push(post(x,z,.3,top)))
+  yield* growing(t.g,[...trees,...bushes],ground,(x,z,top)=>t.props?.push(post(x,z,.3,top)))
   t.greens={trees:trees.length,bushes:bushes.length,cover:grown.length,at:trees}
 }

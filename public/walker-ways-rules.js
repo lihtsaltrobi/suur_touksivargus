@@ -12,6 +12,7 @@ import {walkerPath} from './traffic.js'
 import {flareAt} from './street-edge-rules.js' // B1746
 import {switchAt,viaCrossings,REROUTE} from './crossings-rules.js'
 import {OnKey} from './on-key.js'
+import {late,finish} from './build-steps.js'
 
 // fast: a one-way carriageway signed this fast (km/h) all along; apart: how far the other carriageway of a divided road
 // lies at most (middle to middle, past the 14 m of road-joins.js MEDIAN); straight: the cosine to a road's direction
@@ -30,15 +31,16 @@ export const storey=way=>way?.below?UNDER:!!way?.bridge
 
 // The rules round one tile: {ways, reach, beyond, forks, medians} as city.js joins them, made once for its streets.
 const known=new OnKey()
-export function walkerWays(t){
+export const walkerWays=t=>finish(walkerWaysOf(t))
+// B1982: a street at a time, for the tile build (road-art.js): a dense tile's took up to 10 ms in one go.
+export function* walkerWaysOf(t){
   const had=known.get(t.ways)
   if(had?.reach===t.reach&&had?.medians===t.medians&&had)return had.rules
-  const rules=make(t);known.set(t.ways,{reach:t.reach,medians:t.medians,rules});return rules
+  const rules=yield* make(t);known.set(t.ways,{reach:t.reach,medians:t.medians,rules});return rules
 }
-function make({ways=[],reach=[],beyond=[],forks,medians}){
+function* make({ways=[],reach=[],beyond=[],forks,medians}){
   const C=RULE.cell,grid=new Map(),names=new Map(),far=new Set(beyond||[]),none=[]
-  for(const list of [ways,reach||none,beyond||none])for(const w of list){
-    if(!carriage(w))continue
+  const lay=w=>{
     const r=w.width/2,big=major(w),twin=w.oneway&&w.name&&!w.link
     let s=0
     for(let k=1;k<w.line.length;k++){
@@ -55,6 +57,7 @@ function make({ways=[],reach=[],beyond=[],forks,medians}){
       }
     }
   }
+  for(const list of [ways,reach||none,beyond||none])for(const w of list)if(carriage(w)){if(late())yield;lay(w)}
   // What one at x,z going (ux,uz) does on the asphalt of the roads on that level: 0 none there, 1 goes over a plain
   // street, 2 over a main road, 3 along one (or stands, without a heading).
   const asphalt=(x,z,bridge,ux=0,uz=0)=>{

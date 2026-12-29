@@ -95,6 +95,7 @@ export function* streetSigns(t,inside,distance,streets=null){
       if(posts.some(([x,z])=>Math.hypot(x-j.x,z-j.z)<POST.apart+j.r))continue
       const viaduct=!!grades&&underDeck(grades,j.x,j.z,40)
       for(const spot of cornersOf(j)){
+        if(late())yield
         if(Math.max(Math.abs(spot.x-t.x),Math.abs(spot.z-t.z))>POST.edge||viaduct&&underDeck(grades,spot.x,spot.z,2.5)||!safePost(t,spot.x,spot.z,inside,distance,viaduct?behind:null,POST.verge)||busy(spot.x,spot.z))continue
         const boards=boardsAt(j,spot)
         // Their far ends clear of the walls and not out over a carriageway.

@@ -190,11 +190,13 @@ export function kits(){
         let n=0
         for(let i=0;i<size;i+=STRIDE*32){if(late())yield;n=standing(list,i,Math.min(size,i+STRIDE*32),keep,rows,n)}
         if(!n)continue
+        if(late())yield
         const base=shapes[kind],geo=new T.BufferGeometry()
         for(const name of ['position','normal','kitOfs','wearShape'])if(base.getAttribute(name))geo.setAttribute(name,base.getAttribute(name).clone())
         geo.setIndex(base.getIndex().clone());geo.boundingBox=base.boundingBox.clone()
         const matrix=new Float32Array(n*16),colour=new Float32Array(n*3),scale=new Float32Array(n*3),dirt=new Float32Array(n*2),seeds=new Float32Array(n),far=new Float32Array(n)
         for(let j=0;j<n;j+=32){if(late())yield;copied(list,rows,j,Math.min(n,j+32),matrix,colour,scale,dirt,seeds,far)}
+        if(late())yield
         geo.setAttribute('kitScale',new T.InstancedBufferAttribute(scale,3))
         geo.setAttribute('grime',new T.InstancedBufferAttribute(dirt,2));geo.setAttribute('variety',new T.InstancedBufferAttribute(seeds,1))
         geo.setAttribute('kitFar',new T.InstancedBufferAttribute(far,1))

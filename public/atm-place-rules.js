@@ -84,8 +84,10 @@ function street(w,x,z,most=40){
 export const atWall=(...a)=>finish(walling(...a))
 function* walling(w,{x,z,a},reach=12){ // B1982: in steps, as onPavement() and settle(): up to 8 ms for one machine
   const list=[]
+  if(late())yield
   for(const h of w.houses){
     if(!h.wall)continue
+    if(late())yield
     const {line}=h,own=inside(h,x,z,0)
     if(!own&&(x<h.minX-reach||x>h.maxX+reach||z<h.minZ-reach||z>h.maxZ+reach))continue
     for(let i=1;i<line.length;i++){
@@ -140,6 +142,7 @@ export const slack=9
 export const settle=(...a)=>finish(settling(...a))
 export function* settling(world,q){
   const w=around(world,q.x,q.z,30),near=p=>p&&Math.hypot(p.x-q.x,p.z-q.z)<=slack?p:null
+  if(late())yield
   const wall=q.free?null:near(yield* walling(w,q,5))
   if(wall)return {...wall,free:false}
   if(!broken(w,q,true).length)return {x:q.x,z:q.z,a:q.a,free:true}

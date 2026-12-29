@@ -1,6 +1,6 @@
 // One instanced draw per species in each quarter of the tile.
 import {T} from './art.js'
-import {offPage} from './build-steps.js'
+import {offPage,late,finish} from './build-steps.js'
 import {gust} from './wind-rules.js'
 import {apart,tints,treeLook,treeReach} from './repeat-rules.js'
 import {form,look as seasonLook,crownColour,evergreen,SPRING,SNOW,CROWN} from './tree-rules.js'
@@ -431,11 +431,13 @@ export function wood(q){
   return mesh
 }
 // B1277: season, the look to build (season.js now.season; the tests pass their own).
-export function grove(root,trees,ground,collide,season=now.season){
+export const grove=(...a)=>finish(growing(...a))
+// B1982: a few trees at a time, for the tile build (verges.js): a wooded tile's took up to 19 ms in one go.
+export function* growing(root,trees,ground,collide,season=now.season){
   if(!trees.length)return
   const groups=new Map(),pose=new T.Object3D()
   // A tree is [x,z], or [x,z,kind,size] where the land cover chose it (landcover-rules.js).
-  for(const [x,z,chosen,size=1] of trees){
+  const sorted=([x,z,chosen,size=1])=>{
     const kind=species(x,z,chosen)
     // B1385: a wood of its own for every square, so those out of sight are not drawn. B1401: the quarters of a
     // 300 m tile (edges at ±150), not 100 m squares that cut it in 16: a forest tile in 4 kinds made 64 draws.
@@ -443,12 +445,14 @@ export function grove(root,trees,ground,collide,season=now.season){
     if(!groups.has(key))groups.set(key,{kind,places:[]})
     groups.get(key).places.push([x,z,size])
   }
+  for(let i=0;i<trees.length;i++){if(i%16===15&&late())yield;sorted(trees[i])}
   for(const {kind,places} of groups.values()){
+    if(late())yield
     const matrix=new Float32Array(places.length*16),colours=new Float32Array(places.length*3)
     // B1287: neighbours of a species never share a tint while one is left, and each has a turn and width of its own.
     // B1277: and in autumn each its own of the species' colours, neighbours different ones (tree-rules.js crownColour).
     const variants=apart(places,(tints[kind]||tints.broadleaf).length,treeReach,kind.length),{tall,wide}=form[kind]||form.broadleaf
-    places.forEach(([x,z,size],i)=>{
+    const stand=([x,z,size],i)=>{
       const y=ground(x,z),h=(3+Math.abs(x*1.7+z)%2+2)*size*tall-2,look=treeLook(x,z,kind,variants[i])
       const width=wide*look.width*Math.sqrt(size),colour=crownColour(kind,season,variants[i],look.tint)
       pose.position.set(x,y,z);pose.rotation.y=look.turn;pose.scale.set(width,(h+2)/6,width)
@@ -459,7 +463,9 @@ export function grove(root,trees,ground,collide,season=now.season){
       // B1284: a contact pad round the trunk (contact-pads.js); B1267: the kind, ground and height shed leaves (leaves.js),
       // B1277: and its crown's colour, which its leaves take.
       if(kind!=='bush')(root.userData.trunks??=[]).push([x,z,width,kind,y,h+2,colour])
-    })
+    }
+    for(let i=0;i<places.length;i++){if(i%8===0&&late())yield;stand(places[i],i)}
+    if(late())yield
     root.add(wood({kind,season,matrix,colours}))
   }
 }

@@ -65,7 +65,7 @@ import {HEAR} from './accident-rules.js'
 import {lightArt} from './jams-art.js'
 import {settle as settleLights} from './signal-places-rules.js'
 import {plan as crossingPlan} from './crossings-rules.js'
-import {walkerWays,storey} from './walker-ways-rules.js'
+import {walkerWaysOf,storey} from './walker-ways-rules.js'
 import {waysBelow,covered as underStreet,below,aisle,climbing} from './vabaduse-rules.js' // B2067
 import {signArt} from './crossing-signs.js'
 import {junctionSigning} from './signs-rules.js'
@@ -160,7 +160,8 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
   // stop points of the zebras where traffic gives way to walkers (signals.js); the signs; the crossings walkers use.
   // B2139: nor does a pole stand before a tram.
   const taken=(x,z,way,margin)=>surface.under(x,z,way,margin)||onTrack(t,x,z,.55)
-  const crossings=crossingPlan(surface.zebras(),lit,ownTile,taken)
+  const zebras=surface.zebras();if(late())yield
+  const crossings=crossingPlan(zebras,lit,ownTile,taken)
   t.signals.push(...crossings.lights)
   if(late())yield
   settleLights([...lit,...crossings.lights],taken,crossings.walks) // B1767: the poles on free ground, one for each way in
@@ -174,9 +175,10 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
   crossings.signs=crossings.signs.filter(q=>!t.solids.some(b=>b.line&&inside(b,q.x,q.z,.1)))
   if(late())yield
   const zebraSigns=part(t,'ülekäigu märgid',()=>signArt(t.g,crossings.signs,(x,z)=>terrain(t,x,z)))||null
+  if(late())yield
   t.crossWalks=crossings.walks
   yield
-  const walking=walkerWays(t) // B1778: where people may walk here
+  const walking=yield* walkerWaysOf(t) // B1778: where people may walk here
   yield
   // B977: the give way and stop signs of the junctions without lights (signs-rules.js), the map's or by the rules, and
   // where their side road waits for the main road's traffic (signals.js); the signs are put up below, after the posts.
@@ -211,6 +213,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
     // Scooters stand every 45 m or so along a street, however its line is cut up.
     let along=0,nextBolt=20,run=0
     for(let k=1;k<line.length;k++){
+      if(late())yield
       const [x,z]=line[k-1],[u,v]=line[k],len=Math.hypot(u-x,v-z)
       if(len<.1)continue
       const dx=(u-x)/len,dz=(v-z)/len,a=Math.atan2(dx,dz)
@@ -238,6 +241,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
         }
       }
       along+=len
+      if(late())yield
       // B1594: Pärnu takes more traffic in a busy summer.
       // B1475: past the tile's old traffic a busy place (throng-rules.js) still starts its new walkers.
       // B1543: a main or arterial road drawn as a curve of many short pieces (Paldiski mnt by Haabersti, 1–2 m each)

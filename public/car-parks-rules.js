@@ -163,24 +163,27 @@ export function* rimming(ring,ways=[],others=[],step=4){
   const [ra,rb,rc,rd]=frameOf(r)
   const near=[]
   for(let k=0;k<ways.length;k++){
+    if(k%16===15&&late())yield
     const w=ways[k],f=frameOf(w.line),m=w.width/2+1
     if(f[0]-m<=rb&&f[1]+m>=ra&&f[2]-m<=rd&&f[3]+m>=rc)near.push({w,f:[f[0]-m,f[1]+m,f[2]-m,f[3]+m]})
   }
   // B1982: whether a point is in a car park: only those are asked whose box it is in.
   const inLot=(x,z)=>{for(let k=0;k<lots.length;k++){const f=frameOf(lots[k]);if(x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3]&&inRing(lots[k],x,z))return true}return false}
   const open=(x,z)=>{for(let k=0;k<near.length;k++){const {w,f}=near[k];if(x>=f[0]&&x<=f[1]&&z>=f[2]&&z<=f[3]&&by(w.line,x,z,w.width/2+1))return false}return true}
-  for(let i=1;i<r.length;i++){if(late())yield;side(i)}
+  for(let i=1;i<r.length;i++){let k=0;do{if(late())yield;k=side(i,k)}while(k)}
   return out
-  function side(i){
-    const [x0,z0]=r[i-1],[x1,z1]=r[i],len=Math.hypot(x1-x0,z1-z0);if(len<.3)return
-    const ux=(x1-x0)/len,uz=(z1-z0)/len,n=Math.ceil(len/step),each=len/n
-    let was=open(x0,z0) // each piece's start is the last one's end
-    for(let k=0;k<n;k++){
+  // Up to eight pieces of side i from the one numbered `from`: which comes next, 0 at its end.
+  function side(i,from){
+    const [x0,z0]=r[i-1],[x1,z1]=r[i],len=Math.hypot(x1-x0,z1-z0);if(len<.3)return 0
+    const ux=(x1-x0)/len,uz=(z1-z0)/len,n=Math.ceil(len/step),each=len/n,to=Math.min(n,from+8)
+    let was=open(x0+ux*(from*each),z0+uz*(from*each)) // each piece's start is the last one's end
+    for(let k=from;k<to;k++){
       const at=d=>[x0+ux*d,z0+uz*d],[x,z]=at((k+.5)*each)
       const start=was;was=open(...at((k+1)*each))
       if(!start||!was||!open(x,z))continue
       if(inLot(x+uz*.6,z-ux*.6)&&inLot(x-uz*.6,z+ux*.6))continue
       out.push({x,z,a:Math.atan2(ux,uz),len:each})
     }
+    return to<n?to:0
   }
 }

@@ -6,6 +6,8 @@ import {prepare} from '../public/grades.js'
 import {begin} from '../public/build-steps.js'
 import * as R from '../public/vabaduse-rules.js'
 import {openGround} from '../public/vabaduse-art.js'
+import {rimming} from '../public/car-parks-rules.js'
+import {walkerWays,walkerWaysOf} from '../public/walker-ways-rules.js'
 import {vabaduseGrades,vabadusePlaza} from '../server/vabaduse.mjs'
 
 // Runs a job whose every late() says yes, and counts its pauses.
@@ -29,4 +31,17 @@ test('Vabaduse square: the ground round the holes covers all of the tile but the
   let open=0;for(let x=450.25;x<750;x+=.5)for(let z=450.25;z<750;z+=.5)if(R.holes.some(h=>{let c=false;for(let i=0,j=h.length-1;i<h.length;j=i++){const [a,b]=h[i],[u,v]=h[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}))open+=.25
   assert.ok(open>200&&Math.abs(90000-laid-round-open)<25,'laid '+laid+' round '+round+' open '+open)
   for(let i=0;i<rim.count;i++)assert.ok(Math.abs(rim.getY(i)-3)<1e-4)
+})
+test('a long side of a car park gets the same kerbstones in pieces as in one go',()=>{
+  const ring=[[0,0],[203,0],[203,40],[0,40],[0,0]],ways=[{line:[[90,-20],[90,20]],width:6}]
+  const {n,value}=slowly(rimming(ring,ways,[]));assert.ok(n>14,n+' steps')
+  const along=value.filter(k=>k.z===0),each=203/Math.ceil(203/4)
+  assert.equal(along.length,Math.ceil(203/4)-[...Array(Math.ceil(203/4))].filter((_,k)=>[k,k+.5,k+1].some(q=>Math.abs(q*each-90)<=4)).length)
+  for(const k of along)assert.ok(Math.abs(k.len-each)<1e-9&&Math.abs(k.x-90)>4)
+  assert.equal(new Set(along.map(k=>k.x)).size,along.length)
+})
+test('the rules for walkers are made a street at a time, once for a tile',()=>{
+  const t={ways:Array.from({length:12},(_,i)=>({line:[[i*20,0],[i*20,90]],width:8,name:'Tänav '+i}))}
+  const {n,value}=slowly(walkerWaysOf(t));assert.equal(n,12);assert.equal(walkerWays(t),value)
+  assert.ok(value.asphalt(20,40,false)&&!value.asphalt(30,40,false))
 })
