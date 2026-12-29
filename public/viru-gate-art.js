@@ -343,7 +343,7 @@ export function* viruGate(t){
   yield;gatehouse(W,B,G);if(late())yield;fence(B,street);yield
   yield* kiosks(W,B,street);yield;steps(W,B);if(late())yield;walls(W,B,street);yield
   const g=group(t.g,AT[0],-R.datum,AT[1]),[stone,small,leaf_]=yield* looks();yield
-  const parts=[yield* W.meshing(stone,'Viru värava müürid',4),yield* B.meshing(small,'Viru värava pisiasjad',4),yield* G.meshing(pantiles(),'Viru värava katused')];yield
+  const parts=[yield* W.meshing(stone,'Viru värava müürid',4),yield* B.meshing(small,'Viru värava pisiasjad',4),yield* G.meshing(yield* pantiles(),'Viru värava katused')];yield
   for(const m of parts)m.castShadow=m.receiveShadow=true
   const plant=new T.Mesh(ivy(),leaf_),all=plant.geometry.index.count;plant.name='Viru värava luuderohi';plant.userData.tileGeometry=true;plant.receiveShadow=true
   plant.onBeforeRender=()=>plant.geometry.setDrawRange(0,now.season==='winter'?plant.geometry.userData.bare:all)

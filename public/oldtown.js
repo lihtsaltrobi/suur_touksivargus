@@ -24,24 +24,26 @@ import {OLD_TOWN as RELIEF} from './relief-rules.js'
 import {wallDetails} from './facade-details.js'
 import {clearOfPlaces} from './facade-kits-rules.js'
 import {oldTownPipe} from './utilities.js'
-import {paper,brief} from './paper.js'
+import {paper,brief,dry} from './paper.js'
 import {Pile} from './piles.js'
 import {floats,indexed} from './pile-art.js'
 import {edge,registerWalls} from './occlusion.js'
 
 const rows=Object.keys(row).length
 // One strip per kind of wall, four bays wide. The plaster stays pale: each house tints it.
-function wallAtlas(){
+function* wallAtlas(){
   const c=paper(512,rows*128),light=maskFor(c) // B1224: where the glass is
-  paintWalls(c,light)
+  if(late())yield
+  yield* paintWalls(c,light)
   const map=texture(c),glow=light.texture()
-  brief([map,glow],()=>{light.blank();paintWalls(c,light)}) // B1982
+  brief([map,glow],()=>{light.blank();finish(paintWalls(c,light))}) // B1982
   return [map,glow]
 }
-function paintWalls(c,light){
+function* paintWalls(c,light){
   const g=c.getContext('2d'),rect=(color,x,y,w,h)=>{g.fillStyle=color;g.fillRect(x,y,w,h)}
   let n=7;const random=()=>(n=n*16807%2147483647)/2147483647
   const strip=(k,paint)=>{g.save();g.beginPath();g.rect(0,k*128,512,128);g.clip();g.translate(0,k*128);light.g.save();light.g.translate(0,k*128);paint();g.restore();light.g.restore()}
+  const rest=function*(){if(late()){dry(g);dry(light.g);yield}} // B1982: a strip a step
   function plaster(){
     rect('#f3f1ec',0,0,512,128)
     for(let i=0;i<70;i++)rect(random()<.5?'#d9d3c81c':'#ffffff2e',random()*512,random()*128,14+random()*60,6+random()*22)
@@ -59,39 +61,39 @@ function paintWalls(c,light){
   const pointed=(x,y,w,h)=>{g.beginPath();g.moveTo(x-w/2,y+h);g.lineTo(x-w/2,y+w*.7);g.quadraticCurveTo(x-w/2,y+w*.2,x,y);g.quadraticCurveTo(x+w/2,y+w*.2,x+w/2,y+w*.7);g.lineTo(x+w/2,y+h);g.closePath()}
   strip(row.plain,plaster)
   // Six-pane sashes in a plain white frame.
-  strip(row.sash,()=>{plaster();four((x,i)=>sash(x-19,30,38,66,3,i===2))})
+  yield* rest();strip(row.sash,()=>{plaster();four((x,i)=>sash(x-19,30,38,66,3,i===2))})
   // Baroque: taller windows under a small hood, a band at the floor line.
-  strip(row.hood,()=>{plaster();rect('#ffffff',0,118,512,6);rect('#b8b0a255',0,124,512,4);four((x,i)=>{sash(x-20,28,40,72,4,i===1);rect('#fffdf6',x-29,14,58,7);rect('#9a928455',x-29,21,58,3)})})
+  yield* rest();strip(row.hood,()=>{plaster();rect('#ffffff',0,118,512,6);rect('#b8b0a255',0,124,512,4);four((x,i)=>{sash(x-20,28,40,72,4,i===1);rect('#fffdf6',x-29,14,58,7);rect('#9a928455',x-29,21,58,3)})})
   // Medieval: pairs of small windows with a stone cross in a limestone frame.
-  strip(row.cross,()=>{plaster();four((x,i)=>{rect('#b9ad98',x-27,32,54,60);for(const [u,v] of [[-22,37],[3,37],[-22,66],[3,66]]){rect(i===3&&v>50?'#e2a85c':'#27333f',x+u,v,19,v>50?21:24);rect('#6d7780',x+u+9,v,1,v>50?21:24);light.pane(x+u,v,19,v>50?21:24,[[x+u+9,v,1,24]])}})})
+  yield* rest();strip(row.cross,()=>{plaster();four((x,i)=>{rect('#b9ad98',x-27,32,54,60);for(const [u,v] of [[-22,37],[3,37],[-22,66],[3,66]]){rect(i===3&&v>50?'#e2a85c':'#27333f',x+u,v,19,v>50?21:24);rect('#6d7780',x+u+9,v,1,v>50?21:24);light.pane(x+u,v,19,v>50?21:24,[[x+u+9,v,1,24]])}})})
   // Wooden shutters beside narrow windows.
-  strip(row.shutter,()=>{plaster();four((x,i)=>{sash(x-14,34,28,58,3,i===0);for(const u of [-36,18]){rect('#4d6a58',x+u,30,18,66);for(let y=34;y<94;y+=6)rect('#3a5244',x+u+2,y,14,2)}})})
+  yield* rest();strip(row.shutter,()=>{plaster();four((x,i)=>{sash(x-14,34,28,58,3,i===0);for(const u of [-36,18]){rect('#4d6a58',x+u,30,18,66);for(let y=34;y<94;y+=6)rect('#3a5244',x+u+2,y,14,2)}})})
   // Ground floors: a vaulted door and arched windows, and a shop front.
-  strip(row.door,()=>{plaster();rect('#b9ad98',0,108,512,20);four((x,i)=>{
+  yield* rest();strip(row.door,()=>{plaster();rect('#b9ad98',0,108,512,20);four((x,i)=>{
     if(i!==1){rect('#b9ad98',x-23,38,46,60);pane(x-18,43,36,50,3,i===2);return}
     g.fillStyle='#b5a88f';pointed(x,14,64,114);g.fill();g.fillStyle='#4a3023';pointed(x,24,46,104);g.fill()
     for(const u of [-15,-7,1,9])rect('#6d4a35',x+u,50,5,78);rect('#c9a24a',x+13,86,4,6)
   })})
-  strip(row.shop,()=>{plaster();rect('#8d8270',0,112,512,16);four((x,i)=>{
+  yield* rest();strip(row.shop,()=>{plaster();rect('#8d8270',0,112,512,16);four((x,i)=>{
     const w=i===2?34:88;rect('#3b2f2a',x-w/2-6,24,w+12,i===2?104:86);pane(x-w/2,30,w,i===2?94:74,2,i===1)
     if(i!==2){rect(['#8c3331','#2f5a4a','','#31456b'][i],x-w/2-9,14,w+18,12);rect('#f0dca6',x-18,18,36,3)}
   })})
   // A loft: one hatch with a beam above it, as on the merchants' storehouses.
-  strip(row.loft,()=>{plaster();four((x,i)=>{if(i%2)return;rect('#b9ad98',x-19,34,38,60);rect('#5d4030',x-15,38,30,56);rect('#3d291f',x-1,38,2,56);rect('#3d291f',x-4,16,8,10)})})
+  yield* rest();strip(row.loft,()=>{plaster();four((x,i)=>{if(i%2)return;rect('#b9ad98',x-19,34,38,60);rect('#5d4030',x-15,38,30,56);rect('#3d291f',x-1,38,2,56);rect('#3d291f',x-4,16,8,10)})})
   function stone(){
     rect('#d8d0bc',0,0,512,128)
     for(let y=0;y<128;y+=12)for(let x=-(y%24);x<512;){const w=20+random()*34;rect(['#cfc6af','#e0d9c6','#c4baa2','#d9d0ba'][random()*4|0],x+1,y+1,w-2,10);x+=w}
   }
-  strip(row.stone,stone)
-  strip(row.slit,()=>{stone();four((x,i)=>{if(i%2)return;rect('#b0a58c',x-11,38,22,50);rect('#1d2026',x-4,44,8,38)})})
+  yield* rest();strip(row.stone,stone)
+  yield* rest();strip(row.slit,()=>{stone();four((x,i)=>{if(i%2)return;rect('#b0a58c',x-11,38,22,50);rect('#1d2026',x-4,44,8,38)})})
   // Church windows run the whole height of the nave.
-  strip(row.gothic,()=>{plaster();four(x=>{
+  yield* rest();strip(row.gothic,()=>{plaster();four(x=>{
     g.fillStyle='#c9bfa9';pointed(x,10,48,104);g.fill();g.fillStyle='#2b3a4c';pointed(x,17,36,92);g.fill()
     rect('#c9bfa9',x-7,30,2,79);rect('#c9bfa9',x+5,30,2,79);for(let y=42;y<108;y+=14)rect('#5d6b78',x-18,y,36,1)
   })})
-  strip(row.belfry,()=>{plaster();four((x,i)=>{if(i%2)return;g.fillStyle='#b9ad98';pointed(x,30,44,74);g.fill();g.fillStyle='#25262c';pointed(x,36,32,64);g.fill();for(let y=58;y<100;y+=7)rect('#56504a',x-16,y,32,3)})})
+  yield* rest();strip(row.belfry,()=>{plaster();four((x,i)=>{if(i%2)return;g.fillStyle='#b9ad98';pointed(x,30,44,74);g.fill();g.fillStyle='#25262c';pointed(x,36,32,64);g.fill();for(let y=58;y<100;y+=7)rect('#56504a',x-16,y,32,3)})})
   // The Town Hall's open gallery of pointed arches towards the square.
-  strip(row.arcade,()=>{stone();four(x=>{g.fillStyle='#b5a88f';pointed(x,20,104,118);g.fill();g.fillStyle='#2c2a2c';pointed(x,30,88,110);g.fill();rect('#4a4440',x-40,104,80,24)})})
+  yield* rest();strip(row.arcade,()=>{stone();four(x=>{g.fillStyle='#b5a88f';pointed(x,20,104,118);g.fill();g.fillStyle='#2c2a2c';pointed(x,30,88,110);g.fill();rect('#4a4440',x-40,104,80,24)})})
 }
 // Pantiles for the red roofs and standing seams for the metal ones; both repeat every 3 metres.
 function roofTexture(tiles){
@@ -131,13 +133,18 @@ function toomasVane(root,x,y,z){
 // B1245: rooms behind their windows too.
 const lights=Array.from({length:rows},(_,k)=>k===row.shop?SHOP:k===row.gothic?[0,0,.35,1]:HOME)
 const walled=([map,panes])=>stands(relieved(worn(varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.95}),panes,lights,oldTownRooms(Object.keys(row),lights))),'building'),'building'),'oldwall',rows),RELIEF,rows),'wall') // B1229: stone courses and lime plaster in relief; B1244, B1238; B1234: streaks, moss
-const build=()=>materials??=[
-  walled(wallAtlas()),
-  varied(wetted(snowy(new T.MeshStandardMaterial({map:roofTexture(true),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.9}),'tiles'),'building'),'building'),
-  varied(wetted(snowy(new T.MeshStandardMaterial({map:roofTexture(false),side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.7}),'roof'),'building'),'building')
-]
+// B1982: in steps, for the tile's build.
+export function* looks(){
+  if(materials)return materials
+  const walls=walled(yield* wallAtlas());if(late())yield
+  const tiled=roofTexture(true);if(late())yield
+  const seamed=roofTexture(false);if(late())yield
+  return materials??=[walls,
+  varied(wetted(snowy(new T.MeshStandardMaterial({map:tiled,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.9}),'tiles'),'building'),'building'),
+  varied(wetted(snowy(new T.MeshStandardMaterial({map:seamed,side:T.DoubleSide,flatShading:true,vertexColors:true,roughness:.7}),'roof'),'building'),'building')]
+}
 
-export const pantiles=()=>typeof document==='undefined'?undefined:build()[1] // B2142: the red roofs' own, for what is built among them
+export function* pantiles(){return typeof document==='undefined'?undefined:(yield* looks())[1]} // B2142: the red roofs' own, for what is built among them
 
 // Collects the houses of one tile; finish() makes one mesh for the walls and one for each kind of roof.
 // B960: kits collects the 3D window reveals and doors (facade-kits.js), when given.
@@ -250,7 +257,7 @@ export function oldTown(kits=null){
         geo.setAttribute('uv',floats(part.uv,2))
         for(const l of Object.values(part))l.clear() // B1837: in the geometry now, and a house's roofAt would keep them
         yield* vertexNormals(geo)
-        const m=new T.Mesh(geo,build()[k]);m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
+        const m=new T.Mesh(geo,(yield* looks())[k]);m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
         if(!k)registerWalls(root,m,edges)
       }
     }

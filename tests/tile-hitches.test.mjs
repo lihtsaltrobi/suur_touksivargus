@@ -7,6 +7,8 @@ import {begin} from '../public/build-steps.js'
 import * as R from '../public/vabaduse-rules.js'
 import {openGround,builder,painting,outsideSteps} from '../public/vabaduse-art.js'
 import {limestoneSteps} from '../public/vabaduse-column-art.js'
+import {wallLook} from '../public/facades.js'
+import {looks} from '../public/oldtown.js'
 import {rimming} from '../public/car-parks-rules.js'
 import {walkerWays,walkerWaysOf} from '../public/walker-ways-rules.js'
 import {dealt,mixAt,useRows} from '../public/car-mix-rules.js'
@@ -70,6 +72,12 @@ test('the stones of Vabaduse square and the Viru gate are painted in many short 
   // The same strokes whether it rests or not.
   const draw=function*(g,rnd){for(let i=0;i<50;i++){g.fillRect(rnd(),rnd(),1,1);if(i%7===0)yield}}
   assert.deepEqual(painted(()=>slowly(painting(64,draw))).told,painted(()=>slowly(painting(64,(g,rnd)=>{for(const _ of draw(g,rnd));}))).told)
+})
+test('the walls and roofs of all houses are painted a strip a step, once',()=>{
+  for(const [steps,least] of [[wallLook,29],[looks,16]]){
+    const {n,value,told}=painted(()=>slowly(steps()));assert.ok(n>=least,n+' steps');assert.ok(value&&told.length>4000)
+    const again=painted(()=>slowly(steps()));assert.equal(again.value,value);assert.equal(again.n+again.told.length,0)
+  }
 })
 test('a mesh put together in steps has the numbers of one made at once',()=>{
   const B=builder(4);for(let i=0;i<40;i++)B.upright([i,0],[i+1,i%3],[0,0],[3,3],[i,-9],[.1*i,.5,.7],.9)

@@ -1,6 +1,6 @@
 import {registerWalls} from './occlusion.js'
 import {T} from './art.js'
-import {finish} from './build-steps.js'
+import {finish,late} from './build-steps.js'
 import {snowy} from './winter.js'
 import {maskFor,glowing} from './lit-windows.js'
 import {facadeRows} from './night-rules.js'
@@ -14,7 +14,7 @@ import {worn} from './wear.js'
 import {relieved} from './relief.js'
 import {stands} from './stand-in.js'
 import {FACADE} from './relief-rules.js'
-import {paper,brief} from './paper.js'
+import {paper,brief,dry} from './paper.js'
 import {facades as wallsOf,STRIPS} from './facade-walls.js'
 export * from './facade-walls.js'
 
@@ -22,16 +22,22 @@ export * from './facade-walls.js'
 // so a corner always lands between two windows. One shared atlas for all tiles.
 let walls=null
 export const atlas=()=>walls // B2154: the pictures of the walls and of their glass, once there are houses
-function streetAtlas(){
-  const c=paper(512,STRIPS*128),light=maskFor(c) // B1224: where the glass is
-  paintStreet(c,light)
+// B1982: painted a strip a step: all of them at once held a console some 40 ms, with the first houses of a game.
+export function* wallLook(){
+  if(material)return material
+  const c=paper(512,STRIPS*128),light=maskFor(c),painted=[c,light] // B1224: where the glass is
+  if(late())yield
+  yield* paintStreet(c,light)
+  return material??=stands(relieved(worn(varied(wetted(grimy(streetAtlas(painted)),'building'),'building'),'wall',STRIPS),FACADE,STRIPS),'wall') // B1229: joints and boards in relief
+}
+function streetAtlas([c,light]){
   const map=new T.CanvasTexture(c),glow=light.texture();map.wrapS=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   walls={map,glow}
-  brief([map,glow],()=>{light.blank();paintStreet(c,light)}) // B1982
+  brief([map,glow],()=>{light.blank();finish(paintStreet(c,light))}) // B1982
   return glowing(snowy(new T.MeshStandardMaterial({map,side:T.DoubleSide,flatShading:true,vertexColors:true}),'roof'),glow,facadeRows(STRIPS),roomRows(STRIPS),6) // B891: snow on roofs; B1282: rooms
 }
-function paintStreet(c,light){
+function* paintStreet(c,light){
   const ctx=c.getContext('2d')
   // B1229: what is painted over the bare wall (frames, sills, shutters, not the courses, seams and shades, which are
   // see-through or as wide as the strip) keeps the wall's relief off it.
@@ -75,6 +81,7 @@ function paintStreet(c,light){
     light.pane(x,y,w,h,[[x,y+h*.31,w,5],[x+w*.48,y,5,h]])
   }
   for(let strip=0;strip<STRIPS;strip++){
+    if(late()){dry(ctx);dry(light.g);yield}
     ctx.save();ctx.translate(0,strip*128);light.g.save();light.g.translate(0,strip*128)
     // B1713: the red and green roofs (14, 15) in the palette's terracotta and copper (docs/art-direction.md).
     const color=['#ce7760','#ede0bb','#98bdb3','#e6b461','#8da6c2','#d3c3b4','#676477','#52586e',
@@ -305,7 +312,8 @@ export function facades(kits=null){
       for(const [name,size,array] of made.attributes)geo.setAttribute(name,new T.BufferAttribute(array,size))
       yield
       // B1238: each house its own; B1234, B1235: streaks, moss, chalky paint and worn corners by its kind.
-      const m=new T.Mesh(geo,material??=stands(relieved(worn(varied(wetted(grimy(streetAtlas()),'building'),'building'),'wall',STRIPS),FACADE,STRIPS),'wall')) // B1229: joints and boards in relief
+      const look=yield* wallLook();if(late())yield
+      const m=new T.Mesh(geo,look)
       m.castShadow=m.receiveShadow=m.userData.tileGeometry=true;root.add(m)
       registerWalls(root,m,made.edges)
     }
