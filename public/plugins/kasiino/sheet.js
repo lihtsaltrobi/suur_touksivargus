@@ -1,9 +1,12 @@
-// B2083: the pictures the sample rooms share, drawn on one canvas: the layouts of the tables, the wheel, the machines' screens
-// with the game's own themes, cards. at(name) gives the place [u0,v0,u1,v1].
-import {T} from './art.js'
+// B2083, B2084: the pictures the casino's rooms share, drawn on one canvas: the layouts of the tables, the wheel, the machines' screens with the
+// game's own themes, cards, signs, carpets and stone. at(name) gives the place [u0,v0,u1,v1]. painting() draws it a thing a step.
+import {paper} from '../../paper.js'
+import {T} from '../../art.js'
 
 const S=2048,places={roulette:[0,0,1024,512],wheel:[1024,0,512,512],jack:[0,512,1024,640],fortune:[1536,0,512,512],scooter:[1024,512,256,384],sprat:[1280,512,256,384],tram:[1536,512,256,384],song:[1792,512,256,384],
-  top0:[1024,896,256,128],top1:[1280,896,256,128],top2:[1536,896,256,128],top3:[1792,896,256,128],cards:[0,1152,512,180],numbers:[1024,1024,256,512],plate:[1280,1024,768,192],plate2:[1280,1216,768,192],plate3:[1280,1408,768,128]}
+  top0:[1024,896,256,128],top1:[1280,896,256,128],top2:[1536,896,256,128],top3:[1792,896,256,128],cards:[0,1152,512,180],numbers:[1024,1024,256,512],plate:[1280,1024,768,192],plate2:[1280,1216,768,192],plate3:[1280,1408,768,128],
+  white:[522,1162,60,60],age:[620,1156,172,172],carpet:[0,1340,256,256],green:[256,1340,256,256],marble:[512,1340,256,256],slate:[768,1340,256,256],medal:[0,1600,444,444],poker:[448,1600,570,285],
+  ...Object.fromEntries(['GARDEROOB','TUALETID','POKKER','LIFT','VIP','PRIVAATSAAL','TÖÖTAJATELE','AVAME PEAGI'].map((n,i)=>[n,[1024+(i%2)*512,1540+(i>>1)*96,512,96]])),soon:[1024,1924,512,120],rules:[1536,1924,512,120],last:[448,1890,570,154]}
 export const at=name=>{const [x,y,w,h]=places[name],e=1.5;return [(x+e)/S,1-(y+h-e)/S,(x+w-e)/S,1-(y+e)/S]}
 export const wheelOrder=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26],reds=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36])
 const F='Fredoka, Nunito, sans-serif'
@@ -28,8 +31,9 @@ function machine(g,name,i,bg,fg,title){
   g.strokeStyle='#ff4438';g.lineWidth=5;g.strokeRect(X-2,y+143,w-24,76)
   g.fillStyle='#0a0d14';g.beginPath();g.roundRect(x+14,y+312,w-28,56,10);g.fill();text(g,'KREDIIT',x+26,y+328,15,'#9fb0c4',{align:'left'});text(g,['480','1250','90','760'][i],x+w-26,y+342,34,'#ffd36a',{align:'right'})
 }
-export function sheet({felt,line,accent,plate,plateInk,name,motto}){
-  const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d')
+export function sheet(print,size=1){const job=painting(print,size);for(;;){const r=job.next();if(r.done)return r.value}}
+export function* painting({felt,line,plate,plateInk,name,motto},size=1){
+  const c=paper(S*size,S*size),g=c.getContext('2d');g.scale(size,size) // painted by the processor: it goes to the card in strips (paper.js sending)
   // ---- Roulette with one zero: 1024 × 512 for 3 × 1.5 m.
   {
     g.fillStyle=felt;g.fillRect(0,0,1024,512);g.strokeStyle=line;g.lineWidth=5;g.lineJoin='round'
@@ -40,6 +44,7 @@ export function sheet({felt,line,accent,plate,plateInk,name,motto}){
     for(let i=0;i<3;i++){cell(X+i*4*W,Y+3*H,W*4,58);text(g,(i+1)+'. TOSIN',X+i*4*W+W*2,Y+3*H+31,30,line,{space:3})}
     ;['1–18','PAAR','','','PAARITU','19–36'].forEach((s,i)=>{cell(X+i*2*W,Y+3*H+58,W*2,58,i===2?'#c4242c':i===3?'#15171c':null);if(s)text(g,s,X+i*2*W+W,Y+3*H+89,26,line)})
   }
+  yield
   // ---- The wheel from above and the wheel of fortune.
   {
     const x=1280,y=256,n=37;g.fillStyle='#2a1810';g.fillRect(1024,0,512,512)
@@ -51,6 +56,7 @@ export function sheet({felt,line,accent,plate,plateInk,name,motto}){
     for(let i=0;i<n;i++){const a=(i-.5)/n*Math.PI*2-Math.PI/2,b=(i+.5)/n*Math.PI*2-Math.PI/2,m=(a+b)/2;g.fillStyle=k[i*3%8];g.beginPath();g.moveTo(x,y);g.arc(x,y,248,a,b);g.fill();g.strokeStyle='#ffe2a0';g.lineWidth=4;g.stroke();g.save();g.translate(x+Math.cos(m)*178,y+Math.sin(m)*178);g.rotate(m+Math.PI/2);i%4===0?icons[i/4|0](g,0,0,.62):text(g,['€50','€200','×2','€500','RIIE','€100','€1000','AUTO'][i%8],0,0,i%8===7?34:30,k[i*3%8]==='#f0ece0'||k[i*3%8]==='#f5b93a'?'#2a1810':'#fff');g.restore()}
     g.fillStyle='#e8c878';g.beginPath();g.arc(x,y,44,0,7);g.fill()
   }
+  yield
   // ---- Blackjack: 1024 × 640 for a half-moon 2.8 × 1.75 m; the dealer's side is the top.
   {
     const [x,y,w,h]=places.jack;g.fillStyle=felt;g.fillRect(x,y,w,h);g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.textAlign='center';g.textBaseline='middle'
@@ -61,7 +67,8 @@ export function sheet({felt,line,accent,plate,plateInk,name,motto}){
     for(let i=0;i<5;i++){const a=Math.PI*(.14+.18*i),u=x+w/2+Math.cos(a)*452,v=y+20+Math.sin(a)*452;g.save();g.translate(u,v);g.rotate(a-Math.PI/2);g.lineWidth=5;g.beginPath();g.arc(0,0,46,0,7);g.stroke();g.lineWidth=2;g.beginPath();g.arc(0,0,38,0,7);g.stroke();g.restore()}
     g.restore()
   }
-  machine(g,'scooter',0,['#0a4f3c','#04201c'],'#5dffb8','TÕUKSIRALLI');machine(g,'sprat',1,['#0e4a78','#061d38'],'#bff1ff','KULDKILU');machine(g,'tram',2,['#7a1f2a','#2c0a12'],'#ffd36a','VIIMANE TRAMM');machine(g,'song',3,['#5a2a86','#200c38'],'#ffc9f0','LAULUPIDU')
+  yield
+  machine(g,'scooter',0,['#0a4f3c','#04201c'],'#5dffb8','TÕUKSIRALLI');yield;machine(g,'sprat',1,['#0e4a78','#061d38'],'#bff1ff','KULDKILU');yield;machine(g,'tram',2,['#7a1f2a','#2c0a12'],'#ffd36a','VIIMANE TRAMM');yield;machine(g,'song',3,['#5a2a86','#200c38'],'#ffc9f0','LAULUPIDU');yield
   ;[['#0ae08b','#06382a',scooter],['#36c0f0','#062a48',sprat],['#ffb52e','#4a1210',tram],['#e26bff','#2a0c46',arch]].forEach(([a,b,f],i)=>{const [x,y,w,h]=places['top'+i];const q=g.createRadialGradient(x+w/2,y+h/2,8,x+w/2,y+h/2,150);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(x,y,w,h);g.save();g.globalAlpha=.3;g.fillStyle='#fff';for(let k=0;k<12;k++){g.beginPath();g.moveTo(x+w/2,y+h/2);const t=k/12*Math.PI*2;g.lineTo(x+w/2+Math.cos(t)*200,y+h/2+Math.sin(t)*200);g.lineTo(x+w/2+Math.cos(t+.24)*200,y+h/2+Math.sin(t+.24)*200);g.fill()}g.restore();f(g,x+w/2,y+h/2+4,1.02)})
   // Four cards.
   {const [x,y]=places.cards;[['A','♠'],['K','♥'],['10','♦'],['7','♣']].forEach(([n,s],i)=>{g.fillStyle='#fffdf6';g.fillRect(x+i*128,y,128,180);const f=i===1||i===2?'#c4242c':'#15171c';text(g,n,x+i*128+34,y+34,44,f);text(g,s,x+i*128+70,y+112,86,f,{font:'sans-serif'})})}
@@ -69,6 +76,24 @@ export function sheet({felt,line,accent,plate,plateInk,name,motto}){
   {const [x,y,w,h]=places.numbers;g.fillStyle='#0b0e14';g.fillRect(x,y,w,h);[17,32,0,8,21,36].forEach((n,i)=>{g.fillStyle=n===0?'#17824c':reds.has(n)?'#c4242c':'#262a33';g.beginPath();g.roundRect(x+(i?64:28),y+(i?96+i*66:22),i?128:200,i?58:120,12);g.fill();text(g,String(n),x+128,y+(i?126+i*66:86),i?44:104,'#fff')})}
   const words=(p,s,size,o)=>{const [x,y,w,h]=places[p];g.fillStyle=plate;g.fillRect(x,y,w,h);text(g,s,x+w/2,y+h/2+4,size,plateInk,o)}
   words('plate',name,name.length>9?86:104,{space:10});words('plate2','KASSA',120,{space:26});words('plate3',motto,44,{space:3,weight:600})
+  yield
+  // ---- B2084: a white spot, the sign of the grown-ups' door, carpets and stone that repeat, the foyer's star, signs.
+  {const [x,y,w,h]=places.white;g.fillStyle='#fff';g.fillRect(x-6,y-6,w+12,h+12)}
+  {const [x,y,w,h]=places.age;g.fillStyle=plate;g.fillRect(x,y,w,h);g.strokeStyle=plateInk;g.lineWidth=7;g.beginPath();g.arc(x+w/2,y+h/2,70,0,7);g.stroke();text(g,'21+',x+w/2,y+h/2+4,68,plateInk)}
+  const cut=(n,f)=>{const [x,y,w,h]=places[n];g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.translate(x,y);f(w,h);g.restore()}
+  for(const [n,base,a,b] of [['carpet','#5a1420','#7c2430','#a0642c'],['green','#12402f','#1f5a42','#2a6b4d']]){cut(n,(w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<3;i++)for(let j=0;j<3;j++)for(const [q,s] of [[0,1.1]])oak(g,(i+(j%2?.5:0))*w/2,j*h/2,s,(i%2+j)%2?a:b,j%2?.5:-.4)});yield}
+  let seed=7;const r=()=>(seed=seed*16807%2147483647)/2147483647
+  for(const [n,base,dark,light] of [['marble','#efe3c9','150,116,70','255,252,240'],['slate','#12402f','8,30,22','70,130,100']]){cut(n,(w,h)=>{g.fillStyle=base;g.fillRect(0,0,w,h);for(let i=0;i<9;i++){g.strokeStyle=`rgba(${i%2?dark:light},${.14+r()*.18})`;g.lineWidth=2+r()*7;g.beginPath();let x=r()*w,y=-20;g.moveTo(x,y);while(y<h+20){x+=(r()-.45)*70;y+=30+r()*30;g.lineTo(x,y)}g.stroke()}g.strokeStyle='rgba(90,66,36,.45)';g.lineWidth=4;g.strokeRect(0,0,w,h)});yield}
+  cut('medal',(w,h)=>{g.fillStyle='#efe3c9';g.fillRect(0,0,w,h);g.translate(w/2,h/2);const ring=(q,c)=>{g.fillStyle=c;g.beginPath();g.arc(0,0,q,0,7);g.fill()};ring(216,'#d9a441');ring(210,'#12402f');ring(186,'#d9a441');ring(182,'#efe3c9')
+    for(let i=0;i<32;i++){const a=i/32*Math.PI*2,b=Math.PI/32,q=i%2?150:180;g.fillStyle=i%2?'#7a4a24':'#12402f';g.beginPath();g.moveTo(Math.cos(a-b)*84,Math.sin(a-b)*84);g.lineTo(Math.cos(a)*q,Math.sin(a)*q);g.lineTo(Math.cos(a+b)*84,Math.sin(a+b)*84);g.fill();g.strokeStyle='#d9a441';g.lineWidth=2;g.stroke()}
+    ring(92,'#d9a441');ring(87,'#12402f');for(let i=0;i<4;i++){g.save();g.rotate(i*Math.PI/2);oak(g,0,-42,.72,'#d9a441');g.restore()}})
+  yield
+  cut('poker',(w,h)=>{g.fillStyle=felt;g.fillRect(0,0,w,h);g.strokeStyle=line;g.lineWidth=4;g.beginPath();g.roundRect(70,52,w-140,h-104,90);g.stroke();for(let i=0;i<5;i++)g.strokeRect(w/2-154+i*64,h/2-44,52,76);text(g,name,w/2,h-78,24,line,{space:6})})
+  const board=(n,s,q,o)=>{const [x,y,w,h]=places[n];g.fillStyle=plate;g.fillRect(x,y,w,h);g.strokeStyle='#d9a441';g.lineWidth=4;g.strokeRect(x+7,y+7,w-14,h-14);text(g,s,x+w/2,y+h/2+3,q,plateInk,o)}
+  for(const n of ['GARDEROOB','TUALETID','POKKER','LIFT','VIP','PRIVAATSAAL'])board(n,n,52,{space:n==='VIP'?30:8});board('TÖÖTAJATELE','AINULT TÖÖTAJATELE',36,{space:2});board('AVAME PEAGI','AVAME PEAGI',52,{space:4})
+  board('soon','VIP · AVAME PEAGI',42,{space:2});board('rules','AINULT TÄISKASVANUTELE',33,{space:1});yield
+  cut('last',(w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#2a0a04');q.addColorStop(1,'#ff9a2a');g.fillStyle=q;g.fillRect(0,0,w,h);for(let i=0;i<34;i++){const x=(i+.5)*w/34,t=.45+.5*Math.abs(Math.sin(i*2.3)),e=g.createLinearGradient(0,h,0,h*(1-t));e.addColorStop(0,'#ffe08a');e.addColorStop(.5,'#ff8a1e');e.addColorStop(1,'rgba(255,60,0,0)');g.fillStyle=e;g.beginPath();g.moveTo(x-16,h);g.quadraticCurveTo(x-8,h*(1-t*.5),x+Math.sin(i)*8,h*(1-t));g.quadraticCurveTo(x+9,h*(1-t*.5),x+16,h);g.fill()}})
+  yield
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;return t
 }
 // Shared small pictures: a soft round glow, and a studio seen in polished things.

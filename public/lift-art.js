@@ -11,10 +11,10 @@ const many=(g,geo,mat,n)=>{
 let unit=null,round=null
 const lampMat=new T.MeshBasicMaterial(),M=new T.Matrix4(),at=new T.Vector3(),turn=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),quarter),none=new T.Quaternion(),size=new T.Vector3(),tone=new T.Color()
 // n leaves of doors: set(i,u,y,v,h,w) puts one up, y its lower edge, v its middle.
-export function leaves(g,n){
+export function leaves(g,n,colours=[0xb7c4ca,0xa9b7be]){
   unit??=(()=>{const o=new T.Group();box(o,white,0,0,0,1,1,1);return bakedGeometry([o])})()
   const m=many(g,unit,painted,n)
-  for(let i=0;i<n;i++)m.setColorAt(i,tone.set(i%2?0xa9b7be:0xb7c4ca))
+  for(let i=0;i<n;i++)m.setColorAt(i,tone.set(colours[i%2]))
   return {set(i,u,y,v,h,w){m.setMatrixAt(i,M.compose(at.set(u,y+h/2,v),none,size.set(.05,h,w)))},done(){m.instanceMatrix.needsUpdate=true}}
 }
 // n round lamps that look along +u: set(i,u,y,v,size,colour).

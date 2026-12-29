@@ -2,9 +2,9 @@
 // styles can be compared. A DEBUG page enters it with test.enter(sample(style)). x runs across the hall, the foyer is at +z.
 import {T,pedestrian,group} from './art.js'
 import {frame} from './venues.js'
-import {Mold,daylight,rgb,dice} from './mold.js'
-import {sheet,glow} from './sheet.js'
-import * as F from './pieces.js'
+import {Mold,daylight,rgb,dice} from './plugins/kasiino/mold.js'
+import {sheet,glow} from './plugins/kasiino/sheet.js'
+import * as F from './plugins/kasiino/pieces.js'
 
 const R=Math.PI/2,TAU=Math.PI*2
 // Half the hall's width and depth, the heights, the gallery's edge, the stage, the bar about the middle.
@@ -79,9 +79,9 @@ export function sample(S,{people=true,mirror=true,few=false}={}){
       halo=new T.MeshBasicMaterial({vertexColors:true,fog:false,map:glowMap,transparent:true,blending:T.AdditiveBlending,depthWrite:false}),glassy=new T.MeshBasicMaterial({vertexColors:true,fog:false,transparent:true,opacity:S.veil??.2,depthWrite:false,side:T.DoubleSide})
     own.push(shine.matcap);stats.triangles={};for(const q of 'msgpqhvl')stats.triangles[q]=k[q].triangles
     const solid=[k.m.mesh(matte,light,'Kasiino'),k.s.mesh(shine,light,'Poleeritud'),k.g.mesh(bright,null,'Lambid'),k.p.mesh(printed,light,'Lauad'),k.q.mesh(screens,null,'Ekraanid')]
-    if(k.l.pos.length)solid.push(k.l.mesh(new T.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false,side:T.DoubleSide}),null,'Lehed'))
+    if(k.l.n)solid.push(k.l.mesh(new T.MeshBasicMaterial({vertexColors:true,fog:false,toneMapped:false,side:T.DoubleSide}),null,'Lehed'))
     for(const m of solid)add(root,m)
-    if(k.v.pos.length)add(root,k.v.mesh(glassy,null,'Klaas'),5)
+    if(k.v.n)add(root,k.v.mesh(glassy,null,'Klaas'),5)
     add(root,k.h.mesh(halo,null,'Kuma'),4)
     // The floor: its pattern with the soft shadows of all that stands on it; through it shines the hall upside down.
     const c=document.createElement('canvas');c.width=2048;c.height=Math.round(2048*L.Z/L.X);const g=c.getContext('2d'),s=2048/(2*L.X);g.save();g.scale(s,s);g.translate(L.X,L.Z);S.floor(g,L)

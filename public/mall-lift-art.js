@@ -5,12 +5,12 @@ import {group,box,batch} from './art.js'
 import {leaves,lamps,buttonLook,lit as glow,digits,plate,faces} from './lift-art.js'
 import {carOf,half,high,heights,leaf} from './mall-lift-rules.js'
 
-const steel=0xb9c3c8,frame=0x3a4046
 export function liftArt(root,m,panel,buttons){
+  const {steel=0xb9c3c8,frame=0x3a4046,floor:ground=0x8a5f42,leaves:tints}=m.look||{} // B2084: a house may have its own metal
   const g=group(root,m.lift.x,0,m.lift.z),hs=heights(m),n=hs.length,car=carOf(m),shown=m.levels.map(l=>String(l.n)),c=group(g),still=group(c)
   g.name='Lift'
   const {u1,v1,h}=car,w=u1*2,d=v1*2
-  box(still,0x6d757a,0,-.05,0,w-.1,.14,d-.1);box(still,0x8a5f42,0,.03,0,w-.3,.02,d-.3)
+  box(still,0x6d757a,0,-.05,0,w-.1,.14,d-.1);box(still,ground,0,.03,0,w-.3,.02,d-.3)
   box(still,0xd8dde0,0,h+.06,0,w-.1,.12,d-.1);box(still,0xffffff,0,h-.01,0,w-.7,.04,d-.7)
   // Glass all round: posts, a rail on both sides, and the steel behind the panel.
   for(const a of [-1,1])for(const b of [-1,1])box(still,frame,a*(u1-.09),h/2,b*(v1-.09),.07,h,.07)
@@ -18,9 +18,9 @@ export function liftArt(root,m,panel,buttons){
   box(still,frame,panel.u-.05,h/2,0,.05,h,1.06)
   for(const b of [-1,1])box(still,steel,u1-.09,h/2,b*(half+(v1-half)/2),.05,h,v1-half-.08)
   box(still,steel,u1-.09,(high+h)/2,0,.05,h-high,d-.2)
-  plate(still,panel,buttons,'Kuni 6 inimest ja 12 kotti',.6,.2);batch(still);faces(c,panel,buttons)
+  plate(still,panel,buttons,m.notice||'Kuni 6 inimest ja 12 kotti',.6,.2);batch(still);faces(c,panel,buttons)
   const inCar=digits(c,shown,panel.u+.03,panel.y+panel.h/2+.02,0),outer=group(g),over=digits(outer,shown,u1+.12,2.5,.78)
-  const leafs=leaves(g,2*n+2),lamp=lamps(g,buttons.length+n)
+  const leafs=leaves(g,2*n+2,tints),lamp=lamps(g,buttons.length+n)
   g.traverse(o=>{if(o.isMesh)o.castShadow=false})
   let number=null
   return {g,

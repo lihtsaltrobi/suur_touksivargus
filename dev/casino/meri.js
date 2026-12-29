@@ -1,9 +1,9 @@
 // B2083, style B "Süvameri": the hall lies on the bottom of the Baltic. Deep blue, mother-of-pearl, silver and amber; in the
 // middle a tower of water from which a shoal of silver sprats swirls out under the waves of the ceiling.
 import {T,group} from './art.js'
-import {Mold,rgb,mix,dice} from './mold.js'
-import {studio,at,sprat} from './sheet.js'
-import {put,bottle,railing,curtain} from './pieces.js'
+import {Mold,rgb,mix,dice} from './plugins/kasiino/mold.js'
+import {studio,at,sprat} from './plugins/kasiino/sheet.js'
+import {put,bottle,railing,curtain} from './plugins/kasiino/pieces.js'
 
 const R=Math.PI/2,TAU=Math.PI*2
 const silver=0xd5e2ea,pearl=0xe6eef0,night=0x0d2c4a,deep=0x0a1f3a,teal=0x14778c,sea=0x29b6c8,foam=0xbdf4f4,amber=0xffa733,honey=0xffc66a

@@ -101,6 +101,7 @@ import './plugins/kohvik/life.js' // B2088: who eats and works there, buying, th
 import './cafe-street.js' // B2088: the owner's name over its front and the tables in the street
 import './bar.js' // B2213: the bar in Kesk-Ameerika: its page in the app, where the evening is made
 import './plugins/nurk/life.js' // B2213: its guests, staff and performers, the music, the stage
+import './plugins/kasiino/life.js' // B2084: the casino's rooms, its people, the lift, the stage, drinks
 import './bar-street.js' // B2213: the owner's name over its front, the doorkeeper and the queue
 import './business-people.js' // B2087: who works there and who turns up
 import './business-hall.js' // B2086: its hall by Põhja puiestee and the scooters in the street

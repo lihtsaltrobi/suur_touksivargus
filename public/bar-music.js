@@ -5,7 +5,7 @@ const chord=c=>{const r=roots[c[0]];return {r,n:c[1]==='m'?minor(r):major(r)}}
 // A line of notes for the melody: "e4:4" with the length in sixteenths, "-:4" a rest.
 const names={c:0,d:2,e:4,f:5,g:7,a:9,b:11}
 const tune=s=>{const m=new Map();let at=0;for(const q of s.split(' ')){const [n,d]=q.split(':');if(n!=='-')m.set(at,{n:12*(+n.at(-1)+1)+names[n[0]]+(n[1]==='#'?1:n[1]==='b'?-1:0),d:+d});at+=+d}return {m,long:at}}
-function song(bpm,bars,melody,{v='voice',g=.1,beat,every=1}){
+export function song(bpm,bars,melody,{v='voice',g=.1,beat,every=1}){
   const cs=bars.split(' ').map(chord),t=tune(melody),n=cs.length*16
   return {bpm,step:15/bpm,events(i){const k=i%n,s=k%16,c=cs[k>>4],out=beat(s,c,k>>4,Math.floor(i/n)),m=Math.floor(i/t.long)%every===0&&t.m.get(i%t.long);if(m)out.push({v,n:m.n,d:m.d,g});return out}}
 }

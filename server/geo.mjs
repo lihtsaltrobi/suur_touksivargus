@@ -39,6 +39,7 @@ import {surfaceClass} from '../public/road-surface.js'
 import {decode} from './rural-tiles.mjs'
 import {hideouts} from '../public/crew-rules.js'
 import {offices as tookassaOffices} from '../public/tookassa-rules.js'
+import {oldPlace as casinoPlace} from '../public/plugins/kasiino/front-rules.js'
 import {parse as parseLandmarks,near as landmarksNear,replaces as landmarkReplaces} from '../public/landmark-rules.js'
 import {churchesNear} from './churches.mjs'
 import {crossingsAt} from './crossings.mjs'
@@ -75,6 +76,7 @@ const slopeGrids=JSON.parse(gunzipSync(readFileSync(new URL('./slopes.json.gz',i
 export const venues=new Map()
 const placeTiles=new Map()
 for(const real of JSON.parse(gunzipSync(readFileSync(new URL('./places.json.gz',import.meta.url))))){
+  if(real.id===casinoPlace)continue // B2084: the casino Kuldne Tamm is in that house now
   const place=parody(real,true)
   venues.set('place-'+place.id,place)
   const key=Math.round(place.x/300)+','+Math.round(place.z/300)

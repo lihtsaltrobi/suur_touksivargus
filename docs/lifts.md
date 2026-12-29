@@ -24,7 +24,7 @@ Toompuiestee 35 has the first shared lift (B1968). What is general is apart from
 
 ## Shopping centres
 
-Every centre of `public/malls.js` has a shared lift (B1969), under its room's id (`keskus-viru`) and with a floor for each of its levels. Another centre needs only its data file in that list: the floors in `lift-rules.js`, `places` in `server/lift.mjs`, the panel and the doors all come from `m.levels` and `m.lift`. (Viru keskus is the only one so far, and `mall.js` itself still opens the first of the list only. Kristiine keskus is one floor.)
+Every centre of `public/malls.js` has a shared lift (B1969), under its room's id (`keskus-viru`) and with a floor for each of its levels. Another centre needs only its data file in that list: the floors in `lift-rules.js`, `places` in `server/lift.mjs`, the panel and the doors all come from `m.levels` and `m.lift`. The casino's lift (B2084, `house` in `public/plugins/kasiino/plan.js`) is one more of the same kind, with its own metal and words (`look`, `full`, `notice`, `small`). (Viru keskus is the only centre so far, and `mall.js` itself still opens the first of the list only. Kristiine keskus is one floor.)
 
 - `public/mall-lift-rules.js`: the opening, the panel (a row a level), which floor E means when no button is looked at (the level with most street doors; from there one up), the keys (− is the floor below the street).
 - `public/mall-lift.js`: `mallLift(m,root)`, made and dropped by `mall.js` with the room: the floor and solids in the car, prompts, keys, touch, sounds, the others' figures (frame 478.7). `public/mall-lift-art.js` draws it.

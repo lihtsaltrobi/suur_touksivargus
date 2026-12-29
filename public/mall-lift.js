@@ -19,14 +19,14 @@ export function mallLift(m,root){
   const lift=shared(m.id),hs=R.heights(m),car=R.carOf(m),panel=R.panel(m),buttons=R.buttons(m),art=liftArt(root,m,panel,buttons)
   // Each level's solids with the lift's doors shut: made once.
   const shut=new Map(m.levels.map(l=>[l.n,[...l.solids,solid(m.lift.x+car.u1,m.lift.z,.16,2*R.half+.1,yOf(m,l.n)+TALL)]]))
-  const U=x=>x-m.lift.x,V=z=>z-m.lift.z,ray=new T.Vector3()
+  const small=m.small||R.small,U=x=>x-m.lift.x,V=z=>z-m.lift.z,ray=new T.Vector3()
   let q=lift.pose(),y=heightOf(lift.state,q,hs),looked=null,closer=0,music=null,wasOpen=true,talk=0,asked=0,full=false
   const riding=()=>R.inCar(m,U(p.x),V(p.z))&&Math.abs(p.y-y)<1.7
   const riders=()=>w.others.filter(o=>Math.abs(o.y-y)<2.5&&R.inCar(m,U(o.x),V(o.z))).length
   const press=b=>{
     if(!b||performance.now()-asked<200)return
     asked=performance.now();sound.tick()
-    if(b.bell){ding();return toast(R.small[0])}
+    if(b.bell){ding();return toast(small[0])}
     if(b.open)return lift.open()
     if(b.to===q.at&&q.open>.5)return toast('Oled juba siin')
     lift.call(b.to)
@@ -73,13 +73,13 @@ export function mallLift(m,root){
     prompt(n){
       if(down())return false
       if(riding()){
-        if(q.moving)w.prompt('E','Vaata numbrit',()=>toast(R.small[talk++%R.small.length]))
+        if(q.moving)w.prompt('E','Vaata numbrit',()=>toast(small[talk++%small.length]))
         else{const b=looked||buttons.find(b=>b.to===R.usual(m,q.at??0));w.prompt('E',R.label(b),()=>press(b))}
         return true
       }
       const i=R.indexOf(m,n)
       if(!R.before(m,U(p.x),V(p.z)))return false
-      if(q.at===i&&q.open>.5){if(!full)return false;w.prompt('E','Lift on täis',()=>toast('Mine eskalaatorist või oota järgmist'));return true}
+      if(q.at===i&&q.open>.5){if(!full)return false;w.prompt('E','Lift on täis',()=>toast(m.full||'Mine eskalaatorist või oota järgmist'));return true}
       if(!lift.lit(i))w.prompt('E','Kutsu lift',()=>{sound.tick();lift.call(i)})
       return true
     },

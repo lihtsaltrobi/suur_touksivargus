@@ -82,6 +82,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | `plugins/kohvik/life` | 3 | a player's café: a regular, a customer at the counter | a | done | a person answers (B2088) |
 | `venue-people` | 7 | café and bar: the staff, whoever turned up, what one buys, whose place one looks at | a | done | a person answers; the list of places stands on the board by the door (B2088, B2213) |
 | `plugins/nurk/life` | 4 | a player's bar: whoever performs, whoever turned up, how the evening is opened, how loud it is | a | done | a person answers; the stage and the sound desk are at hand (B2213) |
+| `plugins/kasiino/life` | 3 | the casino: the staff and the guests' words, the drinks at the round bar, what opens soon | a | done | a person answers; at a shut door the words are read there (B2084) |
 | `plugins/laevatehas/life` | 4 | the welders in one's own submarine yard: a good word, a day off, a bonus; and whoever turned up in the hall | a | done | a person answers (B2091) |
 | `staff` | 1 | the clerk of a shop or place: small talk | a | done | a person answers, the one whose desk it is (B2134: `dev/desks-check.mjs` stands at each) |
 | `office` | 1 | the office door: which floor | b | done | gone since B1968: one walks in and takes the lift |
