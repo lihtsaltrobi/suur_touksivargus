@@ -327,6 +327,10 @@ export const rows=[
    drive:{speed:69.4,mass:2140,power:390,pull:.78,motor:20,drive:'all',grip:1.09},
    hull:{size:[2.03,5.02],high:1.379},wheels:[.848,-1.45,1.45,.73],top:[.78,-1.13,-.1,1.15,2.2],lamps:{front:[.71,.662,-2.22],rear:[.79,.826,2.49]},door:{hinge:-.89,length:1.13},
    voice:['electric'],lives:['centre','rich'],many:1,rare:true,paints:[0xf1f1ec,0x16181c,0x4a4f57,0x1f2f52,0x2b4f8c]},
+  {type:'Mikser',make:'Mastaap Mikser',body:'coupe',price:4400,line:'Kaks kohta, null pagasit, palju naeru.',
+   drive:{speed:57.8,mass:1065,power:107,pull:.7,drive:'rear',grip:1.03},
+   hull:{size:[1.74,4.04],high:1.225},wheels:[.705,-1.133,1.133,.58],lamps:{front:[.5,.608,-1.775],rear:[.6,.64,1.94]},
+   voice:['i4'],lives:['centre','suburb','rich'],many:1,rare:true,paints:[0xb3262b,0x1f2f52,0xc3c9cf,0x2f4a3c,0x16181c]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
