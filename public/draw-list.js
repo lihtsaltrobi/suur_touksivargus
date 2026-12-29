@@ -40,7 +40,7 @@ const {computeBoundingSphere}=T.BufferGeometry.prototype
 T.BufferGeometry.prototype.computeBoundingSphere=function(){measured.add(this);return computeBoundingSphere.call(this)}
 const begun=new WeakSet()
 const planes=new Float64Array(24),near=planes,wide=new Float64Array(24),view=new T.Matrix4(),frustum=new T.Frustum()
-export const stats={on:true,whole:true,spread:true,all:0,given:0,veils:true,veiled:0,laid:0,balls:0,added:0,direct:0,rest:0,walked:0,handed:0}
+export const stats={on:true,whole:true,spread:true,all:0,given:0,veils:true,veiled:0,laid:0,balls:0,added:0,rested:0,direct:0,rest:0,walked:0,handed:0}
 let laid=-1,own=null,turn=0
 
 function ballOf(o){
@@ -96,6 +96,31 @@ function lay(){
   const to=begin();go(to,Infinity);use(to);size=to.looked
   laid=layout.version;layout.added.length=0;if(coming){lists.push(coming);coming=null}stats.laid++
 }
+// Goes on to what is on the stack, for the list in use.
+function more(to){
+  const n=all.length
+  go(to,Infinity)
+  if(balls.length<all.length*4){const more=new Float64Array(all.length*5);more.set(balls);balls=more}
+  for(let i=n;i<all.length;i++)if(what[i]===0){ballOf(all[i]);ballAt(i)}
+}
+// B1982: a tile comes into the scene empty and free to move, is filled over many pictures and kept (freeze.js) last of all. In the list it
+// was one thing that moves: all in it was handed over whole and drawn as movers are, until the list was next laid out, up to 64 pictures
+// later. From the first picture that shows it its things are listed one by one (layout.kept: those that are not shown yet).
+const GONE=5
+function settleDown(){
+  const {kept}=layout;let n=0
+  for(const o of kept){
+    if(!o.parent||o.matrixAutoUpdate||o.renderOrder)continue
+    if(!shown(o,o.parent)){kept[n++]=o;continue}
+    const kids=away.get(o)||o.children
+    for(const to of [current,coming]){
+      const i=to&&holds(to,o)?to.all.indexOf(o):-1;if(i<0||to.what[i]!==4)continue
+      to.what[i]=GONE;for(let k=kids.length;k--;)to.stack.push(kids[k])
+      if(to===current){more(to);stats.rested++}
+    }
+  }
+  kept.length=n;stats.all=all.length
+}
 // What was put into kept things since the last picture goes to the end of the list (three.js sorts by order, depth and number, not by
 // who came first). false: it changes more than that: it hangs on something that is handed over whole, was here before or is a light.
 function add(){
@@ -110,10 +135,7 @@ function add(){
     // (One that moves is handed over whole, its lights with it.)
     seek(o);if(o.matrixAutoUpdate)o.traverse(c=>{if(c.isLight)ok=false})
     if(!ok)return false
-    const n=all.length
-    to.stack.push(o);go(to,Infinity)
-    if(balls.length<all.length*4){const more=new Float64Array(all.length*5);more.set(balls);balls=more}
-    for(let i=n;i<all.length;i++)if(what[i]===0){ballOf(all[i]);ballAt(i)}
+    to.stack.push(o);more(to)
     // Also into the one being made: it may have been past this place already.
     if(coming){coming.stack.push(o);go(coming,0)}
   }
@@ -283,6 +305,7 @@ function ballIn(o){
 // keeps: what stands still is chosen in parts, with room to spare for the pictures after this one.
 function pick(camera,keeps=false){
   if(laid!==layout.version||layout.added.length&&!add())lay()
+  if(layout.kept.length)settleDown()
   if(go(coming??=begin(),Math.ceil(size/again))){size=coming.looked;use(coming);coming=null}
   frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
   for(let i=0;i<6;i++){const p=frustum.planes[i];planes[i*4]=p.normal.x;planes[i*4+1]=p.normal.y;planes[i*4+2]=p.normal.z;planes[i*4+3]=p.constant}
@@ -315,6 +338,7 @@ function pick(camera,keeps=false){
       const h=holder[i];if(!open[h])open[h]=shown(holders[h],holders[h].parent)?1:-1
       if(open[h]<0)continue
     }
+    if(k===GONE)continue
     // Instances unseen.js has turned off for this picture (in the mist, in a joined mesh, in a square out of it).
     if(k===3&&(lost=spots.gone[seat[i]<0?seat[i]=spotOf(all[i]):seat[i]],lost===spots.turn||lost===-spots.turn)){if(keeps&&spots.lent[seat[i]]===spots.turn)lent[spots.part[seat[i]]].push(recordOf(i));continue}
     const o=all[i]

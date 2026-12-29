@@ -18,10 +18,13 @@ import {late as due} from './build-steps.js'
 const frozen=new WeakSet(),movers=new WeakSet()
 // Marks a mover inside a subtree that is frozen later: it and what hangs on it keep composing their matrices.
 export function moving(o){movers.add(o);return o}
+// (Only one that hangs on kept ones: that is in draw-list.js's list as one thing.)
+const comesToRest=o=>{if(o.parent&&o.matrixAutoUpdate&&apart(o.parent))layout.kept.push(o)}
 // Freezes a built subtree that does not move: its matrices are made once more now and kept from here on. What is
 // added to it later composes its matrices as before.
 export function freeze(root){
   root.updateMatrixWorld(true)
+  if(!movers.has(root))comesToRest(root)
   const walk=o=>{
     if(movers.has(o))return
     if(freezes(o,false)){o.matrixAutoUpdate=false;frozen.add(o)}
@@ -39,7 +42,7 @@ export function* freezing(root){
     if(due())yield
     freeze(o)
   }
-  if(freezes(root,false)){root.matrixAutoUpdate=false;frozen.add(root)}
+  if(freezes(root,false)){comesToRest(root);root.matrixAutoUpdate=false;frozen.add(root)}
 }
 // Freezes one holder that stays put while what is inside it moves: the scene, the city root, a tile's dynamic group.
 export function hold(o){
@@ -95,7 +98,8 @@ export function touched(o){if(!o)stale=true;else if(!stale)soon(o)}
 function soon(o,list=late){if(list.length<MOST)list.push(o);else stale=true}
 // B1982: goes up when a thing changes its parent, so draw-list.js lays its list out anew. added: what was put into kept things since
 // it looked last.
-export const layout={version:0,added:[]}
+// kept: what was free to move when it came into the scene and is kept from now on: a tile, once it is built.
+export const layout={version:0,added:[],kept:[]}
 // Something that moves, far off and out of the picture (draw-list.js): it is placed itself, its parts now and then only.
 // B1674: dozers: how many, so that nobody is asked when nobody dozes.
 let dozers=0

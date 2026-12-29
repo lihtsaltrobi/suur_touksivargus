@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {share,runSetup,w as had} from '../public/game.js'
-import {hold,freeze,lift,moving} from '../public/freeze.js'
+import {hold,freeze,freezing,layout,lift,moving} from '../public/freeze.js'
 import {whole,stats as drawList} from '../public/draw-list.js'
 
 const scene=hold(new T.Scene()),camera=new T.PerspectiveCamera(60,1.6,.1,300),canvas={addEventListener(){}},gl={getParameter:()=>32,pixelStorei(){},clear(){}}
@@ -71,4 +71,18 @@ test('B1982: what is put into the city while it is built joins the list without 
   // One that was taken out and is put back, a lamp, one hung on something handed over whole: laid out anew, still right.
   const o=still[20];town.remove(o);look();town.add(o);look();town.add(freeze(new T.PointLight()));look();const hat=new T.Mesh(box);still[21].add(freeze(hat));look()
   still[22].add(still[23]);look();assert.ok(drawList.laid>laid)
+})
+test('B1982: a tile filled while it could still move is listed thing by thing as soon as it is kept and shown',()=>{
+  const {rested}=drawList;let g
+  for(let k=0;k<3;k++){
+    g=new T.Group();g.visible=false;town.add(g);look()
+    for(let i=0;i<40;i++){const o=new T.Mesh(box);o.position.set(near(200),0,near(200));g.add(o);if(i%10===0)look()}
+    if(k)for(const _ of freezing(g));else freeze(g)
+    assert.equal(layout.kept.length,1,'only itself');look();assert.equal(drawList.rested,rested+k,'not before it is shown')
+    g.visible=true;for(let i=0;i<4;i++){camera.rotation.y=i*1.6;look()}
+    assert.equal(drawList.rested,rested+k+1)
+  }
+  // Another one that comes into it later, one that goes, and all of it hidden.
+  const o=new T.Mesh(box);o.position.set(5,0,-20);g.add(freeze(o));for(let i=0;i<40;i++){camera.rotation.y=i;look()}
+  camera.position.set(0,2,0);camera.rotation.y=0;assert.ok(look().includes(o.id));g.remove(g.children[0]);look();g.visible=false;assert.ok(!look().includes(o.id));g.visible=true;assert.ok(look().includes(o.id))
 })
