@@ -247,6 +247,10 @@ export const rows=[
    drive:{speed:55.6,mass:1875,power:133,pull:.83,drive:'all',grip:1.03},
    hull:{size:[1.95,4.7],high:1.713},wheels:[.81,-1.387,1.387,.74],top:[1.18,-1.07,-.1,1.5,2.12],door:{hinge:-.94,length:1.07},
    voice:['diesel'],lives:['suburb','rich','small','country'],many:4,paints:[0x16181c,0xf1f1ec,0x4a4f57,0xc3c9cf,0x4d3527]},
+  {type:'Iksviis',make:'Memm Iks-Viis',body:'suv',price:9800,line:'Kaks parkimiskohta on ka koht.',
+   drive:{speed:60,mass:2110,power:173,pull:.89,drive:'all',grip:1.08},
+   hull:{size:[1.99,4.91],high:1.766},wheels:[.832,-1.466,1.466,.74],top:[1.22,-1,-.14,1.62,2.2],door:{hinge:-.80,length:1.15},
+   voice:['i6'],lives:['centre','suburb','rich'],many:4,paints:[0x16181c,0xf1f1ec,0x4a4f57,0xc3c9cf,0x1f2f52]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
