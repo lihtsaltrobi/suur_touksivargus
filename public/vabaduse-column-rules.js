@@ -139,7 +139,8 @@ export const RAIL=1
 // The flagpoles on the terrace; the light masts at the square's east side, whose arms reach ten metres over it; the trees
 // in their planters with a bench round them (OpenStreetMap).
 export const poles=[[504.95,478.92],[507.48,479.7],[509.65,480.32],[511.95,480.95],[514.35,481.7],[516.4,482.2]],POLE=30.2
-export const masts=[482.1,494.5,506.2,518.2,530.2,542.3,554.1,567.5,578.4].map(z=>[588.6,z]),MAST=18.1,ARM=10
+// B2202: [x, z, the arm's height above the sea]: level arms nine and a half metres long that fork to 1.2 m at their ends.
+export const masts=[[482.4,35.3],[494.2,35.5],[506.2,35.4],[518.2,35.4],[530.2,35.45],[542.2,35.55],[554.3,35.75],[566.3,35.95],[578.3,36.15]].map(([z,top])=>[588.4,z,top]),ARM=9.5,FORK=[3.2,.55]
 export const planters=[[589.9,539.6],[590.3,548.2],[590.5,559.6],[590.6,572.1],[599.1,570.6]]
 // Smooth granite before the wall, the bench and both stairs; the rest of the square is setts.
 export const smooth=[[528.72,468.9],[532.3,468.9],[532.3,516.2],[E,516.1],[E,504.65],at(DOWN,WIDE),at(DOWN,0),LAST,[EN,STAIRS.z1],[STAIRS.x1,STAIRS.z1],[STAIRS.x1,Z0],on(0,SOUTH)]

@@ -260,6 +260,7 @@ Seen next to WebGL at the same frozen moment, in summer and winter, clear and in
 | `sea.js` | the sea, ponds, canals: waves, bed, surf, mirrored houses, posts and boats, sun and moon glitter | ported |
 | `wet-reflect.js` | lights mirrored as streaks in the wet road | ported |
 | `cover.js` | the protection shield round a new player | ported |
+| `led-posts.js` | the LED posts of Vabaduse väljak, their mirror image and the light chains in the trees (B2202) | ported |
 | `skylight.js` | the sky and a room drawn into the environment map | ported: one pass each (`sky-mirror-rules.js`) |
 | `phone-hand.js` | the hand with the phone (its own small render target) | ported (B1676) |
 | `ao.js` | pass: ambient occlusion | ported (B1676) |

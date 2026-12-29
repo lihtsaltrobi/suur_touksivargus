@@ -1,7 +1,7 @@
 // B2078: draws the Victory Column's side of Vabaduse väljak (vabaduse-column-rules.js has the shapes and what of them is
 // measured): the wide dark stair with its glass railings, the ditch under it, the limestone walls, the long concrete bench,
 // the old stair up to Harjumägi with its lanterns and urns, the row of flags, the benches round the trees and the light
-// masts. Four meshes, made once with the tile in steps: the stone and steel, the limestone (a map of its own), the glass
+// masts (B2202: their rings of light are led-posts.js). Four meshes, made once with the tile in steps: the stone and steel, the limestone (a map of its own), the glass
 // and the flags; nothing here runs in a frame, and the lamps are the city's own (t.lamps). The column is victory.js.
 import {T,group,lit} from './art.js'
 import {clearGlass} from './clear-glass.js'
@@ -16,7 +16,7 @@ import * as R from './vabaduse-rules.js'
 import * as C from './vabaduse-column-rules.js'
 
 const rgb=hex=>new T.Color(hex).toArray(),noise=(a,b)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)}
-const dark=rgb(0x7d8084),shade=rgb(0x4c4e51),lip=rgb(0xb4b7ba),concrete=rgb(0xb4b1a6),cast=rgb(0xc9c3b1),seam=rgb(0x5a5955),steel=rgb(0xa9adb0),iron=rgb(0x4b4f53),
+const dark=rgb(0x7d8084),shade=rgb(0x4c4e51),lip=rgb(0xb4b7ba),concrete=rgb(0xb4b1a6),cast=rgb(0xc9c3b1),seam=rgb(0x5a5955),steel=rgb(0xa9adb0),iron=rgb(0x4b4f53),silver=rgb(0xc3c8cc),bright=rgb(0xeef1f3),
   lime=rgb(0xf0ede6),cap=rgb(0xa5a59f),slate=rgb(0x7e8386),brown=rgb(0x7c655d),brownRise=rgb(0x67524b),brownLip=rgb(0xa8918a),flags=rgb(0x8b8a86),green=rgb(0x2f7d5b),greenDark=rgb(0x225c44),wood=rgb(0x8f6b45),white=[1,1,1]
 let masonry=null
 // Coursed limestone: 5 m of wall, courses of 14 to 24 cm.
@@ -209,11 +209,14 @@ function* old(B,W,street){
 function* standing(B,street){
   for(const [x,z] of C.poles){if(late())yield;const g=street(x,z);turned(B,x,z,[[.06,g-.1],[.055,g+3],[.035,C.POLE]],steel,6);turned(B,x,z,[[.02,C.POLE],[.06,C.POLE+.05],[0,C.POLE+.12]],steel,6)}
   yield
-  for(const [x,z] of C.masts){
-    const g=street(x,z),top=C.MAST+g-.1,end=x-C.ARM
-    turned(B,x,z,[[.19,g-.2],[.17,g+4],[.1,top+.2]],iron,8)
-    bar(B,[x+.6,top,z],[end,top,z],.13,iron);bar(B,[x,top-1.2,z],[x-2.6,top-.05,z],.06,iron)
-    for(const o of [0,3.2,6.4])bar(B,[end+o,top-.12,z],[end+o+1,top-.12,z],.24,iron)
+  // B2202: square posts of brushed steel; the arm leaves as one bar and forks round two floodlights before a bright cross piece.
+  for(const [x,z,top] of C.masts){
+    const g=street(x,z),end=x-C.ARM,[from,wide]=C.FORK
+    bar(B,[x,g-.2,z],[x,top+.07,z],.28,silver);bar(B,[x,g-.05,z],[x,g+.03,z],.5,steel)
+    bar(B,[x+.14,top,z],[x-from,top,z],.17,silver)
+    for(const s of [-1,1])bar(B,[x-from+.1,top,z+s*.05],[end,top,z+s*wide],.12,silver)
+    bar(B,[end,top,z-wide-.07],[end,top,z+wide+.07],.16,bright)
+    for(const [o,w] of [[1.7,.42],[.85,.5]]){const h=wide*(1-o/(C.ARM-from));bar(B,[end+o+.4,top+.02,z-h],[end+o+.4,top+.02,z+h],.06,bright);bar(B,[end+o-.3,top-.1,z],[end+o+.3,top-.1,z],w,iron)}
     if(late())yield
   }
   for(const [x,z] of C.planters){ // a square of wood on concrete round the tree
@@ -264,7 +267,7 @@ export function barriers(street){
   for(const f of C.flights){const n=Math.max(1,Math.round((f.s1-f.s0)/1.2));for(let i=0;i<n;i++){const a=f.s0+(f.s1-f.s0)*i/n,b=f.s0+(f.s1-f.s0)*(i+1)/n;wall(C.on(a,C.MID),C.on(b,C.MID),.07,f.h0+(f.h1-f.h0)*i/n+1)}}
   const post=(x,z,r,top)=>ring([[x-r,z-r],[x+r,z-r],[x+r,z+r],[x-r,z+r]],top)
   for(const [x,z] of C.poles)post(x,z,.07,C.POLE)
-  for(const [x,z] of C.masts)post(x,z,.19,street(x,z)+C.MAST)
+  for(const [x,z,top] of C.masts)post(x,z,.2,top)
   for(const [x,z] of C.planters)post(x,z,.95,street(x,z)+.45)
   return {solids,lids}
 }
@@ -278,7 +281,7 @@ export function seats(street){
 // The lantern by the hill only glows: a street lamp's light two metres from the slope burns it yellow.
 export const lamps=street=>[
   ...posts.filter(p=>p.lantern&&p.side<0).map(p=>{const [x,z]=C.on(p.s,p.c);return [x,p.top+1.95-R.datum,z]}),
-  ...C.masts.map(([x,z])=>[x-C.ARM+.5,street(x,z)+C.MAST-.35-R.datum,z,true])]
+  ...C.masts.map(([x,z,top])=>[x-C.ARM+.85,top-.4-R.datum,z,true])]
 
 // ---- On the tile ----
 let cloth=null
