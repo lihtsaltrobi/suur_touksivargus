@@ -1,3 +1,4 @@
+import './quick-hypot.js'
 import {headingTo} from './facing.js'
 import {actionHint,briefHint} from './actions.js'
 import {T,box,group} from './art.js'

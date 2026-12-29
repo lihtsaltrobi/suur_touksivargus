@@ -7,6 +7,7 @@
 // {id,landmark} makes a big building's mesh (landmark-mesh-rules.js, loaded when it is first asked for),
 // {id,houses} builds its houses (house-job-rules.js), {id,market} joins the Christmas market (market-mesh-rules.js), {id,dents} bends a car's body (dent-shape-rules.js).
 // tile-pool.js is its other side.
+import './quick-hypot.js'
 import {prepLayer,layerUrl} from './tile-prep-rules.js'
 import {groundJob} from './ground-job-rules.js'
 import {layStreets,buffersOf} from './street-job-rules.js'
