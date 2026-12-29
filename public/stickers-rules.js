@@ -120,9 +120,11 @@ export const fadeAt=d=>Math.max(0,Math.min(1,(fade[1]-d)/(fade[1]-fade[0])))
 // pieces: the parts that move on their own close by (prims-art.js bakedGeometry, parts.js: wheels, wipers, a spare
 // wheel that rolls along): they hide what is behind them, but no sticker goes on them.
 export const MOVING=-3
+// B2130: a number plate or a reversing lamp, told by its light colour (the paint is a kind of its own): no sticker goes over it.
+export const WHITE=-4
 export function kindsOf(color,pieces=[]){
   const n=color.length/9,out=new Int8Array(n)
-  for(let t=0;t<n;t++){const r=color[t*9];out[t]=r<0?PAINT:Math.floor(r*.5)}
+  for(let t=0;t<n;t++){const r=color[t*9];out[t]=r<0?PAINT:r>.5&&r<2?WHITE:Math.floor(r*.5)}
   for(const {from,count} of pieces)out.fill(MOVING,Math.floor(from/3),Math.ceil((from+count)/3))
   return out
 }

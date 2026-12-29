@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T,vehicle,models} from '../public/art.js'
 import {bodyShape,styles} from '../public/parked-cars.js'
-import {stickers,sizes,cells,layout,unit,columns,rows,uvOf,textArea,share,stickersOf,carKey,fadeAt,kindsOf,rearView,spotOn,MOVING} from '../public/stickers-rules.js'
+import {stickers,sizes,cells,layout,unit,columns,rows,uvOf,textArea,share,stickersOf,carKey,fadeAt,kindsOf,rearView,spotOn,MOVING,WHITE} from '../public/stickers-rules.js'
 import {GLASS} from '../public/car-shine-rules.js'
 import {parties} from '../public/parody-names.js'
 import {words} from './helpers/real-names.mjs'
@@ -96,6 +96,8 @@ function driven(type){
   o.traverse(m=>{if(!body&&m.isMesh&&known.has(m.geometry))body=m})
   return body.geometry
 }
+// Between the chrome bumper, the lamps and the plate of these no strip fits on the tail (B2130): it goes on the window (stickers.js).
+const narrow=['Kopikas','Volang','Hirv','Saabas'],onlyParked=['Car','Coupe','Laada','Moskiito']
 test('every private body has room on its rear window, and the standing ones on the bumper too',()=>{
   for(const type of Object.keys(share))for(const [name,geo] of [['driven',driven(type)],['standing',bodyShape(type)]]){
     const view=viewOf(geo)
@@ -111,7 +113,7 @@ test('every private body has room on its rear window, and the standing ones on t
       const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
       assert.ok(Math.abs(dot(s.r,s.u))<1e-6&&Math.abs(dot(s.r,s.n))<1e-6&&s.u[1]>0&&s.r[0]>0,label)
     }
-    if(name==='standing'||!['Car','Coupe'].includes(type)){
+    if(!narrow.includes(type)&&(name==='standing'||!onlyParked.includes(type))){
       const [w,h]=sizes.strip.metres
       for(const side of ['left','right'])assert.ok(spotOn(view,w,h,'bumper',side),[name,type,'bumper',side].join(' '))
     }
@@ -133,6 +135,9 @@ test('nothing fits where the back is not flat or not the right surface',()=>{
   // A piece that moves on its own close by (a wheel, a wiper, a spare wheel) hides what is behind it and takes none.
   const moving=kindsOf(new Float32Array(36).fill(8.5),[{from:6,count:6}])
   assert.deepEqual([...moving],[4,4,MOVING,MOVING])
+  // B2130: nor does a sticker cover the number plate, told by its light colour; dark plastic takes one.
+  assert.deepEqual([...kindsOf(new Float32Array(18).fill(.9))],[WHITE,WHITE])
+  assert.deepEqual([...kindsOf(new Float32Array(18).fill(.1))],[0,0])
   const covered=rearView(new Float32Array([...pane(-.8,.8,.4,.7,2),...pane(-.8,.8,.4,.7,2.1)]),moving)
   assert.equal(spotOn(covered,.4,.1,'bumper','left'),null)
 })
