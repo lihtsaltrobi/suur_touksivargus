@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {boxOutside} from '../public/boxes.js'
 import {pushed} from '../public/facade-kits.js'
+import {ahead,push} from '../public/keep-rules.js'
 
 const camera=new T.PerspectiveCamera(60,.45,.1,300),frustum=new T.Frustum(),m=new T.Matrix4(),planes=new Float64Array(24),eye=new Float64Array(3),v=new T.Vector3()
 let n=11;const rnd=()=>(n=n*16807%2147483647)/2147483647,near=k=>(rnd()-.5)*k
@@ -35,6 +36,17 @@ test('with room to spare it holds for a camera that has gone on and turned a lit
     left++;camera.position.x+=near(4);camera.position.z+=near(4);camera.rotation.y+=near(.6);aim();assert.ok(out(o.geometry,o.matrixWorld))
   }
   assert.ok(left>200)
+})
+test('and all along the way the camera is about to go',()=>{
+  let left=0
+  for(let i=0;i<3000;i++){
+    camera.position.set(near(100),2,near(100));camera.rotation.y=near(6);aim()
+    const o=new T.Mesh(wall()),way=ahead({x:near(3),y:0,z:near(3)});set(o)
+    for(let k=0;k<24;k+=4)planes[k+3]+=push(way,planes[k],planes[k+1],planes[k+2])
+    if(!boxOutside(o,planes,eye,way))continue
+    left++;const s=rnd();camera.position.x+=(way?.x||0)*s+near(4);camera.position.z+=(way?.z||0)*s+near(4);camera.rotation.y+=near(.6);aim();assert.ok(out(o.geometry,o.matrixWorld))
+  }
+  assert.ok(left>250,String(left))
 })
 test('instances: a few each by itself, many by the box round them, and again when they move',()=>{
   camera.position.set(0,2,0);camera.rotation.set(0,0,0);aim()

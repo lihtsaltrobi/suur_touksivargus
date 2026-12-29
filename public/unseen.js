@@ -37,7 +37,7 @@ import {wholeOf} from './animals.js'
 import {hiddenMark} from './hatch-art.js'
 import {BELOW} from './traffic-turns.js'
 import {again} from './draw-list-rules.js'
-import {keep,choose,forget,nearest,Wide,BEYOND,BEAT} from './keep-rules.js'
+import {keep,choose,forget,nearest,off as beside,Wide,BEYOND,BEAT} from './keep-rules.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3()
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
@@ -225,12 +225,12 @@ const kitsOf=s=>{
 }
 let dim=new Int32Array(1024),dims=0
 function dimmed({at,seats},far,spare){
-  const {x:cx,y:cy,z:cz}=camera.position,range=kitRange+spare
+  const {x:cx,y:cy,z:cz}=camera.position,range=kitRange+spare,on=spare?keep.way:null,room=on?.long||0
   if(dims+seats.length>dim.length){const more=new Int32Array((dims+seats.length)*2);more.set(dim);dim=more}
   for(let i=0,k=0;i<seats.length;i++,k+=4){
     const x=at[k]-cx,y=at[k+1]-cy,z=at[k+2]-cz,r=at[k+3]
     const d=Math.sqrt(x*x+y*y+z*z),deep=x*way.x+y*way.y+z*way.z
-    if(d-r>range||(spare?nearest(deep,d):deep)-r>far)dim[dims++]=seats[i]
+    if((on?beside(on,x,y,z):d)-r>range||(spare?nearest(deep,d)-room:deep)-r>far)dim[dims++]=seats[i]
   }
 }
 // B1982: the woods that are looked at in the pictures between two choices too: those that are just changing their shape, and all of them
@@ -243,6 +243,7 @@ function rangeOn(){
 }
 // from: the picture's planes, with room for the pictures after this one where they go by the same choice (keep-rules.js).
 function fogged(t,far,from,spare){
+  const on=spare?keep.way:null,room=on?.long||0 // B1982: and all along the way ahead
   if(!t.g?.visible)return
   let list=t.g.children
   const s=sheetOf(t.g)
@@ -260,9 +261,9 @@ function fogged(t,far,from,spare){
     if(!o.isInstancedMesh||!o.visible)continue
     if(!o.boundingSphere)o.computeBoundingSphere()
     const {center,radius}=o.boundingSphere,{x,y,z}=center
-    if(o.userData.facadeKit&&off(center)-radius>kitRange+spare){o.visible=false;misty.push(o);continue}
+    if(o.userData.facadeKit&&(on?beside(on,x-camera.position.x,y-camera.position.y,z-camera.position.z):off(center))-radius>kitRange+spare){o.visible=false;misty.push(o);continue}
     const deep=(x-camera.position.x)*way.x+(y-camera.position.y)*way.y+(z-camera.position.z)*way.z
-    if((spare?nearest(deep,off(center)):deep)-radius>far){o.visible=false;misty.push(o)}
+    if((spare?nearest(deep,off(center))-room:deep)-radius>far){o.visible=false;misty.push(o)}
     else if(o.userData.treeRange){rangeOf(o);if(spare)woodlands.push(o)}
     const {join:shape,treeRange,distant}=o.userData
     if(shape&&(!treeRange||distant))join.offer(treeRange?'trees':'cars',shape,o)
@@ -525,7 +526,7 @@ function make(){
     sun??=scene.children.find(o=>o.isDirectionalLight&&o.castShadow)
     // The light's box as it was drawn last, so a little larger than needed.
     light.setFromProjectionMatrix(m.multiplyMatrices(sun.shadow.camera.projectionMatrix,sun.shadow.camera.matrixWorldInverse))
-    for(const side of light.planes)side.constant+=3
+    for(const side of light.planes)side.constant+=3+(how===1&&keep.way?.long||0)
     way.subVectors(sun.position,sun.target.position)
     const from=way.length()
     sunlit=nearBox(sun.target.position,way.divideScalar(from),from,sun.shadow.camera.far,isWebGPU(renderer),sunlit)
@@ -538,7 +539,7 @@ function make(){
     crowd.far=0;pictures++;clock=performance.now()/1000
     walls.prepare(town.tiles,camera,way)
     const far=deepest[0]=scene.fog.far,petRange=range('animal',G.quality,tall,camera.fov)
-    const spare=how===1?BEYOND:0,planes=spare?wideView.take(view,camera.position):view
+    const spare=how===1?BEYOND:0,planes=spare?wideView.take(view,camera.position,keep.way):view
     if(how===2)rangeOn()
     const {x:sx,z:sz}=sun.target.position;let low=Infinity // B1982: the lowest thing a shadow there can fall on (shade-seen.js)
     for(const t of town.tiles.values()){

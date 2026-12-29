@@ -19,7 +19,7 @@ import {cut} from './slices.js'
 import {Row} from './rows.js'
 import {again,room,asleep} from './draw-list-rules.js'
 import {sized} from './tiny.js'
-import {keep,ROOM,widen,parts,partOf,PARTS} from './keep-rules.js'
+import {keep,ROOM,widen,parts,partOf,PARTS,push,farthest as reaches} from './keep-rules.js'
 import {settled,note,sortOut,enter,forget,natureOf,LIGHT,SPRITE,LOD,DRAWS,GROUP} from './gathered.js'
 import {boxOutside,stats as boxes} from './boxes.js'
 import {before as houses} from './occlusion.js'
@@ -39,7 +39,7 @@ const measured=new Set()
 const {computeBoundingSphere}=T.BufferGeometry.prototype
 T.BufferGeometry.prototype.computeBoundingSphere=function(){measured.add(this);return computeBoundingSphere.call(this)}
 const begun=new WeakSet()
-const planes=new Float64Array(24),view=new T.Matrix4(),frustum=new T.Frustum()
+const planes=new Float64Array(24),near=planes,wide=new Float64Array(24),view=new T.Matrix4(),frustum=new T.Frustum()
 export const stats={on:true,whole:true,spread:true,all:0,given:0,veils:true,veiled:0,laid:0,balls:0,added:0,direct:0,rest:0,walked:0,handed:0}
 let laid=-1,own=null,turn=0
 
@@ -171,13 +171,13 @@ function ballsOf(){
 // B1982: the ball asked about is put into at4, not handed over: a number handed to a function that the browser does not build into the asking one is
 // an object of its own, some 2000 a picture.
 const at4=new Float64Array(4),eye3=new Float64Array(3)
-const outside=()=>{
+const outside=(planes=near)=>{
   const x=at4[0],y=at4[1],z=at4[2],r=at4[3]
   for(let i=0;i<24;i+=4)if(planes[i]*x+planes[i+1]*y+planes[i+2]*z+planes[i+3]<-r)return true
   return false
 }
 // Whether all of the ball is in the picture.
-const within=()=>{
+const within=(planes=near)=>{
   const x=at4[0],y=at4[1],z=at4[2],r=at4[3]
   for(let i=0;i<24;i+=4)if(planes[i]*x+planes[i+1]*y+planes[i+2]*z+planes[i+3]<r)return false
   return true
@@ -205,7 +205,7 @@ function seatAt(i){
 }
 // How far the ball's middle is from the camera (Math.hypot makes an object of each number it is given); whether all of it is so far off
 // that a thing may doze.
-const long=()=>{const x=at4[0]-eye3[0],y=at4[1]-eye3[1],z=at4[2]-eye3[2];return Math.sqrt(x*x+y*y+z*z)}
+const long=()=>reaches(keep.ahead,at4[0]-eye3[0],at4[1]-eye3[1],at4[2]-eye3[2]) // (or, on the way it is about to go, will be: keep-rules.js)
 const dozes=()=>{const x=at4[0]-eye3[0],y=at4[1]-eye3[1],z=at4[2]-eye3[2];return asleep(Math.sqrt(x*x+y*y+z*z)-at4[3])}
 // B1982: the standing things as they were chosen for some pictures, in parts (keep-rules.js). stir: which of the list may move or are
 // always handed over; members: which stand, by part. Of a part's last choice: stood: what is in it, loose: of that what no recording is
@@ -287,13 +287,15 @@ function pick(camera,keeps=false){
   veiled=stats.veils&&camera===eye&&houses.of(camera)
   const c=camera.matrixWorld.elements;eye3[0]=c[12];eye3[1]=c[13];eye3[2]=c[14]
   const most=keeps?ordering(camera):all.length
+  if(keeps)for(let i=0;i<24;i+=4){wide[i]=planes[i];wide[i+1]=planes[i+1];wide[i+2]=planes[i+2];wide[i+3]=planes[i+3]+push(keep.ahead,planes[i],planes[i+1],planes[i+2])}
+  const still=keeps?wide:planes // what stands is asked about with room for the pictures after this one
   stats.walked=most
   let n=0,lost;turn++ // (written over, not emptied: nearcast.js)
   if(open.length<holders.length+8)open=new Int8Array(holders.length*2+16)
   open.fill(0)
   for(let a=0;a<most;a++){
     const i=keeps?order[a]:a,k=what[i]
-    if(k===0){const j=i*4;at4[0]=balls[j];at4[1]=balls[j+1];at4[2]=balls[j+2];at4[3]=balls[j+3];if(keeps)at4[3]=widen(at4[3],long());if(outside())continue}
+    if(k===0){const j=i*4;at4[0]=balls[j];at4[1]=balls[j+1];at4[2]=balls[j+2];at4[3]=balls[j+3];if(keeps)at4[3]=widen(at4[3],long());if(outside(still))continue}
     const s=spots.on&&(k===2||k===4)?seat[i]<0?seatAt(i):seat[i]:-1
     // Written by this picture's walk, and it hangs where it did: all that is asked below is in the table.
     if(s>=0&&spots.at[s]===spots.now&&spots.home[s]===holderSpots[holder[i]]&&(k===4||spots.is[s]&KIDS)){
@@ -317,13 +319,13 @@ function pick(camera,keeps=false){
     if(!o.visible){if(p>=0)dark[p].push(recordOf(i));continue}
     let how=k===0||k===3?1:0
     // (at4 is still the thing's ball)
-    if(k===0){if(!within()&&boxOutside(o,planes,keeps?eye3:null))continue}
+    if(k===0){if(!within(still)&&boxOutside(o,still,keeps?eye3:null,keep.ahead))continue}
     else if(k===3){
       if(o.isInstancedMesh&&!o.count){if(p>=0)dark[p].push(recordOf(i));continue}
       if(ballIn(o)){
         if(p>=0)at4[3]=widen(at4[3],long())
-        if(outside()){if(p>=0&&o.isInstancedMesh){beside[p].push(recordOf(i));filled[p].push(o.instanceMatrix.version)}continue}
-        if(!within()&&boxOutside(o,planes,p>=0?eye3:null)){if(p>=0&&o.isInstancedMesh){beside[p].push(recordOf(i));filled[p].push(o.instanceMatrix.version)}continue}
+        if(outside(still)){if(p>=0&&o.isInstancedMesh){beside[p].push(recordOf(i));filled[p].push(o.instanceMatrix.version)}continue}
+        if(!within(still)&&boxOutside(o,still,p>=0?eye3:null,keep.ahead)){if(p>=0&&o.isInstancedMesh){beside[p].push(recordOf(i));filled[p].push(o.instanceMatrix.version)}continue}
       }
     }else if(o.userData.byBox&&!o.children.length&&boxOutside(o,planes))continue
     else if(k===2||k===4){

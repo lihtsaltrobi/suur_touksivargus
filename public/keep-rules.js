@@ -15,12 +15,50 @@ export const widen=(r,d)=>r+BEYOND+SPREAD*(d+BEYOND)
 // away from it. The least depth it can have within the room: of what lies `deep` in, d metres off.
 const COS=Math.cos(TURN),SIN=Math.sin(TURN)
 export const nearest=(deep,d)=>deep*COS-Math.sqrt(Math.max(0,d*d-deep*deep))*SIN-BEYOND
-// How much of the room is used up, 0..1, more than 1: left. was, now: {x, y, z, qx, qy, qz, qw, fov, aspect}. A view that widens (the
-// speed) sees farther to its sides.
+// How much of the room is used up, 0..1, more than 1: left. was, now: {x, y, z, qx, qy, qz, qw, fov, aspect, way}. A view that widens (the
+// speed) sees farther to its sides. way: where the camera was about to go when it was chosen (ahead() below): the room lies all along it.
 export function used(was,now){
   if(!was||was.aspect!==now.aspect)return Infinity
   const x=now.x-was.x,y=now.y-was.y,z=now.z-was.z,dot=Math.min(1,Math.abs(was.qx*now.qx+was.qy*now.qy+was.qz*now.qz+was.qw*now.qw))
-  return Math.max(Math.sqrt(x*x+y*y+z*z)/BEYOND,(2*Math.acos(dot)+Math.max(0,now.fov-was.fov)*Math.PI/180*Math.max(1,now.aspect))/TURN)
+  const {way}=was,gone=Math.sqrt(x*x+y*y+z*z),moved=way?Math.max(off(way,x,y,z)/BEYOND,gone/(BEYOND+way.long)):gone/BEYOND
+  return Math.max(moved,(2*Math.acos(dot)+Math.max(0,now.fov-was.fov)*Math.PI/180*Math.max(1,now.aspect))/TURN)
+}
+// B1982: at 200 km/h the camera goes a metre and more between two pictures, so BEYOND was used up in three of them and six of the eight
+// parts were chosen anew in every one, the fog and the squares in every other. But where it will be is known: it goes on as it went. A
+// choice holds from every place within BEYOND of the way it makes in the next AWAY pictures. Looking ahead, that costs next to
+// nothing: a picture seen from further on lies within this one, but for what comes out of the fog.
+export const AWAY=20,LONGEST=32 // pictures, metres
+// The way itself, in metres from here: {x, y, z, long}. Up to BEYOND the room round the camera is enough.
+export function ahead(step){
+  const d=Math.sqrt(step.x*step.x+step.y*step.y+step.z*step.z)*AWAY
+  if(!(d>BEYOND))return null
+  const long=Math.min(LONGEST,d),k=AWAY*long/d
+  return {x:step.x*k,y:step.y*k,z:step.z*k,long}
+}
+// How far a point is from the way (both from where it begins), and from the end of it that is the farthest.
+export function off(way,x,y,z){
+  if(!way)return Math.sqrt(x*x+y*y+z*z)
+  const t=Math.max(0,Math.min(1,(x*way.x+y*way.y+z*way.z)/(way.long*way.long))),a=x-way.x*t,b=y-way.y*t,c=z-way.z*t
+  return Math.sqrt(a*a+b*b+c*c)
+}
+export function farthest(way,x,y,z){
+  const d=x*x+y*y+z*z
+  if(!way)return Math.sqrt(d)
+  const a=x-way.x,b=y-way.y,c=z-way.z
+  return Math.sqrt(Math.max(d,a*a+b*b+c*c))
+}
+// How far a plane (its inner side's normal) has to be pushed out to hold what is seen from anywhere on the way.
+export const push=(way,x,y,z)=>way?Math.max(0,-(x*way.x+y*way.y+z*way.z)):0
+// How the camera goes from picture to picture, evened out; a leap is no way of going.
+export const step={x:0,y:0,z:0}
+let stepAt=null,stepFrame=0
+export function going(at,frame){
+  if(stepAt&&frame===stepFrame)return step
+  const n=stepAt?frame-stepFrame:0,x=n>0?(at.x-stepAt.x)/n:0,y=n>0?(at.y-stepAt.y)/n:0,z=n>0?(at.z-stepAt.z)/n:0
+  if(!(n>0&&n<8)||x*x+y*y+z*z>25)step.x=step.y=step.z=0
+  else{step.x+=(x-step.x)*.25;step.y+=(y-step.y)*.25;step.z+=(z-step.z)*.25}
+  stepAt={x:at.x,y:at.y,z:at.z};stepFrame=frame
+  return step
 }
 // What unseen.js leaves out (the squares outside, the fog) is chosen first, and the standing things in PARTS parts by their squares, each
 // from where the camera is at that moment and so long as both their choices hold: one part or so in a picture, so that no picture has
@@ -52,11 +90,15 @@ export const castChoice=()=>({anew:true,at:null,from:null,set:new Set(),loose:[]
 export const castDue=(c,at,from)=>!c.at||c.from!==from||Math.max(Math.abs(at.x-c.at.x),Math.abs(at.y-c.at.y),Math.abs(at.z-c.at.z))>ROOM*.7
 // A frustum with that room around it: `from` is where the camera stands.
 export class Wide extends Frustum{
-  constructor(){super();this.isWide=true;this.from=new Vector3()}
-  take(frustum,from){super.copy(frustum);this.from.copy(from);return this}
-  copy(f){super.copy(f);if(f.from)this.from.copy(f.from);return this}
+  constructor(){super();this.isWide=true;this.from=new Vector3();this.way=null}
+  take(frustum,from,way=null){
+    super.copy(frustum);this.from.copy(from);this.way=way
+    if(way)for(const p of this.planes)p.constant+=push(way,p.normal.x,p.normal.y,p.normal.z)
+    return this
+  }
+  copy(f){super.copy(f);if(f.from){this.from.copy(f.from);this.way=f.way}return this}
   intersectsSphere({center:c,radius:r}){
-    const {from:f,planes}=this,far=widen(r,Math.sqrt((c.x-f.x)*(c.x-f.x)+(c.y-f.y)*(c.y-f.y)+(c.z-f.z)*(c.z-f.z)))
+    const {from:f,planes}=this,far=widen(r,farthest(this.way,c.x-f.x,c.y-f.y,c.z-f.z))
     for(let i=0;i<6;i++)if(planes[i].distanceToPoint(c)<-far)return false
     return true
   }
@@ -64,7 +106,7 @@ export class Wide extends Frustum{
   intersectsBox(box){
     const {min:a,max:b}=box,{from:f,planes}=this
     if(a.x>b.x)return false
-    const x=Math.max(Math.abs(a.x-f.x),Math.abs(b.x-f.x)),y=Math.max(Math.abs(a.y-f.y),Math.abs(b.y-f.y)),z=Math.max(Math.abs(a.z-f.z),Math.abs(b.z-f.z)),far=widen(0,Math.sqrt(x*x+y*y+z*z))
+    const x=Math.max(Math.abs(a.x-f.x),Math.abs(b.x-f.x)),y=Math.max(Math.abs(a.y-f.y),Math.abs(b.y-f.y)),z=Math.max(Math.abs(a.z-f.z),Math.abs(b.z-f.z)),far=widen(0,Math.sqrt(x*x+y*y+z*z)+(this.way?.long||0))
     for(let i=0;i<6;i++){const {normal:n,constant}=planes[i];if(n.x*(n.x>0?b.x:a.x)+n.y*(n.y>0?b.y:a.y)+n.z*(n.z>0?b.z:a.z)+constant<-far)return false}
     return true
   }
@@ -72,20 +114,22 @@ export class Wide extends Frustum{
 // The state of it, shared by those who take part. mode: of the picture about to be drawn: 0 all as ever (a room, a lower tier), 1 unseen.js
 // chooses anew, 2 it keeps what it chose; now: of the scene's search under way: 0 as ever, else 1 (draw-list.js). fresh: the parts chosen
 // anew in it, stale: those that have to be at the next one, ids: the number of each one's choice. stands(o): whether a thing is in its
-// part's choice; settle(o): a recording is played for it. frame: csm.js's count. anew: parts chosen so far, held: pictures that kept some.
-export const keep={on:true,mode:0,now:0,frame:0,fresh:new Uint8Array(PARTS),stale:new Uint8Array(PARTS).fill(1),ids:new Int32Array(PARTS),
+// part's choice; settle(o): a recording is played for it. far: whether the way ahead counts, way: that of the last choice of the squares, ahead: of this picture's parts. frame: csm.js's count. anew: parts chosen so far, held: pictures that kept some.
+export const keep={on:true,far:true,way:null,ahead:null,mode:0,now:0,frame:0,fresh:new Uint8Array(PARTS),stale:new Uint8Array(PARTS).fill(1),ids:new Int32Array(PARTS),
   cast:null,stands:()=>false,settle(){},part:()=>0,anew:0,held:0,stirred:0,skies:0}
 let sky=null,skyAt=0,before=null,count=0
 const own=new Array(PARTS).fill(null),above=new Array(PARTS).fill(null),made=new Int32Array(PARTS),use=new Float64Array(PARTS),age=new Int32Array(PARTS)
 // For the picture about to be made, by unseen.js; can: whether it may be so at all. now: where the camera is.
 export function choose(can,now){
+  now.way=keep.far?ahead(going(now,keep.frame)):null
   if(!can||!keep.on){sky=null;keep.stale.fill(1);return keep.mode=0}
-  if(!sky||keep.frame<skyAt||skyDue(used(sky,now),keep.frame-skyAt,keep.frame)){sky=now;skyAt=keep.frame;keep.skies++;return keep.mode=1}
+  if(!sky||keep.frame<skyAt||skyDue(used(sky,now),keep.frame-skyAt,keep.frame)){sky=now;skyAt=keep.frame;keep.skies++;keep.way=now.way;return keep.mode=1}
   return keep.mode=2
 }
 export const forget=()=>{sky=null;keep.stale.fill(1)}
 // The parts for this picture, by draw-list.js, once what has been stirred is known.
 export function parts(now){
+  now.way=keep.ahead=keep.far?ahead(going(now,keep.frame)):null
   const speed=before?used(before,now):1;before=now
   for(let p=0;p<PARTS;p++){use[p]=own[p]?Math.max(used(own[p],now),used(above[p],now)):Infinity;age[p]=keep.frame-made[p]}
   let n=0;for(let p=0;p<PARTS;p++)n+=keep.stale[p]
