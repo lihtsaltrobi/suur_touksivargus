@@ -160,6 +160,7 @@ export function connect(player,event,onContact,notice){
     if(m.seaboss)net.onSeaboss?net.onSeaboss(m.seaboss):(net.seaEarly??=[]).push(m.seaboss) // B890
     if(m.mob)net.onMob?net.onMob(m.mob):(net.mobEarly??=[]).push(m.mob) // B880: the masked gang
     if(m.insure)net.onInsure?.(m.insure) // B886: insured shops
+    if(m.explorer)net.onExplorer?.(m.explorer) // B2102
     if(m.scores)net.onScores?.(m.scores) // B966: the minigames' leaderboards
     if(m.thief){net.thief=m.thief;net.onThief?.(m.thief)} // B1521: the shared shoplifter
     if(m.kevadtuli){net.kevadtuli=m.kevadtuli;net.onKevadtuli?.(m.kevadtuli)} // B883: the spring bonfire on Stroomi rand

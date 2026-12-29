@@ -13,6 +13,7 @@ import {hello as bagsHello} from './bags.mjs'
 import {PROTOCOL} from '../../public/protocol.js'
 import {tookassaHello} from './tookassa.mjs'
 import {crewHello} from './crew.mjs'
+import {explorerHello} from './explorer.mjs'
 import {missionHello} from './mission.mjs'
 import {vilksHello} from './vilks.mjs'
 import {arrive,expel,phoneKind} from './link.mjs'
@@ -50,6 +51,7 @@ export const social={
     if(kept)w.send(s,{progress:kept})
     try{tookassaHello(w,s,p,now)}catch(e){console.error('tookassa',e.message)} // B1698: the job and the health insurance
     try{crewHello(w,s,p,now)}catch(e){console.error('crew',e.message)} // B1740: the players' gangs and this one's own
+    try{explorerHello(w,s,p)}catch(e){console.error('explorer',e.message)} // B2102: the badge of a town it knows whole
     try{missionHello(w,s,p,now)}catch(e){console.error('mission',e.message)} // B2011: the party, its mission and the perks
     try{vilksHello(w,s,p,now)}catch(e){console.error('vilks',e.message)} // B1798: the reputation a clip brought while away
     // B1623: this identity's gear (server/gear.mjs); on:true also tells the page that purchases go through here.

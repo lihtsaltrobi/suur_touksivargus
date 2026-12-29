@@ -1,6 +1,6 @@
 import {cityEpoch} from './public/clock.js'
 import http from 'node:http'
-import {gunzipSync} from 'node:zlib'
+import {gunzipSync,gzipSync} from 'node:zlib'
 import {readFile} from 'node:fs/promises'
 import {byteRange} from './server/byte-range.mjs' // B1935
 import {pluginIds} from './server/plugins.mjs'
@@ -100,6 +100,8 @@ import {insureStore} from './server/insure.mjs'
 import {insureField,insureTick} from './server/msg/insure.mjs'
 import {scoreBook} from './server/scores.mjs'
 import {scoresField} from './server/msg/scores.mjs'
+import {catalogue,explorerBook,follower} from './server/explorer.mjs'
+import {explorerField,explorerFound} from './server/msg/explorer.mjs'
 import {estateStore} from './server/estate.mjs'
 import {estate as estateField} from './server/msg/estate.mjs'
 import {businessStore} from './server/business.mjs' // B2086
@@ -246,6 +248,11 @@ const server=http.createServer(async(req,res)=>{
     if(req.method==='POST'&&req.url==='/fault')return await heard(req,res) // B1985
     if(!['GET','HEAD'].includes(req.method))throw status(405)
     if(req.url==='/districts')return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'public,max-age=3600'}).end(districtMap) // B1740: the outlines of Tallinn's districts for the big map
+    if(req.url.startsWith('/explorer/')){ // B2102: the settlements, and one's streets; ?v= is the list's own version
+      const what=/^\/explorer\/(towns|\d{1,5})(?:\?|$)/.exec(req.url)?.[1],body=what&&(what==='towns'?streetBook.list:streetBook.town(+what));if(!body)throw status(404)
+      const zip=/\bgzip\b/.test(req.headers['accept-encoding']||''),out=zip?gzipSync(body):body
+      return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':req.url.includes('v='+streetBook.v)?'public,max-age=31536000,immutable':'no-cache',Vary:'Accept-Encoding',...zip&&{'Content-Encoding':'gzip'}}).end(out)
+    }
     if(req.url==='/healthz')return res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'}).end(process.env.REVISION||'local')
     res.setHeader('X-Content-Type-Options','nosniff')
     res.setHeader('Cache-Control','no-cache')
@@ -514,6 +521,7 @@ const garage=jasperStore(process.env.GRAFFITI_DB,money) // B1571: Jasper's list 
 const benchTale=kilekottStore(process.env.GRAFFITI_DB,money) // B913
 const insured=insureStore(process.env.GRAFFITI_DB,money,shopSource.shops) // B886: insured shops per identity
 const scores=scoreBook(process.env.GRAFFITI_DB) // B966: the minigames' shared leaderboards
+const streetBook=catalogue(),explorer=explorerBook(process.env.GRAFFITI_DB,streetBook) // B2102: who has been on which street
 const catches=fishBook(process.env.GRAFFITI_DB) // B1943: who caught what
 setInterval(()=>insureTick(w,Date.now()),15000).unref()
 const pieces=piecesStore(process.env.GRAFFITI_DB,money) // B2075: the furniture players have bought
@@ -767,6 +775,9 @@ const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,conte
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
 w.kilekott=benchTale
 w.homeUse=homeUse(w) // B2077
+w.explorer=explorer // B2102
+const steps=follower({ways:archiveWays,map:streetBook,known:explorer.has,found:(p,id,now)=>explorerFound(w,p,id,now)})
+setInterval(()=>{const now=Date.now();for(const p of peers.values())steps.look(p,now).catch(e=>quiet.hit('error','explorer',fault(e),'explorer'))},1000).unref()
 w.line=drivenLine // B2238
 // B2008: the codes that tie another device to a player. LINK_LIFE shortens them on a test server only.
 w.links=linkDesk({life:testClock&&+process.env.LINK_LIFE||undefined})
@@ -787,10 +798,10 @@ setInterval(()=>w.favours.tick(Date.now()),60000).unref()
 setInterval(()=>bagsTick(w,Date.now()),1000).unref()
 function bagsBack(){try{for(const b of bagRecover(money,Date.now()))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','bag-recover',fault(e),'bag-recover')}}
 setTimeout(bagsBack,0);setInterval(bagsBack,300000).unref()
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...standupField,...rapField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...autod,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...rentField,...doorField,...homeUseField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...explorerField,...daam,...kevadtuli,...santa,...standupField,...rapField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...autod,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...rentField,...doorField,...homeUseField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','santa','standup','rap','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','invest','autod','yacht','pieces','desk','jasper','kilekott','estate','firm','yard','cafe','baar','rent','door','homeuse','showing','haggle','sniper','farm','voice','cars','late','people','favour','fish','story','progress','bug','rides','casino','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','explorer','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','santa','standup','rap','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','invest','autod','yacht','pieces','desk','jasper','kilekott','estate','firm','yard','cafe','baar','rent','door','homeuse','showing','haggle','sniper','farm','voice','cars','late','people','favour','fish','story','progress','bug','rides','casino','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}

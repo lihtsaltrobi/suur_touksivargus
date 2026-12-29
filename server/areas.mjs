@@ -52,4 +52,16 @@ export function areasAt(i,j){
     if(edges.length)areas.push([names,edges])
   }
   return areas
+}// B2102: whether a point is in an area, and the settlement it is in: [county, name], a town's districts as the town.
+const within=({rings},x,z)=>{
+  let odd=false
+  for(const r of rings)for(let k=0;k<r.length-2;k+=2){
+    const b=r[k+1],d=r[k+3]
+    if((b>z)!==(d>z)&&x<r[k]+(z-b)*(r[k+2]-r[k])/(d-b))odd=!odd
+  }
+  return odd
+}
+export function settlement(x,z){
+  for(const a of rows.get(Math.round(z/300))||[])if(a.names.length<4&&x>=a.left&&x<=a.right&&within(a,x,z))return a.names.slice(0,2)
+  return null
 }

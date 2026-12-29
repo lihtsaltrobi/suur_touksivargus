@@ -20,6 +20,8 @@ import {cab as taxiCar} from './taxi.js'
 import {patrolCar,vest} from './patrol.js'
 import {mupoCar} from './mupo.js'
 import {seatOf,vehicleOf,sit} from './seats.js'
+import {backBadge} from './explorer-badge.js' // B2102
+import {titleOf} from './explorer-rules.js'
 import {gone} from './glass-rules.js'
 import {shards} from './glass-shards.js'
 import {skiing} from './ski.js'
@@ -156,7 +158,7 @@ export function syncActors(dt){
     let i=0;const s=style,look=looks.get(id)||{was:[],text:textOnce()};if(!looks.has(id))looks.set(id,look)
     s[i++]=q.look;s[i++]=look.text(q.profile);s[i++]=q.ride;s[i++]=q.color;s[i++]=q.old;s[i++]=q.cab;s[i++]=q.patrol;s[i++]=q.mupo;s[i++]=q.carry;s[i++]=q.wear||0
     s[i++]=q.crush?String(q.crush):'';s[i++]=q.glass||0;s[i++]=q.lamps||0;s[i++]=q.tyres||0;s[i++]=falling?since:0;s[i++]=q.weapon||0;s[i++]=!!q.vest
-    s[i++]=seatOf(q)?.with||0;s[i++]=label;s[i++]=crew;s[i++]=fame?.[1];s[i++]=cuffed(q)
+    s[i++]=seatOf(q)?.with||0;s[i++]=label;s[i++]=crew;s[i++]=fame?.[1];s[i++]=cuffed(q);s[i++]=q.badge
     if(newParts(look.was,s)||!o){
       const before=o
       if(o)dispose(o)
@@ -176,13 +178,15 @@ export function syncActors(dt){
         o.body.position.y=q.ride==='Moto'?-.016:skiing(q.ride)?.05:q.ride?.23:0
       }
       if(o.body&&q.vest)vest(o.body)
+      if(o.body&&q.badge&&!q.vest)backBadge(o.body,q.badge) // B2102: knows a whole town
       if(o.body&&!q.ride&&!q.carry)o.gun=holdGun(o.body,q.weapon||0)
       if(q.carry){o.load=crate(o);o.load.position.set(0,.76,-.88)}
       // The pill grows with the name up to 2.6 m; sign() squeezes anything longer to fit.
       if(label){
         o.tag=sign(o,crew?'◆ '+label:label,0,2.52,0,Math.min(2.6,Math.max(1.1,.4+[...label].length*.19+(crew?.3:0))),.5,'#122c43',crew||'#75ffec',true)
         o.bar=sign(o,'',0,2.17,0,1.35,.126,'#122c43','#fff',true,{own:true}) // redrawn by updateBar (B1706)
-        if(fame)o.fame=sign(o,fame[1],0,1.99,0,Math.max(.7,.2+fame[1].length*.1),.17,'#122c43',fame[2],true)
+        if(q.badge&&!w.game)o.fame=sign(o,titleOf(q.badge),0,1.99,0,Math.max(.7,.2+titleOf(q.badge).length*.1),.17,'#122c43','#72f6ad',true)
+        else if(fame)o.fame=sign(o,fame[1],0,1.99,0,Math.max(.7,.2+fame[1].length*.1),.17,'#122c43',fame[2],true)
       }
       o.position.set(q.x,q.y,q.z)
       acts.change(o,q,q===p?net.id:q.id,before,G.elapsed)

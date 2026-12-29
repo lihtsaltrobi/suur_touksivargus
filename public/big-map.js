@@ -20,7 +20,7 @@ const INK='#172233',GOLD='#ffca28',WHITE='#ffffff',MINT='#72f6ad',FONT="'DM Phon
 const css=c=>'#'+c.toString(16).padStart(6,'0')
 const LIVE=100,LAY=140,MOST=90 // ms between two drawings of what lives, and between two choices of names; ground pictures kept
 
-export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapAreas,paint:mapPaint,mates}){
+export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapAreas,paint:mapPaint,mates,switches}){
   const {p,net}=w,atlas=$('atlas'),big=$('big'),touches=new Map()
   let x=0,z=0,zoom=1,W=0,H=0,ratio=1,dirty=true,aim=false,note='',said=0,hover=null,wide=0
   const stored=k=>{try{return localStorage.getItem(k)}catch{return null}},keep=(k,v)=>{try{localStorage.setItem(k,v)}catch{}}
@@ -268,7 +268,7 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
   function open(){
     if(atlas.open)return atlas.close()
     $('panel').close();note='';aim=document.body.classList.contains('padmenu');hover=null;laid=[];w.trip?.open();begin()
-    atlas.showModal();said=performance.now();size();big.focus({preventScroll:true})
+    more();atlas.showModal();said=performance.now();size();big.focus({preventScroll:true})
     if(w.trip){w.trip.shows=s=>shows(s.kind)}
     const list=w.trip?.points||[];if(list.length&&!w.game)fit(list);else home()
     if(!running){running=true;requestAnimationFrame(loop)}
@@ -284,6 +284,7 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
   }
   for(const [id,name,sign] of groups)switchOf(id,sign,name,()=>!off.has(id),()=>{off.has(id)?off.delete(id):off.add(id);keep(store,writeOff(off))})
   switchOf('photo','▣','Aerofoto',()=>photo,()=>{photo=!photo;if(!photo)photos.clear();keep('mapPhoto',photo?'1':'0')})
+  let switched=0;const more=()=>{for(;switched<switches.length;switched++){const o=switches[switched];switchOf(o.id,o.sign,o.name,o.on,o.turn)}for(const o of switches)bar.querySelector('[data-kind='+o.id+']').setAttribute('aria-checked',String(o.on()))}
   function order(){
     const cab=w.taxi,was=cab?.phase,why=cab?.order();if(why==null)return
     if(was){note='';return}

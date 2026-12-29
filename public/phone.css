@@ -78,6 +78,7 @@
 :is(#phone,#phoneApps *)[data-app=story]{--app:#cbaaff}
 :is(#phone,#phoneApps *)[data-app=taxi]{--app:#ffd94f}
 :is(#phone,#phoneApps *)[data-app=towns]{--app:#98dd80}
+:is(#phone,#phoneApps *)[data-app=explorer]{--app:#72f6ad}
 :is(#phone,#phoneApps *)[data-app=work]{--app:#74c0ff}
 :is(#phone,#phoneApps *)[data-app=jobs]{--app:#ffcf6b}
 :is(#phone,#phoneApps *)[data-app=vilks]{--app:#7ff2c0}

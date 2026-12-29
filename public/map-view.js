@@ -30,11 +30,13 @@ export const mapAreas=[]
 // B1740: what other modules paint on the big map over its picture, under the roads and names: fn(c,X,Y,scale), X(x,z) and
 // Y(x,z) from metres to pixels; and the colour of a player who belongs with this one (mates.of(q) -> '#…' or '').
 export const mapPaint=[],mates={of:()=>'',tag:()=>''}
+// B2102: more switches of the big map by other modules: {id,sign,name,on(),turn()}; before the first one is opened.
+export const mapSwitches=[]
 // toast comes from hud.js, which imports this module.
 export function mapView(w,city,plugins,toast){
   const {p,net}=w
   const center=()=>p.room==='city'?p:w.back
-  const big=bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapAreas,paint:mapPaint,mates})
+  const big=bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapAreas,paint:mapPaint,mates,switches:mapSwitches})
   $('openMap').onclick=$('mapButton').onclick=big.open
   function pin(c,u,v,m,r){
     c.fillStyle=color(m.color);c.strokeStyle='#152033';c.lineWidth=3
