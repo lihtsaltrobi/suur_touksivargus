@@ -54,6 +54,7 @@ export function standIns(max=128){
       if(!mesh||i>=max)return false
       a.updateMatrix()
       m.multiplyMatrices(a.parent?a.parent.matrixWorld:m.identity(),a.matrix)
+      const worn=a.userData.worn;if(worn){m.elements[7]=worn[0];m.elements[11]=worn[1]} // B2188
       mesh.setMatrixAt(i,m)
       if(cast&&box&&!mesh.castShadow){const e=m.elements;mesh.castShadow=shades(box,e[12]-mid.x,e[13]-mid.y,e[14]-mid.z,HIGH,mesh.userData.long??=reach(mesh.geometry),4,true)}
       mesh.setColorAt(i,c.setHex(car.type==='Van'?vanPaint(limitPaint('Van',car.color??defaultPaint)):limitPaint(car.type,car.color??defaultPaint)))

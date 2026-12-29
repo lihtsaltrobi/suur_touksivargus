@@ -17,6 +17,7 @@ import {rawModel} from './vehicles-art.js'
 import {paint,markPaint} from './car-lite.js'
 import {fadeByInstance,fadeAttribute,fadeDepth} from './fade-art.js'
 import {sendUsed} from './effect-view.js'
+import {wornOf,rowOf,standId} from './car-wear-rules.js'
 const glass=0x26384a,red=0xd2262c,tail=0xff2a34,under=0x16171a
 // Stands for the car's own paint (car-lite.js), the mesh swaps it for the colour of each car.
 const code=new T.Color(paint).toArray()
@@ -143,7 +144,13 @@ export const look=fadeByInstance(shine(new T.MeshStandardMaterial({vertexColors:
   'vShine=color.r<0.?4.:floor(color.r*.5);vColor=color.r<0.?instanceColor:vec3(color.r-2.*vShine,color.g,color.b);','b1459-b1537',undefined,null,'floor((standFade+2.)*.25)')) // B1772: the lamps' state, 0 (dark) for every standing car
 export const styles=Object.keys(bodies)
 const at=new T.Matrix4(),place=new T.Vector3(),turn=new T.Quaternion(),lean=new T.Euler(0,0,0,'YXZ'),size=new T.Vector3(),c=new T.Color()
-const pose=(q,on)=>at.compose(place.set(q.x,q.y,q.z),turn.setFromEuler(lean.set(q.tilt||0,q.a,q.roll||0)),size.setScalar(on?1:0))
+// B2188: how worn the car is, the same as when it is driven off, in the last row of its place (car-shine.js wornVertex).
+const wornRow=q=>q.worn===undefined?q.worn=rowOf(q.type,wornOf(standId(q.x,q.z),q.type,q.color)):q.worn
+function pose(q,on){
+  at.compose(place.set(q.x,q.y,q.z),turn.setFromEuler(lean.set(q.tilt||0,q.a,q.roll||0)),size.setScalar(on?1:0))
+  const row=wornRow(q);if(row){at.elements[7]=row[0];at.elements[11]=row[1]}
+  return at
+}
 // Shows or hides one standing car; B1647: v, its share of the pixels (fade-art.js).
 export function show(q,on=true,v=0){
   q.mesh.setMatrixAt(q.i,pose(q,on));q.mesh.instanceMatrix.needsUpdate=true
@@ -230,7 +237,7 @@ export function* placing(g,list,height=null){ // B1982: a body style a step
 export function park(t,list){
   for(const q of list){
     const {size:[w,l],high}=hulls[q.type]
-    q.id='p'+q.x.toFixed(1)+':'+q.z.toFixed(1);q.slab=slab(q.x,q.z,w-.1,l-.2,q.y+high,q.a);t.standing||=[];(t.berths||=[]).push(q.slab) // B1795: berths: of all, there or away
+    q.id=standId(q.x,q.z);q.slab=slab(q.x,q.z,w-.1,l-.2,q.y+high,q.a);t.standing||=[];(t.berths||=[]).push(q.slab) // B1795: berths: of all, there or away
     if(!q.off){t.props.push(q.slab);t.standing.push(q)}
   }
 }

@@ -9,6 +9,7 @@ import {ENV_CLASS} from './skylight-rules.js'
 import {cityShader,PANE,BEND} from './mirror-rules.js'
 import {cityMirror} from './city-mirror.js'
 import {backLit,BACK,EAR,tint} from './back-light-rules.js'
+import {STEPS,POWER,MOST,RUST,tones,rowOf} from './car-wear-rules.js'
 
 // One set of numbers for every car material, so all the programs see the same level.
 // carLamps: lensGlow's core, head, tail and brake.
@@ -31,15 +32,37 @@ export const lampClock={tick:0}
 export function noteLamps(actor,state){const q=actor.userData.shineLamps??={state:OFF,tick:0};q.state=state;q.tick=lampClock.tick}
 export const lampsNow=actor=>{const q=actor.userData.shineLamps;return q&&q.tick===lampClock.tick?q.state:OFF}
 export function lampRow(){
-  let o=this;while(o&&!o.userData.shineLamps)o=o.parent
-  this.matrixWorld.elements[3]=o?lampsNow(o)*UNIT:0
+  let o=this,row=null;while(o&&!o.userData.shineLamps){row??=o.userData.worn;o=o.parent}
+  const e=this.matrixWorld.elements
+  e[3]=o?lampsNow(o)*UNIT:0
+  row??=o?.userData.worn // B2188: how worn it is (noteWorn), in the two places after that
+  if(row){e[7]=row[0];e[11]=row[1]}else e[7]=e[11]=0
 }
 lampRow.place=true // B1674: it writes into the mesh's place only (webgpu-bundles.js)
+// B2188: a car drawn with a mesh of its own, how worn it is (car-wear-rules.js wornOf; 0: as good as new). The instanced ones take
+// their numbers themselves (parked-cars.js, far-cars.js).
+export function noteWorn(actor,type,n){
+  const row=rowOf(type,n);if(row||actor.userData.worn)actor.userData.worn=row
+  return actor
+}
 // The kind from the colour of a baked vertex: its own colour back in vColor, the kind in vShine.
 const plain='vShine=floor(color.r*.5);vColor.r-=2.*vShine;'
 const ownLamps=`floor(modelMatrix[0][3]*${1/UNIT}.+.5)`
 // B1772: a lamp's place in its lens (lensCorners) in vLens.xy, its state in vLens.z.
 const lensVertex=state=>`vLens=vec3(0.);if(vShine>1.5&&vShine<3.5){vec2 lensStep=floor(color.gb*.5);vColor.gb=color.gb-2.*lensStep;vLens=vec3(lensStep/${LENS}.-1.,${state});}else if(vShine>.5&&vShine<1.5){vec2 cabStep=floor(color.gb*.5);vColor.gb=color.gb-2.*cabStep;vLens.xy=cabStep;}`
+// B2188: how worn the car is and where its doors and wheels are (car-wear-rules.js rowOf), out of the last row of its place, for its
+// paint in vLens, which is only a lamp's and a window's otherwise. 2 to the POWER in two halves: as one number it has too many digits.
+const wornVertex=`
+#ifdef USE_INSTANCING
+vec2 wornRow=vec2(instanceMatrix[1][3],instanceMatrix[2][3]);
+#else
+vec2 wornRow=vec2(modelMatrix[1][3],modelMatrix[2][3]);
+#endif
+if(wornRow.x>0.&&vShine>3.5&&vShine<4.5){
+  wornRow=floor(wornRow*${2**(POWER/2)}.*${2**(POWER/2)}.+.5);float wornTop=floor(wornRow.x/32768.),wornMore=floor(wornRow.y/32768.);
+  vLens=vec3(wornRow.x-32768.*wornTop,wornRow.y-32768.*wornMore,wornTop+64.*wornMore);
+}
+`
 // B1228: is: the shader's words for where a surface is bare metal. Also the street things' (street-model.js).
 export const bareMetal=is=>`float bareM=${is};
 #ifdef USE_ENVMAP
@@ -50,6 +73,7 @@ metalnessFactor=mix(metalnessFactor,${bare.plain},bareM);
 roughnessFactor=mix(roughnessFactor,${bare.rough},bareM);`
 const fragment=`
 float carLit=1.-step(.5,abs(vShine-6.)),carRoom=1.-step(.5,abs(vShine-5.)),carGlass=max(carLit,1.-step(.5,abs(vShine-1.))),carPaint=1.-step(.5,abs(vShine-4.));
+vec3 carOwn=vColor.rgb; // its colour as it glows in the deep night (FIGURE)
 float skyEnvPaint=1.-${(1-ENV_CLASS.paint).toFixed(3)}*carPaint;` // B1208: the paint mirrors less of the sky (skylight-rules.js)
 // B1772: a lamp as a lamp: tinted glass (red, or clear over a grey reflector) with the lamp in the middle of it, upright
 // ribs that can be told apart close by only, and a dark edge where it sits in the body. Lit, the middle is hottest.
@@ -146,6 +170,38 @@ if(carCabin>0.&&vShine>.5&&vShine<1.5&&vLens.x>.5){
     diffuseColor.rgb=mix(diffuseColor.rgb,seen*(2.+1.4*cabDriver),cabShow); // B2006: a cab has glass all round, so more daylight in it
   }
 }`
+// B2188: the paint of a worn car: a door or a wing of another colour, and rust that grows up from the foot of the doors and the
+// sills and out round the wheels, in patches with straight edges: a line of heights a hand's breadth apart, joined point to point. On
+// the flanks only, and gone where a patch is smaller than a pixel. Rust and primer do not shine as the paint does.
+const linear=hex=>g3(new T.Color(hex).toArray()),stepped=(k,i)=>`(${g1(STEPS[k][0])}+${g1(STEPS[k][1])}*${i})`
+const wornHead=`
+float wornAt(float i,float s){return fract(sin(i*12.9898+s*78.233)*43758.5453);}
+float wornLine(float u,float s){float i=floor(u);return mix(wornAt(i,s),wornAt(i+1.,s),u-i);}
+// How high the rust stands at u along its edge: patches with a flat, sloping top, and gaps between them (below 0).
+float wornHigh(float u,float s,float cut){return clamp((wornLine(u,s)-cut)*4.,-1.,1.)*(.5+wornLine(u*.31,s+7.));}
+`
+const wornFragment=`
+if(carPaint>.5&&vLens.x>.5){
+  vec3 wornN=floor(vLens+.5),wornFace=abs(normalize(cross(cabX,cabY)));
+  float wornIs=mod(wornN.x,${MOST}.),wornRust=mod(wornIs,4.),wornPart=mod(floor(wornIs/4.),8.),wornTone=mod(floor(wornIs/32.),8.),wornSeed=floor(wornIs/256.);
+  float wornTyre=${stepped('tyre',`floor(wornN.x/${MOST}.)`)},wornSill=${stepped('sill','mod(wornN.y,32.)')},wornWaist=${stepped('waist','mod(floor(wornN.y/32.),32.)')},wornAxle=${stepped('axle','floor(wornN.y/1024.)')};
+  float wornHinge=-${stepped('hinge','mod(wornN.z,64.)')},wornDoor=${stepped('door','floor(wornN.z/64.)')},wornPixel=max(length(cabX),length(cabY));
+  bool wornLeft=vSpot.x<0.;
+  if(wornPart>.5&&wornLeft==(mod(wornPart,2.)>.5)&&vSpot.y>wornSill&&(wornPart<2.5?vSpot.z>wornHinge&&vSpot.z<wornHinge+wornDoor&&vSpot.y<wornWaist+.02:vSpot.z<wornHinge&&wornFace.x>.5)){
+    diffuseColor.rgb=${tones.slice(0,-1).map((c,i)=>`wornTone<${i}.5?${linear(c)}:`).join('')}${linear(tones.at(-1))};
+    if(wornTone<1.5)carPaint=.2;
+  }
+  if(wornRust>.5&&wornFace.x>.35){
+    vec2 wornWheel=vec2(abs(vSpot.z)-wornAxle,vSpot.y-wornTyre*.5);
+    float wornSide=wornSeed+(wornLeft?17.:0.)+(vSpot.z<0.?31.:0.),wornBig=.045+.02*wornRust,wornCut=.66-.09*wornRust;
+    float wornSills=wornHigh(vSpot.z*6.5,wornSeed+(wornLeft?17.:0.),wornCut)*wornBig-(vSpot.y-wornSill+.03);
+    float wornArch=wornHigh(atan(wornWheel.x,wornWheel.y)*2.4,wornSide+53.,wornCut)*wornBig*.8-(length(wornWheel)-wornTyre*.5-.06);
+    float wornDeep=max(wornSills,wornArch),wornShow=clamp(wornDeep/max(wornPixel,1e-4)+.5,0.,1.)*(1.-smoothstep(.05,.11,wornPixel));
+    diffuseColor.rgb=mix(diffuseColor.rgb,mix(${linear(RUST.rim)},${linear(RUST.core)},clamp((wornDeep-.013)/max(wornPixel,1e-4)+.5,0.,1.)),wornShow);
+    carPaint*=1.-wornShow;
+  }
+  carOwn=diffuseColor.rgb;
+}`
 const lensLight=lampsOff=>`
 if(lensOn>.5&&vLens.z>.5){
   float lensBody=1.-.75*lensEdge,lensRed=vLens.z>1.5?carLamps.w:carLamps.z;
@@ -177,10 +233,10 @@ export function shine(material,decode=plain,key='b1537',light=carLight,broken=nu
     if(broken)Object.assign(s.uniforms,{carPanes:{value:broken.panes,still:true},lampsBroken:{value:broken.lamps,still:true}})
     const head=broken?'varying vec3 vSpotN;uniform vec4 carPanes,lampsBroken;':'',lampsOff=broken?'*(1.-lampOut)':'',glassOn=broken?'carGlass>.5&&paneGone<.5':'carGlass>.5'
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens;'+(broken?'varying vec3 vSpotN;':''))
-      .replace('#include <color_vertex>',`#include <color_vertex>\n${decode}${lensVertex(lamps)}vSpot=position;${broken?brokenVertex:''}`)
+      .replace('#include <color_vertex>',`#include <color_vertex>\n${decode}${lensVertex(lamps)}${wornVertex}vSpot=position;${broken?brokenVertex:''}`)
     s.fragmentShader='#define SKY_ENV_PAINT\n'+cityShader+s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens;uniform vec3 carSky;uniform vec4 carFigure,carLamps;'+head)
-      .replace('void main() {',cabinHead+'void main() {')
-      .replace('#include <color_fragment>',`#include <color_fragment>${fragment}${lensFragment}${cabinFragment}${broken?brokenFragment:''}\ndiffuseColor.rgb*=1.-.5*carGlass;`)
+      .replace('void main() {',cabinHead+wornHead+'void main() {')
+      .replace('#include <color_fragment>',`#include <color_fragment>${fragment}${lensFragment}${cabinFragment}${wornFragment}${broken?brokenFragment:''}\ndiffuseColor.rgb*=1.-.5*carGlass;`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.22-.1*carLit,max(carGlass,lensOn)),.5,carPaint);'+(broken?'roughnessFactor=mix(roughnessFactor,1.,paneGone);':''))
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n'+bareMetal(`1.-step(.5,abs(vShine-${METAL}.))`))
       // B1814: the windows mirror the houses and the sky round them, more than plain glass would, as they are dark inside.
@@ -190,7 +246,7 @@ if(${glassOn})cityGlass=mix(${PANE.car.toFixed(2)},${CABIN.glass.toFixed(2)},cab
 #endif
 ${lensLight(lampsOff)}
 totalEmissiveRadiance+=carLamps.y*(carRoom*.85*vColor.rgb+carLit*vec3(.5,.39,.23)*(.55+.45*smoothstep(1.1,2.4,vSpot.y))); // B1821
-totalEmissiveRadiance+=vColor.rgb*carFigure.w+carFigure.rgb*pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),${FIGURE.soft.toFixed(1)}+${(FIGURE.paint-FIGURE.soft).toFixed(1)}*carPaint);
+totalEmissiveRadiance+=carOwn*carFigure.w+carFigure.rgb*pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),${FIGURE.soft.toFixed(1)}+${(FIGURE.paint-FIGURE.soft).toFixed(1)}*carPaint);
 if(${glassOn}){
   float fres=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.),s=fract(vSpot.x*.21+vSpot.y*.85+vSpot.z*.55);
   totalEmissiveRadiance+=carSky*(.15*(1.-${(1-CABIN.flat).toFixed(2)}*cabShow)+.7*fres+1.1*smoothstep(0.,.05,s)*(1.-smoothstep(.13,.2,s)));

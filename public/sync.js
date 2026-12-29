@@ -1,5 +1,6 @@
 // The actors drawn for every player in the room, from their snapshots.
 import {T,group,person,hinge,vehicle,breakage,crate,sign,dispose,figureSamples} from './art.js'
+import {noteWorn} from './car-shine.js'
 import {enclosed,tumble} from './physics.js'
 import {spill} from './rollaway-rules.js'
 import {kinds as cuffKinds} from './cuffs-rules.js' // B1666
@@ -153,7 +154,7 @@ export function syncActors(dt){
     const fame=q!==p&&!w.game&&Number.isInteger(q.rep)?rank(q.rep):null
     // B1982: part by part into one list used again: the text of all of it was made for everybody in every picture.
     let i=0;const s=style,look=looks.get(id)||{was:[],text:textOnce()};if(!looks.has(id))looks.set(id,look)
-    s[i++]=q.look;s[i++]=look.text(q.profile);s[i++]=q.ride;s[i++]=q.color;s[i++]=q.cab;s[i++]=q.patrol;s[i++]=q.mupo;s[i++]=q.carry;s[i++]=q.wear||0
+    s[i++]=q.look;s[i++]=look.text(q.profile);s[i++]=q.ride;s[i++]=q.color;s[i++]=q.old;s[i++]=q.cab;s[i++]=q.patrol;s[i++]=q.mupo;s[i++]=q.carry;s[i++]=q.wear||0
     s[i++]=q.crush?String(q.crush):'';s[i++]=q.glass||0;s[i++]=q.lamps||0;s[i++]=q.tyres||0;s[i++]=falling?since:0;s[i++]=q.weapon||0;s[i++]=!!q.vest
     s[i++]=seatOf(q)?.with||0;s[i++]=label;s[i++]=crew;s[i++]=fame?.[1];s[i++]=cuffed(q)
     if(newParts(look.was,s)||!o){
@@ -164,6 +165,7 @@ export function syncActors(dt){
       if(onHorse(q.ride))saddle(o,q) // B1800
       else if(q.ride)breakage(q.cab?taxiCar(o,q.wear,q.tyres,q.crush,q.color):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride,q.crush):q.mupo?mupoCar(o,q.wear,q.tyres,q.crush):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres,undefined,q.crush),
         q.glass,q.lamps) // B1148: crush, B1149: glass and lamps
+      if(q.old)noteWorn(o,q.ride,q.old) // B2188
       // B1149: another player's pane that went since flies in shards here too (the driver's own client throws its own).
       o.glass=q.glass||0
       if(q!==p&&q.ride===before?.glassOf&&before?.glass!==undefined)for(const i of gone(before.glass,o.glass))shards({type:q.ride,x:q.x,y:q.y,z:q.z,a:q.a},i)

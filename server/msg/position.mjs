@@ -10,6 +10,7 @@ import {vehicles} from '../../public/motion.js'
 import {sentLean} from '../../public/cycle-lean-rules.js'
 import {wheelSpots,validTyres} from '../../public/tyres.js'
 import {validCrush} from '../../public/crush-rules.js'
+import {validWorn} from '../../public/car-wear-rules.js'
 import {validGlass,validLamps} from '../../public/glass-rules.js'
 import {validAct} from '../../public/fists.js'
 import {onHorse,top as horseTop} from '../../public/riding-rules.js'
@@ -107,6 +108,7 @@ export const presence={
       bench:(r==='city'||malls.includes(r))&&!ride&&!moving&&validBench(m.pos.bench)?m.pos.bench:undefined,
       wear:Number.isFinite(m.pos.wear)?Math.max(0,Math.min(3,m.pos.wear)):0, // B920: smooth wear
       crush:ride&&wheelSpots[ride]&&validCrush(m.pos.crush)?m.pos.crush.map(x=>Math.round(x*100)/100):undefined, // B1148: where it is dented
+      old:ride&&validWorn(m.pos.old,ride)?m.pos.old:undefined, // B2188: its rust and odd door (car-wear-rules.js)
       glass:ride&&wheelSpots[ride]&&validGlass(m.pos.glass)&&m.pos.glass?m.pos.glass:undefined, // B1149: cracked and broken panes
       lamps:ride&&wheelSpots[ride]&&validLamps(m.pos.lamps)&&m.pos.lamps?m.pos.lamps:undefined, // B1149: broken lamps
       // B872: flat tyres, one bit a wheel, only on a four-wheeled ride (not p.flat: that is the apartment).

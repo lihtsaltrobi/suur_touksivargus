@@ -24,6 +24,8 @@ import {mud} from './winter.js'
 import {now as today} from './season.js'
 import {edgeBetween,walk as route,sampler,onWay,bodywork,country} from './traffic.js'
 import {exotics} from './car-mix-rules.js' // B1884
+import {wornOf} from './car-wear-rules.js'
+import {noteWorn} from './car-shine.js'
 import {netOf,nearNetOf,ask,roundOf,waysOf,WALK} from './round-job-rules.js'
 import {rounds} from './tile-pool.js'
 import {tyreEffect} from './tyres.js'
@@ -296,6 +298,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           const type=style.type,color=police||mupo?patrolPaint:taxi?taxiPaint(id):style.color??paint[seed%6]
           // Each walker gets their own look, build and pace from the seed.
           const actor=walk?yield* walkerSteps(t.dynamic,officer?3:seed%4,look,true):police?patrolCar(t.dynamic,0,0,type):mupo?mupoCar(t.dynamic):taxi?cab(t.dynamic,0,0,undefined,color):vehicle(t.dynamic,type,color)
+          if(!walk&&!police&&!mupo&&!taxi)noteWorn(actor,type,wornOf(id,type,color)) // B2188
           if(late())yield
           // The build scales the 1.8 m person (person() sets its own scale), it does not replace it.
           if(walk)actor.scale.multiply({x:step.width,y:step.height,z:step.width})

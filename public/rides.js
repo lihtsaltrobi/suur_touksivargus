@@ -3,6 +3,8 @@ import {onHorse} from './riding-rules.js'
 import {remember} from './grudge.js'
 import {arrivalFade} from './arrival-fade.js'
 import {T,vehicle,breakage,brokenSamples,crate,dispose,thin,cycleParts} from './art.js'
+import {wornOf} from './car-wear-rules.js'
+import {noteWorn} from './car-shine.js'
 import {inside,distance as lineDistance,solid} from './city.js'
 import {crates} from './errand-rules.js'
 import {crimes} from './chase.js'
@@ -89,7 +91,7 @@ const cargo=arrivalFade(150,1)
 let samples=null
 onSetup(()=>{scene.add(samples=brokenSamples());samples.add(...turnedSamples())})
 onFrame(102,()=>{const on=!patience.on&&isWebGPU(renderer);if(samples.visible!==on)samples.visible=on})
-export const bodyOf=v=>breakage(v.taxi?taxiCar(outside,v.wear,v.tyres,v.crush,v.color):v.police?patrolCar(outside,v.wear,v.tyres,v.type,v.crush):v.mupo?mupoCar(outside,v.wear,v.tyres,v.crush):vehicle(outside,v.type,v.color,v.wear,v.tyres,undefined,v.crush),v.glass,v.lamps)
+export const bodyOf=v=>noteWorn(breakage(v.taxi?taxiCar(outside,v.wear,v.tyres,v.crush,v.color):v.police?patrolCar(outside,v.wear,v.tyres,v.type,v.crush):v.mupo?mupoCar(outside,v.wear,v.tyres,v.crush):vehicle(outside,v.type,v.color,v.wear,v.tyres,undefined,v.crush),v.glass,v.lamps),v.type,v.taxi||v.police||v.mupo?0:wornOf(v.id,v.type,v.color)) // B2188: one that was taken keeps the look it had
 let held=''
 // B1758: the crates one can carry stand by Toidupood 62 (errand-rules.js), not in front of the office. One nobody has
 // moved lies on the ground there, whose height is known once its tile is in.
