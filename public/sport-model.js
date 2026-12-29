@@ -74,6 +74,7 @@ export const looks={
   paint:[null,null],glass:[0x214065,GLASS],head:[0xfff9e9,HEAD],tail:[0xff3638,TAIL],black:[0x202838,PLAIN],
   chrome:[0xdce9f6,METAL],bolt:[0xb4bcc4,METAL],white:[0xfff9e9,PLAIN],amber:[0xffad29,PLAIN],well:[0x16171a,PLAIN],
   red:[0xd5262b,PLAIN],blue:[0x1a5fb4,PLAIN],neon:[0xdcf01e,PLAIN],beacon:[0x3d8bff,PLAIN],seam:[0x8b939d,PLAIN],navy:[0x1c2850,PLAIN],sky:[0x4ea4e0,PLAIN], // B1820: the van's, the police's
+  cloth:[0x77715a,PLAIN],gold:[0xc29a3e,PLAIN], // B2132: a canvas top, the wheels of the rally saloon
   bark:[0x6d4a30,PLAIN],bark2:[0x8a6444,PLAIN],wood:[0xe0b27a,PLAIN],maize:[0xe8c33a,PLAIN], // the logs, the rims of the tractor
   sign:[0xfff9e9,PLAIN,1.8], // B1822: a word that stays white in the shade (its red below 2: car-shine.js keeps the kind above that)
   second:[0xaeb7bf,PAINT],
