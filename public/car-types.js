@@ -384,6 +384,10 @@ export const rows=[
    drive:{speed:58.6,mass:1420,power:110,pull:.97,drive:'front',grip:1.03},
    hull:{size:[1.9,4.93],high:1.44},wheels:[.81,-1.415,1.415,.68],top:[.96,-.96,-.02,1.13,1.87],lamps:{front:[.62,.7,-2.22],rear:[.66,.84,2.43]},door:{half:.892,hinge:-.86,length:1.06,sill:.29,waist:.95,top:1.32,inset:.3},
    voice:['diesel'],lives:['suburb','flats','small'],many:3,paints:[0x7a1f22,0x16181c,0xf1f1ec,0x4a4f57,0xc3c9cf]},
+  {type:'Faabula',make:'Kahju Faabula',body:'hatch',price:2100,line:'Moraal: hoolda õigel ajal.',
+   drive:{speed:48.3,mass:1060,power:63,pull:.86,drive:'front',grip:1},
+   hull:{size:[1.7,4.06],high:1.498},wheels:[.71,-1.231,1.231,.59],top:[.98,-.93,-.31,1.55,1.86],lamps:{front:[.62,.7,-1.89],rear:[.69,.8,1.89]},door:{half:.8,hinge:-.79,length:1.03,sill:.31,waist:.94,top:1.36,inset:.2},
+   voice:['i4'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0xf1f1ec,0xb3262b,0x8fb4cf,0x4a4f57]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
