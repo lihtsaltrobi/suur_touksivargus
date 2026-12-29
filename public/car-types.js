@@ -263,6 +263,10 @@ export const rows=[
    drive:{speed:51.7,mass:1540,power:108,pull:.84,drive:'all',grip:1.04},
    hull:{size:[1.84,4.62],high:1.7},wheels:[.755,-1.308,1.308,.69],door:{hinge:-.88,length:1.07},
    voice:['diesel'],lives:['suburb','small','country'],many:2,paints:[0xc3c9cf,0x2f4a3c,0x16181c,0x1f2f52,0xf1f1ec]},
+  {type:'Turist',make:'Rahvavagun Turist',body:'suv',price:3000,line:'Kõik lapsed, kogu pagas, üks tuju.',
+   drive:{speed:55.6,mass:1561,power:103,pull:1.01,drive:'front',grip:1.06},
+   hull:{size:[1.85,4.45],high:1.652},wheels:[.762,-1.339,1.339,.63],top:[1.07,-1.29,-.12,1.85,2.12],lamps:{front:[.62,.72,-2.11]},door:{hinge:-.86,length:1.06},
+   voice:['diesel'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0x1f2f52,0x16181c,0x4a4f57,0xb3262b]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))

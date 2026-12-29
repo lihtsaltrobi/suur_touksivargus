@@ -22,7 +22,9 @@ def lens(surf, g, way, cols, mat, edge='black', **k):
         while hi > lo + .015 and ((a := far(hi + .012)) is None or (b := far(hi)) is None or (a - b).to_2d().length > .028): hi -= .004
         return kind, at, lo, hi
     cols = [low(*c) for c in cols]
-    if edge: template.lens_edge(surf, g, way, k.get('slant') or (38 if way > 0 else 42), cols, edge)
+    for e in (0, .007, .014, -.007) if edge else ():
+        had = len(g.faces); template.lens_edge(surf, g, way, k.get('slant') or (38 if way > 0 else 42), [(q, a + (e if q == 'x' else -e), lo - abs(e) / 3, hi) for q, a, lo, hi in cols], edge)
+        if len(g.faces) > had: break
     for e in (0, .0015, -.0015, .003):                       # the exact cut now and then finds nothing
         had = len(g.faces); field(surf, g, way, [(q, a + e, lo + e, hi + e) for q, a, lo, hi in cols], mat, k.get('lift', .007), k.get('slant'))
         if len(g.faces) > had: return
