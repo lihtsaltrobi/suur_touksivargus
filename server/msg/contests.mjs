@@ -107,10 +107,10 @@ export const contests={
       // B1624: a synced purse pays the plot (at the city policy's price) or the stage here, before the board moves,
       // and gets it back if the board refuses. The client then takes nothing itself (paid).
       const euros=!s.money||!p.uid?0:claiming?cost(w.elect?.view({},now).policy??null,'plot',plot.price):stepping?stages[b.step.stage-1]?.money||0:0
-      const paid=euros?w.money.adjust(p.uid,-euros,now):null
+      const paid=euros?w.money.adjust(p.uid,-euros,now,'cash','bourse','plot'):null
       const error=euros&&!paid?'Raha ei jätku':claiming?builds.claim(p,b.claim,now):stepping?builds.step(p,b.step.plot,b.step.stage,now):'Bad request'
       if(error){
-        if(paid)tell(w,p.uid,w.money.adjust(p.uid,euros,now))
+        if(paid)tell(w,p.uid,w.money.adjust(p.uid,euros,now,'cash','bourse','plot'))
         w.send(s,{builds:{...builds.view(),error}})
       }else{
         if(paid){tell(w,p.uid,paid);w.send(s,{builds:{...builds.view(),paid:euros}})}

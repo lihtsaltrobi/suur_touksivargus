@@ -80,7 +80,7 @@ export function crewStore(path,money){
         const id=tx(()=>{const id=Number(S.add.run(nick,nameKey(nick),o.colour,o.sign,now,dayOf(now),now).lastInsertRowid);S.join.run(uid,id,name||'?',now,1,now);return id})
         cash(id,now)
         return {id,money:paid}
-      }catch(e){return {error:'taken',money:money.adjust(uid,R.fee,now)}}
+      }catch(e){return {error:'taken',money:money.adjust(uid,R.fee,now,'cash','bourse','crew-new')}}
     },
     look(uid,o){
       const me=mine(uid)
@@ -179,7 +179,7 @@ export function crewStore(path,money){
       if(S.all.all().some(o=>o.hideout===place))return fail('sold')
       cash(me.crew,now)
       if(!money.fee(tillOf(me.crew),h.price,now,'crew-home'))return fail('till')
-      try{S.home.run(place,me.crew)}catch{money.adjust(tillOf(me.crew),h.price,now);return fail('sold')}
+      try{S.home.run(place,me.crew)}catch{money.adjust(tillOf(me.crew),h.price,now,'cash','bourse','crew-home');return fail('sold')}
       S.log.run(me.crew,uid,me.name,-h.price,'home',now)
       return {id:me.crew,h}
     },
@@ -190,7 +190,7 @@ export function crewStore(path,money){
       if(!me.lead)return fail('leader')
       const c=S.crew.get(me.crew),h=hideoutBy(c.hideout)
       if(!h)return fail('far')
-      S.home.run(null,me.crew);money.adjust(tillOf(me.crew),Math.floor(h.price/2),now)
+      S.home.run(null,me.crew);money.adjust(tillOf(me.crew),Math.floor(h.price/2),now,'cash','bourse','crew-sell')
       S.log.run(me.crew,uid,me.name,Math.floor(h.price/2),'sell',now)
       return {id:me.crew,h}
     },
@@ -263,7 +263,7 @@ export function crewStore(path,money){
       for(const {id} of S.old.all(now-R.gone*864e5)){end(id,S.list.all(id)[0]?.who,now);n++}
       for(const {id} of S.idle.all(now-R.idle*864e5)){
         const h=hideoutBy(S.crew.get(id).hideout)
-        S.home.run(null,id);if(h){money.adjust(tillOf(id),h.price,now);S.log.run(id,'','',h.price,'sell',now)}
+        S.home.run(null,id);if(h){money.adjust(tillOf(id),h.price,now,'cash','bourse','crew-sell');S.log.run(id,'','',h.price,'sell',now)}
         n++
       }
       for(const d in districts)if(settle(d,now))n++
@@ -272,7 +272,7 @@ export function crewStore(path,money){
     // A test server's shortcuts (dev/crew-check.mjs, the tests): influence, the day as played and over.
     test(id,o,now){
       if(o.infl)for(const d in o.infl)if(Object.hasOwn(districts,d)){S.put.run(id,d,Math.max(0,Math.min(R.most1,o.infl[d]|0)),dayOf(now));settle(d,now)}
-      if(whole(o.till))money.adjust(tillOf(id),o.till,now)
+      if(whole(o.till))money.adjust(tillOf(id),o.till,now,'cash','bourse','test')
       if(o.day)db.prepare('UPDATE crew SET day=day-1,secs=? WHERE id=?').run(R.active,id)
       if(o.fresh)db.prepare('DELETE FROM crew_deeds WHERE crew=?').run(id)
     },

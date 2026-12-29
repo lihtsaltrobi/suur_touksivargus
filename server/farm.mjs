@@ -102,7 +102,7 @@ export function farmStore(path=':memory:',money=null,{rand=Math.random}={}){
       const c=Object.hasOwn(guards,o.guard)&&guards[o.guard],ev=evOf(s)
       if(!c)return {error:'?'}
       if(ev.guard[o.guard])return {error:c.name+' on sul juba olemas'}
-      paid=money?.adjust(who,-c.price,now)
+      paid=money?.adjust(who,-c.price,now,'cash','bourse','farm-buy')
       if(!paid)return {error:'Raha ei jätku'}
       ev.guard[o.guard]=true;s.seen=t;save(i,now)
       return {ok:true,money:paid,guard:o.guard}
@@ -117,7 +117,7 @@ export function farmStore(path=':memory:',money=null,{rand=Math.random}={}){
       const c=Object.hasOwn(kinds,o.buy)&&kinds[o.buy]
       if(!c)return {error:'?'}
       if(count(s.animals,o.buy)>=c.most)return {error:'Rohkem '+c.many+' ei mahu'}
-      paid=money?.adjust(who,-c.price,now)
+      paid=money?.adjust(who,-c.price,now,'cash','bourse','farm-buy')
       if(!paid)return {error:'Raha ei jätku'}
       done=buy(s.animals,o.buy,t)
     }

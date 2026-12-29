@@ -61,7 +61,7 @@ export function autodStore(path=':memory:',money){
       const buy=typeof key==='string'&&/^[\w-]{6,40}$/.test(key)?key:null
       if(buy&&bought.some(q=>q.get(who,buy)))return {error:'See ost on juba tehtud'}
       if(other?crew.get(who).n>=mostCrafts:count.get(who).n>=most)return {error:other?'Sul on juba '+mostCrafts+' kopterit ja paati · müü mõni enne ära':'Sul on juba '+most+' autot · rohkem garaaži ei mahu'}
-      const st=money.adjust(who,-c.price,now,card?'bank':'cash','card')
+      const st=money.adjust(who,-c.price,now,card?'bank':'cash','card','car-buy')
       if(!st)return {error:(card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+c.price}
       let id
       for(let n=(other?crew:count).get(who).n+1;;n++){id=ownId(who,(other?'c':'')+n+'-'+(now%100000)+(seq++%10));if(!one.get(id)&&!craft.get(id))break}
@@ -75,7 +75,7 @@ export function autodStore(path=':memory:',money){
       if(!c||c.who!==who)return {error:'See pole sinu oma'}
       const got=sellFor(c,wrecked)
       // The money first and then the row: a sale said twice finds no row, and a full purse keeps the thing.
-      const st=money.adjust(who,got,now)
+      const st=money.adjust(who,got,now,'cash','bourse','car-sell')
       if(!st)return {error:'Raha ei mahu enam taskusse'}
       drop.run(id);dropCraft.run(id)
       return {got,money:st}
@@ -91,7 +91,7 @@ export function autodStore(path=':memory:',money){
       if(!who)return {error:'Oota, ühendus alles käib'}
       const have=garage.get(who)?.bays||0,cost=upgradeCost(have,bays)
       if(cost==null)return {error:have>=bays&&garageOf(bays)?'Sul on juba vähemalt '+bays+' kohaga garaaž':'Sellist garaaži ei müüda'}
-      const st=money.adjust(who,-cost,now,card?'bank':'cash','card')
+      const st=money.adjust(who,-cost,now,card?'bank':'cash','card','garage')
       if(!st)return {error:(card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+cost}
       putGarage.run(who,bays,now)
       return {bays,money:st}

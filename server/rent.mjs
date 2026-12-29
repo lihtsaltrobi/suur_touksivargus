@@ -117,7 +117,7 @@ export function rentStore(money,homes,pieces,{luck=Math.random}={}){
           const own=q.paid+b.put+(stay?pieces.leaveAt(who,place):0);pieces?.clear(place)
           S.del.run(who,l.id);h.list.splice(h.list.indexOf(q),1)
           const back=Math.min(sum,own),gain=sum-back
-          st=back?money.adjust(who,back,now,'bank','card')||money.adjust(who,back,now):money.state(who,now);if(!st)throw stop(wait)
+          st=back?money.adjust(who,back,now,'bank','card','home-sale')||money.adjust(who,back,now,'cash','bourse','home-sale'):money.state(who,now);if(!st)throw stop(wait)
           note('sale',gain*100);out={ok:true,got:sum,back,gain,home:l.id};return finish()
         }
         const f=k==='list'||k==='rent'||k==='ask'||k==='let'?fairOf(who,q).rent:0
@@ -126,7 +126,7 @@ export function rentStore(money,homes,pieces,{luck=Math.random}={}){
           const kind=out.repair?'repair':k==='let'?'sign':'event'
           if(h.till>=out.cost*100)note(kind,-out.cost*100)
           else{
-            st=o.card===true?money.adjust(who,-out.cost,now,'bank','card'):money.adjust(who,-out.cost,now)
+            st=o.card===true?money.adjust(who,-out.cost,now,'bank','card','home-fee'):money.adjust(who,-out.cost,now,'cash','bourse','home-fee')
             if(!st)throw stop((o.card===true?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+out.cost)
             if(out.repair)b.put+=out.cost
             // In the book, though the till had no part in it.

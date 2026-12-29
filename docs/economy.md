@@ -30,4 +30,4 @@ Measure with a small simulation, not by feeling. The player sees costs and risks
 
 ## What is being built
 
-The rules above already hold. The machinery comes step by step: a ledger of where money comes from and where it goes with a weekly page in the game's newspaper, pay that falls where everybody works and rises where nobody does, running costs and wear, and a market for goods between players' businesses. The rows are on the board.
+The rules above already hold. The machinery comes step by step. Built: a ledger of where money comes from and where it goes, a weekly page in the game's newspaper, and the scale of what a source may bring ([money.md](money.md)). To come: pay that falls where everybody works and rises where nobody does, running costs and wear, and a market for goods between players' businesses. The rows are on the board.

@@ -51,15 +51,15 @@ export function piecesStore(path=':memory:',money){
       return st.error?st:{ids:st.done,money:st.money}
     },
     // Takes the money and does the rest in one transaction. When the purse has a file of its own (tests), a failure gives the money back.
-    pay(who,sum,now,card,rest){
+    pay(who,sum,now,card,rest,why='furniture-buy'){
       const place=card?'bank':'cash';let taken=false
       try{
         return tx(()=>{
-          const st=sum?money.adjust(who,-sum,now,place,'card'):money.state(who,now)
+          const st=sum?money.adjust(who,-sum,now,place,'card',why):money.state(who,now)
           if(!st)return {error:(card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja '+sum+' €'}
           taken=true;return {done:rest(),money:st}
         })
-      }catch(e){if(taken&&sum&&!shared)money.adjust(who,sum,now,place,'card');throw e}
+      }catch(e){if(taken&&sum&&!shared)money.adjust(who,sum,now,place,'card',why);throw e}
     },
     // Gives many back from the store room at once, all or none: a whole style undone.
     sellMany(who,ids,least,now){
@@ -71,8 +71,8 @@ export function piecesStore(path=':memory:',money){
       return tx(()=>{
         list.forEach((r,i)=>{if(!drop.run(r.id,who).changes)throw Error('a piece is gone');logSold.run(who,r.key,r.item,r.paid,worth[i],now)})
         const bank=list.reduce((s,r,i)=>s+(r.card?worth[i]:0),0),cash=got-bank
-        if(bank&&!money.adjust(who,bank,now,'bank','card'))money.adjust(who,bank,now)
-        if(cash)money.adjust(who,cash,now)
+        if(bank&&!money.adjust(who,bank,now,'bank','card','furniture-sell'))money.adjust(who,bank,now,'cash','bourse','furniture-sell')
+        if(cash)money.adjust(who,cash,now,'cash','bourse','furniture-sell')
         return {ids:list.map(r=>r.id),got,money:money.state(who,now)}
       })
     },
@@ -90,11 +90,11 @@ export function piecesStore(path=':memory:',money){
       if(price!==cost)return {error:'Hind on muutunud · nüüd '+cost+' €'}
       if(count.get(who).n>=mostPieces)return {error:'Sul on juba '+mostPieces+' ostetud eset · müü enne mõni'}
       // The money first: whatever breaks after it, no piece is made for nothing.
-      const st=money.adjust(who,-cost,now,card?'bank':'cash','card')
+      const st=money.adjust(who,-cost,now,card?'bank':'cash','card','furniture-buy')
       if(!st)return {error:(card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja '+cost+' €'}
       try{return {id:Number(add.run(who,item,cost,card?1:0,now,key).lastInsertRowid),item,money:st}}
       catch(e){
-        money.adjust(who,cost,now,card?'bank':'cash','card')
+        money.adjust(who,cost,now,card?'bank':'cash','card','furniture-buy')
         const twin=byKey.get(who,key);if(twin)return {id:twin.id,item:twin.item,money:null} // two servers during a deploy
         throw e
       }
@@ -108,7 +108,7 @@ export function piecesStore(path=':memory:',money){
       if(!(least<=got))return {error:'Tagasi saad nüüd '+got+' €',now:got}
       // The piece goes first: whatever breaks after it, no money is made.
       if(!tx(()=>{if(!drop.run(id,who).changes)return false;logSold.run(who,r.key,r.item,r.paid,got,now);return true}))return {error:'Seda eset sul ei ole'}
-      const st=got?r.card&&money.adjust(who,got,now,'bank','card')||money.adjust(who,got,now):money.state(who,now)
+      const st=got?r.card&&money.adjust(who,got,now,'bank','card','furniture-sell')||money.adjust(who,got,now,'cash','bourse','furniture-sell'):money.state(who,now)
       return {id,item:r.item,got,money:st}
     },
     // Ties pieces of who's to the home until it has want {t: n} of each; what others put there (one flat key, two players) counts.

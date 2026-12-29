@@ -15,6 +15,7 @@ import {fresh,revive,bankOf,deposit,withdraw,choose,accrue,most,lock,unlock,borr
 import {loot} from '../public/rob-rules.js'
 import {bucket} from './upload-limit.mjs'
 import {capOf} from '../public/earn-rules.js'
+import {ledger,pageReason,worth} from './economy.mjs'
 import {knockoutFee,afterKnockout} from '../public/knockout-rules.js'
 
 export const start=250 // a new identity's cash, as a first visit always had
@@ -51,6 +52,8 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     `CREATE TABLE IF NOT EXISTS chips_held(who TEXT NOT NULL, game TEXT NOT NULL, host TEXT NOT NULL, chips INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,game,host))`,
     // B2011: step 3, what was paid once and never again (a mission's run to a player), in the purse's own transaction.
     `CREATE TABLE money_once(who TEXT NOT NULL, key TEXT NOT NULL, d INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,key))`])
+  // B2252: the books of the economy, written with every change of a record (save) in its own transaction.
+  const books=ledger(db,function*(){for(const q of db.prepare('SELECT cash,account FROM money').iterate()){let a;try{a=revive(JSON.parse(q.account))}catch{a=fresh()}yield {cash:q.cash,a}}})
   const getRow=db.prepare('SELECT cash,account,rev FROM money WHERE who=?')
   const insert=db.prepare('INSERT INTO money(who,cash,account,rev,made,updated) VALUES (?,?,?,0,?,?)')
   const update=db.prepare('UPDATE money SET cash=?,account=?,rev=?,updated=? WHERE who=?')
@@ -111,10 +114,18 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     const row=getRow.get(who)
     if(!row)return null
     let a;try{a=revive(JSON.parse(row.account))}catch{a=fresh()}
-    accrue(a,now);owe(a,now)
-    return {cash:row.cash,a,rev:row.rev}
+    const was=worth(row.cash,a);accrue(a,now)
+    const got=worth(row.cash,a)-was;owe(a,now)
+    const at=worth(row.cash,a)
+    return {cash:row.cash,a,rev:row.rev,got,cost:at-was-got,at} // B2252: what came by itself since the last write, for the books
   }
-  const save=(who,r,now,bump=true)=>update.run(r.cash,JSON.stringify(r.a),bump?++r.rev:r.rev,now,who)
+  // reason: of what has changed since load(); a change without one is booked as unsorted and the log says so.
+  function save(who,r,now,reason='',bump=true){
+    update.run(r.cash,JSON.stringify(r.a),bump?++r.rev:r.rev,now,who)
+    const at=worth(r.cash,r.a)
+    books.book('interest',r.got,now,who);books.book('loan-cost',r.cost,now,who);books.book(reason,at-r.at,now,who)
+    r.got=r.cost=0;r.at=at
+  }
   const view=r=>({cash:r.cash,rev:r.rev,bank:{bank:r.a.bank,balance:r.a.balance,frac:r.a.frac,at:r.a.at,cheat:r.a.cheat,terms:r.a.terms,log:r.a.log,
     loan:r.a.loan,credit:r.a.credit,week:r.a.week}})
   // B2027: d euros more (or less) in the pocket or in the account; false without an account or when it does not cover a debit.
@@ -128,15 +139,15 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
   }
   const ackOf=(who,tab)=>validTab(tab)&&getSeq.get(who,tab)?.seq||0
   // A sequenced change: run once per tab and seq, in order. Returns the state, the tab's ack and the result.
-  function step(who,tab,seq,now,fn){
+  function step(who,tab,seq,now,reason,fn){
     if(!validTab(tab)||!Number.isSafeInteger(seq)||seq<1)return null
     return tx(()=>{
       const r=load(who,now)
       if(!r)return null
       const done=getSeq.get(who,tab)?.seq||0
-      if(seq<=done){save(who,r,now,false);return {state:view(r),ack:done,again:true}}
+      if(seq<=done){save(who,r,now,'',false);return {state:view(r),ack:done,again:true}}
       const result=fn(r)
-      save(who,r,now,result.ok)
+      save(who,r,now,reason,result.ok)
       putSeq.run(who,tab,seq,now)
       return {state:view(r),ack:seq,result}
     })
@@ -153,8 +164,9 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
           const a=fresh(),l=legacy&&may(now)?legacy:null
           if(l){a.balance=l.balance;a.bank=l.bank;a.cheat=l.cheat&&l.balance>0;a.at=now;migrated=l.cash+l.balance}
           insert.run(who,start+(l?.cash||0),JSON.stringify(a),now,now)
+          books.book('start',start,now,who);books.book('carried',migrated,now,who)
           r=load(who,now)
-        }else save(who,r,now,false)
+        }else save(who,r,now,'',false)
         return {state:view(r),ack:ackOf(who,tab),migrated}
       })
     },
@@ -164,7 +176,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     // B2039: card, a payment from the account (a debit only, never clamped), with a line in its statement.
     change(who,tab,seq,d,now,{clamp=false,why:reason,card=false}={}){
       reason=why(reason)
-      const out=step(who,tab,seq,now,r=>{
+      const out=step(who,tab,seq,now,pageReason(reason,d),r=>{
         if(!Number.isSafeInteger(d)||Math.abs(d)>most)return {ok:false,why:'bad'}
         if(card){
           if(d>=0)return {ok:false,why:'bad'}
@@ -185,7 +197,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     // B1656: a respawn after a knockout, sequenced like a change, so a resend counts once. B1697: no money comes in
     // any more (dying paid out up to the starting sum); below the starting sum the fee is let off (knockout-rules.js).
     respawn(who,tab,seq,now,fee=knockoutFee){
-      const out=step(who,tab,seq,now,r=>{
+      const out=step(who,tab,seq,now,'respawn',r=>{
         const before=r.cash
         r.cash=afterKnockout(r.cash,fee)
         return {ok:true,d:r.cash-before}
@@ -199,7 +211,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     // at(bank) says whether the player stands at that bank's branch or at a cash machine of it. B1909: moving cash at another
     // bank's machine: the client says whose (via), guest(bank) whether one of those stands there; the fee is worked out here.
     bank(who,tab,seq,o,now,at=()=>true,guest=()=>false){
-      return step(who,tab,seq,now,r=>{
+      return step(who,tab,seq,now,'bank-fee',r=>{
         const stats={money:r.cash},own=bankOf(r.a.bank),via=o?.via===undefined?own:typeof o.via==='string'?bankOf(o.via):undefined
         const away=!!own&&!!via&&via!==own
         let out
@@ -227,7 +239,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         const a=load(robber,now),b=load(victim,now)
         if(!a||!b)return null
         const n=Math.min(loot(b.cash),b.cash)
-        if(n>0){b.cash-=n;a.cash=Math.min(most,a.cash+n);save(victim,b,now);save(robber,a,now)}
+        if(n>0){b.cash-=n;a.cash=Math.min(most,a.cash+n);save(victim,b,now,'rob');save(robber,a,now,'rob')}
         return {n,robber:view(a),victim:view(b)}
       })
     },
@@ -235,12 +247,14 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     // no earning cap. A debit the cash cannot cover is refused (null). Returns the new state.
     // B2027: place 'bank' moves the account's balance instead, with a line in its statement (kind); refused without an account.
     db,path, // B2076: a purchase of a furnished home is one transaction over the purse, the home and its furniture
-    adjust(who,d,now,place='cash',kind='bourse'){
+    // B2252: reason: one of server/economy.mjs, for the books; money given back goes under the reason it was paid for.
+    books,
+    adjust(who,d,now,place='cash',kind='bourse',reason=''){
       if(!Number.isSafeInteger(d))return null
       return tx(()=>{
         const r=load(who,now)
         if(!r||!put(r,d,place,kind,now))return null
-        save(who,r,now)
+        save(who,r,now,reason)
         return view(r)
       })
     },
@@ -253,7 +267,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         const r=load(who,now)
         if(!r)return null
         const took=Math.min(n,Math.max(0,r.cash))
-        if(took>0){r.cash-=took;save(who,r,now)}
+        if(took>0){r.cash-=took;save(who,r,now,why(reason))}
         return {took,state:view(r)}
       })
       if(out?.took>0)try{logRow.run(who,now,-out.took,why(reason),1,null)}catch(e){console.error('money_log',e.message)}
@@ -284,13 +298,15 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
             if(d>0)earned(r.a,d,now)
           }
           paid.set(m,d)
-          r.cash=Math.min(most,r.cash+d);save(m.who,r,now)
+          r.cash=Math.min(most,r.cash+d);save(m.who,r,now,m.earn?game+'-won':why(m.why))
           states.set(m.who,view(r))
         }
+        let made=0;for(const d of paid.values())made+=d // B2252: euros that the purses and the table have more than before
         if(claims){
-          for(const {who} of heldRows.all(game,host))if(!(claims.get(who)>0))heldDel.run(who,game,host)
-          for(const [who,n] of claims)if(n>0)heldPut.run(who,game,host,n,now)
+          for(const {who,chips} of heldRows.all(game,host)){made-=chips;if(!(claims.get(who)>0))heldDel.run(who,game,host)}
+          for(const [who,n] of claims)if(n>0){made+=n;heldPut.run(who,game,host,n,now)}
         }
+        books.book(made>0?game:game+'-lost',made,now)
         return {states,lost}
       })}catch(e){if(e.short)return {error:'short',who:e.short};throw e}
       for(const m of moves){
@@ -310,8 +326,8 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
       const back=tx(()=>heldOld.all(game,before).map(({who,host,chips})=>{
         heldDel.run(who,game,host)
         const r=load(who,now)
-        if(!r||!(chips>0))return null
-        r.cash=Math.min(most,r.cash+chips);save(who,r,now)
+        if(!r||!(chips>0)){books.book(game+'-lost',-chips,now);return null}
+        r.cash=Math.min(most,r.cash+chips);save(who,r,now,why(reason))
         return {who,chips,state:view(r)}
       }).filter(Boolean))
       for(const b of back)try{logRow.run(b.who,now,b.chips,why(reason),1,'restart')}catch(e){console.error('money_log',e.message)}
@@ -327,7 +343,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
       const st=tx(()=>{
         const r=load(who,now)
         if(!r||place==='bank'&&!bankOf(r.a.bank)||!may(who,d,now,why(reason)))return null
-        put(r,d,place,why(reason),now);earned(r.a,d,now);save(who,r,now)
+        put(r,d,place,why(reason),now);earned(r.a,d,now);save(who,r,now,why(reason))
         return view(r)
       })
       note(who,d,why(reason),!!st,st?null:'earn',now)
@@ -351,7 +367,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         let n=room(who,d,now,why(reason))
         if(n>0&&!may(who,n,now,why(reason)))n=0
         oncePut.run(who,key,n,now)
-        if(n>0){r.cash=Math.min(most,r.cash+n);earned(r.a,n,now);save(who,r,now)}
+        if(n>0){r.cash=Math.min(most,r.cash+n);earned(r.a,n,now);save(who,r,now,why(reason))}
         return {n,state:view(r)}
       })
       if(out&&!out.again&&d>0){if(out.n)note(who,out.n,why(reason),true,null,now);if(out.n<d)note(who,d-out.n,why(reason),false,'earn',now)}
@@ -368,7 +384,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         if(a.cash<d)return {error:'short'}
         if(!may(to,d,now))return {error:'earn'}
         a.cash-=d;b.cash=Math.min(most,b.cash+d);earned(b.a,d,now)
-        save(from,a,now);save(to,b,now)
+        save(from,a,now,why(reason));save(to,b,now,why(reason))
         return {from:view(a),to:view(b)}
       })
       if(out.error!=='bad'&&out.error!=='short')note(to,d,why(reason),!out.error,out.error,now)
@@ -378,7 +394,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     till(who,now){if(!getRow.get(who))insert.run(who,0,JSON.stringify(fresh()),now,now);return getRow.get(who).cash},
     // B1740: a price the server decided, taken whole and logged, or null when the cash cannot cover it.
     fee(who,n,now,reason){
-      const st=Number.isSafeInteger(n)&&n>0?this.adjust(who,-n,now):null
+      const st=Number.isSafeInteger(n)&&n>0?this.adjust(who,-n,now,'cash','bourse',why(reason)):null
       if(st)try{logRow.run(who,now,-n,why(reason),1,null)}catch(e){console.error('money_log',e.message)}
       return st
     },
@@ -395,7 +411,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         if(free&&a.a.loan)return {error:'loan'}
         if(b.cash+d>top)return {error:'most'}
         a.cash-=d;b.cash+=d
-        save(from,a,now);save(to,b,now)
+        save(from,a,now,why(reason));save(to,b,now,why(reason))
         return {from:view(a),to:view(b)}
       })
       if(!out.error)try{logRow.run(from,now,-d,why(reason),1,null);logRow.run(to,now,d,why(reason),1,null)}catch(e){console.error('money_log',e.message)}
@@ -412,7 +428,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         if(!r)return null
         const stats={money:r.cash},d=dun(r.a,stats,now,how==='caught'?'caught':'self')
         if(!d)return null
-        r.cash=stats.money;save(who,r,now)
+        r.cash=stats.money;save(who,r,now,'loan-cost')
         return {state:view(r),dun:d}
       })
     },
@@ -424,7 +440,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         if(!l)return null
         for(const k of ['from','due','at'])l[k]-=ms
         if(l.visit)l.visit-=ms
-        owe(r.a,now);save(who,r,now)
+        owe(r.a,now);save(who,r,now,'loan-cost')
         return view(r)
       })
     },
@@ -432,6 +448,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     wealth(who,now){const r=load(who,now);return r&&{cash:r.cash,bank:Math.max(0,r.a.balance-(r.a.loan?.owed||0)),at:r.a.bank,cheat:r.a.cheat}},
     // Tab sequence numbers older than two days are forgotten (a tab that old has long reconnected),
     // and so are full earning buckets.
-    prune(now){prune.run(now-2*864e5);for(const [k,b] of earns)if(b.full(now))earns.delete(k)}
+    // B2252: what a server without the ledger wrote while it stood in for this one goes into the books as `unseen`.
+    prune(now){tx(()=>books.settle(now));prune.run(now-2*864e5);for(const [k,b] of earns)if(b.full(now))earns.delete(k)}
   }
 }

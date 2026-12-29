@@ -38,6 +38,7 @@ import {gearStore,gearKeeper,modeOf as gearMode} from './server/gear.mjs'
 import {gearField} from './server/msg/gear.mjs'
 import {connLimit} from './server/conn-limit.mjs'
 import {newsDesk} from './server/news.mjs'
+import {publish,priceList,shown as pageShown,rules as pageRules} from './server/economy-page.mjs' // B2252
 import {climateStore} from './server/climate.mjs' // B1727
 import {climateField} from './server/msg/climate.mjs'
 import {alarmDesk} from './server/alarm.mjs'
@@ -113,7 +114,7 @@ import {homeUse} from './server/home-use.mjs' // B2077
 import {homeUseField} from './server/msg/homeuse.mjs'
 import {storyStore} from './server/story.mjs'
 import {story as storyField} from './server/msg/story.mjs'
-import {farm as farmField,farmTick} from './server/msg/farm.mjs'
+import {farm as farmField,farmTick,ctxOf as farmCtx} from './server/msg/farm.mjs'
 import {voicechat,voiceFrame} from './server/msg/voicechat.mjs' // B1518, B2205
 import {cars} from './server/msg/cars.mjs' // B1921
 import {late} from './server/msg/late.mjs' // B2238
@@ -302,7 +303,7 @@ const server=http.createServer(async(req,res)=>{
     const fromTile=debug&&/^\/debug\/origin\/(-?\d{1,4})\/(-?\d{1,4})$/.exec(path)
     if(fromTile){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(debug.tileOrigin(+fromTile[1],+fromTile[2])))}
     if(debug&&path==='/debug/spots'){res.setHeader('Content-Type','application/json');return res.end(await debug.spots())}
-    if(path==='/news'){res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');return res.end(JSON.stringify({paper,items:desk.list()}))} // B1520
+    if(path==='/news'){res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');return res.end(JSON.stringify({paper,items:desk.list(),money:moneyPages}))} // B1520
     if(path==='/pace'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(paces.list()))}
     if(path==='/bugs'){res.setHeader('Content-Type','application/json; charset=utf-8');return res.end(JSON.stringify(bugs.list()))} // B1455
     // B1522: songs that are not in git, from the server's own disk; asked for again after an hour (a file may be put there later).
@@ -430,7 +431,7 @@ setInterval(()=>{const now=Date.now();for(const o of gang.tick(now,[...peers.val
 function payGang(now){
   for(const q of peers.values())if(q.uid&&gang.payouts()[q.uid])crewDeed(w,q,'mob',now,den.x,den.z) // B1740
   for(const [uid,n] of Object.entries(gang.payouts())){
-    const state=money.earn(uid,n,now)
+    const state=money.earn(uid,n,now,'mob')
     if(!state)continue
     tellPurse(w,uid,state)
     for(const [t,q] of peers)if(q.uid===uid)send(t,{mob:{paid:n}})
@@ -526,7 +527,7 @@ const plots=farmStore(process.env.GRAFFITI_DB,money) // B1561: Lapitalu's plot s
 const trade=tradeStore(process.env.GRAFFITI_DB,money) // B1564: the farm produce sold at the market and on the farm stalls
 // B1503: an MP's or minister's influential friends; the seat comes from the election, the money through the purse.
 const vilks=vilksStore(process.env.GRAFFITI_DB,money) // B1798: the short-video app's clips, likes and comments
-const pals=friendStore(process.env.GRAFFITI_DB,{office:p=>elect.office(p),earn:(who,d,now)=>money.earn(who,d,now)})
+const pals=friendStore(process.env.GRAFFITI_DB,{office:p=>elect.office(p),earn:(who,d,now)=>money.earn(who,d,now,'friends')})
 pals.prune(Date.now());setInterval(()=>pals.prune(Date.now()),3600000).unref()
 // B1520: Tõuksi Tõde, the phone's news; the handlers report what they judged, everyone gets each new item.
 const desk=newsDesk(process.env.GRAFFITI_DB)
@@ -538,6 +539,17 @@ function news(kind,o){
 }
 setInterval(()=>{for(const e of [...bourse.market.tick(Date.now()),...bourse.more.tick(Date.now())])news('bourse',e);round()},30000).unref() // B2035: the firms' prices and their news; B2038: the fund, bonds, new firms, meetings
 setInterval(()=>{const r=desk.tick(Date.now());if(r)all({news:r})},30000).unref()
+// B2252: Majandusleht: last week's page when a week is over, and the makers' warning when a source of money has grown suddenly.
+let moneyPages=money.books.pages(pageRules.keep).map(pageShown)
+function moneyRound(){
+  try{
+    const now=Date.now(),{season,party}=farmCtx(w,now)
+    const page=publish(money.books,now,()=>priceList({season,party,cents:bourse.market.prices()}))
+    if(page){moneyPages=money.books.pages(pageRules.keep).map(pageShown);news('money',{title:page.headline,once:'money:'+page.week})}
+    money.books.watch(now)
+  }catch(e){quiet.hit('error','money-page',fault(e),'money-page')}
+}
+setTimeout(moneyRound,20000).unref();setInterval(moneyRound,300000).unref()
 // B1525: the Hädaolukorra Hüüdja's city-wide alert and siren for something wild the handlers judged themselves;
 // it goes to everyone and makes a story in the paper too.
 const sirens=alarmDesk()
@@ -545,7 +557,7 @@ function alarm(kind,o){const a=sirens.raise(kind,o,Date.now());if(!a)return;all(
 // B1596: Võlakotkas OÜ's own round over the online debtors whose loan is overdue.
 setInterval(()=>dunRound(w,Date.now()),20000).unref()
 // B1566: the desk tickets at Industry62, judged and paid here; Koodiabi 3000 works on the server clock.
-const work=deskWork(process.env.GRAFFITI_DB,{earn:(who,d,now)=>money.earn(who,d,now)})
+const work=deskWork(process.env.GRAFFITI_DB,{earn:(who,d,now)=>money.earn(who,d,now,'desk')})
 setInterval(()=>{const now=Date.now();deskTick(w,now);work.prune(now)},5000).unref()
 setInterval(()=>farmTick(w,Date.now()),5000).unref() // B1565: Lapitalu's nights (boars, the fox) and PÕRIA's payments
 const skies=climateStore(process.env.GRAFFITI_DB) // B1727: the weather stations' season and weather

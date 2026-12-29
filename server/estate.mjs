@@ -68,10 +68,10 @@ export function estateStore(path=':memory:',money,pieces=null){
       // B2074: a luxury home is sold with its architect's furniture, or empty.
       if(byId[id].house&&(!furnish||furnish.style===''))return this.furnished(who,id,r.cost,now,card,{style:'',total:furnish?furnish.total:r.cost})
       if(furnish)return this.furnished(who,id,r.cost,now,card,furnish)
-      const st=money.adjust(who,-r.cost,now,place,'card')
+      const st=money.adjust(who,-r.cost,now,place,'card','home-buy')
       if(!st)return {error:(card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+r.cost}
       if(!insert.run(who,id,r.cost,now,now).changes){
-        money.adjust(who,r.cost,now,place,'card')
+        money.adjust(who,r.cost,now,place,'card','home-buy')
         return {error:'See kodu on juba sinu'}
       }
       return {id,money:money.state(who,now)}
@@ -88,7 +88,7 @@ export function estateStore(path=':memory:',money,pieces=null){
           if(!insert.run(who,id,cost,now,now).changes)throw taken
           whole.run(JSON.stringify(base),more&&JSON.stringify(more),now,who,id)
           pieces.grant(who,want,'kodu-'+id+'-'+now,now,card,placeOf(who,id),own)
-        })
+        },'home-buy')
         return st.error?st:{id,money:st.money,pieces:n}
       }catch(e){if(e===taken)return {error:'See kodu on juba sinu'};throw e}
     },

@@ -19,7 +19,7 @@ export const kevadtuli={
     else if(o.bring===true)r=fires.bring(p,now)
     else if(o.light===true)r=fires.light(p,now)
     else if(o.dance===true)r=fires.dance(p,now,true)
-    else if(o.buy===true)r=fires.buy(p,now,n=>{const st=w.money.adjust(p.uid,-n,now);if(st)tell(w,p.uid,st);return !!st})
+    else if(o.buy===true)r=fires.buy(p,now,n=>{const st=w.money.adjust(p.uid,-n,now,'cash','bourse','sausage');if(st)tell(w,p.uid,st);return !!st})
     if(r)w.send(s,{kevadtuli:{...fires.view(now),you:fires.you(p,now),...r}})
   }
 }

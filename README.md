@@ -502,6 +502,8 @@ This browser keeps a random flat key in local storage and sends it only to the g
 
 Graffiti is public. Each inscription stays up for seven game days (56 minutes, even when nobody is online). Up to 256 marks can coexist. Each is limited to 32 characters and the spray recharges in ten seconds. Locally, the server stores marks in memory by default. To keep them across restarts, set GRAFFITI_DB to a writable SQLite file outside the public directory.
 
+**Money: a ledger, a weekly page and one scale** (B2252, B2096; [docs/money.md](docs/money.md), the rules in [docs/economy.md](docs/economy.md)): `server/economy.mjs` books every euro with a reason that comes in, goes out or moves between players and stores, in the purse's own transaction, and keeps the sums of each day for good without a player in them. Once a week `server/economy-page.mjs` writes *Majandusleht*, the second page of the phone's Uudised (`public/news-money.js`): sums only when nobody can be read out of them, prices that changed, and work that many or few do. The server's log says `money-jump` when a source grows suddenly.
+
 The phone's **Tööotsad** app (B1881) lists paid work near by, nearest first, with its distance, pay and what it needs, the main mission, and the side missions you have already found. **Juhata mind** puts the way on the map and the next step on the screen until the work is paid or you press ✕. A new player is offered one simple job near by, once. How to add a job: [docs/jobs.md](docs/jobs.md).
 
 ## Touch controls

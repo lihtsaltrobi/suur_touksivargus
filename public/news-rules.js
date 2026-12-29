@@ -22,7 +22,7 @@ const cut=(s,n)=>{const c=[...String(s).replace(/\s+/g,' ').trim()];return c.len
 // The section shown above a story.
 export const sections={rob:'Krimi',ko:'Krimi',thief:'Krimi',escape:'Krimi',diamond:'Krimi',math:'Mõistus',vote:'Poliitika',bill:'Poliitika',
   sea:'Meri',build:'Kodu',rich:'Raha',debt:'Raha',tv:'Teler',alarm:'Linn',kilekott:'Linn',world:'Linn',
-  sead:'Maa',rebane:'Maa',vargus:'Krimi',bourse:'Börs',peletus:'Maa',talgud:'Maa',poria:'Maa',climate:'Ilm'}
+  sead:'Maa',rebane:'Maa',vargus:'Krimi',bourse:'Börs',peletus:'Maa',talgud:'Maa',poria:'Maa',climate:'Ilm',money:'Raha'}
 const euros=n=>n.toLocaleString('et-EE').replace(/\s/g,' ')+' €'
 
 // The stories. o: what the server saw (names already cleaned), n: which time this player did it in the window.
@@ -174,6 +174,11 @@ export const stories={
   bourse:{who:[],anon:true,
     fresh:[o=>[String(o.headline||'Börs'),String(o.text||'Maaklerid vaatavad numbreid.')]],
     again:[o=>[String(o.headline||'Börs'),String(o.text||'Maaklerid vaatavad numbreid.')]]
+  },
+  // B2252: the weekly economy page is out (server/economy-page.mjs): title is its headline.
+  money:{who:[],anon:true,
+    fresh:[o=>['Majandusleht ilmus: '+(o.title||'nädala raha'),'Loe seda Uudiste äpis lehelt „Majandusleht“. Kellegi rahakotti seal ei näidata.']],
+    again:[o=>['Majandusleht ilmus: '+(o.title||'nädala raha'),'Loe seda Uudiste äpis lehelt „Majandusleht“.']]
   },
   rich:{who:['by'],
     fresh:[o=>['Linna rikkaim on nüüd '+o.by,banks.kalev+' pakkus kohe kuldset pangakaarti ja tasuta kringlit. Kringel oli eile tehtud.']],

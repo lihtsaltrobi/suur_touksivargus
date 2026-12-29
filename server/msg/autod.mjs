@@ -90,9 +90,9 @@ function bring(w,p,own,q,now){
   if(!craftSpot(p,q,kind))return no('Liiga kaugel · see tuuakse sinu lähedale')
   if(driving(w,v))return no('Keegi on praegu sinu '+(kind==='heli'?'kopteriga õhus':kind==='yacht'?'jahi roolis':'paadiga vees'))
   if(taken(w,own.id,q,own.type))return no('Koht sai just täis · proovi uuesti')
-  const fee=w.autod.fee(own,v),st=w.money.adjust(p.uid,-fee,now)
+  const fee=w.autod.fee(own,v),st=w.money.adjust(p.uid,-fee,now,'cash','bourse','car-fee')
   if(!st)return no('Remont ja toomine maksab €'+fee)
-  if(!stand(w,own,q)){tell(w,p.uid,w.money.adjust(p.uid,fee,now));return no('Linnas on praegu liiga palju koptereid ja paate · proovi hiljem')}
+  if(!stand(w,own,q)){tell(w,p.uid,w.money.adjust(p.uid,fee,now,'cash','bourse','car-fee'));return no('Linnas on praegu liiga palju koptereid ja paate · proovi hiljem')}
   w.autod.place(own.id,q);tell(w,p.uid,st)
   return {...view(w,p.uid),called:own.id,fee}
 }
@@ -192,7 +192,7 @@ export const autod={
       const state=w.room('city'),left=car.bay==null?state.values['ride:'+car.id]:null
       if(driving(w,left))return w.send(s,{autod:{...view(w,p.uid),error:'Keegi sõidab praegu sinu autoga'}})
       const fee=car.bay!=null?0:w.autod.fee(car,left)
-      const st=w.money.adjust(p.uid,-fee,now)
+      const st=w.money.adjust(p.uid,-fee,now,'cash','bourse','car-fee')
       if(!st)return w.send(s,{autod:{...view(w,p.uid),error:'Toomine maksab €'+fee}})
       const was=left?'':garaged(w,p.uid,car)
       w.autod.unstore(p.uid,car.id)

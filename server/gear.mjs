@@ -136,7 +136,7 @@ export function gearKeeper(store,{diffLog=throttle(60000)}={}){
       const base=c.gear?.most||haveOf(p.uid,now)||startKit()
       const r=purchase(base,o?.at,o?.item)
       if(r.why){counts.refused++;return {ok:false,text:r.why}}
-      const paid=money.adjust(p.uid,-r.cost,now)
+      const paid=money.adjust(p.uid,-r.cost,now,'cash','bourse','gear')
       if(!paid){counts.short++;return {ok:false,short:true,text:'Raha ei jätku · '+r.cost+' €'}}
       try{
         store.save([{uid:p.uid,have:r.gear}],now)
@@ -144,7 +144,7 @@ export function gearKeeper(store,{diffLog=throttle(60000)}={}){
         // Not kept, so not handed over: the money goes back.
         counts.refunds++
         log('error','gear-save',{conn:p.id,error:String(e?.message||e)})
-        return {ok:false,text:'Ost ebaõnnestus · raha tagasi',state:money.adjust(p.uid,r.cost,now)}
+        return {ok:false,text:'Ost ebaõnnestus · raha tagasi',state:money.adjust(p.uid,r.cost,now,'cash','bourse','gear')}
       }
       c.gear??={base:null,most:null,sel:0}
       c.gear.most=r.gear;keep(p.uid,r.gear,false)

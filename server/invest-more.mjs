@@ -102,12 +102,12 @@ export function moreStore(db,i,{now:opened=Date.now()}={}){
       if(side==='buy'){
         if(h.qty+n>f.most)return {error:'Kuni '+f.most+' osakut inimese kohta'}
         if(i.has(st,k)<cost)return i.short(st,k,cost)
-        state=money.adjust(who,-cost,now,k);if(!state)throw i.refused
+        state=money.adjust(who,-cost,now,k,'bourse','fund');if(!state)throw i.refused
         q.putUnits.run(who,h.qty+n,h.cost+cost*100,h.spent+cost*100,h.got)
         text='Ostsid '+n+' fondiosakut · €'+cost+' '+i.out[k]+' (tasu '+exact(fee)+')'
       }else{
         if(n>h.qty)return {error:'Sul on '+h.qty+' osakut'}
-        const to=i.home(st);state=i.back(who,gain,to,now)
+        const to=i.home(st);state=i.back(who,gain,to,now,'fund')
         q.putUnits.run(who,h.qty-n,h.cost-(n===h.qty?h.cost:Math.round(h.cost*n/h.qty)),h.spent,h.got+gain*100)
         text='Müüsid '+n+' fondiosakut · €'+gain+' '+i.into[to]+' (tasu '+exact(fee)+')'
       }
@@ -141,7 +141,7 @@ export function moreStore(db,i,{now:opened=Date.now()}={}){
       if(q.held.get(who).n+qty>rates.bond.most)return {error:'Kuni '+rates.bond.most+' võlakirja inimese kohta'}
       const cost=qty*rates.bond.unit
       if(i.has(st,k)<cost)return i.short(st,k,cost)
-      const state=money.adjust(who,-cost,now,k);if(!state)throw i.refused
+      const state=money.adjust(who,-cost,now,k,'bourse','bond');if(!state)throw i.refused
       q.addHold.run(n,who,qty);q.putKey.run(who,key,now);book.write(who,bondAsset(b),'bond',qty,rates.bond.unit*100,-cost*100,'',now)
       return {state,text:'Laenasid firmale '+brief(b.firm)+' €'+cost+' '+i.out[k]}
     })
@@ -156,7 +156,7 @@ export function moreStore(db,i,{now:opened=Date.now()}={}){
     if(!q.doneBond.run(fails?2:1,b.n).changes)return null
     for(const h of q.holders.all(b.n)){
       const st=money.state(h.who,now);if(!st)continue
-      const to=i.home(st),sum=h.qty*rates.bond.unit,first=fails?bondLeft(b,h.qty):sum;let state=i.back(h.who,first,to,now),got=first,owe=0
+      const to=i.home(st),sum=h.qty*rates.bond.unit,first=fails?bondLeft(b,h.qty):sum;let state=i.back(h.who,first,to,now,'bond'),got=first,owe=0
       if(!fails){const more=interest(b,h.qty),paid=payInterest(h.who,more,now,to);got+=paid;owe=more-paid;state=money.state(h.who,now)}
       q.paidHold.run(owe,got,b.n,h.who);book.write(h.who,bondAsset(b),fails?'lost':'paid',h.qty,0,got*100,'',now)
       const text=fails?brief(b.firm)+' ei suutnud võlga maksta · €'+sum+' asemel said €'+got:brief(b.firm)+' maksis võla tagasi · €'+got+' '+i.into[to]+(owe?' · €'+owe+' ootab (teenimise piir)':'')
@@ -187,8 +187,8 @@ export function moreStore(db,i,{now:opened=Date.now()}={}){
       const was=q.ask.get(firm,who),{cost}=askCost(o.cents,n);let state=st
       if(!was&&!n)return {error:'Sul ei ole soovi, mida tagasi võtta'}
       if(i.has(st,k)+(was?.place===k?was.held:0)<cost)return i.short(st,k,cost)
-      if(was){state=i.back(who,was.held,was.place,now);q.dropAsk.run(firm,who)}
-      if(n){state=money.adjust(who,-cost,now,k);if(!state)throw i.refused;q.putAsk.run(firm,who,n,cost,k,now)}
+      if(was){state=i.back(who,was.held,was.place,now,'ipo');q.dropAsk.run(firm,who)}
+      if(n){state=money.adjust(who,-cost,now,k,'bourse','ipo');if(!state)throw i.refused;q.putAsk.run(firm,who,n,cost,k,now)}
       q.putKey.run(who,key,now)
       return {state,text:n?'Soov kirjas: '+n+' '+brief(firm)+' aktsiat · €'+cost+' on kõrvale pandud':'Soov tagasi võetud · €'+was.held+' '+i.into[was.place]}
     })
@@ -207,7 +207,7 @@ export function moreStore(db,i,{now:opened=Date.now()}={}){
     const share=Math.min(1,o.supply/asked),line=share<1?'Soovijaid oli rohkem kui aktsiaid: igaüks sai '+Math.floor(share*100)+'% soovitust.':'Kõik said nii palju aktsiaid, kui soovisid.'
     const went=market.story(o.firm,part,now,x.name+' jõudis börsile',line)
     for(const a of asks){
-      const got=portion(a.qty,o.supply,asked),{cost}=askCost(o.cents,got),state=i.back(a.who,a.held-cost,a.place,now)
+      const got=portion(a.qty,o.supply,asked),{cost}=askCost(o.cents,got),state=i.back(a.who,a.held-cost,a.place,now,'ipo')
       q.dropAsk.run(o.firm,a.who)
       if(got){i.putShare(a.who,o.firm,got,now);book.trade(a.who,o.firm,'buy',got,o.cents,cost,'ipo',now)}
       const text=brief(o.firm)+' on börsil · said '+got+' aktsiat '+a.qty+'-st'+(a.held>cost?', €'+(a.held-cost)+' tuli tagasi':'')
@@ -322,10 +322,10 @@ export function moreStore(db,i,{now:opened=Date.now()}={}){
     // For going back for good to a release from before B2038 (dev/bourse-return.mjs): asked-for money and bonds at what they cost, units at their price.
     returnAll:now=>tx(()=>{
       const out=[];busy=true
-      for(const a of q.allAsks.all()){i.back(a.who,a.held,a.place,now);q.dropAsk.run(a.firm,a.who);out.push(a.held)}
-      for(const h of q.openHolds.all()){const n=h.qty*rates.bond.unit;i.back(h.who,n,i.home(money.state(h.who,now)),now);q.paidHold.run(0,n,h.n,h.who);out.push(n)}
+      for(const a of q.allAsks.all()){i.back(a.who,a.held,a.place,now,'ipo');q.dropAsk.run(a.firm,a.who);out.push(a.held)}
+      for(const h of q.openHolds.all()){const n=h.qty*rates.bond.unit;i.back(h.who,n,i.home(money.state(h.who,now)),now,'bond');q.paidHold.run(0,n,h.n,h.who);out.push(n)}
       for(const {n} of q.openHolds.all().map(h=>({n:h.n})))q.doneBond.run(1,n)
-      const c=step(now);for(const u of q.allUnits.all()){const n=trade(c,u.qty).gain,h=q.units.get(u.who);i.back(u.who,n,i.home(money.state(u.who,now)),now);q.putUnits.run(u.who,0,0,h.spent,h.got+n*100);out.push(n)}
+      const c=step(now);for(const u of q.allUnits.all()){const n=trade(c,u.qty).gain,h=q.units.get(u.who);i.back(u.who,n,i.home(money.state(u.who,now)),now,'fund');q.putUnits.run(u.who,0,0,h.spent,h.got+n*100);out.push(n)}
       busy=false;return out
     })
   }

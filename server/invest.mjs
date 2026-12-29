@@ -127,7 +127,7 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
       if(mine<0||mine+(to===k&&due>0?money.room(who,due,now,'dividend'):0)<cost)return short(st,k,cost)
       const d=settle(who,id,have+n,now,to)
       book.trade(who,id,'buy',n,price,cost,'market',now);market.nudge(id,n,now)
-      return {state:sure(money.adjust(who,-cost,now,k)),text:'Ostsid '+n+' '+id+' · €'+cost+' '+out[k]+' (tasu '+exact(fee)+')'+said(d)}
+      return {state:sure(money.adjust(who,-cost,now,k,'bourse','shares')),text:'Ostsid '+n+' '+id+' · €'+cost+' '+out[k]+' (tasu '+exact(fee)+')'+said(d)}
     })
   }
   function sellShare(who,id,n,now,cents){
@@ -139,7 +139,7 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
       if(n>have-wait)return {error:'Sul on '+have+' aktsiat'+(wait?', neist '+wait+' ootel müügis':'')}
       const d=settle(who,id,have-n,now,to)
       book.trade(who,id,'sell',n,price,gain,'market',now);market.nudge(id,-n,now)
-      return {state:sure(money.adjust(who,gain,now,to)),text:'Müüsid '+n+' '+id+' · €'+gain+' '+into[to]+' (tasu '+exact(fee)+')'+said(d)}
+      return {state:sure(money.adjust(who,gain,now,to,'bourse','shares')),text:'Müüsid '+n+' '+id+' · €'+gain+' '+into[to]+' (tasu '+exact(fee)+')'+said(d)}
     })
   }
   const orders=orderStore(db,{tx,money,market,book,deal,refused,settle,placeOf,home,has,short,out,into,said,qtyOf})
@@ -159,7 +159,7 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
       if(firmOf(sym)||getCoin.get(sym))return {error:'Sümbol '+sym+' on juba võetud'}
       if(ownCoin.get(who))return {error:'Sul on juba oma münt · dumpi see enne uut'}
       if(has(st,k)<coin.make)return short(st,k,coin.make)
-      const state=sure(money.adjust(who,-coin.make,now,k))
+      const state=sure(money.adjust(who,-coin.make,now,k,'bourse','coin-make'))
       addCoin.run(sym,name.trim(),who,String(by||'Keegi').slice(0,24),coin.premine,now);put.run(who,sym,coin.premine,now)
       return {state,text:'🪙 '+sym+' on loodud · €'+coin.make+' '+out[k]+' · sul on '+coin.premine.toLocaleString('et-EE')+' münti'}
     })
@@ -175,7 +175,7 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
       if(n<1)return {error:'Selle eest ei saa ühtegi münti'}
       const cost=buyCost(c.supply,n)
       if(has(st,k)<cost)return short(st,k,cost)
-      const state=sure(money.adjust(who,-cost,now,k))
+      const state=sure(money.adjust(who,-cost,now,k,'bourse','coin'))
       setCoin.run(c.supply+n,c.pool+cost,c.hype,c.hypeUntil,null,sym);put.run(who,sym,qtyOf(who,sym)+n,now)
       return {state,text:'Ostsid '+n.toLocaleString('et-EE')+' '+sym+' · €'+cost+' '+out[k]}
     })
@@ -187,7 +187,7 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
       if(!whole(n)||n>have)return {error:'Sul on '+have+' '+sym}
       const pay=sellPay(c.supply,n,c.pool),dump=c.owner===who&&n>=dumpAt
       setCoin.run(Math.max(0,c.supply-n),c.pool-pay,c.hype,dump?0:c.hypeUntil,dump?now:c.dumped,sym);put.run(who,sym,have-n,now)
-      const state=pay>0?sure(money.adjust(who,pay,now,to)):st
+      const state=pay>0?sure(money.adjust(who,pay,now,to,'bourse','coin')):st
       return {state,text:'Müüsid '+n.toLocaleString('et-EE')+' '+sym+' · €'+pay+' '+into[to],dump:dump?{sym,name:c.name,by:c.by,pay}:null}
     })
   }
@@ -202,7 +202,7 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
       if(!Number.isSafeInteger(euros)||euros<coin.pump.min||euros>coin.pump.max)return {error:'Reklaam €'+coin.pump.min+'–'+coin.pump.max}
       if(c.hypeUntil>now)return {error:'Reklaam juba jookseb'}
       if(has(st,k)<euros)return short(st,k,euros)
-      const state=sure(money.adjust(who,-euros,now,k))
+      const state=sure(money.adjust(who,-euros,now,k,'bourse','coin-ad'))
       setCoin.run(c.supply,c.pool,Math.round(euros*coin.pump.share),now+coin.pump.minutes*60000,null,c.sym)
       return {state,text:'📣 Telegrami reklaam jookseb '+coin.pump.minutes+' min · €'+euros+' '+out[k]}
     })

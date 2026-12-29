@@ -57,9 +57,9 @@ export function orderStore(db,i){
   }
   const tell=(who,asset,text,t)=>{q.note.run(who,t,asset,text);q.forget.run(who,who)}
   // Euros back where they came from; an account that is no more gives them to the pocket.
-  function back(who,euros,place,now){
+  function back(who,euros,place,now,why='order'){
     if(!(euros>0))return money.state(who,now)
-    const st=money.adjust(who,euros,now,place)||money.adjust(who,euros,now)
+    const st=money.adjust(who,euros,now,place,'bourse',why)||money.adjust(who,euros,now,'cash','bourse',why)
     if(!st)throw i.refused
     return st
   }
@@ -81,7 +81,7 @@ export function orderStore(db,i){
     const {cost,gain}=trade(p,o.qty),d=i.settle(o.who,o.asset,have+(buying?o.qty:-o.qty),now,to)
     book.trade(o.who,o.asset,buying?'buy':'sell',o.qty,p,buying?cost:gain,how,now)
     market.nudge(o.asset,buying?o.qty:-o.qty,now)
-    const state=buying?back(o.who,o.held-cost,o.place,now):back(o.who,gain,to,now)
+    const state=buying?back(o.who,o.held-cost,o.place,now):back(o.who,gain,to,now,'shares')
     return {state,text:(buying?'Ostsid ':'Müüsid ')+o.qty+' '+o.asset+' hinnaga '+exact(p)+' · €'+(buying?cost+' '+i.out[o.place]:gain+' '+i.into[to])+i.said(d)}
   }
   return {
@@ -102,7 +102,7 @@ export function orderStore(db,i){
           if(i.qtyOf(who,id)+coming(who,id)+n>f.most)return {error:'Kuni '+f.most+' aktsiat inimese kohta, ootel ostud kaasa arvatud'}
           held=trade(cents,n).cost
           if(i.has(st,k)<held)return i.short(st,k,held)
-          state=money.adjust(who,-held,now,k);if(!state)throw i.refused
+          state=money.adjust(who,-held,now,k,'bourse','order');if(!state)throw i.refused
         }else{
           const free=i.qtyOf(who,id)-reserved(who,id)
           if(n>free)return {error:'Vabu aktsiaid on '+free}

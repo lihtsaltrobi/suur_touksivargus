@@ -68,14 +68,14 @@ export function chipStore(money,{host='h'}={}){
   // n euros from the pocket or the account become chips. Inside a transaction.
   function buyIn(who,r,n,from,now,place=null){
     if(r.chips+n>limits.hold)throw new Refused('hold',who)
-    if(!money.adjust(who,-n,now,from,'casino'))throw new Refused('short',who)
+    if(!money.adjust(who,-n,now,from,'casino','chips'))throw new Refused('short',who)
     r.chips+=n;r.own+=n;line.run(who,now,'buy',n,r.chips,place,null,from)
   }
   const placed=from=>from==='bank'?'bank':'cash'
   // Chips into the purse: the player's own first, then what was won from the house, then from other players, each within its caps.
   function sellOut(who,r,n,to,now){
     const own=Math.min(n,Math.max(0,r.own)),won=Math.max(0,r.chips-Math.max(0,r.own)),mates=Math.min(r.mates,won)
-    if(own){if(!money.adjust(who,own,now,to,'casino'))throw new Refused('account',who);r.own-=own}
+    if(own){if(!money.adjust(who,own,now,to,'casino','chips'))throw new Refused('account',who);r.own-=own}
     let got=own
     // In as many credits as the purse's cap on one of them asks for.
     const win=(most,why)=>{
@@ -135,6 +135,8 @@ export function chipStore(money,{host='h'}={}){
         }
         for(const m of mates){const r=of(m.who);r.mates=Math.max(0,r.mates+m.d)}
         const was=new Map(rows.all(place,host).map(r=>[r.who,r.chips]))
+        let made=0;for(const m of moves)made+=m.d;for(const n of was.values())made-=n;for(const n of claims.values())if(n>0)made+=n
+        money.books.book(made>0?'casino-won':'casino-lost',made,now) // B2252: what the house has paid the table, or won from it
         for(const who of was.keys())if(!(claims.get(who)>0))delHeld.run(who,place,host)
         for(const [who,n] of claims)if(n>0&&was.get(who)!==n)putHeld.run(who,place,host,n,now)
         for(const [who,r] of open)save(who,r,now)

@@ -140,7 +140,7 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
         if(who===buyer)return no(K.mine)
         const {r,b}=load(who),note=forward(who,b,now,true),out=K.guest(b,buyer,o,now,note)
         if(out.error)throw stop(out.error)
-        const st=money.adjust(buyer,-out.price,now,o.card===true?'bank':'cash','card');if(!st)throw stop((o.card===true?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+out.price)
+        const st=money.adjust(buyer,-out.price,now,o.card===true?'bank':'cash','card','guest');if(!st)throw stop((o.card===true?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+out.price)
         save(who,r,b);S.mark.run(buyer,key,now);return {ok:true,did:'eat',money:st,owner:who,price:out.price}
       })}catch(e){if(e.said)return no(e.said);throw e}
     },
@@ -161,7 +161,7 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
       const was=S.row.get(who,ID),card=o.card===true
       if(was&&!was.closed)return no('See äri on juba sinu')
       return tx(()=>{
-        const st=money.adjust(who,-price,now,card?'bank':'cash','card')
+        const st=money.adjust(who,-price,now,card?'bank':'cash','card','business-buy')
         if(!st)return no((card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+price)
         const b=fresh(now);if('dice' in b)b.dice=Math.floor(luck()*1e9)
         if(was)K.carry(b,JSON.parse(was.state))
@@ -189,21 +189,21 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
           if(!whole)return no('Kirjuta summa')
           // From the pocket only: a till must not turn the money of the account into cash.
           if(b.till+n*100>rates.put*100)throw stop('Ise saad kassat täita kuni €'+rates.put)
-          const st=money.adjust(who,-n,now);if(!st)throw stop('Taskus ei ole nii palju')
+          const st=money.adjust(who,-n,now,'cash','bourse','till-put');if(!st)throw stop('Taskus ei ole nii palju')
           b.till+=n*100;own+=n*100;note('put',n*100,1);out={ok:true,money:st}
         }else if(k==='take'){
           if(!whole)return no('Kirjuta summa')
           if(b.till<n*100)throw stop('Kassas on €'+Math.max(0,Math.floor(b.till/100)))
           const back=Math.min(n,Math.floor(own/100)),earned=n-back;let st=null
           if(earned){st=money.earn(who,earned,now,'business');if(!st)throw stop('Korraga saad välja võtta €'+(back+money.room(who,earned,now,'business'))+'. Tunni pärast rohkem.')}
-          if(back)st=money.adjust(who,back,now)
+          if(back)st=money.adjust(who,back,now,'cash','bourse','till-back')
           if(!st)throw stop(wait)
           b.till-=n*100;own-=back*100;note('take',-n*100,1);out={ok:true,money:st}
         }else if(k==='close'){
           const sum=K.closing?K.closing(b):worth(b)+Math.max(0,Math.floor(b.till/100))
           const why=K.mayClose(b);if(why)throw stop(why)
           if(!(o?.least<=sum))throw stop('Tagasi saad nüüd €'+sum)
-          const st=sum?money.adjust(who,sum,now):money.state(who,now);if(!st)throw stop(wait)
+          const st=sum?money.adjust(who,sum,now,'cash','bourse','business-close'):money.state(who,now);if(!st)throw stop(wait)
           S.close.run(now,who,ID);b.till=0;own=0;out={ok:true,money:st,got:sum}
         }else{
           const why=K.spot(k,o,b,p,now);if(why)throw stop(why)

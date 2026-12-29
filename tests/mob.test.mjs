@@ -85,7 +85,7 @@ test('B880 the handler judges hits from the server copy and answers errors only 
 
 test('B880 the server wires the run, the field, its first state and the pay; the client registers the module',()=>{
   const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
-  for(const s of ["const gang=mobRun()","...mobField,","'seaboss','mob',","send(s,{mob:{view:gang.view(),next:gang.next()}})","const state=money.earn(uid,n,now)"])assert.ok(server.includes(s),s)
+  for(const s of ["const gang=mobRun()","...mobField,","'seaboss','mob',","send(s,{mob:{view:gang.view(),next:gang.next()}})","const state=money.earn(uid,n,now,'mob')"])assert.ok(server.includes(s),s)
   assert.ok(readFileSync(new URL('../public/features.js',import.meta.url),'utf8').includes("import './mob.js' // B880"))
   assert.ok(readFileSync(new URL('../public/net.js',import.meta.url),'utf8').includes('if(m.mob)net.onMob?'))
 })

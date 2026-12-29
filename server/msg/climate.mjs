@@ -13,7 +13,7 @@ export const climateField={
     c.nextClimate=now+1000
     const r=climate.check(o,p,now)
     if(r.error)return w.send(s,{climate:{error:r.error,state:climate.view(now)}})
-    const cost=price[r.wish.kind],purse=money.adjust(p.uid,-cost,now)
+    const cost=price[r.wish.kind],purse=money.adjust(p.uid,-cost,now,'cash','bourse','climate')
     if(!purse)return w.send(s,{climate:{error:'Ilmajaam tahab '+cost+' €',state:climate.view(now)}})
     tell(w,p.uid,purse)
     const state=climate.done(r.wish,now),what=told(r.wish),by=p.name||'Keegi'

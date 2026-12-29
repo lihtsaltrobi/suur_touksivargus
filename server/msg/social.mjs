@@ -117,11 +117,11 @@ export const social={
       if(!name){w.send(s,{giftFail:'Saajat ei leitud'});return true}
       // B1496: a synced purse pays on the server before the gift is stored, and gets it back if storing fails.
       const price=s.money&&validGift(item)?gifts[item].price:0
-      const paid=price?w.money.adjust(p.uid,-price,now):null
+      const paid=price?w.money.adjust(p.uid,-price,now,'cash','bourse',gifts[item].money?'envelope':'gift-send'):null
       if(price&&!paid){w.send(s,{giftFail:'Raha ei jätku'});return true}
       const r=w.gifts.send({id:p.pid,name:p.name},to,item,now)
       if(r.error){
-        if(paid)tell(w,p.uid,w.money.adjust(p.uid,price,now))
+        if(paid)tell(w,p.uid,w.money.adjust(p.uid,price,now,'cash','bourse',gifts[item].money?'envelope':'gift-send'))
         w.send(s,{giftFail:r.error});return true
       }
       if(paid)tell(w,p.uid,paid)
@@ -137,7 +137,7 @@ export const social={
       const r=p.pid&&w.gifts.open(p.pid,m.giftOpen)
       // B1496: the envelope's euros go into a synced purse here, as the parcel opens only once.
       const euros=r&&s.money&&gifts[r.item]?.money
-      if(euros){const st=w.money.adjust(p.uid,euros,now);if(st){tell(w,p.uid,st);r.paid=true}}
+      if(euros){const st=w.money.adjust(p.uid,euros,now,'cash','bourse','envelope');if(st){tell(w,p.uid,st);r.paid=true}}
       w.send(s,r?{giftOpened:r}:{giftGone:m.giftOpen})
       return true
     }
@@ -168,9 +168,9 @@ export const social={
       if(p.room!=='home'){w.send(s,{apartment:{op,error:'Enter your flat first'}});return true}
       // B1624: a new flat costs flatPrice from a synced purse, paid before it is made and given back if making fails.
       const fee=buy&&s.money&&p.uid&&!flats.get(c.owner)?flatPrice:0
-      const paid=fee?w.money.adjust(p.uid,-fee,now):null
+      const paid=fee?w.money.adjust(p.uid,-fee,now,'cash','bourse','flat'):null
       const done=fee&&!paid?{error:'Korteri jaoks on vaja €'+fee}:buy?flats.buy(c.owner,now,c.made.may):flats.save(c.owner,save,now,p.uid||''),{layout,error}=done
-      if(paid)tell(w,p.uid,error?w.money.adjust(p.uid,fee,now):paid)
+      if(paid)tell(w,p.uid,error?w.money.adjust(p.uid,fee,now,'cash','bourse','flat'):paid)
       if(buy&&p.uid&&!error&&!w.ids?.held(p.uid,'flat'))w.ids?.hold(p.uid,'flat',c.owner)
       w.send(s,{apartment:{op,flat:p.flat,error,layout:buy?posted(layout):undefined}})
       if(op==='save')savedPieces(w,{s,p,c,now},korter,done,()=>posted(flats.get(c.owner))) // B2075
