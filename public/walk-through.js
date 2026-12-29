@@ -6,8 +6,8 @@ import {G,town} from './game.js'
 import {inside} from './shapes.js'
 
 const CELL=.25,LOW=.5,HIGH=1.5 // metres; the band over the ground that a chest and a hip pass through
-// What gives way: leaves and needles (their trunks are props), grass, and whatever says so itself (userData.soft).
-const soft=o=>o.userData.soft||/^(bush|spruce|pine|birch|tree|leaves|grass|reed|hedge)/i.test(o.name||o.parent?.name||'')
+// What gives way: people, leaves and needles (their trunks are props), grass, and whatever says so itself (userData.soft).
+const soft=o=>o.userData.soft||/^(bush|spruce|pine|birch|tree|leaves|grass|reed|hedge)|rahvas/i.test(o.name||o.parent?.name||'')
 // The cells of the ground under what a mesh has in the band, with the colour of its first corner to tell it by.
 function cellsOf(root,{x,z,far,ground},put){
   const v=[new T.Vector3(),new T.Vector3(),new T.Vector3()],m=new T.Matrix4(),one=new T.Matrix4(),c=new T.Color(),e1=new T.Vector3(),e2=new T.Vector3()

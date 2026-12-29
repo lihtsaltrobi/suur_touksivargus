@@ -14,7 +14,7 @@ stops nobody.
 ## What checks it
 
 The tour (`node dev/tour.mjs --quick`, before every merge) looks round the player at each stop with `throughs()` of `public/walk-through.js` and fails with
-„läbikõnnitav asi”, what it is, where and how wide. Floors, things that hang above 0.95 m, glass and leaves do not count.
+„läbikõnnitav asi”, what it is, where and how wide. Floors, things that hang above 0.95 m, people, glass and leaves do not count.
 
 At any place by hand: `node dev/walk-through.mjs --at x,z --url http://127.0.0.1:3000`.
 
