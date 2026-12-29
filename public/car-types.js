@@ -287,6 +287,10 @@ export const rows=[
    drive:{speed:33.1,mass:840,power:30,pull:.45,drive:'rear',grip:.67,gears:4},
    hull:{size:[1.63,3.98],high:1.4},wheels:[.65,-1.08,1.08,.58],top:[.9,-.76,-.4,1.17,1.43],lamps:{front:[.64,.672,-1.68],rear:[.58,.65,1.95]},door:{half:.768,hinge:-.62,length:.935,sill:.36,waist:.905,top:1.31,inset:.16},
    voice:['i4'],lives:['small','country'],many:1,rare:true,paints:[0xc8571f,0xf1f1ec,0x8fb4cf,0xb8ab8c,0xe3b62a]},
+  {type:'Nirvana',make:'Higuli Nirvana',body:'suv',doors:2,price:2200,line:'Rahu leiab ka porist.',
+   drive:{speed:36.7,mass:1150,power:57,pull:.37,drive:'all',grip:.8,gears:4},
+   hull:{size:[1.74,3.84],high:1.64},wheels:[.705,-1.1,1.1,.69],top:[1.05,-.77,-.4,1.56,1.8],lamps:{front:[.608,.75,-1.73],rear:[.56,.79,1.85]},door:{half:.808,hinge:-.655,length:1.055,sill:.47,waist:1.045,top:1.49,inset:.17},
+   voice:['i4'],lives:['small','country'],many:2,paints:[0xf1f1ec,0x7a1f22,0x2f4a3c,0xb8ab8c,0x1f2f52]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))

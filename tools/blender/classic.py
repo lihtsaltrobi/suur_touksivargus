@@ -101,6 +101,12 @@ def screens(s, surf, g, n, mat='chrome', w=.012):
     for u, _ in at: k = xc(u) * .985; band(surf, g, mat, [((x, f(x, u + w), 0), (x, f(x, u - w), 0), DOWN) for x in (-k, 0, k)], .007)
     glass_edge(s, g, [n.COWL, n.COWL - .10, n.WS_TOP + .10, n.WS_TOP], mat=mat)
     if hasattr(n, 'REAR_GLASS'): a, b = n.REAR_GLASS; glass_edge(s, g, [a, a - .10, b + .10, b], mat=mat)
+def tail_window(surf, g, inner, outer, mat='black', w=.018, wiper=True):
+    """The window in the face of a steep tail, whose glass otherwise runs to the edge of the roof: inner, its right half from the middle of its foot to the
+    middle of its head [(x, z)], outer: as many points on the edge of the body; between the two the tail is painted, and dark rubber lies on the edge."""
+    for (a, b), (c, d) in zip(zip(inner, outer), zip(inner[1:], outer[1:])): face(surf, g, -1, [a, c, d, b], 'paint', .005, both=True)
+    rim(surf, g, -1, mirror_pts(inner[1:-1]), w, .014, mat, both=False)
+    if wiper: x, z = inner[1][0], inner[0][1]; across(surf, g, -1, [(-.02, z + .02), (x * .3, z + .055), (x * .62, z + .115)], .016, 'hub', .014)
 def lid(surf, g, *lines, w=.009):
     """The gaps of bonnet and boot seen from above, on both sides: [(x, y)] each."""
     for q in lines: line(surf, g, [(x, y, 3) for x, y in q], DOWN, w)
