@@ -259,6 +259,10 @@ export const rows=[
    drive:{speed:47.2,mass:1420,power:90,pull:.88,drive:'front',grip:1.09},
    hull:{size:[1.85,4.42],high:1.555},wheels:[.762,-1.32,1.32,.69],top:[1.06,-1.02,-.12,1.28,1.93],lamps:{front:[.58,.83,-2.08]},door:{hinge:-.88,length:1.05},
    voice:['i4'],lives:['centre','suburb','flats'],many:3,paints:[0xf1f1ec,0x4a4f57,0x16181c,0xc3c9cf,0xb3262b]},
+  {type:'Metsavaht',make:'Sobilik Metsavaht',body:'suv',price:4800,line:'Seeneline teab, miks.',
+   drive:{speed:51.7,mass:1540,power:108,pull:.84,drive:'all',grip:1.04},
+   hull:{size:[1.84,4.62],high:1.7},wheels:[.755,-1.308,1.308,.69],door:{hinge:-.88,length:1.07},
+   voice:['diesel'],lives:['suburb','small','country'],many:2,paints:[0xc3c9cf,0x2f4a3c,0x16181c,0x1f2f52,0xf1f1ec]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
