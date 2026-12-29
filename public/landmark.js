@@ -19,6 +19,7 @@ import {townhouse} from './townhouse.js'
 import {kissFountain} from './kiss-fountain.js'
 import {linnahall} from './linnahall.js'
 import {landmarkModel} from './landmark-models.js'
+import {jaaniKirik} from './jaani-kirik-art.js'
 
 const px=32,mats=new Map()
 const once=(key,make)=>mats.get(key)||mats.set(key,make()).get(key)
@@ -191,6 +192,7 @@ export function* landmarks(t){
     yield
     const [ox,oz]=owner(e.middle)
     if(e.model==='linnahall'&&ox===t.x&&oz===t.z)yield* steps(t,'Linnahall',linnahall(t)) // B2001: a model of its own, built in steps
+    else if(e.model==='jaani'&&ox===t.x&&oz===t.z)yield* steps(t,e.name,jaaniKirik(t)) // B2201
     else if(e.model&&ox===t.x&&oz===t.z)yield* steps(t,e.name,landmarkModel(t,e)) // B2004
     yield* steps(t,'maamärk '+(e.name||e.id||''),(function*(){ // B1979; B1982: in steps
       if(ox===t.x&&oz===t.z&&!e.model)yield* (e.church?church:e.house?townhouse:building)(t,e) // B1456: a church has its own model, B1458: a street house too

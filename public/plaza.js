@@ -10,6 +10,7 @@ import {late} from './build-steps.js'
 import {sunken} from './vabaduse-art.js'
 import {columnSide} from './vabaduse-column-art.js'
 import {smooth} from './vabaduse-column-rules.js'
+import {yardStones} from './jaani-kirik-art.js'
 
 // Grey granite setts.
 const granite=0x86817c,slabs=0x8f8e89,smoothed=0x8d9092,coping=0xb9b6ae,rail=0x3a3f44
@@ -20,6 +21,7 @@ export function* plaza(t){
   // B2078: setts on the square, large slabs on the column's terrace, a smooth band before the wall and the stairs.
   for(let i=0;i<all.length;i++){yield* s.fielding(all[i],.03,i?slabs:granite,i?'paving_stones':'sett');if(late())yield}
   yield* s.fielding(smooth,.042,smoothed,'concrete')
+  yield* yardStones(s) // B2201: round Jaani kirik
   yield* s.build()
   yield* sunken(t) // B2067: the sunken square and the underpass
   if(late())yield

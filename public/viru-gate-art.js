@@ -25,13 +25,13 @@ const warm=(tint,glow)=>[tint[0],tint[1],tint[2],1-glow]
 // ---- Lit after dark ----
 // A stone that shines by its corners' fourth number: its own colour in a lamp's light.
 const lamplight=[1,.66,.3],GLOW=1.15
-function uplit(m){
+export function uplit(m,tint=lamplight,name="b2142"){
   const was=m.onBeforeCompile,key=m.customProgramCacheKey
   m.onBeforeCompile=(s,r)=>{
     was?.call(m,s,r);s.uniforms.litLevel=litLevel
-    s.fragmentShader='uniform float litLevel;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance+=litLevel*${GLOW.toFixed(2)}*(1.-vColor.a)*diffuseColor.rgb*vec3(${lamplight.map(v=>v.toFixed(2)).join(',')});`)
+    s.fragmentShader='uniform float litLevel;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance+=litLevel*${GLOW.toFixed(2)}*(1.-vColor.a)*diffuseColor.rgb*vec3(${tint.map(v=>v.toFixed(2)).join(',')});`)
   }
-  m.customProgramCacheKey=()=>key.call(m)+'|b2142'
+  m.customProgramCacheKey=()=>key.call(m)+'|'+name
   return m
 }
 let stones=null

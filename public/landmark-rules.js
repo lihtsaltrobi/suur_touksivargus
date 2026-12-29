@@ -8,8 +8,8 @@ import {late,finish} from './build-steps.js'
 import {within} from './roadway.js'
 import {house} from './townhouse-rules.js'
 
-// B2001, B2004: buildings with a model of their own; `linnahall` is linnahall.js, the others landmark-models.js.
-export const models=['linnahall','lennusadam','estonia','kumu','airport','viru','viruhotell','solaris','t1','ulemiste','rocca']
+// B2001, B2004: buildings with a model of their own; `linnahall` is linnahall.js, `jaani` (B2201) jaani-kirik-art.js, the others landmark-models.js.
+export const models=['linnahall','lennusadam','estonia','kumu','airport','viru','viruhotell','solaris','t1','ulemiste','rocca','jaani']
 const colour=/^#[0-9a-f]{6}$/i,num=v=>typeof v==='number'&&Number.isFinite(v)
 const fail=(id,what)=>{throw Error('landmarks.json '+id+': '+what)}
 const area=l=>l.reduce((s,p,k)=>k?s+l[k-1][0]*p[1]-p[0]*l[k-1][1]:0,0)/2

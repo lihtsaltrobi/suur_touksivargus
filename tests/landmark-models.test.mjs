@@ -12,7 +12,8 @@ import {patch} from '../tools/skyline-landmarks.mjs'
 import {data,archiveBlocks,landmarkSource,landmarkShapes} from '../server/geo.mjs'
 
 process.env.OFFLINE='1' // the bundled data alone
-const list=parse(landmarkSource).filter(e=>e.model&&e.model!=='linnahall')
+const own=['linnahall','jaani'] // drawn by files of their own (B2001, B2201)
+const list=parse(landmarkSource).filter(e=>e.model&&!own.includes(e.model))
 const by=Object.fromEntries(list.map(e=>[e.model,e]))
 const atOf=e=>landmarkShapes[e.id]?.at||hangar.at
 
@@ -24,7 +25,7 @@ test('B2004: houses mapped as multipolygons are in the bundled tiles, with or wi
   }
 })
 test('B2004: every model has its measured shape in the tile that draws it, and only there',async()=>{
-  assert.deepEqual(list.map(e=>e.model).sort(),models.filter(m=>m!=='linnahall').sort())
+  assert.deepEqual(list.map(e=>e.model).sort(),models.filter(m=>!own.includes(m)).sort())
   for(const e of list){
     if(e.model==='lennusadam')continue // counted, not measured
     const i=Math.round(e.middle[0]/300),j=Math.round(e.middle[1]/300)

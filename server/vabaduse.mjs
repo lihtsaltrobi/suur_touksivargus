@@ -6,6 +6,7 @@
 import {readFileSync} from 'node:fs'
 import {legs} from '../public/vabaduse-rules.js'
 import {climb} from '../public/vabaduse-column-rules.js' // B2078
+import {onYard} from '../public/jaani-kirik-rules.js' // B2201
 
 const data=JSON.parse(readFileSync(new URL('./vabaduse.json',import.meta.url)))
 export const source=data.source
@@ -53,7 +54,7 @@ const below=[[[546,548.8],down],[[582.7,532.8],[580.2,534.9],[554.2,567.7],[551.
   .map(line=>({width:2,surface:'paving_stones',lit:true,below:1,line}))
 // B2078: whether x,z lies on the stones of the square or the column's terrace, or on one of the two stairs between.
 const inside=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
-const stones=(x,z)=>x>500&&x<529&&z>468.6&&z<487.7&&z<474.5||x>517&&x<529&&z>485&&z<504||data.paving.some(r=>inside(r,x,z))
+const stones=(x,z)=>x>500&&x<529&&z>468.6&&z<487.7&&z<474.5||x>517&&x<529&&z>485&&z<504||data.paving.some(r=>inside(r,x,z))||onYard(x,z)
 // The paths over the square are lines on its stones to the map. Painted, they lie on them as pale ribbons: they are taken
 // out of the tile's streets and kept as ways for walkers. {ways, square}
 function lifted(ways){
