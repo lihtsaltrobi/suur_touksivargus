@@ -5,7 +5,9 @@ import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.module.min.js'
 import {groundJob,gridNormals} from '../public/ground-job-rules.js'
 import {groundPaint} from '../public/ground-paint-rules.js'
-import {ground} from '../public/tile-pool.js'
+import {ground,working} from '../public/tile-pool.js'
+import {groundPlane,heightsOf} from '../public/ground-plane.js'
+import {terrain} from '../public/streets.js'
 
 const height=(x,z)=>4*Math.sin(x/23)+3*Math.cos(z/17)+(x>20&&x<60?-5:0)
 function plane(side){
@@ -29,4 +31,16 @@ test('B1672 the job paints the same map, also after the copy to the worker',()=>
   const work=ground(job) // Node has no Worker
   assert.ok(work.done)
   assert.deepEqual(work.take().data,got.data)
+})
+test('B1982 a fine ground raised by the worker is the one the page would make',()=>{
+  assert.equal(working(),false) // Node has no Worker: the page raises it itself, in steps
+  const grid=Float32Array.from({length:289},(_,i)=>20+3*Math.sin(i/7)),tile=()=>({x:1500,z:-900,grid,grades:[{kind:'road',half:4,length:200,blend:20,line:[[1400,-880,2,0],[1600,-930,4,206]]}]})
+  const mine=tile(),plane=groundPlane(96),pos=plane.attributes.position
+  for(let i=0;i<pos.count;i++)pos.setY(i,terrain(mine,mine.x+pos.getX(i),mine.z+pos.getZ(i)))
+  const cover='0'.repeat(900),base={cover,x0:1350,z0:-1050,roads:[],side:96},there=tile(),at=groundPlane(96).attributes.position.array
+  const got=groundJob(structuredClone({...base,heights:null,field:{...there,lie:undefined,at}})),want=groundJob({...base,heights:heightsOf(pos)})
+  assert.deepEqual(got.at,pos.array);assert.deepEqual(got.fine,mine.fine);assert.deepEqual(got.normals,want.normals);assert.deepEqual(got.data,want.data)
+  assert(mine.fine.some((y,k)=>y!==mine.fine[0]))
+  // What the page has asked for one by one meanwhile is the same.
+  for(let i=0;i<pos.count;i+=37)assert.equal(Math.fround(terrain(there,there.x+at[3*i],there.z+at[3*i+2])),got.at[3*i+1])
 })

@@ -31,7 +31,7 @@ self.onmessage=async({data:m})=>{
   if(m.ground){
     let data,error
     try{data=groundJob(m.ground)}catch(e){error=e.message}
-    answer({id:m.id,data,error},data?[data.data.buffer,...data.normals?[data.normals.buffer]:[],...data.shore?[data.shore.data.buffer,data.soft.buffer]:[]]:[])
+    answer({id:m.id,data,error},data?[data.data.buffer,...data.normals?[data.normals.buffer]:[],...data.shore?[data.shore.data.buffer,data.soft.buffer]:[],...data.at?[data.at.buffer,data.fine.buffer]:[]]:[])
     return
   }
   // One tile is built at a time: the parts of another are of a build given up.

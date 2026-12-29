@@ -32,14 +32,14 @@ import {floorAt as onLinnahall} from './linnahall-rules.js'
 import {floorAt as onVabaduse,aisle} from './vabaduse-rules.js' // B2067
 import {floorAt as onViru,replaces as viruPlace,plansOn} from './viru-gate-rules.js' // B2142
 import {viruGate} from './viru-gate-art.js'
-import {openGround} from './vabaduse-art.js'
+import {openGround,holds as holed} from './vabaduse-art.js'
 import {filtering} from './ground-detail.js'
 import {classAt,ground as coverColor} from './landcover-rules.js'
 import {groundLook,PAINT} from './ground-paint-rules.js'
 import {STONE,townEdges} from './stone-ground-rules.js'
 import {wetted} from './wet.js'
 import {stands as withStandIn} from './stand-in.js'
-import {ground as groundWork,houses as houseWork} from './tile-pool.js'
+import {ground as groundWork,houses as houseWork,working} from './tile-pool.js'
 import {now as today} from './season.js'
 import {houseSigns} from './house-signs.js'
 import {facades} from './facades.js'
@@ -365,10 +365,10 @@ export function city(root,plugins,warm=()=>()=>true){
     // B1276: an old town's ground is stone between its houses (stone-ground-rules.js).
     const town=townEdges(t.areas,x0,z0),stone=town.length?{town,houses:[...(t.blocks||[]).filter(b=>b.line?.length>3&&!b.base).map(b=>[b.line,...b.holes||[]]),...plansOn(t)]}:null
     const size=stone?STONE.size:PAINT.size
-    const heights=side>16?heightsOf(pos):null
+    const field=t.unraised?{x:t.x,z:t.z,grid:t.grid,grades:t.grades,lie:t.lie,at:pos.array}:null,heights=side>16&&!field?heightsOf(pos):null
     // B1728: the sea's shore for the sand, worked out in the same job unless an earlier build has it.
     const shore=knownShore(t)?.field||null,sea=shore?null:seaOf(t)
-    t.painting=groundWork({cover:t.cover,x0,z0,roads,heights,side,shore,sea,stone});t.painting.sea=!!sea;t.painting.stone=!!stone
+    t.painting=groundWork({cover:t.cover,x0,z0,roads,heights,side,shore,sea,stone,field});t.painting.sea=!!sea;t.painting.stone=!!stone
     t.stone=null;t.ground.userData.stone=!!stone
     const map=new T.DataTexture(null,size,size,T.RGBAFormat)
     map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true
@@ -383,9 +383,10 @@ export function city(root,plugins,warm=()=>()=>true){
     const work=t.painting
     if(!work)return true
     if(!work.done&&performance.now()<work.late)return false
-    const {size,data,normals,shore,soft}=work.take(),{map}=t.ground,geo=t.groundMesh.geometry
+    const {size,data,normals,shore,soft,at,fine}=work.take(),{map}=t.ground,geo=t.groundMesh.geometry
     map.image.data=data;map.needsUpdate=true
     if(work.stone)t.stone={x0:t.x-150,z0:t.z-150,size,data} // B1276: what the game asks (surface.js stony)
+    if(at){geo.attributes.position.array=at;geo.boundingSphere=geo.boundingBox=null;if(t.fineOf===t.grid&&t.fineFor===t.grades&&t.fineBy===t.lie)t.fine=fine;t.unraised=false}
     if(normals)geo.setAttribute('normal',new T.BufferAttribute(normals,3))
     t.painting=null
     // B1728: the shore came with the paint: the water goes in now, before the tile is shown (worked out here if a
@@ -528,7 +529,10 @@ export function city(root,plugins,warm=()=>()=>true){
     const cells=fineGround(t)?96:16,plane=groundPlane(cells)
     const pos=plane.attributes.position
     // The ground follows the elevation model and measured crossings; bridge decks only lift what stands on them.
-    for(let i=0;i<pos.count;i++){if(i%16===15&&late())yield;pos.setY(i,terrain(t,t.x+pos.getX(i),t.z+pos.getZ(i)))} // B1837: 9409 points, up to 67 ms in one go
+    // B1982: a fine one lies flat until its paint comes: the worker raises it (ground-job-rules.js). Not the one with holes (openGround()).
+    if(cells>16&&!groundLook.photo&&!holed(t)&&working())t.unraised=true
+    else t.unraised&&=false
+    if(!t.unraised)for(let i=0;i<pos.count;i++){if(i%16===15&&late())yield;pos.setY(i,terrain(t,t.x+pos.getX(i),t.z+pos.getZ(i)))} // B1837: 9409 points, up to 67 ms in one go
     if(late())yield
     if(cells===16||groundLook.photo)plane.computeVertexNormals() // B1672: a fine ground's come with its paint
     const ground=new T.Mesh(plane,withStandIn(varied(wetted(snowy(new T.MeshStandardMaterial({color:0x94bb66}),'ground'),'ground'),'ground'),'ground')) // B1236: dry and lush patches

@@ -84,6 +84,8 @@ function* asking(name,job,ms,parts=[],to){
   }catch(e){out.done=true;console.warn('a tile worker cannot take '+name+':',e)}
   return out
 }
+// Whether there are workers to ask.
+export const working=()=>{if(!broken&&!workers)start();return !broken}
 // B1672: a tile's ground job (ground-job-rules.js) from a worker. Answers {done:false} at once, to be asked again:
 // done turns true with its data. Without workers, or if the worker fails or takes over 2 s, take() does it here.
 export const ground=job=>Object.assign(finish(asking('ground',job,2000)),{take(){return this.data||(this.done=true,this.data=groundJob(job))}})
