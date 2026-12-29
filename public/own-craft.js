@@ -11,6 +11,9 @@ import {classAt,FOREST,SCRUB,WETLAND} from './landcover-rules.js'
 import {project} from './projection.js'
 import {inside,distance as toLine} from './shapes.js'
 import {onYard} from './fuel-yard-rules.js'
+import {anchorage,toWorld,pad as helipad,size as shipSize} from './yacht-rules.js' // B2079
+import {ships} from './yacht.js'
+import {lines as ferries} from './ferry-rules.js'
 import {boatModel,deckAt,water as sails,embark,shore} from './boats.js'
 import {jettyFloor} from './ships.js'
 import {snelli} from './streets.js'
@@ -65,16 +68,31 @@ export function ground(){
     return !wade&&level!=null&&level-y>.4?null:y
   }
   const lying=[...quay.moored,...berths.map(b=>({...b.boat,type:b.type}))].map(b=>({x:b.x,z:b.z,r:boats[b.type].length/2+1}))
-  const busy=[...lying,...['heli','boat'].flatMap(k=>mineOf(net.state,k)).map(v=>({x:v.x,z:v.z,r:craftBy[v.type].size||boats[v.type].length/2+3}))]
+  const busy=[...lying,...['heli','boat','yacht'].flatMap(k=>mineOf(net.state,k)).map(v=>({x:v.x,z:v.z,r:craftBy[v.type].kind==='yacht'?shipSize.length/2+6:craftBy[v.type].size||boats[v.type].length/2+3}))]
   return {known,water,ground:(x,z)=>town.height(x,z),clear,stand,deck:deckAt,busy}
+}
+// B2079: the water as a yacht needs it: the sea, never a lake or a river; no bridge, jetty, quay or ferry's way near.
+function offing(env){
+  const sea=(x,z)=>env.water(x,z)&&town.waterAt(x,z)==null,piers=Object.values(jetties).flat()
+  return {...env,sea,ways:(x,z,r)=>{
+    for(const q of new Set([[0,0],[r,0],[-r,0],[0,r],[0,-r]].map(([u,v])=>town.current(x+u,z+v))))for(const o of q?.ways||[])if(toLine(o.line,x,z,o.width/2+r)<o.width/2+r)return true
+    return piers.some(([a,b,c,d,w=2])=>toLine([[a,b],[c,d]],x,z,w/2+r)<w/2+r)||ferries.some(l=>toLine(l.route,x,z,r+30)<r+30)
+  }}
 }
 // Where something of this type is brought to the player: {x,y,z,a,d,way} or null.
 export function place(type,from=p,skip=''){
   const c=craftBy[type],env=ground();let q
   if(skip){const v=net.state['craft:'+skip];if(v)env.busy=env.busy.filter(b=>b.x!==v.x||b.z!==v.z)}
+  // B2079: aboard a yacht a helicopter comes onto its landing pad, if nothing stands there.
+  const ship=c.kind==='heli'&&from.deck&&ships.get(from.deck.id)
+  if(ship){
+    const full=mineOf(net.state,'heli').some(v=>v.id!==skip&&(v.on?.id===ship.id||v.owner!=null&&Math.hypot(v.x-ship.pose.x,v.z-ship.pose.z)<40)),on={id:ship.id,x:helipad.x,y:helipad.y,z:helipad.z,a:0}
+    if(!full&&ship.pose)return {...toWorld(ship.pose,on),on,d:Math.hypot(from.deck.x-on.x,from.deck.z-on.z),way:'ahtris'}
+  }
   if(c.kind==='heli'){
     const at=pads.filter(q=>town.current(q.x,q.z)?.built).filter(q=>{const s=net.state[q.key];return s&&Math.hypot(s.x-q.x,s.z-q.z)>12||s?.owner!=null&&net.players.some(o=>o.id===s.owner)})
     q=landingFor(from,c.size,env,{pads:at});if(q)q.y=env.ground(q.x,q.z)
+  }else if(c.kind==='yacht'){q=anchorage(from,offing(env));if(q)q.y=deckAt(q.x,q.z)
   }else{q=berthFor(from,type,env);if(q)q.y=deckAt(q.x,q.z)}
   return q&&{...q,way:bearing(from,q)}
 }
@@ -83,9 +101,11 @@ const middle=l=>({x:l.reduce((n,q)=>n+q[0]+q[2],0)/2/l.length,z:l.reduce((n,q)=>
 const named={vanasadam:'Vanasadama jahisadam',noblessner:'Noblessneri jahisadam',lennusadam:'Lennusadam',pirita:'Pirita jahisadam'}
 export const waters=[...Object.entries(jetties).filter(([k])=>named[k]).map(([k,l])=>({name:named[k],...middle(l)})),...landings.slice(0,2).map(l=>({name:l.name,x:l.step.x,z:l.step.z})),
   ...[['Stroomi rand',24.6800,59.4420],['Harku järv',24.6240,59.4130],['Emajõgi Tartus',26.7288,58.3790],['Pärnu jõgi',24.4960,58.3873],['Haapsalu Tagalaht',23.5290,58.9560],['Viljandi järv',25.6010,58.3590],['Tamula järv Võrus',27.0010,57.8420],['Pühajärv Otepääl',26.4630,58.0480],['Narva jõgi',28.2040,59.3790],['Kuressaare laht',22.4720,58.2440],['Peipsi Mustvees',26.9480,58.8470]].map(([name,...at])=>{const [x,z]=project(at);return {name,x,z}})]
+const seaside=/jahisadam|Lennusadam|Linnahall|Aegna|Stroomi/
 // The words when there is no place, and where to go: {text, to: {name,x,z}}.
 export function nowhere(type,from=p){
   if(craftBy[type].kind==='heli'){const to=nearestOf(from,pads);return {text:'Siin pole kopterile lagedat ja tasast kohta. Mine tänavalt väljaku, pargi või põllu äärde. Lähim plats: '+to.name+' · '+farText(to.d)+' '+bearing(from,to),to:{name:to.name,x:to.x,z:to.z}}}
+  if(craftBy[type].kind==='yacht'){const to=nearestOf(from,waters.filter(q=>seaside.test(q.name)));return {text:'Siin pole merd, kuhu jaht mahub. Mine mere äärde, seal tuuakse see lahele ankrusse. Lähim koht: '+to.name+' · '+farText(to.d)+' '+bearing(from,to),to}}
   const to=nearestOf(from,waters)
   return {text:'Siin lähedal pole vett, kuhu paat mahub. Lähim paadikoht: '+to.name+' · '+farText(to.d)+' '+bearing(from,to),to}
 }
@@ -120,7 +140,7 @@ onPrompt(171,()=>{
 onSetup(()=>shore({stand:(...at)=>(onShore??=ground()).stand(...at)}))
 // The solid things for stepping ashore, gathered again every other second while one sails near land.
 let onShore=null,since=0
-onFrame(227,()=>{if(!G.boat?.own){onShore=null;return seldom}if(G.elapsed-since>2){since=G.elapsed;onShore=null}})
+onFrame(227,()=>{if(!G.boat?.own&&!G.boat?.tender){onShore=null;return seldom}if(G.elapsed-since>2){since=G.elapsed;onShore=null}})
 
 // ---- One's own on the map: where each stands, or where it is being used.
 const marks=new Map()
@@ -130,9 +150,10 @@ onUi(458,()=>{
   for(const c of list){
     const v=net.state['craft:'+c.id];if(!v||v.wear>=3)continue
     let m=marks.get(c.id)
-    if(!m)marks.set(c.id,m={color:0x72f6ad,icon:craftBy[c.type].kind==='heli'?'H':'⛵',label:'Sinu '+craftBy[c.type].make})
+    if(!m)marks.set(c.id,m={color:0x72f6ad,icon:craftBy[c.type].kind==='heli'?'H':craftBy[c.type].kind==='yacht'?'⚓':'⛵',label:'Sinu '+craftBy[c.type].make})
     const by=v.owner!=null&&(v.owner===net.id?p:net.players.find(q=>q.id===v.owner&&(q.heli||q.boat)))
-    m.x=by?by.x:v.x;m.z=by?by.z:v.z
+    const at=ships.get(c.id)?.pose||v.on&&ships.get(v.on.id)?.pose||by||v
+    m.x=at.x;m.z=at.z
     if(!mapMarks.includes(m))mapMarks.push(m)
   }
 })

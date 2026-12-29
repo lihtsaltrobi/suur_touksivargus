@@ -17,6 +17,7 @@ export function topSpeed(s){
   // B2151: a plane as fast as its own rules let it dive, with room; a helicopter and a jetpack as before.
   if(s.heli){const q=hangars.find(o=>o.k===s.heli.k);return q?Math.max(70,fastest(q.spec)*1.1):70}
   if(s.boat)return 45
+  if(s.deck)return 34 // B2079: running about on a ship under way
   if(s.bus||s.seat)return 80
   if(skiing(s.ride))return 45
   if(onHorse(s.ride))return 20 // B1800: a gallop is 11.5

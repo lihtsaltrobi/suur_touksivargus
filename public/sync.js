@@ -59,8 +59,18 @@ const {actors}=G
 export {tracks}
 let frame=0
 // Where to draw another player this frame, or null to fall back to the newest packet.
+const aboard=new Map() // B2079: id → the place on the yacht drawn this frame, in the ship's own frame
 function smoothed(q){
   let k=tracks.get(q.id)
+  // B2079: on a yacht the track is of the place on the ship, and what is drawn is that place on the ship as it is drawn here.
+  const ship=G.onShip?.(q),on=ship?q.deck.id:''
+  if(k&&(k.deck||'')!==on){tracks.delete(q.id);k=null}
+  if(ship){
+    if(!k)tracks.set(q.id,k=Object.assign(track(),{deck:on}))
+    const d=q.deck;if(Number.isFinite(q.t))k.push({t:q.t,x:d.x,y:d.y,z:d.z,a:d.a},net.clock())
+    const l=k.list.length?k.draw(net.clock(),frame):d,at=ship.toWorld(ship.s,l)
+    aboard.set(q.id,l);return at
+  }
   if(!k)tracks.set(q.id,k=track())
   if(Number.isFinite(q.t)){
     if(Array.isArray(q.was))for(const [t,x,y,z,a] of q.was)k.push({t,x,y,z,a})
@@ -73,8 +83,8 @@ function smoothed(q){
 // drawn, not the newest packet, which is the buffer's 100-300 ms ahead.
 const poses=new Map()
 onFrame(290,dt=>{
-  frame=dt;poses.clear()
-  for(const q of w.others)poses.set(q.id,foresee(q.id,smoothed(q))) // B1996: foresee
+  frame=dt;poses.clear();aboard.clear()
+  for(const q of w.others){const at=smoothed(q);poses.set(q.id,aboard.has(q.id)?at:foresee(q.id,at))} // B1996: foresee
 })
 export const drawn=id=>poses.get(id)||null
 setBehind(()=>p.seat?.with&&!p.seat.roll&&remote.on&&tracks.get(p.seat.with)?.behind||0) // B1921
@@ -179,11 +189,15 @@ export function syncActors(dt){
     // B1151: the bank another player sends is followed over time, so it rolls in alike at any frame rate; the rider
     // hangs a little further into the bend than the frame.
     if(o.bike&&!skiing(q.ride)){o.bike.rotation.z=o.lean=q===p?q.lean||0:follow(o.lean,q.lean||0,dt);if(o.body)o.body.rotation.z=scooter(q.ride)?0:riderLean(q.ride,o.lean)}
-    const at=q===p?feet.pose(p):poses.has(q.id)?poses.get(q.id):smoothed(q),a=at?at.a:q.a
+    // B2079: aboard a yacht all that goes by how a figure moves is worked out in the ship's own frame, where the deck stands still; at the
+    // end of its turn the figure is put onto the ship.
+    const ship=q===p||aboard.has(q.id)?G.onShip?.(q):null,mine=q===p&&feet.pose(p)
+    const at=ship?q===p?ship.toShip(ship.s,mine.x,mine.y,mine.z,mine.a):aboard.get(q.id):q===p?mine:poses.has(q.id)?poses.get(q.id):smoothed(q),a=at?at.a:q.a
+    o.ship=ship?ship.s.a:0
     // B1096: a sharp turn about on foot is drawn over 0.2-0.3 s through the shorter side, for this player and others.
     const faced=turnAbout(o.turn??={},a,dt,o.pace||0,!q.ride&&!q.aim&&!q.seat&&!q.bus&&!q.bench&&!q.swimming&&!falling&&!w.game)
     o.rotation.y=falling&&Number.isFinite(q.fallAngle)?q.fallAngle:faced
-    if(q.bench&&!q.aim&&!q.moving&&!falling)o.rotation.y=q.bench // B1077: the back stays against the bench
+    if(q.bench&&!q.aim&&!q.moving&&!falling)o.rotation.y=q.bench // (aboard a yacht: in the ship's own frame) B1077: the back stays against the bench
     if(at)o.position.set(at.x,at.y,at.z)
     else o.position.lerp(new T.Vector3(q.x,q.y,q.z),q===p||distance(q,o.position)>50?1:toward(chaseRate,dt)) // B1052
     // B979: a bus rider stands in the same timetabled vehicle here, however late their snapshot is.
@@ -206,7 +220,7 @@ export function syncActors(dt){
       o.starN=stars
       if(stars)o.stars=sign(o,'★'.repeat(stars),0,starsAt+(o.lift||0),0,.3+stars*.2,.3,'#122c43','#ffd23f',true)
     }
-    if(o.tag&&q!==p){const k=nearTag(o.position.distanceTo(camera.position));sized(o.tag,k);sized(o.bar,k);sized(o.fame,k);sized(o.stars,k)}
+    if(o.tag&&q!==p){const e=ship&&poses.get(q.id)||o.position,c=camera.position,k=nearTag(Math.hypot(e.x-c.x,e.y-c.y,e.z-c.z));sized(o.tag,k);sized(o.bar,k);sized(o.fame,k);sized(o.stars,k)}
     if(q.ride&&q.room==='city'&&!skiing(q.ride)&&!onHorse(q.ride)){
       // B1996: off the ground its nose follows the way it flies. Another player's flight is seen from the height sent.
       const {x,y,z}=o.position,fly=o.fly??={pitch:NaN,up:false,y,climb:0}
@@ -299,6 +313,7 @@ export function syncActors(dt){
     slope.pose(o,q,q===p?null:at&&tracks.get(q.id)?.time)
     if(o.going)rideHorse(o,q,dt,q===p)
     drawWing(o,q) // B1510: the paraglider's canopy and the harness pose
+    if(ship){const g=ship.toWorld(ship.s,{x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y});o.position.set(g.x,g.y,g.z);o.rotation.y=g.a}
   }
   for(const id of tracks.keys())if(!online.has(id))tracks.delete(id)
   for(const [id,o] of actors)if(!online.has(id)){

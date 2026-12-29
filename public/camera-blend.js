@@ -28,7 +28,7 @@ function phoneGlide(up){
 }
 onFrame(595,dt=>{
   const key=mode({ride:p.ride||'',seat:p.seat?.type||'',passenger:!!G.passenger,first:firstPerson(),drone:copter.flying,
-    boat:!!G.boat,heli:!!G.heli,cabin:!!G.cabin,bino:!!G.bino,room:w.game?.manifest?.name||''})
+    boat:!!(G.boat||G.wheel),heli:!!G.heli,cabin:!!G.cabin,bino:!!G.bino,room:w.game?.manifest?.name||''})
   const phone=lent()
   const moved=Math.hypot(p.x-last.x,p.y-last.y,p.z-last.z),cuts=active()||filming() // B1135: the cinematic camera cuts
   if(started&&key!==last.key){

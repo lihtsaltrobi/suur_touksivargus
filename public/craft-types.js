@@ -18,5 +18,7 @@ export const rows=[
   {type:'rib',kind:'boat',make:'Kummipaat Hüljes',price:2200,line:'Kerge kummipaat, pöörab kohapeal.',paints:[0xf2a900,0xc8102e,0x8a8d91,0x1d1d1f]},
   {type:'kala',kind:'boat',make:'Kalapaat Räim',price:4800,line:'Aeglane, aga miski seda ei murra.',paints:[0xc0452f,0x0072ce,0x2e7d32,0xf5f5f7]},
   {type:'purje',kind:'boat',make:'Purjekas Tuulelind',price:7500,line:'Tuul on tasuta. R tõstab purjed.',paints:[0x2e6b57,0x0072ce,0xc8102e,0x1d1d1f]},
-  {type:'kaater',kind:'boat',make:'Kaater Nool',price:14500,line:'Aegnale veerand tunniga.',paints:[0xf5f5f7,0xc8102e,0x0072ce,0x1d1d1f]}
+  {type:'kaater',kind:'boat',make:'Kaater Nool',price:14500,line:'Aegnale veerand tunniga.',paints:[0xf5f5f7,0xc8102e,0x0072ce,0x1d1d1f]},
+  // B2079: a ship to live on and walk about on while it goes (yacht-rules.js).
+  {type:'merineitsi',kind:'yacht',make:'Jaht Merineitsi',price:450000,line:'52 meetrit merd, mullivann ja kopteriplats.',paints:[0xf5f5f7,0x1d2b44,0x7d1f2b,0x2b3038]}
 ]

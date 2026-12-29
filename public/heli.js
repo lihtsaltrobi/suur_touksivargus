@@ -49,6 +49,7 @@ const state=(q=own)=>{const s=net.state[q.key];if(q.mine)return resting(q,s||q.l
 // B2069: one of somebody's own stands on the ground or the roof this page has there: whoever left it may not have had the heights
 // of the ground yet. Looked up twice a second, near by only.
 function resting(q,s){
+  if(s.on&&s.owner==null){const at=G.yachtAt?.(s.on);if(at)return {...s,...at}} // B2079: it stands on a yacht, wherever that is
   if(s.owner!=null||distance(s)>400)return s
   if(q.rest?.of!==s||G.elapsed-q.rest.t>.5)q.rest={of:s,t:G.elapsed,s:{...s,y:ground(s.x,s.z,s.y)}}
   return q.rest.s
@@ -58,9 +59,10 @@ const taken=(s,q)=>s.owner!=null&&(s.owner===net.id?!!h&&own===q:net.players.som
 function ground(x,z,from=h.y){
   let y=floor(x,z)
   for(const b of G.walls)if(inside(b,x,z,0)&&!(b.base>from+.5)){const top=roof(b,x,z);if(top<=from+.5)y=Math.max(y,top)}
+  const deck=G.yachtFloor?.(x,z,from);if(deck!=null)y=Math.max(y,deck) // B2079
   return y
 }
-const blocked=(x,y,z)=>G.walls.some(b=>!(b.base>y+3)&&b.h>y+.4&&inside(b,x,z,2.2)&&roof(b,x,z)>y+.4)
+const blocked=(x,y,z)=>G.yachtHit?.(x,y,z,2.2)||G.walls.some(b=>!(b.base>y+3)&&b.h>y+.4&&inside(b,x,z,2.2)&&roof(b,x,z)>y+.4)
 function share(){
   Object.assign(p,{x:h.x,y:h.y,z:h.z,a:h.a})
   const {p:pitch,r}=tilt(h)
@@ -81,6 +83,7 @@ function board(q=stands[0]){
 // B2069: the entry of one of one's own as it is left: a wreck lies on the ground under it.
 function wayOf(at,crash){
   const {owner,...s}=net.state[own.key]||own.look,round=n=>Math.round(n*100)/100
+  delete s.on;const on=!crash&&G.yachtPlace?.(at.x,at.y,at.z,at.a);if(on)s.on=on // B2079: left on a yacht, it goes with it
   return {...s,x:round(at.x),y:round(crash?ground(at.x,at.z,at.y):at.y),z:round(at.z),a:round(at.a),...crash&&{wear:3}}
 }
 // Leave the craft: on the ground beside it, or thrown out of a wreck.

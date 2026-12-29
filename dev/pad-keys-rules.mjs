@@ -48,7 +48,7 @@ export function read(list=files()){
 // the phone, where the focus and ✕ do the choosing; '-' and a reason: nothing for a controller to do there.
 const walk='foot',any='foot drive horse seat'
 export const where={
-  'atm-rules.js':'window','boats.js':{'*':'boat',Digit8:'foot',KeyB:'boat'},'bugs.js':{F2:any,Escape:'veil'},
+  'atm-rules.js':'window','boats.js':{'*':'boat',Digit8:'foot',KeyB:'boat'},'yacht.js':'boat','yacht-play.js':{'*':'boat',Digit8:'foot'},'bugs.js':{F2:any,Escape:'veil'},
   'burglary.js':'lockpick','busride.js':'seat','buswalk.js':'seat','care.js':walk,'chat.js':{Enter:any+' rooms',Escape:'write'},'chores.js':walk,
   'city-fishing.js':walk,'city-run.js':walk,'coach.js':'seat','codriver.js':'drive','conductor.js':{'*':'-any of them does the same',KeyE:'seat',Space:'seat'},
   'crew.js':'write','cruise.js':'drive','cuffs.js':walk,'cutscene-rules.js':'scene','cutscene.js':'scene','farm-machines.js':'drive',

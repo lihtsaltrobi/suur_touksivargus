@@ -27,7 +27,7 @@ const swipe={sum:0,at:-9,ready:0}
 let marker=null
 const v=new T.Vector3()
 // On foot in the city or a game, standing, not flying the drone.
-const able=()=>!p.ride&&!p.seat&&!G.passenger&&!G.heli&&!G.boat&&!copter.flying&&!down()&&!G.rescue&&!p.carry&&!w.game?.manifest.peaceful
+const able=()=>!p.ride&&!p.seat&&!G.passenger&&!G.heli&&!G.boat&&!G.wheel&&!copter.flying&&!down()&&!G.rescue&&!p.carry&&!w.game?.manifest.peaceful
 const fists=()=>!!w.fists&&!w.game
 const reach=()=>reachOf(gun().range,fists())
 // The candidates as the rules see them: where each is, how far off the crosshair and how far away; seen only for the

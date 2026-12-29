@@ -19,7 +19,7 @@ export const key='Quote'
 let spot=null // the face, t along it, peek
 let lastWhy=null,count=0,edge=0,checked=0
 // On foot in the city, standing.
-const able=()=>!w.game&&!p.ride&&!p.seat&&!G.passenger&&!G.heli&&!G.boat&&!copter.flying&&!down()&&!G.rescue&&!p.carry&&!p.swimming&&!p.climb
+const able=()=>!w.game&&!p.ride&&!p.seat&&!G.passenger&&!G.heli&&!G.boat&&!G.wheel&&!copter.flying&&!down()&&!G.rescue&&!p.carry&&!p.swimming&&!p.climb
 // What can be cover round x,z: the walls (lines of buildings and boxes), the props, the parked and standing vehicles.
 function around(x,z){
   const boxes=[],lines=[],r=rule.reach+1

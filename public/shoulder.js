@@ -26,7 +26,7 @@ export function nearby(walls,x,z,r){
 export function measureRoom(p,yaw,reach,height,walls,side=1){
   const x=Math.cos(yaw)*side,z=-Math.sin(yaw)*side
   for(let u=.08;u<reach;u+=.08){
-    if(walls.some(b=>b.h>height&&inside(b,p.x+x*u,p.z+z*u,.16)))return u-.08
+    if(walls.some(b=>b.h>height&&!(b.ship&&b.base>height)&&inside(b,p.x+x*u,p.z+z*u,.16)))return u-.08
   }
   return reach
 }

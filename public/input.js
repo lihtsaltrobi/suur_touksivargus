@@ -46,11 +46,11 @@ export function look(dx,dy,source='mouse'){
   const slow=1-(1-zoomed.look*sightFov()/zoomed.fov)*G.zoom
   dx*=slow;dy*=slow
   // B1164: locked on, a flick switches the target and a hard lock keeps the sideways turn; no aim assist on top.
-  if(lockedOn()&&!(p.ride||p.seat||G.heli||G.boat||G.passenger))dx=lockLook(dx)
+  if(lockedOn()&&!(p.ride||p.seat||G.heli||G.boat||G.wheel||G.passenger))dx=lockLook(dx)
   else if(source!=='mouse'){const k=lookAssist(dx,.005);dy*=dx?Math.min(1,Math.abs(k/dx)):1;dx=k}
   if(G.bino){dx*=.2;dy*=.2} // B889: a steady hand through the binoculars
   // B943, B1380: passengers and drivers look the whole way round.
-  if(p.ride||p.seat||G.heli||G.boat||G.passenger){G.vehicleLook=turn(G.vehicleLook,-dx*.005);G.lookedAt=G.elapsed}
+  if(p.ride||p.seat||G.heli||G.boat||G.wheel||G.passenger){G.vehicleLook=turn(G.vehicleLook,-dx*.005);G.lookedAt=G.elapsed}
   else p.a-=dx*.005
   G.pitch=tiltTo(G.pitch+dy*.004)
 }
@@ -173,7 +173,7 @@ function stickKey(code,on){
 // B1574: the situation the touch buttons follow (touch-rules.js decides which show).
 export function touchState(){
   const city=!w.game,foot=!p.ride&&!p.seat&&!G.passenger&&!cab.riding,fists=!!w.fists&&city
-  const mode=copter.flying?'drone':G.heli?'craft':G.boat?'boat':skiing(p.ride)?'ski':p.ride?'drive':foot?'foot':'seat'
+  const mode=copter.flying?'drone':G.heli?'craft':G.boat||G.wheel?'boat':skiing(p.ride)?'ski':p.ride?'drive':foot?'foot':'seat'
   // Only something to do here shows the yellow button; the street's general list is ☰ → Tegevused.
   const prompt=actionHint()
   return {mode,room:w.game?p.room:'',court:city&&G.courtKeys||null,fists,aiming:G.aimHeld,

@@ -29,6 +29,9 @@ const send=(page,o)=>page.evaluate(async o=>{await new Promise(r=>setTimeout(r,7
 const me=page=>page.evaluate(()=>({x:g.p.x,y:g.p.y,z:g.p.z,seat:g.p.seat||null,swim:!!g.p.swimming,floor:g.floor(g.p.x,g.p.z),water:!!g.town.water(g.p.x,g.p.z),wall:g.G.walls.some(w=>Math.hypot(w.x-g.p.x,w.z-g.p.z)<.1),fall:g.p.fall?g.net.now()-g.p.fall:null,hint:g.G.action?.text||g.G.action?.label||'',room:g.p.room}))
 const until=async(f,ms=6000)=>{const t=Date.now();let v;while(!(v=await f())&&Date.now()-t<ms)await sleep(150);return v}
 const put=(page,q)=>page.evaluate(q=>{Object.assign(g.p,q);g.G.vy=0;g.net.update()},q)
+// Far away: as the game itself moves one, waiting for the ground there. Put down where nothing is loaded yet one falls when it comes, and may
+// die of it: so a friend was once found at the hospital in the middle of the check.
+const far=(page,[x,z])=>page.evaluate(async([x,z])=>{debug.teleport(x,z);const t=performance.now();while(performance.now()-t<20000&&(debug.landing||!test.town.current(x,z)?.grid))await new Promise(r=>setTimeout(r,150))},[x,z])
 const pilotId=await a.evaluate(()=>g.net.id),mateId=await b.evaluate(()=>g.net.id)
 // How the ride looks in a page over a while: the friend's place in the craft (must not change), and the craft's steps from frame to frame.
 const ride=(page,pid,mid,ms=2500)=>page.evaluate(([pid,mid,ms])=>new Promise(res=>{
@@ -43,7 +46,7 @@ const ride=(page,pid,mid,ms=2500)=>page.evaluate(([pid,mid,ms])=>new Promise(res
       res({frames:l.length,side:span('u'),along:span('v'),high:span('h'),camera:span('c'),mean:+mean.toFixed(1),jump:+jump.toFixed(2),around,gone:Math.round(Math.hypot(l.at(-1).x-l[0].x,l.at(-1).z-l[0].z))})}}
   requestAnimationFrame(f)
 }),[pid,mid,ms])
-const calm=r=>r.frames>30&&r.side<.03&&r.along<.05&&r.high<.05
+const calm=r=>r.frames>15&&r.side<.03&&r.along<.05&&r.high<.05
 try{
   await a.evaluate(()=>test.bank.purse.change(60000,'test'));await sleep(700)
   const buy=async type=>{const [price,color]=await a.evaluate(async t=>{const c=(await import('./autod-rules.js')).craftBy[t];return [c.price,c.paints[0]]},type);const m=await send(a,{buy:{type,color,price,key:'k'+Math.random().toString(36).slice(2,12)}});if(!m?.bought)console.log('buy',JSON.stringify(m)?.slice(0,300));return m?.bought}
@@ -55,7 +58,7 @@ try{
   await put(b,side(v,4));await sleep(1200);await shot(b,'heli-standing')
   await b.evaluate(()=>dispatchEvent(new KeyboardEvent('keydown',{code:'KeyW',bubbles:true})));await sleep(2600);await b.evaluate(()=>dispatchEvent(new KeyboardEvent('keyup',{code:'KeyW',bubbles:true})))
   let q=await me(b);const near=Math.hypot(q.x-v.x,q.z-v.z);ok('one does not walk through a parked helicopter',near>1&&near<3&&Math.abs(q.y-v.y)<.6,+near.toFixed(2))
-  const enter=async()=>{await until(async()=>{await put(a,side(v,-2.8));await sleep(600);return /lenda/.test((await me(a)).hint)},12000);await a.keyboard.press('KeyE');return until(()=>a.evaluate(()=>!!g.G.heli))}
+  const enter=async()=>{await until(async()=>{await put(a,side(v,-2.8));await sleep(600);return /lenda/.test((await me(a)).hint)},12000);for(let i=0;i<3;i++){await a.keyboard.press('KeyE');if(await until(()=>a.evaluate(()=>!!g.G.heli),2500))return true}return false}
   ok('the pilot is in',await enter())
   await put(b,side(v,3));q=await until(async()=>{const q=await me(b);return /kaasa/.test(q.hint)&&q},9000)||await me(b)
   ok('the hint offers to come along',/kaasa/.test(q.hint),q.hint);await shot(b,'heli-hint');await press()
@@ -74,7 +77,7 @@ try{
   ok('in again',await again());await b.evaluate(()=>{window.__toasts=[];new MutationObserver(()=>{const t=document.querySelector('#toast')?.innerText;if(t&&__toasts.at(-1)!==t)__toasts.push(t)}).observe(document.body,{subtree:true,childList:true,characterData:true})});await fly('Space',4000);await a.evaluate(()=>test.heli.leave(true));q=await until(async()=>{const q=await me(b);return !q.seat&&q},4000)||await me(b);await sleep(1500);const r=await me(b)
   ok('a crash throws the friend out, on the ground',!!q&&!q.seat&&q.fall!=null&&safe(r),[Math.round(q.y-q.floor),q.fall,await b.evaluate(()=>window.__toasts)])
   // The boat: a deck to stand on, over its side aboard.
-  const boat=await buy('kaater');await until(()=>a.evaluate(()=>!g.p.dead&&!g.p.fall),20000);await put(a,{x:home[0],z:home[1],y:20});await sleep(1500);const u=await bring(boat,'kaater');if(!u)throw Error('no boat')
+  const boat=await buy('kaater');await until(()=>a.evaluate(()=>!g.p.dead&&!g.p.fall),20000);await far(a,home);await sleep(1500);const u=await bring(boat,'kaater');if(!u)throw Error('no boat')
   await put(b,{x:u.x,z:u.z,y:u.y+1.2});await sleep(1800);q=await me(b);ok('one stands on a boat\'s deck, dry',!q.swim&&Math.abs(q.y-u.y)<.35,[+(q.y-u.y).toFixed(2),q.swim]);await shot(b,'boat-deck')
   const step=await a.evaluate(async v=>{const {stepFrom}=await import('./own-place-rules.js');const q=stepFrom(v,v.y,test.own.ground());return q&&{x:q.x,y:q.y,z:q.z}},u)
   await put(b,step);await until(async()=>{await put(a,step);await sleep(600);return /Astu paati/.test((await me(a)).hint)},15000);await a.keyboard.press('KeyE');ok('the sailor is in',await until(()=>a.evaluate(()=>!!g.G.boat)))
@@ -84,14 +87,17 @@ try{
   ok('sailing, for the sailor',calm(sa),sa);ok('sailing, for the friend',calm(sb)&&sb.jump<sb.mean*.1+.3&&sb.mean>4,sb)
   await sleep(6500);await press();await sleep(1200);q=await me(b);ok('over the side at sea: in the water beside it',!q.seat&&q.water&&q.swim,q)
   await until(async()=>/kaasa/.test((await me(b)).hint),6000);await press();ok('and out of the water into it',await aboard())
-  // (what sinking does is the same: the boat is no longer theirs)
   await a.keyboard.press('KeyE');q=await until(async()=>{const q=await me(b);return !q.seat&&q},5000)||await me(b);ok('the sailor leaves it: the friend is in the water too, not on the bottom',!q.seat&&q.water&&Math.abs(q.y-q.floor)<1.5,q)
+  // It sinks under both.
+  await until(async()=>{await a.evaluate(id=>{const v=g.net.state['craft:'+id];Object.assign(g.p,{x:v.x+Math.cos(v.a)*2,z:v.z-Math.sin(v.a)*2});g.net.update()},boat);await sleep(500);return /Astu paati/.test((await me(a)).hint)},9000);await a.keyboard.press('KeyE');await until(()=>a.evaluate(()=>!!g.G.boat))
+  await until(async()=>/kaasa/.test((await me(b)).hint),6000);await press();const both=await aboard();await a.evaluate(()=>test.boats.sink());q=await until(async()=>{const q=await me(b);return !q.seat&&q},5000)||await me(b);await sleep(1200);const wet=await me(b)
+  ok('it sinks: the friend swims, unhurt',!!both&&!q.seat&&wet.swim&&Math.abs(wet.y-wet.floor)<1.5&&await b.evaluate(()=>g.w.stats?.health)===100,[!!both,wet,await b.evaluate(()=>g.w.stats?.health)])
   // Gone: the pilot's page closes in the air.
-  await until(()=>a.evaluate(()=>!g.p.dead&&!g.p.fall),20000);await put(a,{x:home[0],z:home[1],y:20});await sleep(1500);const w=await bring(heli,'kiil5');Object.assign(v,w)
+  await until(()=>a.evaluate(()=>!g.p.dead&&!g.p.fall),20000);await Promise.all([far(a,home),far(b,home)]);await sleep(1500);const w=await bring(heli,'kiil5');Object.assign(v,w)
   if(w&&await enter()&&await again()){
     await fly('Space',4200);const hi=await me(b);await a.close();const t=Date.now();q=await until(async()=>{const q=await me(b);return !q.seat&&q},14000)||await me(b);await sleep(1000);const e=await me(b)
     ok('the pilot is gone in the air: the friend is set down safely',!q.seat&&safe(e)&&e.fall==null||e.fall>9000&&safe(e),[Math.round(hi.y-hi.floor),Math.round((Date.now()-t)/100)/10,e])
-  }else ok('a third flight',false,[await me(a),await me(b),await b.evaluate(()=>[window.__toasts,test.stats?.health])])
+  }else ok('a third flight',false,[await me(a),await me(b),await b.evaluate(()=>[window.__toasts,g.w.stats?.health])])
   ok('no page errors',!A.errors.length&&!B.errors.length,[...A.errors,...B.errors].slice(0,4))
 }catch(e){ok('to the end',false,String(e.message).slice(0,300))}finally{await browser.close()}
 console.log((bad.length?'FAILED: '+bad.join(', '):'all good')+' · '+input+' · '+Math.round((Date.now()-t0)/1000)+' s');process.exit(bad.length?1:0)

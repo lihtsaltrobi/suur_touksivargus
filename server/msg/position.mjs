@@ -16,6 +16,8 @@ import {onHorse,top as horseTop} from '../../public/riding-rules.js'
 import {validColor,playerName,validRep,petOf,droneOf,validBus,standOf} from '../state.mjs'
 import {transitLines} from '../geo.mjs'
 import {seatOf} from '../../public/seats.js'
+import {isOwn} from '../../public/own-id-rules.js'
+import {validDeck,validShip} from '../../public/yacht-rules.js'
 import {validKey} from '../../public/seatkeep-rules.js'
 import {shops} from '../../public/shop-rules.js'
 import {hitchOf} from '../../public/hitch-rules.js'
@@ -57,6 +59,15 @@ export function park(w,p){
   p.roll=undefined
 }
 
+// B2079: a ship is where its captain says, no faster than it goes; only the one who has it in the city's state.
+function shipOf(w,p,room,o,now){
+  const q=room==='city'?validShip(o,now):undefined
+  if(!q||w.room('city').values['craft:'+q.id]?.owner!==p.id)return undefined
+  const was=p.yacht?.id===q.id?p.yacht:null
+  if(was&&Math.hypot(q.x-was.x,q.z-was.z)>12*Math.max(0,q.t-was.t)/1000+8)return was
+  return q
+}
+
 export const presence={
   // B916: clock sync for snapshot stamps.
   ping(m,{s,now,w}){if(Number.isFinite(m.ping))w.send(s,{pong:m.ping,time:now})},
@@ -72,7 +83,7 @@ export const presence={
     if(r!==p.room&&venue?.kind==='peidik'&&!mayEnter(w,p,r))return true // B1740: a hideout's own room is its members'
     // B1369: a jump the server does not grant keeps the last accepted room and spot for now.
     const go=typeof ride==='string'&&(Object.hasOwn(vehicles,ride)||skiing(ride)||onHorse(ride))?ride:''
-    const next={room:r,x,z,ride:go,seat:!!seatOf(m.pos),bus:validBus(m.pos.bus),heli:validHeli(m.pos.heli),boat:!!validBoat(m.pos.boat)}
+    const next={room:r,x,z,ride:go,seat:!!seatOf(m.pos),bus:validBus(m.pos.bus),heli:validHeli(m.pos.heli),boat:!!validBoat(m.pos.boat),deck:!!validDeck(m.pos.deck)}
     if(w.leaps.step(c.leap??={},p,next,now,p.venue)==='held')({room:r,x,y,z}=p)
     const was=p.room
     if(was!==r)leaveDiamond(w,p)
@@ -108,6 +119,9 @@ export const presence={
       // Passengers read the driver's speed before boarding; a passenger names the driver and seat.
       speed:ride&&Number.isFinite(m.pos.speed)?Math.max(-40,Math.min(onHorse(ride)?horseTop:40,m.pos.speed)):undefined,
       seat:ride?undefined:seatOf(m.pos)||undefined,
+      tender:r==='city'&&m.pos.boat==='rib'&&isOwn(m.pos.tender)&&m.pos.tender.length<60?m.pos.tender:undefined, // B2079: a yacht's own boat
+      deck:r==='city'&&!ride?validDeck(m.pos.deck):undefined, // B2079: where on a yacht (yacht-rules.js)
+      yacht:shipOf(w,p,r,m.pos.yacht,now), // B2079: the ship this player steers
       rideKey:ride||m.pos.roll||m.pos.heli||m.pos.boat?validKey(m.pos.rideKey):undefined, // B1604, B1809 (jumped out, the car rolls on with them): passengers find this driver again by it after a reconnect
       // B905: the hitchhiker the driver picked up, drawn in that seat for everyone.
       hitch:ride?hitchOf({ride,hitch:m.pos.hitch}):undefined,

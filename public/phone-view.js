@@ -65,7 +65,7 @@ const heading=()=>{const e=camera.matrixWorld.elements;return [Math.atan2(e[8],e
 let was=null
 // B1958: through one's own eyes while the phone is in the hand; before the camera is placed (view.js 500).
 onFrame(499,()=>throughEyes(eyesUp({open:box.open,tilted:up&&!!at,app:phoneApp.app,down:fallen()||!!G.rescue,caught:!!G.pinned,hanging:!!(p.climb||p.hang),
-  film:film(),aboard:aboard(),craft:!!(G.heli||G.boat||G.cabin),drone:copter.flying,bino:!!G.bino})))
+  film:film(),aboard:aboard(),craft:!!(G.heli||G.boat||G.wheel||G.cabin),drone:copter.flying,bino:!!G.bino})))
 const raise=onFrame(597,dt=>{ // after the camera has its last word
   if(!up&&!t){was=null;return seldom}
   if(up&&ride!==driving()){ride=driving();place()}

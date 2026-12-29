@@ -21,14 +21,16 @@ export function autodStore(path=':memory:',money){
     // page's name for one purchase, so a purchase said twice is made once.
     `CREATE TABLE IF NOT EXISTS autod_craft(id TEXT PRIMARY KEY, who TEXT NOT NULL, type TEXT NOT NULL, color INTEGER NOT NULL, price INTEGER NOT NULL, made INTEGER NOT NULL, buy TEXT, x REAL, y REAL, z REAL, a REAL);
     CREATE INDEX IF NOT EXISTS autod_craft_who ON autod_craft(who)`,
-    db=>{if(!hasColumn(db,'autod','buy'))db.exec('ALTER TABLE autod ADD COLUMN buy TEXT')}])
+    db=>{if(!hasColumn(db,'autod','buy'))db.exec('ALTER TABLE autod ADD COLUMN buy TEXT')},
+    // B2079: the place on a yacht a helicopter stands at (JSON {id,x,y,z,a}); x, y, z, a stay where in the world that was.
+    db=>{if(!hasColumn(db,'autod_craft','ship'))db.exec('ALTER TABLE autod_craft ADD COLUMN ship TEXT')}])
   const mine=db.prepare('SELECT id,type,color,price,made,bay FROM autod WHERE who=? ORDER BY made')
   const one=db.prepare('SELECT id,who,type,color,price,bay FROM autod WHERE id=?')
   const count=db.prepare('SELECT COUNT(*) n FROM autod WHERE who=?')
   const drop=db.prepare('DELETE FROM autod WHERE id=?')
-  const crafts=db.prepare('SELECT id,type,color,price,made,x,y,z,a FROM autod_craft WHERE who=? ORDER BY made'),craft=db.prepare('SELECT * FROM autod_craft WHERE id=?')
+  const crafts=db.prepare('SELECT id,type,color,price,made,x,y,z,a,ship FROM autod_craft WHERE who=? ORDER BY made'),craft=db.prepare('SELECT * FROM autod_craft WHERE id=?')
   const crew=db.prepare('SELECT COUNT(*) n FROM autod_craft WHERE who=?'),dropCraft=db.prepare('DELETE FROM autod_craft WHERE id=?')
-  const placed=db.prepare('UPDATE autod_craft SET x=?,y=?,z=?,a=? WHERE id=?')
+  const placed=db.prepare('UPDATE autod_craft SET x=?,y=?,z=?,a=?,ship=? WHERE id=?')
   const adds=['autod','autod_craft'].map(t=>db.prepare('INSERT INTO '+t+'(id,who,type,color,price,made,buy) VALUES (?,?,?,?,?,?,?)'))
   const bought=['autod','autod_craft'].map(t=>db.prepare('SELECT id FROM '+t+' WHERE who=? AND buy=?'))
   const setBay=db.prepare('UPDATE autod SET bay=? WHERE id=?')
@@ -44,7 +46,7 @@ export function autodStore(path=':memory:',money){
     crafts:who=>who?crafts.all(who):[],
     craft:id=>typeof id==='string'?craft.get(id)||null:null,
     // Where one of them was left (null: it is a wreck and stands nowhere until it is brought).
-    place(id,at){placed.run(at?.x??null,at?.y??null,at?.z??null,at?.a??null,id)},
+    place(id,at){placed.run(at?.x??null,at?.y??null,at?.z??null,at?.a??null,at?.on?JSON.stringify(at.on):null,id)},
     // Returns {error} or {car, money: the purse state}. B2069: seen: the price the player saw, refused when it is another; key: the
     // page's own name for this purchase, the same one again buys nothing.
     buy(who,type,color,now,card=false,{seen,key}={}){

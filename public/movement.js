@@ -153,13 +153,14 @@ export function move(dt){
     delete p.jump;delete p.landed
   }
   p.climb=false
-  if(G.heli||G.boat){p.moving=false;return} // B933 heli.js flies, B889 boats.js sails the player
+  if(G.heli||G.boat||G.wheel){p.moving=false;return} // B933 heli.js flies, B889 boats.js sails the player
   if(!w.game)contacts()
   else{G.push=null;reactions.clear()}
   // B1085: a passenger put back in their seat after a reload rides on; the vehicle sits on the ground.
-  if(down()||G.rescue||G.pinned||G.busyHands||p.seat||!G.passenger&&holding(town,p)){p.moving=false;if(hanging)release();return}
+  if(down()||G.rescue||G.pinned||G.busyHands||p.seat||!G.passenger&&!p.deck&&holding(town,p)){p.moving=false;if(hanging)release();return}
   if(G.passenger)return carry(G.passenger,dt)
-  const spot=checkLanding(town,p,dry=>freeLanding(p,town,G.solids,G.props,vehicleSolids,dry))
+  const spot=!p.deck&&checkLanding( // B2079: a deck needs no ground under it
+    town,p,dry=>freeLanding(p,town,G.solids,G.props,vehicleSolids,dry))
   if(spot){
     Object.assign(p,spot)
     G.vy=G.air=G.kick=0;G.grounded=true;G.wall=null
@@ -168,7 +169,7 @@ export function move(dt){
   }
   // B1493: held where they are while the loading screen is up (loading.js); a landing above still moves them.
   // Ground coming in under a player warped onto the flat lifts them onto it, as walking would.
-  if(loading()){p.moving=false;p.y=Math.max(p.y,floor(p.x,p.z));G.vy=0;return}
+  if(loading()&&!p.deck){p.moving=false;p.y=Math.max(p.y,floor(p.x,p.z));G.vy=0;return}
   delete p.fallAngle;delete p.bail
   const shut=ui.still&&!phoneApp?.walks // B1799: with the phone in the hand one goes on walking (phone-view.js); B1967: while asked something too
   const key=k=>!shut&&keys.has(k)?1:0
@@ -278,7 +279,7 @@ function tryVault(){
   const boxes=[]
   for(const b of nearby(G.walls,p.x,p.z,4))if(!b.line&&!b.key&&!b.roofAt)boxes.push(b)
   for(const b of G.props||[])if(Math.abs(b.x-p.x)<5&&Math.abs(b.z-p.z)<5)boxes.push(b)
-  for(const b of vehicleSolids())boxes.push(b)
+  for(const b of vehicleSolids())if(!b.ship)boxes.push(b) // B2079: a yacht goes on under a leap
   const hit=aheadOf(boxes,p.x,p.z,p.y,p.a),go=motion(track,G.elapsed,p.a)
   let landing=null,to=null
   if(hit){
@@ -321,7 +322,7 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
   // along a diagonal facade. Let go of W once attached to the wall.
   if(!w.game&&!p.ride&&G.kick===0&&ahead>=0&&!across&&over===Infinity){
     // B1527: Space held walking into a car pulls the player up onto its roof, bonnet or boot.
-    const ledged=jump&&!p.carry&&G.vy>-3&&ledge(cars,p.x,p.z,p.y,p.a)
+    const ledged=jump&&!p.carry&&G.vy>-3&&ledge(cars.filter(b=>!b.ship),p.x,p.z,p.y,p.a)
     if(ledged)return climb(ledged,ledged.y,ledged.b)
     const x=p.x-.75*sin,z=p.z-.75*cos
     G.wall=walls.find(b=>!b.key&&b.h>p.y-.05&&inside(b,x,z,.05)&&!inside(b,p.x,p.z,0))
@@ -352,7 +353,7 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
   way.walls=walls;way.cars=cars;way.y=p.y;way.wall=null
   slideAlong(p,l*cos-f*sin,-l*sin-f*cos,inWay,normalAt)
   if(way.wall)G.wall=way.wall
-  let y=floor(p.x,p.z,probe())+.09
+  let y=(p.deck&&!p.ride?-1e3:floor(p.x,p.z,probe()))+.09 // B2079: on a deck the sea's bed does not count
   for(const b of walls)if((b.roofAt||b.h<=p.y+.32)&&inside(b,p.x,p.z)){
     const top=roof(b,p.x,p.z)
     if(top<=p.y+.32)y=Math.max(y,top)
@@ -456,7 +457,7 @@ function flyOn(dt){
 function settle(cars){
   if(G.grounded){
     drift=null
-    if(!under){aboard=null;return}
+    if(!under||under.ship){aboard=null;return} // B2079: yacht.js carries those aboard
     if(!aboard||!same(under,aboard))aboard={ref:under.ref,slot:under.slot,vx:0,vz:0,fast:0}
     aboard.pose=pose(under);aboard.t=wall()
     return
@@ -522,7 +523,7 @@ function unstick(cars){
   let walls
   const free=(x,z)=>!town.water(x,z)&&!(walls||=nearby(G.walls,p.x,p.z,12)).some(b=>b.h>p.y+.32&&inside(b,x,z,.32)&&roof(b,x,z)>p.y+.32)&&
     !G.props.some(b=>b.h>p.y+.32&&inside(b,x,z,.32))
-  const out=pushOut(p.x,p.z,p.y,cars,free)
+  const out=pushOut(p.x,p.z,p.y,cars.filter(b=>!b.ship),free)
   if(!out)return
   p.x=out.x;p.z=out.z
   const y=floor(p.x,p.z,p.y)+.09

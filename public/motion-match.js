@@ -14,7 +14,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x))
 // clock: the figure's walk clock ({clock}, footfall.js); track: another player's snapshots, or null for the player.
 export function match(o,q,clock,track,dt){
   const m=o.match??=Object.assign(fresh(),{at:-1,x:0,z:0,a:0,vx:0,vz:0,rate:0,idle:0,stuck:0,view:0})
-  const {x,z}=o.position,a=o.rotation.y,view=track?0:p.a
+  const {x,z}=o.position,a=o.rotation.y,ship=o.ship||0,view=track?0:p.a-ship
   if(!(dt>0)&&m.on){lay(o,q,m);return m}
   const gap=len(x-m.x,z-m.z)
   if(!m.on||G.elapsed-m.at>stale||gap>2.5){m.on=false;m.vx=m.vz=m.rate=0;m.x=x;m.z=z;m.a=a;m.view=view;m.held.fill(0);m.w.fill(0);m.off.fill(0);m.vel.fill(0);m.push?.fill(0)}
@@ -36,7 +36,7 @@ export function match(o,q,clock,track,dt){
   i.hold=!carried&&(own?G.grounded!==false:!q.jump)
   if(carried)i.vf=i.vr=0
   else if(own){
-    const v=G.footVel&&G.elapsed-G.footVel.at<stale?G.footVel.v:null,want=G.footWant,off=arc(a,p.a),asked=v&&want&&G.elapsed-want.at<stale
+    const v=G.footVel&&G.elapsed-G.footVel.at<stale?G.footVel.v:null,want=G.footWant,off=arc(a,p.a-ship),asked=v&&want&&G.elapsed-want.at<stale
     // Pushing against a wall is standing.
     m.stuck=asked&&len(want.f,want.l)>.5&&pace<.35?m.stuck+dt:0
     const on=m.stuck<.12

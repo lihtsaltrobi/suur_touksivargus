@@ -1,0 +1,162 @@
+// B2079: life aboard the yacht (yacht.js, yacht-rules.js): who may come, climbing aboard out of the water or a boat, the wheel, places to
+// sit (the hot tub, the sofas, the bar, the beds), the bar and the rubber boat at the side. Who may be aboard is the server's to say
+// (server/msg/yacht.mjs): the owner, whom they asked, and everybody while they are aboard themselves.
+import {toShip,toWorld,helm,gangway,tender,bar,seats,seatWords,besideHull,floorAt,level} from './yacht-rules.js'
+import {ships,near,take,stand,letGo,sailing,put} from './yacht.js'
+import {craftKey} from './autod-rules.js'
+import {garage as shared} from './garage-state.js'
+import {boatModel,embarkTender,aboardFrom} from './boats.js'
+import {boats,ride,surface} from './boat-rules.js'
+import {heading} from './bench-rules.js'
+import {ready} from './vessel-model.js'
+import {toast} from './hud.js'
+import * as sound from './sound.js'
+import {G,onFrame,onUi,onKey,onPrompt,onSetup,ask,testApi,p,w,net,camera,down,phoneApp,seldom} from './game.js'
+
+const mine=id=>!!shared.view()?.crafts?.some(c=>c.id===id)
+const send=o=>net.online?net.send({yacht:o}):toast('Ühendus puudub')
+const onDeck=()=>p.deck&&ships.get(p.deck.id)||null
+const afoot=()=>!w.game&&p.room==='city'&&!p.ride&&!p.seat&&!p.carry&&!down()&&!G.heli&&!G.passenger&&!G.rescue
+
+// ---- Invitations. asks: those to this player, shown in the phone's „Sõidukid“ (autod.js).
+export const asks=[]
+const sent=new Map()
+export const invited=id=>sent.get(id)>Date.now()
+export const invite=(id,to)=>send({invite:to,id})
+export const shut=id=>{sent.clear();send({shut:id})}
+export const goAboard=id=>send({go:id})
+export function answer(a,yes){const i=asks.indexOf(a);if(i>=0)asks.splice(i,1);phoneApp?.mark?.('autod',asks.length);if(yes)goAboard(a.id)}
+// Whom the server has let aboard this time, and what was asked of it: {id, t, then}.
+let allowed='',asked=null
+// Where one comes aboard: not all on the same spot.
+const step=()=>({...gangway,x:(net.id%5-2)*1.1})
+const stern={x:0,y:-1,z:30,a:0}
+function got(m){
+  if(m.error)toast(m.error)
+  if(m.invited!=null){sent.set(m.invited,Date.now()+60000);toast((m.name||'Mängija')+' on kutsutud')}
+  if(m.asked){if(!asks.some(a=>a.id===m.asked))asks.push({id:m.asked,by:m.by});phoneApp?.mark?.('autod',asks.length);sound.ping?.();toast(m.by+' kutsub sind jahile · vasta telefonis, äpp Sõidukid')}
+  if(m.shut)toast('Kutsed on tagasi võetud')
+  if(m.board){
+    const s=ships.get(m.board),q=asked?.id===m.board?asked:null;asked=null
+    if(m.ok){allowed=m.board;q?.then?.()}
+    else{
+      allowed='';toast('Sind pole siia jahile kutsutud')
+      if(s?.pose&&p.deck?.id===m.board&&!G.heli){G.wheel=false;leave();Object.assign(p,toWorld(s.pose,stern),{deck:undefined});G.vy=0;net.update()}
+    }
+  }
+  if(m.go&&!m.error&&ships.get(m.go)?.pose){leave();allowed=m.go;put(ships.get(m.go),step());toast('Pardal · trepist üles, rool on ülemisel tekil')}
+  asks.changed?.()
+}
+onSetup(()=>{net.onYacht=got})
+// Aboard only when allowed: asked before climbing, and of whoever comes some other way.
+const come=(id,then)=>{if(mine(id)||allowed===id)return then();asked={id,t:G.elapsed,then};send({board:id})}
+onFrame(289.5,()=>{
+  if(!ships.size)return seldom
+  const id=p.deck?.id
+  if(!id){
+    if(!asked)allowed=''
+    // In the water where the hull is (back after a reload, a ship that came over a swimmer): its owner aboard, others to its side.
+    const s=p.swimming&&afoot()&&!G.boat&&near(2);if(!s?.pose)return
+    const l=toShip(s.pose,p.x,p.y,p.z);if(l.y>.6||besideHull(l.x,l.z)>-.4)return
+    if(mine(s.id))put(s,step())
+    else{Object.assign(p,toWorld(s.pose,{x:(l.x<0?-1:1)*7,y:l.y,z:l.z,a:0}),{a:p.a});G.vy=0;net.update()}
+    return
+  }
+  if(!mine(id)&&allowed!==id&&(!asked||G.elapsed-asked.t>3)){asked={id,t:G.elapsed};send({board:id})}
+})
+
+// ---- Sitting. The seat is a place on the ship; the others are told by p.bench as on a street bench, here turned with the ship.
+let seat=null
+function leave(out){
+  if(!seat)return
+  const s=seat,ship=ships.get(s.ship);seat=null;delete p.bench
+  if(out&&ship?.pose){
+    const q=s.out||{x:s.x-Math.sin(s.a)*.7,z:s.z-Math.cos(s.a)*.7}
+    Object.assign(p,toWorld(ship.pose,{...q,y:(floorAt(q.x,q.z,s.y+.2)??s.y)+.03,a:s.a}));G.vy=0
+  }
+  net.update()
+}
+onFrame(288,()=>{
+  if(!seat)return seldom
+  const ship=ships.get(seat.ship)
+  if(!ship?.pose||!afoot()||p.moving||p.jump||p.deck?.id!==seat.ship)return leave()
+  const {x,y,z}=toWorld(ship.pose,seat);Object.assign(p,{x,y,z,moving:false,bench:heading(seat.a)});G.vy=0;G.grounded=true
+})
+function freeSeat(l,id){
+  let best=null,d=1.25
+  for(const s of seats){
+    const e=Math.hypot(s.x-l.x,s.z-l.z)
+    if(e>=d||Math.abs(s.y-l.y)>.9||w.others.some(q=>q.deck?.id===id&&q.bench&&Math.hypot(q.deck.x-s.x,q.deck.z-s.z)<.5))continue
+    best=s;d=e
+  }
+  return best
+}
+
+// ---- What E does aboard and beside it.
+const drinks=['Rabarberilimonaad jääga','Kasemahl sidruniga','Külm kohv kookosega','Astelpajumahl','Mustikasmuuti','Mullivesi kurgiga']
+const underway=()=>G.wheel?ask('E','Lahku roolist',()=>{letGo();net.update()},true):false
+onPrompt(5.4,()=>!!G.wheel&&underway())
+onPrompt(130.6,()=>!!seat&&ask('E','Tõuse püsti',()=>leave(true)))
+onPrompt(5.6,()=>{ // from a boat that lies at its side
+  if(!G.boat||w.game||Math.abs(G.boat.speed)>4)return false
+  const s=near(14);if(!s?.pose)return false
+  const l=toShip(s.pose,G.boat.x,0,G.boat.z);if(besideHull(l.x,l.z)>boats[G.boat.type].beam/2+3||Math.abs(s.v)>3)return false
+  return ask('E','Astu jahile',()=>come(s.id,()=>{if(!G.boat)return;aboardFrom({...toWorld(s.pose,gangway),ship:true});put(s,step())}),true)
+})
+onPrompt(169.4,()=>{
+  if(!ships.size||!afoot()||G.boat||seat)return false
+  const s=onDeck()
+  if(!s){
+    if(!p.swimming)return false
+    const q=near(8);if(!q?.pose)return false
+    const l=toShip(q.pose,p.x,0,p.z)
+    return besideHull(l.x,l.z)<3.5&&ask('E','Roni jahile',()=>come(q.id,()=>put(q,step())))
+  }
+  const l=toShip(s.pose,p.x,p.y,p.z),by=(x,z,r,y)=>Math.hypot(l.x-x,l.z-z)<r&&Math.abs(l.y-y)<.7
+  if(by(helm.x,helm.z,1.2,helm.y)){
+    const own=sailing()?.id===s.id,held=net.state[craftKey(s.id)]?.owner,busy=!own&&held!=null&&held!==net.id&&net.players.some(q=>q.id===held&&q.yacht)
+    return busy?ask('E','Keegi teine tüürib',()=>{}):ask('E','Võta rool',()=>come(s.id,()=>own?stand(s):take(s)))
+  }
+  if(by(tender.x+1.6,tender.z,2.6,level.platform)&&!away(s.id))return ask('E','Võta kummipaat',()=>{
+    if(Math.abs(s.v)>3)return toast('Peata enne jaht')
+    embarkTender(s.id,toWorld(s.pose,{x:tender.x-.7,y:0,z:tender.z,a:tender.a}))})
+  if(by(bar.x+.65,bar.z,1.1,level.main)&&l.x>bar.x)return ask('E','Sega jook',()=>{sound.tick?.();toast(drinks[Math.floor(Math.random()*drinks.length)]+' · terviseks!')})
+  const free=freeSeat(l,s.id)
+  return free&&ask('E',seatWords[free.kind],()=>{
+    seat={...free,ship:s.id};Object.assign(p,toWorld(s.pose,seat),{moving:false,bench:heading(seat.a)});G.vy=0;net.update()
+    if(free.kind==='tub')toast('Vesi on 38 kraadi. Mullid töötavad.')
+  })
+})
+// At the wheel the keys are the ship's.
+onKey(26.4,e=>{
+  if(!G.wheel||e.code==='Digit8'||e.code==='KeyB')return
+  G.keys.add(e.code)
+  if(e.code==='KeyE'&&G.action){e.preventDefault();G.action.fn()}
+  return true
+})
+onFrame(306.5,()=>{
+  const b=sailing();if(!b)return seldom
+  if(w.game)return
+  const lever=Math.round(b.lever*100)
+  G.objective='Jaht Merineitsi · '+Math.round(Math.abs(b.speed)*1.944)+' sõlme · käsi '+(lever>0?lever+'% edasi':lever<0?-lever+'% tagasi':'seis')+(G.wheel?' · W/S käsi · A/D rool · E lahku roolist':' · laev hoiab kurssi')
+})
+// From behind and above, the whole ship in the picture; the mouse looks round it.
+onFrame(505.7,()=>{
+  if(!G.wheel||G.bino||w.game)return seldom
+  const s=ships.get(p.deck?.id);if(!s?.pose)return
+  const yaw=s.pose.a+G.vehicleLook,d=46,dx=Math.sin(yaw),dz=Math.cos(yaw)
+  camera.position.set(s.pose.x+dx*d,Math.max(s.pose.y+2,s.pose.y+9+d*Math.tan(G.pitch)),s.pose.z+dz*d);camera.rotation.set(-G.pitch,yaw,0,'YXZ')
+})
+
+// ---- The rubber boat at the side; while somebody is out with it, it is not there.
+const away=id=>G.boat?.tender===id||net.players.some(q=>q.tender===id&&q.boat==='rib')
+onFrame(483.6,()=>{
+  if(!ships.size)return seldom
+  for(const s of ships.values()){
+    if(!s.g||!s.close){if(s.rib)s.rib.visible=false;continue}
+    if(!s.rib){if(!ready('ships'))continue;s.rib=boatModel(s.g,'rib',0x2b3038)}
+    s.rib.visible=!away(s.id)
+    s.rib.position.set(tender.x,ride-surface+Math.sin(G.elapsed*1.4)*.04,tender.z);s.rib.rotation.set(0,tender.a,0)
+  }
+})
+testApi({yachtPlay:{asks,goAboard,invite,shut,answer,seats,get seat(){return seat},get allowed(){return allowed}}})

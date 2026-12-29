@@ -4,6 +4,8 @@
 // Kapajev and Jasper never buy it (a bought car must not become a money machine). Anyone may still steal it to drive.
 import {cars} from './car-types.js'
 import {cars as names} from './parody-names.js'
+import {isOwn} from './own-id-rules.js'
+import {validDeck} from './yacht-rules.js'
 import {rows as craftRows} from './craft-types.js'
 
 // The cars on sale, cheapest first: their vehicle type (motion.js), price in euros and a line.
@@ -31,7 +33,7 @@ export const resale=.5
 export const sellFor=(c,wrecked=false)=>Math.max(0,Math.min(c.price,Math.floor(c.price*resale))-(wrecked?recovery(c):0))
 // A car of one's own: its ride id. n is the identity's running number of cars.
 export const ownId=(who,n)=>'own-'+String(who).replace(/[^a-z0-9]/gi,'').slice(0,10)+'-'+n
-export const isOwn=id=>typeof id==='string'&&id.startsWith('own-')
+export {isOwn} from './own-id-rules.js'
 export const validColor=(c,type)=>(craftBy[type]?.paints||colors).includes(c)
 // Where the car is brought: a spot the page says, within reach of the player and not under them.
 export const reach=40
@@ -45,12 +47,14 @@ export function spotOk(p,s){
 // the connection of whoever flies or sails it; wear 3 is a wreck (a helicopter that crashed, a boat that sank).
 export const craftKey=id=>'craft:'+id
 // Where it is brought: the page finds the place (own-place-rules.js), the server lets it be this far from the player.
-export const craftReach={heli:220,boat:420}
+export const craftReach={heli:220,boat:420,yacht:500}
+export const apartOf=type=>craftBy[type]?.kind==='yacht'?38:9 // B2079
 export const apart=9 // metres between two of them
 export const mostOut=40 // in the city at once, so the shared state stays small (server/state.mjs)
-const craftFields=new Set(['id','type','color','x','y','z','a','owner','wear'])
+const craftFields=new Set(['id','type','color','x','y','z','a','owner','wear','on'])
 export const validCraft=(key,o)=>!!o&&isOwn(o.id)&&key===craftKey(o.id)&&o.id.length<60&&Object.hasOwn(craftBy,o.type)&&validColor(o.color,o.type)&&
   [o.x,o.y,o.z,o.a].every(Number.isFinite)&&Math.abs(o.y)<2000&&(o.owner===undefined||Number.isSafeInteger(o.owner))&&
+  (o.on===undefined||craftBy[o.type].kind==='heli'&&JSON.stringify(validDeck(o.on))===JSON.stringify(o.on))&&
   (o.wear===undefined||Number.isFinite(o.wear)&&o.wear>=0&&o.wear<=3)&&Object.keys(o).every(k=>craftFields.has(k))
 export function craftSpot(p,s,kind){
   if(!s||![s.x,s.y,s.z,s.a].every(Number.isFinite)||Math.abs(s.y)>1000||!p||![p.x,p.z].every(Number.isFinite))return false

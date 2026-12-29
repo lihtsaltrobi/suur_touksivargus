@@ -15,7 +15,7 @@ import {toward,linearRate} from './frame-rules.js'
 
 let calmFrom=-Infinity,wasModal=false,near=null,lastX=0,lastZ=0,vx=0,vz=0
 const clock=()=>performance.now()/1000
-const state=()=>({game:!!w.game,room:p.room,ride:p.ride,seat:p.seat,carry:p.carry,swimming:p.swimming,down:down()||!!G.rescue||!!G.boat||!!G.heli||!!G.passenger,modal:!!ui.modal,holding:!!holding()})
+const state=()=>({game:!!w.game,room:p.room,ride:p.ride,seat:p.seat,carry:p.carry,swimming:p.swimming,down:down()||!!G.rescue||!!G.boat||!!G.wheel||!!G.heli||!!G.passenger,modal:!!ui.modal,holding:!!holding()})
 // wasModal: no frame has gone by yet since a window closed (the key or click that closed it is still being handled).
 const calm=()=>!ui.modal&&!wasModal&&settled(calmFrom,clock())
 // A crate of rides.js (the big ones by the start) keeps its own F.

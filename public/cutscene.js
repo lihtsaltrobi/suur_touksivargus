@@ -24,7 +24,7 @@ const ears={x:0,y:0,z:0}
 const now=()=>performance.now()/1000
 // The flags canPlay() and broken() read.
 export function situation(){
-  return {room:p.room,game:!!w.game,ride:!!p.ride,seat:!!p.seat,passenger:!!G.passenger,heli:!!G.heli,boat:!!G.boat,
+  return {room:p.room,game:!!w.game,ride:!!p.ride,seat:!!p.seat,passenger:!!G.passenger,heli:!!G.heli,boat:!!(G.boat||G.wheel),
     flying:!!copter?.flying,cab:!!cab?.riding,flight:!!(G.flight||G.sailing),down:!!down(),loading:loading(),modal:!!ui?.modal,swimming:!!p.swimming}
 }
 export const active=()=>!!run

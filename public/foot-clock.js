@@ -25,6 +25,8 @@ export function footClock(){
       drawn.a=from.a+(to.a-from.a)*t
       return drawn
     },
+    // B2079: the ground he walks on moved (yacht.js): f puts a pose where it is now.
+    carry(f){f(from);f(to)},
     ticks(dt,tap=false){
       left+=Math.min(.1,Math.max(0,dt))
       let n=Math.max(0,Math.floor(left/step+1e-9))

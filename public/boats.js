@@ -28,7 +28,7 @@ const {keys,actors}=G
 let b=null,bumped=0,isle=null,marina=null,overlay=null
 const moored=new Map() // B1657: berth → its moored model
 const wood=0xb88a5c,concrete=0xb9b4a8,steel=0x3d434b
-export const water=(x,z,least)=>town.water(x,z,least)&&!town.hulls?.(x,z)&&!underPier(x,z,.2) // B1394: ships and jetties stop a boat
+export const water=(x,z,least)=>town.water(x,z,least)&&!town.hulls?.(x,z)&&!underPier(x,z,.2)&&!G.yachtIn?.(x,z) // B1394: ships and jetties stop a boat
 
 // ---- Boat models: deck at y=0, hull below, nose at local -Z like the vehicles.
 function sail(g,pts,color){
@@ -343,7 +343,7 @@ export function deckAt(x,z){
 }
 function share(){
   // B1657: a Purjekas also sends its sails (sail-rules.js packSail: how far up, the boom's side and angle).
-  Object.assign(p,{x:b.x,z:b.z,a:b.a,y:deckAt(b.x,b.z),boat:b.type,sail:b.hoist===undefined?undefined:packSail(b.hoist,b.boom),moving:false,swimming:false})
+  Object.assign(p,{x:b.x,z:b.z,a:b.a,y:deckAt(b.x,b.z),boat:b.type,sail:b.hoist===undefined?undefined:packSail(b.hoist,b.boom),tender:b.tender,moving:false,swimming:false})
 }
 // B1657: the wind over the sea now, the same on every screen (the shared clock and weather, wind.js G.wind).
 const windNow=()=>windOf(G.wind||0,citySeconds(net.now(),net.epoch),b?.x,b?.z)
@@ -367,6 +367,14 @@ export function embark(v){
     toast(craftBy[v.type].make+(boats[v.type].sails?' · W/S mootor · R purjed üles':' · W/S gaas')+' · A/D rool · B kiikar · E kalda ääres maale')
   },()=>toast(net.online?'Paat pole vaba':'Ühendus puudub'))
 }
+// B2079: a yacht's own rubber boat (yacht-play.js), from where it lies at the ship's side; left anywhere, it is back at the ship.
+export function embarkTender(id,at){
+  if(b||p.ride||p.seat||p.carry||w.game||G.heli)return
+  b=craft('rib',at);b.from=at;b.tender=id;G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
+  share();net.update();toast('Kummipaat · W/S gaas · A/D rool · E kalda ääres maale, jahi kõrval pardale')
+}
+// Out of whatever boat onto a ship beside it.
+export const aboardFrom=to=>quit(to)
 // Where one steps off a boat of one's own now: a quay, a jetty or the shore beside it.
 let env=null,off=null,offAt=-9
 export const shore=e=>{env=e}
@@ -374,18 +382,23 @@ function ashore(){
   if(G.elapsed-offAt>.25){offAt=G.elapsed;off=env&&Math.abs(b.speed)<4?stepFrom(b,p.y,env):null}
   return off
 }
-// Out of it: onto the shore, or into the water. It stays where it is, for everybody.
-function quit(to,sunk){
-  const at=b,round=n=>Math.round(n*100)/100
-  b=null;G.boat=null;p.boat=undefined;p.sail=undefined;sailing=null;off=null
+// Where one's own is left is kept in the city's state, for everybody.
+function store(at,sunk){
+  const round=n=>Math.round(n*100)/100
   const {owner,...v}=net.state[craftKey(at.own.id)]||at.own
   const left={...v,x:round(at.x),y:round(deckAt(at.x,at.z)),z:round(at.z),a:round(at.a),wear:round(sunk?3:at.wear)}
   const tell=(tries=5)=>net.change({[craftKey(v.id)]:left},null,()=>{if(tries&&net.online)setTimeout(()=>net.state[craftKey(v.id)]?.owner===net.id&&!b&&tell(tries-1),200)})
   tell()
+}
+// Out of it: onto the shore, or into the water. It stays where it is, for everybody.
+function quit(to,sunk){
+  const at=b
+  b=null;G.boat=null;p.boat=undefined;p.sail=undefined;p.tender=undefined;sailing=null;off=null
+  if(at.own)store(at,sunk)
   if(to)Object.assign(p,{x:to.x,z:to.z,y:to.y,a:to.a})
   else if(p.room==='city'&&!p.ride&&!p.seat&&!w.game){const s=boats[at.type].beam/2+.9;p.x=at.x+Math.cos(at.a)*s;p.z=at.z-Math.sin(at.a)*s}
   G.vy=0;G.grounded=!!to;net.update()
-  toast(sunk?craftBy[v.type].make+' läks põhja · uju kaldale · Sõidukid toob selle tagasi, remont €'+recovery(v):to?'Maal · paat jääb siia':'Vees · paat jääb siia')
+  toast(sunk?craftBy[at.type].make+' läks põhja · uju kaldale · Sõidukid toob selle tagasi, remont €'+recovery(at.own):to?.ship?'Pardal':at.tender?(to?'Maal':'Vees')+' · kummipaat läheb jahi juurde tagasi':to?'Maal · paat jääb siia':'Vees · paat jääb siia')
 }
 function choose(l){
   ui.choose(l.name,'Vali paat. Sõida merele; maale saad kai või ranna ääres (E). Aegna on ~15 km põhjas.',[
@@ -407,7 +420,7 @@ function land(l=nearest()){
 function steer(dt){
   if(!b)return
   // Anything that moves the player elsewhere (a room, a game, a ride) ends the trip at the nearest landing.
-  if(p.room!=='city'||w.game||p.ride||p.seat)return b.own?quit():land()
+  if(p.room!=='city'||w.game||p.ride||p.seat)return b.own||b.tender?quit():land()
   const key=k=>!ui.still&&keys.has(k)?1:0,stick=!ui.still&&pad.on
   const input={throttle:stick?pad.forward:key('KeyW')-key('KeyS'),turn:stick?-pad.side:key('KeyA')-key('KeyD')}
   // B1657: the Purjekas under sail or motor (sail-rules.js stepSail), the others as before.
@@ -558,10 +571,10 @@ onKey(57,e=>{if((e.code==='Digit8'||e.code==='KeyB')&&!w.game&&p.room==='city'){
 onPrompt(3,()=>G.bino?ask('E','Lõpeta kiikriga vaatamine',()=>binocular(false)):false)
 onPrompt(6,()=>{
   if(!b)return
-  if(b.own){
+  if(b.own||b.tender){
     const to=ashore()
     if(to)return ask('E','Astu maale',()=>quit(to),true)
-    return Math.abs(b.speed)<1.5?ask('E','Hüppa vette · paat jääb siia',()=>quit(),true):true
+    return Math.abs(b.speed)<1.5?ask('E',(b.tender?'Hüppa vette · paat läheb jahi juurde':'Hüppa vette · paat jääb siia'),()=>quit(),true):true
   }
   const l=landingNear(b)
   if(l&&Math.abs(b.speed)<6)return ask('E','Astu maale · '+l.name,()=>land(l),true)
@@ -589,7 +602,7 @@ onFrame(205,()=>{
 onFrame(95,()=>unlens())
 onFrame(226,dt=>b?steer(dt):seldom)
 onFrame(306,()=>{
-  if(b&&!w.game)G.objective=(b.own?craftBy[b.type].make:boats[b.type].name)+' · '+Math.round(Math.abs(b.speed)*3.6)+' km/h · '+(b.hoist===undefined?'W/S gaas':sailHint())+' · A/D rool · B kiikar'+((b.own?off:landingNear(b))?' · E maale':'')
+  if(b&&!w.game)G.objective=(b.own?craftBy[b.type].make:boats[b.type].name)+' · '+Math.round(Math.abs(b.speed)*3.6)+' km/h · '+(b.hoist===undefined?'W/S gaas':sailHint())+' · A/D rool · B kiikar'+((b.own||b.tender?off:landingNear(b))?' · E maale':'')
   windDial()
   if(!b)return seldom
 })
@@ -604,7 +617,7 @@ onFrame(483,()=>{if(!w.game&&p.room==='city')draw()})
 onFrame(505,()=>b?view():seldom)
 onFrame(512,()=>lens())
 onUi(459,()=>{for(const m of marks)if(!mapMarks.includes(m))mapMarks.push(m)})
-testApi({boats:{get at(){return b},hoist,berths,wind:()=>windNow(),get sailing(){return sailing},quay,floors:()=>quayFloors(ground),board:(type,id)=>board(type,landings.find(l=>l.id===id)),land,choose:id=>choose(landings.find(l=>l.id===id)),
+testApi({boats:{get at(){return b},sink:()=>b?.own&&quit(null,true),hoist,berths,wind:()=>windNow(),get sailing(){return sailing},quay,floors:()=>quayFloors(ground),board:(type,id)=>board(type,landings.find(l=>l.id===id)),land,choose:id=>choose(landings.find(l=>l.id===id)),
   binocular,get bino(){return !!G.bino},landings,prison,aegna,water:(x,z)=>town.water(x,z),solids:()=>solids.length,
   marks:()=>mapMarks.map(m=>({label:m.label,color:m.color,icon:m.icon})),
   named:re=>{const n=[];outside.traverse(o=>{if(o.name&&new RegExp(re).test(o.name))n.push(o.name)});return n}}})

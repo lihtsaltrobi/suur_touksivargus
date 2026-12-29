@@ -153,6 +153,8 @@ let shoulder=.135
 const rode={on:false,yaw:0,d:0,h:0,e:0}
 // B1114: the camera's soft anchor and its speed; B1115: the arm's length after a wall let go.
 const anchor={x:0,y:0,z:0,vx:0,vy:0,vz:0,set:false},arm={d:null}
+// B2079: the deck under the walker moved (yacht.js): the soft anchor goes along.
+export const carryView=f=>{if(anchor.set)f(anchor)}
 export const twilightSun=new T.Color(0xffad74)
 const tint=new T.Color()
 // The ring around the crosshair shows how far a shot may stray. It closes while aiming.
@@ -264,7 +266,7 @@ export function view(minutes,dt){
   const vx=dx+dz*shoulder,vz=dz-dx*shoulder
   let blocked=false
   for(let u=.25;u<d;u+=.16){
-    if(close.some(b=>b.h>height+u*Math.tan(G.pitch)&&inside(b,at.x+vx*u,at.z+vz*u,.16)&&roof(b,at.x+vx*u,at.z+vz*u)>height+u*Math.tan(G.pitch))){d=Math.max(.24,u-.18);blocked=true;break}
+    if(close.some(b=>b.h>height+u*Math.tan(G.pitch)&&!(b.ship&&b.base>height+u*Math.tan(G.pitch))&&inside(b,at.x+vx*u,at.z+vz*u,.16)&&roof(b,at.x+vx*u,at.z+vz*u)>height+u*Math.tan(G.pitch))){d=Math.max(.24,u-.18);blocked=true;break}
   }
   // B1115: pulled in at once by a wall, slid back out once clear (not while aiming, which has its own ease).
   d=arm.d=G.zoom>.01||riding?d:reach(arm.d,d,blocked,dt)
@@ -297,7 +299,7 @@ export function view(minutes,dt){
     if(top||G.indoor||lid<Infinity)camera.position.y=Math.min(camera.position.y,y) // never up through a ceiling
   }
   // B1121: not into the hillside behind you; a ground far above the feet is a bridge deck, which the camera keeps under.
-  if(!w.game&&!G.indoor&&!riding){const c=camera.position,g=floor(c.x,c.z,at.y+1);if(aboveGround(g,at.y,c.y))c.y=g+clearance}
+  if(!w.game&&!G.indoor&&!riding&&!p.deck){const c=camera.position,g=floor(c.x,c.z,at.y+1);if(aboveGround(g,at.y,c.y))c.y=g+clearance}
   camera.rotation.set(-G.pitch+(chase?G.lookAhead?.lift||0:0),yaw,0,'YXZ') // B1118: more road ahead at speed
   if(chase){camera.position.x+=Math.cos(yaw)*chase.x;camera.position.z-=Math.sin(yaw)*chase.x;camera.position.y+=chase.y;camera.rotation.z=levelHorizon()?0:chase.roll} // B1131
   if(copter.flying){copter.view(camera);d=2}
