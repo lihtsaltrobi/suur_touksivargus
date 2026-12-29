@@ -275,6 +275,10 @@ export const rows=[
    drive:{speed:39.4,mass:1080,power:55,pull:.57,drive:'rear',grip:.73,gears:4},
    hull:{size:[1.61,4.48],high:1.48},wheels:[.64,-1.2,1.2,.59],top:[1.02,-.68,-.36,1.06,1.37],lamps:{front:[.575,.704,-1.87],rear:[.48,.8,2.2]},door:{half:.757,hinge:-.585,length:.857,sill:.4,waist:1.035,top:1.38,inset:.16},
    voice:['i4'],lives:['small','country'],many:1,rare:true,paints:[0xb8ab8c,0xc8571f,0xf1f1ec,0x8fb4cf,0x2f4a3c]},
+  {type:'Volang',make:'Volang 24',body:'saloon',price:2400,line:'Direktor istub taga.',
+   drive:{speed:40.3,mass:1420,power:70,pull:.42,drive:'rear',grip:.72,gears:4},
+   hull:{size:[1.86,4.96],high:1.49},wheels:[.765,-1.4,1.4,.64],top:[.96,-.89,-.45,1.1,1.59],lamps:{front:[.715,.722,-2.18],rear:[.78,.795,2.44]},door:{half:.88,hinge:-.79,length:1.03,sill:.37,waist:.965,top:1.4,inset:.18},
+   voice:['i4'],lives:['flats','small','country'],many:1,rare:true,paints:[0x16181c,0xf1f1ec,0xb8ab8c,0x8fb4cf,0x7d858c]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
