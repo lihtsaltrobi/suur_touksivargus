@@ -307,6 +307,10 @@ export const rows=[
    drive:{speed:54.2,mass:1425,power:85,pull:1.06,drive:'front',grip:.87},
    hull:{size:[1.84,5],high:1.43},wheels:[.753,-1.343,1.343,.63],top:[1,-1,-.23,1.15,1.84],lamps:{front:[.52,.65,-2.15],rear:[.51,.71,2.42]},door:{half:.87,hinge:-.8,length:1.08,sill:.33,waist:.92,top:1.33,inset:.23},
    voice:['diesel'],lives:['flats','small','country'],many:2,paints:[0x7a1f22,0x1f2f52,0xc3c9cf,0x2f4a3c,0x16181c]},
+  {type:'Leht',make:'Nisujahu Leht',body:'hatch',price:4000,line:'Roheline isegi siis, kui on valge.',
+   drive:{speed:40.3,mass:1521,power:80,pull:.76,motor:12.5,drive:'front',grip:1.02},
+   hull:{size:[1.83,4.5],high:1.55},wheels:[.75,-1.35,1.35,.63],top:[1.03,-1.24,-.14,1.68,2.12],lamps:{front:[.719,.792,-2.14],rear:[.719,.95,2.06]},
+   voice:['electric'],lives:['centre','suburb','flats'],many:2,paints:[0xf1f1ec,0x8fb4cf,0xc3c9cf,0x16181c,0xb3262b]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
