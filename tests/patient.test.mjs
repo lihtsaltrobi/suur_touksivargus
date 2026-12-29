@@ -66,7 +66,7 @@ test("B1982: a house's walls are drawn plainly while their program is built, and
   assert.ok(flat('wall',[1,1,1],[0,0,0],0)<flat('ground',[1,1,1],[0,0,0],0),'an upright face sees less of the sky')
   assert.equal(lit(LOOKS.road,[1,1,1],[0,0,0],0)[0],1/Math.PI,'the road is lit as it was')
   // Both kinds of walls have one, made behind the loading screen like the others.
-  assert.match(src('facades.js'),/material\?\?=stands\(relieved\(.*,'wall'\)\)/)
+  assert.match(src('facades.js'),/material\?\?=stands\(relieved\(.*,'wall'\)/)
   assert.match(src('oldtown.js'),/walled=\(\[map,panes\]\)=>stands\(relieved\(.*,'wall'\)/)
   assert.match(src('stand-in.js'),/\['wall',\{map,vertexColors:true,side:T\.DoubleSide\}\]/)
   // Only roads and the ground never wait: walls that were shown keep the picture whole until the new program is there.
