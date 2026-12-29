@@ -56,9 +56,11 @@ def rails(surf, g, x, mat, a, b, high=.045, foot=()):
 
 plain_far = family.far
 def far(s, surf, lod, n, c, q):
-    g = plain_far(s, surf, lod, n, c, {**q, 'rears': ()}); r = [p.y for p in (surf.hit((a, -3, h), BACK)[0] for a in (.001, .2, .4) for h in (.46, .56, .66)) if p]; r = min(r)
-    for i, (a, b, lo, hi, mat) in enumerate(q.get('rears', ())):
-        if lod == 1 or i < q.get('both', 1): kit.across(g, r - .010 - .004 * i, -1, a, b, lo, hi, mat)
+    g = plain_far(s, surf, lod, n, c, {**q, 'fronts': (), 'rears': ()}); xs = (.001, .1, .2, .4); hs = [.34 + .06 * i for i in range(12)]   # a tall car's end is foremost higher up than family.far() looks
+    for list_, way, d, most in ((q['fronts'], 1, BACK_ON, max), (q.get('rears', ()), -1, BACK, min)):
+        zs = [h for h in hs if h < max((o[3] for o in list_), default=0) + .06]; e = most(p.y for p in (surf.hit((a, 3 * way, h), d)[0] for a in xs for h in zs) if p) if zs else 0
+        for i, (a, b, lo, hi, mat) in enumerate(list_):
+            if lod == 1 or i < (2 if way > 0 else q.get('both', 1)): kit.across(g, e + way * (.010 + .004 * i), way, a, b, lo, hi, mat)
     if lod == 1 and q.get('clad'):
         a, b = n.AXLE - n.ARCH_R['front'], -n.AXLE + n.ARCH_R['rear']; lo, hi = q['clad']; pane(g, [(.94, a, lo), (.94, b, lo), (.94, b, hi), (.94, a, hi)], 'black', (1, 0, 0), surf, .006)
     return g
