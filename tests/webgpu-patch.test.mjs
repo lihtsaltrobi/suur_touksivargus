@@ -73,6 +73,21 @@ test('varyings share vec4 slots',()=>{
   assert.equal(slots,3);for(const v of list)assert.ok(v.at+v.size<=4)
   const seen=new Set();for(const v of list)for(let k=0;k<v.size;k++){const at=v.slot+','+(v.at+k);assert.ok(!seen.has(at));seen.add(at)}
 })
+test('B1982: the packed numbers are what three.js reads, of every kind of array, and it is not asked for each',()=>{
+  const kinds=[[Float32Array,0],[Uint8Array,1],[Int8Array,1],[Uint16Array,1],[Int16Array,1],[Uint32Array,1],[Int32Array,1],[Uint16Array,0],[Int16Array,0],[Uint8ClampedArray,0]]
+  for(const [Kind,normalized] of kinds)for(const each of [false,true]){
+    const n=7,g=new T.BufferGeometry(),A=each?T.InstancedBufferAttribute:T.BufferAttribute,top=Kind===Float32Array?3.7:2**(Kind.BYTES_PER_ELEMENT*8-(Kind.name[0]==='I'?1:0))-1
+    const some=k=>Kind.from({length:n*k},(_,i)=>i===0&&Kind.name[0]==='I'?-top-1:i%3===1?top:i*top/(n*k))
+    for(const [name,k] of [['a',1],['b',2],['c',2],['d',1]])g.setAttribute(name,new A(some(k),k,!!normalized))
+    let asked=0;for(const a of Object.values(g.attributes)){const get=a.getComponent;a.getComponent=function(...q){asked++;return get.apply(this,q)}}
+    fit(g,2);assert.equal(asked,0,Kind.name);const p=g.packed;assert.deepEqual(Object.keys(p).sort(),['a','b','c','d'])
+    const same=()=>{for(const [k,{slot,at,size}] of Object.entries(p))for(let i=0;i<n;i++)for(let c=0;c<size;c++)assert.equal(g.attributes['pack'+slot].getComponent(i,at+c),Math.fround(g.attributes[k].getComponent(i,c)),Kind.name+' '+k)}
+    same();g.attributes.b.array[3]=1;g.attributes.b.needsUpdate=true;asked=0;refit(g);assert.equal(asked,0);same()
+  }
+  // Of a buffer that several share.
+  const g=new T.BufferGeometry(),all=new T.InterleavedBuffer(Float32Array.from({length:40},(_,i)=>i/3),8);for(const [name,k,at] of [['a',2,1],['b',1,5]])g.setAttribute(name,new T.InterleavedBufferAttribute(all,k,at))
+  g.setAttribute('e',new T.BufferAttribute(new Uint8Array(5).fill(9),1));fit(g,1);const of=g.packed?.e;assert.ok(of);for(let i=0;i<5;i++)assert.equal(g.attributes['pack'+of.slot].getComponent(i,of.at),9)
+})
 test('a mesh with more attributes than the device has buffers gets its small ones packed',()=>{
   const g=new T.PlaneGeometry(),set=(n,size,each)=>g.setAttribute(n,new (each?T.InstancedBufferAttribute:T.BufferAttribute)(Float32Array.from({length:4*size},(_,i)=>i+n.length/10),size))
   set('meet',4);set('reach',2);set('rank',1);set('along',1);set('grime',2,true);set('far',1,true);set('seed',1,true)

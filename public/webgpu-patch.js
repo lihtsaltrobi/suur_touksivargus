@@ -216,6 +216,16 @@ export const nearWgsl=(text,defines)=>translate(preprocess(text,defines),{prefix
 // streaks on the wet road: seven of four numbers for each), those of four numbers per instance share one buffer, side by side.
 const count=g=>{let n=0;for(const _ in g.attributes)n++;return n}
 const odd=a=>!a.isInterleavedBufferAttribute&&a.itemSize<4&&a.array.BYTES_PER_ELEMENT*a.itemSize%4!==0
+// B1982: straight from array to array: asked of three.js one by one (getComponent) the corners of one tile's roads were half a million calls
+// in one picture, and those of the crowds and cars ten thousand in each.
+const whole=new Map([[Float32Array,[1]],[Uint32Array,[4294967295]],[Uint16Array,[65535]],[Uint8Array,[255]],[Int32Array,[2147483647,1]],[Int16Array,[32767,1]],[Int8Array,[127,1]]])
+function copyInto(to,at,step,a,size){
+  const n=a.count,data=a.isInterleavedBufferAttribute?a.data:null,from=data?data.array:a.array,by=data?data.stride:a.itemSize,most=a.normalized?whole.get(from.constructor):null
+  if(a.normalized&&!most){for(let i=0;i<n;i++)for(let k=0;k<size;k++)to[at+step*i+k]=a.getComponent(i,k);return}
+  let s=data?a.offset:0,t=at
+  if(most&&most[0]!==1){const [div,signed]=most;for(let i=0;i<n;i++,s+=by,t+=step)for(let k=0;k<size;k++){const v=from[s+k]/div;to[t+k]=signed&&v<-1?-1:v}}
+  else for(let i=0;i<n;i++,s+=by,t+=step)for(let k=0;k<size;k++)to[t+k]=from[s+k]
+}
 export function fit(g,room){
   for(const n in g.attributes)if(n.startsWith('pack'))delete g.attributes[n]
   g.packed=null;g.packedAt=count(g);g.packedFor=room
@@ -228,7 +238,7 @@ export function fit(g,room){
     const {slots,list}=packVaryings(small.map(n=>[n,['float','vec2','vec3'][g.attributes[n].itemSize-1]])),points=g.attributes[small[0]].count
     const arrays=Array.from({length:slots},()=>new Float32Array(points*4))
     for(const {name,slot,at,size} of list){
-      const a=g.attributes[name],to=arrays[slot];for(let i=0;i<a.count;i++)for(let k=0;k<size;k++)to[4*i+at+k]=a.getComponent(i,k)
+      const a=g.attributes[name];copyInto(arrays[slot],at,4,a,size)
       p[name]={slot:first+slot,at,size,fields:'xyzw'.slice(at,at+size),of:a,version:a.version}
     }
     arrays.forEach((a,i)=>g.setAttribute('pack'+(first+i),each?new T.InstancedBufferAttribute(a,4):new T.BufferAttribute(a,4)))
@@ -252,7 +262,7 @@ export function refit(g){
   for(const n in g.packed){
     const p=g.packed[n],a=g.attributes[n];if(!a||a===p.of&&a.version===p.version)continue
     const to=g.attributes['pack'+p.slot],step=to.data?.stride??4,from=(to.offset??0)+p.at;p.of=a;p.version=a.version
-    for(let i=0;i<a.count;i++)for(let k=0;k<p.size;k++)to.array[step*i+from+k]=a.getComponent(i,k)
+    copyInto(to.array,from,step,a,p.size)
     to.needsUpdate=any=true
   }
   return any
