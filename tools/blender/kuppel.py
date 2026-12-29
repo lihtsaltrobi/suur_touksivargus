@@ -31,7 +31,7 @@ def flank(s, surf, g, n, c):
     kit.mirrors(g, .790, .640, .985, .062, .070, ((.75, .70, .895), (.86, .66, .915)), 'white'); kit.lips(surf, g, n.AXLE, n.TYRE_R, n.ARCH_R, 12, 'black', .250, .050)
 
 def rear(s, surf, g, n, c):
-    y = n.TAIL; W = mirror_pts([(.540, .950), (.565, .975), (.510, 1.235), (.480, 1.265)]); rim(surf, g, -1, W, .022, .012, 'hub', both=False); across(surf, g, -1, [(-.02, .968), (.16, 1.000), (.34, 1.060)], .016, 'hub', .014)
+    y = n.TAIL; W = mirror_pts([(.540, .950), (.565, .975), (.510, 1.235), (.480, 1.265)]); rim(surf, g, -1, W, .022, .012, 'hub', both=False); across(surf, g, -1, [(-.02, .964), (.18, .980), (.36, 1.008)], .016, 'hub', .014)
     lamp = lambda *zs: corner_rows(surf, zs, .115, .120, .012); tall(surf, g, 'chrome', corner_rows(surf, (.600, .72, .860), .145, .150, .004), .004); tall(surf, g, 'tail', lamp(.620, .700), .016); tall(surf, g, 'amber', lamp(.712, .762), .016); tall(surf, g, 'tail', lamp(.774, .842), .016)
     across(surf, g, -1, [(-.70, .905), (.70, .905)], .022, 'chrome', .012)
     across(surf, g, -1, [(.560, .880), (.555, .520), (.520, .480), (0, .480)], .011); bar(surf, g, -1, .285, .620, .745, 'black', .006); bar(surf, g, -1, .255, .632, .728, 'white', .013); bar(surf, g, -1, .270, .765, .800, 'chrome', .024)
