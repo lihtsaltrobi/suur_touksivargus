@@ -35,6 +35,7 @@ import {arrests,bindNet as bindArrest} from './arrest.js'
 import * as cuffs from './cuffs.js' // B1666: the arrest as a struggle
 import {gentle,fair,pick,drive,alight,mayPin} from './pursuit-rules.js' // B1696: a calm start
 import {STUN} from './police-ram-rules.js' // B1807
+import {chaser,careful,lineUp,shift} from './police-care.js' // B2238
 import {runPace} from './cuffs-rules.js' // B1689: a head start after struggling free
 // Other players' chases, as the chased client reports them a few times a
 // second: their officers and van are drawn here as mirrors that expire when
@@ -465,6 +466,12 @@ export function stepOut(){
   const a=Math.hypot(x-home.x,z-home.z)>.5?Math.atan2(home.x-x,home.z-z):p.a
   w.warp(x,z,a);p.y=floor(x,z)+.1;G.vy=0;release.out=true;net.update()
 }
+// B2238: one step of a chasing car (o: patrol or squadVan) at q, facing a, towards `to`, with an eye on the people before it.
+function among(o,q,a,half,to,metres,dt){
+  const s=o.care??=chaser(),step=careful(s,q,a,half,metres,dt,o.drive,to)
+  lineUp(s,q,a,-1);const b=step>0?o.drive.step(to,step,dt):a
+  shift(s,dt);lineUp(s,q,b,1);return b
+}
 export function police(dt){
   if(w.game)return
   stepOut()
@@ -506,8 +513,7 @@ export function police(dt){
         }
       }
       const c=squadVan.van.position,d=distance(c)
-      squadVan.van.rotation.y=squadVan.drive.step(p,d>9?Math.min(d-8.5,dt*squadVan.pace):0,dt)
-      const a=squadVan.van.rotation.y
+      const a=squadVan.van.rotation.y=among(squadVan,c,squadVan.van.rotation.y,2.45,p,d>9?Math.min(d-8.5,dt*squadVan.pace):0,dt)
       flash(squadVan.van,'Van',G.elapsed);c.y=floor(c.x,c.z,c.y)+.08
       if(distance(c)>9&&G.elapsed-squadVan.since<10)return
       spawnSquad(c.x+Math.cos(a)*2.2,c.z-Math.sin(a)*2.2)
@@ -530,9 +536,9 @@ export function police(dt){
         else if(patrol.pace&&go.step>0&&!(gentle(w.wanted)&&Math.abs(me().speed)>2))go.step=Math.min(Math.max(0,distance(c)-8.5),dt*patrol.pace)
         // One of the traffic goes round by the streets, where it once went straight through everything: a little faster, to be there as soon.
         else if(!patrol.pace&&distance(c)>30)go.step*=ROUND
-        const a=go.step>0?patrol.drive.step(go,go.step,dt):patrol.car.actor.rotation.y
+        const a=go.step>0?among(patrol,c,patrol.car.actor.rotation.y,2.3,go,go.step,dt):patrol.car.actor.rotation.y
         patrol.car.actor.rotation.y=a;flash(patrol.car.actor,patrol.car.type,G.elapsed)
-        if(go.step>0)patrol.car.speed=go.step/Math.max(dt,.001)
+        if(go.step>0)patrol.car.speed=patrol.care.v
         c.y=floor(c.x,c.z,c.y)+.08
         if(!there)return
         spawnSquad(c.x+Math.cos(a)*1.7,c.z-Math.sin(a)*1.7,0,patrol.car.mupo?'MUPO':'')

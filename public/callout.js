@@ -154,7 +154,15 @@ export function driver(q,line=null,a=0){
   const at={},clear=to=>!G.walls.some(b=>b.line?b.maxX>Math.min(q.x,to.x)-1&&b.minX<Math.max(q.x,to.x)+1&&b.maxZ>Math.min(q.z,to.z)-1&&b.minZ<Math.max(q.z,to.z)+1&&cuts(b,q,to):false)
   const cuts=(b,from,to)=>{const n=Math.ceil(Math.hypot(to.x-from.x,to.z-from.z));for(let i=1;i<n;i++)if(b.h>from.y+1&&inside(b,from.x+(to.x-from.x)*i/n,from.z+(to.z-from.z)*i/n,.6))return true;return false}
   let open=false,looked=0
-  return {step(to,metres,dt=.016){
+  return {
+  // B2238: where it will be m metres on, off metres to the right of that (police-care.js looks there for people).
+  ahead(to,m,off,out){
+    let h
+    if(!open&&way&&d<way.length-.5){way.at(Math.min(way.length,d+m),at);out.x=at.x;out.z=at.z;h=at.heading+Math.PI}
+    else{h=headingTo(q,to);const n=Math.min(m,Math.hypot(to.x-q.x,to.z-q.z));out.x=q.x-Math.sin(h)*n;out.z=q.z-Math.cos(h)*n}
+    out.x+=Math.cos(h)*off;out.z-=Math.sin(h)*off
+  },
+  step(to,metres,dt=.016){
     if(!(metres>0))return a
     const far=Math.hypot(to.x-q.x,to.z-q.z)
     if(G.elapsed>=looked){looked=G.elapsed+.25;open=far<26&&clear(to)}

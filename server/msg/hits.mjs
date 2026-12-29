@@ -60,6 +60,18 @@ export const hits={
       w.send(to,{contact:{ram:{by:p.id,at:now,...hit}}})
       return
     }
+    // B2238: the police car that chases this player ran a passer-by over (police-care.js). The page drives that car; here only that
+    // there is a chase, that the car is near and really meets them, and not again and again.
+    if(m.contact?.police){
+      const {id,x,y,z,police:o}=m.contact,npc=typeof id==='string'&&/^-?\d+,-?\d+,\d{1,2}$/.test(id)
+      if(!npc||p.room!=='city'||p.chill||now<(c.nextRun||0)||![x,y,z,o?.x,o?.y,o?.z,o?.a,o?.v].every(Number.isFinite)||Math.hypot(o.x-p.x,o.z-p.z)>400)return
+      if(!((w.wanted?w.wanted.level(p,now).lv:p.wanted)>0))return
+      const hit=contact({x:o.x,y:o.y,z:o.z,a:o.a,ride:'Car',speed:Math.max(0,Math.min(20,o.v))},{x,y,z},.8)
+      if(!hit)return
+      c.nextRun=now+60000
+      w.all({contact:{id,...hit,at:now,x,z}})
+      return
+    }
     if(m.contact&&m.pos&&p.room==='city'&&(m.contact.roll?p.roll:p.ride)&&!p.chill&&now>=c.nextContact&&!w.leaps.calm(c.leap,now)){
       const {id}=m.contact
       const npc=typeof id==='string'&&/^-?\d+,-?\d+,\d{1,2}$/.test(id)
