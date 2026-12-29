@@ -283,6 +283,10 @@ export const rows=[
    drive:{speed:36.1,mass:1490,power:55,pull:.5,drive:'rear',grip:.68,gears:3},
    hull:{size:[1.86,5.12],high:1.62},wheels:[.765,-1.35,1.35,.68],top:[1,-.8,-.33,1.23,1.56],lamps:{front:[.665,.88,-2.06],rear:[.705,.815,2.47]},door:{half:.877,hinge:-.714,length:.956,sill:.372,waist:1.08,top:1.48,inset:.2},
    voice:['i4'],lives:['centre','small'],many:1,rare:true,paints:[0xe6dcc0,0x16181c,0x8fb4cf,0x9fb39a,0x7d858c]},
+  {type:'Saabas',make:'Saabas 968',body:'saloon',doors:2,price:500,line:'Mootor on taga, pagas ees, lootus sees.',
+   drive:{speed:33.1,mass:840,power:30,pull:.45,drive:'rear',grip:.67,gears:4},
+   hull:{size:[1.63,3.98],high:1.4},wheels:[.65,-1.08,1.08,.58],top:[.9,-.76,-.4,1.17,1.43],lamps:{front:[.64,.672,-1.68],rear:[.58,.65,1.95]},door:{half:.768,hinge:-.62,length:.935,sill:.36,waist:.905,top:1.31,inset:.16},
+   voice:['i4'],lives:['small','country'],many:1,rare:true,paints:[0xc8571f,0xf1f1ec,0x8fb4cf,0xb8ab8c,0xe3b62a]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
