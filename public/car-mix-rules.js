@@ -1,24 +1,18 @@
 // B1884: which car stands or drives where: the shares of the body styles by place, one table for the traffic (traffic.js
 // bodywork) and the cars that stand (car-parks-rules.js carAt). Pure: a car's type is a number (0..31) at a tile or a place,
 // the same for everybody.
-// Every kind of body in sight costs some draw calls (its near mesh, its far one, the parked ones, their shadows), so more
-// kinds may not mean more kinds at once: beside the few that are everywhere, a stretch of the country STRIP metres wide has
-// two of the others at most, and the stretch beside it shares one of them. Whoever stands on the border of two sees six
-// kinds, as many as there were in all before; nobody sees the third stretch from there. The two exotics (exoticOf) are extra.
+// Every kind of body in sight costs some draw calls (its near mesh, its far one, the parked ones, their shadows): RUN and LANE below say how
+// many there may be. The two exotics (exoticOf) are extra.
 import {project} from './projection.js'
 import {cars} from './car-types.js'
 
 // ---- B2127: the cars of the traffic: {type, tags: where one belongs, share: how many beside one of share 1, rare, exotic}, from the rows
 // of car-types.js (lives, many). The ordinary car is whatever the others leave. Everybody reads them through carRows().
 const rows=cars.filter(c=>c.street&&c.type!=='Car').map(({type,lives:tags,many:share,rare,exotic})=>exotic?{type,exotic}:{type,tags,share,rare})
-const first=new Set(['Pemm','Estate','Aukude','Tosla','Coupe','Crossover','SUV','Toidujota','Laada','Aiksamm','Hiiluks','Sport','Fantoom'])
 let used=rows,line=null
-export const carRows=()=>used,firstRows=rows.filter(q=>first.has(q.type))
+export const carRows=()=>used
 // For the tests: other rows (none: the game's own).
 export function useRows(list=rows){used=list;line=null;mixes.clear()}
-// While there are only the first of them they stand where they stood (mixAt below); with any more the streets are dealt anew (dealt).
-const grown=()=>used.some(q=>!first.has(q.type))
-
 export const centres=[[24.734286,59.43847],[26.7066249,58.3736865],[28.1990496,59.3684526]].map(project)
 export const downtown=1500,city=6500
 // The small towns and suburbs: [longitude, latitude, metres].
@@ -39,37 +33,13 @@ export function districtOf(x,z){
   const q=towns.find(q=>inside(x,z,q));if(!q)return 'country'
   return centres.some(([u,v])=>Math.hypot(q[1]-u,q[2]-v)<nearTown)?'suburb':'small'
 }
-export function placeOf(x,z){
-  if(Math.hypot(x-600,z)<downtown)return 'downtown'
-  if(centres.some(([u,v])=>Math.hypot(x-u,z-v)<city))return 'city'
-  return towns.some(([,u,v,r])=>Math.hypot(x-u,z-v)<r)?'town':'country'
-}
-
-// ---- The others, by the strip. Strip 0 has the whole of downtown Tallinn. A strip has its own and the next one's.
-export const STRIP=3000
-const near={'-4':'Tosla','-3':'Aiksamm','-2':'Toidujota','-1':'Aukude',0:'Coupe',1:'Tosla',2:'Aukude',3:'SUV',4:'Toidujota',5:'Tosla',6:'Crossover',
-  [stripOf(centres[1][0])]:'Tosla'} // Tartu
-const rare=['Coupe','Crossover'],tall=['SUV','Toidujota']
-export function stripOf(x){return Math.floor((x-600)/STRIP+.5)}
-export function own(i){
-  if(i in near)return near[i]
-  const k=((i%8)+8)%8,odd=((Math.floor(i/8)%2)+2)%2
-  return k===0||k===4?'Laada':k===1||k===5?'Aukude':k===2?'Hiiluks':k===6?tall[odd]:k===3?'Aiksamm':rare[odd]
-}
-// The electric one keeps to Tallinn, Tartu and their suburbs, the moped car to the small towns and the suburbs of all.
-export const plugged=18e3
-const fits=(kind,x,z)=>kind!=='Tosla'||centres.slice(0,2).some(([u,v])=>Math.hypot(x-u,z-v)<plugged)
-// The shares in 32 cars, the rest are the ordinary car. The big saloon is everywhere; the old square one keeps to the
-// country and the small towns, the pickup too (one in the city now and then). The long estate takes its places from the ordinary estate, and in the middle of Tallinn (the
-// strips -1 to 1) it stands instead of it: so there is room there for one more kind.
-const few={city:{Laada:1,Aiksamm:1,Hiiluks:1,SUV:4,Aukude:4,Tosla:4},town:{Laada:2,Aiksamm:1,Aukude:4,Hiiluks:3}}
-// ---- B2127: the same with many kinds. They stand in one line over the country, south-east by north-west, a kind each LANE metres;
-// a place has the RUN kinds from its own on, but only those that belong there. Within sight (700 m) there are never more than two
-// lanes, so beside the ordinary car no more than RUN+1 kinds: six in all, as before, whatever the borders of the districts are.
-// The line is dealt lane by lane: next comes who belongs to the most districts of its lanes that have few yet, and has been
-// away for long. So a row more changes who stands where, but it is the same for everybody.
-export const LANE=1500,RUN=4
-const FROM=-90,LANES=340 // the country is within these; beyond them it begins again
+// ---- B2127, B2128: the kinds stand in one line over the country, south-west by north-east, a kind each LANE metres; a place has the RUN
+// kinds from its own on, but only those that belong there. Within sight (700 m) there are never more than four lanes, so beside the
+// ordinary car no more than RUN+3 kinds, whatever the borders of the districts are. The line is dealt lane by lane: next comes who belongs
+// to the most districts of its lanes that have few yet, and has been away for long. So a row more changes who stands where, but it is the
+// same for everybody.
+export const LANE=500,RUN=7
+const FROM=-270,LANES=1020 // the country is within these; beyond them it begins again
 export const laneOf=(x,z)=>Math.floor((x+z)*Math.SQRT1_2/LANE)
 function deal(){
   const kinds=used.filter(q=>!q.exotic),there=Array.from({length:LANES+RUN},()=>new Set(['country'])),out=[],last=new Map()
@@ -77,10 +47,26 @@ function deal(){
   centres.forEach(([x,z],i)=>{mark('centre',i?x:600,i?z:0,downtown);mark('suburb',x,z,city)})
   for(const [tag,x,z,r] of districts)mark(tag,x,z,r)
   for(const [,x,z,r] of towns)mark(districtOf(x,z)==='small'?'small':'suburb',x,z,r)
+  // Tallinn is where most play, so its lanes are dealt first, by hand as it were: every kind that belongs in a town gets the lane that suits it
+  // best, those few places suit by turns with those of the suburbs.
+  const home=(centres[0][0]+centres[0][1])*Math.SQRT1_2,from=Math.floor((home-city)/LANE)-FROM,to=Math.floor((home+city)/LANE)-FROM,set=new Map()
+  const suits=(q,j)=>{let n=0;for(let i=Math.max(from,j-RUN+1);i<=Math.min(to,j);i++)for(const tag of there[i])if(tag!=='country'&&tag!=='small'&&q.tags.includes(tag))n+=tag==='suburb'?.5:1;return n}
+  const towny=kinds.filter(q=>q.tags.some(t=>t!=='small'&&t!=='country')),picky=towny.filter(q=>!q.tags.includes('suburb')),easy=towny.filter(q=>q.tags.includes('suburb'))
+  for(let n=0;n<Math.max(picky.length,easy.length);n++)for(const q of [picky[n],easy[n]]){
+    if(!q)continue
+    let best=-1,most=0
+    for(let j=from+1;j<to+RUN-1;j++){
+      if(set.has(j))continue
+      const worth=suits(q,j);if(!worth)continue
+      const w=worth+(Math.imul(j*31+n,0x9e3779b1)>>>16)/65536*2;if(w>most){most=w;best=j}
+    }
+    if(best>=0)set.set(best,q)
+  }
+  const soon=(q,j)=>{for(let i=j+1;i<j+RUN;i++)if(set.get(i)===q)return true;return false}
   for(let j=0;j<LANES+RUN-1;j++){
-    let best=null,most=-Infinity
-    kinds.forEach((q,k)=>{
-      const away=j-(last.get(q)??-kinds.length-k%7);if(away<=RUN&&kinds.length>RUN)return
+    let best=set.get(j)||null,most=-Infinity
+    if(!best)kinds.forEach((q,k)=>{
+      const away=j-(last.get(q)??-kinds.length-k%7);if((away<=RUN||soon(q,j))&&kinds.length>2*RUN)return
       let worth=0
       for(let i=Math.max(0,j-RUN+1);i<=Math.min(j,LANES-1);i++)for(const tag of there[i])if(q.tags.includes(tag)){
         let had=0;for(let n=i;n<j;n++)if(out[n].tags.includes(tag))had++
@@ -94,32 +80,16 @@ function deal(){
   }
   return out
 }
+const FILL=27,MOST=7 // of 32 cars: all the kinds of a place together, and one of them
+// The middle of a town and its rich parts have the cars of the suburbs too, but half as many of each.
+export const belongs=(q,tag)=>q.tags.includes(tag)?1:(tag==='centre'||tag==='rich')&&q.tags.includes('suburb')?.5:0
 const mixes=new Map() // lane and district -> its shares
-function dealt(x,z){
+export function mixAt(x,z){
   const lane=((laneOf(x,z)-FROM)%LANES+LANES)%LANES,tag=districtOf(x,z),key=tag+lane,had=mixes.get(key);if(had)return had
   line??=deal()
-  const mix={},own=[...new Set(line.slice(lane,lane+RUN))].filter(q=>q.tags.includes(tag)),all=own.reduce((s,q)=>s+q.share*(q.rare?.4:1),0)
-  for(const q of own)mix[q.type]=Math.max(1,Math.min(9,Math.round(23*q.share*(q.rare?.4:1)/all)))
+  const mix={},own=[...new Set(line.slice(lane,lane+RUN))].map(q=>[q.type,belongs(q,tag)*q.share*(q.rare?.4:1)]).filter(q=>q[1]),all=own.reduce((s,q)=>s+q[1],0)
+  for(const [type,part] of own)mix[type]=Math.max(1,Math.min(MOST,Math.round(FILL*part/all)))
   mixes.set(key,mix);return mix
-}
-export function mixAt(x,z){
-  if(grown())return dealt(x,z)
-  const place=placeOf(x,z),i=stripOf(x),pair=[own(i),own(i+1)].filter(k=>fits(k,x,z))
-  if(place==='downtown')return {Crossover:2,Coupe:4,Tosla:4,Pemm:6,Aukude:5}
-  if(place==='city'){
-    const others=Object.fromEntries(pair.map(k=>[k,few.city[k]||3]))
-    return Math.abs(i)<2&&x<centres[1][0]/2?{Pemm:5,...others,Aukude:6}:{Pemm:5,...others,Estate:others.Aukude?5:8}
-  }
-  if(place==='town'){
-    const [a,b]=[...pair].sort((p,q)=>(few.town[q]||0)-(few.town[p]||0)),mix={Pemm:a==='Aukude'?2:3}
-    if(a)mix[a]=few.town[a]||2
-    if(b)mix[b]=1
-    if(b==='Laada'){mix[a]--;mix[b]++}
-    return {...mix,Estate:a==='Aukude'?16:18}
-  }
-  // The country has one of the pair, its own where that fits: no moped car on the highways.
-  const one=pair.find(k=>k!=='Aiksamm')
-  return one==='Laada'?{Pemm:2,Laada:4,Estate:18}:one==='Aukude'?{Pemm:2,Aukude:5,Estate:16}:one==='Hiiluks'?{Pemm:2,Hiiluks:4,Estate:17}:one?{Pemm:3,[one]:tall.includes(one)?3:2,Estate:18}:{Pemm:3,Estate:19}
 }
 // n: 0..31.
 export function kindAt(x,z,n){

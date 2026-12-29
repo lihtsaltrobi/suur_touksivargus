@@ -27,19 +27,15 @@ import {least} from '../public/trucks-rules.js'
 import {validState} from '../server/state.mjs'
 import {rows,cars as every,carTypes,table,complete} from '../public/car-types.js'
 import {catalogue} from '../public/autod-rules.js'
-import {useRows,firstRows,carRows,centres,towns,mixAt,placeOf,stripOf,own,STRIP,SLOW,slowEdge,housed,exotics,exoticOf,exoticPlace,luxury,TILE} from '../public/car-mix-rules.js'
+import {carRows,centres,towns,mixAt,districtOf,LANE,RUN,SLOW,slowEdge,housed,exotics,exoticOf,exoticPlace,luxury,TILE} from '../public/car-mix-rules.js'
 
 const everywhere=[]
 for(let x=-150e3;x<210e3;x+=1000)for(let z=0;z<235e3;z+=5000)everywhere.push([x,z])
 for(const [u,v] of [[600,0],...centres,...towns.map(([,u,v])=>[u,v])])for(let x=-7500;x<=7500;x+=750)for(let z=-7500;z<=7500;z+=750)everywhere.push([u+x,v+z])
 const kindsAt=(x,z)=>['Car',...Object.keys(mixAt(x,z))]
 const traffic=new Set([...everywhere.flatMap(([x,z])=>kindsAt(x,z)),...exotics,...carRows().map(q=>q.type)])
-// B2127: who stands where is asked of the first cars; with more of them see car-models.test.mjs.
-useRows(firstRows)
-const firsts=['Aiksamm','Aukude','Car','Coupe','Crossover','Estate','Fantoom','Hiiluks','Laada','Pemm','SUV','Sport','Toidujota','Tosla']
-
 test('every car of the traffic is in every table that knows the cars by name',()=>{
-  assert.deepEqual([...new Set(everywhere.flatMap(([x,z])=>kindsAt(x,z))),...firstRows.filter(q=>q.exotic).map(q=>q.type)].sort(),firsts);for(const type of firsts)assert.ok(traffic.has(type),type)
+  const stands=new Set(everywhere.flatMap(([x,z])=>kindsAt(x,z)));for(const q of carRows())assert.ok(q.exotic||stands.has(q.type),q.type+' stands nowhere')
   const tables={'motion.js vehicles':vehicles,'thing-rules.js hulls':hulls,'mass-rules.js masses':masses,'tyres.js wheelSpots':wheelSpots,'lamp-rules.js spots':spots,'seats.js layouts':layouts,
     'sound.js profiles':profiles,'engine-voices-rules.js types':voices,'whoosh-rules.js rides':rides,'lean-rules.js soft':soft,'parody-names.js cars':cars,'acts.js doors':doors,
     'kapajev-rules.js worth':worth,'stickers-rules.js share':share,'traffic.js paints':paints,'the drawn bodies (vehicles-art.js …)':{Car:1,...bodies},'sport-model.js files':blender}
@@ -76,42 +72,34 @@ test('a row has its own numbers and only its own; what it leaves out follows fro
   }
   assert.deepEqual(Object.keys(table(c=>c.cab)),['SUV','Hiiluks'])
 })
-test('no more kinds of cars at once than the six there were before the new ones came (B1884)',()=>{
-  // What one can see at once: the kinds of all places within 700 m.
+test('no more than RUN+3 kinds and the ordinary car within sight (B1884, B2128)',()=>{
+  assert.ok(3*LANE>1400)
   for(const [x,z] of everywhere){
     const kinds=new Set()
     for(const [u,v] of [[0,0],[700,0],[-700,0],[0,700],[0,-700],[500,500],[-500,500],[500,-500],[-500,-500]])for(const k of kindsAt(x+u,z+v))kinds.add(k)
-    assert.ok(kinds.size<=6,[x,z]+' '+[...kinds])
+    assert.ok(kinds.size<=RUN+4,[x,z]+' '+[...kinds])
+    const rest=32-Object.values(mixAt(x,z)).reduce((a,b)=>a+b,0);assert.ok(rest>=2,[x,z]+' '+rest)
   }
-  // And in a street with 10, 20 or 40 cars no more of them come together than with the old shares.
-  const old={downtown:[3,6,4,6,2,11],city:[1,3,2,5,8,13],town:[1,1,1,2,19,8],country:[1,1,1,2,19,8]},meet=(list,n)=>list.reduce((s,k)=>s+1-(1-k/32)**n,0)
-  for(const [x,z] of everywhere){
-    const mix=Object.values(mixAt(x,z)),rest=32-mix.reduce((a,b)=>a+b,0);assert.ok(rest>=7)
-    const sum=list=>[10,20,40].reduce((s,n)=>s+meet(list,n),0)
-    assert.ok(sum([...mix,rest])<=sum(old[placeOf(x,z)])*1.02,[x,z]+'')
-  }
-  assert.ok(stripOf(-899)===0&&stripOf(2099)===0,'downtown lies in one strip');for(let i=-60;i<80;i++)assert.notEqual(own(i),own(i+1))
-  assert.ok(STRIP>=3*700)
 })
-test('the saloon is everywhere, the square one in the country and the small towns, the moped car in towns and suburbs',()=>{
+test('Tallinn has every car that belongs in a town, and none of them is everywhere (B2128)',()=>{
+  const n={};let all=0
+  for(let x=-6500;x<=6500;x+=250)for(let z=-6500;z<=6500;z+=250)if(Math.hypot(x,z)<6500){all+=32;for(const [k,v] of Object.entries(mixAt(x,z)))n[k]=(n[k]||0)+v}
+  for(const q of carRows())if(!q.exotic&&q.tags.some(t=>!['small','country'].includes(t)))assert.ok(n[q.type]>0,q.type+' is not in Tallinn')
+  for(const [k,v] of Object.entries(n))assert.ok(v/all<.16,k+' '+v/all)
+  assert.ok(1-Object.values(n).reduce((a,b)=>a+b,0)/all<.3,'the ordinary car')
+})
+test('each stands where it belongs: the square one and the pickup out of town, the electric one in the big towns and suburbs',()=>{
   const n={},sum={}
-  for(const [x,z] of everywhere){const p=placeOf(x,z),m=mixAt(x,z);n[p]=(n[p]||0)+32;for(const [k,v] of Object.entries(m))sum[p+k]=(sum[p+k]||0)+v}
+  for(const [x,z] of everywhere){const p=districtOf(x,z),m=mixAt(x,z);n[p]=(n[p]||0)+32;for(const [k,v] of Object.entries(m))sum[p+k]=(sum[p+k]||0)+v}
   const part=(p,k)=>(sum[p+k]||0)/n[p]
-  for(const p of Object.keys(n))assert.ok(part(p,'Pemm')>.06,p)
-  assert.ok(part('city','Pemm')>.12&&part('downtown','Pemm')>.15)
-  assert.ok(part('country','Laada')>.03&&part('town','Laada')>.015&&part('city','Laada')<.02&&!part('downtown','Laada'))
-  assert.ok(part('town','Aiksamm')>.004&&part('town','Aiksamm')<.035&&part('city','Aiksamm')<.03&&!part('country','Aiksamm')&&!part('downtown','Aiksamm'))
-  // Round 2: the long estate among the estates, the angular one here and there, the electric one by the two big towns.
-  assert.ok(part('country','Aukude')>.02&&part('town','Aukude')>.02&&part('city','Aukude')>.06&&part('country','Toidujota')>.004)
-  assert.ok(part('downtown','Aukude')+part('downtown','Tosla')>.2&&part('city','Tosla')>.02&&part('country','Tosla')<.005)
-  for(const [x,z] of everywhere)if(centres.slice(0,2).every(([u,v])=>Math.hypot(x-u,z-v)>18e3))assert.ok(!mixAt(x,z).Tosla,[x,z]+'')
-  // Round 3: the pickup in the country and the small towns, seldom in the cities.
-  assert.ok(part('country','Hiiluks')>.01&&part('town','Hiiluks')>.004&&part('city','Hiiluks')<.01&&!part('downtown','Hiiluks'))
+  if(process.env.SHOW)for(const p in n)console.log(p,Object.entries(sum).filter(([k])=>k.startsWith(p)).map(([k,v])=>k.slice(p.length)+' '+(v/n[p]*100).toFixed(1)).join(', '))
+  assert.ok(part('country','Laada')>0&&part('small','Laada')>0&&!part('centre','Laada')&&!part('rich','Laada'))
+  assert.ok(part('small','Aiksamm')<.05&&!part('country','Aiksamm')&&!part('centre','Aiksamm'))
+  assert.ok(part('country','Hiiluks')>0&&!part('centre','Hiiluks')&&!part('suburb','Hiiluks'))
+  assert.ok(part('suburb','Tosla')>0&&!part('country','Tosla')&&!part('small','Tosla'))
   for(const [x,z] of everywhere)assert.ok(!exotics.some(k=>mixAt(x,z)[k]))
-  assert.ok(mixAt(600,0).Crossover&&mixAt(600,0).Coupe,'both of the Põrsas make stay in the middle of Tallinn')
   // The id decides, for everybody alike.
-  const seen=new Set();for(let s=0;s<400;s++){const id='-12900,117300,'+s,q=bodywork(id);assert.deepEqual(q,bodywork(id));seen.add(q.type);if(paints[q.type])assert.ok(paints[q.type].includes(q.color))}
-  assert.ok(seen.has('Aiksamm')&&seen.has('Pemm'))
+  for(let s=0;s<400;s++){const id='-12900,117300,'+s,q=bodywork(id);assert.deepEqual(q,bodywork(id));if(paints[q.type])assert.ok(paints[q.type].includes(q.color))}
 })
 test('the supercar and the great limousine: very rare, only where money is, never two in sight',()=>{
   const may=[],kinds={},where={}
@@ -120,7 +108,7 @@ test('the supercar and the great limousine: very rare, only where money is, neve
   // Of the 3 by 3 tiles that are drawn (city.js) no more than one may have any, so two are never in one picture.
   for(const [i,j] of may)for(const [k,l] of may)assert.ok(i===k&&j===l||Math.abs(i-k)>2||Math.abs(j-l)>2)
   for(const [x,z] of [[600,0],[centres[1][0],centres[1][1]],[-12300,118400],[5339,-7475]])assert.ok(may.some(([i,j])=>Math.hypot(i*TILE-x,j*TILE-z)<900),[x,z]+'')
-  for(const [i,j] of may)assert.ok(luxury(i*TILE,j*TILE)&&['downtown','city','town'].includes(placeOf(i*TILE,j*TILE)))
+  for(const [i,j] of may)assert.ok(luxury(i*TILE,j*TILE)&&districtOf(i*TILE,j*TILE)!=='country')
   // Traffic: an id draws it one time in six, a tile keeps the first (road-art.js), and plain gives the car it would be else.
   const [i,j,q]=may.find(([,,q])=>q.where==='road'),ids=Array.from({length:600},(_,n)=>[i*TILE,j*TILE,n].join()),hit=ids.filter(id=>bodywork(id).type===q.type)
   assert.ok(hit.length>60&&hit.length<145,String(hit.length))

@@ -52,24 +52,18 @@ test('traffic mixes body styles the same way for everyone, the wedge rarely and 
     count[car.type]=(count[car.type]||0)+1
   }
   const share=type=>(count[type]||0)/7200
-  assert.ok(share('Sport')+share('Fantoom')>0&&share('Sport')+share('Fantoom')<1/150&&share('Crossover')>.01) // B1884: the wedge is one of two exotics now; its places round the start went to the tall Põrsas
-  assert.ok(share('Coupe')+share('Crossover')>.08&&share('Coupe')+share('Crossover')<.25)
-  assert.ok(share('Car')+share('Estate')+share('Aukude')+share('Pemm')>.65) // B1884: the big saloon took places of the SUV, the estate and the plain car; the long estate stands for the ordinary one here
-  for(const type of ['Pemm','Aukude','Car'])assert.ok(share(type)>.12,type)
+  assert.ok(share('Sport')+share('Fantoom')>0&&share('Sport')+share('Fantoom')<1/150) // B1884: the wedge is one of two exotics
+  assert.ok(share('Coupe')+share('Crossover')>.02&&share('Coupe')+share('Crossover')<.25)
+  assert.ok(Object.keys(count).length>=12,'B2128: many kinds within a few kilometres')
+  for(const [type,n] of Object.entries(count))assert.ok(n/7200<.35,type)
 })
-test('downtown Tallinn has more premium cars and Rapla has more estates',()=>{
+test('downtown Tallinn has more premium cars than Rapla',()=>{
   function sample(x,z){
-    let premium=0,estates=0
-    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)for(let n=0;n<18;n++){
-      const {type}=bodywork([x+i*300,z+j*300,n].join(','))
-      if(['Sport','Coupe','Crossover','SUV'].includes(type))premium++
-      if(type==='Estate')estates++
-    }
-    return {premium,estates}
+    let premium=0
+    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)for(let n=0;n<18;n++)if(cars.find(c=>c.type===bodywork([x+i*300,z+j*300,n].join(',')).type).price>9000)premium++
+    return premium
   }
-  const tallinn=sample(600,0),rapla=sample(6000,49500)
-  assert.ok(tallinn.premium>rapla.premium*2)
-  assert.ok(rapla.estates>tallinn.estates*3)
+  assert.ok(sample(600,0)>sample(6000,49500)*2)
 })
 test('the server accepts the new types and nothing else',()=>{
   const ride=type=>({'ride:a':{id:'a',type,x:0,z:0,a:0}})
