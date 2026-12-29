@@ -7,6 +7,9 @@ stops nobody.
 
 - **A thing of a tile:** `t.solids.push(solid(x,z,w,d,top,a))` (`public/shapes.js`) for walls and buildings, `t.props.push(post(x,z,r,top))` or `slab(x,z,w,d,top,a)`
   (`public/props-rules.js`) for street furniture. `top` is a height in the world, not above the ground. What hangs over people gets `base`.
+- **A bridge's railing:** `t.railings.push(railing(x0,z0,x1,z1,w,top,base))` (`public/props-rules.js`), as `rails()` in `public/bridge-strip.js` does where it draws one.
+  They are a list of their own because trees, posts, walkers and cars keep away from `t.solids`, whatever its height, and would do so under and beside the bridge.
+  Only the player and what the player drives meets them.
 - **A thing that comes and goes:** `setExtras(key,[…])` (`public/props-rules.js`), an empty list when it is gone.
 - **On a railway platform:** `platformSolids()` in `public/platform-art.js` and `stands()` in `public/rail.js`. Draw and stop from the same list, as `railsOf()` does, so
   the two cannot part.
@@ -22,4 +25,3 @@ At any place by hand: `node dev/walk-through.mjs --at x,z --url http://127.0.0.1
 
 1. Is it solid in the picture? Add its solid next to where it is drawn.
 2. Does it give way (cloth, reeds, a rope)? `mesh.userData.soft=true`.
-3. Bridges' railings wait for a row of their own (`waits` in `public/walk-through.js`). Nothing else goes there.

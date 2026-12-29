@@ -4,6 +4,7 @@
 import {group,box} from './art.js'
 import {bridges} from './grades.js'
 import {abutmentShift} from './piers.js'
+import {railing} from './props-rules.js'
 
 const concrete=0x9c9a92,edge=0x7f7d77
 export function railBridges(t,solid,fitted){
@@ -21,6 +22,9 @@ export function railBridges(t,solid,fitted){
     for(const side of [-1,1]){
       if(!fitted?.has(b.from))box(g,edge,side*(width/2-.15),.5,0,.3,1.1,length)
       box(g,concrete,0,-5,side*(length/2+.6),width+1,10,1.2)
+      // B2273: in pieces, found by their middles (props-rules.js grid()).
+      const n=Math.ceil(length/8),at=k=>{const u=side*(width/2-.15),v=length*(k/n-.5);return [cx+u*Math.cos(a)+v*Math.sin(a),cz-u*Math.sin(a)+v*Math.cos(a)]}
+      for(let k=0;k<n;k++)(t.railings??=[]).push(railing(...at(k),...at(k+1),.3,y+1.05,y-.05))
     }
     t.solids.push({...solid(cx,cz,width,length,y,a),base:y-1.4})
   }

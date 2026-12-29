@@ -122,7 +122,7 @@ function ribbonFit(t,[x,z,u,v,width,id,first,flags,step],replace){
     const a=at[i],b=at[i+1],bits=parseInt(flags[i-first],16)
     if(!a||!b||!Number.isFinite(a.y+b.y))return
     for(let k=0;k<2;k++)if(bits&(1<<k)){
-      if(!railed(a,b,k))return
+      if(!railed(a,b,k,true))return
       replace.add(a.sides[k])
     }
     if(bits&4)replace.add(a)

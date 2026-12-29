@@ -11,7 +11,7 @@ try{
     const [x,z]=at.split(',').map(Number)
     const list=await page.evaluate(async([x,z])=>{
       const {w,town}=window.test,{tileReady}=await import('./loading-rules.js');w.warp(x,z,0)
-      for(let i=0;i<300;i++){await new Promise(f=>setTimeout(f,100));if(i>8&&[...town.tiles.values()].filter(t=>Math.hypot(t.x-x,t.z-z)<300).every(t=>tileReady(t)))break}
+      for(let i=0;i<600;i++){await new Promise(f=>setTimeout(f,100));if(i>8&&town.current(x,z)?.built&&[...town.tiles.values()].filter(t=>Math.hypot(t.x-x,t.z-z)<300).every(t=>tileReady(t)))break}
       await new Promise(f=>setTimeout(f,800));return (await import('./walk-through.js')).throughs({x,z})
     },[x,z])
     console.log('== '+at+': '+list.length);for(const q of list.slice(0,+opt('n')||25))console.log(JSON.stringify(q))

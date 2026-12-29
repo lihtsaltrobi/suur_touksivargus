@@ -37,7 +37,7 @@ export function* bridging(t,fitted){
       if(!a||!b||!here((a.x+b.x)/2,(a.z+b.z)/2))continue
       const d=deep(a,b),d0=at[i-2]?Math.min(d,deep(at[i-2],a)):d,d1=at[i+1]?Math.min(d,deep(b,at[i+1])):d
       if(water.over||gap(a,b)>.15)mesh.beam(a,b,{d0,d1,caps:[i===1,i===at.length-1],tint:foot?'plank':'concrete',lip:.3})
-      if(!fitted?.has(w))mesh.rails(a,b,kind,fitted) // B1534: else the city model supplies the railing
+      mesh.rails(a,b,kind,fitted?.has(w)||fitted) // B1534: true where the city model supplies the railing
     }
     if(water.over||fitted?.has(w))continue
     if(late())yield

@@ -1,5 +1,5 @@
 // B2260: what is drawn as a solid thing at body height and yet stops nobody: found by comparing the triangles of the town's tiles with
-// the walls and props a walker meets (rides.js G.walls, props.js G.props). dev/tour.mjs asks it at every stop and fails for a new
+// the walls, props and railings a walker meets (rides.js G.walls, props.js G.props). dev/tour.mjs asks it at every stop and fails for a new
 // one; dev/walk-through.mjs lists them at a place. What to do then: docs/solids.md.
 import {T} from './art.js'
 import {G,town} from './game.js'
@@ -39,8 +39,6 @@ function cellsOf(root,{x,z,far,ground},put){
   })
 }
 // [{x, z, y, cells, wide, high, what}], the biggest first. slack: how far from a solid still counts as its own (a body's half is .32).
-// B2273: the railings of bridges and viaducts, still to be made solid.
-export const waits=/^(Sillad|Linnamudel) /
 // How many cells make a thing the tour stops for: more than a thin post or a corner that stands out.
 export const MOST=12
 export function throughs({x,z},{far=30,slack=.45,least=3}={}){
@@ -50,7 +48,7 @@ export function throughs({x,z},{far=30,slack=.45,least=3}={}){
     const i=Math.floor(X/CELL),j=Math.floor(Z/CELL),k=i+','+j,q=cells.get(k)
     if(q){q.low=Math.min(q.low,Y);q.top=Math.max(q.top,Y)}else cells.set(k,{i,j,low:Y,top:Y,what:what()})
   })
-  const solids=[...G.solids,...G.props]
+  const solids=[...G.solids,...G.props];for(const t of town.tiles.values())if(t.railings)solids.push(...t.railings) // G.props has only the nearest
   const stops=q=>{const X=(q.i+.5)*CELL,Z=(q.j+.5)*CELL,g=ground(X,Z);return solids.some(b=>b.h>g+.32&&!(b.base>g+1.9)&&inside(b,X,Z,slack)&&(b.roofAt?.(X,Z)??b.h)>g+.32)}
   const open=new Map([...cells].filter(([,q])=>!stops(q))),out=[]
   while(open.size){

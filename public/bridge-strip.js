@@ -7,6 +7,7 @@ import {grimy} from './grime.js'
 import {THINGS} from './grime-rules.js'
 import {seedOf} from './material-variety-rules.js'
 import {railed} from './deck-ribbon.js'
+import {railing} from './props-rules.js'
 
 export const TONES={concrete:0x9c9a92,edge:0x8b8982,soffit:0x86847d,pier:0x918f87,slope:0x8f8c80,steel:0x6f7378,wood:0x8a6a48,plank:0x9b7b55,yellow:0xf2b01e,dark:0x24302c,white:0xd3d5d5}
 const tone=Object.fromEntries(Object.entries(TONES).map(([k,c])=>[k,new T.Color(c).toArray()]))
@@ -20,7 +21,7 @@ export function strips(t,ground){
   // The thin bars and posts, last in the mesh: they cast no shadow. Each is about as wide as a texel of the sun's map, so its
   // shadow broke into dashes and the edge of a viaduct's shadow looked hairy.
   const thin=[];let fine=false
-  const seed=seedOf(t.x,t.z)
+  const seed=seedOf(t.x,t.z),rails=t.railings??=[] // B2273: what stops people and cars, laid as it is drawn
   let low=0 // the ground's height under what is laid now
   // A quad a,b,c,d (going round) facing the way (nx,ny,nz) points, or nb at b and c.
   function quad(a,b,c,d,na,nb,tint,shade=1){
@@ -98,12 +99,17 @@ export function strips(t,ground){
       for(const [top,end,s] of [[a,d,1],[b,c,-1]]){const g=[top[0],Math.min(top[1],ground(top[0],top[2])-.3),top[2]],v=[p.nx*s/n,0,p.nz*s/n];quad(top,end,[end[0],end[1]-.3,end[2]],g,v,v,'slope',.92)}
     },
     // The railings from a to b. kind: parapet (concrete with a steel rail on posts), steel, dark (steel painted dark),
-    // or wood (a footbridge).
-    rails(a,b,kind,fitted){
+    // or wood (a footbridge). fitted: the sides the city model draws instead, or true for both; they stop people all the same.
+    // foot: where the wall under them begins, on a ramp filled to the ground (else they begin at the slab).
+    rails(a,b,kind,fitted,foot=Infinity){
       const long=Math.hypot(b.x-a.x,b.z-a.z)
       for(const k of [0,1]){
-        if(!railed(a,b,k)||fitted?.has(a.sides[k]))continue
+        const model=fitted===true||!!fitted?.has(a.sides[k])
+        if(!railed(a,b,k,model))continue
         const s=k?-1:1,e=p=>s*edge(p,k),i=(p,w)=>s*(edge(p,k)-w),Y=(p,h)=>p.sides[k].y+h
+        const [mid,wide,high]=kind==='parapet'?[.14,.28,1.2]:[.115,.1,1.03],from=at(a,i(a,mid),0),to=at(b,i(b,mid),0)
+        rails.push(railing(from[0],from[2],to[0],to[2],wide,(Y(a,high)+Y(b,high))/2,Math.min(Y(a,-TOP),Y(b,-TOP),foot)))
+        if(model)continue
         const bar=(w0,w1,y0,y1,tint)=>{
           face(a,b,[i(a,w0),Y(a,y0)],[i(a,w0),Y(a,y1)],[i(b,w0),Y(b,y0)],[i(b,w0),Y(b,y1)],side(a,s),side(b,s),tint)
           face(a,b,[i(a,w1),Y(a,y0)],[i(a,w1),Y(a,y1)],[i(b,w1),Y(b,y0)],[i(b,w1),Y(b,y1)],side(a,-s),side(b,-s),tint)

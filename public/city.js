@@ -520,7 +520,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* dealt();if(late())yield
     const parts=facadeKits() // B960: the walls' 3D parts, near the camera
     parts.signs=signQuads() // B1280: the texts of the shop signs, one mesh for the tile
-    t=Object.assign(Object.create(tile0),{kits:parts,faces:facades(parts),old:oldTown(parts),g:group(root),dynamic:hold(group(root)),solids:[],lids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],forecourts:[],keep:[],benches:[],standing:[],decked:[],bays:[],berths:[],exotic:null,jams:0,throng:0,stood:stood(tile0)}) // a tile built again counts its rush hour cars and walkers anew; B1693: no standing car of the tile before twice
+    t=Object.assign(Object.create(tile0),{kits:parts,faces:facades(parts),old:oldTown(parts),g:group(root),dynamic:hold(group(root)),solids:[],lids:[],covers:[],props:[],railings:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],forecourts:[],keep:[],benches:[],standing:[],decked:[],bays:[],berths:[],exotic:null,jams:0,throng:0,stood:stood(tile0)}) // a tile built again counts its rush hour cars and walkers anew; B1693: no standing car of the tile before twice
     parts.posts=t.props // B2260: the porches' and balconies' posts are solid
     // B1402: Rita pood's lot straddles a tile seam; no tree or bench of either tile grows on it.
     if(Math.abs(t.x-ritaClear[0])<170&&Math.abs(t.z-ritaClear[1])<170)t.keep.push(ritaClear)

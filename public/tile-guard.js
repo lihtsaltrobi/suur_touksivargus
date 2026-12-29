@@ -23,7 +23,7 @@ export function fault(t,name,e,where=t){
   return row
 }
 // What a part adds to: the two groups and the lists of the tile under construction (city.js assemble()).
-const lists=['solids','lids','covers','props','things','lamps','rides','traffic','cars','walkers','animals','pumps','forecourts','keep','benches','standing','decked','bays','berths','plates','numbered']
+const lists=['solids','lids','covers','props','railings','things','lamps','rides','traffic','cars','walkers','animals','pumps','forecourts','keep','benches','standing','decked','bays','berths','plates','numbered']
 const mark=t=>({g:t.g?.children.length,d:t.dynamic?.children.length,n:lists.map(k=>t[k]?.length)})
 function undo(t,m){
   for(const [g,n] of [[t.g,m.g],[t.dynamic,m.d]])if(g)for(const o of g.children.slice(n))try{dispose(o)}catch{o.removeFromParent()}

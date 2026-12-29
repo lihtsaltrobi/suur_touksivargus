@@ -362,7 +362,7 @@ export function dismount(crash=false,water=false){
     unseat()
     if(water){toast('Sõiduk uppus · uju kaldale');return}
     // The driver's door is on the left. B1152: with a wall on both sides one climbs out behind or in front.
-    const spot=exitSpot(p,beside(v.type),(hulls[v.type]?.size[1]||1.6)/2+.6,(x,z)=>!G.walls.some(b=>inside(b,x,z)&&b.h>p.y+.3),enclosed(v.type)?-1:1)
+    const spot=exitSpot(p,beside(v.type),(hulls[v.type]?.size[1]||1.6)/2+.6,(x,z)=>!G.walls.some(b=>inside(b,x,z)&&b.h>p.y+.3)&&!G.props.some(b=>b.rail&&inside(b,x,z)&&b.h>p.y+.3),enclosed(v.type)?-1:1)
     if(spot){p.x=spot.x;p.z=spot.z}
     if(crash)G.push=fling(p,p.fall=net.now(),G.walls.concat(G.props))||G.push
   }

@@ -38,6 +38,14 @@ export function sweepWalls(p,walls,travel,length,r){
   })
 }
 
+// B2273: whether p's vehicle stands in a railing, deeper than any contact brings it: put down there (a saved place, a ride left
+// there before it was solid), its nose on one side and its tail on the other, it could move neither way. It gets off it first.
+function astride(p,walls,length,r){
+  const s=Math.sin(p.a),c=Math.cos(p.a),n=length>2?2:1
+  for(const b of walls)if(b.rail)for(let i=-n;i<=n;i++)if(inside(b,p.x-s*length*i/n,p.z-c*length*i/n,r-.1))return true
+  return false
+}
+
 // B1147: p's vehicle (body A) and the vehicle ride (body B) share the blow at cx,cz, nx,nz the normal there towards A. Answers
 // p's own share, or -1 when they do not close in or the other one does not give way (shove).
 function share(p,A,B,ride,cx,cz,nx,nz,ux,uz,along,shove){
@@ -77,6 +85,7 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
   const travel=Math.hypot(X,Y),steps=Math.ceil((travel+length*Math.abs(turn))/.18)
   if(!steps)return 0
   walls=sweepWalls(p,walls,travel,length,r)
+  if(astride(p,walls,length,r))walls=walls.filter(b=>!b.rail)
   // Five metres bounds a parked van's diagonal half-extent padded by r.
   // Include our own overhang and the whole step even at turbo speed.
   const range=Math.max(10,travel+length+5)

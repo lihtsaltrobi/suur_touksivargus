@@ -79,8 +79,8 @@ async function visit({page,ctx,hear},stop,most=20000){
     const {costs,where,LIMIT}=await import('./draw-cost.js'),{scene}=await import('./game.js')
     const dear=costs(scene,{x:p.x,z:p.z}).slice(0,5).map(q=>({name:q.name,draws:q.draws,loose:q.loose,over:q.draws>LIMIT,at:q.draws>LIMIT/2?where(q.of):''}))
     // B2260: what stands here at body height and stops nobody (docs/solids.md).
-    const {throughs,waits,MOST}=await import('./walk-through.js')
-    const open=throughs({x:p.x,z:p.z},{far:22}).filter(q=>q.cells>MOST&&!waits.test(q.what)).slice(0,3)
+    const {throughs,MOST}=await import('./walk-through.js')
+    const open=throughs({x:p.x,z:p.z},{far:22}).filter(q=>q.cells>MOST).slice(0,3)
     return {open,dear,ms,whole,lifted:!window.test.loading.active,built:!!here?.built,failed:here?.failed?.message,build:Math.round(Math.max(0,...near.map(t=>t.buildMs||0))),n:all.filter(t=>t.built).length,ok:Number.isFinite(p.y)&&Number.isFinite(p.x)}
   },[stop.x,stop.z,most])
   if(!r.built)hear('page','ruut ei saanud valmis '+Math.round(r.ms/1000)+' sekundiga'+(r.failed?': '+r.failed:''))
