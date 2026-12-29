@@ -8,7 +8,7 @@
 //   sit(g,{seat,key,chips,now})        -> g, or null when that seat cannot be taken now
 //   free(g,taken)      the seats that can be taken, best first (default: whatever nobody sits on)
 //   leave(g,{seat,key,now})            -> a step; what comes back to the player are its moves
-//   ask(g,{seat,key,what,now,rand,pick,name}) -> a step, or {why}: a word of casino-rules.js words()
+//   ask(g,{seat,key,what,now,rand,pick,seats}) -> a step, or {why}: a word of casino-rules.js words()
 //   tick(g,{now,rand,pick,seats})      -> a step, or null when nothing is due. seats: Map seat -> key
 //   inPlay(g)          Map key -> chips of a player that lie on the table: what comes back when the table is called off
 //   view(g,key)        what the player `key` may see; key null: who only looks on
@@ -117,7 +117,7 @@ export function casinoKeeper({chips,games,places,viewers=()=>[],send=()=>{},purs
     const {t,s}=at,seat=[...t.seats].find(([,q])=>q===s)[0],op={who:p.uid,id:o.op}
     if(o.leave===true)return rise(t,seat,now,op)
     if(!o.ask||typeof o.ask!=='object')return no('bet')
-    const step=t.game.ask(t.g,context(now,{seat,key:s.key,what:o.ask}))
+    const step=t.game.ask(t.g,context(now,{seat,key:s.key,what:o.ask,seats:new Map([...t.seats].map(([n,q])=>[n,q.key]))}))
     if(!step||step.why)return no(step?.why||'bet')
     const r=commit(t,step,now,{op:{...op,answer:step.answer||{}}})
     return r.ok?r:no(r.why)
@@ -126,6 +126,7 @@ export function casinoKeeper({chips,games,places,viewers=()=>[],send=()=>{},purs
     now+=skew
     if(closed||!p.uid||!o||typeof o!=='object')return null
     if(beat===-Infinity)pulse(now)
+    if(o.hello===true&&p.room===ROOM)claim(p,o.was)
     if(o.hello===true)return p.room===ROOM?{me:chips.open(p.uid,now),tables:[...tables.values()].filter(t=>t.seats.size||t.who.size).map(t=>viewFor(t,p)),games:[...kinds.keys()]}:null
     if(!validOp(o.op))return null
     // The answer of a request that was done already, whatever the table looks like by now.
@@ -142,6 +143,12 @@ export function casinoKeeper({chips,games,places,viewers=()=>[],send=()=>{},purs
   function pulse(now){
     if(!chips.beat(now)&&beat>-Infinity)lost(now)
     beat=now;for(const b of chips.recover(now)){counts.back++;tell(b.who,now,{back:b.chips})}
+  }
+  // A page is back under a new connection and says which ones it had: the seat is its own at once. The server may take the old one for alive for up to a
+  // minute yet, when the line broke without a word, and would keep the seat for it. Another page of the same player that names no seat's connection gets none.
+  function claim(p,was){
+    if(!Array.isArray(was)||was.length>6)return
+    for(const t of tables.values())for(const s of t.seats.values())if(s.uid===p.uid&&s.id!==p.id&&was.includes(s.id)){s.id=p.id;s.gone=0;t.rev++;publish(t)}
   }
   // ---- The clock, five times a second (server.mjs).
   function gone(t,now){

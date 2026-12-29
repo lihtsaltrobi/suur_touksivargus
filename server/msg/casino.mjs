@@ -1,5 +1,6 @@
 // B2070: what a page says to the casino's cashier and tables (server/casino-tables.mjs). In the casino's room:
 //   {casino:{hello:true}}                          -> {casino:{me:{chips,left,most},tables:[…],games:[kinds]}}
+//   {casino:{hello:true,was:[ids]}}                the same after a broken connection: the seat of the connections `was` of the same player is this one's
 //   {casino:{op,buy:n,from:'cash'|'bank'}}         money into chips
 //   {casino:{op,sell:n,to:'cash'|'bank'}}          and back; {sold, kept}
 //   {casino:{op,sit:place,seat?,from?}}            {seat, at, chips}; at poker the missing chips are bought at the table (from)

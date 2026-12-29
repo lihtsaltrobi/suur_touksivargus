@@ -32,6 +32,8 @@ export const layers={
   design:{[B.cross]:'',[B.circle]:'Escape',[B.square]:'Delete',[Y]:'KeyR',[L]:'ShiftLeft',[R]:'KeyE',[B.right]:'KeyQ',[B.left]:'KeyZ',[B.up]:'KeyF',[B.down]:'KeyT',[B.options]:'KeyB'},
   // B2068: furnishing on foot: the sticks walk and look as always. LB held is the finer step.
   furnish:{[B.cross]:'KeyE',[B.circle]:'Escape',[B.square]:'Delete',[Y]:'KeyR',[L]:'ShiftLeft',[R]:'KeyF',[B.left]:'KeyZ',[B.down]:'KeyT',[B.options]:'KeyB'},
+  // B2080: chips on the cloth of roulette: the D-pad or the left stick goes from place to place.
+  rulett:{[B.cross]:'KeyE',[B.circle]:'KeyX',[Y]:'KeyF',[L]:'KeyQ',[R]:'KeyT',[B.l2]:'KeyC',[B.left]:'ArrowLeft',[B.right]:'ArrowRight',[B.up]:'ArrowUp',[B.down]:'ArrowDown',[B.options]:'Tab'},
   veil:{[B.cross]:'',[B.circle]:'Escape'}
 }
 export const layerMark=(name,key,xbox)=>{const code=codeOf(key),i=Object.keys(layers[name]).find(i=>layers[name][i]===(key&&code));return i==null?null:mark(+i,xbox)}

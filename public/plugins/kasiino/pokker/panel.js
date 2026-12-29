@@ -88,7 +88,8 @@ body.pk-on #toast{bottom:auto;top:44%}
 #pk .foot button{padding:6px 14px 6px 8px;background:var(--ink)}
 #pk .foot kbd{font-size:13px;padding:1px 6px;min-width:20px}
 #pk .foot i{color:var(--gold);font-style:normal}
-@media(max-height:760px) and (min-width:761px){#pk .hold{--cw:50px}#pk .top{top:calc(5% + 34px)}#pk .board{--cw:36px;padding:6px 14px}#pk .note{font-size:14px}#pk .shown{--cw:20px}}
+body.pk-on :is(#cross,#mouseHint,#miniZoom){visibility:hidden}
+@media(max-height:760px) and (min-width:761px){#pk .log{display:none}#pk .hold{padding:6px 12px 6px 8px}#pk .act{padding:7px}#pk .dock{gap:5px}#pk .hold{--cw:50px}#pk .top{top:calc(5% + 34px)}#pk .board{--cw:36px;padding:6px 14px}#pk .note{font-size:14px}#pk .shown{--cw:20px}}
 #pk .foot button{white-space:nowrap}.touch #pk kbd{display:none}
 @media(max-height:760px),(max-width:760px){#pk:has(.act .row) .note:not(.win){display:none}}
 @media(max-width:760px){

@@ -20,9 +20,10 @@ function make(){
 }
 // max: chips at most. begin(), stack(x,y,z,n) for each pile, end(). Dispose with free().
 export function chipPiles(root,max=160){
-  shapes??=make();const g=new T.Group(),two=[shapes.body,shapes.marks].map(q=>{const m=new T.InstancedMesh(q,shapes.material,max);m.frustumCulled=false;m.count=0;m.setColorAt(0,C.set(0xffffff));m.userData.own=m.userData.shared=true;g.add(m);return m});g.name='Žetoonid';root.add(g)
+  // B2080: each table has a copy of the shape: two in one picture with the same one were now and then drawn with each other's places.
+  shapes??=make();const g=new T.Group(),two=[shapes.body,shapes.marks].map(q=>{const m=new T.InstancedMesh(q.clone(),shapes.material,max);m.frustumCulled=false;m.count=0;m.setColorAt(0,C.set(0xffffff));m.userData.own=m.userData.shared=true;g.add(m);return m});g.name='Žetoonid';root.add(g)
   let n=0
-  const one=(x,y,z,value,turn,size)=>{if(n>=max)return;const c=by.get(value);M.compose(V.set(x,y+H/2*size,z),Q.setFromAxisAngle(UP,turn),ONE.setScalar(size));two[0].setMatrixAt(n,M);two[1].setMatrixAt(n,M);two[0].setColorAt(n,C.set(c.colour));two[1].setColorAt(n,C.set(c.edge));n++}
+  const one=(x,y,z,value,turn,size,colour,edge)=>{if(n>=max)return;const c=by.get(value)||{colour,edge};M.compose(V.set(x,y+H/2*size,z),Q.setFromAxisAngle(UP,turn),ONE.setScalar(size));two[0].setMatrixAt(n,M);two[1].setMatrixAt(n,M);two[0].setColorAt(n,C.set(c.colour));two[1].setColorAt(n,C.set(c.edge));n++}
   return {g,height:H,
     begin(){n=0},
     // Columns by value, eight at most in one; split: at least that many chips, so that a round sum is a pile too.
@@ -34,8 +35,10 @@ export function chipPiles(root,max=160){
       }
       return i
     },
+    // k chips of one colour, for a game in which every player has a colour (roulette).
+    pile(x,y,z,k,colour,edge,size=1,from=0){for(let i=0;i<k;i++)one(x+((i*7+from*3)%5-2)*.0012,y+(from+i)*H*size,z+((i*3+from)%5-2)*.0012,null,i*1.7+from,size,colour,edge);return from+k},
     end(){for(const m of two){m.count=n;m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true}},
-    free(){g.removeFromParent();for(const m of two)m.dispose()}
+    free(){g.removeFromParent();for(const m of two){m.geometry.dispose();m.dispose()}}
   }
 }
 // The chip as a drawing, `size` px: for a window or the corner of the screen.

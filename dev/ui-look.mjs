@@ -24,6 +24,7 @@ export const look=[
   [['pank'],'Pangaautomaat','Päris masin, oma nägu. Ainult klahvid on telefonis kitsad.'],
   [['graffiti','vihmavari'],'Graffiti ja vihmavarjud','Näed kohe, mida saad.'],
   [['stseen'],'Loo stseen','Puhas pilt, üks rida teksti.'],
+  [['mang-rulett'],'Kasiino rulett','B2080: riba üleval ja nupud all, laud nende vahel, üks kuldne nupp.'],
   [['kassa'],'Kasiino kassa','B2070: ühisosadest, üks kuldne nupp, žetoonid pildina.'],
   [['seaded','seaded-heli','seaded-kaamera','seaded-juhtimine','seaded-pult','seaded-klahvid'],'Seaded','B2040: kuus sakki, üks rida üks seade. Eeskuju teistele akendele.'],
   [['app-home'],'Telefon käes','Oma nägu ja elus käsi. Ainult ikoonide nimed on 10 px.'],

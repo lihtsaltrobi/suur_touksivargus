@@ -32,8 +32,9 @@ export function stool(k,P,h=.74,back=.42){
 // An outline's rail: a tube round it.
 const rail=(m,c,line,y,r,seg=6)=>m.tube(c,[...line,line[0]].map(([u,v])=>[u,y,v]),r,seg)
 const skirt=(m,c,line,y0,y1,f=1)=>line.forEach((p,i)=>{const q=line[(i+1)%line.length];m.quad([p[0]*f,y0,p[1]*f],[q[0]*f,y0,q[1]*f],[q[0],y1,q[1]],[p[0],y1,p[1]],c,{step:.8})})
-// The roulette table: 4.6 m long, the wheel at -x, the players at +z and the far end, the dealer at -z.
-export function roulette(k,P){
+// The roulette table: 4.6 m long, the wheel at -x, the players at +z and the far end, the dealer at -z. live: the wheel turns and the chips are the game's
+// (rulett/, B2080): only the bowl with its track is here.
+export function roulette(k,P,{live=false}={}){
   const y=.92,line=[];const n=10
   for(let i=0;i<=n;i++){const a=-R+Math.PI*i/n;line.push([1.75+Math.cos(a)*.62,-Math.sin(a)*.86])}
   for(let i=0;i<=n;i++){const a=R+Math.PI*i/n;line.push([-1.72+Math.cos(a)*.86,-Math.sin(a)*.86])}
@@ -48,7 +49,17 @@ export function roulette(k,P){
   const c=[.1,0];line.forEach((p,i)=>{const q=line[(i+1)%line.length];k.m.tri([c[0],y,c[1]],[p[0],y,p[1]],[q[0],y,q[1]],P.felt)})
   rail(k.s,P.pad,line,y+.035,.062);rail(k.s,P.metal,line.map(([u,v])=>[u*.99,v*.985]),y-.05,.016,3)
   // The wheel: a bowl of polished wood, the numbers, the golden turret, the ball.
-  const w=-1.68;k.s.lathe(P.wood,w,y,0,[[.72,-.02],[.76,.06],[.74,.12],[.7,.135],[.63,.1],[.53,.05]],30);k.s.ring(P.metal,w,y+.13,0,.715,.012,30,3)
+  const w=-1.68,rack=()=>{for(let i=0;i<7;i++)for(let j=0;j<3;j++)if(!live||j<2)chips(k,-.72+i*.085,y,live?-.745+j*.088:-.66+j*.082,live?3+(i*5+j*3)%4:9+(i*5+j*3)%9,i)}
+  if(live){
+    k.s.lathe(P.wood,w,y,0,[[.72,-.02],[.775,.05],[.775,.13],[.755,.158],[.725,.158],[.708,.14]],54);k.s.ring(P.metal,w,y+.158,0,.74,.011,54,4)
+    // The slope down to the numbers, the dark track the ball runs on above it, inlaid lines of light wood.
+    k.s.lathe(mix(P.wood,0xc07a3c,.25),w,y,0,[[.505,.05],[.53,.053],[.58,.066],[.62,.081],[.655,.097]],54,{inside:true,ks:i=>mix(P.wood,0xb06a30,.1+.12*i)})
+    k.s.lathe(P.woodDark,w,y,0,[[.655,.099],[.668,.104],[.692,.108],[.704,.12],[.71,.142]],54,{inside:true});k.s.ring(P.metal,w,y+.1,0,.655,.005,54,3);k.s.ring(P.metal,w,y+.056,0,.535,.004,54,3)
+    k.m.disc(P.woodDark,w,y+.016,0,.51,40)
+    for(let i=0;i<8;i++){const a=i/8*TAU+.2;k.s.at(w+Math.sin(a)*.612,y+.078,Math.cos(a)*.612,a+(i%2?R:0),()=>k.s.lathe(0xffd27a,0,0,0,[[.036,0],[.03,.013],[.014,.021],[0,.023]],8,{sx:.5}))}
+    rack();board(k,P);return
+  }
+  k.s.lathe(P.wood,w,y,0,[[.72,-.02],[.76,.06],[.74,.12],[.7,.135],[.63,.1],[.53,.05]],30);k.s.ring(P.metal,w,y+.13,0,.715,.012,30,3)
   k.s.lathe(P.woodDark,w,y,0,[[.53,.05],[.5,.045],[.47,.06]],30);const W=at('wheel'),cx=(W[0]+W[2])/2,cy=(W[1]+W[3])/2,h=(W[2]-W[0])/2,v=(W[3]-W[1])/2,s=30
   for(let i=0;i<s;i++){const a=i/s*TAU,b=(i+1)/s*TAU,q=(t,r,yy)=>[w+Math.sin(t)*r,y+yy,Math.cos(t)*r],u=(t,r)=>[cx+Math.sin(t)*r*h*.97,cy-Math.cos(t)*r*v*.97];k.p.tri(q(a,.48,.062),q(b,.48,.062),q(b,.0001,.075),0xffffff,{t:[u(a,1),u(b,1),u(b,0)]});}
   for(let i=0;i<8;i++){const a=i/8*TAU+.2;k.s.ball(P.metal,w+Math.sin(a)*.62,y+.098,Math.cos(a)*.62,.022,4)}
@@ -56,10 +67,13 @@ export function roulette(k,P){
   k.s.ball(0xffffff,w+.33,y+.092,.2,.018,8)
   // Bets, the dealer's bank, the marker, the board of the last numbers.
   ;[[-.3,.2,3,1],[.02,-.1,2,4],[.1,.22,5,2],[.52,-.35,1,0],[.72,.06,4,3],[1.1,-.1,3,6],[1.28,.24,2,1],[.4,.5,6,2],[1.0,.66,4,1],[-.2,.66,3,5],[.82,-.36,2,3]].forEach(([u,z,m,q])=>chips(k,u,y+.003,z,m,q))
-  for(let i=0;i<7;i++)for(let j=0;j<3;j++)chips(k,-.72+i*.085,y,-.66+j*.082,9+(i*5+j*3)%9,i)
+  rack()
   k.s.lathe(P.metal,.34,y,.0,[[.03,0],[.03,.02],[.012,.035],[.012,.08],[.02,.095],[0,.11]],10)
-  // The board stands by the wheel, seen from the players' side and from the far end.
-  k.s.lathe(P.metal,-2.62,0,-.62,[[.2,0],[.2,.03],[.03,.06],[.03,1.32]],12);k.s.box(P.metal,-2.62,1.78,-.62,.52,.98,.06,{a:.35});const N=at('numbers');k.q.card(0xffffff,-2.62+Math.sin(.35)*.036,1.78,-.62+Math.cos(.35)*.036,.46,.92,N,{a:.35})
+  board(k,P);const N=at('numbers');k.q.card(0xffffff,-2.62+Math.sin(.35)*.036,1.78,-.62+Math.cos(.35)*.036,.46,.92,N,{a:.35})
+}
+// The board of the last numbers stands by the wheel, seen from the players' side and from the far end.
+function board(k,P){
+  k.s.lathe(P.metal,-2.62,0,-.62,[[.2,0],[.2,.03],[.03,.06],[.03,1.32]],12);k.s.box(P.metal,-2.62,1.78,-.62,.52,.98,.06,{a:.35})
 }
 // Blackjack for five: a half-moon, the players on the round side at +z.
 export function blackjack(k,P){

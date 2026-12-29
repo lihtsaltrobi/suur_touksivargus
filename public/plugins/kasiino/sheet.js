@@ -2,13 +2,14 @@
 // game's own themes, cards, signs, carpets and stone. at(name) gives the place [u0,v0,u1,v1]. painting() draws it a thing a step.
 import {paper} from '../../paper.js'
 import {T} from '../../art.js'
+import {order as wheelOrder,reds,cloth as C} from '../../roulette-rules.js'
 
 const S=2048,places={roulette:[0,0,1024,512],wheel:[1024,0,512,512],jack:[0,512,1024,640],fortune:[1536,0,512,512],scooter:[1024,512,256,384],sprat:[1280,512,256,384],tram:[1536,512,256,384],song:[1792,512,256,384],
   top0:[1024,896,256,128],top1:[1280,896,256,128],top2:[1536,896,256,128],top3:[1792,896,256,128],cards:[0,1152,512,180],numbers:[1024,1024,256,512],plate:[1280,1024,768,192],plate2:[1280,1216,768,192],plate3:[1280,1408,768,128],
   white:[522,1162,60,60],age:[620,1156,172,172],carpet:[0,1340,256,256],green:[256,1340,256,256],marble:[512,1340,256,256],slate:[768,1340,256,256],medal:[0,1600,444,444],poker:[448,1600,570,285],
   ...Object.fromEntries(['GARDEROOB','TUALETID','POKKER','LIFT','VIP','PRIVAATSAAL','TÖÖTAJATELE','AVAME PEAGI'].map((n,i)=>[n,[1024+(i%2)*512,1540+(i>>1)*96,512,96]])),soon:[1024,1924,512,120],rules:[1536,1924,512,120],last:[448,1890,570,154]}
 export const at=name=>{const [x,y,w,h]=places[name],e=1.5;return [(x+e)/S,1-(y+h-e)/S,(x+w-e)/S,1-(y+e)/S]}
-export const wheelOrder=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26],reds=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36])
+export {wheelOrder,reds}
 const F='Fredoka, Nunito, sans-serif'
 
 function text(g,s,x,y,size,fill,{a=0,font=F,weight=700,align='center',space=0}={}){g.save();g.translate(x,y);g.rotate(a);g.font=`${weight} ${size}px ${font}`;g.fillStyle=fill;g.textAlign=align;g.textBaseline='middle';if(space&&'letterSpacing' in g)g.letterSpacing=space+'px';g.fillText(s,0,0);g.restore()}
@@ -31,19 +32,22 @@ function machine(g,name,i,bg,fg,title){
   g.strokeStyle='#ff4438';g.lineWidth=5;g.strokeRect(X-2,y+143,w-24,76)
   g.fillStyle='#0a0d14';g.beginPath();g.roundRect(x+14,y+312,w-28,56,10);g.fill();text(g,'KREDIIT',x+26,y+328,15,'#9fb0c4',{align:'left'});text(g,['480','1250','90','760'][i],x+w-26,y+342,34,'#ffd36a',{align:'right'})
 }
+// The cloth of roulette, 1024 × 512 for 3 × 1.5 m (roulette-rules.js cloth); also drawn sharper for who sits at it (rulett/table.js).
+export function cloth(g,felt,line){
+  g.fillStyle=felt;g.fillRect(0,0,1024,512);g.strokeStyle=line;g.lineWidth=5;g.lineJoin='round'
+  const {x:X,y:Y,w:W,h:H}=C,cell=(x,y,w,h,fill)=>{if(fill){g.fillStyle=fill;g.fillRect(x+4,y+4,w-8,h-8)}g.strokeRect(x,y,w,h)}
+  g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo(X-70,Y+20,X-70,Y+H*1.5);g.quadraticCurveTo(X-70,Y+H*3-20,X,Y+H*3);g.closePath();g.fillStyle='#17824c';g.fill();g.stroke();text(g,'0',X-34,Y+H*1.5,54,'#fff',{a:-Math.PI/2})
+  for(let i=0;i<12;i++)for(let r=0;r<3;r++){const n=i*3+3-r;cell(X+i*W,Y+r*H,W,H,reds.has(n)?'#c4242c':'#15171c');text(g,String(n),X+i*W+W/2,Y+r*H+H/2+2,38,'#fff',{a:-Math.PI/2})}
+  for(let r=0;r<3;r++){cell(X+12*W,Y+r*H,W+10,H);text(g,'2 : 1',X+12*W+W/2+5,Y+r*H+H/2,24,line,{a:-Math.PI/2})}
+  for(let i=0;i<3;i++){cell(X+i*4*W,Y+3*H,W*4,58);text(g,(i+1)+'. TOSIN',X+i*4*W+W*2,Y+3*H+31,30,line,{space:3})}
+  ;['1–18','PAAR','','','PAARITU','19–36'].forEach((s,i)=>{cell(X+i*2*W,Y+3*H+58,W*2,58,i===2?'#c4242c':i===3?'#15171c':null);if(s)text(g,s,X+i*2*W+W,Y+3*H+89,26,line)})
+  
+}
 export function sheet(print,size=1){const job=painting(print,size);for(;;){const r=job.next();if(r.done)return r.value}}
 export function* painting({felt,line,plate,plateInk,name,motto},size=1){
   const c=paper(S*size,S*size),g=c.getContext('2d');g.scale(size,size) // painted by the processor: it goes to the card in strips (paper.js sending)
   // ---- Roulette with one zero: 1024 × 512 for 3 × 1.5 m.
-  {
-    g.fillStyle=felt;g.fillRect(0,0,1024,512);g.strokeStyle=line;g.lineWidth=5;g.lineJoin='round'
-    const X=120,Y=70,W=64,H=88,cell=(x,y,w,h,fill)=>{if(fill){g.fillStyle=fill;g.fillRect(x+4,y+4,w-8,h-8)}g.strokeRect(x,y,w,h)}
-    g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo(X-70,Y+20,X-70,Y+H*1.5);g.quadraticCurveTo(X-70,Y+H*3-20,X,Y+H*3);g.closePath();g.fillStyle='#17824c';g.fill();g.stroke();text(g,'0',X-34,Y+H*1.5,54,'#fff',{a:-Math.PI/2})
-    for(let i=0;i<12;i++)for(let r=0;r<3;r++){const n=i*3+3-r;cell(X+i*W,Y+r*H,W,H,reds.has(n)?'#c4242c':'#15171c');text(g,String(n),X+i*W+W/2,Y+r*H+H/2+2,38,'#fff',{a:-Math.PI/2})}
-    for(let r=0;r<3;r++){cell(X+12*W,Y+r*H,W+10,H);text(g,'2 : 1',X+12*W+W/2+5,Y+r*H+H/2,24,line,{a:-Math.PI/2})}
-    for(let i=0;i<3;i++){cell(X+i*4*W,Y+3*H,W*4,58);text(g,(i+1)+'. TOSIN',X+i*4*W+W*2,Y+3*H+31,30,line,{space:3})}
-    ;['1–18','PAAR','','','PAARITU','19–36'].forEach((s,i)=>{cell(X+i*2*W,Y+3*H+58,W*2,58,i===2?'#c4242c':i===3?'#15171c':null);if(s)text(g,s,X+i*2*W+W,Y+3*H+89,26,line)})
-  }
+  cloth(g,felt,line)
   yield
   // ---- The wheel from above and the wheel of fortune.
   {

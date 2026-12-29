@@ -120,7 +120,7 @@ async function server(t,extra={}){
 
 test('over the socket: hello, the cashier, seats, a hand to the showdown, no card leaked, the room\'s state cannot be written, money conserved',{timeout:30000},async t=>{
   const r=await server(t),a=await r.open(),b=await r.open()
-  a.send({casino:{hello:true}});const hi=(await a.box.next(m=>m.casino?.games)).casino;assert.deepEqual([hi.me.chips,hi.games],[0,['pokker']])
+  a.send({casino:{hello:true}});const hi=(await a.box.next(m=>m.casino?.games)).casino;assert.deepEqual([hi.me.chips,hi.games],[0,['pokker','rulett']])
   const kassa=await a.op({buy:50});assert.equal(kassa.me.chips,50);assert.equal((await a.box.next(m=>m.money&&!m.money.hello)).money.cash,a.cash-50)
   a.send({casino:{test:{at:'pokker-1',deck:rig(['As Ah','Kd Kc'],'2c 7d 9h Js 3s')}}});await a.box.next(m=>m.casinoTest)
   assert.equal((await a.op({sit:'pokker-1'})).seat,0);assert.equal((await b.op({sit:'pokker-1'})).seat,3)

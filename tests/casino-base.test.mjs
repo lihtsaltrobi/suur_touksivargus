@@ -100,6 +100,14 @@ test('a machine pays at once; ready closes the bets; the same request twice is o
   b.op({ask:{ready:true}});assert.equal(q.k.table('rulett-1').g.st,'open');c.op({ask:{ready:true}});assert.equal(q.k.table('rulett-1').g.st,'show')
 })
 
+test('the line broke without a word: the page that names its old connection has its seat at once, nobody else and no other page',()=>{
+  const r=rig(),{k}=r,a=r.join('ua'),seat=()=>k.table('rulett-1').seats.get(3).id;a.op({buy:100});a.op({sit:'rulett-1',seat:3})
+  const other=r.join('ub'),tab=r.join('ua'),back=r.join('ua');k.tick(T0+300);assert.equal(seat(),a.p.id)
+  other.say({hello:true,was:[a.p.id]});tab.say({hello:true});for(const was of [a.p.id,'x',null,{},Array(7).fill(a.p.id)])tab.say({hello:true,was});assert.equal(seat(),a.p.id)
+  assert.equal(back.say({hello:true,was:[999,a.p.id]}).tables[0].seats[3].id,back.p.id)
+  a.drop();k.tick(T0+400);assert.equal(seat(),back.p.id);assert.equal(back.op({ask:{bet:{on:'kull',n:5}}},T0+500).ok,true);assert.equal(r.has('ua')+r.held(),100)
+})
+
 test('the connection breaks: the seat waits and is taken over by the same player; who walks out or stays away is stood up',()=>{
   const r=rig(),{k}=r,a=r.join('ua');a.op({buy:100});a.op({sit:'rulett-1',seat:3});a.op({ask:{bet:{on:'kull',n:20}}});a.drop()
   k.tick(T0+100);k.tick(T0+5000);assert.equal(k.table('rulett-1').seats.size,1)

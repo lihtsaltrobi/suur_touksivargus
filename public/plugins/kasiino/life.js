@@ -28,8 +28,9 @@ import {shop,drinks,roles,said,soon} from './lines.js'
 import {marker} from './front-rules.js'
 import {openTill,shutTill,tickTill,till} from './till.js'
 import {counterNear,openCashier,paying,tickCashier,viewCashier,leaveCashier} from './cashier.js'
-import {openSeats,tickSeats,viewSeat,keySeat,shutSeats,taken} from './seat.js'
+import {openSeats,tickSeats,viewSeat,keySeat,shutSeats,taken,crowd} from './seat.js'
 import './pokker/table.js'
+import './rulett/table.js'
 import {trackOf,setSongs,room as hum,hush} from './music.js'
 
 const NEAR=75,FAR=190,turn=sharer(2),bus=stageBus('kasiino',.5),waitingLow=[...low,hallDoor],levels=new Map(house.levels.map(l=>[l.n,l]))
@@ -92,9 +93,9 @@ function enter(world){
   w.root.add(A.root);w.shell={f:frame(0,0,0),place:{kind:'kodu'},h:L.H,size:{half:L.X,back:-L.Z}};w.lid={y:L.foyer.H,back:-99}
   liftRoot=group(w.root);lift=mallLift(house,liftRoot);liftRoot.traverse(o=>{o.castShadow=o.receiveShadow=false})
   greeted=false;zone='fuajee';track=''
-  w.solids=A.ready.saal?low:waitingLow;p.y=.09;openTill();openSeats(w.root)
+  w.solids=A.ready.saal?low:waitingLow;p.y=.09;openTill();crowd.list=folk.list;openSeats(w.root)
 }
-function exit(){shutSeats();leaveCashier();shutTill();A.root.removeFromParent();lift.exit();bus.quiet();hush();liftRoot=lift=w=null}
+function exit(){crowd.list=null;shutSeats();leaveCashier();shutTill();A.root.removeFromParent();lift.exit();bus.quiet();hush();liftRoot=lift=w=null}
 // ---- Doors: they open for whoever comes near, and shut when nobody is.
 function near(x,z,r){
   if(Math.hypot(p.x-x,p.z-z)<r&&p.y<2)return true

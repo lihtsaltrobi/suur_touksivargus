@@ -9,6 +9,9 @@
 //     felt?(place)            what lies on one table, drawn for everybody in the room: {update(t), tick?(dt,now), free()}
 //     alone                   true: the house's guests leave the whole table as soon as a player sits there
 //     bots?(t)                seat numbers taken by the game's own players
+//     hands                   true: the arrows, W, A, S and D are the game's; only X stands up. Every key comes to key, which says true if it was one of its own
+//     view?(t,camera,k)       its own camera, k: 0 still the player's, 1 all its own
+//     always                  true: felt is there for every table of the kind also while nobody plays
 //   })
 //
 // t: {id, place, g (the game as this player may see it), seats:{number:{id,key,name}}, mine (own seat's number or -1), ask(what)}. t.g is the server's
@@ -19,7 +22,7 @@ import {toast} from '../../hud.js'
 import {group} from '../../art.js'
 import {heading} from '../../bench-rules.js'
 import {words} from '../../casino-rules.js'
-import {addGame,placeOf} from './places.js'
+import {addGame,placeOf,places} from './places.js'
 import {zoneOf} from './plan.js'
 import {till,request,waiting} from './till.js'
 import {aim} from './cashier.js'
@@ -28,6 +31,12 @@ const kinds=new Map(),felts=new Map(),STOOL=.74,LOW=.55
 let me=null,lean=0,off=0,up=0,root=null // me: {t, seat}; off: seconds of walking away; up: stood up, the server has not said so yet (till this time)
 const mineOf=t=>{for(const n in t.seats)if(t.seats[n].id===net.id)return +n;return -1}
 export function addTable(kind,game){kinds.set(kind,game);addGame(kind,{label:place=>game.label?.(place)||'Istu · '+place.name,start:sit})}
+// The house's guests who sit now (people.js), for games they play along in: seat number at a place -> true.
+export const crowd={list:null}
+export function guestsAt(place){
+  const on=[];if(crowd.list)for(const f of crowd.list)if(f.kind==='guest'&&f.how==='sit'&&Math.abs(f.x-place.x)<4&&Math.abs(f.z-place.z)<4)place.seats.forEach((s,i)=>{if(Math.hypot(s.x-f.x,s.z-f.z)<.2)on.push(i)})
+  return on
+}
 export const seated=()=>me?.t||null
 const wrap=t=>Object.assign(t,{place:placeOf(t.id),mine:mineOf(t),ask:async what=>{const r=await request({ask:what});if(!r.ok&&w.game)toast(words(r.why,till));return r}})
 async function sit(place,seat){
@@ -54,13 +63,20 @@ export async function rise(walked=false){
   up=Date.now()+1500;if(me?.t.id===was.id)stood(r)
 }
 // X at a table is standing up, before it is leaving the room (keys.js).
+onKey(23,e=>{
+  const g=me&&!ui.modal&&kinds.get(me.t.place.kind);if(!g?.hands||e.ctrlKey||e.metaKey)return
+  if(e.repeat||g.key(me.t,e.code)){e.preventDefault?.();return true}
+})
 onKey(88,e=>{if(e.code!=='KeyX'||!me||ui.modal)return;rise();return true})
-export function openSeats(r){root=r;me=null;up=0;till.onTable=heard}
+export function openSeats(r){root=r;me=null;up=0;till.onTable=heard;for(const q of places)if(kinds.get(q.kind)?.always)feltOf(q)}
+function feltOf(place){
+  let f=felts.get(place.id);const make=kinds.get(place.kind)?.felt
+  if(!f&&make){const g=group(root);f=make(place,g);f.g=g;f.zone=zoneOf(place.x,place.z);felts.set(place.id,f)}
+  return f
+}
 function heard(t){
   wrap(t);if(me?.t.id===t.id)me.t=t
-  let f=felts.get(t.id);const make=kinds.get(t.place.kind)?.felt
-  if(!f&&make){const g=group(root);f=make(t.place,g);f.g=g;f.zone=zoneOf(t.place.x,t.place.z);felts.set(t.id,f)}
-  f?.update(t)
+  feltOf(t.place)?.update(t)
 }
 // shown: which rooms are drawn (life.js).
 export function tickSeats(dt,now,shown){
@@ -71,7 +87,7 @@ export function tickSeats(dt,now,shown){
   const {t,seat}=me,s=t.place.seats[seat];lean=Math.min(1,lean+dt*1.8)
   Object.assign(p,{x:s.x,z:s.z,y:s.low?LOW:STOOL,bench:heading(s.a),moving:false});G.vy=0;G.grounded=true
   // Walking backwards out of the chair for a moment.
-  const back=G.goX*Math.sin(s.a)+G.goZ*Math.cos(s.a);if(back>.5){const was=off;off+=dt;if(was<.35&&off>=.35)rise(true)}else off=0
+  const back=G.goX*Math.sin(s.a)+G.goZ*Math.cos(s.a);if(back>.5&&!kinds.get(t.place.kind)?.hands){const was=off;off+=dt;if(was<.35&&off>=.35)rise(true)}else off=0
   return kinds.get(t.place.kind)?.tick(t,dt,now)||t.place.name
 }
 export const keySeat=code=>{if(!me)return false;kinds.get(me.t.place.kind)?.key?.(me.t,code);return true}
@@ -79,6 +95,7 @@ export const keySeat=code=>{if(!me)return false;kinds.get(me.t.place.kind)?.key?
 export function viewSeat(camera){
   if(!me)return false
   const {place}=me.t,s=place.seats[me.seat],k=lean*lean*(3-2*lean)
+  if(kinds.get(place.kind)?.view?.(me.t,camera,k))return true
   if(!place.dealer)aim(camera,place.camera.from,place.camera.to,k)
   else{const tall=camera.aspect<1,b=tall?-.12:-.2,x=Math.sin(s.a),z=Math.cos(s.a),far=place.bets||place;aim(camera,[s.x+x*b,tall?2.5:2.12,s.z+z*b],[(far.x+place.x)/2,.92,(far.z+place.z)/2],k)}
   return true

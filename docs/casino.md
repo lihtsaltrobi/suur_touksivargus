@@ -78,12 +78,12 @@ Everything is play money: a chip of 1 is 1 euro of the game, there is no fee, an
 | `server/casino-chips.mjs` | the accounts, the chips on the tables, the book, the answers; new tables `casino_*` in the purse's file |
 | `server/casino-tables.mjs` | the keeper of all tables: seats, requests, the clock, broken connections, restarts, what each page sees |
 | `server/casino-house.mjs` | `house({…})`: a round against the house, for roulette, blackjack, the machines and the wheel |
-| `server/casino-poker.mjs`, `server/casino-games.mjs` | poker; the list of the games |
+| `server/casino-poker.mjs`, `server/casino-roulette.mjs`, `server/casino-games.mjs` | poker; roulette; the list of the games |
 | `server/msg/casino.mjs` | what goes over the socket |
 
 **Chips do not vanish or appear.** Every step is one transaction: the player's chips, the chips on the table (`casino_held`), the line in the book, the finished round, the answer to the request. Before it counts, the keeper adds up: what the players gained on the table and in the hand together must be what the house paid; else nothing happens and the log has `casino-fault`. A request has a name (`op`); sent twice it counts once and is answered twice. A server that stops calls its rounds off and gives everything back; what a killed one held goes back 15 seconds after its last sign of life. A round that was called off is no loss.
 
-**Who leaves.** The connection is gone: the seat waits 20 seconds and belongs to the same player under the new connection. Out of the room: 3 seconds. X or walking away: at once. Chips in one's own stack and bets that are still open come along; a bet in a closed round stays, and what it wins still comes. At poker what is in the pot stays there, as always.
+**Who leaves.** The connection is gone: the seat waits 20 seconds and belongs to the same player under the new connection. The page names its old connection in its hello, so this holds also while the server still takes that one for alive. Out of the room: 3 seconds. X or walking away: at once. Chips in one's own stack and bets that are still open come along; a bet in a closed round stays, and what it wins still comes. At poker what is in the pot stays there, as always.
 
 **The book.** `casino_log` has every move of chips with what is left after it; `casino_rounds` every finished round with its chance (the deck, the number) and who had which bet. Both are kept for 30 days.
 
@@ -102,7 +102,9 @@ export const coin=house({kind:'rulett',seats:6,
   pays:(r,bet)=>bet.on===r.up?bet.n*2:0})                // what comes back for a bet, the bet itself included
 ```
 
-and put it into the list of `server/casino-games.mjs`. The states are `open` (bets), `play` (only with `turn`), `show`. A page asks `{bet:{on,n}}`, `{clear:true}`, `{ready:true}` (all who bet are ready: closed at once) and, with turns, `{act:…}`. For turns (blackjack): `turn(r)` is the key of who decides, `act(r,{key,what,pick})` gives `{r, more:{on,n}}` (more: a second bet, as when doubling), `idle(r,key)` decides for somebody who is late or gone, `view(r,key)` hides the dealer's card. A game that is not of this form (poker) writes the functions listed at the top of `casino-tables.mjs` itself.
+and put it into the list of `server/casino-games.mjs`. The states are `open` (bets), `play` (only with `turn`), `show`. A page asks `{bet:{on,n}}`, `{bets:[{on,n}…]}` (all of them or none), `{back:{on,n}}` (that much of a bet back), `{clear:true}`, `{ready:true}` (all who bet are ready: closed at once; with `hurry` whoever sits there without a bet gets that many ms more) and, with turns, `{act:…}`. For turns (blackjack): `turn(r)` is the key of who decides, `act(r,{key,what,pick})` gives `{r, more:{on,n}}` (more: a second bet, as when doubling), `idle(r,key)` decides for somebody who is late or gone, `view(r,key)` hides the dealer's card. A game that is not of this form (poker) writes the functions listed at the top of `casino-tables.mjs` itself.
+
+`keep` and `mark(r)` let the table remember its last results (`g.last`), `g.since` is when the first player sat down. A bet that comes when the time is up is refused also if the clock has not closed the round yet.
 
 A player is a `key` in a game: a number for one seat taken once. `seats` of the published table says whose it is.
 
@@ -118,13 +120,35 @@ addTable('rulett',{
 })
 ```
 
-and import the file in `life.js`. `t` is `{id, place, g, seats, mine, ask}`: `t.g` the game as this player may see it, `t.mine` the own seat, `t.ask({bet:{on:'17',n:5}})` a request; a refusal is told to the player there. From then on E at a free seat sits down, the figure sits for everybody, the camera looks over the own shoulders (at a machine from the place's `camera`), a guest whose chair is taken gets up and looks on from behind. `chipPiles` in `chip-art.js` draws chips on the cloth (two draws a table), `chipSvg` one in a window. Buttons follow [ui.md](ui.md); Y, LB and RB of a controller are F, Q and T (`pad-rules.js`).
+and import the file in `life.js`. `t` is `{id, place, g, seats, mine, ask}`: `t.g` the game as this player may see it, `t.mine` the own seat, `t.ask({bet:{on:'17',n:5}})` a request; a refusal is told to the player there. From then on E at a free seat sits down, the figure sits for everybody, the camera looks over the own shoulders (at a machine from the place's `camera`), a guest whose chair is taken gets up and looks on from behind. `chipPiles` in `chip-art.js` draws chips on the cloth (two draws a table), `chipSvg` one in a window. A game that lays chips on a cloth also has `hands:true` (the arrows and W, A, S, D are its own), `view(t,camera,k)` (its own camera) and `always:true` (its felt is there also while nobody plays); `guestsAt(place)` says in which chairs guests sit, `till.veil` keeps a win out of the corner till the ball lies. Buttons follow [ui.md](ui.md); Y, LB and RB of a controller are F, Q and T (`pad-rules.js`).
 
-The layouts, the wheel and the screens are parts of `sheet.js`; the cards and chips that lie on the roulette and blackjack tables now are part of the hall's mesh (`pieces.js`) and go when the real ones come, as those of the poker tables have. The wheel of fortune is a mesh of its own, `rooms().wheel`.
+The layouts, the wheel and the screens are parts of `sheet.js`; the cards and chips that lie on the blackjack tables now are part of the hall's mesh (`pieces.js`) and go when the real ones come, as those of the poker tables have. The wheel of fortune is a mesh of its own, `rooms().wheel`.
 
 ```sh
 node --test tests/casino-base.test.mjs tests/casino-poker.test.mjs   # the base with the example game; poker on it
 node dev/casino-chips-check.mjs [--part two,phone,pad]                # played: chips, a hand, the server killed in the middle; phone; controller
+```
+
+## Roulette (B2080)
+
+One zero, 37 numbers, two tables of six. `public/roulette-rules.js` is the whole of it, pure: the wheel's order, the 157 places of the cloth a chip may lie on (number, split, street, corner, two streets, 0-1-2, 0-2-3, 0-1-2-3, column, dozen, even chances), what each pays, their names in Estonian, how a finger and an arrow key find them, the times. What comes back is always 36 / numbers covered, so every place gives the house the same 1 of 37 (2.70 %); zero takes the even chances too. At least 1 €, at most 200 € on one place and 40 places a player.
+
+**A round.** 20 s for bets from the first chip on (without a chip the table waits); *Keeruta* closes them at once, or 6 s later while somebody at the table has no chip out. Then the server draws the number and pays in the same step (`server/casino-roulette.mjs`), so a lost connection or a restart afterwards changes nothing; before that the number does not exist and no message can tell it. The ball lies after 9.6 s, the result stays till 16 s after the closing. The page learns the number when the bets are closed, because it has to let the ball fall into it; what one has won is shown when the ball lies.
+
+| File (`public/plugins/kasiino/rulett/`) | What |
+|---|---|
+| `ball.js` | pure: the wheel's turn and the ball's way as a function of the clock, the moment of closing and the number, worked out backwards from the pocket: round the track, off a brass stop, over the pockets, still. All pages show the same. Also the rounds of a table without players (46 s, no money) and the guests' chips |
+| `wheel.js` | the part that turns, the ball, the marker; the bowl is the table's (`pieces.js roulette`, `live`) |
+| `table.js` | what lies on a table for everybody (chips in the six players' colours, the guests' in a muted one, the lit number, the board of the last numbers), and one's own seat: hand, keys, controller, camera |
+| `panel.js` | the line of the dealer, the last numbers, who plays in which colour, chips and buttons |
+| `sound.js` | the ball on wood, on a brass stop, over the pockets; quieter with the distance |
+
+The camera is worked out from the free part of the screen, so that the whole cloth is seen on any screen; on an upright phone the cloth stands on end. Each `chipPiles` has shapes of its own: two tables in one picture with the same ones were sometimes drawn without their chips.
+
+```sh
+node --test tests/casino-roulette.test.mjs
+node dev/casino-roulette-sim.mjs [rounds]        # what the house keeps of every kind of bet, and the well-known systems
+node dev/casino-roulette-check.mjs [--shots dir] # played by three at once: mouse and keys, phone, controller; the connection lost, the server killed
 ```
 
 ## Styles
@@ -201,7 +225,7 @@ Not measured: a real Xbox and a real phone.
 
 ## Left for later
 
-* The machines' screens and the board of the last numbers stand still until B2080 and B2082.
+* The machines' screens stand still until B2082.
 * From the wide place the oak hides the sign over the stage.
 * The private room of plan 1 and the VIP floor: B2234.
 * A lay-by for cars in front of the door: the road's own drawing would have to change.

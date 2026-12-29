@@ -2,7 +2,7 @@
 // panel (panel.js) and keys. The server deals and plays (server/casino-poker.mjs); this page only asks and shows (seat.js).
 import {T,sign,group,dispose} from '../../../art.js'
 import {walkerSteps} from '../../../person-art.js'
-import {stats} from '../../../game.js'
+import {camera,stats} from '../../../game.js'
 import {toast} from '../../../hud.js'
 import {SB,BB,BUY,LONE,pause as rest,empty,seatList,legal,hole,board,blinds,handName,validTable} from './rules.js'
 import {mount,render,label,esc,num,netResult,handResult} from './panel.js'
@@ -126,6 +126,18 @@ function flat(view,c,x,z,a,width=.26){
   m.userData.own=true;m.position.set(x,TOP,z);m.rotation.set(-Math.PI/2,0,a);view.add(m)
 }
 
+// B2080: a name plate that would lie behind a part of the panel is not drawn: the list of the players says the same.
+const V=new T.Vector3()
+let parts=[],measured=0
+function behind(m){
+  V.setFromMatrixPosition(m.matrixWorld).project(camera);const x=(V.x+1)/2*innerWidth,y=(1-V.y)/2*innerHeight
+  const h=m.scale.y/Math.tan(camera.fov*Math.PI/360)/camera.position.distanceTo(m.position)*innerHeight/4,w=h*m.scale.x/m.scale.y
+  return parts.some(r=>x+w>r.left&&x-w<r.right&&y+h>r.top&&y-h<r.bottom)
+}
+function plates(view,mine){
+  if(mine&&performance.now()-measured>300){measured=performance.now();parts=[...document.querySelectorAll('#pk .panel,#pk .seats,.session,.logo')].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height)}
+  for(const m of view.children)if(m.isSprite)m.visible=!mine||!behind(m)
+}
 function felt(place,root){
   const piles=chipPiles(root,150),bots=new Map();let view=group(root),shown='',jobs=[]
   // On the way from the middle of the table (0) to seat s (1).
@@ -163,9 +175,10 @@ function felt(place,root){
       jobs.push((function*(){const f=yield* walkerSteps(b.root,s%4,guestLook(s*3+2));if(bots.get(s)!==b)return;f.traverse(e=>{if(e.isMesh)e.castShadow=e.receiveShadow=false});b.f=f})())
     }
   }
+  let mine=false
   return {
-    update(t){const g=good(t.g);sync(g);draw(t,g)},
-    tick(dt,now){const until=performance.now()+3;while(jobs.length&&performance.now()<until)if(jobs[0].next().done)jobs.shift();for(const b of bots.values())if(b.f)poses.sit(b.f.userData.joints,now/1000%10000,b.s*1.7)},
+    update(t){const g=good(t.g);mine=t.mine>=0;sync(g);draw(t,g)},
+    tick(dt,now){plates(view,mine);const until=performance.now()+3;while(jobs.length&&performance.now()<until)if(jobs[0].next().done)jobs.shift();for(const b of bots.values())if(b.f)poses.sit(b.f.userData.joints,now/1000%10000,b.s*1.7)},
     free(){dispose(view);view.removeFromParent();piles.free();for(const b of bots.values()){dispose(b.root);b.root.removeFromParent()}bots.clear();jobs=[]}
   }
 }

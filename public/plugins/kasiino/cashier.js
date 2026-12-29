@@ -8,7 +8,7 @@ import {releaseMouse} from '../../input.js'
 import {toast} from '../../hud.js'
 import {purse} from '../../purse.js'
 import {amounts,stackOf,words,limits} from '../../casino-rules.js'
-import {till,request} from './till.js'
+import {till,request,shownChips} from './till.js'
 import {chipPiles,chipSvg,click} from './chip-art.js'
 import {L} from './plan.js'
 import {cashierLines} from './lines.js'
@@ -72,7 +72,7 @@ export function viewCashier(camera){
 }
 // ---- How many chips one has, under the money.
 function hud(){
-  const text=till.known?String(till.n):''
+  const text=till.known?String(shownChips()):''
   if(!badge){badge=document.createElement('div');badge.id='chips';badge.lang='et';badge.style.cssText='display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:clamp(20px,1.9vw,30px);line-height:1.2;font-weight:1000;color:#ffca28;-webkit-text-stroke:4px #172233;paint-order:stroke fill';document.getElementById('cash').after(badge)}
   if(text===shown)return
   shown=text;badge.hidden=!text;badge.style.display=text?'flex':'none';badge.setAttribute('aria-label',text+' € žetoonides');badge.innerHTML=chipSvg(100,24,false)+'<span></span>';badge.lastChild.textContent=text

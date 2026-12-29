@@ -13,7 +13,7 @@ export const said={
   valvur:['Tere tulemast Kuldsesse Tamme! Siia saavad ainult täiskasvanud. Saal on otse, kassa paremal, garderoob vasakul.','Rahulikult ja viisakalt, nagu tamm. Siis saame kõik läbi.','Tõuksi jäta õue. Garderoob on proovinud, nagi ei pidanud vastu.'],
   garderoob:['Mantel siia, number kätte. Number 21 on alati juba kellegi käes.','Mul on siin kaheksateist musta mantlit ja üks väga kurb vihmavari.','Tõrud taskust välja. Need lähevad soojas kasvama.'],
   kassa:['Raha siia, žetoonid sinna. Tule akna juurde ja vajuta E.','Seif on kinni ja töötab. Mõlemad on hea märk.','Loen iga õhtu kõik üle. Tammetõrusid on alati üks rohkem.'],
-  rulett:['Avame peagi. Ratas käib seni niisama, kuulikese käsi harjutab.','Avame peagi. Panuseid veel vastu ei võta, vaadata võib.'],
+  rulett:['Üks null, kolmkümmend seitse pesa. Istu ja lao žetoonid lauale.','Ratas ei mäleta, mis enne tuli. Iga ring algab puhtalt.','Süsteeme olen näinud palju. Võitvat veel mitte.'],
   blackjack:['Avame peagi. Kaardid on segatud ja ootavad oma aega.','Avame peagi. Harjutan kahekümne üheni lugemist.'],
   pokker:['Texas hold\'em, pimepanused 5 ja 10. Nägu hoia külm.','Istu, kui tool on vaba. Külaline annab koha viisakalt ära.'],
   baar:['Mida valan? Kõik on tammeleti all jahutatud ja keegi ei lähe sellest purju.'],

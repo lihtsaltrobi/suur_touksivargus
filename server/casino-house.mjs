@@ -10,20 +10,24 @@
 //   idle?(r,key)         -> r: what happens to somebody who does not decide in time or has left
 //   view?(r,key)         what a player may see while the round is played (default: all); once it is paid everybody sees r
 //   bets, think, show    milliseconds: from the first bet till they are closed (0: at once, a machine), a decision, the result
+//   hurry                milliseconds that are left when all who bet are ready while others at the table have not bet yet (0: closed at once)
+//   keep, mark(r)        how many finished rounds the table remembers for its board, and what of each
 //
-// g: {n, st:'open'|'play'|'show', until, bets:[{key,seat,on,n}], ready:[key], r, won:{key: chips that came back}}
-// A page asks {bet:{on,n}}, {clear:true} (its bets back while they are open), {ready:true} (I am done), {act:…}.
+// g: {n, st:'open'|'play'|'show', until, bets:[{key,seat,on,n}], ready:[key], r, won:{key: chips that came back}, last:[mark…], since: when the first one sat down}
+// A page asks {bet:{on,n}}, {bets:[{on,n}…]} (all or none), {back:{on,n}} (that much of a bet back), {clear:true} (all its bets back; both while they are
+// open), {ready:true} (I am done), {act:…}.
 import {betOf} from '../public/casino-rules.js'
 
-export function house({kind,seats=6,wager,deal,pays,turn=null,act=null,idle=null,view=null,bets=15000,think=20000,show=6000,limit=betOf(kind),spots=20}){
-  const copy=o=>structuredClone(o),fresh=()=>({n:1,st:'open',until:0,bets:[],ready:[],r:null,won:null})
-  const next=g=>({...fresh(),n:g.n+1})
+export function house({kind,seats=6,wager,deal,pays,turn=null,act=null,idle=null,view=null,bets=15000,think=20000,show=6000,limit=betOf(kind),spots=20,hurry=0,keep=0,mark=null}){
+  const copy=o=>structuredClone(o),fresh=()=>({n:1,st:'open',until:0,bets:[],ready:[],r:null,won:null,last:[],since:0})
+  const next=g=>({...fresh(),n:g.n+1,last:g.last,since:g.since})
   // Everything is decided: the bets' chips go to whom they fall, the result stays for a while.
   function pay(g,now){
     const won={},moves=[];let house=0
     for(const b of g.bets){const back=pays(g.r,b);if(!Number.isSafeInteger(back)||back<0)throw Error('casino: '+kind+' pays '+back);house+=back-b.n;won[b.key]=(won[b.key]||0)+back}
     for(const [key,d] of Object.entries(won))if(d)moves.push({key:+key,d,kind:'win',n:g.n})
-    return {g:{...g,st:'show',until:now+show,won},moves,house,rounds:[{n:g.n,data:{kind,r:g.r,bets:g.bets,won}}]}
+    const last=keep?[...g.last,mark(g.r)].slice(-keep):g.last
+    return {g:{...g,st:'show',until:now+show,won,last},moves,house,rounds:[{n:g.n,data:{kind,r:g.r,bets:g.bets,won}}]}
   }
   // Nobody has to decide any more, or the one who has does within `think`.
   const on=(g,now)=>turn&&turn(g.r)!=null?{g:{...g,st:'play',until:now+think}}:pay(g,now)
@@ -31,33 +35,46 @@ export function house({kind,seats=6,wager,deal,pays,turn=null,act=null,idle=null
   const plus=(moves,step)=>({...step,moves:[...moves,...step.moves||[]]})
   return {
     kind,seats,fresh,
-    sit:g=>g,
+    sit:(g,{now})=>g.since?g:{...g,since:now},
+    // One bet laid: {g, moves} or {why}.
+    lay(g,{seat,key,now},bet){
+      const place=wager(bet?.on),n=bet?.n
+      if(place==null||!Number.isSafeInteger(n)||n<=0)return {why:'bet'}
+      const old=g.bets.find(b=>b.key===key&&b.on===place),all=(old?.n||0)+n
+      if(all<limit.min)return {why:'min'};if(all>limit.max)return {why:'max'}
+      if(!old&&g.bets.filter(b=>b.key===key).length>=spots)return {why:'spots'}
+      const list=old?g.bets.map(b=>b===old?{...b,n:all}:b):[...g.bets,{key,seat,on:place,n}]
+      return {g:{...g,bets:list,ready:g.ready.filter(k=>k!==key),until:g.until||now+bets},moves:[{key,d:-n,kind:'bet',note:place,n:g.n}]}
+    },
     // While the bets are open they go home with the player; later they stay in the round, and what they win still comes.
     leave(g,{key}){
       const mine=g.bets.filter(b=>b.key===key)
       if(g.st!=='open'||!mine.length)return {g}
       const bets=g.bets.filter(b=>b.key!==key)
-      return {g:{...g,bets,until:bets.length?g.until:0},moves:[{key,d:mine.reduce((n,b)=>n+b.n,0),kind:'back',n:g.n}]}
+      return {g:{...g,bets,ready:g.ready.filter(k=>k!==key),until:bets.length?g.until:0},moves:[{key,d:mine.reduce((n,b)=>n+b.n,0),kind:'back',n:g.n}]}
     },
-    ask(g,{seat,key,what,now,rand,pick}){
-      const c={rand,pick}
-      if(what.bet){
+    ask(g,{seat,key,what,now,rand,pick,seats}){
+      const c={rand,pick},shut=()=>g.st!=='open'||bets&&g.until&&now>=g.until // late is late, also before the clock has closed the bets
+      if(what.bet||what.bets){
         if(g.st==='show'&&!bets)g=next(g) // a machine: the next go may begin while the last result is still up
-        if(g.st!=='open')return {why:'shut'}
-        const place=wager(what.bet.on),n=what.bet.n
-        if(place==null||!Number.isSafeInteger(n)||n<=0)return {why:'bet'}
-        const old=g.bets.find(b=>b.key===key&&b.on===place),all=(old?.n||0)+n
-        if(all<limit.min)return {why:'min'};if(all>limit.max)return {why:'max'}
-        if(!old&&g.bets.filter(b=>b.key===key).length>=spots)return {why:'max'}
-        const list=old?g.bets.map(b=>b===old?{...b,n:all}:b):[...g.bets,{key,seat,on:place,n}],moves=[{key,d:-n,kind:'bet',note:place,n:g.n}]
-        g={...g,bets:list,ready:g.ready.filter(k=>k!==key),until:g.until||now+bets}
+        if(shut())return {why:'shut'}
+        const list=what.bet?[what.bet]:what.bets,moves=[];if(!Array.isArray(list)||!list.length||list.length>spots)return {why:'bet'}
+        for(const b of list){const s=this.lay(g,{seat,key,now},b);if(s.why)return s;g=s.g;moves.push(...s.moves)}
         return bets?{g,moves}:plus(moves,close(g,now,c))
       }
-      if(what.clear===true){if(g.st!=='open')return {why:'shut'};return this.leave(g,{key})}
+      if(what.back){
+        const place=wager(what.back.on),n=what.back.n,old=g.bets.find(b=>b.key===key&&b.on===place)
+        if(shut())return {why:'shut'};if(!old||!Number.isSafeInteger(n)||n<=0||n>old.n||n<old.n&&old.n-n<limit.min)return {why:'bet'}
+        const list=n===old.n?g.bets.filter(b=>b!==old):g.bets.map(b=>b===old?{...b,n:b.n-n}:b)
+        return {g:{...g,bets:list,until:list.length?g.until:0,ready:g.ready.filter(k=>k!==key)},moves:[{key,d:n,kind:'back',note:place,n:g.n}]}
+      }
+      if(what.clear===true){if(shut())return {why:'shut'};return this.leave(g,{key})}
       if(what.ready===true){
-        if(g.st!=='open'||!g.bets.some(b=>b.key===key))return {why:'shut'}
+        if(shut()||!g.bets.some(b=>b.key===key))return {why:'shut'}
         g={...g,ready:[...new Set([...g.ready,key])]}
-        return g.bets.every(b=>g.ready.includes(b.key))?close(g,now,c):{g}
+        if(!g.bets.every(b=>g.ready.includes(b.key)))return {g}
+        // Who sits there and has not bet yet gets a moment more.
+        return hurry&&seats&&[...seats.values()].some(k=>!g.ready.includes(k))?{g:{...g,until:Math.min(g.until,now+hurry)}}:close(g,now,c)
       }
       if(what.act!==undefined){
         if(g.st!=='play'||!act||turn(g.r)!==key)return {why:'turn'}

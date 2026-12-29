@@ -42,6 +42,6 @@ export function words(why,me){
     chips:'Žetoone ei jätku. Kassa on fuajees.',short:'Raha ei jätku.',most:'Korraga vahetan kuni '+eur(limits.change)+'.',hold:'Nii palju žetoone ei mahu enam sinu kasti.',
     cap:'Rohkem võiduraha ma praegu välja anda ei saa. Ülejäänud žetoonid jäävad sulle, tule tunni pärast tagasi.',
     account:'Sul ei ole pangakontot. Võta sularahas.',seated:'Istud juba ühes lauas.',full:'Laud on täis.',seat:'See koht on võetud.',room:'Tule laua juurde.',turn:'Pole sinu kord.',
-    late:'Laud ei vasta. Proovi uuesti.',shut:'Panuseid enam vastu ei võeta.',bet:'Sellist panust teha ei saa.',min:'Panus on väiksem kui lauas lubatud.',max:'Nii suurt panust see laud ei võta.'
+    late:'Laud ei vasta. Proovi uuesti.',shut:'Panuseid enam vastu ei võeta.',bet:'Sellist panust teha ei saa.',min:'Panus on väiksem kui lauas lubatud.',max:'Nii suurt panust see laud ei võta.',spots:'Nii paljudele kohtadele korraga panna ei saa.'
   }[why]||'Praegu ei saa. Proovi uuesti.'
 }
