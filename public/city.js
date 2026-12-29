@@ -13,6 +13,7 @@ import {nearby,stops,platform} from './rail.js'
 import {decksOf} from './platform-rules.js'
 import {fineGround,terrain,laidAt,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
 import {begin,late} from './build-steps.js'
+import {groundPlane,heightsOf,mapped} from './ground-plane.js'
 import {part,steps,fault} from './tile-guard.js'
 import './tile-faults.js'
 import {prepare,underDeck,followStreets,nearest} from './grades.js'
@@ -361,8 +362,8 @@ export function city(root,plugins,warm=()=>()=>true){
     const pos=geo.attributes.position,uv=geo.attributes.uv,side=Math.sqrt(pos.count)-1
     // B1276: an old town's ground is stone between its houses (stone-ground-rules.js).
     const town=townEdges(t.areas,x0,z0),stone=town.length?{town,houses:(t.blocks||[]).filter(b=>b.line?.length>3&&!b.base).map(b=>[b.line,...b.holes||[]])}:null
-    const size=stone?STONE.size:PAINT.size,step=300/(size-1)
-    const heights=side>16?Float32Array.from({length:pos.count},(_,i)=>pos.getY(i)):null
+    const size=stone?STONE.size:PAINT.size
+    const heights=side>16?heightsOf(pos):null
     // B1728: the sea's shore for the sand, worked out in the same job unless an earlier build has it.
     const shore=knownShore(t)?.field||null,sea=shore?null:seaOf(t)
     t.painting=groundWork({cover:t.cover,x0,z0,roads,heights,side,shore,sea,stone});t.painting.sea=!!sea;t.painting.stone=!!stone
@@ -370,8 +371,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const map=new T.DataTexture(null,size,size,T.RGBAFormat)
     map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true
     map.anisotropy=filtering(G.quality)
-    // Each texel's middle on its own point (ground-paint-rules.js uvAt).
-    for(let i=0;i<pos.count;i++)uv.setXY(i,((pos.getX(i)+150)/step+.5)/size,((pos.getZ(i)+150)/step+.5)/size)
+    mapped(pos,uv,size)
     uv.needsUpdate=true
     t.groundMesh.userData.sharedMap=false
     t.ground.map=map;t.ground.color.set(0xffffff);t.ground.needsUpdate=true
@@ -411,9 +411,19 @@ export function city(root,plugins,warm=()=>()=>true){
   // B1385: builds a tile piece by piece. The tile keeps its former streets, houses and traffic until the new ones
   // are complete: those grow on `next`, which answers everything else from the tile itself.
   function* until(ready){while(!ready())yield 'wait'}
+  // B1982: what is made of the data that came before the tile is touched: from there to its next pause all goes in one step, which took
+  // a console up to 19 ms. Used only if the same data is still what waits when the tile takes it.
+  function* foresee({pending:{tile,streets,houses,oldtown},sources,x,z}){
+    const grades=tile&&prepare(tile.grades,datum);if(late())yield
+    const live=streets?.blocks?.filter(b=>Math.round(b.line[0][0]/300)*300===x&&Math.round(b.line[0][1]/300)*300===z)
+    const own=mergeBlocks(tile?tile.blocks:sources.tile,live||sources.live);if(late())yield
+    return {tile,streets,houses,grades,live,blocks:tile||streets||houses||oldtown?mergeBlocks(own,houses||sources.houses):null}
+  }
   function* assemble(tile0){
     let t=tile0
+    const ahead=yield* foresee(t);if(late())yield
     const {tile,streets,houses,oldtown,terrain:grid,cover,water}=t.pending
+    const same=ahead.tile===tile&&ahead.streets===streets&&ahead.houses===houses
     t.pending={};t.dirty=false;t.failed=null
     if(tile){
       for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates','housing','kinds','fronts','crossings','signs','cameras','atms'])t[field]=tile[field]||[] // B978: crossings, B977: signs
@@ -421,7 +431,7 @@ export function city(root,plugins,warm=()=>()=>true){
       t.driven=tile.driven||null // B2139
       t.floors=floorsOn(t) // B2049
       t.seaNear=tile.seaNear // B1728: the neighbours' sea by the seams (shore-rules.js); none from an older server
-      t.grades=prepare(tile.grades,datum) // measured crossings (grades.js)
+      t.grades=same?ahead.grades:prepare(tile.grades,datum) // measured crossings (grades.js)
       t.platformPlans=tile.decks
       // B1421: nothing grows through a measured deck or out of its ramp walls.
       if(t.grades.length)t.details=t.details.filter(([kind,x,z])=>kind==='wire'||!underDeck(t.grades,x,z))
@@ -437,7 +447,7 @@ export function city(root,plugins,warm=()=>()=>true){
       if(!t.osm)t.unjoined=tile.joined?{joined:tile.joined}:{ways:smoothWays([...tile.ways,...tile.reach||[]]),n:tile.ways.length,beyond:(tile.beyond||[]).map(unpackStreet)}
     }
     if(streets?.ways?.length){t.unjoined=streets.joined?{joined:streets.joined}:{ways:smoothWays(streets.ways),n:Infinity};t.osm=true}
-    if(streets?.blocks)t.sources.live=streets.blocks.filter(b=>Math.round(b.line[0][0]/300)*300===t.x&&Math.round(b.line[0][1]/300)*300===t.z)
+    if(streets?.blocks)t.sources.live=same?ahead.live:streets.blocks.filter(b=>Math.round(b.line[0][0]/300)*300===t.x&&Math.round(b.line[0][1]/300)*300===t.z)
     if(houses){t.sources.houses=houses;t.lod=true}
     if(grid)t.grid=grid
     t.decks=decksOf(t.platformPlans,t.grid?datum:null) // B1813: the railway platforms on or by the tile
@@ -453,7 +463,7 @@ export function city(root,plugins,warm=()=>()=>true){
     // Merge once per build, keeping the previous geometry and collisions together until now.
     if(oldtown)t.sources.old=oldtown.map(unpack)
     if(tile||streets||houses||oldtown){
-      const merged=mergeBlocks(mergeBlocks(t.sources.tile,t.sources.live),t.sources.houses)
+      const merged=same&&ahead.blocks||mergeBlocks(mergeBlocks(t.sources.tile,t.sources.live),t.sources.houses)
       const {blocks,span}=splitSkybridge(merged,t.x,t.z)
       t.blocks=shelterLots(blocks,t.x,t.z)
       t.skybridge=span
@@ -497,6 +507,7 @@ export function city(root,plugins,warm=()=>()=>true){
       Object.assign(t,joined)
       delete t.unjoined;walls.raise(t);yield
     }
+    if(late())yield
     const parts=facadeKits() // B960: the walls' 3D parts, near the camera
     parts.signs=signQuads() // B1280: the texts of the shop signs, one mesh for the tile
     t=Object.assign(Object.create(tile0),{kits:parts,faces:facades(parts),old:oldTown(parts),g:group(root),dynamic:hold(group(root)),solids:[],lids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],pumps:[],forecourts:[],keep:[],benches:[],standing:[],decked:[],bays:[],berths:[],exotic:null,jams:0,throng:0,stood:stood(tile0)}) // a tile built again counts its rush hour cars and walkers anew; B1693: no standing car of the tile before twice
@@ -509,11 +520,13 @@ export function city(root,plugins,warm=()=>()=>true){
     // B1612: and Tartu's station house with its canopy.
     for(const c of tartuJaamClears)if(Math.abs(t.x-c[0])<170&&Math.abs(t.z-c[1])<170)t.keep.push(c)
     askFor(t);t.g.visible=t.dynamic.visible=false;t.g.userData.building=t.dynamic.userData.building=true;building.next=t
+    if(late())yield
     // A tile with a measured crossing gets a finer ground, so its cut and embankment show.
-    const cells=fineGround(t)?96:16,plane=new T.PlaneGeometry(300,300,cells,cells).rotateX(-Math.PI/2)
+    const cells=fineGround(t)?96:16,plane=groundPlane(cells)
     const pos=plane.attributes.position
     // The ground follows the elevation model and measured crossings; bridge decks only lift what stands on them.
     for(let i=0;i<pos.count;i++){if(i%16===15&&late())yield;pos.setY(i,terrain(t,t.x+pos.getX(i),t.z+pos.getZ(i)))} // B1837: 9409 points, up to 67 ms in one go
+    if(late())yield
     if(cells===16||groundLook.photo)plane.computeVertexNormals() // B1672: a fine ground's come with its paint
     const ground=new T.Mesh(plane,withStandIn(varied(wetted(snowy(new T.MeshStandardMaterial({color:0x94bb66}),'ground'),'ground'),'ground'),'ground')) // B1236: dry and lush patches
     ground.receiveShadow=true;ground.position.set(t.x,0,t.z);ground.userData.own=true;t.g.add(ground)
