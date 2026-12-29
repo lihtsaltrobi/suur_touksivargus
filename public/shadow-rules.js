@@ -425,3 +425,7 @@ export function renew(k,frame,last,now,more=0){
 // 50 m, their shadow under them a contact shadow), cast into the near map.
 export const kitsCast=tier=>tier<3
 export const farCarsCast=tier=>tier<2
+// B1982: whether a far map waits a picture, another map being drawn in this one (taken): WAITS of them at the most, and never one that has not been drawn yet.
+// part.owed counts them; whoever draws it sets it to 0.
+export const WAITS=2
+export const waitsTurn=(part,taken)=>!!(part.on&&part.last&&taken)&&(part.owed=(part.owed||0)+1)<=WAITS

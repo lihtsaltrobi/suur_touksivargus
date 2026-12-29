@@ -197,3 +197,12 @@ test('B1982: a large shape is not drawn, nor known as drawn, before its last par
   assert.equal(s.stats.programs,programs);make();assert.equal(firsts.parted,false);assert.equal(sent.size,2);assert.equal(firsts.knows(o.object,1),true);assert.equal(s.stats.programs,programs+1)
   sent.clear();const other=thing();renderer._renderObjectDirect(other.object,other.material,other.scene,other.camera);assert.equal(sent.size,0,'three.js sends it');assert.equal(firsts.knows(other.object,1),true)
 })
+
+test('B1982: first drawings get what a picture has to spare, less where it is full, and never nothing',async()=>{
+  const {firstRoom,FIRST,TIGHT}=await import('../public/gpu-patient.js')
+  assert.equal(firstRoom(2,5,7),FIRST,'a light picture')
+  assert.equal(firstRoom(9,6,14),TIGHT,'a full one')
+  const some=firstRoom(6,6,10);assert.ok(some>TIGHT&&some<FIRST,'between them '+some)
+  assert.ok(firstRoom(9,6,14,10)>TIGHT,'what has waited long gets more');assert.equal(firstRoom(9,6,14,1000),FIRST)
+  assert.equal(firstRoom(9,9,18),1.5,'where every picture is over the goal: against what is usual there')
+})

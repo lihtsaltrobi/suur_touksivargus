@@ -8,7 +8,7 @@
 // (shadow-rules.js cheap), so a house's shadow stands on the road 150 m ahead there too.
 // B1705: the sun's own map, drawn every frame, no longer walks the whole scene either: nearcast.js lists its casters.
 import {T} from './art.js'
-import {rests,keptFor,lead,renew,kitsCast,near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,stirs,noted,caster,gather,off,patchPars,patchVertexPars,patchVertex,patchLights,fullScene} from './shadow-rules.js'
+import {rests,keptFor,lead,renew,kitsCast,near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,stirs,noted,caster,gather,off,patchPars,patchVertexPars,patchVertex,patchLights,fullScene,waitsTurn} from './shadow-rules.js'
 import {level} from './quality.js'
 import {isWebGPU} from './renderer-rules.js'
 import {nearCasters,radiusOf,shown} from './nearcast.js'
@@ -202,7 +202,6 @@ export const farthest=()=>{const p=parts.at(-1);return p?.on&&p.light.shadow.map
 export function redraw(){placed=-1;held.last=null;for(const p of parts)p.last=null}
 // Each cascade in use set ahead of this camera along the sun's way; those whose turn it is go on the list to draw.
 let using=null,usedTier=null,marked=0
-const WAITS=2
 // busy: the near map's still part is drawn anew in this picture.
 function place(sun,camera,list,busy=false){
   if(usedTier!==G.quality){usedTier=G.quality;using=plan(built,usedTier).slice(1)}
@@ -221,7 +220,7 @@ function place(sun,camera,list,busy=false){
     const now={at,way:{x:way.x,y:way.y,z:way.z},mark:spec.still&&!whole&&nearOf?nearOf.made:mark,stirred:!spec.calm||stirs(part.where,spec,at,found)}
     if(!(part.owed&&part.on&&part.last)&&!due(spec,frame,part.on?part.last:null,now))continue
     // B1982: one of the maps in a picture: two of them, or one and the near map's still part, made it 3 to 6 ms longer. It waits a picture or two.
-    if(part.on&&part.last&&(busy||list.length)&&(part.owed=(part.owed||0)+1)<=WAITS)continue
+    if(waitsTurn(part,busy||list.length>0))continue
     part.owed=0;part.on=true;part.last={...now,frame}
     const box=depth(spec.reach,way.y),cam=shadow.camera,b=biases(spec,box)
     if(cam.near!==box.near||cam.far!==box.far){cam.near=box.near;cam.far=box.far;cam.updateProjectionMatrix()}

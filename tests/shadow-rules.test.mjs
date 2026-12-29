@@ -355,3 +355,12 @@ test('the shader mixes the two as the rules say',()=>{
   assert.match(pars,/csmMiss = 1\.0 - smoothstep\( 18\.0, 26\.0, csmC\.z \/ csmC\.w \* csmUp \* \( 159\.0 \+ 56\.0 \* clamp\( \( 0\.5 - csmUp \) \/ 0\.3, 0\.0, 1\.0 \) \) \)/)
   assert.match(pars,/return mix\( lit, min\( csmNear, mix\( 1\.0, lit, csmMiss \) \), csmHold \);/)
 })
+
+test('B1982: one shadow map a picture: another one waits two pictures at the most, and one never drawn does not wait',async()=>{
+  const {waitsTurn,WAITS}=await import('../public/shadow-rules.js')
+  const part={on:true,last:{}}
+  assert.equal(waitsTurn(part,false),false);assert.equal(part.owed,undefined)
+  for(let i=0;i<WAITS;i++)assert.equal(waitsTurn(part,true),true)
+  assert.equal(waitsTurn(part,true),false,'its turn comes whatever else is drawn')
+  assert.equal(waitsTurn({on:false,last:null},true),false);assert.equal(waitsTurn({on:true,last:null},true),false)
+})
