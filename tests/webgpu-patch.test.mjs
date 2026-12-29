@@ -290,6 +290,10 @@ test('the ground is not sent anew in every picture for a number of its own that 
   assert.match(read('winter.js'),/uStone=\{value:[^}]*,still:true\}/)
   assert.match(read('webgpu-patch.js'),/refresh:Object\.keys\(uniforms\)\.some\(n=>!shared\[n\]&&!uniforms\[n\]\.still/)
 })
+test('B1982: the squares of the middle distance share their programs: their level and picture are marked as their own',()=>{
+  const src=readFileSync(new URL('../public/middle.js',import.meta.url),'utf8'),own=/const own=\{(.*)\};/.exec(src)[1].split(/,(?=mid)/)
+  assert.equal(own.length,2);for(const n of own)assert.match(n,/^mid(Level|Picture):\{value:\w+,still:true\}$/)
+})
 test('B1982: every house wall with the same text shares its program, in the picture and in the maps of the sun',async()=>{
   const {glowing}=await import('../public/lit-windows.js'),look={live:true,margin:0}
   const row=[1,0,0,1],room=k=>({room:[k,1,1.4,1.2],glass:[0,1,.2,.7]})

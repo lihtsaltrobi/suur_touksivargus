@@ -3,8 +3,9 @@
 // B1575: the timetable is Tallinn's own week (flights-rules.js) on the city clock; planes in the air are drawn over the
 // whole city while they are this side of the horizon.
 import {T,group,sign} from './art.js'
-import {plane,propeller,props,nameplate,looks} from './airport-art.js'
+import {plane,shaping,propeller,props,nameplate,looks} from './airport-art.js'
 import {ready} from './vessel-model.js'
+import {warm} from './bit-by-bit.js'
 import {traffic,parked,runway,width,tips,level} from './airport-rules.js'
 import {paint} from './weld.js'
 import {datum} from './streets.js'
@@ -58,7 +59,10 @@ const solids=q=>{
 function draw(q,dt){
   if(!ready('planes'))return // B1827: its shapes are on the way
   let o=drawn.get(q.id)
-  if(!o){o=build(q);drawn.set(q.id,o)}
+  if(!o){
+    if(!warm('plane'+q.kind+q.look,()=>shaping(q.kind,q.look)))return // B1982
+    o=build(q);drawn.set(q.id,o)
+  }
   const on=q.doing!=='väravas'&&!q.standing
   o.g.position.set(q.x,q.y,q.z);o.g.rotation.set(q.tilt,q.a,q.bank);o.lamps.visible=lit||on&&q.alt>0;o.gear.visible=q.alt<55;o.seen=G.elapsed
   if(o.props&&on)for(const h of o.props)h.rotation.z+=dt*(q.alt||q.speed>20?34:19)

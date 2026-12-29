@@ -61,11 +61,12 @@ function build(){
   const o=stand(pedestrian(g,0,{model:0,hair:1,hairColor:6,skin:0,gear:0,fit:[6,10,0,1,2,2],bag:3,jewel:0},true))
   o.name=enn.name
   folk(o,{name:enn.name,role:true}) // B1920
-  // A faded grey cap with its peak (the game's peaked cap, in his own colours).
-  const b=o.userData.joints.body
-  cyl(b,0x45423d,0,1.922,0,.452,.167,.437);orb(b,0x55514a,0,1.999,0,.448,.201,.445);orb(b,0x34322e,0,1.86,-.188,.387,.054,.336)
-  plasticBag(o.userData.joints.forearms[0],0);plasticBag(o.userData.joints.forearms[1],2)
-  me={g,o,said:'',bubble:null,until:0,line:'',nextClink:0}
+  const {body:b,forearms}=o.userData.joints
+  // B1982: what he wears and carries comes in the pictures after; all at once held one for 20 ms on a console, and he is far off yet.
+  const rest=[()=>{ // a faded grey cap with its peak (the game's peaked cap, in his own colours)
+    cyl(b,0x45423d,0,1.922,0,.452,.167,.437);orb(b,0x55514a,0,1.999,0,.448,.201,.445);orb(b,0x34322e,0,1.86,-.188,.387,.054,.336)
+  },()=>plasticBag(forearms[0],0),()=>plasticBag(forearms[1],2)]
+  me={g,o,rest,said:'',bubble:null,until:0,line:'',nextClink:0}
 }
 function bubble(text){
   if(me.said===text)return
@@ -156,20 +157,22 @@ onFrame(345.5,()=>{
   const city=p.room==='city',t=now()
   // The machine and the litter, near the centre only.
   const dm=Math.hypot(machine.x-p.x,machine.z-p.z)
-  if(city&&dm<400&&!booth)buildMachine()
+  let built=false // one thing in a picture
+  if(city&&dm<400&&!booth){buildMachine();built=true}
   if(booth&&(!city||dm>450)){dispose(booth);booth=null}
   if(booth)booth.position.y=floor(machine.x,machine.z) // B1914: the ground may come in later than the machine
   const e=mine();let least=dm
   litter.forEach((q,i)=>{
     const d=Math.hypot(q.x-p.x,q.z-p.z),g=shown.get(i);least=Math.min(least,d)
-    if(city&&d<reach.build&&!g)shown.set(i,buildLitter(i))
+    if(city&&d<reach.build&&!g){if(!built){shown.set(i,buildLitter(i));built=true}}
     else if(g&&(!city||d>reach.drop)){dispose(g);shown.delete(i)}
     const h=shown.get(i)
     if(h){h.visible=lying(e,i,t);if(h.visible)h.position.y=floor(q.x,q.z)} // B1914
   })
   // Enn.
   const q=city?where(t,net.epoch):null,d=q?Math.hypot(q.x-p.x,q.z-p.z):Infinity
-  if(q&&d<reach.build&&!me)build()
+  if(q&&d<reach.build&&!me&&!built)build()
+  else if(me?.rest.length&&!built)me.rest.shift()()
   if(me&&(!q||d>reach.drop)){if(me.bubble)dispose(me.bubble);dispose(me.g);me=null}
   if(!me)return booth||shown.size?undefined:city?afar(Math.min(least,d),Math.max(400,reach.build)):seldom
   const o=me.o,s=t/1000

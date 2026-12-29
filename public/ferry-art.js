@@ -4,7 +4,8 @@
 // B1827: the hull is made in Blender now (tools/blender/ships.py praam(), which has the same layout()); the solids of hull() are
 // what is drawn when that file cannot be had.
 import {T,box,cyl,sign} from './art.js'
-import {join,paint} from './weld.js'
+import {joining,paint} from './weld.js'
+import {finish} from './build-steps.js'
 import {sizes,layout} from './ferry-rules.js'
 import {has,put,lights} from './vessel-model.js'
 
@@ -32,17 +33,18 @@ function windows(g,lit,x,y,from,to,step,w=1.6,h=1.1){
 }
 function meshes(g){
   const list=[];g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh)list.push({m:o,matrix:o.matrixWorld})})
-  return join(list)
+  return joining(list)
 }
 const made=new Map()
 // The ship's body and its lit windows, one mesh each, shared by every ferry of that size and livery.
-export function hull(size,look){
+export const hull=(size,look)=>finish(shaping(size,look))
+export function* shaping(size,look){ // B1982: in steps
   const name='praam'+size,key=size+look+has(name)
   if(made.has(key))return made.get(key)
   const g=new T.Group(),lit=new T.Group(),k=liveries[look],{length:L,beam:B,deck:D}=sizes[size],o=layout(size),e=L/2,b=B/2
   if(has(name)){
     put(g,name,{hull:k.hull,band:k.band,funnel:k.funnel,roof:k.hull,asphalt,rust,pane,yellow});lights(lit,name,{out:.04})
-    const out={skin:meshes(g),lit:meshes(lit)};made.set(key,out);return out
+    yield;const out={skin:yield* meshes(g),lit:yield* meshes(lit)};made.set(key,out);return out
   }
   // Antifouling under the water, the hull up to the deck, a band of the line's colour and the grey car deck.
   prism(g,rust,outline(L,B,o.taper,.04),-2.6,.35)
@@ -78,7 +80,7 @@ export function hull(size,look){
   cyl(g,steel,0,D+r.top+2.4,0,.3,4.6,.3);box(g,steel,0,D+r.top+3.6,0,3,.16,.16);box(g,dark,0,D+r.top+4.8,0,.4,.4,.4)
   // Bollards and lamps at the ends.
   for(const end of [-1,1])for(const s of [-1,1])cyl(g,dark,s*(o.open/2+1.4),D+.4,end*(e-o.taper+1.5),.5,.8,.5)
-  const out={skin:meshes(g),lit:meshes(lit)}
+  yield;const out={skin:yield* meshes(g),lit:yield* meshes(lit)}
   made.set(key,out);return out
 }
 // The ramp of one end, hinged at the deck's edge: a steel plate as long as the ramp, reaching out along +z.

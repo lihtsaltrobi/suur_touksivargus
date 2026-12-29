@@ -1,7 +1,8 @@
 // B1394: the ships in the harbours: four ferries on a timetable, ships that stay at their quay, and the jetties of
 // the yacht harbours with their boats. The timetable is in ships-rules.js, the models are in ships-art.js.
 import {T,group,sign} from './art.js'
-import {ship,nameplate,marina,small,span} from './ships-art.js'
+import {ship,shaping,nameplate,mooring,small,span} from './ships-art.js'
+import {bits,warm} from './bit-by-bit.js'
 import {ready} from './vessel-model.js'
 import {sailing,moored,aboard,jetties,yachts,ferries} from './ships-rules.js'
 import {paint} from './weld.js'
@@ -76,6 +77,7 @@ function blow(s){
 function draw(s){
   if(!ready('ships'))return // B1827: its shapes are on the way
   let o=drawn.get(s.id)
+  if(!o&&!warm('ship'+s.kind+s.look,()=>shaping(s.kind,s.look)))return // B1982
   if(!o||o.name!==s.name){o?.g.removeFromParent();o=build(s);o.name=s.name;drawn.set(s.id,o)}
   o.g.position.set(s.x,sea,s.z);o.g.rotation.y=s.a;o.panes.visible=lit;o.seen=G.elapsed
 }
@@ -115,8 +117,8 @@ function open(q){
     const dry=[!town.water(x-dx*1.5,z-dz*1.5),!town.water(u+dx*1.5,v+dz*1.5)],up=d=>Math.min(deck,.1+(deck-.1)*Math.min(dry[0]?d/7:1,dry[1]?(l-d)/7:1))
     return {x:(x+u)/2,z:(z+v)/2,a:Math.atan2(u-x,v-z),w,l,tops:Array.from({length:n+1},(_,i)=>wet(x+(u-x)*i/n,z+(v-z)*i/n)+up(l*i/n))}
   })
-  q.g=group(outside,q.x,0,q.z);q.g.name='jahisadam '+q.name
-  const m=new T.Mesh(marina(decks,boats,[q.x,q.z]),paint);m.userData.tileGeometry=false;m.castShadow=m.receiveShadow=true;q.g.add(m)
+  const g=q.g=group(outside,q.x,0,q.z);g.name='jahisadam '+q.name
+  bits(()=>mooring(decks,boats,[q.x,q.z])).then(geo=>{if(q.g!==g)return geo.dispose();const m=new T.Mesh(geo,paint);m.userData.tileGeometry=false;m.castShadow=m.receiveShadow=true;g.add(m)})
   const box=(x,z,a,w,d,h)=>({x,z,w,d,h,a,c:Math.cos(a),s:Math.sin(a)})
   q.walls=decks.map(({x,z,a,w,l,tops})=>{
     const b=box(x,z,a,w,l,Math.max(...tops))

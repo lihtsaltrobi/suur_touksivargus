@@ -6,6 +6,7 @@
 import * as T from './vendor/three.module.min.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {bytes} from './sport-model.js'
+import {bits} from './bit-by-bit.js'
 
 const files={ships:'ships.glb',planes:'planes.glb'},asked={},settled=new Set(),things=new Map(),limit=20000
 // The colour of what is the same on all of them; the rest (hull, side, mark, funnel …) the builder gives.
@@ -28,8 +29,10 @@ async function read(file){
   try{
     const {scene}=await new GLTFLoader().parseAsync(await Promise.race([bytes(files[file]),late]),''),v=new T.Vector3(),found=new Map()
     scene.updateMatrixWorld(true)
-    scene.traverse(m=>{
-      if(!m.isMesh)return
+    const parts=[];scene.traverse(m=>{if(m.isMesh)parts.push(m)})
+    await bits(function*(pause){
+    for(const m of parts){
+      if(pause())yield
       const {index,attributes:{position}}=m.geometry,areas=new Map();let from=0
       for(const [area,n] of Object.entries(m.userData.areas)){
         const pos=new Float32Array(n*3);for(let i=0;i<n;i++)v.fromBufferAttribute(position,index.getX(from+i)).applyMatrix4(m.matrixWorld).toArray(pos,i*3)
@@ -37,12 +40,13 @@ async function read(file){
         areas.set(key,[...areas.get(key)||[],two?both(pos):pos])
       }
       found.set(m.name,areas)
-    })
-    for(const [name,areas] of found)things.set(name,new Map([...areas].map(([area,list])=>{
+    }
+    for(const [name,areas] of found){if(pause())yield;things.set(name,new Map([...areas].map(([area,list])=>{
       const all=new Float32Array(list.reduce((n,p)=>n+p.length,0));let at=0
       for(const p of list){all.set(p,at);at+=p.length}
       return [area,shape(all)]
-    })))
+    })))}
+    })
   }catch(e){console.warn('The models of the '+file+' did not load, the hand-built ones stand in:',e?.message||e)}
   clearTimeout(timer);settled.add(file)
 }

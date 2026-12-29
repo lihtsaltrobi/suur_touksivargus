@@ -27,7 +27,10 @@ function look(kind,level,picture=null){
   const ground=kind==='ground',houses=kind==='houses',trees=kind==='trees'
   const m=new T.MeshLambertMaterial({color:0xffffff,side:houses?T.DoubleSide:T.FrontSide,flatShading:houses})
   m.defines={[`MID_${kind.toUpperCase()}`]:''}
-  const own={midLevel:{value:level},midPicture:{value:picture}};m.userData.picture=own.midPicture
+  // B1982: still: the material's own, not shared by the city. Taken for shared (webgpu-patch.js patchOf()) each square had a place for
+  // its level in the common numbers, that place in its text, and so programs of its own: 102 times the same one, 13 to 50 ms each on the way.
+  // A material used again comes with another picture, but always on a new mesh.
+  const own={midLevel:{value:level,still:true},midPicture:{value:picture,still:true}};m.userData.picture=own.midPicture
   m.onBeforeCompile=s=>{
     const walls=houses?atlas():null
     Object.assign(s.uniforms,far,own,{midShares:shares,uSnow:cover.snow,uAutumn:cover.autumn},houses?{midWalls:{value:walls.map},midPanes:{value:walls.glow},uHome:windows.home,uShop:windows.shop,uOffice:windows.office}:{})

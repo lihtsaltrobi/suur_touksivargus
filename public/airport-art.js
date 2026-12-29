@@ -3,7 +3,8 @@
 // B1827: they are made in Blender now (tools/blender/planes.py, vessel-model.js) and painted here; the shells below are what is
 // drawn when that file cannot be had.
 import {T,box,cyl} from './art.js'
-import {join} from './weld.js'
+import {joining} from './weld.js'
+import {finish} from './build-steps.js'
 import {has,put,lights} from './vessel-model.js'
 
 const pane=0x1f3040,white=0xf4f5f1,steel=0x9aa2aa,dark=0x22272f,tyre=0x17191d
@@ -129,16 +130,18 @@ function model(g,gear,lit,kind,k){
   if(body==='jet'){lamp(lit,0xff2b20,0,5.7,-1,.26);lamp(lit,0xffffff,0,4.95,18.85,.2)}else if(kind==='prop')lamp(lit,0xff2b20,0,4.35,0,.22)
 }
 const builders={jet,freighter:(g,gear,lit,k)=>jet(g,gear,lit,k,true),prop,small}
-function joined(g){
+function joinedIn(g){
   const list=[];g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh)list.push({m:o,matrix:o.matrixWorld})})
-  return join(list)
+  return joining(list)
 }
+const joined=g=>finish(joinedIn(g))
 const made=new Map()
-export function plane(kind,look){
+export const plane=(kind,look)=>finish(shaping(kind,look))
+export function* shaping(kind,look){ // B1982: in steps
   const there=has(kind==='freighter'?'jet':kind),key=kind+look+there
   if(!made.has(key)){
     const g=new T.Group(),gear=new T.Group(),lit=new T.Group();if(there)model(g,gear,lit,kind,looks[look]);else builders[kind](g,gear,lit,looks[look])
-    made.set(key,{skin:joined(g),gear:joined(gear),lit:joined(lit)})
+    yield;const skin=yield* joinedIn(g);yield;made.set(key,{skin,gear:yield* joinedIn(gear),lit:yield* joinedIn(lit)})
   }
   return made.get(key)
 }

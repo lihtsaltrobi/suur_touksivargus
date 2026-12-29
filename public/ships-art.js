@@ -3,7 +3,8 @@
 // B1827: they are made in Blender now (tools/blender/ships.py, vessel-model.js) and painted here; the solids below are what is
 // drawn when that file cannot be had.
 import {T,box,cyl} from './art.js'
-import {join} from './weld.js'
+import {joining} from './weld.js'
+import {finish} from './build-steps.js'
 import {kinds} from './ships-rules.js'
 import {has,put,lights} from './vessel-model.js'
 
@@ -164,14 +165,16 @@ function model(g,lit,kind,look){
 const builders={ferry,express:ferry,cruise,freight,icebreaker,steamer}
 function meshes(g){
   const list=[];g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh)list.push({m:o,matrix:o.matrixWorld})})
-  return join(list)
+  return joining(list)
 }
 const made=new Map()
-export function ship(kind,look=0){
+export const ship=(kind,look)=>finish(shaping(kind,look))
+// B1982: in steps: the ships of a harbour came into sight together and held a picture for 70 ms on a console.
+export function* shaping(kind,look=0){
   const key=kind+look+has(kind)
   if(!made.has(key)){
     const g=new T.Group(),lit=new T.Group();if(has(kind))model(g,lit,kind,look);else builders[kind](g,lit,kinds[kind],look)
-    made.set(key,{skin:meshes(g),lit:meshes(lit)})
+    yield;const skin=yield* meshes(g);yield;made.set(key,{skin,lit:yield* meshes(lit)})
   }
   return made.get(key)
 }
@@ -208,8 +211,9 @@ function pieces(){
 // Built about [X, Z]. jetties: {x, z, a, w, l, tops} with the height of the deck every `span` metres along it;
 // each boat has its own water height y.
 export const span=3
-export function marina(jetties,list,[X,Z]){
-  const g=new T.Group(),kit=pieces()
+export const marina=(...all)=>finish(mooring(...all))
+export function* mooring(jetties,list,[X,Z]){
+  const g=new T.Group(),kit=pieces();yield
   for(const {x,z,a,w,l,tops} of jetties){
     const j=new T.Group(),step=l/(tops.length-1);j.position.set(x-X,0,z-Z);j.rotation.y=a;g.add(j)
     for(let i=1;i<tops.length;i++){
@@ -219,7 +223,7 @@ export function marina(jetties,list,[X,Z]){
     }
   }
   for(const b of list){const q=kit[b.type*tones.length+b.tone].g.clone();q.position.set(b.x-X,b.y,b.z-Z);q.rotation.y=b.a;g.add(q)}
-  return meshes(g)
+  yield;return yield* meshes(g)
 }
 export const small=[[9.4,3,true],[7.6,2.6,true],[8,2.8,false],[5.6,2.1,false]].map(([length,beam,sails])=>({length,beam,sails}))
 export {tones}

@@ -5,8 +5,9 @@
 import {offer} from './pad-extras.js'
 import {T,group,dispose} from './art.js'
 import {pay,paid as receipt} from './pay-rules.js'
-import {hull,plate,names} from './ferry-art.js'
+import {hull,shaping,plate,names} from './ferry-art.js'
 import {ready} from './vessel-model.js'
+import {warm} from './bit-by-bit.js'
 import {lines,berths,ferry,layout,toLocal,toWorld,onDeck,boarding,fare,fares,company,harbours,departures,clock,nextText,landing,tripKey,ramp as rampLength} from './ferry-rules.js'
 import {paint} from './weld.js'
 import {solid} from './shapes.js'
@@ -64,7 +65,10 @@ function tip(s,end){const {x,z}=toWorld(s,(end?1:-1)*(s.length/2+rampLength),0);
 function draw(s,lit){
   if(!ready('ships'))return // B1827: its shapes are on the way
   let o=drawn.get(s.id)
-  if(!o){o=build(s);drawn.set(s.id,o)}
+  if(!o){
+    if(!warm('praam'+s.size+s.look,()=>shaping(s.size,s.look)))return // B1982
+    o=build(s);drawn.set(s.id,o)
+  }
   o.g.position.set(s.x,sea,s.z);o.g.rotation.y=s.a;o.panes.visible=lit;o.seen=G.elapsed
   const deck=sea+s.deck
   for(const end of [0,1]){

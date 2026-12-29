@@ -3,6 +3,7 @@
 // that never move against each other. The look stays the same.
 // B1739: and all the limbs into one skinned mesh and their outlines into a second, turned by the same joints as before,
 // so a figure is two draws in the picture and one in the shadow, whatever it is made of.
+import {late,finish} from './build-steps.js'
 import * as T from './vendor/three.module.min.js'
 import {still} from './still.js'
 import {shine} from './car-shine.js'
@@ -24,21 +25,25 @@ function grown(m){
 }
 // list: {m, matrix} with the piece's place inside the limb. B1739: with bone (the limb's number) too, the list in the
 // order of the bones, the shape can be worn by a Skin.
-export function join(list,coloured=true){
+export const join=(list,coloured)=>finish(joining(list,coloured))
+// B1982: the same in steps.
+export function* joining(list,coloured=true){
   const corners=list.reduce((n,{m})=>n+m.geometry.attributes.position.count,0)
-  const at=new Float32Array(corners*3),way=new Float32Array(corners*3),tint=coloured&&new Float32Array(corners*3),index=[]
-  const v=new T.Vector3(),turn=new T.Matrix3();let n=0
+  const at=new Float32Array(corners*3),way=new Float32Array(corners*3),tint=coloured&&new Float32Array(corners*3)
+  const count=list.reduce((n,{m})=>n+(m.geometry.index?.count??m.geometry.attributes.position.count),0),index=new (corners>65535?Uint32Array:Uint16Array)(count)
+  const v=new T.Vector3(),turn=new T.Matrix3();let n=0,next=0
   for(const {m,matrix} of list){
+    if(late())yield
     const {position,normal}=m.geometry.attributes,own=m.geometry.index,c=m.material.color;turn.getNormalMatrix(matrix)
     for(let i=0;i<position.count;i++){
       v.fromBufferAttribute(position,i).applyMatrix4(matrix).toArray(at,(n+i)*3)
       v.fromBufferAttribute(normal,i).applyMatrix3(turn).normalize().toArray(way,(n+i)*3)
       if(tint)c.toArray(tint,(n+i)*3)
     }
-    for(let i=0,k=own?own.count:position.count;i<k;i++)index.push(n+(own?own.getX(i):i))
+    for(let i=0,k=own?own.count:position.count;i<k;i++)index[next++]=n+(own?own.getX(i):i)
     n+=position.count
   }
-  const geo=new T.BufferGeometry();geo.setIndex(index)
+  const geo=new T.BufferGeometry();geo.setIndex(new T.BufferAttribute(index,1))
   geo.setAttribute('position',new T.BufferAttribute(at,3));geo.setAttribute('normal',new T.BufferAttribute(way,3))
   if(tint)geo.setAttribute('color',new T.BufferAttribute(tint,3))
   if(list[0]?.bone!=null)boned(geo,list)

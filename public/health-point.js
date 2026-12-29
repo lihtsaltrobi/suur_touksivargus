@@ -33,11 +33,11 @@ function person(g,i,seed,s,vest){
   return {actor,sit:!!s.sit,seed:i}
 }
 function build(count,open,day){
-  const g=group(outside),people=[]
+  const g=group(outside),todo=[] // B1982: a person in a picture: together they held one for 10 ms on a console
   // The worker by the door, then the visitors in the order of the spots.
-  if(open)people.push(person(g,0,1070+day,worker,true))
-  for(let i=0;i<count;i++)people.push(person(g,i+1,(day*97+i*53+311)%9973,spots[i],false))
-  return {g,people,count,open,day}
+  if(open)todo.push(()=>person(g,0,1070+day,worker,true))
+  for(let i=0;i<count;i++)todo.push(()=>person(g,i+1,(day*97+i*53+311)%9973,spots[i],false))
+  return {g,people:[],todo,count,open,day}
 }
 function drop(){if(crowd){dispose(crowd.g);crowd=null}}
 // Out of sight: far off or behind the camera.
@@ -58,6 +58,7 @@ onFrame(347,()=>{
     if(!crowd)crowd=build(count,open,day)
     else if((crowd.count!==count||crowd.open!==open||crowd.day!==day)&&hidden()){drop();crowd=build(count,open,day)}
   }
+  if(crowd?.todo.length)crowd.people.push(crowd.todo.shift()())
   // A breath for those who stand, close by.
   if(crowd&&d<near.pose)for(const o of crowd.people)if(!o.sit)poseNpc(o.actor.userData.joints,0,0,G.elapsed+o.seed)
 })
