@@ -19,7 +19,7 @@ test('B1669: the velocity eases in from positions and forgets a long pause', () 
 })
 test('B1669: city.js keeps the tiles round the player and round the lead, and loads both', () => {
   const src=readFileSync(new URL('../public/city.js',import.meta.url),'utf8')
-  assert.ok(src.includes('if(!near(t,i,j)&&!near(t,li,lj)||air&&passed('),'a tile goes only when it is near neither')
+  assert.ok(src.includes(':!near(t,i,j)&&!near(t,li,lj)||air&&passed('),'a tile goes only when it is near neither')
   // B1982: one loop over the nine round the player's tile and then the nine round the lead's; only one nine when they are the same.
   assert.ok(src.includes('for(let n=li===i&&lj===j?9:0;n<18;n++)')&&src.includes('(n<9?i:li)+NINE[n%9*2],b=(n<9?j:lj)+NINE[n%9*2+1]'))
   const nine=src.match(/const NINE=\[([^\]]+)\]/)[1].split(',').map(Number),pairs=nine.flatMap((u,k)=>k%2?[]:[u+','+nine[k+1]])

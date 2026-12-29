@@ -183,3 +183,13 @@ test('B1982: a tile in no hurry is built in the pictures that have room for it',
   assert.ok(ms/took.length>=5,ms/took.length+'')
   assert.ok(LEAST<THIN&&WAIT<10)
 })
+test('B2154: over the middle level the builder takes what is near first, then what comes, and never holds a picture up',()=>{
+  const t=(x,z,more={})=>({x,z,dirty:true,...more}),eta=new Map(),comes=q=>eta.get(q)??Infinity
+  const below=t(0,0),side=t(0,300),next=t(300,0),later=t(600,0),behind=t(-300,0),gone=t(0,-600);eta.set(below,0).set(side,0).set(next,2).set(later,6).set(behind,0)
+  const all=[gone,behind,later,next,side,below],order=[];while(all.length){const {next:n}=choose(all,undefined,10,0,10,0,true,{comes,vx:55,vz:0});order.push(n);all.splice(all.indexOf(n),1)}
+  assert.deepEqual(order,[below,side,next,later,behind,gone])
+  next.dirty=false;assert.equal(choose([below,next],next,10,0,10,0,true,{comes,vx:55,vz:0}).drop,false,'the one in hand is finished')
+  const a=o=>allowance({aloft:true,built:2,pace:16,...o})
+  assert.equal(a({share:0}),0,'a full picture and nothing in a hurry');assert.equal(a({share:5}),5);assert.ok(a({share:0,left:600,eta:4})>3&&a({share:0,left:600,eta:4})<4)
+  assert.equal(a({share:0,left:5000,eta:1,on:true,under:true}),8,'at the most');assert.ok(a({share:0,pace:80})===8,'a slow phone gets on with it')
+})

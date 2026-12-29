@@ -3,7 +3,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {AHEAD,CELL,FAR,FILE,GONE,LEVELS,PARTS,REACH,SHARES,TILE,aims,awake,cellOf,decode,gridCorners,gridCount,indexes,encode,fade,fileOf,fullWanted,middleOf,nameOf,slot,spare,wanted} from '../public/middle-rules.js'
+import {airborne,aloft,comes,leadPoint,passed,sky} from '../public/tile-ahead.js'
+import {AHEAD,CELL,FAR,FILE,GONE,LEVELS,PARTS,REACH,SHARES,TILE,aims,awake,cellOf,decode,gridCorners,gridCount,indexes,encode,fade,fileOf,fullReach,fullWanted,middleOf,nameOf,slot,spare,wanted} from '../public/middle-rules.js'
 import {fill,pavement,plainWalls,square,stacked,thin} from '../tools/middle-reduce.mjs'
 import {PAVEMENT,PAVING} from '../public/ground-detail-rules.js'
 
@@ -169,4 +170,43 @@ test('B2154: a square is made in pieces: no picture takes more than a piece past
     assert.ok(now.filter(q=>q[1]===Infinity).length<=1);assert.ok(now.slice(0,-1).reduce((n,q)=>n+q[1],0)<PIECE)
   }
   assert.equal(log.length,said.length*2,'both, and not the one whose file was let go');assert.ok(rounds>=6&&rounds<=12,rounds+' pictures');assert.ok([...squares.values()].every(q=>q.whole))
+})
+// A flight over a city that the middle level covers whole, sixty pictures a second: how many tiles are asked for, how many stand at the most, and which
+// are asked for a second time. Each comes 12 pictures after it was asked for. old: by the rules without the middle level (city.js: the nine and those round
+// the point ahead).
+function fly(from,to,v,up,wobble=0,old=false){
+  const T=new Map(),again=[],seen=new Set(),D=Math.hypot(to[0]-from[0],to[1]-from[1]);let asked=0,most=0,bare=0,reach=Infinity
+  for(let k=0;k<D/v*60;k++){
+    const s=k/60*v/D,turn=Math.sin(k/40)*wobble,dx=(to[0]-from[0])/D,dz=(to[1]-from[1])/D,x=from[0]+(to[0]-from[0])*s,z=from[1]+(to[1]-from[1])*s,vx=(dx-dz*turn)*v,vz=(dz+dx*turn)*v
+    reach=fullReach(up+Math.sin(k/25)*wobble*20,{x:vx,y:0,z:vz},reach)
+    const air=airborne(v,up),lead=leadPoint(x,z,vx,vz,air)||[x,z],near=(t,p)=>Math.abs(t.x-300*Math.round(p[0]/300))<=300&&Math.abs(t.z-300*Math.round(p[1]/300))<=300
+    const stays=t=>old?(near(t,[x,z])||near(t,lead))&&!(air&&passed(t,x,z,vx,vz,sky.gone)):comes(t,x,z,vx,vz,reach,k-t.at>12?aloft.keep:aloft.begun)<Infinity,wants=t=>old?(near(t,[x,z])||near(t,lead))&&!(air&&passed(t,x,z,vx,vz,sky.behind)):comes(t,x,z,vx,vz,reach)<Infinity
+    for(const [key,t] of T)if(!stays(t))T.delete(key)
+    for(let j=Math.round(z/300)-3;j<=Math.round(z/300)+3;j++)for(let i=Math.round(x/300)-3;i<=Math.round(x/300)+3;i++){
+      const key=i+','+j,t={x:i*300,z:j*300};if(T.has(key)||!wants(t))continue
+      T.set(key,{...t,at:k});asked++;if(seen.has(key))again.push(key);seen.add(key)
+    }
+    if(k>60&&reach>=0&&!(T.get(Math.round(x/300)+','+Math.round(z/300))?.at<k-12))bare++
+    most=Math.max(most,T.size)
+  }
+  return {asked,most,bare,again:again.length}
+}
+test('B2154: the full tiles in the air: all of them on the ground, the fewer the higher and the faster, always the one below and those ahead',()=>{
+  const level=s=>({x:s,y:0,z:0}),r=(up,v,was=70)=>fullReach(up,level(v),was)
+  for(const v of [0,14,55])for(const up of [0,2,12,39])assert.equal(fullReach(up,level(v)),Infinity,'as today: '+up+' m, '+v+' m/s')
+  assert.equal(r(35,20),Math.sqrt(fullReach(35,level(20),70)**2),'35 m: stays as it was');assert.ok(r(35,20)<Infinity);assert.equal(r(20,20),Infinity)
+  assert.ok(r(45,0)>140&&r(45,0)<150);for(const [a,b] of [[r(50,10),r(100,10)],[r(70,20),r(70,55)],[r(70,55),r(70,85)]])assert.ok(a>b,a+' > '+b)
+  assert.equal(r(200,50),30,'the way itself');assert.equal(r(400,50),-1);assert.equal(r(200,222),-1)
+  assert.equal(fullReach(70,{x:20,y:-9,z:0},60),Infinity,'coming down: the nine again before one is there')
+  // Which tiles that is.
+  const at=(i,j)=>({x:i*300,z:j*300}),c=(t,v,reach,kept)=>comes(t,0,0,v,0,reach,kept)
+  assert.equal(c(at(0,0),55,30),0);assert.ok(c(at(1,0),55,30)<3);assert.equal(c(at(0,1),55,30),Infinity);assert.equal(c(at(0,1),55,60,aloft.keep),0,'one that is there stays a while')
+  assert.equal(c(at(-1,0),55,30),Infinity,'not behind');assert.equal(c(at(4,0),55,30),Infinity,'not yet');assert.equal(c(at(0,0),55,-1),Infinity)
+  assert.ok(c(at(1,0),0,151)===0&&c(at(1,0),0,140)===Infinity,'hanging still: what is near')
+})
+test('B2154: a flight over the city asks for far fewer full tiles, none twice, and the one below is always there',()=>{
+  const way=[[600,0],[7700,7100]],old=fly(...way,55,70,.05,true),before=old.asked-old.again // each once: the game keeps the lead's for some seconds more, so few come twice
+  const f=fly(...way,55,70,.05);assert.ok(f.asked<before*.65,f.asked+' of '+before);assert.equal(f.again,0);assert.equal(f.bare,0);assert.ok(f.most<=9,'at the most '+f.most)
+  const fast=fly(...way,85,70,.05);assert.ok(fast.asked<=f.asked);assert.equal(fast.bare,0)
+  const slow=fly([600,0],[1800,900],20,50,.2);assert.equal(slow.bare,0);assert.ok(slow.again<=1,'twice: '+slow.again)
 })

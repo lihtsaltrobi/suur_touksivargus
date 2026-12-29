@@ -30,16 +30,16 @@ export function tileReady(t,relaxed=false){
   if(t?.failed&&!t.dirty)return true
   return !!t&&!!t.built&&!t.dirty&&(!t.layers||t.layers.every(l=>t.arrived?.has(l)||relaxed&&!core.includes(l)))
 }
-// Every tile around the view (the 3×3 city.js keeps) is ready. dev/debug.js ready() is this plus its own landing.
-export function cityReady(tiles,relaxed=false){
+// Every tile around the view (the 3×3 city.js keeps; B2154: `least` of them in the air over the middle level, tile-ahead.js full) is ready. dev/debug.js ready() is this plus its own landing.
+export function cityReady(tiles,relaxed=false,least=9){
   const list=[...tiles]
-  return list.length>=9&&list.every(t=>tileReady(t,relaxed))
+  return list.length>=least&&list.every(t=>tileReady(t,relaxed))
 }
 // Whether the screen has waited long enough for the outside services (soft).
 export const relaxed=(s,now)=>now-s.since>=soft
 // How far the 3×3 is, 0…1: each tile's layers that are in plus one step for being built, missing tiles at zero.
 // The names of what is still awaited, in the order of words.
-export function progress(tiles){
+export function progress(tiles,least=9){
   const list=[...tiles],waiting=new Set()
   let sum=0
   for(const t of list){
@@ -48,8 +48,8 @@ export function progress(tiles){
     for(const l of layers)if(!t.arrived?.has(l))waiting.add(l)
     if(!built)waiting.add('build')
   }
-  const share=sum/Math.max(9,list.length)
-  return {share:Math.min(1,share),done:list.filter(tileReady).length,total:Math.max(9,list.length),
+  const share=sum/Math.max(least,list.length)
+  return {share:Math.min(1,share),done:list.filter(tileReady).length,total:Math.max(least,list.length),
     waiting:Object.keys(words).filter(l=>waiting.has(l))}
 }
 // One step of the screen: state {since,ready,shown} from start(); ok is cityReady now. Returns whether the screen

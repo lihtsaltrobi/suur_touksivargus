@@ -14,9 +14,12 @@ const away=(t,x,z)=>(t.x-x)**2+(t.z-z)**2
 // A slow phone drove straight on while the builder spent 21 s on a tile beside the road, and the one ahead was then made in
 // a single frame of 2.6 s. The one in hand is given up for such a tile only once in a tile's life (spared), only while
 // little of it is done (done: 0..1) and when both would not be ready in time (late).
-export function choose(tiles,hand,x,z,X=x,Z=z,air=false,{vx=0,vz=0,done=1,late=false}={}){
+// B2154: comes(t): in the air over the middle level, the seconds until t is within reach (tile-ahead.js comes). First what is within reach now, the nearest
+// first, then what comes, in that order; what is behind already after these, and last what is not wanted any more.
+export function choose(tiles,hand,x,z,X=x,Z=z,air=false,{vx=0,vz=0,done=1,late=false,comes}={}){
   const way=t=>air||t.built?Infinity:arrival(t,x,z,vx,vz)
-  const far=t=>!air&&!t.built&&standing(t,x,z,40)?away(t,x,z)-1e9:way(t)<=REACH?way(t)*1e5-1e8:away(t,X,Z)
+  const aloft=t=>{const s=comes(t);return (s===Infinity?2e12:(t.x-x)*vx+(t.z-z)*vz< -150*Math.hypot(vx,vz)?1e12:s*1e9)+away(t,x,z)}
+  const far=t=>comes?aloft(t):!air&&!t.built&&standing(t,x,z,40)?away(t,x,z)-1e9:way(t)<=REACH?way(t)*1e5-1e8:away(t,X,Z)
   let next,best=Infinity
   for(const t of tiles){
     if(!t.dirty)continue // B1982: only these are measured
@@ -93,9 +96,14 @@ export function roomIn(spent,others,pace){
 export const LATE=17.5,TINY=50,THIN=1.5,MOST=12,ON=16,HURRY=24
 export const FRAME=16.6
 export const spareIn=others=>FRAME-.6-others
-export function allowance({under,on=under,soon,rushing,first,built,doors,air,pace=16,left=0,eta=Infinity,edge=Infinity,spare=Infinity,took=0,cap,share=Infinity}){
+export function allowance({under,on=under,soon,rushing,first,built,doors,air,aloft,pace=16,left=0,eta=Infinity,edge=Infinity,spare=Infinity,took=0,cap,share=Infinity}){
   if(air&&!rushing)return (soon?8:4)-(doors?SHARE:0)
   const slow=pace-took>TINY
+  // B2154: the middle level is there instead of what is missing: what the picture has room for, or what gets the next one done before it is reached.
+  if(aloft&&!rushing){
+    const due=eta<Infinity?left/(Math.max(.1,eta)*1000)*pace*1.4:0
+    return Math.min(slow?60:8,Math.max(share<Infinity?share:4,due,slow?Math.min(100,pace)*.1:0))
+  }
   if(under&&(on||rushing))return on?(slow||rushing?Infinity:ON):250
   if(under){
     const need=edge<Infinity?left/(Math.max(.1,edge)*1000)*pace:0

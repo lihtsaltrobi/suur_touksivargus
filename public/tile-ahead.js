@@ -2,6 +2,7 @@
 // next. Only fetch the central new tile on that side. The live map,
 // traffic and collision bounds still change at exactly the old border.
 import {layer} from './tile-pool.js'
+import {arrival} from './tile-build-rules.js'
 export function ahead(x,z,vx,vz){
   const speed=Math.hypot(vx,vz)
   if(speed<10||speed>100)return
@@ -80,5 +81,16 @@ export function velocity(){
     return [vx,vz]
   }
 }
-// B2154: whether the full tiles are wanted at all: not high up and fast, where the middle level (middle.js) is the same picture.
-export const full={wanted:true}
+// B2154: which full tiles are wanted where the middle level (middle.js, which sets this) stands for the others. reach: metres to either side of the way
+// (middle-rules.js fullReach), Infinity: the nine and the lead's, as without it. covered(x, z): whether it has the tile there. least: how many there must be
+// before the city counts as ready.
+export const full={reach:Infinity,covered:()=>false,get least(){return this.reach<0?0:this.reach<Infinity?1:9}}
+// The seconds until one going vx, vz m/s straight on is within `reach` metres of tile t (0: is already), Infinity if that is not soon. The way counts for
+// `seconds`, `most` metres of it at the most: time to fetch and build it. kept: for one that is here already, the metres more at which it stays, and `later` s
+// with them, so that a turn or another speed does not throw it out: `keep` for a built one, `begun` for one that is not and would only cost work.
+export const aloft={seconds:8,most:520,keep:100,begun:30,later:2}
+export function comes(t,x,z,vx,vz,reach,kept=0){
+  if(reach<0&&!kept)return Infinity
+  const eta=arrival(t,x,z,vx,vz,reach+kept)
+  return eta<=Math.min(aloft.seconds,aloft.most/Math.hypot(vx,vz))+(kept?aloft.later:0)?eta:Infinity
+}

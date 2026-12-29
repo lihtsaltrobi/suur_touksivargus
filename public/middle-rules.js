@@ -168,10 +168,24 @@ vec2 midShare(vec2 at){return textureLod(midShares,(floor((at+${TILE/2}.)/${CELL
 `
 
 // ---- The full tiles ----
+// Three rules by height. On the ground and up to `low` metres all of them as without the middle level. Above that only those that come within reach of
+// one's way: fullReach() metres to either side of it. And high up and fast none at all, fullWanted().
 // High up and fast they are not built at all: they would be behind before they stand, and from there the middle level is the same picture. up: metres
 // above the ground, v: the camera's velocity. What counts is where one will be in a few seconds, so with the nose down they are built where it leads.
 export const FULL={up:260,fast:90,soon:6}
 export function fullWanted(up,v,was=true){
   const k=was?1.15:1,then=up+Math.min(0,v.y)*FULL.soon
   return then<(Math.hypot(v.x,v.z)>FULL.fast*k?FULL.up*.35:FULL.up)*k
+}
+// How far beside the way a full tile is still wanted, in metres along the ground: Infinity: all of them, as on the ground; -1: none. was: the answer before.
+// near: from this far off, through the air, the middle level is the same picture; so the higher, the fewer. least: that distance at `fast` m/s, where a tile
+// is passed in three seconds; from `slow` m/s on it goes down evenly. body: always the tile under one and those the way leads over, for the walls, the
+// people and a landing. With the nose down the height that counts is the one in a few seconds, so all of them are asked for before one is down.
+export const REACHES={low:40,near:150,least:60,slow:18,fast:90,body:30}
+export function fullReach(up,v,was=Infinity){
+  if(!fullWanted(up,v,was>=0))return -1
+  const R=REACHES,then=Math.max(0,up+Math.min(0,v.y)*FULL.soon)
+  if(then<R.low*(was<Infinity?.7:1))return Infinity
+  const far=R.near+(R.least-R.near)*Math.min(1,Math.max(0,(Math.hypot(v.x,v.z)-R.slow)/(R.fast-R.slow)))
+  return Math.max(R.body,Math.sqrt(Math.max(0,far*far-then*then)))
 }

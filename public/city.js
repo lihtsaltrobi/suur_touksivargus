@@ -1,6 +1,6 @@
 import {camera,scene,G} from './game.js'
 import {exotics} from './car-mix-rules.js' // B1884
-import {previewTiles,leadPoint,velocity,airborne,passed,sky,full} from './tile-ahead.js'
+import {previewTiles,leadPoint,velocity,airborne,passed,sky,full,comes,aloft} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
 import {bay,tide,swims,waterLevel,knownShore,seaOf,adoptShore} from './sea.js'
 import {smoothWays} from './smooth-rules.js'
@@ -622,7 +622,7 @@ export function city(root,plugins,warm=()=>()=>true){
     building=null
   }
   const WAITS=30000
-  let idle,sharing=false,rushing=false,settled=false,vx=0,vz=0,air=false
+  let idle,sharing=false,rushing=false,settled=false,vx=0,vz=0,air=false,high=false
   // B1837: the ms a frame takes here and a tile's build has taken, for a build that keeps up with a drive (allowance()).
   let pace=16,frameAt=0,usual=600
   let taken=0 // B1982: and what the build took of it, of late: a machine that is slow by the build alone is not a slow phone
@@ -632,21 +632,21 @@ export function city(root,plugins,warm=()=>()=>true){
   let owed=false,past=0 // B1982: this frame's share of the building is still to come (build()); past: the pictures it had no room in
   function construct(x,z,slack,cap,room=Infinity){
     const at=performance.now()
-    const all=[...tiles.values()],s=air?Math.min(AHEAD,sky.aim/Math.hypot(vx,vz)):AHEAD,missing=air?[]:all.filter(t=>!t.built&&!t.failed).map(t=>({t,eta:arrival(t,x,z,vx,vz)})).filter(q=>q.eta>0&&q.eta<=REACH).sort((a,b)=>a.eta-b.eta)
+    const all=[...tiles.values()],s=air?Math.min(AHEAD,sky.aim/Math.hypot(vx,vz)):AHEAD,soon=high?t=>comes(t,x,z,vx,vz,full.reach):undefined,missing=air?[]:all.filter(t=>!t.built&&!t.failed).map(t=>({t,eta:soon?soon(t):arrival(t,x,z,vx,vz)})).filter(q=>q.eta>0&&q.eta<=REACH).sort((a,b)=>a.eta-b.eta)
     // What there is to do until the first missing tile on the way stands: the one in hand, then that one.
     const eta=missing[0]?.eta??Infinity,left=rest()+(missing[0]&&missing[0].t!==building?.t?usual:0)
-    const {next,drop:giveUp}=choose(all.filter(t=>t===building?.t||t.built&&!t.dirty||begun(t,lacks,at)),building?.t,x,z,x+vx*s,z+vz*s,air,{vx,vz,done:building?building.ms/usual:1,late:left>eta*400})
+    const {next,drop:giveUp}=choose(all.filter(t=>t===building?.t||t.built&&!t.dirty||begun(t,lacks,at)),building?.t,x,z,x+vx*s,z+vz*s,air||high,{comes:soon,vx,vz,done:building?building.ms/usual:1,late:left>eta*400})
     if(giveUp){const {t}=building;drop();t.dirty=true;t.spared=true}
     if(!building&&next)building={t:next,work:null,ms:0}
     if(!building)return
     building.work??=assemble(building.t)
     // B1493: behind the loading screen the frame is the builder's, 40 ms of it.
     const start=performance.now(),{t}=building,built=all.filter(t=>t.built).length
-    settled=built>=4||settled&&built>0 // B1735: else a game or a warp has just begun
+    settled=built>=(high?1:4)||settled&&built>0 // B1735: else a game or a warp has just begun
     // B1982: one in no hurry waits for a picture with room, but not for more than WAIT of them.
-    let share=built<4?Math.max(4,room):room
+    let share=built<4&&!high?Math.max(4,room):room
     if(share>=LEAST)past=0;else if(++past>WAIT){past=0;share=THIN}else share=0
-    const budget=slack??allowance({share,cap,spare:spareIn(others),took:taken,edge:arrival(t,x,z,vx,vz,8),under:!t.built&&standing(t,x,z,40),on:!t.built&&standing(t,x,z,8),pace,left,eta,soon:!t.built&&(air?Math.hypot(t.x-x,t.z-z)<sky.view:standing(t,x+vx*4,z+vz*4,40)),rushing,first:!settled,built,doors:sharing,air})
+    const budget=slack??allowance({share,cap,spare:spareIn(others),took:taken,edge:arrival(t,x,z,vx,vz,8),under:!t.built&&standing(t,x,z,40),on:!t.built&&standing(t,x,z,8),pace,left,eta,soon:!t.built&&(air?Math.hypot(t.x-x,t.z-z)<sky.view:standing(t,x+vx*4,z+vz*4,40)),rushing,first:!settled,built,doors:sharing,air,aloft:high})
     if(!(budget>0)&&!building.waiting)return // one that waits only looks whether it is there
     try{
       for(let step=0;;step++){
@@ -753,20 +753,30 @@ export function city(root,plugins,warm=()=>()=>true){
       frameAt=now
       // B1879: high up and fast a longer way ahead, and nothing behind. The camera's height: it is over the plane, the drone
       // and the debug flight alike.
-      air=airborne(Math.hypot(vx,vz),(camera?.position.y??0)-heightAt(x,z),air)
-      const ahead=leadPoint(x,z,vx,vz,air)
+      high=full.reach<Infinity // B2154
+      air=!high&&airborne(Math.hypot(vx,vz),(camera?.position.y??0)-heightAt(x,z),air)
+      const ahead=high?null:leadPoint(x,z,vx,vz,air);if(high)leadKept=null
       // A lead kept a few seconds after a stop or a slow corner, so the tiles just built ahead are not thrown away.
       if(ahead)leadKept={i:Math.round(ahead[0]/300),j:Math.round(ahead[1]/300),until:performance.now()+5000}
       else if(leadKept&&performance.now()>leadKept.until)leadKept=null
       const li=leadKept?leadKept.i:i,lj=leadKept?leadKept.j:j
       const near=(t,a,b)=>Math.abs(t.x-300*a)<=300&&Math.abs(t.z-300*b)<=300
       for(const t of tiles.values()){ // B1982: its key only for one that goes
-        if(!near(t,i,j)&&!near(t,li,lj)||air&&passed(t,x,z,vx,vz,sky.gone)){
+        if(high&&full.covered(t.x,t.z)?comes(t,x,z,vx,vz,full.reach,t.built?aloft.keep:aloft.begun)===Infinity:!near(t,i,j)&&!near(t,li,lj)||air&&passed(t,x,z,vx,vz,sky.gone)){
           passing.move(t,current(x,z));const key=tileKey(t.x/300,t.z/300)
           t.controller.abort();t.g&&leave(t.g);t.dynamic&&leave(t.dynamic);tiles.delete(key);t.doorSources=t.seamSources=null;changes++;walls.raise(t) // B1982: else a tile that somebody remembers keeps its neighbours
         }
       }
-      if(full.wanted)for(let n=li===i&&lj===j?9:0;n<18;n++){ // the nine round the player's, then (or only) those round the one ahead
+      if(high){ // B2154: those the way comes near, and of the nine what the middle level has not got; the first to be reached is asked for first
+        const seconds=Math.min(aloft.seconds,aloft.most/Math.hypot(vx,vz)),r=Math.max(150,full.reach),lack=[]
+        const [a0,a1]=[Math.min(x,x+vx*seconds)-r,Math.max(x,x+vx*seconds)+r].map(v=>Math.round(v/300)),[b0,b1]=[Math.min(z,z+vz*seconds)-r,Math.max(z,z+vz*seconds)+r].map(v=>Math.round(v/300))
+        for(let b=b0;b<=b1;b++)for(let a=a0;a<=a1;a++){
+          if(tiles.has(tileKey(a,b)))continue
+          const at={x:a*300,z:b*300},s=comes(at,x,z,vx,vz,full.reach)
+          if(s<Infinity||near(at,i,j)&&!full.covered(at.x,at.z))lack.push([s,Math.hypot(at.x-x,at.z-z),a,b])
+        }
+        for(const [,,a,b] of lack.sort((p,q)=>p[0]===q[0]?p[1]-q[1]:p[0]-q[0]))load(a,b,initial)
+      }else for(let n=li===i&&lj===j?9:0;n<18;n++){ // the nine round the player's, then (or only) those round the one ahead
         const a=(n<9?i:li)+NINE[n%9*2],b=(n<9?j:lj)+NINE[n%9*2+1]
         if(!tiles.has(tileKey(a,b))&&!(air&&passed({x:a*300,z:b*300},x,z,vx,vz,sky.behind)))load(a,b,initial)
       }

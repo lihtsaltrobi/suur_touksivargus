@@ -6,6 +6,7 @@
 // Under ?test only joining shows it, unless a page opts in with sessionStorage 'loading-test' (check.mjs warps a lot).
 import {onSetup,onFrame,onUi,onKey,testApi,G,p,w,town} from './game.js'
 import {cityReady,progress,start,step,shown,caption,jumped,relaxed,pictureWait} from './loading-rules.js'
+import {full} from './tile-ahead.js'
 import {ahead,current,elsewhere} from './precompile.js'
 import {first,whole as drawWhole} from './portions.js'
 import {patience} from './patient-rules.js'
@@ -42,7 +43,7 @@ function end(){
   if(el)el.hidden=true
 }
 function draw(){
-  const s=progress(town.tiles.values()),share=shown(state,s.share),pct=Math.round(share*100)
+  const s=progress(town.tiles.values(),full.least),share=shown(state,s.share),pct=Math.round(share*100)
   el.querySelector('strong').textContent=state.reason==='join'?'Laadin linna… teed, majad':'Laadin sihtkohta… teed, majad'
   el.querySelector('.bar i').style.width=pct+'%'
   el.querySelector('small').textContent=caption(s)
@@ -56,7 +57,7 @@ onFrame(101,()=>{
   last={x:p.x,z:p.z}
   if(!state)return
   // B1523: past soft only the map tile and the ground are awaited; slow outside services fill in during play.
-  const now=performance.now(),ok=cityReady(town.tiles.values(),relaxed(state,now))
+  const now=performance.now(),ok=cityReady(town.tiles.values(),relaxed(state,now),full.least)
   let draws=false // B1674: this frame draws although the city is not all there yet (precompile.js)
   // B1837: the programs of the first picture, made as the tiles come in; the picture is held back for them.
   if(state.reason==='join'){
@@ -98,4 +99,4 @@ let made=null,pictured=null,seen=-1,landing=null,seenThere=-1,okAt=0,drawable=fa
 onUi(5,()=>{if(state?.visible)draw()})
 // Keys wait too, so nothing starts behind the screen; F2 (bugs.js, 5) still reports a bug.
 onKey(6,()=>loading())
-testApi({loading:{get active(){return !!state},get shown(){return loading()},log,progress:()=>progress(town.tiles.values()),ready:()=>cityReady(town.tiles.values())}})
+testApi({loading:{get active(){return !!state},get shown(){return loading()},log,progress:()=>progress(town.tiles.values(),full.least),ready:()=>cityReady(town.tiles.values(),false,full.least)}})

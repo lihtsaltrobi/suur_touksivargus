@@ -15,7 +15,7 @@ import {windows} from './lit-windows.js'
 import {facadeRows} from './night-rules.js'
 import {velocity,full} from './tile-ahead.js'
 import {panes,glsl,HAZE,SQUEEZE,BLUE,BLUE_OVER,GLASS,GLASS_SHARE,WINDOW} from './skyline-rules.js'
-import {decode,indexes,wanted,spare,awake,aims,fade,fullWanted,sharesGLSL,cellOf,slot,nameOf,readable,LEVELS,TILE,REACH,TURNS,ROOMS,STOREYS,KINDS,WIDE,SHARES,ATONCE} from './middle-rules.js'
+import {decode,indexes,wanted,spare,awake,aims,fade,fullReach,sharesGLSL,cellOf,slot,nameOf,readable,LEVELS,TILE,REACH,TURNS,ROOMS,STOREYS,KINDS,WIDE,SHARES,ATONCE} from './middle-rules.js'
 
 const F=v=>(+v).toFixed(4),V=l=>`vec3(${l.map(F).join(',')})`
 const stands=new Float32Array(SHARES*SHARES*2),goal=new Float32Array(SHARES*SHARES*2)
@@ -299,6 +299,8 @@ function choose(now,quality){
   for(const [key,f] of files)if(rested&&now-rested>20000||spare(at,speed,quality,f.level,f.a,f.b))drop(key)
   aims(at,quality,on?ready:never,goal)
 }
+// Whether the middle level has the whole picture of a tile: only then may the full one be left out.
+full.covered=(x,z)=>stands[slot(cellOf(x),cellOf(z))+1]>=1
 const never=()=>false,order=[],far2=q=>(q.x-at.x)**2+(q.z-at.z)**2
 // Which are drawn, and in what order.
 function arrange(){
@@ -321,7 +323,7 @@ if(middleOn)onFrame(507,()=>{
   const now=performance.now(),dt=Math.min(.1,(now-last)/1000),c=camera.position,city=!!town&&p?.room==='city'&&!w?.game;last=now
   if(!shares.value){const t=shares.value=new T.DataTexture(stands,SHARES,SHARES,T.RGFormat,T.FloatType);t.wrapS=t.wrapT=T.RepeatWrapping;t.needsUpdate=true}
   if(city&&!asked)begin()
-  if(!city||!index||!atlas()){for(const q of squares.values())for(const o of q.meshes)o.visible=false;full.wanted=anew=true;return}
+  if(!city||!index||!atlas()){for(const q of squares.values())for(const o of q.meshes)o.visible=false;full.reach=Infinity;anew=true;return}
   const [vx,vz]=moving(c.x,c.z,now)
   if(!rise)rise={y:c.y,at:now}
   else if(now-rise.at>50){speed.y+=((c.y-rise.y)/(now-rise.at)*1000-speed.y)*Math.min(1,(now-rise.at)/300);rise.y=c.y;rise.at=now}
@@ -335,9 +337,9 @@ if(middleOn)onFrame(507,()=>{
   for(const q of fresh)if(settled(q)){fresh.delete(q);anew=true}
   if(anew)arrange()
   // With the middle level under one the full tiles can be left out where they would only be behind (city.js).
-  full.wanted=!on||!under?.there||fullWanted(up,speed,full.wanted)
+  full.reach=on&&under?.there?fullReach(up,speed,full.reach):Infinity
 })
 if(middleOn)onSetup(()=>renderer.domElement.addEventListener('webglcontextrestored',clear))
-testApi({middle:{get on(){return on},get up(){return up},get speed(){return speed},files,squares,sent,stands,get index(){return index},clear,
+testApi({middle:{get on(){return on},get up(){return up},get speed(){return speed},get reach(){return full.reach},files,squares,sent,stands,get index(){return index},clear,
   get pending(){return count+[...files.values()].reduce((n,f)=>n+(f.squares||[]).filter(s=>!squares.get(keyOf(f.level,s))?.there).length,0)},
   get drawn(){const out={draws:0,triangles:0};for(const q of squares.values())for(const o of q.meshes)if(o.visible){out.draws++;out.triangles+=o.geometry.index.count/3*(o.geometry.instanceCount<1e9?o.geometry.instanceCount:1)}return out}}})
