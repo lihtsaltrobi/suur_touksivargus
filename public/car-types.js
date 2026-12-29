@@ -367,6 +367,10 @@ export const rows=[
    hull:{size:[1.86,4.2],high:1.985},wheels:[.735,-1.19,1.19,.77],top:[1.22,-.75,-.5,1.85,1.93],lamps:{front:[.575,.96,-1.82],rear:[.735,.98,1.91]},door:{half:.89,hinge:-.62,length:.78,sill:.565,waist:1.2,top:1.75,inset:.08},
    seats:{seats:[[.4,-.02],[-.4,.8],[.4,.8]],y:.26,scale:.86,side:1.5,back:2.6},
    voice:['i4'],lives:['country','small'],many:1,rare:true,paints:[0x5b6040,0x2f4a3c,0xc7b58c,0xf1f1ec,0x7d858c]},
+  {type:'Nutikas',make:'Nutikas Kahele',body:'hatch',doors:2,price:2050,line:'Pargib risti, naerab pikuti.',
+   drive:{speed:40.3,mass:750,power:52,pull:.54,drive:'rear',grip:.99},
+   hull:{size:[1.62,2.75],high:1.535},wheels:[.668,-.933,.933,.57],top:[.96,-.9,-.2,1.05,1.24],lamps:{front:[.56,.71,-1.27],rear:[.6,.78,1.31]},door:{half:.775,hinge:-.62,length:1.08,sill:.34,waist:.97,top:1.4,inset:.2},
+   voice:['i4'],lives:['centre','suburb'],many:1,rare:true,paints:[0x16181c,0xf1f1ec,0xb3262b,0xc3c9cf,0xe3b62a]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))

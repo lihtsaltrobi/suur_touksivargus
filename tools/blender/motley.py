@@ -31,4 +31,6 @@ def run(name, F):
                 P = [g.verts[i] for i in f]; n = sum((P[i].cross(P[(i + 1) % len(P)]) for i in range(len(P))), Vector()); res.append((f, F.repaint(m, sum(P, Vector()) / len(P), n.normalized() if n.length > 1e-9 else n)))
             g.faces = res; return g
         kit.loft = loft
+        def plain(g): g.faces = [(f, m) for f, m in g.faces if m != 'black' or max(g.verts[i].z for i in f) > .9]; return g   # its underside goes, a black roof stays
+        classic.plain = plain
     classic.run(name, F)
