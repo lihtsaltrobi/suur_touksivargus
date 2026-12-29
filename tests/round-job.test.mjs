@@ -56,7 +56,8 @@ test('B1982 one car whose way fails leaves the others theirs, and is the page\'s
   asks[1]=['no such corner',0,0,0,1,'Car']
   const found=[...waysOf(layRounds(t,asks))]
   assert.equal(found[1],null);assert.ok(found[0]&&found[2]&&found[3])
-  assert.deepEqual(found[2],finish(roundOf(nodes,asks[2])))
+  const want=finish(roundOf(nodes,asks[2]))
+  assert.equal(found[2].closed,want.closed);assert.deepEqual([...found[2].line],want.line.flatMap(p=>[p[0],p[1],p[2]||0]))
   // No worker laid the streets: nobody is waited for.
   assert.deepEqual(rounds({done:true,data:null},asks),{done:true,data:null})
 })

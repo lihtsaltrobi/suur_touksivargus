@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 process.env.OFFLINE='1'
 const {Cells}=await import('../public/cells.js')
+const {sampler,onWay}=await import('../public/traffic.js')
 const {walkerWays}=await import('../public/walker-ways-rules.js')
 
 let s=5
@@ -25,4 +26,14 @@ test('the walkers\' roads answer by the nearest things of their square: along, o
   assert.deepEqual([asphalt(0,50,false,0,1),asphalt(0,50,false,1,0),asphalt(0,50,false),asphalt(9,50,false)],[3,2,3,0])
   assert.deepEqual([asphalt(200,1,false,0,1),asphalt(200,1,false,1,0),asphalt(200,5,false,0,1)],[1,3,0])
   assert.deepEqual([asphalt(50,30,true,1,0),asphalt(50,30,false,1,0)],[1,0])
+})
+test('a way of points and one of numbers go the same, and who asks in every picture gets the same object back',()=>{
+  const points=[[0,0],[40,0,.5],[40,0],[40,30,.7],[-20,35]],flat=Float64Array.from(points.flatMap(p=>[p[0],p[1],p[2]||0]))
+  for(const closed of [true,false]){
+    const a=onWay({line:points,closed},3),b=onWay({line:flat,closed},3)
+    assert.equal(a.seconds,b.seconds)
+    for(let t=-5;t<2*a.seconds;t+=.7){const p=a.at(t),q=b.now(t);assert.deepEqual({...q},p);assert.equal(a.phase,b.phase);assert.deepEqual(b.peek(t+9),a.peek(t+9));assert.equal(a.phase,b.phase)}
+    assert.equal(b.now(1),b.now(2));assert.notEqual(b.at(1),b.at(2))
+  }
+  assert.throws(()=>sampler([[1,1],[1,1]],2))
 })

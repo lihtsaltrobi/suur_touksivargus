@@ -202,8 +202,9 @@ export function onWay({line,closed},speed){
   if(closed)return trip
   const seconds=trip.seconds+6,start=trip.at(0),end=trip.at(trip.seconds-1e-6)
   let previous,phase
+  const none={...start,gone:true}
   // B1921: phase: where on the trip it is; peek: where it would be at a time, without going there.
-  return {seconds,get phase(){return phase},peek(time){const u=((time%seconds)+seconds)%seconds;return u<trip.seconds?trip.at(u):{...start,gone:true}},at(time,watched){
+  return {seconds,get phase(){return phase},peek(time){const u=((time%seconds)+seconds)%seconds;return u<trip.seconds?trip.at(u):{...start,gone:true}},at(time,watched){return {...this.now(time,watched)}},now(time,watched){
     if(!watched||previous===undefined||time<previous)phase=((time%seconds)+seconds)%seconds
     else{
       // Stop at the open end until the player looks away. The start can
@@ -216,7 +217,7 @@ export function onWay({line,closed},speed){
       phase=next>=seconds&&watched(start)?seconds:next%seconds
     }
     previous=watched?time:undefined
-    return phase<trip.seconds?trip.at(phase):{...start,gone:true}
+    return phase<trip.seconds?trip.now(phase):none
   }}
 }
 // Where the dashed lines between lanes go, in metres from the centre line.
@@ -324,44 +325,55 @@ function pathOf(legs,extra,hit,cross,side){
 
 // Where something is on a closed path at a time, with the heading eased
 // across corners. A point's third number is the share of the speed driven there.
+// points: [x, z, share], or all of them in one list of numbers, three to a point, share 0 for none (round-job-rules.js waysOf).
+// B1982: its stretches in one list of numbers, WAY to each: where it begins (x, z), its length, heading (dx, dz), seconds, when it
+// begins, its angle; at the end of the list where on the path, in seconds, it was last asked about. An object to a stretch was a
+// tenth of all that outlived a tile's build.
+const WAY=8
 export function sampler(points,speed){
-  const edges=[];let total=0
-  for(let i=1;i<points.length;i++){
-    const a=points[i-1],b=points[i],{len,dx,dz}=unit(a,b)
+  const flat=ArrayBuffer.isView(points),n=flat?points.length/3:points.length,E=new Float64Array(WAY*Math.max(0,n-1)+1),last=E.length-1
+  let total=0,count=0
+  for(let i=1;i<n;i++){
+    const a=flat?null:points[i-1],b=flat?null:points[i],p=3*i,x=flat?points[p-3]:a[0],z=flat?points[p-2]:a[1],u=(flat?points[p]:b[0])-x,v=(flat?points[p+1]:b[1])-z,len=Math.hypot(u,v)
     if(len<1e-6)continue
-    const secs=len/speed/Math.min(a[2]||1,b[2]||1)
-    edges.push({a,len,dx,dz,secs,at:total,heading:Math.atan2(dx,dz)});total+=secs
+    const dx=u/len,dz=v/len,secs=len/speed/Math.min((flat?points[p-1]:a[2])||1,(flat?points[p+2]:b[2])||1),k=WAY*count++
+    E[k]=x;E[k+1]=z;E[k+2]=len;E[k+3]=dx;E[k+4]=dz;E[k+5]=secs;E[k+6]=total;E[k+7]=Math.atan2(dx,dz);total+=secs
   }
-  const count=edges.length,blend=2.2
-  let i=0,phase=0
-  // B1921: phase: where on the path, in seconds, it was last asked about.
-  const path={seconds:total,get phase(){return phase},peek(time){const was=phase,q=path.at(time);phase=was;return q},at(time){
+  if(!count)throw Error('a way without length')
+  const blend=2.2
+  let i=0
+  const find=(time,out)=>{
     // B1735: one remainder, not two: with the clock's large numbers each takes longer than the rest of this.
     let t=time%total
     if(t<0)t+=total
     if(!(t<total))t=0
-    phase=t
+    E[last]=t
     // Most frames stay on the same edge. Seek by time after a wrap or a jump.
-    if(t<edges[i].at||i+1<count&&t>=edges[i+1].at){
+    if(t<E[WAY*i+6]||i+1<count&&t>=E[WAY*i+WAY+6]){
       let lo=0,hi=count
       while(lo+1<hi){
         const mid=(lo+hi)>>1
-        if(edges[mid].at<=t)lo=mid
+        if(E[WAY*mid+6]<=t)lo=mid
         else hi=mid
       }
       i=lo
     }
-    const e=edges[i],d=Math.min(e.len,(t-e.at)/e.secs*e.len)
+    const k=WAY*i,len=E[k+2],dx=E[k+3],dz=E[k+4],d=Math.min(len,(t-E[k+6])/E[k+5]*len)
     // Near a vertex the heading is halfway between the two edges and eases
     // to this edge's own direction over the blend distance or half the edge.
-    const half=Math.min(blend,e.len/2)
-    let heading=e.heading
-    const back=d<half,left=back?d:e.len-d
+    const half=Math.min(blend,len/2)
+    let heading=E[k+7]
+    const back=d<half,left=back?d:len-d
     if(left<half){
-      const other=edges[(back?i-1+count:i+1)%count],f=.5*(1-left/half),mx=e.dx+(other.dx-e.dx)*f,mz=e.dz+(other.dz-e.dz)*f
+      const o=WAY*((back?i-1+count:i+1)%count),f=.5*(1-left/half),mx=dx+(E[o+3]-dx)*f,mz=dz+(E[o+4]-dz)*f
       if(mx*mx+mz*mz>.09)heading=Math.atan2(mx,mz)
     }
-    return {x:e.a[0]+e.dx*d,z:e.a[1]+e.dz*d,heading}
-  }}
-  return path
+    out.x=E[k]+dx*d;out.z=E[k+1]+dz*d;out.heading=heading
+    return out
+  }
+  const here={x:0,z:0,heading:0}
+  // B1921: phase: where on the path, in seconds, it was last asked about. B1982: now: as at, in one object of its own that is good till it is
+  // asked again: who moves along it asks in every picture.
+  return {seconds:total,get phase(){return E[last]},peek(time){const was=E[last],q=find(time,{x:0,z:0,heading:0});E[last]=was;return q},
+    at:time=>find(time,{x:0,z:0,heading:0}),now:time=>find(time,here)}
 }

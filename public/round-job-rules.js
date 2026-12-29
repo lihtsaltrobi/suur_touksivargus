@@ -49,11 +49,11 @@ export function layRounds(t,asks){
   })
   return {counts,closed,points:Float64Array.from(all)}
 }
+// B1982: each car's part of those numbers as it is (traffic.js sampler), not a list for every point.
 export function* waysOf({counts,closed,points}){
   let at=0
   for(let i=0;i<counts.length;i++){
-    const line=[]
-    for(let k=0;k<counts[i];k++,at+=3)line.push(points[at+2]?[points[at],points[at+1],points[at+2]]:[points[at],points[at+1]])
-    yield line.length?{line,closed:!!closed[i]}:null
+    const from=at;at+=3*counts[i]
+    yield counts[i]?{line:points.subarray(from,at),closed:!!closed[i]}:null
   }
 }

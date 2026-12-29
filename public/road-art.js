@@ -505,7 +505,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             // B1183: one held back by something of its own catches up with its leader's clock.
             if(rec.mate&&!fright&&!rec.talking&&!still&&held===heldWas&&prev!==null)held=companyPull(held,rec.mate.lag(),Math.min(.1,Math.max(0,time-prev)))
             const clock=T-held-restedFor(T,habit)+hurry*outside.shift
-            let {x:X,z:Z,heading,gone,stopped}=path.at(clock+offset/speed,walk||car.entering||follows?undefined:watched)
+            let {x:X,z:Z,heading,gone,stopped}=path.now(clock+offset/speed,walk||car.entering||follows?undefined:watched)
             // B1184: round one standing or coming in its way, where there is room (give-way-rules.js).
             if(walk&&!gone){
               if(!rec.talking&&!still&&time>=stepAt){
@@ -633,7 +633,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
                 else scared=friend.fright=null
               }
               const clock=time-friend.held-restedFor(time,manner)+friend.shift,dozing=!scared&&restingNow(time,manner)
-              const {x:X,z:Z,heading}=trail.at(clock+offset/pace+40)
+              const {x:X,z:Z,heading}=trail.now(clock+offset/pace+40)
               // B1837: far off, the ground is asked for again only after a step or two, as for the walkers (standing.js).
               const metres=px===undefined?0:Math.hypot(px-X,pz-Z)
               if(low===undefined&&way.below&&underStreet(X,Z))low=-1e6 // B2067
