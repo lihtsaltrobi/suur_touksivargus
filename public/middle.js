@@ -182,7 +182,7 @@ const moving=velocity(),sent={files:0,bytes:0,raw:0,card:0}
 
 async function begin(){
   asked=true
-  try{const r=await fetch('/middle/index.json');if(r.ok){const {format,files}=await r.json();if(readable(format))index=files}}catch(e){console.warn('middle',e.message)}
+  try{const r=await fetch('/middle/index.json');if(r.status===200){const {format,files}=await r.json();if(readable(format))index=files}}catch(e){console.warn('middle',e.message)}
 }
 const has=(level,a,b)=>!!index?.[nameOf(level,a,b)]
 async function load(level,a,b){

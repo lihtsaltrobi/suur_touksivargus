@@ -39,7 +39,7 @@ export function middle(root,name){
     if(!path.startsWith('/middle/'))return false
     if(path==='/middle/index.json'){
       const [best]=await now()
-      if(!best)res.writeHead(404,{'Cache-Control':'no-store'}).end()
+      if(!best)res.writeHead(204,{'Cache-Control':'no-store'}).end() // none yet: nothing wrong, the page draws the skyline
       else res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-cache'}).end(best.index)
       return true
     }

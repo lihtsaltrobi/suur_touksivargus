@@ -33,7 +33,7 @@ test('B2154: a file is sent as it lies there, and unpacked for a client that tak
     for(const bad of ['/middle/0/1_-2.mid','/middle/../server.mjs','/middle/index.json/','/middle/0/9_9.0123456789.mid'])assert.equal((await get(bad)).status,404,bad)
     assert.equal((await get('/tile/0/0')).status,418,'the others\' addresses are left to them')
   })
-  await serve(middle(join(dir,'nothing')),async get=>assert.equal((await get('/middle/index.json')).status,404,'none there: the far city as it was'))
+  await serve(middle(join(dir,'nothing')),async get=>assert.equal((await get('/middle/index.json')).status,204,'none there: the far city as it was, and no fault in the log'))
 }))
 test('B2154: an older set is used as long as it can be read; the one of this release comes first, and pages opened before still get theirs',()=>temp(async dir=>{
   const [a,b,c,d]=['a','b','c','d'].map(k=>k.repeat(16)),put=(name,o,age)=>{mkdirSync(join(dir,name));set(join(dir,name),o);utimesSync(join(dir,name),new Date(1e12-age),new Date(1e12-age))}
