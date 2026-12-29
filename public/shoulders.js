@@ -43,17 +43,24 @@ export function ringsLike(edge,parts){
   edge.userData.rings={of,home,mid:parts[0][1].userData.rings.mid}
 }
 const at=new T.Vector3(),half=new T.Quaternion(),one=new T.Vector3(1,1,1),local=new T.Matrix4()
+// B1982: which joint a corner hangs on, one mark each for all figures, as those of the face (face-art.js).
+const MARKS=[0,1].map(i=>{const g=new T.Group();g.name='shoulder '+i;g.userData.mark=true;return g})
 export class Shoulders{
   // wide: what widens the trunk (person-art.js), so that the ring inside it keeps its place there.
   constructor(body,arms,wide){
-    this.body=body;this.limbs=arms;this.wide=wide;this.mids=[null,null]
-    this.marks=arms.map((_,i)=>{const g=new T.Group();g.name='shoulder '+i;g.userData.mark=true;return g})
-    this.joints=arms.map(()=>({matrixWorld:new T.Matrix4()}))
+    this.body=body;this.limbs=arms;this.wide=wide;this.mids=[null,null];this.marks=MARKS
+    this.made=null;this.skeleton=null;this.first=0
+  }
+  // B1982: made when somebody first asks for them (place(), when he is drawn): most of the street's walkers never are.
+  get joints(){
+    if(!this.made){this.made=[0,1].map(()=>({matrixWorld:new T.Matrix4()}));if(this.skeleton)this.wear(this.skeleton,this.first)}
+    return this.made
   }
   // The mesh m of an arm: which joint each corner hangs on; the corner is moved into that joint's space (weld.js, prims-art.js).
   put(m,side){
     const {body,limbs,marks,wide}=this
-    this.mids[side]??=m.geometry.userData.rings.mid.clone().applyQuaternion(rest[side])
+    const {rings}=m.geometry.userData // of one side's piece, the same for all who wear it
+    this.mids[side]??=rings.out??=rings.mid.clone().applyQuaternion(rest[side])
     m.userData.moves=true
     m.userData.matrixOf=bone=>this.matrixOf(bone) // for a figure baked whole (prims-art.js bakedGeometry): a seller, one in a crowd
     m.userData.hold=(v,i,geo)=>{
@@ -63,15 +70,16 @@ export class Shoulders{
       v.fromArray(home,3*i);wide?.fn(v);return body
     }
   }
-  wear(skeleton,first){for(let i=0;i<2;i++)skeleton.bones[first+i]=this.joints[i]}
+  wear(skeleton,first){this.skeleton=skeleton;this.first=first;for(let i=0;i<2;i++)skeleton.bones[first+i]=(this.made||this.limbs)[i]}
   place(){
+    const {joints}=this
     for(let i=0;i<2;i++){
       const {position,quaternion}=this.limbs[i]
       half.multiplyQuaternions(quaternion,back[i])
       if(half.w<0)half.set(-half.x,-half.y,-half.z,-half.w)
       half.w+=1;half.normalize()
       at.copy(top).applyQuaternion(quaternion).sub(begins[i]).multiplyScalar(follow).add(position).add(this.mids[i])
-      this.joints[i].matrixWorld.multiplyMatrices(this.body.matrixWorld,local.compose(at,half,one))
+      joints[i].matrixWorld.multiplyMatrices(this.body.matrixWorld,local.compose(at,half,one))
     }
   }
   // The matrix of a joint put() answers with, for a figure baked in one pose (prims-art.js).

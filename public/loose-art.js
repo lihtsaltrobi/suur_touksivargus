@@ -23,17 +23,24 @@ const bags=[strand('satchel','bag',[-.042,1.17,.19],null,-.3,.02,.9),strand('pur
 const scarf=strand('scarf','cloth',[-.08,1.42,-.16],(x,y,z)=>y<1.345&&z<-.13&&x<0,0,.5,1.1,.8,.5)
 const jacket=[strand('jacket front','cloth',[0,1.02,-.1],(x,y,z)=>y<.97&&z<-.03,0,.4,.8,.3,.3),strand('jacket back','cloth',[0,1.02,.1],(x,y,z)=>y<.97&&z>=-.03,-.4,0,.8,.3,.3)]
 
+// B1982: the same on a smaller head, once for all who have it.
+const small=new Map()
+function smaller(what,k){
+  if(!small.has(what))small.set(what,{...what,at:[what.at[0]*k,1.5+(what.at[1]-1.5)*k,what.at[2]*k],part:what.part&&((x,y,z)=>what.part(x/k,1.5+(y-1.5)/k,z/k))})
+  return small.get(what)
+}
 const turn=new T.Matrix4(),angles=new T.Euler(0,0,0,'ZYX'),none=[]
 export class Strands{
   constructor(){this.list=[];this.marks=[];this.limbs=[];this.springs={};this.on=false;this.joints=null;this.skeleton=null;this.first=0}
   // The meshes hang on limb. woman: her head is a little smaller about the foot of the neck (person-model.js folkFor).
   add(what,limb,meshes,k=1){
-    const at=k===1?what.at:[what.at[0]*k,1.5+(what.at[1]-1.5)*k,what.at[2]*k],part=what.part&&(k===1?what.part:(x,y,z)=>what.part(x/k,1.5+(y-1.5)/k,z/k))
+    if(k!==1)what=smaller(what,k)
+    const {part}=what
     for(const m of meshes){
       const was=m.userData.hold
       m.userData.hold=v=>!part||part(v.x,v.y,v.z)?what.mark:was?was(v):limb
     }
-    this.list.push({...what,at});this.marks.push(what.mark);this.limbs.push(limb);this.springs[what.spring]??=still()
+    this.list.push(what);this.marks.push(what.mark);this.limbs.push(limb);this.springs[what.spring]??=still()
   }
   wear(skeleton,first){this.skeleton=skeleton;this.first=first}
   show(on){

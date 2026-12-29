@@ -39,7 +39,7 @@ export function* walkerSteps(g,look,profile={},single=true,ankles=false){
   if(shaped&&!models.has(key)){actor.removeFromParent();return yield* walkerSteps(g,look,profile,single,ankles)} // its last wearer has gone meanwhile
   people.add(new WeakRef(actor))
   const {body,arms,forearms,legs,shins,flaps,head,feet=[]}=actor.userData.joints,{eyes,face}=actor.userData,own=head?[head]:[]
-  eyes.lids.removeFromParent();body.remove(...arms,...flaps,...own);eyes.look=null // the pupils are baked into the head
+  eyes.lids.removeFromParent();body.remove(...arms,...flaps,...own);eyes.look=eyes.pupils=eyes.folk=actor.userData.sewn=null // the pupils are baked into the head
   legs.forEach((leg,i)=>leg.remove(shins[i]))
   arms.forEach((arm,i)=>arm.remove(forearms[i]))
   feet.forEach((foot,i)=>shins[i].remove(foot))
@@ -56,10 +56,11 @@ export function* walkerSteps(g,look,profile={},single=true,ankles=false){
     for(const part of parts)part.clear()
     const mesh=still(new T.SkinnedMesh(geo,painted))
     const joints=new Limbs(bones);wearing(joints,first,extras)
-    mesh.bind(joints,new T.Matrix4())
+    mesh.bind(joints,unmovedBy);mesh.bindMatrix=unmovedBy // B1982: one for all, nobody writes in it; and one ball
     mesh.castShadow=mesh.receiveShadow=mesh.userData.walker=true
     // A conservative bound about the hips covers every stride and a fall.
-    mesh.boundingSphere=new T.Sphere(new T.Vector3(0,hipHeight,0),2.4)
+    mesh.boundingSphere=around
+    if(actor.userData.shoulders)actor.userData.shoulders.wide=null // only for the corners, which are in their places
     actor.add(mesh)
   }else parts.forEach((part,i)=>still(bake(part,key+'-'+i).children[0]))
   body.add(...arms,...flaps,...own);(head||body).add(eyes.lids)
@@ -68,6 +69,7 @@ export function* walkerSteps(g,look,profile={},single=true,ankles=false){
   feet.forEach((foot,i)=>shins[i].add(foot))
   return actor
 }
+const unmovedBy=new T.Matrix4(),around=new T.Sphere(new T.Vector3(0,hipHeight,0),2.4)
 export {hinge,hipHeight}
 const dark=c=>new T.Color(c).multiplyScalar(.72).getHex()
 // B1292, B1710: the lids of skin with their lashes, shown during a blink: one mesh (four pieces in a group before), the
@@ -544,54 +546,65 @@ export function* personSteps(g,look=0,profile={},ankles=false,face=0,shaped=fals
   // The shoulders sit as far out as the torso is wide there; the hips spread less, so the stance stays natural.
   for(const a of arms)a.position.x*=frame.girth*shapeAt(frame.shape,1.45)[0]
   for(const l of legs)l.position.x*=frame.girth**.5*(frame.shape===1?1.05:1)
-  const join=outline=>{
-    // B1739: one mesh and one outline, turned by the joints (B1385 had one of each for a limb); the lids are their own.
-    const skirts=o.children.filter(q=>q.userData.cloth||q.name==='dress-skirt'),loose=new Set([...arms,...forearms,...shins,...shoes,...pupils,lids,...flaps,head])
-    weld((folk?'folk '+(face||'')+' ':'')+(outline?'':'plain ')+(ankles?'ankles ':'')+JSON.stringify([look,profile]),o,[body,...head?[head]:[],...arms,...forearms,...legs,...shins,...shoes,...flaps,...skirts],loose,outline,hipHeight,pupils,[o.userData.face,strands,o.userData.shoulders].filter(e=>e?.marks.length))
-  }
   // One spring for the cloth, whether it hangs on the legs' joints or its own.
   if(loose.cloth)strands.springs.cloth=loose.cloth
   Object.assign(loose,strands.springs)
   if(strands.marks.length||loose.cloth){o.userData.loose=loose;loosely.add(new WeakRef(o))}
-  o.userData.outline=()=>join(outline);o.userData.join=()=>join()
+  o.userData.sewn={o,look,profile,ankles,face:folk?face:null,strands,pupils,lids}
+  o.userData.outline=outlined;o.userData.join=joinedUp
   o.userData.joints={body,legs,shins,arms,forearms,flaps,...head&&{head},...ankles&&{feet:shoes}}
   // B1475: hair, skin, top and bottom, for the plain figure a far walker is drawn as (throng-art.js).
   o.userData.palette=[hair,skin,topColor,dress||top===9?topColor:skirt?low:thigh]
   if(folk)o.userData.face=faceOn(head,hung.face,folk.at.eye,pupils,lids) // B1293: the brows and the mouth move with a mood
-  const seed=Math.random()*97
-  o.userData.eyes={lids,seed,
-    // asleep keeps them shut: a knockout, or a player who is away.
-    blink(t,asleep=false){lids.visible=asleep||closed(t,seed)},
-    look(x,y){pupils.forEach((m,i)=>{if(folk)gaze(folk,i%2,x,y,m);else m.position.set((i*2-1)*.072+x*.0105,1.733+y*.008,-.168);m.updateMatrix()})}}
-  // B1291: breath is the figure's own breathing (breath-rules.js) when sync.js keeps one; otherwise a calm one.
-  // B1100: reach scales the swing of the legs and arms with the length of the step (footfall-rules.js).
-  o.userData.animate=(t,moving,ride,carry,breath,reach=1)=>{
-    o.userData.eyes.blink(t)
-    const phase=t*11,walking=moving&&!ride,standing=!walking&&!ride
-    const b=breathing(breath||{phase:t*2*Math.PI*calm/60,effort:0})
-    // B1100: a longer stride lowers the hips as the legs spread (about 5 cm at a walk), so the back foot keeps nearer the ground.
-    const sink=walking?.55*(Math.cos(.42)-Math.cos(Math.max(.42,.52*reach-.1)))*Math.abs(Math.sin(phase)):0
-    body.position.set(0,(walking?.019*Math.cos(phase*2):b.rise)-sink,0)
-    // Only while it sinks (and once back): the legs keep wherever other poses (npc-motion.js, cycle-pose.js) put them.
-    legs.forEach(l=>{const u=l.userData;if(sink){u.hip??=l.position.y;l.position.y=u.hip-sink;u.sunk=true}else if(u.sunk){l.position.y=u.hip;u.sunk=false}})
-    body.rotation.y=walking?.105*Math.sin(phase):0;body.rotation.x=standing?-b.lean:0;body.rotation.z=0
-    forearms.forEach(f=>f.rotation.set(0,0,0))
-    legs.forEach((l,i)=>{
-      const stride=phase+i*Math.PI,side=i?1:-1
-      l.rotation.z=side*.067
-      l.rotation.x=walking?.52*reach*Math.sin(stride)+.1:ride?side*.25:side*.055
-      shins[i].rotation.x=walking?-.67*Math.min(1.3,reach)*Math.max(0,Math.cos(stride)):-.055
-      if(ride==='Moto'){
-        l.rotation.x=1.16;shins[i].rotation.x=-1.52;l.rotation.z=side*.37
-      }
-      arms[i].rotation.z=side*(ride?.035:.129+(standing?b.shoulders:0))
-      arms[i].rotation.x=ride==='Moto'?1.16:ride||carry?1.32:walking?-.52*reach*Math.sin(stride):.03
-      // Knees bent over skis or a board: poles forward on skis, arms out for balance on a board.
-      if(ride==='Ski'||ride==='Board'){
-        l.rotation.x=.45;shins[i].rotation.x=-.85
-        arms[i].rotation.x=ride==='Ski'?.5:.25;arms[i].rotation.z=side*(ride==='Ski'?.2:.75)
-      }
-    })
-  }
+  o.userData.eyes=new Eyes(lids,Math.random()*97,pupils,folk)
+  o.userData.animate=animate
   return o
+}
+// B1982: what a figure can do is told once, for all of them, and asks the figure's own things (userData: joints, eyes, sewn). As functions
+// made for each one they kept all it was made from as well, five of them for each of a tile's thirty walkers.
+class Eyes{
+  constructor(lids,seed,pupils,folk){this.lids=lids;this.seed=seed;this.pupils=pupils;this.folk=folk;this.at=undefined}
+  // asleep keeps them shut: a knockout, or a player who is away.
+  blink(t,asleep=false){this.lids.visible=asleep||closed(t,this.seed)}
+  look(x,y){this.pupils.forEach((m,i)=>{if(this.folk)gaze(this.folk,i%2,x,y,m);else m.position.set((i*2-1)*.072+x*.0105,1.733+y*.008,-.168);m.updateMatrix()})}
+}
+function sew(data,outline){
+  if(!data.sewn)return // a street walker is one piece already
+  // B1739: one mesh and one outline, turned by the joints (B1385 had one of each for a limb); the lids are their own.
+  const {o,look,profile,ankles,face,strands,pupils,lids}=data.sewn,{body,head,arms,forearms,legs,shins,flaps,feet=[]}=data.joints
+  const skirts=o.children.filter(q=>q.userData.cloth||q.name==='dress-skirt'),loose=new Set([...arms,...forearms,...shins,...feet,...pupils,lids,...flaps,head])
+  weld((face!==null?'folk '+(face||'')+' ':'')+(outline?'':'plain ')+(ankles?'ankles ':'')+JSON.stringify([look,profile]),o,[body,...head?[head]:[],...arms,...forearms,...legs,...shins,...feet,...flaps,...skirts],loose,outline,hipHeight,pupils,[data.face,strands,data.shoulders].filter(e=>e?.marks.length))
+}
+function outlined(){sew(this,outline)}
+function joinedUp(){sew(this)}
+// B1291: breath is the figure's own breathing (breath-rules.js) when sync.js keeps one; otherwise a calm one.
+// B1100: reach scales the swing of the legs and arms with the length of the step (footfall-rules.js).
+function animate(t,moving,ride,carry,breath,reach=1){
+  const {body,legs,shins,arms,forearms}=this.joints
+  this.eyes.blink(t)
+  const phase=t*11,walking=moving&&!ride,standing=!walking&&!ride
+  const b=breathing(breath||{phase:t*2*Math.PI*calm/60,effort:0})
+  // B1100: a longer stride lowers the hips as the legs spread (about 5 cm at a walk), so the back foot keeps nearer the ground.
+  const sink=walking?.55*(Math.cos(.42)-Math.cos(Math.max(.42,.52*reach-.1)))*Math.abs(Math.sin(phase)):0
+  body.position.set(0,(walking?.019*Math.cos(phase*2):b.rise)-sink,0)
+  // Only while it sinks (and once back): the legs keep wherever other poses (npc-motion.js, cycle-pose.js) put them.
+  legs.forEach(l=>{const u=l.userData;if(sink){u.hip??=l.position.y;l.position.y=u.hip-sink;u.sunk=true}else if(u.sunk){l.position.y=u.hip;u.sunk=false}})
+  body.rotation.y=walking?.105*Math.sin(phase):0;body.rotation.x=standing?-b.lean:0;body.rotation.z=0
+  forearms.forEach(f=>f.rotation.set(0,0,0))
+  legs.forEach((l,i)=>{
+    const stride=phase+i*Math.PI,side=i?1:-1
+    l.rotation.z=side*.067
+    l.rotation.x=walking?.52*reach*Math.sin(stride)+.1:ride?side*.25:side*.055
+    shins[i].rotation.x=walking?-.67*Math.min(1.3,reach)*Math.max(0,Math.cos(stride)):-.055
+    if(ride==='Moto'){
+      l.rotation.x=1.16;shins[i].rotation.x=-1.52;l.rotation.z=side*.37
+    }
+    arms[i].rotation.z=side*(ride?.035:.129+(standing?b.shoulders:0))
+    arms[i].rotation.x=ride==='Moto'?1.16:ride||carry?1.32:walking?-.52*reach*Math.sin(stride):.03
+    // Knees bent over skis or a board: poles forward on skis, arms out for balance on a board.
+    if(ride==='Ski'||ride==='Board'){
+      l.rotation.x=.45;shins[i].rotation.x=-.85
+      arms[i].rotation.x=ride==='Ski'?.5:.25;arms[i].rotation.z=side*(ride==='Ski'?.2:.75)
+    }
+  })
 }

@@ -66,8 +66,10 @@ function boned(geo,list){
 // B1739: the joints as the skinned meshes see them: against the mesh and not the world. In Tartu, 118 km from the
 // middle of the map, the graphics card's numbers step by 8 mm, wider than the outline; the difference is taken here.
 const inverse=new T.Matrix4(),place=new T.Matrix4(),part=new T.Box3(),same=new T.Matrix4()
+// One list of them for each number of bones (B1982).
+const sames=[],unbound=n=>sames[n]??=Array(n).fill(same)
 class Joints extends T.Skeleton{
-  constructor(bones){super(bones,bones.map(()=>same));this.extras=[]}
+  constructor(bones){super(bones,unbound(bones.length));this.extras=[]}
   update(){
     for(const e of this.extras)e.place()
     const {bones,boneMatrices,boneTexture}=this
@@ -78,7 +80,7 @@ class Joints extends T.Skeleton{
 }
 // B1293: a street walker's joints, against the world. Their own places are what they hang by, so nothing is multiplied.
 export class Limbs extends T.Skeleton{
-  constructor(bones){super(bones,bones.map(()=>same));this.extras=[]}
+  constructor(bones){super(bones,unbound(bones.length));this.extras=[]}
   update(){
     const {bones,boneMatrices,boneTexture}=this
     for(const e of this.extras)e.place()

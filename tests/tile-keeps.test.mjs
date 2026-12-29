@@ -4,6 +4,9 @@ import assert from 'node:assert/strict'
 process.env.OFFLINE='1'
 const {Cells}=await import('../public/cells.js')
 const {sampler,onWay}=await import('../public/traffic.js')
+const {T,pedestrian,figure,person}=await import('../public/art.js')
+const {load,use}=await import('../public/person-model.js')
+const {wardrobe}=await import('../public/crowd.js')
 const {walkerWays}=await import('../public/walker-ways-rules.js')
 
 let s=5
@@ -36,4 +39,21 @@ test('a way of points and one of numbers go the same, and who asks in every pict
     assert.equal(b.now(1),b.now(2));assert.notEqual(b.at(1),b.at(2))
   }
   assert.throws(()=>sampler([[1,1],[1,1]],2))
+})
+test('street walkers keep nothing they share: marks, matrices and the ball are one, what they do is told once, and their shoulders wait to be drawn',async()=>{
+  const old=use(await load())
+  try{
+    const g=new T.Group(),two=[4,9].map(i=>pedestrian(g,i%4,wardrobe(i),true)),[a,b]=two.map(o=>o.userData),skin=o=>o.children.find(m=>m.isSkinnedMesh)
+    const [x,y]=two.map(skin)
+    assert.equal(x.boundingSphere,y.boundingSphere);assert.equal(x.bindMatrix,y.bindMatrix);assert.notEqual(x.bindMatrixInverse,y.bindMatrixInverse)
+    assert.equal(a.shoulders.marks,b.shoulders.marks);assert.equal(a.animate,b.animate);assert.equal(a.eyes.blink,b.eyes.blink)
+    assert.deepEqual([a.eyes.look,a.eyes.pupils,a.sewn,a.face.now,a.shoulders.made],[null,null,null,null,null])
+    const i=a.shoulders.first,{bones}=x.skeleton;assert.deepEqual([bones[i],bones[i+1]],a.joints.arms)
+    g.updateMatrixWorld(true);x.skeleton.update()
+    assert.deepEqual([bones[i],bones[i+1]],a.shoulders.joints);assert.equal(b.shoulders.made,null)
+    a.outline() // dressing one anew leaves it as it is
+    assert.equal(two[0].children.filter(m=>m.isSkinnedMesh).length,1)
+    // One who is no walker still turns its eyes, and is made one piece when it is asked.
+    const p=person(g,1,wardrobe(4));p.userData.eyes.look(1,0);p.userData.outline();assert.equal(p.children.filter(m=>m.isSkinnedMesh).length,2)
+  }finally{use(old)}
 })

@@ -8,6 +8,8 @@ import {moods,ease,opening,syllable,sayFor,near,N,OPEN,EVEN} from './face-rules.
 // Which joint a corner hangs on: one mark each for all figures, in the list of the limbs a skin is made of.
 const mark=name=>{const g=new T.Group();g.name='face '+name;g.userData.mark=true;return g}
 const BROWS=[mark('brow 0'),mark('brow 1')],MOUTH=[0,1,2,3,4].map(i=>mark('mouth '+i)),LIP=mark('lip'),EYES=[mark('eye 0'),mark('eye 1')]
+// Without a lip and with one; and the same with the eyes (eyesIn). One list for all faces (B1982).
+const PLAIN=[...BROWS,...MOUTH],LIPS=[...PLAIN,LIP],EYED=new Map([PLAIN,LIPS].map(l=>[l,[...l,...EYES]]))
 export const isMark=g=>!!g.userData.mark
 // The mouth is a line drawn over five places of the face, a joint for each: where one ends and the next begins, as shares of
 // its width from his right corner (people.py face()).
@@ -41,8 +43,9 @@ class Face{
   constructor(head,meshes,eye,pupils,lids){
     this.head=head;this.lids=lids;this.eye=eye;this.pupils=pupils;this.seed=Math.random()*97
     this.rest=measure(meshes.hairb.geometry,meshes.mouth.geometry)
-    this.marks=[...BROWS,...MOUTH,...meshes.lip?[LIP]:[]]
-    this.now=[...moods.calm];this.mood=null;this.until=0;this.base=null;this.asked=-1;this.saying=0;this.said=0;this.on=false
+    this.marks=meshes.lip?LIPS:PLAIN
+    this.now=null // its mood by numbers, from when it first feels something (stepFaces)
+    this.mood=null;this.until=0;this.base=null;this.asked=-1;this.saying=0;this.said=0;this.on=false
     this.joints=null;this.skeleton=null;this.first=0
   }
   // What each of its joints hangs on (weld.js).
@@ -53,6 +56,7 @@ class Face{
     if(this.on===on||!this.skeleton)return
     this.on=on
     const {bones}=this.skeleton
+    if(on)this.now??=[...moods.calm]
     if(on&&!this.joints)this.joints=this.marks.map(()=>({matrixWorld:new T.Matrix4(),local:new T.Matrix4()}))
     for(let i=0;i<this.marks.length;i++)bones[this.first+i]=on?this.joints[i]:this.head
   }
@@ -95,7 +99,7 @@ export function faceOn(head,meshes,eye,pupils,lids){
 // The eyes too hang on the skin's joints (a walker's, whose pupils are part of the head): 0 is the one at +x, as gaze() has it.
 export function eyesIn(face){
   face.pupils.forEach((m,i)=>{m.userData.hold=()=>EYES[i%2]})
-  face.pupils=null;face.marks.push(...EYES)
+  face.pupils=null;face.marks=EYED.get(face.marks)
 }
 // --- who feels something now --------------------------------------------------------------------------------------------
 const live=new Set() // the faces that are not calm, or about not to be
@@ -124,6 +128,7 @@ export function hush(o){const f=faceIn(o);if(f)f.saying=0}
 export function stepFaces(dt,at){
   clock+=dt
   for(const f of live){
+    f.now??=[...moods.calm]
     const e=f.head.matrixWorld.elements,far=Math.abs(e[12]-at.x)>near||Math.abs(e[14]-at.z)>near
     const mood=clock<f.until?f.mood:f.asked===frame?f.base:null,talks=clock<f.saying
     if(far){for(let i=0;i<N;i++)f.now[i]=moods.calm[i];f.said=0;f.show(false);f.look(1,1);if(!mood&&!talks)live.delete(f);continue}
