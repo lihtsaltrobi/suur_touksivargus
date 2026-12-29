@@ -72,7 +72,7 @@ test('a row has its own numbers and only its own; what it leaves out follows fro
     for(const [k,v] of Object.entries(c))if(!['round','cab','doors','pops','with','early','line','price','square','paints'].includes(k))assert.ok(v!==undefined,t+' '+k)
     JSON.stringify(c,(k,v)=>{assert.ok(typeof v!=='number'||Number.isFinite(v),t+' '+k);return v})
   }
-  assert.deepEqual(Object.keys(table(c=>c.cab)),['SUV','Hiiluks','Kolija','Berliiner','Maaristleja'])
+  assert.deepEqual(Object.keys(table(c=>c.cab)),['SUV','Hiiluks','Volaskxl','Iksviis','Turist','Leht','Muna','Kuubik','Kolija','Berliiner','Maaristleja','Uisapaisa'])
 })
 test('no more than RUN+6 kinds and the ordinary car within sight (B1884, B2128, B2132)',()=>{
   assert.ok(6*LANE>1400)
