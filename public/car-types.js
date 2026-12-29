@@ -331,6 +331,10 @@ export const rows=[
    drive:{speed:57.8,mass:1065,power:107,pull:.7,drive:'rear',grip:1.03},
    hull:{size:[1.74,4.04],high:1.225},wheels:[.705,-1.133,1.133,.58],lamps:{front:[.5,.608,-1.775],rear:[.6,.64,1.94]},
    voice:['i4'],lives:['centre','suburb','rich'],many:1,rare:true,paints:[0xb3262b,0x1f2f52,0xc3c9cf,0x2f4a3c,0x16181c]},
+  {type:'Mustikas',make:'Vorst Mustikas',body:'coupe',price:13000,line:'Kõlab nagu äike metsa all.',
+   drive:{speed:69.4,mass:1720,power:310,pull:.94,drive:'rear',grip:1.09},
+   hull:{size:[1.98,4.84],high:1.381},wheels:[.823,-1.36,1.36,.69],lamps:{front:[.6,.676,-2.317],rear:[.71,.78,2.38]},
+   voice:['v8'],lives:['centre','rich'],many:1,rare:true,paints:[0xb3262b,0x16181c,0xe3b62a,0xf1f1ec,0x1f2f52]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
