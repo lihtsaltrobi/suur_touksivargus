@@ -901,3 +901,14 @@ body.padmenu #mouseHint{display:none}
 .padmenu :is(#askMenu,#talkMenu) kbd{display:none}
 #talkMenu button.on{outline:3px solid var(--gold)}
 body.padmenu #robe :focus,body.padmenu #retro :focus{outline:4px solid var(--gold)!important;outline-offset:3px!important}
+/* B2092: depth, air and battery of the submarine; on a phone in the middle below, held upright above the stick. */
+#subboard{position:fixed;right:18px;bottom:96px;width:132px;padding:8px 10px;background:rgba(23,34,51,.86);color:#fff;font:600 13px DM,Arial,sans-serif;text-align:center;pointer-events:none;z-index:7}
+#subboard[hidden]{display:none}
+#subboard [data-deep]{font-size:24px;font-weight:1000;line-height:1.1}#subboard [data-floor]{min-height:17px}
+#subboard .bar{display:flex;align-items:center;gap:8px;margin-top:4px;text-align:left}#subboard .bar span:first-child{width:38px}#subboard .bar span:last-child{flex:1;height:8px;background:rgba(255,255,255,.22)}
+#subboard .bar i{display:block;height:100%;width:100%;background:#72f6ad}#subboard .bar .low{background:#ee5f69}
+.touch #subboard{right:auto;left:50%;transform:translateX(-50%);bottom:10px;width:250px;display:flex;align-items:center;gap:12px}.touch #subboard[hidden]{display:none}.touch #subboard>div{flex:1}
+@media (orientation:portrait){.touch #subboard{left:12px;transform:none;bottom:200px;width:132px;display:block}}
+/* The bow window's frame, and the water that runs over the eye at the surface. */
+#porthole,#deepwash{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 50% 50%,transparent 46vmax,rgba(0,0,0,.85) 49vmax,#000 56vmax)}#porthole[hidden]{display:none}
+#deepwash{opacity:0;background:radial-gradient(ellipse at 50% 60%,rgba(255,255,255,.5),rgba(23,34,51,.8))}

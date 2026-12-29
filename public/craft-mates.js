@@ -34,13 +34,14 @@ export function alight(type,v,s){
   const [x,z]=near[0];return {x,y:floor(x,z),z}
 }
 // Why one cannot get out: a helicopter in the air.
-export const may=(type,v)=>craftOf(type)==='heli'&&v.y-surface(v.x,v.z,v.y)>1.2?'Maandumisel saad välja':''
+export const may=(type,v)=>boats[type]?.sub?(G.sub.depthOf(type,v)>.6?'Pinnal saad välja':''):craftOf(type)==='heli'&&v.y-surface(v.x,v.z,v.y)>1.2?'Maandumisel saad välja':''
 Object.assign(G,{alight,mayAlight:may})
 
 // The one who rides along looks from behind the craft, as its pilot does.
 onFrame(505.5,()=>{
   const type=p.seat?.type,kind=craftOf(type)
   if(!kind||w.game||G.bino)return seldom
+  if(boats[type]?.sub)return G.sub.mate(type,p.seat.with) // B2092
   const o=p.seat.with&&G.actors.get(p.seat.with)?.position||p,yaw=p.a+G.vehicleLook,d=kind==='heli'?craftBy[type]?.eye||17:boats[type].length>7?15:11
   const dx=Math.sin(yaw),dz=Math.cos(yaw),x=o.x+dx*d,z=o.z+dz*d
   camera.position.set(x,Math.max(floor(x,z)+1.2,o.y+3+d*Math.tan(G.pitch)),z);camera.rotation.set(-G.pitch,yaw,0,'YXZ')

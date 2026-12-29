@@ -4,7 +4,8 @@
 import {craftBy,isOwn} from './autod-rules.js'
 import {mineOf} from './own-craft-state.js'
 import {landingFor,berthFor,bearing,farText,nearestOf,fromHull} from './own-place-rules.js'
-import {boats,berths,quay,landings,quayFloors,aegnaFloors,openSea} from './boat-rules.js'
+import {float,isSub} from './sub-rules.js'
+import {ride,surface,boats,berths,quay,landings,quayFloors,aegnaFloors,openSea} from './boat-rules.js'
 import {pads} from './heli-rules.js'
 import {jetties} from './harbour-data.js'
 import {classAt,FOREST,SCRUB,WETLAND} from './landcover-rules.js'
@@ -121,7 +122,7 @@ function draw(){
     if(!o){if(!show||!ready('ships'))continue;lying.set(v.id,o={g:boatModel(outside,v.type,v.color),type:v.type})}
     o.g.visible=show
     if(!show)continue
-    o.g.position.set(v.x,deckAt(v.x,v.z)+Math.sin(G.elapsed*1.3+v.z)*.04,v.z);o.g.rotation.set(0,v.a,Math.sin(G.elapsed*.9+v.x)*.02)
+    o.g.position.set(v.x,deckAt(v.x,v.z)+(boats[v.type].sub?float(v.type)-ride+surface:0)+Math.sin(G.elapsed*1.3+v.z)*.04,v.z);o.g.rotation.set(0,v.a,Math.sin(G.elapsed*.9+v.x)*.02)
   }
 }
 const sailed=v=>v.owner!=null&&(v.owner===net.id?G.boat?.own?.id===v.id:net.players.some(q=>q.id===v.owner))
@@ -135,7 +136,7 @@ onPrompt(171,()=>{
     if(v.wear>=3||Math.abs(v.x-p.x)>12||Math.abs(v.z-p.z)>12||Math.abs(p.y-v.y)>3.2||sailed(v))continue
     const d=fromHull(v,p.x,p.z);if(d<least){least=d;best=v}
   }
-  return best&&ask('E','Astu paati · '+craftBy[best.type].make,()=>embark(best))
+  return best&&ask('E',(isSub(best.type)?'Astu pardale · ':'Astu paati · ')+craftBy[best.type].make,()=>embark(best))
 })
 onSetup(()=>shore({stand:(...at)=>(onShore??=ground()).stand(...at)}))
 // The solid things for stepping ashore, gathered again every other second while one sails near land.

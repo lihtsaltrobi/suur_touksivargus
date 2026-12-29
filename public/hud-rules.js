@@ -139,7 +139,7 @@ export const state=left=>left>66?'mõlkis':left>33?'kõvasti pihta saanud':'kohe
 export function aimShown({touch=false,room='',peaceful=false,mode='foot',fists=true,holding=false}){
   if(room)return {cross:true,ring:!peaceful,ammo:!peaceful}
   if(mode==='drone')return {cross:false,ring:false,ammo:true}
-  if(mode==='craft'||mode==='boat')return {cross:false,ring:false,ammo:false}
+  if(mode==='craft'||mode==='boat'||mode==='sub')return {cross:false,ring:false,ammo:false}
   if(!fists)return {cross:true,ring:true,ammo:true}
   return {cross:mode==='foot'&&(!touch||holding),ring:false,ammo:false}
 }

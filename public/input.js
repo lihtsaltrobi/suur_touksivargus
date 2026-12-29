@@ -173,10 +173,10 @@ function stickKey(code,on){
 // B1574: the situation the touch buttons follow (touch-rules.js decides which show).
 export function touchState(){
   const city=!w.game,foot=!p.ride&&!p.seat&&!G.passenger&&!cab.riding,fists=!!w.fists&&city
-  const mode=copter.flying?'drone':G.heli?'craft':G.boat||G.wheel?'boat':skiing(p.ride)?'ski':p.ride?'drive':foot?'foot':'seat'
+  const mode=copter.flying?'drone':G.heli?'craft':G.boat?.dive?'sub':G.boat||G.wheel?'boat':skiing(p.ride)?'ski':p.ride?'drive':foot?'foot':'seat'
   // Only something to do here shows the yellow button; the street's general list is ☰ → Tegevused.
   const prompt=actionHint()
-  return {mode,room:w.game?p.room:'',court:city&&G.courtKeys||null,fists,aiming:G.aimHeld,
+  return {mode,deep:G.boat?.dive?.depth>5,room:w.game?p.room:'',court:city&&G.courtKeys||null,fists,aiming:G.aimHeld,
     armed:!w.game?.manifest.peaceful&&!p.carry,
     weapon:fists?'✊ Rusikad':city&&stats.owned.length?'🔫 '+gun().name:'',
     grenades:city&&!copter.flying?stats.grenades|0:0,drone:city&&!copter.flying&&!!stats.drone,

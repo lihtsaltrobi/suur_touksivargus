@@ -67,7 +67,7 @@ onFrame(612,dt=>{
     c.copy(white).multiplyScalar(b.level*b.w*BEAM.power*n.halos);colour[count++].set(c.r,c.g,c.b,BEAM.spill)
   }
 })
-export const wanted=()=>volfog.on&&able()&&!!planFor(volfog.tier)&&active({density:volfog.now.density,halos:count?volfog.now.halos:0,rays:volfog.now.rays})
+export const wanted=()=>volfog.on&&!G.deep&&able()&&!!planFor(volfog.tier)&&active({density:volfog.now.density,halos:count?volfog.now.halos:0,rays:volfog.now.rays})
 
 const vertexShader='varying vec2 vUv;\nvoid main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}'
 const pass=(fragmentShader,uniforms)=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false})

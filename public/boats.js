@@ -62,6 +62,7 @@ const shell=(o,type,color)=>{put(o,type,color==null?paints[type]:{...paints[type
 // B2069: color: the hull of one of one's own (craft-types.js).
 export function boatModel(root,type,color){
   const o=group(root),made=has(type);o.type=type;o.tint=color
+  if(boats[type].sub){G.sub?.model(o,type,color);return o} // B2092
   if(type==='rib'||type==='kaater'){
     o.name=boats[type].name;boatHull(o,type,color)
   }else if(type==='kala'){
@@ -343,7 +344,8 @@ export function deckAt(x,z){
 }
 function share(){
   // B1657: a Purjekas also sends its sails (sail-rules.js packSail: how far up, the boom's side and angle).
-  Object.assign(p,{x:b.x,z:b.z,a:b.a,y:deckAt(b.x,b.z),boat:b.type,sail:b.hoist===undefined?undefined:packSail(b.hoist,b.boom),tender:b.tender,moving:false,swimming:false})
+  const s=boats[b.type].sub&&G.sub.share(b) // B2092: a submarine is as high as it is deep
+  Object.assign(p,{x:b.x,z:b.z,a:b.a,y:s?s.y:deckAt(b.x,b.z),sub:s?.sub,boat:b.type,sail:b.hoist===undefined?undefined:packSail(b.hoist,b.boom),tender:b.tender,moving:false,swimming:false})
 }
 // B1657: the wind over the sea now, the same on every screen (the shared clock and weather, wind.js G.wind).
 const windNow=()=>windOf(G.wind||0,citySeconds(net.now(),net.epoch),b?.x,b?.z)
@@ -361,9 +363,10 @@ function board(type,l,at){
 export function embark(v){
   if(b||p.ride||p.seat||p.carry||w.game||G.heli||v.wear>=3)return
   net.change({[craftKey(v.id)]:{...v,owner:net.id}},()=>{
-    b=craft(v.type,v);b.from=v;b.own=v;b.wear=v.wear||0;G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
+    b=craft(v.type,v);b.from=v;b.own=v;b.wear=v.wear||0;b.y=v.y;G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
     if(boats[v.type].sails)rigged(b)
     share();net.update()
+    if(boats[v.type].sub)return G.sub.hello(b)
     toast(craftBy[v.type].make+(boats[v.type].sails?' · W/S mootor · R purjed üles':' · W/S gaas')+' · A/D rool · B kiikar · E kalda ääres maale')
   },()=>toast(net.online?'Paat pole vaba':'Ühendus puudub'))
 }
@@ -390,10 +393,12 @@ function store(at,sunk){
   const tell=(tries=5)=>net.change({[craftKey(v.id)]:left},null,()=>{if(tries&&net.online)setTimeout(()=>net.state[craftKey(v.id)]?.owner===net.id&&!b&&tell(tries-1),200)})
   tell()
 }
+// B2092: a boat of one's own that somebody else has now, or the city has lost.
+export const drop=()=>{if(b){b.own=null;quit()}}
 // Out of it: onto the shore, or into the water. It stays where it is, for everybody.
 function quit(to,sunk){
   const at=b
-  b=null;G.boat=null;p.boat=undefined;p.sail=undefined;p.tender=undefined;sailing=null;off=null
+  b=null;G.boat=null;p.boat=undefined;p.sub=undefined;p.sail=undefined;p.tender=undefined;sailing=null;off=null
   if(at.own)store(at,sunk)
   if(to)Object.assign(p,{x:to.x,z:to.z,y:to.y,a:to.a})
   else if(p.room==='city'&&!p.ride&&!p.seat&&!w.game){const s=boats[at.type].beam/2+.9;p.x=at.x+Math.cos(at.a)*s;p.z=at.z-Math.sin(at.a)*s}
@@ -426,6 +431,7 @@ function steer(dt){
   // B1657: the Purjekas under sail or motor (sail-rules.js stepSail), the others as before.
   const came=Math.abs(b.speed)
   sailing=boats[b.type].sails?stepSail(b,input,Math.min(dt,.1),water,windNow()):null
+  if(boats[b.type].sub){G.sub.steer(b,input,Math.min(dt,.1));if(b)share();return} // B2092
   if((sailing?sailing.out:stepBoat(b,input,Math.min(dt,.1),water))==='bump'&&G.elapsed-bumped>1.5){
     bumped=G.elapsed;G.shake=.4;sound.thud(2)
     // B2069: a boat of one's own takes harm from a hard run at the shore, and in the end it sinks.
@@ -480,9 +486,10 @@ function draw(){
     if(!o)continue
     const type=q.boat,look=type&&pilotOf(net.state,q===p?net.id:q.id,'boat'),tint=look&&look.type===type?look.color:undefined
     if(o.boat&&(o.boat.type!==type||o.boat.tint!==tint)){dispose(o.boat);o.boat=null}
-    if(!type)continue
+    if(!type){if(o.hid){if(o.body)o.body.visible=true;o.hid=false}continue}
     if(!o.boat&&!ready('ships'))continue
     o.boat??=boatModel(o,type,tint)
+    if(boats[type]?.sub){G.sub.pose(o,q,q===p&&b);if(o.gun)o.gun.visible=false;continue} // B2092
     o.boat.position.y=Math.sin(G.elapsed*1.7)*.06
     // B1657: a Purjekas heels to leeward and shows its sails: one's own from the boat, the others' from p.sail.
     const own=q===p&&b?.hoist!==undefined,s=own?b:unpackSail(q.sail),heel=own?b.heel:heelOf(9,s.hoist,s.boom)
@@ -493,7 +500,7 @@ function draw(){
 }
 // B1265: for the water's mirror picture (street-mirror.js): the hulls that are drawn, and the quay's deck and posts.
 const hullColour={rib:0x2b2f36,kaater:0xf1efe6,kala:0x2f6f9f,jaht:0xf1efe6,purje:0xe9e4d4}
-const afloatAt=(type,x,y,z,a)=>thing(x,y-.2,z,type==='kala'?1.5:1,a,boats[type].beam*.45,boats[type].length*.45,hullColour[type])
+const afloatAt=(type,x,y,z,a)=>hullColour[type]&&thing(x,y-.2,z,type==='kala'?1.5:1,a,boats[type].beam*.45,boats[type].length*.45,hullColour[type])
 sources.push(eye=>{
   for(const q of everybody())if(q.boat&&actors.get(q===p?'me':q.id)?.boat)afloatAt(q.boat,q.x,q.y,q.z,q.a)
   if(marina?.visible&&Math.hypot(eye.x-quay.pier.x,eye.z-quay.pier.z)<110){
@@ -505,7 +512,7 @@ sources.push(eye=>{
   for(const [r,o] of moored)if(o.visible)afloatAt(r.type,o.position.x,o.position.y,o.position.z,r.boat.a)
 })
 function view(){
-  if(!b||G.bino)return
+  if(!b||b.dive||G.bino)return
   const yaw=b.a+G.vehicleLook,d=b.type==='kala'||b.type==='rib'?11:15,dx=Math.sin(yaw),dz=Math.cos(yaw)
   camera.position.set(p.x+dx*d,p.y+3+d*Math.tan(G.pitch),p.z+dz*d)
   camera.rotation.set(-G.pitch,yaw,0,'YXZ')
@@ -513,13 +520,20 @@ function view(){
 
 // ---- Binoculars: an eye-level view six times narrower, fog pushed out, a twin-lens vignette.
 let undo=null,tilt=level
+// Two glasses; B2092: the periscope has one, with its cross.
+function mask(one){
+  const ring=x=>`radial-gradient(circle at ${x}% 50%,transparent ${one?44:29}vmin,#000 ${one?45:30}vmin)`,m=one?ring(50):ring(38)+','+ring(62)
+  Object.assign(overlay.style,{maskImage:m,webkitMaskImage:m,maskComposite:'intersect',webkitMaskComposite:'source-in'})
+  overlay.classList.toggle('scope',!!one)
+}
 export function binocular(on){
   on=!!on&&!w.game&&p.room==='city'
   if(on===!!G.bino)return
   G.bino=on;overlay.hidden=!on
   // Level with the horizon while looking, the old tilt back afterwards.
   if(on){tilt=G.pitch;G.pitch=level}else G.pitch=tilt
-  if(on)toast('Kiikar · hiir vaatab ringi · '+(b?'B':'8')+' või E lõpetab')
+  if(on)toast((b?.dive?'Periskoop':'Kiikar')+' · hiir vaatab ringi · '+(b?'B':'8')+' või E lõpetab')
+  mask(b?.dive)
 }
 function lens(){
   if(!G.bino)return
@@ -528,9 +542,9 @@ function lens(){
   undo={near:scene.fog.near,far:scene.fog.far,cnear:camera.near,cfar:camera.far,me:me?.visible}
   scene.fog.near*=binoculars.fog;scene.fog.far*=binoculars.fog
   camera.near=.5;camera.far=7000
-  camera.position.set(p.x,p.y+1.6,p.z)
+  camera.position.set(p.x,b?.dive?G.sub.scopeAt():p.y+1.6,p.z)
   camera.rotation.set(level-G.pitch,yaw,0,'YXZ')
-  camera.fov=zoomFov(59);camera.updateProjectionMatrix()
+  camera.fov=b?.dive?24:zoomFov(59);camera.updateProjectionMatrix()
   if(me)me.visible=false
 }
 // Undo before the next frame's view, so the fog, the clip range and the player come back.
@@ -554,23 +568,23 @@ onSetup(()=>{
   // Open sea north of the coast data counts as water for swimming and sailing.
   const base=town.water;town.water=(x,z,least)=>base(x,z,least)||openSea(x,z)
   overlay=document.createElement('div');overlay.id='binoculars';overlay.hidden=true
-  const mask='radial-gradient(circle at 38% 50%,transparent 29vmin,#000 30vmin),radial-gradient(circle at 62% 50%,transparent 29vmin,#000 30vmin)'
   overlay.style.cssText='position:fixed;inset:0;pointer-events:none;background:#03060a'
-  Object.assign(overlay.style,{maskImage:mask,webkitMaskImage:mask,maskComposite:'intersect',webkitMaskComposite:'source-in'})
+  mask(false)
   canvas.after(overlay)
 })
 onKey(26,e=>{
   if(!b)return
   keys.add(e.code)
   if(e.code==='KeyE'&&G.action){e.preventDefault();G.action.fn()}
-  if(e.code==='KeyB'||e.code==='Digit8')binocular(!G.bino)
+  if(e.code==='KeyB'||e.code==='Digit8'){if(b.dive)G.sub.look();else binocular(!G.bino)}
   if(e.code==='KeyR'&&!e.repeat)hoist() // B1657
   return true
 })
 onKey(57,e=>{if((e.code==='Digit8'||e.code==='KeyB')&&!w.game&&p.room==='city'){binocular(!G.bino);return true}}) // B1910: B on land too
-onPrompt(3,()=>G.bino?ask('E','Lõpeta kiikriga vaatamine',()=>binocular(false)):false)
+onPrompt(3,()=>G.bino?ask('E',b?.dive?'Periskoop alla':'Lõpeta kiikriga vaatamine',()=>binocular(false)):false)
 onPrompt(6,()=>{
   if(!b)return
+  if(b.dive?.depth>.35)return b.dive.rise?true:ask('E','Tõuse pinnale',()=>{if(b?.dive)b.dive.rise=true},true) // B2092
   if(b.own||b.tender){
     const to=ashore()
     if(to)return ask('E','Astu maale',()=>quit(to),true)
@@ -602,7 +616,7 @@ onFrame(205,()=>{
 onFrame(95,()=>unlens())
 onFrame(226,dt=>b?steer(dt):seldom)
 onFrame(306,()=>{
-  if(b&&!w.game)G.objective=(b.own?craftBy[b.type].make:boats[b.type].name)+' · '+Math.round(Math.abs(b.speed)*3.6)+' km/h · '+(b.hoist===undefined?'W/S gaas':sailHint())+' · A/D rool · B kiikar'+((b.own||b.tender?off:landingNear(b))?' · E maale':'')
+  if(b&&!w.game)G.objective=b.dive?G.sub.line(b)+(off&&b.dive.depth<.35?' · E maale':''):(b.own?craftBy[b.type].make:boats[b.type].name)+' · '+Math.round(Math.abs(b.speed)*3.6)+' km/h · '+(b.hoist===undefined?'W/S gaas':sailHint())+' · A/D rool · B kiikar'+((b.own||b.tender?off:landingNear(b))?' · E maale':'')
   windDial()
   if(!b)return seldom
 })

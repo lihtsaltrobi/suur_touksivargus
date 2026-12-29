@@ -112,7 +112,7 @@ function shop(){
   const swatch=swatches(paints.map(c=>({id:c,name:css(c),look:css(c)})),pick.color,c=>{pick.color=c;draw()})
   // One row a thing, the chosen one marked: long made-up names fit on a row, not on a tile.
   const choose=list(...pick.goods.map(c=>row({lead:pick.icon,title:c.name,sub:c.line,value:c.type===pick.type?chip(euro(c.price),'good'):euro(c.price),fn:()=>{pick.type=c.type;if(!other)need(c.type);if(c.paints)pick.color=c.paints[0];offer=naming();draw()}})))
-  return [card(heading({car:'Vali auto',heli:'Vali kopter',boat:'Vali paat',yacht:'Vali jaht'}[tab]),choose),
+  return [card(heading({car:'Vali auto',heli:'Vali kopter',boat:'Vali paat või allveelaev',yacht:'Vali jaht'}[tab]),choose),
     card(heading(k.name,euro(k.price)),note(k.line),heading('Värv'),swatch,
       facts(['Makseviis',payLabel()],['Toomine',delivery?euro(delivery):'tasuta'],['Romu tagasi',euro(recovery(k))],['Müües saad tagasi',euro(sellFor(k))],other?['Koptereid, paate ja jahte',(view?.crafts?.length||0)+' / '+mostCrafts]:['Autosid',(view?.cars?.length||0)+' / '+most]),
       keyed(button('Osta · '+euro(k.price),()=>ask({buy:{type:k.type,color:pick.color,price:k.price,key:offer,card:byCard()&&(stats.card?.left()||0)>=k.price||undefined}}),'go'),'buy'))]

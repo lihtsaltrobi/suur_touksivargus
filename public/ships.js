@@ -59,7 +59,7 @@ function carry(s,old){
 }
 // Swimmers and small boats are pushed aside, not run over.
 function nudge(s){
-  if(p.y>sea+3||p.ride||p.seat||p.heli||G.passenger||p.deck)return
+  if(p.y>sea+3||p.sub?.d>4||p.ride||p.seat||p.heli||G.passenger||p.deck)return // B2092: nor a submarine under it
   const grow=p.boat?3.6:.5
   if(!aboard(s,p.x,p.z,grow))return
   const c=-Math.sin(s.a),n=-Math.cos(s.a),v=(p.z-s.z)*c-(p.x-s.x)*n,by=(v<0?-1:1)*(s.beam/2+grow+.1)-v
@@ -80,6 +80,9 @@ function draw(s){
   o.g.position.set(s.x,sea,s.z);o.g.rotation.y=s.a;o.panes.visible=lit;o.seen=G.elapsed
 }
 function clear(){for(const o of drawn.values())o.g.removeFromParent();drawn.clear()}
+// B2092: every ship that sails or lies in the harbours now, for the hulls seen from below (deep.js) and the submarines under them (sub.js).
+const both=[[],[]]
+export const afloat=()=>{both[0]=list;both[1]=still||both[1];return both}
 let before=[]
 onFrame(204,()=>{
   near=[]

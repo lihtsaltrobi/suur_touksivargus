@@ -10,7 +10,7 @@ import {forStreet,wheelIn} from '../public/pad-street-rules.js'
 import {entries} from '../public/menu-rules.js'
 import {choices} from '../public/actions.js'
 
-export const street=['foot','drive','horse','ski','seat','boat','plane','heli','jet','drone']
+export const street=['foot','drive','horse','ski','seat','boat','sub','plane','heli','jet','drone']
 // These speak of keys as keys, or are the controller's and the finger's own tables.
 const own=/^(gamepad|pad-|join-pad|contact-pads|touch|controls|controls-data|key-scheme|menu-rules|key-scheme-rules|actions|cover\.|direction-keys|rumble\.)/
 const root=new URL('../public/',import.meta.url)
@@ -48,7 +48,7 @@ export function read(list=files()){
 // the phone, where the focus and ✕ do the choosing; '-' and a reason: nothing for a controller to do there.
 const walk='foot',any='foot drive horse seat'
 export const where={
-  'atm-rules.js':'window','boats.js':{'*':'boat',Digit8:'foot',KeyB:'boat'},'yacht.js':'boat','yacht-play.js':{'*':'boat',Digit8:'foot'},'bugs.js':{F2:any,Escape:'veil'},
+  'atm-rules.js':'window','boats.js':{'*':'boat',Digit8:'foot',KeyB:'boat sub'},'sub.js':'sub','yacht.js':'boat','yacht-play.js':{'*':'boat',Digit8:'foot'},'bugs.js':{F2:any,Escape:'veil'},
   'burglary.js':'lockpick','busride.js':'seat','buswalk.js':'seat','care.js':walk,'chat.js':{Enter:any+' rooms',Escape:'write'},'chores.js':walk,
   'city-fishing.js':walk,'city-run.js':walk,'coach.js':'seat','codriver.js':'drive','conductor.js':{'*':'-any of them does the same',KeyE:'seat',Space:'seat'},
   'crew.js':'write','cruise.js':'drive','cuffs.js':walk,'cutscene-rules.js':'scene','cutscene.js':'scene','farm-machines.js':'drive',

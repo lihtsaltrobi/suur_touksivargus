@@ -25,6 +25,7 @@ export function layout(s){
   const fire=label=>({id:'fire',label,big:true,hold:'fire'})
   const jump={id:'jump',label:'Hüppa',key:'Space'}
   if(s.mode==='drone')main.push({id:'fire',label:'Pomm',big:true,hold:'fire'},{id:'up',label:'Üles',key:'Space'},{id:'down',label:'Alla',key:'KeyZ'})
+  else if(s.mode==='sub')main.push({id:'up',label:'Üles',big:true,key:'Space'},{id:'down',label:'Alla',big:true,key:'ShiftLeft'}) // B2092
   else if(s.mode==='craft')main.push({id:'up',label:'Üles',big:true,key:'Space'},{id:'down',label:'Alla',key:'ShiftLeft'})
   // B1887: on skis the stick steers, skates and brakes, and in the air it spins and flips.
   else if(s.mode==='ski')main.push({...jump,big:true},{id:'nose',label:'Haare 1',key:'KeyQ'},{id:'tail',label:'Haare 2',key:'KeyF'},...(s.armed&&!s.fists?[{id:'fire',label:'Tulista',small:true,hold:'fire'}]:[]))
@@ -52,6 +53,7 @@ export function layout(s){
   if(city&&s.umbrella)chips.push({id:'umbrella',label:s.umbrella==='open'?'☂ Sule vari':'☂ Ava vari',key:'Slash',title:'Vihmavari, hoia all ja vali'})
   // A boat eats the other keys; 8 (and B) still raise the binoculars there.
   if(city&&s.mode==='boat')chips.push({id:'bino',label:'🔭 Kiikar',key:'Digit8'})
+  if(city&&s.mode==='sub')chips.push({id:'bino',label:s.deep?'Aken':'Periskoop',key:'KeyB'})
   for(const k of keys)chips.push({id:'room'+k,label:k,key:keyCode(k)})
   // The yellow button already leaves the vehicle when its key is the exit key.
   const exit=s.exit&&!(s.prompt&&keyCode(s.prompt[0])===s.exit)?{key:s.exit,label:s.exit==='KeyE'?'Välju':'Lahku'}:null

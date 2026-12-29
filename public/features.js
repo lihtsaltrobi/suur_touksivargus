@@ -121,6 +121,7 @@ import './homelock.js' // B871: home door locks and visits
 import './burglary.js' // B871: break-ins into the NPC flats
 import './build.js' // B926
 import './boats.js' // B889
+import './sub.js' // B2092
 import './own-craft.js'
 import './craft-mates.js' // B2079
 import './yacht.js' // B2079

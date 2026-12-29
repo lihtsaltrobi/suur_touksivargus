@@ -53,5 +53,5 @@ test('getting out: never in the air, always where alight() says; a lost pilot is
 test('what one on foot meets: the cabin stops him, the tail is over a boat\'s deck he may stand on',()=>{
   const at=(t,y=0)=>bodiesOf(t).map(b=>({...solid(b.x,b.z,b.w,b.d,y+b.top),base:y+b.base,stand:!!b.stand}))
   for(const t of ['kiil','saask','kiil5','kotkas'])assert.ok(over(at(t)[0],0,0,0),t)
-  for(const t of Object.keys(boats)){const l=at(t,.35);assert.ok(over(l[0],0,0,0),'swimming, one does not pass through '+t);const s=support(l,0,0,.4);assert.ok(Math.abs(s.y-.4)<.01,t)}
+  for(const t of Object.keys(boats)){const l=at(t,.35);assert.ok(over(l[0],0,0,0),'swimming, one does not pass through '+t);const s=support(l,0,0,boats[t].sub?l[0].h+.05:.4);assert.ok(Math.abs(s.y-(boats[t].sub?l[0].h:.4))<.01,t)}
 })

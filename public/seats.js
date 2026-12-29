@@ -40,6 +40,10 @@ export const layouts={
   jaht:{seats:[[-.6,1.6,1],[.6,1.6,1],[0,3.4,1]],y:0,scale:1,side:2.1,back:5.4,craft:'boat'},
   purje:{seats:[[-.8,1.5,1],[.8,1.5,1],[0,2.6,1]],y:0,scale:1,side:2.2,back:4.9,craft:'boat'},
   kaater:{seats:[[.52,.85],[-.52,.85],[0,2.4],[-.62,2.4],[.62,2.4]],y:-.15,scale:1,side:2.1,back:4.6,craft:'boat'},
+  // B2092: the submarines: at the surface the crew stands on the deck behind the tower, below they are inside (sub.js).
+  vaatleja:{seats:[[.3,1,1,1.7],[-.3,1.7,1,1.7]],y:0,scale:1,side:2.6,back:7.5,craft:'boat'},
+  aknalaev:{seats:[[.35,2,1,1.98],[-.35,2.7,1,1.98],[.35,3.4,1,1.98]],y:0,scale:1,side:2.9,back:9.2,craft:'boat'},
+  kuldkala:{seats:[[.4,3,1,2.25],[-.4,3.8,1,2.25],[.4,4.6,1,2.25]],y:0,scale:1,side:3.2,back:10.7,craft:'boat'},
   // B2127: the cars, car-types.js: they seat four with the driver, a low sports car two.
   ...table(c=>c.seats)
 }

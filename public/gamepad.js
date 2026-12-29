@@ -180,7 +180,7 @@ function release(){
   wheel.shut(false);lbAt=null
 }
 const told=new Set() // the situations whose buttons were said this session
-const situation=()=>modeOf({drone:copter.flying,craft:G.heli?p.heli?.k===3?'jet':p.heli?.k?'plane':'heli':'',boat:G.boat||G.wheel,seat:G.passenger||cab.riding||G.action?.key==='K',ride:p.ride,ski:skiing(p.ride),horse:onHorse(p.ride)})
+const situation=()=>modeOf({drone:copter.flying,craft:G.heli?p.heli?.k===3?'jet':p.heli?.k?'plane':'heli':'',sub:!!G.boat?.dive,boat:G.boat||G.wheel,seat:G.passenger||cab.riding||G.action?.key==='K',ride:p.ride,ski:skiing(p.ride),horse:onHorse(p.ride)})
 // swallow: a press that was not for the game is waited out. So is the ☰ that began it from the start screen: read again here it
 // opened the menu, and the next □ (X) then took its first choice, the map.
 let capsAt=0,swallow=true

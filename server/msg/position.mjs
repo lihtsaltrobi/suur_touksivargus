@@ -31,6 +31,7 @@ import {away,isAway,activity} from '../../public/away-rules.js'
 import {validFood} from '../../public/bite-rules.js'
 import {validHide} from '../../public/takecover-rules.js'
 import {validHeli} from '../../public/heli-rules.js'
+import {validSub} from '../../public/sub-rules.js'
 import {validBoat} from '../../public/boat-rules.js'
 import {isSailboat,validSail} from '../../public/sail-rules.js'
 import {validGlide} from '../../public/glider-rules.js'
@@ -67,6 +68,16 @@ function shipOf(w,p,room,o,now){
   const was=p.yacht?.id===q.id?p.yacht:null
   if(was&&Math.hypot(q.x-was.x,q.z-was.z)>12*Math.max(0,q.t-was.t)/1000+8)return was
   return q
+}
+
+// B2092: a submarine whose captain's connection is gone lies at the surface over the place it was last, for everybody.
+export function parkSub(w,p){
+  const sub=p.sub;p.sub=undefined
+  if(!sub||!p.boat||p.room!=='city')return
+  const state=w.room('city'),key=Object.keys(state.values).find(k=>k.startsWith('craft:')&&state.values[k].owner===p.id&&state.values[k].type===p.boat);if(!key)return
+  const {owner,...v}=state.values[key],r=n=>Math.round(n*100)/100,left={...v,x:r(p.x),z:r(p.z),a:r(Math.atan2(Math.sin(p.a),Math.cos(p.a)))}
+  state.values={...state.values,[key]:left};state.rev++;w.autod?.place(v.id,left)
+  w.inRoom('city',{key:'city',state})
 }
 
 export const presence={
@@ -134,6 +145,7 @@ export const presence={
       heli:r==='city'&&!ride&&!seatOf(m.pos)?validHeli(m.pos.heli):undefined,
       glide:r==='city'&&!ride&&!seatOf(m.pos)?validGlide(m.pos.glide):undefined, // B1510: the paraglider's bank
       boat:r==='city'&&!ride&&!seatOf(m.pos)?validBoat(m.pos.boat):undefined, // B889: the boat a sailor stands in
+      sub:r==='city'&&!ride&&!seatOf(m.pos)?validSub(m.pos.sub,m.pos.boat):undefined, // B2092: how deep a submarine is
       sail:r==='city'&&!ride&&!seatOf(m.pos)&&isSailboat(m.pos.boat)?validSail(m.pos.sail):undefined, // B1657: the Purjekas's sails (sail-rules.js packSail)
       bus:r==='city'&&!ride&&!seatOf(m.pos)?validBus(m.pos.bus):undefined, // B979: the timetabled vehicle a rider is in
       safe:p.away||w.missions?.filming(w.parties?.of(p.uid),p.uid)?now+away.shield:r==='city'?validCover(m.pos.safe,now,c.attacked):undefined,

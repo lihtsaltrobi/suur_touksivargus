@@ -25,7 +25,7 @@ import {level} from './quality.js'
 import {lightNow} from './view.js'
 import {farthest} from './csm.js'
 import {nearLights,roomBox} from './near-light.js'
-import {onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
+import {G,onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
 
 let choice=null
 try{choice=known(localStorage.getItem(storeKey))}catch{}
@@ -220,7 +220,7 @@ export const passes=()=>{const mode=aoMode();return look(mode)?[program(mode),bl
 export function occlude(city,width,height){
   const mode=aoMode(),l=look(mode)
   state.mode=mode
-  if(!l||!city?.depthTexture){uniforms.aoOn.value=uniforms.aoView.value=0;if(raw)release();return false}
+  if(!l||G.deep||!city?.depthTexture){uniforms.aoOn.value=uniforms.aoView.value=0;if(raw)release();return false}
   const [hw,hh]=half(width,height)
   if(!raw||raw.width!==hw||raw.height!==hh){release();raw=target(hw,hh);soft=target(hw,hh)}
   const m=program(mode),u=m.uniforms,e=camera.projectionMatrix.elements,f=falloff(l.radius)

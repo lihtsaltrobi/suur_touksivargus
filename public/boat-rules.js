@@ -2,6 +2,7 @@
 // the game, the server and the tests: boat types, hull steps, open sea beyond the
 // coast data, the Aegna outline and landing points.
 import {project} from './projection.js'
+import {subs} from './sub-rules.js' // B2092
 
 // Kalapaat is slow and sturdy (a bump only slows it), the jaht is fast under sail.
 export const boats={
@@ -12,6 +13,8 @@ export const boats={
   // B2069: two that are only sold (craft-types.js): the rubber boat, light and quick to turn, and the fast motor boat.
   rib:{name:'Kummipaat',speed:18,back:5,accel:5,brake:6,turn:1.15,length:4.6,beam:2.1,bounce:.45,sturdy:true},
   kaater:{name:'Kaater',speed:36,back:5,accel:6,brake:5,turn:.75,length:7.4,beam:2.4,bounce:.1,sturdy:false},
+  // B2092: the submarines, on the water boats like the others; under it sub-rules.js has the say.
+  ...Object.fromEntries(Object.entries({vaatleja:'Vaatleja',aknalaev:'Aknalaev',kuldkala:'Kuldkala'}).map(([k,name])=>{const {speed,back,accel,brake,turn,long,round}=subs[k];return [k,{name,speed,back,accel,brake,turn,length:long,beam:round*2,bounce:.1,sturdy:true,sub:true}]})),
 }
 export const validBoat=v=>typeof v==='string'&&Object.hasOwn(boats,v)?v:undefined
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))

@@ -41,7 +41,7 @@ export function sticks(mode,{r2=0,l2=0,x=0,y=0,zone}){
   if(mode==='ski')return {...skis(r2,l2,x,y,zone),amount:1,sprint:false,rise:0}
   if(mode==='boat')return {forward:gas,side:s.side,amount:1,sprint:false,rise:0}
   if(mode==='plane')return {forward:gas,side:s.side,amount:1,sprint:false,rise:-s.forward||0}
-  if(mode==='heli'||mode==='jet'||mode==='drone')return {...s,sprint:false,rise:r2-l2}
+  if(mode==='sub'||mode==='heli'||mode==='jet'||mode==='drone')return {...s,sprint:false,rise:r2-l2}
   return {...s,rise:0}
 }
 

@@ -3,7 +3,7 @@
 import {B,moved,swapped,movable} from './pad-buttons.js'
 import {streetKey} from './pad-street-rules.js'
 
-export const states=[['foot','Jalgsi'],['drive','Autos ja tõuksil'],['seat','Sõitjana'],['boat','Paadis'],['plane','Lennukis'],['heli','Kopteris ja jetpackiga'],['drone','Drooniga'],['horse','Hobusel'],['ski','Suuskadel'],['window','Akendes ja telefonis'],['map','Kaardil']]
+export const states=[['foot','Jalgsi'],['drive','Autos ja tõuksil'],['seat','Sõitjana'],['boat','Paadis'],['sub','Allveelaevas'],['plane','Lennukis'],['heli','Kopteris ja jetpackiga'],['drone','Drooniga'],['horse','Hobusel'],['ski','Suuskadel'],['window','Akendes ja telefonis'],['map','Kaardil']]
 const common={KeyE:'tee, mida vihje pakub',KeyX:'jäta pooleli',Tab:'menüü',KeyO:'telefon, hoides kaart',KeyM:'kaart',Digit0:'rusikad või relv',KeyR:'lae relv',Comma:'vaheta vaadet',ShiftLeft:'jookse'}
 const words={
   foot:{Space:'hüppa, roni',KeyF:'haara või pane maha',Quote:'varju katte taha',Semicolon:'lukusta sihtmärk',KeyQ:'granaat',KeyZ:'kaitse'},
@@ -12,6 +12,7 @@ const words={
   ski:{Space:'hüppa',KeyX:'suusad jalast',KeyQ:'haare',KeyF:'haare'},
   seat:{Space:'',KeyE:'valikud ja väljumine',KeyK:'keri edasi',KeyT:'sihtpeatus',KeyG:'püsti või istu',KeyC:'vaheta vaadet'},
   boat:{Space:'',KeyE:'astu maale',KeyB:'kiikar',KeyR:'purjed'},
+  sub:{Space:'üles',KeyE:'tõuse pinnale, astu maale',KeyB:'periskoop või aken',ShiftLeft:'alla'},
   plane:{Space:'nina üles',KeyE:'välju',ShiftLeft:'nina alla'},
   heli:{Space:'üles',KeyE:'välju',ShiftLeft:'alla'},
   drone:{Space:'üles',KeyQ:'viska pomm',Digit6:'kutsu tagasi',ShiftLeft:'alla'}
@@ -24,6 +25,7 @@ const more={
   ski:{[B.r2]:'tasasel edasi',[B.l2]:'pidur'},
   seat:{[B.l1]:'sihtpeatus, hoides valikuratas'},
   boat:{[B.r2]:'gaas',[B.l2]:'tagurpidi',[B.l1]:'hoides valikuratas'},
+  sub:{[B.r2]:'üles',[B.l2]:'alla',[B.l1]:'hoides valikuratas'},
   plane:{[B.r2]:'gaas juurde',[B.l2]:'gaas maha',[B.l1]:'hoides valikuratas'},
   heli:{[B.r2]:'üles',[B.l2]:'alla',[B.l1]:'hoides valikuratas'},
   drone:{[B.r2]:'üles',[B.l2]:'alla',[B.l1]:'hoides valikuratas'},
@@ -31,7 +33,7 @@ const more={
   map:{[B.cross]:'vali',[B.square]:'vali',[B.circle]:'sulge',[B.up]:'üles',[B.down]:'alla',[B.left]:'vasakule',[B.right]:'paremale',[B.triangle]:'siht kaardi keskele',[B.r1]:'lisa vahepeatus',[B.r2]:'suurenda',[B.l2]:'vähenda',[B.create]:'telefon'}
 }
 const stick={
-  foot:['kõnni','vaata ringi'],drive:['rool','vaata ringi'],horse:['suund ja kiirus','vaata ringi'],ski:['kurv','vaata ringi'],seat:['','vaata ringi'],boat:['tüür','vaata ringi'],
+  foot:['kõnni','vaata ringi'],drive:['rool','vaata ringi'],horse:['suund ja kiirus','vaata ringi'],ski:['kurv','vaata ringi'],seat:['','vaata ringi'],boat:['tüür','vaata ringi'],sub:['gaas ja tüür','vaata ringi'],
   plane:['kallutab ja tõstab nina','vaata ringi'],heli:['edasi ja pööre','vaata ringi'],drone:['edasi ja pööre','vaata ringi'],window:['liigu valikutel, telefoniga kõnni','keri'],map:['liigu valikutel','liiguta kaarti']
 }
 // What the action i (its usual place on the pad) does in a state: '' nothing.

@@ -130,7 +130,7 @@ const underway=()=>G.wheel?ask('E','Lahku roolist',()=>{letGo();net.update()},tr
 onPrompt(5.4,()=>!!G.wheel&&underway())
 onPrompt(130.6,()=>!!seat&&ask('E','Tõuse püsti',()=>leave(true)))
 onPrompt(5.6,()=>{ // from a boat that lies at its side
-  if(!G.boat||w.game||Math.abs(G.boat.speed)>4)return false
+  if(!G.boat||w.game||Math.abs(G.boat.speed)>4||G.boat.dive?.depth>.35)return false
   const s=near(14);if(!s?.pose)return false
   const l=toShip(s.pose,G.boat.x,0,G.boat.z);if(besideHull(l.x,l.z)>boats[G.boat.type].beam/2+3||Math.abs(s.v)>3)return false
   return ask('E','Astu jahile',()=>come(s.id,()=>{if(!G.boat)return;aboardFrom({...toWorld(s.pose,gangway),ship:true});put(s,step())}),true)

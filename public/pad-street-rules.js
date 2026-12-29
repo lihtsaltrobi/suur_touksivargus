@@ -3,7 +3,7 @@
 import {B,mark,both} from './pad-buttons.js'
 
 // s: {drone, craft ('plane'|'heli'|'jet'), boat, seat (a passenger), ride, ski, horse}
-export const modeOf=s=>s.drone?'drone':s.craft||(s.boat?'boat':s.seat?'seat':!s.ride?'foot':s.ski?'ski':s.horse?'horse':'drive')
+export const modeOf=s=>s.drone?'drone':s.craft||(s.sub?'sub':s.boat?'boat':s.seat?'seat':!s.ride?'foot':s.ski?'ski':s.horse?'horse':'drive')
 
 // □ (X) does what the yellow hint offers, whatever its key. △ (Y) never does the same: it has a thing of its own.
 const hands={[B.cross]:'Space',[B.circle]:'KeyX',[B.options]:'Tab',[B.create]:'KeyO',[B.touchpad]:'KeyM'}
@@ -15,6 +15,7 @@ const table={
   ski:{...hands,[B.triangle]:'Comma',[B.l1]:'KeyQ',[B.r1]:'KeyF'},
   seat:{...hands,[B.triangle]:'KeyK',[B.l1]:'KeyT',[B.r1]:'KeyG',[B.right]:'KeyC'},
   boat:{...hands,[B.triangle]:'KeyB',[B.r1]:'KeyR'},
+  sub:{...hands,[B.triangle]:'KeyB',[B.l3]:'ShiftLeft'}, // B2092
   plane:{...hands,[B.l3]:'ShiftLeft'},
   heli:{...hands,[B.l3]:'ShiftLeft'},
   jet:{...hands,[B.l3]:'ShiftLeft'},
@@ -45,11 +46,11 @@ export const riseOf=(key,pad,still)=>Math.max(-1,Math.min(1,key('Space')-(key('S
 export const WHEEL_HOLD=.28
 export const wheelIn=(mode,room)=>!room&&mode!=='ski'
 const wheel={W:B.r2,S:B.l2},lift={Space:B.r2,Shift:B.l2}
-const held={drive:wheel,ski:wheel,boat:wheel,plane:{...wheel,Space:'pulk taha',Shift:'pulk ette'},heli:lift,jet:lift,drone:lift}
+const held={drive:wheel,ski:wheel,boat:wheel,plane:{...wheel,Space:'pulk taha',Shift:'pulk ette'},sub:{...lift,W:'pulk ette',S:'pulk taha'},heli:lift,jet:lift,drone:lift}
 // Keys whose work the stick does by how far it is pushed: a line says so in words.
 const pushed={horse:{W:'pulk ette',Z:'pulk veidi ette'},foot:{W:'pulk ette',S:'pulk taha'}}
 // What the wheel or the menu has, in a line: "Rahulik režiim · P" is on LB's wheel, "(M)" is View held.
-const rare={foot:'JPULY5679',drive:'KLGP',horse:'P',ski:'P',seat:'P',boat:'',plane:'',heli:'',jet:'',drone:''}
+const rare={foot:'JPULY5679',drive:'KLGP',horse:'P',ski:'P',seat:'P',boat:'',sub:'',plane:'',heli:'',jet:'',drone:''}
 export const restMark=(key,xbox,mode='foot',room='')=>key==='M'?xbox?mark(B.create,true)+' hoides':mark(B.touchpad,false):key==='O'?mark(B.create,xbox):
   'CVNHI'.includes(key)?mark(B.options,xbox):!room&&rare[mode]?.includes(key)?wheelIn(mode)?mark(B.l1,xbox)+'-ratas':mark(B.options,xbox)+' Tegevused':null
 // The mark of what does a key's work here ('E' is X, 'S' in a plane LT), or null.
@@ -104,6 +105,7 @@ export const guide=()=>[
   ['Lennukis',[[b(B.r2)+', '+b(B.l2),'Gaas juurde ja maha, maas pidur.'],['Vasak pulk','Küljele kallutab, taha tõmmates tõuseb nina, ette lükates laskub.'],[b(2),'Välju, kui lennuk seisab.']]],
   ['Kopteris, jetpackiga ja drooniga',[[b(B.r2)+', '+b(B.l2),'Üles ja alla.'],['Vasak pulk','Edasi, tagasi ja pööre.'],[b(2),'Kopterist ja jetpackist välju, droonilt viska pomm.'],[b(3),'Kutsu droon tagasi.']]],
   ['Paadis',[[b(B.r2)+', '+b(B.l2),'Gaas ja tagurpidi.'],['Vasak pulk','Tüür.'],[b(2),'Astu maale.'],[b(3),'Kiikar.'],[b(5),'Purjed üles või alla.']]],
+  ['Allveelaevas',[[b(B.r2)+', '+b(B.l2),'Tõuse ja sukeldu.'],['Vasak pulk','Edasi, tagasi ja tüür.'],[b(3),'Periskoop, sügaval vaade ninaaknast.'],[b(2),'Tõuse pinnale, kalda ääres astu maale.']]],
   ['Bussis, rongis ja taksos',[[b(2),'Sõiduvalikud ja väljumine.'],[b(3),'Kiirkeri.'],[b(4),'Vali sihtpeatus.'],[b(5),'Tõuse püsti või istu.'],['▶','Vaheta vaadet.']]],
   ['Hobusel ja suuskadel',[['Vasak pulk','Suuna, hobusel ka kiirus.'],[b(0),'Hüppa.'],[b(4)+', '+b(5),'Suuskadel õhus haarded.'],[b(2),'Maha, suusad võtab ära '+b(1)+'.']]]
 ]

@@ -25,7 +25,7 @@ function wake(x,z,vx,vz){
   wakes[i]=x;wakes[i+1]=z;wakes[i+2]=vx;wakes[i+3]=vz
 }
 function one(id,q,dt){
-  const wet=!!q.swimming,boat=q.boat&&boats[q.boat]
+  const wet=!!q.swimming,boat=q.boat&&!(q.sub?.d>2.5)&&boats[q.boat]
   let s=known.get(id)
   if(!wet&&!boat){if(s)s.wet=false;return}
   if(!s)known.set(id,s={x:q.x,z:q.z,vx:0,vz:0,wet:true,next:0})

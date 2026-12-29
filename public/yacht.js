@@ -49,7 +49,7 @@ const beside=(line,x,z,r)=>{
 // A yacht's hull stops the boats beside it (boats.js water).
 let sounding=false
 G.yachtIn=(x,z)=>{
-  if(sounding)return false
+  if(sounding||p.sub?.d>8.2)return false // B2092: a submarine passes under it
   for(const s of ships.values()){if(!s.pose||Math.abs(s.pose.x-x)>30||Math.abs(s.pose.z-z)>30)continue;const l=toShip(s.pose,x,0,z);if(besideHull(l.x,l.z)<-.3)return true}
   return false
 }
@@ -118,7 +118,7 @@ function sail(dt){
 // The small boats round it: those of the players, those that lie at the shore or wait on the water.
 function littleOnes(b){
   const list=[],put=(q,type,a=q.a)=>{const s=boats[type];if(s&&Math.hypot(q.x-b.x,q.z-b.z)<60)list.push({x:q.x,z:q.z,a,length:s.length,beam:s.beam})}
-  for(const q of w.others)if(q.boat&&!q.deck)put(q,q.boat)
+  for(const q of w.others)if(q.boat&&!q.deck&&!(q.sub?.d>4))put(q,q.boat)
   for(const v of mineOf(net.state,'boat'))if(!(v.wear>=3)&&craftBy[v.type]&&!w.others.some(q=>q.id===v.owner&&q.boat))put(v,v.type)
   for(const m of quay.moored)put(m,m.type)
   return list

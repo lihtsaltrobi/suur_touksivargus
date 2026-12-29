@@ -19,6 +19,10 @@ export const rows=[
   {type:'kala',kind:'boat',make:'Kalapaat Räim',price:4800,line:'Aeglane, aga miski seda ei murra.',paints:[0xc0452f,0x0072ce,0x2e7d32,0xf5f5f7]},
   {type:'purje',kind:'boat',make:'Purjekas Tuulelind',price:7500,line:'Tuul on tasuta. R tõstab purjed.',paints:[0x2e6b57,0x0072ce,0xc8102e,0x1d1d1f]},
   {type:'kaater',kind:'boat',make:'Kaater Nool',price:14500,line:'Aegnale veerand tunniga.',paints:[0xf5f5f7,0xc8102e,0x0072ce,0x1d1d1f]},
+  // B2092: submarines (sub-rules.js), boats while they float; the shapes of the yard at Noblessner (sub-art.js); a colour is that of the upper hull.
+  {type:'vaatleja',kind:'boat',sub:true,make:'Allveelaev Vaatleja',price:120000,line:'Suur klaasnina: kalad vaatavad sisse.',paints:[0xffc21a,0xc8102e,0x2e7d32,0xf5f5f7]},
+  {type:'aknalaev',kind:'boat',sub:true,make:'Allveelaev Aknalaev',price:185000,line:'Pikk rida aknaid ja kõige pikem hingamine.',paints:[0xf26a3d,0x0072ce,0x5b2a86,0xf5f5f7]},
+  {type:'kuldkala',kind:'boat',sub:true,make:'Allveelaev Kuldkala',price:290000,line:'Kiireim ja sügavaim. Uimed on kullakarva.',paints:[0x18508a,0x1d1d1f,0x7d1f2b,0xf5f5f7]},
   // B2079: a ship to live on and walk about on while it goes (yacht-rules.js).
   {type:'merineitsi',kind:'yacht',make:'Jaht Merineitsi',price:450000,line:'52 meetrit merd, mullivann ja kopteriplats.',paints:[0xf5f5f7,0x1d2b44,0x7d1f2b,0x2b3038]}
 ]
