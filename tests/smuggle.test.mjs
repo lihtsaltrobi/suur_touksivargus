@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {halt,market,goods,towns,load,dealerAt,day,buyPrice,sellPrice,quote,minutes,left,fresh,revive,knows,canKnock,start,settle,deliver,euro} from '../public/smuggle-rules.js'
+import {market,goods,towns,load,dealerAt,day,buyPrice,sellPrice,quote,minutes,left,fresh,revive,knows,canKnock,start,settle,deliver,euro} from '../public/smuggle-rules.js'
 import {stops} from '../public/rail.js'
 import {dayMs} from '../public/clock.js'
 
@@ -75,10 +75,9 @@ test('the market is found by tip or right at the door; state survives a reload',
   assert.equal(euro(-12),'−€12')
 })
 
-test('the Tamsalu halt sits on the track and the dealers stand off the platform near their stop',()=>{
-  assert.ok(!stops.some(s=>s.name==='Tamsalu'),'not one of the 18 OSM-checked stops')
-  assert.ok(Math.hypot(market.x-halt.x,market.z-halt.z)<40)
-  assert.ok(Math.hypot(market.door.x-halt.x,market.door.z-halt.z)<Math.hypot(market.x-halt.x,market.z-halt.z),'door faces the halt')
+test('the market is by the track near the platform of Tamsalu and the dealers stand off the platform near their stop',()=>{
+  const halts=stops.filter(s=>s.label==='Tamsalu');assert.equal(halts.length,1) // B2161: it had one of its own
+  const [halt]=halts,far=Math.hypot(market.x-halt.x,market.z-halt.z);assert.ok(far>60&&far<300,String(far))
   for(const t in towns){
     const s=stops.find(s=>s.name===t),p=dealerAt(t,stops),dist=Math.hypot(p.x-s.x,p.z-s.z)
     assert.ok(dist>10&&dist<60,t+' '+dist)

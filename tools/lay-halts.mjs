@@ -8,13 +8,19 @@ import {project,inverse} from '../public/projection.js'
 import {rails,off} from '../server/train-stops.mjs'
 import {reach} from '../public/platform-rules.js'
 
+// B2161: the ones after Männiku are the rest of the country, line by line.
 const names=process.argv.length>2?process.argv.slice(2):['Lilleküla','Tondi','Järve','Rahumäe','Nõmme','Hiiu','Kivimäe','Pääsküla','Laagri','Urda','Padula','Saue','Valingu',
   'Vasalemma','Kibuna','Laitse','Jaanika','Riisipere','Kitseküla','Ülemiste','Vesse','Lagedi','Kulli','Aruküla','Raasiku','Parila','Kehra','Lahinguvälja','Mustjõe',
-  'Tallinn-Väike','Liiva','Valdeku','Männiku']
+  'Tallinn-Väike','Liiva','Valdeku','Männiku',
+  'Kulna','Niitvälja','Klooga','Klooga-Aedlinn','Põllküla','Laoküla','Kloogaranna','Nelijärve','Jäneda','Lehtse',
+  'Kadrina','Kabala','Sonda','Kiviõli','Püssi','Kohtla-Nõmme','Oru','Vaivara','Tamsalu','Kiltsi','Rakke','Vägeva','Pedja','Kaarepere','Tabivere','Kärkna',
+  'Aardla','Ropka','Nõo','Tõravere','Peedu','Palupera','Puka','Mägiste','Keeni','Sangaste',
+  'Kirsi','Ülenurme','Uhti','Reola','Vana-Kuuste','Rebase','Vastse-Kuuste','Valgemetsa','Kiidjärve','Taevaskoja','Holvandi','Ruusa','Veriora','Ilumetsa','Orava','Piusa',
+  'Saku','Kasemetsa','Kiisa','Roobuka','Vilivere','Kohila','Lohu','Hagudi','Keava','Lelle','Käru','Taikse','Kärevere','Ollepa','Võhma','Olustvere','Sürgavere']
 const kept=new URL('../.test/halts.json',import.meta.url)
 if(!existsSync(kept)){
-  const box='(59.0,24.0,59.5,25.65)'
-  const query=`[out:json][timeout:90];(node["railway"~"^(halt|station)$"]${box};way["railway"="platform"]${box};way["public_transport"="platform"]["train"="yes"]${box};);out geom;`
+  const box='(57.5,23.3,59.75,28.3)'
+  const query=`[out:json][timeout:120];(node["railway"~"^(halt|station)$"]${box};way["railway"="platform"]${box};way["public_transport"="platform"]["train"="yes"]${box};);out geom;`
   const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:query}),headers:{'User-Agent':'halt-tool'}})
   if(!r.ok)throw Error('Overpass '+r.status)
   mkdirSync(new URL('./',kept),{recursive:true});writeFileSync(kept,await r.text())
@@ -30,7 +36,7 @@ const platforms=elements.filter(e=>e.type==='way'&&e.geometry?.length>1).map(e=>
   const l=Math.hypot(...d);d=d.map(v=>v/l)
   const u=g.map(q=>q[0]*d[0]+q[1]*d[1]),v=g.map(q=>q[1]*d[0]-q[0]*d[1]),mu=(Math.min(...u)+Math.max(...u))/2,mv=closed?(Math.min(...v)+Math.max(...v))/2:v.reduce((s,q)=>s+q,0)/v.length
   return {id:e.id,c:[mu*d[0]-mv*d[1],mu*d[1]+mv*d[0]],d,long:Math.max(...u)-Math.min(...u)}
-})
+}).filter((p,i,all)=>!all.slice(0,i).some(q=>Math.hypot(q.c[0]-p.c[0],q.c[1]-p.c[1])<6)) // Lehtse: each both as a line and as an area
 const round=(v,n)=>+v.toFixed(n)
 for(const name of names){
   const node=nodes.find(n=>n.name===name);if(!node)throw Error('no halt '+name)

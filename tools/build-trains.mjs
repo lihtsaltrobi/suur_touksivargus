@@ -16,19 +16,28 @@ import {settle} from './train-timetable.mjs'
 
 const gap=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 // Lines as Elron runs them, with fewer calls: ref, kind, stations, the second past the hour from the first to begin the
-// search of the timetable with, and the seconds between two trains when it is not an hour.
+// search of the timetable with, the seconds between two trains when it is not an hour, and the most metres a second.
 // B2160: every train to Keila calls at every halt on the way, the one to Turba at all of its line, so one gets from any
-// platform of Tallinn to Turba without a change. L1 is the stopping train to Aegviidu, beside the fast ones.
+// platform of Tallinn to Turba without a change. L1 is the stopping train, beside the fast ones.
+// B2161: every halt of the country has a train: L1 goes on to Tartu, T2 calls everywhere past Tapa, L2 is the
+// branch to Kloogaranna, L3 the one from Koidula back to Piusa, and T3, T4, T6 and T7, alone on their lines, call everywhere.
+// The express, T1, passes the halts.
+// T3 and T7 may run at 140 km/h: from Türi to Viljandi there is no place where two trains that both call can meet.
 const west=['Tallinn','Lilleküla','Tondi','Järve','Rahumäe','Nõmme','Hiiu','Kivimäe','Pääsküla','Laagri','Urda','Padula','Saue','Valingu','Keila']
 const lines=[
   ['T1',16,['Tallinn','Aegviidu','Tapa','Jõgeva','Tartu'],0],
-  ['T2',16,['Tallinn','Aegviidu','Tapa','Rakvere','Jõhvi','Narva'],1200],
-  ['T3',32,['Tallinn','Tallinn-Väike','Liiva','Valdeku','Männiku','Rapla','Türi','Viljandi'],2400],
-  ['T4',32,[...west,'Paldiski'],540],
-  ['T5',32,[...west,'Vasalemma','Kibuna','Laitse','Jaanika','Riisipere','Turba'],1380,1800],
-  ['T6',32,['Tartu','Elva','Valga'],1020],
-  ['T7',32,['Tartu','Põlva','Koidula'],2700],
-  ['L1',32,['Tallinn','Kitseküla','Ülemiste','Vesse','Lagedi','Kulli','Aruküla','Raasiku','Parila','Kehra','Lahinguvälja','Mustjõe','Aegviidu'],300]
+  ['T2',16,['Tallinn','Aegviidu','Tapa','Kadrina','Rakvere','Kabala','Sonda','Kiviõli','Püssi','Kohtla-Nõmme','Jõhvi','Oru','Vaivara','Narva'],1200],
+  ['T3',32,['Tallinn','Tallinn-Väike','Liiva','Valdeku','Männiku','Saku','Kasemetsa','Kiisa','Roobuka','Vilivere','Kohila','Lohu','Hagudi','Rapla','Keava','Lelle','Käru','Türi',
+    'Taikse','Kärevere','Ollepa','Võhma','Olustvere','Sürgavere','Viljandi'],2400,,140/3.6],
+  ['T4',32,[...west,'Niitvälja','Klooga','Klooga-Aedlinn','Põllküla','Laoküla','Paldiski'],540],
+  ['T5',32,[...west,'Kulna','Vasalemma','Kibuna','Laitse','Jaanika','Riisipere','Turba'],1380,1800],
+  ['T6',32,['Tartu','Aardla','Ropka','Nõo','Tõravere','Peedu','Elva','Palupera','Puka','Mägiste','Keeni','Sangaste','Valga'],1020],
+  ['T7',32,['Tartu','Kirsi','Ülenurme','Uhti','Reola','Vana-Kuuste','Rebase','Vastse-Kuuste','Valgemetsa','Kiidjärve','Taevaskoja','Põlva',
+    'Holvandi','Ruusa','Veriora','Ilumetsa','Orava','Koidula'],2700,,140/3.6],
+  ['L1',32,['Tallinn','Kitseküla','Ülemiste','Vesse','Lagedi','Kulli','Aruküla','Raasiku','Parila','Kehra','Lahinguvälja','Mustjõe','Aegviidu',
+    'Nelijärve','Jäneda','Lehtse','Tapa','Tamsalu','Kiltsi','Rakke','Vägeva','Pedja','Jõgeva','Kaarepere','Tabivere','Kärkna','Tartu'],300],
+  ['L2',32,['Keila','Niitvälja','Klooga','Kloogaranna'],1800],
+  ['L3',32,['Koidula','Piusa'],900]
 ]
 // The track graph: every OSM vertex, joined to its neighbours along each way. Tunnels too, the trains go through.
 const at=new Map(),next=new Map(),key=p=>p[0]+','+p[1]
@@ -105,9 +114,9 @@ function pack(line,fine){
   return out
 }
 const hour=3600,board=120,call=40,brief=30,tops=33 // brief: at a halt
-// B1875: a station's second platform only for the lines whose rails do not lead to the first. B2160: a halt's is as good, and
+// B1875: a second platform apart from the first only for the lines whose rails do not lead there. B2160: any other is as good, and
 // a train stops at no track there but the ones at a platform.
-const placesAt=(s,length)=>[...berths(s,length).filter(q=>!s.halt||!q.far).map(q=>({...q,deck:s})),...second.filter(p=>p.label===s.label).flatMap(p=>berths(p,length).filter(q=>!q.far).map(q=>({...q,deck:p,extra:s.halt?0:3000})))]
+const placesAt=(s,length)=>[...berths(s,length).filter(q=>!s.halt||!q.far).map(q=>({...q,deck:s})),...second.filter(p=>p.label===s.label).flatMap(p=>berths(p,length).filter(q=>!q.far).map(q=>({...q,deck:p,extra:p.apart?3000:0})))]
 const stationsOf=([,,names],there)=>(there?names:names.slice().reverse()).map(n=>stations.find(s=>s.name===n))
 // The keys of the tracks from the first station to the last, and the platform at each. toll(a,b): what a metre from
 // vertex a to b costs.
@@ -125,7 +134,7 @@ function find(L,there,toll){
   return reached.reduce((m,e)=>e.d<m.d?e:m)
 }
 function build(L,there,toll){
-  const [ref,mode,,minute,headway=hour]=L,{way:keys,marks}=find(L,there,toll),set=trainSets[mode],list=marks.map(q=>q.deck)
+  const [ref,mode,,minute,headway=hour,top=tops]=L,{way:keys,marks}=find(L,there,toll),set=trainSets[mode],list=marks.map(q=>q.deck)
   marks.forEach((q,i)=>{if(q.far)console.log('  ',ref,'no rails to the platform of '+list[i].name+', stops',cm(q.far),'m from it')})
   // The whole set stands on rails at the first platform and the last, and past the last there is a train length of track
   // where it goes on; before a buffer the line ends where the train stands.
@@ -140,7 +149,7 @@ function build(L,there,toll){
   if(r.length<last+set.length/2){const e=point(r,last);flat=[];let x=0,z=0;for(const p of [...r.line.filter((_,i)=>r.lengths[i]<last-.05),[e.x,e.z]]){const [X,Z]=p.map(cm);flat.push(cm(X-x),cm(Z-z));x=X;z=Z}r=route([mode,ref,list.at(-1).label,flat,[]]);stops[stops.length-1]=Math.min(last,Math.floor(r.length*100)/100)}
   // Which side of the train each platform is on (+1 right of travel), and the platform itself.
   const sides=list.map((s,i)=>{const q=point(r,mids[i]);return (s.x-q.x)*-q.dz+(s.z-q.z)*q.dx<0?-1:1})
-  const o={names:list.map(s=>s.label),tops:stops.slice(0,-1).map(()=>tops),waits:stops.map((d,i)=>!i?board:list[i].halt?brief:call),headway,layover:60,
+  const o={names:list.map(s=>s.label),tops:stops.slice(0,-1).map(()=>Math.floor(top)),waits:stops.map((d,i)=>!i?board:list[i].halt?brief:call),headway,layover:60,
     company:'Vikerrong',sides,platforms:list.map(s=>[dm(s.x),dm(s.z)])}
   // At a platform shorter than the train, the doors that are at it, counted from the front: only these open.
   const open=list.map((s,i)=>{const on=measure({...route([mode,ref,'',flat,stops]),sides},i,s).doors.flatMap((g,n)=>g!==null&&g<.3?[n]:[]);return on.length&&on.length<set.n*2?on:null})
@@ -180,7 +189,8 @@ function keepRight(a,b){
 }
 const routes=[]
 for(const L of lines)routes.push(build(L,true,keepRight),build(L,false,keepRight))
-settle(routes,{brief:new Set(stations.filter(s=>s.halt&&!s.deep).map(s=>s.label))})
+// Where a train may wait for another: at the stations, and at a halt with a second track.
+settle(routes,{meets:{T3:'Türi'},brief:new Set(stations.filter(s=>s.halt&&!s.deep&&(second.some(p=>p.label===s.label)||!berths(s,76).some(q=>q.far&&q.far<12))).map(s=>s.label))})
 const json={source:'Rails © OpenStreetMap contributors, ODbL 1.0 (server/rails.json.gz). Vikerrong is a made-up train operator.',routes}
 for(const r of asLines(routes))console.log(r.ref,r.names[0],'→',r.to,Math.round((timetable(r).arrive.at(-1)-board)/60),'min, at',Math.round((r.offset+board)/60)%60,'past, waits',r.waits.join(' '),'m/s',r.tops.join(' '))
 writeFileSync(new URL('../server/trains.json',import.meta.url),JSON.stringify(json))

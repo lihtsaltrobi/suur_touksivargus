@@ -1,8 +1,8 @@
-// B901: salavedu. A hidden market in a garage by the Tamsalu halt sells fictional goods; a load goes by
+// B901: salavedu. A hidden market in a garage near the platform of Tamsalu sells fictional goods; a load goes by
 // train to a dealer beside the station in Tartu, Narva or Valga before the time limit. The quote shows
 // the possible profit first, the dealer shows the actual one. Kept per player name like the cellar.
 import {box,orb,group,sign,figure,ink} from './art.js'
-import {halt,market,goods,load as crate,towns,dealerAt,day,buyPrice,quote,left,fresh,revive,knows,canKnock,start,deliver,euro} from './smuggle-rules.js'
+import {market,goods,load as crate,towns,dealerAt,day,buyPrice,quote,left,fresh,revive,knows,canKnock,start,deliver,euro} from './smuggle-rules.js'
 import {route} from './secret-rules.js'
 import {stops} from './rail.js'
 import {toast,mapMarks} from './hud.js'
@@ -13,9 +13,6 @@ import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
 import {earn} from './earn.js'
 
-// Tamsalu joins the train menu, the map and the platform builder as one more stop. It lives here and
-// not in rail.js because the OSM station checks (B908) and rail tests cover the 18 bundled towns.
-stops.push(halt)
 const dealers=Object.fromEntries(Object.keys(towns).map(t=>[t,dealerAt(t,stops)]))
 const store='salavedu'
 let state=fresh(),owner,shed=null,marker=null,last=''
@@ -64,7 +61,7 @@ route.start=()=>{
   state.known=true;save();sound.ping()
   if(!w.destination)w.destination={x:market.x,z:market.z}
   if(first)toast('Kaardil: Tamsalu salaturg')
-  show('Keldri-Kaarel · salavedu','"Tamsalus, raudteepeatuse kõrval põllu peal, on garaaž number seitse. Seal müüakse kummikanu, salapiparkooke ja hõbedaseid nööpe odavamalt kui kuskil mujal. '+
+  show('Keldri-Kaarel · salavedu','"Tamsalus, raudtee ääres põllu peal, jaamast paarsada meetrit eemal, on garaaž number seitse. Seal müüakse kummikanu, salapiparkooke ja hõbedaseid nööpe odavamalt kui kuskil mujal. '+
     'Vii kast rongiga Tartusse, Narva või Valka, minu sõpradele jaama kõrval, ja enne, kui aeg täis saab. Hilinenud kaup läheb poole hinnaga, ja politsei sabas veel odavamalt."\n\n'+
     'Rong sõidab Tamsallu igast jaamast.',[['Selge',()=>{}]])
 }
@@ -145,5 +142,5 @@ onPrompt(227,()=>{
   load()
   if(canKnock(state,distance(market.door)))return ask('E',knows(state)?'Tamsalu salaturg · garaaž 7':'Garaažiuks on paokil · vaata sisse',marketPanel)
 })
-testApi({smuggle:{get state(){return state},halt,market,dealers,goods,towns,save,load,quote:(g,t)=>quote(g,t,day(now())),
+testApi({smuggle:{get state(){return state},market,dealers,goods,towns,save,load,quote:(g,t)=>quote(g,t,day(now())),
   line:()=>last,reset(){state=fresh();save()},age(m){if(state.run)state.run.start-=m*60000*45/1440;save()}}})

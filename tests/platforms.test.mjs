@@ -10,8 +10,8 @@ import {platformMesh,platformSolids} from '../public/platform-art.js'
 import {floor as trainFloor} from '../public/trainride-rules.js'
 import {decksOf,toWorld,toLocal,topAt,groundAt,nearAt,farAt,standAt,walkOn,platforms as balti,jaam,RISE,HEAD,EDGE,RAMP} from '../public/platform-rules.js'
 
-// Hilly ground made up here, so the test needs no elevation service: 1.5 m of rolling bumps and a slope.
-const bumpy=(i,j)=>Array.from({length:289},(_,n)=>{const x=i*300-150+n%17*18.75,z=j*300-150+Math.floor(n/17)*18.75;return +(30+.75*Math.sin(x/37)+.75*Math.cos(z/29)+(x%5000)*.002).toFixed(2)})
+// Hilly ground made up here, so the test needs no elevation service: 1.5 m of rolling bumps and a slope (B2161: without a cliff every 5 km).
+const bumpy=(i,j)=>Array.from({length:289},(_,n)=>{const x=i*300-150+n%17*18.75,z=j*300-150+Math.floor(n/17)*18.75;return +(30+.75*Math.sin(x/37)+.75*Math.cos(z/29)+5*Math.sin(x/2500)).toFixed(2)})
 const make=platformTiles({grid:async(i,j)=>bumpy(i,j),rails:tracksAt,ways:archiveWays,blocks:async()=>[],graded:async()=>[],mapped:()=>({platform:90})})
 const tiles=new Map(),tileOf=async(x,z)=>{
   const i=Math.round(x/300),j=Math.round(z/300),k=i+','+j
@@ -22,7 +22,7 @@ const all=[...stations.map(s=>[s.name,s.x,s.z]),...balti.map(([a,b,c,d],i)=>['Ba
 const deckOf=async([name,x,z])=>(await tileOf(x,z)).decks.find(d=>d.id===name)
 
 test('B1813: every platform is one plane .55 m over the rail heads, on any ground and over tile seams',async()=>{
-  assert.equal(all.length,25+33+20) // B1875: Tapa has two. B2160: 33 halts, 20 of them with a platform by each track
+  assert.equal(all.length,24+33+20+69+4+2) // B1875: Tapa has two. B2160: 33 halts, 20 of them with a platform by each track. B2161: 69 more, 4 with two; Türi and Keila too
   for(const at of all){
     const d=await deckOf(at);assert.ok(d,at[0]);assert.ok(d.u1-d.u0>=16,at[0]+' '+(d.u1-d.u0));let last=null
     for(let u=d.u0+.01;u<d.u1;u+=1){

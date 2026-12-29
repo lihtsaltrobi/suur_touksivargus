@@ -82,7 +82,81 @@ const laid=[
   ['Tallinn-Väike',24.7457588,59.4126067,1.24813,120,5],
   ['Liiva',24.7229115,59.3874163,-1.94338,120,4.8],
   ['Valdeku',24.7202598,59.3761146,-1.48522,120],
-  ['Männiku',24.7014541,59.3386972,-1.88353,120]
+  ['Männiku',24.7014541,59.3386972,-1.88353,120],
+  // B2161: the rest of the country, line by line: to Paldiski and Kloogaranna, to Tapa, Narva, Tartu, Valga, Koidula and Viljandi.
+  ['Kulna',24.3543031,59.2862037,0.70274,30],
+  ['Niitvälja',24.320588,59.3140558,2.95049,98],
+  ['Klooga',24.2580828,59.3205025,2.94698,120,5.5],
+  ['Klooga-Aedlinn',24.2173157,59.3245618,-0.19557,120],
+  ['Põllküla',24.174444,59.3290386,2.94548,30],
+  ['Laoküla',24.133624,59.3332599,-0.20656,29],
+  ['Kloogaranna',24.2460462,59.3439627,-1.88553,100],
+  ['Nelijärve',25.6531313,59.2702686,2.30674,36],
+  ['Nelijärve 2','Nelijärve',25.6523704,59.2705689,-0.83209,35],
+  ['Jäneda',25.7085093,59.254934,3.13233,36],
+  ['Jäneda 2','Jäneda',25.7076249,59.2548493,-0.01866,34],
+  ['Lehtse',25.8253609,59.2544858,-2.95363,99],
+  ['Lehtse 2','Lehtse',25.8234095,59.2542098,0.1908,99],
+  ['Kadrina',26.1452029,59.3380622,0.13578,101],
+  ['Kabala',26.6755951,59.3448734,0.01738,34],
+  ['Sonda',26.8427829,59.3494891,-3.04013,34,4.3],
+  ['Kiviõli',26.965316,59.3531728,-3.03796,120],
+  ['Püssi',27.0486448,59.3585942,-3.03165,99],
+  ['Kohtla-Nõmme',27.1893872,59.3618322,-0.00887,35],
+  ['Oru',27.575374,59.3745854,-2.88011,70,5.3],
+  ['Vaivara',27.7674752,59.3729546,-0.18084,32,5.1],
+  ['Tamsalu',26.1123625,59.159665,2.34533,120,4.4],
+  ['Kiltsi',26.1768293,59.0876682,-1.10409,99,4.9],
+  ['Rakke',26.2427233,58.990065,-1.47048,99,4.8],
+  ['Vägeva',26.2791168,58.9085019,-1.12227,34,6],
+  ['Pedja',26.3458265,58.8265906,-1.07667,41,4.8],
+  ['Kaarepere',26.5199182,58.6623803,2.29213,99,1.9],
+  ['Tabivere',26.5917849,58.5515437,1.83236,100,4.8],
+  ['Kärkna',26.6591056,58.4576662,-1.42232,35],
+  ['Aardla',26.7143728,58.3575751,-2.14131,99],
+  ['Ropka',26.6286149,58.3147624,0.79521,98,4.9],
+  ['Nõo',26.5366013,58.2814872,0.30639,101,4.3],
+  ['Tõravere',26.4816254,58.2602864,-2.19078,100],
+  ['Peedu',26.4482311,58.2371496,-2.71148,101],
+  ['Palupera',26.3253191,58.1267359,-2.02592,29,5.1],
+  ['Puka',26.2397956,58.0549657,-1.64181,99],
+  ['Mägiste',26.2311505,58.0103541,1.49998,30],
+  ['Keeni',26.2390042,57.9468077,-1.82383,29],
+  ['Sangaste',26.1888393,57.8639519,1.14295,100,4.5],
+  ['Kirsi',26.7153049,58.3572965,1.30641,106],
+  ['Ülenurme',26.7215119,58.3098461,1.76383,35],
+  ['Uhti',26.7290681,58.2888007,-1.25962,34],
+  ['Reola',26.7713934,58.2715181,1.90713,34,4.8],
+  ['Vana-Kuuste',26.7841123,58.2549195,-1.08386,35],
+  ['Rebase',26.8093443,58.2384954,-0.7374,35],
+  ['Vastse-Kuuste',26.9322527,58.1737846,2.24467,35],
+  ['Valgemetsa',26.9674459,58.1482237,2.24596,35],
+  ['Kiidjärve',26.9941658,58.1288538,2.24371,34],
+  ['Taevaskoja',27.0285417,58.101353,2.145,35],
+  ['Holvandi',27.1954475,58.0548638,2.89961,35],
+  ['Ruusa',27.2735302,58.0423829,-0.24389,35],
+  ['Veriora',27.3537832,58.0060832,2.33868,100],
+  ['Ilumetsa',27.4109442,57.9678002,2.22853,35],
+  ['Orava',27.473637,57.9197894,2.22865,35],
+  ['Piusa',27.4675477,57.8400416,2.91936,35],
+  ['Saku',24.6765321,59.3009653,-1.89756,120],
+  ['Kasemetsa',24.676963,59.2730775,-1.26657,120],
+  ['Kiisa',24.6856049,59.2388362,-1.61436,120,4.7],
+  ['Roobuka',24.6957718,59.2211154,-1.16923,120],
+  ['Vilivere',24.7134828,59.2008168,-1.08352,120],
+  ['Kohila',24.743574,59.1710575,2.059,120],
+  ['Kohila 2','Kohila',24.7433393,59.1710232,-1.08124,120],
+  ['Lohu',24.7876221,59.1148497,1.9636,120],
+  ['Hagudi',24.8133158,59.0653981,-0.55897,120],
+  ['Keava',24.8994447,58.9421326,-1.03839,120],
+  ['Lelle',25.0066115,58.8680056,-0.80785,120,3.8],
+  ['Käru',25.1445716,58.8340699,-0.0923,34],
+  ['Taikse',25.4727754,58.7711956,2.06603,24],
+  ['Kärevere',25.5183037,58.7250311,-1.07199,35],
+  ['Ollepa',25.5411277,58.6656376,-1.21841,35],
+  ['Võhma',25.5617822,58.6291404,-1.33347,120],
+  ['Olustvere',25.5465848,58.5450132,1.44798,120],
+  ['Sürgavere',25.5371344,58.4874204,-1.36811,36]
 ]
 const row=([name,lon,lat,a,long,deep],label)=>{const [x,z]=project([lon,lat]);return {x,z,a,name,label,halt:true,long,...deep?{deep}:{}}}
 export const halts=laid.filter(r=>typeof r[1]==='number').map(r=>row(r,r[0]))
@@ -90,12 +164,16 @@ stops.push(...halts)
 // B1813: here the platform is an island between two tracks, narrower than half the usual one: people stand v metres from
 // the stop's point, in its middle (platform-rules.js plan()).
 for(const name of ['Narva','Viljandi','Jõgeva','Rapla','Valga','Paldiski','Aegviidu'])stops.find(s=>s.name===name).v=-1.2
+// B2161: and here an island as broad as the room between its two tracks (deep, as at the halts), so trains meet at it.
+for(const [name,deep] of [['Põlva',4.5],['Rakvere',4.2]])stops.find(s=>s.name===name).deep=deep
 // B1875: a station's second platform, where some lines have no rails to the first one. At Tapa the house stands between
 // two pairs of tracks: Tartu trains call south of it, Narva trains at this platform on track 2 (OSM way 203295851, stop
 // 5990022-1), and no points join track 2 to the first platform. long: the mapped length, at most 120 m. You still arrive
-// by fast travel at the first platform.
-export const second=[['Tapa 2','Tapa',25.9609625,59.2657523,-2.95118,120]].map(([name,at,lon,lat,a,long])=>{
-  const [x,z]=project([lon,lat]);return {x,z,a,name,label:at,long}
+// by fast travel at the first platform. B2161: at Türi and Keila (OSM ways 320376011 and 884468163) trains meet: they
+// take either platform.
+export const second=[['Tapa 2','Tapa',25.9609625,59.2657523,-2.95118,120],['Türi 2','Türi',25.4221018,58.8050864,3.08831,120],
+  ['Keila 2','Keila',24.4176739,59.3062399,-3.11105,120]].map(([name,at,lon,lat,a,long])=>{
+  const [x,z]=project([lon,lat]);return {x,z,a,name,label:at,long,...at==='Tapa'?{apart:true}:{}}
 })
 second.push(...laid.filter(r=>typeof r[1]==='string').map(([name,label,...r])=>row([name,...r],label)))
 // The nearest stop within r metres (B2160: in town there may be two), or undefined.

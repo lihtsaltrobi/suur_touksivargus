@@ -2,11 +2,12 @@
 // so node tests can run them. Every good, dealer and price here is made up: a light game economy.
 import {dayMs} from './clock.js'
 
-// Tamsalu is a request halt on the Tapa–Tartu line: 3.6 m beside the mapped OSM track, facing the town.
-export const halt={name:'Tamsalu',label:'Tamsalu',x:79325.85,z:29548.89,a:2.34579}
+// The market stands by the Tapa–Tartu track, 240 m down it from the platform of Tamsalu (rail-stops.js). B2161: until all the
+// halts were in the game there was one of its own here.
+const track={x:79325.85,z:29548.89,a:2.34579}
 const out=(s,side,along)=>({x:+(s.x+side*Math.sin(s.a)+along*Math.cos(s.a)).toFixed(2),z:+(s.z+side*Math.cos(s.a)-along*Math.sin(s.a)).toFixed(2)})
-// The market: a rusty garage in the field 26 m from the platform, door facing the halt.
-export const market={...out(halt,26,-6),a:halt.a+Math.PI}
+// A rusty garage in the field 26 m from the track, door facing it.
+export const market={...out(track,26,-6),a:track.a+Math.PI}
 market.door=out(market,3,0)
 export const reach=2.4,exact=1
 
