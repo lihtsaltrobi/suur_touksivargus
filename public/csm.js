@@ -96,7 +96,7 @@ export function cascades(scene,sun,renderer){
       snapSun(sun)
       if(keep)anchor(sun,keep,layer.ready(sun.shadow.map))
       else held.last=null
-      if(placed!==frame){placed=frame;place(sun,camera,dueList)}
+      if(placed!==frame){placed=frame;place(sun,camera,dueList,!!keep&&held.renew)}
     }
     let a=info.calls,t=info.triangles
     // The sun's own map from its casters; any other light that casts (none now) by the whole scene.
@@ -202,7 +202,9 @@ export const farthest=()=>{const p=parts.at(-1);return p?.on&&p.light.shadow.map
 export function redraw(){placed=-1;held.last=null;for(const p of parts)p.last=null}
 // Each cascade in use set ahead of this camera along the sun's way; those whose turn it is go on the list to draw.
 let using=null,usedTier=null,marked=0
-function place(sun,camera,list){
+const WAITS=2
+// busy: the near map's still part is drawn anew in this picture.
+function place(sun,camera,list,busy=false){
   if(usedTier!==G.quality){usedTier=G.quality;using=plan(built,usedTier).slice(1)}
   // B1805: a tile built or gone: the cheap map, drawn rarely, takes its houses at once.
   let mark=0
@@ -217,8 +219,10 @@ function place(sun,camera,list){
     if(part.spec!==spec){part.spec=spec;part.last=null;shadow.radius=spec.radius}
     const at=snap(centre(camera.position,look,spec.ahead,sun.target.position.y),way,texel(spec))
     const now={at,way:{x:way.x,y:way.y,z:way.z},mark:spec.still&&!whole&&nearOf?nearOf.made:mark,stirred:!spec.calm||stirs(part.where,spec,at,found)}
-    if(!due(spec,frame,part.on?part.last:null,now))continue
-    part.on=true;part.last={...now,frame}
+    if(!(part.owed&&part.on&&part.last)&&!due(spec,frame,part.on?part.last:null,now))continue
+    // B1982: one of the maps in a picture: two of them, or one and the near map's still part, made it 3 to 6 ms longer. It waits a picture or two.
+    if(part.on&&part.last&&(busy||list.length)&&(part.owed=(part.owed||0)+1)<=WAITS)continue
+    part.owed=0;part.on=true;part.last={...now,frame}
     const box=depth(spec.reach,way.y),cam=shadow.camera,b=biases(spec,box)
     if(cam.near!==box.near||cam.far!==box.far){cam.near=box.near;cam.far=box.far;cam.updateProjectionMatrix()}
     shadow.normalBias=b.normalBias;shadow.bias=b.bias;shadow.intensity=sun.shadow.intensity
