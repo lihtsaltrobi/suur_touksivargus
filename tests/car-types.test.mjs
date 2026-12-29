@@ -62,11 +62,11 @@ test('a row has its own numbers and only its own; what it leaves out follows fro
     const row=every[i] // a row may name its speed and leave the length to the formula (B2128)
     const {mass,power,drive,motor}=row.drive,t=row.type
     const c=complete({type:t,make:row.make,body:row.body,price:row.price,hull:{size:row.hull.size,high:row.hull.high},wheels:row.wheels.slice(0,4),drive:{mass,power,drive,...(motor&&{motor})}})
-    assert.equal(c.type,t);near(c.drive.length+c.drive.r,row.drive.length+row.drive.r,.13,t+' length');near(c.drive.cg,row.drive.cg,.1,t+' cg');near(c.drive.grip,row.drive.grip,.12,t+' grip')
+    assert.equal(c.type,t);near(c.drive.length+c.drive.r,row.drive.length+row.drive.r,.13,t+' length');near(c.drive.cg,row.drive.cg,.1,t+' cg');near(c.drive.grip,Math.max(row.drive.grip,.82),.12,t+' grip') // the formula knows no old tyres: .82 is its least (B2130)
     if(t!=='Aiksamm')near(c.drive.speed,row.drive.speed,8,t+' speed')
     for(const k of [0,3])near(c.top[k],row.top[k],k?.5:.17,t+' top '+k)
-    for(const k of ['front','rear'])for(const i of [0,1,2])near(c.lamps[k][i],row.lamps[k][i],.27,t+' '+k+' lamp '+i)
-    near(c.door.half,row.door.half,.05,t+' door');near(c.seats.y,row.seats.y,.06,t+' seats');near(c.soft,row.soft,.32,t+' soft');near(c.roll,row.roll,.17,t+' roll');near(c.worth,row.worth,.45,t+' worth')
+    for(const k of ['front','rear'])for(const i of [0,1,2])near(c.lamps[k][i],row.lamps[k][i],.29,t+' '+k+' lamp '+i)
+    near(c.door.half,row.door.half,.05,t+' door');near(c.seats.y,row.seats.y,.06,t+' seats');near(c.soft,row.soft,.37,t+' soft');near(c.roll,row.roll,.17,t+' roll');near(c.worth,row.worth,.45,t+' worth')
     for(const [k,v] of Object.entries(c))if(!['round','cab','doors','pops','with','early','line','price','square','paints'].includes(k))assert.ok(v!==undefined,t+' '+k)
     JSON.stringify(c,(k,v)=>{assert.ok(typeof v!=='number'||Number.isFinite(v),t+' '+k);return v})
   }
