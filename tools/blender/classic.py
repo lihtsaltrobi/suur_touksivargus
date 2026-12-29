@@ -189,13 +189,16 @@ def exhaust(g, x, y, z, r=.024, long=.45):
     for v in p.verts: v.x, v.y, v.z = x + v.y, y - v.x, z + v.z
     g.extend(p)
 
-def disc(R, rim=.60, narrow=.84, face='rim', dish='seam', ring=True, cap=(.22, 'rim', .014), holes=(10, .43, .052, 'black'), bolts=0, seg=18, wall=None):
+def disc(R, rim=.60, narrow=.84, face='rim', dish='seam', ring=True, cap=(.22, 'rim', .014), holes=(10, .43, .052, 'black'), white=0, seg=18, wall=None):
     """A pressed steel wheel on a narrow tyre, its measures as shares of the tyre's radius: the rim, a bright trim ring or none, a dish in shade, the raised
-    middle, a cap (radius, colour, how far it is domed), holes (how many, on which circle, half their size, colour)."""
+    middle, a cap (radius, colour, how far it is domed), holes (how many, on which circle, half their size, colour), white: how far out a white ring on the tyre reaches."""
     g = Geo(); r = R * rim; circle = kit.tyre(g, R, r, wall or R * .87, seg); c = R * cap[0]; mid = max(r * .74, c + .02)
     rows = [(circle(.092, r + .004), 'rim' if ring else face), (circle(.076, r - .016), dish), (circle(.080, mid), face), (circle(.092, c), None)]
     for (a, mat), (b, _) in zip(rows, rows[1:]):
         for i in range(seg): j = (i + 1) % seg; g.face((a[i], a[j], b[j], b[i]), mat, out=(1, 0, 0))
+    if white:
+        a, b = circle(.0935, r + .010), circle(.1035, R * white)
+        for i in range(seg): j = (i + 1) % seg; g.face((a[i], a[j], b[j], b[i]), 'white', out=(1, 0, 0))
     k = circle(.096, c); m = circle(.096 + cap[2], c * .55); t = g.add((.098 + cap[2] * 1.15, 0, 0))
     for i in range(seg): j = (i + 1) % seg; g.face((k[i], k[j], m[j], m[i]), cap[1], out=(1, 0, 0)); g.face((m[i], m[j], t), cap[1], out=(1, 0, 0))
     if holes:
@@ -227,7 +230,7 @@ def build(c, F):
     n, s = numbers(c, F); kit.AHEAD = min(3.7, n.NOSE + 1.3); back = getattr(n, 'REAR_GLASS', None)
     full = kit.cut(kit.loft(n, s, STEP, keys=ends(n), extra=getattr(F, 'extra', (6,)), tips=getattr(F, 'tips', TIPS)), n, 20); surf, g = Body(full), Geo()
     F.front(s, surf, g, n, c); F.flank(s, surf, g, n, c); F.rear(s, surf, g, n, c); full.extend(g)
-    q = kit.Numbers(**{**vars(n), 'BULGE': {'nose': 0, 'tail': 0}}); few = getattr(F, 'few', None) or [n.COWL, n.WS_TOP, *(back or ()), n.DLO_REAR, *n.CORNERS[-1:]]
+    q = kit.Numbers(**{**vars(n), 'BULGE': {'nose': 0, 'tail': 0}}); high = max(s.c['ZE'](u) for u in n.CORNERS) - .08; few = getattr(F, 'few', None) or [n.COWL, n.WS_TOP, *(back or ()), n.DLO_REAR, min(u for u in n.CORNERS if s.c['ZE'](u) > high)]
     l1 = plain(kit.cut(kit.loft(q, s, 4, pick=[0, 2, 6, 7, 8, 9, 11], tips=(0, .06), keys=few), n, 6)); l1.extend(far(s, Body(l1), 1, n, F))
     q.DLO_FRONT = n.COWL; o = to_object(kit.loft(q, s, 4, pick=[0, 2, 7, 8, 9, 11], tips=(0,), keys=getattr(F, 'fewer', few)), 'l2', closed=True); l2 = plain(from_object(o)); remove(o)
     l2.extend(far(s, Body(l2), 2, n, F))

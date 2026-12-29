@@ -279,6 +279,10 @@ export const rows=[
    drive:{speed:40.3,mass:1420,power:70,pull:.42,drive:'rear',grip:.72,gears:4},
    hull:{size:[1.86,4.96],high:1.49},wheels:[.765,-1.4,1.4,.64],top:[.96,-.89,-.45,1.1,1.59],lamps:{front:[.715,.722,-2.18],rear:[.78,.795,2.44]},door:{half:.88,hinge:-.79,length:1.03,sill:.37,waist:.965,top:1.4,inset:.18},
    voice:['i4'],lives:['flats','small','country'],many:1,rare:true,paints:[0x16181c,0xf1f1ec,0xb8ab8c,0x8fb4cf,0x7d858c]},
+  {type:'Hirv',make:'Volang Hirv',body:'saloon',price:5800,line:'Pulmadeks ja paraadideks.',
+   drive:{speed:36.1,mass:1490,power:55,pull:.5,drive:'rear',grip:.68,gears:3},
+   hull:{size:[1.86,5.12],high:1.62},wheels:[.765,-1.35,1.35,.68],top:[1,-.8,-.33,1.23,1.56],lamps:{front:[.665,.88,-2.06],rear:[.705,.815,2.47]},door:{half:.877,hinge:-.714,length:.956,sill:.372,waist:1.08,top:1.48,inset:.2},
+   voice:['i4'],lives:['centre','small'],many:1,rare:true,paints:[0xe6dcc0,0x16181c,0x8fb4cf,0x9fb39a,0x7d858c]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
