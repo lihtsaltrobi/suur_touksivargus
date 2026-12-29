@@ -311,6 +311,10 @@ export const rows=[
    drive:{speed:40.3,mass:1521,power:80,pull:.76,motor:12.5,drive:'front',grip:1.02},
    hull:{size:[1.83,4.5],high:1.55},wheels:[.75,-1.35,1.35,.63],top:[1.03,-1.24,-.14,1.68,2.12],lamps:{front:[.719,.792,-2.14],rear:[.719,.95,2.06]},
    voice:['electric'],lives:['centre','suburb','flats'],many:2,paints:[0xf1f1ec,0x8fb4cf,0xc3c9cf,0x16181c,0xb3262b]},
+  {type:'Muna',make:'Mitusada Muna',body:'hatch',price:2000,line:'Vallavalitsus armastas seda.',
+   drive:{speed:36.1,mass:1110,power:49,pull:.6,motor:12,drive:'rear',grip:.91},
+   hull:{size:[1.54,3.54],high:1.61},wheels:[.603,-1.275,1.275,.6],top:[1.05,-1.3,-.55,1.25,1.62],lamps:{front:[.52,.74,-1.6],rear:[.56,.95,1.67]},
+   voice:['electric'],lives:['suburb','small'],many:2,paints:[0xf1f1ec,0xc3c9cf,0x16181c,0xb3262b]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))

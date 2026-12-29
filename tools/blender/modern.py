@@ -9,8 +9,9 @@ import sys, os
 sys.dont_write_bytecode = True   # no __pycache__ in the repository
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import classic
+from carkit import patch
 from classic import *
-from tall import lens, skirt, shape, kick
+from tall import skirt, shape, kick
 from family import bonnet, foot, tall, pillar as up_rows, plate as laid_plate
 
 kit.PALETTE.update(blue=0x1a5fb4, seam=0x8b939d)
@@ -46,12 +47,54 @@ def under(surf, way, cols, room=.012):
         while top > lo + .012 and ((a := far(top + room)) is None or (b := far(top)) is None or (a - b).to_2d().length > .028): top -= .004
         return kind, at, min(lo, top - .010), top
     return [low(*c) for c in cols]
+def order(surf, way, slant, cols):
+    """Only the columns that follow one another outwards along the cut: crossed ones would turn the cutter inside out."""
+    e = math.radians(slant); at = lambda c: sorted(q[0] * math.cos(e) - q[1] * way * math.sin(e) for q in c[:2]); res, last = [], -9
+    for c, w in zip(cols, wrap(surf, way, slant, cols)):
+        lo, hi = at(w)
+        if lo > last + .008: res.append(c); last = hi
+        else: print('crossed, left out:', c, round(lo, 3), round(last, 3))
+    return res
+def cut(surf, g, way, cols, mat, lift, slant):
+    """A piece round a corner; the exact cut now and then finds nothing or all of the body, then it is tried a hair aside."""
+    for e in (0, .0015, -.0015, .003, -.004, .006):
+        had, v = len(g.faces), len(g.verts); field(surf, g, way, [(q, a + e, lo + e, hi + e) for q, a, lo, hi in cols], mat, lift, slant); new = g.verts[v:]
+        if new and max(abs(p.x) for p in new) - min(abs(p.x) for p in new) < .75 and max(p.y for p in new) - min(p.y for p in new) < 1.4 and max(p.z for p in new) < max(c[3] for c in cols) + .05: return
+        del g.faces[had:], g.verts[v:]
+    print('no cut for', mat, cols)
 def blade(surf, g, way, cols, mat, lift=.013, slant=None, room=.012):
-    """A strip in a lamp or round a corner; the exact cut now and then finds nothing, then it is tried a hair aside."""
-    cols = under(surf, way, cols, room)
-    for e in (0, .0015, -.0015, .003):
-        had = len(g.faces); field(surf, g, way, [(q, a + e, lo + e, hi + e) for q, a, lo, hi in cols], mat, lift, slant)
-        if len(g.faces) > had: return
+    """A strip in a lamp or round a corner."""
+    slant = slant or (38 if way > 0 else 42); cut(surf, g, way, order(surf, way, slant, under(surf, way, cols, room)), mat, lift, slant)
+def lens(surf, g, way, cols, mat, edge='black', lift=.007, slant=None, e=.010):
+    """A lamp round a corner with a dark edge, kept off the bonnet."""
+    slant = slant or (38 if way > 0 else 42); cols = order(surf, way, slant, under(surf, way, cols)); k = len(cols) - 1
+    if edge: cut(surf, g, way, [(q, a + (0 if 0 < i < k else -e if (i == 0) == (q == 'x') else e), lo - e, hi + e * .8) for i, (q, a, lo, hi) in enumerate(cols)], edge, lift * .45, slant)
+    cut(surf, g, way, cols, mat, lift, slant)
+class Eye:
+    """A piece as a slanting eye sees it, for a corner that leans back too far to be drawn from straight ahead or from the side: at, a point of the body seen from an
+    end ('x', x, z), from the side ('u', y, z) or from above ('top', x, y); turn: how far outwards, tilt: how far from above it is looked at. The pieces are given in metres
+    from that point: (outwards, up)."""
+    def __init__(self, surf, g, way, at, turn, tilt):
+        self.surf, self.g, (k, p, q) = surf, g, at; a, b = math.radians(turn), math.radians(tilt)
+        self.c = surf.hit(*{'x': ((p, way * 3.7, q), (0, -way, 0)), 'u': ((3, p, q), SIDE), 'top': ((p, q, 3), DOWN)}[k])[0]; self.d = Vector((-math.sin(a) * math.cos(b), -way * math.cos(a) * math.cos(b), -math.sin(b)))
+        self.r = Vector((math.cos(a), -way * math.sin(a), 0)); self.u = self.r.cross(self.d); self.u = self.u if self.u.z > 0 else -self.u
+    def at(self, r, u): return self.c + self.r * r + self.u * u
+    def cols(self, cols, mat, lift=.008):
+        """By its columns (outwards, low, high)."""
+        for e in (0, .0012, -.0012, .003):
+            had, v = len(self.g.faces), len(self.g.verts); band(self.surf, self.g, mat, [(self.at(r + e, lo + e), self.at(r + e, hi + e), self.d) for r, lo, hi in cols], lift, 1, True); new = self.g.verts[v:]
+            if new and max((p - self.c).length for p in new if p.x > 0) < .75: return
+            del self.g.faces[had:], self.g.verts[v:]
+        print('no cut for', mat, cols)
+    def piece(self, pts, mat, lift=.008, edge=None, e=.012):
+        """By its convex outline, with a dark edge."""
+        if edge: m = Vector((sum(p[0] for p in pts), sum(p[1] for p in pts))) / len(pts); self.cols(outline([tuple(Vector(p) + (Vector(p) - m).normalized() * e * 1.3) for p in pts]), edge, lift * .45)
+        self.cols(outline(pts), mat, lift)
+    def round(self, r, u, w, mats=('chrome', 'head'), ring=.012, lift=.013, h=None, seg=10):
+        """A round light in it."""
+        for m in (1, -1):
+            f = lambda v: Vector((v.x * m, v.y, v.z)); c = self.at(r, u)
+            for mat, e, l in zip(mats, (0, ring * 2), (0, .005)): patch(self.surf, self.g, mat, f(c), f(self.r), f(self.u), w - e, (h or w) - e, f(self.d), lift + l, 2.0, seg, 2, .3)
 def tray(surf, g, way, x, lo, hi, u, side_lo=None, mat='black', lift=.006):
     """The dark lower edge of an end from the middle to x, round the corner to u beside the wheel."""
     kit.around_end(surf, g, mat, way, 38 if way > 0 else 42, [('x', 0, lo, hi), ('x', x, lo, hi), ('u', u, side_lo or lo + .02, hi)], lift)
