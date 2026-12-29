@@ -5,6 +5,7 @@ import {houses} from '../public/housing.js'
 import {within} from '../public/roadway.js'
 import {eaves} from '../server/land.mjs'
 import {data} from '../server/geo.mjs'
+import {tidy} from '../server/lod2.mjs'
 import {facades} from '../public/facades.js'
 
 const rect=(w,d,a=0,x=0,z=0)=>{
@@ -17,9 +18,9 @@ const lasnamae=at('Lasnamäe linnaosa','Laagna asum'),mustamae=at('Mustamäe lin
 const nomme=at('Nõmme linnaosa','Nõmme asum'),centre=at('Kesklinna linnaosa','Tatari asum'),rotermann=at('Kesklinna linnaosa','Sadama asum')
 
 test('B1444 every housing type has valid parameters and its own walls',()=>{
-  assert.deepEqual(typeNames.sort(),['bigshop','farmbuilding','functionalist','khrushchovka','newbuild','panel9','tallinnamaja','teach','woodhouse'])
+  assert.deepEqual(typeNames.sort(),['bigshop','eramu','farmbuilding','functionalist','khrushchovka','kivimaja','kuur','newbuild','panel9','tallinnamaja','talumaja','teach','woodhouse'])
   for(const [id,t] of Object.entries(TYPES))assert.equal(invalid(t),'',id)
-  assert.equal(new Set(typeNames.map(id=>TYPES[id].wall)).size,typeNames.length)
+  const city=typeNames.filter(id=>!['eramu','kivimaja','kuur','talumaja'].includes(id));assert.equal(new Set(city.map(id=>TYPES[id].wall)).size,city.length) // B2031: the countryside borrows them
   assert.match(invalid({...TYPES.panel9,storey:6}),/storey/)
   assert.match(invalid({...TYPES.tallinnamaja,tower:{...TYPES.tallinnamaja.tower,strip:3}}),/tower/)
   assert.match(invalid({...TYPES.khrushchovka,balconies:{every:2,depth:.9,width:9,rail:1}}),/balconies/)
@@ -150,4 +151,19 @@ test('B1964: a stairwell ends at the eaves under a low gable that runs back into
   assert.ok(stairGable({gable:.95},5,5.8,roof).rise<.7) // never over a low roof's ridge
   assert.equal(stairGable({gable:.95},5,5.2,roof),null);assert.equal(stairGable({gable:.95},5,9,()=>5),null) // a flat roof
   assert.ok(TYPES.tallinnamaja.tower.gable<1.2&&!TYPES.tallinnamaja.tower.lift)
+})
+test('B2031 outside Tallinn a house with measured eaves is a farmhouse, a family house, a shed or a stone house, never a block of flats',()=>{
+  const koguva=['Saare maakond','Koguva küla','',''],town=['Saare maakond','Kuressaare','','']
+  const kinds=new Set();for(let k=0;k<60;k++){const t=house(rect(9+k%7,7+k%3),5.6,{labels:koguva,eaves:2.5,measured:true});kinds.add(t)}
+  assert.deepEqual([...kinds].sort(),['eramu','talumaja'])
+  assert.equal(house(rect(5,4),2.9,{labels:koguva,measured:true}),'kuur');assert.equal(house(rect(6,5),4.8,{labels:town,eaves:2.4,measured:true}),'kuur')
+  assert.equal(house(rect(40,12),7,{labels:koguva,eaves:3,measured:true}),'kuur');assert.equal(house(rect(24,13),12,{labels:town,eaves:7,measured:true}),'kivimaja')
+  assert.equal(house(rect(12,9),7,{labels:at('Kristiine linnaosa','Tondi asum'),eaves:4,measured:true}),'')
+  assert.equal(house(rect(20,12),7,{labels:koguva,eaves:4,measured:true,kind:'church'}),'')
+})
+test('B2031 an outline from the building model loses its doubled corners and the points along straight walls',()=>{
+  const l=[[0,0],[0,0],[5,0],[10,.01],[10,7],[0,7],[0,0],[0,0]],b=tidy({line:l,h:5,eaves:2.5})
+  assert.deepEqual(b.line,[[0,0],[10,.01],[10,7],[0,7],[0,0]]);assert.equal(b.eaves,2.5)
+  const steps={line:l,h:5,cover:[0,1,9],step:1};assert.equal(tidy(steps),steps)
+  const bent=[[0,0],[5,0],[10,.4],[10,7],[0,7],[0,0]];assert.equal(tidy({line:bent,h:5}).line,bent)
 })

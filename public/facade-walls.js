@@ -365,7 +365,7 @@ export function facades(kits=null){
       let hip=null
       if(house&&!slope&&pitched&&single&&points.length<=(house.corners||24)){
         const w=house.width||8,rise=lift??(steep?Math.min(w*.4,h*.4):Math.min(w*.17,2.7,h*.29))
-        if(rise>=.8&&h-rise>=2.4){
+        if(rise>=.8&&h-rise>=(house.low?1.8:2.4)){
           const closed=[...line];if(String(closed[0])!==String(closed.at(-1)))closed.push(closed[0])
           hip=hipRoof(closed,y+h-rise,rise,color,house.roofTint)
           if(hip){roof=y+h-rise;roofAt=hip}

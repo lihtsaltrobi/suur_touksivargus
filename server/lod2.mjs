@@ -87,6 +87,23 @@ function ensure(zip,E,N,get){
   }
   return pending.get(zip)
 }
+// B2031: an outline without the points it does not need: the model says a ring's first corner twice and puts points in the middle
+// of straight walls, and a house whose plan is a rectangle got no gable for that. Its first corner stays (the house's look and
+// place go by it), and a house of steps keeps its edges, since they are counted (cover).
+export function tidy(b){
+  if(b.cover||b.step||!(b.line?.length>4))return b
+  const line=ring(b.line);if(line===b.line&&!b.holes)return b
+  return {...b,line,...b.holes&&{holes:b.holes.map(ring)}}
+}
+function ring(l){
+  const p=l.slice(0,-1).filter((q,k,a)=>!k||Math.hypot(q[0]-a[k-1][0],q[1]-a[k-1][1])>.03)
+  while(p.length>1&&Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1])<=.03)p.pop()
+  for(let k=1;k<p.length&&p.length>3;k++){
+    const a=p[k-1],b=p[k],c=p[(k+1)%p.length],dx=c[0]-a[0],dz=c[1]-a[1],len=Math.hypot(dx,dz),f=((b[0]-a[0])*dx+(b[1]-a[1])*dz)/(len*len||1)
+    if(len>.1&&f>0&&f<1&&Math.abs((b[0]-a[0])*dz-(b[1]-a[1])*dx)/len<.06)p.splice(k--,1)
+  }
+  return p.length<3?l:p.length===l.length-1?l:[...p,[...p[0]]]
+}
 // The LoD2 blocks of a tile outside Tallinn, or null (no municipality, not fetched yet and failing, offline).
 export async function lod2Elsewhere(i,j,E,N,get){
   const zips=areasAt(i,j)
@@ -96,7 +113,7 @@ export async function lod2Elsewhere(i,j,E,N,get){
   if(!ok.some(Boolean))return null
   const lists=zips.map((z,n)=>ok[n]?rowOf(z,i,j)||[]:[])
   const blocks=withoutStations(i,j,mergeAreas(lists)) // B1888: no lift house where the game's ski lift stands
-  return blocks.length?blocks:null
+  return blocks.length?blocks.map(tidy):null
 }
 // B2005: one tile of one municipality as it was indexed, or null.
 export async function lod2Tile(zip,i,j,E,N,get){

@@ -42,6 +42,16 @@ export const TYPES={
   // low: one storey up to the eaves even where the roof gives none; corners: a hipped roof over plans this complex.
   farmbuilding:{name:'laut',storey:3.6,wall:STRIP.barn,ground:STRIP.barn,tints:['#e9e7e1','#dedbd2','#d5d2ca'],
     roof:'gable',roofs:[ROOF.dark],low:true,corners:48},
+  // B2031: the countryside and the small towns, where the LoD2 model gives a house its eaves and nothing else is known of it:
+  // a farmhouse of boards, a plastered or brick family house, a shed or a barn, a stone house of two or three storeys.
+  talumaja:{name:'talumaja',storey:2.8,wall:STRIP.battens,ground:STRIP.battens,tints:['#a39482','#b0604a','#d9b86f','#e8e1d0','#8d9a80','#b8a283','#857a6d','#c9b48c'],
+    roof:'steep',roofs:[ROOF.dark,ROOF.red,ROOF.dark],low:true},
+  eramu:{name:'eramu',storey:2.9,wall:STRIP.plaster30,ground:STRIP.plaster30,tints:['#f1ece0','#e6d9bd','#dcdcd4','#ecd3b4','#d5d9cb','#e8dfce','#d9c3a5'],
+    roof:'gable',roofs:[ROOF.dark,ROOF.red,ROOF.dark],low:true},
+  kuur:{name:'kuur',storey:3,wall:STRIP.barn,ground:STRIP.barn,tints:['#a99b88','#8f8374','#b9a88d','#9c6a55','#c9c3b6'],
+    roof:'gable',roofs:[ROOF.dark],low:true,corners:48},
+  kivimaja:{name:'väikelinna kivimaja',storey:3.1,wall:STRIP.plaster30,ground:STRIP.plaster30,tints:['#efe3c4','#e6c9a0','#d8dccd','#f0ebdf','#e2b99a','#cfd6d8'],
+    roof:'gable',roofs:[ROOF.red,ROOF.dark]},
   // B1793: a school, a university or a hospital: long window bands between plain spandrels, a glass main entrance.
   // B1786: a big low shop: blank metal cladding in one storey, a glass front under a wide sign.
   // hall: its entrance is drawn on the biggest piece of a house measured in several; box: the shop box's walls.
@@ -117,9 +127,21 @@ export function classify(facts){
   const type=homeType(facts)
   return known&&flats.has(type)?'':type
 }
+// B2031: a house with measured eaves outside Tallinn, of which nothing more is known. Farms are of boards more often than the
+// houses of a town; which one it is comes from its size, so it is the same in every game.
+// The wall under a village house's roof where the model does not tell it.
+export const wallOf=h=>Math.max(2.4,Math.min(h-1.2,h*.5))
+const outbuildings=/^(garages?|shed|barn|farm_auxiliary|greenhouse|carport|warehouse)$/
+function country({h,eaves,size,floors,length,width,year,material,village}){
+  const dice=Math.round(size*7.3+length*13.7)%10
+  if(floors<=1&&(size>320||length>26&&width>0&&length/width>2.4))return 'kuur' // a long low barn or cowshed
+  if(floors<=2&&h<=11.5&&size<=320)return material==='wood'||material!=='brick'&&dice<(year>=1960?2:village?7:4)?'talumaja':'eramu'
+  return floors<=4&&h<=20&&size<=1400?'kivimaja':''
+}
 function homeType({h,eaves,measured=false,levels=0,roof='',year=0,material='',kind='',labels=['','','',''],area:size,length,width}){
   const [,city,district,quarter]=labels
-  if(kind&&notHomes.test(kind))return ''
+  if(kind&&notHomes.test(kind))return city!=='Tallinn'&&measured&&eaves&&outbuildings.test(kind)&&size>=8?'kuur':''
+  if(measured&&city!=='Tallinn'&&size>=8&&size<60&&h>=2&&h<=(eaves?5.5:4.2))return 'kuur' // B2031
   if(!(size>=25)||!(h>=2.5))return ''
   const wall=eaves||h,floors=levels||Math.max(1,Math.round(wall/2.9))
   const pitched=!!eaves||['gabled','hipped','pitched'].includes(roof),flat=!pitched
@@ -140,6 +162,8 @@ function homeType({h,eaves,measured=false,levels=0,roof='',year=0,material='',ki
   // Small wooden houses: Nõmme, Supilinn, Karlova and their like, or any small house mapped as wood.
   const small=size>=30&&size<=320&&(floors<=2&&h<=10.5||ridge&&h<=12.5)
   if(small&&woodArea&&(!known||year<1990)&&timber)return 'woodhouse'
+  const guess=measured&&/ küla$/.test(city||'')&&h>4.2&&h<=10&&size<=700&&!levels?wallOf(h):0 // a village has next to no flat roofs
+  if(measured&&(eaves||guess)&&city!=='Tallinn')return country({h,eaves:eaves||guess,size,floors:eaves?floors:Math.max(1,Math.round(guess/2.9)),length,width,year,material,village:/ küla$/.test(city||'')||!city})
   if(!flat||ridge)return ''
   // Soviet blocks: long flat-roofed slabs, nine storeys or more, or four to six.
   const soviet=!known||year>=1955&&year<=1992
