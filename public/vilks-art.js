@@ -268,7 +268,16 @@ function tape(o,root){
 
 // ---- The renderer.
 export const ready=()=>!!renderer
+// B2077: a television at home (plugins/home/tv-set.js) has the clips too. It takes the phone's renderer when there is one, else one
+// on a canvas of its own, which goes when the phone opens the app.
+let lent=false
+export function borrow(){
+  if(!renderer){if(!open(document.createElement('canvas')))return null;lent=true}
+  return canvas
+}
+export function giveBack(){if(lent&&renderer){clear();renderer.dispose();renderer.forceContextLoss();renderer=null;lent=false}else if(renderer)clear()}
 export function open(c){
+  if(lent)giveBack()
   if(renderer)return true
   canvas=c
   try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',stencil:false})}catch{return false}

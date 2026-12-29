@@ -68,6 +68,7 @@ export function tick(dt){
 export const canDress=()=>mode==='home'&&home.canDress()
 export const key=k=>mode==='home'&&home.key(k)
 export const view=camera=>mode==='home'&&home.view(camera)
+export function pose(body,id){if(mode==='home')home.pose(body,id)} // B2077
 // B871: in the office, those in their homes (the same room id) are not standing in it.
 export const hidden=q=>mode==='home'?home.hidden(q):!!q.home
 export function exit(){

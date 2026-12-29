@@ -2,11 +2,13 @@
 //
 // An item is {t, r, x, z} and, only when it needs them, a and y:
 //   t its key in items.js, r quarter turns 0–3, a more of it in steps of 15° (0–5), x and z its middle,
+//   s what a neon sign says (B2077; an older release does not read it and shows its TERE),
 //   y how high it hangs on a wall or stands on a table (its lower edge). What stands on the floor or hangs from the ceiling has none.
 // A layout is {wall, floor, tint, items} and, when some items have no place, aside: these are kept and shown to the player.
 import {catalog} from './items.js'
 import {pieces} from '../../furniture-rules.js'
 import {homePieces} from '../../home-pieces.js'
+import {neonText} from './use-rules.js'
 export {catalog}
 export const floors={wood:'Puit',tile:'Plaadid',carpet:'Vaip',concrete:'Betoon'}
 export const HIGH=2.8 // the ceiling (index.js)
@@ -167,11 +169,11 @@ export const canPlace=(item,items,rm=room)=>!whyNot(item,items,rm)
 
 // ---- What is kept and sent. The part every release since B912 can read stands as it always did: wall, floor, tint and in
 // items the first 21 kinds of furniture on the half-metre grid, 60 at most. All else is beside it in more, in short lists:
-// {i: [[t, x, z, r, a, y]…] the other items, a: the same of what is set aside}. An older release reads the first part, writes
+// {i: [[t, x, z, r, a, y, s]…] the other items, a: the same of what is set aside}. An older release reads the first part, writes
 // only that, and does not touch more (the server keeps it in a column of its own), so nothing is lost by going back.
 const first=new Set(['sofa','armchair','bed','table','cafe','dining','glass','low','trestle','side','chair','counter','stove','fridge','tv','lamp','plant','rug','shelf','desk','wardrobe'])
 const plain=o=>first.has(o.t)&&o.y===undefined&&onGrid(o)
-const short=o=>{const v=[o.t,o.x??0,o.z??0,o.r||0,o.a||0];if(o.y!==undefined)v.push(o.y);return v}
+const short=o=>{const v=[o.t,o.x??0,o.z??0,o.r||0,o.a||0];if(o.y!==undefined)v.push(o.y);if(o.s&&o.y!==undefined)v.push(o.s);return v}
 export function wire(layout){
   const items=[],i=[]
   for(const o of layout.items)if(plain(o)&&items.length<maxItems)items.push({t:o.t,r:o.r||0,x:o.x,z:o.z});else i.push(short(o))
@@ -184,13 +186,14 @@ export const posted=layout=>{const v=layout?.items?wire(layout):layout||null;if(
 // One item as it came: {item} when it is sound (its place is not asked here), {odd} when only its name can be made out.
 const named=t=>typeof t==='string'&&/^[a-z][a-z0-9-]{0,23}$/i.test(t),number=(v,most=20)=>Number.isFinite(v)&&Math.abs(v)<most
 function tidy(o){
-  if(Array.isArray(o))o={t:o[0],x:o[1],z:o[2],r:o[3],a:o[4],y:o[5]}
+  if(Array.isArray(o))o={t:o[0],x:o[1],z:o[2],r:o[3],a:o[4],y:o[5],s:o[6]}
   if(!o||typeof o!=='object'||!named(o.t))return {}
   const at=Object.hasOwn(catalog,o.t)?catalog[o.t].at:null,high=at==='wall'||at==='top'
   const sound=at&&[0,1,2,3].includes(o.r??0)&&[0,1,2,3,4,5].includes(o.a??0)&&number(o.x)&&number(o.z)&&(!high||number(o.y,4))
   const item={t:o.t,r:[1,2,3].includes(o.r)?o.r:0,x:number(o.x)?tidyNumber(o.x):0,z:number(o.z)?tidyNumber(o.z):0}
   if([1,2,3,4,5].includes(o.a))item.a=o.a
   if((high||!at)&&number(o.y,4))item.y=tidyNumber(o.y)
+  if(o.t==='neon'&&item.y!==undefined){const said=neonText(o.s);if(said)item.s=said}
   return sound?{item}:{odd:item}
 }
 // What was kept, as it can stand in the room now. An item that has no place any more, or that this release does not know, goes to

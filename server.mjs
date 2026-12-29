@@ -104,6 +104,8 @@ import {lockStore} from './server/homelock.mjs' // B871
 import {haggleField} from './server/msg/haggle.mjs' // B2072
 import {showingField} from './server/msg/showing.mjs' // B2071
 import {doorField,leave as leaveHome} from './server/msg/homelock.mjs' // B871
+import {homeUse} from './server/home-use.mjs' // B2077
+import {homeUseField} from './server/msg/homeuse.mjs'
 import {storyStore} from './server/story.mjs'
 import {story as storyField} from './server/msg/story.mjs'
 import {farm as farmField,farmTick} from './server/msg/farm.mjs'
@@ -739,6 +741,7 @@ const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,conte
   bags:process.env.BAGS==='off'?null:bagKeeper({money,gear}),connOf:p=>conns.get(p)}
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
 w.kilekott=benchTale
+w.homeUse=homeUse(w) // B2077
 // B2008: the codes that tie another device to a player. LINK_LIFE shortens them on a test server only.
 w.links=linkDesk({life:testClock&&+process.env.LINK_LIFE||undefined})
 w.linkFault=e=>quiet.hit('error','link',fault(e),'link')
@@ -758,10 +761,10 @@ setInterval(()=>w.favours.tick(Date.now()),60000).unref()
 setInterval(()=>bagsTick(w,Date.now()),1000).unref()
 function bagsBack(){try{for(const b of bagRecover(money,Date.now()))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','bag-recover',fault(e),'bag-recover')}}
 setTimeout(bagsBack,0);setInterval(bagsBack,300000).unref()
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...standupField,...rapField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...autod,...piecesField,...deskField,...jasper,...kilekott,...estateField,...doorField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...people,...favours,...fishing,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...daam,...kevadtuli,...santa,...standupField,...rapField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...autod,...piecesField,...deskField,...jasper,...kilekott,...estateField,...doorField,...homeUseField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...people,...favours,...fishing,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...pokerField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','santa','standup','rap','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','invest','autod','pieces','desk','jasper','kilekott','estate','door','showing','haggle','sniper','farm','voice','cars','people','favour','fish','story','progress','bug','rides','poker','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','santa','standup','rap','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','invest','autod','pieces','desk','jasper','kilekott','estate','door','homeuse','showing','haggle','sniper','farm','voice','cars','people','favour','fish','story','progress','bug','rides','poker','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}

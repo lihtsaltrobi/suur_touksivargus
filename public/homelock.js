@@ -5,7 +5,8 @@ import {isLocked,korter,validHome,titleOf,tagKind} from './homelock-rules.js'
 import {enter,exit,deeds} from './rooms.js'
 import {toast} from './hud.js'
 import {progress} from './progress.js'
-import {onSetup,onUi,testApi,p,w,net,plugins} from './game.js'
+import {arcadeMachine} from './office-desk.js'
+import {onSetup,onUi,testApi,G,p,w,net,plugins,phoneApp} from './game.js'
 
 let locks={},got=null,asked=0,here=null,visiting=null,korterOpen=false
 // Others that read the same {door} answers (burglary.js).
@@ -70,7 +71,9 @@ function receive(m){
   if(m.guest)toast((m.guest.name||'Keegi')+' tuli sulle külla')
   if(m.error)toast(m.error)
 }
+// B2077: a body that sits or lies stays at that height; wish: how strongly the player wants to walk.
+const held=y=>{p.y=y;p.moving=false;G.vy=0;G.grounded=true},wish=()=>Math.hypot(G.goX||0,G.goZ||0)
 // The home room (plugins/home) reaches these through w, so that file still loads in node.
-onSetup(()=>{net.onDoor=receive;w.homelock={locked,setLock,entered,left,homeTag}})
+onSetup(()=>{net.onDoor=receive;w.homelock={locked,setLock,entered,left,homeTag,arcade:arcadeMachine,held,wish,vilks:()=>phoneApp?.open&&phoneApp.app==='vilks'}})
 onUi(61,load)
 testApi({homelock:{get locks(){return {...locks}},locked,setLock,entered,hostsOf,visit,get here(){return here},get guest(){return visiting},receive}})

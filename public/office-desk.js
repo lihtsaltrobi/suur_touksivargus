@@ -18,6 +18,8 @@ import {desks} from './desk-rules.js'
 import {spot} from './venues.js'
 
 let work,retro,rating
+// B2077: the same game on a machine at home (plugins/home/use.js).
+export const arcadeMachine={open:()=>retro?.open(),close:()=>retro?.close(),get on(){return !!retro?.on}}
 onSetup(()=>{
   retro=arcade({release:releaseMouse,score})
   rating=skoorike({ui,toast,sound,name:()=>w.p.name||''}) // B1589: a made-up 2005 rating site

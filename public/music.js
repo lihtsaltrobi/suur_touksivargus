@@ -210,6 +210,8 @@ export function render(ctx,style,seconds,out=ctx.destination){
   for(let n=0;n*s<seconds;n++)play(o,style,Math.floor(n/16),n%16,n*s+.05)
 }
 
+export {makeBus,play as playStep} // B2077: a record player at home (plugins/home/sounds.js)
+
 // Live player: a 25 ms timer schedules every sixteenth that starts in the next 0.1 s of audio time.
 const browser=typeof window!=='undefined'
 const state={style:'off',bar:0,step:0,at:0,tick:0,skipped:0,volume:100,feel:0,playing:'',layers:3,bars:0,turns:0}

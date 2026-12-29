@@ -1202,6 +1202,54 @@ def mondaypicture():
     for x, y in ((.30, .90), (.36, .93), (.33, .86), (-.02, .30)): g.flat('coffee', [(u, v, z + .006) for u, v in round_(7, .012, x, y)], (0, 0, 1))
     return g
 
+# --------------------------------------------------------------------------------------------------------------- games (B2077)
+@piece('games', hangs=True, wood=0x5a3420, inner=0x7a4a2b, ring=0x16181e, black=0x23262e, cream=0xf0e3c2, red=0xc9382f, green=0x2f7a48, wire=0xc9d0d6, chalk=0xf4efe2, slate=0x2c3a35)
+def dartboard():
+    """A dartboard .26 in radius, its middle at .45, in a wooden box with a slate on either side."""
+    g = kit.Piece(); g.box('wood', 0, .45, -.03, .92, .90, .04, .010); g.box('inner', 0, .45, -.005, .60, .84, .02, .006)
+    for s in S:
+        g.box('slate', s * .375, .45, -.004, .125, .80, .02, .004)
+        for i in range(6): g.sheet('chalk', s * .375 - .012 * (i % 3), .78 - i * .11, .0075, .05 + .012 * (i % 2), .010)
+    disc(g, 'ring', 0, .45, .002, .285, .02, 24); z = .024; R = .26; q = PI / 10
+    rows = ((.0935, .582, 0), (.582, .629, 1), (.629, .953, 0), (.953, 1, 1))
+    for i in range(20):
+        for a, b, k in rows:
+            c = (('red', 'green') if k else ('black', 'cream'))[i % 2]; t = [PI / 2 - (i - .5 + j / 2) * q for j in range(3)]
+            for u, v in zip(t, t[1:]): g.flat(c, [(R * r * cos(w), .45 + R * r * sin(w), z) for r, w in ((a, u), (b, u), (b, v), (a, v))], (0, 0, 1))
+        w = PI / 2 - (i - .5) * q; g.rod('wire', (.024 * cos(w), .45 + .024 * sin(w), z + .001), (R * cos(w), .45 + R * sin(w), z + .001), .0010, 3)
+    g.flat('green', [(R * .0935 * cos(k * q), .45 + R * .0935 * sin(k * q), z + .0005) for k in range(20)], (0, 0, 1)); g.flat('red', [(R * .0374 * cos(k * q), .45 + R * .0374 * sin(k * q), z + .001) for k in range(20)], (0, 0, 1))
+    g.box('wood', 0, .05, .03, .50, .025, .08, .006)
+    for i in range(3): x = -.12 + i * .12; g.rod('wire', (x, .055, .035), (x, .115, .035), .004, 5); poly(g, 'red', [(x - .018, .10), (x + .018, .10), (x + .018, .145), (x - .018, .145)], .036)
+    return g
+@piece('games', shiny={'top': 'glaze', 'brass': 'steel', 'bottle': 'glaze', 'bottle2': 'glaze', 'bottle3': 'glaze', 'glass': 'glass'}, body=0x4a2a1c, panel=0x6d4329, top=0x2b2320, brass=0xd9a441, dark=0x1c2029, bottle=0x2f5d3a, bottle2=0xb5622a, bottle3=0x3f729b, cap=0xe9dcc6, glass=0xcfe6ea, tap=0xb4bfc7)
+def barcounter():
+    """A bar 1.8 x .62, 1.1 high: a foot rail before it, a tap and bottles on it."""
+    g = kit.Piece(); g.box('dark', 0, .05, -.03, 1.62, .10, .40, .006); g.box('body', 0, .56, -.03, 1.70, .94, .46, .012); g.box('top', 0, 1.055, 0, 1.80, .05, .62, .016)
+    for i in range(4): x = -.63 + i * .42; g.box('panel', x, .56, .205, .36, .74, .025, .008); g.box('body', x, .56, .220, .24, .60, .012, .005)
+    g.rod('brass', (-.82, .17, .27), (.82, .17, .27), .017, 8, True)
+    for x in (-.70, 0, .70): g.rod('brass', (x, .17, .20), (x, .17, .27), .011, 6)
+    with g.at(.52, 1.08, -.08):
+        g.turned('tap', [(0, .055), (.015, .05), (.02, .028), (.26, .026), (.28, .034), (.32, .02)], 12, top='tap'); g.rod('tap', (0, .22, 0), (0, .24, .12), .012, 6); g.rod('tap', (0, .24, .12), (0, .19, .125), .011, 6, True); g.rod('dark', (0, .30, .01), (0, .40, .035), .014, 6, True)
+    for i, (x, a, h) in enumerate(((-.74, 'bottle', .28), (-.64, 'bottle2', .24), (-.55, 'bottle3', .30), (-.46, 'bottle', .25))):
+        with g.at(x, 1.08, -.14 + (i % 2) * .06): g.turned(a, [(0, .036), (h * .60, .036), (h * .76, .014), (h, .014)], 10); g.turned('cap', [(h, .017), (h + .02, .016)], 8, top='cap')
+    for x, z in ((-.12, .05), (.02, -.02), (.16, .06)):
+        with g.at(x, 1.08, z): g.turned('glass', [(0, .030), (.12, .038)], 12, bottom='glass')
+    return g
+@piece('games', hangs=True, wood=0x6d4329, back=0x8a5636, felt=0x24506a, brass=0xd9a441)
+def trophyshelf():
+    """An empty shelf for cups, 1.5 x 1.0: three boards; the cups come from what its owner has done."""
+    g = kit.Piece(); g.box('back', 0, .50, -.10, 1.44, .96, .02, .004)
+    for s in S: g.box('wood', s * .735, .50, 0, .03, 1.0, .22, .008)
+    for y in (.015, .345, .675): g.box('wood', 0, y, 0, 1.44, .03, .22, .006); g.sheet('felt', 0, y + .0155, .0, 1.42, .19, 't')
+    g.box('wood', 0, .985, 0, 1.44, .03, .22, .006)
+    for y in (.015, .345, .675): g.sheet('brass', 0, y, .1112, 1.40, .008)
+    return g
+@piece('games', hangs=True, shiny={'screen': 'plastic'}, frame=0x16181e, screen=0x10161f, stand=0x2b2f38, light=0xd9402f)
+def bigtv():
+    """A television 1.9 wide for the wall."""
+    g = kit.Piece(); g.box('stand', 0, .55, -.035, .50, .40, .03, .004); g.box('frame', 0, .55, 0, 1.90, 1.10, .045, .010); g.sheet('screen', 0, .56, .0235, 1.84, 1.035); g.sheet('light', .88, .02, .0238, .012, .006)
+    return g
+
 # ------------------------------------------------------------------------------------------------------------------ out
 def main():
     o = carkit.options(); root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public')

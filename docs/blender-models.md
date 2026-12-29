@@ -159,7 +159,7 @@ How an arm meets the trunk (B1962, `public/shoulders.js`): the arm's joint stand
 * **What one bumps into is not in the piece**: a room keeps its colliders with `w.wall(x, z, w, d, h, null)`, which draws nothing. The test holds the colliders of every room as a hash; change it only when a room is meant to change.
 * **Loading**: the file is fetched when the first room is opened, not at the start of the game. The room stands at once and gets its furniture when the file is there. If it cannot be had, a plain box of each piece's size stands in.
 
-**Things for one's own home** (B2075): `tools/blender/home_items.py`, with the same tools and frame, makes the second collection, in packs by room (`public/models/home-<pack>.glb`, ten of them, 50 to 290 kB each), and writes the table of sizes and colours itself (`public/home-pieces.js`):
+**Things for one's own home** (B2075): `tools/blender/home_items.py`, with the same tools and frame, makes the second collection, in packs by room (`public/models/home-<pack>.glb`, eleven of them, 50 to 290 kB each), and writes the table of sizes and colours itself (`public/home-pieces.js`):
 
     blender -b --factory-startup --python-exit-code 1 --python tools/blender/home_items.py -- --write
     blender -b ... home_items.py -- --only samovar,moose --sheet .debug/look.png      a picture, nothing written

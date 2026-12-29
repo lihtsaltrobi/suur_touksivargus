@@ -107,4 +107,8 @@ export const homePieces={
   potatopicture:{pack:'pictures',v:'99f10238',size:[0.95,1.1,0.08],colours:{gold:0xe0ae3a,ground:0x2a201c,gold2:0xc9922a,table:0x5a3420,cloth:0x7a2430,potato:0xc99a5a,potato2:0xe0b878,eye:0x7a5432,plate:0xe6b23a,ink:0x3a2a22},shiny:{gold:'steel',gold2:'steel'}},
   catpicture:{pack:'pictures',v:'100c179e',size:[0.8,1,0.06],colours:{frame:0x5a3420,ground:0x3f5f6a,inner:0xd9b45a,coat:0x24305a,light:0xf4efe2,gold:0xf2c14a,nose:0xd9707a,eye:0x9ad06a,fur:0x8f8a86,ear:0xe79ab0,pupil:0x16181e,hat:0x1c2340}},
   mondaypicture:{pack:'pictures',v:'e341ad9d',size:[1.1,1.1,0.05],colours:{frame:0xfffaf0,ground:0xf4efe2,grey:0x8f9aa4,blue:0x3560c9,red:0xe0432e,yellow:0xf2c14a,grey2:0x5a6272,black:0x1c2029,coffee:0x7a4a2b}},
+  dartboard:{pack:'games',v:'a9aa20b5',size:[0.92,0.9,0.12],colours:{wood:0x5a3420,inner:0x7a4a2b,slate:0x2c3a35,chalk:0xf4efe2,ring:0x16181e,black:0x23262e,red:0xc9382f,wire:0xc9d0d6,cream:0xf0e3c2,green:0x2f7a48}},
+  barcounter:{pack:'games',v:'30a4c0d8',size:[1.8,1.49,0.62],colours:{dark:0x1c2029,body:0x4a2a1c,top:0x2b2320,panel:0x6d4329,brass:0xd9a441,tap:0xb4bfc7,bottle:0x2f5d3a,cap:0xe9dcc6,bottle2:0xb5622a,bottle3:0x3f729b,glass:0xcfe6ea},shiny:{top:'glaze',brass:'steel',bottle:'glaze',bottle2:'glaze',bottle3:'glaze',glass:'glass'}},
+  trophyshelf:{pack:'games',v:'f6dd10d1',size:[1.5,1,0.23],colours:{back:0x8a5636,wood:0x6d4329,felt:0x24506a,brass:0xd9a441}},
+  bigtv:{pack:'games',v:'fdef935c',size:[1.9,1.1,0.08],colours:{stand:0x2b2f38,frame:0x16181e,screen:0x10161f,light:0xd9402f},shiny:{screen:'plastic'}},
 }

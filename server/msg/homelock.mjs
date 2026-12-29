@@ -43,6 +43,7 @@ export function leave(w,p){
   if(!h)return
   inside.delete(p)
   p.home=p.open=undefined
+  w.homeUse?.left(p,h.tag) // B2077: nobody sits on there
   if(!h.guestOf)sendOut(w,h.tag,'left',p)
 }
 // The snapshot's room (position.mjs): out of the home rooms is out of the home, after a visitor's few seconds of grace
@@ -55,6 +56,7 @@ export function moved(w,p,room,now){
 // Only the one who owns the home comes here (the stores ask), and a visitor's page can save nothing into it.
 export function homeChanged(w,p,id,layout){
   const tag=tagOf(p.uid,id,p.flat)
+  w.homeUse?.changed(tag,layout) // B2077
   for(const [t,q] of w.peers){
     if(q===p)continue
     const h=inside.get(q)
