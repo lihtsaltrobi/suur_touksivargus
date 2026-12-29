@@ -371,6 +371,11 @@ export const rows=[
    drive:{speed:40.3,mass:750,power:52,pull:.54,drive:'rear',grip:.99},
    hull:{size:[1.62,2.75],high:1.535},wheels:[.668,-.933,.933,.57],top:[.96,-.9,-.2,1.05,1.24],lamps:{front:[.56,.71,-1.27],rear:[.6,.78,1.31]},door:{half:.775,hinge:-.62,length:1.08,sill:.34,waist:.97,top:1.4,inset:.2},
    voice:['i4'],lives:['centre','suburb'],many:1,rare:true,paints:[0x16181c,0xf1f1ec,0xb3262b,0xc3c9cf,0xe3b62a]},
+  {type:'Kuppel',make:'Miniatuur Kuppel',body:'hatch',doors:2,price:3900,line:'Väike auto, suur suhtumine.',
+   drive:{speed:56.4,mass:1065,power:88,pull:.9,drive:'front',grip:1.03},
+   hull:{size:[1.74,3.78],high:1.407},wheels:[.725,-1.234,1.234,.61],top:[.93,-.83,-.27,1.45,1.7],lamps:{front:[.585,.7,-1.8],rear:[.69,.73,1.72]},door:{half:.825,hinge:-.7,length:1.15,sill:.36,waist:.91,top:1.26,inset:.2},
+   seats:{seats:[[.38,-.05],[-.34,.72],[.34,.72]]},
+   voice:['i4'],lives:['centre','suburb','rich'],many:2,paints:[0xb3262b,0x2f4a3c,0x16181c,0xf1f1ec,0xc3c9cf]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
