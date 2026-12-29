@@ -20,7 +20,7 @@ test('cars, SUVs, estates and vans seat three passengers, the sports car, motorb
 test('B2188: the people carrier seats seven with the driver, in three rows; the other cars as they did',()=>{
   assert.equal(capacity('Turist'),6);assert.equal(mostSeats,6);assert.ok(seatOf({seat:{with:4,at:6}}))
   assert.equal(new Set(layouts.Turist.seats.map(s=>Math.round(s[1]*2))).size,3)
-  for(const type in layouts)if(!layouts[type].craft&&type!=='Turist')assert.ok(capacity(type)<=4,type)
+  for(const type in layouts)if(!layouts[type].craft&&type!=='Turist')assert.ok(capacity(type)<=(type==='Kolija'||type==='Maaristleja'?5:4),type) // B2132: the van and the big off-roader
   const full=[1,2,3,4,5].map(at=>({id:at+1,seat:{with:1,at}}));assert.equal(choose(full,9,1,'Turist'),6)
   assert.equal(choose([...full,{id:8,seat:{with:1,at:6}}],9,1,'Turist'),0)
 })

@@ -35,14 +35,14 @@ test('a standing car has the outline of the one that drives, in far fewer triang
   }
 })
 test('a car park is one mesh a style, and a car that has been taken is not drawn',()=>{
-  const g=new T.Group(),list=standing(g,lot(60)),m=new T.Matrix4()
+  const n60=Math.max(60,styles.length),g=new T.Group(),list=standing(g,lot(n60)),m=new T.Matrix4()
   assert.equal(g.children.length,styles.length)
-  assert.equal(g.children.reduce((n,o)=>n+o.count,0),60)
+  assert.equal(g.children.reduce((n,o)=>n+o.count,0),n60)
   const q=list[7];q.mesh.getMatrixAt(q.i,m);assert.ok(Math.abs(m.elements[12]-21)<1e-5&&m.determinant()>.99)
   show(q,false);q.mesh.getMatrixAt(q.i,m);assert.equal(m.determinant(),0)
   show(q);q.mesh.getMatrixAt(q.i,m);assert.ok(m.determinant()>.99)
   const t={props:[]};park(t,list)
-  assert.equal(new Set(t.standing.map(q=>q.id)).size,60);assert.equal(t.props.length,60)
+  assert.equal(new Set(t.standing.map(q=>q.id)).size,n60);assert.equal(t.props.length,n60)
   for(const q of t.standing)assert.ok(q.slab.h>2&&q.slab.h<3)
 })
 test('a standing car gets its wheels near the player, becomes real beside him and stays away once somebody has taken it',()=>{
