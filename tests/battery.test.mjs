@@ -37,3 +37,11 @@ test('the server keeps a valid scooter charge and refuses a bad one',()=>{
   for(const charge of [-.1,1.5,'full',NaN])assert.equal(validState('city',ride({charge})),false)
   assert.equal(validState('city',ride({parked:'now'})),false)
 })
+
+test('B2131: an electric car has a battery too, a larger one, and the others have none',async()=>{
+  const {hasBattery,isCar,CAR_RANGE}=await import('../public/battery-rules.js'),{cars}=await import('../public/car-types.js')
+  for(const c of cars)assert.equal(hasBattery(c.type),!!c.drive.motor,c.type)
+  assert.ok(isCar('Tossutay')&&!isCar('Bolt')&&!isCar('Laada'))
+  assert.equal(drain(1,CAR_RANGE/2,'Leht'),.5);assert.equal(drain(1,6000,'Bolt'),.5)
+  const now=1e12;assert.ok(charged({id:'a',type:'Leht',charge:0,parked:now-10*60000},now)>charged({id:'a',type:'Bolt',charge:0,parked:now-10*60000},now)*3)
+})

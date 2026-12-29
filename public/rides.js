@@ -67,7 +67,7 @@ import {walk,doorOut} from './buswalk.js'
 import {sharedList,tileList,around as nearList,above} from './shared-list.js' // B1732
 import {onDismount,getOut} from './dismount.js'
 import {exitSpot} from './exit-rules.js'
-import {charged,drain,power,label,LOW} from './battery-rules.js'
+import {charged,drain,power,label,LOW,isCar,hasBattery} from './battery-rules.js'
 import {body} from './car-bodies.js'
 import {riderHurt} from './crash-rules.js'
 import {isTrain} from './trainride-rules.js'
@@ -441,10 +441,11 @@ export function steal(car){
 let nextReport=0,seenHit=0 // B1148: the physics hit last turned into a dent
 // B1028: the scooter's battery runs down with the distance ridden; empty, it only crawls.
 function use(metres){
+  const car=isCar(p.ride);p.charge??=charged({id:G.rideId},0) // B2131: one out of the traffic or the shop comes with what it has
   const before=p.charge
-  p.charge=drain(before,metres);p.power=power(p.charge)
-  if(before>LOW&&p.charge<=LOW)toast('Tõuksi aku on tühjenemas · '+label(p.charge))
-  if(before>0&&p.charge<=0)toast('Tõuksi aku on tühi · tõuka jalaga või jäta laadima')
+  p.charge=drain(before,metres,p.ride);p.power=power(p.charge)
+  if(before>LOW&&p.charge<=LOW)toast((car?'Auto':'Tõuksi')+' aku on tühjenemas · '+label(p.charge))
+  if(before>0&&p.charge<=0)toast(car?'Auto aku on tühi · sõidab vaevu. Jäta seisma, siis laeb':'Tõuksi aku on tühi · tõuka jalaga või jäta laadima')
 }
 // B1146: the road is as wet as the shared weather has made it. The driver is told once when it gets slippery.
 let wet=0,wetAt=-9,warned=false
@@ -577,7 +578,7 @@ export function ride(dt,forward,steer,brake){
   cruiseAfter(dt,impact,p.a-heading)
   G.rough=w.game||air?0:rumble(made||(road?'asphalt':'grass'),p.speed) // B1128: ride-camera.js trembles the view with it
   if(!w.game&&!air&&(onSteps(p.x,p.z,p.y,!!town.current(p.x,p.z)?.grid)||onStepsBelow(p.x,p.z,p.y)||viruStep(p.x,p.z,p.y)!==null))G.rough=.055*Math.min(1,Math.abs(p.speed)/5) // B2001: harder on a stair
-  if(typeof p.charge==='number')use(Math.hypot(p.x-oldX,p.z-oldZ))
+  if(!w.game&&hasBattery(p.ride)||typeof p.charge==='number')use(Math.hypot(p.x-oldX,p.z-oldZ))
   sound.thud(impact)
   const pump=!w.game&&impact>=ramSpeed&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)
   if(pump)return fuelBlast(pump,net.id)
@@ -679,11 +680,11 @@ onPrompt(180,()=>{
     net.change({['ride:'+v.id]:{...v,wear:0,tyres:0,glass:undefined,lamps:undefined}},()=>{stats.money-=cost}) // B1149: new glass and lamps too
   })
   // B909: made-up makes (parody-names.js), Bolt stays Bolt.
-  if(v)return ask('E',v.taxi?'Drive '+cabName(true,v.color)+' · L for fares':v.police?'Drive police car':v.mupo?'Drive MUPO car':(isBoss(v)?'Võta ülemuse auto':vehicles[v.type].label)+(rareName(v.id)||cars[v.type]?' · '+(rareName(v.id)||cars[v.type]):'')+(v.type==='Bolt'?' · '+label(charged(v,net.now())):''),()=>{
+  if(v)return ask('E',v.taxi?'Drive '+cabName(true,v.color)+' · L for fares':v.police?'Drive police car':v.mupo?'Drive MUPO car':(isBoss(v)?'Võta ülemuse auto':vehicles[v.type].label)+(rareName(v.id)||cars[v.type]?' · '+(rareName(v.id)||cars[v.type]):'')+(hasBattery(v.type)?' · '+label(charged(v,net.now())):''),()=>{
     net.change({['ride:'+v.id]:{...v,slid:undefined,fell:undefined,owner:net.id}},()=>{
       trip=v.type==='Bolt'?carefulTrip():null
       p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,crush:v.crush,glass:v.glass||0,lamps:v.lamps||0,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi,patrol:!!v.police,mupo:v.mupo||undefined})
-      if(v.type==='Bolt'){p.charge=charged(v,net.now());p.power=power(p.charge)}
+      if(hasBattery(v.type)){p.charge=charged(v,net.now());p.power=power(p.charge)}
     },()=>toast('Keegi jõudis ette'))
   })
 })
