@@ -232,6 +232,7 @@ export function* stationing(t,r,piece){
           return m?level(o,...m):[e,f].some(v=>beside(o.w.line,...v)?.d<BODY&&level(o,...v)&&Math.abs(terrain(t,...v)-y)<RIBBON.level)
         }))p.cut='path'
       }
+      q.past=p.cut // the same of the piece before
     }
   }
   for(const p of out)if(p)for(const q of p.sides){

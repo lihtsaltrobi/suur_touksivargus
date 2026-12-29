@@ -90,6 +90,12 @@ test('no railing stands across a path: not where a footbridge ends on one, nor w
   // A viaduct has its railing over the path that runs under it, and beside a pavement of its own.
   const v=straight(15,15);v.ways.push({line:[[600,-40],[600,40]],width:2});finish(roadDecks(v));assert.equal(v.railings.length,built(15,15).railings.length)
 })
+test('a parapet that a path goes through has its two ends closed',()=>{
+  const way={line:[[560,0],[620,0]],width:6,bridge:true},t=flat([way,{line:[[590,-20],[590,20]],width:2}]);waterBridges(t)
+  const {position:p,normal:n}=t.g.children[0].geometry.attributes,ends=new Set()
+  for(let i=0;i<p.count;i++)if(Math.abs(n.getX(i))>.9&&p.getX(i)>570&&p.getX(i)<610&&Math.abs(p.getY(i)-(8-datum+.9))<.2)ends.add(p.getX(i).toFixed(1)+' '+Math.sign(n.getX(i)))
+  const open=[...ends].map(e=>e.split(' ').map(Number)).sort((a,b)=>a[0]-b[0]);assert.ok(open.some(([x,s])=>x<590&&s>0)&&open.some(([x,s])=>x>590&&s<0),JSON.stringify(open))
+})
 test('a rail bridge has its edge walls, in pieces short enough to be found by their middles',()=>{
   const line=[[540,0,15],[660,0,15]],t=flat([],[{kind:'rail',id:'b',width:10,line,bridge:[[570,0],[630,0]]}]);railBridges(t,solid)
   const y=t.solids[0].h;assert.ok(t.railings.length>=14&&t.railings.every(b=>b.d<=8.01))

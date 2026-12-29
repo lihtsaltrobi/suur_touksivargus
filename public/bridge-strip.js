@@ -125,7 +125,7 @@ export function strips(t,ground){
         if(kind==='parapet'){
           bar(0,.28,-TOP,.9,'edge');fine=true;bar(.1,.17,1.13,1.2,'steel');posts(.135,.9,.24,.05,'steel');fine=false
           // Its two ends, closed where the railing does not go on.
-          for(const [p,dir] of [[a,-1],[b,1]])if(p.sides[k].open){const n=[p.ux*dir,0,p.uz*dir];quad(at(p,e(p),Y(p,-TOP)),at(p,i(p,.28),Y(p,-TOP)),at(p,i(p,.28),Y(p,.9)),at(p,e(p),Y(p,.9)),n,n,'edge')}
+          for(const [p,dir] of [[a,-1],[b,1]])if(p.sides[k].open||(dir<0?p.sides[k].past:p.sides[k].cut)){const n=[p.ux*dir,0,p.uz*dir];quad(at(p,e(p),Y(p,-TOP)),at(p,i(p,.28),Y(p,-TOP)),at(p,i(p,.28),Y(p,.9)),at(p,e(p),Y(p,.9)),n,n,'edge')}
         }else{
           const tint=kind;fine=true
           bar(.08,.15,.96,1.03,tint);if(kind!=='wood')bar(.1,.14,.53,.57,tint);posts(.115,-TOP,1.08,.08,tint);fine=false
