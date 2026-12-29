@@ -5,7 +5,7 @@ import {heavy} from './trucks-rules.js'
 // neighbours move. Pool only numeric snapshots so an unloaded tile can go.
 // B2094: who stands talking on the road now (talk.js, road-art.js rec.still), and the prams, which reach a good metre ahead of who
 // pushes them (daypart.js): records kept from frame to frame. talkNear: whether one of the first is within ALONE m of x,z.
-const talks=[],prams=[],PRAM=1.05,ALONE=80
+const talks=[],prams=[],steps=[],PRAM=1.05,STEP=1.6,PASS=1.6,ALONE=80 // B2136: PASS: m before its bumper within which a car goes on
 let talking=0
 export function talkNear(x,z){
   for(let i=0;i<talking;i++)if(Math.abs(talks[i].x-x)<ALONE&&Math.abs(talks[i].z-z)<ALONE)return true
@@ -14,7 +14,7 @@ export function talkNear(x,z){
 export function trafficObstacles(out,pool,players,tiles){
   out.length=0;frame++
   for(const p of players)out.push(p)
-  let n=0,m=0
+  let n=0,m=0,s=0
   talking=0
   for(const t of tiles){
     // B1674: nobody meets who is off the map (road-art.js puts them far away below the ground): over half of them all.
@@ -26,14 +26,22 @@ export function trafficObstacles(out,pool,players,tiles){
         const a=w.actor.rotation.y,o=prams[m++]??={x:.5,y:.5,z:.5,pram:true}
         o.x=q.x-Math.sin(a)*PRAM;o.y=q.y;o.z=q.z-Math.cos(a)*PRAM;out.push(o)
       }
+      // B2136: where one who goes over the road, or wants to, will be in a moment (step-out-rules.js): the cars stop for it there.
+      if(w.asks&&w.still==null){
+        const a=w.actor.rotation.y,o=steps[s++]??={x:.5,y:.5,z:.5,stop:4.2,zebra:true,pram:true,step:true}
+        o.x=q.x-Math.sin(a)*STEP;o.y=q.y;o.z=q.z-Math.cos(a)*STEP;out.push(o)
+      }
       if(w.still!=null&&w.onRoad(q.x,q.z)){const o=talks[talking++]??={x:.5,z:.5};o.x=q.x;o.z=q.z}
     }
     for(let i=0;i<t.cars.length;i++)if(!t.cars[i].stolen&&!t.cars[i].off){
-      const {actor,type,crash,speed,queued,mv}=t.cars[i],{x,y,z}=actor.position
-      const car=pool[n++]??={ride:true,flow:true,x:.5,y:.5,z:.5,a:.5,v:.5,queued:false,tx:undefined,tz:undefined,hard:undefined,half:undefined,seat:-1}
+      const {actor,type,crash,speed,queued,stuckFor,bend,halt,hold,mv}=t.cars[i],{x,y,z}=actor.position
+      const car=pool[n++]??={ride:true,flow:true,x:.5,y:.5,z:.5,a:.5,v:.5,queued:false,rests:false,bend:null,tx:undefined,tz:undefined,hard:undefined,half:undefined,seat:-1}
       car.x=x;car.y=y;car.z=z;car.a=actor.rotation.y
       car.seat=t.cars[i].seat??-1 // B1982: whose this is: a car that looks a picture or two later has moved on from here itself
-      car.v=speed||0;car.queued=!!queued // B1192: its speed for the car behind (jams-rules.js follow), and whether it waits in a queue
+      car.v=speed||0;car.bend=bend||null
+      // B2136: whoever stands behind something is in a queue too, whatever its head waits for: nobody goes round that, only the first
+      // behind what stands there for good (a van that delivers, a wreck, a player).
+      car.queued=!!queued||stuckFor>0;car.rests=!!halt||hold>0 // B1192: its speed for the car behind (jams-rules.js follow), and whether it waits in a queue
       // B1191: where a car blinking to change lanes goes (overtake-rules.js scanLane), so no two go for one gap.
       if(mv?.sig){const d=mv.to-mv.shift,a=actor.rotation.y;car.tx=x+Math.cos(a)*d;car.tz=z-Math.sin(a)*d}else if(car.tx!==undefined)car.tx=car.tz=undefined
       // B1193: a wreck (accident.js) is no flow of traffic: nobody pushes past it or sidesteps it as oncoming.
@@ -108,21 +116,123 @@ export function zebraHolds(near){for(let i=0;i<near.length;i++)if(near[i].zebra)
 // B1192: a stop line at a red light (jams.js) has `stop`: a car whose middle is closer to it than that goes on.
 // B2094: a van or a lorry is broader than a car, so somebody 1.6 m beside its middle is in its way.
 // ahead.p is whatever the last call found nearest, for the car's following speed and whether it queues.
+// B2136: a car looks along the way it will drive (bend: its lane some metres on, numbers only, kept by road-art.js), not straight
+// ahead: one that turned saw the others of the street it left, and nobody in the street it turned into. A vehicle that
+// stands or goes across that way reaches into it with its length, not with its middle alone. Of two that are in each other's way
+// the one nearer to the place goes first; both reckon it alike, so they do not wait for each other.
+// pushing 2: one that has stood for long goes on past crossing and oncoming traffic whatever is in its way.
 export const ahead={p:null}
-export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1){
-  const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
+const FACING=-.85 // the cosine under which two cars meet head on and make room (sidestep); those whose ways cross let one another by
+// INNER: in a bend its body goes nearer to who stands inside it than the line of its middle.
+const OWN=.99,WIDE=1,INNER=.25,PUSHED=.5,LEAST=.25
+// The way of a car on along its path (traffic.js), its lane at x, z going a; off: metres it keeps to the right of it.
+const LOOKS=[5,10],STRAIGHT=.35
+export function wayOn(bend,path,speed,lane,off){
+  bend.on=false
+  const u=path.phase,q=path.peek(u+LOOKS[1]/speed)
+  if(q.gone)return
+  const x=q.x-lane.x,z=q.z-lane.z
+  if(Math.abs(x*Math.cos(lane.a)-z*Math.sin(lane.a))<STRAIGHT)return
+  const m=path.peek(u+LOOKS[0]/speed)
+  bend.x1=m.x-Math.cos(m.heading)*off;bend.z1=m.z+Math.sin(m.heading)*off
+  bend.x2=q.x-Math.cos(q.heading)*off;bend.z2=q.z+Math.sin(q.heading)*off;bend.on=true
+}
+// How far a body (x, z, a its yaw, half its length, w its half width) lies ahead along a way, to its near side: from ox, oz going dx, dz and by the
+// bend's two places; Infinity when it is not on it. side: how far beside the way still counts, on top of what it reaches.
+function along(ox,oz,dx,dz,bend,x,z,a,half,w,side){
+  const fx=-Math.sin(a),fz=-Math.cos(a);let run=0
+  for(let k=0;;k++){
+    let left=Infinity,ux=dx,uz=dz
+    if(bend?.on&&k<2){
+      const tx=(k?bend.x2:bend.x1)-ox,tz=(k?bend.z2:bend.z1)-oz;left=Math.sqrt(tx*tx+tz*tz)
+      if(left>LEAST){ux=tx/left;uz=tz/left}
+    }
+    const rx=x-ox,rz=z-oz,on=rx*ux+rz*uz,cos=Math.abs(ux*fx+uz*fz),sin=Math.abs(ux*fz-uz*fx),near=on-half*cos-w*sin
+    if((k?on+half*cos+w*sin>0:on>0)&&near<left&&Math.abs(rx*uz-rz*ux)<=side+half*sin+w*cos)return run+near
+    if(left===Infinity)return Infinity
+    run+=left;ox+=ux*left;oz+=uz*left;dx=ux;dz=uz
+  }
+}
+// Two ways that cross within SIGHT m of both: Infinity where they do not, where I am there first or where the other is long gone; else the metres left to
+// the place where I let it by. Only one that moves is let by, so nobody waits for one that waits.
+const GOING=.8,SIGHT=14,crossed={mine:.5,his:.5,sin:.5}
+function meets(ox,oz,dx,dz,bend,px,pz,fx,fz,his){
+  let run=0
+  for(let k=0;k<3;k++){
+    let left=SIGHT-run,ux=dx,uz=dz
+    const more=bend?.on&&k<2
+    if(more){
+      const tx=(k?bend.x2:bend.x1)-ox,tz=(k?bend.z2:bend.z1)-oz;left=Math.sqrt(tx*tx+tz*tz)
+      if(left>LEAST){ux=tx/left;uz=tz/left}
+    }
+    let sx=px,sz=pz,went=0,gx=fx,gz=fz
+    for(let n=0;n<3;n++){
+      let far=SIGHT-went,vx=gx,vz=gz
+      const on=his?.on&&n<2
+      if(on){
+        const tx=(n?his.x2:his.x1)-sx,tz=(n?his.z2:his.z1)-sz;far=Math.sqrt(tx*tx+tz*tz)
+        if(far>LEAST){vx=tx/far;vz=tz/far}
+      }
+      const den=ux*vz-uz*vx
+      if(den>.17||den<-.17){
+        const rx=sx-ox,rz=sz-oz,s=(rx*vz-rz*vx)/den,t=(rx*uz-rz*ux)/den
+        if(s>=0&&s<=left&&t>=0&&t<=far){crossed.mine=run+s;crossed.his=went+t;crossed.sin=Math.abs(den);return true}
+      }
+      if(!on)break
+      went+=far;sx+=vx*far;sz+=vz*far;gx=vx;gz=vz
+    }
+    if(!more)break
+    run+=left;ox+=ux*left;oz+=uz*left;dx=ux;dz=uz
+  }
+  return false
+}
+function crossing(origin,dx,dz,bend,own,v,p,half){
+  if(!meets(origin.x,origin.z,dx,dz,bend,p.x,p.z,-Math.sin(p.a),-Math.cos(p.a),p.bend))return Infinity
+  const wide=Math.min(4,(OWN+WIDE)/crossed.sin),mine=crossed.mine-own-wide,his=crossed.his-half-wide // to where each comes into the other's way
+  if(mine<=0)return Infinity // in it already: out of it again
+  if(his>0){
+    const a=mine/Math.max(v,2),b=his/Math.max(p.v,2)
+    if(a<b||a===b&&bend&&bend.seat<p.seat)return Infinity
+    if(b+(2*(half+wide))/Math.max(p.v,2)+.4<a)return Infinity
+  }else if((crossed.his+half+wide)/Math.max(p.v,2)+.4<mine/Math.max(v,2))return Infinity
+  return mine
+}
+export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1,bend=null,speed=0){
+  const dx=-Math.sin(yaw),dz=-Math.cos(yaw),own=typeof van==='number'?van:van?2.55:2.22
   let gap=Infinity
   ahead.p=null
   for(const p of obstacles){
     const x=p.x-origin.x,z=p.z-origin.z
     if(Math.abs(x)>14||Math.abs(z)>14||Math.abs(p.y-origin.y)>1.65)continue
-    if(pushing&&p.flow&&!p.hard&&Math.cos(p.a-yaw)<.8)continue
     // B1001: the road a bus or tram is about to cover only stops a car crossing it; one alongside
     // or behind keeps its gap to the body itself.
     if(p.claim&&Math.abs(Math.cos(p.a-yaw))>.7)continue
-    const along=x*dx+z*dz
-    if(along<=0||Math.abs(x*dz-z*dx)>(p.ride?1.99:van?1.6:1.43)||p.stop!==undefined&&along<p.stop*(p.stop>5?bold:1))continue // B1189: bold scales the amber reach (11 m), not the red one (2.6 m, jams-rules GO)
-    const g=along-(typeof van==='number'?van:van?2.55:2.22)-(p.half??(p.ride?2.4:.38))-.65
+    let near
+    if(p.stop!==undefined&&!p.step){
+      if(p.hx!==undefined&&p.hx*dx+p.hz*dz<.3)continue // the line of another street into the junction
+      const on=x*dx+z*dz
+      if(on<=0||Math.abs(x*dz-z*dx)>(van?1.6:1.43)||on<p.stop*(p.stop>5?bold:1))continue // B1189: bold scales the amber reach (11 m), not the red one (2.6 m, jams-rules GO)
+      near=on-.38
+    }else if(p.ride&&p.a!==undefined&&!p.claim){
+      if(bend&&p.seat===bend.seat)continue // itself
+      const half=p.half??2.4,free=p.flow&&!p.hard,cos=free?Math.cos(p.a-yaw):1
+      if(free&&cos<.9&&pushing!==2&&(p.v||0)>GOING){
+        const g=crossing(origin,dx,dz,bend,own,speed,p,half)-.65
+        if(g<gap){gap=g;ahead.p=p}
+      }
+      near=along(origin.x,origin.z,dx,dz,bend,p.x,p.z,p.a,half,WIDE,OWN)
+      if(near===Infinity)continue
+      // Those side by side in lanes that run together as well.
+      if(free&&(cos<.8||near<own)){
+        if(pushing&&(pushing===2||along(origin.x,origin.z,dx,dz,bend,p.x,p.z,p.a,half,WIDE,OWN-PUSHED)===Infinity))continue
+        if(cos>FACING){
+          const his=along(p.x,p.z,-Math.sin(p.a),-Math.cos(p.a),p.bend,origin.x,origin.z,yaw,own,WIDE,OWN)
+          if(his<Infinity&&his-half>near-own)continue
+        }
+      }
+    }else near=along(origin.x,origin.z,dx,dz,bend,p.x,p.z,yaw,p.half??(p.ride?2.4:.38),p.ride?WIDE:.38,p.ride?OWN:(van?1.6:1.43)+(bend?.on?INNER:0)-.38)
+    if(p.step&&near-own<PASS)continue
+    const g=near-own-.65
     if(g<gap){gap=g;ahead.p=p}
   }
   return Math.max(0,gap)
@@ -131,28 +241,49 @@ export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1){
 // B937: how far a traffic car at this lane position should move to its right (or left, below zero)
 // to let an oncoming car or bus by. Two lanes of a split road can overlap, and without this both
 // wait for each other for good. Only traffic itself (flow) counts, never a player.
-export function sidestep(origin,yaw,obstacles){
+// B2136: in a bend that is asked of the way round it (bend, wayOn, which lies aside m to the right of its lane by now): straight ahead of a car that turns stands the queue of the street
+// it leaves or comes into, in its own lane, and it went up the pavement at the corner to make room for that.
+const CORNER=1.2
+export function sidestep(origin,yaw,obstacles,bend=null,aside=0){
   const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
   let shift=0
   for(const p of obstacles){
     if(!p.flow)continue
     const x=p.x-origin.x,z=p.z-origin.z
-    if(Math.abs(x)>14||Math.abs(z)>14||Math.abs(p.y-origin.y)>1.65||Math.cos(p.a-yaw)>-.6)continue
-    const along=x*dx+z*dz,right=z*dx-x*dz
+    if(Math.abs(x)>14||Math.abs(z)>14||Math.abs(p.y-origin.y)>1.65)continue
+    let along=x*dx+z*dz,right=z*dx-x*dz,ux=dx,uz=dz
+    if(bend?.on&&along>0){
+      // On the piece of the way it stands by.
+      let ox=0,oz=0,run=0
+      for(let k=0;k<3;k++){
+        let left=Infinity
+        if(k<2){const tx=(k?bend.x2:bend.x1)-origin.x-ox,tz=(k?bend.z2:bend.z1)-origin.z-oz;left=Math.sqrt(tx*tx+tz*tz);if(left>LEAST){ux=tx/left;uz=tz/left}}
+        const on=(x-ox)*ux+(z-oz)*uz
+        if(on<=left){along=run+on;right=(z-oz)*ux-(x-ox)*uz+aside;break}
+        run+=left;ox+=ux*left;oz+=uz*left
+      }
+    }
+    if(-Math.sin(p.a)*ux-Math.cos(p.a)*uz>FACING)continue
     if(along<-5||along>13||Math.abs(right)>=2.15)continue
     const move=right>.8?right-2.15:right+2.15
     if(Math.abs(move)>Math.abs(shift))shift=move
   }
-  return shift
+  // Round a corner no further than this: people stand there.
+  return bend?.on?Math.max(-CORNER,Math.min(CORNER,shift)):shift
 }
 
 // B950: two cars that cross at a junction can wait for each other for good. One that has stood still for
 // `wait` seconds pushes on for a few; the waits differ from car to car, so only one of them goes.
+// B2136: pushing answers 1 then, and 2 once it has stood for MOST s in all but for such tries: then it goes on through whatever
+// crosses or faces it, for a knot that nothing else unties.
+export const MOST=40
 export function patience(wait){
-  let stood=0,until=-Infinity
+  let stood=0,until=-Infinity,all=0,through=-Infinity
   return {
-    pushing:time=>time<until,
+    pushing:time=>time<through?2:time<until?1:0,
     stand(time,dt,gap){
+      if(gap>=.15&&time>=until)all=0
+      else if((all+=dt)>MOST+wait&&time>=through){all=0;through=time+6}
       if(gap>=.15||time<until){stood=0;return}
       stood+=dt
       if(stood>=wait){stood=0;until=time+4}
@@ -177,6 +308,17 @@ export function separate(p,q,blocked,sign=1){
   else if(!blocked(p.x,z))p.z=z
 }
 
+// B2136: whether a car may come onto the road at x, z: no vehicle within ROOM m, nor one that came there a moment ago, which
+// the others do not see yet.
+const ROOM=7,came=Array.from({length:8},()=>({x:.5,z:.5,t:-1.5}));let turn=0
+export function roomAt(obstacles,x,z,time){
+  for(const q of came)if(Math.abs(time-q.t)<.5&&Math.abs(q.x-x)<ROOM&&Math.abs(q.z-z)<ROOM)return false
+  nearbyPeople(obstacles,x,z,ROOM,wide);let free=true
+  for(let i=0;i<wide.length;i++)if(wide[i].ride){free=false;break}
+  wide.length=0
+  if(free){const q=came[turn=(turn+1)%came.length];q.x=x;q.z=z;q.t=time}
+  return free
+}
 // What stands within 32 m of a car's lane, on its level (by the grid: B1730).
 const wide=[]
 function around(obstacles,{x,y,z}){
@@ -213,7 +355,8 @@ export function detour(wait){
       const by=near.filter(q=>q.along>0&&q.along<10&&Math.abs(q.right-aside)<2).sort((a,b)=>a.along-b.along)[0]
       stood=wait-1 // look again in a second when there is no room
       // B1192: nor is a queue that waits at a light: nobody overtakes it on the wrong side.
-      if(!by||by.p.queued){tries=0;return null}
+      // B2136: nor another car of the traffic that merely waits, for whatever it is.
+      if(!by||by.p.queued||by.p.flow&&!by.p.hard&&!by.p.rests){tries=0;if(by)stood=0;return null}
       const room=by.p.ride?2.4:1.9,far=Math.max(6,16-3*tries++)
       // The middle of the road first, with a look at who is coming, then the kerb side.
       for(const [to,ahead] of [[by.right-room,by.along+far],[by.right+room,by.along+Math.min(9,far)]]){

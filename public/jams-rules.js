@@ -212,7 +212,7 @@ export function* stopping(nodes,own=()=>true){ // B1982: in steps
       // The lane middles across the arm, to the right of the heading in: (-hz, hx), as traffic.js beside().
       for(let n=lanesOf(leg),j=0;j<n;j++){
         const side=laneOffset(leg,j)
-        points.push({x:sx-hz*side,z:sz+hx*side,y:0,stop:GO.red})
+        points.push({x:sx-hz*side,z:sz+hx*side,y:0,stop:GO.red,hx,hz})
       }
       // B1192: the pole with the light for this arm stands on the kerb at the stop line, its lamps towards the cars.
       const kerb=arm.width/2+.7

@@ -62,8 +62,10 @@ test('Tallinn and Tartu streets know their directions',async()=>{
 })
 test('a car held up by crossing traffic pushes on in the end, but never past a player or a queue',()=>{
   const me={x:0,y:0,z:0},at=(a,flow=true)=>[{x:0,y:0,z:-4,a,ride:true,flow}]
-  for(const a of [Math.PI/2,Math.PI]){assert.equal(clearance(me,0,false,at(a)),0);assert.equal(clearance(me,0,false,at(a),true),Infinity)}
-  assert.equal(clearance(me,0,false,at(0),true),0);assert.equal(clearance(me,0,false,[{x:0,y:0,z:-2}],true),0);assert.equal(clearance(me,0,false,at(Math.PI/2,false),true),0)
+  // B2136: pushing takes it past one that only reaches into its way, never through one that stands across it, but at last (2).
+  for(const a of [Math.PI/2,Math.PI]){assert.ok(clearance(me,0,false,at(a))<.2);assert.ok(clearance(me,0,false,at(a),1)<.2);assert.equal(clearance(me,0,false,at(a),2),Infinity)}
+  const aside=[{x:1.7,y:0,z:-4,a:Math.PI,ride:true,flow:true}];assert.ok(clearance(me,0,false,aside)<Infinity);assert.equal(clearance(me,0,false,aside,1),Infinity)
+  for(const o of [[{...at(0)[0],z:-5.3}],[{x:0,y:0,z:-2}],at(Math.PI/2,false)])for(const push of [1,2])assert.ok(clearance(me,0,false,o,push)<.2)
   const calm=patience(5);let time=0
   for(;time<4.5;time+=.5)calm.stand(time,.5,0)
   assert.ok(!calm.pushing(time));calm.stand(time,.5,0);assert.ok(calm.pushing(time+1)&&!calm.pushing(time+5))

@@ -159,12 +159,13 @@ test('a stop line holds only those still before it, and nobody goes round a queu
   assert.equal(clearance(me,0,false,[{x:0,y:0,z:-9,stop:GO.amber}]),Infinity,'too close to stop at amber')
   assert.ok(clearance(me,0,false,[{x:0,y:0,z:-13,stop:GO.amber}])<13)
   // A car stuck behind one that waits in a queue stays in line; behind a van that stopped, it goes round.
-  const go=(queued)=>{
-    const round=detour(4),lane={x:0,y:0,z:0},obstacles=[{x:0,y:0,z:-7,ride:true,flow:true,queued}]
+  // B2136: and behind one that only waits, for a person or for another car.
+  const go=(queued,rests=true)=>{
+    const round=detour(4),lane={x:0,y:0,z:0},obstacles=[{x:0,y:0,z:-7,ride:true,flow:true,queued,rests}]
     let to=null;for(let i=0;i<200&&to==null;i++)to=round.aim(1/30,lane,0,0,0,obstacles,()=>true)
     return to
   }
-  assert.equal(go(true),null);assert.notEqual(go(false),null)
+  assert.equal(go(true),null);assert.notEqual(go(false),null);assert.equal(go(false,false),null)
 })
 
 test('a delivery van stops now and then; a long wait makes horns',()=>{
@@ -183,5 +184,5 @@ test('wired: road-art.js follows, gates and stops at the lights; city.js puts th
   assert.match(art,/need:police\|\|mupo\?null:needOf\(seed,k\)/)
   assert.match(art,/if\(!walk&&car\.on===false\)/)
   assert.match(read('city.js'),/jams\(tiles,time,x,z,obstacles,watched,boxes,here\)/)
-  assert.match(read('spacing.js'),/if\(!by\|\|by\.p\.queued\)/)
+  assert.match(read('spacing.js'),/if\(!by\|\|by\.p\.queued/)
 })

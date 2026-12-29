@@ -42,7 +42,7 @@ test('B1184 road-art.js steps walkers aside where walls leave room, set up befor
   const r=read('road-art.js')
   assert.ok(r.includes("import {swerve,look as giveLook,ease as giveEase,every as giveEvery,inWay} from './give-way-rules.js'"))
   assert.ok(!/(const|let|function)\s+(swerve|giveLook|giveEase|giveEvery|inWay)\b|[,{]\s*(swerve|giveEase|giveEvery|inWay)\s*=/.test(r),'not shadowed')
-  const declared=r.indexOf('let stepOff=0,stepTo=0,stepAt=0,blockedAt=null'),plan=r.indexOf('const plan=()=>{planned=walls.version')
+  const declared=r.indexOf('let offX=0,offZ=0,stepTo=0,stepAt=0,blockedAt=null'),plan=r.indexOf('const plan=()=>{planned=walls.version')
   assert.ok(declared>0&&declared<plan,'declared before plan() can set blockedAt')
   assert.ok(r.includes('stepTo=!pass?0:fits(pass[0])?pass[0]:fits(pass[1])?pass[1]:0')&&r.includes('if(inWay(ax,az,-Math.sin(r),-Math.cos(r),px,pz)){held+=time-last-restLeft;restLeft=0}'))
 })

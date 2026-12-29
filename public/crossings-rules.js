@@ -126,7 +126,7 @@ export function lightsOf(c,offset=offsetAt(c.x,c.z)){
   const arms=[]
   for(const {sign,at} of c.stops){
     const q=pointAt(way.line,at).p,hx=-dx*sign,hz=-dz*sign,points=[],leg=legOf(way,sign)
-    for(let n=lanesOf(leg),j=0;j<n;j++){const side=laneOffset(leg,j);points.push({x:q[0]-hz*side,z:q[1]+hx*side,y:0,stop:GO.red})}
+    for(let n=lanesOf(leg),j=0;j<n;j++){const side=laneOffset(leg,j);points.push({x:q[0]-hz*side,z:q[1]+hx*side,y:0,stop:GO.red,hx,hz})}
     const sides=points.map(o=>(o.x-q[0])*-hz+(o.z-q[1])*hx),kerb=w/2+.7
     arms.push({phase:0,points,line:{x:q[0],z:q[1],hx,hz,lo:Math.min(...sides)-1.8,hi:Math.max(...sides)+1.8},pole:{x:q[0]-hz*kerb,z:q[1]+hx*kerb,a:Math.atan2(-hx,-hz),width:w,over:!!c.way.bridge}})
   }
@@ -261,6 +261,12 @@ function blocked(line,hit){
   return false
 }
 
+// B2136: whether x, z lies on a crossing of the list or at one of its ends.
+export function zebraAt(list,x,z){
+  for(let i=0;i<list.length;i++){const w=list[i],dx=x-w.x,dz=z-w.z;if(Math.abs(dx*w.dx+dz*w.dz)<w.half+.6&&Math.abs(dz*w.dx-dx*w.dz)<w.hw+1.5)return true}
+  return false
+}
+
 // ---- Giving way. At an unsignalled zebra (or one whose lights flash at night) the traffic stops before it while a
 // walker is on it or will be within LOOK s, both ways, and goes on once it is clear. The walkers' places come from
 // their routes on the shared clock, so every player's traffic stops for the same walker at the same moment. A car
@@ -281,7 +287,7 @@ export function waitPoints(c){
   const out=[]
   for(const sign of way.oneway?[-1]:[1,-1]){
     const q=pointAt(way.line,sign>0?hi+BEFORE:lo-BEFORE).p,hx=-dir[0]*sign,hz=-dir[1]*sign,leg=legOf(way,sign)
-    for(let n=lanesOf(leg),j=0;j<n;j++){const side=laneOffset(leg,j);out.push({x:q[0]-hz*side,z:q[1]+hx*side,y:0,stop:YIELD_GO,zebra:true})}
+    for(let n=lanesOf(leg),j=0;j<n;j++){const side=laneOffset(leg,j);out.push({x:q[0]-hz*side,z:q[1]+hx*side,y:0,stop:YIELD_GO,zebra:true,hx,hz})}
   }
   return out
 }

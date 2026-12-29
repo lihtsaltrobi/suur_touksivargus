@@ -139,7 +139,7 @@ export function* junctionSigning(nodes,lit=[],own=()=>true,mapped=[]){
       const cross=Math.max(7,...others.map(a=>a.width)),back=stopBack(cross,arm.run)
       const {s,x:sx,z:sz,hx,hz}=alongArm(arm,back),e=s.edge
       const leg={from:s.far,to:s.near,width:e.width,oneway:e.oneway,lanes:e.lanes,cycle:seen(e,s.far),park:parkSeen(e,s.far)},points=[] // B1618
-      for(let n=lanesOf(leg),i=0;i<n;i++){const side=laneOffset(leg,i);points.push({x:sx-hz*side,z:sz+hx*side,y:0,stop:GO.red})}
+      for(let n=lanesOf(leg),i=0;i<n;i++){const side=laneOffset(leg,i);points.push({x:sx-hz*side,z:sz+hx*side,y:0,stop:GO.red,hx,hz})}
       rules.push({kind,x:j.x,z:j.z,box:Math.max(...j.arms.map(a=>a.width))/2+3,line:{x:sx,z:sz,hx,hz},points,
         main:others.map(a=>({dx:a.dx,dz:a.dz})),stood:new Map()})
       signs.push({kind,osm:t!=null,x:sx,z:sz,arm:{segs:arm.segs,width:arm.width},back})

@@ -230,7 +230,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
       // Van sized pieces along the body for the existing car collision paths. Hard: an impatient
       // traffic car (spacing.js patience) still never pushes into one (B1001).
       const sin=Math.sin(c.a),cos=Math.cos(c.a)
-      for(let j=0;j<along.length;j++){const s=along[j];v.pieces.push({x:c.x+sin*s,y,z:c.z+cos*s,a:c.a,ride:true,flow:true,hard:true,type:'Van'})}
+      for(let j=0;j<along.length;j++){const s=along[j];v.pieces.push({x:c.x+sin*s,y,z:c.z+cos*s,a:c.a,ride:true,flow:true,hard:true,type:'Van',pace:v.speed})}
     }
     // B1001: the road it is about to drive over, which traffic keeps clear.
     // B1438: a train keeps to its rails, no road to claim.

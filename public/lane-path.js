@@ -23,7 +23,7 @@ export function lanePath(legs,offset,closed=false){
   for(const l of legs){
     if(l.len<.1)continue
     const d=dir(l.from,l.to),o=offset(l),at=s=>[l.from[0]+d[0]*s,l.from[1]+d[1]*s],cuts=l.len>2.4*EASE?[0,EASE,l.len-EASE,l.len]:[0,l.len]
-    for(let k=1;k<cuts.length;k++)parts.push({a:k>1?at(cuts[k-1]):l.from,b:k<cuts.length-1?at(cuts[k]):l.to,d,o,len:cuts[k]-cuts[k-1]})
+    for(let k=1;k<cuts.length;k++)parts.push({a:k>1?at(cuts[k-1]):l.from,b:k<cuts.length-1?at(cuts[k]):l.to,d,o,one:!!l.oneway,len:cuts[k]-cuts[k-1]})
   }
   const n=parts.length
   if(!n)return []
@@ -34,7 +34,9 @@ export function lanePath(legs,offset,closed=false){
     let sum=0,all=0
     for(let k=i,run=0;k>=0&&run<EASE;k=bend(prev(k),k)?-1:prev(k)){const w=Math.min(parts[k].len,EASE-run);sum+=parts[k].o*w;all+=w;run+=parts[k].len}
     for(let k=j,run=0;k>=0&&run<EASE;k=bend(k,next(k))?-1:next(k)){const w=Math.min(parts[k].len,EASE-run);sum+=parts[k].o*w;all+=w;run+=parts[k].len}
-    return sum/all
+    // B2136: where the two carriageways of a street meet in one, their lines end in its middle, and a mean lane there lay on the
+    // way of the oncoming ones: over to the lane of the two-way part by then.
+    return parts[i].one===parts[j].one?sum/all:Math.max(sum/all,parts[parts[i].one?j:i].o)
   }
   const lanes=parts.map((q,i)=>{
     const p=prev(i),f=next(i),o=bend(p,i)?q.o:mean(p,i),e=bend(i,f)?q.o:mean(i,f),a=right(q.a,q.d,o),b=right(q.b,q.d,e)

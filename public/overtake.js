@@ -74,6 +74,20 @@ export function mayGoRound(car,lane,to,half,by,obstacles,v0){
   return done(ok)
 }
 
+// B2136: whether a car may move d m to the right without coming into who is beside it (near: what is about it), and never nearer
+// to a person than ROOM m from its middle line.
+const ROOM=2.1
+export function sideFree(car,p,a,half,near,d){
+  const c=Math.cos(a),s=Math.sin(a)
+  for(let i=0;i<near.length;i++){
+    const q=near[i];if(q.ride||q.stop!==undefined)continue
+    const x=q.x-p.x,z=q.z-p.z,right=x*c-z*s
+    if(right*d>0&&Math.abs(right)<ROOM+Math.abs(d)&&Math.abs(x*s+z*c)<half+.8&&Math.abs((q.y??p.y)-p.y)<1.65)return false
+  }
+  look(p,a,half,car.speed||0,0,0,null,null);cur.seat=car.seat??-1
+  return !sideBlocked(near,cur,d)
+}
+
 // ---- The indicators: two small amber lamps a side, front and back corners, on the car's own group. Local +x is
 // the car's right, -z its front.
 const amber=new T.MeshBasicMaterial({color:0xffa21a}),lampGeo=new T.BoxGeometry(.08,.13,.24)
