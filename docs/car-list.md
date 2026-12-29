@@ -280,7 +280,7 @@ the templates.
 - Sources: <https://www.auto-data.net/en/x-26895>, <https://www.parkers.co.uk/toyota/c-hr/suv-2017/excel-18-vvt-i-hybrid-122hp-auto-5d/specs/>
 
 ```js
-{type:'Sahver',make:'Töötu Sahver',body:'suv',price:8400,line:'Kitsas, aga kõike leidub.',drive:{speed:47.2,mass:1420,power:90,pull:.88,drive:'front',grip:1.06},hull:{size:[1.85,4.42],high:1.555},wheels:[.762,-1.32,1.32,.69],voice:['i4'],lives:['centre','suburb','flats'],many:3,paints:[0xf1f1ec,0x4a4f57,0x16181c,0xc3c9cf,0xb3262b]}
+{type:'Sahver',make:'Töötu Sahver',body:'suv',price:8400,line:'Kitsas, aga kõike leidub.',drive:{speed:47.2,mass:1420,power:90,pull:.88,drive:'front',grip:1.05},hull:{size:[1.85,4.42],high:1.555},wheels:[.762,-1.32,1.32,.69],voice:['i4'],lives:['centre','suburb','flats'],many:3,paints:[0xf1f1ec,0x4a4f57,0x16181c,0xc3c9cf,0xb3262b]}
 ```
 
 ### Sobilik Metsavaht (`Metsavaht`)
@@ -308,7 +308,7 @@ the templates.
 - Sources: <https://auto-data.net/en/volkswagen-touran-i-2.0-tdi-140hp-44603>, <https://www.cars-data.com/en/volkswagen-touran-1-9-tdi-105hp-highline-specs/53710>
 
 ```js
-{type:'Turist',make:'Rahvavagun Turist',body:'suv',price:3000,line:'Kõik lapsed, kogu pagas, üks tuju.',drive:{speed:55.6,mass:1561,power:103,pull:1.01,drive:'front',grip:1.06},hull:{size:[1.85,4.45],high:1.652},wheels:[.762,-1.339,1.339,.63],top:[1.07,-1.35,-.55,1.85,2.12],voice:['diesel'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0x1f2f52,0x16181c,0x4a4f57,0xb3262b]}
+{type:'Turist',make:'Rahvavagun Turist',body:'suv',price:3000,line:'Kõik lapsed, kogu pagas, üks tuju.',drive:{speed:55.6,mass:1561,power:103,pull:1.01,drive:'front',grip:1.05},hull:{size:[1.85,4.45],high:1.652},wheels:[.762,-1.339,1.339,.63],top:[1.07,-1.35,-.55,1.85,2.12],voice:['diesel'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0x1f2f52,0x16181c,0x4a4f57,0xb3262b]}
 ```
 
 ## B2130: Old boxes and classics
