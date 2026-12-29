@@ -6,7 +6,7 @@
 // lead there it ends and turns back. Only from the tile's own map data, so every player gets the same walkers.
 // Pure, for road-art.js, chats.js, dev/walker-ways.mjs and the tests.
 import {roadClass} from './jams-rules.js'
-import {into} from './small-lists.js'
+import {Cells} from './cells.js'
 import {onIsland,inMedian} from './road-joins.js'
 import {walkerPath} from './traffic.js'
 import {flareAt} from './street-edge-rules.js' // B1746
@@ -40,38 +40,42 @@ export function* walkerWaysOf(t){
 }
 // One road into the squares it runs through, and by its name when it is one side of a divided one. B1982: of the module, for a
 // function made anew for each tile starts as code not yet compiled, with an object for every fraction.
-function lay(w,grid,names){
+function lay(w,{grid,names,roads,main,at}){
   const C=RULE.cell,r=w.width/2,big=major(w),twin=w.oneway&&w.name&&!w.link
   let s=0
   for(let k=1;k<w.line.length;k++){
     const x=w.line[k-1][0],z=w.line[k-1][1],u=w.line[k][0],v=w.line[k][1],len=Math.hypot(u-x,v-z)
     if(len<.1)continue
-    const seg={w,x,z,dx:(u-x)/len,dz:(v-z)/len,len,r,big,s}
+    const seg=roads.length
+    roads.push(w);main.push(big?1:0);at.push(x,z,(u-x)/len,(v-z)/len,len,r,s)
     s+=len
     if(twin){let l=names.get(w.name);if(!l)names.set(w.name,l=[]);l.push(seg)}
     // In pieces of 30 m at most, so a long slanting street does not fill the cells of its whole box.
     for(let n=Math.ceil(len/30),m=0;m<n;m++){
       const p=x+(u-x)*m/n,q=z+(v-z)*m/n,P=x+(u-x)*(m+1)/n,Q=z+(v-z)*(m+1)/n
       for(let i=Math.floor((Math.min(p,P)-r)/C);i<=Math.floor((Math.max(p,P)+r)/C);i++)
-        for(let j=Math.floor((Math.min(q,Q)-r)/C);j<=Math.floor((Math.max(q,Q)+r)/C);j++){const c=i*65536+j,l=grid.get(c);if(!l||l[l.length-1]!==seg)into(grid,c,seg)}
+        for(let j=Math.floor((Math.min(q,Q)-r)/C);j<=Math.floor((Math.max(q,Q)+r)/C);j++)grid.put(i*65536+j,seg)
     }
   }
 }
 function* make({ways=[],reach=[],beyond=[],forks,medians}){
-  const C=RULE.cell,grid=new Map(),names=new Map(),far=new Set(beyond||[]),none=[]
-  for(const list of [ways,reach||none,beyond||none])for(const w of list)if(carriage(w)){if(late())yield;lay(w,grid,names)}
+  // B1982: the pieces of road by number: its way, whether it is a main road, and in one list of numbers where it begins (x, z), its
+  // heading (dx, dz), its length, half its width and how far along its way it begins. An object each, and a list for every square,
+  // were a megabyte in thousands of things, which every collection of the young had to carry over.
+  const C=RULE.cell,all={grid:new Cells(),names:new Map(),roads:[],main:[],at:[]},far=new Set(beyond||[]),none=[]
+  for(const list of [ways,reach||none,beyond||none])for(const w of list)if(carriage(w)){if(late())yield;lay(w,all)}
+  const {names,roads,main}=all,grid=all.grid.seal(),at=Float64Array.from(all.at)
   // What one at x,z going (ux,uz) does on the asphalt of the roads on that level: 0 none there, 1 goes over a plain
   // street, 2 over a main road, 3 along one (or stands, without a heading).
   const asphalt=(x,z,bridge,ux=0,uz=0)=>{
-    const l=grid.get(Math.floor(x/C)*65536+Math.floor(z/C))
     let worst=0
-    if(l)for(let i=0;i<l.length;i++){
-      const g=l[i],a=(x-g.x)*g.dx+(z-g.z)*g.dz
-      if(a<0||a>g.len||!!g.w.bridge!==bridge)continue
-      const lat=(x-g.x)*g.dz-(z-g.z)*g.dx,off=Math.abs(lat)
-      if(off>=(g.w.flare?g.r+flareAt(g.w,g.s+a,lat>0?1:-1):g.r))continue
-      if(!(ux||uz)||Math.abs(ux*g.dx+uz*g.dz)>=RULE.straight)return 3
-      worst=Math.max(worst,g.big?2:1)
+    for(let n=grid.first(Math.floor(x/C)*65536+Math.floor(z/C));n>=0;n=grid.next(n)){
+      const g=grid.of(n),k=7*g,X=x-at[k],Z=z-at[k+1],dx=at[k+2],dz=at[k+3],a=X*dx+Z*dz,w=roads[g]
+      if(a<0||a>at[k+4]||!!w.bridge!==bridge)continue
+      const lat=X*dz-Z*dx,off=Math.abs(lat)
+      if(off>=(w.flare?at[k+5]+flareAt(w,at[k+6]+a,lat>0?1:-1):at[k+5]))continue
+      if(!(ux||uz)||Math.abs(ux*dx+uz*dz)>=RULE.straight)return 3
+      worst=Math.max(worst,main[g]?2:1)
     }
     return worst
   }
@@ -83,10 +87,11 @@ function* make({ways=[],reach=[],beyond=[],forks,medians}){
     const x=(leg.from[0]+leg.to[0])/2,z=(leg.from[1]+leg.to[1])/2,L=Math.hypot(leg.to[0]-leg.from[0],leg.to[1]-leg.from[1])||1
     const hx=(leg.to[0]-leg.from[0])/L,hz=(leg.to[1]-leg.from[1])/L,back=leg.along===false?1:-1
     return (names.get(w.name)||none).some(g=>{
-      if(g.w===w||(g.dx*hx+g.dz*hz)*back<RULE.straight)return false
-      const a=(x-g.x)*g.dx+(z-g.z)*g.dz
-      if(a<0||a>g.len)return false
-      const right=(g.x+g.dx*a-x)*-hz+(g.z+g.dz*a-z)*hx
+      const k=7*g,X=at[k],Z=at[k+1],dx=at[k+2],dz=at[k+3]
+      if(roads[g]===w||(dx*hx+dz*hz)*back<RULE.straight)return false
+      const a=(x-X)*dx+(z-Z)*dz
+      if(a<0||a>at[k+4])return false
+      const right=(X+dx*a-x)*-hz+(Z+dz*a-z)*hx
       return right*s>0&&Math.abs(right)<RULE.apart
     })
   }
