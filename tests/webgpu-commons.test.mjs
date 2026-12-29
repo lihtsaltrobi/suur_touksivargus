@@ -76,7 +76,7 @@ test('the light of the sunlit walls (wall-light.js) is in the sky\'s part, but n
   const {readFileSync:read1}=await import('node:fs'),text=f=>read1(new URL('../public/'+f,import.meta.url),'utf8')
   const {wallGlsl,patchLights}=await import('../public/wall-light-rules.js'),line=s=>/wallC\.rgb \* [^;]*;/.exec(s)[0]
   assert.equal(line(wallGlsl('wallP','q','skyLit')),line(patchLights('irradiance += getLightProbeIrradiance( lightProbe, geometryNormal );')),'as in WebGL')
-  assert.match(text('sky-mirror-rules.js'),/#ifndef NO_WALL_LIGHT\n\tvec3 wallP = cameraPosition \+ nearAt;/)
+  assert.match(text('sky-mirror-rules.js'),/#ifndef NO_WALL_LIGHT\r?\n\tvec3 wallP = cameraPosition \+ nearAt;/)
   assert.match(text('webgpu-patch.js'),/'NO_WALL_LIGHT' in b\.material\.defines/)
   const d=new Float32Array(4);assert.equal(put(d,0,'color',{r:1,g:2,b:3}),true);assert.deepEqual([...d],[1,2,3,0])
 })

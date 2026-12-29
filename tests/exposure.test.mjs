@@ -69,5 +69,5 @@ test('the meter reads nine small patches over the middle of the view, all inside
 test('the frame is read right after the city is drawn', () => {
   const main=readFileSync(new URL('../public/main.js',import.meta.url),'utf8')
   // B1309: the city goes through bloom.js draw(), which ends on the screen (the composite with the bloom on).
-  assert.match(main,/show\(draw\);runDrawn\(\)/)
+  assert.match(main,/paint\(start\);runDrawn\(\)/);assert.match(main,/function paint\(start\)\{[^}]*show\(draw\)/) // B1982: paint() draws it and times it
 })
