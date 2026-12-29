@@ -9,7 +9,7 @@ import {wetted} from './wet.js'
 import {varied} from './material-variety.js'
 import {terrain,fineGround} from './streets.js'
 import {grounds} from './clearings.js'
-import {late} from './build-steps.js'
+import {late,finish} from './build-steps.js'
 import * as R from './vabaduse-rules.js'
 
 grounds.push(R.taken)
@@ -22,23 +22,33 @@ const wall=rgb(0xd9d5c8),dado=rgb(0x6f8791),paved=rgb(0x8f8d88),ceil=rgb(0xc9c8c
 
 // ---- What the two are painted with ----
 let outdoors=null,indoors=null
-export const canvas=(size,draw)=>{
+// B1982: thousands of specks held a console 38 and 59 ms, a stone each: draw may be a function* that rests between them. The same strokes in
+// the same order, so the same picture.
+export const canvas=(size,draw)=>finish(painting(size,draw))
+export function* painting(size,draw){
   if(typeof document==='undefined')return null // (a node test)
   const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');let n=2067
-  draw(g,()=>(n=n*16807%2147483647)/2147483647)
+  const job=draw(g,()=>(n=n*16807%2147483647)/2147483647);if(job?.next)yield* job
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=8;return map
 }
-export const speckle=(g,rnd,size,count,soft=.04)=>{for(let i=0;i<count;i++){const v=rnd()<.55?0:255;g.fillStyle=`rgba(${v},${v},${v},${soft+rnd()*.07})`;g.fillRect(rnd()*size,rnd()*size,1+rnd()*2,1+rnd()*2)}}
+export function* speckle(g,rnd,size,count,soft=.04){for(let i=0;i<count;i++){if(i%32===0&&late())yield;const v=rnd()<.55?0:255;g.fillStyle=`rgba(${v},${v},${v},${soft+rnd()*.07})`;g.fillRect(rnd()*size,rnd()*size,1+rnd()*2,1+rnd()*2)}}
 export const stoneOf=(map,snow='roof')=>varied(wetted(snowy(new T.MeshStandardMaterial({vertexColors:true,roughness:.93,map}),snow),'building'),'building')
-export const outside=()=>outdoors??=stoneOf(canvas(512,(g,rnd)=>{ // 4 m
-  g.fillStyle='#ececec';g.fillRect(0,0,512,512);speckle(g,rnd,512,9000)
-  for(let i=0;i<26;i++){const x=rnd()*512,y=rnd()*512,r=18+rnd()*60;for(const a of [-512,0,512])for(const b of [-512,0,512]){const s=g.createRadialGradient(x+a,y+b,0,x+a,y+b,r);s.addColorStop(0,'rgba(70,66,58,.07)');s.addColorStop(1,'rgba(70,66,58,0)');g.fillStyle=s;g.fillRect(0,0,512,512)}}
-}))
-const inside=()=>indoors??=new T.MeshBasicMaterial({vertexColors:true,map:canvas(512,(g,rnd)=>{ // 2 m of tiles 25 cm wide
+export const outside=()=>outdoors||finish(outsideSteps())
+export function* outsideSteps(){return outdoors||(yield* stoneSteps(512,plaster,m=>outdoors??=m))}
+export function* stoneSteps(size,draw,keep){const map=yield* painting(size,draw);if(late())yield;return keep(stoneOf(map))}
+function* plaster(g,rnd){ // 4 m
+  g.fillStyle='#ececec';g.fillRect(0,0,512,512);yield* speckle(g,rnd,512,9000)
+  for(let i=0;i<26;i++){if(late())yield;const x=rnd()*512,y=rnd()*512,r=18+rnd()*60;for(const a of [-512,0,512])for(const b of [-512,0,512]){const s=g.createRadialGradient(x+a,y+b,0,x+a,y+b,r);s.addColorStop(0,'rgba(70,66,58,.07)');s.addColorStop(1,'rgba(70,66,58,0)');g.fillStyle=s;g.fillRect(0,0,512,512)}}
+}
+function* insideSteps(){
+  if(indoors)return indoors
+  const map=yield* painting(512,tiled);return indoors??=new T.MeshBasicMaterial({vertexColors:true,map})
+}
+function* tiled(g,rnd){ // 2 m of tiles 25 cm wide
   g.fillStyle='#cfcdc6';g.fillRect(0,0,512,512)
   for(let i=0;i<8;i++)for(let j=0;j<8;j++){const v=228+Math.floor(rnd()*22);g.fillStyle=`rgb(${v},${v},${v-3})`;g.fillRect(i*64+1.5,j*64+1.5,61,61)}
-  speckle(g,rnd,512,1500,.01)
-})})
+  yield* speckle(g,rnd,512,1500,.01)
+}
 
 // ---- The mesh ----
 // at: the mesh's own middle. A tint's fourth number (B2142; or 1-glow[i] of a corner) and a face's own places on the texture, `plain` as a list, are for
@@ -62,9 +72,11 @@ export function builder(metres,at=[X0,Z0]){
     let nx=b[1]-a[1],nz=a[0]-b[0];if((a[0]-from[0])*nx+(a[1]-from[1])*nz<0)nx=-nx,nz=-nz
     face([[a[0],lo[0],a[1]],[b[0],lo[1],b[1]],[b[0],hi[1],b[1]],[a[0],hi[0],a[1]]],[nx,0,nz],tint,k,shade)
   }
-  return {face,level,upright,count:()=>pos.length/9,mesh(material,name,size=3){
+  return {face,level,upright,count:()=>pos.length/9,mesh(material,name,size){return finish(this.meshing(material,name,size))},*meshing(material,name,size=3){
     const g=new T.BufferGeometry(),put=(n,list,size)=>g.setAttribute(n,new T.BufferAttribute(new Float32Array(list),size))
-    put('position',pos,3);put('normal',nor,3);put('uv',uv,2);put('color',size===4?col:col.filter((_,i)=>i%4<3),size)
+    for(const [n,list,k] of [['position',pos,3],['normal',nor,3],['uv',uv,2]]){put(n,list,k);if(late())yield}
+    if(size===4)put('color',col,4);else{const three=new Float32Array(col.length/4*3);for(let i=0,k=0;i<col.length;i++)if(i%4<3)three[k++]=col[i];g.setAttribute('color',new T.BufferAttribute(three,3))}
+    if(late())yield
     const m=new T.Mesh(g,material);m.name=name;m.userData.tileGeometry=true;return m
   }}
 }
@@ -285,8 +297,8 @@ export function* sunken(t){
   const street=(x,z)=>terrain(t,x,z)+R.datum,B=builder(4),L=builder(2)
   yield* square(B,L,street);yield
   yield* passage(B,L,street);yield
-  const g=group(t.g,X0,-R.datum,Z0),open=B.mesh(outside(),'Vabaduse väljaku trepid');if(late())yield
-  const lit=L.mesh(inside(),'Vabaduse väljaku tunnel')
+  const g=group(t.g,X0,-R.datum,Z0),open=yield* B.meshing(yield* outsideSteps(),'Vabaduse väljaku trepid');if(late())yield
+  const lit=yield* L.meshing(yield* insideSteps(),'Vabaduse väljaku tunnel')
   open.castShadow=open.receiveShadow=true;lit.castShadow=true
   g.add(open,lit);yield
   const {solids,lids}=obstacles(street)

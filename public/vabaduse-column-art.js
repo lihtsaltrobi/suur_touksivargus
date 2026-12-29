@@ -9,9 +9,9 @@ import {flagMaterial} from './flags-art.js'
 import {estonia} from './flags-rules.js'
 import {terrain} from './streets.js'
 import {seat} from './bench-rules.js'
-import {late} from './build-steps.js'
+import {late,finish} from './build-steps.js'
 import {LAMP} from './lit-rules.js'
-import {builder,courses,middle,bar,solidOf,canvas,speckle,stoneOf,outside,holds} from './vabaduse-art.js'
+import {builder,courses,middle,bar,solidOf,speckle,stoneSteps,outsideSteps,holds} from './vabaduse-art.js'
 import * as R from './vabaduse-rules.js'
 import * as C from './vabaduse-column-rules.js'
 
@@ -20,9 +20,12 @@ const dark=rgb(0x7d8084),shade=rgb(0x4c4e51),lip=rgb(0xb4b7ba),concrete=rgb(0xb4
   lime=rgb(0xf0ede6),cap=rgb(0xa5a59f),slate=rgb(0x7e8386),brown=rgb(0x7c655d),brownRise=rgb(0x67524b),brownLip=rgb(0xa8918a),flags=rgb(0x8b8a86),green=rgb(0x2f7d5b),greenDark=rgb(0x225c44),wood=rgb(0x8f6b45),white=[1,1,1]
 let masonry=null
 // Coursed limestone: 5 m of wall, courses of 14 to 24 cm.
-export const limestone=()=>masonry??=stoneOf(canvas(1024,(g,rnd)=>{
+export const limestone=()=>masonry||finish(limestoneSteps())
+export function* limestoneSteps(){return masonry||(yield* stoneSteps(1024,masonwork,m=>masonry??=m))}
+function* masonwork(g,rnd){
   g.fillStyle='#8d897f';g.fillRect(0,0,1024,1024)
   for(let y=0,n=0;y<1024;n++){
+    if(late())yield
     let h=28+Math.floor(rnd()*22);if(1024-y-h<28)h=1024-y
     const from=-rnd()*90;for(let x=from;x<1024+from;){
       let w=60+rnd()*110;if(1024+from-x-w<50)w=1024+from-x
@@ -32,8 +35,8 @@ export const limestone=()=>masonry??=stoneOf(canvas(1024,(g,rnd)=>{
     }
     y+=h
   }
-  speckle(g,rnd,1024,16000,.03)
-}))
+  yield* speckle(g,rnd,1024,16000,.03)
+}
 
 const line=(a,b)=>s=>[a[0]+(b[0]-a[0])*s,a[1]+(b[1]-a[1])*s]
 // A flat-topped volume of stone: its sides from `low` and a coping over its edge.
@@ -204,7 +207,7 @@ function* old(B,W,street){
 }
 // ---- What stands on the square ----
 function* standing(B,street){
-  for(const [x,z] of C.poles){const g=street(x,z);turned(B,x,z,[[.06,g-.1],[.055,g+3],[.035,C.POLE]],steel,6);turned(B,x,z,[[.02,C.POLE],[.06,C.POLE+.05],[0,C.POLE+.12]],steel,6)}
+  for(const [x,z] of C.poles){if(late())yield;const g=street(x,z);turned(B,x,z,[[.06,g-.1],[.055,g+3],[.035,C.POLE]],steel,6);turned(B,x,z,[[.02,C.POLE],[.06,C.POLE+.05],[0,C.POLE+.12]],steel,6)}
   yield
   for(const [x,z] of C.masts){
     const g=street(x,z),top=C.MAST+g-.1,end=x-C.ARM
@@ -214,6 +217,7 @@ function* standing(B,street){
     if(late())yield
   }
   for(const [x,z] of C.planters){ // a square of wood on concrete round the tree
+    if(late())yield
     const g=street(x,z),y=g+.45,R0=.95,r=.5,q=(a)=>[[x-a,z-a],[x+a,z-a],[x+a,z+a],[x-a,z+a]],o=q(R0),i=q(r)
     for(let k=0;k<4;k++){const l=(k+1)%4;B.level([o[k],o[l],i[l],i[k]],y,wood);B.upright(o[k],o[l],[y-.09,y-.09],[y,y],[x,z],wood,.85);B.upright(o[k].map((v,j)=>v+((j?z:x)-v)*.14),o[l].map((v,j)=>v+((j?z:x)-v)*.14),[g-.1,g-.1],[y-.08,y-.08],[x,z],cast,.8);const m=[2*i[k][0]-x,2*i[k][1]-z];B.upright(i[k],i[l],[g+.3,g+.3],[y,y],[(o[k][0]+o[l][0])/2*3-2*x,(o[k][1]+o[l][1])/2*3-2*z],wood,.6)}
     B.level(i,g+.34,rgb(0x3f3429))
@@ -284,10 +288,11 @@ export function* columnSide(t){
   yield* stair(B,W);yield* ditch(B,W,street);for(const b of C.blocks)volume(W,B,b.ring,12.4,b.top,slate,.07,.2)
   yield;bench(B,street);if(late())yield;glass(B,G,street);yield
   yield* old(B,W,street);yield* standing(B,street)
-  const g=group(t.g,560,-R.datum,575),stone=B.mesh(outside(),'Võidusamba trepid');yield
-  const lime=limestone();if(late())yield
-  const walls=W.mesh(lime,'Võidusamba paekivimüürid');if(late())yield
-  const sheets=G.mesh(clearGlass(true),'Võidusamba klaaspiirded');if(late())yield
+  if(late())yield
+  const g=group(t.g,560,-R.datum,575),stone=yield* B.meshing(yield* outsideSteps(),'Võidusamba trepid');yield
+  const lime=yield* limestoneSteps();if(late())yield
+  const walls=yield* W.meshing(lime,'Võidusamba paekivimüürid');if(late())yield
+  const sheets=yield* G.meshing(clearGlass(true),'Võidusamba klaaspiirded');if(late())yield
   for(const m of [stone,walls])m.castShadow=m.receiveShadow=true
   sheets.renderOrder=2
   cloth??=new T.MeshStandardMaterial({map:flagMaterial(estonia).map,side:T.DoubleSide,roughness:.9});if(late())yield

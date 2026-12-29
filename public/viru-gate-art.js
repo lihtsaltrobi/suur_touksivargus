@@ -10,8 +10,8 @@ import {grounds} from './clearings.js'
 import {late} from './build-steps.js'
 import {parkLamp} from './road-lamps.js'
 import {pantiles} from './oldtown.js'
-import {builder,middle,bar,solidOf,canvas,stoneOf,outside} from './vabaduse-art.js'
-import {limestone,band,turned as turnedOn} from './vabaduse-column-art.js'
+import {builder,middle,bar,solidOf,canvas,stoneOf,outsideSteps} from './vabaduse-art.js'
+import {limestoneSteps,band,turned as turnedOn} from './vabaduse-column-art.js'
 import * as R from './viru-gate-rules.js'
 
 grounds.push(R.taken)
@@ -35,7 +35,12 @@ function uplit(m){
   return m
 }
 let stones=null
-const looks=()=>stones??=[uplit(stoneOf(limestone().map)),uplit(stoneOf(outside().map)),leaves()]
+function* looks(){
+  if(stones)return stones
+  const lime=yield* limestoneSteps();if(late())yield
+  const plaster=yield* outsideSteps();if(late())yield
+  const ivied=leaves();return stones??=[uplit(stoneOf(lime.map)),uplit(stoneOf(plaster.map)),ivied]
+}
 
 // ---- Shapes ----
 const ringOf=(x,z,r,n,from=0)=>Array.from({length:n},(_,k)=>{const a=from+k/n*Math.PI*2;return [x+Math.cos(a)*r,z+Math.sin(a)*r]})
@@ -333,15 +338,15 @@ export function* viruGate(t){
   const street=(x,z)=>terrain(t,x,z)+R.datum;for(const [x,z] of posts){const y=street(x,z)-R.datum;parkLamp(group(t.g,x,y,z));t.solids.push({x,z,w:.24,d:.24,h:y+3.9});t.lamps?.push([x,y+3.7,z,0,.2])}
   const W=builder(M,AT),B=builder(4,AT),G=builder(3,AT)
   for(const q of R.towers){tower(W,B,G,q);yield}
-  for(const s of R.stubs)stub(W,B,s)
-  for(const w of R.wings)wing(W,B,G,w)
-  yield;gatehouse(W,B,G);fence(B,street);yield
-  yield* kiosks(W,B,street);yield;steps(W,B);walls(W,B,street);yield
-  const g=group(t.g,AT[0],-R.datum,AT[1]),[stone,small,leaf_]=looks()
-  const parts=[W.mesh(stone,'Viru värava müürid',4),B.mesh(small,'Viru värava pisiasjad',4),G.mesh(pantiles(),'Viru värava katused')]
+  for(const s of R.stubs){stub(W,B,s);if(late())yield}
+  for(const w of R.wings){wing(W,B,G,w);if(late())yield}
+  yield;gatehouse(W,B,G);if(late())yield;fence(B,street);yield
+  yield* kiosks(W,B,street);yield;steps(W,B);if(late())yield;walls(W,B,street);yield
+  const g=group(t.g,AT[0],-R.datum,AT[1]),[stone,small,leaf_]=yield* looks();yield
+  const parts=[yield* W.meshing(stone,'Viru värava müürid',4),yield* B.meshing(small,'Viru värava pisiasjad',4),yield* G.meshing(pantiles(),'Viru värava katused')];yield
   for(const m of parts)m.castShadow=m.receiveShadow=true
   const plant=new T.Mesh(ivy(),leaf_),all=plant.geometry.index.count;plant.name='Viru värava luuderohi';plant.userData.tileGeometry=true;plant.receiveShadow=true
   plant.onBeforeRender=()=>plant.geometry.setDrawRange(0,now.season==='winter'?plant.geometry.userData.bare:all)
   plant.geometry.setDrawRange(0,now.season==='winter'?plant.geometry.userData.bare:all)
-  g.add(...parts,plant);t.solids.push(...barriers(street))
+  g.add(...parts,plant);if(late())yield;t.solids.push(...barriers(street))
 }

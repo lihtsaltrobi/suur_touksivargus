@@ -5,7 +5,8 @@ import * as T from '../public/vendor/three.module.min.js'
 import {prepare} from '../public/grades.js'
 import {begin} from '../public/build-steps.js'
 import * as R from '../public/vabaduse-rules.js'
-import {openGround} from '../public/vabaduse-art.js'
+import {openGround,builder,painting,outsideSteps} from '../public/vabaduse-art.js'
+import {limestoneSteps} from '../public/vabaduse-column-art.js'
 import {rimming} from '../public/car-parks-rules.js'
 import {walkerWays,walkerWaysOf} from '../public/walker-ways-rules.js'
 import {dealt,mixAt,useRows} from '../public/car-mix-rules.js'
@@ -53,4 +54,28 @@ test('the lanes of the car kinds are dealt in many short steps, the same as at o
   useRows();const job=dealt(),now=performance.now;let t=0;performance.now=()=>t+=10
   try{for(let k=0;k<300;k++)job.next()}finally{performance.now=now}
   assert.equal(at(),whole);assert.ok(job.next().done)
+})
+// A document whose canvases write down all they are told.
+function painted(work){
+  const was=globalThis.document,told=[],grad=(...a)=>{told.push(['gradient',...a]);return {addColorStop:(...q)=>told.push(q)}}
+  const g=new Proxy({},{get:(o,k)=>/Gradient$/.test(String(k))?grad:(...a)=>{told.push([k,...a])},set:(o,k,v)=>{told.push([k,typeof v]);return true}})
+  globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>g,addEventListener(){}})}
+  try{return {...work(),told}}finally{globalThis.document=was}
+}
+test('the stones of Vabaduse square and the Viru gate are painted in many short steps, each once',()=>{
+  for(const [steps,least] of [[limestoneSteps,500],[outsideSteps,300]]){
+    const {n,value,told}=painted(()=>slowly(steps()));assert.ok(n>=least,n+' steps');assert.ok(value.map&&told.length>9000)
+    const again=painted(()=>slowly(steps()));assert.equal(again.value,value);assert.equal(again.n+again.told.length,0)
+  }
+  // The same strokes whether it rests or not.
+  const draw=function*(g,rnd){for(let i=0;i<50;i++){g.fillRect(rnd(),rnd(),1,1);if(i%7===0)yield}}
+  assert.deepEqual(painted(()=>slowly(painting(64,draw))).told,painted(()=>slowly(painting(64,(g,rnd)=>{for(const _ of draw(g,rnd));}))).told)
+})
+test('a mesh put together in steps has the numbers of one made at once',()=>{
+  const B=builder(4);for(let i=0;i<40;i++)B.upright([i,0],[i+1,i%3],[0,0],[3,3],[i,-9],[.1*i,.5,.7],.9)
+  for(const [size,least] of [[3,3],[4,3]]){
+    const {n,value}=slowly(B.meshing(null,'a',size)),whole=B.mesh(null,'a',size);assert.ok(n>=least,n+' steps')
+    for(const k of ['position','normal','uv','color'])assert.deepEqual(value.geometry.attributes[k],whole.geometry.attributes[k])
+    assert.equal(value.geometry.attributes.color.itemSize,size)
+  }
 })
