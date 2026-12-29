@@ -87,8 +87,9 @@ function* asking(name,job,ms,parts=[],to){
 // Whether there are workers to ask.
 export const working=()=>{if(!broken&&!workers)start();return !broken}
 // B1672: a tile's ground job (ground-job-rules.js) from a worker. Answers {done:false} at once, to be asked again:
-// done turns true with its data. Without workers, or if the worker fails or takes over 2 s, take() does it here.
-export const ground=job=>Object.assign(finish(asking('ground',job,2000)),{take(){return this.data||(this.done=true,this.data=groundJob(job))}})
+// done turns true with its data. Without workers, or if the worker fails, take() does it here. B1982: a busy worker is waited for, as
+// with the others: after 2 s, while both had the houses and streets of a city tile in hand, the page did it all in one picture.
+export const ground=job=>Object.assign(finish(asking('ground',job,20000)),{take(){return this.data||(this.done=true,this.data=groundJob(job))}})
 // B1982: a tile's streets (street-job-rules.js); road-mesh.js laid() lays them on the page when no worker did.
 // A busy worker is waited for: the page would take as long, and hold the game up meanwhile.
 export const streets=job=>asking('streets',job,20000,[['solids','lots','tracks','rails','trams','areas','stops','crossings','decks','ponds']])

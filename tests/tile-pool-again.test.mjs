@@ -21,6 +21,10 @@ test('a worker that has worked is made anew, and only its own job goes to the pa
   assert.ok(next.some(j=>j.w===made.at(-1)&&!j.done))
   a.onerror({message:'late'});assert.equal(made.length,n+1) // the old one's word no longer counts
 })
+test('a busy worker is waited for with the ground as with the houses: the page would hold a picture up for all of it',()=>{
+  const now=performance.now(),g=pool.ground({}),h=run(pool.houses({}))
+  assert.equal(g.done,false);assert(g.late-now>19000);assert(Math.abs(g.late-h.late)<1000)
+})
 test('one that never worked: the page does it all',()=>{
   const w=made.at(-1),j=run(pool.dents({}));w.onerror({message:'no modules'})
   assert.equal(run(pool.streets({})).done,true);assert.equal(j.done,true)
