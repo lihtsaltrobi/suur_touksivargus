@@ -69,7 +69,7 @@ export async function load(file,names=files[file]||Object.keys(some).filter(n=>s
 }
 // What each part is: its colour (paint: the car's own) and its kind for the shared car material (car-shine.js).
 // B1884: the great limousine's bonnet is of a second colour: silver, or what `seconds` has for its paint.
-export const seconds={0x5a1626:0xf0e4c8}
+export const seconds={0x5a1626:0xf0e4c8,0xc3c9cf:0x202328} // B2132: the cell of the silver two-seater is dark
 export const looks={
   paint:[null,null],glass:[0x214065,GLASS],head:[0xfff9e9,HEAD],tail:[0xff3638,TAIL],black:[0x202838,PLAIN],
   chrome:[0xdce9f6,METAL],bolt:[0xb4bcc4,METAL],white:[0xfff9e9,PLAIN],amber:[0xffad29,PLAIN],well:[0x16171a,PLAIN],
