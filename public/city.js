@@ -519,7 +519,7 @@ export function city(root,plugins,warm=()=>()=>true){
     ground.receiveShadow=true;ground.position.set(t.x,0,t.z);ground.userData.own=true;t.g.add(ground)
     ground.renderOrder=1 // B1385: after the houses in front of it, so hidden ground costs nothing
     t.ground=ground.material;t.groundMesh=ground
-    openGround(t) // B2067
+    yield* openGround(t) // B2067
     if(late())yield // B1982
     yield* steps(t,'rööbaste vaba ruum',prepareTracks(t),{keep:true}) // B2139: before anything is put by a street
     paintGround(t)

@@ -1248,9 +1248,11 @@ export function streetSurface(t,{snow=false,triangulate}={}){
     },
     // Any polygon on the bare terrain, such as an apron (B1395).
     // B2078: kind: what it is laid of (road-surface.js classes), for the pattern of its stones.
-    field(ring,h,color,kind){
+    field(ring,h,color,kind){finish(this.fielding(ring,h,color,kind))},
+    // B1982: the same a triangle at a time, for the tile build: a whole square's paving took 50 ms of one picture on a console.
+    *fielding(ring,h,color,kind){
       paving=kind?pattern({surface:kind}):0
-      for(const tri of triangulate(ring))area(tri.map(i=>ring[i]),h,color,true)
+      for(const tri of triangulate(ring)){area(tri.map(i=>ring[i]),h,color,true);if(late())yield}
       paving=0
     },
     // Lane markings only run between `from` and `to`, so a side street's

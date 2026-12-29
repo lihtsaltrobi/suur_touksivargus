@@ -283,32 +283,53 @@ export function* sunken(t){
   const street=(x,z)=>terrain(t,x,z)+R.datum,B=builder(4),L=builder(2)
   yield* square(B,L,street);yield
   yield* passage(B,L,street);yield
-  const g=group(t.g,X0,-R.datum,Z0),open=B.mesh(outside(),'Vabaduse väljaku trepid'),lit=L.mesh(inside(),'Vabaduse väljaku tunnel')
+  const g=group(t.g,X0,-R.datum,Z0),open=B.mesh(outside(),'Vabaduse väljaku trepid');if(late())yield
+  const lit=L.mesh(inside(),'Vabaduse väljaku tunnel')
   open.castShadow=open.receiveShadow=true;lit.castShadow=true
   g.add(open,lit);yield
   const {solids,lids}=obstacles(street)
-  t.solids.push(...solids);(t.lids??=[]).push(...lids);(t.covers??=[]).push(...lids)
+  t.solids.push(...solids);(t.lids??=[]).push(...lids);(t.covers??=[]).push(...lids);if(late())yield
   const words=(text,x,y,z,a,w=2.6)=>{const s=sign(t.g,text,x,y-R.datum,z,w,.34,'#163c78','#ffffff');s.rotation.y=a;return s}
   words('KAARLI PST · ROOSIKRANTSI',547.45,R.LOW+2.95,574.98,Math.PI-.124,3.6)
-  for(const [l,w] of [[R.legs[9],2.6],[R.legs[6],2.2]])words('VABADUSE VÄLJAK',l.a[0]+l.dx*.05,l.ha+HEAD+.55,l.a[1]+l.dz*.05,Math.atan2(l.dx,l.dz),w)
+  for(const [l,w] of [[R.legs[9],2.6],[R.legs[6],2.2]]){if(late())yield;words('VABADUSE VÄLJAK',l.a[0]+l.dx*.05,l.ha+HEAD+.55,l.a[1]+l.dz*.05,Math.atan2(l.dx,l.dz),w)}
 }
 // Takes the holes out of the tile's ground mesh and lays the rest of the triangles they cut through anew, with the ground's
 // own look. The mesh keeps its corners (what paints it goes by their order), only triangles go.
-export function openGround(t){
+// B1982: in steps, and most of the tile's 18000 triangles lie clear of the holes: they are told by their numbers alone, without lists. It
+// took 86 ms of one picture on a console.
+export function* openGround(t){
   if(!holds(t))return
-  const mesh=t.groundMesh,geo=mesh.geometry,p=geo.attributes.position,index=geo.index.array,keep=[],pos=[]
-  const reach=[Math.min(...R.holes.flat().map(q=>q[0]))-t.x,Math.max(...R.holes.flat().map(q=>q[0]))-t.x,Math.min(...R.holes.flat().map(q=>q[1]))-t.z,Math.max(...R.holes.flat().map(q=>q[1]))-t.z]
-  for(let i=0;i<index.length;i+=3){
-    const a=index[i],b=index[i+1],c=index[i+2],x=[p.getX(a),p.getX(b),p.getX(c)],z=[p.getZ(a),p.getZ(b),p.getZ(c)]
-    if(Math.max(...x)<reach[0]||Math.min(...x)>reach[1]||Math.max(...z)<reach[2]||Math.min(...z)>reach[3]){keep.push(a,b,c);continue}
+  const mesh=t.groundMesh,geo=mesh.geometry,p=geo.attributes.position,index=geo.index.array,left=new index.constructor(index.length),pos=[]
+  const span=k=>{const l=R.holes.flat().map(q=>q[k]);return [Math.min(...l)-(k?t.z:t.x),Math.max(...l)-(k?t.z:t.x)]},[x0,x1]=span(0),[z0,z1]=span(1)
+  let n=0
+  // Whether the triangle at i stays as it is; else what is left of it is laid anew.
+  const cut=(a,b,c)=>{
+    const x=[p.getX(a),p.getX(b),p.getX(c)],z=[p.getZ(a),p.getZ(b),p.getZ(c)]
     let rest=[[0,1,2].map(k=>[x[k]+t.x,z[k]+t.z])],hit=false
     for(const hole of R.holes)rest=rest.flatMap(ring=>{const {out,inside}=R.without(ring,hole);if(!inside)return [ring];hit=true;return out})
-    if(!hit){keep.push(a,b,c);continue}
+    if(!hit)return true
     const ay=p.getY(a),by=p.getY(b),cy=p.getY(c),d=(x[1]-x[0])*(z[2]-z[0])-(x[2]-x[0])*(z[1]-z[0])
     const at=q=>{const u=q[0]-t.x-x[0],v=q[1]-t.z-z[0],f=(u*(z[2]-z[0])-(x[2]-x[0])*v)/d,g=((x[1]-x[0])*v-u*(z[1]-z[0]))/d;return [q[0]-t.x,ay+(by-ay)*f+(cy-ay)*g,q[1]-t.z]}
     for(const ring of rest){const r=R.area(ring)>0?[...ring].reverse():ring,q=r.map(at);for(let k=2;k<q.length;k++)pos.push(...q[0],...q[k-1],...q[k])}
+    return false
   }
-  geo.setIndex(keep)
+  for(let i=0;i<index.length;i+=3){
+    const a=index[i],b=index[i+1],c=index[i+2]
+    if(clear(p.array,a,b,c,x0,x1,z0,z1)||cut(a,b,c)){left[n]=a;left[n+1]=b;left[n+2]=c;n+=3}
+    if(i%96===93&&late())yield
+  }
+  if(late())yield
+  geo.setIndex(new T.BufferAttribute(left.slice(0,n),1))
+  rimOf(t,mesh,pos)
+}
+// Whether a triangle lies wholly beside the box of the holes.
+function clear(p,a,b,c,x0,x1,z0,z1){
+  const x=p[a*3],u=p[b*3],k=p[c*3]
+  if(x<x0&&u<x0&&k<x0||x>x1&&u>x1&&k>x1)return true
+  const z=p[a*3+2],v=p[b*3+2],m=p[c*3+2]
+  return z<z0&&v<z0&&m<z0||z>z1&&v>z1&&m>z1
+}
+function rimOf(t,mesh,pos){
   const g=new T.BufferGeometry(),n=pos.length/3,up=new Float32Array(n*3),uv=new Float32Array(n*2)
   for(let k=0;k<n;k++){up[k*3+1]=1;uv[k*2]=(pos[k*3]+150)/300;uv[k*2+1]=1-(pos[k*3+2]+150)/300}
   g.setAttribute('position',new T.BufferAttribute(new Float32Array(pos),3));g.setAttribute('normal',new T.BufferAttribute(up,3));g.setAttribute('uv',new T.BufferAttribute(uv,2));g.setAttribute('color',new T.BufferAttribute(new Float32Array(n*3).fill(1),3))

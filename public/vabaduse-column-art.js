@@ -282,16 +282,20 @@ export function* columnSide(t){
   if(!holds(t))return
   const street=(x,z)=>terrain(t,x,z)+R.datum,B=builder(4),W=builder(5),G=builder(4)
   yield* stair(B,W);yield* ditch(B,W,street);for(const b of C.blocks)volume(W,B,b.ring,12.4,b.top,slate,.07,.2)
-  yield;bench(B,street);glass(B,G,street);yield
+  yield;bench(B,street);if(late())yield;glass(B,G,street);yield
   yield* old(B,W,street);yield* standing(B,street)
   const g=group(t.g,560,-R.datum,575),stone=B.mesh(outside(),'Võidusamba trepid');yield
-  const walls=W.mesh(limestone(),'Võidusamba paekivimüürid'),sheets=G.mesh(clearGlass(true),'Võidusamba klaaspiirded')
+  const lime=limestone();if(late())yield
+  const walls=W.mesh(lime,'Võidusamba paekivimüürid');if(late())yield
+  const sheets=G.mesh(clearGlass(true),'Võidusamba klaaspiirded');if(late())yield
   for(const m of [stone,walls])m.castShadow=m.receiveShadow=true
   sheets.renderOrder=2
-  const flags=new T.Mesh(cloths(),cloth??=new T.MeshStandardMaterial({map:flagMaterial(estonia).map,side:T.DoubleSide,roughness:.9}));flags.name='Võidusamba lipud';flags.userData.tileGeometry=true;flags.castShadow=true
-  g.add(stone,walls,sheets,flags)
+  cloth??=new T.MeshStandardMaterial({map:flagMaterial(estonia).map,side:T.DoubleSide,roughness:.9});if(late())yield
+  const flags=new T.Mesh(cloths(),cloth);flags.name='Võidusamba lipud';flags.userData.tileGeometry=true;flags.castShadow=true
+  g.add(stone,walls,sheets,flags);if(late())yield
   const {solids,lids}=barriers(street)
   t.solids.push(...solids);(t.lids??=[]).push(...lids);(t.covers??=[]).push(...lids)
+  if(late())yield
   ;(t.benches??=[]).push(...seats(street));(t.lamps??=[]).push(...lamps(street))
-  for(const p of posts.filter(p=>p.lantern)){const [x,z]=C.on(p.s,p.c);lit(t.g,0xfff0cf,LAMP,x,p.top+1.95-R.datum,z,.24,.4,.24)}
+  for(const p of posts.filter(p=>p.lantern)){if(late())yield;const [x,z]=C.on(p.s,p.c);lit(t.g,0xfff0cf,LAMP,x,p.top+1.95-R.datum,z,.24,.4,.24)}
 }

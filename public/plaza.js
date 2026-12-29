@@ -15,13 +15,14 @@ import {smooth} from './vabaduse-column-rules.js'
 const granite=0x86817c,slabs=0x8f8e89,smoothed=0x8d9092,coping=0xb9b6ae,rail=0x3a3f44
 export function* plaza(t){
   if(!t.plaza)return
-  const s=pavement(t)
+  const s=pavement(t);if(late())yield
   const all=t.plaza.paving
   // B2078: setts on the square, large slabs on the column's terrace, a smooth band before the wall and the stairs.
-  for(let i=0;i<all.length;i++){s.field(all[i],.03,i?slabs:granite,i?'paving_stones':'sett');if(late())yield}
-  s.field(smooth,.042,smoothed,'concrete')
+  for(let i=0;i<all.length;i++){yield* s.fielding(all[i],.03,i?slabs:granite,i?'paving_stones':'sett');if(late())yield}
+  yield* s.fielding(smooth,.042,smoothed,'concrete')
   yield* s.build()
   yield* sunken(t) // B2067: the sunken square and the underpass
+  if(late())yield
   yield* columnSide(t) // B2078
   for(const line of t.plaza.walls)for(let k=1;k<line.length;k++){
     if(late())yield
