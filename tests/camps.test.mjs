@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
 import {floors} from '../public/clearings.js'
-import {built,turret} from '../public/camps-art.js'
+import {built,turret,about} from '../public/camps-art.js'
 import {inside as within} from '../public/shapes.js'
 import {inverse} from '../public/projection.js'
 import {camps,campOf,inside,middle,onFence,pieces,gateOf,posts,booth,along,beat,pace,roster,look,eye,reach,sees,daylight,
@@ -90,6 +90,17 @@ test('B1572 the tile builds the fence as solids a car stops at, the netting see-
   assert.deepEqual(t2.rides.filter(v=>v.type==='Tank').map(v=>v.id),[tankId(c)])
   assert.equal(t2.rides[0].color,olive)
   const o=turret(new T.Group());assert.ok(o.children.length===1)
+})
+test('B1982 a tile away from every camp is told by a few numbers, and no piece of a fence is lost at the seams',()=>{
+  for(const c of camps){
+    const {x0,x1,z0,z1}=about.find(q=>q.c===c),all=pieces(c);let n=0
+    for(let i=Math.floor(x0/300)-1;i<=Math.ceil(x1/300)+1;i++)for(let j=Math.floor(z0/300)-1;j<=Math.ceil(z1/300)+1;j++){
+      const t={x:i*300,z:j*300,g:new T.Group(),keep:[],rides:[],solids:[],height:()=>50};for(const f of floors)f(t)
+      n+=t.solids.filter(s=>s.fence===c.id).length
+    }
+    assert.equal(n,all.length,c.id)
+    assert.ok(x1-x0<1500&&z1-z0<1500,'its box is a camp and not the country')
+  }
 })
 test('B1572 the beats are walked to and fro at a walking pace, the same on every client, and stay inside the fence',()=>{
   for(const c of camps){

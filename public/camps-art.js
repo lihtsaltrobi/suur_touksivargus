@@ -13,8 +13,15 @@ const sheet=new T.PlaneGeometry(1,1)
 const owns=(t,x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
 export let built=0 // pieces of fence the tiles built (tests)
 
+// B1982: every tile of the country asked for each camp's fence, a millisecond and more a tile (four on a console): the box of all that
+// decides whose tile a camp is on is worked out once, and a tile that has none of it asks no further.
+export const about=camps.map(c=>{
+  const at=[...pieces(c).map(([x0,z0,x1,z1])=>[(x0+x1)/2,(z0+z1)/2]),...[gateOf(c),onFence(c,c.hole),...c.tank?[c.tank]:[]].map(q=>[q.x,q.z])],xs=at.map(q=>q[0]),zs=at.map(q=>q[1])
+  return {c,x0:Math.min(...xs)-150,x1:Math.max(...xs)+150,z0:Math.min(...zs)-150,z1:Math.max(...zs)+150}
+})
 floors.push(t=>{
-  for(const c of camps){
+  for(const {c,x0:west,x1:east,z0:north,z1:south} of about){
+    if(t.x<west||t.x>east||t.z<north||t.z>south)continue
     const mine=pieces(c).filter(([x0,z0,x1,z1])=>owns(t,(x0+x1)/2,(z0+z1)/2)),gate=gateOf(c),hut=booth(c),hole=onFence(c,c.hole)
     const atGate=owns(t,gate.x,gate.z),atHole=owns(t,hole.x,hole.z),tank=c.tank&&owns(t,c.tank.x,c.tank.z)
     if(!mine.length&&!atGate&&!atHole&&!tank)continue
