@@ -31,6 +31,29 @@ export const FIRST=3
 // the near map, comes in a picture that has no other new thing: a dog 300 m off came in six parts at once, each a pixel wide and each
 // 0.15 ms on an Xbox. None waits longer than LONGEST pictures.
 export const SMALL=8,SMALL_CAST=16,LONGEST=40
+// B1982: how many bytes of one shape's corners a picture sends while it is only made ready: a tile's roads are 5 to 9 MB in seven buffers,
+// which all went to the card in one picture. A larger shape goes a buffer or two at a time, in the pictures before its tile is shown.
+export const PART=1e6
+// The next part of it. True: there is more to come. renderer: three.js's; o: its render object, whose program's text is there.
+export function sendPart(renderer,o,part=PART){
+  const shapes=renderer._geometries,sent=renderer._attributes;if(!shapes||!sent||!o.getAttributes)return false
+  const seen=new Set(),todo=[];let all=0
+  const add=(a,type)=>{
+    const data=a.isInterleavedBufferAttribute?a.data:a;if(sent.has(a)||seen.has(data))return
+    seen.add(data);const size=data.array?.byteLength??0;all+=size;todo.push([a,type,size])
+  }
+  for(const a of o.getAttributes())if(!a.isStorageBufferAttribute&&!a.isStorageInstancedBufferAttribute)add(a,1)
+  const index=shapes.getIndex(o);if(index)add(index,2)
+  if(all<=part)return false
+  // three.js lets go of the buffers of the shapes it knows: also of one whose tile is given up halfway.
+  if(!shapes.has(o))shapes.initGeometry(o)
+  let bytes=0
+  for(const [a,type,size] of todo){
+    if(bytes&&bytes+size>part)return true
+    sent.update(a,type);bytes+=size
+  }
+  return false
+}
 // How many pixels a thing's ball spans in the picture of eye, `height` pixels high.
 export function pixels(object,geometry,eye,height){
   const e=object.matrixWorld.elements,c=eye.matrixWorld.elements,s=geometry?.boundingSphere,q=s?.center,r=s&&s.radius>=0?s.radius:1
@@ -52,7 +75,7 @@ export function gpuPatient(renderer,scene,shadows,stats){
   const last=o=>{if(o.group||pass(o)===2)return null;const m=known.get(o.object)?.had;return m&&m!==o.material&&living.has(m)?m:null}
   const moves=o=>pass(o)===2&&!!(o.object.isSkinnedMesh||o.object.isInstancedMesh)
   const direct=renderer._renderObjectDirect
-  let at=-1,spent=0,news=0,readied=0,due=false,drew=false
+  let at=-1,spent=0,news=0,readied=0,due=false,drew=false,parted=false
   const today=()=>{const {frame}=renderer.info;if(frame!==at){at=frame;spent=news=readied=0}}
   // Whether it can wait for a picture without another new thing. Not a shadow of the kept part, which would have to be drawn anew.
   const waits=(object,geometry,map)=>{
@@ -82,9 +105,11 @@ export function gpuPatient(renderer,scene,shadows,stats){
       today();if(spent<FIRST)return waits(object,geometry,false)
       stats.later=(stats.later||0)+1;return true
     },
+    // Whether what was made ready last goes on in the next picture (sendPart), with nothing to wait for.
+    get parted(){return parted},
     // Draws without a command to the card. All of it counts, once. True: it could have been drawn, its program is there.
     quietly(f){
-      today();const had=spent,t=performance.now();renderer.quiet=true;drew=false;readied++
+      today();const had=spent,t=performance.now();renderer.quiet=true;drew=parted=false;readied++
       try{f()}finally{renderer.quiet=false;spent=had+performance.now()-t}
       return drew
     },
@@ -120,8 +145,9 @@ export function gpuPatient(renderer,scene,shadows,stats){
       spent+=performance.now()-t
       if(!there||spent>=FIRST)return wait(o,before)
     }
-    if(!seen)come()
     const t=performance.now()
+    if(renderer.quiet&&!seen&&pass(o)===1&&written(object,m,from,camera,lights,clipping,id)&&sendPart(renderer,renderOf(object,m,from,camera,lights,clipping,id))){parted=true;return}
+    if(!seen)come()
     try{return direct.call(this,object,m,from,camera,lights,group,clipping,id)}finally{spent+=performance.now()-t}
   }
   if(renderer._handleObjectFunction===direct)renderer._handleObjectFunction=renderer._renderObjectDirect // (three.js has it by this name too)

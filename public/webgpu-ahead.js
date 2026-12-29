@@ -72,18 +72,19 @@ export function ahead(firsts,{now=()=>performance.now()}={}){
     let gone=false
     try{return firsts.quietly(()=>{gone=draw(o)===false})||gone}catch(e){if(!stats.failed++)console.warn('B1982 a thing made ready beforehand:',e);return true}
   }
-  // At the end of the city's picture. One whose program is still being made is looked at again.
+  // At the end of the city's picture. One whose program is still being made is looked at again; one whose corners go in parts, in the next.
+  const again=()=>firsts.parted?1:AGAIN
   function picture(draw){
     comer(comers,draw);round++
     each(1,job=>{
       const {todo,held}=job
       for(let i=0;i<held.length&&firsts.left(1)>0;i++){
         const h=held[i];if(h.at>round)continue
-        if(goes(h.o,draw))held.splice(i--,1);else h.at=round+AGAIN
+        if(goes(h.o,draw))held.splice(i--,1);else h.at=round+again()
       }
       while(todo.length&&firsts.left(1)>0){
         const o=todo.shift()
-        if(!goes(o,draw))held.push({o,at:round+AGAIN})
+        if(!goes(o,draw))held.push({o,at:round+again()})
       }
     })
   }

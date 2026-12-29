@@ -69,3 +69,9 @@ test('the game asks for it under WebGPU only, and shows nothing of it',()=>{
   assert.match(read('see-through.js'),/isWebGPU\(renderer\)\?readied\(pairs\):drawable\(pairs\)/)
   assert.match(read('grove.js'),/swaps\.ready\(mesh,fadePaint,pair\)/)
 })
+test('B1982: what goes in parts goes on in the next picture, not four pictures later',()=>{
+  let parts=0;const firsts={news:0,made:0,parted:false,knows:()=>false,left:()=>3,quietly(f){f();this.parted=parts<5;return !this.parted}}
+  const all=ahead(firsts,{now:()=>0}),ready=all.add(['road']);let pictures=0
+  while(!ready()&&pictures<50){pictures++;all.picture(()=>{parts++})}
+  assert.equal(parts,5);assert.equal(pictures,5)
+})

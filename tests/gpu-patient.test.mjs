@@ -171,3 +171,29 @@ test('a small new thing comes in a picture that has no other new one, and a smal
   const late=at(1);let n=0;for(;n<100;n++){renderer.info.frame++;comes(thing());if(!skips(late))break}
   assert.equal(n,LONGEST+1,'none waits for ever')
 })
+test('B1982: the corners of a large shape go to the card in parts while it is made ready, and one given up halfway is let go',async()=>{
+  const {sendPart,PART}=await load(),sent=new Map(),known=new Set(),log=[]
+  const renderer={_attributes:{has:a=>sent.has(a),update(a,type){if(!sent.has(a)){sent.set(a,type);log.push(a)}}},_geometries:{has:o=>known.has(o.geometry),initGeometry(o){known.add(o.geometry)},getIndex:o=>o.geometry.index}}
+  const buffer=mb=>({array:{byteLength:mb*1e6}}),shape=(sizes,index=null)=>{const all=sizes.map(buffer),geometry={index};return {geometry,all,getAttributes:()=>all}}
+  // As a tile's roads: three of 1.3 MB, three of 1, an index.
+  const road=shape([1.3,1.3,1.3,1,1,1],buffer(.5));let pictures=0,most=0
+  for(;;){const from=log.length,more=sendPart(renderer,road);most=Math.max(most,log.slice(from).reduce((n,a)=>n+a.array.byteLength,0));pictures++;assert.ok(known.has(road.geometry),'three.js will let go of it');if(!more)break;assert.ok(pictures<20)}
+  assert.equal(log.length,6,'the last bit is left to three.js, with the drawing');assert.equal(most,1.3e6);assert.equal(pictures,7);assert.equal(sent.get(road.all[0]),1)
+  assert.equal(sendPart(renderer,road),false,'nothing more');assert.equal(log.length,6);const ground=shape([.6],buffer(1.2));assert.equal(sendPart(renderer,ground),true);assert.equal(sendPart(renderer,ground),false);const lines=shape([.6],buffer(.7));assert.equal(sendPart(renderer,lines,5e5),true);assert.equal(sendPart(renderer,lines,5e5),false);assert.equal(sent.get(lines.geometry.index),2);assert.equal(log.length,10)
+  // A usual shape is left to three.js; so is what is left of one that is nearly there. What several read of one buffer counts once.
+  const small=shape([.3,.3]);assert.equal(sendPart(renderer,small),false);assert.equal(log.length,10);assert.equal(known.has(small.geometry),false)
+  const data=buffer(.8),shared={geometry:{index:null},getAttributes:()=>[1,2,3].map(()=>({isInterleavedBufferAttribute:true,data}))};assert.equal(sendPart(renderer,shared),false);assert.equal(log.length,10)
+  assert.ok(PART>=5e5&&PART<=2e6)
+  // The names three.js has them by.
+  const three=readFileSync(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8')
+  assert.match(three,/initGeometry\(e\)\{/);assert.match(three,/updateAttributes\(e\)\{/);assert.match(three,/ry=1,sy=2,iy=3,ny=4/);assert.match(three,/super\.has\(t\)&&!0===this\.get\(t\)\.initialized/)
+})
+test('B1982: a large shape is not drawn, nor known as drawn, before its last part; then it is, and in the picture itself it comes whole',async()=>{
+  const s=await stage(),{renderer}=s,{firsts}=renderer,sent=new Set(),known=new Set(),geometry={index:null},all=[1,2,3].map(()=>({array:{byteLength:9e5}})),q={geometry,getAttributes:()=>all}
+  renderer._nodes={get:()=>({nodeBuilderState:{}})};renderer._objects={get:()=>q}
+  renderer._attributes={has:a=>sent.has(a),update:a=>sent.add(a)};renderer._geometries={has:()=>known.has(geometry),initGeometry(){known.add(geometry)},getIndex:()=>null}
+  const o=thing(),make=()=>firsts.quietly(()=>renderer._renderObjectDirect(o.object,o.material,o.scene,o.camera)),programs=s.stats.programs
+  for(let n=1;n<3;n++){assert.equal(make(),false);assert.equal(firsts.parted,true);assert.equal(sent.size,n);assert.equal(firsts.knows(o.object,1),false);renderer.info.frame++}
+  assert.equal(s.stats.programs,programs);make();assert.equal(firsts.parted,false);assert.equal(sent.size,2);assert.equal(firsts.knows(o.object,1),true);assert.equal(s.stats.programs,programs+1)
+  sent.clear();const other=thing();renderer._renderObjectDirect(other.object,other.material,other.scene,other.camera);assert.equal(sent.size,0,'three.js sends it');assert.equal(firsts.knows(other.object,1),true)
+})
