@@ -39,3 +39,7 @@ node tools/pack-middle.mjs --archive .cache/middle.bin --address https://github.
 The tool can be stopped at any time and goes on where it was. It ends with 0 when all is there, 3 when its memory is full (start it again), 1 when some files could not be made because the map's answers did not come (start it again later), 2 when it was started wrongly. `--files a,b;a,b` or `--tiles i0,j0,i1,j1` make a part. To make everything once more, delete `.cache/middle/built.json`.
 
 Then upload `middle.bin` under exactly that address and commit `server/middle-pack.json`. Upload first: a server started with the new file asks for it at once. Only shapes and colours made from the map are in the archive.
+
+## Which full tiles are built in the air
+
+`fullReach()` in `public/middle-rules.js` says how far beside the way a full tile is still wanted, where the middle level has the picture (`full.covered`): all of them up to 40 m above the ground, then what is nearer than 150 m through the air when slow, 60 m at 90 m/s, always the tile below and those the way leads over in the next 8 seconds, and none above 260 m or faster than 90 m/s above 91 m. On the way down the height in 6 seconds counts, so all nine are asked for before one lands. A built tile stays 100 m longer than it is asked for. Without the middle level (`?middle=1` off) nothing changes.
