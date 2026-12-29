@@ -227,6 +227,10 @@ export const rows=[
    drive:{speed:50.6,mass:1009,power:66,pull:.76,drive:'front',grip:1},
    hull:{size:[1.79,4.24],high:1.448},wheels:[.731,-1.294,1.294,.62],lamps:{rear:[.72,.9,1.91]},
    voice:['i4'],lives:['centre','suburb','flats'],many:3,paints:[0xb3262b,0xf1f1ec,0x16181c,0x4a4f57,0x8fb4cf]},
+  {type:'Kaskaad',make:'Nisujahu Kaskaad',body:'suv',price:4200,line:'Linnamaastur ehk kõrgem kõnnitee.',
+   drive:{speed:53.3,mass:1493,power:110,pull:.77,drive:'all',grip:1},
+   hull:{size:[1.84,4.39],high:1.615},wheels:[.755,-1.315,1.315,.69],top:[1.11,-1,-.1,1.5,2.02],door:{hinge:-.86,length:1.09},
+   voice:['diesel'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0x16181c,0x4a4f57,0xf1f1ec,0xb3262b]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
