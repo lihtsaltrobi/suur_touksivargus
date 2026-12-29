@@ -4,7 +4,7 @@
 //   Buildings: the bundled map (server/cities.bin, OpenStreetMap), and inside a region's lod2 box the LoD2 blocks
 //   with their measured heights from a running server's /houses (--houses; it downloads the municipality's CityGML
 //   once, so start it online, e.g. PORT=8301 DEBUG=1 node server.mjs).
-//   Ground: Maa- ja Ruumiamet's DTM (dtm-10 WCS), one 40 m grid per region.
+//   Ground: Maa- ja Ruumiamet's DTM (dtm-10 WCS) in its own pixels.
 //   Spires: the old town's (oldtown-rules.js), the mapped churches (server/churches.json.gz, church-plan.js) and the
 //   landmarks of skyline-rules.js.
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -54,27 +54,28 @@ if(houses){
   log('LoD2 for',got,'of',want.length,'tiles,',failed,'failed')
 }
 
-// The ground: one DTM grid per region, 40 m apart.
-const wcs='https://teenus.maaamet.ee/ows/wcs-dtm?SERVICE=WCS&VERSION=1.0.0&REQUEST='
-const caps=await (await fetch(wcs+'GetCapabilities')).text()
-const coverage=[...caps.matchAll(/<(?:\w+:)?CoverageOfferingBrief\b[\s\S]*?<(?:\w+:)?name>([^<]+)/gi)].map(m=>m[1]).find(s=>/dtm-10$/i.test(s))
-if(!coverage)throw Error('no dtm-10 coverage')
-const grounds=new Map()
-for(const r of regions){
-  const [x0,x1,z0,z1]=r.box,step=40,w=Math.round((x1-x0)/step)+1,h=Math.round((z1-z0)/step)+1
-  // Pixel centres on the grid points: the box reaches half a step past them.
-  const bbox=[E+x0-step/2,N-z1-step/2,E+x1+step/2,N-z0+step/2]
-  const res=await fetch(wcs+'GetCoverage&COVERAGE='+encodeURIComponent(coverage)+'&CRS=EPSG:3301&BBOX='+bbox+'&WIDTH='+w+'&HEIGHT='+h+'&FORMAT=GTiff')
-  if(!res.ok)throw Error('DTM '+r.name+' HTTP '+res.status)
-  const ras=raster(Buffer.from(await res.arrayBuffer()))
-  // Row 0 is the north edge (smallest z).
-  const at=(c,k)=>{const v=ras.read(Math.max(0,Math.min(ras.width-1,c)),Math.max(0,Math.min(ras.height-1,k)));return v>-10&&v<400?v:0}
-  grounds.set(r,(x,z)=>{
-    const u=(x-x0)/step*(ras.width-1)/(w-1),v=(z-z0)/step*(ras.height-1)/(h-1),c=Math.floor(u),k=Math.floor(v),fu=u-c,fv=v-k
+// The ground: Maa- ja Ruumiamet's model in its own 10 m pixels, 6 km at a time, between the middles of the four nearest ones. B2097: asked
+// for a grid 40 m apart it answered with heights from some 10 m beside each point (as server/land.mjs heights() was before B2060), up to
+// 9 m wrong at the klint.
+const wcs='https://teenus.maaamet.ee/ows/wcs-dtm?SERVICE=WCS&VERSION=1.0.0&REQUEST=GetCoverage&COVERAGE=dtm-10&CRS=EPSG:3301&FORMAT=GTiff',PX=10,SPAN=6000
+async function regionGround(r){
+  const [x0,x1,z0,z1]=r.box,blocks=new Map(),w=SPAN/PX+4
+  for(let e=Math.floor((E+x0)/SPAN)*SPAN;e<=E+x1;e+=SPAN)for(let n=Math.floor((N-z1)/SPAN)*SPAN;n<=N-z0;n+=SPAN){
+    const res=await fetch(wcs+'&BBOX='+[e-2*PX,n-2*PX,e+SPAN+2*PX,n+SPAN+2*PX]+'&WIDTH='+w+'&HEIGHT='+w)
+    if(!res.ok)throw Error('DTM '+r.name+' HTTP '+res.status)
+    const got=raster(Buffer.from(await res.arrayBuffer()))
+    if(got.width!==w||got.height!==w)throw Error('DTM '+r.name+' came as '+got.width+'×'+got.height)
+    blocks.set(e+','+n,got)
+  }
+  return (x,z)=>{
+    const e=Math.floor((E+x)/SPAN)*SPAN,n=Math.floor((N-z)/SPAN)*SPAN,ras=blocks.get(e+','+n)
+    const at=(c,k)=>{const v=ras.read(c,k);return v>-10&&v<400?v:0}
+    const u=(E+x-e)/PX+1.5,v=(n+SPAN-N+z)/PX+1.5,c=Math.floor(u),k=Math.floor(v),fu=u-c,fv=v-k // row 0 is the north edge
     return (at(c,k)*(1-fu)+at(c+1,k)*fu)*(1-fv)+(at(c,k+1)*(1-fu)+at(c+1,k+1)*fu)*fv-DATUM
-  })
-  log('ground',r.name,ras.width+'×'+ras.height)
+  }
 }
+const grounds=new Map()
+for(const r of regions){grounds.set(r,await regionGround(r));log('ground',r.name)}
 const groundAt=(x,z)=>grounds.get(inRegion(x,z))?.(x,z)??0
 
 // Spires and the towers under them.
