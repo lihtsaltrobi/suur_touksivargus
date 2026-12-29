@@ -7,6 +7,7 @@ export const caps={
   arena:{each:20,hour:600},      // a round won; a solo round vs the bot takes seconds
   benefit:{each:20,hour:40},     // B1698: a visit to the Töötukassa, once in at least a game day in the game (server only)
   blocks:{each:40,hour:800},     // +10 a point, +40 a match
+  business:{each:500,hour:500},  // B2086: taken out of the till of one's own firm (server/business.mjs, server only)
   canvass:{each:25,hour:60},     // once a day
   burglary:{each:40,hour:120},   // B871: an NPC flat's loot (burglary-rules.js most), one per door in 30 min
   care:{each:25,hour:250},

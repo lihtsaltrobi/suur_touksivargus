@@ -91,6 +91,8 @@ import './work.js'
 import './job-book.js' // B1881: Tööotsad, the paid jobs and missions with guidance
 import './crew.js' // B1740: players' own gangs: the phone app, the chat, the map
 import './crew-hideout.js' // B1740: their hideouts, the signs on doors and walls
+import './business.js' // B2086: a business of one's own: the phone app
+import './business-hall.js' // B2086: its hall by Põhja puiestee and the scooters in the street
 import './crew-job.js' // B1740, B913: the gangs' jobs
 import './perks.js' // B2011: the lasting perks of the missions
 import './mission.js' // B2011: the missions of the main story

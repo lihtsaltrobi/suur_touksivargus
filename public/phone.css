@@ -64,6 +64,7 @@
 :is(#phone,#phoneApps *)[data-app=election]{--app:#6fd0ea}
 :is(#phone,#phoneApps *)[data-app=events]{--app:#ff9cc3}
 :is(#phone,#phoneApps *)[data-app=jouk]{--app:#ffa45c}
+:is(#phone,#phoneApps *)[data-app=firma]{--app:#8fd6ff}
 :is(#phone,#phoneApps *)[data-app=brigaad]{--app:#ffd34d}
 :is(#phone,#phoneApps *)[data-app=insure]{--app:#9fc6ff}
 :is(#phone,#phoneApps *)[data-app=jasper]{--app:#ffa974}

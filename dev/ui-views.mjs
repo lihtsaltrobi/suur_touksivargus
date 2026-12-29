@@ -50,7 +50,7 @@ export const views=[
   row('stseen','Loo stseen',`async()=>{window.__calm=false;const id=Object.keys((await import('./story-rules.js')).cutscenes)[0];test.story.play(id)}`,'#cutscene',{wait:3500,close:`async()=>{(await import('./cutscene.js')).stop('shots');window.__calm=true}`,pad:false}),
   {...app('home','avaleht')},
   ...[['messages','Sõnumid'],['taxi','Takso'],['bankapp','Pank'],['bourse','Börs'],['jobs','Tööotsad'],['work','Tööd'],['news','Uudised'],['alerts','Hoiatused'],['camera','Kaamera'],['wall','Pildisein'],['scores','Edetabelid'],['story','Lugu'],
-    ['brigaad','Brigaad'],['jouk','Jõuk'],['events','Sündmused'],['election','Valimised'],['insure','Kindlustus'],['math','Peastarvutus'],['towns','Linnad'],['fish','Kalaraamat'],['codriver','Kaardilugeja'],['jasper','Jasper'],['post','Post'],['vilks','Vilks']].map(a=>app(...a)),
+    ['brigaad','Brigaad'],['jouk','Jõuk'],['firma','Äri'],['events','Sündmused'],['election','Valimised'],['insure','Kindlustus'],['math','Peastarvutus'],['towns','Linnad'],['fish','Kalaraamat'],['codriver','Kaardilugeja'],['jasper','Jasper'],['post','Post'],['vilks','Vilks']].map(a=>app(...a)),
   {id:'app-toit',name:'Telefon · Toit',open:`async()=>{${sleep}if(!g.phoneApp.open)g.phoneApp.toggle();await sleep(500);g.phoneApp.use(document.querySelector('#phoneApps [data-app^=food-]').dataset.app)}`,wait:1500,needs:'#phone[open]'},
   ...['arena','band','bar','blocks','boutique','ctf','diamond','duel','gym','hiphop','home','horse','jaakeegel','kaevandus','laulupidu','lembitu','maakler','poker','prangli','race','rahvamaja','skate','tehvandi','touksiliit','tunnel','varvitehas'].map(id=>game(id,id)),
 ]
