@@ -12,7 +12,9 @@ from family import *
 def skirt(surf, g, way, cols, mat='black', lift=.008):
     """Dark plastic across an end and round its corners, cols as of kit.around_end()."""
     kit.around_end(surf, g, mat, way, 38 if way > 0 else 42, cols, lift)
-    _, u, lo, hi = cols[-1]; _, v, lo1, hi1 = cols[-2]; band(surf, g, mat, [((3, y, a), (3, y, b), SIDE) for y, a, b in ((u, lo, hi), (u + (v - u) * .8, lo + (lo1 - lo) * .8, hi + (hi1 - hi) * .8))], lift, 1, True)   # the slanting cut leaves a wedge at the wheel
+    _, u, lo, hi = cols[-1]; _, v, lo1, hi1 = cols[-2]; at = lambda y: getattr(surf.hit((3, y, lo + .03), SIDE)[0], 'x', 0); e = u; x = at(u)
+    while abs(e - u) < .06 and at(e - way * .003) > x - .03: e -= way * .003   # to the very edge of the wheel arch
+    band(surf, g, mat, [((3, y, a), (3, y, b), SIDE) for y, a, b in ((e, lo, hi), (u + (v - u) * .8, lo + (lo1 - lo) * .8, hi + (hi1 - hi) * .8))], lift, 1, True)   # the slanting cut leaves a wedge at the wheel
 def doors(n, lo, hi, lift=.010, mat='black'):
     """The dark band along the doors from arch to arch, as a crease of flank()."""
     a, b = n[0] - n[1], -n[0] + n[1]; z = (lo + hi) / 2; return ([(a + .03, z), ((a + b) / 2, z), (b - .03, z)], hi - lo, mat, lift)
