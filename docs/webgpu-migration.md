@@ -186,6 +186,7 @@ translates, but nobody has compared it.
 | `material-variety.js` | patches, roofs, asphalt of other years, grass variety, no visible map repeat on the shared materials | ported |
 | `wear.js` | natural wear and worn edges in the shared materials | ported |
 | `stand-in.js` | the plain look of the roads and the ground till their program is built (B1249) | ported: drawn by `gpu-patient.js` while the road's or the ground's pipeline is made |
+| `luxury-light.js` | the baked lamps of a luxury home in all its materials (B2074) | ported: played through in both renderers (`dev/luxury-check.mjs --renderer webgpu`) |
 | `relief.js` | joints, boards, seams and grain of the walls in relief | drawn, not checked |
 | `wet.js` | wet streets, roofs and wall feet in the shared materials | ported, with the mirror of the sky |
 | `grime.js` | the grime band at the foot of walls | ported |

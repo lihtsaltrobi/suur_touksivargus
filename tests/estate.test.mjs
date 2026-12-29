@@ -8,24 +8,27 @@ import {estate as handler} from '../server/msg/estate.mjs'
 import {moneyStore,start} from '../server/money.mjs'
 
 const big=['Tallinn','Tartu','Pärnu']
+// B2074: a luxury home is a house of its own with other rules: tests/luxury.test.mjs.
+const flats=listings.filter(l=>!l.house)
 test('listings cover the cities, the classes and the asked homes',()=>{
   assert.ok(listings.length>=48)
   assert.equal(new Set(listings.map(l=>l.id)).size,listings.length)
   assert.deepEqual(cities.slice(0,3),big)
   for(const c of classes)assert.ok(listings.some(l=>l.cls===c.id),c.id)
+  assert.ok(listings.filter(l=>l.house).every(l=>l.price>Math.max(...flats.map(q=>q.price)))) // B2074: tests/luxury.test.mjs
   assert.equal(byId.kristiine.m2,12);assert.equal(byId.kristiine.area,'Kristiine')
   assert.equal(byId.annelinn.city,'Tartu')
   assert.ok(byId.korgel.floor>=20)
   for(const l of listings){
-    assert.equal(l.m2,l.w*l.d)
-    assert.ok(Number.isInteger(l.w)&&Number.isInteger(l.d)&&l.w>=4&&l.d>=3,l.id)
+    if(!l.house)assert.equal(l.m2,l.w*l.d)
+    if(!l.house)assert.ok(Number.isInteger(l.w)&&Number.isInteger(l.d)&&l.w>=4&&l.d>=3,l.id)
     assert.ok(l.floor>=1&&l.floor<=l.floors&&Number.isFinite(l.x)&&Number.isFinite(l.z)&&l.street&&l.note&&l.title&&l.area,l.id)
     assert.ok(Number.isSafeInteger(l.price)&&l.price>0,l.id)
   }
   assert.equal(starterHome.id,'korter62')
 })
 test('B1559: about forty new homes, by town and class as asked',()=>{
-  const n=counts(listings)
+  const n=counts(flats)
   // The first eight plus 4 luxury, 6 middle and 6 peldik in Tallinn, 2/3/3 in Tartu, 2/2/3 in Pärnu.
   assert.deepEqual(n.Tallinn,{peldik:7,keskmine:8,luksus:6})
   assert.deepEqual(n.Tartu,{peldik:4,keskmine:3,luksus:2})
@@ -105,7 +108,7 @@ function reachable(l){
   return seen.size===nx*nz
 }
 test('B1559: floor plans by class: one worn room, two or three rooms, or big rooms with sauna and terrace',()=>{
-  for(const l of listings){
+  for(const l of flats){
     const p=plan(l),rm=roomOf(l)
     assert.ok(reachable(l),l.id+' every room has a door')
     assert.ok(!rm.walls.some(b=>Math.abs(rm.spawn.x-b.x)<b.w/2+.3&&Math.abs(rm.spawn.z-b.z)<b.d/2+.3),l.id+' the entrance is free')
@@ -117,7 +120,7 @@ test('B1559: floor plans by class: one worn room, two or three rooms, or big roo
     }
     if(l.cls==='luksus'&&l.w>=12){assert.ok(p.sauna&&p.terrace,l.id);assert.match(planText(l),/saun/);assert.match(planText(l),/terrass/)}
   }
-  assert.ok(listings.slice(8).filter(l=>l.cls==='luksus').every(l=>plan(l).sauna&&plan(l).terrace))
+  assert.ok(flats.slice(8).filter(l=>l.cls==='luksus').every(l=>plan(l).sauna&&plan(l).terrace))
   // Korter 62 and the self-built house (B926) keep an open room.
   assert.deepEqual(plan({w:12,d:10}).walls,[])
   assert.deepEqual([room.width,room.depth],[12,10])
@@ -140,7 +143,7 @@ test('rooms take the listing size; nothing across a partition, in the sauna or i
   assert.ok(!canPlace(snap('armchair',0,sauna.x,sauna.z),[],lux))
 })
 test('B1559: starter furniture by class fits each home',()=>{
-  for(const l of listings){
+  for(const l of flats){
     const s=starter(l),ts=s.items.map(i=>i.t)
     assert.ok(validLayout(s,roomOf(l)),l.id)
     assert.deepEqual(validHomeLayout(s,l.id),s)
@@ -167,7 +170,7 @@ test('B1559: every home stands in a real building of the tile data, its door on 
   const geo={inside,distance,frontageFor},tiles=new Map()
   const tile=async(i,j)=>{const k=i+','+j;if(!tiles.has(k))tiles.set(k,data('tile',i,j));return tiles.get(k)}
   const doors=[]
-  for(const l of listings){
+  for(const l of flats){
     const i=Math.round(l.x/300),j=Math.round(l.z/300),blocks=[],ways=[]
     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
       if(Math.abs(l.x-(i+a)*300)>150+60||Math.abs(l.z-(j+b)*300)>150+60)continue

@@ -21,7 +21,8 @@ export function using(on){
   let known=false,tries=0,helloAt=0,state=empty(),cups=[],me=null,asked=0,netId=null,said=0,win=null,sentAt=0
   const alone=()=>!home?.homeTag?.()||!net.online,drinks=new Map(),line={text:''}
   const now=()=>w.now(),myId=()=>net.id??'me'
-  const saunas=(on.room().plan?.zones||[]).filter(z=>z.kind==='saun').map(saunaOf)
+  const saunas=(on.room().floors?.flatMap(q=>q.plan.zones)||on.room().plan?.zones||[]).filter(z=>z.kind==='saun').map(saunaOf)
+  const level=()=>on.level?.()||0,foot=()=>on.room().floors?.[level()].y||0 // B2074: the floor one is on
   const art=useArt({root:w.root,layout:on.layout,state:()=>state,get cups(){return cups},get now(){return now()},far:o=>Math.hypot(o.x-w.p.x,o.z-w.p.z),phone:()=>!!w.homelock?.vilks?.()})
   const items=function*(){yield* on.layout().items;yield* saunas}
   const byKey=k=>{for(const o of items())if(keyOf(o)===k)return o;return null}
@@ -91,9 +92,9 @@ export function using(on){
   function rise_(tell=true){
     const q=me;if(!q)return
     me=null;art.aim(null);if(q.pose==='play'&&home?.arcade?.on)home.arcade.close()
-    const at=[q.from,...[.75,1,1.3].flatMap(r=>[0,.8,-.8,1.6,-1.6,2.4,-2.4,PI].map(a=>({x:q.x-Math.sin(q.a+a)*r,z:q.z-Math.cos(q.a+a)*r})))].find(p=>{const R=on.room();return Math.abs(p.x)<R.width/2-.25&&Math.abs(p.z)<R.depth/2-.25&&!blocked(p.x,p.z)})
+    const at=[q.from,...[.75,1,1.3].flatMap(r=>[0,.8,-.8,1.6,-1.6,2.4,-2.4,PI].map(a=>({x:q.x-Math.sin(q.a+a)*r,z:q.z-Math.cos(q.a+a)*r})))].find(p=>{const R=on.room();return Math.abs(p.x)<R.width/2-.25&&Math.abs(p.z)<R.depth/2-.25&&!blocked(p.x,p.z)&&(!on.stands||on.stands(p.x,p.z))})
     if(seated.has(q.pose)||q.y>0){const s=at||on.room().spawn;w.p.x=s.x;w.p.z=s.z}
-    home?.held?.(0);net.update?.()
+    home?.held?.(foot());net.update?.()
     if(tell)send({free:true})
   }
   const PI=Math.PI
@@ -107,6 +108,7 @@ export function using(on){
   function nearest(){
     let best=null,least=9
     for(const o of items()){
+      if((o.f||0)!==level())continue
       const use=useOf(o.t);if(!use||use==='cups'&&!cups.length&&on.guest)continue
       if(o.spots&&!(Math.abs(w.p.x-o.x)<o.zone.w/2+.2&&Math.abs(w.p.z-o.z)<o.zone.d/2+.2))continue
       const s=score(o,use==='dart'?FAR_DARTS:catalog[o.t]?.at==='ceiling'?1.6:REACH);if(s===null||s>=least)continue
@@ -246,7 +248,7 @@ export function using(on){
     }
   }
   function sip(body){const {arms,forearms}=body.userData.joints;arms[1].rotation.x=1.15;forearms[1].rotation.x=1.75}
-  function turn(body,yaw,lean){body.userData.athome=true;body.rotation.order='YXZ';body.rotation.set(lean,yaw-body.parent.rotation.y,0)}
+  function turn(body,yaw,lean){body.userData.athome=true;body.rotation.order='YXZ';body.rotation.set(lean,yaw+(on.turn||0)-body.parent.rotation.y,0)}
   // How another player sits, from the state; worked out once for each time they sit down.
   function poseOf(u){
     if(u.pose===undefined){

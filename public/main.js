@@ -55,6 +55,7 @@ import {toneMapping} from './tone.js'
 import {draw} from './bloom.js' // B1309: the city straight to the screen, or with the bloom
 import {armed,gun,shoot,makeArms} from './weapons-play.js'
 import {exit,eat} from './rooms.js'
+import {live} from './live-room.js' // B2074
 import {receiveContact} from './movement.js'
 import {dismount} from './rides.js'
 import {seatJump} from './rollaway.js' // B1809
@@ -297,7 +298,7 @@ function* oneByOne(now,dt){
   thought(now)
   // Building goes with the plan: after a long thinking both wait for the next frame, instead of only the plan.
   if(!fits(performance.now()-turn.start,(usually.plan??3)+1.5))yield
-  if(!w.game)town?.build?.(Math.min(piece.build,turn.until-performance.now()-(usually.plan??3)))
+  if(!w.game||live(w))town?.build?.(Math.min(piece.build,turn.until-performance.now()-(usually.plan??3)))
   if(G.stop>now||G.covered)return // B2162: under the big map there is nothing to see
   if(!room('plan'))yield
   timed('plan',plan)
@@ -351,7 +352,7 @@ function loop(now){
   ui.preview(renderer)
   const before=sample&&performance.now()
   if(!(G.stop>now)&&!G.covered&&cardFree(start)){show(draw);runDrawn();handed()} // B1982: card-lag.js; loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)
-  if(!w.game)town?.build?.(undefined,performance.now()-start) // B1982: last: what else is there is known by now, and the graphics work meanwhile
+  if(!w.game||live(w))town?.build?.(undefined,performance.now()-start) // B1982: last: what else is there is known by now, and the graphics work meanwhile
   G.worked=G.spent=performance.now()-start // pace.js: the processor's share of the frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
 }

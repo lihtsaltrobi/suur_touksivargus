@@ -132,6 +132,7 @@ import './sub.js' // B2092
 import './own-craft.js'
 import './craft-mates.js' // B2079
 import './yacht.js' // B2079
+import './luxury.js' // B2074
 import './yacht-play.js' // B2079 // B2069: helicopters and boats of one's own
 import './seaboss.js' // B890
 import './mob.js' // B880: the masked gang and Don Kilu

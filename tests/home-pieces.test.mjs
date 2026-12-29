@@ -43,7 +43,7 @@ test('every item is in a size a home has room for, stands where it belongs and h
   }
 })
 test('B2075: curtains go before a window or the glass wall, garden things on a terrace, and nothing else hangs on glass',()=>{
-  const homes=listings.map(roomOf),open=homes.filter(terraceOf),curtains=Object.keys(catalog).filter(t=>catalog[t].window),outs=Object.keys(catalog).filter(t=>catalog[t].out)
+  const homes=listings.filter(l=>!l.house).map(roomOf),open=homes.filter(terraceOf),curtains=Object.keys(catalog).filter(t=>catalog[t].window),outs=Object.keys(catalog).filter(t=>catalog[t].out)
   const bare=new Set();assert.ok(curtains.length>=4&&outs.length>=6&&open.length>=8)
   for(const rm of [room,...homes])for(const t of curtains){
     const all=facesOf(rm).filter(f=>f.holes?.length||f.glass).flatMap(f=>{const l=[];for(let u=f.lo;u<=f.hi;u+=.5)l.push([f,hang(t,f,u,1)]);return l})

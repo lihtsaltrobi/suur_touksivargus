@@ -10,7 +10,9 @@ import {dirname,join} from 'node:path'
 import {fileURLToPath} from 'node:url'
 import {listings} from '../public/plugins/maakler/rules.js'
 import {shotsOf,photoKey} from '../public/portal-rules.js'
+import {homes,toWorld} from '../public/luxury-rules.js'
 import {roomCams,FOV} from './home-photo-rules.mjs'
+import {houseCams} from './house-photo-rules.mjs'
 import {launch,open} from './shots.mjs'
 
 const argv=process.argv.slice(2),flag=n=>argv.includes('--'+n),opt=n=>{const i=argv.indexOf('--'+n);return i<0?null:argv[i+1]}
@@ -109,7 +111,18 @@ async function put(l,kind,cam,wait){
 }
 const {starter}=await import('../public/plugins/maakler/rules.js')
 for(const l of todo){
-  const t=Date.now(),all=shotsOf(l),cams=Object.fromEntries(Object.entries(roomCams(l)).filter(([k])=>all.includes(k)))
+  const t=Date.now(),all=shotsOf(l),cams=l.house?{}:Object.fromEntries(Object.entries(roomCams(l)).filter(([k])=>all.includes(k)))
+  if(l.house){ // B2074: a house of its own: every picture from inside its visit, where the city is round it; ohtu by its own light
+    const h=homes[l.house],views=houseCams(l.house),put1=async k=>{const v=views[k],a={...toWorld(h,v[0],v[2])},b={...toWorld(h,v[3],v[5])};await put(l,k,[a.x,h.at.y+v[1],a.z,b.x,h.at.y+v[4],b.z],700)}
+    const clock=t=>page.evaluate(t=>{const c=document.getElementById('dbgClock');c.value=t;c.onchange({target:c})},t)
+    await clock('13:00');await page.evaluate(l=>{const d=test.luxury.doorOfHouse(test.luxury.homes[l.house]);if(g.w.game)test.exit();debug.teleport(d.x,d.z)},l);await sleep(1500)
+    await page.waitForFunction(()=>debug.ready()&&!debug.landing&&!test.loading.active,null,{timeout:60000})
+    await page.evaluate(([l,y])=>{homes.enter(l,y)},[l,starter(l)]);await sleep(6000)
+    for(const k of all.filter(k=>k!=='ohtu'))await put1(k)
+    await clock('23:00');await page.waitForFunction(()=>import('./art.js').then(m=>m.litLevel.value>.97),null,{timeout:15000}).catch(()=>{});await sleep(2500);await put1('ohtu');await clock('13:00')
+    index[l.id]={key:photoKey(l),kinds:all};writeFileSync(indexFile,JSON.stringify(Object.fromEntries(listings.filter(l=>index[l.id]).map(l=>[l.id,index[l.id]])))+'\n')
+    console.log(l.id,((Date.now()-t)/1000).toFixed(1)+' s');continue
+  }
   const old=index[l.id]?.key===photoKey(l)?index[l.id].kinds:[],kinds=new Set(old)
   // Only the rooms: the pictures of the house are what they were (a home that has moved wants all of them).
   if(flag('inside'))for(const k of ['maja','kant'])if(existsSync(join(root,l.id,k+'.webp')))kinds.add(k)

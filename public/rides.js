@@ -111,7 +111,7 @@ export function objects(){
   // B1055: all of them stay in G.solids, so the weather sees the storeys overhead.
   G.solids=w.game?[...w.solids]:tileSolids(town.tiles.values())
   // B1465: canopies, awnings and shelter roofs one walks under; only rain and snow look at them.
-  G.covers=w.game?[]:tileCovers(town.tiles.values())
+  G.covers=w.game?w.covers||[]:tileCovers(town.tiles.values())
   G.lids=w.game?[]:tileLids(town.tiles.values()) // B1751: the houses over a street, for the camera (view.js)
   const standing=wallsAt(G.solids,p.y+1.9)
   // The others below add the ships' and gates' walls of this frame to it. B1982: the same list again without those while the

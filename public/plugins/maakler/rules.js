@@ -5,6 +5,9 @@
 // owned on the server per player identity (server/estate.mjs), not in localStorage.
 // Prices are game euros, roughly a hundredth of what such a home costs on an Estonian listing site.
 import {validLayout,readLayout as readHome,fresh,snap,canPlace} from '../home/layout.js'
+import {homes,prices,areaOf} from '../../luxury-rules.js'
+import {roomOfHouse} from '../../luxury-room.js'
+import {furnishedHouse} from '../../luxury-homes.js'
 
 // B2064: x, z: the spot before its door, 1.1 m off the east wall of the corner house by Roosikrantsi; a: the way out of it.
 export const agency={name:'Maakler Mõnus',x:521.46,z:663.45,a:1.5145,street:'Kaarli pst ja Roosikrantsi nurgal'}
@@ -128,9 +131,17 @@ const raw=[
   {id:'haapsalu',title:'Haapsalu ühetoaline',city:'Haapsalu',area:'Kesklinn',street:'Tallinna mnt 37',x:-67276.18,z:55926.8,w:5,d:3,floor:1,floors:3,rooms:1,price:180,
     note:'Valge daam linnuses, hall tapeet sinu toas.'},
   {id:'kuressaare',title:'Kuressaare ühetoaline',city:'Kuressaare',area:'Kesklinn',street:'Garnisoni 9',x:-130590.3,z:131042.29,w:5,d:4,floor:2,floors:3,rooms:1,price:190,
-    note:'Saaremaa õlu poes, Saaremaa tuul aknaraamides.'}
+    note:'Saaremaa õlu poes, Saaremaa tuul aknaraamides.'},
+
+  // B2074: homes designed one by one, above all of these. house: which of luxury-rules.js it is: a house of several floors at x, z that
+  // one sees from the street, with its own door and garage. w and d are the frame's; the prices stand in luxury-rules.js.
+  house('tormilind',{title:'Villa Tormilind',city:'Tallinn',area:'Paljassaare',street:'Tormilinnu 1',floor:1,floors:2,rooms:5,
+    note:'Klaasist saal kahe tõrvatud kasti vahel, bassein ja linn üle lahe. Naabrid on kajakad.'}),
+  house('pilvepiir',{title:'Penthouse Pilvepiir',city:'Tallinn',area:'Kesklinn',street:'Pilvepiiri 1',floor:20,floors:20,rooms:4,
+    note:'Kaks klaaskorrust torni katusel. Auto sõidab liftiga elutuppa, bassein lõpeb seal, kus algab vanalinn.'})
 ]
-export const listings=raw.map(l=>({...l,m2:l.w*l.d,cls:classOf(l.price)}))
+function house(id,l){const h=homes[id];return {id,house:id,x:h.at.x,z:h.at.z,w:h.half.w*2,d:h.half.d*2,area2:areaOf(h),price:prices[id],garage:true,...l}}
+export const listings=raw.map(({area2,...l})=>({...l,m2:area2||l.w*l.d,cls:classOf(l.price)}))
 export const byId=Object.fromEntries(listings.map(l=>[l.id,l]))
 // The towns in the panel's order: the three big ones first, then the small towns alphabetically.
 const big=['Tallinn','Tartu','Pärnu']
@@ -166,6 +177,7 @@ export const validId=id=>typeof id==='string'&&Object.hasOwn(byId,id)
 // glass wall; keep: where no furniture may stand (the sauna's benches and stove, the passage through each door gap);
 // zones: what the rooms are, for the look and the listing text.
 export function plan(l){
+  if(l.house){const f=roomOfHouse(l.house).floors;return {walls:f[0].walls,keep:f[0].keep,zones:f.flatMap(q=>q.plan.zones),terrace:true,sauna:true,floors:f}}
   const W=l.w/2,D=l.d/2,walls=[],keep=[],zones=[]
   const seg=(x0,z0,x1,z1,o={})=>{if(Math.hypot(x1-x0,z1-z0)>1e-6)walls.push({x:(x0+x1)/2,z:(z0+z1)/2,w:Math.abs(x1-x0),d:Math.abs(z1-z0),...o})}
   // A wall along z at x from z0 to z1 with a gap [g, g+size], and the passage through it kept clear.
@@ -213,13 +225,14 @@ export function plan(l){
   }
   return {walls,keep,zones}
 }
-const names={tuba:'tuba',köögiNurk:'vana kööginurk',elutuba:'elutuba köögiga',magamistuba:'magamistuba',lastetuba:'lastetuba',saun:'saun',terrass:'terrass'}
+const names={tuba:'tuba',köögiNurk:'vana kööginurk',elutuba:'elutuba köögiga',magamistuba:'magamistuba',lastetuba:'lastetuba',saun:'saun',terrass:'terrass',esik:'esik',köök:'köök',vannituba:'vannituba',garaaž:'garaaž',galerii:'galerii',koridor:'koridor',töötuba:'töötuba',külalistuba:'külalistuba'}
 export const planText=l=>{
-  const p=plan(l),z=p.zones.map(q=>names[q.kind])
+  const p=plan(l),z=l.house?[...new Set(p.zones.filter(q=>q.kind!=='koridor').map(q=>q.name.toLowerCase())),'bassein']:p.zones.map(q=>names[q.kind])
   return (p.worn?z.concat('kulunud tapeet'):z).join(' · ')
 }
 
 export const roomOf=l=>{
+  if(l.house)return roomOfHouse(l.house)
   const p=plan(l)
   return {width:l.w,depth:l.d,spawn:{x:0,z:Math.max(0,l.d/2-1.5)},walls:p.walls,keep:p.keep,plan:p}
 }
@@ -241,6 +254,7 @@ export function buy(owned,id,money,who,price=byId[id]?.price){
 
 // Starter furniture by class, placed with the same checks as a click: items that do not fit are skipped.
 export function starter(l){
+  if(l.house)return furnishedHouse(l.house)
   const layout=fresh()
   if(!l.cls)return layout
   const rm=roomOf(l),W=l.w/2,D=l.d/2,items=layout.items
@@ -295,6 +309,7 @@ export const buildingOf=(l,blocks,{inside})=>blocks.find(b=>b.line&&inside(b,l.x
 export const doorOf=(l,blocks,{inside,frontageFor})=>frontageFor({x:l.x,z:l.z},blocks,inside)
 // '' when the home is placed well, else why not.
 export function placementError(l,blocks,ways,geo){
+  if(l.house)return '' // B2074: tests/luxury.test.mjs looks at these
   const house=buildingOf(l,blocks,geo)
   if(!house)return 'not inside a building'
   if(house.h<3)return 'the building is too low for a home'

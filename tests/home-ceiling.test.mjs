@@ -8,7 +8,8 @@ const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 
 test('B2147: a ceiling over every room of every home, open sky over the terraces',()=>{
   let open=0
-  for(const l of listings){
+  for(const l of listings)if(!l.house){ // B2074: the house's own ceilings
+
     const p=plan(l),r=rooms(roomOf(l),p),ter=p.zones.find(z=>z.kind==='terrass')
     assert.equal(r.front,l.d/2,l.id)
     for(const z of p.zones){
@@ -20,7 +21,8 @@ test('B2147: a ceiling over every room of every home, open sky over the terraces
   assert.ok(open>3)
 })
 test('B2147: a lamp in every room, none in a wall, on a terrace or in the sauna wall',()=>{
-  for(const l of listings){
+  for(const l of listings)if(!l.house){ // B2074: the house's own ceilings
+
     const p=plan(l),rm=roomOf(l),{lamps,back}=rooms(rm,p),lit=new Set(lamps.map(q=>q.kind))
     for(const z of p.zones)if(z.kind!=='terrass'&&z.kind!=='köögiNurk')assert.ok(lit.has(z.kind),l.id+': '+z.kind+' has a lamp')
     if(p.worn)assert.equal(lamps.length,1,l.id+': one bulb')

@@ -100,6 +100,7 @@ export function rentStore(money,homes,pieces,{luck=Math.random}={}){
         const {l,b}=q
         if(!q.raw&&!b.seed)b.seed=1+Math.floor(luck()*2147483000)
         q.touched=true
+        if(k==='list'&&l.house)throw stop('Seda kodu ei anta üürile') // B2074: it is as new and stays so; it may be sold
         if((k==='list'||k==='sale'||k==='sell')&&live===l.id)throw stop('Siin elad sa ise. Koli enne välja.')
         if((k==='list'||k==='sale'||k==='sell')&&o.sure!==true)throw stop('Kinnita enne')
         if(k==='list'&&h.list.filter(q=>q.b.mode==='list'||q.b.mode==='let').length>=R.most)throw stop('Korraga saab üürile anda '+R.most+' kodu')

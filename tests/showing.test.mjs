@@ -27,16 +27,16 @@ test('the tour of every home says something in every room, tells a flaw and ends
       let at=null;for(let i=1;i<8&&!at;i++)for(let j=1;j<8&&!at;j++){const x=q.x+(i/8-.5)*q.w,z=q.z+(j/8-.5)*q.d;if(R.zoneAt(list,x,z)===q)at=[x,z]}
       assert.ok(at,l.id+' '+q.kind);say(...at)
     }
-    assert.ok(g.done&&!g.left.length,l.id);assert.ok(heard.length>=list.length+3&&heard.length<=9,l.id+' '+heard.length)
+    assert.ok(g.done&&!g.left.length,l.id);assert.ok(heard.length>=new Set(list.map(z=>z.kind)).size+3&&heard.length<=9,l.id+' '+heard.length)
     assert.equal(new Set(heard).size,heard.length);for(const s of heard)assert.ok(all.has(s),s)
   }
 })
 test('the broker goes ahead of the visitor, in every home, through no wall and no furniture, and stands before them',()=>{
   for(const l of listings){
-    const boxes=starter(l).items.filter(q=>!catalog[q.t].flat).map(q=>({x:q.x,z:q.z,...bounds(q)})),walls=plan(l).walls,f=R.leader(l,boxes,.7,l.d/2-2.7),list=R.zones(l)
+    const boxes=starter(l).items.filter(q=>!catalog[q.t].flat&&!q.f).map(q=>({x:q.x,z:q.z,...bounds(q)})),walls=plan(l).walls,door=l.house?{x:0,z:3.5}:{x:0,z:l.d/2-1.5},f=R.leader(l,boxes,.7,door.z-1.2),list=R.zones(l)
     const hit=b=>Math.abs(f.at.x-b.x)<b.w/2+.1&&Math.abs(f.at.z-b.z)<b.d/2+.1
-    for(const q of [{x:0,z:l.d/2-1.5},...list,...[...list].reverse()]){
-      for(let i=0;i<700;i++){f.step(q.x,q.z,0,1/60);if(i>60)assert.ok(![...boxes,...walls].some(hit)&&Math.abs(f.at.x)<l.w/2&&Math.abs(f.at.z)<l.d/2,l.id+' '+f.at.x+','+f.at.z)}
+    for(const q of [door,...list,...[...list].reverse()]){
+      for(let i=0;i<(l.house?1400:700);i++){f.step(q.x,q.z,0,1/60);if(i>60)assert.ok(![...boxes,...walls].some(hit)&&Math.abs(f.at.x)<l.w/2&&Math.abs(f.at.z)<l.d/2,l.id+' '+f.at.x+','+f.at.z)}
       const d=Math.hypot(f.at.x-q.x,f.at.z-q.z);assert.ok(d>.6&&d<5&&!f.at.moving,l.id+' '+q.kind+' '+d)
     }
   }

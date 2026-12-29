@@ -26,7 +26,7 @@ export function choices({action:a,bus,standing,ride,taxi,fare,snack,parcel,air,p
   }
   if(a?.key==='U'&&ride){
     add('exit','Välju sõidukist')
-    add('local','Paigalda turbo · €75')
+    add('local',!a.label||/^Turbo/.test(a.label)?'Paigalda turbo · €75':a.label.replace(/ · E välju$/,'')) // B2074: a garage's gate asks U too
   }else if(a)add('local',taxi?'Välju taksost':a.label)
   if(taxi)add('KeyL',fare?'Lõpeta taksotöö':'Alusta taksotööd')
   if(snack)add('KeyF','Võta amps või lonks')

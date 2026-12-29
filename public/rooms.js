@@ -52,7 +52,7 @@ export function exit(){
   visit.close();w.game.exit();dispose(w.root);w.root=outside;outside.visible=true
   // The room's fallen bodies went with its root; the city ones stay.
   G.bodies=G.bodies.filter(b=>b.room==='city')
-  Object.assign(p,w.back,{room:'city'});w.game=w.lid=null;w.solids=[];G.vy=G.kick=0;G.pitch=.126
+  Object.assign(p,w.back,{room:'city'});w.game=w.lid=w.covers=null;w.solids=[];G.vy=G.kick=0;G.pitch=.126
   net.update();w.events.dispatchEvent(new Event('exit'))
 }
 // B2063: out through the door by walking against it: a room's doors are in w.ways (room-door.js). What a game says with
@@ -63,6 +63,7 @@ onFrame(301,dt=>{
   let at=null
   for(let i=0;i<w.ways.length;i++){
     const d=w.ways[i]
+    if(d.y!==undefined&&Math.abs(p.y-d.y)>1.5)continue // B2074: on another floor
     if(D.pushing(d,p.x,p.z,G.goX,G.goZ))at=d
   }
   const did=D.step(going,dt,!!at,!!at&&!!w.game.busy?.())

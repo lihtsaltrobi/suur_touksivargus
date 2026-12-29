@@ -6,6 +6,7 @@ import * as home from '../home/index.js'
 import {readLayout as readHome,wire} from '../home/layout.js'
 import {lived} from '../../rent-room-rules.js'
 import {agency,listings,byId,roomOf,readLayout,layoutKey,starter} from './rules.js'
+import {homes as houses} from '../../luxury-rules.js'
 // B912: Maakler Mõnus on Kaarli puiestee (B2064: on the ground floor of the corner house). One room id serves two places: the agency office (the
 // marker's E), where the desk opens the listings, and a bought home, which estate.js picks with
 // pick(id) at the home's own door before entering. A home reuses the Korter 62 room (plugins/home)
@@ -35,11 +36,26 @@ function office(){
     toward:{x:at.x,z:at.z},offers:[['Näidake mulle kuulutusi',()=>w?.estate?.()]]}),
   hire?.(w,{id:'maakler',role:'agent',staff:at,look:3,profile:{model:0,gear:4,hair:0,hairColor:4,skin:2,fit:[5,3,1,3,1,2]},spots:chairs,seated:false})]
 }
+// B2074: a home that is a house of its own in the city (luxury.js): its model has to be there before one stands in it. arrive: 'garage'.
+let arrive=null
+export const arriveBy=how=>{arrive=how}
+function setUp(l){
+  const by=arrive;arrive=null
+  if(!l.house)return null
+  const lux=w.luxury,world=w
+  if(lux&&!lux.ready(l.house))lux.prepare().then(()=>{if(w===world&&mode==='home'){lux.ready(l.house);home.rebuild()}})
+  return by==='garage'?{...houses[l.house].inGarage,a:Math.PI*1.25}:null
+}
+export const live=()=>mode==='home'&&home.live()
+export const floor=(x,z,y)=>mode==='home'?home.floor(x,z,y):0
+export const water=(x,z,y)=>mode==='home'&&home.water(x,z,y)
+export const under=c=>mode==='home'&&home.under(c)
+export const house=()=>mode==='home'?home.standing():null
 export function enter(world){
   w=world
   if(next?.guest){
     const g=next,l=byId[g.id];next=null;mode='home'
-    home.enter(w,{guest:true,id:l.id,room:roomOf(l),sky:l.sky,wear:g.host&&!g.tenant?null:()=>w.rentWear?.(l),
+    home.enter(w,{guest:true,arrive:setUp(l),id:l.id,room:roomOf(l),sky:l.sky,wear:g.host&&!g.tenant?null:()=>w.rentWear?.(l),
       title:(g.show?'':(g.host||'')+' kodu · ')+l.title+' · '+l.street,
       load:()=>{const v=readHome(g.layout,roomOf(l))||starter(l);return g.tenant?lived(l.id,v,g.tenant):v}})
     if(g.show)tour=w.showGuide?.(w,l,g.show)||null
@@ -51,7 +67,7 @@ export function enter(world){
   mode='home'
   // B1559: a listed home's furniture is on the server (estate.js keeps the copy); a self-built house (B926) keeps its own here.
   const own=byId[l.id]===l&&w.estateHome,store=key=>{try{return localStorage.getItem(key)}catch{return null}}
-  home.enter(w,{wear:own?()=>w.rentWear?.(l):null,id:own?l.id:null,place:own?l.id:'oma',room:roomOf(l),title:l.title+' · '+l.street+(l.floor>1?' · '+l.floor+'. korrus':''),sky:l.sky,
+  home.enter(w,{arrive:setUp(l),wear:own?()=>w.rentWear?.(l):null,id:own?l.id:null,place:own?l.id:'oma',room:roomOf(l),title:l.title+' · '+l.street+(l.floor>1&&!l.house?' · '+l.floor+'. korrus':''),sky:l.sky,
     load:()=>own?own.load(l.id):readLayout(store(layoutKey(w.p.name,l.id)),l,store(layoutKey(w.p.name,l.id)+':more')),
     save:layout=>{
       if(own)return own.save(l.id,layout)

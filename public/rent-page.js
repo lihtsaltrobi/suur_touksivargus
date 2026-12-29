@@ -90,7 +90,7 @@ export function rentPage({draw,show,on}){
       const free=view.homes.find(q=>q.id!==h.id&&!q.mode),to=view.flat?'korter':free?free.id:sofa
       return [card(el('b','ph-big','Siin elad sina'),text('Seda kodu ei saa üürile anda ega müüa. Kui tahad, koli enne välja.'),twice('out','Koli välja','Sinu kodu on edaspidi: '+placeName(to)+' · kinnita',()=>send('live',{to}))),...rooms(h)]
     }
-    return [card(el('b','ph-big','Pane üürile'),rentPart(h),h.cond<R.wreck&&note('Nii räämas koju ei tule keegi elama. Remondi enne.'),
+    return [byId[h.id].house?note('Seda kodu ei anta üürile, müüa võib.'):card(el('b','ph-big','Pane üürile'),rentPart(h),h.cond<R.wreck&&note('Nii räämas koju ei tule keegi elama. Remondi enne.'),
         view.busy>=R.most?note('Sul on juba '+R.most+' kodu üüril.'):twice('list','Pane Uksematti','Üürile hinnaga '+say(rent[h.id])+' päevas · kinnita',()=>send('list',{home:h.id,rent:rent[h.id],sure:true}),'go'),
         note('Uue üürniku eest võtab portaal '+cost(h)+'. Sinu mööbel jääb sinu omaks.')),...rooms(h),...sale(h),go('Koli ise siia sisse',()=>send('live',{to:h.id}),'','live')]
   }

@@ -9,6 +9,7 @@ import {usual} from './slices-rules.js'
 import {judge,sides,TIMED,EVERY} from './turn-rules.js'
 import {seldom,pause,paced,watch} from './rest-rules.js'
 export {seldom,afar,inTime} from './rest-rules.js'
+import {showsCity,asOutdoors} from './live-room.js'
 export let p,stats,w,net,town,spawn,scene,camera,renderer,canvas,outside,plugins,ui,wreck,
   bubbles,drawTags,damageMarks,comments,skids,cab,help,jobs,fares,phoneApp,seats,slope,acts,talk,thrown,copter,pad,touch,cover,witness
 export function share(o){
@@ -64,7 +65,8 @@ export const onKey=(order,fn)=>add(hooks.key,order,fn)
 // B1982: one that finds it has nothing to do where the player is returns `seldom` (rest-rules.js), afar(metres, reach) or inTime(seconds),
 // and is then left out for some ten pictures: until the room, the minigame or the ride changes, a key is pressed, the player is put elsewhere,
 // or somebody calls the wake() that onFrame gives back.
-export const onFrame=(order,fn,how)=>{const h=add(hooks.frame,order,fn,how);return ()=>{const i=h.i;if(row&&i>=0&&row[i]===h)naps[i]=0}}
+const here=()=>({w,p}) // B2074: live-room.js
+export const onFrame=(order,fn,how)=>{const h=add(hooks.frame,order,fn,how);if(showsCity(h.at,order))h.fn=asOutdoors(fn,here);return ()=>{const i=h.i;if(row&&i>=0&&row[i]===h)naps[i]=0}}
 // onUi(order, ()=>{}): the slower HUD tick, about 11 times a second.
 export const onUi=(order,fn)=>add(hooks.ui,order,fn)
 // B1339: expensive map drawing runs once on the frame after the HUD.

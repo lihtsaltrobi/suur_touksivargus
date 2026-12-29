@@ -65,6 +65,8 @@ export function estateStore(path=':memory:',money,pieces=null){
       const mine=owned(who),cash=(card?st0?.bank?.balance:st0?.cash)??0
       const r=rule(mine,id,cash,who,priceNow(byId[id]||{},row(talk.get(who,String(id))),now))
       if(r.error)return {error:card?r.error.replace('Raha ei jätku','Kontol ei jätku raha'):r.error}
+      // B2074: a luxury home is sold with its architect's furniture, or empty.
+      if(byId[id].house&&(!furnish||furnish.style===''))return this.furnished(who,id,r.cost,now,card,{style:'',total:furnish?furnish.total:r.cost})
       if(furnish)return this.furnished(who,id,r.cost,now,card,furnish)
       const st=money.adjust(who,-r.cost,now,place,'card')
       if(!st)return {error:(card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+r.cost}
@@ -75,9 +77,9 @@ export function estateStore(path=':memory:',money,pieces=null){
       return {id,money:money.state(who,now)}
     },
     furnished(who,id,cost,now,card,{style,total}){
-      const l=byId[id],empty=style==='tuhi'
-      if(!pieces||!empty&&!isStyle(style))return {error:'Sellist stiili ei ole'}
-      const pack=empty?{layout:{...starter(l),items:[]},price:0}:packageOf(roomOf(l),style,id),want=countPaid(pack.layout),n=Object.values(want).reduce((a,b)=>a+b,0),sum=cost+pack.price,had=pieces.count(who)
+      const l=byId[id],empty=style==='tuhi',own=!!l.house
+      if(!pieces||own&&!empty&&style!==''||!own&&!empty&&!isStyle(style))return {error:'Sellist stiili ei ole'}
+      const pack=empty?{layout:{...starter(l),items:[]},price:0}:own?{layout:starter(l),price:0}:packageOf(roomOf(l),style,id),want=countPaid(pack.layout),n=Object.values(want).reduce((a,b)=>a+b,0),sum=cost+pack.price,had=pieces.count(who)
       if(total!==sum)return {error:'Hind on muutunud · nüüd '+sum+' €'}
       if(n&&had+n>mostPieces)return {error:'Sul on juba '+had+' ostetud eset ja sellega mahub '+mostPieces+' · osta kodu ilma stiilita või müü enne mõni ese'}
       const {more,...base}=wire(pack.layout)
@@ -85,7 +87,7 @@ export function estateStore(path=':memory:',money,pieces=null){
         const st=pieces.pay(who,sum,now,card,()=>{
           if(!insert.run(who,id,cost,now,now).changes)throw taken
           whole.run(JSON.stringify(base),more&&JSON.stringify(more),now,who,id)
-          pieces.grant(who,want,'kodu-'+id+'-'+now,now,card,placeOf(who,id))
+          pieces.grant(who,want,'kodu-'+id+'-'+now,now,card,placeOf(who,id),own)
         })
         return st.error?st:{id,money:st.money,pieces:n}
       }catch(e){if(e===taken)return {error:'See kodu on juba sinu'};throw e}
@@ -122,7 +124,7 @@ export function estateStore(path=':memory:',money,pieces=null){
       let sum=0
       const took=[]
       for(const id of new Set(ids.filter(validId))){
-        if(sum+byId[id].price>migrateMost)continue
+        if(byId[id].house||sum+byId[id].price>migrateMost)continue
         sum+=byId[id].price
         if(insert.run(who,id,0,now,now).changes){
           took.push(id)

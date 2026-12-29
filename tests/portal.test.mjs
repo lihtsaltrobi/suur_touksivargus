@@ -4,15 +4,16 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync,statSync} from 'node:fs'
 import {listings,byId,plan} from '../public/plugins/maakler/rules.js'
-import {shotsOf,roomNames,photo,thumb,photoKey,search,prices,sizes,sorts,readKept,flip,compareMost,traits,facts,line,compare,drawing,perM2} from '../public/portal-rules.js'
+import {shotsOf,roomNames,photo,thumb,photoKey,search,prices,sizes,sorts,readKept,flip,compareMost,traits,facts,line,compare,drawing,perM2,floorsOf} from '../public/portal-rules.js'
 import {roomCams} from '../dev/home-photo-rules.mjs'
+import {houseCams} from '../dev/house-photo-rules.mjs'
 
 const kept=JSON.parse(readFileSync(new URL('../dev/home-photos.json',import.meta.url))),valid=id=>Object.hasOwn(byId,id)
 test('the pictures are of the homes as they are now: node dev/home-photos.mjs takes the missing and the old ones',()=>{
   const old=[]
   let bytes=0
   for(const l of listings){
-    const kinds=shotsOf(l);assert.ok(kinds.length>=4&&kinds.length<=6,l.id+' '+kinds)
+    const kinds=shotsOf(l);assert.ok(kinds.length>=4&&kinds.length<=(l.house?10:6),l.id+' '+kinds)
     for(const k of kinds)assert.ok(roomNames[k],k)
     // A home that has no pictures yet shows its plan; one whose pictures show another home is a mistake.
     if(kept[l.id]&&kept[l.id].key!==photoKey(l))old.push(l.id)
@@ -27,6 +28,7 @@ test('the pictures are of the homes as they are now: node dev/home-photos.mjs ta
 })
 test('the photographer stands inside the room and looks down into it',()=>{
   for(const l of listings){
+    if(l.house){const c=houseCams(l.house);for(const k of shotsOf(l))assert.equal(c[k]?.filter(Number.isFinite).length,6,l.id+' '+k);continue} // B2074
     const cams=roomCams(l);for(const k of shotsOf(l))if(!['maja','kant'].includes(k)){
       const c=cams[k];assert.ok(c,l.id+' '+k)
       assert.ok(Math.abs(c[0])<l.w/2&&Math.abs(c[2])<l.d/2&&c[1]<2.8&&c[4]<c[1]&&c.every(Number.isFinite),l.id+' '+k+' '+c)
@@ -55,8 +57,9 @@ test('every home has words, facts and a plan with its rooms and furniture inside
   for(const l of listings){
     const t=traits(l,listings);assert.ok(t.good.length&&t.bad.length&&t.good.length<=3&&t.bad.length<=3,l.id);said.add(JSON.stringify(t))
     for(const [k,v] of facts(l))assert.ok(k&&v&&!/undefined|NaN/.test(v),l.id+' '+k+' '+v)
-    assert.match(line(l),/^\d+ m² · \d+ tuba · \d+\/\d+ korrus$/);assert.ok(perM2(l)>0)
+    assert.match(line(l),l.house?/^\d+ m² · \d+ tuba · garaaž \d+ autole$/:/^\d+ m² · \d+ tuba · \d+\/\d+ korrus$/);assert.ok(perM2(l)>0)
     const q=drawing(l),out=s=>s.x<-l.w/2-.2||s.z<-l.d/2-.2||s.x+s.w>l.w/2+.2||s.z+s.d>l.d/2+.2
+    if(l.house){assert.ok(floorsOf(l).length===2&&floorsOf(l).every((n,f)=>{const d=drawing(l,undefined,f);return n&&d.rooms.length>=5&&d.furniture.length>5&&![...d.rooms,...d.walls,...d.furniture].some(out)}),l.id);continue}
     assert.equal(q.rooms.length,plan(l).zones.filter(z=>z.kind!=='köögiNurk').length);assert.ok(![...q.rooms,...q.walls,...q.furniture].some(out),l.id)
   }
   assert.ok(said.size>=12,'different homes say different things: '+said.size)

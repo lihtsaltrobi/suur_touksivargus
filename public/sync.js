@@ -267,7 +267,7 @@ export function syncActors(dt){
       // stopping short, a lean into turns. A pose below (a jump, a blow) sets its own.
       const sw=sway(o.sway??={},o.position.x,o.position.z,o.rotation.y,dt,!q.ride&&!q.seat&&!q.swimming&&!q.bench&&!q.stand?.sit,!!q.moving),torso=o.body.userData.joints?.body
       if(torso&&(sw.lean||sw.roll)){torso.rotation.x-=sw.lean;torso.rotation.z+=sw.roll}
-      if(!w.game&&!q.ride&&q.swimming)swim(o.body,G.elapsed,q.moving,town.waterAt?.(q.x,q.z)!=null?0:-.95)
+      if((!w.game||w.game.water)&&!q.ride&&q.swimming)swim(o.body,G.elapsed,q.moving,!w.game&&town.waterAt?.(q.x,q.z)!=null?0:-.95)
       else if(!q.ride){o.body.position.y=0;o.body.rotation.x=0}
       if((q.bench||q.stand?.sit)&&!q.ride&&!q.moving&&!q.swimming){ // B1438: also in a train seat
         const {legs,shins,arms}=o.body.userData.joints

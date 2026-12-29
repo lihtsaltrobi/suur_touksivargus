@@ -53,7 +53,7 @@ test('the limit: 60 in a small home, more with the floor, 200 at most',()=>{
   assert.equal(limitOf({width:30,depth:30}),topItems)
 })
 test('old furniture: every home as it was, byte for byte, the full ones too',()=>{
-  for(const l of listings){
+  for(const l of listings.filter(l=>!l.house)){
     const rm=roomOf(l)
     for(const layout of [starter(l),flat({items:grid(rm,maxItems,l.w*l.d)})]){
       const kept=JSON.parse(JSON.stringify(layout)),read=readLayout(kept,rm)
@@ -73,7 +73,7 @@ test('one bad item is set aside, the rest stand, and nothing is lost on the way'
 })
 test('new furniture goes through the store; an older release reads and writes its part without losing the rest',()=>{
   const file=join(mkdtempSync(join(tmpdir(),'touks-')),'e.db'),money=moneyStore(':memory:',{},true);let homes=estateStore(file,money),now=Date.now()
-  const l=listings.reduce((a,b)=>a.w*a.d>b.w*b.d?a:b),rm=roomOf(l)
+  const l=listings.filter(l=>!l.house).reduce((a,b)=>a.w*a.d>b.w*b.d?a:b),rm=roomOf(l)
   homes.close();const raw=new DatabaseSync(file)
   raw.prepare('INSERT INTO estate(who,home,price,layout,bought) VALUES(?,?,1,?,?)').run('a',l.id,JSON.stringify(starter(l)),now);raw.close()
   homes=estateStore(file,money)
@@ -111,7 +111,7 @@ test('walls, ceiling and tables: where each thing goes and where not',()=>{
   assert.deepEqual(onIt(table,[table,mug]),[mug])
   const to={...snap('table',1,3,1)},there=carried(mug,table,to);assert.equal(whyNot(there,[to]),'');assert.equal(there.r,1)
   assert.equal(whyNot({t:'pendant',r:0,x:0,z:0},[table,mug]),'','a lamp over the table')
-  const terrace=listings.map(roomOf).find(r=>r.plan?.terrace);if(terrace){const z=terrace.plan.zones.find(q=>q.kind==='terrass');assert.equal(whyNot({t:'pendant',r:0,x:z.x,z:z.z},[],terrace),'Siin ei ole lage')}
+  const terrace=listings.filter(l=>!l.house).map(roomOf).find(r=>r.plan?.terrace);if(terrace){const z=terrace.plan.zones.find(q=>q.kind==='terrass');assert.equal(whyNot({t:'pendant',r:0,x:z.x,z:z.z},[],terrace),'Siin ei ole lage')}
 })
 test('a door is always left on the front wall',()=>{
   const f=facesOf(room).find(q=>q.front),items=[]

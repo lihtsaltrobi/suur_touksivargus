@@ -13,15 +13,17 @@ const eur=n=>'€'+n.toLocaleString('et-EE'),KEY='uksematt'
 const store={get(){try{return localStorage.getItem(KEY)}catch{return null}},set(v){try{localStorage.setItem(KEY,JSON.stringify(v))}catch{}}}
 const SVG='http://www.w3.org/2000/svg'
 const shape=(tag,o)=>{const e=document.createElementNS(SVG,tag);for(const k in o)e.setAttribute(k,o[k]);return e}
-function planDrawing(l,names,items){
-  const q=R.drawing(l,items),x=-q.w/2,z=-q.d/2,s=shape('svg',{viewBox:[x-.35,z-.35,q.w+.7,q.d+.7].join(' '),class:'um-plan',role:'img','aria-label':'Plaan: '+q.rooms.map(r=>r.name).join(', ')})
+// f: which floor of a luxury home (B2074).
+function planDrawing(l,names,items,f=0){
+  const q=R.drawing(l,items,f),x=-q.w/2,z=-q.d/2,s=shape('svg',{viewBox:[x-.35,z-.35,q.w+.7,q.d+.7].join(' '),class:'um-plan',role:'img','aria-label':'Plaan: '+q.rooms.map(r=>r.name).join(', ')})
   s.append(shape('rect',{x,y:z,width:q.w,height:q.d,fill:'#efe3cc'}))
   for(const r of q.rooms)s.append(shape('rect',{x:r.x,y:r.z,width:r.w,height:r.d,fill:r.fill}))
   for(const f of q.furniture)s.append(shape('rect',{x:f.x+.04,y:f.z+.04,width:f.w-.08,height:f.d-.08,rx:.08,fill:f.flat?'#b5341f33':'#fffdf8',stroke:'#17223388','stroke-width':.04}))
   for(const w of q.walls)s.append(shape('rect',{x:w.x,y:w.z,width:w.w,height:w.d,fill:w.glass?'#5b9fc4':'#172233'}))
-  s.append(shape('rect',{x,y:z,width:q.w,height:q.d,fill:'none',stroke:'#172233','stroke-width':.24}),shape('rect',{x:-.5,y:z+q.d-.14,width:1,height:.28,fill:'#b5341f'}))
+  if(q.house){if(q.door)s.append(shape('rect',{x:q.door.x-.9,y:q.door.z-.2,width:1.8,height:.5,fill:'#b5341f'}))}
+  else s.append(shape('rect',{x,y:z,width:q.w,height:q.d,fill:'none',stroke:'#172233','stroke-width':.24}),shape('rect',{x:-.5,y:z+q.d-.14,width:1,height:.28,fill:'#b5341f'}))
   if(names)for(const r of q.rooms){
-    const size=Math.min(.62,r.w/(r.name.length*.6)),t=shape('text',{x:r.x+r.w/2,y:r.z+r.d/2,'font-size':size,'text-anchor':'middle','dominant-baseline':'middle',fill:'#172233',stroke:'#fffdf8','stroke-width':size*.22,'paint-order':'stroke','font-weight':700})
+    const size=Math.min(q.house?1.15:.62,r.w/(r.name.length*.6)),t=shape('text',{x:r.x+r.w/2,y:r.z+r.d/2,'font-size':size,'text-anchor':'middle','dominant-baseline':'middle',fill:'#172233',stroke:'#fffdf8','stroke-width':size*.22,'paint-order':'stroke','font-weight':700})
     t.textContent=r.name;s.append(t)
   }
   return s
@@ -139,7 +141,7 @@ export function portal(api){
   const sum=l=>api.priceOf(l.id)+R.lookOf(l,like).price
   function lookPart(l){
     if(api.owned().includes(l.id))return null
-    const q=R.lookOf(l,like),row=el('div','um-looks',...R.looks.map(([id,text])=>{
+    const q=R.lookOf(l,like),row=el('div','um-looks',...R.looksOf(l).map(([id,text])=>{
       const extra=R.lookOf(l,id).price,b=keyed(press('um-look',()=>{like=id;sure=false;draw()},el('b','',text),el('small','',extra?'+ '+eur(extra):'hinna sees')),'look-'+(id||'lihtne'));b.setAttribute('aria-pressed',like===id);return b
     }))
     const shots=q.style?el('div','um-shots',...styleShots[l.cls].filter(k=>k==='tuba'||k==='nurk'||R.drawing(l).rooms.some(r=>r.kind===k)).map(k=>{
@@ -161,7 +163,7 @@ export function portal(api){
     const page=el('article','um-home',gallery(l),
       el('div','um-deal',el('b','um-price',eur(api.priceOf(l.id))),api.dealOf(l.id)&&el('p','um-note','Kokkulepitud hind, kehtib tunni · kuulutuses '+eur(l.price)),el('b','um-title',l.title),el('p','',R.place(l)),el('p','um-line',R.line(l)),el('div','um-buy',...deal(l)),el('div','um-more',heart(l),cmp,keyed(button('Kaardil',()=>api.show(l),'','towns'),'map'))),
       lookPart(l),el('div','um-text',el('p','um-lead',l.note),list('Mis on hästi',t.good,'check'),list('Mida tasub teada',t.bad,'bulb')),
-      el('div','um-draw',el('b','','Plaan'+(like?' · '+R.lookOf(l,like).name:'')),planDrawing(l,true,R.lookOf(l,like).items)),factList(...R.facts(l),api.cond?.(l)&&['Seisukord',api.cond(l)]),el('div','um-draw',el('b','','Asukoht'),mapDrawing(l)))
+      el('div','um-draw',el('b','','Plaan'+(like?' · '+R.lookOf(l,like).name:'')),...R.floorsOf(l).flatMap((name,f)=>[name&&el('small','',name),planDrawing(l,true,R.lookOf(l,like).items,f)])),factList(...R.facts(l),api.cond?.(l)&&['Seisukord',api.cond(l)]),el('div','um-draw',el('b','','Asukoht'),mapDrawing(l)))
     page.dataset.home=l.id;return [page]
   }
   const back=()=>{

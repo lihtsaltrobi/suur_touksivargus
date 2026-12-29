@@ -6,6 +6,7 @@ import {enter,exit,deeds} from './rooms.js'
 import {toast} from './hud.js'
 import {progress} from './progress.js'
 import {arcadeMachine} from './office-desk.js'
+import {guests} from './garage-state.js' // B2074
 import {onSetup,onUi,testApi,G,p,w,net,plugins,phoneApp} from './game.js'
 
 let locks={},got=null,asked=0,here=null,visiting=null,korterOpen=false
@@ -55,7 +56,7 @@ function receive(m){
   if(m.visit){
     const v=m.visit,game=plugins.find(g=>g.id===(v.id===korter?'home':'maakler'))
     if(!game||w.game)return
-    here=v.tag;visiting={id:v.id,host:v.host,hostId:v.hostId,show:!!v.show}
+    guests.cars=v.cars||null;here=v.tag;visiting={id:v.id,host:v.host,hostId:v.hostId,show:!!v.show}
     if(v.id===korter)game.guest?.({host:v.host,layout:v.layout})
     else game.pickGuest?.({id:v.id,host:v.host,layout:v.layout,show:v.show&&{ends:v.show,host:v.hostId}})
     enter(game)
@@ -68,6 +69,7 @@ function receive(m){
   }
   // B2068: the owner has moved something: the room is as it is now, for a visitor and for the owner's other pages.
   if(m.furniture&&w.game&&here){const g=w.game.current?w.game.current():w.game;g?.furnished?.(m.furniture)}
+  if(m.cars&&visiting)guests.cars=m.cars // B2074
   if(m.guest)toast((m.guest.name||'Keegi')+' tuli sulle külla')
   if(m.error)toast(m.error)
 }

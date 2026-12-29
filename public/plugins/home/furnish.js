@@ -1,14 +1,14 @@
 // Furnishing from inside the room (B2068): what one looks at and where the thing in the hand would stand. Pure numbers for
 // index.js and the tests; nothing here makes an object unless the thing in the hand moves.
-import {catalog,HIGH,high,lift,angle,snap,snapFine,hang,facesOf,whyNot} from './layout.js'
+import {catalog,HIGH,high,lift,angle,snap,snapFine,hang,facesOf,whyNot,onFloor} from './layout.js'
 export const FAR=5 // how far from the player a thing can be put
 // Where the look meets the room: floor, ceiling or a wall. face: the wall's (layout.js facesOf), null on a window front or a rail.
 export const spot={x:0,y:0,z:0,far:0,face:null}
 export function look(eye,way,start,rm){
-  const W=rm.width/2,D=rm.depth/2
+  const W=rm.width/2,D=rm.depth/2,low=rm.y||0,top=low+(rm.high||HIGH) // B2074: y, high: of a floor in a home of several
   let far=Infinity,face=null
   const at=v=>v>start&&v<far?(far=v,true):false
-  if(way.y<-1e-6)at(-eye.y/way.y);if(way.y>1e-6)at((HIGH-eye.y)/way.y)
+  if(way.y<-1e-6)at((low-eye.y)/way.y);if(way.y>1e-6)at((top-eye.y)/way.y)
   if(way.x>1e-6)at((W-eye.x)/way.x);if(way.x<-1e-6)at((-W-eye.x)/way.x)
   if(way.z>1e-6)at((D-eye.z)/way.z);if(way.z<-1e-6)at((-D-eye.z)/way.z)
   const list=facesOf(rm)
@@ -18,7 +18,7 @@ export function look(eye,way,start,rm){
     const t=(f.at-(side?eye.x:eye.z))/toward
     if(!(t>start)||t>far+1e-4)continue
     const u=side?eye.z+way.z*t:eye.x+way.x*t,y=eye.y+way.y*t
-    if(u<f.lo||u>f.hi||y<0||y>HIGH)continue
+    if(u<f.lo||u>f.hi||y<low||y>top)continue
     far=Math.min(far,t);face=f
   }
   if(far===Infinity)far=FAR
@@ -58,12 +58,17 @@ function hostFor(eye,way,start,items){
 const mod=(n,m)=>((n%m)+m)%m
 // The item as it would stand: hand {t, r, a, turned (by the player)}, me the player {x, z, a}, fine: in steps of 10 cm.
 export function offer(hand,eye,way,start,me,fine,items,rm){
+  const o=place(hand,eye,way,start,me,fine,items,rm)
+  if(rm.f)o.f=rm.f
+  return rm.home?onFloor(o,rm.home):o
+}
+function place(hand,eye,way,start,me,fine,items,rm){
   const {t}=hand,c=catalog[t],{r,a}=hand
   if(c.at==='wall'){
-    let f=spot.face,y=spot.y,x=spot.x,z=spot.z
+    let f=spot.face,y=spot.y-(rm.y||0),x=spot.x,z=spot.z
     if(!f){ // at the floor or the ceiling: the wall ahead
       const l=Math.hypot(way.x,way.z)||1
-      look({x:me.x,y:1.6,z:me.z},{x:way.x/l,y:0,z:way.z/l},0,rm);f=spot.face;x=spot.x;z=spot.z;y=1.5
+      look({x:me.x,y:(rm.y||0)+1.6,z:me.z},{x:way.x/l,y:0,z:way.z/l},0,rm);f=spot.face;x=spot.x;z=spot.z;y=1.5
     }
     return f?hang(t,f,f.r%2?z:x,y,fine?.1:.25):{t,r:0,x:snap(t,0,x,z,rm).x,z:snap(t,0,x,z,rm).z,y:1.5}
   }
@@ -72,7 +77,7 @@ export function offer(hand,eye,way,start,me,fine,items,rm){
     if(host){
       const {o,u,v,y}=host,h=catalog[o.t],step=fine?.05:.1,swap=mod(r-(o.r||0),2),w=(swap?c.d:c.w)/2,d=(swap?c.w:c.d)/2
       const to=(n,most)=>Math.max(-most,Math.min(most,Math.round(n/step)*step)),X=to(u,Math.max(0,h.w/2-w)),Z=to(v,Math.max(0,h.d/2-d)),q=angle(o)
-      const item={t,r,x:round(o.x+X*Math.cos(q)+Z*Math.sin(q)),z:round(o.z-X*Math.sin(q)+Z*Math.cos(q)),y:round(y)}
+      const item={t,r,x:round(o.x+X*Math.cos(q)+Z*Math.sin(q)),z:round(o.z-X*Math.sin(q)+Z*Math.cos(q)),y:round(y-(rm.y||0))}
       if(o.a)item.a=o.a
       return item
     }
@@ -83,10 +88,11 @@ export function offer(hand,eye,way,start,me,fine,items,rm){
   let x=spot.x-me.x,z=spot.z-me.z
   const l=Math.hypot(x,z),k=l>FAR?FAR/l:1;x=me.x+x*k;z=me.z+z*k
   const at=(x,z)=>fine||a?snapFine(t,r,a,x,z,fine?.1:.5,rm):snap(t,r,x,z,rm),item=at(x,z)
-  if(fine||!blocked(item,items,rm,me))return item
+  const no=q=>rm.home?blocked(onFloor({...q,f:rm.f},rm.home),items,rm.home,me):blocked(q,items,rm,me)
+  if(fine||!no(item))return item
   // Taken there: the nearest free place towards the player.
   const n=Math.min(1.5,Math.max(0,l*k-.5))
-  for(let u=.25;u<=n;u+=.25){const q=at(x-(x-me.x)/(l*k)*u,z-(z-me.z)/(l*k)*u);if(!blocked(q,items,rm,me))return q}
+  for(let u=.25;u<=n;u+=.25){const q=at(x-(x-me.x)/(l*k)*u,z-(z-me.z)/(l*k)*u);if(!no(q))return q}
   return item
 }
 const round=v=>Math.round(v*1000)/1000||0

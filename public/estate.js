@@ -10,6 +10,8 @@ import {readLayout as readHome,wire} from './plugins/home/layout.js'
 import {enter} from './rooms.js'
 import {toast,mapMarks} from './hud.js'
 import {ping} from './sound.js'
+import {homes as houses} from './luxury-rules.js' // B2074
+import {doorOfHouse} from './luxury-room.js'
 import {onSetup,onUi,onPrompt,ask,testApi,p,w,net,stats,town,outside,plugins,phoneApp,distance} from './game.js'
 import {releaseMouse} from './input.js'
 import {funds} from './pay-rules.js'
@@ -71,11 +73,12 @@ function receive(m){
 // Owned homes get a pin on both maps.
 function mark(){
   marks.length=0
-  for(const id of owned){const l=byId[id];marks.push({id,x:l.x,z:l.z,color:0x2f9e6e,icon:'⌂',label:l.title})}
+  for(const id of owned){const l={...byId[id],...byId[id].house&&doorOfHouse(houses[byId[id].house])};marks.push({id,x:l.x,z:l.z,color:0x2f9e6e,icon:'⌂',label:l.title})}
   for(let i=mapMarks.length-1;i>=0;i--)if(mapMarks[i].estate)mapMarks.splice(i,1)
   for(const m of marks)mapMarks.push({...m,estate:true})
 }
 function show(l){
+  if(l.house)l={...l,...doorOfHouse(houses[l.house])}
   w.destination={x:l.x,z:l.z,label:l.title};toast('Kaardil: '+l.title+' · '+l.street+', '+l.city)
 }
 // The panel checks what it can (name, money, not yet owned); the server decides and takes the money.
@@ -109,6 +112,7 @@ function open(){releaseMouse();load();pages.desk()}
 function doorsNear(){
   const tiles=[...town.tiles.values()].filter(t=>t.built&&Math.abs(t.x-p.x)<400&&Math.abs(t.z-p.z)<400)
   for(const l of listings){
+    if(l.house){houseDoor(l);continue}
     const near=Math.abs(l.x-p.x)<240&&Math.abs(l.z-p.z)<240,d=doors.get(l.id)
     if(!near||p.room!=='city'){if(d&&!near){dispose(d.g);doors.delete(l.id)}continue}
     const own=tiles.filter(t=>Math.abs(t.x-l.x)<200&&Math.abs(t.z-l.z)<200)
@@ -127,6 +131,16 @@ function doorsNear(){
     sign(g,word,0,1.8,-.8,1.1,.3,mine?'#2f9e6e':'#ffffff',mine?'#ffffff':'#1d5f44')
     doors.set(l.id,{g,x:at.x,z:at.z,a:at.a,y,stamp})
   }
+}
+// B2074: a house of its own has its door where it was drawn (luxury-rules.js); only what the door says is put there.
+function houseDoor(l){
+  const at=doorOfHouse(houses[l.house]),near=Math.abs(at.x-p.x)<240&&Math.abs(at.z-p.z)<240,d=doors.get(l.id)
+  if(!near||p.room!=='city'){if(d&&!near){dispose(d.g);doors.delete(l.id)}return}
+  const mine=owned.includes(l.id),built=town.current(at.x,at.z)?.built;if(!built||d?.stamp===built+','+mine)return
+  if(d)dispose(d.g)
+  const y=town.height(at.x,at.z),g=group(outside,at.x,y,at.z,at.a),fixed=!!houses[l.house].streetDoor
+  sign(g,mine?'KODU':'MÜÜGIL · '+eur(l.price),fixed?0:1.9,fixed?1.7:2,fixed?-.7:-1.04,1.3,.3,mine?'#2f9e6e':'#ffffff',mine?'#ffffff':'#1d5f44')
+  doors.set(l.id,{g,x:at.x,z:at.z,a:at.a,y,stamp:built+','+mine})
 }
 export function goHome(id){
   const game=plugins.find(g=>g.id==='maakler')

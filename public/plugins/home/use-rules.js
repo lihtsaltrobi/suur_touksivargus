@@ -14,16 +14,16 @@ export const useOf=t=>t==='saun'?'sauna':Object.hasOwn(catalog,t)?catalog[t].use
 export const modelOf=t=>catalog[t]?.piece||t
 // A thing goes by what and where it is: moved elsewhere it is another one, so nobody hangs in the air where it was.
 const cm=v=>Math.round((v||0)*100)||0
-export const keyOf=o=>o.t+'@'+cm(o.x)+','+cm(o.z)+','+cm(o.y)
+export const keyOf=o=>o.t+'@'+cm(o.x)+','+cm(o.z)+','+(cm(o.y)+(o.f||0)*400) // B2074: f, the floor it is on
 export function parse(k){
-  const m=typeof k==='string'&&k.length<60&&/^([a-z][a-z0-9-]{0,23})@(-?\d{1,4}),(-?\d{1,4}),(\d{1,3})$/i.exec(k)
+  const m=typeof k==='string'&&k.length<60&&/^([a-z][a-z0-9-]{0,23})@(-?\d{1,4}),(-?\d{1,4}),(\d{1,4})$/i.exec(k)
   return m&&useOf(m[1])?{t:m[1],use:useOf(m[1])}:null
 }
 // The keys of a layout, as it is kept in the page or as it goes over the net (layout.js wire).
 export function keysOf(layout){
   const out=new Set()
   for(const o of layout?.items||[])if(o?.t)out.add(keyOf(o))
-  for(const o of layout?.more?.i||[])if(Array.isArray(o))out.add(keyOf({t:o[0],x:o[1],z:o[2],y:o[5]}))
+  for(const o of layout?.more?.i||[])if(Array.isArray(o))out.add(keyOf({t:o[0],x:o[1],z:o[2],y:o[5],f:o[7]}))
   return out
 }
 
@@ -52,13 +52,13 @@ export const hip=.91,rise=.18 // where the legs begin on a figure, and how far t
 // The sauna of a floor plan is a thing too: four on its upper bench.
 export function saunaOf(zone){
   const x0=zone.x-zone.w/2,n=Math.max(1,Math.min(4,Math.floor((zone.d-.3)/.62)))
-  return {t:'saun',x:zone.x,z:zone.z,zone,spots:Array.from({length:n},(_,i)=>({x:x0+.38,z:zone.z+(i-(n-1)/2)*.62,y:.94,a:-Math.PI/2,pose:'sauna'}))}
+  return {t:'saun',x:zone.x,z:zone.z,zone,f:zone.f||0,up:zone.y||0,spots:Array.from({length:n},(_,i)=>({x:x0+.38,z:zone.z+(i-(n-1)/2)*.62,y:.94+(zone.y||0),a:-Math.PI/2,pose:'sauna'}))}
 }
 export const saunaPlaces=4
 // Where a place of an item is in the room; turn: the item's angle, up: how high it stands.
 export function standAt(item,turn,up,spot){
   const c=Math.cos(turn),s=Math.sin(turn)
-  return {x:item.x+spot.u*c+spot.v*s,z:item.z-spot.u*s+spot.v*c,y:(spot.pose==='strum'||spot.pose==='dart'?0:up)+spot.y,a:turn+spot.way+Math.PI,pose:spot.pose}
+  return {x:item.x+spot.u*c+spot.v*s,z:item.z-spot.u*s+spot.v*c,y:(spot.pose==='strum'||spot.pose==='dart'?item.up||0:up)+spot.y,a:turn+spot.way+Math.PI,pose:spot.pose}
 }
 // Darts are thrown from the line, or from as far as the room lets one: the first of these that is free.
 export const dartLines=[2.37,2.1,1.8,1.5,1.25]

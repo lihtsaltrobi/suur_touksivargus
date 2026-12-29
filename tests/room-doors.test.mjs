@@ -50,7 +50,8 @@ test('every shop, every kind of place and every home for sale has a door',async(
   for(const kind of ['kohvik','ooklubi','kino','teater','muuseum','raamatukogu','majutus','apteek','pank','kool','kirik','tootukassa','vald',hideoutKind])good(kind,await place(kind))
   for(const shop of Object.keys(types))good(shop,await place('pood',shop))
   const m=await import('../public/plugins/maakler/index.js')
-  for(const l of listings){m.pick(l.id);const w=await built(w=>m.enter(w));good(l.id,w)}
+  for(const l of listings)if(!l.house){ // B2074: tests/luxury.test.mjs walks a house to its door
+    m.pick(l.id);const w=await built(w=>m.enter(w));good(l.id,w)}
 })
 test('one goes out by pushing for a moment, not by the key still held, and in a round only by leaning',()=>{
   const d={x:0,z:5,a:Math.PI,half:.6},f=1/60

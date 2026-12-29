@@ -30,8 +30,8 @@ export function roomsOf(l){
 }
 export const sizeOf=l=>R.base+R.root*Math.sqrt(l.price/100) // the home's size of money (cents)
 export function fresh(l,seed=0){
-  const h=textSeed(l.id),c0=clamp((l.cond??R.start[l.cls]??R.other)+mix(h,1)%9-4,10,100)
-  return {seed,rooms:roomsOf(l).map((q,i)=>({k:q.k,c:clamp(c0+(i?mix(h,i+2)%7-3:0),5,100),q:0})),c0,put:0,spent:0,mode:'',since:0,rent:0,set:0,asked:{},gone:[],talk:0,tenant:null,last:null,days:0}
+  const h=textSeed(l.id),c0=l.house?100:clamp((l.cond??R.start[l.cls]??R.other)+mix(h,1)%9-4,10,100)
+  return {seed,rooms:roomsOf(l).map((q,i)=>({k:q.k,c:l.house?100:clamp(c0+(i?mix(h,i+2)%7-3:0),5,100),q:0})),c0,put:0,spent:0,mode:'',since:0,rent:0,set:0,asked:{},gone:[],talk:0,tenant:null,last:null,days:0}
 }
 const mean=(l,f)=>roomsOf(l).reduce((s,q,i)=>s+q.part*f(i),0)
 export const condition=(l,b)=>mean(l,i=>b.rooms[i].c)

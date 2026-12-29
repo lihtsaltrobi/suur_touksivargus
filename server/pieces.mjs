@@ -32,9 +32,10 @@ export function piecesStore(path=':memory:',money){
     count:who=>count.get(who).n,
     // B2076: many at once, for what each costs in the list: all of them or none. items: {t: n}; place: the home they stand in at once.
     // Called with the money already taken, inside one transaction with it (buyMany here, the purchase of a home in estate.mjs).
-    grant(who,items,key,now,card,place=null){
+    // free (B2074): what came with a house is the player's, but was not paid for: back in the shop it is worth nothing.
+    grant(who,items,key,now,card,place=null,free=false){
       const ids=[];let i=0
-      for(const [t,n] of Object.entries(items))for(let k=0;k<n;k++){const id=Number(add.run(who,t,priceOf(t),card?1:0,now,key+':'+i++).lastInsertRowid);if(place)move.run(place,id);ids.push(id)}
+      for(const [t,n] of Object.entries(items))for(let k=0;k<n;k++){const id=Number(add.run(who,t,free?0:priceOf(t),card?1:0,now,key+':'+i++).lastInsertRowid);if(place)move.run(place,id);ids.push(id)}
       return ids
     },
     buyMany(who,items,key,price,now,card=false){

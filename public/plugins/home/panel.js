@@ -83,7 +83,7 @@ export function panel(on){
       note('Iga eset saab pärast eraldi liigutada, müüa või vahetada.')].filter(Boolean)
   }
   let again2=false
-  const d=windowFrame({title:'Sisusta',id:'aptList',tabs:[['asjad','Esemed'],['stiilid','Stiilid'],['toad','Seinad ja põrand'],['korval','Laos']],
+  const d=windowFrame({title:'Sisusta',id:'aptList',tabs:[['asjad','Esemed'],['stiilid','Stiilid'],['toad','Seinad ja põrand'],['korval','Laos']].filter(t=>!on.fixed||t[0]==='asjad'||t[0]==='korval'), // B2074: fixed: walls and floors of the architect's own
     draw(tab){
       if(tab==='asjad'){
         grid=list()

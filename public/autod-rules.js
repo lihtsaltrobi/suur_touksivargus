@@ -7,6 +7,8 @@ import {cars as names} from './parody-names.js'
 import {isOwn} from './own-id-rules.js'
 import {validDeck} from './yacht-rules.js'
 import {rows as craftRows} from './craft-types.js'
+import {homes} from './luxury-rules.js' // B2074
+import {gateOfHouse,baysOf} from './luxury-room.js'
 
 // The cars on sale, cheapest first: their vehicle type (motion.js), price in euros and a line.
 // B2127: a row of car-types.js with a price is on sale by itself.
@@ -81,3 +83,15 @@ export const atGate=(p,reach=gateReach)=>!!p&&Number.isFinite(p.x)&&Number.isFin
 // The bays in the garage room: two rows facing a middle lane, 4 m apart (index 0 … 9).
 export const bayAt=i=>({x:(Math.floor(i/2)-2)*4,z:i%2?4.5:-4.5,a:i%2?Math.PI:0})
 export const freeBay=(bays,taken)=>{for(let i=0;i<bays;i++)if(!taken.includes(i))return i;return -1}
+
+// ---- B2074: a luxury home has a garage of its own (luxury-rules.js: cars, gate). A car stands in the house at the square (bay) or in
+// one of the player's homes (place: the home's id, slot: which of its bays), or in none. square: the name of the first in messages.
+export const square='garaaz'
+export const homeBays=id=>Object.hasOwn(homes,id)?baysOf(homes[id]):0
+export const homeSlot=(id,i)=>homes[id]?.cars[i]
+const gates=Object.fromEntries(Object.entries(homes).filter(([,h])=>h.cars.length).map(([id,h])=>[id,gateOfHouse(h)]))
+export const homeGate=id=>gates[id]
+// The home of these whose gate one stands at, or ''.
+export const homeGateAt=(p,ids,reach=gateReach)=>ids.find(id=>gates[id]&&!!p&&Math.hypot(p.x-gates[id].x,p.z-gates[id].z)<=reach)||''
+// Where a car driven out stands: at the gate, its back to it.
+export const exitAt=id=>id&&gates[id]?{x:gates[id].x,z:gates[id].z,a:gates[id].a}:exitSpot

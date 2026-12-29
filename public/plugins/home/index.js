@@ -18,6 +18,10 @@ import {korter,validHome} from '../../homelock-rules.js'
 import {neonSign} from './neon-sign.js'
 import {keyOf} from './use-rules.js'
 import {wear,tired} from './wear.js'
+import {onFloor} from './layout.js'
+import {framed,surface,wet,roofed} from './frame.js'
+import {vehicle} from '../../vehicles-art.js'
+import {garage,carsIn} from '../../garage-state.js'
 
 // Your own flat behind the KORTER door in the office. main.js sells the key
 // (the only payment); the first entry with it claims an empty flat on the
@@ -43,7 +47,11 @@ let sessionKey
 let lockId=null,visitor=false,lamp=null,pending=null,doorNet=null,guestNet=null
 const door=()=>w?.homelock
 export function guest(o){pending=o}
-const doorAt=()=>({x:doorX,z:rm.depth/2-.6})
+const doorAt=()=>rm.door?{x:rm.door.x,z:rm.door.z-.6}:{x:doorX,z:rm.depth/2-.6}
+// B2074: a home of several floors at its real place (frame.js): w is then the world in the home's frame. here(): the floor one is on, for
+// what furnishing asks; placed(): an item with the floor it was on.
+let outer=null
+const house=()=>rm.house||null,here=()=>rm.floors?rm.floors[w.level]:rm,placed=(q,o)=>rm.floors?onFloor({...q,f:o.f},rm):q,onThis=o=>!rm.floors||(o.f||0)===w.level
 // B2063: where the door stands (layout.js doorSpot). Saved furniture stays where it is.
 let doorX=0
 // A random key made once and kept in this browser. It never leaves it except to this server.
@@ -65,7 +73,7 @@ function begin(){
   const world=w
   import('./use.js').then(m=>{
     if(w!==world||use||!shell)return
-    use=m.using({w,layout:()=>layout,room:()=>rm,guest:visitor,clothes:o=>robe.open(o),
+    use=m.using({w,turn:house()?.at.a||0,level:()=>w?.level||0,stands:house()&&((x,z)=>!!here().plan.zones.some(q=>Math.abs(x-q.x)<q.w/2&&Math.abs(z-q.z)<q.d/2)),layout:()=>layout,room:()=>rm,guest:visitor,clothes:o=>robe.open(o),
       write(o,s){const i=layout.items.findIndex(q=>q===o||keyOf(q)===keyOf(o));if(i<0||(layout.items[i].s||'')===s)return;act(()=>{const {s:old,...q}=layout.items[i];layout.items=layout.items.map((k,j)=>j===i?s?{...q,s}:q:k)})}})
     use.built()
   }).catch(e=>console.warn('home things',e?.message||e))
@@ -143,7 +151,49 @@ function lid({back,front,lamps},H,worn){
   list.forEach(([x,,z,r],i)=>halo.setMatrixAt(i,m.makeScale(worn?1.8:r*7,1,worn?1.8:r*7).setPosition(x,H-.012,z)))
   for(const o of [glow,halo]){o.userData.own=true;o.name='Laelamp';o.frustumCulled=false;kept.push(o)}
 }
+// The cars in this home's garage: the owner's from the phone's list, a host's as the server says them (garage-state.js).
+const cars=()=>rm.house?.cars.length?carsIn(rm.house.id,visitor):[]
+let parked='',looked=0
+function garageTick(dt){
+  if((looked-=dt)<0){looked=.4;const now=JSON.stringify(cars().map(c=>[c.id,c.type,c.color,c.slot]));if(now!==parked){parked=now;if(!hand&&!drag&&!trial)build()}}
+  if(visitor||design||inside||w.level)return
+  for(const c of cars()){const b=rm.house.cars[c.slot];if(b&&w.distance(b)<2.6)return ()=>garage.drive(c.id)}
+}
+// B2074: the house is drawn by the city (public/luxury.js); here only what stands in it. From above (design) the floor one is on, as a plan.
+function buildHouse(){
+  if(shell)dispose(shell)
+  shell=group(w.root);things=[]
+  const f=here(),y=f.y,k=rm.house.id==='pilvepiir'?[0x5a4a40,0xc79c4a,0x3a4358]:[0xc5a075,0x54443a,0x9c8f7c]
+  if(design){
+    for(const q of f.plan.zones){box(shell,q.kind==='terrass'?0x9a7350:q.fixed?0x8d9196:k[0],q.x,y-.06,q.z,q.w,.12,q.d)}
+    for(const b of rm.house.pools)if(!w.level)box(shell,0x54c9dd,b.x,y-.08,b.z,b.w,.1,b.d)
+    for(const b of f.walls)box(shell,b.glass?0x9fd3ef:k[2],b.x,y+.2,b.z,b.w,b.low?.16:.4,b.d)
+    for(const s of rm.house.stairs)for(let i=0;i<8;i++)box(shell,k[1],s.x+(s.way==='x'?(i-3.5)*s.w/8:0),y+.03,s.z+(s.way==='z'?(i-3.5)*s.d/8:0),s.way==='x'?.08:s.w,.06,s.way==='x'?s.d:.08)
+  }
+  const lay=[]
+  layout.items.forEach((item,i)=>{
+    if(hand&&(i===hand.from||hand.on.includes(item)))return
+    const c=catalog[item.t];if(c.at==='floor'&&!c.flat)lay.push({x:item.x,z:item.z,w:c.w,d:c.d,h:c.h,a:angle(item),f:item.f})
+    if(design&&!onThis(item))return
+    const g=group(shell,item.x,lift(item),item.z,angle(item));if(item.s)neonSign(g,item.s);else furniture(g,item.t)
+    g.userData.i=i;g.userData.t=item.t;if(design)batch(g);things.push(g)
+  })
+  for(const q of rm.house.floors)for(const z of q.zones)if(z.kind==='saun'){const x0=z.x-z.w/2,z0=z.z-z.d/2;lay.push({x:x0+.65,z:z.z,w:1.3,d:z.d,h:1,f:q.f},{x:x0+2.05,z:z0+.42,w:.6,d:.6,h:1,f:q.f})}
+  if(!design||!w.level)for(const c of cars()){
+    const b=rm.house.cars[c.slot];if(!b)continue
+    const o=vehicle(shell,c.type,c.color);o.position.set(b.x,.02,b.z);o.rotation.y=b.a;lay.push({x:b.x,z:b.z,w:2,d:4.4,h:1.4,a:b.a,f:0})
+  }
+  w.lay(lay)
+  batch(shell);w.luxury?.model()?.relight(rm.house,shell)
+  if(!design){
+    lamp=new T.Mesh(new T.BoxGeometry(.1,.16,.03),new T.MeshBasicMaterial({color:0xd03030}))
+    lamp.position.set(rm.door.x+1.15,1.3,rm.door.z-.17);lamp.userData.own=true;shell.add(lamp)
+  }else lamp=null
+  outer.outside.visible=!design
+  use?.built()
+}
 function build(){
+  if(house())return buildHouse()
   if(shell)dispose(shell)
   shell=group(w.root);w.solids.length=0
   const W=rm.width,D=rm.depth,H=design?.3:HIGH,wall=new T.Color(layout.wall).getHex(),tint=new T.Color(layout.tint).getHex()
@@ -323,7 +373,7 @@ function standIn(z){
   return best
 }
 // Nobody is left standing in a wardrobe.
-function unstick(){if(!design&&w.solids.some(b=>b.h<4&&Math.abs((w.p.x-b.x)*b.c-(w.p.z-b.z)*b.s)<b.w/2+.2&&Math.abs((w.p.z-b.z)*b.c+(w.p.x-b.x)*b.s)<b.d/2+.2))w.warp(rm.spawn.x,rm.spawn.z)}
+function unstick(){if(!design&&!house()&&w.solids.some(b=>b.h<4&&Math.abs((w.p.x-b.x)*b.c-(w.p.z-b.z)*b.s)<b.w/2+.2&&Math.abs((w.p.z-b.z)*b.c+(w.p.x-b.x)*b.s)<b.d/2+.2))w.warp(rm.spawn.x,rm.spawn.z)}
 // Takes into the hand: from the catalogue ({t}), from the room (from: its place in the list) or from what is set aside.
 function take(o){
   leave();drop();if(!design&&!inside)return
@@ -356,10 +406,11 @@ function weigh(start,who){
   const f=fine(),turn=hand.r*6+hand.a
   if(Math.abs(spot.x-was.x)+Math.abs(spot.y-was.y)+Math.abs(spot.z-was.z)<.02&&was.turn===turn&&was.fine===f&&(!who||Math.abs(who.x-was.mx)+Math.abs(who.z-was.mz)<.02))return
   was.x=spot.x;was.y=spot.y;was.z=spot.z;was.turn=turn;was.fine=f;if(who){was.mx=who.x;was.mz=who.z}
-  offered=offer(hand,eye,gaze,start,who,f,hand.others,rm)
+  offered=offer(hand,eye,gaze,start,who,f,hand.others.filter(onThis),here())
   if(hand.s&&offered)offered.s=hand.s
   why=blocked(offered,hand.others,rm,who)
-  if(!why&&catalog[hand.t].at==='wall'&&offered.r===2&&offered.z>rm.depth/2-1&&offered.y<2.15&&Math.abs(offered.x-doorX)<catalog[hand.t].w/2+.55)why='Uks on ees'
+  if(!why&&house()&&who&&offered.f!==(w.level||undefined))why='See on teisel korrusel'
+  if(!why&&!house()&&catalog[hand.t].at==='wall'&&offered.r===2&&offered.z>rm.depth/2-1&&offered.y<2.15&&Math.abs(offered.x-doorX)<catalog[hand.t].w/2+.55)why='Uks on ees'
   if(!why&&hand.on.length){const all=[...hand.others,offered];for(const q of riders(offered)){why=whyNot(q,all,rm);if(why)break;all.push(q)}}
   ghost.visible=true;ghost.position.set(offered.x,lift(offered),offered.z);ghost.rotation.y=angle(offered)
 }
@@ -394,6 +445,7 @@ function rotateIt(by=1){
   const [r,a]=next(o)
   let q=c.at==='top'?{...o,r,a}:a||!onGrid(o)||by<0?{...snapFine(o.t,r,a,o.x,o.z,.05,rm)}:rotate(o,rm)
   if(!q.a)delete q.a
+  q=placed(q,o)
   const on=onIt(o,layout.items),rest=layout.items.filter(k=>k!==o&&!on.includes(k)),new_=[q]
   for(const k of on)new_.push(carried(k,o,q))
   const all=[...rest];for(const k of new_){const no=whyNot(k,all,rm);if(no)return w.toast(no);all.push(k)}
@@ -449,7 +501,7 @@ function setDesign(on){
   drop();design=on;selected=null;fineKey=false
   if(on){
     use?.stand()
-    stand={x:w.p.x,y:w.p.y,z:w.p.z,a:w.p.a}
+    stand={x:w.p.x,y:w.p.y,z:w.p.z,a:w.p.a};above.x=house()?w.p.x:0;above.z=house()?w.p.z:0
     if(document.pointerLockElement)document.exitPointerLock()
     w.keys.clear();listen(true)
   }else{listen(false);save()}
@@ -509,9 +561,11 @@ const lift_=()=>{const o=layout.items[at];if(o)take({...o,r:o.r||0,from:at})}
 function aim(e,dx=0,dz=0){
   if(!cam)return false
   pointer.set(e.clientX/innerWidth*2-1,-e.clientY/innerHeight*2+1)
-  ray.setFromCamera(pointer,cam);eye.copy(ray.ray.origin);gaze.copy(ray.ray.direction);eye.x-=dx;eye.z-=dz
+  ray.setFromCamera(pointer,cam);eye.copy(ray.ray.origin);gaze.copy(ray.ray.direction)
+  if(house()){w.seen(cam,eye);const c=Math.cos(w.turn),s=Math.sin(w.turn),x=gaze.x,z=gaze.z;gaze.x=x*c-z*s;gaze.z=x*s+z*c}
+  eye.x-=dx;eye.z-=dz
   if(gaze.y>-1e-3)return false
-  spot.far=-eye.y/gaze.y;spot.x=eye.x+gaze.x*spot.far;spot.y=0;spot.z=eye.z+gaze.z*spot.far;spot.face=null
+  const floor=here().y||0;spot.far=(floor-eye.y)/gaze.y;spot.x=eye.x+gaze.x*spot.far;spot.y=floor;spot.z=eye.z+gaze.z*spot.far;spot.face=null
   return true
 }
 function itemAt(){
@@ -527,13 +581,14 @@ function down(e){
   try{ui.pad.setPointerCapture(e.pointerId)}catch{} // the controller's pointer (pad-cursor.js) is none of the browser's
   if(hand){weigh(0,null);return put()}
   selected=itemAt()
-  if(selected==null)return
+  if(selected==null){if(house())pan={x:spot.x,z:spot.z};return}
   const o=layout.items[selected]
   // Held and moved it goes along; a wall's things are moved from inside.
   if(catalog[o.t].at!=='wall'){const t=(lift(o)-eye.y)/gaze.y;drag={i:selected,dx:eye.x+gaze.x*t-o.x,dz:eye.z+gaze.z*t-o.z,x:e.clientX,y:e.clientY}}
   else w.toast(nameOf(o.t)+' · seinal liiguta seda toa seest')
 }
 function moved(e){
+  if(pan&&!hand){if(aim(e))centre(shown.x+pan.x-spot.x,shown.z+pan.z-spot.z);return}
   if(drag&&!hand){
     if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5)return
     const o=layout.items[drag.i],d=drag;take({...o,r:o.r||0,from:d.i});drag=d
@@ -541,6 +596,7 @@ function moved(e){
   if(hand&&aim(e,drag?.dx,drag?.dz))weigh(0,null)
 }
 function up(){
+  pan=null
   if(!drag)return
   const carrying=!!hand;drag=null
   if(!carrying)return
@@ -570,14 +626,15 @@ export function enter(world,o=null){
   pending=null
   visitor=!!o?.guest;lockId=visitor?null:o?(validHome(o.id)?o.id:null):korter
   opts=o;rm=o?.room||room
-  w=world;layout=o?o.load():fresh();trial=null;quotes.clear();status=o?'ready':'loading';flat=null;design=inside=false;hand=offered=drag=later=null;at=-1;fineOn=fineKey=told=false;selected=null;undo=[];refunds=[];dirty=false;buying=false
+  outer=world;w=rm.floors?framed(world,rm):world;layout=o?o.load():fresh();trial=null;quotes.clear();status=o?'ready':'loading';flat=null;design=inside=false;hand=offered=drag=later=pan=null;at=-1;fineOn=fineKey=told=false;selected=null;undo=[];refunds=[];dirty=false;buying=false
   if(!visitor){w.pieces?.hears.add(heard);w.pieces?.enter(homeId())}
-  yaw=turned=0;distance=Math.max(8,Math.min(22,1.3*Math.max(rm.width,rm.depth)));seen=w.net.apartment;netId=w.net.id;cam=null;shell=null
-  w.warp(rm.spawn.x,rm.spawn.z)
-  build();way(w,doorX,rm.depth/2,Math.PI,{half:.5,draw:false}) // the door build() draws, with its lock's lamp
+  yaw=turned=0;distance=Math.max(8,Math.min(22,1.3*Math.max(rm.width,rm.depth)));if(rm.house)distance=17;seen=w.net.apartment;netId=w.net.id;cam=null;shell=null
+  {const s=o?.arrive||rm.spawn;w.warp(s.x,s.z,s.a||0,s.f||0)}
+  if(rm.house&&!o?.guest)garage.ask()
+  parked=JSON.stringify(cars().map(c=>[c.id,c.type,c.color,c.slot]));build();if(rm.door)w.way(rm.door.x,rm.door.z-(rm.door.lift?.15:.1),Math.PI,{half:.9});else way(w,doorX,rm.depth/2,Math.PI,{half:.5,draw:false}) // the door build() draws, with its lock's lamp
   plate=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({transparent:true,opacity:.3,depthWrite:false,fog:false}))
   plate.userData.own=true;plate.visible=false;w.root.add(plate)
-  ui=panel({quote,tryOn,leave,keep,trial:()=>trial,zones:()=>zonesOf(rm),short:n=>w.pieces?.short(0,n)??0,pieces:w.pieces,layout:()=>layout,room:()=>rm,open:()=>setInside(true),list:()=>openList(),others:()=>openList('stiilid',true),take:t=>take({t}),sell:(q,least)=>w.pieces.sell(q.id,least).then(r=>{w?.toast(r.error||nameOf(q.item)+' müüdud · +'+eur(r.got))}),again:i=>take({...layout.aside[i],aside:i}),clear:()=>act(()=>{delete layout.aside}),
+  ui=panel({fixed:!!house(),quote,tryOn,leave,keep,trial:()=>trial,zones:()=>zonesOf(rm),short:n=>w.pieces?.short(0,n)??0,pieces:w.pieces,layout:()=>layout,room:()=>rm,open:()=>setInside(true),list:()=>openList(),others:()=>openList('stiilid',true),take:t=>take({t}),sell:(q,least)=>w.pieces.sell(q.id,least).then(r=>{w?.toast(r.error||nameOf(q.item)+' müüdud · +'+eur(r.got))}),again:i=>take({...layout.aside[i],aside:i}),clear:()=>act(()=>{delete layout.aside}),
     rotate:()=>rotateIt(),remove,undo:undoLast,turn:()=>turnView(1),swap,done,shut:listShut,fine:()=>{fineOn=!fineOn;ui.fine(fineOn)},floor:f=>{leave();if(layout.floor!==f)act(()=>{layout.floor=f})},colour})
   begin()
   ui.pad.addEventListener('pointerdown',down)
@@ -613,7 +670,7 @@ export const items=()=>layout?.items.map(o=>({...o}))||[]
 export const hidden=q=>{const t=door()?.homeTag();return t?q.home!==t:opts?true:!!flat&&q.flat!==flat}
 layer('robe',{on:()=>!!robe?.on,el:()=>document.getElementById('robe'),back:()=>robe.close(false),turn:(x,y,dt)=>robe.turn(x*2.4*dt,-y*2*dt)})
 layer('furnish',{foot:true,on:()=>inside&&!robe?.on})
-layer('design',{cursor:true,on:()=>!!design,zoom:(by,dt)=>{distance=Math.max(8,Math.min(22,distance-by*9*dt))}})
+layer('design',{cursor:true,on:()=>!!design,turn:slide,zoom:(by,dt)=>{distance=Math.max(8,Math.min(22,distance-by*9*dt))}})
 export function key(k){if(k==='KeyB'&&!visitor)setInside(!inside)}
 // B2068: the owner has changed the furniture on another page (homelock.js): seen at once, or when the hand is empty again.
 export function furnished({id,layout:v}){if(w&&id===(lockId||opts?.id||korter))later={v}}
@@ -628,10 +685,11 @@ export function pose(body,id){use?.pose(body,id)}
 // The design view looks down at the floor plan from one of four corners.
 export function view(camera){
   cam=camera
-  if(!design)return robe.view(camera)||!!use?.view(camera)
+  if(!design){const taken=robe.view(camera)||!!use?.view(camera);if(taken&&house())w.show(camera);return taken}
   const pitch=1.02,a=turned+Math.PI/4
-  camera.position.set(Math.sin(a)*Math.cos(pitch)*distance,Math.sin(pitch)*distance,Math.cos(a)*Math.cos(pitch)*distance)
-  camera.lookAt(0,0,0)
+  const y=here().y||0;shown.x=above.x;shown.z=above.z
+  camera.position.set(above.x+Math.sin(a)*Math.cos(pitch)*distance,y+Math.sin(pitch)*distance,above.z+Math.cos(a)*Math.cos(pitch)*distance)
+  camera.lookAt(above.x,y,above.z);if(house())w.show(camera)
   return true
 }
 function reply(a){
@@ -650,7 +708,23 @@ function reply(a){
     else if(!timer)dirty=false
   }else if(a.error)w.toast(a.error)
 }
+// B2074: what the game asks of a home that stands in the city (live-room.js): whether it does, the ground under one, the water, a roof.
+export const live=()=>!!w&&!!rm.house&&!design
+export const floor=(x,z,y)=>rm.house?surface(rm.house,x,z,y):0
+export const water=(x,z,y)=>!!rm.house&&wet(rm.house,x,z,y)
+export const under=c=>!!rm.house&&roofed(rm.house,c)
+export const standing=()=>w&&rm.house||null
+// What the view from above looks at; in a large house it goes along with a drag on the bare floor and with the controller's right stick.
+const above={x:0,z:0},shown={x:0,z:0};let pan=null
+const centre=(x,z)=>{above.x=Math.max(-rm.width/2,Math.min(rm.width/2,x));above.z=Math.max(-rm.depth/2,Math.min(rm.depth/2,z))}
+function slide(right,ahead,dt){if(!house())return;const a=turned+Math.PI/4,q=right*11*dt,s=-ahead*11*dt;centre(above.x+q*Math.cos(a)+s*Math.sin(a),above.z-q*Math.sin(a)+s*Math.cos(a))}
+let driveOff=null
 export function tick(dt){
+  driveOff=null
+  if(house()){
+    driveOff=garageTick(dt)
+    w.step(cam);outer.root.visible=true
+  }
   const a=w.net.apartment
   if(a&&a!==seen){seen=a;reply(a)}
   // After a reconnect the new socket learns the key again, and unsaved changes go out.
@@ -671,7 +745,7 @@ export function tick(dt){
     Object.assign(w.p,stand);w.p.moving=false
     show(hand?offered:layout.items[selected],hand?why?0xff334a:0x23ed91:0xffca28)
     const line=hand?'Käes: '+nameOf(hand.t)+cost()+(hand.buy?' · klõpsa kohale, ostad ja paned paika · R pööra · Shift 10 cm · Esc pane tagasi':' · klõpsa kohale · R pööra · Shift 10 cm · Esc pane tagasi'):'Ülalt · klõpsa eset ja lohista · F kataloog · R pööra · Del ära · Z võta tagasi · Q/E keera · T toa seest · B valmis'
-    return pad.on?forLayer(line,'design',pad.xbox):hand?'Käes: '+nameOf(hand.t)+cost()+(hand.buy?' · klõpsa kohale, ostad ja paned paika':' · klõpsa kohale'):document.body.classList.contains('touch')?'Ülalt · lohista eset sõrmega':'Ülalt · klõpsa eset ja lohista' // the buttons name the keys
+    return pad.on?forLayer(line,'design',pad.xbox):hand?'Käes: '+nameOf(hand.t)+cost()+(hand.buy?' · klõpsa kohale, ostad ja paned paika':' · klõpsa kohale'):document.body.classList.contains('touch')?'Ülalt · lohista eset sõrmega'+(house()?' · põrandast vaadet':''):'Ülalt · klõpsa eset ja lohista'+(house()?' · põrandast vaadet':'') // the buttons name the keys
   }
   if(inside&&trial){
     plate.visible=false
@@ -686,9 +760,9 @@ export function tick(dt){
     const open=ui.open
     if(!open&&cam){
       me.x=w.p.x;me.z=w.p.z;me.a=w.p.a
-      eye.copy(cam.position);cam.getWorldDirection(gaze)
+      if(house())w.seen(cam,eye,gaze);else{eye.copy(cam.position);cam.getWorldDirection(gaze)}
       const start=Math.max(0,(me.x-eye.x)*gaze.x+(me.z-eye.z)*gaze.z)+.3
-      look(eye,gaze,start,rm)
+      look(eye,gaze,start,here())
       if(hand){
         if(!hand.turned&&catalog[hand.t].at!=='wall')hand.r=facing(me.a)
         weigh(start,me)
@@ -720,7 +794,7 @@ export function tick(dt){
   }
   if(doing)return doing
   // B871: the door's lock, from inside by the door.
-  if(lockId&&w.distance(doorAt())<1.4){
+  if(lockId&&!w.level&&w.distance(doorAt())<1.4){
     w.prompt('E',shut?'Ava uks lukust · külalised pääsevad sisse':'Lukusta uks',()=>door()?.setLock(lockId,!shut))
     return (opts?opts.title:'Korter 62')+' · '+(shut?'🔒 uks on lukus · keegi teine sisse ei pääse':'🔓 uks on lahti · külalised pääsevad sisse')+' · X lahku'
   }
@@ -729,10 +803,11 @@ export function tick(dt){
   const thing=use?.near();let least=thing?.s??9,text=thing?.text,fn=thing?.fn
   for(const o of layout.items){
     const robes=/^(wardrobe|whitewardrobe|blackwardrobe|velvetwardrobe)$/.test(o.t),cooks=o.t==='counter'||o.t==='stove'||o.t==='blackstove'
-    if(!robes&&!cooks||w.distance(o)>1.8)continue
+    if(!robes&&!cooks||w.distance(o)>1.8||!onThis(o))continue
     const near=use?use.score(o,1.05):w.distance(o)<1.4?0:null;if(near===null||near-.15>=least)continue
     least=near-.15;text=robes?'Riidekapp':'Küpseta';fn=robes?()=>robe.open(o):()=>w.bake('kitchen')
   }
+  if(driveOff&&!text){text='Sõida välja';fn=driveOff}
   if(text)w.prompt('E',text,fn)
   return (opts?opts.title:'Sinu korter')+(lockId?' · '+(shut?'🔒 lukus':'🔓 lahti'):'')+' · '+(use?.company()||layout.items.length+' eset')+' · B sisusta · X lahku'
 }
@@ -743,5 +818,6 @@ export function exit(){
   hand=offered=later=null
   robe.close(false);use?.exit();use=null
   save();w.pieces?.hears.delete(heard);w.pieces?.enter(null);ui.remove();clearTimeout(timer);door()?.left()
+  outer=null;above.x=above.z=0
   w=layout=shell=things=plate=ghost=ui=cam=stand=drag=robe=opts=lamp=lockId=null;rm=room;visitor=false
 }

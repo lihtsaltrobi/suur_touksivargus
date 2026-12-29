@@ -2,7 +2,7 @@
 // The time is agreed on in the portal (portal.js). The broker waits at the home's street door, lets one in, goes ahead and
 // tells about the rooms; the home may be bought on the spot. A friend at the door may come along (homelock.js visit).
 import * as R from './showing-rules.js'
-import {pedestrian,dispose} from './art.js'
+import {pedestrian,dispose,group} from './art.js'
 import {bubble,clearBubbles} from './chats-bubble.js'
 import {enter,exit} from './rooms.js'
 import {asking} from './question.js'
@@ -11,6 +11,8 @@ import {ping} from './sound.js'
 import {viewing} from './homelock.js'
 import {folk} from './folk.js'
 import {byId,starter} from './plugins/maakler/rules.js'
+import {homes as houses,toHome} from './luxury-rules.js' // B2074
+import {doorOfHouse} from './luxury-room.js'
 import {catalog,bounds} from './plugins/home/layout.js'
 import {onSetup,onUi,onFrame,testApi,G,p,w,net,plugins,outside,ui,distance} from './game.js'
 
@@ -26,7 +28,7 @@ export function when(){
   const b=booking();if(!b)return ''
   const now=net.now();return now<b.from?'Maakler jõuab ukse juurde '+R.minutes(b.from-now)+' min pärast':'Maakler ootab ukse juures veel '+R.minutes(b.until-now)+' min'
 }
-const lead=l=>{w.destination={x:l.x,z:l.z,label:l.title}}
+const lead=l=>{const d=l.house?doorOfHouse(houses[l.house]):l;w.destination={x:d.x,z:d.z,label:l.title}}
 function receive(m){
   if('booked' in m){
     booked=m.booked;got=net.id;told=''
@@ -65,20 +67,22 @@ export const besideBroker=id=>waiting?.id===id&&distance(waiting.o.position)<1.7
 export const touring=()=>tour&&tour.l.id
 // ---- Inside. The room (plugins/maakler) calls this with {ends, host}: host is the player whose showing it is, null for one's own.
 function guideRoom(world,l,{ends,host}){
-  const at={x:world.p.x,z:world.p.z},walk=R.leader(l,starter(l).items.filter(q=>!catalog[q.t].flat).map(q=>({x:q.x,z:q.z,...bounds(q)})),at.x+.7,at.z-1.2),o=figure(world.root,at.x+.7,0,at.z-1.2,Math.PI),talk=R.guide(l)
+  // B2074: a house stands at its place in the world and is known in its own frame; upstairs one looks round alone.
+  const H=houses[l.house],mine=q=>H?{...toHome(H,q.x,q.z),a:q.a-H.at.a}:q,up=()=>H&&world.p.y>H.at.y+1.6,home=H?group(world.root,H.at.x,H.at.y,H.at.z,H.at.a):world.root
+  const at=mine(world.p),walk=R.leader(l,starter(l).items.filter(q=>!catalog[q.t].flat&&!q.f).map(q=>({x:q.x,z:q.z,...bounds(q)})),at.x+.7,at.z-1.2),o=figure(home,at.x+.7,0,at.z-1.2,Math.PI),talk=R.guide(l)
   let hurried=false,facing=Math.PI
   tour={l,o,get left(){return talk.left},get done(){return talk.done}}
   // B2072: what one may ask, and the haggling (broker-talk.js).
   const offer=()=>{clearBubbles(o);world.broker?.about(l.id,o)}
   return {
     tick(dt){
-      const lead=host==null?world.p:net.players.find(q=>q.id===host&&q.room===world.p.room)||world.p,now=net.now(),q=asking()?still(walk.at):walk.step(lead.x,lead.z,lead.a,dt)
+      const lead=mine(host==null?world.p:net.players.find(q=>q.id===host&&q.room===world.p.room)||world.p),now=net.now(),me=mine(world.p),q=asking()||up()?still(walk.at):walk.step(lead.x,lead.z,lead.a,dt)
       o.position.x=q.x;o.position.z=q.z
       const turn=Math.atan2(Math.sin(q.a-facing),Math.cos(q.a-facing));facing+=turn*Math.min(1,dt*7);o.rotation.y=facing
       o.userData.animate(G.elapsed,q.moving)
-      const line=asking()?'':now>ends-R.warn&&!hurried?(hurried=true,R.hurry):talk.tick(lead.x,lead.z,now)
+      const line=asking()?'':now>ends-R.warn&&!hurried?(hurried=true,R.hurry):up()?'':talk.tick(lead.x,lead.z,now)
       if(line)bubble(o,line,1.4+line.length*.062,o,true,true)
-      if(host==null&&Math.hypot(world.p.x-q.x,world.p.z-q.z)<3.2)world.prompt('E','Räägi maakleriga · osta',offer)
+      if(host==null&&Math.hypot(me.x-q.x,me.z-q.z)<3.2)world.prompt('E','Räägi maakleriga · osta',offer)
       return 'Vaatamine · '+l.title+' · '+R.minutes(ends-now)+' min · uks viib välja · X lahku'
     },
     exit(){clearBubbles(o);tour=null}

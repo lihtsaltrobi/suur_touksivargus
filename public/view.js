@@ -40,6 +40,7 @@ import {skiing} from './ski.js'
 import {spring,follow,reach,aboveGround,clearance} from './camera-follow-rules.js'
 import {viewZoom} from './camera-zoom.js'
 import {known} from './light-list.js'
+import {live} from './live-room.js'
 const {actors}=G
 // B1636: the phases of the shake under way (shake-rules.js), drawn anew when one starts.
 let shook=null
@@ -182,12 +183,13 @@ export function view(minutes,dt){
   // B1222: a room inside its house has a light of its own (near-light.js), so the street keeps its hour. The halls without
   // one (erm-hall.js, tartu-jaam-hall.js: they have no frame f) still get noon's light, eased in through the door.
   // seen: how light it is round the player, for the exposure and what goes by it.
-  const within=G.indoor&&!w.game?G.indoor.lit:0,lit=G.indoor?.f?0:within,outdoors=w.game?1:daylightAt(minutes)
+  // B2074: a live room (live-room.js) has the city's own light, sky and weather.
+  const apart=!!w.game&&!live(w),within=G.indoor&&!w.game?G.indoor.lit:0,lit=G.indoor?.f?0:within,outdoors=apart?1:daylightAt(minutes)
   const day=outdoors+(1-outdoors)*lit,seen=outdoors+(1-outdoors)*within
   const twilight=4*day*(1-day)
   // B1573: in the city a stronger, golden-afternoon sun as the key and a weaker sky as the fill (light-rules.js);
   // the rooms keep the light and exposure they were made for.
-  const room=!!w.game
+  const room=apart
   lightNow.day=seen;lightNow.sky=day;lightNow.room=room
   renderer.toneMappingExposure=exposureFor(toneMode(),seen,room)*lightNow.eye // B1303, B1304: for the chosen curve (tone.js); B1209: what the eye is used to (exposure.js)
   // B1206: the light dies away as it passes from the sun to the moon (clock.js handover); a lit room keeps its own.
@@ -199,9 +201,9 @@ export function view(minutes,dt){
   // B1055: no snow or rain where the camera is inside a building (last frame's camera).
   // B1083: and in the coach's window seat, which sits under the coach's own roof.
   // B1465: under a roof, canopy or upper storey only the drops below it go, so it still rains past the edge.
-  const c=camera.position,sheltered=!!G.cabin||walled(nearby(G.solids||G.walls,c.x,c.z,1),c.x,c.y,c.z,inside)
-  if(!w.game)refresh(roofs,[G.solids||G.walls,G.covers],c.x,c.z,time/1000)
-  w.weather=updateWeather(seconds,p,!!w.game,sheltered,dt,c,roofAt)
+  const c=camera.position,sheltered=!!G.cabin||!!w.game?.under?.(c)||walled(nearby(G.solids||G.walls,c.x,c.z,1),c.x,c.y,c.z,inside)
+  if(!apart)refresh(roofs,[G.solids||G.walls,G.covers],c.x,c.z,time/1000)
+  w.weather=updateWeather(seconds,p,apart,sheltered,dt,c,roofAt)
   // Shadows fall where the camera is, and on the ground below a flying drone.
   const low=copter.flying?floor(eye.x,eye.z):p.y
   sun.target.position.set(eye.x,low,eye.z);const way=room?roomWay(minutes):sunWay(minutes),box=sunBox(way.y)
@@ -252,7 +254,8 @@ export function view(minutes,dt){
   const full=G.passenger||enclosed(kind)?0:kind?.135:frameShoulder(camera.fov,camera.aspect)
   // B1385: only the walls the camera could meet on its way out, not every house in nine tiles at each step.
   // B1120, B1121: on foot also the cars, buses and trailers around, so the camera does not go into a bus beside you.
-  const close=nearby(G.walls,at.x,at.z,d*1.1+.5)
+  let close=nearby(G.walls,at.x,at.z,d*1.1+.5)
+  if(live(w))close=close.filter(b=>!b.rail) // B2074: over a terrace's glass rail
   if(!kind&&G.footCars?.length)close.push(...nearby(G.footCars,at.x,at.z,d*1.1+.5))
   // B1123, B1124: on foot, over the shoulder the player chose, or the other one while a wall is in the way.
   let side=1

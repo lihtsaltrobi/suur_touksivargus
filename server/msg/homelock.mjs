@@ -19,6 +19,7 @@ import {createHash} from 'node:crypto'
 import {tell} from './money.mjs'
 import {crewDeed} from './crew.mjs'
 import {posted} from '../../public/plugins/home/layout.js'
+import {homeBays} from '../../public/autod-rules.js' // B2074
 import {homeRooms,korter,validHome,nearDoor} from '../../public/homelock-rules.js'
 import {flatOf,reach,slack,cooldown,failCooldown,game,lootOf,findOf,restText} from '../../public/burglary-rules.js'
 
@@ -62,6 +63,14 @@ export function homeChanged(w,p,id,layout){
     const h=inside.get(q)
     if(h?.tag===tag&&!h.show||id!==korter&&q.uid===p.uid)w.send(t,{door:{furniture:{id,layout}}})
   }
+}
+// B2074: the cars in the garage of a luxury home. garaged: the home of theirs this car stands in, or '': only while they own it, and in a
+// bay it has. carsAt: what those inside see; homeCars: tells them when it has changed (the owner's own pages have the list of all).
+export const garaged=(w,uid,c)=>c.bay==null&&c.place&&homeBays(c.place)&&(w.homes?.owned(uid)||[]).includes(c.place)?c.place:''
+const carsAt=(w,uid,id)=>homeBays(id)?(w.autod?.list(uid)||[]).filter(c=>c.slot<homeBays(id)&&garaged(w,uid,c)===id&&!w.room('city').values['ride:'+c.id]).map(c=>({type:c.type,color:c.color,slot:c.slot})):undefined
+export function homeCars(w,uid,id){
+  const tag=tagOf(uid,id),cars=carsAt(w,uid,id)
+  for(const [t,q] of w.peers){const h=inside.get(q);if(h?.tag===tag&&h.guestOf)w.send(t,{door:{cars}})}
 }
 // The broker lets p into a home for sale until `ends` (showing.mjs).
 export function show(w,p,id,tag,now,ends){
@@ -118,7 +127,7 @@ export const doorField={
       inside.set(p,{id:h.id,tag:h.tag,guestOf:host.uid,until:now+5000})
       p.home=h.tag
       for(const [t,q] of w.peers)if(q===host)w.send(t,{door:{guest:{name:p.name||''}}})
-      return w.send(s,{door:{visit:{id:h.id,tag:h.tag,host:host.name||'',hostId:host.id,layout:layout||null,...h.show?{show:h.ends}:{}}}})
+      return w.send(s,{door:{visit:{id:h.id,tag:h.tag,host:host.name||'',hostId:host.id,layout:layout||null,...!h.show&&homeBays(h.id)?{cars:carsAt(w,host.uid,h.id)}:{},...h.show?{show:h.ends}:{}}}})
     }
     if(o.pick&&typeof o.pick==='object'){
       const f=flatOf(o.pick.id)

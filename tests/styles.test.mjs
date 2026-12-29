@@ -8,7 +8,7 @@ import {countPaid,priceOf} from '../public/plugins/home/price-rules.js'
 import {looks,lookOf} from '../public/portal-rules.js'
 import {old} from '../dev/style-photos.mjs'
 import {existsSync} from 'node:fs'
-const rooms=[...listings.map(l=>[l.id,roomOf(l)]),['korter',room]]
+const rooms=[...listings.filter(l=>!l.house).map(l=>[l.id,roomOf(l)]),['korter',room]]
 const like=(t,...list)=>list.includes(t)||list.includes(catalog[t].piece)
 const beds=['bed','singlebed','bunk','canopybed','taxibed'],seats=['sofa','armchair','chair','rocker','cafe','dining']
 test('every home in every style: valid by the rules the server uses, ways and doors free, windows not behind tall things, and what a home needs',()=>{
