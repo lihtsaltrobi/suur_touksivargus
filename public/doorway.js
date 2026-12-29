@@ -18,10 +18,16 @@ export function opened(key,shut,plan){
   return made.get(key)
 }
 // B1982: the first of a kind to open its doors held a picture up for some 25 ms. Now the shape is begun when the first
-// one of its kind is made, far off, a step a picture (ahead()); whoever needs it sooner has the rest at once.
-const jobs=new Map()
+// one of its kind is made, far off, a step a picture (ahead()); whoever needs it sooner has the rest at once. A bus of the timetable
+// (doorsOn, patient) that comes into view with its doors open already waits for it instead, shut, for half a second at the most:
+// it is the next one made then. asked: who waits for which.
+const jobs=new Map(),asked=new Map()
 export const foresee=(key,shut,plan)=>{if(!made.has(key)&&!jobs.has(key))jobs.set(key,opening(key,shut,plan))}
-export function ahead(){for(const [key,job] of jobs){begin();if(job.next().done)jobs.delete(key);return}}
+export function ahead(){
+  const key=asked.keys().next().value??jobs.keys().next().value,job=jobs.get(key)
+  if(job){begin();if(job.next().done)jobs.delete(key)}
+  if(asked.has(key)&&!jobs.has(key)){const all=asked.get(key);asked.delete(key);for(const show of all)show()}
+}
 function* opening(key,shut,plan){
   const flat=shut.index?shut.toNonIndexed():shut,{holes,parts,panes,floor,ceil,axis=0,spare}=plan(),whole=flat.attributes.position.array,colour=flat.attributes.color.array
   // B1821: the wheels go along whole and first, so that near by they are still told apart from the body (parts.js).
@@ -67,9 +73,14 @@ export function reshape(mesh,geo){
 export const steps=[75,170],shutFrom=130
 export function doorsOn(mesh,key,plan,far=[]){
   const shut=mesh.geometry;foresee(key,shut,plan)
-  let open=false,lod=0,wide=true
-  const show=()=>reshape(mesh,open&&wide?opened(key,shut,plan):far[lod-1]||shut)
-  const doors=on=>{if(on!==open){open=on;show()}}
+  let open=false,lod=0,wide=true,calm=false
+  const show=()=>{
+    let wants=open&&wide
+    if(wants&&calm&&!made.has(key)){foresee(key,shut,plan);if(!asked.has(key))asked.set(key,new Set());asked.get(key).add(show);wants=false}
+    reshape(mesh,wants?opened(key,shut,plan):far[lod-1]||shut)
+  }
+  // patient: the shape may come some pictures later (ahead()).
+  const doors=(on,patient=false)=>{calm=patient;if(on!==open){open=on;show()}}
   doors.distance=d=>{
     const was=lod,see=wide
     while(lod<far.length&&d>steps[lod]*1.06)lod++

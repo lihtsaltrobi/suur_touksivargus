@@ -80,4 +80,11 @@ test('B1982: the open shape made ahead in steps is the one made when it is asked
   // Asked for in the middle of its making: the rest at once.
   const other=new T.Mesh(body()),late=doorsOn(other,'test-middle',plan);ahead();late(true)
   assert.deepEqual(other.geometry.attributes.position.array,atOnce.attributes.position.array)
+  // A bus of the timetable waits for it, shut, and is the next one made; one that has shut its doors meanwhile stays shut.
+  doorsOn(new T.Mesh(body()),'test-another',plan)
+  const bus=new T.Mesh(body()),own=bus.geometry,open=doorsOn(bus,'test-patient',plan),gone=new T.Mesh(body()),gonesOwn=gone.geometry,shuts=doorsOn(gone,'test-patient',plan)
+  open(true,true);shuts(true,true);shuts(false,true);assert.equal(bus.geometry,own,'not at once')
+  let pictures=0;while(bus.geometry===own&&pictures<2000){ahead();pictures++}
+  assert.ok(pictures>1&&pictures<2000,'it comes by itself: '+pictures);assert.equal(bus.geometry,opened('test-patient'));assert.equal(gone.geometry,gonesOwn)
+  open(false,true);assert.equal(bus.geometry,own);open(true,true);assert.notEqual(bus.geometry,own,'made: at once')
 })

@@ -239,7 +239,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
     k.update?.(v)
     // B1543: the doors stand open from a moment after it stops until a moment before it pulls away (transit.js).
     const open=!k.rail&&!v.r.jolts?.[v.next-1]&&doorsOpen(v.r,v)
-    if(open!==!!v.open){v.open=open;for(const o of v.parts)o.userData.doors?.(open)}
+    if(open!==!!v.open){v.open=open;for(const o of v.parts)o.userData.doors?.(open,true)}
     if(v.poles&&v.checked!==Math.round(v.d/6)){
       v.checked=Math.round(v.d/6)
       const wire=wires(v.x,v.z,k.side+1.2)
