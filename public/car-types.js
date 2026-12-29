@@ -267,6 +267,10 @@ export const rows=[
    drive:{speed:55.6,mass:1561,power:103,pull:1.01,drive:'front',grip:1.05},
    hull:{size:[1.85,4.45],high:1.652},wheels:[.762,-1.339,1.339,.63],top:[1.07,-1.29,-.12,1.85,2.12],lamps:{front:[.62,.72,-2.11]},door:{hinge:-.86,length:1.06},
    voice:['diesel'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0x1f2f52,0x16181c,0x4a4f57,0xb3262b]},
+  {type:'Kopikas',make:'Higuli Kopikas',body:'saloon',price:1400,line:'Maksab rohkem kui kopika.',
+   drive:{speed:39.4,mass:950,power:46,pull:.55,drive:'rear',grip:.72,gears:4},
+   hull:{size:[1.67,4.36],high:1.44},wheels:[.67,-1.212,1.212,.58],top:[.94,-.79,-.43,1.09,1.44],lamps:{front:[.655,.705,-1.777],rear:[.51,.695,2.15]},door:{half:.79,hinge:-.676,length:.916,sill:.364,waist:.955,top:1.35,inset:.16},
+   voice:['i4'],lives:['flats','small','country'],many:2,paints:[0xf1f1ec,0x7a1f22,0xb8ab8c,0x8fb4cf,0x2f4a3c]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
