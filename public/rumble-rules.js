@@ -23,7 +23,7 @@ export function lasting({d=0,rough=0,speed=0,revs=0,gas=0,brake=0,stop=0,skid=0,
 // What happens once: [low, high, left, right, ms].
 export const shots=[[.32,.5,0,.7,90],[.16,.38,0,.5,60],[.85,.6,0,1,190],[.9,.75,0,1,240]] // pistol, automatic, shotgun, sniper (weapons.js)
 export const blow=(strength,ms)=>[strength,strength*.6,0,0,ms]
-export const gearChange=[.28,.12,0,.2,60],beat=[.4,0,0,0,90],loaded=[.3,.5,0,.4,60],note=[0,.35,0,0,170] // a message on the phone
+export const gearChange=[.28,.12,0,.2,60],beat=[.4,0,0,0,90],loaded=[.3,.5,0,.4,60],clink=[.15,.5,0,0,70],note=[0,.35,0,0,170] // a message on the phone
 export const bang=metres=>{const k=clamp(1-metres/120);return [k,k*.7,k*.6,k*.6,250+650*k]}
 // A pulse is whole for the first 40 % of its time, then fades.
 export const left=(q,at)=>at<0||at>=q[4]?0:at<q[4]*.4?1:1-(at-q[4]*.4)/(q[4]*.6)

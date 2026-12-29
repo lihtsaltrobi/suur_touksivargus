@@ -10,7 +10,7 @@ import {placed} from './spatial-rules.js'
 import {loudness} from './distance-rules.js'
 import {open as clearWay,arrive,voices} from './propagation-rules.js'
 import {rumble,pulse} from './rumble.js'
-import {bang,note} from './rumble-rules.js'
+import {bang,note,clink} from './rumble-rules.js'
 import {amount,door as doorAt,glide,glideParams,mix,shut} from './cabin-rules.js'
 import {voiceOf,layers,wave,knockFloor} from './engine-voices-rules.js'
 
@@ -354,6 +354,7 @@ export function pop(metres,at){
 }
 // B907: a parry rings like struck metal: inharmonic partials over a short noise tick, quieter with distance.
 export function clang(metres=0,at){
+  if(metres<8)pulse(clink) // B2141
   const level=loudness('clang',metres)*2.5
   if(!(level>0))return
   state.clangs++
