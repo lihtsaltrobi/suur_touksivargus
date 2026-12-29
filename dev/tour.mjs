@@ -75,11 +75,15 @@ async function visit({page,ctx,hear},stop,most=20000){
     const ms=Math.round(performance.now()-t0)
     await new Promise(f=>setTimeout(f,350)) // a few frames of its traffic, people and lamps
     const all=[...town.tiles.values()],p=w.p
-    return {ms,whole,lifted:!window.test.loading.active,built:!!here?.built,failed:here?.failed?.message,build:Math.round(Math.max(0,...near.map(t=>t.buildMs||0))),n:all.filter(t=>t.built).length,ok:Number.isFinite(p.y)&&Number.isFinite(p.x)}
+    // B1982: what moves here and costs too many draws of its own (docs/draws.md).
+    const {costs,where,LIMIT}=await import('./draw-cost.js'),{scene}=await import('./game.js')
+    const dear=costs(scene,{x:p.x,z:p.z}).slice(0,5).map(q=>({name:q.name,draws:q.draws,loose:q.loose,over:q.draws>LIMIT,at:q.draws>LIMIT/2?where(q.of):''}))
+    return {dear,ms,whole,lifted:!window.test.loading.active,built:!!here?.built,failed:here?.failed?.message,build:Math.round(Math.max(0,...near.map(t=>t.buildMs||0))),n:all.filter(t=>t.built).length,ok:Number.isFinite(p.y)&&Number.isFinite(p.x)}
   },[stop.x,stop.z,most])
   if(!r.built)hear('page','ruut ei saanud valmis '+Math.round(r.ms/1000)+' sekundiga'+(r.failed?': '+r.failed:''))
   if(!r.lifted&&!r.whole)hear('warning','laadimisvaade oli veel ees '+Math.round(r.ms/1000)+' s pärast, valmis '+r.n+'/9 ruutu')
   if(!r.ok)hear('page','mängija koht ei ole arv')
+  for(const q of r.dear)if(q.over)hear('page','liiga palju joonistusi: '+q.name+' '+q.draws+' ('+q.at+'), vt docs/draws.md')
   return {...r,name:stop.name}
 }
 
