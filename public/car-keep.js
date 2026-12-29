@@ -5,7 +5,7 @@ import {carRows,kindsBy} from './car-mix-rules.js'
 import {need,letGo,isSome,present} from './sport-model.js'
 
 export const SIGHT=700,AHEAD=[12,25] // metres about the player; seconds on the way
-export const KEEP=180e3,SHORT=20e3,MOST=16 // ms unneeded until one goes, and with more than MOST of them in
+export const KEEP=180e3,SHORT=20e3,MOST=20 // ms unneeded until one goes, and with more than MOST of them in
 // used(): the types some car in the city has. gone(type): it was let go.
 export function keeper(used,gone=()=>{}){
   let kinds=new Set(),at=null

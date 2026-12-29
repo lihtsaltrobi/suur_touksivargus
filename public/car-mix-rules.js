@@ -34,12 +34,12 @@ export function districtOf(x,z){
   return centres.some(([u,v])=>Math.hypot(q[1]-u,q[2]-v)<nearTown)?'suburb':'small'
 }
 // ---- B2127, B2128: the kinds stand in one line over the country, south-west by north-east, a kind each LANE metres; a place has the RUN
-// kinds from its own on, but only those that belong there. Within sight (700 m) there are never more than four lanes, so beside the
-// ordinary car no more than RUN+3 kinds, whatever the borders of the districts are. The line is dealt lane by lane: next comes who belongs
+// kinds from its own on, but only those that belong there. Within sight (700 m) there are never more than seven lanes, so beside the
+// ordinary car no more than RUN+6 kinds, whatever the borders of the districts are. The line is dealt lane by lane: next comes who belongs
 // to the most districts of its lanes that have few yet, and has been away for long. So a row more changes who stands where, but it is the
 // same for everybody.
-export const LANE=500,RUN=7
-const FROM=-270,LANES=1020 // the country is within these; beyond them it begins again
+export const LANE=250,RUN=6 // narrower: more kinds find room in Tallinn (all 55 that belong there), wider: fewer in sight (B2132)
+const FROM=-Math.ceil(135e3/LANE),LANES=Math.ceil(510e3/LANE) // the country is within these; beyond them it begins again
 export const laneOf=(x,z)=>Math.floor((x+z)*Math.SQRT1_2/LANE)
 function deal(){
   const kinds=used.filter(q=>!q.exotic),there=Array.from({length:LANES+RUN},()=>new Set(['country'])),out=[],last=new Map()

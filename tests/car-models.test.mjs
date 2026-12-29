@@ -19,7 +19,7 @@ for(const [u,v] of [[600,0],...centres,...towns.map(([,u,v])=>[u,v])])for(let x=
 const settle=async type=>{const until=Date.now()+20000;while(!isIn(type)&&Date.now()<until){bring(5);await new Promise(r=>setTimeout(r,2))}assert.ok(isIn(type),type)}
 const tris=o=>{let n=0;o.traverse(m=>{if(m.isMesh)n+=m.geometry.attributes.position.count/3});return n}
 
-test('65 kinds: RUN+4 in sight at most, each where it belongs, nearly all somewhere, the same for everybody',()=>{
+test('65 kinds: RUN+6 in sight at most, each where it belongs, nearly all somewhere, the same for everybody',()=>{
   const all=[...carRows(),...made(65-carRows().length)];assert.ok(all.length+4>=65)
   for(const rows of [all,all.slice(0,23)]){
     useRows(rows)
@@ -28,7 +28,7 @@ test('65 kinds: RUN+4 in sight at most, each where it belongs, nearly all somewh
       for(const [x,z] of places){
         const mix=mixAt(x,z),seen=new Set(['Car',...Object.keys(mix)]),here=districtOf(x,z)
         for(let k=0;k<16;k++)for(const r of [350,700])for(const kind in mixAt(x+r*Math.cos(k*Math.PI/8),z+r*Math.sin(k*Math.PI/8)))seen.add(kind)
-        assert.ok(seen.size<=RUN+4,[x,z]+' '+[...seen])
+        assert.ok(seen.size<=RUN+7,[x,z]+' '+[...seen])
         for(const kind in mix){met.add(kind);assert.ok(belongs(of[kind],here),kind+' in '+here);assert.ok(Number.isInteger(mix[kind])&&mix[kind]>0)}
         const rest=32-Object.values(mix).reduce((a,b)=>a+b,0);assert.ok(rest>=2&&rest<=25,[x,z]+' '+rest);assert.ok(!exotics.some(k=>mix[k]))
       }

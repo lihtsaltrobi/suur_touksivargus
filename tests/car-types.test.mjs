@@ -72,12 +72,12 @@ test('a row has its own numbers and only its own; what it leaves out follows fro
   }
   assert.deepEqual(Object.keys(table(c=>c.cab)),['SUV','Hiiluks'])
 })
-test('no more than RUN+3 kinds and the ordinary car within sight (B1884, B2128)',()=>{
-  assert.ok(3*LANE>1400)
+test('no more than RUN+6 kinds and the ordinary car within sight (B1884, B2128, B2132)',()=>{
+  assert.ok(6*LANE>1400)
   for(const [x,z] of everywhere){
     const kinds=new Set()
     for(const [u,v] of [[0,0],[700,0],[-700,0],[0,700],[0,-700],[500,500],[-500,500],[500,-500],[-500,-500]])for(const k of kindsAt(x+u,z+v))kinds.add(k)
-    assert.ok(kinds.size<=RUN+4,[x,z]+' '+[...kinds])
+    assert.ok(kinds.size<=RUN+7,[x,z]+' '+[...kinds])
     const rest=32-Object.values(mixAt(x,z)).reduce((a,b)=>a+b,0);assert.ok(rest>=2,[x,z]+' '+rest)
   }
 })

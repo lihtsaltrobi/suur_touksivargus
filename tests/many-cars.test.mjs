@@ -24,10 +24,10 @@ const held=roots=>{const seen=new Set();let n=0;const add=g=>{for(const a of [g.
 
 test('the start waits for two of the cars, not for all sixteen',()=>{
   const waited=cars.filter(c=>c.early).map(c=>c.type);assert.deepEqual(waited,['Car','Saloon'])
-  // And with those of the place one starts at it still fetches fewer than the sixteen it had.
+  // And with those of the place one starts at it fetches no more than the sixteen it had, of the 66.
   const real=cars.filter(c=>!/^M\d/.test(c.type)),sum=list=>list.reduce((n,c)=>n+size(c.file),0)
   for(const [x,z] of [[600,0],[-6000,3000],[96000,118000]]){
-    const mine=new Set([...waited,...kindsBy(x,z,700,350)]);assert.ok(mine.size<=13,[...mine].join());assert.ok(sum([...mine].map(t=>of[t]))<.62*sum(cars),'much less than all of them')
+    const mine=new Set([...waited,...kindsBy(x,z,700,350)]);assert.ok(mine.size<=16,[...mine].join());assert.ok(sum([...mine].map(t=>of[t]))<.8*sum(cars),'much less than all of them')
   }
 })
 for(const [km,least] of [[10,11],[30,24]])test(km+' kilometres and back, twice, with 65 kinds',async t=>{
