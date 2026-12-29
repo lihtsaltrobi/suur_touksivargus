@@ -50,35 +50,35 @@ export const list=[
    lives:['centre','suburb','flats'],many:3,why:'among the five most sold new cars of 2019; Renault was third of the makes in 2025 (1204)',paints:['punane','valge','must','tumehall','helesinine'],from:[A(17449)]},
 
   {type:'Kaskaad',ticket:'B2129',make:'Nisujahu Kaskaad',body:'suv',price:4200,line:'Linnamaastur ehk kõrgem kõnnitee.',
-   model:'Nissan Qashqai J10 2.0 dCi 4x4',years:'2007-2013',size:[4330,1780,1615,2630],kg:1493,kw:110,drive:'all',to100:10.5,kmh:192,stop:39,energy:'diesel 2.0',seats:5,boot:410,tyre:'215/65R16',guess:'height wheelbase',
-   lives:['suburb','flats','small'],many:3,why:'judged; 21 076 Nissans in the register of 2009',paints:['hõbe','must','tumehall','valge','punane'],from:['https://www.auto-data.net/de/nissan-qashqai-i-j10-2.0-dci-150hp-4x4-30016']},
+   model:'Nissan Qashqai J10 2.0 dCi 4x4',years:'2007-2013',size:[4330,1780,1615,2630],kg:1493,kw:110,drive:'all',to100:10.5,kmh:192,stop:39,energy:'diesel 2.0',seats:5,boot:410,tyre:'215/65R16',
+   lives:['suburb','flats','small'],many:3,why:'judged; 21 076 Nissans in the register of 2009',paints:['hõbe','must','tumehall','valge','punane'],from:['https://www.auto-data.net/de/nissan-qashqai-i-j10-2.0-dci-150hp-4x4-30016','https://www.encycarpedia.com/us/nissan/10-qashqai-2-0-dci-4x4-suv']},
   {type:'Karvu',ticket:'B2129',make:'Hunnik Karvu',body:'suv',price:4600,line:'Koer mahub, karvad jäävad.',
-   model:'Honda CR-V III 2.0 AWD',years:'2007-2012',size:[4530,1820,1675,2630],kg:1540,kw:110,drive:'all',to100:10.2,kmh:190,stop:40,energy:'petrol 2.0',seats:5,boot:524,tyre:'225/65R17',guess:'length width height',
-   lives:['suburb','small','country'],many:3,why:'judged; 21 053 Hondas in the register of 2009',paints:['hõbe','must','tumehall','beež','tumesinine'],from:[A(12335)]},
+   model:'Honda CR-V III 2.0 AWD',years:'2007-2012',size:[4530,1820,1675,2630],kg:1540,kw:110,drive:'all',to100:10.2,kmh:190,stop:40,energy:'petrol 2.0',seats:5,boot:524,tyre:'225/65R17',
+   lives:['suburb','small','country'],many:3,why:'judged; 21 053 Hondas in the register of 2009',paints:['hõbe','must','tumehall','beež','tumesinine'],from:[A(12335),'https://www.encycarpedia.com/honda/07-cr-v-2-0i-vtec-suv']},
   {type:'Kodukaru',ticket:'B2129',make:'Kahju Kodukaru',body:'suv',price:10500,line:'Mahutab pere, talveune ja kelgud.',
-   model:'Škoda Kodiaq I 2.0 TDI 190 4x4',years:'2016-2023',size:[4697,1882,1676,2791],kg:1686,kw:140,drive:'all',to100:8.6,kmh:210,stop:38,energy:'diesel 2.0',seats:7,boot:650,tyre:'235/55R18',guess:'length width height wheelbase',
-   lives:['suburb','rich','small','country'],many:4,why:'1679 new ones in 2024, second of all; 526 in 2025',paints:['valge','must','tumehall','hõbe','tumesinine'],from:[A(25895)]},
+   model:'Škoda Kodiaq I 2.0 TDI 190 4x4',years:'2016-2023',size:[4697,1882,1676,2791],kg:1686,kw:140,drive:'all',to100:8.6,kmh:210,stop:38,energy:'diesel 2.0',seats:7,boot:650,tyre:'235/55R18',
+   lives:['suburb','rich','small','country'],many:3,why:'1679 new ones in 2024, second of all; 526 in 2025',paints:['valge','must','tumehall','hõbe','tumesinine'],from:[A(25895),'https://www.carsguide.com.au/skoda/kodiaq/car-dimensions/2017']},
   {type:'Spordikott',ticket:'B2129',make:'Kiisu Spordikott',body:'suv',price:7200,line:'Seitse aastat garantiid, üheksa elu.',
-   model:'Kia Sportage IV 1.6 T-GDI AWD',years:'2016-2021',size:[4480,1855,1645,2670],kg:1510,kw:130,drive:'all',to100:9.5,kmh:202,stop:38,energy:'petrol 1.6 turbo',seats:5,boot:491,tyre:'225/60R17',guess:'height wheelbase',
-   lives:['suburb','flats','small'],many:3,why:'69 up to ten years old changed owner in April 2026',paints:['valge','must','tumehall','hõbe','punane'],from:[A(22725)]},
+   model:'Kia Sportage IV 1.6 T-GDI AWD',years:'2016-2021',size:[4480,1855,1645,2670],kg:1510,kw:130,drive:'all',to100:9.5,kmh:202,stop:38,energy:'petrol 1.6 turbo',seats:5,boot:491,tyre:'225/60R17',
+   lives:['suburb','flats','small'],many:3,why:'69 up to ten years old changed owner in April 2026',paints:['valge','must','tumehall','hõbe','punane'],from:[A(22725),'https://www.encycarpedia.com/us/kia/18-sportage-1-6-t-gdi-awd-suv']},
   {type:'Volaskxl',ticket:'B2129',make:'Volask XL',body:'suv',price:7600,line:'Nagu XXL, aga mahub garaaži.',
-   model:'Volvo XC60 I D4 AWD',years:'2008-2017',size:[4644,1891,1713,2774],kg:1875,kw:133,drive:'all',to100:9.8,kmh:200,stop:39,energy:'diesel 2.4',seats:5,boot:490,tyre:'235/60R18',guess:'length width height',
-   lives:['suburb','rich','small','country'],many:4,why:'the most brought in from abroad in April 2026',paints:['must','valge','tumehall','hõbe','pruun'],from:['https://www.auto-data.net/en/volvo-xc60-i-2013-facelift-2.4-d4-181hp-awd-21798']},
+   model:'Volvo XC60 I D4 AWD',years:'2008-2017',size:[4644,1891,1713,2774],kg:1875,kw:133,drive:'all',to100:9.8,kmh:200,stop:39,energy:'diesel 2.4',seats:5,boot:490,tyre:'235/60R18',
+   lives:['suburb','rich','small','country'],many:4,why:'the most brought in from abroad in April 2026',paints:['must','valge','tumehall','hõbe','pruun'],from:['https://www.auto-data.net/en/volvo-xc60-i-2013-facelift-2.4-d4-181hp-awd-21798','https://www.carsguide.com.au/volvo/xc60/car-dimensions/2010']},
   {type:'Iksviis',ticket:'B2129',make:'Memm Iks-Viis',body:'suv',price:9800,line:'Kaks parkimiskohta on ka koht.',
-   model:'BMW X5 E70 xDrive30d',years:'2007-2013',size:[4854,1933,1766,2933],kg:2110,kw:173,drive:'all',to100:8.1,kmh:216,stop:38,energy:'diesel 3.0',seats:5,boot:620,tyre:'255/55R18',guess:'length width height',
-   lives:['centre','suburb','rich'],many:4,why:'119 changed owner in April 2026',paints:['must','valge','tumehall','hõbe','tumesinine'],from:[A(9772)]},
+   model:'BMW X5 E70 xDrive30d',years:'2007-2013',size:[4854,1933,1766,2933],kg:2110,kw:173,drive:'all',to100:8.1,kmh:216,stop:38,energy:'diesel 3.0',seats:5,boot:620,tyre:'255/55R18',
+   lives:['centre','suburb','rich'],many:4,why:'119 changed owner in April 2026',paints:['must','valge','tumehall','hõbe','tumesinine'],from:[A(9772),'https://en.wikipedia.org/wiki/BMW_X5_(E70)']},
   {type:'Tigu',ticket:'B2129',make:'Rahvavagun Tigu',body:'suv',price:5600,line:'Kodu seljas, kiiret pole.',
-   model:'VW Tiguan I 2.0 TDI 4Motion',years:'2007-2015',size:[4427,1809,1683,2604],kg:1590,kw:103,drive:'all',to100:10.4,kmh:186,stop:39,energy:'diesel 2.0',seats:5,boot:470,tyre:'215/65R16',guess:'height wheelbase',
-   lives:['suburb','flats','small','country'],many:3,why:'eleventh of the new cars of 2019 (the next generation)',paints:['hõbe','must','valge','tumehall','pruun'],from:['https://www.auto-data.net/ro/volkswagen-tiguan-i-2.0-tdi-140hp-4motion-8378']},
+   model:'VW Tiguan I 2.0 TDI 4Motion',years:'2007-2015',size:[4427,1809,1683,2604],kg:1590,kw:103,drive:'all',to100:10.4,kmh:186,stop:39,energy:'diesel 2.0',seats:5,boot:470,tyre:'215/65R16',
+   lives:['suburb','flats','small','country'],many:3,why:'eleventh of the new cars of 2019 (the next generation)',paints:['hõbe','must','valge','tumehall','pruun'],from:['https://www.auto-data.net/ro/volkswagen-tiguan-i-2.0-tdi-140hp-4motion-8378','https://www.carsguide.com.au/volkswagen/tiguan/car-dimensions/2008']},
   {type:'Sahver',ticket:'B2129',make:'Töötu Sahver',body:'suv',price:8400,line:'Kitsas, aga kõike leidub.',
-   model:'Toyota C-HR I 1.8 Hybrid',years:'2016-2023',size:[4360,1795,1555,2640],kg:1420,kw:90,drive:'front',to100:11,kmh:170,stop:37,energy:'petrol 1.8 hybrid',seats:5,boot:377,tyre:'215/60R17',guess:'length width height',
-   lives:['centre','suburb','flats'],many:3,why:'62 up to ten years old changed owner in April 2026',paints:['valge','tumehall','must','hõbe','punane'],from:['https://www.auto-data.net/en/x-26895']},
+   model:'Toyota C-HR I 1.8 Hybrid',years:'2016-2023',size:[4360,1795,1555,2640],kg:1420,kw:90,drive:'front',to100:11,kmh:170,stop:37,energy:'petrol 1.8 hybrid',seats:5,boot:377,tyre:'215/60R17',
+   lives:['centre','suburb','flats'],many:3,why:'62 up to ten years old changed owner in April 2026',paints:['valge','tumehall','must','hõbe','punane'],from:['https://www.auto-data.net/en/x-26895','https://www.parkers.co.uk/toyota/c-hr/suv-2017/excel-18-vvt-i-hybrid-122hp-auto-5d/specs/']},
   {type:'Metsavaht',ticket:'B2129',make:'Sobilik Metsavaht',body:'suv',price:4800,line:'Seeneline teab, miks.',
-   model:'Subaru Forester III 2.0D',years:'2008-2013',size:[4560,1780,1700,2615],kg:1540,kw:108,drive:'all',to100:10.3,kmh:186,stop:39,energy:'diesel 2.0',seats:5,boot:450,tyre:'215/65R16',guess:'height wheelbase',
-   lives:['suburb','small','country'],many:2,why:'judged; the Outback of the same make was fifteenth of the new cars of 2019',paints:['hõbe','roheline','must','tumesinine','valge'],from:[A(17917)]},
+   model:'Subaru Forester III 2.0D',years:'2008-2013',size:[4560,1780,1700,2615],kg:1540,kw:108,drive:'all',to100:10.3,kmh:186,stop:39,energy:'diesel 2.0',seats:5,boot:450,tyre:'215/65R16',
+   lives:['suburb','small','country'],many:2,why:'judged; the Outback of the same make was fifteenth of the new cars of 2019',paints:['hõbe','roheline','must','tumesinine','valge'],from:[A(17917),'https://subarumedia.co.uk/models/archive-forester-2008-2011']},
   {type:'Turist',ticket:'B2129',make:'Rahvavagun Turist',body:'suv',price:3000,line:'Kõik lapsed, kogu pagas, üks tuju.',
-   model:'VW Touran I 2.0 TDI',years:'2003-2010',size:[4391,1794,1652,2678],kg:1561,kw:103,drive:'front',to100:10.2,kmh:200,stop:39,energy:'diesel 2.0',seats:7,boot:695,tyre:'205/55R16',guess:'length width height',top:[1.07,-1.35,-.55,1.85,2.12],
-   lives:['suburb','flats','small'],many:3,why:'judged; VW is second of the makes in the used trade (877 in April 2026)',paints:['hõbe','tumesinine','must','tumehall','punane'],from:['https://auto-data.net/en/volkswagen-touran-i-2.0-tdi-140hp-44603']},
+   model:'VW Touran I 2.0 TDI',years:'2003-2010',size:[4391,1794,1652,2678],kg:1561,kw:103,drive:'front',to100:10.2,kmh:200,stop:39,energy:'diesel 2.0',seats:7,boot:695,tyre:'205/55R16',top:[1.07,-1.35,-.55,1.85,2.12],
+   lives:['suburb','flats','small'],many:3,why:'judged; VW is second of the makes in the used trade (877 in April 2026)',paints:['hõbe','tumesinine','must','tumehall','punane'],from:['https://auto-data.net/en/volkswagen-touran-i-2.0-tdi-140hp-44603','https://www.cars-data.com/en/volkswagen-touran-1-9-tdi-105hp-highline-specs/53710']},
 
   {type:'Kopikas',ticket:'B2130',make:'Higuli Kopikas',body:'saloon',price:1400,line:'Maksab rohkem kui kopika.',
    model:'VAZ-2101 1.2',years:'1970-1988',size:[4073,1611,1440,2424],kg:950,kw:46,drive:'rear',gears:4,to100:21,kmh:142,stop:49,energy:'petrol 1.2',seats:5,boot:325,tyre:'155/80R13',guess:'width height boot',
@@ -174,7 +174,7 @@ export const list=[
    lives:['suburb','flats','small','country'],many:3,why:'twelfth of the new cars of 2019 (the next generation)',paints:['valge','tumehall','pruun','hõbe','oranž'],from:['https://www.auto-data.net/en/dacia-duster-1.5-dci-110hp-fap-4x4-18003','https://topgear.com/car-reviews/dacia/duster/15-dci-110-ambiance-5dr-4x4/spec-0']}
 ]
 // [pull, grip]: the game's car then needs the time and the way of the real one; printed by node tools/car-stats.mjs --fit
-export const fitted={Passaat:[.99,1.03],Kolmene:[.84,1.03],Korall:[.83,1.03],Nelik:[1.01,1.02],Fookus:[.91,.99],Eeklaas:[.95,1.03],Aster:[.73,.98],Tsivilist:[.94,1.01],Avarii:[.83,.98],Kliid:[.76,1],Kaskaad:[.77,1],Karvu:[.84,1],Kodukaru:[.79,1.05],Spordikott:[.65,1.05],Volaskxl:[.83,1.03],Iksviis:[.89,1.08],Tigu:[.94,1.04],Sahver:[.88,1.09],Metsavaht:[.84,1.04],Turist:[1.01,1.06],Kopikas:[.55,.72],Moskiito:[.57,.73],Volang:[.42,.72],Hirv:[.5,.68],Saabas:[.45,.67],Nirvana:[.37,.8],Peitel:[.79,.78],Tammepakk:[.76,.84],Kroket:[.82,.82],Sajaline:[1.06,.87],Leht:[.76,1.02],Muna:[.6,.91],Tossutay:[.52,1.12],Idee:[.78,1],Taigen:[.78,1.09],Mikser:[.7,1.03],Mustikas:[.94,1.09],Essklaas:[.96,1.07],Kuubik:[.87,1.1],Relaks:[.66,1.02],Kolija:[.83,.98],Berliiner:[.92,1],Maaristleja:[.81,.98],Uisapaisa:[.18,.72],Nutikas:[.54,.99],Kuppel:[.9,1.03],Impulss:[.86,1.04],Kuus:[.97,1.03],Faabula:[.86,1],Tolmulapp:[.71,.93]}
+export const fitted={Passaat:[.99,1.03],Kolmene:[.84,1.03],Korall:[.83,1.03],Nelik:[1.01,1.02],Fookus:[.91,.99],Eeklaas:[.95,1.03],Aster:[.73,.98],Tsivilist:[.94,1.01],Avarii:[.83,.98],Kliid:[.76,1],Kaskaad:[.77,1],Karvu:[.84,1],Kodukaru:[.79,1.05],Spordikott:[.65,1.05],Volaskxl:[.83,1.03],Iksviis:[.89,1.08],Tigu:[.94,1.04],Sahver:[.88,1.06],Metsavaht:[.84,1.04],Turist:[1.01,1.06],Kopikas:[.55,.72],Moskiito:[.57,.73],Volang:[.42,.72],Hirv:[.5,.68],Saabas:[.45,.67],Nirvana:[.37,.8],Peitel:[.79,.78],Tammepakk:[.76,.84],Kroket:[.82,.82],Sajaline:[1.06,.87],Leht:[.76,1.02],Muna:[.6,.91],Tossutay:[.52,1.12],Idee:[.78,1],Taigen:[.78,1.09],Mikser:[.7,1.03],Mustikas:[.94,1.09],Essklaas:[.96,1.07],Kuubik:[.87,1.1],Relaks:[.66,1.02],Kolija:[.83,.98],Berliiner:[.92,1],Maaristleja:[.81,.98],Uisapaisa:[.18,.72],Nutikas:[.54,.99],Kuppel:[.9,1.03],Impulss:[.86,1.04],Kuus:[.97,1.03],Faabula:[.86,1],Tolmulapp:[.71,.93]}
 const to=(v,n=2)=>+v.toFixed(n)
 const across=t=>{const [w,a,r]=t.match(/[\d.]+/g).map(Number);return (r*25.4+2*w*a/100)/1000}
 // The row of a car as public/car-types.js wants it.
@@ -192,9 +192,9 @@ const places={centre:'centre',suburb:'suburb',flats:'blocks of flats',rich:'well
 export function markdown(){
   const out=[`# Fifty more cars
 
-Ticket B2126. Written by \`node docs/car-list.mjs\` from [car-list.mjs](car-list.mjs); change it there. The ten of B2128 have their models;
+Ticket B2126. Written by \`node docs/car-list.mjs\` from [car-list.mjs](car-list.mjs); change it there. The tens of B2128 and B2129 have their models;
 their rows in \`public/car-types.js\` hold now (a longer hull, the lamps), the ones here are what they began with. The other models come with
-B2129 to B2132, ten each. The names are made up, as in \`public/parody-names.js\`; the real models stand here only as
+B2130 to B2132, ten each. The names are made up, as in \`public/parody-names.js\`; the real models stand here only as
 the templates.
 
 ## How they were chosen

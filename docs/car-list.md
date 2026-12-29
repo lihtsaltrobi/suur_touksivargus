@@ -1,8 +1,8 @@
 # Fifty more cars
 
-Ticket B2126. Written by `node docs/car-list.mjs` from [car-list.mjs](car-list.mjs); change it there. The ten of B2128 have their models;
+Ticket B2126. Written by `node docs/car-list.mjs` from [car-list.mjs](car-list.mjs); change it there. The tens of B2128 and B2129 have their models;
 their rows in `public/car-types.js` hold now (a longer hull, the lamps), the ones here are what they began with. The other models come with
-B2129 to B2132, ten each. The names are made up, as in `public/parody-names.js`; the real models stand here only as
+B2130 to B2132, ten each. The names are made up, as in `public/parody-names.js`; the real models stand here only as
 the templates.
 
 ## How they were chosen
@@ -174,12 +174,12 @@ the templates.
 ### Nisujahu Kaskaad (`Kaskaad`)
 
 - Template: Nissan Qashqai J10 2.0 dCi 4x4, 2007-2013
-- Size: 4330 x 1780 x 1615*, wheelbase 2630*; 1493 kg; tyre 215/65R16*
+- Size: 4330 x 1780 x 1615, wheelbase 2630; 1493 kg; tyre 215/65R16*
 - Drives: 110 kW, all four wheels, 0-100 km/h 10.5 s, 192 km/h, stops from 100 in 39* m
 - diesel 2.0; 5 seats; boot 410 l; price in the game 4200
 - Seen: suburb, blocks of flats, small town; often: 3 (judged; 21 076 Nissans in the register of 2009)
 - Colours: hõbe `#c3c9cf`, must `#16181c`, tumehall `#4a4f57`, valge `#f1f1ec`, punane `#b3262b`
-- Sources: <https://www.auto-data.net/de/nissan-qashqai-i-j10-2.0-dci-150hp-4x4-30016>
+- Sources: <https://www.auto-data.net/de/nissan-qashqai-i-j10-2.0-dci-150hp-4x4-30016>, <https://www.encycarpedia.com/us/nissan/10-qashqai-2-0-dci-4x4-suv>
 
 ```js
 {type:'Kaskaad',make:'Nisujahu Kaskaad',body:'suv',price:4200,line:'Linnamaastur ehk kõrgem kõnnitee.',drive:{speed:53.3,mass:1493,power:110,pull:.77,drive:'all',grip:1},hull:{size:[1.84,4.39],high:1.615},wheels:[.755,-1.315,1.315,.69],voice:['diesel'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0x16181c,0x4a4f57,0xf1f1ec,0xb3262b]}
@@ -188,12 +188,12 @@ the templates.
 ### Hunnik Karvu (`Karvu`)
 
 - Template: Honda CR-V III 2.0 AWD, 2007-2012
-- Size: 4530* x 1820* x 1675*, wheelbase 2630; 1540 kg; tyre 225/65R17*
+- Size: 4530 x 1820 x 1675, wheelbase 2630; 1540 kg; tyre 225/65R17*
 - Drives: 110 kW, all four wheels, 0-100 km/h 10.2 s, 190 km/h, stops from 100 in 40* m
 - petrol 2.0; 5 seats; boot 524 l; price in the game 4600
 - Seen: suburb, small town, country; often: 3 (judged; 21 053 Hondas in the register of 2009)
 - Colours: hõbe `#c3c9cf`, must `#16181c`, tumehall `#4a4f57`, beež `#b8ab8c`, tumesinine `#1f2f52`
-- Sources: <https://www.auto-data.net/en/compare?carId1=12335>
+- Sources: <https://www.auto-data.net/en/compare?carId1=12335>, <https://www.encycarpedia.com/honda/07-cr-v-2-0i-vtec-suv>
 
 ```js
 {type:'Karvu',make:'Hunnik Karvu',body:'suv',price:4600,line:'Koer mahub, karvad jäävad.',drive:{speed:52.8,mass:1540,power:110,pull:.84,drive:'all',grip:1},hull:{size:[1.88,4.59],high:1.675},wheels:[.775,-1.315,1.315,.72],voice:['i4'],lives:['suburb','small','country'],many:3,paints:[0xc3c9cf,0x16181c,0x4a4f57,0xb8ab8c,0x1f2f52]}
@@ -202,26 +202,26 @@ the templates.
 ### Kahju Kodukaru (`Kodukaru`)
 
 - Template: Škoda Kodiaq I 2.0 TDI 190 4x4, 2016-2023
-- Size: 4697* x 1882* x 1676*, wheelbase 2791*; 1686 kg; tyre 235/55R18*
+- Size: 4697 x 1882 x 1676, wheelbase 2791; 1686 kg; tyre 235/55R18*
 - Drives: 140 kW, all four wheels, 0-100 km/h 8.6 s, 210 km/h, stops from 100 in 38* m
 - diesel 2.0; 7 seats; boot 650 l; price in the game 10500
-- Seen: suburb, well-off, small town, country; often: 4 (1679 new ones in 2024, second of all; 526 in 2025)
+- Seen: suburb, well-off, small town, country; often: 3 (1679 new ones in 2024, second of all; 526 in 2025)
 - Colours: valge `#f1f1ec`, must `#16181c`, tumehall `#4a4f57`, hõbe `#c3c9cf`, tumesinine `#1f2f52`
-- Sources: <https://www.auto-data.net/en/compare?carId1=25895>
+- Sources: <https://www.auto-data.net/en/compare?carId1=25895>, <https://www.carsguide.com.au/skoda/kodiaq/car-dimensions/2017>
 
 ```js
-{type:'Kodukaru',make:'Kahju Kodukaru',body:'suv',price:10500,line:'Mahutab pere, talveune ja kelgud.',drive:{speed:58.3,mass:1686,power:140,pull:.79,drive:'all',grip:1.05},hull:{size:[1.94,4.76],high:1.676},wheels:[.806,-1.395,1.395,.72],voice:['diesel'],lives:['suburb','rich','small','country'],many:4,paints:[0xf1f1ec,0x16181c,0x4a4f57,0xc3c9cf,0x1f2f52]}
+{type:'Kodukaru',make:'Kahju Kodukaru',body:'suv',price:10500,line:'Mahutab pere, talveune ja kelgud.',drive:{speed:58.3,mass:1686,power:140,pull:.79,drive:'all',grip:1.05},hull:{size:[1.94,4.76],high:1.676},wheels:[.806,-1.395,1.395,.72],voice:['diesel'],lives:['suburb','rich','small','country'],many:3,paints:[0xf1f1ec,0x16181c,0x4a4f57,0xc3c9cf,0x1f2f52]}
 ```
 
 ### Kiisu Spordikott (`Spordikott`)
 
 - Template: Kia Sportage IV 1.6 T-GDI AWD, 2016-2021
-- Size: 4480 x 1855 x 1645*, wheelbase 2670*; 1510 kg; tyre 225/60R17*
+- Size: 4480 x 1855 x 1645, wheelbase 2670; 1510 kg; tyre 225/60R17*
 - Drives: 130 kW, all four wheels, 0-100 km/h 9.5 s, 202 km/h, stops from 100 in 38* m
 - petrol 1.6 turbo; 5 seats; boot 491 l; price in the game 7200
 - Seen: suburb, blocks of flats, small town; often: 3 (69 up to ten years old changed owner in April 2026)
 - Colours: valge `#f1f1ec`, must `#16181c`, tumehall `#4a4f57`, hõbe `#c3c9cf`, punane `#b3262b`
-- Sources: <https://www.auto-data.net/en/compare?carId1=22725>
+- Sources: <https://www.auto-data.net/en/compare?carId1=22725>, <https://www.encycarpedia.com/us/kia/18-sportage-1-6-t-gdi-awd-suv>
 
 ```js
 {type:'Spordikott',make:'Kiisu Spordikott',body:'suv',price:7200,line:'Seitse aastat garantiid, üheksa elu.',drive:{speed:56.1,mass:1510,power:130,pull:.65,drive:'all',grip:1.05},hull:{size:[1.92,4.54],high:1.645},wheels:[.792,-1.335,1.335,.7],voice:['i4'],lives:['suburb','flats','small'],many:3,paints:[0xf1f1ec,0x16181c,0x4a4f57,0xc3c9cf,0xb3262b]}
@@ -230,12 +230,12 @@ the templates.
 ### Volask XL (`Volaskxl`)
 
 - Template: Volvo XC60 I D4 AWD, 2008-2017
-- Size: 4644* x 1891* x 1713*, wheelbase 2774; 1875 kg; tyre 235/60R18*
+- Size: 4644 x 1891 x 1713, wheelbase 2774; 1875 kg; tyre 235/60R18*
 - Drives: 133 kW, all four wheels, 0-100 km/h 9.8 s, 200 km/h, stops from 100 in 39* m
 - diesel 2.4; 5 seats; boot 490 l; price in the game 7600
 - Seen: suburb, well-off, small town, country; often: 4 (the most brought in from abroad in April 2026)
 - Colours: must `#16181c`, valge `#f1f1ec`, tumehall `#4a4f57`, hõbe `#c3c9cf`, pruun `#4d3527`
-- Sources: <https://www.auto-data.net/en/volvo-xc60-i-2013-facelift-2.4-d4-181hp-awd-21798>
+- Sources: <https://www.auto-data.net/en/volvo-xc60-i-2013-facelift-2.4-d4-181hp-awd-21798>, <https://www.carsguide.com.au/volvo/xc60/car-dimensions/2010>
 
 ```js
 {type:'Volaskxl',make:'Volask XL',body:'suv',price:7600,line:'Nagu XXL, aga mahub garaaži.',drive:{speed:55.6,mass:1875,power:133,pull:.83,drive:'all',grip:1.03},hull:{size:[1.95,4.7],high:1.713},wheels:[.81,-1.387,1.387,.74],voice:['diesel'],lives:['suburb','rich','small','country'],many:4,paints:[0x16181c,0xf1f1ec,0x4a4f57,0xc3c9cf,0x4d3527]}
@@ -244,12 +244,12 @@ the templates.
 ### Memm Iks-Viis (`Iksviis`)
 
 - Template: BMW X5 E70 xDrive30d, 2007-2013
-- Size: 4854* x 1933* x 1766*, wheelbase 2933; 2110 kg; tyre 255/55R18*
+- Size: 4854 x 1933 x 1766, wheelbase 2933; 2110 kg; tyre 255/55R18*
 - Drives: 173 kW, all four wheels, 0-100 km/h 8.1 s, 216 km/h, stops from 100 in 38* m
 - diesel 3.0; 5 seats; boot 620 l; price in the game 9800
 - Seen: centre, suburb, well-off; often: 4 (119 changed owner in April 2026)
 - Colours: must `#16181c`, valge `#f1f1ec`, tumehall `#4a4f57`, hõbe `#c3c9cf`, tumesinine `#1f2f52`
-- Sources: <https://www.auto-data.net/en/compare?carId1=9772>
+- Sources: <https://www.auto-data.net/en/compare?carId1=9772>, <https://en.wikipedia.org/wiki/BMW_X5_(E70)>
 
 ```js
 {type:'Iksviis',make:'Memm Iks-Viis',body:'suv',price:9800,line:'Kaks parkimiskohta on ka koht.',drive:{speed:60,mass:2110,power:173,pull:.89,drive:'all',grip:1.08},hull:{size:[1.99,4.91],high:1.766},wheels:[.832,-1.466,1.466,.74],voice:['i6'],lives:['centre','suburb','rich'],many:4,paints:[0x16181c,0xf1f1ec,0x4a4f57,0xc3c9cf,0x1f2f52]}
@@ -258,12 +258,12 @@ the templates.
 ### Rahvavagun Tigu (`Tigu`)
 
 - Template: VW Tiguan I 2.0 TDI 4Motion, 2007-2015
-- Size: 4427 x 1809 x 1683*, wheelbase 2604*; 1590 kg; tyre 215/65R16*
+- Size: 4427 x 1809 x 1683, wheelbase 2604; 1590 kg; tyre 215/65R16*
 - Drives: 103 kW, all four wheels, 0-100 km/h 10.4 s, 186 km/h, stops from 100 in 39* m
 - diesel 2.0; 5 seats; boot 470 l; price in the game 5600
 - Seen: suburb, blocks of flats, small town, country; often: 3 (eleventh of the new cars of 2019 (the next generation))
 - Colours: hõbe `#c3c9cf`, must `#16181c`, valge `#f1f1ec`, tumehall `#4a4f57`, pruun `#4d3527`
-- Sources: <https://www.auto-data.net/ro/volkswagen-tiguan-i-2.0-tdi-140hp-4motion-8378>
+- Sources: <https://www.auto-data.net/ro/volkswagen-tiguan-i-2.0-tdi-140hp-4motion-8378>, <https://www.carsguide.com.au/volkswagen/tiguan/car-dimensions/2008>
 
 ```js
 {type:'Tigu',make:'Rahvavagun Tigu',body:'suv',price:5600,line:'Kodu seljas, kiiret pole.',drive:{speed:51.7,mass:1590,power:103,pull:.94,drive:'all',grip:1.04},hull:{size:[1.87,4.49],high:1.683},wheels:[.769,-1.302,1.302,.69],voice:['diesel'],lives:['suburb','flats','small','country'],many:3,paints:[0xc3c9cf,0x16181c,0xf1f1ec,0x4a4f57,0x4d3527]}
@@ -272,26 +272,26 @@ the templates.
 ### Töötu Sahver (`Sahver`)
 
 - Template: Toyota C-HR I 1.8 Hybrid, 2016-2023
-- Size: 4360* x 1795* x 1555*, wheelbase 2640; 1420 kg; tyre 215/60R17*
+- Size: 4360 x 1795 x 1555, wheelbase 2640; 1420 kg; tyre 215/60R17*
 - Drives: 90 kW, front wheels, 0-100 km/h 11 s, 170 km/h, stops from 100 in 37* m
 - petrol 1.8 hybrid; 5 seats; boot 377 l; price in the game 8400
 - Seen: centre, suburb, blocks of flats; often: 3 (62 up to ten years old changed owner in April 2026)
 - Colours: valge `#f1f1ec`, tumehall `#4a4f57`, must `#16181c`, hõbe `#c3c9cf`, punane `#b3262b`
-- Sources: <https://www.auto-data.net/en/x-26895>
+- Sources: <https://www.auto-data.net/en/x-26895>, <https://www.parkers.co.uk/toyota/c-hr/suv-2017/excel-18-vvt-i-hybrid-122hp-auto-5d/specs/>
 
 ```js
-{type:'Sahver',make:'Töötu Sahver',body:'suv',price:8400,line:'Kitsas, aga kõike leidub.',drive:{speed:47.2,mass:1420,power:90,pull:.88,drive:'front',grip:1.09},hull:{size:[1.85,4.42],high:1.555},wheels:[.762,-1.32,1.32,.69],voice:['i4'],lives:['centre','suburb','flats'],many:3,paints:[0xf1f1ec,0x4a4f57,0x16181c,0xc3c9cf,0xb3262b]}
+{type:'Sahver',make:'Töötu Sahver',body:'suv',price:8400,line:'Kitsas, aga kõike leidub.',drive:{speed:47.2,mass:1420,power:90,pull:.88,drive:'front',grip:1.06},hull:{size:[1.85,4.42],high:1.555},wheels:[.762,-1.32,1.32,.69],voice:['i4'],lives:['centre','suburb','flats'],many:3,paints:[0xf1f1ec,0x4a4f57,0x16181c,0xc3c9cf,0xb3262b]}
 ```
 
 ### Sobilik Metsavaht (`Metsavaht`)
 
 - Template: Subaru Forester III 2.0D, 2008-2013
-- Size: 4560 x 1780 x 1700*, wheelbase 2615*; 1540 kg; tyre 215/65R16*
+- Size: 4560 x 1780 x 1700, wheelbase 2615; 1540 kg; tyre 215/65R16*
 - Drives: 108 kW, all four wheels, 0-100 km/h 10.3 s, 186 km/h, stops from 100 in 39* m
 - diesel 2.0; 5 seats; boot 450 l; price in the game 4800
 - Seen: suburb, small town, country; often: 2 (judged; the Outback of the same make was fifteenth of the new cars of 2019)
 - Colours: hõbe `#c3c9cf`, roheline `#2f4a3c`, must `#16181c`, tumesinine `#1f2f52`, valge `#f1f1ec`
-- Sources: <https://www.auto-data.net/en/compare?carId1=17917>
+- Sources: <https://www.auto-data.net/en/compare?carId1=17917>, <https://subarumedia.co.uk/models/archive-forester-2008-2011>
 
 ```js
 {type:'Metsavaht',make:'Sobilik Metsavaht',body:'suv',price:4800,line:'Seeneline teab, miks.',drive:{speed:51.7,mass:1540,power:108,pull:.84,drive:'all',grip:1.04},hull:{size:[1.84,4.62],high:1.7},wheels:[.755,-1.308,1.308,.69],voice:['diesel'],lives:['suburb','small','country'],many:2,paints:[0xc3c9cf,0x2f4a3c,0x16181c,0x1f2f52,0xf1f1ec]}
@@ -300,12 +300,12 @@ the templates.
 ### Rahvavagun Turist (`Turist`)
 
 - Template: VW Touran I 2.0 TDI, 2003-2010
-- Size: 4391* x 1794* x 1652*, wheelbase 2678; 1561 kg; tyre 205/55R16*
+- Size: 4391 x 1794 x 1652, wheelbase 2678; 1561 kg; tyre 205/55R16*
 - Drives: 103 kW, front wheels, 0-100 km/h 10.2 s, 200 km/h, stops from 100 in 39* m
 - diesel 2.0; 7 seats; boot 695 l; price in the game 3000
 - Seen: suburb, blocks of flats, small town; often: 3 (judged; VW is second of the makes in the used trade (877 in April 2026))
 - Colours: hõbe `#c3c9cf`, tumesinine `#1f2f52`, must `#16181c`, tumehall `#4a4f57`, punane `#b3262b`
-- Sources: <https://auto-data.net/en/volkswagen-touran-i-2.0-tdi-140hp-44603>
+- Sources: <https://auto-data.net/en/volkswagen-touran-i-2.0-tdi-140hp-44603>, <https://www.cars-data.com/en/volkswagen-touran-1-9-tdi-105hp-highline-specs/53710>
 
 ```js
 {type:'Turist',make:'Rahvavagun Turist',body:'suv',price:3000,line:'Kõik lapsed, kogu pagas, üks tuju.',drive:{speed:55.6,mass:1561,power:103,pull:1.01,drive:'front',grip:1.06},hull:{size:[1.85,4.45],high:1.652},wheels:[.762,-1.339,1.339,.63],top:[1.07,-1.35,-.55,1.85,2.12],voice:['diesel'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0x1f2f52,0x16181c,0x4a4f57,0xb3262b]}
