@@ -3,6 +3,7 @@
 // pass a counting one). Points are [x, z]; n is a wall's outward normal [nx, nz]; heights are world heights.
 import {openings,paintedBalconies,STRIP_WINDOWS,OLD_WINDOWS,FINS,KITS,PAINT,BAY,heightAt,stairBays,hash,landings,ventSpots,stairOut,stepDepth,stepTop} from './facade-kits-rules.js'
 import {ROOM,LAMP} from './lit-rules.js'
+import {post} from './props-rules.js'
 
 const shade=(tint,k)=>tint.map(v=>Math.min(1,v*k))
 export const colourOf=(kit,tint)=>{const K=KITS[kit];return K.colour==='wall'?shade(tint,K.shade||1):K.colour}
@@ -115,6 +116,8 @@ const landingSlab=(kits,x,z,n,w,top,low,d,o)=>kits.slab(x,(top+low)/2,z,n,w,top-
 // (its leaf), sw (the stairwell's or tower's face) and step (the top of its landing or deck over y). B1964: space(x, z)
 // are the metres from a point to the nearest carriageway, floorAt(x, z) what a walker stands on there: the landings and
 // stairwells stay on the pavement. A door's landing is how far its landing reaches before its face (0: none); skip.out is the tower's depth.
+// B2260: a post one walks into, for the tile's props (city.js).
+const stand=(kits,x,z,top)=>kits.posts?.push(post(x,z,.07,top))
 export function houseDetails(kits,h){
   const {house,kit,outer,side,y,rise,floors,roof,tint=[1,1,1],free=()=>true,space=()=>Infinity,floorAt=()=>y}=h
   const reserved=new Map(),doors=[]
@@ -174,6 +177,7 @@ export function houseDetails(kits,h){
       const [x,z]=point(back,u),top=roof-.1
       doors.push({i:back.i,u,w:bw,top:Infinity,kind:'stack'})
       for(const s of [-1,1])kits.slab(x+t[0]*s*(bw/2-.07),(y+top)/2,z+t[1]*s*(bw/2-.07),n,.12,top-y,.12,PAINT.wood,{out:bd-.13})
+      for(const s of [-1,1])stand(kits,x+t[0]*s*(bw/2-.07)+n[0]*(bd-.07),z+t[1]*s*(bw/2-.07)+n[1]*(bd-.07),top)
       for(let j=1;j<floors;j++){
         const f=y+j*rise
         kits.slab(x,f-.05,z,n,bw,.1,bd,PAINT.deck)
@@ -204,6 +208,7 @@ export function houseDetails(kits,h){
         kits.slab(x,y+deck+.063+f+dh/2,z,n,dw,dh,.035,hash(x,z)<.5?'#6d4a3a':'#3f5b4e',{low:true,first:true})
         const eave=y+deck+dh+2*f+.35,rise=.42,hw=1.05,L=Math.hypot(hw,rise),ca=hw/L,sa=rise/L
         for(const s of [-1,1])kits.slab(x+t[0]*s*.85,(y+deck+eave)/2,z+t[2]*s*.85,n,.1,eave-y-deck,.1,PAINT.wood,{out:1.2})
+        for(const s of [-1,1])stand(kits,x+t[0]*s*.85+n[0]*1.25,z+t[2]*s*.85+n[1]*1.25,eave)
         const r=[x+n[0]*.78,eave+rise,z+n[1]*.78]
         for(const s of [-1,1]){
           // Each half of the roof: X out of the wall, Y its upper side's normal, Z = X × Y down or up its slope.

@@ -1,0 +1,25 @@
+# Solids: nobody walks through a thing
+
+What is drawn as solid at body height (0.5–1.5 m over the ground) must stop who walks into it. Drawing and stopping are two lists: a mesh alone
+stops nobody.
+
+## Making it solid
+
+- **A thing of a tile:** `t.solids.push(solid(x,z,w,d,top,a))` (`public/shapes.js`) for walls and buildings, `t.props.push(post(x,z,r,top))` or `slab(x,z,w,d,top,a)`
+  (`public/props-rules.js`) for street furniture. `top` is a height in the world, not above the ground. What hangs over people gets `base`.
+- **A thing that comes and goes:** `setExtras(key,[…])` (`public/props-rules.js`), an empty list when it is gone.
+- **On a railway platform:** `platformSolids()` in `public/platform-art.js` and `stands()` in `public/rail.js`. Draw and stop from the same list, as `railsOf()` does, so
+  the two cannot part.
+
+## What checks it
+
+The tour (`node dev/tour.mjs --quick`, before every merge) looks round the player at each stop with `throughs()` of `public/walk-through.js` and fails with
+„läbikõnnitav asi”, what it is, where and how wide. Floors, things that hang above 0.95 m, glass and leaves do not count.
+
+At any place by hand: `node dev/walk-through.mjs --at x,z --url http://127.0.0.1:3000`.
+
+## When it fails
+
+1. Is it solid in the picture? Add its solid next to where it is drawn.
+2. Does it give way (cloth, reeds, a rope)? `mesh.userData.soft=true`.
+3. Bridges' railings wait for a row of their own (`waits` in `public/walk-through.js`). Nothing else goes there.
