@@ -303,6 +303,10 @@ export const rows=[
    drive:{speed:46.4,mass:890,power:55,pull:.82,drive:'front',grip:.82,gears:4},
    hull:{size:[1.73,4.04],high:1.415},wheels:[.698,-1.238,1.238,.58],top:[.93,-.9,-.25,1.43,1.8],lamps:{front:[.632,.67,-1.95],rear:[.68,.66,1.89]},door:{half:.81,hinge:-.79,length:1.035,sill:.325,waist:.905,top:1.31,inset:.21},
    voice:['i4'],lives:['flats','small','country'],many:2,paints:[0xb3262b,0xf1f1ec,0x1f2f52,0xc3c9cf,0x2f4a3c]},
+  {type:'Sajaline',make:'Õudi Sajaline',body:'saloon',price:1600,line:'Sada muret, sada rõõmu.',
+   drive:{speed:54.2,mass:1425,power:85,pull:1.06,drive:'front',grip:.87},
+   hull:{size:[1.84,5],high:1.43},wheels:[.753,-1.343,1.343,.63],top:[1,-1,-.23,1.15,1.84],lamps:{front:[.52,.65,-2.15],rear:[.51,.71,2.42]},door:{half:.87,hinge:-.8,length:1.08,sill:.33,waist:.92,top:1.33,inset:.23},
+   voice:['diesel'],lives:['flats','small','country'],many:2,paints:[0x7a1f22,0x1f2f52,0xc3c9cf,0x2f4a3c,0x16181c]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
