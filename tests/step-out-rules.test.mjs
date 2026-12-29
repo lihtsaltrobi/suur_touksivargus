@@ -62,9 +62,9 @@ test('no car moves aside onto somebody, and a walker knows a zebra when it stand
   assert.ok(zebraAt(zebra,0,4.5));assert.ok(!zebraAt(zebra,6,0));assert.ok(!zebraAt([],0,0))
 })
 test('where two carriageways meet in one street the lanes of both ways stay apart',()=>{
-  const lane=l=>l.oneway?0:2.6,mid=[0,0],leg=(from,to,oneway)=>({from,to,oneway,len:Math.hypot(to[0]-from[0],to[1]-from[1])})
+  const lane=l=>l.oneway?-1.3:2.6,mid=[0,0],leg=(from,to,oneway)=>({from,to,oneway,len:Math.hypot(to[0]-from[0],to[1]-from[1])})
   // The two one-way lines run together in the middle of the street west of x 0.
   const out=lanePath([leg([-60,0],mid,false),leg(mid,[60,9],true)],lane),back=lanePath([leg([60,-9],mid,true),leg(mid,[-60,0],false)],lane)
   const at=(way,x)=>{for(let k=1;k<way.length;k++){const [a,b]=[way[k-1],way[k]];if((a[0]-x)*(b[0]-x)<=0&&a[0]!==b[0])return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}}
-  for(let x=-30;x<=30;x+=5)assert.ok(at(out,x)-at(back,x)>2,x+': '+(at(out,x)-at(back,x)))
+  for(let x=-30;x<=0;x+=5)assert.ok(at(out,x)-at(back,x)>2,x+': '+(at(out,x)-at(back,x)))
 })

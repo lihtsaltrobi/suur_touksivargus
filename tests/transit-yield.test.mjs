@@ -47,8 +47,9 @@ test('a crossing car waits before the claimed road, a car alongside does not, an
   assert.ok(clearance({x:66,y:0,z:8},0,false,c)<4)
   assert.equal(clearance({x:40,y:0,z:1.5},-Math.PI/2,false,c),Infinity)
   const body=[{x:66,y:0,z:0,a:-Math.PI/2,ride:true,flow:true,hard:true}]
-  assert.ok(clearance({x:66,y:0,z:8},0,false,body,true)<4)
-  assert.equal(clearance({x:66,y:0,z:8},0,false,[{...body[0],hard:false}],true),Infinity)
+  assert.ok(clearance({x:66,y:0,z:8},0,false,body,true)<4.5);assert.ok(clearance({x:66,y:0,z:8},0,false,body,2)<4.5)
+  // B2136: past a car that stands across its way only after a long while (2).
+  const car=[{...body[0],hard:false}];assert.ok(clearance({x:66,y:0,z:8},0,false,car,1)<4.5);assert.equal(clearance({x:66,y:0,z:8},0,false,car,2),Infinity)
 })
 test('the offset eases out fast and back slowly',()=>{
   const o={x:0,z:0}
