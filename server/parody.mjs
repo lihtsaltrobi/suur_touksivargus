@@ -427,6 +427,27 @@ Nepi Hotell > Näpi Hotell
 Vanamõisa Karavanipark > Vanamõisa Kaamelipark
 Centennial Nexus Hotel Tallinn > Sajandi Sõlme Hotell
 Tallinn Apartment Hotel > Tallinna Korteri Võõrastemaja
+Nelijärve Puhkekeskuse Pubi > Viiejärve Puhkuse Pubi
+Pagariäri Saialill > Pagariäri Leivalill
+Piparkoogi kaunistamise töötuba > Piparkoogi söömise töötuba
+Tarmere kanepi- ja toortatratoodete tuur ja õpituba > Tatrapudru tuur ja tukatuba
+Sonda kõrts > Konda kõrts
+Taevaskoja Lättekoda kauplus - kohvik > Taevaskoja Lättemoka kohvik
+Kraine kohvik-pagar > Kraana kohvik-pagar
+T19 Resto > Üheksateist Auku
+Saku Pruulikoja Pubi > Naabri Pruulikoja Pubi
+Veriora Apartment Külaliskorter > Veriora Voodikorter
+Lahepere Villa kodumajutus > Lahepäeva Villa
+Villa Kloogarannas > Pilla Kloogarannas
+Puhkemaja Shanti Aasamaja > Puhkemaja Vaikne Aas
+Puhkemaja Shanti Metsamaja > Puhkemaja Vaikne Mets
+Valgemetsa Mõtteruum > Valgemetsa Mõttepaus
+Kerro Residence > Kärru Residents
+Kajamaa puhkemaja > Kajaka puhkemaja
+Tamsalu Wallamaja > Tamsalu Vallatu Maja
+Nelijärve Puhkekeskuse hostel > Viiejärve hostel
+Nelijärve Puhkekeskuse puhkemajad > Viiejärve puhkemajad
+Nelijärve Puhkekeskus ja puhkemajad > Viiejärve Puhkekeskus
 `
 const names=new Map(lines.trim().split('\n').map(l=>l.split(' > ')))
 const spares=['Sprotisahver','Sõõrikusaar','Kilukarbi Kohvik','Kringliklubi','Räimeraudtee']
