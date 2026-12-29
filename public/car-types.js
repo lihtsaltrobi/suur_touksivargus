@@ -321,7 +321,7 @@ export const rows=[
    voice:['electric'],lives:['centre','suburb','rich'],many:3,paints:[0xf1f1ec,0x16181c,0x4a4f57,0x2b4f8c,0xb3262b]},
   {type:'Idee',make:'Rahvavagun Idee 4',body:'suv',price:12000,line:'Kolm eelmist ununesid.',
    drive:{speed:44.4,mass:2110,power:150,pull:.78,motor:14,drive:'rear',grip:1},
-   hull:{size:[1.91,4.64],high:1.634},wheels:[.791,-1.385,1.385,.74],lamps:{front:[.679,.802,-2.14],rear:[.756,.99,2.3]},door:{hinge:-.86,length:1.13},
+   hull:{size:[1.91,4.64],high:1.634},wheels:[.791,-1.385,1.385,.74],lamps:{front:[.61,.796,-2.127],rear:[.756,.99,2.3]},door:{hinge:-.86,length:1.13},
    voice:['electric'],lives:['centre','suburb','rich'],many:2,paints:[0xf1f1ec,0x4a4f57,0x16181c,0xc3c9cf,0x2b4f8c]},
   {type:'Taigen',make:'Põrsas Taigen',body:'saloon',price:26000,line:'Kerkib ise, ilma pärmita.',
    drive:{speed:69.4,mass:2140,power:390,pull:.78,motor:20,drive:'all',grip:1.09},
@@ -335,6 +335,10 @@ export const rows=[
    drive:{speed:69.4,mass:1720,power:310,pull:.94,drive:'rear',grip:1.09},
    hull:{size:[1.98,4.84],high:1.381},wheels:[.823,-1.36,1.36,.69],lamps:{front:[.6,.676,-2.317],rear:[.71,.78,2.38]},
    voice:['v8'],lives:['centre','rich'],many:1,rare:true,paints:[0xb3262b,0x16181c,0xe3b62a,0xf1f1ec,0x1f2f52]},
+  {type:'Essklaas',make:'Merisiga Ess-klaas',body:'saloon',price:18000,line:'Minister sõidab taga.',
+   drive:{speed:69.4,mass:1920,power:190,pull:.96,drive:'rear',grip:1.07},
+   hull:{size:[1.96,5.18],high:1.496},wheels:[.815,-1.518,1.518,.7],lamps:{front:[.561,.677,-2.45],rear:[.775,.8,2.57]},door:{hinge:-.93,length:1.26},
+   voice:['i6'],lives:['centre','rich'],many:1,paints:[0x16181c,0x4a4f57,0xc3c9cf,0x1f2f52,0xf1f1ec]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))

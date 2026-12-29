@@ -39,7 +39,7 @@ def sides(s, surf, g, n, c, rear=None, foot=None, handles=(), grip='paint', pill
 def strips(surf, g, way, cols, mat, lift=.006):
     """A piece across the middle of an end by its right half: (x, low, high) from the middle outwards."""
     band(surf, g, mat, flat(way, mirrored(cols)), lift)
-def under(surf, way, cols, room=.012):
+def trim(surf, way, cols, room=.012):
     """Columns kept off the edge of the bonnet or boot, over which a strip would run far: seen from ahead or the side those lie almost flat."""
     def low(kind, at, lo, hi):
         far = lambda z: surf.hit((at, way * 3.7, z), (0, -way, 0))[0] if kind == 'x' else surf.hit((3, at, z), SIDE)[0]
@@ -64,10 +64,10 @@ def cut(surf, g, way, cols, mat, lift, slant):
     print('no cut for', mat, cols)
 def blade(surf, g, way, cols, mat, lift=.013, slant=None, room=.012):
     """A strip in a lamp or round a corner."""
-    slant = slant or (38 if way > 0 else 42); cut(surf, g, way, order(surf, way, slant, under(surf, way, cols, room)), mat, lift, slant)
+    slant = slant or (38 if way > 0 else 42); cut(surf, g, way, order(surf, way, slant, trim(surf, way, cols, room)), mat, lift, slant)
 def lens(surf, g, way, cols, mat, edge='black', lift=.007, slant=None, e=.010):
     """A lamp round a corner with a dark edge, kept off the bonnet."""
-    slant = slant or (38 if way > 0 else 42); cols = order(surf, way, slant, under(surf, way, cols)); k = len(cols) - 1
+    slant = slant or (38 if way > 0 else 42); cols = order(surf, way, slant, trim(surf, way, cols)); k = len(cols) - 1
     if edge: cut(surf, g, way, [(q, a + (0 if 0 < i < k else -e if (i == 0) == (q == 'x') else e), lo - e, hi + e * .8) for i, (q, a, lo, hi) in enumerate(cols)], edge, lift * .45, slant)
     cut(surf, g, way, cols, mat, lift, slant)
 class Eye:
