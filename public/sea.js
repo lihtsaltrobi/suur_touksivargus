@@ -4,7 +4,7 @@ export {bridgeCuts}
 import {terrain,deck,waterLevel,fineGround,iced} from './streets.js'
 import {crosses,rise} from './water-rules.js'
 import {wade} from './water-level-rules.js'
-import {finish} from './build-steps.js'
+import {late,finish} from './build-steps.js'
 import {now} from './season.js'
 import {onJetty} from './fish-rules.js'
 import {waveMap} from './waves.js'
@@ -267,7 +267,8 @@ function pondFor(t,data){
 // B1728: the water reaches over every cell of the ground's grid the shore line passes through, and its shader cuts it
 // on the line (shore-rules.js): no staircase of the 2 m strips. Its points lie on the ground's triangles (the same
 // x+z diagonal) a rise over them, as the strips' did (B1726). The waves are all in the normals.
-export function bay(t){
+export const bay=t=>finish(baySteps(t))
+export function* baySteps(t){ // B1982: 9216 cells of a fine ground, some 10 ms on a console
   const field=shoreOf(t)
   if(!field)return
   const cells=fineGround(t)?96:16,cell=300/cells,N=field.size,per=(N-1)/cells,dry=encodeDry
@@ -281,6 +282,7 @@ export function bay(t){
     return nodes[k]
   }
   for(let j=0;j<cells;j++)for(let i=0;i<cells;i++){
+    if(!(i&7)&&late())yield
     // Any texel in or just round the cell under water.
     const a0=Math.max(0,Math.floor(i*per)-1),a1=Math.min(N-1,Math.ceil((i+1)*per)+1)
     const b0=Math.max(0,Math.floor(j*per)-1),b1=Math.min(N-1,Math.ceil((j+1)*per)+1)
@@ -294,6 +296,7 @@ export function bay(t){
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(points,3))
   geo.setIndex(indices)
+  if(late())yield
   const f=knownShore(t)
   const mesh=new T.Mesh(geo,seaFor(field,f.soft||=softField(field)))
   mesh.name='Tallinna laht';mesh.userData.tileGeometry=true;mesh.userData.own=true;t.g.add(mesh)

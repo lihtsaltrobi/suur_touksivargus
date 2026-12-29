@@ -4,6 +4,7 @@
 // units and car parks. Things on a wall are given as a point near that wall and snap to it here. Pure: the
 // server, the tests and public/landmark.js share it. B1458: an entry with a house plan is a street house
 // (townhouse-rules.js).
+import {late,finish} from './build-steps.js'
 import {within} from './roadway.js'
 import {house} from './townhouse-rules.js'
 
@@ -130,9 +131,12 @@ export function churchPlan(c){
   }
 }
 // Every entry of the file (or of the subset a tile carries), in file order.
-export function parse(json){
+export const parse=json=>finish(parsing(json))
+export function* parsing(json){ // B1982: a building at a time, for the tile build
   if(!json||typeof json!=='object')return []
-  return Object.entries(json).filter(([k])=>!k.startsWith('_')).map(([k,e])=>entry(k,e))
+  const out=[]
+  for(const [k,e] of Object.entries(json))if(!k.startsWith('_')){if(late())yield;out.push(entry(k,e))}
+  return out
 }
 // The raw entries whose outline or car parks come near a tile, for the tile's data (server/geo.mjs).
 export function near(json,list,x,z,margin=30){

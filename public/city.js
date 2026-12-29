@@ -2,7 +2,7 @@ import {camera,scene,G} from './game.js'
 import {exotics,dealt} from './car-mix-rules.js' // B1884
 import {previewTiles,leadPoint,velocity,airborne,passed,sky,full,comes,aloft} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
-import {bay,tide,swims,waterLevel,knownShore,seaOf,adoptShore} from './sea.js'
+import {baySteps,tide,swims,waterLevel,knownShore,seaOf,adoptShore} from './sea.js'
 import {smoothWays} from './smooth-rules.js'
 import {pushApart,streetEdges,splitLevels} from './road-joins.js'
 import {trafficObstacles} from './spacing.js'
@@ -93,7 +93,7 @@ import {replaced as tartuJaamLot,clears as tartuJaamClears} from './tartu-jaam-r
 import {tartuJaam} from './tartu-jaam.js'
 import {replaced as ermLot} from './erm-rules.js'
 import {erm} from './erm.js'
-import {landmarks,marks} from './landmark.js'
+import {landmarks,marks,marking} from './landmark.js'
 import {replaces} from './landmark-rules.js'
 import {onRoad} from './roadway.js'
 import {planning} from './underpass-rules.js'
@@ -391,9 +391,11 @@ export function city(root,plugins,warm=()=>()=>true){
     t.painting=null
     // B1728: the shore came with the paint: the water goes in now, before the tile is shown (worked out here if a
     // worker of an older page sent none).
-    if(work.sea){if(shore)adoptShore(t,shore,soft);bay(t)}
+    if(work.sea){if(shore)adoptShore(t,shore,soft);t.bayless=true}
     return true
   }
+  // Until it is, and the sea is in.
+  function* paint(t){yield* until(()=>painted(t));if(t.bayless){delete t.bayless;yield* baySteps(t)}}
   // B1401: the land cover colours the ground per vertex: fully on bare ground, a faint tint over the aerial photo.
   // Not under snow: the snow is mixed in before the vertex colours and would turn green in a wood.
   const tint=new T.Color(),blank=new T.Color(1,1,1)
@@ -418,9 +420,10 @@ export function city(root,plugins,warm=()=>()=>true){
   // a console up to 19 ms. Used only if the same data is still what waits when the tile takes it.
   function* foresee({pending:{tile,streets,houses,oldtown},sources,x,z}){
     const grades=tile&&prepare(tile.grades,datum);if(late())yield
+    const drawn=tile&&(yield* marking(tile));if(late())yield
     const live=streets?.blocks?.filter(b=>Math.round(b.line[0][0]/300)*300===x&&Math.round(b.line[0][1]/300)*300===z)
     const own=mergeBlocks(tile?tile.blocks:sources.tile,live||sources.live);if(late())yield
-    return {tile,streets,houses,grades,live,blocks:tile||streets||houses||oldtown?mergeBlocks(own,houses||sources.houses):null}
+    return {tile,streets,houses,grades,drawn,live,blocks:tile||streets||houses||oldtown?mergeBlocks(own,houses||sources.houses):null}
   }
   function* assemble(tile0){
     let t=tile0
@@ -441,7 +444,7 @@ export function city(root,plugins,warm=()=>()=>true){
       t.fuel=(tile.fuel||[]).map(row=>site(row,tile.ways))
       t.yards=tile.yards||null // B1774
       t.depots=tile.depots?.map(homeOf)||[] // B1790
-      t.marks=marks(tile) // B1414: big buildings drawn from landmarks.json
+      t.marks=same?ahead.drawn:marks(tile) // B1414: big buildings drawn from landmarks.json
       t.parking=tile.parking // B959
       t.station=tile.station;t.sources.tile=tile.blocks;t.sources.over=tile.over;t.sources.ways=tile.ways
       // B1037: rounded street bends. The streets just past the tile (reach) come along, so the join keeps
@@ -551,7 +554,7 @@ export function city(root,plugins,warm=()=>()=>true){
     t.plates=[];t.numbered=[];t.openParks=[]
     const fitted=yield* model.attaching(t,G.quality) // B1534: only the visible bridge details change
     if(late())yield
-    if(!t.painting?.sea)bay(t) // B1728: else once its shore comes with the ground's paint (painted())
+    if(!t.painting?.sea)yield* baySteps(t) // B1728: else once its shore comes with the ground's paint (painted())
     if(late())yield
     yield* steps(t,'veesillad',bridging(t,fitted)) // B1500: a deck and railings for a bridge over water
     yield
@@ -608,16 +611,16 @@ export function city(root,plugins,warm=()=>()=>true){
     join(t,beside);yield* steps(t,'parklad',carParks(t));apart(t) // B959, B1443
     yield
     if(t.yards){part(t,'tanklate õued',()=>yards(t));yield} // B1774
-    if(t.painting?.stone)yield* steps(t,'sillutis',until(()=>painted(t)),{keep:true}) // B1276: what grows by the streets keeps off the stone
+    if(t.painting?.stone)yield* steps(t,'sillutis',paint(t),{keep:true}) // B1276: what grows by the streets keeps off the stone
     yield* steps(t,'majanumbrid',houseSigns(t));delete t.numbered;yield // B1763: before the posts, which stand where no house says the names
     join(t,beside);yield* steps(t,'tänavad',roads(t,heightAt,stolen,fallen,walls,watched),{keep:true});apart(t)
     yield* steps(t,'fassaadid',t.faces.meshes(t.g),{keep:true});yield
     yield* steps(t,'vanalinna majad',t.old.meshes(t.g),{keep:true});delete t.faces;delete t.old;yield
     {const spots=t.keep.filter(k=>k[3]!=='car');yield* steps(t,'poesildid',t.kits.signs.meshes(t.g,spots));yield;yield* steps(t,'fassaadide detailid',t.kits.meshes(t.g,spots),{keep:true})} // B1964: a car at the kerb takes no door off the house behind it
     delete t.kits;yield
-    if(stony(t.x-150,t.z-150)){yield* steps(t,'rannajoon',until(()=>painted(t)),{keep:true});yield* steps(t,'rannakivid',stoneBank(t,(x,z)=>terrain(t,x,z),distance))} // B2006
+    if(stony(t.x-150,t.z-150)){yield* steps(t,'rannajoon',paint(t),{keep:true});yield* steps(t,'rannakivid',stoneBank(t,(x,z)=>terrain(t,x,z),distance))} // B2006
     yield* steps(t,'ühendamine',batching(t.g,100,(x,z)=>terrain(t,x,z)),{keep:true});yield // B1243: the things' grime is measured from the ground
-    yield* steps(t,'maapinna värv',until(()=>painted(t)),{keep:true}) // B1728: the sea comes in here, before the tile is frozen
+    yield* steps(t,'maapinna värv',paint(t),{keep:true}) // B1728: the sea comes in here, before the tile is frozen
     yield;yield* freezing(t.g) // B1703: what is built does not move; its matrices are made once (freeze.js)
     if(late())yield
     clearOut(t.g) // B1837: and the holders the merging left empty are not walked each frame

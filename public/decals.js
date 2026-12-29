@@ -22,7 +22,7 @@ import {deckPlan,drawnDecks} from './deck-ribbon.js'
 import {RIM} from './bridge-strip.js'
 import {piers as piersOf} from './posters-rules.js'
 import {places as placesOf} from './car-parks-rules.js'
-import {tagsOf,groundSpots,wallSpots,postSpots,wallsOf,wallKind,windowed,SILL,planOf,uvOf,groundQuad,wallQuad,postQuads,FADE,MOST} from './decal-rules.js'
+import {tagsOf,groundSpotting,wallSpots,postSpots,wallsOf,wallKind,windowed,SILL,planOf,uvOf,groundQuad,wallQuad,postQuads,FADE,MOST} from './decal-rules.js'
 import {paintDecals,decalsPainting} from './decal-art.js'
 import {paper,brief} from './paper.js'
 import {hanger} from './hung.js'
@@ -234,7 +234,7 @@ export function* decals(t,distance,inside){
     }
   }
   yield
-  const ground=groundSpots(src,world,{winter:today.season==='winter'})
+  const ground=yield* groundSpotting(src,world,{winter:today.season==='winter'})
   yield
   // --- the meshes
   const height=(x,z)=>t.height(x,z)+lift.symbol+.006

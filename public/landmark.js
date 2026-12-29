@@ -7,9 +7,9 @@ import {T,group,box,cyl,sign} from './art.js'
 import {part,steps} from './tile-guard.js'
 import {paint,sheet} from './rita-art.js'
 import {within} from './roadway.js'
-import {parse,owner,bays,distance} from './landmark-rules.js'
+import {parsing,owner,bays,distance} from './landmark-rules.js'
 import {slab} from './props-rules.js'
-import {late} from './build-steps.js'
+import {late,finish} from './build-steps.js'
 import {carAt,rankOf} from './car-parks-rules.js'
 import {placing,park} from './parked-cars.js'
 import {fullest} from './parked-hours-rules.js'
@@ -184,7 +184,8 @@ function* parked(t,e){
   park(t,yield* placing(t.g,settle(t,list)))
 }
 // The landmarks a tile's data carries (server/geo.mjs); each building is built by the tile holding its middle.
-export function marks(tile){return tile?.landmarks?parse(tile.landmarks).map(e=>tile.shapes?.[e.id]?{...e,shape:tile.shapes[e.id]}:e):[]} // B2004: shapes, of those this tile draws
+export const marks=tile=>finish(marking(tile))
+export function* marking(tile){return tile?.landmarks?(yield* parsing(tile.landmarks)).map(e=>tile.shapes?.[e.id]?{...e,shape:tile.shapes[e.id]}:e):[]} // B2004: shapes, of those this tile draws
 export function* landmarks(t){
   for(const e of t.marks||[]){
     yield

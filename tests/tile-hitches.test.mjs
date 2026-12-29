@@ -11,6 +11,9 @@ import {wallLook} from '../public/facades.js'
 import {looks} from '../public/oldtown.js'
 import {rimming} from '../public/car-parks-rules.js'
 import {walkerWays,walkerWaysOf} from '../public/walker-ways-rules.js'
+import {groundSpots,groundSpotting} from '../public/decal-rules.js'
+import {parse,parsing} from '../public/landmark-rules.js'
+import {readFileSync} from 'node:fs'
 import {dealt,mixAt,useRows} from '../public/car-mix-rules.js'
 import {vabaduseGrades,vabadusePlaza} from '../server/vabaduse.mjs'
 
@@ -86,4 +89,10 @@ test('a mesh put together in steps has the numbers of one made at once',()=>{
     for(const k of ['position','normal','uv','color'])assert.deepEqual(value.geometry.attributes[k],whole.geometry.attributes[k])
     assert.equal(value.geometry.attributes.color.itemSize,size)
   }
+})
+test('the landmarks of a tile and the stickers on its ground come one by one, the same as at once',()=>{
+  const all=JSON.parse(readFileSync(new URL('../server/landmarks.json',import.meta.url))),{n,value}=slowly(parsing(all))
+  assert.ok(n>=value.length&&n>10,n+' steps');assert.deepEqual(value,parse(all))
+  const world={tags:()=>['keskus'],house:()=>false,street:()=>false,zebra:()=>false,water:()=>false,deck:()=>false},stops=Array.from({length:40},(_,i)=>({x:i*50,z:i}))
+  const one=slowly(groundSpotting({stops},world));assert.equal(one.n,40);assert.ok(one.value.length>1);assert.deepEqual(one.value,groundSpots({stops},world))
 })

@@ -9,6 +9,7 @@
 // decals.js (which gathers the data and draws a tile's decals in one mesh for the ground and one for the walls),
 // decal-art.js (the atlas) and tests/decal-rules.test.mjs.
 import {tagsOf} from './ads-rules.js'
+import {late} from './build-steps.js'
 import {inOldTown} from './oldtown-rules.js'
 export {tagsOf}
 
@@ -185,13 +186,16 @@ export function around(x,z,{inner=0,outer=2,count=1,p=1,salt=0}={}){
 // stops:[{x,z}], shops:[{x,z,kiosk}], schools:[{x,z}], yards:[{x,z}], garages:[{x,z,nx,nz}] (the front of a box),
 // works:[{x,z,nx,nz}] (the foot of a works wall)}. winter: snow lies on the pavements, only the forecourts are clear.
 // Returns [{kind,x,z,w,h,a,alpha,tint,i,flip}] at most MOST.ground, the same whatever order the sources come in.
-export function groundSpots(src,world,{winter=false,most=MOST.ground}={}){
+export function groundSpots(...a){const job=groundSpotting(...a);for(;;){const {done,value}=job.next();if(done)return value}}
+// B1982: a place at a time, for the tile build.
+export function* groundSpotting(src,world,{winter=false,most=MOST.ground}={}){
   // from: the kind of source, kept on the decal for the debug inspector.
   const out=[],add=(kind,p,salt,opts,from)=>{
     if(!clear(world,p.x,p.z,(sizes[kind][1])/2,opts))return
     out.push({...look(kind,p.x,p.z,salt),x:p.x,z:p.z,from})
   }
   for(const f of src.forecourts||[]){
+    if(late())yield
     // A patch every 40 square metres, where the cars stand at the pumps.
     const tags=world.tags(f.x,f.z),n=Math.max(1,Math.round(f.l*f.w/40)),c=Math.cos(f.a||0),s=Math.sin(f.a||0)
     for(let k=0;k<n;k++){
@@ -202,24 +206,28 @@ export function groundSpots(src,world,{winter=false,most=MOST.ground}={}){
   }
   if(winter)return finish(out,most)
   for(const b of src.bays||[]){
+    if(late())yield
     // Under the engine: a metre in front of the middle of the place, a little to either side.
     if(hash(b.x,b.z,11)>=chance('oil','bay',world.tags(b.x,b.z)))continue
     const fx=-Math.sin(b.a),fz=-Math.cos(b.a),f=lerp(.6,1.3,hash(b.x,b.z,12)),side=(hash(b.x,b.z,13)-.5)*.6
     add('oil',{x:b.x+fx*f-fz*side,z:b.z+fz*f+fx*side},1,{onStreet:true},'bay')
   }
   for(const g of src.garages||[]){
+    if(late())yield
     const tags=world.tags(g.x,g.z)
     for(const q of around(g.x+g.nx*1.6,g.z+g.nz*1.6,{outer:.8,p:chance('oil','garage',tags),salt:3}))add('oil',q,q.salt,{onStreet:true},'garage')
     for(const q of around(g.x+g.nx*1.2,g.z+g.nz*1.2,{outer:.6,p:chance('paint','garage',tags),salt:4}))add('paint',q,q.salt,{},'garage')
   }
-  for(const w of src.works||[])for(const q of around(w.x+w.nx*1.3,w.z+w.nz*1.3,{outer:.7,p:chance('paint','works',world.tags(w.x,w.z)),salt:5}))add('paint',q,q.salt,{},'works')
-  for(const s of src.stops||[])for(const q of around(s.x,s.z,{outer:3,count:3,p:chance('gum','stop',world.tags(s.x,s.z)),salt:6}))add('gum',q,q.salt,{},'stop')
-  for(const s of src.shops||[])for(const q of around(s.x,s.z,{inner:2,outer:7,p:Math.min(1,chance('gum','shop',world.tags(s.x,s.z))*(s.kiosk?1.6:1)),salt:7}))add('gum',q,q.salt,{},'shop')
+  for(const w of src.works||[]){if(late())yield;for(const q of around(w.x+w.nx*1.3,w.z+w.nz*1.3,{outer:.7,p:chance('paint','works',world.tags(w.x,w.z)),salt:5}))add('paint',q,q.salt,{},'works')}
+  for(const s of src.stops||[]){if(late())yield;for(const q of around(s.x,s.z,{outer:3,count:3,p:chance('gum','stop',world.tags(s.x,s.z)),salt:6}))add('gum',q,q.salt,{},'stop')}
+  for(const s of src.shops||[]){if(late())yield;for(const q of around(s.x,s.z,{inner:2,outer:7,p:Math.min(1,chance('gum','shop',world.tags(s.x,s.z))*(s.kiosk?1.6:1)),salt:7}))add('gum',q,q.salt,{},'shop')}
   for(const s of src.schools||[]){
+    if(late())yield
     const p=chance('chalk','school',world.tags(s.x,s.z))
     for(const q of around(s.x,s.z,{inner:3,outer:9,count:3,p,salt:8}))add(hash(q.x,q.z,9)<.3?'hopscotch':'chalk',q,q.salt,{},'school')
   }
   for(const y of src.yards||[]){
+    if(late())yield
     const tags=world.tags(y.x,y.z)
     for(const q of around(y.x,y.z,{outer:3,count:2,p:chance('chalk','yard',tags),salt:10}))add(hash(q.x,q.z,9)<.3?'hopscotch':'chalk',q,q.salt,{},'yard')
     for(const q of around(y.x,y.z,{inner:2,outer:6,p:chance('paint','yard',tags),salt:11}))add('paint',q,q.salt,{},'yard')
