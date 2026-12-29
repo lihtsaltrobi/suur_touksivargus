@@ -357,6 +357,11 @@ export const rows=[
    hull:{size:[1.86,4.5],high:1.79},wheels:[.77,-1.364,1.364,.63],top:[1.11,-1.62,-.55,1.85,2.02],lamps:{front:[.7,.84,-2.12],rear:[.8,1.08,2.0]},door:{half:.9,hinge:-.985,length:1,sill:.33,waist:.97,top:1.6,inset:.15},
    seats:{seats:[[.42,-.35],[-.42,.55],[.42,.55]],y:.11,scale:.85,side:1.5,back:2.7},cab:{ahead:1.45,up:1.5},
    voice:['diesel'],lives:['suburb','flats','small','country'],many:3,paints:[0xf1f1ec,0xc3c9cf,0x1f2f52,0xb3262b,0xb8ab8c]},
+  {type:'Maaristleja',make:'Töötu Maaristleja',body:'suv',price:12500,line:'Merd pole vaja, maad on küllalt.',
+   drive:{speed:48.6,mass:2125,power:140,pull:.81,drive:'all',grip:.98},
+   hull:{size:[1.95,4.9],high:1.85},wheels:[.807,-1.395,1.395,.78],top:[1.24,-1.18,-.3,2.1,2.35],lamps:{front:[.72,.97,-2.2],rear:[.8,1.05,2.36]},door:{half:.93,hinge:-.9,length:1.02,sill:.49,waist:1.18,top:1.65,inset:.22},
+   seats:{seats:[[.44,-.05],[-.44,.8],[.44,.8],[-.42,1.55],[.42,1.55]],y:.16,scale:.86,side:1.54,back:2.85},cab:{ahead:1,up:1.55},
+   voice:['i6'],lives:['suburb','rich','small','country'],many:2,paints:[0x16181c,0xf1f1ec,0xc3c9cf,0x4a4f57,0xb8ab8c]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
