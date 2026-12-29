@@ -299,6 +299,10 @@ export const rows=[
    drive:{speed:48.6,mass:1390,power:67,pull:.76,drive:'rear',grip:.84},
    hull:{size:[1.8,5],high:1.446},wheels:[.735,-1.4,1.4,.63],top:[.95,-.94,-.25,1.1,1.7],lamps:{front:[.55,.642,-2.08],rear:[.68,.68,2.46]},door:{half:.85,hinge:-.8,length:1.08,sill:.33,waist:.93,top:1.345,inset:.22},
    voice:['diesel'],lives:['suburb','flats','small','country'],many:2,paints:[0x16181c,0x1f2f52,0xc3c9cf,0xf1f1ec,0x7a1f22]},
+  {type:'Kroket',make:'Rahvavagun Kroket',body:'hatch',price:1000,line:'Minigolfi vanaisa.',
+   drive:{speed:46.4,mass:890,power:55,pull:.82,drive:'front',grip:.82,gears:4},
+   hull:{size:[1.73,4.04],high:1.415},wheels:[.698,-1.238,1.238,.58],top:[.93,-.9,-.25,1.43,1.8],lamps:{front:[.632,.67,-1.95],rear:[.68,.66,1.89]},door:{half:.81,hinge:-.79,length:1.035,sill:.325,waist:.905,top:1.31,inset:.21},
+   voice:['i4'],lives:['flats','small','country'],many:2,paints:[0xb3262b,0xf1f1ec,0x1f2f52,0xc3c9cf,0x2f4a3c]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
