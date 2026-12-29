@@ -10,7 +10,7 @@ import {crates} from './errand-rules.js'
 import {crimes} from './chase.js'
 import {arrival} from './rail.js'
 import {stationWindow} from './station-window.js'
-import {span,realTime} from './coach-rules.js'
+import {citySpan as span,cityTime} from './clock.js'
 import {fare,between,classes} from './train-fare-rules.js'
 import {offRoad,roadPitch,pressed} from './motion.js'
 import {roadRoll} from './ground-contact-rules.js'
@@ -395,7 +395,7 @@ function toPlatform(stop,r,i,q){
   w.warp(x,z,a+side*Math.PI/2)
   p.y=floor(p.x,p.z)+.13;G.grounded=true;G.vy=0;net.update()
   const left=q?q.at-now:0
-  toast(left>1?r.ref+' → '+r.to+' tuleb siia '+(left<60?'kohe':span(left)+' pärast')+' · kell '+realTime(q.leaves):'Perroonil · '+r.ref+' → '+r.to+' · E läheb rongile')
+  toast(left>1?r.ref+' → '+r.to+' tuleb siia '+(left<60?'kohe':span(left)+' pärast')+' · kell '+cityTime(q.leaves):'Perroonil · '+r.ref+' → '+r.to+' · E läheb rongile')
 }
 const ready=stop=>!(down()||G.rescue||p.ride||p.seat||p.carry||w.game||distance(stop)>5)
 function go(stop,dest,ticket=''){

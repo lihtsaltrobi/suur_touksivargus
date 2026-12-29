@@ -96,13 +96,13 @@ test('each berth is at its mapped terminal and the ferry lies with its end at th
     for(let slot=1;slot<4;slot++){const k=landing(q,b.end,slot);assert.ok(Math.hypot(k.x-o.x,k.z-o.z)<leap.land)}
   }
 })
-test('the boards tell the next departures by the Tallinn clock',()=>{
-  const q=line('VK'),t=day+10*3600+5*60 // 12:05 in Tallinn
-  assert.equal(nextText(q,0,t),'Järgmine praam Kuivastusse 12:30')
-  assert.equal(nextText(q,1,t),'Järgmine praam Virtsusse 12:30')
-  assert.deepEqual(departures(q,0,t,3).map(d=>clock(d.time)),['12:30','13:00','13:30'])
-  assert.equal(nextText(line('RH'),0,t),'Järgmine praam Heltermaale 12:30')
-  assert.equal(nextText(line('RH'),1,t),'Järgmine praam Rohukülla 12:30')
+test('the boards tell the next departures by the city clock (B2261)',()=>{
+  const q=line('VK'),t=day+10*3600+5*60 // the next leaves in 25 minutes, the one after it half an hour later
+  assert.equal(nextText(q,0,t),'Järgmine praam Kuivastusse '+clock(day+10.5*3600))
+  assert.equal(nextText(q,1,t),'Järgmine praam Virtsusse '+clock(day+10.5*3600))
+  assert.deepEqual(departures(q,0,t,3).map(d=>clock(d.time)),[10.5,11,11.5].map(h=>clock(day+h*3600)))
+  assert.equal(nextText(line('RH'),0,t),'Järgmine praam Heltermaale '+clock(day+10.5*3600))
+  assert.equal(nextText(line('RH'),1,t),'Järgmine praam Rohukülla '+clock(day+10.5*3600))
   // A listed departure is the moment that ferry leaves.
   for(const r of lines)for(const end of [0,1])for(const d of departures(r,end,t,4)){
     const k=r.ships.indexOf(d.name),before=ferry(r,k,d.time-1),after=ferry(r,k,d.time+1)

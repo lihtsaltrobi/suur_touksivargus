@@ -74,7 +74,15 @@ onPrompt(49,()=>{
   if(freeSeat(c,stand.x,stand.z,others(stand.v)))return ask('E','Istu',()=>sit(true))
 })
 // rides.js carry() asks this each frame while you are a passenger: true when standing moved you.
+// B2261: G.inCabin: where you are in the vehicle's own frame, {x,z,a}. The legs, the breath and the lean go by it (footfall.js, sync.js):
+// by the place in the world one walked down the aisle at the speed of the train.
 export function walk(v,dt){
+  const there=ride(v,dt)
+  G.inCabin=there?stand||(chair?.v===v?chair:null)||seated:middle
+  return there
+}
+const middle={x:0,z:0,a:0}
+function ride(v,dt){
   const c=local()
   if(!stand&&seated&&c?.train){
     // Sitting in a train seat: there, facing the way the seat does.
@@ -120,6 +128,7 @@ export function doorOut(v){
 }
 // Before view.js reads it: a ride that ended or a reload (busride.js reseat) leaves you seated.
 onFrame(107,()=>{
+  if(!G.passenger)G.inCabin=null
   if(!G.passenger&&!stand&&!chair&&!room)return seldom
   const v=(stand||chair)?.v
   if(v&&(G.passenger!==v||w.game)){stand=chair=null;unfurnish()}else if(room&&(!G.passenger||G.passenger!==room.v))unfurnish()

@@ -1,0 +1,58 @@
+// B2260: what is drawn as a solid thing at body height and yet stops nobody: found by comparing the triangles of the town's tiles with
+// the walls and props a walker meets (rides.js G.walls, props.js G.props). dev/tour.mjs asks it at every stop and fails for a new
+// one; dev/walk-through.mjs lists them at a place. What to do then: docs/solids.md.
+import {T} from './art.js'
+import {G,town} from './game.js'
+import {inside} from './shapes.js'
+
+const CELL=.25,LOW=.5,HIGH=1.5 // metres; the band over the ground that a chest and a hip pass through
+// What gives way: leaves and needles (their trunks are props), grass, and whatever says so itself (userData.soft).
+const soft=o=>o.userData.soft||/^(bush|spruce|pine|birch|tree|leaves|grass|reed|hedge)/i.test(o.name||o.parent?.name||'')
+// The cells of the ground under what a mesh has in the band, with the colour of its first corner to tell it by.
+function cellsOf(root,{x,z,far,ground},put){
+  const v=[new T.Vector3(),new T.Vector3(),new T.Vector3()],m=new T.Matrix4(),one=new T.Matrix4(),c=new T.Color()
+  root.updateWorldMatrix(true,true)
+  root.traverseVisible(o=>{
+    const pos=o.isMesh&&o.geometry?.attributes.position;if(!pos||o.material?.transparent||soft(o))return
+    if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere()
+    const at=o.geometry.index,n=Math.min(at?at.count:pos.count,(o.geometry.drawRange.start||0)+o.geometry.drawRange.count),tint=o.geometry.attributes.color,s=new T.Sphere()
+    for(let k=0;k<(o.isInstancedMesh?o.count:1);k++){
+      if(o.isInstancedMesh){o.getMatrixAt(k,one);m.multiplyMatrices(o.matrixWorld,one)}else m.copy(o.matrixWorld)
+      s.copy(o.geometry.boundingSphere).applyMatrix4(m);if(Math.hypot(s.center.x-x,s.center.z-z)>s.radius+far)continue
+      for(let i=o.geometry.drawRange.start||0;i+2<n;i+=3){
+        const a=at?at.getX(i):i
+        for(let j=0;j<3;j++)v[j].fromBufferAttribute(pos,at?at.getX(i+j):i+j).applyMatrix4(m)
+        const mx=(v[0].x+v[1].x+v[2].x)/3,mz=(v[0].z+v[1].z+v[2].z)/3
+        if(Math.hypot(mx-x,mz-z)>far+20)continue
+        // Points over the triangle no further apart than half a cell: enough to know the cells of it that are in the band.
+        const l=Math.max(v[0].distanceTo(v[1]),v[1].distanceTo(v[2]),v[2].distanceTo(v[0])),p=Math.min(160,Math.max(1,Math.ceil(l/(CELL/2))))
+        for(let e=0;e<=p;e++)for(let f=0;f<=p-e;f++){
+          const g=1-(e+f)/p,X=v[0].x*g+v[1].x*e/p+v[2].x*f/p,Z=v[0].z*g+v[1].z*e/p+v[2].z*f/p
+          if(Math.hypot(X-x,Z-z)>far)continue
+          const Y=v[0].y*g+v[1].y*e/p+v[2].y*f/p-ground(X,Z)
+          if(Y>LOW&&Y<HIGH)put(X,Z,Y,()=>(o.name||o.parent?.name||'')+(tint?' #'+c.setRGB(tint.getX(a),tint.getY(a),tint.getZ(a)).getHexString():o.material?.color?' #'+o.material.color.getHexString():''))
+        }
+      }
+    }
+  })
+}
+// [{x, z, y, cells, wide, high, what}], the biggest first. slack: how far from a solid still counts as its own (a body's half is .32).
+export function throughs({x,z},{far=30,slack=.45,least=3}={}){
+  const heights=new Map(),key=(i,j)=>i*65536+j,cells=new Map()
+  const ground=(X,Z)=>{const k=key(Math.round(X*2)+32768,Math.round(Z*2)+32768);let h=heights.get(k);if(h===undefined)heights.set(k,h=town.height(X,Z));return h}
+  for(const t of town.tiles.values())if(t.g&&Math.abs(t.x-x)<160+far&&Math.abs(t.z-z)<160+far)cellsOf(t.g,{x,z,far,ground},(X,Z,Y,what)=>{
+    const i=Math.floor(X/CELL),j=Math.floor(Z/CELL),k=i+','+j,q=cells.get(k)
+    if(q){q.low=Math.min(q.low,Y);q.top=Math.max(q.top,Y)}else cells.set(k,{i,j,low:Y,top:Y,what:what()})
+  })
+  const solids=[...G.solids,...G.props]
+  const stops=q=>{const X=(q.i+.5)*CELL,Z=(q.j+.5)*CELL,g=ground(X,Z);return solids.some(b=>b.h>g+.32&&!(b.base>g+1.9)&&inside(b,X,Z,slack)&&(b.roofAt?.(X,Z)??b.h)>g+.32)}
+  const open=new Map([...cells].filter(([,q])=>!stops(q))),out=[]
+  while(open.size){
+    const [k,first]=open.entries().next().value,list=[],todo=[first];open.delete(k)
+    while(todo.length){const q=todo.pop();list.push(q);for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){const n=(q.i+a)+','+(q.j+b),o=open.get(n);if(o){open.delete(n);todo.push(o)}}}
+    const is=list.map(q=>q.i),js=list.map(q=>q.j),wide=(Math.max(Math.max(...is)-Math.min(...is),Math.max(...js)-Math.min(...js))+1)*CELL
+    const high=Math.max(...list.map(q=>q.top))-Math.min(...list.map(q=>q.low)),names=new Map();for(const q of list)names.set(q.what,(names.get(q.what)||0)+1)
+    if(list.length>=least||high>.8)out.push({x:+(is.reduce((a,b)=>a+b)/is.length*CELL).toFixed(1),z:+(js.reduce((a,b)=>a+b)/js.length*CELL).toFixed(1),cells:list.length,wide,high:+high.toFixed(2),what:[...names].sort((a,b)=>b[1]-a[1]).slice(0,3).map(q=>q[0]).join(', ')})
+  }
+  return out.sort((a,b)=>b.cells-a.cells)
+}

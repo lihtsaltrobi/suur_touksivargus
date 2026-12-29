@@ -1,8 +1,9 @@
 // B2160: which trains call at a station and how one gets from one station to another by them, from the shared timetable
 // (transit.js). Stations are named by their label (rail-stops.js), as the lines name them. Pure, for station-window.js,
 // the departure board on the platform (stop-times.js) and tests.
-import {start,timetable,wait,arrivals} from './transit.js'
-import {isTrain} from './trainride-rules.js'
+import {start,timetable,wait,arrivals,point} from './transit.js'
+import {toLocal,nearAt,farAt} from './platform-rules.js'
+import {isTrain,trainSets} from './trainride-rules.js'
 
 export const trains=routes=>routes.filter(r=>isTrain(r.mode)&&r.names)
 // The next trains from a station, soonest first: [{r, i: the stop, at, leaves: server seconds, id, calls: where it goes on to}].
@@ -32,6 +33,17 @@ export function journey(routes,from,to,now,{change=60,patience=900}={}){
     }
   }
   return direct&&(!best||direct[0].comes<=best[1].comes+patience)?direct:best
+}
+// B2261: the trains of one platform by the side of it they stop at, for its board, which shows to each side the trains of the
+// track there: [those at its near edge, those at its far edge], each as trainsFrom() gives them. list: the platforms of the
+// station; deck: this one with its middle line (platform-rules.js). One with trains on one side only shows them to both.
+export function sidesOf(trains,list,deck){
+  const own=trains.filter(q=>list.length<2||platformAt(list,q.r,q.i).name===deck.id),near=[],far=[]
+  for(const q of own){
+    const at=point(q.r,q.r.stops[q.i]-trainSets[q.r.mode].length/2),[u,v]=toLocal(deck,at.x,at.z)
+    ;(v<(nearAt(deck,u)+farAt(deck,u))/2?near:far).push(q)
+  }
+  return near.length&&far.length?[near,far]:[own,own]
 }
 // The other platform of a halt: which of its platforms {x,z}, in metres, the train of a line stands at.
 export const platformAt=(list,r,i)=>list.reduce((m,s)=>Math.hypot(s.x-r.platforms[i][0],s.z-r.platforms[i][1])<Math.hypot(m.x-r.platforms[i][0],m.z-r.platforms[i][1])?s:m)

@@ -5,6 +5,7 @@
 // place on it ([line, ferry, u, v, turn] in the deck's own frame). Pure rules; ferry.js draws them and lets one aboard.
 import {routes} from './ferry-data.js'
 import {smooth,measured,along} from './ways.js'
+import {cityTime} from './clock.js'
 import {ferries as names} from './parody-names.js'
 
 export const company=names.company
@@ -163,12 +164,11 @@ export function departures(q,end,t,n=3){
   }
   return list.filter(d=>d.time>t).sort((a,b)=>a.time-b.time).slice(0,n)
 }
-// A moment in server seconds as Tallinn wall-clock HH:MM: the ferries keep real time, as the coaches do.
-const tallinn=new Intl.DateTimeFormat('et-EE',{timeZone:'Europe/Tallinn',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
-export const clock=s=>tallinn.format(new Date(s*1000))
+// A moment in server seconds on the city's clock (B2261), as everything that has a timetable.
+export {cityTime as clock}
 export function nextText(q,end,t){
   const d=departures(q,end,t,1)[0]
-  return 'Järgmine praam '+d.toward+' '+clock(d.time)
+  return 'Järgmine praam '+d.toward+' '+cityTime(d.time)
 }
 // The trip one paid for: the ferry and the moment it leaves.
 export const tripKey=s=>s.id+'@'+Math.round(s.departs)

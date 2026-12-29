@@ -4,7 +4,7 @@
 // the planes on the city clock's seconds, the day and night on the 45-minute city day), so the list never promises
 // what the player does not find there. Pure, so node tests can import it; the browser loads it once the game is in.
 import {places,inWorld} from './start-rules.js'
-import {cityEpoch,cityMinutes} from './clock.js'
+import {cityEpoch,cityMinutes,cityTime} from './clock.js'
 import {inverse} from './projection.js'
 import {concert,nextConcert,artist,roaming,nextRoam,roamer,spot as singerAt} from './concerts.js'
 import {lines,departures as sailings,harbours} from './ferry-rules.js'
@@ -16,7 +16,7 @@ import {sides} from './gang-rules.js'
 
 const place=id=>places.find(q=>q.id===id)
 const at=(id,o={})=>{const q=place(id);return {x:q.x,z:q.z,a:q.a,...o}}
-// Wall-clock HH:MM in Tallinn, as the ferry boards and the club's sign show it.
+// Wall-clock HH:MM in Tallinn, as the club's sign shows it (the ferries' times are the city's, B2261).
 const hhmm=new Intl.DateTimeFormat('et-EE',{timeZone:'Europe/Tallinn',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
 export const wall=s=>hhmm.format(new Date(s*1000))
 // How far ahead a thing still counts as happening now: a concert about to start, a singer about to turn up, a ferry
@@ -63,8 +63,8 @@ export function events(now,{season='',crowd={}}={}){
     if(d&&d.time-t<=soon.ferry&&(!sail||d.time<sail.d.time))sail={q,end,d}
   }
   if(sail){const {q,end,d}=sail
-    timed.push({key:'ferry:'+q.id.toLowerCase()+end,name:harbours[q.ends[end]].name+' sadam',what:'praam '+wall(d.time),
-      text:'Praam '+d.name+' väljub '+d.toward+' kell '+wall(d.time)+' · jalgsi €3',...spots.ferry[q.id][end]})}
+    timed.push({key:'ferry:'+q.id.toLowerCase()+end,name:harbours[q.ends[end]].name+' sadam',what:'praam '+cityTime(d.time),
+      text:'Praam '+d.name+' väljub '+d.toward+' kell '+cityTime(d.time)+' · jalgsi €3',...spots.ferry[q.id][end]})}
   // B1581: the next plane at Tallinn airport's ticket desk, on the city clock.
   const plane=flights(clock,1)[0]
   if(plane&&plane.roll-clock<=soon.flight)timed.push({key:'flight',name:'Tallinna lennujaam',what:'lend '+plane.off,

@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {lines,arrivals} from '../public/transit.js'
-import {operator,realTime} from '../public/coach-rules.js'
+import {operator} from '../public/coach-rules.js'
+import {cityTime} from '../public/clock.js'
 import {house,canopy,within,platform} from '../public/busstation-rules.js'
 import {hall,street,gates,furniture,spots,spotAt,doorAt,free,board,departures,fromTallinn,bayStop,toWorld} from '../public/busstation-hall-rules.js'
 import {shopOf,buy} from '../public/shop-rules.js'
@@ -18,7 +19,7 @@ test('B1407: the departures board lists the next real coaches out of Tallinn fro
   const last=list.at(-1).leaves
   for(const r of routes.filter(fromTallinn)){
     const next=arrivals(r,0,now,1)[0]
-    if(next.leaves<=last)assert.ok(list.some(d=>d.id===next.id&&d.time===realTime(next.leaves)),r.ref)
+    if(next.leaves<=last)assert.ok(list.some(d=>d.id===next.id&&d.time===cityTime(next.leaves)),r.ref)
   }
   // Tartu every half hour: two Kiirtigu rows 30 min apart; every row its made-up operator and bay.
   const kt=list.filter(d=>d.ref==='KT');assert.ok(kt.length>=2&&kt[1].leaves-kt[0].leaves===1800)

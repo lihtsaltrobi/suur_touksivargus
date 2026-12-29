@@ -133,7 +133,7 @@ function put(o,v){
   for(const b of parts(j)){b.rotation.x=v[i++];b.rotation.y=v[i++];b.rotation.z=v[i++]}
   j.body.position.y=v[i++];o.body.position.y=v[i++]
 }
-const starsAt=2.95
+const starsAt=2.95,still0={x:0,z:0}
 // B1052: without a snapshot track a figure chases the newest packet, 45 % of the gap per 60 Hz frame at any rate.
 const chaseRate=rateOf(.45)
 const online=new Set(),carrying=new Set(),looks=new Map(),style=[] // looks: id -> what they were made by
@@ -205,8 +205,13 @@ export function syncActors(dt){
     // B979: a bus rider stands in the same timetabled vehicle here, however late their snapshot is.
     const bus=q!==p&&q.bus&&q.room==='city'&&!q.ride&&!w.game&&town.transit.ride(q.bus)
     const up=bus&&q.stand&&cabin(bus.body) // B1362: standing in the aisle
-    if(up){const s=toWorld(up,bus.boxes,q.stand.x,q.stand.z);o.position.set(s.x,s.y+(q.stand.sit?.3:0),s.z);o.rotation.y=s.a+(q.stand.a||0)}
-    else if(bus){const s=((+q.id||0)%5-2)*1.4;o.position.set(bus.x-Math.sin(bus.a)*s,bus.y+(bus.k.floor??.35),bus.z-Math.cos(bus.a)*s);o.rotation.y=bus.a}
+    // B2261: between the snapshots they go on down the aisle, not from spot to spot.
+    if(up){
+      const c=o.aisle?.bus===q.bus?o.aisle:o.aisle={bus:q.bus,x:q.stand.x,z:q.stand.z},k=Math.hypot(q.stand.x-c.x,q.stand.z-c.z)>3?1:1-Math.exp(-dt*9)
+      c.x+=(q.stand.x-c.x)*k;c.z+=(q.stand.z-c.z)*k
+      const s=toWorld(up,bus.boxes,c.x,c.z);o.position.set(s.x,s.y+(q.stand.sit?.3:0),s.z);o.rotation.y=s.a+(q.stand.a||0)
+    }else o.aisle=null
+    if(bus&&!up){const s=((+q.id||0)%5-2)*1.4;o.position.set(bus.x-Math.sin(bus.a)*s,bus.y+(bus.k.floor??.35),bus.z-Math.cos(bus.a)*s);o.rotation.y=bus.a}
     // B2014: a mate in the aisle right between the camera and the player would fill the view.
     const between=!!up&&G.passenger&&Math.hypot(o.position.x-camera.position.x,o.position.z-camera.position.z)<Math.hypot(p.x-camera.position.x,p.z-camera.position.z)-.2
     if(between!==!!o.between)o.visible=!(o.between=between)
@@ -236,12 +241,15 @@ export function syncActors(dt){
     else if(o.body){
       // B1337: the legs go by the ground covered: the player's by the clock that also times their steps, another's
       // by how far their figure moved this frame.
-      if(q!==p){o.walk??={clock:G.elapsed,x:o.position.x,z:o.position.z};if(!o.match?.on)advance(o.walk,Math.hypot(o.position.x-o.walk.x,o.position.z-o.walk.z),dt,q.moving&&!q.ride);o.walk.x=o.position.x;o.walk.z=o.position.z}
+      // B2261: in a bus or a train all of it goes by the way in the cabin, where the seats stand still.
+      const cabinAt=q===p?G.inCabin:bus?o.aisle||still0:null,X=cabinAt?cabinAt.x:o.position.x,Z=cabinAt?cabinAt.z:o.position.z,A=cabinAt?q.stand?.a||0:o.rotation.y
+      if(!!cabinAt!==!!o.aboard){o.aboard=!!cabinAt;if(o.walk){o.walk.x=X;o.walk.z=Z}if(o.breath){o.breath.x=X;o.breath.z=Z}o.sway=undefined}
+      if(q!==p){o.walk??={clock:G.elapsed,x:X,z:Z};if(!o.match?.on)advance(o.walk,Math.hypot(X-o.walk.x,Z-o.walk.z),dt,q.moving&&!q.ride);o.walk.x=X;o.walk.z=Z}
       // B1291: each figure breathes harder after running hard on foot, by how fast it moved.
-      const br=o.breath??={phase:Math.random()*6.28,effort:0,x:o.position.x,z:o.position.z}
+      const br=o.breath??={phase:Math.random()*6.28,effort:0,x:X,z:Z}
       // B1100: the figure's own speed, smoothed, sets how far its legs swing.
-      if(dt>0){o.raw=Math.hypot(o.position.x-br.x,o.position.z-br.z)/dt;o.pace=(o.pace||0)+(Math.min(12,o.raw)-(o.pace||0))*(1-Math.exp(-dt*8))}
-      breathe(br,dt>0?Math.hypot(o.position.x-br.x,o.position.z-br.z)/dt:0,dt,!q.ride&&!q.seat&&!q.swimming);br.x=o.position.x;br.z=o.position.z
+      if(dt>0){o.raw=Math.hypot(X-br.x,Z-br.z)/dt;o.pace=(o.pace||0)+(Math.min(12,o.raw)-(o.pace||0))*(1-Math.exp(-dt*8))}
+      breathe(br,dt>0?Math.hypot(X-br.x,Z-br.z)/dt:0,dt,!q.ride&&!q.seat&&!q.swimming);br.x=X;br.z=Z
       // B1094: turning on the spot steps round on the feet; B1111: standing a while, a look round or a shift of weight.
       const still=!q.moving&&!q.ride&&!q.seat&&!q.swimming&&!q.bench&&!q.stand&&!q.act&&!o.act&&!o.pose&&!q.jump&&!falling
       const s=idle(o.idle??=fresh(o.rotation.y),o.rotation.y,dt,still)
@@ -265,7 +273,7 @@ export function syncActors(dt){
       }
       // B1288: the upper body sways on top of the pose (sway-rules.js): a run lean, a moment's stumble forward when
       // stopping short, a lean into turns. A pose below (a jump, a blow) sets its own.
-      const sw=sway(o.sway??={},o.position.x,o.position.z,o.rotation.y,dt,!q.ride&&!q.seat&&!q.swimming&&!q.bench&&!q.stand?.sit,!!q.moving),torso=o.body.userData.joints?.body
+      const sw=sway(o.sway??={},X,Z,A,dt,!q.ride&&!q.seat&&!q.swimming&&!q.bench&&!q.stand?.sit,!!q.moving),torso=o.body.userData.joints?.body
       if(torso&&(sw.lean||sw.roll)){torso.rotation.x-=sw.lean;torso.rotation.z+=sw.roll}
       if((!w.game||w.game.water)&&!q.ride&&q.swimming)swim(o.body,G.elapsed,q.moving,!w.game&&town.waterAt?.(q.x,q.z)!=null?0:-.95)
       else if(!q.ride){o.body.position.y=0;o.body.rotation.x=0}

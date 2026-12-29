@@ -6,6 +6,7 @@
 // (B1421) is a road carried over others on a viaduct and its ramps: the OSM ways running along it take its
 // height, and the ground and every road crossing under it keep their own. A ground line (B1424) raises the
 // ground to it, like a rail bed without the rails: the plateau at a bridge abutment the elevation model rounds off.
+// A bed line (B2261) is a railway track's smooth profile (server/rail-smooth.mjs): what all the others begin from beside the rails.
 // A yard line (B1813) lays the ground and the tracks beside a railway platform on its slope.
 
 // Side slopes of a cut or an embankment are 1:1 and reach at most 8 m out. Under a road the ground lies just
@@ -143,6 +144,7 @@ export function surface(grades,kind,x,z,base,drawn){
 const far=(g,x,z,r)=>!!g.box&&(x<g.box[0]-r||x>g.box[2]+r||z<g.box[1]-r||z>g.box[3]+r)
 export function shape(grades,x,z,base){
   for(const g of grades)if(g.kind==='patch')base=patched(g,x,z,base)
+  base=beds(grades,x,z,base,true);const rails=bedded
   let y=base,bank=-Infinity
   // B1467: a walk line also fills the ground up to it, so stairs over a hollow stand on a bank.
   for(const g of grades)if(g.kind==='rail'||g.kind==='ground'||g.walk){
@@ -162,7 +164,9 @@ export function shape(grades,x,z,base){
     // B958: across a smoothed profile's verge a ground line comes in too, eased from the profile's edge: the ramp of
     // a bridge beside it.
     const cut=p.h-sink*p.w+Math.max(0,p.d-half-edge(g))*(g.broad?1+(g.broad[3]-1)*(half-g.half)/g.broad[2]:slope),v=g.smooth?Math.min(1,Math.max(0,(p.d-half)/edge(g))):p.d>half+edge(g)?1:0,t=g.smooth&&v>0&&v<1&&bank>cut?Math.max(v,banked(grades,x,z,p.d)*Math.min(1,v*8)):v
-    y=Math.min(y,bank>cut?cut+(bank-cut)*t:cut)
+    // B2261: a smoothed road comes up (or down) to the rails it crosses, it does not dig them out.
+    const low=bank>cut?cut+(bank-cut)*t:cut
+    y=Math.min(y,g.smooth&&rails&&raised>low?low+(raised-low)*rails:low)
   }
   // B1777: and along a deck a car wide where the model or an embankment beside it stands over it: the grass lay on the
   // branch of a fork that comes down to the ground. A deck in the air is far over the ground and cuts nothing.
@@ -199,6 +203,18 @@ function lap(g,x,z,y,p){
   return y
 }
 
+// B2261: the ground along a railway track: the track's own smooth height, up or down, over its bed, eased out over `shy` metres to the
+// sides. Tracks side by side have one height where they are, so it does not matter which comes first. ground: not under a bridge.
+const shy=5
+let bedded=0 // how much of the last point asked for was a track's own bed, 0-1
+export function beds(grades,x,z,base,ground=false){
+  bedded=0
+  for(const g of grades)if(g.kind==='bed'&&!(ground&&g.over)&&!far(g,x,z,g.half+shy)){
+    const p=nearest(g.line,x,z);if(!p||p.d>g.half+shy)continue
+    const w=soft((g.half+shy-p.d)/shy);base+=(p.h-base)*w;if(w>bedded)bedded=w
+  }
+  return base
+}
 // B1813: the ground and the tracks beside a railway platform made even with it (platform-rules.js yard()): the line's own
 // height, up or down, over its width, eased out over 6 m to the sides and `blend` metres at its ends.
 const verge=6,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
@@ -225,6 +241,7 @@ export function patched(g,x,z,base){
 export function graded(grades,x,z,r=0){
   return grades.some(g=>{
     if(g.kind==='patch')return x>g.x-r&&z>g.z-r&&x<g.x+g.step*(g.cols-1)+r&&z<g.z+g.step*(g.rows-1)+r
+    if(g.kind==='bed')return !g.over&&!far(g,x,z,g.half+shy+r)&&nearest(g.line,x,z)?.d<g.half+shy+r
     const p=nearest(g.line,x,z);return p&&p.d<most(g)+edge(g)+fall+r
   })
 }

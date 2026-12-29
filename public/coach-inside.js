@@ -2,9 +2,9 @@
 // next stop on its screens, and its machine pours free coffee: walk to the counter half way along, look at it, E.
 import {G,onFrame,onPrompt,ask,testApi,w,p,town,stats,seldom} from './game.js'
 import {furnish,paintScreen,spout} from './coach-cabin.js'
-import {until,span,realTime} from './coach-rules.js'
+import {until} from './coach-rules.js'
 import {upcoming,at} from './busride-rules.js'
-import {daylightAt} from './clock.js'
+import {daylightAt,citySpan as span,cityTime} from './clock.js'
 import {dispose} from './art.js'
 import {give} from './snack.js'
 import {toast} from './hud.js'
@@ -16,7 +16,7 @@ const riding=()=>G.passenger?.kind===8&&!w.game?G.passenger:null
 function leave(){if(room){room.shell.visible=true;dispose(room.made.g);room=null}pouring=null}
 function tell(v){
   const now=town.transit.clock(),last=v.r.stops.length-1,s=until(v.r,v.dep,last,now),here=at(v)>=0
-  room.made.tell({next:v.r.names[here?at(v):upcoming(v)]||v.r.to,wait:here,end:v.r.to+' '+span(s),arrive:'kohal '+realTime(now+s),share:Math.round(v.d/v.r.length*200)/200,clock:realTime(now)})
+  room.made.tell({next:v.r.names[here?at(v):upcoming(v)]||v.r.to,wait:here,end:v.r.to+' '+span(s),arrive:'kohal '+cityTime(now+s),share:Math.round(v.d/v.r.length*200)/200,clock:cityTime(now)})
 }
 // After the cameras of the seat (505) and the aisle (506), which say whether you look from inside.
 onFrame(507,dt=>{

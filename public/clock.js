@@ -50,6 +50,15 @@ export const moonlit=minutes=>Math.abs(from(minutes,780))>=handover
 // the sun's light on it, 0 when full. It changes at noon.
 export const moonPhase=(now,epoch=cityEpoch)=>+((((Math.floor((now-epoch)/dayMs)%8+8)%8-3.5)*.4).toFixed(2))
 
+// B2261: rob: every timetable is told in the city's time, as the clock on the screen, never in the real one. s: server
+// seconds. The time of day then, and a while as "45 min", "2 h 05 min" or "3 p 4 h" (days).
+export const cityTime=s=>clockText(cityMinutes(s*1000))
+export const cityMin=s=>Math.max(0,Math.round(s*1000*1440/dayMs))
+export function citySpan(s){
+  const m=cityMin(s),h=Math.floor(m/60)
+  return h>=24?Math.floor(h/24)+' p '+h%24+' h':h?h+' h '+String(m%60).padStart(2,'0')+' min':m+' min'
+}
+
 export function clockText(minutes){
   const pair=n=>String(Math.floor(n)).padStart(2,'0')
   return pair(minutes/60)+':'+pair(minutes%60)

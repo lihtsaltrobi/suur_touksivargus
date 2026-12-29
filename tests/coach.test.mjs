@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {route,lines,point,pose,nearest,trip,timetable,start,running,arrivals,vehicleId,unpack} from '../public/transit.js'
-import {terminals,operators,until,duration,span,seatView,seat,operator} from '../public/coach-rules.js'
+import {terminals,operators,until,duration,seatView,seat,operator} from '../public/coach-rules.js'
 import {front as puhvet} from '../public/puhvet-rules.js'
 import {project} from '../public/projection.js'
 import {validBus} from '../server/state.mjs'
@@ -40,7 +40,7 @@ test('the coach leaves every half hour (B1392), takes about two and a half hours
   for(const r of [a,b]){
     assert.equal(r.headway,1800)
     const T=duration(r)
-    assert.ok(T>2.25*3600&&T<2.75*3600,span(T))
+    assert.ok(T>2.25*3600&&T<2.75*3600,T/3600+' h')
   }
   // Departures leave the bay on the hour and the half hour from both ends.
   assert.equal((start(a,7)+a.waits[0])%1800,0)
@@ -84,7 +84,6 @@ test('the window seat turns with the coach and the free look',()=>{
   const t=seatView({...v,a:Math.PI/2},.5)
   assert.ok(Math.abs(t.x-(100+seat.z))<1e-9&&Math.abs(t.z-(50-seat.x))<1e-9)
   assert.ok(Math.abs(t.yaw-(Math.PI/2+.5-.75))<1e-9)
-  assert.equal(span(125*60),'2 h 05 min');assert.equal(span(38*60),'38 min')
   assert.equal(unpack([1,2,3,4]).length,2)
 })
 // B1404: Rannakajakas, Tallinn–Pärnu along the E67, at the real roadside stops.
@@ -129,7 +128,7 @@ test('Rannakajakas leaves Tallinn every hour at a quarter to and Pärnu on the h
   for(const r of [a,b]){
     assert.equal(r.headway,3600)
     const T=duration(r)
-    assert.ok(T>1.75*3600&&T<2.25*3600,span(T))
+    assert.ok(T>1.75*3600&&T<2.25*3600,T/3600+' h')
   }
   assert.equal((start(a,7)+a.waits[0])%3600,2700)
   assert.equal((start(b,7)+b.waits[0])%3600,0)

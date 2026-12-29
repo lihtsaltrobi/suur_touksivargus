@@ -2,7 +2,8 @@
 // the city bus ride (busride.js); this adds the window seat view, the arrival time and the line on
 // the map. C switches between the seat and the view from outside.
 import {G,onFrame,onKey,onUi,onSetup,testApi,w,town,camera,seldom} from './game.js'
-import {seatView,until,span,duration,terminals,realTime,operator} from './coach-rules.js'
+import {seatView,until,duration,terminals,operator} from './coach-rules.js'
+import {citySpan as span,cityTime} from './clock.js'
 import './busride.js' // first: its bar is what the setup below adds to
 import {upcoming} from './busride-rules.js'
 import {point} from './transit.js'
@@ -28,8 +29,7 @@ onSetup(()=>{
   hud.append(extra,button)
   w.coach={map}
 })
-// Arrival at the chosen stop, else the next one: real time like the real trip. B1085: the countdown
-// first and the time marked as real, since the HUD clock beside it is the fast city clock.
+// Arrival at the chosen stop, else the next one: the countdown first, then the time on the city's clock (B2261).
 onUi(463,()=>{
   if(!extra)return
   const on=riding()
@@ -39,7 +39,7 @@ onUi(463,()=>{
   const dest=extra.parentNode.querySelectorAll('span')[1]
   if(dest&&!dest.hidden)dest.hidden=true
   const v=G.passenger,i=v.dest??v.r.stops.length-1,now=town.transit.clock(),s=until(v.r,v.dep,i,now)
-  const text=v.r.names[i].replace(' bussijaam','')+' '+span(s)+' · päris kell '+realTime(now+s)
+  const text=v.r.names[i].replace(' bussijaam','')+' '+span(s)+' · kell '+cityTime(now+s)
   if(extra.textContent!==text)extra.textContent=text
   const label='<kbd>C</kbd>'+(outside?'Istmelt':'Väljast')
   if(button.innerHTML!==label)button.innerHTML=label

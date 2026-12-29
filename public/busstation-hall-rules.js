@@ -5,7 +5,8 @@
 // Room frame: x along the platform wall (x = s - l/2, s along busstation-rules platform), -z out to the platforms.
 import {bays,front,platform,along} from './busstation-rules.js'
 import {arrivals} from './transit.js'
-import {operator,realTime,isCoach} from './coach-rules.js'
+import {operator,isCoach} from './coach-rules.js'
+import {cityTime} from './clock.js'
 
 export const hall={x0:-24,x1:26,z0:-6.5,z1:6.5,h:4.6}
 const mid=platform.l/2
@@ -65,13 +66,13 @@ export function free(x,z,r=.32){
   return !furniture.some(f=>Math.abs(x-f.x)<f.w/2+r&&Math.abs(z-f.z)<f.d/2+r)
 }
 // The departures board: the next coaches out of Tallinn from the shared timetable (the same one the coaches
-// drive by), soonest first, in Tallinn wall-clock time, with the made-up operator and its bay.
+// drive by), soonest first, on the city's clock (B2261), with the made-up operator and its bay.
 export const fromTallinn=r=>isCoach(r)&&r.names?.[0]==='Tallinna bussijaam'
 export function departures(routes,now,n=9){
   const out=[]
   for(const r of routes||[])if(fromTallinn(r))for(const a of arrivals(r,0,now,n)){
     const o=operator(r)
-    out.push({id:a.id,ref:r.ref,leaves:a.leaves,time:realTime(a.leaves),to:r.to,company:o.company,bay:o.bay,fare:r.fare||0,
+    out.push({id:a.id,ref:r.ref,leaves:a.leaves,time:cityTime(a.leaves),to:r.to,company:o.company,bay:o.bay,fare:r.fare||0,
       // A coach standing at its bay boards now; one due within ten minutes is coming.
       status:a.at<=now?'PARDALE':a.leaves-now<600?'VARSTI':''})
   }

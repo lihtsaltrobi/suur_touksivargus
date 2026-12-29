@@ -25,6 +25,7 @@ import {candidates,defaultTiles} from './rail-defaults.mjs'
 import {underRails,roadDefaults} from './road-defaults.mjs'
 import {platformTiles} from './platforms.mjs'
 import {smoothTiles} from './road-smooth.mjs'
+import {railBeds,unpack as unpackRails} from './rail-smooth.mjs'
 import {bridgeLevels} from './bridge-levels.mjs'
 import {farStreets,latest} from './far-streets.mjs'
 import {newRuns,offTracks} from './driven-lines.mjs' // B2139
@@ -227,13 +228,15 @@ const bridgesAt=roadDefaults({ways:deckWays,rails:tracksAt,grid:(i,j)=>data('ter
 // The grade lines of a tile before the smoothed road profiles (tools/smooth-roads.mjs fits those around them).
 export const gradedAt=async(i,j)=>[...grades.get(i+','+j)||[],...await defaultsAt(i,j),...await bridgesAt(i,j),...patkuliGrades(i,j),...vabaduseGrades(i,j),...viruGrades(i,j)]
 // B1813: the railway platforms and the even ground and tracks beside them (server/platforms.mjs).
-const platformsAt=platformTiles({grid:(i,j)=>data('terrain',i,j).catch(()=>null),rails:tracksAt,ways:archiveWays,graded:gradedAt,
+const platformsAt=platformTiles({grid:(i,j)=>data('terrain',i,j).catch(()=>null),rails:tracksAt,ways:archiveWays,graded:async(i,j)=>[...railBed.get(i+','+j)||[],...await gradedAt(i,j)],
   blocks:async(i,j)=>{const entry=archived(i,j);return [...entry?(await cityTile(...entry)).blocks||[]:[],...stationBlocks[i+','+j]||[]]},mapped:name=>stationData.stations[name]})
 // B1505: smooth profiles along the out-of-town car roads the elevation model lays in steps, worked out once
 // (tools/smooth-roads.mjs), so a tile only looks them up.
 const smoothed=smoothTiles(JSON.parse(gunzipSync(readFileSync(new URL('./road-smooth.json.gz',import.meta.url)))))
+// B2261: the smooth profile of every railway track, worked out once (tools/smooth-rails.mjs).
+const railBed=railBeds(unpackRails(JSON.parse(gunzipSync(readFileSync(new URL('./rail-smooth.json.gz',import.meta.url))))))
 // All the measured lines of a tile, as it goes out.
-const linesAt=async(i,j)=>[...await gradedAt(i,j),...smoothed.get(i+','+j)||[],...(await platformsAt(i,j)).yards]
+const linesAt=async(i,j)=>[...railBed.get(i+','+j)||[],...await gradedAt(i,j),...smoothed.get(i+','+j)||[],...(await platformsAt(i,j)).yards]
 // B1890: the heights of the bridges one tile alone gets wrong (server/bridge-levels.mjs).
 // B1906: with the paths as wide as the page draws them (cycle()): a ramp made for 2 m lay half as wide as its cycle path.
 const drawnWays=async(i,j)=>{const ways=await archiveWays(i,j);cycle(ways.filter(w=>w.width<=3));return ways}

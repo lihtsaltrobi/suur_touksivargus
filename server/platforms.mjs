@@ -2,7 +2,7 @@
 // them. Worked out from the elevation model and the measured track beds once, when a tile near one is first asked for.
 import {stops,second} from '../public/rail-stops.js'
 import {halt} from '../public/smuggle-rules.js'
-import {prepare,surface} from '../public/grades.js'
+import {prepare,surface,beds as laid} from '../public/grades.js'
 import {doors,world as houseWorld} from '../public/tartu-jaam-rules.js'
 import {gridHeight} from './rail-defaults.mjs'
 import {reach,plan,fit,yard,planeIn,baltiDecks,platforms,toWorld,toLocal,jaam,RAMP,DEEP} from '../public/platform-rules.js'
@@ -30,7 +30,7 @@ export function platformTiles({grid,rails,ways,blocks,graded,mapped}){
     for(const [u,x,z] of points){
       const k=key(x,z),[i,j]=k.split(',').map(Number)
       if(!known.has(k)){const g=await grid(i,j);if(!g)throw Error('no ground');known.set(k,{g,lines:prepare(await graded(i,j),0)})}
-      const {g,lines}=known.get(k),base=gridHeight(g,i*size,j*size,x,z)
+      const {g,lines}=known.get(k),base=laid(lines,x,z,gridHeight(g,i*size,j*size,x,z)) // B2261
       out.push([u,surface(lines,'rail',x,z,base)??base])
     }
     return out

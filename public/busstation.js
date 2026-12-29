@@ -13,7 +13,8 @@ import {gates} from './busstation-hall-rules.js'
 import {post,slab,setExtras,toWorld} from './props-rules.js'
 import {seat,setBenches} from './bench-rules.js'
 import {departuresAt} from './transit.js'
-import {realTime,operator,isCoach} from './coach-rules.js'
+import {operator,isCoach} from './coach-rules.js'
+import {cityTime} from './clock.js'
 import {clearings,solid} from './city.js'
 import {onFrame,onUi,testApi,p,town,outside,seldom} from './game.js'
 
@@ -176,7 +177,7 @@ function bench(g,x,z,a,y,extras,seats){
   extras.push(slab(x,z,1.9,.5,y+.5,a));seats.push(seat(x,z,a,0,.02,y+.49,1.9,Math.PI))
 }
 // The departures board by the door on the platform: the coaches (B1406: six lines from bays 4–9) from the
-// timetable they really keep, in wall-clock time, and the bay.
+// timetable they really keep, on the city's clock, and the bay.
 const rows=6
 let screen=null
 const boardCanvas=document.createElement('canvas');boardCanvas.width=640;boardCanvas.height=360
@@ -186,7 +187,7 @@ function departures(){
   if(!r||!town.transit.clock)return []
   const now=town.transit.clock()
   return departuresAt(r.filter(isCoach),b.x+b.dx*8,b.z+b.dz*8,now,rows,60).map(d=>({
-    time:realTime(d.leaves),to:d.to.toUpperCase(),bay:operator(d).bay,line:operator(d).company}))
+    time:cityTime(d.leaves),to:d.to.toUpperCase(),bay:operator(d).bay,line:operator(d).company}))
 }
 function drawBoard(list){
   const c=boardCanvas.getContext('2d'),W=boardCanvas.width

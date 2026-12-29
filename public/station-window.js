@@ -5,7 +5,7 @@ import {windowFrame,heading,note,entry,action,actions} from './window-ui.js'
 import {stops,second} from './rail-stops.js'
 import {trainsFrom,journey,trains,platformAt} from './station-rules.js'
 import {fare,between} from './train-fare-rules.js'
-import {realTime,span} from './coach-rules.js'
+import {cityTime,citySpan as span} from './clock.js'
 
 // The lines that have a tab, by a train of theirs: its number and where it ends.
 const own=[['T5','Turba','Turba suund'],['L1','Aegviidu','Aegviidu suund'],['T3','Viljandi','Viljandi suund']]
@@ -23,7 +23,7 @@ export function stationWindow(from,{now,routes,travel,go,standing}){
   const lines=own.map(([ref,to,name])=>[ref,trains(routes).find(r=>r.ref===ref&&r.to===to),name]).filter(q=>q[1])
   const ticket=label=>{
     const dest=stops.find(s=>s.label===label),way=journey(routes,from.label,label,now())
-    const help=!way?'':'Päris rongiga: '+way.map((q,n)=>q.r.ref+(n?' jaamast '+q.r.names[q.i]:'')+' kell '+realTime(q.leaves)).join(', siis ')+', kohal kell '+realTime(way.at(-1).comes)+'.'
+    const help=!way?'':'Päris rongiga: '+way.map((q,n)=>q.r.ref+(n?' jaamast '+q.r.names[q.i]:'')+' kell '+cityTime(q.leaves)).join(', siis ')+', kohal kell '+cityTime(way.at(-1).comes)+'.'
     return entry(label,'€'+fare(between(from,dest)),()=>{d.win.shut();travel(dest)},{help})
   }
   const near=()=>{
@@ -32,7 +32,7 @@ export function stationWindow(from,{now,routes,travel,go,standing}){
       heading('Järgmised rongid'),
       ...list.map(q=>{
         const where=side(from,q.r,q.i)
-        return entry(q.r.ref+' → '+q.r.to,(q.at<=t?'uksed lahti':span(q.at-t))+' · '+realTime(q.leaves),()=>{d.win.shut();go(q.r,q.i,q)},{help:(where?'Väljub '+where+'. ':'')+'Peatub: '+q.calls.join(', ')})
+        return entry(q.r.ref+' → '+q.r.to,(q.at<=t?'uksed lahti':span(q.at-t))+' · '+cityTime(q.leaves),()=>{d.win.shut();go(q.r,q.i,q)},{help:(where?'Väljub '+where+'. ':'')+'Peatub: '+q.calls.join(', ')})
       }),
       note(list.length?'Rongi rida viib õigele perroonile. Kohe kohale saad piletiga teistelt lehtedelt.':'Siit ei lähe praegu ühtegi rongi. Kohe kohale saad piletiga teistelt lehtedelt.')]
   }

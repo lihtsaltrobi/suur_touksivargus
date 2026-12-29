@@ -3,7 +3,7 @@ import {clamp,smoothstep,shade} from './plain-math.js'
 import {bankSections,bankMesh,BANK} from './snow-bank-rules.js'
 import {junctionSteps,around} from './junctions.js'
 import {fillet,gaps as cornersOf} from './corner-rules.js'
-import {surface,byRoad,shape,graded,carrier,abutment,common,decks,nearest,walks,deckAlong,yards} from './grades.js'
+import {surface,byRoad,shape,graded,carrier,abutment,common,decks,nearest,walks,deckAlong,yards,beds} from './grades.js'
 import {deckHeight} from './platform-rules.js'
 import {look,pattern} from './road-surface.js'
 import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bicycle,red,grey,white} from './cycle-ways-rules.js'
@@ -92,8 +92,8 @@ export function laidAt(tile,x,z){
 export const road=(tile,x,z)=>tile.grid&&tile.grades?.length?surface(tile.grades,'road',x,z,model(tile,x,z),terrain(tile,x,z)):null
 export const railHeight=(tile,x,z)=>{
   if(!tile.grid||!tile.grades?.length)return null
-  const h=surface(tile.grades,'rail',x,z,model(tile,x,z))
-  return h===null?null:yards(tile.grades,x,z,h) // B1813: even beside a platform
+  const bare=model(tile,x,z),base=beds(tile.grades,x,z,bare),h=surface(tile.grades,'rail',x,z,base) // B2261: its smooth profile, where no bridge has a height of its own
+  return h===null&&base===bare?null:yards(tile.grades,x,z,h??base) // B1813: even beside a platform
 }
 // The elevation model alone.
 function model(tile,x,z){

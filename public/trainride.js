@@ -8,11 +8,11 @@ import {cabin,toWorld,freeSeat} from './buswalk-rules.js'
 import {seatIn,standing,up,sit} from './buswalk.js'
 import {board,names} from './busride.js'
 import {at,upcoming} from './busride-rules.js'
-import {until,realTime,span} from './coach-rules.js'
+import {until} from './coach-rules.js'
 import {inside,slide,screen,lights} from './trainride-art.js'
 import {dispose} from './art.js'
 import {running,trip,start,point} from './transit.js'
-import {daylightAt} from './clock.js'
+import {daylightAt,cityTime,citySpan as span} from './clock.js'
 import {toast} from './hud.js'
 import {G,onKey,onFrame,onPrompt,onUi,onSetup,ask,testApi,p,w,net,town,camera,ui,seldom,afar} from './game.js'
 import {clear,cleared} from './train-fare-rules.js'
@@ -205,8 +205,8 @@ onFrame(230,dt=>{
   if(room)slide(room.g,doors,side,n=>stop<0||opens(v.r,stop,room.i*2+n))
   if(display){
     const all=names(v),i=upcoming(v),dest=v.dest??v.r.stops.length-1,now=town.transit.clock()
-    display.draw('Vikerrong '+v.r.ref+' → '+v.r.to+' · '+all[dest]+' '+realTime(now+until(v.r,v.dep,dest,now)),
-      (stop>=0?'':'Järgmine: ')+(all[i]||v.r.to),realTime(now+until(v.r,v.dep,i,now)),kmh(v.speed)+'  ·  '+degrees(temperature(today.season,G.minutes)))
+    display.draw('Vikerrong '+v.r.ref+' → '+v.r.to+' · '+all[dest]+' '+cityTime(now+until(v.r,v.dep,dest,now)),
+      (stop>=0?'':'Järgmine: ')+(all[i]||v.r.to),cityTime(now+until(v.r,v.dep,i,now)),kmh(v.speed)+'  ·  '+degrees(temperature(today.season,G.minutes)))
   }
 })
 // After view.js (500): the camera in your seat, turned with the free look.
@@ -246,7 +246,7 @@ onUi(464,()=>{
   const dest=extra.parentNode.querySelectorAll('span')[1]
   if(dest&&!dest.hidden)dest.hidden=true
   const i=v.dest??v.r.stops.length-1,now=town.transit.clock(),s=until(v.r,v.dep,i,now)
-  const text=names(v)[i]+' '+span(s)+' · kell '+realTime(now+s)+(at(v)===v.dest?' · E väljub':'')
+  const text=names(v)[i]+' '+span(s)+' · kell '+cityTime(now+s)+(at(v)===v.dest?' · E väljub':'')
   if(extra.textContent!==text)extra.textContent=text
   const label='<kbd>C</kbd>'+(standing()?'Istu':'Tõuse')
   if(button.innerHTML!==label)button.innerHTML=label

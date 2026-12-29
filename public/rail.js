@@ -4,7 +4,7 @@ import {replaced as tartuJaam} from './tartu-jaam-rules.js'
 
 export {stops,second,nearby} from './rail-stops.js'
 import {stops,second} from './rail-stops.js'
-import {topAt,nearAt,farAt,shelterAt,DEEP} from './platform-rules.js'
+import {topAt,nearAt,farAt,shelterAt,toWorld,DEEP} from './platform-rules.js'
 import {platforms} from './platform-art.js'
 
 // B1813: v, how far towards the track one stands where the platform is a narrow island (rail-stops.js).
@@ -59,10 +59,15 @@ function station(t,g,{x,z,a,label},deck,solid){
   sign(shelter,label,0,2.92,-.2,4.6,.62,'#172233','#fff').rotation.y=Math.PI
   sign(shelter,label,0,2.92,2.1,4.6,.62,'#172233','#fff')
   const c=Math.cos(a),s=Math.sin(a)
-  if(wide)t.solids.push(solid(x+sx*c+(1.85+by)*s,z-sx*s+(1.85+by)*c,6.2,.3,y+2.6,a))
+  // B2260: whatever stands on the platform stops who walks into it: the shelter's back, its two glass sides and its bench, the boards' posts.
+  const stands=(u,v,w,d,top)=>{const [X,Z]=toWorld({x,z,a},u,v);t.solids.push(solid(X,Z,w,d,top,a))}
+  if(wide){
+    stands(sx,1.85+by,6.2,.3,y+2.6);stands(sx,1.5+by,4.6,.5,y+.52)
+    for(const d of [-1,1])stands(sx+d*3.05,1+by,.12,1.7,y+2.5)
+  }
   for(const u of [deck.u0+1,deck.u1-1]){
     const v=1.6+back(u)
-    box(g,frame,u,1.3+up(u),v,.12,2.6,.12)
+    box(g,frame,u,1.3+up(u),v,.12,2.6,.12);stands(u,v,.12,.12,topAt(deck,u)+2.6)
     sign(g,label,u,2.9+up(u),v,2.8,.6,'#172233','#fff',true).name='station-board'
   }
   const house=second.some(s=>s.name===deck.id)?null:t.station?.house // B1875: the name is on it by the first platform
