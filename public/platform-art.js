@@ -3,6 +3,7 @@
 // back with handrails. Its solids block the edge for whoever walks beside it; on top one stands at the plane's height.
 import {T,painted} from './art.js'
 import {late,finish} from './build-steps.js'
+import {normalsOf} from './vertex-normals-rules.js'
 import {topAt,groundAt,nearAt,farAt,rampAt,stairAt,toWorld,STAIR} from './platform-rules.js'
 
 const C={slab:0xaeaaa2,joint:0x9d9990,coping:0xd7d3c9,line:0xffbd22,rib:0xefe3b4,groove:0xb9ad84,wall:0x8f8c85,rail:0x59636d}
@@ -74,7 +75,8 @@ function* layingPlatforms(decks,ox,oy,oz){
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(at,3));geo.setAttribute('color',new T.Float32BufferAttribute(tint,3))
   if(late())yield
-  geo.computeVertexNormals();geo.computeBoundingSphere()
+  geo.setAttribute('normal',new T.BufferAttribute(yield* normalsOf(geo.attributes.position.array),3));if(late())yield
+  geo.computeBoundingSphere()
   const mesh=new T.Mesh(geo,painted);mesh.name='raudteeperroon';mesh.castShadow=mesh.receiveShadow=true;mesh.userData.tileGeometry=true
   return mesh
 }

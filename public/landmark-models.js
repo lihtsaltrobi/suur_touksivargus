@@ -109,4 +109,5 @@ export function* landmarkModel(t,e){
   }
   yield
   const {solids,lids}=wallsOf(e,e.shape,y0,at0);t.solids.push(...solids);(t.lids??=[]).push(...lids)
+  if(late())yield
 }

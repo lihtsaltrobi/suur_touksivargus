@@ -1,5 +1,6 @@
 import {group,box,orb,cyl,sign} from './art.js'
 import {owns} from './venues.js'
+import {late} from './build-steps.js'
 // B848: Seapraad hapukapsaga, the crew's running joke, built after their photo: a matte black
 // plate, a crackling pork belly block on sauerkraut, five baby potatoes, an orange sauce pool and dill.
 export const dish={name:'Seapraad hapukapsaga',price:9,heal:35}
@@ -59,7 +60,7 @@ export function plate(parent,s=1,x=0,y=0,z=0,a=0){
 }
 
 // The Vabaduse väljak statue, drawn by the tile it stands in.
-export function monument(t,solid){
+export function* monument(t,solid){ // B1982: in steps
   const {x,z,a,r,h}=statue
   if(!owns(t.x,t.z,x,z))return
   t.keep.push([x,z,r+2.5])
@@ -70,9 +71,11 @@ export function monument(t,solid){
   cyl(g,0x77746d,0,h+.25,0,1.6,.5,1.6)
   plate(g,r*1.9,0,h+.55,0,0).rotation.x=.16
   for(const d of [-1,1]){
+    if(late())yield
     const s=sign(g,'SEAPRAAD HAPUKAPSAGA',0,.55,d*(r+.42),3.2,.42,'#2a2622','#ffd88a')
     if(d<0)s.rotation.y=Math.PI
   }
+  if(late())yield
   sign(g,'Legendaarne roog · €'+dish.price,0,h+2.6,0,4.6,.62,'#202838','#ffd88a',true)
   t.solids.push(solid(x,z,r*1.7,r*1.7,h+.5,a))
 }

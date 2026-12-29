@@ -12,6 +12,7 @@ import {counter} from './furniture-set.js'
 import {ritaHouse,ritaRoom} from './rita-art.js'
 import {puhvetHouse,puhvetRoom} from './puhvet-art.js'
 import {raeapteekFront,raeapteekRoom} from './raeapteek-art.js'
+import {late} from './build-steps.js'
 
 // B1473: Raeapteek has only its front on the old-town house and a room of its own.
 const houses={rita:[ritaHouse,ritaRoom],puhvet:[puhvetHouse,puhvetRoom],raeapteek:[raeapteekFront,raeapteekRoom]}
@@ -66,6 +67,7 @@ export function* storefronts(t,solid,inside){
     // A mapped building at the address gets the front on its nearest outer wall.
     const door=s.hung?{x:s.x,z:s.z,a:s.a}:s.stand?null:frontageFor(s,t.solids.filter(b=>b.line),inside)
     let {x,z,a}=door||{x:s.x,z:s.z,a:s.a}
+    if(late())yield
     const y=t.height(x,z),g=group(t.g,x,y,z,a)
     g.name=s.name
     t.keep.push([x,z,4])
@@ -82,6 +84,7 @@ export function* storefronts(t,solid,inside){
       t.solids.push(solid(x+v*sin,z+v*cos,wide,deep,y+h+.2,a))
       top=h+.2
     }
+    if(late())yield
     if(s.id==='part'){
       // The kiosk serves through a hatch: counter, hatch window, menu board, no door.
       box(g,s.wall,0,1.4,-1.08,3.4,2.8,.12);box(g,0x9fd3e6,0,1.55,-1.02,2.2,.9,.04)
@@ -90,6 +93,7 @@ export function* storefronts(t,solid,inside){
       awning(g,s,3.4,2.05)
       for(const x of [-2.4,2.4]){cyl(g,0x6b4a2c,x,.38,.3,.7,.04,.7);cyl(g,0x6b4a2c,x,.2,.3,.08,.38,.08);cyl(g,s.stripes[0],x,1.4,.3,.05,2,.05);orb(g,s.stripes[1],x,2.35,.3,1.4,.35,1.4)}
     }else if(!s.stand)front(g,s)
+    if(late())yield
     mark(g,s,top)
     fronts[s.id]={x,y,z,a,building:!!door}
   }

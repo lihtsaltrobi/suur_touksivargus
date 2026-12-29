@@ -7,6 +7,7 @@ import {moving} from './freeze.js'
 import {folk,isDown} from './folk.js'
 import {straight,distanceText} from './distance-rules.js'
 import {goods,begin,pick,pay,deliver,missing,total,cost,listText,shop,shelves,spotAt,till,tillSpot,fridge} from './errand-rules.js'
+import {late} from './build-steps.js'
 
 // B861: the grocery shop by Kupee street, the office fridge with its shopping list
 // and the errand between them. The rules are in errand-rules.js.
@@ -27,7 +28,8 @@ const looks={
 
 let cashier=null
 // Drawn by the tile it stands in. The front is open so the camera has room.
-export function grocery(t,solid){
+// B1982: a shelf and a sign a step: built in one go it held a console for 18 ms.
+export function* grocery(t,solid){
   const {x,z,a,w,d}=shop
   if(!owns(t.x,t.z,x,z))return
   // The floor lies just above the highest ground below it, and players stand on it.
@@ -44,6 +46,7 @@ export function grocery(t,solid){
   box(g,green,0,3.3,-d/2-.75,w+.8,.7,.16)
   sign(g,'TOIDUPOOD 62',0,3.32,-d/2-.85,5.6,.6,'#1f8a5b','#ffffff').rotation.y=Math.PI
   for(const s of shelves){
+    if(late())yield
     const r=group(g,s.x,0,s.z,s.a)
     box(r,0x8a6a48,0,.5,.1,1.9,1,.8);box(r,0x6f5336,0,1.55,.42,1.9,1.1,.12);box(r,0x8a6a48,0,1.62,.2,1.9,.06,.5)
     for(let i=0;i<4;i++)looks[s.k](group(r,-.66+i*.44,1,-.08))
@@ -51,16 +54,20 @@ export function grocery(t,solid){
     sign(r,goods[s.k].name+' · €'+goods[s.k].price,0,2.4,.34,1.8,.34,'#ffffff','#14543a').rotation.y=Math.PI
     const q=place.world(s.x+.1*Math.sin(s.a),s.z+.1*Math.cos(s.a));t.solids.push(solid(q.x,q.z,1.9,.8,y+1.7,a+s.a))
   }
+  if(late())yield
   block(till.x,till.z,2.4,.8,1.05,0x3d4a5c)
   box(g,0x202838,till.x+.6,1.25,till.z,.5,.4,.4);sign(g,'KASSA',till.x,.62,till.z-.41,1.2,.36,'#ffce36','#202838').rotation.y=Math.PI
   // B862: the baking stand, flour sacks and eggs; pantry.js sells from it.
   block(stand.x,stand.z,2.2,.8,.95,0xc98a4a)
   for(let i=0;i<3;i++)box(g,0xf4efe4,stand.x-.7+i*.35,1.12,stand.z+.1,.28,.36,.2)
   for(let i=0;i<2;i++)box(g,0xd9b98a,stand.x+.45+i*.32,1.01,stand.z,.26,.12,.18)
+  if(late())yield
   sign(g,'KÜPSETAMINE',stand.x,.55,stand.z-.41,1.6,.32,'#ffffff','#8a4f1f').rotation.y=Math.PI
+  if(late())yield
   // B1920: weapons work in this shop, it is open to the street; nobody takes the money while she is down.
   cashier=moving(pedestrian(g,2,{model:1,skin:1,hair:3,hairColor:2}));cashier.position.set(till.x,.06,till.z+.85)
   folk(cashier,{name:'Kassapidaja',role:true,off:[0,0]})
+  if(late())yield
   const board=group(g,-5.4,0,-d/2-1.6,.25);box(board,0x202838,0,.6,0,.8,1.2,.06);sign(board,'VÄRSKE PIIM',0,.75,-.04,.7,.2,'#202838','#ffe9c4').rotation.y=Math.PI
 }
 

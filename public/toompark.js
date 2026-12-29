@@ -54,9 +54,10 @@ function grit(){
   return t
 }
 // Built once and shared by every tile; a tile disposes only its own geometry. (A node test has no canvas.)
-function materials(){
+function* materials(){
   const paint=typeof document!=='undefined'
   stone??=varied(snowy(new T.MeshStandardMaterial({map:paint?limestone():null,vertexColors:true,roughness:.95}),'roof'),'stone') // B1237: no repeat of its courses
+  if(late())yield
   gravel??=varied(new T.MeshStandardMaterial({map:paint?grit():null,vertexColors:true,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),'gravel')
 }
 // Sand and gravel in summer; in winter trodden snow, greyer than the fresh snow on the grass.
@@ -186,7 +187,7 @@ floors.push(function*(t){ // B1982: the wall, the paths, the furniture and the t
   const box=square(t)
   if(!touches(box))return
   for(const k of keepList)if(owns(t,k[0],k[1]))t.keep.push(k)
-  materials()
+  yield* materials()
   const ground=(x,z)=>t.height(x,z)
   if(late())yield
   const wall=buildWall(t,ground);if(late())yield

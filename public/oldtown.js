@@ -239,9 +239,11 @@ export function oldTown(kits=null){
         const geo=new T.BufferGeometry();geo.setIndex(indexed(part.index))
         geo.setAttribute('position',floats(part.xyz,3))
         geo.setAttribute('color',floats(part.tone,3))
+        if(late())yield
         if(!k)geo.setAttribute('room',floats(part.room,1))
         if(!k)geo.setAttribute('grime',floats(part.dirt,2))
         if(!k)geo.setAttribute('wearAt',floats(part.wear,3)) // B1234
+        if(late())yield
         geo.setAttribute('variety',floats(part.seed,1))
         geo.setAttribute('uv',floats(part.uv,2))
         for(const l of Object.values(part))l.clear() // B1837: in the geometry now, and a house's roofAt would keep them

@@ -40,12 +40,13 @@ export const open=(a,b,y)=>y===level&&Math.min(a[0],b[0])>6.9&&Math.abs(a[1])<18
 
 export function* shell(g,{top,floors}){
   const solid=skin(),glass=skin(),last=floors.at(-1)
-  const edge=(line,list,from,to,a,i)=>{
+  const edge=function*(line,list,from,to,a,i){ // B1982: a storey at a time: the ten of one long side in one go held a console for 72 ms
     const b=line[(i+1)%line.length],len=Math.hypot(b[0]-a[0],b[1]-a[1])
     if(len<.05)return
     const nu=(b[1]-a[1])/len,nv=(a[0]-b[0])/len // outward: the outline runs with the house on its left
     const face=(s,y,h,color,out=0)=>s.quad([a[0]+nu*out,y,a[1]+nv*out],[b[0]+nu*out,y,b[1]+nv*out],[b[0]+nu*out,y+h,b[1]+nv*out],[a[0]+nu*out,y+h,a[1]+nv*out],color)
     for(const y of list){
+      if(late())yield
       const n=pick(i,Math.round(y*10))
       face(solid,y-.45,1.15,green[n%3])
       if(!open(a,b,y))face(glass,y+.7,pitch-1.15,n%11===0?blind[(n>>>4)%3]:pane[(n>>>4)%6])
@@ -55,7 +56,7 @@ export function* shell(g,{top,floors}){
     const du=(b[0]-a[0])/len*.045,dv=(b[1]-a[1])/len*.05,o=.24,q=(side,out,y)=>[a[0]+du*side+nu*out,y,a[1]+dv*side+nv*out]
     for(const [s1,o1,s2,o2] of [[-1,o,1,o],[-1,0,-1,o],[1,o,1,0]])solid.quad(q(s1,o1,from),q(s2,o2,from),q(s2,o2,to),q(s1,o1,to),0xffffff)
   }
-  const wall=function*(line,list,from,to){for(const [i,a] of line.entries()){if(late())yield;edge(line,list,from,to,a,i)}}
+  const wall=function*(line,list,from,to){for(const [i,a] of line.entries()){if(late())yield;yield* edge(line,list,from,to,a,i)}}
   const upper=crown()
   yield* wall(outline(),floors.slice(0,-1),under,last)
   yield* wall(upper,[last],last,top)

@@ -7,6 +7,7 @@
 // photographs. It shines from within after dark, by the city's lamps' clock (litLevel), with no light of its own.
 import {T,group,box,sign,litLevel} from './art.js'
 import {owns} from './venues.js'
+import {late} from './build-steps.js'
 
 export const column={name:'Vabadussõja võidusammas',x:501.95,z:488.5,a:1.297,height:23.6}
 // Metres above the terrace: the base, the shaft (wide, deep, top) and the cross: its middle, how far its arms reach up and
@@ -69,7 +70,7 @@ export function cross(){
 }
 
 // Drawn by the tile it stands in.
-export function victory(t,solid){
+export function* victory(t,solid){ // B1982: in steps
   const {x,z,a}=column
   if(!owns(t.x,t.z,x,z))return
   t.keep.push([x,z,13])
@@ -79,15 +80,20 @@ export function victory(t,solid){
   const {base,shaft,cross:X,wall}=parts
   box(g,0x7f8385,0,base.top/2-.4,0,base.w,base.top+.8,base.d);t.solids.push(solid(x,z,base.w,base.d,y+base.top,a))
   t.solids.push(solid(x,z,shaft.w,shaft.d,y+column.height,a))
+  if(late())yield
   const glass=glowing(panes());glass.map.wrapS=glass.map.wrapT=T.RepeatWrapping
+  if(late())yield
   put(blocks([[0,(shaft.top+base.top)/2,0,shaft.w,shaft.top-base.top,shaft.d]],1/3,1/4.1),glass)
   put(blocks(cross(),1/3,1/4.1),glass)
   const disc=new T.CylinderGeometry(1.12,1.12,X.deep*.96,32,1,true).rotateX(Math.PI/2);put(disc,glass,0,X.centre)
+  if(late())yield
   const face=glowing(medal());for(const side of [1,-1])put(new T.CircleGeometry(1.12,32),face,0,X.centre,side*X.deep*.48).rotation.y=side<0?Math.PI:0
+  if(late())yield
   // The dark granite wall that holds the foot of Harjumägi, with the words on it south of the column.
   const {back,length,top}=wall
   box(g,0x3d4044,0,(top-1.6)/2,-back,length,top+1.6,.7);box(g,0x55595d,0,top+.05,-back,length+.3,.14,.95)
   sign(g,'EESTI VABADUSSÕDA',-6.1,3.32,.37-back,6.4,.7,'#00000000','#f1f3f2')
+  if(late())yield
   sign(g,'1918–1920',-6.1,2.6,.37-back,3.6,.7,'#00000000','#f1f3f2')
   t.solids.push(solid(x-Math.sin(a)*back,z-Math.cos(a)*back,length,.7,y+top+.1,a))
 }

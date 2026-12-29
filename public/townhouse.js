@@ -186,11 +186,13 @@ export function* townhouse(t,e){ // B1982: in steps
         const r=1+Math.floor(own(a[0]+c[0]+y0*.37,a[1]+c[1])*900)
         const plainLook=kind==='attic'?{...look,wall:b.atticColour,material:'plaster'}:kind==='ground'&&b.groundWall?{...look,wall:b.groundWall,material:look.material==='ribbon'?'plaster':look.material}:look
         const plain=wallMaterial(plainLook,'plain',y1-y0),upper=kind==='window'&&(b.arch||b.upper)?{...plainLook,window:b.upper||b.window,round:!!b.arch}:plainLook
+        if(late())yield // a new look is a painted sheet of its own
         if(s0>0)strip(plain,a,c,0,s0,y0,y1,0,s0/look.bay/4)
         if(s1<len||!bays)strip(plain,a,c,bays?s1:0,len,y0,y1,0,(len-(bays?s1:0))/look.bay/4)
         if(!bays)continue
         const k=kind==='ground'?(shop?'shop':'window'):kind
         strip(wallMaterial(k==='shop'?plainLook:upper,k,y1-y0),a,c,s0,s1,y0,y1,0,bays/4,r)
+        if(late())yield
         // An awning over each shop window.
         if(kind==='ground'&&shop&&b.awning)for(let q=0;q<bays;q++){
           const s=s0+(q+.5)*(s1-s0)/bays,x=a[0]+(c[0]-a[0])/len*s+nx*.7,z=a[1]+(c[1]-a[1])/len*s+nz*.7
@@ -208,6 +210,7 @@ export function* townhouse(t,e){ // B1982: in steps
       // Plinth (and the ground below a slope), cornice under the eaves.
       strip(flat(b.plinthColour),a,c,0,len,-.8,Math.max(.12,b.plinth),0,0,0,.02,[nx,nz])
       if(b.cornice)strip(flat(b.trim),a,c,-.1,len+.1,H-.32,H+.02,0,0,0,b.hip?.12:.06,[nx,nz])
+      if(late())yield
       if(!b.hip){
         // A parapet round the flat roof.
         strip(wallMaterial({...look,material:look.material==='glass'||look.material==='ribbon'?'panel':look.material},'plain',.55),a,c,0,len,H,H+.55,0,len/look.bay/4)

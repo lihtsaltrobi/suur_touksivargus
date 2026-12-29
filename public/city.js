@@ -557,10 +557,10 @@ export function city(root,plugins,warm=()=>()=>true){
     // B1979: each part under a guard (tile-guard.js): what throws is left out and told, the rest of the tile stands.
     // B1982: a stop between them wherever the step has had its time.
     part(t,'Pikk Hermann',()=>hermann(t));if(late())yield
-    part(t,'monument',()=>monument(t,solid));if(late())yield;part(t,'võidusammas',()=>victory(t,solid));if(late())yield;part(t,'vedur',()=>locomotive(t,solid)) // B1451
+    yield* steps(t,'monument',monument(t,solid));if(late())yield;yield* steps(t,'võidusammas',victory(t,solid));if(late())yield;part(t,'vedur',()=>locomotive(t,solid)) // B1451
     yield* steps(t,'jõuluturg',market(t,solid))
     if(late())yield
-    part(t,'jooksu kaar',()=>arch(t));if(late())yield;part(t,'toidupood',()=>grocery(t,solid));if(late())yield;part(t,'tunneli suud',()=>portals(t,solid));if(late())yield;part(t,'laulukaar',()=>songArch(t,solid));if(late())yield;part(t,'kai',()=>pier(t,solid))
+    part(t,'jooksu kaar',()=>arch(t));if(late())yield;yield* steps(t,'toidupood',grocery(t,solid));if(late())yield;part(t,'tunneli suud',()=>portals(t,solid));if(late())yield;part(t,'laulukaar',()=>songArch(t,solid));if(late())yield;part(t,'kai',()=>pier(t,solid))
     yield
     yield* steps(t,'Balti jaam',balta(t))
     yield* steps(t,'Jõgeva väljak',jogeva(t)) // B1431
@@ -574,7 +574,8 @@ export function city(root,plugins,warm=()=>()=>true){
     if(byHills(t))yield* steps(t,'suusatõstukite mudelid',until(hillsReady)) // B1888: the lifts' models, asked for by a slope only
     part(t,'suusanõlvad',()=>pistes(t,solid))
     yield* steps(t,'suusamäed',hills(t,solid))
-    part(t,'suusarajad',()=>trails(t)) // B1812
+    if(late())yield
+    part(t,'suusarajad',()=>trails(t));if(late())yield // B1812
     for(const f of floors){const name='põrand '+(f.name||'?'),job=part(t,name,()=>f(t));if(job?.next)yield* steps(t,name,job);if(late())yield} // B1802: a large one comes in steps
     yield
     part(t,'raudteesillad',()=>railBridges(t,solid,fitted));if(late())yield
