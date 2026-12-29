@@ -10,10 +10,11 @@
 // a point every 18.75 m, lays it over `seed` metres higher than the laser ground (dtm-1) does: at its real height, from where it leaves
 // that ground to where it meets it again. Not where the game has a ramp of its own to a bridge that no model knows.
 // The models' answers are kept in .debug/dsm; --report compares and writes nothing.
+// Afterwards tools/smooth-roads.mjs (its profiles end on these lines) and tools/bridge-ground.mjs --check.
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {archiveTiles,ruralTiles,archiveWays,tracksAt,railDefaults,measuredLines,data,useElevationCache,E,N,closeCaches} from '../server/geo.mjs'
-import {chains,crossings,cutLine,topRoom,topOf,roadDefaults,laidAt,abut} from '../server/road-defaults.mjs'
+import {chains,crossings,cutLine,topRoom,roadDefaults,laidAt,abut} from '../server/road-defaults.mjs'
 import {gridHeight} from '../server/rail-defaults.mjs'
 import {raster} from '../server/land.mjs'
 import {nearest,prepare} from '../public/grades.js'
@@ -112,7 +113,7 @@ const lying=prepare(measuredLines.filter(g=>['road','deck','rail'].includes(g.ki
 const id=p=>p[0].toFixed(1)+','+p[1].toFixed(1)
 async function streetsAt(o,ramps){
   const i=Math.round(o.x/300),j=Math.round(o.z/300),{ways}=await around(i,j),laser=await piece('dtm-1',1,o.x-160,o.z-160,o.x+160,o.z+160)
-  const lines=o.lines.map(l=>l.map(p=>[...p,0,0])),spans=ways.filter(w=>w.bridge&&w.line.length>1&&!w.passage).map(w=>({r:w.width/2+5,line:w.line.map(p=>[...p,0,0])})).concat(lines.map(line=>({r:9,line})))
+  const lines=o.lines.map(l=>l.map(p=>[...p,0,0])),spans=ways.filter(w=>w.bridge&&w.line.length>1&&!w.passage).map(w=>({r:w.width/2+9,line:w.line.map(p=>[...p,0,0])})).concat(lines.map(line=>({r:12,line})))
   const nodes=new Map(),runs=[]
   for(const w of ways){
     if(w.bridge||w.passage||w.tunnel||w.width<5||!(nearest(w.line.map(p=>[...p,0,0]),o.x,o.z)?.d<far))continue
@@ -124,7 +125,7 @@ async function streetsAt(o,ramps){
       p.raw=!near||spans.some(b=>nearest(b.line,p.x,p.z)?.d<b.r)?NaN:middle([-1.5,0,1.5].map(d=>laser(p.x-p.v*d,p.z+p.u*d)))
       p.near=near
     }
-    for(let k=0;k<pts.length;k++)if(pts[k].near&&pts[k].raw!==pts[k].raw){let a=k-1,b=k;while(b<pts.length&&pts[b].raw!==pts[b].raw&&pts[b].near)b++;const p=pts[a],q=pts[b];for(let m=k;m<b;m++)pts[m].h0=p?.raw===p?.raw&&p&&q?.near?p.raw+(q.raw-p.raw)*(pts[m].s-p.s)/(q.s-p.s):NaN;k=b}
+    for(let k=0;k<pts.length;k++)if(pts[k].near&&pts[k].raw!==pts[k].raw){let a=k-1,b=k;while(b<pts.length&&pts[b].raw!==pts[b].raw&&pts[b].near)b++;const has=e=>!!e?.near&&e.raw===e.raw,p=has(pts[a])&&pts[a],q=has(pts[b])&&pts[b];for(let m=k;m<b;m++){const e=pts[m];e.h0=p&&q?p.raw+(q.raw-p.raw)*(e.s-p.s)/(q.s-p.s):p&&e.s-p.s<20?p.raw:q&&q.s-e.s<20?q.raw:NaN}k=b}
     for(const p of pts)p.h0??=p.raw
     for(const p of pts){
       let S=0,T=0;for(const q of pts){const d=Math.abs(q.s-p.s);if(d<=6&&q.h0===q.h0){S+=7-d;T+=(7-d)*q.h0}}

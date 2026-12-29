@@ -5,21 +5,22 @@
 // Real embankments are in the laser ground, so they do not count.
 //   node tools/bridge-ground.mjs [--tallinn | --box i0,j0,i1,j1] [--top 20] [--json out.json] [--against old.json] [--dtm dir] [--check]
 // "young" is a viaduct whose ends stand less than 2.5 m over what passes under it in the laser ground: it was built after the
-// flight, or its map has it where there is none. Its ramps are the game's own (road-defaults.mjs) and no error, so the limits
+// flight, or its map has it where there is none; also one with a deck that the surface model does not know (tools/pack-viaducts.mjs). Its ramps are the game's own (road-defaults.mjs) and no error, so the limits
 // are for the others.
 // --check ends with an error past the limit below. The laser ground is kept in .debug/dtm (--dtm: another folder).
 import {readFileSync,writeFileSync,existsSync,mkdirSync} from 'node:fs'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {archiveTiles,ruralTiles,archiveWays,tracksAt,railDefaults,measuredLines,E,N,closeCaches} from '../server/geo.mjs'
-import {chains,crossings} from '../server/road-defaults.mjs'
+import {chains,crossings,topOf} from '../server/road-defaults.mjs'
 import {raster} from '../server/land.mjs'
 import {nearest,shape} from '../public/grades.js'
 import {deck,road,terrain,datum} from '../public/streets.js'
 import {pageTile} from '../dev/page-tile.mjs'
 
 // The limits of --check, in metres over the real ground: the worst place's 95th percentile and the middle place's (B2060: 7.08 and 2.79
-// before, 2.95 and 1.25 after, all of Estonia).
-export const limit={worst:3,median:1.4}
+// before, 2.95 and 1.25 after, all of Estonia; B2097: 2.84 and 1.21), and how far any street climbs.
+const {tops}=JSON.parse(gunzipSync(readFileSync(new URL('../server/viaducts.json.gz',import.meta.url))))
+export const limit={worst:3,median:1.4,climb:2.2}
 const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return i<0?d:argv[i+1]}
 const box=argv.includes('--tallinn')?[-44,-28,59,57]:opt('box',null)?.split(',').map(Number),top=+opt('top',20)
 const reach=80,half=150,cell=2,every=3,hill=1.5,wait=ms=>new Promise(r=>setTimeout(r,ms))
@@ -101,13 +102,18 @@ async function one(o){
   d.sort((a,b)=>a-b);const q=f=>+d[Math.floor((d.length-1)*f)].toFixed(2)
   const heights=(a,b)=>{const l=[];for(let u=-24;u<=24;u+=4)for(let v=-24;v<=24;v+=4)l.push(real(a+u,b+v));return l.filter(h=>h===h).sort((p,q)=>p-q)}
   const under=heights(o.x,o.z),low=under[Math.floor(under.length*.1)],ends=lines.flatMap(l=>[l[0],l.at(-1)]).map(p=>{const h=heights(p[0],p[1]);return h[Math.floor(h.length*.9)]}).filter(h=>h!==undefined)
-  const young=!!ends.length&&mean(ends)-low<2.5
+  // B2097: or one of its decks is the game's own, unknown to the surface model, over an end where the laser has no bank up to it.
+  const own=[],near=l=>g=>nearest(g.line,(l[0][0]+l.at(-1)[0])/2,(l[0][1]+l.at(-1)[1])/2)?.d<4
+  for(const l of lines)if(!topOf(tops,{line:l}))for(const g of (await tile(...tileOf(l[0][0],l[0][1])))?.grades||[])
+    if(g.kind==='deck'&&g.default&&!g.ramp&&!g.foot&&near(l)(g))own.push(g)
+  const bare=g=>[g.line[0],g.line.at(-1)].some(p=>{const l=[];for(let u=-4;u<=4;u+=2)for(let v=-4;v<=4;v+=2)l.push(real(p[0]+u,p[1]+v));l.sort((a,b)=>a-b);return p[2]+datum-l[12]>2})
+  const young=!!ends.length&&mean(ends)-low<2.5||own.some(bare)
   out.push({young,x:Math.round(o.x),z:Math.round(o.z),name:o.name,over:o.over,p5:q(.05),mid:q(.5),p95:q(.95),most:+most.toFixed(2),at,climb:+climb.toFixed(2),where,street95:rises.length?+rises.sort((a,b)=>a-b)[Math.floor((rises.length-1)*.95)].toFixed(2):0,area,volume:Math.round(volume),share:+(area/d.length/every/every).toFixed(3),by:Object.fromEntries(Object.entries(by).map(([k,v])=>[k,Math.round(v)]))})
 }
 for(const o of places)await one(o)
 const s=(l,f)=>{l=[...l].sort((a,b)=>a-b);return l[Math.floor((l.length-1)*f)]}
 const p95=out.map(o=>o.p95),sum={places:out.length,p95median:s(p95,.5),p95p90:s(p95,.9),p95worst:s(p95,1),low5median:s(out.map(o=>o.p5),.5),climbMedian:s(out.map(o=>o.climb),.5),climbP90:s(out.map(o=>o.climb),.9),climbWorst:s(out.map(o=>o.climb),1),streets2m:out.filter(o=>o.climb>2).length,hilly:out.filter(o=>o.area>900).length,volume:out.reduce((a,o)=>a+o.volume,0)}
-const old=out.filter(o=>!o.young);Object.assign(sum,{young:out.length-old.length,limits:{p95median:s(old.map(o=>o.p95),.5),p95worst:s(old.map(o=>o.p95),1),climbMedian:s(old.map(o=>o.climb),.5)}})
+const old=out.filter(o=>!o.young);Object.assign(sum,{young:out.length-old.length,limits:{p95median:s(old.map(o=>o.p95),.5),p95worst:s(old.map(o=>o.p95),1),climbMedian:s(old.map(o=>o.climb),.5),climbWorst:s(old.map(o=>o.climb),1)}})
 const by={};for(const o of out)for(const [k,v] of Object.entries(o.by))by[k]=(by[k]||0)+v
 console.log(JSON.stringify(sum),JSON.stringify(by),'asked',asked)
 out.sort((a,b)=>b.volume-a.volume)
@@ -120,5 +126,5 @@ if(opt('against',null)){ // what an older run had at the same places
   for(const [a,b] of l.filter(([a,b])=>b.volume>a.volume+300).sort((p,q)=>q[1].volume-q[0].volume-p[1].volume+p[0].volume).slice(0,top))console.log('more:',b.x+','+b.z,b.name,b.young?'young':'',a.volume,'->',b.volume,'p95',a.p95,'->',b.p95)
 }
 closeCaches()
-if(argv.includes('--check')&&(sum.limits.p95worst>limit.worst||sum.limits.p95median>limit.median)){console.error('over the limit',JSON.stringify(limit));process.exit(1)}
+if(argv.includes('--check')&&(sum.limits.p95worst>limit.worst||sum.limits.p95median>limit.median||sum.limits.climbWorst>limit.climb)){console.error('over the limit',JSON.stringify(limit));process.exit(1)}
 process.exit(0)
