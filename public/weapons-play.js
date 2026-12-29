@@ -25,6 +25,8 @@ import {G,onFrame,onKey,onEvent,share,testApi,p,stats,w,net,town,scene,outside,u
 import {dismount} from './dismount.js'
 import {allOfficers,hitOfficer,offend} from './police-play.js'
 import {landed} from './hitfx.js'
+import {pulse} from './rumble.js'
+import {shots} from './rumble-rules.js'
 import {shot as hitThings,blown} from './blows.js'
 import {damage,placeBody,serverSide} from './wounds.js'
 import {throwTo} from './falls.js' // B1810
@@ -136,6 +138,7 @@ export function shoot(){
   for(const hit of rest)net.emit(hit)
   // B1166: the gun's own kick (aim.js kickOf): a lift and, on foot, a sideways turn; part of it settles back.
   const k=kickOf(g,exact,burst,Math.random())
+  if(shots[index])pulse(shots[index]) // B2141
   G.pitch-=k.up;G.kicked+=k.up*(1-k.keep);G.kickRate=k.back
   if(!p.ride){p.a-=k.side;G.kickedSide=(G.kickedSide||0)-k.side*(1-k.keep)}
   if(k.shake)G.shake=Math.max(G.shake||0,k.shake)

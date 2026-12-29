@@ -248,6 +248,7 @@ import './voice.js' // B1517
 import './conductor.js' // B1560
 import './turbo-art.js' // B1273
 import './ride-camera.js' // B1128-B1130
+import './rumble-play.js' // B2141
 import './shoulder-side.js' // B1123, B1124
 import './camera-modes.js' // B1126, B1116
 import './first-person.js' // B1134

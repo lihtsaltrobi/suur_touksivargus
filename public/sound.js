@@ -9,7 +9,8 @@ import {dealer} from './variety-rules.js'
 import {placed} from './spatial-rules.js'
 import {loudness} from './distance-rules.js'
 import {open as clearWay,arrive,voices} from './propagation-rules.js'
-import {rumble} from './rumble.js'
+import {rumble,pulse} from './rumble.js'
+import {bang,note} from './rumble-rules.js'
 import {amount,door as doorAt,glide,glideParams,mix,shut} from './cabin-rules.js'
 import {voiceOf,layers,wave,knockFloor} from './engine-voices-rules.js'
 
@@ -304,6 +305,7 @@ export const boomLevel=metres=>loudness('boom',metres)
 export function boom(metres,at){
   const level=boomLevel(metres)
   if(!level)return
+  pulse(bang(metres)) // B2141
   state.thuds++;state.booms++
   if(!live())return
   try{
@@ -393,7 +395,7 @@ export function shatter(metres=0,at){
 }
 // A rising two-note chime for an incoming phone message.
 export function ping(){
-  state.pings++
+  state.pings++;pulse(note)
   if(!live())return
   try{
     const t=ctx.currentTime,gain=ctx.createGain(),osc=ctx.createOscillator()

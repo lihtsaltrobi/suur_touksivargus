@@ -15,7 +15,7 @@ const kept={ // id: [module, tab, key in the browser]
   sound:['sound.js','heli','sound'],soundVolume:['sound.js','heli','soundVolume'],musicVolume:['music.js','heli','musicVolume'],music:['music.js','heli','music'],roofSong:['rooftops.js','heli','own'],
   lookSpeed:['camera-settings.js','kaamera','lookSpeed'],invertY:['camera-settings.js','kaamera','invertY'],shake:['camera-settings.js','kaamera','shake'],levelHorizon:['camera-settings.js','kaamera','levelHorizon'],
   aids:['driving-aids.js','juhtimine','aids'],lockon:['lockon.js','juhtimine','lockon'],keyScheme:['key-scheme.js','juhtimine','keyScheme'],
-  deadZone:['camera-settings.js','pult','deadZone'],assist:['assist.js','pult','assist'],padOrder:['controls.js','pult','padOrder'],
+  deadZone:['camera-settings.js','pult','deadZone'],rumble:['camera-settings.js','pult','rumble'],assist:['assist.js','pult','assist'],padOrder:['controls.js','pult','padOrder'],
   keys:['key-scheme.js','klahvid','keyScheme']
 }
 const rulesOf={renderer:'renderer-rules.js',padOrder:'pad-buttons.js'}

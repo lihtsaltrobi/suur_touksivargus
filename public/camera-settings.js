@@ -8,12 +8,13 @@ import {testApi} from './game.js'
 
 const saved=k=>{try{return localStorage.getItem(k)}catch{return null}}
 const flags=['invertY','levelHorizon']
-const state={lookSpeed:percent('lookSpeed',saved('lookSpeed')),shake:percent('shake',saved('shake')),deadZone:percent('deadZone',saved('deadZone')),invertY:saved('invertY')==='1',levelHorizon:saved('levelHorizon')==='1'}
+const state={lookSpeed:percent('lookSpeed',saved('lookSpeed')),shake:percent('shake',saved('shake')),deadZone:percent('deadZone',saved('deadZone')),rumble:percent('rumble',saved('rumble')),invertY:saved('invertY')==='1',levelHorizon:saved('levelHorizon')==='1'}
 export const lookSpeed=()=>state.lookSpeed
 export const invertY=()=>state.invertY
 export const shakeAmount=()=>state.shake/100
 export const levelHorizon=()=>state.levelHorizon
 export const deadZone=()=>state.deadZone/100 // B1175
+export const rumbleAmount=()=>state.rumble/100 // B2141
 export function set(name,v){
   const flag=flags.includes(name)
   state[name]=flag?!!v:percent(name,v)
@@ -26,4 +27,5 @@ flag('invertY',{tab:'kaamera',order:20,name:'Üles-alla vastupidi',help:'Üles l
 slider('shake',{tab:'kaamera',order:30,name:'Kaamera raputus',help:'Null jätab pildi löögi ja avarii ajal paigale.'})
 flag('levelHorizon',{tab:'kaamera',order:40,name:'Horisont alati otse',help:'Kaamera ei kaldu kurvis ega lennukis. Aitab, kui pea käib ringi.'})
 slider('deadZone',{tab:'pult',order:10,name:'Puldi surnud tsoon',help:'Suurenda, kui tegelane kõnnib ise, ilma et pulka puudutad.'})
+slider('rumble',{tab:'pult',order:15,name:'Puldi värin',help:'Tee, mootor, lasud ja löögid käes tunda. Null lülitab värina välja.'})
 testApi({viewSettings:{get state(){return {...state}},set}})
