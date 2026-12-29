@@ -15,8 +15,15 @@ export const LINES=[
 export const line=n=>LINES[((n%LINES.length)+LINES.length)%LINES.length]
 // A verge spot by the street nearest the station that is called Pärnu (any street if none
 // is loaded), on the station's side, clear of every carriageway and of the blocked test.
+// B1982: whether a spot is clear is asked last, only where it would be the best so far, and only of the streets near by: every spot
+// against every way of nine tiles held a picture up for 27 ms on the Xbox.
 export function crashSite(ways,station,blocked=()=>false){
   if(!station)return null
+  const reach=200,near=ways.filter(({line,width})=>{
+    let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity
+    for(const [x,z] of line){if(x<a)a=x;if(x>b)b=x;if(z<c)c=z;if(z>d)d=z}
+    const r=reach+width;return a<station.x+r&&b>station.x-r&&c<station.z+r&&d>station.z-r
+  })
   const pärnu=ways.filter(w=>w.width>=4&&/Pärnu/.test(w.name||''))
   const pool=pärnu.length?pärnu:ways.filter(w=>w.width>=4)
   let best=null,score=Infinity
@@ -27,13 +34,14 @@ export function crashSite(ways,station,blocked=()=>false){
     for(let d=0;d<=len;d+=3){
       const X=x+dx*d,Z=z+dz*d,far=Math.hypot(X-station.x,Z-station.z)
       if(far>160)continue
+      // Not right at the door: 25–60 m from the station reads as "beside it".
+      const s=Math.abs(far-40)
+      if(s>=score)continue
       // The side of the street the station is on.
       const side=Math.sign((station.x-X)*dz-(station.z-Z)*dx)||1
       const off=w.width/2+4.5,tx=X+dz*off*side,tz=Z-dx*off*side
-      if(onRoad(ways,tx,tz,2.5)||blocked(tx,tz))continue
-      // Not right at the door: 25–60 m from the station reads as "beside it".
-      const s=Math.abs(far-40)
-      if(s<score){score=s;best={x:tx,z:tz,a:Math.atan2(dx,dz),road:[X,Z]}}
+      if(onRoad(near,tx,tz,2.5)||blocked(tx,tz))continue
+      score=s;best={x:tx,z:tz,a:Math.atan2(dx,dz),road:[X,Z]}
     }
   }
   return best
