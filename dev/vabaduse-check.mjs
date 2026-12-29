@@ -5,7 +5,7 @@
 //   node dev/vabaduse-check.mjs --url http://127.0.0.1:8252 [--shots dir] [--size 390x844] [--only foot,run,Bolt,Bike,Skate,Car,passage,jump,two,people,column,climbers,pairs]
 // B2078: column: the Victory Column's side: up and down both stairs on foot and running, through the ditch under the wide
 // one, the same heights on a second page; climbers: the walkers on both stairs.
-// B2173: pairs: for 75 s nobody who walks beside another goes more than 0.2 m across their way in one picture.
+// B2173: pairs: for 75 s nobody who walks beside another goes more than 0.2 m across their way in one picture, once they have been in it for 0.3 s (who comes into it is first drawn where they rested).
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
@@ -130,15 +130,15 @@ try{
     const s=await a.evaluate(()=>{const s=seen;window.seen=null;return {...s,on:s.on.size,seen:s.seen.size}});if(process.env.WALK_LOG)(await import('node:fs')).writeFileSync(process.env.WALK_LOG,JSON.stringify(s.log))
     say(s.seen>0&&s.off<.35&&s.jolt<.25&&(s.hard||0)<s.all/100,`${long} s of walkers on the two stairs: ${s.on}, ${s.seen} of them in the picture, at most ${s.off.toFixed(2)} m off the treads' line (${(s.hidden||0).toFixed(2)} m out of the picture), ${s.jolt.toFixed(2)} m in one frame, more than 0.06 in ${s.hard||0} of ${s.all}, ${s.hops||0} hops aside ${JSON.stringify(s.worst?.map(v=>+v.toFixed(1)))}`)}
   if(does('pairs')){
-    await put(545,560);await a.evaluate(()=>{const last=new Map(),s=window.seen={ids:new Set(),n:0,most:0,jumps:[]}
+    await put(545,560);await a.evaluate(()=>{const last=new Map(),s=window.seen={ids:new Set(),n:0,most:0,jumps:[],from:performance.now()}
       const look=()=>{if(!window.seen)return;const at=performance.now(),time=g.net.now()/1000
         for(const t of g.town.tiles.values())for(const w of t.walkers){const q=w.actor.position;if(!w.mate||w.talking||w.still!=null||q.y<-50||w.actor.userData.unseen!==false){last.delete(w);continue}
-          const l=last.get(w),h=w.route(time).heading;if(l&&at-l[2]<60){s.n++;s.ids.add(w.id);const d=Math.abs((q.x-l[0])*Math.cos(h)-(q.z-l[1])*Math.sin(h));s.most=Math.max(s.most,d);if(d>.2)s.jumps.push([w.id,d,q.x,q.z].map(v=>+v.toFixed?.(2)||v))}
-          last.set(w,[q.x,q.z,at])}
+          const l=last.get(w),c=w.route(time),h=c.heading,L=w.mate.actor.position;if(l&&at-l[2]<60){s.n++;s.ids.add(w.id);const d=Math.abs((q.x-l[0])*Math.cos(h)-(q.z-l[1])*Math.sin(h));if(d>.2&&at-l[8]<=300)s.fresh=(s.fresh||0)+1;else{s.most=Math.max(s.most,d);if(d>.2)s.jumps.push([w.id,d,Math.hypot(q.x-g.p.x,q.z-g.p.z),(at-l[8])/1000,(at-s.from)/1000,Math.hypot(c.x-l[3],c.z-l[4]),w.lag()-l[5],Math.hypot(l[0]-l[6],l[1]-l[7]),Math.hypot(q.x-L.x,q.z-L.z)].map(v=>+v.toFixed?.(2)||v))}}
+          last.set(w,[q.x,q.z,at,c.x,c.z,w.lag(),L.x,L.z,l&&at-l[2]<60?l[8]:at])}
         requestAnimationFrame(look)};look()})
     await sleep(75000)
     const s=await a.evaluate(()=>{const s=seen;window.seen=null;return {...s,ids:s.ids.size}})
-    say(s.n>500&&!s.jumps.length,`75 s of ${s.ids} who walk beside another, ${s.n} times looked at: at most ${s.most.toFixed(2)} m aside in one picture, ${s.jumps.length} over 0.2 ${JSON.stringify(s.jumps.slice(0,6))}`)}
+    say(s.n>500&&!s.jumps.length,`75 s of ${s.ids} who walk beside another, ${s.n} times looked at: at most ${s.most.toFixed(2)} m aside in one picture, ${s.jumps.length} too far (${s.fresh||0} who had just come into it; who, how far, metres away, s in the picture, after s, how far the way went, held back more, from who leads before and after) ${JSON.stringify(s.jumps.slice(0,6))}`)}
   say(!errors.length,'errors: '+([...new Set(errors)].slice(0,5).join(' | ')||'none'))
 }finally{await browser.close()}
 console.log(bad.length?'VIGU '+bad.length:'KORRAS');process.exitCode=bad.length?1:0

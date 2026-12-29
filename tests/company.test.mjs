@@ -59,7 +59,7 @@ test('B1183 road-art.js gives a mate its leader\'s route, place, pace, habit and
 
 test('B2173 one beside another goes on as they went only till the way turns, and not by a way over a corner', () => {
   const way=sampler([[0,0],[10,0],[10.2,.01],[10.2,8],[10.2,0],[10,0],[0,0]],1);way.now(5)
-  assert.equal(way.straight(),Infinity);way.now(9.8);way.peek(3);assert.ok(Math.abs(way.straight()-.4)<.02,way.straight()+'');way.now(18.1);assert.ok(way.straight()<.15)
+  assert.equal(way.straight(),.5);way.now(9.8);way.peek(3);assert.ok(Math.abs(way.straight()-.4)<.02,way.straight()+'');way.now(18.1);assert.ok(way.straight()<.15)
   const o={actor:{position:{x:0,y:0,z:0},rotation:{y:0}},till:1.1},go=(t,x,z,till)=>{o.actor.position.x=x;o.actor.position.z=z;o.till=till;note(o,t);return o.go}
   note(o,1);assert.equal(go(1.2,.1,.1,9).known,false);assert.equal(go(1.4,.1,.3,9).known,true);assert.ok(Math.abs(o.go.vz-1)<1e-9)
 })

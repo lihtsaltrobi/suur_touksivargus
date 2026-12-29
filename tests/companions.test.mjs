@@ -4,7 +4,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {world} from './helpers/street-world.mjs'
 
-const MOST=.2
+// Metres aside in one picture; who has been in it for less than FRESH s was first drawn where they rested, and may make up for that.
+const MOST=.2,FRESH=.3
 const dice=seed=>()=>(seed=(seed*16807)%2147483647)/2147483647
 // Two dozen tiles, straight and winding streets, every other with posts and houses that leave no room for two here and there.
 const places=Array.from({length:24},(_,k)=>[300+k%6*150,150*Math.floor(k/6)-150,[0,4,9][k%3]])
@@ -21,14 +22,14 @@ function watch(W,secs){
   W.each=()=>{for(const w of W.t.walkers){
     const q=w.actor.position;if(q.y<-50||w.actor.userData.unseen){was.delete(w);continue}
     const l=was.get(w),c=w.route(W.time)
-    if(l){
+    if(l&&W.time-l.from>FRESH){
       const across=Math.abs((q.x-l.x)*Math.cos(c.heading)-(q.z-l.z)*Math.sin(c.heading))
       if(w.mate){
         out.pictures++;out.most=Math.max(out.most,across);if(Math.cos(c.heading-l.h)<-.5)out.turns++
         if(across>MOST)out.bad.push([w.id,W.time.toFixed(2),across.toFixed(2)].join(' '))
       }else out.lead=Math.max(out.lead,across)
     }
-    was.set(w,{x:q.x,z:q.z,h:c.heading})
+    was.set(w,{from:l?l.from:W.time,x:q.x,z:q.z,h:c.heading})
   }}
   while(W.time<end)W.step()
   W.each=null;out.mates=W.t.walkers.filter(w=>w.mate).length

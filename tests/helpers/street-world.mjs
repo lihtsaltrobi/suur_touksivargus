@@ -20,7 +20,7 @@ globalThis.innerWidth??=1280;globalThis.innerHeight??=720
 export const DT=1/20,X0=900,Z0=300
 // A street 7 m wide through a tile with two more across it: four corners each, and no zebra anywhere.
 // at: the tile's middle (its walkers are others elsewhere); bend: metres the streets wind; hit(x, z): its walls; gaps(): the seconds to the next
-// picture, dealt between the pictures as the game does; look(W, me): the player and who is out of the picture, before each; deal: false when
+// picture, dealt between the pictures as the game does; look(W, me): the player and who is out of the picture, after the moves as in the game; deal: false when
 // everybody decides in every picture; from: the clock's seconds when the page opens.
 export function world({mover=null,at:[X0,Z0]=[900,300],bend=0,hit=()=>false,gaps=null,look=null,deal=true,from=1000}={}){
   const line=(a,b)=>Array.from({length:31},(_,i)=>[a[0]+(b[0]-a[0])*i/30,a[1]+(b[1]-a[1])*i/30]).map(([x,z])=>[x+bend*Math.sin((z-Z0)/37),z+bend*Math.sin((x-X0)/29)]),way=(l,name,highway,noise)=>({line:l,width:7,name,surface:'asphalt',noise,highway})
@@ -36,7 +36,7 @@ export function world({mover=null,at:[X0,Z0]=[900,300],bend=0,hit=()=>false,gaps
   share({p:me,w:{p:me,stats:{health:100},net,wanted:0,others:[]},net,town:{tiles,height:()=>0,street:()=>'Proovi',seen:()=>true}})
   let looked=false,lookedAt=0,rests=0,pace=50
   W.step=(n=1)=>{for(;n>0;n--){
-    const gap=gaps?gaps():DT;W.time+=gap;look?.(W,me);if(gaps)pace=pace*.9+gap*100
+    const gap=gaps?gaps():DT;W.time+=gap;if(gaps)pace=pace*.9+gap*100
     const rest=looked&&W.time-lookedAt<.055,boxes=[]
     if(rest){if(++rests>=traffic.share-1)looked=false}
     else{
@@ -47,7 +47,7 @@ export function world({mover=null,at:[X0,Z0]=[900,300],bend=0,hit=()=>false,gaps
     }
     traffic.next(pace,about,deal,W.time,rest?REST:looked?LOOKING:ALL,me.x,me.z)
     traffic.run(t,W.time,me.x,me.z,obstacles,()=>W.horns++,boxes,[me],about)
-    W.each?.(me)
+    look?.(W,me);W.each?.(me)
   }if(fails.length)throw fails[0]}
   return W
 }
