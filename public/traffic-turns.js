@@ -28,10 +28,11 @@ export const seat=(kind='')=>seats[kind]=(seats[kind]??-1)+1
 export const myTurn=n=>beat.mine||(n+beat.frame)%beat.turns===0
 // B1982: a part of the traffic decides in one picture and the others in the next; who does not decide is carried on by the way it went from its last two steps: a car changes its speed by a few centimetres a second in that time.
 // note(): after a step at `time` that moved it (go: {actor}); carry(): dt seconds further.
+// B2173: till: when the way it goes on ends (one walking beside another: road-art.js); past that it decides, and its way over a corner is none to go on.
 export const NEAR=25 // metres: people and animals nearer than this step in every picture, legs and all
 const TAU=Math.PI*2,FAST=35*35
 export function note(o,time,moved=true){
-  const q=o.actor.position,g=o.go??={t:NaN,x:0.5,y:0.5,z:0.5,a:0.5,vx:0.5,vy:0.5,vz:0.5,va:0.5,known:false}
+  const q=o.actor.position,g=o.go??={t:NaN,x:0.5,y:0.5,z:0.5,a:0.5,vx:0.5,vy:0.5,vz:0.5,va:0.5,known:false,till:NaN},turned=g.till<=time;g.till=o.till
   if(!moved){g.known=true;g.vx=g.vy=g.vz=g.va=0;return}
   const a=o.actor.rotation.y,dt=time-g.t
   if(dt===0)return // asked twice of one moment
@@ -40,7 +41,7 @@ export function note(o,time,moved=true){
     const x=(q.x-g.x)/dt,y=(q.y-g.y)/dt,z=(q.z-g.z)/dt
     // Put somewhere else, or up on a kerb: not a way it goes on.
     if(x*x+z*z<FAST){
-      g.known=true
+      g.known=!turned
       g.vx=x;g.vz=z;if(y*y<9)g.vy=y
       let turn=a-g.a;turn=(turn-Math.round(turn/TAU)*TAU)/dt;if(turn*turn<9)g.va=turn
     }
@@ -106,7 +107,7 @@ export function turns(fault){
   // player step in every one, legs and all, a car there in every second, and who came into the picture, or has not stepped since the halves began, does so at once.
   const go=(t,i,rest,time,x,z,obstacles,horn,boxes,players)=>{
     const {shown,moved}=t.rests,{frame}=beat,step=t.traffic[i],o=step.seated
-    if(half&&o?.go?.known){
+    if(half&&o?.go?.known&&!(time>=o.till)){
       if(rest===0){if((i+frame)%(near(o.actor,x,z)?o.is&&!o.walks?2:1:beat.share)){shown[i]=frame;carry(o,gone);return}}
       else if(shown[i]===frame-1&&time>=moved[i]&&time-moved[i]<.4&&(i+frame)%(rest!==AFAR?beat.looks:t.rests.half[i]?beat.share:4)){shown[i]=frame;carry(o,gone);return}
     }

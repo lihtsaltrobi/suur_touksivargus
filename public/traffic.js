@@ -374,6 +374,16 @@ export function sampler(points,speed){
   const here={x:0,z:0,heading:0}
   // B1921: phase: where on the path, in seconds, it was last asked about. B1982: now: as at, in one object of its own that is good till it is
   // asked again: who moves along it asks in every picture.
-  return {seconds:total,get phase(){return E[last]},peek(time){const was=E[last],q=find(time,{x:0,z:0,heading:0});E[last]=was;return q},
-    at:time=>find(time,{x:0,z:0,heading:0}),now:time=>find(time,here)}
+  return {seconds:total,get phase(){return E[last]},peek(time){const was=E[last],on=i,q=find(time,{x:0,z:0,heading:0});E[last]=was;i=on;return q},
+    at:time=>find(time,{x:0,z:0,heading:0}),now:time=>find(time,here),
+    // B2173: seconds from there till it turns by more than some 14 degrees, Infinity when not in the next `within`.
+    straight(within=.5){
+      const k=WAY*i;let left=E[k+6]+E[k+5]-E[last]
+      for(let j=i;left<within;){
+        j=(j+1)%count;const o=WAY*j
+        if(E[k+3]*E[o+3]+E[k+4]*E[o+4]<.97)return left
+        left+=E[o+5]
+      }
+      return Infinity
+    }}
 }

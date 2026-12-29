@@ -12,7 +12,7 @@ import {scamper} from './animal-fear-rules.js'
 import {ways as animalWays,rested as restedFor,resting as restingNow} from './animal-ways-rules.js'
 import {swerve,ease as giveEase,every as giveEvery,inWay} from './give-way-rules.js'
 import {habit as walkerHabit,shown as habitShown,pose as habitPose,into as restInto,turn as habitTurn} from './walker-habits-rules.js'
-import {joins as joinsGroup,outward as awayFromRoad,swing as companySwing,spot as companySpot,pull as companyPull,towards as companyEase,every as companyEvery} from './company-rules.js'
+import {joins as joinsGroup,outward as awayFromRoad,company as companyOf,pull as companyPull,side as companySide} from './company-rules.js'
 import {waterbed} from './sea.js'
 import {flareAt} from './street-edge-rules.js' // B1746
 import {looks,about as roadSight,decide,leave,BESIDE as roadBeside,SOON as roadSoon,lag as roadLag,fresh as roadWatch,AHEAD as roadAhead,MOST as roadMost,PATIENCE as roadPatience} from './step-out-rules.js' // B2136
@@ -352,8 +352,8 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           let restSide=0,restSlot=-1
           // A conversation (talk.js) can hold a walker back and let it catch up along the same route.
           if(walk)Object.assign(rec,{still:null,pace:0,asks:false,onRoad:(x,z)=>walking.asphalt(x,z,storey(legs[0]?.way))>0,clock:()=>last,folks:[rec],route:time=>path?path.at(time-held-restedFor(time,habit)+hurry*outside.shift+offset/speed):{x:5e5,z:0,heading:0},offset,speed,lag:()=>held})
-          // B1183: in a group its place beside the leader, and where it walks now (beside, or behind on a narrow pavement).
-          let matePlace=0,mateAt=0,mateWide=true,mateOut=1,mateAcross=null,mateBack=0,mateYaw=null
+          // B1183: in a group its place beside the leader (or behind on a narrow pavement), of the way they walk alone (B2173).
+          let matePlace=0,besideAt=null
           if(walk){
             if(mate){mate.members++;matePlace=mate.members-1;rec.mate=mate.rec;mate.crew.push(actor.position);rec.crew=mate.crew;(rec.folks=mate.rec.folks).push(rec);if(mate.members>=3)company=null}
             else if(!officer&&!coder&&!wheels){company={rec,legs,offset,speed,hurry,habit,need,seed,members:1,crew:[actor.position]};rec.crew=company.crew}
@@ -362,7 +362,12 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           // B1010: the way round the houses, planned again when the houses around have changed.
           // B978: over the street at a crossing out on it now and then, and over the side streets at their zebras.
           const crossSeed=mate?mate.seed:seed
-          const plan=()=>{planned=walls.version;const wall=wallAt=walls.along(legs);blockedAt=walking.guard(legs,wall,t.crossWalks);const way=walking.plan(legs,{wall,crossings:t.crossWalks,seed:crossSeed,onRoad:surface.under});path=way&&sampler(way,speed)}
+          const plan=()=>{planned=walls.version;const wall=wallAt=walls.along(legs);blockedAt=walking.guard(legs,wall,t.crossWalks);const way=walking.plan(legs,{wall,crossings:t.crossWalks,seed:crossSeed,onRoad:surface.under});path=way&&sampler(way,speed)
+            besideAt=path&&rec.mate?companyOf(path.seconds,speed,matePlace,(t,o)=>{
+              const {x,z,heading}=path.peek(t),hx=Math.sin(heading),hz=Math.cos(heading),s=awayFromRoad(legs,x,z,hx,hz)*companySide,dx=-hz*s,dz=hx*s,no=blockedAt(x+dx,z+dz)||blockedAt(x+dx/2,z+dz/2)
+              o.x=no?0:dx;o.z=no?0:dz
+            }):null
+          }
           if(walk)actor.visible=false
           const place=seat(walk?'walker':'car') // B1982: its turn among those who rest
           if(!walk)car.seat=bend.seat=place
@@ -527,8 +532,10 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             // B1183: one held back by something of its own catches up with its leader's clock.
             if(rec.mate&&!fright&&!rec.talking&&!still&&held===heldWas&&prev!==null)held=companyPull(held,rec.mate.lag(),Math.min(.1,Math.max(0,time-prev)))
             const clock=T-held-restedFor(T,habit)+hurry*outside.shift
-            let {x:X,z:Z,heading,gone,stopped}=path.now(clock+offset/speed,walk||car.entering||follows?undefined:watched)
+            const by=besideAt?.(clock+offset/speed)
+            let {x:X,z:Z,heading,gone,stopped}=path.now(clock+offset/speed-(by?by.back:0),walk||car.entering||follows?undefined:watched)
             // B1184: round one standing or coming in its way, where there is room (give-way-rules.js).
+            let swerving=false
             if(walk&&!gone){
               if(!rec.talking&&!still&&time>=stepAt){
                 stepAt=time+giveEvery
@@ -557,20 +564,14 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               // two metres off in one picture, in front of a car.
               if(!still&&(stepTo||offX||offZ)){
                 const g=Math.min(.1,Math.max(0,time-(prev??time))),dx=-Math.cos(heading)*stepTo-offX,dz=Math.sin(heading)*stepTo-offZ,far=Math.sqrt(dx*dx+dz*dz),go=giveEase(0,far,g)
+                swerving=far>.01
                 if(go===far){offX+=dx;offZ+=dz}else{offX+=dx/far*go;offZ+=dz/far*go}
               }
               X+=offX;Z+=offZ
             }
             // B1183: beside its leader where the pavement is wide enough for it, else behind.
-            if(rec.mate&&!gone){
-              const g=Math.min(.1,Math.max(0,time-(prev??time))),hx=Math.sin(heading),hz=Math.cos(heading)
-              if(time>=mateAt){mateAt=time+companyEvery;mateOut=awayFromRoad(legs,X,Z,hx,hz);const s=companySpot(matePlace,true,mateOut);mateWide=!blockedAt||!blockedAt(X-hz*s.across,Z+hx*s.across)}
-              const s=companySpot(matePlace,mateWide,mateOut)
-              mateAcross=mateAcross==null?s.across:companyEase(mateAcross,s.across,g);mateBack=companyEase(mateBack,s.back,g)
-              mateYaw=mateYaw==null?heading:companySwing(mateYaw,heading,g)
-              const yx=Math.sin(mateYaw),yz=Math.cos(mateYaw)
-              X-=yz*mateAcross+yx*mateBack;Z+=yx*mateAcross-yz*mateBack
-            }
+            // B2173: it goes on as it went between two decisions (traffic-turns.js) only as far as its way is straight and it steps round nobody.
+            if(by){X+=by.x;Z+=by.z;tick.seated.till=swerving?time:time+path.straight()}
             if(!walk){
               if(stopped)car.speed=0
               // A new tile can arrive with a car already on the road in

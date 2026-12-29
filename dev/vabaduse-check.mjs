@@ -2,9 +2,10 @@
 // down the broad steps, the ramp and the deep concrete steps, through the passage to both ways up and back, with the feet
 // and the camera held against the shapes every frame; a second player's page has to see the first at the same height;
 // the walkers and the traffic above and below are watched meanwhile. Needs a DEBUG=1 server.
-//   node dev/vabaduse-check.mjs --url http://127.0.0.1:8252 [--shots dir] [--size 390x844] [--only foot,run,Bolt,Bike,Skate,Car,passage,jump,two,people,column,climbers]
+//   node dev/vabaduse-check.mjs --url http://127.0.0.1:8252 [--shots dir] [--size 390x844] [--only foot,run,Bolt,Bike,Skate,Car,passage,jump,two,people,column,climbers,pairs]
 // B2078: column: the Victory Column's side: up and down both stairs on foot and running, through the ditch under the wide
 // one, the same heights on a second page; climbers: the walkers on both stairs.
+// B2173: pairs: for 75 s nobody who walks beside another goes more than 0.2 m across their way in one picture.
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
@@ -120,7 +121,7 @@ try{
   if(does('climbers')){
     await go('to where one sees both stairs',[[536,492],[529.6,480]]);await a.evaluate(()=>{const last=new Map(),s=window.seen={on:new Set(),seen:new Set(),jolt:0,off:0,n:0,worst:null,log:[]}
       const look=()=>{if(!window.seen)return;s.n++;for(const t of g.town.tiles.values())for(const w of t.walkers){const q=w.actor.position;if(q.y<-50||R.look(q.x,q.z)!==3){last.delete(w);continue}
-        const f=g.town.height(q.x,q.z,q.y+.3),d=Math.abs(q.y-.08-f);const was=last.get(w);if(was&&Math.hypot(q.x-was[0],q.z-was[2])>=.4){s.hops=(s.hops||0)+1;w.hopped=performance.now()} // companions hop aside now and then all over the city: their feet are judged once they stand again
+        const f=g.town.height(q.x,q.z,q.y+.3),d=Math.abs(q.y-.08-f);const was=last.get(w);if(was&&Math.hypot(q.x-was[0],q.z-was[2])>=.4){s.hops=(s.hops||0)+1;w.hopped=performance.now()} // a slow picture, or one out of the picture who is moved seldom: their feet are judged once they stand again
         s.on.add(w.id);if(s.log)s.log.push([w.id,performance.now(),q.x,q.y,q.z,f,w.actor.userData.unseen===true]);if(w.actor.userData.unseen===true)s.hidden=Math.max(s.hidden||0,d);else if(!(performance.now()-w.hopped<700)){s.seen.add(w.id);if(d>s.off){s.off=d;s.worst=[q.x,q.y,q.z,f]}}
         const l=last.get(w);if(l&&performance.now()-l[3]<40&&w.actor.userData.unseen!==true&&Math.hypot(q.x-l[0],q.z-l[2])<.4){const up=Math.abs(q.y-l[1]);s.jolt=Math.max(s.jolt,up);s.all=(s.all||0)+1;if(up>.06)s.hard=(s.hard||0)+1}last.set(w,[q.x,q.y,q.z,performance.now()])}
         requestAnimationFrame(look)};look()})
@@ -128,6 +129,16 @@ try{
     let long=0;for(let k=0;k<36;k++){await sleep(5000);long+=5;if(k%4===3)await picture('climbers-'+k);if(k>7&&await a.evaluate(()=>seen.seen.size)>=3)break}
     const s=await a.evaluate(()=>{const s=seen;window.seen=null;return {...s,on:s.on.size,seen:s.seen.size}});if(process.env.WALK_LOG)(await import('node:fs')).writeFileSync(process.env.WALK_LOG,JSON.stringify(s.log))
     say(s.seen>0&&s.off<.35&&s.jolt<.25&&(s.hard||0)<s.all/100,`${long} s of walkers on the two stairs: ${s.on}, ${s.seen} of them in the picture, at most ${s.off.toFixed(2)} m off the treads' line (${(s.hidden||0).toFixed(2)} m out of the picture), ${s.jolt.toFixed(2)} m in one frame, more than 0.06 in ${s.hard||0} of ${s.all}, ${s.hops||0} hops aside ${JSON.stringify(s.worst?.map(v=>+v.toFixed(1)))}`)}
+  if(does('pairs')){
+    await put(545,560);await a.evaluate(()=>{const last=new Map(),s=window.seen={ids:new Set(),n:0,most:0,jumps:[]}
+      const look=()=>{if(!window.seen)return;const at=performance.now(),time=g.net.now()/1000
+        for(const t of g.town.tiles.values())for(const w of t.walkers){const q=w.actor.position;if(!w.mate||w.talking||w.still!=null||q.y<-50||w.actor.userData.unseen!==false){last.delete(w);continue}
+          const l=last.get(w),h=w.route(time).heading;if(l&&at-l[2]<60){s.n++;s.ids.add(w.id);const d=Math.abs((q.x-l[0])*Math.cos(h)-(q.z-l[1])*Math.sin(h));s.most=Math.max(s.most,d);if(d>.2)s.jumps.push([w.id,d,q.x,q.z].map(v=>+v.toFixed?.(2)||v))}
+          last.set(w,[q.x,q.z,at])}
+        requestAnimationFrame(look)};look()})
+    await sleep(75000)
+    const s=await a.evaluate(()=>{const s=seen;window.seen=null;return {...s,ids:s.ids.size}})
+    say(s.n>500&&!s.jumps.length,`75 s of ${s.ids} who walk beside another, ${s.n} times looked at: at most ${s.most.toFixed(2)} m aside in one picture, ${s.jumps.length} over 0.2 ${JSON.stringify(s.jumps.slice(0,6))}`)}
   say(!errors.length,'errors: '+([...new Set(errors)].slice(0,5).join(' | ')||'none'))
 }finally{await browser.close()}
 console.log(bad.length?'VIGU '+bad.length:'KORRAS');process.exitCode=bad.length?1:0

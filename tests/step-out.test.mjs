@@ -4,49 +4,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 
-const root=process.env.ROOT_PUBLIC||'../public/'
-const {T}=await import(root+'art.js')
-const {joinStreets}=await import(root+'tile-prep-rules.js')
-const {roads}=await import(root+'road-art.js')
-const {finish}=await import(root+'build-steps.js')
-const {trafficObstacles}=await import(root+'spacing.js')
-const {lights}=await import(root+'signals.js')
-const {turns}=await import(root+'traffic-turns.js')
-const {hulls}=await import(root+'thing-rules.js')
-const {faults}=await import(root+'tile-guard.js')
-const {share}=await import(root+'game.js')
-const {sirenClaims}=await import(root+'signals-rules.js')
-const pen=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='measureText'?()=>({width:9}):k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='getImageData'?(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>{},set:(o,k,v)=>(o[k]=v,true)})
-const element=()=>({style:{},hidden:false,classList:{toggle(){},add(){},remove(){}},append(){},replaceChildren(){},addEventListener(){},getContext:()=>pen,width:1,height:1})
-globalThis.document??={createElement:element,createElementNS:element,body:element(),addEventListener(){}}
-globalThis.window??={addEventListener(){}}
-globalThis.innerWidth??=1280;globalThis.innerHeight??=720
+import {world,DT,X0,Z0} from './helpers/street-world.mjs'
+import {hulls} from '../public/thing-rules.js'
+import {sirenClaims} from '../public/signals-rules.js'
 
-const DT=1/20,X0=900,Z0=300
-// A street 7 m wide through a tile with two more across it: four corners each, and no zebra anywhere.
-function world({mover=null}={}){
-  const line=(a,b)=>Array.from({length:31},(_,i)=>[a[0]+(b[0]-a[0])*i/30,a[1]+(b[1]-a[1])*i/30]),way=(l,name,highway,noise)=>({line:l,width:7,name,surface:'asphalt',noise,highway})
-  const ways=[way(line([X0-600,Z0],[X0+600,Z0]),'Proovi','secondary',72)]
-  for(const x of [-80,80])ways.push(way(line([X0+x,Z0-600],[X0+x,Z0+600]),'Risti '+x,'residential',68))
-  const t={x:X0,z:Z0,...joinStreets(ways,3,[],[X0,Z0]),crossings:[],blocks:[],solids:[],lids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],keep:[],
-    areas:[],ponds:[],rails:[],trams:[],stops:[],decks:[],places:[],signs:[],lots:[],details:[],standing:[],addresses:[],names:[],g:new T.Group(),dynamic:new T.Group(),initial:true}
-  const walls={version:1,left:9,turn:()=>true,stale:()=>true,free:()=>true,along:()=>()=>false,raised:{of:()=>1}}
-  try{finish(roads(t,()=>0,new Set(),new Map(),walls,()=>false))}catch(e){if(!/street-side/.test(e.stack))throw e}
-  assert.deepEqual(faults,[]);t.yields=[];t.crossWalks=[] // the zebras a junction gets by itself: none here
-  const tiles=new Map([[0,t]]),me={x:X0,y:.08,z:Z0-20,a:0,speed:0,fall:0,room:'city'},about={walkers:[],cars:[]},obstacles=[],pool=[],fails=[]
-  const W={t,time:1000,horns:0,obstacles},traffic=turns((_,e)=>fails.push(e)),net={now:()=>W.time*1000,epoch:0}
-  share({p:me,w:{p:me,stats:{health:100},net,wanted:0,others:[]},net,town:{tiles,height:()=>0,street:()=>'Proovi',seen:()=>true}})
-  W.step=(n=1)=>{for(;n>0;n--){
-    W.time+=DT;obstacles.length=0
-    trafficObstacles(obstacles,pool,[],tiles.values())
-    const boxes=[];mover?.(W,obstacles,boxes)
-    lights(tiles,W.time,obstacles,boxes,()=>720,false)
-    traffic.next(50,about,true,W.time,0,me.x,me.z)
-    traffic.run(t,W.time,me.x,me.z,obstacles,()=>W.horns++,boxes,[me],about)
-    W.each?.()
-  }if(fails.length)throw fails[0]}
-  return W
-}
 const reachTo=(x,z,a,wide,long,px,pz)=>{const dx=px-x,dz=pz-z;return Math.hypot(Math.max(0,Math.abs(-dx*Math.sin(a)-dz*Math.cos(a))-long/2),Math.max(0,Math.abs(dx*Math.cos(a)-dz*Math.sin(a))-wide/2))}
 // Which side of each street's middle somebody is on.
 const sides=q=>(q.z>Z0?1:0)+(q.x>X0-80?2:0)+(q.x>X0+80?4:0)
