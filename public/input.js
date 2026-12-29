@@ -185,7 +185,7 @@ export function touchState(){
     // B1490: ⏩ presses K, the fast-forward of a bus, tram, train or coach ride and of an ordered taxi.
     umbrella:city?G.umbrella||null:null, // B1787 (umbrella.js)
     voice:!!G.voiceNear, // B1518: someone to talk to (voicechat.js)
-    skip:city&&(cab.riding||canHurry(G.passenger)||!!G.sailing||!!G.flight), // B1512: also on a ferry at sea; B1581: on a holiday flight
+    skip:city&&(cab.riding||canHurry(G.passenger)||!!G.sailing||!!G.flight||!!G.trainWait), // B1512: also on a ferry at sea; B1581: on a holiday flight; B2161: waiting for a train
     prompt}
 }
 onFrame(180,()=>stickToKeys())

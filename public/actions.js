@@ -48,6 +48,7 @@ export function choices({action:a,bus,standing,ride,taxi,fare,snack,parcel,air,p
 const riding=()=>G.passenger?.r.special?null:G.passenger
 function current(){
   if(w.game||G.rescue||G.heli||G.boat||G.wheel||G.bino||cab.riding||copter.flying||p.seat||down())return []
+  if(G.action?.key==='K')return [] // B2161: its own key's hint: K waits for the train (rail-wait.js), E has nothing to do there
   const foot=!p.ride&&!p.carry&&!p.swimming
   return choices({action:G.action,bus:riding(),standing:p.stand,ride:p.ride,
     taxi:p.cab&&p.ride==='Car'&&p.wear!==3,fare:fares.phase,

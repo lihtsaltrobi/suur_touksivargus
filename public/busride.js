@@ -9,6 +9,7 @@ import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,stats,ui,
 import {ticket,check,checkedIn,inspect,inspectors} from './mupo-rules.js'
 import {fare,classes,conductors} from './train-fare-rules.js'
 import {isTrain} from './trainride-rules.js'
+import {goalOn} from './rail-wait-rules.js'
 import {trip,start,running,point,departuresAt,headway} from './transit.js'
 import * as transit from './transit.js'
 import {tripAt} from './transit-late.js' // B2238
@@ -42,7 +43,7 @@ export function board(v){
     if(!how)return toast('Pilet maksab €'+v.r.fare)
     toast('Pilet · '+v.k.name+' → '+v.r.to+' · €'+v.r.fare+paid(how))
   }
-  G.passenger=v;v.rider=true;v.boarded=v.next;v.off=false;v.dest=null;v.checked=v.next
+  G.passenger=v;v.rider=true;v.boarded=v.next;v.off=false;v.dest=goalOn(v.r,v.next,G.trainAim);v.checked=v.next // B2161: the station one waited for
   // B868: a city line asks for a ticket at the door; riding without one is a gamble with the inspectors.
   // B913: none for a member of the gang that holds Lasnamäe.
   // B1889: the ski bus is free: no ticket to buy or to check.
@@ -91,22 +92,31 @@ export function hurry(v){
   if(i==null)return choose(v,true)
   if(at(v)===i){v.off=true;return}
   const name=names(v)[i]
+  dark(()=>{
+    if(G.passenger!==v||w.game)return
+    if(!v.r.fare)control(v,checkedIn(i-v.next))
+    G.passenger=null;G.ticket=null;v.rider=false;v.dest=null;v.off=false
+    if(list.open)list.close()
+    town.transit.lead=0
+    putDown(v.r,i,v.k.rail?v.k.sections*(v.k.length+.4):v.k.length,v.k.side)
+    toast('Kiirkerisid · '+name)
+  })
+}
+// B2161: what the skipped ride and the skipped wait (rail-wait.js) share: the picture goes dark for `go`. False: it is already.
+export function dark(go){
+  if(fade.classList.contains('on'))return false
   fade.classList.add('on')
-  setTimeout(()=>{
-    if(G.passenger===v&&!w.game){
-      const {x,z,a}=stopExit(v.r,i,v.k.rail?v.k.sections*(v.k.length+.4):v.k.length,v.k.side)
-      if(!v.r.fare)control(v,checkedIn(i-v.next))
-      G.passenger=null;G.ticket=null;v.rider=false;v.dest=null;v.off=false
-      if(list.open)list.close()
-      w.warp(x,z,a)
-      town.update(p.x,p.z,viewNow()/1000)
-      p.y=floor(p.x,p.z)+.13
-      G.grounded=true;G.wall=null;G.air=0;G.push=null;G.action=null
-      net.update()
-      toast('Kiirkerisid · '+name)
-    }
-    fade.classList.remove('on')
-  },320)
+  setTimeout(()=>{try{go()}finally{fade.classList.remove('on')}},320)
+  return true
+}
+// Puts the player down where one steps out of line r at its stop i, turned by `turn` from the way it goes.
+export function putDown(r,i,length,side,turn=0){
+  const {x,z,a}=stopExit(r,i,length,side)
+  w.warp(x,z,a+turn)
+  town.update(p.x,p.z,viewNow()/1000)
+  p.y=floor(p.x,p.z)+.13
+  G.grounded=true;G.wall=null;G.air=0;G.push=null;G.action=null
+  net.update()
 }
 // The rest of the line as buttons; digits 1–9 pick the first nine. fast: the pick also fast-forwards.
 function choose(v,fast=false){
@@ -129,7 +139,8 @@ function choose(v,fast=false){
 // skew is only for test.busride.hop, which jumps this browser's schedule ahead.
 let skew=0
 onSetup(()=>{
-  town.transit.clock=()=>net.clock()/1000+skew
+  // trains: the clock of this page's trains, which run ahead after a skipped wait (B2161).
+  town.transit.clock=(trains=false)=>net.clock()/1000+skew+(trains?town.transit.lead:0)
   hud=document.createElement('div');hud.id='busride';hud.hidden=true;hud.lang='et'
   hud.innerHTML='<b></b><span></span><span></span>'
   fade=document.createElement('div');fade.id='busfade'
@@ -165,7 +176,7 @@ onPrompt(60,()=>{
 // B1085: a reload (above all the update button after a deploy) keeps the passenger on the same
 // departure: resume.js saves seated() and main.js hands it back to reseat(). The vehicle is placed
 // from the shared timetable, so it is found again once the routes are in, if it is still running.
-export const seated=()=>{const v=G.passenger;return v&&!w.game?{id:v.id,dest:v.dest??null,boarded:v.boarded,off:!!v.off,ticket:!!G.ticket}:null}
+export const seated=()=>{const v=G.passenger;return v&&!w.game?{id:v.id,dest:v.dest??null,boarded:v.boarded,off:!!v.off,ticket:!!G.ticket,...town.transit.lead?{lead:town.transit.lead}:{}}:null}
 let back=null
 export function reseat(b){back={...b,until:performance.now()+15000};finds()}
 // After town.update (100) has the fleet on the shared clock, before the passenger is carried (movement).
@@ -173,6 +184,7 @@ const finds=onFrame(108,()=>{
   if(!back)return seldom
   if(w.game)return
   if(!town.transit.network.routes.length&&performance.now()<back.until)return
+  if(back.lead)town.transit.lead=back.lead // B2161: after a skipped wait its train is out on this page only
   const b=back,v=town.transit.network.routes.length&&town.transit.ride(b.id);back=null
   if(!v||v.state==='end')return toast('Sõit lõppes vahepeal · jätkad jalgsi')
   G.passenger=v;v.rider=true;v.boarded=b.boarded;v.dest=b.dest!=null&&b.dest<v.r.stops.length?b.dest:null;v.off=b.off;v.checked=v.next;G.ticket=v.r.free?null:!!v.r.fare||b.ticket===true
@@ -203,7 +215,7 @@ testApi({transit,busride:{
   hop(){
     const v=G.passenger
     if(!v)return
-    const t=town.transit.clock()-start(v.r,v.dep)
+    const t=town.transit.clock(isTrain(v.kind))-start(v.r,v.dep)
     if(v.wait>0)skew+=Math.max(0,v.wait-.4)
     else{let u=t;while(u<t+headway&&trip(v.r,u)?.state==='drive')u+=.25;skew+=Math.max(0,u-t-1.2)}
   },

@@ -59,7 +59,7 @@ export const where={
   'lockon.js':walk,'mall-lift-rules.js':'look','map-view.js':'map','big-map.js':'map',
   'melee.js':walk,'menu.js':any+' ski boat plane heli jet drone rooms','movement.js':{'*':'foot horse',KeyT:'hint',KeyG:walk,KeyQ:'ski',KeyF:'ski',KeyZ:'horse drone',Space:'foot horse ski'},
   'office-core.js':'look','office-errand.js':walk,'pets.js':walk,'phone-view-rules.js':'phone','phone.js':{'*':'window',KeyO:any+' ski boat plane heli jet drone',KeyE:'phone'},
-  'plane.js':'plane','portal.js':'window','question-rules.js':'question','shoulder-side.js':walk,'snack.js':walk,'sniper.js':walk,'start-map.js':'join',
+  'plane.js':'plane','portal.js':'window','question-rules.js':'question','rail-wait.js':walk,'shoulder-side.js':walk,'snack.js':walk,'sniper.js':walk,'start-map.js':'join',
   'station-anthem.js':walk,'stats.js':any,'stroll.js':'-the stick pushed a little walks slowly','takecover.js':walk,'talk.js':'question',
   'tank.js':'drive','taxi-phone.js':{Enter:'write',KeyK:'seat'},'trainride.js':'seat','trip.js':'write','umbrella.js':{'*':'window',Slash:'foot drive'},'window-ui.js':'window',
   'uphill.js':walk,'vabaohu.js':walk,'vilks.js':'phone','voicechat-rules.js':any+' ski boat plane heli jet drone rooms',

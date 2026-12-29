@@ -15,15 +15,16 @@ export function side(from,r,i){
   const list=[...stops,...second].filter(s=>s.label===from.label);if(list.length<2)return ''
   return platformAt(list,r,i).name===from.name?'siit perroonilt':'teiselt perroonilt'
 }
-// from: the stop one stands at. now(): server seconds. routes: the network's. travel(stop): the ticket. go(r,i): to the
-// platform, beside the doors of line r at its stop i. standing: a train that stands here now, {r,i}, or null.
-export function stationWindow(from,{now,routes,travel,go,standing}){
+// from: the stop one stands at. now(): server seconds, lead(): how many of them this page's trains run ahead of the clock on the screen. routes: the network's. travel(stop): the ticket. go(r,i): to the
+// platform, beside the doors of line r at its stop i. wait(): the wait for the next train skipped.
+// standing: a train that stands here now, {r,i}, or null.
+export function stationWindow(from,{now,lead,routes,travel,go,standing,wait}){
   open?.win.shut()
   let line='',typed=''
   // The way by real trains is looked for when the line gets the focus: a page has up to thirty of them.
   const wayText=label=>{
     const way=journey(routes,from.label,label,now())
-    return !way?'Päris rongiga tuleb mitu korda ümber istuda.':'Päris rongiga: '+way.map((q,n)=>q.r.ref+(n?' jaamast '+q.r.names[q.i]:'')+' kell '+cityTime(q.leaves)).join(', siis ')+', kohal kell '+cityTime(way.at(-1).comes)+'.'
+    return !way?'Päris rongiga tuleb mitu korda ümber istuda.':'Päris rongiga: '+way.map((q,n)=>q.r.ref+(n?' jaamast '+q.r.names[q.i]:'')+' kell '+cityTime(q.leaves-lead())).join(', siis ')+', kohal kell '+cityTime(way.at(-1).comes-lead())+'.'
   }
   const ticket=dest=>{
     const e=entry(dest.label,'€'+fare(between(from,dest)),()=>{d.win.shut();travel(dest)})
@@ -39,10 +40,12 @@ export function stationWindow(from,{now,routes,travel,go,standing}){
   const near=()=>{
     const t=now(),list=trainsFrom(routes,from.label,t),here=standing()
     return [here&&actions(action('Mine rongile · '+here.r.ref+' → '+here.r.to,()=>{d.win.shut();go(here.r,here.i)},'go')),
+      // B2161: at once to the moment the next one stands here (rail-wait.js).
+      !here&&list.length>0&&actions(action('Oota rongini · '+list[0].r.ref+' → '+list[0].r.to,()=>{d.win.shut();wait()},'go')),
       heading('Järgmised rongid'),
       ...list.map(q=>{
         const where=side(from,q.r,q.i)
-        return entry(q.r.ref+' → '+q.r.to,(q.at<=t?'uksed lahti':span(q.at-t))+' · '+cityTime(q.leaves),()=>{d.win.shut();go(q.r,q.i,q)},{help:(where?'Väljub '+where+'. ':'')+callsText(q.calls)})
+        return entry(q.r.ref+' → '+q.r.to,(q.at<=t?'uksed lahti':span(q.at-t))+' · '+cityTime(q.leaves-lead()),()=>{d.win.shut();go(q.r,q.i,q)},{help:(where?'Väljub '+where+'. ':'')+callsText(q.calls)})
       }),
       note(list.length?'Rongi rida viib õigele perroonile. Kohe kohale saad piletiga teistelt lehtedelt.':'Siit ei lähe praegu ühtegi rongi. Kohe kohale saad piletiga teistelt lehtedelt.')]
   }

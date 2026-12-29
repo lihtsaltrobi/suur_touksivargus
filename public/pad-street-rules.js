@@ -57,7 +57,7 @@ export const restMark=(key,xbox,mode='foot',room='')=>key==='M'?xbox?mark(B.crea
 export function streetMark(mode,key,{xbox=false,act='',cruise=false}={}){
   const h=held[mode]?.[key]??pushed[mode]?.[key]
   if(h!==undefined)return typeof h==='number'?mark(h,xbox):h
-  if(mode==='foot'&&key==='K')return mark(B.l2,xbox) // the fists' kick
+  if(mode==='foot'&&key==='K'&&act!=='K')return mark(B.l2,xbox) // the fists' kick
   const code=key==='Space'?'Space':key==='Shift'?'ShiftLeft':/^[A-Z\d]$/.test(key)?codeOf(key):null
   if(!code)return null
   if(key!=='M'&&key!=='O')for(const i of [2,3,0,1,4,5,8,10,11,12,13,14,15])if(streetKey(i,mode,{act,cruise})===code)return mark(i,xbox)

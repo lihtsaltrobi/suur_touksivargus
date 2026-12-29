@@ -41,6 +41,6 @@ onFrame(342.5,()=>{
   if(near&&!crowd)crowd={g:group(outside),people:new Map()}
   if(crowd&&!near&&distance(centre)>230||crowd&&(p.room!=='city'||w.game)){dispose(crowd.g);crowd=making=null;list=[]}
   if(!crowd)return afar(distance(centre),230)
-  draw(net.now()/1000)
+  draw(net.now()/1000+(town.transit?.lead||0)) // B2161
 },{turn:()=>apart(list,p.x,p.z)} /* B1982 */)
 testApi({trainFolk:{get list(){return list},get drawn(){return crowd?crowd.people.size:0},centre}})

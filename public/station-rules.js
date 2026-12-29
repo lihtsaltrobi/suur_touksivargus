@@ -35,21 +35,21 @@ export function trainsFrom(routes,label,now,n=6,each=2){
   }
   return out.sort((a,b)=>a.leaves-b.leaves).slice(0,n)
 }
-// The way that is there first, with one change at most: [{r, i, j, leaves, comes}], or null. change: seconds to walk over to
+// The way that is there first, with one change at most: [{r, i, j, at, leaves, comes}], or null. change: seconds to walk over to
 // the next train; a way without a change is taken when it is there at most `patience` seconds later.
 export function journey(routes,from,to,now,{change=60,patience=900}={}){
   if(from===to)return null
   const list=trains(routes);let direct=null,best=null
-  const legs=(r,i,now)=>{const a=arrivals(r,i,now,1)[0];return {leaves:a.leaves,comes:j=>a.at-timetable(r).arrive[i]+timetable(r).arrive[j]}}
+  const legs=(r,i,now)=>{const a=arrivals(r,i,now,1)[0];return {at:a.at,leaves:a.leaves,comes:j=>a.at-timetable(r).arrive[i]+timetable(r).arrive[j]}}
   for(const r of list){
     const i=r.names.indexOf(from);if(i<0||i===r.names.length-1)continue
     const a=legs(r,i,now),j=r.names.indexOf(to)
-    if(j>i&&(!direct||a.comes(j)<direct[0].comes))direct=[{r,i,j,leaves:a.leaves,comes:a.comes(j)}]
+    if(j>i&&(!direct||a.comes(j)<direct[0].comes))direct=[{r,i,j,at:a.at,leaves:a.leaves,comes:a.comes(j)}]
     for(let m=i+1;m<r.names.length;m++)for(const q of list){
       const k=q.names.indexOf(r.names[m]),l=q.names.indexOf(to);if(q===r||k<0||l<=k)continue
       // The next one a passenger has time for: arrivals() counts one that stands there, which must not leave before.
       const b=legs(q,k,a.comes(m)+change),comes=b.comes(l)
-      if(!best||comes<best[1].comes||comes===best[1].comes&&a.leaves>best[0].leaves)best=[{r,i,j:m,leaves:a.leaves,comes:a.comes(m)},{r:q,i:k,j:l,leaves:b.leaves,comes}]
+      if(!best||comes<best[1].comes||comes===best[1].comes&&a.leaves>best[0].leaves)best=[{r,i,j:m,at:a.at,leaves:a.leaves,comes:a.comes(m)},{r:q,i:k,j:l,at:b.at,leaves:b.leaves,comes}]
     }
   }
   return direct&&(!best||direct[0].comes<=best[1].comes+patience)?direct:best

@@ -82,6 +82,7 @@ test('a bus or coach passenger keeps the departure, the chosen stop and the boar
   assert.equal(decode(encode(snapshot({p,stats,w:{}},now)),now).bus,null)
   assert.equal(snapshot({p,stats,w:{game:{},back:p},bus},now).bus,null,'not from inside a room')
   assert.deepEqual(validBus({id:'1:2',dest:'x',boarded:0,off:1}),{id:'1:2',dest:null,boarded:0,off:false,ticket:false})
+  assert.equal(validBus({id:'1:2',boarded:0,lead:600}).lead,600);assert.ok(!('lead' in validBus({id:'1:2',boarded:0,lead:'9'}))) // B2161
   for(const b of [{id:'x:2',boarded:0},{id:'1:2'},{id:'1:2',boarded:-1},{id:1,boarded:0},'1:2'])assert.equal(validBus(b),null)
 })
 test('a placed player is held until the terrain under them is known (B1725)',async()=>{

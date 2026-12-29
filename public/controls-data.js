@@ -39,6 +39,7 @@ export const bindings=[
   {keys:['KeyE'],group:S,where:'peatuses',text:'Mine bussi, trolli või trammi peale ja vali, kus maha minna. Sõidu ajal avab E peatuste, kiirkerimise ja väljumise valikud.'},
   {keys:['KeyT'],group:S,where:'bussis',text:'Vali sihtpeatus uuesti.'},
   {keys:['KeyK'],group:S,where:'bussis',text:'Kiirkeri sihtpeatusse.'},
+  {keys:['KeyK'],group:S,where:'raudteejaama perroonil',text:'Kiirkeri ootamine (kui sa parajasti ei kakle): järgmine rong seisab kohe avatud ustega perroonil. Jaama aknas (E) saad oodata ka rongi, mis läheb valitud jaama.'}, // B2161
   {keys:['KeyE','KeyK'],group:S,where:'praamil',text:'E ostab praamipileti (€3 jalgsi, €10 sõidukiga), K kiirkerib teisele kaldale koos oma sõidukitega.'},
   {keys:digits(1,9),group:S,where:'peatuste nimekirjas',text:'Vali peatus numbriga.'},
   {keys:['KeyG','KeyW','KeyA','KeyS','KeyD','KeyE'],group:S,where:'bussis',text:'G tõuseb püsti ja istub, püsti WASD kõnnib bussis ringi, E vabal istmel istub.'},

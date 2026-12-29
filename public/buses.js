@@ -16,6 +16,7 @@ import {note,carry} from './traffic-turns.js'
 import {reach,claim,claimBoxes,gathered,busTurn} from './transit-yield.js'
 import {kind as intercity} from './coach-art.js'
 import {trainKinds} from './trainride-art.js'
+import {isTrain} from './trainride-rules.js'
 import {covers as onLandmark} from './landmark-rules.js'
 import {clearStop} from './stop-spots.js'
 import {stopPlace,onTrack} from './track-way.js' // B2139
@@ -170,7 +171,8 @@ const long3=[-3.6,0,3.6],short2=[-2.4,2.4] // where the van sized pieces stand a
 export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground=()=>0){
   const net={stops:[],routes:[]},live=[]
   fetch('/transit').then(r=>r.json()).then(d=>{net.stops=d.stops;net.routes=lines(d.routes);for(const i in d.busLanes||{}){const r=net.routes[i];if(r)r.lanes=d.busLanes[i].map(([a,b,s])=>[r.moved?.(a)??a,r.moved?.(b)??b,s])}}).catch(()=>{})
-  let near=[],seen=null,nextLook=0,now=0,guest=null,nextVisit=0,meX,meZ,beat=0,made=0,due=[]
+  let near=[],seen=null,nextLook=0,now=0,guest=null,nextVisit=0,meX,meZ,beat=0,made=0,due=[],lead=0
+  const at=r=>isTrain(r.mode)?now+lead:now // B2161
   function make(r,dep){
     const body=bodyOf(r,dep),k=r.company?{...kinds[body],name:r.company}:kinds[body],g=group(root),parts=[] // B1404: the operator's name on the ticket
     for(let i=0;i<k.sections;i++)parts.push(k.build?k.build(g,r.ref,r.to,i):coach(g,body,r.ref,r.to,i===0,i===k.sections-1))
@@ -181,7 +183,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
   }
   // Where the schedule puts v now; false once its trip is over.
   function sync(v){
-    const s=tripAt(v.r,v.dep,now)
+    const s=tripAt(v.r,v.dep,at(v.r))
     if(!s)return false
     Object.assign(v,s);place(v)
     for(let i=0;i<v.parts.length;i++)note((v.go??=v.parts.map(actor=>({actor})))[i],now)
@@ -199,8 +201,8 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
   function look(px,pz){
     if(!seen||Math.hypot(px-seen.x,pz-seen.z)>60){seen={x:px,z:pz};near=net.routes.filter(r=>passes(r,px,pz,520))}
     const found=[]
-    for(const r of near)for(const dep of running(r,now)){
-      const s=tripAt(r,dep,now),q=s&&point(r,s.d),g=q&&Math.hypot(q.x-px,q.z-pz)
+    for(const r of near)for(const dep of running(r,at(r))){
+      const s=tripAt(r,dep,at(r)),q=s&&point(r,s.d),g=q&&Math.hypot(q.x-px,q.z-pz)
       if(g<380)found.push({r,dep,g})
     }
     found.sort((a,b)=>a.g-b.g)
@@ -263,13 +265,16 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
     bumpers(){return live.map(v=>({x:v.x-Math.sin(v.a)*(v.k.length/2-1.5),y:v.y,z:v.z-Math.cos(v.a)*(v.k.length/2-1.5),a:v.a,ride:'Van',speed:v.speed}))},
     // Server seconds; busride.js hands in the ping-synced clock, which agrees across browsers.
     clock:null,
+    // B2161: s the trains of this page run ahead of that clock, since the wait for one was skipped (rail-wait.js).
+    lead:0,
     // The vehicle a rider elsewhere is in (B979), built here if it is still on its trip.
     ride(id){
+      lead=this.lead
       let v=live.find(v=>v.id===id)
       if(!v){
-        const at=parseId(id),r=at&&lineAt(net.routes,at.index)
-        if(!r||!tripAt(r,at.k,now))return null
-        v=make(r,at.k);sync(v)
+        const q=parseId(id),r=q&&lineAt(net.routes,q.index)
+        if(!r||!tripAt(r,q.k,at(r)))return null
+        v=make(r,q.k);sync(v)
       }
       v.wanted=now
       return v
@@ -279,6 +284,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
     update(px,pz,time,halves=false){
       const was=now;now=this.clock?.()??time;meX=px;meZ=pz;beat++
       const dt=Math.max(0,Math.min(.1,now-was))
+      if(lead!==this.lead){lead=this.lead;nextLook=0}
       if(net.routes.length&&(now>=nextLook||now<nextLook-5)){nextLook=now+1;look(px,pz)}
       const next=due.shift();if(next&&!live.some(v=>v.id===next.id))sync(make(next.r,next.dep))
       else ahead()

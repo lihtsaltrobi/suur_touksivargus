@@ -129,7 +129,7 @@ onPrompt(59,()=>{
 })
 // B2160: after the station's menu, which such a train must not keep from whoever came with it.
 onPrompt(130.3,()=>{
-  if(ended)return ask('E','Rong lõpetas sõidu · ei sõida edasi',()=>toast(ended.r.to+' on selle rongi lõpp-peatus, uksed jäävad kinni ja rong läheb depoosse. Järgmised rongid näitab jaama aken (E).'))
+  if(ended&&!G.trainWait)return ask('E','Rong lõpetas sõidu · ei sõida edasi',()=>toast(ended.r.to+' on selle rongi lõpp-peatus, uksed jäävad kinni ja rong läheb depoosse. Järgmised rongid näitab jaama aken (E).'))
 })
 // Out through an open door: walking against it while the train stands at a station.
 onPrompt(48,()=>{
@@ -204,9 +204,9 @@ onFrame(230,dt=>{
   doors=Math.max(0,Math.min(1,doors+(stop>=0&&v.wait>1.2?dt:-dt)*1.6))
   if(room)slide(room.g,doors,side,n=>stop<0||opens(v.r,stop,room.i*2+n))
   if(display){
-    const all=names(v),i=upcoming(v),dest=v.dest??v.r.stops.length-1,now=town.transit.clock()
-    display.draw('Vikerrong '+v.r.ref+' → '+v.r.to+' · '+all[dest]+' '+cityTime(now+until(v.r,v.dep,dest,now)),
-      (stop>=0?'':'Järgmine: ')+(all[i]||v.r.to),cityTime(now+until(v.r,v.dep,i,now)),kmh(v.speed)+'  ·  '+degrees(temperature(today.season,G.minutes)))
+    const all=names(v),i=upcoming(v),dest=v.dest??v.r.stops.length-1,now=town.transit.clock(true),on=town.transit.clock()
+    display.draw('Vikerrong '+v.r.ref+' → '+v.r.to+' · '+all[dest]+' '+cityTime(on+until(v.r,v.dep,dest,now)),
+      (stop>=0?'':'Järgmine: ')+(all[i]||v.r.to),cityTime(on+until(v.r,v.dep,i,now)),kmh(v.speed)+'  ·  '+degrees(temperature(today.season,G.minutes)))
   }
 })
 // After view.js (500): the camera in your seat, turned with the free look.
@@ -245,8 +245,8 @@ onUi(464,()=>{
   if(!v)return
   const dest=extra.parentNode.querySelectorAll('span')[1]
   if(dest&&!dest.hidden)dest.hidden=true
-  const i=v.dest??v.r.stops.length-1,now=town.transit.clock(),s=until(v.r,v.dep,i,now)
-  const text=names(v)[i]+' '+span(s)+' · kell '+cityTime(now+s)+(at(v)===v.dest?' · E väljub':'')
+  const i=v.dest??v.r.stops.length-1,now=town.transit.clock(true),s=until(v.r,v.dep,i,now)
+  const text=names(v)[i]+' '+span(s)+' · kell '+cityTime(town.transit.clock()+s)+(at(v)===v.dest?' · E väljub':'')
   if(extra.textContent!==text)extra.textContent=text
   const label='<kbd>C</kbd>'+(standing()?'Istu':'Tõuse')
   if(button.innerHTML!==label)button.innerHTML=label
@@ -257,7 +257,7 @@ testApi({trainride:{
   get doors(){return doors},
   // The nearest train standing at a station with at least min seconds left, for checks: id, where and how long.
   waiting(min=20){
-    const now=town.transit.clock()
+    const now=town.transit.clock(true)
     for(const r of town.transit.network.routes)if(isTrain(r.mode))for(const k of running(r,now)){
       const s=trip(r,now-start(r,k))
       if(s?.wait>min&&s.next<r.stops.length){const q=point(r,s.d-trainSets[r.mode].length/2);return {id:r.index+':'+k,x:q.x,z:q.z,wait:s.wait,side:r.sides[s.next-1],ref:r.ref,to:r.to}}

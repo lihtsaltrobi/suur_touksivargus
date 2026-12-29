@@ -64,7 +64,9 @@ import {at as turboBay} from './turbo-rules.js'
 import {cars} from './parody-names.js'
 import {isBoss} from './bosscar-rules.js'
 import {rareName} from './jasper-rules.js' // B1571: Jasper's rare cars go by their own names
-import {alight} from './busride.js'
+import {alight,putDown} from './busride.js'
+import {skipWait} from './rail-wait.js'
+import {awaited,none} from './rail-wait-rules.js'
 import {walk,doorOut} from './buswalk.js'
 import {sharedList,tileList,around as nearList,above} from './shared-list.js' // B1732
 import {onDismount,getOut} from './dismount.js'
@@ -73,7 +75,6 @@ import {charged,drain,power,label,LOW,isCar,hasBattery} from './battery-rules.js
 import {body} from './car-bodies.js'
 import {riderHurt} from './crash-rules.js'
 import {isTrain,trainSets} from './trainride-rules.js'
-import {stopExit} from './busride-rules.js'
 import {deckOf,onBoard} from './ferry-rules.js'
 import {damage} from './wounds.js'
 import {standing,grown} from './local-npcs.js'
@@ -372,16 +373,16 @@ onDismount(dismount)
 // The train to any station (station-window.js lists them). B1889: the slopes are reached by road or their local bus (ski-access.js).
 export function travel(stop){
   releaseMouse()
-  stationWindow(stop,{now:()=>town.transit.clock(),routes:town.transit.network.routes,standing:()=>{const v=waiting(stop);return v&&{r:v.r,i:v.next-1}},go:(r,i,q)=>toPlatform(stop,r,i,q),travel:dest=>{
+  stationWindow(stop,{now:()=>town.transit.clock(true),lead:()=>town.transit.lead,wait:()=>skipWait(''),routes:town.transit.network.routes,standing:()=>{const v=waiting(stop);return v&&{r:v.r,i:v.next-1}},go:(r,i,q)=>toPlatform(stop,r,i,q),travel:dest=>{
     if(!ready(stop))return
     // B1502: a ticket by the distance, 2nd or 1st class.
-    const metres=between(stop,dest)
+    const metres=between(stop,dest),q=awaited(town.transit.network.routes,stop.label,town.transit.clock(true),dest.label)
     ui.choose('Pilet · '+stop.label+' → '+dest.label,'Elroni pilet sõltub kaugusest (umbes '+Math.round(metres/1000)+' km). Sul on €'+stats.money+'.',
       classes.map(([cls,name])=>{const price=fare(metres,cls);return [name+' · €'+price,()=>{
         if(!ready(stop))return
         if(stats.money<price)return toast('Piletiks ei jätku raha')
         stats.money-=price;go(stop,dest,name+' · €'+price+(cls===1?' · istud laua taga':' · seisad vagunis'))
-      },stats.money<price]}),{here:true})
+      },stats.money<price]}).concat([[q?'Oota rongini · '+q.r.ref+' kell '+cityTime(q.leaves-town.transit.lead)+(q.change?' · ümberistumine: '+q.change:''):none(dest.label),()=>ready(stop)&&skipWait(dest.label),!q]]),{here:true})
   }})
 }
 // B1555: a Vikerrong standing at this station.
@@ -391,16 +392,17 @@ const waiting=stop=>town.transit.live.filter(v=>isTrain(v.kind)&&v.wait>2&&v.nex
 // track: a halt has one by each. q: the train that comes (station-rules.js), when it does not stand there yet.
 function toPlatform(stop,r,i,q){
   if(!ready(stop))return
-  const now=town.transit.clock(),{x,z,a}=stopExit(r,i,trainSets[r.mode].length,0),side=r.sides?.[i]??1
-  w.warp(x,z,a+side*Math.PI/2)
-  p.y=floor(p.x,p.z)+.13;G.grounded=true;G.vy=0;net.update()
+  const now=town.transit.clock(true)
+  G.trainAim={line:r,from:stop.label} // B2161: K waits for this one
+  putDown(r,i,trainSets[r.mode].length,0,(r.sides?.[i]??1)*Math.PI/2)
   const left=q?q.at-now:0
-  toast(left>1?r.ref+' → '+r.to+' tuleb siia '+(left<60?'kohe':span(left)+' pärast')+' · kell '+cityTime(q.leaves):'Perroonil · '+r.ref+' → '+r.to+' · E läheb rongile')
+  toast(left>1?r.ref+' → '+r.to+' tuleb siia '+(left<60?'kohe':span(left)+' pärast')+' · kell '+cityTime(q.leaves-town.transit.lead):'Perroonil · '+r.ref+' → '+r.to+' · E läheb rongile')
 }
 const ready=stop=>!(down()||G.rescue||p.ride||p.seat||p.carry||w.game||distance(stop)>5)
 function go(stop,dest,ticket=''){
   if(!ready(stop))return
   const {x,z,a}=arrival(dest,net.id)
+  town.transit.lead=0;G.trainAim=null // B2161
   w.warp(x,z,a)
   town.update(p.x,p.z,net.now()/1000)
   p.y=floor(p.x,p.z)+.13

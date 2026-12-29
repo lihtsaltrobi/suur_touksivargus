@@ -54,7 +54,7 @@ onFrame(202,()=>{
   near=[]
   if(w.game||!town){if(drawn.size)clear();return seldom}
   let least=Infinity
-  list=trains(net.now()/1000)
+  list=trains(net.now()/1000+(town.transit?.lead||0)) // B2161
   const lit=daylightAt(G.minutes)<.6
   // B1982: those on their way far off are not worked out car by car; MARGIN: the rest below (afar) counts on it.
   for(const train of list)if(!away(train,p.x,p.z,sight+MARGIN))carsOf(train).forEach((c,i)=>{

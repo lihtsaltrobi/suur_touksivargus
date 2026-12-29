@@ -56,7 +56,7 @@ export function validate(s,now=Date.now()){
 const stop=v=>Number.isInteger(v)&&v>=0&&v<1000
 export function validBus(b){
   if(!b||typeof b!=='object'||typeof b.id!=='string'||!/^\d{1,4}:\d{1,10}$/.test(b.id)||!stop(b.boarded))return null
-  return {id:b.id,dest:stop(b.dest)?b.dest:null,boarded:b.boarded,off:b.off===true,ticket:b.ticket===true}
+  return {id:b.id,dest:stop(b.dest)?b.dest:null,boarded:b.boarded,off:b.off===true,ticket:b.ticket===true,...typeof b.lead==='number'&&b.lead>0&&b.lead<864e5?{lead:b.lead}:{}}
 }
 export const encode=s=>JSON.stringify(s)
 export function decode(text,now=Date.now()){

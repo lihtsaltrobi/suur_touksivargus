@@ -213,7 +213,9 @@ export function syncActors(dt){
     }else o.aisle=null
     if(bus&&!up){const s=((+q.id||0)%5-2)*1.4;o.position.set(bus.x-Math.sin(bus.a)*s,bus.y+(bus.k.floor??.35),bus.z-Math.cos(bus.a)*s);o.rotation.y=bus.a}
     // B2014: a mate in the aisle right between the camera and the player would fill the view.
-    const between=!!up&&G.passenger&&Math.hypot(o.position.x-camera.position.x,o.position.z-camera.position.z)<Math.hypot(p.x-camera.position.x,p.z-camera.position.z)-.2
+    // B2161: nor is anybody drawn whose train is not out here: they skipped the wait for it, or this player did.
+    const gone=q!==p&&q.bus&&q.room==='city'&&!q.ride&&!w.game&&!bus&&town.transit.network.routes.length>0
+    const between=gone||!!up&&G.passenger&&Math.hypot(o.position.x-camera.position.x,o.position.z-camera.position.z)<Math.hypot(p.x-camera.position.x,p.z-camera.position.z)-.2
     if(between!==!!o.between)o.visible=!(o.between=between)
     // The name tag would sit in the roof, so it floats above the vehicle while they ride (higher over a coach); B1787: and
     // above an umbrella.

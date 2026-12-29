@@ -173,6 +173,7 @@ import './quad.js' // B1393
 import './pace.js' // B1385
 import './phone-play.js' // B938
 import './busride.js' // B975
+import './rail-wait.js' // B2161
 import './buswalk.js' // B1362
 import './stop-times.js' // B967
 import './transit-play.js' // B1001

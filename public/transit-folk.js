@@ -11,6 +11,7 @@ import {stepNpc,poseDue} from './npc-motion.js'
 import {atStop,stopsOf,doorsAt,atBerth} from './transit-folk-rules.js'
 import {seaLevel,ships} from './ferry.js'
 import {walkOn} from './platform-rules.js'
+import {isTrain} from './trainride-rules.js'
 import {onFrame,testApi,p,w,net,town,outside,distance,floor,seldom} from './game.js'
 
 const sight=160,poles=new Map()
@@ -26,10 +27,10 @@ function pole(r,i){
   poles.set(key,best);return best
 }
 function gather(){
-  const now=town.transit.clock?.()??net.now()/1000,out=[]
+  const now=town.transit.clock?.()??net.now()/1000,trains=town.transit.clock?.(true)??now,out=[]
   for(const v of town.transit.live){
     if(Math.hypot(v.x-p.x,v.z-p.z)>sight+60)continue
-    for(const i of stopsOf(v))for(const q of atStop(v.r,v.dep,i,now,pole(v.r,i)))if(Math.hypot(q.x-p.x,q.z-p.z)<sight)out.push(v.k.rail?{...q,rail:doorsAt(v.r,i)[0]}:q)
+    for(const i of stopsOf(v))for(const q of atStop(v.r,v.dep,i,isTrain(v.kind)?trains:now,pole(v.r,i)))if(Math.hypot(q.x-p.x,q.z-p.z)<sight)out.push(v.k.rail?{...q,rail:doorsAt(v.r,i)[0]}:q)
   }
   const t=net.now()/1000
   for(const s of ships()){

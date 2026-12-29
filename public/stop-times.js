@@ -38,7 +38,7 @@ function nearestStop(reach,rail=true){
 // The trains of a station as lines of the board: each line's own way once, with its next times. side: 0 what the board shows
 // towards the platform's near edge, 1 towards its far one (station-rules.js sidesOf()).
 function trainLines(s,side=0){
-  const now=town.transit.clock(),by=new Map(),list=[...stops,...second].filter(q=>q.label===s.name)
+  const now=town.transit.clock(true),by=new Map(),list=[...stops,...second].filter(q=>q.label===s.name)
   for(const q of sidesOf(trainsFrom(town.transit.network.routes,s.name,now,24),list,s.deck)[side]){if(!by.has(q.r))by.set(q.r,{mode:q.r.mode,ref:q.r.ref,to:q.r.to,etas:[]});by.get(q.r).etas.push(Math.max(0,q.at-now))}
   return [...by.values()]
 }
