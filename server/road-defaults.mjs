@@ -13,6 +13,8 @@ import {wet} from '../public/water-rules.js'
 // on them and makes no hill higher than they are.
 export const lift=5.5,railLift=6.5,room=5,railRoom=6,bank=3,tilt=.05,side=60,margin=30,abut=8
 const size=300,group=40,grade=1/14
+// B2097: a measured deck (tools/pack-viaducts.mjs) counts where it stands this high over what passes under it, or higher.
+export const topRoom=c=>c.rail?5:4
 
 const len=line=>line.reduce((s,p,k)=>k?s+Math.hypot(p[0]-line[k-1][0],p[1]-line[k-1][1]):0,0)
 const unit=(p,q)=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1])||1;return [(q[0]-p[0])/l,(q[1]-p[1])/l]}
@@ -117,6 +119,12 @@ export function crossings(bridge,ways,rails=[],small=false){
 // The ground under a crossing: the elevation model along the road under it, cut down to the straight line
 // between the model `side` metres either side where the model rises over it (a filled gap). ground(x,z) is
 // the model in metres above sea. Returns the road's line [[x,z,H]…] and its height at the crossing.
+// B2097: streets: those with a measured profile of their own ({w,edge,line}, tools/pack-viaducts.mjs), and the height that has where c crosses.
+export function laidAt(streets,c){
+  if(c.rail)return null
+  for(const s of streets){const p=nearest(s.line.map(q=>[...q,0]),...c.at);if(p?.d<.5)return p.h}
+  return null
+}
 export async function cutLine(c,ways,ground){
   const others=ways.filter(w=>car(w)&&!w.bridge)
   // Along the way itself from the crossing, then on along the ways joining it.
@@ -158,27 +166,33 @@ export async function cutLine(c,ways,ground){
 }
 
 // B2060: the streets under a railway bridge (rail-defaults.mjs), each with its cut: line, height and width.
-export async function underRails(line,ways,ground){
-  return Promise.all(crossings({line},ways,[],true).map(async c=>({at:c.at,width:c.width,...await cutLine(c,ways,ground)})))
+export async function underRails(line,ways,ground,streets=[]){
+  return Promise.all(crossings({line},ways,[],true).map(async c=>{
+    const h=laidAt(streets,c)
+    return {at:c.at,width:c.width,...h==null?await cutLine(c,ways,ground):{h,model:h}} // B2097: such a one needs no cut
+  }))
 }
 
 // One bridge's own default: the deck it needs and the lines that carry it, or null when the model already
 // gives the road under it room (both abutments high enough) or nothing passes under it.
-export async function ownDefault(bridge,ways,rails,ground,small=false){
+// B2097: top: its measured deck (topOf()), or null: that one it gets, where it stands high enough over all that passes under it.
+export async function ownDefault(bridge,ways,rails,ground,small=false,top=null,streets=[]){
   const list=crossings(bridge,ways,rails,small)
   if(!list.length)return null
   // The abutments of this bridge and of the bridges beside it over the same road.
   const b=bridge.line,ends=ways.filter(w=>w.bridge&&car(w)).flatMap(w=>[w.line[0],w.line.at(-1)]).concat([b[0],b.at(-1)]),cuts=[],filled=[]
-  let need=-Infinity,least=-Infinity,deep=-Infinity
+  let need=-Infinity,least=-Infinity,deep=-Infinity,fits=!!top
   for(const c of list){
-    const cut=await cutLine(c,ways,ground)
+    const cut=await cutLine(c,ways,ground),laid=laidAt(streets,c)
+    if(laid!=null)cut.h=laid
     // Always a cut, also where the model leaves the road be: it wins over the ramps' side slopes, so the road
     // under keeps its height. Its shoulder ends 1 m short of the nearer abutment, so the road on the bridge
     // end keeps the deck's.
     const half=(c.width+1)/2,end=Math.min(...ends.map(e=>nearest(cut.line.map(p=>[...p,0]),...e).d))
     need=Math.max(need,cut.h+(c.rail?railLift:lift));least=Math.max(least,cut.h+(c.rail?railRoom:room));deep=Math.max(deep,cut.h)
-    filled.push(cut.model-cut.h)
-    cuts.push({kind:'road',name:c.rail?'rail cut':'cut',width:c.width+1,shoulder:+Math.max(.5,Math.min(4.5,end-half-1)).toFixed(1),blend:10,line:cut.line,default:true})
+    fits&&=nearest(top,...c.at).h-cut.h>=topRoom(c)
+    if(laid==null)filled.push(cut.model-cut.h)
+    if(laid==null)cuts.push({kind:'road',name:c.rail?'rail cut':'cut',width:c.width+1,shoulder:+Math.max(.5,Math.min(4.5,end-half-1)).toFixed(1),blend:10,line:cut.line,default:true})
   }
   // The ground at each end, and over the abutment the deck runs on across (none of it may stand over the deck).
   const high=await Promise.all([[b[0],b[1]],[b.at(-1),b.at(-2)]].map(async([e,n])=>{
@@ -186,7 +200,9 @@ export async function ownDefault(bridge,ways,rails,ground,small=false){
     return Math.max(...await Promise.all([0,abut/2,abut].map(t=>ground(e[0]+d[0]*t,e[1]+d[1]*t))))
   }))
   if(Math.min(...high)>=deep+bank)need=least
-  if(Math.min(...high)>=need){
+  // B2097: nor may the measured deck end over the coarse ground's banks or under them.
+  const lies=!fits||(await Promise.all([[b[0],top[0]],[b.at(-1),top.at(-1)]].map(async([p,t])=>Math.abs(await ground(...p)-t[2])))).every(d=>d<.7)
+  if(lies&&Math.min(...high)>=need){
     // B1939: room enough by its ends, but the model may still fill the gap between them: then the road under it is cut free.
     // B2060: now that the banks are where they are, most bridges have them, and the cut's side slopes took the ground from
     // under the ends of a short one: it keeps a deck and ramps on its banks, which hold them.
@@ -194,7 +210,18 @@ export async function ownDefault(bridge,ways,rails,ground,small=false){
     // Not a bridge whose own ends the model lays lower than its banks: that one hangs too low without a deck.
     if(!full.length&&Math.min(...await Promise.all([b[0],b.at(-1)].map(p=>ground(...p))))>=need-.5)return null
   }
-  return {need,high,cuts,under:list.map(c=>c.way).filter(Boolean)}
+  const under=list.map(c=>c.way).filter(Boolean)
+  if(fits){const ends=[top[0][2],top.at(-1)[2]];return {need:Math.min(...ends),high:ends,cuts,under,top}}
+  return {need,high,cuts,under}
+}
+// B2097: the measured deck a bridge lies on (tops: the lines of server/viaducts.json.gz), from the end where the bridge begins to
+// the other, each over its abutment, as [[x,z,H,s]…]; null where none is known.
+export function topOf(tops,bridge){
+  const b=bridge.line,on=t=>t.every(p=>nearest(b.map(q=>[...q,0,0]),p[0],p[1]).d<abut+1)&&b.every(p=>nearest(t.map(q=>[...q,0]),...p)?.d<1)
+  const t=tops.find(t=>Math.abs(t[0][0]-b[0][0])+Math.abs(t[0][1]-b[0][1])<2*abut&&on(t)||Math.abs(t.at(-1)[0]-b[0][0])+Math.abs(t.at(-1)[1]-b[0][1])<2*abut&&on(t))
+  if(!t)return null
+  const far=p=>Math.hypot(p[0]-b[0][0],p[1]-b[0][1]);let s=0
+  return (far(t[0])<=far(t.at(-1))?t:t.toReversed()).map(([x,z,h],k,l)=>[x,z,h,k?s+=Math.hypot(x-l[k-1][0],z-l[k-1][1]):0])
 }
 
 // The direction of a line's piece closest to x,z.
@@ -245,8 +272,8 @@ export async function deckLines(bridge,own,D,ways,id,ground){
   // The deck runs on over each abutment (grades.js abutment()), where the ground mesh slopes into the cut.
   const [s,e]=[unit(b[1],b[0]),unit(b.at(-2),b.at(-1))],on=[[b[0][0]+s[0]*abut,b[0][1]+s[1]*abut],...b,[b.at(-1)[0]+e[0]*abut,b.at(-1)[1]+e[1]*abut]]
   const run=[0];for(let k=1;k<b.length;k++)run.push(run[k-1]+Math.hypot(b[k][0]-b[k-1][0],b[k][1]-b[k-1][1]))
-  const H=run.map(l=>D[0]+(D[1]-D[0])*l/(run.at(-1)||1))
-  out.push({kind:'deck',name,width,blend:[0,0],abut:[abut,abut],default:true,id,line:on.map(([x,z],k)=>[+x.toFixed(1),+z.toFixed(1),+H[Math.max(0,Math.min(b.length-1,k-1))].toFixed(2)])})
+  const H=own.top?b.map(p=>nearest(own.top,...p).h):run.map(l=>D[0]+(D[1]-D[0])*l/(run.at(-1)||1))
+  out.push({kind:'deck',name,width,blend:[0,0],abut:[abut,abut],default:true,id,line:own.top?own.top.map(p=>p.slice(0,3)):on.map(([x,z],k)=>[+x.toFixed(1),+z.toFixed(1),+H[Math.max(0,Math.min(b.length-1,k-1))].toFixed(2)])})
   // No ramp along the bridge itself or the roads under it.
   const taken=new Set([...ways.filter(w=>w.bridge&&w.line.every(p=>nearest(b.map(q=>[...q,0,0]),...p)?.d<1)),...own.under||[]])
   const ramp=async(from,first,dir,top,want,flat,joins)=>{
@@ -286,7 +313,8 @@ export async function deckLines(bridge,own,D,ways,id,ground){
       }
     }
   }
-  for(const [end,next,h,top] of [[b[0],b[1],own.high[0],D[0]],[b.at(-1),b.at(-2),own.high[1],D[1]]]){
+  for(const [end,next,high,top] of [[b[0],b[1],own.high[0],D[0]],[b.at(-1),b.at(-2),own.high[1],D[1]]]){
+    const h=own.top?await ground(...end):high // B2097: `high` is the deck's own end there
     // A short one even where the end stands high enough: it holds the abutment against the cut's side slopes.
     // B958: level on past the deck's rounded end (half its width past the line's end), so a car leaving the deck
     // there meets the ramp at the deck's height, not a step lower.
@@ -313,7 +341,8 @@ export async function deckLines(bridge,own,D,ways,id,ground){
 // or null (then the bridge stays as it was and is asked again next time); measured: the grades.json lines in
 // game [x,z,H]. A bridge any measured line comes near is left to it. water(i,j): B958, a tile's ponds and rivers
 // (flat [x,z,…] rings in game metres) or null when unknown; without it no 4 m way counts under a bridge.
-export function roadDefaults({ways,rails=()=>[],grid,measured=[],water=null}){
+// tops, streets: B2097, the measured decks and streets (server/viaducts.json.gz); a tile gets the latter as they are.
+export function roadDefaults({ways,rails=()=>[],grid,measured=[],water=null,tops=[],streets=[]}){
   const tileWays=new Map(),own=new Map(),done=new Map()
   const waysAt=(i,j)=>{
     const k=i+','+j
@@ -365,7 +394,7 @@ export function roadDefaults({ways,rails=()=>[],grid,measured=[],water=null}){
     if(!own.has(key))own.set(key,(async()=>{
       const {ways,tracks}=await around(...mid(bridge.line)),small=await smallOf(bridge,ways,tracks)
       if(near(bridge,crossings(bridge,ways,tracks,small)))return null
-      return ownDefault(bridge,ways,tracks,ground,small)
+      return ownDefault(bridge,ways,tracks,ground,small,topOf(tops,bridge),streets)
     })().catch(()=>{own.delete(key);return undefined}))
     return own.get(key)
   }
@@ -388,10 +417,11 @@ export function roadDefaults({ways,rails=()=>[],grid,measured=[],water=null}){
         if(o===undefined)throw Error('no ground')
         if(o)beside.push([other.line,o])
       }
-      return deckLines(bridge,mine,deckEnds(bridge.line,mine,beside),ways,'road-default-'+key,ground)
+      return deckLines(bridge,mine,mine.top?mine.high:deckEnds(bridge.line,mine,beside),ways,'road-default-'+key,ground)
     })().catch(()=>{done.delete(key);return []}))
     return done.get(key)
   }
+  const laid=streets.map(s=>({kind:'road',name:'street',width:s.w,shoulder:s.edge,blend:s.blend,line:s.line}))
   const reaches=(g,i,j)=>{
     const r=g.width/2+margin,x0=i*size-size/2-r,x1=i*size+size/2+r,z0=j*size-size/2-r,z1=j*size+size/2+r
     return g.line.some(([x,z],k)=>{
@@ -400,7 +430,7 @@ export function roadDefaults({ways,rails=()=>[],grid,measured=[],water=null}){
     })
   }
   return async(i,j)=>{
-    const lines=(await Promise.all((await bridgesAround(i*size,j*size)).map(linesOf))).flat()
+    const lines=(await Promise.all((await bridgesAround(i*size,j*size)).map(linesOf))).flat().concat(laid)
     return lines.filter(g=>reaches(g,i,j))
   }
 }

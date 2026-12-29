@@ -1,11 +1,12 @@
 // B1505: the smooth height profiles of the out-of-town car roads (server/road-smooth.mjs), worked out once for
 // every tile within --km of the centre and packed into server/road-smooth.json.gz, which server/geo.mjs only
 // looks up. Fetches the elevation grids (WCS) on the way; --cache keeps them between runs.
-// node tools/smooth-roads.mjs [--km 50] [--cache /tmp/elevation.sqlite] [--jobs 16]
+// node tools/smooth-roads.mjs [--km 50] [--cache /tmp/elevation.sqlite] [--jobs 16] [--tiles i,j;i,j…]
+// B2097: --tiles: only these, the rest of the file stays as it is (after a change to a few bridges).
 import {readFileSync,writeFileSync,openSync,readSync} from 'node:fs'
-import {gzipSync} from 'node:zlib'
+import {gzipSync,gunzipSync} from 'node:zlib'
 import {data,archiveWays,gradedAt,tileOrigin,useElevationCache} from '../server/geo.mjs'
-import {roadSmooth,packTiles} from '../server/road-smooth.mjs'
+import {roadSmooth,packTiles,smoothTiles} from '../server/road-smooth.mjs'
 
 const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return i<0?d:argv[i+1]}
 const km=+opt('km',50),jobs=+opt('jobs',16),cache=opt('cache',null)
@@ -20,11 +21,12 @@ for(let k=0;k<head.length;k+=8)keys.add(head.readInt16LE(k)+','+head.readInt16LE
 const town=(i,j)=>tileOrigin(i,j).startsWith('cities.bin')
 // A town tile gets lines only from a road out of town next to it.
 const near=(i,j)=>{for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)if(keys.has(u+','+v)&&!town(u,v))return true;return false}
-const todo=[...new Set([...keys].flatMap(k=>{const [i,j]=k.split(',').map(Number);return [-1,0,1].flatMap(u=>[-1,0,1].map(v=>[i+u,j+v]))})
-  .filter(([i,j])=>Math.hypot(i,j)<=r).map(p=>p.join(',')))].map(k=>k.split(',').map(Number)).filter(([i,j])=>near(i,j)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(p=>p.join(','))
+const only=opt('tiles',null)?.split(';'),all=[...new Set([...keys].flatMap(k=>{const [i,j]=k.split(',').map(Number);return [-1,0,1].flatMap(u=>[-1,0,1].map(v=>[i+u,j+v]))})
+  .filter(([i,j])=>Math.hypot(i,j)<=r).map(p=>p.join(',')))].map(k=>k.split(',').map(Number)).filter(([i,j])=>near(i,j)).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).map(p=>p.join(',')),todo=only?all.filter(k=>only.includes(k)):all
 
 const smoothAt=roadSmooth({ways:archiveWays,grid:(i,j)=>data('terrain',i,j).catch(()=>null),lines:gradedAt,town})
 const tiles=new Map(),t0=Date.now()
+if(only)for(const [key,lines] of smoothTiles(JSON.parse(gunzipSync(readFileSync(new URL('road-smooth.json.gz',server))))))if(!todo.includes(key))tiles.set(key,lines)
 let next=0,done=0
 await Promise.all(Array.from({length:jobs},async()=>{
   while(next<todo.length){

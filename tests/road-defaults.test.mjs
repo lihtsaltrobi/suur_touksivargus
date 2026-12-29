@@ -1,5 +1,6 @@
 import test from 'node:test'
 import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 import {roadDefaults,deckEnds,lift,railLift} from '../server/road-defaults.mjs'
 import {archiveWays,tracksAt,measuredLines} from '../server/geo.mjs'
@@ -118,4 +119,30 @@ test('B2060: a deck between banks of two heights falls from one to the other, no
   // Two side by side, drawn in opposite directions, lie as one.
   const other=[[60,12],[0,12]],two={need:13.5,high:[14.5,15]}
   assert.deepEqual(deckEnds(line,own,[[other,two]]),[16,14.5]);assert.deepEqual(deckEnds(other,two,[[line,own]]),[14.5,16])
+})
+
+test('B2097: a measured deck is laid as it was measured, falling to its low end, and a street of its own profile needs no cut',async()=>{
+  const top=[[577,0,14.5],[600,0,14],[623,0,12.4]],lines=await at({tops:[top]})(2,0),decks=lines.filter(g=>g.kind==='deck')
+  assert.deepEqual(decks.map(g=>g.line),[top]);assert.deepEqual(decks[0].abut,[8,8])
+  assert.deepEqual(lines.filter(g=>g.kind==='ground').map(g=>g.line[0][2]).sort(),[12.4,14.5],'each ramp as high as its own end')
+  const back=await at({tops:[top.toReversed()]})(2,0)
+  assert.deepEqual(back.find(g=>g.kind==='deck').line,top,'whichever way it was packed')
+  // Too low over the street, or another bridge's: the default as before.
+  for(const tops of [[top.map(([x,z,h])=>[x,z,h-3])],[top.map(([x,z,h])=>[x,z+12,h])]])
+    assert.equal((await at({tops})(2,0)).find(g=>g.kind==='deck').line[0][2],8+lift)
+  // The street under it lies lower than the coarse ground has it: that makes the room, and it brings its own line.
+  const street={w:8,edge:2,blend:[9,9],line:[[600,-60,5],[600,60,5]]},low=await at({tops:[top.map(([x,z,h])=>[x,z,h-3])],streets:[street]})(2,0)
+  assert.equal(low.find(g=>g.kind==='deck').line[0][2],11.5)
+  assert.deepEqual(low.filter(g=>g.kind==='road').map(g=>[g.name,g.line,g.shoulder]),[['street',street.line,2]])
+  const t={x:600,z:0,grid:flat(),grades:prepare(low,datum),ways:ways()}
+  assert.ok(near(road(t,600,0),y(5))&&terrain(t,600,0)<y(5),'the street and the ground under it')
+})
+
+test('B2097: the packed heights: Hoidla tee falls to the street at its west end, the slip road of Laagna tee stays under the Smuuli bridges',()=>{
+  const {tops,streets}=JSON.parse(gunzipSync(readFileSync(new URL('../server/viaducts.json.gz',import.meta.url))))
+  const on=(lines,x,z)=>lines.map(l=>nearest(l.map(p=>[...p,0]),x,z)).filter(p=>p?.d<1).map(p=>p.h)
+  assert.ok(near(on(tops,15308,-6824)[0],9.6,.4)&&near(on(tops,15584,-6927)[0],16.9,.4))
+  assert.ok(near(on(streets.map(s=>s.line),5187,-140)[0],34.3,.3))
+  assert.ok(tops.length>100&&tops.every(l=>l.every(p=>p.length===3&&p.every(Number.isFinite))))
+  assert.ok(streets.every(s=>s.line.length>1&&s.w>5&&s.edge>=.5&&s.blend.length===2&&s.line.every(p=>p.every(Number.isFinite))))
 })
