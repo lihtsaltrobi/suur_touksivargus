@@ -217,7 +217,7 @@ onFrame(485.3,dt=>{
   const by=turned(headingTo(p,turn.o)-p.a);p.a+=by*Math.min(1,dt*7)
 })
 onSetup(()=>{
-  w.missionFell=lay
+  w.missionFell=lay;w.inMission=()=>!!(inside()||aboard())
   bar=document.createElement('div');bar.id='missionLine';bar.hidden=true;bar.lang='et';bar.setAttribute('role','status')
   words=document.createElement('span');button=document.createElement('button');button.type='button';button.textContent='Mine juurde';button.title=joinText;button.onclick=()=>{button.blur();join()}
   bar.append(words,button);document.getElementById('tasks').append(bar)

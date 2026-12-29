@@ -49,18 +49,19 @@ export const gymLook=name=>{const r=gymRecord(name);return gymFields({gym:r.n,ki
 
 // Draw the two views only when the selection changes. The world renders
 // immediately afterwards using the same WebGL context.
-export function mirror(canvas,look,profile,renderer,full=false){
-  const x=full?1.2*canvas.width/canvas.height:1.12,y=full?1.2:.64
+// alone (B2087): one face, half turned, as on a card.
+export function mirror(canvas,look,profile,renderer,full=false,alone=false){
+  const x=alone?.42:full?1.2*canvas.width/canvas.height:1.12,y=alone?.42:full?1.2:.64
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-x,x,y,-y,.1,10)
-  camera.position.set(0,full?1.02:1.63,3)
+  camera.position.set(0,full?1.02:alone?1.6:1.63,3)
   scene.background=new T.Color(0x82c4c7)
   const key=new T.DirectionalLight(0xffefd6,2.1)
   key.position.set(3,5,4)
   scene.add(key,new T.HemisphereLight(0xffffff,0xb6bfe6,2))
-  for(const side of [-1,1]){
+  for(const side of alone?[-1]:[-1,1]){
     const actor=person(scene,look,profile)
     actor.rotation.y=(side<0?Math.PI:0)+.33
-    actor.position.set((full ? .61 : .5)*side,!full&&profile.model ? .08 : 0,0)
+    actor.position.set(alone?0:(full ? .61 : .5)*side,!full&&profile.model ? .08 : 0,0)
     actor.userData.outline()
   }
   const src=renderer.domElement,scale=Math.min(src.width/canvas.width,src.height/canvas.height,1)

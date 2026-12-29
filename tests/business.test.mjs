@@ -4,9 +4,12 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {rates,places,placeKeys,fresh,settle,acts,fleet,permitOf,worth,firmName,dayView,boardAt,hall,spotOf,todo,rateAt,dayOf,H,DAY} from '../public/business-rules.js'
+import {rates,places,placeKeys,fresh,settle,acts,fleet,permitOf,worth,firmName,dayView,boardAt,hall,spotOf,todo,rateAt,dayOf,H,DAY,whereIs,meetAt,chancePlace,turnUp,hallAt,ridesOf} from '../public/business-rules.js'
 import {spots} from '../public/business-spots.js'
-import {year} from '../dev/business-year.mjs'
+import {year,keep,choices,weigh,somebody} from '../dev/business-year.mjs'
+import * as Staff from '../public/business-staff.js'
+import {kits,surprise,careOf} from '../public/business-parts.js'
+import {surprises,voiced,names} from '../public/business-lines.js'
 import {businessStore} from '../server/business.mjs'
 import {business as handler,businessTick} from '../server/msg/business.mjs'
 import {moneyStore} from '../server/money.mjs'
@@ -130,4 +133,98 @@ test('the hall is on the wall of a real house with the street before it, clear o
       for(let j=0;j<i;j++)assert.ok(Math.hypot(x-spots[k][j][0],z-spots[k][j][1])>25,k+' '+i+' '+j)
     }
   }
+})
+
+// ---- B2087: staff, equipment, surprises.
+const noon=Date.UTC(2027,2,1,10) // 12 in Tallinn
+const hired=(good,bad,more={},b=fresh(noon,noon))=>{b.till=100000;const n=somebody(b.seed,good,bad,b.people.map(q=>q.n));b.people.push({n,wage:rates.wage,less:false,mood:65,warn:0,told:0,paid:'',off:'',day:'',count:0,all:0,work:0,...more});return b}
+const booked=()=>{const k={};return [k,(kind,c,n)=>{const l=k[kind]??={cents:0,n:0};l.cents+=c;l.n+=n}]}
+test('who hires nobody goes on exactly as before, also a firm kept from before the staff',()=>{
+  // The year of B2086, to the euro.
+  if(rates.price===2400)assert.deepEqual(['good','middling','careless','phone'].map(k=>year(k,{seed:1}).net),[78311,2727,-16308,23746])
+  const {money,firms}=open();rich(money);firms.buy('mari',here,{...look,price:rates.price},'key-buy-1',T0);firms.act('mari',here,'go',{place:'rotermann'},'key-go-01',T0)
+  const old=JSON.parse(money.db.prepare('SELECT state FROM business').get().state);for(const k of ['seed','people','gone','left','fame','kit','idle','chance','lastChance','gap','ended'])delete old[k];delete old.out.each
+  const seen=firms.view('mari',T0+3*H);money.db.prepare('UPDATE business SET state=?').run(JSON.stringify(old));const v=firms.view('mari',T0+3*H)
+  assert.deepEqual([v.till,v.rides,v.out],[seen.till,seen.rides,{...seen.out,each:undefined}].map(q=>JSON.parse(JSON.stringify(q))));assert.deepEqual(v.people,[]);assert.equal(v.fame,rates.fame);money.close()
+})
+test('no choice is always right: each has conditions in which the other is better',()=>{
+  for(const c of choices){const {question,one,other,values:[a,b,d,e]}=weigh(c);assert.ok(a>b,question+' '+one+' '+a+' / '+other+' '+b);assert.ok(d<e,question+' '+one+' '+d+' / '+other+' '+e)}
+})
+test('managing pays better than letting others do it, and people never bring more than one\'s own work',()=>{
+  const at=[7,9,11,13,15,17,19,21,23],self=keep({at,self:true}).day
+  for(const staff of [[],[['quick','rain']],[['quick','rain'],['neat','rain']]])for(const kit of [[],['big','corner'],['big','bench'],['cart','corner']]){const d=keep({at,staff,kit}).day;assert.ok(d<self*.75,staff.length+' '+kit+' '+d+' / '+self)}
+  for(const o of [keep({at,self:true,kit:['big','bench'],events:'cash'}),keep({at,staff:[['quick','rain'],['neat','rain']],kit:['big','corner']})])assert.ok(o.day<rates.most*rates.permit*rates.ride/100)
+})
+test('candidates: three who differ, grown up, the same for everybody who asks; one leaves the list when hired or gone',()=>{
+  const b=fresh(noon),l=Staff.candidates(b,noon);assert.equal(l.length,3);assert.equal(new Set(l.map(q=>q.good)).size,3);assert.deepEqual(l,Staff.candidates(fresh(noon),noon));assert.notDeepEqual(l.map(q=>q.n),Staff.candidates(b,noon+2*DAY).map(q=>q.n))
+  for(let n=0;n<400;n++){const q=Staff.personOf(77,n);assert.ok(names[q.model].includes(q.first));assert.ok(q.wage>rates.wage*.75&&q.wage<rates.wage*1.2);assert.ok(q.profile.hair<8&&q.profile.skin<4)}
+  b.till=rates.hire-1;assert.match(acts.hire(b,{n:l[0].n},noon,half).error,/Kassas/);b.till=50000;assert.ok(acts.hire(b,{n:1},noon,half).error);assert.ok(acts.hire(b,{n:'__proto__'},noon,half).error)
+  assert.ok(acts.hire(b,{n:l[0].n},noon,half).ok);assert.ok(acts.hire(b,{n:l[0].n},noon,half).error,'not twice');assert.ok(acts.hire(b,{n:l[1].n},noon,half).ok);assert.match(acts.hire(b,{n:l[2].n},noon,half).error,/2 inimesele/)
+  assert.ok(acts.fire(b,{n:l[0].n}).ok);assert.ok(acts.hire(b,{n:l[0].n},noon,half).error,'whoever was let go does not come back');assert.ok(acts.fire(b,{n:l[0].n}).error)
+  // A lower offer: some say no, and always the same ones; it costs nothing then.
+  let no=0;for(let s=0;s<200;s++){const c={...fresh(noon),seed:s,till:50000,people:[],gone:[]},q=Staff.candidates(c,noon)[0],r=acts.hire(c,{n:q.n,less:true},noon,half);assert.ok(r.ok);if(r.no){no++;assert.equal(c.till,50000);assert.ok(c.gone.includes(q.n))}else assert.ok(c.people[0].wage<q.wage)}
+  assert.ok(no>50&&no<110,String(no))
+})
+test('the staff bring the empty ones home; the wage falls due with the first job of a day, from the till and no further than its floor',()=>{
+  const b=hired('quick','grump'),[k,note]=booked();acts.go(b,{place:'vanalinn'},noon,half,note);settle(b,noon+1.1*H,()=>0,note);assert.ok(b.out.flat);assert.equal(k.wage?.n>0,b.out.got.length>0||b.people[0].paid!=='')
+  const at=whereIs(b,b.people[0],noon+1.1*H);assert.equal(at.at,'street');assert.ok(!b.out.got.includes(at.i));assert.ok(meetAt(b,b.people[0],noon+1.1*H).x);assert.equal(todo(b,noon+1.1*H).k,'staff')
+  settle(b,noon+4*H,()=>0,note);assert.equal(b.out,null);assert.equal(b.ended,'staff');assert.equal(k.wage.cents,-rates.wage);assert.equal(k.work.n,rates.start);assert.equal(b.good+b.broken+b.tape,rates.start);assert.equal(whereIs(b,b.people[0],noon+4*H).at,'hall')
+  // A day with nothing to do costs nothing.
+  const idle=hired('quick','grump'),[none,to]=booked();settle(idle,noon+30*H,()=>0,to);assert.equal(none.wage,undefined)
+  // An empty till: it owes no more than the floor, and they are not amused.
+  const poor=hired('quick','grump');acts.go(poor,{place:'vanalinn'},noon,half);poor.till=-rates.floor;poor.out.done=poor.out.cap;settle(poor,noon+2*H);assert.ok(poor.till>=-rates.floor);assert.ok(poor.people[0].mood<45);assert.ok(poor.people[0].short)
+  // At night only an owl works; one who sleeps in comes at eleven; a day off is a day off.
+  const night=Date.UTC(2027,2,1,1);for(const [g,w,yes] of [['night','rain',true],['quick','rain',false]]){const c=hired(g,w,{},fresh(night,night));assert.equal(!!whereIs(c,c.people[0],night),yes)}
+  const late=hired('quick','late');assert.equal(whereIs(late,late.people[0],Date.UTC(2027,2,1,7)),null);assert.ok(whereIs(late,late.people[0],noon))
+  assert.ok(acts.free(late,{n:late.people[0].n}).ok);assert.equal(whereIs(late,late.people[0],noon),null)
+})
+test('what one is good and bad at is seen in the work',()=>{
+  const round=(g,w,rain=0,kit=[],luck=.15)=>{const b=hired(g,w);b.kit=kit;b.orders=2;b.good=16;acts.go(b,{place:'vanalinn'},noon,()=>luck);b.out.done=b.out.cap;const broken=b.out.badGood;let at=0;for(let t=noon;t<noon+9*H;t+=5*60e3){settle(b,t,()=>rain);if(!at&&(!b.out||lyingOf(b)<=1&&w==='forgets'))at=t-noon}return {b,at,broken}},lyingOf=b=>b.out?b.out.good+b.out.tape-b.out.got.length:0
+  const quick=round('quick','grump'),slow=round('hands','grump');assert.ok(quick.at<slow.at*.75);assert.ok(round('neat','grump').broken<slow.broken);assert.ok(round('quick','rain',1).at>quick.at*1.5);assert.ok(round('hands','grump',0,['cart']).at<slow.at*.7)
+  assert.equal(lyingOf(round('quick','forgets').b),1);assert.ok(slow.b.broken<quick.b.broken/2,'mended by themselves');assert.ok(round('quick','clumsy',0,[],.9).b.broken===2&&round('quick','grump',0,[],.9).b.broken===0)
+})
+test('who is worked too hard says so, waits a day and goes; a good word, a day off or a bonus keeps them; nobody goes while the hall rests',()=>{
+  const b=hired('quick','grump',{mood:20});settle(b,noon+60e3);const q=b.people[0];assert.equal(q.warn,1);settle(b,noon+DAY);assert.equal(b.people.length,1,'not before the owner has heard')
+  q.mood=20;q.warn=1;q.told=noon+DAY;const kept=structuredClone(b);settle(b,noon+DAY+12*H);assert.equal(b.people.length,1);b.people[0].mood=20;b.seen=noon+DAY;settle(b,noon+2*DAY+60e3);assert.equal(b.people.length,0);assert.equal(b.left.n,q.n);assert.ok(b.fame<rates.fame)
+  const fame=kept.fame;for(const [op,o] of [['bonus'],['praise']])assert.ok(acts[op](kept,{n:q.n,...o},noon+DAY,half).ok);assert.ok(kept.people[0].mood>=rates.calm&&!kept.people[0].warn);settle(kept,noon+2*DAY);assert.equal(kept.people.length,1);assert.equal(kept.fame,fame)
+  assert.ok(acts.bonus(kept,{n:q.n},noon,half).ok);assert.ok(acts.bonus(kept,{n:q.n},noon,half).error,'one a day');const m=kept.people[0].mood;acts.praise(kept,{n:q.n});acts.praise(kept,{n:q.n});assert.ok(kept.people[0].mood<=m+rates.praise)
+  const c=hired('quick','grump',{mood:10,warn:1,told:noon});c.seen=noon-47*H;settle(c,noon+20*DAY);assert.equal(c.rest,true);assert.equal(c.people.length,1);assert.ok(acts.wake(c,{},noon+20*DAY).ok);settle(c,noon+20*DAY+H);assert.equal(c.people.length,1,'the day begins anew')
+})
+test('equipment: room for two, less back than paid, and what it does',()=>{
+  const b=fresh(noon);b.till=1e6;assert.ok(acts.kit(b,{id:'__proto__'},noon,half).error);assert.ok(acts.kit(b,{id:'big'},noon,half).ok);assert.equal(b.till,1e6-rates.big.price);acts.kit(b,{id:'big'},noon,half);assert.equal(b.till,1e6-rates.big.price,'once')
+  assert.ok(acts.kit(b,{id:'cart'},noon,half).ok);assert.match(acts.kit(b,{id:'bench'},noon,half).error,/ruumi/);assert.equal(ridesOf(b),rates.big.rides);acts.go(b,{place:'vanalinn'},noon,half);b.out.flat=noon
+  assert.ok(acts.pick(b,{i:0},noon).ok);assert.equal(b.out.got.length,2);while(b.out)acts.pick(b,{i:b.out.got.length?[...Array(8).keys()].find(i=>!b.out.got.includes(i)):0},noon);assert.equal(b.good,rates.start)
+  const w=worth(b),till=b.till;assert.ok(acts.sell(b,{id:'big'},noon,half).ok);assert.equal(b.till-till,Math.floor(rates.big.price*rates.back));assert.ok(worth(b)<w);assert.ok(acts.sell(b,{id:'big'},noon,half).error);for(const k in kits)assert.ok(rates[k].price>0)
+})
+test('surprises: not on the first day, one at a time, better on the spot, and nothing lost by not answering',()=>{
+  const b=fresh(noon);assert.equal(turnUp(b,noon+H,half),null);const t=noon+2*DAY,c=turnUp(b,t,half);assert.ok(c);assert.equal(turnUp(b,t+H,half),null);assert.ok(b.gap>=t+rates.gap);assert.ok(chancePlace(b).x)
+  const before=[b.till,b.fame,fleet(b)];settle(b,t+7*H);assert.match(acts.meet(b,{id:c.id,way:0},t+7*H,half).error,/läks/);assert.equal(fleet(b),before[2]);assert.equal(b.fame,rates.fame)
+  for(const [id,s] of Object.entries(surprises)){
+    const at=()=>{const q=hired('quick','rain');q.broken=3;q.good=5;q.chance={id,until:t+H,n:q.people[0].n,place:'rotermann'};return q},gain=(q,x)=>(q.till-x.till)/100+(q.fame-x.fame)*.6+(x.broken-q.broken)*4+(q.people[0].mood-x.people[0].mood)
+    const far=at(),x=at();assert.ok(acts.meet(far,{id,way:'far'},t,half).ok);const near=s.near.map((_,i)=>{const q=at();assert.ok(acts.meet(q,{id,way:i},t,half).ok);assert.equal(q.chance,null);assert.ok(acts.meet(q,{id,way:i},t,half).error,'once');return gain(q,x)})
+    assert.ok(Math.max(...near)>gain(far,x),id);for(const way of [9,-1,'x',null,1.5])assert.ok(acts.meet(at(),{id,way},t,half).error);assert.ok(s.near.every(n=>(n[1].till||0)<=20))
+  }
+  const seen=new Set(),luck=(()=>{let i=0;return ()=>(i=(i*7+3)%101)/101})(),d=hired('quick','rain',{all:30});for(let i=0;i<60;i++){d.chance=null;const c=surprise(d,noon+3*i*DAY,luck);if(c)seen.add(c.id)}assert.equal(seen.size,Object.keys(surprises).length);d.fame=100;assert.ok(careOf(d)<1);assert.ok(rates.gap>=12*H)
+})
+test('the store: hired and paid from the till only, praised beside them, told once; what others see is no more than the street shows',()=>{
+  const {money,firms}=open(':memory:',noon);rich(money,9000);firms.buy('mari',here,{...look,price:rates.price},'key-buy-1',noon);let k=0;const act=(op,o={},p=here,now=noon)=>firms.act('mari',p,op,o,'key-staff-'+k++,now),cash=()=>money.state('mari',noon).cash
+  act('put',{n:900});const had=cash(),b=firms.view('mari',noon),q=Staff.candidates(b,noon)[0];assert.ok(firms.act('mari',here,'hire',{n:q.n},'key-hire-1',noon).ok);assert.ok(firms.act('mari',here,'hire',{n:q.n},'key-hire-1',noon).again);assert.equal(firms.view('mari',noon).till,b.till-rates.hire)
+  assert.match(act('praise',{n:q.n},{room:'city',x:0,z:0}).error,/juurde/);assert.ok(act('praise',{n:q.n}).ok)
+  act('go',{place:'vanalinn'});for(let t=noon;t<noon+3*DAY;t+=6*H)act('wake',{},here,t);assert.equal(cash(),had,'the purse is never touched')
+  const v=firms.view('mari',noon+3*DAY),sum=v.book.reduce((s,l)=>s+l.cents,0);assert.equal(v.till,rates.cash+sum,'the book adds up')
+  money.db.prepare("UPDATE business SET state=json_set(state,'$.people[0].mood',10,'$.people[0].warn',1)").run()
+  const now=noon+3*DAY;assert.equal(firms.news('mari',now),'warn');assert.equal(firms.news('mari',now),'');money.db.prepare("UPDATE business SET state=json_set(state,'$.people[0].mood',5)").run()
+  let news='';for(let t=now;t<now+27*H&&news!=='left';t+=H){news=firms.news('mari',t);money.db.prepare("UPDATE business SET state=json_set(state,'$.people[0].mood',5) WHERE json_array_length(state,'$.people')>0").run()}assert.equal(news,'left');assert.equal(firms.news('mari',now+28*H),'')
+  const f=firms.front(['nobody','mari'],noon+H);assert.equal(f.name,look.name);for(const w of ['till','book','fame','wage','seen','owed'])assert.ok(!JSON.stringify(f).includes('"'+w+'"'),w);assert.equal(firms.front(['nobody'],noon),null);money.close()
+})
+test('a guest is answered on the spot only beside them, and comes only when the server\'s time has come',()=>{
+  const {money,firms}=open(':memory:',noon);rich(money,9000);firms.buy('mari',here,{...look,price:rates.price},'key-buy-1',noon);assert.equal(firms.ready('mari',noon+H),false);assert.equal(firms.ready('nobody',noon),false);const t=noon+30*H
+  assert.equal(firms.ready('mari',t),true);assert.equal(firms.ready('mari',t),false);const v=firms.view('mari',t),q=chancePlace(v),id=v.chance.id
+  assert.match(firms.act('mari',{room:'city',x:0,z:0},'meet',{id,way:0},'key-meet-1',t).error,/juurde/);assert.ok(firms.act('mari',{room:'city',...q},'meet',{id,way:0},'key-meet-2',t).ok);assert.ok(firms.act('mari',{room:'city',...q},'meet',{id,way:0},'key-meet-2',t).again);assert.ok(firms.act('mari',{room:'city',...q},'meet',{id,way:0},'key-meet-3',t).error);money.close()
+})
+test('the words: every line once, without numbers, and the day says why it went as it did',()=>{
+  const l=voiced();assert.equal(new Set(l.map(q=>q.text)).size,l.length);for(const q of l){assert.ok(!/\d|\{/.test(q.text),q.text);assert.ok(['m','w'].includes(q.voice)&&q.text.length<120)}
+  const day=o=>dayView(Object.entries(o).map(([kind,[cents,n]])=>({kind,cents,n})))
+  assert.match(day({rides:[8000,80],fine:[-2000,40],rent:[-3000,30]}).down,/linna/);assert.match(day({rides:[8000,80],rent:[-3000,30],idle:[0,11]}).down,/11 tundi/);assert.match(day({rides:[8000,80],wage:[-8500,1],work:[0,6],rent:[-3000,30]}).down,/tööd vähe/)
+  assert.match(day({rides:[24000,240],rent:[-3000,30]}).up,/ise ära/);assert.match(day({rides:[24000,240],wage:[-8500,1],work:[0,24],rent:[-3000,30]}).up,/24 tööd/);assert.equal(day({rides:[24000,240],rent:[-3000,30]}).word,'Hea päev');assert.equal(day({rent:[-3000,30]}).word,'Halb päev')
 })

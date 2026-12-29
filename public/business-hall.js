@@ -8,7 +8,8 @@ import {floors} from './clearings.js'
 import {solid} from './city.js'
 import {hall,atHall,spotOf,outside as abroad,places,pickReach,rates,todo} from './business-rules.js'
 import {drawSign,colourOf} from './crew-art.js'
-import {view,firms,changed,live,load,left,send,show} from './business.js'
+import {view,firms,front as other,changed,live,load,left,send,show} from './business.js'
+import {rider,onDeck} from './business-people.js'
 import {mapMarks,toast} from './hud.js'
 import {onFrame,onPrompt,testApi,ask,p,w,net,town,outside} from './game.js'
 
@@ -54,9 +55,10 @@ const letters=(c,s,x,y,most,size,ink,align='left')=>{
   do{c.font='1000 '+size+'px DM, Arial';size-=2}while(size>12&&c.measureText(s).width>most)
   c.fillStyle=ink;c.textAlign=align;c.textBaseline='middle';c.fillText(s,x,y)
 }
+const firm=()=>view||other
 function paint(){
   if(!front)return
-  const {big,list}=front,{c,W,H}=big
+  const {big,list}=front,{c,W,H}=big,view=firm() // one's own, or the one whose people are seen
   c.fillStyle='#172233';c.fillRect(0,0,W,H);c.fillStyle=view?colourOf(view.colour):'#ffca28';c.fillRect(0,H-14,W,14)
   if(view){drawSign(c,view.sign,view.colour,H*.47,H*.46,H*.38);letters(c,view.name,H*.95,H*.47,W-H*1.1,H*.6,'#ffffff')}
   else letters(c,'TÕUKSIHALL',W/2,H*.47,W*.9,H*.6,'#ffffff','center')
@@ -66,8 +68,32 @@ function paint(){
   firms.slice(0,6).forEach((f,i)=>{const y=(i+.5)*list.H/6;drawSign(l,f.sign,f.colour,44,y,30);letters(l,f.name,92,y,list.W-110,46,'#ffffff')})
   list.map.needsUpdate=true
 }
+// B2087: the equipment one has bought, each in its own place before the hall.
+const kitAt={big:[18.55,-.55],cart:[3.4,3],bench:[-4.4,1.9],corner:[-10,1.7]}
+const kitArt={
+  big(g){
+    box(g,0x2b3138,0,1.05,0,1.15,2.1,.62);box(g,0x39454d,0,1.05,.3,1.02,1.94,.04)
+    for(let j=0;j<4;j++)for(let i=0;i<3;i++){box(g,yellow,-.32+i*.32,.36+j*.46,.33,.26,.34,.05);lit(g,j*3+i<9?0x7ff0b0:0xffb340,SIGN,-.32+i*.32,.36+j*.46+.1,.365,.12,.05,.02)}
+    box(g,yellow,0,2.14,0,1.25,.1,.72)
+  },
+  cart(g){
+    vehicle(group(g,0,0,0,Math.PI*.42),'Cargo',0xffca28)
+  },
+  bench(g){
+    for(const u of [-.75,.75])for(const v of [-.22,.22])box(g,steel,u,.42,v,.08,.84,.08)
+    box(g,wood,0,.87,0,1.8,.09,.62);box(g,0xc9473b,-.62,1.02,-.05,.42,.22,.26);box(g,0x2b3138,-.62,1.15,-.05,.3,.04,.05);box(g,steel,.3,.95,.1,.5,.05,.06);box(g,0xd8dde0,.1,.95,-.14,.34,.04,.05)
+    const w=group(g,.62,1.22,0);w.rotation.x=Math.PI/2;cyl(w,rubber,0,0,0,.5,.08,.5);cyl(w,0xa7adb3,0,.01,0,.3,.09,.3)
+    for(let i=0;i<4;i++)cyl(g,rubber,1.25,.07+i*.13,.05,.46,.12,.46)
+  },
+  corner(g){
+    cyl(g,steel,0,1.2,0,.07,2.4,.07);cyl(g,0xc9473b,0,2.32,0,2.7,.1,2.7);cyl(g,0xf0ebe0,0,2.42,0,1.8,.12,1.8);cyl(g,0xc9473b,0,2.52,0,.9,.12,.9)
+    cyl(g,wood,0,.7,0,1,.06,1);cyl(g,steel,0,.35,0,.1,.7,.1);cyl(g,0xd8dde0,.2,.85,.1,.2,.24,.2);box(g,0xd8dde0,.34,.88,.1,.1,.04,.04);for(const [x,z] of [[-.2,.2],[-.1,-.25]])cyl(g,0x3f7fb5,x,.78,z,.1,.12,.1)
+    for(const [x,z] of [[-.95,.1],[.9,.35],[.1,-.95]]){cyl(g,0x3f7fb5,x,.45,z,.42,.07,.42);cyl(g,steel,x,.22,z,.07,.44,.07)}
+  }
+}
 const flags=[] // the firm's colour on a scooter
 function scooter(g,x,y,z,a,how){
+  const view=firm()
   const o=group(g,x,y,z,a),turn=group(o),bike=vehicle(turn,'Bolt'),c=colourOf(view.colour);void bike
   box(turn,new T.Color(c).getHex(),0,.62,-.44,.2,.26,.05)
   if(how==='tape')for(const h of [.5,.72,.9])box(turn,0xc9ccd0,0,h,-.47,.12,.09,.12)
@@ -77,19 +103,20 @@ function scooter(g,x,y,z,a,how){
 }
 function rack(){
   for(const f of flags)dispose(f);flags.length=0
-  if(!front||!view)return
-  const b=live(),n=[...Array(b.good).fill('ok'),...Array(b.tape).fill('tape'),...Array(b.broken).fill('broken')]
+  if(!front||!firm())return
+  const b=view?live():other,n=[...Array(b.good).fill('ok'),...Array(b.tape).fill('tape'),...Array(b.broken).fill('broken')]
   n.slice(0,rates.most).forEach((how,i)=>{
     const {u,v}=rackAt(i),q=at(u,v+(how==='broken'?.15:0)),y=town.height(q.x,q.z)
     flags.push(scooter(outside,q.x,y,q.z,hall.a+(how==='broken'?.5:0),how).o)
   })
+  for(const k of b.kit){const [u,v]=kitAt[k],q=at(u,v),g=group(outside,q.x,town.height(q.x,q.z),q.z,hall.a);kitArt[k](g);batch(g);flags.push(g)}
 }
 function buildFront(){
   const y=town.height(hall.x,hall.z),g=group(outside,hall.x,y,hall.z,hall.a),big=picture(1024,192),list=picture(512,360)
   const plate=(pic,w_,h,x,y,z)=>{const m=new T.Mesh(new T.PlaneGeometry(w_,h),new T.MeshStandardMaterial({map:pic.map,roughness:.8,emissive:0xffffff,emissiveMap:pic.map,emissiveIntensity:.35}));m.position.set(x,y,z);g.add(m);return m}
   box(g,dark,0,4.75,wall+.3,8.2,1.62,.3)
   const planes=[plate(big,8,1.5,0,4.75,wall+.47),plate(list,2.9,1.85,-6.6,1.93,wall+.2)]
-  front={g,big,list,planes};paint();rack()
+  front={g,big,list,planes};painted=racked='';fresh()
 }
 function dropFront(){
   for(const f of flags)dispose(f);flags.length=0
@@ -106,19 +133,34 @@ function marks(){
   if(view?.out?.flat)for(const q of left())mapMarks.push({x:q.x,z:q.z,color:0xee5f69,icon:'0',label:'Tühi tõuks',firm:true})
 }
 function clearStreet(){for(const s of street.values())dispose(s.o);street.clear();streetKey=''}
+// Gets a new battery and goes; whoever of the staff saw to it rides along.
+function off(s,i){
+  if(s.tag)s.tag.visible=false
+  const r=rider(i);if(r){s.o.add(r);r.position.set(0,.2,.12);r.rotation.y=0;onDeck(r)}
+  leaving.push({...s,t:0,a:Math.atan2(p.x-s.x,p.z-s.z)})
+}
 function streets(){
   const b=live(),o=b?.out,q=o&&places[o.place]
+  // The last one home rides off too; the van and the MUPO take theirs along.
+  if(!o&&p.room==='city'&&streetKey.endsWith('true')&&b&&b.ended!=='van'&&b.ended!=='tow')for(const [i,s] of street){street.delete(i);if(Math.hypot(p.x-s.x,p.z-s.z)<170)off(s,i);else dispose(s.o)}
   if(!o||p.room!=='city'||Math.hypot(p.x-q.x,p.z-q.z)>420)return void(street.size&&clearStreet())
   const flat=!!o.flat,key=o.place+flat;if(key!==streetKey){clearStreet();streetKey=key}
   for(let i=0;i<abroad(b);i++){
     const s=spotOf(o.place,i),here=street.get(i),near=Math.hypot(p.x-s.x,p.z-s.z)<170&&!o.got.includes(i)
-    if(here&&!near){street.delete(i);if(o.got.includes(i)){if(here.tag)here.tag.visible=false;leaving.push({...here,t:0,a:Math.atan2(p.x-s.x,p.z-s.z)})}else dispose(here.o)}
+    if(here&&!near){street.delete(i);if(o.got.includes(i))off(here,i);else dispose(here.o)}
     else if(here){const y=town.height(s.x,s.z);if(here.o.position.y!==y)here.o.position.y=y} // the ground gets finer as its tile comes
     else if(!here&&near)street.set(i,{i,x:s.x,z:s.z,...scooter(outside,s.x,town.height(s.x,s.z),s.z,i*2.4,flat?'flat':i<o.tape?'tape':'ok')})
   }
 }
-changed.push(()=>{if(front){paint();rack()}streets();marks()})
-let next=0,was=''
+let painted='',racked='',nextLook=0
+const signKey=()=>{const f=firm();return JSON.stringify([f?.name,f?.colour,f?.sign,firms])},rackKey=()=>{const b=view?live():other;return b?[b.good,b.tape,b.broken,b.colour,b.kit].join():''}
+// Drawn again only when something is different.
+function fresh(){
+  if(!front)return
+  const a=signKey(),b=rackKey();if(a!==painted){painted=a;paint()}if(b!==racked){racked=b;rack()}
+}
+changed.push(()=>{fresh();streets();marks()})
+let next=0
 onFrame(304.7,dt=>{
   // One with a new battery gets up, beeps and rides off, slowly at first.
   for(let i=leaving.length-1;i>=0;i--){
@@ -130,9 +172,9 @@ onFrame(304.7,dt=>{
   const t=performance.now();if(t<next)return;next=t+700
   const d=p.room==='city'?Math.hypot(p.x-hall.x,p.z-hall.z):1e9
   if(d<220&&!front&&town.current?.(hall.x,hall.z)?.built)buildFront();else if(d>260&&front)dropFront()
+  if(front){fresh();if(!view&&t>nextLook){nextLook=t+30000;load(true)}}
   if(view){
-    const b=live(),k=[b.good,b.tape,b.broken,!!b.out].join();if(front&&k!==was){was=k;rack()}
-    if(view.out)streets();else if(street.size)clearStreet()
+    if(view.out||street.size)streets()
   }
 })
 onPrompt(174.35,()=>{
@@ -148,4 +190,4 @@ onPrompt(174.35,()=>{
   if(!live().out?.flat)return ask('E','Sinu tõuks · sõidab veel',()=>toast('See on rendis. Tühjaks saab ta hiljem.'))
   return ask('E','Vaheta aku',()=>send('pick',{i:best.i}))
 })
-testApi({firmaHall:{get front(){return !!front},get street(){return [...street.values()].map(s=>({i:s.i,x:s.x,z:s.z}))},rack:()=>flags.length,leaving:()=>leaving.length}})
+testApi({firmaHall:{get front(){return !!front},get street(){return [...street.values()].map(s=>({i:s.i,x:s.x,z:s.z}))},rack:()=>flags.length,things:()=>flags,leaving:()=>leaving.length}})
