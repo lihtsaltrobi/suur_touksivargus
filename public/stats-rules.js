@@ -3,6 +3,7 @@
 // knockouts given and taken per opponent, the reputation score and its log.
 import {crimes} from './chase.js'
 import {words} from './kaarsild-rules.js'
+import {reviveFar,ways,MOST} from './travel-rules.js'
 
 export const fame={low:-100,high:100,log:5,window:5*60000,repeat:3,merge:10000,penalty:-10}
 // The label for a score, highest first: [lowest score, name, colour].
@@ -33,7 +34,7 @@ const crimeRep={[crimes.shooting]:[-2,'tulistasid linnas'],[crimes.pedestrian]:[
   [crimes.cropTheft]:[-3,'varastasid naabri peenralt'], // B1565: Lapitalu's potato thief
   [crimes.burglary]:[-3,'murdsid korterisse']} // B871: an NPC flat's lock picked
 export const counted=['npc','police','given','taken','crashes','wrecks','arrests','jobs','careful','taara','kevadtuled','kaarsild']
-export const fresh=()=>({score:0,log:[],all:{},session:{},beat:{},lost:{},times:{}})
+export const fresh=()=>({score:0,log:[],all:{},session:{},beat:{},lost:{},times:{},far:{},now:{}})
 const clamp=n=>Math.max(fame.low,Math.min(fame.high,Math.round(n)))
 // A saved book, checked field by field; the session part starts again.
 export function revive(o){
@@ -43,9 +44,21 @@ export function revive(o){
   b.log=Array.isArray(o.log)?o.log.filter(e=>Number.isFinite(e?.d)&&typeof e.why==='string').slice(0,fame.log):[]
   for(const k of counted)if(Number.isSafeInteger(o.all?.[k]))b.all[k]=o.all[k]
   for(const side of ['beat','lost'])for(const [name,n] of Object.entries(o[side]||{}))if(Array.isArray(n)&&Number.isSafeInteger(n[1]))b[side][name]=[0,n[1]]
+  b.far=reviveFar(o.far)
   return b
 }
-export const saved=b=>({score:b.score,log:b.log,all:b.all,beat:b.beat,lost:b.lost})
+export const saved=b=>({score:b.score,log:b.log,all:b.all,beat:b.beat,lost:b.lost,...Object.keys(b.far).length&&{far:b.far}})
+// B2222: adds {way: metres} to the way gone in all (far) and since the page was opened (now, travel-rules.js). The part of
+// a metre stays in what is given. Returns whether anything was added.
+export function travel(b,gone){
+  let any=false
+  for(const [key] of ways){
+    const m=Math.floor(gone[key]||0)
+    if(!(m>0))continue
+    b.far[key]=Math.min(MOST,(b.far[key]||0)+m);b.now[key]=(b.now[key]||0)+m;gone[key]-=m;any=true
+  }
+  return any
+}
 // Changes the score with a reason. The same reason again within a few seconds
 // joins the newest line ("−3 · ründasid ×3"), so a fist fight is one line.
 export function change(b,d,why,now){

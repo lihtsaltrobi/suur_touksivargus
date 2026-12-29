@@ -1,13 +1,14 @@
 // B915: the player's statistics and reputation. Deeds arrive on w.events
 // (deed() in game.js); the book is kept per identity on the server (B1622, name-store.js) and
 // the score travels in the snapshot as p.rep, so others see the label.
-import {fresh,revive,saved,record,rank,counted,signed,fame} from './stats-rules.js'
+import {fresh,revive,saved,travel,record,rank,counted,signed,fame} from './stats-rules.js'
 import {cover as rules} from './cover-rules.js'
 import {validView,title as streetTitle} from './enn-rules.js'
 import {toast} from './hud.js'
 import {G,onSetup,onKey,onUi,testApi,p,w,net,cover} from './game.js'
 import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
+import {ways,far} from './travel-rules.js'
 
 const store='tulemused'
 let book=fresh(),owner
@@ -16,7 +17,9 @@ function load(){
   const name=p.name||''
   if(owner===name&&!named.stale(store))return
   owner=name
+  const now=book.now
   book=named.load(store,name,revive,fresh) // B1622: the server's copy per identity (progress.js)
+  book.now=now // B2222: the way gone since the page was opened stays, whoever wrote the book last
   p.rep=book.score
 }
 function save(){
@@ -32,6 +35,13 @@ export function note(kind,o){
   if(r.first)toast(r.first+' · '+signed(r.d)+' mainet') // B1782
   if(panelOpen())draw()
   return r
+}
+// B2222: adds the way gone (travel.js); what is left in gone is less than a metre.
+export function travelled(gone){
+  load()
+  if(!travel(book,gone))return
+  save()
+  if(panelOpen())draw()
 }
 const labels={npc:'Jalakäijad pikali',police:'Politseinikud pikali',given:'Mängijad pikali',taken:'Sind lõid pikali',crashes:'Avariid',wrecks:'Lõhutud sõidukid',arrests:'Vahistamised',jobs:'Tehtud tööd',careful:'Viisakad sõidud',taara:'Taara Pudeli-Ennule',kevadtuled:'Kevadtuled Stroomi rannas',kaarsild:'Üle Kaarsilla kaare'}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
@@ -51,9 +61,17 @@ function draw(){
     '<p class=rank><b style="color:'+color+'">'+label+'</b> <span>maine '+signed(book.score)+'</span></p>'+
     (cover.on?'<p>'+esc(cover.status())+'</p>':'')+street()+
     '<h3>Mis mainet muutis</h3><ul class=log>'+log+'</ul>'+
-    '<table><tr><th></th><th>Seanss</th><th>Kokku</th></tr>'+rows+'</table>'+
+    '<table><tr><th></th><th>Seanss</th><th>Kokku</th></tr>'+rows+'</table>'+distances()+
     (foes?'<h3>Vastased</h3><table class=foes><tr><th></th><th>Lõi sind</th><th>Lõid teda</th></tr>'+foes+'</table>':'')+
     '<p class=hint>Abi (takso, hääletaja, tööd, viisakas sõit) tõstab mainet, rünnakud, kuriteod ja avariid langetavad. Kui sama mängija lööb sind '+fame.repeat+' korda '+fame.window/60000+' minuti jooksul pikali, saad pikema kaitse ja tema kaotab lisaks mainet.</p></div>'
+}
+// B2222: the way gone by each kind of moving, only the kinds one has used, and all of it together.
+function distances(){
+  const used=ways.filter(([k])=>book.far[k]),sum=o=>ways.reduce((n,[k])=>n+(o[k]||0),0)
+  const row=(name,a,b,cls='')=>'<tr'+cls+'><td>'+name+'</td><td>'+far(a)+'</td><td>'+far(b)+'</td></tr>'
+  return '<h3>Läbitud maa</h3>'+(used.length?'<table class=far><tr><th></th><th>Seanss</th><th>Kokku</th></tr>'+used.map(([k,name])=>row(name,book.now[k]||0,book.far[k])).join('')+
+    (used.length>1?row('Kõik kokku',sum(book.now),sum(book.far),' class=sum'):'')+'</table>':'')+
+    '<p class=hint>Lugemine algas 30.12.2026, varasem maa ei ole siin kirjas.</p>'
 }
 // B1590: the street rep the server keeps for this identity (server/rep.mjs), with its title.
 function street(){
