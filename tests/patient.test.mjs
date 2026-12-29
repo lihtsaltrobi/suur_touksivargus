@@ -34,8 +34,8 @@ test('things whose shadow needs another program are of different kinds',()=>{
 test('it is on in play and wired to the renderer, the kept shadow maps and the loading screen',()=>{
   assert.equal(patience.on,true)
   assert.match(src('view.js'),/cascades\(scene,sun,renderer\)\s+patient\(renderer,scene,redraw\)/)
-  assert.match(src('loading.js'),/town\.rush\(true\);patience\.on=false/)
-  assert.match(src('loading.js'),/town\.rush\(false\);patience\.on=true/)
+  assert.match(src('loading.js'),/town\.rush\(true\);hurry\(true\);patience\.on=false/)
+  assert.match(src('loading.js'),/town\.rush\(false\);hurry\(false\);patience\.on=true/)
 })
 test('the vendored three.js asks for the uniforms before it has touched the graphics card\'s state',()=>{
   const three=src('vendor/three.module.min.js'),at=three.search(/this\.renderBufferDirect=function/)

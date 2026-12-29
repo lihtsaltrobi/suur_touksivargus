@@ -7,6 +7,7 @@
 import * as T from './vendor/three.module.min.js'
 import {kit} from './prims-art.js'
 import {late as overdue,finish} from './build-steps.js'
+import {bits} from './bit-by-bit.js'
 import {pieces as shared,glossOf as sharedGloss,packGloss,MATT,FAR,METAL,COAT} from './furniture-rules.js'
 
 // B2075: a plugin with furniture of its own adds its table: {name: {pack, size, colours, shiny}}, whose models are in
@@ -51,29 +52,32 @@ export function want(pack=''){
   if(q.models)return Promise.resolve(true)
   if(q.asked)return q.asked
   if(missing||performance.now()<q.again)return Promise.resolve(false)
-  return q.asked=load(pack).then(m=>{q.models=m;settle();return true},e=>{
+  return q.asked=load(pack).then(async m=>{q.models=m;await settle();return true},async e=>{
     console.warn('The furniture did not load, plain boxes stand in:',e?.message||e)
-    q.asked=null;q.again=performance.now()+20000;settle();return false
+    q.asked=null;q.again=performance.now()+20000;await settle();return false
   })
 }
 export const wantFor=names=>Promise.all([...new Set(names.map(packOf))].map(want))
 // Whether a piece can be drawn for good: its model is there, or could not be had.
 const settled=name=>{if(missing)return true;const q=packed(packOf(name));return !!q.models||q.again>performance.now()}
-function settle(){for(const fill of [...late])if(fill())late.delete(fill)}
+// B1982: a room's furniture is joined a little in each picture; what waits is told by a promise, or false where a file is still to come.
+const settle=()=>Promise.all([...late].map(fill=>{const q=fill();if(q)late.delete(fill);return q}))
 async function load(pack){
   const url=new URL(pack?'./models/home-'+pack+'.glb':'./models/furniture.glb',import.meta.url);let data
   // The node tests read the file itself.
   if(url.protocol==='file:'){const {readFile}=await import('node:fs/promises'),b=await readFile(url);data=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}
   else{const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('http '+r.status);data=await r.arrayBuffer()}
-  return read(data)
+  return bits(pause=>reading(data,pause))
 }
 // The file's meshes as plain lists. It is an ordinary glb, but its corners carry a shade beside the normal and its colour
 // areas stand in extras.areas (furniture_kit.py write), so it is read here: a few milliseconds, no loader.
-export function read(data){
+export const read=data=>finish(reading(data,()=>false))
+function* reading(data,pause){
   const head=new DataView(data),long=head.getUint32(12,true),j=JSON.parse(new TextDecoder().decode(new Uint8Array(data,20,long))),at=28+long
   const [points,faces]=j.bufferViews,scale=j.nodes.at(-1).scale[0],out=new Map()
   for(const node of j.nodes){
     if(node.mesh===undefined)continue
+    if(pause())yield
     const {attributes,indices}=j.meshes[node.mesh].primitives[0],p=j.accessors[attributes.POSITION],f=j.accessors[indices],n=p.count
     const from=at+(points.byteOffset||0)+p.byteOffset,xyz=new Int16Array(data,from,n*6),way=new Int8Array(data,from,n*12)
     const m={n,pos:new Float32Array(n*3),way:new Float32Array(n*3),shade:new Float32Array(n),index:new Uint16Array(data,at+faces.byteOffset+f.byteOffset,f.count),area:[]}
@@ -200,7 +204,7 @@ kit.gather=function*(g,inv,list,more){
     // The walls, the floor and what is here already stand at once, the rest of the furniture comes with its files.
     const first=items.filter(q=>!q.name||settled(q.name)),{geometry}=yield* merging(first,x,y,z)
     if(first.length)mesh.geometry=geometry,mesh.userData.tileGeometry=true
-    const rest=()=>{if(!whole())return false;if(first.length)geometry.dispose();fill(merge(items,x,y,z));return true}
+    const rest=()=>{if(!whole())return false;return bits(()=>merging(items,x,y,z)).then(m=>{if(first.length)geometry.dispose();fill(m)})}
     if(!rest())late.add(rest) // they may have come meanwhile
   }
   return mesh

@@ -7,7 +7,7 @@ const kept={document:globalThis.document,localStorage:globalThis.localStorage,se
 let arrive // the country's map, when the test wants it
 const country={towns:[],places:[],atms:[],land:[],roads:[],ferries:[],shapes:[]}
 globalThis.fetch=async url=>url==='/country'?new Promise(go=>{arrive=()=>go({ok:true,text:async()=>JSON.stringify(country)})}):new Promise(()=>{}) // the streets round there are slow to come
-const {trips}=await import('../public/trip.js'),{taxis}=await import('../public/taxi.js'),share=await import('../public/picture-share.js')
+const {trips}=await import('../public/trip.js'),{taxis}=await import('../public/taxi.js'),share=await import('../public/picture-share.js'),{tick}=await import('../public/bit-by-bit.js')
 const put=o=>{for(const [k,v] of Object.entries(o))Object.defineProperty(globalThis,k,{value:v,configurable:true,writable:true})}
 const page=()=>put({document:none(),localStorage:{getItem:()=>null,setItem(){}},sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},Path2D:class{moveTo(){}lineTo(){}}})
 test.after(()=>put(kept))
@@ -54,7 +54,7 @@ test('a tile whose streets the kilometre around holds already does not have the 
   try{
     const tile=(x,ways)=>({x,z:0,ways}),town={tiles:new Map([['0,0',tile(0,home)]]),current:()=>town.tiles.get('0,0'),height:()=>0},p={x:2,z:2,a:0,ride:'Car',speed:20,room:'city'}
     const w={p,game:null},trip=w.trip=trips({w,town,plugins:[],toast(){},center:()=>p})
-    const go=async n=>{for(let i=0;i<n;i++){share.begin();trip.knit();trip.update(.016);await null}}
+    const go=async n=>{for(let i=0;i<n;i++){share.begin();tick();trip.knit();trip.update(.016);await null}}
     trip.choose({kind:'place',name:'Kaugel',x:1190,z:398});await go(400);later+=5000
     // On along the way: the streets around have come, and the graph is made of them. He stays inside them (widen()).
     p.x=270;await go(400);later+=5000;read=0

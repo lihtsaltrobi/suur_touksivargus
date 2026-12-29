@@ -4,6 +4,7 @@
 // get most of each frame meanwhile (city.js rush) and the hidden view is not drawn. At most 20 s, then the game goes on whatever the network does; after 6 s only the map tile and the ground are
 // awaited (B1523), so a hanging Overpass or Maa-amet request no longer keeps the player at the screen.
 // Under ?test only joining shows it, unless a page opts in with sessionStorage 'loading-test' (check.mjs warps a lot).
+import {hurry} from './bit-by-bit.js'
 import {onSetup,onFrame,onUi,onKey,testApi,G,p,w,town} from './game.js'
 import {cityReady,progress,start,step,shown,caption,jumped,relaxed,pictureWait} from './loading-rules.js'
 import {full} from './tile-ahead.js'
@@ -30,14 +31,14 @@ function screen(){
 function begin(reason){
   state={...start(performance.now()),reason,visible:false}
   landing=reason==='join'?null:elsewhere();seenThere=-1
-  town.rush(true);patience.on=false
+  town.rush(true);hurry(true);patience.on=false
 }
 function end(){
   const ms=Math.round(performance.now()-state.since)
   if(state.visible)log.push({reason:state.reason,ms,ready:state.ready?Math.round(state.ready-state.since):null,timedOut:!state.ready})
   // B1686: the programs of the states the game switches to while playing, made from here on. Once a page.
   if(state.reason==='join')made??=ahead()
-  state=null;town.rush(false);patience.on=true
+  state=null;town.rush(false);hurry(false);patience.on=true
   G.begun=true // B1982: from here on the frames may be halved (between.js)
   drawWhole()
   if(el)el.hidden=true

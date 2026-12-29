@@ -17,6 +17,8 @@ import {guides,seen} from './map-guides.js'
 import {bigMap} from './big-map.js'
 import {northBadge} from './map-rules.js'
 import {autoZoom,scaleFor,photoScale,picture,nextScale,due,spare as spareMetres,roadBlocks} from './minimap-zoom-rules.js'
+import {layer as fetched} from './tile-pool.js'
+import {bits} from './bit-by-bit.js'
 const $=id=>document.getElementById(id)
 const color=c=>'#'+c.toString(16).padStart(6,'0')
 // Reused every minimap frame: other players by distance, placed label boxes and scratch vectors.
@@ -146,11 +148,12 @@ export function mapView(w,city,plugins,toast){
       const key=i+','+j
       if(blocks.has(key))continue
       const q={i,j,state:'asked'};blocks.set(key,q)
-      fetch('/roads/'+i+'/'+j).then(res=>res.ok?res.json():Promise.reject(Error('status '+res.status))).then(list=>{
-        q.paths=[new Path2D(),new Path2D(),new Path2D()];q.empty=!list.length
-        for(const [width,,...f] of list){const t=q.paths[width<7?0:width<11?1:2];t.moveTo(f[0],f[1]);for(let k=2;k<f.length;k+=2)t.lineTo(f[k],f[k+1])}
-        q.state='in'
-      }).catch(()=>{q.state='failed';q.until=performance.now()+60000})
+      // B1982: read in a worker, and drawn into the paths a little in each picture.
+      fetched('roads',i,j).then(res=>res.ok?bits(function*(pause){
+        const list=res.data,paths=[new Path2D(),new Path2D(),new Path2D()]
+        for(const f of list){if(pause())yield;const t=paths[f[0]<7?0:f[0]<11?1:2];t.moveTo(f[2],f[3]);for(let k=4;k<f.length;k+=2)t.lineTo(f[k],f[k+1])}
+        q.paths=paths;q.empty=!list.length;q.state='in'
+      }):Promise.reject(Error('status '+res.status))).catch(()=>{q.state='failed';q.until=performance.now()+60000})
     }
     for(const [key,q] of blocks)if(Math.abs(q.i*300-x)>r+3150||Math.abs(q.j*300-z)>r+3150||q.until<performance.now())blocks.delete(key)
   }

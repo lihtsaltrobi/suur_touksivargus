@@ -11,6 +11,8 @@ import {banks,atmName} from './bank-rules.js'
 import * as W from './waypoints-rules.js'
 import {starts,card} from './mission-starts.js'
 import './mission-list.js'
+import {layer as fetched} from './tile-pool.js'
+import {bits} from './bit-by-bit.js'
 
 // Asked for before the first tiles, which can hold every connection for half a minute. It is
 // 400 kB and stays plain text until the map or a route needs it.
@@ -23,6 +25,19 @@ export function countryData(){
   return parsed
 }
 const $=id=>document.getElementById(id),gap=straight,way0='#ffca28',casing='#172233'
+// The streets of a layer about square i,j (300 m), as the way finder has them.
+const roadsOf=async(layer,i,j)=>{
+  const r=await fetched(layer,i,j);if(!r.ok)return []
+  return bits(function*(pause){
+    const ways=[]
+    for(const row of r.data){
+      if(pause())yield
+      const line=[];for(let k=2;k<row.length;k+=2)line.push([row[k],row[k+1]])
+      ways.push({width:row[0],oneway:!!row[1],line})
+    }
+    return ways
+  })
+}
 export function badge(c,u,v,kind,r=9,s=null){
   const [text,fill]=kinds[kind]
   if(kind==='story')return banner(c,u,v,r,s)
@@ -85,8 +100,9 @@ export function trips({w,town,plugins,toast,center}){
     const layer=walking()?'walks':'roads',enough=wide.layer===layer||wide.layer==='walks'
     if(enough&&Math.max(Math.abs(i-wide.i),Math.abs(j-wide.j))<2||asked===layer+'/'+i+'/'+j)return
     asked=layer+'/'+i+'/'+j
-    fetch('/'+asked).then(r=>r.ok?r.json():[]).then(list=>{
-      wide={i,j,layer,ways:list.map(([width,one,...flat])=>({width,oneway:!!one,line:flat.flatMap((v,k)=>k%2?[]:[[v,flat[k+1]]])}))}
+    // B1982: read in a worker and put together a little in each picture: it was 10 ms and more of one on a console.
+    roadsOf(layer,i,j).then(ways=>{
+      wide={i,j,layer,ways}
       legs.length=0 // with more streets known the ways between the points may be better ones
       if(!goal||w.taxi?.riding)return
       ready();planned=null // B1982: update() goes on

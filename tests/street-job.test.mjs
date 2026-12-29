@@ -1,6 +1,6 @@
 // B1982: a tile's streets laid as a job of plain data (street-job-rules.js): the same arrays after the copy to a tile
 // worker as on the page, all it imports free of three.js, and the mesh put up from what a worker or the page laid.
-import {unpack} from '../public/quick-lists.js'
+import {read} from '../public/tape.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {pondSteps} from '../public/sea.js'
@@ -48,7 +48,7 @@ test('B1982 the streets come out the same after the copy to a worker, in summer 
 })
 test('B1982 the worker answers a streets message with the arrays, handed over and not copied',async()=>{
   const sent=[]
-  globalThis.self={postMessage:(m,transfer)=>sent.push([m.packed?{...m,data:unpack(m.data)}:m,m.packed?transfer.slice(0,-3):transfer])}
+  globalThis.self={postMessage:(m,transfer)=>sent.push([m.tape?{...m,tape:undefined,data:finish(read(m.tape))}:m,m.tape?transfer.slice(0,-4):transfer])}
   try{
     await import('../public/tile-worker.js')
     const job=data(tile())
@@ -140,7 +140,7 @@ test('B1982 whatever breaks while the streets are filled, their surface is still
   assert.equal(t.g.children.filter(o=>o.geometry.attributes.slush).length,1)
 })
 test('B1982 a job whose first part got lost is answered as failed, so that the page lays it',async()=>{
-  const sent=[];globalThis.self={postMessage:m=>sent.push(m.packed?{...m,data:unpack(m.data)}:m)}
+  const sent=[];globalThis.self={postMessage:m=>sent.push(m.tape?{...m,tape:undefined,data:finish(read(m.tape))}:m)}
   try{
     await import('../public/tile-worker.js?lost')
     const {solids,lots,...rest}=data(tile())

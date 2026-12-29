@@ -67,6 +67,7 @@ import {cardFree,handed} from './card-lag.js' // B1982
 import {cut,forget} from './slices.js'
 import {piece,usual,fits} from './slices-rules.js'
 import {begin} from './picture-share.js'
+import {tick as bitByBit} from './bit-by-bit.js'
 import {feelOf} from './town-lore-rules.js' // B941
 import {viewNow} from './view-clock.js' // B1635
 import {webgpu,choice as gpuChoice} from './renderer.js' // B1673
@@ -227,6 +228,7 @@ runSetup()
 // The engine's own frame steps. Features register theirs with onFrame/onUi
 // (game.js) in their own module; the numbers give the order of the frame.
 // B1982: the traffic apart from the tiles; half of it decides in each picture (city.js drive()).
+onFrame(99.5,bitByBit)
 onFrame(100,()=>{if(!w.game)town.update(p.x,p.z,viewNow()/1000,undefined,undefined,true)})
 onFrame(100.5,()=>{if(!w.game)town.drive(p.x,p.z,viewNow()/1000,[p,...w.others,...G.officers.map(o=>o.position),...cab.solid],honk)}) // B1187: town cars' horns frighten animals too
 onFrame(102,()=>{if(!w.game)makeDoors(town)}) // B1737: after the tiles' builder, whose budget it shares

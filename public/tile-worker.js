@@ -16,14 +16,16 @@ import {layMarket,buffersOf as marketBuffers} from './market-mesh-rules.js'
 import {bentBody,buffersOf as dentBuffers} from './dent-shape-rules.js'
 import {layHouses,buffersOf as houseBuffers} from './house-job-rules.js'
 import {finish,whole} from './build-steps.js'
-import {pack,buffers,thick} from './quick-lists.js'
+import {thick} from './quick-lists.js'
+import {write,buffers} from './tape.js'
 
 const running=new Map(),parts=new Map(),laid=new Map(),KEPT=2 // laid: the streets of the last tiles, for their cars
-// B1982: lists of numbers go in one buffer (quick-lists.js); the buffers of what was built are handed over as before.
+// B1982: it goes as one row of numbers (tape.js); the buffers of what was built are handed over as before.
 function answer(m,over=[]){
   if(m.data===null||typeof m.data!=='object')return self.postMessage(m,over)
-  const [data,back]=pack(m.data)
-  try{self.postMessage({...m,data,packed:true},[...over,...buffers(data)])}finally{back()}
+  const tape=write(m.data)
+  if(!tape)return self.postMessage(m,over)
+  self.postMessage({...m,data:undefined,tape},[...over,...buffers(tape)])
 }
 self.onmessage=async({data:m})=>{
   if(m.abort!==undefined){running.get(m.abort)?.abort();running.delete(m.abort);return}

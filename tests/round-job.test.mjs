@@ -1,6 +1,6 @@
 // B1982: the rounds of a tile's cars found by the tile worker that laid its streets (round-job-rules.js): the same ways as the
 // page finds itself, handed over as numbers, and the page's own when there is no worker.
-import {unpack} from '../public/quick-lists.js'
+import {read} from '../public/tape.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {netOf,ask,roundOf,layRounds,waysOf,LENGTH} from '../public/round-job-rules.js'
@@ -28,7 +28,7 @@ const cars=nodes=>{
 }
 test('B1982 the worker finds each car the way the page would',async()=>{
   const t=streets(),nodes=finish(netOf(t)),list=cars(nodes),asks=list.map(c=>ask(nodes,...c)),sent=[]
-  globalThis.self={postMessage:(m,transfer)=>sent.push([m.packed?{...m,data:unpack(m.data)}:m,m.packed?transfer.slice(0,-3):transfer])}
+  globalThis.self={postMessage:(m,transfer)=>sent.push([m.tape?{...m,tape:undefined,data:finish(read(m.tape))}:m,m.tape?transfer.slice(0,-4):transfer])}
   let data
   try{
     await import('../public/tile-worker.js')
