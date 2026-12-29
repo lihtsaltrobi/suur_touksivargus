@@ -59,7 +59,7 @@ function carry(s,old){
 }
 // Swimmers and small boats are pushed aside, not run over.
 function nudge(s){
-  if(p.y>sea+3||p.ride||p.seat||p.heli||G.passenger)return
+  if(p.y>sea+3||p.ride||p.seat||p.heli||G.passenger||p.deck)return
   const grow=p.boat?3.6:.5
   if(!aboard(s,p.x,p.z,grow))return
   const c=-Math.sin(s.a),n=-Math.cos(s.a),v=(p.z-s.z)*c-(p.x-s.x)*n,by=(v<0?-1:1)*(s.beam/2+grow+.1)-v

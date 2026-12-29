@@ -220,6 +220,8 @@ export const LAMP={
 // give way to them (near-light.js offer: rank makes them count as further off).
 export const SIGNS={letters:{power:3.2,reach:8},box:{power:4.5,reach:9},neon:{power:5,reach:9},light:{power:4,reach:7},shelter:{power:3,reach:6},
   screen:{power:20,reach:19},big:{power:7,reach:12},out:.8,rank:1.35,pale:.18}
+// B2187: the lamps of a yacht, for those who stand aboard.
+export const SHIP={power:9,reach:7}
 export const lampsFor=tier=>LAMP.most[Math.max(0,Math.trunc(tier)||0)]||0
 // The colour (linear) of what a sign shines with: its hue at full, a little paler, so a dark blue board gives blue light.
 export function shineOf(c){
@@ -266,7 +268,8 @@ export function lampOn(q,at,n){
 // (BRDF_GGX_Multiscatter) written out here: what does not change from lamp to lamp is worked out once before the loop, in the
 // world's axes. With the whole of RE_Direct inside the loop the lamps alone were a third of the time the driver took to build
 // the road's program. The other materials keep RE_Direct.
-const lampGlsl=first=>`#if defined( RE_Direct )
+// NO_NEAR_LAMPS: a surface that has the lamps round it worked into it already (yacht-light.js).
+const lampGlsl=first=>`#if defined( RE_Direct ) && ! defined( NO_NEAR_LAMPS )
 #if defined( STANDARD ) && ! defined( USE_CLEARCOAT ) && ! defined( USE_SHEEN ) && ! defined( USE_IRIDESCENCE ) && ! defined( USE_ANISOTROPY )
 #define NEAR_PLAIN
 #endif

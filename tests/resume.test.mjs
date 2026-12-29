@@ -12,7 +12,7 @@ test('a fresh snapshot round-trips with position, heading, pitch, stats and want
   // B1496: money is not in the snapshot; the server keeps it (purse.js).
   assert.equal('money' in JSON.parse(encode(save())),false)
   assert.deepEqual({...s,a:undefined},{x:-905.5,y:3.2,z:24,a:undefined,pitch:.3,health:80,ammo:7,wanted:12,crime:'Shooting',update:false,spawn:false,
-    owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,armour:35,armed:false,debt:8,snack:null,selected:2,bus:null})
+    owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,armour:35,armed:false,debt:8,snack:null,selected:2,bus:null,deck:null})
   // B1069: food that was paid for is still in the hand after a reload.
   const snack={k:'purks:purks',left:2,b:0},kept=o=>validate({...save(),snack:o},now).snack
   assert.deepEqual(kept(snack),snack);assert.equal(kept({k:'purks:purks',left:99}),null)

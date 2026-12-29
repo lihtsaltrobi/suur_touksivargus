@@ -57,6 +57,9 @@ const plans=ferries.map((f,i)=>{
   return {...f,...kinds[f.kind],i,at,leg,go,come,dwell:period-sailing,offset:f.offset}
 })
 export const dwells=plans.map(q=>q.dwell)
+// B2187: where they sail, for a yacht that must not lie there (yacht-way.js): the round on the bay, which all of them share, the place where they turn round, and each one's
+// way out of the harbour but for the first 220 m by its quay.
+export const fairways=[{line:sea.line,wide:29,ships:sailing},{line:[turn,[turn[0]+1,turn[1]]],wide:190,ships:sailing},...plans.map(q=>({line:q.leg.line.filter((_,i)=>q.leg.at[i]>q.leg.from+220),wide:q.beam,ships:t=>[under(q,t)]}))]
 // Every ferry at this time: place, heading (0 north, as p.a), speed over ground and what it is doing.
 export function sailing(time){return plans.map(q=>under(q,time))}
 // B1982: the headings at which it leaves its berth and meets the sea do not change; one object for a ferry, not four.

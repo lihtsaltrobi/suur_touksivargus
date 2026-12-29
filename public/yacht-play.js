@@ -2,10 +2,12 @@
 // sit (the hot tub, the sofas, the bar, the beds), the bar and the rubber boat at the side. Who may be aboard is the server's to say
 // (server/msg/yacht.mjs): the owner, whom they asked, and everybody while they are aboard themselves.
 import {toShip,toWorld,helm,gangway,tender,bar,seats,seatWords,besideHull,floorAt,level} from './yacht-rules.js'
-import {ships,near,take,stand,letGo,sailing,put} from './yacht.js'
+import {ships,near,take,stand,letGo,sailing,put,moor} from './yacht.js'
+import {waters} from './own-craft.js'
+import {nearestOf,bearing,farText} from './own-place-rules.js'
 import {craftKey} from './autod-rules.js'
 import {garage as shared} from './garage-state.js'
-import {boatModel,embarkTender,aboardFrom} from './boats.js'
+import {boatModel,embarkTender,aboardFrom,water} from './boats.js'
 import {boats,ride,surface} from './boat-rules.js'
 import {heading} from './bench-rules.js'
 import {ready} from './vessel-model.js'
@@ -27,10 +29,33 @@ export const shut=id=>{sent.clear();send({shut:id})}
 export const goAboard=id=>send({go:id})
 export function answer(a,yes){const i=asks.indexOf(a);if(i>=0)asks.splice(i,1);phoneApp?.mark?.('autod',asks.length);if(yes)goAboard(a.id)}
 // Whom the server has let aboard this time, and what was asked of it: {id, t, then}.
-let allowed='',asked=null
+let allowed='',asked=null,looked=0
 // Where one comes aboard: not all on the same spot.
 const step=()=>({...gangway,x:(net.id%5-2)*1.1})
-const stern={x:0,y:-1,z:30,a:0}
+// ---- B2187: those nobody asked aboard, once the owner has left. going: {id, at (when)}.
+const grace=45,sudden=12
+let going=null
+function sendOff(){
+  const s=ships.get(going.id);if(!s?.pose||!afoot()||G.boat)return
+  if(sailing()?.id===going.id)moor()
+  G.wheel=false;leave();allowed='';going=null
+  // Beside the hull, each at a place of their own, on the side where there is water.
+  const z=[14,6,-2,-10][net.id%4],at=[-8.2,8.2].map(x=>toWorld(s.pose,{x,y:0,z,a:0})).find(q=>water(q.x,q.z))||toWorld(s.pose,{x:0,y:0,z:31,a:Math.PI})
+  const to=nearestOf(at,waters);p.deck=undefined;embarkTender(s.id,at,'Kummipaat on sinu · W/S gaas · A/D rool · lähim sadam: '+to.name+' · '+farText(to.d)+' '+bearing(at,to));G.vy=0
+}
+// ---- B2187: aboard again after a reload (resume.js): one stays at the place until the ship is in the city's state, which may take
+// the owner's page some seconds after a restart of the server. If it does not come, a rubber boat waits there and not the open sea.
+let back=null
+export const onBoard=()=>p.deck&&!w.game?{...p.deck}:back?.deck||null
+export function reboard(deck){back={deck,x:p.x,y:p.y,z:p.z,a:p.a,until:performance.now()+25000}}
+onFrame(287,()=>{
+  if(!back)return seldom
+  const s=net.online&&net.uid&&ships.get(back.deck.id),late=performance.now()>back.until
+  if(s?.pose&&afoot()){const {id,...q}=back.deck;back=null;put(s,q);return}
+  if(!late){Object.assign(p,{x:back.x,y:back.y,z:back.z,moving:false,swimming:false});G.vy=0;G.grounded=true;return}
+  const {deck,...at}=back;back=null
+  if(water(at.x,at.z)&&afoot()&&!G.boat)embarkTender(deck.id,{x:at.x,y:0,z:at.z,a:at.a},'Jahti pole enam siin · kummipaat viib su kaldale · W/S gaas · A/D rool')
+})
 function got(m){
   if(m.error)toast(m.error)
   if(m.invited!=null){sent.set(m.invited,Date.now()+60000);toast((m.name||'Mängija')+' on kutsutud')}
@@ -38,10 +63,14 @@ function got(m){
   if(m.shut)toast('Kutsed on tagasi võetud')
   if(m.board){
     const s=ships.get(m.board),q=asked?.id===m.board?asked:null;asked=null
-    if(m.ok){allowed=m.board;q?.then?.()}
+    if(m.ok){if(going){going=null;toast('Võid pardale jääda')}allowed=m.board;q?.then?.()}
     else{
-      allowed='';toast('Sind pole siia jahile kutsutud')
-      if(s?.pose&&p.deck?.id===m.board&&!G.heli){G.wheel=false;leave();Object.assign(p,toWorld(s.pose,stern),{deck:undefined});G.vy=0;net.update()}
+      if(p.deck?.id!==m.board||!s?.pose){allowed='';toast('Sind pole siia jahile kutsutud')}
+      else if(going?.id!==m.board){
+        // B2187: aboard already, and the owner has gone, or took the invitation back: a word first, then the rubber boat.
+        const wait=allowed===m.board?grace:sudden;going={id:m.board,at:G.elapsed+wait};sound.ping?.()
+        toast((allowed===m.board?'Omanik lahkus jahilt':'Sind pole siia jahile kutsutud')+' · '+wait+' s pärast viib kummipaat su siit ära')
+      }
     }
   }
   if(m.go&&!m.error&&ships.get(m.go)?.pose){leave();allowed=m.go;put(ships.get(m.go),step());toast('Pardal · trepist üles, rool on ülemisel tekil')}
@@ -54,7 +83,7 @@ onFrame(289.5,()=>{
   if(!ships.size)return seldom
   const id=p.deck?.id
   if(!id){
-    if(!asked)allowed=''
+    going=null;if(!asked)allowed=''
     // In the water where the hull is (back after a reload, a ship that came over a swimmer): its owner aboard, others to its side.
     const s=p.swimming&&afoot()&&!G.boat&&near(2);if(!s?.pose)return
     const l=toShip(s.pose,p.x,p.y,p.z);if(l.y>.6||besideHull(l.x,l.z)>-.4)return
@@ -62,7 +91,10 @@ onFrame(289.5,()=>{
     else{Object.assign(p,toWorld(s.pose,{x:(l.x<0?-1:1)*7,y:l.y,z:l.z,a:0}),{a:p.a});G.vy=0;net.update()}
     return
   }
-  if(!mine(id)&&allowed!==id&&(!asked||G.elapsed-asked.t>3)){asked={id,t:G.elapsed};send({board:id})}
+  if(mine(id)){going=null;return}
+  // Asked when one comes aboard, and every few seconds after it: the owner may have left.
+  if(net.online&&(!asked||G.elapsed-asked.t>3)&&(allowed!==id||G.elapsed-looked>6)){looked=G.elapsed;asked={id,t:G.elapsed};net.send({yacht:{board:id}})}
+  if(going&&G.elapsed>going.at)sendOff()
 })
 
 // ---- Sitting. The seat is a place on the ship; the others are told by p.bench as on a street bench, here turned with the ship.

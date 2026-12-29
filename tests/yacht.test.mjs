@@ -1,8 +1,12 @@
 // B2079: the big yacht's pure rules: the ship's frame, floors and stairs, where one may sit, sailing and where it may lie.
+import {lanes,giveWay,inLanes,ferryNear,shoved,overBoat} from '../public/yacht-way.js'
+import {sailing,aboard} from '../public/ships-rules.js'
+import {picture,through,nearestLamps} from '../public/yacht-light.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as Y from '../public/yacht-rules.js'
 
+const {outline,toWorld}=Y
 const near=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,a+' '+b)
 test('a place on the ship and back',()=>{
   for(const s of [{x:0,y:0,z:0,a:0},{x:-150,y:-14.5,z:-2280,a:2.7}])for(const q of [{x:4,y:3.2,z:-20,a:1},{x:-3,y:6.1,z:7,a:-2}]){
@@ -67,4 +71,39 @@ test('what a page sends: a place on a ship and the ship\'s own way, nothing else
   const ship={id:'own-abc',x:1,z:2,a:.1,v:3,t:now}
   assert.deepEqual(Y.validShip(ship,now),ship)
   for(const bad of [null,{...ship,t:now-99999},{...ship,x:1e9},{...ship,id:7},{...ship,a:'1'}])assert.equal(Y.validShip(bad,now),undefined)
+})
+// ---- B2187
+test('an anchored yacht in a ferry\'s way moves aside and back, the same for everybody, and no ferry goes through it',()=>{
+  const lane=lanes[0].line;let tried=0
+  for(let i=0;i<lane.length;i+=23){
+    const [x,z]=lane[i];if(Math.hypot(x-2960,z+1330)<520)continue // the harbour's mouth, where they turn round (nothing is brought there)
+    let last=null;tried++
+    for(let t=0;t<2700;t+=3){
+      const o=giveWay(x+9,z,t)||{x:0,z:0},s={x:x+9+o.x,y:0,z:z+o.z,a:.7}
+      if(last)assert.ok(Math.hypot(o.x-last.x,o.z-last.z)<3*5,'no faster than a launch pulls it')
+      last=o
+      for(const f of sailing(t))if(Math.hypot(f.x-s.x,f.z-s.z)<150)for(const [u,v] of outline){const q=toWorld(s,{x:u,y:0,z:v});assert.ok(!aboard(f,q.x,q.z),'ferry '+f.name+' at '+t+' s, place '+i)}
+    }
+    assert.ok(Array.from({length:90},(_,k)=>giveWay(x+9,z,k*30)).some(o=>!o||Math.hypot(o.x,o.z)<.01),'it comes back')
+  }
+  assert.ok(tried>15);assert.equal(giveWay(-150,-2280,500),null,'off the lines it lies still')
+  assert.ok(inLanes(lane[200][0],lane[200][1]+60,30).length&&!inLanes(-150,-2280,34).length)
+})
+test('the captain is told of a ferry that comes nearer, and pushed out of its way',()=>{
+  const t=[...Array(2700).keys()].find(t=>sailing(t)[0].doing==='merel'&&sailing(t)[0].speed>11),s=sailing(t)[0],b={x:s.x-Math.sin(s.a)*300,z:s.z-Math.cos(s.a)*300,a:s.a+Math.PI,speed:0}
+  const f=ferryNear(b,t);assert.equal(f?.name,s.name);assert.equal(f.side,'otse eest');assert.equal(ferryNear({...b,x:b.x+5000},t),null)
+  const q={x:s.x+5,z:s.z,a:s.a};for(let i=0;i<400;i++){const go=shoved(q,s,.05);if(!go)break;q.x+=go[0];q.z+=go[1]}
+  assert.ok(outline.every(([u,v])=>{const w=toWorld({...q,y:0},{x:u,y:0,z:v});return !aboard(s,w.x,w.z)}))
+})
+test('a small boat before the bow stops the ship, one alongside or astern does not',()=>{
+  const boat=(x,z)=>[{x,z,a:0,length:6,beam:2}],from={x:0,y:0,z:0,a:0},to={x:0,y:0,z:-.5,a:0}
+  assert.ok(overBoat(from,to,boat(0,-29.2)));assert.equal(overBoat(from,to,boat(0,-40)),null);assert.equal(overBoat(from,to,boat(6.1,3)),null);assert.equal(overBoat(from,to,boat(0,29)),null)
+  assert.ok(overBoat(from,{...from,z:.5},boat(0,29)),'going astern it does')
+})
+test('the lamps: every room and deck has light after dark, and walls keep it in',()=>{
+  const data=picture(),at=(k,x,z)=>{const i=Math.floor((x+6)/.25),j=Math.floor((z+28)/.25),o=(j*144+k*48+i)*4;return (data[o]/255)**2*1.3}
+  for(const [k,x,z,least,name] of [[1,-1.5,1.5,.4,'saloon'],[1,0,-9,.4,'dining room'],[2,0,-5,.4,'bridge'],[0,-2.5,-10,.3,'cabin'],[0,-2.5,-3.5,.3,'cabin'],[0,2.5,-9.5,.3,'cabin'],[0,0,-6,.3,'passage'],[1,0,18.5,.05,'aft deck'],[1,0,-17,.05,'bow'],[2,2.5,6,.1,'upper deck'],[1,2,23,.2,'platform']])
+    assert.ok(at(k,x,z)>least,name+' '+at(k,x,z))
+  assert.equal(through(0,-2.4,-10.4,2.4,-10.4),0,'through two cabin walls');assert.equal(through(0,-2.4,-10,0,-10),1,'through an open door')
+  assert.ok(nearestLamps({x:0,y:6.1,z:-5}).length>1&&nearestLamps({x:0,y:6.1,z:-5}).every(l=>l.y>6))
 })

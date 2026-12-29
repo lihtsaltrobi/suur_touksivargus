@@ -1,8 +1,9 @@
 // B2079: what the yacht "Merineitsi" looks like, drawn from the same boxes one walks on (yacht-rules.js parts), so nothing is seen that is
 // not there, with the hull's skin, the windows, the rooms and what stands in them. Three meshes: the ship from outside, with dark
 // windows from afar; the glass one sees through and the rooms, only from near; the hot tub's water. Loaded when one first comes near a yacht.
-import {T,bake,group,box,cyl,orb,sign,piece} from './art.js'
-import {parts,half,level as L,tub,pad,helm,bar} from './yacht-rules.js'
+import {T,litLevel,bake,group,box,cyl,orb,sign,piece} from './art.js'
+import {parts,half,level as L,tub,pad,helm} from './yacht-rules.js'
+import {lamps as lights,paintShip,shipPaint,shiny,waterLight} from './yacht-light.js'
 
 const white=0xf7f7f3,shade=0xdfe3e6,teak=0xc58f56,seam=0x8f6236,steel=0xc4ccd3,dark=0x1c2430,cloth=0xe9e2d3,navy=0x25406b,wood=0x7a4a2b,pale=0xb88a5c,black=0x14171c,brass=0xc9a24b
 const pane=new T.MeshStandardMaterial({color:0x5b8196,transparent:true,opacity:.3,roughness:.12,metalness:.3,side:T.DoubleSide,depthWrite:false})
@@ -41,8 +42,8 @@ function outside(o,color,far){
   for(const s of [-1,1]){piece(o,skin(0,3,s),color);piece(o,skin(3,4,s),0x8c2f2f);piece(o,skin(4,6,s),0x2a3440)}
   // The transom, the ports of the cabins, a stripe under the rail.
   slab(o,color,0,-1.5,L.main+.1,20.8,9.7,.3);slab(o,0x2a3440,0,-1.6,0,23.4,8.6,5);slab(o,color,0,.1,L.platform-.12,23.35,9.4,5.3)
-  for(const s of [-1,1])for(const z of [-11.5,-8.6,-5.4,-2.6,.4,5,8,11,14,17]){const w=half(z);box(o,dark,s*(w+(z<-6?-.03*(-6-z)/6:0)),1.75,z,.09,.5,1.3)}
-  for(const s of [-1,1])for(let z=-14;z<20;z+=2)box(o,brass,s*(half(z+1)+.045),L.main-.26,z+1,.05,.07,2.02)
+  for(const s of [-1,1])for(const z of [-11.5,-8.6,-5.4,-2.6,.4,5,8,11,14,17]){const w=half(z);box(o,shiny.port,s*(w+(z<-6?-.03*(-6-z)/6:0)),1.75,z,.09,.5,1.3)}
+  for(const s of [-1,1])for(let z=-14;z<20;z+=2)box(o,shiny.strip,s*(half(z+1)+.045),L.main-.26,z+1,.05,.07,2.02)
   for(const b of parts){
     const h=b.top-b.base,y=(b.top+b.base)/2
     if(b.kind==='deck'){
@@ -61,7 +62,7 @@ function outside(o,color,far){
       for(let i=0;i<n;i++){const u=-long/2+long*(i+.5)/n;along==='x'?box(o,steel,b.x+u,y,b.z,.045,h,.045):box(o,steel,b.x,y,b.z+u,.045,h,.045)}
     }else if(b.kind==='house'){
       const wide=Math.max(b.w,b.d)>1.6,put=(x,y0,y1,z,w,d)=>slab(o,white,x,y0,y1,z,w,d)
-      if(wide)glazed(b,put,(x,y,z,w,h,d)=>far&&box(o,dark,x,y,z,Math.max(.1,w),h,Math.max(.1,d)),b.base>5?.95:.7,b.base>5?2.3:2.1)
+      if(wide)glazed(b,put,(x,y,z,w,h,d)=>far&&box(o,shiny.pane,x,y,z,Math.max(.1,w),h,Math.max(.1,d)),b.base>5?.95:.7,b.base>5?2.3:2.1)
       else box(o,white,b.x,y,b.z,b.w,h,b.d)
     }else if(b.kind==='house-over')box(o,white,b.x,y,b.z,b.w,h,b.d)
     else if(b.kind==='winch'){cyl(o,steel,b.x-.3,b.base+.4,b.z,.4,.8,.4);cyl(o,steel,b.x+.35,b.base+.3,b.z,.5,.6,.5);box(o,dark,b.x,b.base+.08,b.z-1.2,.3,.12,2.4)}
@@ -81,6 +82,10 @@ function outside(o,color,far){
   cyl(o,steel,0,L.roof+1.5,-4,.16,2,.16);box(o,white,0,L.roof+2.1,-4,2.2,.16,.24);for(const s of [-1,1])orb(o,white,s*1.7,L.roof+.95,-4,.9,.9,.9)
   orb(o,0xf64b34,0,L.roof+2.65,-4,.16,.16,.16);for(const s of [-1,1])orb(o,s<0?0xf64b34:0x28ca9c,s*3.08,L.upper+.5,-8.3,.14,.2,.2)
   cyl(o,steel,3.3,L.upper+1.2,5,.06,2.4,.06);cyl(o,navy,3.3,L.upper+2.4,5,2.6,.12,2.6);cyl(o,cloth,3.3,L.upper+2.5,5,1.3,.14,1.3)
+  // Strips of light under the edges of the upper deck and of the bridge's roof, and the small lamps round the landing pad.
+  for(const s of [-1,1]){box(o,shiny.strip,s*4.9,L.upper-.23,-.3,.06,.05,17.2);box(o,shiny.strip,s*3.5,L.roof-.23,-5.7,.06,.05,6.9)}
+  box(o,shiny.strip,0,L.upper-.23,8.38,9.7,.05,.06);box(o,shiny.strip,0,L.roof-.23,-2.22,6.9,.05,.06);box(o,shiny.strip,0,L.platform+.2,20.63,6.2,.05,.05)
+  for(let i=0;i<12;i++){const a=(i+.5)*Math.PI/6;box(o,shiny.pad,pad.x+Math.sin(a)*(pad.r-.12),L.main+.05,pad.z+Math.cos(a)*(pad.r-.12),.16,.04,.16)}
   // A flag at the stern.
   cyl(o,wood,0,L.main+1.1,20.5,.06,2.2,.06);for(const [i,c] of [0x0072ce,black,0xffffff].entries())box(o,c,0,L.main+2-i*.22,21.05,.03,.22,1.05)
   // The table and the bench under the upper deck, by the aft door.
@@ -99,7 +104,7 @@ function rooms(o){
       case 'bed':{
         box(o,wood,b.x,b.base+.16,b.z,b.w,.32,b.d);box(o,white,b.x,b.base+.42,b.z,b.w-.06,.24,b.d-.06);box(o,navy,b.x,b.base+.5,b.z+.35,b.w-.02,.14,b.d-.75)
         for(const s of [-1,1])box(o,0xffffff,b.x+s*.5,b.base+.6,b.z-b.d/2+.35,.75,.16,.42)
-        box(o,wood,b.x,b.base+.6,b.z-b.d/2-.03,b.w+.1,1.2,.08);for(const s of [-1,1])if(b.w<2.2||s<0){cyl(o,brass,b.x+s*(b.w/2+.16),b.base+.62,b.z-b.d/2+.2,.05,.5,.05);cyl(o,0xffe6b0,b.x+s*(b.w/2+.16),b.base+.95,b.z-b.d/2+.2,.24,.24,.24)}
+        box(o,wood,b.x,b.base+.6,b.z-b.d/2-.03,b.w+.1,1.2,.08);for(const s of [-1,1])if(b.w<2.2||s<0){cyl(o,brass,b.x+s*(b.w/2+.16),b.base+.62,b.z-b.d/2+.2,.05,.5,.05);cyl(o,shiny.shade,b.x+s*(b.w/2+.16),b.base+.95,b.z-b.d/2+.2,.24,.24,.24)}
         break}
       case 'wardrobe':box(o,wood,b.x,y,b.z,b.w,h,b.d);box(o,pale,b.x,y,b.z,b.w*.9,h*.92,b.d+.03);box(o,brass,b.x,y,b.z,.04,.4,b.d+.08);break
       case 'table':box(o,wood,b.x,b.top-.05,b.z,b.w,.1,b.d);for(const s of [-1,1])box(o,brass,b.x+s*b.w*.33,b.base+.35,b.z,.14,.7,.5)
@@ -116,7 +121,7 @@ function rooms(o){
       case 'stool':cyl(o,steel,b.x,b.base+.35,b.z,.07,.7,.07);cyl(o,steel,b.x,b.base+.02,b.z,.4,.04,.4);cyl(o,navy,b.x,b.top-.04,b.z,.42,.1,.42);break
       case 'console':
         box(o,white,b.x,y-.08,b.z,b.w,h-.16,b.d);const t=box(o,black,b.x,b.top-.04,b.z,b.w-.1,.08,b.d+.02);t.rotation.x=.12
-        for(const [i,c] of [0x2f9fd0,0x3fbf7f,0x2f9fd0,0x3fbf7f].entries())if(i!==9)box(o,c,b.x-1.65+i*1.1,b.top+.16,b.z-.12,.7,.38,.05).rotation.x=-.2
+        for(const [i,c] of [shiny.screen,shiny.screen2,shiny.screen,shiny.screen2].entries())box(o,c,b.x-1.65+i*1.1,b.top+.16,b.z-.12,.7,.38,.05).rotation.x=-.2
         break
     }
   }
@@ -129,10 +134,35 @@ function rooms(o){
   for(const [x,y,z,c] of [[-3.6,L.main+1.35,6.3,0x2f6f8f],[3.6,L.main+1.35,-10.3,0xb5563c]]){box(o,brass,x,y,z,.05,.8,.9);box(o,c,x-Math.sign(x)*.03,y,z,.04,.66,.76)}
   return o
 }
+export {nearestLamps} from './yacht-light.js'
+// B2187: the cabins' three doors. A leaf turns into its cabin as somebody comes and shuts behind them; it is only drawn, nobody is held up by it.
+const doorways=[[-.75,-10.6,-9.5,-1],[-.75,-4.7,-3.6,-1],[.75,-9.9,-8.8,1]],leaf=new T.BoxGeometry(.05,2.1,1).toNonIndexed()
+function doors(root){
+  const n=leaf.attributes.position.count,at=new Float32Array(n*9),up=new Float32Array(n*9),col=new Float32Array(n*9),c=new T.Color(pale).toArray(),geo=new T.BufferGeometry(),open=[0,0,0]
+  for(let i=0;i<n*3;i++)col.set(c,i*3)
+  geo.setAttribute('position',new T.BufferAttribute(at,3));geo.setAttribute('normal',new T.BufferAttribute(up,3));geo.setAttribute('color',new T.BufferAttribute(col,3));geo.setAttribute('aGlow',new T.BufferAttribute(new Float32Array(n*3),1))
+  geo.boundingSphere=new T.Sphere(new T.Vector3(0,1.6,-7),6)
+  const P=leaf.attributes.position.array,N=leaf.attributes.normal.array
+  const lay=k=>{
+    const [x,z0,z1,to]=doorways[k],w=z1-z0,a=to*open[k]*1.65,cs=Math.cos(a),sn=Math.sin(a)
+    for(let i=0;i<n;i++){const o=(k*n+i)*3,u=P[i*3],v=(P[i*3+2]+.5)*w;at[o]=x+u*cs+v*sn;at[o+1]=L.lower+.03+1.05+P[i*3+1];at[o+2]=z0-u*sn+v*cs;up[o]=N[i*3]*cs+N[i*3+2]*sn;up[o+1]=N[i*3+1];up[o+2]=-N[i*3]*sn+N[i*3+2]*cs}
+  }
+  for(const k of [0,1,2])lay(k)
+  const m=new T.Mesh(geo,shipPaint());root.add(m)
+  return {m,tick(dt,folk){
+    let moved=false
+    doorways.forEach(([x,z0,z1],k)=>{
+      const to=folk.some(q=>q.y<1.6&&Math.hypot(q.x-x,q.z-(z0+z1)/2)<1.5)?1:0,was=open[k]
+      if(was===to)return
+      open[k]=to>was?Math.min(1,was+dt*3):Math.max(0,was-dt*1.6);lay(k);moved=true
+    })
+    if(moved){geo.attributes.position.needsUpdate=geo.attributes.normal.needsUpdate=true}
+  }}
+}
 // The ship at the root's place. show(near): whether one is near enough to see into it; tick(t): the tub's water and the lights.
 export function yachtModel(root,color){
   const o=group(root);o.name='Jaht Merineitsi'
-  const far=bake(outside(group(o),color,true),'yacht-far'+color),near=bake(outside(group(o),color,false),'yacht'+color),inner=bake(rooms(group(o)),'yacht-rooms')
+  const far=paintShip(bake(outside(group(o),color,true),'yacht-far'+color)),near=paintShip(bake(outside(group(o),color,false),'yacht'+color)),inner=paintShip(bake(rooms(group(o)),'yacht-rooms')),onSea=waterLight(o),leaves=doors(o)
   const glass=group(o),ends=[]
   for(const b of parts)if(b.kind==='house'&&Math.max(b.w,b.d)>1.6)glazed(b,()=>{},(x,y,z,w,h,d)=>ends.push([x,y,z,w,h,d]),b.base>5?.95:.7,b.base>5?2.3:2.1)
   const corners=[]
@@ -141,14 +171,19 @@ export function yachtModel(root,color){
   const water=new T.Mesh(new T.PlaneGeometry(tub.r*2-.46,tub.r*2-.46,6,6),sea);water.rotation.x=-Math.PI/2;water.position.set(tub.x,L.upper+.5,tub.z);o.add(water)
   // The lamps in the ceilings: they shine by themselves, so the rooms are not black at night.
   const lamps=group(o),bulbs=[]
-  for(const [x,y,z] of [[-1.8,L.upper-.22,-9.5],[1.2,L.upper-.22,-9.5],[-1.8,L.upper-.22,1.5],[1,L.upper-.22,1.5],[-1.8,L.upper-.22,5],[1,L.upper-.22,5],[0,L.roof-.22,-5],[-2.4,L.main-.23,-11],[-2.4,L.main-.23,-4],[2.4,L.main-.23,-10],[0,L.main-.23,-6]]){const s=.17;bulbs.push([x-s,y,z-s],[x+s,y,z-s],[x+s,y,z+s],[x-s,y,z-s],[x+s,y,z+s],[x-s,y,z+s])}
+  for(const {x,y,z} of lights.filter(l=>l.panel)){const s=.17;bulbs.push([x-s,y,z-s],[x+s,y,z-s],[x+s,y,z+s],[x-s,y,z-s],[x+s,y,z+s],[x-s,y,z+s])}
   lamps.add(new T.Mesh(shape(bulbs),warm))
-  for(const [side,x] of [[1,4.98],[-1,-4.98]]){const s=sign(o,'MERINEITSI',x,2.35,13,3.4,.62,'#'+(color).toString(16).padStart(6,'0'),color>0x808080?'#1d2b44':'#f3ead2');s.rotation.y=side*Math.PI/2;s.position.x=side*(half(13)+.06)}
-  sign(o,'MERINEITSI',0,2.35,20.97,3.6,.62,'#'+(color).toString(16).padStart(6,'0'),color>0x808080?'#1d2b44':'#f3ead2');sign(o,'TALLINN',0,1.75,20.97,1.6,.36,'#'+(color).toString(16).padStart(6,'0'),color>0x808080?'#1d2b44':'#f3ead2')
+  // The name on both sides and at the stern; after dark it is lit as a plate is, not brighter than the windows.
+  const back='#'+color.toString(16).padStart(6,'0'),ink=color>0x808080?'#1d2b44':'#f3ead2',plates=[],plate=(...a)=>{const s=sign(o,...a,back,ink,false,{own:true});plates.push(s.material);return s}
+  for(const side of [1,-1]){const s=plate('MERINEITSI',side*(half(13)+.06),2.35,13,3.4,.62);s.rotation.y=side*Math.PI/2}
+  plate('MERINEITSI',0,2.35,20.97,3.6,.62);plate('TALLINN',0,1.75,20.97,1.6,.36)
   const at=water.geometry.attributes.position,rest=Float32Array.from(at.array)
   for(const m of [far,near,inner])m.traverse(q=>{q.frustumCulled=true})
   return Object.assign(o,{
-    show(close){far.visible=!close;near.visible=inner.visible=glass.visible=lamps.visible=close;water.visible=close},
+    show(close){far.visible=!close;near.visible=inner.visible=glass.visible=lamps.visible=leaves.m.visible=close;water.visible=close},
+    doors:leaves.tick,
+    // The light on the water: eye is the camera in the ship's frame.
+    glow(eye,t){onSea.tick(eye,t);const k=litLevel.value;for(const m of plates)m.color.setRGB(1-.25*k,1-.42*k,1-.6*k)},
     tick(t){for(let i=0;i<at.count;i++)at.array[i*3+2]=Math.sin(t*5+rest[i*3]*7+rest[i*3+1]*5)*.025;at.needsUpdate=true}
   })
 }

@@ -55,7 +55,7 @@ function back(w,uid){
 export function craftChange(w,p,values,change){
   for(const [key,v] of Object.entries(change)){
     if(!key.startsWith('craft:'))continue
-    const was=values[key],ship=was&&kindOf(was.type)==='yacht',near=(q,r)=>{const at=whereIs(w,q);return Math.hypot(at.x-p.x,at.z-p.z)<=(ship?60:r)}
+    const was=values[key],ship=was&&kindOf(was.type)==='yacht',near=(q,r)=>{const at=whereIs(w,q);return Math.hypot(at.x-p.x,at.z-p.z)<=(ship?130:r)}
     if(!was||!v||typeof v!=='object'||['id','type','color'].some(k=>v[k]!==was[k]))return 'shape'
     const by=driving(w,was)?was.owner:null
     if(by!=null&&by!==p.id)return 'driven'

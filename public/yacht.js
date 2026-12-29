@@ -1,15 +1,17 @@
 // B2079: the yachts of the city in the game: where each is in every picture, whoever is aboard going along with it, and the wheel. How it
 // holds everybody on their feet: yacht-rules.js. What it looks like: yacht-art.js; getting aboard, the tub, the bar and the tender: yacht-play.js.
 import {type,toShip,toWorld,wrap,over,parts,topOf,steer,ahead,fits,size,helm,half,besideHull,pad as landing} from './yacht-rules.js'
-import {craftKey} from './autod-rules.js'
+import {craftKey,craftBy} from './autod-rules.js'
+import {giveWay,inLanes,ferryNear,shoved,overBoat} from './yacht-way.js'
 import {mineOf} from './own-craft-state.js'
-import {surface} from './boat-rules.js'
+import {surface,boats,quay} from './boat-rules.js'
 import {datum} from './streets.js'
 import {water} from './boats.js'
 import {track} from './interp.js'
 import {feet} from './foot-clock.js'
 import {carryView} from './view.js'
-import {dispose} from './art.js'
+import {dispose,litLevel} from './art.js'
+import {levelHorizon} from './camera-settings.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,onFrame,testApi,p,w,net,town,ui,pad,distance,seldom,outside,camera} from './game.js'
@@ -77,28 +79,57 @@ export function moor(){ // (also when the connection of the captain drops: serve
   if(!own)return
   const b=own,key=craftKey(b.id),{owner,...v}=net.state[key]||{},r=n=>Math.round(n*1000)/1000
   own=null;G.wheel=false;p.yacht=undefined
+  if(inLanes(b.x,b.z).length)toast('Siin käivad praamid · jaht annab neile ise teed. Rahulikum koht on lahel eemal')
   if(!v.id)return
   const left={...v,x:r(b.x),y:r(waterline()),z:r(b.z),a:r(wrap(b.a))},tell=(n=5)=>net.change({[key]:left},null,()=>{if(n&&net.online)setTimeout(()=>net.state[key]?.owner===net.id&&!own&&tell(n-1),200)})
   tell()
 }
 let warned=0
 function sail(dt){
-  const b=own
-  if(!net.state[craftKey(b.id)]){own=null;G.wheel=false;p.yacht=undefined;return}
+  const b=own,v=net.state[craftKey(b.id)]
+  if(!v&&!waits()){own=null;G.wheel=false;p.yacht=undefined;return}
+  // The connection is gone, or the city took the ship back meanwhile (server/msg/yacht.mjs parkShip): it stops, and the wheel is asked for again.
+  const lost=!net.online||!v||v.owner!==net.id
+  b.lost=lost?(b.lost||0)+dt:0
+  if(lost&&net.online&&v&&b.lost>1.5){const s=ships.get(b.id),again=G.wheel&&v.owner==null;own=null;p.yacht=undefined;if(again&&s)take(s);else G.wheel=false;return}
   if(G.wheel&&(p.room!=='city'||w.game||p.dead||p.ride||p.seat||G.heli||G.boat||p.deck?.id!==b.id))G.wheel=false
   const {keys}=G,key=k=>!ui.still&&keys.has(k)?1:0,stick=!ui.still&&pad.on
   const input=G.wheel?{lever:stick?pad.forward:key('KeyW')-key('KeyS'),turn:stick?-pad.side:key('KeyA')-key('KeyD')}:{}
   bridges(b)
   // Without the captain aboard it stops; with nobody at the wheel it does not run at anything either.
   const aboard=p.deck?.id===b.id&&p.room==='city'
-  if(!aboard)b.lever=0
+  if(!aboard||lost)b.lever=0
   else if(!G.wheel&&Math.abs(b.speed)>.3&&ahead(b,b.speed*b.speed/1.2+14,clear)<b.speed*b.speed/1.2+14){if(b.lever){b.lever=0;toast('Ees on kallas või laev · jaht jääb seisma')}}
   // Long frames in small steps, so a slow machine sails the same way.
-  let hit='';for(let left=Math.min(dt,.25);left>1e-6;left-=.05)hit=steer(b,input,Math.min(.05,left),clear)||hit
+  const small=Math.abs(b.speed)>.05||input.lever?littleOnes(b):[]
+  let hit='',boat=null
+  for(let left=Math.min(dt,.25);left>1e-6;left-=.05){
+    const was={x:b.x,y:0,z:b.z,a:b.a};hit=steer(b,input,Math.min(.05,left),clear)||hit
+    if(small.length&&(boat=overBoat(was,{x:b.x,y:0,z:b.z,a:b.a},small))){Object.assign(b,was,{speed:0,rate:0,lever:0});break}
+  }
+  if(boat&&G.elapsed-warned>3){warned=G.elapsed;sound.foghorn?.(60);toast('Paat on ees · oota, kuni see läheb, või tagurda ja sõida ümber')}
+  traffic(b,dt)
   if(hit&&G.elapsed-warned>2){warned=G.elapsed;G.shake=.3;sound.thud(2);toast('Madal vesi või takistus · tagurda (S) ja keera ära')}
   b.idle=!G.wheel&&Math.abs(b.speed)<.02&&!b.lever?b.idle+dt:0
   if(b.idle>1.2)return moor()
   p.yacht={id:b.id,x:b.x,z:b.z,a:b.a,v:b.speed,t:Math.round(net.clock())}
+}
+
+// The small boats round it: those of the players, those that lie at the shore or wait on the water.
+function littleOnes(b){
+  const list=[],put=(q,type,a=q.a)=>{const s=boats[type];if(s&&Math.hypot(q.x-b.x,q.z-b.z)<60)list.push({x:q.x,z:q.z,a,length:s.length,beam:s.beam})}
+  for(const q of w.others)if(q.boat&&!q.deck)put(q,q.boat)
+  for(const v of mineOf(net.state,'boat'))if(!(v.wear>=3)&&craftBy[v.type]&&!w.others.some(q=>q.id===v.owner&&q.boat))put(v,v.type)
+  for(const m of quay.moored)put(m,m.type)
+  return list
+}
+// The ferries do not turn aside: the captain is told of one that comes, and one that is there pushes the ship out of its way.
+let told={name:'',t:-99},ferry={f:null,t:-9}
+function traffic(b,dt){
+  if(Math.abs(G.elapsed-ferry.t)>.25)ferry={f:ferryNear(b,net.now()/1000),t:G.elapsed} // four times a second is enough
+  const {f}=ferry;if(!f)return
+  if(f.d<380&&(told.name!==f.name||G.elapsed-told.t>25)){told={name:f.name,t:G.elapsed};sound.foghorn?.(f.d);toast('Praam '+f.name+' tuleb '+f.side+' · '+Math.round(f.d/10)*10+' m · anna teed')}
+  const go=shoved(b,f.ship,dt);if(go&&fits(b.x+go[0],b.z+go[1],b.a,clear)){b.x+=go[0];b.z+=go[1]}
 }
 
 // ---- The one pose of each ship in this picture.
@@ -111,7 +142,7 @@ function locate(s,v,dt){
     const d=s.k.draw(net.clock(),dt);at={x:d.x,z:d.z,a:d.a,from:'c'+q.id};s.v=y.v
   // Between the captain's last word and the city's: it stays where it is.
   }else if(old&&s.from!=='lies'&&v.owner!=null&&(s.held=(s.held||0)+dt)<6){at={x:old.x,z:old.z,a:old.a,from:'held'};s.v=0;s.off=null}
-  else{at={x:v.x,z:v.z,a:v.a,from:'lies'};s.v=0;s.k=null;s.held=0}
+  else{const o=giveWay(v.x,v.z,net.now()/1000);at={x:v.x+(o?.x||0),z:v.z+(o?.z||0),a:v.a,from:'lies'};s.v=0;s.k=null;s.held=0}
   if(s.from!==at.from){
     // Another word for the same ship: eased over; somewhere else altogether: there at once.
     const d=old?Math.hypot(old.x-at.x,old.z-at.z):1e9
@@ -128,16 +159,25 @@ const along=(old,now)=>q=>{const l=toShip(old,q.x,q.y,q.z),g=toWorld(now,l);q.x=
 const abovePad=l=>Math.hypot(l.x-landing.x,l.z-landing.z)<6.5&&l.y>landing.y-.3&&l.y<landing.y+7
 const flying=()=>!!p.heli&&!!G.heli&&!G.heli.landed
 const walks=l=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.boat&&!G.boat&&!G.passenger&&(!flying()||abovePad(l))&&!p.glide
+// A connection that broke, or a server that has just started, does not know the ships for a while: they stay until it does.
+let joined={id:null,at:-99}
+function waits(id=own?.id){
+  if(!net.online)return true
+  if(joined.id!==net.id)joined={id:net.id,at:G.elapsed}
+  return G.elapsed-joined.at<15&&(p.deck?.id===id||own?.id===id)
+}
 let lifted=null // the ship whose way the helicopter over its pad has taken off its own speed
 onFrame(289,dt=>{
-  const list=mineOf(net.state,'yacht')
+  const list=[...mineOf(net.state,'yacht')]
   if(!list.length&&!ships.size){p.deck=undefined;lifted=null;return seldom}
   if(own)sail(dt)
-  for(const id of ships.keys())if(!list.some(v=>v.id===id)){const g=ships.get(id).g;if(g)dispose(g);ships.delete(id);if(p.deck?.id===id)p.deck=undefined}
+  for(const id of ships.keys())if(!list.some(v=>v.id===id)&&!waits(id)){const g=ships.get(id).g;if(g)dispose(g);ships.delete(id);if(p.deck?.id===id)p.deck=undefined}
   let on=null
+  // One whose city was away for a moment (waits) lies on where it was, with everybody on it.
+  for(const s of ships.values())if(s.pose&&!list.some(v=>v.id===s.id))list.push(s.from==='lies'?s.last:{id:s.id,color:s.color,x:s.pose.x,z:s.pose.z,a:s.pose.a})
   for(const v of list){
     let s=ships.get(v.id);if(!s)ships.set(v.id,s={id:v.id,pose:null,bodies:null})
-    s.color=v.color;const old=locate(s,v,dt)
+    s.color=v.color;s.last=v;const old=locate(s,v,dt)
     if(!old||w.game||p.room!=='city')continue
     const l=toShip(old,p.x,p.y,p.z),was=p.deck?.id===s.id
     if(!walks(l)||s.jumped&&!was)continue // brought elsewhere: whoever is aboard comes along
@@ -206,19 +246,44 @@ G.yachtHit=(x,y,z,r)=>{
   }
   return false
 }
+// The lamps aboard that light whoever is there (night.js): those round the camera's aim, in the world's places.
+const nearOnes=[],inWorld=[];let chosen=-9
+G.shipLamps=()=>{
+  inWorld.length=0
+  const s=art?.nearestLamps&&litLevel.value>0&&near(12);if(!s?.pose)return inWorld
+  if(Math.abs(G.elapsed-chosen)>.2){chosen=G.elapsed;art.nearestLamps(toShip(s.pose,p.x,p.y,p.z),nearOnes)}
+  for(const l of nearOnes){const q=toWorld(s.pose,l);inWorld.push(Object.assign(q,{foot:q.y-40,r:l.c[0]*l.k,g:l.c[1]*l.k,b:l.c[2]*l.k}))}
+  return inWorld
+}
 testApi({yacht:{ships,get own(){return own},put:(id,q)=>put(ships.get(id),q),take:id=>take(ships.get(id)),letGo,moor,stand:id=>stand(ships.get(id)),clear,type,fits,helm,distance}})
 // ---- The model of each ship that is near: its file is asked for when the first one is.
 const seen=1000,within=70
 let art=null
-onFrame(483.5,()=>{
+// B2187: an empty ship rocks a little on the waves. With anybody aboard, or a helicopter on it or coming to it, it is still, so that
+// everyone stands exactly where they are; those aboard see the horizon sway instead (below).
+const still=s=>[p,...w.others].some(q=>q.deck?.id===s.id||q.heli&&Math.hypot(q.x-s.pose.x,q.z-s.pose.z)<90)||mineOf(net.state,'heli').some(v=>v.on?.id===s.id)
+const swell=()=>{const t=net.now()/1000%86400;return [Math.sin(t*.83)*.0062+Math.sin(t*1.31)*.0028,Math.sin(t*.61+1)*.0018]}
+onFrame(483.5,dt=>{
   for(const s of ships.values()){
     const d=distance(s.pose),show=!w.game&&p.room==='city'&&d<seen+(s.g?60:0)
     if(show&&!s.g){if(!art)art=import('./yacht-art.js').then(m=>{art=m},()=>{art=null});else if(art.yachtModel){s.g=art.yachtModel(outside,s.color);s.close=null}}
     if(!s.g)continue
     s.g.visible=show;if(!show)continue
-    s.g.position.set(s.pose.x,s.pose.y,s.pose.z);s.g.rotation.y=s.pose.a
+    s.rock=Math.max(0,Math.min(1,(s.rock||0)+(still(s)?-dt:dt)/2))
+    const [roll,pitch]=s.rock?swell():[0,0],k=s.rock*s.rock*(3-2*s.rock)
+    s.g.position.set(s.pose.x,s.pose.y,s.pose.z);s.g.rotation.set(pitch*k,s.pose.a,roll*k,'YXZ')
     const c=camera.position,close=Math.hypot(c.x-s.pose.x,c.z-s.pose.z)<within+(s.close?8:0)
     if(close!==s.close)s.g.show(s.close=close)
-    if(close)s.g.tick(G.elapsed)
+    if(close){
+      s.g.tick(G.elapsed)
+      const folk=w.others.filter(q=>q.deck?.id===s.id).map(q=>q.deck);if(p.deck?.id===s.id)folk.push(p.deck)
+      s.g.doors(dt,folk)
+    }
+    s.g.glow(toShip(s.pose,c.x,c.y,c.z),G.elapsed)
   }
+})
+onFrame(505.8,()=>{
+  if(!ships.size)return seldom
+  const {z}=camera.rotation // a view with a tilt of its own keeps it
+  if(p.deck&&!w.game&&!z)camera.rotation.z=levelHorizon()?0:swell()[0]*.55
 })

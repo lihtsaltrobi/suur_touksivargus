@@ -13,7 +13,7 @@ import {inside,distance as toLine} from './shapes.js'
 import {onYard} from './fuel-yard-rules.js'
 import {anchorage,toWorld,pad as helipad,size as shipSize} from './yacht-rules.js' // B2079
 import {ships} from './yacht.js'
-import {lines as ferries} from './ferry-rules.js'
+import {inLanes} from './yacht-way.js' // B2187
 import {boatModel,deckAt,water as sails,embark,shore} from './boats.js'
 import {jettyFloor} from './ships.js'
 import {snelli} from './streets.js'
@@ -76,7 +76,7 @@ function offing(env){
   const sea=(x,z)=>env.water(x,z)&&town.waterAt(x,z)==null,piers=Object.values(jetties).flat()
   return {...env,sea,ways:(x,z,r)=>{
     for(const q of new Set([[0,0],[r,0],[-r,0],[0,r],[0,-r]].map(([u,v])=>town.current(x+u,z+v))))for(const o of q?.ways||[])if(toLine(o.line,x,z,o.width/2+r)<o.width/2+r)return true
-    return piers.some(([a,b,c,d,w=2])=>toLine([[a,b],[c,d]],x,z,w/2+r)<w/2+r)||ferries.some(l=>toLine(l.route,x,z,r+30)<r+30)
+    return piers.some(([a,b,c,d,w=2])=>toLine([[a,b],[c,d]],x,z,w/2+r)<w/2+r)||r>=30&&inLanes(x,z,r).length>0
   }}
 }
 // Where something of this type is brought to the player: {x,y,z,a,d,way} or null.

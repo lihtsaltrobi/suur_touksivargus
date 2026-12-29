@@ -56,7 +56,7 @@ try{
   await aboard(a,{x:0,y:6.2,z:-5,a:0});await aboard(b,{x:2,y:3.3,z:15,a:1});await sleep(1500)
   ok('both are aboard',(await Promise.all([a,b].map(p=>p.evaluate(()=>g.p.deck?.y)))).every(y=>y>3),await Promise.all([a,b].map(p=>p.evaluate(()=>g.p.deck||null))))
   if(out){await a.screenshot({path:out+'/kapten-lebab.jpg',type:'jpeg'});await b.screenshot({path:out+'/kaaslane-lebab.jpg',type:'jpeg'})}
-  await a.evaluate(()=>test.yacht.take([...test.yacht.ships.keys()][0]));ok('the captain has the wheel',await until(()=>a.evaluate(()=>!!test.yacht.own)));await sleep(1500)
+  await a.evaluate(()=>test.yacht.take([...test.yacht.ships.keys()][0]));ok('the captain has the wheel',await until(()=>a.evaluate(()=>!!test.yacht.own)));await sleep(3000)
   await a.keyboard.down('KeyW');still('it starts',await record(4000),1);await sleep(9000);await a.keyboard.up('KeyW')
   still('straight ahead',await record(3500))
   await a.keyboard.down('KeyD');await sleep(1500);still('turning',await record(4500));if(out)await b.screenshot({path:out+'/kaaslane-poordel.jpg',type:'jpeg'})

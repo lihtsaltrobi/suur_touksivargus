@@ -22,8 +22,10 @@ const shops={car:shelf(catalogue,'autod'),heli:shelf(crafts.filter(c=>c.kind==='
 const naming=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)
 let offer=naming(),selling=null,lost=null,coming=null
 const ask=o=>{busy=true;net.send({autod:o})}
-// The view comes on joining too, so the gate's prompt knows the garage before the app is opened.
-onSetup(()=>setTimeout(()=>net.online&&ask({view:true}),4000))
+// The view comes on joining too, so the gate's prompt knows the garage before the app is opened. B2187: and after every new connection:
+// a server that has started again puts one's things back into the city when it is asked.
+let joined=null
+onSetup(()=>setInterval(()=>{if(net.online&&net.uid&&net.id!==joined){joined=net.id;ask({view:true})}},1500))
 const euro=n=>'€'+Math.round(n).toLocaleString('et-EE')
 const open=()=>!!box&&!box.hidden
 // Where the car is brought: five metres ahead of the player, facing the way they look.

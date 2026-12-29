@@ -368,10 +368,10 @@ export function embark(v){
   },()=>toast(net.online?'Paat pole vaba':'Ühendus puudub'))
 }
 // B2079: a yacht's own rubber boat (yacht-play.js), from where it lies at the ship's side; left anywhere, it is back at the ship.
-export function embarkTender(id,at){
+export function embarkTender(id,at,text){
   if(b||p.ride||p.seat||p.carry||w.game||G.heli)return
   b=craft('rib',at);b.from=at;b.tender=id;G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
-  share();net.update();toast('Kummipaat · W/S gaas · A/D rool · E kalda ääres maale, jahi kõrval pardale')
+  share();net.update();toast(text||'Kummipaat · W/S gaas · A/D rool · E kalda ääres maale, jahi kõrval pardale')
 }
 // Out of whatever boat onto a ship beside it.
 export const aboardFrom=to=>quit(to)
