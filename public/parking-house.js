@@ -2,6 +2,7 @@
 // has there, and a blue P above its longest side. B2009: where it can, it stands open: the ground floor is a floor of
 // cars between posts, and the storeys over it, their roof and their underside are drawn here (parking-house-rules.js).
 import {T,box,sign,piece} from './art.js'
+import {late} from './build-steps.js'
 import {within} from './roadway.js'
 import {terrain} from './streets.js'
 import {replaces} from './landmark-rules.js'
@@ -9,15 +10,17 @@ import {openHouse,postsOf,storeysOf,openSolids,OPEN} from './parking-house-rules
 import {footprintSamples} from './contact-rules.js'
 
 // The outlines of the open ones, whose ground is asphalt (car-parks.js).
-export function parkingHouses(t){
+export function* parkingHouses(t){
   const floors=[]
   for(const b of t.openParks||[]){
+    if(late())yield
     // On its highest ground, so that there is headroom on all of a sloping floor; the posts reach down to the lowest.
     const open=openHouse(t,b),ground=footprintSamples(b.line).map(q=>terrain(t,...q)),y=Math.max(...ground)
     house(t,b,y,open.storeys,open.clear,y-Math.min(...ground))
     t.solids.push(...openSolids(b.line,y,b.h,open));floors.push(b.line)
   }
   for(const [dx,dz,levels] of t.parking?.h||[]){
+    if(late())yield
     const x=t.x+dx/10,z=t.z+dz/10,b=t.blocks?.find(b=>b.h>3.5&&within(b.line,x,z))
     if(!b||t.openParks?.includes(b)||t.marks?.length&&replaces(t.marks,b.line))continue // B2004: a landmark with a garage in it is no car park
     house(t,b,b.ground??terrain(t,...b.line[0]),storeysOf(b.h,levels),0)

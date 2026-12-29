@@ -87,18 +87,22 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   // City-light boxes: first by the bus stops, then where the hash of the spot says, on either side of the street.
   const L=kinds.light,stops=t.stops||[]
   const lights=[]
+  if(late())yield
   for(const p of along(t,10)){
+    if(late())yield
     const toStop=Math.min(Infinity,...stops.map(([u,v])=>Math.hypot(u-p.x,v-p.z)))
     const order=(toStop<30?0:1)+hash(Math.round(p.x*2),Math.round(p.z*2)+3)
     lights.push({...p,order})
   }
   lights.sort((a,b)=>a.order-b.order)
+  if(late())yield
   for(const p of lights){
     if(out.filter(s=>s.kind==='light').length>=L.most)break
     if(p.order>=1&&hash(Math.round(p.x),Math.round(p.z)+11)>.3)continue
     if(late())yield
     const first=hash(Math.round(p.x)+5,Math.round(p.z))<.5?1:-1
     for(const side of [first,-first]){
+      if(late())yield
       const off=kerb(p.width)+L.gap,x=p.x+p.dz*side*off,z=p.z-p.dx*side*off,a=Math.atan2(-p.dz,p.dx)
       const tags=tagsAt(x,z)
       if(!city(tags)||!spaced(x,z,'light',L.apart)||stops.some(([u,v])=>Math.hypot(u-x,v-z)<6))continue
@@ -111,6 +115,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   // Shelter panels without an election poster.
   for(const s of shelterSpots(t,1)){
     if(posterIn(s.stop,share))continue
+    if(late())yield
     const tags=tagsAt(s.x,s.z)
     if(city(tags))add({kind:'shelter',x:s.x,z:s.z,a:s.a,stop:s.stop,thing:s.thing,tall:true},tags)
   }
@@ -134,6 +139,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   }
 
   // One big screen a tile, at the busiest signalled junction: two big roads, or a big one among shops.
+  if(late())yield
   const S=kinds.screen,shops=t.solids.filter(b=>b.face?.shop)
   const junctions=(t.signals||[]).filter(s=>!s.mid&&s.roads?.length>=3).map(s=>{
     const many=shops.filter(b=>Math.hypot((b.minX+b.maxX)/2-s.x,(b.minZ+b.maxZ)/2-s.z)<120).length
@@ -141,6 +147,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   }).filter(j=>j.score>=S.score).sort((a,b)=>b.score-a.score)
   for(const {s} of junctions){
     if(out.some(q=>q.kind==='screen')||hash(t.x/300+77,t.z/300-41)>S.share)break
+    if(late())yield
     const tags=tagsAt(s.x,s.z)
     if(!city(tags)||tags.includes('vanalinn'))continue
     // The corners between the roads out of it, by angle; the screen stands on the bisector, back from both kerbs.
@@ -181,6 +188,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   }
   ends.sort((p,q)=>hash(Math.round(p.mx),Math.round(p.mz)+31)-hash(Math.round(q.mx),Math.round(q.mz)+31))
   for(const g of ends){
+    if(late())yield
     if(out.filter(s=>s.kind==='gable').length>=G.most)break
     const tags=tagsAt(g.mx,g.mz)
     if(!city(tags)||tags.includes('vanalinn')||!spaced(g.mx,g.mz,'gable',G.apart)||hash(Math.round(g.mx)+3,Math.round(g.mz)-3)>.75)continue
@@ -201,6 +209,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
     if(!look?.shop||!b.line||b.h-look.y<B.storey+B.lift+B.h)continue
     const line=b.line,n=line.length-(line[0][0]===line.at(-1)[0]&&line[0][1]===line.at(-1)[1]?1:0)
     for(let i=0;i<n;i++){
+      if(late())yield
       const [x0,z0]=line[i],[x1,z1]=line[(i+1)%n],width=Math.hypot(x1-x0,z1-z0)
       if(width<7)continue
       const dx=(x1-x0)/width,dz=(z1-z0)/width,list=piers(width,look.style)
@@ -218,6 +227,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   }
   fronts.sort((p,q)=>hash(Math.round(p.px)-8,Math.round(p.pz))-hash(Math.round(q.px)-8,Math.round(q.pz)))
   for(const f of fronts){
+    if(late())yield
     if(out.filter(s=>s.kind==='blade').length>=B.most)break
     const x=f.px+f.nx*(B.out+B.w/2),z=f.pz+f.nz*(B.out+B.w/2),tags=tagsAt(x,z)
     if(!city(tags)||onTrack(t,x,z,.5)||!spaced(x,z,'blade',B.apart)||hash(Math.round(x)+13,Math.round(z)+5)>B.share)continue

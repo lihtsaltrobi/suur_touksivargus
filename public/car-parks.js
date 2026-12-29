@@ -31,19 +31,20 @@ const middle=r=>[r.reduce((s,p)=>s+p[0],0)/r.length,r.reduce((s,p)=>s+p[1],0)/r.
 const granite=0xa8a7a2,mulch=0x4f4132,leaves=0x3b7031
 // Built after the houses and before the streets, so that trees and lamps keep off the places.
 export function* carParks(t){
-  const floors=parkingHouses(t)
+  const floors=yield* parkingHouses(t)
   if(late())yield
   const built=(x,z)=>Math.hypot(x,z)<40&&grounds(...along(x,z))||kept(t,x,z)&&!onLandmark(t.marks||[],x,z)
   t.lots=[];t.lotTrees=[]
   // B2009: in an open car park a car stands under the storeys (parkHouse), clear of the posts.
   const walled=(x,z,r)=>solidsBy(t.solids,x,z).some(b=>!b.parkHouse&&inside(b,x,z,r))
   // A feature with a yard of its own there has laid its ground already.
-  const rings=outlines(t.parking,t.x,t.z).filter(ring=>!built(...middle(ring))),ways=[...t.ways,...t.reach||[]]
+  const ways=[...t.ways,...t.reach||[]],rings=[],found=outlines(t.parking,t.x,t.z)
+  for(const ring of found){if(late())yield;if(!built(...middle(ring)))rings.push(ring)}
   if(late())yield
   for(const ring of rings)t.lots.push({ring})
   // B2009: the floor of an open car park, also the part of one that reaches in from the next tile: each lays its own half.
   for(const b of t.solids)if(b.beyond&&b.parkHouse)floors.push(b.line)
-  for(const ring of floors)if(!rings.some(r=>within([...r,r[0]],...middle(ring))))t.lots.push({ring:ring.slice(0,-1)})
+  for(const ring of floors){if(late())yield;if(!rings.some(r=>within([...r,r[0]],...middle(ring))))t.lots.push({ring:ring.slice(0,-1)})}
   if(late())yield
   layDepots(t) // B1790
   // B1758: the asphalt and the lines under the columns of Toompuiestee 35; its cars are the tile's rides (office-lot.js).

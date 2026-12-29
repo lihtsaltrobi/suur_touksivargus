@@ -22,6 +22,7 @@ import {sized} from './tiny.js'
 import {keep,ROOM,widen,parts,partOf,PARTS,push,farthest as reaches} from './keep-rules.js'
 import {settled,note,sortOut,enter,forget,natureOf,LIGHT,SPRITE,LOD,DRAWS,GROUP} from './gathered.js'
 import {boxOutside,stats as boxes} from './boxes.js'
+import {begin as gather,take as piece,end as gathered,stats as loosePieces} from './loose-pieces.js'
 import {before as houses} from './occlusion.js'
 
 const draws=o=>o.isMesh||o.isLine||o.isPoints
@@ -393,6 +394,7 @@ function pick(camera,keeps=false){
 const middle=new T.Vector4()
 // B1982: and past a branch in which nothing draws (a figure's joints: gathered.js barren). seen: 1 it, 2 with all its parts
 // is known to be in the picture. Says whether anything in it draws or may do so.
+let pooling=false // B1982: what is looked through now moves: its loose pieces go into the crowds of loose-pieces.js
 function hand(o,camera,order,to,clip,seen=0){
   if(o.barren)return false
   if(!o.visible)return true
@@ -411,7 +413,7 @@ function hand(o,camera,order,to,clip,seen=0){
       const c=ballOf(o)?.center??middle.set(0,0,0),m=o.matrixWorld.elements,v=view.elements
       const deep=v[2]*(m[0]*c.x+m[4]*c.y+m[8]*c.z+m[12])+v[6]*(m[1]*c.x+m[5]*c.y+m[9]*c.z+m[13])+v[10]*(m[2]*c.x+m[6]*c.y+m[10]*c.z+m[14])+v[14]
       if(Array.isArray(material))for(const g of geometry.groups){const m=material[g.materialIndex];if(m&&m.visible)to.push(o,geometry,m,order,deep,g,clip)}
-      else if(material.visible)to.push(o,geometry,material,order,deep,null,clip)
+      else if(material.visible&&!(pooling&&!order&&piece(o,deep)))to.push(o,geometry,material,order,deep,null,clip)
     }
   }
   for(let i=0;i<kids.length;i++)if(hand(kids[i],camera,order,to,clip,seen===2?2:0))some=true
@@ -424,7 +426,7 @@ function throws(o,camera,to,clip){
   if((o.nature??natureOf(o))&DRAWS&&o.castShadow&&o.layers.test(camera.layers)&&(!o.frustumCulled||frustum.intersectsObject(o))){
     const {geometry,material}=o
     if(Array.isArray(material))for(const g of geometry.groups){const m=material[g.materialIndex];if(m&&m.visible)to.push(o,geometry,m,0,0,g,clip)}
-    else if(material.visible)to.push(o,geometry,material,0,0,null,clip)
+    else if(material.visible&&!(pooling&&piece(o,0)))to.push(o,geometry,material,0,0,null,clip)
   }
   const kids=o.children
   for(let i=0;i<kids.length;i++)throws(kids[i],camera,to,clip)
@@ -472,7 +474,10 @@ onSetup(()=>{
       if(o!==scene){
         frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
         if(keep.cast?.anew)for(const p of frustum.planes)p.constant+=ROOM+push(keep.cast.way,p.normal.x,p.normal.y,p.normal.z)
-        for(let i=0;i<o.children.length;i++)throws(o.children[i],camera,to,clip)
+        const crowds=loosePieces.on
+        if(crowds)gather(camera,false)
+        for(let i=0;i<o.children.length;i++){const c=o.children[i];pooling=crowds&&c.matrixAutoUpdate&&!keep.cast?.set.has(c);throws(c,camera,to,clip)}
+        pooling=false;if(crowds)gathered(to,clip)
         if(keep.cast&&!keep.cast.anew&&!to.opaque.length)renderer.bundles.one(to,keep.cast)
         return
       }
@@ -481,7 +486,10 @@ onSetup(()=>{
       keep.now=keeps?1:0;if(!keeps)keep.stale.fill(1)
       const list=pick(camera,keeps),size=sized()
       keep.mode=0;stats.handed=list.length
-      for(let i=0;i<list.length;i++)hand(list[i],camera,0,to,clip,size?0:sure[i])
+      const crowds=loosePieces.on&&camera===eye&&!scene.overrideMaterial
+      if(crowds)gather(camera)
+      for(let i=0;i<list.length;i++){pooling=crowds&&list[i].matrixAutoUpdate;hand(list[i],camera,0,to,clip,size?0:sure[i])}
+      pooling=false;if(crowds)gathered(to,clip)
       // three.js passes over an empty list, and the recordings with it: then one of them is drawn by itself as well.
       if(keeps&&!to.opaque.length)renderer.bundles.one(to)
     }
@@ -515,4 +523,4 @@ onSetup(()=>{
     return list
   }
 })
-testApi({drawList:stats,boxes})
+testApi({drawList:stats,boxes,loosePieces})

@@ -20,8 +20,9 @@ export {T}
 export const ink=0x202838, yellow=0xffbc18, mint=0x0ae08b, white=0xfff9e9
 const boxGeo=new T.BoxGeometry(),ballGeo=new T.DodecahedronGeometry(.5),tube=new T.CylinderGeometry(.5,.5,1,12),cone=new T.ConeGeometry(.5,1,8)
 const mats=new Map()
+export const simple=[boxGeo,ballGeo,tube,cone];simple.forEach((g,k)=>{g.simple=k}) // B1982: by these numbers loose-pieces.js draws all the loose ones in one go
 function part(g,geo,c,x,y,z,w,h,d){
-  if(!mats.has(c))mats.set(c,new T.MeshStandardMaterial({color:c,flatShading:true,roughness:.92}))
+  if(!mats.has(c)){const m=new T.MeshStandardMaterial({color:c,flatShading:true,roughness:.92});m.simple=true;mats.set(c,m)}
   const o=new T.Mesh(geo,mats.get(c))
   o.position.set(x,y,z);o.scale.set(w,h,d)
   o.castShadow=o.receiveShadow=true

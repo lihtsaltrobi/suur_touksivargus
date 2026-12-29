@@ -65,6 +65,14 @@ export const bareModel=(type,color)=>model(new T.Group(),type,color)
 // car-lite.js to thin out into its far stand-in.
 let raw=false
 export function rawModel(type,color){raw=true;try{return model(new T.Group(),type,color)}finally{raw=false}}
+// B1982: the baked body of a car nobody wears yet, in steps before vehicle() puts it on: all at once it was 8 to 13 ms of
+// one picture on a console. The answer gives back the hold on it, once the car is made.
+export function* readyBody(type,color=defaultPaint){
+  if(!bodies[type]||!isIn(type))return ()=>{}
+  const paint=limitPaint(type,color),geo=yield* wearing(type+paint,()=>baking([rawModel(type,paint)]))
+  geo.userData.body=type
+  return ()=>takeOff(geo)
+}
 // B1149: the broken glass and lamps of a car (glass-rules.js) on its baked body: the same program with the state in two
 // uniforms, one material per state that is seen (and per wreck or not), made once and shared by every such car.
 const brokenLooks=new Map()
