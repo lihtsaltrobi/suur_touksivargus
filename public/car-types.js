@@ -231,6 +231,10 @@ export const rows=[
    drive:{speed:53.3,mass:1493,power:110,pull:.77,drive:'all',grip:1},
    hull:{size:[1.84,4.39],high:1.615},wheels:[.755,-1.315,1.315,.69],top:[1.11,-1,-.1,1.5,2.02],door:{hinge:-.86,length:1.09},
    voice:['diesel'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0x16181c,0x4a4f57,0xf1f1ec,0xb3262b]},
+  {type:'Karvu',make:'Hunnik Karvu',body:'suv',price:4600,line:'Koer mahub, karvad jäävad.',
+   drive:{speed:52.8,mass:1540,power:110,pull:.84,drive:'all',grip:1},
+   hull:{size:[1.88,4.59],high:1.675},wheels:[.775,-1.315,1.315,.72],door:{hinge:-.92,length:1.14},
+   voice:['i4'],lives:['suburb','small','country'],many:3,paints:[0xc3c9cf,0x16181c,0x4a4f57,0xb8ab8c,0x1f2f52]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
