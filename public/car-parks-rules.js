@@ -141,7 +141,7 @@ export function hedges(len,most=8,gap=1.2,end=.25){
   const n=Math.ceil((room+gap)/(most+gap)),each=(room-(n-1)*gap)/n
   return Array.from({length:n},(_,k)=>[end+k*(each+gap),end+k*(each+gap)+each])
 }
-const inRing=(ring,x,z)=>{let on=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[c,d]=ring[j];if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)on=!on}return on}
+const inRing=(ring,x,z)=>{let on=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const p=ring[i],q=ring[j],a=p[0],b=p[1],c=q[0],d=q[1];if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)on=!on}return on}
 // Whether x,z lies within m metres of a line: squared, and no further than the first piece that near.
 function by(line,x,z,m){
   for(let i=1;i<line.length;i++){

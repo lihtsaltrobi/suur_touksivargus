@@ -103,4 +103,4 @@ export function* streetBins(t,inside){
   return {bins:bins.length,bollards:bollards.length}
 }
 const inBox=(b,x,z,r)=>{const u=x-b.x,v=z-b.z,c=b.c??1,s=b.s??0;return Math.abs(u*c-v*s)<(b.w||0)/2+r&&Math.abs(u*s+v*c)<(b.d||0)/2+r}
-const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
+const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const p=ring[i],q=ring[j],a=p[0],b=p[1],u=q[0],v=q[1];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}

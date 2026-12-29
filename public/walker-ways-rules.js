@@ -38,26 +38,28 @@ export function* walkerWaysOf(t){
   if(had?.reach===t.reach&&had?.medians===t.medians&&had)return had.rules
   const rules=yield* make(t);known.set(t.ways,{reach:t.reach,medians:t.medians,rules});return rules
 }
-function* make({ways=[],reach=[],beyond=[],forks,medians}){
-  const C=RULE.cell,grid=new Map(),names=new Map(),far=new Set(beyond||[]),none=[]
-  const lay=w=>{
-    const r=w.width/2,big=major(w),twin=w.oneway&&w.name&&!w.link
-    let s=0
-    for(let k=1;k<w.line.length;k++){
-      const x=w.line[k-1][0],z=w.line[k-1][1],u=w.line[k][0],v=w.line[k][1],len=Math.hypot(u-x,v-z)
-      if(len<.1)continue
-      const seg={w,x,z,dx:(u-x)/len,dz:(v-z)/len,len,r,big,s}
-      s+=len
-      if(twin){let l=names.get(w.name);if(!l)names.set(w.name,l=[]);l.push(seg)}
-      // In pieces of 30 m at most, so a long slanting street does not fill the cells of its whole box.
-      for(let n=Math.ceil(len/30),m=0;m<n;m++){
-        const p=x+(u-x)*m/n,q=z+(v-z)*m/n,P=x+(u-x)*(m+1)/n,Q=z+(v-z)*(m+1)/n
-        for(let i=Math.floor((Math.min(p,P)-r)/C);i<=Math.floor((Math.max(p,P)+r)/C);i++)
-          for(let j=Math.floor((Math.min(q,Q)-r)/C);j<=Math.floor((Math.max(q,Q)+r)/C);j++){const c=i*65536+j,l=grid.get(c);if(!l||l[l.length-1]!==seg)into(grid,c,seg)}
-      }
+// One road into the squares it runs through, and by its name when it is one side of a divided one. B1982: of the module, for a
+// function made anew for each tile starts as code not yet compiled, with an object for every fraction.
+function lay(w,grid,names){
+  const C=RULE.cell,r=w.width/2,big=major(w),twin=w.oneway&&w.name&&!w.link
+  let s=0
+  for(let k=1;k<w.line.length;k++){
+    const x=w.line[k-1][0],z=w.line[k-1][1],u=w.line[k][0],v=w.line[k][1],len=Math.hypot(u-x,v-z)
+    if(len<.1)continue
+    const seg={w,x,z,dx:(u-x)/len,dz:(v-z)/len,len,r,big,s}
+    s+=len
+    if(twin){let l=names.get(w.name);if(!l)names.set(w.name,l=[]);l.push(seg)}
+    // In pieces of 30 m at most, so a long slanting street does not fill the cells of its whole box.
+    for(let n=Math.ceil(len/30),m=0;m<n;m++){
+      const p=x+(u-x)*m/n,q=z+(v-z)*m/n,P=x+(u-x)*(m+1)/n,Q=z+(v-z)*(m+1)/n
+      for(let i=Math.floor((Math.min(p,P)-r)/C);i<=Math.floor((Math.max(p,P)+r)/C);i++)
+        for(let j=Math.floor((Math.min(q,Q)-r)/C);j<=Math.floor((Math.max(q,Q)+r)/C);j++){const c=i*65536+j,l=grid.get(c);if(!l||l[l.length-1]!==seg)into(grid,c,seg)}
     }
   }
-  for(const list of [ways,reach||none,beyond||none])for(const w of list)if(carriage(w)){if(late())yield;lay(w)}
+}
+function* make({ways=[],reach=[],beyond=[],forks,medians}){
+  const C=RULE.cell,grid=new Map(),names=new Map(),far=new Set(beyond||[]),none=[]
+  for(const list of [ways,reach||none,beyond||none])for(const w of list)if(carriage(w)){if(late())yield;lay(w,grid,names)}
   // What one at x,z going (ux,uz) does on the asphalt of the roads on that level: 0 none there, 1 goes over a plain
   // street, 2 over a main road, 3 along one (or stands, without a heading).
   const asphalt=(x,z,bridge,ux=0,uz=0)=>{

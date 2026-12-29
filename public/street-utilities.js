@@ -24,16 +24,17 @@ const hex=c=>typeof c==='string'?parseInt(c.slice(1),16):c
 const inBox=(b,x,z,r)=>{const u=x-b.x,v=z-b.z,c=b.c??1,s=b.s??0;return Math.abs(u*c-v*s)<(b.w||0)/2+r&&Math.abs(u*s+v*c)<(b.d||0)/2+r}
 const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const p=ring[i],q=ring[j],b=p[1],v=q[1];if(b>z!==v>z&&x<(q[0]-p[0])*(z-b)/(v-b)+p[0])c=!c}return c}
 
+// B1982: in loops, the cheap look at how far off first: it is asked thousands of times for a tile, with hundreds of trees each time. Of the module: made
+// anew for each tile it began every time as code not yet compiled, with an object for every fraction.
+function close(list,x,z,r){
+  for(let i=0;i<list.length;i++){const q=list[i],dx=q.x-x,dz=q.z-z;if(dx<r&&dx>-r&&dz<r&&dz>-r&&Math.hypot(dx,dz)<r)return true}
+  return false
+}
 // Whether anything stands within r of x, z on tile t: the street's things and solids, kept spots, parked cars and
 // scooters, the houses, water, a school's door, trees, car parks and their bays. B1283: the stories ask it too.
 export function busyOf(t,inside){
   const things=t.things||[],trunks=t.g?.userData?.trunks||[],lots=(t.lots||[]).filter(l=>l.ring).map(l=>l.ring)
   const bays=(t.lots||[]).filter(l=>l.row).flatMap(l=>placesOf(l.row))
-  // B1982: in loops, the cheap look at how far off first: it is asked thousands of times for a tile, with hundreds of trees each time.
-  const close=(list,x,z,r)=>{
-    for(let i=0;i<list.length;i++){const q=list[i],dx=q.x-x,dz=q.z-z;if(dx<r&&dx>-r&&dz<r&&dz>-r&&Math.hypot(dx,dz)<r)return true}
-    return false
-  }
   const trunk=(x,z,r)=>{
     for(let i=0;i<trunks.length;i++){const q=trunks[i],k=r+.9,dx=q[0]-x,dz=q[1]-z;if(dx<k&&dx>-k&&dz<k&&dz>-k&&Math.hypot(dx,dz)<k)return true}
     return false

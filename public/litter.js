@@ -92,6 +92,20 @@ const hang=hanger('litter',(t,geo)=>{
   t.g.add(m);shown.add(m);m.visible=enabled;return m
 },function*(){paint();yield})
 // A tile's litter, built with the rest of its street furniture (road-art.js); t.leafCells counts it by cell.
+// One leaf, the i-th, into the lists of its tile (at X, Z), y high. B1982: of the module, for a function made anew for each tile
+// starts as code not yet compiled, with an object for every fraction.
+const c=new T.Color()
+function lay(s,i,y,X,Z,pos,nor,uv,col,index){
+  const ca=Math.cos(s.a)*s.size/2,sa=Math.sin(s.a)*s.size/2,at=cellUv(s.cell)
+  c.setHex(s.colour).multiplyScalar(s.bright)
+  for(let j=0;j<4;j++){
+    const u=j&1?1:-1,v=j&2?1:-1,p=i*12+j*3,q=i*16+j*4,w=i*8+j*2
+    pos[p]=s.x-X+u*ca-v*sa;pos[p+1]=y;pos[p+2]=s.z-Z+u*sa+v*ca;nor[q+1]=127
+    col[q]=Math.min(255,Math.round(c.r*255));col[q+1]=Math.min(255,Math.round(c.g*255));col[q+2]=Math.min(255,Math.round(c.b*255));col[q+3]=255
+    uv[w]=j&1?at[0]+.5:at[0];uv[w+1]=j&2?at[1]+.5:at[1]
+  }
+  const m=i*4,k=i*6;index[k]=m;index[k+1]=m+2;index[k+2]=m+1;index[k+3]=m+1;index[k+4]=m+2;index[k+5]=m+3
+}
 export function* litter(t){
   const season=now.season
   if(!litterShare[season]||!t.g)return
@@ -125,20 +139,8 @@ export function* litter(t){
   yield
   if(!spots.length)return
   const n=spots.length,pos=new Float32Array(n*12),nor=new Int8Array(n*16),uv=new Float32Array(n*8),col=new Uint8Array(n*16),index=new (n*4>65535?Uint32Array:Uint16Array)(n*6)
-  const cells=new Map(),c=new T.Color()
-  const lay=i=>{
-    const s=spots[i],y=t.height(s.x,s.z)+LITTER.lift,ca=Math.cos(s.a)*s.size/2,sa=Math.sin(s.a)*s.size/2,at=cellUv(s.cell)
-    c.setHex(s.colour).multiplyScalar(s.bright)
-    for(let j=0;j<4;j++){
-      const u=j&1?1:-1,v=j&2?1:-1,p=i*12+j*3,q=i*16+j*4,w=i*8+j*2
-      pos[p]=s.x-t.x+u*ca-v*sa;pos[p+1]=y;pos[p+2]=s.z-t.z+u*sa+v*ca;nor[q+1]=127
-      col[q]=Math.min(255,Math.round(c.r*255));col[q+1]=Math.min(255,Math.round(c.g*255));col[q+2]=Math.min(255,Math.round(c.b*255));col[q+3]=255
-      uv[w]=j&1?at[0]+.5:at[0];uv[w+1]=j&2?at[1]+.5:at[1]
-    }
-    const m=i*4,k=i*6;index[k]=m;index[k+1]=m+2;index[k+2]=m+1;index[k+3]=m+1;index[k+4]=m+2;index[k+5]=m+3
-    const ck=cellOf(s.x,s.z);cells.set(ck,(cells.get(ck)||0)+1)
-  }
-  for(let i=0;i<n;i++){lay(i);if(i%16===15&&late())yield}
+  const cells=new Map()
+  for(let i=0;i<n;i++){const s=spots[i];lay(s,i,t.height(s.x,s.z)+LITTER.lift,t.x,t.z,pos,nor,uv,col,index);const ck=cellOf(s.x,s.z);cells.set(ck,(cells.get(ck)||0)+1);if(i%16===15&&late())yield}
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.BufferAttribute(pos,3))
   // Bytes in fours, never in threes: WebGPU has no such vertex format (B1673), nor has Direct3D, where a driver may turn

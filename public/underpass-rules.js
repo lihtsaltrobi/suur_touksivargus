@@ -68,6 +68,10 @@ export function stretches(line,at,inside,step=.5){
 }
 // The stretches of a line inside a house, likewise, for the many streets and houses of a tile: only what lies in the house's box is looked at.
 // box, i: its box is the i-th of these (boxOf()).
+// B1982: the point it asks for, on the piece from ax, az by dx, dz: functions of their own, not made anew for each piece.
+const on=(b,ax,az,dx,dz,u)=>solid(b,ax+dx*u,az+dz*u)
+function edging(b,ax,az,dx,dz,a,c,A){for(let i=0;i<6;i++){const m=(a+c)/2;if(on(b,ax,az,dx,dz,m)===A)a=m;else c=m}return (a+c)/2}
+function take(out,s0,s1){const l=out.at(-1);if(l&&s0-l[1]<.02)l[1]=s1;else out.push([s0,s1])}
 function within(line,at,b,box,i,step=.5){
   const x0=box[i*4],x1=box[i*4+1],z0=box[i*4+2],z1=box[i*4+3],out=[]
   for(let k=1;k<line.length;k++){
@@ -79,17 +83,15 @@ function within(line,at,b,box,i,step=.5){
     if(Math.abs(dz)<1e-9){if(az<z0||az>z1)u1=-1}
     else{const p=(z0-az)/dz,q=(z1-az)/dz;u0=Math.max(u0,Math.min(p,q));u1=Math.min(u1,Math.max(p,q))}
     if(!len||u1<=u0)continue
-    const is=u=>solid(b,ax+dx*u,az+dz*u),n=Math.max(1,Math.ceil((u1-u0)*len/step))
-    const edge=(a,c,A)=>{for(let i=0;i<6;i++){const m=(a+c)/2;if(is(m)===A)a=m;else c=m}return (a+c)/2}
-    const take=(u,v)=>{const s0=at[k-1]+u*len,s1=at[k-1]+v*len,l=out.at(-1);if(l&&s0-l[1]<.02)l[1]=s1;else out.push([s0,s1])}
-    let from=is(u0)?u0:null,last=u0
+    const n=Math.max(1,Math.ceil((u1-u0)*len/step)),s=at[k-1]
+    let from=on(b,ax,az,dx,dz,u0)?u0:-1,last=u0 // -1: not in it
     for(let i=1;i<=n;i++){
-      const u=u0+(u1-u0)*i/n,now=is(u)
-      if(now&&from===null)from=edge(last,u,false)
-      else if(!now&&from!==null){take(from,edge(last,u,true));from=null}
+      const u=u0+(u1-u0)*i/n,now=on(b,ax,az,dx,dz,u)
+      if(now&&from<0)from=edging(b,ax,az,dx,dz,last,u,false)
+      else if(!now&&from>=0){take(out,s+from*len,s+edging(b,ax,az,dx,dz,last,u,true)*len);from=-1}
       last=u
     }
-    if(from!==null)take(from,u1)
+    if(from>=0)take(out,s+from*len,s+u1*len)
   }
   return out
 }

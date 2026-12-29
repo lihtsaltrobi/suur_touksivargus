@@ -13,6 +13,40 @@ function linear(c){
   if(!colours.has(c))colours.set(c,tone.set(c).toArray())
   return colours.get(c)
 }
+// B1982: the inner loops of a tile's kits stand here, not in the functions made anew for each tile: those began every time as code
+// not yet compiled, with an object for every fraction.
+// Part i of the list l into the squares of 8 m it lies in.
+function sortPart(map,grounds,ground,l,i,kind){
+  // High over the street: the ground, taken once for each square.
+  const at=Math.floor(l[i+12]/8)*65536+Math.floor(l[i+14]/8)
+  let g=grounds.get(at)
+  if(g===undefined)grounds.set(at,g=ground(l[i+12],l[i+14]))
+  if(l[i+13]-Math.abs(l[i+5])/2>g+8)return
+  const wide=Math.hypot(l[i],l[i+2])/2,k=Math.max(1,Math.ceil(wide/4))
+  // A long part (an awning, a pipe) lies in several squares.
+  for(let q=-k,was;q<=k;q++){
+    const key=Math.floor((l[i+12]+l[i]*q/k/2)/8)*65536+Math.floor((l[i+14]+l[i+2]*q/k/2)/8)
+    if(key===was)continue
+    was=key
+    const had=map.get(key)
+    if(had)had.push(l,i,kind);else map.set(key,[l,i,kind])
+  }
+}
+const halfOf=(l,i,p,r)=>(Math.abs(l[i]*p+l[i+2]*r)+Math.abs(l[i+4]*p+l[i+6]*r)+Math.abs(l[i+8]*p+l[i+10]*r))/2
+// The parts of one square on a stretch of wall, into out (onWall() below).
+function onStretch(list,{a,tx,tz,nx,nz,len},low,high,out){
+  const ax=a[0],az=a[1]
+  for(let q=0;q<list.length;q+=3){
+    const l=list[q],i=list[q+1],sill=list[q+2]===SURROUND?.07:0
+    const x=l[i+12]+l[i+8]/2-ax,y=l[i+13]+l[i+9]/2,z=l[i+14]+l[i+10]/2-az
+    const hy=(Math.abs(l[i+1])+Math.abs(l[i+5])+Math.abs(l[i+9]))/2
+    if(y+hy<low||y-hy-sill>high)continue
+    const off=x*nx+z*nz,ho=halfOf(l,i,nx,nz)
+    if(off+ho<-.3||off-ho>1.6)continue
+    const s=x*tx+z*tz,hs=halfOf(l,i,tx,tz)+sill
+    if(s+hs>0&&s-hs<len)out.push([s-hs,s+hs,y-hy-sill,y+hy])
+  }
+}
 // The parts of one tile.
 export function kits(){
   const cells=new Map()
@@ -52,19 +86,7 @@ export function kits(){
       const l=lists[kind].a,size=lists[kind].length
       for(let i=0,n=0;i<size;i+=STRIDE,n++){
         if((n&15)===15&&late())yield // B1982: the clock costs more than a part
-        // High over the street: the ground, taken once for each square.
-        const at=Math.floor(l[i+12]/8)*65536+Math.floor(l[i+14]/8)
-        if(!grounds.has(at))grounds.set(at,ground(l[i+12],l[i+14]))
-        if(l[i+13]-Math.abs(l[i+5])/2>grounds.get(at)+8)continue
-        const wide=Math.hypot(l[i],l[i+2])/2,k=Math.max(1,Math.ceil(wide/4))
-        // A long part (an awning, a pipe) lies in several squares.
-        for(let q=-k,was;q<=k;q++){
-          const key=Math.floor((l[i+12]+l[i]*q/k/2)/8)*65536+Math.floor((l[i+14]+l[i+2]*q/k/2)/8)
-          if(key===was)continue
-          was=key
-          if(!sorted.map.has(key))sorted.map.set(key,[])
-          sorted.map.get(key).push(l,i,kind)
-        }
+        sortPart(sorted.map,grounds,ground,l,i,kind)
       }
     }
     squares=sorted
@@ -77,7 +99,8 @@ export function kits(){
     // B1763: the parts on the stretch of wall from a along [tx, tz], len metres, facing [nx, nz], between the heights low
     // and high (house-signs.js keeps the street names off them), as [u0, u1, y0, y1]. The first call sorts the tile's
     // low parts (ground(x, z): the ground's height) into squares of 8 m, so it is asked once the houses are drawn.
-    onWall({a,tx,tz,nx,nz,len},low,high,ground){
+    onWall(e,low,high,ground){
+      const {a,tx,tz,nx,nz,len}=e
       if(squares?.n!==count)finish(sorting(ground))
       const seen=new Set(),out=[]
       for(let u=0;u<=len+4;u+=4)for(const o of [-4,0,4]){
@@ -86,17 +109,7 @@ export function kits(){
       }
       for(const key of seen){
         const list=squares.map.get(key)
-        for(let q=0;list&&q<list.length;q+=3){
-          const l=list[q],i=list[q+1],sill=list[q+2]===SURROUND?.07:0
-          const x=l[i+12]+l[i+8]/2-a[0],y=l[i+13]+l[i+9]/2,z=l[i+14]+l[i+10]/2-a[1]
-          const half=(p,r)=>(Math.abs(l[i]*p+l[i+2]*r)+Math.abs(l[i+4]*p+l[i+6]*r)+Math.abs(l[i+8]*p+l[i+10]*r))/2
-          const hy=(Math.abs(l[i+1])+Math.abs(l[i+5])+Math.abs(l[i+9]))/2
-          if(y+hy<low||y-hy-sill>high)continue
-          const off=x*nx+z*nz,ho=half(nx,nz)
-          if(off+ho<-.3||off-ho>1.6)continue
-          const s=x*tx+z*tz,hs=half(tx,tz)+sill
-          if(s+hs>0&&s-hs<len)out.push([s-hs,s+hs,y-hy-sill,y+hy])
-        }
+        if(list)onStretch(list,e,low,high,out)
       }
       return out
     },

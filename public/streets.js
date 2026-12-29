@@ -244,7 +244,7 @@ export function footing(tile,x,z,y,heading){
   return best
 }
 // B1618: whether x,z lies in a ring of points, and its distance from a line.
-const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
+const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const p=ring[i],q=ring[j],a=p[0],b=p[1],u=q[0],v=q[1];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
 const lineGap=(line,x,z)=>{let best=Infinity;for(let i=1;i<line.length;i++){const [a,b]=line[i-1],dx=line[i][0]-a,dz=line[i][1]-b,f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));best=Math.min(best,Math.hypot(x-a-dx*f,z-b-dz*f))}return best}
 // B1618: what the streets of a tile share: their junctions, their asphalt (asphalt()), every crossing round the tile
 // with its middle and heading (markings-rules.js, crossings-rules.js merge) and the kerb's lift (kerb-rules.js field),

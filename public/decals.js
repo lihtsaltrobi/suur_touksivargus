@@ -163,6 +163,7 @@ function* walls(t,inside,own){
   return out
 }
 
+const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const p=ring[i],q=ring[j],a=p[0],b=p[1],u=q[0],v=q[1];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
 const apartments=new Set(['khrushchovka','panel9','functionalist','tallinnamaja'])
 export function* decals(t,distance,inside){
   const own=(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<150
@@ -212,7 +213,6 @@ export function* decals(t,distance,inside){
   // The bays of the car parks: on a mapped car park's ground, or where a car stands (car-parks.js leaves out places in
   // a house, on a feature's ground or by water, and the cars at the kerb stand on the street).
   const rings=(t.lots||[]).filter(l=>l.ring).map(l=>l.ring),standing=t.standing||[]
-  const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
   for(const l of t.lots||[])if(l.row)for(const q of placesOf(l.row)){if(late())yield;if(own(q.x,q.z)&&(rings.some(r=>inRing(r,q.x,q.z))||standing.some(c=>Math.hypot(c.x-q.x,c.z-q.z)<1.5)))src.bays.push(q)}
   for(const w of list){
     if(late())yield

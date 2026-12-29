@@ -43,7 +43,7 @@ export const platforms=[[-110,40,-27.5,-21.1],[-110,40,-37.6,-31],[-110,40,-47.1
 // B1391: how much of a platform is left between u0 and u1 when the trains on both sides have their room, or null.
 const ways=lines.map(({in:l})=>Array.from({length:l.length/2},(_,i)=>toLocal(jaam,l[i*2],l[i*2+1])))
 const trackAt=(l,u)=>{
-  for(let i=1;i<l.length;i++){const [[a,b],[c,d]]=[l[i-1],l[i]];if((a-u)*(c-u)<=0&&a!==c)return b+(d-b)*(u-a)/(c-a)}
+  for(let i=1;i<l.length;i++){const p=l[i-1],q=l[i],a=p[0],b=p[1],c=q[0],d=q[1];if((a-u)*(c-u)<=0&&a!==c)return b+(d-b)*(u-a)/(c-a)}
 }
 export function between(u0,u1,v0,v1,room=EDGE){
   const mid=(v0+v1)/2
@@ -72,7 +72,7 @@ export const shelterAt=d=>Math.min(d.u1-3.4,Math.max(4.6,(d.u1-d.u0)/4))
 export function plan(stop,L,rails,line,free,doors=[]){
   const {x,z,a}=stop,n=Math.round(L/STEP),local=rails.map(l=>l.map(([X,Z])=>toLocal(stop,X,Z))),behind=(u,v0)=>{
     let v=DEEP+EDGE
-    for(const l of local)for(let k=1;k<l.length;k++){const [[p,q],[r,s]]=[l[k-1],l[k]];if((p-u)*(r-u)<=0&&p!==r){const w=q+(s-q)*(u-p)/(r-p);if(w>v0&&w<v)v=w}}
+    for(const l of local)for(let k=1;k<l.length;k++){const n=l[k-1],m=l[k],p=n[0],q=n[1],r=m[0],s=m[1];if((p-u)*(r-u)<=0&&p!==r){const w=q+(s-q)*(u-p)/(r-p);if(w>v0&&w<v)v=w}}
     return v-EDGE
   }
   let near=[],far=[]
