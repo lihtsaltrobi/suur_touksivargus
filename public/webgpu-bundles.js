@@ -26,7 +26,7 @@ export function stamp(s,o,material,geometry){
   // (Most have no instances: what is not there is looked for the longest.)
   const crowd=s.crowd??=o.isInstancedMesh===true,m=crowd?o.instanceMatrix:null,c=crowd?o.instanceColor:null,d=geometry.drawRange,p=geometry.attributes.position,x=geometry.index
   const e=o.matrixWorld.elements,at=s.at??=new Float64Array(16);let stood=true
-  for(let i=0;i<16;i++)if(at[i]!==e[i]){at[i]=e[i];stood=false}
+  for(let i=0;i<16;i+=4)if(at[i]!==e[i]||at[i+1]!==e[i+1]||at[i+2]!==e[i+2]||at[i+3]!==e[i+3]){at[i]=e[i];at[i+1]=e[i+1];at[i+2]=e[i+2];at[i+3]=e[i+3];stood=false} // (its last row too: a car's lamps and wear lie there, car-shine.js)
   const same=s.material===material&&s.geometry===geometry&&s.version===material.version&&s.points===p&&s.index===x&&s.takes===o.receiveShadow
   if(!same){s.material=material;s.geometry=geometry;s.version=material.version;s.points=p;s.index=x;s.takes=o.receiveShadow}
   const still=stood&&s.count===o.count&&s.from===d.start&&s.range===d.count&&s.placed===(m?m.version:0)&&s.coloured===(c?c.version:0)&&s.pointed===p?.version&&s.indexed===x?.version
@@ -62,14 +62,25 @@ const normals=e=>{upright.elements=e;return normal.getNormalMatrix(upright).elem
 // After three.js's round: whether the block holds the thing's place, and the rest is as it was the last time.
 export function learn(q,e){
   const v=q.place.values,{object}=q.o;let mark=0,own=false,n=0
-  const now=q.slots.map(({at,of})=>of.filter(f=>same(v,at,f===world?e:f(object))))
-  if(now.some(of=>of.includes(world))){
-    own=true
-    for(let i=0;i<now.length;i++)if(now[i].length)q.slots[n++]={at:q.slots[i].at,of:now[i]} // (the others never change, or it is not ready)
-    q.slots.length=n
+  const {slots}=q
+  // B1982: looked at in place: what is known stays as it is in nearly every round, and each made a dozen lists.
+  for(let i=0;i<slots.length&&!own;i++){const {at,of}=slots[i];own=of.includes(world)&&same(v,at,e)}
+  if(own){
+    for(let i=0;i<slots.length;i++){
+      const s=slots[i],{at,of}=s;let all=true
+      for(let k=0;k<of.length&&all;k++)all=same(v,at,of[k]===world?e:of[k](object))
+      if(!all)s.of=of.filter(f=>same(v,at,f===world?e:f(object)))
+      if(s.of.length)slots[n++]=s // (the others never change, or it is not ready)
+    }
+    slots.length=n
     const {turn}=q
     if(turn){const m=normals(e);turn.follows=true;for(let i=0;i<9;i++)if(v[turn.at+i+(i/3|0)]!==m[i])turn.follows=false}
-    for(let i=0;i<v.length;i++)if(!q.slots.some(({at})=>i>=at&&i<at+16)&&!(turn?.follows&&i>=turn.at&&i<turn.at+12))mark+=(v[i]||0)*(i+1.37)
+    const from=turn?.follows?turn.at:-12
+    for(let i=0;i<v.length;i++){
+      if(i>=from&&i<from+12)continue
+      let its=false;for(let k=0;k<n;k++){const {at}=slots[k];if(i>=at&&i<at+16)its=true}
+      if(!its)mark+=(v[i]||0)*(i+1.37)
+    }
   }
   for(const b of q.others){const w=b.values;for(let i=0;i<w.length;i++)mark+=(w[i]||0)*(i+1.37)}
   if(own&&mark===q.mark)q.seen++

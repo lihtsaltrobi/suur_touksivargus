@@ -214,9 +214,10 @@ const onDeckRoad=(tile,x,z)=>(tile.ways||[]).some(w=>carrier(tile.grades,w)&&nea
 // With a way: B1419, only that way's own deck, so a road passing under a bridge keeps to the ground.
 export function deck(tile,x,z,way){
   if(way!==undefined){if(!way)return null;const h=measured(tile,way,x,z);return h!==undefined?h:way.bridge?span(way,tile,x,z,sides(way)):null}
-  const [m]=overhead(tile,x,z)
+  const m=overhead(tile,x,z)[0]
   if(m!=null)return onDeckRoad(tile,x,z)?m:null
-  for(const w of bridges(tile.ways)){const h=own(w,tile,x,z);if(h!=null)return h}
+  const list=bridges(tile.ways)
+  for(let i=0;i<list.length;i++){const h=own(list[i],tile,x,z);if(h!=null)return h}
   return null
 }
 // The surface under something standing at y: the highest deck no more than a step above it, else the
@@ -241,7 +242,8 @@ export function footing(tile,x,z,y,heading){
     for(const h of overhead(tile,x,z))if(h!=null&&h<=y+climb&&h>best)best=h
     for(const h of walks(tile.grades,x,z))if(h!=null&&h<=y+climb&&h>best)best=h // B1467
   }
-  for(const w of bridges(tile.ways)){const h=own(w,tile,x,z);if(h!=null&&h<=y+(w.width<4?kerb:climb)&&h>best)best=h}
+  const list=bridges(tile.ways)
+  for(let i=0;i<list.length;i++){const w=list[i],h=own(w,tile,x,z);if(h!=null&&h<=y+(w.width<4?kerb:climb)&&h>best)best=h}
   return best
 }
 // B1618: whether x,z lies in a ring of points, and its distance from a line.

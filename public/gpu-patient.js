@@ -27,6 +27,14 @@ export function ask(f){
 // B1982: 3, not 8: of a drive's longest pictures this was the largest part of the drawing. By the clock, with what goes before three.js's
 // own part of it (webgpu-patch.js), and what a new tile has made ready ahead of time (webgpu-ahead.js) in what is left of it.
 export const FIRST=3
+// B1982: and less where the picture is full without them: they came in more than half of a drive's longest pictures. before: ms this picture
+// has taken when its drawing begins; drawing: what the drawing usually takes without them; usual: both, of late; behind: pictures in
+// a row that left something out. A machine that is over the goal in every picture has them in its lighter ones. TIGHT: the least: one thing comes whatever it takes.
+export const TIGHT=1,FULL=13.5
+export function firstRoom(before,drawing,usual,behind=0){
+  const goal=Math.max(FULL,usual+1.5)
+  return Math.min(FIRST,Math.max(TIGHT,goal-before-drawing)+behind*.1)
+}
 // B1982: a thing never drawn before that is so small in the picture (its ball, in pixels), or a mover's part so small that is to cast into
 // the near map, comes in a picture that has no other new thing: a dog 300 m off came in six parts at once, each a pixel wide and each
 // 0.15 ms on an Xbox. None waits longer than LONGEST pictures.
@@ -75,8 +83,8 @@ export function gpuPatient(renderer,scene,shadows,stats){
   const last=o=>{if(o.group||pass(o)===2)return null;const m=known.get(o.object)?.had;return m&&m!==o.material&&living.has(m)?m:null}
   const moves=o=>pass(o)===2&&!!(o.object.isSkinnedMesh||o.object.isInstancedMesh)
   const direct=renderer._renderObjectDirect
-  let at=-1,spent=0,news=0,readied=0,due=false,drew=false,parted=false
-  const today=()=>{const {frame}=renderer.info;if(frame!==at){at=frame;spent=news=readied=0}}
+  let at=-1,spent=0,most=FIRST,left=false,behind=0,news=0,readied=0,due=false,drew=false,parted=false
+  const today=()=>{const {frame}=renderer.info;if(frame!==at){at=frame;behind=left?behind+1:0;left=false;spent=news=readied=0}}
   // Whether it can wait for a picture without another new thing. Not a shadow of the kept part, which would have to be drawn anew.
   const waits=(object,geometry,map)=>{
     const {eye}=renderer.firsts;if(!news||!eye||!object.matrixWorld||pixels(object,geometry,eye,renderer.domElement.height)>=(map?SMALL_CAST:SMALL))return false
@@ -89,7 +97,9 @@ export function gpuPatient(renderer,scene,shadows,stats){
     eye:null, // the camera of the picture (webgpu-bundles.js)
     get news(){today();return news}, // how many things have come for the first time in this picture
     get made(){today();return readied}, // and how many were made ready beforehand
-    left:share=>{today();return FIRST*share-spent},
+    left:share=>{today();return most*share-spent},
+    get spent(){return spent}, // of the last picture, until the next one is drawn
+    room(before,drawing,usual){most=firstRoom(before,drawing,usual,behind)},
     spend(ms){today();spent+=ms},
     knows:(object,into)=>((known.get(object)?.came??0)&into)>0,
     // Whether a thing is not even looked at in this picture: never drawn, and the time is up. (A road and the ground have stand-ins.)
@@ -98,12 +108,12 @@ export function gpuPatient(renderer,scene,shadows,stats){
       if(camera.isOrthographicCamera){
         // What moves, drawn over the kept part of the near map: that is drawn in every picture, so its shadow only comes a picture later.
         if(from.isShadowStage!==true||renderer.autoClear!==false||(shown(object)&2)>0)return false
-        today();if(spent<FIRST)return waits(object,geometry,true)
-        stats.later=(stats.later||0)+1;return true
+        today();if(spent<most)return waits(object,geometry,true)
+        left=true;stats.later=(stats.later||0)+1;return true
       }
       if(from!==scene||(shown(object)&1)>0||hasStandIn(material))return false
-      today();if(spent<FIRST)return waits(object,geometry,false)
-      stats.later=(stats.later||0)+1;return true
+      today();if(spent<most)return waits(object,geometry,false)
+      left=true;stats.later=(stats.later||0)+1;return true
     },
     // Whether what was made ready last goes on in the next picture (sendPart), with nothing to wait for.
     get parted(){return parted},
@@ -123,6 +133,7 @@ export function gpuPatient(renderer,scene,shadows,stats){
   // Left for a later picture: a shadow out of its map, a thing with the material it had or, a road and the ground, with the stand-in.
   function wait(o,before){
     if(renderer.quiet)return
+    if(spent>=most)left=true
     stats.later=(stats.later||0)+1
     if(pass(o)===2){if(!due){due=true;setTimeout(()=>{due=false;shadows()})}return}
     if(before)return again(o,before)
@@ -137,13 +148,13 @@ export function gpuPatient(renderer,scene,shadows,stats){
     if(seen&&!before&&!moves(o)&&!renderer.quiet)return direct.call(this,object,m,from,camera,lights,group,clipping,id)
     today()
     // (A shadow whose text is there costs little, and leaving it out has the kept maps drawn anew.)
-    if(spent>=FIRST&&(!seen&&pass(o)===1||!written(object,m,from,camera,lights,clipping,id)))return wait(o,before)
+    if(spent>=most&&(!seen&&pass(o)===1||!written(object,m,from,camera,lights,clipping,id)))return wait(o,before)
     // B1982: the text of a picture's program is made in parts over several pictures, not in the one that wants it: that took 10 to 40 ms.
     // A shadow's is short, and each picture it waits has its map drawn anew.
     if(renderer._nodes.advance&&pass(o)===1&&!written(object,m,from,camera,lights,clipping,id)){
-      const t=performance.now(),there=renderer._nodes.advance(renderOf(object,m,from,camera,lights,clipping,id),t+FIRST-spent)
+      const t=performance.now(),there=renderer._nodes.advance(renderOf(object,m,from,camera,lights,clipping,id),t+Math.max(TIGHT,most-spent))
       spent+=performance.now()-t
-      if(!there||spent>=FIRST)return wait(o,before)
+      if(!there||spent>=most)return wait(o,before)
     }
     const t=performance.now()
     if(renderer.quiet&&!seen&&pass(o)===1&&written(object,m,from,camera,lights,clipping,id)&&sendPart(renderer,renderOf(object,m,from,camera,lights,clipping,id))){parted=true;return}

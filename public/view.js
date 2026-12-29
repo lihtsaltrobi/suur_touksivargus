@@ -268,8 +268,13 @@ export function view(minutes,dt){
   shoulder=lean*Math.min(Math.abs(shoulder),measureRoom(at,yaw,Math.abs(shoulder)*d,height,close,lean)/d)
   const vx=dx+dz*shoulder,vz=dz-dx*shoulder
   let blocked=false
-  for(let u=.25;u<d;u+=.16){
-    if(close.some(b=>b.h>height+u*Math.tan(G.pitch)&&!(b.ship&&b.base>height+u*Math.tan(G.pitch))&&inside(b,at.x+vx*u,at.z+vz*u,.16)&&roof(b,at.x+vx*u,at.z+vz*u)>height+u*Math.tan(G.pitch))){d=Math.max(.24,u-.18);blocked=true;break}
+  const rising=Math.tan(G.pitch)
+  for(let u=.25;u<d&&!blocked;u+=.16){
+    const X=at.x+vx*u,Z=at.z+vz*u,H=height+u*rising
+    for(let i=0;i<close.length;i++){
+      const b=close[i]
+      if(b.h>H&&!(b.ship&&b.base>H)&&inside(b,X,Z,.16)&&roof(b,X,Z)>H){d=Math.max(.24,u-.18);blocked=true;break}
+    }
   }
   // B1115: pulled in at once by a wall, slid back out once clear (not while aiming, which has its own ease).
   d=arm.d=G.zoom>.01||riding?d:reach(arm.d,d,blocked,dt)

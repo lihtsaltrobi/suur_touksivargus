@@ -4,6 +4,7 @@
 // round them (near-light.js); where that is off, the one real light, in lamps.js, is lent to the nearest lamp.
 // B1542: the petrol stations light up with them: their lit boxes glow (prims-art.js lit) and their forecourts and
 // shop fronts get a pool of light from the same mesh as the lamps'.
+import {sharer} from './picture-share.js'
 import {T,litLevel} from './art.js'
 import {litAt,underRoof} from './lit-rules.js'
 import {project} from './projection.js'
@@ -174,7 +175,7 @@ function inOrder(list){
   }
 }
 // How far the other lamps of the list within reach of lamp l are, those over or under it left out.
-const gaps=[],LAYS=2
+const gaps=[],LAYS=2,laysTurn=sharer(.4)
 function others(list,l,reach){
   gaps.length=0
   for(let i=0;i<list.length;i++){
@@ -227,11 +228,12 @@ function street(minutes){
     let lay=laid.get(l)
     // B1982: a few in a picture, the nearest first: driving, several came within reach at once and their ground cost 3 ms. One
     // whose turn it is not yet keeps the pool it has; a new one over 60 m off lights the ground a few pictures later.
-    if((!lay||G.elapsed>lay.until)&&(fresh<LAYS||!lay&&d<60)){
-      fresh++
+    // (And only when the picture has room for it: picture-share.js.)
+    if((!lay||G.elapsed>lay.until)&&(!lay&&d<60||fresh<LAYS&&laysTurn.may())){
+      fresh++;const since=performance.now()
       const r=5,ex=(floor(x+r,z)-floor(x-r,z))/(2*r),ez=(floor(x,z+r)-floor(x,z-r))/(2*r)
       size.set(-ex,1,-ez).normalize();turn.setFromUnitVectors(at.set(0,0,1),size)
-      lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(poolSize(dark,l[3]),poolSize(dark,l[3]),1)),share:alone(others(list,l,crowd(l[3])),crowd(l[3])),until:G.elapsed+4+own(z,x)*3,keep:lay?.keep??keeper(),wet:lay?.wet,way:NaN,stretch:0};lay.keep.fixed=false;laid.set(l,lay)
+      lay={m:new T.Matrix4().compose(at.set(x,floor(x,z)+.14,z),turn,size.set(poolSize(dark,l[3]),poolSize(dark,l[3]),1)),share:alone(others(list,l,crowd(l[3])),crowd(l[3])),until:G.elapsed+4+own(z,x)*3,keep:lay?.keep??keeper(),wet:lay?.wet,way:NaN,stretch:0};laysTurn.done(performance.now()-since);lay.keep.fixed=false;laid.set(l,lay)
     }
     if(!lay)continue
     if(l[5])continue // B1782: over a bridge's narrow deck a pool would hang in shreds; the lamp still lights what is round it

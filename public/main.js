@@ -67,7 +67,6 @@ import {cardFree,handed} from './card-lag.js' // B1982
 import {cut,forget} from './slices.js'
 import {piece,usual,fits} from './slices-rules.js'
 import {begin} from './picture-share.js'
-import {FIRST} from './gpu-patient.js'
 import {feelOf} from './town-lore-rules.js' // B941
 import {viewNow} from './view-clock.js' // B1635
 import {webgpu,choice as gpuChoice} from './renderer.js' // B1673
@@ -338,7 +337,13 @@ function pieceOf(now,start){
 // B1982: what the rare jobs of a picture may take together (picture-share.js), less what is known to come in it: the HUD's tick, the small
 // map, and first drawings if the last picture had some (gpu-patient.js), for they come in several running.
 let hudTakes=0,pace=16
-const firsts=()=>renderer.firsts?Math.max(0,FIRST-renderer.firsts.left(1))*.7:0
+const firsts=()=>(renderer.firsts?.spent??0)*.7
+let drawing=8,busy=12 // B1982: ms the drawing usually takes without first drawings, and with all that goes before it
+function paint(start){
+  const at=performance.now(),{firsts:f}=renderer;f?.room(at-start,drawing,busy)
+  show(draw)
+  if(f){const took=Math.min(50,performance.now()-at-f.spent);drawing+=(took-drawing)*.1;busy+=(at-start+took-busy)*.05}
+}
 function loop(now){
   requestAnimationFrame(loop) // B1372: first, so nothing below can end the loop
   const sample=window.test?.sample,start=performance.now()
@@ -351,7 +356,7 @@ function loop(now){
   if(G.elapsed>=nextUI){const t=performance.now();runUi();nextUI=G.elapsed+.09;hudTakes=usual(hudTakes,performance.now()-t)}
   ui.preview(renderer)
   const before=sample&&performance.now()
-  if(!(G.stop>now)&&!G.covered&&cardFree(start)){show(draw);runDrawn();handed()} // B1982: card-lag.js; loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)
+  if(!(G.stop>now)&&!G.covered&&cardFree(start)){paint(start);runDrawn();handed()} // B1982: card-lag.js; loading.js holds the first frames; B1636: a hit-stop slows the game instead (slowmo.js)
   if(!w.game||live(w))town?.build?.(undefined,performance.now()-start) // B1982: last: what else is there is known by now, and the graphics work meanwhile
   G.worked=G.spent=performance.now()-start // pace.js: the processor's share of the frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)

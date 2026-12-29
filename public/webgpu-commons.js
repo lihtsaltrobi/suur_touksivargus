@@ -110,6 +110,7 @@ export function commons(W,renderer,{known,shared,picture,idle,passes,keep=true})
   const places=new Map(),read1=[],run=new Set(),users=new WeakSet(),seen=new WeakSet(),buffers=new WeakMap()
   const eye=new W.Vector3(),stats={numbers:0,sends:0,floats:0,pictures:0,calm:0}
   const calm=new WeakSet(),pictures=new WeakMap(),watched=[] // watched: the nodes of pictures, held weakly: the signs' pages of places long left stayed, 4 MB each
+  const held=[],HOLD=60;let hold=0
   let epoch=0,last=-1,had=0,depth=0,fresh=false,first=null
   const cameraAt=node=>node.groupNode?.name===W.TSL.renderGroup.name?NAMES.indexOf(node.name):-1
   function placeOf(node,type){
@@ -178,10 +179,12 @@ export function commons(W,renderer,{known,shared,picture,idle,passes,keep=true})
     send(from,to)
     for(const n of run)if(shared(n)){const {buffer}=buffers.get(n)??{};if(buffer&&backend.get(buffer).buffer)backend.updateBinding(buffer)}
     // Another texture in a shared one's place, or the same made anew: every program has to be told.
-    for(let i=watched.length;i--;){
-      const n=watched[i].deref()
-      if(!n){watched[i]=watched.at(-1);watched.pop()}else if(anew(n.value,pictures.get(n),renderer._textures))epoch++
+    // B1982: found by their weak holds once in HOLD pictures, and when there is a new one: to ask each of those costs more than all the rest.
+    if(--hold<0||held.length!==watched.length){
+      hold=HOLD;held.length=0
+      for(let i=watched.length;i--;){const n=watched[i].deref();if(n)held.push({n,was:pictures.get(n)});else{watched[i]=watched.at(-1);watched.pop()}}
     }
+    for(let i=0;i<held.length;i++){const {n,was}=held[i];if(anew(n.value,was,renderer._textures))epoch++}
   }
   const update=bindings.updateForRender
   bindings.updateForRender=function(o){

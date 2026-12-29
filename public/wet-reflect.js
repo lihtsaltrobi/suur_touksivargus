@@ -221,7 +221,8 @@ function lay(cam,wetNow,rain){
   live.length=0
   const snow=cover.snow.value
   for(let i=0;i<n;i++){
-    const j=i*7,x=given[j],y=given[j+1],z=given[j+2]
+    const j=i*7,x=given[j],y=given[j+1],z=given[j+2],away=(x-cam.x)*(x-cam.x)+(z-cam.z)*(z-cam.z)
+    if(away>=REACH*REACH)continue // B1982: streak() has none for it: before the ground and the street there are asked
     let g=given[j+3]
     if(!(g===g))g=ground(x,z,y-2)
     const m=mirror(cam.x,cam.y,cam.z,x,y,z,g),st=m&&streetAt(m.x,m.z)

@@ -80,25 +80,25 @@ export function nearCasters(scene){
   // A thing that draws itself is measured again when its geometry is swapped.
   function farthest(o){
     const e=o.matrixWorld.elements,x=e[12],y=e[13],z=e[14]
-    let far=seen.get(o)??-1
-    const walk=q=>{
-      if(far===Infinity)return
-      if(own(q)){far=Infinity;return}
+    const far=reachOf(o,x,y,z,seen.get(o)??-1)
+    if(draws(o))shape.set(o,o.geometry)
+    seen.set(o,far);measured.set(o,stats.gathers)
+    return far
+  }
+  function reachOf(q,x,y,z,far){
+      if(far===Infinity)return far
+      if(own(q))return Infinity
       if(draws(q)){
         const s=local(q)
         if(s&&s.radius>=0){
           centre.copy(s.center).applyMatrix4(q.matrixWorld)
-          const d=Math.hypot(centre.x-x,centre.y-y,centre.z-z)+s.radius*q.matrixWorld.getMaxScaleOnAxis()
+          const u=centre.x-x,v=centre.y-y,w=centre.z-z,d=Math.sqrt(u*u+v*v+w*w)+s.radius*q.matrixWorld.getMaxScaleOnAxis()
           if(d>far)far=d
         }else if(s&&!(s.radius<0))far=Infinity // NaN: a broken ball, which three.js never culls away either
       }
       const list=q.children
-      for(let i=0;i<list.length;i++)walk(list[i])
-    }
-    walk(o)
-    if(draws(o))shape.set(o,o.geometry)
-    seen.set(o,far);measured.set(o,stats.gathers)
-    return far
+      for(let i=0;i<list.length;i++)far=reachOf(list[i],x,y,z,far)
+      return far
   }
   // The moving things a group holds: of a still one those that move, of a moving one all.
   function hold(o,all){
@@ -109,8 +109,8 @@ export function nearCasters(scene){
   function fill(h){
     const list=h.o.children
     h.kids.length=h.seats.length=h.reach.length=0;h.n=list.length;h.end=list[list.length-1]
-    for(const c of list){
-      if(!h.all&&!c.matrixAutoUpdate)continue
+    for(let i=0;i<list.length;i++){
+      const c=list[i];if(!h.all&&!c.matrixAutoUpdate)continue
       const known=seen.get(c)
       const far=known>=0&&stats.gathers-measured.get(c)<rule.again?known:farthest(c)
       if(split(rule,far,draws(c)))hold(c,true)
