@@ -15,6 +15,17 @@ def skirt(surf, g, way, cols, mat='black', lift=.008):
     _, u, lo, hi = cols[-1]; _, v, lo1, hi1 = cols[-2]; at = lambda y: getattr(surf.hit((3, y, lo + .03), SIDE)[0], 'x', 0); e = u; x = at(u)
     while abs(e - u) < .06 and at(e - way * .003) > x - .03: e -= way * .003   # to the very edge of the wheel arch
     band(surf, g, mat, [((3, y, a), (3, y, b), SIDE) for y, a, b in ((e, lo, hi), (u + (v - u) * .8, lo + (lo1 - lo) * .8, hi + (hi1 - hi) * .8))], lift, 1, True)   # the slanting cut leaves a wedge at the wheel
+def lens(surf, g, way, cols, mat, edge='black', **k):
+    """family.lens(), its upper edge kept off the bonnet and the crest of the wing: seen from ahead or the side those lie almost flat, and a lamp a centimetre too high runs far over them."""
+    def low(kind, at, lo, hi):
+        far = lambda z: surf.hit((at, way * 3.7, z), (0, -way, 0))[0] if kind == 'x' else surf.hit((3, at, z), SIDE)[0]
+        while hi > lo + .015 and ((a := far(hi + .012)) is None or (b := far(hi)) is None or (a - b).to_2d().length > .028): hi -= .004
+        return kind, at, lo, hi
+    cols = [low(*c) for c in cols]
+    if edge: template.lens_edge(surf, g, way, k.get('slant') or (38 if way > 0 else 42), cols, edge)
+    for e in (0, .0015, -.0015, .003):                       # the exact cut now and then finds nothing
+        had = len(g.faces); field(surf, g, way, [(q, a + e, lo + e, hi + e) for q, a, lo, hi in cols], mat, k.get('lift', .007), k.get('slant'))
+        if len(g.faces) > had: return
 def doors(n, lo, hi, lift=.010, mat='black'):
     """The dark band along the doors from arch to arch, as a crease of flank()."""
     a, b = n[0] - n[1], -n[0] + n[1]; z = (lo + hi) / 2; return ([(a + .03, z), ((a + b) / 2, z), (b - .03, z)], hi - lo, mat, lift)

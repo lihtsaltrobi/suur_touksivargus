@@ -243,6 +243,10 @@ export const rows=[
    drive:{speed:56.1,mass:1510,power:130,pull:.65,drive:'all',grip:1.05},
    hull:{size:[1.92,4.54],high:1.645},wheels:[.792,-1.335,1.335,.7],top:[1.135,-1.02,-.08,1.5,2.02],lamps:{front:[.67,.93,-2.04]},door:{hinge:-.89,length:1.09},
    voice:['i4'],lives:['suburb','flats','small'],many:3,paints:[0xf1f1ec,0x16181c,0x4a4f57,0xc3c9cf,0xb3262b]},
+  {type:'Volaskxl',make:'Volask XL',body:'suv',price:7600,line:'Nagu XXL, aga mahub garaaži.',
+   drive:{speed:55.6,mass:1875,power:133,pull:.83,drive:'all',grip:1.03},
+   hull:{size:[1.95,4.7],high:1.713},wheels:[.81,-1.387,1.387,.74],top:[1.18,-1.07,-.1,1.5,2.12],door:{hinge:-.94,length:1.07},
+   voice:['diesel'],lives:['suburb','rich','small','country'],many:4,paints:[0x16181c,0xf1f1ec,0x4a4f57,0xc3c9cf,0x4d3527]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
