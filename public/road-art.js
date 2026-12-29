@@ -112,6 +112,9 @@ function stationStreet(t,streets){
   }
   return best
 }
+const neighbors=[] // who is near the one that moves just now, emptied each time
+// B1982: what a walker is to the rules of the cars below: one for all, for nothing of it is ever true.
+const onFoot={pursuit:false,stolen:false,crash:null,on:true,off:false,entering:false,follows:false}
 export function* roads(t,...rest){
   const street={work:null}
   // Whatever breaks on the way, a tile is never left without its streets.
@@ -307,11 +310,11 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           else if(today.season==='winter')mud(actor,type,seed%5/4)
           // One car in eight is a patrol car. During a chase the game takes it
           // off its route and drives it to the player itself.
-          const car={actor,type,police,mupo,speed:7,color,pursuit:false,stolen:false,id,taxi,
-            need:walk||police||mupo?null:needOf(seed,k),cls,home:{x:mid[0],z:mid[1]}} // B1192: out while its need is below its road's density now (jams.js); patrols always
+          const car=walk?onFoot:{actor,type,police,mupo,speed:7,color,pursuit:false,stolen:false,id,taxi,
+            need:police||mupo?null:needOf(seed,k),cls,home:{x:mid[0],z:mid[1]}} // B1192: out while its need is below its road's density now (jams.js); patrols always
           if(police&&hasRadar(id)){car.radar=true;radarUnit(actor,type)} // B1695
           // A car stolen earlier stays off the streets when the tile is rebuilt.
-          if(stolen.has(car.id)){car.stolen=true;actor.visible=false}
+          if(!walk&&stolen.has(id)){car.stolen=true;actor.visible=false}
           if(!walk)car.mv=mover(seed) // B1191: its lane changes and temper (overtake-rules.js)
           if(walk){
             // B1197: at, the stretch's middle, for the walker's role by the hour (daypart.js).
@@ -330,10 +333,9 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           // B1184: a walker's offset from its way to pass one in it (stepOff, eased to stepTo), and where it may not step.
           let stepOff=0,stepTo=0,stepAt=0,blockedAt=null,wallAt=null
           let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,dt=0,up,away=false
-          const bump=car.bump={x:0,z:0},footing=standing(heightAt),lies=walk?null:lying(groundLie),wheelAt=(x,z)=>heightAt(x,z,up+1.5) // B1735
-          const neighbors=[]
-          const calm=patience(5+Math.abs(seed)%7),around=detour(4+Math.abs(seed)%3)
-          const follower={wait:0},delay=react(seed) // B1192: how it follows the one ahead (jams-rules.js)
+          const bump=walk?null:car.bump={x:0,z:0},footing=standing(heightAt),lies=walk?null:lying(groundLie),wheelAt=walk?null:(x,z)=>heightAt(x,z,up+1.5) // B1735
+          const calm=walk?null:patience(5+Math.abs(seed)%7),around=walk?null:detour(4+Math.abs(seed)%3)
+          const follower=walk?null:{wait:0},delay=walk?0:react(seed) // B1192: how it follows the one ahead (jams-rules.js)
           const mood=walk?null:driver(seed) // B1189: its way of driving (drivers-rules.js); not `drive`, the route planner
           if(mood)car.driver=mood.kind+(mood.dreamy?'+dreamy':'')
           const rec=walk&&t.walkers.at(-1)
@@ -357,12 +359,13 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           const crossSeed=mate?mate.seed:seed
           const plan=()=>{planned=walls.version;const wall=wallAt=walls.along(legs);blockedAt=walking.guard(legs,wall,t.crossWalks);const way=walking.plan(legs,{wall,crossings:t.crossWalks,seed:crossSeed,onRoad:surface.under});path=way&&sampler(way,speed)}
           if(walk)actor.visible=false
-          const place=car.seat=seat(walk?'walker':'car') // B1982: its turn among those who rest
+          const place=seat(walk?'walker':'car') // B1982: its turn among those who rest
+          if(!walk)car.seat=place
           let skipped=0,afar=false // afar: over RESTFAR and a little more from the player when it last moved on (B1982)
           // B1921: for shared-cars.js: where the car is on its own route, in seconds along it, how far beside its lane, and
           // how fast; now(t) what this page's own simulation has, spot(t) the place of one that is off the road.
           const clockAt=time=>time-held+offset/speed
-          const wayOf=path=>({seconds:path.seconds,pace:speed,at:path.peek,spot:time=>path.peek(clockAt(time)),
+          const wayOf=walk?null:path=>({seconds:path.seconds,pace:speed,at:path.peek,spot:time=>path.peek(clockAt(time)),
             now(time){
               const off=car.on===false||last===null||up===undefined||up===-Infinity,v=off?0:car.speed,u=off?clockAt(time):path.phase+Math.max(0,time-last)*v/speed
               return {t:time,u:((u%path.seconds)+path.seconds)%path.seconds,v,l:aside+(car.mv.shift||0),f:(off?HID:0)|(car.mv.sig<0?LEFT:car.mv.sig>0?RIGHT:0)}

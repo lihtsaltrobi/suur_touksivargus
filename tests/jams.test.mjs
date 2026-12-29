@@ -180,7 +180,7 @@ test('wired: road-art.js follows, gates and stops at the lights; city.js puts th
   const art=read('road-art.js')
   assert.match(art,/t\.signals=yield\* stopping\(streets/)
   assert.match(art,/car\.speed=follow\(follower,car\.speed,dt,gap/)
-  assert.match(art,/need:walk\|\|police\|\|mupo\?null:needOf\(seed,k\)/)
+  assert.match(art,/need:police\|\|mupo\?null:needOf\(seed,k\)/)
   assert.match(art,/if\(!walk&&car\.on===false\)/)
   assert.match(read('city.js'),/jams\(tiles,time,x,z,obstacles,watched,boxes,here\)/)
   assert.match(read('spacing.js'),/if\(!by\|\|by\.p\.queued\)/)
