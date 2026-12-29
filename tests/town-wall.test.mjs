@@ -110,7 +110,7 @@ test('nobody walks through a tower or the wall, and everybody through the gates'
 test('built in small steps, few meshes, no material of its own',()=>{
   // It can pause after every tower, every length of wall and every solid (build-steps.js late()), so no step holds more than one.
   for(const [k,n] of pauses){const things=[R.towers,R.lengths,R.rims].reduce((s,l)=>s+l.filter(q=>q.tile===k).length,0);assert.ok(n>=things+made.get(k).solids.length,`${k}: ${n} pauses for ${things} things`)}
-  let n=0;const looks=new Set();for(const t of made.values()){assert.ok(t.g.children.length<2);const list=t.g.children.flatMap(g=>g.children);assert.ok(list.length<=3);for(const m of list){if(!m.name.endsWith('katused'))looks.add(m.material);assert.ok(m.name.startsWith('Linnamüür'));assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));n+=m.geometry.attributes.position.count/3}}
+  let n=0;const looks=new Set();for(const t of made.values()){assert.ok(t.g.children.length<2);const list=t.g.children.flatMap(g=>g.children);assert.ok(list.length<=3);for(const m of list){assert.ok(m.material.isMaterial,m.name+' has a material, not the steps that make it');if(!m.name.endsWith('katused'))looks.add(m.material);assert.ok(m.name.startsWith('Linnamüür'));assert.ok(m.geometry.attributes.position.array.every(Number.isFinite));n+=m.geometry.attributes.position.count/3}}
   assert.ok(looks.size<=2,looks.size+' materials');assert.ok(n>20000&&n<45000,n+' triangles')
   const far={x:3000,z:3000,g:new T.Group(),solids:[]};for(const _ of townWall(far));assert.ok(!far.g.children.length&&!far.solids.length)
   assert.ok(R.taken(452,-111)&&R.taken(400,415)&&!R.taken(700,0))

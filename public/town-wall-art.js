@@ -222,7 +222,7 @@ export function* townWall(t){
   yield* details(W,B,list,street)
   for(const q of R.on('rims',t)){rim(W,B,q,street);if(late())yield}
   yield
-  const g=group(t.g,t.x,-R.datum,t.z),[stone_,small]=yield* stoneLooks()
-  for(const [b,look,name,size] of [[W,stone_,'Linnamüür',4],[B,small,'Linnamüüri pisiasjad',4],[G,G.count()?pantiles():null,'Linnamüüri katused']])if(b.count()){const m=b.mesh(look,name,size);m.castShadow=m.receiveShadow=true;g.add(m);yield}
+  const g=group(t.g,t.x,-R.datum,t.z),[stone_,small]=yield* stoneLooks(),tiles=G.count()?yield* pantiles():null
+  for(const [b,look,name,size] of [[W,stone_,'Linnamüür',4],[B,small,'Linnamüüri pisiasjad',4],[G,tiles,'Linnamüüri katused']])if(b.count()){const m=b.mesh(look,name,size);m.castShadow=m.receiveShadow=true;g.add(m);yield}
   for(const s of R.barriers(t,street)){t.solids.push(s);if(s.base!==undefined)(t.lids??=[]).push(s);if(late())yield} // lids: the camera stays under the arches
 }
