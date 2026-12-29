@@ -121,3 +121,17 @@ export function allowance({under,on=under,soon,rushing,first,built,doors,air,alo
   if(thin)return Math.max(THIN,due)
   return Math.max(Math.min((built<4?8:3)-(doors?SHARE:0),Math.max(2,spare)),pace>33?Math.min(100,pace)*.1:0,due)
 }
+// B1982, sixth time: what a picture gives the tiles in all, whatever allowance() finds they need: PICTURE ms with their upkeep (city.js
+// update()) and everything the build has had of it already (used). On the way down from the air the nearest tiles are always late, and each
+// of the ways to hurry (the street ahead, the tile near by, the one stood on) held up picture after picture: the city comes a little
+// later instead. UNDER where the one stood on is missing, MOST where there is no city yet, PHONE on a machine whose pictures are slow by
+// themselves. Behind the loading screen as before: nobody sees a picture there.
+export const PICTURE=6,UNDER=8,PHONE=60
+export const isSlow=(pace,took=0)=>pace-took>TINY
+export function within(budget,{used=0,rushing=false,settled=true,slow=false,on=false}={}){
+  if(rushing||!(budget>0))return budget
+  return Math.min(budget,Math.max(THIN,(slow?PHONE:!settled?MOST:on?UNDER:PICTURE)-used))
+}
+// The ms a picture takes here, from the last ones. One long one (a collection, a first drawing) is not a slow machine: a few of them on the way
+// down made one of a console, and a tile was built whole in one picture. A machine that is slow all the time is known in half a second.
+export const paceOf=(pace,took)=>pace+(Math.min(250,pace*1.5,took)-pace)*.1

@@ -60,7 +60,7 @@ import {spot,owns} from './venues.js'
 import {T,group,cyl,orb,sign,ink,batching,dispose,leave,clearing} from './art.js'
 import {serials,changedBy,reachOf,inReach,groundOf,tileKey,recent} from './standing.js'
 import {freezing,hold,clearOut} from './freeze.js'
-import {choose,begun,standing,allowance,spareIn,arrival,roomIn,AHEAD,REACH,THIN,LEAST,WAIT} from './tile-build-rules.js'
+import {choose,begun,standing,allowance,spareIn,arrival,roomIn,AHEAD,REACH,THIN,LEAST,WAIT,within,isSlow,paceOf} from './tile-build-rules.js'
 import {monument} from './dish.js'
 import {victory} from './victory.js'
 import {locomotive} from './loco.js'
@@ -640,7 +640,7 @@ export function city(root,plugins,warm=()=>()=>true){
   // step into before it is there, and the first ones of a game, are not allowed to take long.
   let building=null
   function drop(){
-    if(building?.next)for(const g of [building.next.g,building.next.dynamic])g&&dispose(g)
+    if(building?.next)for(const g of [building.next.g,building.next.dynamic])g&&leave(g) // B1982: a millisecond a picture
     building=null
   }
   const WAITS=30000
@@ -651,6 +651,8 @@ export function city(root,plugins,warm=()=>()=>true){
   let others=8,builtFor=0 // B1982: the ms of a frame's work without the build, and what the build took in this frame
   const lacks=t=>byMarket(t)||byHills(t)&&!hillsReady() // B1984
   const rest=()=>building?Math.max(usual*.15,usual-building.ms):0
+  // B1982: the ms the tiles have had of this picture, in all its parts, and what the last one was given and why (for measuring).
+  const spent={used:0,budget:0,rushing:false,settled:false,slow:false,on:false}
   let owed=false,past=0 // B1982: this frame's share of the building is still to come (build()); past: the pictures it had no room in
   function construct(x,z,slack,cap,room=Infinity){
     const at=performance.now()
@@ -668,7 +670,9 @@ export function city(root,plugins,warm=()=>()=>true){
     // B1982: one in no hurry waits for a picture with room, but not for more than WAIT of them.
     let share=built<4&&!high?Math.max(4,room):room
     if(share>=LEAST)past=0;else if(++past>WAIT){past=0;share=THIN}else share=0
-    const budget=slack??allowance({share,cap,spare:spareIn(others),took:taken,edge:arrival(t,x,z,vx,vz,8),under:!t.built&&standing(t,x,z,40),on:!t.built&&standing(t,x,z,8),pace,left,eta,soon:!t.built&&(air?Math.hypot(t.x-x,t.z-z)<sky.view:standing(t,x+vx*4,z+vz*4,40)),rushing,first:!settled,built,doors:sharing,air,aloft:high})
+    const on=!t.built&&standing(t,x,z,8),slow=isSlow(pace,taken)
+    const budget=slack??within(allowance({share,cap,spare:spareIn(others),took:taken,edge:arrival(t,x,z,vx,vz,8),under:!t.built&&standing(t,x,z,40),on,pace,left,eta,soon:!t.built&&(air?Math.hypot(t.x-x,t.z-z)<sky.view:standing(t,x+vx*4,z+vz*4,40)),rushing,first:!settled,built,doors:sharing,air,aloft:high}),{used:spent.used+start-at,rushing,settled,slow,on})
+    spent.budget=budget;spent.rushing=rushing;spent.settled=settled;spent.slow=slow;spent.on=on
     if(!(budget>0)&&!building.waiting)return // one that waits only looks whether it is there
     try{
       for(let step=0;;step++){
@@ -722,7 +726,7 @@ export function city(root,plugins,warm=()=>()=>true){
   const tramAt=(x,z,y)=>{const t=current(x,z);return t?tramHeight(t,x,z,y)||0:0}
   const transit=fleet(root,heightAt,wires,railAt,tramAt,()=>walls.ground)
   const movers=[]
-  const own={root,tiles,current,get changes(){return changes},transit,movers,about,build(ms,spent){if(owed){owed=false;const at=performance.now();construct(playerX,playerZ,undefined,ms,spent===undefined?Infinity:roomIn(spent,others,pace));builtFor=performance.now()-at}},get ground(){return walls.ground},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),height:lately,
+  const own={root,tiles,current,get changes(){return changes},transit,movers,about,build(ms,all){if(owed){owed=false;const at=performance.now();construct(playerX,playerZ,undefined,ms,all===undefined?Infinity:roomIn(all,others,pace));builtFor=performance.now()-at;spent.used+=builtFor}},spent,get ground(){return walls.ground},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),height:lately,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}
@@ -756,6 +760,7 @@ export function city(root,plugins,warm=()=>()=>true){
     },
     // tilesOnly (B1982): main.js has the traffic's part in a hook of its own, for its turns.
     update(x,z,time,players=[],horn,tilesOnly=false){
+      const began=performance.now()
       tide.value=time%4096
       const i=Math.round(x/300),j=Math.round(z/300)
       const initial=!tiles.size
@@ -769,7 +774,7 @@ export function city(root,plugins,warm=()=>()=>true){
       for(const [id,until] of burned)if(time>=until){burned.delete(id);for(const q of pumps(id))show(q,false)}
       // B1669: the tiles round a point ahead too (tile-ahead.js leadPoint), so they are built before one gets there.
       ;[vx,vz]=moving(x,z,performance.now())
-      const now=performance.now();if(frameAt)pace+=(Math.min(250,now-frameAt)-pace)*.1
+      const now=performance.now();if(frameAt)pace=paceOf(pace,now-frameAt)
       if(G.worked>0)others+=(Math.max(0,Math.min(100,G.worked)-builtFor)-others)*.1
       taken+=(Math.min(250,builtFor)-taken)*.1;builtFor=0
       frameAt=now
@@ -806,7 +811,8 @@ export function city(root,plugins,warm=()=>()=>true){
       preview.follow(x,z,performance.now())
       // Coalesce responses and work on one tile at a time, nearest first.
       // Evicted tiles have already left the map, so stale work is never run.
-      if((G.halved||G.after)&&settled)owed=true;else{const at=performance.now();construct(x,z);builtFor=performance.now()-at}
+      spent.used=performance.now()-began
+      if((G.halved||G.after)&&settled)owed=true;else{const at=performance.now();construct(x,z);builtFor=performance.now()-at;spent.used+=builtFor}
       // Between frames continue only this same build, leaving time for input.
       // Browsers without idle callbacks keep the regular frame budget.
       if(idle!==undefined){cancelIdleCallback(idle);idle=undefined}
