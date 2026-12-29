@@ -29,6 +29,7 @@ import {onCanal} from './anne-beach-rules.js'
 import {oldTownAt,cobbled,pavementKind,footwayKind,pavementCode,bikeWidth,COBBLES,PAVING} from './ground-detail-rules.js'
 import {slab} from './props-rules.js'
 import {openingAhead} from './vabaduse-rules.js' // B2067
+import {Cells,Pile} from './cells.js'
 import {late,finish} from './build-steps.js'
 import {normalsOf} from './vertex-normals-rules.js'
 import {under as hidden} from './floor-slabs.js' // B2049
@@ -469,40 +470,43 @@ const pathOf=way=>way?.bike&&way.bike[0]!==cyclePaths.split&&look(way).paved?[wa
 const lift=way=>way?.surface&&way.surface!=='asphalt'?.068:.074
 // B1418: the carriageways of a tile on a 10 m grid, so a kerb line or lane dash that would run across
 // another carriageway's asphalt in a junction is left out and the junction keeps one clean outline.
-// B1746: its pieces as [way, from x, z, to x, z, half its width], in short ones where it widens (street-edge-rules.js).
-function pieces(w){
-  const out=[]
+// B1746: its pieces, in short ones where it widens (street-edge-rules.js): put(from x, z, to x, z, half its width).
+function pieces(w,put){
   let s=0
   for(let k=1;k<w.line.length;k++){
-    const [x,z]=w.line[k-1],[u,v]=w.line[k],len=w.flare?Math.hypot(u-x,v-z):0
-    if(!len||!flared(w,s,s+len)){out.push([w,x,z,u,v,w.width/2]);s+=len;continue}
+    const x=w.line[k-1][0],z=w.line[k-1][1],u=w.line[k][0],v=w.line[k][1],len=w.flare?Math.hypot(u-x,v-z):0
+    if(!len||!flared(w,s,s+len)){put(x,z,u,v,w.width/2);s+=len;continue}
     const n=Math.max(1,Math.round(len/2)),dx=(u-x)/len,dz=(v-z)/len
     for(let i=0;i<n;i++){
-      const a=len*i/n,b=len*(i+1)/n,r=flareAt(w,s+(a+b)/2,-1),l=flareAt(w,s+(a+b)/2,1),o=(l-r)/2,at=d=>[x+dx*d+dz*o,z+dz*d-dx*o]
-      out.push([w,...at(a),...at(b),w.width/2+(l+r)/2])
+      const a=len*i/n,b=len*(i+1)/n,r=flareAt(w,s+(a+b)/2,-1),l=flareAt(w,s+(a+b)/2,1),o=(l-r)/2
+      put(x+dx*a+dz*o,z+dz*a-dx*o,x+dx*b+dz*o,z+dz*b-dx*o,w.width/2+(l+r)/2)
     }
     s+=len
   }
-  return out
 }
 export const asphalt=ways=>finish(asphalting(ways))
-// B1982: a way at a time, for the tile build (madeKerbs()).
+// B1982: a way at a time, for the tile build (madeKerbs()). The pieces in one list of numbers, five each, and whose they are (cells.js).
 function* asphalting(ways){
-  const grid=new Map(),C=10
-  const cells=w=>{for(const seg of pieces(w)){
-    const [,x,z,u,v,r]=seg
+  const grid=new Cells(),pile=new Pile(),whose=[],C=10
+  let way=null
+  const put=(x,z,u,v,r)=>{
+    const seg=whose.length,k=pile.room(5),{list}=pile
+    whose.push(way);list[k]=x;list[k+1]=z;list[k+2]=u;list[k+3]=v;list[k+4]=r
     for(let i=Math.floor((Math.min(x,u)-r)/C);i<=Math.floor((Math.max(x,u)+r)/C);i++)
-      for(let j=Math.floor((Math.min(z,v)-r)/C);j<=Math.floor((Math.max(z,v)+r)/C);j++){const q=i*8192+j;if(!grid.has(q))grid.set(q,[]);grid.get(q).push(seg)}
-  }}
-  for(const w of ways)if(w.width>=5&&w.line?.length>1){if(late())yield;cells(w)}
+      for(let j=Math.floor((Math.min(z,v)-r)/C);j<=Math.floor((Math.max(z,v)+r)/C);j++)grid.put(i*8192+j,seg)
+  }
+  for(const w of ways)if(w.width>=5&&w.line?.length>1){if(late())yield;way=w;pieces(w,put)}
+  grid.seal();way=null
+  const at=pile.done()
   const other=(w,self)=>!(w===self||w.passage||self&&(self.passage||!!w.bridge!==!!self.bridge))
   // A way other than self (and not across a bridge or tunnel from it) whose asphalt covers x,z by margin.
   // skip: ways that do not count (B1747).
   const covers=(x,z,self,margin=.35,skip)=>{
-    for(const [w,a,b,u,v,r] of grid.get(Math.floor(x/C)*8192+Math.floor(z/C))||[]){
+    for(let n=grid.first(Math.floor(x/C)*8192+Math.floor(z/C));n>=0;n=grid.next(n)){
+      const seg=grid.of(n),w=whose[seg],k=5*seg
       if(!other(w,self)||skip?.has(w))continue
-      const dx=u-a,dz=v-b,l2=dx*dx+dz*dz,f=l2?Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l2)):0
-      if(Math.hypot(x-a-dx*f,z-b-dz*f)<r-margin)return w
+      const a=at[k],b=at[k+1],dx=at[k+2]-a,dz=at[k+3]-b,l2=dx*dx+dz*dz,f=l2?Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l2)):0
+      if(Math.hypot(x-a-dx*f,z-b-dz*f)<at[k+4]-margin)return w
     }
     return null
   }
@@ -510,8 +514,8 @@ function* asphalting(ways){
   covers.near=(x0,z0,x1,z1,self)=>{
     const out=new Set()
     for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++)
-      for(const seg of grid.get(i*8192+j)||[])if(other(seg[0],self))out.add(seg)
-    return [...out].map(([way,a,b,u,v,r])=>({way,a:[a,b],b:[u,v],r}))
+      for(let n=grid.first(i*8192+j);n>=0;n=grid.next(n)){const seg=grid.of(n);if(other(whose[seg],self))out.add(seg)}
+    return [...out].map(seg=>({way:whose[seg],a:[at[5*seg],at[5*seg+1]],b:[at[5*seg+2],at[5*seg+3]],r:at[5*seg+4]}))
   }
   return covers
 }
