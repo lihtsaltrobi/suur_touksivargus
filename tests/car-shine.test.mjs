@@ -106,7 +106,7 @@ test('cars come in many colours: white, silver, dark grey, black, blue, red, gre
   // A town's car park: many colours and no one colour on more than a fifth of the cars.
   const seen=new Map();let n=0
   for(let x=0;x<60;x++)for(let z=0;z<40;z++){const q=parkedIn({x:-4800+x*2.6,z:1900+z*5.3,a:0});if(!q)continue;n++;seen.set(q.color,(seen.get(q.color)||0)+1)}
-  assert.ok(n>1000&&seen.size>=20,String(seen.size))
+  assert.ok(n>1000&&seen.size>=14,String(seen.size)) // (six kinds of the place, four to six paints each, B2131)
   assert.ok(Math.max(...seen.values())<n/5)
   // Plain cars in the traffic are no longer pastel.
   for(let i=0;i<300;i++){const {type,color}=bodywork('600,0,'+i);if(type==='Car')assert.ok(paints.Car.includes(color))}

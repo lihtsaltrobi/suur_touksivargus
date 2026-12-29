@@ -87,7 +87,10 @@ const mixes=new Map() // lane and district -> its shares
 export function mixAt(x,z){
   const lane=((laneOf(x,z)-FROM)%LANES+LANES)%LANES,tag=districtOf(x,z),key=tag+lane,had=mixes.get(key);if(had)return had
   line??=deal()
-  const mix={},own=[...new Set(line.slice(lane,lane+RUN))].map(q=>[q.type,belongs(q,tag)*q.share*(q.rare?.4:1)]).filter(q=>q[1]),all=own.reduce((s,q)=>s+q[1],0)
+  const mix={},own=[...new Set(line.slice(lane,lane+RUN))].map(q=>[q.type,belongs(q,tag)*q.share*(q.rare?.4:1)]).filter(q=>q[1])
+  // B2131: beside Tallinn's lanes the country may have none of its own: then the nearest one in the line that belongs there.
+  for(let i=1;!own.length&&i<LANES;i++)for(const q of [line[lane-i],line[lane+RUN-1+i]])if(!own.length&&q&&belongs(q,tag))own.push([q.type,q.share])
+  const all=own.reduce((s,q)=>s+q[1],0)
   for(const [type,part] of own)mix[type]=Math.max(1,Math.min(MOST,Math.round(FILL*part/all)))
   mixes.set(key,mix);return mix
 }
