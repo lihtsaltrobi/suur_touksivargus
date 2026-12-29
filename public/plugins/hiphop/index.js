@@ -10,8 +10,9 @@ import {stage,marker,deck,crowdZone,away,acts,show,beatOf,line,tap,fresh,hype,ve
 // hour (B968) three invented acts play for everyone at once. E at the marker, or anywhere in front of the stage while a
 // show is on (hiphop.js), joins the crowd: bounce on the beat, F on the beat raises the shared hype.
 export const manifest={name:'Elva hiphopifestival',at:along(marker.x,marker.z),icon:'♬',color:0xffb020,peaceful:true,city:'Elva'}
-// What the city tile and the room share: the drawn stage, a test start and the crowd's hype for the screen.
-export const live={parts:null,forced:null,hype:null,result:null,leave:null}
+// What the city tile and the room share: the drawn stage, a test start and the crowd's hype for the screen. Not called live: that name is a
+// function of a room which stands at its real place (live-room.js).
+export const fest={parts:null,forced:null,hype:null,result:null,leave:null}
 let w,ground,cur,mine,points,last,ended,said,saidAt,sent,saved,built,lastHype,lastCrowd
 
 // Unlit meshes with their own geometry, so dispose() frees them with the tile or the room.
@@ -85,7 +86,7 @@ function build(root){
 }
 export function scenery(t){
   ground=t.height(stage.x,stage.z)
-  live.parts=build(moving(group(t.g,stage.x,ground,stage.z,stage.a))) // B1703: the crew dances and the lights turn (freeze.js)
+  fest.parts=build(moving(group(t.g,stage.x,ground,stage.z,stage.a))) // B1703: the crew dances and the lights turn (freeze.js)
   t.keep.push([stage.x,stage.z,9],[marker.x,marker.z,9])
   t.solids.push(solid(stage.x,stage.z,deck.wide,deck.deep,ground+deck.high,stage.a))
   for(const d of [-1,1]){const q=stage.world(d*6.7,1.1);t.solids.push(solid(q.x,q.z,1.6,1.4,ground+2.6,stage.a))}
@@ -112,9 +113,9 @@ function paint(led,top,bottom,color,meter){
 const still=j=>{j.body.position.set(0,0,0);j.body.rotation.set(0,0,0);j.legs.forEach(l=>l.rotation.set(0,0,0));j.shins.forEach(s=>s.rotation.x=0);j.arms.forEach(a=>a.rotation.set(0,0,0))}
 // Called every frame near the stage, in the city and in the room: everyone sees the same act.
 export function animate(now){
-  const q=live.parts
+  const q=fest.parts
   if(!q||!q.g.parent)return
-  const s=show(now,live.forced),on=!!s?.live,b=on?beatOf(s):0,pulse=1-(b%1)*.7
+  const s=show(now,fest.forced),on=!!s?.live,b=on?beatOf(s):0,pulse=1-(b%1)*.7
   q.crews.forEach((crew,k)=>crew.forEach((j,i)=>{
     const seen=on&&k===s.i;j.body.parent.parent.visible=seen
     if(!seen)return
@@ -131,11 +132,11 @@ export function animate(now){
     p.rotation.x=-.35+.3*Math.sin(b*Math.PI/4+i);p.rotation.z=.45*Math.sin(b*Math.PI/8+i*1.7)
     p.cone.material.color.setHex(i%2?color:0xffffff);p.cone.material.opacity=.06+.08*pulse
   })
-  const r=live.result
+  const r=fest.result
   if(r&&now<r.until)paint(q.led,'HYPE '+r.h+' %',verdict(r.h)+' · rahvast '+r.crowd,'#ffd23f',null)
   else if(!s)paint(q.led,'ELVA HIPHOPIFESTIVAL','Järgmine show '+clock(nextShow(now)),'#ffd23f',null)
-  else if(!on)paint(q.led,s.act.name,'Algab '+Math.ceil(-s.t)+' s pärast',s.act.color,live.hype)
-  else paint(q.led,s.act.name,line(s),s.act.color,live.hype)
+  else if(!on)paint(q.led,s.act.name,'Algab '+Math.ceil(-s.t)+' s pärast',s.act.color,fest.hype)
+  else paint(q.led,s.act.name,line(s),s.act.color,fest.hype)
 }
 
 // The room keeps the stage's frame and lines the real square up around it, like Viis miinust.
@@ -145,7 +146,7 @@ export function enter(world){
   // Facing the stage: a camera turned by a looks along (−sin a, −cos a).
   const x=clamp(at.x,-9,9),z=clamp(at.z,deck.deep/2+1,crowdZone.z+8)
   w.warp(x,z,Math.atan2(x,z))
-  if(ground==null||!live.parts?.g.parent){saved=live.parts;built=true;live.parts=build(w.root)}
+  if(ground==null||!fest.parts?.g.parent){saved=fest.parts;built=true;fest.parts=build(w.root)}
   else{const o=stage.local(0,0);w.outside.visible=true;w.outside.rotation.y=-stage.a;w.outside.position.set(o.x,-ground,o.z);w.outside.updateMatrix()} // B1703: the city root is frozen
   w.solids.push(solid(0,0,deck.wide,deck.deep,deck.high+2),solid(-6.7,1.1,1.6,1.4,2.6),solid(6.7,1.1,1.6,1.4,2.6))
 }
@@ -153,7 +154,7 @@ const crowd=()=>w.members.length
 const total=()=>w.members.reduce((n,m)=>n+(m===w.net.id?mine.points:points[m]||0),0)
 export const state=()=>w&&{hype:hype(total(),crowd()),points:mine.points,crowd:crowd(),start:cur}
 function hit(){
-  const s=show(w.now()/1000,live.forced)
+  const s=show(w.now()/1000,fest.forced)
   if(!s?.live)return w.toast('Oota showd · F käed üles taktis')
   last[w.net.id]=w.now()/1000
   saidAt=w.now()
@@ -169,26 +170,26 @@ export function receive(e,by){
 }
 // Everyone in the crowd bounces on the same beat; a good F puts both hands up for a moment.
 export function pose(body,id,q){
-  const j=body.userData.joints,s=show(w.now()/1000,live.forced)
+  const j=body.userData.joints,s=show(w.now()/1000,fest.forced)
   if(!s?.live||q.moving){j.legs.forEach(l=>{l.rotation.y=0});body.rotation.z=0;return}
   dance(j,1,beatOf(s))
   if(w.now()/1000-(last[id]||-9)<.35)j.arms.forEach((a,i)=>a.rotation.set(2.9,0,(i?-1:1)*.3))
 }
 // hiphop.js hands in rooms.js exit: the plugin itself stays importable without the DOM for the tests.
-function leave(){if(w)live.leave?.()}
+function leave(){if(w)fest.leave?.()}
 export function tick(){
-  const now=w.now()/1000,s=show(now,live.forced)
-  if(s&&s.start!==cur){cur=s.start;mine=fresh();points={};ended=false;live.result=null}
+  const now=w.now()/1000,s=show(now,fest.forced)
+  if(s&&s.start!==cur){cur=s.start;mine=fresh();points={};ended=false;fest.result=null}
   const h=hype(total(),crowd())
-  live.hype=s?h:null
+  fest.hype=s?h:null
   // The end: everyone in the crowd sees the same result, from the same counts.
-  if(!s&&!ended&&cur!=null){ended=true;live.result={h:lastHype??h,crowd:lastCrowd??crowd(),until:now+30};w.toast(resultText(live.result.h,live.result.crowd))}
+  if(!s&&!ended&&cur!=null){ended=true;fest.result={h:lastHype??h,crowd:lastCrowd??crowd(),until:now+30};w.toast(resultText(fest.result.h,fest.result.crowd))}
   if(s?.live){lastHype=h;lastCrowd=crowd()}
   // Newcomers learn the others' counts from a repeat every few seconds.
   if(s?.live&&(mine.points||mine.miss)&&w.now()-sent>(mine.row?4000:1500)){sent=w.now();w.emit({hype:mine.points,start:cur})}
   if(Math.hypot(w.p.x-crowdZone.x,w.p.z-crowdZone.z)>away)return leave(),''
   w.prompt('E','Lahku rahva seast',leave)
-  const r=live.result
+  const r=fest.result
   if(!s)return r&&now<r.until?resultText(r.h,r.crowd):'Järgmine show '+clock(nextShow(now))+' · E lahku'
   if(!s.live)return s.act.name+' algab '+Math.ceil(-s.t)+' s pärast · F käed üles taktis · E lahku'
   return '♬ '+s.act.name+' · '+line(s)+' · hype '+h+' %'+(said&&w.now()-saidAt<900?' · '+said:'')+' · F taktis · E lahku'
@@ -198,6 +199,6 @@ export function exit(){
   const q=stage.world(w.p.x,w.p.z)
   w.back={x:q.x,y:(ground??w.back.y)+.1,z:q.z,a:w.p.a+stage.a}
   w.outside.rotation.y=0;w.outside.position.set(0,0,0);w.outside.updateMatrix()
-  if(built)live.parts=saved
-  live.hype=null;w=null
+  if(built)fest.parts=saved
+  fest.hype=null;w=null
 }

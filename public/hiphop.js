@@ -9,8 +9,8 @@ import {stage,marker,show,at,acts,stepSeconds,beat,calls,callText,calledAfar,cro
 
 let festival
 onSetup(()=>{
-  festival=plugins.find(g=>g.id==='hiphop'&&g.live)
-  if(festival)festival.live.leave=exit
+  festival=plugins.find(g=>g.id==='hiphop'&&g.fest)
+  if(festival)festival.fest.leave=exit
 })
 const elva=stops.find(s=>s.name==='Elva')
 const now=()=>net.now()/1000
@@ -22,8 +22,8 @@ const far=()=>here()?Math.hypot(p.x-crowdZone.x,p.z-crowdZone.z):p.room==='city'
 const bus=stageBus('hiphop')
 onFrame(335,()=>{
   if(!festival)return seldom
-  const {live,animate}=festival
-  const d=far(),s=show(now(),live.forced)
+  const {fest,animate}=festival
+  const d=far(),s=show(now(),fest.forced)
   if(d<250)animate(now())
   // Full in the crowd, fading out over 100 m around the square.
   bus.play(s?.live&&{key:s.start+':'+s.i,from:s.from,step:stepSeconds(s.act),events:n=>beat(s.act,n)},here()?1:Math.max(0,Math.min(1,1-(d-15)/100)),now())
@@ -41,18 +41,18 @@ onFrame(336,()=>{
 })
 // The whole square in front of the stage joins the crowd while a show is on or about to start.
 onPrompt(158,()=>{
-  if(!festival||p.room!=='city'||p.ride||p.seat||p.carry||!show(now(),festival.live.forced))return
+  if(!festival||p.room!=='city'||p.ride||p.seat||p.carry||!show(now(),festival.fest.forced))return
   const d=distance(stage.world(crowdZone.x,crowdZone.z))
   if(d<crowdZone.r)net.watch(festival.id)
   return d<crowdZone.r&&distance(marker)>=2.1&&ask('E','Liitu rahvaga · '+festival.manifest.name,()=>enter(festival))
 })
 testApi({hiphop:{stage,marker,acts,showSeconds,
-  get live(){return festival?.live},
-  force:start=>{festival.live.forced=start},
-  get show(){return show(now(),festival.live.forced)},
+  get live(){return festival?.fest},
+  force:start=>{festival.fest.forced=start},
+  get show(){return show(now(),festival.fest.forced)},
   get state(){return festival.state()},
-  get led(){return festival.live.parts?.led.key||''},
+  get led(){return festival.fest.parts?.led.key||''},
   get gain(){return bus.gain},
   // Milliseconds to the next beat of the act on stage, for a test that taps in time.
-  beatIn(){const s=show(now(),festival.live.forced);if(!s?.live)return -1;const b=s.into*s.act.bpm/60;return (Math.ceil(b)-b)*60000/s.act.bpm},
+  beatIn(){const s=show(now(),festival.fest.forced);if(!s?.live)return -1;const b=s.into*s.act.bpm/60;return (Math.ceil(b)-b)*60000/s.act.bpm},
   at}})

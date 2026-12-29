@@ -2,7 +2,7 @@
 // bought with it once, and the cars in its garage are kept safely, on a database an older release wrote and may read again.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync} from 'node:fs'
+import {mkdtempSync,readdirSync,readFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {DatabaseSync} from 'node:sqlite'
@@ -185,4 +185,14 @@ test('it is as new and is not let; sold it takes its furniture along, and its ca
   const h=rents.view('u1',at).homes.find(q=>q.id==='tormilind'),cash=x.money.state('u1',at),r=act('sell',{least:h.sale.now})
   assert.equal(r.did,'sell',r.error);assert.ok(h.sale.now<prices.tormilind,'less than it cost');assert.ok(h.sale.now>prices.tormilind*.5);assert.ok(cash)
   const v=a.say({view:true});assert.equal(v.cars.length,1);assert.equal(v.cars[0].place,undefined);a.p.x=100;a.p.z=100;assert.equal(a.say({call:{id,x:105,z:100,a:0}}).called,id)
+})
+
+test('a room that exports live exports a function: the frame, the walls and the jump ask game.live() in every room',()=>{
+  const dir=new URL('../public/plugins/',import.meta.url),found=[]
+  for(const d of readdirSync(dir)){
+    let s='';try{s=readFileSync(new URL(d+'/index.js',dir),'utf8')}catch{continue}
+    const m=s.match(/^export (?:const live\s*=\s*(.*)|function live\b)/m)
+    if(m){found.push(d);if(m[1])assert.match(m[1],/^(\([^)]*\)|\w+)=>/,d)}
+  }
+  assert.ok(found.includes('maakler'))
 })
