@@ -4,7 +4,8 @@
 // smoke; the band of four (person-art.js pieces); two stewards at the gate; and the crowd as instanced figures.
 // stadium.js moves what moves. The stands replace the generic house the grandstand was drawn as (city.js).
 import {headingOf} from './facing.js'
-import {T,group,box,cyl,orb,sign,batch,pedestrian,ink} from './art.js'
+import {T,group,box,cyl,orb,sign,batching,walkerSteps,ink} from './art.js'
+import {late} from './build-steps.js'
 import {floors,grounds,solid} from './city.js'
 import {wardrobe} from './crowd.js'
 import {moving} from './freeze.js'
@@ -113,29 +114,34 @@ function led(){
 // Trees keep off the pitch and the stands on every tile the stadium touches.
 const keeps=[[-45,46],[-15,46],[15,46],[45,46],[75,32],[-68,20]].map(([v,r])=>{const q=stadium.world(0,v);return [q.x,q.z,r]})
 floors.push(t=>{for(const k of keeps)if(Math.abs(k[0]-t.x)<150+k[2]&&Math.abs(k[1]-t.z)<150+k[2])t.keep.push(k)})
-floors.push(t=>{
+// B1982: in steps. The stands, the stage, the band and the crowd at once held a console 40 ms as one came near.
+floors.push(function*(t){
   if(Math.round(middle.x/300)*300!==t.x||Math.round(middle.z/300)*300!==t.z)return
   built++
   const base=t.height(middle.x,middle.z),g=group(t.g,stadium.x,base,stadium.z,stadium.a),still=group(g)
   g.name='lillekyla-staadion'
   // ---- The stands and their solids; the east one split at the gate.
   for(const st of stands){
+    if(late())yield
     const skip=st.id==='east'?{s0:(gate.v-gate.wide/2-st.v0)/(st.v1-st.v0),s1:(gate.v+gate.wide/2-st.v0)/(st.v1-st.v0),r0:(gate.high+.4-st.front)/(st.back-st.front)}:null
     stand(g,still,st,skip)
     if(skip){standSolid(t,base,st,st.v0,gate.v-gate.wide/2);standSolid(t,base,st,gate.v+gate.wide/2,st.v1)}
     else standSolid(t,base,st,st.v0,st.v1)
   }
+  if(late())yield
   // The gate's name over the tunnel and the poster beside it.
   sign(g,name.toUpperCase(),gate.u+.5,gate.high+1.6,gate.v,11,1.3,'#1e4b8f','#ffffff').rotation.y=Math.PI/2
   sign(g,band+' · iga õhtu 20–24 · pilet €25 väravas',gate.u+.5,1.9,gate.v-6,6,1.1,'#111117','#ff4fa0').rotation.y=Math.PI/2
   // ---- Corner fences: posts and two rails, low enough to pull oneself over.
   for(const [[u0,v0],[u1,v1]] of fences){
+    if(late())yield
     const len=Math.hypot(u1-u0,v1-v0),a=Math.atan2(u1-u0,v1-v0),n=Math.ceil(len/2.5)
     for(let i=0;i<=n;i++)cyl(still,steel,u0+(u1-u0)*i/n,fenceHigh/2,v0+(v1-v0)*i/n,.07,fenceHigh,.07)
     for(const y of [.3,fenceHigh-.08])box(still,steel,(u0+u1)/2,y,(v0+v1)/2,.05,.06,len).rotation.y=a
     const mesh=box(still,0x8a9099,(u0+u1)/2,fenceHigh/2,(v0+v1)/2,.03,fenceHigh-.2,len);mesh.rotation.y=a
     const q=stadium.world((u0+u1)/2,(v0+v1)/2);t.solids.push({...solid(q.x,q.z,.3,len,base+fenceHigh,stadium.a+a),fence:'staadion'})
   }
+  if(late())yield
   // ---- The stage: the deck, steps, the drum riser, towers, the roof, the LED wall's frame and the speaker hangs.
   const {u0,u1,v0,v1,high}=deck,du=(u0+u1)/2,dv=(v0+v1)/2
   box(still,black,du,high/2,dv,u1-u0,high,v1-v0)
@@ -151,7 +157,9 @@ floors.push(t=>{
     box(still,black,s*(u1+3.2),truss.y-5,v0+1,1.3,8,1.3)
   }
   box(still,black,0,screen.y,v1+2,40,16,2)
-  batch(still)
+  if(late())yield
+  yield* batching(still)
+  if(late())yield
   t.solids.push(solid(stadium.world(du,dv).x,stadium.world(du,dv).z,u1-u0,v1-v0,base+high,stadium.a))
   // The screens: the wall behind the band and one either side, all showing the same picture.
   const wall=led(),mat=()=>new T.MeshBasicMaterial({map:wall.map,fog:false,toneMapped:false})
@@ -161,6 +169,7 @@ floors.push(t=>{
     side.userData.sharedMap=true
   }
   const strip=glow(g,0xff4fa0,du,high-.15,v0-.03,u1-u0,.12,.06)
+  if(late())yield
   // ---- Lights: moving heads under the front truss, four sky beams from the towers.
   const heads=Array.from({length:10},(_,i)=>{
     const pivot=moving(group(g,u0+1+(u1-u0-2)*i/9,truss.y,v0));box(pivot,black,0,.25,0,.5,.5,.5)
@@ -170,6 +179,7 @@ floors.push(t=>{
     const pivot=moving(group(g,u,truss.top+.8,v)),cone=own(beamCone(1.6,140),pivot)
     cone.rotation.x=Math.PI;pivot.cone=cone;return pivot
   })
+  if(late())yield
   // ---- Flame jets along the front of the deck and smoke from its corners (instanced, scaled by stadium.js).
   const flames=own(new T.InstancedMesh(new T.ConeGeometry(.55,1,10).translate(0,.5,0),
     new T.MeshBasicMaterial({color:0xffa53a,transparent:true,opacity:.85,blending:T.AdditiveBlending,depthWrite:false,fog:false,toneMapped:false}),8),g)
@@ -179,8 +189,8 @@ floors.push(t=>{
   for(const m of [flames,smoke]){m.count=0;m.frustumCulled=false}
   // ---- The band: voice at the front, guitar and bass either side, drums on the riser. Nobody in particular.
   // B1703: the band dances and the lights turn inside the frozen tile (freeze.js), so they keep their own matrices.
-  const player=(u,v,y,seed,look)=>{const f=moving(group(g,u,y,v,0));const o=pedestrian(f,look,wardrobe(seed));folk(f,{name:'Bändi liige',model:o,lines:['Laula kaasa!']});return {f,j:o.userData.joints}} // B1920: folk
-  const singer=player(0,v0+3,high,2208,0),guitarist=player(-6,v0+4.5,high,3311,2),bassist=player(6,v0+4.5,high,4417,1),drummer=player(0,dv+3,high+1,5519,3)
+  const player=function*(u,v,y,seed,look){if(late())yield;const f=moving(group(g,u,y,v,0));const o=yield* walkerSteps(f,look,wardrobe(seed));folk(f,{name:'Bändi liige',model:o,lines:['Laula kaasa!']});return {f,j:o.userData.joints}} // B1920: folk
+  const singer=yield* player(0,v0+3,high,2208,0),guitarist=yield* player(-6,v0+4.5,high,3311,2),bassist=yield* player(6,v0+4.5,high,4417,1),drummer=yield* player(0,dv+3,high+1,5519,3)
   cyl(g,ink,0,high+.75,v0+2.5,.04,1.5,.04);orb(g,0x333344,0,high+1.52,v0+2.5,.1,.13,.1)
   guitar(guitarist.j,0xc8202a);guitar(bassist.j,0x1b1b1f,true)
   const kit=group(g,0,high+1,dv+2.1)
@@ -188,12 +198,14 @@ floors.push(t=>{
   cyl(kit,0xd0d0d8,-.6,.7,.2,.38,.2,.38);cyl(kit,0xd0d0d8,.6,.65,.3,.45,.4,.45);cyl(kit,0xc9a64a,-.9,1.2,.3,.5,.02,.5);cyl(kit,0xc9a64a,.9,1.25,.1,.55,.02,.55)
   // ---- Two stewards in high-visibility vests at the gate, outside.
   for(const s of [-1,1]){
-    const f=moving(group(g,gate.u+2.2,0,gate.v+s*(gate.wide/2+.6),-Math.PI/2)),o=pedestrian(f,s>0?1:0,wardrobe(808+s)),j=o.userData.joints
+    if(late())yield
+    const f=moving(group(g,gate.u+2.2,0,gate.v+s*(gate.wide/2+.6),-Math.PI/2)),o=yield* walkerSteps(f,s>0?1:0,wardrobe(808+s)),j=o.userData.joints
     folk(f,{name:'Korraldaja',model:o,lines:['Pilet palun ette!','Väravad avame õhtul.']}) // B1920
     box(j.body,0xd8ff3a,0,1.15,0,.5,.5,.3)
   }
   // ---- The crowd: bodies in their shirts, heads, arms up (shown in a chorus) and phones (at night).
-  const people=crowd(),n=people.length
+  if(late())yield
+  const people=crowd(),n=people.length;if(late())yield
   const body=figureShape(false),cheer=figureShape(true),head=new T.BoxGeometry(.24,.27,.24).translate(0,1.47,0)
   const phone=new T.PlaneGeometry(.09,.16).translate(.2,2.02,-.06)
   const look=(vertexColors=false)=>new T.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true,vertexColors})
@@ -201,14 +213,15 @@ floors.push(t=>{
   const crowdParts={body:mesh(body,look(true)),head:mesh(head,look()),arms:mesh(cheer,look(true)),phone:mesh(phone,new T.MeshBasicMaterial({color:0xdde8ff,fog:false,toneMapped:false,side:T.DoubleSide}))}
   const shirts=[0xff4fa0,0x2a2a33,0xf2f2ee,0x3fd0ff,0x1e4b8f,0xffd23f,0x7a1f2b,0x3d7a3d,0x8a8f99,0xff7a2a],skins=[0xf1c7a5,0xe0ac85,0xc68863,0x8d5a3c]
   const c=new T.Color(),points=new Float32Array(n*4)
-  people.forEach((q,i)=>{
-    const w=stadium.world(q.u,q.v)
+  for(let i=0;i<n;i++){
+    if(late())yield
+    const q=people[i],w=stadium.world(q.u,q.v)
     points[i*4]=q.u;points[i*4+1]=q.stand?q.y:t.height(w.x,w.z)-base;points[i*4+2]=q.v
     // Faces the stage from the pitch, the pitch from a stand.
     points[i*4+3]=q.stand?(q.stand==='west'?-Math.PI/2:q.stand==='east'?Math.PI/2:Math.PI):headingOf(-q.u*.3,52-q.v)
     crowdParts.body.setColorAt(i,c.setHex(shirts[(q.seed*7+3)%shirts.length]))
     crowdParts.arms.setColorAt(i,c.setHex(shirts[(q.seed*7+3)%shirts.length]))
     crowdParts.head.setColorAt(i,c.setHex(skins[(q.seed*5)%skins.length]))
-  })
+  }
   parts.now={g,base,wall,main,strip,heads,sky,flames,smoke,band:{singer,guitarist,bassist,drummer},crowd:{...crowdParts,people,points,n},shown:-1}
 })

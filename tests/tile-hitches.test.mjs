@@ -9,6 +9,9 @@ import {openGround,builder,painting,outsideSteps} from '../public/vabaduse-art.j
 import {limestoneSteps} from '../public/vabaduse-column-art.js'
 import {wallLook} from '../public/facades.js'
 import {looks} from '../public/oldtown.js'
+import {floors} from '../public/clearings.js'
+import {parts,built} from '../public/stadium-art.js'
+import {middle} from '../public/stadium-rules.js'
 import {rimming} from '../public/car-parks-rules.js'
 import {walkerWays,walkerWaysOf} from '../public/walker-ways-rules.js'
 import {groundSpots,groundSpotting} from '../public/decal-rules.js'
@@ -63,7 +66,7 @@ test('the lanes of the car kinds are dealt in many short steps, the same as at o
 // A document whose canvases write down all they are told.
 function painted(work){
   const was=globalThis.document,told=[],grad=(...a)=>{told.push(['gradient',...a]);return {addColorStop:(...q)=>told.push(q)}}
-  const g=new Proxy({},{get:(o,k)=>/Gradient$/.test(String(k))?grad:(...a)=>{told.push([k,...a])},set:(o,k,v)=>{told.push([k,typeof v]);return true}})
+  const g=new Proxy({measureText:s=>({width:String(s).length*9}),getImageData:(x,y,w,h)=>({width:w,height:h,data:new Uint8ClampedArray(w*h*4)})},{get:(o,k)=>k in o?o[k]:/Gradient$/.test(String(k))?grad:(...a)=>{told.push([k,...a])},set:(o,k,v)=>{o[k]=v;told.push([k,typeof v]);return true}})
   globalThis.document={createElement:()=>({width:0,height:0,getContext:()=>g,addEventListener(){}})}
   try{return {...work(),told}}finally{globalThis.document=was}
 }
@@ -95,4 +98,14 @@ test('the landmarks of a tile and the stickers on its ground come one by one, th
   assert.ok(n>=value.length&&n>10,n+' steps');assert.deepEqual(value,parse(all))
   const world={tags:()=>['keskus'],house:()=>false,street:()=>false,zebra:()=>false,water:()=>false,deck:()=>false},stops=Array.from({length:40},(_,i)=>({x:i*50,z:i}))
   const one=slowly(groundSpotting({stops},world));assert.equal(one.n,40);assert.ok(one.value.length>1);assert.deepEqual(one.value,groundSpots({stops},world))
+})
+test('the stadium is built in many short steps, and is there for its show only once it is whole',()=>{
+  const t={x:Math.round(middle.x/300)*300,z:Math.round(middle.z/300)*300,g:new T.Group(),keep:[],solids:[],height:()=>7}
+  const {n}=painted(()=>{
+    let n=0
+    for(const f of floors){const job=f(t);if(job?.next)n+=slowly((function*(){for(;;){const q=job.next();if(q.done)return;assert.equal(parts.now,null);yield}})()).n}
+    return {n}
+  })
+  assert.ok(n>900,n+' steps');assert.equal(built,1);assert.ok(parts.now.crowd.n>1400&&parts.now.band.drummer.j.body);assert.ok(t.solids.length>8)
+  parts.now=null
 })
