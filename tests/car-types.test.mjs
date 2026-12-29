@@ -55,6 +55,8 @@ test('a row has its own numbers and only its own; what it leaves out follows fro
   const has=(c,r,what)=>{if(r&&typeof r==='object')for(const [k,v] of Object.entries(r))has(c[k],v,what+'.'+k);else assert.equal(c,r,what)}
   for(const [i,row] of rows.entries()){has(every[i],row,row.type);assert.equal(vehicles[row.type],every[i].drive)}
   assert.deepEqual(catalogue.map(c=>c.price),catalogue.map(c=>c.price).sort((a,b)=>a-b));assert.deepEqual(catalogue.map(c=>c.type).sort(),rows.filter(r=>r.price).map(r=>r.type).sort())
+  // B2131: their makers hold these back to a round top speed, well below what their power gives. The rear lamps of the Kuubik sit in its bumper.
+  const governed=['Tossutay','Idee','Mustikas','Kuubik']
   // What the formulas make of the barest row of each of them is close to what was measured.
   const near=(a,b,by,what)=>assert.ok(Math.abs(a-b)<=by,what+' '+a+' instead of '+b)
   for(const [i,bare] of rows.entries()){
@@ -63,9 +65,9 @@ test('a row has its own numbers and only its own; what it leaves out follows fro
     const {mass,power,drive,motor}=row.drive,t=row.type
     const c=complete({type:t,make:row.make,body:row.body,price:row.price,hull:{size:row.hull.size,high:row.hull.high},wheels:row.wheels.slice(0,4),drive:{mass,power,drive,...(motor&&{motor})}})
     assert.equal(c.type,t);near(c.drive.length+c.drive.r,row.drive.length+row.drive.r,.13,t+' length');near(c.drive.cg,row.drive.cg,.1,t+' cg');near(c.drive.grip,Math.max(row.drive.grip,.82),.12,t+' grip') // the formula knows no old tyres: .82 is its least (B2130)
-    if(t!=='Aiksamm')near(c.drive.speed,row.drive.speed,8,t+' speed')
+    if(t!=='Aiksamm')near(governed.includes(t)?Math.min(c.drive.speed,row.drive.speed):c.drive.speed,row.drive.speed,8,t+' speed')
     for(const k of [0,3])near(c.top[k],row.top[k],k?.5:.17,t+' top '+k)
-    for(const k of ['front','rear'])for(const i of [0,1,2])near(c.lamps[k][i],row.lamps[k][i],.29,t+' '+k+' lamp '+i)
+    for(const k of ['front','rear'])for(const i of [0,1,2])near(c.lamps[k][i],row.lamps[k][i],t==='Kuubik'&&k==='rear'?.6:.29,t+' '+k+' lamp '+i)
     near(c.door.half,row.door.half,.05,t+' door');near(c.seats.y,row.seats.y,.06,t+' seats');near(c.soft,row.soft,.37,t+' soft');near(c.roll,row.roll,.17,t+' roll');near(c.worth,row.worth,.45,t+' worth')
     for(const [k,v] of Object.entries(c))if(!['round','cab','doors','pops','with','early','line','price','square','paints'].includes(k))assert.ok(v!==undefined,t+' '+k)
     JSON.stringify(c,(k,v)=>{assert.ok(typeof v!=='number'||Number.isFinite(v),t+' '+k);return v})
