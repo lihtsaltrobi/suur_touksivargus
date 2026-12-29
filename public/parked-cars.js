@@ -67,6 +67,8 @@ function flat(o,color,geo,x,y,z,w,h,ax,ay){
   if(!colours.has(color))colours.set(color,new T.MeshBasicMaterial({color}))
   const m=new T.Mesh(geo,colours.get(color));m.position.set(x,y,z);m.scale.set(w,h,1);m.rotation.set(ax,ay,0);o.add(m)
 }
+// B2132: the wheels of a car as short as the two-seater lie where lenses() looks for head lamps: a pale rim is none.
+const noLamp=o=>o.traverse(m=>{if(m.isMesh)m.userData.kind=0})
 function* shaping(type,far){
   const o=group(new T.Group()),[track,front,rear,size]=wheelSpots[type]
   // B1619: the plainer Blender bodies (sport-model.js), each with its own lamps.
@@ -80,6 +82,7 @@ function* shaping(type,far){
       const axle=group(o,0,size/2,z);axle.rotation.z=1.57
       form(axle,ink,[[-track-.13,size,size],[track+.13,size,size]],6)
       for(const d of [-1,1])flat(axle,rim,disc,0,d*(track+.135),0,size*.62,size*.62,-d*1.57,0)
+      noLamp(axle)
     }
     if(!own)for(const d of [-1,1]){
       const [x,y,z,w,h]=square[type]||(([x,y,z,s])=>[x,y,-z,s*1.1,s*.9])(round[type])
@@ -96,6 +99,7 @@ function* shaping(type,far){
       const hub=group(o,d*track,size/2,z);hub.rotation.z=1.57
       form(hub,ink,[[-.13,size,size],[.13,size,size]],8);form(hub,rim,[[-.14,size*.6,size*.6],[.14,size*.6,size*.6]],8)
       flat(hub,0x444253,disc,0,-d*.145,0,size*.26,size*.26,d*1.57,0)
+      noLamp(hub)
     }
     if(own)continue
     if(round[type]){
