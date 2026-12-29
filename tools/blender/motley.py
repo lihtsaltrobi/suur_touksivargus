@@ -19,3 +19,16 @@ def rows_of(surf, *rows, way=-1):
     res = []
     for h, x, deep in rows: res.append((h, x, surf.hit((x, way * 3.7, h), (0, -way, 0))[0].y - way * deep))
     return res
+
+kit.PALETTE.update(cloth=0x77715a, gold=0xc29a3e)
+def run(name, F):
+    """classic.run(); F.repaint(colour, middle of a face, where it looks) may give a face of the bare body, near and far, another colour (a canvas top, a white roof)."""
+    if hasattr(F, 'repaint'):
+        plain_loft = kit.loft
+        def loft(*a, **k):
+            g = plain_loft(*a, **k); res = []
+            for f, m in g.faces:
+                P = [g.verts[i] for i in f]; n = sum((P[i].cross(P[(i + 1) % len(P)]) for i in range(len(P))), Vector()); res.append((f, F.repaint(m, sum(P, Vector()) / len(P), n.normalized() if n.length > 1e-9 else n)))
+            g.faces = res; return g
+        kit.loft = loft
+    classic.run(name, F)

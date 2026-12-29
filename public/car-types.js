@@ -362,6 +362,11 @@ export const rows=[
    hull:{size:[1.95,4.9],high:1.85},wheels:[.807,-1.395,1.395,.78],top:[1.24,-1.18,-.3,2.1,2.35],lamps:{front:[.72,.97,-2.2],rear:[.8,1.05,2.36]},door:{half:.93,hinge:-.9,length:1.02,sill:.49,waist:1.18,top:1.65,inset:.22},
    seats:{seats:[[.44,-.05],[-.44,.8],[.44,.8],[-.42,1.55],[.42,1.55]],y:.16,scale:.86,side:1.54,back:2.85},cab:{ahead:1,up:1.55},
    voice:['i6'],lives:['suburb','rich','small','country'],many:2,paints:[0x16181c,0xf1f1ec,0xc3c9cf,0x4a4f57,0xb8ab8c]},
+  {type:'Uisapaisa',make:'Uisapäisa 469',body:'suv',price:1900,line:'Uksed on soovituslikud.',
+   drive:{speed:30.6,mass:1650,power:55,pull:.18,drive:'all',grip:.72,gears:4},
+   hull:{size:[1.86,4.2],high:1.985},wheels:[.735,-1.19,1.19,.77],top:[1.22,-.75,-.5,1.85,1.93],lamps:{front:[.575,.96,-1.82],rear:[.735,.98,1.91]},door:{half:.89,hinge:-.62,length:.78,sill:.565,waist:1.2,top:1.75,inset:.08},
+   seats:{seats:[[.4,-.02],[-.4,.8],[.4,.8]],y:.26,scale:.86,side:1.5,back:2.6},
+   voice:['i4'],lives:['country','small'],many:1,rare:true,paints:[0x5b6040,0x2f4a3c,0xc7b58c,0xf1f1ec,0x7d858c]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
