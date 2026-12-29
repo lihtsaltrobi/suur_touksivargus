@@ -388,6 +388,10 @@ export const rows=[
    drive:{speed:48.3,mass:1060,power:63,pull:.86,drive:'front',grip:1},
    hull:{size:[1.7,4.06],high:1.498},wheels:[.71,-1.231,1.231,.59],top:[.98,-.93,-.31,1.55,1.86],lamps:{front:[.62,.7,-1.89],rear:[.69,.8,1.89]},door:{half:.8,hinge:-.79,length:1.03,sill:.31,waist:.94,top:1.36,inset:.2},
    voice:['i4'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0xf1f1ec,0xb3262b,0x8fb4cf,0x4a4f57]},
+  {type:'Tolmulapp',make:'Datša Tolmulapp',body:'suv',price:4300,line:'Odav, aus ja alati veidi tolmune.',
+   drive:{speed:46.7,mass:1294,power:81,pull:.71,drive:'all',grip:.93},
+   hull:{size:[1.88,4.38],high:1.61},wheels:[.79,-1.337,1.337,.69],top:[1.1,-1.02,-.34,1.65,2],lamps:{front:[.67,.81,-2.04],rear:[.76,.9,2.03]},door:{half:.86,hinge:-.86,length:1.04,sill:.41,waist:1.04,top:1.47,inset:.2},
+   voice:['diesel'],lives:['suburb','flats','small','country'],many:3,paints:[0xf1f1ec,0x4a4f57,0x4d3527,0xc3c9cf,0xc8571f]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
