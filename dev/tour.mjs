@@ -145,8 +145,10 @@ async function missions({page,ctx,hear}){
     await run('töö '+k.kind,async id=>{const c=window.test.chores,t=c.all().find(t=>t.id===id);if(!t)return 'kadus';if(!c.start(t))return 'ei alanud';await new Promise(f=>setTimeout(f,900));if(!c.run)return 'ei jäänud käima'},k.id)
     await run('töö '+k.kind,()=>new Promise(f=>setTimeout(f,300)))
   }
-  out.push(await visit({page,ctx,hear},{name:'teened',x:488,z:1300})) // where dev/favours-check.mjs finds one of each
-  await run('teened',async()=>{
+  // B2258: at the nearest place where somebody asks for help now.
+  const helper=await page.evaluate(async()=>{const S=await import('./shared-people-rules.js'),g=await import('./game.js'),l=S.keysNear('c',621,124,9000,g.net.now()+60e3).map(k=>{const {cx,cz}=S.parse(k);return S.middle('c',cx,cz)}).filter(q=>S.keysNear('c',q.x,q.z,1,g.net.now()).length);return l.sort((a,b)=>Math.hypot(a.x-621,a.z-124)-Math.hypot(b.x-621,b.z-124))[0]})
+  if(helper)out.push(await visit({page,ctx,hear},{name:'teened',...helper}))
+  if(helper)await run('teened',async()=>{
     const R=await import('./favours-rules.js'),S=await import('./shared-people-rules.js'),{favours}=window.test,none=[]
     for(const kind of Object.keys(R.kinds||favours.kinds||{})){
       favours.force((k,o)=>{const seed=S.seedOf(k),q=R.planOf(kind,seed,o);return q&&{k,seed,...q}})

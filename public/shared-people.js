@@ -2,11 +2,12 @@
 // and why nothing is sent for that). care.js, shady.js, gangs.js, motorcade.js and kapajev.js ask here who is busy with
 // somebody and tell what this player does to them. Beside a server that knows nothing of it, or without one, the page
 // keeps the notes itself, for its own player alone.
-import {book,keysNear,happened,parse,endOf,ASK,BEAT,hows,taken} from './shared-people-rules.js'
+import {book,keysNear,happened,parse,endOf,bornOf,middle,ASK,BEAT,hows,taken} from './shared-people-rules.js'
 import {knockDown} from './folk.js'
 import {awayFrom} from './falls.js'
 import {toast} from './hud.js'
-import {G,p,w,net,town,onFrame,onSetup,testApi} from './game.js'
+import {places} from './helper-rules.js'
+import {G,p,w,net,town,camera,onFrame,onSetup,testApi} from './game.js'
 
 let notes=new Map(),own=book()
 const state={mode:'',ready:false,asked:-1e9,x:0,z:0,id:0,tick:0,beat:0,again:0,sent:0,got:0}
@@ -21,7 +22,32 @@ export const mine=k=>{const r=notes.get(k);return !!r&&r.by===me()&&!r.gone}
 // Somebody else is busy with them.
 export const busy=k=>{const r=notes.get(k);return r?.by&&r.by!==me()&&!r.gone?r.by:0}
 export const known=kind=>[...notes.values()].filter(r=>r.k[0]===kind)
-export const keysHere=(kind,r)=>state.ready?keysNear(kind,p.x,p.z,r,now()):[]
+export const keysHere=(kind,r)=>{
+  const list=state.ready?keysNear(kind,p.x,p.z,r,now()):[]
+  return kind==='c'?list.filter(cameUnseen):list
+}
+// B2258: nobody turns up beside a player who waits. Of each place about: since when this player has been near it, and
+// who is known to stand there. Somebody new is there when one arrives, or once somebody else helps them, or when they came
+// behind the back of a player who has gone on some way meanwhile.
+const watch=new Map(),WATCH=130
+function watchPlaces(){
+  const on=p.room==='city'
+  for(const q of places){
+    const near=on&&Math.abs(q.x-p.x)<WATCH&&Math.abs(q.z-p.z)<WATCH,e=watch.get(q.i)
+    if(near&&!e)watch.set(q.i,{at:now(),cx:q.cx,cz:q.cz,k:'',n:0,x:p.x,z:p.z})
+    else if(!near&&e)watch.delete(q.i)
+  }
+}
+function cameUnseen(k){
+  const {cx,cz,n}=parse(k);let e=null
+  for(const q of watch.values())if(q.cx===cx&&q.cz===cz)e=q
+  if(!e||e.k===k||notes.has(k)||bornOf('c',cx,cz,n)<=e.at){if(e)e.k=k;return true}
+  if(e.n!==n){e.n=n;e.x=p.x;e.z=p.z} // they have just come: where this player was then
+  if(!camera)return false
+  const q=middle('c',cx,cz),dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz),m=camera.matrixWorld.elements
+  if(Math.hypot(p.x-e.x,p.z-e.z)<40||d<60||(-m[8]*dx-m[10]*dz)/d>-.2)return false
+  e.k=k;return true
+}
 export const lateFor=k=>{const {kind,cx,cz,n}=parse(k);return now()-endOf(kind,cx,cz,n)}
 export const helper=k=>w.name(busy(k))
 export const tellTaken=(k,who)=>toast(taken(who,helper(k)))
@@ -111,10 +137,10 @@ onFrame(98,()=>{
     state.asked=at;state.x=p.x;state.z=p.z;net.send({people:{o:'near'}})
   }else if(state.mode==='on'&&state.again&&at>state.again){state.again=0;net.send({people:{o:'near'}})}
   if(at<state.tick)return
-  state.tick=at+.5
+  state.tick=at+.5;watchPlaces()
   if(state.mode==='solo')for(const r of own.tick(now(),()=>true))hold(r)
   if(at>=state.beat){state.beat=at+BEAT/1000;for(const k of holds.keys())if(mine(k))update(k);else holds.delete(k)}
   for(const [k,q] of waiting)if(at-q.at>3){waiting.delete(k);q.no?.(notes.get(k))}
   for(const [k,r] of notes)if(now()-Math.max(r.at,r.gone||0)>1200e3&&!mine(k))notes.delete(k)
 })
-testApi({people:{state,get notes(){return [...notes.values()]},note:noteOf,mine,busy,keysHere,take,letGo,report,update}})
+testApi({people:{state,watch,get notes(){return [...notes.values()]},note:noteOf,mine,busy,keysHere,take,letGo,report,update}})

@@ -1,8 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {needs,needFor,begin,accept,cancel,follow,step,abandoned,reward,status,place,enter,keep,lead,lost,piggy,canCarry,shoulder,putDown} from '../public/care-rules.js'
+import {needs,needOf,begin,accept,cancel,follow,step,abandoned,reward,status,place,enter,keep,lead,lost,piggy,canCarry,shoulder,putDown} from '../public/care-rules.js'
 
-const need=k=>needs.find(q=>q.kind===k)
+import {names,ways as asking,lookOf} from '../public/helper-folk.js'
+// B2258: an old man or woman of the list asks for it.
+const who=(kind,sex='m')=>{const n=names.find(q=>q.age==='o'&&q.sex===sex),way=asking[kind].find(w=>w.sex===sex&&(!w.age||w.age.includes('o')));return {...n,title:'Härra',who:'Härra '+n.n,look:lookOf(n),way}}
+const need=(k,sex)=>needOf(k,who(k,sex))
 // One straight road along x at z=0, 10 m wide, and a short street across it.
 const ways=[{line:[[-200,0],[200,0]],width:10},{line:[[0,-200],[0,200]],width:4}]
 // Front doors along the road, their wall 12 m off it: a stairwell or a porch, and an office's lobby.
@@ -17,9 +20,8 @@ function lead3(t){
 }
 
 test('every need has a short talk, a thank-you, a neutral no and a pay',()=>{
-  assert.deepEqual(needs.map(q=>q.kind),['cross','home','bags','cat'])
-  for(const q of needs)assert.ok(q.lines.length>=2&&q.lines.length<=3&&q.thanks&&q.later&&q.pay>0&&q.who)
-  assert.equal(needFor(5),needs[1]);assert.equal(needFor(-1),needs[3])
+  assert.deepEqual(needs.map(q=>[q.kind,q.pay]),[['cross',6],['home',10],['bags',5],['cat',8]])
+  for(const {kind} of needs)for(const sex of ['m','w']){const q=need(kind,sex);assert.ok(q.lines.length===3&&q.thanks&&q.later&&q.pay>0&&q.who&&q.whose&&q.cat)}
 })
 test('a follower keeps its distance, stops when left behind and never outruns its pace',()=>{
   assert.deepEqual(follow({x:0,z:0},{x:1,z:0},1),{x:0,z:0})
@@ -84,14 +86,14 @@ test('B1796: home is the front door of a dwelling, and he goes in there; no such
   assert.equal(enter(from,home,8),null)
 })
 
-test('B1797: Härra Arvo rides on the back to his door, is put down beside the player, and walks home briskly',()=>{
+test('B1797: the lost one rides on the back to the door, is put down beside the player, and walks home briskly',()=>{
   const spot=place(need('home'),ways,30,0,()=>.5,()=>true,12,45,doors)
   const asked=begin(need('home'),spot.at,spot)
   assert.equal(canCarry(asked),false) // only once helping
   assert.equal(shoulder(accept(begin(need('cross'),spot.at,spot))).carried,undefined)
   let t=shoulder(accept(asked))
   assert.equal(t.carried,true)
-  assert.match(status(t,spot.at),/kanna Härra Arvo koju .* E paneb maha/)
+  assert.match(status(t,spot.at),/kanna Härra \S+ koju .* E paneb maha/)
   // He is where the player is, however fast they go, and arrives with them.
   const half={x:(spot.at.x+spot.goal.x)/2,z:(spot.at.z+spot.goal.z)/2}
   t=step(t,half,.1)

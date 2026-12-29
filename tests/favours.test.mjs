@@ -3,17 +3,19 @@ import assert from 'node:assert/strict'
 import * as R from '../public/favours-rules.js'
 import {favourDesk} from '../server/favours.mjs'
 import {caps} from '../public/earn-rules.js'
-import {CARE,present,seedOf,endOf,keyOf} from '../public/shared-people-rules.js'
+import {seedOf,endOf,keyOf} from '../public/shared-people-rules.js'
+import {places,troublesAt,personAt} from '../public/helper-rules.js'
 
-// A street 300 m long with a side street, houses with numbers along it and a river south of z 1360.
+// A street 300 m long with a side street, houses with numbers along it and a river 60 m south, round a place (B2258).
 const way=(name,line,width=6)=>({name,line,width,type:'residential'})
-const ways=[way('Kase tänav',[[1100,1300],[1400,1300]]),way('Kuuse tänav',[[1250,1200],[1250,1300]])]
-const doors=[],labels=[]
-for(let i=0;i<14;i++){const x=1110+i*20;doors.push({x,z:1289,nx:0,nz:1,kind:'stair'});labels.push([x,1284,'Kase tänav',String(i*2+3),'yes',''])}
-const inWay=(x,z)=>Math.abs(z-1300)<3&&x>1100&&x<1400||Math.abs(x-1250)<3&&z>1200&&z<1300
-const field=(x=1200,z=1300,more={})=>({ways,ok:(x,z)=>z<1360&&z>1289.5&&true||z>1200&&z<1280,doors,labels,water:(x,z)=>z>1330,height:()=>0,x,z,...more})
+function field(q=Q,more={}){
+  const X=q.x-1200,Z=q.z-1300,doors=[],labels=[],ways=[way('Kase tänav',[[X+1100,Z+1300],[X+1400,Z+1300]]),way('Kuuse tänav',[[X+1250,Z+1200],[X+1250,Z+1300]])]
+  for(let i=0;i<14;i++){const x=X+1110+i*20;doors.push({x,z:Z+1289,nx:0,nz:1,kind:'stair'});labels.push([x,Z+1284,'Kase tänav',String(i*2+3),'yes',''])}
+  return {ways,ok:(x,z)=>z<Z+1360&&z>Z+1289.5||z>Z+1200&&z<Z+1280,doors,labels,water:(x,z)=>z>Z+1330,height:()=>0,x:q.x,z:q.z,place:seedOf('c'+q.cx+','+q.cz),...more}
+}
+// One by building work whose dice leave this street room for every favour.
+const Q=places.find(q=>q.kinds.includes('coffee')&&R.names.every(kind=>[...Array(60).keys()].some(n=>R.planOf(kind,seedOf(keyOf('c',q.cx,q.cz,n)),field(q))))),CX=Q.cx,CZ=Q.cz
 const city={h:12,season:'summer',rain:0,cloud:0,wind:1,city:true,town:true,water:true}
-const keyFor=(ok,n0=1)=>{for(let n=n0;n<n0+40000;n++){const k=keyOf('c',13,14,n);if(ok(seedOf(k),k))return k}}
 
 test('B1795: what is offered depends on the place, the hour and the weather',()=>{
   const all=s=>R.names.filter(n=>R.fits(n,{...city,...s}))
@@ -26,38 +28,32 @@ test('B1795: what is offered depends on the place, the hour and the weather',()=
   assert.ok(!all({town:false}).includes('door'))
   // Always something, also at night in the country in the rain.
   assert.ok(all({h:3,city:false,town:false,water:false,rain:1,wind:.2}).length>=2)
-  // At night half as many ask, and still not all for the same.
-  const at=h=>{let n=0;const kinds=new Set();for(let i=0;i<400;i++){const q=R.favourAt(keyOf('c',13,14,i),field(),{...city,h});if(q){n++;kinds.add(q.kind)}}return [n,kinds.size]}
-  const [night,few]=at(3),[noon]=at(12);assert.ok(night<noon*.7&&few>=4,night+' '+noon+' '+few)
+  // B2258: nobody is asked to hold a place in a queue that stands till the middle of the night: the hour they go counts too.
+  assert.ok(R.fits('queue',{...city,h:9,to:17})&&!R.fits('queue',{...city,h:19.6,to:3.6})&&R.fits('phone',{...city,h:23,to:7}))
   assert.ok(!R.fits('toString',city)&&!R.fits('nothing',city))
 })
 
-test('B1795: every page and the server choose the same, and all twelve come up',()=>{
-  const seen={}
-  for(let n=0;n<900;n++){
-    const k=keyOf('c',13,14,n),s=city,a=R.favourAt(k,field(),s),b=R.favourAt(k,field(),s)
-    assert.deepEqual(a&&{...a,at:a.at,car:0},b&&{...b,car:0})
+test('B1795: every page and the server choose the same, and all twelve come up, none too often',()=>{
+  const seen={};let all=0
+  for(const q of places)for(let n=0;n<14;n++){
+    const k=keyOf('c',q.cx,q.cz,n),a=R.favourAt(k,field(q),city),b=R.favourAt(k,field(q),city);all++
+    assert.deepEqual(a,b)
     if(!a)continue
-    assert.ok(R.wants(seedOf(k)));seen[a.kind]=(seen[a.kind]||0)+1
+    assert.ok(q.kinds.includes(a.kind)&&R.wishes(k,city).includes(a.kind));seen[a.kind]=(seen[a.kind]||0)+1
   }
   for(const kind of R.names)assert.ok(seen[kind]>0,kind+' never came: '+JSON.stringify(seen))
-  assert.ok(Math.max(...Object.values(seen))<360,JSON.stringify(seen))
+  assert.ok(Math.max(...Object.values(seen))<all*.25,JSON.stringify(seen))
 })
 
 test('B1795: the server accepts every plan the page makes, and nobody asks in front of the office',()=>{
-  for(let n=0;n<300;n++){
-    const k=keyOf('c',13,14,n),q=R.favourAt(k,field(),city);if(!q)continue
-    const end=endOf('c',13,14,n)
+  for(const u of places)for(let n=0;n<4;n++){
+    const k=keyOf('c',u.cx,u.cz,n),q=R.favourAt(k,field(u),city);if(!q)continue
+    const end=endOf('c',u.cx,u.cz,n)
     assert.equal(R.refused({k,kind:q.kind,at:q.at,spots:q.spots},{...q.at,room:'city',dead:0},city,end-1000),'',q.kind+JSON.stringify(q.spots))
   }
   // The same street moved to the office's door.
   const near={ways:[way('Toompuiestee',[[-80,0],[80,0]])],ok:()=>true,doors:[],labels:[],water:()=>false,height:()=>0,x:0,z:0}
   for(const kind of R.names)for(let i=0;i<30;i++)assert.equal(R.planOf(kind,i*7919+3,near),null,kind)
-})
-
-test('B1795: squares hold one person: favours do not make the streets fuller',()=>{
-  let there=0,favours=0;for(let n=0;n<4000;n++){const s=seedOf(keyOf('c',3,5,n));if(present(s,CARE)){there++;if(R.wants(s))favours++}}
-  assert.ok(favours<there&&favours/there>.5&&favours/there<.72)
 })
 
 test('B1795: the pay is 10 to 60 euros whatever is claimed, and within the purse\'s caps',()=>{
@@ -74,7 +70,7 @@ test('B1795: the riddle has one answer, the house number',()=>{
     const got=t.startsWith('Pool')?d[0]*2:t.startsWith('Vanaema')?d[0]-d[1]:d[0]+d[1]
     assert.equal(got,n,t)
   }
-  for(let s=0;s<200;s++){const i=R.answerOf(s,3);assert.equal(R.answersOf(s,s%3)[i],R.stories[s%3].right);assert.equal(new Set(R.suspects(s)).size,3)}
+  for(let s=0;s<200;s++){const i=R.answerOf(s,3);const story=s%R.stories.length;assert.equal(R.answersOf(s,story)[i],R.stories[story].right);assert.equal(new Set(R.suspects(s).map(q=>q.n)).size,3)}
 })
 
 // ---- The server.
@@ -89,7 +85,7 @@ function desk({free=false,by=7}={}){
     begin(q){hold(q.k);p.x=q.at.x;p.z=q.at.z;return this.ask(msg(q))}}
 }
 const msg=q=>({o:'begin',k:q.k,kind:q.kind,at:[q.at.x,q.at.z],spots:q.spots.map(s=>[s.x,s.z])})
-const plan=(kind,from=0)=>{for(let n=from;n<from+4000;n++){const k=keyOf('c',13,14,n),q=R.planOf(kind,seedOf(k),field());if(q&&Math.abs(q.at.x-(13.5*100-150))<65)return {k,seed:seedOf(k),...q}}throw new Error('no plan for '+kind)}
+const plan=(kind,from=0)=>{for(let n=from;n<from+4000;n++){const k=keyOf('c',CX,CZ,n),q=R.planOf(kind,seedOf(k),field());if(q)return {k,seed:seedOf(k),...q}}throw new Error('no plan for '+kind)}
 // The whole of one, as an honest player does it. Returns the last answer.
 function whole(s,q,more={}){
   let r=s.begin(q);assert.equal(r.on,q.k,q.kind+' '+r.error)
@@ -116,7 +112,7 @@ test('B1795: each favour from the first step to the pay, once',()=>{
 
 test('B1795: the same favour never comes twice in a row, another one does',()=>{
   const s=desk({free:true});whole(s,plan('phone'));s.wait(60)
-  let other;for(let n=4001;n<9000&&!other;n++){const k=keyOf('c',13,14,n),q=R.planOf('phone',seedOf(k),field());if(q&&Math.abs(q.at.x-1200)<65)other={k,seed:seedOf(k),...q}}
+  let other;for(let n=4001;n<9000&&!other;n++){const k=keyOf('c',CX,CZ,n),q=R.planOf('phone',seedOf(k),field());if(q)other={k,seed:seedOf(k),...q}}
   assert.equal(s.begin(other).last,'phone')
   whole(s,plan('ladder',100));s.wait(60);assert.equal(s.begin(other).on,other.k)
 })
@@ -140,14 +136,15 @@ test('B1795: steps out of order, from afar, too fast, from a car or without the 
 })
 
 test('B1795: made-up favours are refused: a kind, a place, an hour or a square that is not so',()=>{
-  let n=0,q;do q=plan('coffee',n++);while(!R.wants(q.seed))
-  const end=endOf('c',13,14,Number(q.k.split(':')[2])),st={x:q.at.x,z:q.at.z,room:'city',dead:0},no=(m,s=city,now=end-5000,p=st)=>R.refused({k:q.k,kind:q.kind,at:q.at,spots:q.spots,...m},p,s,now)
+  let n=0,q;do q=plan('coffee',n++);while(!R.wishes(q.k,city).includes('coffee'))
+  const end=endOf('c',CX,CZ,Number(q.k.split(':')[2])),st={x:q.at.x,z:q.at.z,room:'city',dead:0},no=(m,s=city,now=end-5000,p=st)=>R.refused({k:q.k,kind:q.kind,at:q.at,spots:q.spots,...m},p,s,now)
   assert.equal(no({}),'')
-  assert.ok(no({},{...city,h:3}));assert.ok(no({},city,end+600e3));assert.ok(no({},city,end-900e3))
+  assert.ok(no({},{...city,h:3}));assert.ok(no({},city,end+600e3));assert.ok(no({},city,end-910e3))
   assert.ok(no({spots:[]}));assert.ok(no({spots:[{x:q.at.x+2,z:q.at.z}]}));assert.ok(no({spots:[{x:q.at.x+900,z:q.at.z}]}))
   assert.ok(no({at:{x:q.at.x+500,z:q.at.z}}));assert.ok(no({},city,end-5000,{...st,room:'flat:1'}));assert.ok(no({},city,end-5000,{...st,dead:5}))
-  // A square whose person wants something of care.js.
-  const other=keyFor(seed=>!R.wants(seed)),e2=endOf('c',13,14,Number(other.split(':')[2]));assert.ok(R.refused({k:other,kind:q.kind,at:q.at,spots:q.spots},st,city,e2-5000))
+  // A favour nobody asks for at this place, and a place that is none (B2258).
+  const other=R.names.find(n=>!Q.kinds.includes(n));assert.match(no({kind:other}),/vaja/)
+  assert.match(no({k:keyOf('c',CX+1,CZ,Number(q.k.split(':')[2]))}),/kedagi/);assert.match(R.refused({k:keyOf('c',CX+1,CZ,7),kind:q.kind,at:q.at,spots:q.spots},st,city,end),/kedagi/)
   for(const m of [null,5,{o:'begin'},{...msg(q),kind:'constructor'},{...msg(q),k:'s:1,1:1'},{...msg(q),spots:[[1,NaN]]},{...msg(q),spots:Array(9).fill([1,1])},{...msg(q),at:['1',2]},{o:'step',n:-1},{o:'step',n:1.5},{o:'step',n:0,left:1e9},{o:'step',n:0,i:'0'},{o:'pay'}])assert.equal(R.clean(m),null,JSON.stringify(m))
 })
 
@@ -173,7 +170,7 @@ test('B1795: ten an hour and a rest between; two players do not disturb each oth
   const d=favourDesk({folk:{get:()=>({by:1})},free:true}),p=(uid,q)=>({uid,id:1,x:q.x,z:q.z,room:'city',dead:0,ride:''})
   let now=T0,kinds=['phone','ladder'],n=0
   const one=(uid,free)=>{
-    d.test(uid,{free:true});const kind=kinds[n++%2],q={...plan(kind)};q.k=keyOf('c',13,14,50000+n);q.seed=seedOf(q.k)
+    d.test(uid,{free:true});const kind=kinds[n++%2],q={...plan(kind)};q.k=keyOf('c',CX,CZ,50000+n);q.seed=seedOf(q.k)
     d.test(uid,{free});const who=p(uid,q.at),r=d.ask(msg(q),who,now,()=>1)
     if(r.error)return r.error
     for(let i=0;i<R.kinds[kind].steps.length;i++){const S=R.kinds[kind].steps[i],to=S.spot!==undefined?q.spots[S.spot]:q.at;who.x=to.x;who.z=to.z;now+=40e3;const a=d.ask({o:'step',n:i},who,now,()=>1);assert.ok(!a.error,a.error)}
@@ -191,11 +188,11 @@ test('B1795: every line is listed for the voices, short enough for a bubble, and
   for(const {who,text} of R.voiced)assert.ok(who&&text&&text.length<=100,text)
   assert.equal(new Set(texts).size,texts.length)
 })
-test('B1795: a giver keeps off the edge of their square, so those of the next one do not stand in the way',()=>{
+test('B1795: a giver keeps to their place, so nobody comes nearer to a stop than the places are laid for',()=>{
   let n=0
   for(let i=1;i<400;i++)for(const kind of ['push','gulls','queue','phone']){
-    const o=field(),q=R.planOf(kind,seedOf(keyOf('c',13,14,i)),o);if(!q)continue
-    n++;assert.ok(Math.max(Math.abs(q.at.x-o.x),Math.abs(q.at.z-o.z))<=43,kind+' '+q.at.x+','+q.at.z)
+    const o=field(),q=R.planOf(kind,seedOf(keyOf('c',CX,CZ,i)),{...o,place:i});if(!q)continue
+    n++;assert.ok(gap(q.at,o)<=44,kind+' '+q.at.x+','+q.at.z)
   }
   assert.ok(n>400,'plans '+n)
 })

@@ -141,8 +141,8 @@ export function collect(dir=join(root,'public'),played=Object.values(missions)){
   for(const {text,mood} of codriver){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'codriver',voice:'m2',mood,file:'public/codriver-lines.js'})}
   // B1781: the story of the blurry photo.
   for(const {who,voice,text} of zurr){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'zurr:'+who,voice,file:'public/zurr-lines.js'})}
-  // B1795: the favours for passers-by, each line in its speaker's voice.
-  for(const {who,voice,text} of favours){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'favours:'+who,voice,file:'public/favours-rules.js'})}
+  // B1795, B2258: those who ask for help in the towns, each line in its speaker's voice.
+  for(const {who,voice,text} of favours){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'favours:'+who,voice,file:'public/helper-folk.js'})}
   // B1943: the old anglers at the three waters, an older man's voice.
   for(const text of anglers()){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'angler',voice:'m2',file:'public/fish-rules.js'})}
   // B1928: Litri-Leopold, the host of the sing-along evening, a man's lively voice.
@@ -168,7 +168,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   const only=process.argv.includes('--add')&&process.argv[process.argv.indexOf('--add')+1]
   if(only){
     const old=JSON.parse(readFileSync(join(root,'voice','lines.json'),'utf8')),have=new Set(old.map(r=>r.id))
-    const add=all.filter(r=>r.speaker.startsWith(only+':')&&(['mission','broker','business'].includes(only)||['-talk.js:','-lines.js'].some(end=>r.file.startsWith('public/'+only+end)))&&!have.has(r.id))
+    const add=all.filter(r=>r.speaker.startsWith(only+':')&&(['mission','broker','business','favours'].includes(only)||['-talk.js:','-lines.js'].some(end=>r.file.startsWith('public/'+only+end)))&&!have.has(r.id))
     console.log(add.length+' new lines, '+add.reduce((n,r)=>n+r.text.length,0)+' letters');all=[...old,...add]
   }
   else{

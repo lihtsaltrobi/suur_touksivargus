@@ -10,13 +10,15 @@ import {dice} from './gang-rules.js'
 import {speed,gap,centre,square} from './motorcade-rules.js'
 import {spot as garage} from './kapajev-rules.js'
 import {spot as bridge} from './kaarsild-pair-rules.js'
+import {placeAt,places,shiftOf,slot as half,stay} from './helper-rules.js'
 export {dice}
 
 // By the first letter of a key: c care, s shady, g gang fight, m motorcade, k Kapajev, l the two on Kaarsild (B1784). cell: metres of the square one
-// person belongs to, always inside one 300 m tile, so whoever has the tile has the person; slot: ms one stays; reach:
+// person belongs to, always inside one 300 m tile, so whoever has the tile has the person; slot: ms one stays, or, with stay
+// (B2258), from one to the next, of which one is there for stay ms; reach:
 // how far off a player may be who takes them, and far: whoever does something to them (a shot carries).
 export const kinds={
-  c:{cell:100,slot:300e3,reach:40,far:260,events:{h:2}},
+  c:{cell:100,slot:half,stay,reach:40,far:260,events:{h:2}},
   s:{cell:150,slot:240e3,reach:30,far:260,events:{h:2}},
   g:{cell:150,slot:180e3,reach:30,far:260,events:{s:0,c:0,p:0,h:3,b:1,e:0}},
   m:{cell:300,slot:dayMs,reach:40,far:500,events:{s:0,x:0,g:0,h:3,a:0,f:0,t:0}},
@@ -36,7 +38,8 @@ export function parse(k){
   return m?{kind:m[1],cx:+m[2],cz:+m[3],n:+m[4]}:null
 }
 export const cellAt=(kind,x,z)=>{const s=kinds[kind].cell;return [Math.floor((x+150)/s),Math.floor((z+150)/s)]}
-export const middle=(kind,cx,cz)=>{const s=kinds[kind].cell;return {x:(cx+.5)*s-150,z:(cz+.5)*s-150}}
+// B2258: somebody who needs help belongs to a place, not to the middle of a square.
+export const middle=(kind,cx,cz)=>{const q=kind==='c'&&placeAt(cx,cz);if(q)return {x:q.x,z:q.z};const s=kinds[kind].cell;return {x:(cx+.5)*s-150,z:(cz+.5)*s-150}}
 export function seedOf(k){
   let h=2166136261
   for(let i=0;i<k.length;i++)h=Math.imul(h^k.charCodeAt(i),16777619)
@@ -44,7 +47,7 @@ export function seedOf(k){
 }
 export const rolls=(seed,n=20)=>()=>dice(seed,n++)
 // The people of a kind change cell by cell, not all at one moment.
-const shift=(kind,cx,cz)=>seedOf(kind+cx+','+cz)%kinds[kind].slot
+const shift=(kind,cx,cz)=>kind==='c'?shiftOf(placeAt(cx,cz)||{i:0}):seedOf(kind+cx+','+cz)%kinds[kind].slot
 export function slotAt(kind,cx,cz,now){
   if(fixed[kind])return 0
   if(kind==='m')return Math.max(0,cityDay(now))
@@ -53,10 +56,16 @@ export function slotAt(kind,cx,cz,now){
 export function endOf(kind,cx,cz,n){
   if(fixed[kind])return Infinity
   if(kind==='m')return cityEpoch+(n+.5)*dayMs
-  return (n+1)*kinds[kind].slot-shift(kind,cx,cz)
+  return bornOf(kind,cx,cz,n)+(kinds[kind].stay||kinds[kind].slot)
 }
+// When this one came.
+export const bornOf=(kind,cx,cz,n)=>n*kinds[kind].slot-shift(kind,cx,cz)
 // The keys of a kind whose cells come within r m of x,z now.
 export function keysNear(kind,x,z,r,now){
+  if(kind==='c'){ // B2258: only at their places
+    const out=[];for(const q of places)if(Math.abs(q.x-x)<=r&&Math.abs(q.z-z)<=r){const n=slotAt(kind,q.cx,q.cz,now);if(now<endOf(kind,q.cx,q.cz,n)&&present(seedOf(keyOf(kind,q.cx,q.cz,n)),CARE))out.push(keyOf(kind,q.cx,q.cz,n))}
+    return out
+  }
   const out=[],[a,b]=cellAt(kind,x-r,z-r),[c,d]=cellAt(kind,x+r,z+r)
   for(let i=a;i<=c;i++)for(let j=b;j<=d;j++)out.push(keyOf(kind,i,j,slotAt(kind,i,j,now)))
   return out
@@ -110,6 +119,7 @@ export function book(){
     // The slot before counts for somebody already being helped when this server started.
     const slot=d=>slotAt(key.kind,key.cx,key.cz,now+d)
     if(!fixed[key.kind]&&slot(0)!==key.n&&slot(5e3)!==key.n&&!(op.o==='t'&&slot(0)===key.n+1))return null
+    if(key.kind==='c'&&(!placeAt(key.cx,key.cz)||op.o==='t'&&now>endOf('c',key.cx,key.cz,key.n)+90e3))return null // B2258
     const c=middle(key.kind,key.cx,key.cz),room=key.kind==='m'?600:kinds[key.kind].cell
     if(key.kind==='m'&&Math.hypot(c.x-square[0],c.z-square[1])>centre+300)return null
     const own=fixed[key.kind]?.at
@@ -219,8 +229,8 @@ export function allow(s,now){
 }
 
 // ---- What the pages work out by themselves.
-// Whether anybody stands in a square now, by its seed: care about every second one, the shady types by the quarter.
-export const HOT=.9,TOWN=.4,CARE=.6,GANG=.5
+// Whether anybody comes there this time, by its seed: to a place for those who need help four times of five, the shady types by the quarter.
+export const HOT=.9,TOWN=.4,CARE=.8,GANG=.5
 export const present=(seed,share)=>dice(seed,3)<share
 // Their time is up: they walk off along the street for OFF s, then they are gone.
 export const OFF=7

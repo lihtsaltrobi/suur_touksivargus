@@ -50,11 +50,12 @@ try{
   const ids=[];for(const p of pages)ids.push(await p.evaluate(()=>g.net.id))
   if(only.includes('care')||only.includes('shady')){for(const p of pages)await go(p,X,Z);await sleep(6000)}
   if(only.includes('care')){
-    // Preferably where Härra Arvo is, who can be carried too.
-    for(const [x,z] of [[X,Z],[X+200,Z],[X,Z+200],[X-200,Z],[X,Z-200],[X+400,Z],[X,Z+400]]){
-      if(x!==X||z!==Z)for(const page of pages)await go(page,x,z);await sleep(4000)
-      if((await care(a)).some(q=>q.kind==='home'))break
-    }
+    // B2258: at the nearest places where one of care.js is now, preferably one who wants to be taken home and can be carried too.
+    const near=await a.evaluate(async([X,Z])=>{
+      const S=await import('./shared-people-rules.js'),H=await import('./helper-rules.js'),own=['home','cross','bags','cat']
+      return S.keysNear('c',X,Z,12000,g.net.now()).map(k=>{const {cx,cz,n}=S.parse(k),q=H.placeAt(cx,cz);return {x:q.x,z:q.z,left:S.endOf('c',cx,cz,n)-g.net.now(),kind:own.indexOf(H.troublesAt(q,n).find(t=>H.personAt(q,n,t)))}}).filter(q=>q.left>240e3&&q.kind>=0).sort((a,b)=>a.kind-b.kind||Math.hypot(a.x-X,a.z-Z)-Math.hypot(b.x-X,b.z-Z)).slice(0,5)
+    },[X,Z])
+    for(const q of near){for(const page of pages)await go(page,q.x,q.z);await sleep(5000);if((await care(a)).length)break}
     const both=compare(await care(a),await care(b),'residents').filter(q=>!q.end&&!q.by)
     const c=both.find(q=>q.kind==='home')||both.find(q=>q.kind==='cross')||both[0]
     await go(a,c.x+1.6,c.z,[c.x,c.z]);await go(b,c.x+.4,c.z+2.1,[c.x,c.z]);await sleep(1500);await picture('care-waiting')
@@ -65,7 +66,7 @@ try{
     await sleep(300);await b.evaluate(()=>{g.runPrompt();g.G.action.fn()});await sleep(300);await picture('care-taken')
     {const told=await b.evaluate(()=>/ametis/.test(document.body.innerText));say(told,'E tells B that '+c.who+' is taken');if(!told)console.log('     E was: '+await b.evaluate(()=>g.G.action?.text||g.G.action?.label||JSON.stringify(g.G.action)))}
     if(c.kind==='home'){
-      const still=()=>a.evaluate(()=>[g.p.x,g.p.z]);await a.evaluate(()=>test.care.lift());const [x0,z0]=await still();await sleep(600);const [x1,z1]=await still();say(Math.hypot(x1-x0,z1-z0)<.3,'whoever carries him is not pushed by him')
+      const still=()=>a.evaluate(()=>[g.p.x,g.p.z]);await a.evaluate(()=>test.care.lift());const [x0,z0]=await still();await sleep(600);const [x1,z1]=await still();say(Math.hypot(x1-x0,z1-z0)<.3,'whoever carries them is not pushed by them')
       await a.evaluate(async k=>{const {p}=g;for(let i=0;i<60;i++){p.x+=.12;await new Promise(requestAnimationFrame)}},c.k)
       await sleep(500);await picture('care-carried')
       const u=(await care(b)).find(q=>q.k===c.k);say(u?.carried&&off(u,await a.evaluate(()=>({x:g.p.x,z:g.p.z})))<1.5,'B sees '+c.who+' on A\'s back'+(u?.carried?'':' '+JSON.stringify(u)))

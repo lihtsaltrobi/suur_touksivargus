@@ -1,6 +1,6 @@
 // B1795 (Andres): small favours for passers-by (favours-rules.js): who stands where, the "!" over their head, the talk,
-// the line with what to do next and the way out of it (X). They are residents of the same squares as those of care.js
-// (B1922), so everybody near sees the same person ask for the same thing, one player helps and the others see it taken.
+// the line with what to do next and the way out of it (X). They stand at the same fixed places as those of care.js
+// (B2258, B1922), so everybody near sees the same person ask for the same thing, one player helps and the others see it taken.
 // The doing itself is in favours-play.js, which is loaded with its things (favours-art.js) when the first of them is
 // near; the server judges each step and pays (server/favours.mjs), so without one nobody asks.
 import {quits} from './pad-extras.js'
@@ -10,8 +10,8 @@ import {T,group,sign,dispose} from './art.js'
 import {resident,residentSteps,poseResident} from './care-art.js'
 import {folk,isDown} from './folk.js'
 import {openIn,openWays,doorsOf,helps} from './street-room.js'
-import {kinds,favouring,wants,scene,reach,gone as again} from './favours-rules.js'
-import {CARE,OFF,present,seedOf,parse,middle,strolled} from './shared-people-rules.js'
+import {kinds,favouring,whoAsks,scene,reach,gone as again} from './favours-rules.js'
+import {OFF,seedOf,parse,middle,strolled} from './shared-people-rules.js'
 import {noteOf,mine,busy,known,keysHere,lateFor,tellTaken,whereIs,take,update,letGo,finish,hitBy,lay,tileAt} from './shared-people.js'
 import {shared as climate} from './climate.js'
 import {now as calendar} from './season.js'
@@ -23,15 +23,22 @@ import {releaseMouse} from './input.js'
 import {G,p,w,ui,net,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down,groundUnder,inTime} from './game.js'
 
 // see: metres they are drawn from, keepTo: until they are let go of, pin: the small mark on the map; most: at once.
-const see=110,keepTo=150,pinned=70,most=6,WAIT=5
-const found=new Map() // by key: the favour of a square (favours-rules.js favourAt), or null for a square of care.js
+const see=110,keepTo=150,most=6,WAIT=5
+const found=new Map() // by key: the favour of a place and time (favours-rules.js favourAt), or null for care.js
 const cast=new Map(),later=new Map()
 let P=null,loading=false,failed=0,own=null,run=null,wish=null,step=null,look=0,line=null,last='',count=0,force='',marks=[],away=0,opened=0
 try{last=localStorage.getItem('favourLast')||''}catch{}
 helps.favour=()=>!!own||!!wish
 const say=(who,text)=>who+': „'+text+'“'
 
-// The favour asked for in this square, null when there is none, undefined until its tile is all there and it has been looked
+// What a favour is laid out in: the streets, houses and water about a place, null until the tiles there are whole.
+function fieldAt(q,place){
+  const tile=tileAt(q.x,q.z)
+  if(!tile)return null
+  const tiles=new Set([tile]);for(const [a,b] of [[-75,-75],[75,-75],[-75,75],[75,75]]){const t=tileAt(q.x+a,q.z+b);if(!t)return null;tiles.add(t)}
+  return {tile,ways:openWays(tile),ok:openIn([...tiles],q.x,q.z),doors:doorsOf(tile),labels:tile.labels||[],water:(x,z)=>!!town.water(x,z),height:(x,z)=>town.height(x,z),x:q.x,z:q.z,place}
+}
+// The favour asked for at this place, null when there is none, undefined until its tile is all there and it has been looked
 // for (seek()). Kept: the season and the weather that count are those of the minute this resident came.
 // B1982: looked for in steps, one square at a time: {k,steps}. Whoever waits for the answer is told (onFound).
 let seeking=null
@@ -43,17 +50,12 @@ const keep=(k,plan)=>{
 }
 export function favourOf(k){
   if(found.has(k))return found.get(k)
-  const seed=seedOf(k),{cx,cz}=parse(k),q=middle('c',cx,cz)
-  if(!force&&!wants(seed)){found.set(k,null);return null}
+  const {cx,cz}=parse(k),q=middle('c',cx,cz)
   if(seeking&&!force)return
-
-  const tile=tileAt(q.x,q.z)
-  if(!tile)return
-  const tiles=new Set([tile]);for(const [a,b] of [[-75,-75],[75,-75],[-75,75],[75,75]]){const t=tileAt(q.x+a,q.z+b);if(!t)return;tiles.add(t)}
-  const o={ways:openWays(tile),ok:openIn([...tiles],q.x,q.z),doors:doorsOf(tile),labels:tile.labels||[],water:(x,z)=>!!town.water(x,z),height:(x,z)=>town.height(x,z),x:q.x,z:q.z}
+  const o=fieldAt(q,seedOf('c'+cx+','+cz));if(!o)return
   let water=false
   for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)water||=o.water(q.x+i*24,q.z+j*24)
-  const s=scene(k,q,{climate:{season:calendar.season,...climate()},town:(tile.sources?.tile?.blocks?.length||0)>=15,water,epoch:net.epoch})
+  const s=scene(k,q,{climate:{season:calendar.season,...climate()},town:(o.tile.sources?.tile?.blocks?.length||0)>=15,water,epoch:net.epoch})
   if(force)return keep(k,force(k,o,s))
   seeking={k,steps:favouring(k,o,s)}
 }
@@ -68,22 +70,22 @@ function load(){
 let making=null
 const dressed=[]
 function* dress(q){
-  for(const kind of [q.kind,...P.looks[q.kind]?.(q)||[]]){dressed.push([kind,yield* residentSteps(new T.Group(),kind)]);yield}
+  for(const [kind,look] of [[q.kind,whoAsks(q.k,q.kind).look],...P.looks[q.kind]?.(q)||[]]){dressed.push([kind,yield* residentSteps(new T.Group(),kind,look)]);yield}
   P.stock(q.kind)
 }
 function undress(){for(const [,o] of dressed.splice(0))dispose(o);if(making)P?.clearStock();making=null}
 // Anybody a favour needs: figure and its reactions (folk.js). Their place is the group's.
-function person(kind,who,at,a=0,more={}){
+function person(kind,who,at,a=0,more={},look){
   const fig=group(outside,at.x,lift(at),at.z,a)
   const i=dressed.findIndex(d=>d[0]===kind)
-  fig.body=resident(fig,{kind,who},i<0?undefined:dressed.splice(i,1)[0][1])
+  fig.body=resident(fig,{kind,who,look},i<0?undefined:dressed.splice(i,1)[0][1])
   folk(fig,{name:who,model:fig.body,role:true,...more})
   return fig
 }
 function build(plan){
-  const {k,kind}=plan,K=kinds[kind]
-  const c={...plan,K,who:K.who,at:{...plan.at},spot:plan.at,props:[],says:[],end:null,rec:undefined,m:0}
-  c.fig=person(kind,K.who,c.at,c.a,{lines:['Ilus ilm täna, kas pole?','Head päeva jätku!'],hit:(...a)=>c.hit(...a)})
+  const {k,kind}=plan,q=whoAsks(k,kind),K={...q.way,...kinds[kind],who:q.who},tales=K.say.stories
+  const c={...plan,K,q,who:q.who,story:tales?tales[plan.seed%tales.length]:0,at:{...plan.at},spot:plan.at,props:[],says:[],end:null,rec:undefined,m:0}
+  c.fig=person(kind,K.who,c.at,c.a,{lines:['Ilus ilm täna, kas pole?','Head päeva jätku!'],hit:(...a)=>c.hit(...a)},q.look)
   c.hit=hitBy(k,c.fig)
   c.mark=sign(c.fig,'!',0,2.5,0,.46,.54,'#ffcf21','#2a2014',true)
   P.scenes[kind]?.(c,api);cast.set(k,c)
@@ -149,7 +151,7 @@ export function split(text){
 // ---- Asking, beginning and giving up.
 const asks=c=>!own&&!wish&&!helps.care()&&c.end===null&&!noteOf(c.k)?.gone&&!busy(c.k)&&!isDown(c.fig)&&lateFor(c.k)<0&&c.kind!==last
 function talk(c){
-  if(!asks(c))return toast(busy(c.k)?c.who+' juures on juba keegi teine':c.who+' ei vaja praegu abi')
+  if(!asks(c))return toast(busy(c.k)?c.q.g+' juures on juba keegi teine':c.who+' ei vaja praegu abi')
   releaseMouse();blip()
   ui.choose(c.who,c.K.lines.join('\n'),[
     ['Aitan',()=>{
@@ -231,7 +233,7 @@ onPrompt(77.1,()=>{
 // Beside the car or before it, as far as it is pushed. Its neighbours bring cars and tables along.
 const inWay=({home,u,n},q)=>{const x=q.x-home.x,z=q.z-home.z,s=x*u.x+z*u.z;return s>-12&&s<50&&Math.abs(x*n.x+z*n.z)<9}
 function gather(){
-  const here=new Set(net.online?keysHere('c',see).filter(k=>present(seedOf(k),CARE)):[])
+  const here=new Set(net.online?keysHere('c',see):[])
   for(const r of known('c'))if(!r.gone&&(r.by||net.now()-r.at<150e3)&&distance(r)<see)here.add(r.k)
   const over=k=>{const r=noteOf(k);return r?.gone&&net.now()-r.gone>12000}
   // The way of the car being pushed is free: whoever waits in it comes back when it is over.
@@ -258,7 +260,7 @@ function gather(){
 // The small marks on the map: only of those who stand near and ask.
 function pins(){
   for(const m of marks){const i=mapMarks.indexOf(m);if(i>=0)mapMarks.splice(i,1)}
-  marks=[];for(const c of cast.values())if(c&&asks(c)&&distance(c.at)<pinned)marks.push({x:c.at.x,z:c.at.z,color:0xffcf21,icon:'!',label:c.K.title})
+  marks=[];for(const c of cast.values())if(c&&asks(c)&&distance(c.at)<see)marks.push({x:c.at.x,z:c.at.z,color:0xffcf21,icon:'!',label:c.K.title})
   if(run?.marks)marks.push(...run.marks())
   mapMarks.push(...marks)
 }
@@ -335,7 +337,8 @@ export function favourCars(){
 testApi({favours:{
   kinds,get own(){return own},get run(){return run},get last(){return last},set last(v){last=v},get count(){return count},cast,found,api,
   get list(){return [...cast.values()].filter(Boolean).map(c=>({k:c.k,kind:c.kind,who:c.who,x:c.at.x,z:c.at.z,y:c.fig.position.y,by:noteOf(c.k)?.by||0,asks:asks(c),down:isDown(c.fig),end:c.end!==null,m:c.m,spots:c.spots}))},
-  // A choice of one's own for every square from now on: force((k,o,s)=>plan). For the checks.
+  fieldAt,
+  // A choice of one's own for every place from now on: force((k,o,s)=>plan). For the checks.
   force(f){force=f||'';found.clear();for(const c of cast.values())if(c)clear(c);cast.clear()},
   hatAt:()=>run?.at?.(),talk:k=>talk(cast.get(k)),quit,line:()=>line.hidden?'':line.firstChild.textContent,prompt:()=>G.action?.label,
 }})

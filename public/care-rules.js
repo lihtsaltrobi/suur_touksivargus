@@ -1,23 +1,18 @@
-// B928: a caring task. Now and then a city resident in need waits on the street;
+// B928: a caring task. At a few places of the towns (B2258, helper-rules.js) a resident in need waits;
 // talking reveals the need, and helping earns a warm thank-you and a little money.
 // Pure rules (no Three.js) so node tests can import them. Distances in metres.
 import {payFor,perkLine} from './work-rules.js'
 
 // kind: what has to happen. cross: walk them over the road. home: walk them to
 // their door. bags: pick up what they dropped and hand it back. cat: find the cat.
-export const needs=[
-  {kind:'cross',who:'Vanaproua Helmi',lines:['Oi, noor inimene, kas sa aitaksid mind?','Autod sõidavad nii kiiresti ja silmad pole enam need.','Kas saadaksid mind üle tee?'],
-    thanks:'Aitäh, kullake! Ilma sinuta seisaksin seal veel õhtuni.',later:'Ah, eks ma ootan, kuni tee tühjaks jääb.',pay:6},
-  {kind:'home',who:'Härra Arvo',lines:['Vabandust… ma vist eksisin ära.','Kõik majad on ümberringi uued ja ma ei tunne tänavat ära.','Kas sa saadaksid mind koju?'],
-    thanks:'Siin see ongi, minu uks! Suur tänu, sa oled kuldaväärt.',later:'Küll ma ise kuidagi leian.',pay:10},
-  {kind:'bags',who:'Ema Kertu',lines:['Appi, kott läks katki!','Õunad ja piim veeresid igale poole, ja laps ootab kodus.','Kas aitaksid need kokku korjata?'],
-    thanks:'Kõik on alles! Aitäh, sa päästsid mu päeva.',later:'Pole midagi, korjan ise.',pay:5},
-  {kind:'cat',who:'Proua Malle',lines:['Mu kass Miisu jooksis ära!','Ta on kuskil siinsamas, aga mind ta ei kuula.','Kas sa leiaksid ta mulle üles?'],
-    thanks:'Miisu! Oh sa pätt. Aitäh, sa oled tõeline sõber.',later:'Küll ta õhtuks koju tuleb.',pay:8},
-]
+// B2258: who asks and in which words is another each time (helper-folk.js); here is what it is and what it pays.
+export const needs=[{kind:'cross',pay:6},{kind:'home',pay:10},{kind:'bags',pay:5},{kind:'cat',pay:8}]
+// The need of one person (helper-rules.js personAt): {kind, pay, who, whose, look, lines, later, thanks, cat, say}.
+export function needOf(kind,q){
+  return {...needs.find(n=>n.kind===kind),who:q.who,whose:q.title+' '+q.g,look:q.look,sex:q.sex,lines:q.way.lines,later:q.way.later,thanks:q.way.thanks,say:q.way.say,cat:q.way.say.cat||'Miisu'}
+}
 export const bags=['õunad','piim','leib']
 export const reach=2.4,lead=8,keep=1.6,lost=120
-export const needFor=n=>needs[((n%needs.length)+needs.length)%needs.length]
 
 // A task from a need and its places: at (the resident), goal (where to walk them),
 // spots (things to find). phase: ask → help → done, or off when given up.
@@ -37,7 +32,7 @@ export function follow(at,leader,dt,speed=1.3){
 }
 export const walks=need=>need.kind==='cross'||need.kind==='home'
 const walking=t=>walks(t.need)
-// B1797: Härra Arvo walks home briskly (walk m/s), or rides on the player's back: the player then runs at pace of
+// B1797: whoever is taken home walks briskly (walk m/s), or rides on the player's back: the player then runs at pace of
 // the usual speed, and he sits back metres behind and up metres above the player's feet.
 export const piggy={walk:1.9,pace:.85,back:.3,up:.42,lean:.28}
 export const canCarry=t=>t?.phase==='help'&&t.need.kind==='home'
@@ -66,13 +61,13 @@ const far=d=>d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'
 export const status=(t,q)=>{const s=line(t,q);return s&&s+perkLine('care')} // B911: shows the kit in use
 function line(t,q){
   if(!t||t.phase!=='help')return ''
-  const {kind,who}=t.need
+  const {kind,who,whose,cat}=t.need
   if(kind==='cross')return 'Abi · saada '+who+' üle tee · '+far(gap(t.at,t.goal))+(gap(t.at,q)>lead?' · oota teda':'')
   if(kind==='home'&&t.carried)return 'Abi · kanna '+who+' koju · '+far(gap(t.at,t.goal))+' · E paneb maha'
   if(kind==='home')return 'Abi · saada '+who+' koju · '+far(gap(t.at,t.goal))+(gap(t.at,q)>lead?' · oota teda':'')
   const left=t.items.filter(i=>!i.got),next=left.length&&Math.min(...left.map(i=>gap(i,q)))
-  if(kind==='bags')return left.length?'Abi · korja kokku '+left.length+' asja · lähim '+far(next):'Abi · vii asjad '+who+' kätte · '+far(gap(t.at,q))
-  return left.length?'Abi · otsi kass Miisu üles · '+far(next):'Abi · vii Miisu '+who+' kätte · '+far(gap(t.at,q))
+  if(kind==='bags')return left.length?'Abi · korja kokku '+left.length+' asja · lähim '+far(next):'Abi · vii asjad '+whose+' kätte · '+far(gap(t.at,q))
+  return left.length?'Abi · otsi kass '+cat+' üles · '+far(next):'Abi · vii '+cat+' '+whose+' kätte · '+far(gap(t.at,q))
 }
 
 // Points on the ways near (x,z): on a verge beside each way, every 10 m along it.

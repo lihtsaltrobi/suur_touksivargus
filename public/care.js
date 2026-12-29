@@ -1,8 +1,8 @@
-// B928: a caring task. Now and then a resident in need waits on the street with a
+// B928: a caring task. At fixed places of the towns (B2258) a resident in need waits with a
 // "?" over their head; E opens a short talk, "Aitan" starts the task, U or the HUD
 // button gives it up. Rules: care-rules.js.
-// B1922: the same residents for every player near by. Each 100 m square of the streets has one for five minutes at a time,
-// or nobody, by the shared clock and the square's seed; shared-people.js keeps who helps whom. One player helps, the others
+// B1922: the same residents for every player near by. Who is at a place, and when, follows from the shared clock
+// (helper-rules.js); shared-people.js keeps who helps whom. One player helps, the others
 // see them walk along, ride on the back or stand up again after a fall, and are told that they are taken.
 import {offer} from './pad-extras.js'
 import {apart} from './turn-rules.js'
@@ -14,8 +14,9 @@ import {animal} from './animals.js'
 import {folk,isDown} from './folk.js'
 import {roomIn,doorsOf,helps} from './street-room.js'
 import {favourOf,onFound} from './favours.js'
-import {needs,begin,accept,step,follow,abandoned,reward,status,place,reach,enter,piggy,canCarry,shoulder,putDown,walks} from './care-rules.js'
-import {CARE,OFF,dice,rolls,present,seedOf,parse,middle,strolled} from './shared-people-rules.js'
+import {placeAt,troublesAt,personAt,stray} from './helper-rules.js'
+import {needs,needOf,begin,accept,step,follow,abandoned,reward,status,place,reach,enter,piggy,canCarry,shoulder,putDown,walks} from './care-rules.js'
+import {OFF,dice,rolls,seedOf,parse,middle,strolled} from './shared-people-rules.js'
 import {noteOf,mine,busy,known,keysHere,lateFor,tellTaken,whereIs,take,update,letGo,finish,hitBy,lay,tileAt} from './shared-people.js'
 import {ping,blip} from './sound.js'
 import {toast} from './hud.js'
@@ -31,16 +32,21 @@ const later=new Map() // by key: "not now" said, until then no prompt
 helps.care=()=>!!own
 const say=(c,text)=>c.need.who+': „'+text+'“'
 
-// Who stands in the square of this key, from the streets and houses of its own tile alone (not what
-// may stand there on one page only, as a parked scooter): the need by the seed, or the next one that has room there.
+// Who stands at the place of this key, from the streets and houses of its own tile alone (not what
+// may stand there on one page only, as a parked scooter): the need whose turn it is, or the next one that has room there.
+// B2258: they always stand on the same spot; where the cat hides and whose door is home is another each time.
 // B1982: in steps, the resident in loose till he is done and hung up whole: he took 5 ms and more of one picture on a console.
 function* cast1(k,loose){
-  const seed=seedOf(k),{cx,cz}=parse(k),q=middle('c',cx,cz),tile=tileAt(q.x,q.z)
+  const seed=seedOf(k),{cx,cz,n}=parse(k),q=middle('c',cx,cz),tile=tileAt(q.x,q.z),spotOf=placeAt(cx,cz)
   if(!tile)return // gone since he was asked for: undefined, not known yet
-  const ok=roomIn(tile),first=Math.floor(dice(seed,1)*needs.length)
-  for(let i=0;i<needs.length;i++){
-    const need=needs[(first+i)%needs.length],spot=place(need,tile.ways,q.x,q.z,rolls(seed),ok,0,50,need.kind==='home'?doorsOf(tile):[])
-    if(spot){yield;return build(k,need,spot,seed,yield* residentSteps(loose,need.kind))}
+  if(!spotOf)return null
+  const ok=roomIn(tile)
+  for(const kind of troublesAt(spotOf,n)){
+    const who=needs.some(q=>q.kind===kind)&&personAt(spotOf,n,kind)
+    if(!who)continue
+    const need=needOf(kind,who),own=rolls(seed),same=dice(seedOf('c'+cx+','+cz),20);let first=true
+    const spot=place(need,tile.ways,q.x,q.z,()=>first?(first=false,same):own(),ok,0,stray,kind==='home'?doorsOf(tile):[])
+    if(spot){yield;return build(k,need,spot,seed,yield* residentSteps(loose,kind,need.look))}
     if(late())yield
   }
   return null
@@ -56,17 +62,17 @@ function build(k,need,{at,goal=null,spots=[]},seed,made){
   c.mark=sign(c.fig,'?',0,2.45,0,.42,.5,'#ff5469','#ffffff',true)
   c.props=spots.map((i,m)=>{
     const g=group(outside,i.x,lift3(i),i.z,0)
-    if(need.kind==='cat'){animal(g,'cat',1);sign(g,'Miisu',0,.9,0,.7,.24,'#fff3b0','#3a2a08',true)}
+    if(need.kind==='cat'){animal(g,'cat',1);sign(g,need.cat,0,.9,0,.7,.24,'#fff3b0','#3a2a08',true)}
     else orb(g,[0xe23b3b,0xf4f4f0,0xb07a3c][m%3],0,.12,0,.22,.22,.22)
     return g
   })
   return c
 }
-// B1796: his own door is marked, so one sees which house it is. Only for the one who takes him there.
+// B1796: the own door is marked, so one sees which house it is. Only for the one who takes him there.
 function marked(c,on){
   if(c.need.kind!=='home'||!!c.door===on)return
   if(c.door){dispose(c.door);c.door=null}
-  else{const g=c.door=group(outside,c.goal.x,lift3(c.goal),c.goal.z,0);sign(g,'Härra Arvo kodu',0,2.75,0,1.9,.36,'#122c43','#ffffff',true)}
+  else{const g=c.door=group(outside,c.goal.x,lift3(c.goal),c.goal.z,0);sign(g,c.need.whose+' kodu',0,2.75,0,1.9,.36,'#122c43','#ffffff',true)}
 }
 function clear(c){
   if(own===c){own=t=null}
@@ -89,12 +95,12 @@ function talk(c){
     ['Mitte praegu',()=>{later.set(c.k,G.elapsed+20);toast(say(c,c.need.later))}],
   ])
 }
-// B1797: Härra Arvo on the player's back: no vehicle (the prompt below holds E) and no gun while he rides there.
+// B1797: the lost one on the player's back: no vehicle (the prompt below holds E) and no gun while he rides there.
 let health=null
 function lift(){
   if(!canCarry(t)||t.carried)return
   t=shoulder(t);w.fists=true;G.aimHeld=G.fireHeld=false;health=w.stats?.health??null
-  toast(say(own,'Oi-oi! Noh, hopp-hopp, kodu poole!'));update(own.k)
+  toast(say(own,own.need.say.up));update(own.k)
 }
 function drop(text){
   if(!t?.carried)return
@@ -139,7 +145,7 @@ onKey(53,e=>e.code==='KeyU'&&!w.game&&!ui.modal&&!p.ride&&quit())
 // After the pickups, before rides, the office and street talk.
 onPrompt(76.7,()=>{ // B1797: before rides (80, 180), so E puts him down instead of getting in; a bus (busride.js 50, 60) puts him down below
   if(!own||isDown(own.fig)||!canCarry(t)||w.game||p.ride)return false
-  if(t.carried)return ask('E','Pane '+t.need.who+' maha',()=>drop('Siit saan ise edasi, aitäh.'),true)
+  if(t.carried)return ask('E','Pane '+t.need.who+' maha',()=>drop(own.need.say.down),true)
   return distance(t.at)<reach&&ask('E','Võta '+t.need.who+' selga',lift)
 })
 // Calls out to this player: free, up, and not right after somebody else was helped.
@@ -155,7 +161,7 @@ onPrompt(77,()=>{
 })
 // Twice a second: who is near enough to be there, the nearest few.
 function gather(){
-  const here=new Set(keysHere('c',see).filter(k=>present(seedOf(k),CARE)))
+  const here=new Set(keysHere('c',see))
   for(const r of known('c'))if(!r.gone&&(r.by||net.now()-r.at<150e3)&&distance(r)<see)here.add(r.k)
   const gone=k=>{const r=noteOf(k);return r?.gone&&net.now()-r.gone>12000}
   const room=most-[...cast.values()].filter(Boolean).length
@@ -215,8 +221,8 @@ function live(c,dt){
     // B1797: a hit, a fall or a ride puts him down; the walk goes on from there.
     if(t.carried){
       const hp=w.stats?.health
-      if(down()||p.ride||p.seat||G.passenger||p.swimming||hp!=null&&health!=null&&hp<health)drop('Oi! Pane mind parem maha.')
-      else{health=hp??health;if(!w.fists){w.fists=true;toast(say(c,'Relv? Mul on seljas kerge küll, aga mitte nii kerge.'))}}
+      if(down()||p.ride||p.seat||G.passenger||p.swimming||hp!=null&&health!=null&&hp<health)drop(c.need.say.hurt)
+      else{health=hp??health;if(!w.fists){w.fists=true;toast(say(c,c.need.say.gun))}}
     }
     if(t.phase==='help')t=step(t,p,dt)
     c.at=t.at

@@ -9,7 +9,7 @@ document.createElement=kind=>kind==='canvas'?canvases.createElement():element()
 const {T}=await import('../public/art.js'),game=await import('../public/game.js'),share=await import('../public/picture-share.js')
 const {resident,residentSteps}=await import('../public/care-art.js'),{begin,finish}=await import('../public/build-steps.js')
 const {bystanders}=await import('../public/bystanders.js'),{all}=await import('../public/folk.js')
-const {keyOf,seedOf,present,CARE,middle}=await import('../public/shared-people-rules.js')
+const {places,troublesAt,personAt}=await import('../public/helper-rules.js'),{parse,keysNear}=await import('../public/shared-people-rules.js'),{caring}=await import('../public/favours-rules.js')
 const {G}=game
 // The page has only what these modules need: the hooks of others that miss something are not the business of this test.
 const faults=[];console.warn=()=>{};console.error=(...a)=>{if(/(care|favours|finns|care-art|favours-play)\.js/.test(String(a[0])))faults.push(a.map(e=>e?.stack||e).join(' '))}
@@ -27,11 +27,13 @@ const shape=o=>{const l=[];o.traverse(q=>l.push([q.type,q.name,q.position.toArra
 // Pictures with this much room for the rare jobs.
 const picture=(coming=2.4)=>{clock+=16;G.elapsed+=.016;share.begin(coming);game.runFrame(.016)}
 
-test('a resident made in steps, apart, is the one made at once',()=>{
-  for(const kind of ['coffee','cross','home','cat','man1']){
-    const a=new T.Group(),b=new T.Group();resident(a,{kind,who:'Mari'})
-    const steps=residentSteps(new T.Group(),kind);let q,n=0;do{begin();q=steps.next();n++}while(!q.done)
-    assert.equal(q.value.name,'');resident(b,{kind,who:'Mari'},q.value)
+test('a resident made in steps, apart, is the one made at once',async()=>{
+  const {names,lookOf}=await import('../public/helper-folk.js')
+  for(const [i,kind] of ['coffee','cross','home','cat','man'].entries()){
+    const look=lookOf(names[i])
+    const a=new T.Group(),b=new T.Group();resident(a,{kind,who:'Mari',look})
+    const steps=residentSteps(new T.Group(),kind,look);let q,n=0;do{begin();q=steps.next();n++}while(!q.done)
+    assert.equal(q.value.name,'');resident(b,{kind,who:'Mari',look},q.value)
     assert.equal(b.children.length,1);assert.deepEqual(shape(b),shape(a),kind)
   }
 })
@@ -59,28 +61,31 @@ test('a puller of a trolley comes whole and is known to the crowd once he is the
   assert.equal(outside.children.length,0)
 })
 
-test('residents who need help and those who ask for a favour come one after another, whole, with little room in each picture',async()=>{
+test('residents who need help and those who ask for a favour are made one after another, whole, and never turn up beside a player who waits',async()=>{
   await import('../public/care.js');await import('../public/favours.js');game.runSetup()
-  Object.assign(p,{x:0,z:0});clock+=600e3
   net.onPeople?.({list:[]})
-  const care=game.testObject().care,favours=game.testObject().favours,seen=new Set()
-  for(let k=0;k<1500;k++){
-    picture()
-    if(k%50===0)await new Promise(go=>setTimeout(go,1)) // favours-play.js is on its way
-    for(const c of care.list){seen.add(c.k)}
-    for(const c of favours.cast.values())if(c){
-      seen.add(c.k);assert.equal(c.fig.parent,outside);assert.ok(c.fig.body.userData.joints)
-      if(c.auto)assert.equal(c.auto.parent,outside)
-    }
+  const care=game.testObject().care,favours=game.testObject().favours,all=()=>[...care.list,...[...favours.cast.values()].filter(Boolean).map(c=>({k:c.k,who:c.who,x:c.at.x,z:c.at.z,c}))]
+  const there=(q,t=clock)=>keysNear('c',q.x,q.z,1,t)[0],run=async n=>{for(let k=0;k<n;k++){picture();if(k%50===0)await new Promise(go=>setTimeout(go,1))}} // favours-play.js is on its way
+  // From place to place: at most one person is in sight, whole and in the scene, the one the rules put there.
+  let helped=0,asked=0;const street=places.filter(q=>['park','flats','gardens','site'].includes(q.theme)).slice(0,14),build=q=>{for(const i of [-1,0,1])for(const j of [-1,0,1]){const a=Math.round(q.x/300)+i,b=Math.round(q.z/300)+j;tiles.set(a+','+b,tile(a*300,b*300))}}
+  for(const q of street){
+    build(q);while(!there(q)||there(q,clock+120e3)!==there(q))clock+=60e3
+    Object.assign(p,{x:q.x+5,z:q.z});await run(500)
+    const l=all();assert.ok(l.length<=1);if(!l.length)continue
+    assert.equal(l[0].k,there(q));care.list.length?helped++:asked++
+    const c=l[0].c;if(c){assert.equal(c.fig.parent,outside);assert.ok(c.fig.body.userData.joints);if(c.auto)assert.equal(c.auto.parent,outside)}
+    assert.ok(Math.hypot(l[0].x-q.x,l[0].z-q.z)<=44)
   }
-  // Everybody the rules put there is there, each once, and none in both lists.
-  const {favourOf}=await import('../public/favours.js')
-  let wanted=0
-  for(const k of seen)assert.ok(!(care.list.some(c=>c.k===k)&&favours.cast.get(k)),k)
-  assert.ok(care.list.length>=1,'care '+care.list.length);assert.ok([...favours.cast.values()].filter(Boolean).length>=1,'favours')
-  for(const [k,c] of favours.cast)if(favours.found.get(k)){wanted++;if(wanted<=6)assert.ok(c,k+' stands there')}
+  assert.ok(helped>=1&&asked>=2,helped+' '+asked)
+  // B2258: a whole day of the city beside a place. Whoever was there goes; two others come and nobody is shown.
+  const q=street.at(-1),first=all()[0]?.k,seen=new Set(),come=new Set()
+  for(let i=0;i<46;i++){clock+=60e3;const k=there(q);if(k&&k!==first)come.add(k);await run(40);for(const c of all())if(c.k!==first)seen.add(c.k)}
+  assert.ok(come.size>=1);assert.deepEqual([...seen],[]);
+  // Away and back: the next one is there.
+  while(!there(q)||there(q,clock+120e3)!==there(q))clock+=60e3
+  Object.assign(p,{x:q.x+900,z:q.z});await run(40);Object.assign(p,{x:q.x+5,z:q.z});await run(500);assert.deepEqual(all().map(c=>c.k),[there(q)])
   p.room='maja';for(let k=0;k<20;k++)picture()
-  assert.equal(care.list.length,0);assert.equal([...favours.cast.values()].filter(Boolean).length,0);assert.equal(outside.children.filter(o=>o.visible).length,0)
+  assert.equal(all().length,0);assert.equal(outside.children.filter(o=>o.visible).length,0)
 })
 
 test('a round of prompts in parts answers as the whole one; a new round begins from the first',()=>{

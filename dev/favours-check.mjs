@@ -1,7 +1,9 @@
 // B1795: plays the favours for passers-by (public/favours-rules.js) from the talk to the pay with real keys: W, Shift, A, D,
 // Space, E and the buttons of the talk; only the turning of the head is done for the mouse. Each needs a street where it
-// has room, so squares around --at are tried in turn. The server must run with DEBUG=1.
-//   node dev/favours-check.mjs --url http://127.0.0.1:8252 [--only phone,push] [--at 488,1300] [--shots dir] [--time 13:00] [--weather clear] [--phone] [--pad] [--two]
+// has room: the places of public/helper-places.js that may ask for it and where somebody is now, the nearest to --at first (B2258).
+// The server must run with DEBUG=1.
+//   node dev/favours-check.mjs --url http://127.0.0.1:8252 [--only phone,push] [--at 488,1300] [--shots dir] [--time 13:00] [--weather clear] [--phone] [--pad] [--two] [--real]
+// --real: nothing is chosen: whoever is there asks for what they want, and the server judges hour, weather and place as in the game.
 // --phone: a phone's screen, touch: E and the talk are tapped there, the walking stays on keys. --two: two players in one street.
 // --lost (B2140): the server's answer to „Võta telefon“ does not come; E (X) is pressed 20 times in 6 s and what the screen says is told.
 // --pad (B2138): a made-up Xbox controller instead: X, the D-pad and the left stick, no key at all. Prints a line for each.
@@ -9,7 +11,7 @@ import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 
-const {values:o}=parseArgs({options:{url:{type:'string'},only:{type:'string'},at:{type:'string',default:'488,1300'},shots:{type:'string'},time:{type:'string',default:'13:00'},weather:{type:'string',default:'clear'},season:{type:'string',default:'summer'},phone:{type:'boolean'},two:{type:'boolean'},lost:{type:'boolean'},pad:{type:'boolean'},size:{type:'string',default:'960x600'}}})
+const {values:o}=parseArgs({options:{url:{type:'string'},only:{type:'string'},at:{type:'string',default:'621,124'},shots:{type:'string'},time:{type:'string',default:'13:00'},weather:{type:'string',default:'clear'},season:{type:'string',default:'summer'},phone:{type:'boolean'},two:{type:'boolean'},lost:{type:'boolean'},real:{type:'boolean'},pad:{type:'boolean'},size:{type:'string',default:'960x600'}}})
 const [X,Z]=o.at.split(',').map(Number),sleep=ms=>new Promise(r=>setTimeout(r,ms)),errors=[]
 if(o.shots)mkdirSync(o.shots,{recursive:true})
 const {browser}=await launch()
@@ -19,14 +21,14 @@ async function join(name){
   const side=await open(wrap,o.url,{size:o.phone?[844,390]:o.size.split('x').map(Number),season:o.season,time:o.time,weather:o.weather,'no-freeze':true,hud:true},name);page=side.page
   // A 404 is a line nobody has recorded yet.
   page.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))errors.push(m.text().slice(0,300))});page.on('pageerror',e=>errors.push(String(e).slice(0,300)))
-  await page.evaluate(async()=>{
-    window.g=await import('./game.js');window.R=await import('./favours-rules.js');window.S=await import('./shared-people-rules.js')
+  await page.evaluate(async real=>{
+    window.g=await import('./game.js');window.R=await import('./favours-rules.js');window.S=await import('./shared-people-rules.js');window.H=await import('./helper-rules.js')
     setInterval(()=>{if(window.__cut?.active())window.__cut.stop('people');g.p.input=g.net.now();for(const e of document.querySelectorAll('body *'))if(e.children.length<4&&/^Esimene tööots/.test(e.textContent))e.parentElement.style.display='none'},300)
-    g.net.send({favour:{test:{free:true}}})
+    if(!real)g.net.send({favour:{test:{free:true}}})
     window.__pad={id:'Xbox 360 Controller (XInput STANDARD GAMEPAD)',index:0,connected:true,mapping:'standard',axes:[0,0,0,0],timestamp:0,buttons:Array.from({length:17},()=>({pressed:false,touched:false,value:0}))}
     // The head turns to where the check looks, as the mouse would.
     window.aim=null;const turn=()=>{const q=typeof aim==='function'?aim():aim;if(q&&!g.G.busyHands){const a=Math.atan2(g.p.x-q.x,g.p.z-q.z);let d=((a-g.p.a+Math.PI*3)%(Math.PI*2))-Math.PI;g.p.a+=d*.25}requestAnimationFrame(turn)};turn()
-  })
+  },!!o.real)
   if(o.pad)await page.evaluate(()=>{navigator.getGamepads=()=>[window.__pad,null,null,null]})
   return page
 }
@@ -158,46 +160,50 @@ const play={
 let base=0,ok=0
 const force=kind=>page.evaluate(kind=>{window.aim=null;test.favours.last='';g.net.send({favour:{test:{free:true,last:''}}});test.favours.force((k,o)=>{const seed=S.seedOf(k),q=R.planOf(kind,seed,o);return q&&{k,seed,...q}})},kind)
 const jump=async(x,z,wait=3500)=>{await page.evaluate(([x,z])=>debug.teleport(x,z),[x,z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing,null,{timeout:90000,polling:300});await sleep(wait)}
+// Where somebody is now for four minutes more, at a place that may ask for this; the nearest to --at first.
+const placesFor=kind=>page.evaluate(([kind,X,Z])=>S.keysNear('c',X,Z,12000,g.net.now()).map(k=>{const {cx,cz,n}=S.parse(k),q=H.placeAt(cx,cz);return {k,x:q.x,z:q.z,kinds:q.kinds,left:S.endOf('c',cx,cz,n)-g.net.now()}}).filter(q=>q.left>240e3&&(!kind||q.kinds.includes(kind))).sort((a,b)=>Math.hypot(a.x-X,a.z-Z)-Math.hypot(b.x-X,b.z-Z)),[kind,X,Z])
 const list=()=>page.evaluate(()=>test.favours.list.map(q=>({...q,spots:0})))
 const beside=async(c,side)=>{await page.evaluate(([k,s])=>{const q=test.favours.cast.get(k);debug.teleport(q.at.x-q.n.x*3+q.u.x*s,q.at.z-q.n.z*3+q.u.z*s);window.aim=()=>test.favours.cast.get(k)?.at},[c.k,side]);await page.waitForFunction(()=>!debug.landing&&!test.loading.active,null,{timeout:60000,polling:200});await sleep(1500)}
 const begin=async(c,kind)=>{base=(await state()).count;await go(`test.favours.cast.get('${c.k}')?.at`,2.1,{seconds:12});await label(/Räägi/);await E();await pick('Aitan');await until(s=>s.kind===kind,8,'begun')}
 if(o.two){
   // Two players in one street: the same people on both, one is told that the other helps, each does a favour of their own.
   const say=(good,text)=>{console.log((good?'ok   ':'BAD  ')+text);if(!good)errors.push(text)},a=page,b=await join('Jaan')
-  for(page of [a,b]){await force('phone');await jump(X,Z)}
-  await sleep(1500);page=a;const la=await list();page=b;const lb=await list(),both=la.filter(q=>lb.some(r=>r.k===q.k))
-  say(both.length>1&&both.every(q=>{const r=lb.find(r=>r.k===q.k);return r.kind===q.kind&&Math.hypot(r.x-q.x,r.z-q.z)<.05}),both.length+' givers, the same on both pages')
-  const [c,d]=both.filter(q=>q.asks&&!q.end);page=a;await beside(c,-1);page=b;await beside(c,1.4)
+  const some=async()=>{for(let i=0;i<40&&!(await list()).length;i++)await sleep(250);return list()}
+  // The first of these places where the street has room for it.
+  const find=async l=>{for(const q of l.splice(0,5)){await jump(q.x,q.z);const c=(await some())[0];if(c)return [q,c]}throw Error('nobody with it')}
+  for(page of [a,b])await force('phone')
+  page=a;const near=await placesFor('phone'),[P]=await find(near),la=await list();page=b;await jump(P.x,P.z);const lb=await some(),both=la.filter(q=>lb.some(r=>r.k===q.k))
+  say(la.length===1&&both.length===1&&both.every(q=>{const r=lb.find(r=>r.k===q.k);return r.who===q.who&&r.kind===q.kind&&Math.hypot(r.x-q.x,r.z-q.z)<.05}),both.map(q=>q.who).join()+', the same on both pages')
+  const [c]=both;page=a;await beside(c,-1);page=b;await beside(c,1.4)
   page=a;await begin(c,'phone');page=b;await sleep(700)
   say((await list()).find(q=>q.k===c.k).by>0,'the other sees that somebody helps');await go(`test.favours.cast.get('${c.k}')?.at`,2.1,{seconds:8});await label(/Räägi/);await E();await sleep(300)
   say(/ametis/.test(await page.evaluate(()=>document.body.innerText)),'and is told so');await picture('two-b');page=a;await picture('two-a')
-  page=b;await beside(d,0);await begin(d,'phone');page=a;say((await state()).kind==='phone','the first one goes on while the second begins their own')
-  base=0;await play.phone();await until(s=>s.count===1&&!s.kind,10,'the first is paid');page=b;say((await state()).kind==='phone'&&(await state()).count===0,'the second is not touched by that')
-  say((await list()).find(q=>q.k===c.k)?.end!==false,'and sees that the first one is done');await play.phone();await until(s=>s.count===1&&!s.kind,10,'the second is paid');say(true,'both paid')
+  page=b;const [,d]=await find(near);await beside(d,0);await begin(d,'phone');page=a;say((await state()).kind==='phone','the first one goes on while the second begins their own')
+  base=0;await play.phone();await until(s=>s.count===1&&!s.kind,10,'the first is paid');page=b;say((await state()).kind==='phone'&&(await state()).count===0,'the second is not touched by that');await play.phone();await until(s=>s.count===1&&!s.kind,10,'the second is paid');say(true,'both paid')
   console.log(errors.length?'WRONG: '+errors.join(' | '):'two players: all as it should be');await browser.close();process.exit(errors.length?1:0)
 }
-const names=(o.only||await page.evaluate(()=>R.names.join())).split(',')
+const names=o.real?['']:(o.only||await page.evaluate(()=>R.names.join())).split(',')
 const again=new Set();let turn=-1
-for(const kind of names){
+for(let kind of names){
   turn=names.indexOf(kind,turn+1)
   const t0=Date.now()
   try{
-    await force(kind)
-    let c=null
-    for(let i=0;i<14&&!c;i++){
-      const r=70*Math.sqrt(i),x=X+r*Math.cos(i*2.4),z=Z+r*Math.sin(i*2.4)
-      c=(await page.evaluate(()=>test.favours.list)).find(q=>q.kind===kind&&q.asks&&!q.end)
+    if(kind)await force(kind)
+    let c=null,near=await placesFor(kind)
+    // Between the morning's people and the evening's hardly anybody is about for some minutes (helper-rules.js shiftOf).
+    for(let i=0;i<30&&!near.length;i++){if(!i)console.log('waiting for somebody with '+(kind||'anything'));await sleep(10000);near=await placesFor(kind)}
+    for(const q of near.slice(0,8)){
+      await jump(q.x,q.z);c=(await list()).find(q=>(!kind||q.kind===kind)&&q.asks&&!q.end)
       if(c)break
-      await page.evaluate(([x,z])=>debug.teleport(x,z),[x,z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing,null,{timeout:90000,polling:300});await sleep(3500)
-      c=(await page.evaluate(()=>test.favours.list)).filter(q=>q.kind===kind&&q.asks&&!q.end)[0]
     }
-    if(!c)throw Error('nobody with it near')
-    // Three metres off, on the side of the street; from there on foot.
-    await page.evaluate(c=>{const q=test.favours.cast.get(c.k);debug.teleport(q.at.x-q.n.x*3.4-q.u.x*1.2,q.at.z-q.n.z*3.4-q.u.z*1.2)},c);await page.waitForFunction(()=>!debug.landing&&!test.loading.active,null,{timeout:60000,polling:200})
+    if(!c)throw Error('nobody with it at '+near.length+' places')
+    kind||=c.kind
+    // Three metres off, on the side of the street (by a car to push on its other side, where they stand); from there on foot.
+    await page.evaluate(c=>{const q=test.favours.cast.get(c.k);const n=q.auto?0:-3.4,u=q.auto?-4:-1.2;debug.teleport(q.at.x+q.n.x*n+q.u.x*u,q.at.z+q.n.z*n+q.u.z*u)},c);await page.waitForFunction(()=>!debug.landing&&!test.loading.active,null,{timeout:60000,polling:200})
     await page.evaluate(k=>{window.aim=()=>test.favours.cast.get(k)?.at},c.k);await sleep(1800);await picture(kind+'-asks')
     await go(`test.favours.cast.get('${c.k}')?.at`,2.1,{seconds:12})
     base=(await state()).count;await label(/Räägi/);await E();await sleep(400);await picture(kind+'-talk')
-    // Their five minutes may be over just then: the next one, then.
+    // Their time may be over just then: the next one, then.
     if(!(await state()).modal&&!again.has(kind)){again.add(kind);names.splice(turn+1,0,kind);console.log('     '+c.who+' has just left');continue}
     await pick('Aitan')
     await until(s=>s.kind===kind,8,'begun')

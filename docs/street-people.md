@@ -16,8 +16,8 @@ A shot, a blow, a vehicle or a blast then puts them on the ground, they get up a
 | Passers-by, officers | their own system | yes / – | |
 | Schoolchildren, the child on the sledge, children at street events, Geiro | never (minors) | yes | |
 | Motorcade guards | yes, stay down, shoot back | yes | both down is a won fight |
-| Helmi, Malle, Härra Arvo, Ema Kertu | yes | yes | the help pauses, ask again |
-| Those who ask for a favour (B1795: Mirjam, Taavet, Õie, Riho, Kaspar, Ilze, Meeli, Uno, Albert, Linda, Sulev, Aime) and the builder, the queue, the seller and the three by the gate | yes | yes | the favour ends without a cost, others may ask later |
+| Those who need help at a place (B2258: to cross a road, the way home, bags, a cat) | yes | yes | the help pauses, ask again |
+| Those who ask for a favour (B1795) and the builder, the queue, the seller and the three by the gate | yes | yes | the favour ends without a cost, others may ask later |
 | The old anglers Tiigi-Jaan, Kai-Kustas and Emajõe Eevald (B1943) | yes | their own word on what bites now, in `fish-rules.js` | no advice until they are up |
 | Kaarel, Andrus, Liis and the band | yes | yes | a match of viis miinust ends |
 | Jasper, Kapajev, Kadri, Treener Välk, Vana Villem, smugglers, Enn, mayors, ticket clerk, cashier | yes | yes | no trade; Kapajev's work stops |
@@ -43,4 +43,13 @@ A shot, a blow, a vehicle or a blast then puts them on the ground, they get up a
 * `hit:hitBy(key,actor)` in the options of `folk()` tells a fall to the others, and `lay(key,actor)` each frame puts them down on this page after somebody else's hit.
 * `report(key,at,[what,…])` tells anything else. What a kind may tell, and how many numbers go with it, is in `kinds` of `public/shared-people-rules.js`; the server refuses the rest.
 
-Two modules share the squares of the kind `c`: `care.js` and `favours.js` (B1795). `favourOf(key)` says which of them the person of a square belongs to; `helps` in `public/street-room.js` keeps a player to one helping at a time. To add a favour: its entry in `kinds` and `plans` of `public/favours-rules.js` (who, when, the steps the server checks, the pay), its things in `scenes` and its play in `plays` of `public/favours-play.js`, its clothes in `public/care-art.js`, and a way to play it in `dev/favours-check.mjs`.
+## Those who ask for help
+
+They stand at fixed places (B2258), never by a stop, a platform or a station and never two in sight of each other:
+
+* `public/helper-places.js`: the places, each with what is there and what may be asked for. Made by `tools/place-helpers.mjs`, which tells at its top how to make them anew; do not write it by hand.
+* `public/helper-rules.js`: the distances, which troubles go with which kind of place, when somebody comes and goes (`shiftOf`: one in the morning and one in the evening of the city's clock, for eight of its hours) and who it is (`personAt`).
+* `public/helper-folk.js`: the names with their genitive and partitive, the clothes, and for each trouble a woman's and a man's way of telling it. Every line belongs to one voice; the lists for the recordings are made from here.
+* In `public/shared-people.js` the kind `c` is a place, not a square. A page shows somebody new only when the player comes to the place, or when it is far behind their back: nobody turns up beside a player who waits.
+
+Two modules draw them: `care.js` and `favours.js` (B1795). `troublesAt` gives the troubles of a place in the order of the day, and the first that fits the hour and the weather is asked for; `helps` in `public/street-room.js` keeps a player to one helping at a time. To add a favour: its entry in `kinds` and `plans` of `public/favours-rules.js` (when, the steps the server checks, the pay), its ways of asking in `helper-folk.js`, the themes it fits in `helper-rules.js` and the places in `helper-places.js`, its things in `scenes` and its play in `plays` of `public/favours-play.js`, its clothes in `public/care-art.js`, and a way to play it in `dev/favours-check.mjs`. `node dev/helpers-check.mjs --url …` waits ten minutes at stations and stops and sees that nobody comes.
