@@ -271,6 +271,10 @@ export const rows=[
    drive:{speed:39.4,mass:950,power:46,pull:.55,drive:'rear',grip:.72,gears:4},
    hull:{size:[1.67,4.36],high:1.44},wheels:[.67,-1.212,1.212,.58],top:[.94,-.79,-.43,1.09,1.44],lamps:{front:[.655,.705,-1.777],rear:[.51,.695,2.15]},door:{half:.79,hinge:-.676,length:.916,sill:.364,waist:.955,top:1.35,inset:.16},
    voice:['i4'],lives:['flats','small','country'],many:2,paints:[0xf1f1ec,0x7a1f22,0xb8ab8c,0x8fb4cf,0x2f4a3c]},
+  {type:'Moskiito',make:'Moskiito 2140',body:'saloon',price:800,line:'Piniseb, aga lendab.',
+   drive:{speed:39.4,mass:1080,power:55,pull:.57,drive:'rear',grip:.73,gears:4},
+   hull:{size:[1.61,4.48],high:1.48},wheels:[.64,-1.2,1.2,.59],top:[1.02,-.68,-.36,1.06,1.37],lamps:{front:[.575,.704,-1.87],rear:[.48,.8,2.2]},door:{half:.757,hinge:-.585,length:.857,sill:.4,waist:1.035,top:1.38,inset:.16},
+   voice:['i4'],lives:['small','country'],many:1,rare:true,paints:[0xb8ab8c,0xc8571f,0xf1f1ec,0x8fb4cf,0x2f4a3c]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
