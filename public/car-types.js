@@ -266,6 +266,7 @@ export const rows=[
   {type:'Turist',make:'Rahvavagun Turist',body:'suv',price:3000,line:'Kõik lapsed, kogu pagas, üks tuju.',
    drive:{speed:55.6,mass:1561,power:103,pull:1.01,drive:'front',grip:1.05},
    hull:{size:[1.85,4.45],high:1.652},wheels:[.762,-1.339,1.339,.63],top:[1.07,-1.29,-.12,1.85,2.12],lamps:{front:[.62,.72,-2.11]},door:{hinge:-.86,length:1.06},
+   seats:{seats:[[.42,-.05],[-.45,.72],[.45,.72],[0,.72],[-.36,1.45],[.36,1.45]]}, // B2188: seven with the driver: three in the middle, two behind
    voice:['diesel'],lives:['suburb','flats','small'],many:3,paints:[0xc3c9cf,0x1f2f52,0x16181c,0x4a4f57,0xb3262b]},
   {type:'Kopikas',make:'Higuli Kopikas',body:'saloon',price:1400,line:'Maksab rohkem kui kopika.',
    drive:{speed:39.4,mass:950,power:46,pull:.55,drive:'rear',grip:.72,gears:4},

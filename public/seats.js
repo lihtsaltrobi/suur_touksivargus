@@ -9,7 +9,7 @@ import {fromHull} from './own-place-rules.js'
 // +z is towards the back, and the driver sits front left. The front passenger
 // comes first, then the rear seats. y and scale fit the seated body under the
 // roof; side and back say how far beside or behind the vehicle a passenger steps out.
-// Cars, SUVs, estates and vans seat four with the driver, the sports car,
+// Cars, SUVs, estates and vans seat four with the driver, the people carrier Turist seven (B2188), the sports car,
 // the motorbike and the scooter two.
 // The scooter's pillion stands on the deck behind the rider; everyone else sits.
 export const layouts={
@@ -48,7 +48,7 @@ export const capacity=type=>typeof type==='string'&&Object.hasOwn(layouts,type)?
 // names one of one's own; without it the Kiil K-2.
 export const vehicleOf=q=>q?.ride||(q?.boat&&Object.hasOwn(layouts,q.boat)?q.boat:q?.heli&&!q.heli.k?layouts[q.heli.t]?.craft?q.heli.t:'kiil':'')||''
 export const craftOf=type=>typeof type==='string'&&Object.hasOwn(layouts,type)&&layouts[type].craft||''
-export const mostSeats=5
+export const mostSeats=6
 // Nobody boards a vehicle that moves faster than a walk, in metres per second.
 export const walkPace=2.5
 const reach=type=>layouts[type].back<2?2.55:Math.max(3,layouts[type].back+.2)

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {layouts,capacity,seatOf,crew,together,choose,offer,riding,seatPose,exits,sit,passengers,walkPace} from '../public/seats.js'
+import {layouts,capacity,seatOf,crew,together,choose,offer,riding,seatPose,exits,sit,passengers,walkPace,mostSeats} from '../public/seats.js'
 import {vehicles} from '../public/motion.js'
 
 const near=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<1e-9)
@@ -17,9 +17,17 @@ test('cars, SUVs, estates and vans seat three passengers, the sports car, motorb
   }
 })
 
+test('B2188: the people carrier seats seven with the driver, in three rows; the other cars as they did',()=>{
+  assert.equal(capacity('Turist'),6);assert.equal(mostSeats,6);assert.ok(seatOf({seat:{with:4,at:6}}))
+  assert.equal(new Set(layouts.Turist.seats.map(s=>Math.round(s[1]*2))).size,3)
+  for(const type in layouts)if(!layouts[type].craft&&type!=='Turist')assert.ok(capacity(type)<=4,type)
+  const full=[1,2,3,4,5].map(at=>({id:at+1,seat:{with:1,at}}));assert.equal(choose(full,9,1,'Turist'),6)
+  assert.equal(choose([...full,{id:8,seat:{with:1,at:6}}],9,1,'Turist'),0)
+})
+
 test('a seat field is read only when it names a driver and a seat number',()=>{
   assert.deepEqual(seatOf({seat:{with:4,at:2,type:'Car'}}),{with:4,at:2})
-  for(const seat of [undefined,null,{with:'4',at:1},{with:4,at:0},{with:4,at:6},{with:0,at:1},[4,1],'4:1'])assert.equal(seatOf({seat}),null)
+  for(const seat of [undefined,null,{with:'4',at:1},{with:4,at:0},{with:4,at:7},{with:0,at:1},[4,1],'4:1'])assert.equal(seatOf({seat}),null)
   assert.equal(seatOf(undefined),null)
 })
 
