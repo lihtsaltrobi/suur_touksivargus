@@ -44,5 +44,5 @@ export function* standingAtms(t){
     t.keep.push([q.x,q.z,1.2],[q.x+1.6*Math.sin(q.a),q.z+1.6*Math.cos(q.a),1.6])
   }
   const x=list.reduce((n,q)=>n+q.x/list.length,0),z=list.reduce((n,q)=>n+q.z/list.length,0)
-  t.cash={list,x,z,r:Math.max(...list.map(q=>Math.hypot(q.x-x,q.z-z))),...cashMachines(t.g,list)}
+  t.cash={list,x,z,r:Math.max(...list.map(q=>Math.hypot(q.x-x,q.z-z))),...yield* cashMachines(t.g,list)}
 }

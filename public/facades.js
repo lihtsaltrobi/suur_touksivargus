@@ -28,7 +28,8 @@ export function* wallLook(){
   const c=paper(512,STRIPS*128),light=maskFor(c),painted=[c,light] // B1224: where the glass is
   if(late())yield
   yield* paintStreet(c,light)
-  return material??=stands(relieved(worn(varied(wetted(grimy(streetAtlas(painted)),'building'),'building'),'wall',STRIPS),FACADE,STRIPS),'wall') // B1229: joints and boards in relief
+  const own=streetAtlas(painted);if(late())yield
+  return material??=stands(relieved(worn(varied(wetted(grimy(own),'building'),'building'),'wall',STRIPS),FACADE,STRIPS),'wall') // B1229: joints and boards in relief
 }
 function streetAtlas([c,light]){
   const map=new T.CanvasTexture(c),glow=light.texture();map.wrapS=T.RepeatWrapping

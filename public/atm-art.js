@@ -4,6 +4,7 @@
 // bake), the header, the screen and the name at the back one more of the sign atlas (B1706), which is as bright at
 // night as by day, so no light is needed.
 import {T,group,bake,bakedGeometry,painted,sign,batch} from './art.js'
+import {late} from './build-steps.js'
 import {spot,quadOf,materialOf,hold} from './sign-atlas.js'
 
 const steel=0xa9b3bd,dark=0x1b222b,metal=0xd5dbe0,W=1.02,CHEEK=.07
@@ -119,7 +120,7 @@ export function joined(list,o,far){
 }
 // Puts them into the tile's group g: {near, far}, two meshes of which one shows. The names and screens are signs like the
 // rest of the street's, so batch() lays them in the tile's own mesh of signs.
-export function cashMachines(g,list){
+export function* cashMachines(g,list){
   const o={x:0,y:0,z:0}
   for(const q of list){o.x+=q.x/list.length;o.y+=q.y/list.length;o.z+=q.z/list.length}
   const mesh=far=>{
@@ -128,11 +129,14 @@ export function cashMachines(g,list){
     m.receiveShadow=true;m.castShadow=!far;m.visible=far;g.add(m);return m
   }
   for(const q of list){
+    if(late())yield
     const s=group(g,q.x,q.y,q.z,q.a)
     // Further out than at a branch: 200 km from the middle of the map a place rounds to 1.5 cm.
     sign(s,q.b.name,0,1.785,.385,W*.96,.26,q.b.color)
     if(q.free)sign(s,q.b.name,0,1.6,-.405,W*.96,.26,q.b.color).rotation.y=Math.PI
     screen(slope(s,cabinet[4],cabinet[5]),0,.01,.03,.54,.4)
   }
-  return {near:mesh(false),far:mesh(true)}
+  if(late())yield
+  const near=mesh(false);if(late())yield
+  return {near,far:mesh(true)}
 }

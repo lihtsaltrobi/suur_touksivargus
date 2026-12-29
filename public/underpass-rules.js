@@ -132,6 +132,7 @@ export function* surveying(houses,ways){
     if(!(total>.5))continue
     const of=[]
     for(const i of near){if(late())yield;const b=houses[i],list=within(line,at,b,walls,i);if(list.length)of.push({b,list})}
+    if(late())yield
     // Sorted and joined over the seams between houses that stand together.
     const all=of.flatMap(({b,list})=>list.map(([s0,s1])=>({b,s0,s1}))).sort((p,q)=>p.s0-q.s0),joined=[]
     for(const q of all){
@@ -152,6 +153,7 @@ export function* surveying(houses,ways){
       }
     }
   }
+  if(late())yield
   // A street that ends just past the wall, or carries on as another one there, comes out as well.
   const touching=new Map()
   for(const r of runs)for(const e of ['a','b'])if(r[e]){if(!touching.has(r[e]))touching.set(r[e],[]);touching.get(r[e]).push(r)}
@@ -216,16 +218,22 @@ export function* planning(houses,ways){
     if(!r.inner[0]&&r.s0<long)g[0]=grow(g[0],g[1],long-r.s0)
     if(!r.inner[1]&&at.at(-1)-r.s1<long)g[g.length-1]=grow(g.at(-1),g.at(-2),long-(at.at(-1)-r.s1))
     const gap={line:g,half,high,width:r.way.width}
-    for(const b of [...r.houses,...beside(houses,r)])if(clearance(b,known)){if(!over.has(b.line))over.set(b.line,[]);over.get(b.line).push(gap)}
+    for(const b of [...r.houses,...yield* beside(houses,r)])if(clearance(b,known)){if(!over.has(b.line))over.set(b.line,[]);over.get(b.line).push(gap)}
   }
   for(const l of out)over.delete(l)
   return {over,out,ends}
 }
 // The houses the street's middle misses but its edge runs through, between the walls it is raised in.
-function beside(houses,r){
+function* beside(houses,r){
   const at=lengths(r.line),n=Math.max(2,Math.ceil(at.at(-1))),reach=r.way.width/2-.2,points=[]
   for(let k=0;k<=n;k++){const [x,z,dx,dz]=pointAt(r.line,at,at.at(-1)*k/n);points.push([x-dz*reach,z+dx*reach],[x+dz*reach,z-dx*reach])}
-  return houses.filter(b=>b.h>0&&!r.houses.includes(b)&&b.line.length>=4&&around(b,[{line:r.line,width:r.way.width}]).length&&points.some(q=>solid(b,...q)))
+  const out=[],ways=[{line:r.line,width:r.way.width}]
+  for(const b of houses){
+    if(!(b.h>0)||r.houses.includes(b)||b.line.length<4)continue
+    if(late())yield
+    if(around(b,ways).length&&points.some(q=>solid(b,...q)))out.push(b)
+  }
+  return out
 }
 // How far a point lies from a line, as shapes.js distance() (which needs three.js).
 export function off(line,x,z){

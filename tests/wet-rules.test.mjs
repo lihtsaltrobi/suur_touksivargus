@@ -123,7 +123,7 @@ test('B1244 the shader patch chains the material\'s own and keeps its program ke
 test('B1244 the shared street, wall and roof materials are wetted, no new ones',()=>{
   const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   assert.match(src('road-mesh.js'),/roadPaint=wetted\(snowy\(/)
-  assert.match(src('facades.js'),/wetted\(grimy\(streetAtlas\(painted\)\),'building'\)/)
+  assert.match(src('facades.js'),/wetted\(grimy\(own\),'building'\)/)
   assert.match(src('facade-kits.js'),/wetted\(grimy\(m\),'building'\)/)
   assert.equal((src('oldtown.js').match(/wetted\(/g)||[]).length,3)
   assert.equal((src('townhouse.js').match(/wetted\(/g)||[]).length,2)

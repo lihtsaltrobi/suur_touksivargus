@@ -431,11 +431,13 @@ export function* baking(parts){
   for(let i=0;i<list.length;i++){if(late())yield;lay(list[i])}
   if(parts.length<2)cabinCorners(coords,colors,panes) // B1245
   if(late())yield
-  const geo=new T.BufferGeometry(),at=new Float32Array(coords.subarray(0,n)),tints=new Float32Array(colors.subarray(0,n))
+  const geo=new T.BufferGeometry(),at=new Float32Array(coords.subarray(0,n));if(late())yield
+  const tints=new Float32Array(colors.subarray(0,n))
   spare.push(coords,colors);if(spare.length>6)spare.splice(0,2)
   if(late())yield
   geo.setAttribute('position',new T.BufferAttribute(at,3))
-  geo.setAttribute('color',new T.BufferAttribute(tints,3));geo.setAttribute('normal',new T.BufferAttribute(flat(at),3))
+  const out=flat(at);if(late())yield
+  geo.setAttribute('color',new T.BufferAttribute(tints,3));geo.setAttribute('normal',new T.BufferAttribute(out,3))
   if(lamps)geo.userData.lamps=true
   if(pieces.length)geo.userData.pieces=pieces.map(({group,...piece})=>piece)
   if(parts.length>1){

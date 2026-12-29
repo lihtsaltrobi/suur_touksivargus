@@ -76,6 +76,7 @@ function* shaping(type,far){
   const own=blender[type]
   // B1537: near by the body is round at the corners (prims-art.js form), from afar a box with cut ones will do.
   if(own)addParts(o,own,far?'lod2_':'lod1_',paint,glass);else bodies[type](o,far?-8:-12)
+  if(late())yield
   if(far){
     // From afar one six-sided tyre through each axle with a flat rim on both ends (B1537: no longer a dark box), and
     // the lamps as flat panes, so they light up at night too.
@@ -112,8 +113,11 @@ function* shaping(type,far){
     }
   }
   // B1537: windows and lamps (car-shine.js); the paint is found by its stand-in colour below.
+  if(late())yield
   lenses(o)
+  if(late())yield
   const geo=yield* baking([o]),c=geo.attributes.color
+  if(late())yield
   for(let i=0;i<c.count;i++)if(c.getX(i)===Math.fround(code[0])&&c.getY(i)===Math.fround(code[1]))c.setX(i,-1)
   return geo
 }
