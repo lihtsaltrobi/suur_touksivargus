@@ -380,6 +380,10 @@ export const rows=[
    drive:{speed:67.8,mass:1470,power:195,pull:.86,drive:'all',grip:1.04},
    hull:{size:[1.8,4.47],high:1.435},wheels:[.765,-1.263,1.263,.63],top:[.95,-.84,-.03,1.06,1.6,{x:.67,from:1.87,to:2.2,floor:1.29}],lamps:{front:[.6,.685,-2.07],rear:[.67,.79,2.18]},door:{half:.845,hinge:-.76,length:1.02,sill:.3,waist:.93,top:1.31,inset:.26},
    voice:['i4'],lives:['suburb','flats','small'],many:1,rare:true,paints:[0x1f5fd6,0xc3c9cf,0x16181c,0xf1f1ec]},
+  {type:'Kuus',make:'Mastaap Kuus',body:'saloon',price:7000,line:'Punane on ainuõige toon.',
+   drive:{speed:58.6,mass:1420,power:110,pull:.97,drive:'front',grip:1.03},
+   hull:{size:[1.9,4.93],high:1.44},wheels:[.81,-1.415,1.415,.68],top:[.96,-.96,-.02,1.13,1.87],lamps:{front:[.62,.7,-2.22],rear:[.66,.84,2.43]},door:{half:.892,hinge:-.86,length:1.06,sill:.29,waist:.95,top:1.32,inset:.3},
+   voice:['diesel'],lives:['suburb','flats','small'],many:3,paints:[0x7a1f22,0x16181c,0xf1f1ec,0x4a4f57,0xc3c9cf]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
