@@ -291,6 +291,10 @@ export const rows=[
    drive:{speed:36.7,mass:1150,power:57,pull:.37,drive:'all',grip:.8,gears:4},
    hull:{size:[1.74,3.84],high:1.64},wheels:[.705,-1.1,1.1,.69],top:[1.05,-.77,-.4,1.56,1.8],lamps:{front:[.608,.75,-1.73],rear:[.56,.79,1.85]},door:{half:.808,hinge:-.655,length:1.055,sill:.47,waist:1.045,top:1.49,inset:.17},
    voice:['i4'],lives:['small','country'],many:2,paints:[0xf1f1ec,0x7a1f22,0x2f4a3c,0xb8ab8c,0x1f2f52]},
+  {type:'Peitel',make:'Higuli Peitel',body:'hatch',price:950,line:'Terav nurk igas ilmas.',
+   drive:{speed:43.1,mass:945,power:51,pull:.79,drive:'front',grip:.78},
+   hull:{size:[1.71,4.07],high:1.402},wheels:[.69,-1.23,1.23,.56],top:[.93,-.9,-.17,1.13,1.75],lamps:{front:[.54,.658,-1.93],rear:[.39,.69,1.91]},door:{half:.802,hinge:-.8,length:1.075,sill:.33,waist:.895,top:1.31,inset:.2},
+   voice:['i4'],lives:['flats','small','country'],many:1,paints:[0x7a1f22,0xf1f1ec,0x1f2f52,0x2f4a3c,0xc3c9cf]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
