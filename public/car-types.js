@@ -339,6 +339,10 @@ export const rows=[
    drive:{speed:69.4,mass:1920,power:190,pull:.96,drive:'rear',grip:1.07},
    hull:{size:[1.96,5.18],high:1.496},wheels:[.815,-1.518,1.518,.7],lamps:{front:[.561,.677,-2.45],rear:[.775,.8,2.57]},door:{hinge:-.93,length:1.26},
    voice:['i6'],lives:['centre','rich'],many:1,paints:[0x16181c,0x4a4f57,0xc3c9cf,0x1f2f52,0xf1f1ec]},
+  {type:'Relaks',make:'Luksus Relaks',body:'suv',price:10000,line:'Vaikus on lisavarustus, mis töötab.',
+   drive:{speed:55.6,mass:2155,power:220,pull:.66,drive:'all',grip:1.02},
+   hull:{size:[1.95,4.83],high:1.685},wheels:[.807,-1.37,1.37,.74],door:{hinge:-.89,length:1.2},
+   voice:['i6'],lives:['centre','suburb','rich'],many:2,paints:[0xf1f1ec,0x16181c,0xc3c9cf,0xb8ab8c,0x4a4f57]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
