@@ -14,9 +14,10 @@ export function support(t,[x,z,u,v,width,,id],under){
   if(!Number.isFinite(top)||!Number.isFinite(base)||top-base<3)return
   if(!under.has(g))under.set(g,roadsUnder(t,g,{rails:!rail,measured:!rail}))
   if(blocks(under.get(g),x,z,dx,dz,width+.1,half+.08,top))return
-  return (s,y,d,out,i)=>{
+  // solid: the same as a solid thing, for who walks or drives into it (props-rules.js pier()).
+  return Object.assign((s,y,d,out,i)=>{
     out[i]=x+dx*s-dz*d
     out[i+1]=base+(top-.32-base)*y/5
     out[i+2]=z+dz*s+dx*d
-  }
+  },{solid:[x,z,dx,dz,width,half*2,top-.32,base]})
 }

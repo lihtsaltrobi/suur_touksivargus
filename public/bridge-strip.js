@@ -7,7 +7,7 @@ import {grimy} from './grime.js'
 import {THINGS} from './grime-rules.js'
 import {seedOf} from './material-variety-rules.js'
 import {railed} from './deck-ribbon.js'
-import {railing} from './props-rules.js'
+import {railing,pier} from './props-rules.js'
 
 export const TONES={concrete:0x9c9a92,edge:0x8b8982,soffit:0x86847d,pier:0x918f87,slope:0x8f8c80,steel:0x6f7378,wood:0x8a6a48,plank:0x9b7b55,yellow:0xf2b01e,dark:0x24302c,white:0xd3d5d5}
 const tone=Object.fromEntries(Object.entries(TONES).map(([k,c])=>[k,new T.Color(c).toArray()]))
@@ -38,8 +38,9 @@ export function strips(t,ground){
   // A face along the piece from station a to b between two lines of the section: [offset, height] at each.
   const face=(a,b,[o0,y0],[o1,y1],[p0,h0],[p1,h1],na,nb,tint,shade)=>quad(at(a,o0,y0),at(b,p0,h0),at(b,p1,h1),at(a,o1,y1),na,nb,tint,shade)
   // An upright box w across, h high and d along (ux,uz), its foot at y.
-  function box(x,y,z,ux,uz,w,h,d,tint,{top=true,flare=1,standing=false}={}){
+  function box(x,y,z,ux,uz,w,h,d,tint,{top=true,flare=1,standing=false,stops=false}={}){
     if(standing)low=y
+    if(stops)rails.push(...pier(x,z,ux,uz,w,d,y+h,y)) // B2275
     const p=(i,j,k)=>{const f=j?flare:1;return [x+uz*i*w*f/2+ux*k*d/2,y+j*h,z-ux*i*w*f/2+uz*k*d/2]}
     for(const i of [-1,1])quad(p(i,0,-1),p(i,0,1),p(i,1,1),p(i,1,-1),[uz*i,0,-ux*i],[uz*i,0,-ux*i],tint)
     for(const k of [-1,1])quad(p(-1,0,k),p(1,0,k),p(1,1,k),p(-1,1,k),[ux*k,0,uz*k],[ux*k,0,uz*k],tint)
@@ -97,6 +98,11 @@ export function strips(t,ground){
       const a=at(p,o[0],y0),b=at(p,-o[1],y0),c=foot(1,-1),d=foot(0,1),rise=Math.max(.1,y0-(c[1]+d[1])/2),l=Math.hypot(rise,long),m=[p.ux*dir*rise/l,long/l,p.uz*dir*rise/l]
       quad(a,b,c,d,m,m,'slope')
       for(const [top,end,s] of [[a,d,1],[b,c,-1]]){const g=[top[0],Math.min(top[1],ground(top[0],top[2])-.3),top[2]],v=[p.nx*s/n,0,p.nz*s/n];quad(top,end,[end[0],end[1]-.3,end[2]],g,v,v,'slope',.92)}
+    },
+    // B2275: where the filled ramp ends under the deck: its face, and the slope before it up to about a knee's height, stop who comes.
+    end(p,dir,long,depth){
+      const deep=long*.75+.6,o=[p.sides[0].e-RIM,p.sides[1].e-RIM],f=dir*(deep/2-.6),s=(o[0]-o[1])/2,x=p.x+p.ux*f+p.nx*s,z=p.z+p.uz*f+p.nz*s
+      rails.push(...pier(x,z,p.ux,p.uz,o[0]+o[1],deep,p.y-TOP-depth,ground(x,z)-1))
     },
     // The railings from a to b. kind: parapet (concrete with a steel rail on posts), steel, dark (steel painted dark),
     // or wood (a footbridge). fitted: the sides the city model draws instead, or true for both; they stop people all the same.

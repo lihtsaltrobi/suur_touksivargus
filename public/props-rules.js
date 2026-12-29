@@ -8,6 +8,12 @@ export const slab=(x,z,w,d,h,a=0)=>({x,z,w,d,h,a,c:Math.cos(a),s:Math.sin(a),pro
 // t.railings and not with its solids, which push trees, walkers and cars away from beside and under the bridge.
 // rail: a vehicle that stands across it gets off it (physics.js astride()).
 export const railing=(x0,z0,x1,z1,w,h,base)=>({...slab((x0+x1)/2,(z0+z1)/2,w,Math.hypot(x1-x0,z1-z0),h,Math.atan2(x1-x0,z1-z0)),base,rail:true})
+// B2275: a bridge's pier at x,z, w wide across the heading (ux,uz) and d long along it, from base up to h under the deck: kept with
+// the railings, for the same reason. In pieces, since near() goes by the middle of each.
+export function pier(x,z,ux,uz,w,d,h,base){
+  const n=Math.ceil(w/4),at=k=>[x+uz*w*(k/n-.5),z-ux*w*(k/n-.5)]
+  return Array.from({length:n},(_,k)=>railing(...at(k),...at(k+1),d,h,base))
+}
 // A point in a group's local frame (three.js rotation.y=a) in world coordinates.
 export const toWorld=(x,z,a,u,v)=>({x:x+u*Math.cos(a)+v*Math.sin(a),z:z-u*Math.sin(a)+v*Math.cos(a)})
 const keyOf=(i,j)=>i*1048576+j // B1730: a number, near() asks for some each frame

@@ -48,6 +48,7 @@ export function* roadDecks(t,fitted){
         let long=0
         if(high>1)while(long<high*1.4&&!blocks(roads,at.x+at.ux*dir*(long+.5),at.z+at.uz*dir*(long+.5),at.ux,at.uz,wide,.5,at.y))long+=.5
         if(long>=1)mesh.slope(at,dir,long,q.slab)
+        if(high>.6)mesh.end(at,dir,long>=1?long:0,q.slab)
       }
       // A pier every so often under the middle, off the roads below (piers.js), its head as wide as the beam wants.
       if(p.pier&&!fitted?.has(p.a0.sides)){
@@ -55,7 +56,7 @@ export function* roadDecks(t,fitted){
         for(const o of wide>18?[-wide*.28,0,wide*.28]:[0]){
           const x=p.x+uz*o,z=p.z-ux*o,low=ground(x,z)-.3
           if(o&&blocks(roads,x,z,ux,uz,2.2,.7,p.top)||top-low<1.5)continue
-          mesh.box(x,low,z,ux,uz,2.2,top-low-.9,1.4,'pier',{top:false,standing:true})
+          mesh.box(x,low,z,ux,uz,2.2,top-low-.9,1.4,'pier',{top:false,standing:true,stops:true})
           mesh.box(x,top-.9,z,ux,uz,2.2,.95,1.4,'pier',{top:false,flare:wide>18||foot?1:Math.min(2.4,(wide-2.4)/2.2)})
         }
       }

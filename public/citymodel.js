@@ -7,6 +7,7 @@ import {deck,overWater} from './streets.js'
 import {ribbons,stations,railed} from './deck-ribbon.js'
 import {bridges,carrier} from './grades.js'
 import {abutmentShift} from './piers.js'
+import {pier} from './props-rules.js'
 import {support} from './bridge-support.js'
 import {decodeTile,fitSpan,matchSpan,spans,wanted} from './i3s-rules.js'
 
@@ -53,7 +54,7 @@ function turns(index,idx,i,v){for(const n of index)idx[i++]=v+n}
 export const attach=(t,quality)=>finish(attaching(t,quality))
 export function* attaching(t,quality){ // B1982: a piece a step
   if(!t.fittings||!t.grid||!wanted(t.fittings.key,quality))return
-  const {pieces,key}=t.fittings,replace=new Set(),fits=[],under=new Map()
+  const {pieces,key}=t.fittings,replace=new Set(),fits=[],under=new Map(),piers=[]
   let vc=0,ic=0
   for(const [k,q] of pieces.entries()){
     if(late())yield
@@ -62,7 +63,7 @@ export function* attaching(t,quality){ // B1982: a piece a step
     if(span[5]==='pier'){
       const fit=support(t,span,under)
       if(!fit)return
-      fits.push(fit)
+      fits.push(fit);piers.push(fit.solid)
       continue
     }
     if(span[5]==='rail'){
@@ -108,6 +109,7 @@ export function* attaching(t,quality){ // B1982: a piece a step
   mesh.castShadow=mesh.receiveShadow=mesh.userData.tileGeometry=true
   mesh.name='Linnamudel'
   t.g.add(mesh)
+  for(const o of piers)(t.railings??=[]).push(...pier(...o)) // B2275
   return replace
 }
 

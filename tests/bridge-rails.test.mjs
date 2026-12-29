@@ -38,13 +38,15 @@ test('no car, lorry, motorbike or scooter goes through at 200 km/h and 13 pictur
   }
 })
 test('under the bridge one passes, and beside its ramp the wall and the railing stop one',()=>{
-  const t=built(15,15);assert.equal(at(t,600,0,8-datum).length,0)
+  const t=built(15,15);assert.ok(at(t,600,0,8-datum).every(b=>b.base<ground),'only piers')
   // From 7 m down to the ground: under its high end one walks; where it is filled to the ground its side is a wall.
   const r=built(15,8.2),plan=ribbonOf(r,r.grades[0]).plan.pieces
-  const wall=plan.find(p=>p.wall&&p.gap>1.6&&p.gap<4),low=plan.find(p=>p.gap>.5&&p.gap<1),high=plan.find(p=>!p.wall)
+  const wall=plan.find(p=>p.wall&&p.gap>1.6&&p.gap<4),low=plan.find(p=>p.gap>.5&&p.gap<1),high=plan.filter(p=>!p.wall&&!p.pier&&p.gap>4)[1]
   assert.ok(wall&&low&&high)
   const come=x=>{const list=at(r,x,9,ground);let z=9;while(z>0&&!stops(list,inside,x,z,x,z-.05,ground))z-=.05;return z}
   assert.ok(come(wall.x)>4);assert.ok(come(low.x)>4);assert.ok(come(high.x)<=0)
+  // B2275: and from under the deck one does not walk into the filled part.
+  const along=(()=>{const list=at(r,high.x,0,ground);let x=high.x;while(x<high.x+20&&!stops(list,inside,x,1,x+.05,1,ground))x+=.05;return x})();assert.ok(along<plan.find(p=>p.wall).x,'came to '+along.toFixed(1))
   // Where the ramp has come down there is no railing: onto it from the side.
   const foot=plan.filter(p=>p.gap<=.4).at(-1);if(foot)assert.ok(come(foot.x)<=0)
   assert.ok(come(659.5)<=0,'at the foot itself')
@@ -106,4 +108,13 @@ test('the near ones only, and what was found before stays',()=>{
   const t={railings:[railing(0,0,4,0,.1,3,1),railing(200,0,204,0,.1,3,1),railing(8,0,12,0,.1,9,7)]},had=[{}]
   assert.deepEqual(railingsNear(t,0,0,1,28,had),[had[0],t.railings[0]]);assert.equal(near(grid(t.railings),0,0,28).length,2)
   assert.deepEqual(railingsNear({},0,0,1,28),[])
+})
+test('B2275: under a viaduct its piers stop a walker and a car, between them one passes, and up on the deck they are not there',()=>{
+  const t=built(15,15),piers=t.railings.filter(b=>b.base<ground+.1);assert.ok(piers.length>1,'piers: '+piers.length)
+  const b=piers[0],list=railingsNear(t,b.x,b.z,ground,28)
+  const go=(x,z,dx,dz)=>{let d=0;while(d<12&&!stops(list,inside,x+dx*d,z+dz*d,x+dx*(d+.05),z+dz*(d+.05),ground))d+=.05;return d}
+  assert.ok(go(b.x-6,b.z,1,0)<6);assert.ok(go(b.x,b.z-6,0,1)<6);assert.ok(go(b.x+8,b.z-6,0,1)>=12)
+  const car={ride:'Car',x:b.x-14,y:ground,z:b.z,a:-Math.PI/2,speed:30};for(let n=0;n<60;n++)drive(car,1,.05,railingsNear(t,car.x,car.z,ground,28),[])
+  assert.ok(car.x<b.x,'the car got to '+car.x.toFixed(1)+' of '+b.x)
+  assert.ok(!stops(railingsNear(t,b.x,b.z,up,28),inside,b.x-3,b.z,b.x,b.z,up))
 })
