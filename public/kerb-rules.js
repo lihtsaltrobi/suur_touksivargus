@@ -9,6 +9,7 @@
 // Pure, for streets.js and the tests.
 import {roadClass} from './jams-rules.js'
 import {late,finish} from './build-steps.js'
+import {Cells} from './cells.js'
 import {look} from './road-surface.js'
 import {prewar} from './housing-rules.js'
 import {flareAt,flared,filledAt,ISLAND} from './street-edge-rules.js'
@@ -83,9 +84,6 @@ export function wallAhead(near,x,z,nx,nz,max){
   return best
 }
 
-// A piece of line the other way round: from its end back to its start.
-const reverse=seg=>({...seg,ax:seg.ax+seg.dx*seg.len,az:seg.az+seg.dz*seg.len,dx:-seg.dx,dz:-seg.dz,s:seg.s+seg.len,sign:-1})
-
 // The lift of every point near the streets, in metres over the ground. o:
 //  ways: the carriageways round the tile; edges(way,s): road-joins.js edges at s metres along it (pavements bits 4 the
 //  right, side -1, and 8 the left, +1), as road-art.js asks it at the middle of each piece of about 10 m;
@@ -97,41 +95,55 @@ const reverse=seg=>({...seg,ax:seg.ax+seg.dx*seg.len,az:seg.az+seg.dz*seg.len,dx
 export const field=q=>finish(fielding(q))
 // B1982: a way at a time, for the tile build (streets.js madeKerbs()).
 export function* fielding({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>false,crossings=[],tips=[]}={}){
-  const C=12,grid=new Map(),put=(i,j,v)=>{const k=i*65536+j;let l=grid.get(k);if(!l)grid.set(k,l=[]);l.push(v)}
-  const cover=(x0,z0,x1,z1,v)=>{for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++)put(i,j,v)}
-  const records=new Map()
+  // B1982: all of it in lists of numbers. As an object for each way, piece, bend and square it was a megabyte in some eight thousand
+  // things for a tile, and they outlive its build: every collection of the young had to carry them over.
+  // The ways by number: whose[r], and in OF: half its width, its pavement's width and how far it matters.
+  // The pieces: AT eight numbers each (where it begins x z, its heading dx dz, its length, how far along its way it begins, which
+  // way round it is read 1 or -1, the length of one of its parts of about 10 m), IS six (its way, its place in the line, how many
+  // parts, the piece before and after it or -1, where its parts' pavements begin in bits) and marks.
+  // The squares hold numbers too: 4*n plus 0 for the piece n, 1 the bend n, 2 the crossing n, 3 the tip n.
+  const C=12,FIRST=1,LAST=2,FLARE=4,WALK=1,FLAT=2,put=new Cells()
+  const cover=(x0,z0,x1,z1,v)=>{for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++)put.put(i*65536+j,v)}
+  const records=new Map(),whose=[],kinds=[],made={of:[],at:[],is:[],marks:[],bends:[]};let parts=0
   for(const w of ways)if(w?.width>3&&w.line?.length>1&&!w.passage&&!w.tunnel){if(late())yield;record(w)}
   if(late())yield
+  function piece(r,k,ax,az,dx,dz,len,s,sign,count,prev,mark){
+    const n=made.marks.length
+    made.at.push(ax,az,dx,dz,len,s,sign,len/count);made.is.push(r,k,count,prev,-1,parts);made.marks.push(mark);parts+=count
+    return n
+  }
   function record(w){
     const flat=!!w.bridge||level(w),walk=!flat&&w.width>=6&&look(w).paved,W=walk||flat?width(w):0
-    const rec={w,flat,walk,W,half:w.width/2,segs:[],far:Math.max(W+KERB.bridge+.5,2,KERB.ease[1]),near:null}
-    rec.near={rec,call:0,e:0,seg:null,f:0,lat:0,corner:false}
-    records.set(w,rec)
+    const r=whose.length,half=w.width/2,begin=made.marks.length
+    whose.push(w);kinds.push((walk?WALK:0)|(flat?FLAT:0));made.of.push(half,W,Math.max(W+KERB.bridge+.5,2,KERB.ease[1]));records.set(w,r)
     let s=0
     for(let k=1;k<w.line.length;k++){
       const [ax,az]=w.line[k-1],[bx,bz]=w.line[k],len=Math.hypot(bx-ax,bz-az)
       if(len<.1){s+=len;continue}
-      const seg={rec,k,ax,az,dx:(bx-ax)/len,dz:(bz-az)/len,len,s,count:Math.ceil(len/10),bits:null,first:k===1,last:k===w.line.length-1,prev:rec.segs.at(-1)||null,next:null,sign:1,flare:!!w.flare&&flared(w,s,s+len)}
-      if(seg.prev)seg.prev.next=seg
-      rec.segs.push(seg)
-      const r=rec.half+Math.max(W,2)+KERB.bridge+.5+(seg.flare?Math.max(...w.flare.map(f=>Math.max(f.r,f.l))):0)
-      cover(Math.min(ax,bx)-r,Math.min(az,bz)-r,Math.max(ax,bx)+r,Math.max(az,bz)+r,{seg})
+      const flare=!!w.flare&&flared(w,s,s+len),prev=made.marks.length>begin?made.marks.length-1:-1
+      const n=piece(r,k,ax,az,(bx-ax)/len,(bz-az)/len,len,s,1,Math.ceil(len/10),prev,(k===1?FIRST:0)|(k===w.line.length-1?LAST:0)|(flare?FLARE:0))
+      if(prev>=0)made.is[6*prev+4]=n
+      const far=half+Math.max(W,2)+KERB.bridge+.5+(flare?Math.max(...w.flare.map(f=>Math.max(f.r,f.l))):0)
+      cover(Math.min(ax,bx)-far,Math.min(az,bz)-far,Math.max(ax,bx)+far,Math.max(az,bz)+far,4*n)
       s+=len
     }
     // A bend in its line: the outer corner's mitre belongs to its carriageway and pavement (streets.js bend()).
-    for(let i=1;i<rec.segs.length;i++){
-      const a=rec.segs[i-1],b=rec.segs[i]
-      if(a.k+1===b.k)joint(a,b)
-    }
+    for(let b=begin+1;b<made.marks.length;b++)if(made.is[6*(b-1)+1]+1===made.is[6*b+1])joint(b-1,b)
+  }
+  // A piece of line the other way round: from its end back to its start.
+  function reverse(n){
+    const [ax,az,dx,dz,len,s]=made.at.slice(8*n,8*n+6),[r,k,count]=made.is.slice(6*n,6*n+3)
+    return piece(r,k,ax+dx*len,az+dz*len,-dx,-dz,len,s+len,-1,count,-1,made.marks[n])
   }
   // And where a way carries on as the next, of any width (B1764; road-bends.js pairs them the same way).
-  const ends=new Map()
-  for(const rec of records.values()){
-    const first=rec.segs[0],last=rec.segs.at(-1)
-    if(!first||first.k!==1)continue
-    for(const [seg,start] of [[first,true],[last,false]]){
-      if(!start&&last.k!==rec.w.line.length-1)continue
-      const into=start?reverse(seg):seg,key=(into.ax+into.dx*into.len).toFixed(1)+','+(into.az+into.dz*into.len).toFixed(1)
+  const ends=new Map(),whole=made.marks.length
+  for(let first=0,last;first<whole;first=last+1){
+    const r=made.is[6*first];last=first
+    while(last+1<whole&&made.is[6*(last+1)]===r)last++
+    if(made.is[6*first+1]!==1)continue
+    for(const [n,start] of [[first,true],[last,false]]){
+      if(!start&&made.is[6*last+1]!==whose[r].line.length-1)continue
+      const into=start?reverse(n):n,[ax,az,dx,dz,len]=made.at.slice(8*into,8*into+5),key=(ax+dx*len).toFixed(1)+','+(az+dz*len).toFixed(1)
       if(!ends.has(key))ends.set(key,[])
       ends.get(key).push(into)
     }
@@ -139,7 +151,7 @@ export function* fielding({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>
   for(const open of ends.values())for(;;){
     let pair=null,straight=-.05
     for(let i=0;i<open.length;i++)for(let j=i+1;j<open.length;j++){
-      const dot=open[i].dx*open[j].dx+open[i].dz*open[j].dz
+      const a=8*open[i]+2,b=8*open[j]+2,dot=made.at[a]*made.at[b]+made.at[a+1]*made.at[b+1]
       // Both run into the node: running on straight, they point against each other.
       if(dot<straight){straight=dot;pair=[i,j]}
     }
@@ -148,169 +160,185 @@ export function* fielding({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>
     open.splice(pair[1],1);open.splice(pair[0],1)
   }
   function joint(a,b){
-    const x=b.ax,z=b.az,r=Math.max(a.rec.half,b.rec.half)+Math.max(a.rec.W,2)+.5
-    cover(x-r,z-r,x+r,z+r,{joint:[a,b]})
+    const x=made.at[8*b],z=made.at[8*b+1],p=3*made.is[6*a],q=3*made.is[6*b],r=Math.max(made.of[p],made.of[q])+Math.max(made.of[p+1],2)+.5
+    cover(x-r,z-r,x+r,z+r,2*made.bends.length+1);made.bends.push(a,b) // two numbers a bend: 4*n is 2*length
   }
+  for(let i=0;i<crossings.length;i++){
+    const c=crossings[i],r=c.half+KERB.cross+.5,R=c.reach+.5
+    cover(c.x-r-R,c.z-r-R,c.x+r+R,c.z+r+R,4*i+2)
+  }
+  const point=ISLAND.round+ISLAND.ease
+  for(let i=0;i<tips.length;i++){const [x,z]=tips[i];cover(x-point,z-point,x+point,z+point,4*i+3)}
+  const grid=put.seal(),OF=Float64Array.from(made.of),AT=Float64Array.from(made.at),IS=Int32Array.from(made.is),marks=Uint8Array.from(made.marks)
+  const BENDS=Int32Array.from(made.bends),walks=new Int8Array(BENDS.length/2).fill(-1),bits=new Int8Array(parts).fill(-1)
+  for(const k in made)made[k]=null // what is kept is above
   // The pieces of road-art.js: their pavements, asked at each piece's middle, cached.
   // B1746: whether a bend's outer corner has a pavement: only where the pieces on both sides of it have one there
   // (road-bends.js), else along a median the lift jumped up at each bend. Asked once per corner.
-  const cornered=item=>item.walk??=item.joint.every((seg,k)=>{
-    const [a,b]=item.joint,side=Math.sign(a.dx*b.dz-a.dz*b.dx)*seg.sign
-    return !seg.rec.walk||has(seg,k===0===seg.sign>0?seg.count-1:0,side)
-  })
-  const has=(seg,j,side)=>{
-    if(!seg.bits){seg.bits=new Int8Array(seg.count).fill(-1)}
-    if(seg.bits[j]<0)seg.bits[j]=edges(seg.rec.w,seg.s+seg.len/seg.count*(j+.5))
-    return (seg.bits[j]&(side>0?8:4))!==0
+  const paves=(n,end,side)=>!(kinds[IS[6*n]]&WALK)||has(n,end===AT[8*n+6]>0?IS[6*n+2]-1:0,side*AT[8*n+6])
+  const cornered=j=>{
+    if(walks[j]<0){
+      const a=BENDS[2*j],b=BENDS[2*j+1],side=Math.sign(AT[8*a+2]*AT[8*b+3]-AT[8*a+3]*AT[8*b+2])
+      walks[j]=paves(a,true,side)&&paves(b,false,side)?1:0
+    }
+    return walks[j]===1
+  }
+  const has=(n,j,side)=>{
+    const q=IS[6*n+5]+j
+    if(bits[q]<0)bits[q]=edges(whose[IS[6*n]],AT[8*n+5]+AT[8*n+7]*(j+.5))
+    return (bits[q]&(side>0?8:4))!==0
   }
   // Whether the piece before (dir -1) or after (+1) piece j of seg has a pavement on that side; a way's own ends count
   // as going on (the next way carries the pavement on).
-  const beyond=(seg,j,dir,side)=>{
-    if(j+dir>=0&&j+dir<seg.count)return has(seg,j+dir,side)
-    const o=dir<0?seg.prev:seg.next
-    if(!o||o.k!==seg.k+dir)return true
-    return has(o,dir<0?o.count-1:0,side)
+  const beyond=(n,j,dir,side)=>{
+    if(j+dir>=0&&j+dir<IS[6*n+2])return has(n,j+dir,side)
+    const o=IS[6*n+(dir<0?3:4)]
+    if(o<0||IS[6*o+1]!==IS[6*n+1]+dir)return true
+    return has(o,dir<0?IS[6*o+2]-1:0,side)
   }
-  for(const c of crossings){
-    const r=c.half+KERB.cross+.5,R=c.reach+.5
-    cover(c.x-r-R,c.z-r-R,c.x+r+R,c.z+r+R,{crossing:c})
-  }
-  const point=ISLAND.round+ISLAND.ease
-  for(const [x,z] of tips)cover(x-point,z-point,x+point,z+point,{tip:[x,z]})
   // Signed: along the segment, to its left (+, side +1 in streets.js add()) and the distance from its carriageway's
   // rectangle (square ends), negative inside.
   // B1720: into one array, not a new one: rise() runs for every walker and car every frame. B1730: of numbers, as a
   // fraction kept in a variable shared between functions makes a new object each time it is set.
   // B1746: a carriageway's half width f metres along a piece, on the side of lat, wider where the street widens.
-  const halfAt=(seg,f,lat)=>seg.flare?seg.rec.half+flareAt(seg.rec.w,seg.s+seg.sign*Math.max(0,Math.min(seg.len,f)),lat*seg.sign>0?1:-1):seg.rec.half
+  const halfAt=(n,f,lat)=>{
+    const r=IS[6*n],half=OF[3*r]
+    return marks[n]&FLARE?half+flareAt(whose[r],AT[8*n+5]+AT[8*n+6]*Math.max(0,Math.min(AT[8*n+4],f)),lat*AT[8*n+6]>0?1:-1):half
+  }
   const at=new Float64Array(3)
   // B1982: the point it is asked for lies in an array too (of), and what rise() needs of the answer is read there: each fraction
   // given to a function that is not built into its caller is a new object, some eight of them for each way near each foot and wheel.
   const of=new Float64Array(2)
-  const framed=seg=>{
-    const ux=of[0]-seg.ax,uz=of[1]-seg.az,f=ux*seg.dx+uz*seg.dz,lat=ux*seg.dz-uz*seg.dx
-    at[0]=f;at[1]=lat;at[2]=Math.max(Math.abs(lat)-(seg.flare?halfAt(seg,f,lat):seg.rec.half),-f,f-seg.len)
+  const framed=n=>{
+    const k=8*n,ux=of[0]-AT[k],uz=of[1]-AT[k+1],dx=AT[k+2],dz=AT[k+3],f=ux*dx+uz*dz,lat=ux*dz-uz*dx
+    at[0]=f;at[1]=lat;at[2]=Math.max(Math.abs(lat)-(marks[n]&FLARE?halfAt(n,f,lat):OF[3*IS[6*n]]),-f,f-AT[k+4])
   }
-  const frame=(seg,x,z)=>{of[0]=x;of[1]=z;framed(seg)}
+  const frame=(n,x,z)=>{of[0]=x;of[1]=z;framed(n)}
   // Each way's nearest frame, kept in one map and a pool of records reused from call to call (no garbage).
-  // B1672: the record lies on the way itself (rec.near), good for the call that stamped it, and a way too far off to
-  // lend a pavement, end a bridge or lower a kerb (rec.far) is left out at once.
-  const near=[]
+  // B1672: the record lies on the way itself (NE its distance, along and beside, NI the call that stamped it, the piece and whether at a
+  // corner), good for that call, and a way too far off to lend a pavement, end a bridge or lower a kerb (OF[2]) is left out at once.
+  const near=new Int32Array(whose.length),NE=new Float64Array(3*whose.length),NI=new Int32Array(3*whose.length)
   let call=0,used=0
-  const offer=(rec,e,seg,f,lat,corner)=>{
-    if(e>rec.far)return
-    const o=rec.near
-    if(o.call!==call){o.call=call;near[used++]=o}
-    else if(e>=o.e)return
-    o.e=e;o.seg=seg;o.f=f;o.lat=lat;o.corner=corner
+  const offer=(n,e,f,lat,corner)=>{
+    const r=IS[6*n],q=3*r
+    if(e>OF[q+2])return
+    if(NI[q]!==call){NI[q]=call;near[used++]=r}
+    else if(e>=NE[q])return
+    NE[q]=e;NE[q+1]=f;NE[q+2]=lat;NI[q+1]=n;NI[q+2]=corner
   }
   // The same for the frame that framed() has just made, square on to the piece.
-  const offered=(rec,seg)=>{
-    const e=at[2]
-    if(e>rec.far)return
-    const o=rec.near
-    if(o.call!==call){o.call=call;near[used++]=o}
-    else if(e>=o.e)return
-    o.e=e;o.seg=seg;o.f=at[0];o.lat=at[1];o.corner=false
+  const offered=n=>{
+    const e=at[2],r=IS[6*n],q=3*r
+    if(e>OF[q+2])return
+    if(NI[q]!==call){NI[q]=call;near[used++]=r}
+    else if(e>=NE[q])return
+    NE[q]=e;NE[q+1]=at[0];NE[q+2]=at[1];NI[q+1]=n;NI[q+2]=0
   }
   // On the carriageway itself: its strips run a few centimetres past each end of a piece (streets.js add()).
-  const on=seg=>{const f=at[0],lat=at[1];return Math.abs(lat)<(seg.flare?halfAt(seg,f,lat):seg.rec.half)-KERB.inside&&f>-.035&&f<seg.len+.035}
+  const on=n=>{const f=at[0],lat=at[1];return Math.abs(lat)<(marks[n]&FLARE?halfAt(n,f,lat):OF[3*IS[6*n]])-KERB.inside&&f>-.035&&f<AT[8*n+4]+.035}
   // B1735: rise() runs for every walker, car and wheel every frame and went through all of its cell's items, about 18
   // downtown. A small cell of FINE metres keeps, the first time it is asked, only those that can reach a point of it,
   // in the same order, so the answer is the same to the bit: a distance to an item changes by at most the way moved, so
   // one further from the middle than its reach and the cell's half diagonal cannot matter anywhere in the cell.
-  const FINE=3,half=FINE*Math.SQRT1_2+1e-6,small=new Map(),nobody=[]
-  function reaches(item,x,z){
-    if(item.seg){frame(item.seg,x,z);return at[2]-half*(item.seg.flare?1.6:1)<=item.seg.rec.far}
-    if(item.joint){
-      const [a,b]=item.joint
+  // B1982: all of them one after another in one list (rows, as a square's row in cells.js: the last as ~number), small: where one begins.
+  const FINE=3,half=FINE*Math.SQRT1_2+1e-6,small=new Map(),rows=[]
+  function reaches(v,x,z){
+    const kind=v&3,n=v>>2
+    if(!kind){frame(n,x,z);return at[2]-half*(marks[n]&FLARE?1.6:1)<=OF[3*IS[6*n]+2]}
+    if(kind===1){
+      const a=BENDS[2*n],b=BENDS[2*n+1],p=3*IS[6*a],q=3*IS[6*b]
       frame(a,x,z);const fa=at[0],la=Math.abs(at[1])
       frame(b,x,z)
-      return fa+half>a.len&&at[0]-half<0&&Math.max(la,Math.abs(at[1]))-Math.max(a.rec.half,b.rec.half)-half<=a.rec.far
+      return fa+half>AT[8*a+4]&&at[0]-half<0&&Math.max(la,Math.abs(at[1]))-Math.max(OF[p],OF[q])-half<=OF[p+2]
     }
-    if(item.tip)return Math.hypot(x-item.tip[0],z-item.tip[1])-half<point
-    const c=item.crossing,ux=x-c.x,uz=z-c.z
+    if(kind===3)return Math.hypot(x-tips[n][0],z-tips[n][1])-half<point
+    const c=crossings[n],ux=x-c.x,uz=z-c.z
     return Math.abs(ux*c.dx+uz*c.dz)-half<c.half+KERB.cross&&Math.abs(ux*c.dz-uz*c.dx)-half<=c.reach
   }
-  const all=(x,z)=>grid.get(Math.floor(x/C)*65536+Math.floor(z/C))||nobody
+  const all=(x,z)=>grid.first(Math.floor(x/C)*65536+Math.floor(z/C))
   function around(x,z){
     const i=Math.floor(x/FINE),j=Math.floor(z/FINE),k=i*262144+j
-    let list=small.get(k)
-    if(!list){
+    let from=small.get(k)
+    if(from===undefined){
       // C is a whole number of small cells, so all of one lies in the same big cell.
-      list=all(x,z).filter(item=>reaches(item,(i+.5)*FINE,(j+.5)*FINE))
-      small.set(k,list=list.length?list:nobody)
+      from=rows.length
+      for(let n=all(x,z);n>=0;n=grid.next(n)){const v=grid.of(n);if(reaches(v,(i+.5)*FINE,(j+.5)*FINE))rows.push(v)}
+      if(rows.length===from)from=-1
+      else rows.push(~rows.pop())
+      small.set(k,from)
     }
-    return list
+    return from
   }
-  function rise(x,z,list=around(x,z)){
-    if(!list.length)return 0
+  function rise(x,z,list,from){
+    if(from<0)return 0
     // Each way's nearest frame: on a straight piece or, at a bend, out in its outer corner's mitre.
     call++;used=0;of[0]=x;of[1]=z
     let crossing=1
-    for(const item of list){
-      if(item.seg){
-        framed(item.seg)
-        if(!item.seg.rec.flat&&on(item.seg))return 0
-        offered(item.seg.rec,item.seg)
+    for(let more=true;more;from++){
+      let v=list[from];if(v<0){v=~v;more=false}
+      const kind=v&3,i=v>>2
+      if(!kind){
+        framed(i)
+        if(!(kinds[IS[6*i]]&FLAT)&&on(i))return 0
+        offered(i)
       }
-      else if(item.joint){
-        const a=item.joint[0],b=item.joint[1]
+      else if(kind===1){
+        const a=BENDS[2*i],b=BENDS[2*i+1],p=8*a,q=8*b
         framed(a);const fa=at[0],la=at[1]
         framed(b);const fb=at[0],lb=at[1]
         // Past the end of the one and before the start of the next, on the outer side of the turn.
-        const turn=a.dx*b.dz-a.dz*b.dx
-        if(fa>a.len&&fb<0&&Math.abs(turn)>1e-3&&Math.sign(la)===Math.sign(turn)&&Math.sign(lb)===Math.sign(turn))
-          {const e=Math.max(Math.abs(la),Math.abs(lb))-Math.min(halfAt(a,a.len,la),halfAt(b,0,lb));if(e<-KERB.inside&&!a.rec.flat)return 0;if(a.rec.flat||cornered(item))offer(a.rec,e,a,a.len,la,true)}
-      }else if(item.tip)crossing=Math.min(crossing,smooth(ISLAND.round,point,Math.hypot(x-item.tip[0],z-item.tip[1])))
+        const turn=AT[p+2]*AT[q+3]-AT[p+3]*AT[q+2]
+        if(fa>AT[p+4]&&fb<0&&Math.abs(turn)>1e-3&&Math.sign(la)===Math.sign(turn)&&Math.sign(lb)===Math.sign(turn))
+          {const e=Math.max(Math.abs(la),Math.abs(lb))-Math.min(halfAt(a,AT[p+4],la),halfAt(b,0,lb)),flat=kinds[IS[6*a]]&FLAT;if(e<-KERB.inside&&!flat)return 0;if(flat||cornered(i))offer(a,e,AT[p+4],la,1)}
+      }else if(kind===3)crossing=Math.min(crossing,smooth(ISLAND.round,point,Math.hypot(x-tips[i][0],z-tips[i][1])))
       else{
-        const c=item.crossing,ux=x-c.x,uz=z-c.z,along=Math.abs(ux*c.dx+uz*c.dz),across=Math.abs(ux*c.dz-uz*c.dx)
+        const c=crossings[i],ux=x-c.x,uz=z-c.z,along=Math.abs(ux*c.dx+uz*c.dz),across=Math.abs(ux*c.dz-uz*c.dx)
         if(across<=c.reach)crossing=Math.min(crossing,smooth(c.half,c.half+KERB.cross,along))
       }
     }
     if(!crossing)return 0
     // On a carriageway: no kerb. The street whose pavement it is: the nearest with a pavement on that side there.
-    let rec=null,o=null,side=0,j=0
+    let rec=-1,side=0,j=0
     for(let n=0;n<used;n++){
-      const q=near[n],r=q.rec
-      if(!r.walk||q.e>Math.max(r.W,2))continue
-      const s=q.lat>0?1:-1,i=q.corner?-1:Math.min(q.seg.count-1,Math.max(0,Math.floor(q.f/(q.seg.len/q.seg.count))))
-      if(i>=0&&(!has(q.seg,i,s)||filledAt(r.w,q.seg.s+q.f,s)))continue
-      if(!o||q.e<o.e){rec=r;o=q;side=s;j=i}
+      const r=near[n],q=3*r
+      if(!(kinds[r]&WALK)||NE[q]>Math.max(OF[q+1],2))continue
+      const seg=NI[q+1],s=NE[q+2]>0?1:-1,i=NI[q+2]?-1:Math.min(IS[6*seg+2]-1,Math.max(0,Math.floor(NE[q+1]/AT[8*seg+7])))
+      if(i>=0&&(!has(seg,i,s)||filledAt(whose[r],AT[8*seg+5]+NE[q+1],s)))continue
+      if(rec<0||NE[q]<NE[3*rec]){rec=r;side=s;j=i}
     }
-    if(!o)return 0
-    let k=profile(Math.max(0,o.e),rec.W)*crossing
+    if(rec<0)return 0
+    const o=3*rec,seg=NI[o+1],f=NE[o+1],w=whose[rec]
+    let k=profile(Math.max(0,NE[o]),OF[o+1])*crossing
     if(!k)return 0
     // Where its pavement ends, the kerb has come down.
     if(j>=0){
-      const step=o.seg.len/o.seg.count,from=o.f-j*step,to=(j+1)*step-o.f
-      if(!beyond(o.seg,j,-1,side))k*=smooth(0,KERB.end,from)
-      if(!beyond(o.seg,j,1,side))k*=smooth(0,KERB.end,to)
+      const step=AT[8*seg+7],from=f-j*step,to=(j+1)*step-f
+      if(!beyond(seg,j,-1,side))k*=smooth(0,KERB.end,from)
+      if(!beyond(seg,j,1,side))k*=smooth(0,KERB.end,to)
       // B1746: and where the ground beside it is filled (street-edge-rules.js).
-      if(rec.w.beside?.open){const s=o.seg.s+o.f,m=Math.round(s);for(let i=m-2;i<=m+2;i++)if(filledAt(rec.w,i,side))k*=smooth(0,KERB.end,Math.abs(s-i)-.5)}
+      if(w.beside?.open){const s=AT[8*seg+5]+f,m=Math.round(s);for(let i=m-2;i<=m+2;i++)if(filledAt(w,i,side))k*=smooth(0,KERB.end,Math.abs(s-i)-.5)}
     }
     // Beside another carriageway running into it, and off the end of a bridge or deck.
     for(let n=0;n<used;n++){
-      const q=near[n],other=q.rec
-      if(other===rec)continue
-      const along=Math.abs(q.seg.dx*o.seg.dx+q.seg.dz*o.seg.dz)
-      if(other.flat){
-        const ends=q.seg.first&&q.f<0||q.seg.last&&q.f>q.seg.len
-        if(ends&&Math.abs(q.lat)<=other.half+other.W+.5)k*=smooth(0,KERB.bridge,Math.max(-q.f,q.f-q.seg.len))
+      const r=near[n],q=3*r,other=NI[q+1],g=NE[q+1],long=AT[8*other+4]
+      if(r===rec)continue
+      if(kinds[r]&FLAT){
+        const ends=marks[other]&FIRST&&g<0||marks[other]&LAST&&g>long,lat=Math.abs(NE[q+2])
+        if(ends&&lat<=OF[q]+OF[q+1]+.5)k*=smooth(0,KERB.bridge,Math.max(-g,g-long))
         // On the bridge or deck itself, past the end of the street whose pavement this would be: no kerb there (a
         // street passing under it keeps its own, that point lies along its own piece).
-        else if(!o.corner&&(o.f<0||o.f>o.seg.len)&&q.f>=0&&q.f<=q.seg.len&&Math.abs(q.lat)<=other.half+other.W+.5)return 0
+        else if(!NI[o+2]&&(f<0||f>AT[8*seg+4])&&g>=0&&g<=long&&lat<=OF[q]+OF[q+1]+.5)return 0
         continue
       }
-      if(along>KERB.parallel)continue
-      k*=eased(q.e)
+      if(Math.abs(AT[8*other+2]*AT[8*seg+2]+AT[8*other+3]*AT[8*seg+3])>KERB.parallel)continue
+      k*=eased(NE[q])
       if(!k)return 0
     }
     return k
   }
-  const raise=(x,z)=>KERB.rise*rise(x,z)
-  raise.rise=(x,z)=>rise(x,z)
-  raise.slow=(x,z)=>rise(x,z,all(x,z)) // for the tests: with every item of the cell
-  raise.width=w=>records.get(w)?.W??width(w)
+  const raise=(x,z)=>KERB.rise*rise(x,z,rows,around(x,z))
+  raise.rise=(x,z)=>rise(x,z,rows,around(x,z))
+  raise.slow=(x,z)=>rise(x,z,grid.what,all(x,z)) // for the tests: with every item of the cell
+  raise.width=w=>{const r=records.get(w);return r===undefined?width(w):OF[3*r+1]}
   return raise
 }
