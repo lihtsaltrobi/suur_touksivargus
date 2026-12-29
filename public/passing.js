@@ -7,6 +7,7 @@ import * as sound from './sound.js'
 import {drivenNear} from './lamps.js'
 import {shade,tone} from './cabin-rules.js'
 import {pan,behind} from './tourists-rules.js'
+import {shake} from './rumble-rules.js'
 import {doppler,follow,nearest,voice,muffle,far} from './passing-rules.js'
 import {heard as through} from './hush.js'
 import {onFrame,testApi,p,w,net,camera,inTime} from './game.js'
@@ -41,6 +42,9 @@ function close(){
 
 // B1982: some twenty times a second: it sent the sound card's thread thirty changes in every picture, each eased over more than that.
 onFrame(477,()=>{listen();return inTime(.04)})
+const d0=q=>Math.hypot(q.x-p.x,q.z-p.z)
+// B2141: how much the heaviest thing going by shakes the ground here, 0 to 1: for the controller (rumble-play.js).
+export const ground={shake:0}
 function listen(){
   const t=now(),live=sound.audio(),city=p.room==='city'&&!w.game
   me=follow(me,p.x,p.z,t)
@@ -53,6 +57,7 @@ function listen(){
     const s=follow(tracks.get(q.id),x,z,t);s.seen=t;tracks.set(q.id,s)
     list.push({id:q.id,x,z,vx:s.vx,vz:s.vz,s:s.s,type:q.type,kind:q.kind,player:q.player})
   }
+  ground.shake=list.reduce((n,q)=>Math.max(n,d0(q)<6&&Math.hypot(q.vx-me.vx,q.vz-me.vz)<1.5?0:shake(q.type,q.kind,q.s,d0(q))),0) // B2141
   if(t-seen>2){seen=t;for(const [id,s] of tracks)if(t-s.seen>2)tracks.delete(id)}
   if(!live||!city){close();return}
   if(bus?.ctx!==live.ctx){close();open(live)}

@@ -43,3 +43,11 @@ test('the mixer: the strongest is felt; one order in 45 ms at most; it stops; no
   rumble(.8,200);const v=mix([.5,.6,0,0],performance.now());assert.ok(v[0]>.75&&v[1]===.6)
   setPower(0);const n=said.length;pulse(blow(1,100));assert.deepEqual(mix([.5,.5,0,0],performance.now()),[0,0,0,0]);assert.equal(said.length,n);setPower(1);pad.on=false
 })
+
+test('B2141: a tram going by is felt near it, a car is not; a kerb jolts and a slope does not',async()=>{
+  const {shake,jolt}=await import('../public/rumble-rules.js')
+  assert.ok(shake('Tram','tram',10,3)>shake('Tram','tram',10,10));assert.ok(shake('Train','train',10,3)>shake('Tram','tram',10,3))
+  assert.equal(shake('Car','car',14,3),0);assert.equal(shake('Tram','tram',0,3),0);assert.equal(shake('Tram','tram',10,14),0);assert.equal(shake(undefined,undefined,10,3),0)
+  assert.ok(shake('Train','train',99,0)<=.5)
+  assert.equal(jolt(.02,.02,10),0);assert.equal(jolt(.05,.04,10),0);assert.ok(jolt(.12,0,8)>0);assert.equal(jolt(.12,0,0),0);assert.equal(jolt(5,0,10),0,'a jump to another place is no kerb')
+})

@@ -26,7 +26,7 @@ import {dismount} from './dismount.js'
 import {allOfficers,hitOfficer,offend} from './police-play.js'
 import {landed} from './hitfx.js'
 import {pulse} from './rumble.js'
-import {shots} from './rumble-rules.js'
+import {shots,loaded} from './rumble-rules.js'
 import {shot as hitThings,blown} from './blows.js'
 import {damage,placeBody,serverSide} from './wounds.js'
 import {throwTo} from './falls.js' // B1810
@@ -330,7 +330,7 @@ onKey(40,function droneKeys(e){
 onKey(110,e=>{
   if(e.code!=='KeyR'||w.game?.manifest.peaceful)return
   const i=armed() // B1623: a pack is bought through the server when it keeps gear (gear.js)
-  gear.buy('rounds',i,()=>buyRounds(stats,i)).then(r=>{if(!r.ok&&r.text&&!r.local)toast(r.text)})
+  gear.buy('rounds',i,()=>buyRounds(stats,i)).then(r=>{if(r.ok)pulse(loaded);else if(r.text&&!r.local)toast(r.text)})
 })
 onKey(120,e=>{
   if(!w.game&&!talk.busy&&/^Digit[1-4]$/.test(e.code)){

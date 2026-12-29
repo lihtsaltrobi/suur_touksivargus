@@ -23,7 +23,7 @@ export function lasting({d=0,rough=0,speed=0,revs=0,gas=0,brake=0,stop=0,skid=0,
 // What happens once: [low, high, left, right, ms].
 export const shots=[[.32,.5,0,.7,90],[.16,.38,0,.5,60],[.85,.6,0,1,190],[.9,.75,0,1,240]] // pistol, automatic, shotgun, sniper (weapons.js)
 export const blow=(strength,ms)=>[strength,strength*.6,0,0,ms]
-export const gearChange=[.28,.12,0,.2,60],beat=[.4,0,0,0,90],note=[0,.35,0,0,170] // a message on the phone
+export const gearChange=[.28,.12,0,.2,60],beat=[.4,0,0,0,90],loaded=[.3,.5,0,.4,60],note=[0,.35,0,0,170] // a message on the phone
 export const bang=metres=>{const k=clamp(1-metres/120);return [k,k*.7,k*.6,k*.6,250+650*k]}
 // A pulse is whole for the first 40 % of its time, then fades.
 export const left=(q,at)=>at<0||at>=q[4]?0:at<q[4]*.4?1:1-(at-q[4]*.4)/(q[4]*.6)
@@ -34,3 +34,11 @@ export function beats(health,before,now){
   const every=.75+.45*health/LOW,at=t=>Math.floor(t/every)*2+(t/every%1>=.22?1:0)
   return at(now)!==at(before)
 }
+// What something heavy that goes by does to the ground under one's feet, 0 to .5: a train more than a tram, a tram more than a bus; at 14 m nothing.
+const weight=[[/train|loco/i,1],[/tram/i,.7],[/bus|coach|cargo|truck|dozer/i,.35]]
+export function shake(type,kind,speed,metres){
+  const m=weight.find(([re])=>re.test(kind||'')||re.test(type||''))?.[1];if(!m||!(metres<14)||!(speed>1))return 0
+  return .5*m*Math.min(1,speed/10)*(1-metres/14)
+}
+// A kerb, a rail or a hole under the wheels: how far the ground's rise from one picture to the next differs from the last one's (m). 0: smooth.
+export const jolt=(rise,was,speed)=>{const d=Math.abs(rise-was);return d<.035||d>1||Math.abs(speed)<1.5?0:Math.min(1,.25+d*3)}
