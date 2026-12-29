@@ -1,6 +1,7 @@
 // B1553: Tallinna Reaalkool on Estonia pst. Three made-up alumni stand on the pavement in front of it in the
 // school cap (karl.s #20996: black, two gold bands, a gold star on top, a black patent peak) and take turns to
 // mention that they finished the Reaalkool, by the way. E talks to them. Local to each browser.
+import {crownOf,headOf} from './hat-fit.js'
 import {faceToward} from './facing.js'
 import {T,group,box,cyl,sign,figure,dispose} from './art.js'
 import {folk,isDown} from './folk.js'
@@ -15,12 +16,14 @@ export const lines=['Ma lõpetasin muide reaalkooli, btw.','Reaal, lend 2009. Li
 export const replies=['„Ah et lõpetasid reaali?“ · „Jaa, kuidas sa teadsid?!“','„Mina lõpetasin Gustav Adolfi.“ · Kolm pead pöörduvad aeglaselt sinu poole.',
   '„Btw, mina ka.“ · Kõik kolm kallistavad sind ja laulavad koolilaulu.']
 let crew=null,turn=-1,bubble=null,line=''
-// The school cap: a black crown, two gold bands, a gold star on top and a shiny peak.
-function cap(g){
-  const c=group(g,0,1.8,0);c.scale.setScalar(1.25)
-  cyl(c,0x14161a,0,.06,0,.13,.12,.13);for(const y of [.02,.05])cyl(c,0xd8b13a,0,y,0,.132,.012,.132)
-  box(c,0xd8b13a,0,.125,0,.07,.004,.07).rotation.y=Math.PI/4;box(c,0xd8b13a,0,.125,0,.07,.004,.07)
-  const peak=box(c,0x050505,0,-.01,.12,.2,.015,.1);peak.rotation.x=.25
+// The school cap: a black crown wider at the top, two gold bands, a gold star on top and a shiny peak over the eyes (people look
+// along -z). It goes over a beret (gear 5), which has no peak and presses the hair as under any hat.
+function cap(actor){
+  const at=crownOf(actor),c=group(headOf(actor),at.x,at.y-.2,at.z)
+  cyl(c,0x14161a,0,.05,0,.49,.13,.48);cyl(c,0x14161a,0,.16,0,.6,.1,.59)
+  for(const y of [.02,.07])cyl(c,0xd8b13a,0,y,0,.497,.022,.487)
+  for(const a of [0,Math.PI/4])box(c,0xd8b13a,0,.213,0,.16,.008,.16).rotation.y=a
+  box(c,0x050505,0,-.02,-.27,.36,.022,.17).rotation.x=-.25
   return c
 }
 // The pavement of the nearest street to the school, three of them a metre apart facing one another.
@@ -39,11 +42,11 @@ function build(){
   g.name='Reaali vilistlased'
   const people=[0,1,2].map(i=>{
     const a=i*Math.PI*2/3,x=Math.sin(a)*.9,z=Math.cos(a)*.9,q=group(g,x,0,z)
-    const body=figure(q,(i*3+1)%4,{model:i%2,hair:i*3%8,hairColor:i*4%10,skin:i%4,gear:0,fit:[5,2,1,2,1,2],bag:0,jewel:0})
-    cap(q);faceToward(q,0,0)
+    const body=figure(q,(i*3+1)%4,{model:i%2,hair:i*3%8,hairColor:i*4%10,skin:i%4,gear:5,fit:[5,2,1,2,1,2],bag:0,jewel:0})
+    cap(body);faceToward(q,0,0)
     return folk(q,{name:'Reaali vilistlane',model:body,lines:lines.slice(0,3)}) // B1920
   })
-  sign(g,'Reaali vilistlased',0,2.5,0,2.2,.28,'#14161a','#d8b13a',true)
+  sign(g,'Reaali vilistlased',0,2.85,0,2.2,.28,'#14161a','#d8b13a',true)
   return {g,people,x:cx,z:cz}
 }
 onFrame(326,()=>{

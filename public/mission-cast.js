@@ -2,6 +2,7 @@
 // from. The server says four times a second where each is and what it does (mind-rules.js row); here they run evenly from one
 // place to the next, BEHIND ms late by the server's clock, so that every player sees them in the same place. The figures,
 // their walk, their falls and the words over the head are the game's own.
+import {crownOf,headOf} from './hat-fit.js'
 import {group,cyl,sign,figure,dispose} from './art.js'
 import {BEHIND,FIRST,states} from './mind-rules.js'
 import {personOf} from './mission-people.js'
@@ -158,7 +159,7 @@ export const companions=()=>crew.map(c=>({id:c.id,who:c.who,st:c.st,x:c.g.positi
 
 // ---- Opponents' dress, by name (a part's `dress`): on top of the plain figure.
 export const dresses={
-  suvi:{fit:[1,3,2,4,1,3],hat(j){cyl(j,0xe2c069,0,1.98,0,.66,.05,.66);cyl(j,0xd2ae55,0,2.08,0,.34,.18,.34)},tag:['#3b2f12','#ffeebb']},
+  suvi:{fit:[1,3,2,4,1,3],hat(j,at){cyl(j,0xe2c069,at.x,at.y-.08,at.z,.66,.05,.66);cyl(j,0xd2ae55,at.x,at.y+.02,at.z,.44,.18,.44)},tag:['#3b2f12','#ffeebb']},
   valvur:{fit:[6,3,1,2,2,2],gear:3,tag:['#12203b','#cfe0ff']},
   naaber:{fit:[2,4,1,2,2,2],fits:[[2,4,1,2,2,2],[7,1,1,3,2,2],[4,6,2,2,1,2],[1,8,1,5,2,2],[8,3,1,2,0,2],[5,9,2,1,2,2]],tag:['#2b3a22','#eaffd9']}, // B2014
   tuhin:{fit:[6,2,1,5,0,2],gear:3,tag:['#241414','#ffd0c0']}
@@ -167,7 +168,7 @@ export const dresses={
 export function rival(name,i,{gun,dress='suvi',person=null}={}){
   const look=dresses[dress]||dresses.suvi,g=group(outside);g.name=name
   const actor=person?figure(g,person.look?.index??person.look??0,person.look?.profile??person.profile):figure(g,i%4,{model:i%2,hair:0,hairColor:1,skin:i%4,gear:look.gear||0,fit:look.fits?.[i%look.fits.length]||look.fit,bag:3,jewel:0})
-  if(!person)look.hat?.(actor.userData.joints.head||actor.userData.joints.body)
+  if(!person)look.hat?.(headOf(actor),crownOf(actor))
   if(gun)holdGun(actor,0)
   return {g,actor,pose:{position:g.position,userData:actor.userData},tag:sign(g,name,0,2.5,0,1.2,.26,...look.tag,true)}
 }
