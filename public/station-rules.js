@@ -4,8 +4,28 @@
 import {start,timetable,wait,arrivals,point} from './transit.js'
 import {toLocal,nearAt,farAt} from './platform-rules.js'
 import {isTrain,trainSets} from './trainride-rules.js'
+import {find} from './trip-rules.js'
 
 export const trains=routes=>routes.filter(r=>isTrain(r.mode)&&r.names)
+// B2161: the lines one looks for a station by, each by the trains that call at every one of it: [name, [[ref, end]…]].
+export const directions=[['Turba',[['T5','Turba']]],['Paldiski',[['T4','Paldiski'],['L2','Kloogaranna']]],['Viljandi',[['T3','Viljandi']]],['Tartu',[['L1','Tartu']]],
+  ['Narva',[['T2','Narva']]],['Valga',[['T6','Valga']]],['Koidula',[['T7','Koidula'],['L3','Piusa']]]]
+export function along(routes,name){
+  const list=trains(routes),own=directions.find(s=>s[0]===name)?.[1]||[]
+  return [...new Set(own.flatMap(([ref,to])=>list.find(r=>r.ref===ref&&r.to===to)?.names||[]))]
+}
+// Where a ticket from `from` can go, the nearest first: by what is typed, else the stations of a line, else the nearest `most`.
+export function places(stops,routes,from,{line='',typed='',most=8}={}){
+  const far=s=>Math.hypot(s.x-from.x,s.z-from.z),list=stops.filter(s=>s.label!==from.label).sort((a,b)=>far(a)-far(b))
+  if(typed.trim())return find(list.map(s=>({name:s.label,s})),typed,most).map(q=>q.s)
+  if(!line)return list.slice(0,most)
+  const names=new Set(along(routes,line));return list.filter(s=>names.has(s.label))
+}
+// What a train calls at, in one sentence: a long list is cut in the middle.
+export function callsText(calls){
+  if(calls.length<=8)return 'Peatub: '+calls.join(', ')+'.'
+  return 'Peatub: '+calls.slice(0,5).join(', ')+' ja veel '+(calls.length-6)+' kohas, lõpuks '+calls.at(-1)+'.'
+}
 // The next trains from a station, soonest first: [{r, i: the stop, at, leaves: server seconds, id, calls: where it goes on to}].
 export function trainsFrom(routes,label,now,n=6,each=2){
   const out=[]

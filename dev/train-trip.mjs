@@ -53,7 +53,7 @@ try{
     ok('the station is offered',/Rahumäe/.test(await hint(/Rong · Rahumäe/)||''));await h.press('X',90,900);await sleep(500);await shot('pad-window')
     const top=await h.top();ok('its window names the trains',top?.id==='jaam'&&/T5 → Turba/.test(top.text)&&/T4 → Paldiski/.test(top.text)&&/Balti jaam/.test(top.text),top?.id)
     ok('no key of the keyboard is named',!(await h.letters()).some(l=>l.startsWith('jaam')),await h.letters())
-    await h.press('RB');await h.press('RB');await sleep(300);const west=await h.top();ok('RB: the line to Turba, every halt in order',/Lilleküla[\s\S]*Nõmme[\s\S]*Keila[\s\S]*Vasalemma[\s\S]*Turba/.test(west.text),west.choices.length);await shot('pad-line')
+    await h.press('RB');await h.press('RB');await sleep(300);const all=await h.top();ok('RB: all the stations, the nearest first',/Järve[\s\S]*Tondi/.test(all.text),all.choices.length);await h.pick(/^Turba$/);await sleep(300);const west=await h.top();ok('the line to Turba, the nearest first',/Nõmme[\s\S]*Saue[\s\S]*Keila[\s\S]*Vasalemma[\s\S]*Turba/.test(west.text),west.choices.length);await shot('pad-line')
     await h.press('LB');await h.press('LB');await h.pick(/T5 → Turba/);await sleep(900);const there=await see();ok('the train\'s line leads to its platform',/^Rahumäe/.test(there.on||''),there);await shot('pad-platform')
     ok('the train comes',!!await page.evaluate(()=>trip.next('Rahumäe','Turba',9)));await sleep(2500);await shot('pad-comes')
     const board=await hint(/T5 → Turba/);ok('the train asks one in',!!board,board);await shot('pad-train');await h.press('X',90,500);await h.answer(/2\. klass/);await sleep(700)
@@ -91,7 +91,7 @@ try{
     await page.evaluate(()=>{const s=trip.stop('Nõmme 2');g.w.warp(s.x,s.z,s.a)});await ready();await sleep(1200);await hint(/Nõmme/);await shot('touch-prompt')
     await page.locator('.act[data-key="KeyE"]').first().tap();await sleep(800);await shot('touch-window')
     ok('a finger opens the second platform\'s window',(await see()).window==='jaam')
-    await page.locator('#jaam [data-tab=L1]').tap();await sleep(300);const n=await page.locator('#jaam .win-row').count();ok('the line to Aegviidu by a finger',n===13,n);await shot('touch-line')
+    await page.locator('#jaam [data-tab=koik]').tap();await sleep(300);await page.locator('#jaam .win-words button',{hasText:'Tartu'}).tap();await sleep(300);const n=await page.locator('#jaam .win-row').count();ok('the line to Tartu by a finger',n===27,n);await shot('touch-line')
     await page.locator('#jaam .win-close').tap();await sleep(300);ok('and shut',(await see()).window===null)
     await page.evaluate(()=>trip.next('Nõmme','Balti jaam',5));ok('the train asks a finger in',!!await hint(/→ Balti jaam/));await shot('touch-train')
     await page.locator('.act[data-key="KeyE"]').first().tap();await sleep(1500);await page.locator('#askMenu button',{hasText:'2. klass'}).tap();await sleep(900)
@@ -102,7 +102,7 @@ try{
     const a=await player('Esimene'),b=await player('Teine')
     for(const q of [a,b]){await q.page.evaluate(()=>{const s=trip.stop('Ülemiste');g.w.warp(s.x,s.z,s.a)});await q.ready()}
     // Both clocks on by the same: a train stands at Ülemiste and others run near.
-    const by=await a.page.evaluate(()=>{trip.next('Ülemiste','Aegviidu',12);return test.busride.skew});await b.page.evaluate(v=>{test.busride.skew=v},by)
+    const by=await a.page.evaluate(()=>{trip.next('Ülemiste','Tartu',12);return test.busride.skew});await b.page.evaluate(v=>{test.busride.skew=v},by)
     let most=0,count=0
     for(let i=0;i<20;i++){
       const look=q=>q.page.evaluate(()=>{const t=g.town.transit.clock();return {t,list:g.town.transit.live.filter(v=>v.r.company==='Vikerrong').map(v=>[v.id,v.d,v.speed,v.x,v.z,v.r.ref+' → '+v.r.to])}})

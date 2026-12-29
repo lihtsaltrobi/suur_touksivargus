@@ -82,7 +82,7 @@ export function search(words,value,type){
   i.oninput=()=>type(i.value)
   // The arrow down leaves the field for what was found; Esc empties it first.
   i.addEventListener('keydown',e=>{
-    if(e.code==='ArrowDown'||e.code==='Enter'){const b=i.closest('.win-body')?.querySelector('.win-tile');if(b){b.focus();e.preventDefault();e.stopPropagation()}}
+    if(e.code==='ArrowDown'||e.code==='Enter'){const b=i.closest('.win-body')?.querySelector('.win-tile,.win-row .win-value');if(b){b.focus();e.preventDefault();e.stopPropagation()}}
     else if(e.code==='Escape'&&i.value){i.value='';type('');e.preventDefault();e.stopPropagation()}
   })
   return i
