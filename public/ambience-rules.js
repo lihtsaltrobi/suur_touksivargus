@@ -28,7 +28,7 @@ export const districts={
   'Nõmme linnaosa':{hum:.35,birds:1.4,dogs:.8,forest:1},'Pirita linnaosa':{hum:.4,birds:1.2,dogs:.5,forest:.6,gulls:1.2}
 }
 export const quarters={'Vanalinna asum':{hum:.6,birds:.45,sparrows:1},'Kadrioru asum':{hum:.6,birds:1.4,forest:.5},
-  'Sadama asum':{gulls:1.6},'Kalamaja asum':{gulls:1.2,birds:.9},'Kopli asum':{gulls:1.2,birds:1}}
+  'Sadama asum':{gulls:1.6},'Kalamaja asum':{gulls:1.2,birds:.9},'Telliskivi asum':{gulls:1.2,birds:.9},'Kopli asum':{gulls:1.2,birds:1}}
 const town={hum:.45,birds:1,dogs:.7},country={hum:.08,birds:1.3,dogs:.35,forest:1}
 export function character([,city='',district='',quarter='']=[]){
   const base=districts[district]||(city?town:country)

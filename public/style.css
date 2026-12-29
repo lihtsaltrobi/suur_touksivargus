@@ -408,6 +408,11 @@ kbd{display:inline-block;min-width:23px;padding:2px 6px;border-radius:6px;backgr
 body.padmenu :is(dialog[open],#join) :focus{outline:4px solid var(--gold)!important;outline-offset:4px!important;box-shadow:0 0 0 4px var(--ink)!important} /* B1614: the pad's focus in a menu; B1982: a dark edge inside, to be seen on a golden button too */
 #area strong{display:block;font:1000 italic clamp(26px,3.8vw,60px)/1.08 DM,Arial;letter-spacing:-.04em;paint-order:stroke fill;-webkit-text-stroke:.13em var(--ink);text-shadow:0 .085em var(--ink);overflow-wrap:anywhere}
 @media(max-width:760px){#area{bottom:42%;max-width:72vw}}
+/* B2225: a drawn sign, or a plate with the name written on it: --shape is its width by its height, --type the letters' height by its width, the inset of the name its field (hud.js). */
+#area{--most:min(38vw,460px);--high:min(24vh,190px)}
+#area :is(.drawn,.plate){--wide:min(var(--most),calc(var(--high)*var(--shape)));position:relative;width:var(--wide);margin-left:auto}
+#area img{display:block;width:100%;height:auto}#area img[hidden]{display:none}#area .drawn strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#area .plate strong{position:absolute;display:grid;place-content:center;text-align:center;white-space:pre;overflow-wrap:normal;font:1000 calc(var(--wide)*var(--type))/1.02 'DM Phone',DM,Arial;letter-spacing:0;-webkit-text-stroke:.16em var(--ink);text-shadow:0 .05em var(--ink)}
 #knockout{position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse,transparent 48%,#b025394d)}
 #knockout div{position:absolute;top:31%;left:50%;transform:translateX(-50%) rotate(-2deg);width:max-content;max-width:90vw;padding:9px 24px;border-radius:16px;background:var(--ink);box-shadow:0 5px #ff5268;text-align:center;font-size:14px}
 #opponent{display:block;color:var(--gold);font-size:clamp(20px,3vw,34px);line-height:1.15;overflow-wrap:anywhere}
@@ -555,7 +560,7 @@ html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select
 .touch #notes>:is(#objective,#toast,#tip){font-size:14px;line-height:1.3;padding:7px 14px;border-radius:16px;background:#152032d9}
 .touch #tip{font-size:12px;font-weight:700}
 .touch #notes:has(>:is(#objective,#toast,#area):not([hidden])) #tip{display:none}
-.touch #area{text-align:center}.touch #area strong{font-size:26px}.touch #area .feel{margin:6px auto 0;border:0;border-radius:12px;max-width:100%;width:fit-content;text-align:center}
+.touch #area{text-align:center}.touch #area{--most:min(62vw,300px);--high:20vh}.touch #area .sign{margin:0 auto}.touch #area .sign:not(.plate) strong{font-size:26px}.touch #area .feel{margin:6px auto 0;border:0;border-radius:12px;max-width:100%;width:fit-content;text-align:center}
 /* An event's bar (mob.js, seaboss.js) is a chip too; a tap shows its bar and line. On a computer it sits under the objective. */
 .touch #tasks>:is(#mobBar,#seaBoss){position:static!important;transform:none!important;width:auto!important;max-width:42vw;padding:6px 12px!important;pointer-events:auto!important;background:#152032a6!important;font:700 12px/20px DM,Arial!important;text-align:left!important}
 .touch #tasks>.open:is(#mobBar,#seaBoss){max-width:100%}.touch #tasks>:is(#mobBar,#seaBoss):not(.open)>:is(div,small){display:none}

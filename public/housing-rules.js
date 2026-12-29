@@ -55,7 +55,7 @@ export const typeNames=Object.keys(TYPES)
 // Quarters (asum) and districts (linnaosa) as areas.js labelsAt names them.
 const q=s=>new Set(s.split(',').map(n=>n.trim()+' asum'))
 // Wooden Tallinna maja quarters (Tallinn only).
-export const tallinnWood=q('Kalamaja,Pelgulinna,Kassisaba,Uue Maailma,Kitseküla,Kelmiküla,Raua,Kadrioru,Lilleküla,Kopli,Veerenni')
+export const tallinnWood=q('Kalamaja,Telliskivi,Pelgulinna,Kassisaba,Uue Maailma,Kitseküla,Kelmiküla,Raua,Kadrioru,Lilleküla,Kopli,Veerenni')
 // Pre-war stone centres: a flat 3-5 storey house there is functionalist.
 export const prewar=q('Südalinna,Kompassi,Tatari,Tõnismäe,Keldrimäe,Juhkentali,Sadama,Maakri,Torupilli,Kesklinna,Vanalinna,Kastani-Filosoofi,Toometaguse,Vaksali,Ülejõe')
 // Where new building is the rule rather than the exception.

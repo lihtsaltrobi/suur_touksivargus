@@ -40,6 +40,6 @@ export function areaBanner(feel,show){
     if(!result)return
     const {title,city,arrived}=placeName(result.names,town)
     town=city||town
-    show({title,city,line:arrived?feel(city):''})
+    show({title,city,county:result.names[0],line:arrived?feel(city):''})
   }
 }

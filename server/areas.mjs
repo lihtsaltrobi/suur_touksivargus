@@ -5,7 +5,13 @@ import {E,N} from '../public/projection.js'
 // B1030. Send only the edges that a horizontal ray from this tile can meet.
 // Rings share the even-odd test, so lakes and enclaves need no special case.
 const rows=new Map()
-for(const [names,rings] of JSON.parse(gunzipSync(readFileSync(new URL('./areas.json.gz',import.meta.url))))){
+// B2225: Telliskivi is no part of Tallinn on the map, but people call it one: the creative city between Telliskivi and Reisijate streets, Kupee
+// street and the railway, and the old factory yards across Telliskivi street. World metres, on the corners of its neighbours' outlines where they
+// meet. Last, so that its name goes over Kalamaja's and Pelgulinn's (areas.js labelsAt).
+const telliskivi=[-263,-241,-240,-217,-160,-212,-147,-220,-20,-237,-13,-209,12,-150,1,-139,-63,-70,-90,-47,-381,142,-421,172,-396,115,-380,42,-370,-34,-377,-120,-396,-196,-372,-268,-316,-275,-263,-241]
+const mapped=JSON.parse(gunzipSync(readFileSync(new URL('./areas.json.gz',import.meta.url))))
+mapped.push([['','','','Telliskivi asum'],[telliskivi.map((v,k)=>k%2?Math.round(N)-v:v+Math.round(E))]])
+for(const [names,rings] of mapped){
   let left=Infinity,right=-Infinity,north=Infinity,south=-Infinity
   for(const ring of rings)for(let k=0;k<ring.length;k+=2){
     const x=ring[k]-=Math.round(E),z=ring[k+1]=Math.round(N)-ring[k+1]

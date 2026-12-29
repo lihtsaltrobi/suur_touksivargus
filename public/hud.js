@@ -27,6 +27,7 @@ import {body,bodyOf,bodyDefaults} from './appearance.js'
 import {notices,pages,goals,hints,urgent,chip,forTouch,human,secondsFor,OPEN} from './hud-rules.js'
 import {roomKeys} from './touch-rules.js'
 import {G,w as world} from './game.js'
+import {signFor,picture} from './area-signs.js' // B2225
 import {ask as askThere,asking,shut as shutQuestion,key as answerKey,whoIs,placed} from './question.js' // B1967
 import {label as charge} from './battery-rules.js'
 const $=id=>document.getElementById(id),hinted=hints()
@@ -88,10 +89,16 @@ export function toast(msg){
   notes.push({text:shown,pages:touch()?pages(shown):[shown]},secs());draw()
 }
 // B1650: the name of the place one came into, once nothing else is said (areas.js).
-export function announce({title,line='',city=''}){
+// B2225: with the place's own sign when its picture is there (area-signs.js); the name stays for who hears the page.
+export function announce({title,line='',city='',county=''}){
   if(!title){notes.drop('place',secs());return draw()}
   const el=$('area');area?.cancel();area=null
-  el.querySelector('strong').textContent=title
+  const sign=signFor(title,city,county),img=picture(sign),plate=img&&sign[4],box=el.querySelector('.sign'),name=box.querySelector('strong'),drawn=box.querySelector('img')
+  name.textContent=plate?plate.lines.join('\n'):sign?.[1]??title
+  box.className='sign'+(plate?' plate':img?' drawn':'')
+  box.style.cssText=img?'--shape:'+(sign[2]/sign[3]).toFixed(3)+(plate?';--type:'+plate.type.toFixed(4):''):''
+  name.style.inset=plate?[plate.field[1],1-plate.field[2],1-plate.field[3],plate.field[0]].map(v=>(v*100).toFixed(1)+'%').join(' '):''
+  drawn.hidden=!img;if(img){drawn.width=sign[2];drawn.height=sign[3];drawn.src=img.src}
   const feel=el.querySelector('.feel');feel.textContent=line;feel.hidden=!line
   el.dataset.city=city
   notes.push({kind:'place',text:title+line,seconds:line?4:3},secs());draw()

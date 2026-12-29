@@ -118,7 +118,7 @@ tall.forEach((q,k)=>{q.tallId=k})
 // Where a point is, as tags (labels from areas.js labelsAt: county, town, district, quarter).
 const districtTags={'Kesklinna linnaosa':'kesklinn','Põhja-Tallinna linnaosa':'pohja','Lasnamäe linnaosa':'lasnamae',
   'Mustamäe linnaosa':'mustamae','Kristiine linnaosa':'kristiine','Haabersti linnaosa':'haabersti','Nõmme linnaosa':'nomme','Pirita linnaosa':'pirita'}
-const quarterTags={'Vanalinna asum':'vanalinn','Kalamaja asum':'kalamaja','Kopli asum':'kopli','Kadrioru asum':'kadriorg'}
+const quarterTags={'Vanalinna asum':'vanalinn','Kalamaja asum':'kalamaja','Telliskivi asum':'kalamaja','Kopli asum':'kopli','Kadrioru asum':'kadriorg'}
 export function tagsOf([,city='',district='',quarter='']=[]){
   const tags=[city==='Tallinn'?'tallinn':city==='Tartu'?'tartu':city?'town':'country']
   if(districtTags[district])tags.push(districtTags[district])

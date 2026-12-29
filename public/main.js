@@ -16,6 +16,7 @@ import {join,blank,untouched} from './join.js'
 import {connect} from './net.js'
 import {entrances,makeDoors} from './places.js'
 import {areaBanner} from './areas.js'
+import {ahead as signsAhead} from './area-signs.js'
 import {airlift} from './airlift.js'
 import {pops} from './pop.js'
 import {mayor} from './mayors.js'
@@ -276,7 +277,11 @@ onUi(100,()=>{
   if(G.leader&&distance(G.leader)<9)G.leader.actor.rotation.y=headingTo(G.leader,p)
 })
 const showArea=areaBanner(feelOf,announce) // B941: the town's line of character
-onUi(190,()=>showArea(w.game?null:town.current(p.x,p.z),p,G.elapsed))
+onUi(190,()=>{
+  const tile=w.game?null:town.current(p.x,p.z)
+  showArea(tile,p,G.elapsed)
+  if(tile)for(const t of town.tiles.values())signsAhead(t) // B2225
+})
 onUi(200,()=>{comments.tick(G.elapsed,w,town)})
 onUi(300,()=>{ui.update(actionHint(),G.objective,G.minutes,briefHint())})
 afterUi(300,()=>ui.updateMap())

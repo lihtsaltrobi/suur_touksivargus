@@ -28,7 +28,7 @@ test('B941 the banner shows the line under the name on coming into a town, and t
   const c=crossings();c(['Tartu maakond','Tartu','',''],0);const r=c(['Tartu maakond','Tartu','',''],1);assert.equal(r.city,'Tartu')
   const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   // B1650: the town's name and its line once, when one comes into it (hud-rules.js placeName, hud.js announce).
-  assert.ok(src('areas.js').includes("show({title,city,line:arrived?feel(city):''})"))
+  assert.ok(src('areas.js').includes("show({title,city,county:result.names[0],line:arrived?feel(city):''})"))
   assert.ok(src('main.js').includes("areaBanner(feelOf,announce)"));assert.ok(src('index.html').includes('<span class="feel" hidden></span>'))
   assert.ok(src('features.js').includes("import './town-lore.js' // B941"))
 })
