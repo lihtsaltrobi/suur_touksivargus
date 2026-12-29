@@ -444,7 +444,7 @@ onSetup(()=>{
       if(!stats.on||camera.isArrayCamera||o!==scene&&!o.isShadowStage){if(o===scene){keep.now=0;keep.stale.fill(1)}return search.call(this,o,camera,order,to,clip)}
       if(o!==scene){
         frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse),camera.coordinateSystem,camera.reversedDepth)
-        if(keep.cast?.anew)for(const p of frustum.planes)p.constant+=ROOM
+        if(keep.cast?.anew)for(const p of frustum.planes)p.constant+=ROOM+push(keep.cast.way,p.normal.x,p.normal.y,p.normal.z)
         for(let i=0;i<o.children.length;i++)throws(o.children[i],camera,to,clip)
         if(keep.cast&&!keep.cast.anew&&!to.opaque.length)renderer.bundles.one(to,keep.cast)
         return

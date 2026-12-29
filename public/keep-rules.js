@@ -86,8 +86,9 @@ export function pickParts(use,age,stale,many,fresh){
 // gathered its list anew (`from`; every 20 pictures), or when the map's middle has moved nearly that far.
 export const ROOM=10
 // The choice of one map. set: what stands in it, loose: of that what no recording is played for (webgpu-bundles.js), moving: the rest.
-export const castChoice=()=>({anew:true,at:null,from:null,set:new Set(),loose:[],moving:[],held:[],above:[],play:[],firsts:[],calls:0,triangles:0,ctx:null})
-export const castDue=(c,at,from)=>!c.at||c.from!==from||Math.max(Math.abs(at.x-c.at.x),Math.abs(at.y-c.at.y),Math.abs(at.z-c.at.z))>ROOM*.7
+export const castChoice=()=>({anew:true,at:null,way:null,from:null,set:new Set(),loose:[],moving:[],held:[],above:[],play:[],firsts:[],calls:0,triangles:0,ctx:null})
+// way: where the map was about to go: the choice holds all along it, as the picture's own.
+export const castDue=(c,at,from)=>!c.at||c.from!==from||(c.way?off(c.way,at.x-c.at.x,at.y-c.at.y,at.z-c.at.z):Math.max(Math.abs(at.x-c.at.x),Math.abs(at.y-c.at.y),Math.abs(at.z-c.at.z)))>ROOM*.7
 // A frustum with that room around it: `from` is where the camera stands.
 export class Wide extends Frustum{
   constructor(){super();this.isWide=true;this.from=new Vector3();this.way=null}
@@ -121,7 +122,8 @@ let sky=null,skyAt=0,before=null,count=0
 const own=new Array(PARTS).fill(null),above=new Array(PARTS).fill(null),made=new Int32Array(PARTS),use=new Float64Array(PARTS),age=new Int32Array(PARTS)
 // For the picture about to be made, by unseen.js; can: whether it may be so at all. now: where the camera is.
 export function choose(can,now){
-  now.way=keep.far?ahead(going(now,keep.frame)):null
+  if(!keep.far)stepAt=null
+  now.way=ahead(going(now,keep.frame))
   if(!can||!keep.on){sky=null;keep.stale.fill(1);return keep.mode=0}
   if(!sky||keep.frame<skyAt||skyDue(used(sky,now),keep.frame-skyAt,keep.frame)){sky=now;skyAt=keep.frame;keep.skies++;keep.way=now.way;return keep.mode=1}
   return keep.mode=2
@@ -129,7 +131,7 @@ export function choose(can,now){
 export const forget=()=>{sky=null;keep.stale.fill(1)}
 // The parts for this picture, by draw-list.js, once what has been stirred is known.
 export function parts(now){
-  now.way=keep.ahead=keep.far?ahead(going(now,keep.frame)):null
+  now.way=keep.ahead=ahead(going(now,keep.frame))
   const speed=before?used(before,now):1;before=now
   for(let p=0;p<PARTS;p++){use[p]=own[p]?Math.max(used(own[p],now),used(above[p],now)):Infinity;age[p]=keep.frame-made[p]}
   let n=0;for(let p=0;p<PARTS;p++)n+=keep.stale[p]

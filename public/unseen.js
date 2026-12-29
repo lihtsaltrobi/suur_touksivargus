@@ -17,7 +17,7 @@ import {fadeActor,restore,faded,EACH} from './fade-art.js'
 import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
 import {kitView} from './facade-kits.js'
 import {range,simpler,layerOf,layerRange} from './lod-rules.js'
-import {farCarsCast,nearBox} from './shadow-rules.js'
+import {farCarsCast,nearBox,keptFor,lead} from './shadow-rules.js'
 import {Row} from './rows.js'
 import {begin as beginTiny,end as endTiny} from './tiny.js'
 import {away,none} from './put-away.js'
@@ -37,7 +37,7 @@ import {wholeOf} from './animals.js'
 import {hiddenMark} from './hatch-art.js'
 import {BELOW} from './traffic-turns.js'
 import {again} from './draw-list-rules.js'
-import {keep,choose,forget,nearest,off as beside,Wide,BEYOND,BEAT} from './keep-rules.js'
+import {keep,step,choose,forget,nearest,off as beside,Wide,BEYOND,BEAT} from './keep-rules.js'
 
 const view=new T.Frustum(),light=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere(),way=new T.Vector3()
 // Room around an actor: how far its parts reach from the middle, and how high that is above its feet.
@@ -236,7 +236,9 @@ function dimmed({at,seats},far,spare){
 // B1982: the woods that are looked at in the pictures between two choices too: those that are just changing their shape, and all of them
 // when the sun's near map is about to take them (its beat: shadow-rules.js renew).
 const woodlands=new Row(),wideView=new Wide()
-const rangeOf=o=>o.userData.treeRange(sun.target.position,sunlit,camera.fov<55,woodsNear,clock)
+// (Those the sun's near map takes: where it is about to be drawn, ahead of the player at speed.)
+const mapAt=new T.Vector3(),midway=new T.Vector3()
+const rangeOf=o=>o.userData.treeRange(mapAt,sunlit,camera.fov<55,woodsNear,clock)
 function rangeOn(){
   const all=keep.frame%BEAT===0
   for(let i=0;i<woodlands.n;i++){const o=woodlands.at[i];if(o.visible&&(all||o.geometry.attributes.treeFade))rangeOf(o)}
@@ -530,7 +532,9 @@ function make(){
     way.subVectors(sun.position,sun.target.position)
     const from=way.length()
     sunlit=nearBox(sun.target.position,way.divideScalar(from),from,sun.shadow.camera.far,isWebGPU(renderer),sunlit)
-    figures.casts(sunlit,sun.target.position);cars.casts(farCarsCast(G.quality),sunlit,sun.target.position)
+    const on=lead(keptFor(G.quality),step);mapAt.copy(sun.target.position);midway.copy(mapAt)
+    if(on){mapAt.x+=on.x;mapAt.z+=on.z;midway.x+=on.x/2;midway.z+=on.z/2}
+    figures.casts(sunlit,midway);cars.casts(farCarsCast(G.quality),sunlit,midway)
     camera.getWorldDirection(way)
     kitRange=kitView(camera.position,G.quality)
     // B1640: the far stand-ins come where they are small in this picture (lod-rules.js).

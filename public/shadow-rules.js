@@ -6,6 +6,7 @@
 // first map that holds it; over the last `band` of a map's width it blends into the next one, and the last one fades
 // out, so no line shows where one ends.
 import {shadow} from './light-rules.js'
+import {off as beside} from './keep-rules.js'
 
 // The share of a map's width over which it blends into the next (4 m of the near map, 24 m of the far one).
 export const band=.06
@@ -176,9 +177,10 @@ export const nearList={every:30,margin:16,least:3,slack:2,big:48,again:8}
 // How far any point of the map's box may have moved since it was gathered: its middle (the light's target) and its
 // depth along the light shift it, a turn of the light swings it round the middle, the farthest corner the most.
 // last, now: {at, way (unit, to the sun), distance (light to target), reach (half the square), near, far}.
+// B1982: last.onward: the way the map was about to go when it was gathered (keep-rules.js ahead): the larger box holds all along it.
 export function moved(last,now){
   const a=last.at,b=now.at
-  const shift=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)+Math.abs(now.distance-last.distance)
+  const shift=beside(last.onward,b.x-a.x,b.y-a.y,b.z-a.z)+Math.abs(now.distance-last.distance)
   const turn=Math.acos(Math.max(-1,Math.min(1,dot(last.way,now.way))))
   const corner=Math.hypot(now.reach,now.reach,Math.max(now.distance-now.near,now.far-now.distance))
   return shift+turn*corner
@@ -398,16 +400,26 @@ const kept={every:8,stride:2.5},fine={every:4,stride:2}
 export const keptBy=[fine,fine,kept,kept,kept]
 const byTier=(list,tier)=>list[Math.max(0,Math.min(list.length-1,Math.trunc(tier)||0))]
 export const keptFor=tier=>byTier(keptBy,tier)
+// B1982: at 200 km/h `stride` is gone in two pictures, and all that stands was drawn anew in every other one. There the map is drawn as far
+// ahead of the player as he comes until its next turn (LEAD m at the most: it reaches 34), so it need not follow him before that, and what lies before
+// him is in it for no less far than ever. step: metres a picture (keep-rules.js). null: slower than that.
+export const LEAD=8
+export function lead(k,step){
+  const d=k?Math.sqrt(step.x*step.x+step.z*step.z)*k.every:0
+  if(!(d>k?.stride))return null
+  const long=Math.min(LEAD,d),s=k.every*long/d
+  return {x:step.x*s,z:step.z*s,long}
+}
 // B1982: whether what moves keeps the shadow of the last frame in this one (csm.js; not when the kept part is due).
 export const rests=(tier,frame)=>tier>=3&&frame%2===1
 // B1982: when only its time has come it waits for its beat: the further maps are drawn in the frames between (mid in the odd ones, far
 // in the 2nd of 4), and all three in one frame made every fourth picture the longest: 88, 21, 45, 21 things, now 45, 64, 45, 21.
 const beat=4
-// last, now: {at, way}, last with its frame. Whether the still things are drawn again.
-export function renew(k,frame,last,now){
+// last, now: {at, way}, last with its frame. Whether the still things are drawn again. more: how far ahead it was drawn (lead).
+export function renew(k,frame,last,now,more=0){
   if(!last||frame<last.frame||frame-last.frame>=k.every&&(frame%beat===0||frame-last.frame>=k.every+beat-1))return true
   const a=last.at,b=now.at
-  return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)>k.stride||dot(last.way,now.way)<Math.cos(turned*2)
+  return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)>k.stride+more||dot(last.way,now.way)<Math.cos(turned*2)
 }
 // Whether the walls' parts (facade-kits.js: sills, balconies, cornices), and the far cars' stand-ins (none nearer than
 // 50 m, their shadow under them a contact shadow), cast into the near map.

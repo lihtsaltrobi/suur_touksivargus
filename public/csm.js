@@ -8,7 +8,7 @@
 // (shadow-rules.js cheap), so a house's shadow stands on the road 150 m ahead there too.
 // B1705: the sun's own map, drawn every frame, no longer walks the whole scene either: nearcast.js lists its casters.
 import {T} from './art.js'
-import {rests,keptFor,renew,kitsCast,near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,stirs,noted,caster,gather,off,patchPars,patchVertexPars,patchVertex,patchLights,fullScene} from './shadow-rules.js'
+import {rests,keptFor,lead,renew,kitsCast,near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,stirs,noted,caster,gather,off,patchPars,patchVertexPars,patchVertex,patchLights,fullScene} from './shadow-rules.js'
 import {level} from './quality.js'
 import {isWebGPU} from './renderer-rules.js'
 import {nearCasters,radiusOf,shown} from './nearcast.js'
@@ -21,7 +21,7 @@ import {known} from './light-list.js'
 import {casting as casts,inRuns} from './gathered.js'
 import {away} from './put-away.js'
 import {Row} from './rows.js'
-import {keep as kept,castChoice,castDue} from './keep-rules.js'
+import {keep as kept,step,ahead,castChoice,castDue} from './keep-rules.js'
 
 const C=T.ShaderChunk
 C.shadowmap_pars_fragment=patchPars(C.shadowmap_pars_fragment)
@@ -110,7 +110,7 @@ export function cascades(scene,sun,renderer){
         // B1982: on the lowest tiers those are drawn every other frame; the map stands as it was in between.
         if(!held.renew&&stats.rest&&rests(G.quality,frame))return
         seenOf(camera)
-        const stand=casters.list(sun,frame,moving,held.renew),list=stand.children;shadeAll()
+        const stand=casters.list(sun,frame,moving,held.renew,step),list=stand.children;shadeAll()
         if(held.renew){
           if(!kitsCast(G.quality)){let n=0;for(const o of list)if(!o.userData.facadeKit)list[n++]=o;list.length=n}
           inRuns(list);draw([sun],stand,camera)
@@ -142,7 +142,7 @@ export function cascades(scene,sun,renderer){
         if(c){
           c.anew=castDue(c,part.last.at,found)||!renderer.bundles.castSteady(c)
           if(c.anew){
-            c.at=part.last.at;c.from=found;c.least=part.spec.least;c.moving.length=c.loose.length=0;c.set.clear()
+            c.at=part.last.at;c.way=ahead(step);c.from=found;c.least=part.spec.least;c.moving.length=c.loose.length=0;c.set.clear()
             for(const f of found)if(f.radius>=part.spec.least){if(f.moves)c.moving.push(f.o);else if(shown(f.o,scene)){c.set.add(f.o);list.push(f.o)}}
           }else for(const o of c.loose)if(shown(o,scene))list.push(o)
           for(const o of c.moving)if(shown(o,scene))list.push(o)
@@ -175,15 +175,20 @@ function snapSun(sun){
 }
 // B1837: on the tiers that keep the still things' map the sun stays where that was drawn until it is drawn again.
 // held.renew: whether it is now. have: whether the kept map is there. mark: the city its list knew (nearcast.js made).
-const held={last:null,renew:false,tier:-1,mark:0,far:0,at:new T.Vector3(),from:new T.Vector3()}
+const held={last:null,renew:false,tier:-1,mark:0,far:0,lead:0,at:new T.Vector3(),from:new T.Vector3()}
 function anchor(sun,keep,have){
   const at=sun.target.position
   way.subVectors(sun.position,at).normalize()
   const far=sun.shadow.camera.far
   if(!have||held.tier!==G.quality||held.mark!==nearOf?.made||held.far!==far)held.last=null
   const now={at,way}
-  held.renew=renew(keep,frame,held.last,now)
+  held.renew=renew(keep,frame,held.last,now,held.lead)
   if(held.renew){
+    const on=lead(keep,step);held.lead=on?.long||0
+    if(on){
+      const s=snap({x:at.x+on.x,y:at.y,z:at.z+on.z},way,texel(near));offset.subVectors(sun.position,at)
+      at.set(s.x,s.y,s.z);sun.position.copy(at).add(offset);sun.updateMatrixWorld();sun.target.updateMatrixWorld()
+    }
     held.at.copy(at);held.from.copy(sun.position);held.tier=G.quality;held.mark=nearOf?.made;held.far=far
     held.last={at:{x:at.x,y:at.y,z:at.z},way:{x:way.x,y:way.y,z:way.z},frame}
     return
