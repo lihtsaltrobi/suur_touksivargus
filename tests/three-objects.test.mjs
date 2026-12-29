@@ -1,12 +1,15 @@
 // B1982: three's Object3D wrote seven of its properties with Object.defineProperty: 2.5 µs for each object made, 1 µs with plain
 // ones, and a tile makes over a thousand. The vendored three.core.min.js has them plain. After an upgrade of three do the same
-// again: in Object3D's constructor id, position, rotation, quaternion, scale, modelViewMatrix and normalMatrix as this.name=value.
+// again: in Object3D's constructor id, position, rotation, quaternion and scale as this.name=value. And what a thing that is never drawn or
+// looked at never needs (uuid, up, modelViewMatrix, normalMatrix, animations) is made when it is first asked for: an accessor of the class
+// over this._name, undefined at first. Its rotation and quaternion tell each other by the class (EulerOf, QuaternionOf: twin), not by two
+// functions of their own. A tile's thousand objects outlive its build, and a collection of the young lasts as long as there is to carry over.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.module.min.js'
 
-const fields=['id','position','rotation','quaternion','scale','modelViewMatrix','normalMatrix']
-test('an object of three has its seven properties as plain ones, each object its own',()=>{
+const fields=['id','position','rotation','quaternion','scale'],late=['uuid','up','modelViewMatrix','normalMatrix','animations']
+test('an object of three has its properties as plain ones, each object its own',()=>{
   const a=new T.Object3D(),b=new T.Mesh()
   for(const k of fields){
     const d=Object.getOwnPropertyDescriptor(a,k)
@@ -14,6 +17,20 @@ test('an object of three has its seven properties as plain ones, each object its
   }
   assert.ok(b.id>a.id);assert.ok(a.modelViewMatrix.isMatrix4&&a.normalMatrix.isMatrix3&&a.position.isVector3&&a.quaternion.isQuaternion)
   assert.deepEqual(a.scale.toArray(),[1,1,1])
+})
+test('what most things never need is made when it is asked for, each thing its own, and copied where it was set',()=>{
+  const a=new T.Object3D(),b=new T.Mesh(),own=o=>late.filter(k=>o['_'+k]!==undefined)
+  a.position.set(1,2,3);a.rotation.set(1,.5,0);a.updateMatrixWorld();a.clone()
+  for(const o of [a,b])assert.deepEqual([own(o),late.every(k=>k in o&&'_'+k in o)],[[],true])
+  for(const k of late){assert.notEqual(a[k],b[k],k);assert.equal(a[k],a[k],k)}
+  assert.deepEqual(a.up.toArray(),[0,1,0]);assert.equal(a.uuid.length,36);a.uuid='x';assert.equal(a.uuid,'x')
+  a.up.set(0,0,1);a.animations.push('q');const c=a.clone()
+  assert.deepEqual([c.up.toArray(),c.animations,b.up.toArray(),b.animations],[[0,0,1],['q'],[0,1,0],[]]);assert.notEqual(c.up,a.up)
+  assert.deepEqual(T.Object3D.DEFAULT_UP.toArray(),[0,1,0])
+  // The turns: no functions of their own, and a copy of one is a plain one that turns nothing.
+  assert.equal(Object.values(a.rotation).concat(Object.values(a.quaternion)).filter(v=>typeof v==='function').length,0)
+  const e=a.rotation.clone(),q=a.quaternion.clone();e.x=2;q.set(0,0,0,1)
+  assert.deepEqual([e.constructor,q.constructor,a.rotation.x],[T.Euler,T.Quaternion,1])
 })
 test('turning and quaternion still follow each other, and copies are whole and apart',()=>{
   const a=new T.Object3D();a.rotation.y=1
