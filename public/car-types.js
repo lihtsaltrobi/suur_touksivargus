@@ -255,6 +255,10 @@ export const rows=[
    drive:{speed:51.7,mass:1590,power:103,pull:.94,drive:'all',grip:1.04},
    hull:{size:[1.87,4.49],high:1.683},wheels:[.769,-1.302,1.302,.69],door:{hinge:-.86,length:1.06},
    voice:['diesel'],lives:['suburb','flats','small','country'],many:3,paints:[0xc3c9cf,0x16181c,0xf1f1ec,0x4a4f57,0x4d3527]},
+  {type:'Sahver',make:'Töötu Sahver',body:'suv',price:8400,line:'Kitsas, aga kõike leidub.',
+   drive:{speed:47.2,mass:1420,power:90,pull:.88,drive:'front',grip:1.09},
+   hull:{size:[1.85,4.42],high:1.555},wheels:[.762,-1.32,1.32,.69],top:[1.06,-1.02,-.12,1.28,1.93],lamps:{front:[.58,.83,-2.08]},door:{hinge:-.88,length:1.05},
+   voice:['i4'],lives:['centre','suburb','flats'],many:3,paints:[0xf1f1ec,0x4a4f57,0x16181c,0xc3c9cf,0xb3262b]},
 ]
 
 const to=(v,n=2)=>+v.toFixed(n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))

@@ -38,9 +38,9 @@ def corner(surf, g, line_, over, edge="chrome", w=.018):
 def strip(surf, g, way, cols, mat, lift=.006):
     """A piece across the middle of an end by its right half: (x, low, high) from the middle outwards."""
     band(surf, g, mat, flat(way, mirrored(cols)), lift)
-def kick(surf, g, pts, low, edge='black', w=.018):
+def kick(surf, g, pts, low, edge='black', w=.018, lift=.006):
     """Paint over the last lower corner of the side glass: pts, the line (y, z) the window's foot takes instead, front first, low: under the belt."""
-    band(surf, g, 'paint', [((3, y, low), (3, y, z), SIDE) for y, z in pts], .006, 1, True); line(surf, g, side(pts), SIDE, w, edge, .011)
+    band(surf, g, 'paint', [((3, y, low), (3, y, z), SIDE) for y, z in pts], lift, 1, True); line(surf, g, side(pts), SIDE, w, edge, lift + .005)
 def rails(surf, g, x, mat, a, b, high=.045, foot=()):
     """Roof rails from y a back to b, closed at both ends; foot: where they stand on the roof between."""
     m = (a + b) / 2
