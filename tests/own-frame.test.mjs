@@ -1,0 +1,60 @@
+// The picture-making part against a stand-in for the card: which passes, what is drawn in them and in which order.
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from '../public/vendor/three.core.min.js'
+import {makeRenderer} from '../public/own/frame.js'
+
+function stage({slow=false}={}){
+  const log=[],waits=[]
+  const pass=d=>({setPipeline:p=>log.push(['pipeline',p.label]),setBindGroup:(i,g,o)=>log.push(['group',i,g.id,o?[...o]:null]),setVertexBuffer(){},setIndexBuffer(){},setViewport(){},draw:(...a)=>log.push(['draw',...a]),drawIndexed:(...a)=>log.push(['indexed',...a]),end:()=>log.push(['end',d.label])})
+  const device={limits:{maxVertexBuffers:8},createBindGroupLayout:d=>d,createPipelineLayout:d=>d,createShaderModule:d=>d,createRenderPipeline:d=>d,
+    createRenderPipelineAsync:d=>slow?new Promise(r=>waits.push(()=>r(d))):Promise.resolve(d),
+    createCommandEncoder:()=>({beginRenderPass:d=>{log.push(['pass',d.label,d.colorAttachments[0]?.loadOp,d.depthStencilAttachment?.depthLoadOp]);return pass(d)},finish:()=>'list'}),queue:{submit:l=>log.push(['submit',l.length])}}
+  let at=0,ids=0;const groups=new Map()
+  const store={info:{},ring(n){const b={buffer:'ring',at,view:new Float32Array(n)};at+=Math.ceil(n*4/256)*256;return b},flush(){},end(){at=0},buffer:a=>a,texture:t=>({id:t?.id??0}),sampler:k=>k,
+    group(l,e){const k=JSON.stringify([l.label,e.map(q=>q.buffer??q.texture??q.sampler)]);let g=groups.get(k);if(!g)groups.set(k,g={id:++ids});return g},
+    target:r=>({colour:['view'],resolve:[],depth:'deep',formats:['rgba16float'],depthFormat:'depth24plus',width:4,height:4})}
+  const tint={value:1},programs=new Map(),asks={n:0}
+  const programOf=(m,o,s,p)=>{asks.n++;const key=m.type+p.kind;let q=programs.get(key);if(!q)programs.set(key,q={key,vertex:'v',fragment:'f',attributes:[{name:'position',each:false,parts:[{format:'float32x3',location:0,offset:0}]}],commons:[{name:'tint',wrapper:tint,type:'float',at:0}],textures:[],own:{size:20,fields:[{name:'model',at:0,type:'mat4',of:'object',read:o=>o.matrixWorld}]},bones:0});return q}
+  const canvas={width:4,height:4},later=[]
+  const r=makeRenderer({canvas,context:null,device,store,programOf,later:f=>later.push(f),say:{error:e=>log.push(['error',e])}})
+  return {r,log,waits,later,tint,asks,done(){later.splice(0).forEach(f=>f())}}
+}
+const box=(z,m=new T.MeshBasicMaterial())=>{const o=new T.Mesh(new T.BoxGeometry(),m);o.position.z=z;return o}
+const settle=()=>new Promise(r=>setTimeout(r))
+
+test('one picture: a pass, near things first, see-through ones last, one submit',async()=>{
+  const {r,log,done}=stage(),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100)
+  const far=box(-20),near=box(-5),glass=box(-3,new T.MeshLambertMaterial({transparent:true}));far.geometry.setDrawRange(0,30);near.geometry.setDrawRange(0,33);glass.geometry.setDrawRange(0,3);scene.add(far,glass,near)
+  r.render(scene,camera);done();await settle();log.length=0
+  r.render(scene,camera);assert.deepEqual(log.filter(l=>l[0]==='indexed').map(l=>l[1]),[33,30,3])
+  assert.deepEqual(log[0],['pass','colour','clear','clear']);assert.equal(log.filter(l=>l[0]==='pipeline').length,2)
+  done();assert.deepEqual(log.at(-1),['submit',1]);assert.equal(r.info.render.triangles,(33+30+3)/3+0)
+})
+test('a thing whose pipeline is not there yet is left out, and drawn once it is',async()=>{
+  const {r,log,waits,done}=stage({slow:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100);scene.add(box(-5))
+  r.render(scene,camera);assert.equal(log.filter(l=>l[0]==='indexed').length,0);assert.ok(r.busy)
+  waits.forEach(f=>f());await settle();done();assert.ok(!r.busy);r.render(scene,camera);assert.equal(log.filter(l=>l[0]==='indexed').length,1)
+})
+test('compileAsync answers when all are there',async()=>{
+  const {r,waits}=stage({slow:true}),scene=new T.Scene();scene.add(box(-5));let there=false
+  const p=r.compileAsync(scene,new T.PerspectiveCamera()).then(()=>{there=true});await settle();assert.ok(!there);waits.forEach(f=>f());await p;assert.ok(there)
+})
+test('a shared value that changes between two passes of a picture gets a place of its own',async()=>{
+  const {r,log,tint,done}=stage(),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100);scene.add(box(-5))
+  r.render(scene,camera);done();await settle();log.length=0
+  r.render(scene,camera);r.render(scene,camera);tint.value=2;r.render(scene,camera)
+  const at=log.filter(l=>l[0]==='group'&&l[1]===0).map(l=>l[3][1]);assert.equal(at[0],at[1]);assert.notEqual(at[1],at[2])
+})
+test('nothing is asked for twice while it stays as it is; a new version is',async()=>{
+  const {r,asks,done}=stage(),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100),o=box(-5);scene.add(o)
+  r.render(scene,camera);done();await settle();const n=asks.n;r.render(scene,camera);assert.equal(asks.n,n);o.material.needsUpdate=true;r.render(scene,camera);assert.equal(asks.n,n+1)
+})
+test('a two-sided see-through thing: its far sides, then its near ones; out of the picture: nothing',async()=>{
+  const {r,log,done}=stage(),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100);scene.add(box(-5,new T.MeshBasicMaterial({transparent:true,side:T.DoubleSide,forceSinglePass:false})),box(50))
+  r.render(scene,camera);done();await settle();log.length=0;r.render(scene,camera);assert.equal(log.filter(l=>l[0]==='indexed').length,2);assert.equal(log.filter(l=>l[0]==='pipeline').length,2)
+})
+test('what cannot be drawn is named once and the rest is drawn',async()=>{
+  const {r,log,done}=stage(),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100);scene.add(box(-5,new T.MeshBasicMaterial({name:'odd',blending:T.MultiplyBlending})),box(-6))
+  r.render(scene,camera);done();await settle();r.render(scene,camera);assert.equal(log.filter(l=>l[0]==='error').length,1);assert.match(log.find(l=>l[0]==='error')[1],/odd/);assert.equal(log.filter(l=>l[0]==='indexed').length,1)
+})
