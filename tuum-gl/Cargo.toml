@@ -1,0 +1,19 @@
+[package]
+name = "tuum-gl"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Our programs' WGSL as WebGL2's GLSL (docs/own-gl.md). A crate of its own: only a browser without WebGPU loads it, and the core (tuum/) stays small.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+naga = { version = "=31.0.1", default-features = false, features = ["wgsl-in", "glsl-out"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

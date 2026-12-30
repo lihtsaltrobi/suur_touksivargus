@@ -22,6 +22,7 @@ import {seaMaterial,pondMaterial} from '../public/sea.js'
 import {chunks as haze,patchFog} from '../public/aerial-rules.js'
 import {cityMirror} from '../public/city-mirror.js'
 import {patchChunks} from '../public/skylight-rules.js'
+import {translator} from '../public/own/gl-text.js'
 import '../public/near-light.js'
 import '../public/cloudshade.js'
 import '../public/wall-light.js'
@@ -49,7 +50,7 @@ const map=()=>new T.DataTexture(new Uint8Array(4),1,1)
 function things(){
   const g=new T.Group();box(g,0xff0000,0,0,0,1,1,1);batch(g,0,()=>0)
   const thing=g.children.find(o=>o.isInstancedMesh),car=vehicle(new T.Group(),'Car').children[0]
-  const wall=wetted(worn(varied(grimy(new T.MeshStandardMaterial({vertexColors:true})),'building'),'wall'),'building')
+  const wall=wetted(worn(varied(grimy(new T.MeshStandardMaterial({vertexColors:true})),'building'),'wall',12),'building')
   const fading=mesh(new T.MeshBasicMaterial());fading.customDepthMaterial=fadeDepth()
   const all={basic:mesh(new T.MeshBasicMaterial({map:map(),transparent:true})),cut:mesh(new T.MeshBasicMaterial({map:map(),alphaTest:.5})),basicMany:many(new T.MeshBasicMaterial()),
     standard:mesh(new T.MeshStandardMaterial()),glowing:mesh(new T.MeshStandardMaterial({map:map(),emissiveMap:map(),side:T.DoubleSide})),flat:mesh(new T.MeshStandardMaterial({flatShading:true})),painted:mesh(new T.MeshStandardMaterial({vertexColors:true}),painted()),standardMany:many(new T.MeshStandardMaterial()),
@@ -141,4 +142,13 @@ test('every set of lights the game has gives every kind of surface a whole progr
     const p=x.programOf(o.material,o,scene,{...screen,lights:l});whole(p,name)
     if(l.hemi[0]&&name==='standard')assert.match(p.fragment,/mirrorLight\(/,'it mirrors the sky')
   }}finally{delete scene.userData.skylight}
+})
+test('B2307: WebGL2 has a text for each of them too, with no more pictures than every card takes',async()=>{
+  const translate=await translator(await WebAssembly.compile(readFileSync(new URL('../public/tuum/tuum-gl.wasm',import.meta.url)))),x=makeText(),seen=new Set()
+  for(const [name,o] of Object.entries(things()))for(const way of [...ways,shadow]){
+    const p=x.programOf(o.material,o,scene,way);if(seen.has(p.key))continue
+    seen.add(p.key);const v=translate(p.vertex,true,'main',true),f=p.fragment?translate(p.fragment,false,'main',true):{pictures:[],blocks:[]}
+    assert.ok(v.pictures.length<=16&&f.pictures.length<=16,name+': pictures '+f.pictures.length);assert.ok(v.blocks.length<=12&&f.blocks.length<=12,name)
+  }
+  assert.ok(seen.size>20,'programs: '+seen.size)
 })
