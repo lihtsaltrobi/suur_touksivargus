@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {shadowWgsl,wholeDepth} from '../public/webgpu-shadows.js'
 import {tiers,nodeGlsl,pars} from '../public/shadow-rules.js'
 

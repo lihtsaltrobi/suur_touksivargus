@@ -1,7 +1,7 @@
 // B2103: the wild mammals one watches, drawn: the shapes of models/beasts.glb (tools/blender/beasts.py) in the colours below, one mesh an
 // animal, and what some of them live on: a beaver's lodge, a seal's rock, an old aspen. A pose turns the pieces round their joints and is
 // baked the first time it is needed, one in a while (watch-art.js). The file is fetched when the first of them come near.
-import * as T from './vendor/three.js'
+import * as T from './kit/shaded.js'
 import {group,cyl,orb,box,bake} from './art.js'
 import {shapesOf,drawn} from './watch-art.js'
 import {fourLegs,joint,WALK,RUN,DOWN} from './four-legs.js'

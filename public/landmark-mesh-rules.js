@@ -2,7 +2,7 @@
 // roofs stand is measured (landmark-models-rules.js, the Land Board's 3D buildings); what they are made of and where the
 // windows, doors and names are is dressed on by hand here (`looks`). B1982: apart from what needs the page, so a tile worker makes them.
 import {late} from './build-steps.js'
-import {Color,Vector2,Vector3,ShapeUtils,BufferGeometry,BufferAttribute} from './vendor/three.core.min.js'
+import {Color,Vector2,Vector3,ShapeUtils,BufferGeometry,BufferAttribute} from './kit/three.js'
 import {snap} from './landmark-rules.js'
 import {within} from './roadway.js'
 import {landmarkSigns} from './parody-names.js'

@@ -7,7 +7,7 @@
 // Not in the core, walked by step() of freeze.js as before: a thing with an updateMatrixWorld of its own (a camera, a listener), a holder of
 // crowds (put-away.js), one made before the places were (none should be), and all when the rows are full.
 // Things come in at the beginning of a picture (settle), when all of them have their parts: unseen.js takes those away while it is drawn.
-import {Matrix4,Object3D} from './vendor/three.js'
+import {Matrix4,Object3D} from './kit/shaded.js'
 import {away,none} from './put-away.js'
 import {TEN,hooks,installed,loose,loosePage,move,placed} from './tuum-places.js'
 import {load} from './tuum.js'

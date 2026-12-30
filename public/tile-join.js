@@ -5,7 +5,7 @@
 // into the picture or something changes (tile-join-rules.js); a change sends only its own stretch to the graphics card.
 // Not a BatchedMesh: on Direct3D its multi-draw is a loop of draws, one a car, dearer than a draw a tile (measured),
 // and it would need shader programs of its own.
-import * as T from './vendor/three.js'
+import * as T from './kit/shaded.js'
 import {margin,room,due} from './tile-join-rules.js'
 import {Wide} from './keep-rules.js'
 

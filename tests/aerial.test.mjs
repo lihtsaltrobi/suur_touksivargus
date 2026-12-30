@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {AIR,airAt,stretch,depthOf,hazeOf,greyOf,seen,glsl,chunks,patchFog} from '../public/aerial-rules.js'
 import {haze} from '../public/skyline-rules.js'
 import {plane} from '../public/plane-rules.js'

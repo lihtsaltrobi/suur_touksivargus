@@ -1,6 +1,6 @@
 // B1814: the panorama of the houses round the player (mirror-rules.js) as the materials of glass read it. skylight.js
 // draws it and sets the light; car-shine.js and lit-windows.js give it to their materials.
-import * as T from './vendor/three.js'
+import * as T from './kit/shaded.js'
 import {WIDE,HIGH} from './mirror-rules.js'
 const plate=()=>{
   const t=new T.DataTexture(new Uint8Array(WIDE*HIGH*4),WIDE,HIGH)

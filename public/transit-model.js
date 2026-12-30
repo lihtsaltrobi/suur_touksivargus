@@ -2,8 +2,8 @@
 // comes after the start, which does not wait for it: until then, or when one cannot be had, the hand-built models drive, and
 // buses.js builds those near again when the file is in. A section is put together here from its named parts (docs/blender-models.md),
 // coloured and baked into one mesh like every vehicle, with two plainer shapes for afar in the same mesh (doorway.js doorsOn).
-import * as T from './vendor/three.js'
-import {GLTFLoader} from './vendor/GLTFLoader.js'
+import * as T from './kit/shaded.js'
+import {readGlb} from './kit/glb.js'
 import {bytes} from './sport-model.js'
 import {group,wheel,box,bake,models as baked,bakedGeometry} from './art.js'
 import {shapes} from './transit-kinds-rules.js'
@@ -43,7 +43,7 @@ function cabPanes(name,g){
 }
 async function load(file){
   try{
-    const {scene}=await new GLTFLoader().parseAsync(await bytes(files[file]),''),own=new Map()
+    const scene=readGlb(await bytes(files[file])),own=new Map()
     scene.updateMatrixWorld(true)
     scene.traverse(m=>{if(m.isMesh){const g=m.geometry.clone().applyMatrix4(m.matrixWorld);g.deleteAttribute('normal');for(const [name,shape] of cabPanes(m.name,g))own.set(name,shape)}})
     parts[file]=own;came.set(file,++models.count)

@@ -4,8 +4,8 @@
 // effects of the city do not smear it, and a photo taken with the phone does not show it. The light is worked out here
 // for each corner whenever the day changes: no lamp, shadow or shader of the city is touched.
 // Everything is in px of the screen: the glass is phone-view-rules.js `wide` across, its middle the origin.
-import * as T from './vendor/three.js'
-import {GLTFLoader} from './vendor/GLTFLoader.js'
+import * as T from './kit/shaded.js'
+import {readGlb} from './kit/glb.js'
 import {colors} from './art.js'
 import {fitOf,kits,shades} from './appearance.js'
 import {skinTones} from './join-tabs-rules.js'
@@ -47,7 +47,7 @@ export async function pieces(){
   const url=new URL('./models/phone-hand.glb',import.meta.url);let data
   if(url.protocol==='file:'){const {readFile}=await import('node:fs/promises'),b=await readFile(url);data=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}
   else{const r=await fetch(url,{priority:'high',signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('http '+r.status);data=await r.arrayBuffer()}
-  const {scene}=await new GLTFLoader().parseAsync(data,''),list=[],v=new T.Vector3();scene.updateMatrixWorld(true)
+  const scene=readGlb(data),list=[],v=new T.Vector3();scene.updateMatrixWorld(true)
   scene.traverse(m=>{
     if(!m.isMesh)return
     const p=m.geometry.attributes.position,pos=[]

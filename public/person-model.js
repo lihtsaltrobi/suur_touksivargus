@@ -2,8 +2,8 @@
 // appearance.js for men and women. ?oldfolk in the address leaves the file out, to compare; without the file
 // everybody is built by hand as before.
 // person-art.js hangs the pieces on its joints as ordinary meshes, so weld.js joins them like the hand-built ones.
-import * as T from './vendor/three.js'
-import {GLTFLoader} from './vendor/GLTFLoader.js'
+import * as T from './kit/shaded.js'
+import {readGlb} from './kit/glb.js'
 import {piece} from './prims-art.js'
 import {vertexNormals} from './vertex-normals.js'
 import {finish} from './build-steps.js'
@@ -75,7 +75,7 @@ const ready=g=>{finish(vertexNormals(g));g.computeBoundingBox();return g}
 // {pieces: Map(name → [his left or the only one, the mirrored one]), at}, null without the file.
 export async function load(read=bytes){
   try{
-    const {scene}=await new GLTFLoader().parseAsync(await read(),''),pieces=new Map(),at={}
+    const scene=readGlb(await read()),pieces=new Map(),at={}
     scene.updateMatrixWorld(true)
     scene.traverse(o=>{
       const [name,what]=o.name.split('_')

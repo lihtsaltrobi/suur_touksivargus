@@ -5,7 +5,7 @@ import {hulls} from '../public/thing-rules.js'
 import {THIN,shelf,boxHit,mirrorGlsl,BOXES,MOST,REACH,FADE,SIZE,walls,windows} from '../public/street-mirror-rules.js'
 import {tierOf} from '../public/skylight-rules.js'
 import {mint} from '../public/prims-art.js'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {vehicle,person,begin,end,street} from '../public/street-mirror.js'
 
 const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')

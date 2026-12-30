@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {HALLS,LOOK,coloursOf,cover,roomLook,seenAt,slot,step} from '../public/room-mirror-rules.js'
 import {lightRoom,pack,packCover,underAt,patchChunks,roomGlsl,boxGlsl,PER_ROOM,GRID} from '../public/near-light-rules.js'
 import {types,sizes} from '../public/shop-room-rules.js'

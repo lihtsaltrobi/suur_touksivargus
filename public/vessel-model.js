@@ -3,8 +3,8 @@
 // colours they have for it, and join it into one mesh as they did with their own boxes.
 // Nobody waits for the files at the start: ready() asks for one when the first of its things is to be drawn, and until it
 // has come (or cannot be had: then the hand-built ones are drawn) that thing is simply not there yet.
-import * as T from './vendor/three.js'
-import {GLTFLoader} from './vendor/GLTFLoader.js'
+import * as T from './kit/shaded.js'
+import {readGlb} from './kit/glb.js'
 import {bytes} from './sport-model.js'
 import {bits} from './bit-by-bit.js'
 
@@ -27,7 +27,7 @@ async function read(file){
   let timer
   const late=new Promise((_,no)=>{timer=setTimeout(()=>no(Error('no answer')),limit)})
   try{
-    const {scene}=await new GLTFLoader().parseAsync(await Promise.race([bytes(files[file]),late]),''),v=new T.Vector3(),found=new Map()
+    const scene=readGlb(await Promise.race([bytes(files[file]),late])),v=new T.Vector3(),found=new Map()
     scene.updateMatrixWorld(true)
     const parts=[];scene.traverse(m=>{if(m.isMesh)parts.push(m)})
     await bits(function*(pause){

@@ -1,7 +1,7 @@
 // B1204, B1205: the light of sunlit walls on the street beside them (wall-light-rules.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {due,AGAIN,SIZE,CELL,HALF,WALL,corner,moved,view,shaded,outlines,light,shifted,strength,patchLights} from '../public/wall-light-rules.js'
 import {sunDisc,sunWay} from '../public/clock.js'
 

@@ -1,7 +1,7 @@
 // B1963: a mapped path that runs through a house of the old town goes through it under an arch, as Tallinn's yards are reached: the plan
 // (what one walks into) is open there, the house stands on over it, with side walls and a ceiling. Pure; tidy-oldtown.mjs uses it.
 // Lists are metres from the house's middle, [x,z]. plan: [outline, …yards], wound against each other, the outside on the right.
-import {ShapeUtils,Vector2} from '../public/vendor/three.module.min.js'
+import {ShapeUtils,Vector2} from '../public/kit/shaded.js'
 import {clip,inside,areaOf} from './oldtown-roofs.mjs'
 
 // high: the arch over the path; side: how much wider than the path on each side; least: the narrowest (a moped and its rider).

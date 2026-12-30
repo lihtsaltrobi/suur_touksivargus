@@ -1,7 +1,7 @@
 // B1837: the direct ray test of see-through.js says what three's own raycast says.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {meets,plain} from '../public/ray-mesh.js'
 
 let seed=7

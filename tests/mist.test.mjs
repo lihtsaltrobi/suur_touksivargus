@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {strength,seasons,layer,lowest,ring,hidden,worldY,ease,most} from '../public/mist-rules.js'
 
 test('thickest at dawn in autumn, some at night, none by day, in rain or indoors', () => {

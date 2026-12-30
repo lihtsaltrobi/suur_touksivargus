@@ -10,6 +10,7 @@ import {dfg} from '../public/own/dfg.js'
 import {shadowWgsl} from '../public/webgpu-shadows.js'
 import {tiers} from '../public/shadow-rules.js'
 import {T,batch,box,vehicle} from '../public/art.js'
+import {MeshPhongMaterial,MeshToonMaterial} from '../public/vendor/three.core.min.js' // what the game has no use for, but the renderer can draw
 import {fadeByInstance,fadeDepth,faded} from '../public/fade-art.js'
 import {standIns} from '../public/throng-art.js'
 import {varied} from '../public/material-variety.js'
@@ -53,7 +54,7 @@ function things(){
   const all={basic:mesh(new T.MeshBasicMaterial({map:map(),transparent:true})),cut:mesh(new T.MeshBasicMaterial({map:map(),alphaTest:.5})),basicMany:many(new T.MeshBasicMaterial()),
     standard:mesh(new T.MeshStandardMaterial()),glowing:mesh(new T.MeshStandardMaterial({map:map(),emissiveMap:map(),side:T.DoubleSide})),flat:mesh(new T.MeshStandardMaterial({flatShading:true})),painted:mesh(new T.MeshStandardMaterial({vertexColors:true}),painted()),standardMany:many(new T.MeshStandardMaterial()),
     thing,walkers:standIns(4).mesh,car,wall:mesh(wall,painted()),person:mesh(skinPaint,painted()),copy:mesh(faded(car.material,.5),car.geometry),single:many(fadeByInstance(new T.MeshLambertMaterial())),
-    figure:figure(new T.MeshStandardMaterial()),lambert:mesh(new T.MeshLambertMaterial()),phong:mesh(new T.MeshPhongMaterial()),physical:mesh(new T.MeshPhysicalMaterial()),matcap:mesh(new T.MeshMatcapMaterial({matcap:map()})),
+    figure:figure(new T.MeshStandardMaterial()),lambert:mesh(new T.MeshLambertMaterial()),phong:mesh(new MeshPhongMaterial()),physical:mesh(new T.MeshPhysicalMaterial()),matcap:mesh(new T.MeshMatcapMaterial({matcap:map()})),
     sprite:new T.Sprite(new T.SpriteMaterial({map:map()})),line:new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(1,0,0)]),new T.LineBasicMaterial()),sea:mesh(seaMaterial,new T.PlaneGeometry()),pond:mesh(pondMaterial,new T.PlaneGeometry()),fading}
   for(const o of Object.values(all))o.receiveShadow=true
   return all
@@ -99,7 +100,7 @@ test('a shadow has pixels only where holes are cut',()=>{
 })
 test('what is not written is said by name',()=>{
   const x=makeText(),of=(o,pass=screen)=>()=>x.programOf(o.material,o,scene,pass)
-  assert.throws(of(mesh(new T.MeshStandardMaterial({normalMap:map()}))),/normalMap/);assert.throws(of(mesh(new T.MeshToonMaterial())),/MeshToonMaterial/)
+  assert.throws(of(mesh(new T.MeshStandardMaterial({normalMap:map()}))),/normalMap/);assert.throws(of(mesh(new MeshToonMaterial())),/MeshToonMaterial/)
   assert.throws(of(mesh(new T.MeshPhysicalMaterial({transmission:1}))),/transmission/);assert.throws(of(new T.Points(new T.BoxGeometry(),new T.PointsMaterial())),/squares/)
   const other=new T.SpotLight();other.castShadow=true;assert.throws(of(mesh(new T.MeshStandardMaterial()),{...screen,lights:{...lights,spot:[other]}}),/shadows/)
 })

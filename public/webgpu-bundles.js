@@ -10,7 +10,7 @@
 //   a recording holds from any place.
 // Most changes show at once (another place, geometry, corners, material, number of instances). The rest is asked three.js's way for a
 // sixteenth of them in each frame, and what keeps changing is left out for ever longer.
-import {Frustum,Matrix3,Matrix4,Sphere} from './vendor/three.js'
+import {Frustum,Matrix3,Matrix4,Sphere} from './kit/math.js'
 import {ahead,orderOf} from './webgpu-ahead.js'
 import {caster} from './shadow-rules.js'
 import {OnKey,drawnTable} from './on-key.js'

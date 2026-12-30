@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.core.min.js'
+import * as T from '../public/kit/three.js'
 import {blendOf,castSide,cullOf,depthOf,farFirst,fixedOf,lightsOf,partOf,solidFirst,stateKey,topologyOf} from '../public/own/rules.js'
 
 test('a solid material takes the place of what is there; a see-through one goes over it',()=>{

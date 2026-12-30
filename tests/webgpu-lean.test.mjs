@@ -144,7 +144,7 @@ test("a pass over the whole picture is looked for once, then drawn with its own 
   assert.ok(stats.quick>=6)
 })
 test("the order of a picture's things and what is in the picture are three.js's own, to the last digit",async()=>{
-  const T=await import('../public/vendor/three.module.min.js'),{before,behind}=await import('../public/straight-rules.js'),{readFile}=await import('node:fs/promises')
+  const T=await import('../public/kit/shaded.js'),{before,behind}=await import('../public/straight-rules.js'),{readFile}=await import('node:fs/promises')
   const text=await readFile(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8'),own=n=>new Function('return '+text.match(new RegExp('function '+n+'\\(e,t\\)\\{return e\\.groupOrder[^}]*\\}'))[0])()
   let k=7;const chance=()=>(k=k*16807%2147483647)/2147483647
   const list=Array.from({length:400},(_,id)=>({id,groupOrder:id%3,renderOrder:id%5-1,z:id%4?chance()*200-3:7}))

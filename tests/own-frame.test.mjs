@@ -1,7 +1,8 @@
 // The picture-making part against a stand-in for the card: which passes, what is drawn in them and in which order.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.core.min.js'
+import * as T from '../public/kit/three.js'
+import {MeshPhongMaterial} from '../public/vendor/three.core.min.js' // what the game has no use for, but the renderer can draw
 import {makeRenderer} from '../public/own/frame.js'
 
 const RING={buffer:'ring'},KEPT={buffer:'kept'}
@@ -70,7 +71,7 @@ test('in play a thing met for the first time waits for its program without holdi
   assert.equal(drawn(),0);waits.splice(0).forEach(f=>f());await settle();assert.equal(drawn(),1)
   o.material=new T.MeshLambertMaterial();assert.equal(drawn(),1);assert.equal(r.stats.stood,1);waits.splice(0).forEach(f=>f());await settle();assert.equal(drawn(),1);assert.equal(r.stats.stood,1)
   // A pass over the picture is not of the city: it is whole at once.
-  const pass=new T.Scene();pass.add(box(-5,new T.MeshPhongMaterial()));log.length=0;r.render(pass,camera);assert.equal(log.filter(l=>l[0]==='indexed').length,1)
+  const pass=new T.Scene();pass.add(box(-5,new MeshPhongMaterial()));log.length=0;r.render(pass,camera);assert.equal(log.filter(l=>l[0]==='indexed').length,1)
 })
 test('what casts a shadow writes its depth, whatever its own material says; a shadow is never put off for want of time',async()=>{
   const {r,log,patience,done}=stage(),made=[],make=r.backend.device.createRenderPipelineAsync;r.backend.device.createRenderPipelineAsync=d=>{made.push(d);return make(d)}

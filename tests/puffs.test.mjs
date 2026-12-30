@@ -35,7 +35,7 @@ test('B1982: puffs of all kinds and pictures of any length keep the way they wen
   assert.deepEqual(a,b)
 })
 test('B1982: a puff is written as three.js composes it',async()=>{
-  const {billboards}=await import('../public/billboard-rules.js'),{Matrix4,Quaternion,Euler,Vector3}=await import('../public/vendor/three.core.min.js')
+  const {billboards}=await import('../public/billboard-rules.js'),{Matrix4,Quaternion,Euler,Vector3}=await import('../public/kit/three.js')
   const f=billboards(),got=new Float32Array(32),want=new Float32Array(32)
   for(const e of [[0,0,0],[-.3,2.1,0],[.9,-1.4,.2]]){const q=new Quaternion().setFromEuler(new Euler(...e,'YXZ'));f.turn(q);f.put(got,1,3.7,-1.2,812.4,.83);new Matrix4().compose(new Vector3(3.7,-1.2,812.4),q,new Vector3(.83,.83,.83)).toArray(want,16);assert.deepEqual(got,want)}
 })

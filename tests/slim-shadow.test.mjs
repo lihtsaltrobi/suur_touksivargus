@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {slimColor} from '../public/kept-depth.js'
 
 test('B1982 the unread colour picture of a shadow map takes one byte a texel, also when the map is made anew',()=>{

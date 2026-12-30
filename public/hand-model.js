@@ -4,8 +4,8 @@
 // made here from the whole one: pieces go one by one (eaten), a drink sinks in its cup (deep), a bottle turns pale from the
 // top, and the rest gets a bite cut out of it with the inside showing (bitten). Without the file thing() gives null and the
 // callers draw their boxes and balls as before.
-import * as T from './vendor/three.js'
-import {GLTFLoader} from './vendor/GLTFLoader.js'
+import * as T from './kit/shaded.js'
+import {readGlb} from './kit/glb.js'
 import {painted} from './prims-art.js'
 
 // The colour of each area; <thing>_<area> wins over <area>.
@@ -58,7 +58,7 @@ async function load(){
   // The node tests read the file itself.
   if(url.protocol==='file:'){const {readFile}=await import('node:fs/promises'),b=await readFile(url);data=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}
   else{const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('http '+r.status);data=await r.arrayBuffer()}
-  const {scene}=await new GLTFLoader().parseAsync(data,''),found=new Map(),v=new T.Vector3()
+  const scene=readGlb(data),found=new Map(),v=new T.Vector3()
   scene.updateMatrixWorld(true)
   scene.traverse(m=>{
     if(!m.isMesh)return

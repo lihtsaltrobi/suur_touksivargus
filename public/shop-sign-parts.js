@@ -1,6 +1,6 @@
 // B1982: the signs of a tile's shop fronts as lists of numbers (shop-signs.js has their atlas and draws them): what needs neither a
 // canvas nor a material, so that a tile worker hangs them too (house-job-rules.js).
-import {Color} from './vendor/three.core.min.js'
+import {Color} from './kit/math.js'
 import {SIGN as LIT,LAMP} from './lit-rules.js'
 import {keepClear} from './utility-rules.js'
 import {sidesOf,fronts} from './facade-details.js'

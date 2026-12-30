@@ -2,7 +2,7 @@
 // sun and the lamplight (motes.js), the droplets of the rain (splash.js) and the light specks of the bar's mirror ball. The
 // game goes on using T.Points and T.PointsMaterial; here each such cloud is drawn as one instanced draw of small squares
 // that face the camera, read from the same arrays, as large as WebGL draws them. Loaded by webgpu-patch.js only.
-import * as T from './vendor/three.js'
+import * as T from './kit/shaded.js'
 
 // By three.js's points shader a point is size metres large as if the picture were 2 m high at 1 m. GL draws none under a pixel.
 // spread: x: half a side in metres, y: the least half side as a share of half the picture (for points without sizeAttenuation: all).

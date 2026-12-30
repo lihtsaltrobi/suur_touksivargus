@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Vector2} from '../public/vendor/three.js'
+import {Vector2} from '../public/kit/shaded.js'
 import {architecture,pitchedRoof} from '../public/facades.js'
 import {distance} from '../public/city.js'
 import {mapNames,safePost} from '../public/addresses.js'

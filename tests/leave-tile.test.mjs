@@ -1,7 +1,7 @@
 // B1982: a tile left behind goes out of the scene at once and its things are thrown away a little a picture.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {leave,clearing,leftOver} from '../public/prims-art.js'
 
 const tile=n=>{

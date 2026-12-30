@@ -6,7 +6,7 @@
 // - draw(lights, root, camera): the maps of these lights drawn from root's children;
 // - layer: kept-depth.js's two calls, the kept picture being a texture of ours that is copied over;
 // - tell(): the numbers of the maps, as the pictures' programs read them.
-import * as T from './vendor/three.js'
+import * as T from './kit/shaded.js'
 import {preprocess,translate} from './glsl-wgsl.js'
 import {nodeGlsl} from './shadow-rules.js'
 

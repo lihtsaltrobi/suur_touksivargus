@@ -11,7 +11,7 @@
 // canvas. three.js's own way (all in linear light, then a pass over the whole picture) gives paler haze and glass.
 import {asks,own as ownMirror,skyGlsl} from './sky-mirror-rules.js'
 import {cityShader} from './mirror-rules.js'
-import * as T from './vendor/three.js'
+import * as T from './kit/shaded.js'
 import {top} from './cloudshade-rules.js'
 import {sunShadows} from './webgpu-shadows.js'
 import {commons} from './webgpu-commons.js'
@@ -64,6 +64,8 @@ const identity=new WeakMap();let identities=0
 const idOf=o=>{let i=identity.get(o);if(!i)identity.set(o,i=++identities);return i}
 
 export function install(W,renderer){
+  // three.js finds a light's sums by the light's class, and the game's lights are of its own (kit/scene.js).
+  for(const n of ['AmbientLight','DirectionalLight','HemisphereLight','LightProbe','PointLight','SpotLight'])renderer.library.lightNodes.set(T[n],renderer.library.getLightNodeClass(W[n]))
   const {Node,UniformNode,TextureNode,UniformArrayNode,InstanceNode,NodeUpdateType,TSL}=W
   const {attribute,expression,varyingProperty,subBuild,positionLocal,normalLocal,positionView,positionGeometry,normalGeometry,normalViewGeometry,cameraViewMatrix,cameraProjectionMatrix,cameraPosition,modelWorldMatrix,modelViewMatrix,modelNormalMatrix,modelViewProjection,materialReference,materialOpacity,materialEmissive,materialRoughness,materialMetalness,materialAlphaTest,materialNormal,diffuseColor,output,mat3,vec2,vec3,vec4,renderGroup,buffer,instanceIndex,instancedBufferAttribute,instancedDynamicBufferAttribute,transformNormal,screenCoordinate,screenSize,frontFacing}=TSL
   // GLSL counts the rows of the screen from the bottom.

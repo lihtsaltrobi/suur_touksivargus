@@ -2,8 +2,8 @@
 // dresses the pistes. The file is asked for when the first tile by a slope is built (city.js waits for it there), never at
 // the start of a game. Every piece becomes one list of corners with their colours, so one plain material draws them all:
 // collector() puts the standing ones of a tile into one mesh, ski-crowd.js draws the moving ones as instances.
-import * as T from './vendor/three.js'
-import {GLTFLoader} from './vendor/GLTFLoader.js'
+import * as T from './kit/shaded.js'
+import {readGlb} from './kit/glb.js'
 
 // accent: the colour of the hill (ski-park.js); top, low: a skier's jacket and trousers.
 export const colours={accent:0x2f6fd0,steel:0x98a3ae,dark:0x2b323d,snow:0xf5fbff,wood:0x9c5a34,bark:0x5f3d28,glow:0xffce68,glass:0x2a4a5e,yellow:0xffc233,red:0xd23a2c,blue:0x2368c4,
@@ -19,7 +19,7 @@ export function load(){
       // The node tests read the file itself.
       if(url.protocol==='file:'){const {readFile}=await import('node:fs/promises'),b=await readFile(url);data=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}
       else{const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('http '+r.status);data=await r.arrayBuffer()}
-      const {scene}=await new GLTFLoader().parseAsync(data,'')
+      const scene=readGlb(data)
       scene.updateMatrixWorld(true)
       const found=new Map()
       scene.traverse(m=>{

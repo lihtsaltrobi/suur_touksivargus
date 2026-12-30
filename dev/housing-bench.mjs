@@ -16,7 +16,7 @@ const {labelsAt}=await load('public/areas.js')
 const {kits:facadeKits}=await load('public/facade-kits.js')
 let housing=null
 try{housing=await load('public/housing.js')}catch{}
-const T=await import(pathToFileURL(resolve(root,'public/vendor/three.module.min.js')).href)
+const T=await import(pathToFileURL(resolve(root,'public/kit/shaded.js')).href)
 const tiles=process.env.TILES?JSON.parse(process.env.TILES):{kalamaja:[0,-2],kalasadam:[0,-3],lasnamae:[19,0],mustamae:[-12,12],kesklinn:[2,2],rotermann:[4,0],nomme:[-9,20],supilinn:[390,380],karlova:[394,387]}
 // A canvas that draws nothing, so finish() can make its atlas material in node.
 const pen=new Proxy({},{get:(o,k)=>k==='canvas'?{}:()=>({addColorStop(){}})})

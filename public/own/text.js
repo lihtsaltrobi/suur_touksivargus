@@ -12,7 +12,7 @@
 //   group 1: its textures; a sampler stands at the binding after its texture's
 //   group 2: binding 0 the draw's own block: the model matrix, the normal's matrix, then what is the material's own
 //   group 3: binding 0 the bones
-import * as T from '../vendor/three.js'
+import * as T from '../kit/shaded.js'
 import {asks,own as ownMirror,skyGlsl} from '../sky-mirror-rules.js'
 import {cityShader} from '../mirror-rules.js'
 import {backLight} from '../back-light-rules.js'

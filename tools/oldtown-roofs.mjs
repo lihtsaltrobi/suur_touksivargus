@@ -10,7 +10,7 @@
 //   steps()   where two parts meet at different heights
 //   shell()   the roofs of the parts and every upright wall between and round them: nothing overlaps, nothing is open
 // Pure; tools/pack-oldtown.mjs and tools/tidy-oldtown.mjs use it. Lists are metres here, [x,z] in plan, y up.
-import {ShapeUtils,Vector2} from '../public/vendor/three.module.min.js'
+import {ShapeUtils,Vector2} from '../public/kit/shaded.js'
 
 export const RULES={grid:.5,near:.35,cap:2.5,lie:.5,missed:.8,step:1.6,alike:.5,oblique:.5,reach:2.6,cut:9,wide:1.6,share:.012,ridge:.3,square:24,flat:6,steep:60,most:12,small:6}
 const R=Math.PI/180

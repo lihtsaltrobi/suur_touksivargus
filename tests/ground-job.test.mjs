@@ -2,7 +2,7 @@
 // the normals of a fine ground; and without workers the pool does it on the page.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {groundJob,gridNormals} from '../public/ground-job-rules.js'
 import {groundPaint} from '../public/ground-paint-rules.js'
 import {ground,working} from '../public/tile-pool.js'

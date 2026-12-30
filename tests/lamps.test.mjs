@@ -65,7 +65,7 @@ test('B1641 a car\'s headlight pool is a patch of beam in front of it, never a w
 // unlit pavement showed as a long dark wedge up to the sign standing on it. Each cell now rides over its highest ground.
 test('B1643 a pool lies over every bit of ground in its cells, so a kerb\'s lift between its corners never hides it',async()=>{
   const {GRID,COVER,samples,overGround:cover}=await import('../public/lamp-rules.js')
-  const T=await import('../public/vendor/three.module.min.js')
+  const T=await import('../public/kit/shaded.js')
   // The surface three.js draws: the grid's own triangles, corner (i,j) at local (i/GRID-.5, j/GRID-.5).
   const geo=new T.PlaneGeometry(1,1,GRID,GRID),pos=geo.attributes.position.array,idx=geo.index.array
   const cornerOf=v=>[Math.round((pos[v*3]+.5)*GRID),Math.round((pos[v*3+1]+.5)*GRID)]
@@ -106,7 +106,7 @@ test('B1643 a pool lies over every bit of ground in its cells, so a kerb\'s lift
 })
 
 test('B1837: a dark beam is passed over in the shader, and stays in the scene however slow the frames get',async()=>{
-  const {ShaderChunk}=await import('../public/vendor/three.module.min.js'),{darkSpot}=await import('../public/lamp-rules.js'),{readFile}=await import('node:fs/promises')
+  const {ShaderChunk}=await import('../public/kit/shaded.js'),{darkSpot}=await import('../public/lamp-rules.js'),{readFile}=await import('node:fs/promises')
   const was=ShaderChunk.lights_fragment_begin,s=darkSpot(was.replaceAll('if ( directLight.visible ) RE_Direct','RE_Direct'))
   const spot=s.slice(s.indexOf('getSpotLightInfo('),s.indexOf('DirectionalLight directionalLight;'))
   assert.match(spot,/if \( directLight\.visible \) RE_Direct\(/)

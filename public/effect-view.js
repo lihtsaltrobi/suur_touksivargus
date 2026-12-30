@@ -1,4 +1,4 @@
-import {Sphere} from './vendor/three.js'
+import {Sphere} from './kit/math.js'
 
 // B1348: these layers rebuild world-space unit planes every frame and
 // cast no shadows. Keep the order of the surviving transparent planes.

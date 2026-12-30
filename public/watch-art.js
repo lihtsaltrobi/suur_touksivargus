@@ -1,6 +1,6 @@
 // B2103: the shapes of what one watches (birds-art.js, beasts-art.js): a file of models/ holds the pieces of every kind by area and the
 // joints, the colours are the book's own; a pose is baked into one geometry the first time it is asked for, so an animal is one draw.
-import * as T from './vendor/three.js'
+import * as T from './kit/shaded.js'
 import {bakedGeometry,models,painted} from './art.js'
 import {parsed} from './animal-model.js'
 import {metres} from './wildlife-model.js'

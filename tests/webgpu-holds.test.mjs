@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {holds} from '../public/webgpu-holds.js'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 
 // three.js's own place for a picture, as it is in three.webgpu.min.js (kS, Fw).
 const kinds=()=>{

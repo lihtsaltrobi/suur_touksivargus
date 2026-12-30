@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {T} from '../public/art.js'
+import {MeshPhongMaterial} from '../public/vendor/three.core.min.js'
 import {known,values,sheet,nextPaint,LIGHTS} from '../public/next-paint.js'
 
 const three=readFileSync(new URL('../public/vendor/three.module.min.js',import.meta.url),'utf8')
@@ -35,7 +36,7 @@ test('a paint\'s values are laid out as three.js lays them out',()=>{
     Values({},{get:()=>state}).refreshMaterialUniforms(a,m,1,1,null);values(sheet(Object.keys(b),b,!!m.isMeshStandardMaterial),m,state)
     assert.deepEqual(flat(b),flat(a),m.type)
   }
-  for(const m of [new T.MeshPhysicalMaterial(),new T.ShaderMaterial(),new T.MeshPhongMaterial(),new T.LineBasicMaterial(),new T.MeshStandardMaterial({wireframe:true}),new T.MeshStandardMaterial({envMap:new T.Texture()})])assert.equal(known(m),false,m.type)
+  for(const m of [new T.MeshPhysicalMaterial(),new T.ShaderMaterial(),new MeshPhongMaterial(),new T.LineBasicMaterial(),new T.MeshStandardMaterial({wireframe:true}),new T.MeshStandardMaterial({envMap:new T.Texture()})])assert.equal(known(m),false,m.type)
 })
 // What setProgram asks and tells in r182; another three.js: look at next-paint.js again.
 test('three.js asks and tells what this counts on',()=>{

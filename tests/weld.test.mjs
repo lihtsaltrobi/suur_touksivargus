@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {weld} from '../public/weld.js'
 import {nearby,measureRoom} from '../public/shoulder.js'
 import {solid,inside} from '../public/city.js'

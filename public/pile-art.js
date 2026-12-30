@@ -1,5 +1,5 @@
 // B1982: the lists of piles.js as three.js takes them; piles.js itself is for a tile worker too.
-import {BufferAttribute} from './vendor/three.js'
+import {BufferAttribute} from './kit/geometry.js'
 import {float32,corners} from './piles.js'
 
 export const floats=(pile,size)=>new BufferAttribute(float32(pile),size)

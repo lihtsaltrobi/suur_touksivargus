@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {route,board} from '../public/transit.js'
 import {spots} from '../public/spots.js'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {sphere} from '../public/market-mesh-rules.js'
 import {finish} from '../public/build-steps.js'
 

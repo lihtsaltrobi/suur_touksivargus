@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {fromWasm} from '../public/tuum.js'
 import {install,placed,xyz} from '../public/tuum-places.js'
 import * as core from '../public/tuum-scene.js'

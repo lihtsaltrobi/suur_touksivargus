@@ -1,6 +1,7 @@
 // B1982: the walls and roofs of a tile's houses as lists of numbers: everything of facades.js that needs neither the page nor its
 // materials, so that a tile worker draws the houses too (houses-job-rules.js).
-import {Vector2,Color,ShapeUtils,MathUtils} from './vendor/three.core.min.js'
+import {Color,MathUtils,Vector2} from './kit/math.js'
+import {ShapeUtils} from './kit/shapes.js'
 import {edge as wallEdge} from './occlusion-rules.js'
 import {normalsOf} from './vertex-normals-rules.js'
 import {late,finish} from './build-steps.js'

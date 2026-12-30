@@ -1,7 +1,7 @@
 // B1800: the horse made in Blender (tools/blender/horse.py, models/horse.glb): its coats, the figure one rides, and the shapes
 // the herds are drawn with (herds-art.js). The figure is one skinned mesh of rigid parts in the shared painted material, as
 // Santa's team (santa-art.js): one draw with its tack and reins. horse-gait.js says how the parts move.
-import * as T from './vendor/three.js'
+import * as T from './kit/shaded.js'
 import {group,bakedGeometry,models,painted} from './art.js'
 import {parsed} from './animal-model.js'
 import {metres} from './wildlife-model.js'

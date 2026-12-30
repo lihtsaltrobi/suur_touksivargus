@@ -1,7 +1,7 @@
 // B1982: the 3D parts of the walls of a tile (facade-kits.js) as lists of numbers, which need neither the page nor a material:
 // a tile worker hangs them on its houses (house-job-rules.js), the page adds the street's own and draws them.
 import {late,finish} from './build-steps.js'
-import {Color} from './vendor/three.core.min.js'
+import {Color} from './kit/math.js'
 import {cellOf,MOST,KITS} from './facade-kits-rules.js'
 import {Pile} from './piles.js'
 

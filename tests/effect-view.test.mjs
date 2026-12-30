@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {visiblePlanes} from '../public/effect-view.js'
 
 test('B1348 keep tilted edge lights, colors and smoke opacity in order when turning',()=>{
@@ -39,7 +39,7 @@ test('B1348 keep tilted edge lights, colors and smoke opacity in order when turn
 })
 
 test('B1837 a layer filled anew sends only the instances in use, once, however often it is asked in a picture',async()=>{
-  const {sendUsed}=await import('../public/effect-view.js'),{InstancedBufferAttribute}=await import('../public/vendor/three.module.min.js')
+  const {sendUsed}=await import('../public/effect-view.js'),{InstancedBufferAttribute}=await import('../public/kit/shaded.js')
   const a=new InstancedBufferAttribute(new Float32Array(700*16),16),b=new InstancedBufferAttribute(new Float32Array(700*4),4)
   for(let n=1;n<=10;n++)sendUsed(n,a,b)
   assert.deepEqual(a.updateRanges,[{start:0,count:160}]);assert.deepEqual(b.updateRanges,[{start:0,count:40}])
@@ -50,7 +50,7 @@ test('B1837 a layer filled anew sends only the instances in use, once, however o
 // B1982: pools and glows are written once the view is known: what is left must be what writing all of them and leaving out would give.
 test('B1982 the late layers hold the same planes in the same order as all of them written and then culled', async () => {
   const {registerEffects,poolsLater,glowsLater,cullEffects}=await import('../public/effect-view.js'),{billboards}=await import('../public/billboard-rules.js')
-  const T=await import('../public/vendor/three.module.min.js'),most=60
+  const T=await import('../public/kit/shaded.js'),most=60
   let seed=5;const r=()=>(seed=seed*48271%2147483647)/2147483647
   const made=lies=>{const m=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial(),most);m.setColorAt(0,new T.Color(0));return {m,lies:lies?Array.from({length:4},()=>new T.InstancedBufferAttribute(new Float32Array(most*4),4)):[]}}
   const pools=made(true),glows=made(false),turn=billboards();turn.turn(new T.Quaternion(.1,.4,0,.9).normalize())

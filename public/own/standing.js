@@ -8,7 +8,7 @@
 // - when a buffer or a picture it draws with goes or is replaced: the store says so at once (store.watch);
 // - when a thing asked by turns, ROUND pictures for all, draws otherwise than it was recorded.
 // A thing that changed is restless from then on and drawn by itself.
-import * as T from '../vendor/three.core.min.js'
+import * as T from '../kit/three.js'
 import {squareOf,cellOf,arrange,union,KEPT} from '../squares.js'
 const plain=T.Object3D.prototype
 export const EVERY=4 // pictures: how often the materials' numbers are read, a part or map at a time

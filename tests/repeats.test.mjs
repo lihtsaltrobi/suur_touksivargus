@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {numbers,near,flat,slack,shared,lamps,ways,same,settle} from '../public/repeats-rules.js'
 import {pack} from '../public/repeats.js'
 

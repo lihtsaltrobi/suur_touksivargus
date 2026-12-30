@@ -5,7 +5,7 @@
 // out a sign, a mark on the ground or the other. A flat pane shifts what is behind it by millimetres only, less than a pixel,
 // so nothing is bent here; the rooms behind the windows are (room-rules.js BEND). On the cheap light without a sky to
 // mirror (skylight.js) it is a pale pane, denser at a slant.
-import * as T from './vendor/three.js'
+import * as T from './kit/shaded.js'
 import {cityShader} from './mirror-rules.js'
 import {cityMirror} from './city-mirror.js'
 

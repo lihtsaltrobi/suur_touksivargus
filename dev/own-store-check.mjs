@@ -20,7 +20,7 @@ try{
 console.log(bad?bad+' wrong':'all as put in');process.exitCode=bad?1:0
 
 async function inPage(gathered){
-  const T=await import('/vendor/three.core.min.js'),{makeStore,layoutOf,indexFormat}=await import('/own/store.js')
+  const T=await import('/kit/three.js'),{makeStore,layoutOf,indexFormat}=await import('/own/store.js')
   const adapter=await navigator.gpu.requestAdapter(),device=await adapter.requestDevice(),list=[],errors=[] // no feature asked for
   device.addEventListener('uncapturederror',e=>{e.preventDefault();errors.push(e.error.message.slice(0,500))})
   if(gathered)(await import('/webgpu-queue.js')).oneSubmit(device)

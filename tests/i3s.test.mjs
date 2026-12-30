@@ -6,7 +6,7 @@ import {bridgeFrame,decodeTile,fitSpan,matchSpan,spans,wanted} from '../public/i
 import {encodeTile} from '../tools/i3s-encode.mjs'
 import {cityModel} from '../server/citymodel.mjs'
 import {attach,request} from '../public/citymodel.js'
-import {Group} from '../public/vendor/three.js'
+import {Group} from '../public/kit/shaded.js'
 import {project} from '../public/projection.js'
 import {prepare} from '../public/grades.js'
 import {ribbons,stations} from '../public/deck-ribbon.js'

@@ -6,7 +6,7 @@ import {gunzipSync} from 'node:zlib'
 import {now} from '../public/season.js'
 now.season='winter'
 globalThis.location??={search:'',href:'http://localhost/'}
-const T=await import('../public/vendor/three.module.min.js')
+const T=await import('../public/kit/shaded.js')
 globalThis.document??={createElement:()=>({getContext:()=>new Proxy({},{get:(_,k)=>k==='createLinearGradient'?()=>({addColorStop(){}}):()=>({}),set:()=>true})})}
 const {snowy,cover}=await import('../public/winter.js')
 const {unpack}=await import('../public/oldtown-rules.js')

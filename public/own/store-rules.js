@@ -6,7 +6,7 @@ import {
   UnsignedByteType,ByteType,ShortType,UnsignedShortType,IntType,UnsignedIntType,HalfFloatType,FloatType,UnsignedInt248Type,UnsignedInt5999Type,UnsignedInt101111Type,
   NearestFilter,NearestMipmapNearestFilter,NearestMipmapLinearFilter,LinearMipmapNearestFilter,RepeatWrapping,MirroredRepeatWrapping,
   NeverCompare,LessCompare,EqualCompare,LessEqualCompare,GreaterCompare,NotEqualCompare,GreaterEqualCompare,AlwaysCompare
-} from '../vendor/three.core.min.js'
+} from '../kit/three.js'
 
 // (three.js's classes have no names of their own once they are packed: what each says it is.)
 export const nameOf=t=>(t.name||t.uuid||'')+' ('+(Object.keys(t).filter(k=>/^is[A-Z]/.test(k)&&t[k]===true).at(-1)?.slice(2)||t.constructor.name)+')'

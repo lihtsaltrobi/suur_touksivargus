@@ -4,7 +4,7 @@
 // side of its way, and holds until the camera is about to leave that room, some pictures have gone by or something about the things has
 // changed. Until then the recordings are played as they are (webgpu-bundles.js) and only what moves is looked for (draw-list.js,
 // unseen.js). The card itself leaves out what lies beside the picture. WebGPU only.
-import {Frustum,Vector3} from './vendor/three.js'
+import {Frustum,Vector3} from './kit/math.js'
 
 export const BEYOND=4,TURN=22*Math.PI/180 // metres and radians to spare
 const SPREAD=2*Math.sin(TURN/2)

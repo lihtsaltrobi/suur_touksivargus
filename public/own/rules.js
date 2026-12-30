@@ -1,6 +1,6 @@
 // own/rules.js (B2297, docs/own-renderer.md): what the renderer decides without a graphics card: how a material is laid on the picture, what is drawn first,
 // which part of a mesh. After three.js r182 (WebGPUPipelineUtils, RenderList), so the picture is the same.
-import * as T from '../vendor/three.core.min.js'
+import * as T from '../kit/three.js'
 
 const FACTORS={[T.ZeroFactor]:'zero',[T.OneFactor]:'one',[T.SrcColorFactor]:'src',[T.OneMinusSrcColorFactor]:'one-minus-src',[T.SrcAlphaFactor]:'src-alpha',[T.OneMinusSrcAlphaFactor]:'one-minus-src-alpha',
   [T.DstAlphaFactor]:'dst-alpha',[T.OneMinusDstAlphaFactor]:'one-minus-dst-alpha',[T.DstColorFactor]:'dst',[T.OneMinusDstColorFactor]:'one-minus-dst',[T.SrcAlphaSaturateFactor]:'src-alpha-saturated'}

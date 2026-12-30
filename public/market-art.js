@@ -4,7 +4,7 @@
 // the lamps is a real light: what a lamp under an eave lights is worked out once for each corner and glows by the hour
 // (marketLight), and the sheet on the ground carries the trodden snow and the pools of light in one small picture.
 import {T} from './art.js'
-import {GLTFLoader} from './vendor/GLTFLoader.js'
+import {readGlb} from './kit/glb.js'
 import {decal} from './road-layers.js'
 import {late} from './build-steps.js'
 import {square} from './market-layout.js'
@@ -19,7 +19,7 @@ export function fetchModels(){
       const url=new URL('./models/market.glb',import.meta.url);let data
       if(url.protocol==='file:'){const {readFile}=await import('node:fs/promises');const b=await readFile(url);data=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}
       else{const r=await fetch(url);if(!r.ok)throw Error('http '+r.status);data=await r.arrayBuffer()}
-      const {scene}=await new GLTFLoader().parseAsync(data,''),out={}
+      const scene=readGlb(data),out={}
       scene.updateMatrixWorld(true)
       scene.traverse(m=>{
         if(!m.isMesh)return

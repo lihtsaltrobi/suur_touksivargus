@@ -6,7 +6,7 @@
 // functions of their own. A tile's thousand objects outlive its build, and a collection of the young lasts as long as there is to carry over.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 
 const fields=['id','position','rotation','quaternion','scale'],late=['uuid','up','modelViewMatrix','normalMatrix','animations']
 test('an object of three has its properties as plain ones, each object its own',()=>{
@@ -41,7 +41,6 @@ test('turning and quaternion still follow each other, and copies are whole and a
   assert.notEqual(c.id,a.id);assert.notEqual(c.uuid,a.uuid);assert.notEqual(c.position,a.position);assert.equal(c.children.length,1)
   c.updateMatrixWorld();assert.deepEqual(c.matrixWorld.elements,a.matrixWorld.elements)
   c.position.x=9;c.rotation.y=2;assert.equal(a.position.x,1);assert.ok(Math.abs(a.rotation.y-.5)<1e-12)
-  const {object}=a.toJSON();assert.deepEqual(object.matrix,a.matrix.toArray());assert.equal(object.uuid,a.uuid)
 })
 // B1982: what the walk and the list of the picture write on a thing (freeze.js spot, madeOf and calm, draw-list.js barren) stands on it from
 // the start, in one order. Put on later, now one first and now another, they made ten hidden classes of Group alone, and V8 looks
@@ -54,5 +53,4 @@ test('the fields of the walk are there from the start, and a copy begins with it
   }
   const a=new T.Group();a.spot=7;a.madeOf=new Float64Array(10);a.calm=9;a.barren=true
   const b=a.clone();assert.deepEqual([b.spot,b.madeOf,b.calm,b.barren],[undefined,undefined,0,false])
-  assert.ok(!/spot|madeOf|calm|barren/.test(JSON.stringify(a.toJSON())))
 })

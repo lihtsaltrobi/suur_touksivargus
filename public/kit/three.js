@@ -1,0 +1,11 @@
+// The game's own classes under the names it has always used (B2299), in place of three.core. Whoever asks for a name that is not here gets an import error.
+export * from './constants.js'
+export * from './events.js'
+export * from './math.js'
+export * from './geometry.js'
+export * from './shapes.js'
+export * from './textures.js'
+export * from './materials.js'
+export * from './scene.js'
+export {Raycaster} from './hit.js'
+export {TextureLoader} from './loaders.js'

@@ -4,7 +4,7 @@
 //
 // All passes of one picture go into one list of commands, sent when the page's work for the picture is done (flush). What changes between two of them (the camera, the
 // patches' shared values) gets a new place in the ring for each pass, so none of them reads another's.
-import * as T from '../vendor/three.core.min.js'
+import * as T from '../kit/three.js'
 import {CAMERA,HEAD,ROOM,fillCamera,fillHead,fillOwn,refit,sourceOf,squares} from './text.js'
 import {layoutOf,indexFormat} from './store-rules.js'
 import {castSide,farFirst,fixedOf,lightsOf,partOf,solidFirst,stateKey} from './rules.js'

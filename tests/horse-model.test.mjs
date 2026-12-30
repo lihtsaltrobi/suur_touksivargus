@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {statSync} from 'node:fs'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {horses,horse,coats,posed,farShape,seat} from '../public/horse-model.js'
 
 test('B1800: the horse is one draw of little weight, with its coats, tack and reins',()=>{

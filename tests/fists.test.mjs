@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
 import WebSocket from '../server/ws/wrapper.mjs'
-import * as T from '../public/vendor/three.core.min.js'
+import * as T from '../public/kit/three.js'
 import {moves,reach,guarded,strikeDamage,validAct,judge,fightPose,lagSlack,dodge,dodgeTurn,doubleTap,evading} from '../public/fists.js'
 
 // Facing a=0 looks along -z.

@@ -1,7 +1,7 @@
 // own/shadows.js (B2297, docs/own-renderer.md): the sun's maps for our own renderer: what webgpu-shadows.js is for three.js's. csm.js decides what goes into which map
 // and when; it is handed the same three things: draw(lights, root, camera), layer (the kept picture of what stands still, laid under what moves) and tell() (the
 // numbers of the maps, as the programs read them). The texts that read the maps are the same as there (shadowWgsl).
-import * as T from '../vendor/three.core.min.js'
+import * as T from '../kit/three.js'
 import {shadowWgsl,wholeDepth} from '../webgpu-shadows.js'
 
 export function sunShadows(renderer,parts){

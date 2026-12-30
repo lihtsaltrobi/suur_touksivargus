@@ -2,8 +2,8 @@
 // terrier, a dachshund and a cat, on the pavements (animals.js), as the players' pets and on the leashes of the walkers
 // (daypart.js). The file holds the pieces by the part of the coat they belong to and the joints; the colours are here and
 // in pet-rules.js. Without the file animals.js makes them of balls as before.
-import * as T from './vendor/three.js'
-import {GLTFLoader} from './vendor/GLTFLoader.js'
+import * as T from './kit/shaded.js'
+import {readGlb} from './kit/glb.js'
 import {box,orb,group,bake,bakedGeometry,models,painted} from './art.js'
 import {still} from './still.js'
 import {THIN} from './car-shine-rules.js'
@@ -15,7 +15,7 @@ export async function parsed(file){
   // The node tests read the file itself.
   if(url.protocol==='file:'){const {readFile}=await import('node:fs/promises'),b=await readFile(url);data=b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)}
   else{const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('http '+r.status);data=await r.arrayBuffer()}
-  const {scene}=await new GLTFLoader().parseAsync(data,'')
+  const scene=readGlb(data)
   scene.updateMatrixWorld(true)
   return scene
 }

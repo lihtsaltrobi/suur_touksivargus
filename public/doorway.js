@@ -1,7 +1,7 @@
 // B1815: the mesh of a vehicle with its doors open: its body with the doorways and the saloon cut out (doorway-rules.js)
 // and the inside seen through them, all in one, so a standing vehicle is no draw more than a driving one. Made when
 // doors of that kind first open and shared by all.
-import * as T from './vendor/three.js'
+import * as T from './kit/shaded.js'
 import {cutting} from './doorway-rules.js'
 import {begin,late,finish} from './build-steps.js'
 import {ROOM,LIT} from './car-shine-rules.js'

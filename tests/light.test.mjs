@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {tone,exposureAt,roll,rolloff,key,fill,golden,sunColor,noonSun,lowSun,dayFog,shadow} from '../public/light-rules.js'
 import {sunPower} from '../public/clock.js'
 import {mappings,fallback} from '../public/tone-rules.js'

@@ -3,7 +3,7 @@
 // an arm's corners lies inside the trunk and stays there, the second is the shoulder, on a joint of its own that turns half as far
 // as the arm and follows it part of the way, and only the rest is the arm's. So the cloth reaches from the trunk to the arm at any angle.
 // The two joints are bones of the figure's one skin and are worked out only when it is drawn (weld.js extras).
-import * as T from './vendor/three.js'
+import * as T from './kit/shaded.js'
 
 const joint=[.268,1.455],lean=.129,arm=0,shoulder=1,trunk=2 // people_kit.py SHOULDER, ARM
 const upright=side=>new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),side?lean:-lean) // how an arm hangs in the file

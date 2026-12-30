@@ -13,8 +13,8 @@
 // implements and the bulldozer (machines.py, models/machines.glb) by farm-machines-art.js and trucks-art.js.
 // B1822: the kick scooters and the bicycles (cycles.py, models/cycles.glb) by blenderCycle in vehicles-art.js.
 // When a file cannot be had, the hand-built model stands in (blender.<body> is null).
-import * as T from './vendor/three.js'
-import {GLTFLoader} from './vendor/GLTFLoader.js'
+import * as T from './kit/shaded.js'
+import {readGlb} from './kit/glb.js'
 import {cars} from './car-types.js'
 import {PLAIN,GLASS,HEAD,TAIL,PAINT,METAL} from './car-shine-rules.js'
 import {begin,finish} from './build-steps.js'
@@ -47,7 +47,7 @@ export function plainParts(buffer){
   return parts
 }
 export async function loaderParts(buffer){
-  const {scene}=await new GLTFLoader().parseAsync(buffer,''),parts=new Map()
+  const scene=readGlb(buffer),parts=new Map()
   scene.updateMatrixWorld(true)
   scene.traverse(m=>{if(m.isMesh){const g=m.geometry.clone().applyMatrix4(m.matrixWorld);g.deleteAttribute('normal');parts.set(m.name,g)}})
   return parts

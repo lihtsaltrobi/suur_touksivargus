@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {BACK,LEAF,backAt,rimAt,thinAt,backLit,backLight,thinAll,patchPars,patchLights,pars,light} from '../public/back-light-rules.js'
 import {shine} from '../public/car-shine.js'
 import {THIN,LIT} from '../public/car-shine-rules.js'

@@ -83,7 +83,7 @@ test('B1982 a baked body nobody shows any more makes room, one in use or never d
   dispose(kept);assert.ok(unworn.has('t1982 kept'))
 })
 test('B1982: a walker made in steps is the one made at once, corner by corner',async()=>{
-  const {walkerSteps}=await import('../public/person-art.js'),{begin}=await import('../public/build-steps.js'),{Group}=await import('../public/vendor/three.module.min.js')
+  const {walkerSteps}=await import('../public/person-art.js'),{begin}=await import('../public/build-steps.js'),{Group}=await import('../public/kit/shaded.js')
   for(let i=0;i<4;i++){
     const look={model:i%2,hair:i,hairColor:i,skin:i%4,gear:i,fit:[i,2,1,i,0,2],bag:i%3,jewel:0}
     const geo=o=>{let g=null;o.traverse(m=>{if(m.isSkinnedMesh)g=m.geometry});return Object.fromEntries(Object.entries(g.attributes).map(([k,a])=>[k,[...a.array]]))}

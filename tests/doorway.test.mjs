@@ -68,7 +68,7 @@ test('cutting a box out of a wall keeps the area outside it',()=>{
   assert.equal(cut(wall,Array(18).fill(.5),[{low:[2,0,0],high:[3,1,1]}]).at.length,18)
 })
 test('B1982: the open shape made ahead in steps is the one made when it is asked for',async()=>{
-  const T=await import('../public/vendor/three.module.min.js'),{opened,doorsOn,ahead}=await import('../public/doorway.js'),{busDoors}=await import('../public/doorway-rules.js')
+  const T=await import('../public/kit/shaded.js'),{opened,doorsOn,ahead}=await import('../public/doorway.js'),{busDoors}=await import('../public/doorway-rules.js')
   const body=()=>{const g=new T.BoxGeometry(2.5,3,12,6,12,60).toNonIndexed();g.translate(0,1.6,0);g.setAttribute('color',new T.Float32BufferAttribute(g.attributes.position.array.map((v,i)=>i%7/7),3));return g}
   const plan=()=>busDoors(1,0),atOnce=opened('test-at-once',body(),plan)
   const mesh=new T.Mesh(body()),shut=mesh.geometry,doors=doorsOn(mesh,'test-ahead',plan)

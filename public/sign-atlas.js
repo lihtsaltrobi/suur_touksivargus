@@ -9,7 +9,7 @@
 // when it is collected; an empty page goes with its texture.
 // The sprites over people keep a canvas each (each has its own material to fade or turn), but sized the same way and
 // shared by equal sprites.
-import * as T from './vendor/three.js'
+import * as T from './kit/shaded.js'
 import {PAGE,GAP,packer,place,unplace,fill,changed} from './sign-atlas-rules.js'
 import {paper,brief,sender,HALF} from './paper.js'
 

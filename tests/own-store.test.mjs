@@ -5,7 +5,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import v8 from 'node:v8'
 import vm from 'node:vm'
-import * as T from '../public/vendor/three.core.min.js'
+import * as T from '../public/kit/three.js'
+import {CubeTexture,DataArrayTexture,VideoTexture} from '../public/vendor/three.core.min.js' // what the game has no use for, but the renderer can draw
 import {makeStore,layoutOf,indexFormat,howOf,formatOf} from '../public/own/store.js'
 import {samplerOf,bytesOf} from '../public/own/store-rules.js'
 
@@ -168,10 +169,10 @@ test('B2297: numbers as pictures: formats, turned over, layers, cubes; what is n
     assert.equal(p.how.sampleType,name==='32float'?'unfilterable-float':'float')
   }
   const t=of(new Uint8Array([1,2,3,4,5,6]),2,3,T.RedFormat);t.flipY=true;assert.deepEqual([...s.texture(t).texture.sent[0].data],[5,6,3,4,1,2])
-  const many=new T.DataArrayTexture(new Float32Array(2*2*3*4),2,2,3);many.type=T.FloatType;many.needsUpdate=true;const m=s.texture(many);assert.equal(m.how.viewDimension,'2d-array');assert.equal(m.texture.sent[0].d,3)
-  const cube=new T.CubeTexture(Array.from({length:6},()=>canvas(4,4)));cube.needsUpdate=true;const c=s.texture(cube);assert.equal(c.how.viewDimension,'cube');assert.deepEqual(c.texture.sent.map(q=>q.origin[2]),[0,1,2,3,4,5])
+  const many=new DataArrayTexture(new Float32Array(2*2*3*4),2,2,3);many.type=T.FloatType;many.needsUpdate=true;const m=s.texture(many);assert.equal(m.how.viewDimension,'2d-array');assert.equal(m.texture.sent[0].d,3)
+  const cube=new CubeTexture(Array.from({length:6},()=>canvas(4,4)));cube.needsUpdate=true;const c=s.texture(cube);assert.equal(c.how.viewDimension,'cube');assert.deepEqual(c.texture.sent.map(q=>q.origin[2]),[0,1,2,3,4,5])
   assert.throws(()=>s.texture(of(new Uint8Array(3),2,2)),/3 bytes for a picture of 16/)
-  const v=new T.VideoTexture({requestVideoFrameCallback(){}});v.name='telekas';v.needsUpdate=true;assert.throws(()=>s.texture(v),/telekas/)
+  const v=new VideoTexture({requestVideoFrameCallback(){}});v.name='telekas';v.needsUpdate=true;assert.throws(()=>s.texture(v),/telekas/)
   const wide=new T.CanvasTexture(canvas(9000,1));wide.name='lai';assert.throws(()=>s.texture(wide),/9000.*lai/)
   assert.throws(()=>formatOf(Object.assign(new T.Texture(),{format:T.AlphaFormat})),/format/)
   assert.equal(howOf(of(null,1,1,T.RGBAFormat,T.FloatType),true).sampleType,'float')

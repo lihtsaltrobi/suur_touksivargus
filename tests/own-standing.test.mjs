@@ -1,7 +1,7 @@
 // B2299: what stands still as recordings in the game's own renderer (own/standing.js), against a stand-in for the card and for draw-list.js's choice.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.core.min.js'
+import * as T from '../public/kit/three.js'
 import {standing,ROUND,EVERY} from '../public/own/standing.js'
 
 const PARTS=2

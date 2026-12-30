@@ -2,7 +2,7 @@
 // function a builder hangs its finished shape with: on the page make(t, geo, more) makes the mesh, with its material and
 // pictures; in a worker a blank one stands in, and the page makes the real one from its shape when that comes (street-side.js).
 // ready(more): steps to be done on the page before make(), such as painting its picture; after(mesh): once it hangs. more: plain data.
-import * as T from './vendor/three.js'
+import * as T from './kit/shaded.js'
 import {offPage} from './build-steps.js'
 
 const makers=new Map(),blank=new T.MeshBasicMaterial()

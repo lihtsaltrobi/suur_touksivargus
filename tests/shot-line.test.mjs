@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 import {dispose} from '../public/art.js'
 import {shotLine} from '../public/shot-line.js'
 

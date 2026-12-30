@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {table,read,put,hash,anew,begun,ROOM,otherCorners} from '../public/webgpu-commons.js'
-import * as T from '../public/vendor/three.js'
+import * as T from '../public/kit/shaded.js'
 
 const src=readFileSync(new URL('../public/webgpu-commons.js',import.meta.url),'utf8')
 test('a number keeps its place whoever asks first, and no two share one',()=>{

@@ -4,7 +4,7 @@
 // B1739: and all the limbs into one skinned mesh and their outlines into a second, turned by the same joints as before,
 // so a figure is two draws in the picture and one in the shadow, whatever it is made of.
 import {late,finish} from './build-steps.js'
-import * as T from './vendor/three.js'
+import * as T from './kit/shaded.js'
 import {still} from './still.js'
 import {shine} from './car-shine.js'
 
