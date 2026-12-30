@@ -1,5 +1,7 @@
 // B1943: plays the fishing with real keys at the three waters: node dev/fish-check.mjs URL OUTDIR [part …]
 // parts: small, big, slack, break, under, sea, river, look, ice, two, phone. Without one: all of them.
+// B2105: spots (only when asked for; ONLY=ahja,narva: some of them): stands at every water, looks whether the ground is dry, one can fish there and there is water under the
+// whole cast, and has the server bring up every kind that lives there: each must be counted in the book. PICS=1: a picture of each place.
 import {launch,open} from './shots.mjs'
 const [url='http://127.0.0.1:8080',dir='.',...parts]=process.argv.slice(2),want=p=>!parts.length||parts.includes(p)
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),{browser}=await launch()
@@ -13,7 +15,7 @@ const boot=async(name,o={})=>{
 const go=async(page,id,u=0)=>{
   await page.evaluate(([id,u])=>{const q=F.world(F.spots[id],u,0);debug.teleport(q.x,q.z)},[id,u])
   await page.waitForFunction(()=>debug.ready()&&!debug.landing,null,{timeout:120000,polling:300});await sleep(2500)
-  await page.evaluate(([id,u])=>{const s=F.spots[id],q=F.world(s,u,0);g.p.x=q.x;g.p.z=q.z;g.p.y={meri:-13.2,tiik:1.6,jogi:17.6}[id];g.p.swimming=false;g.p.a=Math.atan2(-s.out.x,-s.out.z)},[id,u])
+  await page.evaluate(([id,u])=>{const s=F.spots[id],q=F.world(s,u,0);g.p.x=q.x;g.p.z=q.z;g.p.y={meri:-12.6,tiik:1.6,jogi:17.6}[id]??g.town.height(q.x,q.z);g.p.swimming=false;g.p.a=Math.atan2(-s.out.x,-s.out.z)},[id,u])
   await page.waitForFunction(id=>test.fishing.place?.id===id&&Math.abs(test.fishing.place.man.position.y-g.town.height(test.fishing.place.man.position.x,test.fishing.place.man.position.z)-(F.spots[id].deck||0))<.05,id,{timeout:60000,polling:300});await sleep(1500)
 }
 const shot=(page,name)=>page.screenshot({path:dir+'/'+name+'.jpg',type:'jpeg',quality:88})
@@ -47,8 +49,43 @@ const fight=async(page,how='good',pics={})=>{
   for(const k of [...down])await page.keyboard.up(k)
   return ((Date.now()-t0)/1000).toFixed(1)+' s'
 }
-const run=async(name,f)=>{if(want(name))try{await f()}catch(e){console.log('FAILED',name,e.message.split('\n')[0])}}
+const run=async(name,f)=>{if(name==='spots'?parts.includes(name):want(name))try{await f()}catch(e){console.log('FAILED',name,e.message.split('\n')[0])}}
 let page
+await run('spots',async()=>{
+  page=await boot('Mari',{time:'19:30'});const ids=await page.evaluate(()=>F.spotIds),bad=[];let caught=0,back=0
+  await page.evaluate(()=>{window.said=[];const was=g.net.onFish,saw=g.net.onNature;g.net.onFish=m=>{said.push(m);was(m)};g.net.onNature=m=>{if(m.saw)said.push(m);saw(m)}})
+  for(const id of ids){
+    if(process.env.ONLY&&!process.env.ONLY.split(',').includes(id))continue
+    await go(page,id);await sleep(1500)
+    const s=await page.evaluate(id=>{
+      const s=F.spots[id],p=g.p,dry=q=>g.town.waterAt?.(q.x,q.z)??(g.town.water(q.x,q.z)?g.town.height(q.x,q.z)+1:null),off=[]
+      for(const u of [-s.half,0,s.half])for(const a of [-F.aimMost*.6,0,F.aimMost*.6])for(const r of [0,.25,.5,.75,1]){const q=F.target(s,F.world(s,u,0),a,r);if(dry(q)===null)off.push([u,+a.toFixed(2),r])}
+      const man=test.fishing.place.man.position
+      return {offer:g.G.action?.label,swims:!!p.swimming,y:+p.y.toFixed(2),ground:+g.town.height(p.x,p.z).toFixed(2),wet:dry(p)!==null&&dry(p)>g.town.height(p.x,p.z)+.05,man:dry(man)!==null&&dry(man)>g.town.height(man.x,man.z)+.05,level:dry(F.target(s,s,0,.5)),off,kinds:F.names.filter(n=>F.kinds[n].in[id])}
+    },id)
+    const wrong=[!/õng|Viska|Püüa/i.test(s.offer||'')&&'ei saa püüda: '+s.offer,s.swims&&'ujub',!['tiik','meri'].includes(id)&&s.wet&&'seisab vees',!['tiik','meri'].includes(id)&&s.man&&'vana kalamees seisab vees',s.off.length&&'vett pole: '+JSON.stringify(s.off)].filter(Boolean)
+    if(process.env.PICS){await page.evaluate(()=>{g.G.pitch=.2});await sleep(600);await shot(page,'koht-'+id)}
+    const got=[]
+    for(const n of s.kinds){
+      const r=await page.evaluate(async([id,n])=>{
+        const s=F.spots[id],k=F.kinds[n],kg=k.kg[0]+(k.kg[1]-k.kg[0])*.6,wait=async(f,ms)=>{for(let t=0;t<ms;t+=50){const r=said.find(f);if(r)return r;await new Promise(r=>setTimeout(r,50))}return null}
+        for(let go=0;go<3;go++){
+          said.length=0;g.net.send({fish:{o:'wish',name:n,kg}});await new Promise(r=>setTimeout(r,700));const q=F.target(s,g.p,0,(k.r[0]+k.r[1])/2);g.net.send({fish:{o:'cast',at:[q.x,q.z]}})
+          const c=await wait(m=>m.cast||m.error,4000);if(!c?.cast)continue
+          await new Promise(r=>setTimeout(r,Math.max(0,c.cast.bite-g.net.now()+150)));g.net.send({fish:{o:'strike'}})
+          let m=await wait(m=>m.fight||m.got||m.lost,4000);if(m?.fight){await new Promise(r=>setTimeout(r,F.soonest(m.fight.d)*1000+400));g.net.send({fish:{o:'land'}});m=await wait(m=>m.got||m.lost,4000)}
+          if(!m?.got)continue
+          const w=await wait(m=>m.saw,3000);return {got:m.got,saw:w?.saw||null}
+        }
+        return {none:said.slice(0,3)}
+      },[id,n])
+      if(r.got?.name===n&&r.saw?.kind===n){caught++;if(r.got.back)back++;got.push(n+(r.got.back?' ('+r.got.back+')':' €'+r.got.pay))}else wrong.push(n+' ei tulnud: '+JSON.stringify(r))
+    }
+    await page.mouse.move(500+Math.random()*40,300);if(await page.evaluate(()=>{const b=[...document.querySelectorAll('#choose button')].find(b=>/Hiljem/.test(b.textContent)&&b.offsetParent);b?.click();return !!b}))await sleep(600)
+    if(wrong.length)bad.push(id);console.log((wrong.length?'VIGA ':'ok   ')+id,'y',s.y,'maa',s.ground,'vesi',s.level,'|',got.join(', '),wrong.length?'| '+wrong.join(' ; '):'','| raamatus '+await page.evaluate(()=>Object.keys(test.nature.view('fish')?.seen||{}).join(',')))
+  }
+  const book=await page.evaluate(()=>Object.keys(test.nature.view('fish')?.seen||{}).length);console.log((bad.length?'VEAD '+bad.join(','):'KORRAS')+' · '+caught+' kala, neist '+back+' läks tagasi · raamatus '+book+' liiki');await shot(page,'spots-end')
+})
 if(['small','big','slack','break','under'].some(want)){
   page=await boot('Mari');await go(page,'tiik');await shot(page,'ready')
   console.log('ready',await page.evaluate(()=>JSON.stringify({a:g.G.action?.label,y:g.p.y,schools:test.fishing.schools(),now:test.fishing.now()})))

@@ -136,7 +136,9 @@ onDrawn(20,()=>{
   if(says.hidden)return
   const o=at(q.who);if(!o)return
   o.top?v.copy(o.top):v.set(o.x,o.y+o.h,o.z);v.project(camera)
-  if(!q.box||q.wide!==innerWidth){q.wide=innerWidth;q.box={w:says.offsetWidth,h:says.offsetHeight+10};q.top=menu.getBoundingClientRect().top;q.corners=[...document.querySelectorAll('#state,#tasks,#mapButton,#menuButton')].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.width<innerWidth*.6&&r.top<120)}
+  // The answers get their place on the screen a moment later (screen.js): measured before, the bubble would hang over the top edge.
+  if((!q.box||q.wide!==innerWidth)&&menu.offsetHeight){q.wide=innerWidth;q.box={w:says.offsetWidth,h:says.offsetHeight+10};q.top=menu.getBoundingClientRect().top;q.corners=[...document.querySelectorAll('#state,#tasks,#mapButton,#menuButton')].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.width<innerWidth*.6&&r.top<120)}
+  if(!q.box)return
   const x=(v.x+1)/2*innerWidth,to=place({x,y:(1-v.y)/2*innerHeight,front:v.z<1},q.box,{w:innerWidth,top:document.body.classList.contains('touch')&&innerHeight>innerWidth?56:4,bottom:q.top,corners:q.corners})
   says.style.transform='translate('+to.x.toFixed(1)+'px,'+to.y.toFixed(1)+'px) translate(-50%,-100%)'
   // The tip stays on the head when the bubble had to step aside.
