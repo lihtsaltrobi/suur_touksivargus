@@ -54,7 +54,7 @@ function build(){
   if(A.loaded()){
     const on=(kind,x,y,z,a)=>{const m=A.bird(g,kind);m.position.set(x,y,z);m.rotation.y=a;cyl(g,0x4a3526,x,y-.02,z,.24,.04,.24);return m}
     on('leevike',-3.7,1.0,-3.6,2.2);on('tuvi',-3.0,.98,-3.6,2.6);on('vares',-2.1,.98,-3.6,2.0);on('part',-1.1,1.04,-3.6,2.5)
-    on('kajakas',-3.3,1.72,-3.6,2.3);on('kakk',-2.2,1.72,-3.6,Math.PI);on('luik',3.3,.62,-3.2,2.6);box(g,0x5b3f2a,3.3,.3,-3.2,.8,.6,.8);v.wall(3.3,-3.2,.8,.8,1.4,null)
+    on('kajakas',-3.3,1.72,-3.6,2.3);on('kakk',-2.2,1.72,-3.6,Math.PI);on('kassikakk',-1.1,1.72,-3.6,Math.PI+.2);on('jaalind',-2.55,1.0,-3.6,2.3);on('teder',-3.4,.27,-3.6,2.2);on('metsis',-1.2,.27,-3.6,2.4);on('luik',3.3,.62,-3.2,2.6);box(g,0x5b3f2a,3.3,.3,-3.2,.8,.6,.8);v.wall(3.3,-3.2,.8,.8,1.4,null)
     const c=A.bird(g,'toonekurg');c.position.set(3.4,.12,2.7);c.rotation.y=1.2;box(g,0x5b3f2a,3.4,.06,2.7,.9,.12,.9);v.wall(3.4,2.7,.9,.9,1.4,null)
     const s=A.bird(g,'merikotkas');s.userData.pose('soar');s.position.set(.8,2.1,.4);s.rotation.y=.7;for(const d of [-.3,.3])cyl(g,0xb9b9b9,.8+d,2.75,.4,.01,.55,.01)
   }
