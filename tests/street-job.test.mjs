@@ -26,7 +26,7 @@ function tile(){
   t.ponds=[[[-140,60,-110,58,-104,90,-138,88]]]
   Object.assign(t,{rails:[[[-150,100],[150,110]]],trams:[[[-150,1],[-20,5],[150,1]]],stops:[[30,8]],decks:[],lie:null,props:[],g:new T.Group()})
   t.solids=[{line:[[20,9],[40,9],[40,25],[20,25],[20,9]],minX:20,maxX:40,minZ:9,maxZ:25,kind:'woodhouse',h:9,roofAt:()=>9},{x:1,z:2,w:1,d:1,h:3,a:0,c:1,s:0}]
-  t.lots=[{ring:[[-100,70],[-60,70],[-60,95],[-100,95]]},{row:{x:-95,z:75,a:0,n:4,pitch:2.5,tail:false,along:[1,0],nose:[0,-1]}},{blocks:[[-80,72,1,.14,.2,4,0,0xa8a7a2,.8]]}]
+  t.lots=[{ring:[[-100,70],[-60,70],[-60,95],[-100,95]]},{row:{x:-95,z:75,a:0,n:4,pitch:2.5,tail:false,along:[1,0],nose:[0,-1]}},{blocks:[[-80,72,1,.14,.2,4,0,0xa8a7a2,.8]]},{fields:[{ring:[[70,80],[70,95],[73,95],[73,80]],kind:'gravel'},{ring:[[90,80],[90,95],[97,95],[97,80]],kind:'dirt'}]}] // B2262: a yard's
   return t
 }
 const triangulate=ring=>T.ShapeUtils.triangulateShape(ring.map(([x,z])=>new T.Vector2(x,z)),[])

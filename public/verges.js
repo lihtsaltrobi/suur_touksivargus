@@ -113,6 +113,7 @@ export function strew(g,kind,x,y,z,a){
 export function vergeDetails(...all){for(const _ of growVerge(...all));}
 // B1385: the same, stopping at every yield so that the work can be spread over several frames.
 export function* growVerge(t,sites,inside,distance,clearVerge){
+  if(t.yardKeep)for(let i=0;i<t.yardKeep.length;i+=3)t.keep.push([t.yardKeep[i],t.yardKeep[i+1],t.yardKeep[i+2]]) // B2262: nothing else stands or grows in a drive or a garden
   const used=[],looks=[],posts=t.posts||[],ground=(x,z)=>t.height(x,z)
   t.schools=[];t.lamps??=[]
   for(const [kind,x,z,u,v] of t.details){
@@ -291,7 +292,9 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   if(late())yield
   for(const p of plantings(t.cover,x0,z0)){if(late())yield;wild(p)}
   yield
-  const trees=limit([...thin(plants.tree,450),...thin(grown,CAP.canopy),...thin(under,CAP.under)],quarter),bushes=thin(plants.shrub,120)
+  // B2262: the trees of the yards (country-yard.js), but none beside one that grows there already.
+  const yard=(t.yardTrees||[]).filter(([x,z])=>{const i=Math.floor(x/3),j=Math.floor(z/3);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(cells.has((i+a)+','+(j+b)))return false;return true})
+  const trees=limit([...yard,...thin(plants.tree,450),...thin(grown,CAP.canopy),...thin(under,CAP.under)],quarter),bushes=thin(plants.shrub,120)
   // B1538: and the few in the hedge strips of the car parks (car-parks.js), of a kind with a high crown that already
   // grows in that quarter of the tile, so they add no wood of their own to draw.
   const grows=new Set(trees.map(([x,z,k])=>species(x,z,k)+','+quarter(x,z)))

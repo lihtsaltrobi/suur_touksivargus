@@ -57,7 +57,7 @@ export function courtyards(holes){
 // that looks down (positive area once projected, wall-steep faces aside) is the bottom, and the ground
 // is the level of the biggest one: a stray vertex 30 m underground (Rocca al Mare), a ramp or a Ferris wheel post
 // below the slab (T1) used to be "the floor" and left a sliver or nothing of the house.
-export function bottom(rings,E,N,measured){
+export function bottom(rings,E,N,measured,country=false){
   const faces=rings.map(c=>{
     const line=[],zs=[]
     for(let k=0;k<c.length-2;k+=3){line.push([+(c[k+1]-E).toFixed(2),+(N-c[k]).toFixed(2)]);zs.push(c[k+2])}
@@ -83,17 +83,18 @@ export function bottom(rings,E,N,measured){
   let top=-Infinity,sum=0
   for(const f of roofs){sum-=f.a;if(sum>=total*.1){top=f.hi;break}}
   const h=roofs.length?Math.min(measured,+(top-ground).toFixed(2)):measured
-  return {lines,h,eaves:eaves(roofs,ground,h),parts:towers(roofs.filter(f=>f.hi>top+1),ground,top-ground),steps:roofs.length&&h===+(top-ground).toFixed(2)?steps(roofs,lines,ground,h):null}
+  return {lines,h,eaves:country?eaves(roofs,ground,h,1,.6):eaves(roofs,ground,h),parts:towers(roofs.filter(f=>f.hi>top+1),ground,top-ground),steps:roofs.length&&h===+(top-ground).toFixed(2)?steps(roofs,lines,ground,h):null}
 }
 // B1444: the height of the walls under a pitched roof, or undefined for a flat one: when most of the roof (by area)
 // slopes at least 0.6 m from its low edge to its high one, the eaves are where the lowest quarter of that sloping
 // roof starts. public/facades.js stands the walls up to there and the roof on them.
-export function eaves(roofs,ground,h){
+// B2262: least and rise: the lowest wall and the flattest roof that count. A sauna's or an old farmhouse's eaves are often under 2 m.
+export function eaves(roofs,ground,h,least=2,rise=.8){
   const sloped=roofs.filter(f=>f.hi-f.lo>=.6).sort((p,q)=>p.lo-q.lo),total=roofs.reduce((s,f)=>s-f.a,0)
   const area=sloped.reduce((s,f)=>s-f.a,0)
   if(!total||area<total*.5)return
   let sum=0
-  for(const f of sloped){sum-=f.a;if(sum>=area*.25){const e=+(f.lo-ground).toFixed(2);return e>=2&&h-e>=.8&&h-e<=Math.max(8,e)?e:undefined}}
+  for(const f of sloped){sum-=f.a;if(sum>=area*.25){const e=+(f.lo-ground).toFixed(2);return e>=least&&h-e>=rise&&h-e<=Math.max(8,e)?e:undefined}}
 }
 // B1413: the roof levels of one house as height steps. The roof faces, by height, fall into at most five
 // levels 3 m apart, each with 30 m² and 2% of the roof; the top one is the main roof above. A grid of
@@ -326,8 +327,14 @@ export function reaches(line,own){
   return out
 }
 
-// Stream CityGML members instead of decoding a municipal archive into one DOM.
-export async function indexBuildings(input,E,N){
+// B2262: what the Land Board says a building is (ETAK tyyp): 1 a home or a public building, 2 an outbuilding or a works, 3 a foundation,
+// 4 a ruin, 5 one being built.
+export const ETAK={HOME:1,OUT:2,BASE:3,RUIN:4,NEW:5}
+// A countryside house small enough to stand under one roof even where the model has it in steps (a porch, a lower annexe).
+const ONE_ROOF={m2:600,h:13}
+// Stream CityGML members instead of decoding a municipal archive into one DOM. country(x,z): outside the big cities, where a house also
+// says what it is (etak) and keeps its low eaves; without it nothing about a house is new.
+export async function indexBuildings(input,E,N,country=()=>false){
   const tiles=new Map(),counts=new Map()
   let text=''
   for await(const chunk of input.setEncoding('utf8')){
@@ -338,7 +345,10 @@ export async function indexBuildings(input,E,N){
       const measured=Number(member.match(/<bldg:measuredHeight[^>]*>([\d.]+)/)?.[1])||9
       const rings=[...member.matchAll(/<gml:posList[^>]*>([^<]+)/g)].map(m=>m[1].trim().split(/\s+/).map(Number))
       if(!rings.length)continue
-      const found=bottom(rings,E,N,measured),h=found.h
+      const rural=country(+(rings[0][1]-E).toFixed(2),+(N-rings[0][0]).toFixed(2))
+      const found=bottom(rings,E,N,measured,rural),h=found.h
+      const etak=rural?+(member.match(/name="tyyp"[^>]*>\s*<gen:value>(\d)0</)?.[1]||0):0
+      if(etak&&found.steps&&found.eaves&&h<=ONE_ROOF.h&&found.lines.reduce((s,l)=>s+area(l),0)<=ONE_ROOF.m2)found.steps=null
       const lines=[],seen=new Set()
       for(const line of found.lines){
         // Some members repeat one bottom face hundreds of times; one copy is enough.
@@ -357,6 +367,7 @@ export async function indexBuildings(input,E,N){
       // B1413: the steps of one house go to one tile with one number there, so they load and stand together.
       if(key){const step=(counts.get(key)||0)+1;counts.set(key,step);for(const b of blocks)b.step=step}
       blocks.push(...found.parts||[])
+      if(etak)for(const b of blocks)b.etak=etak
       for(const b of blocks){
         const at=b.step?key:own(b)
         if(!tiles.has(at))tiles.set(at,[])
@@ -373,7 +384,7 @@ export async function indexBuildings(input,E,N){
 
 let index
 // The first CityGML file of a municipal LoD2 zip, indexed by tile.
-export function indexZip(buf,E,N){
+export function indexZip(buf,E,N,country){
   let off=buf.lastIndexOf(Buffer.from([80,75,5,6]))
   if(off<0)throw Error('Missing zip directory')
   off=buf.readUInt32LE(off+16)
@@ -383,7 +394,7 @@ export function indexZip(buf,E,N){
       const local=buf.readUInt32LE(off+42)
       const start=local+30+buf.readUInt16LE(local+26)+buf.readUInt16LE(local+28)
       const src=Readable.from(buf.subarray(start,start+buf.readUInt32LE(off+20)))
-      return indexBuildings(buf.readUInt16LE(off+10)===8?src.pipe(createInflateRaw()):src,E,N)
+      return indexBuildings(buf.readUInt16LE(off+10)===8?src.pipe(createInflateRaw()):src,E,N,country)
     }
     off+=46+len+buf.readUInt16LE(off+30)+buf.readUInt16LE(off+32)
   }

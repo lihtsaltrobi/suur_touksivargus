@@ -12,7 +12,7 @@ export const oldTown=(x,z)=>Math.hypot((x-640)*1.3,z+90)<535
 // The looks that may have a blank end: the general styles of plain plaster, brick and block walls and the warehouse
 // (facades.js architecture), and the block and stone house types (housing-rules.js). Not wood, glass, churches,
 // the Old Town's or a new building's cladding.
-const styles=new Set([0,1,2,3,5,12,13]),types=new Set(['khrushchovka','panel9','functionalist'])
+const styles=new Set([0,1,2,3,5,12,13]),types=new Set(['khrushchovka','panel9','functionalist','kortermaja','paneelmaja'])
 function mix(x,z){
   let h=Math.imul(Math.round(x*10)|0,0x27d4eb2d)^Math.imul(Math.round(z*10)|0,0x165667b1)
   h=Math.imul(h^(h>>>15),0x85ebca6b);h=Math.imul(h^(h>>>13),0xc2b2ae35)

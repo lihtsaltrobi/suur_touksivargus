@@ -109,6 +109,7 @@ import {floors} from './clearings.js'
 import {nearArch,roads} from './road-art.js'
 import {officeSteps} from './office-lot.js'
 import {carParks} from './car-parks.js'
+import {yardData} from './country-yard.js' // B2262
 import {askFor,carsFor} from './car-wait.js' // B2127
 import {join,besides,part as apart} from './next-door.js' // B2009
 import {openHouse} from './parking-house-rules.js'
@@ -438,6 +439,7 @@ export function city(root,plugins,warm=()=>()=>true){
       for(const field of ['rails','trams','stops','labels','details','sea','places','areas','bans','gates','housing','kinds','fronts','crossings','signs','cameras','atms'])t[field]=tile[field]||[] // B978: crossings, B977: signs
       t.plaza=tile.plaza||null // B1481
       t.driven=tile.driven||null // B2139
+      t.settled=tile.settled||null // B2262: the kind of place of each of its hectares outside the big cities
       t.floors=floorsOn(t) // B2049
       t.seaNear=tile.seaNear // B1728: the neighbours' sea by the seams (shore-rules.js); none from an older server
       t.grades=same?ahead.grades:prepare(tile.grades,datum) // measured crossings (grades.js)
@@ -619,7 +621,8 @@ export function city(root,plugins,warm=()=>()=>true){
     if(t.yards){part(t,'tanklate õued',()=>yards(t));yield} // B1774
     if(t.painting?.stone)yield* steps(t,'sillutis',paint(t),{keep:true}) // B1276: what grows by the streets keeps off the stone
     yield* steps(t,'majanumbrid',houseSigns(t));delete t.numbered;yield // B1763: before the posts, which stand where no house says the names
-    join(t,beside);yield* steps(t,'tänavad',roads(t,heightAt,stolen,fallen,walls,watched),{keep:true});apart(t)
+    join(t,beside);if(t.settled){t.yard=part(t,'maja õued',()=>yardData(t));if(late())yield} // B2262: what the yards outside the cities keep off
+    yield* steps(t,'tänavad',roads(t,heightAt,stolen,fallen,walls,watched),{keep:true});apart(t)
     yield* steps(t,'fassaadid',t.faces.meshes(t.g),{keep:true});yield
     yield* steps(t,'vanalinna majad',t.old.meshes(t.g),{keep:true});delete t.faces;delete t.old;yield
     {const spots=t.keep.filter(k=>k[3]!=='car');yield* steps(t,'poesildid',t.kits.signs.meshes(t.g,spots));yield;yield* steps(t,'fassaadide detailid',t.kits.meshes(t.g,spots),{keep:true})} // B1964: a car at the kerb takes no door off the house behind it

@@ -11,9 +11,13 @@ import {linesOf} from './car-parks-rules.js'
 import {floorAt} from './linnahall-rules.js'
 import {now as season} from './season.js'
 import {late} from './build-steps.js'
+import {layYards} from './country-yard-job.js' // B2262
+import {look} from './road-surface.js'
 
 // What the surface is laid from. Everything goes in one message, so what is one object here is one there as well (a fork's
 // way, a crossing's). A house only by its outline: the rest of it has functions.
+// B2262: the drives and patches of the yards have four convex sides (country-yard-rules.js): laid in one piece.
+const WHOLE=[[0,1,2,3]]
 const plan=b=>({line:b.line,minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ,kind:b.kind})
 export function* streetData(t,{rails=t.rails||[],free,triangulate,snow,season}){
   const data={snow,season,tracks:rails}
@@ -21,8 +25,9 @@ export function* streetData(t,{rails=t.rails||[],free,triangulate,snow,season}){
   if(t.medians)data.medians={islands:t.medians.islands} // not its index: the surface asks nothing of it, and it is the heaviest to send
   yield
   data.solids=(t.solids||[]).filter(b=>b.line?.length>2&&b.minX!=null&&!b.beyond&&!b.parkHouse).map(plan)
+  if(t.yard)data.yard=t.yard // B2262
   data.lots=[]
-  for(const l of t.lots||[]){if(late())yield;data.lots.push(l.ring?{ring:l.ring,triangles:triangulate(l.ring)}:l.lines?{lines:l.lines,nose:l.nose}:l.row?{lines:linesOf(l.row),nose:l.row.nose}:{blocks:l.blocks})}
+  for(const l of t.lots||[]){if(late())yield;data.lots.push(l.ring?{ring:l.ring,triangles:triangulate(l.ring)}:l.lines?{lines:l.lines,nose:l.nose}:l.row?{lines:linesOf(l.row),nose:l.row.nose}:l.fields?{fields:l.fields}:{blocks:l.blocks})}
   // Whether each corner may be rounded: the page knows the water and all that stands there.
   data.free=[]
   for(const {at} of yield* cornerFans(t)){if(late())yield;data.free.push(free(...at))}
@@ -38,8 +43,11 @@ export function* layStreets(data){
   const surface=streetSurface(t,{snow:data.snow})
   for(const line of data.tracks){yield;yield* surface.rail(line)}
   for(const line of t.trams||[]){yield;yield* surface.tram(line)}
+  // B2262: the yards of the homes outside the cities, planned here and laid like the car parks.
+  const yards=t.yard?yield* layYards(t):null
+  if(yards){t.props.push(...yards.props);t.lots=[...t.lots,...yards.lots]}
   // B959; B1538: and the kerbs and hedge strips of the car parks, as blocks of the surface.
-  for(const {ring,triangles,blocks,lines,nose} of t.lots){yield;if(ring)surface.lot(ring,triangles);else if(lines)surface.bays(lines,nose);else for(const b of blocks)surface.block(...b)}
+  for(const {ring,triangles,blocks,lines,nose,fields} of t.lots){yield;if(fields){for(const f of fields){if(late())yield;surface.field(f.ring,.044,look({surface:f.kind}).path,f.kind,WHOLE)}}else if(ring)surface.lot(ring,triangles);else if(lines)surface.bays(lines,nose);else for(const b of blocks)surface.block(...b)}
   yield
   yield* surface.forks() // B1837: which streets run into which, before the first is laid
   const trims=yield* bends(t,surface)
@@ -71,7 +79,7 @@ export function* layStreets(data){
   yield
   let water=null
   try{water=yield* waterLaid(t)}catch{} // the page tries it, and tells what is wrong with it
-  return {surface:laid,props:t.props,water}
+  return {surface:laid,props:t.props,water,...yards&&{yards:{trees:yards.trees,keep:yards.keep,count:yards.count}}}
 }
 // The buffers of what a job gives, to be handed over instead of copied.
 export const buffersOf=({surface,water})=>[...surface?[...surface.attributes.map(a=>a[2].buffer),surface.index.buffer,surface.normals.buffer]:[],

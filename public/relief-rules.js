@@ -33,7 +33,9 @@ export const FACADE={
   [STRIP.balcony]:NONE,[STRIP.boards]:{y:[7,.5],lap:.7,grain:.25,smooth:.18},[STRIP.battens]:{x:[10,1],half:1.6,tilt:-.45,grain:.25,smooth:.15},
   [STRIP.stoneGround]:{y:[11,.5],half:1.2,tilt:.28,grain:.8,smooth:.05},[STRIP.stair]:{y:[11,.5],half:1.2,tilt:.28,grain:.8,smooth:.05},
   [STRIP.plaster30]:plaster,[STRIP.cladding]:{y:[9,.5],half:1.1,tilt:.4,grain:.2,smooth:.2},[STRIP.barn]:brick(5,12,{shift:6,half:.6,tilt:.3}),
-  [STRIP.ribbon]:plaster
+  [STRIP.ribbon]:plaster,
+  // B2262: the ribs of corrugated roofing, a shed's planks, round logs
+  [STRIP.sheet]:{x:[8,1.5],half:1.6,tilt:-.5,grain:.3,smooth:.05},[STRIP.planks]:{x:[9,.5],half:.9,tilt:-.4,grain:.7,smooth:-.05},[STRIP.logs]:{y:[11,10],half:2.4,tilt:.5,grain:.5,smooth:0}
 }
 export const OLD_TOWN={
   ...Object.fromEntries([row.plain,row.sash,row.hood,row.cross,row.shutter,row.door,row.shop,row.loft,row.gothic,row.belfry].map(k=>[k,{grain:1.1,smooth:0}])),

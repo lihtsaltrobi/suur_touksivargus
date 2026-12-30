@@ -18,14 +18,14 @@ const lasnamae=at('Lasnamäe linnaosa','Laagna asum'),mustamae=at('Mustamäe lin
 const nomme=at('Nõmme linnaosa','Nõmme asum'),centre=at('Kesklinna linnaosa','Tatari asum'),rotermann=at('Kesklinna linnaosa','Sadama asum')
 
 test('B1444 every housing type has valid parameters and its own walls',()=>{
-  assert.deepEqual(typeNames.sort(),['bigshop','eramu','farmbuilding','functionalist','khrushchovka','kivimaja','kuur','newbuild','panel9','tallinnamaja','talumaja','teach','woodhouse'])
+  assert.deepEqual(typeNames.filter(id=>!TYPES[id].country).sort(),['bigshop','eramu','farmbuilding','functionalist','khrushchovka','kivimaja','kuur','newbuild','panel9','tallinnamaja','talumaja','teach','woodhouse'])
   for(const [id,t] of Object.entries(TYPES))assert.equal(invalid(t),'',id)
-  const city=typeNames.filter(id=>!['eramu','kivimaja','kuur','talumaja'].includes(id));assert.equal(new Set(city.map(id=>TYPES[id].wall)).size,city.length) // B2031: the countryside borrows them
+  const city=typeNames.filter(id=>!TYPES[id].country&&!['eramu','kivimaja','kuur','talumaja'].includes(id));assert.equal(new Set(city.map(id=>TYPES[id].wall)).size,city.length) // B2031: the countryside borrows them
   assert.match(invalid({...TYPES.panel9,storey:6}),/storey/)
   assert.match(invalid({...TYPES.tallinnamaja,tower:{...TYPES.tallinnamaja.tower,strip:3}}),/tower/)
   assert.match(invalid({...TYPES.khrushchovka,balconies:{every:2,depth:.9,width:9,rail:1}}),/balconies/)
-  // The strips stay inside the 29-strip atlas.
-  for(const s of Object.values(STRIP))assert.ok(s>=17&&s<29)
+  // The strips stay inside the 32-strip atlas.
+  for(const s of Object.values(STRIP))assert.ok(s>=17&&s<32)
 })
 test('B1444 the plan: area, length and width of a turned box',()=>{
   const p=plan(rect(60,12,.7,100,-40))

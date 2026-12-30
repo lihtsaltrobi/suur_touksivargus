@@ -95,7 +95,7 @@ test('B1786 a shop box is one storey of cladding with a glass front, cheaper tha
   assert.ok(box.tris<block.tris&&school.tris<flats.tris,[box.tris,block.tris,school.tris,flats.tris].join())
   assert.ok(Math.abs(box.top-9-TYPES.bigshop.parapet)<.2)
   for(const bays of [3,5,9,24]){const g=boxFront(bays,bays*3.3,8);assert.ok(g.from>=0&&g.to<=bays&&g.high<=4.2)}
-  assert.equal(STRIPS,29)
+  assert.equal(STRIPS,32)
 })
 test('B1786 every trade has a made-up name for its sign',()=>{
   for(const t of TRADES){assert.ok(signNames[t]?.length,t);for(const n of signNames[t])assert.ok(!branded(n),n)}

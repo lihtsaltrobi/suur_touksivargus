@@ -52,8 +52,11 @@ export const AMOUNTS={
   old:{pipes:.35,meter:.15},
   substation:{substation:true},
   none:{},
+  country:{pipes:.7,dish:.12,meter:.35}, // B2262
 }
-const TYPED={panel9:'panel',khrushchovka:'block',functionalist:'thirties',tallinnamaja:'tallinn',woodhouse:'wood',newbuild:'newbuild',farmbuilding:'farm',teach:'school',bigshop:'bigshop'}
+const TYPED={panel9:'panel',khrushchovka:'block',functionalist:'thirties',tallinnamaja:'tallinn',woodhouse:'wood',newbuild:'newbuild',farmbuilding:'farm',teach:'school',bigshop:'bigshop',
+  taluhoone:'country',laudmaja:'country',palkmaja:'none',krohveramu:'country',silikaatmaja:'country',alevimaja:'country',kortermaja:'block',krohvmaja:'country',paneelmaja:'panel',
+  laudkuur:'none',kivikuur:'none',laut:'farm',kuun:'none',hall:'farm'} // B2262
 // The kind of a house: look {type} (its housing type) or {style, shop} (facades.js architecture()), tag the OSM
 // building kind of its address (a building=service or power one is a transformer house).
 export function utilityKind({type,style,shop,tag}={}){

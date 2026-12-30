@@ -77,7 +77,7 @@ function* stepped(t){
 export function* houseData(t,{up,ratios}){
   const data={season:season.season,churches:churchesOf(t)}
   if(late())yield
-  for(const key of ['x','z','ways','reach','forks','areas','grades','grid','lie','ponds','decks','crossings','fine','fineOf','fineFor','fineBy','kinds','fronts','housing','addresses','gates'])data[key]=t[key]
+  for(const key of ['x','z','ways','reach','forks','areas','grades','grid','lie','ponds','decks','crossings','fine','fineOf','fineFor','fineBy','kinds','fronts','housing','addresses','gates','settled'])data[key]=t[key]
   if(t.medians)data.medians={islands:t.medians.islands}
   data.places=(t.places||[]).map(({x,z,kind,shop,type,sign,r})=>({x,z,kind,shop,type,sign,r}))
   data.under=t.under&&{over:t.under.over,ends:t.under.ends.map(r=>({houses:r.houses.map(b=>({line:b.line})),line:r.line,inner:r.inner,way:{width:r.way.width}}))}
@@ -86,7 +86,7 @@ export function* houseData(t,{up,ratios}){
   data.blocks=[]
   for(const b of t.blocks||[]){
     if(late())yield
-    data.blocks.push({line:b.line,h:b.h,holes:b.holes,cover:b.cover,step:b.step,eaves:b.eaves,style:b.style,old:b.old,up:up(b),measured:lod2.has(b)})
+    data.blocks.push({line:b.line,h:b.h,holes:b.holes,cover:b.cover,step:b.step,eaves:b.eaves,etak:b.etak,style:b.style,old:b.old,up:up(b),measured:lod2.has(b)})
   }
   yield
   return data

@@ -90,6 +90,7 @@ Object.assign(STRIP_WINDOWS,{
   24:{kit:'plaster',open:[[14,36,100,58,all]]},
   25:{kit:'frameBox',open:[[12,8,104,112,odd]],more:{kit:'slim',open:[[42,8,44,112,even]]}},
   27:{kit:'barn',open:[[36,18,56,34,even]]},
+  31:{kit:'boards',open:[[38,30,52,62,all]]}, // B2262: a log wall
 })
 // Strips with fins instead of frames: the office's piers and its spandrel ledge (px 94), the curtain wall's mullions
 // and the ledge over its spandrel (px 108). fin: how far they stand out.
@@ -141,6 +142,10 @@ export function paintedBalconies(strip,width,bays,low,high){
 // fins: the balconies stand between loggia walls; caps: the balconies get a slab and rail caps; woodStack: wooden
 // balcony stacks on the back wall; towerDoor, porch, lobby, gate: an entrance of that kind; coping, vents, chimney,
 // lift: roof details.
+// B2262: the countryside's (country-house-rules.js): a porch and a chimney on every home, stairwells with their doors on the blocks.
+const cottage={porch:true,chimney:true},stairs=(section,more)=>({stairs:'front',section,stairWidth:2.3,out:.07,caps:true,...more})
+const COUNTRY_KITS={taluhoone:cottage,laudmaja:cottage,palkmaja:cottage,krohveramu:cottage,silikaatmaja:cottage,alevimaja:cottage,
+  kortermaja:stairs(16,{vents:true,coping:true,chimney:true}),krohvmaja:stairs(16,{chimney:true}),paneelmaja:stairs(18,{vents:true,coping:true}),laut:{gate:true},hall:{gate:true}}
 export function kitFor(look){
   const type=look?.type
   if(type==='panel9')return {stairs:'front',section:21,stairWidth:2.5,out:.16,fins:true,caps:true,vents:true,coping:true,lift:true}
@@ -152,6 +157,7 @@ export function kitFor(look){
   if(type==='farmbuilding')return {gate:true}
   if(type==='teach')return {lobby:true,coping:true,vents:true} // B1793
   if(type==='bigshop')return {lobby:true,coping:true} // B1786
+  const own=COUNTRY_KITS[type];if(own)return own // B2262
   if(type)return {}
   const style=look?.style
   if(style===12)return {gate:true,coping:true,vents:true}

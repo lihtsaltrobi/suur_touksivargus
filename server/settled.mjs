@@ -5,6 +5,7 @@
 import {readFileSync,existsSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {OPEN,TOWN} from '../public/place-rules.js'
+import {settlement} from './areas.mjs'
 
 export const GRID={x0:-220000,z0:-40000,cell:100,w:4300,h:2600}
 const LEVELS=15,LONE=.012 // in the open somebody walks here and there
@@ -18,6 +19,25 @@ const file=new URL('./settled.bin.gz',import.meta.url),cells=existsSync(file)?gu
 export function placeAt(x,z){
   const i=Math.round((x-GRID.x0)/GRID.cell),j=Math.round((z-GRID.z0)/GRID.cell),v=cells&&i>=0&&j>=0&&i<GRID.w&&j<GRID.h?cells[j*GRID.w+i]:cells?0:TOWN|LEVELS<<2
   return v?{kind:v&3,share:shareOf(v>>2)}:{kind:OPEN,share:LONE}
+}
+// B2262: the cities whose houses keep to the rules of a city (public/housing-rules.js); everywhere else is countryside or a small town.
+export const CITIES=new Set(['Tallinn','Tartu','Narva','Kohtla-Järve','Pärnu'])
+// By the hectare (as public/housing.js reads kindsOf()), so that everything asked about one house agrees. A hectare that a city's limit
+// runs through is the city's, whole (looked at every 20 m): no house of a city takes a countryside look because its hectare's middle is outside.
+const asked=new Map(),LOOKS=[-50,-30,-10,10,30,50]
+export function countryside(x,z){
+  const i=Math.round(x/100),j=Math.round(z/100),key=i*100003+j;let v=asked.get(key)
+  if(v===undefined){
+    if(asked.size>200000)asked.clear()
+    asked.set(key,v=!LOOKS.some(a=>LOOKS.some(b=>CITIES.has(settlement(i*100+a,j*100+b)?.[1]))))
+  }
+  return v
+}
+// The kinds of the nine hectares of a tile, row by row from its north-west corner, as a word of digits ('000111332', public/housing.js);
+// a hectare of one of the cities is '-'. null for a tile that is all city.
+export function kindsOf(i,j){
+  let out='';for(let v=-1;v<=1;v++)for(let u=-1;u<=1;u++){const x=i*300+u*100,z=j*300+v*100;out+=countryside(x,z)?placeAt(x,z).kind:'-'}
+  return out==='---------'?null:out
 }
 const STEP=20,SHORT=50
 export function runsOf(line,at=placeAt){

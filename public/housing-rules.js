@@ -7,17 +7,19 @@
 // quarter the house stands in. Pure: public/housing.js looks the facts up, public/facades.js draws the type.
 
 import {isHome,BOX} from './building-kind-rules.js'
+import {countryTypes,countryType} from './country-house-rules.js' // B2262
 
 // Codes of tools/pack-housing.mjs.
 export const ROOFS=['','flat','gabled','hipped','skillion','pitched','round']
 export const MATERIALS=['','wood','brick','concrete','glass','stone','plaster','metal']
 
 // Wall strips of the shared facade atlas (facades.js draws them): each one storey high and four bays wide.
-export const STRIP={brick5:17,panel9:18,balcony:19,boards:20,stoneGround:21,stair:22,battens:23,plaster30:24,cladding:25,curtain:26,barn:27,ribbon:28}
+export const STRIP={brick5:17,panel9:18,balcony:19,boards:20,stoneGround:21,stair:22,battens:23,plaster30:24,cladding:25,curtain:26,barn:27,ribbon:28,
+  sheet:29,planks:30,logs:31} // B2262: corrugated roofing (eternit, profiled sheet), a shed's upright planks, a log wall
 // B1786: the works' cladding of the general looks (facades.js strip 12); a shop box shows only the ribs over its windows.
 export const METAL=12
 // Roof strips of the atlas: dark felt or tin, red tin or tiles, green tin.
-export const ROOF={dark:7,red:14,green:15}
+export const ROOF={dark:7,red:14,green:15,sheet:STRIP.sheet}
 
 // What each type looks like. storey: metres a floor; wall/ground: strips of the upper floors and the ground floor;
 // tints: wall colours, one per house (the strips are drawn pale so the tint shows); roof: flat, gable (low) or steep,
@@ -59,6 +61,7 @@ export const TYPES={
     roof:'flat',roofs:[ROOF.dark],parapet:.6,hall:true},
   bigshop:{name:'suur kauplus',storey:4,wall:METAL,ground:METAL,tints:['#ffffff','#efeae2','#dfe6ea'],
     roof:'flat',roofs:[ROOF.dark],parapet:.7,hall:true,box:true},
+  ...countryTypes(STRIP,ROOF,METAL), // B2262: outside the big cities
 }
 export const typeNames=Object.keys(TYPES)
 
@@ -115,10 +118,11 @@ export function factsIn(rows,tx,tz,line,inside){
 // The type of a house, or '' for the general look. h: height to the top (the roof's ridge for a LoD2 house with a
 // pitched roof), measured: the house is a LoD2 model (so no eaves means a flat roof), eaves: the wall height its
 // pitched roof starts at, levels/roof/year/material: the OSM facts (0 or '' unknown), kind/material from the address
-// archive, use: what the building is when it is no home (building-kind-rules.js), labels: [county, city, district, quarter], area/length/width: plan().
+// archive, place: the kind of place (place-rules.js) outside the big cities, else none, use: what the building is when it is no home (building-kind-rules.js), labels: [county, city, district, quarter], area/length/width: plan().
 export function classify(facts){
-  const {use,kind='',h,eaves,roof='',year=0,material=''}=facts,known=isHome(kind)?'':use?.kind||''
+  const {use,kind='',h,eaves,roof='',year=0,material='',place}=facts,known=isHome(kind)?'':use?.kind||''
   if(known==='store'&&h>=3&&h<=BOX.h)return 'bigshop'
+  if(place!=null&&known!=='store'&&(known!=='teach'||h<=9||eaves))return countryType({...facts,use:known,shop:!!use?.shops?.length}) // B2262
   // An old school, a wooden one or one under a pitched roof keeps the general look, a wooden villa on a campus its own.
   const wooden=known==='teach'&&!publicKinds.test(kind)&&homeType(facts)
   if(wooden==='woodhouse'||wooden==='tallinnamaja')return wooden
@@ -183,7 +187,7 @@ export function look(type,seed){
   const t=TYPES[type]
   if(!t)return null
   const pick=(list,k)=>list[(seed>>>k)%list.length]
-  return {type,...t,tint:pick(t.tints,0),groundTint:t.groundTints?pick(t.groundTints,5):null,roofStrip:pick(t.roofs,9)}
+  return {type,...t,tint:pick(t.tints,0),groundTint:t.groundTints?pick(t.groundTints,5):null,roofStrip:pick(t.roofs,9),...t.roofPaints&&{roofPaint:pick(t.roofPaints,13)}}
 }
 // B1964: a Tallinna maja's stairwell ends at the eaves, under a low gable of its own whose ridge runs level back into the
 // house's roof. roofAt(d): the main roof's height d metres in from the front wall at the stairwell's middle, null where
@@ -213,6 +217,8 @@ export function invalid(t){
   if(t.groundTints&&!t.groundTints.every(c=>colour.test(c)))return 'groundTints must be #rrggbb colours'
   if(!['flat','gable','steep'].includes(t.roof))return 'roof must be flat, gable or steep'
   if(!t.roofs?.length||!t.roofs.every(r=>roofs.includes(r)))return 'roofs must be roof strips'
+  if(t.roofPaints&&!t.roofPaints.every(c=>colour.test(c)))return 'roofPaints must be #rrggbb colours'
+  if(t.country&&!(t.over>=0&&t.over<=1&&t.roofPaints))return 'a countryside type needs its eaves (over) and roofPaints'
   if(t.roof==='flat'&&!(t.parapet>=0&&t.parapet<=1.5))return 'a flat roof needs a parapet of 0-1.5 m'
   const b=t.balconies
   if(b&&!(Number.isInteger(b.every)&&b.every>=1&&b.depth>=.5&&b.depth<=2&&b.width>=1.2&&b.width<=3.3*b.every&&b.rail>=.8&&b.rail<=1.4))return 'balconies need every (bays), depth, width and rail in metres'

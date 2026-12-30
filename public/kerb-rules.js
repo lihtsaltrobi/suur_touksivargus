@@ -10,6 +10,7 @@
 import {roadClass} from './jams-rules.js'
 import {late,finish} from './build-steps.js'
 import {Cells,Pile} from './cells.js'
+import {homes as HOMES,sheds as SHEDS} from './country-house-rules.js' // B2262
 import {look} from './road-surface.js'
 import {prewar} from './housing-rules.js'
 import {flareAt,flared,filledAt,ISLAND} from './street-edge-rules.js'
@@ -58,6 +59,8 @@ export function frontage(kind,gap,{town=false}={}){
   const none={fill:null,edge:null}
   if(!(gap>FRONT.least))return none
   if(kind==='farmbuilding')return none
+  if(HOMES.has(kind))return gap<=FRONT.far.woodhouse?{fill:'garden',edge:gap>=FRONT.hedge?'hedge':'fence'}:none // B2262
+  if(SHEDS.has(kind))return none
   if(kind==='woodhouse')return gap<=FRONT.far.woodhouse?{fill:'garden',edge:gap>=FRONT.hedge?'hedge':'fence'}:none
   if(kind==='tallinnamaja'){
     if(gap<=FRONT.paveTallinn)return {fill:'paving',edge:null}

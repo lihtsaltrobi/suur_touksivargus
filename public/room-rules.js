@@ -40,6 +40,8 @@ export function windowPixels(strip){
   if(strip===STRIP.cladding)return [16,96,12,104]
   if(strip===STRIP.ribbon)return [0,64,34,58] // two a bay, one band
   if(strip===STRIP.barn)return [40,48,22,26]
+  if(strip===STRIP.logs)return [43,42,35,52] // B2262
+  if(strip===STRIP.planks||strip===STRIP.sheet)return null
   if(strip<14&&strip!==7&&GENERAL_W[strip]){
     const w=GENERAL_W[strip],shop=strip===6
     return [64-w/2,w,shop?22:strip===12?30:25,shop?90:strip===12?32:strip>=10?81:69]

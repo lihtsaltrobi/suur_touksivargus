@@ -8,6 +8,7 @@ import {own} from './night-rules.js'
 import {roomWith,goodsOf} from './room-rules.js'
 import {STRIP,publicKind,stairGable} from './housing-rules.js'
 import {hipped,inset} from './townhouse-rules.js'
+import {countryRoof} from './country-roof-rules.js' // B2262
 import {within} from './roadway.js'
 import {PASS,openings,open,pierced,lining} from './underpass-rules.js'
 import {wallKind,code as wearCode} from './wear-rules.js'
@@ -26,7 +27,7 @@ import {Pile,float32,corners} from './piles.js'
 // B1456: churches get stone walls with tall arched windows (strip 16) under a steep dark roof, never balconies.
 export const churchKinds=new Set(['church','cathedral','chapel'])
 const homeKinds=new Set(['apartments','residential','dormitory','house','detached'])
-export const STRIPS=29 // B1444: 17-28 are the housing types' walls (housing-rules.js STRIP); B1609: 27 the farm building's; B1793: 28 a school's
+export const STRIPS=32 // B2262: 29 corrugated roofing, 30 planks, 31 logs; B1444: 17-28 are the housing types' walls (housing-rules.js STRIP); B1609: 27 the farm building's; B1793: 28 a school's
 // The general styles that look like homes: balconies (5, 13) or flower boxes (1, 8, 9).
 export const homeStyles=new Set([1,5,8,9,13])
 export function architecture(line,h,address){
@@ -64,7 +65,11 @@ export function roofFrom(plan){
   if(!plan)return undefined
   const {kind}=plan
   let f
-  if(kind==='pitched'){const {top,rise,x:X,z:Z,dx,dz,width}=plan;f=(x,z)=>top-rise*Math.min(1,Math.abs((x-X)*dx+(z-Z)*dz)*2/width)}
+  if(kind==='pitched'){
+    const {top,rise,x:X,z:Z,dx,dz,width,line}=plan,at=(x,z)=>top-rise*Math.min(1,Math.abs((x-X)*dx+(z-Z)*dz)*2/width)
+    f=line?(x,z)=>within(line,x,z)?at(x,z):top-rise:at // B2262: line: the rectangle it stands over, the rest at the eaves
+  }
+  else if(kind==='lean'){const {low,rise,x:X,z:Z,dx,dz,width,line}=plan;f=(x,z)=>line&&!within(line,x,z)?low:low+rise*Math.max(0,Math.min(1,((x-X)*dx+(z-Z)*dz)/width))} // B2262: one slope
   else if(kind==='hip'){const {y,ring,d,k}=plan;f=(x,z)=>y+(within(ring,x,z)?Math.min(edgeDistance(ring,x,z),d)*k:0)}
   else if(kind==='back'){const {line,top,roof}=plan;f=(x,z)=>within(line,x,z)?top:roof}
   else{const {roof,rise,x:X,z:Z,tx,tz,u,w}=plan;f=(x,z)=>roof+rise*Math.max(0,1-Math.abs((x-X)*tx+(z-Z)*tz-u)/w)}
@@ -231,6 +236,38 @@ export function facades(kits=null){
     for(let k=0;k<3;k++){tones.three(tint);rooms.push(0);dirt.push(foot,grime);seeds.push(seed);wears.push(high,wearCode(wearKind,1,false,false),k?wide:0)}
     indices.push(n,n+1,n+2)
   }
+  // B2262: a roof of the countryside (country-roof-rules.js): its corrugated slopes with their ribs down them, the walls over the eaves in the
+  // plain part of the house's strip, a window in a gable high enough for one, and a board along each rim.
+  function sheets(shape,house,tint,eave){
+    const S=house.roofStrip,paint=house.roofTint,row=v=>1-(S+.02+.96*v)/STRIPS
+    for(const [p,q,r,s,run] of shape.sheets){
+      const n=xyz.length/3,wide=Math.hypot(q[0]-p[0],q[2]-p[2])/13.2,down=Math.min(1,run/8)
+      const up=(q[2]-p[2])*(r[0]-p[0])-(q[0]-p[0])*(r[2]-p[2])>0
+      for(const [c,u,v] of [[p,0,down],[q,wide,down],[r,wide,0],[s,0,0]]){xyz.three(c);uv.push(u,row(v));tones.three(paint);rooms.push(0);dirt.push(0,0);seeds.push(seed);wears.push(0,0,0)}
+      if(up){indices.push(n,n+1,n+2);indices.push(n,n+2,n+3)}else{indices.push(n,n+2,n+1);indices.push(n,n+3,n+2)}
+    }
+    for(const [a,b,tip,ya,yb] of shape.ends)if(tip){
+      gableWall(a,tip,ya,house.top,house.wall,tint);gableWall(b,tip,yb,house.top,house.wall,tint)
+      const wide=Math.hypot(b[0]-a[0],b[1]-a[1]),rise=house.top-ya
+      if(house.attic&&rise>=2&&wide>=4.6)attic(a,b,tip,ya+Math.min(.55,rise*.2),Math.min(1.25,rise*.42),shape,house)
+    }else if(ya===yb)wall(a,b,eave,yb,house.wall,.5,false,tint,...GABLE.band,false)
+    else gableWall(a,b,ya,yb,house.wall,tint)
+    // The boards under the rims: dark eaves, pale gables.
+    for(const [p,q] of shape.rims){
+      const pale=p[1]!==q[1]&&house.attic,t=pale?RIM:paint.map(v=>v*.55),n=xyz.length/3,v=1-(STRIP.balcony+.09)/STRIPS
+      for(const c of [p,q,[p[0],p[1]-.16,p[2]],[q[0],q[1]-.16,q[2]]]){xyz.three(c);uv.push(.02,v);tones.three(t);rooms.push(0);dirt.push(0,0);seeds.push(seed);wears.push(0,0,0)}
+      indices.push(n,n+2,n+1);indices.push(n+1,n+2,n+3)
+    }
+  }
+  // The attic's window: the painted window of a small house alone, a hand out of the gable's wall.
+  function attic(a,b,tip,low,high,shape,house){
+    const l=Math.hypot(b[0]-a[0],b[1]-a[1]),t=[(b[0]-a[0])/l,(b[1]-a[1])/l],w=Math.min(1,high*.8)/2,other=shape.ridge.find(q=>q!==tip)
+    const out=Math.hypot(tip[0]-other[0],tip[1]-other[1]),n=[(tip[0]-other[0])/out*.04,(tip[1]-other[1])/out*.04],i=xyz.length/3,v=y=>1-(STRIP.battens+y/128)/STRIPS
+    for(const [s,y,u,q] of [[-1,low,33,110],[1,low,95,110],[-1,low+high,33,18],[1,low+high,95,18]]){
+      xyz.push(tip[0]+t[0]*w*s+n[0],y,tip[1]+t[1]*w*s+n[1]);uv.push(u/512,v(q));tones.three(white);rooms.push(0);dirt.push(foot,0);seeds.push(seed);wears.push(house.top,wearCode(wearKind,1,false,false),0)
+    }
+    indices.push(i,i+2,i+1);indices.push(i+1,i+2,i+3)
+  }
   // A box of walls (no floor) from low to high on the ground plan a,b,c,d, each face one bay of strip.
   function boxWalls(corners,low,high,strip,tint,v0=0,v1=1,details=false){
     const cx=corners.reduce((s,p)=>s+p[0],0)/4,cz=corners.reduce((s,p)=>s+p[1],0)/4
@@ -278,7 +315,7 @@ export function facades(kits=null){
     const front=house.front?along.reduce((m,s)=>house.front(s)<house.front(m)?s:m,longest):longest
     const at=(s,u,out)=>[s.a.x+s.tx*u+s.nx*out,s.a.y+s.tz*u+s.nz*out]
     const b=house.balconies
-    if(b&&floors>=2)for(const s of b.both?along:[front]){
+    if(b&&floors>=(b.from||2))for(const s of b.both?along:[front]){
       const bays=Math.max(1,Math.round(s.len/3.3)),step=s.len/bays
       for(let k=1;k<bays-1;k++){
         if((k-1)%b.every)continue
@@ -353,7 +390,7 @@ export function facades(kits=null){
       seed=seedOf(...(look?.line||line)[0])
       const {style,shop,roof:color,pitched,church}=general||{style:house.wall,shop:false,roof:house.roofStrip,church:false,pitched:house.roof!=='flat'||!!house.eaves}
       const tint=house?new Color(house.tint).toArray():white,groundTint=house?.groundTint?new Color(house.groundTint).toArray():tint
-      if(house)house.roofTint=house.roofStrip===7?white:[.9,.9,.9]
+      if(house)house.roofTint=house.roofPaint?new Color(house.roofPaint).toArray():house.roofStrip===7?white:[.9,.9,.9]
       const hidden=new Map()
       for(let k=0;cover&&k<cover.length;k+=3)for(let e=cover[k];e<cover[k]+cover[k+1];e++)hidden.set(e,cover[k+2])
       const ring=l=>{const p=l.map(([x,z])=>new Vector2(x,z));if(p[0].equals(p.at(-1)))p.pop();return p}
@@ -361,13 +398,29 @@ export function facades(kits=null){
       // The house's own roof: the LoD2 eaves when it has them, the type's pitch otherwise; a rectangle gets a gable.
       const steep=church||house?.roof==='steep'
       const lift=house?.eaves&&single?h-house.eaves:undefined
-      let slope=pitched&&!holes.length&&pitchedRoof(points,h,y+h,steep,lift),roof=slope?.eaves??y+h,roofAt=slope?.height
+      // B2262: a house of the countryside has its own roofs; a shed the model gives no eaves has one slope, its high side to the street.
+      let shape=null
+      const plan2=house?.country&&single&&(house.eaves||house.lean&&h<=6.5)?once(points).map(p=>[p.x,p.y]):null
+      if(plan2){
+        const lean=!house.eaves,top=y+h,low=lean?y+h-Math.min(1,Math.max(.35,h*.16)):y+house.eaves,make=flip=>countryRoof(plan2,low,top,{over:house.over,lean,flip})
+        shape=make(false)
+        if(lean&&shape&&house.front){
+          const [p,q]=shape.ridge,far=[[p[0]-shape.w[0]*shape.width,p[1]-shape.w[1]*shape.width],[q[0]-shape.w[0]*shape.width,q[1]-shape.w[1]*shape.width]]
+          const s=(a,b,k)=>house.front({a:{x:a[0],y:a[1]},b:{x:b[0],y:b[1]},nx:shape.w[0]*k,nz:shape.w[1]*k})
+          if(s(...far,-1)<s(p,q,1))shape=make(true)
+        }
+        house.top=top
+      }
+      let slope=shape?{height:roofFrom(shape.plan),eaves:shape.plan.kind==='lean'?shape.plan.low:shape.plan.top-shape.plan.rise,
+        triangles:shape.plan.kind==='lean'?null:shape.ends.map(([a,b,m])=>[a,b,m].map(q=>new Vector2(q[0],q[1])))}:pitched&&!holes.length&&pitchedRoof(points,h,y+h,steep,lift),roof=slope?.eaves??y+h,roofAt=slope?.height
       let hip=null
       if(house&&!slope&&pitched&&single&&points.length<=(house.corners||24)){
         const w=house.width||8,rise=lift??(steep?Math.min(w*.4,h*.4):Math.min(w*.17,2.7,h*.29))
-        if(rise>=.8&&h-rise>=(house.low?1.8:2.4)){
+        if(rise>=.8&&h-rise>=(house.low?1.6:2.4)){
           const closed=[...line];if(String(closed[0])!==String(closed.at(-1)))closed.push(closed[0])
-          hip=hipRoof(closed,y+h-rise,rise,color,house.roofTint)
+          // B2262: with eaves where the plan can be drawn a little wider.
+          const wide=house.country&&inset(closed,-.35),drop=.35*rise/Math.max(2,w/2)
+          hip=wide&&hipRoof(wide,y+h-rise-drop,rise+drop,color,house.roofTint)||hipRoof(closed,y+h-rise,rise,color,house.roofTint)
           if(hip){roof=y+h-rise;roofAt=hip}
         }
       }
@@ -393,6 +446,7 @@ export function facades(kits=null){
       const top=roof
       if(back){floors--;roof=y+rise*floors}
       if(!slope&&!hip)flatRoof(points,yards,roof,color,house?.roofTint)
+      else if(shape){sheets(shape,house,tint,roof);if(shape.main)flatRoof(points,[],roof+.02,color,house.roofTint)}
       else if(slope)for(const tri of slope.triangles)face(color,house?.roofTint||white,...tri.map(p=>[p.x,slope.height(p.x,p.y),p.y]))
       // B1902: the bays of a wall that are shop fronts; all of them in a shop building with no shop mapped in it.
       const trade=shop?(look?look.address:address)?.[6]?.shops:null,outer=ring(line)
@@ -495,7 +549,7 @@ export function facades(kits=null){
         }
         // The eaves band, or a flat roof's parapet in the wall's own plain top.
         if(house&&!slope&&!hip)wall(a,b,roof,roof+parapet,style,bays,false,tint,0,.06,false)
-        else wall(a,b,roof,roof+(slope||hip?.09:.21),color,1,false,house?.roofTint||white)
+        else if(!shape||shape.main)wall(a,b,roof,roof+(slope||hip?.09:.21),color,1,false,house?.roofTint||white)
         if(kit?.coping&&!slope&&!hip)coping(kits,a,b,facing,roof+parapet)
        }
       }
@@ -510,7 +564,7 @@ export function facades(kits=null){
         if(late())yield
         kits.house(y,grime,seed)
         if(single){
-          const ridge=slope?[slope.triangles[1][2].x-slope.triangles[0][2].x,slope.triangles[1][2].y-slope.triangles[0][2].y]:null
+          const ridge=slope?.triangles?[slope.triangles[1][2].x-slope.triangles[0][2].x,slope.triangles[1][2].y-slope.triangles[0][2].y]:null
           const hu={...util,plain,side,y,roof,top:roof+(slope||hip?0:parapet),flat:!slope&&!hip,
             ridge:ridge&&ridge.map(v=>v/(Math.hypot(...ridge)||1)),floors,rise,ground:shop?6:house?house.ground:style,fronts:shop?canopied:null,upper:style,style,
             doors:skipOf.doors||[],ends,balconies:house?.balconies,free,floorAt:floor,score:house?.front||(s=>near((s.a.x+s.b.x)/2+s.nx*4,(s.a.y+s.b.y)/2+s.nz*4))}
@@ -567,6 +621,7 @@ export function facades(kits=null){
     adopt(walls){made=walls}
   }
 }
+const RIM=[.8,.79,.75] // B2262: a gable's white boards
 const EAVE=.14 // B1964: how far a stairwell's gable stands out over its front
 // B1786: a shop box's cladding: the ribs of the works' strip over its windows, stretched from the ground to the roof.
 const CLAD=[.03,.16]
@@ -587,7 +642,7 @@ function roofThings(kits,kit,{plain,sides,y,h,roof,slope,hip,flat,house}){
   const n=[longest.tx,longest.tz],pick=Math.abs(Math.imul(Math.round(cx*10),73856093)^Math.imul(Math.round(cz*10),19349663))
   if(kit.vents&&flat&&h>=6)roofVents(kits,{c:[cx,cz],longest,roof,line,inside:within,width:hi-lo})
   if(!kit.chimney||h>16||!house&&pick%3===0)return
-  if(slope){
+  if(slope?.triangles){
     const [l,r]=[slope.triangles[0][2],slope.triangles[1][2]],f=pick%2?.3:.7,off=pick%4<2?.75:-.75
     const len=Math.hypot(r.x-l.x,r.y-l.y)||1,x=l.x+(r.x-l.x)*f+(r.y-l.y)/len*off,z=l.y+(r.y-l.y)*f-(r.x-l.x)/len*off
     chimney(kits,{x,z,n,roofAt:slope.height,ridge:y+h})

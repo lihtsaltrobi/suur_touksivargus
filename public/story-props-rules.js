@@ -74,11 +74,12 @@ export const AMOUNTS={
   newbuild:{door:{mat:.3},lights:.05,open:.02},
   office:{door:{mat:.2}},
   shop:{},works:{},old:{},farm:{},substation:{},none:{},
+  country:{door:{mat:.7,mail:.3},lights:.15,open:.08}, // B2262
 }
 export const storyKind=look=>utilityKind(look)
 export const amountsOf=look=>AMOUNTS[storyKind(look)]||{}
 // The yards' kinds of house: the blocks of flats get the lot, the wooden houses' gardens a line, a snowman and leaves.
-export const BLOCKS=new Set(['panel9','khrushchovka','functionalist']),GARDENS=new Set(['tallinnamaja','woodhouse'])
+export const BLOCKS=new Set(['panel9','khrushchovka','functionalist','kortermaja','paneelmaja']),GARDENS=new Set(['tallinnamaja','woodhouse','taluhoone','laudmaja','palkmaja','krohveramu','silikaatmaja'])
 
 // How each district or quarter (ads-rules.js tags) changes it, by what: yard (washing lines, toys, snowmen), junk (the
 // sofa, the cart, the bottles, the stripped bikes), door, balcony, lights, rack. A quarter's comes on top of its
@@ -265,13 +266,14 @@ export function yardPlan({type,season='summer',len=20,lean=1,junk=1,seed=0}={}){
 }
 // The washing on a line span metres long: [{line (0 near the wall to 2), at (its middle along the line from the
 // start), w, h, colour}] with a gap between pieces; a line with washing on it has one piece at least.
+// B2262: none hangs lower than .95 m, where the tour takes it for a thing one walks through (docs/solids.md).
 export function laundryPieces(span,seed=0,lines=3){
   const out=[]
   for(let l=0;l<lines;l++){
     let at=.3+hash(seed,l,101)*.5
     while(at<span-.4){
       const r=hash(seed+l,at,102),kind=r<.25?'sheet':r<.6?'shirt':'towel'
-      const w=kind==='sheet'?1.3:kind==='shirt'?.5:.55,h=kind==='sheet'?.9:kind==='shirt'?.6:.75
+      const w=kind==='sheet'?1.3:kind==='shirt'?.5:.55,h=kind==='sheet'?.8:kind==='shirt'?.6:.75
       if(at+w>span-.3)break
       if(!out.some(p=>p.line===l)||hash(seed,at+l,103)<.78)out.push({line:l,at:at+w/2,w,h,colour:pickOf(PAINTS.wash,hash(at,seed+l,104))})
       at+=w+.15+hash(seed,at,105)*.4

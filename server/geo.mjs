@@ -47,7 +47,8 @@ import {churchesNear} from './churches.mjs'
 import {crossingsAt} from './crossings.mjs'
 import {signsAt,lay as layLimits} from './signs.mjs'
 import {camerasAt} from './cameras.mjs' // B1695
-import {settle,highwaysOf} from './settled.mjs' // B2264
+import {settle,highwaysOf,kindsOf} from './settled.mjs' // B2264
+import {guessHouses} from './house-guess.mjs' // B2262
 
 import {E,N,project,inverse} from '../public/projection.js'
 import {route,nearest,lineOf} from '../public/transit.js'
@@ -684,6 +685,8 @@ export async function data(type,i,j){
     if(stationHeights[i+','+j])tile.blocks=fixHeights(tile.blocks,stationHeights[i+','+j])
     if(canopy.heights[i+','+j])tile.blocks=fixHeights(tile.blocks,canopy.heights[i+','+j])
     if(carParks[i+','+j])tile.parking=carParks[i+','+j]
+    const settled=kindsOf(i,j)
+    if(settled)tile.settled=settled // B2262
     const over=await reachingIn(i,j);if(over.length)tile.over=over // B2009
     const marks=landmarksNear(landmarkSource,landmarks,x,z)
     // B1548: the mapped churches as landmarks too, where no hand-made one stands.
@@ -711,6 +714,7 @@ export async function data(type,i,j){
     }
     const labels=addressIndex[i+','+j]
     if(labels)tile.labels=await cityTile(labels,addresses)
+    if(settled&&tile.blocks?.length)tile.blocks=guessHouses(tile.blocks,tile.labels,(x,z)=>settled[Math.max(0,Math.min(2,Math.round((z-j*300)/100)+1))*3+Math.max(0,Math.min(2,Math.round((x-i*300)/100)+1))]!=='-') // B2262
     tile.rails=tracks.get(i+','+j)||[]
     const {decks}=await platformsAt(i,j)
     if(decks.length)tile.decks=decks

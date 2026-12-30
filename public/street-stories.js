@@ -67,7 +67,8 @@ export function* streetStories(t,inside,distance,season=now.season){
         const x=m[0]+tg[0]*a+n[0]*o,z=m[1]+tg[1]*a+n[1]*o
         if(Math.abs(a)>wall.len/2+3)continue
         if(!free(x,z,r)||!offWays(x,z,r)||!level(x,z,r)||t.solids.some(q=>q.line&&inside(q,x,z,r+1.5)))continue
-        const y=t.height(x,z),f=frame([x,y,z],-n[0],-n[1])
+        // B2262: washing hangs from the highest ground along its line, so that no sheet hangs low over it.
+        const half=STORY.line.span/2,y=item.what==='laundry'?Math.max(...[-1,-.5,0,.5,1].map(k=>t.height(x+tg[0]*half*k,z+tg[1]*half*k))):t.height(x,z),f=frame([x,y,z],-n[0],-n[1])
         kits.house(y,.2,seedOf(x,z))
         if(item.what==='waste'){
           // Two bins side by side facing the house, what was put out beside them.
@@ -80,7 +81,7 @@ export function* streetStories(t,inside,distance,season=now.season){
           if(item.junk==='bag'||item.junk==='sofa'&&item.turn>.7)bottleBag(kits,yaw(moved(f,[-by*1.75,0,.3]),.4),Math.floor(item.turn*1e3))
         }else if(item.what==='laundry'){
           const g=frame([x,y,z],tg[0],tg[1])
-          washingLine(kits,g,item.washing,item.seed)
+          washingLine(kits,g,item.washing,item.seed,Math.max(0,y-Math.min(...[-1,1].map(k=>t.height(x+tg[0]*half*k,z+tg[1]*half*k)))))
           for(const s of [-1,1]){const p=at(g,[0,0,s*STORY.line.span/2]);t.props.push(propPost(p[0],p[2],.05,y+STORY.line.high))}
         }else if(item.what==='sandpit')sandpit(kits,f,item.toys,item.seed,season==='winter')
         else if(item.what==='snowman')snowman(kits,yaw(f,(item.turn-.5)*1.2),Math.floor(item.turn*1e3))

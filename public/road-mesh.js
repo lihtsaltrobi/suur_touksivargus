@@ -38,9 +38,10 @@ export function* laying(t,rails,free){return yield* streetWork(yield* streetData
 // for sea.js pondSteps().
 export function* laid(t,work){
   while(!work.done&&performance.now()<work.late)yield 'wait'
-  const {surface,props,water}=work.data||(yield* layStreets(work.job))
+  const {surface,props,water,yards}=work.data||(yield* layStreets(work.job))
   work.job=work.data=null // the traffic's functions keep `work` as long as the tile stands
   t.props?.push(...props)
+  if(yards){t.yardTrees=yards.trees;t.yardKeep=yards.keep;t.yardCount=yards.count}delete t.yard // B2262: for verges.js
   yield
   put(t,surface)
   return water

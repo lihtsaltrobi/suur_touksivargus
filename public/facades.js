@@ -87,7 +87,7 @@ function* paintStreet(c,light){
     // B1713: the red and green roofs (14, 15) in the palette's terracotta and copper (docs/art-direction.md).
     const color=['#ce7760','#ede0bb','#98bdb3','#e6b461','#8da6c2','#d3c3b4','#676477','#52586e',
       '#5d9393','#c37352','#f4bd8d','#ebdda6','#9aabb5','#c6cdc0','#b8523a','#5f9a83','#ddd5c3',
-      '#f3f1ec','#eeeeea','#ebe9e4','#f6f3ec','#efede8','#eeebe4','#f6f3ec','#f5f3ee','#3d4044','#59636b','#f1efe9','#f2f0ea'][strip]
+      '#f3f1ec','#eeeeea','#ebe9e4','#f6f3ec','#efede8','#eeebe4','#f6f3ec','#f5f3ee','#3d4044','#59636b','#f1efe9','#f2f0ea','#f0f0ee','#ece8e1','#e9e4db'][strip]
     rect(color,0,0,512,128)
     // B1713: courses, ribs and seams at most a few per cent apart in value, so they do not shimmer far off.
     if(strip===8||strip===9||strip===0)for(let y=0;y<128;y+=8){
@@ -280,6 +280,28 @@ function housingStrip(strip,rect,light,g){
       // B1609: a cowshed's silicate brick, a small high window in every other bay and a dark plinth.
       if(!i){courses(5,'#0000000d');rect('#00000024',0,112,512,16)}
       if(i%2===0){pane(x+40,22,48,26,'#f2f0ea',[[x+62,22,4,26]]);sill(x+40,50,48,'#c9c6bf')}
+    }
+    if(strip===STRIP.sheet){
+      // B2262: corrugated roofing: ribs down the slope, the sheets' ends across it every 1.6 m, a little moss.
+      if(!i){
+        for(let k=0;k<512;k+=8){rect('#0000001e',k,0,3,128);rect('#ffffff30',k+4,0,2,128)}
+        for(let y=24;y<128;y+=26){rect('#00000026',0,y,512,1);rect('#ffffff1a',0,y+1,512,1)}
+        for(let k=0;k<14;k++)rect('#3c43301a',k*37%500,(k*53)%120,22+k%5*9,4+k%3*3)
+      }
+    }
+    if(strip===STRIP.planks){
+      // Upright planks, each a shade of its own, a rail's shadow under the eaves; a plank door in one bay of four, a hatch in another.
+      for(let k=0;k<128;k+=9){rect(['#0000000e','#ffffff14','#00000018','#00000006'][(k/9+i*3)%4],x+k,0,9,128);rect('#00000040',x+k,0,1,128)}
+      rect('#00000016',x,120,128,8)
+      if(i===1){rect('#00000055',x+36,26,56,102);rect('#8d8478',x+39,29,50,99);for(let k=0;k<50;k+=10)rect('#0000003a',x+39+k,29,1,99);rect('#0000004a',x+39,46,50,5);rect('#0000004a',x+39,100,50,5);rect('#2b2724',x+80,74,4,9)}
+      if(i===3){rect('#d9d4c8',x+48,40,32,28);pane(x+51,43,26,22,'#d9d4c8',[[x+63,43,2,22]])}
+    }
+    if(strip===STRIP.logs){
+      // Round logs with their moss between them, a small six-pane window.
+      if(!i)for(let y=0;y<128;y+=11){rect('#ffffff24',0,y+2,512,3);rect('#00000014',0,y+6,512,3);rect('#0000004a',0,y+9,512,2)}
+      rect('#f4f1e8',x+38,30,52,62)
+      pane(x+43,35,42,52,'#f4f1e8',[[x+62,35,4,52],[x+43,52,42,3],[x+43,69,42,3]])
+      sill(x+42,92,44,'#cfc8ba')
     }
     if(strip===STRIP.ribbon){
       // B1793: a school's window band: glass from bay to bay between slim mullions, plain spandrels over and under it.

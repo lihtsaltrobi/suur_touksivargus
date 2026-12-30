@@ -19,7 +19,7 @@ export function scanWalls([x,z,gap]){
       const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,len=Math.hypot(nx,ny,nz)
       if(len<1||Math.abs(ny)/len>.05)continue // under half a square metre, or not upright
       const m=Math.hypot(nx,nz)
-      tris.push({A,B,C,nx:nx/m,nz:nz/m,area:len/2,strip:Math.floor((1-(A[4]+B[4]+C[4])/3)*29), // facades.js STRIPS
+      tris.push({A,B,C,nx:nx/m,nz:nz/m,area:len/2,strip:Math.floor((1-(A[4]+B[4]+C[4])/3)*32), // facades.js STRIPS
         
         tint:[col.getX(I[2]),col.getY(I[2]),col.getZ(I[2])],x0:Math.min(A[0],B[0],C[0]),x1:Math.max(A[0],B[0],C[0]),z0:Math.min(A[2],B[2],C[2]),z1:Math.max(A[2],B[2],C[2]),y0:Math.min(A[1],B[1],C[1]),y1:Math.max(A[1],B[1],C[1])})
     }

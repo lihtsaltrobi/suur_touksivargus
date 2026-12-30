@@ -2,7 +2,9 @@
 // Ruumiamet publishes them as one CityGML zip per municipality; the first tile asked for in one fetches its zip
 // (Tartu linn 12 MB), indexes it in a worker thread so the game loop keeps running (about 10 s for Tartu), and keeps
 // every tile of it in the disk cache beside the elevation grids. Later tiles, and later server starts, read one row.
-// B1791: v3 of the tables, with the houses that reach in from the tiles around (land.mjs reaches()).
+// B1791: v3 of the tables, with the houses that reach in from the tiles around (land.mjs reaches()). B2262: v4, with what a countryside house
+// is and its low eaves (land.mjs indexBuildings()); Tallinn's houses are as they were, so its rows are taken over from v3, and a
+// municipality that cannot be fetched again keeps showing what v3 has.
 import {withoutStations} from './ski-stations.mjs'
 import {readFileSync} from 'node:fs'
 import {Worker} from 'node:worker_threads'
@@ -34,18 +36,24 @@ export function mergeAreas(lists){
   return out
 }
 
-let db,read,write,mark,isDone
+let db,read,write,mark,isDone,had
 export function useLod2Cache(path=':memory:'){
   try{
     db?.close()
     db=new DatabaseSync(path)
     db.exec(`PRAGMA busy_timeout=200;
       CREATE TABLE IF NOT EXISTS lod2_v3(tile TEXT PRIMARY KEY, blocks TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS lod2_areas_v3(zip TEXT PRIMARY KEY, at TEXT NOT NULL)`)
-    read=db.prepare('SELECT blocks FROM lod2_v3 WHERE tile=?')
-    write=db.prepare('INSERT OR REPLACE INTO lod2_v3(tile,blocks) VALUES(?,?)')
-    mark=db.prepare('INSERT OR REPLACE INTO lod2_areas_v3(zip,at) VALUES(?,?)')
-    isDone=db.prepare('SELECT at FROM lod2_areas_v3 WHERE zip=?')
+      CREATE TABLE IF NOT EXISTS lod2_areas_v3(zip TEXT PRIMARY KEY, at TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS lod2_v4(tile TEXT PRIMARY KEY, blocks TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS lod2_areas_v4(zip TEXT PRIMARY KEY, at TEXT NOT NULL)`)
+    if(!db.prepare("SELECT 1 FROM lod2_areas_v4 WHERE zip='Tallinn'").get()&&db.prepare("SELECT 1 FROM lod2_areas_v3 WHERE zip='Tallinn'").get())
+      db.exec(`BEGIN;INSERT OR IGNORE INTO lod2_v4 SELECT * FROM lod2_v3 WHERE tile>='Tallinn|' AND tile<'Tallinn}';
+        INSERT INTO lod2_areas_v4 SELECT * FROM lod2_areas_v3 WHERE zip='Tallinn';COMMIT`)
+    const old=db.prepare('SELECT blocks FROM lod2_v3 WHERE tile=?'),now=db.prepare('SELECT blocks FROM lod2_v4 WHERE tile=?')
+    read={get:key=>now.get(key)||(isDone.get(key.slice(0,key.indexOf('|')))?undefined:old.get(key))}
+    write=db.prepare('INSERT OR REPLACE INTO lod2_v4(tile,blocks) VALUES(?,?)')
+    mark=db.prepare('INSERT OR REPLACE INTO lod2_areas_v4(zip,at) VALUES(?,?)')
+    isDone=db.prepare('SELECT at FROM lod2_areas_v4 WHERE zip=?');had=db.prepare('SELECT at FROM lod2_areas_v3 WHERE zip=?')
   }catch{db=null;console.warn('LoD2 disk cache unavailable')}
 }
 export function closeLod2Cache(){try{db?.close()}catch{};db=null}
@@ -64,7 +72,7 @@ let queue=Promise.resolve()
 // One municipality at a time: each indexing takes a few hundred MB for a moment.
 function ensure(zip,E,N,get){
   if(isDone?.get(zip))return Promise.resolve(true)
-  if(failed.get(zip)>Date.now())return Promise.resolve(false)
+  if(failed.get(zip)>Date.now())return Promise.resolve(!!had?.get(zip))
   if(!pending.has(zip)){
     const job=queue.catch(()=>{}).then(async()=>{
       if(isDone?.get(zip))return true
@@ -80,7 +88,7 @@ function ensure(zip,E,N,get){
     }).catch(e=>{
       failed.set(zip,Date.now()+120000)
       console.warn(JSON.stringify({ts:new Date().toISOString(),level:'warn',event:'lod2-area-failed',zip,reason:String(e?.message||e).slice(0,120)}))
-      return false
+      return !!had?.get(zip)
     }).finally(()=>pending.delete(zip))
     queue=job
     pending.set(zip,job)

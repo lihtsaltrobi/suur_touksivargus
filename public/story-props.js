@@ -146,10 +146,10 @@ export function bottleBag(kits,f,seed=0){
   for(const s of [-1,1])box(kits,f,[s*.1,G.h+.07,0],[.02,.14,.02],PAINTS.bag,TINY)
 }
 // A washing line: two T-poles span metres apart in frame f (F along the line), three lines, and washing if any.
-export function washingLine(kits,f,washing,seed=0){
+export function washingLine(kits,f,washing,seed=0,down=0){
   const L=STORY.line,half=L.span/2
   for(const s of [-1,1]){
-    box(kits,f,[0,L.high/2,s*half],[.06,L.high,.06],PAINTS.pole,BIG)
+    box(kits,f,[0,(L.high-down)/2,s*half],[.06,L.high+down,.06],PAINTS.pole,BIG) // B2262: down: how far the ground falls off from f
     box(kits,f,[0,L.high-.03,s*half],[L.bar,.05,.05],PAINTS.pole,MID)
   }
   for(const r of [-.4,0,.4])box(kits,f,[r,L.high-.05,0],[.012,.012,L.span],PAINTS.pole,TINY)
