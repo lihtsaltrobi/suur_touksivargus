@@ -13,9 +13,10 @@
 //   inPlay(g)          Map key -> chips of a player that lie on the table: what comes back when the table is called off
 //   view(g,key)        what the player `key` may see; key null: who only looks on
 //   hold(g,key)        true: a player whose connection is gone keeps the seat for now
+//   prizes, rest(g)    the wheel of fortune: ask also gets mine ({free, hat, car}: today's turn is there, what is owned); what is left when nobody stands there
 //
 // A step is {g, moves:[{key,d,kind,note}], house, mates:[{key,d}], rounds:[{n,data}], up:[key]}: the next state, chips from (d<0) and to (d>0)
-// the players' own, what the house paid (less than 0: took), what was won from other players, the finished rounds, whose seats end. Before a
+// the players' own, what the house paid (less than 0: took), what was won from other players, the finished rounds, whose seats end; gift: {key, prize, for}, the day's free turn (casino-chips.mjs step). Before a
 // step counts it is checked that no chip was made or lost: what the players gained on the table and in the hand together is what the house paid.
 import {randomBytes,randomInt} from 'node:crypto'
 import {validOp} from './casino-chips.mjs'
@@ -27,8 +28,8 @@ const BEAT=3000,FAULTS=5
 export const rand=()=>randomInt(2**47)/2**47,pick=n=>randomInt(n)
 
 // chips: casino-chips.mjs store; games: list; places: places.js; viewers(): [socket, player] of everybody online; send(socket,o);
-// purse(uid): the purse changed; diffLog: for faults.
-export function casinoKeeper({chips,games,places,viewers=()=>[],send=()=>{},purse=()=>{},random={rand,pick},diffLog=throttle(60000)}){
+// purse(uid): the purse changed; diffLog: for faults. cars: {room(uid): one more car of the wheel's kind is welcome, give(uid,id,now)} (server/autod.mjs).
+export function casinoKeeper({chips,games,places,viewers=()=>[],send=()=>{},purse=()=>{},cars=null,random={rand,pick},diffLog=throttle(60000)}){
   const kinds=new Map(games.map(g=>[g.kind,g])),tables=new Map()
   const counts={steps:0,refused:{},faults:0,back:0,rounds:0}
   let keys=0,beat=-Infinity,cleaned=-Infinity,skew=0,closed=false
@@ -60,7 +61,7 @@ export function casinoKeeper({chips,games,places,viewers=()=>[],send=()=>{},purs
     const moves=step.moves||[],next=claims(t,step.g),of=k=>t.who.get(k),hit=new Set([...moves.map(m=>of(m.key)),op?.who].filter(Boolean))
     if(sum(next)-sum(claims(t,t.g))+moves.reduce((n,m)=>n+m.d,0)!==(step.house||0))throw Error('casino: chips do not add up at '+t.id)
     const no=n=>t.id+'/'+t.run+'/'+n,rounds=(step.rounds||[]).map(r=>({id:no(r.n),data:{...r.data,who:Object.fromEntries([...t.who])}}))
-    const r=chips.step({place:t.id,claims:next,moves:moves.map(m=>({...m,who:of(m.key),round:m.n==null?null:no(m.n)})),mates:(step.mates||[]).map(m=>({who:of(m.key),d:m.d})),rounds,op,top},now)
+    const r=chips.step({place:t.id,claims:next,moves:moves.map(m=>({...m,who:of(m.key),round:m.n==null?null:no(m.n)})),mates:(step.mates||[]).map(m=>({who:of(m.key),d:m.d})),rounds,op,top,gift:step.gift&&{who:of(step.gift.key),prize:step.gift.prize,for:step.gift.for}},now)
     if(!r.ok){if(r.why==='lost')lost(now);return r}
     if(r.again)return r
     t.g=step.g;t.seats=seats;t.used=true;t.rev++;t.faults=0;counts.steps++;counts.rounds+=rounds.length
@@ -69,8 +70,12 @@ export function casinoKeeper({chips,games,places,viewers=()=>[],send=()=>{},purs
     const named=new Set([...t.game.inPlay(t.g).keys(),...[...t.seats.values()].map(s=>s.key)]);for(const k of t.who.keys())if(!named.has(k))t.who.delete(k)
     publish(t);for(const u of hit)tell(u,now)
     if(top)purse(top.who)
+    if(step.gift)handOver(of(step.gift.key)||op.who,now)
     return r
   }
+  // B2082: a car that was won stands among the player's own; tried again at the next hello when that could not be done.
+  function handOver(uid,now){if(cars)for(const t of chips.waiting(uid))try{if(cars.give(uid,t.id,now))chips.given(t.id)}catch(e){diffLog.hit('error','casino-car',{error:String(e?.message||e).slice(0,160)},'casino-car')}}
+  const mineOf=(uid,now)=>({free:chips.free(uid,now),hat:chips.hat(uid),car:!!cars&&!cars.room(uid)})
   // The process was taken for dead (it stood still) and its chips were given back: every table begins anew, nothing more is paid.
   function lost(now){
     log('warn','casino-lost',{tables:tables.size});const had=[...tables.values()].filter(t=>t.seats.size||t.who.size);for(const t of had)anew(t)
@@ -104,7 +109,7 @@ export function casinoKeeper({chips,games,places,viewers=()=>[],send=()=>{},purs
     const seats=new Map(t.seats).set(seat,{key,uid:p.uid,id:p.id,name:String(p.name||''),gone:0}),answer={seat,at:t.id,chips:n}
     const r=commit(t,{g,moves:n?[{key,d:-n,kind:'sit'}]:[]},now,{seats,top,op:{who:p.uid,id:o.op,answer}})
     if(!r.ok){t.who.delete(key);return no(r.why)}
-    return r
+    return t.game.prizes?{...r,wheel:mineOf(p.uid,now)}:r
   }
   function rise(t,seat,now,op=null){
     const s=t.seats.get(seat),step=t.game.leave(t.g,{seat,key:s.key,now}),seats=new Map(t.seats);seats.delete(seat)
@@ -117,17 +122,18 @@ export function casinoKeeper({chips,games,places,viewers=()=>[],send=()=>{},purs
     const {t,s}=at,seat=[...t.seats].find(([,q])=>q===s)[0],op={who:p.uid,id:o.op}
     if(o.leave===true)return rise(t,seat,now,op)
     if(!o.ask||typeof o.ask!=='object')return no('bet')
-    const step=t.game.ask(t.g,context(now,{seat,key:s.key,what:o.ask,seats:new Map([...t.seats].map(([n,q])=>[n,q.key]))}))
+    const step=t.game.ask(t.g,context(now,{seat,key:s.key,what:o.ask,place:t.place,...t.game.prizes&&{mine:mineOf(p.uid,now)},seats:new Map([...t.seats].map(([n,q])=>[n,q.key]))}))
     if(!step||step.why)return no(step?.why||'bet')
     const r=commit(t,step,now,{op:{...op,answer:step.answer||{}}})
-    return r.ok?r:no(r.why)
+    if(!r.ok)return no(r.why)
+    return t.game.prizes?{...r,wheel:mineOf(p.uid,now)}:r
   }
   function answer(p,o,now){
     now+=skew
     if(closed||!p.uid||!o||typeof o!=='object')return null
     if(beat===-Infinity)pulse(now)
-    if(o.hello===true&&p.room===ROOM)claim(p,o.was)
-    if(o.hello===true)return p.room===ROOM?{me:chips.open(p.uid,now),tables:[...tables.values()].filter(t=>t.seats.size||t.who.size).map(t=>viewFor(t,p)),games:[...kinds.keys()]}:null
+    if(o.hello===true&&p.room===ROOM){claim(p,o.was);handOver(p.uid,now)}
+    if(o.hello===true)return p.room===ROOM?{me:chips.open(p.uid,now),tables:[...tables.values()].filter(t=>t.seats.size||t.who.size).map(t=>viewFor(t,p)),games:[...kinds.keys()],...kinds.get('onneratas')?.prizes&&{wheel:mineOf(p.uid,now)}}:null
     if(!validOp(o.op))return null
     // The answer of a request that was done already, whatever the table looks like by now.
     const had=chips.done(p.uid,o.op);if(had)return {ack:o.op,...had,me:chips.me(p.uid,now)}
@@ -167,10 +173,10 @@ export function casinoKeeper({chips,games,places,viewers=()=>[],send=()=>{},purs
     if(now-cleaned>3600000){cleaned=now;chips.prune(now)}
     for(const t of tables.values()){
       // Nobody is left: the next one finds a clean table.
-      if(!t.seats.size&&!t.who.size){if(t.used){anew(t);publish(t)}continue}
+      if(!t.seats.size&&!t.who.size){if(t.used){if(t.game.rest)t.used=false;else{anew(t);publish(t)}}continue}
       try{
         gone(t,now)
-        const step=t.game.tick(t.g,context(now,{seats:new Map([...t.seats].map(([n,s])=>[n,s.key]))}))
+        const step=t.game.tick(t.g,context(now,{place:t.place,seats:new Map([...t.seats].map(([n,s])=>[n,s.key]))}))
         if(step){const r=commit(t,step,now);if(!r.ok&&r.why!=='lost')throw Error('casino: the clock was refused: '+r.why)}
       }catch(e){
         counts.faults++;t.faults++;diffLog.hit('error','casino-fault',{place:t.id,error:String(e?.message||e).slice(0,160)},'casino-fault:'+t.id)

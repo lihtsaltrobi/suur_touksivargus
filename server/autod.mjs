@@ -6,7 +6,7 @@
 // would put a ride of an unknown kind on the street, and with it no change of the city's state would be valid any more.
 import {DatabaseSync} from 'node:sqlite'
 import {migrate,hasColumn} from './migrate.mjs'
-import {goods,kindOf,most,mostCrafts,ownId,validColor,delivery,recovery,sellFor,garageOf,upgradeCost,freeBay} from '../public/autod-rules.js'
+import {goods,byType,kindOf,most,mostCrafts,ownId,validColor,delivery,recovery,sellFor,garageOf,upgradeCost,freeBay} from '../public/autod-rules.js'
 
 export function autodStore(path=':memory:',money){
   const db=new DatabaseSync(path)
@@ -67,6 +67,13 @@ export function autodStore(path=':memory:',money){
       for(let n=(other?crew:count).get(who).n+1;;n++){id=ownId(who,(other?'c':'')+n+'-'+(now%100000)+(seq++%10));if(!one.get(id)&&!craft.get(id))break}
       adds[+other].run(id,who,type,color,c.price,now,buy)
       return {car:{id,type,color,price:c.price,made:now},money:st}
+    },
+    // B2082: a car that was won (the casino's wheel): it costs nothing and is worth what the shop asks for it. The same key gives one car.
+    give(who,type,color,now,key){
+      const c=byType[type],had=bought[0].get(who,key);if(had)return had
+      if(!who||!c)return null
+      let id;for(let n=count.get(who).n+1;;n++){id=ownId(who,n+'-'+(now%100000)+(seq++%10));if(!one.get(id)&&!craft.get(id))break}
+      adds[0].run(id,who,type,color,c.price,now,key);return {id}
     },
     // B2069: sold back to the shop for a part of what was paid (autod-rules.js sellFor). wrecked: it lies as a wreck in the city.
     // Returns {error} or {got, money}.

@@ -3,7 +3,7 @@
 // money, never more or less, and there is no fee; nothing here has anything to do with real money.
 export const limits={
   // One bet in a game against the house, in chips; a place on the cloth never holds more than max from one player.
-  bet:{rulett:{min:1,max:200},blackjack:{min:5,max:200},automaat:{min:1,max:50},onneratas:{min:5,max:50},other:{min:1,max:100}},
+  bet:{rulett:{min:1,max:200},blackjack:{min:5,max:200},automaat:{min:1,max:50},other:{min:1,max:100}},
   // What one may lose in a day of the calendar, all games together: a share of what one has that morning, within these bounds.
   loss:{share:.5,least:200,most:1000},
   change:2000,       // the most in one exchange at the cashier
@@ -42,6 +42,7 @@ export function words(why,me){
     chips:'Žetoone ei jätku. Kassa on fuajees.',short:'Raha ei jätku.',most:'Korraga vahetan kuni '+eur(limits.change)+'.',hold:'Nii palju žetoone ei mahu enam sinu kasti.',
     cap:'Rohkem võiduraha ma praegu välja anda ei saa. Ülejäänud žetoonid jäävad sulle, tule tunni pärast tagasi.',
     account:'Sul ei ole pangakontot. Võta sularahas.',seated:'Istud juba ühes lauas.',full:'Laud on täis.',seat:'See koht on võetud.',room:'Tule laua juurde.',turn:'Pole sinu kord.',
-    late:'Laud ei vasta. Proovi uuesti.',shut:'Panuseid enam vastu ei võeta.',bet:'Sellist panust teha ei saa.',min:'Panus on väiksem kui lauas lubatud.',max:'Nii suurt panust see laud ei võta.',spots:'Nii paljudele kohtadele korraga panna ei saa.'
+    late:'Laud ei vasta. Proovi uuesti.',shut:'Panuseid enam vastu ei võeta.',bet:'Sellist panust teha ei saa.',min:'Panus on väiksem kui lauas lubatud.',max:'Nii suurt panust see laud ei võta.',spots:'Nii paljudele kohtadele korraga panna ei saa.',
+    again:'See keerutus on juba tehtud.',soon:'Rullid alles käivad.',spun:'Tänane tasuta keerutus on tehtud. Uue saad pärast südaööd.',busy:'Ratas alles keerleb.'
   }[why]||'Praegu ei saa. Proovi uuesti.'
 }

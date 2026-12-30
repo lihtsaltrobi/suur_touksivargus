@@ -203,6 +203,8 @@ import {casinoKeeper} from './server/casino-tables.mjs'
 import {games as casinoGames} from './server/casino-games.mjs'
 import {places as casinoPlaces} from './public/plugins/kasiino/places.js'
 import {casinoField,casinoPurse} from './server/msg/casino.mjs'
+import {CAR as wheelCar} from './public/fortune-rules.js' // B2082
+import {most as mostCars} from './public/autod-rules.js'
 import {lapKeeper,modeOf as lapMode} from './server/laps.mjs'
 import {gamesKeeper,modesOf as gameModesOf} from './server/minigames.mjs'
 import {gamesField} from './server/msg/games.mjs'
@@ -727,7 +729,8 @@ if(rides)setInterval(()=>rides.summary(),600000).unref()
 // B2070: the casino's chips and tables (server/casino-chips.mjs, casino-tables.mjs), poker among them (before it B1631, server/poker.mjs). Chips that a
 // server of the release before still held for its poker table go back to the purses at start and every five minutes.
 const casino=casinoKeeper({chips:chipStore(money,{host:randomBytes(6).toString('hex')}),games:casinoGames,places:casinoPlaces,
-  viewers:()=>peers.entries(),send:(s,o)=>send(s,o),purse:uid=>casinoPurse(w,money)(uid)})
+  viewers:()=>peers.entries(),send:(s,o)=>send(s,o),purse:uid=>casinoPurse(w,money)(uid),
+  cars:{room:uid=>{const l=ownCars.list(uid);return l.length<mostCars&&!l.some(c=>c.type===wheelCar.type)},give:(uid,id,now)=>ownCars.give(uid,wheelCar.type,wheelCar.color,now,id)}}) // B2082
 function pokerBack(){try{for(const b of money.unheld('poker',Date.now()-300000,Date.now(),'poker-out'))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','poker-recover',fault(e),'poker-recover')}}
 setTimeout(pokerBack,0);setInterval(pokerBack,300000).unref()
 setInterval(()=>casino.guard(()=>casino.tick(Date.now())),200).unref()
