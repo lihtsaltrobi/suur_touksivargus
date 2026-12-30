@@ -257,7 +257,7 @@ function talk(){
     [['Võitlen rüütliga',()=>join('knight')],[wait?'Võitlen: '+wait.name:'Võitlen teise mängijaga',()=>join('player')],['Teine kord',()=>{}]],who)
 }
 onPrompt(-.9,()=>me()>=0) // nobody is talked to, nor robbed, in a bout and while its end is told
-onPrompt(78.2,()=>{
+onPrompt(78.24,()=>{
   const o=made?.people.heerold
   if(!o||mine()||!free()||isDown(o.g)||distance(o.g.position)>3)return false
   return ask('E','Räägi · '+R.herald.name,talk)

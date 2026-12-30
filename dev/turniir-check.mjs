@@ -63,6 +63,7 @@ async function ask(page,digit,pad=null){
   await film(page);await place(page,4.6,-3.3);await wait(900);await landed(page)
   // On a controller: the square talks, the cross takes the first answer.
   if(pad){await shot(page,'pad-prompt');await pad(2);await page.waitForFunction(()=>document.querySelector('#choose'));await wait(1200);await shot(page,'pad-herald');await pad(0);return wait(400)}
+  await page.waitForFunction(()=>/Räägi/.test(test.w.action?.label||document.querySelector('#prompt')?.textContent||''),null,{timeout:20000}).catch(()=>{})
   await page.keyboard.press('KeyE')
   await page.waitForFunction(()=>window.__asks(),null,{timeout:15000}).catch(async e=>{await shot(page,'no-offer');console.log(JSON.stringify(await page.evaluate(()=>({at:[test.w.p.x,test.w.p.z],room:test.w.p.room,film:window.__cut.active(),people:Object.fromEntries(Object.entries(test.turniir.made?.people||{}).map(([k,o])=>[k,Math.hypot(o.g.position.x-test.w.p.x,o.g.position.z-test.w.p.z).toFixed(1)])),prompt:document.querySelector('#prompt')?.innerText}))));console.log('errors',errors.join(' | '),'talk',await page.evaluate(()=>{try{test.turniir.talk();return 'open '+test.question.open?.title+' choose '+!!document.querySelector('#choose')}catch(e){return e.stack}}),'action',await page.evaluate(async()=>{const {G,ui}=await import('./game.js');return JSON.stringify({key:G.action?.key,modal:ui.modal,held:[...G.keys]})}));await browser.close();throw e})
   if(digit===1)await shot(page,'herald') // (a question takes no answer in its first moment)
