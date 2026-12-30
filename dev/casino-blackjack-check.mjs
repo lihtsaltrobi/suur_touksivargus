@@ -16,7 +16,7 @@ const T=(yes,text,more='')=>{console.log(((Date.now()-t0)/1000).toFixed(0).padSt
 const until=(page,f,arg,ms=9000)=>page.waitForFunction(f,arg,{timeout:ms,polling:40}).then(()=>true,()=>false)
 const proc=spawn(process.execPath,['server.mjs'],{cwd:root,stdio:'ignore',env:{...process.env,DEBUG:'1',OFFLINE:'1',PORT:o.port,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:'}})
 for(let i=0;i<300;i++){if(await fetch(url).then(r=>r.ok,()=>false))break;await sleep(100)}
-const {browser}=await launch()
+const {browser}=await launch({webgpu:o.renderer==='webgpu'})
 async function join(name,size){
   const small=size[0]<900,{page,errors}=await open({newPage:async a=>(await browser.newContext({...a,...small&&{hasTouch:true,isMobile:true}})).newPage()},url,{size,season:'summer',time:'20:20',weather:'clear','no-freeze':true,hud:true,renderer:o.renderer},name)
   page.errors=errors;page.who=name;page.setDefaultTimeout(8000);page.heard=[]
@@ -27,7 +27,8 @@ async function join(name,size){
   // Behind the chair of seat 2, a step aside: the whole table.
   page.look=()=>page.evaluate(()=>{const s=test.casino.places.find(q=>q.id==='blackjack-1').seats[2];g.w.warp(s.x+Math.sin(s.a)*1.1,s.z+Math.cos(s.a)*1.1,s.a);g.p.y=.09})
   page.table=()=>page.evaluate(()=>{const t=test.casino.till.tables.get('blackjack-1');return {g:t?.g,mine:t?.mine,chips:test.casino.till.n}})
-  page.sit=async(seat,press)=>{await page.evaluate(i=>{const s=test.casino.places.find(q=>q.id==='blackjack-1').seats[i];g.w.warp(s.x+Math.sin(s.a)*.8,s.z+Math.cos(s.a)*.8,s.a);g.p.y=.09},seat);await until(page,()=>/Istu · Blackjack/.test(document.querySelector('#prompt')?.textContent||''));await press();return await until(page,()=>!!test.blackjack.seat?.box&&!!document.querySelector('#rl.bj'))}
+  // The server has to hear of the jump to the table first, else it says that one is not there.
+  page.sit=async(seat,press)=>{await page.evaluate(i=>{const s=test.casino.places.find(q=>q.id==='blackjack-1').seats[i];g.w.warp(s.x+Math.sin(s.a)*.8,s.z+Math.cos(s.a)*.8,s.a);g.p.y=.09},seat);await until(page,()=>/Istu · Blackjack/.test(document.querySelector('#prompt')?.textContent||''));await sleep(500);await press();return await until(page,()=>!!test.blackjack.seat?.box&&!!document.querySelector('#rl.bj'))}
   page.phase=(st,ms=26000)=>until(page,st=>test.casino.till.tables.get('blackjack-1')?.g.st===st,st,ms)
   page.can=(what,ms=9000)=>until(page,w=>{const b=document.querySelector('#rl [data-do='+w+']');return b&&!b.disabled},what,ms)
   page.bet=()=>page.evaluate(()=>{const t=test.casino.till.tables.get('blackjack-1');return t.g.bets.filter(b=>b.seat===t.mine).reduce((n,b)=>n+b.n,0)})
@@ -44,6 +45,7 @@ async function fits(page,where){
 try{
   const a=await join('Hiir',[1280,720]);await a.look();await until(a,()=>test.blackjack.felts.get('blackjack-1')?.state?.st==='play'&&test.blackjack.stage.cards.count>4,null,70000);await sleep(3500);await a.shot('01-laud-vaba')
   const f=await join('Telefon',[844,390]),all=[a,f],q=hand(a);T(all.every(x=>x),'both in the casino')
+  T(await a.evaluate(async()=>(await import('./renderer.js')).choice.use)===o.renderer,'drawn by '+o.renderer)
   for(const [i,x] of all.entries()){await x.put(7.1,18.47+i*.3-.3,-Math.PI/2);await sleep(400);const r=await x.evaluate(()=>tl.request({buy:200}));T(r.ok,x.who+' has chips',r)}
   // Everything the server says of the table to the page is kept, as it came.
   for(const x of all)await x.evaluate(()=>{window.heard=[];const h=g.net.onCasino;g.net.onCasino=m=>{heard.push(JSON.stringify(m));h(m)}})

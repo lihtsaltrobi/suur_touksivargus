@@ -42,7 +42,7 @@ const CSS=`
 #rl .mark{position:absolute;left:0;top:0;font-size:12px;line-height:16px;margin:-8px 0 0 -10px;width:20px;text-align:center;white-space:nowrap;color:#fff;box-shadow:0 0 0 1px var(--ink)}
 #rl .mark.won{background:var(--mint)!important;color:var(--ink)!important}
 .touch #rl kbd{display:none}
-body.rl-on #cross{display:none}
+body.rl-on :is(#cross,#mouseHint){display:none}
 body.rl-on :is(#mapButton,#tasks){visibility:hidden}
 body.rl-on.touch #pad{visibility:hidden}
 body.rl-on #notes{bottom:calc(var(--pad) + 112px);top:auto}
