@@ -43,7 +43,7 @@ function build(){
   setExtras('nature-kiosk',[slab(at.x,at.z,2.9,2.3,y+2.7,facing)]);return g
 }
 const take=()=>{table.close();open=false;setExtras('nature-kiosk',[]);dispose(hut);hut=man=null}
-onPrompt(78.25,()=>near()?ask('E','Räägi · Mägra-Mihkel',table.talk):false)
+onPrompt(78.26,()=>near()?ask('E','Räägi · Mägra-Mihkel',table.talk):false)
 let check=9
 onFrame(493.84,dt=>{
   if((check+=dt)>=1){
