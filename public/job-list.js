@@ -37,6 +37,8 @@ import {stop as photoStop} from './zurr-place.js'
 import {pin as vargamae} from './vargamae-place.js'
 import {pay as farmPay,witness} from './vargamae-rules.js'
 import {pin as vabaohu} from './vabaohu-place.js'
+import {pin as zooGate} from './zoo-place.js'
+import {reward as zooPay} from './zoo-rules.js'
 import {works as islandWorks} from './island-work-rules.js'
 import {sites as snowPaths,askAt,payText as snowPay,reach as snowReach} from './lumi-rules.js'
 import {now as today} from './season.js'
@@ -145,6 +147,8 @@ register({id:'lumi',kind:'job',simple:true,title:'Lumelükkaja',line:'Lükka kõ
   at:()=>today.season==='winter'?snowPaths.map(s=>({...askAt(s),label:s.name})):null,steps:['Mine lumise kõnnitee juurde ja küsi labidas','Lükka lumi ära, raiu jää ja puista liiv','Vii labidas tagasi']})
 register({id:'vabaohu',kind:'side',title:'Kusti kirves',line:'Too Vabaõhumuuseumis laenatud kirves koju.',at:{...vabaohu,label:'Eesti Vabaõhumuuseum'},near:60,pay:()=>range(axePay,roundPay),earns:['vabaohu'],
   hint:'Rocca al Mares otsib üks hiidlane oma kirvest.',steps:['Räägi Kolga taluõuel Kustiga ja küsi kirvest Pulga Jaanilt','Küsi kirvest Sassi-Jaani Miinalt','Vii kirves Kolga Kustile']})
+register({id:'loomaaed',kind:'side',title:'Kes varastas ämbri?',line:'Leia Tallinna loomaaiast talitaja kadunud ämber.',at:{...zooGate,label:'Tallinna loomaaed'},near:60,pay:()=>range(zooPay.bucket,zooPay.signs),earns:['zoo'],
+  hint:'Veskimetsas jäi üks talitaja oma ämbrist ilma.',steps:['Räägi loomaaia köögi juures talitaja Taimoga','Leia ämber aedikust ja paku omanikule tema toitu','Vii ämber Taimole']})
 register({id:'varbola',kind:'side',title:'Varbola plats',line:'Kaarel ja Andrus kooli platsi pingil.',at:{...court,label:'Varbola'},near:18,pay:()=>range(Math.min(...Object.values(lads)),Math.max(...Object.values(lads))),earns:['varbola'],
   hint:'Varbolas otsib keegi abi.',steps:['Mine Varbola kooli platsile','Räägi pingil istujatega']})
 register({id:'vosu',kind:'side',title:'Bänd Võsul',line:'Kutsu Liis korvpalliplatsile.',at:{...vosu(-6,-2),label:'Võsu suvila'},near:22,pay:()=>range(band),earns:['vosu'],

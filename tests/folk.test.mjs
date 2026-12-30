@@ -49,6 +49,7 @@ const exceptions={
   'vabaohu-school.js':[2,room],
   'venue-people.js':[1,room],
   'train-crowd.js':[2,'inside the train the player rides in, where no weapon works'],
+  'zoo-people.js':[2,'the cashier stands closed in behind the glass of the till, and nobody hits a minor: the children of the visitors (B2104)'],
   'wounds.js':[1,'a body that lies already'],
 }
 const makers={art:['figure','pedestrian','person','personSteps','walkerSteps','figureSteps'],'person-art':['figure','pedestrian','person','personSteps','walkerSteps','figureSteps'],'care-art':['resident'],'police-ram':['officer']}

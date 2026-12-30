@@ -177,3 +177,11 @@ export const steps=['none','asked','found','back']
 // Where the bucket lies: inside by the visitors' fence, so that it is seen from the sign.
 export const bucketAt=id=>enclosure(id).at(.9,-1.1)
 export const atSign=(q,x,z,r=5)=>Math.hypot(x-q.sign.x,z-q.sign.z)<r
+// ---- The visitors: four families and a school class, each at another enclosure every city hour, never two at one. side: metres along the fence.
+export const parties=['pere1','pere2','pere3','kool','pere4']
+export function partyAt(j,T,season){
+  if(!isOpen(T,season))return null
+  const h=Math.floor(T/60),i=(h*3+j*2)%enclosures.length;return {q:enclosures[i],h}
+}
+// Where the n-th of a party stands: beyond the board, along the fence.
+export const standsAt=(q,n,row=0)=>q.at(3.5+n*.75,1.15+row)

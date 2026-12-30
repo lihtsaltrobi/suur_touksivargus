@@ -200,6 +200,7 @@ export function connect(player,event,onContact,notice){
     if(m.late)net.onLate?.(m.late) // B2238: buses and trams held up by somebody on the road (transit-halt.js)
     if(m.fish)net.onFish?.(m.fish) // B1943: fishing (city-fishing.js)
     if(m.nature)net.onNature?.(m.nature) // B2100: what one has seen of the birds (nature-book.js)
+    if(m.zoo)net.onZoo?.(m.zoo) // B2104: one's ticket and what one has done in the zoo (zoo.js)
     if(m.favour)net.onFavour?.(m.favour) // B1795: a favour for a passer-by (favours.js)
     if(m.people)net.onPeople?.(m.people) // B1922: who is busy with whom among the people near by (shared-people.js)
     if(m.voice)net.onVoice?.(m.voice) // B1518: voice chat signalling (voicechat.js)
