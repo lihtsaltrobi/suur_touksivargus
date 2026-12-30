@@ -4,11 +4,14 @@
 // B2029: the fee of a trade is 0.5% of its value or €1, whichever is larger, never both. Money moves in whole euros, so what
 // a buy takes is rounded up and what a sale brings is rounded down, once, after the fee. Counted in 1/200 cents: exact.
 export const feeLeast=100 // cents
-export function trade(cents,n){
+// free: so many of the shares go without the fee (a sale in the week before a lower dividend, server/invest.mjs).
+export function trade(cents,n,free=0){
   if(!(n>0))return {value:0,fee:0,cost:0,gain:0}
-  const value=cents*n,f=Math.max(feeLeast*200,value) // the fee in 1/200 cents
+  const value=cents*n,f=free>=n?0:Math.max(feeLeast*200,cents*(n-free)) // the fee in 1/200 cents
   return {value,fee:f/200,cost:Math.ceil((value*200+f)/20000),gain:Math.max(0,Math.floor((value*200-f)/20000))} // cents, cents, euros, euros
 }
+// How a trade was made as the book keeps it: 'market', or 'market:40' when 40 of its shares were free of the fee.
+export const howOf=how=>{const [way,free]=how.split(':');return {way,free:+free||0}}
 export const tradeCost=(cents,n)=>trade(cents,n).cost
 export const tradeGain=(cents,n)=>trade(cents,n).gain
 // B2037: the price of a trade (dealPrice, cents a share) is not the firm's price on the page (cents) but a little worse for the

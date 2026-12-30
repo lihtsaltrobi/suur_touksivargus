@@ -78,8 +78,8 @@ export function orderStore(db,i){
       return state&&{state,text:name(o.asset)+': korraldus tühistati, '+(buying?'aktsiate piir on täis, raha tuli tagasi':'aktsiaid ei ole enam nii palju')}
     }
     if(!q.del.run(o.n).changes)return null
-    const {cost,gain}=trade(p,o.qty),d=i.settle(o.who,o.asset,have+(buying?o.qty:-o.qty),now,to)
-    book.trade(o.who,o.asset,buying?'buy':'sell',o.qty,p,buying?cost:gain,how,now)
+    const {cost,gain,free}=buying?trade(p,o.qty):i.sale(o.who,o.asset,p,o.qty,now),d=i.settle(o.who,o.asset,have+(buying?o.qty:-o.qty),now,to)
+    book.trade(o.who,o.asset,buying?'buy':'sell',o.qty,p,buying?cost:gain,how+(free?':'+free:''),now)
     market.nudge(o.asset,buying?o.qty:-o.qty,now)
     const state=buying?back(o.who,o.held-cost,o.place,now):back(o.who,gain,to,now,'shares')
     return {state,text:(buying?'Ostsid ':'Müüsid ')+o.qty+' '+o.asset+' hinnaga '+exact(p)+' · €'+(buying?cost+' '+i.out[o.place]:gain+' '+i.into[to])+i.said(d)}

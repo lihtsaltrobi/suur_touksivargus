@@ -96,7 +96,7 @@ test('results come on the day told ahead, with the news, and the next day is tol
 })
 test('what a page gets holds the past and the days of results, nothing of how the price is made',()=>{
   const {b,m}=open();m.tick(t0+30000);const v=b.view('me',t0+30000)
-  assert.deepEqual(Object.keys(v.firms[0]).sort(),['at','book','cents','coming','day','due','dueCents','held','id','next','qty','watch']);assert.equal(v.firms[0].day.length,25);assert.equal(v.firms[0].day.at(-1),v.firms[0].cents)
+  assert.deepEqual(Object.keys(v.firms[0]).sort(),['at','book','cents','coming','day','due','dueCents','free','held','id','next','qty','watch']);assert.equal(v.firms[0].day.length,25);assert.equal(v.firms[0].day.at(-1),v.firms[0].cents)
   const f=m.firm('TÕUKUR',t0+30000);assert.deepEqual(Object.keys(f).sort(),['at','expect','graph','id','news','next','results'])
   for(const [k,n] of [[1,73],[7,85],[30,91],[0,91]]){assert.equal(f.graph[k].length,n);assert.ok(f.graph[k].every(c=>Number.isSafeInteger(c)&&c>0));assert.equal(f.graph[k].at(-1),m.price('TÕUKUR'))}
   assert.equal(m.firm('NOPE',t0),null);assert.ok(JSON.stringify(f).length<4000&&JSON.stringify(v).length<8000)

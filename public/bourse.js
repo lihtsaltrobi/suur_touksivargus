@@ -6,7 +6,7 @@
 // B2038: the fund, bonds, new firms, meetings and the board are in bourse-more.js.
 // B2037: the portfolio (what one has, what came of it, orders that wait, the trades), orders at a price in the trade's sheet, a watch
 // list and alerts. The first view and the sheet as it opens stay for who only wants to buy: the rest is one step further.
-import {coin,euro as coinEuro,trade,exact,affordable,dealPrice,centsIn,tally,addUp,mostOrders,mostAlerts,quoteFor,coinsFor,buyCost,sellPay,dumpAt,newest,validName,validSym} from './invest-rules.js'
+import {coin,howOf,euro as coinEuro,trade,exact,affordable,dealPrice,centsIn,tally,addUp,mostOrders,mostAlerts,quoteFor,coinsFor,buyCost,sellPay,dumpAt,newest,validName,validSym} from './invest-rules.js'
 import {firmOf,sectors,sectorColor,grand,percent,quarter,dividendDay} from './firms.js'
 import {ago} from './news-rules.js'
 import {bankOf,euro} from './bank-rules.js'
@@ -58,6 +58,8 @@ function curve(p,cls,h){
 const change=p=>p.at(-1)/p[0]-1
 const tint=part=>part<0?'bad':'good'
 const turn=()=>purse.account().from||0 // B2247: when the new dividends begin
+// B2248: so many of the firm's shares are sold without the fee until then.
+const freeOf=m=>net.now()<turn()?Math.min(m.free||0,m.qty):0
 const aDay=v=>String(v).replace('.',',')+'% päevas',rateText=f=>aDay(dividendDay(f,net.now(),turn()))
 const quote=id=>view.firms.find(m=>m.id===id)
 const signed=c=>(c>0?'+':'')+exact(c),share=(part,of)=>of>0?percent(part/of):''
@@ -85,12 +87,19 @@ function market(){
   return [fresh.length&&card(heading('Teated'),...fresh.map(n=>el('div','ph-story',el('small','',ago(n.at,now)),el('b','',n.text)))),
     card(figure('Sinu aktsiad',euro(Math.round(all.value/100)),null,all.value>0&&chip(share(all.open,all.cost),tint(all.open))),take,
       keyed(button(view.orders.length?'Portfell · '+view.orders.length+' ootel':'Portfell',()=>go('book')),'book')),
+    ...lower(),
     ...extra.rows(),
     mine.length&&heading('Sinu firmad','24 h'),mine.length&&list(...mine.map(line)),
     watched.length&&heading('Jälgid','24 h'),watched.length&&list(...watched.map(line)),
     heading(mine.length||watched.length?'Teised firmad':'Firmad','24 h'),list(...view.firms.filter(m=>!m.qty&&!m.watch).map(line)),
     view.news.length&&heading('Börsiuudised'),view.news.length&&card(...paper(view.news,now,true)),
     list(...[extra.boardRow(),keyed(row({lead:'coin',title:'Krüptomündid',sub:'Mängijate tehtud mündid',value:count(view.coins.length),fn:()=>go('coins')}),'coins')].filter(Boolean))].filter(Boolean)
+}
+// B2248: the week before the lower dividends: which firms, and which shares go without the fee.
+function lower(){
+  const mine=view.firms.filter(m=>freeOf(m)>0)
+  return mine.length?[card(heading('Dividendid langevad'),facts(...mine.map(m=>[brief(firmOf(m.id)),dividendDay(firmOf(m.id),net.now(),turn()).toString().replace('.',',')+' → '+aDay(firmOf(m.id).rate)])),
+    note('Uued dividendid algavad: '+dayText(turn())+'. Seni saad need aktsiad müüa ilma tasuta. See kehtib aktsiatele, mis sul olid teate päeval. Juurde ostetud aktsiatel on tasu nagu ikka.'))]:[]
 }
 const ranges=[[1,'Päev'],[7,'Nädal'],[30,'Kuu'],[0,'Kõik']].map(([id,text])=>({id,text}))
 const ends=p=>el('div','ph-ends',el('span','','madalaim '+exact(Math.min(...p))),el('span','','kõrgeim '+exact(Math.max(...p))))
@@ -123,8 +132,8 @@ function tradesPage(){
   if(!all.length)return [empty('jobs','Tehinguid veel pole','Siia tulevad ostud, müügid ja dividendid.')]
   const last=all.at(-1).n,older=keyed(button('Näita vanemaid',()=>ask({trades:last})),'older')
   return [list(...all.map(t=>{
-    const [what,sign]=sides[t.side],fee=t.how==='ipo'?askCost(t.cents,t.qty).fee:t.side==='buy'||t.side==='sell'?trade(t.cents,t.qty).fee:0
-    return row({lead:sign,title:what+' · '+assetName(t.asset),sub:clock(t.at)+(t.qty&&t.cents?' · '+count(t.qty)+' × '+exact(t.cents):t.qty?' · '+count(t.qty)+' tk':'')+(hows[t.how]||'')+(fee?' · tasu '+exact(fee):''),
+    const [what,sign]=sides[t.side],{way,free}=howOf(t.how),fee=t.how==='ipo'?askCost(t.cents,t.qty).fee:t.side==='buy'||t.side==='sell'?trade(t.cents,t.qty,free).fee:0
+    return row({lead:sign,title:what+' · '+assetName(t.asset),sub:clock(t.at)+(t.qty&&t.cents?' · '+count(t.qty)+' × '+exact(t.cents):t.qty?' · '+count(t.qty)+' tk':'')+(hows[way]||'')+(fee?' · tasu '+exact(fee):free?' · tasuta':''),
       value:t.side==='start'?exact(-t.sum):t.side==='gone'?'':signed(t.sum),under:t.side==='start'?'ostuhind teadmata':null})
   })),more&&older,note('Alles on viimased 1000 tehingut. Kasumi arvestuses on kõik.')].filter(Boolean)
 }
@@ -145,7 +154,7 @@ function firm(id){
         b.got>0&&['Müüdud aktsiatelt',signed(all.sold)],b.divi>0&&['Saadud dividendid',signed(b.divi)]),
       b?.old>0&&note(count(b.old)+' aktsiat osteti enne, kui börs tehinguid üles kirjutas. Nende kasum on arvestatud '+date(b.oldAt)+' hinnast '+exact(b.oldCents)+'.'+(b.qty>b.old?' Kõik aktsiad koos on arvel keskmiselt '+exact(Math.round(b.cost/b.qty))+'.':'')),
       limit('Aktsiaid inimese kohta',m.qty+m.coming,f.most,{sub:'Juurde saad osta veel '+count(f.most-m.qty-m.coming)+'.'+(m.coming?' Ootel ostud on sees.':'')}),
-      f.rate>0?facts(['Dividend',rateText(f)],net.now()<turn()&&['Alates '+dayText(turn()),aDay(f.rate)],['Kogunenud',exact(m.dueCents)]):facts(['Dividend','ei maksa'],m.dueCents>0&&['Kogunenud lisadividend',exact(m.dueCents)]),
+      f.rate>0?facts(['Dividend',rateText(f)],net.now()<turn()&&['Alates '+dayText(turn()),aDay(f.rate)],freeOf(m)>0&&['Tasuta saad müüa',count(freeOf(m))+' aktsiat'],['Kogunenud',exact(m.dueCents)]):facts(['Dividend','ei maksa'],m.dueCents>0&&['Kogunenud lisadividend',exact(m.dueCents)]),
       f.rate>0&&limit('Dividend koguneb kuni '+lag+' h',Math.floor(since),lag,{fmt:h=>h+' h',sub:'Väljavõtmine ja iga tehing alustavad uuesti. Makstakse täiseurod, sendid jäävad alles.'})),
     card(heading('Jälgimine'),actions(watch,keyed(button('Hinnateade',()=>start({kind:'alert',asset:id,price:''},'alert'),'','alerts'),'alert')),
       ...alerts.map(a=>inline(el('span','ph-main',(a.way==='up'?'Teade, kui tõuseb: ':'Teade, kui langeb: ')+exact(a.cents)),keyed(button('Eemalda',()=>ask({unalert:a.n}),'bad'),'a'+a.n)))),
@@ -215,12 +224,14 @@ function tradeSheet(f){
       if(!stop)parts.push(note(f.when==='stop'?'Müüme kõik korraga, kui hind on '+exact(at)+' või madalam. See hind ei ole garanteeritud: kiire languse korral saad vähem. Mängijate endi tehingud korraldust ei käivita.':
         (there?'Hind juba sobib: '+(buying?'ostame':'müüme')+' kohe. ':(buying?'Ostame':'Müüme')+' kõik korraga, kui see hind on käes. ')+(buying?'Kallimalt ei osta. Kui saab odavamalt, tuleb vahe tagasi.':'Odavamalt ei müü.')),
         note('Töötab ka siis, kui sa ei mängi. '+(buying?'Raha':'Aktsiad')+' on seni kõrval. Tühistada saad igal ajal.'))
+      if(!stop&&!buying&&freeOf(quote(f.asset)))parts.push(note('Kui müük toimub enne uusi dividende ('+dayText(turn())+'), on '+count(freeOf(quote(f.asset)))+' aktsiat tasuta.'))
       text=(buying?'Telli ost · ':'Telli müük · ')+count(n)+(at&&n?' · '+euro(buying?t.cost:t.gain):'')
     }else if(isShare){
-      const p=dealPrice(firm,f.side,price,n),t=trade(p,n)
+      const p=dealPrice(firm,f.side,price,n),free=buying?0:Math.min(n,freeOf(quote(f.asset))),t=trade(p,n,free)
       parts.push(cap(),
-        facts([count(n)+' × '+exact(p),exact(t.value)],['Tasu (0,5%, vähemalt €1)',exact(t.fee)],[buying?'Kokku':'Jääb',exact(Math.max(0,t.value+(buying?t.fee:-t.fee)))]),
+        facts([count(n)+' × '+exact(p),exact(t.value)],free<n||!n?['Tasu (0,5%, vähemalt €1)',exact(t.fee)]:['Tasu','tasuta'],[buying?'Kokku':'Jääb',exact(Math.max(0,t.value+(buying?t.fee:-t.fee)))]),
         total(buying?from()==='bank'?'Läheb pangakontolt':'Läheb sularahast':'Tuleb '+goes(),euro(buying?t.cost:t.gain)))
+      if(free&&free<n)parts.push(note(count(free)+' aktsiat on tasuta, tasu on ainult ülejäänutelt.'))
       stop=many()||(buying?short(t.cost):'')
       text=(buying?'Osta ':'Müü ')+count(n)+' · '+euro(buying?t.cost:t.gain)
       if(!stop)parts.push(note((buying?'Ostuhind on lehe hinnast ('+exact(price)+') veidi kõrgem':'Müügihind on lehe hinnast ('+exact(price)+') veidi madalam')+'. Suur tehing liigutab hinda. Raha liigub täiseurodes. Näidatud hind kehtib kuni '+quoteFor/1000+' s, järsu muutuse järel mitte.'))

@@ -42,5 +42,7 @@ export function dividendOf(f,cents,t0,t1,from=0){
   const turn=Math.min(t1,Math.max(t0,from))
   return cents/100*(f.was*(turn-t0)/3600e3+f.rate/100*(t1-turn)/864e5)
 }
+// Whether the new terms pay less than the old ones; such shares held when it was told are sold without the fee until then (server/invest.mjs).
+export const falls=f=>f.rate>0&&f.was*2400>f.rate
 // The dividend a day in % at a time.
 export const dividendDay=(f,now,from=0)=>now<from?+(f.was*2400).toFixed(2):f.rate
