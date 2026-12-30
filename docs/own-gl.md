@@ -34,6 +34,13 @@ Where a browser has no WebGPU, the game's own renderer (`docs/own-renderer.md`) 
 - **Limits** are asked of the context. Needed: drawing into half floats, 16 pictures in a stage, uniform places at 256 bytes. If something is missing, `glAdapter` answers null and three.js's
   WebGL renderer draws.
 
+## What differs in the picture
+
+The programs are the same text, but another compiler makes them: where a random number comes out of a sine, some far grass and cracks of a path lie elsewhere than with WebGPU. There this picture
+is that of three.js's WebGL. The points of the smoothing lie mirrored, so edges differ by a shade.
+
+Firefox 142 has no `KHR_parallel_shader_compile`: the page stands still while a program is compiled there, up to 16 s for the slowest on Windows. three.js's text of the ground takes as long in it.
+
 ## Finding faults
 
 `localStorage.ownGlCheck='1'` asks WebGL for errors after each picture, `'2'` after each order (slow). `renderer.backend.device.stats` has the number of programs, refused programs and errors.
