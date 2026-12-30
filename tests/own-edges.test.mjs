@@ -1,10 +1,10 @@
-// B1674: the light from behind (back-light-rules.js) under WebGPU: WebGL's text with the names of webgpu-shadows.js.
+// B1674: the light from behind (back-light-rules.js) under WebGPU: WebGL's text with the names of own/shadow-text.js.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {edgesGlsl,edgesWgsl} from '../public/webgpu-edges.js'
-import {patchText,wgslOf,definesOf} from '../public/webgpu-patch.js'
-import {shadowWgsl} from '../public/webgpu-shadows.js'
+import {edgesGlsl,edgesWgsl} from '../public/own/edges.js'
+import {patchText,wgslOf,definesOf} from '../public/own/patches.js'
+import {shadowWgsl} from '../public/own/shadow-text.js'
 import {thinAll} from '../public/back-light-rules.js'
 import {shine} from '../public/car-shine.js'
 import {T} from '../public/art.js'
@@ -22,7 +22,7 @@ test('the lit edges are WGSL for any number of the sun\'s maps, with nothing lef
   // Without shadow maps only the clouds are asked.
   assert.ok(!edgesWgsl(3,false).uniforms.csmMap0);assert.ok(edgesWgsl(3,false).uniforms.cloudMap)
 })
-test('the maps have the names, and so the buffers, that webgpu-shadows.js gives them',()=>{
+test('the maps have the names, and so the buffers, that own/shadow-text.js gives them',()=>{
   const specs=[1,2,3].map(()=>({size:1024})),own=shadowWgsl(specs).uniforms,mine=edgesWgsl(3).uniforms
   for(const n of Object.keys(mine).filter(n=>n.startsWith('csm')))assert.equal(mine[n],own[n],n)
 })
@@ -33,8 +33,4 @@ test('a material that asks for them leaves the four numbers the text reads',()=>
     const {code}=wgslOf(t,definesOf(m,o,{fog:{}})).fragment
     for(const [n,type] of [['backRim','f32'],['backThin','f32'],['backTight','f32'],['backTint','vec3<f32>']])assert.ok(code.includes(`var<private> g_${n}:${type};`),n)
   }
-})
-test('only the bridge loads it, and only after the other lights',()=>{
-  const s=readFileSync(new URL('../public/webgpu-patch.js',import.meta.url),'utf8')
-  assert.ok(s.indexOf('edges(b,lights,shade)')>s.indexOf("addAssign(expression('n_nearLit','vec3'))"))
 })

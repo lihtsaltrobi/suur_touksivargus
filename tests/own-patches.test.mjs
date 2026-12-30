@@ -1,10 +1,10 @@
-// B1674: the material patches under WebGPU: their GLSL as WGSL (glsl-wgsl.js) and how they come together (webgpu-patch.js).
+// B1674: the material patches under WebGPU: their GLSL as WGSL (glsl-wgsl.js) and how they come together (own/patches.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {preprocess,translate,packVaryings,tokens,wgslType,sum,SPLIT} from '../public/glsl-wgsl.js'
 import {bakeShader,bakeVertex} from '../public/sky-mirror-rules.js'
-import {patchText,wholeText,wgslOf,definesOf,isPatched,endWgsl,fit,refit,plainNames,boneRoom} from '../public/webgpu-patch.js'
+import {patchText,wholeText,wgslOf,definesOf,isPatched,endWgsl,fit,refit,boneRoom} from '../public/own/patches.js'
 import {T,batch,box,vehicle} from '../public/art.js'
 import {fadeByInstance,fadeDepth,faded} from '../public/fade-art.js'
 import {standIns} from '../public/throng-art.js'
@@ -163,7 +163,7 @@ test('the end of a material is WebGL\'s: the curve, sRGB, then the fog',()=>{
   }finally{T.ShaderChunk.tonemapping_pars_fragment=before}
 })
 test('every file with a patch is in the table of docs/webgpu-migration.md',()=>{
-  const doc=read('../docs/webgpu-migration.md'),files=readdirSync(public_).filter(f=>f.endsWith('.js')&&!/^(webgpu-patch|glsl-wgsl|renderer-rules)\.js$/.test(f)&&/onBeforeCompile/.test(readFileSync(new URL(f,public_),'utf8')))
+  const doc=read('../docs/webgpu-migration.md'),files=readdirSync(public_).filter(f=>f.endsWith('.js')&&!/^(glsl-wgsl|renderer-rules)\.js$/.test(f)&&/onBeforeCompile/.test(readFileSync(new URL(f,public_),'utf8')))
   for(const f of files)assert.match(doc,new RegExp('^\\| `'+f.replace('.','\\.')+'` \\|.*\\| (ported|drawn, not checked|left)[^|]*\\|$','m'),f)
 })
 // B1675: the ShaderMaterials. Those of files that need a page (view.js, skylight.js, wet-reflect.js) are made here from the files' own text.
@@ -213,19 +213,6 @@ test('B1675: seven attributes of four numbers for each instance share one buffer
   same();const [data]=buffers,v=data.version;refit(g);assert.equal(data.version,v)
   g.attributes.nearer.setX(1,77);g.attributes.nearer.needsUpdate=true;refit(g);same();assert.equal(data.version,v+1)
 })
-test('WebGL never loads the bridge',()=>{
-  const all=readdirSync(public_).filter(f=>f.endsWith('.js'))
-  for(const f of all){const s=readFileSync(new URL(f,public_),'utf8');if(f!=='webgpu-patch.js')assert.ok(!(['webgpu-shadows.js','webgpu-edges.js'].includes(f)?/from\s*['"]\.\/(webgpu-patch|webgpu-queue)\.js/:/from\s*['"]\.\/(webgpu-patch|webgpu-shadows|webgpu-edges|webgpu-points|glsl-wgsl|webgpu-queue)\.js/).test(s),f)}
-  const r=read('../public/renderer.js');assert.match(r,/if\(out\.renderer\)\{\s*if\(wanted\(\)\)renderer\.tuum=await load\(\)[^\n]*\s*;?\(await import\('\.\/webgpu-patch\.js'\)\)\.install\(W,renderer\)\s*renderer\.oneSubmit=\(await import\('\.\/webgpu-queue\.js'\)\)/)
-})
-
-test("a texture of the material's own is set for each object: three.js's setup() resets updateType, getUpdateType() stands",async()=>{
-  const W=await import('../public/vendor/three.webgpu.min.js')
-  class Plain extends W.TextureNode{constructor(){super(new T.Texture(),W.TSL.vec2(0));this.updateType=W.NodeUpdateType.OBJECT}}
-  assert.equal(new Plain().getUpdateType(),W.NodeUpdateType.OBJECT)
-  const own=/class OwnTexture extends TextureNode\{([\s\S]*?)\n  \}/.exec(read('../public/webgpu-patch.js'))[1]
-  assert.match(own,/getUpdateType\(\)\{return NodeUpdateType\.OBJECT\}/)
-})
 test('B1879: the far skyline\'s own lines are WGSL too',async()=>{
   const {glsl}=await import('../public/skyline-rules.js')
   for(const stage of ['vertex','fragment']){
@@ -233,14 +220,8 @@ test('B1879: the far skyline\'s own lines are WGSL too',async()=>{
     assert.match(t.code,/fn g_skyStands/);assert.equal(t.uniforms.skyRowsA,'vec4')
   }
 })
-test('B1674: two programs that differ only in the running numbers of their buffers have one text',()=>{
-  const text=(a,b)=>`struct NodeBuffer_${a}Struct { value : array< vec4<f32>, 8 > };\nvar<uniform> NodeBuffer_${a} : NodeBuffer_${a}Struct;\nvar<uniform> NodeBuffer_${b} : X; let q = NodeBuffer_${a}.value[0] + nodeUniform12;`
-  assert.equal(plainNames(text(812,9)),plainNames(text(5,1044)))
-  assert.match(plainNames(text(812,9)),/^struct NodeBuffer_0Struct .*\nvar<uniform> NodeBuffer_0 : NodeBuffer_0Struct;\nvar<uniform> NodeBuffer_1 : X; let q = NodeBuffer_0\.value\[0\] \+ nodeUniform12;$/)
-  assert.equal(plainNames(null),null)
-})
 test('B2002: the rooms and lamps of near-light.js are WGSL too, from the text WebGL has',async()=>{
-  const {nearGlsl,roomGlsl,patchChunks}=await import('../public/near-light-rules.js'),{nearWgsl}=await import('../public/webgpu-patch.js')
+  const {nearGlsl,roomGlsl,patchChunks}=await import('../public/near-light-rules.js'),{nearWgsl}=await import('../public/own/patches.js')
   const head='uniform vec4 nearLights[29];\n'+roomGlsl(1),text=nearGlsl(head,13,'SECTION_SPLIT')
   for(const defines of [{RE_Direct:'',STANDARD:'on'},{RE_Direct:''},{RE_Direct:'',STANDARD:'on',NEAR_OUTSIDE:''}]){
     const t=nearWgsl(text,defines),all=t.code+t.parts.join('')
@@ -255,21 +236,6 @@ test('B2002: the rooms and lamps of near-light.js are WGSL too, from the text We
   const near=read('../public/near-light.js'),view=read('../public/view.js')
   assert.doesNotMatch(near+view.split('\n').filter(l=>/G\.indoor/.test(l)).join(),/isWebGPU/)
 })
-test('B1674: what the bridge changes to share a program between instanced meshes is still so in three.js',()=>{
-  const three=readFileSync(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8')
-  // The key it caches by has the mesh's uuid for instances, and ends the geometry's part with "index,".
-  assert.match(three,/getForRenderCacheKey\(e\)\{return e\.initialCacheKey\}/)
-  assert.match(three,/\(e\.isInstancedMesh\|\|e\.count>1\|\|Array\.isArray\(e\.morphTargetInfluences\)\)&&\(s\+=e\.uuid\+","\)/)
-  assert.match(three,/return e\.index&&\(t\+="index,"\),t\}getMaterialCacheKey/)
-  // A state is counted by usedTimes, and a mesh's buffers are read from its nodeAttributes.
-  assert.match(three,/r\.usedTimes\+\+,t\.nodeBuilderState=r/);assert.match(three,/t\.usedTimes--,0===t\.usedTimes/)
-  assert.match(three,/n\.node&&n\.node\.attribute\?e=n\.node\.attribute/)
-  // The storage buffer of a crowded mesh's matrices: known by .attribute on a copy of the binding, its length not in the text.
-  assert.match(three,/for\(const e of t\.bindings\)r\.bindings\.push\(e\.clone\(\)\)/)
-  assert.match(three,/this\.attribute=t,this\.isStorageBuffer=!0/);assert.match(three,/n>0&&"buffer"===i\.type\?", "\+n:""/)
-  // The pipeline's key asks the object for its geometry's part.
-  assert.match(three,/getPrimitiveTopology\(t,r\),e\.getGeometryCacheKey\(\),e\.clippingContextCacheKey\]\.join\(\)/)
-})
 test('constants are worked out without running code made from text, which the live page forbids',()=>{
   for(const [t,v] of [['1',1],['1&&0',0],['0||(3>=2)',1],['!0',1],['!(1&&1)||0',0],['2+3*4',14],['(2+3)*4',20],['-1<0',1],['7%4==3',1],['1 - 1',0],['.5+.5',1],['4!=4',0],['8/2-1',3]])assert.equal(sum(t),v,t)
   for(const t of ['','a','1+','(1','1 2','alert(1)'])assert.throws(()=>sum(t),/not a constant/,t)
@@ -281,14 +247,10 @@ test('constants are worked out without running code made from text, which the li
 })
 test('figures with other numbers of bones share their programs',()=>{
   assert.deepEqual([0,4,21,27,32,33].map(boneRoom),[32,32,32,32,32,64])
-  const src=readFileSync(new URL('../public/webgpu-patch.js',import.meta.url),'utf8'),three=readFileSync(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8')
-  assert.equal(src.match(/roomy\(object\.skeleton\)/g).length,2,'when its key is made and when its program is')
-  assert.match(three,/"skeleton\.boneMatrices","mat4",\w+\.skeleton\.bones\.length/)
 })
 test('the ground is not sent anew in every picture for a number of its own that never changes',()=>{
   const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   assert.match(read('winter.js'),/uStone=\{value:[^}]*,still:true\}/)
-  assert.match(read('webgpu-patch.js'),/refresh:Object\.keys\(uniforms\)\.some\(n=>!shared\[n\]&&!uniforms\[n\]\.still/)
 })
 test('B1982: the squares of the middle distance share their programs: their level and picture are marked as their own',()=>{
   const src=readFileSync(new URL('../public/middle.js',import.meta.url),'utf8'),own=/const own=\{(.*)\};/.exec(src)[1].split(/,(?=mid)/)
@@ -302,16 +264,9 @@ test('B1982: every house wall with the same text shares its program, in the pict
   // What differs between them, and only that, is marked as the material's own: all else must be the same object for both.
   for(const n in a.uniforms){const same=a.uniforms[n]===b.uniforms[n];assert.equal(!!a.uniforms[n].still,!same,n)}
   assert.ok(a.uniforms.uPanes.still&&a.uniforms.uRoomA.still&&a.uniforms.uRoomB.still);assert.equal(b.uniforms.uRoomA.value[0].x,2)
-  const src=readFileSync(new URL('../public/webgpu-patch.js',import.meta.url),'utf8'),three=readFileSync(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8')
-  // An array of a material's own is read for each thing from its material, as a number and a picture are.
-  assert.match(src,/class OwnArray extends UniformArrayNode\{[^]*?update\(\{material\}\)[^]*?getUpdateType\(\)\{return NodeUpdateType\.OBJECT\}/)
-  assert.match(three,/class \w+ extends \w+\{static get type\(\)\{return"UniformArrayNode"\}[^]*?update\(\)\{const\{array:e,value:t\}=this/)
-  // three.js gives the shadow of all that has a picture a node of its own, whether its alpha cuts holes or not.
-  assert.match(three,/_getShadowNodes\(e\)\{const t=e\.version;[^]*?s&&\(r=r\.mul\(\w+\("map","texture",e\)\.a\)\)[^]*?r=\{version:t,colorNode:o,depthNode:u,positionNode:a\}/)
-  assert.match(src,/if\(q\.colorNode!==null&&!\(m\.alphaTest>0\)&&!m\.colorNode&&!m\.castShadowNode\)q\.colorNode=null/)
 })
 test('B1982: of places written with their ranges only those go to the card, of others the whole',async()=>{
-  const {following}=await import('../public/webgpu-patch.js'),{sendUsed}=await import('../public/effect-view.js')
+  const {following}=await import('../public/own/patches.js'),{sendUsed}=await import('../public/effect-view.js')
   const a=new T.InstancedBufferAttribute(new Float32Array(16*8),16),b=following(new T.InstancedInterleavedBuffer(a.array,16,1),a)
   sendUsed(3,a);sendUsed(2,a)
   assert.equal(b.version,a.version);assert.deepEqual(b.updateRanges.map(({start,count})=>[start,count]),[[0,32]])
@@ -322,21 +277,22 @@ test('B1982: of places written with their ranges only those go to the card, of o
   sendUsed(2,a);assert.equal(e.updateRanges.length,1);two=true;assert.equal(e.updateRanges.length,0)
 })
 test('B1982: the translation of a wall pauses between its statements and comes out the same',async()=>{
-  const {translate,translating,preprocess}=await import('../public/glsl-wgsl.js'),{wgslSteps,wgslOf}=await import('../public/webgpu-patch.js')
+  const {translate,translating,preprocess}=await import('../public/glsl-wgsl.js'),{wgslSteps,wgslOf}=await import('../public/own/patches.js')
   const src='uniform vec3 a;float f(in vec3 q,out float r){r=q.x;return r;}\nvoid main(){float z;vec3 k=a;z=f(k,z);\nSECTION_SPLIT;\nk.z=z;if(z>1.)k=vec3(0.);}'
   let n=0,r;for(const s=translating(src);;){r=s.next();if(r.done)break;n++}
   assert.ok(n>=7,'steps '+n);assert.deepEqual(r.value,translate(src));assert.equal(r.value.parts.length,2)
   const text={vertex:'varying vec2 at;void main(){at=vec2(1.);}',fragment:'varying vec2 at;void main(){vec2 q=at;q.x+=1.;}'},all=[...wgslSteps(text,{})]
   assert.ok(all.length>4);assert.match(wgslOf(text,{}).fragment.parts[0],/g_q=g_at;/)
 })
-test('B1982: three.js still has the light of a surface where its text is cut (webgpu-patch.js outerLight)',()=>{
-  const three=readFileSync(new URL('../public/vendor/three.webgpu.min.js',import.meta.url),'utf8'),src=readFileSync(new URL('../public/webgpu-patch.js',import.meta.url),'utf8')
-  // The light's stack hangs in a bypass of LightsNode's outcome; its things are gone through once more in the second stage.
-  assert.match(three,/static get type\(\)\{return"LightsNode"\}/);assert.match(three,/const o=e\.addStack\(\);n\.nodes=o\.nodes,i\.start\(e\)/);assert.match(three,/i\.finish\(e\),r=r\.bypass\(e\.removeStack\(\)\)/)
-  assert.match(three,/analyze\(e\)\{const t=e\.getNodeProperties\(this\);for\(const r of t\.nodes\)r\.build\(e\);t\.outputNode\.build\(e\)\}/)
-  assert.match(three,/this\.isBypassNode=!0,this\.outputNode=e,this\.callNode=t/);assert.match(three,/addChain\(e\)\{this\.chaining\.push\(e\)\}/)
-  assert.match(three,/addContext\(e\)\{const t=this\.getContext\(\);return this\.setContext\(\{\.\.\.this\.context,\.\.\.e\}\),t\}/)
-  assert.match(three,/build\(e,\.\.\.t\)\{const r=\w+\(\),s=e\.buildStage;\w+\(this\),e\.setActiveStack\(this\)/)
-  // Another thing goes on with a text while the first wears something else: it is lent what it had, not begun anew.
-  assert.match(src,/const back=lent\(j\)[^]*?lean\?\.\(\);back\?\.\(\)/);assert.doesNotMatch(src,/j\.again/)
+test('WebGL loads nothing of our own renderer',()=>{
+  // Only on demand (renderer.js), but for the words both sides share.
+  for(const f of readdirSync(public_).filter(f=>f.endsWith('.js'))){
+    const s=readFileSync(new URL(f,public_),'utf8');assert.doesNotMatch(s,/(?:from|^import)\s*['"]\.\/(?:own\/|glsl-wgsl\.js)/m,f)
+  }
+  assert.match(read('../public/renderer.js'),/await import\('\.\/own\/start\.js'\)/)
+})
+test('the light of the sunlit walls (wall-light.js) is in the sky\'s part as in WebGL',async()=>{
+  const {wallGlsl,patchLights}=await import('../public/wall-light-rules.js'),line=s=>/wallC\.rgb \* [^;]*;/.exec(s)[0]
+  assert.equal(line(wallGlsl('wallP','q','skyLit')),line(patchLights('irradiance += getLightProbeIrradiance( lightProbe, geometryNormal );')))
+  assert.match(read('../public/sky-mirror-rules.js'),/#ifndef NO_WALL_LIGHT\r?\n\tvec3 wallP = cameraPosition \+ nearAt;/)
 })

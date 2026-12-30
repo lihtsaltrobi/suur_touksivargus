@@ -1,6 +1,6 @@
 // The pure half of the material patches under WebGPU (B1674, B2298): what the game's onBeforeCompile hooks make of three.js's shader text,
-// that text as WGSL, and how a geometry's numbers fit into the vertex buffers a device has. No device and nothing of three.webgpu here:
-// webgpu-patch.js sets it into three.js's nodes, own/text.js into programs of our own. docs/own-renderer.md, docs/webgpu-migration.md.
+// that text as WGSL, and how a geometry's numbers fit into the vertex buffers a device has. No device here:
+// own/text.js sets it into programs of our own. docs/own-renderer.md, docs/webgpu-migration.md.
 import {own as ownMirror} from '../sky-mirror-rules.js'
 import * as T from '../kit/shaded.js'
 import {preprocess,translate,translating,packVaryings,SPLIT} from '../glsl-wgsl.js'

@@ -96,7 +96,7 @@ const uniforms=fogLight.uniforms
 const tri=new T.BufferGeometry()
 tri.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
 const quad=new T.Mesh(tri,blur);quad.frustumCulled=false
-const flat=new T.Scene();flat.add(quad);flat.onePass=true // webgpu-lean.js
+const flat=new T.Scene();flat.add(quad)
 const lens=new T.OrthographicCamera(-1,1,1,-1,0,1)
 let raw=null,soft=null
 const target=(w,h)=>new T.WebGLRenderTarget(w,h,{type:T.HalfFloatType,depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter,generateMipmaps:false})

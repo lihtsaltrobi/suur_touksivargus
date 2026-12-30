@@ -1,8 +1,8 @@
 // B1674: points larger than a pixel under WebGPU, which has no gl_PointSize and draws every one of them 1 × 1: the motes in the
 // sun and the lamplight (motes.js), the droplets of the rain (splash.js) and the light specks of the bar's mirror ball. The
 // game goes on using T.Points and T.PointsMaterial; here each such cloud is drawn as one instanced draw of small squares
-// that face the camera, read from the same arrays, as large as WebGL draws them. Loaded by webgpu-patch.js only.
-import * as T from './kit/shaded.js'
+// that face the camera, read from the same arrays, as large as WebGL draws them.
+import * as T from '../kit/shaded.js'
 
 // By three.js's points shader a point is size metres large as if the picture were 2 m high at 1 m. GL draws none under a pixel.
 // spread: x: half a side in metres, y: the least half side as a share of half the picture (for points without sizeAttenuation: all).
@@ -55,7 +55,7 @@ export function squares(height,ratio){
     const g=points.geometry,q=new T.InstancedBufferGeometry(),{position,color}=g.attributes,tinted=m.vertexColors&&!!color
     q.setAttribute('position',corners());q.setIndex([0,1,2,0,2,3]);q.setAttribute('at',each(position));if(tinted)q.setAttribute('tint',each(color))
     const spread=new T.Vector2()
-    // All of them values of each cloud's own (webgpu-patch.js wholeOf), so the clouds share a program.
+    // All of them values of each cloud's own (own/patches.js wholeOf), so the clouds share a program.
     const uniforms=Object.assign(Object.create(shared),{
       spread:{get value(){return m.sizeAttenuation?spread.set(m.size/2,1/height()):spread.set(0,Math.max(1,m.size*ratio())/height())}},
       colour:{get value(){return m.color}},opacity:{get value(){return m.opacity}},...(m.map?{picture:{get value(){return m.map}}}:{})

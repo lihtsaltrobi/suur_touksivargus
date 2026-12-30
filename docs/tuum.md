@@ -52,10 +52,10 @@ Each step is of use by itself and goes live behind a switch. After step 2 we loo
 
 - **Places and what is seen** (step 2): `tuum/src/scene.rs`, `public/tuum-scene.js`. The core's walk itself takes 0.19 ms; with the scripts round it the whole was 0.76 ms against
   0.39 of three.js's own (already thinned out by us) walk. It runs with the switch only.
-- **Orders** (step 3): `tuum/src/orders.rs`, `public/tuum-draws.js`. What is drawn from a recording (webgpu-bundles.js) is handed to the core once and stands there until something of it changes;
+- **Orders** (step 3): `tuum/src/orders.rs` (its host side in JavaScript went with three.js's WebGPU renderer, 31.12.2026: commit 00d988e3 has it, `public/tuum-orders.js` and `tuum-draws.js`). What is drawn from a recording (now `own/standing.js`) is handed to the core once and stands there until something of it changes;
   every picture the core compares what the card has set already and writes the shortest list of orders. A material is asked once a picture, not each of its things. At the heaviest place of the town
   it draws about 100 things right. Speed: 7.00 ms with it, 6.63 without (the making of a picture, eight turns). So: right, and no faster.
-- **The sun's maps without three.js's `_renderScene`**: `public/webgpu-frame.js`. The first drawing of a map goes three.js's way and tells what the pass needs, after that only what is needed is done.
+- **The sun's maps without three.js's `_renderScene`** (gone with it: our own renderer draws them, `own/shadows.js`). The first drawing of a map goes three.js's way and tells what the pass needs, after that only what is needed is done.
   6.83 ms with it, 6.88 without: nothing that can be told from chance.
 - **Joining a tile's things**: docs/tuum-maailm.md.
 

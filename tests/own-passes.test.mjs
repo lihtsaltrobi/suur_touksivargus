@@ -1,10 +1,10 @@
 // B1676: the passes after the picture (bloom, TAA, occlusion, light in the mist, depth of field, motion blur) under WebGPU:
-// their GLSL, as it stands in the files, goes through the bridge (glsl-wgsl.js, webgpu-patch.js).
+// their GLSL, as it stands in the files, goes through the bridge (glsl-wgsl.js, own/patches.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {preprocess,translate} from '../public/glsl-wgsl.js'
-import {wholeText,wgslOf,isPass,picturesOf} from '../public/webgpu-patch.js'
+import {wholeText,wgslOf,isPass,picturesOf} from '../public/own/patches.js'
 import {readback} from '../public/readback.js'
 import {drawsFloats} from '../public/renderer-rules.js'
 import {T} from '../public/art.js'

@@ -2,7 +2,7 @@
 // It was looked for, tested, listed and compared anew for every picture, though the camera moves a hand's breadth between two of them,
 // and the graphics card has time to spare. Now it is chosen as if the camera stood a little off its place and looked a little to every
 // side of its way, and holds until the camera is about to leave that room, some pictures have gone by or something about the things has
-// changed. Until then the recordings are played as they are (webgpu-bundles.js) and only what moves is looked for (draw-list.js,
+// changed. Until then the recordings are played as they are (own/standing.js) and only what moves is looked for (draw-list.js,
 // unseen.js). The card itself leaves out what lies beside the picture. WebGPU only.
 import {Frustum,Vector3} from './kit/math.js'
 
@@ -85,7 +85,7 @@ export function pickParts(use,age,stale,many,fresh){
 // The sun's further maps: what stands and casts into one is chosen with so many metres to spare round its square, and again when csm.js has
 // gathered its list anew (`from`; every 20 pictures), or when the map's middle has moved nearly that far.
 export const ROOM=10
-// The choice of one map. set: what stands in it, loose: of that what no recording is played for (webgpu-bundles.js), moving: the rest.
+// The choice of one map. set: what stands in it, loose: of that what no recording is played for (own/standing.js), moving: the rest.
 export const castChoice=()=>({anew:true,at:null,way:null,from:null,set:new Set(),loose:[],moving:[],held:[],above:[],play:[],firsts:[],calls:0,triangles:0,ctx:null})
 // way: where the map was about to go: the choice holds all along it, as the picture's own.
 export const castDue=(c,at,from)=>!c.at||c.from!==from||(c.way?off(c.way,at.x-c.at.x,at.y-c.at.y,at.z-c.at.z):Math.max(Math.abs(at.x-c.at.x),Math.abs(at.y-c.at.y),Math.abs(at.z-c.at.z)))>ROOM*.7

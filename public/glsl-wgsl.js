@@ -1,7 +1,7 @@
 // B1674: the GLSL of our material patches as WGSL. The patches (onBeforeCompile) stay written once, in GLSL; under
-// WebGPU webgpu-patch.js collects them and this file translates them. Pure (text in, text out), so it is tested in
+// WebGPU own/patches.js collects them and this file translates them. Pure (text in, text out), so it is tested in
 // Node. It is loaded only together with the WebGPU renderer. It is not a general GLSL compiler: it knows what the
-// patches use and throws on the rest, naming it, so a new patch that needs more fails in tests/webgpu-patch.test.mjs.
+// patches use and throws on the rest, naming it, so a new patch that needs more fails in tests/own-patches.test.mjs.
 //
 // Every name of the GLSL gets the prefix g_ (or another, for two translations in one shader), so nothing meets a WGSL keyword or a name three.js makes. The outermost
 // variables of main() become module variables: the parts of main (see SPLIT) and the nodes around them share them.
@@ -209,7 +209,7 @@ export function* translating(src,{stage='fragment',globals={},near=[],pictures={
     if(name==='texelFetch')return {c:`textureLoad(${sampler(a[0]).t},${a[1].c},${a[2].c})`,t:'vec4'}
     if(name==='textureSize'&&sampler(a[0]).picture)return {c:`vec2<i32>(textureDimensions(${sampler(a[0]).t}))`,t:'ivec2'}
     if(name==='textureSize')return {c:`vec2<i32>(textureDimensions(${sampler(a[0]).t},${a[1].c}))`,t:'ivec2'}
-    // Into a render target the picture stays linear; on the screen the text brings its own (webgpu-patch.js encode).
+    // Into a render target the picture stays linear; on the screen the text brings its own (own/patches.js encode).
     if(name==='linearToOutputTexel')return a[0]
     if(name==='pow2')return {c:`pow(${a[0].c},${widen({c:'2.',t:'float'},n)})`,t}
     fail('function '+name)

@@ -1,9 +1,8 @@
 // B1982: the things of a new tile are made ready on the card before the tile is shown. All that three.js does for a thing's first
 // drawing (its corners taken over, its numbers, pictures and bind groups, its program) came in the first picture that had it: 14 to 40 ms
 // on an Xbox, whenever a tile was swapped in. Here each goes through that drawing at the end of an earlier picture and of the sun's maps,
-// nearest first, with everything but the command to the card (webgpu-lean.js draws), and only for as long as the picture's time for first
+// nearest first, with everything but the command to the card (own/frame.js draws), and only for as long as the picture's time for first
 // drawings lasts (gpu-patient.js FIRST). The tile is swapped in when its things are through (unseen.js warming).
-// Loaded by webgpu-patch.js only.
 
 export const PATIENCE=3000,HURRY=600 // ms the tile waits for them at the most; and where the player has no ground yet
 const FORGOTTEN=1500 // ms without a question from the builder after which a tile's things are let go: it was given up

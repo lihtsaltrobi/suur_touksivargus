@@ -192,7 +192,7 @@ export function closeUps(g,most=200,build=shape,name='Pargitud autod lähedal'){
     const i=places.get(q);if(i===undefined||!meshes.has(q.type))return
     const fade=meshes.get(q.type).geometry.attributes.standFade;fade.setX(i,v);fade.needsUpdate=true
   },fill(list,share=()=>0){
-    // B1982: it is filled for each metre driven, but most styles have the same cars as before: those stand (webgpu-bundles.js records them).
+    // B1982: it is filled for each metre driven, but most styles have the same cars as before: those stand (own/standing.js records them).
     places.clear();had.clear();const over=[];for(const mesh of meshes.values()){had.set(mesh,mesh.count);mesh.count=0}
     for(const q of list){
       const mesh=meshes.get(q.type);if(!mesh||mesh.count===most){over.push(q);continue}

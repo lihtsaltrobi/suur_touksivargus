@@ -1,5 +1,5 @@
 // B2298: a material as a whole WebGPU program without three.js's node system (own/text.js, own/places.js). That a device takes the texts,
-// and that the pixels are today's, dev/own-text-check.mjs looks at in the game.
+// and that the pixels are today's, dev/shots.mjs looks at in the game (own against webgl).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
@@ -7,7 +7,7 @@ import {makeText,CAMERA,HEAD,fillCamera,fillHead,fillOwn,squares} from '../publi
 import {table,read,readOne,put,sizeOf,ROOM,FIXED} from '../public/own/places.js'
 import {SEED,MANY} from '../public/own/seed.js'
 import {dfg} from '../public/own/dfg.js'
-import {shadowWgsl} from '../public/webgpu-shadows.js'
+import {shadowWgsl} from '../public/own/shadow-text.js'
 import {tiers} from '../public/shadow-rules.js'
 import {T,batch,box,vehicle} from '../public/art.js'
 import {MeshPhongMaterial,MeshToonMaterial} from '../public/vendor/three.core.min.js' // what the game has no use for, but the renderer can draw

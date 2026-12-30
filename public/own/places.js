@@ -1,10 +1,10 @@
 // B2298: the one block of 512 x 4 numbers that every program of ours reads (group 0, binding 1): the lamps, the sky's light, the sun's
-// maps, the haze, the wet, the season... Pure. The idea is webgpu-commons.js's (B1674), without three.js's nodes under it.
+// maps, the haze, the wet, the season... Pure.
 //
 // A program's text names the places, and the browser finds the programs it compiled on the last visit only by the same text. So a
 // place goes by the number's NAME and never by who came first:
 // - the large lists have fixed places at the front (FIXED);
-// - the names known today have theirs in seed.js (dev/own-text-check.mjs writes it);
+// - the names known today have theirs in seed.js (dev/own-seed.mjs writes it);
 // - a new name goes to its hash, or to the next free place after it, and is remembered (kept()).
 // One name has one place, for one {value} object. Another object under the same name (each tile's shore, two modules with a `time`) is
 // no common number: it goes into the draw's own block (at < 0). Nothing is let go of here, so this holds one object a name at the most.

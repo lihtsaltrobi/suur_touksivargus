@@ -1,7 +1,6 @@
 // own/standing.js (B2299, docs/own-renderer.md): what stands still, as recordings. draw-list.js chooses it in parts, once in some pictures (keep-rules.js), and hands
 // over what it chose; a part's things go into a recording for each square of the city (squares.js), and until the part is chosen anew the recording is played
-// whole: none of its things is looked for, asked or drawn by itself. The same for the sun's farther maps (csm.js). It answers what webgpu-bundles.js answers for
-// three.js's renderer: on, steady(), castSteady(), one().
+// whole: none of its things is looked for, asked or drawn by itself. The same for the sun's farther maps (csm.js). It answers draw-list.js and csm.js: on, steady(), castSteady(), one().
 //
 // A recording holds from any place, as the camera and the shared values lie in one place on the card for each kind of pass (frame.js fixed). It is thrown away
 // - when something of its things has changed that is seen by a glance, looked at in every picture (steady): hidden, taken away, another material …;

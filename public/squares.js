@@ -1,5 +1,5 @@
 // The standing city goes to the card in squares, each as one recording (B1674, B1982): which square a thing is in, what of it is played and what is drawn by
-// itself, when it is recorded anew. Pure; for three.js's renderer (webgpu-bundles.js) and our own (own/standing.js).
+// itself, when it is recorded anew. Pure; for own/standing.js.
 export const SQUARE=80,SAME=3
 // A thing's square, by the middle of what it draws.
 export function squareOf(x,z,size=SQUARE){return Math.floor(x/size)*8192+Math.floor(z/size)}

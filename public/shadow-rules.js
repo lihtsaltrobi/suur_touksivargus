@@ -333,7 +333,7 @@ const swap=(chunk,a,b)=>{
   if(!chunk.includes(a))throw Error('B1805: three.js shadow chunk changed: '+a)
   return chunk.replace(a,()=>b)
 }
-// B1674: the same under WebGPU, whose lighting is three.js's nodes and not these chunks (webgpu-shadows.js): one text, with
+// B1674: the same under WebGPU, whose lighting is three.js's nodes and not these chunks (own/shadows.js): one text, with
 // a function of its own for each map, as WGSL hands no depth texture round the way GLSL does. csmSet: a map's normal bias, bias,
 // radius and strength. specs: the cascades in use, the near one first.
 export function nodeGlsl(specs){

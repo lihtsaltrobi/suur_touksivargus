@@ -49,7 +49,7 @@ const f=v=>(+v).toFixed(3)
 export function glowing(material,mask,rows,roomRows=null,cloth=-1,look={}){
   const before=material.onBeforeCompile,key=material.customProgramCacheKey(),n=rows.length
   const room=roomRows?roomGlsl(roomRows,look):{head:'',body:'vec3 roomGlow=vec3(1.);float roomPainted=dot(diffuseColor.rgb,vec3(.3,.59,.11));'}
-  // still: these are the material's own and never others, so all walls with the same text share a program (webgpu-patch.js): each new
+  // still: these are the material's own and never others, so all walls with the same text share a program (own/patches.js): each new
   // house had its own put together, word for word the same as the last one's.
   const vec=list=>({value:list.map(v=>new T.Vector4(...v)),still:true}),sizes=roomRows&&look.live?{uRoomA:vec(roomRows.map(r=>r.room)),uRoomB:vec(roomRows.map(r=>r.glass))}:null
   const table=`const vec4 uWindowRows[${n}]=vec4[${n}](${rows.map(r=>`vec4(${f(r[0])},${f(r[1])},${f(r[2])},${f(r[3]??1)})`).join(',')});`

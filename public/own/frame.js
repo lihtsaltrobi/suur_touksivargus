@@ -10,7 +10,7 @@ import {layoutOf,indexFormat} from './store-rules.js'
 import {castSide,farFirst,fixedOf,lightsOf,partOf,solidFirst,stateKey} from './rules.js'
 import {FIRST,firstRoom} from '../gpu-patient.js'
 import {standing} from './standing.js'
-import {ahead} from '../webgpu-ahead.js'
+import {ahead} from './ahead.js'
 import {caster} from '../shadow-rules.js'
 
 const COMMON=4*ROOM,EYE=CAMERA.size // numbers in the common block and in the camera's
@@ -425,7 +425,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   }
 
   // ---- what will be seen in a moment ----
-  // B2322: a new square's things, and what moves and comes near, go through their first drawing before they are shown (webgpu-ahead.js), at the end of the
+  // B2322: a new square's things, and what moves and comes near, go through their first drawing before they are shown (own/ahead.js), at the end of the
   // city's picture and of each map of the sun: all but the commands. Without it they came one by one into a square that stood there already.
   const firsts={
     made:0,parted:false,get news(){full();return news},
@@ -520,7 +520,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
       api.bundles=standing({scene,keep,store,info,drawn:draw,
         // The numbers a thing has of its material (with its place left 0), and those it has now sent to where it keeps them.
         numbers(s,to){to.fill(0);fillOwn(s.program,to,0,s.object,s.object.material,eye);return to},renew:s=>ownOf(s,s.program,s.object,s.object.material),
-        // (its own: webgpu-ahead.js)
+        // (its own: own/ahead.js)
         fresh(at){at.pipeline=at.things=at.index=null;at.head=false;const {corners,froms}=at;for(let i=0;i<corners.length;i++){corners[i]=null;froms[i]=-1}},
         encoder:to=>device.createRenderBundleEncoder({label:'standing',colorFormats:to.formats,...(to.depth?{depthStencilFormat:to.depth}:{}),sampleCount:to.samples})})
       early=api.bundles.ahead=ahead(firsts)

@@ -98,7 +98,7 @@ test('B1982: the wheels of a broken car and a wreck wear the same paint as any, 
   const own=new T.MeshBasicMaterial();assert.equal(turned(own),own)
   const [whole,fading]=turnedSamples();assert.equal(whole.material,paint);assert.ok(fading.material.customProgramCacheKey().endsWith('|b1647u'))
   for(const m of [whole,fading]){assert.equal(m.frustumCulled,false);assert.equal(m.castShadow,true)}
-  // Of all that has wheels, none asks for more joints than a program has room for (webgpu-patch.js boneRoom), and all lie alike in memory.
+  // Of all that has wheels, none asks for more joints than a program has room for (own/patches.js boneRoom), and all lie alike in memory.
   const lie=g=>Object.entries(g.attributes).map(([k,a])=>k+a.array.constructor.name+a.itemSize).sort().join()
   for(const type of ['Car','Van','Truck','Rig','Timber','Moto','Bike','Kick','Quad']){
     let geo=null;try{vehicle(root,type).traverse(q=>{if(!geo&&q.geometry?.userData.pieces)geo=q.geometry})}catch{}

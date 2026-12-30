@@ -9,7 +9,7 @@ import {roomShader} from '../public/room-mirror-rules.js'
 import {roomGlsl,nearGlsl,patchChunks} from '../public/near-light-rules.js'
 import {cityShader} from '../public/mirror-rules.js'
 import {translate,preprocess} from '../public/glsl-wgsl.js'
-import {nearWgsl} from '../public/webgpu-patch.js'
+import {nearWgsl} from '../public/own/patches.js'
 
 // Where textureCubeUV (near-light-rules.js skyGlsl) looks for a direction at a whole mip: the same sums.
 function place([x,y,z],mip){

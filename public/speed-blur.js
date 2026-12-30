@@ -11,7 +11,6 @@ import {setting,noFloats} from './settings-list.js' // B2040
 import {T} from './art.js'
 import {modes,labels,known,active,storeKey,SHUTTER,TAPS,MOST,HOLD,strength,fits,step,follow,roomOf,glsl} from './speed-blur-rules.js'
 import {speedBlur} from './bloom.js'
-import {makesAhead} from './renderer-rules.js'
 import {boxOf} from './taa-movers-rules.js'
 import {movers} from './taa-movers.js'
 import {able} from './focus.js'
@@ -75,14 +74,13 @@ void main(){
 const tri=new T.BufferGeometry()
 tri.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
 const quad=new T.Mesh(tri,material);quad.frustumCulled=false
-const flat=new T.Scene();flat.add(quad);flat.onePass=true // webgpu-lean.js
+const flat=new T.Scene();flat.add(quad)
 const eye=new T.OrthographicCamera(-1,1,1,-1,0,1)
 
 let pic=null,used=0
 function release(){pic?.dispose();pic=null}
 // Its program behind the loading screen, for the screen and for a picture (between.js), not in the first fast second.
 function prepare(){
-  if(!makesAhead(renderer))return // B1676: there a program is made by its first drawing
   const own=renderer.getRenderTarget()
   off(()=>renderer.compile(flat,eye))
   renderer.setRenderTarget(null)

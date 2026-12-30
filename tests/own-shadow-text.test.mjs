@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/kit/shaded.js'
-import {shadowWgsl,wholeDepth} from '../public/webgpu-shadows.js'
+import {shadowWgsl,wholeDepth} from '../public/own/shadow-text.js'
 import {tiers,nodeGlsl,pars} from '../public/shadow-rules.js'
 
 test('B1674: the shadow text becomes WGSL for every set of cascades, with a texture and a reader for each map',()=>{

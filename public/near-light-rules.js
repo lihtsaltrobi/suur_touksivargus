@@ -367,7 +367,7 @@ const skyGlsl=`	#ifdef STANDARD
 const roomAt=`
 vec3 nearAt = ( vec4( geometryPosition, 0.0 ) * viewMatrix ).xyz, nearNormal = ( vec4( geometryNormal, 0.0 ) * viewMatrix ).xyz;
 if ( nearLights[ 0 ].y > 0.0 ) nearRooms( nearAt, nearNormal );`
-// B2002: the same under WebGPU, whose lighting is three.js's nodes and not these chunks: webgpu-patch.js translates this
+// B2002: the same under WebGPU, whose lighting is three.js's nodes and not these chunks: own/patches.js translates this
 // text and sets its first part before the lights and its second one after them (split stands between). What stands in
 // three.js's struct for the surface are plain names here: near…; nearLit, nearShine: what the lamps add.
 export function nearGlsl(glsl,lamps,split){

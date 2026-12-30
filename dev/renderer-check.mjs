@@ -20,7 +20,7 @@ async function tab(name,first={},{agent,init}={}){
   const context=await browser.newContext({viewport:{width:1280,height:720},...agent&&{userAgent:agent}}),page=await context.newPage()
   page.setDefaultTimeout(150000)
   const t={page,name,loads:0,modules:0,errors:[],close:()=>context.close()}
-  page.on('request',r=>{const u=new URL(r.url());if(r.isNavigationRequest()&&r.frame()===page.mainFrame())t.loads++;if(u.pathname.endsWith('three.webgpu.min.js'))t.modules++})
+  page.on('request',r=>{const u=new URL(r.url());if(r.isNavigationRequest()&&r.frame()===page.mainFrame())t.loads++;if(u.pathname.endsWith('/own/start.js'))t.modules++})
   page.on('pageerror',e=>t.errors.push(e.message))
   await page.addInitScript(first=>{
     if(!sessionStorage.getItem('check')){for(const [k,v] of Object.entries({season:'summer','debug-clock':'13:00','debug-weather':'clear','debug-open':'0',...first}))localStorage.setItem(k,v);sessionStorage.setItem('check','1');sessionStorage.setItem('resume-test','1')}

@@ -11,7 +11,7 @@ import {begin} from './build-steps.js'
 import {dropJoined} from './unseen.js'
 import {readied} from './precompile.js'
 
-// The new meshes go through their first drawing before a car uses them (WebGPU: webgpu-ahead.js; WebGL has the program already).
+// The new meshes go through their first drawing before a car uses them (WebGPU: own/ahead.js; WebGL has the program already).
 preparing(list=>readied(list.filter(o=>o.isMesh).map(o=>[o,o.material])))
 
 const rides=sharedList('ride:'),moving=velocity(),others=new Set()

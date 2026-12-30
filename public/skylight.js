@@ -82,7 +82,7 @@ function generator(){
 // near-light-rules.js textureCubeUV). Each is drawn into the generator's target and copied over, on the graphics card.
 let both=null
 // B1674: WebGPU: each half of the map in one pass, straight from the formulas (sky-mirror-rules.js). skyFill: the light probe's
-// numbers times its strength. The materials read all of it by itself (webgpu-patch.js): there is neither a probe nor an
+// numbers times its strength. The materials read all of it by itself (own/patches.js): there is neither a probe nor an
 // environment in the scene, so nothing there is built anew when the tier changes.
 let gpu=null
 function onCard(){

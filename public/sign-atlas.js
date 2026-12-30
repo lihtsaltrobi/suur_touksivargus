@@ -42,20 +42,11 @@ let card=null,board=null // WebGL's renderer, or WebGPU's
 export function sentBy(renderer){sender(renderer);card=renderer?.isWebGLRenderer?renderer:null;board=renderer?.isWebGPURenderer?renderer:null} // main.js; without it whole pages
 // B1674: the same under WebGPU. B1982: only the sign's own rows are handed over: whoever carries the orders to the card (gpu.mjs on the
 // Xbox) copies all it is given, and that was the page, 4 MB for each new sign.
-const rowsOf=(data,{x,y,w,h})=>{const row=w*2,out=new Uint8Array(row*h);for(let j=0,from=(y*PAGE.w+x)*2;j<h;j++,from+=PAGE.w*2)out.set(data.subarray(from,from+row),j*row);return out}
-export function sendParts({backend,_textures:kept},{tex,news,data}){
-  const {texture}=backend.get(tex)
-  if(!texture||kept.get(tex).version!==tex.version){tex.needsUpdate=true;news.length=0;return}
-  if(!news.length)return
-  for(const r of news)backend.device.queue.writeTexture({texture,origin:[r.x,r.y]},rowsOf(data,r),{bytesPerRow:r.w*2},[r.w,r.h])
-  backend.generateMipmaps(tex);news.length=0
-}
 function send(page){
-  if(board?.isOwnRenderer){ // own/store.js; what it has not sent yet goes whole
+  if(board){ // own/store.js; what it has not sent yet goes whole
     if(!board.store.part(page.tex,page.news))page.tex.needsUpdate=true
     page.news.length=0;return
   }
-  if(board)return sendParts(board,page)
   const {tex,news}=page,there=card?.properties.get(tex)
   if(there?.__version===HALF){touch(page);return} // on its way in strips (paper.js): what is new may lie in one already sent
   // Never drawn yet, or lost with the card's context: all of it goes when it is.

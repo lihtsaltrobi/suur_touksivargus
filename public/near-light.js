@@ -15,7 +15,7 @@ const C=T.ShaderChunk
 Object.assign(C,patchChunks(C,head+roomGlsl(FIRST),LIT))
 for(const s of Object.values(T.ShaderLib))if(s.uniforms?.directionalLights)s.uniforms.nearLights=nearLights
 T.UniformsLib.lights.nearLights=nearLights
-C.near_lights=nearGlsl(head+roomGlsl(FIRST),LIT,'SECTION_SPLIT') // B2002: no shader of WebGL's includes it; webgpu-patch.js puts it round three.js's lights
+C.near_lights=nearGlsl(head+roomGlsl(FIRST),LIT,'SECTION_SPLIT') // B2002: no shader of WebGL's includes it; own/patches.js puts it round three.js's lights
 
 // A room's numbers are worked out once: interiors.js makes a new record for a new room.
 const known=new WeakMap()

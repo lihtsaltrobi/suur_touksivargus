@@ -1,4 +1,4 @@
-// B2298: where the numbers that all programs share stand (places.js), written by dev/own-text-check.mjs --seed.
+// B2298: where the numbers that all programs share stand (places.js), written by dev/own-seed.mjs.
 export const SEED={
   adClock:[390,1],aerialAir:[285,1],aerialGlow:[280,1],aerialHorizon:[508,1],aerialMid:[375,1],aerialSun:[473,1],aerialTone:[247,1],
   aerialZenith:[449,1],backLight:[506,1],boxAt:[327,8],boxLook:[259,8],boxTurn:[219,8],boxes:[394,1],carCabin:[218,1],carFigure:[211,1],

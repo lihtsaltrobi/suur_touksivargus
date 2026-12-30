@@ -81,7 +81,7 @@ const steps=[],stepOf=(m,i)=>(steps[i]??={down:down.clone(),up:up.clone()})[m]
 const tri=new T.BufferGeometry()
 tri.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
 const quad=new T.Mesh(tri,bright);quad.frustumCulled=false
-const flat=new T.Scene();flat.add(quad);flat.onePass=true // webgpu-lean.js
+const flat=new T.Scene();flat.add(quad)
 const lens=new T.OrthographicCamera(-1,1,1,-1,0,1)
 
 // The targets: the city at full size, then the glow's levels (A going down, B coming back up).
@@ -104,7 +104,7 @@ function fit(width,height,glow,depth,samples=4){
   if(depth)city.depthTexture=new T.DepthTexture(width,height)
   // Drawn as the screen is: three.js tone maps and encodes sRGB only for the screen and XR targets (r182
   // WebGLPrograms/WebGLRenderer). RGBA8 storage, so the shader's sRGB bytes are stored as they are, not encoded twice.
-  // B1676: WebGPU: webgpu-patch.js ends the materials the same way for it, and the picture itself is told nothing of sRGB.
+  // B1676: WebGPU: own/patches.js ends the materials the same way for it, and the picture itself is told nothing of sRGB.
   if(isWebGPU(renderer))city.asScreen=true
   else{city.isXRRenderTarget=true;city.texture.colorSpace=T.SRGBColorSpace;city.texture.internalFormat='RGBA8'}
   if(!glow||downs.length)return
@@ -131,7 +131,7 @@ early(()=>{
   try{make(all.at(-1))}finally{renderer.setRenderTarget(own)}
 })
 // The city drawn to the screen, with the bloom when it is on (main.js via unseen.js show(), snaps.js).
-// B1676: under WebGPU the same passes run, their GLSL translated by webgpu-patch.js.
+// B1676: under WebGPU the same passes run, their GLSL translated by own/patches.js.
 export function draw(){
   if(!isWebGPU(renderer))return drawAll()
   // A WebGPU frame that throws half-way (a pipeline it could not make) can leave the shadow pass's depth material as

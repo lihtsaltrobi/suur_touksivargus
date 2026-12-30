@@ -17,7 +17,7 @@ export function cardFree(now){
 }
 const none=()=>{}
 let number=0
-// After webgpu-queue.js has sent the frame's work (a microtask of the same frame, asked for earlier): asking sooner would cut it in two.
+// After own/frame.js has sent the frame's work (a microtask of the same frame, asked for earlier): asking sooner would cut it in two.
 const ask=()=>{const n=number;queue.onSubmittedWorkDone().then(()=>done(state,n,performance.now()),none)}
 export function handed(){
   if(!queue||!stats.on||!G.begun)return

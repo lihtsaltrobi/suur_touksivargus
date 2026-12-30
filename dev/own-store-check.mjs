@@ -1,6 +1,5 @@
 // B2297: what lies on the graphics card (public/own/store.js) on the real device: one picture of every kind and one buffer of every kind
 // is put there, read by a shader or drawn, read back, and the numbers compared with what was put in. Also says every validation error.
-// All of it twice: plainly, and with the submits gathered (webgpu-queue.js) as the game has them.
 //   node dev/own-store-check.mjs --url http://127.0.0.1:8663
 import {parseArgs} from 'node:util'
 import {launch} from './shots.mjs'
@@ -11,19 +10,16 @@ try{
   const page=await browser.newPage();page.setDefaultTimeout(180000)
   page.on('console',m=>{if(m.type()==='error'||m.type()==='warning')console.log('     '+m.type()+': '+m.text().slice(0,600))})
   await page.goto(o.url+'/style.css') // any file of the game's: an empty page of its address
-  for(const gathered of [false,true]){
-    const {device,list}=await page.evaluate(inPage,gathered)
-    console.log((gathered?'submits gathered':'plainly')+' ('+device+')')
-    for(const [ok,name,why] of list){if(!ok)bad++;console.log((ok?'  ok   ':'  BAD  ')+name+(ok?'':': '+why))}
-  }
+  const {device,list}=await page.evaluate(inPage)
+  console.log(device)
+  for(const [ok,name,why] of list){if(!ok)bad++;console.log((ok?'  ok   ':'  BAD  ')+name+(ok?'':': '+why))}
 }finally{await browser.close()}
 console.log(bad?bad+' wrong':'all as put in');process.exitCode=bad?1:0
 
-async function inPage(gathered){
+async function inPage(){
   const T=await import('/kit/three.js'),{CubeTexture,DataArrayTexture}=await import('/vendor/three.core.min.js'),{makeStore,layoutOf,indexFormat}=await import('/own/store.js')
   const adapter=await navigator.gpu.requestAdapter(),device=await adapter.requestDevice(),list=[],errors=[] // no feature asked for
   device.addEventListener('uncapturederror',e=>{e.preventDefault();errors.push(e.error.message.slice(0,500))})
-  if(gathered)(await import('/webgpu-queue.js')).oneSubmit(device)
   const canvas=document.createElement('canvas');canvas.width=16;canvas.height=8
   const context=canvas.getContext('webgpu');context.configure({device,format:navigator.gpu.getPreferredCanvasFormat(),usage:17,alphaMode:'opaque'})
   const s=makeStore(device,{context})

@@ -2,10 +2,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {ownFirst,OWN_DEFAULT_READY,readOff,restOf,offAgain,tryAgain,WEBGPU_DEFAULT_READY,modes,fallback,storeKey,known,chosen,wantsWebGPU,decide,isWebGPU,fitVertex,opening,turnedDown,unfinished,readStart,withRenderer,platformOf,rendererFor,startsWebGPU} from '../public/renderer-rules.js'
+import {readOff,restOf,offAgain,tryAgain,WEBGPU_DEFAULT_READY,modes,fallback,storeKey,known,chosen,wantsWebGPU,decide,isWebGPU,fitVertex,opening,turnedDown,unfinished,readStart,withRenderer,platformOf,rendererFor,startsWebGPU} from '../public/renderer-rules.js'
 
 const src=name=>readFileSync(new URL('../public/'+name,import.meta.url),'utf8').replaceAll('\r\n','\n') // a Windows checkout
-const all={gpu:true,adapter:true,loaded:true,init:true,backend:true}
+const all={gpu:true,adapter:true,loaded:true,init:true}
 
 test('the modes, auto by default', () => {
   assert.deepEqual(modes,['auto','webgpu','webgl','own','own-gl']);assert.equal(fallback,'auto');assert.equal(storeKey,'renderer')
@@ -48,9 +48,8 @@ test('any missing step falls back to WebGL, and says which', () => {
     const at=facts=>decide({mode,ready:true,...all,...facts})
     assert.deepEqual(at({gpu:false}),{use:'webgl',why:'no navigator.gpu'})
     assert.deepEqual(at({adapter:false}),{use:'webgl',why:'no WebGPU adapter'})
-    assert.deepEqual(at({loaded:false}),{use:'webgl',why:'the WebGPU module did not load'})
-    assert.deepEqual(at({init:false}),{use:'webgl',why:'WebGPURenderer init() failed'})
-    assert.deepEqual(at({backend:false}),{use:'webgl',why:'WebGPURenderer fell back to its WebGL2 backend'})
+    assert.deepEqual(at({loaded:false}),{use:'webgl',why:'our renderer did not load'})
+    assert.deepEqual(at({init:false}),{use:'webgl',why:'our renderer did not start'})
     // The first missing step is the reason.
     assert.equal(at({gpu:false,init:false}).why,'no navigator.gpu')
   }
@@ -72,13 +71,12 @@ test('vertex arrays WebGPU cannot read are widened to floats, read as the GPU wo
 
 test('wired: WebGPU is loaded only on demand, and WebGL stays as it was', () => {
   const main=src('main.js'),r=src('renderer.js')
-  assert.doesNotMatch(main,/three\.webgpu/);assert.doesNotMatch(r,/^import .*three\.webgpu/m)
-  assert.match(r,/await import\('\.\/vendor\/three\.webgpu\.min\.js'\)/)
+  assert.doesNotMatch(r,/^import .*\.\/own\//m)
+  assert.match(r,/await import\('\.\/own\/start\.js'\)/)
   assert.match(r,/if\(!wantsWebGPU\(mode,ready\)\)return done\(\)/)
-  assert.ok(r.indexOf('wantsWebGPU(mode,ready)')<r.indexOf("import('./vendor/three.webgpu"),'decided before the module is asked for')
-  assert.match(r,/await guard\.within\(renderer\.init\(\)\)/)
+  assert.ok(r.indexOf('wantsWebGPU(mode,ready)')<r.indexOf("import('./own/start.js"),'decided before the module is asked for')
+  assert.match(r,/await guard\.within\(own\.start\(canvas,adapter\)\)/)
   assert.match(main,/if\(!renderer\)try\{renderer=new \(await webgl\(\)\)\.WebGLRenderer\(\{canvas,\.\.\.canvasOptions\(/) // B1707
-  assert.match(src('vendor/three.webgpu.min.js'),/from"\.\/three\.core\.min\.js"/)
   // The guards: one helper, in every module that touches WebGL directly.
   for(const f of ['bloom.js','unseen.js','material-release.js','pace.js','skylight.js'])assert.match(src(f),/isWebGPU\(renderer\)/,f)
 })
@@ -115,7 +113,7 @@ test('B2007: a start that failed: what is kept and what is said', () => {
   assert.deepEqual(turnedDown(why({gpu:false}),'webgpu','webgpu'),{keep:'auto',notice:'none'})
   assert.deepEqual(turnedDown(why({adapter:false}),'webgpu',null),{keep:null,notice:'none'})
   assert.deepEqual(turnedDown(why({loaded:false}),'webgpu','webgpu'),{keep:null,notice:'start'},'the network: the choice stays')
-  for(const f of [{init:false},{backend:false}])assert.deepEqual(turnedDown(why(f),'webgpu','webgpu'),{keep:'webgl',notice:'start'})
+  assert.deepEqual(turnedDown(why({init:false}),'webgpu','webgpu'),{keep:'webgl',notice:'start'})
   assert.equal(turnedDown(why({gpu:false}),'auto','auto').notice,null)
 })
 test('B2007: the address without its renderer, the rest to the letter', () => {
@@ -175,16 +173,9 @@ test('B1674: the game\'s own way back to WebGL is not for ever, the player\'s ch
   assert.equal(opening({stored:'webgl',off:one,now:t+9*day,start:{left:0,away:false}}).keep,'webgl')
 })
 
-test("B2299: our own renderer first where WebGPU starts, and three.js's after a fault of ours", () => {
-  const day=864e5,t=1e12,first=o=>ownFirst({now:t,on:true,...o})
-  assert.equal(first({mode:'auto',ready:true}),true);assert.equal(first({mode:'auto',ready:false}),false,'a phone that has not chosen')
-  assert.equal(first({mode:'webgpu'}),true,"the player's choice of WebGPU");assert.equal(first({mode:'webgl',ready:true}),false)
-  for(const n of ['webgpu','webgl'])assert.equal(first({mode:n,search:'?renderer='+n,ready:true}),false,'the address gets what it names')
-  const off=offAgain(null,t);assert.equal(first({mode:'auto',ready:true,off}),false);assert.equal(first({mode:'auto',ready:true,off,now:t+day}),true)
-  const twice=offAgain(off,t+day);assert.equal(first({mode:'auto',ready:true,off:twice,now:t+3*day}),false);assert.equal(first({mode:'auto',ready:true,off:twice,now:t+4*day}),true)
-  assert.equal(ownFirst({mode:'auto',ready:true,on:false}),false)
-  // A start of ours that never ended is told from three.js's.
-  assert.equal(readStart('{"left":0,"away":false,"own":true}').own,true);assert.equal(readStart('{"left":0,"away":false}').own,undefined)
+test('B2307: WebGPU is our own renderer, and a fault of it leads to WebGL', () => {
   const r=src('renderer.js'),g=src('renderer-guard.js')
-  assert.match(r,/start\?\.own&&unfinished\(start\)/);assert.match(g,/if\(ours\)\{\s+try\{localStorage\.setItem\(ownOffKey/)
+  assert.doesNotMatch(r+g+src('renderer-rules.js'),/three\.webgpu/)
+  for(const mode of ['auto','webgpu','own','own-gl'])assert.equal(opening({stored:mode,back:'new'}).mode,'webgl',mode)
+  assert.match(r,/const out=done\(renderer\)/);assert.match(g,/Loading again with WebGL/)
 })

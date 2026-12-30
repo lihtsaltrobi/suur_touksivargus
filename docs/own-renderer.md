@@ -4,24 +4,24 @@ rob, 30.12.2026: the Xbox and the browser first get off three.js, onto our own c
 
 ## What goes and what stays
 
-- **Goes:** `vendor/three.webgpu.min.js` (616 KB: WebGPURenderer, the node system that writes the shaders) and with it our repairs round it (`webgpu-bundles.js`, `webgpu-lean.js`,
-  `webgpu-frame.js`, `webgpu-commons.js`, `webgpu-holds.js`, the node half of `webgpu-patch.js` …).
+- **Gone (31.12.2026, B2307):** three.js's WebGPURenderer (`vendor/three.webgpu.min.js`, `three.tsl.min.js`, 640 KB) and our repairs round it (`webgpu-patch.js`, `webgpu-bundles.js`, `webgpu-lean.js` and eight more,
+  200 KB). What was right in them stands in `own/`: `patches.js`, `ahead.js`, `edges.js`, `points.js`, `shadow-text.js`. WebGPU now means this renderer; where it fails the game goes to WebGL at once (`renderer-guard.js`).
 - **Gone (30.12.2026):** the data classes of `three.core` and `GLTFLoader`. `public/kit/` has the game's own: `math.js`, `geometry.js`, `shapes.js`, `events.js`, `constants.js`, `scene.js`, `materials.js`, `textures.js`,
   `hit.js` (rays), `loaders.js`, `glb.js` (the model files; it reads only what ours have, and throws at the rest). The names, fields and numbers are three.js r182's to the last bit (`tests/kit-*.test.mjs` compare both), so
-  three.js's two old renderers can still draw them. Take what you need from the small file (`kit/math.js`); `kit/three.js` is all of them, `kit/shaded.js` also the shaders' texts. A class or method that the game never used
+  three.js's WebGLRenderer can still draw them. Take what you need from the small file (`kit/math.js`); `kit/three.js` is all of them, `kit/shaded.js` also the shaders' texts. A class or method that the game never used
   is not there: write it into the kit when you need it, in as few lines as it takes.
 - **Stays for now:** the GLSL of the game's patches (46 files with `onBeforeCompile`), translated by `glsl-wgsl.js`, and three.js's texts they are patched on (`vendor/three.shaders.min.js`).
 - **WebGL stays** as the fallback of browsers without WebGPU, with three.js's WebGLRenderer, until the end. What takes its place, this renderer on WebGL2, is there to try: `docs/own-gl.md` (B2307).
-- Switch: `?renderer=own` / localStorage `renderer`=`own` (`own-gl`: on WebGL2 also where there is WebGPU). Off by default; the game must be the same without it. With it `three.webgpu.min.js` must not be loaded at all (a test looks).
+- Switch: the default on computers whose browser has WebGPU; `?renderer=webgpu` asks for it. `own` is the same, but on WebGL2 where there is no WebGPU (`docs/own-gl.md`), `own-gl` always on WebGL2.
 
-## The three parts (all in `public/own/`, no three.webgpu import anywhere)
+## The three parts (all in `public/own/`)
 
 ### 1. `own/text.js`: a material as WGSL. Pure: no device, runs in Node.
 
 `programOf(material, object, scene, pass)` → a program, the same object for the same `key`:
 
     {key, vertex, fragment,                        // WGSL texts; the same picture's text is the same in every run of the game
-     attributes:[{name,format,location,each}],     // one vertex buffer each; each: steps per instance. At most 8 (webgpu-patch.js fit() packs)
+     attributes:[{name,format,location,each}],     // one vertex buffer each; each: steps per instance. At most 8 (patches.js fit() packs)
      commons:[{name,wrapper,type,at}],             // the patches' shared {value} objects, places in the one common buffer
      textures:[{name,read,kind,sampler,binding}],  // group 1. kind '2d'|'depth'|'cube'|'2d-array', sampler 'smooth'|'near'|'compare'|null; read(material) gives the texture of now
      own:{size, fields:[{name,at,type,of:'object'|'material',read}]},  // group 2: the block of one draw
@@ -61,7 +61,7 @@ core (`tuum`), pipelines (made beside the picture, a thing waits until its own i
 
 ## Rules
 
-- **Right before fast.** Each kind of thing is compared with today's WebGPU picture (`dev/shots.mjs --renderer webgpu` against `own`): no visible difference.
+- **Right before fast.** Each kind of thing is compared with WebGL's picture (`dev/shots.mjs --renderer webgl,own`): no visible difference.
 - An unknown thing throws with its name; nothing is left out silently.
 - No work for each thing in each picture that a change notice could do.
 - The live page allows no code made from text (no `eval`, no `new Function`).
@@ -79,7 +79,7 @@ core (`tuum`), pipelines (made beside the picture, a thing waits until its own i
   each kind, which of them cast) but reads their values through commons.
 - One program for both draws of a see-through two-sided thing (first its far sides, then its near ones): the text goes by `front_facing`, the renderer sets what is culled.
 - Depth in WGSL's own measure (0..w) at the end of the vertex shader. No stencil, no clipping planes, no wireframe: the game uses none.
-- Points are drawn as squares by `webgpu-points.js`, as now.
+- Points are drawn as squares by `own/points.js`.
 
 ## What `own/text.js` adds to that (B2298)
 
@@ -96,13 +96,12 @@ core (`tuum`), pipelines (made beside the picture, a thing waits until its own i
 - A shadow's program has no colour, and no pixels' shader (`fragment===''`) unless something cuts holes.
 - Points go through `squares()` (exported here too) before programOf().
 - `programSteps()` is programOf() in steps, for the texts that are made beside the picture.
-- Places of the common block go by name (`own/places.js`); the names of today have theirs in `own/seed.js`, written by `node dev/own-text-check.mjs --seed`. New ones are kept in localStorage `ownPlaces` (`remember()`).
-- `dev/own-text-check.mjs` compiles the program of everything in the game at a few places and draws some of each kind beside three.js's, pixel by pixel; with `--control` ours is 3 % off on purpose and must fail.
+- Places of the common block go by name (`own/places.js`); the names of today have theirs in `own/seed.js`, written by `node dev/own-seed.mjs`. New ones are kept in localStorage `ownPlaces` (`remember()`).
 
 ## What stands still (`own/standing.js`)
 
 The city's picture and the sun's farther maps are not drawn thing by thing: what stands is recorded, one recording for each 80 m square, and played whole. The choice is the game's own (`keep-rules.js`,
-`draw-list.js`, `csm.js`), as for three.js's renderer; `squares.js` holds the rules both share.
+`draw-list.js`, `csm.js`); `squares.js` holds the rules of the squares.
 
 - **A recording holds from any place**: the camera's block and the common one lie in a place of their own for each target (`ownPlace()` in `frame.js`), so the offsets in it stay true. If a pass has to take the ring
   for them (a second camera into one target in one picture), everything in it is drawn by itself.

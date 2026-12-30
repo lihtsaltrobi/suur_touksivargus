@@ -38,7 +38,7 @@ export function lampRow(){
   row??=o?.userData.worn // B2188: how worn it is (noteWorn), in the two places after that
   if(row){e[7]=row[0];e[11]=row[1]}else e[7]=e[11]=0
 }
-lampRow.place=true // B1674: it writes into the mesh's place only (webgpu-bundles.js)
+lampRow.place=true // B1674: it writes into the mesh's place only (own/standing.js)
 // B2188: a car drawn with a mesh of its own, how worn it is (car-wear-rules.js wornOf; 0: as good as new). The instanced ones take
 // their numbers themselves (parked-cars.js, far-cars.js).
 export function noteWorn(actor,type,n){

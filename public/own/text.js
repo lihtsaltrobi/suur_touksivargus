@@ -4,8 +4,8 @@
 // The game's own shader text (onBeforeCompile patches, ShaderMaterials) stays GLSL and is translated (patches.js, glsl-wgsl.js); the
 // lighting (light-text.js), instancing, bones, sprites, shadows and the frame round them are written here by hand, after what three.js
 // r182 makes of the same materials. So are the parts that the game has in three.js's place under WebGPU already: the sun's maps
-// (webgpu-shadows.js), the rooms' and lamps' light with the sky's (near-light.js, sky-mirror-rules.js), the light from behind
-// (webgpu-edges.js), and the end of every material (curve, sRGB, fog: patches.js endWgsl).
+// (own/shadows.js), the rooms' and lamps' light with the sky's (near-light.js, sky-mirror-rules.js), the light from behind
+// (own/edges.js), and the end of every material (curve, sRGB, fog: patches.js endWgsl).
 //
 // What a program reads, in every program in the same way:
 //   group 0: binding 0 the camera (CAMERA), binding 1 the common numbers (places.js)
@@ -16,14 +16,14 @@ import * as T from '../kit/shaded.js'
 import {asks,own as ownMirror,skyGlsl} from '../sky-mirror-rules.js'
 import {cityShader} from '../mirror-rules.js'
 import {backLight} from '../back-light-rules.js'
-import {edgesWgsl} from '../webgpu-edges.js'
+import {edgesWgsl} from './edges.js'
 import {finish} from '../build-steps.js'
 import {canPatch,isPatched,isWhole,isPass,typeOf,picturesOf,patchText,wholeText,boneRoom,definesOf,wgslSteps,endWgsl,nearWgsl,fit,refit,count} from './patches.js'
 import {table,read,readOne,put,LIGHT,LIGHTS,FIXED,ROOM} from './places.js'
 import {surface,models,lightsText,mirrorText} from './light-text.js'
 import {dfg} from './dfg.js'
 import {layoutOf} from './store-rules.js'
-export {squares} from '../webgpu-points.js' // a cloud of points is drawn as small squares, a ShaderMaterial on a mesh: programOf() is asked for that
+export {squares} from './points.js' // a cloud of points is drawn as small squares, a ShaderMaterial on a mesh: programOf() is asked for that
 export {refit,ROOM}
 
 // ---- the camera block ----
@@ -225,7 +225,7 @@ export function makeText({kept=null}={}){
   // ---- a program ----
   const programs=new Map(),plain=new Map(),stats={programs:0,texts:0}
   // pass: as docs/own-renderer.md has it, {kind, screen, tone, srgb, fog, lights}, and
-  // shade: what sunShadows() gave (webgpu-shadows.js), shadows: false when no maps are drawn, smoothFloats: the device's 'float32-filterable'.
+  // shade: what sunShadows() gave (own/shadows.js), shadows: false when no maps are drawn, smoothFloats: the device's 'float32-filterable'.
   const programOf=(material,object,scene,pass)=>finish(programSteps(material,object,scene,pass))
   // The same in steps, for a text that is made beside the pictures: a house's wall takes 5 to 14 ms of them.
   // The program where it is there already, else null: nothing is put together for the answer (frame.js, when a picture has no time for a new one).
@@ -233,7 +233,7 @@ export function makeText({kept=null}={}){
   function* programSteps(material,object,scene,pass,only=false){
     const geometry=fitted(object),shadow=pass.kind==='shadow'
     check(material,object,geometry)
-    // In a shadow a thing's own patches count only where it has a depth material that says so (as in WebGPURenderer's days: webgpu-patch.js shadeOf).
+    // In a shadow a thing's own patches count only where it has a depth material that says so (as in WebGPURenderer's days: own/patches.js shadeOf).
     const depth=shadow&&object.customDepthMaterial&&isPatched(object.customDepthMaterial)?object.customDepthMaterial:null
     const from=shadow?depth:isWhole(material)||isPatched(material)?material:null
     const p=from?patchOf(from):null

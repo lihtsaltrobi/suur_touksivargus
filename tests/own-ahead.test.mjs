@@ -1,9 +1,9 @@
-// B1982: a new tile's things go through their first drawing before the tile is shown (public/webgpu-ahead.js).
+// B1982: a new tile's things go through their first drawing before the tile is shown (public/own/ahead.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from '../public/kit/shaded.js'
-import {ahead,things,orderOf,PATIENCE,HURRY} from '../public/webgpu-ahead.js'
+import {ahead,things,orderOf,PATIENCE,HURRY} from '../public/own/ahead.js'
 
 const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 // A clock of the test's own; each drawing takes `cost` ms of a picture's 3.
@@ -61,11 +61,8 @@ test('only what the picture draws by itself is made ready, in the order it has t
   assert.equal(orderOf(b),2003);assert.equal(orderOf(a),0)
 })
 test('the game asks for it under WebGPU only, and shows nothing of it',()=>{
-  const lean=read('webgpu-lean.js'),patch=read('webgpu-patch.js'),unseen=read('unseen.js'),bundles=read('webgpu-bundles.js')
-  assert.match(lean,/backend\.draw=function\(o,info\)\{\r?\n\s+if\(renderer\.quiet\)return/)
-  assert.match(patch,/if\(renderer\.firsts\?\.skips\(object,scene,camera,material,geometry\)\)return[^]*?fit\(geometry,free\);renderer\.firsts\?\.spend/)
+  const unseen=read('unseen.js')
   assert.match(unseen,/if\(isWebGPU\(renderer\)\)\{const ready=yield\* readying\(groups\);if\(ready\)return ready\}/)
-  assert.match(bundles,/readyMap\(ctx,camera,from,lights\)\r?\n/);assert.match(bundles,/readyPicture\(camera,from,lights\)\r?\n/)
   assert.match(read('see-through.js'),/isWebGPU\(renderer\)\?readied\(pairs\):drawable\(pairs\)/)
   assert.match(read('grove.js'),/swaps\.ready\(mesh,fadePaint,pair\)/)
 })

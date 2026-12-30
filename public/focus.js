@@ -11,7 +11,7 @@
 // The HUD and the phone are HTML over the canvas and untouched.
 import {T} from './art.js'
 import {lensBlur} from './bloom.js'
-import {makesAhead,drawsFloats} from './renderer-rules.js'
+import {drawsFloats,isWebGPU} from './renderer-rules.js'
 import {active as scene} from './cutscene.js'
 import {off} from './precompile.js'
 import {lightNow} from './view.js'
@@ -86,7 +86,7 @@ const passes=[ring,half,disc,join]
 const tri=new T.BufferGeometry()
 tri.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,3,-1,0,-1,3,0],3))
 const quad=new T.Mesh(tri,ring);quad.frustumCulled=false
-const flat=new T.Scene();flat.add(quad);flat.onePass=true // webgpu-lean.js
+const flat=new T.Scene();flat.add(quad)
 const eye=new T.OrthographicCamera(-1,1,1,-1,0,1)
 function run(material,to){quad.material=material;renderer.setRenderTarget(to);renderer.render(flat,eye)}
 
@@ -102,15 +102,14 @@ export const blurring=()=>state.on&&filming()&&!scene()
 export const soft={amount:0,near:1,far:1}
 // Its four programs at once: those of the passes in between for a picture, the last one for the screen as well.
 export function prepare(){
-  if(!makesAhead(renderer))return // B1676: there a program is made by its first drawing
   const make=m=>{quad.material=m;renderer.compile(flat,eye)},own=renderer.getRenderTarget()
-  if(!renderer.isOwnRenderer)off(()=>{for(const m of passes)make(m)})
+  if(!isWebGPU(renderer))off(()=>{for(const m of passes)make(m)})
   renderer.setRenderTarget(null)
   try{
     make(join)
     // Each is drawn once too, into a few pixels: the driver finishes a program with its first drawing (some 50 ms in all).
     const tiny=[T.FloatType,T.HalfFloatType,T.HalfFloatType,T.UnsignedByteType].map(type=>target(4,4,type))
-    passes.forEach((m,i)=>{if(renderer.isOwnRenderer){renderer.setRenderTarget(tiny[i]);make(m)}else run(m,tiny[i])})
+    passes.forEach((m,i)=>{if(isWebGPU(renderer)){renderer.setRenderTarget(tiny[i]);make(m)}else run(m,tiny[i])})
     for(const t of tiny)t.dispose()
   }finally{renderer.setRenderTarget(own)}
 }

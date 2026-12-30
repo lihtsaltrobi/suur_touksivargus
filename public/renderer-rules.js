@@ -1,4 +1,4 @@
-// B1673: which renderer draws the game, WebGPU (three.js WebGPURenderer) or WebGL (WebGLRenderer). Pure, for renderer.js,
+// B1673, B2307: what draws the game, its own renderer on WebGPU (own/) or three.js's WebGLRenderer. Pure, for renderer.js,
 // the modules that guard what WebGPU cannot do yet, and the tests. docs/webgpu-migration.md has the plan.
 //   auto    the default: WebGPU where it has been tried (startsWebGPU() below: a computer with Chrome, Edge or another
 //           Chromium) and the browser has it (navigator.gpu, an adapter, init() succeeds), else WebGL, and then the WebGPU
@@ -11,8 +11,8 @@ import {strong} from './quality-rules.js'
 
 // B1677: auto picks WebGPU. False brings WebGL back to everybody who has not chosen.
 export const WEBGPU_DEFAULT_READY=true
-// 'own': the game's own renderer in three.js's place (own/start.js, docs/own-renderer.md), for trying it out: on WebGPU, or on WebGL2 where the browser
-// has none (docs/own-gl.md). 'own-gl': on WebGL2 even where there is WebGPU.
+// 'own': as webgpu, but the game's own renderer also where the browser has no WebGPU: on WebGL2 (docs/own-gl.md). 'own-gl': on WebGL2 even where
+// there is WebGPU.
 export const modes=['auto','webgpu','webgl','own','own-gl']
 export const isOwn=mode=>mode==='own'||mode==='own-gl'
 export const fallback='auto'
@@ -43,7 +43,7 @@ export function chosen(search,stored,{rule=null,back=false}={}){
 // a row the player left before the picture came; away: left just now (or the tab is hidden). A mark still there at
 // the next start and not away is a browser that crashed or hung. Leaving early once is only impatience, twice is not.
 export const startKey='rendererStart'
-export const readStart=text=>{try{const m=JSON.parse(text);return m&&typeof m==='object'?{left:Number.isInteger(m.left)&&m.left>0?m.left:0,away:m.away===true,...m.own===true?{own:true}:{}}:null}catch{return null}}
+export const readStart=text=>{try{const m=JSON.parse(text);return m&&typeof m==='object'?{left:Number.isInteger(m.left)&&m.left>0?m.left:0,away:m.away===true}:null}catch{return null}}
 export const unfinished=m=>!!m&&(!m.away||m.left>=2)
 // This tab went back to WebGL after losing the card (sessionStorage): 'new' until the player has been told.
 export const backKey='rendererBack'
@@ -74,14 +74,6 @@ export const restOf=n=>rests[Math.min(n,rests.length)-1]*day
 export const offAgain=(off,now)=>({at:now,n:off&&now-off.at<60*day?off.n+1:1})
 // Whether the time has come (a clock set back counts as come).
 export const tryAgain=(stored,off,now)=>stored==='webgl'&&!!off&&(now<off.at||now-off.at>=restOf(off.n))
-// B2299: the game's own renderer first wherever WebGPU would start (by itself, or by the player's choice of WebGPU). An address that names
-// a renderer gets that very one. What goes wrong with ours (it does not start, the card is lost, the picture is black) is no reason to leave
-// WebGPU: three.js's takes over, and ours is tried again after the same rests (localStorage ownOffKey: {at, n}).
-export const OWN_DEFAULT_READY=true
-export const ownOffKey='ownRendererOff'
-const named=search=>{try{return known(new URLSearchParams(search||'').get('renderer'))??fallback}catch{return fallback}}
-export const ownFirst=({mode,search='',ready=false,off=null,now=0,on=OWN_DEFAULT_READY})=>
-  on&&(mode==='auto'&&ready||mode==='webgpu'&&named(search)===fallback)&&(!off||now<off.at||now-off.at>=restOf(off.n))
 // How a page starts. start: the mark above. Returns {mode, keep, notice}: keep, when not null, is the choice to keep.
 export function opening({search='',stored=null,start=null,back=null,rule=null,off=null,now=0}={}){
   if(tryAgain(stored,off,now))stored=null
@@ -105,18 +97,15 @@ export function withRenderer(search,mode=null){
 export const wantsWebGPU=(mode,ready=WEBGPU_DEFAULT_READY)=>mode==='webgpu'||isOwn(mode)||(mode==='auto'&&!!ready)
 
 // The renderer used, from what the browser had: gpu (navigator.gpu is there), adapter (requestAdapter() gave one),
-// loaded (the WebGPU module came), init (WebGPURenderer.init() resolved) and backend (it runs on its WebGPU backend,
-// not three.js's own WebGL2 fallback). Each fact is checked only if the previous ones held; one missing is enough.
+// loaded (own/start.js came) and init (it started). Each fact is checked only if the previous ones held; one missing is enough.
 // Returns {use:'webgpu'|'webgl', why} — why: null when it went as asked, else the reason for falling back.
-export function decide({mode=fallback,ready=WEBGPU_DEFAULT_READY,gpu=false,adapter=false,loaded=false,init=false,backend=false}={}){
+export function decide({mode=fallback,ready=WEBGPU_DEFAULT_READY,gpu=false,adapter=false,loaded=false,init=false}={}){
   if(!wantsWebGPU(known(mode)||fallback,ready))return {use:'webgl',why:null}
-  const missing=!gpu?'no navigator.gpu':!adapter?'no WebGPU adapter':!loaded?'the WebGPU module did not load':!init?'WebGPURenderer init() failed':!backend?'WebGPURenderer fell back to its WebGL2 backend':null
+  const missing=!gpu?'no navigator.gpu':!adapter?'no WebGPU adapter':!loaded?'our renderer did not load':!init?'our renderer did not start':null
   return missing?{use:'webgl',why:missing}:{use:'webgpu',why:null}
 }
 
-// The renderer is a WebGPURenderer (the game never keeps one on its WebGL2 backend: decide() above).
-// Whether its programs can be made before anything is drawn with them (precompile.js early): three.js's WebGPU renderer only does it by drawing.
-export const makesAhead=r=>!isWebGPU(r)||r.isOwnRenderer===true
+// Whether the renderer is our own (it carries the name three.js gives its WebGPU one, by which the game's parts ask).
 export const isWebGPU=renderer=>!!renderer?.isWebGPURenderer
 // B1676: whether pictures of floating-point numbers can be drawn into: always under WebGPU (half floats, blended and read
 // smoothly), under WebGL 2 with this extension. The passes after the picture (ao.js, taa.js, bloom.js…) ask it.

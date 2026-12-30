@@ -14,7 +14,7 @@ import {thing,stand} from '../public/thing-rules.js'
 import {vehicle} from '../public/vehicles-art.js'
 import '../public/trucks-art.js'
 import {glowing} from '../public/lit-windows.js'
-import {patchText,wgslOf,definesOf} from '../public/webgpu-patch.js'
+import {patchText,wgslOf,definesOf} from '../public/own/patches.js'
 
 test('what stands behind the glass seems moved by nothing straight on and by more and more at a slant',()=>{
   assert.equal(bendShift(1),0)

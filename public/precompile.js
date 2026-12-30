@@ -9,7 +9,7 @@
 // lifted (loading.js); a switch during play also waits for its programs before it happens (skylight.js).
 import {WebGLRenderTarget,MeshDepthMaterial,Object3D} from './kit/shaded.js'
 import {renderer,scene,camera,testApi} from './game.js'
-import {isWebGPU,makesAhead} from './renderer-rules.js'
+import {isWebGPU} from './renderer-rules.js'
 import {firstPicture} from './gpu-patient.js'
 import {pending,settled,built,combos,kindOf,madeAs,relit,meet,castSide} from './precompile-rules.js'
 
@@ -56,14 +56,14 @@ export const quiet=300
 // an AMD 780M. drawable(pairs), of [mesh, the material it will have], has the programs made in the background and
 // returns ready(): until it says true the mesh keeps what it has. Null when nothing has to be waited for: a copy
 // (userData.seeThrough: its original) of a kind made before shares that one's program.
-// B1982: under WebGPU the same: [mesh, material, geometry it will have], drawn beforehand without a trace (webgpu-ahead.js). A tree that
+// B1982: under WebGPU the same: [mesh, material, geometry it will have], drawn beforehand without a trace (own/ahead.js). A tree that
 // turned see-through was gone until its copy had a program, whose text was put together in one picture (23 ms).
 export const readied=pairs=>renderer.bundles?.ahead?.add(pairs.map(([object,material,geometry=object.geometry])=>({object,material,geometry})),undefined,undefined,true)??null
 // B2322: the program of each kind of thing there is in the scene, seen or not: a puff of smoke, a sticker, a sign that only comes later was left out of the
 // picture until its own was there, up to a second. pairs: just these, [object, material, geometry]. Only the programs: nothing goes to the card.
 const plain=scene=>scene.onBeforeRender
 export function kinds(pairs=null,wait=8000){
-  const {ahead}=renderer.bundles??{};if(!ahead||!renderer.isOwnRenderer||renderer.backend.device.halts)return null
+  const {ahead}=renderer.bundles??{};if(!ahead||renderer.backend.device.halts)return null
   const seen=new Set(),list=(pairs??[]).map(([object,material,geometry=object.geometry])=>({object,material,geometry,bare:true})),none=Object3D.prototype.onBeforeRender
   if(!pairs)scene.traverse(o=>{
     if(!(o.isMesh||o.isLine||o.isSprite)||o.isBatchedMesh||o.onBeforeRender!==none||!o.geometry?.attributes.position)return
@@ -130,7 +130,7 @@ export function off(make){
 export const elsewhere=()=>isWebGPU(renderer)?firstPicture():null
 export function current(){
   if(isWebGPU(renderer)){
-    const first=firstPicture();let asked=!makesAhead(renderer),rest=null
+    const first=firstPicture();let asked=false,rest=null
     // B2299: our own renderer makes the passes that play begins with later too: the first fast ride stood still for 0.15 s on an Xbox.
     return {...first,draws:()=>first.draws()||!!rest&&!rest(),ready:()=>{
       if(!first.ready())return false

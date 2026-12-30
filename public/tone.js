@@ -10,7 +10,7 @@ import {testApi,renderer} from './game.js'
 let mode=known(null)
 try{mode=known(localStorage.getItem(storeKey))}catch{}
 export const toneMode=()=>mode
-// B1674: the same curves under WebGPU: webgpu-patch.js takes them from the shader chunk.
+// B1674: the same curves under WebGPU: own/patches.js takes them from the shader chunk.
 export const toneMapping=()=>T[mappings[mode]]
 export function choose(m){
   mode=known(m)

@@ -1,9 +1,9 @@
-// B1674: T.Points under WebGPU, which has no gl_PointSize: squares of the size WebGL draws (webgpu-points.js).
+// B1674: T.Points under WebGPU, which has no gl_PointSize: squares of the size WebGL draws (own/points.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/kit/shaded.js'
-import {squares} from '../public/webgpu-points.js'
-import {wholeText,wgslOf,definesOf} from '../public/webgpu-patch.js'
+import {squares} from '../public/own/points.js'
+import {wholeText,wgslOf,definesOf} from '../public/own/patches.js'
 
 const cloud=(o={},n=5)=>{
   const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage));g.setAttribute('color',new T.BufferAttribute(new Float32Array(n*3),3))
@@ -28,7 +28,7 @@ test('all the clouds of a kind have one text, and it is WGSL with and without a 
   for(const o of [{},{map},{vertexColors:false},{map,fog:false},{map}]){
     const m=square(cloud(o)),d=definesOf(m.material,m,{fog:{}}),w=wgslOf(wholeText(m.material),d,[],'linear')
     assert.equal(!!w.fragment.uniforms.picture,'map' in o);assert.equal('tint' in w.vertex.attributes,o.vertexColors!==false);assert.equal(/fogFactor/.test(w.fragment.parts[0]),o.fog!==false)
-    // Values of each cloud's own under one program (webgpu-patch.js wholeOf).
+    // Values of each cloud's own under one program .
     assert.notEqual(Object.getPrototypeOf(m.material.uniforms),Object.prototype)
     texts.add(w.fragment.code+w.fragment.parts)
   }

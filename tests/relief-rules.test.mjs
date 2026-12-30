@@ -49,7 +49,7 @@ test('the grain is fine, level on the whole and tiles',()=>{
 })
 test('the wall with its relief is WGSL too, and the relief goes on last',async()=>{
   const [{T},{glowing},{grimy},{wetted},{varied},{worn},{relieved,reliefOn},{patchText,wgslOf,definesOf},{facadeRows},{roomRows}]=await Promise.all(
-    ['art','lit-windows','grime','wet','material-variety','wear','relief','webgpu-patch','night-rules','room-rules'].map(f=>import(`../public/${f}.js`)))
+    ['art','lit-windows','grime','wet','material-variety','wear','relief','own/patches','night-rules','room-rules'].map(f=>import(`../public/${f}.js`)))
   const m=relieved(worn(varied(wetted(grimy(glowing(new T.MeshStandardMaterial({map:new T.Texture(),vertexColors:true,side:T.DoubleSide}),new T.Texture(),facadeRows(STRIPS),roomRows(STRIPS))),'building'),'building'),'wall',STRIPS),FACADE,STRIPS)
   assert.match(m.customProgramCacheKey(),/^b1229b1234wall/)
   const g=new T.PlaneGeometry();g.setAttribute('color',new T.BufferAttribute(new Float32Array(12),3))

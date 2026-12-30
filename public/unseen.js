@@ -104,7 +104,7 @@ function swapOf(u){
   return s
 }
 // B1982: under WebGPU the cars, walkers and animals that come nearer than where they get their own shape are made ready on the card a part
-// a picture (webgpu-ahead.js): their own shape, its fade and its shadow. A few of them are looked at in each picture.
+// a picture (own/ahead.js): their own shape, its fade and its shadow. A few of them are looked at in each picture.
 const LOOKS=8,EARLIER=45,WAITING=60 // how many; m before that place; parts waiting, at most
 const met=new WeakMap() // a part: the paint it was last made ready with
 function* actors(){
@@ -353,7 +353,7 @@ export function* warming(...groups){
   return waitFor(materials)
 }
 // B1982: under WebGPU a tile's things have their buffers, bind groups and programs made in the pictures before it is shown, the nearest
-// and those ahead first (webgpu-ahead.js). Not those that the mist hides for now, or that are drawn in another way: they come when they are near.
+// and those ahead first (own/ahead.js). Not those that the mist hides for now, or that are drawn in another way: they come when they are near.
 const reach=new T.Sphere()
 function* readying(groups){
   const early=renderer.bundles?.ahead,{x,z}=camera.position,list=[],deep=scene.fog?.far??Infinity

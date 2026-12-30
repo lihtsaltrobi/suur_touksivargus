@@ -126,7 +126,7 @@ test('B2297: an array that has grown gets another buffer, and what goes is destr
   const e=d.createCommandEncoder();e.uses.add(was)
   a.array=new Float32Array([1,2,3,4,5,6]);a.needsUpdate=true;const b=s.buffer(a)
   assert.notEqual(b,was);assert.ok(s.info.epoch>epoch);assert.equal(s.info.bytes,24)
-  assert.ok(!was.dead);d.queue.submit([e]);s.end();assert.ok(!was.dead,'the commands may still wait their turn (webgpu-queue.js)');s.end();assert.ok(was.dead)
+  assert.ok(!was.dead);d.queue.submit([e]);s.end();assert.ok(!was.dead,'the commands may still wait their turn');s.end();assert.ok(was.dead)
   // The game drops its own copy once the card has it (middle.js).
   a.array=new Float32Array(0);assert.equal(s.buffer(a),b);assert.ok(s.has(a))
 })

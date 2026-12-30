@@ -318,4 +318,4 @@ export function draw(t){
   now.at(t);renderer.next?.();renderer.render(scene,lens);renderer.flush?.() // (it is copied from at once)
   stats.calls=renderer.info.render.calls;stats.triangles=renderer.info.render.triangles;stats.drawn++
 }
-export const facts=()=>({...stats,loaded:!!now,memory:renderer&&{...renderer.info.memory},programs:renderer?.info.programs.length||0,own:!!renderer?.isOwnRenderer,views:views.size})
+export const facts=()=>({...stats,loaded:!!now,memory:renderer&&{...renderer.info.memory},programs:renderer?.info.programs.length||0,own:!!renderer?.isWebGPURenderer,views:views.size})

@@ -1,4 +1,4 @@
-// B1674: what the city mirrors, under WebGPU. Pure, for skylight.js, webgpu-patch.js and the tests.
+// B1674: what the city mirrors, under WebGPU. Pure, for skylight.js, own/patches.js and the tests.
 //
 // WebGL gets its map of the sky from three.js's PMREMGenerator: the sky drawn on a cube, then blurred step by step, some
 // twenty passes. Here the sky is a formula anyway (skylight-rules.js envShader, room-mirror-rules.js roomShader), so one pass
@@ -62,7 +62,7 @@ void main() {
 }
 export const bakeVertex='varying vec2 vAt;\nvoid main() {\n\tvAt = uv;\n\tgl_Position = vec4( position.xy, 0.0, 1.0 );\n}'
 
-// The sky's part of the text that webgpu-patch.js sets after the lights (near-light-rules.js nearGlsl): three.js's own chunk as
+// The sky's part of the text that own/patches.js sets after the lights (near-light-rules.js nearGlsl): three.js's own chunk as
 // skylight-rules.js and near-light-rules.js left it for WebGL (chunks: T.ShaderChunk), with plain names for its struct.
 // skyLit: the fill from the sky (nine harmonics) on this surface; radiance: what it mirrors.
 const HEAD=`uniform vec3 skyFill[9];

@@ -1,11 +1,16 @@
 # WebGPU migration (B1673 and the rows after it)
 
+**Since 31 December 2026 (B2307) WebGPU means the game's own renderer: `docs/own-renderer.md`.** three.js's WebGPURenderer and the files that
+mended it (`webgpu-*.js`) are gone. Of this document the choice and the way back (B2007), the pattern of the patches, their tables and the
+page's rules still hold; where a `webgpu-*.js` is named, the text is history: how it was done with three.js, and what was measured then. What
+was kept of those files is in `public/own/`.
+
 **WebGPU is the default on computers (B1677, 26 December 2026).** `WEBGPU_DEFAULT_READY` in `public/renderer-rules.js` is true:
-the default mode `auto` draws with three.js `WebGPURenderer` in Chrome, Edge and other Chromium browsers on a computer
-(`startsWebGPU(agent)`), if the browser has WebGPU (`navigator.gpu`, an adapter, `init()` succeeds on the WebGPU backend), and with
-`WebGLRenderer` everywhere else; there the 600 kB WebGPU module is not even downloaded. Phones and tablets, Firefox and Safari have it as
+the default mode `auto` draws with our own renderer in Chrome, Edge and other Chromium browsers on a computer
+(`startsWebGPU(agent)`), if the browser has WebGPU (`navigator.gpu`, an adapter, `own/start.js` starts on it), and with
+`WebGLRenderer` everywhere else; there `public/own/` is not even downloaded. Phones and tablets, Firefox and Safari have it as
 a choice in the settings: the speed there has not been measured and their drivers have not been tried. An Xbox never starts it.
-`/pace` tells the two apart (`gpu`: 3 our own renderer on WebGL2, 2 on WebGPU, 1 three.js's WebGPU, 0 WebGL). To bring WebGL back to everybody who has not chosen: set it to false.
+`/pace` tells the two apart (`gpu`: 3 our own renderer on WebGL2, 2 on WebGPU, 0 three.js's WebGL). To bring WebGL back to everybody who has not chosen: set it to false.
 
 Measured on rob's computer (Radeon 780M, 1920×1080, full graphics, four pairs in balanced order): driving 40.2 pictures a second on
 Narva maantee against WebGL's 39.4, and 50.5 against 50.1 at the panel blocks; standing 58.4 against 51.3, and 70.5 against 65.3. From
@@ -44,8 +49,8 @@ an earlier failure win over it. A new platform needs a line in `platformOf` and 
 | What happens | What the game does | Kept choice |
 | --- | --- | --- |
 | no `navigator.gpu`, no adapter, no answer to the adapter in 20 s | WebGL on the same load, a notice | back to `auto` |
-| the module does not load (network) | WebGL on the same load, a notice | stays |
-| `init()` fails or does not answer in 20 s, or three.js falls back to its WebGL2 | WebGL on the same load, a notice | `webgl` |
+| `own/` does not load (network) | WebGL on the same load, a notice | stays |
+| our renderer does not start in 20 s | WebGL on the same load, a notice | `webgl` |
 | the browser crashed or hung during the start | WebGL on the next visit, a notice | `webgl` |
 | `device.lost` in play, for any reason | saves the spot, loads the page again once with WebGL, a notice | `webgl` |
 
