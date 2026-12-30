@@ -31,7 +31,7 @@ export let me=null // what the server says of this driver's work
 export let t=null // the trailer behind one's own lorry: {x, z, a}
 export const view={cam:0,on:null} // the camera (haul-view.js): which picture; on(cam) shows it
 let last=null // how the last haul ended
-let o=H.upright(),want=0,old=null,vWas=0,ax=0,surge=[0,0],rolled=0,inIt=0
+let o=H.upright(),want=0,old=null,ax=0,surge=[0,0],rolled=0,inIt=0
 let harmed={bump:0,lean:0,brake:0},harmAt=0,touch=null // touch: how fast the trailer met the dock
 let asked=0,stuckAt=-9,creakAt=-9,fallAt=-9,pipAt=0,crane=null
 let taps=0,tapAt=0,lampsAt=null,radioAt=0,radioN=0,rubbed=false,hinted=false,shown=false
@@ -154,7 +154,7 @@ function after(dt){
   const j=job();if(!j||!old||!(dt>0))return
   if(j.step==='hook')return hooking(j)
   if(!j.on||!t||!roadStep())return
-  const v=old.speed,n=H.roll(t,p),q=place(),lost=Math.abs(vWas)-Math.abs(p.speed);vWas=p.speed
+  const v=old.speed,n=H.roll(t,p),q=place(),lost=Math.abs(v)-Math.abs(p.speed)
   // Against the dock: the rubber bumpers are met before the wall.
   if(p.speed<=0&&H.inYard(q,p.x,p.z,8)){
     const d=H.docking(q,j.bay,n)
@@ -178,7 +178,7 @@ function after(dt){
   if(loads[j.load].slosh&&Math.abs(p.speed)>1.2){const g=ax/9.81;surge[1]+=dt*(-6*(surge[0]-g)-.8*surge[1]);surge[0]+=dt*surge[1];p.speed+=clamp((g-surge[0])*2.2,-1,1)*dt} // the milk runs to and fro and pushes the lorry
   const ache=o.ache;H.sway(o,j.load,p.speed,wrap(p.a-old.a)/dt,dt);harm('lean',o.ache-ache)
   if(o.lift>.25&&G.elapsed-creakAt>2.4){creakAt=G.elapsed;sound.rustle(.5);sound.clang(6);toast('Haagis tõuseb · aeglasemalt!')}
-  if(o.fell){fallAt=G.elapsed;p.speed=0;delete p.move;sound.boom(8);sound.clang(0);j.step='over';j.lie=o.fell;look(0);send({over:o.fell});toast('Läks külili · kutsu kraana')}
+  if(o.fell){fallAt=G.elapsed;p.speed=0;delete p.move;sound.boom(8);sound.clang(0);j.step='over';j.lie=o.fell;look(0);harmed={bump:0,lean:0,brake:0};send({over:o.fell});toast('Läks külili · kutsu kraana')}
   tellHarm(j)
 }
 const state=()=>{const j=job();return j?Math.max(0,Math.round(j.state-harmed.bump-harmed.lean-harmed.brake)):0}
@@ -209,7 +209,7 @@ onFrame(221.8,()=>{
   settled();const j=job()
   if(j?.step==='hook'&&!shown&&me.n<3){shown=true;setTimeout(()=>atWheel()&&toast('Tagakaamera: vajuta G'),1200)}
   if(j?.on&&t){p.rig=[clamp(H.bendOf(t,p),-H.FOLD,H.FOLD),clamp(H.leanOf(o),-.8,.8),j.step==='over'?j.lie||1:0];p.burden=H.massOf(j.load)}else{delete p.rig;delete p.burden}
-  if(j&&(j.on?roadStep():j.step==='hook'))G.tool=['Tagakaamera','Peegel','Tavavaade'][view.cam]
+  if(j&&(j.on?roadStep():j.step==='hook'))G.tool=['Kaamera','Peegel','Vaade'][view.cam]
   else if(view.cam)look(0)
   if(j?.on&&p.speed<-.15&&G.elapsed-pipAt>.62){pipAt=G.elapsed;pip()}
   if(roadStep()&&p.speed>6)chat(j)
@@ -274,16 +274,16 @@ let line='',lineAt=0
 export function status(){
   const now=performance.now();if(now<lineAt)return line;lineAt=now+180
   const j=job(),driving=atWheel();if(!j)return line=driving?'Uus vedu: telefonist või laualt':''
-  if(j.step==='hook')return line=driving?H.hookHint(H.coupling(p,j.tr,p.speed)):distance(me.lorry||place())>150?'Haagis ootab '+byId[j.from].at+' · Veod viib kohale':'Istu rekkasse ja tagurda haagise alla'
-  if(j.step==='hoses')return line=driving?'Tule välja · ühenda voolikud kabiini taga':'Ühenda voolikud kabiini taga · '+taps+'/3'
-  if(j.step==='legs')return line='Keri haagise tugijalad üles · '+taps+'/4'
-  if(j.step==='lamps')return line='Mine haagise taha ja vaata tuled üle'
+  if(j.step==='hook')return line=driving?H.hookHint(H.coupling(p,j.tr,p.speed)):distance(me.lorry||place())>150?'Haagis ootab '+byId[j.from].at:'Istu rekkasse, tagurda haagise alla'
+  if(j.step==='hoses')return line=driving?'Tule välja · ühenda voolikud':'Voolikud kabiini taga · '+taps+'/3'
+  if(j.step==='legs')return line='Keri tugijalad üles · '+taps+'/4'
+  if(j.step==='lamps')return line='Vaata haagise taga tuled üle'
   if(j.step==='over')return line='Rekka on külili · kutsu kraana'
   if(!driving)return line='Paus · koorem ootab rekka taga'
   const q=place(),d=distance(q)
   if(H.inYard(q,p.x,p.z,3)&&t){const h=H.dockHint(H.docking(q,j.bay,t));return line='Sild '+(j.bay+1)+' · '+(h==='Kohal'?'kohal, peatu':small(h))}
   if(d<260)return line='Keera hoovi · sinu sild on '+(j.bay+1)
-  const n=next();return line=loads[j.load].name+' '+q.town+' · '+(n.sea?n.name+' '+km(distance(n)):km(d))+' · koorem '+state()+'%'
+  const n=next();return line=(n.sea?'':q.town+' ')+(n.sea?n.name+' '+km(distance(n)):km(d))+' · koorem '+state()+'%'
 }
 onFrame(302.92,()=>{
   const j=job();if(!j&&!atWheel()){bayMark(null);return seldom}
@@ -296,7 +296,7 @@ onFrame(302.92,()=>{
 let since={k:'',from:0}
 export function canSkip(){
   const j=job();if(!j||j.step!=='road'||!atWheel()||G.sailing)return false
-  const k=j.load+j.to+j.crossed+j.skipped;if(since.k!==k)since={k,from:rolled-j.since}
+  const k=j.load+j.to+j.crossed+j.skipped;if(since.k!==k)since={k,from:rolled-j.since};since.from=Math.min(since.from,rolled-j.since)
   const s=spotOf(j.from,j.to,!!j.ferry&&onIsland(p)===!!place().island);return !!s&&distance(s)>700&&H.maySkip({rolledSince:rolled-since.from-25,left:distance(s)+2000})
 }
 offer('KeyK',()=>canSkip()&&'Kiirkeri linna lähedale')

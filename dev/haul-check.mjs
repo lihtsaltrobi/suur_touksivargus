@@ -11,7 +11,7 @@ import {launch,open} from './shots.mjs'
 import {plug,hand as padHand} from './pad-hand.mjs'
 import * as H from '../public/haul-rules.js'
 import {places,byId} from '../public/haul-places.js'
-import {along,back,turnIn} from './haul-pilot.mjs'
+import {along,back,turnIn,dense} from './haul-pilot.mjs'
 const {values:o}=parseArgs({options:{port:{type:'string',default:'8633'},only:{type:'string',default:'keys,phone,pad,over,hop,two,walls'},shots:{type:'string'},drive:{type:'string',default:'1200'}}})
 if(o.shots)mkdirSync(o.shots,{recursive:true})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),bad=[],ok=(part,what,yes,more='')=>{console.log((yes?'  ok   ':'  VIGA ')+part+': '+what+(yes?'':' '+(typeof more==='string'?more:JSON.stringify(more))).slice(0,400));if(!yes)bad.push(part+': '+what)}
@@ -38,7 +38,9 @@ async function join(name,size=[1080,640],init){
   page.prompt=()=>page.evaluate(()=>document.querySelector('#prompt')?.textContent||'');page.shot=async n=>{if(o.shots)await page.screenshot({path:o.shots+'/'+n+'.png'})}
   page.test=t=>page.evaluate(t=>g.net.send({vedu:{test:t}}),t)
   // Where lorry and trailer are, and what the page says.
-  page.see=()=>page.evaluate(()=>{const h=test.haul,j=h.me?.job;return {p:{x:g.p.x,z:g.p.z,a:g.p.a,speed:g.p.speed||0,ride:g.p.ride||''},t:h.trailer&&{...h.trailer},tr:j?.tr,step:j?.step||'',bay:j?.bay,to:j?.to,from:j?.from,state:j?.state,line:h.status()}})
+  page.see=()=>page.evaluate(()=>{const h=test.haul,j=h.me?.job;// How far ahead the next one on the road is.
+    let ahead=99;const q=g.p,s=Math.sin(q.a),c=Math.cos(q.a);if(q.ride)for(const t of g.town.tiles.values())for(const v of t.cars){const o=v.actor.position,dx=o.x-q.x,dz=o.z-q.z,f=-dx*s-dz*c,r=dx*c-dz*s;if(!v.stolen&&f>0&&f<60&&Math.abs(r)<2+f*.03&&Math.abs(o.y-q.y)<3)ahead=Math.min(ahead,f-(v.type==='Rig'||v.type==='Timber'||v.type==='Truck'?14:6))}
+    return {ahead,p:{x:g.p.x,z:g.p.z,a:g.p.a,speed:g.p.speed||0,ride:g.p.ride||''},t:h.trailer&&{...h.trailer},tr:j?.tr,step:j?.step||'',bay:j?.bay,to:j?.to,from:j?.from,state:j?.state,line:h.status()}})
   // A lorry put down elsewhere on the road, as the skip does it, with the server told.
   page.put=async h=>{await page.test({hop:h});await sleep(300);await page.evaluate(h=>test.haul.land(h),h);await sleep(500);await page.stands();await sleep(2500)}
   return page
@@ -53,7 +55,7 @@ const keysHand=page=>{
 const thumbs=async page=>{
   const cdp=await page.context().newCDPSession(page),pts=new Map(),size=page.viewportSize(),hub={x:110,y:size.height-95}
   const send=type=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[...pts].map(([id,q])=>({id,x:q.x,y:q.y}))})
-  const put=async(id,q)=>{const was=pts.get(id);if(q){pts.set(id,q);if(!was)await send('touchStart');else if(was.x!==q.x||was.y!==q.y)await send('touchMove')}else if(was){pts.delete(id);await send('touchEnd')}}
+  const put=async(id,q)=>{const was=pts.get(id);if(q){pts.set(id,q);if(!was)await send('touchStart');else if(was.x!==q.x||was.y!==q.y)await send('touchMove')}else if(was){pts.delete(id);await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});const at=pts.get(1);if(pts.size){if(at)pts.set(1,hub);await send('touchStart');if(at){pts.set(1,at);await send('touchMove')}}}} // one finger up: all, and the others down again, the wheel's where it began
   const mid=async t=>{const b=await page.locator('#pad button',{hasText:t}).first().boundingBox();return b&&{x:b.x+b.width/2,y:b.y+b.height/2}};let gas,brake
   return {async drive(g,wheel){gas??=await mid('Gaas');brake??=await mid('Pidur');if(!pts.has(1))await put(1,hub);await put(1,{x:Math.round(hub.x-wheel*52),y:hub.y});await put(2,g>0?gas:null);await put(3,g<0?brake:null)},
     async rest(){for(const k of [3,2,1])await put(k,null);gas=brake=undefined},async use(){await page.locator('#pad .act').first().tap()},async view(){await page.locator('#pad button',{hasText:/kaamera|Peegel|vaade/i}).first().tap()},
@@ -74,8 +76,8 @@ async function follow(page,h,line,how={},ms=60000,upto=()=>false){
   const s={};let still=0
   for(const t=Date.now();Date.now()-t<ms;){
     const v=await page.see();if(upto(v)){await h.rest();return ''}
-    const c=along(line,v.p,s,how);if(c.left<1.1&&v.p.speed<1.8){await h.drive(-1,0);await sleep(250);await h.rest();return ''}
-    still=Math.abs(v.p.speed)<.25?still+1:0;if(still>170){await h.rest();return 'stands at '+v.p.x.toFixed(1)+','+v.p.z.toFixed(1)+' '+c.left.toFixed(0)+' m left, '+v.line}
+    const c=along(line,v.p,s,{...how,top:Math.min(how.top||8,Math.sqrt(3*Math.max(0,v.ahead-3)))});if(c.left<1.1&&v.p.speed<1.8){await h.drive(-1,0);await sleep(250);await h.rest();return ''}
+    still=Math.abs(v.p.speed)<.25?still+1:0;if(still>(v.ahead<12?900:170)){await h.rest();return 'stands at '+v.p.x.toFixed(1)+','+v.p.z.toFixed(1)+' '+c.left.toFixed(0)+' m left, '+v.line}
     if(v.step==='over'){await h.rest();return 'went over'}
     await h.drive(c.gas,c.wheel);await sleep(30)
   }
@@ -126,7 +128,7 @@ async function start(page,h,say,take=true){
   await toCab(page,h,say)
 }
 async function toCab(page,h,say){
-  const l=await page.evaluate(()=>({...test.haul.me.lorry}));await page.evaluate(([x,z,a])=>g.w.warp(x,z,a),[l.x-Math.cos(l.a)*2.2,l.z+Math.sin(l.a)*2.2,l.a]);await sleep(1500);await page.until(`/rekka/i.test(g.G.action?.label||'')`,15000);await sleep(1200)
+  const l=await page.evaluate(()=>({...test.haul.me.lorry}));await page.evaluate(([x,z,a])=>g.w.warp(x,z,a),[l.x-Math.cos(l.a)*2.2,l.z+Math.sin(l.a)*2.2,l.a]);await sleep(3500);await page.until(`g.G.grounded&&/rekka/i.test(g.G.action?.label||'')`,15000);await sleep(300)
   say('E at the lorry',/rekka/i.test(await page.prompt()),await page.prompt());await h.use();say('at the wheel',await page.until(`test.haul.atWheel()`),await page.see())
 }
 const parts={
@@ -141,7 +143,7 @@ const parts={
     const j=await page.evaluate(()=>test.haul.me.job);let stop=await follow(page,h,outOf(q,j.out),{top:4,ahead:6},60000);say('out of the yard',!stop,stop)
     // The open road, over the game's own streets, in the right-hand lane.
     const {legs,LANE}=await import('../tools/haul-ways.mjs'),{offset}=await import('../public/taxi.js'),way=(await legs(q,byId[j.to]))[0].points
-    const line=offset(way,LANE),far=+o.drive;const s0=await page.see();stop=await follow(page,h,line,{top:13,ahead:7},300000,v=>v.p&&Math.hypot(v.p.x-s0.p.x,v.p.z-s0.p.z)>far);say('drove on the road',!stop,stop);await page.shot('08-maanteel');console.log('  ',(await page.see()).line)
+    const line=dense(offset(way,LANE)),far=+o.drive;const s0=await page.see();stop=await follow(page,h,line,{top:13,ahead:7},300000,v=>v.p&&Math.hypot(v.p.x-s0.p.x,v.p.z-s0.p.z)>far);say('drove on the road',!stop,stop);await page.shot('08-maanteel');console.log('  ',(await page.see()).line)
     // A break: the page closed and opened again.
     await h.rest();await sleep(3000);const b=await page.see();await again(page);await page.stands();await sleep(3500)
     const a=await page.see();say('after a reload the trailer is where it was',a.step==='road'&&a.tr&&Math.hypot(a.tr.x-(b.t?.x??0),a.tr.z-(b.t?.z??0))<2.5,[b.t,a.tr,a.step]);await toCab(page,h,say);await page.shot('09-parast-pausi')
@@ -153,7 +155,7 @@ const parts={
   },
   async phone(){
     const page=await join('Telefon',[844,390]),h=await thumbs(page),say=(w,y,m)=>ok('phone',w,y,m),q=places[0]
-    const at=H.toWorld(q,-12,24);await page.go(at.x,at.z,H.headIn(q));await page.until(`test.haulYards.built('muuga')`,60000);await page.test({n:3});await page.evaluate(()=>test.haul.open());await sleep(900);await page.shot('20-telefon-valik')
+    const at=H.toWorld(q,-12,24);await page.go(at.x,at.z,H.headIn(q));await page.until(`test.haulYards.built('muuga')`,60000);await page.test({n:3});await sleep(500);await page.evaluate(()=>test.haul.open());await sleep(900);await page.shot('20-telefon-valik')
     const small=await page.evaluate(()=>[...document.querySelectorAll('#phone button')].filter(e=>e.getClientRects().length&&/vedu|rekka/i.test(e.innerText)).map(e=>[e.innerText,e.getBoundingClientRect()]).filter(([,r])=>r.height<40||r.right>innerWidth+1||r.left<0).map(([t])=>t));say('the buttons fit a thumb',!small.length,small)
     await page.locator('button',{hasText:'Võta vedu'}).first().tap();say('taken with a finger',await page.until(`test.haul.me?.job?.step==='hook'`),await page.evaluate(()=>test.haul.me));await page.evaluate(()=>g.phoneApp.open&&g.phoneApp.toggle());await sleep(400)
     await toCab(page,h,say);const n=await hook(page,h);await page.shot('21-telefon-haagis');say('coupled with thumbs',n>=0,await page.see());await byHand(page,h,say);await gate(page);await dock(page,h,say,{shots:['22-telefon-kaamera','23-telefon-sild']});return page
@@ -194,7 +196,7 @@ const parts={
 // The lorry before the gate of where it is to go, trailer straight behind.
 async function gate(page){const v=await page.see(),q=byId[v.to],w=H.toWorld(q,turnIn(v.bay)[0][0],-3);await page.put({x:w.x,z:w.z,a:H.headIn(q),b:H.headIn(q)});await page.until(`test.haulYards.built('${q.id}')`,60000);await sleep(1000)}
 if(process.env.HAUL_REPL){ // REPL
-  const fs=await import('node:fs'),dir=process.env.HAUL_REPL,A=Object.getPrototypeOf(async function(){}).constructor,cx={again,H,places,byId,along,back,turnIn,join,keysHand,thumbs,stickHand,plug,walk,follow,hook,byHand,dock,outOf,start,toCab,gate,parts,sleep,browser,ready,legs:null}
+  const fs=await import('node:fs'),dir=process.env.HAUL_REPL,A=Object.getPrototypeOf(async function(){}).constructor,cx={again,dense,H,places,byId,along,back,turnIn,join,keysHand,thumbs,stickHand,plug,walk,follow,hook,byHand,dock,outOf,start,toCab,gate,parts,sleep,browser,ready,legs:null}
   for(let k=1;;){const f=dir+'/c'+k+'.js';if(!fs.existsSync(f)){await sleep(300);continue}await sleep(100);const src=fs.readFileSync(f,'utf8');if(src.trim()==='quit')break
     const log=[],say=(w,y,m)=>log.push((y?'ok ':'VIGA ')+w+(y?'':' '+JSON.stringify(m)?.slice(0,500)));let r;try{r=await new A('cx','say',...Object.keys(cx),src)(cx,say,...Object.values(cx))}catch(e){r='THROW '+e.message.slice(0,600)}
     fs.writeFileSync(dir+'/r'+k+'.txt',log.join('\n')+'\n'+(typeof r==='string'?r:JSON.stringify(r)));k++}

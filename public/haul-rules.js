@@ -95,17 +95,17 @@ export const farWords=m=>m>=1.5?(Math.round(m*10)/10).toFixed(1).replace('.',','
 // One short hint at a time while backing.
 export function dockHint(d){
   if(docked(d)&&d.gap<=clean.gap)return 'Kohal'
-  if(Math.abs(d.turn)>.5&&d.gap<26)return 'Sõida ette ja võta haagis sirgeks'
-  if(d.gap>16)return 'Tagurda laadimissilla ette'
+  if(Math.abs(d.turn)>.5&&d.gap<26)return 'Sõida ette, võta sirgeks'
+  if(d.gap>16)return 'Tagurda silla ette'
   if(Math.abs(d.side)>.3)return 'Sild on '+farWords(d.side)+' '+(d.side<0?'vasakul':'paremal') // as the driver sits: facing out of the yard its two sides change places
   if(d.gap>good.gap)return 'Otse tagasi · '+farWords(d.gap)
-  if(Math.abs(d.turn)>good.turn)return 'Viltu. Võta ette ja proovi uuesti'
+  if(Math.abs(d.turn)>good.turn)return 'Viltu · võta ette, siis uuesti'
   return 'Kohal'
 }
 export function hookHint(m){
-  if(m.back>14||m.back<-2)return 'Sõida haagise ette, tagaosaga selle poole'
-  if(m.how==='hit'||m.how==='past')return 'Läks mööda. Sõida ette ja proovi uuesti'
-  if(Math.abs(m.turn)>.3)return 'Pööra end haagisega ühele joonele'
+  if(m.back>14||m.back<-2)return 'Sõida haagise ette, taga ees'
+  if(m.how==='hit'||m.how==='past')return 'Läks mööda · võta ette, uuesti'
+  if(Math.abs(m.turn)>.3)return 'Pööra haagisega ühele joonele'
   if(Math.abs(m.side)>.3)return 'Haagis on '+farWords(m.side)+' '+(m.side>0?'paremal':'vasakul')
   return 'Tagurda otse · '+farWords(Math.max(0,m.back))
 }

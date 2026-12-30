@@ -1,6 +1,6 @@
 // B2113: the ways between the yards of the long-haul drivers (public/haul-places.js), over the game's own streets.
 //   node tools/haul-places.mjs                       finds the ways and writes public/haul-roads.js
-//   node tools/haul-places.mjs --check --url http://127.0.0.1:PORT [--only a-b] [--part i/n]
+//   node tools/haul-places.mjs --check --url http://127.0.0.1:PORT [--only a-b,c-d] [--part i/n]
 // --check drives a lorry with its trailer (haul-rules.js roll) along every one of them, round each bend and roundabout, and asks the
 // built tiles (tools/tile-world.mjs) whether anything solid is where it goes and how high the bridges over it are.
 import {writeFileSync} from 'node:fs'
@@ -64,7 +64,7 @@ function meets({t,grid,roads},[x,z,a,u,v,b]){
 }
 const cells=new Map(),seen=new Set(),lines_=new Map();let km=0,n=0
 for(const [a,b] of pairs){
-  if(only&&a.id+'-'+b.id!==only)continue
+  if(only&&!only.split(',').includes(a.id+'-'+b.id))continue
   let i=0
   for(const l of await legs(a,b)){
     const poses=drive(l.points),leg=a.id+'-'+b.id+(i++?'*':'');km+=l.length/1000;n++;let used=false

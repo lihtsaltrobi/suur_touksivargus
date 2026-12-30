@@ -5,7 +5,8 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lock=Math.tan(40*Math.PI/180)/3.8
 // Forwards along a line of [x, z], no faster than top. s: {i}: how far along it is. Gives {gas, wheel, left: metres to its end}.
 export function along(line,p,s,{top=8,ahead=6.5}={}){
   s.i??=0;const far=i=>Math.hypot(line[i][0]-p.x,line[i][1]-p.z)
-  while(s.i<line.length-1&&far(s.i+1)<=far(s.i)+.01)s.i++
+  // The nearest point within the next metres, never back.
+  let best=far(s.i),at=s.i;for(let i=s.i+1,l=0;i<line.length&&l<14;i++){l+=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);const d=far(i);if(d<=best){best=d;at=i}}s.i=at
   let j=s.i,l=0;const reach=ahead+Math.max(0,p.speed||0)*.55;while(j<line.length-1&&l<reach){l+=Math.hypot(line[j+1][0]-line[j][0],line[j+1][1]-line[j][1]);j++}
   let left=0;for(let i=s.i;i<line.length-1;i++)left+=Math.hypot(line[i+1][0]-line[i][0],line[i+1][1]-line[i][1])
   const dx=line[j][0]-p.x,dz=line[j][1]-p.z,side=-(dx*Math.cos(p.a)-dz*Math.sin(p.a)),d2=dx*dx+dz*dz,c=2*side/(d2||1)
@@ -14,6 +15,8 @@ export function along(line,p,s,{top=8,ahead=6.5}={}){
   const v=Math.min(top,Math.sqrt(1.6/Math.max(.004,bend)),Math.max(1.2,Math.sqrt(2*1.3*left)))
   return {gas:(p.speed||0)<v-.3?1:(p.speed||0)>v+.8?-1:0,wheel:clamp(c/lock,-1,1),left}
 }
+// The same line with a point every two metres.
+export function dense(line,step=2){const l=[line[0]];for(let i=1;i<line.length;i++){const [a,b]=line[i-1],[c,d]=line[i],n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/step));for(let k=1;k<=n;k++)l.push([a+(c-a)*k/n,b+(d-b)*k/n])}return l}
 // Backwards onto a bay: how far the trailer shall be bent so that its axles come onto the bay's line. side: metres its axles stand to the
 // yard's right (u) of the line, turn: its heading against the bay's.
 export function bendFor(side,turn,most=.5){return clamp(-1.9*(turn-clamp(side*.16,-.5,.5)),-most,most)}

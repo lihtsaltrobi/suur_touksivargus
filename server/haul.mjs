@@ -77,7 +77,7 @@ export function haulKeeper(path=':memory:',{test=false}={}){
     // What a knock, a bend or the brakes did to the load, told by the page; never more than a wild ride can do in the time since.
     harm(p,o,now){
       const d=all.get(p.uid),j=d?.job;if(!j||!Number.isFinite(o.n)||o.n<=0||!['road','over'].includes(j.step))return null
-      const most=8+(now-(j.harmAt||0))/1000*9;j.harmAt=now;j.harm=Math.min(100,j.harm+Math.min(o.n,most,45));dirty.add(d)
+      const most=8+(now-(j.harmAt||0))/1000*9;j.harmAt=now;j.harm=Math.min(100,j.harm+Math.min(o.n,most,45));if(j.step==='over')j.harm=Math.min(100-H.SPOILT-2,j.harm);dirty.add(d)
       return state(j)<H.SPOILT?end(d,'spoilt'):{did:'harm',k:typeof o.k==='string'?o.k.slice(0,8):''}
     },
     over(p,side,now){

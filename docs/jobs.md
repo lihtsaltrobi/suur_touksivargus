@@ -102,3 +102,15 @@ The first part of the waste career: driver and loader in the firm of Ülo Kolk, 
 **The odd finds** (a locked briefcase, too heavy a bag, a book of names) have no story yet. What the player did with each, `jata`, `press` or `boss`, is kept for good in `waste_finds`; `wasteKeeper.finds(uid)` reads it. That is the seed of part 3.
 
 `node dev/waste-check.mjs` plays a round in a browser: alone, two together, by touch and with a controller.
+
+## The long-haul driver (B2113)
+
+A firm of made-up name, *Otse ja Edasi*, with a dispatcher, Malle, at Muuga. Pure rules: `public/haul-rules.js` (loads, how a trailer follows and folds, coupling, the yard, docking, leaning, pay, offers); places: `public/haul-places.js`; ways between them: `public/haul-roads.js`, written by `tools/haul-places.mjs`. The page: `haul.js` (play), `haul-view.js` (cameras), `haul-yard.js` and `haul-art.js` (looks), `haul-app.js` (the app *Veod*), `haul-lines.js` (words), `haul-sound.js`. The server: `server/haul.mjs`, `server/msg/haul.mjs`.
+
+* **A haul** goes `hook → hoses → legs → lamps → road → dock`; `over` when it lies on its side, until the crane. The server keeps the step, the load's state, the metres and the clock in the graffiti database (`haul_driver`), so a closed page finds lorry and trailer where they stood. The clock runs only at the wheel or beside the trailer.
+* **The trailer** follows its pin (`roll`): kinematic, folds at 1.22 rad. Backwards `helm` turns the steering wheel into "which way shall the tail go", which is what makes it learnable; the driver's aids (settings) say how much. The page moves it and tells the others the bend, the lean and the side in `p.rig`; `G.tug` is how `rides.js` and `ferry.js` meet it.
+* **Weight.** `p.burden` (kg behind the lorry) makes `motion.js` take `loaded(kg)`: slower away, longer to stop. `sway` leans the trailer out of a bend and turns it over past the load's `tip`; milk swings and pushes, cattle and glass mind bends, brakes or knocks.
+* **Pay** is the server's (`payFor`): by hand, by the way, by the metres driven, times the load's rate, its state and the time; a clean docking adds a little. The skip (K) passes over the open road but not its pay for metres driven. A leap ends the haul without pay. Caps: `haul` in `earn-rules.js`.
+* **A new place:** an entry in `places` (a point at the edge of a street, `out` towards the street, 38 × 62 m free behind it). `node tools/haul-yards.mjs` looks for room, `node tools/haul-places.mjs` makes the ways again and `--check --url URL` drives a lorry with a trailer along all of them through the built tiles (some hours; `--part i/n` and `--only a-b`). Where it gets stuck, add the street to `tight` in `tools/haul-ways.mjs`.
+* **A new load:** `loads` in `haul-rules.js`, a body in `haul-art.js`, words in `haul-lines.js`.
+* **Tests.** `tests/haul.test.mjs`, `tests/haul-server.test.mjs`; `node dev/haul-check.mjs --only keys,phone,pad,over,hop,two` plays it with real input (`dev/haul-pilot.mjs` steers). A `DEBUG=1` server takes `{vedu: {test: {step, on, since, harm, n, hop}}}`.
