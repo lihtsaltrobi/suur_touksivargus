@@ -44,7 +44,7 @@ const lies=(t,ring)=>ring.some(([x,z])=>Math.abs(x-t.x)<152&&Math.abs(z-t.z)<152
 floors.push(function*(t){
   if(!Z.near(t))return
   const s=new Sheet(),ground=(x,z)=>t.height(x,z),own=(x,z)=>Z.owns(t,x,z),snow=now.season==='winter'
-  const add=(x,z,w,d,top,a=0)=>t.solids.push(Object.assign(solid(x,z,w,d,top,a),{free:true})) // no enclosure shuts anybody in for good (zoo.js takes them out)
+  const add=(x,z,w,d,top,a=0,bare=false)=>t.solids.push(Object.assign(solid(x,z,w,d,top,a),{free:true,bare})) // no enclosure shuts anybody in for good (zoo.js takes them out)
   const put=(q,x=q.x,z=q.z)=>{const y=ground(x,z);s.frame(x,y,z,q.a||0);return y}
   // One straight side of a fence, the pieces of it that this tile owns.
   function* side([a,b],[c,d],step,draw,solid){
@@ -66,7 +66,7 @@ floors.push(function*(t){
     const F=Z.fences[q.fence],turn=Math.sign(q.ring.reduce((a,[x,z],i)=>{const [c,d]=q.ring[(i+1)%q.ring.length];return a+x*d-c*z},0))
     for(let i=0;i<q.ring.length;i++){
       const a=q.ring[i],b=q.ring[(i+1)%q.ring.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]),n=[-(b[1]-a[1])/l*turn,(b[0]-a[0])/l*turn]
-      yield* side(a,b,3,line=>draws[q.fence](s,line,ground,n),(p,r)=>{const x=(p[0]+r[0])/2,z=(p[1]+r[1])/2,h=Math.max(ground(...p),ground(...r),ground(x,z))+F.top;add(x,z,Math.hypot(r[0]-p[0],r[1]-p[1])+.3,.3,h,Math.atan2(p[1]-r[1],r[0]-p[0]));return true})
+      yield* side(a,b,3,line=>draws[q.fence](s,line,ground,n),(p,r)=>{const x=(p[0]+r[0])/2,z=(p[1]+r[1])/2,h=Math.max(ground(...p),ground(...r),ground(x,z))+F.top;add(x,z,Math.hypot(r[0]-p[0],r[1]-p[1])+.3,.3,h,Math.atan2(p[1]-r[1],r[0]-p[0]),true);return true})
       if(late())yield
     }
     // The keeper's door, and a rail that keeps the visitors a step off.

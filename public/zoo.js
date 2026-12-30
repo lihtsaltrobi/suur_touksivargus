@@ -24,7 +24,7 @@ import * as sound from './sound.js'
 import {releaseMouse} from './input.js'
 import {G,onFrame,onPrompt,onSetup,testApi,ask,p,w,net,ui,stats,outside,town,distance,floor,down,everybody,seldom,afar} from './game.js'
 
-mapMarks.push({x:Z.pin.x,z:Z.pin.z,color:0x3d5a45,icon:'🐘',label:'Tallinna loomaaed'})
+mapMarks.push({x:Z.pin.x,z:Z.pin.z,color:0x3d5a45,icon:'Z',label:'Tallinna loomaaed'})
 let view=null,owner,set=null,watch=noticed(),goal='',said='',pinned=null
 const time=()=>R.minutesAt(net.now(),net.epoch)+(view?.shift||0),season=()=>view?.season||calendar.season
 const valid=()=>!!view&&view.ticket>net.now()

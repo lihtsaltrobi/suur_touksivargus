@@ -19,6 +19,7 @@ test('spray meets the near wall, not furniture, windows behind corners or distan
   assert.equal(wallSpot({...p,x:3.9},[wall]),null)
   assert.equal(wallSpot(p,[wall,solid(0,1,.4,.2,4)]),null)
   assert.equal(wallSpot(p,[{...wall,key:'crate'}]),undefined)
+  assert.equal(wallSpot(p,[{...wall,bare:true}]),null,'bars hold no paint')
   const footprint={line:[[-3,0],[3,0],[3,-3],[-3,-3],[-3,0]],minX:-3,maxX:3,minZ:-3,maxZ:0,h:10}
   assert.deepEqual(wallSpot(p,[footprint]),wallSpot(p,[wall]))
   const b={...local(6.9,9.9)}

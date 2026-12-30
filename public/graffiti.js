@@ -21,8 +21,8 @@ export function wallSpot(p,walls){
       if(t<.05||t>=best||u<0||u>1)continue
       best=t
       spot=null
-      // Even a narrow or edge-on wall blocks painting through to another one.
-      if(Math.abs(cross)<.45*len||Math.min(u,1-u)*len<1.12)continue
+      // Even a narrow or edge-on wall blocks painting through to another one; bars and netting (bare, B2104) hold no paint.
+      if(b.bare||Math.abs(cross)<.45*len||Math.min(u,1-u)*len<1.12)continue
       const nx=-Math.sign(cross)*dz/len,nz=Math.sign(cross)*dx/len
       const offset=b.trim&&nx*b.c-nz*b.s>.99?b.trim:.024
       spot={x:p.x+fx*t+nx*offset,y,z:p.z+fz*t+nz*offset,a:Math.atan2(nx,nz)||0}
