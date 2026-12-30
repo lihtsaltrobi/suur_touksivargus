@@ -96,7 +96,7 @@ export function makeDevice(gl,{canvas=null,text,check=0,features=new Set(),info=
       }
       if(check)errors('a picture of '+format+' '+w+' × '+h+' '+label)
     }
-    createView({baseMipLevel:base=0,mipLevelCount:n=this.mipLevelCount-base,baseArrayLayer:layer=0}={}){return {texture:this,id:++ids,base,top:base+n-1,layer}}
+    createView({dimension,baseMipLevel:base=0,mipLevelCount:n=this.mipLevelCount-base,baseArrayLayer:layer=0}={}){return {texture:this,id:++ids,dimension,base,top:base+n-1,layer}}
     destroy(){
       if(this.fbos)for(const k of [...this.fbos])dropFbo(k)
       if(this.name){for(let u=0;u<units.length;u++)if(units[u]===this)units[u]=null;gl.deleteTexture(this.name)}
@@ -107,14 +107,18 @@ export function makeDevice(gl,{canvas=null,text,check=0,features=new Set(),info=
   const units=[],readers=[] // the texture and the sampler of each unit
   const unit=u=>{if(S.unit!==u)gl.activeTexture(G.TEXTURE0+(S.unit=u))}
   const hold=t=>{if(units[S.unit]!==t){gl.bindTexture(t.target,t.name);units[S.unit]=t}}
-  class Sampler{constructor(d){this.id=++ids;this.gl=gl.createSampler();for(const [k,v] of samplerNumbers(d,slant))k===G.TEXTURE_MAX_ANISOTROPY?gl.samplerParameterf(this.gl,k,v):gl.samplerParameteri(this.gl,k,v)}}
+  class Sampler{constructor(d){this.id=++ids;this.d=d;this.from=null;this.gl=gl.createSampler();for(const [k,v] of samplerNumbers(d,slant))k===G.TEXTURE_MAX_ANISOTROPY?gl.samplerParameterf(this.gl,k,v):gl.samplerParameteri(this.gl,k,v)}}
   const nearest=new Sampler({}) // for what is only loaded
+  // One smaller picture is chosen by the sampler, not by the texture's first level: the ANGLE of WebKit 26 and Firefox 142 (seen on Direct3D) measures the whole picture from the first level, and
+  // where that does not come out even (453 → 226 → 452) it lays the texture anew and loses the largest. What is only loaded has no sampler, but nobody loads from a smaller one.
+  const fromLevel=(s,n)=>(s.from??=[])[n]??=new Sampler({...s.d,mipmapFilter:'nearest',lodMinClamp:n})
   function put(u,view,sampler){
-    const t=view.texture
+    const t=view.texture;let base=view.base
     if(t.stale)settle(t)
+    if(base>0&&base===view.top&&sampler!==nearest){sampler=fromLevel(sampler,base);base=0}
     if(units[u]!==t){unit(u);hold(t)}
     // (The smaller pictures are drawn from each other: what is read may not be what is drawn into.)
-    if(t.base!==view.base||t.top!==view.top){unit(u);gl.texParameteri(t.target,G.TEXTURE_BASE_LEVEL,t.base=view.base);gl.texParameteri(t.target,G.TEXTURE_MAX_LEVEL,t.top=view.top)}
+    if(t.base!==base||t.top!==view.top){unit(u);gl.texParameteri(t.target,G.TEXTURE_BASE_LEVEL,t.base=base);gl.texParameteri(t.target,G.TEXTURE_MAX_LEVEL,t.top=view.top)}
     if(readers[u]!==sampler){gl.bindSampler(u,sampler.gl);readers[u]=sampler}
   }
   const placeOf=o=>Array.isArray(o)?[o[0]??0,o[1]??0,o[2]??0]:o?[o.x??0,o.y??0,o.z??0]:[0,0,0]
@@ -193,7 +197,7 @@ export function makeDevice(gl,{canvas=null,text,check=0,features=new Set(),info=
     for(const {binding,resource:r} of entries){
       if(r.buffer)g.buffers.push({binding,buffer:r.buffer,offset:r.offset??0,size:r.size??r.buffer.size-(r.offset??0),moving:moving.get(binding)})
       else if(r instanceof Sampler)g.samplers[binding]=r
-      else{g.views[binding]=r;g.pictures=true}
+      else{if(r.dimension==='2d'&&r.texture.target!==G.TEXTURE_2D)throw new Error('own/gl: one side of a cube or a pile, read by itself: '+r.texture.label);g.views[binding]=r;g.pictures=true}
     }
     g.buffers.sort((a,b)=>a.binding-b.binding);return g
   }
@@ -453,7 +457,7 @@ export function makeDevice(gl,{canvas=null,text,check=0,features=new Set(),info=
     return new Promise((yes,no)=>{const look=()=>{if(dead||!f)return no(lostNow());if(gl.getSyncParameter(f,G.SYNC_STATUS)===G.SIGNALED){gl.deleteSync(f);yes()}else later(look,4)};later(look,0)})
   }
 
-  return context.device={isGl:true,context,windowOn,features,limits,adapterInfo:info,stats,lost,
+  return context.device={isGl:true,gl,context,windowOn,features,limits,adapterInfo:info,stats,lost,
     queue:{submit,writeBuffer,writeTexture,copyExternalImageToTexture,onSubmittedWorkDone:passed},
     createBuffer:d=>new Buffer(d),createTexture:d=>new Texture(d),createSampler:(d={})=>new Sampler(d),
     createBindGroupLayout:({entries})=>({entries}),createPipelineLayout:({bindGroupLayouts})=>({bindGroupLayouts}),createBindGroup,

@@ -25,6 +25,9 @@ Where a browser has no WebGPU, the game's own renderer (`docs/own-renderer.md`) 
 - **Pictures with several samples** are renderbuffers and cannot be read. A depth that is read (fog of the water, the mirror) has a twin with one sample, copied when somebody reads it. So
   such a read gets one sample's depth, as `textureLoad(depth, at, 0)` asks for.
 - **A depth that is only loaded** is an ordinary picture in the text (`plain_depths` in `tuum-gl/src/lib.rs`): GLSL ES cannot load from a comparing sampler, and naga refuses it.
+- **One smaller picture that is read** (the store draws each from the one before) is chosen by the sampler (`TEXTURE_MIN_LOD`), never by `TEXTURE_BASE_LEVEL`: the ANGLE of
+  Playwright's WebKit 26 and Firefox 142 (on Direct3D) loses the largest picture of a texture whose sides do not halve evenly (512 × 1664, 1024 × 453). House walls near by were black
+  there; our Chromium was right.
 - **Programs** are compiled eight at a time with `KHR_parallel_shader_compile`, or one at a time without. Pipelines that differ only in state share a program.
 - **Another canvas** (`renderer.second()`, the phone's clips) has a context of its own, as WebGL demands; `forceContextLoss()` gives it back.
 - **A lost context** is `device.lost`, as with WebGPU: the page's guard then loads it with another renderer.

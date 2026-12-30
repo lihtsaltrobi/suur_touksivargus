@@ -142,6 +142,16 @@ test('pictures: cubes and piles are known when they are made; rows with a rest; 
   const b=d.createBuffer({size:512,usage:9}),e=d.createCommandEncoder();e.copyTextureToBuffer({texture:s.flat},{buffer:b,bytesPerRow:256},[8,2]);d.queue.submit([e.finish()]);assert.equal(s.calls('readPixels').length,1)
   const m=b.mapAsync();await s.tick();await m;assert.equal(b.getMappedRange().byteLength,512)
 })
+test('a smaller picture is chosen by the sampler: the texture\'s first level stays (Safari and Firefox lose the largest otherwise)',()=>{
+  const s=stage(),d=s.device,p=d.createRenderPipeline(s.describe({depthStencil:undefined})),t=d.createTexture({size:[6,14],format:'rgba8unorm',usage:22,mipLevelCount:4}),sampler=d.createSampler({magFilter:'linear',minFilter:'linear'}),e=d.createCommandEncoder();s.clear()
+  for(let i=1;i<4;i++){
+    const q=e.beginRenderPass({colorAttachments:[{view:t.createView({baseMipLevel:i,mipLevelCount:1}),loadOp:'clear'}]});s.dress(q,p)
+    q.setBindGroup(1,d.createBindGroup({layout:{entries:[]},entries:[{binding:0,resource:t.createView({baseMipLevel:i-1,mipLevelCount:1})},{binding:1,resource:sampler}]}));q.drawIndexed(3);q.end()
+  }
+  d.queue.submit([e.finish()]);const set=n=>s.calls('texParameteri').filter(l=>l[2]===n).map(l=>l[3]);assert.deepEqual(set(G.TEXTURE_BASE_LEVEL).filter(Boolean),[]);assert.deepEqual(set(G.TEXTURE_MAX_LEVEL),[0,1,2],'what is drawn into is never among what is read')
+  assert.deepEqual(s.calls('samplerParameteri').filter(l=>l[2]===G.TEXTURE_MIN_LOD).map(l=>l[3]),[1,2])
+  const cube=d.createTexture({size:[4,4,6],format:'rgba8unorm',usage:4,textureBindingViewDimension:'cube',label:'sky'});assert.throws(()=>d.createBindGroup({layout:{entries:[]},entries:[{binding:0,resource:cube.createView({dimension:'2d'})}]}),/sky/)
+})
 test('another canvas has a context of its own, that is given back by itself',()=>{
   const s=stage(),other=context(),c={width:3,height:3,getContext:()=>other.gl,addEventListener(){}};assert.equal(s.device.windowOn(s.canvas),s.device.context)
   const w=s.device.windowOn(c);assert.notEqual(w.device,s.device);w.device.destroy();assert.ok(other.gl.isContextLost());assert.ok(!s.gl.isContextLost())
