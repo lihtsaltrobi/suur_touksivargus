@@ -191,7 +191,7 @@ function copyInto(to,at,step,a,size){
 // three: those of three numbers per instance too (text.js: the crowds, whose matrices are a buffer like any other there).
 export function fit(g,room,three=false){
   for(const n in g.attributes)if(n.startsWith('pack'))delete g.attributes[n]
-  g.packed=null;g.packedAt=count(g);g.packedFor=room
+  g.packed=null;g.packedAt=count(g);g.packedFor=room;g.packedAll=three
   const tight=g.packedAt>room
   // Per corner and per instance apart: a buffer steps by the one or the other.
   const p={};let first=0

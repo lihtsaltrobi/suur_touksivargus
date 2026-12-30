@@ -74,7 +74,7 @@ const roomOf=o=>o.isInstancedMesh?BUFFERS-(o.instanceColor?1:0)-1:BUFFERS
 // Puts numbers together where a device has too few buffers, or cannot read them at all (patches.js fit); the geometry keeps where they went.
 export function fitted(object,geometry=object.geometry){
   const room=roomOf(object)
-  if(geometry.packed===undefined||geometry.packedAt!==count(geometry)||room<geometry.packedFor)fit(geometry,room,true)
+  if(geometry.packed===undefined||geometry.packedAt!==count(geometry)||room<geometry.packedFor||!geometry.packedAll)fit(geometry,room,true)
   else if(geometry.packed)refit(geometry)
   return geometry
 }
