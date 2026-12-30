@@ -28,17 +28,30 @@ const inside=(line,x,z)=>{
   for(let i=0,j=line.length-1;i<line.length;j=i++){const p=line[i],q=line[j],az=p[1],bz=q[1];if(az>z!==bz>z&&x<(q[0]-p[0])*(z-az)/(bz-az)+p[0])c=!c}
   return c
 }
-// Does a house stand between the point and the sun? way: the unit way to the sun.
-export function shaded(list,x,y,z,way){
-  const flat=Math.hypot(way.x,way.z);if(flat<1e-3)return false
-  const ux=way.x/flat,uz=way.z/flat,rise=way.y/flat
+// The houses that may shade as rows of numbers: height, box, and where its outline's corners begin and end in `corners` (x, z, the first one
+// again at the end). They are gone through thousands of times for one map, and from lists of lists every number read was a new object (B2299).
+const ROW=7
+export function outlines(list){
+  let n=0;for(const b of list)n+=b.line.length+1
+  const houses=new Float64Array(list.length*ROW),corners=new Float64Array(n*2);let at=0,o=0
   for(const b of list){
-    if(!(b.h>y))continue
+    houses[o]=b.h;houses[o+1]=b.minX;houses[o+2]=b.maxX;houses[o+3]=b.minZ;houses[o+4]=b.maxZ;houses[o+5]=at;o+=ROW
+    for(let k=0;k<=b.line.length;k++){const p=b.line[k%b.line.length];corners[at++]=p[0];corners[at++]=p[1]}
+    houses[o-1]=at-2
+  }
+  return {houses,corners}
+}
+// Does a house stand between the point and the sun? way: the unit way to the sun; seen: outlines() of the houses.
+export function shaded({houses,corners},x,y,z,way){
+  const flat=Math.sqrt(way.x*way.x+way.z*way.z);if(flat<1e-3)return false
+  const ux=way.x/flat,uz=way.z/flat,rise=way.y/flat
+  for(let o=0;o<houses.length;o+=ROW){
+    const h=houses[o];if(!(h>y))continue
     // The house's box against the ray, then its outline.
-    const most=Math.min(WALL.sun,rise>1e-3?(b.h-y)/rise:Infinity),tx=x+ux*most,tz=z+uz*most
-    if(Math.max(x,tx)<b.minX||Math.min(x,tx)>b.maxX||Math.max(z,tz)<b.minZ||Math.min(z,tz)>b.maxZ)continue
-    for(let k=0,n=b.line.length;k<n;k++){
-      const p=b.line[k],q=b.line[k+1<n?k+1:0],ax=p[0],az=p[1],ex=q[0]-ax,ez=q[1]-az,cross=ux*ez-uz*ex
+    const most=rise>1e-3?Math.min(WALL.sun,(h-y)/rise):WALL.sun,tx=x+ux*most,tz=z+uz*most
+    if(Math.max(x,tx)<houses[o+1]||Math.min(x,tx)>houses[o+2]||Math.max(z,tz)<houses[o+3]||Math.min(z,tz)>houses[o+4])continue
+    for(let k=houses[o+5]|0,end=houses[o+6]|0;k<end;k+=2){
+      const ax=corners[k],az=corners[k+1],ex=corners[k+2]-ax,ez=corners[k+3]-az,cross=ux*ez-uz*ex
       if(Math.abs(cross)<1e-6)continue
       const px=ax-x,pz=az-z,t=(px*ez-pz*ex)/cross,s=(px*uz-pz*ux)/cross
       if(t>0&&t<most&&s>=0&&s<=1)return true
@@ -84,6 +97,7 @@ export function* light(list,at,out,sum=new Float32Array(SIZE*SIZE*5)){
   for(const b of list)if(b.line&&b.base===undefined&&b.maxX>at.x-far&&b.minX<at.x+far&&b.maxZ>at.z-far&&b.minZ<at.z+far){
     seen.push(b);if(b.maxX>at.x-span&&b.minX<at.x+span&&b.maxZ>at.z-span&&b.minZ<at.z+span)near.push(b)
   }
+  const shades=outlines(seen)
   yield
   let done=0
   for(const b of near){
@@ -99,7 +113,7 @@ export function* light(list,at,out,sum=new Float32Array(SIZE*SIZE*5)){
       for(let i=0;i<parts;i++){
         const s=(i+.5)/parts,cx=ax+ex*s,cz=az+ez*s
         if(Math.abs(cx-at.x)>span||Math.abs(cz-at.z)>span)continue
-        const sun=sunOn(seen,cx,cz,nx,nz,low,high,way)
+        const sun=sunOn(shades,cx,cz,nx,nz,low,high,way)
         if(++done%2===0)yield
         if(!sun)continue
         spread(sum,x0,z0,cx,cz,nx,nz,length,high,line,b.h,rgb,sun,face)

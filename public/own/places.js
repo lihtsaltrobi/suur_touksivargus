@@ -81,15 +81,17 @@ export function read(text,at,type){
 // One of a list's: i is WGSL text, a place more for each (mat4: four). The translation adds .x, .xy or .xyz itself (glsl-wgsl.js).
 export const readOne=(text,at,type,i)=>/^mat4\[/.test(type)?`mat4x4<f32>(${[0,1,2,3].map(c=>`${text}[${at/4+c}+4*(${i})]`)})`:`${text}[${at/4}+${i}]`
 
+const lists=new Map() // of a list's type: what one of it is, its numbers, how far apart they lie, how many there are
 // Puts v at place `at` (floats) of data. True when a number changed. A missing value leaves what stands there, as three.js does.
 export function put(data,at,type,v){
   if(v===undefined||v===null)return false
   if(typeof v==='number'||typeof v==='boolean')return set(data,at,+v)
   if(type.endsWith(']')){
-    const one=type.slice(0,type.indexOf('[')),n=vecs[one]??16,step=one==='mat4'?16:4
+    let list=lists.get(type);if(!list){const one=type.slice(0,type.indexOf('['));lists.set(type,list={one,n:vecs[one]??16,step:one==='mat4'?16:4,room:+/\[(\d+)/.exec(type)[1]})}
+    const {one,n,step}=list
     let changed=false
     if(ArrayBuffer.isView(v)||typeof v[0]==='number'){
-      const count=Math.min(v.length/n,+/\[(\d+)/.exec(type)[1])
+      const count=Math.min(v.length/n,list.room)
       for(let i=0;i<count;i++)for(let k=0;k<n;k++)if(set(data,at+step*i+k,v[n*i+k]))changed=true
     }else for(let i=0;i<v.length;i++)if(put(data,at+step*i,one,v[i]))changed=true
     return changed
@@ -99,7 +101,7 @@ export function put(data,at,type,v){
     for(let c=0;c<n;c++)for(let r=0;r<n;r++)if(set(data,at+4*c+r,e[n*c+r]))changed=true
     return changed
   }
-  let a
+  let a=false
   if(v.isColor||v.r!==undefined){a=set(data,at,v.r);a=set(data,at+1,v.g)||a;return set(data,at+2,v.b)||a}
   a=set(data,at,v.x);a=set(data,at+1,v.y)||a
   const n=vecs[type]??+type.at(-1)

@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.js'
-import {due,AGAIN,SIZE,CELL,HALF,WALL,corner,moved,view,shaded,light,shifted,strength,patchLights} from '../public/wall-light-rules.js'
+import {due,AGAIN,SIZE,CELL,HALF,WALL,corner,moved,view,shaded,outlines,light,shifted,strength,patchLights} from '../public/wall-light-rules.js'
 import {sunDisc,sunWay} from '../public/clock.js'
 
 const box=(x,z,w,d,h,tint='#ff0000',flip)=>{const line=[[x-w/2,z-d/2],[x+w/2,z-d/2],[x+w/2,z+d/2],[x-w/2,z+d/2]];if(flip)line.reverse();return {line,h,face:{y:0,tint},minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2}}
@@ -23,8 +23,8 @@ test('no light from a wall that another house shades, less when the sun reaches 
   const wall=box(0,-10,20,10,10,'#ffffff'),open=draw([wall])(0,-3.5)[0]
   assert.equal(draw([wall,box(0,12,60,10,40)])(0,-3.5)[0],0)
   const half=draw([wall,box(0,12,60,10,13)])(0,-3.5)[0];assert.ok(half>0&&half<open*.8,half+' '+open)
-  assert.equal(shaded([box(0,12,60,10,10)],0,1,-4,south),true);assert.equal(shaded([box(0,12,60,10,10)],0,9,-4,south),false)
-  assert.equal(shaded([box(0,12,60,10,10)],0,1,-4,{x:0,y:.6,z:-.8}),false)
+  assert.equal(shaded(outlines([box(0,12,60,10,10)]),0,1,-4,south),true);assert.equal(shaded(outlines([box(0,12,60,10,10)]),0,9,-4,south),false)
+  assert.equal(shaded(outlines([box(0,12,60,10,10)]),0,1,-4,{x:0,y:.6,z:-.8}),false)
 })
 test('a long wall fills no more of the view than it can, and it ends at the reach',()=>{
   for(const d of [1,3,6]){let v=0;for(let s=-60;s<60;s+=3)v+=view(d,Math.hypot(d,s+1.5),3,10);const whole=.5*(1-d/Math.hypot(d,10));assert.ok(v<whole*1.15&&v>whole*.3,d+' '+v+' '+whole)}

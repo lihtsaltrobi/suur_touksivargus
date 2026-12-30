@@ -205,7 +205,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     skeleton.update();b=store.ring(room*16);const from=skeleton.boneMatrices;b.view.set(from.length>room*16?from.subarray(0,room*16):from)
     b.of=flushes;b.frame=info.frame;b.room=room;bones.set(skeleton,b);return b
   }
-  const eye={camera:null,scene:null,pass:null,renderer:null},drawn={count:0,first:0,instances:1},offsets=[0]
+  const eye={camera:null,scene:null,pass:null,renderer:null},drawn={count:0,first:0,instances:1},offsets=[0],places2=[0,0]
   const square=squares(()=>target?.height??height,()=>ratio)
   function draw(at,item,scene,camera,pass){
     let {object,geometry,material}=item;const casts=pass.kind==='shadow'
@@ -259,12 +259,12 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     if(geometry.packed)refit(geometry)
     const {gpu}=at
     if(at.pipeline!==p.gpu)gpu.setPipeline(at.pipeline=p.gpu)
-    if(!at.head){gpu.setBindGroup(0,store.group(passLayout,[whole(0,at.eye,EYE),whole(1,at.common,COMMON)]),[at.eye.at,at.common.at]);at.head=true}
+    if(!at.head){places2[0]=at.eye.at;places2[1]=at.common.at;gpu.setBindGroup(0,passGroup(at.eye,at.common),places2);at.head=true}
     const things=thingsOf(s,program,material,object)
     if(at.things!==things)gpu.setBindGroup(1,at.things=things)
     const own=ownOf(s,program,object,material)
     offsets[0]=own.at;gpu.setBindGroup(2,drawGroup(own,program.own.size),offsets)
-    if(program.bones){const b=bonesOf(object.skeleton,program.bones);offsets[0]=b.at;gpu.setBindGroup(3,store.group(boneLayout,[whole(0,b,program.bones*16)]),offsets)}
+    if(program.bones){const b=bonesOf(object.skeleton,program.bones);offsets[0]=b.at;gpu.setBindGroup(3,drawGroup(b,program.bones*16,boneGroups,boneLayout),offsets)}
     for(let i=0;i<program.attributes.length;i++){
       const a=program.attributes[i],q=sourceOf(a.name,object,geometry);if(!q)throw new Error('no attribute '+a.name)
       const b=store.buffer(q,q===object.instanceMatrix||q===object.instanceColor?object:geometry,false,s.corners[i]??={of:null,r:null}),from=q.data?q.offset*q.data.array.BYTES_PER_ELEMENT:0
@@ -310,10 +310,16 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     if(k.used===flushes){const r=store.ring(size);r.view.set(k.live?trial.subarray(0,size):v);fillHead(r.view,0,object.matrixWorld);return r}
     if(k.live)v.set(trial.subarray(0,size));fillHead(v,0,object.matrixWorld);store.touch(k.place);k.used=flushes;return k.place
   }
-  const drawGroups=new WeakMap() // by the buffer, then by how long the block is
-  function drawGroup(own,size){
-    let by=drawGroups.get(own.buffer);if(!by)drawGroups.set(own.buffer,by=[])
-    const n=Math.ceil(size/4);return by[n]??=store.group(drawLayout,[whole(0,own,size)])
+  // Groups of a block in the ring or in a kept place, by the buffer, then by how long the block is; where it lies is told with the draw.
+  const drawGroups=new WeakMap(),boneGroups=new WeakMap(),passGroups=new WeakMap()
+  function drawGroup(own,size,all=drawGroups,layout=drawLayout){
+    let by=all.get(own.buffer);if(!by)all.set(own.buffer,by=[])
+    const n=Math.ceil(size/4);return by[n]??=store.group(layout,[whole(0,own,size)])
+  }
+  function passGroup(eye,common){
+    let by=passGroups.get(eye.buffer);if(!by)passGroups.set(eye.buffer,by=new WeakMap())
+    let g=by.get(common.buffer);if(!g)by.set(common.buffer,g=store.group(passLayout,[whole(0,eye,EYE),whole(1,common,COMMON)]))
+    return g
   }
   // Its pictures as a group: the one of the last time while each of them is the same and nothing on the card was made or given back.
   function thingsOf(s,program,material,object){
