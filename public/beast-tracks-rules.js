@@ -6,10 +6,10 @@ const hoof=[[-.15,0,.13,.5,.10,6],[.15,0,.13,.5,-.10,6]],paw=[[0,-.20,.30,.26,0,
 const claws=[[-.36,.32,.03,.07,0,3],[.36,.32,.03,.07,0,3],[-.13,.56,.03,.08,0,3],[.13,.56,.03,.08,0,3]],foot=[[0,0,.20,.5,0,6]]
 export const marks={hoof,boar:[...hoof,[-.36,-.62,.09,.14,.5,4],[.36,-.62,.09,.14,-.5,4]],dog:[...paw,...claws],cat:paw,foot,slide:[[0,0,.5,.5,0,4]]}
 // gait: walk (left, right, left…) or leap (groups). step: metres from one print (or group) to the next, wide: the feet from the middle line, long:
-// a print's length: half as big again as the real one, so that one sees it from where one stands.
+// a print's length: up to twice the real one, so that one sees it from where one stands.
 export const trails={
-  poder:{mark:'hoof',step:.85,wide:.13,long:.24},metskits:{mark:'hoof',step:.48,wide:.08,long:.10},punahirv:{mark:'hoof',step:.68,wide:.10,long:.14},metssiga:{mark:'boar',step:.44,wide:.11,long:.12},
-  hunt:{mark:'dog',step:.72,wide:.05,long:.17},rebane:{mark:'dog',step:.36,wide:.03,long:.10},ilves:{mark:'cat',step:.55,wide:.07,long:.16},
+  poder:{mark:'hoof',step:.85,wide:.13,long:.24},metskits:{mark:'hoof',step:.48,wide:.08,long:.13},punahirv:{mark:'hoof',step:.68,wide:.10,long:.14},metssiga:{mark:'boar',step:.44,wide:.11,long:.14},
+  hunt:{mark:'dog',step:.72,wide:.05,long:.17},rebane:{mark:'dog',step:.36,wide:.03,long:.125},ilves:{mark:'cat',step:.55,wide:.07,long:.16},
   nugis:{leap:[['cat',-.07,0,.10],['cat',.07,.09,.10]],step:.72},saarmas:{leap:[['cat',-.09,0,.12],['cat',.09,.12,.12]],step:.62,slide:[5,1.6,.24]},
   orav:{leap:[['foot',-.09,.10,.09],['foot',.09,.10,.09],['foot',-.04,0,.05],['foot',.04,0,.05]],step:.62},
   halljanes:{leap:[['foot',-.10,.36,.22],['foot',.10,.36,.22],['foot',0,.06,.10],['foot',.02,-.16,.10]],step:1.25},

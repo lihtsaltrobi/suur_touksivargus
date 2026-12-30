@@ -22,8 +22,8 @@ const table=keeper(BOOK,{name:'Mägra-Mihkel',who:()=>man,there:()=>p.room==='ci
   got:{book:'„Raamat on nüüd sinu telefonis. Puuriloomi sinna ei kirjutata.“',all:'„Kõik! Kuldne käpajälg on sinu. Isegi ilves käis poseerimas.“',step:pay=>'„Hea nina sul. Siin on €'+pay+'.“'}})
 function build(){
   const y=floor(at.x,at.z),g=group(outside,at.x,y,at.z,facing),wood=0x8a5f36,dark=0x5c3f26,trim=0xf1e3c4
-  // A timber hut on a slab: three walls, a counter and glass beside the open window, a roof with a paw on it.
-  box(g,0x9b968d,0,.04,.1,3.3,.16,2.7);box(g,dark,0,.16,0,2.8,.1,2.1)
+  // A timber hut on a slab that goes down into the slope: three walls, a counter and glass beside the open window, a roof with a paw on it.
+  box(g,0x9b968d,0,-.44,.1,3.3,1.12,2.7);box(g,dark,0,.16,0,2.8,.1,2.1)
   box(g,wood,0,1.3,-1.0,2.8,2.3,.1);for(const d of [-1,1])box(g,wood,d*1.35,1.3,0,.1,2.3,2.0)
   for(let i=0;i<6;i++){box(g,dark,0,.45+i*.38,-1.06,2.82,.03,.02);for(const d of [-1,1])box(g,dark,d*1.41,.45+i*.38,0,.02,.03,2.0)}
   box(g,wood,0,.62,1.0,2.8,.94,.1);box(g,trim,0,1.12,1.08,2.9,.07,.46);box(g,wood,0,2.36,1.0,2.8,.22,.1)
@@ -38,7 +38,7 @@ function build(){
   sign(g,S.seller.name.toUpperCase(),0,2.36,1.07,2.5,.26,'#3f6b4a','#fff1cf');sign(g,'LOOMARAAMAT · VIHJED · AUHINNAD',0,.66,1.06,2.5,.26,'#fff1cf','#4a331f')
   batch(g)
   if(A.loaded()){const s=A.beast(g,'siil');s.position.set(-.55,1.16,1.14);s.rotation.y=Math.PI+.7}
-  const m=stand(group(g,0,.2,-.05,Math.PI),true),f=figure(m,3,{model:0,hair:2,hairColor:4,skin:0,gear:0,bag:3,tall:1,mass:3});m.j=f.userData.joints;m.j.body??=f;man=m
+  const m=stand(group(g,0,.60,-.05,Math.PI),true),f=figure(m,3,{model:0,hair:2,hairColor:4,skin:0,gear:0,bag:3,tall:1,mass:3});m.j=f.userData.joints;m.j.body??=f;man=m
   setExtras('nature-kiosk',[slab(at.x,at.z,2.9,2.3,y+2.7,facing)]);return g
 }
 const take=()=>{table.close();open=false;setExtras('nature-kiosk',[]);dispose(hut);hut=man=null}

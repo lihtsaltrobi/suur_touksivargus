@@ -134,7 +134,7 @@ function place(o,t,dt){
 }
 
 // ---- The trail in the snow: one mesh, laid a few steps in a picture; again when finer ground comes.
-const snow=[.50,.58,.71],up=.045
+const snow=[.36,.45,.62],up=.045
 function drop(o){if(o.trail?.mesh){o.trail.mesh.geometry.dispose();o.trail.mesh.removeFromParent()}o.trail=null}
 function lay(o){
   const {q}=o,l=o.trail||(o.trail={n:0,at:[],list:[],probe:[],mesh:null,wait:0});if(l.mesh||l.wait>G.elapsed)return
