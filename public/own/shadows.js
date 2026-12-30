@@ -33,7 +33,7 @@ export function sunShadows(renderer,parts){
     }finally{stage.children=own;renderer.autoClear=auto;renderer.setRenderTarget(target)}
   }
   let held=null,heldOf=null
-  const texture=map=>store.texture(map.depthTexture,'depth').texture
+  const texture=map=>store.texture(map.depthTexture).texture
   const copy=(from,to)=>renderer.commands().copyTextureToTexture({texture:from},{texture:to},[from.width,from.height,1])
   const layer={
     ready:map=>!!held&&heldOf===texture(map),

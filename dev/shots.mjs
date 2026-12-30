@@ -4,7 +4,7 @@
 // (dev/debug.js freeze) at one clock time and season, so before and after show the same moment.
 //   node dev/shots.mjs --spots parnu-zebra,panel-block --after http://127.0.0.1:8252 [--before baseline|URL]
 //        [--time 13:00] [--season summer] [--weather clear] [--size 960x600] [--name b1234] [--out .debug/shots]
-//        [--crop x,y,w,h] [--rows 6] [--hud] [--no-freeze] [--swiftshader] [--renderer webgpu|webgl,webgpu]
+//        [--crop x,y,w,h] [--rows 6] [--hud] [--no-freeze] [--swiftshader] [--renderer webgpu|own|webgl,webgpu]
 //   node dev/shots.mjs --at x,z[,dist,heading,pitch] --after URL      an unnamed spot, to find a view
 //   node dev/shots.mjs --list
 //   node dev/shots.mjs --add name (--at x,z,dist,heading,pitch | --cam x,y,z,yaw,pitch | --link 'URL?at=…')
@@ -80,7 +80,7 @@ export async function open(browser,url,o,label){
     // The jacket colours went into the appearance editor; an older join form still has them.
     const jacket=page.locator('#join fieldset label').nth(0);if(await jacket.isVisible())await jacket.click()
     await page.locator('#join button[type=submit]').click()
-    const ok=await page.waitForFunction(()=>window.test?.w?.net?.online&&window.debug?.ready,null,{timeout:o.renderer==='webgpu'?240000:120000}).then(()=>true,()=>false)
+    const ok=await page.waitForFunction(()=>window.test?.w?.net?.online&&window.debug?.ready,null,{timeout:/webgpu|own/.test(o.renderer)?240000:120000}).then(()=>true,()=>false)
     if(ok)break
     if(--tries<=0)throw Error(label+': no window.debug after joining '+url+' — is it a DEBUG=1 server?')
     log(label,'join stalled, reloading')
@@ -250,7 +250,7 @@ async function main(){
   }
   const tag=o.name||new Date().toISOString().slice(0,16).replace(/[-:T]/g,''),dir=resolve(o.out)
   mkdirSync(dir,{recursive:true})
-  const {browser,renderer,gpu}=await launch({soft:!!o.swiftshader,webgpu:[o.renderer,o.rendererBefore].includes('webgpu')})
+  const {browser,renderer,gpu}=await launch({soft:!!o.swiftshader,webgpu:[o.renderer,o.rendererBefore].some(r=>r==='webgpu'||r==='own')})
   try{
     const sides=[before&&{name:'before',url:before},o.after&&{name:'after',url:o.after}].filter(Boolean)
     // Both servers at once, each in its own page.

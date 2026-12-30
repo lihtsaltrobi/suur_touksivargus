@@ -89,6 +89,7 @@ export function onWebGPU(){
     copy(renderer,patches){
       if(state||!patches.length||renderer.getRenderTarget()!==null)return false
       if(patches.some(q=>q[2]*4>ROW))throw new Error('readback: a patch wider than 64 pixels')
+      renderer.flush?.() // (our own renderer still holds the picture's commands)
       const {device}=renderer.backend,texture=renderer.getContext().getCurrentTexture(),rows=patches.reduce((n,q)=>n+q[3],0),count=patches.reduce((n,q)=>n+q[2]*q[3]*4,0)
       swapped=texture.format.startsWith('bgra');list=patches.map(q=>[...q])
       if(bytes?.length!==count)bytes=new Uint8Array(count)

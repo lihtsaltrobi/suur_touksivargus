@@ -314,7 +314,7 @@ struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
     if(!rt)return screen(samples>=4?4:1,depth)
     const q=mine(places,rt),n=samplesOf(rt)
     if(q!==undefined&&q.out!==null&&suits(q,rt,n))return q.out
-    if(rt.texture.isCubeTexture||rt.texture.isData3DTexture||rt.texture.isArrayTexture||rt.depth>1)throw new Error('own/store: a target that is no plain picture: '+nameOf(rt.texture))
+    if(rt.texture&&(rt.texture.isCubeTexture||rt.texture.isData3DTexture||rt.texture.isArrayTexture)||rt.depth>1)throw new Error('own/store: a target that is no plain picture: '+nameOf(rt.texture))
     q?.free()
     const {width,height}=rt,all=[],own=[],out={colour:[],resolve:[],depth:null,formats:{colour:[],depth:null},samples:n,width,height}
     const spare=(format,label)=>{const p=make(null,format,width,height,{samples:n,label});own.push(p);info.bytes+=p.bytes;return p.texture.createView()}

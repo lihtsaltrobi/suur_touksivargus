@@ -22,6 +22,8 @@ export function ask(f){
   try{f()}finally{patience.on=on;batch=outer}
   return Promise.all(mine)
 }
+// One asked for elsewhere (own/frame.js) belongs to what is being asked for now too.
+export const noted=promise=>{batch?.push(promise)}
 // What a frame may spend, in ms, on things drawn for the first time: the text of a program is put together in the page (10 ms
 // each for a house's windows), and a square of the city that came whole held one frame for 0.24 s. The rest wait for the next one.
 // B1982: 3, not 8: of a drive's longest pictures this was the largest part of the drawing. By the clock, with what goes before three.js's
@@ -70,6 +72,7 @@ export function pixels(object,geometry,eye,height){
   return r*Math.sqrt(wide/Math.max(x*x+y*y+z*z,1e-6))*eye.projectionMatrix.elements[5]*height
 }
 export function gpuPatient(renderer,scene,shadows,stats){
+  if(renderer.isOwnRenderer){renderer.city(scene,shadows,stats,{standIn,hasStandIn});return} // B2299: it waits by itself
   const {backend}=renderer,make=backend.createRenderPipeline,draw=backend.draw,known=new WeakMap()
   // of: what each thing has been drawn into (1 the picture, 2 a map of the sun), had: what it was last drawn with in the picture, while
   // that material lives. came: where three.js has met it

@@ -204,7 +204,7 @@ async function load(level,a,b){
 // being built is left out of the picture (patient.js), and three.js calls its onAfterRender all the same.
 const crowns=new Set(),loaded=new WeakSet() // the crowns' own corners, which all squares share; what the card has got
 const noted=a=>{if(renderer.isWebGLRenderer)a.onUpload(()=>loaded.add(a));return a}
-const onCard=a=>renderer.isWebGLRenderer?loaded.has(a):!!renderer.backend.get(a).buffer
+const onCard=a=>renderer.isWebGLRenderer?loaded.has(a):renderer.isOwnRenderer?renderer.store.has(a):!!renderer.backend.get(a).buffer
 function settled(q){
   if(!q.whole||!loaded.has(q.map))return false
   const all=q.meshes.flatMap(o=>[...Object.values(o.geometry.attributes),o.geometry.index]).filter(a=>!crowns.has(a))
@@ -215,7 +215,7 @@ function settled(q){
   return q.there=true
 }
 // To the card before anything is drawn with it. (WebGL has no way to: there it goes with the thing's first drawing.)
-const early=(a,type=1)=>{if(!renderer.isWebGLRenderer)renderer._attributes.update(a,type)}
+const early=(a,type=1)=>{if(renderer.isOwnRenderer)renderer.store.buffer(a,null,type===2);else if(!renderer.isWebGLRenderer)renderer._attributes.update(a,type)}
 function shape(data,size,names,list){ // data: {square, part}, or nothing for the trees
   const g=list??new T.BufferGeometry()
   for(const [to,array,n] of names){sent.card+=array.byteLength;const a=list?new T.InstancedBufferAttribute(array,n,true):new T.BufferAttribute(array,n,true);g.setAttribute(to,noted(a))}

@@ -6,13 +6,14 @@
 // patches' shared values) gets a new place in the ring for each pass, so none of them reads another's.
 import * as T from '../vendor/three.core.min.js'
 import {squares} from '../webgpu-points.js'
-import {fit,refit} from '../webgpu-patch.js'
+import {fit,refit} from '../vertex-fit.js'
+import {layoutOf,indexFormat} from './store-rules.js'
 import {castSide,farFirst,fixedOf,lay,lightsOf,partOf,solidFirst,stateKey} from './rules.js'
 
 const COMMON=512*4,EYE=64 // numbers in the common block and in the camera's
 const PLAIN=T.Object3D.prototype.onBeforeRender,AFTER=T.Object3D.prototype.onAfterRender
 
-export function makeRenderer({canvas,context,device,store,programOf,format='bgra8unorm',later=f=>queueMicrotask(f),say=console}){
+export function makeRenderer({canvas,context,device,store,programOf,format='bgra8unorm',later=f=>queueMicrotask(f),say=console,counts={count:0,waiting:0},noted=()=>{},patience={on:false}}){
   const info={frame:0,calls:0,autoReset:true,programs:[],memory:store.info,render:{frame:0,calls:0,frameCalls:0,drawCalls:0,triangles:0,points:0,lines:0},
     update(object,count,instances=1){
       const r=info.render;r.drawCalls++;r.calls++
@@ -20,7 +21,7 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
     },
     reset(){const r=info.render;r.calls=r.frameCalls=r.drawCalls=r.triangles=r.points=r.lines=0}}
   let width=canvas.width,height=canvas.height,ratio=1,target=null,encoder=null,asked=false,depthWanted=true,samplesWanted=4,viewport=null
-  const clearing={color:new T.Color(0),alpha:1},stats={passes:0,draws:0,waiting:0,made:0,failed:0,own:0,left:{}}
+  const clearing={color:new T.Color(0),alpha:1},stats={passes:0,draws:0,held:0,later:0,stood:0,failed:0,left:{}}
   const groups=new Map() // the layouts of the binding groups, by what is in them
   const told=new Set()
 
@@ -72,27 +73,27 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
     for(const c of program.commons)commonsKnown.set(c.at,c)
     return d
   }
-  function corners(program,geometry){
+  const attributeOf=(a,object,geometry)=>a.name==='instanceMatrix'?object.instanceMatrix:a.name==='instanceColor'?object.instanceColor:geometry.attributes[a.name]
+  function corners(program,object,geometry){
     return program.attributes.map(a=>{
-      const q=geometry.attributes[a.name]??(a.name==='instanceMatrix'||a.name==='instanceColor'?null:undefined)
-      return {stepMode:a.each?'instance':'vertex',arrayStride:a.stride??strideOf(a,q),attributes:a.parts.map(p=>({format:p.format,offset:p.offset,shaderLocation:p.location}))}
+      const q=attributeOf(a,object,geometry);if(!q)throw new Error('no attribute '+a.name)
+      return {stepMode:a.each?'instance':'vertex',arrayStride:layoutOf(q).stride,attributes:a.parts.map(p=>({format:p.format,offset:p.offset,shaderLocation:p.location}))}
     })
   }
-  const strideOf=(a,q)=>a.name==='instanceMatrix'?64:q?.data?q.data.stride*q.data.array.BYTES_PER_ELEMENT:q?q.itemSize*q.array.BYTES_PER_ELEMENT:a.parts.reduce((n,p)=>Math.max(n,p.offset+16),0)
   // The pipeline of a thing; not made yet: {ready:false}. now: it is made here and the picture waits for it (a pass of our own over the whole picture).
   function pipelineOf(program,geometry,material,side,turned,object,to,now){
-    const d=dressed(program),buffers=corners(program,geometry),key=stateKey(material,side,turned,object,to)+buffers.map(b=>b.arrayStride).join()
+    const d=dressed(program),buffers=corners(program,object,geometry),key=stateKey(material,side,turned,object,to)+buffers.map(b=>b.arrayStride).join()
     let p=d.pipelines.get(key)
     if(p&&(p.ready||!now))return p
     const f=fixedOf(material,side,turned,object,to)
     const what={label:program.key.slice(0,60),layout:d.layout,vertex:{module:d.vertex,entryPoint:'main',buffers},primitive:f.primitive,multisample:f.multisample,...(f.depthStencil?{depthStencil:f.depthStencil}:{}),
       ...(d.fragment?{fragment:{module:d.fragment,entryPoint:'main',targets:f.targets}}:{})}
     if(!p)d.pipelines.set(key,p={ready:false,gpu:null,failed:false,promise:null})
-    stats.made++
+    counts.count++
     if(now||!device.createRenderPipelineAsync){p.gpu=device.createRenderPipeline(what);p.ready=true;return p}
-    stats.waiting++
-    p.promise=device.createRenderPipelineAsync(what).then(g=>{p.gpu=g;p.ready=true;stats.waiting--},e=>{p.failed=true;stats.waiting--;stats.failed++;wrong(material,e)})
-    return p
+    counts.waiting++
+    p.promise=device.createRenderPipelineAsync(what).then(g=>{p.gpu=g;p.ready=true},e=>{p.failed=true;stats.failed++;wrong(material,e)}).then(()=>{counts.waiting--;if(to.shadow)later(()=>city?.shadows())})
+    noted(p.promise);return p
   }
   function wrong(material,e){
     const line=(material.name||material.type)+': '+(e?.message??e)
@@ -150,25 +151,38 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
     for(let i=0;i<o.children.length;i++)project(o.children[i],camera,groupOrder,list,clipping)
   }
 
+  // ---- what is not there yet ----
+  // B1674: no picture waits for a program while one plays. A thing of the city that is met for the first time is left out until its own is there; one that
+  // changed its looks is drawn as it was; a road and the ground have a stand-in. The texts made for one picture take MOST ms at most (gpu-patient.js FIRST).
+  const MOST=3
+  let city=null,spent=0,spentAt=-1
+  const inCity=scene=>!!city&&(scene===city.scene||scene.isShadowStage===true)
+  const gone=new WeakSet(),leaves=e=>gone.add(e.target) // materials that were given back: their pictures are too
+  const waits=scene=>patience.on&&inCity(scene)
+  const full=()=>{if(spentAt!==info.frame){spentAt=info.frame;spent=0}return spent>=MOST}
+  // The state it was last drawn with whose pipeline is there still.
+  const former=(object,s,turn)=>states.get(object)?.find(q=>q!==s&&q.kind===s.kind&&q.part===s.part&&q.drawn&&q.pipes[turn]?.ready&&q.geometry===object.geometry&&!gone.has(q.material))
+
   // ---- a thing ----
   const states=new WeakMap() // by the thing: its state for each material and kind of pass
   function stateOf(object,material,kind,part){
     let all=states.get(object);if(!all)states.set(object,all=[])
     for(let i=0;i<all.length;i++){const s=all[i];if(s.material===material&&s.kind===kind&&s.part===part)return s}
-    const s={material,kind,part,program:null,version:-1,geometry:null,attributes:0,tint:null,takes:null,passKey:'',pipes:[null,null]}
+    const s={material,kind,part,program:null,version:-1,geometry:null,attributes:0,tint:null,takes:null,passKey:'',pipes:[null,null],sides:[-1,-1],turned:false,to:'',looks:-1,drawn:false}
     if(all.length>8)all.shift() // one that changes its material all the time
+    if(!material.hasEventListener?.('dispose',leaves))material.addEventListener?.('dispose',leaves)
     all.push(s);return s
   }
   const most=device.limits?.maxVertexBuffers??8
   const room=o=>o.isInstancedMesh?most-(o.instanceColor?1:0)-1:most,count=g=>{let n=0;for(const _ in g.attributes)n++;return n}
+  const fresh=(s,object,geometry,material,pass)=>!!s.program&&s.version===material.version&&s.geometry===geometry&&s.attributes===count(geometry)&&s.tint===(object.instanceColor??null)&&s.takes===object.receiveShadow&&s.passKey===pass.key
   // Its program, asked for again only when something it is made of has changed.
   function programFor(s,object,geometry,material,scene,pass){
-    const many=count(geometry),tint=object.instanceColor??null
-    if(s.program&&s.version===material.version&&s.geometry===geometry&&s.attributes===many&&s.tint===tint&&s.takes===object.receiveShadow&&s.passKey===pass.key)return s.program
+    if(fresh(s,object,geometry,material,pass))return s.program
     const free=room(object)
     if(geometry.packed===undefined||geometry.packedAt!==count(geometry)||free<geometry.packedFor)fit(geometry,free)
     s.program=programOf(material,object,scene,pass)
-    s.version=material.version;s.geometry=geometry;s.attributes=count(geometry);s.tint=tint;s.takes=object.receiveShadow;s.passKey=pass.key;s.pipes[0]=s.pipes[1]=null
+    s.version=material.version;s.geometry=geometry;s.attributes=count(geometry);s.tint=object.instanceColor??null;s.takes=object.receiveShadow;s.passKey=pass.key;s.pipes[0]=s.pipes[1]=null
     return s.program
   }
   const bones=new WeakMap() // the ring's block of a skeleton in this picture
@@ -193,48 +207,72 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
     }catch(e){wrong(material,e);stats.left[material.name||material.type]=(stats.left[material.name||material.type]??0)+1}
     if(object.onAfterRender!==AFTER)object.onAfterRender(api,scene,camera,geometry,material,item.group)
   }
+  // The pipeline a thing is drawn with, or null while it is on its way.
+  function readyPipe(s,object,geometry,material,scene,pass,side,turn){
+    const wait=waits(scene)
+    if(!fresh(s,object,geometry,material,pass)){
+      if(wait&&full()){stats.later++;return null}
+      const t=performance.now();try{programFor(s,object,geometry,material,scene,pass)}finally{full();spent+=performance.now()-t}
+    }
+    const turned=object.isMesh===true&&object.matrixWorld.determinant()<0,looks=looksOf(material)
+    let p=s.pipes[turn]
+    // Behind the loading screen nothing waits, and nobody sees what is left out; in play the passes over the picture must be whole.
+    const now=patience.on&&!inCity(scene)
+    if(!p||s.turned!==turned||s.sides[turn]!==side||s.to!==pass.to.key||s.looks!==looks||now&&!p.ready){
+      if(s.turned!==turned||s.to!==pass.to.key||s.looks!==looks)s.pipes[0]=s.pipes[1]=null
+      p=s.pipes[turn]=pipelineOf(s.program,geometry,material,side,turned,object,pass.to,now);s.turned=turned;s.sides[turn]=side;s.to=pass.to.key;s.looks=looks
+    }
+    return p.ready?p:null
+  }
   function one(at,item,object,geometry,material,scene,camera,pass,side,turn){
     if(!partOf(object,geometry,item.group,drawn))return
-    const s=stateOf(object,material,pass.kind,item.group?item.group.start:-1),program=programFor(s,object,geometry,material,scene,pass)
+    let s=stateOf(object,material,pass.kind,item.group?item.group.start:-1),p=readyPipe(s,object,geometry,material,scene,pass,side,turn)
+    if(!p){
+      stats.held++
+      const was=former(object,s,turn)
+      if(was){s=was;p=was.pipes[turn];material=was.material;stats.stood++}
+      else{
+        const plain=pass.kind==='colour'&&patience.on&&city?.hasStandIn?.(material)?city.standIn(material,info.frame):null;if(!plain)return
+        s=stateOf(object,plain,pass.kind,-1);p=readyPipe(s,object,geometry,plain,scene,pass,plain.side,turn);if(!p)return
+        material=plain;stats.stood++
+      }
+    }
+    const {program}=s;s.drawn=true
     if(geometry.packed)refit(geometry)
-    const turned=object.isMesh===true&&object.matrixWorld.determinant()<0
-    let p=s.pipes[turn];const now=pass.now||material.isShaderMaterial&&!material.depthTest
-    if(!p||s.turned!==turned||s.side!==side||s.to!==pass.to.key||s.looks!==looksOf(material)){p=pipelineOf(program,geometry,material,side,turned,object,pass.to,now);s.pipes[turn]=p;s.turned=turned;s.side=side;s.to=pass.to.key;s.looks=looksOf(material)}
-    if(!p.ready){if(p.failed)return;if(now){p=s.pipes[turn]=pipelineOf(program,geometry,material,side,turned,object,pass.to,true)}else return}
-    if(!at.pass)return // only made ready (compile)
     const {gpu}=at
     if(at.pipeline!==p.gpu)gpu.setPipeline(at.pipeline=p.gpu)
-    if(!at.head){gpu.setBindGroup(0,store.group(passLayout,[at.eye,at.common]),[at.eye.at,at.common.at]);at.head=true}
+    if(!at.head){gpu.setBindGroup(0,store.group(passLayout,[whole(0,at.eye,EYE),whole(1,at.common,COMMON)]),[at.eye.at,at.common.at]);at.head=true}
     const things=store.group(program.dress.textures,entriesOf(program,material,object))
     if(at.things!==things)gpu.setBindGroup(1,at.things=things)
     const own=store.ring(Math.max(program.own.size,4));eye.camera=camera;eye.scene=scene
     for(const f of program.own.fields)lay(own.view,f.at,f.type,f.read(object,material,eye))
-    offsets[0]=own.at;gpu.setBindGroup(2,store.group(drawLayout,[own]),offsets)
-    if(program.bones){const b=bonesOf(object.skeleton,program.bones);offsets[0]=b.at;gpu.setBindGroup(3,store.group(boneLayout,[b]),offsets)}
+    offsets[0]=own.at;gpu.setBindGroup(2,store.group(drawLayout,[whole(0,own,Math.max(program.own.size,4))]),offsets)
+    if(program.bones){const b=bonesOf(object.skeleton,program.bones);offsets[0]=b.at;gpu.setBindGroup(3,store.group(boneLayout,[whole(0,b,program.bones*16)]),offsets)}
     program.attributes.forEach((a,i)=>{
-      const q=a.name==='instanceMatrix'?object.instanceMatrix:a.name==='instanceColor'?object.instanceColor:geometry.attributes[a.name]
-      if(!q)throw new Error('no attribute '+a.name)
-      const b=store.buffer(q),from=q.data?q.offset*q.data.array.BYTES_PER_ELEMENT:0
+      const q=attributeOf(a,object,geometry);if(!q)throw new Error('no attribute '+a.name)
+      const b=store.buffer(q,q===object.instanceMatrix||q===object.instanceColor?object:geometry,false),from=q.data?q.offset*q.data.array.BYTES_PER_ELEMENT:0
       if(at.corners[i]!==b||at.froms[i]!==from){gpu.setVertexBuffer(i,b,from);at.corners[i]=b;at.froms[i]=from}
     })
     const {index}=geometry
-    if(index){const b=store.buffer(index);if(at.index!==b)gpu.setIndexBuffer(at.index=b,index.array.BYTES_PER_ELEMENT===4?'uint32':'uint16');gpu.drawIndexed(drawn.count,drawn.instances,drawn.first,0,0)}
+    if(index){const b=store.buffer(index,geometry,true);if(at.index!==b)gpu.setIndexBuffer(at.index=b,indexFormat(index));gpu.drawIndexed(drawn.count,drawn.instances,drawn.first,0,0)}
     else gpu.draw(drawn.count,drawn.instances,drawn.first,0)
     info.update(object,drawn.count,drawn.instances);stats.draws++
   }
   // What of a material may change without a new version and still needs another pipeline.
   const looksOf=m=>(m.blending<<8)+(+m.transparent<<7)+(+m.depthWrite<<6)+(+m.depthTest<<5)+(+m.colorWrite<<4)+m.depthFunc
+  // A block of the ring as a group takes it: the buffer from its start, as long as the block is; where it lies is told with the draw.
+  const whole=(binding,b,n)=>({binding,resource:{buffer:b.buffer,offset:0,size:Math.ceil(n/4)*16}})
   const entries=[]
   function entriesOf(program,material,object){
     entries.length=0
-    for(const t of program.textures){const q=t.read(material,object);entries.push({binding:t.binding,texture:store.texture(q,t.kind)});if(t.sampler)entries.push({binding:t.binding+1,sampler:store.sampler(t.sampler==='compare'?'compare':q??t.sampler,t.sampler)})}
+    for(const t of program.textures){const q=t.read(material,object)??null;entries.push({binding:t.binding,resource:store.texture(q).view});if(t.sampler)entries.push({binding:t.binding+1,resource:store.sampler(q,t.sampler)})}
     return entries
   }
 
   // ---- a pass ----
   const toOf=r=>{
-    const samples=r?r.samples||1:samplesWanted||1,t=store.target(r,samples,r?null:{canvas,context,format,depth:depthWanted,width,height})
-    t.samples=samples;t.key??=[t.formats.join('+'),t.depthFormat??'',samples].join();return {views:t,formats:t.formats,depth:t.depthFormat,samples,key:t.key}
+    const views=store.target(r,samplesWanted,depthWanted),{formats:{colour,depth},samples}=views
+    return {views,formats:colour,depth,samples,key:views.key??=[colour.join('+'),depth??'',samples].join()}
   }
   const painted=new T.Color()
   let depth=0
@@ -251,7 +289,7 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
       const to=toOf(into),pass=passOf(scene,list,to,into)
       paint(scene,camera,list,to,pass,into)
       if(depth===1){for(let i=0;i<used;i++){const q=spare[i];q.object=q.geometry=q.material=q.group=null}used=0}else used=Math.max(used,from)
-      if(into)store.mips?.(into,commands())
+      if(into)for(const t of into.textures)if(t.generateMipmaps)store.mips(t,commands())
       if(scene.isScene===true)scene.onAfterRender(api,scene,camera,into)
     }finally{depth--}
   }
@@ -261,7 +299,7 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
   }
   function passOf(scene,list,to,into){
     const shadow=scene.isShadowStage===true,lights=shadow?NOLIGHTS:lightsOf(list.lights),screen=!into
-    const p={kind:shadow?'shadow':'colour',target:into,screen,samples:to.samples,tone:screen?api.toneMapping:0,srgb:screen&&api.outputColorSpace===T.SRGBColorSpace,fog:shadow?null:scene.fog,lights,to,now:false,key:''}
+    const p={kind:shadow?'shadow':'colour',target:into,screen,samples:to.samples,tone:screen?api.toneMapping:0,srgb:screen&&api.outputColorSpace===T.SRGBColorSpace,fog:shadow?null:scene.fog,lights,to:shadow?{...to,shadow:true}:to,key:''}
     p.key=[p.kind,+screen,p.tone,+p.srgb,p.fog?p.fog.isFogExp2?2:1:0,lights.key,to.key].join('|');return p
   }
   const NOLIGHTS=lightsOf([])
@@ -293,8 +331,9 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
     for(const l of [list.opaque,list.transparent])for(const item of l){
       const {object}=item,own=pass.kind==='shadow'?object.customDepthMaterial??scene.overrideMaterial??item.material:scene.overrideMaterial??item.material
       if(object.isPoints&&own.isPointsMaterial)continue
-      const known=states.get(object)?.some(s=>s.material===own&&s.kind===pass.kind&&s.program&&s.passKey===pass.key)
-      if(!known)try{dressed(programFor(stateOf(object,own,pass.kind,item.group?item.group.start:-1),object,item.geometry,own,scene,pass))}catch(e){wrong(own,e)}
+      const s=stateOf(object,own,pass.kind,item.group?item.group.start:-1)
+      if(fresh(s,object,item.geometry,own,pass)||waits(scene)&&full())continue
+      const t=performance.now();try{dressed(programFor(s,object,item.geometry,own,scene,pass))}catch(e){wrong(own,e)}finally{full();spent+=performance.now()-t}
     }
   }
   // What own/text.js's shared values read of the scene that is drawn now.
@@ -356,7 +395,10 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
     // One picture of the page begins.
     next(){info.frame++;if(info.autoReset)info.reset()},
     // The pipelines met so far, and whether all are there (the loading screen waits for them).
-    get busy(){return stats.waiting>0},
+    get busy(){return counts.waiting>0},
+    // The game's scene and what is told when a shadow that was left out of a kept map can be drawn (patient.js).
+    city(scene,shadows,patient,stand){city={scene,shadows,stats:patient,...stand}},
+    firsts:{get spent(){return spent}},
     dispose(){flush();store.lost?.()}
   }
   eye.renderer=api

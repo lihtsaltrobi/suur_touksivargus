@@ -61,6 +61,18 @@ export async function webgpu(canvas,options){
   facts.adapter=!!adapter
   if(!adapter)return done()
   choice.adapter=adapter.info?{vendor:adapter.info.vendor,architecture:adapter.info.architecture,description:adapter.info.description}:{}
+  // B2299: our own renderer; three.js's is not even downloaded.
+  if(mode==='own'){
+    let renderer=null
+    try{
+      const own=await import('./own/start.js');facts.loaded=true
+      renderer=await guard.within(own.start(canvas,adapter));facts.init=facts.backend=true
+    }catch(e){console.warn('[renderer] own:',e)}
+    const out=done(renderer)
+    if(out.renderer)guard.watch(renderer.backend.device,choice.adapter)
+    else if(canvas.getContext&&!facts.init)out.canvas=fresh(canvas)
+    return out
+  }
   let W=null
   try{W=await import('./vendor/three.webgpu.min.js');facts.loaded=true}catch(e){console.warn('[renderer]',e);return done()}
   let renderer=null

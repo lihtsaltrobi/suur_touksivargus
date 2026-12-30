@@ -4,21 +4,21 @@ import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.core.min.js'
 import {makeRenderer} from '../public/own/frame.js'
 
-function stage({slow=false}={}){
-  const log=[],waits=[]
+function stage({slow=false,log=[]}={}){
+  const waits=[],patience={on:false}
   const pass=d=>({setPipeline:p=>log.push(['pipeline',p.label]),setBindGroup:(i,g,o)=>log.push(['group',i,g.id,o?[...o]:null]),setVertexBuffer(){},setIndexBuffer(){},setViewport(){},draw:(...a)=>log.push(['draw',...a]),drawIndexed:(...a)=>log.push(['indexed',...a]),end:()=>log.push(['end',d.label])})
   const device={limits:{maxVertexBuffers:8},createBindGroupLayout:d=>d,createPipelineLayout:d=>d,createShaderModule:d=>d,createRenderPipeline:d=>d,
     createRenderPipelineAsync:d=>slow?new Promise(r=>waits.push(()=>r(d))):Promise.resolve(d),
     createCommandEncoder:()=>({beginRenderPass:d=>{log.push(['pass',d.label,d.colorAttachments[0]?.loadOp,d.depthStencilAttachment?.depthLoadOp]);return pass(d)},finish:()=>'list'}),queue:{submit:l=>log.push(['submit',l.length])}}
   let at=0,ids=0;const groups=new Map()
   const store={info:{},ring(n){const b={buffer:'ring',at,view:new Float32Array(n)};at+=Math.ceil(n*4/256)*256;return b},flush(){},end(){at=0},buffer:a=>a,texture:t=>({id:t?.id??0}),sampler:k=>k,
-    group(l,e){const k=JSON.stringify([l.label,e.map(q=>q.buffer??q.texture??q.sampler)]);let g=groups.get(k);if(!g)groups.set(k,g={id:++ids});return g},
-    target:r=>({colour:['view'],resolve:[],depth:'deep',formats:['rgba16float'],depthFormat:'depth24plus',width:4,height:4})}
+    group(l,e){const k=JSON.stringify([l.label,e.map(q=>q.resource)]);let g=groups.get(k);if(!g)groups.set(k,g={id:++ids});return g},
+    target:r=>({colour:['view'],resolve:[],depth:'deep',formats:{colour:['rgba16float'],depth:'depth24plus'},samples:4,width:4,height:4})}
   const tint={value:1},programs=new Map(),asks={n:0}
   const programOf=(m,o,s,p)=>{asks.n++;const key=m.type+p.kind;let q=programs.get(key);if(!q)programs.set(key,q={key,vertex:'v',fragment:'f',attributes:[{name:'position',each:false,parts:[{format:'float32x3',location:0,offset:0}]}],commons:[{name:'tint',wrapper:tint,type:'float',at:0}],textures:[],own:{size:20,fields:[{name:'model',at:0,type:'mat4',of:'object',read:o=>o.matrixWorld}]},bones:0});return q}
   const canvas={width:4,height:4},later=[]
-  const r=makeRenderer({canvas,context:null,device,store,programOf,later:f=>later.push(f),say:{error:e=>log.push(['error',e])}})
-  return {r,log,waits,later,tint,asks,done(){later.splice(0).forEach(f=>f())}}
+  const r=makeRenderer({canvas,context:null,device,store,programOf,later:f=>later.push(f),patience,say:{error:e=>log.push(['error',e])}})
+  return {r,patience,log,waits,later,tint,asks,done(){later.splice(0).forEach(f=>f())}}
 }
 const box=(z,m=new T.MeshBasicMaterial())=>{const o=new T.Mesh(new T.BoxGeometry(),m);o.position.z=z;return o}
 const settle=()=>new Promise(r=>setTimeout(r))
@@ -57,4 +57,17 @@ test('a two-sided see-through thing: its far sides, then its near ones; out of t
 test('what cannot be drawn is named once and the rest is drawn',async()=>{
   const {r,log,done}=stage(),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100);scene.add(box(-5,new T.MeshBasicMaterial({name:'odd',blending:T.MultiplyBlending})),box(-6))
   r.render(scene,camera);done();await settle();r.render(scene,camera);assert.equal(log.filter(l=>l[0]==='error').length,1);assert.match(log.find(l=>l[0]==='error')[1],/odd/);assert.equal(log.filter(l=>l[0]==='indexed').length,1)
+})
+test("our own renderer never reaches for three.js's",async()=>{
+  const {readFileSync,readdirSync}=await import('node:fs'),at=new URL('../public/own/',import.meta.url)
+  for(const f of readdirSync(at))assert.ok(!/three\.webgpu/.test(readFileSync(new URL(f,at),'utf8').replace(/^\s*\/\/.*$/gm,'')),f)
+})
+test('in play a thing met for the first time waits for its program without holding the picture, and keeps its old looks meanwhile',async()=>{
+  const log=[],{r,waits,done,patience}=stage({slow:true,log}),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100),o=box(-5);scene.add(o)
+  let told=0;r.city(scene,()=>told++,{});patience.on=true
+  const drawn=()=>{log.length=0;r.render(scene,camera);done();return log.filter(l=>l[0]==='indexed').length}
+  assert.equal(drawn(),0);waits.splice(0).forEach(f=>f());await settle();assert.equal(drawn(),1)
+  o.material=new T.MeshLambertMaterial();assert.equal(drawn(),1);assert.equal(r.stats.stood,1);waits.splice(0).forEach(f=>f());await settle();assert.equal(drawn(),1);assert.equal(r.stats.stood,1)
+  // A pass over the picture is not of the city: it is whole at once.
+  const pass=new T.Scene();pass.add(box(-5,new T.MeshPhongMaterial()));log.length=0;r.render(pass,camera);assert.equal(log.filter(l=>l[0]==='indexed').length,1)
 })

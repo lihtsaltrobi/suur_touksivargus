@@ -64,7 +64,7 @@ core (`tuum`), pipelines (made beside the picture, a thing waits until its own i
 - The live page allows no code made from text (no `eval`, no `new Function`).
 - No speed tests on this computer; the Xbox measures.
 
-## Fixed since (17:45)
+## Fixed since
 
 - Places (`at`, `size`) in blocks count **numbers of 4 bytes**, laid out as WGSL uniforms (vec3 on 16 bytes, mat3 as three vec4).
 - Groups 0, 2 and 3 have **moving offsets** on every buffer binding (camera block, common buffer, own block, bones): each pass gets its own copy in the ring, so what changes between two passes of one picture is right.
