@@ -1,7 +1,7 @@
 // B2106: the clearing firm played in the page: from the shovel (the last path is really cleared) to the firm, a contract, a rented tractor, the
 // yard cleared with it, the machine bought and the first worker, who is then seen at work; the same beginning on a phone with fingers and with
 // a controller alone; and a street brushed in summer.
-//   node dev/plough-check.mjs [--port 8603] [--only keys,phone,pad,summer] [--season winter] [--shots dir]
+//   node dev/plough-check.mjs [--port 8603] [--only keys,phone,pad,summer,shovel,grow,walls] [--season winter] [--shots dir]
 // It starts a server of its own whose clock stands at ten in the morning of a day of that season on which something has fallen.
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
@@ -12,7 +12,7 @@ import {plug,hand as padHand} from './pad-hand.mjs'
 import {seasonAt} from '../public/calendar-rules.js'
 import {R,yard,fallOf,stuffOf,dayNumber,inYard,offers} from '../public/plough-rules.js'
 import {dayOf} from '../public/firm-rules.js'
-import {byId,world} from '../public/plough-ground-rules.js'
+import {byId,world,places} from '../public/plough-ground-rules.js'
 const {values:o}=parseArgs({options:{port:{type:'string',default:'8603'},season:{type:'string',default:'winter'},only:{type:'string',default:'keys,phone,pad'},shots:{type:'string'},shovel:{type:'boolean',default:true}},allowNegative:true})
 if(o.shots)mkdirSync(o.shots,{recursive:true})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),bad=[],H=3600e3,ok=(part,what,yes,more='')=>{console.log((yes?'  ok   ':'  VIGA ')+part+': '+what);if(!yes)bad.push(part+': '+what+' '+(typeof more==='string'?more:JSON.stringify(more)))}
@@ -99,6 +99,14 @@ async function grow(page,say){
   await page.go(...inYard(1,9.5),heading2(inYard(1,9.5),inYard(-1,-2)));await page.evaluate(()=>test.plough.show('yard'));await sleep(500);await page.press('Osta välja');say('bought out',await page.until(`test.plough.view.machines.some(m=>m.own===1)`),[(await page.view()).till,(await page.view()).machines]);await page.shot('14-osta-valja');await page.shutApp();await sleep(1200);await page.shot('15-ou-parast')
 }
 const parts={
+  // What one can walk through in the yard and at one place of each kind (docs/solids.md).
+  async walls(){
+    const page=await join('Sein'),say=(w,y,m)=>ok('walls',w,y,m)
+    for(const [what,x,z] of [['ou',...inYard(0,4)],...['hoov','parkla','tanav'].map(k=>{const s=places.find(s=>s.kind===k);return [k+' '+s.id,s.x,s.z]})]){
+      await page.go(x,z,0);await sleep(2500);const l=await page.evaluate(async([x,z])=>(await import('./walk-through.js')).throughs({x,z}),[x,z]);console.log('  '+what+': '+l.length+' '+JSON.stringify(l.slice(0,8)))
+    }
+    say('looked at',true);return page
+  },
   async grow(){const page=await join('Kasvataja'),say=(w,y,m)=>ok('grow',w,y,m);await page.rich();await enough(page);await page.fire('found',{name:'Kasva Lükkaja',colour:5,sign:'kruvi',price:R.price});await page.fire('rent',{type:'traktor'});await grow(page,say);return page},
   async shovel(){const page=await join('Labidas'),say=(w,y,m)=>ok('shovel',w,y,m);await shovel(page,say);return page},
   async keys(){
