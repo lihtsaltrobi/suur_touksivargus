@@ -11,11 +11,13 @@ import {G,p,w,net,town,outside,camera,scene,distance,everybody,onFrame,onSetup,t
 import {setExtras,post} from './props-rules.js'
 import {toast} from './hud.js'
 import {blip} from './sound.js'
+import {lineOfSight} from './police.js'
 import {has} from './nature-book.js'
 import './nature-room.js'
 
 const near=B.look.far+80,here=new Map(),seconds=()=>net.now()/1000%1e7
-export const nowThere=()=>nowAt(net.now(),{season:calendar.season,...climate()},net.epoch)
+let pinned=null // the checks' hour and season, as {nature:{o:'wish'}} on the server
+export const nowThere=()=>pinned||nowAt(net.now(),{season:calendar.season,...climate()},net.epoch)
 const dry=(x,z)=>!town.water(x,z),wet=(x,z)=>town.water(x,z)
 // The height of what a bird of this place stands or swims on.
 function level(q,x,z){
@@ -23,6 +25,12 @@ function level(q,x,z){
   const y=town.waterAt?.(x,z)??null,ice=calendar.season==='winter';return (y??town.height(x,z))+(ice?.09:0)
 }
 const ready=q=>!!town.current?.(q.x,q.z)||town.tiles.has?.(Math.round(q.x/300)+','+Math.round(q.z/300))
+// The ground comes later than the tile, and finer when one is near: the seat and the birds go with it.
+function grounded(o){
+  const y=town.height(o.q.x,o.q.z);if(Math.abs(y-o.y)<.03)return
+  o.y=y;for(const m of o.birds)m.userData.mem={}
+  if(o.seat){o.seat.position.y=y;const s=A.seats[o.k.seat];if(s.r)setExtras('bird:'+o.q.id,[post(o.q.x,o.q.z,s.r,y+s.top)])}
+}
 function arrive(q){
   const k=B.kinds[q.kind],o={q,k,birds:[],seat:null,fled:0,y:town.height(q.x,q.z)}
   if(k.seat){
@@ -40,6 +48,7 @@ function around(){
     const o=here.get(q.id),d=distance(q),is=p.room==='city'&&!w.game&&d<near+(o?40:0)&&B.about(q.kind,now)&&ready(q)
     if(is&&!o){any=true;if(A.loaded())arrive(q);else A.load()}
     else if(o&&!is)leave(o)
+    else if(o)grounded(o)
   }
   // Once a visit to the game: that there is something to look at here.
   if(!told&&!any&&!G.bino&&!p.ride)for(const o of here.values())if(distance(o.q)<45&&!o.fled){told=true;toast('Siin on linde. Vaata neid kiikriga · 8');break}
@@ -57,11 +66,12 @@ function scared(o){
   }
   return null
 }
+// How fast everybody goes; who came by a jump (a fast trip, out of a door) did not run at anything.
 function paces(){
   for(const q of everybody()){
     const m=last.get(q);if(!m){last.set(q,{x:q.x,z:q.z,t:G.elapsed,v:0});continue}
     const dt=G.elapsed-m.t;if(dt<.25)continue
-    m.v=Math.hypot(q.x-m.x,q.z-m.z)/dt;m.x=q.x;m.z=q.z;m.t=G.elapsed
+    const v=Math.hypot(q.x-m.x,q.z-m.z)/dt;m.v=v>90?0:v;m.x=q.x;m.z=q.z;m.t=G.elapsed
   }
 }
 const away=9
@@ -94,12 +104,18 @@ onSetup(()=>{
   ring.innerHTML='<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26"/><circle class="go" cx="30" cy="30" r="26" pathLength="1"/></svg><b></b>';document.body.append(ring)
 })
 const lengths=Object.fromEntries(B.names.map(n=>[n,{vares:.5,kajakas:.62,part:.58,luik:1.5,toonekurg:1.1,kurg:1.2,merikotkas:.95,leevike:.18,kakk:.6,tuvi:.34}[n]||.5]))
-// A house between the eye and the bird: the walls of the tiles it passes.
-function hidden(from,to){
-  const dx=to.x-from.x,dz=to.z-from.z,d=Math.hypot(dx,dz),n=Math.min(60,Math.ceil(d/3))
+// Something between the eye and the bird: a wall or a trunk near the ground, a house or a hill at any height. Asked four times a second.
+function hidden(m){
+  const u=m.userData;if(G.elapsed-(u.asked??-9)<.25)return u.hid
+  u.asked=G.elapsed;return u.hid=covered(camera.position,m.position)
+}
+function covered(from,to){
+  const dx=to.x-from.x,dz=to.z-from.z,d=Math.hypot(dx,dz),end=Math.max(0,1-1.2/d),n=Math.min(90,Math.ceil(d/2))
+  if(to.y<from.y+1.5&&!lineOfSight({x:from.x,y:from.y-1,z:from.z},{x:from.x+dx*end,z:from.z+dz*end},G.walls))return true
   for(let i=1;i<n;i++){
-    const u=i/n,x=from.x+dx*u,z=from.z+dz*u,y=from.y+(to.y-from.y)*u,t=town.current?.(x,z);if(!t)continue
-    for(const s of t.solids)if(s.line&&y<s.h&&x>s.minX&&x<s.maxX&&z>s.minZ&&z<s.maxZ&&within(s.line,x,z))return true
+    const u=i/n*end,x=from.x+dx*u,z=from.z+dz*u,y=from.y+(to.y+.15-from.y)*u,t=town.current?.(x,z)
+    if(town.height(x,z)>y+.05)return true
+    if(t)for(const s of t.solids)if(s.line&&y<s.h&&x>s.minX&&x<s.maxX&&z>s.minZ&&z<s.maxZ&&within(s.line,x,z))return true
   }
   return false
 }
@@ -110,10 +126,9 @@ function gaze(dt){
   for(const o of here.values())for(const m of o.birds){
     if(!m.visible)continue
     v.subVectors(m.position,camera.position);v.y+=lengths[o.q.kind]*.3
-    if(!B.inGlass(v,f,lengths[o.q.kind]))continue
+    if(!B.inGlass(v,f,lengths[o.q.kind])||hidden(m))continue
     const a=1-v.dot(f)/v.length();if(a<least){least=a;best=o}
   }
-  if(best&&held?.o!==best&&hidden(camera.position,best.birds[0].position))best=null
   if(!best){if(held&&(held.lost=(held.lost||0)+dt)>.35){held=null;ring.hidden=true}return}
   if(held?.o!==best)held={o:best,t:0,done:wait.get(best.q.kind)>G.elapsed}
   held.lost=0;const first=!has('bird',best.q.kind)
@@ -140,5 +155,5 @@ onFrame(493.8,dt=>{
 // Whether there is something to raise the binoculars for: the touch screen's button (touch.js).
 export const birdsNear=()=>{for(const o of here.values())if(!o.fled&&distance(o.q)<160+o.q.r)return true;return false}
 G.birdsNear=birdsNear
-testApi({birds:{here,places:B.places,kinds:B.kinds,now:nowThere,near:birdsNear,get held(){return held&&{id:held.o.q.id,t:held.t,done:held.done}},
-  spots:id=>here.get(id)?.birds.map(m=>({x:m.position.x,y:m.position.y,z:m.position.z,visible:m.visible}))}})
+testApi({birds:{here,pin(h,season){pinned={h,season};net.send({nature:{o:'wish',h,season}})},places:B.places,kinds:B.kinds,now:nowThere,near:birdsNear,get held(){return held&&{id:held.o.q.id,t:held.t,done:held.done}},
+  hid:id=>here.get(id)?.birds.map(m=>covered(camera.position,m.position)),spots:id=>here.get(id)?.birds.map(m=>({x:m.position.x,y:m.position.y,z:m.position.z,visible:m.visible}))}})

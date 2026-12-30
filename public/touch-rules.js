@@ -52,7 +52,7 @@ export function layout(s){
   if(s.voice&&s.mode!=='drone')chips.push({id:'talk',label:'Räägi',key:'Backquote',title:'Hoia all ja räägi'}) // B1518
   if(city&&s.skip)chips.push({id:'skip',label:'Kiirkeri',key:'KeyK'})
   // A boat eats the other keys; 8 (and B) still raise the binoculars there.
-  if(city&&s.mode==='boat')chips.push({id:'bino',label:'Kiikar',key:'Digit8'})
+  if(city&&(s.mode==='boat'||s.mode==='foot'&&s.birds))chips.unshift({id:'bino',label:'Kiikar',key:'Digit8'}) // B2100: on foot when there are birds
   if(city&&s.mode==='sub')chips.push({id:'bino',label:s.deep?'Aken':'Periskoop',key:'KeyB'})
   if(city&&!s.passenger&&!s.fists&&s.mode!=='drone'&&s.empty)chips.push({id:'ammo',label:'Padrunid',key:'KeyR',title:'Osta padruneid'})
   // B1650: with bare hands in a car or a seat there is nothing to pick; ☰ → Tegevused draws the gun.

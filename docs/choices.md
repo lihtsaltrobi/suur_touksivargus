@@ -153,6 +153,8 @@ the last line of each names the answers that were not given. On a phone six or m
 | `vabaohu` | 1 | the open-air museum's people and till | a | done | persons |
 | `island-work` | 1 | the people of the islands ask for help | a | done | persons |
 | `lumi` | 3 | the janitor hands out a shovel, says what is left, takes it back | a | done | persons |
+| `nature-book` | 1 | that there is a book of birds | a | done | a question |
+| `nature-room` | 2 | the bird society: book, hints, prizes, the microscope | a | done | persons |
 | `vabaohu-school` | 2 | the schoolmaster's questions | a | done | a person |
 | `vabaohu-plan` | 2 | the museum's plan | c | stays | a map |
 | `laulasmaa` | 3 | the man in the pine | a | done | a person |

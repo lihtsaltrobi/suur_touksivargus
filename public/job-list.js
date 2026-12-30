@@ -1,6 +1,7 @@
 // B1881: every paid job, paid game and mission of the game, for the phone's Tööotsad (job-registry.js says what each field
 // means, docs/jobs.md how to add one). Places and pay come from the job's own rules, never typed in again here. The order
 // means nothing: the book sorts by distance.
+import {books as natureBooks} from './nature-rules.js' // B2100
 import {register,range} from './job-registry.js'
 import {byId,posts,payText} from './work-rules.js'
 import {desks,levels} from './desk-rules.js'
@@ -68,6 +69,8 @@ register({id:'desk',kind:'job',title:'Programmeerija',line:'Lahenda kontoris arv
 register({id:'fishing',kind:'job',simple:true,title:'Kalapüük',line:'Püüa kala tiigist, merest või jõest. Loe vett, viska ja väsita.',at:Object.values(spots).map(s=>({x:s.x,z:s.z,label:s.name})),
   pay:()=>span([...fish.flatMap(n=>fishKinds[n].kg.map(kg=>payOf(n,kg,1e3))),...Object.keys(junk).map(n=>payOf(n))],' kala'),earns:['fishing'],
   steps:['Mine paadisilla, kai või kalda servale','Hoia ja lase lahti: õng lendab märgi peale','Vaata korki ja tõmba kohe, kui kala võtab','Suur kala: keri, ja kui ta jookseb, anna järele']})
+register({id:'birds',kind:'job',simple:true,title:'Linnuvaatlus',line:'Leia linnud üle Eesti, vaata kiikriga ja täida raamat.',at:{...natureBooks.bird.seller,label:natureBooks.bird.seller.name},
+  pay:()=>span(Object.values(natureBooks.bird.rules.kinds).map(k=>k.pay),' uus lind'),earns:['nature'],steps:['Mine Linnusilma Seltsi Tartus ja osta raamat','Küsi vihjet või leia lind ise','Tõsta kiikar ja hoia lindu hetk pildis','Too täis raamat seltsi ja võta auhind']})
 register({id:'chores',kind:'job',simple:true,title:'Abitöö külas',line:'Aita kohalikku mõne väikse asjaga.',at:()=>null,pay:()=>span(Object.values(chores).map(k=>k.pay)),earns:['chores'],
   steps:['Mine hüüumärgiga postini','Räägi abivajajaga','Tee töö ära','Mine tagasi abivajaja juurde']})
 register({id:'codriver',kind:'job',title:'Sõida kaardilugejaga',line:'Vii närviline Kaardi-Heldur tervelt kohale.',needs:'autot',at:drives.map(q=>q.from),near:30,

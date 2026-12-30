@@ -44,11 +44,14 @@ import {validBail,rollOf,left} from '../../public/rollaway-rules.js'
 import {fell} from './bags.mjs'
 import {missionFell} from './mission.mjs'
 import {moved as movedHome} from './homelock.mjs'
+import {books} from '../../public/nature-rules.js'
 
 // B1389: the rooms behind shop doors (shops.js visit), so others see who is inside and how they are dressed.
 const shopRooms=shops.filter(s=>s.room).map(s=>'shop-'+s.id)
 // B1409: the shopping centres one walks through (mall.js); a bench in one is sat on as in the street.
 const malls=centres.map(m=>m.id)
+// B2100: the houses where the books of birds and beasts are sold.
+const natureRooms=Object.values(books).map(b=>b.room)
 // B1634: the players whose newest snapshot has not gone out in a 66 ms broadcast yet. A newer one that comes
 // first keeps the older in p.was (public/interp.js missed), so the others still get every 60 ms step.
 const unsent=new WeakSet()
@@ -90,7 +93,7 @@ export const presence={
     let {room:r,x,y,z,a,look,carry,moving,name}=m.pos
     const ride=typeof m.pos.ride==='string'?m.pos.ride:'' // B1363: used as a key below, so never an object
     let venue=w.venues.get(r)
-    if((!venue&&!['city',...w.plugins,...shopRooms,...malls].includes(r))||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return true
+    if((!venue&&!['city',...w.plugins,...shopRooms,...malls,...natureRooms].includes(r))||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return true
     if(r==='prangli'&&!w.contest.holds({uid:p.uid,name:playerName(name)},now))return true // B924: only this week's holder, by identity (B1368)
     if(r!==p.room&&venue?.kind==='peidik'&&!mayEnter(w,p,r))return true // B1740: a hideout's own room is its members'
     // B1369: a jump the server does not grant keeps the last accepted room and spot for now.

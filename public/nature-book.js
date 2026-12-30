@@ -20,6 +20,7 @@ function hear(m){
   if(m.view){views.set(m.view.book,m.view);draw(m.view.book)}
   if(m.saw){
     const {book,kind,first,many,of,pay}=m.saw,k=N.books[book].rules.kinds[kind],v=views.get(book)
+    if(!v)askBook(book)
     if(first){
       if(v)v.seen[kind]={n:1,at:net.now()}
       ping();toast((m.saw.with?m.saw.with+' näitas: ':'')+N.cap(k.name)+' · esimest korda nähtud · '+many+'/'+of+(pay?' · +€'+pay:''))
@@ -42,7 +43,7 @@ function draw(book){
   if(!v)return box.replaceChildren(empty('star','Laen…'))
   const r=b.rules,n=count(book,v),all=N.total(book),next=N.nextStep(book,n),due=N.steps(book).filter(([m])=>n>=m&&!v.steps.includes(m)).length
   const top=card(row({lead:'star',title:n===all?'Kõik nähtud!':'Nähtud '+n+' '+b.of,sub:due?'Auhind ootab: '+b.seller.name:next?'Järgmine auhind, kui nähtud on '+next[0]:b.prize+' on sinu',value:n+'/'+all}),bar(n/all))
-  if(!v.book)return box.replaceChildren(top,card(note('Raamatut sul veel pole. Nähtu läheb siiski kirja.'),note(b.title+' · €'+b.price+' · '+b.seller.name+', '+b.seller.town)),button('Juhata mind',()=>lead(book),'go','route'))
+  if(!v.own)return box.replaceChildren(top,card(note('Raamatut sul veel pole. Nähtu läheb siiski kirja.'),note(b.title+' · €'+b.price+' · '+b.seller.name+', '+b.seller.town)),button('Juhata mind',()=>lead(book),'go','route'))
   const told=r.names.filter(k=>v.hints.includes(k)&&!v.seen[k])
   box.replaceChildren(top,...told.length?[heading('Ostetud vihjed'),list(...told.map(k=>row({lead:picture(book,k,false),title:N.cap(r.kinds[k].name),sub:r.kinds[k].where+' · '+r.kinds[k].when})))]:[],
     heading('Raamat'),list(...r.names.map(k=>{const s=v.seen[k];return row({lead:picture(book,k,!!s),title:s?N.cap(r.kinds[k].name):'?',sub:s?r.kinds[k].latin:'veel nägemata',value:s?'✓':null,under:s?s.n+'×':null,fn:s?()=>tell(book,k):null})})),
@@ -59,6 +60,7 @@ onSetup(()=>{
     phoneApp.addApp(book,{title:b.title,el:box,show:on=>{if(on){draw(book);askBook(book)}}})
   }
 })
-let asked=false
-onFrame(493.82,()=>{if(!asked&&net.online){asked=true;for(const b of Object.keys(N.books))askBook(b)}if(!net.online)asked=false;return seldom})
+// Asked again until it is told: the server answers once it knows who one is.
+let asked=-9
+onFrame(493.82,()=>{if(net.online&&G.elapsed-asked>3)for(const b of Object.keys(N.books))if(!views.has(b)){asked=G.elapsed;askBook(b)}return seldom})
 testApi({nature:{view,ask:askBook,desk,text:b=>boxes.get(b)?.textContent||'',get later(){return later}}})

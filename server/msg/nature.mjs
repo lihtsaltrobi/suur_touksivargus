@@ -1,5 +1,5 @@
 // B2100: {nature:{o:'see', book, kind, at}} (a bird held in the binoculars at place at), {o:'book', book} (what one has) and {o:'desk',
-// book, what:'book'|'hint'|'prize'} at the seller's. server/nature.mjs judges; who stands within 15 m on foot has seen it as well.
+// book, what:'book'|'hint'|'prize'} at the seller's; a test or DEBUG server takes {o:'wish', h, season}. server/nature.mjs judges; who stands within 15 m on foot has seen it as well.
 import {tell} from './money.mjs'
 
 const beside=15
@@ -12,6 +12,7 @@ export const nature={
     c.nextNature=next
     const answer=(to,q,r)=>{const {state,...told}=r;if(state)tell(w,q.uid,state);w.send(to,{nature:told})}
     if(o.o==='book'){const v=w.nature.view(p,o.book);return v&&w.send(s,{nature:{view:v}})}
+    if(o.o==='wish')return w.nature.wish(o)
     if(o.o==='desk'){const r=w.nature.desk(p,o,now);return r&&answer(s,p,{...r,view:w.nature.view(p,o.book)})}
     if(o.o!=='see'||w.leaps?.calm(c.leap,now))return
     const by=new Map(),near=[]

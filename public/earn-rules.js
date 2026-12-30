@@ -37,6 +37,7 @@ export const caps={
   hobuvaras:{each:30,hour:60},  // B1800: the neighbour's horse brought (horse-thief-rules.js)
   island:{each:20,hour:80},     // B2031: one of the six works of the islands (island-work-rules.js), each once in ten minutes
   lumi:{each:30,hour:240},      // B2099: a path cleared of snow, by the snow moved (lumi-rules.js payFor, server only)
+  nature:{each:250,hour:600},   // B2100: a bird seen for the first time 4-20, the society's prizes 25, 60, 250, each once (server/nature.mjs)
   vabaohu:{each:20,hour:40},    // B1802: the axe brought home 8, the whole museum seen 20, once (vabaohu-rules.js)
   vargamae:{each:10,hour:40},   // B1801: a job for Andres or Pearu, 5 for a witness (vargamae-rules.js)
   horse:{each:20,hour:200},      // B968: a game won in the room; 5 a basket at Varbola and Võsu

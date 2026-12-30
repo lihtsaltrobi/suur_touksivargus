@@ -15,9 +15,9 @@ export const kinds={
   kajakas:{name:'hõbekajakas',latin:'Larus argentatus',mode:'walk',shy:8,n:[3,5],seasons:all,hours:[5,22],pay:5,speed:.7,
     say:'Tuhkhall selg, kollane nokk punase täpiga. Punast täppi nokib poeg, kui tahab süüa. Sinu burgerit nokib ta ise.',where:'sadamates ja rannas, Lennusadamas, Pärnu rannas ja Kuressaares',when:'valgel ajal, aasta läbi'},
   part:{name:'sinikael-part',latin:'Anas platyrhynchos',mode:'swim',shy:6,n:[3,5],seasons:all,hours:[5,22],pay:5,speed:.45,
-    say:'Isaslind kannab rohelist pead ja valget kaelarõngast. Saia talle ei anta, sellest jääb ta haigeks. Kaer sobib.',where:'linnatiikidel, Šnelli tiigil, Kadriorus ja Tartus Anne kanalil',when:'valgel ajal, aasta läbi'},
+    say:'Isaslind kannab rohelist pead ja valget kaelarõngast. Saia talle ei anta, sellest jääb ta haigeks. Kaer sobib.',where:'linna veekogudel, Tallinnas Šnelli tiigil, Tartus Anne kanalil ja Võrus Tamulal',when:'valgel ajal, aasta läbi'},
   luik:{name:'kühmnokk-luik',latin:'Cygnus olor',mode:'swim',shy:7,n:[2,2],seasons:all,hours:[5,22],pay:8,speed:.4,
-    say:'Oranž nokk musta kühmuga. Kaalub kuni kaksteist kilo ja lendab ikka. Pesa juures ei tasu temaga vaielda.',where:'Kadrioru Luigetiigil ja Haapsalu lahel',when:'valgel ajal, aasta läbi'},
+    say:'Oranž nokk musta kühmuga. Kaalub kuni kaksteist kilo ja lendab ikka. Pesa juures ei tasu temaga vaielda.',where:'järvedel, Tartus Raadil ja Viljandi järvel',when:'valgel ajal, aasta läbi'},
   toonekurg:{name:'valge-toonekurg',latin:'Ciconia ciconia',mode:'perch',seat:'nest',shy:14,n:[1,1],seasons:warm,hours:[5,22],pay:10,speed:.8,
     say:'Tuleb Aafrikast aprillis ja läheb augustis. Ei laula, vaid klõbistab nokka. Lapsi ta ei too, küll aga konni.',where:'maal, pesaposti otsas, Matsalus Penijõel ja Tartu lähedal Ropka-Ihastes',when:'kevadel ja suvel päeval'},
   kurg:{name:'sookurg',latin:'Grus grus',mode:'walk',shy:45,n:[4,6],seasons:mild,hours:[5,21],pay:12,speed:.7,
@@ -32,16 +32,16 @@ export const kinds={
 export const names=Object.keys(kinds)
 // Where each lives: [kind, lon, lat, how far round it they move]. The places are real; dev/birds-check.mjs stands at each of them.
 const at=[
-  ['vares',24.7378,59.4338,14],['vares',26.7146,58.3797,14],['vares',24.4985,58.3789,14],
-  ['tuvi',24.7447,59.4337,9],['tuvi',26.7225,58.3803,8],['tuvi',26.3480,59.3470,9],
-  ['kajakas',24.7402,59.4522,12],['kajakas',24.4990,58.3706,16],['kajakas',22.4725,58.2468,12],
-  ['part',24.7357,59.4380,12],['part',24.7866,59.4366,10],['part',26.7432,58.3722,12],
-  ['luik',24.7872,59.4362,9],['luik',23.5330,58.9560,22],
+  ['vares',24.7378,59.4338,14],['vares',26.71487,58.37969,12],['vares',24.4985,58.3789,14],
+  ['tuvi',24.7447,59.4337,9],['tuvi',26.72249,58.38016,8],['tuvi',26.3480,59.3470,9],
+  ['kajakas',24.73998,59.45201,11],['kajakas',24.4990,58.3706,16],['kajakas',22.4725,58.2468,12],
+  ['part',24.73716,59.43823,9],['part',27.00396,57.84705,11],['part',26.74182,58.37161,11],
+  ['luik',26.74561,58.39490,10],['luik',25.60077,58.35725,12],
   ['toonekurg',23.8180,58.7130,1],['toonekurg',26.7560,58.3370,1],['toonekurg',25.5300,58.8900,1],
-  ['kurg',23.6900,58.7800,26],['kurg',26.7330,58.3230,26],['kurg',25.0800,58.4400,26],
+  ['kurg',23.6900,58.7800,26],['kurg',26.73186,58.32398,25],
   ['merikotkas',23.6580,58.7740,45],['merikotkas',24.0380,59.3900,45],
-  ['leevike',24.6560,59.3890,1],['leevike',26.7170,58.3790,1],
-  ['kakk',24.6730,59.3990,1],['kakk',26.4640,58.2540,1]
+  ['leevike',24.6560,59.3890,1],['leevike',26.71678,58.37882,1],
+  ['kakk',24.6730,59.3990,1],['kakk',26.46373,58.25401,1]
 ]
 export const places=at.map(([kind,lon,lat,r],i)=>{const [x,z]=project([lon,lat]);return {id:kind+i,i,kind,x,z,r}})
 export const placeOf=id=>places.find(q=>q.id===id)||null
