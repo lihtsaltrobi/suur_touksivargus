@@ -10,6 +10,7 @@ import {G,p,w,ui,town,outside,testApi,onPrompt,ask,everybody} from './game.js'
 import {releaseMouse} from './input.js'
 import {setExtras,post} from './props-rules.js'
 import {anyAt,inside} from './shapes.js'
+import {iced} from './streets.js'
 import {watch,level} from './nature-watch.js'
 import {voices} from './beast-voices.js'
 import './nature-kiosk.js'
@@ -38,7 +39,7 @@ function dodge(o,s){
   }
 }
 const seatOf=o=>A.seats[o.k.seat]
-const base=o=>o.k.seat&&wet(o.q.x,o.q.z)?level(o.q.x,o.q.z)-(winter()?.09:0):town.height(o.q.x,o.q.z)
+const base=o=>o.k.seat&&wet(o.q.x,o.q.z)?level(o.q.x,o.q.z)-(iced(o.q.x,o.q.z)?.09:0):town.height(o.q.x,o.q.z)
 function settleSeat(o){
   if(!o.seat)return
   o.low=base(o);o.seat.position.y=o.low;const s=seatOf(o);setExtras('beast:'+o.q.id,[post(o.q.x,o.q.z,s.r,o.low+s.h)])
@@ -90,12 +91,12 @@ function calm(o,m,t,dt){
     return
   }
   if(k.mode==='flit'){
-    if(s.does==='hang'){m.position.set(q.x,o.low+2.29,q.z);u.pose('hang')}
+    if(s.does==='hang'){m.position.set(q.x,o.low+2.29,q.z-.115);m.rotation.set(0,0,0);u.pose('hang')}
     else{m.position.set(s.x,(wet(s.x,s.z)?level(s.x,s.z):town.height(s.x,s.z))+s.y,s.z);m.rotation.set(0,s.a,Math.sin(t*2.3+u.i)*.4);u.pose('fly',t*22+u.i*2)}
     return
   }
   if(k.mode==='swim'){
-    const seal=k.seat==='rock',ice=winter(),seat=seatOf(o),up=seal||!ice||s.on===1?s.on:0,out=seat.out*s.on
+    const seal=k.seat==='rock',ice=iced(s.x,s.z),seat=seatOf(o),up=seal||!ice||s.on===1?s.on:0,out=seat.out*s.on
     u.turn=turned(u.turn??s.a,k.seat==='lodge'&&s.does==='rest'?o.face+.25:s.a,ease);m.position.set(s.x-Math.sin(o.face)*out,level(s.x,s.z)*(1-s.on)+(o.low+seat.top)*s.on,s.z-Math.cos(o.face)*out);m.rotation.set(ice?0:Math.sin(t*1.3+u.i)*.025*(1-up),u.turn,0)
     // On the ice a seal slides on its belly and an otter goes on foot.
     if(s.does==='rest')u.pose('rest',Math.floor(t/3.5+u.i)%2);else if(seal&&ice)u.pose('rest');else if(ice&&s.moves)legs(m,'walk',s.x,s.z);else if(ice)u.pose('stand');else u.pose('swim')
@@ -112,7 +113,7 @@ function flees(o,m,t,dt,gone){
   const {k}=o,u=m.userData,c=u.from,r=u.ran||(u.ran={x:c.x,y:c.y,z:c.z,a:u.away,t:0,side:u.i%2?1:-1,went:0})
   r.t+=dt
   if(k.flee==='ball'){m.position.copy(c);m.visible=true;m.rotation.x=0;u.pose('ball');u.back=1;return}
-  if(k.flee==='dive'){m.visible=gone<1.3;m.position.set(c.x,c.y-gone*gone*.9,c.z);m.rotation.set(-Math.min(.7,gone*.9),turned(m.rotation.y,r.a,.1),0);if(!winter())u.pose('swim');else if(k.seat!=='rock')u.pose('run',t*9);return}
+  if(k.flee==='dive'){m.visible=gone<1.3;m.position.set(c.x,c.y-gone*gone*.9,c.z);m.rotation.set(-Math.min(.7,gone*.9),turned(m.rotation.y,r.a,.1),0);if(!iced(c.x,c.z))u.pose('swim');else if(k.seat!=='rock')u.pose('run',t*9);return}
   if(k.flee==='glide'){m.visible=gone<2.4;m.position.set(c.x-Math.sin(r.a)*gone*k.run,c.y-gone*gone*.38,c.z-Math.cos(r.a)*gone*k.run);m.rotation.set(-.12,r.a,0);u.pose('glide');return}
   m.visible=r.went<130&&gone<16;if(!m.visible)return
   const step=k.run*Math.min(1,.3+gone)*Math.min(dt,.1)

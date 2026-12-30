@@ -88,7 +88,7 @@ const four={
   walk:(kind,i)=>{const s=i/WALK,r=reachOf(kind);return {legs:[[.75,1],[.25,1],[.5,0],[0,0]].map(([p,f])=>step(s+p,r*(f?1:.92),.62,f?.75:.55)),neck:Math.sin(s*Math.PI*4)*.03,wag:Math.sin(s*Math.PI*2)*.10,lift:-.012*S.at(kind).fore.y*(1+Math.cos(s*Math.PI*4))}},
   run:(kind,i)=>{const s=i/RUN,r=reachOf(kind,true);return {legs:[[.55,1],[.45,1],[.08,0],[0,0]].map(([p,f])=>step(s+p,r,.34,f?1.1:.8)),neck:-.16+Math.sin(s*Math.PI*2)*.07,head:.10,tail:-.35,pitch:Math.sin(s*Math.PI*2)*.055,lift:.05*S.at(kind).fore.y*(1+Math.sin(s*Math.PI*2+1.2))}},
   // Only the back and the head over the water; the feet are under it.
-  swim:kind=>{const at=S.at(kind);return {neck:.34,head:-.26,tail:kind==='kobras'?-.62:-.22,pitch:.04,lift:-at.tail.y*.94}},
+  swim:kind=>{const at=S.at(kind);return {neck:.34,head:-.26,tail:kind==='kobras'?-.62:-.22,pitch:.04,lift:-at.tail.y*.82}},
   // A beaver on its haunches, a stick in its hands.
   rest:(kind,i)=>kind==='kobras'?{legs:[[-.1+i*.1,1.2],[-.1+i*.1,1.2],[.5,-.5],[.5,-.5]],pitch:.92,neck:-.55-i*.06,head:-.25,tail:-1.5,lift:-S.at(kind).hind.y*.12}:{legs:[[0,0],[0,0],[.25,-.2],[.25,-.2]],pitch:.12,neck:.30,yaw:i?.6:-.4,head:-.2,tail:.1}
 }
@@ -144,7 +144,7 @@ export function beast(parent,kind,{season='summer',buck=false}={}){
 }
 
 // ---- What they live on. top: how high one lies on it over the water (or its ground); r, h: what stops a walker or a boat, h over the ground.
-export const seats={lodge:{top:.34,out:1.25,r:1.5,h:1.3},stone:{top:.36,out:0,r:.8,h:.4},rock:{top:.50,out:0,r:1.5,h:.6},aspen:{top:0,out:0,r:.26,h:9},box:{top:0,out:0,r:.1,h:3}}
+export const seats={lodge:{top:.34,out:1.25,r:1.5,h:1.3},stone:{top:.29,out:0,r:.8,h:.4},rock:{top:.50,out:0,r:1.5,h:.6},aspen:{top:0,out:0,r:.26,h:9},box:{top:0,out:0,r:.1,h:3}}
 export const hole=3.1 // metres up the aspen's trunk; its branch: half a metre lower
 export function seat(parent,kind,snow){
   const g=group(parent),white=0xf4f7fb

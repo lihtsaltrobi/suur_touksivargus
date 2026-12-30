@@ -115,6 +115,8 @@ if __name__ == '__main__': run('Pemm', dict(grille=dict(kind='twin', half=.34, r
 
     "$BLENDER" -b --factory-startup --python-exit-code 1 --python tools/blender/wildlife.py -- --out public/models/wildlife.glb
 
+The watched birds (`tools/blender/birds.py`, B2100) and mammals (`tools/blender/beasts.py`, B2103) are tables of measures, a line a kind, in `birds.glb` and `beasts.glb`; their recipe is in [nature.md](nature.md).
+
 `tools/blender/santa.py` makes Santa, his sleigh and a reindeer (B1937) into `public/models/santa.glb` (72 kB): `<piece>_<colour>` about its joint and `at_<piece>` for the joints; `public/santa-art.js` colours them and makes one skinned mesh of the whole team.
 
     ~/bin/blender -b --factory-startup --python-exit-code 1 --python tools/blender/santa.py -- --out public/models/santa.glb --renders /tmp/santa

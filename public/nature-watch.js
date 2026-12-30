@@ -15,6 +15,8 @@ import {toast} from './hud.js'
 import {over} from './screen.js'
 import {blip} from './sound.js'
 import {lineOfSight} from './police.js'
+import {surface} from './boat-rules.js'
+import {iced} from './streets.js'
 import {has} from './nature-book.js'
 import {callAt} from './ambience.js'
 import {heard} from './animal-fear.js'
@@ -25,8 +27,8 @@ let pinned=null // the checks' hour and season, as {nature:{o:'wish'}} on the se
 export const nowThere=()=>pinned||nowAt(net.now(),{season:calendar.season,...climate()},net.epoch)
 const pin=(h,season)=>{pinned={h,season};net.send({nature:{o:'wish',h,season}})}
 export const dry=(x,z)=>!town.water(x,z),wet=(x,z)=>town.water(x,z)
-// The height of what one that swims there lies on: the water, or its ice.
-export function level(x,z){const y=town.waterAt?.(x,z)??null,ice=calendar.season==='winter';return (y??town.height(x,z))+(ice?.09:0)}
+// The height of what one that swims there lies on: the water, or the ice of the few ponds that freeze. The sea lies over its bed (boats.js deckAt).
+export function level(x,z){const y=town.waterAt?.(x,z)??null;return y===null?town.height(x,z)+(town.water(x,z)?surface:0):y+(iced(x,z)?.09:0)}
 const ready=q=>!!town.current?.(q.x,q.z)||town.tiles.has?.(Math.round(q.x/300)+','+Math.round(q.z/300))
 // The ground comes later than the tile, and finer when one is near: the seat and the animals go with it.
 function grounded(b,o){

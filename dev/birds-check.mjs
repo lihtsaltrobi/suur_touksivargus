@@ -18,11 +18,12 @@ for(const [key,qs] of groups){
       const beast=book==='beast',g=window.g,far=mode==='soar'?q.r+60:Math.max(shy*1.35+q.r,len<.35?9+q.r*.6:18)
       // From the side where one stands on dry open ground and sees them.
       let s=null,best=null
-      const at=async a=>{debug.teleport(q.x+Math.cos(a)*far,q.z+Math.sin(a)*far);await settle();for(let i=0;i<24&&!wild.spots(q.id);i++)await sleep(250);return wild.spots(q.id)}
+      let off=0;const at=async(a,far)=>{debug.teleport(q.x+Math.cos(a)*far,q.z+Math.sin(a)*far);await settle();for(let i=0;i<24&&!wild.spots(q.id);i++)await sleep(250);return wild.spots(q.id)}
       const aim=b=>{const dx=b.x-g.p.x,dz=b.z-g.p.z,d=Math.hypot(dx,dz);g.p.a=Math.atan2(-dx,-dz);g.G.pitch=.126-Math.atan2(b.y+up-(g.p.y+1.6),d);return d}
-      for(let k=0;k<8;k++){
-        s=await at(k*Math.PI/4+.3);if(!s)continue
-        const off=Math.hypot(g.p.x-q.x-Math.cos(k*Math.PI/4+.3)*far,g.p.z-q.z-Math.sin(k*Math.PI/4+.3)*far)
+      // The seals' shore is a stone's throw further on some sides.
+      for(let k=0;k<(beast&&mode==='swim'?24:8);k++){
+        const a=k*Math.PI/4+.3,d=far*[1,1.5,2.2][k>>3];s=await at(a,d);if(!s)continue
+        off=Math.hypot(g.p.x-q.x-Math.cos(a)*d,g.p.z-q.z-Math.sin(a)*d)
         if(g.town.water(g.p.x,g.p.z)||off>9)continue
         await film();for(const b of document.querySelectorAll('#choose button'))if(/Hiljem/.test(b.textContent))b.click();await sleep(5000);const was=test.nature.view(book)?.seen[q.kind]?.n||0
         if(!g.G.bino)dispatchEvent(new KeyboardEvent('keydown',{code:'Digit8',bubbles:true}))
