@@ -53,8 +53,9 @@ export const haul={
 }
 const told=new WeakMap()
 export function haulTick(w,now){
-  const {over,back}=w.haul.tick(now,[...w.peers.values()].filter(q=>q.room==='city'),(p,k)=>driving(w,p,k))
+  const {over,back,away}=w.haul.tick(now,[...w.peers.values()].filter(q=>q.room==='city'),(p,k)=>driving(w,p,k))
   for(const k of back)put(w,k,w.haul.lorry(k))
+  for(const k of away){const v=cityRides(w)['ride:'+rideOf(k)];if(v&&!(v.owner&&online(w,v.owner)))put(w,k,null)}
   for(const {who,over:o} of over)settle(w,who,o,now)
   const all=w.haul.trailers()
   for(const [s,q] of w.peers){

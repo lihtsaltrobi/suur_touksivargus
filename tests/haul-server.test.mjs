@@ -36,7 +36,7 @@ function coupled(w,o,n=0,i=0){
   Object.assign(o.p,lorry);assert.equal(walk('hoses',H.along(t,-.6)).did,'hoses');Object.assign(o.p,lorry);assert.equal(walk('legs',H.along(t,1.6)).did,'legs');Object.assign(o.p,lorry);assert.equal(walk('lamps',H.tailOf(t)).did,'lamps')
   Object.assign(o.p,lorry);w.sit(o,k);Object.assign(o.p,lorry);step()
   return {k,step,get now(){return now},job:()=>o.say({look:true},now).at(-1).me.job,
-    roll(m){for(let d=0;d<m;d+=20){o.p.x-=20*Math.sin(o.p.a);o.p.z-=20*Math.cos(o.p.a);step()}}}
+    roll(m){o.p.speed=20;for(let d=0;d<m;d+=20){o.p.x-=20*Math.sin(o.p.a);o.p.z-=20*Math.cos(o.p.a);step()}o.p.speed=0}}
 }
 test('a haul from the offer to the dock is paid once, by the server',t=>{
   const w=world(t),o=w.join('u1'),q=coupled(w,o),job=q.job();assert.equal(job.step,'road');assert.equal(job.first,true)
@@ -73,6 +73,9 @@ test('gone in the middle, the lorry and its trailer stand where they were, also 
   const p={x:o.p.x,z:o.p.z};haulGone(w,o.p);w.peers.delete(o.s)
   const v=w.room().values['ride:'+rideOf(q.k)];assert.ok(!v.owner&&Math.hypot(v.x-p.x,v.z-p.z)<.1);const before=w.haul.view('u4',q.now).job
   q.step(120);assert.equal(w.haul.view('u4',q.now).job.used,before.used,'a break costs no time')
+  // Nobody's gate stays blocked: after three minutes both go, and are back where they stood with their driver.
+  assert.equal(w.haul.trailers().length,1);q.step(90);assert.equal(w.haul.trailers().length,0);assert.ok(!w.room().values['ride:'+rideOf(q.k)])
+  w.peers.set(o.s,o.p);Object.assign(o.p,{ride:'',x:p.x+300});o.say({look:true},q.now);const back=w.room().values['ride:'+rideOf(q.k)];assert.ok(Math.hypot(back.x-p.x,back.z-p.z)<.1);assert.equal(w.haul.trailers().length,1);w.peers.delete(o.s)
   w.haul.save(q.now);const again=haulKeeper(path),a=again.view('u4',q.now);t.after(()=>again.close())
   assert.equal(a.job.step,'road');assert.ok(Math.abs(H.wrap(a.job.tr.a-o.p.a-.3))<.01);assert.ok(Math.hypot(a.lorry.x-p.x,a.lorry.z-p.z)<.1)
 })

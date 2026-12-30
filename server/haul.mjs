@@ -11,6 +11,7 @@ import {lines,landing} from '../public/ferry-rules.js'
 export const rideOf=k=>'haul-'+k
 export const ofRide=id=>+/^haul-(\d{1,9})$/.exec(id||'')?.[1]||0
 const ids=places.map(q=>q.id),home=places[0].id,DAY=864e5
+const STAY=3*60e3 // how long a lorry and trailer stand in everybody's way without their driver
 const r2=n=>Math.round(n*100)/100,pose=o=>({x:r2(o.x),z:r2(o.z),a:Math.round(H.wrap(o.a)*1000)/1000})
 const near=(p,x,z,r)=>p.room==='city'&&!p.ride&&!p.seat&&Math.hypot(p.x-x,p.z-z)<=r
 
@@ -119,12 +120,12 @@ export function haulKeeper(path=':memory:',{test=false}={}){
     },
     look(p,now){const d=of(p.uid);d.pid=p.id;d.seen=now;return d},
     // Once a second. players: of the city; driving(p, k): whether p sits at the wheel of the lorry k. Gives {over: [...], back: rows
-    // whose lorry has lost its driver}.
+    // whose lorry has lost its driver, away: rows whose driver has been gone so long that lorry and trailer leave the yard's way}.
     tick(now,players,driving){
-      const over=[],back=[],here=new Map();for(const p of players)if(p.uid&&all.has(p.uid))here.set(p.uid,p)
+      const over=[],back=[],away=[],here=new Map();for(const p of players)if(p.uid&&all.has(p.uid))here.set(p.uid,p)
       for(const d of all.values()){
         const p=here.get(d.who),j=d.job,was=d.live
-        if(!p){if(was){d.live=null;back.push(d.k);dirty.add(d)}if(d.seen&&now-d.seen>30*60e3)d.seen=0;continue}
+        if(!p){if(was){d.live=null;back.push(d.k);dirty.add(d)}if(d.seen&&now-d.seen>STAY){d.seen=0;away.push(d.k)}continue}
         d.seen=now;d.pid=p.id
         const ride=driving(p,d.k),dt=was?Math.min(3,(now-was.t)/1000):0,at={t:now,id:p.id,x:p.x,z:p.z,ride,hop:was?.hop}
         if(j&&ride&&was?.ride){
@@ -135,7 +136,7 @@ export function haulKeeper(path=':memory:',{test=false}={}){
             else if(j.ferry&&ferried(was,p))j.since=H.skip.after
             else{d.lorry=pose(p);d.live={...at,ride:false};over.push({who:d.who,...end(d,'hop')});continue}
           }else if(j.on&&j.step==='road'){
-            if(m>.3){j.rolled+=m;j.since+=m}
+            if(m>.3&&Math.abs(p.speed||0)>.3){j.rolled+=m;j.since+=m} // the way the ferry takes it is not driven
           }
           if(j.ferry)j.crossed=onIsland(p)===!!byId[j.to].island
         }
@@ -145,7 +146,7 @@ export function haulKeeper(path=':memory:',{test=false}={}){
         d.live=at
       }
       if(dirty.size&&now-saved>10000)save(now)
-      return {over,back}
+      return {over,back,away}
     },
     // The driver's connection is gone: the lorry and its trailer stand where they were.
     gone(p){const d=p.uid&&all.get(p.uid);if(!d||d.pid!==p.id)return 0;const was=d.live?.ride;if(was&&p.ride==='Rig'){d.lorry=pose(p);if(d.job?.on&&d.job.step!=='over')d.job.tr=pose(trailerOf(d.job,p));dirty.add(d)}d.live=null;d.pid=0;return was?d.k:0},

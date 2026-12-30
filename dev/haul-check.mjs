@@ -1,6 +1,6 @@
 // B2113: the long-haul driver played in the page with real keys, thumbs or a controller; dev/haul-pilot.mjs decides, from what a player sees,
 // which pedal and which way the wheel.
-//   node dev/haul-check.mjs [--port 8633] [--only keys,phone,pad,over,hop,two,walls,yards] [--shots dir] [--drive 1200]
+//   node dev/haul-check.mjs [--port 8633] [--only keys,phone,pad,over,hop,two,ferry,walls,yards] [--shots dir] [--drive 1200]
 // keys: a whole haul from the dispatcher to the dock, the open road over the real streets, a reload in the middle. phone, pad: coupling, the
 // work round it, and docking. It starts a server of its own.
 import {parseArgs} from 'node:util'
@@ -12,7 +12,7 @@ import {plug,hand as padHand} from './pad-hand.mjs'
 import * as H from '../public/haul-rules.js'
 import {places,byId} from '../public/haul-places.js'
 import {along,back,turnIn,dense} from './haul-pilot.mjs'
-const {values:o}=parseArgs({options:{port:{type:'string',default:'8633'},only:{type:'string',default:'keys,phone,pad,over,hop,two,walls'},shots:{type:'string'},drive:{type:'string',default:'1200'}}})
+const {values:o}=parseArgs({options:{port:{type:'string',default:'8633'},only:{type:'string',default:'keys,phone,pad,over,hop,two,ferry,walls'},shots:{type:'string'},drive:{type:'string',default:'1200'}}})
 if(o.shots)mkdirSync(o.shots,{recursive:true})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),bad=[],ok=(part,what,yes,more='')=>{console.log((yes?'  ok   ':'  VIGA ')+part+': '+what+(yes?'':' '+(typeof more==='string'?more:JSON.stringify(more))).slice(0,400));if(!yes)bad.push(part+': '+what)}
 const url='http://127.0.0.1:'+o.port,server=spawn(process.execPath,['server.mjs'],{cwd:fileURLToPath(new URL('..',import.meta.url)),stdio:['ignore','ignore','pipe'],
@@ -182,6 +182,18 @@ const parts={
     await hook(a,h);await a.test({step:'road',on:true});await sleep(900);const line=outOf(q,(await a.evaluate(()=>test.haul.me.job)).out);let most=0,turn=0;const run=follow(a,h,line,{top:4,ahead:6},50000);let on=true;run.then(()=>{on=false});let shot=0;while(on){const [u,v]=await Promise.all([other(),pose()]);if(u&&v){most=Math.max(most,Math.hypot(u.x-v.x,u.z-v.z));turn=Math.max(turn,Math.abs(H.wrap(u.a-v.a)))}if(++shot===22)await b.shot('60-teine-naeb');await sleep(120)}await sleep(1200);x=await other();y=await pose()
     console.log('   on the way the two were at most',most.toFixed(2),'m and',turn.toFixed(2),'rad apart');say('it stands in the same place for both',x&&Math.hypot(x.x-y.x,x.z-y.z)<.6&&Math.abs(H.wrap(x.a-y.a))<.12,[x,y])
     await a.context().close();await sleep(2500);x=await other();say('the driver gone, the trailer still stands',x&&Math.hypot(x.x-y.x,x.z-y.z)<1.2,[x,y]);await b.shot('61-seisab');return b
+  },
+  // From the island: the lorry on the deck, the trailer goes with it, and the ferry's own skip does not end the haul.
+  async ferry(){
+    const page=await join('Praam',[900,540]),h=keysHand(page),say=(w,y,m)=>ok('ferry',w,y,m),q=byId.muhu,at=H.toWorld(q,-12,24);await page.go(at.x,at.z,H.headIn(q));await page.test({at:'muhu',n:3});await sleep(600);await page.evaluate(()=>test.haul.send({take:0}))
+    say('a haul from the island',await page.until(`test.haul.me?.job?.from==='muhu'&&test.haul.me.job.ferry`),await page.evaluate(()=>test.haul.me));await toCab(page,h,say);await page.test({step:'road',on:true});await sleep(900)
+    const shore=await page.evaluate(()=>{const b=test.ferries.berths.find(b=>b.line===0&&b.end===1);return {x:b.shore[0],z:b.shore[1]}});await page.put({...shore,a:0});say('the haul goes on at the harbour',(await page.see()).step==='road',await page.see())
+    // Onto the deck of the next one that lies at the quay long enough.
+    const ship=`test.ferries.list.find(s=>s.line===0&&s.doing==='kai'&&s.at===1&&s.leaves>14)`;say('a ferry at the quay',await page.until(ship,900000));const s=await page.evaluate(`(()=>{const s=${ship};return {id:s.id,x:s.x,z:s.z,a:s.a}})()`)
+    await page.put({x:s.x+7*Math.cos(s.a),z:s.z-7*Math.sin(s.a),a:s.a-Math.PI/2});await page.evaluate(()=>{const f=test.ferries.list.find(s=>s.line===0&&s.doing==='kai'&&s.at===1);if(f)g.p.y=test.ferries.sea+f.deck+.1})
+    say('on the deck',await page.until(`!!test.ferries.aboard`,5000),await page.see());const r0=await page.evaluate(()=>test.haul.H.bendOf(test.haul.trailer,g.p));say('at sea',await page.until(`g.G.sailing`,200000),await page.see());const a=await page.see();await sleep(9000);const b=await page.see(),off=v=>Math.hypot(v.t.x-H.pinOf(v.p)[0],v.t.z-H.pinOf(v.p)[1])
+    console.log('   carried',Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z).toFixed(1),'m, bend',r0.toFixed(3),H.bendOf(b.t,b.p).toFixed(3));say('the trailer goes with the lorry',Math.hypot(b.p.x-a.p.x,b.p.z-a.p.z)>3&&off(b)<.3&&Math.abs(H.bendOf(b.t,b.p)-r0)<.05,[a,b]);await page.shot('45-praamil')
+    await page.keyboard.press('KeyK');await sleep(5000);await page.stands();await sleep(3000);const c=await page.see();say('on the other side with the trailer, the haul goes on',c.step==='road'&&off(c)<.3&&Math.hypot(c.p.x-b.p.x,c.p.z-b.p.z)>1500,c);await page.shot('46-teisel-kaldal');say('nothing counted as driven',(await page.evaluate(()=>(test.haul.send({look:true}),new Promise(r=>setTimeout(()=>r(test.haul.me.job.rolled),900)))))<200,await page.evaluate(()=>test.haul.me.job));return page
   },
   async walls(){
     const page=await join('Sein',[900,540]),q=places[0],c=H.toWorld(q,0,24);await page.go(c.x,c.z,0);await page.until(`test.haulYards.built('muuga')`,60000);await sleep(2500)
