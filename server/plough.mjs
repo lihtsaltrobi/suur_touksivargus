@@ -29,7 +29,7 @@ export function ploughKeeper(path=':memory:',firm){
   }
   const free=(q,uid,now)=>!q||q.who===uid||(q.done?now-q.done>clean:now-q.at>idle)
   return {
-    view(id){const q=now_.get(id);return q?{id,k:q.k,a:q.a,c:G.pack(q.g.cells),hit:q.g.hit,by:q.pid,done:!!q.done}:{id}},
+    view(id){const q=now_.get(id);return q?{id,k:q.k,a:q.a,c:G.pack(q.g.cells),hit:q.g.hit,by:q.pid,n:q.n||0,done:!!q.done}:{id}},
     // The blade goes down on a place: whose job is it, and what lies there now. mine: {k, m} of the machine the player drives. Gives {error} or the place.
     open(p,id,mine,now){
       const q=now_.get(id)
@@ -38,12 +38,14 @@ export function ploughKeeper(path=':memory:',firm){
       let j=null,wide=0
       const r=firm.does(p.uid,b=>{const m=b.machines.find(m=>m.i===mine.m);if(!m||b.mine?.m!==m.i)return null;wide=wideOf(b,m);j=begins(b,id,now);return j},now)
       if(!r||!j)return {error:'Siin sind keegi ei oota'}
-      const g=G.partly(G.byId[id],j.a,doneOf(j)),o={who:p.uid,pid:p.id,wide,k:j.k,a:j.a,g:{cells:g.cells,hit:0},last:null,at:now,done:0}
+      const g=G.partly(G.byId[id],j.a,doneOf(j)),o={who:p.uid,pid:p.id,wide,k:j.k,a:j.a,g:{cells:g.cells,hit:0},last:null,at:now,done:0,n:0}
       now_.set(id,o);dirty.add(id);return {q:o,fresh:true}
     },
-    // A way of poses, each reached from the one before. Gives what the others must hear, or null.
-    push(p,id,list,now){
-      const s=G.byId[id],q=now_.get(id);if(!q||q.who!==p.uid||q.done||!Array.isArray(list)||list.length<2||list.length>40||!list.every(o=>G.validPose(s,o)))return null
+    // A way of poses, each reached from the one before; n: the page's number of it, told back with the ground. Gives what the others must hear, or null.
+    push(p,id,list,now,n){
+      const s=G.byId[id],q=now_.get(id);if(!q||q.who!==p.uid||q.done)return null
+      if(Number.isSafeInteger(n))q.n=n
+      if(!Array.isArray(list)||list.length<2||list.length>40||!list.every(o=>G.validPose(s,o)))return null
       const [u,v]=G.local(s,p.x,p.z),end=list.at(-1);if(Math.hypot(end[0]/100-u,end[1]/100-v)>9)return null
       let way=0;for(let i=1;i<list.length;i++)way+=Math.hypot(list[i][0]-list[i-1][0],list[i][1]-list[i-1][1])/100
       if(way>Math.min(5,(now-q.at)/1000)*13+5)return null

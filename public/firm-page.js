@@ -3,6 +3,7 @@
 // equipment, the sign and the end. The page only asks; an act carries a mark of its own, kept until it is answered and sent again after a
 // break in the line, so that it counts once. K: {id: the word of its messages, title, at: the place, rules: its rules file, mark: a letter for its marks,
 // traits, surprises, words: {name, place, home, …}, said, news, looks, tabs, draw}: see cafe.js.
+// B2106: may(): whether one may buy it from here (without it: at the place); yet(): what the page shows till then instead of the way there (plough.js).
 import {rates,dayOf,say,spell,firmName,nameMost,DAY} from './business-rules.js'
 import {candidates,who,offerOf,moodWord,placesOf} from './business-staff.js'
 import {kitsOf,has,waiting as caller} from './business-parts.js'
@@ -20,7 +21,7 @@ export function firmPage(K){
   const {id,at:place,rules}=K,{R}=rules,keep={}
   let gotOn=null,asked=0,waiting=null,look={...K.look},offered=0,next=0
   // view: one's own firm; front: the one another owns that one looks at (of: which), shops: all there are: {k, name, colour, sign, mine}.
-  const F={view:null,front:null,of:null,shops:[],tab:'now',changed:[],keep,here:()=>rules.atPlace({room:p.room,x:p.x,z:p.z}),inside:()=>w.game?.id===rules.room,get waiting(){return waiting}}
+  const F={view:null,skill:null,front:null,of:null,shops:[],tab:'now',changed:[],keep,here:()=>rules.atPlace({room:p.room,x:p.x,z:p.z}),inside:()=>w.game?.id===rules.room,get waiting(){return waiting}}
   // The state brought up to this moment, as the server will say it too.
   F.live=()=>{if(!F.view)return null;const v=F.view;return rules.settle(structuredClone(v),Math.max(v.clock,now()),()=>v.rain||0)}
   F.load=(force,to)=>{if(!net?.online||!force&&(gotOn===net.id||now()<asked))return;asked=now()+5000;net.send({[id]:{view:true,...to!==undefined?{of:to}:{}}})}
@@ -44,6 +45,7 @@ export function firmPage(K){
     warn:()=>[F.view.people.filter(q=>q.warn).map(q=>who(F.view,q).first).join(' ja ')+' tahab ära minna','Räägi temaga, anna vaba päev või preemia'],chance,trouble:chance,...K.news}
   F.receive=m=>{
     const mine=waiting&&(m.did===waiting.o.op||m.error)
+    if('skill' in m)F.skill=m.skill
     if('view' in m){F.view=m.view;F.shops=m.shops||[];F.front=m.front||null;F.of=m.of??null;gotOn=net.id}
     if(m.error)toast(m.error)
     if(m.did){sound.ping();const f=said[m.did];if(f)toast(f(m))}
@@ -63,8 +65,8 @@ export function firmPage(K){
   function start(){
     if(gotOn===null)return [empty('firma','Küsin serverilt…')]
     const n=nameField(),talk=card(figure(W.name,price,place.name+', '+place.street),text(W.what),note(W.catch))
-    if(!F.here())return [talk,actions(button('Juhata '+W.to,guide,'go','route')),note('Osta saad '+W.of.toLowerCase()+' ukse juures või sees.')]
-    return [talk,heading('Sinu silt'),card(field('Nimi',n),...picker(look,v=>{look=v}),go('Osta '+W.name.toLowerCase()+' · '+price,()=>{
+    if(!(K.may||F.here)())return [talk,...K.yet?K.yet():[actions(button('Juhata '+W.to,guide,'go','route')),note('Osta saad '+W.of.toLowerCase()+' ukse juures või sees.')]]
+    return [talk,heading('Sinu silt'),card(field('Nimi',n),...picker(look,v=>{look=v}),go((W.buy||'Osta '+W.name.toLowerCase())+' · '+price,()=>{
       const name=firmName(n.value);if(!name)return toast('Nimi: 3–20 tähte või numbrit')
       if(funds(stats)<R.price)return toast('Raha ei jätku · vaja €'+R.price)
       F.send('found',{name,...look,price:R.price,card:cardPays(R.price)||undefined})

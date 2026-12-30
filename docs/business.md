@@ -1,4 +1,4 @@
-# A business of one's own (B2086, B2087, B2088, B2089, B2090, B2091, B2213)
+# A business of one's own (B2086, B2087, B2088, B2089, B2090, B2091, B2106, B2213)
 
 "Some big bizness where you can manage things." This page is the idea and the ground the later rows build on: four businesses in real places (B2088), property (B2089), big projects (B2090), a submarine yard (B2091). What is here now: the ground, homes to let (B2089), two big projects with others (B2090), and four businesses, the scooter rental in the Tõuksihall by Põhja puiestee, the submarine yard at Noblessner, the café in Vana-Kalamaja and the bar in Kesk-Ameerika, and the parts every kind of business can use: staff, a good name, equipment and surprises (B2087), proved on the rental.
 
@@ -145,6 +145,37 @@ An evening is put together from parts that suit each other or do not. Guests who
 
 **Adults only, and nobody drinks for sport:** all guests are grown up, the drinks and performers are made up, and a drink does to a player what any other drink in the game does. There are no rounds, contests or drunk guests.
 
+## The clearing firm (B2106)
+
+It begins with the shovel (B2099): five paths cleared and two customers served twice, and one may found it from the phone, wherever one is. `server/lumi.mjs` counts the paths, the app shows how far one has come, and whoever gave the path says so once. The yard is open ground between the houses of Mustamäe, the nine places it may work at lie round it: three yards of housing cooperatives, three car parks, three streets.
+
+**The question that carries it: who will be there before the hour is over?** What falls is the same for everybody and told three days ahead. When it falls every customer waits, all at once, each with an hour and a fine of its own. A machine costs its rent on dry days too, half of which comes off its price.
+
+| Question | One | is better when | The other | is better when |
+| --- | --- | --- | --- | --- |
+| Which places? | yards: fourteen hours, a small fine | nobody works there | car parks: seven hours, a great fine | two are at work |
+| How many contracts? | six | three at work with three tractors | three | one at work with the pickup |
+| How is it paid? | by the day | dry weeks | for each time | weeks of snow |
+| Rent or buy? | rent | for two weeks | buy it out | for three months |
+| Which machine? | the tractor | much snow | the pickup | dry weeks |
+| Do it oneself? | hire somebody | six contracts, one look in the evening | alone | two contracts and one is there twice a day |
+| How many people? | two | six contracts | one | three yards |
+| How fast? | quickly | six contracts, one at work | with care | three yards |
+| Whom? | the quick one | many contracts | the neat one | the owner is away |
+| Whom? | an owl | seven contracts in a hurry | the quick one | four streets |
+| Too late? | pay the neighbour's firm | car parks | be late | yards, when one comes later oneself |
+| What equipment? | a wide blade | one at work | a sander, or lights and a camera | enough people; people in a hurry |
+
+`node dev/plough-year.mjs --choices` sets them beside each other; `tests/plough.test.mjs` fails when one wins everywhere.
+
+**At the wheel.** G (left on the cross of a controller, a button of its own for the thumb) puts the blade down. What it takes goes aside to the right into a bank, and nothing is ever lost: it only lies elsewhere. The place is handed over at 90 %. Each kind has its own way to go wrong: in a yard two cars stand under the snow, in a car park the hydrant and the trolleys must stay free, along a street there are garages on one side. A thing struck costs its repair, a bank where none may be takes from the pay and the name.
+
+**The staff** take the jobs by the hour or as they are told. Each needs a machine. Now and then one buries a neighbour's car, takes a flower bed along or sits at the kebab stand: seen to on the spot it costs little, by phone more, left alone most. At most three of their machines are seen at a time, by the clock and without a message; they go up to where the place is clear and back, and wait for whoever stands before them.
+
+**The other seasons** use the same places, machines and contracts with a brush: in spring and summer the sand of the winter on the ground, in autumn the leaves. They pay a little less.
+
+**Whose snow?** One ground for everybody (`server/plough.mjs`): the page moves it at once, the server does the same by the same functions, and only its copy counts at the end. A place is worked by one player at a time; left for four minutes it goes back to the staff.
+
 ## Homes to let (B2089)
 
 A home one owns and does not live in is repaired, let and sold through the portal Uksematt. **The question that carries it: who gets the keys?** The one who pays on time may break the shelves, the careful one may leave in a week. What somebody is like shows only in what they say. Three or so apply at a time, others every eight hours. On the phone each answers two questions; whoever goes to the home meets them there and asks as much as they like. The hints are about how somebody lives (pays, looks after things, stays, is quiet) and about nothing else: no origin, belief, health or family, and the work they do says nothing either. What somebody is like never leaves the server.
@@ -267,6 +298,9 @@ A tower house or a small harbour, far too dear for one: anybody puts money in, f
 | `public/firm-rules.js`, `firm-page.js`, `venue-people.js`, `firm-street.js` | shared by the café and the bar: days and sums; the page with people, till and equipment; the figures in the room and their words; the front in the street |
 | `public/bar-rules.js`, `bar-lines.js`, `bar-music.js` | the bar: its evening, acts and words; the songs, by the clock |
 | `public/bar.js`, `plugins/nurk/` (as the café's), `bar-street.js` | its page in the app; the room; the front, the door and the queue |
+| `public/plough-rules.js`, `plough-ground-rules.js`, `plough-lines.js` | the clearing firm: contracts, machines and acts; the ground and what a blade does to it; words |
+| `public/plough.js`, `plough-street.js`, `plough-art.js`, `server/plough.mjs`, `server/msg/plough.mjs` | its page in the app; the places, the driving, the staff's machines and the yard; how it looks; the ground on the server and its messages (`{pind:…}`) |
+| `dev/plough-year.mjs`, `dev/plough-check.mjs` | months of it with different owners; played in a browser from the shovel to the first worker |
 | `dev/bar-year.mjs`, `dev/bar-check.mjs` | months of the bar with different owners; the whole thing played in a browser, the clock moved on for the evening |
 | `public/project-rules.js` | the big projects: the two of them, every number, stages, votes, risks, the split, what stands there when |
 | `server/project.mjs`, `server/msg/project.mjs` | their store (`project`, `project_part`, `project_purse`, `project_done`) and messages; what stands on the plots is told to everybody |

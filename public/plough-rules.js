@@ -289,4 +289,4 @@ export const yard={name:'Lükkaja õu',street:'Mustamäe',x:-1979.03,z:3530.38,a
 export const toYard=(x,z)=>{const dx=x-yard.x,dz=z-yard.z,c=Math.cos(yard.a),n=Math.sin(yard.a);return [dx*c+dz*n,dz*c-dx*n]}
 export const inYard=(u,v)=>{const c=Math.cos(yard.a),n=Math.sin(yard.a);return [yard.x+u*c-v*n,yard.z+u*n+v*c]}
 export const atPlace=q=>!!q&&q.room==='city'&&Math.hypot(q.x-yard.x,q.z-yard.z)<=yard.reach
-export const machineSpot=k=>{const [x,z]=inYard(-6+k*4.4,-3.2);return {x,z}}
+export const machineSpot=k=>{const [x,z]=inYard(-5+k*5,.6);return {x,z}}

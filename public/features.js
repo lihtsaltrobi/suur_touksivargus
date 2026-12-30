@@ -103,6 +103,8 @@ import './rent-room.js' // B2089: homes let out: the tenant, the applicants and 
 import './cafe.js' // B2088: the café in Vana-Kalamaja: its page in the app
 import './plugins/kohvik/life.js' // B2088: who eats and works there, buying, the owner behind the counter
 import './cafe-street.js' // B2088: the owner's name over its front and the tables in the street
+import './plough.js' // B2106: the clearing firm: its page in the app; plough-street.js has its places, machines and the driving
+import './plough-street.js'
 import './bar.js' // B2213: the bar in Kesk-Ameerika: its page in the app, where the evening is made
 import './plugins/nurk/life.js' // B2213: its guests, staff and performers, the music, the stage
 import './plugins/kasiino/life.js' // B2084: the casino's rooms, its people, the lift, the stage, drinks

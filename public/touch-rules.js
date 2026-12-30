@@ -22,7 +22,7 @@ export const CHIPS=3
 // s: {mode:'foot'|'drive'|'ski'|'seat'|'drone'|'craft'|'boat', room:'' or the room id, fists, armed (may use a weapon),
 //   weapon (its short label), grenades, drone (owned), empty (the gun has no rounds), snack, passenger (bus or tram),
 //   wreck (the vehicle is one: there is only the way out of it), fight (a fist fight is on: then there is a kick),
-//   umbrella ('open' or 'shut' while it rains and one can be held, B1787), skip (a ride can be fast-forwarded), voice (another player is within talking range, B1518), exit (key code or null), prompt ([key,label] or null)}
+//   tool (B2106: what the button of a plough does, or ''), umbrella ('open' or 'shut' while it rains and one can be held, B1787), skip (a ride can be fast-forwarded), voice (another player is within talking range, B1518), exit (key code or null), prompt ([key,label] or null)}
 // A main button: {id,label,big?,hold:'fire'|'aim'} or {id,label,big?,key}; key buttons hold the key while pressed.
 // A chip: {id,label,key} or {id,label,step:true} (the weapon: next weapon, fists at the end).
 export function layout(s){
@@ -36,7 +36,7 @@ export function layout(s){
   else if(s.mode==='ski')main.push({...jump,big:true},{id:'nose',label:'Haare 1',key:'KeyQ'},{id:'tail',label:'Haare 2',key:'KeyF'},...(s.armed&&!s.fists?[{id:'fire',label:'Tulista',small:true,hold:'fire'}]:[]))
   else if(s.mode==='drive'){
     // B2272: out of a wreck there is only the way out.
-    if(!s.wreck)main.push({id:'gas',label:'Gaas',big:true,key:'KeyW'},{id:'brake',label:'Pidur',key:'KeyS'},{id:'handbrake',label:'Käsi\u00adpidur',small:true,key:'Space'},...(s.armed&&!s.fists?[{id:'fire',label:'Tulista',small:true,hold:'fire'}]:[]))
+    if(!s.wreck)main.push({id:'gas',label:'Gaas',big:true,key:'KeyW'},{id:'brake',label:'Pidur',key:'KeyS'},{id:'handbrake',label:'Käsi\u00adpidur',small:true,key:'Space'},...(s.tool?[{id:'tool',label:s.tool,small:true,key:'KeyG'}]:s.armed&&!s.fists?[{id:'fire',label:'Tulista',small:true,hold:'fire'}]:[]))
   }
   else if(s.mode==='seat'){if(s.armed&&!s.fists)main.push(fire('Tulista'))}
   else if(s.mode==='foot'&&s.fence)main.push(fire('Löö'),{id:'guard',label:'Tõrju',key:'KeyZ'},jump) // B2034: sword and shield

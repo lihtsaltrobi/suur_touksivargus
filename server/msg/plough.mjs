@@ -1,4 +1,4 @@
-// B2106: {pind:{look: place | push: [poses], id, sum | hand: place}}: the ground of the clearing firms' places (server/plough.mjs). The first
+// B2106: {pind:{look: place | push: [poses], id, n, sum | hand: place}}: the ground of the clearing firms' places (server/plough.mjs). The first
 // push at a place takes it over; what the blade did goes to everybody near, the sender hears {pind:{id, sum}} when their own copy came to
 // something else. {pind:{crews:[…]}}: where the staff of the firms work now, for those who can see it: {p, f: the share done at `at`, rate a
 // second, type, n and seed of the driver, k, a, colour, name}; done: a customer's place that is clear. The firm itself is {sahk:{…}} (business.mjs).
@@ -30,7 +30,7 @@ export const pind={
     const mine=driving(w,p);if(!mine||w.leaps?.calm(c.leap,now))return
     const got=d.open(p,o.id,mine,now);if(got.error)return w.send(s,{pind:{id:o.id,error:got.error}})
     if(got.fresh){show(w,o.id,d.view(o.id));w.refresh?.('sahk',p.uid,now)}
-    const r=d.push(p,o.id,o.push,now);if(r)show(w,o.id,r,s)
+    const r=d.push(p,o.id,o.push,now,o.n);if(r)show(w,o.id,r,s)
     if(!r||Number.isInteger(o.sum)&&o.sum!==d.sum(o.id))w.send(s,{pind:d.view(o.id)})
   }
 }
@@ -46,7 +46,7 @@ export function rideOut(w,p,m,type){
   const k=w.firms.sahk.rowOf(p.uid),b=w.firms.sahk.view(p.uid,Date.now());if(!k||!b)return null
   const id=rideOf(k,m),was=cityRides(w)['ride:'+id];if(was?.owner&&[...w.peers.values()].some(q=>q.id===was.owner))return null
   for(const q of b.machines)if(q.i!==m)put(w,rideOf(k,q.i),null)
-  const at=machineSpot(1),n=yard.a;put(w,id,{type:R.machines[type]&&rideTypes[type],id,x:at.x,z:at.z,a:headingOf(-Math.sin(n),Math.cos(n)),wear:0,tyres:0,color:b.colour,turbo:false})
+  const at=machineSpot(Math.max(0,b.machines.findIndex(q=>q.i===m))),n=yard.a;put(w,id,{type:R.machines[type]&&rideTypes[type],id,x:at.x,z:at.z,a:headingOf(-Math.sin(n),Math.cos(n)),wear:0,tyres:0,color:b.colour,turbo:false})
   return id
 }
 export const rideTypes={traktor:'Tractor',kastiauto:'Hiiluks'}

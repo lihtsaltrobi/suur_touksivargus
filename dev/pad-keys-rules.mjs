@@ -51,7 +51,7 @@ export const where={
   'atm-rules.js':'window','boats.js':{'*':'boat',Digit8:'foot',KeyB:'boat sub'},'sub.js':'sub','yacht.js':'boat','yacht-play.js':{'*':'boat',Digit8:'foot'},'bugs.js':{F2:any,Escape:'veil'},
   'burglary.js':'lockpick','busride.js':'seat','buswalk.js':'seat','care.js':walk,'chat.js':{Enter:any+' rooms',Escape:'write'},'chores.js':walk,
   'city-fishing.js':walk,'city-run.js':walk,'coach.js':'seat','codriver.js':'drive','conductor.js':{'*':'-any of them does the same',KeyE:'seat',Space:'seat'},
-  'crew.js':'write','cruise.js':'drive','cuffs.js':walk,'cutscene-rules.js':'scene','cutscene.js':'scene','farm-machines.js':'drive',
+  'crew.js':'write','cruise.js':'drive','cuffs.js':walk,'cutscene-rules.js':'scene','cutscene.js':'scene','farm-machines.js':'drive','plough-street.js':'drive',
   'favours-play.js':walk,'favours.js':walk,'island-work.js':walk,'lumi.js':walk,'ferry.js':'foot drive','first-person.js':'foot drive horse ski seat',
   'flight.js':{'*':'-held back so that nothing happens in the cabin',KeyK:'seat',KeyC:'seat'},'fists.js':'-which way a blow goes: the stick','fps.js':'retro','hud-rules.js':'-words','city-trip.js':'map','glider.js':walk,'heli.js':'heli',
   'horse-court.js':walk,'hud.js':{'*':any,ArrowUp:'window',ArrowDown:'window'},'input.js':{'*':walk,KeyE:'foot drive',KeyX:any},'insure.js':walk,'jetpack.js':'jet',
@@ -103,6 +103,7 @@ export function reach(state){
   if(mode==='drive'){
     for(const i of [B.up,B.down])add(keyOf(i,{mode,cruise:true}),names[i]+' (püsikiirus)')
     add(keyOf(B.triangle,{mode,tank:true}),'triangle (tank)')
+    add(keyOf(B.left,{mode,tool:true}),'left (sahk)') // B2106
   }
   if(mode==='foot'||mode==='drive'||mode==='horse')add('ShiftLeft','pulk ääreni')
   if(['heli','jet','drone'].includes(mode)){add('Space','r2');add('ShiftLeft','l2');add('KeyZ','l2')}

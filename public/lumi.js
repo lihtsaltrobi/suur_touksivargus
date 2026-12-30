@@ -18,6 +18,8 @@ import {G,w,p,net,town,outside,down,onSetup,onFrame,onKey,onPrompt,ask,testApi,d
 import {looks,person,drop as gone,live,say} from './vargamae-people.js'
 import * as L from './lumi-rules.js'
 import {patch,make,hands,drop} from './lumi-art.js'
+import {firm as plough} from './plough.js'
+import {skillWord} from './plough-rules.js'
 
 // ---- Who asks (a yellow jacket and a woolly hat) and the neighbour (a headscarf and a long coat), made up.
 L.sites.forEach((s,i)=>{
@@ -70,6 +72,12 @@ function over(o){
   toast((words?s.who+': „'+words+'“':'Labidas jäi maha')+(o.pay?' · +€'+o.pay:''))
   if(o.pay){earned(o.pay,'lumi');sound.ping();deed('good')}
   if(o.happy&&q?.by)say(q.by,L.tips.happy,7)
+  // B2106: how far one is from a firm of one's own, and once, that it is time.
+  if(o.skill){
+    plough.receive({skill:o.skill})
+    if(o.opens)setTimeout(()=>ui.choose(s.who,'„Sind teavad juba kõik majad. Tee oma lumefirma! Masinat saad rentida päevaks, kliendid ootavad.“',[['Vaatan kohe',()=>plough.show()],['Mõtlen veel',()=>toast('Lumefirma leiad telefonist: äpp „Äri“')]],{who:near.get(o.site)?.who?.g}),1500)
+    else setTimeout(()=>toast('Oma firmani · '+skillWord(o.skill)),3200)
+  }
 }
 const mark=(q,k)=>q.art?.touch(Math.floor(k/q.s.nv))
 
