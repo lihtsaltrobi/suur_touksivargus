@@ -35,13 +35,13 @@ const off=(b,x,z)=>Math.max(b[0]-x,x-b[1],b[2]-z,z-b[3],0)
 function segment(x,z,a,b){const ax=a[0],az=a[1],bx=b[0],bz=b[1],dx=bx-ax,dz=bz-az,f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-ax-dx*f,z-az-dz*f)}
 const fromRoute=(q,x,z)=>{let d=Infinity;for(let i=1;i<q.route.length;i++)d=Math.min(d,segment(x,z,q.route[i-1],q.route[i]));return d}
 
-// ---- The sea: the ground model has the sea floor at sea level and no water out here, so each line gets a band of
-// sea 1.4 km wide just over it. The land, higher than that, covers it at the shore.
+// ---- The sea: near by the tiles have their own (B2198). Past them each line has a band of sea 1.4 km wide, a little under the
+// tiles' sea floor and over the far ground.
 function water(q){
   const W=700,cols=8,pts=[],idx=[],step=40,n=Math.ceil(q.way.length/step)
   for(let i=0;i<=n;i++){
     const s=Math.min(q.way.length,i*step),[x,z]=at(q,s),[x0,z0]=at(q,s-3),[x1,z1]=at(q,s+3),l=Math.hypot(x1-x0,z1-z0)||1,rx=(z0-z1)/l,rz=(x1-x0)/l
-    for(let j=0;j<=cols;j++){const k=(j/cols*2-1)*W;pts.push(x+rx*k,sea+.2,z+rz*k);if(i&&j){const c=i*(cols+1)+j;idx.push(c,c-1,c-cols-2,c,c-cols-2,c-cols-1)}}
+    for(let j=0;j<=cols;j++){const k=(j/cols*2-1)*W;pts.push(x+rx*k,sea-.3,z+rz*k);if(i&&j){const c=i*(cols+1)+j;idx.push(c,c-1,c-cols-2,c,c-cols-2,c-cols-1)}}
   }
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pts,3));geo.setIndex(idx)
   const m=new T.Mesh(geo,seaMaterial);m.name='Meri · '+q.id;m.userData.tileGeometry=true;m.renderOrder=-1;outside.add(m)

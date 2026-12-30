@@ -101,8 +101,8 @@ export function place(type,from=p,skip=''){
 const middle=l=>({x:l.reduce((n,q)=>n+q[0]+q[2],0)/2/l.length,z:l.reduce((n,q)=>n+q[1]+q[3],0)/2/l.length})
 const named={vanasadam:'Vanasadama jahisadam',noblessner:'Noblessneri jahisadam',lennusadam:'Lennusadam',pirita:'Pirita jahisadam'}
 export const waters=[...Object.entries(jetties).filter(([k])=>named[k]).map(([k,l])=>({name:named[k],...middle(l)})),...landings.slice(0,2).map(l=>({name:l.name,x:l.step.x,z:l.step.z})),
-  ...[['Stroomi rand',24.6800,59.4420],['Harku järv',24.6240,59.4130],['Emajõgi Tartus',26.7288,58.3790],['Pärnu jõgi',24.4960,58.3873],['Haapsalu Tagalaht',23.5290,58.9560],['Viljandi järv',25.6010,58.3590],['Tamula järv Võrus',27.0010,57.8420],['Pühajärv Otepääl',26.4630,58.0480],['Narva jõgi',28.2040,59.3790],['Kuressaare laht',22.4720,58.2440],['Peipsi Mustvees',26.9480,58.8470]].map(([name,...at])=>{const [x,z]=project(at);return {name,x,z}})]
-const seaside=/jahisadam|Lennusadam|Linnahall|Aegna|Stroomi/
+  ...[['Stroomi rand',24.6800,59.4420],['Harku järv',24.6240,59.4130],['Emajõgi Tartus',26.7288,58.3790],['Pärnu jõgi',24.4960,58.3873],['Haapsalu Tagalaht',23.5290,58.9560],['Viljandi järv',25.6010,58.3590],['Tamula järv Võrus',27.0010,57.8420],['Pühajärv Otepääl',26.4630,58.0480],['Narva jõgi',28.2040,59.3790],['Kuressaare laht',22.4720,58.2440],['Pärnu rand',24.4960,58.3700],['Virtsu rand',23.5110,58.5740],['Peipsi Mustvees',26.9480,58.8470]].map(([name,...at])=>{const [x,z]=project(at);return {name,x,z}})]
+const seaside=/jahisadam|Lennusadam|Linnahall|Aegna|Stroomi|Tagalaht|Kuressaare|Pärnu rand|Virtsu/
 // The words when there is no place, and where to go: {text, to: {name,x,z}}.
 export function nowhere(type,from=p){
   if(craftBy[type].kind==='heli'){const to=nearestOf(from,pads);return {text:'Siin pole kopterile lagedat ja tasast kohta. Mine tänavalt väljaku, pargi või põllu äärde. Lähim plats: '+to.name+' · '+farText(to.d)+' '+bearing(from,to),to:{name:to.name,x:to.x,z:to.z}}}

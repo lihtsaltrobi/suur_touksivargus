@@ -52,9 +52,9 @@ export const kinds={
   hallhaigur:{name:'hallhaigur',latin:'Ardea cinerea',mode:'walk',shy:28,n:[1,2],seasons:mild,hours:[4,22],pay:10,speed:.35,len:.95,beat:1.4,
     say:'Seisab kaldal nagu unustatud vihmavari, kuni kala tuleb lähedale. Lennus on kael kokku tõmmatud.',where:'madalas kaldavees, Haapsalu Väikesel viigil ja Luunjas Emajõe ääres',when:'kevadest sügiseni'},
   laululuik:{name:'laululuik',latin:'Cygnus cygnus',mode:'swim',shy:22,n:[4,6],seasons:['autumn','winter','spring'],hours:[6,20],pay:12,speed:.45,len:1.5,beat:1.5,
-    say:'Kollane nokk ja sirge kael. Kühmnokk-luigest valjem: tema hääl kostab mitme kilomeetri taha.',where:'madalates lahtedes, Paljassaare lahel ja Stroomi rannas',when:'sügisest kevadeni, rände ajal kõige rohkem'},
+    say:'Kollane nokk ja sirge kael. Kühmnokk-luigest valjem: tema hääl kostab mitme kilomeetri taha.',where:'madalates lahtedes, Haapsalu ja Matsalu lahel ning Paljassaares',when:'sügisest kevadeni, rände ajal kõige rohkem'},
   aul:{name:'aul',latin:'Clangula hyemalis',mode:'swim',shy:20,n:[5,8],seasons:['autumn','winter','spring'],hours:[7,18],pay:15,speed:.6,len:.5,beat:4,
-    say:'Arktika part, kes tuleb meile talveks merele. Isaslinnul on pikk peenike saba. Hüüab oma nime: a-auli!',where:'mere ääres, Pirita all ja Viimsi rannas',when:'sügisest kevadeni päeval'},
+    say:'Arktika part, kes tuleb meile talveks merele. Isaslinnul on pikk peenike saba. Hüüab oma nime: a-auli!',where:'mere ääres, Sõrve sääre tipus, Paldiskis ja Pirita all',when:'sügisest kevadeni päeval'},
   kiivitaja:{name:'kiivitaja',latin:'Vanellus vanellus',mode:'walk',shy:22,n:[3,5],seasons:warm,hours:[4,22],pay:8,speed:1,len:.3,beat:2.4,
     say:'Põllulind peene tutiga. Kevadel viskab õhus kukerpalle ja hüüab: kii-vit!',where:'põldudel ja rannaniitudel, Rapla lähedal ja Matsalus Haeskas',when:'kevadel ja suvel'},
   metsis:{name:'metsis',latin:'Tetrao urogallus',mode:'walk',shy:26,n:[1,2],seasons:all,hours:[4,10],pay:25,speed:.5,len:.9,beat:2.8,
@@ -75,7 +75,7 @@ export const names=Object.keys(kinds)
 const at=[
   ['vares',24.7378,59.4338,14],['vares',26.71487,58.37969,12],['vares',24.4985,58.3789,14],
   ['tuvi',24.7447,59.4337,9],['tuvi',26.72249,58.38016,8],['tuvi',26.3480,59.3470,9],
-  ['kajakas',24.73998,59.45201,11],['kajakas',24.4990,58.3706,16],['kajakas',22.4725,58.2468,12],
+  ['kajakas',24.73998,59.45201,11],['kajakas',24.50108,58.37246,14],['kajakas',22.4725,58.2468,12],
   ['part',24.73716,59.43823,9],['part',27.00396,57.84705,11],['part',26.74182,58.37161,11],
   ['luik',26.74561,58.39490,10],['luik',25.60077,58.35725,12],
   ['toonekurg',23.8180,58.7130,1],['toonekurg',26.7560,58.3370,1],['toonekurg',25.5300,58.8900,1],
@@ -102,7 +102,9 @@ const at=[
   ['kassikakk',23.6200,58.6010,1],['kassikakk',22.5000,58.3600,1],
   ['siidisaba',24.7180,59.4240,1],['siidisaba',26.7271,58.36736,1],['siidisaba',28.1880,59.3770,1],
   ['valgeposklagle',23.6700,58.7830,22],['valgeposklagle',22.4600,58.2430,22],
-  ['oobik',26.7080,58.3875,1],['oobik',24.8330,59.4660,1],['oobik',24.5300,58.4000,1]
+  ['oobik',26.7080,58.3875,1],['oobik',24.8330,59.4660,1],['oobik',24.5300,58.4000,1],
+  // B2198: with the sea all round the coast, the sea birds where most of them are.
+  ['laululuik',23.51909,58.95906,14],['laululuik',23.68077,58.74993,14],['aul',22.05139,57.90742,14],['aul',24.03982,59.35425,14]
 ]
 export const places=at.map(([kind,lon,lat,r],i)=>{const [x,z]=project([lon,lat]);return {id:kind+i,i,kind,x,z,r}})
 export const placeOf=id=>places.find(q=>q.id===id)||null

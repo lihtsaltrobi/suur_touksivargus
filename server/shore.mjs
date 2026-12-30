@@ -3,11 +3,12 @@
 // (tools/pack-shore.mjs). Tallinn Bay keeps its own strips, which the harbours and the boats were laid out by.
 import {existsSync,readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
+import {openArea} from '../public/boat-rules.js'
 
 const T=300
-const read=name=>JSON.parse(gunzipSync(readFileSync(new URL('./'+name,import.meta.url))))
+const read=file=>JSON.parse(gunzipSync(readFileSync(file)))
 const landFile=new URL('./shore-land.json',import.meta.url),land=existsSync(landFile)?JSON.parse(readFileSync(landFile)):{dry:{},ford:{}}
-const bay=read('coast.json.gz'),shore=read('shore.json.gz')
+const bay=read(new URL('./coast.json.gz',import.meta.url)),shore=read(new URL('./shore.json.gz',import.meta.url))
 // The tiles the bay's strips cover whole.
 export const own=(i,j)=>i>=-24&&i<=30&&j>=-31&&j<=5
 const unpack=ring=>{const out=ring.slice();for(let k=2;k<out.length;k++)out[k]+=out[k-2];return out.map(v=>v/4)}
@@ -40,15 +41,26 @@ export function scan(rings,j,dry=[]){
   }
   return out
 }
+// The page draws the open sea north of the bay itself, with its own Aegna in it (boats.js): none of a tile's strips lie in there.
+const open=(i,j)=>i*T+150>openArea.west&&i*T-150<openArea.east&&j*T+150>openArea.north&&j*T-150<openArea.south
+function outside(strips,i){
+  const {west,east,north,south}=openArea,out=[]
+  for(const [a,b,c,d] of strips){
+    const w=Math.max(a,Math.min(b,west-i*T)),e=Math.max(w,Math.min(b,east-i*T))
+    if(w>a)out.push([a,w,c,d]);if(b>e)out.push([e,b,c,d])
+    if(e>w){if(c<north)out.push([w,e,c,Math.min(d,north)]);if(d>south)out.push([w,e,Math.max(c,south),d])}
+  }
+  return out
+}
 export const allSea=(i,j)=>!!shore.rows[j]?.some(([a,b])=>i>=a&&i<=b)
 const kept=new Map(),none=Object.freeze([])
 export function seaAt(i,j){
   const key=i+','+j
   if(own(i,j))return bay[key]||none
   const rings=shore.tiles[key],dry=land.dry[key]
-  if(!rings&&!(dry&&allSea(i,j)))return allSea(i,j)?[[-150,150,j*T-150,j*T+150]]:none
+  if(!rings&&!(dry&&allSea(i,j))){const s=allSea(i,j)?[[-150,150,j*T-150,j*T+150]]:none;return s.length&&open(i,j)?outside(s,i):s}
   let s=kept.get(key)
-  if(!s){s=scan(rings||[],j,dry?.map(r=>r.map(v=>v/10)));if(kept.size>600)kept.delete(kept.keys().next().value);kept.set(key,s)}
+  if(!s){s=scan(rings||[],j,dry?.map(r=>r.map(v=>v/10)));if(open(i,j))s=outside(s,i);if(kept.size>600)kept.delete(kept.keys().next().value);kept.set(key,s)}
   return s
 }
 // By "i,j" like the bundled file, for who reads several tiles (nearStrips).
