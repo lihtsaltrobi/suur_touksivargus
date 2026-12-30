@@ -11,7 +11,7 @@ import {castSide,farFirst,fixedOf,lightsOf,partOf,solidFirst,stateKey} from './r
 import {FIRST,firstRoom} from '../gpu-patient.js'
 
 const COMMON=4*ROOM,EYE=CAMERA.size // numbers in the common block and in the camera's
-const PLAIN=T.Object3D.prototype.onBeforeRender,AFTER=T.Object3D.prototype.onAfterRender
+const PLAIN=T.Object3D.prototype.onBeforeRender,AFTER=T.Object3D.prototype.onAfterRender,UNCAST=T.Object3D.prototype.onBeforeShadow,CASTED=T.Object3D.prototype.onAfterShadow
 const CASTS=new T.MeshDepthMaterial({blending:T.NoBlending})
 
 export function makeRenderer({canvas,context,device,store,text,format='bgra8unorm',later=f=>queueMicrotask(f),say=console,counts={count:0,waiting:0},noted=()=>{},patience={on:false}}){
@@ -187,14 +187,17 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   const eye={camera:null,scene:null,pass:null,renderer:null},drawn={count:0,first:0,instances:1},offsets=[0]
   const square=squares(()=>target?.height??height,()=>ratio)
   function draw(at,item,scene,camera,pass){
-    let {object,geometry,material}=item
+    let {object,geometry,material}=item;const casts=pass.kind==='shadow'
     if(object.isPoints&&material.isPointsMaterial){object=square(object);geometry=object.geometry;material=object.material}
     if(object.onBeforeRender!==PLAIN)object.onBeforeRender(api,scene,camera,geometry,material,item.group)
     const over=scene.overrideMaterial;if(over)material=over
+    // (Some cast with less of themselves than is drawn, or with more: a roof's edge, a grove far off.)
+    if(casts&&object.onBeforeShadow!==UNCAST)object.onBeforeShadow(api,object,camera,camera,geometry,CASTS,item.group)
     try{
       if(material.transparent===true&&material.side===T.DoubleSide&&material.forceSinglePass===false&&pass.kind!=='shadow'){one(at,item,object,geometry,material,scene,camera,pass,T.BackSide,0);one(at,item,object,geometry,material,scene,camera,pass,T.FrontSide,1)}
       else one(at,item,object,geometry,material,scene,camera,pass,pass.kind==='shadow'?castSide(object.material.isMaterial?object.material:material):material.side,0)
     }catch(e){wrong(material,e);stats.left[material.name||material.type]=(stats.left[material.name||material.type]??0)+1}
+    if(casts&&object.onAfterShadow!==CASTED)object.onAfterShadow(api,object,camera,camera,geometry,CASTS,item.group)
     if(object.onAfterRender!==AFTER)object.onAfterRender(api,scene,camera,geometry,material,item.group)
   }
   // The pipeline a thing is drawn with, or null while it is on its way.

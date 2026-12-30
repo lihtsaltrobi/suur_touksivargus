@@ -91,3 +91,9 @@ test('the numbers of what stands go to the card once; of what moves, in every pi
   r.next();r.render(scene,camera);b.position.x=.6;log.length=0;r.render(scene,camera);done();assert.equal(sent(),n+1)
   assert.equal(log.filter(l=>l[0]==='indexed').length,2)
 })
+test('what casts with less of itself than is drawn, or with more, does so in our maps too, and is whole again after',async()=>{
+  const {r,log,done}=stage(),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100),o=box(-5);scene.isShadowStage=true;scene.add(o)
+  o.onBeforeShadow=()=>o.geometry.setDrawRange(0,6);o.onAfterShadow=()=>o.geometry.setDrawRange(0,Infinity)
+  r.render(scene,camera);done();await settle();log.length=0;r.render(scene,camera)
+  assert.deepEqual(log.filter(l=>l[0]==='indexed').map(l=>l[1]),[6]);assert.equal(o.geometry.drawRange.count,Infinity)
+})
