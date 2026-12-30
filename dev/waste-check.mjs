@@ -111,8 +111,9 @@ async function oneBin(q,i,s,v,{home=false,haste=false}={}){
   say(/tõstukisse/.test(await label(q)),'the bin is at the lift: '+await label(q));await picture(q,'tostuki-ees');await q.tap();await see(q,()=>!!test.waste.own.lift,null,'');const load=(await state(q)).v.load
   await lift(q,haste);await see(q,i=>test.waste.mine().v.bins[i][8]===1,i,'the bin is emptied');const now=(await state(q)).v
   say(now.load>=load,'load '+load+' → '+now.load+' kg'+(now.bins[i][6]?', '+now.bins[i][6]+' bags beside':''));await wait(500);await picture(q,'press')
-  if(haste&&now.bins[i][6]){await wait(3200);for(let n=0;n<3;n++){const b=(await state(q)).v.bins[i];if(!b[6])break;await go(q,[[b[11],b[12],1.2]],{timeout:5000});if(/kott|Kott/.test(await label(q)))await q.tap()}say(!(await state(q)).v.bins[i][6],'the bags are picked up')}
+  // The question about a find opens by itself and keeps every other prompt back: it is answered first, then come the bags.
   if(await page.evaluate(()=>!!test.waste.you?.ask)){await wait(2700);await picture(q,'leid');await answer(q,'Jätan endale');await see(q,()=>test.waste.log.length>0,null,'the odd find is written down')}
+  if(haste&&now.bins[i][6]){await wait(3200);for(let n=0;n<5;n++){const b=(await state(q)).v.bins[i];if(!b[6])break;await go(q,[[b[11],b[12],1.2]],{timeout:5000});const text=await label(q);console.log('     '+b[6]+' bags, '+(await page.evaluate(([x,z])=>Math.hypot(g.p.x-x,g.p.z-z).toFixed(1),[b[11],b[12]]))+' m: '+text);if(/kott/i.test(text)){await q.tap();await page.waitForFunction(([i,n])=>test.waste.mine().v.bins[i][6]<n,[i,b[6]],{timeout:3000}).catch(()=>{})}}say(!(await state(q)).v.bins[i][6],'the bags are picked up')}
   if(home){
     await wait(2800);const b=(await state(q)).v.bins[i];await go(q,[[b[2]+Math.sin(v.a)*1.1,b[3]+Math.cos(v.a)*1.1,.5]],{timeout:6000});for(let n=0;n<14&&!/Vii tühi/.test(await label(q));n++)await wait(300);await q.tap()
     await go(q,[...back.map(p=>[...p,.7]),[s.x+Math.sin(s.a)*2,s.z+Math.cos(s.a)*2,.6]],{timeout:30000});await q.tap();await see(q,i=>test.waste.mine().v.bins[i][10]===1,i,'the empty bin is back at its wall')
@@ -168,7 +169,7 @@ try{
   }
   const R=await a.page.evaluate(()=>{const {R}=test.waste;return {scale:R.at(R.tip,R.weigh.u,R.weigh.v),pit:R.at(R.tip,R.pit.u,R.pit.v-5)}})
   await carry(a,R.scale.x,R.scale.z,R.scale.a);await intoCab(a,R.scale);if(b)await teleport(b,...local(R.scale,-4,3),R.scale.a);await see(a,()=>test.waste.mine().v.kg>0,null,'weighed: '+(await state(a)).v.load+' kg',12000);await picture(a,'kaal')
-  await out(a);await carry(a,R.pit.x,R.pit.z,R.pit.a);await intoCab(a,R.pit);if(b)await teleport(b,...local(R.pit,-5,2),R.pit.a);for(let n=0;n<14&&!/Tühjenda/.test(await label(a));n++)await wait(300);say(/Tühjenda/.test(await label(a)),'E: '+await label(a));await a.tap();await wait(2300);await picture(a,'jaam')
+  await out(a);await carry(a,R.pit.x,R.pit.z,R.pit.a);await intoCab(a,R.pit);if(b)await teleport(b,...local(R.pit,-5,2),R.pit.a);for(let n=0;n<14&&!/Tühjenda/.test(await label(a));n++)await wait(300);if(!/Tühjenda/.test(await label(a)))console.log('     the lorry '+await a.page.evaluate(pit=>{const {bins,...v}=test.waste.mine().v;return JSON.stringify({at:[g.p.x,g.p.z,g.p.a],pit,speed:g.p.speed,ride:g.p.ride,mine:g.G.rideId===v.ride,atPit:test.waste.R.atPit(g.p),v})},R.pit));say(/Tühjenda/.test(await label(a)),'E: '+await label(a));await a.tap();await wait(2300);await picture(a,'jaam')
   for(const q of crew)await see(q,()=>test.waste.last==='done',null,q.name+' is paid: '+await q.page.evaluate(()=>told.at(-1)),16000)
   await wait(700);console.log(JSON.stringify(await Promise.all(crew.map(q=>q.page.evaluate(()=>told.slice(-3))))));await picture(a,'tasu');await wait(3800);await picture(a,'raadio')
   if(+o.stops>50){await answer(a,'Võtan ringi');await see(a,()=>!!test.waste.mine(),null,'the next round comes over the radio, another one: '+((await state(a))?.v.seed!==+o.seed))}
