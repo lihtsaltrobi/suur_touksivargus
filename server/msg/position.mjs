@@ -143,6 +143,7 @@ export const presence={
       // B905: the hitchhiker the driver picked up, drawn in that seat for everyone.
       hitch:ride?hitchOf({ride,hitch:m.pos.hitch}):undefined,
       nav:ride?navOf({ride,nav:m.pos.nav}):undefined, // B1953: the co-driver in the front seat, his mood and his words
+      blade:(ride==='Tractor'||ride==='Hiiluks')&&(m.pos.blade===1||m.pos.blade===2)?m.pos.blade:undefined, // B2106: a plough in front, up or down (plough.js)
       tow:towOf(ride,m.pos.tow), // B1563: the implement a tractor pulls, drawn behind it for everyone
       drone:p.chill?undefined:droneOf(m.pos),
       // B933: a helicopter pilot's rotor and tilt, only on foot in the city.

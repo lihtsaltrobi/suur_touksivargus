@@ -9,6 +9,7 @@ import * as Rent from '../public/business-rules.js'
 import * as Yard from '../public/yard-rules.js'
 import * as Cafe from '../public/cafe-rules.js'
 import * as Bar from '../public/bar-rules.js'
+import * as Plough from '../public/plough-rules.js'
 import {validColour,validSign} from '../public/crew-rules.js'
 
 const {rates,firmName,keyOk,dayOf,DAY}=Rent
@@ -72,8 +73,21 @@ const bar={...Bar,price:()=>Bar.R.price,at:Bar.atPlace,where:'Osta baari ukse ju
   carry(b,q){b.fame=Math.min(b.fame,q.fame??b.fame);b.seed=q.seed??b.seed;b.tired={...b.tired,...q.tired};if(q.day===b.day||q.day===dayOf(b.clock)){b.day=q.day;b.guests=q.guests||b.guests;b.opened=q.opened||'';b.slot=q.slot||0;b.cross=q.cross||0}},
   hurry(){}}
 
-// The rental's store, with that of the yard as .yard, of the café as .cafe and of the bar as .baar: one database, one set of statements.
-export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
+// B2106: the clearing firm. may: what the shovel has taught (server/lumi.mjs) comes first.
+const sahk={...Plough,price:()=>Plough.R.price,at:()=>true,where:'',may:q=>Plough.mayFound(q)?'':'Enne labidaga: '+Plough.skillWord(q).toLowerCase(),
+  spot(k,o,b,p,now){
+    if(k==='drive'&&!Plough.atPlace(p))return 'Masin seisab sinu õues'
+    if(k==='praise'){const q=b.people.find(q=>q.n===o?.n);if(q&&!near(p,Plough.meetAt(b,q,now),Plough.meetReach))return 'Mine tema juurde'}
+    if(k==='meet'&&o?.way!=='far'&&!near(p,Plough.chancePlace(b),Plough.meetReach))return 'Mine kohale'
+    return ''
+  },
+  hide:Plough.blind,front:Plough.seen,
+  // What was given up or lost stays so for its days, what fell today has fallen, the name is never better for it.
+  carry(b,q){b.fame=Math.min(b.fame,q.fame??b.fame);b.seed=q.seed??b.seed;b.slips=q.slips||0;b.fell=q.fell||0;b.after={...q.after};for(const d of q.deals||[])b.after[d.p]=Math.max(b.after[d.p]||0,Plough.dayNumber(q.day)+Plough.R.again)},
+  hurry(b,ms){for(const j of b.jobs){j.at-=ms;j.due-=ms}for(const m of b.machines)if(m.down)m.down-=ms;if(b.mine)b.mine.at-=ms;for(const q of b.people)if(q.eat)q.eat-=ms}}
+
+// The rental's store, with that of the yard as .yard, of the café as .cafe, of the bar as .baar and of the clearing firm as .sahk: one database, one set of statements.
+export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,skill=null}={}){
   const db=money.db,tx=money.batch
   migrate(db,'business',[`
     CREATE TABLE business(who TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, colour INTEGER NOT NULL, sign TEXT NOT NULL, till INTEGER NOT NULL,
@@ -90,10 +104,10 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
     book:db.prepare('SELECT day,kind,cents,n FROM business_book WHERE who=? AND id=? AND day>=? ORDER BY day DESC'),
     done:db.prepare('SELECT 1 n FROM business_done WHERE who=? AND key=?'),mark:db.prepare('INSERT INTO business_done(who,key,at) VALUES (?,?,?)'),
     list:db.prepare('SELECT name,colour,sign FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 6'),last:db.prepare('SELECT who FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 1'),
-    shops:db.prepare('SELECT rowid k,who,name,colour,sign FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 12'),byRow:db.prepare('SELECT rowid k,who,name FROM business WHERE rowid=? AND id=? AND closed IS NULL'),
+    shops:db.prepare('SELECT rowid k,who,name,colour,sign FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 12'),byRow:db.prepare('SELECT rowid k,who,name FROM business WHERE rowid=? AND id=? AND closed IS NULL'),mine:db.prepare('SELECT rowid k FROM business WHERE who=? AND id=? AND closed IS NULL'),
     oldBook:db.prepare('DELETE FROM business_book WHERE day<?'),oldDone:db.prepare('DELETE FROM business_done WHERE at<?')
   }
-  return {...kindStore(rent),yard:kindStore(yard),cafe:kindStore(cafe),baar:kindStore(bar),prune(now){S.oldBook.run(dayOf(now-keepDays*DAY));S.oldDone.run(now-3*DAY)}}
+  return {...kindStore(rent),yard:kindStore(yard),cafe:kindStore(cafe),baar:kindStore(bar),sahk:kindStore(sahk),prune(now){S.oldBook.run(dayOf(now-keepDays*DAY));S.oldDone.run(now-3*DAY)}}
 
   function kindStore(K){
   const {id:ID,fresh,settle,acts,worth}=K
@@ -104,7 +118,7 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
   // Up to now, with the lines of the book by the day they belong to.
   function forward(who,b,now,write,to){
     to??=write?(k,c,n)=>S.note.run(who,ID,b.day,k,c,n):()=>{}
-    settle(b,now,rain,to);return to
+    settle(b,now,rain,to,season);return to
   }
   const save=(who,r,b,own=r.own)=>{const {till,seen,...state}=b;S.save.run(till,own,seen,JSON.stringify(state),who,ID)}
   function view(who,now){
@@ -115,6 +129,15 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
     return {name:r.name,colour:r.colour,sign:r.sign,made:r.made,...K.hide(b),worth:worth(b),rain:rain(now),book:book.sort((a,b)=>a.day<b.day?1:-1)}
   }
   return {
+    rowOf:who=>S.mine.get(who,ID)?.k||0,
+    // B2106: something the server itself does with a firm, in one write: fn(b, note) gives what comes of it, null or {error} leaves all as it was.
+    does(who,fn,now){
+      try{return tx(()=>{
+        const h=load(who);if(!h)return null
+        const note=forward(who,h.b,now,true),out=fn(h.b,note);if(!out||out.error)throw stop(out?.error||'?')
+        save(who,h.r,h.b);return out
+      })}catch(e){if(e.said)return e.said==='?'?null:no(e.said);throw e}
+    },
     view,has:who=>!!load(who),list:()=>S.list.all(ID),
     // What anybody may see of a firm from the street: the sign, the rack, the equipment and who works there. whos: the first who has one.
     front(whos,now){
@@ -157,6 +180,7 @@ export function businessStore(money,{rain=()=>0,luck=Math.random}={}){
       if(!name)return no('Nimi: 3–20 tähte või numbrit')
       if(!validColour(o.colour)||!validSign(o.sign))return no('Vali värv ja märk')
       if(!K.at(p))return no(K.where)
+      const why=K.may?.(skill?.(who));if(why)return no(why)
       const price=K.price();if(o.price!==price)return no('Hind on muutunud · nüüd €'+price)
       const was=S.row.get(who,ID),card=o.card===true
       if(was&&!was.closed)return no('See äri on juba sinu')

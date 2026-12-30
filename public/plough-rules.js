@@ -9,7 +9,7 @@ import * as Staff from './business-staff.js'
 import * as Parts from './business-parts.js'
 import {say} from './business-rules.js'
 import {customers,sorts,stuff,machines,paces,surprises} from './plough-lines.js'
-import {places,byId,isPlace} from './plough-ground-rules.js'
+import {places,byId,isPlace,world as worldOf} from './plough-ground-rules.js'
 import {dayOf,mix,dayNumber,charge,signKind as signs,list} from './firm-rules.js'
 const {has}=Parts
 export {rates,H,DAY,customers,sorts,stuff,machines,paces,places,byId,isPlace,dayNumber,list}
@@ -152,7 +152,7 @@ export const leaves=(b,p)=>{const j=jobAt(b,p);if(j?.who===MINE)j.who=0}
 export function handOver(b,p,{share,blocked,hits},now,note=none){
   const j=jobAt(b,p);if(!j||j.who!==MINE||!b.mine)return {error:'Seda tööd enam ei ole'}
   if(!(share>=R.done))return {error:'Siin on veel tööd: puhas on '+Math.floor(share*100)+'%'}
-  const q=R.own,c=finish(b,j,now,note,Math.max(.4,1-q.blocked*blocked));Parts.known(b,q.fame+q.hitFame*hits+q.blockedFame*blocked)
+  const q=R.own,full=blocked?.length??blocked,c=finish(b,j,now,note,Math.max(.4,1-q.blocked*full));Parts.known(b,q.fame+q.hitFame*hits+q.blockedFame*full)
   const harm=hits?charge(b,'damage',q.hit*hits,note):0
   b.mine.at=now;return {ok:true,pay:c,harm,late:j.late,fixed:dealAt(b,p)?.terms==='paev'}
 }
@@ -254,6 +254,11 @@ export function whereIs(b,q,now){
 }
 export const seen=(b,now=b.clock)=>({kind:'sahk',kit:b.kit,seed:b.seed,rest:b.rest,season:b.season,people:b.people.map(q=>({n:q.n,off:q.off,mood:rates.mood,where:whereIs(b,q,now)})),
   machines:b.machines.map(m=>({i:m.i,type:m.type,out:busy(b,m)}))})
+// Where one meets somebody: at work beside the place, at the yard, at the kebab stand; where a surprise waits.
+export const kebab={x:0,z:0},meetReach=34
+{const [x,z]=worldOf(byId.ehitus,byId.ehitus.len+6,-3);kebab.x=x;kebab.z=z}
+export function meetAt(b,q,now){const w=whereIs(b,q,now);return !w?null:w.at==='place'?byId[w.p]:w.at==='kebab'?kebab:yard}
+export function chancePlace(b){const c=b.chance;return !c?null:c.id==='kebab'?kebab:surprises[c.id]?.at==='place'?byId[c.p]:yard}
 export const snap=b=>({rest:b.rest,chance:b.chance?.id||'',jobs:b.jobs.map(j=>j.p),late:b.jobs.filter(j=>j.late).length,lost:b.lost?.at||0,machines:b.machines.length})
 export const newsOf=(was,b,now)=>b.rest&&!was.rest?'rest':(b.lost?.at||0)!==was.lost?'lost':b.chance&&b.chance.id!==was.chance&&surprises[b.chance.id]?.trouble&&now<b.chance.until?'trouble':b.jobs.filter(j=>j.late).length>was.late?'late':b.machines.length<was.machines?'gone':b.jobs.some(j=>!was.jobs.includes(j.p))?'fall':''
 

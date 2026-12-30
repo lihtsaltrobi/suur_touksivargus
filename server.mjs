@@ -105,7 +105,9 @@ import {explorerField,explorerFound} from './server/msg/explorer.mjs'
 import {estateStore} from './server/estate.mjs'
 import {estate as estateField} from './server/msg/estate.mjs'
 import {businessStore} from './server/business.mjs' // B2086
-import {business as businessField,businessTick} from './server/msg/business.mjs'
+import {business as businessField,businessTick,refresh as firmRefresh} from './server/msg/business.mjs'
+import {ploughKeeper} from './server/plough.mjs' // B2106
+import {pind,ploughTick} from './server/msg/plough.mjs' // B2106
 import {rentStore} from './server/rent.mjs' // B2089
 import {projectStore} from './server/project.mjs' // B2090
 import {projectField,projectTick,projectView} from './server/msg/project.mjs' // B2090
@@ -581,13 +583,15 @@ setInterval(()=>{const now=Date.now();deskTick(w,now);work.prune(now)},5000).unr
 setInterval(()=>farmTick(w,Date.now()),5000).unref() // B1565: Lapitalu's nights (boars, the fox) and PÕRIA's payments
 const skies=climateStore(process.env.GRAFFITI_DB) // B1727: the weather stations' season and weather
 // B2086: businesses of the players' own. BUSINESS=off: nobody can look or do anything, the tables keep what they have.
-const firms=process.env.BUSINESS==='off'?null:businessStore(money,{rain:t=>rainAt(t,skies.view(t))})
+const firms=process.env.BUSINESS==='off'?null:businessStore(money,{rain:t=>rainAt(t,skies.view(t)),season:t=>skies.view(t).season,skill:who=>snowPaths.skill(who)})
+const ploughed=firms&&ploughKeeper(process.env.GRAFFITI_DB,firms.sahk) // B2106: the ground of the clearing firms
 const rents=firms&&rentStore(money,homes,pieces) // B2089: homes let out
 const projects=firms&&projectStore(money) // B2090: the big shared projects
 function keepFirm(fn){try{fn()}catch(e){quiet.hit('error','business',fault(e),'business')}}
 if(firms){
   const old=()=>keepFirm(()=>{firms.prune(Date.now());rents.prune(Date.now());projects.prune(Date.now())});old();setInterval(old,3600000).unref()
   setInterval(()=>keepFirm(()=>businessTick(w,Date.now())),10000).unref()
+  setInterval(()=>keepFirm(()=>ploughTick(w,Date.now())),5000).unref() // B2106
   setInterval(()=>keepFirm(()=>rentTick(w,Date.now())),10000).unref()
   setInterval(()=>keepFirm(()=>projectTick(w,Date.now())),5000).unref()
 }
@@ -606,7 +610,7 @@ const parties=partyDesk({book:missionLog,pack:o=>missions.pack(o),unpack:(r,o,no
 function keepMission(fn){try{fn()}catch(e){quiet.hit('error','mission',fault(e),'mission')}}
 missionLog.prune(Date.now());setInterval(()=>keepMission(()=>missionLog.prune(Date.now())),3600000).unref()
 setInterval(()=>keepMission(()=>missionTick(w,Date.now())),250).unref()
-const stores=[missionLog,catches,sightings,tookassa,crews,skies,fires,snowPaths,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,faults,money,desk,work,reps,garage,benchTale,insured,scores,plots,tales,trade,homes,pieces,ownCars,locks,pals,vilks] // B1374: closed on shutdown
+const stores=[missionLog,catches,sightings,tookassa,crews,skies,fires,snowPaths,...ploughed?[ploughed]:[],sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,faults,money,desk,work,reps,garage,benchTale,insured,scores,plots,tales,trade,homes,pieces,ownCars,locks,pals,vilks] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
@@ -801,6 +805,7 @@ w.links=linkDesk({life:testClock&&+process.env.LINK_LIFE||undefined})
 w.linkFault=e=>quiet.hit('error','link',fault(e),'link')
 setInterval(()=>w.links.sweep(Date.now()),60000).unref()
 w.lumi=snowPaths // B2099
+w.plough=ploughed;w.refresh=(k,uid,now)=>firmRefresh(w,k,uid,now) // B2106
 w.standup=standupKeeper() // B1908
 setInterval(()=>standupTick(w,Date.now()),5000).unref()
 w.rap=rapKeeper() // B1654
@@ -820,10 +825,10 @@ setInterval(()=>w.favours.tick(Date.now()),60000).unref()
 setInterval(()=>bagsTick(w,Date.now()),1000).unref()
 function bagsBack(){try{for(const b of bagRecover(money,Date.now()))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','bag-recover',fault(e),'bag-recover')}}
 setTimeout(bagsBack,0);setInterval(bagsBack,300000).unref()
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...explorerField,...daam,...kevadtuli,...lumi,...santa,...standupField,...rapField,...turniirField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...autod,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...rentField,...projectField,...doorField,...homeUseField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...nature,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...explorerField,...daam,...kevadtuli,...lumi,...santa,...standupField,...rapField,...turniirField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...autod,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...pind,...rentField,...projectField,...doorField,...homeUseField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...nature,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','explorer','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','lumi','santa','standup','rap','turniir','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','invest','autod','yacht','pieces','desk','jasper','kilekott','estate','firm','yard','cafe','baar','rent','project','door','homeuse','showing','haggle','sniper','farm','voice','cars','late','people','favour','fish','nature','story','progress','bug','rides','casino','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','explorer','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','lumi','santa','standup','rap','turniir','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','invest','autod','yacht','pieces','desk','jasper','kilekott','estate','firm','yard','cafe','baar','sahk','pind','rent','project','door','homeuse','showing','haggle','sniper','farm','voice','cars','late','people','favour','fish','nature','story','progress','bug','rides','casino','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -900,7 +905,7 @@ sockets.on('connection',(s,req)=>{
     }
   })
   s.on('close',(code,reason)=>{
-    peers.delete(s);lumiGone(w,p);keepPlayer(()=>deviceGone(w,p,Date.now()));park(w,p);parkShip(w,p);parkSub(w,p);keepWork(()=>tookassaGone(w,p,Date.now()));keepCrew(()=>crewGone(w,p,Date.now()));keepMission(()=>missionGone(w,p,Date.now()));leaveHome(w,p);fires.gone(p.id);sleigh.gone(p.id);gliders.leave(p);runs.leave(p);gym.leave(p,Date.now());klotsid.leave(p,Date.now());singing.leave(p);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));wanted?.guard(()=>wanted.leave(p,Date.now()));if(gear&&p.stale!==2)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size){rooms.clear();rides?.clear()}
+    peers.delete(s);lumiGone(w,p);ploughed?.gone(p.id);keepPlayer(()=>deviceGone(w,p,Date.now()));park(w,p);parkShip(w,p);parkSub(w,p);keepWork(()=>tookassaGone(w,p,Date.now()));keepCrew(()=>crewGone(w,p,Date.now()));keepMission(()=>missionGone(w,p,Date.now()));leaveHome(w,p);fires.gone(p.id);sleigh.gone(p.id);gliders.leave(p);runs.leave(p);gym.leave(p,Date.now());klotsid.leave(p,Date.now());singing.leave(p);keepPlayer(()=>keeper.leave(p,Date.now()));health?.guard(()=>health.leave(p,Date.now()));wanted?.guard(()=>wanted.leave(p,Date.now()));if(gear&&p.stale!==2)keepGear(()=>gear.leave(p,Date.now()));leaveDiamond(w,p);perIp.release(ip);contest.forget(id);snapKeys.delete(snapKey);if(!peers.size){rooms.clear();rides?.clear()}
     // B1365: an abnormal close is logged with its code; a limit's flood of closes as one line a minute.
     quiet.end('bad '+id)
     const why=c.why||(c.error==='WS_ERR_UNSUPPORTED_MESSAGE_LENGTH'?'size-limit':c.error)

@@ -11,8 +11,10 @@ const near=(p,q,r)=>p.room==='city'&&Math.hypot(p.x-q.x,p.z-q.z)<=r
 export function lumiKeeper(path=':memory:',{winter=()=>true,falling=()=>0,random=Math.random,test=false}={}){
   const db=new DatabaseSync(path)
   db.exec('PRAGMA busy_timeout=2000')
-  migrate(db,'lumi',['CREATE TABLE IF NOT EXISTS lumi(id TEXT PRIMARY KEY, data TEXT NOT NULL)'])
+  migrate(db,'lumi',['CREATE TABLE IF NOT EXISTS lumi(id TEXT PRIMARY KEY, data TEXT NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS lumi_skill(who TEXT NOT NULL, site TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(who,site)) WITHOUT ROWID']) // B2106: whole paths a shoveller has cleared, by customer
   const put=db.prepare('INSERT INTO lumi(id,data) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data'),drop=db.prepare('DELETE FROM lumi WHERE id=?')
+  const learn=db.prepare('INSERT INTO lumi_skill(who,site,n) VALUES (?,?,1) ON CONFLICT(who,site) DO UPDATE SET n=n+1'),known=db.prepare('SELECT site,n FROM lumi_skill WHERE who=? AND n>0'),told=db.prepare("SELECT 1 n FROM lumi_skill WHERE who=? AND site='!'")
   const paths=new Map(),runs=new Map(),dirty=new Set()
   let ticked=0,saved=0,forced={}
   const isWinter=now=>forced.winter??winter(now),snowing=now=>forced.snow??falling(now)
@@ -47,6 +49,10 @@ export function lumiKeeper(path=':memory:',{winter=()=>true,falling=()=>0,random
     has:id=>paths.has(id),site:id=>L.byId[id],
     view:id=>{const q=paths.get(id);return {id,...L.full(q.st),p:workers(id)}},
     you:p=>you(p.uid&&runs.get(p.uid))||null,
+    // B2106: what somebody has learned with the shovel: whole paths, and customers who have had them twice.
+    skill(who){const l=who?known.all(who):[];return {paths:l.reduce((s,q)=>s+q.n,0),regulars:l.filter(q=>q.n>=2).length}},
+    // Told once that a firm may be founded: true from then on. (A site of its own in the same table.)
+    told(who){if(told.get(who))return true;db.prepare("INSERT INTO lumi_skill(who,site,n) VALUES (?,'!',0)").run(who);return false},
     // Seen again after a reconnect: the shovel is in their hands again.
     look(p){const r=p.uid&&runs.get(p.uid);if(r&&r.id!==p.id){r.id=p.id;return r.site.id}return ''},
     take(p,id,now){
@@ -100,6 +106,7 @@ export function lumiKeeper(path=':memory:',{winter=()=>true,falling=()=>0,random
       const r=p.uid&&runs.get(p.uid);if(!r)return null
       if(p.ride||!near(p,L.askAt(r.site),L.reach.serverTalk))return {error:'Vii labidas tagasi'}
       const st=paths.get(r.site.id).st,done=L.phase(st)==='valmis'
+      if(done)learn.run(r.who,r.site.id)
       r.id=0;return {over:end(r,L.payFor(r,done,st.wish),done?'done':'part'),happy:done&&st.wish&&L.wished(r)}
     },
     quit(p){const r=p.uid&&runs.get(p.uid);if(!r)return null;r.id=0;return {over:end(r,L.payFor(r),'quit')}},
@@ -136,9 +143,10 @@ export function lumiKeeper(path=':memory:',{winter=()=>true,falling=()=>0,random
       return {over,shown:[...shown]}
     },
     gone(id){for(const r of runs.values())if(r.id===id){r.id=0;return r.site.id}return ''},
-    // A test server only: {winter, snow, fast, seed: {site, n}, skip: ms}.
-    set(o,now){
+    // A test server only: {winter, snow, fast, seed: {site, n}, skip: ms, skill: [sites]}.
+    set(o,now,who=''){
       if(!test)return
+      if(who&&Array.isArray(o.skill))for(const id of o.skill)if(paths.has(id))learn.run(who,id) // B2106
       for(const k of ['winter','snow','fast'])if(k in o)forced[k]=o[k]??undefined
       if(o.seed&&paths.has(o.seed.site)){const q=paths.get(o.seed.site);q.st=L.fresh(q.s,o.seed.n|0);q.last=0;q.due=0}
       if(o.skip)for(const q of paths.values())if(q.last)q.last-=o.skip

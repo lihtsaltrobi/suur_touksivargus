@@ -184,6 +184,8 @@ export function connect(player,event,onContact,notice){
     if(m.rent)net.onRent?.(m.rent) // B2089: homes let out
     if(m.project){if(m.project.sites)net.project=m.project;net.onProject?.(m.project)} // B2090: the shared big projects
     if(m.cafe)net.onCafe?.(m.cafe) // B2088: the café: one's own or the one one has walked into
+    if(m.sahk)net.onPlough?.(m.sahk) // B2106: the clearing firm
+    if(m.pind)net.onGround?.(m.pind) // B2106: what lies on its places (plough.js)
     if(m.baar)net.onBaar?.(m.baar) // B2213: the bar: one's own or the one one has walked into
     if(m.yard)net.onYard?.(m.yard) // B2091: the submarine yard: one's own, and the launches everybody sees
     if(m.estate)net.onEstate?.(m.estate) // B1559: Maakler Mõnus's homes, owned on the server
