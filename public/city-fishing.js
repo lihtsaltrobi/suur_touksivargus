@@ -1,4 +1,4 @@
-// B892, B1943: fishing at the three waters of fish-rules.js. E held swings the mark over the water, let go it casts; the
+// B892, B1943, B2105: fishing at the waters of fish-rules.js. E held swings the mark over the water, let go it casts; the
 // float says when to pull; a small fish comes up at once, a big one is a short fight: E held winds the line in, let go it
 // runs, A and D (the stick) keep it out of the reeds. The server says what bites and pays (server/fishing.mjs). The others
 // near by see the rod, the line, where the fish fights and what comes out. The old angler of a place knows what bites now.
@@ -32,7 +32,7 @@ const out=s=>headingOf(s.out.x,s.out.z),off=a=>((a+Math.PI)%(2*Math.PI)+2*Math.P
 // The way the player looks, from straight out over the water, positive to their right.
 const aimed=s=>Math.max(-F.aimMost,Math.min(F.aimMost,-off(p.a-out(s))))
 const free=()=>!w.game&&p.room==='city'&&!p.ride&&!p.seat&&!p.swimming&&!p.carry
-const level=id=>Math.abs(p.y-town.height(p.x,p.z))<3.5||id==='meri'
+const level=id=>Math.abs(p.y-town.height(p.x,p.z))<3.5||!!spots[id].deck
 const spotHere=()=>{const id=F.spotAt(p);return id&&free()&&level(id)?id:null}
 function load(){
   if(A||loading||G.elapsed<failed)return
@@ -108,11 +108,11 @@ function lose(how,tell=true){
 function land(g){
   const at=own?.where||own?.at||p;caught(g)
   if(g.pay)earned(g.pay,'fishing')
-  sound.ping();ring(at.x,at.z,.8);showCatch('me',p,g.name,g.kg,g.cm,at,!!g.under)
-  const pay=g.pay?' · +€'+g.pay:g.under?'':' · selle tunni kalaraha on täis'
+  sound.ping();ring(at.x,at.z,.8);showCatch('me',p,g.name,g.kg,g.cm,at,!!g.back)
+  const pay=g.pay?' · +€'+g.pay:g.back?'':' · selle tunni kalaraha on täis'
   if(!g.kg)showCard('Õnge jäi '+g.name,'','Koristustasu'+pay)
-  else if(g.under)showCard(cap(g.name),F.weight(g.kg)+' · '+F.long(g.cm),'Alamõõt on '+g.under+' cm · '+F.back[Math.floor(Math.random()*F.back.length)],'back')
-  else showCard(cap(g.name),F.weight(g.kg)+' · '+F.long(g.cm),(g.table?'🏆 Kõigi aegade suurim kala!':g.top?'🏆 Kõige suurem '+g.name+' siin linnas!':g.first?'Uus liik sinu raamatus!':g.record?'Sinu rekord!':'Sinu suurim '+F.weight(g.best))+pay,g.first||g.record?'best':'')
+  else if(g.back)showCard(cap(g.name),F.weight(g.kg)+' · '+F.long(g.cm),g.back+' · '+(g.kinds?'uus liik, '+g.kinds.join('/'):F.back[Math.floor(Math.random()*F.back.length)]),'back')
+  else showCard(cap(g.name),F.weight(g.kg)+' · '+F.long(g.cm),(g.table?'🏆 Kõigi aegade suurim kala!':g.top?'🏆 Kõige suurem '+g.name+' siin linnas!':g.kinds?'Uus liik! Püütud '+g.kinds.join('/'):g.record?'Sinu rekord!':'Sinu suurim '+F.weight(g.best))+pay,g.first||g.record?'best':'')
   stop('',false)
 }
 // The fish comes out of the water, hangs beside the angler, and one that is too small jumps back.
@@ -223,7 +223,7 @@ function drawMine(){
 function other(m){
   const q=w.others.find(q=>q.id===m.by)
   if(m.got&&q){
-    showCatch(m.by,q,m.got.name,m.got.kg,m.got.cm,rods.get(m.by)?.o?.at||q,m.got.kg&&F.under(m.got.name,m.got.cm))
+    showCatch(m.by,q,m.got.name,m.got.kg,m.got.cm,rods.get(m.by)?.o?.at||q,!!m.got.back)
     if(m.got.kg>=1&&!w.game&&near)toast(w.name(m.by)+' püüdis '+F.kinds[m.got.name].of+' · '+F.weight(m.got.kg)+' · '+F.long(m.got.cm))
   }
   if(m.over){marks.delete(m.by);return drop(m.by)}

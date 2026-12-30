@@ -66,8 +66,8 @@ register({id:'errand',kind:'job',title:'Poeskäik kontorile',line:'Osta kontoril
   steps:['Mine Industry62 majja','Sõida liftiga 3. korrusele ja võta külmkapilt nimekiri','Korja Toidupoest nimekirja kaubad','Maksa kassas','Vii kaubad 3. korrusele külmkapi juurde']})
 register({id:'desk',kind:'job',title:'Programmeerija',line:'Lahenda kontoris arvuti taga tööpileteid.',at:{...spot(desks[0]),label:'Industry62'},pay:()=>span(levels.map(l=>l.pay),' pilet'),earns:['desk','standup'],
   steps:['Mine Industry62 majja','Sõida liftiga 3. korrusele arvuti taha','Võta tööpilet ja lahenda see']})
-register({id:'fishing',kind:'job',simple:true,title:'Kalapüük',line:'Püüa kala tiigist, merest või jõest. Loe vett, viska ja väsita.',at:Object.values(spots).map(s=>({x:s.x,z:s.z,label:s.name})),
-  pay:()=>span([...fish.flatMap(n=>fishKinds[n].kg.map(kg=>payOf(n,kg,1e3))),...Object.keys(junk).map(n=>payOf(n))],' kala'),earns:['fishing'],
+register({id:'fishing',kind:'job',simple:true,title:'Kalapüük',line:'Püüa kala merest, jõest või järvest üle Eesti ja täida raamat.',at:Object.values(spots).map(s=>({x:s.x,z:s.z,label:s.name})),
+  pay:()=>span([...fish.flatMap(n=>fishKinds[n].barred===true?[]:fishKinds[n].kg.map(kg=>payOf(n,kg,1e3))),...Object.keys(junk).map(n=>payOf(n))],' kala'),earns:['fishing'],
   steps:['Mine paadisilla, kai või kalda servale','Hoia ja lase lahti: õng lendab märgi peale','Vaata korki ja tõmba kohe, kui kala võtab','Suur kala: keri, ja kui ta jookseb, anna järele']})
 register({id:'birds',kind:'job',simple:true,title:'Linnuvaatlus',line:'Leia linnud üle Eesti, vaata kiikriga ja täida raamat.',at:{...natureBooks.bird.seller,label:natureBooks.bird.seller.name},
   pay:()=>span(Object.values(natureBooks.bird.rules.kinds).map(k=>k.pay),' uus lind'),earns:['nature'],steps:['Mine Linnusilma Seltsi Tartus ja osta raamat','Küsi vihjet või leia lind ise','Tõsta kiikar ja hoia lindu hetk pildis','Too täis raamat seltsi ja võta auhind']})

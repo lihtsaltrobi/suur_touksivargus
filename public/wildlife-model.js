@@ -114,7 +114,8 @@ export function wild(parent,kind,fur){
 }
 
 // ---- A catch: the trunk, and the tail round where it bends.
-const fish={'särg':'roach',ahven:'perch',linask:'tench',haug:'pike',karpkala:'carp',latikas:'carp',koha:'perch','säinas':'roach',luts:'tench','räim':'roach',tuulehaug:'pike',meriforell:'roach',lest:'tench','ümarmudil':'perch'}
+const fish={'särg':'roach',ahven:'perch',linask:'tench',haug:'pike',karpkala:'carp',latikas:'carp',koha:'perch','säinas':'roach',luts:'tench','räim':'roach',tuulehaug:'pike',meriforell:'roach',lest:'tench','ümarmudil':'perch',
+  'rääbis':'roach','peipsi tint':'roach',siig:'roach',angerjas:'tench',vimb:'roach','lõhe':'roach',silm:'tench','jõeforell':'roach',koger:'roach','hõbekoger':'roach','roosärg':'roach',kiisk:'perch',turb:'roach',harjus:'perch','tõugjas':'roach','säga':'tench'}
 // B1943: the fish of the sea and the river are the same five shapes in other colours (animals.js gives their build).
 const coats={
   latikas:{back:0x76796a,flank:0xa9a287,belly:0xe6dfc6,fin:0x55534d,lip:0xc9bd9c},
@@ -126,10 +127,61 @@ const coats={
   meriforell:{back:0x4d6070,flank:0xc2cbd2,belly:0xf8f8f5,fin:0x6d7a84},
   lest:{back:0x7c6a45,flank:0x8d7a50,belly:0xeee6d2,fin:0x9c7f45},
   'ümarmudil':{back:0x5d5646,flank:0x857b63,belly:0xd9cfb4,bar:0x413b30,dorsal:0x4a4437,fin:0x6d6450},
+  // B2105
+  'rääbis':{back:0x3f6d6a,flank:0xd2dde0,belly:0xf8f9f7,fin:0xa9b9c2},
+  'peipsi tint':{back:0x8fa58e,flank:0xdbe3da,belly:0xf9faf6,fin:0xc3cbbd},
+  siig:{back:0x546c78,flank:0xcdd6d8,belly:0xf7f7f3,fin:0x7d8a90},
+  angerjas:{back:0x3a3f2b,flank:0x575a3c,belly:0xd9cf9c,fin:0x444830},
+  vimb:{back:0x2c3338,flank:0x8d9598,belly:0xe0793a,fin:0xd96a35},
+  'lõhe':{back:0x3d566b,flank:0xc9d3da,belly:0xfafaf8,fin:0x55636e},
+  silm:{back:0x33403f,flank:0x6b7a77,belly:0xd8dcd2,fin:0x4c5856},
+  'jõeforell':{back:0x5f5a2c,flank:0xb79a4a,belly:0xf0dfae,fin:0xb5703a},
+  koger:{back:0x7d6428,flank:0xc49a3e,belly:0xe9c878,fin:0x8a4f28},
+  'hõbekoger':{back:0x6d7674,flank:0xb4bcb8,belly:0xecece2,fin:0x707876},
+  'roosärg':{back:0x6e6a35,flank:0xd2b25c,belly:0xf5e9c4,fin:0xd8341d},
+  kiisk:{back:0x6b6a42,flank:0x9c9864,belly:0xe9e3c6,bar:0x4c4b30,dorsal:0x77744c,fin:0x8d8960},
+  turb:{back:0x4d5a57,flank:0xb3b9a8,belly:0xf3efdf,fin:0xd0603a},
+  harjus:{back:0x56636f,flank:0x9fabb0,belly:0xecebe2,bar:0x6b7480,dorsal:0x9a4f86,fin:0x8b5f86},
+  'tõugjas':{back:0x4a666f,flank:0xc6d0d0,belly:0xf8f8f3,fin:0x9c6a58},
+  'säga':{back:0x2f332c,flank:0x565b4d,belly:0xc9c5af,fin:0x34372f},
+}
+// B2105: the spots of the trouts and the salmon, the seven gill holes of the lamprey: [colour, half a spot's width, [along 0 (nose)..1, up 0..1] …].
+const row=(n,a,b,up,dy)=>Array.from({length:n},(_,i)=>[a+(b-a)*i/(n-1),up+dy*(i%3-1)])
+const spots={
+  'jõeforell':[[0xc8372d,.0068,...row(7,.36,.94,.5,.1)],[0x3a3420,.0058,...row(9,.28,.96,.76,.07)]],
+  'lõhe':[[0x2b3a46,.0052,...row(9,.3,.94,.74,.09)]],meriforell:[[0x2b3338,.0058,...row(11,.28,.95,.66,.13)]],
+  silm:[[0x1b1a22,.0075,...row(7,.2,.36,.5,0)]]
+}
+// A spot is five corners laid on the trunk's side where [z, y] meets it, on both sides.
+function dots(body,shape,[color,r,...at]){
+  const sides=['flank','back','belly'].flatMap(area=>shapes.get(shape).pieces.get('body').filter(q=>q[0]===area).map(q=>q[1].attributes.position)),out=[],a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),n=new T.Vector3()
+  let z0=9,z1=-9,y0=9,y1=-9;for(const q of sides)for(let i=0;i<q.count;i++){z0=Math.min(z0,q.getZ(i));z1=Math.max(z1,q.getZ(i));y0=Math.min(y0,q.getY(i));y1=Math.max(y1,q.getY(i))}
+  for(const [u,v] of at)for(const s of [-1,1]){
+    const z=z0+(z1-z0)*u,y=y0+(y1-y0)*v;let hit=null
+    for(const q of sides)for(let i=0;i<q.count;i+=3){
+      a.fromBufferAttribute(q,i);b.fromBufferAttribute(q,i+1);c.fromBufferAttribute(q,i+2)
+      const d=(b.z-a.z)*(c.y-a.y)-(c.z-a.z)*(b.y-a.y);if(Math.abs(d)<1e-9)continue
+      const j=((z-a.z)*(c.y-a.y)-(c.z-a.z)*(y-a.y))/d,k=((b.z-a.z)*(y-a.y)-(z-a.z)*(b.y-a.y))/d;if(j<0||k<0||j+k>1)continue
+      const x=a.x+j*(b.x-a.x)+k*(c.x-a.x);if(x*s>(hit?hit.x*s:0)){n.crossVectors(b.sub(a),c.sub(a)).normalize();hit={x,n:n.clone()}}
+    }
+    if(!hit)continue
+    const {x,n:m}=hit,ring=[];if(m.x*s<0)m.negate()
+    for(let i=0;i<5;i++){const w=i*1.2566,dz=Math.cos(w)*r,dy=Math.sin(w)*r;ring.push([x+m.x*.0012-(m.y*dy+m.z*dz)/(m.x||1),y+dy+m.y*.0012,z+dz+m.z*.0012])}
+    for(let i=1;i<4;i++)out.push(...ring[0],...ring[s>0?i+1:i],...ring[s>0?i:i+1])
+  }
+  if(out.length)body.add(new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.BufferAttribute(new Float32Array(out),3)),paint(color)))
+}
+// The feelers of a catfish: two long ones from the mouth, two short ones under it.
+function feelers(body,color){
+  for(const s of [-1,1])for(const [long,x,y,turn,tip] of [[.17,.045,.006,1.02,.12],[.07,.022,-.03,.4,.5]]){
+    const m=new T.Mesh(new T.BoxGeometry(.005,.005,long),paint(color)),g=new T.Group();g.position.set(s*x,y,-.185);g.rotation.set(-tip,s*turn,0);m.position.z=-long/2;g.add(m);body.add(g)
+  }
 }
 export function caught(body,tail,name){
   const shape=fish[name];tail.position.copy(shapes.get(shape).at.tail.position)
   put(body,shape,'body',coats[name]);put(tail,shape,'tail',coats[name])
+  for(const s of spots[name]||[])dots(body,shape,s)
+  if(name==='säga')feelers(body,0x2f332c)
 }
 
 // ---- The pigeon, one mesh. fly(on,time): on its wings it is another shape, four steps a wing beat, in the same draw.

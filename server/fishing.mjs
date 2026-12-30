@@ -57,7 +57,7 @@ export function fishery({book,here,random=Math.random,open=false}){
     let c=F.draw(id,r,n,sign,random);const w=wishes.get(p.uid)
     if(w){wishes.delete(p.uid);c={name:w.name,kg:w.kg,cm:F.kinds[w.name]?F.lengthOf(w.name,w.kg):0}}
     const b=F.biteOf(c.name,sign,random),q=F.local(s,at),me=F.local(s,p),d=ice?F.depthAt(s,r)*2+4:Math.hypot(q.u-me.u,q.v-me.v)
-    const line={spot:id,...c,x:at.x,z:at.z,d:Math.round(d*100)/100,bite:now+Math.round(b.at*1000),ice,power:F.strength(c.name,c.kg),seed:Math.floor(random()*1e9)}
+    const why=c.kg?F.letGo(c.name,c.cm,id,n):null,line={spot:id,...c,...why&&{why},x:at.x,z:at.z,d:Math.round(d*100)/100,bite:now+Math.round(b.at*1000),ice,power:F.strength(c.name,c.kg),seed:Math.floor(random()*1e9)}
     lines.set(p.uid,line);last.set(p.uid,now)
     return {cast:{x:at.x,z:at.z,d:line.d,ice,bite:line.bite,how:b.how,nibbles:b.nibbles.map(t=>now+Math.round(t*1000)),among:!!sign}}
   }
@@ -72,8 +72,9 @@ export function fishery({book,here,random=Math.random,open=false}){
   }
   function out(p,l,now){
     lines.delete(p.uid)
-    const pay=F.payOf(l.name,l.kg,l.cm),less=F.under(l.name,l.cm),got={name:l.name,kg:l.kg,cm:l.cm,pay,...less&&{under:F.kinds[l.name].least}}
-    return {got:!l.kg||less?got:{...got,...book.add(p.uid,p.name,l.name,l.kg,l.cm,now)},count:!!l.kg&&!less}
+    // B2105: what may not be kept (undersized, its closed days, protected) goes back: no pay and no record, but it was seen.
+    const back=!!l.why,pay=back?0:F.payOf(l.name,l.kg,l.cm),got={name:l.name,kg:l.kg,cm:l.cm,pay,...back&&{back:F.whyBack(l.why,l.name,l.spot)}}
+    return {got:!l.kg||back?got:{...got,...book.add(p.uid,p.name,l.name,l.kg,l.cm,now)},count:!!l.kg&&!back}
   }
   return {
     cast,strike,

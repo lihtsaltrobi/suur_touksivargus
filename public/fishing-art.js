@@ -65,10 +65,18 @@ export function junk(root,name){
   else{cyl(g,ink,0,0,0,.05,.3,.05).rotation.z=Math.PI/2;for(const s of [-1,1])cyl(g,0x3ddc97,s*.19,0,0,.065,.15,.065).rotation.z=Math.PI/2;box(g,ink,.05,.05,0,.1,.07,.06)}
   batch(g);g.userData.animate=t=>{g.rotation.z=.1*Math.sin(t*3)};return g
 }
+// B2105: how the anglers of the later waters look; the first three are in care-art.js.
+const looks={
+  peipsi:{model:0,skin:0,hair:0,hairColor:6,gear:2,bag:3,jewel:0,fit:[6,9,1,3,2,2]},vorts:{model:0,skin:1,hair:0,hairColor:3,gear:4,bag:3,jewel:0,fit:[3,6,1,1,2,2]},
+  parnu:{model:0,skin:0,hair:0,hairColor:4,gear:3,bag:3,jewel:0,fit:[10,3,1,2,1,2]},narva:{model:0,skin:0,hair:0,hairColor:6,gear:1,bag:3,jewel:0,fit:[1,9,1,3,2,10]},
+  haapsalu:{model:0,skin:1,hair:0,hairColor:6,gear:3,bag:3,jewel:0,fit:[0,8,1,1,0,4]},sorve:{model:0,skin:0,hair:0,hairColor:3,gear:4,bag:3,jewel:0,fit:[10,9,1,2,2,10]},
+  ahja:{model:0,skin:0,hair:0,hairColor:1,gear:4,bag:2,jewel:0,fit:[3,6,1,2,2,2]},nikerjarv:{model:0,skin:2,hair:0,hairColor:6,gear:2,bag:3,jewel:0,fit:[6,3,1,3,1,2]},
+  kasmu:{model:0,skin:1,hair:0,hairColor:6,gear:3,bag:3,jewel:0,fit:[1,1,1,1,2,10]}
+}
 // The old angler of a place and his things. lift(q): the ground; at(u,v): a point of the place; a: the way out.
 export function corner(root,id,s,{at,lift,water,a,ice}){
   const g=group(root),put=(o,q,y=lift(q),r=a)=>{o.position.set(q.x,y,q.z);o.rotation.y=r;return o},[u,v]=s.man
-  const m=at(u,v),man=put(group(g),m);man.body=resident(man,{kind:id,who:s.who})
+  const m=at(u,v),man=put(group(g),m);man.body=resident(man,{kind:id,who:s.who,look:looks[id]})
   const things=group(g),b=put(group(things),at(u+(u<-3?.75:0),v+(u<-3?.3:.9)))
   cyl(b,0x2f74c0,0,.17,0,.34,.32,.34);cyl(b,0x1c3a55,0,.32,0,.29,.03,.29);box(b,0xaec8de,.04,.35,.02,.05,.05,.3).rotation.x=.7
   if(id!=='tiik'){ // the pond's board stands by its jetty (fishing.js)
@@ -82,6 +90,8 @@ export function corner(root,id,s,{at,lift,water,a,ice}){
     if(s.snag==='pilliroog')for(let i=0;i<34;i++){
       const q=at(s.side*(3.1+(i*.618%1)*2.2),3.4+(i*.382%1)*3.6),h=1+.7*(i*.73%1);const c=cyl(r,i%3?0x7d9a4c:0xa8a25a,q.x,water(q)+h/2-.25,q.z,.03,h,.03);c.rotation.z=.12*Math.sin(i*3)
       if(i%4===0)cyl(r,0x6b4426,q.x,water(q)+h-.3,q.z,.07,.2,.07)
+    }else if(s.snag==='kivid')for(let i=0;i<8;i++){
+      const q=at(s.side*(3+(i*.618%1)*2.4),3.2+(i*.382%1)*Math.min(4.5,s.reach[1]-4)),w=.7+.7*(i*.73%1),c=orb(r,[0x8b8a86,0x77787a,0x9a948a][i%3],q.x,water(q)-.08,q.z,w,.55*w,.8*w);c.rotation.y=i*1.3
     }else for(let i=0;i<5;i++){const q=at(s.side*(3+(i%2)*.8),5+i*1.3);cyl(r,0x5a4632,q.x,water(q)-.1,q.z,.28,2.2,.28);cyl(r,0x3b2d20,q.x,water(q)+.95,q.z,.31,.08,.31)}
     batch(r)
   }

@@ -12,16 +12,16 @@ import {caps} from '../public/earn-rules.js'
 const at={h:13,season:'summer',rain:0,cloud:.2,wind:.4},share=(id,r,n,name,sign)=>F.chances(id,r,{...at,...n},sign).find(q=>q[0]===name)?.[1]||0
 const dice=(s=1)=>()=>(s=(s*16807)%2147483647)/2147483647
 
-test('three waters, each with its own fish and only those',()=>{
-  assert.deepEqual(F.spotIds,['tiik','meri','jogi'])
+test('twelve waters, each with its own fish and only those',()=>{
+  assert.deepEqual(F.spotIds,['tiik','meri','jogi','peipsi','vorts','parnu','narva','haapsalu','sorve','ahja','nikerjarv','kasmu'],'new ones come last: the schools count by the place in the list')
   for(const id of F.spotIds){
-    const list=F.names.filter(n=>F.kinds[n].in[id]);assert.ok(list.length>=5,id)
+    const list=F.names.filter(n=>F.kinds[n].in[id]);assert.ok(list.length>=4,id)
     for(const r of [0,.5,1])for(const h of [2,6,13,20])for(const season of ['spring','summer','autumn','winter']){
       const c=F.chances(id,r,{...at,h,season});assert.ok(Math.abs(c.reduce((s,q)=>s+q[1],0)-1)<1e-9)
       for(const [n] of c)assert.ok(F.known(n).in[id],n+' does not live in '+id)
     }
   }
-  assert.ok(!F.kinds['räim'].in.tiik&&!F.kinds.karpkala.in.meri&&!F.kinds.latikas.in.meri&&F.names.length===14)
+  assert.ok(!F.kinds['räim'].in.tiik&&!F.kinds.karpkala.in.meri&&!F.kinds.latikas.in.meri&&F.names.length===30)
   for(const s of Object.values(F.spots))assert.equal(F.spotAt(s),F.spotIds.find(k=>F.spots[k]===s))
 })
 test('near or far, the hour, the season and the sky decide what bites',()=>{
@@ -51,14 +51,14 @@ test('skill beats luck: who reads the water earns more and bigger fish, sooner',
 })
 test('length follows from weight, small ones go back, and pay keeps within the cap',()=>{
   assert.ok(Math.abs(F.lengthOf('haug',5)-87.5)<2&&Math.abs(F.lengthOf('ahven',.2)-24.5)<1)
-  for(const n of F.names){const [a,b]=F.kinds[n].kg;assert.ok(F.lengthOf(n,a)<F.lengthOf(n,b));for(const kg of [a,(a+b)/2,b]){const pay=F.payOf(n,kg,F.lengthOf(n,kg));assert.ok(pay>=0&&pay<=caps.fishing.each&&Number.isInteger(pay));assert.equal(pay===0,F.under(n,F.lengthOf(n,kg)))}}
-  assert.ok(F.under('haug',F.lengthOf('haug',.5))&&!F.under('haug',F.lengthOf('haug',1)))
+  for(const n of F.names){const [a,b]=F.kinds[n].kg;assert.ok(F.lengthOf(n,a)<F.lengthOf(n,b));for(const kg of [a,(a+b)/2,b]){const pay=F.payOf(n,kg,F.lengthOf(n,kg));assert.ok(pay>=0&&pay<=caps.fishing.each&&Number.isInteger(pay));assert.equal(pay===0,F.under(n,F.lengthOf(n,kg))||F.kinds[n].barred===true,n+kg)}}
+  assert.ok(F.under('haug',F.lengthOf('haug',.5))&&!F.under('haug',F.lengthOf('haug',1.2)))
   for(const n of Object.keys(F.junk))assert.ok(F.payOf(n,0,0)<=caps.fishing.each)
   const d=dice(3);for(let i=0;i<3000;i++){const c=F.draw('meri',i%10/10,at,null,d);assert.ok(!c.kg||F.possible('meri',c.name,c.kg),JSON.stringify(c))}
 })
 test('the mark swings out and back, and the cast lands where it was let go',()=>{
   assert.equal(F.charge(0),0);assert.equal(F.charge(F.chargeTime),1);assert.ok(Math.abs(F.charge(F.chargeTime*1.5)-.5)<1e-9)
-  for(const s of Object.values(F.spots)){const near=F.target(s,s,0,0),far=F.target(s,s,.5,1);assert.ok(Math.abs(F.local(s,near).v-s.reach[0])<1e-6&&F.local(s,far).u>0);assert.ok(F.farness(s,far)>.75&&F.depthAt(s,1)>F.depthAt(s,0))}
+  for(const s of Object.values(F.spots)){const near=F.target(s,s,0,0),far=F.target(s,s,.5,1);assert.ok(Math.abs(F.local(s,near).v-s.reach[0])<1e-6&&F.local(s,far).u>0,s.name);assert.ok(F.farness(s,far)>.75&&F.depthAt(s,1)>F.depthAt(s,0))}
 })
 // ---- The fight.
 const good=s=>({reel:!s.run&&!s.warn||s.pull<.2,steer:s.side*s.to>.15?-s.to:0}),mash=()=>({reel:true}),idle=()=>({}),straight=s=>({reel:!s.run&&!s.warn})
@@ -116,7 +116,7 @@ test('the message: paid by the server, small ones not, the others see it, the bo
   let now=1e6;const c={},say=(o,dt=2000)=>{now+=dt;fishing.fish({fish:o},{s:me,p,now,c,w})},last=k=>sent.filter(q=>q[0]===k&&q[1].fish).at(-1)?.[1].fish
   const land=(name,kg)=>{say({o:'wish',name,kg});say({o:'cast',...aim(p)});const {bite}=last('me').cast;say({o:'strike'},bite+200-now);if(last('me').fight){say({o:'at',q:[p.x+1,p.z+4,.5]},500);assert.ok(last('you').fight);say({o:'land'},20000)}return last('me').got}
   assert.ok(land('haug',5).pay===7);assert.deepEqual(purse,[['a',7,'fishing']]);assert.equal(last('you').got.name,'haug');assert.equal(last('you').by,1);assert.equal(scores.view('kala','a').mine.value,5)
-  const small=land('haug',.55);assert.equal(small.pay,0);assert.equal(small.under,45);assert.equal(purse.length,1);assert.equal(y.book('a').mine.haug.n,1,'one that goes back is not counted')
+  const small=land('haug',.55);assert.equal(small.pay,0);assert.equal(small.back,'Alammõõt on 50 cm');assert.equal(purse.length,1);assert.equal(y.book('a').mine.haug.n,1,'one that goes back is not counted')
   say({o:'book'});assert.ok(last('me').book.mine.haug)
   scoresField.scores({scores:{put:{game:'kala',value:49}}},{s:me,p,now:now+9e3,c:{},w});assert.equal(scores.view('kala','a').mine.value,5,'a page puts no fish on the board')
   const n=sent.length;for(const o of [null,7,{},{o:'x'},{o:'__proto__'},{o:'at',q:[1,2]},{o:'at',q:[NaN,1,1]}])say(o);assert.equal(sent.length,n)
@@ -128,8 +128,35 @@ test('the old angler says what is true now and where to throw',()=>{
     assert.equal(tips[0],F.kinds[b.name].say);assert.match(tips[1],F.icy(id,season)?/õngeots/:/märk/)
     assert.ok(F.chances(id,mid,n,F.kinds[b.name].sign).findIndex(q=>q[0]===b.name)<4,id+h+season+b.name)
   }
-  const all=new Set(F.voiced());assert.equal(all.size,F.names.length+15)
+  const all=new Set(F.voiced());assert.equal(all.size,F.names.length+16)
   for(const id of F.spotIds)for(const season of ['summer','winter'])for(const t of F.tips(id,{...at,season}))assert.ok(all.has(t),t)
+})
+// B2105: the law as docs/fishing.md has it.
+const on=(md,season)=>({...at,day:md,season})
+test('undersized by the water, closed by the date, protected always: let go with one line',()=>{
+  assert.deepEqual(['tiik','meri','peipsi','vorts','jogi'].map(id=>F.leastAt('angerjas',id)),[50,35,55,55,55])
+  assert.deepEqual([F.leastAt('koha','vorts'),F.leastAt('koha','peipsi'),F.leastAt('lest','sorve'),F.leastAt('lest','meri'),F.leastAt('siig','peipsi'),F.leastAt('siig','narva'),F.leastAt('ahven','meri'),F.leastAt('ahven','tiik')],[51,46,21,18,40,35,21,0])
+  const go=(n,id,md,s,cm=200)=>F.letGo(n,cm,id,on(md,s))
+  assert.equal(go('haug','meri',301,'spring'),'closed');assert.equal(go('haug','tiik',314,'spring'),null);assert.equal(go('haug','peipsi',505,'spring'),'closed');assert.equal(go('haug','vorts',505,'spring'),null)
+  assert.equal(go('jõeforell','ahja',1231,'winter'),'closed','over the new year');assert.equal(go('jõeforell','ahja',131,'winter'),'closed');assert.equal(go('jõeforell','ahja',201,'winter'),null)
+  assert.equal(go('rääbis','peipsi',701,'summer'),null);assert.equal(go('rääbis','peipsi',820,'summer'),null);assert.equal(go('rääbis','peipsi',821,'summer'),'closed')
+  assert.equal(go('vimb','parnu',601,'summer'),'closed');assert.equal(go('vimb','narva',601,'summer'),null);assert.equal(go('silm','narva',430,'spring'),'closed');assert.equal(go('lest','kasmu',531,'spring'),'closed');assert.equal(go('lest','sorve',531,'spring'),null)
+  assert.equal(go('lõhe','parnu',715,'summer'),'barred');assert.equal(go('lõhe','narva',715,'summer'),null);assert.equal(go('lõhe','narva',1001,'autumn'),'closed');assert.equal(go('lõhe','kasmu',1001,'autumn'),null)
+  for(const n of ['harjus','tõugjas','säga'])for(const s of ['spring','summer','autumn','winter'])assert.equal(F.letGo(n,200,Object.keys(F.kinds[n].in)[0],{...at,season:s}),'barred')
+  assert.equal(F.letGo('haug',49.5,'tiik',on(715,'summer')),'under');assert.equal(F.whyBack('under','haug','tiik'),'Alammõõt on 50 cm');assert.equal(F.whyBack('closed','haug','peipsi'),'Püügikeeld 1. aprillist 5. maini')
+  assert.equal(F.whyBack('barred','säga','jogi'),'Kaitsealune liik, läheb tagasi');assert.equal(F.whyBack('barred','lõhe','parnu'),'Siin on lõhe püük keelatud')
+  for(const s of ['spring','summer','autumn','winter']){const n=F.nowAt(1.8e12,{season:s});assert.equal(typeof n.day,'number');assert.ok(n.day>=101&&n.day<=1231)}
+})
+test('no new water pays more for a cast than the best of the old three, and its angler praises no forbidden fish',()=>{
+  const mean=id=>{let sum=0,k=0;const d=dice(7);for(const season of ['spring','summer','autumn','winter'])for(const h of [2,6,13,20])for(const r of [.1,.5,.9])for(const sign of [null,'rings','bubbles','swirl'])for(let i=0;i<120;i++){const n={...at,h,season},c=F.draw(id,r,n,sign,d);sum+=F.payOf(c.name,c.kg,c.cm,id,n);k++}return sum/k}
+  const old=Math.max(...['tiik','meri','jogi'].map(mean));for(const id of F.spotIds.slice(3))assert.ok(mean(id)<=old*1.02,id+' '+mean(id)+' > '+old)
+  for(const id of F.spotIds)for(const season of ['spring','summer','autumn','winter']){const n={...at,season},b=F.best(id,n);assert.equal(F.letGo(b.name,1e3,id,n),null,id+season+b.name)}
+})
+test('every kind can be had at each of its waters at some hour of the year, and be kept there unless it is barred',()=>{
+  for(const n of F.names)for(const id of Object.keys(F.kinds[n].in)){
+    let most=0,kept=false;for(const season of ['spring','summer','autumn','winter'])for(const h of [2,6,13,20])for(const r of [.1,.5,.95]){const c=share(id,r,{h,season},n,F.kinds[n].sign);most=Math.max(most,c);if(c>.02&&!F.letGo(n,F.lengthOf(n,F.kinds[n].kg[1]),id,{...at,season}))kept=true}
+    assert.ok(most>.04,n+'@'+id+' '+most);assert.equal(kept,!F.barredAt(n,id),n+'@'+id)
+  }
 })
 test('nothing is drawn or loaded far from the water, and the touch button can be held',()=>{
   const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8'),s=read('city-fishing.js')
