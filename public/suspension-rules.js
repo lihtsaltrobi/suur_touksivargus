@@ -28,4 +28,4 @@ export const rattle=(shake,speed,wear=0)=>clamp(shake/.034,0,1)*clamp(Math.abs(s
 export const lean=(speed,yaw,ax)=>Math.max(Math.abs((speed||0)*(yaw||0)),-(ax||0))/7
 export const creaks=(before,now)=>before<1&&now>=1
 // At most three thumps, knocks and creaks sound at once, each kind at most once every `gap` seconds.
-export const most=3,gap={thump:.25,knock:.12,creak:1.5}
+export const most=3,gap={thump:.25,knock:.12,creak:1.5,stone:.03}

@@ -34,6 +34,8 @@ A right-angled town corner in a lane of 18 m radius is taken at 51 km/h by the C
 
 Police and traffic drive along paths and do not use the tyres. An ordinary car still gets away as before: in a computed chase through town corners of 18 m radius 110 m apart, the police cutting every corner, one star is over in 25 s and three stars in 75 s, as before the change, with the police at most 48 m behind (49).
 
+On a road that is not paved: [gravel.md](gravel.md) (B2265).
+
 **Brakes of the lorries** (B1997): from 80 km/h a lorry stops in 42 m and one with a trailer or timber in 45 (32 and 34 before; 0.60 and 0.56 g).
 
 ## A scooter, a bicycle, a motorbike

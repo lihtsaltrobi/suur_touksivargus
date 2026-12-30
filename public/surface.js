@@ -3,7 +3,8 @@
 import {T} from './art.js'
 import {ground} from './sound.js'
 import {under,prints,leaves} from './surface-rules.js'
-import {surfaceAt as madeOf} from './road-surface.js'
+import {surfaceAt as madeOf,roadAt,loose} from './road-surface.js'
+import {trackAt,washAt} from './gravel-rules.js'
 import {onYard} from './fuel-yard-rules.js'
 import {stoneAt} from './stone-ground-rules.js'
 import {icy} from './sea.js'
@@ -26,6 +27,14 @@ export function paving(x,z){
   if(look(x,z)&&found.open)return 'paving_stones'
   const t=tileAt(x,z)
   return onYard(t?.yards,x,z)?'asphalt':madeOf(t?.ways,x,z)??(stoneAt(t?.stone,x,z)?'sett':null)
+}
+// B2265: the loose road under (x,z), into out: kind (null on any other ground), m, half, dx, dz (road-surface.js roadAt), how much
+// of a wheel track lies there and how much washboard (gravel-rules.js).
+export function looseAt(x,z,out={}){
+  const made=paving(x,z)
+  if(!loose(made)||roadAt(tileAt(x,z)?.ways,x,z,out).kind!==made){out.kind=null;return out}
+  out.track=trackAt(out.m,out.half,x,z);out.wash=washAt(made,x,z)
+  return out
 }
 export function surfaceAt(x,y,z){
   if(w.game||p.room!=='city')return under({city:false})

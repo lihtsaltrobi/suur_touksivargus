@@ -26,7 +26,7 @@ import {rammed} from './fuel.js'
 import {fuelBlast} from './weapons-play.js'
 import {track,alongside} from './interp.js'
 import {tracks} from './sync.js'
-import {entryOf,unseat,bodyOf,around,standingRides,reporting,struck,battered,bump,shove,vehicleSolids,holdAt} from './rides.js'
+import {entryOf,unseat,bodyOf,around,standingRides,reporting,struck,battered,bump,shove,vehicleSolids,footingAt} from './rides.js'
 import {stony} from './surface.js'
 import {jumps,jumpHurt,slideOf,going,slideWay,lieSide,door,slideTo,pack} from './rollaway-rules.js'
 
@@ -116,8 +116,9 @@ function roll(dt){
   const grade=height(c.x-Math.sin(c.a),c.z-Math.cos(c.a))-height(c.x,c.z)
   const walls=nearby(G.solids,c.x,c.z,12).filter(b=>!b.base||c.y+1.9>b.base).concat(G.props||[])
   const loud=Math.max(0,1-distance(c)/90)
+  const foot=footingAt(c,road)
   const impact=drive(c,0,dt,walls,standingRides().concat(traffic),{steer:0,brake:G.elapsed-c.since>longest,grade,
-    surface:road?1:vehicles[c.ride].offRoad||offRoad,hold:holdAt(c,road),walkers:reporting()?walkers:[],
+    surface:road?1:vehicles[c.ride].offRoad||offRoad,hold:foot.hold,loose:foot.loose,pace:foot.pace,walkers:reporting()?walkers:[],
     knock:(thing,speed,angle)=>knock(thing,speed,angle,dt,c),bump:(v,o,angle)=>bump(v,o,angle,true),shove,
     onContact:(who,hit)=>struck(c,who,hit,true)})
   if(impact&&loud)sound.thud(impact*loud)

@@ -89,6 +89,8 @@ function held(drive,steer,u,ahead,cruise){
   return ahead&&drive>cruise?drive-(drive-cruise)*hard:drive
 }
 export const step=1/120
+// B2265: what a wholly loose road takes: of the rear's grip, of what keeps the nose from turning in too far, m/s² of speed a small wheel loses that comes onto it too fast.
+export const LOOSE={rear:.17,firm:.75,slow:2.5}
 // B1144, B1145: the driving aids the player chose (driving-aids.js sets the level; driving-aids-rules.js says what it does).
 export const aid={level:'normal'}
 
@@ -98,8 +100,9 @@ export const aid={level:'normal'}
 // p.speed stays the forward speed along the nose; p.side is the sideways speed
 // (positive towards increasing heading), p.yaw the yaw rate, p.drift how far
 // the rear axle slides out, p.skid how hard the tyres are sliding (0 to 1).
-function car(p,throttle,steer,brake,dt,grade,surface,hold){
-  const spec=vehicles[p.ride],m=spec.mass,back=spec.rear||rearGrip,L=spec.wheelbase
+function car(p,throttle,steer,brake,dt,grade,surface,hold,loose){
+  // B2265: on loose stones (0..1) the rear holds no more than the front, or less: it steps out sooner, and the wheel corrects it.
+  const spec=vehicles[p.ride],m=spec.mass,back=loose?(spec.rear||rearGrip)*(1-LOOSE.rear*loose):spec.rear||rearGrip,L=spec.wheelbase
   const a=L*(1-spec.front),b=L*spec.front,Iz=m*a*b*1.1
   const mu=spec.grip*(.3+.7*surface)*hold
   // B872: flat tyres cut speed and power, drag, and grip on their corner.
@@ -161,6 +164,7 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
     // pace, then just holds the speed, so W+A turns round in a street.
     drive=held(drive,p.steer,u,gear>0,(.015+(1-surface)*.12+flat.drag)*m*G+.45*u*u)
     const A=aids(aid.level,!!spec.spin&&gear>0,!!spec.spin) // B1144, B1145
+    if(loose)A.firm*=1-LOOSE.firm*loose
     // Foot brake when the throttle opposes the motion, handbrake on the brake key.
     const footBrake=throttle*vx<0&&u>.2
     const stopping=footBrake||hand&&u<5
@@ -265,16 +269,17 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold){
 }
 
 // hold: the share of the dry grip that a wet road leaves (grip-rules.js, B1146).
-export function controls(p,throttle,steer,brake,dt,grade=0,surface=1,hold=1){
+// B2265: loose: how loose the ground is, 0..1; pace: the share of its top speed a ride on small wheels keeps there (gravel-rules.js).
+export function controls(p,throttle,steer,brake,dt,grade=0,surface=1,hold=1,loose=0,pace=1){
   const spec=vehicles[p.ride]
-  if(spec.mass)return car(p,throttle,steer,brake,dt,grade,surface,hold)
+  if(spec.mass)return car(p,throttle,steer,brake,dt,grade,surface,hold,loose)
   // B1113 (M031): the two-wheelers, boards and quads take the same steps of at most 1/120 s as the cars, so a slow
   // frame turns and speeds them as far as several quick ones.
   if(dt>step+1e-9){
     const n=Math.ceil(dt/step-1e-9),h=dt/n;let turn=0,X=0,Y=0,slid=false
     for(let i=0;i<n;i++){
       const c=Math.cos(turn),s=Math.sin(turn)
-      turn+=controls(p,throttle,steer,brake,h,grade,surface,hold)
+      turn+=controls(p,throttle,steer,brake,h,grade,surface,hold,loose,pace)
       const x=p.move?p.move[0]:p.speed*h,y=p.move?p.move[1]:0
       slid||=!!p.move;X+=x*c-y*s;Y+=x*s+y*c
     }
@@ -284,14 +289,14 @@ export function controls(p,throttle,steer,brake,dt,grade=0,surface=1,hold=1){
   if(spec.knobs)hold=1-(1-hold)*.4
   const was=p.slip||0
   let v=was?Math.sign(p.speed||1)*Math.hypot(p.speed,p.side||0):p.speed||0
-  const limit=spec.speed*(1-(p.wear||0)*.24)*surface*(p.power??1) // B1028: an empty scooter crawls
+  const limit=spec.speed*(1-(p.wear||0)*.24)*surface*(p.power??1)*pace // B1028: an empty scooter crawls
   const braking=brake||throttle*v<0
   if(braking||!throttle){
     const drag=(braking?(spec.brake||10)*hold*(1-rear.drag*Math.min(1,Math.abs(was)/.4)):1.1+.003*v*v)*(2-surface)
     v=Math.sign(v)*Math.max(0,Math.abs(v)-dt*drag)
   }else{
     v+=held(1,p.steer,Math.abs(v),true,0)*throttle*spec.accel*(p.turbo?1.35:1)*surface*dt*(1-.48*Math.abs(v)/limit)
-    if(Math.abs(v)>limit)v=Math.sign(v)*Math.max(limit,Math.abs(v)-dt*6)
+    if(Math.abs(v)>limit)v=Math.sign(v)*Math.max(limit,Math.abs(v)-dt*(pace<1?LOOSE.slow:6))
   }
   if(!braking&&Math.abs(v)>.2)v-=9.81*dt*clamp(grade,-.4,.4)
   p.speed=p.wear>=3?0:clamp(v,-Math.min(6,limit*.42),Math.max(limit,Math.abs(v)))

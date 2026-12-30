@@ -26,5 +26,5 @@ test('B1141 onto a slope a little give, on it none; a new place is no bump; the 
   const s=fresh(0,0,0);heave(s,0,1/60);heave(s,3,1/60);assert.equal(s.h,0);assert.equal(s.y,3)
   assert.equal(shape({roll:0,pitch:0,h:.05})[4],.95);assert.equal(shape({roll:0,pitch:0})[4],1)
   const src=readFileSync(new URL('../public/lean.js',import.meta.url),'utf8')
-  assert.ok(src.includes('heave(s,v.pos.y,dt,soft[v.type])'))
+  assert.ok(src.includes('heave(s,v.pos.y,dt,soft[v.type]'))
 })

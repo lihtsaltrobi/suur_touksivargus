@@ -7,6 +7,8 @@ const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 export const kinds={
   smoke:{life:1.7,size:[.55,3],alpha:.5,up:.9,back:.06,fall:-.25,drag:1.6,color:0xe9ebee,wind:true},
   dust:{life:1.3,size:[.45,2.4],alpha:.42,up:.8,back:.12,fall:.1,drag:1.7,color:0xb49a74,wind:true},
+  // B2265: what a dry unpaved road gives: paler, wider and longer in the air than off a field.
+  haze:{life:2.4,size:[.7,4],alpha:.66,up:1.1,back:.2,fall:.03,drag:1.4,color:0xcbbb9b,wind:true},
   // B1717: what a kerb, a landing and a crash knock out of a paved street: grey, not earth.
   grit:{life:1.15,size:[.4,2],alpha:.46,up:.85,back:.12,fall:.3,drag:1.8,color:0xa39f97,wind:true},
   snow:{life:1,size:[.35,1.8],alpha:.7,up:1.5,back:.14,fall:2.2,drag:1.5,color:0xf4f8ff},
@@ -27,21 +29,28 @@ export const kinds={
 // true on a carriageway, snow true in winter, rain 0..1 as in weather.js. loose: a gravel or dirt road
 // (road-surface.js, B1411), dusty when dry and muddy when wet, like the ground off the road. pull (B1717): how hard it
 // speeds up or brakes, m/s²: the tyres then tear more of the water off a wet road.
-export function wheels({skid=0,speed=0,road=true,snow=false,rain=0,loose=false,pull=0}){
+// B2265: dust: how much of it the kind of road gives (gravel-rules.js KINDS). The answer is one list, written over by the next call.
+const thrown=[],pairs=Object.fromEntries(Object.keys(kinds).map(k=>[k,[k,0]]))
+const of=(kind,rate)=>{const q=pairs[kind];q[1]=rate;return q}
+// How big the puffs behind a car on a dry unpaved road are, from a walking pace to 80 km/h.
+export const plume=v=>.7+.55*clamp((Math.abs(v)-5)/17)
+export function wheels({skid=0,speed=0,road=true,snow=false,rain=0,loose=false,pull=0,dust=1}){
   if(loose)road=false
-  const v=Math.abs(speed),out=[]
+  const v=Math.abs(speed),out=thrown;out.length=0
   if(v<1.5)return out
   const slide=clamp((skid-.35)/.45)
   if(road){
     // Water keeps the rubber cool: a wet road sprays instead of smoking.
     const wet=snow?0:clamp((rain-.08)/.3)
-    if(slide>0&&wet<.6)out.push(['smoke',(10+16*slide)*(1-wet)])
-    if(v>6&&snow)out.push(['slush',clamp((v-5)/13)*22+slide*8])
-    else if(v>5&&wet>0)out.push(['spray',wet*(4+clamp((v-5)/18)*18)*(1+clamp((Math.abs(pull)-2)/6))])
-  }else if(snow)out.push(['snow',clamp((v-1.5)/9)*24+slide*10])
-  else if(rain<.15)out.push(['dust',clamp((v-2.5)/9)*18+slide*8])
-  else if(loose&&v>4)out.push(['mud',clamp((rain-.1)/.3)*(4+clamp((v-4)/14)*14)+slide*6])
-  return out.filter(([,n])=>n>.5)
+    if(slide>0&&wet<.6)out.push(of('smoke',(10+16*slide)*(1-wet)))
+    if(v>6&&snow)out.push(of('slush',clamp((v-5)/13)*22+slide*8))
+    else if(v>5&&wet>0)out.push(of('spray',wet*(4+clamp((v-5)/18)*18)*(1+clamp((Math.abs(pull)-2)/6))))
+  }else if(snow)out.push(of('snow',clamp((v-1.5)/9)*24+slide*10))
+  else if(rain<.15)out.push(of('dust',(clamp((v-2.5)/9)*18+slide*8)*(loose?1.7*dust:1)))
+  else if(loose&&v>4)out.push(of('mud',clamp((rain-.1)/.3)*(4+clamp((v-4)/14)*14)+slide*6))
+  let n=0;for(let i=0;i<out.length;i++)if(out[i][1]>.5)out[n++]=out[i]
+  out.length=n
+  return out
 }
 // Running feet: one small puff a step on soft ground, when the road is not under them.
 export const foot=({sprint,road,snow,rain=0})=>!sprint||road?null:snow?'snow':rain<.15?'dust':null

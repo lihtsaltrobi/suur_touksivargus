@@ -77,7 +77,7 @@ function spilled(p){
 export function drive(p,throttle,dt,walls,nearby,options={}){
   const {r,length}=vehicles[p.ride]
   // B1996: options.air: off the ground nothing the driver does moves it.
-  const turn=options.air?drift(p,throttle,options.steer||0,dt):controls(p,throttle,options.steer||0,options.brake,dt,options.grade,options.surface,options.hold)
+  const turn=options.air?drift(p,throttle,options.steer||0,dt):controls(p,throttle,options.steer||0,options.brake,dt,options.grade,options.surface,options.hold,options.loose,options.pace)
   // Cars report the path they slid along this frame (forward and sideways
   // from the heading they started with); two-wheelers go along the nose.
   const [X,Y]=p.move||[p.speed*dt,0]

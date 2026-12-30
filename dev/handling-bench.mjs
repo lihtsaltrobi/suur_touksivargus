@@ -1,6 +1,7 @@
 // B1997: how the vehicles of public/motion.js handle, in numbers: cornering grip, stops, a street corner, the slide and laps of
 // the Ringrada tracks by one and the same careful driver. No browser. Before/after of a change to the tyres:
 //   node dev/handling-bench.mjs [--repo /path/to/another/worktree] [--only grip,brake,corner,slide,laps,cost] [--types Car,Sport]
+//     [--ground compacted|gravel|dirt|grass [--track 0..1] [--wash 0..1] [--wet 0..1] [--snow]]   B2265: on an unpaved road
 import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 const args=process.argv.slice(2),opt=(n,d)=>{const i=args.indexOf('--'+n);return i<0?d:args[i+1]}
@@ -9,7 +10,11 @@ const {controls,vehicles}=await load('public/motion.js'),{drive}=await load('pub
 const {tracks,at,lapLength,radii,pace,rivals}=await load('public/plugins/race/laps.js')
 const only=opt('only','grip,brake,corner,slide,laps,cost').split(','),types=opt('types',Object.keys(vehicles).filter(t=>vehicles[t].mass&&vehicles[t].speed>15).join(',')).split(',')
 const G=9.81,dt=1/60,fresh=(ride,speed=0)=>({ride,x:0,y:0,z:0,a:0,speed}),pad=(s,n)=>String(s).padEnd(n)
-const step=(p,gas,steer,brake,hold=1)=>drive(p,gas,dt,[],[],{steer,brake,hold})
+// B2265: --track 1 in the wheel tracks, 0 on the loose stones; --wash how much washboard.
+const ground=args.includes('--ground')&&opt('ground'),loose=ground&&await load('public/gravel-rules.js')
+const under=ground&&{track:+opt('track',1),wash:+opt('wash',0),wet:+opt('wet',0),snow:args.includes('--snow')}
+const step=(p,gas,steer,brake,hold=1)=>drive(p,gas,dt,[],[],ground?{steer,brake,hold:loose.holdOn(ground,{...under,ride:p.ride,speed:p.speed}),
+  loose:loose.looseOn(ground,under.track,under.snow),pace:loose.paceOn(p.ride,under.track)}:{steer,brake,hold})
 // The most a steady bend holds (g) at kmh, the wheel at `steer`: the speed is held there whatever the bend takes from it.
 export function bend(type,kmh,steer=1,hold=1){
   const v=kmh/3.6,p=fresh(type,v);let w=0,skid=0,slide=0,n=0,was=null

@@ -4,13 +4,15 @@
 import {sprung,heft,landing,kerb,rattle,lean,creaks,most,gap} from './suspension-rules.js'
 import {dealer} from './variety-rules.js'
 import {surfaces} from './road-surface.js'
-import {paving} from './surface.js'
+import {looseAt,paving} from './surface.js'
+import {holesUnder,stones} from './gravel-rules.js'
+import {now as today} from './season.js'
 import * as sound from './sound.js'
 import {G,onFrame,testApi,p,w,seldom} from './game.js'
 
-let bus=null,was=null,heard={thumps:0,knocks:0,creaks:0,rattle:0}
+let bus=null,was=null,heard={thumps:0,knocks:0,creaks:0,stones:0,rattle:0}
 const deal=dealer() // B1335: no two thumps, knocks or creaks alike
-const live=[],last={thump:-9,knock:-9,creak:-9}
+const live=[],last={thump:-9,knock:-9,creak:-9,stone:-9},under={}
 function build({ctx,master}){
   const gain=ctx.createGain(),n=ctx.sampleRate*2,noise=ctx.createBuffer(1,n,ctx.sampleRate),d=noise.getChannelData(0)
   for(let i=0;i<n;i++)d[i]=Math.random()*2-1
@@ -34,8 +36,8 @@ function drop(){
 function play(kind,length,make){
   const t=bus.ctx.currentTime
   for(let i=live.length-1;i>=0;i--)if(live[i]<t)live.splice(i,1)
-  if(live.length>=most||t-last[kind]<gap[kind])return false
-  last[kind]=t;live.push(t+length)
+  if(live.length>=most&&kind!=='stone'||t-last[kind]<gap[kind])return false
+  last[kind]=t;if(kind!=='stone')live.push(t+length)
   try{make(bus.ctx,t)}catch{}
   return true
 }
@@ -76,6 +78,14 @@ function creak(heavy){
     o.connect(band);band.connect(g);g.connect(bus.gain);o.start(t);o.stop(t+.7)
   })&&heard.creaks++
 }
+// B2265: a stone thrown up against the floor or the arch: a short hard tick, each its own pitch.
+function stone(level){
+  play('stone',.05,(ctx,t)=>{
+    const n=ctx.createBufferSource(),band=ctx.createBiquadFilter(),g=ctx.createGain()
+    band.type='bandpass';band.frequency.value=1500+Math.random()*3800;band.Q.value=5;n.buffer=bus.noise;env(g.gain,t,level*(.25+.75*Math.random()),.035,.001)
+    n.connect(band);band.connect(g);g.connect(bus.gain);n.start(t,Math.random(),.06)
+  })&&heard.stones++
+}
 onFrame(253,dt=>{
   const a=sound.audio(),driving=sprung(p.ride)&&!p.seat
   if(!a||!driving){drop();was=null;heard.rattle=0;return driving?undefined:seldom}
@@ -92,6 +102,12 @@ onFrame(253,dt=>{
   }
   was=now
   const road=w.game?null:paving(p.x,p.z),shake=(surfaces[road]||{shake:0}).shake
+  if(road&&!G.air&&today.season!=='winter'&&looseAt(p.x,p.z,under).kind){
+    if(Math.random()<stones(road,speed,under.track)*dt)stone(.2)
+    const deep=holesUnder(road,p.x,p.z,p.a)
+    if(deep>.02&&!was.hole&&Math.abs(speed)>2.5)knock(Math.min(1,deep*9)*Math.min(1,Math.abs(speed)/10))
+    now.hole=deep>.01
+  }
   heard.rattle=rattle(shake,speed,p.wear)
   bus.level.gain.setTargetAtTime(heard.rattle*.14,bus.ctx.currentTime,.15)
 })

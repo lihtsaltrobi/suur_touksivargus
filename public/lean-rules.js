@@ -24,6 +24,12 @@ export function feel(s,x,z,a,dt){
 // still in one swing (dampers at 0.7 of critical). They were at 0.3: the body went a third too far and rocked three times.
 export const limit={roll:.085,pitch:.04}
 const stiff=260,damp=23
+// B2265: one side's wheels lifted by d metres more than the other's (d > 0 the right ones) throw the body to the other side.
+export const rockGain=.55
+export function rock(s,d,dt){
+  if(dt>0&&(d||s.tilt)){s.dr-=clamp(d-(s.tilt||0),-.08,.08)*rockGain*20;s.tilt=d}
+  return s
+}
 export function swing(s,type,dt){
   const k=soft[type]||1,roll=clamp(s.lat*.0072*k,-limit.roll,limit.roll),pitch=clamp(s.long*.0034*k,-limit.pitch,limit.pitch)
   for(let left=Math.min(dt,.1);left>0;left-=1/120){
@@ -38,7 +44,9 @@ export function swing(s,type,dt){
 // hair past level (B2133: it used to go nearly as far up again). h > 0 is pressed down, as a share of the body's height. A jump of over a metre in one frame is a new
 // place (a deck chosen, a respawn), not a bump.
 export const heaveLimit={down:.07,up:.035},heaveGain=.26
-export function heave(s,y,dt,k=1){
+// bump (B2265): metres a rough road lifts the wheels over y.
+export function heave(s,y,dt,k=1,bump=0){
+  y+=bump
   s.h??=0;s.dh??=0
   if(s.y==null||!(dt>0)||Math.abs(y-s.y)>1){s.y=y;s.vy=0;return s}
   const vy=clamp((y-s.y)/dt,-150,150)

@@ -20,7 +20,7 @@ import {ram,struckBy,foresee,braced} from './ramming.js'
 import {landed} from './airborne-rules.js' // B1996
 import {shove as shoveTraffic} from './accident.js'
 import {crushSide,crushAdd} from './crush-rules.js'
-import {crashed,gone} from './glass-rules.js'
+import {crashed,gone,crack,pane} from './glass-rules.js'
 import {shards} from './glass-shards.js'
 import {parkedAside,carefulTrip} from './courtesy.js'
 import {toast} from './hud.js'
@@ -55,8 +55,9 @@ import {WRECKED} from './hud-rules.js'
 import {hulls,firm} from './thing-rules.js'
 import {masses} from './mass-rules.js'
 import {wetness,hold,underfoot} from './grip-rules.js'
-import {paving,stony,surfaceAt} from './surface.js'
-import {grip,rumble} from './road-surface.js'
+import {paving,stony,surfaceAt,looseAt} from './surface.js'
+import {grip,rumble,loose,surfaces} from './road-surface.js'
+import {holdOn,looseOn,paceOn,waver,roughOn,holesUnder,follows,chip} from './gravel-rules.js'
 import {now as today} from './season.js'
 import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,robPatrol,vans} from './police-play.js'
 import {releaseMouse} from './pointer.js'
@@ -463,6 +464,16 @@ export function wetHold(){
 }
 // B1700: snow and ice under the tyres hold less (grip-rules.js underfoot).
 export const holdAt=(p,road,made=road?paving(p.x,p.z):null)=>(road?wetHold()*grip(made):1)*underfoot(surfaceAt(p.x,p.y,p.z))
+// B2265: on a road that is not paved: what its tracks, its loose stones and its washboard leave of the grip, how loose the rear
+// is, and how fast small wheels go there. On any other ground hold as above and nothing else.
+const under={},footing={}
+export function footingAt(p,road,made=road?paving(p.x,p.z):null){
+  footing.loose=0;footing.pace=1;footing.on=null
+  if(!road||!loose(made)||!looseAt(p.x,p.z,under).kind){footing.hold=holdAt(p,road,made);return footing}
+  wetHold();under.speed=p.speed;under.wet=wet;under.snow=today.season==='winter';under.ride=p.ride
+  footing.hold=holdOn(made,under);footing.loose=looseOn(made,under.track,under.snow);footing.pace=paceOn(p.ride,under.track);footing.on=under
+  return footing
+}
 let bumped=null // whom the vehicle bumped last, and when (motion.js pressed)
 const near=(o,p,d)=>distance(o,p)<d
 // What a vehicle at p meets: the vehicles on the move and the people round it. p is the player at the wheel, or a car
@@ -564,9 +575,11 @@ export function ride(dt,forward,steer,brake){
   const oldX=p.x,oldZ=p.z,car=enclosed(p.ride),road=w.game||town.onRoad(p.x,p.z)||stony(p.x,p.z) // B1276: an old town's stone yard is no lawn
   // B1411: cobbles and gravel hold less than asphalt, and shake the view a little.
   const made=road&&!w.game?paving(p.x,p.z):null
+  const foot=w.game?null:footingAt(p,road,made),on=foot?.on
+  if(on&&!air)steer=Math.max(-1,Math.min(1,steer+waver(p.ride,p.x,p.z,p.speed,on.track)))
   const impact=drive(p,forward,dt,solids(),meets(traffic,air),{ // B936: props count as walls
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
-    air,steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:w.game?1:holdAt(p,road,made),walkers:G.elapsed>=nextReport?walkers:[],
+    air,steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:foot?foot.hold:1,loose:foot?foot.loose:0,pace:foot?foot.pace:1,walkers:G.elapsed>=nextReport?walkers:[],
     knock:(thing,speed,angle)=>knock(thing,speed,angle,dt), // B1384
     bump, // B1546
     shove, // B1147
@@ -580,13 +593,27 @@ export function ride(dt,forward,steer,brake){
   })
   trip?.move(Math.hypot(p.x-oldX,p.z-oldZ),p.speed,impact)
   cruiseAfter(dt,impact,p.a-heading)
-  G.rough=w.game||air?0:rumble(made||(road?'asphalt':'grass'),p.speed) // B1128: ride-camera.js trembles the view with it
+  G.rough=w.game||air?0:on?roughOn(surfaces[made].shake,on)+holesUnder(made,p.x,p.z,p.a)*Math.min(1,Math.abs(p.speed)/8)*.5:rumble(made||(road?'asphalt':'grass'),p.speed) // B1128: ride-camera.js trembles the view with it
+  if(on&&!air)stoned(made)
   if(!w.game&&!air&&(onSteps(p.x,p.z,p.y,!!town.current(p.x,p.z)?.grid)||onStepsBelow(p.x,p.z,p.y)||viruStep(p.x,p.z,p.y)!==null))G.rough=.055*Math.min(1,Math.abs(p.speed)/5) // B2001: harder on a stair
   if(!w.game&&hasBattery(p.ride)||typeof p.charge==='number')use(Math.hypot(p.x-oldX,p.z-oldZ))
   sound.thud(impact)
   const pump=!w.game&&impact>=ramSpeed&&rammed(p,[...town.tiles.values()].flatMap(t=>t.pumps),impact,town.burned,net.now()/1000)
   if(pump)return fuelBlast(pump,net.id)
   if(impact>6)wrecking(impact)
+}
+// B2265: a stone off the wheels of the one in front cracks the windscreen, seldom; the one who is hit decides it and the others see the
+// car as they see its other glass (glass-rules.js).
+let stonedAt=0;const aheadOf={x:0,z:0,a:0}
+const riskOf=(made,q,speed)=>chip(made,speed,p.speed,follows(p,q))
+function stoned(made){
+  if(G.elapsed<stonedAt)return
+  stonedAt=G.elapsed+.5
+  if(!wheelSpots[p.ride]||pane(p.glass,0)||p.speed<5||today.season==='winter')return
+  let risk=0
+  for(const v of nearOnes().cars)if(!v.stolen){aheadOf.x=v.actor.position.x;aheadOf.z=v.actor.position.z;aheadOf.a=v.actor.rotation.y;risk=Math.max(risk,riskOf(made,aheadOf,v.speed||0))}
+  for(const q of w.others)if(q.ride&&wheelSpots[q.ride])risk=Math.max(risk,riskOf(made,q,q.speed??p.speed))
+  if(Math.random()<risk*.5){p.glass=crack(p.glass,0);sound.thud(2);toast('Kivi lõi esiklaasi mõra')}
 }
 // What a hard hit does to the vehicle and its rider, off a wall or out of the air.
 function wrecking(impact){

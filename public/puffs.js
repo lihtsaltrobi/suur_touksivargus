@@ -5,7 +5,7 @@ import {T} from './art.js'
 import {registerEffects} from './effect-view.js'
 import {wheelSpots} from './tyres.js'
 import {hulls} from './thing-rules.js'
-import {kinds,wheels,foot,stride,sliding,jolt,knocked,step,look,far,share,fumes,pipe} from './puffs-rules.js'
+import {kinds,wheels,plume,foot,stride,sliding,jolt,knocked,step,look,far,share,fumes,pipe} from './puffs-rules.js'
 import {drivenNear,simple,texture} from './lamps.js'
 import {billboards} from './billboard-rules.js'
 import {daylightAt} from './clock.js'
@@ -13,6 +13,7 @@ import {now} from './season.js'
 import {today} from './weather.js'
 import {paving} from './surface.js'
 import {loose} from './road-surface.js'
+import {KINDS} from './gravel-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,scene,camera,floor,playerOf} from './game.js'
 
 const most=280,live=[],spare=[],paint=new T.Color(),facers=billboards()
@@ -20,6 +21,7 @@ const colours=Object.fromEntries(Object.entries(kinds).map(([k,v])=>[k,new T.Col
 const tones=Object.fromEntries(Object.keys(kinds).map(k=>[k,new T.Color()])) // B1982: those of the picture: by day or in the dark
 // B1300: the wind the drifting kinds are born into, [x, z] in m/s, set by blaze.js each frame.
 export const breeze=[0,0]
+const at={}
 const single={Moto:[0,.75],Bolt:[0,.6],Quad:[.46,.75]},seen=new Map(),total={}
 let mesh=null,fade=null
 const seenAs=new Float64Array(2),from={x:.5,z:.5,e8:.5,e10:.5} // B1982: of the one in turn
@@ -54,7 +56,7 @@ function motion(id,o,dt){
   s.along+=(along-s.along)*ease;s.side+=(dx*Math.cos(a)-dz*Math.sin(a)-s.side)*ease
   s.slowing+=((Math.abs(was)-Math.abs(s.along))/dt-s.slowing)*ease
   s.moved=Math.hypot(x-s.x,z-s.z);s.x=x;s.z=z;s.frame=G.elapsed
-  if(G.elapsed>=s.asked){s.asked=G.elapsed+.3;const k=paving(x,z);s.road=!!k;s.loose=loose(k)}
+  if(G.elapsed>=s.asked){s.asked=G.elapsed+.3;const k=paving(x,z);s.road=!!k;s.loose=loose(k);s.dust=KINDS[k]?.dust??1}
   return s
 }
 function ride(v,d,dt,slow){
@@ -74,14 +76,16 @@ function ride(v,d,dt,slow){
     }
   }
   if(up)return // B1996: off the ground they throw up nothing
-  const list=wheels({skid,speed:Math.hypot(s.along,s.side),road:s.road,loose:s.loose,snow,rain,pull:s.slowing})
+  const go=Math.hypot(s.along,s.side)
+  at.skid=skid;at.speed=go;at.road=s.road;at.loose=s.loose;at.snow=snow;at.rain=rain;at.pull=s.slowing;at.dust=s.dust
+  const list=wheels(at)
   for(const [kind,rate] of list){
-    const due=(s[kind]||0)+rate*share(d,slow)*dt*(pair[0]?2:1),n=Math.min(4,Math.floor(due));s[kind]=due-n
+    const haze=kind==='dust'&&s.loose,big=haze?plume(go):1,due=(s[kind]||0)+rate*share(d,slow)*dt*(pair[0]?2:1),n=Math.min(4,Math.floor(due));s[kind]=due-n
     for(let i=0;i<n;i++){
       const side=pair[0]?(Math.random()<.5?-1:1)*pair[0]:0,lz=pair[1]
       const x=e[12]+e[0]*side+e[8]*lz,y=e[13]+e[1]*side+e[9]*lz,z=e[14]+e[2]*side+e[10]*lz,back=kinds[kind].back
       const vx=(-e[8]*s.along+e[0]*s.side)*back,vz=(-e[10]*s.along+e[2]*s.side)*back
-      puff(kind,x,y,z,vx,vz,pair[0]?1:.7)
+      puff(haze?'haze':kind,x,y,z,vx,vz,(pair[0]?1:.7)*big)
     }
   }
 }

@@ -43,6 +43,7 @@ export const pattern=way=>Math.max(0,classes.indexOf(way?.surface||'asphalt'))
 // Loose ground: dust when dry, mud when wet, no slush.
 export const loose=kind=>!!surfaces[kind]&&!surfaces[kind].paved
 // Grip and rumble for a vehicle at speed v (m/s) on a class.
+// B2265: an unpaved road's tracks, loose stones and washboard have their own (gravel-rules.js holdOn); this is a rough mean.
 export const grip=kind=>(surfaces[kind]||surfaces.asphalt).grip
 export const rumble=(kind,v)=>(surfaces[kind]||surfaces.asphalt).shake*Math.min(1,Math.abs(v||0)/15)
 // The class under (x,z): the way whose edge (plus its pavement on a carriageway) is closest, or null off them all.
@@ -58,14 +59,17 @@ function near(ways,x,z){
   }
   return find(x,z)
 }
-export function surfaceAt(ways,x,z){
-  let best=Infinity,kind=null
-  if(!ways)return kind
+// B2265: the same with where on it the point lies, into out: kind, m metres off its middle, half its width, and its way (dx, dz) there.
+export function roadAt(ways,x,z,out={}){
+  let best=Infinity;out.kind=null
+  if(!ways)return out
   const list=near(ways,x,z)
   for(let i=0;i<list.length;i++){
     const {w,p,q,reach}=list[i],a=p[0],b=p[1],dx=q[0]-a,dz=q[1]-b,l=dx*dx+dz*dz||1
-    const f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l)),gap=Math.hypot(x-a-dx*f,z-b-dz*f)-w.width/2
-    if(gap<best&&gap<reach-w.width/2){best=gap;kind=w.surface||'asphalt'}
+    const f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l)),d=Math.hypot(x-a-dx*f,z-b-dz*f),half=w.width/2,gap=d-half
+    if(gap<best&&gap<reach-half){best=gap;out.kind=w.surface||'asphalt';out.m=d;out.half=half;const n=Math.sqrt(l);out.dx=dx/n;out.dz=dz/n;if((x-a)*dz-(z-b)*dx>0)out.m=-d}
   }
-  return kind
+  return out
 }
+const found={}
+export const surfaceAt=(ways,x,z)=>roadAt(ways,x,z,found).kind

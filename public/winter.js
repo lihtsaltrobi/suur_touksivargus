@@ -13,6 +13,7 @@ import {reliefOn} from './relief.js'
 import {DETAIL,PAVING,PAVEMENT,SPLIT,COBBLES,KERB_LOOK,SNOW,pulseGLSL,laidGLSL} from './ground-detail-rules.js'
 import {LAWN} from './landcover-rules.js'
 import {PAINT,groundLook} from './ground-paint-rules.js'
+import {EDGE,TRACK,WASH,track,glslKinds,glsl as gravelGLSL} from './gravel-rules.js'
 import {STONE,CODE} from './stone-ground-rules.js'
 // A number as a GLSL float.
 const F=v=>Number.isInteger(v)?v+'.':String(v)
@@ -181,9 +182,10 @@ const patches={
     s.uniforms.uCrease=creaseOn // B1284
     s.uniforms.uDetail=detail // B1644
     s.uniforms.uDeep=reliefOn // B1231
-    s.fragmentShader='uniform float uCrease;uniform sampler2D uDetail;'+laidGLSL+'\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    s.fragmentShader='uniform float uCrease;uniform sampler2D uDetail;'+laidGLSL+gravelGLSL+'\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       // B1645: the world's slope (x, z) the stones' edges, a heaved slab and the kerb's arris tilt the light by.
       vec2 roadBump=vec2(0.);
+      float gPool=0.; // B2265: standing water on a loose road (wet.js)
       float snowWet=0.; // B1668: how wet the winter surface is here (wheel tracks, trodden lanes)
       float n=slushNoise(vSnowAt.xz*.8);
       vec3 slushy=vec3(.135,.15,.19)+.05*n*n;
@@ -293,26 +295,52 @@ const patches={
           tone=mix(.92+.06*n,mix(.42,face,stone),sharp);
           diffuseColor.rgb*=mix(vec3(1.),vec3(1.05,.98,.93),h*sharp);
         }else{
-          // Loose ground: blotches, light and dark grit, two darker wheel ruts on a carriageway; a dirt or grass
-          // track grows green on its crown.
-          float blot=slushNoise(q*.7),grit=slushNoise(q*13.),speck=step(.74,grit)-.8*step(grit,.2);
+          // B2265: loose ground (gravel-rules.js has where what lies): wheel tracks pressed hard and pale, loose stones beside them,
+          // grass on the crown of a narrow one and in from its wandering edges, washboard and potholes. In the rain the holes and
+          // the tracks hold water. Where there is no lane to measure in (a junction, a yard) only the ground itself.
+          // Whole-number dice for its noise as well: the other's (slushNoise) run out of digits 20 km from the middle of the world.
+          float blot=gField(q,1.43,10.),grit=gField(q,.077,12.),lump=gField(q,.19,13.),speck=step(.74,grit)-.8*step(grit,.2),soak=uWet.x*(1.-uSnow);
           vec2 g2=fw*13.;
-          tone=.84+.26*blot+.1*fine+(k<5.5?.2:.08)*speck*(1.-smoothstep(.1,.4,max(g2.x,g2.y)));
+          bool way=vSlush<1.5;
+          float gW=1./max(rate,1e-4),gM=vSlush*gW,own=way&&rate>1e-4?1.-junction:0.;
+          vec4 kind=vec4(step(k,4.5),step(4.5,k)*step(k,5.5),step(5.5,k)*step(k,6.5),step(6.5,k));
+          // By a junction the corners are filled with ground of their own: no edge and no grass between them and the road.
+          float open=max(inPatch(vMeet.xy,vReach.x,3.),inPatch(vMeet.zw,vReach.y,3.)),shut=own*(1.-open);
+          float edge=gW-abs(gM),wander=shut*${F(EDGE.in)}*(.45*gField(q,${F(EDGE.size)},8.)+.3*lump+.25*grit);
+          if(shut>0.&&edge<wander)discard; // the ground it is laid on shows
+          float narrow=1.-smoothstep(2.2,2.7,gW),tr=way?mix(.4,${track},own):.6;
+          float crown=own*narrow*(1.-smoothstep(.25,.5,abs(gM))),side=shut*(1.-smoothstep(.15,.75,edge-wander));
+          // How much grass: hardly any on a kept road, most on a grassy track; in tufts.
+          float green=max(dot(kind,vec4(.35,.5,.75,1.))*crown,side*.62),tuft=smoothstep(.98-green,1.12-green,.4*blot+.3*grit+.3*lump);
+          vec4 hole=own>0.?gHole(q,dot(kind,vec4(${glslKinds('hole')}))):vec4(0.);
+          float wash=own*dot(kind,vec4(${glslKinds('wash')}))*smoothstep(${F(WASH.from)},${F(WASH.to)},gField(q,${F(WASH.size)},2.))*(.35+.65*tr)*(1.-smoothstep(.12,.4,pix))*step(.3,runRate);
+          float turn=run*${F(2*Math.PI/WASH.wave)}+1.3*blot;
+          tone=.86+.2*blot+.08*lump+(k<5.5?.24:.1)*speck*(1.-.75*tr)*(1.-smoothstep(.1,.4,max(g2.x,g2.y)));
           // B1644: stones and grit from the ground's detail map (ground-detail-rules.js), mipmapped and anisotropic, so
           // the path keeps its grain at walking distance and calms far off instead of going flat at once.
           vec3 kPatch=patches(q,slushNoise(q*.15)); // B1775: in turned patches, like the grass
-          tone*=1.+${F(DETAIL.gravel)}*dot(vec2(laid(q,kPatch.x,${F(DETAIL.stones[0])},snowX.xz,snowY.xz).r,laid(q,kPatch.y,${F(DETAIL.stones[1])},snowX.xz,snowY.xz).r),vec2(kPatch.z,1.-kPatch.z))*evened(kPatch.z);
-          tone*=1.-(k<4.5?.16:.3)*rut;
-          float crown=k>5.5&&vSlush<1.5?(1.-smoothstep(.12,.3,a))*(.45+.4*blot):0.;
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.27,.1),crown);
-          if(k>6.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.3,.22,.14),rut*.75);
-          // Grass creeps in at the edges of an unpaved road.
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.27,.1),vSlush<1.5?smoothstep(.82,1.,a)*.55*blot:0.);
+          tone*=1.+${F(DETAIL.gravel)}*(1.25-.75*tr)*dot(vec2(laid(q,kPatch.x,${F(DETAIL.stones[0])},snowX.xz,snowY.xz).r,laid(q,kPatch.y,${F(DETAIL.stones[1])},snowX.xz,snowY.xz).r),vec2(kPatch.z,1.-kPatch.z))*evened(kPatch.z);
+          // Dry, the tracks are ground to pale dust and the loose stones between are darker; wet, the tracks are the mud.
+          tone*=mix(1.,mix(.86,1.1,tr),own)*(1.-.1*side)*(1.+.09*wash*sin(turn))*(1.-.45*hole.x+.5*hole.x*(1.-hole.x));
+          diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.62,.5),soak*tr*dot(kind,vec4(.35,.4,1.,.8)));
+          // The loose stones: paler and greyer than the fines pressed into the tracks, heaped along the tracks' sides.
+          float heap=own*(1.-tr)*dot(kind,vec4(.6,1.,.12,0.))*smoothstep(.25,.65,.45*lump+.35*grit+.2*blot);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.31,.27)*(.62+.6*grit)*(1.-.45*soak),heap*.75);
+          if(k>6.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.18,.115),tr*own*.8);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${verge.map(F).join(',')})*(.6+.3*grit+.25*lump),tuft*(1.-hole.x)*.85);
+          roadBump+=hole.zw/max(length(hole.zw),.02)*hole.x*(1.-hole.x)*4.*.45*(1.-smoothstep(.05,.2,pix));
+          roadBump+=runG/max(runRate,1e-3)*wash*${F(+(WASH.high*Math.PI/WASH.wave).toFixed(4))}*cos(turn);
+          roadBump+=(1.-tr)*(1.-smoothstep(.01,.05,pix))*.22*vec2(grit-.5,lump-.5);
+          // Standing water with a damp rim; its shore follows the lumps of the ground.
+          float low=max(hole.x,tr*own*smoothstep(.5,.95,.8*blot+.3*gField(q,.6,14.))*dot(kind,vec4(.6,.75,1.,.85)))+.22*(lump-.5)+.1*(grit-.5),shore=1.02-.72*soak;
+          gPool=smoothstep(shore,shore+.07,low)*step(.05,soak);tone*=1.-.3*smoothstep(shore-.3,shore,low)*soak;
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.11,.085),gPool*.85);tone=mix(tone,1.,gPool);roadBump*=1.-gPool;
+          rut=tr*own*(.5+.8*lump);
         }
         diffuseColor.rgb*=tone;
         // Winter: the paved ones go to slush, loose ground stays under packed snow with darker ruts.
         float hard=step(k,3.5)+step(${F(COBBLES-.5)},k);
-        diffuseColor.rgb=mix(diffuseColor.rgb,hard>.5?slushy:snowWhite*(.82+.12*n)-.12*rut,uSnow*(hard>.5?.8:.9));
+        diffuseColor.rgb=mix(diffuseColor.rgb,hard>.5?slushy:snowWhite*(.84+.12*n-.1*rut),uSnow*(hard>.5?.8:.93-.4*rut));
       }else if(vSlush<1.5){
         float a=abs(vSlush);
         // B1241, B1278: the street's code (asphalt-rules.js): which kerbs it has (bit 1 the right, 2 the left) and how

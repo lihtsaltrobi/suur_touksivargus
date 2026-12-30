@@ -36,7 +36,7 @@ const GROUP={
   road:`
     float wetA=abs(vSlush);
     if(wetA<1.5){
-      if(vPaving>.5){wetGroup=vec4(0,1,0,0);if(floor(vPaving+.5)>3.5)wetShine=wetLoose;}
+      if(vPaving>.5){wetGroup=vec4(0,1,0,0);if(floor(vPaving+.5)>3.5){wetShine=mix(wetLoose,1.,gPool);wetGroup=vec4(gPool,1.-gPool,0,0);wetGutter=gPool;}}
       // The gutter along the kerb holds the water longest.
       else{wetGroup=vec4(1,0,0,0);wetGutter=smoothstep(.86,.99,wetA);}
     }else if(vSlush<3.8||(vSlush>6.5&&vSlush<8.))wetGroup=vec4(1,0,0,0);

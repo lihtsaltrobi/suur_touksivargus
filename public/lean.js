@@ -3,11 +3,25 @@
 // Nothing is sent: every screen works it out from how the car moves. Rules: lean-rules.js.
 import {T} from './art.js'
 import {skiing} from './ski.js'
-import {soft,fresh,feel,swing,heave,shape,lift,widen,settled,wrote} from './lean-rules.js'
+import {soft,fresh,feel,swing,rock,heave,shape,lift,widen,settled,wrote} from './lean-rules.js'
+import {looseAt} from './surface.js'
+import {bumpAt,TRACK} from './gravel-rules.js'
 import {drivenNear} from './lamps.js'
 import {G,onFrame,testApi,p,w,camera} from './game.js'
 
 const near=70,states=new Map(),calm=matchMedia('(prefers-reduced-motion:reduce)')
+// B2265: how much higher the road lifts the left and the right wheels than the map has it: the holes and the washboard of an unpaved
+// road, from the place alone (gravel-rules.js), so every screen rocks the same car the same way.
+const ground={},wheels=[0,0]
+function bumps(v,s,a){
+  wheels[0]=wheels[1]=0
+  const speed=s.v||0
+  if(Math.abs(speed)<.5||v.pos.distanceTo(camera.position)>near*.6)return wheels
+  if(!looseAt(v.pos.x,v.pos.z,ground).kind)return wheels
+  const h=TRACK.gauge/2,c=Math.cos(a)*h,n=Math.sin(a)*h,way=v.pos.x*ground.dx+v.pos.z*ground.dz
+  wheels[0]=bumpAt(ground.kind,v.pos.x-c,v.pos.z+n,way,speed);wheels[1]=bumpAt(ground.kind,v.pos.x+c,v.pos.z-n,way,speed)
+  return wheels
+}
 // The parts of a car hang in a group of their own, so its place, name tag and shot box stay as they were.
 function body(o){
   const car=o.userData.shell?o:o.children.find(c=>c.userData.shell)
@@ -26,7 +40,7 @@ onFrame(472,dt=>{
     if(!soft[v.type]||v.pos.distanceTo(camera.position)>near)continue
     const a=v.o.rotation.y;let s=states.get(v.id)
     if(!s||s.o!==v.o){const old=s;s=Object.assign(fresh(v.pos.x,v.pos.z,a),old&&{roll:old.roll,pitch:old.pitch,v:old.v,lat:old.lat,long:old.long,x:old.x,z:old.z,a:old.a,y:old.y,vy:old.vy,h:old.h,dh:old.dh},{o:v.o});states.set(v.id,s)}
-    swing(feel(s,v.pos.x,v.pos.z,a,dt),v.type,dt);heave(s,v.pos.y,dt,soft[v.type]);s.frame=G.elapsed // B1141
+    feel(s,v.pos.x,v.pos.z,a,dt);const b=bumps(v,s,a);swing(rock(s,b[1]-b[0],dt),v.type,dt);heave(s,v.pos.y,dt,soft[v.type],(b[0]+b[1])/2);s.frame=G.elapsed // B1141
     if(settled(s))continue // B1982
     const lean=body(v.o)
     if(!lean)continue
