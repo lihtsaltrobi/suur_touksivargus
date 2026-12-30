@@ -3,7 +3,7 @@
 import {audio} from '../../../sound.js'
 
 let noise=null
-function hiss(ctx){
+export function hiss(ctx){
   if(noise?.sampleRate===ctx.sampleRate)return noise
   const n=ctx.sampleRate*2,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);let l=0
   for(let i=0;i<n;i++){l=l*.72+(Math.random()*2-1)*.28;d[i]=l*2.2}

@@ -8,9 +8,10 @@ import {SB,BB,BUY,LONE,pause as rest,empty,seatList,legal,hole,board,blinds,hand
 import {mount,render,label,esc,num,netResult,handResult} from './panel.js'
 import {addTable,rise} from '../seat.js'
 import {chipPiles,click} from '../chip-art.js'
+import {card} from '../card-art.js'
 import {guestLook,poses} from '../people.js'
 
-const BOTS=['Mati','Kati','Juku','Liisa','Peeter','Malle'],SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},STREETS=['','','','Esimesed kolm kaarti','Neljas kaart','Viies kaart'],TOP=.937
+const BOTS=['Mati','Kati','Juku','Liisa','Peeter','Malle'],STREETS=['','','','Esimesed kolm kaarti','Neljas kaart','Viies kaart'],TOP=.937
 let ui=null,busy=false,size=0,turnKey='',seen,intro=true,buy=0,log=[],prev=null
 // A table the page cannot read is drawn empty.
 const good=g=>validTable(g,true)?g:empty()
@@ -100,20 +101,6 @@ function canvas(width,height,paint){
   paint(c.getContext('2d'))
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   return map
-}
-// Card faces are drawn on canvas: rank and suit in the corner, a large suit in the middle. No card is a back.
-function card(ctx,c,x,y,width,height){
-  ctx.fillStyle=c?'#fffdf6':'#b8323c';ctx.strokeStyle='#1b2230';ctx.lineWidth=height*.03
-  ctx.beginPath();ctx.roundRect(x,y,width,height,height*.08);ctx.fill();ctx.stroke()
-  if(!c){
-    ctx.strokeStyle='#f1d38a';ctx.lineWidth=height*.025
-    ctx.beginPath();ctx.roundRect(x+width*.12,y+height*.09,width*.76,height*.82,height*.05);ctx.stroke()
-    return
-  }
-  ctx.fillStyle='hd'.includes(c[1])?'#d0243a':'#111a28';ctx.textBaseline='top';ctx.textAlign='left'
-  ctx.font='900 '+height*(c[0]==='T'?.33:.4)+'px DM, Arial';ctx.fillText(c[0]==='T'?'10':c[0],x+width*.09,y+height*.06)
-  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=height*.48+'px Arial'
-  ctx.fillText(SUIT[c[1]],x+width*.6,y+height*.66)
 }
 // Sprites face every seat.
 function sprite(view,map,x,y,z,width,height){

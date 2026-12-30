@@ -1,6 +1,7 @@
 // B2080: what stands over the cloth for the player who sits at it: the time for bets and what the dealer says, the last numbers, who sits there in which
 // colour, what the place under the hand pays, one's chips and the buttons. The cloth itself takes the mouse and the finger (.cloth covers it).
-// Parts are written again only when they change. Colours, sizes and corners as in docs/ui.md.
+// Parts are written again only when they change. Colours, sizes and corners as in docs/ui.md. Blackjack uses the same (blackjack/panel.js): kind is its name
+// as a class, worth the chips it offers.
 import {chipSvg} from '../chip-art.js'
 import {colourOf,values} from '../../../roulette-rules.js'
 import {show} from '../../../screen.js'
@@ -67,8 +68,8 @@ body.rl-on #notes{bottom:calc(var(--pad) + 112px);top:auto}
   #rl .do button{font-size:13px;padding:2px 4px}#rl kbd{display:none}
   body.rl-on.touch :is(#state,#menuButton){visibility:hidden}
 }`
-export function mount({command,point}){
-  const style=document.createElement('style'),root=document.createElement('div');style.textContent=CSS;root.id='rl';root.lang='et'
+export function mount({command,point,kind='',worth=values}){
+  const style=document.createElement('style'),root=document.createElement('div');style.textContent=CSS;root.id='rl';root.className=kind;root.lang='et'
   root.innerHTML='<div class="cloth"></div><div class="marks"></div><div class="top"><div class="say" role="status"><span></span><div class="bar"></div></div><div class="last" role="img"></div><div class="who"></div></div>'+
     '<div class="dock"><div class="spot"><b></b><span></span></div><div class="row"><div class="chips"></div><div class="do"></div></div></div>'
   root.prepend(style);show(root,'window');document.body.classList.add('rl-on')
@@ -86,7 +87,7 @@ export function mount({command,point}){
     root,put,cloth,
     bar(k,hot){const b=$('.bar');b.style.width=(k*100).toFixed(1)+'%';b.style.background=hot?'var(--red)':''},
     last(list){put('.last',list.map(n=>'<i class="'+colourOf(n)+'">'+n+'</i>').join(''));$('.last').setAttribute('aria-label','Viimased numbrid: '+list.join(', '))},
-    chips(value,have){put('.chips',values.map((v,i)=>'<button data-do="chip'+i+'"'+(v===value?' class="on" aria-pressed="true"':'')+' aria-label="Žetoon '+v+' €"'+(v>have?' disabled':'')+'>'+chipSvg(v,42)+'</button>').join(''))},
+    chips(value,have){put('.chips',worth.map((v,i)=>'<button data-do="chip'+i+'"'+(v===value?' class="on" aria-pressed="true"':'')+' aria-label="Žetoon '+v+' €"'+(v>have?' disabled':'')+'>'+chipSvg(v,42)+'</button>').join(''))},
     buttons(list){put('.do',list.map(([id,key,text,off,main])=>'<button data-do="'+id+'"'+(main?' class="main"':'')+(off?' disabled':'')+'><kbd>'+key+'</kbd><span>'+text+'</span></button>').join(''))},
     // Marks on the cloth: one's own amounts, [{x,y,text,won}].
     marks(list){const box=$('.marks');while(box.children.length<list.length){const d=document.createElement('div');d.className='mark';box.append(d)}
