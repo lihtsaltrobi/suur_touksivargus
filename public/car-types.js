@@ -206,7 +206,7 @@ export const rows=[
    voice:['diesel'],lives:['suburb','flats','small','country'],many:4,paints:[0x16181c,0xc3c9cf,0x4a4f57,0xf1f1ec,0x1f2f52]},
   {type:'Fookus',make:'Vorst Fookus',body:'hatch',worn:.7,price:1700,line:'Terav, vahel ka rooste.',
    drive:{speed:50,mass:1242,power:74,pull:.91,drive:'front',grip:.99},
-   lamps:{front:[.67,.74,-2.05],rear:[.72,1.12,1.98]},hull:{size:[1.9,4.4],high:1.497},wheels:[.785,-1.32,1.32,.63],top:[1.03,-.95,-.2,1.45,1.95],
+   lamps:{front:[.67,.74,-2.05],rear:[.72,1.12,2.06]},hull:{size:[1.9,4.4],high:1.497},wheels:[.785,-1.32,1.32,.63],top:[1.03,-.95,-.2,1.45,1.95],
    voice:['i4'],lives:['suburb','flats','small','country'],many:4,paints:[0xc3c9cf,0x2b4f8c,0x4a4f57,0x16181c,0xb3262b]},
   {type:'Eeklaas',make:'Merisiga E-klaas',body:'saloon',price:8200,line:'Taksojuhi soovitab.',
    drive:{speed:63.1,mass:1660,power:125,pull:.95,drive:'rear',grip:1.03},

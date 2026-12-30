@@ -3,6 +3,7 @@
 import {way} from './room-door.js'
 import {T,group,box,cyl,orb,sign,figure,dispose,batch} from './art.js'
 import {stand} from './bystanders.js'
+import {headingOf} from './facing.js'
 import {enter,exit} from './rooms.js'
 import {releaseMouse} from './input.js'
 import {poseNpc} from './npc-motion.js'
@@ -69,7 +70,7 @@ const room={id:S.room,manifest:{name:S.seller.name,peaceful:true},
   enter(o){v=o;said='';v.warp(0,3);build();way(v,0,3.95,Math.PI,{half:.6,leaf:0x2f6b4c});askBook(BOOK);off=onDesk(answer)},
   tick(){
     const t=G.elapsed;poseNpc(keeper.j,0,0,t);poseNpc(guest.j,0,0,t+3);guest.j.body.rotation.x=-.32
-    const dx=v.p.x+1.4,dz=v.p.z+2.5;keeper.rotation.y+=Math.atan2(Math.sin(Math.atan2(-dx,-dz)-keeper.rotation.y),Math.cos(Math.atan2(-dx,-dz)-keeper.rotation.y))*.06
+    const dx=v.p.x+1.4,dz=v.p.z+2.5,turn=headingOf(dx,dz)-keeper.rotation.y;keeper.rotation.y+=(turn-Math.round(turn/Math.PI/2)*Math.PI*2)*.06
     if(!ui.modal){
       if(Math.hypot(v.p.x+1.4,v.p.z+1)<1.7)v.prompt('E','Räägi · Hilja Hakk',talk)
       else if(Math.hypot(v.p.x-2.2,v.p.z-.45)<1.3)v.prompt('E','Vaata mikroskoopi',()=>ui.choose('Sulg','Lähedalt on sulg nagu tõmblukk: sadu haake, ja lind tõmbab need nokaga jälle kinni.',[['Põnev',()=>{}]],{who:guest}))
