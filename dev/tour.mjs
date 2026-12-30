@@ -6,7 +6,7 @@
 //   node dev/tour.mjs --part linnad-1    one part (or several: --part linnad,aeg)
 //   node dev/tour.mjs                    all of them, and a table
 //   … --online                        with the web's data too (heights, live streets and houses): slower, and it may be down
-//   … --renderer webgpu               the same with WebGPU (B1674); CHANNEL=chrome before it: in the installed Chrome
+//   … --renderer webgpu               the same with WebGPU (B1674), or own (docs/own-renderer.md); CHANNEL=chrome before it: in the installed Chrome
 //   … --root <worktree>                  another copy of the game; --json file: the results as data
 // It ends with 1 when it heard an error: a page error, a broken part of a tile (public/tile-guard.js), a tile that never
 // stood, a hook that threw, a failed request. Warnings are listed only.
@@ -47,6 +47,7 @@ async function join_(browser,server,part,rows){
   await page.goto(server.url+'/?test')
   await page.locator('#nickname').fill('Tuur');await page.keyboard.press('Enter')
   await page.waitForFunction(()=>window.test?.w?.net?.online,null,{timeout:60000})
+  if(opt('renderer')==='own'&&!await page.evaluate(()=>!!window.test.renderer.isOwnRenderer))hear('page','our own renderer was asked for and the game is drawn with another')
   // With another renderer than the one asked for (it fell back) the tour would say nothing about it.
   if(opt('renderer')==='webgpu'&&!await page.evaluate(()=>!!window.test.renderer.isWebGPURenderer))hear('page','WebGPU was asked for and the game is drawn with WebGL')
   // No story scene takes the camera on the way, and nobody hurts the traveller.
@@ -199,7 +200,7 @@ async function main(){
       if(argv.includes('--list')){for(const p of all)console.log(p.name.padEnd(20),[p.at?.slice(0,10),p.season,p.clock,p.weather].filter(Boolean).join(' '),'·',p.stops?.map(s=>s.name).join(', ')||p.rooms||'missioonide algused');return}
       if(!todo.length)throw Error('no such part: '+opt('part')+' (see --list)')
     }
-    ;({browser}=await launch({webgpu:opt('renderer')==='webgpu'}))
+    ;({browser}=await launch({webgpu:['webgpu','own'].includes(opt('renderer'))}))
     for(const p of todo){
       const r=await drive(browser,await at(p.at),p);results.push(r)
       console.log(r.name+': '+r.stops.length+' peatust, '+r.rows.filter(q=>q.level==='error').length+' viga, '+Math.round(r.took/1000)+' s')

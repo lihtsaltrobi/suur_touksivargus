@@ -71,3 +71,12 @@ test('in play a thing met for the first time waits for its program without holdi
   // A pass over the picture is not of the city: it is whole at once.
   const pass=new T.Scene();pass.add(box(-5,new T.MeshPhongMaterial()));log.length=0;r.render(pass,camera);assert.equal(log.filter(l=>l[0]==='indexed').length,1)
 })
+test('what casts a shadow writes its depth, whatever its own material says; a shadow is never put off for want of time',async()=>{
+  const {r,log,patience,done}=stage(),made=[],make=r.backend.device.createRenderPipelineAsync;r.backend.device.createRenderPipelineAsync=d=>{made.push(d);return make(d)}
+  const scene=new T.Scene(),stand=new T.Scene();stand.isShadowStage=true;let drawn=0,again=0
+  r.city(scene,()=>again++,{});patience.on=true;r.firsts.room(1e3,1e3,0)
+  for(let i=0;i<6;i++)stand.add(box(-5,new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,depthTest:false,name:'unseen '+i})))
+  r.setRenderTarget(new T.RenderTarget(4,4));r.render(stand,new T.OrthographicCamera(-9,9,9,-9,.1,100));await settle();done();r.next()
+  assert.ok(made.length>0);assert.ok(made.every(d=>d.depthStencil.depthWriteEnabled&&d.depthStencil.depthCompare==='less-equal'));assert.ok(again>0)
+  log.length=0;r.render(stand,new T.OrthographicCamera(-9,9,9,-9,.1,100));drawn=log.filter(l=>l[0]==='indexed').length;assert.equal(drawn,6)
+})

@@ -12,6 +12,7 @@ import {FIRST,firstRoom} from '../gpu-patient.js'
 
 const COMMON=4*ROOM,EYE=CAMERA.size // numbers in the common block and in the camera's
 const PLAIN=T.Object3D.prototype.onBeforeRender,AFTER=T.Object3D.prototype.onAfterRender
+const CASTS=new T.MeshDepthMaterial({blending:T.NoBlending})
 
 export function makeRenderer({canvas,context,device,store,text,format='bgra8unorm',later=f=>queueMicrotask(f),say=console,counts={count:0,waiting:0},noted=()=>{},patience={on:false}}){
   const info={frame:0,calls:0,autoReset:true,programs:[],memory:store.info,render:{frame:0,calls:0,frameCalls:0,drawCalls:0,triangles:0,points:0,lines:0},
@@ -80,17 +81,18 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   }
   // The pipeline of a thing; not made yet: {ready:false}. now: it is made here and the picture waits for it (a pass of our own over the whole picture).
   function pipelineOf(program,geometry,material,side,turned,object,to,now){
-    const d=dressed(program),buffers=corners(program,object,geometry),key=stateKey(material,side,turned,object,to)+buffers.map(b=>b.arrayStride).join()
+    // (What casts writes its depth whatever its own material says: a villa's shadow is cast by a mesh that nobody sees.)
+    const look=to.shadow?CASTS:material,d=dressed(program),buffers=corners(program,object,geometry),key=stateKey(look,side,turned,object,to)+buffers.map(b=>b.arrayStride).join()
     let p=d.pipelines.get(key)
     if(p&&(p.ready||!now))return p
-    const f=fixedOf(material,side,turned,object,to)
+    const f=fixedOf(look,side,turned,object,to)
     const what={label:program.key.slice(0,60),layout:d.layout,vertex:{module:d.vertex,entryPoint:'main',buffers},primitive:f.primitive,multisample:f.multisample,...(f.depthStencil?{depthStencil:f.depthStencil}:{}),
       ...(d.fragment?{fragment:{module:d.fragment,entryPoint:'main',targets:f.targets}}:{})}
     if(!p)d.pipelines.set(key,p={ready:false,gpu:null,failed:false,promise:null})
     counts.count++
     if(now||!device.createRenderPipelineAsync){p.gpu=device.createRenderPipeline(what);p.ready=true;return p}
-    counts.waiting++
-    p.promise=device.createRenderPipelineAsync(what).then(g=>{p.gpu=g;p.ready=true},e=>{p.failed=true;stats.failed++;wrong(material,e)}).then(()=>{counts.waiting--;if(to.shadow)later(()=>city?.shadows())})
+    counts.waiting++;tell('programs');if(city)city.stats.waiting=counts.waiting
+    p.promise=device.createRenderPipelineAsync(what).then(g=>{p.gpu=g;p.ready=true},e=>{p.failed=true;stats.failed++;wrong(material,e)}).then(()=>{counts.waiting--;if(city)city.stats.waiting=counts.waiting;if(to.shadow)later(()=>city?.shadows())})
     noted(p.promise);return p
   }
   function wrong(material,e){
@@ -143,6 +145,8 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   // B1674: no picture waits for a program while one plays. A thing of the city that is met for the first time is left out until its own is there; one that
   // changed its looks is drawn as it was; a road and the ground have a stand-in. The texts made for one picture take `most` ms at most (gpu-patient.js FIRST).
   let city=null,spent=0,spentAt=-1,most=FIRST,behind=0,leftAt=-1
+  // Counted here and in what the game shows of it (test.patient): the pictures of dev/shots.mjs wait until nothing is held.
+  const tell=n=>{stats[n]=(stats[n]??0)+1;if(city)city.stats[n]=(city.stats[n]??0)+1}
   const inCity=scene=>!!city&&(scene===city.scene||scene.isShadowStage===true)
   const gone=new WeakSet(),leaves=e=>gone.add(e.target) // materials that were given back: their pictures are too
   const waits=scene=>patience.on&&inCity(scene)
@@ -194,7 +198,8 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   function readyPipe(s,object,geometry,material,scene,pass,side,turn){
     const wait=waits(scene)
     if(!fresh(s,object,geometry,material,pass)){
-      if(wait&&full()){stats.later++;leftAt=info.frame;return null}
+      // (A shadow's text costs little, and one left out has the kept maps drawn anew: gpu-patient.js.)
+      if(wait&&pass.kind!=='shadow'&&full()){tell('later');leftAt=info.frame;return null}
       const t=performance.now();try{programFor(s,object,geometry,material,scene,pass)}finally{full();spent+=performance.now()-t}
     }
     const turned=object.isMesh===true&&object.matrixWorld.determinant()<0,looks=looksOf(material)
@@ -211,13 +216,13 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     if(!partOf(object,geometry,item.group,drawn))return
     let s=stateOf(object,material,pass.kind,item.group?item.group.start:-1),p=readyPipe(s,object,geometry,material,scene,pass,side,turn)
     if(!p){
-      stats.held++
+      tell('held')
       const was=former(object,s,turn)
-      if(was){s=was;p=was.pipes[turn];material=was.material;stats.stood++}
+      if(was){s=was;p=was.pipes[turn];material=was.material;tell('stood')}
       else{
         const plain=pass.kind==='colour'&&patience.on&&city?.hasStandIn?.(material)?city.standIn(material,info.frame):null;if(!plain)return
         s=stateOf(object,plain,pass.kind,-1);p=readyPipe(s,object,geometry,plain,scene,pass,plain.side,turn);if(!p)return
-        material=plain;stats.stood++
+        material=plain;tell('stood')
       }
     }
     const {program}=s;s.drawn=true
