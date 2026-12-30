@@ -14,6 +14,7 @@ import {vertexList} from './vertex-list.js'
 import {pathJoins,clipTo} from './path-joins-rules.js' // B1745
 import {rank,lift as layer} from './road-layers.js'
 import {zebrasAt,stripes,stopLine,zebra,defaultTurns,arrowSpots} from './markings-rules.js'
+import {wild} from './place-rules.js' // B2264
 import {roadBoxes,placeOne,merge as crossingsOf} from './crossings-rules.js'
 import {now as season} from './season.js'
 import {bridgeLift,liftAt,rampOf,wet,flooded,rise} from './water-rules.js'
@@ -471,6 +472,7 @@ const paint=0xf6f3ea
 // B1729: a footway or path lies over the sleepers of a track it crosses (.053), as its rank says (road-layers.js):
 // at .052 they were a millimetre apart the other way round and flickered through each other some 12 m off.
 const pathLift=.056
+const GRAVEL={surface:'gravel'},SHOULDER={highway:1.5,road:.7} // B2264
 const pathOf=way=>way?.bike&&way.bike[0]!==cyclePaths.split&&look(way).paved?[way.bike[1]?red:grey,swept]:[look(way).path,walkway]
 // B1411: asphalt lies a few millimetres over other surfaces, so where a cobbled or gravel street meets it
 // the main road wins instead of the two flickering in one plane.
@@ -692,7 +694,7 @@ export function streetSurface(t,{snow=false,triangulate}={}){
   const lookOf=way=>cobblesOf(way)&&look(way).lined?{...look(way),lined:false}:look(way)
   const codeOf=(way,kerbs=0,meets=0)=>{
     if(patternOf(way))return 0
-    return streetCode(known(way).wear,kerbs&~meets,meets,!!way&&!raised(way)) // B1750: no covers on a bridge
+    return streetCode(known(way).wear,kerbs&~meets,meets,!!way&&!raised(way)||wild(way)) // B1750: no covers on a bridge, B2264: nor in the country
   }
   // B1646: a street's pavement W metres wide (side: -1 right, 1 left, 0 either): asphalt, split for bikes where it is
   // wide and the street has no cycle lanes and no cycle path beside it, cobbles by an old town's cobbled street.
@@ -974,6 +976,13 @@ export function streetSurface(t,{snow=false,triangulate}={}){
       if(rule.fill==='paving'){street=walkCoded;walkFrom=Wp;strip(point,(p.s+q.s)/2,q.s-p.s,side*(half+Wp+gap/2),gap,.061,pave,ground,sidewalk,edged(outer),lifted);walkFrom=0;street=kerbCode;continue}
       garden(point,p.s,q.s,side,half+Wp,rule.edge,near.house)
     }
+  }
+  // B2264: the gravel beside a road in the country (road-joins.js edges), wider along a highway. It is no footpath: slits() leaves it be.
+  function shoulder(point,d,len,width,side,way,ground){
+    const w=way.road!==undefined?SHOULDER.highway:SHOULDER.road,kept=walked
+    walked=null;paving=pattern(GRAVEL);prio=-1
+    strip(point,d,len+.04,side*(width/2+w/2-.05),w+.1,.05,look(GRAVEL).path,ground,walkway,away)
+    walked=kept;paving=prio=0
   }
   // B1668: a pavement's outer edge, metres from the kerb's face, rides in its touch as a negative reach (no junction
   // patch reads it: their radius must be over .1), for winter's thicker snow along a wall.
@@ -1327,6 +1336,7 @@ export function streetSurface(t,{snow=false,triangulate}={}){
             for(let k=0;k<m;){let e=k+1;while(e<m&&shut[e]===shut[k])e++;if(!shut[k])walk(edge,s0+step/m*(k+e)/2,step/m*(e-k),width,side,way,ground);k=e}
             street=0
           }
+          else if(edges&bit<<5&&raised(way))shoulder(edge,(s0+s1)/2,s1-s0,width,side,way,ground)
           if(moves&&made.lined&&edgesAt(way,run+(s0+s1)/2)&bit)kerb(edge,Math.max(a,s0),Math.min(b,s1),side*(width/2-EDGE_LINE),way,ground,touch)
         }
         if(moves)continue

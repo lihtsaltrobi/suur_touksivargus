@@ -47,6 +47,7 @@ import {churchesNear} from './churches.mjs'
 import {crossingsAt} from './crossings.mjs'
 import {signsAt,lay as layLimits} from './signs.mjs'
 import {camerasAt} from './cameras.mjs' // B1695
+import {settle,highwaysOf} from './settled.mjs' // B2264
 
 import {E,N,project,inverse} from '../public/projection.js'
 import {route,nearest,lineOf} from '../public/transit.js'
@@ -329,6 +330,7 @@ for(const road of nation.roads){
   if(road[0]===4)continue
   bucket(highways,unpack(road.slice(4)),3000,160,line=>({line,width:7,oneway:!!road[1]}))
 }
+const highwayAt=highwaysOf(nation.roads) // B2264
 // Most of a national road's run inside the tile at (x,z) lies over 12 m from every other way.
 function uncovered(line,ways,x,z){
   let out=0,all=0
@@ -542,7 +544,7 @@ function waysOf(i,j,mapped){
   const cell=(highways.get(Math.round(i/10)+','+Math.round(j/10))||[]).filter(near)
   const free=ways.length?cell.filter(w=>uncovered(w.line,ways,x,z)):cell
   if(ways.length)light(cycle(direct(widen(ways)))) // B1447, B1736
-  return layLimits(noisy([...ways,...free.map(w=>({...w,line:w.line.slice()}))])) // B1445, B977: the mapped limits and parking bans
+  return settle(layLimits(noisy([...ways,...free.map(w=>({...w,line:w.line.slice()}))])),highwayAt) // B1445, B977: the mapped limits and parking bans; B2264: town or country
 }
 // B1939: worked out once for all that ask (the tile, the traffic past it, the decks, the water's shores and the petrol
 // stations): it was half of a tile's time. The archived ways come first, in their order. For reading only; ownWays() gives

@@ -4,12 +4,12 @@
 // from dusk one by one (B1223) with its warm pool of light on the ground under it.
 import {cyl,group,spire} from './art.js'
 import {furnish} from './verges.js'
-import {lampPosts,lampLit,lampAt,lampTries,lampEvery,pathLamps,pathLit} from './markings-rules.js'
+import {lampPosts,lampLit,lampAt,lampTries,lampEvery,pathLamps,pathLit,arms} from './markings-rules.js'
 import {lengthOf} from './road-joins.js'
 import {builtUp} from './speeding-rules.js'
 import {post} from './props-rules.js'
 import {thing,stand,keep} from './thing-rules.js'
-import {deck,laidAt} from './streets.js'
+import {deck,laidAt,kerbs} from './streets.js'
 import {carrier,underDeck} from './grades.js'
 import {waterbed} from './sea.js'
 import {covered} from './balta.js'
@@ -18,6 +18,7 @@ import {place,shaft,modelled} from './street-model.js' // B1825
 import {anyAt,frameOf,nearer} from './shapes.js'
 import {inTheWay} from './track-way.js' // B2139
 import {late} from './build-steps.js'
+import {lampAtPlace,crossroads} from './place-rules.js' // B2264
 
 // B1716: a post whose spot is taken moves to the nearest free one (lampTries) instead of being left out, and the named
 // streets inside the towns have them: those of the noise maps' cities (way.noise) and where houses stand close.
@@ -45,6 +46,7 @@ export function* roadLamps(t,inside,distance){
   const own=(x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
   const grades=t.grid&&t.grades?.length?t.grades:null
   t.lamps??=[]
+  let met=null // the places where highways meet
   for(const way of t.ways){
     if(way.width<5)continue
     if(late())yield
@@ -52,7 +54,9 @@ export function* roadLamps(t,inside,distance){
     const [u,v]=way.line[way.line.length>>1]
     if(!lampLit(way,true)||!lampLit(way)&&way.noise==null&&!builtUp(t.blocks||[],u,v))continue
     if(late())yield
-    const posts=lampPosts(way,lampEvery,true).filter(l=>own(l.x,l.z))
+    let posts=lampPosts(way,lampEvery,true)
+    if(way.rural){met??=crossroads(kerbs(t).junctions,arms);posts=posts.filter((l,n)=>lampAtPlace(way,l.along,n,l.x,l.z,met))}
+    posts=posts.filter(l=>own(l.x,l.z))
     if(!posts.length)continue
     const long=lengthOf(way.line),about=round(posts,t.ways,t.solids,23)
     // Off every other carriageway and pavement, track, house, deck and thing. tight: on the edge of a pavement that runs

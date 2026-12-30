@@ -25,6 +25,7 @@ import {late} from './build-steps.js'
 import {nearer} from './shapes.js'
 import {inTheWay,onTrack} from './track-way.js' // B2139
 import {waysBy} from './squares-rules.js'
+import {advertsAt,byGravel} from './place-rules.js' // B2264
 
 export const adClock={value:0}
 let material=null
@@ -104,16 +105,17 @@ export function* sites(t,clearVerge,distance){
   // crossing street comes between the ends.
   const clear=(x,z)=>!waysBy(streets,x,z).some(w=>nearer(w.line,x,z,reach(w.width)))&&!onTrack(t,x,z,.5)
   // One board where a street passes: the side from the square, the other side if that one is taken by something.
-  function place(cx,cz,dx,dz,width,busy){
+  // B2264: rate: 1 in a town, less beside a highway in the open (place-rules.js advertsAt), where only the big ones stand.
+  function place(cx,cz,dx,dz,width,busy,rate){
     const f=busy?formats.big:formats.small,off=width/2+(width>=6?2:0)+f.gap,[i,j]=squareOf(cx,cz),first=hash(i+7,j-3)<.5?1:-1
     for(const side of [first,-first]){
       const x=cx+dz*side*off,z=cz-dx*side*off,[si,sj]=squareOf(x,z),key=si+','+sj
       // Whether a square has a board at all is its own: the same however the streets are listed.
-      if(used.has(key)||hash(si*3+1,sj*5+2)>(busy?share.main:share.side)||Math.max(Math.abs(x-t.x),Math.abs(z-t.z))>=150)continue
+      if(used.has(key)||hash(si*3+1,sj*5+2)>(rate<1?rate:busy?share.main:share.side)||Math.max(Math.abs(x-t.x),Math.abs(z-t.z))>=150)continue
       if(boards.some(b=>Math.hypot(b.x-x,b.z-z)<(b.big||busy?formats.big.apart:formats.small.apart)))continue
       if(!places.has(key))places.set(key,tagsOf(labelsAt(t.areas||[],x,z)))
       const tags=places.get(key)
-      if(tags[0]==='country')continue
+      if(byGravel(t.ways,x,z,distance))continue
       const kind=f===formats.big&&tags.includes('vanalinn')?formats.small:f
       const a=Math.atan2(dx,dz)+Math.PI/2+side*kind.turn,ends=[-kind.w/2,0,kind.w/2].map(u=>toWorld(x,z,a,u,0))
       if(!ends.every(e=>free(e.x,e.z))||!footprint(kind,x,z,a).every(e=>clear(e.x,e.z)))continue
@@ -136,7 +138,8 @@ export function* sites(t,clearVerge,distance){
       for(;next<along+len&&boards.length<most;next+=step){
         const d=next-along
         if(Math.min(d,len-d)<2)continue // not right at a bend or a crossing
-        place(x0+dx*d,z0+dz*d,dx,dz,width,busy)
+        const rate=advertsAt(way,next)
+        if(rate)place(x0+dx*d,z0+dz*d,dx,dz,width,busy||rate<1,rate)
       }
       along+=len
     }

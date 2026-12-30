@@ -13,6 +13,7 @@ import {crownsOf,hidden} from './ad-view-rules.js'
 import {anyAt} from './shapes.js'
 import {waysBy} from './squares-rules.js'
 import {inTheWay,onTrack} from './track-way.js' // B2139
+import {streetAt,gravel,byGravel,advertsAt} from './place-rules.js' // B2264
 
 // Sizes in metres. w, h: the picture; y: its bottom above the ground (a gable's over the house's foot); glow: how
 // much it shines by day and at night (ads.js); most: how many a tile; apart: metres from the next one of its kind.
@@ -51,7 +52,7 @@ function* along(t,step){
       const [x0,z0]=line[k-1],[x1,z1]=line[k],len=Math.hypot(x1-x0,z1-z0)
       if(len<.1)continue
       const dx=(x1-x0)/len,dz=(z1-z0)/len
-      for(;next<run+len;next+=step){const d=next-run;if(Math.min(d,len-d)>=2)yield {x:x0+dx*d,z:z0+dz*d,dx,dz,width,way}}
+      for(;next<run+len;next+=step){const d=next-run;if(Math.min(d,len-d)>=2&&advertsAt(way,next)===1)yield {x:x0+dx*d,z:z0+dz*d,dx,dz,width,way}}
       run+=len
     }
   }
@@ -69,7 +70,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   // 2 m past the kerb of every carriageway, of this tile and the next.
   const offRoad=(x,z,m=2)=>!waysBy(streets,x,z).some(w=>w.width>=4&&distance(w.line,x,z,kerb(w.width)+m)<kerb(w.width)+m)
   // Out of the way of everything of the street that stands on the pavement or marks a crossing.
-  const clear=(x,z)=>own(x,z)&&clearVerge(t,x,z)&&offRoad(x,z)&&
+  const clear=(x,z)=>own(x,z)&&clearVerge(t,x,z)&&offRoad(x,z)&&!byGravel(t.ways,x,z,distance)&&
     !(t.things||[]).some(q=>Math.hypot(q.x-x,q.z-z)<3)&&!(t.posts||[]).some(([u,v])=>Math.hypot(u-x,v-z)<2.5)&&
     !inTheWay(t,x,z,.5)&&!(t.crossWalks||[]).some(w=>Math.hypot(w.x-x,w.z-z)<w.hw+6)&&
     !(t.signals||[]).some(s=>Math.hypot(s.x-x,s.z-z)<(s.box||6)+6||s.arms.some(a=>a.pole&&Math.hypot(a.pole.x-x,a.pole.z-z)<4))&&
@@ -171,7 +172,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   }
 
   // Big adverts on blank ends that face a street a little way off.
-  const G=kinds.gable,ways=t.ways.filter(w=>w.width>=4&&!w.bridge&&!w.passage)
+  const G=kinds.gable,ways=t.ways.filter(w=>w.width>=4&&!w.bridge&&!w.passage&&!gravel(w))
   const ends=[]
   for(const b of t.solids)for(const e of b.face?.blank||[]){
     if(late())yield

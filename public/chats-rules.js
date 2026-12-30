@@ -7,6 +7,7 @@ import {look} from './road-surface.js'
 import {visitor} from './valka-rules.js'
 import {pairShare,finn,path,onBeach} from './parnu-rules.js'
 import {spot as busyAt,peak,density} from './throng-rules.js'
+import {peopleAt,kindAt,TOWN} from './place-rules.js' // B2264
 
 // A spot every 55 m along a street with pavements, 25 m into it; about a third of them hold a pair.
 export const every=55,first=25,share=.34
@@ -36,7 +37,7 @@ export function spots(t,edges,season,walking=null){
         if(Math.abs(cx-t.x)>150||Math.abs(cz-t.z)>150)continue
         // B1475: outside Pärnu more pairs where it is busy (throng-rules.js), up to `more` times as many (the same spots
         // in every season); each is out while the density there now is above its need (out()).
-        const own=street?pairShare(cx,cz,season):null,busy=street&&own==null&&busyAt(cx,cz,t),need=busy?frac(seed)/share:null
+        const own=street?pairShare(cx,cz,season):null,busy=street&&own==null&&busyAt(cx,cz,t),need=busy?frac(seed)/share/peopleAt(w,next):null
         if(busy?need>=Math.min(more,peak(busy)):frac(seed)>=(street?own:onBeach(cx,cz)?pairShare(cx,cz,season):0))continue
         // Side -1 is the right of the line (pavement bit 4), +1 the left (bit 8), as in streets.js add().
         // B1778: the other pavement where theirs lies on another carriageway or a median.
@@ -55,7 +56,62 @@ export function spots(t,edges,season,walking=null){
       run+=L
     }
   }
+  yards(t,season,out)
   return out
+}
+// B2264: in the country people stand in the yards: a pair before a dwelling, YARD.share of the houses by day, on the side towards the road.
+// From the tile's own houses and roads (t.blocks, t.ways), so every player sees the same.
+export const YARD={share:.07,least:45,most:320,tall:11,off:3.2,road:55,kerb:1.6}
+export function yards(t,season,out=[]){
+  const ways=(t.ways||[]).filter(w=>w.width>=3&&w.rural&&w.line?.length>1&&!w.bridge&&!w.tunnel)
+  if(!ways.length)return out
+  const own=(x,z)=>Math.abs(x-t.x)<=150&&Math.abs(z-t.z)<=150
+  for(const b of t.blocks||[]){
+    const L=b.line;if(!(L?.length>2)||b.h>YARD.tall)continue
+    let area=0,x=0,z=0
+    for(let i=0;i<L.length;i++){const [p,q]=L[i],[u,v]=L[(i+1)%L.length];area+=(p-L[0][0])*(v-L[0][1])-(u-L[0][0])*(q-L[0][1]);x+=p/L.length;z+=q/L.length}
+    if(Math.abs(area)/2<YARD.least||Math.abs(area)/2>YARD.most||!own(x,z))continue
+    const seed=hash(Math.round(x),Math.round(z)),need=frac(seed)/YARD.share
+    if(need>=more)continue
+    // The road it lies by: a town's street has its own people.
+    let best=YARD.road,to=null,at=0,by=null
+    for(const w of ways)for(let i=1,s=0;i<w.line.length;i++){
+      const [a,c]=w.line[i-1],dx=w.line[i][0]-a,dz=w.line[i][1]-c,l=Math.hypot(dx,dz)
+      if(!l)continue
+      const f=Math.max(0,Math.min(1,((x-a)*dx+(z-c)*dz)/l/l)),d=Math.hypot(a+dx*f-x,c+dz*f-z)
+      if(d<best){best=d;to=[a+dx*f,c+dz*f];by=w;at=s+l*f}
+      s+=l
+    }
+    if(!to||kindAt(by,at)===TOWN||best<1)continue
+    // Out of the wall that looks to the road most, YARD.off m before its middle.
+    const rx=(to[0]-x)/best,rz=(to[1]-z)/best,turn=area>0?1:-1;let wall=null,most_=.3
+    for(let i=0;i<L.length;i++){
+      const [p,q]=L[i],[u,v]=L[(i+1)%L.length],l=Math.hypot(u-p,v-q);if(l<3)continue
+      const nx=turn*(v-q)/l,nz=-turn*(u-p)/l,k=nx*rx+nz*rz
+      if(k>most_){most_=k;wall={x:(p+u)/2+nx*YARD.off,z:(q+v)/2+nz*YARD.off,dx:(u-p)/l,dz:(v-q)/l,nx,nz}}
+    }
+    if(!wall||!own(wall.x,wall.z)||!clearYard(t,wall))continue
+    const lang=frac(Math.imul(seed,0x9e3779b1))<.1?'ru':'et'
+    out.push({x:wall.x,z:wall.z,dx:wall.dx,dz:wall.dz,road:[wall.nx,wall.nz],seed,lang,need,busy:{},yard:true})
+  }
+  return out
+}
+// Room for the two: off every road and path, in no other house.
+function clearYard(t,s){
+  for(const w of t.ways||[])for(let i=1;i<(w.line?.length||0);i++){
+    const [a,c]=w.line[i-1],dx=w.line[i][0]-a,dz=w.line[i][1]-c,f=Math.max(0,Math.min(1,((s.x-a)*dx+(s.z-c)*dz)/(dx*dx+dz*dz||1)))
+    if(Math.hypot(a+dx*f-s.x,c+dz*f-s.z)<w.width/2+YARD.kerb)return false
+  }
+  for(const b of t.blocks||[]){
+    let hit=false
+    for(let i=0,L=b.line||[],j=L.length-1;i<L.length;j=i++){
+      const [p,q]=L[i],[u,v]=L[j],dx=u-p,dz=v-q,f=Math.max(0,Math.min(1,((s.x-p)*dx+(s.z-q)*dz)/(dx*dx+dz*dz||1)))
+      if(Math.hypot(p+dx*f-s.x,q+dz*f-s.z)<1.5)return false
+      if(q>s.z!==v>s.z&&s.x<(u-p)*(s.z-q)/(v-q)+p)hit=!hit
+    }
+    if(hit)return false
+  }
+  return true
 }
 // B1475: whether the pair at spot s is out at `at` (throng-rules.js density: minutes, season, rain, snow, day).
 export const out=(s,at)=>s.need==null||s.need<Math.min(more,density(s.busy,at))

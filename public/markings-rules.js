@@ -6,6 +6,7 @@ import {pointAt,nearest,lengthOf} from './road-joins.js'
 import {flareAt} from './street-edge-rules.js' // B1746
 import {lanesOf,laneOffset} from './traffic.js'
 import {look} from './road-surface.js'
+import {zebraFits} from './place-rules.js' // B2266
 
 const unit=(x,z)=>{const l=Math.hypot(x,z)||1;return [x/l,z/l]}
 // A street that carries paint: 6 m and wide, asphalt or concrete, at street level. Footways, lanes, cobbles and
@@ -60,6 +61,7 @@ export function zebrasAt(j,covered,out){
     const a0=pointAt(way.line,s+sign*clear).dir,a1=pointAt(way.line,s+sign*(clear+need)).dir
     if(a0[0]*a1[0]+a0[1]*a1[1]<Math.cos(20*Math.PI/180))continue
     const near=s+sign*(clear+zebra.margin),far=near+sign*zebra.long
+    if(!zebraFits(way,(near+far)/2))continue // B2266: the map would have one there
     if(out.some(z=>z.way===way&&Math.abs((z.near+z.far)/2-(near+far)/2)<zebra.long+6))continue
     out.push({way,sign,near,far,stop:!way.oneway||sign<0?far+sign*(zebra.gap+zebra.stop/2):null,j})
   }

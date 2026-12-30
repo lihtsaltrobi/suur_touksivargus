@@ -105,5 +105,5 @@ test('B2067 the hooks: heights, feet, camera, traffic and old tiles',()=>{
   const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   assert.match(read('city.js'),/onVabaduse\(X,Z,y,onLinnahall/);assert.match(read('city.js'),/openGround\(t\)/)
   assert.match(read('foot-plant.js'),/stepBelow\(u,v,g\)/);assert.match(read('movement.js'),/headroom\(p\.x,p\.z,p\.y\)/)
-  assert.match(read('tile-prep-rules.js'),/tile:7/)
+  assert.match(read('tile-prep-rules.js'),/tile:8/)
 })

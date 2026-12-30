@@ -72,6 +72,7 @@ import {walkerWaysOf,storey} from './walker-ways-rules.js'
 import {waysBelow,covered as underStreet,below,aisle,climbing} from './vabaduse-rules.js' // B2067
 import {climbing as onViruSteps} from './viru-gate-rules.js' // B2142
 import {signArt} from './crossing-signs.js'
+import {streetAt,scootersAt,peopleAt} from './place-rules.js' // B2264
 import {junctionSigning} from './signs-rules.js'
 import {hasRadar} from './speed-checks-rules.js'
 import {roadClass,rushCars,need as needOf,extraFor as rushFor,roomFor,STRETCH,allot,follow,react,stuck as stuckAt,halted,IMPATIENT,impatientGap,stopping} from './jams-rules.js'
@@ -233,11 +234,11 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
         if(Math.max(Math.abs(X-t.x),Math.abs(Z-t.z))>165)continue
         if(!own(p))continue
         if(late())yield
-        if(width>=3&&sites.length<240){
+        if(width>=3&&sites.length<240&&streetAt(way,along+d)){
           const side=(Math.floor(X+Z)&1)?1:-1
           sites.push([...point(d,side*(width/2+(width>=6?4.25:2.4))),a])
         }
-        if(Math.hypot(X,Z)>29 && along+d>=nextBolt && width>=6){
+        if(Math.hypot(X,Z)>29 && along+d>=nextBolt && width>=6 && scootersAt(way,along+d)){
           const [tx,tz]=point(d,width/2+flareAt(way,along+d,1)+1.6)
           if(!own([tx,tz])||onTrack(t,tx,tz,1.2))continue
           if(!parkable(tx,tz,dz,-dx,{ways:t.ways,loops,rides:t.rides}))continue
@@ -257,7 +258,8 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
       const due=len>18||cls!=='street'&&width>=5&&run>=STRETCH,piece=run
       if(due)run=0
       const mid=point(len/2),here=due&&own(mid),open=here&&begun()<tileBusy(...mid,today.season),parnu=here&&inParnu(...mid)
-      const busy=here&&!parnu&&busyAt(...mid,{places:t.places,stops:t.stops}),needs=busy?walkersFor(index,peak(busy,today.season)):[]
+      const busy=here&&!parnu&&busyAt(...mid,{places:t.places,stops:t.stops}),most=busy?peak(busy,today.season):0,folk=here?peopleAt(way,Math.max(0,along-len/2)):1,needs=busy?walkersFor(index,most):[]
+      if(folk<1)for(let i=0;i<needs.length;i++)needs[i]/=folk // B2264: fewer in the country; who never comes is only counted below
       // B1192: a main or arterial road starts its rush hour cars as well, out only while its density is high enough.
       // B1543: its share of the tile's (allot), so that every main road of the tile gets some.
       const rushing=here&&!parnu&&width>=5?Math.min(allot(owed,rushFor(0),piece,cls,weighed),Math.max(0,rushFor(0)-(t.jams||0))):0
@@ -271,7 +273,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
         // B1475: elsewhere one, and up to two more where and when it is busy (throng-rules.js), each with its need: it
         // walks while the density there now is above it (throng.js). The new ones, a tile at most extraFor(tier).
         const extras=Math.max(0,extraFor(0)-(t.throng||0)),people=parnu?Array(open?crowdOn(...mid,len,today.season,index):0).fill(null):[...open||roomy?needs.slice(0,1):[],...needs.slice(1,1+extras)]
-        t.throng=(t.throng||0)+people.filter(n=>n>=1).length
+        t.throng=(t.throng||0)+people.filter(n=>n>=1&&n<most).length
         let walked=0,company=null // B1183: the group the stretch's next walker may join
         // B1192: each car with its k (jams-rules.js need): 0 the stretch's ordinary ones, 1 and 2 its rush hour ones.
         for(const [walk,need,k] of [...Array(open||roomy?carsOn(way.noise,index):0).fill([false,null,0]),...Array.from({length:rushing},(_,j)=>[false,null,j+1]),...people.map(n=>[true,n])]){
@@ -283,6 +285,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           const seed=index,police=!walk&&seed%8===5,step=gait(seed),id=[t.x,t.z,seed].join(',')
           // B1463: now and then a MUPO patrol car instead of a plain one, or an officer on foot.
           const mupo=!walk&&mupoNext.car(seed,police),officer=walk&&mupoNext.foot(seed)
+          if(walk&&folk<1&&need!=null&&need>=most){index++;left++;continue} // B2264
           // B1921: past this tier's own number one of the crowd is only counted, so whoever comes after is the same on every tier.
           if(walk&&need>=1&&++crowdHere>extraFor(G.quality)&&!officer){index++;left++;continue}
           // B1410: about the IT offices every other walker is a front-end developer in cat ears and knee socks.

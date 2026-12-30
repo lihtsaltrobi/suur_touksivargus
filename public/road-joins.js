@@ -14,6 +14,7 @@ import {shared} from './smooth-rules.js'
 import {cells} from './near-cells.js'
 import {flares,flareAt,islands,pastEdge,PAST} from './street-edge-rules.js'
 import {OnKey} from './on-key.js'
+import {streetAt} from './place-rules.js'
 
 const key=([x,z])=>x.toFixed(1)+','+z.toFixed(1)
 const COS=Math.cos(35*Math.PI/180)
@@ -153,8 +154,13 @@ export function push(path,other,gap,entry,stop=Infinity,share=.5){
 }
 // Bits of a piece of carriageway's edges the renderer draws, (side -1 is the right of the line,
 // +1 the left, as in streets.js add()): kerb line right/left, pavement right/left, lane dashes.
+// B2264: outside a settlement of streets there is no pavement: a gravel shoulder instead, 32 right and 64 left. A bridge keeps its walks.
 export const ALL=31
 export function edges(way,s){
+  const bits=edgesOf(way,s)
+  return way.rural&&!way.bridge&&!streetAt(way,s)?bits&~12|(bits&12)<<3:bits
+}
+function edgesOf(way,s){
   let bits=ALL
   for(const j of way.joins||[]){
     const d=j.start?s:j.total-s,inner=j.side>0?2:1

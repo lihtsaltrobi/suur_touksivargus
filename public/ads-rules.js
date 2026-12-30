@@ -120,7 +120,8 @@ const districtTags={'Kesklinna linnaosa':'kesklinn','Põhja-Tallinna linnaosa':'
   'Mustamäe linnaosa':'mustamae','Kristiine linnaosa':'kristiine','Haabersti linnaosa':'haabersti','Nõmme linnaosa':'nomme','Pirita linnaosa':'pirita'}
 const quarterTags={'Vanalinna asum':'vanalinn','Kalamaja asum':'kalamaja','Telliskivi asum':'kalamaja','Kopli asum':'kopli','Kadrioru asum':'kadriorg'}
 export function tagsOf([,city='',district='',quarter='']=[]){
-  const tags=[city==='Tallinn'?'tallinn':city==='Tartu'?'tartu':city?'town':'country']
+  // B2264: a village is no town, whatever its name (Raikküla), but an alevik or alev is one.
+  const tags=[city==='Tallinn'?'tallinn':city==='Tartu'?'tartu':city&&(!/küla\b|küla /.test(city)||/\balev(ik)?\b/.test(city))?'town':'country']
   if(districtTags[district])tags.push(districtTags[district])
   if(quarterTags[quarter])tags.push(quarterTags[quarter])
   return tags

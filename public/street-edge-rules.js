@@ -10,6 +10,7 @@
 // of grass and kerb; what is wider is an island with round points and one kerb round it, if it is ISLAND.wide somewhere. Before, each way
 // measured the gap to its neighbour alone, so an island ended or was torn wherever a way did, or a third one crossed.
 // Pure, for the tile worker (tile-prep-rules.js) and the tests.
+import {streetAt} from './place-rules.js' // B2264
 import {look} from './road-surface.js'
 
 // B2263: 10 m along for a metre aside, as the road design norm has it at least; at 5 m a highway grew in a corner.
@@ -267,8 +268,8 @@ function layer(cars,forks,[cx,cz],bits,half,deck,out){
       const nx=(v-z)/len,nz=-(u-x)/len,m=Math.max(1,Math.ceil(len)) // the normal to the asphalt
       for(let a=0;a<m;a++){
         const at=f=>[x+(u-x)*f,z+(v-z)*f],p=at(a/m),q=at((a+1)/m),X=(p[0]+q[0])/2+nx*R*.6,Z=(p[1]+q[1])/2+nz*R*.6
-        const id=own[Math.min(n-1,Math.max(0,Math.round((Z-z0)/STEP)))*n+Math.min(n-1,Math.max(0,Math.round((X-x0)/STEP)))],near=id>=0?table[id]:null
-        const w=near&&ours(near[0])?cars[near[0]]:null,way=!w||!look(w).paved||!whole&&w.width<6||walked(w,near,X,Z,bits)?null:w,last=parts.at(-1)
+        const id=own[Math.min(n-1,Math.max(0,Math.round((Z-z0)/STEP)))*n+Math.min(n-1,Math.max(0,Math.round((X-x0)/STEP)))],near=id>=0?table[id]:null,mine_=near&&ours(near[0])?cars[near[0]]:null
+        const w=mine_&&!whole&&countryside(mine_,near,X,Z)?null:mine_,way=!w||!look(w).paved||!whole&&w.width<6||walked(w,near,X,Z,bits)?null:w,last=parts.at(-1)
         if(a&&last.way===way)last.q=q
         else parts.push({p,q,nx,nz,way,by:w&&look(w).paved&&(whole||w.width>=6)?w:null,lane:w&&look(w).paved&&w.width<6?w:null})
       }
@@ -334,6 +335,8 @@ function layer(cars,forks,[cx,cz],bits,half,deck,out){
   for(const k of blocks){const a=(k&1023)*8,b=(k>>10)*8;if(a+8<n&&b+8<n)square(a,b,8)}
   for(const [way,l] of fills)for(const k of [0,1])if(l[k].length)out.fill.push({way,top:!!k,polys:Float32Array.from(l[k])})
 }
+// B2264: a road outside a settlement of streets runs into its shoulder and the grass: no kerb, but round a small island.
+const countryside=(w,[,ax,az,dx,dz,len,s],x,z)=>!!w.rural&&!w.bridge&&!streetAt(w,s+Math.max(0,Math.min(len,(x-ax)*dx+(z-az)*dz)))
 // Whether the way has a pavement on the side of x,z there, asked at the middle of the piece of it (road-art.js roads()).
 function walked(w,[,ax,az,dx,dz,len,s],x,z,bits){
   if(w.width<6)return false
