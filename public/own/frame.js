@@ -163,7 +163,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   function stateOf(object,material,kind,part){
     let all=states.get(object);if(!all)states.set(object,all=[])
     for(let i=0;i<all.length;i++){const s=all[i];if(s.material===material&&s.kind===kind&&s.part===part)return s}
-    const s={material,kind,part,program:null,version:-1,geometry:null,attributes:0,tint:null,takes:null,passKey:'',pipes:[null,null],sides:[-1,-1],turned:false,to:'',looks:-1,drawn:false,own:null,things:null,seen:[],epoch:-1}
+    const s={material,kind,part,program:null,version:-1,geometry:null,attributes:0,tint:null,takes:null,passKey:'',pipes:[null,null],sides:[-1,-1],turned:false,to:'',looks:-1,drawn:false,own:null,things:null,seen:[],epoch:-1,corners:[],numbers:{of:null,r:null}}
     if(all.length>8)all.shift() // one that changes its material all the time
     if(!material.hasEventListener?.('dispose',leaves))material.addEventListener?.('dispose',leaves)
     all.push(s);return s
@@ -240,11 +240,11 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     if(program.bones){const b=bonesOf(object.skeleton,program.bones);offsets[0]=b.at;gpu.setBindGroup(3,store.group(boneLayout,[whole(0,b,program.bones*16)]),offsets)}
     for(let i=0;i<program.attributes.length;i++){
       const a=program.attributes[i],q=sourceOf(a.name,object,geometry);if(!q)throw new Error('no attribute '+a.name)
-      const b=store.buffer(q,q===object.instanceMatrix||q===object.instanceColor?object:geometry,false),from=q.data?q.offset*q.data.array.BYTES_PER_ELEMENT:0
+      const b=store.buffer(q,q===object.instanceMatrix||q===object.instanceColor?object:geometry,false,s.corners[i]??={of:null,r:null}),from=q.data?q.offset*q.data.array.BYTES_PER_ELEMENT:0
       if(at.corners[i]!==b||at.froms[i]!==from){gpu.setVertexBuffer(i,b,from);at.corners[i]=b;at.froms[i]=from}
     }
     const {index}=geometry
-    if(index){const b=store.buffer(index,geometry,true);if(at.index!==b)gpu.setIndexBuffer(at.index=b,indexFormat(index));gpu.drawIndexed(drawn.count,drawn.instances,drawn.first,0,0)}
+    if(index){const b=store.buffer(index,geometry,true,s.numbers);if(at.index!==b)gpu.setIndexBuffer(at.index=b,indexFormat(index));gpu.drawIndexed(drawn.count,drawn.instances,drawn.first,0,0)}
     else gpu.draw(drawn.count,drawn.instances,drawn.first,0)
     info.update(object,drawn.count,drawn.instances);stats.draws++
   }

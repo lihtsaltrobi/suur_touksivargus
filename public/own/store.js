@@ -79,13 +79,19 @@ export function makeStore(device,{context=null}={}){
   }
   // attribute: a BufferAttribute (also an index or an instanced one) or an InterleavedBufferAttribute. holder: the geometry or the instanced
   // mesh it is drawn with, for its dispose. index: whether it is the corners' order. How it lies there: layoutOf(), indexFormat().
-  function buffer(attribute,holder=null,index=holder?.index===attribute&&attribute!==undefined){
+  // place: the same call's own object from the time before ({} at first): while it is the same attribute with the same numbers, nothing is looked up.
+  function buffer(attribute,holder=null,index=holder?.index===attribute&&attribute!==undefined,place=null){
+    if(place!==null){
+      const k=place.r
+      if(place.of===attribute&&k.gpu!==null&&k.life===life&&k.version===(attribute.isInterleavedBufferAttribute?attribute.data.version:attribute.version)){k.used=picture;return k.gpu}
+    }
     const a=attribute.isInterleavedBufferAttribute?attribute.data:attribute
     let r=mine(buffers,a)
     if(r===undefined||r.gpu===null)r=undefined
     if(r===undefined||r.version!==a.version||index&&!r.index)r=sendBuffer(attribute,a,r,index)
     r.used=picture
     if(holder!==null)hold(r,holder)
+    if(place!==null){place.of=attribute;place.r=r}
     return r.gpu
   }
   function sendBuffer(attribute,a,r,index){

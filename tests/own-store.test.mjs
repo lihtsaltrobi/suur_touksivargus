@@ -244,3 +244,9 @@ test('B2297: reading back: from the bottom left, rows from the bottom up, red fi
   const many=new T.RenderTarget(4,4);s.target(many);assert.equal((await s.copyOut(many,1,1,2,2)).length,16)
   await assert.rejects(s.copyOut(many.texture&&Object.assign(new T.DepthTexture(1,1))),/cannot be read back/)
 })
+test('B2299: a buffer asked for from the same place again is not looked up, and is anew once its numbers are',()=>{
+  const store=makeStore(device()),a=new T.BufferAttribute(new Float32Array(9),3),g=new T.BufferGeometry().setAttribute('position',a),place={of:null,r:null}
+  const first=store.buffer(a,g,false,place);assert.equal(store.buffer(a,g,false,place),first)
+  const was=store.info.sent;a.needsUpdate=true;store.buffer(a,g,false,place);assert.equal(store.info.sent,was+36)
+  g.dispose();assert.notEqual(store.buffer(a,g,false,place),first)
+})
