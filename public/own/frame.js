@@ -102,8 +102,12 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
 
   // ---- the shared values ----
   // The block all programs read (own/places.js): laid anew only when a number of it has changed since the pass before.
-  const common=new Float32Array(COMMON);let commonAt=null,commonOf=-1,flushes=0
-  function commonBlock(){
+  const common=new Float32Array(COMMON);let commonAt=null,commonOf=-1,flushes=0,castFor=-1
+  function commonBlock(pass){
+    // The sun's maps of one picture are drawn one after another, and nothing their programs read changes between them.
+    const cast=pass.kind==='shadow'
+    if(cast&&castFor===info.frame&&commonOf===flushes)return commonAt
+    castFor=cast?info.frame:-1
     if(!text.write(common)&&commonAt&&commonOf===flushes)return commonAt
     commonAt=store.ring(COMMON);commonAt.view.set(common);commonOf=flushes
     return commonAt
@@ -347,7 +351,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     const at={pass:true,gpu,pipeline:null,things:null,head:false,index:null,corners:[],froms:[],eye:null,common:null}
     at.eye=eyeBlock(camera,w,h)
     // A program that is met for the first time may bring new shared values: they are laid before the block goes out.
-    makeReady(list,scene,camera,pass);eye.camera=camera;eye.scene=scene;eye.pass=pass;text.enter(pass,eye);at.common=commonBlock()
+    makeReady(list,scene,camera,pass);eye.camera=camera;eye.scene=scene;eye.pass=pass;text.enter(pass,eye);at.common=commonBlock(pass)
     try{
       for(const i of list.opaque)draw(at,i,scene,camera,pass)
       for(const i of list.transparent)draw(at,i,scene,camera,pass)
@@ -388,7 +392,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     autoClear:true,autoClearColor:true,autoClearDepth:true,autoClearStencil:true,
     toneMapping:T.NoToneMapping,toneMappingExposure:1,outputColorSpace:T.SRGBColorSpace,coordinateSystem:T.WebGPUCoordinateSystem,reversedDepthBuffer:false,
     localClippingEnabled:false,clippingPlanes:[],sortObjects:true,shadowMap:{enabled:false,type:T.PCFShadowMap,autoUpdate:true,needsUpdate:false},debug:{checkShaderErrors:false},
-    backend:{device,isWebGPUBackend:true},store,shade:null,flush,commands,
+    backend:{device,isWebGPUBackend:true},store,text,shade:null,flush,commands,
     capabilities:{getMaxAnisotropy:()=>16,maxTextureSize:device.limits?.maxTextureDimension2D??8192,isWebGL2:false},
     // GLSL's depth for the passes that go from the picture back into the world (taa.js, speed-blur.js).
     glDepth:new T.Matrix4().set(1,0,0,0,0,1,0,0,0,0,2,-1,0,0,0,1),

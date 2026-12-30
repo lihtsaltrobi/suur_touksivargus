@@ -672,7 +672,8 @@ export function makeText({kept=null}={}){
   // Sets what the common numbers say of this pass: its lights as this camera sees them, the fog, the curve. Before their wrappers are
   // read. eye: {camera, scene, renderer}.
   function enter(pass,eye){
-    now.fog=pass.fog??null;now.exposure=eye.renderer?.toneMappingExposure??1;now.screen=pass.srgb===true
+    if(pass.kind!=='shadow')now.fog=pass.fog??null // (no shadow asks for the haze: the block stays as it is)
+    now.exposure=eye.renderer?.toneMappingExposure??1;now.screen=pass.srgb===true
     const data=lamps.value,view=eye.camera.matrixWorldInverse,list=pass.kind==='shadow'?[]:sorted(pass)
     list.forEach((l,i)=>{
       const o=4*LIGHT*i,set=(k,v,w)=>{data[o+4*k]=v.x??v.r;data[o+4*k+1]=v.y??v.g;data[o+4*k+2]=v.z??v.b;if(w!==undefined)data[o+4*k+3]=w}
