@@ -27,6 +27,10 @@ const validFit=f=>Array.isArray(f)&&f.length===6&&f.every((v,i)=>Number.isIntege
 export const fitOf=profile=>validFit(profile?.fit)?[...profile.fit]:[...presets[choice(profile?.outfit,presets.length)]]
 export const presetOf=fit=>presets.findIndex(p=>p.every((v,i)=>v===fit[i]))
 export const hats=[1,3,5,6]
+// B2082: what cannot be bought, only won: the golden cap of the casino's wheel of fortune, a gear after those of wear.gear. The server lets only its owner
+// wear it (server/msg/position.mjs); outfit.js offers it to who has it. It has the shape of the cap.
+export const CAP=3,GOLDCAP=wear.gear.length,wonGear=['Kuldne nokamüts']
+export const shapeOfGear=gear=>gear===GOLDCAP?CAP:gear
 // Women keep the earrings they always had unless they take them off.
 export const jewelFor=model=>model===1?1:0
 // B863: gym clothes, [name, top, bottoms, sleeveless]. Index 0 means the player's own outfit.
@@ -40,7 +44,7 @@ const choice=(value,count,fallback=0)=>Number.isInteger(value)&&value>=0&&value<
 export function appearance(profile,look=0){
   const skin=choice(profile?.skin,4,look),model=choice(profile?.model,2)
   return {model,skin,hair:choice(profile?.hair,cuts.length),
-    gear:choice(profile?.gear,wear.gear.length,look),hairColor:choice(profile?.hairColor,dyes.length,skin===3?0:skin),
+    gear:choice(profile?.gear,wear.gear.length+wonGear.length,look),hairColor:choice(profile?.hairColor,dyes.length,skin===3?0:skin),
     fit:fitOf(profile),bag:choice(profile?.bag,wear.bag.length),
     jewel:choice(profile?.jewel,wear.jewel.length,jewelFor(model)),
     // Only set when non-zero, so untrained players keep their old profile (and cached models).

@@ -326,7 +326,7 @@ export function view(minutes,dt){
     d=0;camera.position.set(at.x-Math.sin(at.a)*b.ahead,at.y+b.up,at.z-Math.cos(at.a)*b.ahead);camera.rotation.set(-Math.atan(G.pitch-.126)*.7-.08,look,0,'YXZ')
   }
   // A room may take over the camera, as the apartment's design view does.
-  if(w.game?.view?.(camera))d=2
+  const taken=w.game?.view?.(camera);if(taken)d=taken==='close'?0:2 // B2082: 'close': one's own figure would stand before it
   G.aimSide=kind?0:shoulder*d
   G.sight.drop=Math.tan(-camera.rotation.x);G.sight.y=camera.position.y-G.sight.drop*d
   drawCross()

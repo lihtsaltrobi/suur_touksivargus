@@ -32,6 +32,8 @@ import {openSeats,tickSeats,viewSeat,keySeat,shutSeats,taken,crowd} from './seat
 import './pokker/table.js'
 import './rulett/table.js'
 import './blackjack/table.js'
+import './automaat/table.js' // B2082
+import {turnWheel} from './onneratas/table.js'
 import {trackOf,setSongs,room as hum,hush} from './music.js'
 
 const NEAR=75,FAR=190,turn=sharer(2),bus=stageBus('kasiino',.5),waitingLow=[...low,hallDoor],levels=new Map(house.levels.map(l=>[l.n,l]))
@@ -154,7 +156,7 @@ function tick(dt){
   zone=zoneOf(p.x,p.z,p.y);doors(dt);lift.carry(dt)
   w.solids=A.ready.saal&&folk.enough?lift.solids(levels.get(up?2:1)):waitingLow;lift.draw(dt,up?2:1)
   w.lid.y=inShaft(p.x,p.z)?lift.y+2.85:Math.max(p.y+2.3,lidOver(p.x,p.z,p.y))
-  if(A.wheel)A.wheel.rotation.z=.35*Math.sin(t*.13)-t*.05
+  if(A.wheel)turnWheel(A.wheel,net.now())
   folk.move(t,dt,G.elapsed,set,p,shown,zoneOf,taken,camera.position)
   if(!greeted&&p.z<25.2){greeted=true;for(const f of folk.list)if(f.how==='valvur')f.hi=t;toast('Valvur: „Tere tulemast! Kuldne Tamm on täiskasvanutele.“')}
   tickTill();tickCashier(dt);const game=tickSeats(dt,net.now(),shown);sounds(t,set)
@@ -165,7 +167,7 @@ function tick(dt){
 }
 // The camera stays under the galleries and in the rooms: the lid of the place it is over, not only of the player's.
 function view(camera){
-  if(viewCashier(camera)||viewSeat(camera)){show(camera);return true}
+  const taken=viewCashier(camera)||viewSeat(camera);if(taken){show(camera);return taken}
   const c=camera.position;show(camera)
   if(lift.riding)c.y=Math.min(c.y,lift.y+2.6)
   else{const top=isUp(p.y)?L.H-.3:lidOver(c.x,c.z,0)-.25;if(c.y>top&&top>p.y+1)c.y=top;if(isUp(p.y)&&onDeck(c.x,c.z)&&c.y<L.deck+.3)c.y=L.deck+.3}

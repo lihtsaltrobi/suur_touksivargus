@@ -5,7 +5,7 @@ import {leaveDiamond} from './world.mjs'
 import {mayEnter} from './crew.mjs'
 import {validBench} from '../../public/bench-rules.js'
 import {malls as centres} from '../../public/malls.js'
-import {appearance} from '../../public/appearance.js'
+import {appearance,GOLDCAP,CAP} from '../../public/appearance.js'
 import {vehicles} from '../../public/motion.js'
 import {sentLean} from '../../public/cycle-lean-rules.js'
 import {wheelSpots,validTyres} from '../../public/tyres.js'
@@ -113,6 +113,7 @@ export const presence={
     const profile=m.pos.profile
     const lay=p.dead
     p.profile=profile?appearance(profile):undefined
+    if(p.profile?.gear===GOLDCAP&&!w.casino?.ownsCap(p.uid))p.profile.gear=CAP // B2082: who has not won the golden cap wears a common one
     Object.assign(p,{room:r,x,y,z,a,look:look&3,ride:go,
       health:Number.isFinite(m.pos.health)?Math.max(0,Math.min(100,Math.round(m.pos.health))):100,
       color:ride&&validColor(m.pos.color)?m.pos.color:undefined,

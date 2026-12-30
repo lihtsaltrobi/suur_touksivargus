@@ -3,6 +3,8 @@
 import {paper} from '../../paper.js'
 import {T} from '../../art.js'
 import {order as wheelOrder,reds,cloth as C} from '../../roulette-rules.js'
+import {parts,GOLD,HAT} from '../../fortune-rules.js'
+import {text,scooter,sprat,tram,arch,sign,idle} from './automaat/signs.js' // B2082: the machines' own pictures
 
 const S=2048,places={roulette:[0,0,1024,512],wheel:[1024,0,512,512],jack:[0,512,1024,640],fortune:[1536,0,512,512],scooter:[1024,512,256,384],sprat:[1280,512,256,384],tram:[1536,512,256,384],song:[1792,512,256,384],
   top0:[1024,896,256,128],top1:[1280,896,256,128],top2:[1536,896,256,128],top3:[1792,896,256,128],cards:[0,1152,512,180],numbers:[1024,1024,256,512],plate:[1280,1024,768,192],plate2:[1280,1216,768,192],plate3:[1280,1408,768,128],
@@ -12,26 +14,7 @@ export const at=name=>{const [x,y,w,h]=places[name],e=1.5;return [(x+e)/S,1-(y+h
 export {wheelOrder,reds}
 const F='Fredoka, Nunito, sans-serif'
 
-function text(g,s,x,y,size,fill,{a=0,font=F,weight=700,align='center',space=0}={}){g.save();g.translate(x,y);g.rotate(a);g.font=`${weight} ${size}px ${font}`;g.fillStyle=fill;g.textAlign=align;g.textBaseline='middle';if(space&&'letterSpacing' in g)g.letterSpacing=space+'px';g.fillText(s,0,0);g.restore()}
-function scooter(g,x,y,s,c='#0ae08b'){g.save();g.translate(x,y);g.scale(s,s);g.lineCap='round';g.lineJoin='round';g.strokeStyle='#141820';g.lineWidth=17;const p=()=>{g.beginPath();g.moveTo(-34,30);g.lineTo(22,30);g.lineTo(34,-42);g.lineTo(18,-46);g.moveTo(34,-42);g.lineTo(46,-38);g.stroke()};p();g.strokeStyle=c;g.lineWidth=9;p();for(const u of [-36,34]){g.fillStyle='#141820';g.beginPath();g.arc(u,36,13,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(u,36,5,0,7);g.fill()}g.restore()}
-function sprat(g,x,y,s,a=0){g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);const q=g.createLinearGradient(0,-16,0,16);q.addColorStop(0,'#2f6f8c');q.addColorStop(.45,'#dff1f6');q.addColorStop(1,'#9fb9c6');g.fillStyle=q;g.beginPath();g.moveTo(-46,0);g.quadraticCurveTo(-8,-24,34,0);g.lineTo(54,-15);g.lineTo(49,0);g.lineTo(54,15);g.lineTo(34,0);g.quadraticCurveTo(-8,24,-46,0);g.fill();g.fillStyle='#10202a';g.beginPath();g.arc(-32,-3,3.6,0,7);g.fill();g.restore()}
-function tram(g,x,y,s){g.save();g.translate(x,y);g.scale(s,s);g.strokeStyle='#e8e2d0';g.lineWidth=4;g.beginPath();g.moveTo(-14,-40);g.lineTo(0,-54);g.lineTo(14,-40);g.stroke();g.fillStyle='#f2c14e';g.beginPath();g.roundRect(-38,-40,76,70,14);g.fill();g.fillStyle='#2f6fd0';g.fillRect(-38,2,76,16);g.fillStyle='#bfe6f2';g.beginPath();g.roundRect(-30,-31,60,28,6);g.fill();g.fillStyle='#fff';for(const u of [-24,24]){g.beginPath();g.arc(u,10,5,0,7);g.fill()}g.fillStyle='#23262d';g.fillRect(-32,30,64,7);g.restore()}
-function arch(g,x,y,s){g.save();g.translate(x,y);g.scale(s,s);g.fillStyle='#fff3d0';g.beginPath();g.moveTo(-52,30);g.quadraticCurveTo(-46,-46,30,-46);g.quadraticCurveTo(52,-40,54,30);g.lineTo(40,30);g.quadraticCurveTo(24,-18,-52,30);g.fill();g.strokeStyle='#c4483a';g.lineWidth=4;for(let i=0;i<5;i++){g.beginPath();g.moveTo(-36+i*17,22-i*5);g.lineTo(-16+i*13,-36-i*2);g.stroke()}g.fillStyle='#ffd04a';for(let i=0;i<7;i++){g.beginPath();g.arc(-36+i*12,40-(i%2)*7,5,0,7);g.fill()}g.restore()}
-function seven(g,x,y,s){text(g,'7',x+2,y+4,92*s,'#5a0f14');text(g,'7',x,y,92*s,'#ff4438')}
-function amber(g,x,y,s){g.save();g.translate(x,y);g.scale(s,s);const q=g.createRadialGradient(-10,-14,4,0,0,40);q.addColorStop(0,'#fff0a8');q.addColorStop(.5,'#ffab2e');q.addColorStop(1,'#b2520c');g.fillStyle=q;g.beginPath();g.ellipse(0,0,30,38,.3,0,7);g.fill();g.fillStyle='#4a230a';g.beginPath();g.ellipse(4,6,5,9,.6,0,7);g.fill();g.restore()}
 function oak(g,x,y,s,c='#ffd36a',a=0){g.save();g.translate(x,y);g.rotate(a);g.scale(s,s);g.fillStyle=c;g.beginPath();g.moveTo(0,50);for(const [r,h] of [[10,34],[26,26],[15,14],[32,2],[17,-8],[27,-24],[11,-30],[0,-50]])g.quadraticCurveTo(r+7,h+5,r,h);for(const [r,h] of [[11,-30],[27,-24],[17,-8],[32,2],[15,14],[26,26],[10,34],[0,50]])g.quadraticCurveTo(-r-7,h-5,-r,h);g.fill();g.restore()}
-const icons=[scooter,sprat,tram,arch]
-function machine(g,name,i,bg,fg,title){
-  const [x,y,w,h]=places[name],q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,bg[0]);q.addColorStop(1,bg[1]);g.fillStyle=q;g.fillRect(x,y,w,h)
-  text(g,title,x+w/2,y+34,36,fg);const X=x+14,W=(w-28)/3
-  g.fillStyle='#fff8e6';g.beginPath();g.roundRect(X-4,y+62,w-20,236,12);g.fill()
-  for(let c=0;c<3;c++){
-    const r=g.createLinearGradient(0,y+66,0,y+294);r.addColorStop(0,'#a99f8a');r.addColorStop(.22,'#fffdf4');r.addColorStop(.78,'#fffdf4');r.addColorStop(1,'#a99f8a');g.fillStyle=r;g.fillRect(X+c*W+2,y+66,W-4,228)
-    for(let k=0;k<3;k++){const u=X+c*W+W/2,v=y+104+k*76,n=k===1?0:1+(c*2+k+i)%3;[()=>icons[i](g,u,v,i===1?.66:.7),()=>seven(g,u,v+4,.72),()=>amber(g,u,v,.72),()=>icons[(i+1)%4](g,u,v,i===0?.58:.66)][n]()}
-  }
-  g.strokeStyle='#ff4438';g.lineWidth=5;g.strokeRect(X-2,y+143,w-24,76)
-  g.fillStyle='#0a0d14';g.beginPath();g.roundRect(x+14,y+312,w-28,56,10);g.fill();text(g,'KREDIIT',x+26,y+328,15,'#9fb0c4',{align:'left'});text(g,['480','1250','90','760'][i],x+w-26,y+342,34,'#ffd36a',{align:'right'})
-}
 // The cloth of roulette, 1024 × 512 for 3 × 1.5 m (roulette-rules.js cloth); also drawn sharper for who sits at it (rulett/table.js).
 export function cloth(g,felt,line){
   g.fillStyle=felt;g.fillRect(0,0,1024,512);g.strokeStyle=line;g.lineWidth=5;g.lineJoin='round'
@@ -43,6 +26,9 @@ export function cloth(g,felt,line){
   ;['1–18','PAAR','','','PAARITU','19–36'].forEach((s,i)=>{cell(X+i*2*W,Y+3*H+58,W*2,58,i===2?'#c4242c':i===3?'#15171c':null);if(s)text(g,s,X+i*2*W+W,Y+3*H+89,26,line)})
   
 }
+// The reels of the machines at rest.
+const resting=[[6,12,15],[6,7,5],[1,12,10],[6,17,20]]
+export function cap(g,x,y,s){g.save();g.translate(x,y);g.scale(s,s);g.lineJoin='round';g.fillStyle='#f0b54a';g.strokeStyle='#2a1810';g.lineWidth=5;g.beginPath();g.moveTo(-30,14);g.quadraticCurveTo(-34,-32,4,-32);g.quadraticCurveTo(34,-30,32,8);g.closePath();g.fill();g.stroke();g.fillStyle='#d9962a';g.beginPath();g.moveTo(-30,14);g.quadraticCurveTo(-60,14,-54,26);g.quadraticCurveTo(-20,28,32,8);g.closePath();g.fill();g.stroke();g.restore()}
 export function sheet(print,size=1){const job=painting(print,size);for(;;){const r=job.next();if(r.done)return r.value}}
 export function* painting({felt,line,plate,plateInk,name,motto},size=1){
   const c=paper(S*size,S*size),g=c.getContext('2d');g.scale(size,size) // painted by the processor: it goes to the card in strips (paper.js sending)
@@ -57,7 +43,7 @@ export function* painting({felt,line,plate,plateInk,name,motto},size=1){
   }
   {
     const x=1792,y=256,n=16,k=['#d43a34','#f5b93a','#1f7a5a','#2f6fd0','#8a4bc4','#f0ece0','#e2772a','#15171c'];g.fillStyle='#1a120c';g.fillRect(1536,0,512,512)
-    for(let i=0;i<n;i++){const a=(i-.5)/n*Math.PI*2-Math.PI/2,b=(i+.5)/n*Math.PI*2-Math.PI/2,m=(a+b)/2;g.fillStyle=k[i*3%8];g.beginPath();g.moveTo(x,y);g.arc(x,y,248,a,b);g.fill();g.strokeStyle='#ffe2a0';g.lineWidth=4;g.stroke();g.save();g.translate(x+Math.cos(m)*178,y+Math.sin(m)*178);g.rotate(m+Math.PI/2);i%4===0?icons[i/4|0](g,0,0,.62):text(g,['€50','€200','×2','€500','RIIE','€100','€1000','AUTO'][i%8],0,0,i%8===7?34:30,k[i*3%8]==='#f0ece0'||k[i*3%8]==='#f5b93a'?'#2a1810':'#fff');g.restore()}
+    for(let i=0;i<n;i++){const a=(i-.5)/n*Math.PI*2-Math.PI/2,b=(i+.5)/n*Math.PI*2-Math.PI/2,m=(a+b)/2;const fill=parts[i]===GOLD?'#c98a14':parts[i]===HAT?'#12402f':k[i*3%8],ink=fill==='#f0ece0'||fill==='#f5b93a'?'#2a1810':'#fff';g.fillStyle=fill;g.beginPath();g.moveTo(x,y);g.arc(x,y,248,a,b);g.fill();g.strokeStyle='#ffe2a0';g.lineWidth=4;g.stroke();g.save();g.translate(x+Math.cos(m)*178,y+Math.sin(m)*178);g.rotate(m+Math.PI/2);const v=parts[i];if(v===GOLD)oak(g,0,-2,.74,'#fff0a8');else if(v===HAT)cap(g,0,4,.62);else{text(g,String(v),0,-6,v>9?46:52,ink);text(g,'€',0,28,22,ink)}g.restore()}
     g.fillStyle='#e8c878';g.beginPath();g.arc(x,y,44,0,7);g.fill()
   }
   yield
@@ -72,8 +58,9 @@ export function* painting({felt,line,plate,plateInk,name,motto},size=1){
     g.restore()
   }
   yield
-  machine(g,'scooter',0,['#0a4f3c','#04201c'],'#5dffb8','TÕUKSIRALLI');yield;machine(g,'sprat',1,['#0e4a78','#061d38'],'#bff1ff','KULDKILU');yield;machine(g,'tram',2,['#7a1f2a','#2c0a12'],'#ffd36a','VIIMANE TRAMM');yield;machine(g,'song',3,['#5a2a86','#200c38'],'#ffc9f0','LAULUPIDU');yield
-  ;[['#0ae08b','#06382a',scooter],['#36c0f0','#062a48',sprat],['#ffb52e','#4a1210',tram],['#e26bff','#2a0c46',arch]].forEach(([a,b,f],i)=>{const [x,y,w,h]=places['top'+i];const q=g.createRadialGradient(x+w/2,y+h/2,8,x+w/2,y+h/2,150);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(x,y,w,h);g.save();g.globalAlpha=.3;g.fillStyle='#fff';for(let k=0;k<12;k++){g.beginPath();g.moveTo(x+w/2,y+h/2);const t=k/12*Math.PI*2;g.lineTo(x+w/2+Math.cos(t)*200,y+h/2+Math.sin(t)*200);g.lineTo(x+w/2+Math.cos(t+.24)*200,y+h/2+Math.sin(t+.24)*200);g.fill()}g.restore();f(g,x+w/2,y+h/2+4,1.02)})
+  // B2082: a machine nobody plays stands as its reels may stand (no line pays); those in play are drawn over it (automaat/screen.js).
+  for(const [i,name] of ['scooter','sprat','tram','song'].entries()){idle(g,i,places[name][0],places[name][1],resting[i]);yield}
+  ;[['#0ae08b','#06382a',scooter],['#36c0f0','#062a48',sprat],['#ffb52e','#4a1210',tram],['#e26bff','#2a0c46',arch]].forEach(([a,b,f],i)=>{const [x,y,w,h]=places['top'+i];g.save();g.beginPath();g.rect(x,y,w,h);g.clip();const q=g.createRadialGradient(x+w/2,y+h/2,8,x+w/2,y+h/2,150);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(x,y,w,h);g.save();g.globalAlpha=.3;g.fillStyle='#fff';for(let k=0;k<12;k++){g.beginPath();g.moveTo(x+w/2,y+h/2);const t=k/12*Math.PI*2;g.lineTo(x+w/2+Math.cos(t)*200,y+h/2+Math.sin(t)*200);g.lineTo(x+w/2+Math.cos(t+.24)*200,y+h/2+Math.sin(t+.24)*200);g.fill()}g.restore();f(g,x+w/2,y+h/2+4,1.02);g.restore()})
   // Four cards.
   {const [x,y]=places.cards;[['A','♠'],['K','♥'],['10','♦'],['7','♣']].forEach(([n,s],i)=>{g.fillStyle='#fffdf6';g.fillRect(x+i*128,y,128,180);const f=i===1||i===2?'#c4242c':'#15171c';text(g,n,x+i*128+34,y+34,44,f);text(g,s,x+i*128+70,y+112,86,f,{font:'sans-serif'})})}
   // The board of the last numbers.

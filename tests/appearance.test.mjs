@@ -1,7 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {appearance,wear,cuts,dyes,clothes,dressed,fitOf,presets,presetOf,slots,tops,bottoms,shoes,shades} from '../public/appearance.js'
+import {appearance,wear,cuts,dyes,clothes,dressed,fitOf,presets,presetOf,slots,tops,bottoms,shoes,shades,GOLDCAP,CAP,shapeOfGear,wonGear} from '../public/appearance.js'
 
+test('B2082: the golden cap is won, not chosen: after the common gears, the shape of the cap',()=>{
+  assert.equal(GOLDCAP,7);assert.equal(appearance({gear:GOLDCAP}).gear,GOLDCAP);assert.equal(appearance({gear:8}).gear,0);assert.equal(wear.gear[CAP],'Nokamüts');assert.deepEqual([shapeOfGear(GOLDCAP),shapeOfGear(5)],[CAP,5]);assert.ok(!wear.gear.includes(wonGear[0]))
+})
 test('a full profile within range passes through unchanged',()=>{
   const p={model:1,skin:2,hair:5,gear:6,hairColor:7,fit:[5,3,4,9,3,2],bag:2,jewel:3}
   assert.deepEqual(appearance(p),p)

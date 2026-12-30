@@ -99,6 +99,6 @@ export function house({kind,seats=6,wager,deal,pays,turn=null,act=null,idle=null
     },
     inPlay(g){const m=new Map();if(g.st!=='show')for(const b of g.bets)m.set(b.key,(m.get(b.key)||0)+b.n);return m},
     view:({deck,...g},key)=>g.st==='play'&&view?{...g,r:view(copy(g.r),key)}:g,
-    test:(g,{deck})=>g.st==='open'?{...g,deck}:g // the next round's cards, on a test server only (casino-tables.mjs test)
+    test:(g,{deck})=>g.st==='open'?{...g,deck}:g.st==='show'&&!bets?{...next(g),deck}:g // the next round's cards, on a test server only (casino-tables.mjs test)
   }
 }

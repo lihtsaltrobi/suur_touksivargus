@@ -98,7 +98,7 @@ export function slot(k,P,i){
   // The deck slopes to the player; the screen leans back; a curved crown over it.
   k.s.quad([-w/2,.66,.42],[w/2,.66,.42],[w/2,.78,.12],[-w/2,.78,.12],P.lacquer);k.m.quad([-w/2,.5,.36],[w/2,.5,.36],[w/2,.66,.42],[-w/2,.66,.42],P.cabinet);k.m.quad([w/2,.5,.36],[w/2,.5,.1],[w/2,.78,.12],[w/2,.66,.42],P.cabinet);k.m.quad([-w/2,.5,.1],[-w/2,.5,.36],[-w/2,.66,.42],[-w/2,.78,.12],P.cabinet)
   k.s.box(P.metal,0,.655,.425,w+.02,.025,.025);for(let b=0;b<5;b++){k.g.cyl(rgb(b===4?0xff3b30:0xffe6a8,b===4?1:.75),-.26+b*.12+(b===4?.05:0),.716,.285,b===4?.05:.034,.03,6)}
-  const S=at(names[i%4]);k.m.box(P.cabinet,0,1.28,-.12,w,1.04,.4,{skip:'b'});k.q.card(0xffffff,0,1.18,.115,w-.12,.8,S,{tilt:-.12})
+  const S=at(names[i%4]);k.m.box(P.cabinet,0,1.28,-.12,w,1.04,.4,{skip:'b'});k.q.card(0xffffff,0,1.18,.137,w-.12,.8,S,{tilt:-.12})
   for(const s of [-1,1]){k.s.box(P.metal,s*(w/2-.02),1.22,.1,.045,.98,.06);k.g.box(rgb(glow),s*(w/2-.055),1.2,.128,.014,.84,.012)}
   const n=8,V=at('top'+i%4),A=.62;for(let j=0;j<n;j++){const p=t=>{const a=-A+2*A*t;return [Math.sin(a)/Math.sin(A)*(w/2),1.98+.12*(Math.cos(a)-Math.cos(A))/(1-Math.cos(A))]},a=p(j/n),b=p((j+1)/n),u=t=>V[0]+(V[2]-V[0])*t
     k.q.quad([a[0],1.68,.13],[b[0],1.68,.13],[b[0],b[1],.13],[a[0],a[1],.13],0xffffff,{t:[[u(j/n),V[1]],[u((j+1)/n),V[1]],[u((j+1)/n),V[3]],[u(j/n),V[3]]]});k.s.quad([a[0],a[1],.15],[b[0],b[1],.15],[b[0],b[1],-.3],[a[0],a[1],-.3],P.metal);k.m.quad([b[0],1.68,-.3],[a[0],1.68,-.3],[a[0],a[1],-.3],[b[0],b[1],-.3],P.cabinet)}

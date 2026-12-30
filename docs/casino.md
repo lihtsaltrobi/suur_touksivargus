@@ -6,7 +6,7 @@ The rows that build it, in this order: B2084 (the rooms), B2070 (chips, the cash
 
 ## What is built (B2084)
 
-The plugin `kasiino`, "Kasiino Kuldne Tamm", at the corner of Kreutzwaldi and Gonsiori (`public/plugins/kasiino/`): foyer, great hall with galleries, poker room; a front on the house's ground floor. It is always open. The tables of poker (B2070), roulette (B2080) and blackjack (B2081) are open; the machines and the wheel of fortune say "Avame peagi" and take no money until their game adds itself. The private room and the VIP lift upstairs are shut doors behind a velvet rope (B2234), the staff's door is locked.
+The plugin `kasiino`, "Kasiino Kuldne Tamm", at the corner of Kreutzwaldi and Gonsiori (`public/plugins/kasiino/`): foyer, great hall with galleries, poker room; a front on the house's ground floor. It is always open. The tables of poker (B2070), roulette (B2080) and blackjack (B2081) are open; the machines and the wheel of fortune (B2082) too. The private room and the VIP lift upstairs are shut doors behind a velvet rope (B2234), the staff's door is locked.
 
 | File | What |
 |---|---|
@@ -79,7 +79,7 @@ Everything is play money: a chip of 1 is 1 euro of the game, there is no fee, an
 | `server/casino-chips.mjs` | the accounts, the chips on the tables, the book, the answers; new tables `casino_*` in the purse's file |
 | `server/casino-tables.mjs` | the keeper of all tables: seats, requests, the clock, broken connections, restarts, what each page sees |
 | `server/casino-house.mjs` | `house({…})`: a round against the house, for roulette, blackjack, the machines and the wheel |
-| `server/casino-poker.mjs`, `server/casino-roulette.mjs`, `server/casino-blackjack.mjs`, `server/casino-games.mjs` | poker; roulette; blackjack; the list of the games |
+| `server/casino-poker.mjs`, `server/casino-roulette.mjs`, `server/casino-blackjack.mjs`, `server/casino-slots.mjs`, `server/casino-fortune.mjs`, `server/casino-games.mjs` | poker; roulette; blackjack; the machines; the wheel of fortune; the list of the games |
 | `server/msg/casino.mjs` | what goes over the socket |
 
 **Chips do not vanish or appear.** Every step is one transaction: the player's chips, the chips on the table (`casino_held`), the line in the book, the finished round, the answer to the request. Before it counts, the keeper adds up: what the players gained on the table and in the hand together must be what the house paid; else nothing happens and the log has `casino-fault`. A request has a name (`op`); sent twice it counts once and is answered twice. A server that stops calls its rounds off and gives everything back; what a killed one held goes back 15 seconds after its last sign of life. A round that was called off is no loss.
@@ -105,7 +105,7 @@ export const coin=house({kind:'rulett',seats:6,
 
 and put it into the list of `server/casino-games.mjs`. The states are `open` (bets), `play` (only with `turn`), `show`. A page asks `{bet:{on,n}}`, `{bets:[{on,n}…]}` (all of them or none), `{back:{on,n}}` (that much of a bet back), `{clear:true}`, `{ready:true}` (all who bet are ready: closed at once; with `hurry` whoever sits there without a bet gets that many ms more) and, with turns, `{act:…}`. For turns (blackjack): `turn(r)` is the key of who decides, `act(r,{key,what,pick})` gives `{r, more:{on,n}}` (more: a second bet, as when doubling), `idle(r,key,{rand,pick})` decides for somebody who is late or gone, `view(r,key)` hides the dealer's card. A game that is not of this form (poker) writes the functions listed at the top of `casino-tables.mjs` itself.
 
-`show` may be a function of `r` when some results take longer to see. `keep` and `mark(r)` let the table remember its last results (`g.last`), `g.since` is when the first player sat down. A bet that comes when the time is up is refused also if the clock has not closed the round yet.
+`show` may be a function of `r` when some results take longer to see. `keep` and `mark(r)` let the table remember its last results (`g.last`), `g.since` is when the first player sat down. A machine (`bets:0`) names its round: `for:n` beside a bet is the number of the round it is meant for, so a second press is refused ("again") and not a second round; `rest` is how long before the end of `show` the next round may begin, earlier it is "soon". `deal`, `ask` and `tick` also get `place`, the table's line of `places.js`. A bet that comes when the time is up is refused also if the clock has not closed the round yet.
 
 A player is a `key` in a game: a number for one seat taken once. `seats` of the published table says whose it is.
 
@@ -187,6 +187,57 @@ node dev/casino-blackjack-sim.mjs [rounds]                          # the house'
 node dev/casino-blackjack-check.mjs [--port 8581] [--shots dir]     # played by two at once: mouse and keys, controller, phone
 ```
 
+## The machines (B2082)
+
+28 machines of four themes: Tõuksiralli, Kuldkilu, Viimane tramm, Laulupidu. `public/slots-rules.js` is the whole of it, pure: the reels, what the lines pay, the bonus rounds, what comes back, the times. A bet is 1, 2, 5, 10, 25 or 50 €.
+
+* **The reels.** Three of 24 pictures each, every stop as likely as any other, drawn apart (`pick(24)` three times). Three rows, five lines (the rows and the two slanting ones). A line pays for three of a kind, at least twice the bet, so whatever is called a win is one. What stands beside a line is what the strip has there: no reel waits longer, nothing is put there to look nearly won.
+* **The bonus round** begins when the theme's bonus picture is on all three reels, on any row: exactly 1 round in 64. Four games of their own; the player decides, and in the long run no way of deciding is better than another (the test weighs every branch).
+
+| Theme | Lines | Bonus round | Its mean | Comes back | Written | A line pays |
+|---|---|---|---|---|---|---|
+| Tõuksiralli | 76.32 % | five stretches of three lanes, a hole in one; all five clean brings the flag | 11.98 × | 95.03 % | 95,0 % | 22.8 % of rounds |
+| Kuldkilu | 76.79 % | nine tins, three may be opened; the cat doubles | 11.67 × | 95.02 % | 95,0 % | 28.1 % |
+| Viimane tramm | 72.92 % | step in for the prize, or run on for nearly twice as much, half the time left behind with 4 × | 14 × | 94.79 % | 94,7 % | 21.8 % |
+| Laulupidu | 72.52 % | four voices called in, 1 to 6 singers each; the size of the choir is the prize | 14.36 × | 94.95 % | 94,9 % | 20.8 % |
+
+The percentage on the screen of every machine is rounded down (`RETURNS`; a test holds it to what `returnOf` counts over all 13 824 stands). `node dev/casino-slots-sim.mjs 5000000` agreed within its error (about ±0.1 to 0.25 %) for deciding by chance, always the first and always the last way.
+
+**One press, one round.** The bet, the stand of the reels and, without a bonus, the payment are one step of the keeper. The page names the round (`for`) and in a bonus the step (`k`), so two presses, two pages or a repeated request are never two rounds; a request whose answer was lost is answered again. Who is late (30 s) or gone in a bonus gets the usual choice and what it wins; a server that is killed there gives the bet back. There is no playing by itself. Every ten minutes at the machines the line at the top says how long one has played and what may still be lost today.
+
+| File (`public/plugins/kasiino/automaat/`) | What |
+|---|---|
+| `signs.js` | every picture by code: the 24 signs, what the bonus rounds need, a whole screen at rest (also for `sheet.js`) |
+| `screen.js` | the screens in play: reels, lines, amounts, the four bonus rounds, the lamp of a big win |
+| `table.js` | one's own machine: keys, buttons, finger, camera; which machines are shown; the word to the hall |
+| `sound.js` | each theme's sounds, the bell; the wheel of fortune's too |
+
+All screens in play are **one draw**: one mesh with one 2048 × 1024 picture (half on a phone), written only while something moves. In it are only machines within 13 m that somebody plays, the player's own first, at most 14 (6 on a phone); the others show the hall's own picture, which costs nothing more. The guests who sit at machines play for themselves by the shared clock (`guestStops`), the same for everybody and with true reels. A win of at least 25 times the bet and 100 €, or of 1000 €, rings the bell, turns the lamp and tells the hall in one line.
+
+Keys: E spins (in the bonus round: chooses), Q and T the bet, F the table of pays, arrows and numbers in the bonus round, X gets up; on a controller A, LB, RB, Y, the D-pad and B; a finger on the screen of the machine.
+
+## The wheel of fortune (B2082)
+
+One free turn a day for every player, by the server's clock and Tallinn's calendar. `public/fortune-rules.js`: sixteen equal parts.
+
+| Prize | Of 256 | |
+|---|---|---|
+| chips 5, 10, 15, 25, 50 € | 102, 68, 34, 17, 17 | |
+| the golden cap (Kuldne nokamüts) | 17 | owned already: 25 € in chips |
+| the car Opaal Aster | 1 | owned already, or no room for one more: 750 € in chips, what the shop pays for it |
+
+The golden acorn turns the wheel once more by itself; the acorn a second time is the car. A turn is worth 16.21 € on average when everything is owned. The odds stand on the sign at the wheel's foot (F goes close). The player pulls the wheel round with the mouse or a finger, or presses when the bar is high; the push makes it run longer and never decides (it is said on the sign).
+
+* **Once a day.** `casino_free` has a row for player and day, written in the same transaction as the prize; a second one is refused by the row itself, whatever page, window or clock asks, also after a restart.
+* **The prizes.** Chips are booked as `casino-wheel` (`server/economy.mjs`); they are no loss won back for the daily limit. What is no chips stands in `casino_things`: the cap is asked of it whenever somebody wears gear 7 (`server/msg/position.mjs`; who has not won it wears the common cap), a car is handed to `server/autod.mjs` (`give`, by a key, so once) and tried again at the next hello if that failed.
+* The wheel is the room's own mesh, turned by `angleAt` from the shared clock, so all see the same; it stands still when nobody turns it. The sign is one draw.
+
+```sh
+node --test tests/casino-slots.test.mjs
+node dev/casino-slots-sim.mjs [rounds]                          # what comes back, the bonus rounds included; what the wheel gives
+node dev/casino-slots-check.mjs [--port 8582] [--shots dir]     # played: every theme and bonus round, phone, controller, the wheel
+```
+
 ## Styles
 
 Common to both: grown-ups only, with a guard at the door who checks; made-up names; players' texts in Estonian; machines TÕUKSIRALLI, KULDKILU, VIIMANE TRAMM and LAULUPIDU.
@@ -261,7 +312,6 @@ Not measured: a real Xbox and a real phone.
 
 ## Left for later
 
-* The machines' screens stand still until B2082.
 * From the wide place the oak hides the sign over the stage.
 * The private room of plan 1 and the VIP floor: B2234.
 * A lay-by for cars in front of the door: the road's own drawing would have to change.

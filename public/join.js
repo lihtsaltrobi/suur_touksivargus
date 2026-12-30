@@ -4,6 +4,7 @@ import {hairFields,gymLook,fitFields} from './hair.js'
 import {local} from './city.js'
 import {startPicker} from './start-map.js'
 import {wearing,keepLook} from './season-wear.js'
+import {gears} from './outfit.js' // B2082
 import {joinTabs} from './join-tabs.js'
 import {classic,visitor} from './join-booth-rules.js'
 import {openBooth} from './join-booth.js'
@@ -35,7 +36,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
   try{own=localStorage.getItem('appearance')!==null;profile=JSON.parse(localStorage.getItem('appearance'))}catch{}
   profile=appearance(wearing(profile),p.look) // B873: in the clothes of the season's set, if it has one
   // B1074: height, weight and shape are lists of their own (body), for a man or a woman alike.
-  for(const field of fields)for(const name of wear[field.name]||body[field.name]||[])field.add(new Option(name))
+  for(const field of fields)for(const name of field.name==='gear'?gears(profile):wear[field.name]||body[field.name]||[])field.add(new Option(name))
   const hair=hairFields(form,profile)
   for(const field of fields)field.selectedIndex=profile[field.name]??bodyOf(profile)[field.name]
   const fit=fitFields(form.elements.jewel.parentElement,profile.fit)

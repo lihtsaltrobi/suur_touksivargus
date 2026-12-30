@@ -185,6 +185,7 @@ export function casinoKeeper({chips,games,places,viewers=()=>[],send=()=>{},purs
     }
   }
   return {
+    ownsCap:uid=>chips.hat(uid), // B2082: whether the golden cap of the wheel may be worn (msg/position.mjs)
     counts,tables,answer,tick,table,callOff,
     // The server stops: every round is called off and every chip is back before the sockets close.
     close(now){now+=skew;closed=true;for(const b of chips.giveBack(chips.host,now,'restart')){counts.back++;tell(b.who,now,{back:b.chips})}for(const t of tables.values())anew(t)},

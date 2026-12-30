@@ -1,5 +1,5 @@
 // B988: the character model: people, their clothes, hair and gear, and the walking pose.
-import {dyes,hats,jewelFor,kits,brawn,fitOf,shades,frameOf,baseScale,shapeAt,limbsOf} from './appearance.js'
+import {dyes,hats,GOLDCAP,shapeOfGear,jewelFor,kits,brawn,fitOf,shades,frameOf,baseScale,shapeAt,limbsOf} from './appearance.js'
 import {closed} from './eyes-rules.js'
 import {pose as breathing,calm} from './breath-rules.js'
 import {weld,wearing,samples,Limbs} from './weld.js'
@@ -227,7 +227,7 @@ export function faceOf(look,profile={}){
 export const person=(g,look,profile,ankles,face)=>finish(personSteps(g,look,profile,ankles,face))
 // shaped: only the joints and what hangs on them, for a figure whose baked shape is there (walkerSteps).
 export function* personSteps(g,look=0,profile={},ankles=false,face=0,shaped=false){
-  const woman=profile.model===1,style=profile.hair??0,gear=profile.gear??look
+  const woman=profile.model===1,style=profile.hair??0,gear=shapeOfGear(profile.gear??look)
   // B863: gym clothes replace the outfit, and workouts fill out the arms and chest.
   const kit=kits[profile.kit]?.[1]!=null?kits[profile.kit]:null,tank=!!kit?.[3],bulk=brawn(profile.gym)
   const bagType=profile.bag??0,jewel=profile.jewel??jewelFor(profile.model),hat=hats.includes(gear)
@@ -247,7 +247,7 @@ export function* personSteps(g,look=0,profile={},ankles=false,face=0,shaped=fals
   // B1823: the figure made in Blender, for the clothes and the hair it covers: then the pieces below are its own.
   const folk=folkFor({woman,style,gear,top,bottom,feet,scarf:profile.scarf,face}),wool=profile.scarf===2?finnBlue:carmine
   if(folk)folk.shaped=shaped
-  const tones={skin,hair,coat:topColor,low,shoe,hat:gear===5?0xa13d3f:gear===6?0xe2aa57:coat,band:coat,scarf:wool,scarfw:white,stripe:[yellow,0xf2c14e].includes(topColor)?0x333556:0xffcb32,sock:sockColors[profile.socks]?.[0],
+  const tones={skin,hair,coat:topColor,low,shoe,hat:gear===5?0xa13d3f:gear===6?0xe2aa57:profile.gear===GOLDCAP?0xf0b54a:coat,band:coat,scarf:wool,scarfw:white,stripe:[yellow,0xf2c14e].includes(topColor)?0x333556:0xffcb32,sock:sockColors[profile.socks]?.[0],
     // Under a skirt the top of a leg, under a long one all of it to below the knee, is as the skirt.
     under:dress||top===9?topColor:low,upper:bottom===4&&!dress?low:skin}
   const legs=[],arms=[],forearms=[],shins=[],flaps=[],shoes=[],body=group(o),sleeves=[]
@@ -488,7 +488,7 @@ export function* personSteps(g,look=0,profile={},ankles=false,face=0,shaped=fals
     if(profile.gear===undefined)orb(body,hair,0,1.95,.208,.252,.24,.247)
   }else if(gear===3){
     cyl(body,ink,0,1.922,0,.452,.167,.437)
-    orb(body,coat,0,1.999,0,.448,.201,.445)
+    orb(body,tones.hat,0,1.999,0,.448,.201,.445)
     orb(body,ink,0,1.86,-.188,.387,.054,.336)
   }else if(gear===4){
     for(const side of [-1,1]){

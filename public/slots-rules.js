@@ -99,6 +99,13 @@ export function returnOf(theme){
 export const RETURNS=['95,0','95,0','94,7','94,9']
 export const signed=theme=>'Tagasimakse '+RETURNS[theme]+' %'
 
+// Between the players the house's guests play for themselves: how the reels stand after the k-th go of machine i, the same for everybody. They get no bonus
+// round, so where the reels would open one the next stand counts.
+export function guestStops(theme,i,k){
+  for(let j=0;;j++){let h=(i*7919+k*104729+j*1299709)>>>0;const stops=[0,1,2].map(()=>{h=Math.imul(h^h>>>15,0x2c1b3c6d)>>>0;h=(h^h>>>12)>>>0;h=Math.imul(h+0x6d2b79f5,0x297a2d39)>>>0;return (h>>>8)%REEL});if(!resultOf(theme,stops).bonus)return stops}
+}
+export const GUEST=9000 // ms from one go of theirs to the next
+
 // ---- Times, ms. The reels stand after SPIN; a decision of the bonus is seen after STEP; then the result stays, and the next round may begin REST before its end.
 export const STOPS=[1100,1650,2200],SPIN=2500,STEP=1100,LAST=2300,REST=60000,THINK=30000
 export const showing=r=>(r.bonus?LAST:SPIN)+REST

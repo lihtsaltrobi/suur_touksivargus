@@ -10,7 +10,7 @@
 //     alone                   true: the house's guests leave the whole table as soon as a player sits there
 //     bots?(t)                seat numbers taken by the game's own players
 //     hands                   true: the arrows, W, A, S and D are the game's; only X stands up. Every key comes to key, which says true if it was one of its own
-//     view?(t,camera,k)       its own camera, k: 0 still the player's, 1 all its own
+//     view?(t,camera,k)       its own camera, k: 0 still the player's, 1 all its own; it says true, or 'close': so near that one's own figure is not drawn
 //     always                  true: felt is there for every table of the kind also while nobody plays
 //   })
 //
@@ -29,6 +29,7 @@ import {aim} from './cashier.js'
 
 const kinds=new Map(),felts=new Map(),STOOL=.74,LOW=.55
 let me=null,lean=0,off=0,up=0,root=null // me: {t, seat}; off: seconds of walking away; up: stood up, the server has not said so yet (till this time)
+const posture=s=>s.stand?{y:.09,bench:undefined}:{y:s.low?LOW:STOOL,bench:heading(s.a)} // B2082: at the wheel of fortune one stands
 const mineOf=t=>{for(const n in t.seats)if(t.seats[n].id===net.id)return +n;return -1}
 export function addTable(kind,game){kinds.set(kind,game);addGame(kind,{label:place=>game.label?.(place)||'Istu · '+place.name,start:sit})}
 // The house's guests who sit now (people.js), for games they play along in: seat number at a place -> true.
@@ -47,7 +48,7 @@ async function sit(place,seat){
 }
 function down(t){
   const s=t.place.seats[t.mine];me={t,seat:t.mine};lean=0;off=0;releaseMouse()
-  Object.assign(p,{x:s.x,z:s.z,a:s.a,y:s.low?LOW:STOOL,bench:heading(s.a),moving:false});G.vy=0;kinds.get(t.place.kind)?.begin?.(t);net.update()
+  Object.assign(p,{x:s.x,z:s.z,a:s.a,...posture(s),moving:false});G.vy=0;kinds.get(t.place.kind)?.begin?.(t);net.update()
 }
 function stood(answer){
   if(!me)return
@@ -85,7 +86,7 @@ export function tickSeats(dt,now,shown){
   if(!mine){if(me&&till.known&&net.online&&!waiting())stood(null);if(!me)return null}
   else if(!me){if(up>Date.now())return null;down(mine)}
   const {t,seat}=me,s=t.place.seats[seat];lean=Math.min(1,lean+dt*1.8)
-  Object.assign(p,{x:s.x,z:s.z,y:s.low?LOW:STOOL,bench:heading(s.a),moving:false});G.vy=0;G.grounded=true
+  Object.assign(p,{x:s.x,z:s.z,...posture(s),moving:false});G.vy=0;G.grounded=true
   // Walking backwards out of the chair for a moment.
   const back=G.goX*Math.sin(s.a)+G.goZ*Math.cos(s.a);if(back>.5&&!kinds.get(t.place.kind)?.hands){const was=off;off+=dt;if(was<.35&&off>=.35)rise(true)}else off=0
   return kinds.get(t.place.kind)?.tick(t,dt,now)||t.place.name
@@ -95,7 +96,7 @@ export const keySeat=code=>{if(!me)return false;kinds.get(me.t.place.kind)?.key?
 export function viewSeat(camera){
   if(!me)return false
   const {place}=me.t,s=place.seats[me.seat],k=lean*lean*(3-2*lean)
-  if(kinds.get(place.kind)?.view?.(me.t,camera,k))return true
+  const own=kinds.get(place.kind)?.view?.(me.t,camera,k);if(own)return own
   if(!place.dealer)aim(camera,place.camera.from,place.camera.to,k)
   else{const tall=camera.aspect<1,b=tall?-.12:-.2,x=Math.sin(s.a),z=Math.cos(s.a),far=place.bets||place;aim(camera,[s.x+x*b,tall?2.5:2.12,s.z+z*b],[(far.x+place.x)/2,.92,(far.z+place.z)/2],k)}
   return true

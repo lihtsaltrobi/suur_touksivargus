@@ -1,6 +1,6 @@
 // B2084: the casino's tables and machines as the games need them (docs/casino.md, "For the games"): B2080 roulette, B2081 blackjack, B2082 machines
 // and the wheel of fortune, B2070 poker. Pure. A place looks along -sin a, -cos a, as a player does.
-// {id, kind, name, x, z, a, y: the cloth's or the screen's height, seats: [{x, z, a, low}], dealer: {x, z, a} | null, camera: {from: [x,y,z], to:
+// {id, kind, name, x, z, a, y: the cloth's or the screen's height, seats: [{x, z, a, low, stand}], dealer: {x, z, a} | null, camera: {from: [x,y,z], to:
 // [x,y,z], fov}, chips: {x, y, z, w, d} | null (where the dealer's chips lie, w along the table), bets: {x, y, z} | null (the middle of the
 // cloth the players bet on), theme (machines: 0 Tõuksiralli, 1 Kuldkilu, 2 Viimane tramm, 3 Laulupidu)}
 import {L,put,rouletteSeats,rouletteDealer,jackSeats,jackDealer,pokerSeats,pokerDealer,machines} from './plan.js'
@@ -13,7 +13,7 @@ export const places=[
   ...L.jack.map((t,i)=>table('blackjack','Blackjack',i+1,t,{seats:jackSeats,dealer:jackDealer,eye:[0,2.35,2.1],look:[0,.9,.05],chips:[0,-.45,.9,.2],bets:[0,.45]})),
   ...L.poker.tables.map((t,i)=>table('pokker','Pokker',i+1,t,{seats:pokerSeats,dealer:pokerDealer,eye:[0,2.35,2],look:[0,.9,-.05],chips:[-.02,-.62,.8,.16],bets:[0,.2]})),
   ...machines.map((m,i)=>({id:'automaat-'+(i+1),kind:'automaat',name:themes[m.theme],x:m.x,z:m.z,a:-m.s*Math.PI/2,y:1.18,seats:[{...m.seat,low:true}],dealer:null,camera:{from:[m.x-m.s*1.25,1.5,m.z],to:[m.x,1.22,m.z],fov:46},chips:null,bets:null,theme:m.theme})),
-  {id:'onneratas-1',kind:'onneratas',name:'Õnneratas',x:L.foyer.wheel.x,z:L.foyer.wheel.z,a:0,y:L.foyer.wheel.y,seats:[{x:L.foyer.wheel.x,z:L.foyer.wheel.z+2.1,a:0}],dealer:null,camera:{from:[0,1.9,L.foyer.wheel.z+3.6],to:[0,2.1,L.foyer.wheel.z],fov:50},chips:null,bets:null,near:2.3}
+  {id:'onneratas-1',kind:'onneratas',name:'Õnneratas',x:L.foyer.wheel.x,z:L.foyer.wheel.z,a:0,y:L.foyer.wheel.y,seats:[{x:L.foyer.wheel.x,z:L.foyer.wheel.z+2.1,a:0,stand:true}],dealer:null,camera:{from:[0,1.9,L.foyer.wheel.z+3.6],to:[0,2.1,L.foyer.wheel.z],fov:50},chips:null,bets:null,near:2.3}
 ]
 export const placeOf=id=>places.find(p=>p.id===id)
 // The games that are in: kind -> {label, start(place, seat), busy?}. While a kind has none, its tables say that they open soon.

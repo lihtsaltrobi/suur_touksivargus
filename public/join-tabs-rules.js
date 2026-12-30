@@ -36,7 +36,7 @@ export const hex=c=>'#'+c.toString(16).padStart(6,'0')
 const icons={
   Mees:'👨',Naine:'👩',Tavaline:'🧍',Kurvikas:'💃',Sportlik:'💪',
   Puudub:'✖️',Puuduvad:'✖️','Oma valik':'✏️',
-  Tutimüts:'🧶',Päikeseprillid:'🕶️',Nokamüts:'🧢',Prillid:'👓',Barett:'🎨',Päikesekübar:'👒',
+  Tutimüts:'🧶',Päikeseprillid:'🕶️',Nokamüts:'🧢','Kuldne nokamüts':'🧢',Prillid:'👓',Barett:'🎨',Päikesekübar:'👒',
   Rinnakott:'👝',Käekott:'👜',Õlakott:'🎒',
   Kõrvarõngad:'✨',Kaelakee:'📿','Kõrvarõngad ja kee':'💎',
   'Pusa ja teksad':'🧥','Kleit':'👗','Seelik ja topp':'🎽','Pikk mantel':'🧥','Kombinesoon':'🥼','Pintsak ja püksid':'🤵',

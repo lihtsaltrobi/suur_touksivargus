@@ -3,7 +3,7 @@
 import {net,p} from '../../game.js'
 
 // known: this server has answered our hello, so its tables are all here.
-export const till={n:0,left:0,most:0,known:false,games:[],tables:new Map(),onTable:null,onMe:null,veil:null}
+export const till={n:0,left:0,most:0,known:false,games:[],tables:new Map(),onTable:null,onMe:null,veil:null,wheel:null}
 // While the ball still runs, the corner shows the chips one had before: a game sets till.veil={n, until (net.now())} when it hears a result early.
 export const shownChips=()=>till.veil&&net.now()<till.veil.until?till.veil.n:till.n
 const asks=new Map(),AGAIN=2500,LATE=15000
@@ -16,6 +16,7 @@ export function request(o){
 export const waiting=()=>asks.size>0
 function heard(m){
   if(m.me){Object.assign(till,{n:m.me.chips,left:m.me.left,most:m.me.most});till.onMe?.(m)}
+  if(m.wheel)till.wheel={...m.wheel,day:new Date(net.now()).toLocaleDateString('sv',{timeZone:'Europe/Tallinn'})} // B2082: the day's free turn of the wheel of fortune
   if(m.games)till.games=m.games
   if(m.tables){till.known=true;till.tables=new Map();for(const t of m.tables)table(t)}
   if(m.table)table(m.table)
