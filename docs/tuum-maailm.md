@@ -158,7 +158,7 @@ What was written is used up by `join_go`; its addresses are not good after it.
 
 **Measured on the Xbox (30.12.2026, nine tiles built six times by turns, the thread's ms for all nine):** joining 44 -> 25, the details of the facades 30 -> 15, the shadows under things from the worker 91 -> 3. Nothing was left to the page.
 
-The switch: `?tuumTiles=1` or `0` for one visit, or the setting `tuumTiles` = `1` of the device (`localStorage`; the app has no address line). It has nothing to do with `tuum`, which moves the places of
+On by default in the app and, since 31.12.2026, in every browser. The switch: `?tuumTiles=1` or `0` for one visit, or the setting `tuumTiles` = `1` of the device (`localStorage`; the app has no address line). It has nothing to do with `tuum`, which moves the places of
 things. While the game runs `(await import('./tuum.js')).tiles.on=true` or `false` holds for the tiles joined from then on (`stats.off` of `tuum-join.js` is the same thing turned round), so that old and new can be
 compared by turns.
 

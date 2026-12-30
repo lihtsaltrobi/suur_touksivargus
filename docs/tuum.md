@@ -22,13 +22,22 @@ One core in Rust, the same source for every platform. In the browser it is WebAs
 - Direct3D 12 opens straight from Rust, with indirect draws whose number the card itself writes.
 - The same source builds for the browser (8 KB).
 
-Not yet known: how much a picture gains (step 2 answers it), phones, Firefox and Safari.
+Not yet known: phones and Safari.
 
 Where the time goes in the heaviest place now (Xbox, one picture, 30.12.): drawing 9.6 ms, the game itself 5.3 ms, sending 1.2 ms. Of the drawing only the least part is
 the draws: a picture has about 118 of them (55 solid, 32 see-through, 31 for shadows), since what is alike is joined already. The rest is JavaScript going through
 7100 objects: where each is, whether it is seen, in which order, what changed. (The first plan began with trees and house parts; the count showed that this would give next to nothing.)
 
 The same choice of what is in the picture among 60 000 things, on the Xbox: plain JavaScript 6.4 ms, WebAssembly 0.45 ms, machine code 0.21 ms.
+
+## Where it stands (31.12.2026)
+
+- **three.js no longer draws the game** in a computer's browser with WebGPU or in the Xbox app: our own renderer does (`public/own/`, docs/own-renderer.md), on our own data classes (`public/kit/`). It is in JavaScript. three.js's WebGL
+  renderer is fetched only as the fallback: phones, Safari, browsers without WebGPU, or a card that fails.
+- **The Rust core** joins the tiles' things into meshes (step 8), by default in the app and in browsers; and Rust turns our shaders into WebGL2's where the own renderer draws on that (`tuum-gl.wasm`).
+- **The walk of what moves** (step 2) is there, right to the last bit and off by default (`?tuum=1`). As long as the game's scripts hold the materials and the scene, handing each thing over costs what the core saves. The whole pass in the core
+  would save at most 0.6 ms of a picture on the Xbox (counted from the profile of 30.12.: search 0.41, walk 0.24, a part of the shadows' 0.51), and the old way would have to stay beside it for WebGL. It pays when the scripts leave V8 (step 9), since a
+  small script engine cannot do these loops at all; then steps 2, 3 and 6 are done together, with their data in the core from the start.
 
 ## Steps
 
@@ -52,9 +61,8 @@ Each step is of use by itself and goes live behind a switch. After step 2 we loo
 
 - **Places and what is seen** (step 2): `tuum/src/scene.rs`, `public/tuum-scene.js`. The core's walk itself takes 0.19 ms; with the scripts round it the whole was 0.76 ms against
   0.39 of three.js's own (already thinned out by us) walk. It runs with the switch only.
-- **Orders** (step 3): `tuum/src/orders.rs` (its host side in JavaScript went with three.js's WebGPU renderer, 31.12.2026: commit 00d988e3 has it, `public/tuum-orders.js` and `tuum-draws.js`). What is drawn from a recording (now `own/standing.js`) is handed to the core once and stands there until something of it changes;
-  every picture the core compares what the card has set already and writes the shortest list of orders. A material is asked once a picture, not each of its things. At the heaviest place of the town
-  it draws about 100 things right. Speed: 7.00 ms with it, 6.63 without (the making of a picture, eight turns). So: right, and no faster.
+- **Orders** (step 3): a list of WebGPU orders written by the core. At the heaviest place of the town it drew about 100 things right, in 7.00 ms against 6.63 without (the making of a picture, eight turns). So: right, and no
+  faster. It was taken out on 31.12.2026 with three.js's WebGPU renderer, to which it was tied; commit 00d988e3 has both sides (`tuum/src/orders.rs`, `pages.rs`, `public/tuum-orders.js`, `tuum-draws.js`).
 - **The sun's maps without three.js's `_renderScene`** (gone with it: our own renderer draws them, `own/shadows.js`). The first drawing of a map goes three.js's way and tells what the pass needs, after that only what is needed is done.
   6.83 ms with it, 6.88 without: nothing that can be told from chance.
 - **Joining a tile's things**: docs/tuum-maailm.md.
