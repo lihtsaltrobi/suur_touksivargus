@@ -5,7 +5,7 @@
 import {mover,decide,frame,reset,moving,sideBlocked,lanesAt,edgeAt,gridding,zoning,inZone,mayRound,clearPass,blink,passNeed,BOOST} from './overtake-rules.js'
 import {nearbyPeople} from './spacing.js'
 import {T} from './art.js'
-import {hulls} from './thing-rules.js'
+import {winkers} from './lamp-rules.js' // B2267
 import {town,net,testApi} from './game.js'
 
 export const overtakes={changes:0,passes:0,backs:0,aborts:0,cancels:0,refused:0}
@@ -88,16 +88,15 @@ export function sideFree(car,p,a,half,near,d){
   return !sideBlocked(near,cur,d)
 }
 
-// ---- The indicators: two small amber lamps a side, front and back corners, on the car's own group. Local +x is
+// ---- The indicators: two small amber lamps a side, beside its own head and tail lamps (B2267), on the car's own group. Local +x is
 // the car's right, -z its front.
-const amber=new T.MeshBasicMaterial({color:0xffa21a}),lampGeo=new T.BoxGeometry(.08,.13,.24)
+const amber=new T.MeshBasicMaterial({color:0xffa21a}),lampGeo=new T.BoxGeometry(.09,.07,.2)
 function lampsOf(car){
   let b=car.actor.userData.blinkers
   if(b)return b
-  const [wide,long]=hulls[car.type]?.size||[1.95,4.5]
   b={left:new T.Group(),right:new T.Group(),on:false}
   for(const [g,s] of [[b.left,-1],[b.right,1]]){
-    for(const v of [-1,1]){const m=new T.Mesh(lampGeo,amber);m.position.set(s*(wide/2+.02),.74,v*(long/2-.3));m.castShadow=false;g.add(m)}
+    for(const [x,y,z] of winkers(car.type)){const m=new T.Mesh(lampGeo,amber);m.position.set(s*x,y,z);m.castShadow=false;g.add(m)}
     g.visible=false;g.name='Suunatuled';car.actor.add(g)
   }
   car.actor.userData.blinkers=b

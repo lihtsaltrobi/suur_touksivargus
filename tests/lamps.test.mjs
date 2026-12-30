@@ -57,7 +57,7 @@ test('B1641 a car\'s headlight pool is a patch of beam in front of it, never a w
   assert.doesNotMatch(lamps,/polygonOffsetFactor:-4/)
   assert.match(lamps,/new T\.PlaneGeometry\(1,1,GRID,GRID\)/)
   assert.match(lamps,/registerEffects\(mesh,\.\.\.lies\)/)
-  assert.match(lamps,/laid\.put\(m\.elements,rise\(m,undefined,keep\),\.13\/m\.elements\[9\],/)
+  assert.match(lamps,/to\.put\(m\.elements,rise\(m,undefined,keep\),\.13\/m\.elements\[9\],/)
   assert.match(src('night.js'),/rest\(m,undefined,lay\.keep\),add=\.14\/m\.elements\[9\]/)
 })
 

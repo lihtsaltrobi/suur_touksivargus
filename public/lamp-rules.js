@@ -7,21 +7,21 @@ export const spots={
   Van:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},
   Patrol:{front:[.66,.71,-2.17],rear:[.76,.87,2.2]},
   PatrolVan:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},
-  Truck:{front:[.93,.86,-4.14],rear:[1.03,.86,4.12]},
-  Rig:{front:[.93,.9,-3.08],rear:[.95,.86,3.04]},
-  Timber:{front:[.93,.9,-4.68],rear:[1.02,.86,4.62]},
-  FireEngine:{front:[.93,.86,-4.14],rear:[1.03,.86,3.7]}, // B1820: for its glass and lenses
+  Truck:{front:[.93,.84,-4.09],rear:[1.03,.86,4.12]},
+  Rig:{front:[.93,.9,-3.03],rear:[.95,.86,3.04]},
+  Timber:{front:[.93,.9,-4.63],rear:[1.02,.86,4.62]},
+  FireEngine:{front:[.93,.84,-4.09],rear:[1.03,.86,3.7]}, // B1820: for its glass and lenses
   Dozer:{front:[.74,1.62,-1.22],rear:[.45,2.71,1.44]}, // B1820
   Tank:{front:[1.05,1.25,-3.45],rear:[1.2,1.3,3.45]}, // B1572
   Tractor:{front:[.17,1.13,-2.03],rear:[.9,1.34,1.76]}, // B1563, B1820
-  Moto:{front:[0,1.012,-.85],rear:[0,.831,.9]},
+  Moto:{front:[0,1.012,-.82],rear:[0,.831,.86]},
   // A bicycle has lamps, a one-wheeled board light bars; dark: a skateboard has none.
-  Bike:{front:[0,.9,-.5],rear:[0,.72,.8]},
-  Cargo:{front:[0,.62,-.86],rear:[0,.72,1.22]},
+  Bike:{front:[0,.9,-.5],rear:[0,.72,.77]},
+  Cargo:{front:[0,.62,-.9],rear:[0,.72,1.19]},
   Quad:{front:[.16,.7,-.95],rear:[.2,.7,.97]},
   Solo:{front:[0,.19,-.47],rear:[0,.19,.47]},
   Skate:{front:[0,.13,-.42],rear:[0,.13,.42],dark:true},
-  Bolt:{front:[0,1.373,-.58],rear:[0,.3,.76]},
+  Bolt:{front:[0,1.373,-.53],rear:[0,.3,.76]},
   Kick:{front:[0,1.075,-.49],rear:[0,.2,.58]}, // B1822: a courier's own
   // Buses, trams and the coach, whose ends are separate sections.
   bus:{front:[.96,.68,-6.02],rear:[1.14,.8,6.04]},long:{front:[.96,.68,-4.42],rear:[1.14,.8,4.44]},
@@ -102,6 +102,45 @@ export function pool(across,along){
 // road, wide across; a single front lamp's smaller) and level against the lamp's colour, less on snow (winter.js
 // cover). B1225 had 30 × 17 m (16 × 8) at .55, the rear lamps' 3.4 × 3.2 at .5.
 export const BEAM={long:20,wide:10,smallLong:11,smallWide:5.5,level:.32,rearLong:3.4,rearWide:3.2,rear:.3,snow:.6,night:2.6}
+// B2267: one lamp's own patch, for the vehicles within NEAR metres of the camera: it starts as wide as the lens, right in front
+// of that lamp, and opens towards the far end, so the road shows two patches that melt into one some metres on. across -1..1
+// over LONE.wide metres, along 0..1; two of them side by side are as bright as the pair's one patch (pool) is there.
+export const NEAR=42,LONE={wide:7,rearWide:2.4,rearLong:3}
+export function lone(across,along){
+  const w=.075+.56*along,start=clamp(along/.05),end=clamp((1-along)/.85)
+  return clamp(Math.exp(-((across/w)**2)*1.5)*(1-.5*along)*start*start*(3-2*start)*end**FALL*clamp((1-Math.abs(across))*4))
+}
+// The patch of a tail lamp or an indicator: from the lens outwards, soft all round.
+export function stub(across,along){
+  const w=.16+.5*along,start=clamp(along/.08)
+  return clamp(Math.exp(-((across/w)**2)*1.6)*start*clamp((1-along)/.9)**1.6*clamp((1-Math.abs(across))*3))
+}
+// B2267: the player's own real light is one, but shines as from two lamps (twin() below): its place is midway and what is
+// over the whole metres of its reach is how far to each side of it a lamp stands. A light with a whole reach is one lamp.
+export const reach=(metres,half)=>Math.round(metres)+Math.min(.98,Math.max(0,half))
+export const halfOf=distance=>distance-Math.floor(distance)
+// The shader's share of it: chunk is three.js's lights_pars_begin; back with a spot light whose reach has a fraction seen
+// from both lamps, each with a bright middle to its beam, for the price of one light.
+const spotFrom=/(void getSpotLightInfo\([^]*?float spotAttenuation = )(getSpotAttenuation\( spotLight\.coneCos, spotLight\.penumbraCos, angleCos \);)/
+export function twin(chunk){
+  if(!spotFrom.test(chunk))throw new Error('lamps: three.js has another spot light')
+  return chunk.replace(spotFrom,`$1$2
+		float lampHalf = fract( spotLight.distance );
+		if ( lampHalf > .01 ) {
+			vec3 lampSide = normalize( cross( ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz, spotLight.direction ) ) * lampHalf;
+			float lampA = dot( normalize( lVector + lampSide ), spotLight.direction ), lampB = dot( normalize( lVector - lampSide ), spotLight.direction );
+			spotAttenuation = .5 * ( getSpotAttenuation( spotLight.coneCos, spotLight.penumbraCos, lampA ) + getSpotAttenuation( spotLight.coneCos, spotLight.penumbraCos, lampB ) )
+				+ .45 * ( smoothstep( .982, .9995, lampA ) + smoothstep( .982, .9995, lampB ) );
+		}`)
+}
+// B2267: an indicator's lamp stands this far outside the headlight's or tail lamp's point; its glow and its patch's strength.
+export const WINK={out:.1,size:.42,pool:.34}
+// Where the amber lamp itself is drawn on the right side of a kind (overtake.js, accident.js), front and rear: beside the
+// lens and as deep in the body's corner as it reaches back there.
+export function winkers(kind){
+  const {front:f,rear:r}=spots[kind]||spots.Car
+  return [[f[0]+WINK.out,f[1],f[2]+.07],[r[0]+WINK.out,r[1],r[2]-.07]]
+}
 // B1716: in the deep night (0-1, light-rules.js deep) the road is nearly black, so the pools are this much stronger.
 export const beamGain=(deep=0,snow=0)=>1+(BEAM.night-1)*clamp(deep)*(1-.6*clamp(snow))
 export const beamLevel=(level,snow=0)=>level*(1-(1-BEAM.snow)*clamp(snow))

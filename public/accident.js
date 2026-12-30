@@ -12,6 +12,7 @@ import {wheelSpots} from './tyres.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc} from './npc-motion.js'
 import {hulls} from './thing-rules.js'
+import {winkers} from './lamp-rules.js'
 import {lastHit,sliding} from './physics.js'
 import {course,along,lasts} from './shoved-rules.js' // B1996
 import {inside} from './city.js'
@@ -29,7 +30,7 @@ import {G,p,w,net,town,talk,deed,onFrame,onUi,testApi,seldom,everybody,inTime} f
 import {seatLag} from './view-clock.js'
 
 const wrecks=new Map(),lookers=new Map(),flagged=new Set(),done=new Set()
-const lampMat=new T.MeshBasicMaterial({color:0xffa21a}),lampGeo=new T.BoxGeometry(.24,.12,.08)
+const lampMat=new T.MeshBasicMaterial({color:0xffa21a}),lampGeo=new T.BoxGeometry(.09,.07,.2)
 let seen=-1,scan=0,tidied=0
 const now=()=>net.now()
 // B1921: a passenger sees the town a moment late, with the driver's car (view-clock.js): an accident happens then too.
@@ -65,8 +66,8 @@ function bind(rec){
   const a=car.actor
   a.position.set(rec.x,town.height(rec.x,rec.z,a.position.y)+.08,rec.z);a.rotation.y=rec.a
   if(!a.userData.lamps){
-    const {wide,long}=frame(rec),g=new T.Group()
-    for(const [u,v] of [[-1,-1],[1,-1],[-1,1],[1,1]]){const m=new T.Mesh(lampGeo,lampMat);m.position.set(u*(wide/2-.14),.78,v*(long/2-.02));g.add(m)}
+    const g=new T.Group();g.userData.amber=true // B2267: its light is drawn by lamps.js
+    for(const s of [-1,1])for(const [x,y,z] of winkers(rec.type)){const m=new T.Mesh(lampGeo,lampMat);m.position.set(s*x,y,z);g.add(m)}
     a.add(g);a.userData.lamps=g
   }
   // B1783: dented where it was hit until it is back in the traffic.
