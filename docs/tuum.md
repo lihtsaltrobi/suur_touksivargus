@@ -9,7 +9,7 @@ One core in Rust, the same source for every platform. In the browser it is WebAs
 
 - **The core knows no graphics library.** It takes plain arrays (meshes, materials, where each thing is) and gives back a short list of WebGPU orders.
   A thin host carries them out: JavaScript in the browser, the drawing thread with Dawn on the Xbox, later wgpu or Dawn in the apps.
-- **The game's scripts stay as they are.** They go on making three.js objects; the core takes over what three.js does with them in every picture, one part
+- **The game's scripts stay as they are.** They go on making objects of the kind three.js has (since 30.12.2026 our own, `public/kit/`); the core takes over what three.js does with them in every picture, one part
   after another, so the game is playable all the way and nothing changes its look by itself.
 - **No work for each thing in each picture in a script.** Where things are lies in the core's memory; the core goes through it with several processors, and
   later the graphics card itself decides what is in the picture.

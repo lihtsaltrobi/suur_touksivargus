@@ -1,6 +1,6 @@
 // B1982: three's Object3D wrote seven of its properties with Object.defineProperty: 2.5 µs for each object made, 1 µs with plain
-// ones, and a tile makes over a thousand. The vendored three.core.min.js has them plain. After an upgrade of three do the same
-// again: in Object3D's constructor id, position, rotation, quaternion and scale as this.name=value. And what a thing that is never drawn or
+// ones, and a tile makes over a thousand. Our own Object3D (public/kit/scene.js) has them plain, and so has the vendored three.core.min.js:
+// in Object3D's constructor id, position, rotation, quaternion and scale as this.name=value. And what a thing that is never drawn or
 // looked at never needs (uuid, up, modelViewMatrix, normalMatrix, animations) is made when it is first asked for: an accessor of the class
 // over this._name, undefined at first. Its rotation and quaternion tell each other by the class (EulerOf, QuaternionOf: twin), not by two
 // functions of their own. A tile's thousand objects outlive its build, and a collection of the young lasts as long as there is to carry over.
