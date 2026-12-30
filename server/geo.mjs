@@ -26,6 +26,7 @@ import {underRails,roadDefaults} from './road-defaults.mjs'
 import {platformTiles} from './platforms.mjs'
 import {smoothTiles} from './road-smooth.mjs'
 import {railBeds,unpack as unpackRails} from './rail-smooth.mjs'
+import {highwayTiles,evenDecks,evenTops,unpack as unpackHighways} from './highway-profile.mjs' // B2263
 import {bridgeLevels} from './bridge-levels.mjs'
 import {farStreets,latest} from './far-streets.mjs'
 import {newRuns,offTracks} from './driven-lines.mjs' // B2139
@@ -201,7 +202,7 @@ export const bridgeDecks=JSON.parse(readFileSync(new URL('./bridge-decks.json',i
 const bridgeBanks=JSON.parse(readFileSync(new URL('./bridge-banks.json',import.meta.url))).fixes
 // B2074: and the ground that is cut for the luxury homes (dev/house-ground.mjs).
 const houseGround=JSON.parse(readFileSync(new URL('./house-ground.json',import.meta.url))).fixes
-const grades=gradeTiles([...JSON.parse(readFileSync(new URL('./grades.json',import.meta.url))).fixes,...bridgeDecks.map(kaarsildFix),...bridgeBanks,...houseGround])
+const grades=gradeTiles([...evenDecks(JSON.parse(readFileSync(new URL('./grades.json',import.meta.url))).fixes),...evenDecks(bridgeDecks,50,true).map(kaarsildFix),...bridgeBanks,...houseGround])
 const tracks=new Map(),rails=JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',import.meta.url))))
 // A tagged way is {line,bridge,tunnel,layer,under}. Rail tunnels stay out of the game, as before B1415.
 for(const way of rails)if(way.tunnel!=='yes')bucket(tracks,(way.line||way).map(project))
@@ -226,7 +227,7 @@ const deckWays=async(i,j)=>{
   return ways.map((w,k)=>w.width>=4&&laid[k].width>w.width?{...w,drawn:laid[k].width}:w)
 }
 // B2097: as high as the surface model has them, and the streets by them as low as the laser ground (tools/pack-viaducts.mjs).
-const bridgesAt=roadDefaults({...viaducts,ways:deckWays,rails:tracksAt,grid:(i,j)=>data('terrain',i,j).catch(()=>null),measured:measuredLines,water:pondsAt})
+const bridgesAt=roadDefaults({...viaducts,tops:evenTops(viaducts.tops),ways:deckWays,rails:tracksAt,grid:(i,j)=>data('terrain',i,j).catch(()=>null),measured:measuredLines,water:pondsAt})
 // The grade lines of a tile before the smoothed road profiles (tools/smooth-roads.mjs fits those around them).
 export const gradedAt=async(i,j)=>[...grades.get(i+','+j)||[],...await defaultsAt(i,j),...await bridgesAt(i,j),...patkuliGrades(i,j),...vabaduseGrades(i,j),...viruGrades(i,j)]
 // B1813: the railway platforms and the even ground and tracks beside them (server/platforms.mjs).
@@ -237,8 +238,12 @@ const platformsAt=platformTiles({grid:(i,j)=>data('terrain',i,j).catch(()=>null)
 const smoothed=smoothTiles(JSON.parse(gunzipSync(readFileSync(new URL('./road-smooth.json.gz',import.meta.url)))))
 // B2261: the smooth profile of every railway track, worked out once (tools/smooth-rails.mjs).
 const railBed=railBeds(unpackRails(JSON.parse(gunzipSync(readFileSync(new URL('./rail-smooth.json.gz',import.meta.url))))))
+export const bedsAt=(i,j)=>railBed.get(i+','+j)||[]
+// B2263: and of every main and secondary highway (tools/smooth-highways.mjs).
+const highwayFile=new URL('./highways.json.gz',import.meta.url)
+const highway=highwayTiles(existsSync(highwayFile)?unpackHighways(JSON.parse(gunzipSync(readFileSync(highwayFile)))):[])
 // All the measured lines of a tile, as it goes out.
-const linesAt=async(i,j)=>[...railBed.get(i+','+j)||[],...await gradedAt(i,j),...smoothed.get(i+','+j)||[],...(await platformsAt(i,j)).yards]
+const linesAt=async(i,j)=>[...railBed.get(i+','+j)||[],...await gradedAt(i,j),...smoothed.get(i+','+j)||[],...highway.get(i+','+j)||[],...(await platformsAt(i,j)).yards]
 // B1890: the heights of the bridges one tile alone gets wrong (server/bridge-levels.mjs).
 // B1906: with the paths as wide as the page draws them (cycle()): a ramp made for 2 m lay half as wide as its cycle path.
 const drawnWays=async(i,j)=>{const ways=await archiveWays(i,j);cycle(ways.filter(w=>w.width<=3));return ways}

@@ -60,6 +60,7 @@ for(const l of [...railDefaults.flatMap(c=>c.under.map(p=>({at:p,line:c.bridge})
   if(old)old.lines.push(l.line);else places.push({x,z,name:l.at[2]||'',lines:[l.line],over:'railway bridge'})
 }
 const cache=new Map(),tile=(i,j)=>{const k=i+','+j;if(!cache.has(k)){if(cache.size>60)cache.delete(cache.keys().next().value);cache.set(k,pageTile(i,j).catch(()=>null))}return cache.get(k)}
+let cliffs=0
 const out=[]
 async function one(o){
   const real=await laser(o.x,o.z);if(!real)return
@@ -95,6 +96,10 @@ async function one(o){
         if(Math.round(x/300)!==i||Math.round(z/300)!==j)continue
         const near=Math.min(...lines.map(l=>nearest(l,x,z)?.d??Infinity));if(near>reach||near<12||deck(t,x,z,w)!=null)continue
         const v=(road(t,x,z)??terrain(t,x,z))+datum-real(x,z);if(!(v===v))continue
+        // B2263: where the laser ground falls away along the street as no street can (over a fifth in 12 m), it is the foot of a bank older than
+        // the street, or the map draws the street beside its own bank: that says nothing about its height.
+        const [ux,uz]=[(b[0]-a[0])/(Math.hypot(b[0]-a[0],b[1]-a[1])||1),(b[1]-a[1])/(Math.hypot(b[0]-a[0],b[1]-a[1])||1)]
+        if([-18,-12,-6,0,6].some(m=>Math.abs(real(x+ux*(m+12),z+uz*(m+12))-real(x+ux*m,z+uz*m))>2.4)){cliffs++;continue}
         rises.push(v);if(v>climb){climb=v;where=[Math.round(x),Math.round(z)]}
       }
     }

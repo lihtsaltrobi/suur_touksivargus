@@ -135,12 +135,14 @@ const smooth=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 // so the next carriageway began a few metres off with grass between.
 export function push(path,other,gap,entry,stop=Infinity,share=.5){
   const total=lengthOf(path),out=[path[0]],near=cut(other,200)
-  let s=0,last=0
+  let s=0,last=0,side=0
   for(let d=2;d<Math.min(total,stop);d+=2){
     const {p,dir}=pointAt(path,d),n=nearest(near,p),need=Math.max(0,gap-n.g)
     if(!need&&d>entry){last=d;break}
     let nx=-dir[1],nz=dir[0]
-    if(nx*(n.p[0]-p[0])+nz*(n.p[1]-p[1])>0){nx=-nx;nz=-nz}
+    // B2263: where the two lie on one another neither side is away from it: it keeps the one it had, or the line went to and fro.
+    const by=nx*(n.p[0]-p[0])+nz*(n.p[1]-p[1]);if(!side||Math.abs(by)>.3)side=by>0?-1:1
+    nx*=side;nz*=side
     const f=need*share*smooth(d/entry)*Math.max(0,Math.min(1,(stop-d)/8))
     out.push([p[0]+nx*f,p[1]+nz*f]);last=d
   }
@@ -303,6 +305,8 @@ export function pushApart(ways){
       stops.push(stop)
     }
     if(stops.some(s=>s<entry+4)||[a,b].some(x=>lengthOf(x.path)<entry+4))continue
+    // B2263: the same street mapped twice is no fork.
+    if([a,b].some((x,i)=>{const y=i?a:b;let most=0;for(let d=entry;d<Math.min(lengthOf(x.path),80);d+=8)most=Math.max(most,nearest(y.path,pointAt(x.path,d).p).g);return most<.3}))continue
     const share=movable.length===2?.5:1
     // mapped: B1777: where the map has it, for the measured deck it rides (grades.js carrier()).
     const moved=movable.map((x,i)=>push(x.path,(x===a?b:a).path,S,entry,stops[i],share))

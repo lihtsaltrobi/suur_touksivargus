@@ -2,10 +2,13 @@
 // every tile within --km of the centre and packed into server/road-smooth.json.gz, which server/geo.mjs only
 // looks up. Fetches the elevation grids (WCS) on the way; --cache keeps them between runs.
 // node tools/smooth-roads.mjs [--km 50] [--cache /tmp/elevation.sqlite] [--jobs 16] [--tiles i,j;i,j…]
+// --tiles none: works out nothing anew.
 // B2097: --tiles: only these, the rest of the file stays as it is (after a change to a few bridges).
 import {readFileSync,writeFileSync,openSync,readSync} from 'node:fs'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {data,archiveWays,gradedAt,tileOrigin,useElevationCache} from '../server/geo.mjs'
+import {highwayTiles,unpack} from '../server/highway-profile.mjs'
+import {prepare,nearest} from '../public/grades.js'
 import {roadSmooth,packTiles,smoothTiles} from '../server/road-smooth.mjs'
 
 const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return i<0?d:argv[i+1]}
@@ -35,7 +38,14 @@ await Promise.all(Array.from({length:jobs},async()=>{
     if(++done%500===0)console.log(done+'/'+todo.length,tiles.size+' with lines',Math.round((Date.now()-t0)/1000)+' s')
   }
 }))
+// B2263: the main and secondary highways have their own (tools/smooth-highways.mjs, to be run first): a profile along one of them goes.
+const highway=highwayTiles(unpack(JSON.parse(gunzipSync(readFileSync(new URL('highways.json.gz',server))))));let gone=0
+for(const [key,lines] of tiles){
+  const net=prepare(highway.get(key)||[],0).filter(g=>!g.over);if(!net.length)continue
+  const kept=lines.filter(g=>!g.line.every(([x,z])=>net.some(h=>nearest(h.line,x,z)?.d<3)));gone+=lines.length-kept.length
+  if(kept.length)tiles.set(key,kept);else tiles.delete(key)
+}
 const packed=packTiles([...tiles].sort(([a],[b])=>a<b?-1:1))
 writeFileSync(new URL('road-smooth.json.gz',server),gzipSync(JSON.stringify(packed),{level:9}))
-console.log(todo.length+' tiles, '+tiles.size+' with smoothed roads, '+Math.round((Date.now()-t0)/1000)+' s')
+console.log(todo.length+' tiles, '+tiles.size+' with smoothed roads, '+gone+' lines along highways left out, '+Math.round((Date.now()-t0)/1000)+' s')
 process.exit(0)

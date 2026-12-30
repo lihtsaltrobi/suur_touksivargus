@@ -86,7 +86,7 @@ test('the old houses of the 3D data make room, near by and far off',()=>{
 })
 test('the hooks: heights, feet, wheels, walkers, the stone ground and old tiles',()=>{
   assert.match(read('public/city.js'),/onViru\(X,Z,h,!!t\.grid\)/);assert.match(read('public/city.js'),/if\(viruPlace\(house\)\)continue/);assert.match(read('public/city.js'),/\.\.\.plansOn\(t\)/)
-  assert.match(read('public/foot-plant.js'),/viruStep\(u,v,g\)/);assert.match(read('public/rides.js'),/viruStep\(/);assert.match(read('public/road-art.js'),/onViruSteps\(X,Z\)/);assert.match(read('public/tile-prep-rules.js'),/tile:6/)
+  assert.match(read('public/foot-plant.js'),/viruStep\(u,v,g\)/);assert.match(read('public/rides.js'),/viruStep\(/);assert.match(read('public/road-art.js'),/onViruSteps\(X,Z\)/);assert.match(read('public/tile-prep-rules.js'),/tile:7/)
 })
 test('no walker\'s path of the map leads through the flowers or the walls beside the steps',()=>{
   const row={line:[[913.4,213.8],[978.1,207.5],[978.1,210.9],[949.2,213.4],[948,213.4],[947.5,213.5],[924.2,215.9],[914,217.2],[913.4,213.8]],width:2}

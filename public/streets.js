@@ -3,7 +3,7 @@ import {clamp,smoothstep,shade} from './plain-math.js'
 import {bankSections,bankMesh,BANK} from './snow-bank-rules.js'
 import {junctionSteps,around} from './junctions.js'
 import {fillet,gaps as cornersOf} from './corner-rules.js'
-import {surface,byRoad,shape,graded,carrier,abutment,common,decks,nearest,walks,deckAlong,yards,beds} from './grades.js'
+import {surface,byRoad,byHighway,overHighway,shape,graded,carrier,abutment,common,decks,nearest,walks,deckAlong,yards,beds} from './grades.js'
 import {deckHeight} from './platform-rules.js'
 import {look,pattern} from './road-surface.js'
 import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bicycle,red,grey,white} from './cycle-ways-rules.js'
@@ -156,6 +156,7 @@ function span(way,tile,x,z,reach=way.width/2+.8){
     if(d<best||d===best&&s<0){best=d;s=cum[i-1]+(cum[i]-cum[i-1])*f}
   }
   if(s<0)return null
+  if(way.width>=5&&tile.grid&&tile.grades?.length){const h=overHighway(tile.grades,x,z);if(h!==undefined)return h} // B2263
   const lift=overWater(tile,way),h=levelAt(tile,way,s/cum.at(-1))+(lift.lift?liftAt(lift,s):0)
   // B1939: nor does it run into the ground: where the ground between its ends stands higher (the server's arch over it has the middle, bridge-levels.mjs) it lies on it, as a street does.
   // A tile knows the ground only inside itself.
@@ -185,7 +186,8 @@ const measured=(tile,way,x,z)=>{
 export const deckAt=(tile,g,x,z)=>common(tile.grades,g,x,z,under(tile,x,z),Infinity)
 // B1927: what a deck eases into at its ends: the elevation model, but a street's or a path's own ramp (server/street-ramps.mjs,
 // foot-ramps.mjs) the ground as it is drawn there, over its whole width.
-const under=(tile,x,z)=>g=>g.ramp||g.foot?laidAt(tile,x,z):model(tile,x,z)
+// B2263: and where a highway's own profile comes up to it that.
+const under=(tile,x,z)=>g=>g.ramp||g.foot||byHighway(tile.grades,x,z)?laidAt(tile,x,z):model(tile,x,z)
 // An OSM bridge's own level deck, unless it rides a measured deck: overhead() has that one, within its corridor.
 // B958: a bridge heading along a deck's end (abutment(), a pavement bridge beside a viaduct) stands on that deck, as
 // its strip is drawn (deck() with the way), not on the line between its own ends down in the cut.

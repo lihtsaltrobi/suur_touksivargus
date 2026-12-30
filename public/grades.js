@@ -20,6 +20,7 @@ const most=g=>g.half+(g.broad?.[2]||0),halfAt=(g,s)=>g.broad?g.half+g.broad[2]*s
 
 // Game heights and the length along each line, once per tile.
 export function prepare(grades,datum){
+  if(grades?.some(g=>g.net!=null))grades=[...grades].sort((a,b)=>(b.net??1e9)-(a.net??1e9)) // B2263: the bigger highway comes last, over the others
   return (grades||[]).map(g=>{
     if(g.kind==='patch')return {...g,h:g.h.map(h=>h-datum)}
     let s=0
@@ -115,13 +116,14 @@ const banked=(grades,x,z,d)=>{
 // over higher ground both the ground and the road on it were eased, the road twice, and grass lay on it.
 // Whether surface() of a road has anything to say there: a road's profile whose box comes near.
 export function byRoad(grades,x,z){
-  for(let i=0;i<grades.length;i++){const g=grades[i];if(g.kind==='road'&&!g.walk&&!far(g,x,z,most(g)+edge(g)))return true}
+  for(let i=0;i<grades.length;i++){const g=grades[i];if(g.kind==='road'&&!g.walk&&!g.over&&!far(g,x,z,most(g)+edge(g)))return true}
   return false
 }
 export function surface(grades,kind,x,z,base,drawn){
   const ground=drawn??base
-  let y=null,sum=0,weight=0
+  let y=null,sum=0,weight=0,net=false
   for(const g of grades){
+    if(g.net!=null){if(kind==='road'&&!g.over&&!far(g,x,z,g.half+edge(g)))net=true;continue}
     if(g.kind!==kind||g.walk||far(g,x,z,kind==='rail'?g.half:most(g)+edge(g)))continue
     if(kind==='rail'){const p=level(g,x,z,base,g.half);if(p&&(y===null||p.h>y))y=p.h;continue}
     // B1505: a smoothed road profile (server/road-smooth.mjs) eases into the ground as the game has it, ramps included.
@@ -133,9 +135,64 @@ export function surface(grades,kind,x,z,base,drawn){
     const v=g.smooth?Math.min(1,Math.max(0,(p.d-g.half)/edge(g))):0,t=v>0&&v<1?Math.max(v,banked(grades,x,z,p.d)*Math.min(1,v*8)):v
     sum+=w*(p.h+Math.max(0,ground-p.h)*t);weight+=w
   }
-  if(kind==='rail'||!weight)return y
-  const h=ground+(sum/weight-ground)*Math.min(1,weight)
+  if(kind==='rail'||!weight&&!net)return y
+  let h=weight?ground+(sum/weight-ground)*Math.min(1,weight):ground
+  if(net){h=highways(grades,x,z,h,0);if(!weight&&!reached)return null}
   return drawn===undefined?h:Math.max(h,ground)
+}
+
+// B2263: the highways' own profiles (net: their rank; server/highway-profile.mjs) laid over a height y: the road's as it is without
+// them, or the ground's, which lies `sunk` under the road. Within the carriageway and its verge it is the profile itself, up or down;
+// across the shoulder it eases into what there is, a bank falling 1:1 and a cutting's wall rising 1:1 past it, but up to the bank of
+// a bridge (`bank`) within the shoulder. The lines come the biggest road last, so a lesser one meets it at its height. Road and
+// ground go by the same rule, so that no edge of the road hangs over the grass or lies under it. On one road's own asphalt the verge
+// of another beside it (the other carriageway, a metre higher) says nothing.
+const VERGE=2,own=(g,d)=>Math.min(1,Math.max(0,(g.half-VERGE+1.5-d)/1.5))
+// A bridge without a measured deck (over) has the profile too: the street on it lies there (streets.js span()), and the ground under it
+// stays `clear` lower, but nothing is raised to it.
+const clear=.4,skirt=3.4
+// The height there, null past its ends, undefined where there is no such bridge.
+export const overHighway=(grades,x,z)=>{let best=null;for(const g of grades||[])if(g.over&&g.net!=null&&!far(g,x,z,g.half+1)){const p=nearest(g.line,x,z);if(p&&p.d<=g.half+1&&(!best||p.d<best.d))best={...p,out:(p.s<.01||p.s>g.length-.01)&&p.d>.3}}return best?best.out?null:best.h:undefined}
+let reached=false,asphalt=0 // whether the last point asked for was on one, and how far on its carriageway (0-1)
+export const byHighway=(grades,x,z)=>{for(const g of grades||[])if(g.net!=null&&!g.over&&!far(g,x,z,g.half)&&nearest(g.line,x,z)?.d<g.half)return true;return false}
+function highways(grades,x,z,y,sunk,bank=-Infinity){
+  let cover=0,first=0,second=0,at=null;reached=false
+  const close=[]
+  for(const g of grades)if(g.net!=null&&!g.over){
+    const wide=g.half+edge(g);if(far(g,x,z,wide+fall))continue
+    const p=nearest(g.line,x,z);if(!p||p.d>wide+fall)continue
+    const mine=own(g,p.d);close.push([g,p,mine])
+    if(mine>first){second=first;first=mine;at=g}else if(mine>second)second=mine
+  }
+  asphalt=first
+  for(const [g,p,mine] of close){
+    const wide=g.half+edge(g)
+    // An end: at a bridge the ground stops with the road (cap), a free one eases out along it (blend).
+    let along=1
+    for(const k of [0,1]){
+      const s=k?g.length-p.s:p.s
+      if(g.blend?.[k]>0)along=Math.min(along,s/g.blend[k])
+      if(g.cap?.[k]&&s<.01){
+        const e=g.line[k?g.line.length-1:0],q=g.line[k?g.line.length-2:1],l=Math.hypot(e[0]-q[0],e[1]-q[1])||1
+        along=Math.min(along,1-((x-e[0])*(e[0]-q[0])+(z-e[1])*(e[1]-q[1]))/l/2)
+      }
+    }
+    if(along<=0)continue
+    along=soft(along)
+    const h=p.h-sunk,out=Math.max(0,p.d-g.half),past=Math.max(0,p.d-wide),w=Math.min(1,Math.max(0,(wide-p.d)/edge(g)))
+    let up=past*slope+(out-past)*cover
+    if(bank>h&&out)up=Math.max(up,(bank-h)*Math.min(1,out/edge(g)))
+    const c=Math.max(h-out*slope,Math.min(h+up,y))
+    along*=1-(g===at?second:first)*(1-mine)
+    y+=(c+(h-c)*w-y)*along
+    if(w>0){reached=true;cover=Math.max(cover,w*along)}
+  }
+  if(!sunk)return y
+  // No grass over an edge: within a cell of the ground's mesh of a road's asphalt it does not stand over that road, be it the other
+  // carriageway's verge.
+  for(const [g,p] of close)if(p.d<g.half-VERGE+skirt&&y>p.h-sunk&&!(g.cap&&(p.s<.01||p.s>g.length-.01)))y+=(p.h-sunk-y)*soft(Math.min(1,g.blend[0]>0?p.s/g.blend[0]:1,g.blend[1]>0?(g.length-p.s)/g.blend[1]:1))
+  for(const g of grades)if(g.over&&g.net!=null&&!far(g,x,z,g.half+edge(g))){const p=nearest(g.line,x,z);if(p&&p.d<g.half+edge(g)&&p.s>.01&&p.s<g.length-.01)y=Math.min(y,p.h-clear*Math.min(1,p.s/3,(g.length-p.s)/3)-.03+Math.max(0,p.d-g.half))}
+  return y
 }
 
 // The ground: raised under rail beds and ground lines with sloped sides, then cut down along roads. A road
@@ -157,8 +214,10 @@ export function shape(grades,x,z,base){
   }
   y=yards(grades,x,z,y)
   const raised=y
+  let net=false
   for(const g of grades)if(g.kind==='road'){
     if(far(g,x,z,most(g)+edge(g)+fall))continue
+    if(g.net!=null){net=true;continue}
     const p=level(g,x,z,g.smooth?raised:base,most(g)+edge(g)+fall),half=p?halfAt(g,p.s):0
     if(!p||p.d>half+edge(g)+fall)continue
     // B958: across a smoothed profile's verge a ground line comes in too, eased from the profile's edge: the ramp of
@@ -168,6 +227,7 @@ export function shape(grades,x,z,base){
     const low=bank>cut?cut+(bank-cut)*t:cut
     y=Math.min(y,g.smooth&&rails&&raised>low?low+(raised-low)*rails:low)
   }
+  if(net){y=highways(grades,x,z,y,sink,bank);if(rails&&raised>y)y+=(raised-y)*rails*soft((1.8-raised+y)/.4);else if(rails)y-=(y-raised)*rails*(1-asphalt)} // up to the rails it crosses, not to those over it, nor over a track beside it
   // B1777: and along a deck a car wide where the model or an embankment beside it stands over it: the grass lay on the
   // branch of a fork that comes down to the ground. A deck in the air is far over the ground and cuts nothing.
   // B1939: a default deck too: the ground at its end, or between its ends, stood over it. Not a street's ramp: it eases into

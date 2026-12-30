@@ -105,7 +105,7 @@ export function* fielding({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>
   const C=12,FIRST=1,LAST=2,FLARE=4,WALK=1,FLAT=2,put=new Cells()
   const cover=(x0,z0,x1,z1,v)=>{for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++)put.put(i*65536+j,v)}
   const records=new Map(),whose=[],kinds=[],ofs=new Pile(),ats=new Pile(),is=new Pile(),marked=new Pile(),bent=new Pile();let parts=0
-  for(const w of ways)if(w?.width>3&&w.line?.length>1&&!w.passage&&!w.tunnel){if(late())yield;record(w)}
+  for(const w of ways)if(w?.width>3&&w.line?.length>1&&!w.tunnel){if(late())yield;record(w)} // B2263: a passage too, without a pavement: at its mouth one drove over a kerb
   if(late())yield
   function piece(r,k,ax,az,dx,dz,len,s,sign,count,prev,mark){
     const i=ats.room(8),j=is.room(6),a=ats.list,b=is.list
@@ -115,7 +115,7 @@ export function* fielding({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>
     return marked.size-1
   }
   function record(w){
-    const flat=!!w.bridge||level(w),walk=!flat&&w.width>=6&&look(w).paved,W=walk||flat?width(w):0
+    const flat=!!w.bridge||level(w),walk=!flat&&!w.passage&&w.width>=6&&look(w).paved,W=walk||flat?width(w):0
     const r=whose.length,half=w.width/2,begin=marked.size
     whose.push(w);kinds.push((walk?WALK:0)|(flat?FLAT:0));ofs.push(half);ofs.push(W);ofs.push(Math.max(W+KERB.bridge+.5,2,KERB.ease[1]));records.set(w,r)
     let s=0
@@ -235,8 +235,9 @@ export function* fielding({ways=[],edges=()=>31,width=w=>walkWidth(w),level=()=>
     else if(e>=NE[q])return
     NE[q]=e;NE[q+1]=at[0];NE[q+2]=at[1];NI[q+1]=n;NI[q+2]=0
   }
-  // On the carriageway itself: its strips run a few centimetres past each end of a piece (streets.js add()).
-  const on=n=>{const f=at[0],lat=at[1];return Math.abs(lat)<(marks[n]&FLARE?halfAt(n,f,lat):OF[3*IS[6*n]])-KERB.inside&&f>-.035&&f<AT[8*n+4]+.035}
+  // On the carriageway itself: its strips run a few centimetres past each end of a piece (streets.js add()). B2263: and at a way's end over the
+  // wedge between it and the next, where three of them meet: a wheel there met a kerb in the middle of the road.
+  const on=n=>{const f=at[0],lat=at[1];return Math.abs(lat)<(marks[n]&FLARE?halfAt(n,f,lat):OF[3*IS[6*n]])-KERB.inside&&f>(marks[n]&FIRST?-.6:-.035)&&f<AT[8*n+4]+(marks[n]&LAST?.6:.035)}
   // B1735: rise() runs for every walker, car and wheel every frame and went through all of its cell's items, about 18
   // downtown. A small cell of FINE metres keeps, the first time it is asked, only those that can reach a point of it,
   // in the same order, so the answer is the same to the bit: a distance to an item changes by at most the way moved, so

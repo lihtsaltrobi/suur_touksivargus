@@ -6,13 +6,13 @@ import {streetEdges,edges} from '../public/road-joins.js'
 import {field} from '../public/kerb-rules.js'
 
 const street=(line,width,more={})=>({line,width,...more})
-test('the narrower street widens to the next one, smoothly, within 10-20 m',()=>{
+test('the narrower street widens to the next one, smoothly, 10 m along for each metre aside',()=>{
   const a=street([[0,100],[0,0]],7),b=street([[0,0],[0,-100]],12)
   flares([a,b])
   assert.equal(b.flare,undefined);assert.equal(a.flare.length,1)
   assert.equal(widthAt(a,100),12);assert.equal(widthAt(a,50),7)
-  const [start,end]=flareEnds(a);assert.equal(start,0);assert.ok(end>=FLARE.min&&end<=FLARE.max)
-  for(let s=60;s<100;s++){const d=widthAt(a,s+1)-widthAt(a,s);assert.ok(d>=0&&d<1,s+': '+d)}
+  const [start,end]=flareEnds(a);assert.equal(start,0);assert.equal(end,25)
+  for(let s=60;s<100;s++){const d=widthAt(a,s+1)-widthAt(a,s);assert.ok(d>=0&&d<.31,s+': '+d)}
   assert.ok(flared(a,95,99)&&!flared(a,10,50))
 })
 test('a short street widens over half its length at most; a small difference, a bridge and a gravel road stay',()=>{

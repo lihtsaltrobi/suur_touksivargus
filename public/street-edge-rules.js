@@ -1,6 +1,6 @@
 // B1746: where the carriageways' edges run, all together, so that kerbs, islands and pavements are whole.
 //
-// flares(): a street that is wider in its next way widens to it over 10-20 m, not in one step. The narrower way carries
+// flares(): a street that is wider in its next way widens to it over 10-40 m, not in one step. The narrower way carries
 // the change (way.flare); flareAt(way,s,side) is the asphalt it adds beside its own width, and widthAt(way,s) its width.
 // Whatever stands at a street's edge reads it from here: the asphalt, kerb and pavement (streets.js), the kerb's lift
 // (kerb-rules.js), the posts, the parked cars. The lanes keep their way's width: the new one starts where it is whole.
@@ -12,7 +12,8 @@
 // Pure, for the tile worker (tile-prep-rules.js) and the tests.
 import {look} from './road-surface.js'
 
-export const FLARE={least:.4,slope:5,min:10,max:20}
+// B2263: 10 m along for a metre aside, as the road design norm has it at least; at 5 m a highway grew in a corner.
+export const FLARE={least:.4,slope:10,min:10,max:40}
 // ease: metres over which the kerb rises behind an island's point; cut: the square metres of asphalt that round a plain corner;
 // under: how far the kerb runs on under the asphalt beside it.
 export const ISLAND={round:.9,wide:2.5,kerb:.5,small:3,ring:140,end:14,ease:1.2,cut:.5,under:.12}
@@ -232,7 +233,8 @@ function layer(cars,forks,[cx,cz],bits,half,deck,out){
     for(let h=0;h<todo.length;h++)for(const q of [todo[h]+1,todo[h]-1,todo[h]+n,todo[h]-n])if(q>=0&&q<n*n&&!top[q]&&bare(q)){top[q]=1;todo.push(q)}
     // Between yards' lanes, and by a road that is not paved, the ground stays as it is.
     let street=false,rough=false
-    for(const q of todo){const w=cars[table[own[q]][0]];if(w.width>=5)street=true;if(!look(w).paved)rough=true}
+    for(const q of todo)if(own[q]>=0){ // B2263: the middle of a small island that is none can lie past every way's reach
+      const w=cars[table[own[q]][0]];if(w.width>=5)street=true;if(!look(w).paved)rough=true}
     if(rough||!street){for(const q of todo)top[q]=3;continue}
     if(todo.length*STEP*STEP<ISLAND.cut)for(const q of todo)top[q]=2
     // And its rim, up to the kerb.
