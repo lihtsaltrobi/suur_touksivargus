@@ -39,6 +39,7 @@ export function layout(s){
     if(!s.wreck)main.push({id:'gas',label:'Gaas',big:true,key:'KeyW'},{id:'brake',label:'Pidur',key:'KeyS'},{id:'handbrake',label:'Käsi\u00adpidur',small:true,key:'Space'},...(s.armed&&!s.fists?[{id:'fire',label:'Tulista',small:true,hold:'fire'}]:[]))
   }
   else if(s.mode==='seat'){if(s.armed&&!s.fists)main.push(fire('Tulista'))}
+  else if(s.mode==='foot'&&s.fence)main.push(fire('Löö'),{id:'guard',label:'Tõrju',key:'KeyZ'},jump) // B2034: sword and shield
   else if(s.mode==='foot'){
     if(s.armed)main.push(fire(s.fists?'Löö':'Tulista'),...(s.fists&&!s.fight?[]:[{id:'aim',label:s.fists?'Jalahoop':'Siht',hold:'aim'}]))
     main.push(jump)
@@ -55,12 +56,12 @@ export function layout(s){
   if(city&&s.mode==='sub')chips.push({id:'bino',label:s.deep?'Aken':'Periskoop',key:'KeyB'})
   if(city&&!s.passenger&&!s.fists&&s.mode!=='drone'&&s.empty)chips.push({id:'ammo',label:'Padrunid',key:'KeyR',title:'Osta padruneid'})
   // B1650: with bare hands in a car or a seat there is nothing to pick; ☰ → Tegevused draws the gun.
-  if(city&&!s.wreck&&(s.mode==='foot'||['drive','seat','ski'].includes(s.mode)&&!s.fists)&&s.weapon)chips.push({id:'weapon',label:s.weapon,step:true,title:'Järgmine relv'})
-  if(city&&s.mode==='foot'&&s.grenades)chips.push({id:'grenade',label:'Granaat '+s.grenades,key:'KeyQ'})
+  if(city&&!s.wreck&&!s.fence&&(s.mode==='foot'||['drive','seat','ski'].includes(s.mode)&&!s.fists)&&s.weapon)chips.push({id:'weapon',label:s.weapon,step:true,title:'Järgmine relv'})
+  if(city&&s.mode==='foot'&&!s.fence&&s.grenades)chips.push({id:'grenade',label:'Granaat '+s.grenades,key:'KeyQ'})
   if(s.snack&&!s.passenger&&s.mode!=='ski'&&!keys.includes('F'))chips.push({id:'snack',label:'Amps',key:'KeyF'})
   // B1787: while it rains; held down it opens the choice (umbrella.js).
   if(city&&s.umbrella)chips.push({id:'umbrella',label:s.umbrella==='open'?'Sule vari':'Ava vari',key:'Slash',title:'Vihmavari, hoia all ja vali'})
-  if(city&&s.mode==='foot'&&s.drone)chips.push({id:'drone',label:'Droon',key:'Digit6'})
+  if(city&&s.mode==='foot'&&!s.fence&&s.drone)chips.push({id:'drone',label:'Droon',key:'Digit6'})
   // The yellow button already leaves the vehicle when its key is the exit key.
   const exit=s.exit&&!(s.prompt&&keyCode(s.prompt[0])===s.exit)?{key:s.exit,label:s.exit==='KeyE'?'Välju':'Lahku'}:null
   // A room's keys are its game: all of them are there.

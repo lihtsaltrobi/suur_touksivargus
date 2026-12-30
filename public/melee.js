@@ -28,7 +28,7 @@ let meter=0,broken=-1e9
 // B869: the Nokauthaak chance after this player's own parry: {on: the parried id, until}.
 let counter=null,refused=0
 const countering=()=>counter&&net.now()<=counter.until
-export const guarding=()=>!w.game&&!p.ride&&!p.seat&&!p.carry&&!ui.modal&&keys.has('KeyZ')&&net.now()>=broken&&!down()&&!G.rescue&&!copter.flying
+export const guarding=()=>!w.game&&!G.fence&&!p.ride&&!p.seat&&!p.carry&&!ui.modal&&keys.has('KeyZ')&&net.now()>=broken&&!down()&&!G.rescue&&!copter.flying
 export function attack(){
   if(copter.flying)return copter.drop()
   if(w.fists&&!w.game)blow(countering()?knock.kind:'punch')

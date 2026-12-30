@@ -58,6 +58,7 @@ export const caps={
   smuggle:{each:250,hour:1000},  // the gross sale
   taxi:{each:100,hour:1200},
   tunnel:{each:10,hour:1200},
+  turniir:{each:15,hour:60},     // B2034: a bout won at the tournament by the Viru Gate (turniir-rules.js, server only)
   varbola:{each:40,hour:150},
   varvitehas:{each:30,hour:600},
   vosu:{each:25,hour:100},

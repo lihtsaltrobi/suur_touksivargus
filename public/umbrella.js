@@ -32,7 +32,7 @@ function under(){
   if(G.elapsed-looked>.25||G.elapsed<looked){looked=G.elapsed;roofed=walled(G.solids||G.walls,p.x,p.y+1.7,p.z,inside)}
   return roofed
 }
-const busy=()=>copter.flying||G.bino||G.holding||G.rifle||down()
+const busy=()=>copter.flying||G.bino||G.holding||G.rifle||G.fence||down()
 onFrame(465,dt=>{
   // A blow given or taken, a shot, a gun in the hand: a fight, and the hand stays free a little longer after it.
   const hot=!!p.act||!!p.aim||p.weapon>0

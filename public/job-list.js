@@ -43,6 +43,7 @@ import {world as vosu,pay as band} from './vosu-rules.js'
 import {box as glider,payFor as flightPay,most as flightMost} from './glider-course-rules.js'
 import {title as story} from './story-rules.js'
 import {runs as drives,pays as marks} from './codriver-rules.js'
+import {world as tourneyAt,herald,prize as swordPay} from './turniir-rules.js'
 
 const span=(list,unit='')=>range(Math.min(...list),Math.max(...list))+unit
 export const office={x:0,z:0,label:'Industry62'}
@@ -92,6 +93,10 @@ game('jaakeegel','Jääkeegel','Lükka kivi pesa keskele.',()=>{
   const won=other=>curling({over:1,score:[1,0],teams:[['a'],other]},'a')
   return range(won([]),won(['b']))
 })
+
+// ---- B2034: the borrowed sword by the Viru Gate.
+register({id:'turniir',kind:'job',title:'Mõõgaturniir',line:'Võitle Viru väravate juures rüütli või teise mängijaga.',at:{...tourneyAt(herald.u,herald.v),label:'Viru väravad'},near:12,pay:()=>range(swordPay)+' võit',earns:['turniir'],
+  steps:['Mine Viru väravate juurde heeroldi jutule','Vali vastane ja võida ta mõõgaga']})
 
 // ---- B883: once an hour, for whoever brings wood to the bonfire or dances round it.
 register({id:'kevadtuli',kind:'job',title:fireName,line:'Too kevadtulele puid ja tantsi ringis.',at:{...fire,label:firePlace},near:30,pay:()=>range(firePay.wood+wood.small.points,fireMost)+' lõke',earns:['kevadtuli'],

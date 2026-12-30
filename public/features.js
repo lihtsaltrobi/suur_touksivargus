@@ -304,6 +304,7 @@ import './herds.js' // B1800
 import './riding.js' // B1800
 import './horse-thief.js' // B1800
 import './vargamae.js' // B1801: with vargamae-art.js
+import './turniir.js' // B2034: with turniir-art.js
 import './vabaohu.js' // B1802: with vabaohu-art.js
 import './island-work.js' // B2031: with island-art.js
 import './zurr.js' // B1781: the story of Ülo's blurry photo

@@ -125,7 +125,7 @@ onSetup(()=>{
     if(!tap||ui.still||locked())return
     // The touch controls have a fire button, so a tap to look around does not shoot.
     if(e.pointerType!=='mouse'&&touch.on)return
-    if(e.pointerType!=='mouse'||fallback)return ui.modal?undefined:attack()
+    if(e.pointerType!=='mouse'||fallback)return ui.modal?undefined:G.fence&&!w.game?G.fence.cut():attack()
     try{await canvas.requestPointerLock()}catch{lockFailed()}
   }
   updateHint()
@@ -138,6 +138,7 @@ onSetup(()=>{
 export function trigger(on){
   if(!on){G.fireHeld=false;return}
   if(ui.modal)return // B938: the touch fire button stays quiet while the phone or a menu is open
+  if(!w.game&&G.fence)return G.fence.cut() // B2034: a sword in the hand (turniir.js)
   if(!w.game&&G.grabThrow?.())return // B1159: fire while carrying a thing throws it (grab.js)
   if(copter.flying)return copter.drop()
   if(G.heli||G.boat)return
@@ -147,6 +148,7 @@ export function trigger(on){
 export function aim(on){
   if(on&&ui.modal)return
   if(copter.flying||G.heli||G.boat)return
+  if(!w.game&&G.fence)return G.fence.aim(on) // B2034: the shield
   if(w.fists&&!w.game){if(on)blow('kick')}
   else G.aimHeld=on
 }
@@ -182,13 +184,13 @@ export function touchState(){
   const mode=copter.flying?'drone':G.heli?'craft':G.boat?.dive?'sub':G.boat||G.wheel?'boat':skiing(p.ride)?'ski':p.ride?'drive':foot?'foot':'seat'
   // Only something to do here shows the yellow button; the street's general list is ☰ → Tegevused.
   const prompt=actionHint()
-  return {mode,deep:G.boat?.dive?.depth>5,room:w.game?p.room:'',court:city&&G.courtKeys||null,fists,aiming:G.aimHeld,
+  return {mode,fence:city&&foot&&!!G.fence,deep:G.boat?.dive?.depth>5,room:w.game?p.room:'',court:city&&G.courtKeys||null,fists:fists&&!G.fence,aiming:G.aimHeld,
     armed:!w.game?.manifest.peaceful&&!p.carry,
     weapon:fists?stats.owned.length?'Võta relv':'':city&&stats.owned.length?gun().name:'',
     wreck:!!p.ride&&p.wear===3,fight:fists&&fighting(),
     grenades:city&&!copter.flying?stats.grenades|0:0,drone:city&&!copter.flying&&!!stats.drone,
     empty:city&&!fists&&!G.rifle&&!roundsOf(stats,armed()),snack:!!stats.snack,passenger:!!G.passenger,
-    exit:(p.ride&&G.action?.key!=='U'&&!p.cab)||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^(J · |Linnajooks|Poeskäik)/.test(G.objective||'')?'KeyX':null,
+    exit:(p.ride&&G.action?.key!=='U'&&!p.cab)||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^(J · |Linnajooks|Poeskäik|Turniir)/.test(G.objective||'')?'KeyX':null,
     // B1490: ⏩ presses K, the fast-forward of a bus, tram, train or coach ride and of an ordered taxi.
     umbrella:city?G.umbrella||null:null, // B1787 (umbrella.js)
     voice:!!G.voiceNear, // B1518: someone to talk to (voicechat.js)
