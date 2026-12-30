@@ -10,7 +10,7 @@
 // a point every 18.75 m, lays it over `seed` metres higher than the laser ground (dtm-1) does: at its real height, from where it leaves
 // that ground to where it meets it again. Not where the game has a ramp of its own to a bridge that no model knows.
 // The models' answers are kept in .debug/dsm; --report compares and writes nothing.
-// Afterwards tools/smooth-roads.mjs (its profiles end on these lines) and tools/bridge-ground.mjs --check.
+// Afterwards tools/smooth-roads.mjs and tools/smooth-rails.mjs (their profiles end on these lines) and tools/bridge-ground.mjs --check.
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {archiveTiles,ruralTiles,archiveWays,tracksAt,railDefaults,measuredLines,data,useElevationCache,E,N,closeCaches} from '../server/geo.mjs'

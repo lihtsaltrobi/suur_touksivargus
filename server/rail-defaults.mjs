@@ -76,7 +76,7 @@ export function gridHeight(grid,tx,tz,x,z){
 // deck lies on it, as long as `room` is left under it.
 export async function deckLines(group,ground,roads=async()=>[]){
   let road=-Infinity
-  const cuts=[],at=[],ends=[]
+  const cuts=[],at=[],ends=[],banks=[]
   for(const c of group){
     const found=await roads(c)
     for(const [x,z] of c.under){
@@ -85,9 +85,13 @@ export async function deckLines(group,ground,roads=async()=>[]){
       if(own&&own.model-own.h>.3)at.push({...own,id:c.id})
     }
     for(const [x,z] of c.bridge)ends.push(await ground(x,z))
+    // B2097: the coarse model sags at the abutment itself; past it the bank has its full height.
+    const l=[];let s=0;c.line.forEach((p,k)=>{if(k)s+=len([c.line[k-1],p]);l.push([p[0],p[1],0,s])})
+    const past=[c.before-15,s-c.after+15].filter(d=>d>=0&&d<=s).map(d=>{const k=Math.max(1,l.findIndex(p=>p[3]>=d)),a=l[k-1],b=l[k],f=(d-a[3])/(b[3]-a[3]||1);return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]})
+    if(past.length===2)banks.push(Math.min(...await Promise.all(past.map(p=>ground(...p)))))
   }
   const need=road+(Math.min(...ends)>=road+bank?room:lift)
-  const deck=Math.max(need,...ends)
+  const deck=Math.max(need,...ends,...banks)
   // Each road once; its shoulder ends short of the nearest abutment, as under a road bridge.
   for(const o of at){
     if(cuts.some(q=>q.at&&Math.hypot(q.at[0]-o.at[0],q.at[1]-o.at[1])<2))continue
