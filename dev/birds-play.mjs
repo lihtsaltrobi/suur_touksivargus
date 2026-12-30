@@ -22,7 +22,8 @@ const film=async page=>{for(let i=0;i<6&&await page.evaluate(()=>window.__cut?.a
 const shot=(page,n)=>page.screenshot({path:o.out+'/'+o.mode+'-'+n+'.jpg',type:'jpeg',quality:86}),view=page=>page.evaluate(()=>test.nature.view('bird'))
 const money=page=>page.evaluate(()=>g.stats.money)
 const go=async(page,x,z)=>{await page.evaluate(async([x,z])=>{debug.teleport(x,z);await settle()},[x,z]);await film(page);await wait(2500)}
-const tap=async(page,i)=>{for(const on of [true,false]){await page.evaluate(([i,on])=>{window.__pad.buttons[i]={pressed:on,value:on?1:0}},[i,on]);await wait(140)}}
+// Held for some pictures, not for a time: a slow computer's page looks at the controller once a picture.
+const tap=async(page,i)=>{for(const on of [true,false])await page.evaluate(([i,on])=>new Promise(r=>{window.__pad.buttons[i]={pressed:on,value:on?1:0};let n=0;const f=()=>++n>3?r():requestAnimationFrame(f);f()}),[i,on]);await wait(120)}
 // The binoculars by the hand of this mode; on a controller they are in ☰ → Tegevused, whose list the tests hold.
 async function bino(page){
   if(touch){const b=page.locator('button',{hasText:'Kiikar'}).first();if(await b.count()){await b.tap();return}say('no Kiikar button');errors.push('Kiikar puudub')}
@@ -34,7 +35,7 @@ async function act(page){
   await page.keyboard.press('KeyE')
 }
 async function pick(page,re){await page.waitForFunction(()=>document.querySelector('#choose button'),null,{timeout:15000});await wait(900);const b=page.locator('#choose button',{hasText:re}).first();if(!await b.count())return false;
-  if(pad){const n=await page.evaluate(re=>[...document.querySelectorAll('#choose button')].findIndex(b=>new RegExp(re).test(b.textContent)),re.source);const at=await page.evaluate(()=>Math.max(0,[...document.querySelectorAll('#choose button')].indexOf(document.activeElement)));for(let i=at;i<n;i++)await tap(page,13);await tap(page,0)}
+  if(pad){const n=await page.evaluate(re=>[...document.querySelectorAll('#choose button')].filter(b=>b.offsetParent).findIndex(b=>new RegExp(re).test(b.textContent)),re.source);const at=await page.evaluate(()=>[...document.querySelectorAll('#choose button')].filter(b=>b.offsetParent).findIndex(b=>b.classList.contains('on')||b===document.activeElement));for(let i=at;i<n;i++)await tap(page,13);for(let i=at;i>n;i--)await tap(page,12);await tap(page,0)}
   else if(touch)await b.tap();else await b.click()
   await wait(1300);return true}
 async function look(page){
