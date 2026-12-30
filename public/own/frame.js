@@ -442,7 +442,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
       api.bundles=standing({scene,keep,store,info,drawn:draw,
         // The numbers a thing has of its material (with its place left 0), and those it has now sent to where it keeps them.
         numbers(s,to){to.fill(0);fillOwn(s.program,to,0,s.object,s.object.material,eye);return to},renew:s=>ownOf(s,s.program,s.object,s.object.material),
-        fresh(at){at.pipeline=at.things=at.index=null;at.head=false;at.corners.length=at.froms.length=0},
+        fresh(at){at.pipeline=at.things=at.index=null;at.head=false;const {corners,froms}=at;for(let i=0;i<corners.length;i++){corners[i]=null;froms[i]=-1}},
         encoder:to=>device.createRenderBundleEncoder({label:'standing',colorFormats:to.formats,...(to.depth?{depthStencilFormat:to.depth}:{}),sampleCount:to.samples})})
     },
     _projectObject:project,render,compileAsync,compile(part,camera,scene){compileAsync(part,camera,scene);return new Set()},

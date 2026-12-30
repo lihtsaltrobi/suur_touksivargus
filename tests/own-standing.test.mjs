@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.core.min.js'
-import {standing,ROUND} from '../public/own/standing.js'
+import {standing,ROUND,EVERY} from '../public/own/standing.js'
 
 const PARTS=2
 function stage(){
@@ -66,6 +66,6 @@ test("a material's colour that changes without a word goes to all that have it, 
   const {picture,house,stateOf,sent,b}=stage(),a=house('a'),c=house('b',2),d=house('c',4);c.material=a.material
   for(const o of [a,c,d])stateOf(o).own={...stateOf(o).own,live:true,place:{view:new Float32Array(32)}}
   picture();picture();const n=b.recorded;assert.deepEqual(sent,[])
-  a.material.opacity=.5;const p=picture();assert.deepEqual(sent.sort(),['a','b']);assert.deepEqual(p.played,['a','b','c']);assert.equal(b.recorded,n)
+  a.material.opacity=.5;let p;for(let i=0;i<EVERY;i++)p=picture();assert.deepEqual(sent.sort(),['a','b']);assert.deepEqual(p.played,['a','b','c']);assert.equal(b.recorded,n)
   picture();assert.equal(sent.length,2)
 })

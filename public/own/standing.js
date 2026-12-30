@@ -11,14 +11,15 @@
 import * as T from '../vendor/three.core.min.js'
 import {squareOf,cellOf,arrange,union,KEPT} from '../squares.js'
 const plain=T.Object3D.prototype
-export const ROUND=32,IDLE=600 // IDLE: pictures after which a square that nobody asked for is let go
+export const EVERY=4 // pictures: how often the materials' numbers are read, a part or map at a time
+export const ROUND=96,IDLE=600 // IDLE: pictures after which a square that nobody asked for is let go
 
 // scene: the game's. keep: keep-rules.js. drawn(at,item,scene,camera,pass): draws one thing and answers its state if it went with its own program and from its kept
 // place. encoder(to): one for a recording into such a target. fresh(at): the pass knows nothing of what a recording has set.
 // numbers(s,to), renew(s): what a thing (its state with its object) has of its material, for a glance; sent anew.
 export function standing({scene,keep,store,info,drawn,numbers,renew,encoder,fresh}){
   const stats={on:true,recorded:0,played:0,renewed:0,kept:0,asked:0,restless:0,dropped:0},pictures=new Map(),maps=new Map(),every=[]
-  const parts=Array.from({length:keep.ids.length},()=>({back:[],held:[],above:[],cells:[],lost:false,looks:new Map()}))
+  const parts=Array.from({length:keep.ids.length},(_,turn)=>({turn,back:[],held:[],above:[],cells:[],lost:false,looks:new Map()}))
   let key='',lists=[],askPart=0,askAt=0,round=0
 
   // ---- what a recording draws with ----
@@ -136,7 +137,7 @@ export function standing({scene,keep,store,info,drawn,numbers,renew,encoder,fres
       if(o.parent!==h.on||o.matrixAutoUpdate||!h.out&&!o.visible)ok=false
       else if(!stood(h.s)){unrest(h.s);ok=false}
     }
-    if(ok&&held.length)looked(of)
+    if(ok&&held.length&&(info.frame+(of.turn??0))%EVERY===0)looked(of)
     return ok
   }
   stats.steady=stale=>{

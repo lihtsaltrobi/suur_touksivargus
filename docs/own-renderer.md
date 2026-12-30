@@ -95,3 +95,16 @@ core (`tuum`), pipelines (made beside the picture, a thing waits until its own i
 - `programSteps()` is programOf() in steps, for the texts that are made beside the picture.
 - Places of the common block go by name (`own/places.js`); the names of today have theirs in `own/seed.js`, written by `node dev/own-text-check.mjs --seed`. New ones are kept in localStorage `ownPlaces` (`remember()`).
 - `dev/own-text-check.mjs` compiles the program of everything in the game at a few places and draws some of each kind beside three.js's, pixel by pixel; with `--control` ours is 3 % off on purpose and must fail.
+
+## What stands still (`own/standing.js`)
+
+The city's picture and the sun's farther maps are not drawn thing by thing: what stands is recorded, one recording for each 80 m square, and played whole. The choice is the game's own (`keep-rules.js`,
+`draw-list.js`, `csm.js`), as for three.js's renderer; `squares.js` holds the rules both share.
+
+- **A recording holds from any place**: the camera's block and the common one lie in a place of their own for each target (`ownPlace()` in `frame.js`), so the offsets in it stay true. If a pass has to take the ring
+  for them (a second camera into one target in one picture), everything in it is drawn by itself.
+- **What can be recorded**: drawn at least once out of its kept place, no group, no bones, no hooks before or after it is drawn, no number read for each thing by itself (`each`).
+- **When it is thrown away**: something about a thing is otherwise at a glance (hidden, taken away, another material or geometry, its counts or instances); a buffer, picture or group it draws with goes (`store.watch`);
+  one asked by turns, all of them within 96 pictures, would be drawn otherwise. Whoever changed is `restless` and drawn by itself from then on.
+- **A material's colour, shine and other numbers may change without a word.** They are read once for all things that have the material with the same program, every fourth picture, and sent to the places of all of them; the recording holds.
+- `renderer.bundles.on=false` in the console draws everything by itself: the picture must be the same. `stats`: `recorded`, `played`, `kept`, `restless`, `dropped`, `renewed`.
