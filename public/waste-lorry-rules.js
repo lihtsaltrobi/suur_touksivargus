@@ -7,7 +7,7 @@ export const type='BinLorry',colour=0xe8842a
 export const size=[2.5,8.8],tail=4.4 // the lift's face is so far behind the middle (m)
 export const still=.4 // m/s: faster than that the lift stays shut
 // The bin's place at the lift, its handle away from the lorry, and how far from it still counts as lined up.
-export const dock={back:tail+.5,side:.34,deep:.42,turn:.42,near:3.2}
+export const dock={back:tail+.5,side:.42,deep:.5,turn:.5,near:3.2,swing:1.9}
 const angle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 export const dockAt=v=>({...toWorld(v.x,v.z,v.a,0,dock.back),a:v.a+Math.PI})
 // The bin b as the lorry v sees it: {side, deep: metres off, turn: radians off, ok, far}.
@@ -15,6 +15,10 @@ export function lined(v,b){
   const dx=b.x-v.x,dz=b.z-v.z,c=Math.cos(v.a),s=Math.sin(v.a),side=dx*c-dz*s,deep=dx*s+dz*c-dock.back,turn=angle(v.a+Math.PI,b.a)
   return {side,deep,turn,far:Math.hypot(side,deep),ok:Math.abs(side)<dock.side&&Math.abs(deep)<dock.deep&&Math.abs(turn)<dock.turn}
 }
+// Beside the lift but not straight, or with the handle to the lorry: it is swung round where it stands, which takes a moment, longer with a
+// heavy one. from: the bin when it began, k 0..1; the hand goes round with it.
+export const swingTime=heavy=>1+1.3*heavy
+export function swung(v,from,k){const to=dockAt(v),e=k*k*(3-2*k);return {x:from.x+(to.x-from.x)*e,z:from.z+(to.z-from.z)*e,a:from.a+angle(from.a,to.a)*e}}
 // ---- The lift: y from the ground (0) to the hopper (1). Held it gathers speed, let go it slows. At `over` the rubbish falls; whoever
 // comes there faster than `calm` throws some of it past the hopper.
 export const lift={up:.52,brake:.7,top:.78,over:.8,calm:.45,down:.3,hold:900}

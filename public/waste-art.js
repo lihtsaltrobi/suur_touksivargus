@@ -1,6 +1,6 @@
 // B2107: how the bin lorry's crew's things look: the lift, the press and the lamps that move on the lorry (its body: trucks-art.js), a bin, a bag of rubbish, the yard of Kolm Kotti and the tip. The game's own shapes, baked: a bin is two
 // meshes, the works of a lorry three. All names are made up.
-import {T,box,cyl,orb,form,group,sign,bake} from './art.js'
+import {T,box,cyl,orb,form,group,piece,sign,bake} from './art.js'
 import {own,most} from './waste-bin-rules.js'
 import {yard,tip,weigh,pit,firm} from './waste-rules.js'
 import {slab,toWorld} from './props-rules.js'
@@ -41,11 +41,19 @@ export function bag(parent,n=0){
   const g=group(parent),c=[0x23262b,0x2f3a45,0xe4e1d6][n%3];orb(g,c,0,.2,0,.5,.44,.46);orb(g,c,.06,.36,.02,.26,.2,.24);cyl(g,c,.06,.48,.02,.05,.12,.05);bake(g,'waste-bag'+n%3);return g
 }
 // ---- The two places. Each is one baked mesh and its signs, stood on the ground it is on; solids: what one walks into there.
-const fence=(o,u0,v0,u1,v1)=>{
+// y(u,v): how much higher the ground is there than under the place's middle.
+const paving=(o,u0,u1,v0,v1,y,c)=>{
+  const n=Math.round((u1-u0)/1.2),m=Math.round((v1-v0)/1.2),geo=new T.PlaneGeometry(u1-u0,v1-v0,n,m);geo.rotateX(-Math.PI/2);geo.translate((u0+u1)/2,0,(v0+v1)/2)
+  const q=geo.attributes.position;for(let i=0;i<q.count;i++)q.setY(i,y(q.getX(i),q.getZ(i))+.05);geo.computeVertexNormals();piece(o,geo,c)
+}
+const fence=(o,y,u0,v0,u1,v1)=>{
   const d=Math.hypot(u1-u0,v1-v0),n=Math.max(1,Math.round(d/2.6)),a=Math.atan2(u1-u0,v1-v0)
-  const g=group(o,(u0+u1)/2,0,(v0+v1)/2,a);for(let i=0;i<=n;i++)box(g,0x59626a,0,.95,-d/2+i*d/n,.07,1.9,.07)
-  for(const y of [.18,1.86])box(g,0x7c868e,0,y,0,.045,.045,d);for(let i=0;i<n;i++)for(const s of [-1,1]){const l=d/n,b=box(g,0x99a2a9,0,1.02,-d/2+(i+.5)*l,.018,.018,Math.hypot(l,1.6));b.rotation.x=s*Math.atan2(1.6,l)}
-  for(let k=1;k<6;k++)box(g,0x99a2a9,0,.18+k*.28,0,.012,.012,d)
+  for(let i=0;i<n;i++){
+    const f=(i+.5)/n,u=u0+(u1-u0)*f,v=v0+(v1-v0)*f,l=d/n,g=group(o,u,y(u,v),v,a)
+    for(const e of i?[1]:[-1,1])box(g,0x59626a,0,.9,e*l/2,.07,2,.07)
+    for(const h of [.18,1.86])box(g,0x7c868e,0,h,0,.045,.045,l+.04);for(const e of [-1,1]){const b=box(g,0x99a2a9,0,1.02,0,.018,.018,Math.hypot(l,1.6));b.rotation.x=e*Math.atan2(1.6,l)}
+    for(let k=1;k<6;k++)box(g,0x99a2a9,0,.18+k*.28,0,.012,.012,l)
+  }
 }
 export const yardFence=[[-17,-11,17,-11],[-17,-11,-17,7],[-17,7,16,7],[17,-11,17,-3.2]]
 const skip=(o,u,v,a,c)=>{const g=group(o,u,0,v,a);form(g,c,[[.12,1.6,2.6],[1.35,1.9,3.7]],-8);box(g,0x20242a,0,1.32,0,1.66,.08,3.3);for(const d of [-1,1])for(const z of [-1,0,1])box(g,c,d*.93,.78,z,.07,1.1,.09);orb(g,0x3b4249,.2,1.4,.5,1.2,.6,1.3);orb(g,0x6a5a44,-.3,1.38,-.7,.9,.5,1.1)}
@@ -53,10 +61,10 @@ const hut=(o,u,v,w,d,c)=>{
   const g=group(o,u,0,v);box(g,c,0,1.4,0,w,2.6,d);box(g,0x4a5058,0,2.78,0,w+.4,.16,d+.5);box(g,0x30363d,0,.08,0,w+.1,.16,d+.1)
   box(g,0x4a3a2c,w*.3,1.12,d/2+.02,.9,2,.06);box(g,0xc9d0d6,w*.3+.32,1.1,d/2+.06,.05,.16,.05);box(g,0xf2efe6,-w*.18,1.6,d/2+.02,1.5,1,.05);box(g,0x24384a,-w*.18,1.6,d/2+.04,1.36,.86,.04);for(let i=0;i<Math.floor(w/.5);i++)box(g,0x000000+((c>>1)&0x7f7f7f),-w/2+.25+i*.5,1.4,-d/2-.01,.03,2.5,.02);return g
 }
-export function yardModel(parent){
+export function yardModel(parent,y=()=>0){
   const o=group(parent),m=group(o)
-  box(m,0x7b7a74,0,-.2,-2,34,.44,18)
-  for(const q of yardFence)fence(m,...q)
+  paving(m,-17,17,-11,7,y,0x7b7a74)
+  for(const q of yardFence)fence(m,y,...q)
   for(const v of [-3.2,6.4])box(m,stripe,17,1.3,v,.3,2.6,.3)
   hut(m,-11,-7.2,6,3.4,0xd8cfb8)
   skip(m,-1.5,-8.6,Math.PI/2,0x3f6b4c);skip(m,3.6,-8.7,Math.PI/2,0x2f5d86);skip(m,8.8,-8.6,Math.PI/2,0xa8482f)
@@ -72,15 +80,15 @@ export function yardModel(parent){
   box(o,0x59626a,17,2.95,1.6,.06,.66,9.5)
   return o
 }
-export function tipModel(parent){
+export function tipModel(parent,y=()=>0){
   const o=group(parent),m=group(o)
-  box(m,0x6f6e69,-1.5,-.22,1.5,36,.48,15)
+  paving(m,-19,17.5,-6,9.4,y,0x6f6e69)
   // The weighbridge: a steel deck between two kerbs, a ramp at each end, the house of who reads it and its board.
-  const w=group(m,weigh.u,0,weigh.v);box(w,0x565d64,0,.02,0,weigh.w,.12,weigh.d);for(let i=0;i<7;i++)box(w,0x474d54,0,.085,-weigh.d/2+.9+i*1.55,weigh.w-.2,.012,.1);for(const d of [-1,1])box(w,signal,d*(weigh.w/2+.1),.12,0,.16,.2,weigh.d)
+  const w=group(m,weigh.u,y(weigh.u,weigh.v),weigh.v);box(w,0x565d64,0,.02,0,weigh.w,.12,weigh.d);for(let i=0;i<7;i++)box(w,0x474d54,0,.085,-weigh.d/2+.9+i*1.55,weigh.w-.2,.012,.1);for(const d of [-1,1])box(w,signal,d*(weigh.w/2+.1),.12,0,.16,.2,weigh.d)
   hut(m,weigh.u+5.4,weigh.v,2.8,2.6,0xcfd4d6)
   box(m,0x59626a,weigh.u+2.9,1.6,weigh.v-3.4,.12,3.2,.12)
   // The bay: three walls of concrete blocks, the back one low enough to look over from behind the lorry, and what has been tipped into it.
-  const b=group(m,pit.u,0,pit.v);box(b,0x6d6b64,0,.02,0,pit.w,.1,pit.d)
+  const b=group(m,pit.u,y(pit.u,pit.v),pit.v);box(b,0x6d6b64,0,.02,0,pit.w,.1,pit.d)
   for(let r=0;r<4;r++){if(r<2)for(let i=0;i<6;i++)box(b,i+r&1?0xa8a59b:0x9b988f,-pit.w/2+.75+i*1.5,.45+r*.8,pit.d/2+.35,1.46,.78,.7);for(const d of [-1,1])for(let i=0;i<4;i++)box(b,i+r&1?0xa8a59b:0x9b988f,d*(pit.w/2+.35),.45+r*.8,-pit.d/2+1.6+i*1.5,.7,.78,1.46)}
   const paints=[0x23262b,0x3b4249,0xe4e1d6,0x6a5a44,0x2f5d86,0x7d4a3a,0x4d5b44]
   for(let i=0;i<46;i++){const x=Math.sin(i*2.4)*3.7,z=1.1+Math.cos(i*1.7)*1.9,y=.25+Math.max(0,z-.2)*.42*(1-Math.abs(x)/6);(i%4===3?box:orb)(b,paints[i%7],x,y,z,.6+i%3*.22,.42+i%2*.2,.6+i%4*.16).rotation.y=i}

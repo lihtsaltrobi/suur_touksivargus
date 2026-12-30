@@ -88,6 +88,13 @@ onFrame(343.6,dt=>{
     if(now[5]!==h.kg&&now[5])h.kg=now[5]
     h.ground=under(h.b);const was={...h.b}
     const mx=p.x-own.px,mz=p.z-own.pz,m=Math.hypot(mx,mz);if(m>dt*.25)h.head=headingOf(mx,mz) // the way one goes, also backwards or sideways
+    if(h.swing){
+      const v=lorryOf(r.v.ride);if(!v){h.swing=null;return}
+      h.swing.k=Math.min(1,h.swing.k+dt/L.swingTime((h.kg-B.own)/(B.most-B.own)));Object.assign(h.b,L.swung(v,h.swing.from,h.swing.k),{roll:h.b.roll*.8,rv:0,v:.8,sway:0})
+      p.x=h.b.x-Math.sin(h.b.a)*(B.LONG+B.ARM);p.z=h.b.z-Math.cos(h.b.a)*(B.LONG+B.ARM);own.px=p.x;own.pz=p.z;h.head=h.b.a+Math.PI;rolls(h.q,h.b,h.kg,!!now[9],dt)
+      if(h.swing.k>=1)dock()
+      return
+    }
     const over=step(h.q,h.b,{x:p.x,z:p.z,head:h.head??p.a,moving:m>dt*.25},dt,h.kg,h.ground)
     if(stuck(h.b)&&!stuck(was)){
       const roll=h.b.roll,rv=h.b.rv;Object.assign(h.b,was,{roll,rv,v:0})
@@ -124,7 +131,8 @@ onPrompt(76.42,()=>{
   if(own.held){
     const d=dockable()
     if(d&&d.ok&&!d.empty)return ask('E','Kast tõstukisse',dock)
-    if(d&&!d.empty&&d.far<1.6&&Math.abs(d.turn)>L.dock.turn)teach('line','Kast käib otse: käepide veokist eemal')
+    if(own.held.swing)return ask('E','Kast keerab',()=>{})
+    if(d&&!d.empty&&d.far<L.dock.swing){teach('line','Otse lükatud kast läheb tõstukisse kohe');return ask('E','Keera kast tõstukisse',()=>{own.held.swing={k:0,from:{x:own.held.b.x,z:own.held.b.z,a:own.held.b.a}};sound.thud(.6)})}
     return ask('E','Lase kast lahti',()=>letGo())
   }
   if(own.lift&&!own.lift.s.out){const v=lorryOf(r.v.ride),at=v&&L.dockAt(v);if(at&&Math.hypot(p.x-at.x,p.z-at.z)<3.6){ask('E','Tõstuk · hoia all',()=>{});G.action.held=true;return true}}

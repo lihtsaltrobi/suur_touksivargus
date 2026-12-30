@@ -63,6 +63,9 @@ test('the lift: held all the way it spills, eased off before the edge it does no
   assert.ok(go(9).spill>.2);assert.equal(go(1.1).spill,0);assert.equal(go(1.4).spill,0)
   const a=L.fresh(),b=L.fresh();for(let i=0;i<60;i++)L.raise(a,true,1/60);L.raise(b,true,1);assert.ok(Math.abs(a.y-b.y)<1e-9)
   const v={x:10,z:20,a:.7},d=L.dockAt(v);assert.ok(L.lined(v,d).ok);assert.ok(!L.lined(v,{...d,a:d.a+.8}).ok);assert.ok(!L.lined(v,{...d,x:d.x+.7}).ok)
+  // Beside it or the wrong way round: swung into its place, the shorter way.
+  for(const o of [0,2,3.1,-3.1]){const from={x:d.x+1,z:d.z+.6,a:d.a+o};assert.deepEqual(Object.values(L.swung(v,from,0)).map(n=>+n.toFixed(6)),Object.values(from).map(n=>+n.toFixed(6)));const end=L.swung(v,from,1);assert.ok(L.lined(v,end).ok&&Math.abs(end.a-from.a)<=Math.PI)}
+  assert.ok(L.swingTime(1)>L.swingTime(0))
 })
 
 // ---- The server, with players of paper.

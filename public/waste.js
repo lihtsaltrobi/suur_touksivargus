@@ -101,7 +101,7 @@ function look(){
   for(const o of places){
     const d=distance(o.q),t=town.current?.(o.q.x,o.q.z)
     if(o.g&&(!on||d>330||o.tile!==t)){dispose(o.g);o.g=null;setExtras('waste-'+o.k,[]);if(o.k==='tip')board=null}
-    if(!o.g&&on&&d<300&&t?.built){o.tile=t;o.g=o.make(outside);o.g.name=o.k==='yard'?'Kolme Koti õu':'Jäätmejaam';o.g.position.set(o.q.x,town.height(o.q.x,o.q.z)+.02,o.q.z);o.g.rotation.y=o.q.a;setExtras('waste-'+o.k,o.solids((x,z)=>town.height(x,z)))}
+    if(!o.g&&on&&d<300&&t?.built){o.tile=t;const low=town.height(o.q.x,o.q.z);o.g=o.make(outside,(u,v)=>{const c=toWorld(o.q.x,o.q.z,o.q.a,u,v);return town.height(c.x,c.z)-low});o.g.name=o.k==='yard'?'Kolme Koti õu':'Jäätmejaam';o.g.position.set(o.q.x,town.height(o.q.x,o.q.z)+.02,o.q.z);o.g.rotation.y=o.q.a;setExtras('waste-'+o.k,o.solids((x,z)=>town.height(x,z)))}
   }
   const near=on&&places[0].g&&distance(R.bossAt)<75
   if(near&&!boss)boss=person('prygiBoss',R.bossAt,{role:true,talk:false})

@@ -1,18 +1,18 @@
 // B2107: the bin lorry's round played on real pages: the boss, the bins walked from the wall to the lift with the walking keys, the
 // lift held and let go by eye, the troubles, the bridge, the pit and the pay. The lorry itself is set down at each stop (the drive is
 // tools/waste-places.mjs --check's to prove). Needs a server with DEBUG=1.
-//   node dev/waste-check.mjs --url http://127.0.0.1:PORT --part solo|two|touch|pad [--seed 71] [--stops 99] [--shots DIR]
+//   node dev/waste-check.mjs --url http://127.0.0.1:PORT --part solo|two|touch|pad [--seed 71] [--stops 99] [--shots DIR] [--film DIR]
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 
-const {values:o}=parseArgs({options:{url:{type:'string'},part:{type:'string',default:'solo'},seed:{type:'string',default:'71'},stops:{type:'string',default:'99'},shots:{type:'string'},season:{type:'string',default:'summer'},time:{type:'string',default:'07:10'}}})
+const {values:o}=parseArgs({options:{url:{type:'string'},part:{type:'string',default:'solo'},seed:{type:'string',default:'71'},stops:{type:'string',default:'99'},shots:{type:'string'},season:{type:'string',default:'summer'},time:{type:'string',default:'07:10'},film:{type:'string'}}})
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),bad=[],errors=[],t0=Date.now()
 const say=(ok,text)=>{console.log((ok?'ok   ':'BAD  ')+((Date.now()-t0)/1000).toFixed(0)+'s '+text);if(!ok)bad.push(text)}
 if(o.shots)mkdirSync(o.shots,{recursive:true})
 const {browser}=await launch(),part=o.part,touch=part==='touch',pad=part==='pad'
 async function join(name){
-  const wrap={newPage:async a=>(await browser.newContext(touch?{...a,hasTouch:true,isMobile:true}:a)).newPage()}
+  const wrap={newPage:async a=>(await browser.newContext({...a,...touch&&{hasTouch:true,isMobile:true},...o.film&&{recordVideo:{dir:o.film,size:{width:1280,height:720}}}})).newPage()}
   const init=pad?()=>{const b=Array.from({length:18},()=>({pressed:false,value:0}));window.__pad={id:'Controller (check)',connected:true,mapping:'standard',buttons:b,axes:[0,0,0,0],index:0};navigator.getGamepads=()=>[{...window.__pad,timestamp:performance.now()}]}:undefined
   const {page}=await open(wrap,o.url,{size:touch?[844,390]:[1280,720],season:o.season,time:o.time,weather:'clear','no-freeze':true,hud:true,init},name)
   page.on('console',m=>{if(m.type()==='error')errors.push(name+': '+m.text().slice(0,300))});page.on('pageerror',e=>errors.push(name+': '+e.message))
@@ -101,21 +101,19 @@ async function oneBin(q,i,s,v,{home=false,haste=false}={}){
   if(s.trouble==='naaber'&&st[9]&&(await state(q)).v.odd[(await state(q)).q.bins[i].stop]===1){
     await wait(1200);await picture(q,'naaber');await q.tap();await wait(400);console.log('     '+await label(q));if(/Õlita/.test(await label(q)))await q.tap();await wait(300);await see(q,k=>test.waste.mine().v.odd[k]===2,(await state(q)).q.bins[i].stop,'the wheels are oiled, the neighbour is content');await q.tap();await wait(500)
   }
-  // To the lorry, past its tail and out again, so that the bin comes between, and then push.
-  const pts=[...s.way.map(p=>[...p,.7]),[...local(v,0,6.2),.6],[...local(v,0,9.2),.5]];setTimeout(()=>picture(q,'veeremas').catch(()=>{}),2600)
+  // Straight to the lift, the handle to the lorry: there the bin is swung round.
+  const pts=[...s.way.map(p=>[...p,.7]),[...local(v,0,8.4),.8]];setTimeout(()=>picture(q,'veeremas').catch(()=>{}),2600)
   let ok=await go(q,pts,{timeout:40000});const held=()=>page.evaluate(()=>!!test.waste.own.held);if(!ok)say(false,'the walk to the lorry did not end')
   if(!await held()){say(false,'the bin did not stay in the hands: '+await page.evaluate(()=>told.at(-1)));return false}
-  for(let n=0;n<3;n++){
-    if(await go(q,[[...local(v,0,4.4),.2]],{timeout:9000,until:()=>/tõstukisse/.test(test.waste.prompt()||'')||!test.waste.own.held}))break
-    await go(q,[[...local(v,.4,9.5),.5]],{timeout:9000})
-  }
-  say(/tõstukisse/.test(await label(q)),'the bin is lined up with the lift');await picture(q,'tostuki-ees');await q.tap();const load=(await state(q)).v.load
+  await go(q,[[...local(v,0,4.4),.2]],{timeout:9000,until:()=>/tõstukisse/.test(test.waste.prompt()||'')||!test.waste.own.held})
+  if(!/tõstukisse/.test(await label(q)))console.log('     in the way: '+JSON.stringify(await page.evaluate(()=>{const {G,p}=g,b=test.waste.own.held?.b;if(!b)return null;const near=k=>G[k].filter(o=>{const x=o.x??o[0],z=o.z??o[1];return Math.hypot(x-b.x,z-b.z)<(k==='walls'?3:1.6)}).map(o=>({...o})).slice(0,4);return {b,p:[p.x,p.z,p.a,p.moving],props:near('props'),walls:near('walls'),bodies:near('bodies')}})).slice(0,1500))
+  say(/tõstukisse/.test(await label(q)),'the bin is at the lift: '+await label(q));await picture(q,'tostuki-ees');await q.tap();await see(q,()=>!!test.waste.own.lift,null,'');const load=(await state(q)).v.load
   await lift(q,haste);await see(q,i=>test.waste.mine().v.bins[i][8]===1,i,'the bin is emptied');const now=(await state(q)).v
   say(now.load>=load,'load '+load+' → '+now.load+' kg'+(now.bins[i][6]?', '+now.bins[i][6]+' bags beside':''));await wait(500);await picture(q,'press')
   if(haste&&now.bins[i][6]){await wait(3200);for(let n=0;n<3;n++){const b=(await state(q)).v.bins[i];if(!b[6])break;await go(q,[[b[11],b[12],1.2]],{timeout:5000});if(/kott|Kott/.test(await label(q)))await q.tap()}say(!(await state(q)).v.bins[i][6],'the bags are picked up')}
   if(await page.evaluate(()=>!!test.waste.you?.ask)){await wait(2700);await picture(q,'leid');await answer(q,'Jätan endale');await see(q,()=>test.waste.log.length>0,null,'the odd find is written down')}
   if(home){
-    await wait(2800);const b=(await state(q)).v.bins[i];await go(q,[[b[2]+Math.sin(v.a)*1.1,b[3]+Math.cos(v.a)*1.1,.5]],{timeout:6000});await q.tap()
+    await wait(2800);const b=(await state(q)).v.bins[i];await go(q,[[b[2]+Math.sin(v.a)*1.1,b[3]+Math.cos(v.a)*1.1,.5]],{timeout:6000});for(let n=0;n<14&&!/Vii tühi/.test(await label(q));n++)await wait(300);await q.tap()
     await go(q,[...back.map(p=>[...p,.7]),[s.x+Math.sin(s.a)*2,s.z+Math.cos(s.a)*2,.6]],{timeout:30000});await q.tap();await see(q,i=>test.waste.mine().v.bins[i][10]===1,i,'the empty bin is back at its wall')
   }
   return true
@@ -127,6 +125,7 @@ try{
   const crew=[await join('Ats')];if(part==='two')crew.push(await join('Bella'))
   const [a,b]=crew,boss=await a.page.evaluate(()=>test.waste.R.bossAt)
   for(const q of crew){const n=crew.indexOf(q);await teleport(q,...local(boss,.4+n*1.5,-3.6),boss.a+Math.PI);await see(q,()=>!!test.waste.boss,null,q.name+' sees the boss',30000);await go(q,[[...local(boss,.3+n*.8,-1.9),.5]],{timeout:6000})}
+  console.log('     ground: '+JSON.stringify(await a.page.evaluate(()=>{const {R}=test.waste,h=(q,us,vs)=>{const y=us.flatMap(u=>vs.map(v=>{const c=R.at(q,u,v);return g.town.height(c.x,c.z)-g.town.height(q.x,q.z)}));return [Math.min(...y).toFixed(2),Math.max(...y).toFixed(2)]};return h(R.yard,[-17,-9,0,9,17],[-11,-5,0,7])})))
   await wait(700);say(/Räägi · Ülo Kolk/.test(await label(a)),'E: '+await label(a));await picture(a,'ou');await a.tap();await wait(900);await picture(a,'boss');await answer(a,'Võtan ringi')
   await see(a,()=>!!test.waste.mine(),null,'a round is taken')
   if(b){await wait(4500);await b.tap();await wait(700);await answer(b,'autole');await see(b,()=>!!test.waste.mine(),null,'the second is on the crew')}
@@ -153,7 +152,7 @@ try{
   }
   const R=await a.page.evaluate(()=>{const {R}=test.waste;return {scale:R.at(R.tip,R.weigh.u,R.weigh.v),pit:R.at(R.tip,R.pit.u,R.pit.v-5)}})
   await carry(a,R.scale.x,R.scale.z,R.scale.a);await intoCab(a,R.scale);if(b)await teleport(b,...local(R.scale,-4,3),R.scale.a);await see(a,()=>test.waste.mine().v.kg>0,null,'weighed: '+(await state(a)).v.load+' kg',12000);await picture(a,'kaal')
-  await out(a);await carry(a,R.pit.x,R.pit.z,R.pit.a);await intoCab(a,R.pit);if(b)await teleport(b,...local(R.pit,-5,2),R.pit.a);say(/Tühjenda/.test(await label(a)),'E: '+await label(a));await a.tap();await wait(2300);await picture(a,'jaam')
+  await out(a);await carry(a,R.pit.x,R.pit.z,R.pit.a);await intoCab(a,R.pit);if(b)await teleport(b,...local(R.pit,-5,2),R.pit.a);for(let n=0;n<14&&!/Tühjenda/.test(await label(a));n++)await wait(300);say(/Tühjenda/.test(await label(a)),'E: '+await label(a));await a.tap();await wait(2300);await picture(a,'jaam')
   for(const q of crew)await see(q,()=>test.waste.last==='done',null,q.name+' is paid: '+await q.page.evaluate(()=>told.at(-1)),16000)
   await wait(700);console.log(JSON.stringify(await Promise.all(crew.map(q=>q.page.evaluate(()=>told.slice(-3))))));await picture(a,'tasu');await wait(3800);await picture(a,'raadio')
   if(+o.stops>50){await answer(a,'Võtan ringi');await see(a,()=>!!test.waste.mine(),null,'the next round comes over the radio, another one: '+((await state(a))?.v.seed!==+o.seed))}
