@@ -10,10 +10,12 @@ import {G,p,w,ui,town,outside,testApi,onPrompt,ask,everybody} from './game.js'
 import {releaseMouse} from './input.js'
 import {setExtras,post} from './props-rules.js'
 import {anyAt,inside} from './shapes.js'
-import {watch,dry,wet,level} from './nature-watch.js'
+import {watch,level} from './nature-watch.js'
 import {voices} from './beast-voices.js'
 import './nature-kiosk.js'
 
+// town.water is where a person swims; an otter swims in a brook a person wades through, and an elk does not graze in it.
+const wet=(x,z)=>{if(town.water(x,z))return true;const y=town.waterAt?.(x,z)??null;return y!==null&&y-town.height(x,z)>.1},dry=(x,z)=>!wet(x,z)
 const winter=()=>calendar.season==='winter'
 // ---- The ground of a place: its trees and houses. Tiles come one after another, so it is asked anew when there are more of them.
 function tilesOf(q,R){const l=[];for(const x of [q.x-R,q.x+R])for(const z of [q.z-R,q.z+R]){const t=town.current(x,z);if(t&&!l.includes(t))l.push(t)}return l}
@@ -36,14 +38,22 @@ function dodge(o,s){
   }
 }
 const seatOf=o=>A.seats[o.k.seat]
-const base=o=>o.k.seat&&town.water(o.q.x,o.q.z)?level(o.q.x,o.q.z)-(winter()?.09:0):town.height(o.q.x,o.q.z)
+const base=o=>o.k.seat&&wet(o.q.x,o.q.z)?level(o.q.x,o.q.z)-(winter()?.09:0):town.height(o.q.x,o.q.z)
 function settleSeat(o){
   if(!o.seat)return
   o.low=base(o);o.seat.position.y=o.low;const s=seatOf(o);setExtras('beast:'+o.q.id,[post(o.q.x,o.q.z,s.r,o.low+s.h)])
 }
+// The way the open water lies: a lodge has its ledge there.
+function open(q){let x=0,z=0;for(let i=0;i<16;i++){const a=i*Math.PI/8;for(const d of [4,8,14])if(wet(q.x+Math.cos(a)*d,q.z+Math.sin(a)*d)){x+=Math.cos(a);z+=Math.sin(a)}}return Math.atan2(-x,-z)}
+// Its own lodge or trunk between it and the eye.
+function behind(o,m,eye){
+  const s=o.k.seat&&seatOf(o);if(!s||o.k.seat==='rock'||o.k.seat==='stone')return false
+  const r=o.k.seat==='lodge'?1.15:s.r*.7,dx=m.position.x-eye.x,dz=m.position.z-eye.z,l=dx*dx+dz*dz||1,u=((o.q.x-eye.x)*dx+(o.q.z-eye.z)*dz)/l
+  return u>0&&u<1&&Math.hypot(eye.x+dx*u-o.q.x,eye.z+dz*u-o.q.z)<r&&m.position.y<o.low+s.h
+}
 function arrive(o){
   const {q,k}=o,season=calendar.season
-  if(k.seat){o.seat=A.seat(outside,k.seat,winter());o.seat.position.set(q.x,0,q.z);settleSeat(o)}
+  if(k.seat){o.seat=A.seat(outside,k.seat,winter());o.seat.position.set(q.x,0,q.z);o.seat.rotation.y=o.face=k.seat==='lodge'?open(q):0;settleSeat(o)}
   for(let i=0;i<B.count(q);i++){const m=A.beast(outside,q.kind,{season,buck:!i});m.rotation.order='YXZ';m.visible=false;o.list.push(m)}
   survey(o);o.fits=k.mode==='swim'?wet:(x,z)=>dry(x,z)&&!anyAt(o.houses,x,z,1)&&!anyAt(o.trunks,x,z,half(k)+.1)
 }
@@ -81,12 +91,12 @@ function calm(o,m,t,dt){
   }
   if(k.mode==='flit'){
     if(s.does==='hang'){m.position.set(q.x,o.low+2.29,q.z);u.pose('hang')}
-    else{m.position.set(s.x,(town.water(s.x,s.z)?level(s.x,s.z):town.height(s.x,s.z))+s.y,s.z);m.rotation.set(0,s.a,Math.sin(t*2.3+u.i)*.4);u.pose('fly',t*22+u.i*2)}
+    else{m.position.set(s.x,(wet(s.x,s.z)?level(s.x,s.z):town.height(s.x,s.z))+s.y,s.z);m.rotation.set(0,s.a,Math.sin(t*2.3+u.i)*.4);u.pose('fly',t*22+u.i*2)}
     return
   }
   if(k.mode==='swim'){
     const seal=k.seat==='rock',ice=winter(),seat=seatOf(o),up=seal||!ice||s.on===1?s.on:0,out=seat.out*s.on
-    u.turn=turned(u.turn??s.a,k.seat==='lodge'&&s.does==='rest'?.25*(u.i?-1:1):s.a,ease);m.position.set(s.x,level(s.x,s.z)*(1-s.on)+(o.low+seat.top)*s.on,s.z-out);m.rotation.set(ice?0:Math.sin(t*1.3+u.i)*.025*(1-up),u.turn,0)
+    u.turn=turned(u.turn??s.a,k.seat==='lodge'&&s.does==='rest'?o.face+.25:s.a,ease);m.position.set(s.x-Math.sin(o.face)*out,level(s.x,s.z)*(1-s.on)+(o.low+seat.top)*s.on,s.z-Math.cos(o.face)*out);m.rotation.set(ice?0:Math.sin(t*1.3+u.i)*.025*(1-up),u.turn,0)
     // On the ice a seal slides on its belly and an otter goes on foot.
     if(s.does==='rest')u.pose('rest',Math.floor(t/3.5+u.i)%2);else if(seal&&ice)u.pose('rest');else if(ice&&s.moves)legs(m,'walk',s.x,s.z);else if(ice)u.pose('stand');else u.pose('swim')
     return
@@ -129,7 +139,7 @@ function lay(o){
   const {q}=o,l=o.trail||(o.trail={n:0,at:[],list:[],probe:[],mesh:null,wait:0});if(l.mesh||l.wait>G.elapsed)return
   for(let i=0,end=R.stepsOf(q.kind);i<6&&l.n<end;i++){
     const m=R.along(q,l.n*R.trails[q.kind].step),t=town.current(m.x,m.z);if(!t){l.wait=G.elapsed+1;return}
-    if(!town.water(m.x,m.z)&&!t.solids.some(b=>inside(b,m.x,m.z,.4))&&!anyAt(t.props||[],m.x,m.z,.15)){
+    if(dry(m.x,m.z)&&!t.solids.some(b=>inside(b,m.x,m.z,.4))&&!anyAt(t.props||[],m.x,m.z,.15)){
       for(const f of R.printsAt(q,l.n))for(const [x,z] of R.flat(f))l.at.push(x-q.x,town.height(x,z)+up-o.y,z-q.z)
       l.list.push({x:m.x,z:m.z,a:Math.atan2(m.ux,-m.uz)});if(l.n%12===0)l.probe.push([m.x,m.z,town.height(m.x,m.z)])
     }
@@ -154,5 +164,5 @@ function study(){
 onPrompt(88.5,()=>printHere()?ask('E','Uuri jälge',study):false)
 
 const beasts=watch({book:'beast',rules:B,loaded:A.loaded,load:A.load,voices,lights:true,noise:true,tip:'Siin liigub loom. Vaata kiikriga · 8',tipAt:70,hold:'Hoia looma pildis',
-  mid:kind=>B.kinds[kind].high*.55,aim:kind=>B.kinds[kind].high*.6,arrive,leave,settle,place})
+  mid:kind=>B.kinds[kind].high*.55,aim:kind=>B.kinds[kind].high*.6,arrive,leave,settle,place,behind})
 testApi({beasts:{...beasts,trail:id=>{const l=beasts.here.get(id)?.trail;return l&&{laid:!!l.mesh,list:l.list}},study,get held(){return beasts.held}}})

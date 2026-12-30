@@ -3,7 +3,7 @@
 // (boats.js) one held still a moment is seen: the page says so and the server judges (server/nature.mjs).
 // A book gives {book, rules (kinds, places, about, count, fright, gone), loaded, load, voices, tip, hold (the ring's words), mid(kind) (how
 // high over its place its middle is), aim (the same for what may stand in between), arrive(o) (fills o.list and o.seat), leave(o),
-// settle(o) (the ground came anew), place(o,t), lights (it fears lamps in the dark), noise (and a shot or a horn from k.hears metres)}.
+// settle(o) (the ground came anew), place(o,t), lights (it fears lamps in the dark), noise (and a shot or a horn from k.hears metres), behind(o,m,eye) (whether its own lodge or trunk hides one)}.
 import {T} from './art.js'
 import {look,inGlass} from './watch-rules.js'
 import {nowAt} from './fish-rules.js'
@@ -100,7 +100,7 @@ onSetup(()=>{
 // Something between the eye and the animal: a wall or a trunk near the ground, a house or a hill at any height. Asked four times a second.
 function hidden(b,o,m){
   const u=m.userData;if(G.elapsed-(u.asked??-9)<.25)return u.hid
-  u.asked=G.elapsed;return u.hid=covered(camera.position,m.position,b.aim(o.q.kind))
+  u.asked=G.elapsed;return u.hid=!!b.behind?.(o,m,camera.position)||covered(camera.position,m.position,b.aim(o.q.kind))
 }
 function covered(from,to,up){
   const dx=to.x-from.x,dz=to.z-from.z,d=Math.hypot(dx,dz),end=Math.max(0,1-1.2/d),n=Math.min(90,Math.ceil(d/2))
@@ -154,5 +154,5 @@ G.birdsNear=nearby
 export function watch(b){
   b.here=new Map();books.push(b);const {here,rules}=b
   return {here,pin,places:rules.places,kinds:rules.kinds,now:nowThere,near:nearby,get held(){return held?.b===b?{id:held.o.q.id,t:held.t,done:held.done}:null},
-    hid:id=>here.get(id)?.list.map(m=>covered(camera.position,m.position,b.aim(here.get(id).q.kind))),spots:id=>here.get(id)?.list.map(m=>({x:m.position.x,y:m.position.y,z:m.position.z,visible:m.visible}))}
+    hid:id=>here.get(id)?.list.map(m=>!!b.behind?.(here.get(id),m,camera.position)||covered(camera.position,m.position,b.aim(here.get(id).q.kind))),spots:id=>here.get(id)?.list.map(m=>({x:m.position.x,y:m.position.y,z:m.position.z,visible:m.visible}))}
 }

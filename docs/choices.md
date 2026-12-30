@@ -153,9 +153,10 @@ the last line of each names the answers that were not given. On a phone six or m
 | `vabaohu` | 1 | the open-air museum's people and till | a | done | persons |
 | `island-work` | 1 | the people of the islands ask for help | a | done | persons |
 | `lumi` | 3 | the janitor hands out a shovel, says what is left, takes it back | a | done | persons |
-| `nature-book` | 1 | that there is a book of birds | a | done | a question |
-| `nature-room` | 2 | the bird society: book, hints, prizes, the microscope | a | done | persons |
-| `nature-desk` | 1 | who sells a book of nature-rules.js: the book, a hint, a prize (B2105: the maritime museum) | a | done | persons |
+| `beasts` | 1 | what a print in the snow tells | a | done | at hand |
+| `nature-book` | 1 | that there is a book of birds, beasts or fish | a | done | a question |
+| `nature-room` | 1 | the bird society's microscope | a | done | a person |
+| `nature-desk` | 1 | who sells a book of nature-rules.js: the book, a hint, a prize (the bird society, the kiosk at the zoo, B2105: the maritime museum) | a | done | persons |
 | `fish-room` | 1 | the museum's submarine, boat and buoys | a, b | done | a person, or the thing |
 | `vabaohu-school` | 2 | the schoolmaster's questions | a | done | a person |
 | `vabaohu-plan` | 2 | the museum's plan | c | stays | a map |

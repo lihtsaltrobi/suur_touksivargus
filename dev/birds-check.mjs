@@ -15,7 +15,7 @@ for(const [key,qs] of groups){
   await page.evaluate(([h,season,book])=>{window.book=book;window.wild=test[book==='beast'?'beasts':'birds'];wild.pin(h,season)},[parseInt(time),season,o.book])
   for(const q of qs){
     const r=await page.evaluate(async ({q,shy,mode,len,up})=>{
-      const g=window.g,far=mode==='soar'?q.r+60:Math.max(shy*1.35+q.r,len<.35?9+q.r*.6:18)
+      const beast=book==='beast',g=window.g,far=mode==='soar'?q.r+60:Math.max(shy*1.35+q.r,len<.35?9+q.r*.6:18)
       // From the side where one stands on dry open ground and sees them.
       let s=null,best=null
       const at=async a=>{debug.teleport(q.x+Math.cos(a)*far,q.z+Math.sin(a)*far);await settle();for(let i=0;i<24&&!wild.spots(q.id);i++)await sleep(250);return wild.spots(q.id)}
@@ -32,13 +32,13 @@ for(const [key,qs] of groups){
         if(held?.done)break
         dispatchEvent(new KeyboardEvent('keydown',{code:'Digit8',bubbles:true}))
       }
-      const grounds=s?.map(b=>({water:g.town.water(b.x,b.z),in:[...g.town.tiles.values()].some(t=>t.solids.some(l=>l.line&&b.x>l.minX&&b.x<l.maxX&&b.z>l.minZ&&b.z<l.maxZ&&b.y<l.h))}))
+      const grounds=s?.map(b=>({water:g.town.water(b.x,b.z)||beast&&(g.town.waterAt?.(b.x,b.z)??-99)-g.town.height(b.x,b.z)>.05,in:[...g.town.tiles.values()].some(t=>t.solids.some(l=>l.line&&b.x>l.minX&&b.x<l.maxX&&b.z>l.minZ&&b.z<l.maxZ&&b.y<l.h))}))
       return {best,grounds,seen:test.nature.view(book)?.seen[q.kind]||null,money:g.stats.money}
     },{q,shy:kinds[q.kind].shy,mode:kinds[q.kind].mode,len:kinds[q.kind].len,up:beast?kinds[q.kind].high*.55:.25})
     const mode=kinds[q.kind].mode,wrong=!r.best?'ei leidnud kohta':!r.best.held?.done?'ei saa pilti':!r.seen?'server ei lugenud':mode==='swim'&&r.grounds?.some(x=>!x.water)?'kuival':mode==='walk'&&r.grounds?.some(x=>x.water)?'vees':''
     if(wrong)bad++
     console.log((wrong?'VIGA ':'ok   ')+q.id.padEnd(14)+(wrong||'')+' '+JSON.stringify({best:r.best&&{k:r.best.k,off:+r.best.off.toFixed(1),d:r.best.d,n:r.best.n},wet:r.grounds?.filter(x=>x.water).length,house:r.grounds?.filter(x=>x.in).length,seen:r.seen?.n,money:r.money}))
-    if(o.shots){await page.screenshot({path:o.shots+'/'+q.id+'.jpg',type:'jpeg',quality:84});await page.evaluate(async()=>{if(g.G.bino)dispatchEvent(new KeyboardEvent('keydown',{code:'Digit8',bubbles:true}));await sleep(300)});await page.screenshot({path:o.shots+'/'+q.id+'-eye.jpg',type:'jpeg',quality:84})}
+    if(o.shots){await page.evaluate(({q,up})=>new Promise(r=>{let n=0;const f=()=>{const h=wild.hid(q.id),s=wild.spots(q.id),b=s?.find((b,i)=>b.visible&&!h[i])||s?.find(b=>b.visible);if(b){const dx=b.x-g.p.x,dz=b.z-g.p.z;g.p.a=Math.atan2(-dx,-dz);g.G.pitch=.126-Math.atan2(b.y+up-(g.p.y+1.6),Math.hypot(dx,dz))}++n<40?requestAnimationFrame(f):r()};f()}),{q,up:beast?kinds[q.kind].high*.55:.25});await page.screenshot({path:o.shots+'/'+q.id+'.jpg',type:'jpeg',quality:84});await page.evaluate(async()=>{if(g.G.bino)dispatchEvent(new KeyboardEvent('keydown',{code:'Digit8',bubbles:true}));await sleep(300)});await page.screenshot({path:o.shots+'/'+q.id+'-eye.jpg',type:'jpeg',quality:84})}
     else await page.evaluate(()=>{if(g.G.bino)dispatchEvent(new KeyboardEvent('keydown',{code:'Digit8',bubbles:true}))})
   }
   await page.context().close()
