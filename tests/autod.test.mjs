@@ -116,3 +116,47 @@ test('a garage is bought or made bigger for the difference, and an own car drive
   assert.equal(b.called,id2);assert.equal(b.fee,0);assert.equal(x.cars.get(id2).bay,null)
   for(let i=0;i<10;i++){const q=bayAt(i);assert.ok(Number.isFinite(q.x+q.z+q.a))}
 })
+// B2144: friends come to see the garage.
+test('an owner invites a friend into the garage: the friend sees the same cars in the same bays, a stranger does not get in, and only the owner drives out',async()=>{
+  const {exitSpot}=await import('../public/autod-rules.js')
+  const x=world(80000),id=x.say({buy:{type:'Car',color:colors[0]}}).bought
+  x.p.id=1;x.p.name='Mari';x.say({garage:2})
+  x.room.values['ride:'+id]={type:'Car',id,x:0,z:0,a:0,owner:1}
+  const {gate}=await import('../public/autod-rules.js');x.p.x=gate.x;x.p.z=gate.z
+  assert.equal(x.say({store:id}).stored,id)
+  const sent=[],friend={uid:'friend',id:2,name:'Jüri',room:'garaaz'},stranger={uid:'other',id:3,name:'Võõras',room:'garaaz'}
+  const fs={},os={},ms={}
+  x.w.peers=new Map([[ms,x.p],[fs,friend],[os,stranger]])
+  x.w.send=(s,m)=>sent.push({to:s,m:m.autod})
+  let now=x.t0+1e7,cf={},co={},cm={}
+  const as=(p,s,c,o)=>{now+=1000;autod.autod({autod:o},{s,p,now,c,w:x.w});return sent.filter(e=>e.to===s).at(-1)?.m}
+  // Not invited yet: no way in, by the tag or otherwise.
+  x.p.room='garaaz'
+  const own=as(x.p,ms,cm,{visit:true});assert.equal(own.visiting,null);assert.match(own.tag,/^g/);assert.equal(x.p.garage,own.tag)
+  assert.match(as(friend,fs,cf,{visit:own.tag}).error,/kutsutud/);assert.notEqual(friend.garage,own.tag)
+  // The owner invites the friend (by connection id); the friend hears it with the garage's tag, never the owner's identity.
+  x.p.room='city'
+  const r=as(x.p,ms,cm,{invite:2});assert.equal(r.inviteSent,'Jüri')
+  const heard=sent.find(e=>e.to===fs&&e.m.invitedBy)?.m.invitedBy
+  assert.deepEqual([heard.tag,heard.name],[own.tag,'Mari']);assert.ok(!Object.values(heard).includes('me'),'no uid')
+  assert.match(as(x.p,ms,cm,{invite:99}).error,/pole/,'somebody who is not on')
+  // In the garage room the friend sees the host's bays and cars as they stand, and is in the same garage.
+  const v=as(friend,fs,cf,{visit:own.tag}).visiting
+  assert.equal(v.bays,2);assert.deepEqual(v.cars.map(c=>[c.id,c.bay,c.type]),[[id,0,'Car']]);assert.equal(v.name,'Mari')
+  assert.equal(friend.garage,x.p.garage)
+  // The stranger, not invited, still does not get in; the friend may not drive the host's car out.
+  assert.match(as(stranger,os,co,{visit:own.tag}).error,/kutsutud/);assert.notEqual(stranger.garage,own.tag)
+  assert.match(as(friend,fs,cf,{drive:id}).error,/pole garaažis/);assert.equal(x.cars.get(id).bay,0)
+  // Only from the garage room; the invite ends after half an hour.
+  friend.room='city';assert.match(as(friend,fs,cf,{visit:own.tag}).error,/Mine garaaži/);friend.room='garaaz'
+  now+=31*60000;assert.match(as(friend,fs,cf,{visit:own.tag}).error,/kutsutud/)
+  // The owner drives out as before.
+  x.p.room='garaaz';const d=as(x.p,ms,cm,{drive:id});assert.equal(d.driven,id)
+  assert.deepEqual([x.room.values['ride:'+id].x,x.room.values['ride:'+id].z],[exitSpot.x,exitSpot.z])
+})
+test('the garage room shows only those in the same garage',async()=>{
+  const g=await import('../public/plugins/garaaz/index.js'),{friends}=await import('../public/garage-state.js')
+  friends.tag=null;assert.equal(g.hidden({garage:'gabc'}),true,'nobody before the server answers')
+  friends.tag='gabc';assert.equal(g.hidden({garage:'gabc'}),false);assert.equal(g.hidden({garage:'gxyz'}),true);assert.equal(g.hidden({}),true)
+  friends.tag=null
+})

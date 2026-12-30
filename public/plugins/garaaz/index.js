@@ -7,8 +7,12 @@ import {aside} from '../../city.js'
 import {spot,along} from '../../venues.js'
 import {vehicle} from '../../vehicles-art.js'
 import {gate,door,bayAt} from '../../autod-rules.js'
-import {garage} from '../../garage-state.js'
-const garageView=()=>garage.view(),askView=()=>garage.ask(),driveOut=id=>garage.drive(id)
+import {garage,friends,invitesNow} from '../../garage-state.js'
+// B2144: a friend's garage when invited (friends.visiting, from the server) or one's own.
+const garageView=()=>friends.visiting||garage.view(),askView=()=>garage.ask(),driveOut=id=>garage.drive(id)
+let looked=0,want=null // want: the garage asked for (null: one's own), asked again until the server knows p is in the room
+// Only those in the same garage are seen here: the host and the guests (the server's p.garage tag).
+export const hidden=q=>!friends.tag||q.garage!==friends.tag
 
 export const manifest={name:'Garaaž',at:along(door.x,door.z),icon:'🚗',color:0xff6b6b,peaceful:true}
 let w,cars=null,shown=''
@@ -88,6 +92,10 @@ export function enter(world){
   sign(g,'TÖÖKODA',4.5,3.4,12.75,2.4,.5,'#1d2128','#f2c94c')
   batch(g)
   way(w,0,-12.8,0,{label:'TÄNAVALE'})
+  friends.visiting=null;friends.tag=null;looked=Date.now()
+  // Straight into the garage one was just invited to, else one's own.
+  want=invitesNow().at(-1)?.tag||null
+  garage.visit(want)
   askView()
   draw()
 }
@@ -102,12 +110,29 @@ function near(){
   }
   return best
 }
+// F goes round the garages one may look at: one's own, then each friend's that invited one.
+function nextGarage(){
+  const list=[null,...invitesNow().map(i=>i.tag)],i=list.indexOf(friends.visiting?.tag||null)
+  return list[(i+1)%list.length]
+}
 export function tick(){
   draw()
-  const v=garageView()
+  const v=garageView(),now=Date.now()
+  // The first word may reach the server before the room does: again until it has answered with a garage.
+  if(!friends.tag&&now-looked>1500){looked=now;garage.visit(want)}
+  else if(friends.visiting&&now-looked>5000){looked=now;garage.visit(friends.visiting.tag)} // the host may drive one out
+  const others=invitesNow().length
+  if(others){
+    const to=nextGarage(),name=to?invitesNow().find(i=>i.tag===to)?.name:''
+    w.prompt('F',to?'Mine '+name+' garaaži':'Tagasi oma garaaži',()=>{looked=now;want=to;garage.visit(to)})
+  }
+  if(friends.visiting){
+    const n=v.cars.filter(c=>c.bay!=null&&c.bay<v.bays).length
+    return (v.name||'Sõbra')+' garaaž · külas · '+n+' / '+v.bays+' autot · välja sõidab ainult omanik, sina istud kõrvale · uks viib välja'
+  }
   if(!v?.bays)return 'Garaaž · sul pole siin veel boksi: osta see telefoni äpist „Sõidukid“ · uks viib välja'
   const c=near()
-  if(c)w.prompt('E','Sõida välja · '+(c.name||c.type),()=>driveOut(c.id))
+  if(c&&!friends.visiting)w.prompt('E','Sõida välja · '+(c.name||c.type),()=>driveOut(c.id))
   return 'Sinu garaaž · '+v.cars.filter(c=>c.bay!=null).length+' / '+v.bays+' autot · E auto juures sõidab välja · uks viib välja'
 }
-export function exit(){w=null;cars=null;shown=''}
+export function exit(){w=null;cars=null;shown='';friends.visiting=null;friends.tag=null}

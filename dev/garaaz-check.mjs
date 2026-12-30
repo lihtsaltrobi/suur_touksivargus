@@ -1,12 +1,14 @@
 // B2073: the garage house for real: a player buys a car and a garage, drives the car to the gate at Vabaduse väljak,
 // parks it with U, is in the garage room with the car in bay 1, and drives it out again to the gate.
+// B2144: a friend in a second browser is invited, comes into the garage room, sees the same car in the same bay and the owner,
+// gets no "Sõida välja" beside it, and the server will not let the friend drive it out.
 //   DEBUG=1 PORT=8298 GRAFFITI_DB=:memory: APARTMENT_DB=:memory: node server.mjs
 //   node dev/garaaz-check.mjs http://127.0.0.1:8298 [folder for pictures]
 import {launch,open} from './shots.mjs'
 import {parseArgs} from './shots-rules.mjs'
 
 const [url='http://127.0.0.1:8298',out='']=process.argv.slice(2)
-const {browser}=await launch(),bad=[]
+const {browser}=await launch(),bad=[],closing=[]
 const ok=(name,yes,seen='')=>{console.log((yes?'✓ ':'✗ ')+name+(seen===''?'':' · '+JSON.stringify(seen)));if(!yes)bad.push(name)}
 try{
   const {page,errors}=await open(browser,url,{...parseArgs(['--at','0,0']),size:[1280,800],hud:true,'no-freeze':true},'garaaz')
@@ -55,6 +57,33 @@ try{
   ok('the car left the city',gone)
   await page.waitForTimeout(2500)
   if(out)await page.screenshot({path:out+'/garaaz-room.png',timeout:60000}).catch(e=>console.log('no picture',e.message.split('\n')[0]))
+  // B2144: a friend in a second browser.
+  const second=await launch();closing.push(second.browser)
+  const two=await open(second.browser,url,{...parseArgs(['--at',(gate.x+3)+','+(gate.z+3)]),size:[1000,700],hud:true,'no-freeze':true},'garaaz-friend')
+  const fp=two.page,fev=(f,a)=>fp.evaluate(f,a);fp.setDefaultTimeout(60000)
+  await fp.waitForFunction(()=>document.querySelector('#loading')?.hidden,null,{timeout:120000})
+  await fp.waitForFunction(async()=>{const {net}=await import('./game.js');return net.online&&net.id>0},null,{timeout:60000})
+  // Asked again and again from here: a page's waitForFunction does not wait for an async answer.
+  const until=async(f,a,ms=20000)=>{for(const end=Date.now()+ms;;){const v=await f(a);if(v||Date.now()>end)return v;await fp.waitForTimeout(500)}}
+  const friendId=await fev(async()=>(await import('./game.js')).net.id)
+  r=await say({invite:friendId});ok('the owner invites the friend',!!r.inviteSent,r.error||r.inviteSent)
+  ok('the friend hears the invite',await until(()=>fev(async()=>(await import('./garage-state.js')).invitesNow().length===1)))
+  // In by the door: the room goes straight to the garage one was invited to.
+  await fev(async()=>{const {enter}=await import('./rooms.js'),{plugins}=await import('./game.js');enter(plugins.find(g=>g.id==='garaaz'))})
+  const seen=await until(()=>fev(async()=>{const {friends}=await import('./garage-state.js');return friends.visiting?.cars?.length?friends.visiting:null}))
+  const mine=await ev(async()=>{const {garage}=await import('./garage-state.js');return garage.view().cars.filter(c=>c.bay!=null).map(c=>[c.id,c.bay,c.type])})
+  ok('the friend sees the same cars in the same bays',!!seen&&JSON.stringify(seen.cars.map(c=>[c.id,c.bay,c.type]))===JSON.stringify(mine),[seen?.cars,mine])
+  // By the ids each page has now (a slow page may have joined again with a new one).
+  ok('both see each other there',await until(async()=>{const f=await fev(()=>test.w.net.id),o=await ev(()=>test.w.net.id)
+    return await ev(f=>test.w.others.length===1&&test.w.others[0].id===f,f)&&await fev(o=>test.w.others.length===1&&test.w.others[0].id===o,o)}),[await ev(()=>test.w.others.map(q=>q.id)),await fev(()=>test.w.others.map(q=>q.id))])
+  await fev(async()=>{const {bayAt}=await import('./autod-rules.js'),b=bayAt(0);test.w.p.x=b.x+2;test.w.p.z=b.z})
+  await fp.waitForTimeout(2500)
+  const fAct=await fev(async()=>{const {G}=await import('./game.js');return G.action?.label||''})
+  ok('no drive out for the friend',!/Sõida välja/.test(fAct),fAct)
+  const refused=await fev(async id=>{const {net}=await import('./game.js');return await new Promise(res=>{const was=net.onAutod;net.onAutod=m=>{was?.(m);if(m.error||m.driven){net.onAutod=was;res(m.error||'driven')}};setTimeout(()=>net.send({autod:{drive:id}}),400);setTimeout(()=>res('no answer'),6000)})},id)
+  ok('the server will not let the friend drive it',refused!=='driven',refused)
+  if(out){await fp.waitForTimeout(1500);await fp.screenshot({path:out+'/garaaz-friend.png',timeout:60000}).catch(e=>console.log('no picture',e.message.split('\n')[0]))}
+  ok('no page errors for the friend',!two.errors.length,two.errors.slice(0,3))
   // Beside the car in bay 1, E drives it out.
   await ev(async()=>{const {bayAt}=await import('./autod-rules.js'),b=bayAt(0);test.w.p.x=b.x+2;test.w.p.z=b.z})
   await page.waitForTimeout(1200)
@@ -67,6 +96,6 @@ try{
   ok('out on the street, driving it',back&&s.ride==='Laada'&&s.id===id,s)
   ok('at the gate',Math.hypot(s.x-gate.x,s.z-gate.z)<3,[s.x,s.z])
   ok('no page errors',!errors.length,errors.slice(0,3))
-}finally{await browser.close()}
+}finally{for(const b of closing)await b.close();await browser.close()}
 console.log(bad.length?'FAILED: '+bad.join(', '):'all good')
 process.exit(bad.length?1:0)

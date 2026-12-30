@@ -2,7 +2,7 @@
 // an ordinary ride in the city with an 'own-' id (autod-rules.js); the server keeps who owns it.
 import {catalogue,crafts,craftBy,goods,sellFor,mostCrafts,colors,css,most,delivery,recovery,isOwn,atGate,garages,upgradeCost,square,homeBays,homeGateAt,exitAt} from './autod-rules.js'
 import {byCard,payLabel} from './pay-rules.js'
-import {garage as shared} from './garage-state.js'
+import {garage as shared,friends,invitesNow} from './garage-state.js'
 import {toast} from './hud.js'
 import {el,mount,button,card,heading,note,chip,row,list,empty,swatches,segmented,facts,redraw,sheet,actions,text,keyed} from './phone-ui.js'
 import {onSetup,onFrame,onPrompt,ask as prompt,net,phoneApp,p,stats,G,w,plugins,distance} from './game.js'
@@ -36,7 +36,9 @@ function spot(){
   return {x:p.x+Math.sin(a)*5,z:p.z+Math.cos(a)*5,a}
 }
 // B2073: the garage room (plugins/garaaz) reads the same view and drives a car out through here.
-Object.assign(shared,{view:()=>view,ask:()=>ask({view:true}),drive:id=>ask({drive:id})})
+Object.assign(shared,{view:()=>view,ask:()=>ask({view:true}),drive:id=>ask({drive:id}),visit:tag=>net.send({autod:{visit:tag||true}})})
+// B2144: who this page has asked into its garage, by connection id (as yacht-play.js).
+const asked=new Map()
 const room=()=>plugins.find(g=>g.id==='garaaz')
 // Into the garage from the gate: the car has left the city on the server; the player is now on foot in the garage room.
 // B2074: or in the garage of the home whose gate it was.
@@ -64,7 +66,14 @@ function garage(){
   const offers=garages.filter(g=>g.bays>have)
   return card(heading('Garaaž',have?have+' kohta':'pole'),...garagedAt().map(id=>row({lead:'autod',title:byId[id].title,sub:'Kodu garaaž',value:usedAt(id)+' / '+homeBays(id)})),
     note(have?'Sinu garaaž on Vabaduse väljaku garaažimajas. Sõida oma autoga väravasse ja tee, mida kollane vihje pakub: auto pargitakse sinu boksi.':'Garaažimaja on Vabaduse väljakul. Garaažis seisvat autot ei saa keegi varastada.'),
+    ...have?[friendsCard()]:[],
     ...offers.map(g=>button((have?'Suurenda '+g.bays+' kohani · ':g.bays+' kohta · ')+euro(upgradeCost(have,g.bays)),()=>ask({garage:g.bays,card:byCard()&&(stats.card?.left()||0)>=upgradeCost(have,g.bays)||undefined}),'go')))
+}
+function friendsCard(){
+  const near=net.players.filter(q=>q.id!==net.id&&q.name).sort((a,b)=>distance(a)-distance(b)).slice(0,6)
+  return list(note(near.length?'Kutsu sõber garaaži vaatama: ta näeb sinu autosid. Välja sõita saad ainult sina, sõber istub kõrvale.':'Kedagi teist pole praegu mängus, keda garaaži kutsuda.'),
+    ...near.map(q=>row({lead:'friends',title:q.name,sub:q.room==='city'?distanceText(distance(q)):'siseruumis',
+      value:button(asked.get(q.id)>Date.now()?'Kutsutud':'Kutsu',()=>{asked.set(q.id,Date.now()+30*60000);ask({invite:q.id});draw()},'sm')})))
 }
 onPrompt(41,()=>{
   if(!p.ride||w.game||!isOwn(G.rideId)||Math.abs(p.speed||0)>2)return false
@@ -151,8 +160,12 @@ function draw(){
   redraw(box,segmented([{id:'mine',text:'Minu'},{id:'car',text:'Autod'},{id:'heli',text:'Kopterid'},{id:'boat',text:'Paadid'},{id:'yacht',text:'Jahid'}],tab,t=>{tab=t;lost=selling=moving=null;draw()},{label:'Vaade'}),...calls(),...(tab==='mine'?mine():shop()),...sure(),...where())
 }
 function got(m){
+  // B2144: an invite into a friend's garage, and the garage the garage room shows.
+  if(m.invitedBy){const i=m.invitedBy;friends.invites=[...invitesNow().filter(x=>x.tag!==i.tag),{tag:i.tag,name:i.name,until:Date.now()+i.until}];toast(i.name+' kutsus sind oma garaaži · Vabaduse väljaku garaažimaja, uksest sisse');return}
+  if('visiting' in m){friends.visiting=m.visiting;friends.tag=m.visiting?.tag||m.tag||null;if(m.error&&m.tag)toast(m.error);return} // without a tag: the server did not know the room yet, the room asks again
   busy=false
   view=m
+  if(m.inviteSent)toast(m.inviteSent+' on kutsutud sinu garaaži · kutse kehtib 30 minutit')
   if(m.error)toast(m.error)
   offer=naming()
   if(m.bought){const c=m.crafts?.find(c=>c.id===m.bought);toast((c?craftBy[c.type]?.make:'Auto')+' on sinu · too see „Minu“ alt');tab='mine'}

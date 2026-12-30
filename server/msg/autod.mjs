@@ -80,6 +80,18 @@ const view=(w,uid)=>{
     return {...c,kind:kindOf(c.type),out:!!v,wreck:v?.wear>=3,used:driving(w,v),x:v?.x??c.x,z:v?.z??c.z,fee:w.autod.fee(c,v)}
   }),cars:w.autod.list(uid).map(({place,slot,...c})=>{const v=c.bay==null?state.values['ride:'+c.id]:null,at=garaged(w,uid,{...c,place});return {...c,...at&&{place,slot},out:!!v,wreck:!!v&&(v.wear>=3||!!v.sank),x:v?.x,z:v?.z,fee:c.bay!=null?0:w.autod.fee(c,v)}})}
 }
+// B2144: friends in the garage house. An owner invites a player who is on (by connection id); the invite holds for invited ms,
+// in this server's memory only (a restart forgets it: invite again). Each garage has a public tag (never the owner's identity):
+// p.garage, which the garage room (plugins/garaaz hidden) shows people by, so a host and the guests see each other there and
+// nobody else. An invited player sees the host's bays and cars as they stand; driving one out stays the owner's (o.drive).
+export const invited=30*60000
+const invites=new Map(),tagOf=new Map(),hostOf=new Map() // host uid -> Map(guest uid -> until); host uid <-> tag
+const garageTag=host=>{let t=tagOf.get(host);if(!t){do t='g'+Math.random().toString(36).slice(2,10);while(hostOf.has(t));tagOf.set(host,t);hostOf.set(t,host)}return t}
+export const mayVisit=(host,guest,now)=>host===guest||(invites.get(host)?.get(guest)||0)>now
+const peersOf=(w,uid)=>[...w.peers].filter(([,q])=>q.uid===uid)
+function visitView(w,host,name){
+  return {tag:garageTag(host),name,bays:w.autod.bays(host),cars:w.autod.list(host).filter(c=>c.bay!=null).map(({id,type,color,bay})=>({id,type,color,bay}))}
+}
 // B2069: a helicopter or a boat to the place the page found for it (public/own-place-rules.js). Returns the answer.
 function bring(w,p,own,q,now){
   const no=error=>({...view(w,p.uid),error}),kind=kindOf(own.type),v=w.room('city').values[craftKey(own.id)]
@@ -111,9 +123,34 @@ export const autod={
       if(now<(c.nextGate||0)||!p.ride||p.room!=='city'||homeGateAt(p,owned(w,p.uid),20)!==o.gate)return
       c.nextGate=now+2000;return opened(w,o.gate,s)
     }
+    // B2144: from the garage room, into a garage: true is one's own, a tag a host's that invited p. Answers {visiting} or
+    // {visiting:null} with the reason; p.garage is the tag of the garage p is in now.
+    if(o.visit===true||typeof o.visit==='string'&&o.visit.length<=20){
+      if(now<(c.nextVisit||0))return
+      c.nextVisit=now+300
+      if(p.room!=='garaaz')return w.send(s,{autod:{visiting:null,error:'Mine garaaži'}})
+      const host=o.visit===true?p.uid:hostOf.get(o.visit)
+      if(!host||!mayVisit(host,p.uid,now)){p.garage=garageTag(p.uid);return w.send(s,{autod:{visiting:null,tag:p.garage,error:'Sind ei ole sinna garaaži kutsutud'}})}
+      p.garage=garageTag(host)
+      if(host===p.uid)return w.send(s,{autod:{visiting:null,tag:p.garage}})
+      const name=[...w.peers.values()].find(q=>q.uid===host)?.name||''
+      return w.send(s,{autod:{visiting:visitView(w,host,String(name).slice(0,40))}})
+    }
     if(now<(c.nextAutod||0))return
     c.nextAutod=now+300
     if(o.view===true){back(w,p.uid);return w.send(s,{autod:view(w,p.uid)})}
+    // B2144: invite a player who is on into one's garage; they hear it at once.
+    if(Number.isSafeInteger(o.invite)){
+      const q=[...w.peers.values()].find(x=>x.id===o.invite)
+      if(!q?.uid||q.uid===p.uid)return w.send(s,{autod:{...view(w,p.uid),error:'Seda mängijat praegu mängus pole'}})
+      if(!w.autod.bays(p.uid))return w.send(s,{autod:{...view(w,p.uid),error:'Sul pole garaaži · osta see enne'}})
+      if(!invites.has(p.uid))invites.set(p.uid,new Map())
+      const list=invites.get(p.uid);for(const [g,t] of list)if(t<=now)list.delete(g)
+      if(list.size>=10&&!list.has(q.uid))return w.send(s,{autod:{...view(w,p.uid),error:'Korraga saab kutsuda kuni 10 sõpra'}})
+      list.set(q.uid,now+invited)
+      for(const [t] of peersOf(w,q.uid))w.send(t,{autod:{invitedBy:{tag:garageTag(p.uid),name:String(p.name||'Sõber').slice(0,40),until:invited}}})
+      return w.send(s,{autod:{...view(w,p.uid),inviteSent:String(q.name||'sõber').slice(0,40)}})
+    }
     if(o.buy&&typeof o.buy==='object'){
       const r=w.autod.buy(p.uid,String(o.buy.type||''),Number(o.buy.color),now,o.buy.card===true,{seen:o.buy.price,key:o.buy.key})
       if(r.error)return w.send(s,{autod:{...view(w,p.uid),error:r.error}})
