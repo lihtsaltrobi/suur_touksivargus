@@ -25,6 +25,7 @@ export async function start(canvas,adapter){
   const device=await adapter.requestDevice({requiredLimits:wish,requiredFeatures:['float32-filterable','rg11b10ufloat-renderable'].filter(f=>adapter.features?.has(f))})
   const context=windowOn(canvas,device)
   const store=makeStore(device,{context}),renderer=makeRenderer({canvas,context,device,store,text:{...text(),remember},counts:made,noted,patience})
+  store.prepare(['rgba8unorm-srgb','rgba8unorm','rg8unorm','r8unorm'])
   renderer.sunShadows=parts=>renderer.shade=sunShadows(renderer,parts)
   renderer.oneSubmit={send:renderer.flush}
   renderer.second=c=>second(c,device)

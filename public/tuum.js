@@ -38,11 +38,11 @@ let asked=null
 // ?tuum=1 for one visit; the setting `tuum` = 1 of this device for good (the app has no address line); ?tuum=0 leaves it out all the same.
 // The server loads this file too (city.js) and has no page: Node warns when it is asked for a page's storage.
 const kept=k=>{try{return globalThis.location?globalThis.localStorage?.getItem(k):null}catch{return null}}
-const said=(name,search)=>(new URLSearchParams(search||'').get(name)??kept(name))==='1'
+const said=(name,search,without=false)=>{const v=new URLSearchParams(search||'').get(name)??kept(name);return v===null?without:v==='1'}
 export const wanted=(search=globalThis.location?.search)=>said('tuum',search)
-// B2302: whether the core joins a tile's small things (tuum-join.js): ?tuumTiles=1 or the setting `tuumTiles`, apart from the above. Off until it is
-// measured. tiles.on may be changed while the game runs, to compare: it holds for what is joined from then on.
-export const tilesWanted=(search=globalThis.location?.search)=>said('tuumTiles',search)
+// B2302: whether the core joins a tile's small things (tuum-join.js): ?tuumTiles=1 or 0, or the setting `tuumTiles`, apart from the above. Without a word
+// of it: where the app brought a core (half the thread's time of this step on an Xbox), not yet in browsers. tiles.on may be changed while the game runs, to compare: it holds for what is joined from then on.
+export const tilesWanted=(search=globalThis.location?.search)=>said('tuumTiles',search,!!globalThis.__tuum)
 export const tiles={on:tilesWanted()}
 export const load=()=>asked||=(async()=>{
   try{

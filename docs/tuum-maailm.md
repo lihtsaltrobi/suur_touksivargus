@@ -2,7 +2,7 @@
 
 What a map tile goes through from the server's answer to being shown, what of it could leave the game's thread, and the first step that has
 been made: joining a tile's many small things into a few meshes (`tuum/src/join.rs`, `public/tuum-join.js`). **The step is wired into the game behind a switch
-of its own, `tuumTiles`, which is off until it is measured** ("Where it goes in"). Line numbers are those of 30.12.2026, branch `tuum-maailm`.
+of its own, `tuumTiles`: on where the app brings a core, off in browsers** ("Where it goes in"). Line numbers are those of 30.12.2026, branch `tuum-maailm`.
 
 ## The way of a tile
 
@@ -91,7 +91,7 @@ side of the streets); "questions" are the calls to the pure files about ground a
 So the 24 % are not spread evenly: in winter two of three questions of the thread's part come from the shadows (some 15 000 heights in the three tiles, one for each of the 8 or 21 points round every thing and trunk, 54 calls each), in autumn nearly all from
 the leaves and the shadows. Both only ask for heights, and the worker that has laid the tile's streets has all that a height hangs on (grid, grades, kerbs, water, platforms), with its tables made.
 
-**Made: the shadows from that worker** (`contact-pads-rules.js layPads()`, `tile-pool.js pads()`, `tile-worker.js`), behind a switch, `padJobs.on` of `tile-pool.js`, **off until it is measured**. The page sends
+**Made: the shadows from that worker** (`contact-pads-rules.js layPads()`, `tile-pool.js pads()`, `tile-worker.js`), behind a switch, `padJobs.on` of `tile-pool.js`, **on since it was measured** (below). The page sends
 one list of numbers (8 a thing, 10 to 60 KB a tile) and waits with `yield 'wait'`, as for the streets; three lists come back, handed over and not copied. The worker keeps the whole of a tile's streets job for it,
 two tiles at most, only while the switch is on. If it has it no more, or anything fails, the page lays them as before. Where a worker makes the whole side of the streets (browsers, `sideJobs.on`) the switch
 does nothing: the shadows are in there already. The page and the worker run the same steps; `node dev/tile-same.mjs --workers` with and without `--pads` shows the tiles are the same to the last bit.
@@ -156,7 +156,9 @@ What was written is used up by `join_go`; its addresses are not good after it.
 
 ### Where it goes in
 
-The switch: `?tuumTiles=1` for one visit, or the setting `tuumTiles` = `1` of the device (`localStorage`; the app has no address line). It has nothing to do with `tuum`, which moves the places of
+**Measured on the Xbox (30.12.2026, nine tiles built six times by turns, the thread's ms for all nine):** joining 44 -> 25, the details of the facades 30 -> 15, the shadows under things from the worker 91 -> 3. Nothing was left to the page.
+
+The switch: `?tuumTiles=1` or `0` for one visit, or the setting `tuumTiles` = `1` of the device (`localStorage`; the app has no address line). It has nothing to do with `tuum`, which moves the places of
 things. While the game runs `(await import('./tuum.js')).tiles.on=true` or `false` holds for the tiles joined from then on (`stats.off` of `tuum-join.js` is the same thing turned round), so that old and new can be
 compared by turns.
 

@@ -290,8 +290,14 @@ struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
       smallest={module,layout,all:device.createPipelineLayout({bindGroupLayouts:[layout]}),sampler:device.createSampler({magFilter:'linear',minFilter:'linear'})}
     }
     let q=halves.get(format)
-    if(!q){const {module,all}=smallest;halves.set(format,q=device.createRenderPipeline({label:'smaller '+format,layout:all,vertex:{module,entryPoint:'corners'},fragment:{module,entryPoint:'colour',targets:[{format}]},primitive:{topology:'triangle-list'}}))}
+    if(!q)halves.set(format,q=device.createRenderPipeline(halving(format)))
     return q
+  }
+  const halving=format=>({label:'smaller '+format,layout:smallest.all,vertex:{module:smallest.module,entryPoint:'corners'},fragment:{module:smallest.module,entryPoint:'colour',targets:[{format}]},primitive:{topology:'triangle-list'}})
+  // Those of the kinds of picture the game has, made without waiting before the first picture of play needs one.
+  function prepare(formats){
+    halfOf(formats[0])
+    for(const f of formats)if(!halves.has(f))device.createRenderPipelineAsync?.(halving(f)).then(q=>{if(!halves.has(f))halves.set(f,q)},()=>{})
   }
   function smaller(p,encoder=work??=device.createCommandEncoder({label:'smaller pictures'})){
     const q=halfOf(p.format),{layout,sampler}=smallest
@@ -469,5 +475,5 @@ struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
     Object.assign(info,{buffers:0,textures:0,geometries:0,bytes:0,samplers:0,groups:0});info.epoch++
     if(next){device=next;queue=next.queue;smooth=mixes()}
   }
-  return {buffer,texture,sampler,target,ring,lease,touch,free,flush,group,forget,part,mips,has,copyOut,info,end,watch,lost:forgetAll,how:t=>howOf(t,smooth)}
+  return {prepare,buffer,texture,sampler,target,ring,lease,touch,free,flush,group,forget,part,mips,has,copyOut,info,end,watch,lost:forgetAll,how:t=>howOf(t,smooth)}
 }
