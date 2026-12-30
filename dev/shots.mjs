@@ -4,7 +4,7 @@
 // (dev/debug.js freeze) at one clock time and season, so before and after show the same moment.
 //   node dev/shots.mjs --spots parnu-zebra,panel-block --after http://127.0.0.1:8252 [--before baseline|URL]
 //        [--time 13:00] [--season summer] [--weather clear] [--size 960x600] [--name b1234] [--out .debug/shots]
-//        [--crop x,y,w,h] [--rows 6] [--hud] [--no-freeze] [--swiftshader] [--renderer webgpu|own|webgl,webgpu]
+//        [--crop x,y,w,h] [--rows 6] [--hud] [--no-freeze] [--swiftshader] [--renderer webgpu|own|own-gl|webgl,webgpu]
 //   node dev/shots.mjs --at x,z[,dist,heading,pitch] --after URL      an unnamed spot, to find a view
 //   node dev/shots.mjs --list
 //   node dev/shots.mjs --add name (--at x,z,dist,heading,pitch | --cam x,y,z,yaw,pitch | --link 'URL?at=…')

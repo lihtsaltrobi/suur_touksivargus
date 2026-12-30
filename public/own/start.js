@@ -7,8 +7,9 @@ import {makeText,text,remember} from './text.js'
 import {made,noted} from '../gpu-patient.js'
 import {patience} from '../patient-rules.js'
 
-// The canvas as something the card draws on. 1: copied from too (readback.js, snaps.js); opaque: the page never shines through.
+// The canvas as something the card draws on (gl-device.js has its own way: a WebGL2 context is one canvas's). 1: copied from too (readback.js, snaps.js); opaque: the page never shines through.
 function windowOn(canvas,device){
+  if(device.isGl)return device.windowOn(canvas)
   const context=canvas.getContext('webgpu')
   context.configure({device,format:navigator.gpu.getPreferredCanvasFormat(),alphaMode:'opaque',usage:16|1})
   return context
@@ -16,8 +17,9 @@ function windowOn(canvas,device){
 // A renderer for a small canvas of its own on the same card (a clip on the phone, vilks-art.js). What the two draw both have on the card for themselves.
 // Its pictures begin with next() and go out with flush(), by whoever draws them.
 function second(canvas,device){
-  const context=windowOn(canvas,device),store=makeStore(device,{context})
-  return makeRenderer({canvas,context,device,store,text:makeText()})
+  const context=windowOn(canvas,device),card=context.device??device,store=makeStore(card,{context}),renderer=makeRenderer({canvas,context,device:card,store,text:makeText()})
+  if(card!==device)renderer.forceContextLoss=()=>card.destroy() // (a browser has only so many contexts: whoever is done with it says so)
+  return renderer
 }
 export async function start(canvas,adapter){
   // More than the least a card must have, where it has it: the city's larger arrays and pictures.

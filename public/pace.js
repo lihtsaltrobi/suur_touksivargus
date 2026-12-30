@@ -17,7 +17,7 @@ function report(lost){
   const {render,memory}=renderer.info
   last={...s,...held,cpu,card:maker,sharp:level(),w:innerWidth,h:innerHeight,dpr:devicePixelRatio,
     calls:render.drawCalls??render.calls,tri:render.triangles,tex:memory.textures,geo:memory.geometries,heap:(performance.memory?.usedJSHeapSize||0)/1048576,
-    cores:navigator.hardwareConcurrency||0,near:w.others.length,x:round(p.x),z:round(p.z),room:w.game?1:0,gpu:renderer.isOwnRenderer?2:isWebGPU(renderer)?1:0,...renderer.stats?.failed?{bad:renderer.stats.failed}:{},passed:passed(),build:document.body.dataset.build||'local',...lost?{lost:1}:{}}
+    cores:navigator.hardwareConcurrency||0,near:w.others.length,x:round(p.x),z:round(p.z),room:w.game?1:0,gpu:renderer.isOwnRenderer?renderer.backend.device.isGl?3:2:isWebGPU(renderer)?1:0,...renderer.stats?.failed?{bad:renderer.stats.failed}:{},passed:passed(),build:document.body.dataset.build||'local',...lost?{lost:1}:{}}
   net.send({pace:last})
 }
 onSetup(()=>{

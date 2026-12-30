@@ -11,8 +11,10 @@ import {strong} from './quality-rules.js'
 
 // B1677: auto picks WebGPU. False brings WebGL back to everybody who has not chosen.
 export const WEBGPU_DEFAULT_READY=true
-// 'own': the game's own renderer on WebGPU in three.js's place (own/start.js, docs/own-renderer.md), for trying it out.
-export const modes=['auto','webgpu','webgl','own']
+// 'own': the game's own renderer in three.js's place (own/start.js, docs/own-renderer.md), for trying it out: on WebGPU, or on WebGL2 where the browser
+// has none (docs/own-gl.md). 'own-gl': on WebGL2 even where there is WebGPU.
+export const modes=['auto','webgpu','webgl','own','own-gl']
+export const isOwn=mode=>mode==='own'||mode==='own-gl'
 export const fallback='auto'
 export const storeKey='renderer'
 export const known=v=>modes.includes(v)?v:null
@@ -100,7 +102,7 @@ export function withRenderer(search,mode=null){
   return parts.length?'?'+parts.join('&'):''
 }
 // Whether this mode tries WebGPU at all (and so loads the WebGPU module).
-export const wantsWebGPU=(mode,ready=WEBGPU_DEFAULT_READY)=>mode==='webgpu'||mode==='own'||(mode==='auto'&&!!ready)
+export const wantsWebGPU=(mode,ready=WEBGPU_DEFAULT_READY)=>mode==='webgpu'||isOwn(mode)||(mode==='auto'&&!!ready)
 
 // The renderer used, from what the browser had: gpu (navigator.gpu is there), adapter (requestAdapter() gave one),
 // loaded (the WebGPU module came), init (WebGPURenderer.init() resolved) and backend (it runs on its WebGPU backend,

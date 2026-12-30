@@ -4,7 +4,7 @@ import {orbit,parseAt} from './debug-rules.js'
 
 export const seasons=['winter','spring','summer','autumn']
 export const weathers=['clear','rain','snow']
-export const renderers=['webgl','webgpu','own']
+export const renderers=['webgl','webgpu','own','own-gl']
 const flags={spots:1,out:1,after:1,before:1,time:1,season:1,weather:1,size:1,name:1,crop:1,add:1,at:1,cam:1,link:1,notes:1,shows:1,town:1,rows:1,max:1,renderer:1}
 const switches={list:1,hud:1,'no-freeze':1,swiftshader:1,check:1,help:1,keep:1}
 const num=s=>{const n=Number(s);if(!Number.isFinite(n))throw Error('not a number: '+s);return n}

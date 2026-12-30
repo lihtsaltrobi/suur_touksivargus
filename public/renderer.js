@@ -5,7 +5,7 @@
 // B2007: renderer-guard.js (only with WebGPU) watches the start and the device, renderer-row.js (only once the Controls
 // panel is opened) is the setting: a WebGL player downloads neither.
 import {load,wanted} from './tuum.js'
-import {decide,wantsWebGPU,storeKey,startKey,backKey,readStart,opening,platformOf,rendererFor,startsWebGPU,turnedDown,notices,offKey,readOff,offAgain,tryAgain,ownOffKey,ownFirst,unfinished} from './renderer-rules.js'
+import {decide,wantsWebGPU,storeKey,startKey,backKey,readStart,opening,platformOf,rendererFor,startsWebGPU,turnedDown,notices,offKey,readOff,offAgain,tryAgain,ownOffKey,ownFirst,unfinished,isOwn} from './renderer-rules.js'
 
 export const choice={mode:'webgl',use:'webgl',why:null,adapter:null,notice:null,own:false}
 
@@ -55,17 +55,22 @@ export async function webgpu(canvas,options){
     return {canvas,renderer:d.use==='webgpu'?renderer:null}
   }
   if(!wantsWebGPU(mode,ready))return done()
-  facts.gpu=!!globalThis.navigator?.gpu
+  // B2307: ours draws on WebGL2 where there is no WebGPU.
+  facts.gpu=!!globalThis.navigator?.gpu||isOwn(mode)
   if(!facts.gpu)return done()
   try{guard=await import('./renderer-guard.js')}catch(e){facts.adapter=true;console.warn('[renderer]',e);return done()}
   const first=ownFirst({mode,search,ready,off:readOff(read('localStorage',ownOffKey)),now})
-  guard.begin(o.keep?null:start,mode==='own'||first)
-  const adapter=await guard.within(navigator.gpu.requestAdapter({powerPreference:options?.powerPreference})).catch(()=>null)
+  guard.begin(o.keep?null:start,isOwn(mode)||first)
+  let adapter=mode==='own-gl'||!navigator.gpu?null:await guard.within(navigator.gpu.requestAdapter({powerPreference:options?.powerPreference})).catch(()=>null)
+  if(!adapter&&isOwn(mode)){
+    adapter=await import('./own/gl-start.js').then(m=>m.glCard(canvas)).catch(e=>{console.warn('[renderer] own on WebGL2:',e);return null})
+    if(!adapter)canvas=fresh(canvas) // (it may have given its context)
+  }
   facts.adapter=!!adapter
   if(!adapter)return done()
   choice.adapter=adapter.info?{vendor:adapter.info.vendor,architecture:adapter.info.architecture,description:adapter.info.description}:{}
   // B2299: our own renderer; three.js's is not even downloaded.
-  if(mode==='own'||first){
+  if(isOwn(mode)||first){
     let renderer=null
     try{
       const own=await import('./own/start.js');facts.loaded=true

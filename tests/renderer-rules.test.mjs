@@ -8,7 +8,7 @@ const src=name=>readFileSync(new URL('../public/'+name,import.meta.url),'utf8').
 const all={gpu:true,adapter:true,loaded:true,init:true,backend:true}
 
 test('the modes, auto by default', () => {
-  assert.deepEqual(modes,['auto','webgpu','webgl','own']);assert.equal(fallback,'auto');assert.equal(storeKey,'renderer')
+  assert.deepEqual(modes,['auto','webgpu','webgl','own','own-gl']);assert.equal(fallback,'auto');assert.equal(storeKey,'renderer')
   assert.equal(known('webgpu'),'webgpu');assert.equal(known('WebGPU'),null);assert.equal(known(null),null)
 })
 

@@ -11,8 +11,8 @@ rob, 30.12.2026: the Xbox and the browser first get off three.js, onto our own c
   three.js's two old renderers can still draw them. Take what you need from the small file (`kit/math.js`); `kit/three.js` is all of them, `kit/shaded.js` also the shaders' texts. A class or method that the game never used
   is not there: write it into the kit when you need it, in as few lines as it takes.
 - **Stays for now:** the GLSL of the game's patches (46 files with `onBeforeCompile`), translated by `glsl-wgsl.js`, and three.js's texts they are patched on (`vendor/three.shaders.min.js`).
-- **WebGL stays** as the fallback of browsers without WebGPU, with three.js's WebGLRenderer, until the end.
-- Switch: `?renderer=own` / localStorage `renderer`=`own`. Off by default; the game must be the same without it. With it `three.webgpu.min.js` must not be loaded at all (a test looks).
+- **WebGL stays** as the fallback of browsers without WebGPU, with three.js's WebGLRenderer, until the end. What takes its place, this renderer on WebGL2, is there to try: `docs/own-gl.md` (B2307).
+- Switch: `?renderer=own` / localStorage `renderer`=`own` (`own-gl`: on WebGL2 also where there is WebGPU). Off by default; the game must be the same without it. With it `three.webgpu.min.js` must not be loaded at all (a test looks).
 
 ## The three parts (all in `public/own/`, no three.webgpu import anywhere)
 

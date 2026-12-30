@@ -159,11 +159,11 @@ export function makeStore(device,{context=null}={}){
   // ---- pictures ----
   const mixes=()=>!!device.features?.has('float32-filterable');let smooth=mixes()
   // A picture on the card. t: whose it is, or null.
-  function make(t,format,w,h,{layers=1,levels=1,samples=1,label=t?.name||''}={}){
+  function make(t,format,w,h,{layers=1,levels=1,samples=1,cube=false,label=t?.name||''}={}){
     const most=device.limits?.maxTextureDimension2D??8192
     if(w>most||h>most)throw new Error('own/store: a picture of '+w+' × '+h+', the most is '+most+': '+(t?nameOf(t):label))
     const depth=format.startsWith('depth'),many=samples>1,usage=many&&!depth?P.DRAW:P.READ|P.COPY_SRC|(many?0:P.COPY_DST)|(depth||drawable(format)?P.DRAW:0)
-    const texture=device.createTexture({label,size:[w,h,layers],mipLevelCount:levels,sampleCount:samples,format,usage})
+    const texture=device.createTexture({label,size:[w,h,layers],mipLevelCount:levels,sampleCount:samples,format,usage,...cube?{textureBindingViewDimension:'cube'}:null})
     let bytes=0;for(let i=0;i<levels;i++)bytes+=Math.max(1,w>>i)*Math.max(1,h>>i)
     return {texture,format,w,h,layers,levels,samples,bytes:bytes*layers*samples*bytesOf(format)}
   }
@@ -188,7 +188,7 @@ export function makeStore(device,{context=null}={}){
     const how=t?howOf(t,smooth):{sampleType:'float',viewDimension:'2d',multisampled:false},{sampleType:s,viewDimension:v}=how
     const format=s==='depth'?'depth24plus':s==='uint'||s==='sint'?'rgba8'+s:'rgba8unorm',key=format+v+how.multisampled
     let out=blanks.get(key)
-    if(!out)blanks.set(key,out=seen(make(null,format,1,1,{layers:v==='cube'?6:1,samples:how.multisampled?4:1,label:'blank'}),how))
+    if(!out)blanks.set(key,out=seen(make(null,format,1,1,{layers:v==='cube'?6:1,cube:v==='cube',samples:how.multisampled?4:1,label:'blank'}),how))
     return out
   }
   // {texture, view, id, format, how, kind}: the same object as long as it is the same picture on the card; id: a number, another one for another picture.
@@ -221,7 +221,7 @@ export function makeStore(device,{context=null}={}){
     if(levels>1&&!drawable(format)||levels>1&&/32float|int/.test(format))throw new Error('own/store: no smaller pictures of '+format+' can be made: '+nameOf(t))
     let p=r?.p
     if(!p||p.format!==format||p.w!==w||p.h!==h||p.layers!==layers||p.levels!==levels){
-      p=make(t,format,w,h,{layers,levels});seen(p,howOf(t,smooth))
+      p=make(t,format,w,h,{layers,levels,cube});seen(p,howOf(t,smooth))
       if(r){info.bytes+=p.bytes-r.p.bytes;forget(r.out.view);gone(r.p.texture);r.p=p;r.out=p.out}
       else r=keep(t,p,-1)
     }
