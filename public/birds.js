@@ -10,6 +10,7 @@ import {shared as climate} from './climate.js'
 import {G,p,w,net,town,outside,camera,scene,distance,everybody,onFrame,onSetup,testApi,seldom} from './game.js'
 import {setExtras,post} from './props-rules.js'
 import {toast} from './hud.js'
+import {over} from './screen.js'
 import {blip} from './sound.js'
 import {lineOfSight} from './police.js'
 import {has} from './nature-book.js'
@@ -101,7 +102,7 @@ function place(o,t){
 let ring=null,held=null,wait=new Map()
 onSetup(()=>{
   ring=document.createElement('div');ring.id='birdRing';ring.hidden=true;ring.lang='et'
-  ring.innerHTML='<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26"/><circle class="go" cx="30" cy="30" r="26" pathLength="1"/></svg><b></b>';document.body.append(ring)
+  ring.innerHTML='<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26"/><circle class="go" cx="30" cy="30" r="26" pathLength="1"/></svg><b></b>';over(ring)
 })
 const lengths=Object.fromEntries(B.names.map(n=>[n,{vares:.5,kajakas:.62,part:.58,luik:1.5,toonekurg:1.1,kurg:1.2,merikotkas:.95,leevike:.18,kakk:.6,tuvi:.34}[n]||.5]))
 // Something between the eye and the bird: a wall or a trunk near the ground, a house or a hill at any height. Asked four times a second.

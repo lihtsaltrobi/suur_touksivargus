@@ -91,6 +91,7 @@ test('a lost connection and a server that starts anew change no result and lose 
     const r2=rig(file,'h2',T0+9e5);assert.equal(r2.chips.me('ua',T0+9e5).chips,570);const b=r2.join('ua');b.op({sit:'rulett-1'},T0+9e5);b.ask({bet:{on:'n1',n:50}},T0+9e5);assert.equal(r2.chips.me('ua',T0+9e5).chips,520)
     // A crash while the bets are open: they come back once.
     const r3=rig(file,'h3',T0+18e5);assert.equal(r3.chips.me('ua',T0+18e5).chips,570);const r4=rig(file,'h4',T0+27e5);assert.equal(r4.chips.me('ua',T0+27e5).chips,570)
+    for(const x of [r,r2,r3,r4])x.money.close()
   }finally{rmSync(dir,{recursive:true,force:true})}
 })
 test('the ball ends in the pocket of the number the server drew, runs against the wheel and never jumps',()=>{
