@@ -36,7 +36,8 @@ export async function fromWasm(bytes){
 }
 let asked=null
 // ?tuum=1 for one visit; the setting `tuum` = 1 of this device for good (the app has no address line); ?tuum=0 leaves it out all the same.
-const kept=k=>{try{return globalThis.localStorage?.getItem(k)}catch{return null}}
+// The server loads this file too (city.js) and has no page: Node warns when it is asked for a page's storage.
+const kept=k=>{try{return globalThis.location?globalThis.localStorage?.getItem(k):null}catch{return null}}
 export const wanted=(search=globalThis.location?.search)=>(new URLSearchParams(search||'').get('tuum')??kept('tuum'))==='1'
 export const load=()=>asked||=(async()=>{
   try{
