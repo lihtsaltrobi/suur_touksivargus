@@ -19,7 +19,7 @@ export function along(line,p,s,{top=8,ahead=6.5}={}){
 export function dense(line,step=2){const l=[line[0]];for(let i=1;i<line.length;i++){const [a,b]=line[i-1],[c,d]=line[i],n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/step));for(let k=1;k<=n;k++)l.push([a+(c-a)*k/n,b+(d-b)*k/n])}return l}
 // Backwards onto a bay: how far the trailer shall be bent so that its axles come onto the bay's line. side: metres its axles stand to the
 // yard's right (u) of the line, turn: its heading against the bay's.
-export function bendFor(side,turn,most=.5){return clamp(-1.9*(turn-clamp(side*.16,-.5,.5)),-most,most)}
+export function bendFor(side,turn,most=.5){return clamp(-1.9*(turn-clamp(side*.24,-.5,.5)),-most,most)}
 export function back(q,bay,p,t,{top=1.3,level='normal'}={}){
   const a=H.toYard(q,...H.along(t,H.T.reach)),d=H.docking(q,bay,t),want=bendFor(a.u-H.yard.bays[bay],d.turn),bend=H.bendOf(t,p),full=level==='strong'?.8:1.35
   const v=d.gap<1.2?.35:d.gap<4?.8:top
