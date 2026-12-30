@@ -23,6 +23,7 @@ export function arrivalFade(range,margin){
         }`)
     }
     material.customProgramCacheKey=()=>'b1347'+key
+    material.like=source.like??source // B2322: how it is drawn until its own program is there (own/frame.js)
     variants.set(source,material)
     return material
   }

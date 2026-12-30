@@ -8,7 +8,7 @@
 // balconies, the house number and the piers where posters (B1480) and tags (B1240) go, and is placed from the house's
 // own numbers, so every game sees the same. Pure: utilities.js draws the parts into the facade kits (facade-kits.js,
 // one batch with the windows), street-utilities.js puts up the street's, the tests check these rules.
-import {openings,paintedBalconies,STRIP_WINDOWS,KITS,RANGES,hash} from './facade-kits-rules.js'
+import {openings,paintedBalconies,STRIP_WINDOWS,KITS,BASE,hash} from './facade-kits-rules.js'
 import {piers} from './posters-rules.js'
 export {hash}
 
@@ -86,7 +86,7 @@ export function pipePaint(kind,x,z){
 // under a pixel; size .2 m or more keeps the full range. The kit shader multiplies the distance by this.
 export const PX=1.5,SCREEN=1080,FOV=59
 export const goneAt=size=>size*SCREEN/(PX*2*Math.tan(FOV/2*Math.PI/180))
-export const farOf=size=>Math.max(1,RANGES[0]/goneAt(size))
+export const farOf=size=>Math.max(1,BASE/goneAt(size))
 
 // --- the walls ------------------------------------------------------------------------------------------------
 // Strips whose glass or shop windows fill the storey (office, shop, church, balcony, curtain wall): only the corners

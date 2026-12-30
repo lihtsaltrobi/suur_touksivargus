@@ -15,7 +15,7 @@ import {worn} from './wear.js'
 import {cuts,CUTS} from './lit-windows.js'
 import {gain,roomLight} from './lit-rules.js'
 import {reliefOn} from './relief.js'
-import {NEAR,detailRange} from './facade-kits-rules.js'
+import {NEAR,BASE,detailRange} from './facade-kits-rules.js'
 import {kits as partsOf,F,D,STRIDE} from './facade-kit-parts.js'
 
 // The camera and the distances the parts flatten between; unseen.js sets them every frame.
@@ -107,7 +107,7 @@ const BEGIN=`vec3 transformed=vec3(position);
 #ifdef USE_INSTANCING
 vec3 kitS=max(vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz)),vec3(1e-4));
 transformed+=clamp(kitOfs*kitScale/kitS,vec3(-.42),vec3(.42,.42,8.));
-float kitD=distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz,uKitEye)*kitFar;
+float kitD=distance((modelMatrix*vec4(instanceMatrix[3].xyz,1.)).xyz,uKitEye)*(kitFar>1.001?kitFar*max(1.,uKitLod.y/${BASE}.):kitFar);
 float kitT=clamp((kitD-uKitLod.x)/max(uKitLod.y-uKitLod.x,1.),0.,1.),kitF=1.-kitT*kitT*(3.-2.*kitT);
 transformed.z*=kitF;
 if(kitF<.2)transformed=vec3(0.);

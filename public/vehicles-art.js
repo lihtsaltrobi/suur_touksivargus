@@ -19,6 +19,7 @@ const paintLimit=48+cars.reduce((n,c)=>n+(c.paints?.length||0),0),usedPaints=new
 // B1537: a wreck's lamps stay dark at night (car-shine.js).
 const sheet=m=>{m.userData.sheet=true;return m} // prims-art.js turned()
 const wrecked=sheet(shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}),undefined,'b1537-wreck',darkLamps))
+wrecked.like=painted // B2322: drawn as this one while its own program is not there yet (own/frame.js)
 export const defaultPaint=0x3458ee
 export function limitPaint(type,color){
   const key=type+color
@@ -89,6 +90,7 @@ export function breakage(o,glass=0,lamps=0){
       const {panes,lamps:out}=looks(glass,lamps)
       brokenLooks.set(k,sheet(shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}),undefined,'b1149-broken',wreck?darkLamps:undefined,
         {panes:new T.Vector4(...panes),lamps:new T.Vector4(...out)})))
+      brokenLooks.get(k).like=painted
     }
     m.material=brokenLooks.get(k)
   })

@@ -7,7 +7,7 @@
 // scene back; the driver then builds the programs in the background (KHR_parallel_shader_compile), and three.js keeps
 // them by key, so the switch later finds them made. ahead() does all the variants once the loading screen has
 // lifted (loading.js); a switch during play also waits for its programs before it happens (skylight.js).
-import {WebGLRenderTarget,MeshDepthMaterial} from './kit/shaded.js'
+import {WebGLRenderTarget,MeshDepthMaterial,Object3D} from './kit/shaded.js'
 import {renderer,scene,camera,testApi} from './game.js'
 import {isWebGPU,makesAhead} from './renderer-rules.js'
 import {firstPicture} from './gpu-patient.js'
@@ -59,6 +59,30 @@ export const quiet=300
 // B1982: under WebGPU the same: [mesh, material, geometry it will have], drawn beforehand without a trace (webgpu-ahead.js). A tree that
 // turned see-through was gone until its copy had a program, whose text was put together in one picture (23 ms).
 export const readied=pairs=>renderer.bundles?.ahead?.add(pairs.map(([object,material,geometry=object.geometry])=>({object,material,geometry})),undefined,undefined,true)??null
+// B2322: the program of each kind of thing there is in the scene, seen or not: a puff of smoke, a sticker, a sign that only comes later was left out of the
+// picture until its own was there, up to a second. pairs: just these, [object, material, geometry]. Only the programs: nothing goes to the card.
+const plain=scene=>scene.onBeforeRender
+export function kinds(pairs=null,wait=8000){
+  const {ahead}=renderer.bundles??{};if(!ahead||!renderer.isOwnRenderer)return null
+  const seen=new Set(),list=(pairs??[]).map(([object,material,geometry=object.geometry])=>({object,material,geometry,bare:true})),none=Object3D.prototype.onBeforeRender
+  if(!pairs)scene.traverse(o=>{
+    if(!(o.isMesh||o.isLine||o.isSprite)||o.isBatchedMesh||o.onBeforeRender!==none||!o.geometry?.attributes.position)return
+    for(const m of Array.isArray(o.material)?o.material:[o.material]){
+      if(!m||m.visible===false)continue
+      const key=[m.id,o.receiveShadow,!!o.isInstancedMesh,!!o.instanceColor,!!o.isSkinnedMesh,...Object.keys(o.geometry.attributes)].join()
+      if(!seen.has(key)){seen.add(key);list.push({object:o,material:m,geometry:o.geometry,bare:true})}
+    }
+  })
+  if(!pairs)stats.kinds=list.length
+  return ahead.add(list,wait,undefined,true)
+}
+// The same once the game is on: what was not there in time behind the loading screen (a slow net can use up all of its time) and what has come since,
+// a little in each picture. (Asked after, or the queue lets it go.)
+export function kindsLater(wait=30000){
+  const ready=kinds(null,wait);if(!ready)return
+  const ask=()=>{if(!ready())setTimeout(ask,250)}
+  ask()
+}
 const made=new WeakMap() // original material -> kind of mesh -> ready(), null once its program is there
 export function drawable(pairs,late=20000){
   if(isWebGPU(renderer))return null
@@ -106,12 +130,13 @@ export function off(make){
 export const elsewhere=()=>isWebGPU(renderer)?firstPicture():null
 export function current(){
   if(isWebGPU(renderer)){
-    const first=firstPicture();let asked=!makesAhead(renderer)
+    const first=firstPicture();let asked=!makesAhead(renderer),rest=null
     // B2299: our own renderer makes the passes that play begins with later too: the first fast ride stood still for 0.15 s on an Xbox.
-    return {...first,ready:()=>{
+    return {...first,draws:()=>first.draws()||!!rest&&!rest(),ready:()=>{
       if(!first.ready())return false
-      if(asked)return true
+      if(asked)return (!rest||rest())&&first.ready()
       asked=true;renderer.smoothCanvas(false);for(const make of passes)make()
+      rest=kinds()
       return false
     }}
   }

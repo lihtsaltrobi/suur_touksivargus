@@ -9,7 +9,10 @@
 // Distance: the parts flatten into the wall between NEAR × range and range metres from the camera and are gone
 // beyond it, where the painted facade alone is left. The range follows the quality tier (quality.js: 0 the full
 // picture … 4 a slow graphics card).
-export const RANGES=[115,105,92,78,62]
+// B2322: the two sharpest see them further; but a part with a range of its own (kitFar over 1: thin,
+// or it would shimmer) goes where it did, by at most BASE.
+export const RANGES=[175,150,98,78,62],BASE=110
+export const ownScale=range=>Math.max(1,range/BASE) // on top of kitFar; the shader has the same
 export const detailRange=tier=>RANGES[Math.max(0,Math.min(RANGES.length-1,Math.round(tier)||0))]
 export const NEAR=.78
 // How much of a part's depth shows at d metres (1 near, 0 gone); the shader runs the same curve.

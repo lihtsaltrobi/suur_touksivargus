@@ -86,7 +86,8 @@ export function sourceOf(name,object,geometry=object.geometry){
 }
 function lies(object,geometry){
   const all=new Map(),shared=[];let key=''
-  for(const name in geometry.attributes){
+  // (By name: a bent car's numbers lie in another order than those of the whole one.)
+  for(const name of Object.keys(geometry.attributes).sort()){
     const p=geometry.packed?.[name];if(p&&!name.startsWith('pack')){key+=`${name}>${p.slot}.${p.fields};`;continue}
     const a=geometry.attributes[name]
     // What no text can read is no matter until one asks for it.
@@ -227,7 +228,9 @@ export function makeText({kept=null}={}){
   // shade: what sunShadows() gave (webgpu-shadows.js), shadows: false when no maps are drawn, smoothFloats: the device's 'float32-filterable'.
   const programOf=(material,object,scene,pass)=>finish(programSteps(material,object,scene,pass))
   // The same in steps, for a text that is made beside the pictures: a house's wall takes 5 to 14 ms of them.
-  function* programSteps(material,object,scene,pass){
+  // The program where it is there already, else null: nothing is put together for the answer (frame.js, when a picture has no time for a new one).
+  const known=(material,object,scene,pass)=>{const q=programSteps(material,object,scene,pass,true).next();return q.done?q.value:null}
+  function* programSteps(material,object,scene,pass,only=false){
     const geometry=fitted(object),shadow=pass.kind==='shadow'
     check(material,object,geometry)
     // In a shadow a thing's own patches count only where it has a depth material that says so (as in WebGPURenderer's days: webgpu-patch.js shadeOf).
@@ -243,6 +246,7 @@ export function makeText({kept=null}={}){
     // Materials with the same patches share the program, unless one's common numbers are other ones than those of the block.
     const key=p?p.id+'|'+p.names+'|'+state:'',shape=p?shapes.get(key):null
     if(shape){q=shape.programs.get(split(shape.names,p));if(q){cache.set(state,q);return q}}
+    if(only)return null
     const made=yield* build({material,object,geometry,scene,pass,shadow,depth,p,layout,bones});q=made.program
     if(p){
       const {names,programs:all}=shape??{names:made.names,programs:new Map()}
@@ -695,7 +699,7 @@ export function makeText({kept=null}={}){
     for(const e of commons.entries)if(put(data,e.at*4,e.type,e.wrapper.value)){from=Math.min(from,e.at*4);to=Math.max(to,(e.at+e.size)*4)}
     return to>from?[from,to]:null
   }
-  return {programOf,programSteps,enter,write,commons,programs,stats,kept:commons.kept}
+  return {programOf,programSteps,known,enter,write,commons,programs,stats,kept:commons.kept}
 }
 // A text's short name: the same in every run.
 function keyOf(s){

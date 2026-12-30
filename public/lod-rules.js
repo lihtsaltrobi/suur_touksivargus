@@ -13,20 +13,22 @@ export const reach=(size,px,height,fov)=>size*height/(px*lens(fov))
 // size: what is measured (m); px: the most pixels it may span drawn simply, by tier; floor: the nearest switch by
 // tier (m); cap: the furthest (m); slack: the share of the distance either way, so nothing flickers at the edge.
 // The two cross-fade by time (screen-door, fade-art.js; B1773, B1838, swapShare below), not over a band of distance.
+// B2322 (Rob: a far car's simple model shows, and so does the change): on the two sharpest tiers it comes where the thing is some 14 pixels
+// long, not 40: since our own renderer (B2299) the models' own parts cost a third of what they did.
 export const SPECS={
   // A traffic car's own model → the plain car of boxes (far-cars.js), by its length. Before: 60 m, 36 m on tier 4.
-  car:{size:4.4,px:[40,44,48,54,60],floor:[80,72,64,56,50],cap:160,slack:.05},
+  car:{size:4.4,px:[14,18,34,50,60],floor:[80,72,64,56,50],cap:320,slack:.05},
   // A standing car's whole body, as a driven one's (parked-cars.js wholeShape) → its close shape, by its length.
-  whole:{size:4.4,px:[100,110,120,140,160],floor:[30,28,25,22,20],cap:60,slack:.12},
+  whole:{size:4.4,px:[48,60,100,140,160],floor:[30,28,25,22,20],cap:110,slack:.12},
   // A standing car's close shape (round corners, wheels with hub caps, lamps) → its far one (parked-cars.js). Was 70 m.
-  parked:{size:4.4,px:[30,33,36,40,44],floor:[70,70,70,70,70],cap:140,slack:.12},
+  parked:{size:4.4,px:[14,18,30,40,44],floor:[70,70,70,70,70],cap:280,slack:.12},
   // A street walker → the plain standing figure (throng-art.js), by its height. The old distances are the floor.
-  walker:{size:1.75,px:[30,32,34,36,38],floor:[44,40,36,32,28],cap:70,slack:.06},
+  walker:{size:1.75,px:[14,17,28,36,38],floor:[44,40,36,32,28],cap:140,slack:.06},
   // B1704: a street animal's six to ten pieces → the same animal in one, its legs still (animals.js wholeOf), by a
   // dog's length.
-  animal:{size:.7,px:[12,13,14,16,18],floor:[34,32,30,28,26],cap:70,slack:.08},
+  animal:{size:.7,px:[7,8,12,16,18],floor:[34,32,30,28,26],cap:110,slack:.08},
   // A quarter's trees → their silhouettes (grove.js), by a tree's height, by the nearest of them.
-  tree:{size:7,px:[55,60,66,73,80],floor:[105,105,105,105,105],cap:150,slack:.02}
+  tree:{size:7,px:[34,40,58,73,80],floor:[105,105,105,105,105],cap:240,slack:.02}
 }
 // The switch distance of a kind (a SPECS key or a spec) on this tier and picture. Without a picture, the floor.
 export function range(kind,level=0,height=0,fov=59){

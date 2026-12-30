@@ -155,14 +155,14 @@ test('B960 blank gable ends stay blank: no frame, door or balcony on them',()=>{
 test('B960 the parts flatten into the wall towards the range and are gone beyond it, nearer on a slow tier',()=>{
   for(let tier=0;tier<RANGES.length;tier++){
     const r=detailRange(tier)
-    assert.ok(r>=60&&r<=120)
+    assert.ok(r>=60&&r<=180)
     if(tier)assert.ok(r<detailRange(tier-1))
     assert.equal(depthShown(10,r),1);assert.equal(depthShown(r*NEAR,r),1)
     assert.ok(depthShown((r*NEAR+r)/2,r)>0&&depthShown((r*NEAR+r)/2,r)<1)
     assert.equal(depthShown(r,r),0);assert.equal(depthShown(r+50,r),0)
   }
   assert.equal(detailRange(undefined),detailRange(0))
-  assert.ok(detailRange(0)>=80&&detailRange(0)<=120,'full 3D within about 80–120 m')
+  assert.ok(detailRange(0)>=80&&detailRange(0)<=180,'full 3D within about 180 m') // B2322
   // Parts come in 100 m squares, the same ones art.js batch() uses.
   assert.equal(cellOf(49,49),'0,0');assert.equal(cellOf(51,-51),'1,-1')
 })

@@ -44,13 +44,13 @@ test('no simple shape is nearer than before B1640, nor a plain car box near the 
   for(const [kind,list] of Object.entries(before))for(let level=0;level<5;level++)for(const height of [200,600,1000])
     assert.ok(range(kind,level,height,59)>=list[level],kind+' '+level+' '+height)
   for(let level=0;level<5;level++)assert.ok(range('car',level,200,90)>=50)
-  // The full picture on a desktop window: cars stay whole to some 85–130 m, so a plain one is under ~40 px long.
+  // B2322: the full picture on a desktop window: cars stay whole to some 170–320 m, so a plain one is some 14 px long.
   assert.ok(range('car',0,600,59)>=80)
-  assert.ok(range('car',0,1000,59)>95&&range('car',0,1000,59)<100)
-  assert.ok(range('car',0,1440,59)>135)
-  assert.ok(span(4.4,range('car',0,1000,59),1000,59)<=40+1e-9)
-  // A standing car keeps its wheels and round corners to where it is some 30 px long.
-  assert.ok(range('parked',0,1000,59)>125)
+  assert.ok(range('car',0,1000,59)>270&&range('car',0,1000,59)<290)
+  assert.equal(range('car',0,1440,59),SPECS.car.cap)
+  assert.ok(span(4.4,range('car',0,1000,59),1000,59)<=14+1e-9)
+  // A standing car keeps its wheels and round corners to where it is some 14 px long.
+  assert.ok(range('parked',0,1000,59)>270)
 })
 
 test('a stand-in comes and goes with slack, so nothing flickers at the edge',()=>{

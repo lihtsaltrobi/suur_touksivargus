@@ -10,6 +10,8 @@ import {layoutOf,indexFormat} from './store-rules.js'
 import {castSide,farFirst,fixedOf,lightsOf,partOf,solidFirst,stateKey} from './rules.js'
 import {FIRST,firstRoom} from '../gpu-patient.js'
 import {standing} from './standing.js'
+import {ahead} from '../webgpu-ahead.js'
+import {caster} from '../shadow-rules.js'
 
 const COMMON=4*ROOM,EYE=CAMERA.size // numbers in the common block and in the camera's
 const PLAIN=T.Object3D.prototype.onBeforeRender,AFTER=T.Object3D.prototype.onAfterRender,UNCAST=T.Object3D.prototype.onBeforeShadow,CASTED=T.Object3D.prototype.onAfterShadow
@@ -169,15 +171,16 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   // ---- what is not there yet ----
   // B1674: no picture waits for a program while one plays. A thing of the city that is met for the first time is left out until its own is there; one that
   // changed its looks is drawn as it was; a road and the ground have a stand-in. The texts made for one picture take `most` ms at most (gpu-patient.js FIRST).
-  let city=null,keep=null,spent=0,spentAt=-1,most=FIRST,behind=0,leftAt=-1
+  let city=null,keep=null,spent=0,spentAt=-1,most=FIRST,behind=0,leftAt=-1,news=0,early=null,quiet=false,there=false,bare=false
   // Counted here and in what the game shows of it (test.patient): the pictures of dev/shots.mjs wait until nothing is held.
   const tell=n=>{stats[n]=(stats[n]??0)+1;if(city)city.stats[n]=(city.stats[n]??0)+1}
   const inCity=scene=>!!city&&(scene===city.scene||scene.isShadowStage===true)
   const gone=new WeakSet(),leaves=e=>gone.add(e.target) // materials that were given back: their pictures are too
   const waits=scene=>patience.on&&inCity(scene)
-  const full=()=>{if(spentAt!==info.frame){spentAt=info.frame;spent=0;behind=leftAt===info.frame-1?behind+1:0}return spent>=most}
+  const full=()=>{if(spentAt!==info.frame){spentAt=info.frame;spent=news=firsts.made=0;behind=leftAt===info.frame-1?behind+1:0}return spent>=most}
   // The state it was last drawn with whose pipeline is there still.
-  const former=(object,s,turn,to)=>states.get(object)?.find(q=>q!==s&&q.kind===s.kind&&q.part===s.part&&q.drawn&&q.to===to&&q.pipes[turn]?.ready&&q.geometry===object.geometry&&!gone.has(q.material))
+  // Also in another shape than it had then (a car that was hit), where that one's numbers lie the same way.
+  const former=(object,s,turn,scene,pass)=>states.get(object)?.find(q=>q!==s&&q.kind===s.kind&&q.part===s.part&&q.drawn&&q.to===pass.to.key&&q.pipes[turn]?.ready&&!gone.has(q.material)&&(q.geometry===object.geometry||text.known?.(q.material,object,scene,pass)===q.program))
 
   // ---- a thing ----
   const states=new WeakMap() // by the thing: its state for each material and kind of pass
@@ -195,8 +198,11 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   function programFor(s,object,geometry,material,scene,pass){
     if(fresh(s,object,geometry,material,pass))return s.program
     s.program=text.programOf(material,object,scene,pass);text.remember?.()
+    if(!s.drawn)news++
+    settled(s,object,geometry,material,pass);return s.program
+  }
+  function settled(s,object,geometry,material,pass){
     s.version=material.version;s.geometry=geometry;s.attributes=count(geometry);s.tint=object.instanceColor??null;s.takes=object.receiveShadow;s.passKey=pass.key;s.pipes[0]=s.pipes[1]=null
-    return s.program
   }
   const bones=new WeakMap() // the ring's block of a skeleton in this picture
   function bonesOf(skeleton,room){
@@ -228,8 +234,12 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     const wait=waits(scene)
     if(!fresh(s,object,geometry,material,pass)){
       // (A shadow's text costs little, and one left out has the kept maps drawn anew: gpu-patient.js.)
-      if(wait&&pass.kind!=='shadow'&&full()){tell('later');leftAt=info.frame;return null}
-      const t=performance.now();try{programFor(s,object,geometry,material,scene,pass)}finally{full();spent+=performance.now()-t}
+      // B2322: with the time up, one whose program is there all the same is drawn: a car in a new shape, another of a kind, was gone for a picture or more.
+      if(wait&&pass.kind!=='shadow'&&full()){
+        const t=performance.now(),q=spent<most+KNOWN?text.known?.(material,object,scene,pass)??null:null;spent+=performance.now()-t
+        if(!q){if(!quiet){tell('later');leftAt=info.frame}return null}
+        s.program=q;settled(s,object,geometry,material,pass)
+      }else{const t=performance.now();try{programFor(s,object,geometry,material,scene,pass)}finally{full();spent+=performance.now()-t}}
     }
     const turned=object.isMesh===true&&object.matrixWorld.determinant()<0,looks=looksOf(material)
     let p=s.pipes[turn]
@@ -243,19 +253,25 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   }
   // Answers its state if it was drawn with its own program out of its kept place: it can be recorded so.
   function one(at,item,object,geometry,material,scene,camera,pass,side,turn){
-    if(!partOf(object,geometry,item.group,drawn))return null
+    if(!bare&&!partOf(object,geometry,item.group,drawn))return null
     let s=item.state?.material===material&&item.state.kind===pass.kind?item.state:stateOf(object,material,pass.kind,item.group?item.group.start:-1),p=readyPipe(s,object,geometry,material,scene,pass,side,turn)
+    if(bare){there=p!==null||!!s.pipes[turn];return null} // (asked for: the driver makes it by itself)
     if(!p){
+      if(quiet)return null
       tell('held')
-      const was=former(object,s,turn,pass.to.key)
+      const was=former(object,s,turn,scene,pass)
       if(was){s=was;p=was.pipes[turn];material=was.material;tell('stood')}
-      else{
-        const plain=pass.kind==='colour'&&patience.on&&city?.hasStandIn?.(material)?city.standIn(material,info.frame):null;if(!plain)return null
+      // One that was never drawn, in a look that another stands in for (a wreck: as the car was painted).
+      else if(material.like&&pass.kind==='colour'){
+        const as=stateOf(object,material.like,pass.kind,s.part);p=readyPipe(as,object,geometry,material.like,scene,pass,side,turn);if(!p)return null
+        s=as;material=material.like;tell('stood')
+      }else{
+        const plain=pass.kind==='colour'&&patience.on&&city?.hasStandIn?.(material)?city.standIn(material,info.frame):null;if(!plain){if(states.get(object).some(q=>q.drawn&&q.kind===s.kind&&q.part===s.part))tell('gone');return null}
         s=stateOf(object,plain,pass.kind,-1);p=readyPipe(s,object,geometry,plain,scene,pass,plain.side,turn);if(!p)return null
         material=plain;tell('stood')
       }
     }
-    const {program}=s;s.drawn=true
+    const {program}=s;s.drawn=there=true
     if(geometry.packed)refit(geometry)
     const {gpu}=at
     if(at.pipeline!==p.gpu)gpu.setPipeline(at.pipeline=p.gpu)
@@ -279,6 +295,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   }
   // What of a material may change without a new version and still needs another pipeline.
   const looksOf=m=>(m.blending<<8)+(+m.transparent<<7)+(+m.depthWrite<<6)+(+m.depthTest<<5)+(+m.colorWrite<<4)+m.depthFunc
+  const KNOWN=2 // ms more for those whose program is there
   const HEADS=2 // the fields that fillHead() writes
   // A block of the ring as a group takes it: the buffer from its start, as long as the block is; where it lies is told with the draw.
   const whole=(binding,b,n)=>({binding,resource:{buffer:b.buffer,offset:0,size:Math.ceil(n/4)*16}})
@@ -401,14 +418,67 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
       }
       if(recordings!==null)api.bundles.play(gpu,at,recordings,next,Infinity,0)
       for(const i of list.transparent)draw(at,i,scene,camera,pass)
+      if(early&&city&&depth===1){if(shadow)readyMap(at,scene,camera,pass);else if(scene===city.scene)readyPicture(at,scene,camera,pass)}
     }finally{gpu.end()}
+  }
+
+  // ---- what will be seen in a moment ----
+  // B2322: a new square's things, and what moves and comes near, go through their first drawing before they are shown (webgpu-ahead.js), at the end of the
+  // city's picture and of each map of the sun: all but the commands. Without it they came one by one into a square that stood there already.
+  const firsts={
+    made:0,parted:false,get news(){full();return news},
+    left(share){full();return (patience.on?most:BEHIND)*share-spent}, // (nobody sees how long a picture behind the loading screen takes)
+    knows:(o,into)=>!!states.get(o)?.some(s=>s.drawn&&(into===2?s.kind==='shadow':into===4?s.material!==o.material:s.kind!=='shadow'&&s.material===o.material)),
+    // All of it counts, once. True: its program is there.
+    quietly(f){
+      full();const had=spent,t=performance.now(),r=info.render,{drawCalls,triangles,calls,points,lines}=r;quiet=true;there=false;firsts.made++
+      try{f()}finally{quiet=false;spent=had+performance.now()-t;r.drawCalls=drawCalls;r.triangles=triangles;r.calls=calls;r.points=points;r.lines=lines}
+      return there
+    }
+  }
+  const BEHIND=60
+  const UNSEEN={setPipeline(){},setBindGroup(){},setVertexBuffer(){},setIndexBuffer(){},draw(){},drawIndexed(){}}
+  const nobody=at=>({pass:true,gpu:UNSEEN,pipeline:null,things:null,head:false,index:null,corners:[],froms:[],eye:at.eye,common:at.common})
+  const soon={id:0,object:null,geometry:null,material:null,groupOrder:0,renderOrder:0,z:0,group:null,state:null}
+  const within=(o,top)=>{for(;o;o=o.parent)if(o===top)return true;return false}
+  // False: it is no longer in the city, so there is nothing to wait for.
+  function readied(at,o,scene,camera,pass){
+    if(!within(o,city.scene))return false
+    soon.object=o;soon.geometry=o.geometry;soon.material=o.material;soon.state=null
+    try{draw(at,soon,scene,camera,pass)}finally{soon.object=soon.geometry=soon.material=soon.state=null}
+  }
+  function readyPicture(at,scene,camera,pass){
+    if(!early.busy&&!early.comers.length)return
+    const to=nobody(at)
+    early.picture(c=>{
+      // (What it will look like in a moment; or, as it is.)
+      const {object:o=c.o??c,material=o.material,geometry=o.geometry}=c.o||c.object?c:{},was=o.material,had=o.geometry
+      o.material=material;o.geometry=geometry;bare=c.bare===true // (its program only)
+      try{return readied(to,o,scene,camera,pass)}finally{o.material=was;o.geometry=had;bare=false}
+    })
+  }
+  const around=new T.Sphere()
+  function readyMap(at,scene,camera,pass){
+    if(!early.busy&&!early.shades.length)return
+    const to=nobody(at),far=camera.userData.cascade>0
+    const cast=o=>{const {castShadow}=o;o.castShadow=true;try{return readied(to,o,scene,camera,pass)}finally{o.castShadow=castShadow}}
+    if(early.shades.length&&!far)early.shade(c=>cast(c.o))
+    if(!early.busy)return
+    seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);frustum.setFromProjectionMatrix(seen,camera.coordinateSystem,camera.reversedDepth)
+    early.map(camera,o=>{
+      const flag=o.userData.farShadow,{boundingSphere:q}=o.geometry
+      if(o.matrixAutoUpdate||o.material.transparent&&!o.castShadow)return false
+      if(far?!caster({flag:flag??(o.castShadow?undefined:false),instanced:!!o.isInstancedMesh,radius:q?.radius??0},2):!o.castShadow)return false
+      const ball=o.boundingSphere??q
+      return !ball||frustum.intersectsSphere(around.copy(ball).applyMatrix4(o.matrixWorld))
+    },cast)
   }
   function makeReady(list,scene,camera,pass){
     for(const l of [list.opaque,list.transparent])for(const item of l){
       const {object}=item,own=scene.overrideMaterial??item.material
       if(object.isPoints&&own.isPointsMaterial)continue
       const s=item.state=stateOf(object,own,pass.kind,item.group?item.group.start:-1)
-      if(fresh(s,object,item.geometry,own,pass)||waits(scene)&&full())continue
+      if(fresh(s,object,item.geometry,own,pass)||waits(scene)&&full())continue // (readyPipe() looks whether it is there)
       const t=performance.now();try{dressed(programFor(s,object,item.geometry,own,scene,pass))}catch(e){wrong(own,e)}finally{full();spent+=performance.now()-t}
     }
   }
@@ -448,8 +518,10 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
       api.bundles=standing({scene,keep,store,info,drawn:draw,
         // The numbers a thing has of its material (with its place left 0), and those it has now sent to where it keeps them.
         numbers(s,to){to.fill(0);fillOwn(s.program,to,0,s.object,s.object.material,eye);return to},renew:s=>ownOf(s,s.program,s.object,s.object.material),
+        // (its own: webgpu-ahead.js)
         fresh(at){at.pipeline=at.things=at.index=null;at.head=false;const {corners,froms}=at;for(let i=0;i<corners.length;i++){corners[i]=null;froms[i]=-1}},
         encoder:to=>device.createRenderBundleEncoder({label:'standing',colorFormats:to.formats,...(to.depth?{depthStencilFormat:to.depth}:{}),sampleCount:to.samples})})
+      early=api.bundles.ahead=ahead(firsts)
     },
     _projectObject:project,render,compileAsync,compile(part,camera,scene){compileAsync(part,camera,scene);return new Set()},
     getContext:()=>context,getMaxAnisotropy:()=>16,

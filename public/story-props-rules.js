@@ -8,7 +8,7 @@
 // (utility-rules.js utilityKind) and its district (ads-rules.js tags): Kopli, Kalamaja and Lasnamäe the most, the Old
 // Town and the offices the least. Every choice is hashed from the place, so every game shows the same stories. Pure:
 // story-props.js draws them into the facade kits (facade-kits.js), the tests check these rules.
-import {hash,openings,STRIP_WINDOWS,RANGES} from './facade-kits-rules.js'
+import {hash,openings,STRIP_WINDOWS,BASE} from './facade-kits-rules.js'
 import {utilityKind,fits,OPAQUE} from './utility-rules.js'
 import {litterPalettes} from './leaves-rules.js'
 export {hash}
@@ -56,8 +56,8 @@ export const PAINTS={
   piles:litterPalettes.autumn,
 }
 // LOD: the distance factor (facade-kits.js kitFar) of a part that should go at about m metres at the best detail
-// tier (it goes with the walls at the kits' range, RANGES[0], never later): a glove near, a sofa with the walls.
-export const farAt=m=>Math.max(1,RANGES[0]*.93/m)
+// tier (it goes with the walls at the kits' range, BASE, never later): a glove near, a sofa with the walls.
+export const farAt=m=>Math.max(1,BASE*.93/m)
 export const pickOf=(list,r)=>list[Math.min(list.length-1,Math.floor(r*list.length))]
 
 // How much each kind of house (utility-rules.js utilityKind) gets: at its doors the shares with a mat, mailboxes and a

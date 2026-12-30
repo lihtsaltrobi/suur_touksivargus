@@ -94,7 +94,10 @@ const cargo=arrivalFade(150,1)
 // B1717: a crashed car's programs are made while the town loads. B1982: and those of what turns on a car. WebGL makes the programs of
 // what is hidden too; WebGPU only of what is drawn, so there they are, in one point, until the loading screen lifts.
 let samples=null
-onSetup(()=>{scene.add(samples=brokenSamples());samples.add(...turnedSamples())})
+onSetup(()=>{scene.add(samples=brokenSamples());samples.add(...turnedSamples())
+  // B2322: and as they stand at the kerb, where a car that blew up is left: with the fade of what is parked.
+  const kerb=parking.apply(brokenSamples());kerb.name='Pargitud romu proov';kerb.visible=true;samples.add(kerb)
+})
 onFrame(102,()=>{const on=!patience.on&&isWebGPU(renderer);if(samples.visible!==on)samples.visible=on})
 export const bodyOf=v=>noteWorn(breakage(v.taxi?taxiCar(outside,v.wear,v.tyres,v.crush,v.color):v.police?patrolCar(outside,v.wear,v.tyres,v.type,v.crush):v.mupo?mupoCar(outside,v.wear,v.tyres,v.crush):vehicle(outside,v.type,v.color,v.wear,v.tyres,undefined,v.crush),v.glass,v.lamps),v.type,v.taxi||v.police||v.mupo?0:wornOf(v.id,v.type,v.color)) // B2188: one that was taken keeps the look it had
 let held=''

@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs'
 import {STORY,PAINTS,AMOUNTS,LEAN,BALCONY,STREET,amountsOf,storyKind,leanOf,pick,doorPlan,besideDoor,boardSpot,balconyPlan,
   windowsOf,windowPlan,lightsOf,yardPlan,laundryPieces,rackPlan,rackAt,rackRoom,keepsClear,lostThing,farAt,matDepth} from '../public/story-props-rules.js'
 import {keepClear,fits} from '../public/utility-rules.js'
-import {RANGES} from '../public/facade-kits-rules.js'
+import {BASE} from '../public/facade-kits-rules.js'
 import {look,plan,seedOf} from '../public/housing-rules.js'
 import {facades} from '../public/facades.js'
 import {houseStories,bike,rack,cart,sofa,cupboard,wasteBin,bottleBag,washingLine,sandpit,snowman,leafPile,lost,frame} from '../public/story-props.js'
@@ -180,7 +180,7 @@ test('B1283 the shapes: within their budgets, on the ground, small parts going n
   const s=recorder();bike(s,f,'#123456',{front:false})
   assert.ok(Math.min(...s.boxes.flatMap(b=>b.corners.filter(c=>c[0]>.3).map(c=>c[1])))<.06,'its fork down on the ground')
   // LOD: a part set to go at m metres goes there at the best tier and never later than the walls.
-  assert.ok(Math.abs(farAt(35)*35-RANGES[0]*.93)<1e-9);assert.equal(farAt(500),1)
+  assert.ok(Math.abs(farAt(35)*35-BASE*.93)<1e-9);assert.equal(farAt(500),1)
   assert.ok(farAt(35)>farAt(60)&&farAt(60)>farAt(85))
 })
 

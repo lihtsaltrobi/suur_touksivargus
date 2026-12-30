@@ -26,7 +26,7 @@ import {whole as wholeScene} from './draw-list.js'
 import {lightsIn} from './light-list.js'
 import {cut} from './slices.js'
 import {isWebGPU} from './renderer-rules.js'
-import {variant,quiet,drawable,readied,casts} from './precompile.js'
+import {variant,quiet,drawable,readied,kinds,casts} from './precompile.js'
 import {standsIn} from './precompile-rules.js' // B1982
 import {late,finish} from './build-steps.js'
 import {ahead} from './paper.js'
@@ -119,8 +119,22 @@ function* actors(){
   }
 }
 let turnOf=null
+// B2322: and once for each make of body what it wears broken and as a wreck (vehicles-art.js brokenSamples()): a car that blew up was see-through
+// until those programs were made.
+const bodies=new Set(),making=[]
+let broken=null
+function ruins(o){
+  if(o.isSkinnedMesh)return // (who sits in it)
+  const key=Object.keys(o.geometry.attributes).join();if(bodies.has(key))return
+  broken??=scene.getObjectByName('Katkise auto proov')?.children.filter(q=>q.material);if(!broken||!broken.some(q=>q.material===o.material||q.userData.whole===o.material))return
+  bodies.add(key)
+  // (Bent, it has numbers for its corners' normals too: dents.js.)
+  const bent=new T.BufferGeometry();for(const n of [...Object.keys(o.geometry.attributes),'normal']){const a=o.geometry.attributes[n],wide=a?.itemSize??3;bent.setAttribute(n,new T.BufferAttribute(new (a?.array.constructor??Float32Array)(wide*3),wide,a?.normalized))}
+  const ready=kinds([[o,o.material,bent],...broken.flatMap(({material:m})=>m===o.material?[]:[[o,m],[o,m,bent],[o,faded(m,EACH),bent]])]);if(ready)making.push(ready)
+}
 function comers(petRange){
   const early=renderer.bundles?.ahead;if(!early)return
+  for(let i=making.length;i--;)if(making[i]())making.splice(i,1) // (forgotten if it is not asked after)
   turnOf??=actors()
   for(let i=0;i<LOOKS&&early.comers.length+early.shades.length<WAITING;i++){
     const q=turnOf.next().value;if(!q)return
@@ -128,7 +142,7 @@ function comers(petRange){
     if(!actor.visible||actor.position.y<BELOW||off(actor.position)>EARLIER+(kind===3?petRange:range(kind===1?'walker':'car',G.quality,tall,camera.fov)))continue
     actor.traverseVisible(o=>{
       const {material:m}=o;if(!o.isMesh||o.isInstancedMesh||!m||Array.isArray(m)||m.visible===false||!o.geometry?.attributes.position||met.get(o)===m)return
-      const again=met.has(o);met.set(o,m)
+      const again=met.has(o);met.set(o,m);if(kind===2)ruins(o)
       if(kind!==3)early.comers.push({o,into:4,material:faded(m,EACH),again})
       early.comers.push({o,into:1,again});if(o.castShadow)early.shades.push({o,into:2})
     })

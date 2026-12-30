@@ -8,12 +8,12 @@ import {hurry} from './bit-by-bit.js'
 import {onSetup,onFrame,onUi,onKey,testApi,G,p,w,town} from './game.js'
 import {cityReady,progress,start,step,shown,caption,jumped,relaxed,pictureWait} from './loading-rules.js'
 import {full} from './tile-ahead.js'
-import {ahead,current,elsewhere} from './precompile.js'
+import {ahead,current,elsewhere,kindsLater} from './precompile.js'
 import {first,whole as drawWhole} from './portions.js'
 import {patience} from './patient-rules.js'
 import {over} from './screen.js'
 
-let el=null,state=null,last=null
+let el=null,state=null,last=null,laterOn=false
 const log=[]
 const optIn=()=>{try{return location.search!=='?test'||sessionStorage.getItem('loading-test')==='1'}catch{return false}}
 // Whether the screen holds the player (movement.js).
@@ -42,6 +42,7 @@ function end(){
   state=null;town.rush(false);hurry(false);patience.on=true
   G.begun=true // B1982: from here on the frames may be halved (between.js)
   drawWhole()
+  if(!laterOn){laterOn=true;kindsLater()} // B2322
   if(el)el.hidden=true
 }
 function draw(){

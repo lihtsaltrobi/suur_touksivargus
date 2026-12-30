@@ -6,7 +6,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {UTIL,PAINTS,AMOUNTS,utilityKind,amountsOf,farOf,goneAt,keepClear,fits,pipeSpots,gasRoute,meterSpot,acSpots,
   balconyColumns,southern,dishAxes,roofLayout,alongLine,cabinetAt,roomFor,CABINET,SUBSTATION,yardSpots,scan} from '../public/utility-rules.js'
-import {STRIP_WINDOWS,RANGES,openings} from '../public/facade-kits-rules.js'
+import {STRIP_WINDOWS,BASE,openings} from '../public/facade-kits-rules.js'
 import {look,plan,seedOf,STRIP} from '../public/housing-rules.js'
 import {facades} from '../public/facades.js'
 import {cabinet,substation} from '../public/street-utilities.js'
@@ -58,8 +58,8 @@ test('B1279 thin parts go before they shimmer: about 1.5 px at 1080 lines, never
   assert.ok(goneAt(UTIL.pipe.w)>60&&goneAt(UTIL.pipe.w)<90)
   assert.ok(goneAt(UTIL.gas.w)<goneAt(UTIL.pipe.w))
   assert.equal(farOf(.2),1);assert.equal(farOf(1),1)
-  assert.ok(Math.abs(RANGES[0]/farOf(UTIL.pipe.w)-goneAt(UTIL.pipe.w))<1e-9)
-  for(const s of [.03,.06,.1,.15])assert.ok(farOf(s)>1&&farOf(s)<=RANGES[0]/goneAt(s)+1e-9)
+  assert.ok(Math.abs(BASE/farOf(UTIL.pipe.w)-goneAt(UTIL.pipe.w))<1e-9)
+  for(const s of [.03,.06,.1,.15])assert.ok(farOf(s)>1&&farOf(s)<=BASE/goneAt(s)+1e-9)
   // Every part a drawn house gets carries a far of 1 or more (or none: the kits' own range).
   const line=rect(60,12),k=draw(line,14,typed('khrushchovka',line,14))
   for(const b of k.boxes.filter(b=>ours.has(b.colour)))assert.ok(b.opts.far===undefined||b.opts.far>=1,b.colour)
