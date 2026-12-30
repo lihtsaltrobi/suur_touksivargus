@@ -716,12 +716,12 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
     }
   }
   yield
-  finding=rounds(street.work||{},asks)
+  finding=rounds(street.work||{},asks);const laidBy=street.work
   yield* pave(t,street)
   yield
   if(finding.done)yield* send()
   // B1982: all that stands by the streets, by a worker where there is one (street-side.js).
-  yield* streetSide(t,{streets,under:surface.under,sites,junction:junction.signs,crossing:crossings.signs,zebras:zebraSigns})
+  yield* streetSide(t,{streets,under:surface.under,sites,junction:junction.signs,crossing:crossings.signs,zebras:zebraSigns,laid:laidBy})
   while(finding&&!finding.done&&performance.now()<finding.late)yield 'wait'
   if(finding)yield* send()
 }

@@ -2,6 +2,8 @@
 // (server/cities.bin) in plain node, on a canvas that draws nothing and with a clock of its own; then all of the tile is written down: every list of
 // numbers of every mesh, its tree, its things, solids, signals, walkers, and where the traffic is at some moments. Not a measurement of time.
 // node dev/tile-same.mjs [--root other checkout] [--tiles i,j;i,j] [--season winter] [--out file]     writes a line for each part of it
+// --workers: with the tile workers of a browser too, in threads; --pads: those lay the shadows under the things (tile-pool.js padJobs); --sides: and all the
+// side of the streets, as in a browser.
 // node dev/tile-same.mjs --compare one two
 import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -25,9 +27,25 @@ const canvas=()=>{
     createImageData:(w,h)=>({width:w,height:h,data:new Uint8ClampedArray(w*h*4)}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}}),createPattern:()=>({setTransform(){}})}
   const x=new Proxy(own,{get:(o,k)=>k in o?o[k]:()=>{},set:(o,k,v)=>{o[k]=v;return true}});c.getContext=()=>x;return c
 }
+if(argv.includes('--workers')){
+  const {Worker:Thread}=await import('node:worker_threads')
+  const start=`import {parentPort} from 'node:worker_threads'
+globalThis.self=globalThis;globalThis.postMessage=(m,over)=>parentPort.postMessage(m,over);globalThis.fetch=async()=>({ok:false,status:404})
+const had=[];parentPort.on('message',m=>had.push(m))
+await import(SCRIPT);parentPort.removeAllListeners('message');parentPort.on('message',data=>self.onmessage({data}));for(const data of had)self.onmessage({data})`
+  globalThis.Worker=class{
+    constructor(url){
+      this.t=new Thread(new URL('data:text/javascript,'+encodeURIComponent(start.replace('SCRIPT',JSON.stringify(String(url))))));this.t.unref()
+      this.t.on('message',data=>this.onmessage({data}));this.t.on('error',e=>{console.log('worker:',e);this.onerror({message:e.message})})
+    }
+    postMessage(m,over){this.t.postMessage(m,over)}
+    terminate(){this.t.terminate()}
+  }
+}
 const {data}=await import('../server/geo.mjs')
 const season=opt('season','summer'),{now:today}=await page('season.js');today.season=season
 const {city}=await page('city.js'),{T}=await page('art.js'),{G}=await page('game.js'),{faults}=await page('tile-guard.js')
+if(argv.includes('--workers')){const pool=await page('tile-pool.js');pool.sideJobs.on=argv.includes('--sides');if(argv.includes('--pads'))pool.padJobs.on=true}
 globalThis.document={createElement:canvas,createElementNS:canvas,fonts:{ready:Promise.resolve(),status:'loaded',load:async()=>[]},addEventListener(){}} // after the modules: some ask whether there is a page
 globalThis.fetch=async()=>({ok:false,status:404})
 const hash=a=>a.constructor.name+a.length+':'+createHash('sha1').update(new Uint8Array(a.buffer,a.byteOffset,a.byteLength)).digest('hex').slice(0,20)
@@ -63,7 +81,7 @@ function written(top,name){
       for(const k of Object.keys(v.attributes).sort())out.push(k+':'+short(v.attributes[k]))
       if(v.index)out.push('index:'+short(v.index));out.push(v.drawRange.start,v.drawRange.count)
       if(v.boundingSphere)out.push([...v.boundingSphere.center.toArray(),v.boundingSphere.radius].map(number))
-    }else for(const k of Object.keys(v).sort())if(k!=='uuid'&&k!=='id'&&!at.startsWith('tile')||!/^(controller|buildMs|built|pending|asked|ready|fed)$/.test(k)&&k!=='uuid')out.push(k+':'+short(v[k]))
+    }else for(const k of Object.keys(v).sort())if(k!=='uuid'&&k!=='id'&&!at.startsWith('tile')||!/^(controller|buildMs|built|arrived|requested|pending|asked|ready|fed)$/.test(k)&&k!=='uuid')out.push(k+':'+short(v[k]))
     lines.push(at+' '+out.join(' '))
   }
 }
@@ -73,7 +91,7 @@ for(const [i,j] of tiles){
   for(let n=0;n<60000&&!mine?.built;n++){
     it.update(x,z,1000,[],undefined,true);mine=[...it.tiles.values()].find(q=>q.x===x&&q.z===z)
     if(!mine.fed){mine.fed=true;mine.pending.tile=raw;mine.grid??=Array.from({length:289},(_,k)=>16+Math.sin(k/9)*2);mine.ready=mine.dirty=true}
-    it.build(undefined,5);if(n%50===0)await new Promise(r=>setImmediate(r))
+    it.build(undefined,5);if(globalThis.Worker||n%50===0)await new Promise(r=>globalThis.Worker?setTimeout(r,2):setImmediate(r))
   }
   if(!mine?.built)throw Error('tile '+i+','+j+' was not built')
   for(const q of it.tiles.values())q.controller.abort()
@@ -90,6 +108,6 @@ for(const [i,j] of tiles){
 }
 if(faults.length)console.log('left out:',faults.map(f=>f.part+': '+f.message+' ('+f.stack.split('\n')[1]?.trim()+')').join('\n'))
 lines.push(lines.length+' lines, '+bytes+' bytes of lists, '+faults.length+' parts left out')
-console.log(lines.at(-1))
+console.log(lines.at(-1));if(globalThis.Worker)console.log('pads',JSON.stringify((await page('tile-pool.js')).padJobs))
 if(opt('out'))writeFileSync(opt('out'),lines.join('\n'))
 process.exit(0)

@@ -40,7 +40,7 @@ import {tiles as coreTiles} from './tuum.js'
 
 // The steps themselves. q: {streets: the network (round-job-rules.js netOf), under(x,z,way,margin): the asphalt (streets.js),
 // sites: where the verges may have furniture, junction and crossing: the signs' places, zebras: the mesh of the crossings'
-// signs, lights(): puts up the posts of the traffic lights, around: the blocks of the tiles around}.
+// signs, laid: the job of the tile's streets, on the page (B2302), lights(): puts up the posts of the traffic lights, around: the blocks of the tiles around}.
 export function* sides(t,q){
   const ground=(x,z)=>terrain(t,x,z)
   yield* steps(t,'tänavasildid',streetSigns(t,inside,distance,q.streets))
@@ -71,7 +71,7 @@ export function* sides(t,q){
   yield
   part(t,'postid',()=>{q.lights();signPosts(t,q.crossing,q.zebras,ground)})
   yield
-  yield* steps(t,'varjud asjade all',contactPads(t))
+  yield* steps(t,'varjud asjade all',contactPads(t,undefined,undefined,q.laid))
   yield
   yield* steps(t,'maalingud',decals(t,distance,inside)) // B1240: oil, gum, chalk and paint on the ground, tags on walls, scraps on lamp posts
   yield* steps(t,'lehed ja praht',litter(t)) // B1267: fallen leaves under the trees, in the gutters and along the pavement's edge

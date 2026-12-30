@@ -105,6 +105,12 @@ export const houses=job=>asking('houses',job,20000)
 // B1982: the rounds of its cars (round-job-rules.js) from the worker that laid these streets, which has kept them. Nobody waits
 // where none did: the page finds them then.
 export const rounds=(work,asks)=>workers?.includes(work.w)&&asks.length?finish(asking('rounds',{of:work.id,asks},20000,[],work.w)):{done:true,data:null}
+// B2302: the shadows under a tile's things (contact-pads-rules.js layPads) from the same worker: rows of numbers there, the mesh's lists
+// back. The worker has all that a height hangs on with the streets it laid, and keeps it for this while the switch is on. Off until it is
+// measured: (await import('./tile-pool.js')).padJobs.on=true or false, for the tiles built from then on. made: the tiles
+// whose pads came from a worker, left: those it was asked for and the page laid.
+export const padJobs={on:false,made:0,left:0}
+export const pads=(work,rows)=>workers?.includes(work.w)?finish(asking('pads',{of:work.id,rows},20000,[],work.w)):{done:true,data:null}
 // B1982: the joined meshes of the Christmas market (market-mesh-rules.js), its models and people in parts.
 export const market=(job,parts)=>asking('market',job,20000,parts)
 // B1982: the side of a tile's streets (street-side-job.js). What names a street goes in the last message, where it is that street.

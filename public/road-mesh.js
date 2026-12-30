@@ -8,7 +8,7 @@ import {wetted} from './wet.js'
 import {stands} from './stand-in.js'
 import {streetSurface} from './streets.js'
 import {streetData,layStreets} from './street-job-rules.js'
-import {streets as streetWork} from './tile-pool.js'
+import {streets as streetWork,padJobs,sideJobs} from './tile-pool.js'
 import {finish} from './build-steps.js'
 import {now as season} from './season.js'
 
@@ -33,7 +33,10 @@ export function pavement(t,{snow=snowNow()}={}){
   return Object.assign(Object.create(s),{*build(){put(t,yield* s.build())},finish(){finish(this.build())}})
 }
 // A tile's streets, asked of a worker. free(x,z): whether a junction's rounded corner may lie there (B1964).
-export function* laying(t,rails,free){return yield* streetWork(yield* streetData(t,{rails,free,triangulate,snow:snowNow(),season:season.season}))}
+export function* laying(t,rails,free){
+  const padded=padJobs.on&&!sideJobs.on // B2302: where the worker that makes the side of the streets makes the pads, nothing is kept for them
+  return Object.assign(yield* streetWork(yield* streetData(t,{rails,free,triangulate,snow:snowNow(),season:season.season,padded})),{padded})
+}
 // Their mesh, once the worker has laid them; else, or if it takes too long, they are laid here. Returns the lakes' arrays,
 // for sea.js pondSteps().
 export function* laid(t,work){

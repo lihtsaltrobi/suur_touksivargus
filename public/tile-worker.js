@@ -3,6 +3,7 @@
 // a network failure, data only for an ok answer. B1672: {id,ground} does a ground job (ground-job-rules.js),
 // B1982: {id,streets} lays a tile's streets (street-job-rules.js), {id,part} the first part of its data,
 // {id,rounds:{of,asks}} finds its cars' rounds (round-job-rules.js) on the streets laid under the number `of`.
+// {id,pads:{of,rows}} the shadows under what stands by them (contact-pads-rules.js),
 // {id,sides} makes the side of its streets (street-side-job.js, loaded when it is first asked for),
 // {id,landmark} makes a big building's mesh (landmark-mesh-rules.js, loaded when it is first asked for),
 // {id,houses} builds its houses (house-job-rules.js), {id,market} joins the Christmas market (market-mesh-rules.js), {id,dents} bends a car's body (dent-shape-rules.js).
@@ -10,7 +11,8 @@
 import './quick-hypot.js'
 import {prepLayer,layerUrl} from './tile-prep-rules.js'
 import {groundJob} from './ground-job-rules.js'
-import {layStreets,buffersOf} from './street-job-rules.js'
+import {layStreets,buffersOf,standing} from './street-job-rules.js'
+import {layPads} from './contact-pads-rules.js'
 import {layRounds} from './round-job-rules.js'
 import {layMarket,buffersOf as marketBuffers} from './market-mesh-rules.js'
 import {bentBody,buffersOf as dentBuffers} from './dent-shape-rules.js'
@@ -19,7 +21,7 @@ import {finish,whole} from './build-steps.js'
 import {thick} from './quick-lists.js'
 import {write,buffers} from './tape.js'
 
-const running=new Map(),parts=new Map(),laid=new Map(),KEPT=2 // laid: the streets of the last tiles, for their cars
+const running=new Map(),parts=new Map(),laid=new Map(),KEPT=2 // laid: the streets of the last tiles, for their cars; with all the rest of the job where the pads are to come too (B2302)
 // B1982: it goes as one row of numbers (tape.js); the buffers of what was built are handed over as before.
 function answer(m,over=[]){
   if(m.data===null||typeof m.data!=='object')return self.postMessage(m,over)
@@ -44,7 +46,7 @@ self.onmessage=async({data:m})=>{
   if(m.streets){
     let data,error
     const job={...parts.get(m.id),...m.streets};parts.delete(m.id)
-    laid.set(m.id,{ways:job.ways,reach:job.reach,beyond:job.beyond,bans:job.bans})
+    laid.set(m.id,job.padded?job:{ways:job.ways,reach:job.reach,beyond:job.beyond,bans:job.bans})
     if(laid.size>KEPT)laid.delete(laid.keys().next().value)
     try{whole();data=finish(layStreets(job))}catch(e){error=e.message}
     answer({id:m.id,data,error},data?buffersOf(data):[])
@@ -88,9 +90,16 @@ self.onmessage=async({data:m})=>{
   }
   if(m.rounds){
     let data,error
-    const streets=laid.get(m.rounds.of);laid.delete(m.rounds.of)
+    const streets=laid.get(m.rounds.of);if(!streets?.padded)laid.delete(m.rounds.of)
     try{if(!streets)throw Error('its streets are gone');whole();data=layRounds(streets,m.rounds.asks)}catch(e){error=e.message}
     answer({id:m.id,data,error},data?[data.counts.buffer,data.closed.buffer,data.points.buffer]:[])
+    return
+  }
+  if(m.pads){
+    let data,error
+    const streets=laid.get(m.pads.of);laid.delete(m.pads.of)
+    try{if(!streets?.padded)throw Error('its streets are gone');whole();const t=standing(streets);data=finish(layPads(m.pads.rows,(x,z)=>t.height(x,z)))}catch(e){error=e.message}
+    answer({id:m.id,data,error},data?[data.pos.buffer,data.col.buffer,data.index.buffer]:[])
     return
   }
   const {id,layer,i,j}=m,controller=new AbortController()

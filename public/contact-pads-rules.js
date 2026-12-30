@@ -7,6 +7,7 @@
 // (contact-rules.js lightOf, profile): each point carries how far out it lies (0 at the foot, 1 at the end of the
 // fade), how near a street lamp it is, how dark its kind is and whether it is round (a post's or trunk's foot ring).
 import {KINDS,FADE,MOST,lampNear,nearestLamp} from './contact-rules.js'
+import {late} from './build-steps.js'
 
 // How dark a pad is at its foot (alpha) by what stands there, and how far it fades out at most (metres).
 export const PADS={dark:Object.fromEntries(Object.entries(KINDS).map(([k,v])=>[k,v.dark])),fallback:.34,fade:FADE,most:MOST,segments:10}
@@ -78,6 +79,39 @@ export function padPoints(p,out){
 }
 // How near a street lamp a pad is, 0..1 (once a pad, from its middle). lamps: the tile's [[x,y,z]] lamp heads.
 export const padLamp=(p,lamps)=>lampNear(nearestLamp(lamps,p.x,p.z))
+// B2302: all of a tile's pads as rows of numbers (x, z, w, d, a, round, dark, how near a lamp), and their mesh from those: the page and the
+// tile worker that has laid the streets (tile-worker.js) make it by the same steps. height(x,z): what one stands on there.
+export const ROW=8
+export function rowsOf(pads,lamps){
+  const rows=new Float64Array(pads.length*ROW)
+  for(let i=0,k=0;i<pads.length;i++,k+=ROW){
+    const p=pads[i]
+    rows[k]=p.x;rows[k+1]=p.z;rows[k+2]=p.w;rows[k+3]=p.d;rows[k+4]=p.a;rows[k+5]=p.round?1:0;rows[k+6]=p.dark;rows[k+7]=padLamp(p,lamps)
+  }
+  return rows
+}
+const one={x:.5,z:.5,w:.5,d:.5,a:.5,round:false,dark:.5},five=new Float64Array(256)
+function read(rows,k){one.x=rows[k];one.z=rows[k+1];one.w=rows[k+2];one.d=rows[k+3];one.a=rows[k+4];one.round=rows[k+5]>0;one.dark=rows[k+6];return one}
+export function* layPads(rows,height){
+  let points=0,corners=0
+  for(let k=0;k<rows.length;k+=ROW){const round=rows[k+5]>0;points+=round?2*PADS.segments+1:8;corners+=padFaces(round).length}
+  const pos=new Float32Array(points*3),col=new Float32Array(points*3),index=new (points>65535?Uint32Array:Uint16Array)(corners)
+  for(let k=0,base=0,at=0;k<rows.length;k+=ROW){
+    if(late())yield
+    const p=read(rows,k),faces=padFaces(p.round)
+    layPad(p,rows[k+7],height,pos,col,index,base,at,faces);base+=padCount(p);at+=faces.length
+  }
+  return {pos,col,index}
+}
+function layPad(p,lamp,height,pos,col,index,base,at,faces){
+  const n=padPoints(p,five),sign=p.round?-1:1
+  for(let i=0,k=base*3;i<n*5;i+=5,k+=3){
+    // Over the pavement's top (.061 over the ground and the kerb's lift the height has) and the asphalt (.074).
+    pos[k]=five[i];pos[k+1]=height(five[i],five[i+1])+.078;pos[k+2]=five[i+1]
+    col[k]=five[i+3];col[k+1]=lamp;col[k+2]=five[i+4]*sign // padColour()
+  }
+  for(let i=0;i<faces.length;i++)index[at+i]=base+faces[i]
+}
 // What a pad's point carries to the shader (contact-pads.js colour): [out, near a lit lamp 0..1, dark], the dark
 // negative for a round pad, whose foot gets the occlusion ring.
 export const padColour=(point,lamp,round)=>[point[3],lamp,point[4]*(round?-1:1)]

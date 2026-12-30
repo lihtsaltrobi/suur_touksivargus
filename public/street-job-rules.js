@@ -19,8 +19,9 @@ import {look} from './road-surface.js'
 // B2262: the drives and patches of the yards have four convex sides (country-yard-rules.js): laid in one piece.
 const WHOLE=[[0,1,2,3]]
 const plan=b=>({line:b.line,minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ,kind:b.kind})
-export function* streetData(t,{rails=t.rails||[],free,triangulate,snow,season}){
+export function* streetData(t,{rails=t.rails||[],free,triangulate,snow,season,padded=false}){
   const data={snow,season,tracks:rails}
+  if(padded)data.padded=true // B2302: the worker keeps all of it, for the shadows under what will stand there
   for(const key of ['x','z','ways','reach','beyond','bans','forks','areas','grades','grid','lie','ponds','decks','crossings','stops','rails','trams','fine','fineOf','fineFor','fineBy','floors'])data[key]=t[key]
   if(t.medians)data.medians={islands:t.medians.islands} // not its index: the surface asks nothing of it, and it is the heaviest to send
   yield
@@ -34,12 +35,13 @@ export function* streetData(t,{rails=t.rails||[],free,triangulate,snow,season}){
   yield
   return data
 }
+// The tile of such a job, with the height one stands at. B2001: Linnahall is ground too, under a tram. No snow kicker lies on a track.
+export const standing=data=>({...data,props:[],height(x,z,y,heading){return floorAt(x,z,y,heading,footing(this,x,z,y,heading),!!this.grid)}})
 // {surface: streets.js build(), props: what the gardens put up, water: water-mesh-rules.js waterLaid()}
 export function* layStreets(data){
   // A worker has no season of its own.
   if(season.season!==data.season)season.season=data.season
-  // B2001: Linnahall is ground too, under a tram. No snow kicker lies on a track.
-  const t={...data,props:[],height(x,z,y,heading){return floorAt(x,z,y,heading,footing(this,x,z,y,heading),!!this.grid)}}
+  const t=standing(data)
   const surface=streetSurface(t,{snow:data.snow})
   for(const line of data.tracks){yield;yield* surface.rail(line)}
   for(const line of t.trams||[]){yield;yield* surface.tram(line)}

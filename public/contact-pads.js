@@ -7,7 +7,8 @@ import {T} from './art.js'
 import {late} from './build-steps.js'
 import {hanger} from './hung.js'
 import {decal} from './road-layers.js'
-import {padsOf,padPoints,padCount,padFaces,padLamp} from './contact-pads-rules.js'
+import {padsOf,rowsOf,layPads} from './contact-pads-rules.js'
+import {pads as padWork,padJobs} from './tile-pool.js'
 import {glsl,RING,FADE,MOST} from './contact-rules.js'
 
 
@@ -48,28 +49,19 @@ const hang=hanger('pads',(t,geo)=>{
   mesh.name='Kontaktvarjud';mesh.renderOrder=1;mesh.userData.tileGeometry=true
   t.g.add(mesh);return mesh
 })
-const five=new Float64Array(256)
-// trees: [[x,z,width]] the street trees' trunks (grove.js records them on t.g).
-export function* contactPads(t,poles=[],trees=t.g?.userData.trunks||[]){
+// trees: [[x,z,width]] the street trees' trunks (grove.js records them on t.g). work: the job of the tile's streets (tile-pool.js), whose
+// worker can lay the pads too (B2302).
+export function* contactPads(t,poles=[],trees=t.g?.userData.trunks||[],work=null){
   const pads=padsOf(t.things||[],poles,trees,t.utilityPads||[]) // B1279: and the street's cabinets
   if(!pads.length)return
-  // B2302: written straight into lists of the right length: a call for each point made its three numbers objects.
-  let points=0,corners=0
-  for(let i=0;i<pads.length;i++){points+=padCount(pads[i]);corners+=padFaces(!!pads[i].round).length}
-  const pos=new Float32Array(points*3),col=new Float32Array(points*3),index=new (points>65535?Uint32Array:Uint16Array)(corners),lamps=t.lamps||[]
-  for(let i=0,base=0,at=0;i<pads.length;i++){if(late())yield;const p=pads[i];lay(t,p,padLamp(p,lamps),pos,col,index,base,at);base+=padCount(p);at+=padFaces(!!p.round).length}
+  const rows=rowsOf(pads,t.lamps||[]);let got=null
+  if(late())yield
+  if(work?.padded){const asked=padWork(work,rows);while(!asked.done&&performance.now()<asked.late)yield 'wait';got=asked.data;padJobs[got?'made':'left']++}
+  const {pos,col,index}=got||(yield* layPads(rows,(x,z)=>t.height(x,z)))
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.BufferAttribute(pos,3))
   geo.setAttribute('color',new T.BufferAttribute(col,3))
   geo.setIndex(new T.BufferAttribute(index,1))
   yield* hang(t,geo)
 }
-function lay(t,p,lamp,pos,col,index,base,at){
-  const n=padPoints(p,five),faces=padFaces(!!p.round),sign=p.round?-1:1
-  for(let i=0,k=base*3;i<n*5;i+=5,k+=3){
-    // Over the pavement's top (.061 over the ground and the kerb's lift t.height has) and the asphalt (.074).
-    pos[k]=five[i];pos[k+1]=t.height(five[i],five[i+1])+.078;pos[k+2]=five[i+1]
-    col[k]=five[i+3];col[k+1]=lamp;col[k+2]=five[i+4]*sign // padColour()
-  }
-  for(let i=0;i<faces.length;i++)index[at+i]=base+faces[i]
-}
+

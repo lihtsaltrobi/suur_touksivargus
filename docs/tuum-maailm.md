@@ -70,6 +70,41 @@ These are one drive each, sampled; an entry of a few ms is a guess.
 
 It should not be expected to make the long pictures go away by itself.
 
+## What of `roads` can run whole somewhere else
+
+Counted 30.12.2026 with `dev/tile-same.mjs` and the counters of the engine (how often each function runs, no times), tiles 0,0, 2,1 and 9,4 together, as on the Xbox (no worker makes the
+side of the streets); "questions" are the calls to the pure files about ground and streets. Winter; autumn where it differs.
+
+| Part of `roads` | Calls | Of them questions | Can it go whole? |
+|---|---|---|---|
+| The surface of the streets, the lakes (`teekate`, `tiigid`) | 21.0 M | 14.3 M | it is in the worker already |
+| Traffic, walkers, lights, junctions (`along()`) | 617 000 | 13 000 | no: objects, figures and functions; the rounds of the cars are in the worker already |
+| Name signs, traffic signs and their poles | 45 000 | 17 000 | no: words and pictures, and every later part keeps clear of them |
+| Verges with their trees | 205 000 | 131 000 | the choosing could: some hundred mapped trees and a cover grid in, places out; but it reads and writes ten lists of the tile |
+| Street lamps | 194 000 | 78 000 | the same; needs all that stands before it |
+| Adverts, election posters | 200 000 | 96 000 | the same |
+| Bins, cabinets, odds and ends | 45 000 | 8 000 | not worth it |
+| **Shadows under things** | **793 000** | **590 000** | **yes: 8 numbers a thing in, three lists of numbers out, nothing after it asks for them** |
+| Decals | 58 000 (autumn 131 000) | 18 000 (59 000) | the drawing of them could; the choosing asks for ten lists |
+| Fallen leaves | 100 (autumn 1 945 000) | 0 (1 064 000) | yes, by the same way as the shadows: the trunks in, five lists and a table out. In winter and spring there are none, in summer 8 % |
+
+So the 24 % are not spread evenly: in winter two of three questions of the thread's part come from the shadows (some 15 000 heights in the three tiles, one for each of the 8 or 21 points round every thing and trunk, 54 calls each), in autumn nearly all from
+the leaves and the shadows. Both only ask for heights, and the worker that has laid the tile's streets has all that a height hangs on (grid, grades, kerbs, water, platforms), with its tables made.
+
+**Made: the shadows from that worker** (`contact-pads-rules.js layPads()`, `tile-pool.js pads()`, `tile-worker.js`), behind a switch, `padJobs.on` of `tile-pool.js`, **off until it is measured**. The page sends
+one list of numbers (8 a thing, 10 to 60 KB a tile) and waits with `yield 'wait'`, as for the streets; three lists come back, handed over and not copied. The worker keeps the whole of a tile's streets job for it,
+two tiles at most, only while the switch is on. If it has it no more, or anything fails, the page lays them as before. Where a worker makes the whole side of the streets (browsers, `sideJobs.on`) the switch
+does nothing: the shadows are in there already. The page and the worker run the same steps; `node dev/tile-same.mjs --workers` with and without `--pads` shows the tiles are the same to the last bit.
+
+Why this may do what the whole side of the streets in a worker did not (it saved nothing on the Xbox and gave more long pictures): there the page has to copy the tile out and to put some hundred things together
+from the answer; here it is one list out and three in. The leaves are the next candidate, for the autumn; the rest of the side should wait for the core's own heights (1 below).
+
+To measure it: `(await import('./tile-pool.js')).padJobs.on=true` or `false` for the tiles built from then on, by turns in one drive. Compare the thread's time of the part 'varjud asjade all' (`clocks` of
+`tile-guard.js`; its waiting is in steps of nothing) and the long pictures. `padJobs.made` counts the tiles laid by a worker, `padJobs.left` must stay 0.
+
+**On a thread of the core** the same could go once the core holds the tile's heights: `terrain`, the kerbs' field, grades and platforms are the better part of 2 800 lines of JavaScript that would have to be made again, bit for
+bit. For the shadows alone that is not worth it; for step 7 of docs/tuum.md it is needed anyway.
+
 ## Which steps next
 
 1. **The questions about the ground and the streets** (24 %): `terrain`, `footing`, the kerbs' lift, `nearestEdge`, `distance`, `inside` over a tile's lists. The core holds a tile's
