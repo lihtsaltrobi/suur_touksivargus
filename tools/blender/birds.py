@@ -32,6 +32,27 @@ KINDS = {
     'leevike': dict(l=.115, d=.078, w=.076, up=.62, leg=.020, neck=[(.006, .014, .030)], head=(.052, .046, .044), beak=(.013, .015, .003), tail=(.068, .032, .006), span=.135, chord=.070, tip='round', thin=.0025),
     'kakk': dict(l=.34, d=.21, w=.21, up=1.20, leg=.035, neck=[(.005, .035, .098)], head=(.150, .170, .190), beak=(.022, .020, .014), tail=(.22, .11, .015), span=.56, chord=.26, tip='round', thin=.013, face=1),
     'tuvi': dict(l=.20, d=.115, w=.11, up=.26, leg=.048, neck=[(.022, .050, .031)], head=(.062, .050, .044), beak=(.022, .012, .004), tail=(.115, .062, .010), span=.31, chord=.13, tip='sharp', thin=.005),
+    # B2101: twenty more.
+    'suitsupaasuke': dict(fork=1, l=.080, d=.036, w=.038, up=.20, leg=.008, neck=[(.003, .008, .016)], head=(.036, .029, .029), beak=(.007, .008, .001), tail=(.092, .022, .004), span=.155, chord=.050, tip='sharp', thin=.0016),
+    'kaljukotkas': dict(l=.52, d=.24, w=.23, up=.62, leg=.11, neck=[(.03, .07, .072)], head=(.135, .095, .082), beak=(.062, .042, .030), tail=(.31, .19, .02), span=1.06, chord=.36, tip='broad', thin=.018),
+    'jaalind': dict(l=.085, d=.060, w=.056, up=.75, leg=.008, neck=[(.004, .010, .026)], head=(.058, .046, .042), beak=(.042, .013, .001), tail=(.034, .026, .005), span=.125, chord=.060, tip='round', thin=.002),
+    'rukkiraak': dict(l=.150, d=.085, w=.070, up=.22, leg=.070, neck=[(.018, .040, .024), (.026, .078, .019)], head=(.052, .038, .032), beak=(.022, .013, .002), tail=(.045, .030, .008), span=.235, chord=.090, tip='round', thin=.0035),
+    'rasvatihane': dict(l=.085, d=.058, w=.056, up=.45, leg=.016, neck=[(.004, .010, .025)], head=(.044, .040, .038), beak=(.012, .009, .001), tail=(.062, .024, .005), span=.115, chord=.058, tip='round', thin=.002),
+    'koduvarblane': dict(l=.088, d=.062, w=.060, up=.35, leg=.018, neck=[(.004, .011, .026)], head=(.044, .040, .038), beak=(.013, .012, .001), tail=(.056, .026, .005), span=.118, chord=.060, tip='round', thin=.0022),
+    'kuldnokk': dict(l=.125, d=.078, w=.074, up=.45, leg=.034, neck=[(.006, .016, .030)], head=(.054, .042, .040), beak=(.027, .010, .001), tail=(.060, .034, .006), span=.190, chord=.080, tip='sharp', thin=.003),
+    'mustrastas': dict(l=.145, d=.082, w=.078, up=.35, leg=.038, neck=[(.007, .020, .031)], head=(.058, .046, .042), beak=(.027, .011, .002), tail=(.105, .040, .006), span=.195, chord=.090, tip='round', thin=.003),
+    'harakas': dict(l=.205, d=.110, w=.098, up=.30, leg=.060, neck=[(.018, .032, .036)], head=(.074, .056, .050), beak=(.036, .020, .004), tail=(.250, .060, .008), span=.285, chord=.140, tip='round', thin=.004),
+    'kirjurahn': dict(l=.135, d=.076, w=.072, up=1.25, leg=.020, neck=[(.004, .020, .027)], head=(.056, .044, .040), beak=(.030, .013, .001), tail=(.085, .034, .008), span=.200, chord=.095, tip='round', thin=.003),
+    'hallhaigur': dict(crest=.070, l=.40, d=.19, w=.16, up=.42, leg=.38, neck=[(.05, .06, .044), (.02, .24, .030), (.07, .40, .026)], head=(.120, .056, .046), beak=(.125, .026, .002), tail=(.12, .10, .015), span=.88, chord=.31, tip='broad', thin=.009, back=1),
+    'laululuik': dict(l=.80, d=.33, w=.36, up=.05, leg=-.10, neck=[(.06, .04, .080), (.08, .26, .056), (.08, .48, .048), (.08, .66, .045)], head=(.19, .100, .084), beak=(.105, .044, .004), tail=(.17, .15, .03), span=1.12, chord=.30, tip='round', thin=.014, flat=1),
+    'aul': dict(l=.27, d=.14, w=.16, up=.06, leg=-.045, neck=[(.015, .055, .042)], head=(.088, .072, .062), beak=(.030, .018, 0), tail=(.21, .030, .010), span=.37, chord=.115, tip='sharp', thin=.005, flat=1),
+    'kiivitaja': dict(crest=.075, l=.185, d=.100, w=.096, up=.25, leg=.075, neck=[(.014, .040, .036)], head=(.064, .050, .046), beak=(.026, .010, .001), tail=(.085, .062, .008), span=.365, chord=.170, tip='round', thin=.004),
+    'metsis': dict(l=.50, d=.27, w=.26, up=.45, leg=.115, neck=[(.05, .10, .085), (.06, .24, .062)], head=(.120, .090, .080), beak=(.046, .042, .020), tail=(.30, .24, .03), span=.62, chord=.31, tip='round', thin=.013),
+    'teder': dict(l=.33, d=.18, w=.18, up=.30, leg=.075, neck=[(.04, .06, .056)], head=(.084, .064, .058), beak=(.028, .022, .008), tail=(.185, .19, .03), span=.42, chord=.21, tip='round', thin=.009),
+    'kassikakk': dict(ears=.085, l=.40, d=.27, w=.28, up=1.20, leg=.050, neck=[(.005, .04, .125)], head=(.185, .200, .235), beak=(.030, .026, .020), tail=(.20, .15, .02), span=.80, chord=.36, tip='round', thin=.020, face=1),
+    'siidisaba': dict(crest=.030, l=.115, d=.072, w=.070, up=.60, leg=.018, neck=[(.005, .014, .030)], head=(.056, .046, .042), beak=(.012, .010, .002), tail=(.058, .030, .006), span=.170, chord=.075, tip='sharp', thin=.0025),
+    'valgeposklagle': dict(l=.36, d=.19, w=.18, up=.20, leg=.115, neck=[(.035, .08, .050), (.035, .19, .036)], head=(.088, .064, .054), beak=(.030, .022, 0), tail=(.12, .10, .02), span=.66, chord=.17, tip='sharp', thin=.008),
+    'oobik': dict(l=.095, d=.060, w=.056, up=.35, leg=.028, neck=[(.004, .012, .024)], head=(.044, .037, .034), beak=(.015, .007, .001), tail=(.070, .030, .005), span=.125, chord=.060, tip='round', thin=.0022),
 }
 OCT = [(math.sin(a), math.cos(a)) for a in (math.pi / 4 * i for i in range(8))]          # from the back round the right side to the belly
 AREA = ('back', 'side', 'side', 'belly', 'belly', 'side', 'side', 'back')
@@ -49,6 +70,11 @@ def trunk(g, s, c, up):
     return c + f * (.46 * L) + u * (.12 * D), c - f * (.44 * L) + u * (.24 * D), f, u, x
 def tail(g, s, at, f, u, spread=1.0):
     L, W, T = s['tail']; x = Vector((1, 0, 0)); rows = []
+    if s.get('fork'):   # a swallow's: a short middle and two long streamers
+        for m in (1, -1):
+            q = lambda t, side, w: [(at - f * (t * L) - u * (T * t * .5) + x * (m * side + d * w)) + u * h for d, h in ((-1, 0), (0, T / 2), (1, 0), (0, -T / 2))]
+            hull(g, [q(0, W * .18, W * .26), q(.42, W * .32 * spread, W * .24), q(1, W * .62 * spread, W * .05)], lambda k, i: 'tail' if k < 1 else 'tailtip', ('tail', 'tailtip'))
+        return
     for t, w in ((0, .55), (.45, .85 * spread), (.9, 1.0 * spread), (1, .7 * spread)):
         c = at - f * (t * L) - u * (T * t * .5); w *= W / 2; h = T / 2 * (1 - .5 * t); rows.append([c - x * w, c - x * w * .5 + u * h, c + x * w * .5 + u * h, c + x * w, c + x * w * .5 - u * h, c - x * w * .5 - u * h])
     hull(g, rows, lambda k, i: 'tail' if k < 1 else 'tailtip', ('tail', 'tailtip'))
@@ -56,7 +82,7 @@ def neck(g, s, at, pts, r0):
     """From the trunk's front through pts to the head's middle; the last ring is where the head sits."""
     line = [(Vector(at), r0)] + [(Vector(at) + Vector((0, y, z)), r) for y, z, r in pts]; rows = []
     for i, (c, r) in enumerate(line):
-        a = line[max(0, i - 1)][0]; b = line[min(len(line) - 1, i + 1)][0]; d = (b - a).normalized(); u = Vector((0, -d.z, d.y)); rows.append(ring(c, u, Vector((1, 0, 0)), r, r, OCT[::2] if r < .02 else OCT))
+        a = line[max(0, i - 1)][0]; b = line[min(len(line) - 1, i + 1)][0]; d = (b - a).normalized(); u = Vector((0, -d.z, d.y)); rows.append(ring(c, u, Vector((1, 0, 0)), r, r, OCT[::2] if min(q for _, q in line) < .02 else OCT))
     hull(g, rows, lambda k, i: 'collar' if k == 0 and len(rows) > 2 else 'neck', ('neck', 'neck')); return line[-1][0]
 def head(g, s, at, down=0.0):
     L, H, W = s['head']; f, u, x = bend(-down); c = at + f * (L * .12) + u * (H * .12)
@@ -68,6 +94,13 @@ def head(g, s, at, down=0.0):
     def q(o, a, b): return [o + u * b, o + x * a, o - u * b, o - x * a]
     hull(g, [q(tip, w / 2, T / 2), q(tip + f * (B * .62), w * (.52 if s.get('flat') else .34), T * .30), q(tip + f * B - u * drop, w * (.42 if s.get('flat') else .06), T * .08)], lambda k, i: 'beak' if k == 0 else 'beaktip', ('beak', 'beaktip'))
     if s.get('knob'): hull(g, [q(tip + u * T * .3 - f * .01, .012, .016), q(tip + u * T * .8 + f * .012, .014, .016), q(tip + u * T * .5 + f * .03, .006, .006)], 'knob', ('knob', 'knob'))
+    if s.get('crest'):  # a thin tuft from the back of the crown, up and backwards
+        o = c - f * (.30 * L) + u * (.40 * H); n = s['crest']; q = lambda p, w: [p + x * w, p + u * w * .8, p - x * w, p - u * w * .8]
+        hull(g, [q(o, .11 * H), q(o - f * (n * .55) + u * (n * .35), .06 * H), q(o - f * (n * .85) + u * (n * .80), .012 * H)], 'cap', ('cap', 'cap'))
+    if s.get('ears'):   # an eagle owl's tufts
+        for m in (1, -1):
+            o = c + f * (.05 * L) + u * (.40 * H) + x * (m * .27 * W); n = s['ears']; q = lambda p, w: [p + x * w, p + f * w * .6, p - x * w, p - f * w * .6]
+            hull(g, [q(o, .10 * W), q(o + u * (n * .5) + x * (m * n * .28), .06 * W), q(o + u * n + x * (m * n * .5), .01 * W)], 'cap', ('cap', 'cap'))
     if s.get('face'):
         for m in (1, -1): eye(g, c + f * (.355 * L) + x * (.23 * W) + u * (.10 * H), .021, (.25, 1, .05)); break
     else: eye(g, c + f * (.16 * L) + x * (.435 * W) + u * (.10 * H), max(.0055, H * .115), (1, .3, .12))

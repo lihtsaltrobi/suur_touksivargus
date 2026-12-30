@@ -14,6 +14,8 @@ import {over} from './screen.js'
 import {blip} from './sound.js'
 import {lineOfSight} from './police.js'
 import {has} from './nature-book.js'
+import {callAt} from './ambience.js'
+import {voices} from './bird-voices.js'
 import './nature-room.js'
 
 const near=B.look.far+80,here=new Map(),seconds=()=>net.now()/1000%1e7
@@ -82,14 +84,15 @@ function place(o,t){
     const u=m.userData,s=B.where(q,u.i,t,k.mode==='swim'?wet:dry,u.mem)
     if(gone>=0&&gone<away){
       // Off, away from who came, climbing; each its own way a little.
-      const c=u.from,a=u.away,run=gone*(5+gone*.6);m.position.set(c.x-Math.sin(a)*run,c.y+gone*2.2+(k.mode==='perch'?0:.6),c.z-Math.cos(a)*run)
-      m.rotation.set(0,a,0);u.pose('fly',t+u.i*.13,o.q.kind==='leevike'?4:o.q.kind==='luik'||o.q.kind==='kurg'||o.q.kind==='toonekurg'?1.5:2.6);m.visible=true
+      const c=u.from,a=u.away,run=gone*(5+gone*.6);m.position.set(c.x-Math.sin(a)*run,c.y+gone*2.2+(k.seat?0:.6),c.z-Math.cos(a)*run)
+      m.rotation.set(0,a,0);u.pose('fly',t+u.i*.13,k.beat||2.6);m.visible=true
     }else if(gone>=away)m.visible=false
     else{
-      m.visible=true;const top=k.seat==='bush'?1.62+(u.i%3)*.3:k.seat?A.seats[k.seat].top:0
+      m.visible=true;const top=k.seat==='bush'?2.24:k.seat==='thicket'?1.66:k.seat?A.seats[k.seat].top:0
       if(k.mode==='soar'){m.position.set(s.x,o.y+s.y,s.z);m.rotation.set(0,s.a,.18);u.pose('soar')}
+      else if(s.flies){m.position.set(s.x,o.y+s.y,s.z);m.rotation.set(0,s.a,Math.sin(t*1.7+u.i)*.35);if(Math.sin(t*2.1+u.i*3)>-.2)u.pose('fly',t+u.i*.13,k.beat);else u.pose('soar')}
       else{
-        m.position.set(s.x,k.mode==='perch'?o.y+top:level(q,s.x,s.z),s.z)
+        m.position.set(s.x,k.seat?o.y+top:level(q,s.x,s.z),s.z)
         // Steps bob, a swimmer rocks, one that stands dips its head now and then.
         const dip=k.mode==='walk'&&!s.moves&&Math.sin(t*.9+u.i*2)>.55?-.5:0;u.dip=(u.dip||0)+(dip-(u.dip||0))*.12
         const turn=u.turn??s.a;u.turn=turn+Math.atan2(Math.sin(s.a-turn),Math.cos(s.a-turn))*.08
@@ -98,13 +101,20 @@ function place(o,t){
     }
   }
 }
+// Each flock calls now and then, from one of its birds; those that have flown off scold once and are quiet. A kind's distance is how far
+// it carries: 1/(1+d/15) of ambience.js is brought up for the loud ones, so that a crane is heard over a field.
+function sing(o,dt){
+  const v=voices[o.q.kind];if(!v||o.fled||(o.quiet=(o.quiet??Math.random()*v.every)-dt)>0)return
+  o.quiet=v.every*(.6+Math.random()*.8);const m=o.birds[Math.floor(Math.random()*o.birds.length)],d=Math.hypot(m.position.x-p.x,m.position.z-p.z);if(d>v.far)return
+  callAt(m.position.x,m.position.z,(ctx,out,noise,t,r)=>{const g=ctx.createGain();g.gain.value=(v.loud||1)*(1-d/v.far)*(1+d/15)/(1+d/(v.far*.35));g.connect(out);const end=v.play(ctx,g,noise,t,r);setTimeout(()=>g.disconnect(),(end-ctx.currentTime+1)*1000);return end},'watched')
+}
 // ---- Looking: the bird nearest the middle of the glasses, held a moment.
 let ring=null,held=null,wait=new Map()
 onSetup(()=>{
   ring=document.createElement('div');ring.id='birdRing';ring.hidden=true;ring.lang='et'
   ring.innerHTML='<svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="26"/><circle class="go" cx="30" cy="30" r="26" pathLength="1"/></svg><b></b>';over(ring)
 })
-const lengths=Object.fromEntries(B.names.map(n=>[n,{vares:.5,kajakas:.62,part:.58,luik:1.5,toonekurg:1.1,kurg:1.2,merikotkas:.95,leevike:.18,kakk:.6,tuvi:.34}[n]||.5]))
+const lengths=Object.fromEntries(B.names.map(n=>[n,B.kinds[n].len||.5]))
 // Something between the eye and the bird: a wall or a trunk near the ground, a house or a hill at any height. Asked four times a second.
 function hidden(m){
   const u=m.userData;if(G.elapsed-(u.asked??-9)<.25)return u.hid
@@ -112,7 +122,7 @@ function hidden(m){
 }
 function covered(from,to){
   const dx=to.x-from.x,dz=to.z-from.z,d=Math.hypot(dx,dz),end=Math.max(0,1-1.2/d),n=Math.min(90,Math.ceil(d/2))
-  if(to.y<from.y+1.5&&!lineOfSight({x:from.x,y:from.y-1,z:from.z},{x:from.x+dx*end,z:from.z+dz*end},G.walls))return true
+  if(to.y<from.y+1.5){const a={x:from.x,y:from.y-1,z:from.z},b={x:from.x+dx*end,z:from.z+dz*end};if(!lineOfSight(a,b,G.walls)||!lineOfSight(a,b,G.props))return true}
   for(let i=1;i<n;i++){
     const u=i/n*end,x=from.x+dx*u,z=from.z+dz*u,y=from.y+(to.y+.15-from.y)*u,t=town.current?.(x,z)
     if(town.height(x,z)>y+.05)return true
@@ -149,7 +159,7 @@ onFrame(493.8,dt=>{
       const by=scared(o)
       if(by){o.fled=G.elapsed||.001;for(const m of o.birds){m.userData.from=m.position.clone();m.userData.away=Math.atan2(by.x-m.position.x,by.z-m.position.z)+(m.userData.i%3-1)*.35}}
     }
-    place(o,t)
+    place(o,t);sing(o,dt)
   }
   gaze(dt)
 })

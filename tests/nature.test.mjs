@@ -12,7 +12,7 @@ test('every kind has places, a picture, colours, words, and a way to be seen in 
   for(const n of B.names){
     const k=B.kinds[n];assert.ok(B.places.filter(q=>q.kind===n).length>=2,n+' lives in two places at least')
     assert.ok(existsSync(new URL('../public/birds/'+n+'.webp',import.meta.url)),n+' has its picture');assert.ok(art.includes('\n  '+n+':{'),n+' has colours');assert.ok(tool.includes("'"+n+"': dict("),n+' has a shape')
-    assert.ok(k.say&&k.where&&k.when&&k.latin&&k.pay>0&&k.pay<=25);assert.ok(['spring','summer','autumn','winter'].some(s=>[2,13].some(h=>B.about(n,{h,season:s}))))
+    assert.ok(k.say&&k.where&&k.when&&k.latin&&k.pay>0&&k.pay<=25);assert.ok(['spring','summer','autumn','winter'].some(s=>[2,8,13].some(h=>B.about(n,{h,season:s}))))
   }
   assert.ok(B.names.length>=6);assert.equal(new Set(B.places.map(q=>q.id)).size,B.places.length)
 })
@@ -63,4 +63,19 @@ test('the desk: the book once, a hint only for the unseen and never the same twi
 })
 test('the server hears it: the word stands in the order of the fields',()=>{
   assert.match(readFileSync(new URL('../server.mjs',import.meta.url),'utf8').match(/const fieldOrder=\[([^\]]*)\]/)[1],/'nature'/)
+})
+
+test('B2101: thirty kinds, something new in every season, each with a voice of its own',async()=>{
+  const {voices}=await import('../public/bird-voices.js');assert.ok(B.names.length>=30);assert.equal(new Set(B.names.map(n=>B.kinds[n].latin)).size,B.names.length)
+  for(const n of B.names){
+    const k=B.kinds[n];assert.ok(k.len>.1&&(k.mode==='soar'||k.beat>0),n+' has a length and a beat');const v=voices[n];assert.ok(v&&v.every>=3&&v.far>=40&&typeof v.play==='function',n+' has a voice')
+  }
+  const of=s=>B.names.filter(n=>B.kinds[n].seasons.includes(s)),seasons=['spring','summer','autumn','winter']
+  // Whoever has seen all of one season finds something in the next but one, and summer and winter have birds the other lacks.
+  for(const s of seasons)assert.ok(of(s).length>=15,s);assert.ok(of('winter').some(n=>!of('summer').includes(n)));assert.ok(of('summer').some(n=>!of('winter').includes(n)));assert.ok(of('spring').some(n=>!of('summer').includes(n)))
+})
+test('B2101: two swallows of three sit on the line, the third hunts round it and comes back to where it was',()=>{
+  const q=B.places.find(q=>q.kind==='suitsupaasuke');let far=0
+  for(let t=0;t<60;t+=.25){const s=B.where(q,0,t),e=B.where(q,0,t+.05);assert.ok(s.flies&&s.y>1&&s.y<6);assert.ok(Math.hypot(e.x-s.x,e.z-s.z)/.05<16,'no jump');far=Math.max(far,Math.hypot(s.x-q.x,s.z-q.z));const sit=B.where(q,1,t);assert.ok(!sit.flies&&Math.hypot(sit.x-q.x,sit.z-q.z)<2.6)}
+  assert.ok(far<=q.r+.01)
 })

@@ -3,14 +3,14 @@
 // plain oscillators and noise, so an offline context can render them too (the sample in the row's post).
 
 // A tone gliding from f0 to f1 over d seconds, as loud as v, into out.
-function tone(ctx,out,t,d,f0,f1,v,type='sine',attack=.01){
+export function tone(ctx,out,t,d,f0,f1,v,type='sine',attack=.01){
   const o=ctx.createOscillator(),g=ctx.createGain()
   o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+d)
   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+Math.min(attack,d/3));g.gain.setValueAtTime(v,t+d*.6);g.gain.linearRampToValueAtTime(0,t+d)
   o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.02);o.onended=()=>{o.disconnect();g.disconnect()}
 }
 // A filtered noise tap: a woodpecker's knock, a wave's hiss.
-function tap(ctx,out,noise,t,d,hz,q,v){
+export function tap(ctx,out,noise,t,d,hz,q,v){
   const s=ctx.createBufferSource(),f=ctx.createBiquadFilter(),g=ctx.createGain()
   s.buffer=noise;f.type='bandpass';f.frequency.value=hz;f.Q.value=q
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+d)

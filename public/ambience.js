@@ -61,6 +61,11 @@ function call(kind,a,d,play,cap=each,wall=null){
   setTimeout(()=>{g.disconnect();side.disconnect();air?.disconnect()},(end-t+1)*1000)
   return true
 }
+// A call from a known place, by somebody else's making (birds.js): play(ctx, into, noise, start, random) gives its end.
+export function callAt(x,z,play,kind='bird'){
+  if(!bus||bus.ctx.state!=='running')return false
+  const d=Math.hypot(x-p.x,z-p.z);return call(kind,Math.atan2(x-p.x,z-p.z),d,(g,t)=>play(bus.ctx,g,bus.white,t,rnd),2)
+}
 const around=()=>rnd()*Math.PI*2
 function calls(dt,h){
   const ctx=bus.ctx,chance=r=>rnd()<1-Math.exp(-r*dt)

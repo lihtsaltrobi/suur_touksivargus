@@ -19,8 +19,8 @@ const out=await page.evaluate(async sheet=>{
     half*=1.06;cam.left=cam.bottom=-half;cam.right=cam.top=half;cam.updateProjectionMatrix();r.render(s,cam)
   }
   if(sheet){
-    const c=document.createElement('canvas');c.width=S*kinds.length/2*1;c.height=S*6;const x=c.getContext('2d');x.fillStyle='#a9c0b4';x.fillRect(0,0,c.width,c.height)
-    kinds.forEach((k,i)=>[[u=>u('stand'),[-1,.25,-.45]],[u=>u('soar'),[-.7,.6,-.7]],[u=>u('fly',.2,1),[-1,.15,-.2]]].forEach(([p,w],n)=>{draw(k,p,w);x.drawImage(r.domElement,(i%5)*S,(n+(i>4?3:0))*S,S,S)}))
+    const c=document.createElement('canvas');c.width=S*10;c.height=S*3*Math.ceil(kinds.length/10);const x=c.getContext('2d');x.fillStyle='#a9c0b4';x.fillRect(0,0,c.width,c.height)
+    kinds.forEach((k,i)=>[[u=>u('stand'),[-1,.25,-.45]],[u=>u('soar'),[-.7,.6,-.7]],[u=>u('fly',.2,1),[-1,.15,-.2]]].forEach(([p,w],n)=>{draw(k,p,w);x.drawImage(r.domElement,(i%10)*S,(n+Math.floor(i/10)*3)*S,S,S)}))
     return {sheet:c.toDataURL('image/jpeg',.9).split(',')[1]}
   }
   const c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d'),out={};x.imageSmoothingQuality='high'

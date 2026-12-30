@@ -11,8 +11,9 @@ Birds now; animals and fish can come as further books of the same system.
 
 1. A line of measures in `KINDS` of `tools/blender/birds.py`; run the command at its top.
 2. Its colours in `looks` of `public/birds-art.js`, its line in `kinds` and at least two places in `at` of `public/birds-rules.js`.
-3. `node dev/bird-photos.mjs --url …` draws the pictures of the book; `--sheet x.jpg` shows all of them from three sides.
-4. `node dev/birds-check.mjs --url …` on a `DEBUG=1` server stands at every place and looks: on the right ground, in the open, counted by the server.
+3. Its voice in `public/bird-voices.js`: a few tones and knocks, made by the page (no recordings), how often it calls and how far it carries.
+4. `node dev/bird-photos.mjs --url …` draws the pictures of the book; `--sheet x.jpg` shows all of them from three sides.
+5. `node dev/birds-check.mjs --url …` on a `DEBUG=1` server stands at every place and looks: on the right ground, in the open, counted by the server.
 
 ## A new book
 
