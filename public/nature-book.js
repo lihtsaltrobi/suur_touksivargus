@@ -47,7 +47,7 @@ function draw(book){
   const box=boxes.get(book),b=N.books[book],v=views.get(book);if(!box||!(phoneApp.open&&phoneApp.app===book))return
   if(!v)return box.replaceChildren(empty('star','Laen…'))
   const r=b.rules,W=N.words(book),more=extras.get(book),foot=more?.foot?.()||[],n=count(book,v),all=N.total(book),next=N.nextStep(book,n),due=N.steps(book).filter(([m])=>n>=m&&!v.steps.includes(m)).length
-  const top=card(row({lead:'star',title:n===all?W.all:W.seen+' '+n+' '+b.of,sub:due?'Auhind ootab: '+b.seller.name:next?'Järgmine auhind, kui '+W.seen.toLowerCase()+' on '+next[0]:b.prize+' on sinu',value:n+'/'+all}),bar(n/all))
+  const top=card(row({lead:'star',title:n===all?W.all:W.seen+' '+n+' '+(n===1?b.one:b.of),sub:due?'Auhind ootab: '+b.seller.name:next?'Järgmine auhind, kui '+W.seen.toLowerCase()+' on '+next[0]:b.prize+' on sinu',value:n+'/'+all}),bar(n/all))
   if(!v.own)return box.replaceChildren(top,card(note('Raamatut sul veel pole. '+W.no),note(b.title+' · €'+b.price+' · '+b.seller.name+', '+b.seller.town)),button('Juhata mind',()=>lead(book),'go','route'),...foot)
   const told=r.names.filter(k=>v.hints.includes(k)&&!v.seen[k])
   box.replaceChildren(top,...told.length?[heading('Ostetud vihjed'),list(...told.map(k=>row({lead:picture(book,k,false),title:N.cap(r.kinds[k].name),sub:r.kinds[k].where+' · '+r.kinds[k].when})))]:[],

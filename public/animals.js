@@ -241,7 +241,7 @@ const catches=new Map([
   ['haug',[0x547951,0xba933c,.109]],
   ['karpkala',[0xc38938,0x915626,.222]],
   // B1943: the sea and the river. The last ones: how wide, high and long against the shape, and how far it is rolled over.
-  ['latikas',[0x9a957c,0x55534d,.222,[.72,1.22,.95]]],
+  ['latikas',[0x9a957c,0x55534d,.153,[.86,1.5,.98]]],
   ['koha',[0x7f8a70,0xb9b08c,.195,[.85,.72,1.14]]],
   ['säinas',[0x8fa0a6,0xc8402c,.153,[1.05,1.12,1]]],
   ['luts',[0x5f5337,0x4f4430,.178,[.95,.66,1.25]]],

@@ -114,11 +114,11 @@ export function wild(parent,kind,fur){
 }
 
 // ---- A catch: the trunk, and the tail round where it bends.
-const fish={'särg':'roach',ahven:'perch',linask:'tench',haug:'pike',karpkala:'carp',latikas:'carp',koha:'perch','säinas':'roach',luts:'tench','räim':'roach',tuulehaug:'pike',meriforell:'roach',lest:'tench','ümarmudil':'perch',
+const fish={'särg':'roach',ahven:'perch',linask:'tench',haug:'pike',karpkala:'carp',latikas:'roach',koha:'perch','säinas':'roach',luts:'tench','räim':'roach',tuulehaug:'pike',meriforell:'roach',lest:'tench','ümarmudil':'perch',
   'rääbis':'roach','peipsi tint':'roach',siig:'roach',angerjas:'tench',vimb:'roach','lõhe':'roach',silm:'tench','jõeforell':'roach',koger:'roach','hõbekoger':'roach','roosärg':'roach',kiisk:'perch',turb:'roach',harjus:'perch','tõugjas':'roach','säga':'tench'}
 // B1943: the fish of the sea and the river are the same five shapes in other colours (animals.js gives their build).
 const coats={
-  latikas:{back:0x76796a,flank:0xa9a287,belly:0xe6dfc6,fin:0x55534d,lip:0xc9bd9c},
+  latikas:{back:0x76796a,flank:0xa9a287,belly:0xe6dfc6,fin:0x55534d},
   koha:{back:0x6e7a62,flank:0x9aa387,belly:0xf0eedd,bar:0x4f5a48,dorsal:0x5f6b58,fin:0xb9b08c},
   'säinas':{back:0x5f7480,flank:0xb9c3c4,belly:0xf6f3ea,fin:0xc8402c},
   luts:{back:0x4b4230,flank:0x6f6140,belly:0xd8cba4,fin:0x4f4430},

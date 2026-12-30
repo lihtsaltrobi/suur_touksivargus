@@ -2,6 +2,8 @@
 // the room behind: who sells the book of fish and the hints and gives the prizes, the submarine's bow, a fishing boat, buoys and the fish
 // on the wall. Prices are the server's (server/nature.mjs). Loaded with city-fishing.js; the room is built when one goes in.
 import {way} from './room-door.js'
+import {headingTo} from './facing.js'
+import {wrap} from './body-lean-rules.js'
 import {group,box,cyl,orb,form,sign,figure,dispose,batch} from './art.js'
 import {catchFish} from './animals.js'
 import {stand} from './bystanders.js'
@@ -93,7 +95,7 @@ const room={id:S.room,manifest:{name:S.seller.name,peaceful:true},
   enter(o){v=o;v.warp(0,4);build();way(v,0,Z-.15,Math.PI,{half:.7,leaf:0x1f4d73});table.open()},
   tick(){
     const t=G.elapsed;poseNpc(keeper.j,0,0,t);poseNpc(sailor.j,0,0,t+3)
-    for(const q of [keeper,sailor]){const a=Math.atan2(q.position.x-v.p.x,q.position.z-v.p.z)-q.rotation.y;q.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*.06}
+    for(const q of [keeper,sailor])q.rotation.y+=wrap(headingTo(q.position,v.p)-q.rotation.y)*.06
     if(!ui.modal){
       if(Math.hypot(v.p.x+4.2,v.p.z+1.6)<1.7)v.prompt('E','Räägi · Ankru-Anu',table.talk)
       else for(const q of sights)if(Math.hypot(v.p.x-q.x,v.p.z-q.z)<q.r){v.prompt('E',q.label,()=>ui.choose(q.title,q.text,[[q.yes,()=>{}]],{who:q.by?.()||q.at}));break}
