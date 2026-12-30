@@ -130,7 +130,7 @@ import {late} from './server/msg/late.mjs' // B2238
 import {bagKeeper,recover as bagRecover} from './server/bags.mjs' // B1917
 import {bagField,bagsTick,bagsClose} from './server/msg/bags.mjs'
 import {people,crowd,peopleTick} from './server/msg/people.mjs' // B1922
-import {friends as friendsField} from './server/msg/friends.mjs' // B1503
+import {friends as friendsField,friendTick} from './server/msg/friends.mjs' // B1503
 import {farmStore} from './server/farm.mjs'
 import {tradeStore} from './server/farm-trade.mjs' // B1564
 import {thiefRun} from './server/thief.mjs'
@@ -559,7 +559,8 @@ const plots=farmStore(process.env.GRAFFITI_DB,money) // B1561: Lapitalu's plot s
 const trade=tradeStore(process.env.GRAFFITI_DB,money) // B1564: the farm produce sold at the market and on the farm stalls
 // B1503: an MP's or minister's influential friends; the seat comes from the election, the money through the purse.
 const vilks=vilksStore(process.env.GRAFFITI_DB,money) // B1798: the short-video app's clips, likes and comments
-const pals=friendStore(process.env.GRAFFITI_DB,{office:p=>elect.office(p),earn:(who,d,now)=>money.earn(who,d,now,'friends')})
+const pals=friendStore(process.env.GRAFFITI_DB,{office:p=>elect.office(p),earn:(who,d,now)=>money.earn(who,d,now,'friends'),money})
+setInterval(()=>friendTick(w,Date.now()),15000).unref() // B2248
 pals.prune(Date.now());setInterval(()=>pals.prune(Date.now()),3600000).unref()
 // B1520: Tõuksi Tõde, the phone's news; the handlers report what they judged, everyone gets each new item.
 const desk=newsDesk(process.env.GRAFFITI_DB)
@@ -583,9 +584,11 @@ function moneyRound(){
 }
 // B2247: the paper tells of the banks' new terms within an hour of the notice, and when they begin.
 function noticeRound(){
-  const now=Date.now(),{told,from}=money.notice,hour=3600e3
-  if(now<from&&now-told<hour)news('pank',{day:new Date(from).toLocaleDateString('et-EE',{timeZone:'Europe/Tallinn',day:'2-digit',month:'2-digit'}),once:'pank:'+told})
-  else if(now>=from&&now-from<hour)news('pank',{begun:true,once:'pank:'+from})
+  const now=Date.now(),hour=3600e3
+  for(const [kind,{told,from}] of [['pank',money.notice],['lepingud',money.passive]]){ // B2248: the second
+    if(now<from&&now-told<hour)news(kind,{day:new Date(from).toLocaleDateString('et-EE',{timeZone:'Europe/Tallinn',day:'2-digit',month:'2-digit'}),once:kind+':'+told})
+    else if(now>=from&&now-from<hour)news(kind,{begun:true,once:kind+':'+from})
+  }
 }
 setTimeout(noticeRound,20000).unref();setInterval(noticeRound,300000).unref()
 setTimeout(moneyRound,20000).unref();setInterval(moneyRound,300000).unref()

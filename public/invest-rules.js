@@ -56,7 +56,8 @@ export const exact=c=>(c<0?'−':'')+'€'+(Math.abs(c)/100).toLocaleString('et-
 // The coins. The creator pays `make` and holds the premine; the price is base plus slope per coin bought
 // beyond the premine, so it rises with every buy and never falls under base. A sale is paid from the pool,
 // the euros buyers paid in, and never beyond it: a creator who dumps the premine empties it.
-export const coin={make:200,premine:100000,base:.01,slope:.01/10000,most:2000000,pump:{min:20,max:500,share:1.2,minutes:10}}
+// pump.share (B2248): the buyers an advert brings pay this part of its price into the pool.
+export const coin={make:200,premine:100000,base:.01,slope:.01/10000,most:2000000,pump:{min:20,max:500,share:.9,minutes:10}}
 export const dumpAt=coin.premine/2 // selling this many of one's own coin at once is a dump: it closes the coin and everyone is told
 export const newest=30 // the coins on the list: the newest, and those one holds
 export const coinPrice=s=>coin.base+coin.slope*Math.max(0,s-coin.premine)

@@ -5,6 +5,13 @@
 import {tell} from './money.mjs'
 import {billOf,friendOf} from '../../public/friends-rules.js'
 
+// B2248: the bills that are over: the thanks go to the purse, the count to the player's tabs.
+export function friendTick(w,now){
+  for(const e of w.pals?.tick(now)||[]){
+    if(e.state)tell(w,e.who,e.state)
+    for(const [s,q] of w.peers)if(q.uid===e.who)w.send(s,{friends:{...w.pals.view(q,now),count:e.last}})
+  }
+}
 export const friends={
   friends(m,{s,p,now,c,w}){
     const o=m.friends,{pals}=w
@@ -35,6 +42,6 @@ export const friends={
     // B1520: the server judged the vote, so it is news (a vote is once a game day per player).
     const friend=r.pleased.map(id=>friendOf(id).name)[0]||''
     w.news?.('bill',{key:p.uid,by:p.name,title:billOf(now).title,yes:r.yes,friend})
-    answer({cast:{bill:r.bill,yes:r.yes,pleased:r.pleased,offended:r.offended,paid:r.paid}})
+    answer({cast:{bill:r.bill,yes:r.yes,pleased:r.pleased,offended:r.offended,paid:r.paid,...r.waits!==undefined&&{waits:r.waits}}})
   }
 }

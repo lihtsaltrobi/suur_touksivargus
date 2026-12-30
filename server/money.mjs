@@ -59,8 +59,11 @@ export function moneyStore(path=':memory:',env=process.env,free=false,{now:opene
     // B2247: step 4, new terms of the bank and the dividends: when they were told, and when they begin for everybody.
     `CREATE TABLE money_notice(id TEXT PRIMARY KEY, told INTEGER NOT NULL, start INTEGER NOT NULL)`])
   // Told once, by the first server with these terms on the file; the date stays, whatever restarts. BANK_NOTICE_DAYS: a test server's.
-  db.prepare("INSERT OR IGNORE INTO money_notice(id,told,start) VALUES ('interest',?,?)").run(opened,opened+num('BANK_NOTICE_DAYS',noticeDays)*864e5)
-  const notice=(({told,start})=>({told,from:start}))(db.prepare("SELECT told,start FROM money_notice WHERE id='interest'").get())
+  const noticeOf=id=>{
+    db.prepare('INSERT OR IGNORE INTO money_notice(id,told,start) VALUES (?,?,?)').run(id,opened,opened+num('BANK_NOTICE_DAYS',noticeDays)*864e5)
+    const {told,start}=db.prepare('SELECT told,start FROM money_notice WHERE id=?').get(id);return {told,from:start}
+  }
+  const notice=noticeOf('interest'),passive=noticeOf('passive') // passive (B2248): insured shops, friends in the Riigikogu
   // B2252: the books of the economy, written with every change of a record (save) in its own transaction.
   const books=ledger(db,function*(){for(const q of db.prepare('SELECT cash,account FROM money').iterate()){let a;try{a=revive(JSON.parse(q.account))}catch{a=fresh()}yield {cash:q.cash,a}}})
   const getRow=db.prepare('SELECT cash,account,rev FROM money WHERE who=?')
@@ -164,6 +167,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false,{now:opene
   }
   return {
     close:()=>db.close(),
+    passive, // B2248: {told, from} of the other new terms
     notice, // B2247: {told, from}: when the new terms were told and when they begin
     has:who=>!!getRow.get(who),
     // The hello: the identity's record, made on first sight with the starting cash plus what this

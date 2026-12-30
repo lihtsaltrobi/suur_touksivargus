@@ -104,7 +104,7 @@ body.cutscene #talking{bottom:auto;top:calc(12vh + 14px)}
 .touch #state>*{font-size:1.1em}
 .touch #tasks{z-index:2;top:calc(var(--st) + var(--m) + 8px);max-width:calc(100vw - var(--sl) - var(--sr))}.touch.no-map #tasks{top:calc(var(--st) + 52px);max-width:calc(100vw - var(--sl) - var(--sr) - 90px)}
 .touch #tasks>*{pointer-events:auto;min-height:36px;padding:.4em 1em}.touch #tasks>:not(.open,#jobStep,#missionLine){flex-wrap:nowrap;max-width:min(60vw,300px)}.touch #tasks>:not(.open,#jobStep,#missionLine)>:is(button,span+span+span){display:none}
-.touch.no-map #tasks #goal{white-space:normal;max-height:3.4em}
+.touch.no-map #tasks #goal:not([hidden]){white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;padding-bottom:.3em}
 .touch #goal,.touch #tasks>:not(.open,#jobStep,#missionLine)>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 /* What a passenger must know: the line and the next stop; a tap tells the rest. */
 .touch #tasks>#busride:not(.open){flex-wrap:wrap;gap:0 .7em}.touch #tasks>#busride:not(.open)>span+span{display:none}#busride b{white-space:nowrap}

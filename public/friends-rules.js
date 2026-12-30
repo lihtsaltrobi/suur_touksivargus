@@ -9,8 +9,21 @@ import {dayMs,cityEpoch} from './clock.js'
 import {local} from './election-rules.js'
 
 // ministers: how many of the winning party's busiest leafleters are ministers. rides: free rides a game day.
-// cash: the envelope (once a Tallinn day); bonus: what each pleased friend gives after a vote his way.
-export const rules={ministers:3,rides:8,cash:150,bonus:50,offended:dayMs}
+// cash: the envelope (once a Tallinn day). B2248: a friend thanks for a vote only when the bill ends the way he wanted, at the end of the game
+// day: bonus, or behind when his side was the smaller one as you voted. The other `house` members: so many for and against as the day begins,
+// `open` not decided until its end. seats: so many of those vote as you do. was: the sums before the new terms (server/money.mjs passive).
+export const rules={ministers:3,rides:8,cash:60,bonus:10,behind:15,offended:dayMs,house:101,open:15,least:37,seats:{mp:3,minister:5},was:{cash:150,bonus:50}}
+export const cashOf=(now,from=0)=>now<from?rules.was.cash:rules.cash
+// The house of a day from one draw, and its count: calls [{yes, seats}] are the players' votes, rand() decides the rest at the end.
+export function houseOf(rand){const sure=rules.house-rules.open,yes=rules.least+Math.floor(rand()*(sure-2*rules.least+1));return {yes,no:sure-yes}}
+export function countOf(h,calls=[],rand=null){
+  let {yes,no}=h,open=rules.open
+  for(const c of calls){const n=Math.min(open,c.seats);open-=n;if(c.yes)yes+=n;else no+=n}
+  if(rand)for(;open>0;open--)if(rand()<.5)yes++;else no++
+  return {yes,no,open}
+}
+export const passed=c=>c.yes>c.no
+export const thanks=(c,yes)=>(yes?c.yes<c.no:c.no<c.yes)?rules.behind:rules.bonus
 export const portfolios=['Tõukside minister','Kringli- ja kohviminister','Kajakaasjade minister']
 export const officeTitle=o=>!o?'':o.kind==='minister'?portfolios[o.seat]||portfolios[0]:'Riigikogu liige'
 
@@ -29,7 +42,7 @@ export const friends=[
     chat:['Kas sa tead, mis on kilu ja kinnisvara ühine joon? Mõlemad on karbis.','Muide, see eelnõu kilukarpide kohta… ei, ei, ma ei räägi tööst.',
       'Mu raamatupidaja ütleb, et sõprus on kõige parem investeering. Ta on muidu väga kuiv mees.','Vaata, see maja seal. Minu. See ka. Seda mitte. Veel.',
       'Kui keegi küsib, siis me arutasime jalgpalli.'],
-    arrive:'Kohal! Kui keegi küsib, oli see töövisiit.',pleased:'Hea hääletus! Väike tänu ümbrikus, puhtalt sõbralik.',
+    arrive:'Kohal! Kui keegi küsib, oli see töövisiit.',pleased:'Hea hääletus! Ma ei unusta sõpru.',
     offended:'Ma arvasin, et oleme sõbrad… Kilu enam ei saa.'},
   {id:'kevin',name:'Kevin Kõrvaklapp',role:'popstaar',about:'hitt „Armastus bussipeatuses“',
     car:{type:'Sport',color:0xff4fa3,plate:'HITT 7',label:'roosa sportauto'},perk:null,
@@ -37,7 +50,7 @@ export const friends=[
     chat:['See on mu uus singel. Refrään on ainult „ää-ää-ää“, aga see läheb raadiosse.','Kas sa tead, kui raske on olla kuulus? Ma ka ei tea, ma ei ole kunagi proovinud teisiti.',
       'Mu mänedžer ütleb, et poliitikaga sõbrustamine on hea pilt. Naerata, siin on fotograaf.','Järgmine album on sinust. Pealkiri: „Sõber eelarves“.',
       'Ära muretse kiiruse pärast, mu autol on autogrammiga trahvikaitse. Nali! Peaaegu.'],
-    arrive:'Kohal, beibi! Fännid jäid Tallinnasse.',pleased:'Sa oled mu lemmikminister! Saad singli tasuta ja natuke raha ka.',
+    arrive:'Kohal, beibi! Fännid jäid Tallinnasse.',pleased:'Sa oled mu lemmikminister! Saad singli tasuta.',
     offended:'Ma arvasin, et oleme sõbrad… Kustutan su oma fännklubist.'},
   {id:'mati',name:'Mati Mudaklapp',role:'rallisõitja',about:'kolmekordne Kruusa-Kalevi karikas',
     car:{type:'SUV',color:0x5b6a2e,plate:'KRUUS',label:'mudane maastur'},perk:'wanted',
@@ -45,7 +58,7 @@ export const friends=[
     chat:['Paremale kolm, vasakule kaks, hüpe… ah, see oli bussipeatus.','Asfalt on igav. Kruus on elu.',
       'Mul on Kadrioru tuttav. Ta ei tea seda veel, aga on.','Kui ma ütlen „hoia kinni“, siis on juba hilja.',
       'Kiiruspiirang on soovitus. Nii ütles mu kartingitreener, kui ma olin kaheksa.'],
-    arrive:'Kohal! Mudaplekid on kingitus.',pleased:'Õige hääl! Võta see, ostad endale kiivri.',
+    arrive:'Kohal! Mudaplekid on kingitus.',pleased:'Õige hääl! Nüüd loeme, kas teisi on ka.',
     offended:'Ma arvasin, et oleme sõbrad… Kruusa sa minult enam ei saa.'},
   {id:'helgi',name:'Helgi Mullivann',role:'spaahotelli omanik',about:'Mullivanni Spaa ja Puhkekeskus',
     car:{type:'Crossover',color:0xf3efe6,plate:'MULL 1',label:'pärlvalge maastur'},perk:'spa',
@@ -53,14 +66,14 @@ export const friends=[
     chat:['Iga riigikogulane vajab mullivanni. Nii on kirjas põhiseaduses. Peaaegu.','Kas sa tead, et mu saunas on kolm leiliruumi ja üks nõupidamisruum? Aurune.',
       'Ma ei sekku poliitikasse. Ma lihtsalt hoian vee sooja.','Pensionärid tahavad tasuta mullivanni. Mina tahan, et neil oleks seda, mida nad tahavad. Ja kassat.',
       'See auto lõhnab eukalüpti järele. Ma pesen seda leiliga.'],
-    arrive:'Kohal, kullake! Hommikumantel on pakiruumis.',pleased:'Sa oled kuldne! Siin on väike kinkekaart, ära sellest kellelegi räägi.',
+    arrive:'Kohal, kullake! Hommikumantel on pakiruumis.',pleased:'Sa oled kuldne! Hoian pöialt, et see läbi läheb.',
     offended:'Ma arvasin, et oleme sõbrad… Mullivann on sinu jaoks suletud.'}
 ]
 export const friendOf=id=>friends.find(f=>f.id===id)
 // The perks. Each runs once per its cap (capKey). cash is paid by the server; wanted and spa are the client's own
 // state (wanted level and health live in the browser), so the server only keeps the daily count.
 export const perks={
-  cash:{label:'💌 Ümbrik',text:'€'+rules.cash+' sõbralikult · kord päevas',line:'Väike ümbrik, puhtalt sõbralik. Kviitungit pole vaja.'},
+  cash:{label:'💌 Ümbrik',text:'natuke raha sõbralikult · kord päevas',line:'Väike ümbrik, puhtalt sõbralik. Kviitungit pole vaja.'},
   wanted:{label:'🚔 Kadrioru tuttav',text:'politsei unustab ühe tärni · kord mängupäevas',line:'Mul on Kadrioru tuttav… Üks tärn läks kaduma.'},
   spa:{label:'🧖 Spaapakett',text:'tervis täis · kord mängupäevas',line:'Mullivann, savimask ja kurgiviilud. Oled nagu uus.'}
 }

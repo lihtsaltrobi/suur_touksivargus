@@ -16,7 +16,7 @@ export const insureField={
     if(o.offer!==undefined){
       if(!inside(o.offer))return w.send(s,{insure:{error:'Mine poodi sisse'}})
       const r=insured.offer(p.uid,o.offer,now,!!testClock&&o.test===true)
-      if(r.result==='yes'||r.result==='renewed'){const at=insured.placeOf?.(o.offer);crewDeed(w,p,'insure',now,at?.x,at?.z)} // B1740
+      if(r.result==='yes'||r.result==='renewed'||r.result==='calmed'){const at=insured.placeOf?.(o.offer);crewDeed(w,p,'insure',now,at?.x,at?.z)} // B1740
       return w.send(s,{insure:{...r,view:insured.view(p.uid,now),here:insured.here(p.uid,o.offer,now)}})
     }
     if(o.look!==undefined&&inside(o.look))return w.send(s,{insure:{here:insured.here(p.uid,o.look,now)}})
@@ -24,10 +24,10 @@ export const insureField={
     if(testClock&&Number.isInteger(o.test?.days)){insured.age(p.uid,o.test.days);insureTick(w,now)}
   }
 }
-// Every few seconds: pay what is due, tell the purse and the player's tabs.
+// Every few seconds: pay what is due, tell the purse and the player's tabs. stops: the shops that have stopped paying (B2248).
 export function insureTick(w,now){
   for(const e of w.insured?.tick(now)||[]){
-    tell(w,e.who,e.state)
-    for(const [t,q] of w.peers)if(q.uid===e.who)w.send(t,{insure:{paid:{sum:e.sum,n:e.n},view:w.insured.view(e.who,now)}})
+    if(e.state)tell(w,e.who,e.state)
+    for(const [t,q] of w.peers)if(q.uid===e.who)w.send(t,{insure:{...e.state&&{paid:{sum:e.sum,n:e.n}},...e.stops.length&&{stops:e.stops},view:w.insured.view(e.who,now)}})
   }
 }

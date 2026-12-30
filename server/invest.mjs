@@ -228,7 +228,7 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
       if(c.hypeUntil>now)return {error:'Reklaam juba jookseb'}
       if(has(st,k)<euros)return short(st,k,euros)
       const state=sure(money.adjust(who,-euros,now,k,'bourse','coin-ad'))
-      setCoin.run(c.supply,c.pool,Math.round(euros*coin.pump.share),now+coin.pump.minutes*60000,null,c.sym)
+      setCoin.run(c.supply,c.pool,Math.floor(euros*coin.pump.share),now+coin.pump.minutes*60000,null,c.sym)
       return {state,text:'📣 Telegrami reklaam jookseb '+coin.pump.minutes+' min · €'+euros+' '+out[k]}
     })
   }

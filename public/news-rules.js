@@ -22,7 +22,7 @@ const cut=(s,n)=>{const c=[...String(s).replace(/\s+/g,' ').trim()];return c.len
 // The section shown above a story.
 export const sections={rob:'Krimi',ko:'Krimi',thief:'Krimi',escape:'Krimi',diamond:'Krimi',math:'Mõistus',vote:'Poliitika',bill:'Poliitika',
   sea:'Meri',build:'Kodu',rich:'Raha',debt:'Raha',tv:'Teler',alarm:'Linn',kilekott:'Linn',world:'Linn',
-  sead:'Maa',rebane:'Maa',vargus:'Krimi',bourse:'Börs',peletus:'Maa',talgud:'Maa',poria:'Maa',climate:'Ilm',money:'Raha',pank:'Raha'}
+  sead:'Maa',rebane:'Maa',vargus:'Krimi',bourse:'Börs',peletus:'Maa',talgud:'Maa',poria:'Maa',climate:'Ilm',money:'Raha',pank:'Raha',lepingud:'Raha'}
 const euros=n=>n.toLocaleString('et-EE').replace(/\s/g,' ')+' €'
 
 // The stories. o: what the server saw (names already cleaned), n: which time this player did it in the window.
@@ -184,6 +184,11 @@ export const stories={
     fresh:[o=>o.begun?['Pankade uued intressid kehtivad','Vanad hoiused lõpevad vanadel tingimustel. Tabel on telefoni äpis Pank.']:
       ['Pangad muudavad intresse'+(o.day?' alates '+o.day:''),'Ka aktsiate dividendid muutuvad. Enne seda tehtud hoiused lõpevad vanadel tingimustel. Tabel on telefoni äpis Pank.']],
     again:[o=>['Pangad räägivad ikka veel intressidest','Tabel on telefoni äpis Pank.']]
+  },
+  lepingud:{who:[],anon:true, // B2248: new terms of insured shops and friends in the Riigikogu: told, and begun
+    fresh:[o=>o.begun?['Poodide kindlustuse uued tingimused kehtivad','Enne seda tehtud lepingud lõpevad vanadel tingimustel. Uued on telefoni äpis Kindlustus.']:
+      ['Poodide kindlustus muutub'+(o.day?' alates '+o.day:''),'Iga järgmine pood maksab vähem ja mõni omanik tahab kindlustajat vahel ise näha. Muutub ka sõprade tänu Riigikogus. Loe äppidest Kindlustus ja Sõbrad.']],
+    again:[o=>['Kindlustuse tingimused muutuvad','Loe telefoni äpist Kindlustus.']]
   },
   rich:{who:['by'],
     fresh:[o=>['Linna rikkaim on nüüd '+o.by,banks.kalev+' pakkus kohe kuldset pangakaarti ja tasuta kringlit. Kringel oli eile tehtud.']],

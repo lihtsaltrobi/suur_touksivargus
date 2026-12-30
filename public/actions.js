@@ -143,9 +143,10 @@ function open(rows){
 }
 // B1650: a phone shows no weapon button in a car or a seat with bare hands; the gun is drawn from this list.
 const gunRow=()=>(p.ride||p.seat)&&w.fists&&!w.game&&!down()&&stats.owned.length?[{code:'Digit0',label:'Võta relv kätte'}]:[]
-// B1982: with a controller, also what has no button on it.
+// B1982: with a controller, also what has no button on it; on a phone what modules mark so.
 function padList(){
-  if(!pad.on||down()||G.rescue)return []
+  if(down()||G.rescue)return []
+  if(!pad.on)return touch?.on?offers.filter(o=>o.touch).map(o=>({code:o.code,label:o.label(),run:o.run})).filter(r=>r.label):[] // B2248
   const foot=pad.mode==='foot'&&!p.carry&&!p.swimming&&!p.seat,more=[]
   for(const o of offers){const label=o.label();if(label)more.push({code:o.code,label,run:o.run})}
   return padRows({mode:pad.mode,room:w.game?p.room:'',foot,ride:!!p.ride,fists:!!w.fists,drone:!!stats.drone,umbrella:G.umbrella||null,

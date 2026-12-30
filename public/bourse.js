@@ -173,7 +173,7 @@ function coins(){
   })
   if(!rows.length)rows.push(card(empty('coin','Münte veel pole','Tee esimene!')))
   const c=view.coins.find(c=>c.sym===view.own)
-  const mine=view.own?card(heading('Pumpa oma münti',view.own),note('Telegrami reklaam toob krüptovennad, kes '+coin.pump.minutes+' min jooksul ostavad.'),facts(['Reklaam',euro(coin.pump.min)+'–'+euro(coin.pump.max)],['Korraga','1 reklaam'],['Uus münt','pärast dumpi']),
+  const mine=view.own?card(heading('Pumpa oma münti',view.own),note('Telegrami reklaam toob krüptovennad, kes '+coin.pump.minutes+' min jooksul ostavad. '+adText(100)+' Kasum tuleb siis, kui ostavad ka teised mängijad.'),facts(['Reklaam',euro(coin.pump.min)+'–'+euro(coin.pump.max)],['Korraga','1 reklaam'],['Uus münt','pärast dumpi']),
       c?.pumping?note('Reklaam juba jookseb.'):keyed(button('Telli reklaam',()=>start({kind:'pump',amount:100},'pump'),'go'),'pump')):
     card(heading('Loo oma münt',euro(coin.make)),note('Hind tõuseb iga ostuga. Kui dumpid, võtad kogumist ostjate raha.'),facts(['Saad',count(coin.premine)+' münti'],['Omi münte korraga','1']),
       keyed(button('Loo münt',()=>start({kind:'make',name:'',sym:''},'make'),'go'),'make'))
@@ -290,12 +290,14 @@ function makeSheet(f){
   name.oninput=()=>{f.name=name.value;live()};sym.oninput=()=>{f.sym=sym.value.toUpperCase();live()};live()
   return sheet('Loo oma münt',shut,inline(field('Nimi, 3–20 märki',name),field('Sümbol, 3–5 tähte',sym)),...payer(),out,go)
 }
+// B2248: what the buyers of an advert for n euros put into the pool, told before it is bought.
+const adText=n=>euro(n)+' reklaami eest ostavad nad '+euro(Math.floor(n*coin.pump.share))+' eest.'
 function pumpSheet(f){
   const c=view.coins.find(c=>c.sym===view.own);if(!c||c.pumping)return null
   const a=amountField(f,'Reklaami hind eurodes',true),out=el('div','app-part'),go=keyed(button('',()=>{ask({pump:whole(f.amount),from:from()});shut()},'go'),'main')
   live=()=>{
     const n=whole(f.amount),stop=n<coin.pump.min||n>coin.pump.max?'Reklaam maksab '+euro(coin.pump.min)+'–'+euro(coin.pump.max)+'.':short(n)
-    out.replaceChildren(limit('Ühe reklaami ülempiir',n,coin.pump.max,{fmt:euro}),total(from()==='bank'?'Läheb pangakontolt':'Läheb sularahast',euro(n)),stop?note(stop,'bad'):note('Reklaam jookseb '+coin.pump.minutes+' min, korraga üks.'))
+    out.replaceChildren(limit('Ühe reklaami ülempiir',n,coin.pump.max,{fmt:euro}),total(from()==='bank'?'Läheb pangakontolt':'Läheb sularahast',euro(n)),stop?note(stop,'bad'):note('Reklaam jookseb '+coin.pump.minutes+' min, korraga üks. '+adText(n)))
     label(go,'Telli reklaam · '+euro(n));go.disabled=!!stop
   }
   live()

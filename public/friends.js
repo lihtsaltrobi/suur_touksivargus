@@ -4,13 +4,13 @@
 // K fast-forwards like the taxi. Each friend may have a perk a day, and the day's bill (eelnõu) shows what two of
 // them want you to vote. The server checks the seat, the caps and the moods and pays the money; the wanted level
 // and health that the wanted and spa perks change are this browser's own state.
-import {friends,friendOf,places,placeOf,perks,billOf,bills,officeTitle,rules,chatter} from './friends-rules.js'
+import {friends,friendOf,places,placeOf,perks,billOf,bills,officeTitle,rules,cashOf,passed,thanks,chatter} from './friends-rules.js'
 import {partyOf} from './election-rules.js'
 import {friendCar} from './friends-art.js'
 import {toast} from './hud.js'
 import {seated} from './rumble.js'
 import * as sound from './sound.js'
-import {el,mount,button,actions,segmented,card,heading,note as small,chip,row,avatar,empty} from './phone-ui.js'
+import {el,mount,button,actions,segmented,card,heading,note as small,chip,row,avatar,facts,empty} from './phone-ui.js'
 import {onSetup,onUi,testApi,p,w,net,cab,stats,phoneApp} from './game.js'
 
 const errors={'Not in office':'Sõbrad on ainult riigikogulastel ja ministritel','Unknown friend':'Sellist sõpra pole','Offended':'Ta on solvunud ega võta toru',
@@ -29,6 +29,8 @@ const pal=f=>({name:f.name,type:f.car.type,color:f.car.color,model:root=>friendC
   here:'🚘 '+f.name+' on kohal · '+f.car.label+', number '+f.car.plate+' · E istu sisse',
   board:'🚘 '+f.name+': Istu, sõber! Sõidame: '+(placeOf(to)?.name||'')+' · K kiirkerib',bye:'🚘 '+f.name+': '+f.arrive})
 
+const dayAt=t=>new Date(t).toLocaleString('et-EE',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})
+const ended=r=>(passed({yes:r.up,no:r.down})?'läks läbi':'kukkus läbi')+' '+r.up+' : '+r.down
 function left(until){const m=Math.max(1,Math.ceil((until-net.now())/60000));return m+' min'}
 function draw(force){
   const o=v(),me=seat()
@@ -37,25 +39,29 @@ function draw(force){
   if(!force&&key===drawn)return
   drawn=key
   if(!me){box.replaceChildren(empty('friends','Sõbrad on ainult riigikogulastel ja ministritel','Võida valimised (Valimised).'));return}
-  const head=card(row({lead:'work',title:officeTitle(me),sub:partyOf(me.party)?.name}),small('Mõjukad sõbrad helistavad ise. Sina ainult hääleta õigesti.'))
+  const now=net.now(),turn=o.turn||0,h=o.house,side=yes=>yes?'poolt':'vastu'
+  const head=card(row({lead:'work',title:officeTitle(me),sub:partyOf(me.party)?.name}),small('Mõjukad sõbrad helistavad ise. Sina ainult hääleta õigesti.'),now<turn&&small('Uus kord algab: '+dayAt(turn)+'. Siis tänab sõber ainult siis, kui tema pool võidab: '+rules.bonus+' või '+rules.behind+' €. Ümbrikus on siis '+rules.cash+' €.','warn'))
   // The day's bill and what the friends wish.
   const bill=bills.find(b=>b.id===o.bill)||billOf(net.now()),voted=o.voted!==null&&o.voted!==undefined
   const law=card(heading('„'+bill.title+'“'),el('div','ph-chips',...Object.entries(bill.wish).map(([id,yes])=>chip(friendOf(id).name+': '+(yes?'poolt':'vastu'),yes?'good':'bad'))),
+    h&&facts(['Poolt',String(h.yes)],['Vastu',String(h.no)],['Kõhkleb',String(h.open)]),
+    h&&small('Läheb läbi, kui poolt on lõpuks rohkem. '+(voted?'':'Sinuga koos hääletab '+o.seats+' saadikut. Kui sinu pool võidab, tänab rahul sõber: poolt €'+thanks(h,true)+', vastu €'+thanks(h,false)+'. ')+'Tulemus '+left(o.ends)+' pärast.'),
     voted?small('Sa hääletasid: '+(o.voted?'poolt':'vastu')):actions(button('Poolt',()=>vote(true),'go'),button('Vastu',()=>vote(false))))
+  const r=o.last,past=r&&card(heading('Eelmine tulemus'),small('„'+(bills.find(b=>b.id===r.bill)?.title||'')+'“ '+ended(r)),small('Sa hääletasid '+side(r.yes)+'. '+(r.paid?'Sõber tänas: €'+r.paid+'.':'Sinu pool kaotas, sõber ei tänanud.')))
   // Where a friend drives you.
   const where=segmented(places.map(q=>({id:q.id,text:q.name})),to,id=>{to=id;draw(true)},{wrap:true,label:'Kuhu sõidame?'})
   const people=friends.map(f=>{
     const sore=o.moods?.[f.id],call=button('Helista · '+placeOf(to).name,()=>ring(f),'go','phone'),acts=[call]
     call.disabled=!!sore||!!cab.phase||o.rides>=rules.rides
     if(f.perk){
-      const k=perks[f.perk],b=button(k.label.replace(/^\P{L}+/u,''),()=>favour(f));b.title=k.text
+      const k=perks[f.perk],b=button(k.label.replace(/^\P{L}+/u,'')+(f.perk==='cash'?' · €'+cashOf(now,turn):''),()=>favour(f));b.title=k.text
       b.disabled=!!sore||!!o.used?.[f.perk];acts.push(b)
     }
     return card(row({lead:avatar(f.name),title:f.name,sub:f.role+' · '+f.about}),small(f.car.label+' · '+f.car.plate),
       sore&&small('„'+f.offended+'“ · solvunud veel '+left(sore),'bad'),actions(...acts))
   })
   const foot=small('Sõite täna '+(o.rides||0)+'/'+rules.rides+' · tasuta · '+seated('pikal sõidul K kiirkerib kohale')+(cab.phase?' · '+(cab.friend?cab.friend.name+' on teel':'takso on tellitud'):''))
-  box.replaceChildren(...[head,note&&card(small(note,'warn')),heading('Tänane eelnõu'),law,heading('Kuhu sõidame?'),where,heading('Sõbrad'),...people,foot].filter(Boolean))
+  box.replaceChildren(...[head,note&&card(small(note,'warn')),heading('Tänane eelnõu'),law,past,heading('Kuhu sõidame?'),where,heading('Sõbrad'),...people,foot].filter(Boolean))
 }
 function ring(f){
   if(cab.phase)return toast('Üks auto on juba tellitud')
@@ -114,9 +120,10 @@ function got(o){
   }
   if(o.cast){
     const lines=[...o.cast.pleased.map(id=>'😊 '+friendOf(id).name+': '+friendOf(id).pleased),...o.cast.offended.map(id=>'😤 '+friendOf(id).name+': '+friendOf(id).offended)]
-    note=lines.join(' ')+(o.cast.paid?' · +€'+o.cast.paid:'')
+    note=lines.join(' ')+(o.cast.paid?' · +€'+o.cast.paid:o.cast.waits?' Kui sinu pool võidab, saad €'+o.cast.waits+'.':'')
     lines.forEach((l,i)=>setTimeout(()=>toast(l),i*2600))
   }
+  if(o.count){toast('🏛️ Eelnõu '+ended(o.count)+(o.count.paid?' · sõber tänab +€'+o.count.paid:' · sinu pool kaotas'));sound.blip()} // B2248: the day's bill is over
   draw(true)
 }
 onSetup(()=>{

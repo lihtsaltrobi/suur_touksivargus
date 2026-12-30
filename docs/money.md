@@ -57,7 +57,13 @@ The page says the chance, the sum lost, the sum won and the average before it as
 
 **Dividends** are waiting too: `rate` in `public/firms.js`, % of the value a day, 0.06–0.3. All the shares that one may hold, in every firm, bring together about what the bank would pay for the same money.
 
-**New terms are told a week ahead.** `money_notice` keeps when they were told and when they begin: written once by the first server that has them, so a restart or a second server changes nothing. The date goes to every page with the account (`from`), which shows it in Pank and in the Börs, says it once by itself, and the paper writes about it. Interest and dividends are counted up to that moment on the old terms (`before` in bank-rules.js, `was` in firms.js) and after it on the new ones. A deposit ends on the terms it was made on. **Shares whose dividend falls are sold without the fee during that week**, as many as the player held when it was told (`invest_free` in server/invest.mjs, written once): every sale takes from that number and nothing adds to it, so shares bought later pay as always. `BANK_NOTICE_DAYS=0` starts a test server on the new terms. When no deposit from before is running, `before`, `was` and the tests of the old terms can go.
+**New terms are told a week ahead.** `money_notice` keeps when they were told and when they begin: written once by the first server that has them, so a restart or a second server changes nothing. The date goes to every page with the account (`from`), which shows it in Pank and in the Börs, says it once by itself, and the paper writes about it. Interest and dividends are counted up to that moment on the old terms (`before` in bank-rules.js, `was` in firms.js) and after it on the new ones. A deposit ends on the terms it was made on. **Shares whose dividend falls are sold without the fee during that week**, as many as the player held when it was told (`invest_free` in server/invest.mjs, written once): every sale takes from that number and nothing adds to it, so shares bought later pay as always. Other terms have a line of their own in the same table (`noticeOf` in server/money.mjs): `passive` (B2248) is for insured shops and friends in the Riigikogu. `BANK_NOTICE_DAYS=0` starts a test server on the new terms. When no deposit from before is running, `before`, `was` and the tests of the old terms can go.
+
+**Insured shops** (B2248, `public/insure-rules.js`): the dearest shop pays its whole premium, each next one 0.7 of the place before it; a street held whole adds a fifth. For four city days after a visit a shop pays for sure, then the owner may stop, each day with a chance of 5 in 100, until the player comes in person. The app tells all of it before, tells the stop at once and marks the shop on the map; the others pay on and the contract stays.
+
+**Friends in the Riigikogu** (B2248, `public/friends-rules.js`): a friend thanks for a vote only when the bill ends his way. The house and what each side would bring are shown before the vote, the members who are still open are drawn when the city day ends.
+
+**A coin's advert** (B2248, `coin.pump.share`): the buyers it brings pay 0.9 of its price into the coin's pool. What is more comes from other players. The page tells the sum before one pays; an advert that was running already ends on what it was bought for.
 
 ## Majandusleht
 
@@ -81,7 +87,7 @@ What a source may bring, in euros:
 | `skill` | needs a hand, a way or a head for it | 100–800 an hour |
 | `hard` | long, dangerous, or a mission | 300–1100 an hour |
 | `gift` | once a day or once ever, or another player's money | not measured |
-| waiting | comes while one is away | up to 700 a real day from one source, 5 % of the capital a day |
+| waiting | comes while one is away | up to 700 a real day from one source, 5 % of the capital a day; all that comes to somebody who never looks, together: up to 1600, two hours of play that takes a hand or a head |
 | a firm, homes to let | needs looking after and can lose money | up to 700 a real day |
 
 "Too much" is judged by the clock (a treat that comes seldom may pay well by the minute), "too little" by the time played. Ten per cent either way is let through.
@@ -91,4 +97,4 @@ What a source may bring, in euros:
 1. Answer the questions of [economy.md](economy.md) on the board row.
 2. Move the money through `server/money.mjs` with a reason of its own: `earn` for pay, `adjust` or `fee` for a price; money given back goes under the reason it was paid for. Give the reason its kind in `server/economy.mjs`, and an earning its caps in `public/earn-rules.js`.
 3. Work out from the rules what it brings an hour of play and a day of waiting, put it on the row and hold it to the scale. When it is off, change the pay.
-4. `node --test tests/economy.test.mjs`.
+4. `node --test tests/economy.test.mjs tests/passive-scale.test.mjs`. The second knows every reason money comes in under as played or waiting: a new one fails until it stands in one of the two, and one that waits needs its day worked out there from its own rules and must fit the scale.

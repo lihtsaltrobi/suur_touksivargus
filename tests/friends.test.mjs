@@ -79,9 +79,9 @@ test('bills name two friends each and a vote pleases some, offends the others',(
 })
 
 // An election board and the friends on one in-memory database each, with a purse that records what it paid.
-function setup({refuse=false}={}){
+function setup({refuse=false,from=Infinity,rand}={}){
   const elect=electionBoard(),paid=[]
-  const pals=friendStore(':memory:',{office:p=>elect.office(p),earn:(uid,d,now)=>refuse?null:(paid.push([uid,d]),{cash:d,rev:paid.length})})
+  const pals=friendStore(':memory:',{from,rand,office:p=>elect.office(p),earn:(uid,d,now)=>refuse?null:(paid.push([uid,d]),{cash:d,rev:paid.length})})
   return {elect,pals,paid}
 }
 test('only the winning party\'s members who took part sit; the busiest leafleters are ministers',()=>{
@@ -126,10 +126,10 @@ test('rides: a known place, from the city, a few a game day',()=>{
 test('perks run once per cap; the envelope is paid by the server and a refused one is not counted',()=>{
   const {pals,paid}=setup(),a=player('aaaaaaaaaaaa')
   pals.force(a,'minister')
-  assert.deepEqual(pals.perk(a,'olev',day0),{perk:'cash',friend:'olev',paid:rules.cash,state:{cash:rules.cash,rev:1}})
+  assert.deepEqual(pals.perk(a,'olev',day0),{perk:'cash',friend:'olev',paid:rules.was.cash,state:{cash:rules.was.cash,rev:1}})
   assert.equal(pals.perk(a,'olev',day0+60000),'Used today')
   assert.equal(pals.perk(a,'olev',day0+dayMs),'Used today','the envelope waits for the next Tallinn day')
-  assert.deepEqual(paid,[['aaaaaaaaaaaa',rules.cash]])
+  assert.deepEqual(paid,[['aaaaaaaaaaaa',rules.was.cash]])
   assert.equal(pals.perk(a,'kevin',day0),'No perk')
   assert.equal(pals.perk(a,'mati',day0).perk,'wanted');assert.equal(pals.perk(a,'mati',day0+1),'Used today')
   assert.equal(pals.perk(a,'mati',day0+dayMs).perk,'wanted','again the next game day')
@@ -147,8 +147,8 @@ test('the bill: one vote a game day; a friend voted against is offended for a ga
   const yes=bill.wish[Object.keys(bill.wish)[0]],[fan,foe]=Object.keys(bill.wish)
   assert.equal(pals.vote(a,'yes',day0),'Bad vote')
   const r=pals.vote(a,yes,day0)
-  assert.deepEqual([r.bill,r.pleased,r.offended,r.paid],[bill.id,[fan],[foe],rules.bonus])
-  assert.deepEqual(paid,[['aaaaaaaaaaaa',rules.bonus]])
+  assert.deepEqual([r.bill,r.pleased,r.offended,r.paid],[bill.id,[fan],[foe],rules.was.bonus])
+  assert.deepEqual(paid,[['aaaaaaaaaaaa',rules.was.bonus]])
   assert.equal(pals.vote(a,!yes,day0+1000),'Already voted')
   const v=pals.view(a,day0+1000)
   assert.equal(v.voted,yes);assert.equal(v.bill,bill.id);assert.ok(v.moods[foe]>day0)
@@ -178,9 +178,9 @@ test('the test seat is only for a test server; other fields of the packet are ig
   w.testClock=true
   assert.equal(run({friends:{test:{office:'minister'}}}).office.kind,'minister')
   const r=run({friends:{vote:true,paid:99999,pleased:['olev','kevin','mati','helgi']}})
-  assert.equal(r.cast.paid,rules.bonus);assert.equal(r.cast.pleased.length,1);assert.equal(r.voted,true)
+  assert.equal(r.cast.paid,rules.was.bonus);assert.equal(r.cast.pleased.length,1);assert.equal(r.voted,true)
   assert.equal(news[0][0],'bill');assert.equal(news[0][1].by,a.name)
-  assert.equal(run({friends:{perk:'olev',paid:1e6}},day0+1000).perk.paid,rules.cash)
+  assert.equal(run({friends:{perk:'olev',paid:1e6}},day0+1000).perk.paid,rules.was.cash)
   assert.equal(run({friends:{test:{office:'election'}}}).office,null)
 })
 
@@ -220,7 +220,7 @@ test('over the socket: the election seats the voter, forged sums and seats chang
   // The envelope pays the rules' sum into the server purse, once.
   const mark=a.got.length
   const r=await a.ask({friends:{perk:'olev',paid:99999,d:99999}})
-  assert.equal(r.perk.paid,rules.cash)
+  assert.equal(r.perk.paid,rules.was.cash)
   const cash=(await a.wait(m=>m.money&&!m.money.hello&&m.money.cash!==undefined,mark)).money.cash
   assert.equal((await a.ask({friends:{perk:'olev'}})).error,'Used today')
   assert.equal((await a.ask({friends:{ride:{friend:'kevin',to:'varbola'}}})).ride.to,'varbola')
@@ -228,6 +228,6 @@ test('over the socket: the election seats the voter, forged sums and seats chang
   assert.equal((await a.ask({friends:{vote:'poolt'}})).error,'Bad vote')
   const voted=await a.ask({friends:{vote:false}})
   assert.equal(voted.voted,false);assert.equal(voted.cast.pleased.length+voted.cast.offended.length,2)
-  assert.ok(cash>=rules.cash)
+  assert.ok(cash>=rules.was.cash)
   a.s.terminate();b.s.terminate()
 })
