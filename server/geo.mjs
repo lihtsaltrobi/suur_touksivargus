@@ -55,7 +55,7 @@ import {nearStrips} from '../public/shore-rules.js'
 export {E,N,project,inverse}
 const seed=JSON.parse(readFileSync(new URL('./osm-tallinn.json',import.meta.url)))
 const under=existsSync(new URL('./under.json.gz',import.meta.url))?JSON.parse(gunzipSync(readFileSync(new URL('./under.json.gz',import.meta.url)))):{} // B1751
-const coast=JSON.parse(gunzipSync(readFileSync(new URL('./coast.json.gz',import.meta.url))))
+import {seaAt,seas,drySide,noFords} from './shore.mjs' // B2198
 // Ponds, lakes and river areas clipped to tiles (tools/fetch-water.mjs).
 const water=JSON.parse(gunzipSync(readFileSync(new URL('./water.json.gz',import.meta.url)))).tiles
 // B959, B1443: car parks and the places in them per tile (tools/pack-parking.mjs).
@@ -413,6 +413,7 @@ async function cityTile([offset,size],file=cities,i,j){
     const marks=under[i+','+j]
     if(marks)for(const w of out.ways||[]){const code=marks[w.line[0]+';'+w.line.at(-1)];if(code)w[code===2?'off':'under']=true}
   }
+  if(i!==undefined)out.ways=noFords(i,j,out.ways) // B2198
   out.ways=parted(out.ways) // B1782: Kaarsild's two walkways
   if(i!==undefined)out.ways=withAccess(i,j,out.ways) // B1889: the access roads of the ski slopes
   if(relationHouses[i+','+j])out.blocks=[...out.blocks||[],...relationHouses[i+','+j]] // B2004
@@ -435,7 +436,7 @@ export async function archiveWays(i,j){
 }
 // B2012: the bundled water of a tile, for the ways of the missions' characters (mind-ground.mjs): the sea's strips
 // [x0,x1 from the tile's middle, z0,z1 in the world] and the ponds' rings.
-export const bundledWater=(i,j)=>({sea:coast[i+','+j]||[],ponds:water[i+','+j]||[]})
+export const bundledWater=(i,j)=>({sea:seaAt(i,j),ponds:water[i+','+j]||[]})
 // Which bundled dataset a /tile comes from (debug inspector).
 export function tileOrigin(i,j){
   const e=archived(i,j)
@@ -557,7 +558,7 @@ const plan10=latest(80,async(i,j)=>[Date.now(),gzipSync(JSON.stringify(await pla
   tile:async(u,v)=>{const entry=archived(u,v);return entry?cityTile(...entry):null},
   ponds:async(u,v)=>ownWater(u,v,index,water)?water[u+','+v]:(await had(wet??=wetCache(':memory:'),u+','+v))?.ponds||water[u+','+v],
   cover:async(u,v)=>(await had(cover??=elevationCache(':memory:',{table:'cover_v1',valid:validCover,what:'land cover'}),u+','+v))?.grid,
-  trees:(u,v)=>greenery[u+','+v],sea:(u,v)=>coast[u+','+v],rails:(u,v)=>tracks.get(u+','+v)
+  trees:(u,v)=>greenery[u+','+v],sea:seaAt,rails:(u,v)=>tracks.get(u+','+v)
 })))])
 // Kept for ten minutes: by then the woods of another tile may have come.
 const plans=async(i,j)=>{let q=await plan10(i,j);if(Date.now()-q[0]>6e5){plan10.forget(i,j);q=await plan10(i,j)}return q[1]}
@@ -635,7 +636,7 @@ async function reachingIn(i,j){
 async function keptGround(i,j){
   const list=(await Promise.all([-1,0,1].flatMap(u=>[-1,0,1].map(v=>mappedAt(i+u,j+v))))).filter(Boolean),x=i*300,z=j*300
   const by=(line,r)=>{let [a,b,c,d]=[Infinity,Infinity,-Infinity,-Infinity];for(const [u,v] of line){a=Math.min(a,u);b=Math.min(b,v);c=Math.max(c,u);d=Math.max(d,v)}return a<x+150+r&&c>x-150-r&&b<z+150+r&&d>z-150-r}
-  return {roads:list.flatMap(t=>t.roads.filter(([l,h])=>by(l,h+26))),houses:list.flatMap(t=>t.houses.filter(l=>by(l,26))),sea:coast[i+','+j]||[]}
+  return {roads:list.flatMap(t=>t.roads.filter(([l,h])=>by(l,h+26))),houses:list.flatMap(t=>t.houses.filter(l=>by(l,26))),sea:seaAt(i,j)}
 }
 export async function data(type,i,j){
   const span=baseOf(type)?.span||(type==='atlas'?1500:300)
@@ -688,9 +689,9 @@ export async function data(type,i,j){
     if(marks||Object.keys(churches).length)tile.landmarks={...churches,...marks}
     const own=landmarks.filter(e=>marks?.[e.id]&&landmarkShapes[e.id]&&Math.round(e.middle[0]/300)===i&&Math.round(e.middle[1]/300)===j)
     if(own.length)tile.shapes=Object.fromEntries(own.map(e=>[e.id,landmarkShapes[e.id]]))
-    tile.sea=coast[i+','+j]||[]
+    tile.sea=seaAt(i,j)
     // B1728: the neighbours' strips near the seam, so both tiles draw one smooth shore across it (shore-rules.js).
-    tile.seaNear=nearStrips(coast,i,j)
+    tile.seaNear=nearStrips(seas,i,j)
     tile.ponds=ownWater(i,j,index,water)?water[i+','+j]||[]:[] // B1606: elsewhere /water brings them
     const details=vergeIndex[i+','+j]
     tile.details=details?await cityTile(details,verges):[]
@@ -750,7 +751,8 @@ export async function data(type,i,j){
   // B1491: lakes and rivers past Tallinn, whose tiles keep their own water from water.json.gz. B1606: the other
   // towns' too (the bundled file lacks Emajõgi and most rivers); their bundled ponds only when the WFS and Overpass fail.
   if(type==='water'){
-    const own=ownWater(i,j,index,water),[found,lie]=await Promise.all([own?{ponds:[],src:'bundled'}:wetAt(i,j),soon(lying(i,j),4000)])
+    const own=ownWater(i,j,index,water),[raw,lie]=await Promise.all([own?{ponds:[],src:'bundled'}:wetAt(i,j),soon(lying(i,j),4000)])
+    const found=raw&&{...raw,ponds:drySide(raw.ponds,i,j)} // B2198: no cove twice
     if(!lie&&found&&!process.env.OFFLINE)return {...found,late:true} // the page asks again (tile-stream.js)
     if(!lie?.length||!found&&!own)return found
     const grid=await gridAt(),ground=grid&&laid(i,j,lie,own?water[key]||[]:found.ponds,i||j?grid:flattened(grid,14.8),await keptGround(i,j)) // B1743
