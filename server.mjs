@@ -89,6 +89,8 @@ import {investStore} from './server/invest.mjs'
 import {autod} from './server/msg/autod.mjs' // B2066
 import {yacht,parkShip} from './server/msg/yacht.mjs' // B2079
 import {autodStore} from './server/autod.mjs'
+import {taxStore} from './server/tax.mjs' // B2135
+import {laks} from './server/msg/tax.mjs' // B2135
 import {piecesStore} from './server/pieces.mjs' // B2075
 import {pieces as piecesField} from './server/msg/pieces.mjs'
 import {jasper} from './server/msg/jasper.mjs'
@@ -541,6 +543,8 @@ const pieces=piecesStore(process.env.GRAFFITI_DB,money) // B2075: the furniture 
 flats.with(pieces)
 const homes=estateStore(process.env.GRAFFITI_DB,money,pieces) // B1559: Maakler Mõnus's homes per identity
 const ownCars=autodStore(process.env.GRAFFITI_DB,money) // B2066: cars of one's own
+const tax=taxStore(money);money.books.hear(tax.earned) // B2135: Laksu- ja Molliamet, every euro earned is counted for its week
+tax.prune(Date.now());setInterval(()=>tax.prune(Date.now()),3600000).unref() // B2135
 const locks=lockStore(process.env.GRAFFITI_DB) // B871: the home doors' locks and the break-in cool-downs per identity
 locks.prune(Date.now());setInterval(()=>locks.prune(Date.now()),3600000).unref()
 const tales=storyStore(process.env.GRAFFITI_DB) // B1585: the story „Kuldne Tõuks“ per identity
@@ -791,7 +795,7 @@ function room(key){
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
 const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
-  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,parcels,gliders,runs,gym,klotsid,singing,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,firms,rents,projects,projectRev:0,pieces,autod:ownCars,locks,pals,vilks,shots,health,wanted,arrests,fines:fineKeeper({money}),rides,casino,laps,games,climate:skies,folk:crowd(),tookassa,crews,crewJobs:crewJobs(),crewMade:new Map(),parties,missions,missionLog,quietPerks,testState:!!debug||testClock,
+  setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,parcels,gliders,runs,gym,klotsid,singing,studio,reps,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,firms,rents,projects,projectRev:0,pieces,autod:ownCars,tax,locks,pals,vilks,shots,health,wanted,arrests,fines:fineKeeper({money}),rides,casino,laps,games,climate:skies,folk:crowd(),tookassa,crews,crewJobs:crewJobs(),crewMade:new Map(),parties,missions,missionLog,quietPerks,testState:!!debug||testClock,
   bags:process.env.BAGS==='off'?null:bagKeeper({money,gear}),connOf:p=>conns.get(p)}
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
 w.kilekott=benchTale
@@ -825,10 +829,10 @@ setInterval(()=>w.favours.tick(Date.now()),60000).unref()
 setInterval(()=>bagsTick(w,Date.now()),1000).unref()
 function bagsBack(){try{for(const b of bagRecover(money,Date.now()))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','bag-recover',fault(e),'bag-recover')}}
 setTimeout(bagsBack,0);setInterval(bagsBack,300000).unref()
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...explorerField,...daam,...kevadtuli,...lumi,...santa,...standupField,...rapField,...turniirField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...autod,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...pind,...rentField,...projectField,...doorField,...homeUseField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...nature,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...explorerField,...daam,...kevadtuli,...lumi,...santa,...standupField,...rapField,...turniirField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...autod,...laks,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...pind,...rentField,...projectField,...doorField,...homeUseField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...nature,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','explorer','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','lumi','santa','standup','rap','turniir','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','invest','autod','yacht','pieces','desk','jasper','kilekott','estate','firm','yard','cafe','baar','sahk','pind','rent','project','door','homeuse','showing','haggle','sniper','farm','voice','cars','late','people','favour','fish','nature','story','progress','bug','rides','casino','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','explorer','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','lumi','santa','standup','rap','turniir','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','invest','autod','laks','yacht','pieces','desk','jasper','kilekott','estate','firm','yard','cafe','baar','sahk','pind','rent','project','door','homeuse','showing','haggle','sniper','farm','voice','cars','late','people','favour','fish','nature','story','progress','bug','rides','casino','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}

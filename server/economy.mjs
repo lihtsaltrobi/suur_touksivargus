@@ -20,6 +20,7 @@ export const reasons={
     'nature poker casino-won casino-wheel rap santa singalong smuggle standup tunnel turniir varbola varvitehas vosu gift business project'),
   ...all('in',Object.keys(work).join(' ')),
   ...all('in','start carried interest game server car-sell home-sale furniture-sell crew-sell business-close test explorer'), // game: an earning without a word of its own
+  ...all('out','tax'), // B2135: Laksu- ja Molliamet (server/tax.mjs), the fine of a lie found out with it
   ...all('out','spent bank-fee loan-cost respawn knockout arrest fine speeding shop market gear card ticket ferry food-order power crew-new crew-home car-buy car-fee garage home-buy home-fee furniture-buy flat '+
     'business-buy climate plot gift-send farm-buy sausage coin-make coin-ad poker-lost bag-lost casino-lost'),
   ...all('move','rob farm-stall crew-put crew-take crew-back crew-end'),
@@ -75,6 +76,8 @@ export function ledger(db,records){
   const sums=db.prepare('SELECT why,SUM(up) AS up,SUM(down) AS down,SUM(n) AS n FROM money_day WHERE day>=? AND day<=? GROUP BY why')
   let week='',weekDay=''
   const said=new Set()
+  // B2135: who hears each euro that comes into one purse (the tax, server/tax.mjs): (who, why, d, now), inside the same transaction.
+  const ears=[]
   // d euros of who's (null: of a game table) under a reason, inside the transaction that moves them.
   function book(why,d,now,who=null){
     if(!d)return
@@ -86,6 +89,7 @@ export function ledger(db,records){
     put.run(t,why,up,down)
     const kind=reasons[why].kind
     if(kind!=='move'){if(t!==weekDay)week=mondayOf(weekDay=t);part.run(week,!who||who.startsWith('crew:')?'':who,kind==='in'?d:0,kind==='out'?-d:0)}
+    if(kind==='in'&&d>0&&who&&!who.startsWith('crew:'))for(const f of ears)f(who,why,d,now)
   }
   const rows=(from,to=from)=>sums.all(from,to).map(r=>({...r}))
   // {up, down, net} of the kinds in and out over days, and what went to (put) and came from (got) each store.
@@ -123,7 +127,7 @@ export function ledger(db,records){
     }
     return out
   }
-  return {book,rows,totals,audit,settle,watch,total,held,
+  return {book,rows,totals,audit,settle,watch,total,held,hear:f=>{ears.push(f)},
     days:(from,to)=>span.all(from,to).map(r=>({...r})),
     parts:w=>db.prepare('SELECT who,up,down FROM money_part WHERE week=?').all(w).map(r=>({...r})),
     since:(who,at)=>!!db.prepare('SELECT 1 FROM money WHERE who=? AND made>=?').get(who,at), // first seen after then

@@ -83,6 +83,7 @@ import './xmas-panic.js'
 import './blood.js'
 import './bourse.js'
 import './autod.js' // B2066: cars of one's own
+import './elaks.js' // B2135: e-Laks, Laksu- ja Molliamet's tax
 import './gamepad.js'
 import './bankapp.js'
 import './couriers.js' // B1615: Bolt and Wolt couriers on the streets
