@@ -7,7 +7,7 @@ import {rgb} from '../mold.js'
 import {themes,LINES,REEL,STOPS,SPIN,STEP,RACE,TRAM,VOICES,MOST,resultOf,worth,choices} from '../../../slots-rules.js'
 import {SCREEN,SQUEEZE,WIN,sign,face,text,extras,drawExtra} from './signs.js'
 
-const W=2048,H=1024,CELL=128,KEYS='abcdex',CHARS='0123456789+×€',WORDS=['VÕIT','PANUS','BOONUS!','PUHAS SÕIT','ASTU PEALE','JOOKSE EDASI','JÄID MAHA','LAULJAT','MÄNG'],names=Object.keys(extras)
+const W=2048,H=1024,CELL=128,KEYS='abcdex',CHARS='0123456789+×€',WORDS=['VÕIT','PANUS','BOONUS!','PUHAS SÕIT','ASTU PEALE','JOOKSE EDASI','JÄID MAHA','KOORIS','MÄNG'],names=Object.keys(extras)
 const GW=38,GH=64 // a letter's place in the picture
 const cellOf=n=>[(n%16)*CELL,576+(n>>4)*CELL,CELL,CELL],signAt=(t,k)=>cellOf(t*6+KEYS.indexOf(k)),extraAt=k=>cellOf(24+names.indexOf(k)),WHITE=[2020,548,16,16]
 const TILT=.12,CY=Math.cos(TILT),SY=Math.sin(TILT),PX=SCREEN.W/SCREEN.w,PY=SCREEN.H/SCREEN.h,OUT=.006
@@ -32,7 +32,7 @@ export function screens(root,{phone=false,max=900}={}){
     for(const n of names){const [x,y]=extraAt(n);drawExtra(g,n,x+64,y+64,1.1)}
     map.needsUpdate=true
   })()
-  let n=0,place=null,ready=false,clip=null
+  let n=0,place=null,ready=false,clip=null,out=OUT
   // The place [x,y,w,h] of the picture over the middle mx,my of the screen, w × h there, tinted, turned by a.
   function quad([ax,ay,aw,ah],mx,my,w,h,colour=0xffffff,alpha=1,a=0){
     if(n>=max||alpha<=0)return
@@ -43,7 +43,7 @@ export function screens(root,{phone=false,max=900}={}){
     }
     const i=n*4,ca=Math.cos(a),sa=Math.sin(a),q=rgb(colour)
     for(let j=0;j<4;j++){
-      const X=j===0||j===3?x0:x1,Y=j<2?y1:y0,dx=(X-mx)/SQUEEZE,dy=Y-my,at=a?spotOn(place,mx+(dx*ca-dy*sa)*SQUEEZE,my+dx*sa+dy*ca):spotOn(place,X,Y)
+      const X=j===0||j===3?x0:x1,Y=j<2?y1:y0,dx=(X-mx)/SQUEEZE,dy=Y-my,at=a?spotOn(place,mx+(dx*ca-dy*sa)*SQUEEZE,my+dx*sa+dy*ca,out):spotOn(place,X,Y,out)
       pos.set(at,(i+j)*3);uv[(i+j)*2]=(j===0||j===3?u0:u1)/W;uv[(i+j)*2+1]=1-(j<2?v1:v0)/H;col[(i+j)*4]=q[0];col[(i+j)*4+1]=q[1];col[(i+j)*4+2]=q[2];col[(i+j)*4+3]=alpha
     }
     n++
@@ -55,7 +55,7 @@ export function screens(root,{phone=false,max=900}={}){
   function word(s,x,y,size,colour,align=0,alpha=1){const l=wide.get(s)||100,w=size*l/44*SQUEEZE*1.1;quad([1536,68+WORDS.indexOf(s)*48,l,46],x-align*w/2,y,w,size,colour,alpha)}
 
   function reels(m,now){
-    const spun=now>=m.t0+SPIN,res=resultOf(m.theme,m.to),beat=.5+.5*Math.sin((now-m.t0)/130),win=spun&&res.wins.length?res.wins[Math.floor(Math.max(0,now-m.t0-SPIN)/900)%res.wins.length]:null,lit=spun&&res.bonus&&!m.guest
+    const spun=!!m.r&&now>=m.t0+SPIN,res=resultOf(m.theme,m.to),beat=.5+.5*Math.sin((now-m.t0)/130),win=spun&&res.wins.length?res.wins[Math.floor(Math.max(0,now-m.t0-SPIN)/900)%res.wins.length]:null,lit=spun&&res.bonus&&!m.guest
     clip=[WIN.x,WIN.y,WIN.x+WIN.w,WIN.y+WIN.h]
     for(let i=0;i<3;i++){
       const k=clamp((now-m.t0)/STOPS[i]),gap=((m.from[i]-m.to[i])%REEL+REEL)%REEL,far=gap+(gap<12+i*8?REEL:0),knock=k>=1&&now-m.t0-STOPS[i]<160?Math.sin((now-m.t0-STOPS[i])/160*Math.PI)*-.07:0
@@ -104,7 +104,7 @@ export function screens(root,{phone=false,max=900}={}){
     },
     (m,b,k,now)=>{
       field(0x24123c);pic(signAt(3,'a'),128,134,150);const sum=b.sung.reduce((s,q,i)=>s+(i===b.sung.length-1?Math.round(q.n*smooth(k/.8)):q.n),0)
-      number(sum,104,73,26,GOLD,1);word('LAULJAT',112,74,18,CREAM,-1)
+      word('KOORIS',130,74,18,CREAM,1);number(sum,138,73,26,GOLD,-1)
       VOICES.forEach((_,v)=>{const x=40+v*58.6,j=b.sung.findIndex(q=>q.v===v),q=b.sung[j],last=j===b.sung.length-1;if(!q){choose(m,v,x-27,166,54,124);pic(extraAt('singer'),x,236,62,{k:.28,c:TINT[v]});if(m.may&&m.sel===v)pic(extraAt('arrow'),x,190+3*Math.sin(now/180),30,{c:GOLD});return}
         for(let i=MOST-1;i>=0;i--){if(i>=q.n)continue;const up=last?smooth(k*q.n*.9-i*.8):1;if(up<=0)continue;const sing=2*Math.sin(now/260+i*1.7+v);pic(extraAt('singer'),x-12+i%2*24,272-(i>>1)*34+(1-up)*20+sing,46,{c:TINT[v],k:up})}})
     }
@@ -122,7 +122,7 @@ export function screens(root,{phone=false,max=900}={}){
       const shown=b&&k<.55&&m.was?m.was:b,won=spun&&r?m.bet*(r.pay+(open?worth(m.theme,shown):0)):0
       if(m.pays)table(m);else if(open)games[m.theme](m,b,k,now);else{reels(m,now);if(b&&spun){rect(10,150,236,54,DARK,.88);word('BOONUS!',128,177,38+3*Math.sin(now/90),GOLD)}}
       amounts(m,won)
-      if(m.bigAt&&now>m.bigAt&&now<m.bigAt+9000){const e=(now-m.bigAt)/1000,o=Math.min(1,e*3,(9-e));for(const s of [1,-1])pic(extraAt('rays'),128,-238,170,{c:s>0?GOLD:CREAM,k:o*.5,a:e*1.6*s});pic(extraAt('glow'),128,-238,210,{c:GOLD,k:o*(.7+.3*Math.sin(e*12))})}
+      if(m.bigAt&&now>m.bigAt&&now<m.bigAt+9000){out=.24;const e=(now-m.bigAt)/1000,o=Math.min(1,e*3,(9-e));for(const s of [1,-1])pic(extraAt('rays'),128,-238,400,{c:s>0?GOLD:CREAM,k:o*.7,a:e*1.6*s});pic(extraAt('glow'),128,-238,300,{c:GOLD,k:o*(.7+.3*Math.sin(e*12))});out=OUT}
       return won
     },
     end(){shape.setDrawRange(0,n*6);mesh.visible=ready&&n>0;if(n)P.needsUpdate=U.needsUpdate=C.needsUpdate=true},

@@ -230,6 +230,7 @@ The golden acorn turns the wheel once more by itself; the acorn a second time is
 
 * **Once a day.** `casino_free` has a row for player and day, written in the same transaction as the prize; a second one is refused by the row itself, whatever page, window or clock asks, also after a restart.
 * **The prizes.** Chips are booked as `casino-wheel` (`server/economy.mjs`); they are no loss won back for the daily limit. What is no chips stands in `casino_things`: the cap is asked of it whenever somebody wears gear 7 (`server/msg/position.mjs`; who has not won it wears the common cap), a car is handed to `server/autod.mjs` (`give`, by a key, so once) and tried again at the next hello if that failed.
+* **As money** ([economy.md](economy.md)): the wheel brings money in, about 16 € a day and player, for coming to the foyer; the same for a rich player as for a poor one. Somebody with two accounts gets two turns; between accounts chips go only at the poker table, within the cashier's 300 € an hour for what was won from others. The machines take out about 5 % of what is staked.
 * The wheel is the room's own mesh, turned by `angleAt` from the shared clock, so all see the same; it stands still when nobody turns it. The sign is one draw.
 
 ```sh
