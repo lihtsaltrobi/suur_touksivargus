@@ -136,3 +136,12 @@ test('a laks and a moll never take the last of the health, and the notice says w
   assert.match(told({kind:'moll',cash:0,account:0,left:200}),new RegExp('^Moll! .*'+lines.empty.slice(0,10)))
   assert.match(told({kind:'laks',cash:10,account:250,done:true}),/€250 kontolt · maks on tasutud/)
 })
+
+test('the Amet\'s house: four counters before the back wall, officials facing the hall, a number for each and a wait of seconds',async()=>{
+  const {counters,hall,machine,ticket,queue,officials}=await import('../public/amet-rules.js')
+  assert.equal(counters.length,officials.length)
+  for(const c of counters){assert.ok(Math.abs(c.x)<hall.X-1&&c.z>-hall.Z&&c.front.z>c.z);assert.equal(c.official.a,Math.PI);assert.ok(c.official.z<c.z)}
+  assert.ok(Math.abs(machine.x)<hall.X&&Math.abs(machine.z)<hall.Z)
+  assert.equal(ticket(7),'A007');assert.equal(ticket(1234),'A234')
+  assert.ok(queue.wait[0]>0&&queue.wait[1]<30)
+})

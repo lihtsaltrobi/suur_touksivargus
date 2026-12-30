@@ -6,10 +6,12 @@ import {byCard,payLabel,setPayWay} from './pay-rules.js'
 import {toast} from './hud.js'
 import {mount,card,figure,facts,heading,note,list,row,empty,button,actions,inline,euros,redraw,segmented,total} from './phone-ui.js'
 import {onSetup,net,phoneApp} from './game.js'
+import {amet} from './tax-state.js'
 
 let box,view=null,tab='now',busy=false,lie=null
 // B2135 part 2: what the officers on the street (laks-officer.js) need: the latest view, a word when they were let in, and a way to ask.
 export const tax={view:()=>view,visited:null,ask:o=>ask(o),open:()=>{if(!phoneApp.open)phoneApp.toggle();phoneApp.use('elaks')}}
+amet.open=tax.open // B2135 part 3: the Amet's counters open it
 const ask=o=>{busy=true;net.send({laks:o})}
 const open=()=>!!box&&!box.hidden
 const said={open:'Esitamata',filed:'Esitatud · tasumata',paid:'Tasutud',late:'Hilinenud',free:'Maksuvaba'}
