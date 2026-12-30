@@ -63,3 +63,17 @@ core (`tuum`), pipelines (made beside the picture, a thing waits until its own i
 - No work for each thing in each picture that a change notice could do.
 - The live page allows no code made from text (no `eval`, no `new Function`).
 - No speed tests on this computer; the Xbox measures.
+
+## Fixed since (17:45)
+
+- Places (`at`, `size`) in blocks count **numbers of 4 bytes**, laid out as WGSL uniforms (vec3 on 16 bytes, mat3 as three vec4).
+- Groups 0, 2 and 3 have **moving offsets** on every buffer binding (camera block, common buffer, own block, bones): each pass gets its own copy in the ring, so what changes between two passes of one picture is right.
+  `store.ring(numbers)` → `{buffer, at /*bytes*/, view /*Float32Array*/}`.
+- `own.fields[].read(object, material, eye)`; `eye`: `{camera, scene, renderer}`. `commons[].wrapper` is an object with a `value` that is read before each pass.
+- `attributes`: `{name, each, parts:[{format, location, offset /*bytes*/}]}`, one entry for one vertex buffer (`instanceMatrix` has four parts). Its stride is the attribute's own (the interleaved buffer's when it is one).
+- `textures[]`: the texture at `binding`, its sampler (if any) at `binding+1`. `kind` also `'depth-ms'`; `sampler:'near'` means the texture is read as `unfilterable-float` with a non-filtering sampler.
+- `pass`: `{kind:'colour'|'shadow', screen:bool /*the canvas itself*/, tone:number /*toneMapping*/, srgb:bool, fog, lights}`. `lights`: `{key, hemi:[], sun:[], point:[], spot:[], probe:[]}`, in the scene's order. The program may depend on `lights.key` (how many of
+  each kind, which of them cast) but reads their values through commons.
+- One program for both draws of a see-through two-sided thing (first its far sides, then its near ones): the text goes by `front_facing`, the renderer sets what is culled.
+- Depth in WGSL's own measure (0..w) at the end of the vertex shader. No stencil, no clipping planes, no wireframe: the game uses none.
+- Points are drawn as squares by `webgpu-points.js`, as now.
