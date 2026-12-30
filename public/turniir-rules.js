@@ -105,6 +105,8 @@ export function plan(id){
   if(kept.size>5)kept.clear()
   kept.set(id,p);return p
 }
+// How far a stroke gets: to the body, or to the shield before it.
+export const strokeOf={hit:1,block:.8,parry:.8}
 const smooth=f=>f*f*(3-2*f)
 const between=(keys,t,i)=>{
   let k=1;while(k<keys.length-1&&keys[k].t<t)k++
@@ -116,13 +118,13 @@ const aside=(u,v)=>v*Math.max(0,Math.min(1,(Math.abs(u)-3)/1.8))
 // Knight i at second t of show id, written into out: {u,v,at (what he looks at, u), act, age (s), side, quick, guard (s), bow}
 export function sample(id,t,i,out={}){
   const p=plan(id),{beats}=p
-  out.u=between(p.keys,t,i);out.v=aside(out.u,knights[i].home.v);out.act='';out.age=0;out.side=0;out.quick=false;out.guard=0;out.bow=0
+  out.u=between(p.keys,t,i);out.v=aside(out.u,knights[i].home.v);out.act='';out.age=0;out.side=0;out.quick=false;out.stopped=0;out.guard=0;out.bow=0
   if(t>4.4&&t<6.6)out.bow=Math.sin((t-4.4)/2.2*Math.PI)
   for(let k=beats.length-1;k>=0;k--){
     const b=beats[k],w=(b.quick?M.quick:M.windup)/1000
     if(t<b.t-w-.35)continue
     if(b.i===i){
-      if(t>=b.t-w&&t<b.t-w+M.show/1000&&!(b.r==='parry'&&t>=b.t)){out.act='cut';out.age=t-b.t+w;out.side=b.side;out.quick=!!b.quick}
+      if(t>=b.t-w&&t<b.t-w+M.show/1000&&!(b.r==='parry'&&t>=b.t)){out.act='cut';out.age=t-b.t+w;out.side=b.side;out.quick=!!b.quick;out.stopped=strokeOf[b.r]||0}
       else if(b.r==='parry'&&t>=b.t&&t<b.t+M.reel/1000){out.act='reel';out.age=t-b.t}
     }else{
       const up=b.r==='parry'?.2:b.r==='block'?.5:0

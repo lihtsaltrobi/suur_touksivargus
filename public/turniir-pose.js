@@ -8,8 +8,8 @@ import {M} from './turniir-rules.js'
 const mix=(a,b,f)=>a+(b-a)*f,ease=f=>f<=0?0:f>=1?1:f*f*(3-2*f)
 // [arm x, arm y, arm z, forearm, wrist, the trunk's turn, its lean, how far the stroke is out]
 const rest=[.42,0,.2,1.22,-.62,-.28,-.05]
-const high=[2.55,0,.18,1.15,-.25,-.42,.1],chop=[1.42,0,-.1,.12,-1.42,.3,-.24],low=[.85,0,-.16,.2,-1.5,.34,-.2]
-const wide=[1.25,0,1.15,1.05,-1.1,-.75,.03],sweep=[1.4,0,-.22,.1,-1.42,.42,-.18],past=[1.2,0,-.6,.25,-1.35,.6,-.14]
+const high=[2.55,0,.18,1.15,-.25,-.42,.1],chop=[1,0,-.34,.1,-.76,-.12,-.12],low=[.85,0,-.16,.2,-1.5,.34,-.2]
+const wide=[1.25,0,1.15,1.05,-1.1,-.75,.03],sweep=[.92,0,-.38,.1,-.76,-.09,-.12],past=[1.2,0,-.6,.25,-1.35,.6,-.14]
 const flung=[.35,0,1.15,.5,-.4,-.5,.24],hurt=[.3,0,.55,.95,-.3,-.05,.26],up=[2.85,0,.12,.14,-1.44,0,.03],planted=[.72,0,-.1,.75,-2.95,.05,-.2]
 // The shield's arm: [arm x, arm y, arm z, forearm, the shield's own tilt].
 const carried=[.5,0,-.05,1.66,.72],raised=[1.32,-.3,.24,1.5,.16],opened=[.1,0,-1.05,.7,.3],sunk=[.35,0,-.12,1.1,1.1],lifted=[2.5,0,-.35,.25,.2]
@@ -18,7 +18,7 @@ const set=(out,a)=>{for(let i=0;i<a.length;i++)out[i]=a[i];return out}
 const to=(out,b,f)=>{for(let i=0;i<b.length;i++)out[i]=mix(out[i],b[i],f);return out}
 // The time in a stroke at which it lands, s.
 export const lands=quick=>(quick?M.quick:M.windup)/1000
-// q: {act:'cut'|'reel'|'hurt'|'shield'|'kneel'|'win'|'', age, side, quick, guard 0..1, bow, left (s until it ends)}; gear: {sword, shield}
+// q: {act:'cut'|'reel'|'hurt'|'shield'|'kneel'|'win'|'', age, side, quick, stopped (how far the stroke gets, strokeOf in turniir-rules.js; 0: through the air), guard 0..1, bow, left (s until it ends)}; gear: {sword, shield}
 export function fence(joints,gear,q,time,{still=true,own=false}={}){
   const {body,arms,forearms,legs,shins}=joints,{act='',age=0}=q
   set(now,rest);set(left,carried);to(left,raised,ease(q.guard||0))
@@ -26,7 +26,9 @@ export function fence(joints,gear,q,time,{still=true,own=false}={}){
   if(act==='cut'){
     const hit=lands(q.quick),end=M.show/1000,back=q.side?wide:high,on=q.side?sweep:chop,out=q.side?past:low
     if(age<hit*.62)to(now,back,ease(age/(hit*.62)))
-    else if(age<hit){set(now,back);to(now,on,(age/hit-.62)/.38)}
+    else if(age<hit){set(now,back);to(now,on,(age/hit-.62)/.38*(q.stopped||1))}
+    // On a shield or a body it stops and springs back a little.
+    else if(q.stopped){set(now,back);to(now,on,q.stopped-.25*ease((age-hit)/.12));to(now,rest,ease((age-hit-.12)/Math.max(.12,end-hit-.12)))}
     else if(age<hit+.09){set(now,on);to(now,out,(age-hit)/.09)}
     else{set(now,out);to(now,rest,ease((age-hit-.09)/Math.max(.12,end-hit-.09)))}
     lunge=age<hit?ease(age/hit):1-ease((age-hit)/Math.max(.1,end-hit))

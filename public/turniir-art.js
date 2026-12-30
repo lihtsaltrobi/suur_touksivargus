@@ -105,9 +105,12 @@ export function shield(forearm,id='laen'){
 const knight=(id,color)=>({look:2,name:knights.find(k=>k.id===id).name,at:{model:0,hair:0,hairColor:1,skin:0,gear:0,bag:3,tall:7,mass:11,fit:[4,5,1,2,2,10]},
   dress({head,body,forearms}){
     // A closed helmet with a slit and a plume, mail at the neck, the tabard before and behind, a belt; mail to the wrists.
-    cyl(head,steel,0,1.7,-.005,.4,.36,.43);cyl(head,steel,0,1.9,-.005,.33,.07,.36);box(head,0x14171c,0,1.745,-.205,.29,.03,.03);box(head,gold,0,1.68,-.217,.035,.26,.02)
-    for(const e of [-1,1])for(let i=0;i<3;i++)box(head,0x14171c,e*(.05+.045*i),1.6,-.212+.012*i,.014,.05,.02)
-    for(let i=0;i<4;i++)orb(head,color,0,2.02-.045*i*i*.5,.02+.1*i,.1,.17-.02*i,.16)
+    // The figure is one mesh with its hair, which would stand out of the steel: the head is made smaller inside it.
+    if(head.parent!==body.parent){const k=.72,y=1.7*(1-k);head.parent.scale.setScalar(k);head.parent.position.y=y;head.scale.setScalar(1/k);head.position.y=-y/k}
+    cyl(head,steel,0,1.745,.005,.485,.44,.51);orb(head,steel,0,1.955,.005,.485,.3,.51);cyl(head,gold,0,1.955,.005,.495,.03,.52)
+    box(head,0x14171c,0,1.75,-.243,.31,.034,.03);box(head,gold,0,1.73,-.257,.035,.4,.02)
+    for(const e of [-1,1])for(let i=0;i<3;i++)box(head,0x14171c,e*(.055+.045*i),1.62,-.252+.014*i,.014,.06,.02)
+    for(let i=0;i<4;i++)orb(head,color,0,2.13-.045*i*i*.5,.02+.1*i,.1,.17-.02*i,.16)
     cyl(body,dark,0,1.46,0,.36,.12,.34)
     for(const z of [-.185,.185]){box(body,color,0,1.17,z,.42,.52,.05);box(body,color,0,.79,z*1.12,.44,.3,.035).rotation.x=z<0?.1:-.1}
     if(id==='raudrein'){box(body,cream,0,1.2,-.215,.07,.36,.012);box(body,cream,0,1.26,-.215,.26,.07,.012)}else for(const e of [-1,1])box(body,0xd6dde3,e*.09,1.24,-.215,.1,.12,.012)

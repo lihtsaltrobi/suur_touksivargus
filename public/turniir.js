@@ -132,7 +132,7 @@ function shut(on){
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a)),q={},view={}
 // What fighter i of the bout is doing, for turniir-pose.js.
 function acting(f,i,out){
-  const t=now(),a=f.act;out.act='';out.age=0;out.guard=0;out.bow=0;out.left=null;out.side=0;out.quick=false
+  const t=now(),a=f.act;out.act='';out.age=0;out.guard=0;out.bow=0;out.left=null;out.side=0;out.quick=false;out.stopped=0
   if(bout.over){
     const e=(t-bout.over)/1000-.3
     if(e>0&&bout.why!=='left'){if(bout.win>=0){out.act=bout.win===i?'win':'kneel';out.age=e;out.left=Math.max(0,M.after/1000-e-.5)}else out.bow=Math.sin(Math.min(1,e/2.2)*Math.PI)}
@@ -144,7 +144,7 @@ function acting(f,i,out){
   const act=cutAct||a
   if(act){
     const e=Math.max(0,(t-act.t)/1000),long=act.k==='cut'?M.show/1000:act.k==='reel'?M.reel/1000:.6
-    if(e<long){out.act=act.k;out.age=e;out.side=act.side||0;out.quick=!!act.quick}
+    if(e<long){out.act=act.k;out.age=e;out.side=act.side||0;out.quick=!!act.quick;out.stopped=act.k==='cut'&&bout.last?.by===i&&bout.last.t>=act.t?R.strokeOf[bout.last.r]||0:0}
   }
   const up=f.id===net.id?own.up&&own.since:f.guard
   if(up)out.guard=Math.min(1,Math.max(0,t-up)/140)
@@ -166,7 +166,7 @@ function knight(k,dt,show){
   const want=see?headingTo(g,see):d*far>.004?headingOf(dx,dz):o.pace>.3?o.a:headingTo(g,R.ring)
   o.a+=turn(o.a,want)*Math.min(1,dt*(see?9:5));o.g.rotation.y=o.a
   const walks=o.pace>.35
-  if(walks){o.gait??={position:g,userData:o.body.userData};if(!stepNpc(o.gait,t,k*3))return}
+  if(walks){o.gait??={position:g,userData:o.body.userData};stepNpc(o.gait,t,k*3)} // a step left out for a frame still has its arms
   else{poseNpc(o.j,0,0,t+k*2);if(o.gait?.userData.gait)Object.assign(o.gait.userData.gait,{x:g.x,z:g.z,time:t,speed:0})}
   gear.sword=o.own.sword;gear.shield=o.own.shield
   fence(o.j,gear,q,t+k,{still:!walks})
