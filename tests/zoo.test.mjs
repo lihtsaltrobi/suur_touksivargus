@@ -33,6 +33,9 @@ test('B2104: the till, the shop, the plans and the machine stand free, the gate 
   assert.ok(toWay(Z.gate.x,Z.gate.z)<Z.gate.w/2,'the way does not go through the gate')
   const S=books.beast.seller;assert.ok(Math.hypot(S.x-Z.shop.x,S.z-Z.shop.z)<.1,'the kiosk is the shop')
 })
+test('B2104: the keeper\'s door is in the fence, all of it, and near the board',()=>{
+  for(const q of Z.enclosures){const {x,z,a}=q.door,c=Math.cos(a),s=Math.sin(a);for(const u of [-.55,0,.55])assert.ok(Z.toFence(q,x+u*c,z-u*s)<.06,q.id+' '+Z.toFence(q,x+u*c,z-u*s));assert.ok(!Z.within(q.ring,x+s*.3,z+c*.3),q.id+' opens outwards');assert.ok(Math.hypot(x-q.edge.x,z-q.edge.z)<4.5,q.id)}
+})
 test('B2104: the zoo is no hunting ground for the book: no wild beast in the glasses from inside it',()=>{
   for(const q of places)for(const [x,z] of [...along(Z.boundary,20),...Z.enclosures.map(e=>[e.centre.x,e.centre.z])])assert.ok(Math.hypot(q.x-x,q.z-z)>look.far+q.r,q.id)
 })

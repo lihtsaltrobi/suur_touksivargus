@@ -70,7 +70,7 @@ floors.push(function*(t){
       if(late())yield
     }
     // The keeper's door, and a rail that keeps the visitors a step off.
-    const e=q.edge,k=q.at(-2.2,0),a=Math.atan2(e.nx,e.nz)
+    const k=q.door,a=k.a
     if(own(k.x,k.z)){s.frame(k.x,ground(k.x,k.z),k.z,a);for(const o of [-.06,.06])s.box(green,0,1.05,o,1.05,2.1,.04);s.box(0xd9b34a,.36,1.05,.1,.08,.18,.04);for(const u of [-.56,.56])s.box(steel,u,1.1,0,.1,2.3,.16)}
     if(q.sand){ // trodden ground: squares, those over the edge drawn in to it
       const step=2.5,C=snow?0xe3e6e8:q.sand
@@ -99,7 +99,7 @@ floors.push(function*(t){
     // The board: who it is, in the tongue of the land and of the learned.
     const S=q.sign,k0=main(q)
     if(own(S.x,S.z)){
-      const y=put(S);for(const e of [-1,1])s.box(green,e*.82,.75,-.06,.09,1.9,.09);s.box(0xf6efdc,0,1.3,0,1.8,.92,.06);s.box(green,0,1.79,0,1.9,.08,.12);t.props.push(post(S.x,S.z,.35,1.7))
+      const y=put(S);for(const e of [-1,1])s.box(green,e*.82,.75,-.06,.09,1.9,.09);s.box(0xf6efdc,0,1.3,0,1.8,.92,.06);s.box(green,0,1.79,0,1.9,.08,.12);add(S.x,S.z,1.9,.16,y+1.83,S.a)
       const g=group(t.g,S.x,y,S.z,S.a);sign(g,k0.name.toUpperCase(),0,1.5,.036,1.68,.34,cream,dark);sign(g,k0.latin+' · süüa kell '+q.feed,0,1.12,.036,1.6,.2,cream,'#7a4a20')
     }
     if(late())yield

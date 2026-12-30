@@ -71,6 +71,10 @@ for(const q of enclosures){
   const {x,z,nx,nz}=q.edge,at=(side,out)=>({x:round(x+nx*out-nz*side),z:round(z+nz*out+nx*side)})
   q.at=at;q.sign={...at(1.9,.55),a:Math.atan2(nx,nz)};q.keeper=at(-2.2,.8);q.centre={x:q.ring.reduce((s,p)=>s+p[0],0)/q.ring.length,z:q.ring.reduce((s,p)=>s+p[1],0)/q.ring.length}
   q.r=Math.max(...q.ring.map(([a,b])=>Math.hypot(a-q.centre.x,b-q.centre.z)))
+  // The keeper's door: in one straight stretch of the fence, as near as may be to 2.2 m on the keeper's side; round a corner where it must.
+  let off=Infinity
+  for(let i=0;i<q.ring.length;i++){const [a,b]=q.ring[i],[c,d]=q.ring[(i+1)%q.ring.length],l=Math.hypot(c-a,d-b),ux=(c-a)/l,uz=(d-b)/l;let ox=-uz,oz=ux;if(within(q.ring,(a+c)/2+ox*.05,(b+d)/2+oz*.05)){ox=-ox;oz=-oz}
+    for(let k=.7;k<=l-.7;k+=.1){const u=a+ux*k,v=b+uz*k,m=Math.hypot(u-x,v-z),side=(u-x)*nz-(v-z)*nx;if(side>1&&Math.abs(m-2.2)<off){off=Math.abs(m-2.2);q.door={x:round(u),z:round(v),a:Math.atan2(ox,oz)}}}}
   const [dx,dz,da,dw,dd,dh]=q.den;q.den={x:dx,z:dz,a:da,w:dw,d:dd,h:dh}
 }
 export const enclosure=id=>enclosures.find(q=>q.id===id)||null

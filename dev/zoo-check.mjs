@@ -18,7 +18,7 @@ const say=(ok,text)=>{console.log((ok?'ok   ':'BAD  ')+text);if(!ok)bad.push(tex
 const {page,errors,logs}=await open(wrap,o.url,{size,season:o.season,time:o.time,weather:'clear','no-freeze':true,hud:true,...o.by==='pad'&&{init:plug}},'zoo')
 await page.evaluate(async()=>{window.g=await import('./game.js');window.Z=await import('./zoo-place.js');window.R=await import('./zoo-rules.js');setInterval(()=>{if(window.__cut.active())window.__cut.stop('shots');g.stats.health=g.p.health=100;g.w.wanted=0;g.p.input=g.net.now()},300);g.p.name='Mari'})
 const go=(x,z,a=0)=>page.evaluate(([x,z,a])=>{g.w.warp(x,z,a);g.p.y=g.floor(x,z);g.net.update?.()},[x,z,a])
-const built=(x,z)=>page.waitForFunction(([x,z])=>test.town.current(x,z)?.built&&debug.ready()&&!test.loading.shown,[x,z],{timeout:180000}).then(()=>true,()=>false)
+const built=(x,z)=>sleep(700).then(()=>page.waitForFunction(([x,z])=>test.town.current(x,z)?.built&&debug.ready()&&!test.loading.shown,[x,z],{timeout:180000})).then(()=>true,()=>false) // the loading screen comes a moment after the jump
 const pin=(h,season=o.season)=>page.evaluate(([h,s])=>test.zoo.pin(h,s),[h,season])
 const shot=async name=>{const f=o.shots+'/'+name+(o.tag?'-'+o.tag:'')+'.jpg';await page.screenshot({path:f,type:'jpeg',quality:86});console.log('     '+f)}
 const fly=(x,y,z,yaw,pitch)=>page.evaluate(q=>debug.flyMode(true,q),{x,y,z,yaw,pitch}),land=()=>page.evaluate(()=>debug.flyMode(false))
