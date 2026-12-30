@@ -9,7 +9,7 @@ test('B1674: a DEBUG page is under the live page\'s Content-Security-Policy, rea
   const file=readFileSync(new URL('../deploy/Caddyfile',import.meta.url),'utf8'),live=liveHeaders(file),at=Object.fromEntries(headersAt(live,'127.0.0.1:8552'))
   const policy=at['Content-Security-Policy'],own=/Content-Security-Policy "([^"]*)"/.exec(file)[1]
   assert.equal(policy.replace(' ws://127.0.0.1:8552 wss://127.0.0.1:8552',' wss://'+live.site),own,'nothing but the address differs')
-  assert.match(policy,/default-src 'self'/);assert.doesNotMatch(policy,/unsafe-eval/)
+  assert.match(policy,/default-src 'self'/);assert.doesNotMatch(policy,/'unsafe-eval'/);assert.match(policy,/script-src 'self' 'wasm-unsafe-eval'/) // B2295: the core is WebAssembly
   assert.doesNotMatch(policy.replace(/style-src[^;]*/,''),/unsafe-inline/);assert.equal(at['Referrer-Policy'],'same-origin')
   // A made-up Host writes nothing into the header.
   assert.ok(!headersAt(live,"x; script-src *").some(([,v])=>v.includes('script-src *')))

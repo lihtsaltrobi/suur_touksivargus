@@ -78,6 +78,7 @@ import {strong} from './quality-rules.js'
 import {sentBy} from './sign-atlas.js' // B1732
 import {refill} from './paper.js' // B1982
 import {pad,glyph} from './rumble.js' // B1982
+import {wanted as coreWanted,load as loadCore} from './tuum.js' // B2295
 
 // B1673: WebGPU first when it is chosen (renderer-rules.js; auto only once it is ready), else or failing that WebGL as
 // before. A WebGPU attempt that failed after taking the canvas leaves a fresh canvas in its place.
@@ -368,5 +369,6 @@ function loop(now){
   G.worked=G.spent=performance.now()-start // pace.js: the processor's share of the frame
   if(sample)sample(now,before-start,performance.now()-before,renderer.info.render)
 }
+if(coreWanted())loadCore().then(c=>console.info('tuum:',c?.kind||'ei ole')) // B2295: ?tuum=1, docs/tuum.md
 if(location.search==='?test')window.test={unseen:counts,w,copter,town,plugins,actors,renderer,gpu:gpuChoice,camera,blocks,parked,skids,sound,cab,fares,slope,witness,cover,walls:()=>G.walls,...testObject()}
 requestAnimationFrame(loop)

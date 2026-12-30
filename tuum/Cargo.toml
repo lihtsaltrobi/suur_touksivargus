@@ -1,0 +1,16 @@
+[package]
+name = "tuum"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# One source for every platform; docs/tuum.md. No dependencies: it must build for the Xbox (x86_64-uwp-windows-msvc) and the browser alike.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
