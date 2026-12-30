@@ -13,7 +13,7 @@ function curve(points){
     return points[0][1]
   }
 }
-export const dawn=curve([[0,0],[3.5,0],[4.5,.7],[5.5,1],[7.5,1],[9,.45],[17,.45],[19.5,.7],[21,.55],[22,0],[24,0]])
+export const dawn=curve([[0,0],[3.5,0],[4.5,.7],[5.5,1],[7.5,1],[9,.32],[17,.32],[19.5,.7],[21,.55],[22,0],[24,0]])
 export const traffic=curve([[0,.22],[5,.2],[7,.75],[8.5,1],[10,.8],[16,.85],[17.5,1],[19,.75],[22,.45],[24,.22]])
 export const night=curve([[0,1],[3.5,1],[4.5,0],[20.5,0],[21.5,1],[24,1]])
 export const evening=curve([[0,0],[6,0],[6.5,.6],[8,.6],[8.5,.2],[16.5,.2],[17.5,1],[21.5,1],[22.5,0],[24,0]])
@@ -48,7 +48,8 @@ export function hear(s){
     beds:{hum:.5*c.hum*traffic(m)*(1-.3*shore),crickets:k.crickets*night(m)*(1-wet)*clamp(green-.5+c.forest*.5)*(1-c.hum*.7),
       waves:clamp(1-(s.sea??Infinity)/70)*(1+wet*.4)},
     rates:{
-      song:song*.35,sparrow:c.sparrows*dawn(m)*k.birds*quiet*.25,
+      // B2314: the birds were too many (Andres): .35 and .25 before, and by day .45 of the dawn's.
+      song:song*.16,sparrow:c.sparrows*dawn(m)*k.birds*quiet*.12,
       crow:k.crows*(1-night(m))*(.05+c.hum*.05)*(1-.5*wet),
       gull:coast*c.gulls*(1-.7*night(m))*.22*(1-.4*wet),
       woodpecker:c.forest*(1-night(m))*(s.season==='spring'||s.season==='summer'?1:.4)*.03*(1-wet),
@@ -56,6 +57,15 @@ export function hear(s){
       dog:c.dogs*evening(m)*.04
     }
   }
+}
+// B2314, B2315: when a flock or family of nature-watch.js calls again. Each on its own clock was too much together: with REST its silences are
+// that many times as long as its kind's `every`, and after one is heard all the others wait GAP seconds. since: seconds from the last one heard.
+export const REST=2.5,GAP=3
+export function callDue(o,every,dt,since,r=Math.random){
+  const wait=every*REST
+  if((o.quiet=(o.quiet??r()*wait)-dt)>0)return false
+  if(since<GAP){o.quiet=GAP-since+r()*2;return false}
+  o.quiet=wait*(.6+r()*.8);return true
 }
 // Which bird sings: blackbirds at dusk, tits and finches at dawn and by day, in winter mostly tits.
 export function species(minutes,season,rnd){

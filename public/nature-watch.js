@@ -19,6 +19,7 @@ import {surface} from './boat-rules.js'
 import {iced} from './streets.js'
 import {has} from './nature-book.js'
 import {callAt} from './ambience.js'
+import {callDue} from './ambience-rules.js'
 import {heard} from './animal-fear.js'
 import {louds} from './animal-fear-rules.js'
 
@@ -86,12 +87,13 @@ heard.add((x,z,kind)=>{for(const b of books)if(b.noise)for(const o of b.here.val
 // Each flock or family calls now and then, from one of its own; those that have run or flown off scold once and are quiet. A kind's distance is
 // how far it carries: 1/(1+d/15) of ambience.js is brought up for the loud ones, so that a crane is heard over a field.
 function call(o,v){
-  const m=o.list[Math.floor(Math.random()*o.list.length)],d=Math.hypot(m.position.x-p.x,m.position.z-p.z);if(d>v.far)return
-  callAt(m.position.x,m.position.z,(ctx,out,noise,t,r)=>{const g=ctx.createGain();g.gain.value=(v.loud||1)*(1-d/v.far)*(1+d/15)/(1+d/(v.far*.35));g.connect(out);const end=v.play(ctx,g,noise,t,r);setTimeout(()=>g.disconnect(),(end-ctx.currentTime+1)*1000);return end},'watched')
+  const m=o.list[Math.floor(Math.random()*o.list.length)],d=Math.hypot(m.position.x-p.x,m.position.z-p.z);if(d>v.far)return false
+  return callAt(m.position.x,m.position.z,(ctx,out,noise,t,r)=>{const g=ctx.createGain();g.gain.value=(v.loud||1)*(1-d/v.far)*(1+d/15)/(1+d/(v.far*.35));g.connect(out);const end=v.play(ctx,g,noise,t,r);setTimeout(()=>g.disconnect(),(end-ctx.currentTime+1)*1000);return end},'watched')
 }
+let spoke=-99 // when one was last heard (B2315)
 function sing(b,o,dt){
-  const v=b.voices[o.q.kind];if(!v||o.fled||(o.quiet=(o.quiet??Math.random()*v.every)-dt)>0)return
-  o.quiet=v.every*(.6+Math.random()*.8);call(o,v)
+  const v=b.voices[o.q.kind];if(!v||o.fled||!callDue(o,v.every,dt,G.elapsed-spoke))return
+  if(call(o,v))spoke=G.elapsed
 }
 // ---- Looking: the one nearest the middle of the glasses, held a moment.
 let ring=null,held=null;const wait=new Map()

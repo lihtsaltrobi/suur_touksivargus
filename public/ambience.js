@@ -69,8 +69,8 @@ export function callAt(x,z,play,kind='bird'){
 const around=()=>rnd()*Math.PI*2
 function calls(dt,h){
   const ctx=bus.ctx,chance=r=>rnd()<1-Math.exp(-r*dt)
-  if(chance(h.rates.song)){const kind=species(state.minutes,state.season,rnd);call('bird',around(),8+rnd()*35,(g,t)=>songs[kind](ctx,g,t,rnd))}
-  if(chance(h.rates.sparrow))call('bird',around(),5+rnd()*20,(g,t)=>songs.sparrow(ctx,g,t,rnd))
+  if(chance(h.rates.song)){const kind=species(state.minutes,state.season,rnd);call('bird',around(),14+rnd()*40,(g,t)=>songs[kind](ctx,g,t,rnd))}
+  if(chance(h.rates.sparrow))call('bird',around(),9+rnd()*24,(g,t)=>songs.sparrow(ctx,g,t,rnd))
   if(chance(h.rates.gull))call('gull',state.seaAt+(rnd()-.5)*1.4,state.sea+10+rnd()*60,(g,t)=>gull(ctx,g,t,rnd))
   if(chance(h.rates.crow))call('crow',around(),20+rnd()*50,(g,t)=>crow(ctx,g,t,rnd),1)
   if(chance(h.rates.woodpecker))call('woodpecker',around(),30+rnd()*60,(g,t)=>woodpecker(ctx,g,bus.white,t,rnd),1)

@@ -1,7 +1,7 @@
 // B1331, B1332: the sounds of the place and the hour (ambience-rules.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {hear,character,species,ringing,bells,far,reach,dawn,traffic,most,each} from '../public/ambience-rules.js'
+import {callDue,GAP,hear,character,species,ringing,bells,far,reach,dawn,traffic,most,each} from '../public/ambience-rules.js'
 import {random} from '../public/tourists-rules.js'
 
 const at=(district,quarter='',more={})=>({minutes:720,season:'summer',rain:0,snow:false,labels:['Harju maakond','Tallinn',district,quarter],sea:Infinity,trees:10,...more})
@@ -16,6 +16,21 @@ test('birds sing most at dawn and dusk, not at night, and fall silent in the rai
   assert.equal(species(720,'winter',()=>.1),'tit');assert.equal(species(19.5*60,'summer',()=>.1),'blackbird')
 })
 
+test('B2314: birds are heard now and then, not all the time', () => {
+  const per=(d,m,trees)=>hear(at(d,'',{minutes:m,trees})).rates.song*60
+  assert.ok(per('Kesklinna linnaosa',780,0)<1.5,'by day in the centre '+per('Kesklinna linnaosa',780,0))
+  assert.ok(per('Nõmme linnaosa',780,20)<8)
+  assert.ok(per('Nõmme linnaosa',330,20)>8,'at dawn in the pines they still sing')
+})
+test('B2315: the watched flocks together call a third as often, never two at once, and each still calls', () => {
+  const kinds=[8,5,14,15,9,9],r=random(7),old=kinds.map(e=>({q:r()*e,e})),now=kinds.map(e=>({e,n:0}));let before=0,after=0,last=-99
+  for(let t=0;t<3600;t+=.1){
+    for(const o of old)if((o.q-=.1)<=0){before++;o.q=o.e*(.6+r()*.8)}
+    for(const o of now)if(callDue(o,o.e,.1,t-last,r)){assert.ok(t-last>=GAP-1e-6);after++;o.n++;last=t}
+  }
+  assert.ok(after<before*.42&&after>before*.2,`${(before/60).toFixed(1)} a minute before, ${(after/60).toFixed(1)} now`)
+  assert.ok(now.every(o=>o.n>60),'each is heard more than once a minute')
+})
 test('each part of town sounds its own: pines in Nõmme, traffic in the centre, sparrows in the Old Town, dogs in the estates', () => {
   const nomme=hear(at('Nõmme linnaosa')),centre=hear(at('Kesklinna linnaosa')),old=hear(at('Kesklinna linnaosa','Vanalinna asum'))
   const lasna=hear(at('Lasnamäe linnaosa','',{minutes:19*60})),country=hear({...at(''),labels:[]})
