@@ -10,6 +10,7 @@ import {headingOf} from './facing.js'
 import {track} from './job-registry.js'
 import {releaseMouse} from './input.js'
 import {toast} from './hud.js'
+import {speak} from './voice-rules.js'
 import * as sound from './sound.js'
 import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,outside,town,distance,deed,inTime} from './game.js'
 
@@ -17,6 +18,7 @@ let state=null,asked=0,cast={},things=null,shown='',next=0,said=[]
 const looks={leili:[1,{model:1,hair:3,hairColor:3,skin:0,gear:0,fit:[4,2,1,1,1,1],bag:0,jewel:0}],tempel:[2,{model:0,hair:1,hairColor:2,skin:1,gear:0,fit:[3,3,1,1,1,1],bag:2,jewel:0}],
   pidulint:[3,{model:0,hair:2,hairColor:0,skin:0,gear:0,fit:[1,1,1,1,1,1],bag:0,jewel:1}],reporter:[0,{model:1,hair:2,hairColor:1,skin:1,gear:0,fit:[5,4,1,2,2,2],bag:1,jewel:0}]}
 const say=t=>{said.push(t);toast(t)}
+const from=(k,t)=>{speak(t,cast[k]);say(people[k].name.split(' ').at(-1)+': '+t)} // B2308: heard from where they stand
 const goal=(k,label)=>{if(!w.game)w.destination={x:places[k].x,z:places[k].z,label,kilekott:true}}
 const forget=()=>{if(w.destination?.kilekott)w.destination=null}
 const on=at=>group(outside,at.x,town.height(at.x,at.z),at.z,at.a||0)
@@ -87,8 +89,8 @@ onPrompt(71.5,()=>{
   if(state.step<3&&near(p,state.step,0)&&!isDown(cast[['leili','tempel','pidulint'][state.step]]))return ask('E',words.prompt[state.step],talk)
   // Afterwards, and to Leili while the search goes on: one line.
   const by=k=>cast[k]&&!isDown(cast[k])&&Math.hypot(places[k].x-p.x,places[k].z-p.z)<2.5
-  if(state.step&&by('leili'))return ask('E','Räägi Leiliga',()=>say('Leili: '+(words.leiliNow[state.choice||state.step])))
-  if(state.choice&&by('pidulint'))return ask('E','Räägi abilinnapeaga',()=>say('Pidulint: '+words.pidulintNow[state.choice]))
+  if(state.step&&by('leili'))return ask('E','Räägi Leiliga',()=>from('leili',words.leiliNow[state.choice||state.step]))
+  if(state.choice&&by('pidulint'))return ask('E','Räägi abilinnapeaga',()=>from('pidulint',words.pidulintNow[state.choice]))
   return false
 })
 function look(){if(!state&&net.online&&net.now()>asked){asked=net.now()+8000;net.send({kilekott:{view:true}})}}

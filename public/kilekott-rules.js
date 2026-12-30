@@ -48,3 +48,7 @@ export const words={
   crew:n=>n+' võttis su loosse kaasa',
   errors:{order:'See osa on juba tehtud',far:'Mine lähemale, jala',money:'Kaardi raha ei tulnud praegu, proovi hiljem'}
 }
+// B2308: who says what in which of the four voices (m, w, m2, w2), for tools/voice-lines.mjs.
+const by=(who,voice,...texts)=>texts.map(text=>({who,voice,text}))
+export const voiced=[...by('leili','w2',words.leili.text,...Object.values(words.leiliNow)),...by('tempel','m',words.tempelText),
+  ...by('pidulint','m2','„See on minu kott, seal on minu lint.”',...Object.values(words.pidulintNow)),...by('reporter','w','„See on minu lugu, seal on teie tort.”')]

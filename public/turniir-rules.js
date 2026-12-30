@@ -60,13 +60,24 @@ const calls={hit:['Tabamus! Seda on homme tunda.','Pihtas! Plekksepp hõõrub k�
   parry:['Tõrje! Nagu ämma küsimus pulmalauas.','Ilus tõrje! Selle eest hinde saab.'],block:['Kilp pidas. Kilp ongi tark pool.','Kilpi! Mölk läheb arvele.'],
   miss:['Mööda! Tuul sai haavata.','Mööda! Õhk palub vabandust.']}
 const over=['Kaotaja jääb ellu, ainult uhkus vajab õmblemist.','Mõlemad saavad suppi. Võitja saab lihaga.','Verd ei tulnud, ketšupit pole eelarves.']
+const begin='Turniir algab kohe! Astuge köie äärde, aga mitte üle.',bow=knights[0].name+' punases, '+knights[1].name+' sinises. Kummardus!'
+const back=k=>'Vastulöök! '+k.name+' ei tänanud isegi.',wins=k=>k.name+' võitis!'
+// B2308: the score stands on the plate; say: the words without it, which have a clip.
+const called=(scored,score,say)=>({text:(scored?score[0]+' : '+score[1]+'. ':'')+say,say})
+// Between the fights: the herald's words and those of the talk with him, and the knights', whom one may ask.
+export const words={calls:['Kes julgeb? Mõõk on laenuks, au jääb endale!','Võitjale '+prize+' eurot, kaotajale kogemus!','Kilp ette, telefon taskusse!','Rüütel otsib vastast. Hambaarst on teisel pool tänavat.'],
+  draw:'Viik! Kohtunik sõi samal ajal saiakest.',swords:'Mõõgad välja!',soon:'Rüütlid võitlevad varsti! Jää vaatama!',busy:'„Plats on kinni. Vaata ja õpi, järgmine oled sina.“',show:'„Praegu võitlevad rüütlid. Tule pärast nende suppi.“',
+  wait:'„Hüüan su nime, aga vastased uurivad kõik äkki oma telefoni.“',ask:'„Mõõk ja kilp on laenuks. Viis tabamust ja vastane on põlvili, keegi ei sure.“'}
+export const knightLines=['Mina räägin ainult mõõgaga.','Kiiver on kinni, ma ei kuule.','Küsi heeroldilt.']
+export const voiced=[...[begin,bow,...open,...Object.values(calls).flat(),...over,...knights.flatMap(k=>[back(k),wins(k)]),...words.calls,words.draw,words.swords,words.soon,words.busy,words.show,words.wait,words.ask]
+  .map(text=>({who:herald.name,voice:'m2',text})),...knightLines.map(text=>({who:'rüütel',voice:'m',text}))]
 export const needs=4 // strokes that decide the show
 const kept=new Map()
 // {end, winner, beats:[{t (the stroke lands), i (who strikes), r, side, score}], keys:[{t,u:[..]}], lines:[{t,text}], over}
 export function plan(id){
   if(kept.has(id))return kept.get(id)
   const winner=luck(id,1)<.5?0:1,score=[0,0],beats=[],keys=[{t:-early,u:[knights[0].home.u,knights[1].home.u]},{t:0,u:[knights[0].home.u,knights[1].home.u]},{t:4,u:[-M.gap,M.gap]}]
-  const lines=[{t:-early+2,text:'Turniir algab kohe! Astuge köie äärde, aga mitte üle.'},{t:.3,text:open[id%open.length]},{t:4.2,text:knights[0].name+' punases, '+knights[1].name+' sinises. Kummardus!'}]
+  const lines=[{t:-early+2,text:begin},{t:.3,text:open[id%open.length]},{t:4.2,text:bow}]
   let t=9,mid=0,k=2,last=-1,told=''
   const pick=(list,x)=>{let n=Math.floor(x*list.length);if(list[n]===told)n=(n+1)%list.length;return told=list[n]}
   keys.push({t:7,u:[-M.gap,M.gap]},{t:8.2,u:[-M.gap/2,M.gap/2]})
@@ -86,19 +97,19 @@ export function plan(id){
     else keys.push({t,u:u(at(mid,-1)+dir*.15,at(mid,1))})
     keys.push({t:t+.55,u:u(at(to,-1),at(to,1))})
     beats.push({t,i,r,side,score:[...score]})
-    if(r!=='block'||luck(id,k)<.4)lines.push({t:t+.35,text:(r==='hit'?score[0]+' : '+score[1]+'. ':'')+pick(calls[r],luck(id,k+900))})
+    if(r!=='block'||luck(id,k)<.4)lines.push({t:t+.35,...called(r==='hit',score,pick(calls[r],luck(id,k+900)))})
     k++;mid=to;last=i
     // A parry is answered at once.
     if(r==='parry'&&luck(id,k++)<.7&&(score[foe]<needs-1||foe===winner)){
       const s=t+1.05,m2=Math.max(-1.9,Math.min(1.9,mid-dir*.35));score[foe]++
       keys.push({t:s,u:u(at(mid,-1),at(mid,1)-dir*.12)},{t:s+.5,u:u(at(m2,-1),at(m2,1))})
-      beats.push({t:s,i:foe,r:'hit',side:1-side,quick:true,score:[...score]});lines.push({t:s+.35,text:score[0]+' : '+score[1]+'. Vastulöök! '+knights[foe].name+' ei tänanud isegi.'})
+      beats.push({t:s,i:foe,r:'hit',side:1-side,quick:true,score:[...score]});lines.push({t:s+.35,...called(true,score,back(knights[foe]))})
       mid=m2;last=foe;t=s
     }
     t+=2.1+1.3*luck(id,k++)
   }
   const done=beats.at(-1).t,end=done+15,stay=keys.at(-1).u
-  lines.push({t:done+1.4,text:knights[winner].name+' võitis '+score[winner]+' : '+score[1-winner]+'!'},{t:done+4.6,text:over[id%over.length]})
+  lines.push({t:done+1.4,text:knights[winner].name+' võitis '+score[winner]+' : '+score[1-winner]+'!',say:wins(knights[winner])},{t:done+4.6,text:over[id%over.length]})
   keys.push({t:done+9,u:stay},{t:end-1.5,u:[knights[0].home.u,knights[1].home.u]},{t:end,u:[knights[0].home.u,knights[1].home.u]})
   lines.sort((a,b)=>a.t-b.t)
   const p={id,winner,score,beats,keys,lines,over:done,end}

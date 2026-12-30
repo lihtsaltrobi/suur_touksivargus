@@ -358,7 +358,7 @@ export function hud(w,city,plugins){
     // B1967: how.who is who asks: a figure, a place {x,y,z} or a function that gives one; without it whoever near by has the
     // name in the title (folk.js). Then it is asked in the world (question.js). how.tale: the words tell of the
     // speaker instead of being theirs; how.sudden: it came up by itself; how.here: nobody asks, it is about something at
-    // hand; how.card: always the card.
+    // hand; how.card: always the card; how.voice: where the words of a card are heard from (B2308).
     choose(title,text,answers,how={}){
       const who=!how.card&&typeof text==='string'&&(how.here||how.who&&placed(how.who)&&how.who||whoIs(title))
       if(who){
@@ -367,7 +367,7 @@ export function hud(w,city,plugins){
       }
       show(title,'<div id="choose" lang="et"><p></p></div>')
       const box=$('choose')
-      if(typeof text==='string'){box.firstChild.textContent=plain(text);speak(text)} // B1517
+      if(typeof text==='string'){box.firstChild.textContent=plain(text);speak(text,how.voice)} // B1517
       else box.firstChild.replaceWith(text)
       const buttons=answers.map(([label,run,off])=>{
         const b=document.createElement('button');b.textContent=label;b.disabled=!!off

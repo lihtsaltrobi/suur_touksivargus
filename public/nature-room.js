@@ -12,6 +12,7 @@ import {mapMarks} from './hud.js'
 import * as N from './nature-rules.js'
 import * as A from './birds-art.js'
 import {keeper as keeperOf} from './nature-desk.js'
+import {lines} from './nature-lines.js'
 
 const BOOK='bird',S=N.books[BOOK]
 // The door in the west wall of the stone house, facing Veski street; a: the way out.
@@ -25,9 +26,7 @@ function facade(){
   sign(g,S.seller.name.toUpperCase(),0,2.75,.1,2.7,.42,'#1f4d38','#fff6dc');return g
 }
 const table=keeperOf(BOOK,{name:'Hilja Hakk',who:()=>keeper,there:()=>!!v,
-  lines:['„Tasa. Leevike kuulab.“','„Kes jookseb, see näeb ainult sabasid.“','„Kaks lindu ühe hoobiga? Siin majas nii ei räägita.“','„Varesed tunnevad nägusid. Minu oma eriti.“'],
-  how:['Kuidas linde vaadata?','Tõsta kiikar, hoia lindu hetk pildis ja ära jookse talle peale. Autot pelgab ta veel rohkem.'],
-  got:{book:'„Raamat on nüüd sinu telefonis. Iga nähtud lind saab linnukese.“',all:'„Kõik! Kuldne binokkel on sinu. Ma ei nuta, see on tolm.“',step:pay=>'„Tubli silm. Siin on €'+pay+'.“'}}),{talk}=table
+  ...lines.bird}),{talk}=table
 function person(x,z,a,look,o){const g=stand(group(v.root,x,0,z,a),true),f=figure(g,look,o);g.j=f.userData.joints;g.body=f;return g}
 function build(){
   const g=v.root;box(g,0x8f6f4d,0,-.1,0,9.4,.2,8.4);for(let i=-4;i<5;i++)box(g,0x7c5f41,i+.5,.004,0,.025,.01,8.2)

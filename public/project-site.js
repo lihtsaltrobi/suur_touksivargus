@@ -14,6 +14,7 @@ import {headingOf,headingTo} from './facing.js'
 import {stageBus} from './stage-audio.js'
 import * as sound from './sound.js'
 import {mapMarks,toast} from './hud.js'
+import {words,idle} from './project-lines.js'
 import {G,onFrame,onPrompt,testApi,p,w,town,scene,ask,seldom} from './game.js'
 
 const SEE=620,DROP=680
@@ -23,12 +24,6 @@ looks.ehitusjuht={look:3,name:'Ehitusjuht Valdur',at:{model:0,hair:0,hairColor:1
   dress({head,body,forearms}){
     orb(head,0xffca28,0,1.87,.01,.5,.4,.52);cyl(head,0xffca28,0,1.79,-.05,.5,.035,.56);box(body,0xf07a2a,0,1.24,-.155,.4,.46,.03);box(body,0xf07a2a,0,1.24,.155,.4,.46,.03);box(body,0xeef0ec,0,1.16,-.175,.4,.05,.02)
     const s=group(forearms[1],0,-.36,-.05);box(s,0xeef0ec,0,-.02,-.08,.24,.02,.32);return {sheet:s}}}
-const words={
-  permit:['Joonised on linnas laual. Hea, et tulid.','Naabritega sain räägitud.'],
-  pit:['Vaata, vesi seisab. Panen teise pumba ka.','Põhi on kõva. Võib edasi minna.'],
-  frame:['Poldid said üle keeratud. Tuul las tuleb.','Kraana on korras, trossid vahetasin ära.'],
-  facade:['Selle nurga lasen uuesti tihendada.','Hea silm! Siit oleks vesi sisse tulnud.']}
-const idle='Osanikud käivad siin ehitust üle vaatamas.'
 
 const near=new Map() // kind -> what is built of it
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.dead&&!G.boat&&!G.heli

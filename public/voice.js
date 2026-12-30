@@ -4,15 +4,29 @@
 // ids in voice/ids.json are asked for (the server lists the clips it has, server/voice.mjs), and a clip not made yet is a silent no. Muted (V): sound.audio() is null.
 import {voicePlayer,voiceSink} from './voice-rules.js'
 import * as sound from './sound.js'
+import {T} from './art.js'
+import {entryOf} from './folk.js'
 import {onSetup,testApi,camera} from './game.js'
 
 const browser=typeof window!=='undefined'&&typeof fetch==='function'
 let player=null
+// Who says it: a bubble's speaker is what it floats over, and somebody of folk.js is one, whichever part of the figure is named.
+function speaker(o){
+  if(o?.isSprite)o=o.parent
+  for(let q=o;q?.isObject3D;q=q.parent){const e=entryOf.get(q);if(e)return e}
+  return o||null
+}
+// Where it is heard from. B2308: three.js needs a vector of its own here; a plain {x,y,z} threw, and whatever a figure said was silent.
+const where=new T.Vector3()
+export function placeOf(o){
+  if(o?.getWorldPosition){o.getWorldPosition(where);return {x:where.x,y:where.y,z:where.z}}
+  return o&&Number.isFinite(o.x)?{x:o.x,y:Number.isFinite(o.y)?o.y:undefined,z:o.z}:null
+}
 // The clips there are, also for the pairs' talks (chats.js); empty until the list has come.
 export const recorded=new Set()
 function setup(){
   if(!browser||player)return
-  const ids=recorded,ears={x:0,y:0,z:0},where={x:0,y:0,z:0}
+  const ids=recorded,ears={x:0,y:0,z:0}
   fetch('voice/ids.json').then(r=>r.ok?r.json():[]).then(list=>{for(const i of list)ids.add(i)}).catch(()=>{})
   player=voicePlayer({
     ids,
@@ -24,7 +38,7 @@ function setup(){
       const r=await fetch('voice/'+id+'.ogg')
       return r.ok?await a.ctx.decodeAudioData(await r.arrayBuffer()):null
     },
-    play(buffer,gain,at,{ctx,speech}){
+    play(buffer,gain,at,{ctx,speech},wait=0){
       const src=ctx.createBufferSource(),g=ctx.createGain()
       src.buffer=buffer;g.gain.value=gain;src.connect(g)
       if(at){
@@ -34,16 +48,11 @@ function setup(){
         g.connect(pan);pan.connect(speech)
       }else g.connect(speech)
       let over=false;src.onended=()=>{over=true}
-      src.start()
+      src.start(wait?ctx.currentTime+wait:0)
       return {stop(){try{src.stop()}catch{}over=true},done:()=>over}
     }
   })
-  voiceSink((text,o)=>{
-    let at=null
-    if(o?.getWorldPosition){o.getWorldPosition(where);at={x:where.x,y:where.y,z:where.z}}
-    else if(o&&Number.isFinite(o.x))at={x:o.x,y:Number.isFinite(o.y)?o.y:undefined,z:o.z}
-    player.say(text,at,(o?.isSprite?o.parent:o)||null) // a bubble's speaker is what it floats over
-  })
+  voiceSink((text,o)=>{player.say(text,placeOf(o),speaker(o))})
 }
 onSetup(setup)
-testApi({voice:{stats:()=>player?.stats,say:(t,at)=>player?.say(t,at)}})
+testApi({clips:{stats:()=>player?.stats,playing:()=>player?.playing.filter(q=>!q.done()).map(q=>q.key),say:(t,at)=>player?.say(t,at)}})

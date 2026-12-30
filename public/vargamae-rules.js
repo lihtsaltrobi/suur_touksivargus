@@ -83,7 +83,7 @@ export const says={
   other:{andres:'„Ma tean, et sa käisid Pearul abiks. Ta kiitis sind. See on halb märk."',pearu:'„Sina kaevasid Andresele kraavi. Pole viga. Igaüks eksib, mõni labidaga."'},
   paid:{kraav:'„Vesi jookseb! Las ta nüüd jookseb otse Pearu südametunnistusse. Seal on ruumi."',kivid:'„Vaat see on aed. Kivi seisab, kuhu ta pannakse. Kui Pearu ka nii teeks."',
     aed:'„Näed, kohe on õhku rohkem. Minu pool."',tamm:'„Ilus järv. Andres tahtis ikka mere äärde."'},
-  rate:'„Siin on rubla. Linnas saad selle eest '+pay+' eurot."',
+  rate:{andres:'„Siin on rubla. Linnas saad selle eest '+pay+' eurot."',pearu:'„Näe, rubla. Linnas on see '+pay+' eurot väärt. Andresele ära ütle."'},
   news:{kraav:'„Öösel käis kraavis keegi, kellel on labidas ja halb iseloom. Muda on tagasi."',kivid:'„Kolm kivi on jälle põllul. Pearu ütles, et maa värises."',
     aed:'„Andres tõstis aia tagasi. Ja veel pool sammu minu poole, ma mõõtsin."',tamm:'„Andres kiskus lauad välja ja küttis nendega ahju. Minu laudadega!"'},
   shout:{mud:'Oi, libises käest!',pig:'Põrsas, mine vaata, mis naabril on!',pigOut:'Notsu! Tule koju, seal ei osata süüa anda!',wake:'Kes seal koliseb?',caught:'Aed, seis! Tagasi oma kohale!',asleep:'Hrrr…',stirs:'Mm? Mis…',
@@ -102,3 +102,9 @@ export const line=s=>{
   return s.step==='kraav'?s.clear<full.clear?l(s.clear,full.clear,'kaeva muda kraavist'):'Vargamäe · tõmba tammi lauad välja':s.step==='kivid'?pig(s)?'Vargamäe · aja Pearu siga kartulitest üle kraavi':l(s.stones,full.stones,'kivid põllult aeda'):
     s.step==='aed'?l(s.fence,full.fence,'tõsta aed üle kraavi · kui Andres vaatab, seisa'):s.step==='tamm'?s.boards<full.boards?l(s.boards,full.boards,'laudu tammi ette'):'Vargamäe · tambi mätas tammi peale':s.step==='kohus'?'Vargamäe · mine vallakohtu laua juurde':''
 }
+// B2308: who says what in which of the four voices (m, w, m2, w2), for tools/voice-lines.mjs.
+const by=(who,voice,...texts)=>texts.map(text=>({who,voice,text})),A=(...t)=>by('Andres','m',...t),P=(...t)=>by('Pearu','m2',...t),J=(...t)=>by('Kohtumees','m2',...t)
+const {offer:O,none:N,busy:B,other:H,paid:D,rate:M,news:E,shout:S,court:C}=says
+export const voiced=[...A(O.kraav,O.dam,O.kivid,says.who,N.andres,B.andres,H.andres,D.kraav,D.kivid,M.andres,E.kraav,E.kivid,S.wake,S.caught,S.comes,S.pulled,S.angry,S.clear,S.wall,C.call),
+  ...P(O.aed,O.tamm,says.day,N.pearu,B.pearu,H.pearu,D.aed,D.tamm,M.pearu,E.aed,E.tamm,S.mud,S.pig,S.pigOut,S.proud,S.moved),
+  ...J(C.ask,...verdicts.map(v=>v.reply)),...A('„Kuus rubla! Selle eest oleks saanud uue kraavi."'),...P('„Minu kolm rubla olid uuemad."','„Muidugi."'),...J('„Neljapäeval jälle?"')]

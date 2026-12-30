@@ -142,6 +142,7 @@ onPrompt(261,()=>{
 testApi({folk:{
   get people(){return [...all].filter(e=>e.down||shown(e)).map(e=>({name:e.name,x:e.actor.position.x,y:e.actor.position.y,z:e.actor.position.z,down:e.down,talk:e.talk,minor:!!e.minor,said:e.bubble?1:0}))},
   get size(){return all.size},
+  word(name){const e=[...all].find(e=>e.name===name&&e.lines&&!e.down&&shown(e));return e?say(e):''}, // B2308: as with E
   hit(name,kind='shot'){const e=[...all].find(e=>e.name===name&&!e.down&&shown(e));e?.hit(kind,p);return !!e},
   // Everybody down is up at the next frame.
   up(){for(const f of fallen)f.wait=0}}})

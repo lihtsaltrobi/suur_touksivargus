@@ -57,6 +57,8 @@ export const answer=id=>answers.find(a=>a.id===id)
 export const payFor=run=>run.stopped==='läbi'?feared:pay
 // ---- What is said.
 export const words={
+  way:'„Heino koppel on üle põllu, teisel pool teed. Kuldar on see kuldne."',
+  feared:'„Politsei helistas. Kümme eurot läks närvirohule."',woke:'Heino: „Kes seal on?"',mine:'„See on naabri traktor!"',halt:'Hobune! Peatuge!',
   offer:'„Naaber Heinol on koplis hobune. Kuldne, sadul seljas. Too ta öösel siia, maksan '+pay+' eurot. Ära küsi, miks."\n\nVello annab kaasa vorsti. „See on koerale. Sina oled juba söönud."',
   why:'„Ma ju ütlesin, et ära küsi."',
   day:'„Päeval? Olgu. Heino magab lõunaund, aga kergelt."',
@@ -66,3 +68,9 @@ export const words={
     'Heino jõuab kohale, sussid jalas. „Vello! Kolmas kord sel kuul!"\n„Istu, Heino. Mängime uuesti."\n\nKuldar jääb Vello juurde. „Sina sõida temaga, millal tahad. Muidu panen ta jälle mängu."'],
   shouts:['Mu hobune!','Seis! Tal on hommikul töö!','Too sadul tagasi!','See on ainult teise käiguga!']
 }
+// B2308: who says what in which of the four voices (m, w, m2, w2), for tools/voice-lines.mjs.
+// The player's own answers stay silent, in the last scene too.
+const by=(who,voice,...texts)=>texts.map(text=>({who,voice,text})),V=(...t)=>by('Vello','m2',...t),H=(...t)=>by('Heino','m',...t),W=words
+export const voiced=[...V(W.offer,W.why,W.day,W.again,W.way,W.feared,'„Kuldar, vana sõber!"','„Muidugi. Ta on minu hobune."','„Kaotasin ta Heinole kaardilauas. Heinol oli kolm ässa. Minul oli kaks ja hobune."',
+    '„Istu, Heino. Mängime uuesti."','„Sina sõida temaga, millal tahad. Muidu panen ta jälle mängu."'),
+  ...H(W.caught,W.woke,W.mine,'„Vello! Kolmas kord sel kuul!"',...W.shouts),...by('Patrullpolitseinik','m2',question,W.halt,...answers.map(a=>a.reply))]

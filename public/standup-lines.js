@@ -235,4 +235,6 @@ export const thanks=['t Selge! Panen rohelisega kirja.','k Plaksutame! Vaikselt,
 
 // Every line somebody of the ring says aloud, with its voice (tools/voice-lines.mjs).
 const said=[...mornings.flatMap(q=>q.lines),...Object.values(weather).flat(2),...closing,...cut,...Object.values(own).map(k=>k.react),...thanks]
-export const voiced=said.filter(l=>l[1]!==mute).map(([who,text])=>({who,text,voice:people[who].voice}))
+// B2308: and what they answer to who talks to them.
+export const asides={T:['Ära sega, ma täidan tabelit.'],P:['Kohe. Peaaegu.'],L:['Kas sa Vollit nägid?'],V:['…'],K:['Mis nupp see sul on?'],A:['Server töötab.'],J:['Ma olen siin alles uus.'],H:['Ma ei jää hiljaks. Teie tulete vara.']}
+export const voiced=[...said,...Object.entries(asides).map(([who,[text]])=>[who,text])].filter(l=>l[1]!==mute).map(([who,text])=>({who,text,voice:people[who].voice}))

@@ -15,6 +15,7 @@ import {mapMarks} from './hud.js'
 import {hangar} from './landmark-models-rules.js'
 import * as N from './nature-rules.js'
 import {keeper as keeperOf} from './nature-desk.js'
+import {lines} from './nature-lines.js'
 
 const BOOK='fish',S=N.books[BOOK]
 // In the glass front of the hangar, which looks south; a: the way out.
@@ -27,9 +28,7 @@ function facade(){
   sign(g,S.seller.name.toUpperCase(),0,3,.6,3.6,.5,'#173a5e','#fff6dc');sign(g,'KALARAAMAT · VIHJED',0,2.58,.6,2.4,.27,'#fff6dc','#173a5e');return g
 }
 const table=keeperOf(BOOK,{name:'Ankru-Anu',who:()=>keeper,there:()=>!!v,
-  lines:['„Tere pardal. Jalad kuivaks, siin on niigi märg teema.“','„Kala kasvab kõige kiiremini jutu sees. Raamatus on ta õiges mõõdus.“','„Allveelaeva ma ei müü. Kolm korda on küsitud.“','„Alamõõduline läheb tagasi. Raamatusse pääseb ta ikka.“'],
-  how:['Mis kala lahti lasta?','Alamõõduline, keeluaegne ja kaitsealune läheb tagasi vette. Raamatusse saad ta ikka.'],
-  got:{book:'„Raamat on nüüd sinu telefonis. Iga püütud liik saab sinna pildi.“',all:'„Kõik liigid! Kuldne õngekonks on sinu. Ära sellega püüa.“',step:pay=>'„Ilus saak. Siin on €'+pay+'.“'}})
+  ...lines.fish})
 // What can be looked at: where one stands, the label, the words.
 const sights=[
   {x:3.3,z:-1.35,r:1.5,label:'Vaata allveelaeva',by:()=>sailor,title:'Arvo Periskoop',text:'„Lembe. Sees elas kolmkümmend meest ja üks pliit. Kes norskas, see magas torpeedo kõrval.“',yes:'Kitsas värk'},

@@ -11,6 +11,7 @@ import {setExtras,slab} from './props-rules.js'
 import * as N from './nature-rules.js'
 import * as A from './beasts-art.js'
 import {keeper} from './nature-desk.js'
+import {lines} from './nature-lines.js'
 
 const BOOK='beast',S=N.books[BOOK],facing=-2.777 // the window looks at the pavement, north and a little west
 const before=1.95,at={x:S.seller.x-Math.sin(facing)*before,z:S.seller.z-Math.cos(facing)*before}
@@ -18,9 +19,7 @@ mapMarks.push({x:S.seller.x,z:S.seller.z,color:0x9a6a34,icon:'L',label:S.seller.
 let hut=null,man=null,open=false
 const near=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&distance(S.seller)<1.9&&!!hut&&Math.abs(p.y-hut.position.y)<2
 const table=keeper(BOOK,{name:'Mägra-Mihkel',who:()=>man,there:()=>p.room==='city'&&!!hut&&distance(S.seller)<5,
-  lines:['„Karu ma ei müü. Raamatut müün.“','„Loomaaias näed looma puuris. Raamatusse läheb ainult see, kes vabalt ringi käib.“','„Kes tuututab, see näeb saba. Kes hiilib, see näeb nina.“','„Kitse pärast ära karda. Metssea pärast natuke.“'],
-  how:['Kuidas looma leida?','„Lumega otsi jälge ja käi selle järgi. Muul ajal kuula. Hiili, jäta auto kaugele ja vaata kiikriga.“'],
-  got:{book:'„Raamat on nüüd sinu telefonis. Puuriloomi sinna ei kirjutata.“',all:'„Kõik! Kuldne käpajälg on sinu. Isegi ilves käis poseerimas.“',step:pay=>'„Hea nina sul. Siin on €'+pay+'.“'}})
+  ...lines.beast})
 function build(){
   const y=floor(at.x,at.z),g=group(outside,at.x,y,at.z,facing),wood=0x8a5f36,dark=0x5c3f26,trim=0xf1e3c4
   // A timber hut on a slab that goes down into the slope: three walls, a counter and glass beside the open window, a roof with a paw on it.

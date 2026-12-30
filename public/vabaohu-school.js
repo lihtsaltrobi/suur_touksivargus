@@ -14,6 +14,7 @@ import {G,ui,w,stats} from './game.js'
 import {looks} from './vargamae-people.js'
 import * as Talk from './vabaohu-talk.js'
 import * as R from './vabaohu-rules.js'
+import {speak} from './voice-rules.js' // B2308: the master speaks from where he stands
 
 export const seat={x:1.35,z:1.1},nook={x:-4.45,z:-4.2,a:Math.PI/4}
 export const live={l:null,stage:'',said:''} // for the checks
@@ -42,11 +43,11 @@ function ask(){
 }
 function reply(k){
   if(!v)return;const l=live.l,q=Talk.questions[R.asked(l)],r=R.answer(l,Talk.questions,k,G.elapsed)
-  if(r==='corner'){live.stage='corner';toast(q.no[k]);sound.beep(false);Object.assign(v.p,nook,{y:0});slate('Vale!');live.said=q.no[k];return}
-  if(r==='right'){sound.ping();toast(Talk.slate.right[l.i%2]);live.stage='pause';wait=G.elapsed+1.1;return}
+  if(r==='corner'){live.stage='corner';speak(q.no[k],master);toast(q.no[k]);sound.beep(false);Object.assign(v.p,nook,{y:0});slate('Vale!');live.said=q.no[k];return}
+  if(r==='right'){sound.ping();speak(Talk.slate.right[l.i%2],master);toast(Talk.slate.right[l.i%2]);live.stage='pause';wait=G.elapsed+2.4;return}
   if(r==='done'){const m=R.marked(state,l);save();sound.ping();live.stage='end';slate('Hinne: '+m);live.said=Talk.verdict[m];releaseMouse();ui.choose('Hinne '+m,Talk.verdict[m],[['Aitäh, õpetaja',()=>{if(v)exit()}],['Veel üks tund',()=>begin()]],{who:master,sudden:true})}
 }
-function begin(){if(!v)return;live.l=R.lesson(Talk.questions);live.stage='pause';wait=G.elapsed+.8;Object.assign(v.p,seat,{a:0,y:0});sound.clang(1)}
+function begin(){if(!v)return;live.l=R.lesson(Talk.questions);live.stage='pause';wait=G.elapsed+1.8;speak('Tere, lapsed!',master);Object.assign(v.p,seat,{a:0,y:0});sound.clang(1)}
 const room={id:'kuie-kool',manifest:{name:'Kuie koolimaja',peaceful:true},
   enter(o){v=o;live.stage='';live.l=null;v.warp(0,3.7);build();way(v,0,4.95,Math.PI,{half:.6,draw:false})},
   tick(){

@@ -133,7 +133,7 @@ onFrame(490.4,dt=>{
   if((wantDoor-=dt)<0){wantDoor=.2;doorway=someone()?1:0}
   for(const [i,s] of made.street.entries()){const to=(i?1:-1)*1.72*doorway;s.position.z+=(to-s.position.z)*(1-Math.exp(-dt*7))}
   // The neighbour, now and then.
-  const home=far<NEAR&&isHome(G.minutes);if(home&&!leida)leida=visitor(made.g);if(leida)leida.visible=home;if(leida&&!leida.parent)leida=null
+  const home=far<NEAR&&isHome(G.minutes);if(home&&!leida)leida=visitor(made.g);if(leida)leida.visible=home;if(leida&&leida.parent!==made.g)leida=null // B2308: not only when taken away; the house is built anew after one has been far off
   // Sounds.
   const opening=q.open>0&&lift.state.shut==null,near=Math.hypot(me.u-landing.u,me.v-landing.v)
   if(opening&&!wasOpen&&far<30&&Math.abs(p.y-y)<3)ding(inside?0:near)

@@ -28,6 +28,7 @@ function struck(s,q,o,now){
 }
 
 // ---- fight: {at:{x,z}, n, name, gun?, r?: metres round `at` they come from, lines?}
+const hey='Hei! Teie seal!'
 export const F={see:30,far:55,run:5.6,walk:1.9,ring:5,near:1.35,reach:2.2,wind:480,dmg:9,rest:2300,most:2,flee:9,weak:20,
   gun:{ring:12,range:19,gap:2600,dmg:5,most:2}}
 export const fight={
@@ -55,7 +56,7 @@ export const fight={
     const e={...env,now,dt},g=e.ground||free
     if(!g.ready([d.at]))return {}
     const alive=s.foes.filter((f,i)=>s.hp[i]>0),prey=list.filter(q=>aimed(q,now)&&q.near),shots=[]
-    if(!s.up&&prey.some(q=>alive.some(f=>gap(f,q)<F.see&&g.clear(f.x,f.z,q.x,q.z)))){s.up=now;e.say?.(s.foes.indexOf(alive[0]),(d.lines||['Hei! Teie seal!'])[0])}
+    if(!s.up&&prey.some(q=>alive.some(f=>gap(f,q)<F.see&&g.clear(f.x,f.z,q.x,q.z)))){s.up=now;e.say?.(s.foes.indexOf(alive[0]),(d.lines||[hey])[0])}
     const gun=!!d.gun,ring=gun?F.gun.ring:F.ring
     // Whom each is after: the nearest, but not all the same one.
     const after=new Map(prey.map(q=>[q.m,[]]))
@@ -288,3 +289,6 @@ export const chase={
   cast:s=>s.foes.map((f,i)=>row(i,f)),
   view:(s,d)=>({free:s.free,secs:d.secs??C.secs,n:s.foes.length,...d.crates&&{left:s.left,boxes:s.boxes.map(b=>[b.x,b.z])},...d.most&&{asked:s.asked,most:s.most}})
 }
+// B2308: who says what in which of the four voices (m, w, m2, w2), for tools/voice-lines.mjs.
+// Every second one of them is a woman (mission-cast.js rival), and says the second of two lines.
+export const voiced=[{who:'vastane',voice:'m',text:hey},...Object.values(S.lines).flatMap(l=>l.map((text,i)=>({who:'valvur',voice:i%2?'w':'m',text})))]

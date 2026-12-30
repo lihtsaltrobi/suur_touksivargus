@@ -190,7 +190,11 @@ export const tips={ // what the neighbour says on the way
   begin:'Mitte minu akna alla! Mul on vaade.',
   bad:['See oli minu aken.','Enne lund ma nägin siit kõike.','Teisele poole, kullake. See teine.'],
   good:['Näe, oskab küll!','Vanasti oli lund rohkem. Ja labidaid.','Põlvedest! Labidas ei ole kohvitass.'],
-  happy:'Aken jäi puhtaks! Siin €2 piruka jaoks.'
+  happy:'Aken jäi puhtaks! Siin on 2 eurot piruka jaoks.'
 }
 export const chat={snowing:'Taevas saatis teise vahetuse.',ice:'All on jää. Kangiga, mitte kannaga.',sand:'Nüüd liiva! Kevadel küsin selle tagasi.',half:'Pool on puhas. Teine pool teab juba.'}
 export const phases={lumi:'Lükka lumi ära',jaa:'Raiu jää lahti',liiv:'Puista liiva',valmis:'Anna labidas tagasi'}
+// B2308: who says what in which of the four voices (m, w, m2, w2), for tools/voice-lines.mjs.
+// The neighbours share their tips and so a voice; `chat` is said by all five, men and women, and has none.
+const askers={kalamaja:'m',telliskivi:'w',kadriorg:'m2',lasnamae:'w',mustamae:'m2'}
+export const voiced=[...sites.flatMap(s=>[s.ask,s.thanks,s.melted].map(text=>({who:s.who,voice:askers[s.id],text}))),...Object.values(tips).flat().map(text=>({who:'naaber',voice:'w2',text}))]

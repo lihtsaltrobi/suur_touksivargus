@@ -18,3 +18,5 @@ export const people={
     lines:{hello:['Tere! Tohib või?'],car:['Miks mina alati keskel istun?'],lift:['Tule-tule, tõuse üles.'],fight:['Tere! Vabandust! Tere!'],work:['Aivo tõstab, mina vaatan.'],back:['Aivo ütles, et otse.']}}
 }
 export const personOf=id=>typeof id==='string'&&Object.hasOwn(people,id)?people[id]:null
+// B2308: who says what in which of the four voices (m, w, m2, w2), for tools/voice-lines.mjs.
+export const voiced=Object.values(people).flatMap(q=>Object.values(q.lines).flat().map(text=>({who:q.name,voice:q.voice,text})))

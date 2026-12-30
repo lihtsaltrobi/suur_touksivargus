@@ -19,7 +19,7 @@ import {toast} from './hud.js'
 import {earned} from './earn.js'
 import * as sound from './sound.js'
 import {setHead} from './head-turn-rules.js'
-import {people,clips,host} from './rap-lines.js'
+import {people,clips,host,asides as lines} from './rap-lines.js'
 import {recorded} from './voice.js'
 import {voiceId} from './voice-rules.js'
 import * as R from './rap-rules.js'
@@ -32,7 +32,6 @@ const looks={
   k:wears(0,0,0,0,3,[0,8,0,1,2,10],{tall:7,mass:10}),        // a cap, a green jumper, boots
   t:wears(1,1,2,1,2,[6,11,1,2,0,6],{tall:4,jewel:3}),        // a yellow jacket, sunglasses
   h:wears(0,2,5,1,0,[5,6,1,2,1,2],{tall:3})}                 // a red blazer
-const lines={k:['Kruus on elu.','Kas sa Raplas oled käinud?'],t:['Kas sul parkimiskell on?','Riim on makstud.'],h:['Lava on seal, publik on siin!']}
 let state={votes:{k:0,t:0},stage:null},shift=0,made=null,held=null,said='',moving=null,asked=-Infinity,card=-1,told=0,mine={},mood=null
 const cheering=new Map(),stats={ms:0,frames:0}
 const bus=stageBus('rap',.5)

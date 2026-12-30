@@ -67,3 +67,6 @@ export const gesture=(who,k,line)=>moves[(k*7+line*3+(who==='pearu'?2:0))%moves.
 export const others={kroot:['Vesi on raske, aga nende jutt on raskem.','Las riidlevad. Siis on neil vähemalt soe.','Ma panin mõlemale supi tulele. Teineteisele nad seda ei ütle.'],
   sulane:['Mina olen siin palga eest. Nemad tulevad vabatahtlikult.','Kivi on lihtne. Kivi ei vaidle vastu.','Kui peremees kraavi juures on, siis on meil puhkus.'],
   andres:['Mul on tööd. Ja mul on Pearu. Mõlemat on palju.','Kraav peab jooksma. Mees ka.'],pearu:['Mina? Mina seisan siin ainult ilma pärast.','Head naabrit tuleb iga päev vaatamas käia. Muidu läheb rahulikuks.']}
+// B2308: who says what in which of the four voices (m, w, m2, w2), for tools/voice-lines.mjs.
+export const voiced=[...quarrels.flatMap(q=>q.lines.map(l=>({who:l.who,voice:l.who==='andres'?'m':'m2',text:l.text}))),
+  ...others.kroot.map(text=>({who:'kroot',voice:'w',text})),...others.sulane.map(text=>({who:'sulane',voice:'m',text}))]

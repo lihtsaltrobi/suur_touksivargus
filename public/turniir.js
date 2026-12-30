@@ -16,6 +16,7 @@ import {track} from './job-registry.js'
 import {quits} from './pad-extras.js'
 import {releaseMouse} from './pointer.js'
 import {toast,mapMarks} from './hud.js'
+import {speak} from './voice-rules.js'
 import {earned} from './earn.js'
 import {citySpan,clockText} from './clock.js'
 import * as sound from './sound.js'
@@ -87,7 +88,7 @@ function event(r,on,by){
 }
 function ending(){
   const m=me(),h=made?.people.heerold,win=bout.f[bout.win]
-  if(h)say(h,!win?'Viik! Kohtunik sõi samal ajal saiakest.':bout.why==='left'?win.name+' võitis. Vastasel läks piim keema.':win.name+' võitis! Kaotajale supp ja kott jääd.',5)
+  if(h)say(h,!win?R.words.draw:bout.why==='left'?win.name+' võitis. Vastasel läks piim keema.':win.name+' võitis! Kaotajale supp ja kott jääd.',5)
   if(m>=0&&bout.win===1-m)toast(bout.why==='left'?'Loobusid · mõõk läks tagasi':'Kaotasid · keegi ei surnud, mõõk läks tagasi. Proovi uuesti!')
   if(m>=0&&bout.win===-1)toast('Viik · keegi ei põlvita')
 }
@@ -107,7 +108,7 @@ const cast=[...knights.map(k=>({id:k.id,...k.home})),R.herald,...R.watchers.map(
 function build(){
   const q=cast.find(q=>!made.people[q.id]&&(q.watch===undefined||R.awake(G.minutes)))
   if(!q)return
-  const at=R.world(q.u,q.v),o=person(q.id,{...at,a:headingTo(at,R.ring)},{role:q.watch===undefined,...q.id===R.herald.id&&{talk:false},...q.watch===undefined&&q.id!==R.herald.id&&{lines:['Mina räägin ainult mõõgaga.','Kiiver on kinni, ma ei kuule.','Küsi heeroldilt.']}})
+  const at=R.world(q.u,q.v),o=person(q.id,{...at,a:headingTo(at,R.ring)},{role:q.watch===undefined,...q.id===R.herald.id&&{talk:false},...q.watch===undefined&&q.id!==R.herald.id&&{lines:R.knightLines}})
   made.people[q.id]=Object.assign(o,{home:at,watch:q.watch})
 }
 function open(){
@@ -186,15 +187,14 @@ function others(dt,show){
   }
 }
 // The herald's words between the fights, one now and then to who stands near.
-const calls=['Kes julgeb? Mõõk on laenuks, au jääb endale!','Võitjale €'+R.prize+', kaotajale kogemus!','Kilp ette, telefon taskusse!','Rüütel otsib vastast. Hambaarst on teisel pool tänavat.']
 function herald(show,dt){
   const o=made.people.heerold;if(!o||isDown(o.g))return
-  if(show){const l=R.lineAt(show.id,show.t);if(l&&o.text!==l.text)say(o,l.text,3.4);return}
-  if(bout){const left=Math.ceil((bout.start-now())/1000),s=left>2?bout.f[0].name+' ja '+bout.f[1].name+'! Kummardus!':left>0?left+'...':left>-1?'Mõõgad välja!':'';if(s&&o.text!==s)say(o,s,2);return}
+  if(show){const l=R.lineAt(show.id,show.t);if(l&&o.text!==l.text){say(o,l.text,3.4);if(l.say)speak(l.say,o.g)}return}
+  if(bout){const left=Math.ceil((bout.start-now())/1000),s=left>2?bout.f[0].name+' ja '+bout.f[1].name+'! Kummardus!':left>0?left+'...':left>-1?R.words.swords:'';if(s&&o.text!==s)say(o,s,2);return}
   if((idle-=dt)>0||distance(o.g.position)>18||o.bubble)return
   idle=22
   const next=(R.nextShow(now(),net.epoch).start-now())/1000
-  say(o,wait?wait.name+' ootab vastast! Kes julgeb?':next<100?'Rüütlid võitlevad varsti! Jää vaatama!':calls[Math.floor(R.luck(Math.floor(now()/22e3),3)*calls.length)],4.5)
+  say(o,wait?wait.name+' ootab vastast! Kes julgeb?':next<100?R.words.soon:R.words.calls[Math.floor(R.luck(Math.floor(now()/22e3),3)*R.words.calls.length)],4.5)
 }
 // Swords and shields in the players' hands.
 function hands(){
@@ -249,11 +249,11 @@ const join=kind=>{if(!net.online)return toast('Levi pole');send({join:kind});if(
 function talk(){
   releaseMouse()
   const show=showNow(),next=R.nextShow(now(),net.epoch),left=(next.start-now())/1000,who={who:made.people.heerold?.g},title=R.herald.name
-  if(show||bout)return ui.choose(title,bout?'„Plats on kinni. Vaata ja õpi, järgmine oled sina.“':'„Praegu võitlevad rüütlid. Tule pärast nende suppi.“',[['Jään vaatama',()=>{}]],who)
-  if(wait?.id===net.id)return ui.choose(title,'„Hüüan su nime, aga vastased uurivad kõik äkki oma telefoni.“',[['Ootan edasi',()=>{}],['Loobun ootamisest',()=>send({leave:1})]],who)
+  if(show||bout)return ui.choose(title,bout?R.words.busy:R.words.show,[['Jään vaatama',()=>{}]],who)
+  if(wait?.id===net.id)return ui.choose(title,R.words.wait,[['Ootan edasi',()=>{}],['Loobun ootamisest',()=>send({leave:1})]],who)
   const soon=left*1000<M.length+M.count+M.after+1000
   if(soon)return ui.choose(title,'„Rüütlite võitlus algab '+citySpan(left)+' pärast. Pärast seda saad ise mõõga.“',[['Ootan',()=>{}]],who)
-  ui.choose(title,'„Mõõk ja kilp on laenuks. Viis tabamust ja vastane on põlvili, keegi ei sure. Võitja saab €'+R.prize+'. Rüütlid ise võitlevad kell '+R.hours.map(h=>clockText(h*60)).join(', ')+'.“',
+  ui.choose(title,R.words.ask+' Võitja saab €'+R.prize+'. Rüütlid ise võitlevad kell '+R.hours.map(h=>clockText(h*60)).join(', ')+'.',
     [['Võitlen rüütliga',()=>join('knight')],[wait?'Võitlen: '+wait.name:'Võitlen teise mängijaga',()=>join('player')],['Teine kord',()=>{}]],who)
 }
 onPrompt(-.9,()=>me()>=0) // nobody is talked to, nor robbed, in a bout and while its end is told

@@ -77,13 +77,13 @@ export function whereIs(q,t,o){
   return o
 }
 
-// ---- The staff: who stands where. role: the words they have.
+// ---- The staff: who stands where. role: the words they have, and the voice (lines.js voices): look is even for the men and odd for the women.
 const man=(x,z,a,role,look,more={})=>({x,z,a,role,look,y:0,...more})
 export const staff=[
-  man(-2.35,25.4,-2.5,'valvur',0),man(-L.foyer.X-.95,L.foyer.desk.z+.55,-R,'garderoob',1),man(L.foyer.X+.95,L.foyer.desk.z-.93,R,'kassa',2),man(L.cash.x,L.Z+.62,0,'kassa',5,{zone:'saal'}),
-  ...L.roulette.map((t,i)=>man(rouletteDealer(t).x,rouletteDealer(t).z,rouletteDealer(t).a,'rulett',3+i*4)),...L.jack.map((t,i)=>man(jackDealer(t).x,jackDealer(t).z,jackDealer(t).a,'blackjack',4+i*3)),
-  ...L.poker.tables.map((t,i)=>man(pokerDealer(t).x,pokerDealer(t).z,pokerDealer(t).a,'pokker',6+i*5)),
-  ...[-.75,.85].map((b,i)=>man(Math.sin(b)*2.62,Math.cos(b)*2.62,b+Math.PI,'baar',8+i*3))
+  man(-2.35,25.4,-2.5,'valvur',0),man(-L.foyer.X-.95,L.foyer.desk.z+.55,-R,'garderoob',1),man(L.foyer.X+.95,L.foyer.desk.z-.93,R,'kassa',3),man(L.cash.x,L.Z+.62,0,'kassa',5,{zone:'saal'}),
+  ...L.roulette.map((t,i)=>man(rouletteDealer(t).x,rouletteDealer(t).z,rouletteDealer(t).a,'rulett',3+i*4)),...L.jack.map((t,i)=>man(jackDealer(t).x,jackDealer(t).z,jackDealer(t).a,'blackjack',4+i*2)),
+  ...L.poker.tables.map((t,i)=>man(pokerDealer(t).x,pokerDealer(t).z,pokerDealer(t).a,'pokker',7+i*4)),
+  ...[-.75,.85].map((b,i)=>man(Math.sin(b)*2.62,Math.cos(b)*2.62,b+Math.PI,'baar',8+i*2))
 ]
 // ---- The stage: city minutes at which a set begins, how long it lasts, who performs. Between the sets the piano's lid is down and the hall has its own quiet music.
 export const sets=[{at:12*60,name:'Tõrulaulud'},{at:16*60,name:'Valss vanale trammile'},{at:20*60,name:'Kuldne tund'},{at:23*60,name:'Viimane tõru'}],SET=80

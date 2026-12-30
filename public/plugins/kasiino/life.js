@@ -24,7 +24,7 @@ import {people} from './people.js'
 import {L,house,low,high,hallDoor,floorAt,lidOver,zoneOf,isUp,inShaft,onDeck} from './plan.js'
 import {setNow,nextSet,sets} from './folk-rules.js'
 import {reach,games,places} from './places.js'
-import {shop,drinks,roles,said,soon} from './lines.js'
+import {shop,drinks,roles,said,soon,welcome} from './lines.js'
 import {marker} from './front-rules.js'
 import {openTill,shutTill,tickTill,till} from './till.js'
 import {counterNear,openCashier,paying,tickCashier,viewCashier,leaveCashier} from './cashier.js'
@@ -158,7 +158,7 @@ function tick(dt){
   w.lid.y=inShaft(p.x,p.z)?lift.y+2.85:Math.max(p.y+2.3,lidOver(p.x,p.z,p.y))
   if(A.wheel)turnWheel(A.wheel,net.now())
   folk.move(t,dt,G.elapsed,set,p,shown,zoneOf,taken,camera.position)
-  if(!greeted&&p.z<25.2){greeted=true;for(const f of folk.list)if(f.how==='valvur')f.hi=t;toast('Valvur: „Tere tulemast! Kuldne Tamm on täiskasvanutele.“')}
+  if(!greeted&&p.z<25.2){greeted=true;for(const f of folk.list)if(f.how==='valvur')f.hi=t;toast(welcome)}
   tickTill();tickCashier(dt);const game=tickSeats(dt,net.now(),shown);sounds(t,set)
   if(game)return objective=game
   if(!paying())prompts(minutes)
@@ -174,4 +174,4 @@ function view(camera){
   return false
 }
 fill({enter,exit,tick,view,key:keySeat,arm:(...a)=>lift?lift.arm(...a):Infinity,lift:house.lift,floor:(x,z,y)=>lift?.floor(x,z,y)??floorAt(x,z,y)})
-testApi({casino:{get rooms(){return A},get folk(){return folk},get lift(){return lift},shown,places,show,till,make:()=>{if(!A)job=build();finish(job||(function*(){})());job=null},get done(){return !!A&&!job},get sent(){return !!A&&!job&&!ahead}}})
+testApi({casino:{say,get rooms(){return A},get folk(){return folk},get lift(){return lift},shown,places,show,till,make:()=>{if(!A)job=build();finish(job||(function*(){})());job=null},get done(){return !!A&&!job},get sent(){return !!A&&!job&&!ahead}}})

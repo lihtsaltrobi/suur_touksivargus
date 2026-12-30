@@ -9,13 +9,14 @@ import {shown as valueText} from '../../scores-rules.js'
 import * as sound from '../../sound.js'
 import {machines,start,advance,input,result,fill,share,keys,loadText,LEVELS,STEP} from './train.js'
 import {people,talker} from './talk.js'
+import {speak} from '../../voice-rules.js'
 import {show as onScreen,over as overGame} from '../../screen.js'
 // Jõusaal (B863, B1940): a gym on the pavement by the station end of Balti Jaama Turg, Kopli side. A series at a machine
 // is set after set, each heavier and faster, until it is racked or fails; the rules are in train.js, the judge and the
 // boards on the server (server/gym.mjs).
 export const manifest={name:'Jõusaal',at:along(134.5,-263.2),icon:'⊶',color:0x9be22d,peaceful:true}
 const READY=1500,FAIL=2600
-let w,S,k,tilt,arms2,rec,hud,pads,card,boards,signs,gear,crew,say,bubble,cheers,paper,pending,held,lastBody
+let w,S,k,tilt,arms2,rec,hud,pads,card,boards,signs,gear,crew,say,bubble,cheers,paper,pending,held,lastBody,greet=0
 const now=()=>performance.now(),rubber=0x2b2f36,steel=0x9aa3ad,red=0xd8343a
 const near=([x,z],r=1.4)=>Math.hypot(w.p.x-x,w.p.z-z)<r
 // A sign by the marker so the gym reads from the street.
@@ -150,11 +151,13 @@ function staff(){
 }
 function utter(kind,seconds=4){
   const {who,text}=say(kind);if(bubble)dispose(bubble.o)
+  speak(text,crew[who].g) // B2308: from where they stand; the plate below has the middle of the room
   const wide=Math.min(4.2,.1*text.length+.5),o=sign(w.root,text,0,2.3,0,wide,.34,'#ffffff','#1d2a1a',true)
   o.onBeforeRender=(r,s,camera)=>{const f=Math.min(1,Math.max(.15,camera.position.distanceTo(o.position)/9));o.scale.set(wide*f,.34*f,1)}
   bubble={o,who,until:now()+seconds*1000};return text
 }
 function crowd(dt){
+  if(greet&&now()>greet){greet=0;utter('hello')}
   const t=now()/1000,cheering=now()<cheers,helping=S?.phase==='fail'
   crew.forEach((c,n)=>{
     const goal=n===0&&S?spots[S.i]:posts[n],x=goal[0]-c.g.position.x,z=goal[1]-c.g.position.z,far=Math.hypot(x,z),walk=far>.05
@@ -344,7 +347,7 @@ export function enter(world){
   w=world;S=null;card=null;k=0;tilt=0;arms2=[0,0];pending=false;held=new Set();boards=null;signs=[];cheers=0;paper=bubble=null;say=talker();rec=gymRecord(w.p.name)
   w.warp(0,7,0)
   room();equipment();staff();records();hud=panel();pads=touchPads()
-  w.net.onGym=told;send({look:true});utter('hello')
+  w.net.onGym=told;send({look:true});greet=now()+500 // B2308: by then the camera has come in too, or they are out of earshot
   if(rec.kit)dress(rec.kit)
 }
 const codes={KeyF:'f',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d'}

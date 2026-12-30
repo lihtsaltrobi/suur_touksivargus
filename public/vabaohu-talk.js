@@ -1,26 +1,28 @@
 // B1802: what is said at the Open Air Museum: the people of the farms, the guard, the axe, the swing and the lesson. All of them are
 // made up. Short, and the point of it in the last words.
 export const people={
-  endel:{name:'Valvur Endel',lines:['Aed on 1957. aastast. Mina olen vanem ja püsin paremini püsti.','Tuulikust läbi ei roni. Eile üks ronis. Täna on ta mölder.','Piletiga võib vaadata kõike. Ilma piletita vaatan mina.']},
-  miina:{name:'Perenaine Miina',lines:['Ahi läheb soojaks kolme tunniga. Mees läheb soojaks siis, kui supp on laual.','See katus peab sada aastat. Siis algab garantiiremont.']},
-  jaan:{name:'Peremees Jaan',lines:['Kahekorruseline ait. Üleval magasid tüdrukud. All magas isa, üks silm lahti.','Paekivi ei põle. Me proovisime ainult ühe korra.']},
-  leena:{name:'Saunanaine Leena',lines:['Korstnat ei ole. Suits läheb ise ära, kui tal igav hakkab.','Aknast ma ei vaata. Aknast vaatab külm.']},
-  madis:{name:'Kõrtsmik Madis',lines:['Hobused seisid kivist majas, mehed palkmajas. Kivist maja jäi terveks.','Hernesupp on eilne. Homme on ta veel parem.']},
-  alma:{name:'Poodnik Leontine',lines:['Võlgu ei anna. Vanaisa andis. Raamat on siiani lahti.','Heeringas on värske. Oli.']},
-  villem:{name:'Koolmeister Villem',lines:['Kell on kaheksa. Kell on siin alati kaheksa.','Nurk on vaba. Ajutiselt.']},
-  raissa:{name:'Roosta perenaine Reet',lines:['Aia kivid tulid põllult. Kevadel tulid uued. Kivi on meil ainus kindel saak.','Pulmas kestis tants kolm päeva. Neljandal otsiti pruuti, ta magas aidas.']},
-  kusti:{name:'Kolga Kusti',lines:['Hiidlane ei valeta. Hiidlane ootab, kuni sa ise aru saad.','Mandrile minek on kerge. Raske on seal tõsine olla.']},
-  manni:{name:'Setu Manni',lines:['Astu sisse. Väljapääs on kolme piruka taga.','Laulan sulle ette. Sina kordad. Õhtuks on ilus.']},
-  toomas:{name:'Mölder Toomas',lines:['Kui tuult ei ole, siis mölder puhub. Peamiselt juttu.','Kivi käib ringi, tiivad käivad ringi. Mina seisan. Keegi peab ju kaine olema.']},
-  vaike:{name:'Naabrinaine Vaike',lines:['Auto ostsime kaheksa aastat järjekorras. Sõitnud oleme korra. Järjekorda.','Seinad on õhukesed. Naabri raadiost kuulen uudiseid enne naabrit.']},
-  arvo:{name:'Kalur Arvo',lines:['Võrk kuivab, kala ujub, mina istun. Kõik on oma kohal.','Eile sain nii suure lesta, et ta ei mahtunud juttu.']},
-  kaarel:{name:'Sepp Joosep',lines:['Raud tuleb taguda, kui ta kuum on. Sõrm sai ka kuum. Teda ma enam ei tao.']},
-  linda:{name:'Kiigevanem Linda',lines:['Hoog võetakse põhjast. Nagu elus ikka.','Üle võlli on keelatud. Ma pean seda ütlema. Teised pealt vaatama.']}
+  endel:{name:'Valvur Endel',voice:'m2',lines:['Aed on 1957. aastast. Mina olen vanem ja püsin paremini püsti.','Tuulikust läbi ei roni. Eile üks ronis. Täna on ta mölder.','Piletiga võib vaadata kõike. Ilma piletita vaatan mina.']},
+  miina:{name:'Perenaine Miina',voice:'w',lines:['Ahi läheb soojaks kolme tunniga. Mees läheb soojaks siis, kui supp on laual.','See katus peab sada aastat. Siis algab garantiiremont.']},
+  jaan:{name:'Peremees Jaan',voice:'m',lines:['Kahekorruseline ait. Üleval magasid tüdrukud. All magas isa, üks silm lahti.','Paekivi ei põle. Me proovisime ainult ühe korra.']},
+  leena:{name:'Saunanaine Leena',voice:'w2',lines:['Korstnat ei ole. Suits läheb ise ära, kui tal igav hakkab.','Aknast ma ei vaata. Aknast vaatab külm.']},
+  madis:{name:'Kõrtsmik Madis',voice:'m',lines:['Hobused seisid kivist majas, mehed palkmajas. Kivist maja jäi terveks.','Hernesupp on eilne. Homme on ta veel parem.']},
+  alma:{name:'Poodnik Leontine',voice:'w2',lines:['Võlgu ei anna. Vanaisa andis. Raamat on siiani lahti.','Heeringas on värske. Oli.']},
+  villem:{name:'Koolmeister Villem',voice:'m2',lines:['Kell on kaheksa. Kell on siin alati kaheksa.','Nurk on vaba. Ajutiselt.']},
+  raissa:{name:'Roosta perenaine Reet',voice:'w',lines:['Aia kivid tulid põllult. Kevadel tulid uued. Kivi on meil ainus kindel saak.','Pulmas kestis tants kolm päeva. Neljandal otsiti pruuti, ta magas aidas.']},
+  kusti:{name:'Kolga Kusti',voice:'m2',lines:['Hiidlane ei valeta. Hiidlane ootab, kuni sa ise aru saad.','Mandrile minek on kerge. Raske on seal tõsine olla.']},
+  manni:{name:'Setu Manni',voice:'w2',lines:['Astu sisse. Väljapääs on kolme piruka taga.','Laulan sulle ette. Sina kordad. Õhtuks on ilus.']},
+  toomas:{name:'Mölder Toomas',voice:'m',lines:['Kui tuult ei ole, siis mölder puhub. Peamiselt juttu.','Kivi käib ringi, tiivad käivad ringi. Mina seisan. Keegi peab ju kaine olema.']},
+  vaike:{name:'Naabrinaine Vaike',voice:'w',lines:['Auto ostsime kaheksa aastat järjekorras. Sõitnud oleme korra. Järjekorda.','Seinad on õhukesed. Naabri raadiost kuulen uudiseid enne naabrit.']},
+  arvo:{name:'Kalur Arvo',voice:'m2',lines:['Võrk kuivab, kala ujub, mina istun. Kõik on oma kohal.','Eile sain nii suure lesta, et ta ei mahtunud juttu.']},
+  kaarel:{name:'Sepp Joosep',voice:'m',lines:['Raud tuleb taguda, kui ta kuum on. Sõrm sai ka kuum. Teda ma enam ei tao.']},
+  linda:{name:'Kiigevanem Linda',voice:'w',lines:['Hoog võetakse põhjast. Nagu elus ikka.','Üle võlli on keelatud. Ma pean seda ütlema. Teised pealt vaatama.']}
 }
 export const said={
   gate:'Endel vaatab sind, siis aeda, siis jälle sind. „Aed on sellel küljel, kust sisse ei saa. Pilet on sellel küljel, kust saab."',
   fence:'Tere! Pilet palun!',lost:'Küll ma su kohvikust leian!',paid:'Ilusat päeva. Uks on ka olemas.',
-  out:'Endel saatis su viisakalt väravast välja. Ta hoidis isegi ust.',broke:'„Raha ei ole? Siis on sul täna tasuta vaade. Väljastpoolt."',
+  out:'Endel saatis su viisakalt väravast välja. Ta hoidis isegi ust.',jumped:'„Pilet on neli eurot. Aia pealt sisse on seitse. Aed tahab ka süüa."',
+  till:{have:'„Sul on pilet juba olemas. Sind on siin täna nähtud. Kaks korda isegi."',sell:'„Tere! Üks pilet, üks päev, sada aastat tagasi. Plaan on hinna sees."'},
+  broke:'„Raha ei ole? Siis on sul täna tasuta vaade. Väljastpoolt."',
   axe:{
     ask:'„Kuule, mandri inimene. Mul on hea kirves. Ainult et see on Pulga Jaani käes. Laenasin nädalaks, eelmisel sajandil. Tood ära?"',
     pulga:'„Kusti kirves? Hea kirves. Nii hea, et Sassi-Jaani Miina võttis kohe kätte. Mina sain vastu poti kapsaid. Potti ta tahab ka tagasi."',
@@ -46,3 +48,8 @@ export const questions=[
 ]
 export const verdict={5:'„Viis. Sinust saab veel vallakirjutaja. Ära kurvasta."',4:'„Neli. Üks kord nurgas käinud inimene on haritud."',3:'„Kolm. Sa tead nurka paremini kui raamatut."',2:'„Kaks. Nurgale panen su nime peale."'}
 export const slate={right:['„Õige. Ära harju."','„Õige. Istu sirgelt."'],corner:'Nurgas on huvitav: vasakul sein, paremal sein.'}
+// B2308: who says what in which of the four voices (m, w, m2, w2), for tools/voice-lines.mjs.
+const by=(who,...texts)=>texts.map(text=>({who:people[who].name,voice:people[who].voice,text})),A=said.axe,W=said.swing
+export const voiced=[...Object.entries(people).flatMap(([k,q])=>by(k,...q.lines)),...by('endel',said.fence,said.lost,said.paid,said.jumped,said.broke),
+  ...by('kusti',A.ask,A.kolga,A.busy,A.later,A.no),...by('jaan',A.pulga),...by('miina',A.sassi),...[said.round,said.till.have,said.till.sell].map(text=>({who:'Leida',voice:'w2',text})),
+  ...by('linda',...W.first,...W.high,...W.cross,W.over),...by('villem','Tere, lapsed!',...questions.flatMap(q=>[q.q,...Object.values(q.no)]),...Object.values(verdict),...slate.right)]

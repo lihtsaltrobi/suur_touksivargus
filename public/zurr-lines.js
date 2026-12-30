@@ -120,7 +120,7 @@ export const said={
   flee:{who:'zurr',list:['Nad on taga. Nad näitavad suunda, kui pööravad. See on ilus.','Kas vorm teeb haiget?','Ma sõin ühe pastaka. Vabandust.','Noor-Kask lehvitas. Ma lehvitasin vastu.','Kas me võidame?']},
   drop:{who:'zurr',list:['See oli jalg. Õnneks üks kolmest.','Pehmelt, palun. Ta on nüüd peaaegu laev.']},
   wok:{who:'ulo',siev:'Nüüd sajab igas kanalis.',lid:'Näitab ainult Lätit.'},
-  steam:{who:'hilve',list:['Hea.','Väga hea.','Aitab. Muidu hakkan ma ka uskuma.']},
+  steam:{who:'hilve',list:['Hea.','No väga hea.','Aitab. Muidu hakkan ma ka uskuma.']},
   fitted:{who:'zurr',cooler:'Külmeb. Nagu kodus.',dish:'Kuulen ema. Ta küsib, kas ma olen söönud.',stove:'Süda on soe. Puudu on ainult leil.'},
   turned:{who:'kask',list:['Kohe. See vorm on autos.','Õigus. Kuupäev on puudu.','Ilma templita ei saa. Toon templi.','Pastakas. Kus on pastakas?']},
   glued:{who:'kask',list:['Kleebin siia. Palun mitte enne kolme tööpäeva lahti võtta.','Teine eksemplar.']},

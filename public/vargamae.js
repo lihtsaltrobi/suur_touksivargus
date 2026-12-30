@@ -111,7 +111,7 @@ function talk(who){
   if(state.step!=='idle'&&R.side(state.step)===who&&R.done(state))return paid(who)
   if(state.step!=='idle')return show(titled[who],R.says.busy[who],[['Lähen tagasi tööle',()=>{}],['Jätan pooleli',quit]])
   const news=state.news&&R.teller(state.news)===who?say.news[state.news]+'\n\n':''
-  if(R.due(state))return show('Andres ja Pearu',news+say.court.call,[['Lähme · tunnistajatasu €'+R.witness,()=>start('kohus')],['Mina ei näinud midagi',()=>{}]])
+  if(R.due(state))return show('Andres ja Pearu',news+say.court.call,[['Lähme · tunnistajatasu €'+R.witness,()=>start('kohus')],['Mina ei näinud midagi',()=>{}]],{voice:set?.men.andres.g})
   const job=R.offer(state,who),other=who==='andres'?state.p>state.a:state.a>state.p
   if(!job)return show(titled[who],news+say.none[who],[['Head riidlemist',()=>{}]])
   const text=job==='kraav'&&state.boards?say.offer.dam:say.offer[job],more=job==='aed'&&!dark()?'\n\n'+say.day:''
@@ -121,12 +121,12 @@ function talk(who){
 function paid(who){
   const step=state.step,sum=R.finish(state,seconds());if(!sum)return
   put();save();w.destination=null;earn(stats,sum,'vargamae');sound.ping()
-  const back=who==='andres'?'pearu':'andres';if(set)say(set.men[back],R.says.shout[{kraav:'mud',kivid:'proud',aed:'angry',tamm:'angry'}[step]==='mud'?'proud':step==='aed'?'moved':{kivid:'proud',tamm:'angry'}[step]],5)
-  show(titled[who],R.says.paid[step]+'\n\n'+R.says.rate,[['Aitäh · +€'+sum,()=>{}]])
+  const back=who==='andres'?'pearu':'andres';if(set)say(set.men[back],R.says.shout[{kraav:'proud',kivid:'proud',aed:'caught',tamm:'angry'}[step]],5)
+  show(titled[who],R.says.paid[step]+'\n\n'+R.says.rate[who],[['Aitäh · +€'+sum,()=>{}]])
 }
 function trial(){
-  const pick=v=>()=>show('Kohtumees',v.reply,[['…',()=>show('Vallakohus',R.after[0],[['…',()=>show('Vallakohus',R.after[1],[['Tunnistajatasu · €'+R.witness,()=>{const sum=R.judged(state);if(!sum)return;save();w.destination=null;earn(stats,sum,'vargamae');sound.ping();toast('Mõlemad maksid trahvi · homme algab kõik otsast')}]])]])]])
-  sound.thud(.5);show('Kohtumees',R.says.court.ask,R.verdicts.map(v=>[v.say,pick(v)]))
+  const from={voice:set?.court?.man},pick=v=>()=>show('Kohtumees',v.reply,[['…',()=>show('Vallakohus',R.after[0],[['…',()=>show('Vallakohus',R.after[1],[['Tunnistajatasu · €'+R.witness,()=>{const sum=R.judged(state);if(!sum)return;save();w.destination=null;earn(stats,sum,'vargamae');sound.ping();toast('Mõlemad maksid trahvi · homme algab kõik otsast')}]],from)]],from)]],from)
+  sound.thud(.5);show('Kohtumees',R.says.court.ask,R.verdicts.map(v=>[v.say,pick(v)]),from)
 }
 // ---- Every frame.
 const go={to:null,see:null,speed:1.3,pose:'',talk:false,bow:0},spot={x:0,z:0}
@@ -164,7 +164,7 @@ const way=V.paths[0],wayLong=V.length(way),field={x:49304,z:35537}
 function people(dt){
   const {andres,pearu,kroot,sulane}=set.men,A=V.quarrel.andres,B=V.quarrel.pearu,c=state,t=seconds(),me=distance(andres.g.position)<distance(pearu.g.position)?andres:pearu,word=Talk.now(t)
   const both=!isDown(andres.g)&&!isDown(pearu.g),home=c.step==='idle'||c.step==='kivid'&&!R.pig(c)
-  if(home&&both&&word&&!andres.moving&&!pearu.moving){const o=set.men[word.who];if(set.word!==word.text&&!(o.bubble&&G.elapsed<o.until-0.2)){set.word=word.text;const other=o===andres?pearu:andres;if(other.bubble)say(other,'');say(o,word.text,Math.max(1,word.quarrel.lines[word.line].long-word.age))}}
+  if(home&&both&&word&&!ui.modal&&!andres.moving&&!pearu.moving){const o=set.men[word.who];if(set.word!==word.text&&!(o.bubble&&G.elapsed<o.until-0.2)){set.word=word.text;const other=o===andres?pearu:andres;if(other.bubble)say(other,'');say(o,word.text,Math.max(1,word.quarrel.lines[word.line].long-word.age))}}
   // ---- Andres.
   plan()
   const nap=c.step==='aed'&&!R.done(c)?R.awake(G.elapsed-began):''

@@ -153,7 +153,7 @@ export function say(def,[id,text]){
   const c=crew.find(c=>c.id===id),o=c?.g||speaks(id)
   if(!o||!o.visible){if(c)toast(personOf(c.who).name+': '+text);return}
   if(p.ride||p.seat||p.bus){if(c)toast(personOf(c.who).name+': '+text);return}
-  if(Math.hypot(o.position.x-p.x,o.position.z-p.z)<45)bubble(o,text,Math.min(5,1.6+text.length*.06),o)
+  if(Math.hypot(o.position.x-p.x,o.position.z-p.z)<45)bubble(o,text,Math.min(5,1.6+text.length*.06),o,true)
 }
 export const companions=()=>crew.map(c=>({id:c.id,who:c.who,st:c.st,x:c.g.position.x,y:c.g.position.y,z:c.g.position.z,seen:c.g.visible}))
 

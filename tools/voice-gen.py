@@ -19,6 +19,8 @@ MEN = {"thief", "shady", "gang", "treeman", "kaarealune", "seaboss", "balta", "b
 WOMEN = {"care", "shop", "canvass"}
 
 
+SEED = int(os.environ.get("VOICE_SEED", "0"))  # B2308: another take of a clip that came out badly
+
 def voice_for(row):
     # A line that names its voice (the pavement talks, chats-talk.js) gets it.
     # m2 / w2: the second man or woman of a same-sex pavement pair, another voice.
@@ -90,7 +92,7 @@ def main():
             # times at most, the shortest is kept).
             w = None
             for k in range(3):
-                wav, sr = tts.synth(row["text"], audio_prompt_path=voice_for(row), seed=7000 * k)  # synth sets its own seed: the same one gives the same clip
+                wav, sr = tts.synth(row["text"], audio_prompt_path=voice_for(row), seed=7000 * k + SEED)  # synth sets its own seed: the same one gives the same clip
                 x = np.asarray(wav, dtype=np.float32).squeeze()
                 if w is None or len(x) < len(w):
                     w = x

@@ -1,8 +1,9 @@
 // B1517: the spoken lines for the Chatterbox voices (tools/voice-lines.mjs) and the clip player's quiet fallbacks.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {collect,literals,spoken} from '../tools/voice-lines.mjs'
-import {voiceId,voiceIds,voiceText,voiceGain,voicePlayer,voiceFar,voiceMost,speak,voiceSink} from '../public/voice-rules.js'
+import {existsSync,readFileSync} from 'node:fs'
+import {collect,literals,spoken,folk} from '../tools/voice-lines.mjs'
+import {voiceId,voiceIds,voiceText,quotes,spokenParts,between,voiceGain,voicePlayer,voiceFar,voiceMost,speak,voiceSink} from '../public/voice-rules.js'
 
 const all=collect(),texts=new Set(all.map(r=>r.text))
 
@@ -45,12 +46,12 @@ test('a toast quoting someone finds the line without the name',()=>{
   assert.ok(voiceGain(0)<=.6,'quiet')
 })
 
-function fake({have=['a'],muted=false}={}){
+function fake({have=['a'],ids=null,muted=false}={}){
   const loads=[],plays=[],ctx={}
   const p=voicePlayer({
-    ids:null,audio:()=>muted?null:{ctx,master:{}},ears:()=>({x:0,y:0,z:0}),
+    ids,audio:()=>muted?null:{ctx,master:{}},ears:()=>({x:0,y:0,z:0}),
     load:async id=>{loads.push(id);if(id===voiceId('Katki.'))throw new Error('decode');return have.includes(id)?{id}:null},
-    play:(b,gain,at)=>{const o={b,gain,at,over:false,stop(){o.over=true},done:()=>o.over};plays.push(o);return o}
+    play:(b,gain,at,a,wait=0)=>{const o={b,gain,at,wait,over:false,stop(){o.over=true},done:()=>o.over};plays.push(o);return o}
   })
   return {p,loads,plays}
 }
@@ -78,4 +79,48 @@ test('a clip plays from the speaker, quieter further off; not while muted, not o
   assert.equal(await p.say('Neli!',{x:1,y:0,z:0},'A'),true,'a speaker\'s new line cuts their old one');assert.equal(plays[0].over,true)
   const m=fake({have:ids,muted:true})
   assert.equal(await m.p.say('Üks!'),false);assert.equal(m.loads.length,0);assert.equal(m.p.stats.muted,1)
+})
+
+test('B2308: a told line is heard by its quotes, a quote within a quote stays in its place',()=>{
+  assert.deepEqual(quotes('„Ahah! Sina lähed koju."\nHeino on unine.'),['Ahah! Sina lähed koju.'])
+  assert.deepEqual(quotes('Andres: „Kuus rubla!"\nPearu: „Minu omad.“ „…"'),['Kuus rubla!','Minu omad.'])
+  assert.deepEqual(quotes('„Andres ütles „ahah". Kolm rubla."'),['Andres ütles „ahah". Kolm rubla.'])
+  assert.deepEqual(quotes('Tere!'),[]);assert.deepEqual(quotes('„Lahti jäänud'),[]);assert.deepEqual(spokenParts('Tere!'),['Tere!'])
+})
+
+test('B2308: the quotes follow one another, a missing one is left out, and nobody talks over themselves',async()=>{
+  const have=['Üks!','Kolm!','Neli!'].map(voiceId),{p,plays}=fake({have,ids:new Set([...have,voiceId('Kaks!')])})
+  const load=async t=>p.say(t,{x:1,y:0,z:0},'Vello')
+  assert.equal(await load('„Üks!" Ta naerab. „Kaks!" Ja veel: „Kolm!"'),true)
+  assert.deepEqual(plays.map(q=>q.b.id),['Üks!','Kolm!'].map(voiceId));assert.equal(plays[0].wait,0);assert.equal(plays[1].wait,between)
+  assert.equal(p.stats.missing,1)
+  // The same words again, from a toast at the ears: once is enough.
+  assert.equal(await p.say('Vello: „Üks!“'),true,'another text');assert.equal(await p.say('Üks!'),false,'which sounds already')
+  assert.equal(await load('Neli!'),true);assert.ok(plays[0].over&&plays[1].over,'the whole of the old talk is cut')
+  assert.equal(p.playing.filter(q=>q.who==='Vello').length,1)
+  // Two lines at once, before the first has come from the server: the later one counts.
+  const q=fake({have:['Üks!','Neli!'].map(voiceId)}),both=await Promise.all([q.p.say('Üks!',null,'A'),q.p.say('Neli!',null,'A')])
+  assert.deepEqual(both,[false,true]);assert.deepEqual(q.plays.map(o=>o.b.id),[voiceId('Neli!')])
+})
+
+test('B2308: everybody has one voice, and every line of theirs a clip in that voice',()=>{
+  const rows=new Map(JSON.parse(readFileSync('voice/lines.json','utf8')).map(r=>[r.id,r]))
+  for(const [place,[lines]] of Object.entries(folk)){
+    assert.ok(lines.length>3,place);const voices=new Map()
+    for(const {who,voice,text} of lines){
+      assert.ok(['m','w','m2','w2'].includes(voice),place+' '+who);assert.ok(text,place+' '+who)
+      if(who!=='valvur')assert.equal(voices.get(who)??voice,voice,who+' has two voices');voices.set(who,voice)
+      for(const t of spokenParts(text)){
+        const r=rows.get(voiceId(t));assert.ok(r,t);assert.equal(r.voice,voice,t)
+        assert.ok(existsSync('public/voice/'+r.id+'.ogg'),'no clip: '+t)
+      }
+    }
+  }
+  assert.equal(rows.size,JSON.parse(readFileSync('voice/lines.json','utf8')).length)
+})
+
+test('B2308: a line is heard from where a figure, a bubble over it or a plain place is',async()=>{
+  const {placeOf}=await import('../public/voice.js'),{T}=await import('../public/art.js'),o=new T.Group(),head=new T.Object3D()
+  o.position.set(3,1,4);head.position.y=2;o.add(head)
+  assert.deepEqual(placeOf(head),{x:3,y:3,z:4});assert.deepEqual(placeOf({x:1,z:2}),{x:1,y:undefined,z:2});assert.equal(placeOf(null),null);assert.equal(placeOf({}),null)
 })

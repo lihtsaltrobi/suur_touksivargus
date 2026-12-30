@@ -259,6 +259,8 @@ export const jabs={
     {lines:['Kakskümmend eurot, see on sinu värsi hind,','maksa kohe ära, muidu võtan kaasa sind!'],
       picks:['2 Võta kaasa! Siis sa pead iga päev kuulama mind!','r Kuuse otsas istub väga väike lind.','t Kakskümmend on palju, kas saab ka osade kaupa?','0 Siit on ilus vaade merele.']}]
 }
+// B2308: what the three say to who talks to them; these are always voiced.
+export const asides={k:['Kruus on elu.','Kas sa Raplas oled käinud?'],t:['Kas sul parkimiskell on?','Riim on makstud.'],h:['Lava on seal, publik on siin!']}
 export const silence='…'
 // All that may be voiced, each line once: {text, voice, long}; long: the seconds a rapper's bar gives it (rap-rules.js bar).
 // `clips` says whether the rappers' clips are played; until somebody has heard them fit the beat they are not.
@@ -269,6 +271,7 @@ export const voiced=(()=>{
   const walk=v=>typeof v==='string'?add(people.h.voice,v):Object.values(v).forEach(walk)
   walk(host)
   for(const [voice,text] of shouts)add(voice,text)
+  for(const [k,l] of Object.entries(asides))for(const text of l)add(people[k].voice,text)
   for(const b of battles)b.turns.forEach((lines,i)=>{const who=i%2?(b.first==='k'?'t':'k'):b.first;for(const l of lines)add(people[who].voice,l,+barSeconds.toFixed(2))})
   return out
 })()

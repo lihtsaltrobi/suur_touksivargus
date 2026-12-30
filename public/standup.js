@@ -19,7 +19,7 @@ import {earned} from './earn.js'
 import * as sound from './sound.js'
 import {upstairs} from './office-rules.js'
 import {done} from './standup-own.js'
-import {people,mute} from './standup-lines.js'
+import {people,mute,asides as lines} from './standup-lines.js'
 import {moment,plan,crew,stand,lineAt,told,skyOf,idle,talkingFor,dogAt,choices,questions,centre,reach,guestSpots,setting,over,oneLeg,length} from './standup-rules.js'
 import {G,onSetup,onFrame,onPrompt,testApi,ask,p,w,net,ui,outside,floor,down,afar,seldom} from './game.js'
 
@@ -30,7 +30,6 @@ const looks={
   T:wears(1,0,3,2,4,[5,6,3,2,1,2],{jewel:3}),P:wears(0,1,0,3,0,[4,4,1,7,1,10],{tall:7}),L:wears(0,0,5,0,4,[0,8,0,1,0,4],{mass:10}),
   V:wears(0,2,0,6,0,[7,3,1,5,1,2]),K:wears(1,1,2,5,0,[1,11,0,1,0,6],{jewel:1}),A:wears(0,0,4,1,1,[0,2,2,8,4,10],{tall:8,mass:12}),
   J:wears(0,0,0,4,3,[1,3,0,1,0,11],{tall:3,mass:4}),H:wears(1,0,4,3,0,[7,9,0,1,0,4])}
-const lines={T:['Ära sega, ma täidan tabelit.'],P:['Kohe. Peaaegu.'],L:['Kas sa Vollit nägid?'],V:['…'],K:['Mis nupp see sul on?'],A:['Server töötab.'],J:['Ma olen siin alles uus.'],H:['Ma ei jää hiljaks. Teie tulete vara.']}
 const wet=['T','K','A','H'],tints={T:0xb3262e,K:0xe2b227,A:0x1d1f26,H:0x23355e}
 let shift=0,guests=[],guestDay=-1,made=null,script=null,scriptKey='',said='',held=null,moving=null,asked=-Infinity,nodding=-Infinity
 const stats={ms:0,frames:0}

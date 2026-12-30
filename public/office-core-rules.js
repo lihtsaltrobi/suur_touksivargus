@@ -103,6 +103,8 @@ export const label=b=>b.to!==undefined?(b.id==='K'?'Katusele':b.id==='3'?'3. kor
 export const board=[['K','Katus · paraplaan'],['3','Industry62'],['2','Remont'],['1','Arhiiv'],['0','Lokilind · Korter 62']]
 export const notices=['Kes jättis ratta lifti? Ratas ootab. Lift ka.','Palun ärge toitke lifti.','Kadunud: üks hall sokk. Leidjale teine sokk.']
 export const small=['Lift ütleb: „Ding.“ Sa noogutad.','Vaatad põrandat. Kõik vaatavad liftis põrandat.','Ilm on täna… ilm.','Muusika on täpselt nii pikk kui sõit.','Loed silti: „Kuni 6 inimest või üks klaver.“']
-export const neighbour={name:'Proua Leida',at:{u:-4.7,v:10.9,a:-Math.PI/2},lines:['Mina lähen trepist. Lift teab liiga palju.','Kas teie jätsite ratta lifti?','Kolmandal korrusel klõbistatakse ka öösel. Ilus rütm.','Posti pole. Ainult arved, aga need ei loe.']}
+export const neighbour={name:'Proua Leida',voice:'w2',at:{u:-4.7,v:10.9,a:-Math.PI/2},lines:['Mina lähen trepist. Lift teab liiga palju.','Kas teie jätsite ratta lifti?','Kolmandal korrusel klõbistatakse ka öösel. Ilus rütm.','Posti pole. Ainult arved, aga need ei loe.']}
 // She stands by the letter boxes for the first third of every two hours of the city's clock.
 export const isHome=minutes=>((minutes%120)+120)%120<45
+// B2308: for tools/voice-lines.mjs. The notices on the wall and what the lift "says" are read, not heard.
+export const voiced=neighbour.lines.map(text=>({who:neighbour.name,voice:neighbour.voice,text}))

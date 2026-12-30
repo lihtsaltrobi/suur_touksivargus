@@ -79,7 +79,7 @@ function quit(){if(!R.next(state,'quit'))return;if(mounted())off();sendHome(id()
 function talk(){
   load()
   if(state.step==='ride'&&mounted())return finish()
-  if(state.step!=='idle')return show('Vello','„Heino koppel on üle põllu, teisel pool teed. Kuldar on see kuldne."',[['Lähen',()=>{}],['Jätan pooleli',quit]])
+  if(state.step!=='idle')return show('Vello',R.words.way,[['Lähen',()=>{}],['Jätan pooleli',quit]])
   const answers=[['Teen ära · +€'+R.pay,begin],['Miks?',()=>show('Vello',R.words.why,[['Hea küll, teen ära',begin],['Ei',()=>{}]])],['Hobuseid ma ei varasta',()=>{}]]
   show('Vello',(state.runs?R.words.again:R.words.offer)+(day()?'\n\n'+R.words.day:''),answers)
 }
@@ -91,9 +91,9 @@ function finish(){
     hold(set.tractor,{x:R.client.x-7,z:R.client.z+3.5});set.tractor.rotation.y=-.9;set.v=0;set.heino.visible=true
     outside.add(set.heino);hold(set.heino,{x:R.client.x-.4,z:R.client.z-1.7});faceToward(set.heino,p.x,p.z)
   }
-  const [a,b,c]=R.words.end
+  const [a,b,c]=R.words.end,from={voice:set?.vello}
   const paid=()=>{earn(stats,sum,'hobuvaras');sound.ping();neigh(0,true);toast('Hobusevargus lahendatud · €'+sum+' · Kuldar on nüüd sinu sõita');if(set)back()}
-  show('Vello',a,[['Kuidas nii?',()=>show('Vello',b,[['…',()=>show('Vello ja Heino',c+(sum<R.pay?'\n\n„Politsei helistas. Kümme eurot läks närvirohule."':''),[['Head mängu · €'+sum,paid]])]])]])
+  show('Vello',a,[['Kuidas nii?',()=>show('Vello',b,[['…',()=>show('Vello ja Heino',c+(sum<R.pay?'\n\n'+R.words.feared:''),[['Head mängu · €'+sum,paid]],from)]],from)]],from)
 }
 // ---- The gate and the dog.
 let opening=null
@@ -132,7 +132,7 @@ function dogs(dt,now){
   const woke=R.noise(run,dt,d,v,day())
   while(run.barks<R.barkAt.length&&run.noise>=R.barkAt[run.barks]){run.barks++;sound.bark(false,d,o.position);bubble(o,['Uh?','Auh?','AUH!'][run.barks-1],1.2)}
   if(run.barks&&run.noise<R.barkAt[run.barks-1]-.2)run.barks--
-  if(woke&&!run.awake){run.awake=now;bubble(set.tractor,'Heino: „Kes seal on?"',3.4);toast('Heino ärkas · nüüd kiiresti')}
+  if(woke&&!run.awake){run.awake=now;bubble(set.tractor,R.words.woke,3.4);toast('Heino ärkas · nüüd kiiresti')}
 }
 onMount.add(q=>{if(q===id()&&state.step==='go'){R.next(state,'mount');save();run.left=G.elapsed;run.stopped='';w.destination={x:R.client.x,z:R.client.z};if(set)back();set.shout=0;toast('Kuldar on su all · vii ta Vellole')}})
 function chase(dt,now){
@@ -154,7 +154,7 @@ function chase(dt,now){
   if(!run.stopped&&mounted()){
     const to=distance(R.officer)
     if(to<R.halt&&!ui.modal){run.stopped='…';halted()}
-    else if(R.passed(p.x,p.z)){run.stopped='läbi';sound.whistle(to);bubble(set.cop,'Hobune! Peatuge!',2.35,'#1851a9');toast('Politsei kirjutas üles: kuldne, neli jalga, numbrimärk puudub')}
+    else if(R.passed(p.x,p.z)){run.stopped='läbi';sound.whistle(to);bubble(set.cop,R.words.halt,2.35,'#1851a9');toast('Politsei kirjutas üles: kuldne, neli jalga, numbrimärk puudub')}
   }
 }
 function caught(){
@@ -173,7 +173,7 @@ function halted(){
     if(a.breath&&riding())riding().s.stamina=Math.min(riding().s.stamina,a.breath)
     snort(0,true)
     // The tractor stays with the patrol, or comes on from some way behind.
-    if(!a.tractor){run.towed=true;hold(set.tractor,{x:R.patrol.x+9,z:R.patrol.z-7});set.v=0;bubble(set.tractor,'„See on naabri traktor!"',3.4)}
+    if(!a.tractor){run.towed=true;hold(set.tractor,{x:R.patrol.x+9,z:R.patrol.z-7});set.v=0;bubble(set.tractor,R.words.mine,3.4)}
     else if(distance(set.tractor.position)<45){const l=distance(R.paddock)||1;hold(set.tractor,{x:p.x+(R.paddock.x-p.x)/l*45,z:p.z+(R.paddock.z-p.z)/l*45})}
     show('Politsei',a.reply,[['Head valvet',()=>{}]],{who:()=>set?.cop})
   }

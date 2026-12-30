@@ -25,6 +25,18 @@ export function voiceIds(text){
   if(m)out.push(voiceId(m[1]))
   return out
 }
+// B2308: the words within „…“, one after another, a quote inside a quote left in its place: a told line („Aitäh!“ Vello naeratab. „Head teed!“)
+// is heard without what the game tells between them.
+export function quotes(text){
+  const t=String(text),out=[];let deep=0,from=0
+  for(let i=0;i<t.length;i++){
+    if(t[i]==='„'){if(!deep++)from=i+1}
+    else if(deep&&(t[i]==='"'||t[i]==='“'||t[i]==='”')&&!--deep)out.push(voiceText(t.slice(from,i)))
+  }
+  return out.filter(q=>/\p{L}/u.test(q))
+}
+// What of a shown text is said aloud: all of it, or the quotes in it.
+export const spokenParts=text=>{const q=quotes(text);return q.length?q:[voiceText(text)]}
 // Any module that shows words in someone's mouth calls speak(text, where); voice.js plays the clip if there is one.
 // where: an Object3D (its world position), {x,y,z}, or nothing for a voice at the ears. No sink (node, tests): nothing.
 let sink=null
@@ -32,40 +44,55 @@ export const voiceSink=f=>{sink=f}
 // B1293: and faces.js moves the mouth of whoever says it, voiced or not.
 let mouth=null
 export const lineSink=f=>{mouth=f}
+let failed=false
 export function speak(text,where){
   if(typeof text!=='string')return
-  if(sink)try{sink(text,where)}catch{}
+  if(sink)try{sink(text,where)}catch(e){if(!failed){failed=true;console.error('voice:',e)}} // told once: a silent failure here went unseen (B2308)
   if(mouth&&where)try{mouth(text,where)}catch{}
 }
 // The player, without the browser: ids is the Set of voiced lines (null: try any), load(id) → Promise of a decoded
-// buffer or null, audio() → {ctx,master} or null while muted, play(buffer,gain,at,a) → {stop(),done()}.
+// buffer or null, audio() → {ctx,master} or null while muted, play(buffer,gain,at,a,wait) → {stop(),done()}; wait: seconds until it begins.
 // A missing or broken clip is remembered and never asked for again; at most `most` play at once, a speaker's new
 // line cuts its old one, a line too far away to hear is not even loaded.
+// B2308: a text without a clip of its own is heard by its quotes, one after another. A line that sounds already is not begun
+// again (a bubble and a toast show the same words), and whoever has no place is one speaker: the voice at the ears.
+export const between=.3 // seconds between two quotes
 // B1982: a decoded line is a third of a megabyte or more and a drive hears a dozen a minute, all kept for good. The last
 // `clipsKept` heard stay for a line said again soon; an older one comes from the browser's own cache of files.
 export const clipsKept=12
 export function voicePlayer({ids=null,load,audio,play,ears=()=>({x:0,y:0,z:0}),most=voiceMost}){
-  const clips=new Map(),missing=new Set(),playing=[]
+  const clips=new Map(),missing=new Set(),playing=[],turns=new Map()
   const stats={asked:0,played:0,missing:0,busy:0,muted:0}
+  async function fetched(id){
+    const clip=clips.get(id)||Promise.resolve().then(()=>load(id)).catch(()=>null)
+    clips.delete(id);clips.set(id,clip);if(clips.size>clipsKept)clips.delete(clips.keys().next().value)
+    const buffer=await clip
+    if(!buffer){clips.delete(id);if(!missing.has(id)){missing.add(id);stats.missing++}}
+    return buffer
+  }
+  const hush=who=>{for(let i=playing.length;i--;)if(playing[i].who===who){playing[i].stop();playing.splice(i,1)}}
   async function say(text,at,who=at){
     stats.asked++
-    const id=voiceIds(text).find(i=>(!ids||ids.has(i))&&!missing.has(i))
-    if(!id)return false
+    const there=i=>(!ids||ids.has(i))&&!missing.has(i),whole=voiceIds(text).find(there)
+    const list=whole?[whole]:quotes(text).map(voiceId).filter(there)
+    if(!list.length)return false
+    who??='ears'
     if(!audio()){stats.muted++;return false}
     const e=ears(),d=at?Math.hypot(at.x-e.x,(at.y??e.y)-e.y,at.z-e.z):0,gain=voiceGain(d)
     if(!(gain>0))return false
-    for(let i=playing.length;i--;)if(playing[i].done()||(who&&playing[i].who===who)){playing[i].stop();playing.splice(i,1)}
+    for(let i=playing.length;i--;)if(playing[i].done())playing.splice(i,1)
+    const key=list.join();if(playing.some(q=>q.key===key)||[...turns.values()].some(t=>t.key===key))return false
+    hush(who)
     if(playing.length>=most){stats.busy++;return false}
-    let clip=clips.get(id)
-    if(!clip){
-      clip=Promise.resolve().then(()=>load(id)).catch(()=>null)
-    }
-    clips.delete(id);clips.set(id,clip);if(clips.size>clipsKept)clips.delete(clips.keys().next().value)
-    const buffer=await clip
-    if(!buffer){clips.delete(id);if(!missing.has(id)){missing.add(id);stats.missing++}return false}
+    const turn={key};turns.set(who,turn)
+    const buffers=(await Promise.all(list.map(fetched))).filter(Boolean)
+    if(turns.get(who)!==turn)return false // they said something else meanwhile
+    turns.delete(who)
     const a=audio()
-    if(!a||playing.length>=most)return false
-    const p=play(buffer,gain,at,a);p.who=who;playing.push(p);stats.played++
+    if(!buffers.length||!a||playing.length>=most)return false
+    let wait=0
+    const run=buffers.map(b=>{const p=play(b,gain,at,a,wait);wait+=(b.duration||0)+between;return p})
+    playing.push({who,key,stop(){for(const p of run)p.stop()},done:()=>run.every(p=>p.done())});stats.played++
     return true
   }
   return {say,stats,missing,playing}

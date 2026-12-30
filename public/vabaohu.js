@@ -45,13 +45,13 @@ function sell(more=0,then){
   save();sound.clang();net.update?.();then?.();return true
 }
 function window_(){
-  if(valid())return show('Kassa','„Sul on pilet juba olemas. Sind on siin täna nähtud. Kaks korda isegi."',[['Vaata plaani',plan],['Aitäh',()=>{}]],{who:{...V.till}})
-  show('Kassa · Vabaõhumuuseum','„Tere! Üks pilet, üks päev, sada aastat tagasi. Plaan on hinna sees. Sul on €'+stats.money+'."',[['Osta pilet · €'+R.price,()=>{if(sell())plan()},stats.money<R.price],['Vaatan enne aeda',()=>toast('Kassa vaatab ka. Endel samuti.')]],{who:{...V.till}})
+  if(valid())return show('Kassa',Talk.said.till.have,[['Vaata plaani',plan],['Aitäh',()=>{}]],{who:{...V.till}})
+  show('Kassa · Vabaõhumuuseum',Talk.said.till.sell+' Sul on €'+stats.money+'.',[['Osta pilet · €'+R.price,()=>{if(sell())plan()},stats.money<R.price],['Vaatan enne aeda',()=>toast('Kassa vaatab ka. Endel samuti.')]],{who:{...V.till}})
 }
 function caught(o){
   sound.whistle(4);said=Talk.said.fence
   const out=()=>{const e=V.till;w.warp(e.x+1.5,e.z+3,0);p.y=floor(p.x,p.z);net.update?.();toast(Talk.said.out)},cost=R.price+R.fine
-  show('Valvur Endel',stats.money<cost?Talk.said.broke:'„Pilet on neli eurot. Aia pealt sisse on seitse. Aed tahab ka süüa."',[['Maksan · €'+cost,()=>{if(sell(R.fine)&&o)say(o,Talk.said.paid)},stats.money<cost],['Lähen välja',out]],{who:o?.g,sudden:true})
+  show('Valvur Endel',stats.money<cost?Talk.said.broke:Talk.said.jumped,[['Maksan · €'+cost,()=>{if(sell(R.fine)&&o)say(o,Talk.said.paid)},stats.money<cost],['Lähen välja',out]],{who:o?.g,sudden:true})
 }
 function watchman(dt){
   const o=here.get('endel'),d=set.guard?Math.hypot(set.guard.x-p.x,set.guard.z-p.z):99

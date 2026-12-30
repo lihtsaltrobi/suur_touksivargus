@@ -7,6 +7,7 @@ import {T,box,orb} from './art.js'
 import {puff} from './puffs.js'
 import * as sound from './sound.js'
 import {toast,mapMarks} from './hud.js'
+import {speak} from './voice-rules.js'
 import {releaseMouse} from './input.js'
 import {earned} from './earn.js'
 import {track} from './job-registry.js'
@@ -69,6 +70,7 @@ function receive(m){
 function over(o){
   const s=L.byId[o.site],q=near.get(o.site);last=o.how
   const words=o.how==='done'?s.thanks:o.how==='melted'?s.melted:o.how==='part'?'Pool tööd, pool tasu. Ausalt mõõdetud.':''
+  if(words&&q?.who)speak(words,q.who.g) // B2308: from where they stand; the toast shows the same words
   toast((words?s.who+': „'+words+'“':'Labidas jäi maha')+(o.pay?' · +€'+o.pay:''))
   if(o.pay){earned(o.pay,'lumi');sound.ping();deed('good')}
   if(o.happy&&q?.by)say(q.by,L.tips.happy,7)
