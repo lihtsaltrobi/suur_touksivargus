@@ -12,7 +12,7 @@ const dir=new URL('../public/',import.meta.url),read=f=>readFileSync(new URL(f,d
 const kept={ // id: [module, tab, key in the browser]
   graphics:['quality.js','graafika','graphics'],renderer:['settings-renderer.js','graafika','renderer'],aa:['taa.js','graafika','aa'],tone:['tone.js','graafika','toneMap'],
   ao:['ao.js','graafika','ao'],bloom:['bloom.js','graafika','bloom'],dof:['talk-focus.js','graafika','talkFocus'],speedblur:['speed-blur.js','graafika','speedBlur'],hitfx:['hitfx.js','graafika','hitfx'],
-  sound:['sound.js','heli','sound'],soundVolume:['sound.js','heli','soundVolume'],musicVolume:['music.js','heli','musicVolume'],music:['music.js','heli','music'],roofSong:['rooftops.js','heli','own'],microphone:['voice-settings.js','heli','microphone'],
+  sound:['sound.js','heli','sound'],soundVolume:['sound.js','heli','soundVolume'],musicVolume:['music.js','heli','musicVolume'],music:['music.js','heli','music'],roofSong:['rooftops.js','heli','own'],carSongs:['tyre-song.js','heli','carSongs'],microphone:['voice-settings.js','heli','microphone'],
   lookSpeed:['camera-settings.js','kaamera','lookSpeed'],invertY:['camera-settings.js','kaamera','invertY'],shake:['camera-settings.js','kaamera','shake'],levelHorizon:['camera-settings.js','kaamera','levelHorizon'],
   hudSize:['screen.js','graafika','hudSize'],
   aids:['driving-aids.js','juhtimine','aids'],lockon:['lockon.js','juhtimine','lockon'],keyScheme:['key-scheme.js','juhtimine','keyScheme'],

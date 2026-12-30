@@ -5,6 +5,7 @@ import {popPoint,caught,recharge} from '../../public/pop-rules.js'
 import {validState} from '../state.mjs'
 import {advance,role,withBot,prize,botPrize} from '../../public/plugins/diamond/rules.js'
 import {craftChange,craftLeft} from './autod.mjs' // B2069
+import {stamp} from './tyres.mjs' // B2291
 import {crewDeed} from './crew.mjs'
 import {items} from '../../public/pickup-rules.js'
 
@@ -87,6 +88,7 @@ export const world={
       const state=w.room(p.room)
       c.credits-=2
       if(!Number.isSafeInteger(m.seq))return true
+      if(p.room==='city')stamp(w,state.values,m.change,now) // B2291: a ride's tyres and its song are the server's
       // B1630: the city's rides by the server's rules (server/rides.mjs): the owner it sets, and in RIDES_SERVER=on a
       // write to someone else's car refused whole, the room's state back to the writer so its page puts the car back.
       const rides=p.room==='city'&&w.rides&&state.rev===m.rev?w.rides.guard(()=>w.rides.judge(p,state.values,m.change,now)):null

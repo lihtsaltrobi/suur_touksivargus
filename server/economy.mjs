@@ -21,7 +21,7 @@ export const reasons={
   ...all('in',Object.keys(work).join(' ')),
   ...all('in','start carried interest game server car-sell home-sale furniture-sell crew-sell business-close test explorer'), // game: an earning without a word of its own
   ...all('out','tax'), // B2135: Laksu- ja Molliamet (server/tax.mjs), the fine of a lie found out with it
-  ...all('out','spent bank-fee loan-cost respawn knockout arrest fine speeding shop market gear card ticket zoo-ticket ferry food-order power crew-new crew-home car-buy car-fee garage home-buy home-fee furniture-buy flat '+
+  ...all('out','spent bank-fee loan-cost respawn knockout arrest fine speeding shop market gear card ticket zoo-ticket ferry food-order power crew-new crew-home car-buy car-fee tyres garage home-buy home-fee furniture-buy flat '+
     'business-buy climate plot gift-send farm-buy sausage coin-make coin-ad poker-lost bag-lost casino-lost'),
   ...all('move','rob farm-stall crew-put crew-take crew-back crew-end'),
   ...all('move','envelope',{store:'post'}),

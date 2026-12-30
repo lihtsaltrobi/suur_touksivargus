@@ -34,6 +34,7 @@ export const validBus=id=>typeof id==='string'&&parseId(id)?id:undefined
 import {validStand} from '../public/buswalk-rules.js'
 import {isSpecial} from '../public/special-tram.js' // B2014
 import {bodyOf} from '../public/transit-kinds-rules.js'
+import {known} from '../public/tyre-rules.js' // B2291
 // B1362: where a rider stands in that vehicle, clamped to its kind's cabin; lines: {mode, ref, index} of each line.
 // B1821: which body it is follows from the line and the departure.
 export const standOf=(bus,s,lines)=>{
@@ -106,6 +107,7 @@ export function validState(room,v){
     key.startsWith('tow:')?validTow(key,o): // B1563: Lapitalu's trailer and cultivator where they were left // B933, B1395, B1572: the parked helicopters and planes and their pilots
     key.startsWith('ride:')&&typeof o.id==='string'&&key==='ride:'+o.id&&typeof o.type==='string'&&Object.hasOwn(vehicles,o.type)&&
       (o.sank===undefined||Number.isFinite(o.sank))&&(o.turbo===undefined||typeof o.turbo==='boolean')&&(o.taxi===undefined||o.taxi===true)&&(o.police===undefined||o.police===true)&&(o.mupo===undefined||o.mupo===true)&&(o.crush===undefined||validCrush(o.crush))&&(o.slid===undefined||validSlid(o.slid,o))&&(o.fell===undefined||validFell(o.fell,o))&&(o.glass===undefined||validGlass(o.glass))&&(o.lamps===undefined||validLamps(o.lamps))&&(o.wear===undefined||Number.isFinite(o.wear)&&o.wear>=0&&o.wear<=3)&&(o.tyres===undefined||validTyres(o.tyres))&&(o.color===undefined||validColor(o.color))&&
+      (o.rubber===undefined||known(o.rubber))&&(o.fitted===undefined||Number.isFinite(o.fitted))&&(o.song===undefined||Number.isFinite(o.song))&& // B2291
       (o.charge===undefined||Number.isFinite(o.charge)&&o.charge>=0&&o.charge<=1)&&(o.parked===undefined||Number.isFinite(o.parked))&&(o.deck===undefined||validDeck(o.deck))&&Number.isFinite(o.a))) // B1512: on a ferry's deck // B1028: scooter battery
   if(room==='arena')return (v.scores===undefined||Array.isArray(v.scores)&&v.scores.length===2&&v.scores.every(Number.isSafeInteger))&&
     (v.teams===undefined||v.teams&&Object.values(v.teams).every(t=>t===0||t===1))&&Number.isFinite(v.end)&&

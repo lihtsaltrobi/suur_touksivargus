@@ -1,6 +1,6 @@
 // B1997: how the vehicles of public/motion.js handle, in numbers: cornering grip, stops, a street corner, the slide and laps of
 // the Ringrada tracks by one and the same careful driver. No browser. Before/after of a change to the tyres:
-//   node dev/handling-bench.mjs [--repo /path/to/another/worktree] [--only grip,brake,corner,slide,laps,cost] [--types Car,Sport]
+//   node dev/handling-bench.mjs [--repo /path/to/another/worktree] [--only grip,brake,corner,slide,laps,cost,tyres] [--types Car,Sport]
 //     [--ground compacted|gravel|dirt|grass [--track 0..1] [--wash 0..1] [--wet 0..1] [--snow]]   B2265: on an unpaved road
 import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
@@ -82,6 +82,15 @@ if(process.argv[1]?.endsWith('handling-bench.mjs')){
     // Full lock at 60 km/h with full gas: after how long the tyres are heard and at their most; then let go: how long until it holds.
     console.log('60 km/h, full lock and gas: s until skid .1 / .4, the most slide (deg); let go: s until it holds')
     for(const t of types){const p=fresh(t,60/3.6);let a=0,b=0,most=0,i=0;for(;i<120;i++){step(p,1,1,false);if(!a&&p.skid>.1)a=i*dt;if(!b&&p.skid>.4)b=i*dt;most=Math.max(most,Math.abs(p.drift))}let c=0;for(;c<240&&(p.skid>.05||Math.abs(p.drift)>.03);c++)step(p,.2,0,false);console.log(' ',pad(t,10),f(a),f(b),f(most*180/Math.PI,0)+'°',f(c*dt))}
+  }
+  // B2291: the tyres one can choose (public/tyre-rules.js): the best g in a bend at 50 km/h and the metres to a stop from there.
+  if(only.includes('tyres')){
+    const {order,about,treadHold}=await load('public/tyre-rules.js'),{hold:wetHold,ground:lying}=await load('public/grip-rules.js'),{holdOn}=await load('public/gravel-rules.js')
+    const places=[['dry',1,{}],['soaked',wetHold(1),{wet:1}],['slush',wetHold(.3)*lying.slush,{lies:'slush',wet:.3}],['snow',lying.snow,{lies:'snow'}],['ice',lying.ice,{lies:'ice'}],
+      ['gravel',holdOn('gravel',{track:.5}),{unpaved:true}],['gravel in winter',holdOn('gravel',{track:.5,snow:true}),{unpaved:true,winter:true}]]
+    const stop=(t,h)=>{const p=fresh(t,50/3.6);let i=0;for(;i<3600&&p.speed>.3;i++)step(p,0,0,true,h);return Math.hypot(p.x,p.z)}
+    console.log('tyres at 50 km/h: the best g in a bend / metres to a stop:',places.map(q=>q[0]).join(', '))
+    for(const t of types)for(const k of order)console.log(' ',pad(t,8),pad(about(k).name,12),places.map(([,h,o])=>{const q=treadHold(k,h,o);return f(best(t,50,q).g)+' / '+f(stop(t,q),1)}).join('   '))
   }
   if(only.includes('laps')){
     console.log('best lap of one driver, s (lateral g dared):',tracks.map(t=>t.id+' '+t.width+' m').join(', '))

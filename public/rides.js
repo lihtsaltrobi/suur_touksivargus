@@ -56,6 +56,7 @@ import {hulls,firm} from './thing-rules.js'
 import {masses} from './mass-rules.js'
 import {wetness,hold,underfoot} from './grip-rules.js'
 import {paving,stony,surfaceAt,looseAt} from './surface.js'
+import {treadHold} from './tyre-rules.js' // B2291
 import {grip,rumble,loose,surfaces} from './road-surface.js'
 import {holdOn,looseOn,paceOn,waver,roughOn,holesUnder,follows,chip} from './gravel-rules.js'
 import {now as today} from './season.js'
@@ -474,6 +475,12 @@ export function footingAt(p,road,made=road?paving(p.x,p.z):null){
   footing.hold=holdOn(made,under);footing.loose=looseOn(made,under.track,under.snow);footing.pace=paceOn(p.ride,under.track);footing.on=under
   return footing
 }
+// B2291: the same with other tyres under a car of one's own.
+const tread={unpaved:false,winter:false,lies:'',wet:0}
+function onRubber(foot,road){
+  tread.unpaved=!!foot.on;tread.winter=today.season==='winter';tread.lies=foot.on?'':surfaceAt(p.x,p.y,p.z);tread.wet=road?wet:0
+  return treadHold(G.rubber,foot.hold,tread)
+}
 let bumped=null // whom the vehicle bumped last, and when (motion.js pressed)
 const near=(o,p,d)=>distance(o,p)<d
 // What a vehicle at p meets: the vehicles on the move and the people round it. p is the player at the wheel, or a car
@@ -579,7 +586,7 @@ export function ride(dt,forward,steer,brake){
   if(on&&!air)steer=Math.max(-1,Math.min(1,steer+waver(p.ride,p.x,p.z,p.speed,on.track)))
   const impact=drive(p,forward,dt,solids(),meets(traffic,air),{ // B936: props count as walls
     // Scooters and motorbikes ride pavements too, so only cars and vans slow down off the road.
-    air,steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:foot?foot.hold:1,loose:foot?foot.loose:0,pace:foot?foot.pace:1,walkers:G.elapsed>=nextReport?walkers:[],
+    air,steer,brake,grade,surface:road||!car?1:vehicles[p.ride].offRoad||offRoad,hold:foot?G.rubber?onRubber(foot,road):foot.hold:1,loose:foot?foot.loose:0,pace:foot?foot.pace:1,walkers:G.elapsed>=nextReport?walkers:[],
     knock:(thing,speed,angle)=>knock(thing,speed,angle,dt), // B1384
     bump, // B1546
     shove, // B1147

@@ -162,7 +162,7 @@ onFrame(208.4,()=>{
 })
 
 // ---- The pin, the line, the prompt and the phone.
-mapMarks.push({x:middle.x,z:middle.z,color:0x2c5d9e,icon:'J',label:'Jasperi töökoda · Laki tn'})
+mapMarks.push({x:middle.x,z:middle.z,color:0x2c5d9e,icon:'J',label:'Jasperi töökoda · rehvivahetus · Laki tn'})
 const far=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km'
 const riding=()=>p.ride?{id:G.rideId,type:p.ride,police:p.patrol||undefined,mupo:p.mupo||undefined}:null
 onFrame(304.7,()=>{

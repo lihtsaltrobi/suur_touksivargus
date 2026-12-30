@@ -133,3 +133,16 @@ Impulses with restitution and Coulomb friction: Chris Hecker, "Rigid Body Dynami
 `node dev/flight-check.mjs --url URL [--before URL] [--film]` drives over the crest of Toompea tänav and off ramps it lays on a street, on a clock that goes on a picture at a time. `node dev/shove-check.mjs --url URL [--before URL] [--film]` opens two players on one server, lets one drive into the other's car and into a parked one, and prints what each page saw and how far apart the two are.
 
 `tests/cornering.test.mjs` and `tests/cycle-skid.test.mjs` hold the cornering and the skids of B1997, `tests/firm-steer.test.mjs` the answer to the wheel (B2133). `node dev/handling-bench.mjs [--repo another/copy] [--only grip,brake,corner,slide,laps,cost] [--types Car,Sport]` measures every vehicle without a page, also those of another copy of the game to compare with. `node dev/skid-check.mjs --url URL [--before URL] [--film]` skids and bends on the airport's runway in the running game.
+
+## Tyres one can choose (B2291)
+
+`public/tyre-rules.js` `treadHold()` changes the grip that the ground leaves (rain, slush, snow, ice, an unpaved road), only for a car of one's own whose tyres were changed; nothing else in the driving knows of them. The ordinary car at 50 km/h, best g in a bend / metres to a stop (`node dev/handling-bench.mjs --only tyres`):
+
+| Tyres | dry | soaked | slush | snow | ice | gravel | gravel in winter |
+|---|---|---|---|---|---|---|---|
+| as sold | 1.09 / 10.5 | 0.75 / 14.3 | 0.79 / 13.8 | 0.48 / 21.2 | 0.21 / 39.3 | 0.53 / 19.4 | 0.31 / 29.3 |
+| summer | 1.09 / 10.5 | 0.85 / 12.9 | 0.73 / 14.8 | 0.38 / 25.4 | 0.17 / 45.4 | 0.53 / 19.4 | 0.28 / 32.3 |
+| winter | 1.03 / 10.6 | 0.75 / 14.3 | 0.85 / 12.9 | 0.63 / 16.7 | 0.34 / 27.7 | 0.55 / 18.7 | 0.51 / 20.2 |
+| gravel | 1.01 / 10.7 | 0.72 / 14.9 | 0.74 / 14.7 | 0.50 / 20.5 | 0.19 / 41.3 | 0.67 / 15.9 | 0.41 / 24.2 |
+
+The race tracks are rooms of their own and know no tyres, so records stay comparable.

@@ -50,6 +50,7 @@ export function layout(s){
   if(city&&s.court)for(const k of s.court)if(!keys.includes(k))keys.push(k)
   for(const k of keys)chips.push({id:'room'+k,label:k,key:keyCode(k)})
   if(s.voice&&s.mode!=='drone')chips.push({id:'talk',label:'Räägi',key:'Backquote',title:'Hoia all ja räägi'}) // B1518
+  if(city&&s.song)chips.push({id:'song',label:s.song==='on'?'Lugu ära':'Lugu',key:'KeyY',title:'Lugu autos sisse või välja'}) // B2291
   if(city&&s.skip)chips.push({id:'skip',label:'Kiirkeri',key:'KeyK'})
   // A boat eats the other keys; 8 (and B) still raise the binoculars there.
   if(city&&(s.mode==='boat'||s.mode==='foot'&&s.birds))chips.unshift({id:'bino',label:'Kiikar',key:'Digit8'}) // B2100: on foot when there are birds

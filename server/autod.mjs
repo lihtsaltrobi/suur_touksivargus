@@ -6,6 +6,7 @@
 // would put a ride of an unknown kind on the street, and with it no change of the city's state would be valid any more.
 import {DatabaseSync} from 'node:sqlite'
 import {migrate,hasColumn} from './migrate.mjs'
+import {setsOf,cost} from '../public/tyre-rules.js' // B2291
 import {goods,byType,kindOf,most,mostCrafts,ownId,validColor,delivery,recovery,sellFor,garageOf,upgradeCost,freeBay} from '../public/autod-rules.js'
 
 export function autodStore(path=':memory:',money){
@@ -26,9 +27,11 @@ export function autodStore(path=':memory:',money){
     db=>{if(!hasColumn(db,'autod_craft','ship'))db.exec('ALTER TABLE autod_craft ADD COLUMN ship TEXT')},
     // B2074: the garage of a luxury home: place, the home's id, and slot, the bay there. bay stays the garage at the square: a release
     // from before this one shows a car in a home as one that waits to be brought, and brings it.
-    db=>{if(!hasColumn(db,'autod','place'))db.exec('ALTER TABLE autod ADD COLUMN place TEXT');if(!hasColumn(db,'autod','slot'))db.exec('ALTER TABLE autod ADD COLUMN slot INTEGER')}])
+    db=>{if(!hasColumn(db,'autod','place'))db.exec('ALTER TABLE autod ADD COLUMN place TEXT');if(!hasColumn(db,'autod','slot'))db.exec('ALTER TABLE autod ADD COLUMN slot INTEGER')},
+    // B2291: the tyres on it (null: those it came with), the sets it has had, and the song: null none yet, 1 on, 0 off.
+    db=>{for(const [n,t] of [['tyre','TEXT'],['sets','TEXT'],['song','INTEGER']])if(!hasColumn(db,'autod',n))db.exec('ALTER TABLE autod ADD COLUMN '+n+' '+t)}])
   const mine=db.prepare('SELECT id,type,color,price,made,bay,place,slot FROM autod WHERE who=? ORDER BY made')
-  const one=db.prepare('SELECT id,who,type,color,price,bay,place,slot FROM autod WHERE id=?')
+  const one=db.prepare('SELECT id,who,type,color,price,bay,place,slot,tyre,sets,song FROM autod WHERE id=?')
   const count=db.prepare('SELECT COUNT(*) n FROM autod WHERE who=?')
   const drop=db.prepare('DELETE FROM autod WHERE id=?')
   const crafts=db.prepare('SELECT id,type,color,price,made,x,y,z,a,ship FROM autod_craft WHERE who=? ORDER BY made'),craft=db.prepare('SELECT * FROM autod_craft WHERE id=?')
@@ -37,6 +40,7 @@ export function autodStore(path=':memory:',money){
   const adds=['autod','autod_craft'].map(t=>db.prepare('INSERT INTO '+t+'(id,who,type,color,price,made,buy) VALUES (?,?,?,?,?,?,?)'))
   const bought=['autod','autod_craft'].map(t=>db.prepare('SELECT id FROM '+t+' WHERE who=? AND buy=?'))
   const setBay=db.prepare('UPDATE autod SET bay=?,place=?,slot=? WHERE id=?')
+  const setTyre=db.prepare('UPDATE autod SET tyre=?,sets=?,song=1 WHERE id=?'),setSong=db.prepare('UPDATE autod SET song=? WHERE id=?')
   const garage=db.prepare('SELECT bays FROM autod_garage WHERE who=?')
   const putGarage=db.prepare('INSERT INTO autod_garage(who,bays,made) VALUES (?,?,?) ON CONFLICT(who) DO UPDATE SET bays=excluded.bays')
   const taken=who=>mine.all(who).filter(c=>c.bay!=null).map(c=>c.bay)
@@ -87,6 +91,18 @@ export function autodStore(path=':memory:',money){
       drop.run(id);dropCraft.run(id)
       return {got,money:st}
     },
+    // B2291: other tyres under it, from the pocket or, when that is too little, by card. The set stays the car's: the next time only
+    // the work is paid. Returns {error} or {money}.
+    fit(who,id,kind,now){
+      const c=one.get(id);if(!c||c.who!==who)return {error:'See pole sinu auto'}
+      const sets=setsOf(c.sets),price=cost(kind,sets)
+      const st=money.adjust(who,-price,now,'cash','card','tyres')||money.adjust(who,-price,now,'bank','card','tyres')
+      if(!st)return {error:'Raha ei jätku · vaja €'+price}
+      if(kind&&!sets.includes(kind))sets.push(kind)
+      setTyre.run(kind||null,sets.join(','),id)
+      return {money:st}
+    },
+    tune:(id,on)=>setSong.run(on?1:0,id),
     // The fee to bring the car out: delivery, or recovery when the one left in the city is a wreck or sank. A car that is
     // simply not in the city (the city empties when its last player leaves) is brought for the delivery fee.
     fee:(car,left)=>left&&(left.wear>=3||left.sank)?recovery(car):delivery,

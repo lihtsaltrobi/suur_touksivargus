@@ -7,6 +7,7 @@ import {spotOk,isOwn,atGate,exitAt,square,homeBays,homeGateAt,homeGate,kindOf,cr
 import {mayBoard,shipAt,whereIs,forget} from './yacht.mjs' // B2079
 import {validDeck} from '../../public/yacht-rules.js'
 import {validState} from '../state.mjs'
+import {worn} from './tyres.mjs' // B2291
 import {here,homeCars,garaged} from './homelock.mjs' // B2074
 
 const owned=(w,uid)=>w.homes?.owned(uid)||[] // B2074
@@ -19,7 +20,7 @@ function put(w,id,v,key='ride:'+id){
   state.values=values;state.rev++
   w.inRoom('city',{key:'city',state})
 }
-const fresh=(car,s)=>({type:car.type,id:car.id,x:s.x,z:s.z,a:s.a,wear:0,tyres:0,color:car.color,turbo:false})
+const fresh=(car,s)=>({type:car.type,id:car.id,x:s.x,z:s.z,a:s.a,wear:0,tyres:0,color:car.color,turbo:false,...worn(car,Date.now())}) // car: a row of autod.get()
 // B2069: helicopters and boats, 'craft:<id>' in the city's state. At most mostOut stand there: for one more, one whose owner is not
 // playing goes home (it is brought again to where it was). False when there is no room.
 const live=(w,uid)=>[...w.peers.values()].some(q=>q.uid===uid)

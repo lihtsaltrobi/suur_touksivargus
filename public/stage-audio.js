@@ -7,7 +7,7 @@ import {hush,makeNoise,musicVolume} from './music.js'
 
 const mtof=n=>440*2**((n-69)/12)
 const loud=new Set()
-const quietBus=(id,on)=>{const had=loud.size;on?loud.add(id):loud.delete(id);if(!had!==!loud.size)hush(loud.size>0)}
+export const quietBus=(id,on)=>{const had=loud.size;on?loud.add(id):loud.delete(id);if(!had!==!loud.size)hush(loud.size>0)}
 
 // One voice: a few nodes that stop themselves and disconnect when done.
 function voice(ctx,out,noiseBuf,e,t,s){

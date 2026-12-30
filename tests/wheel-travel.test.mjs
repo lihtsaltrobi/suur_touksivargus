@@ -23,6 +23,6 @@ test('B1140 a spring has its end: past droop or bump the wheel stays where it ca
 })
 
 test('B1140 parts.js puts each wheel of a car, van, lorry or bus on its spring after it rolls and steers', () => {
-  const s=read('parts.js');assert.ok(s.includes('if(wheelSpots[v.type])springs(s,dt)'));assert.ok(s.includes('const shown=s.hold.parent,still=shown.userData.shell?shown:shown.parent'))
+  const s=read('parts.js');assert.ok(s.includes('if(wheelSpots[v.type])springs(s,dt,id)'));assert.ok(s.includes('const shown=s.hold.parent,still=shown.userData.shell?shown:shown.parent'))
   assert.ok(s.includes('q.m.position.copy(q.home);q.m.position.y+=q.travel'))
 })

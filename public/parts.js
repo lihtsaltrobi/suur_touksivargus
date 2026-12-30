@@ -7,12 +7,13 @@ import {detailRange,start,follow,steered,roll,blurred,wipe,wipes,sweep} from './
 import {driven,drivenNear,drivenFar} from './lamps.js'
 import {vehicles,lockAngle} from './motion.js'
 import {today} from './weather.js'
-import {G,onFrame,testApi,p,w,camera,renderer,floor,town} from './game.js'
+import {G,onFrame,testApi,p,w,net,camera,renderer,floor,town} from './game.js'
 import {thin,cycleParts} from './vehicles-art.js'
 import {travels,follow as spring} from './wheel-travel-rules.js'
 import {wheelSpots} from './tyres.js'
 import {bending} from './dents.js'
 import {sharer} from './picture-share.js'
+import {dressed,dress} from './tyre-wheels.js' // B2291
 
 // B1822: riders that are not in driven() (the couriers, Maestro): functions giving [{id, type, o, pos, a, base}, …].
 export const riders=[]
@@ -47,7 +48,7 @@ function crowded(o,wet){
 function close(s){
   delete s.o.userData.turned;delete s.o.userData.steered
   if(!s.mesh)return
-  s.mesh.geometry=s.mesh.userData.whole;delete s.mesh.userData.whole;s.hold?.removeFromParent();s.hold?.dispose();s.hold=s.mesh=null
+  s.mesh.geometry=s.mesh.userData.whole;delete s.mesh.userData.whole;s.tread?.g.removeFromParent();s.tread=null;s.hold?.removeFromParent();s.hold?.dispose();s.hold=s.mesh=null
 }
 const raining=()=>today.rain||0
 function move(id,v,o,dt,range,steer=true){
@@ -85,7 +86,7 @@ function move(id,v,o,dt,range,steer=true){
     }
     q.m.quaternion.multiplyQuaternions(base.copy(q.rest),own)
   }
-  if(wheelSpots[v.type])springs(s,dt)
+  if(wheelSpots[v.type])springs(s,dt,id)
 }
 // B1674: the ground under a wheel that stands (at a red light, parked) is asked for once, till the wheel or the ground moves.
 function groundOf(q,{x,y,z}){
@@ -93,7 +94,7 @@ function groundOf(q,{x,y,z}){
   return q.under
 }
 // B1140: each wheel up or down on its own spring, to its own ground under the leaning body (wheel-travel-rules.js).
-function springs(s,dt){
+function springs(s,dt,id){
   const shown=s.hold.parent,still=shown.userData.shell?shown:shown.parent,wheels=s.pieces.filter(q=>q.kind==='wheel')
   if(!still||!wheels.length)return
   shown.updateWorldMatrix(true,false)
@@ -104,6 +105,7 @@ function springs(s,dt){
   }
   const want=travels(a,b,g)
   wheels.forEach((q,i)=>{q.travel=spring(q.travel,Number.isFinite(want[i])?want[i]:0,dt);q.m.position.copy(q.home);q.m.position.y+=q.travel})
+  if(s.tread||dressed.has(id))dress(s,id,wheels,net.now()) // B2291: other tyres than it came with
   // For the tests: how far each wheel is off its ground (+ above, - into it) beyond the average ride height, without and with its spring.
   const ride=a.reduce((t,y,i)=>t+y-g[i],0)/a.length
   s.gaps={without:b.map((y,i)=>y-g[i]-ride),with:b.map((y,i)=>y+wheels[i].travel-g[i]-ride)}

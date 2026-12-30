@@ -217,6 +217,7 @@ export function connect(player,event,onContact,notice){
     if(m.invest)net.onInvest?.(m.invest) // B1569: the Börs (bourse.js)
     if(m.pieces)net.onPieces?.(m.pieces) // B2075: bought furniture (home-store.js)
     if(m.yacht)net.onYacht?.(m.yacht) // B2079
+    if(m.tyres)net.onTyres?.(m.tyres) // B2291: tyre-service.js
     if(m.autod)net.onAutod?.(m.autod) // B2066: cars of one's own (autod.js)
     if(m.laks)net.onLaks?.(m.laks) // B2135: the tax (elaks.js)
     if(m.luxury)net.onLuxury?.(m.luxury) // B2074: a garage door near opens (luxury.js)

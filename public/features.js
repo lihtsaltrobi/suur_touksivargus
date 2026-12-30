@@ -302,6 +302,8 @@ import './menu.js' // B1574
 import './leave.js' // B871: the protection line and Lahku in the menu
 import './kapajev.js' // B1568
 import './jasper.js' // B1571
+import './tyre-service.js' // B2291
+import './tyre-song.js' // B2291
 import './kilekott.js' // B913: the bench that is not there
 import './farm.js' // B1561
 import './farm-animals.js' // B1562
