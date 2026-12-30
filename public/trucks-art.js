@@ -101,6 +101,39 @@ bodies.Rig=(o,color)=>{
   }
   axles(o,1.05,[[-2,true],[1.75,false]],1,.2);tail(o,3)
 }
+// B2107: the bin lorry of Kolm Kotti: a box with ribs, a hopper open at the back and two steps to ride on. The comb of its lift, the
+// plate of its press and its lamps move and are drawn by waste-lorry.js.
+bodies.BinLorry=(o,color)=>{
+  const body=0xeceae2
+  const front=group(o,0,0,-4.1)
+  if(blender.Lorry){addParts(front,blender.Lorry,'',color);addParts(front,blender.Lorry,'low_',color);wipers(front,...low)}
+  else{form(front,color,[[.62,2.34,1.85,1],[2.1,2.46,1.9,1],[2.72,2.2,1.5,1.1]],-8);box(front,0x1d3a52,0,2.16,.03,2.16,.86,.07)}
+  for(const d of [-1,1])box(o,dark,d*.42,.82,0,.14,.26,7.6)
+  for(let z=-3.2;z<3.6;z+=1.4)box(o,dark,0,.82,z,.8,.16,.12)
+  // The box that holds the rubbish, round at its corners, with ribs, and a stripe in the colour of the firm.
+  form(o,body,[[1.04,2.36,4.5,.3],[1.24,2.48,4.62,.3],[2.96,2.48,4.62,.3],[3.3,2.2,4.5,.3]],-12)
+  for(const d of [-1,1]){
+    for(let z=-1.55;z<2.4;z+=.92)box(o,0xd5d3ca,d*1.245,2.1,z,.05,1.72,.09)
+    box(o,color,d*1.25,1.36,.3,.045,.24,4.55);box(o,dark,d*1.16,.86,-.35,.1,.42,2.7);box(o,steel,d*1.215,.86,-.35,.03,.06,2.7);box(o,steel,d*1.215,1.02,-.35,.03,.05,2.7)
+    // The tailgate: cheeks on both sides of the hopper.
+    form(group(o,d*1.13,0,3.42),color,[[.92,.22,1.5,.02],[1.3,.24,1.72,.08],[2.3,.24,1.5,-.03],[3.38,.22,.95,-.28]],-8)
+    cyl(o,steel,d*1.02,2.62,3.62,.09,1.35,.09).rotation.x=-.42;box(o,dark,d*1.24,2.3,3.05,.05,1.9,.07)
+    // The step one rides on, with a grip to hold.
+    box(o,ink,d*.98,.56,4.52,.52,.06,.42);box(o,signal,d*.98,.56,4.735,.52,.07,.02);box(o,dark,d*.98,.72,4.3,.08,.36,.08)
+    cyl(o,0xf2c230,d*1.2,1.95,4.42,.045,.95,.045);for(const y of [1.5,2.4])box(o,0xf2c230,d*1.2,y,4.34,.05,.05,.18)
+    box(o,0xd2262c,d*1.03,.72,4.4,.24,.13,.05);box(o,signal,d*.8,.72,4.4,.12,.13,.05);box(o,dark,d*.94,.72,4.35,.5,.18,.06)
+  }
+  // The hopper: its floor and back, open behind; the lip the bins come up to.
+  box(o,0x3a4046,0,1.02,3.4,2.1,.08,1.6);box(o,0x3a4046,0,1.9,2.64,2.1,1.7,.08);const lip=box(o,color,0,1.17,4.12,2.1,.36,.12);lip.rotation.x=.3;box(o,ink,0,1.37,4.13,2.04,.05,.1)
+  box(o,color,0,3.24,3.1,2.1,.3,.86);box(o,body,0,.72,4.44,.46,.12,.02);box(o,dark,0,.6,4.34,1.3,.1,.1)
+  for(const z of [-2.95,2.35])for(const d of [-1,1]){
+    const s=.96,hub=wheel(o,d*1.06,s/2,z,s/2,Math.PI/5,z<0),dual=z>0
+    if(blender.Lorry){addParts(hub,blender.Lorry,dual?'dual_':'wheel_');for(const m of hub.children){m.scale.setScalar(s);if(d<0)m.rotation.y=Math.PI}}
+    else{cyl(hub,ink,0,0,0,s,dual?.5:.32,s).rotation.z=1.57;cyl(hub,steel,0,0,0,s*.6,dual?.53:.35,s*.6).rotation.z=1.57}
+  }
+  for(const z of [-2.95,2.35])for(const d of [-1,1])box(o,ink,d*1.1,1.09,z,.34,.05,1.24)
+  box(o,dark,0,2.84,-3.1,.36,.08,.3)
+}
 const trailerPaint={0xd23b2e:0xf2f3f4,0x1f4e8c:0xf2c230,0xf2f3f4:0x2f7d5b,0x2f7d5b:0xf2f3f4,0x3a3f47:0xd98a2b}
 bodies.Trailer=(o,color)=>{
   const tarp=trailerPaint[color]??0xf2f3f4

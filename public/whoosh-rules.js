@@ -4,7 +4,7 @@ import {table} from './car-types.js'
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const shade=(g,open,shut)=>open+(shut-open)*g
 // Wheels: how much rubber meets the road, and whether the rider sits behind glass.
-export const rides={Bolt:[.3,false],Moto:[.6,false],Bike:[.35,false],Cargo:[.5,false],Quad:[1.1,false],Skate:[.95,false],Solo:[.4,false],...table(c=>[c.roll,true]),Van:[1.25,true],Truck:[1.4,true],Rig:[1.5,true],Timber:[1.5,true],Dozer:[1.55,true],Tank:[1.6,true],Tractor:[1.45,true]}
+export const rides={Bolt:[.3,false],Moto:[.6,false],Bike:[.35,false],Cargo:[.5,false],Quad:[1.1,false],Skate:[.95,false],Solo:[.4,false],...table(c=>[c.roll,true]),Van:[1.25,true],Truck:[1.4,true],Rig:[1.5,true],Timber:[1.5,true],BinLorry:[1.45,true],Dozer:[1.55,true],Tank:[1.6,true],Tractor:[1.45,true]}
 // B1887: skis and a snowboard hiss over the snow the same way.
 const glides={Ski:[.42,false],Board:[.55,false]}
 // What the tyres do on each surface (surface-rules.js): pitch of the rumble in Hz, its loudness, and the hiss over it.

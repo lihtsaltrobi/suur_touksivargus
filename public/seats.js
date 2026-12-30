@@ -17,6 +17,7 @@ export const layouts={
   Truck:{seats:[[.6,-3.05]],y:.95,scale:.95,side:1.9,back:4.7},
   Rig:{seats:[[.6,-2]],y:1.1,scale:.95,side:1.9,back:3.6},
   Timber:{seats:[[.6,-3.6]],y:1.1,scale:.95,side:1.9,back:5.2},
+  BinLorry:{seats:[[.6,-3.05],[-.98,4.5,1,-.35],[.98,4.5,1,-.35]],y:.95,scale:.95,side:1.9,back:5.1}, // B2107: two stand on the steps at the back
   Dozer:{seats:[[.42,.5]],y:1.05,scale:.9,side:2.3,back:3.2},
   Tank:{seats:[[.45,.6]],y:1.45,scale:.9,side:2.4,back:4}, // B1572
   Tractor:{seats:[],y:1.1,scale:.9,side:1.8,back:2.8}, // B1563: one seat in the cab
@@ -88,6 +89,13 @@ export function choose(players,me,driver,type,current=0){
   for(let n=1;n<=capacity(type);n++)if(!claims.some(([,at])=>at===n))return n
   return 0
 }
+// B2107: who comes to the back of a bin lorry stands on the free step at that side; 0 for anybody else.
+export function stepOf(players,me,q,type,p){
+  if(type!=='BinLorry')return 0
+  const dx=p.x-q.x,dz=p.z-q.z,c=Math.cos(q.a),s=Math.sin(q.a);if(dx*s+dz*c<2.4)return 0
+  const n=dx*c-dz*s<0?2:3;for(const k of [n,5-n])if(!players.some(o=>o.id!==me&&seatOf(o)?.with===q.id&&seatOf(o).at===k))return k
+  return 0
+}
 // The nearest player who drives slowly enough, close enough, with a free seat.
 // B2079: pace(q): how fast a helicopter or a boat goes, which its snapshot does not say.
 export function offer(players,me,p,pace=()=>0){
@@ -98,7 +106,7 @@ export function offer(players,me,p,pace=()=>0){
     // A boat is boarded over its side: from a quay above it, the shore, or out of the water.
     const d=craft==='boat'?fromHull({type,x:q.x,z:q.z,a:q.a},p.x,p.z)+1:Math.hypot(q.x-p.x,q.z-p.z)
     if(d>(craft==='boat'?4.6:craft?5:reach(type))||Math.abs(q.y-p.y)>(craft==='boat'?3:1.5)||best&&d>=best.d)continue
-    const at=choose(players,me,q.id,type),key=validKey(q.rideKey)
+    const at=stepOf(players,me,q,type,p)||choose(players,me,q.id,type),key=validKey(q.rideKey)
     if(at)best={with:q.id,at,type,d,...key&&{key}}
   }
   return best

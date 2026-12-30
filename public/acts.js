@@ -64,6 +64,7 @@ export const doors={
   Truck:{half:1.25,hinge:-3.83,length:1.1,sill:1.09,waist:1.69,top:2.45,inset:.05},
   Rig:{half:1.25,hinge:-2.77,length:1.1,sill:1.09,waist:1.69,top:2.72,inset:.05},
   Timber:{half:1.25,hinge:-4.37,length:1.1,sill:1.09,waist:1.69,top:2.72,inset:.05}, // B1820: the lorries of one cab
+  BinLorry:{half:1.25,hinge:-3.83,length:1.1,sill:1.09,waist:1.69,top:2.45,inset:.05}, // B2107
   Dozer:{half:.82,hinge:-.15,length:.95,sill:1.25,waist:1.9,top:2.65,inset:.05},
   Tank:{half:.9,hinge:-.4,length:.9,sill:1.3,waist:1.8,top:2.4,inset:.05}, // B1572
   Tractor:{half:.72,hinge:-.05,length:.85,sill:1.2,waist:1.95,top:2.75,inset:.04} // B1563

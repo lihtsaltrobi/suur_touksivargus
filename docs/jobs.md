@@ -46,6 +46,7 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 | Saarte tööd (B2031): torches, windmills, a stone fence, a beacon, a passenger, the post | Kuressaare, Angla, Koguva, Kõpu, Kihnu, Hullo | `island-work-rules.js` | the ferry; Kihnu a motor vehicle, Vormsi a bicycle (one stands ready at each) | steps |
 | Mõõgaturniir (B2034): a bout with sword and shield against a knight or another player | the rope ring before the Viru Gate | `turniir-rules.js`, `earn-rules.js` | not while the knights' own show is on or near (11, 15 and 19 o'clock) | steps |
 | Lumelükkaja (B2099): push the snow off a footpath, chop the ice, spread sand | Kalamaja, Telliskivi, Kadriorg, Laagna, Mustamäe | `lumi-rules.js` | snow on the ground (winter) | steps |
+| Prügivedaja (B2107): roll the bins of a district to the lorry, tip them, weigh the load, empty it; alone or two together | Kolm Kotti on Betooni tänav | `waste-rules.js` | none | steps |
 
 Left out on purpose, with the reason in `exempt`: chance meetings and events (`care`, `favour`, `event`, `gang`, `hitch`, `finns`, `canvass`, `seaboss`), crimes (`burglary`, `rob`), finds and presents (`pickup`, `police`, `gift`), the casino, and what has an app of its own (insurance, dividends, bonds, friends).
 
@@ -78,3 +79,24 @@ The snow of a path is one for everybody and the server's: `public/lumi-rules.js`
 * **Pay** is for the units thrown, the ice and the sand, with a little more for a whole path and a wish kept, at most €30 a path; the cap is €240 an hour.
 * **A new place:** an entry in `sites`: the middle of a straight footpath two metres wide with 17 m free of other ways, 2.6 m or more from the wall; `house` is the side of the wall. Look at it from above in a winter page before it goes live.
 * **Tests.** `tests/lumi.test.mjs`. A `DEBUG=1` server takes `{lumi: {test: {winter, snow, fast, skip, seed: {site, n}}}}`: the season and the snowfall of the paths alone, faster growth, the clean time moved on, a certain round.
+
+## The bin lorry's crew (B2107)
+
+The first part of the waste career: driver and loader in the firm of Ülo Kolk, *Kolm Kotti*. The pieces are kept apart so that the later parts (a firm of one's own, the family, the honest way) can use each by itself:
+
+| Piece | Rules (pure, also on the server) | Page |
+|---|---|---|
+| the bin: weight, trailer-like swing, pushing, tipping over, ice, kerbs | `waste-bin-rules.js` | `waste-bins.js` |
+| the lorry: where its lift is, how the lift and the press go | `waste-lorry-rules.js` | `waste-lorry.js`, the body in `trucks-art.js` |
+| the round: district, stops, what is odd, what is found, the time, the pay | `waste-rules.js`, `waste-places.js` | `waste.js` |
+| the yard and the tip | `waste-rules.js` (`yard`, `tip`, `weigh`, `pit`) | `waste.js`, `waste-art.js` |
+
+`server/waste.mjs` keeps every round in the graffiti database (`waste_rounds`): who is on the crew, where each bin is and what it weighs, the lift, the load. The message field is `prygi` (`server/msg/waste.mjs`). The page moves things at once and says what it did; the server does the same from where it knows the player and the lorry to be. A round is dealt from a number (`round(seed)`), so the page and the server know the same one.
+
+**The stops** come from the game's own tiles: `node tools/waste-places.mjs --url http://127.0.0.1:PORT` finds them (a wall of a block of flats, open ground of 9 to 34 m to a drive where the lorry has room, a street there from the yard) and `--check` goes through all 80 of them. Run it again when the map of Lasnamäe changes.
+
+**The pay** is by the weight on the bridge: `pay.base` and `pay.ton`, up to a third less for lateness, a euro for each bin put back, a little for each trouble solved, and what was found. A round is some €35 to €95 for 15 to 25 minutes, under `waste` in `earn-rules.js`. Two on a crew get seven tenths each. The round is gone before anybody is paid, so a repeated message pays nothing.
+
+**The odd finds** (a locked briefcase, too heavy a bag, a book of names) have no story yet. What the player did with each, `jata`, `press` or `boss`, is kept for good in `waste_finds`; `wasteKeeper.finds(uid)` reads it. That is the seed of part 3.
+
+`node dev/waste-check.mjs` plays a round in a browser: alone, two together, by touch and with a controller.

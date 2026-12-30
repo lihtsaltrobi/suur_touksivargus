@@ -10,6 +10,7 @@ export const spots={
   Truck:{front:[.93,.84,-4.09],rear:[1.03,.86,4.12]},
   Rig:{front:[.93,.9,-3.03],rear:[.95,.86,3.04]},
   Timber:{front:[.93,.9,-4.63],rear:[1.02,.86,4.62]},
+  BinLorry:{front:[.93,.84,-4.09],rear:[1.03,.72,4.42]}, // B2107
   FireEngine:{front:[.93,.84,-4.09],rear:[1.03,.86,3.7]}, // B1820: for its glass and lenses
   Dozer:{front:[.74,1.62,-1.22],rear:[.45,2.71,1.44]}, // B1820
   Tank:{front:[1.05,1.25,-3.45],rear:[1.2,1.3,3.45]}, // B1572

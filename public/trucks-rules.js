@@ -2,7 +2,7 @@ import {vanPaints} from './van-rules.js'
 import {slow,slowEdge} from './car-mix-rules.js'
 // B1396: lorries, articulated lorries, timber lorries and bulldozers. Pure rules: which lorry drives where, how a
 // trailer follows and what a bulldozer pushes. The weights are in motion.js and the sizes in thing-rules.js.
-export const lorries=['Truck','Rig','Timber'],heavy=type=>type==='Dozer'||lorries.includes(type)
+export const lorries=['Truck','Rig','Timber','BinLorry'],heavy=type=>type==='Dozer'||lorries.includes(type)
 // Every eighth traffic car was a van. Now some of those are lorries: long ones only on wide streets, timber mostly
 // in the country. country: the tile lies outside the towns.
 export const paints={Van:vanPaints, // B1820
@@ -69,4 +69,4 @@ export const yards=[ // the harbour, the building site in Rapla, the skatepark
   ['Dozer',6280,49240,3.93,0xffb21c],['Timber',6320,49245.6,0,0xc8392f]
 ]
 // How much further back the camera stands than behind a car, in metres.
-export const bulk=type=>({Truck:3.4,Rig:9,Timber:9,Dozer:2.4,Tank:3,Tractor:1.2})[type]||0
+export const bulk=type=>({Truck:3.4,Rig:9,Timber:9,BinLorry:6,Dozer:2.4,Tank:3,Tractor:1.2})[type]||0

@@ -586,6 +586,9 @@ body.cinema :is(#cross,#scope){visibility:hidden}
 #singPads [data-key=KeyJ]{left:22px}#singPads [data-key=KeyF]{right:22px}
 @media(max-width:760px){#sing{width:94vw}#singBook{top:212px;left:4vw}}
 @media(max-height:480px){#sing{width:min(560px,100vw - 380px)}#singBook{top:46px;left:50%;transform:translateX(-50%);width:min(380px,45vw);gap:3px;padding:7px 10px}#singBook button{padding:3px 8px}#singBook button small{display:none}#singBook button i{grid-row:auto;line-height:19px}#singPads button{width:104px;height:104px;bottom:16px}}
+/* B2107: the bin lorry's lift: how fast it goes, green while the bin may tip at that. */
+#wasteLift{width:min(52vw,320px);text-align:center;color:#fff;font-weight:800}#wasteLift[hidden]{display:none}#wasteLift b{display:inline-block;padding:3px 13px;border-radius:14px;background:#0f1a2bd9}#wasteLift.red b{background:#c02b38}
+#wasteLift div{position:relative;height:14px;margin:7px 0;border-radius:10px;box-shadow:0 2px 8px #0008;background:linear-gradient(90deg,#59f7ac,#59f7ac 48%,#ffca28 55%,#ff5268 72%)}#wasteLift i{position:absolute;top:-6px;width:8px;height:26px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #152032}
 /* B1943: fishing: how far the cast goes, how tight the line is, and the card of a catch. */
 #fishing{width:min(62vw,400px)}#fishing[hidden],#fishCard[hidden]{display:none}
 #fishing b,#fishing span{display:inline-block;padding:3px 13px;border-radius:14px;background:#0f1a2bd9;white-space:nowrap}#fishing span{font-weight:500;font-size:13px}

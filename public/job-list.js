@@ -42,6 +42,7 @@ import {reward as zooPay} from './zoo-rules.js'
 import {works as islandWorks} from './island-work-rules.js'
 import {sites as snowPaths,askAt,payText as snowPay,reach as snowReach} from './lumi-rules.js'
 import {now as today} from './season.js'
+import {bossAt as wasteBoss,firm as wasteFirm,pay as wastePay} from './waste-rules.js'
 import {pay as axePay,prize as roundPay} from './vabaohu-rules.js'
 import {talkSpot as court,pay as lads} from './varbola-court-rules.js'
 import {world as vosu,pay as band} from './vosu-rules.js'
@@ -145,6 +146,9 @@ register({id:'saared',kind:'job',title:'Saarte tööd',line:'Igal suuremal saare
 // B2099: there only while snow lies: with no place now it is left out of the list.
 register({id:'lumi',kind:'job',simple:true,title:'Lumelükkaja',line:'Lükka kõnnitee lumest puhtaks. Lumi kaob päriselt, vähemalt siit.',near:snowReach.talk+3,pay:snowPay,earns:['lumi'],
   at:()=>today.season==='winter'?snowPaths.map(s=>({...askAt(s),label:s.name})):null,steps:['Mine lumise kõnnitee juurde ja küsi labidas','Lükka lumi ära, raiu jää ja puista liiv','Vii labidas tagasi']})
+// B2107: one drives, one rolls the bins, or one does both.
+register({id:'waste',kind:'job',title:'Prügivedaja',line:'Tühjenda hoovide kastid enne, kui linn ärkab.',near:6,pay:'€35–€'+wastePay.most,earns:['waste'],at:{...wasteBoss,label:wasteFirm},
+  steps:['Võta Betooni tänaval Ülo Kolgilt ring','Vii kastid auto taha ja tühjenda need','Sõida jäätmejaama kaalule','Tagurda punkri ette ja tühjenda koorem']})
 register({id:'vabaohu',kind:'side',title:'Kusti kirves',line:'Too Vabaõhumuuseumis laenatud kirves koju.',at:{...vabaohu,label:'Eesti Vabaõhumuuseum'},near:60,pay:()=>range(axePay,roundPay),earns:['vabaohu'],
   hint:'Rocca al Mares otsib üks hiidlane oma kirvest.',steps:['Räägi Kolga taluõuel Kustiga ja küsi kirvest Pulga Jaanilt','Küsi kirvest Sassi-Jaani Miinalt','Vii kirves Kolga Kustile']})
 register({id:'loomaaed',kind:'side',title:'Kes varastas ämbri?',line:'Leia Tallinna loomaaiast talitaja kadunud ämber.',at:{...zooGate,label:'Tallinna loomaaed'},near:60,pay:()=>range(zooPay.bucket,zooPay.signs),earns:['zoo'],

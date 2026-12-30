@@ -10,7 +10,7 @@ export const wheelSpots={
   Hatch:[.765,-1.3,1.3,.636,1.48],Touring:[.765,-1.3,1.3,.636,1.48], // B1616: how the ride-hailing cars look; they ride as a Car
   Patrol:[.79,-1.35,1.35,.65,1.46],Mupo:[.79,-1.35,1.35,.65,1.46], // B1820: the police estate, which rides as a Car
   Bus:[1.06,-4.6,4.8,.96,3],
-  Truck:[1.06,-2.95,2.35,.96,3.3],Rig:[1.06,-2,1.75,1,3.6],Timber:[1.06,-3.5,2.4,1,3.4],Dozer:[1.18,-1.3,1.3,.9,2.9],
+  Truck:[1.06,-2.95,2.35,.96,3.3],Rig:[1.06,-2,1.75,1,3.6],Timber:[1.06,-3.5,2.4,1,3.4],BinLorry:[1.06,-2.95,2.35,.96,3.3],Dozer:[1.18,-1.3,1.3,.9,2.9],
   Tractor:[.83,-1.25,.95,1.2,2.8] // B1563: the big rear wheels set the size
 }
 export const validTyres=m=>Number.isInteger(m)&&m>=0&&m<16
