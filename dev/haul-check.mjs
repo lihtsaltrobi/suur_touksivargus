@@ -39,7 +39,7 @@ async function join(name,size=[1080,640],init){
   page.test=t=>page.evaluate(t=>g.net.send({vedu:{test:t}}),t)
   // Where lorry and trailer are, and what the page says.
   page.see=()=>page.evaluate(()=>{const h=test.haul,j=h.me?.job;// How far ahead the next one on the road is.
-    let ahead=99;const q=g.p,s=Math.sin(q.a),c=Math.cos(q.a);if(q.ride)for(const t of g.town.tiles.values())for(const v of t.cars){const o=v.actor.position,dx=o.x-q.x,dz=o.z-q.z,f=-dx*s-dz*c,r=dx*c-dz*s;if(!v.stolen&&f>0&&f<60&&Math.abs(r)<2+f*.03&&Math.abs(o.y-q.y)<3)ahead=Math.min(ahead,f-(v.type==='Rig'||v.type==='Timber'||v.type==='Truck'?14:6))}
+    let ahead=99;const q=g.p,s=Math.sin(q.a),c=Math.cos(q.a);if(q.ride)for(const t of g.town.tiles.values())for(const v of t.cars){const o=v.actor.position,dx=o.x-q.x,dz=o.z-q.z,f=-dx*s-dz*c,r=dx*c-dz*s;if(!v.stolen&&f>0&&f<60&&Math.abs(r)<(Math.cos(v.actor.rotation.y-q.a)<-.3?1.2:2+f*.03)&&Math.abs(o.y-q.y)<3)ahead=Math.min(ahead,f-(v.type==='Rig'||v.type==='Timber'||v.type==='Truck'?14:6))}
     return {ahead,p:{x:g.p.x,z:g.p.z,a:g.p.a,speed:g.p.speed||0,ride:g.p.ride||''},t:h.trailer&&{...h.trailer},tr:j?.tr,step:j?.step||'',bay:j?.bay,to:j?.to,from:j?.from,state:j?.state,line:h.status()}})
   // A lorry put down elsewhere on the road, as the skip does it, with the server told.
   page.put=async h=>{await page.test({hop:h});await sleep(300);await page.evaluate(h=>test.haul.land(h),h);await sleep(500);await page.stands();await sleep(2500)}
@@ -142,8 +142,8 @@ const parts={
     await byHand(page,h,say,'06-voolikud');await page.shot('07-valmis')
     const j=await page.evaluate(()=>test.haul.me.job);let stop=await follow(page,h,outOf(q,j.out),{top:4,ahead:6},60000);say('out of the yard',!stop,stop)
     // The open road, over the game's own streets, in the right-hand lane.
-    const {legs,LANE}=await import('../tools/haul-ways.mjs'),{offset}=await import('../public/taxi.js'),way=(await legs(q,byId[j.to]))[0].points
-    const line=dense(offset(way,LANE)),far=+o.drive;const s0=await page.see();stop=await follow(page,h,line,{top:13,ahead:7},300000,v=>v.p&&Math.hypot(v.p.x-s0.p.x,v.p.z-s0.p.z)>far);say('drove on the road',!stop,stop);await page.shot('08-maanteel');console.log('  ',(await page.see()).line)
+    const {legs}=await import('../tools/haul-ways.mjs'),{offset}=await import('../public/taxi.js'),way=(await legs(q,byId[j.to]))[0].points
+    const line=dense(offset(way,2.3)),far=+o.drive;const s0=await page.see();stop=await follow(page,h,line,{top:13,ahead:7},300000,v=>v.p&&Math.hypot(v.p.x-s0.p.x,v.p.z-s0.p.z)>far);say('drove on the road',!stop,stop);await page.shot('08-maanteel');console.log('  ',(await page.see()).line)
     // A break: the page closed and opened again.
     await h.rest();await sleep(3000);const b=await page.see();await again(page);await page.stands();await sleep(3500)
     const a=await page.see();say('after a reload the trailer is where it was',a.step==='road'&&a.tr&&Math.hypot(a.tr.x-(b.t?.x??0),a.tr.z-(b.t?.z??0))<2.5,[b.t,a.tr,a.step]);await toCab(page,h,say);await page.shot('09-parast-pausi')

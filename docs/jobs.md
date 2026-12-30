@@ -45,6 +45,7 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 | Side missions: Poevaras, Valge daam, Õhupallid tornist, Jasperi nimekiri, Kapajevi garaaž, Omatehtud siider, Ootamatu kutse, Tamsalu garaaž, Varbola plats, Bänd Võsul | found by going there | each one's `*-rules.js` | | place; each has its own guidance after that |
 | Saarte tööd (B2031): torches, windmills, a stone fence, a beacon, a passenger, the post | Kuressaare, Angla, Koguva, Kõpu, Kihnu, Hullo | `island-work-rules.js` | the ferry; Kihnu a motor vehicle, Vormsi a bicycle (one stands ready at each) | steps |
 | Mõõgaturniir (B2034): a bout with sword and shield against a knight or another player | the rope ring before the Viru Gate | `turniir-rules.js`, `earn-rules.js` | not while the knights' own show is on or near (11, 15 and 19 o'clock) | steps |
+| Rekkajuht (B2113): couple a trailer, take it over Estonia, back it onto a dock | Muuga, then from wherever the last haul ended | `haul-rules.js` | | steps |
 | Lumelükkaja (B2099): push the snow off a footpath, chop the ice, spread sand | Kalamaja, Telliskivi, Kadriorg, Laagna, Mustamäe | `lumi-rules.js` | snow on the ground (winter) | steps |
 | Prügivedaja (B2107): roll the bins of a district to the lorry, tip them, weigh the load, empty it; alone or two together | Kolm Kotti on Betooni tänav | `waste-rules.js` | none | steps |
 

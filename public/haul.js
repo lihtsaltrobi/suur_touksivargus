@@ -282,7 +282,7 @@ export function status(){
   if(!driving)return line='Paus · koorem ootab rekka taga'
   const q=place(),d=distance(q)
   if(H.inYard(q,p.x,p.z,3)&&t){const h=H.dockHint(H.docking(q,j.bay,t));return line='Sild '+(j.bay+1)+' · '+(h==='Kohal'?'kohal, peatu':small(h))}
-  if(d<260)return line='Keera hoovi · sinu sild on '+(j.bay+1)
+  if(d<110)return line='Keera hoovi · sinu sild on '+(j.bay+1)
   const n=next();return line=(n.sea?'':q.town+' ')+(n.sea?n.name+' '+km(distance(n)):km(d))+' · koorem '+state()+'%'
 }
 onFrame(302.92,()=>{

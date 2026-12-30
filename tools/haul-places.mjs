@@ -88,6 +88,27 @@ for(const key of [...cells.keys()].sort()){
   c.p.forEach((q,i)=>{if(spots.some(s=>Math.hypot(s.x-q[0],s.z-q[1])<45&&s.leg===c.leg[i]))return;const w=meets(o,q);if(!w)return;const m=[1.6*-Math.cos(q[2]),1.6*Math.sin(q[2])],p=[q[0]+m[0],q[1]+m[1],q[2],q[3]+m[0],q[4]+m[1],q[5]];if(!meets(o,p)){past++;return} // a car parked at the kerb: past it over the middle
     spots.push({x:q[0],z:q[1],s:q[7],leg:c.leg[i],w})})
 }
+// Between cars parked now on one side, now on the other: the offset from the middle of the street changes along the way. First where a
+// straight lorry would stand free, then the lorry with its trailer driven along the line that comes of it.
+async function weave(pts,open_){
+  const at=async o=>{for(const k of tilesOf(o)){if(!open_.has(k))open_.set(k,await open(k));const t=open_.get(k);if(t&&meets(t,o))return false}return true}
+  const mid=[pts[0]];for(let i=1;i<pts.length;i++){const [a,b]=pts[i-1],[c,d]=pts[i],n=Math.max(1,Math.round(Math.hypot(c-a,d-b)/3));for(let k=1;k<=n;k++)mid.push([a+(c-a)*k/n,b+(d-b)*k/n])}
+  const lanes=[];for(let l=-2.4;l<=3.21;l+=.4)lanes.push(l)
+  const place=(i,l)=>{const a=mid[Math.max(0,i-1)],b=mid[Math.min(mid.length-1,i+1)],h=Math.atan2(-(b[0]-a[0]),-(b[1]-a[1]));return [mid[i][0]+Math.cos(h)*l,mid[i][1]-Math.sin(h)*l,h]}
+  let cost=lanes.map(l=>Math.abs(l-LANE)*2);const from=[]
+  for(let i=0;i<mid.length;i++){
+    const next=[],back=[];for(let k=0;k<lanes.length;k++){
+      let best=1e9,b=-1;for(const e of [k-1,k,k+1])if(cost[e]<best-(e===k?1e-9:0)){best=cost[e];b=e}
+      if(best<1e9){const [x,z,h]=place(i,lanes[k]);if(!await at([x,z,h,...H.pinOf({x,z,a:h}),h]))best=1e9}
+      next.push(best+(best<1e9?Math.abs(lanes[k]-LANE)*.2+(b===k?0:.3):0));back.push(b)
+    }
+    cost=next.map(c=>c>=1e9?1e9:c);from.push(back)
+  }
+  let k=cost.indexOf(Math.min(...cost));if(cost[k]>=1e9)return false
+  const line=[];for(let i=mid.length-1;i>=0;i--){line.unshift(place(i,lanes[k]).slice(0,2));k=from[i][k]}
+  for(const ahead of [6.5,5,4]){let bad=false;for(const o of drive(line,{lane:0,ahead}))if(!await at(o)){bad=true;break}if(!bad)return true}
+  return false
+}
 // Where the plain way in the lane is too tight, a driver swings out: wider, or over the middle of the street.
 for(const q of spots){
   const pts=lines_.get(q.leg),open_=new Map();let ok=''
@@ -98,6 +119,7 @@ for(const q of spots){
     let bad=null;for(const o of drive(pts.slice(i,j+1),{lane,ahead})){for(const k of tilesOf(o)){if(!open_.has(k))open_.set(k,await open(k));const t=open_.get(k);bad=t&&meets(t,o);if(bad)break}if(bad)break}
     if(!bad){ok=lane+'/'+ahead;break}
   }
+  if(!ok&&await weave(pts.slice(i,j+1),open_))ok='põigeldes'
   if(ok){through++;console.log('laia kaarega',q.leg,q.w,ok)}else{stuck++;console.log('EES',q.leg,q.w)}
 }
 console.log('Osa '+part+'/'+parts+': kontrollitud '+(done-missing)+' ruutu, puudu '+missing+', parkijast mööda '+past+' kohas, laia kaarega '+through+', kinni '+stuck+', madalaim sild '+lowest.toFixed(1)+' m '+lowAt+', riivab '+JSON.stringify(kinds))
