@@ -34,6 +34,12 @@ test('what the browsers say stays readable',()=>{
   assert.equal(m("The requested module './policy.js' does not provide an export named 'policy'"),"The requested module '…' does not provide an export named 'policy'")
   assert.equal(m('ootas üle 20 s'),'ootas üle # s') // the game's own Error
 })
+test('what a graphics driver says of our renderer stays readable',()=>{
+  const m=s=>mask('graphics: '+s,real.words)
+  assert.equal(m('nvidia turing: device lost, unknown, programs 89 failed 2'),'graphics: nvidia …: device lost, unknown, programs # failed #')
+  assert.equal(m('our renderer did not start'),'graphics: our renderer did not start')
+  assert.match(m('Binding size (128) of [Buffer "Priidik"] is smaller than the minimum binding size (256).'),/^graphics: Binding size \(#\) of \[Buffer '…'\] is .*binding size \(#\)/)
+})
 test('names, chat, numbers and addresses never get through',()=>{
   const m=s=>mask(s,real.words)
   assert.equal(m('Unexpected token \'h\', "hello all, meet me at Viru 4" is not valid JSON'),"Unexpected token '…', '…' is not valid JSON")

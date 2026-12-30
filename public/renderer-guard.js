@@ -10,6 +10,8 @@ import {beforeReload} from './resume.js'
 import {toast} from './hud.js'
 import {G,w,renderer,onFrame,onDrawn} from './game.js'
 
+// To the server's log (fault-report.js), so that a card that will not draw our picture is heard of.
+const tellServer=text=>import('./fault-report.js').then(m=>m.card(text)).catch(()=>{})
 // ms: how long the browser may take to give the card; how long a player waits before leaving means "it did not start";
 // pictures: how many must be drawn after the loading screen.
 export const patience=20000,impatient=30000,pictures=30
@@ -31,7 +33,8 @@ addEventListener('pageshow',e=>{if(e.persisted)leaving=false})
 
 // What the card says of itself and against us, the first few words of it.
 const heard={asked:0,failed:0,said:[]}
-const note=t=>{if(t&&heard.said.length<3&&!heard.said.includes(t))heard.said.push(String(t).slice(0,400))}
+const cardName=()=>[about.vendor,about.architecture].filter(Boolean).join(' ')
+const note=t=>{if(t&&heard.said.length<3&&!heard.said.includes(t)){heard.said.push(String(t).slice(0,400));tellServer(cardName()+': '+t)}}
 function listen(device){
   device.addEventListener('uncapturederror',e=>note(e.error?.message))
   // The reason why a program could not be made.
@@ -81,6 +84,7 @@ async function lost(info,back='new'){
   if(over)return
   over=true
   if(back!=='black')note(info?.message)
+  tellServer(cardName()+': '+(back==='black'?'the picture is black':'device lost, '+(info?.reason||'unknown'))+', programs '+heard.asked+' failed '+heard.failed)
   try{localStorage.setItem(faultKey,JSON.stringify({why:back==='black'?'pilt jäi mustaks':'kaart katkes ('+(info?.reason||'?')+')',...about,...heard,waiting:made.waiting}))}catch{}
   console.warn('[renderer] the WebGPU device was lost ('+(info?.reason||'unknown')+'): '+(info?.message||'')+'. Loading again with WebGL.')
   settled()

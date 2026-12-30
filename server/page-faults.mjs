@@ -31,6 +31,11 @@ const plain=new Set(`a about access accessed accessor after already an and any a
   required requested resolve resolved result return returned right script set setter setting side size specifier stack start state strict
   string structure such super supplied symbol syntax target than that the then this to token too type types undefined unexpected unhandled
   unknown unterminated use used valid value values variable was when which while with within without wont write yield you`.split(/\s+/))
+// The words of the graphics drivers and of WebGPU's own messages (public/renderer-guard.js).
+for(const w of `adapter adreno alignment amd apple arm attachment attribute bind binding bindings black our blend buffers bytes card color compilation compile
+  compute d3d11 d3d12 depth destroyed device dimension driver drivers dxgi entry failed format fragment gen gpu graphics group hang hung instance intel
+  layout limit lost mali memory metal nvidia offset picture pipeline program programs qualcomm queue removed render renderer reset resource sample sampler samples shader
+  size stage start stencil storage stride submit surface suspended swiftshader texture textures timeout uniform usage validation vertex view vulkan wgsl workgroup`.split(/\s+/))plain.add(w)
 const word=/[\p{L}_$][\p{L}\p{N}_$]*/gu
 
 export function mask(message,words){

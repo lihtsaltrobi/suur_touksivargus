@@ -23,6 +23,8 @@ function send(){
   const faults=all.take();if(!faults.length)return
   fetch('/fault',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({build:document.body.dataset.build||'local',faults})}).catch(()=>{})
 }
+// The graphics card's own words, which come without a place in the code (renderer-guard.js, renderer.js).
+export const card=(text,file='renderer.js')=>report('graphics: '+text,{file:here+'/'+file})
 addEventListener('error',e=>{
   const s=e.target
   if(s instanceof HTMLScriptElement)return report('script did not load',{file:s.src})

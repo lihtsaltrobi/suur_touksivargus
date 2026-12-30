@@ -7,6 +7,8 @@
 // panel is opened) is the setting: a WebGL player downloads neither.
 import {decide,wantsWebGPU,storeKey,startKey,backKey,readStart,opening,platformOf,rendererFor,startsWebGPU,turnedDown,notices,offKey,readOff,offAgain,tryAgain,isOwn} from './renderer-rules.js'
 
+// To the server's log (fault-report.js), so that a card that will not draw our picture is heard of.
+const tellServer=text=>import('./fault-report.js').then(m=>m.card(text)).catch(()=>{})
 export const choice={mode:'webgl',use:'webgl',why:null,adapter:null,notice:null}
 
 const read=(store,key)=>{try{return globalThis[store].getItem(key)}catch{return null}}
@@ -48,6 +50,9 @@ export async function webgpu(canvas,options){
     if(t.keep)giveUp(t.keep)
     say(t.notice)
     if(d.why)guard?.settled()
+    // (No WebGPU in this browser is no fault; a start that failed or never ended is.)
+    if(facts.adapter&&d.why)tellServer(d.why)
+    if(o.notice==='start')tellServer('the start before never ended')
     // (By default a browser without it is nothing to warn of.)
     if(d.why)console[mode==='auto'?'info':'warn']('[renderer] WebGPU asked for ('+mode+') but not used: '+d.why+'. Drawing with WebGL.')
     return {canvas,renderer:d.use==='webgpu'?renderer:null}

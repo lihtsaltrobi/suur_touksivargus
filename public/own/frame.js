@@ -23,7 +23,8 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
       const r=info.render;r.drawCalls++;r.calls++
       if(object.isPoints)r.points+=count*instances;else if(object.isLineSegments)r.lines+=instances*count/2;else if(object.isLine)r.lines+=instances*(count-1);else r.triangles+=instances*(count/3)
     },
-    reset(){const r=info.render;r.calls=r.frameCalls=r.drawCalls=r.triangles=r.points=r.lines=0}}
+    last:null, // the counts of the picture before this one, for whoever asks between two (pace.js)
+    reset(){const r=info.render;if(r.drawCalls)info.last={...r};r.calls=r.frameCalls=r.drawCalls=r.triangles=r.points=r.lines=0}}
   let width=canvas.width,height=canvas.height,ratio=1,target=null,encoder=null,asked=false,depthWanted=true,samplesWanted=4,viewport=null
   const clearing={color:new T.Color(0),alpha:1},stats={passes:0,draws:0,held:0,later:0,stood:0,failed:0,left:{}}
   const groups=new Map() // the layouts of the binding groups, by what is in them

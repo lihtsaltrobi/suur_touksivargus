@@ -14,7 +14,7 @@ const round=v=>Math.round(v/300)*300
 function report(lost){
   const s=summary(times.subarray(0,n)),cpu=summary(work.subarray(0,n))?.ms,held=stood.take();n=0
   if(!s&&!lost)return
-  const {render,memory}=renderer.info
+  const {memory}=renderer.info,render=renderer.info.last||renderer.info.render
   last={...s,...held,cpu,card:maker,sharp:level(),w:innerWidth,h:innerHeight,dpr:devicePixelRatio,
     calls:render.drawCalls??render.calls,tri:render.triangles,tex:memory.textures,geo:memory.geometries,heap:(performance.memory?.usedJSHeapSize||0)/1048576,
     cores:navigator.hardwareConcurrency||0,near:w.others.length,x:round(p.x),z:round(p.z),room:w.game?1:0,gpu:isWebGPU(renderer)?renderer.backend.device.isGl?3:2:0,...renderer.stats?.failed?{bad:renderer.stats.failed}:{},passed:passed(),build:document.body.dataset.build||'local',...lost?{lost:1}:{}}
