@@ -8,7 +8,7 @@ import {places,kinds,about} from '../public/birds-rules.js'
 const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:8570'},only:{type:'string'},shots:{type:'string'},touch:{type:'boolean'}}})
 const only=o.only?.split(','),list=places.filter(q=>!only||only.includes(q.id)||only.includes(q.kind));if(o.shots)mkdirSync(o.shots,{recursive:true})
 const {browser}=await launch();let bad=0
-const groups=new Map();for(const q of list){const k=kinds[q.kind],season=['summer','winter','spring'].find(n=>k.seasons.includes(n)),h=[13,23,8].find(h=>about(q.kind,{h,season})),key=season+' '+String(h).padStart(2,'0')+':00';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(q)}
+const groups=new Map();for(const q of list){const k=kinds[q.kind],season=(k.mode==='swim'?['summer','spring','winter']:['summer','winter','spring']).find(n=>k.seasons.includes(n)),h=[13,23,8].find(h=>about(q.kind,{h,season})),key=season+' '+String(h).padStart(2,'0')+':00';if(!groups.has(key))groups.set(key,[]);groups.get(key).push(q)}
 for(const [key,qs] of groups){
   const [season,time]=key.split(' '),page=await open({newPage:async a=>(await browser.newContext(a)).newPage()},o.url,{size:[960,540],season,time,weather:'clear','no-freeze':true,hud:true},'birds').then(r=>r.page||r)
   await page.evaluate(async()=>{window.g=await import('./game.js');window.sleep=ms=>new Promise(r=>setTimeout(r,ms));window.film=async()=>{for(let i=0;i<60&&window.__cut?.stop;i++){try{window.__cut.stop()}catch{}await sleep(200)}};window.settle=async()=>{for(let i=0;i<240;i++){await sleep(250);if(debug.ready()&&!debug.landing&&!test.loading?.active)return}}})
