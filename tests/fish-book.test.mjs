@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os'
 import {DatabaseSync} from 'node:sqlite'
 import * as N from '../public/nature-rules.js'
 import * as F from '../public/fish-rules.js'
-import {names,kinds,places} from '../public/fish-book-rules.js'
+import {names,kinds,places,law} from '../public/fish-book-rules.js'
 import {natureBook,natureDesk} from '../server/nature.mjs'
 import {fishBook,fishery} from '../server/fishing.mjs'
 import {fishing} from '../server/msg/fishing.mjs'
@@ -71,6 +71,11 @@ test('every kind has its words, its picture and a water, and the hint names one 
     const f=new URL('../public/fish/'+k.pic+'.webp',import.meta.url);assert.ok(existsSync(f)&&statSync(f).size>600,k.pic)
   }
   assert.equal(places.length,F.names.reduce((s,n)=>s+Object.keys(F.kinds[n].in).length,0))
+})
+test('the page of a kind says the law, what is the same once',()=>{
+  assert.deepEqual(law('säga'),['Kaitsealune liik, läheb alati tagasi vette.']);assert.deepEqual(law('särg'),[]);assert.deepEqual(law('luts'),['Alammõõt 40 cm.','Püügikeeld 10. jaanuarist 10. veebruarini: Peipsi.'])
+  assert.deepEqual(law('lõhe'),['Püük keelatud: Pärnu jõgi.','Alammõõt 60 cm: Narva jõgi, meri.','Püügikeeld 1. septembrist 30. novembrini: Narva jõgi.'])
+  for(const n of names)assert.ok(law(n).length<8&&law(n).every(t=>t.length<130),n+law(n).join())
 })
 test('the message field is known already, and the museum is a room of its own',()=>{
   const s=readFileSync(new URL('../server/msg/position.mjs',import.meta.url),'utf8');assert.match(s,/natureRooms/);assert.equal(N.books.fish.room,'meremuuseum');assert.ok(N.books.bird.room!==N.books.fish.room)

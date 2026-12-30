@@ -1,6 +1,7 @@
 // B1943, B2105: what the Kalaraamat has besides a book of nature-rules.js (nature-book.js draws it): the own biggest of each kind, whose
 // is the biggest of all, the sizes and closed days that hold where it lives, and the ten biggest fish. The server keeps it (server/fishing.mjs).
-import {kinds,signs,spots,spotIds,leastAt,closedAt,daysOf,barredAt,weight,long} from './fish-rules.js'
+import {kinds,signs,weight,long} from './fish-rules.js'
+import {law} from './fish-book-rules.js'
 import {row,list,empty,heading,note} from './phone-ui.js'
 import {testApi,net} from './game.js'
 import {extend,redraw} from './nature-book.js'
@@ -15,13 +16,6 @@ export function caught(g){
   if(!book||!g.kg||g.back)return
   book.mine[g.name]={n:g.n,kg:g.best,cm:g.best===g.kg?g.cm:book.mine[g.name]?.cm};askBook()
 }
-// The law of a kind in a line or two: {text: [waters]} joined where it is the same.
-function law(n){
-  const by=new Map(),say=id=>barredAt(n,id)?'püük keelatud':[leastAt(n,id)?'alammõõt '+leastAt(n,id)+' cm':'',closedAt(n,id)?'püügikeeld '+daysOf(closedAt(n,id)):''].filter(Boolean).join(', ')
-  if(kinds[n].barred===true)return ['Kaitsealune liik, läheb alati tagasi vette.']
-  for(const id of spotIds)if(kinds[n].in[id]){const t=say(id);if(t)by.set(t,[...by.get(t)||[],spots[id].name])}
-  return [...by].map(([t,where])=>(by.size===1&&where.length===Object.keys(kinds[n].in).length?cap(t):where.join('; ')+': '+t)+'.')
-}
 // The line is out: city-fishing.js knows.
 let out=()=>false
 export const whileOut=f=>{out=f}
@@ -31,7 +25,7 @@ extend('fish',{
   row(n){
     if(!book)return null
     const b=book.mine[n],top=book.lead[n]
-    return b?{sub:(top?.you?'sinu oma on kõige suurem':top?'suurim '+weight(top.kg)+' · '+top.name:'')+' · '+b.n+' tk',value:weight(b.kg),under:long(b.cm),cls:top?.you?'on':''}:{sub:'nähtud ja lahti lastud'}
+    return b?{sub:(top?.you?'kõigi suurim':top?'suurim '+weight(top.kg)+' · '+top.name:'')+' · '+b.n+' tk',value:weight(b.kg),under:long(b.cm),cls:top?.you?'on':''}:{sub:'nähtud ja lahti lastud'}
   },
   page(n){
     const b=book?.mine[n]

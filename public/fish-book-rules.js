@@ -46,3 +46,18 @@ export const places=F.spotIds.flatMap(id=>names.filter(n=>F.kinds[n].in[id]).map
 export const about=(kind,now)=>kinds[kind].seasons.includes(now.season)
 export const placeOf=()=>null
 export const reach=()=>0
+// The law of a kind in a few lines, the same for several waters said once; a water is named where its kind of water does not all share it.
+const lawful={sise:'väikesed järved ja ojad',merejogi:'merre voolavad jõed',ema:'Emajõgi',peipsi:'Peipsi',vorts:'Võrtsjärv',meri:'meri'}
+const up=s=>s[0].toUpperCase()+s.slice(1)
+export function law(n){
+  if(F.kinds[n].barred===true)return ['Kaitsealune liik, läheb alati tagasi vette.']
+  const ids=F.spotIds.filter(id=>F.kinds[n].in[id]),lines=say=>{
+    const by=new Map();for(const id of ids){const t=say(id);if(t)by.set(t,[...by.get(t)||[],id])}
+    return [...by].map(([t,at])=>{
+      if(at.length===ids.length)return up(t)+'.'
+      const names=new Set(at.map(id=>{const same=ids.filter(k=>F.spots[k].law===F.spots[id].law);return same.every(k=>at.includes(k))?lawful[F.spots[id].law]:F.spots[id].name.split(',')[0]}))
+      return up(t)+': '+[...names].join(', ')+'.'
+    })
+  }
+  return [...lines(id=>F.barredAt(n,id)?'püük keelatud':''),...lines(id=>!F.barredAt(n,id)&&F.leastAt(n,id)?'alammõõt '+F.leastAt(n,id)+' cm':''),...lines(id=>!F.barredAt(n,id)&&F.closedAt(n,id)?'püügikeeld '+F.daysOf(F.closedAt(n,id)):'')]
+}

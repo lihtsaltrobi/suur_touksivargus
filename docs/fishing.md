@@ -13,8 +13,8 @@ One stands on dry ground and the water is in reach of the whole cast (looked at 
 | tiik, meri, jogi | Šnelli tiik, Linnahalli kai, Emajõgi in Tartu | | sise, meri, ema |
 | peipsi | Mustvee harbour, Peipus | 26.9507, 58.8467 | peipsi |
 | vorts | Valma, Võrtsjärv | 25.9679, 58.3698 | vorts |
-| parnu | Pärnu jõgi at Sindi | 24.6573, 58.4122 | jogi |
-| narva | Narva jõgi at Narva-Jõesuu | 28.0457, 59.4639 | jogi |
+| parnu | Pärnu jõgi at Sindi | 24.6573, 58.4122 | merejogi |
+| narva | Narva jõgi at Narva-Jõesuu | 28.0457, 59.4639 | merejogi |
 | haapsalu | Haapsalu laht, the promenade | 23.5399, 58.9506 | meri |
 | sorve | Sõrve säär, Saaremaa | 22.0543, 57.9098 | meri |
 | ahja | Ahja jõgi at Taevaskoja | 27.0477, 58.1109 | sise |
