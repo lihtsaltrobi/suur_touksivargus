@@ -51,6 +51,10 @@ export function sendParts({backend,_textures:kept},{tex,news,data}){
   backend.generateMipmaps(tex);news.length=0
 }
 function send(page){
+  if(board?.isOwnRenderer){ // own/store.js; what it has not sent yet goes whole
+    if(!board.store.part(page.tex,page.news))page.tex.needsUpdate=true
+    page.news.length=0;return
+  }
   if(board)return sendParts(board,page)
   const {tex,news}=page,there=card?.properties.get(tex)
   if(there?.__version===HALF){touch(page);return} // on its way in strips (paper.js): what is new may lie in one already sent

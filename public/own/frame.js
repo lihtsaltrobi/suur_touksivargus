@@ -8,6 +8,7 @@ import * as T from '../vendor/three.core.min.js'
 import {CAMERA,HEAD,ROOM,fillCamera,fillHead,fillOwn,refit,sourceOf,squares} from './text.js'
 import {layoutOf,indexFormat} from './store-rules.js'
 import {castSide,farFirst,fixedOf,lightsOf,partOf,solidFirst,stateKey} from './rules.js'
+import {FIRST,firstRoom} from '../gpu-patient.js'
 
 const COMMON=4*ROOM,EYE=CAMERA.size // numbers in the common block and in the camera's
 const PLAIN=T.Object3D.prototype.onBeforeRender,AFTER=T.Object3D.prototype.onAfterRender
@@ -140,13 +141,12 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
 
   // ---- what is not there yet ----
   // B1674: no picture waits for a program while one plays. A thing of the city that is met for the first time is left out until its own is there; one that
-  // changed its looks is drawn as it was; a road and the ground have a stand-in. The texts made for one picture take MOST ms at most (gpu-patient.js FIRST).
-  const MOST=3
-  let city=null,spent=0,spentAt=-1
+  // changed its looks is drawn as it was; a road and the ground have a stand-in. The texts made for one picture take `most` ms at most (gpu-patient.js FIRST).
+  let city=null,spent=0,spentAt=-1,most=FIRST,behind=0,leftAt=-1
   const inCity=scene=>!!city&&(scene===city.scene||scene.isShadowStage===true)
   const gone=new WeakSet(),leaves=e=>gone.add(e.target) // materials that were given back: their pictures are too
   const waits=scene=>patience.on&&inCity(scene)
-  const full=()=>{if(spentAt!==info.frame){spentAt=info.frame;spent=0}return spent>=MOST}
+  const full=()=>{if(spentAt!==info.frame){spentAt=info.frame;spent=0;behind=leftAt===info.frame-1?behind+1:0}return spent>=most}
   // The state it was last drawn with whose pipeline is there still.
   const former=(object,s,turn)=>states.get(object)?.find(q=>q!==s&&q.kind===s.kind&&q.part===s.part&&q.drawn&&q.pipes[turn]?.ready&&q.geometry===object.geometry&&!gone.has(q.material))
 
@@ -194,7 +194,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   function readyPipe(s,object,geometry,material,scene,pass,side,turn){
     const wait=waits(scene)
     if(!fresh(s,object,geometry,material,pass)){
-      if(wait&&full()){stats.later++;return null}
+      if(wait&&full()){stats.later++;leftAt=info.frame;return null}
       const t=performance.now();try{programFor(s,object,geometry,material,scene,pass)}finally{full();spent+=performance.now()-t}
     }
     const turned=object.isMesh===true&&object.matrixWorld.determinant()<0,looks=looksOf(material)
@@ -282,7 +282,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     api._projectObject(scene,camera,0,list,null)
   }
   function passOf(scene,list,to,into){
-    const shadow=scene.isShadowStage===true,lights=shadow?NOLIGHTS:lightsOf(list.lights),screen=!into
+    const shadow=scene.isShadowStage===true,lights=shadow?NOLIGHTS:lightsOf(list.lights),screen=!into||into.asScreen===true // (bloom.js draws the city as the screen is)
     const p={kind:shadow?'shadow':'colour',target:into,screen,samples:to.samples,tone:screen?api.toneMapping:0,srgb:screen&&api.outputColorSpace===T.SRGBColorSpace,fog:shadow?null:scene.fog,lights,to:shadow?{...to,shadow:true}:to,shade:api.shade,shadows:api.shadowMap.enabled,smoothFloats:!!device.features?.has?.('float32-filterable'),key:''}
     p.key=[p.kind,+screen,p.tone,+p.srgb,p.fog?p.fog.isFogExp2?2:1:0,lights.key,to.key,+p.shadows,scene.userData?.skylight?1:0].join('|');return p
   }
@@ -377,7 +377,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     get busy(){return counts.waiting>0},
     // The game's scene and what is told when a shadow that was left out of a kept map can be drawn (patient.js).
     city(scene,shadows,patient,stand){city={scene,shadows,stats:patient,...stand}},
-    firsts:{get spent(){return spent}},
+    firsts:{get spent(){return spent},room(before,drawing,usual){most=firstRoom(before,drawing,usual,behind)}},
     dispose(){flush();store.lost?.()}
   }
   eye.renderer=api
