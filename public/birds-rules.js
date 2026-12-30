@@ -27,7 +27,7 @@ export const kinds={
   leevike:{name:'leevike',latin:'Pyrrhula pyrrhula',mode:'perch',seat:'bush',shy:7,n:[2,3],seasons:['autumn','winter','spring'],hours:[8,16],pay:12,speed:1,
     say:'Isaslind on punase kõhu ja musta mütsiga. Suvel peidab end metsas, talvel tuleb pihlakate juurde.',where:'pihlapõõsaste otsas, Nõmmel Glehni pargis ja Tartu Toomemäel',when:'sügisest kevadeni, päeval'},
   kakk:{name:'händkakk',latin:'Strix uralensis',mode:'perch',seat:'snag',shy:9,n:[1,1],seasons:all,hours:[20,6],pay:20,speed:1,
-    say:'Suur hele kakk pika sabaga ja mustade silmadega. Istub vana puutüüka otsas ja kuuleb hiirt lume all.',where:'vanas metsas, Mustamäe nõlval ja Elva lähedal Vapramäel',when:'pimedal ajal, aasta läbi'}
+    say:'Suur hele kakk pika sabaga ja mustade silmadega. Istub vana puutüüka otsas ja kuuleb ka lume all sibajat.',where:'vanas metsas, Mustamäe nõlval ja Elva lähedal Vapramäel',when:'pimedal ajal, aasta läbi'}
 }
 export const names=Object.keys(kinds)
 // Where each lives: [kind, lon, lat, how far round it they move]. The places are real; dev/birds-check.mjs stands at each of them.

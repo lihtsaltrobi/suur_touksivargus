@@ -93,7 +93,7 @@ export const presence={
     let {room:r,x,y,z,a,look,carry,moving,name}=m.pos
     const ride=typeof m.pos.ride==='string'?m.pos.ride:'' // B1363: used as a key below, so never an object
     let venue=w.venues.get(r)
-    if((!venue&&!['city',...w.plugins,...shopRooms,...malls,...natureRooms].includes(r))||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return true
+    if((!venue&&!['city',...w.plugins,...natureRooms,...shopRooms,...malls].includes(r))||![x,y,z,a,look].every(n=>Number.isFinite(n)&&Math.abs(n)<500000))return true
     if(r==='prangli'&&!w.contest.holds({uid:p.uid,name:playerName(name)},now))return true // B924: only this week's holder, by identity (B1368)
     if(r!==p.room&&venue?.kind==='peidik'&&!mayEnter(w,p,r))return true // B1740: a hideout's own room is its members'
     // B1369: a jump the server does not grant keeps the last accepted room and spot for now.
