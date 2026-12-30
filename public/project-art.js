@@ -93,7 +93,7 @@ export function tower(o,q,k){
   }
   if(q.at==='pit'){
     for(let i=0;i<q.up*4;i++){const u=-7.5+i%6*3,v=-6+Math.floor(i/6)*4;cyl(g,concrete,u,.95,v,.7,1.9,.7)}
-    digger(o,14,14.5,2.4);const s=orb(g,earth,-15,1,13,7,3.2,5);void s;o.block(-15,13,4.6,3.4,low(-15,13)+2)
+    digger(o,14,14.5,2.4);const s=orb(g,earth,-15,1,13,7,3.2,5);void s;o.block(-15,13,6.6,4.6,low(-15,13)+2)
     // The pile rig stands over it all.
     const u=-7.5+q.up*2.4,y=.1;box(g,yellow,u,y+.9,6.2,2.6,1.4,3);box(g,orange,u,y+7,4.4,.5,13,.5);box(g,dark,u,y+9.5,4,.9,2.2,.9);cyl(g,concrete,u,y+4.6,4,.55,7,.55)
   }
@@ -178,7 +178,7 @@ export function harbour(o,q,k){
       box(g,concrete,u,y-.45,v-d/2-1,4,.88,1.6);o.step(u,v-d/2-1,4,1.6,y)
       if(cafe){
         // Tables towards the sea and the sauna by itself with its chimney.
-        for(let i=0;i<3;i++){const a=u-4+i*4,b=v+d/2+3,h=low(a,b);cyl(g,wood,a,h+.76,b,1.3,.08,1.3);cyl(g,steel,a,h+.38,b,.12,.76,.12);spire(g,i%2?yellow:0x44b7c9,a,h+2.75,b,2.6,.7,2.6);cyl(g,white,a,h+1.6,b,.08,1.7,.08);for(const s of [-1,1])cyl(g,white,a+s*1.05,h+.25,b,.45,.5,.45);o.block(a,b,1.3,1.3,h+.8)}
+        for(let i=0;i<3;i++){const a=u-4+i*4,b=v+d/2+3,h=low(a,b);cyl(g,wood,a,h+.76,b,1.3,.08,1.3);cyl(g,steel,a,h+.38,b,.12,.76,.12);spire(g,i%2?yellow:0x44b7c9,a,h+2.75,b,2.6,.7,2.6);cyl(g,white,a,h+1.6,b,.08,1.7,.08);for(const s of [-1,1])cyl(g,white,a+s*1.05,h+.25,b,.45,.5,.45);o.block(a,b,2.6,1.3,h+.8)}
         const a=11,b=-9,h=low(a,b);cyl(g,wood,a,h+1.5,b,3.4,5,3.4).rotation.x=Math.PI/2;box(g,dark,a,h+1.2,b-2.52,.9,1.8,.06);cyl(g,steel,a,h+3.7,b+1,.3,1.6,.3);lit(g,0xffd9a0,ROOM,a,h+1.7,b+2.53,1,.7,.05);o.block(a,b,3.4,5,h+3)
       }else for(let i=0;i<4;i++){const a=6+i*2.2,b=-10-(i%2)*.8,h=low(a,b);box(g,[blue,red,yellow,0x4f8a4a][i],a,h+.45,b,1.7,.9,1.2);o.block(a,b,1.7,1.2,h+.9)}
       // Lamps along the pier and a small beacon at its end.

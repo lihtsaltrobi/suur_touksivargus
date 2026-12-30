@@ -24,7 +24,7 @@ async function join(name,size,init){
   page.rich=async()=>{for(let i=0;i<16;i++){await page.evaluate(()=>earning(g.stats,900,'game'));await sleep(120)}return page.until(`g.stats.money>9000`)}
   page.site=k=>page.evaluate(k=>test.project.sites.find(s=>s.kind===k),k);page.mine=()=>page.evaluate(()=>test.project.mine);page.idle=()=>page.until(`!test.project.waiting`)
   page.show=async k=>{await page.evaluate(k=>test.project.show(k),k);await sleep(500)};page.away=async()=>{await page.evaluate(()=>{if(g.phoneApp.open)g.phoneApp.toggle()});await sleep(300)}
-  page.press=async t=>{const b=page.locator('#firmaApp button',{hasText:new RegExp(t.replace(/[.*+?()]/g,'\\$&').replace(/ /g,'\\s?'))}).first();await b.scrollIntoViewIfNeeded();await(small?b.tap():b.click());await sleep(200);await page.idle();await sleep(250)}
+  page.press=async t=>{const b=page.locator('#firmaApp button',{hasText:new RegExp(t.replace(/[.*+?()]/g,'\\$&').replace(/ /g,'\\s?'))}).first();await b.scrollIntoViewIfNeeded().catch(()=>sleep(400).then(()=>b.scrollIntoViewIfNeeded()));await(small?b.tap():b.click());await sleep(200);await page.idle();await sleep(250)}
   page.hurry=async ms=>{await page.evaluate(ms=>test.project.hurry(ms),ms);await sleep(700)}
   // What a player sees from the street: the camera of the pictures, over the ground, away from the plot's middle by du, dv.
   page.view=async(k,n,[u,v,up],[tu,tv,tup],clock)=>{

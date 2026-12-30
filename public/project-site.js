@@ -85,7 +85,7 @@ changed.push(m=>{
   if(m.did==='visit'&&m.kind){const b=near.get(m.kind),l=words[b?.q.at];if(b?.man&&l)say(b.man,l[siteOf(m.kind).visits%2],7)}
 })
 
-// ---- The opening: people come, the ribbon falls, paper flies, the band plays. s.opened is the server's moment.
+// ---- The opening: people come, the ribbon falls, paper flies, music plays. s.opened is the server's moment.
 const crowdOf=16,far_=9
 const showing=s=>s?.phase==='earn'&&now()<s.opened+R.show*1000
 const door=b=>at(b.k,b.k.door.u,b.k.door.v),out=k=>k.id==='tower'?1:-1
