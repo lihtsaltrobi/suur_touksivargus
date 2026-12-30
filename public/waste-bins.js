@@ -12,7 +12,7 @@ import {surfaceAt,paving} from './surface.js'
 import {lay} from './hand-place-rules.js'
 import {headingOf} from './facing.js'
 import {toWorld} from './props-rules.js'
-import {G,w,p,net,outside,down,onSetup,onFrame,onPrompt,ask,seldom,floor,ui,playerOf} from './game.js'
+import {G,w,p,net,outside,down,onSetup,onFrame,onPrompt,onKey,ask,seldom,floor,ui,playerOf} from './game.js'
 import * as B from './waste-bin-rules.js'
 import * as L from './waste-lorry-rules.js'
 import * as R from './waste-rules.js'
@@ -87,7 +87,8 @@ onFrame(343.6,dt=>{
     if(performance.now()-h.at>1500&&(now[0]!=='held'||now[1]!==net.id)){own.held=null;return}
     if(now[5]!==h.kg&&now[5])h.kg=now[5]
     h.ground=under(h.b);const was={...h.b}
-    const over=step(h.q,h.b,{x:p.x,z:p.z,head:p.a,moving:!!p.moving},dt,h.kg,h.ground)
+    const mx=p.x-own.px,mz=p.z-own.pz,m=Math.hypot(mx,mz);if(m>dt*.25)h.head=headingOf(mx,mz) // the way one goes, also backwards or sideways
+    const over=step(h.q,h.b,{x:p.x,z:p.z,head:h.head??p.a,moving:m>dt*.25},dt,h.kg,h.ground)
     if(stuck(h.b)&&!stuck(was)){
       const roll=h.b.roll,rv=h.b.rv;Object.assign(h.b,was,{roll,rv,v:0})
       const d=Math.hypot(p.x-was.x,p.z-was.z),fit=B.LONG+B.ARM;if(Math.abs(d-fit)>.2){p.x=own.px;p.z=own.pz}
@@ -116,6 +117,8 @@ onFrame(477.3,()=>{
 
 // ---- What E does by a bin.
 const kicks={}
+// The prompt's own key goes no further than its action (actions.js), so what is held is noted here; its keyup lets it go.
+onKey(32.6,e=>{if(e.code==='KeyE'&&lifting()&&G.action?.held&&!w.game&&!ui.modal)w.keys.add('KeyE')})
 onPrompt(76.42,()=>{
   const r=mine();if(!r||!free())return false
   if(own.held){
@@ -124,7 +127,7 @@ onPrompt(76.42,()=>{
     if(d&&!d.empty&&d.far<1.6&&Math.abs(d.turn)>L.dock.turn)teach('line','Kast käib otse: käepide veokist eemal')
     return ask('E','Lase kast lahti',()=>letGo())
   }
-  if(own.lift&&!own.lift.s.out){const v=lorryOf(r.v.ride),at=v&&L.dockAt(v);if(at&&Math.hypot(p.x-at.x,p.z-at.z)<3.6)return ask('E','Tõstuk · hoia all',()=>{})}
+  if(own.lift&&!own.lift.s.out){const v=lorryOf(r.v.ride),at=v&&L.dockAt(v);if(at&&Math.hypot(p.x-at.x,p.z-at.z)<3.6){ask('E','Tõstuk · hoia all',()=>{});G.action.held=true;return true}}
   let best=-1,near=R.reach.bin
   r.v.bins.forEach((o,i)=>{const b=row(o);if(b.st==='held'||b.st==='lift')return;const d=Math.hypot(p.x-b.x,p.z-b.z);if(d<near){near=d;best=i}})
   // Bags that fell out come before the bins.
@@ -149,8 +152,8 @@ function poseOf(r,q,i,b,dt){
   else if(b.st==='held'){
     const u=playerOf(b.by===net.id?'me':b.by),g=G.actors.get(b.by===net.id?'me':b.by);if(!u||!g)return {x:b.x,z:b.z,a:b.a,tilt:0,roll:0}
     if(o.by!==b.by){o.by=b.by;o.sim=B.take(o.last||b);o.q={}}
-    const m=o.from?Math.hypot(g.position.x-o.from.x,g.position.z-o.from.z):0;o.from={x:g.position.x,z:g.position.z}
-    step(o.q,o.sim,{x:g.position.x,z:g.position.z,head:g.rotation.y,moving:m>dt*.25},dt,b.kg,under(o.sim));rolls(o.q,o.sim,b.kg,b.squeak,dt)
+    const mx=o.from?g.position.x-o.from.x:0,mz=o.from?g.position.z-o.from.z:0,m=Math.hypot(mx,mz);if(m>dt*.25)o.head=headingOf(mx,mz);o.from={x:g.position.x,z:g.position.z}
+    step(o.q,o.sim,{x:g.position.x,z:g.position.z,head:o.head??g.rotation.y,moving:m>dt*.25},dt,b.kg,under(o.sim));rolls(o.q,o.sim,b.kg,b.squeak,dt)
     s=o.sim
   }
   if(s)return {x:s.x,z:s.z,a:s.a,tilt:.5,roll:s.roll}

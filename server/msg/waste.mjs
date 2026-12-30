@@ -13,6 +13,9 @@ function put(w,id,v){
   if(v)values[key]=v;else if(values[key])delete values[key];else return
   state.values=values;state.rev++;w.inRoom('city',{key:'city',state})
 }
+const lorryFor=(id,q)=>({type,id,x:q.x,z:q.z,a:q.a,wear:0,tyres:0,color:colour,turbo:false})
+// The first place in the yard where nothing stands.
+const freeBay=w=>R.bays.find(q=>!Object.entries(rides(w)).some(([k,v])=>k.startsWith('ride:')&&v&&Math.hypot(v.x-q.x,v.z-q.z)<3&&!v.owner))
 // Where a round's lorry is now: with who drives it, or where it was left.
 export function lorryOf(w,r){
   const v=r&&rides(w)['ride:'+r.ride];if(!v)return null
@@ -60,8 +63,10 @@ export const prygi={
     if(o.take===true){
       // Over the radio at the tip: the lorry one came with goes on to the next round.
       const near=Object.entries(rides(w)).filter(([k,q])=>k.startsWith('ride:prygi-')&&d.rides().includes(q.id)&&!d.all().some(r=>r.ride===q.id)).map(([,q])=>({ride:q.id,v:lorryOf(w,{ride:q.id})})).sort((a,b)=>Math.hypot(a.v.x-p.x,a.v.z-p.z)-Math.hypot(b.v.x-p.x,b.v.z-p.z))[0]
-      const r=d.take(p,now,near&&Math.hypot(near.v.x-p.x,near.v.z-p.z)<25?near:{})
-      if(r.made)put(w,r.ride,{type,id:r.ride,x:R.lorryAt.x,z:R.lorryAt.z,a:R.lorryAt.a,wear:0,tyres:0,color:colour,turbo:false})
+      const kept=near&&Math.hypot(near.v.x-p.x,near.v.z-p.z)<25&&Math.hypot(p.x-R.tip.x,p.z-R.tip.z)<80?near:null,bay=freeBay(w)
+      if(!kept&&!bay)return you(w,s,p,{error:'Kõik autod on ringil, oota veidi'})
+      const r=d.take(p,now,kept||{})
+      if(r.made)put(w,r.ride,lorryFor(r.ride,bay))
       if(r.did)show(w,r.id);return you(w,s,p,r)
     }
     if(Number.isInteger(o.join)){const r=d.join(p,o.join,now,lorryOf(w,d.get(o.join)));if(r.did)show(w,r.id);return you(w,s,p,r)}
@@ -84,7 +89,7 @@ export function wasteTick(w,now){
   for(const r of d.all()){
     const v=lorryOf(w,r)
     // A lorry that was lost stands in the yard again, or where it was last seen.
-    if(!v){put(w,r.ride,{type,id:r.ride,...r.seen||{x:R.lorryAt.x,z:R.lorryAt.z,a:R.lorryAt.a},wear:0,tyres:0,color:colour,turbo:false});continue}
+    if(!v){put(w,r.ride,lorryFor(r.ride,r.seen||freeBay(w)||R.bays[0]));continue}
     r.seen={x:v.x,z:v.z,a:v.a}
     for(const [t,q] of w.peers)if(!q.wasteSeen?.has(r.id)&&hears(w,r,q,v)){(q.wasteSeen??=new Set()).add(r.id);w.send(t,{prygi:{run:d.view(r)}})}
   }

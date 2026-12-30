@@ -121,6 +121,7 @@ test('two do a round together, see the same, and each is paid once',()=>{
   a.say({take:true},now);b.say({look:true},now);assert.equal(w.out.at(-1)[1].prygi.crews.length,1)
   b.say({join:run(w).id},now);c.say({join:run(w).id},now);assert.deepEqual(run(w).crew,['ats','bella']);w.waste.set({seed:77},now)
   // Only one of them can hold a bin, and only one bin each.
+  assert.ok(R.bays.every((q,i)=>R.bays.every((o,k)=>i===k||Math.hypot(q.x-o.x,q.z-o.z)>3)),'the lorries stand beside each other')
   const s=run(w).bins.findIndex((q,i)=>!q.trouble);put(a,run(w).bins[s].x,run(w).bins[s].z);put(b,a.x,a.z);w.out.length=0;a.say({grab:s},now);b.say({grab:s},now);assert.equal(run(w).bins[s].by,'ats')
   const views=[a,b].map(p=>w.out.filter(([t,m])=>t===p.s&&m.prygi?.run).at(-1)[1].prygi.run);assert.deepEqual(views[0],views[1]);assert.equal(views[0].bins[s][1],a.id)
   a.say({drop:{x:a.x,z:a.z,a:0}},now);w.waste.set({seed:77},now)

@@ -10,7 +10,7 @@ export const firm='Kolm Kotti',boss='Ülo Kolk'
 // ---- The two places. In their own metres u is to the right and v towards one (a: the way they look).
 export const yard={x:6524.5,z:921.3,a:-1.922,street:'Betooni'},tip={x:5967.1,z:2047.2,a:.137,street:'Suur-Sõjamäe põik'}
 export const at=(q,u,v,a=0)=>({...toWorld(q.x,q.z,q.a,u,v),a:q.a+a})
-export const bossAt=at(yard,-6.6,-1.6,Math.PI*.75),lorryAt=at(yard,5,-1.5,-Math.PI/2)
+export const bossAt=at(yard,-6.6,-1.6,Math.PI*.75),bays=[-1.4,2.2,-5,5.6].map(v=>at(yard,5,v,-Math.PI/2)) // where the firm's lorries stand
 export const weigh={u:11,v:3,w:3.4,d:11},pit={u:-13,v:5,w:9,d:7}
 // A lorry on the weighbridge, or with its tail over the pit.
 const local=(q,x,z)=>{const dx=x-q.x,dz=z-q.z,c=Math.cos(q.a),s=Math.sin(q.a);return [dx*c-dz*s,dx*s+dz*c]}

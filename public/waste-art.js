@@ -68,7 +68,7 @@ export function yardModel(parent){
   for(let i=0;i<4;i++)cyl(m,black,13.6,.14+i*.27,-9.2,.95,.25,.95)
   cyl(m,0x59626a,-7.2,2.6,-9.6,.12,5.2,.12);box(m,0xdfe5ea,-7.2,5.2,-9.3,.5,.12,.8)
   bake(m,'waste-yard')
-  sign(o,firm+' · prügivedu',-11,3.25,-5.45,4.6,.6,'#e8842a','#ffffff');const s=sign(o,firm,17.2,2.95,1.6,5.2,.62,'#e8842a','#ffffff');s.rotation.y=Math.PI/2
+  sign(o,firm+' · prügivedu',-11,3.25,-5.45,4.6,.6,'#e8842a','#ffffff');for(const d of [-1,1]){const s=sign(o,firm,17+d*.2,2.95,1.6,5.2,.62,'#e8842a','#ffffff');s.rotation.y=d*Math.PI/2}
   box(o,0x59626a,17,2.95,1.6,.06,.66,9.5)
   return o
 }
