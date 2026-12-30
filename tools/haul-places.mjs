@@ -1,6 +1,6 @@
 // B2113: the ways between the yards of the long-haul drivers (public/haul-places.js), over the game's own streets.
 //   node tools/haul-places.mjs                       finds the ways and writes public/haul-roads.js
-//   node tools/haul-places.mjs --check --url http://127.0.0.1:PORT [--only a-b,c-d] [--part i/n]
+//   node tools/haul-places.mjs --check --url http://127.0.0.1:PORT [--only a-b,c-d] [--part i/n] [--near x,z,metres]
 // --check drives a lorry with its trailer (haul-rules.js roll) along every one of them, round each bend and roundabout, and asks the
 // built tiles (tools/tile-world.mjs) whether anything solid is where it goes and how high the bridges over it are.
 import {writeFileSync} from 'node:fs'
@@ -38,7 +38,7 @@ ${spots.map(s=>'  '+JSON.stringify(s)).join(',\n')}
 const {build}=await import('./tile-world.mjs'),{deck}=await import('../public/streets.js'),{inside,nearer}=await import('../public/shapes.js')
 const from=opt('url',null),only=opt('only',''),[part,parts]=(opt('part','0/1')).split('/').map(Number)
 const feet=[...H.feet.map(([d,s])=>[1,d,s]),...[-2.6,-1.2,0,1.2,2.6].flatMap(d=>[-.89,.89].map(s=>[0,d,s]))]
-const keyOf=(x,z)=>Math.round(x/300)+','+Math.round(z/300),mine=k=>{const [i,j]=k.split(',').map(Number);return ((Math.floor(i/3)*7+Math.floor(j/3)*13)%parts+parts)%parts===part}
+const keyOf=(x,z)=>Math.round(x/300)+','+Math.round(z/300),nearTo=opt('near','').split(',').map(Number),mine=k=>{const [i,j]=k.split(',').map(Number);return (nearTo.length<3||Math.hypot(i*300-nearTo[0],j*300-nearTo[1])<nearTo[2])&&((Math.floor(i/3)*7+Math.floor(j/3)*13)%parts+parts)%parts===part}
 const tilesOf=q=>{const tail=[q[3]+Math.sin(q[5])*12.3,q[4]+Math.cos(q[5])*12.3];return new Set([[q[0],q[1]],tail,[q[3],q[4]]].flatMap(([x,z])=>[-3,3].flatMap(u=>[-3,3].map(v=>keyOf(x+u,z+v)))))}
 // A tile with what is solid in it, by a grid of 10 m.
 async function open(key){

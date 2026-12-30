@@ -12,8 +12,10 @@ const WIDE=5
 const net=network(JSON.parse(gunzipSync(country)))
 // Streets where --check found a lorry with a trailer stuck: between cars parked along both sides, or at the corner of a house by the street.
 // The way goes by another. [x, z, how near its line comes].
-const tight=[[92250,7754,5],[93412,6060,6],[93451,6086,6],[116270,116686,30],[40886,69626,12],[51645,118871,5],[97264,72998,5],[97244,72958,8],[13898,-4913,8],[53364,118683,5],[51528,118888,8],[40926,68890,9],[40884,69084,9],[40899,69493,9]]
-const free=w=>!tight.some(([x,z,r])=>w.line.some((q,i)=>{if(!i)return false;const [a,b]=w.line[i-1],dx=q[0]-a,dz=q[1]-b,s=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a-dx*s,z-b-dz*s)<r}))
+const tight=[[92250,7754,5],[93412,6060,6],[93451,6086,6],[116270,116686,30],[40886,69626,12],[51645,118871,5],[97264,72998,5],[97244,72958,8],[13898,-4913,8],[53364,118683,5],[51528,118888,8],[40926,68890,9],[40884,69084,9],[40899,69493,9],[41257,69505,5]]
+// Old town centres where only the wider streets will do. [x, z, radius]
+const towns=[[52200,118600,900]]
+const free=w=>!(w.width<6&&towns.some(([x,z,r])=>w.line.some(q=>Math.hypot(q[0]-x,q[1]-z)<r)))&&!tight.some(([x,z,r])=>w.line.some((q,i)=>{if(!i)return false;const [a,b]=w.line[i-1],dx=q[0]-a,dz=q[1]-b,s=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a-dx*s,z-b-dz*s)<r}))
 const ways=new Map(),waysOf=async k=>{if(!ways.has(k))ways.set(k,(await archiveWays(...k.split(',').map(Number)).catch(()=>[])).filter(w=>w.width>=4&&!w.foot&&!w.bike&&!/^(track|path)$/.test(w.kind||'')&&free(w)));return ways.get(k)}
 const front=q=>H.toWorld(q,0,-4),shore=[0,1].map(end=>{const b=berths.find(b=>b.line===0&&b.end===end);return {x:b.shore[0],z:b.shore[1]}})
 // The streets round the country's own way there, and the way over them.
