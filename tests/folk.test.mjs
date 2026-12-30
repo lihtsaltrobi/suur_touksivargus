@@ -22,6 +22,7 @@ const exceptions={
   'conductor.js':[1,'inside the train the player rides in, where no weapon works'],
   'cutscene.js':[2,'only in a cut scene, while nobody plays; the party there are copies'],
   'diners.js':[1,room],
+  'fish-room.js':[1,room],
   'fishing-art.js':[1,'builds the old angler that city-fishing.js hands over'],
   'hair.js':[1,'the picture in the hairdresser\'s mirror'],
   'codriver-art.js':[1,'the co-driver, handed to folk() by codriver.js where he stands in the street'],

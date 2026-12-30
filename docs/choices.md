@@ -155,6 +155,8 @@ the last line of each names the answers that were not given. On a phone six or m
 | `lumi` | 3 | the janitor hands out a shovel, says what is left, takes it back | a | done | persons |
 | `nature-book` | 1 | that there is a book of birds | a | done | a question |
 | `nature-room` | 2 | the bird society: book, hints, prizes, the microscope | a | done | persons |
+| `nature-desk` | 1 | who sells a book of nature-rules.js: the book, a hint, a prize (B2105: the maritime museum) | a | done | persons |
+| `fish-room` | 1 | the museum's submarine, boat and buoys | a, b | done | a person, or the thing |
 | `vabaohu-school` | 2 | the schoolmaster's questions | a | done | a person |
 | `vabaohu-plan` | 2 | the museum's plan | c | stays | a map |
 | `laulasmaa` | 3 | the man in the pine | a | done | a person |
