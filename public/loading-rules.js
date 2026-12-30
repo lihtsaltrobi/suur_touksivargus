@@ -7,8 +7,11 @@
 
 // What each layer brings, in the words of the loading screen.
 export const words={tile:'kaart',terrain:'maapind',cover:'maakate',water:'veekogud',photo:'aerofotod',streets:'teed',houses:'majad',oldtown:'vanalinn',build:'mudelid'}
-// The longest the screen holds the player: a slow network never keeps them out of the game.
+// How long the screen holds the player whatever happens: a slow network never keeps them out of the game.
 export const limit=20000
+// B2322: past it only as long as the city goes on coming, a tile's layer or a shader program at least every `stuck` ms, and never past `longest`:
+// lifted at the limit, it showed a slow computer, or one that made its programs for the first time, streets and houses that came one by one.
+export const longest=45000,stuck=4000
 // How long everything must have stayed ready before the screen lifts, so the first frames are drawn under it.
 export const hold=400
 // B1523: what must be in before the screen lifts: the bundled map tile (streets and blocks from the archives) and
@@ -53,12 +56,15 @@ export function progress(tiles,least=9){
     waiting:Object.keys(words).filter(l=>waiting.has(l))}
 }
 // One step of the screen: state {since,ready,shown} from start(); ok is cityReady now. Returns whether the screen
-// stays. It lifts after hold ms of readiness on end, or at the time limit whatever the network does.
-export const start=now=>({since:now,ready:0,shown:0})
+// stays. It lifts after hold ms of readiness on end, or when its time is spent.
+// come: any number that is another one once something more has come (loading.js).
+export const start=now=>({since:now,ready:0,shown:0,come:null,moved:now})
+export function advance(s,come,now){if(come!==s.come){s.come=come;s.moved=now}}
+export const spent=(s,now,most=limit,from=s.since)=>now-s.since>=longest||now-from>=most&&now-s.moved>=stuck
 export function step(s,ok,now){
   if(!ok)s.ready=0
   else s.ready||=now
-  return !(s.ready&&now-s.ready>=hold||now-s.since>=limit)
+  return !(s.ready&&now-s.ready>=hold||spent(s,now))
 }
 // The bar never runs backwards when late data has a finished tile rebuilt.
 export const shown=(s,share)=>(s.shown=Math.max(s.shown,Math.min(1,share)))

@@ -1,12 +1,13 @@
 // B1493: the loading screen. After joining (or a session resume), and after a teleport, a respawn or a fast travel
 // that lands where the tiles are not in yet, a bar shows how far the 3×3 tiles round the player are (map, ground,
 // roads, houses, aerial photos, models; loading-rules.js) and the player is held until they are all built. The tiles
-// get most of each frame meanwhile (city.js rush) and the hidden view is not drawn. At most 20 s, then the game goes on whatever the network does; after 6 s only the map tile and the ground are
+// get most of each frame meanwhile (city.js rush) and the hidden view is not drawn. At most 20 s, or 45 while more keeps coming, then the game goes on whatever the network does; after 6 s only the map tile and the ground are
 // awaited (B1523), so a hanging Overpass or Maa-amet request no longer keeps the player at the screen.
 // Under ?test only joining shows it, unless a page opts in with sessionStorage 'loading-test' (check.mjs warps a lot).
 import {hurry} from './bit-by-bit.js'
 import {onSetup,onFrame,onUi,onKey,testApi,G,p,w,town} from './game.js'
-import {cityReady,progress,start,step,shown,caption,jumped,relaxed,pictureWait} from './loading-rules.js'
+import {cityReady,progress,start,step,advance,spent,shown,caption,jumped,relaxed,pictureWait} from './loading-rules.js'
+import {made as pipes} from './gpu-patient.js'
 import {full} from './tile-ahead.js'
 import {ahead,current,elsewhere,kindsLater} from './precompile.js'
 import {first,whole as drawWhole} from './portions.js'
@@ -61,6 +62,7 @@ onFrame(101,()=>{
   if(!state)return
   // B1523: past soft only the map tile and the ground are awaited; slow outside services fill in during play.
   const now=performance.now(),ok=cityReady(town.tiles.values(),relaxed(state,now),full.least)
+  advance(state,progress(town.tiles.values(),full.least).share*1e4+pipes.count-pipes.waiting,now)
   let draws=false // B1674: this frame draws although the city is not all there yet (precompile.js)
   // B1837: the programs of the first picture, made as the tiles come in; the picture is held back for them.
   if(state.reason==='join'){
@@ -72,7 +74,7 @@ onFrame(101,()=>{
     if(!ok)draws=pictured.draws()
     if(ok&&!drawable){
       okAt||=now
-      if(now-okAt<pictureWait&&!pictured.ready()){show();if(!pictured.draws())G.stop=Math.max(G.stop||0,performance.now());return}
+      if(!spent(state,now,pictureWait,okAt)&&!pictured.ready()){show();if(!pictured.draws())G.stop=Math.max(G.stop||0,performance.now());return}
       drawable=true
     }
     // B1982: then the picture itself, a portion at a time (portions.js), and the screen lifts after it.
@@ -87,7 +89,7 @@ onFrame(101,()=>{
     const n=[...town.tiles.values()].filter(t=>t.built).length
     if(n!==seenThere){seenThere=n;landing.add()}
     if(!ok)draws=landing.draws()
-    else if(!landing.ready()&&now-(state.okAt||=now)<pictureWait){show();if(!landing.draws())G.stop=Math.max(G.stop||0,now);return}
+    else if(!landing.ready()&&!spent(state,now,pictureWait,state.okAt||=now)){show();if(!landing.draws())G.stop=Math.max(G.stop||0,now);return}
   }
   // Ready on the first look: no screen at all.
   if(!state.visible&&ok)return end()

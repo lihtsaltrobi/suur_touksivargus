@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {tileReady,cityReady,progress,start,step,shown,caption,jumped,limit,hold,relaxed,soft,core} from '../public/loading-rules.js'
+import {tileReady,cityReady,progress,start,step,advance,spent,longest,stuck,shown,caption,jumped,limit,hold,relaxed,soft,core} from '../public/loading-rules.js'
 
 const LAYERS=['tile','terrain','cover','photo','streets','houses']
 const tile=(arrived=LAYERS,built=1,dirty=false)=>({layers:LAYERS,arrived:new Set(arrived),built,dirty})
@@ -61,4 +61,14 @@ test('B1523: after a short wait only the map tile and the ground hold the screen
   const s=start(1000)
   assert.equal(relaxed(s,1000+soft-1),false);assert.equal(relaxed(s,1000+soft),true)
   assert.ok(soft<limit)
+})
+
+test('past the limit the screen stays only while more keeps coming, and never for ever',()=>{
+  const s=start(0)
+  for(let t=0;t<limit+3000;t+=1000){advance(s,t,t);assert.equal(step(s,false,t),true)}
+  const last=limit+2000
+  assert.equal(step(s,false,last+stuck-1),true)
+  advance(s,last,last+stuck);assert.equal(step(s,false,last+stuck),false,'nothing new for a while')
+  for(let t=0;t<longest;t+=1000){advance(s,-t,t);assert.equal(spent(s,t),false)}
+  advance(s,1,longest);assert.equal(step(s,false,longest),false)
 })
