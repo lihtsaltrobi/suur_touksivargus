@@ -190,7 +190,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   function stateOf(object,material,kind,part){
     let all=states.get(object);if(!all)states.set(object,all=[])
     for(let i=0;i<all.length;i++){const s=all[i];if(s.material===material&&s.kind===kind&&s.part===part)return s}
-    const s={material,kind,part,program:null,version:-1,geometry:null,attributes:0,tint:null,takes:null,passKey:'',pipes:[null,null],sides:[-1,-1],turned:false,to:'',looks:-1,drawn:false,own:null,things:null,restless:false,count:0,first:0,many:0,seen:[],epoch:-1,corners:[],numbers:{of:null,r:null}}
+    const s={material,kind,part,program:null,version:-1,geometry:null,attributes:0,tint:null,takes:null,passKey:'',pipes:[null,null],sides:[-1,-1],turned:false,to:'',looks:-1,drawn:false,own:null,things:null,restless:false,count:0,first:0,many:0,seen:[],epoch:-1,corners:[],numbers:{of:null,r:null},old:null}
     if(all.length>8)all.shift() // one that changes its material all the time
     if(!material.hasEventListener?.('dispose',leaves))material.addEventListener?.('dispose',leaves)
     all.push(s);return s
@@ -204,7 +204,16 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     if(!s.drawn)news++
     settled(s,object,geometry,material,pass);return s.program
   }
+  // As it was drawn until now: it is drawn so until its new pipeline is there. (A thing whose paint changes while it is looked at must not be gone
+  // for some pictures: Firefox makes a program slowly.) Whatever its program, the common numbers lie the same way.
+  function hold(s){
+    if(s.drawn&&(s.pipes[0]?.ready||s.pipes[1]?.ready))s.old={...s,pipes:[...s.pipes],own:null,things:null,seen:[],corners:[],numbers:{of:null,r:null},old:null}
+  }
+  function letGo(s){const {own}=s.old;if(own)store.free(own.place);s.old=null}
+  // (Its own pipeline there and not used: there was no time in this picture to ask for the new program.)
+  const asItWas=(s,object,geometry,turn,pass)=>{const q=s.drawn&&s.pipes[turn]?.ready?s:s.old;return q&&q.to===pass.to.key&&q.pipes[turn]?.ready&&q.geometry===geometry&&q.attributes<=count(geometry)&&(q.tint===null||!!object.instanceColor)&&!gone.has(q.material)?q:null}
   function settled(s,object,geometry,material,pass){
+    hold(s)
     s.version=material.version;s.geometry=geometry;s.attributes=count(geometry);s.tint=object.instanceColor??null;s.takes=object.receiveShadow;s.passKey=pass.key;s.pipes[0]=s.pipes[1]=null
   }
   const bones=new WeakMap() // the ring's block of a skeleton in this picture
@@ -249,7 +258,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     // Behind the loading screen nothing waits, and nobody sees what is left out; in play the passes over the picture must be whole.
     const now=patience.on&&!inCity(scene)
     if(!p||s.turned!==turned||s.sides[turn]!==side||s.to!==pass.to.key||s.looks!==looks||now&&!p.ready){
-      if(s.turned!==turned||s.to!==pass.to.key||s.looks!==looks)s.pipes[0]=s.pipes[1]=null
+      if(s.turned!==turned||s.to!==pass.to.key||s.looks!==looks){hold(s);s.pipes[0]=s.pipes[1]=null}
       p=s.pipes[turn]=pipelineOf(s.program,geometry,material,side,turned,object,pass.to,now);s.turned=turned;s.sides[turn]=side;s.to=pass.to.key;s.looks=looks
     }
     return p.ready?p:null
@@ -259,10 +268,11 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     if(!bare&&!partOf(object,geometry,item.group,drawn))return null
     let s=item.state?.material===material&&item.state.kind===pass.kind?item.state:stateOf(object,material,pass.kind,item.group?item.group.start:-1),p=readyPipe(s,object,geometry,material,scene,pass,side,turn)
     if(bare){there=p!==null||!!s.pipes[turn];return null} // (asked for: the driver makes it by itself)
-    if(!p){
+    let past=false
+    if(p){if(s.old!==null&&!(s.pipes[1-turn]&&!s.pipes[1-turn].ready))letGo(s)}else{
       if(quiet)return null
       tell('held')
-      const was=former(object,s,turn,scene,pass)
+      const old=asItWas(s,object,geometry,turn,pass),was=old??former(object,s,turn,scene,pass);past=old!==null
       if(was){s=was;p=was.pipes[turn];material=was.material;tell('stood')}
       // One that was never drawn, in a look that another stands in for (a wreck: as the car was painted).
       else if(material.like&&pass.kind==='colour'){
@@ -294,7 +304,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     else gpu.draw(drawn.count,drawn.instances,drawn.first,0)
     info.update(object,drawn.count,drawn.instances);stats.draws++
     s.count=drawn.count;s.first=drawn.first;s.many=drawn.instances
-    return s.own!==null&&own===s.own.place?s:null
+    return !past&&s.own!==null&&own===s.own.place?s:null // (one drawn as it was is not kept so)
   }
   // What of a material may change without a new version and still needs another pipeline.
   const looksOf=m=>(m.blending<<8)+(+m.transparent<<7)+(+m.depthWrite<<6)+(+m.depthTest<<5)+(+m.colorWrite<<4)+m.depthFunc

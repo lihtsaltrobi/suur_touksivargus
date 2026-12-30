@@ -38,6 +38,16 @@ test('a thing whose pipeline is not there yet is left out, and drawn once it is'
   r.render(scene,camera);assert.equal(log.filter(l=>l[0]==='indexed').length,0);assert.ok(r.busy)
   waits.forEach(f=>f());await settle();done();assert.ok(!r.busy);r.render(scene,camera);assert.equal(log.filter(l=>l[0]==='indexed').length,1)
 })
+test('a thing whose program changes is drawn as it was until the new one is there',async()=>{
+  const {r,log,waits,done}=stage({slow:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100),o=box(-5);scene.add(o)
+  const drawn=()=>{log.length=0;r.render(scene,camera);done();return log.filter(l=>l[0]==='indexed').length},there=async()=>{waits.splice(0).forEach(f=>f());await settle()}
+  drawn();await there();assert.equal(drawn(),1)
+  // Other looks: see-through now.
+  o.material.transparent=true;assert.equal(drawn(),1);assert.equal(r.stats.stood,1);assert.equal(waits.length,1);assert.equal(drawn(),1)
+  await there();assert.equal(drawn(),1);assert.equal(r.stats.stood,2);assert.equal(r.stats.gone??0,0)
+  // In another shape the old numbers would not fit: it waits.
+  o.geometry=new T.BoxGeometry(2,2,2);o.material.transparent=false;drawn();await there();assert.equal(drawn(),1)
+})
 test('compileAsync answers when all are there',async()=>{
   const {r,waits}=stage({slow:true}),scene=new T.Scene();scene.add(box(-5));let there=false
   const p=r.compileAsync(scene,new T.PerspectiveCamera()).then(()=>{there=true});await settle();assert.ok(!there);waits.forEach(f=>f());await p;assert.ok(there)
