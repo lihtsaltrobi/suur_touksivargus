@@ -43,16 +43,18 @@ function cellsOf(root,{x,z,far,ground,under},put){
 // [{x, z, y, cells, wide, high, what}], the biggest first. slack: how far from a solid still counts as its own (a body's half is .32).
 // How many cells make a thing the tour stops for: more than a thin post or a corner that stands out.
 export const MOST=12
-export function throughs({x,z},{far=30,slack=.45,least=3}={}){
+// also: what is drawn outside the tiles, {roots, solids} (B2090).
+export function throughs({x,z},{far=30,slack=.45,least=3,also=null}={}){
   const heights=new Map(),key=(i,j)=>i*65536+j,cells=new Map()
   const ground=(X,Z)=>{const k=key(Math.round(X*2)+32768,Math.round(Z*2)+32768);let h=heights.get(k);if(h===undefined)heights.set(k,h=town.height(X,Z));return h}
   // The ground under a bridge, or null where there is none over it.
   const lows=new Map(),under=(X,Z)=>{const k=key(Math.round(X*2)+32768,Math.round(Z*2)+32768);let h=lows.get(k);if(h===undefined){const t=town.current?.(X,Z);h=t?.grid?town.height(X,Z,terrain(t,X,Z)+.3):null;lows.set(k,h=h!==null&&ground(X,Z)-h>2.2?h:null)}return h}
-  for(const t of town.tiles.values())if(t.g&&Math.abs(t.x-x)<160+far&&Math.abs(t.z-z)<160+far)cellsOf(t.g,{x,z,far,ground,under},(X,Z,Y,foot,what)=>{
+  const roots=[...town.tiles.values()].filter(t=>t.g&&Math.abs(t.x-x)<160+far&&Math.abs(t.z-z)<160+far).map(t=>t.g);if(also)roots.push(...also.roots)
+  for(const root of roots)cellsOf(root,{x,z,far,ground,under},(X,Z,Y,foot,what)=>{
     const i=Math.floor(X/CELL),j=Math.floor(Z/CELL),k=i+','+j+(foot===null?'':',u'),q=cells.get(k)
     if(q){q.low=Math.min(q.low,Y);q.top=Math.max(q.top,Y)}else cells.set(k,{i,j,foot,low:Y,top:Y,what:what()})
   })
-  const solids=[...G.solids,...G.props];for(const t of town.tiles.values())if(t.railings)solids.push(...t.railings) // G.props has only the nearest
+  const solids=[...G.solids,...G.props,...also?.solids||[]];for(const t of town.tiles.values())if(t.railings)solids.push(...t.railings) // G.props has only the nearest
   const stops=q=>{const X=(q.i+.5)*CELL,Z=(q.j+.5)*CELL,g=q.foot??ground(X,Z);return solids.some(b=>b.h>g+.32&&!(b.base>g+1.9)&&inside(b,X,Z,slack)&&(b.roofAt?.(X,Z)??b.h)>g+.32)}
   const open=new Map([...cells].filter(([,q])=>!stops(q))),out=[]
   while(open.size){

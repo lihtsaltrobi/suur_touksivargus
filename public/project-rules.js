@@ -37,35 +37,35 @@ export const kinds={
     at:{x:1421,z:-273,a:0},gate:{u:6,v:25.5},door:{u:0,v:10.5},ground:22,
     stages:[
       {id:'permit',name:'Luba',time:24*H,ask:'Millise maja luba küsime?',options:[
-        q('Tavaline torn','12 korrust. Naabrid on sellega harjunud.',0,.1,200,'Naabrid vaidlustasid loa'),
-        q('Kõrgem torn','14 korrust, rohkem üürnikke.',200,.32,200,'Kõrgemat torni ei lubatud',1400,'tall')]},
+        q('Tavaline torn','12 korrust. Naabrid on sellega harjunud.',0,.1,200,'Naabrite vaie loa vastu'),
+        q('Kõrgem torn','14 korrust, rohkem üürnikke.',200,.32,200,'Keeldumine kõrgemast tornist',1400,'tall')]},
       {id:'pit',name:'Vundament',time:24*H,ask:'Kui sügavale ehitame?',options:[
-        q('Vaiad kaljuni','Kallim, aga vesi jääb välja.',250,.06,300,'Vesi tungis süvendisse'),
-        q('Madal vundament','Odav, aga meri on lähedal.',0,.32,800,'Vesi tungis süvendisse')]},
+        q('Vaiad kaljuni','Kallim, aga vesi jääb välja.',250,.06,300,'Vesi süvendis'),
+        q('Madal vundament','Odav, aga meri on lähedal.',0,.32,800,'Vesi süvendis')]},
       {id:'frame',name:'Karkass ja korrused',time:36*H,ask:'Kuidas kraana töötab?',options:[
-        q('Tuulega kraana seisab','Rahulik töö.',0,.12,250,'Torm murdis karkassi'),
-        q('Töö käib iga ilmaga','Korrused saavad paremad, sest betoon kuivab rahus.',0,.3,550,'Torm murdis karkassi',650)]},
+        q('Tuulega kraana seisab','Rahulik töö.',0,.12,250,'Tormikahju karkassil'),
+        q('Töö käib iga ilmaga','Korrused saavad paremad, sest betoon kuivab rahus.',0,.3,550,'Tormikahju karkassil',650)]},
       {id:'facade',name:'Fassaad',time:24*H,ask:'Milline fassaad?',options:[
-        q('Krohv ja puit','Lihtne ja vastupidav.',0,.08,250,'Fassaad laseb vett läbi'),
-        q('Klaas maast katuseni','Ilus, aga klaasid võivad praguneda.',300,.22,450,'Klaasid pragunesid',1300,'glass')]}
+        q('Krohv ja puit','Lihtne ja vastupidav.',0,.08,250,'Lekkiv fassaad'),
+        q('Klaas maast katuseni','Ilus, aga klaasid võivad praguneda.',300,.22,450,'Pragunenud klaasid',1300,'glass')]}
     ]},
   harbour:{id:'harbour',name:'Väikesadam',first:'Kajaka sadam',icon:'boat',where:'Russalka rand, Pirita tee',goal:18000,least:200,colour:0x44d7ff,
     line:'Kai, paadikohad ja sadamamaja tühjale rannale. Luba on üheks suveks, lõpus veetakse kõik minema.',
     build:7000,income:1380,days:3,sale:[{name:'Müü linna fondile',line:'Hind on ette teada.',odds:[1],price:[4850]},{name:'Müü oksjonil',line:'Pool-pooleks: kas hea hind või halb.',odds:[.5,.5],price:[4100,5850]}],
-    at:{x:3290,z:-729,a:-2.6493},gate:{u:4,v:-25},door:{u:-7,v:-19},ground:18,
+    at:{x:3365,z:-705,a:-2.618},gate:{u:4,v:-25},door:{u:-7,v:-19},ground:18,
     stages:[
       {id:'permit',name:'Luba',time:24*H,ask:'Kas uurime enne mere põhja?',options:[
-        q('Uuring enne luba','Kallim, aga keegi ei vaidle.',200,.05,300,'Merekaitsjad peatasid töö'),
-        q('Ilma uuringuta','Odav, aga merekaitsjad võivad töö peatada.',0,.27,750,'Merekaitsjad peatasid töö')]},
+        q('Uuring enne luba','Kallim, aga keegi ei vaidle.',200,.05,300,'Merekaitsjate vaie'),
+        q('Ilma uuringuta','Odav, aga merekaitsjad võivad töö peatada.',0,.27,750,'Merekaitsjate vaie')]},
       {id:'pit',name:'Süvendus',time:24*H,ask:'Kui sügav sadam tuleb?',options:[
-        q('Paatidele','Madal sadam, vähe tööd.',0,.12,350,'Põhjast tuli välja vana vrakk'),
-        q('Purjekatele','Sügavam sadam, kallimad kohad.',300,.24,450,'Põhjast tuli välja vana vrakk',1300,'deep')]},
+        q('Paatidele','Madal sadam, vähe tööd.',0,.12,350,'Vana vrakk põhjas'),
+        q('Purjekatele','Sügavam sadam, kallimad kohad.',300,.24,450,'Vana vrakk põhjas',1300,'deep')]},
       {id:'frame',name:'Kaid',time:24*H,ask:'Millise kai ehitame?',options:[
-        q('Raske kai ankrutega','Peab tormile vastu.',200,.06,350,'Torm lõhkus kai'),
-        q('Kerge kai','Odav, aga avamere laine on tugev.',0,.26,750,'Torm lõhkus kai')]},
+        q('Raske kai ankrutega','Peab tormile vastu.',200,.06,350,'Tormikahju kail'),
+        q('Kerge kai','Odav, aga avamere laine on tugev.',0,.26,750,'Tormikahju kail')]},
       {id:'facade',name:'Sadamamaja',time:24*H,ask:'Mis sadamamajja tuleb?',options:[
-        q('Kontor ja kuur','Puidust maja, valmis kiiresti.',0,.07,250,'Katus laseb vett läbi'),
-        q('Kohvik ja saun','Rahvas käib ka siis, kui paate ei ole.',350,.2,400,'Saun jäi ülevaatusel kinni',1500,'cafe')]}
+        q('Kontor ja kuur','Puidust maja, valmis kiiresti.',0,.07,250,'Lekkiv katus'),
+        q('Kohvik ja saun','Rahvas käib ka siis, kui paate ei ole.',350,.2,400,'Puudused sauna tuleohutuses',1500,'cafe')]}
     ]}
 }
 export const ids=Object.keys(kinds)

@@ -1,6 +1,6 @@
-# A business of one's own (B2086, B2087, B2088, B2089, B2091, B2213)
+# A business of one's own (B2086, B2087, B2088, B2089, B2090, B2091, B2213)
 
-"Some big bizness where you can manage things." This page is the idea and the ground the later rows build on: four businesses in real places (B2088), property (B2089), big projects (B2090), a submarine yard (B2091). What is here now: the ground, homes to let (B2089), and four businesses, the scooter rental in the Tõuksihall by Põhja puiestee, the submarine yard at Noblessner, the café in Vana-Kalamaja and the bar in Kesk-Ameerika, and the parts every kind of business can use: staff, a good name, equipment and surprises (B2087), proved on the rental.
+"Some big bizness where you can manage things." This page is the idea and the ground the later rows build on: four businesses in real places (B2088), property (B2089), big projects (B2090), a submarine yard (B2091). What is here now: the ground, homes to let (B2089), two big projects with others (B2090), and four businesses, the scooter rental in the Tõuksihall by Põhja puiestee, the submarine yard at Noblessner, the café in Vana-Kalamaja and the bar in Kesk-Ameerika, and the parts every kind of business can use: staff, a good name, equipment and surprises (B2087), proved on the rental.
 
 ## What the owner decides
 
@@ -193,6 +193,37 @@ A home needs nothing but its line in `plugins/maakler/rules.js`: price, class, s
 
 **Left out:** shops and offices (they have no rooms, furniture or deed yet; a row of its own), deposits (one right answer), a landlord's good name, letting to other players (a way to move money).
 
+## Big projects with others (B2090)
+
+A tower house or a small harbour, far too dear for one: anybody puts money in, from €300 or €200, and owns exactly that part of everything that comes of it, good and bad. One of each kind stands in the city at a time. The page is in the same app, in the line "Suured projektid".
+
+**How it goes.** Someone begins with a name and the first euros. For two days others may join; when the whole sum is there it closes at once and the work begins six hours later. The players must bring a quarter of it, or everybody gets all of it back; what is missing beyond that the city's fund puts in, as one more owner that has no vote and whose part leaves the game again. Then come the permit, the ground, the frame, the facade, the opening at seven in the evening, some days of rent, and the sale. The house is taken apart and the plot is free for the next ones.
+
+| | Tower house | Small harbour |
+| --- | --- | --- |
+| The whole, the smallest part | €36 000, €300 | €18 000, €200 |
+| Where | the empty field by Ahtri tänav, at 1421, -273 | the bare beach by Pirita tee, at 3365, -705 |
+| Longest, with the two days of collecting | 12 days | 10 days |
+| Back on the average, careful / bold in everything | 115 % / 120 % | 115 % / 118 % |
+| Ends in a loss, careful / bold | 20 % / 28 % | 20 % / 27 % |
+| The worst that can happen | 63 % comes back | 60 % comes back |
+
+**Why so long.** Each stage lasts a day (the tower's frame a day and a half), so whoever looks in once a day, at any hour, sees each of them in the city and has a say in the next. A longer one would keep the plot from other groups, and money locked for more than two weeks is lost on somebody who plays now and then.
+
+**Decisions.** During each stage the owners vote about the next one: six votes, two choices each, a vote weighs as much as the money behind it. The first choice is the careful one and holds when nobody votes or both weigh the same. The bold one brings a little more on the average and goes wrong more often; no choice is right in every case, and `tests/project.test.mjs` holds that. What goes wrong is paid from what was collected, so nobody is ever asked for more, and the worst case is known before the start.
+
+**The risk is written before the money goes in**, for the sum one is thinking of: what comes back on the average, at best and at worst, how many projects in a hundred lose, and each trouble with its chance and price. These are worked out from the same table the server rolls by (`outcomes`), not written by hand. The server rolls when a stage ends and keeps the result in the same write.
+
+**On the spot.** Once a day one owner can look the work over with the site manager at the gate: the risk of that stage falls to 70 % of what it was, twice a stage at the most, for all together. A second account gains nothing by it. At the opening the ribbon waits half an hour for an owner; whoever cuts it adds a tenth to everybody's first day. People gather, a band plays, and everybody who has come sees the same.
+
+**Money.** What is put in leaves the purse as `project-put`. Each payment is split to the cent, with the odd cents going to whoever is owed the most of a cent, and waits in `project_purse` for as long as it takes, for those too who have stopped playing. First one's own money comes out (`project-back`, no cap), then what was earned (`project`, €1000 an hour).
+
+**Not a money machine.** Whoever paid for all of it alone would earn up to €690 a day on the average with the best choices, under the €700 of the scale in [money.md](money.md), and 1.1–1.7 % of the capital a day, under its 5 %. Every number is in `R` and `kinds` of `public/project-rules.js`; after a change `node dev/project-odds.mjs` prints the table above anew. The bank as it stands today pays far more than the scale allows on the first €10 000; B2247–B2250 change that, and `income` and `sale` are the two numbers to follow it with.
+
+**The places.** Nothing of the town stands on either: no house, tree, street, rail, parking place, shop, door or mission. This was looked for in the tiles, in every pair of coordinates in the code, on the aerial photograph and in the built city (`dev/project-check.mjs` counts what stands on the plot). Without a project nothing is drawn there; the map has a mark for each.
+
+**Left out: a share of the casino.** It has no permit, no building and no plot, so it would be a second engine. A share of the house's week would also tell its owner what the few others had lost, which the paper is careful never to do ([money.md](money.md)).
+
 ## Why it is not a second deposit
 
 - Money comes only from rides, and rides end when the batteries are empty. Nobody earns by waiting.
@@ -210,7 +241,7 @@ A home needs nothing but its line in `plugins/maakler/rules.js`: price, class, s
 - **Scooters shared out over many districts:** a table to fill in, with one right answer. One district at a time is a choice.
 - **Something breaks and calls you at any moment:** it would punish whoever is driving a mission. One notice comes, when the batteries are empty, and there are hours to act.
 - **One owner for each place:** somebody who stopped playing would keep it for good. Everybody can have their own firm in the same hall; over the gate one sees one's own sign, and on the board the names of others.
-- **Dealings between players:** only a bite to eat in a café (B2088, above). No gifts, loans, shares or sales of a firm: each would be a way to move money.
+- **Dealings between players:** only a bite to eat in a café (B2088, above), and a big project everybody puts money in at the same terms (B2090). No gifts, loans, shares or sales of a firm: each would be a way to move money.
 - **The price of a drink in the bar, a cellar to stock** (B2213): the first is the café's question and the second its shelf; here what is poured decides how fast it goes and whom it suits.
 - **Practising with a band, wages to haggle over with a performer** (B2213): the fee stands beside the name, and whether it is worth it is question enough.
 - **A price in cents for each dish, recipes, suppliers to compare** (B2088): three price steps ask the same question as a hundred, and the other two have one right answer.
@@ -237,6 +268,10 @@ A home needs nothing but its line in `plugins/maakler/rules.js`: price, class, s
 | `public/bar-rules.js`, `bar-lines.js`, `bar-music.js` | the bar: its evening, acts and words; the songs, by the clock |
 | `public/bar.js`, `plugins/nurk/` (as the café's), `bar-street.js` | its page in the app; the room; the front, the door and the queue |
 | `dev/bar-year.mjs`, `dev/bar-check.mjs` | months of the bar with different owners; the whole thing played in a browser, the clock moved on for the evening |
+| `public/project-rules.js` | the big projects: the two of them, every number, stages, votes, risks, the split, what stands there when |
+| `server/project.mjs`, `server/msg/project.mjs` | their store (`project`, `project_part`, `project_purse`, `project_done`) and messages; what stands on the plots is told to everybody |
+| `public/project.js`, `project-site.js`, `project-art.js` | their page in the app; the plots in the city, the site manager and the opening; how each step looks |
+| `dev/project-odds.mjs`, `dev/project-check.mjs` | what comes of each choice; both projects played by two players in a browser |
 | `public/rent-rules.js`, `rent-lines.js` | homes to let: state, rent, people, time (`settle`), acts, sale; who says what |
 | `server/rent.mjs`, `server/msg/rent.mjs` | their store: `rent_home` (a row for each home acted upon), `rent_owner` (the till, where one lives), `rent_book`, `rent_done`, in one transaction with the purse, the deeds and the furniture; the messages `{rent:{…}}` |
 | `public/rent.js`, `rent-page.js` (in `portal.js`), `rent-room.js`, `rent-room-rules.js`, `plugins/home/wear.js` | the state and the line in "Äri"; the pages in Uksematt; who one meets in the home, and where they stand; the worn walls |

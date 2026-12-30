@@ -38,6 +38,7 @@ const said={put:m=>'€'+m.n.toLocaleString('et-EE')+' on projektis',vote:()=>'H
 // What an owner hears when the clock has brought something: [title, text], or null.
 export function newsOf(was,s){
   if(!was||was.run!==s.run)return was?.run&&!s.phase&&s.last?s.last.ended==='back'?[s.last.name+' jäi ära','Raha ei tulnud kokku. Sinu osa on tagasi']:[s.last.name+' on läbi','Krunt on jälle vaba']:null
+  if(!s.phase)return null
   const k=kinds[s.kind],l=s.log.at(-1)
   if(s.log.length>was.log.length){const g=k.stages.find(g=>g.id===l.id);return l.bad?[g.options[l.pick].trouble,'See maksis '+eur(l.cost/100)]:[g.name+' on valmis',s.phase==='wait'?'Avamine on kell '+R.open:'Uus etapp algas: '+k.stages[stageAt(k,s)].name]}
   if(s.phase!==was.phase)return s.phase==='permit'?[s.name+' saab alguse','Raha on koos']:s.phase==='earn'?[s.name+' on avatud',demand[s.rate].name]:s.phase==='down'?[s.name+' on müüdud',eur(s.sold/100)+' jagati osanikele']:null
@@ -118,7 +119,7 @@ function page(k){
   const s=siteOf(k.id);if(!s||!mine)return [empty('firma','Küsin serverilt…')]
   const i=stageAt(k,s),my=mine.parts[k.id]
   if(!s.phase)return [card(figure(k.name,'osa alates '+eur(k.least),k.where),text(k.line),facts(['Kogu projekt',eur(k.goal)],['Kestab kuni',lastsOf(k)+' päeva']),lead(k)),
-    s.last&&card(text('Viimati seisis siin '+s.last.name+'. '+(s.last.ended==='back'?'Raha ei tulnud kokku ja kõik said oma osa tagasi.':'Osanikud said €100 kohta tagasi '+cent(Math.round(s.last.back/k.goal))+'.'))),...joinCards(k,s)].filter(Boolean)
+    s.last&&card(text('Viimati seisis siin '+s.last.name+'. '+(s.last.ended==='back'?'Raha ei tulnud kokku ja kõik said oma osa tagasi.':'Osanikud said €100 kohta tagasi '+cent(Math.round(s.last.back*100/k.goal))+'.'))),...joinCards(k,s)].filter(Boolean)
   const head=(title,sub,...more)=>card(figure(s.name,title,sub),...more)
   if(s.phase==='raise')return [head(eur(s.raised)+' / '+eur(k.goal),k.where,bar(s.raised/k.goal),facts(['Osanikke',String(s.holders)],['Aega veel',long(s.until-now())]),
       note(s.raised<k.goal*R.part?'Osanikud peavad ise koguma '+eur(k.goal*R.part)+'. Muidu saavad kõik oma raha tagasi.':'Piisavalt on koos. Kui midagi jääb puudu, paneb selle linna fond.'),lead(k)),...voteCard(k,s),...partCard(k,s),...joinCards(k,s)]
@@ -143,12 +144,12 @@ others.push({id:'project',name:'Suured projektid',icon:'city',mine:()=>!!mine&&(
   key:()=>JSON.stringify([tab,sites,mine,Math.floor(now()/60e3)]),back(){load(true);const own=ids.find(holds);if(own&&!holds(tab))tab=own},
   brief(){
     const l=sites.filter(s=>holds(s.kind))
-    if(!l.length&&!(mine?.cents>=100))return {price:Math.min(...ids.map(k=>kinds[k].least)),where:'Torn või sadam koos teistega. Osa alates '+eur(Math.min(...ids.map(k=>kinds[k].least)))}
+    if(!l.length&&!(mine?.cents>=100))return {price:0,where:'Torn või sadam koos teistega. Osa alates '+eur(Math.min(...ids.map(k=>kinds[k].least)))}
     const word=s=>s.name+': '+(s.phase==='raise'?'kogub raha':s.phase==='wait'?'avamine kell '+R.open:s.phase==='earn'?'teenib':s.phase==='down'?'on müüdud':kinds[s.kind].stages[stageAt(kinds[s.kind],s)].name.toLowerCase())
     return {name:'Suured projektid',line:l.map(word).join(' · ')||'Raha ootab sind',till:mine?.cents||0,call:call()}
   },
   draw:()=>[segmented([...ids.map(id=>({id,text:kinds[id].name})),{id:'money',text:'Raha'}],tab,t=>{tab=t;redraw(true)},{label:'Vaade'}),...tab==='money'?purse():page(kinds[tab])].flat().filter(Boolean)})
-export function show(id){tab=id;open(undefined,'project');redraw(true)}
+export function show(id){open(undefined,'project');tab=id;redraw(true)} // opening it goes to one's own first (back)
 onSetup(()=>{net.onProject=receive;if(net.project)receive(net.project)})
 let next=0
 onUi(620.96,()=>{const t=performance.now();if(t<next)return;next=t+1000;if(!net?.online)return;load();again()})

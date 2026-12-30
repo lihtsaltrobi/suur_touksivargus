@@ -5,7 +5,7 @@ import {mkdtempSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {moneyStore} from '../server/money.mjs'
 import {projectStore} from '../server/project.mjs'
-import {R,H,DAY,kinds,ids,facts,oddsOf,allPicks,split,countOf,winner,riskOf,openingAfter,lastsOf,at,local,spotOf,nearSpot,reserveOf,start,voteOf} from '../public/project-rules.js'
+import {R,H,DAY,kinds,ids,facts,oddsOf,allPicks,split,countOf,winner,riskOf,openingAfter,lastsOf,at,local,spotOf,nearSpot,reserveOf,start,voteOf,stepOf} from '../public/project-rules.js'
 import {hourOf} from '../public/business-staff.js'
 import {caps} from '../public/earn-rules.js'
 
@@ -214,4 +214,16 @@ test('what was earned leaves under the caps, one\'s own money does not wait for 
 
 test('the places are where they are said to be and one acts only there',()=>{
   for(const id of ids){const k=kinds[id];assert.ok(nearSpot(k,'pit',door(id,'pit')));assert.ok(!nearSpot(k,'pit',{...door(id,'pit'),room:'kohvik'}));assert.ok(!nearSpot(k,'pit',{room:'city',x:k.at.x+80,z:k.at.z}))}
+})
+
+test('what stands on the plot follows from the server\'s state and clock alone, grows step by step and is nothing without a project',()=>{
+  assert.equal(stepOf(kinds.tower,{phase:''},T0),null);assert.equal(stepOf(kinds.tower,undefined,T0),null)
+  for(const id of ids){
+    const {m,s}=world(()=>.99);rich(m,'a',60000);put(s,'a',id,kinds[id].goal);const k=kinds[id],seen=new Set();let now=T0,up=0,last=''
+    for(let i=0;i<400&&site(s,id,now).phase;i++,now+=H){
+      const st=site(s,id,now),q=stepOf(k,st,now);assert.deepEqual(stepOf(k,JSON.parse(JSON.stringify(st)),now),q);seen.add(q.at)
+      assert.ok(q.up<=q.units&&q.walls<=q.up&&q.skin<=q.walls,JSON.stringify(q));if(q.at===last&&q.at!=='down')assert.ok(q.up>=up,'never less than an hour ago');up=q.up;last=q.at
+    }
+    assert.deepEqual([...seen],['raise','permit','pit','frame','facade','wait','earn','down'])
+  }
 })

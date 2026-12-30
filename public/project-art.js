@@ -50,7 +50,7 @@ function digger(o,u,v,a){
   const y=o.low(u,v),g=group(o.g,u,y,v,a)
   for(const s of [-1,1])box(g,dark,0,.45,s*1.05,3.6,.85,.55);box(g,yellow,0,1.35,0,2.6,.9,2.1);box(g,yellow,.55,2.2,-.45,1.2,1.2,1);box(g,0xbfd9e6,.98,2.3,-.45,.4,.8,.9)
   const b=box(g,yellow,2.7,2.6,.4,3.6,.36,.36);b.rotation.z=.5;const c=box(g,yellow,4.8,2.3,.4,.32,2.6,.32);c.rotation.z=.28;box(g,dark,4.4,.95,.4,.9,.7,1)
-  o.block(u,v,4,4,y+2.6)
+  o.block(u,v,4,4,y+2.6);o.block(u+4.4*Math.cos(a)+.4*Math.sin(a),v-4.4*Math.sin(a)+.4*Math.cos(a),1.5,1.5,y+1.7)
 }
 
 // ---- The tower house.
@@ -89,7 +89,7 @@ export function tower(o,q,k){
   if(q.at==='pit'||q.at==='frame'&&q.up<3){
     // The pit: a dark bottom behind a bank of earth and sheet piles.
     box(g,mud,0,.04,0,W+3,.1,D+3);for(const s of [-1,1]){box(g,earth,0,.45,s*(D/2+2.2),W+6,1,1.7);box(g,earth,s*(W/2+2.2),.45,0,1.7,1,D+3);box(g,steel,0,.75,s*(D/2+1.4),W+3,1.5,.12);box(g,steel,s*(W/2+1.4),.75,0,.12,1.5,D+3)}
-    for(const s of [-1,1]){o.wall(0,s*(D/2+1.8),W+6,2,1.4);o.wall(s*(W/2+1.8),0,2,D+3,1.4)}
+    o.wall(0,0,W+6,D+6.5,1.9) // nobody has any business down there
   }
   if(q.at==='pit'){
     for(let i=0;i<q.up*4;i++){const u=-7.5+i%6*3,v=-6+Math.floor(i/6)*4;cyl(g,concrete,u,.95,v,.7,1.9,.7)}
@@ -138,11 +138,11 @@ export function harbour(o,q,k){
   if(q.at==='raise')return board(o,gu-6,B,-1,q.name,'Siia tuleb sadam · otsime osanikke')
   if(site){fence(o,-H,B,gu-2.6,B);fence(o,gu+2.6,B,H,B);fence(o,-H,B,-H,-3);fence(o,H,B,H,-3);gate(o,gu,B,-1);board(o,gu-7.4,B,-1,q.name,q.at==='down'?'Rand vabaneb peagi':'Ehitavad osanikud ise',false)}
   // Buoys mark the water from the first day.
-  if(site)for(const [u,v] of [[-16,16],[16,16],[-15,42],[15,42]]){cyl(g,orange,u,o.sea+.25,v,.8,.9,.8);spire(g,orange,u,o.sea+1,v,.7,.8,.7);lit(g,0xffb347,LAMP,u,o.sea+1.5,v,.16,.16,.16)}
+  if(site)for(const [u,v] of [[-16,16],[16,16],[-15,42],[15,42]]){cyl(g,orange,u,o.sea+.25,v,.8,.9,.8);spire(g,orange,u,o.sea+1,v,.7,.8,.7);lit(g,0xffb347,LAMP,u,o.sea+1.5,v,.16,.16,.16);o.hull(u,v,.8,.8,o.sea+1.4)}
   if(q.at==='pit'){
     // The dredger works its way out to sea; what it brings up lies on the shore.
     const v=8+q.up*5,y=o.sea;box(g,red,0,y+.3,v,7,1.3,13);box(g,dark,0,y-.1,v,7.2,.6,13.2);box(g,white,-1.4,y+2.2,v-4,3.4,2.6,3.4);lit(g,0xbfd9e6,ROOM,-1.4,y+2.6,v-2.27,2.6,1,.06);const a=box(g,yellow,1.2,y+3.4,v+4.4,.5,.5,9);a.rotation.x=.45;box(g,steel,1.2,y+5.6,v+8.2,.12,5,.12);box(g,dark,1.2,y+2.8,v+8.2,1.6,1.3,1.4)
-    o.hull(0,v,7.2,13.2,y+1);for(let i=0;i<=q.up;i++){const u=-13+i*2.2,z=-9-(i%2)*1.6,h=low(u,z);orb(g,i%2?0x7d6a4c:0x6d5a40,u,h+.5,z,4,2.2,3.4);o.block(u,z,2.6,2.2,h+1.2)}
+    o.hull(0,v,7.2,13.2,y+1);for(let i=0;i<=q.up;i++){const u=-13+i*2.2,z=-9-(i%2)*1.6,h=low(u,z);orb(g,i%2?0x7d6a4c:0x6d5a40,u,h+.5,z,4,2.2,3.4);o.block(u,z,3.6,3,h+1.4)}
     digger(o,10,-10,-1.2)
   }
   const pieces=q.at==='frame'?q.up:q.at==='down'?q.up:q.at==='facade'||q.at==='wait'||q.at==='earn'?q.units:0,len=(pier.to-pier.from-pier.ramp)/q.units,plank=q.deep?0x9c8a6d:0x8f7a5c
@@ -156,7 +156,7 @@ export function harbour(o,q,k){
     }
     if(pieces===q.units){
       const v=pier.to-1.5;box(g,plank,0,deck-.1,v,pier.head,.26,3.2);for(let i=0;i<7;i++)cyl(g,0x55483a,(i-3)*pier.head/6.4,deck-1.4,v+.9,.42,3.4,.42);o.floor(0,v,pier.head,3.2,deck+.02)
-    }else if(q.at==='frame'){const v=pieceAt(q,pieces),y=o.sea;box(g,red,6.5,y+.3,v,6,1.2,9);box(g,yellow,6.5,y+1.6,v,2.6,1.6,3);box(g,orange,3,y+6,v,.45,11,.45);cyl(g,0x55483a,1.6,y+4.4,v,.45,6,.45);o.hull(6.5,v,6,9,y+.9)}
+    }else if(q.at==='frame'){const v=pieceAt(q,pieces),y=o.sea;box(g,red,6.5,y+.3,v,6,1.2,9);box(g,yellow,6.5,y+1.6,v,2.6,1.6,3);box(g,orange,3,y+6,v,.45,11,.45);cyl(g,0x55483a,1.6,y+4.4,v,.45,6,.45);o.hull(6.5,v,6,9,y+.9);o.block(3,v,.6,.6,y+11)}
   }
   const u=-7,v=-12.5,w=12,d=7,y=Math.max(low(u-5,v-3),low(u+5,v-3),low(u,v+3))+.25,built=q.at==='facade'?q.skin/q.units:q.at==='wait'||q.at==='earn'?1:0,cafe=q.fine
   if(q.at==='facade'||built===1){
@@ -192,7 +192,7 @@ export function harbour(o,q,k){
     const s=i%2?1:-1,b=10+Math.floor(i/2)*9,a=s*(pier.w/2+2.1),m=group(o.moving,a,o.sea,b,s>0?0:Math.PI),c=[white,0x2f5f86,red,white,0x3f8f7a,yellow][i]
     box(m,c,0,.35,0,2.1,.9,5);const n=box(m,c,0,.35,2.9,1.48,.9,1.48);n.rotation.y=Math.PI/4;box(m,wood,0,.82,0,1.8,.08,4.8);box(m,white,0,1.25,-.4,1.5,.8,1.9);box(m,dark,0,1.35,.58,1.3,.4,.06)
     if(q.deep){cyl(m,0xd8dcd6,0,5,.9,.1,8.4,.1);cyl(m,0xd8dcd6,0,2,-.9,.08,3.4,.08).rotation.x=Math.PI/2;box(m,white,0,2.2,-.9,.26,.3,3.2)}
-    m.name='Paat';bake(m,'project-boat'+i+(q.deep?'d':''));o.boats.push(m);o.hull(a,b,2.4,6.6,o.sea+.9)
+    m.name='Paat';bake(m,'project-boat'+i+(q.deep?'d':''));o.boats.push(m);o.hull(a,b+s*.7,2.7,7.2,o.sea+1.7)
   }
 }
 export const makers={tower,harbour}

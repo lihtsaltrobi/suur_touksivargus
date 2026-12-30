@@ -20,6 +20,7 @@ The rules for everything that touches money are in [economy.md](economy.md). Thi
 | `table`: chips, bags | yes | what a game adds or takes: `casino-won`, `casino-lost`, `poker`, `bag-lost` |
 | `market`: shares, orders, bonds, coins | no: what they are worth is the market's | `shares`, `order`, `fund`, `bond`, `ipo`, `coin` |
 | `till`: a firm's own | no: it pays rent and wages by itself | `till-put`, `till-back`, `guest`; the profit comes in as `business` |
+| `project`: a big project with others (B2090) | no: it is being built | `project-put`, `project-back`; what it earned comes in as `project` |
 | `post`: an envelope not opened yet | no | `envelope` |
 
 `money_day` keeps the sums of each day (Tallinn) and reason for good, with no player in them. `money_part` knows who had a part in the running week's sums, only until that week's page is written. `books.totals(from,to)` adds up days, `books.audit()` compares the books with the purses. A server from before the ledger reads the same file; what it writes meanwhile is booked as `unseen` when the ledger is back.

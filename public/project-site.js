@@ -21,7 +21,7 @@ for(const id of ids)mapMarks.push({...spotOf(kinds[id],''),color:kinds[id].colou
 // The site manager: a helmet, an orange vest, a sheet of paper in the hand. Made up, one for both.
 looks.ehitusjuht={look:3,name:'Ehitusjuht Valdur',at:{model:0,hair:0,hairColor:1,skin:0,gear:0,bag:3,tall:6,mass:9,fit:[6,2,1,5,2,10]},
   dress({head,body,forearms}){
-    orb(head,0xffca28,0,1.86,0,.36,.25,.4);cyl(head,0xffca28,0,1.8,-.03,.42,.03,.46);box(body,0xf07a2a,0,1.24,-.155,.4,.46,.03);box(body,0xf07a2a,0,1.24,.155,.4,.46,.03);box(body,0xeef0ec,0,1.16,-.175,.4,.05,.02)
+    orb(head,0xffca28,0,1.87,.01,.5,.4,.52);cyl(head,0xffca28,0,1.79,-.05,.5,.035,.56);box(body,0xf07a2a,0,1.24,-.155,.4,.46,.03);box(body,0xf07a2a,0,1.24,.155,.4,.46,.03);box(body,0xeef0ec,0,1.16,-.175,.4,.05,.02)
     const s=group(forearms[1],0,-.36,-.05);box(s,0xeef0ec,0,-.02,-.08,.24,.02,.32);return {sheet:s}}}
 const words={
   permit:['Joonised on linnas laual. Hea, et tulid.','Naabritega sain räägitud.'],
@@ -51,7 +51,7 @@ function build(k,q,key){
     ramp(v0,v1,w,h0,h1){const q=xz(0,(v0+v1)/2);walls.push({x:q.x,z:q.z,w,d:v1-v0,h:y0+Math.max(h0,h1),a,c,s,project:true,roofAt:(x,z)=>y0+h0+(h1-h0)*Math.max(0,Math.min(1,(local(k,x,z).v-v0)/(v1-v0)))})},
     hull(u,v,w,d,h){hulls.push({u,v,w,d});if(h>.5)block(u,v,w,d,h)}}
   makers[k.id](o,q,k);gather(o);setExtras('project-'+k.id,props)
-  return {k,q,key,y0,g,moving,walls,hulls,arm:o.arm,boats:o.boats,man:near.get(k.id)?.man||null,show:null,people:[],waits:[],bits:null,ribbon:null}
+  return {k,q,key,y0,g,moving,walls,props,hulls,arm:o.arm,boats:o.boats,man:near.get(k.id)?.man||null,show:null,people:[],waits:[],bits:null,ribbon:null}
 }
 function drop(b,keep){
   if(!keep&&b.man){gone(b.man);b.man=null}
