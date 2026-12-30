@@ -1,8 +1,8 @@
 # The world loads in the core (B2302, step 8 of docs/tuum.md)
 
 What a map tile goes through from the server's answer to being shown, what of it could leave the game's thread, and the first step that has
-been made: joining a tile's many small things into a few meshes (`tuum/src/join.rs`, `public/tuum-join.js`). **The step is not wired into the game.**
-Line numbers are those of 30.12.2026, branch `tuum-maailm`.
+been made: joining a tile's many small things into a few meshes (`tuum/src/join.rs`, `public/tuum-join.js`). **The step is wired into the game behind a switch
+of its own, `tuumTiles`, which is off until it is measured** ("Where it goes in"). Line numbers are those of 30.12.2026, branch `tuum-maailm`.
 
 ## The way of a tile
 
@@ -121,22 +121,23 @@ What was written is used up by `join_go`; its addresses are not good after it.
 
 ### Where it goes in
 
+The switch: `?tuumTiles=1` for one visit, or the setting `tuumTiles` = `1` of the device (`localStorage`; the app has no address line). It has nothing to do with `tuum`, which moves the places of
+things. While the game runs `(await import('./tuum.js')).tiles.on=true` or `false` holds for the tiles joined from then on (`stats.off` of `tuum-join.js` is the same thing turned round), so that old and new can be
+compared by turns.
+
 `core` is `await joiner()` of `tuum-join.js`: the app's core, or in a browser a WebAssembly of its own. It must not be the page's one, since that holds the windows of `tuum-scene.js`,
-and all of those have to be made again when the memory grows. `null` without a core. Only behind `wanted()` of `tuum.js`.
+and all of those have to be made again when the memory grows. `null` without a core. Where there is none (yet), or whatever fails in it before its meshes stand ready, the page joins that tile itself, as before; a core
+that threw is not asked again, and the console is told once. `stats` of `tuum-join.js` counts the jobs, the parts joined and the tiles left to the page (`left`).
 
-1. **The app, on the thread's side.** `city.js:631`: `core?joining(core,t.g,100,ground):batching(t.g,100,ground)` inside the same `steps(t,'ühendamine',…,{keep:true})`. The rows are written in steps, the job runs on
-   a thread of the core, and `yield 'wait'` lets the picture go on. `core` has to be there before the first tile, or that tile goes the old way.
-2. **The wall parts.** `facade-kits.js:183 meshes()`: after `build()`, `const lists=core&&(yield* wallLists(core,cells,shapes,keep))`; where it answers lists, each makes the mesh as now from its
-   arrays (`q.matrix` as `instanceMatrix`'s own array, no second copy), `mesh.boundingSphere` from `q.ball`, and `userData.reach` from `q.most` and the shape's `kitOfs` (`boxes.js pushed()`; the test shows the sum). Else the old loop.
-3. **Browsers, in the worker that is there.** The side of the streets ends in `finish(batching(…))` (`street-side-job.js:55`). There: `finish(joining(core,t.g,100,…,undefined,{apart:false}))`, which never waits in WebAssembly.
-   The worker loads the core itself, in front of its first job of that kind: `await joiner()` in the `m.sides` branch of `tile-worker.js`, before `laySides`. It fetches the module's bytes from
-   `tuum/tuum.wasm` (from the browser's cache the second time) and makes its own memory; nothing is shared, so no SharedArrayBuffer and no COOP/COEP are needed. The page has to tell the worker that the core
-   is wanted (a field in the job), since a worker has neither the page's address line nor `localStorage`. The worker's script is served with the page's Content-Security-Policy, so
-   `'wasm-unsafe-eval'` counts there too. Instead of the bytes the page could send its compiled `WebAssembly.Module` by `postMessage`; `fromWasm()` would then need a branch, as `instantiate` answers the instance itself for a module.
-   The ball goes along in `userData.gathered`.
-   The page's own last joining (`city.js:631`) in a browser: `joining()` on the page works too and is quicker or slower by an amount nobody has measured; sending the rows to the worker is possible (they are one buffer) but is not made.
+1. **The page's side** (`city.js`, the step 'ühendamine'): `joining(core,t.g,100,ground)` in the place of `batching(t.g,100,ground)`. The rows are written in steps, in the app the job runs on
+   a thread of the core, and `yield 'wait'` lets the picture go on. In a browser WebAssembly does it on the page, at once; sending the rows to the worker is possible (they are one buffer) but is not made.
+2. **The wall parts** (`facade-kits.js meshes()`, the step 'fassaadide detailid'): `wallLists(core,cells,shapes,keep)`; the arrays that come back are the meshes' own, with no second copy, and the ball and the reach come with them.
+3. **Browsers, in the worker that is there** (`street-side-job.js`): the side of the streets ends in `joining(…,{apart:false})`, which never waits. The page tells the worker that the core is wanted by a field of the job (`core`), since
+   a worker has neither the page's address line nor `localStorage`. The worker loads the core itself in front of its first job of that kind (`tile-worker.js joinsHere()`): it fetches the module's bytes from
+   `tuum/tuum.wasm` (from the browser's cache the second time) and makes its own memory; nothing is shared, so no SharedArrayBuffer and no COOP/COEP are needed. The worker's script is served with the page's
+   Content-Security-Policy, so `'wasm-unsafe-eval'` counts there too. The ball goes along in `userData.gathered`. On the Xbox no worker makes the side of the streets (`tile-pool.js sideJobs`), so there 1 does all of it.
 
-### What to look at when it is wired in
+### What to look at when it is measured
 
 - On the Xbox once, old and new by turns in the same running game: the time of 'ühendamine' and 'fassaadide detailid' for each tile and the longest step in them. The arrays are copied out of the core's memory (up to 1 MB a list) in single steps.
 - The app's core must hold `join_*` in its Node face, and a thread made by Rust must not take a core from the drawing thread (the app deals the cores out by hand).

@@ -31,14 +31,15 @@ function copyOf(data){
   return t
 }
 const HAD={}
-export function laySides(data){
+// joins: the core's joining (tuum-join.js), or null.
+export function laySides(data,joins=null){
   if(season.season!==data.season)season.season=data.season // a worker has no season of its own
   if(modelled()!==data.modelled)throw Error('the models of the street are not on both sides')
   clearings.splice(0,Infinity,...data.clearings)
   faults=[];apart(true)
-  try{return laid(data)}finally{apart(false)}
+  try{return laid(data,joins)}finally{apart(false)}
 }
-function laid(data){
+function laid(data,joins){
   const t=copyOf(data),given=Object.fromEntries(Object.keys(t).map(k=>[k,t[k]])),lengths=Object.fromEntries(lists.map(k=>[k,t[k]?.length||0]))
   const {kits}=t,wall=kits.wall.length,entrances=kits.entrances.length
   // The things that stand already, as far as they are asked about.
@@ -52,7 +53,7 @@ function laid(data){
     lights(){lights.things=t.things.length-data.held.from;lights.props=t.props.length-lengths.props;t.things.push(...theirs.slice(data.held.from,data.things.length));t.props.push(...data.held.props)}}))
   // Nothing is left out here: what breaks is done anew by the page, which tells of it if it breaks there too.
   if(faults.length)throw Error(faults[0].part+': '+faults[0].message)
-  finish(batching(t.g,100,(x,z)=>terrain(t,x,z)))
+  const ground=(x,z)=>terrain(t,x,z);finish(joins?joins.joining(joins.core,t.g,100,ground,undefined,{apart:false}):batching(t.g,100,ground))
   const {meshes,ids}=shapesOf(t.g);ids.set(zebras,-1)
   const id=m=>{if(!ids.has(m))throw Error('a thing of the street has a mesh that is not sent: '+(m.name||m.geometry?.type)+' '+Object.keys(m.userData));return ids.get(m)}
   const link=o=>({...o,mesh:o.mesh&&id(o.mesh)})

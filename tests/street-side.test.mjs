@@ -3,24 +3,30 @@
 // linked to its own parts of the meshes. The worker here is one in name: its messages are copied and transferred as real ones are.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {thick} from '../public/quick-lists.js'
 
 // The words and pictures are painted on the page either way: a canvas that takes anything.
 const ink=()=>new Proxy({canvas:{width:0,height:0},measureText:s=>({width:String(s).length*9}),getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}),createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},
   {get:(o,k)=>k in o?o[k]:()=>{},set:(o,k,v)=>{o[k]=v;return true}})
 const canvas=(w=8,h=8)=>{const c={width:w,height:h,style:{},addEventListener(){}},x=ink();x.canvas=c;c.getContext=()=>x;return c}
-let jobs=0,broken=false,last=null
+let jobs=0,broken=false,last=null,cored=false
+// B2302: the core a tile worker asks for itself (tile-worker.js joinsHere()), here from the file.
+const joins=async()=>{
+  const {joining,usable}=await import('../public/tuum-join.js'),{fromWasm}=await import('../public/tuum.js')
+  return {core:usable(await fromWasm(readFileSync(new URL('../public/tuum/tuum.wasm',import.meta.url)))),joining}
+}
 const posted=[]
 globalThis.Worker=class{
   parts={}
   postMessage(m){
     m=structuredClone(m);if(m.lines)thick(m.lines)
     if(m.part){Object.assign(this.parts,m.part);return}
-    const job={...this.parts,...m.sides};this.parts={};jobs++;last=job
+    const {core,...job}={...this.parts,...m.sides};this.parts={};jobs++;last=job;cored=!!core
     posted.push((async()=>{
       const {laySides,buffersOf}=await import('../public/street-side-job.js')
       let answer
-      try{if(broken){delete job.stops;job.unsent=['stops']}const data=laySides(job);answer={id:m.id,data:structuredClone(data,{transfer:buffersOf(data)})}}catch(e){answer={id:m.id,error:e.message}}
+      try{if(broken){delete job.stops;job.unsent=['stops']}const data=laySides(job,core?await joins():null);answer={id:m.id,data:structuredClone(data,{transfer:buffersOf(data)})}}catch(e){answer={id:m.id,error:e.message}}
       this.onmessage({data:answer})
     })())
   }
@@ -116,6 +122,13 @@ test('B1982 the side of the streets is the same from a worker as from the page',
   for(const n of ['street-signs','Kontaktvarjud','Plakatid','Langenud lehed'])assert.ok(w.meshes.some(m=>m.name===n),n)
   assert.ok(w.things.some(q=>q.kind==='lamp')&&w.things.some(q=>q.kind==='kiosk'&&(q.parts.length||q.plates?.length)))
   same(w,v)
+})
+test('B2302 the same again where the worker joins it with the core, asked for by the setting of the page',async()=>{
+  const {tiles}=await import('../public/tuum.js'),{stats}=await import('../public/tuum-join.js')
+  const a=await built(false);assert.equal(cored,false);const n=stats.jobs,left=stats.left
+  tiles.on=true;let b;try{b=await built(true)}finally{tiles.on=false}
+  assert.equal(b.sidedBy,'worker');assert.equal(cored,true);assert.equal(stats.jobs,n+1);assert.equal(stats.left,left);assert.ok(!('core' in last))
+  same(told(a),told(b))
 })
 test('B1982 what a step asks for and the page did not send is an error there, and the page does the job',async()=>{
   broken=true

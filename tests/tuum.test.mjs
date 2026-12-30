@@ -5,7 +5,7 @@ import {existsSync,readFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
 import {fileURLToPath} from 'node:url'
 import {fingerprint} from '../tuum/build.mjs'
-import {FACE,fromNative,fromWasm,wanted} from '../public/tuum.js'
+import {FACE,fromNative,fromWasm,wanted,tilesWanted,tiles} from '../public/tuum.js'
 const at=p=>new URL('../'+p,import.meta.url),wasm=()=>fromWasm(readFileSync(at('public/tuum/tuum.wasm')))
 // The same sum in plain JavaScript.
 function seen(balls,planes,eye,far){
@@ -38,4 +38,6 @@ test('machine code: the same',{skip:!existsSync(at('tuum/target/tuum-here.node')
 test('a core of another number is refused, and nobody gets the core without asking',()=>{
   assert.equal(fromNative({tuum_face:()=>FACE+1}),null);assert.equal(fromNative(null),null)
   assert.equal(wanted(''),false);assert.equal(wanted('?tuum=1'),true)
+  // B2302: the tiles' joining is asked for by a name of its own.
+  assert.equal(tilesWanted(''),false);assert.equal(tilesWanted('?tuum=1'),false);assert.equal(tilesWanted('?tuumTiles=1'),true);assert.equal(wanted('?tuumTiles=1'),false);assert.equal(tiles.on,false)
 })

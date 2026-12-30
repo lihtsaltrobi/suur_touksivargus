@@ -27,6 +27,9 @@ function answer(m,over=[]){
   if(!tape)return self.postMessage(m,over)
   self.postMessage({...m,data:undefined,tape},[...over,...buffers(tape)])
 }
+async function joinsHere(){
+  try{const {joiner,joining}=await import('./tuum-join.js'),core=await joiner();return core&&{core,joining}}catch(e){console.warn('tuum-join:',e);return null}
+}
 self.onmessage=async({data:m})=>{
   if(m.abort!==undefined){running.get(m.abort)?.abort();running.delete(m.abort);return}
   if(m.lines)thick(m.lines)
@@ -55,10 +58,11 @@ self.onmessage=async({data:m})=>{
     return
   }
   if(m.sides){
-    const job={...parts.get(m.id),...m.sides};parts.delete(m.id)
+    const {core:cored,...job}={...parts.get(m.id),...m.sides};parts.delete(m.id)
     try{
       const {laySides,buffersOf:sideBuffers}=await import('./street-side-job.js')
-      whole();const data=laySides(job);answer({id:m.id,data},sideBuffers(data))
+      const joins=cored?await joinsHere():null // B2302: a worker has a core of its own, asked for with its first job that wants one
+      whole();const data=laySides(job,joins);answer({id:m.id,data},sideBuffers(data))
     }catch(e){answer({id:m.id,error:e.message})}
     return
   }

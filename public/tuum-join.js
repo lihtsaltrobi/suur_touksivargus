@@ -6,13 +6,21 @@ import {bytes,looks,dropsOf,furniture,joined} from './street-model.js'
 import {THINGS} from './grime-rules.js'
 import {most as usual} from './batch-rules.js'
 import {late} from './build-steps.js'
-import {fromNative,fromWasm} from './tuum.js'
+import {fromNative,fromWasm,tiles} from './tuum.js'
 
 // As in join.rs: f64 and u32 of a part, f64 of the rules, u32 of a mesh, f64 of its bounds, u32 of a part's stretches, f64 of a part of a wall.
 const ROW=21,MARK=4,RULES=21,MESH=14,BOUNDS=8,STRETCH=11,KIT=27,NONE=2**32-1
 const MODEL=1,APART=2,CASTS=1,GLASS=2,PINNED=4,LIT=4 // LIT: the lit box's number in prims-art.js
 const LISTS=[Float64Array,Uint32Array,Float64Array,Uint32Array,Float64Array,Uint32Array,Uint32Array,Uint32Array]
-export const stats={jobs:0,parts:0,left:0,off:false} // off: the page joins all the same, to compare
+// left: the times the page did it after all. off: whether the page does it from now on, to compare.
+export const stats={jobs:0,parts:0,left:0,get off(){return !tiles.on},set off(v){tiles.on=!v}}
+// A core that failed is not asked again: a panic in WebAssembly leaves its memory as it was in the middle of something. Told once.
+const broken=new WeakSet();let told=false
+function failed(core,e){
+  stats.left++;if(!(e instanceof Refused))broken.add(core)
+  if(!told){told=true;console.warn('tuum-join: the core left a tile to the page:',e)}
+}
+class Refused extends Error{} // its numbers do not fit together: only this job is not for the core
 
 // The core for this work, on the page or in a tile worker. In WebAssembly one of its own: the page's holds the places of what moves
 // (tuum-scene.js), whose windows would all have to be made again whenever a tile needs more memory.
@@ -122,17 +130,23 @@ function lay(o,i,seed,ground,q){
 }
 // The steps of batching() with the core. Where it cannot (a room's furniture, numbers that do not fit), batching() does all of it.
 export function* joining(core,g,cell=0,ground=null,most=usual,{apart=core.kind==='native'}={}){
-  if(stats.off)return yield* batching(g,cell,ground,most)
+  if(broken.has(core))return yield* batching(g,cell,ground,most)
   g.updateWorldMatrix(true,false)
   for(const o of g.children){if(late())yield;o.updateWorldMatrix(false,true)}
   const inv=g.matrixWorld.clone().invert(),found=yield* partsOf(g)
   if(!found){stats.left++;return yield* batching(g,cell,ground,most)}
-  const {list,seeds,shapes,models}=found
+  const {list}=found
   if(list.length){
-    const job=yield* written(core,found,inv,cell,ground,most)
-    if(!(yield* job.run(apart))){job.free();stats.left++;console.warn('tuum-join: the core left a tile to the page');return yield* batching(g,cell,ground,most)}
+    // Until its meshes are made nothing of the tile has changed, so whatever fails before that, the page can still do all of it.
+    let made=null
+    try{
+      const job=yield* written(core,found,inv,cell,ground,most)
+      if(!(yield* job.run(apart))){job.free();throw new Refused('its numbers do not fit together')}
+      made=yield* meshesOf(job)
+    }catch(e){failed(core,e)}
+    if(!made)return yield* batching(g,cell,ground,most)
     stats.parts+=list.length
-    yield* hang(job,g,list)
+    yield* hang(made,g,list)
   }
   if(late())yield
   mergeSigns(g,cell,inv)
@@ -156,8 +170,8 @@ function* written(core,{list,seeds,shapes,models},inv,cell,ground,most){
   for(let i=0;i<list.length;i+=16){if(late())yield;some(i,Math.min(list.length,i+16))}
   return job
 }
-// What came back as meshes of g, the parts taken out of it.
-function* hang(job,g,list){
+// What came back as meshes, with the part of the list each of theirs is.
+function* meshesOf(job){
   const meshes=job.list(3).slice(),bounds=job.list(4).slice(),order=job.list(5).slice(),stretches=job.list(6).slice()
   const made=[]
   for(let k=0;k<meshes.length/MESH;k++){
@@ -175,13 +189,20 @@ function* hang(job,g,list){
     }else made.push({kind,first,parts,q:{shape:numberOf(job.core,shape),casting,matrix:job.take(Float32Array,a,n*16),colour:job.take(Float32Array,b,n*3),foot:c===NONE?null:job.take(Float32Array,c,n*2),seeds:d===NONE?null:job.take(Float32Array,d,n),ball}})
   }
   job.free()
-  for(const {kind,geo,first,parts,q} of made){
+  for(const m of made){
+    if(late())yield
+    if(m.kind===1)Object.assign(m,furniture(m.geo,m.q));else m.mesh=gathered(m.q)
+  }
+  return {made,order,stretches}
+}
+// The meshes into g, the parts out of it.
+function* hang({made,order,stretches},g,list){
+  for(const {kind,mesh,glass,first,parts,q} of made){
     if(kind===1){
-      const {mesh,glass}=furniture(geo,q),solid=q.cast+q.open
+      const solid=q.cast+q.open
       for(let i=0;i<parts;i++){if(late())yield;joined(list[order[first+i]],platesOf(stretches,i),mesh,glass,solid)}
       g.add(mesh);if(glass)g.add(glass)
     }else{
-      const mesh=gathered(q)
       for(let i=0;i<parts;i++){
         if(late())yield
         const o=list[order[first+i]]
@@ -203,8 +224,11 @@ function platesOf(l,i){
 
 // The parts of a tile's walls (facade-kits.js meshes()): cells as facade-kit-parts.js has them, shapes: the two shapes, keep: the spots kept
 // free. Answers for each mesh {key, kind, count, matrix, colour, scale, dirt, seeds, far, ball, most: how far its scale reaches to each side}, or null where the core cannot.
-export function* wallLists(core,cells,shapes,keep=[],{apart=core.kind==='native'}={}){
-  if(stats.off)return null
+export function* wallLists(core,cells,shapes,keep=[],how){
+  if(broken.has(core))return null
+  try{return yield* wallParts(core,cells,shapes,keep,how)}catch(e){failed(core,e);return null}
+}
+function* wallParts(core,cells,shapes,keep,{apart=core.kind==='native'}={}){
   const lists=[]
   for(const [key,two] of cells)two.forEach((l,kind)=>{if(l?.length)lists.push({key,kind,l})})
   if(!lists.length)return []
@@ -214,7 +238,7 @@ export function* wallLists(core,cells,shapes,keep=[],{apart=core.kind==='native'
   job.list(2).set(keep.flatMap(k=>[k[0],k[1],k[2]===undefined?0:k[2]]))
   let at=0
   for(const {l} of lists){if(late())yield;job.list(0).set(l.a.subarray(0,l.length),at);at+=l.length}
-  if(!(yield* job.run(apart))){job.free();return null}
+  if(!(yield* job.run(apart))){job.free();throw new Refused('its numbers do not fit together')}
   const meshes=job.list(3).slice(),bounds=job.list(4).slice(),out=[]
   for(let k=0;k<meshes.length/MESH;k++){
     if(late())yield

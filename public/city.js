@@ -121,7 +121,7 @@ import {bank as stoneBank} from './boulders.js' // B2006
 import {stony} from './boulders-rules.js'
 import {stood} from './parked-hours.js'
 import {cells} from './near-cells.js'
-import {wanted as coreWanted} from './tuum.js'
+import {tiles as coreTiles} from './tuum.js'
 export {solid,inside,distance} from './shapes.js'
 export {clearings,grounds,floors,kept,clearVerge} from './clearings.js'
 export {local,barber} from './office-lot.js'
@@ -159,8 +159,15 @@ export function dropped(tile,b,streets,asPark=false){
   if(!b.beyond&&ownShelter(tile,b))return 'bussiootekoda ise (B2009)'
   return ''
 }
-// B2302: the core joins a tile's small things (docs/tuum-maailm.md). The tiles before it is there go the old way, which gives the very same meshes.
-let joins=null;if(coreWanted())import('./tuum-join.js').then(async j=>{const core=await j.joiner();if(core)joins={core,joining:j.joining,wallLists:j.wallLists}}).catch(e=>console.warn('tuum-join:',e.message))
+// B2302: the core joins a tile's small things (docs/tuum-maailm.md). It is asked for once it is wanted; the tiles before it is there go the old way,
+// which gives the very same meshes.
+let joins=null,joinsAsked=false
+function joiner(){
+  if(!coreTiles.on)return null
+  if(!joinsAsked){joinsAsked=true;import('./tuum-join.js').then(async j=>{const core=await j.joiner();if(core)joins={core,joining:j.joining,wallLists:j.wallLists}}).catch(e=>console.warn('tuum-join:',e))}
+  return joins
+}
+joiner()
 const stands=(tile,b,streets)=>!dropped(tile,b,streets)
 // The houses of a tile (house-job-rules.js): a tile worker builds them, or the page where none did, in steps.
 function* housesOf(t,streets){
@@ -631,10 +638,10 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* steps(t,'tänavad',roads(t,heightAt,stolen,fallen,walls,watched),{keep:true});apart(t)
     yield* steps(t,'fassaadid',t.faces.meshes(t.g),{keep:true});yield
     yield* steps(t,'vanalinna majad',t.old.meshes(t.g),{keep:true});delete t.faces;delete t.old;yield
-    {const spots=t.keep.filter(k=>k[3]!=='car');yield* steps(t,'poesildid',t.kits.signs.meshes(t.g,spots));yield;yield* steps(t,'fassaadide detailid',t.kits.meshes(t.g,spots,joins),{keep:true})} // B1964: a car at the kerb takes no door off the house behind it
+    {const spots=t.keep.filter(k=>k[3]!=='car');yield* steps(t,'poesildid',t.kits.signs.meshes(t.g,spots));yield;yield* steps(t,'fassaadide detailid',t.kits.meshes(t.g,spots,joiner()),{keep:true})} // B1964: a car at the kerb takes no door off the house behind it
     delete t.kits;yield
     if(stony(t.x-150,t.z-150)){yield* steps(t,'rannajoon',paint(t),{keep:true});yield* steps(t,'rannakivid',stoneBank(t,(x,z)=>terrain(t,x,z),distance))} // B2006
-    {const ground=(x,z)=>terrain(t,x,z);yield* steps(t,'ühendamine',joins?joins.joining(joins.core,t.g,100,ground):batching(t.g,100,ground),{keep:true})}yield // B1243: the things' grime is measured from the ground
+    {const ground=(x,z)=>terrain(t,x,z),j=joiner();yield* steps(t,'ühendamine',j?j.joining(j.core,t.g,100,ground):batching(t.g,100,ground),{keep:true})}yield // B1243: the things' grime is measured from the ground
     yield* steps(t,'maapinna värv',paint(t),{keep:true}) // B1728: the sea comes in here, before the tile is frozen
     yield;yield* freezing(t.g) // B1703: what is built does not move; its matrices are made once (freeze.js)
     if(late())yield

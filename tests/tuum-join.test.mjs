@@ -130,6 +130,25 @@ test('B2302 in a tile worker each mesh says what makes it again, as before, and 
     assert.ok(some>4&&of(a.g).some(u=>u.furniture));equal(told(a.g,a.things),told(b.g,b.things),name)
   }
 })
+// A core whose calls are its own but for those in `more`.
+const spoilt=(core,more)=>({...core,calls:{...core.calls,...more}})
+async function told2(fn){const {warn}=console,said=[];console.warn=(...a)=>said.push(a.join(' '));try{return [await fn(),said]}finally{console.warn=warn}}
+test('B2302 a core that fails leaves the tile to the page, which makes the same of it: told once, and that core is not asked again',{skip},async()=>{
+  const said=[]
+  for(const [,core] of cores)for(const [call,again] of [['join_job',false],['join_go',false],['join_size',false],['join_ready',true]]){
+    let asked=0
+    const bad=spoilt(core,{[call]:(...a)=>{asked++;if(call==='join_ready')return 2;if(call==='join_size'&&a[1]<3)return core.calls.join_size(...a);throw Error('gone '+call)}})
+    for(const n of [1,2]){
+      const a=madeUp({n:200}),b=madeUp({n:200}),left=stats.left,was=asked
+      finish(batching(a.g,100,slope));const [,more]=await told2(()=>done(joining(bad,b.g,100,slope)));said.push(...more)
+      equal(told(a.g,a.things),told(b.g,b.things),call)
+      assert.equal(asked>was,n===1||again,call+' asked '+n);assert.equal(stats.left,left+(n===1||again?1:0))
+    }
+    const cells=new Map([['0,0',[{length:27,a:new Float64Array(27)}]]]),flat=new T.BoxGeometry()
+    const [none,more]=await told2(()=>done(wallLists(spoilt(core,{join_go(){throw Error('gone')}}),cells,[flat,flat])));assert.equal(none,null);said.push(...more)
+  }
+  assert.equal(said.length,1,said.join('\n'));assert.match(said[0],/left a tile to the page/)
+})
 // A real tile as the server sends it (without the network, which only heights and live streets need), with its verge furniture every 25 m of a street.
 async function realTile(i,j){
   const X=i*300,Z=j*300,got=structuredClone(await data('tile',i,j)),{ways,reach,beyond}=got,blocks=(got.blocks||[]).map(b=>({...b,h:b.h||9}))
@@ -181,6 +200,9 @@ test('B2302 real tiles: the parts of their houses\' walls are the same',{skip},a
         const ofs=[0,1,2].map(c=>{let v=0;for(let n=c;n<a.kitOfs.array.length;n+=3)v=Math.max(v,Math.abs(a.kitOfs.array[n]));return v})
         assert.equal(Math.sqrt(q.most.reduce((s,v,c)=>s+ofs[c]*ofs[c]*v*v,0)),m.userData.reach,what)
       })
+      // And the meshes made of them (facade-kits.js), as the page hangs them.
+      const other=lay(drawnKits()),there=new T.Group();other.take(structuredClone(given));await done(other.meshes(there,keep,{core,wallLists}))
+      equal(told(root,[]),told(there,[]),name+' meshes '+i+','+j);assert.deepEqual(there.children.map(m=>m.userData),root.children.map(m=>m.userData))
       if(process.env.TELL)console.log('walls',i,j,name,'houses',t.blocks.length,'parts',given.count,'kept',lists.reduce((s,q)=>s+q.count,0),'meshes',lists.length,'bytes',lists.reduce((s,q)=>s+q.count*104,0))
     }
   }

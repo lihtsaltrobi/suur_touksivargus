@@ -36,6 +36,7 @@ import {makerOf} from './hung.js'
 import {townRadius} from './speeding-rules.js'
 import {now as season} from './season.js'
 import {sides as sideWork,sideJobs} from './tile-pool.js'
+import {tiles as coreTiles} from './tuum.js'
 
 // The steps themselves. q: {streets: the network (round-job-rules.js netOf), under(x,z,way,margin): the asphalt (streets.js),
 // sites: where the verges may have furniture, junction and crossing: the signs' places, zebras: the mesh of the crossings'
@@ -225,7 +226,7 @@ export function* streetSide(t,q){
   const lights={things(){t.things.push(...held.things)},props(){t.props.push(...held.props)}}
   yield
   let work=null,sent=null
-  if(sideJobs.on&&!special(t)){sent=yield* sideData(t,q,held);yield;work=yield* sideWork(sent.data);while(!work.done&&performance.now()<work.late)yield 'wait'}
+  if(sideJobs.on&&!special(t)){sent=yield* sideData(t,q,held);if(coreTiles.on)sent.data.core=true;yield;work=yield* sideWork(sent.data);while(!work.done&&performance.now()<work.late)yield 'wait'}
   const got=work?.data;t.sidedBy=got?'worker':'page'
   if(!got){yield* sides(t,{...q,lights(){lights.things();lights.props()},around:blocksAround(t)});return}
   yield
