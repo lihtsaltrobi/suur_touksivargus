@@ -29,7 +29,7 @@ export function open(o){
   frame=windowFrame({title:'Loomaaia plaan',id:'zooPlan',tabs:[['map','Plaan'],['list','Loomad'],['food','Söögiajad']],draw(tab){
     const stop=o.goal&&entry('Lõpeta teejuhatus','',()=>{frame.win.shut();o.stop()})
     if(tab==='map'){
-      const canvas=document.createElement('canvas');canvas.style.cssText='display:block;margin:0 auto;max-width:100%;max-height:56vh;border-radius:8px;cursor:pointer';canvas.setAttribute('aria-label','Loomaaia plaan');draw(canvas,o)
+      const canvas=document.createElement('canvas');canvas.style.cssText='display:block;margin:0 auto;max-width:100%;max-height:56vh;cursor:pointer';canvas.setAttribute('aria-label','Loomaaia plaan');draw(canvas,o)
       canvas.onclick=e=>{const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;let best=70,id='';for(const q of enclosures){const [u,v]=at(q.centre.x,q.centre.z),d=Math.hypot(u-x,v-y);if(d<best){best=d;id=q.id}}if(id)go(id)}
       return [stop,canvas,note('Loetud silte '+o.signs.length+' / '+enclosures.length+'. Vajuta numbrile ja tee juhatatakse kätte.')]
     }

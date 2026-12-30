@@ -2,7 +2,8 @@
 //   node dev/zoo-check.mjs --url http://127.0.0.1:8623 --only look [--hour 12.1] [--season winter] [--shots dir] [--size 1280x720] [--at lovi,elevant]
 // look: the gate and each enclosure from its visitors' side, how many draws each takes, the animals' heights over the ground. above: the whole
 // from the air. walk: from the bus stop through the gate past every enclosure to the shop on foot, --by keys|touch|pad, --short only to the bears
-// and back. fences: a walker pressed and jumping at every fence. events: without a ticket, in with the lions, the car, the bucket, the night.
+// and back. fences: a walker pressed and jumping at every fence. events: without a ticket, in with the lions, the bucket, the gate at night. car: into every enclosure with a car, out again.
+// two: a second player sees every animal where the first does. draws: what an enclosure costs with its animals in.
 // A server with DEBUG=1; the hour is the zoo's own clock (test.zoo.pin), so --time is only the light.
 import {parseArgs} from 'node:util'
 import {mkdirSync,readFileSync} from 'node:fs'
@@ -106,6 +107,31 @@ Object.assign(parts,{
         return {n,bad}},id)
       await page.keyboard.up('KeyW');tried+=r.n;through+=r.bad.length;say(!r.bad.length,id+' fence pressed at '+r.n+' places, through at '+JSON.stringify(r.bad.slice(0,6)))}
     console.log('     '+tried+' places, '+through+' through')
+  },
+  async car(){
+    await pin(12)
+    for(const id of want){const q=Z.enclosure(id),c=R.plan(q).spots[8];await go(c[0],c[1]);await built(c[0],c[1]);await sleep(700)
+      const got=await page.evaluate(async([x,z])=>{for(let i=0;i<5&&g.p.ride!=='Car';i++){await test.breakables.enter('Car',x,z,0,'zoo'+Math.random().toString(36).slice(2,7));await new Promise(r=>setTimeout(r,400))}g.p.x=x;g.p.z=z;return g.p.ride},c)
+      if(id===want[0]){await sleep(3000);await shot('car-in');await act();await sleep(1800);let q=await see();say(/talitaja uksest/.test(q.hint),'out of the car first, then: '+q.hint);await act();await sleep(900);q=await see();say(!Z.insideOf(q.x,q.z),'and by the door, the car stays in');continue}
+      const led=await page.waitForFunction(()=>!Z.insideOf(g.p.x,g.p.z),null,{timeout:45000,polling:300}).then(()=>true,()=>false),q1=await see(),ride=await page.evaluate(()=>g.p.ride);say(got==='Car'&&led&&ride==='Car',id+' with a car: led out in it to '+q1.x.toFixed(0)+','+q1.z.toFixed(0)+(ride?'':', the car gone'))
+      if(id===want[1]){await shot('car');const at=[q1.x,q1.z];await page.keyboard.down('KeyS');await sleep(1800);await page.keyboard.up('KeyS');const m=await see();say(!ride||Math.hypot(m.x-at[0],m.z-at[1])>.5,'and it drives on')}
+      await page.evaluate(()=>{g.p.ride='';g.G.rideId=''})}
+  },
+  async two(){
+    const second=(await open(wrap,o.url,{size:[640,360],season:o.season,time:o.time,weather:'clear','no-freeze':true,hud:true},'zoo2')).page
+    await second.evaluate(async()=>{window.g=await import('./game.js');window.Z=await import('./zoo-place.js');window.R=await import('./zoo-rules.js');setInterval(()=>{if(window.__cut?.active())window.__cut.stop('shots');g.p.input=g.net.now()},300)})
+    const e=Z.enclosure('lovi');await go(...Object.values(e.at(2,3)));await second.evaluate(([x,z])=>{g.w.warp(x,z,0);g.p.y=g.floor(x,z)},Object.values(e.at(-3,4)));await built(e.sign.x,e.sign.z);await second.waitForFunction(()=>test.zoo.live.get('lovi')?.list.length,null,{timeout:180000});await pin(14.1);await sleep(2500)
+    const read=p=>p.evaluate(()=>[...test.zoo.live].flatMap(([id,l])=>l.list.map((m,i)=>[id+i,m.visible,+m.position.x.toFixed(2),+m.position.z.toFixed(2),test.zoo.time()])))
+    for(let k=0;k<4;k++){const [a,b]=await Promise.all([read(page),read(second)]),m=new Map(b.map(q=>[q[0],q]));let n=0,far=0;for(const q of a){const w=m.get(q[0]);if(w){n++;far=Math.max(far,Math.hypot(q[2]-w[2],q[3]-w[3]))}}say(n>=4&&far<1.6,n+' animals on both screens, at most '+far.toFixed(2)+' m apart, clocks '+(a[0][4]-b[0][4]).toFixed(2)+' city minutes apart');await sleep(2500)}
+    await shot('two');await second.close()
+  },
+  async draws(){
+    for(const id of want){const e=Z.enclosure(id),a=e.at(0,3);await go(a.x,a.z,Math.atan2(e.edge.nx,e.edge.nz));await built(a.x,a.z);await built(e.centre.x,e.centre.z);await pin(e.feed+.12);await sleep(2200)
+      const r=await page.evaluate(id=>{const q=Z.enclosure(id),n={ground:0,boards:0,animals:0,other:0},is=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true}
+        g.w.scene?.updateMatrixWorld?.();const root=g.scene||g.w.scene;root.traverse(o=>{if(!o.isMesh||!is(o))return;const e=o.matrixWorld.elements;if(/^Loomaaia /.test(o.name)){if(test.zoo.live.get(id).list.includes(o))n.animals++}else if(o.name==='Loomaaed'){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const c=o.geometry.boundingSphere;if(Math.hypot(c.center.x+e[12]-q.centre.x,c.center.z+e[14]-q.centre.z)<c.radius+q.r)n.ground++}else if(Math.hypot(e[12]-q.sign.x,e[14]-q.sign.z)<.5)n.boards++})
+        return {...n,sum:n.ground+n.boards+n.animals,live:[...test.zoo.live.keys()],shown:[...test.zoo.live.values()].flatMap(l=>l.list).filter(m=>m.visible).length}},id)
+      say(r.sum<=16,id+' '+JSON.stringify(r))}
+    const top=await page.evaluate(async()=>(await import('./draw-cost.js')).costs(g.scene||g.w.scene,g.p).slice(0,6).map(q=>q.name+' '+q.draws));console.log('     dearest things there: '+top.join(', '))
   },
   async events(){
     // Without a ticket: the loudspeaker, then Priidik.
