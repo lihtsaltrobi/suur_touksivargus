@@ -8,6 +8,7 @@ const [url='http://127.0.0.1:8576',dir='.debug/turniir',...parts]=process.argv.s
 mkdirSync(dir,{recursive:true})
 const {browser}=await launch(),errors=[]
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
+const landed=page=>page.waitForFunction(()=>!test.loading.active&&test.w.p.y>-50&&!debug.landing,null,{timeout:90000}).then(()=>wait(700))
 // The opening film comes when it comes: Escape held while one plays, as a player skips it.
 async function film(page){
   for(let i=0;i<6&&await page.evaluate(()=>window.__cut.active());i++){await page.keyboard.down('Escape');await wait(2600);await page.keyboard.up('Escape');await wait(400)}
@@ -26,13 +27,13 @@ async function enter(name,size=[1280,720],more={},init=null){
   await page.waitForFunction(()=>Object.keys(test.turniir.made?.people||{}).length>=3)
   await wait(1500);await landed(page);return page
 }
-const shot=async(page,name)=>{if(await page.evaluate(()=>window.__cut.active()))console.log('A FILM IS ON in',name);await page.screenshot({path:path(dir,name+'.png')});console.log('picture',path(dir,name+'.png'))}
+const shot=async(page,name)=>{if(await page.evaluate(()=>window.__cut.active()))console.log('A FILM IS ON in',name);await page.waitForFunction(()=>!test.loading.active,null,{timeout:60000}).catch(()=>{});await page.screenshot({path:path(dir,name+'.png')});console.log('picture',path(dir,name+'.png'))}
 const state=page=>page.evaluate(()=>{const b=test.turniir.bout;return b&&{n:b.n,win:b.win,why:b.why,life:b.f.map(f=>f.life),last:b.last,left:b.start-test.w.net.now()}})
 if(all.includes('look')){
   const page=await enter('Turnija')
   console.log('costs',JSON.stringify(await page.evaluate(async()=>(await import('./draw-cost.js')).costs((await import('./game.js')).scene,test.w.p,30).slice(0,14).map(({name,draws,loose})=>({name,draws,loose})))))
   const fly=(u,v,h,tu,tv,th)=>page.evaluate(a=>{const [u,v,h,tu,tv,th]=a,{R}=test.turniir,q=R.world(u,v),t=R.world(tu,tv),g=test.town.height(q.x,q.z),d=Math.hypot(t.x-q.x,t.z-q.z);debug.flyMode(true,{x:q.x,y:g+h,z:q.z,yaw:Math.atan2(q.x-t.x,q.z-t.z),pitch:Math.atan2(h-th,d)})},[u,v,h,tu,tv,th])
-  await fly(9,-7,4.2,0,0,1);await page.evaluate(()=>test.turniir.hold(-10,7));await page.waitForFunction(()=>document.querySelector('#loading')?.hidden);await wait(5000);await shot(page,'ground')
+  await fly(8.5,-5.5,4.6,0,0,.6);await page.evaluate(()=>test.turniir.hold(-10,7));await page.waitForFunction(()=>document.querySelector('#loading')?.hidden);await wait(5000);await shot(page,'ground')
   const seconds=await page.evaluate(()=>{const p=test.turniir.R.plan(7),of=r=>p.beats.find(b=>b.r===r)?.t;return {bow:5.5,wind:p.beats[0].t-.12,hit:of('hit')+.03,parry:of('parry')+.03,block:of('block')+.02,end:p.over+3}})
   // How near the blade comes to the axis of the other's trunk as a stroke lands, and how high it is there.
   for(const id of [7,8,12])console.log('blade to trunk, m, show',id,JSON.stringify(await page.evaluate(async id=>{
@@ -54,7 +55,6 @@ if(all.includes('look')){
 // warp() puts the player at height 0, eight metres over the square: the ground's own height, or they fall and lie there.
 const place=(page,u,v)=>page.evaluate(([u,v])=>{const {R}=test.turniir,q=R.world(u,v),h=R.world(R.herald.u,R.herald.v);test.w.warp(q.x,q.z,Math.atan2(q.x-h.x,q.z-h.z));test.w.p.y=test.w.ground(q)+.09},[u,v])
 // The herald asked with E and answered with the digit; waits while a show is on or near.
-const landed=page=>page.waitForFunction(()=>!test.loading.active&&test.w.p.y>-50&&!debug.landing,null,{timeout:90000}).then(()=>wait(700))
 async function ask(page,digit,pad=null){
   for(let i=0;i<40;i++){
     const free=await page.evaluate(()=>{const {R}=test.turniir,now=test.w.net.now();return !test.turniir.show()&&R.nextShow(now,test.w.net.epoch).start-now>115e3&&!test.turniir.bout})
