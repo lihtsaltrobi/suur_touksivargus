@@ -77,7 +77,7 @@ export const tryAgain=(stored,off,now)=>stored==='webgl'&&!!off&&(now<off.at||no
 // B2299: the game's own renderer first wherever WebGPU would start (by itself, or by the player's choice of WebGPU). An address that names
 // a renderer gets that very one. What goes wrong with ours (it does not start, the card is lost, the picture is black) is no reason to leave
 // WebGPU: three.js's takes over, and ours is tried again after the same rests (localStorage ownOffKey: {at, n}).
-export const OWN_DEFAULT_READY=false
+export const OWN_DEFAULT_READY=true
 export const ownOffKey='ownRendererOff'
 const named=search=>{try{return known(new URLSearchParams(search||'').get('renderer'))??fallback}catch{return fallback}}
 export const ownFirst=({mode,search='',ready=false,off=null,now=0,on=OWN_DEFAULT_READY})=>
