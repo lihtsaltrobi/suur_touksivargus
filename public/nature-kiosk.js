@@ -4,6 +4,7 @@
 import {group,box,cyl,orb,sign,figure,dispose,batch} from './art.js'
 import {stand} from './bystanders.js'
 import {poseNpc} from './npc-motion.js'
+import {headingOf} from './facing.js'
 import {G,w,p,town,outside,floor,distance,onFrame,onPrompt,ask,testApi,seldom} from './game.js'
 import {mapMarks} from './hud.js'
 import {setExtras,slab} from './props-rules.js'
@@ -54,7 +55,7 @@ onFrame(493.84,dt=>{
     if(!hut&&d>600)return seldom
   }
   if(man&&distance(at)<30){
-    poseNpc(man.j,0,0,G.elapsed);const c=Math.cos(facing),s=Math.sin(facing),dx=p.x-at.x,dz=p.z-at.z,u=dx*c-dz*s,v=dx*s+dz*c,to=v>.8?Math.atan2(-u,-v):Math.PI,k=Math.min(1,dt*4),dif=Math.atan2(Math.sin(to-man.rotation.y),Math.cos(to-man.rotation.y));man.rotation.y+=dif*k
+    poseNpc(man.j,0,0,G.elapsed);const c=Math.cos(facing),s=Math.sin(facing),dx=p.x-at.x,dz=p.z-at.z,u=dx*c-dz*s,v=dx*s+dz*c,turn=(v>.8?headingOf(u,v):Math.PI)-man.rotation.y;man.rotation.y+=(turn-Math.round(turn/Math.PI/2)*Math.PI*2)*Math.min(1,dt*4)
   }
 })
 testApi({natureKiosk:{at,front:S.seller,facing,talk:table.talk,get hut(){return hut}}})
