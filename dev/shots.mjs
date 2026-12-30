@@ -119,7 +119,7 @@ const steady=(page,hud,frames=15,timeout=90000)=>page.evaluate(async([hud,frames
     await new Promise(f=>requestAnimationFrame(f))
     if(window.__cut?.active())window.__cut.stop('shots')
     const m=r.info.memory,here=test.town.current(debug.fly.x,debug.fly.z)
-    const ok=!!here?.built&&debug.ready()&&!debug.landing&&!test.patient?.waiting&&(!hud||!test.loading.active)&&document.fonts.status==='loaded'
+    const ok=!!here?.built&&debug.ready()&&!debug.landing&&!test.patient?.waiting&&!r.busy&&(!hud||!test.loading.active)&&document.fonts.status==='loaded'
     const sig=[m.geometries,m.textures,r.info.programs?.length,test.patient?.programs,test.patient?.held,...[...test.town.tiles.values()].map(t=>t.built||0)].join()
     same=ok&&sig===prev?same+1:0;prev=sig
     if(same>=frames)return {ok:true,ms:Math.round(performance.now()-t0)}
