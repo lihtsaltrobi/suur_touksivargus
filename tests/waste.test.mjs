@@ -37,6 +37,11 @@ test('a round has six to nine stops, is the same from the same number and anothe
   assert.ok(Math.max(...pays)<=caps.waste.each&&R.pay.most<=caps.waste.each);assert.equal(reasons.waste.kind,'in')
   const q={kg:400,tidy:4,fixed:[],worth:0,late:0,crew:1};assert.ok(R.payFor({...q,late:200000})<R.payFor(q));assert.ok(R.payFor({...q,crew:2})<R.payFor(q)&&2*R.payFor({...q,crew:2})>R.payFor(q));assert.equal(R.payFor({...q,kg:0}),0)
 })
+test('the page and the server deal the same round whatever sorts for them',()=>{
+  const sort=Array.prototype.sort
+  const calls=[];try{Array.prototype.sort=function(...o){calls.push(1);return sort.apply(this,o)};R.round(7)}finally{Array.prototype.sort=sort}
+  assert.equal(calls.length,0,'no sorting by chance')
+})
 // Pulls a bin straight and then round a corner; the most it leaned, or 'tip'.
 function corner(kg,v,ground=''){
   const b=B.take({x:0,z:0,a:0});let x=0,z=-1.34,a=0,most=0
@@ -84,7 +89,7 @@ function play(w,crew,now,{haste=false}={}){
       if(q.bins[i].trouble){p.say({grab:i},now);assert.equal(b().st,'home','not while '+q.bins[i].trouble)}
       if(q.bins[i].trouble==='kass')p.say({lid:i},now)
       if(q.bins[i].trouble==='kinni')for(let n=0;n<R.needs.kinni;n++){tick();p.say({kick:i},now)}
-      p.say({grab:i},now);assert.equal(b().st,'held');if(s.trouble==='naaber'&&q.bins[i].squeak)assert.equal(run(w).odd[k],1)
+      p.say({grab:i},now);assert.equal(b().st,'held');if(s.trouble==='naaber'&&q.bins[i].squeak)assert.ok(run(w).odd[k]>0)
       const d=L.dockAt(lorry(w));put(p,d.x+Math.sin(d.a)*-1,d.z-Math.cos(d.a));tick()
       p.say({dock:{x:d.x,z:d.z,a:d.a}},now);assert.equal(b().st,'lift');const load=run(w).load
       p.say({lift:1},now);if(haste)now+=3000

@@ -34,6 +34,8 @@ export const goodOf=Object.fromEntries(good.map(q=>[q[0],q])),oddOf=Object.fromE
 // ---- A round from a number: the same number is the same round everywhere.
 export function dice(seed){let s=(seed>>>0)||1;return ()=>{s=s+0x6d2b79f5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
 const colours=[0x3d4a3f,0x2f3b46,0x5a5f63,0x2f6b4a]
+// Not sort with a random answer: every browser and the server ask it in another order, and deal another round.
+const mixed=(list,r)=>{const o=[...list];for(let i=o.length-1;i>0;i--){const k=Math.floor(r()*(i+1));[o[i],o[k]]=[o[k],o[i]]}return o}
 export function round(seed,{cold=false}={}){
   const r=dice(seed),d=places[Math.floor(r()*places.length)],n=6+Math.floor(r()*4),left=d.stops.map((_,i)=>i),picked=[]
   while(picked.length<n&&left.length)picked.push(left.splice(Math.floor(r()*left.length),1)[0])
@@ -43,7 +45,7 @@ export function round(seed,{cold=false}={}){
     let k=0;for(let i=1;i<picked.length;i++)if(Math.hypot(d.stops[picked[i]].x-x,d.stops[picked[i]].z-z)<Math.hypot(d.stops[picked[k]].x-x,d.stops[picked[k]].z-z))k=i
     const i=picked.splice(k,1)[0];list.push(i);x=d.stops[i].x;z=d.stops[i].z
   }
-  const odds=[...troubles].sort(()=>r()-.5),where=list.map((_,i)=>i).sort(()=>r()-.5).slice(0,3)
+  const odds=mixed(troubles,r),where=mixed(list.map((_,i)=>i),r).slice(0,3)
   const stops=list.map((i,k)=>({...d.stops[i],i,trouble:where.includes(k)?odds[where.indexOf(k)]:''}))
   const bins=[]
   stops.forEach((q,k)=>{
@@ -54,7 +56,7 @@ export function round(seed,{cold=false}={}){
     }
   })
   // One thing of worth on most rounds, an odd one on every third or so; never both in one bin.
-  const free=bins.map((_,i)=>i).sort(()=>r()-.5)
+  const free=mixed(bins.map((_,i)=>i),r)
   if(r()<.75)bins[free[0]].find=good[Math.floor(r()*good.length)][0]
   if(r()<.38&&free.length>1)bins[free[1]].find=odd[Math.floor(r()*odd.length)][0]
   return {seed,district:d.id,name:d.name,cold,stops,bins,long:length(stops)}

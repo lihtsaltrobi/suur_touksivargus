@@ -1,12 +1,12 @@
 // B2107: the bin lorry's round played on real pages: the boss, the bins walked from the wall to the lift with the walking keys, the
 // lift held and let go by eye, the troubles, the bridge, the pit and the pay. The lorry itself is set down at each stop (the drive is
 // tools/waste-places.mjs --check's to prove). Needs a server with DEBUG=1.
-//   node dev/waste-check.mjs --url http://127.0.0.1:PORT --part solo|two|touch|pad [--seed 8] [--stops 99] [--shots DIR]
+//   node dev/waste-check.mjs --url http://127.0.0.1:PORT --part solo|two|touch|pad [--seed 71] [--stops 99] [--shots DIR]
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 
-const {values:o}=parseArgs({options:{url:{type:'string'},part:{type:'string',default:'solo'},seed:{type:'string',default:'8'},stops:{type:'string',default:'99'},shots:{type:'string'},season:{type:'string',default:'summer'},time:{type:'string',default:'07:10'}}})
+const {values:o}=parseArgs({options:{url:{type:'string'},part:{type:'string',default:'solo'},seed:{type:'string',default:'71'},stops:{type:'string',default:'99'},shots:{type:'string'},season:{type:'string',default:'summer'},time:{type:'string',default:'07:10'}}})
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),bad=[],errors=[],t0=Date.now()
 const say=(ok,text)=>{console.log((ok?'ok   ':'BAD  ')+((Date.now()-t0)/1000).toFixed(0)+'s '+text);if(!ok)bad.push(text)}
 if(o.shots)mkdirSync(o.shots,{recursive:true})
@@ -18,6 +18,7 @@ async function join(name){
   page.on('console',m=>{if(m.type()==='error')errors.push(name+': '+m.text().slice(0,300))});page.on('pageerror',e=>errors.push(name+': '+e.message))
   await page.evaluate(async name=>{
     window.g=await import('./game.js');g.p.name=name
+    window.sent=[];const out=g.net.send;g.net.send=m=>{if(m.prygi)sent.push(JSON.stringify(m.prygi));return out.call(g.net,m)}
     setInterval(()=>{if(window.__cut?.active())window.__cut.stop('waste');g.p.input=g.net.now()},300)
     window.told=[];const see=new MutationObserver(()=>{const t=document.querySelector('#toast,.toast,#notice')?.textContent;if(t&&told.at(-1)!==t)told.push(t)});see.observe(document.body,{childList:true,subtree:true,characterData:true})
     // Walks through points by turning towards them; the walking itself is done by whoever holds the key.
@@ -61,7 +62,7 @@ const carry=async(q,x,z,a)=>{
   await q.page.evaluate(([x,z,a])=>{const id=test.waste.mine().v.ride,{owner,...v}=g.net.rooms.city.values['ride:'+id];g.net.change({['ride:'+id]:{...v,x,z,a}})},[x,z,a]);await see(q,([x,z])=>{const v=test.waste.lorryOf(test.waste.mine().v.ride);return v&&Math.hypot(v.x-x,v.z-z)<.5&&v.o},[x,z],'');await wait(500)
 }
 const teleport=async(q,x,z,a)=>{await q.page.evaluate(([x,z,a])=>{debug.teleport(x,z,a);g.p.speed=0},[x,z,a]);await q.page.waitForFunction(()=>debug.ready()&&!debug.landing,null,{timeout:150000,polling:300});await wait(1700)}
-const see=(q,fn,arg,what,timeout=9000)=>q.page.waitForFunction(fn,arg,{timeout,polling:80}).then(()=>{if(what)say(true,what);return true},()=>{if(what)say(false,what);return false})
+const see=(q,fn,arg,what,timeout=9000)=>q.page.waitForFunction(fn,arg,{timeout,polling:80}).then(()=>{if(what)say(true,what);return true},async()=>{if(what){say(false,what);await picture(q,'viga');console.log('     '+JSON.stringify(await q.page.evaluate(()=>({E:test.waste.prompt(),ride:g.p.ride,x:+g.p.x.toFixed(1),z:+g.p.z.toFixed(1),held:!!test.waste.own.held,told:told.slice(-2),sent:sent.slice(-5),odd:test.waste.mine()?.v.odd,modal:g.ui.modal}))))}return false})
 let shot=0
 const picture=async(q,name)=>{if(!o.shots)return;await q.page.bringToFront();await q.page.screenshot({path:`${o.shots}/${part}-${String(++shot).padStart(2,'0')}-${name}.jpg`,type:'jpeg',quality:88})}
 const answer=async(q,text)=>{
@@ -137,7 +138,7 @@ try{
   if(!touch&&!pad&&!b){await wait(1500);await a.page.bringToFront();await a.page.keyboard.down('KeyW');await wait(3200);await a.page.keyboard.up('KeyW');const s=await a.page.evaluate(()=>({x:g.p.x,z:g.p.z,v:g.p.speed}));say(Math.hypot(s.x-lorry.x,s.z-lorry.z)>6,'it drives: '+Math.hypot(s.x-lorry.x,s.z-lorry.z).toFixed(0)+' m in 3 s, '+(s.v*3.6).toFixed(0)+' km/h');await picture(a,'soit')}
   await wait(1200);await a.page.bringToFront();await out(a)
   const list=round.stops.slice(0,+o.stops);let turn=0
-  const why=async(q,ok)=>{if(!ok)console.log('     '+JSON.stringify(await q.page.evaluate(()=>({E:test.waste.prompt(),ride:g.p.ride,v:g.p.speed,x:g.p.x,z:g.p.z,moving:g.p.moving,held:!!test.waste.own.held,told:told.slice(-2),modal:g.ui.modal}))));return ok}
+  const why=async(q,ok)=>{if(!ok)console.log('     '+JSON.stringify(await q.page.evaluate(()=>({E:test.waste.prompt(),ride:g.p.ride,v:g.p.speed,x:g.p.x,z:g.p.z,moving:g.p.moving,held:!!test.waste.own.held,told:told.slice(-2),sent:sent.slice(-6),odd:test.waste.mine()?.v.odd,action:g.G.action?.label,modal:g.ui.modal}))));return ok}
   for(let k=0;k<list.length;k++){
     const s=list[k],v={x:s.lorry[0],z:s.lorry[1],a:s.lorry[2]}
     // A car stands in the very place: the lorry waits behind it.

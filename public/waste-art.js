@@ -74,13 +74,14 @@ export function yardModel(parent){
 }
 export function tipModel(parent){
   const o=group(parent),m=group(o)
+  box(m,0x6f6e69,-1.5,-.22,1.5,36,.48,15)
   // The weighbridge: a steel deck between two kerbs, a ramp at each end, the house of who reads it and its board.
   const w=group(m,weigh.u,0,weigh.v);box(w,0x565d64,0,.02,0,weigh.w,.12,weigh.d);for(let i=0;i<7;i++)box(w,0x474d54,0,.085,-weigh.d/2+.9+i*1.55,weigh.w-.2,.012,.1);for(const d of [-1,1])box(w,signal,d*(weigh.w/2+.1),.12,0,.16,.2,weigh.d)
   hut(m,weigh.u+5.4,weigh.v,2.8,2.6,0xcfd4d6)
   box(m,0x59626a,weigh.u+2.9,1.6,weigh.v-3.4,.12,3.2,.12)
-  // The bay: three walls of concrete blocks and what has been tipped into it.
+  // The bay: three walls of concrete blocks, the back one low enough to look over from behind the lorry, and what has been tipped into it.
   const b=group(m,pit.u,0,pit.v);box(b,0x6d6b64,0,.02,0,pit.w,.1,pit.d)
-  for(let r=0;r<4;r++){for(let i=0;i<6;i++)box(b,i+r&1?0xa8a59b:0x9b988f,-pit.w/2+.75+i*1.5,.45+r*.8,pit.d/2+.35,1.46,.78,.7);for(const d of [-1,1])for(let i=0;i<4;i++)box(b,i+r&1?0xa8a59b:0x9b988f,d*(pit.w/2+.35),.45+r*.8,-pit.d/2+1.6+i*1.5,.7,.78,1.46)}
+  for(let r=0;r<4;r++){if(r<2)for(let i=0;i<6;i++)box(b,i+r&1?0xa8a59b:0x9b988f,-pit.w/2+.75+i*1.5,.45+r*.8,pit.d/2+.35,1.46,.78,.7);for(const d of [-1,1])for(let i=0;i<4;i++)box(b,i+r&1?0xa8a59b:0x9b988f,d*(pit.w/2+.35),.45+r*.8,-pit.d/2+1.6+i*1.5,.7,.78,1.46)}
   const paints=[0x23262b,0x3b4249,0xe4e1d6,0x6a5a44,0x2f5d86,0x7d4a3a,0x4d5b44]
   for(let i=0;i<46;i++){const x=Math.sin(i*2.4)*3.7,z=1.1+Math.cos(i*1.7)*1.9,y=.25+Math.max(0,z-.2)*.42*(1-Math.abs(x)/6);(i%4===3?box:orb)(b,paints[i%7],x,y,z,.6+i%3*.22,.42+i%2*.2,.6+i%4*.16).rotation.y=i}
   bake(m,'waste-tip')
@@ -90,4 +91,4 @@ export function tipModel(parent){
 const at=(q,u,v,w,d,h,a,y)=>{const p=toWorld(q.x,q.z,q.a,u,v);return slab(p.x,p.z,w,d,y(p.x,p.z)+h,q.a+a)}
 export const yardSolids=y=>{const q=(...o)=>at(yard,...o,y);return [...yardFence.map(([a,b,c,d])=>q((a+c)/2,(b+d)/2,Math.max(.12,Math.abs(c-a)),Math.max(.12,Math.abs(d-b)),1.9,0)),
   q(-11,-7.2,6,3.4,2.8,0),q(-1.5,-8.6,3.7,1.9,1.4,0),q(3.6,-8.7,3.7,1.9,1.4,0),q(8.8,-8.6,3.7,1.9,1.4,0),q(-15.8,-1,.75,6.2,1.05,0),q(-7.4,-3.9,1.3,.8,.8,0),q(13.6,-9.2,.95,.95,1.1,0),q(17,-3.2,.3,.3,2.6,0),q(17,6.4,.3,.3,2.6,0)]}
-export const tipSolids=y=>{const q=(...o)=>at(tip,...o,y);return [q(weigh.u+5.4,weigh.v,2.8,2.6,2.8,0),q(weigh.u+2.9,weigh.v-3.4,.12,.12,3.2,0),q(pit.u,pit.v+pit.d/2+.35,pit.w+1.4,.7,3.3,0),q(pit.u-pit.w/2-.35,pit.v+.4,.7,6.2,3.3,0),q(pit.u+pit.w/2+.35,pit.v+.4,.7,6.2,3.3,0)]}
+export const tipSolids=y=>{const q=(...o)=>at(tip,...o,y);return [q(weigh.u+5.4,weigh.v,2.8,2.6,2.8,0),q(weigh.u+2.9,weigh.v-3.4,.12,.12,3.2,0),q(pit.u,pit.v+pit.d/2+.35,pit.w+1.4,.7,1.65,0),q(pit.u-pit.w/2-.35,pit.v+.4,.7,6.2,3.3,0),q(pit.u+pit.w/2+.35,pit.v+.4,.7,6.2,3.3,0)]}

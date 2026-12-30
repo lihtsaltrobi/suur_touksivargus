@@ -129,15 +129,17 @@ onPrompt(76.42,()=>{
   }
   if(own.lift&&!own.lift.s.out){const v=lorryOf(r.v.ride),at=v&&L.dockAt(v);if(at&&Math.hypot(p.x-at.x,p.z-at.z)<3.6){ask('E','Tõstuk · hoia all',()=>{});G.action.held=true;return true}}
   let best=-1,near=R.reach.bin
-  r.v.bins.forEach((o,i)=>{const b=row(o);if(b.st==='held'||b.st==='lift')return;const d=Math.hypot(p.x-b.x,p.z-b.z);if(d<near){near=d;best=i}})
+  r.v.bins.forEach((o,i)=>{const b=row(o);if(b.st==='held'||b.st==='lift')return;const d=Math.hypot(p.x-b.x,p.z-b.z)+(b.out&&b.tidy?9:b.out?.5:0);if(d<near){near=d;best=i}})
   // Bags that fell out come before the bins.
   const spill=r.v.bins.findIndex(o=>o[6]&&Math.hypot(p.x-o[11],p.z-o[12])<2.1);if(spill>=0)return ask('E',r.v.bins[spill][8]?'Viska kott autosse':'Kott tagasi kasti',()=>{send({bag:spill});sound.rustle(.4)})
+  // The one that squeaks, when somebody has complained of it.
+  const cry=r.v.bins.findIndex((o,i)=>{const b=row(o),q=r.q.stops[r.q.bins[i].stop];return b.squeak&&b.st!=='held'&&b.st!=='lift'&&q.trouble==='naaber'&&r.v.odd[r.q.bins[i].stop]===1&&Math.hypot(p.x-b.x,p.z-b.z)<R.reach.bin})
+  if(cry>=0)return ask('E','Õlita ratast',()=>{send({oil:cry});sound.pour(.8);toast('Ratas ei kriuksu enam')})
   if(best<0)return false
   const b=row(r.v.bins[best]),k=r.q.bins[best].stop,t=b.st==='home'&&r.v.odd[k]!==2?r.q.bins[best].trouble:''
   if(b.st==='tipped')return ask('E','Tõsta kast püsti',()=>{send({up:best});sound.thud(.8)})
   if(t==='kass')return ask('E','Ava kaas · keegi krabistab',()=>{send({lid:best})})
   if(t==='kinni')return ask('E',r.v.cold?'Löö jää lahti':'Raputa ratas lahti',()=>{if(performance.now()-(kicks.at||0)<300)return;kicks.at=performance.now();send({kick:best});kicks[best]=G.elapsed;sound.clang(3)})
-  if(b.squeak&&!own.oil&&r.q.stops[k].trouble==='naaber'&&r.v.odd[k]===1)return ask('E','Õlita ratast',()=>{send({oil:best});sound.pour(.8);toast('Ratas ei kriuksu enam')})
   if(b.out&&b.tidy)return false
   return ask('E',b.out?'Vii tühi kast tagasi':'Võta kast',()=>grab(best))
 })
