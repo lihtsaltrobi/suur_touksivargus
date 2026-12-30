@@ -34,6 +34,7 @@ export const caps={
   gang:{each:15,hour:600},
   gift:{each:20,hour:400},       // envelopes waiting at a join
   glider:{each:7,hour:60},       // B1944: a points flight, by its score (server/glider-course.mjs)
+  haul:{each:500,hour:600},      // B2113: a haul by lorry, by distance, load, state and time (haul-rules.js payFor, server only)
   hitch:{each:15,hour:400},
   hobuvaras:{each:30,hour:60},  // B1800: the neighbour's horse brought (horse-thief-rules.js)
   island:{each:20,hour:80},     // B2031: one of the six works of the islands (island-work-rules.js), each once in ten minutes

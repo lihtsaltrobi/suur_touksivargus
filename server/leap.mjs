@@ -26,8 +26,8 @@ export function topSpeed(s){
 }
 // The reasons a jump is granted: free (a debug or test server), door (out of a room near where one went in or near its
 // door), landing (fast travel, respawn, release spots), home (the spot the who reply gave back), line (off a timetabled
-// vehicle near its line), mission (to a checkpoint, B2011), lift (back up for a points flight, B1944), settle (unexplained, but the client stayed there for leap.settle ms).
-export const reasons=['free','door','landing','home','line','lift','mission','settle']
+// vehicle near its line), mission (to a checkpoint, B2011), lift (back up for a points flight, B1944), haul (the skip of a long haul and the way to its lorry, B2113), settle (unexplained, but the client stayed there for leap.settle ms).
+export const reasons=['free','door','landing','home','line','lift','mission','haul','settle']
 // free: grant every jump (debug and test servers); landings: [{x,z}] fast-travel and respawn
 // spots; onLine(bus,x,z): whether a rider of that timetabled vehicle may step off there.
 // log: a throttle (log.mjs) for the grant lines, or null for counters only (SHOT_CHECK=off, the pure tests).
@@ -78,7 +78,7 @@ export function leapGuard({free=false,landings=[],onLine=()=>false,log=null}={})
           g.bank=Math.max(-leap.grace,g.bank-d/top);g.pend=null
           return 'ok'
         }
-        const why=free?'free':landed(next.x,next.z)?'landing':home(g,next.x,next.z,now)?'home':home(g,next.x,next.z,now,'lift')?'lift':home(g,next.x,next.z,now,'mission')?'mission':[prev.bus,next.bus].some(b=>b&&onLine(b,next.x,next.z))?'line':null
+        const why=free?'free':landed(next.x,next.z)?'landing':home(g,next.x,next.z,now)?'home':home(g,next.x,next.z,now,'lift')?'lift':home(g,next.x,next.z,now,'mission')?'mission':home(g,next.x,next.z,now,'haul')?'haul':[prev.bus,next.bus].some(b=>b&&onLine(b,next.x,next.z))?'line':null
         if(why)return grant(g,now,why,prev,d)
       }
       // Unexplained: others keep seeing the old spot until the client stays at the new one.

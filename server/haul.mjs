@@ -1,0 +1,159 @@
+// B2113: the long-haul drivers (public/haul-rules.js): what each has under way, one row a driver in the graffiti database, so a closed page
+// or an update in the middle loses nobody's haul: the lorry and the trailer stand where they were left. The page drives; here it is
+// checked from the driver's own snapshots whether the lorry really stood under the trailer, how far it rolled, whether it jumped, and
+// how the trailer came to the dock. Only this pays. The way there and back between a page and this is server/msg/haul.mjs.
+import {DatabaseSync} from 'node:sqlite'
+import {migrate} from './migrate.mjs'
+import * as H from '../public/haul-rules.js'
+import {places,byId,roads,spotOf,onIsland} from '../public/haul-places.js'
+import {lines,landing} from '../public/ferry-rules.js'
+
+export const rideOf=k=>'haul-'+k
+export const ofRide=id=>+/^haul-(\d{1,9})$/.exec(id||'')?.[1]||0
+const ids=places.map(q=>q.id),home=places[0].id,DAY=864e5
+const r2=n=>Math.round(n*100)/100,pose=o=>({x:r2(o.x),z:r2(o.z),a:Math.round(H.wrap(o.a)*1000)/1000})
+const near=(p,x,z,r)=>p.room==='city'&&!p.ride&&!p.seat&&Math.hypot(p.x-x,p.z-z)<=r
+
+// The ferry's own skip (public/ferry.js K) puts lorry and trailer down on the quay of the other side.
+const quays=[0,1].map(end=>landing(lines[0],end)),ferried=(was,p)=>onIsland(was)!==onIsland(p)&&quays.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<150)
+export function haulKeeper(path=':memory:',{test=false}={}){
+  const db=new DatabaseSync(path)
+  db.exec('PRAGMA busy_timeout=2000')
+  migrate(db,'haul',['CREATE TABLE IF NOT EXISTS haul_driver(k INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL UNIQUE, data TEXT NOT NULL)'])
+  const put=db.prepare('UPDATE haul_driver SET data=? WHERE k=?'),add=db.prepare('INSERT INTO haul_driver(who,data) VALUES (?,?)')
+  const all=new Map(),byK=new Map(),dirty=new Set();let saved=0
+  const keep=(k,who,o)=>{const d={k,who,n:o.n|0,clean:o.clean|0,km:+o.km||0,at:byId[o.at]?o.at:home,job:o.job||null,lorry:o.lorry||null,last:o.last||null,pid:0,live:null};all.set(who,d);byK.set(k,d);return d}
+  for(const r of db.prepare('SELECT k,who,data FROM haul_driver').all())try{const o=JSON.parse(r.data);if(o.job&&(!byId[o.job.from]||!byId[o.job.to]||!H.loads[o.job.load]))o.job=null;keep(r.k,r.who,o)}catch{}
+  function save(now){saved=now;for(const d of dirty)put.run(JSON.stringify({n:d.n,clean:d.clean,km:Math.round(d.km*10)/10,at:d.at,job:d.job,lorry:d.lorry,last:d.last}),d.k);dirty.clear()}
+  const of=who=>{let d=all.get(who);if(!d){const o={};d=keep(Number(add.run(who,'{}').lastInsertRowid),who,o)}return d}
+  const list=(d,now)=>H.offers(d.at,ids,roads,d.n,Math.floor(now/DAY)).map(o=>{const {m,ferry}=roads(d.at,o.to);return {...o,m,ferry:!!ferry,pay:H.base(o.load,m),min:H.minutesFor(o.load,ferry)}})
+  const state=j=>Math.max(0,Math.round(100-j.harm))
+  const limit=j=>H.minutesFor(j.load,j.ferry,j.rolled)*60
+  // The trailer as it is now: behind its driver's lorry by the snapshot, else where it stands.
+  const trailerOf=(j,p)=>j.on&&p?{...H.straight(p),a:H.wrap(p.a+(p.rig?.[0]||0))}:j.tr
+  const end=(d,how,pay=0,more={})=>{const j=d.job;d.job=null;dirty.add(d);return {over:{how,pay,load:j.load,from:j.from,to:j.to,state:state(j),...more}}}
+  const me={
+    has:who=>all.has(who),
+    row:who=>all.get(who)?.k||0,ownerOf:k=>byK.get(k)?.who||'',of,
+    view(who,now){
+      const d=of(who),j=d.job
+      return {k:d.k,n:d.n,clean:d.clean,km:Math.round(d.km),at:d.at,...j?{job:{load:j.load,from:j.from,to:j.to,out:j.out,bay:j.bay,step:j.step,first:!!j.first,m:j.m,ferry:!!j.ferry,state:state(j),used:Math.round(j.used),limit:limit(j),rolled:Math.round(j.rolled),since:Math.round(j.since),crossed:!!j.crossed,skipped:!!j.skipped,fell:!!j.fell,tr:j.tr,on:!!j.on}}:{offers:list(d,now)},lorry:d.lorry}
+    },
+    // The trailers that stand or roll about, for everybody near: {k, load, x, z, a, by: the driver who has it on (their page tells the rest)}.
+    trailers(){
+      const out=[]
+      for(const d of all.values()){
+        const j=d.job;if(j&&(d.live||d.seen))out.push({k:d.k,load:j.load,...j.tr,step:j.step,lie:j.lie||0,...j.on&&d.live?.ride&&{by:d.live.id}})
+        else if(!j&&d.last&&d.seen)out.push({k:d.k,load:d.last.load,...d.last.tr,step:'dock',lie:0})
+      }
+      return out
+    },
+    take(p,i,now){
+      const d=of(p.uid);if(d.job)return {error:'Üks vedu on juba pooleli'}
+      const o=list(d,now)[i];if(!o)return {error:'Seda otsa enam ei ole'}
+      const from=byId[d.at],to=byId[o.to],was=d.last?.at===from.id?d.last.bay:-1
+      const out=[3,0,2,1].filter(b=>b!==was)[d.n?d.n%2:0],bay=[1,2,0,3].filter(b=>b!==(from.id===to.id?out:-1))[d.n%3]
+      d.job={load:o.load,from:from.id,to:to.id,out,bay,step:'hook',first:!!o.first,m:o.m,ferry:o.ferry,harm:0,used:0,rolled:0,since:0,on:false,tr:pose(H.atBay(from,out)),lie:0,t:now}
+      // The lorry waits where it was left in this yard; else, and the first time, straight before the trailer.
+      if(!d.n||!d.lorry||!H.inYard(from,d.lorry.x,d.lorry.z,6)||H.coupling(d.lorry,d.job.tr).how==='hit')d.lorry=pose(H.before(d.job.tr,d.n?9:6))
+      d.last=null;d.seen=now;dirty.add(d);return {did:'take',fresh:true}
+    },
+    // The plate clicked round the pin: p is where the server knows the lorry to be.
+    click(p,o,now){
+      const d=all.get(p.uid),j=d?.job;if(!j||j.step!=='hook'||p.ride!=='Rig')return null
+      const m=H.mouth(p,j.tr);if(Math.abs(m.back)>1.6||Math.abs(m.side)>1||Math.abs(m.turn)>.6)return {error:'Sadul ei ole haagise all'}
+      const v=Math.min(6,Math.abs(+o.v)||0);if(v>H.click.hard)j.harm+=H.bumpHarm(j.load,v)
+      j.step='hoses';j.stepAt=now;j.on=true;j.tr=pose({...H.straight(p),a:j.tr.a});d.lorry=pose(p);dirty.add(d);return {did:'click',hard:v>H.click.hard}
+    },
+    // The work round it on foot: hoses between the lorry and the trailer, the legs, the lamps at the tail.
+    hand(p,what,now){
+      const d=all.get(p.uid),j=d?.job;if(!j||j.step!==what)return null
+      const [x,z]=what==='hoses'?H.along(j.tr,-.6):what==='legs'?H.along(j.tr,1.6):H.tailOf(j.tr)
+      if(!near(p,x,z,5.5))return {error:'Tule lähemale'}
+      if(now-(j.stepAt||0)<700)return null
+      j.step=what==='hoses'?'legs':what==='legs'?'lamps':'road';j.stepAt=now;j.since=0
+      dirty.add(d);return {did:what}
+    },
+    // What a knock, a bend or the brakes did to the load, told by the page; never more than a wild ride can do in the time since.
+    harm(p,o,now){
+      const d=all.get(p.uid),j=d?.job;if(!j||!Number.isFinite(o.n)||o.n<=0||!['road','over'].includes(j.step))return null
+      const most=8+(now-(j.harmAt||0))/1000*9;j.harmAt=now;j.harm=Math.min(100,j.harm+Math.min(o.n,most,45));dirty.add(d)
+      return state(j)<H.SPOILT?end(d,'spoilt'):{did:'harm',k:typeof o.k==='string'?o.k.slice(0,8):''}
+    },
+    over(p,side,now){
+      const d=all.get(p.uid),j=d?.job;if(!j||j.step!=='road'||p.ride!=='Rig')return null
+      j.step='over';j.fell=true;j.lie=side<0?-1:1;j.stepAt=now;j.harm=Math.min(100-H.SPOILT-2,j.harm+H.FELL);j.tr=pose(trailerOf(j,p));d.lorry=pose(p);dirty.add(d);return {did:'over'}
+    },
+    crane(p,now){
+      const d=all.get(p.uid),j=d?.job;if(!j||j.step!=='over')return null
+      if(now-(j.stepAt||0)<4000)return null
+      j.step='road';j.lie=0;j.stepAt=now;dirty.add(d);return {did:'crane'}
+    },
+    // The rest of the open road at once: where to, or why not.
+    skip(p,now){
+      const d=all.get(p.uid),j=d?.job;if(!j||j.step!=='road'||p.ride!=='Rig'||!j.on)return null
+      const at=spotOf(j.from,j.to,!!j.crossed);if(!at)return {error:'Siin ei ole midagi vahele jätta'}
+      if(!H.maySkip({rolledSince:j.since,left:Math.hypot(at.x-p.x,at.z-p.z)+2000}))return {error:j.since<H.skip.after?'Sõida enne maanteele':'Oled juba lähedal'}
+      j.since=0;j.skipped=true;d.live&&(d.live.hop={x:at.x,z:at.z,until:now+15000});dirty.add(d)
+      return {did:'skip',hop:at,used:0}
+    },
+    // The trailer stands at the dock. o: {v: how fast it touched}; the page's own measure is only told on, the server's counts.
+    dock(p,o,now){
+      const d=all.get(p.uid),j=d?.job;if(!j||j.step!=='road'||p.ride!=='Rig'||!j.on)return null
+      if(Math.abs(p.speed||0)>.8)return {error:'Peatu enne'}
+      const to=byId[j.to],s=trailerOf(j,p),q=H.docking(to,j.bay,s),slack={gap:q.gap-.25,side:Math.sign(q.side)*Math.max(0,Math.abs(q.side)-.15),turn:Math.sign(q.turn)*Math.max(0,Math.abs(q.turn)-.03)}
+      if(!H.docked(slack))return {error:'Haagis ei ole veel silla ees'}
+      const v=Math.max(0,Math.min(9,Number(o.v)||0)),neat=H.isClean(slack,v)
+      const pay=H.payFor({load:j.load,metres:j.m,rolled:j.rolled,state:state(j),used:j.used,limit:limit(j),clean:neat,over:j.fell})
+      const cm=Math.max(0,Math.round(q.gap*100)),late=j.used>limit(j),rolled=j.rolled
+      d.n++;if(neat)d.clean++;d.km+=rolled/1000;d.at=j.to;d.lorry=pose(p);d.last={at:j.to,bay:j.bay,load:j.load,tr:pose({...H.atBay(to,j.bay,Math.max(.02,q.gap)),a:s.a})}
+      return end(d,'done',pay,{clean:neat,cm,late,v:Math.round(v*100)/100,n:d.n})
+    },
+    quit(p){const d=all.get(p.uid);return d?.job?end(d,'quit'):null},
+    // On foot and wants to go to the lorry: where one gets out of the firm's car, beside its door.
+    fetch(p,now){
+      const d=all.get(p.uid);if(!d?.lorry||p.ride||p.seat||p.room!=='city'||p.dead)return null
+      if(Math.hypot(p.x-d.lorry.x,p.z-d.lorry.z)<60)return {error:'Rekka on siinsamas'}
+      const a=d.lorry.a,at={x:r2(d.lorry.x-Math.cos(a)*2.2),z:r2(d.lorry.z+Math.sin(a)*2.2),a}
+      return {did:'fetch',hop:at}
+    },
+    look(p,now){const d=of(p.uid);d.pid=p.id;d.seen=now;return d},
+    // Once a second. players: of the city; driving(p, k): whether p sits at the wheel of the lorry k. Gives {over: [...], back: rows
+    // whose lorry has lost its driver}.
+    tick(now,players,driving){
+      const over=[],back=[],here=new Map();for(const p of players)if(p.uid&&all.has(p.uid))here.set(p.uid,p)
+      for(const d of all.values()){
+        const p=here.get(d.who),j=d.job,was=d.live
+        if(!p){if(was){d.live=null;back.push(d.k);dirty.add(d)}if(d.seen&&now-d.seen>30*60e3)d.seen=0;continue}
+        d.seen=now;d.pid=p.id
+        const ride=driving(p,d.k),dt=was?Math.min(3,(now-was.t)/1000):0,at={t:now,id:p.id,x:p.x,z:p.z,ride,hop:was?.hop}
+        if(j&&ride&&was?.ride){
+          const m=Math.hypot(p.x-was.x,p.z-was.z),fast=42*Math.max(1,(now-was.t)/1000)+25
+          if(m>fast&&j.step!=='hook'){
+            const h=was.hop
+            if(h&&now<h.until&&Math.hypot(p.x-h.x,p.z-h.z)<120)at.hop=null
+            else if(j.ferry&&ferried(was,p))j.since=H.skip.after
+            else{d.lorry=pose(p);d.live={...at,ride:false};over.push({who:d.who,...end(d,'hop')});continue}
+          }else if(j.on&&j.step==='road'){
+            if(m>.3){j.rolled+=m;j.since+=m}
+          }
+          if(j.ferry)j.crossed=onIsland(p)===!!byId[j.to].island
+        }
+        // The clock runs while the driver is at it: at the wheel, or at work round the trailer.
+        if(j&&j.step!=='hook'&&!p.away&&(ride||Math.hypot(p.x-j.tr.x,p.z-j.tr.z)<40))j.used+=dt
+        if(ride){d.lorry=pose(p);if(j?.on&&j.step!=='over')j.tr=pose(trailerOf(j,p));dirty.add(d)}
+        d.live=at
+      }
+      if(dirty.size&&now-saved>10000)save(now)
+      return {over,back}
+    },
+    // The driver's connection is gone: the lorry and its trailer stand where they were.
+    gone(p){const d=p.uid&&all.get(p.uid);if(!d||d.pid!==p.id)return 0;const was=d.live?.ride;if(was&&p.ride==='Rig'){d.lorry=pose(p);if(d.job?.on&&d.job.step!=='over')d.job.tr=pose(trailerOf(d.job,p));dirty.add(d)}d.live=null;d.pid=0;return was?d.k:0},
+    lorry:k=>byK.get(k)?.lorry||null,
+    byRow:k=>byK.get(k)||null,
+    // A test server only: {n, at, state, rolled, step, tr, lorry}.
+    set(who,o){if(!test)return;const d=of(who);if(Number.isInteger(o.n))d.n=o.n;if(byId[o.at])d.at=o.at;if(o.lorry)d.lorry=pose(o.lorry);if(d.job)for(const k of ['harm','rolled','since','used','step','crossed'])if(k in o)d.job[k]=o[k];if(d.job&&o.tr)d.job.tr=pose(o.tr);dirty.add(d)},
+    save,close(){save(Date.now());db.close()}
+  }
+  return me
+}

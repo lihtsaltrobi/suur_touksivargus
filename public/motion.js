@@ -49,6 +49,14 @@ export function roadPitch(type,x,z,yaw,height){
 import {tyreEffect} from './tyres.js'
 import {aids} from './driving-aids-rules.js'
 import {knocks,shaking,shimmy} from './wear-handling-rules.js'
+// B2113: the lorry with a load behind it (haul.js sets p.burden, kilograms with the trailer): heavier, so it gathers speed and climbs slower,
+// and its brakes, the wheels' alone, need a longer way.
+const rigs=new Map()
+export function loaded(kg){
+  let s=rigs.get(kg)
+  if(!s){const v=vehicles.Rig;rigs.set(kg,s={...v,mass:8000+kg,brake:v.brake*(1-.36*Math.max(0,Math.min(1,(kg-7000)/26000))),power:v.power*1.15})}
+  return s
+}
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
 // Full lock in radians; two-wheelers keep their old 0.57 rad bar.
 export const lockAngle=spec=>(spec.lock||32.7)*Math.PI/180
@@ -103,7 +111,7 @@ export const aid={level:'normal'}
 // the rear axle slides out, p.skid how hard the tyres are sliding (0 to 1).
 function car(p,throttle,steer,brake,dt,grade,surface,hold,loose){
   // B2265: on loose stones (0..1) the rear holds no more than the front, or less: it steps out sooner, and the wheel corrects it.
-  const spec=vehicles[p.ride],m=spec.mass,back=loose?(spec.rear||rearGrip)*(1-LOOSE.rear*loose):spec.rear||rearGrip,L=spec.wheelbase
+  const spec=p.burden?loaded(p.burden):vehicles[p.ride],m=spec.mass,back=loose?(spec.rear||rearGrip)*(1-LOOSE.rear*loose):spec.rear||rearGrip,L=spec.wheelbase
   const a=L*(1-spec.front),b=L*spec.front,Iz=m*a*b*1.1
   const mu=spec.grip*(.3+.7*surface)*hold
   // B872: flat tyres cut speed and power, drag, and grip on their corner.
