@@ -7,7 +7,7 @@ Birds, wild mammals, and the fish of B2105 (`docs/fishing.md`); another book is 
 - **`public/birds-rules.js`** is the birds' `rules`: `kinds` (words, season, hours, shyness, how it moves), `places` (longitude and latitude), `about()` and `where()`. Where a bird is follows from its place and the town's clock alone, so everybody sees the same one and nothing is sent.
 - **`server/nature.mjs`** judges a sighting (position, season, hour), sells and pays. It keeps the sightings in the graffiti database file. A first sight is paid once for each identity; who stands within 15 m sees it too.
 - **`public/nature-watch.js`** brings and takes the animals of every book, sends them off when somebody comes too close, lets them call, and holds the ring in the binoculars. **`public/birds.js`** and **`public/beasts.js`** say only how theirs stand, move and flee; **`public/watch-art.js`** makes the shapes of both.
-- **`public/nature-book.js`** is the phone's book, **`public/nature-desk.js`** the talk with who sells it, **`public/nature-room.js`** the society's house and **`public/nature-kiosk.js`** the kiosk at the zoo's gate. A seller has a `room`, or stands in the street at `seller` (`atDesk()`).
+- **`public/nature-book.js`** is the phone's book, **`public/nature-desk.js`** the talk with who sells it, **`public/nature-room.js`** the society's house and **`public/nature-kiosk.js`** the kiosk that is the zoo's shop, inside its gate (docs/zoo.md). A seller has a `room`, or stands in the street at `seller` (`atDesk()`).
 
 ## A new bird
 
@@ -21,7 +21,7 @@ Birds, wild mammals, and the fish of B2105 (`docs/fishing.md`); another book is 
 
 - `public/beasts-rules.js` has the kinds and places, `mode` says how one lives (`walk`, `swim`, `perch`, `flit`) and `flee` how it goes (`run`, `dive`, `ball`, `glide`). They fear lamps in the dark, a shot and a horn (`hears`) as well.
 - In winter a trail in the snow leads the last 80 metres to one that is about (`public/beast-tracks-rules.js`: which foot goes where); `sign` is what one reads from it. In other seasons its voice leads there.
-- **An animal in a zoo never counts.** The server takes a sighting only with the id of a place in `places` of the rules, and only from who stands within `reach()` of that place at an hour the kind is about. A zoo's animals are drawn by the zoo's own code, are not in `places` and are never given to `watch()`, so the glasses hold no ring on them. A test keeps every wild place out of sight of the kiosk; when the zoo is built, keep the same for the whole of its ground.
+- **An animal in a zoo never counts.** The server takes a sighting only with the id of a place in `places` of the rules, and only from who stands within `reach()` of that place at an hour the kind is about. A zoo's animals are drawn by the zoo's own code, are not in `places` and are never given to `watch()`, so the glasses hold no ring on them. A test keeps every wild place out of sight of the zoo.
 
 A new beast: its measures in `tools/blender/beasts.py`, its colours in `looks` of `public/beasts-art.js`, its line and two places in `public/beasts-rules.js`, its voice in `public/beast-voices.js`, its prints in `trails` when it is about in winter. Then `node dev/bird-photos.mjs --book beast --url …` and `node dev/birds-check.mjs --book beast --url …`; `node dev/birds-play.mjs --book beast --mode keys|touch|pad` plays from the first animal to the book.
 

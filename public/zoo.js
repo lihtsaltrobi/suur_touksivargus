@@ -234,12 +234,12 @@ onPrompt(165.6,()=>{
   if(distance(Z.till.at)<2.4)return ask('E',valid()||!R.isOpen(time(),season())?'Kassa':'Osta pilet · €'+R.ticket.price,till)
   if(distance(Z.machine.at)<2.2)return ask('E',valid()?'Pilet on olemas':'Osta pilet · €'+R.ticket.price,()=>valid()?plan():send({o:'ticket'}))
   if(view?.bucket==='asked'){const q=thief();if(distance(q.sign)<4||distance(q.at(.9,1))<3)return ask('E','Vaheta ämber toidu vastu',swap)}
+  const o=People.here.get('taimo');if(o&&!isDown(o.g)&&distance(o.g.position)<3)return ask('E','Räägi · '+Talk.names.taimo,taimo)
+  for(const b of Z.boards)if(distance(b)<3)return ask('E','Vaata loomaaia plaani',plan)
   return false
 })
 onPrompt(227.43,()=>{
   if(!set||!free())return false
-  const o=People.here.get('taimo');if(o&&!isDown(o.g)&&distance(o.g.position)<3)return ask('E','Räägi · '+Talk.names.taimo,taimo)
-  for(const b of Z.boards)if(distance(b)<3)return ask('E','Vaata loomaaia plaani',plan)
   return !!spot&&valid()&&ask('E','Vaata plaani',plan,true)
 })
 track('loomaaed',{step(){const b=view?.bucket;return b==='asked'?{i:1}:b==='found'?{i:2,at:{x:Z.base.x,z:Z.base.z}}:null},stop(){toast('Ämber jääb tänaseks vargale');w.destination=null}})
