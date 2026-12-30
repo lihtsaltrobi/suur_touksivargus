@@ -7,12 +7,13 @@
 // a bank lies beside the cells of row i. Under the snow there may be ice (HITS blows a cell), and where there was ice
 // sand is spread at the end.
 import {rng} from './chores-rules.js'
+import {headingOf} from './facing.js'
 
 export const C=.4,UNIT=.02,FRESH=8,HITS=2,MOST=70 // MOST: units a bin of a bank holds
 export const reach={see:190,hear:240,talk:3,serverTalk:7,leave:70}
 // The shovel: how far before the feet its blade is, half its length and width, what it holds (units), the pace of the legs
 // with it empty and full.
-export const blade={at:.74,deep:.3,half:.38,load:52,pace:[.62,.36]}
+export const blade={at:.74,deep:.3,half:.38,load:52,pace:[.5,.3]}
 export const chop={reach:1.7,r:.46,every:380}
 export const sand={at:.95,r:1.15,every:520,enough:.8}
 export const slack=1.6 // metres the server's copy of a player may be behind
@@ -50,8 +51,8 @@ export function local(s,x,z){const dx=x-s.x,dz=z-s.z,c=Math.cos(s.a),n=Math.sin(
 export function world(s,u,v){const c=Math.cos(s.a),n=Math.sin(s.a),l=u-s.len/2;return [s.x+l*c-v*n,s.z+l*n+v*c]}
 export const middleOf=(s,i)=>[(Math.floor(i/s.nv)+.5)*C,(i%s.nv+.5)*C-s.wide/2]
 // Where the one who asks stands (by the start, away from the wall) and the neighbour (by the wall, past the end).
-export const askAt=s=>{const v=(s.house?-1:1)*(s.wide/2+1.3),[x,z]=world(s,-1.1,v),[tx,tz]=world(s,2.5,0);return {x,z,a:Math.atan2(x-tx,z-tz)}}
-export const byAt=s=>{const v=(s.house?1:-1)*.2,[x,z]=world(s,s.len+1.7,v),[tx,tz]=world(s,s.len/2,0);return {x,z,a:Math.atan2(x-tx,z-tz)}}
+export const askAt=s=>{const v=(s.house?-1:1)*(s.wide/2+1.3),[x,z]=world(s,-1.1,v),[tx,tz]=world(s,2.5,0);return {x,z,a:headingOf(tx-x,tz-z)}}
+export const byAt=s=>{const v=(s.house?1:-1)*.2,[x,z]=world(s,s.len+1.7,v),[tx,tz]=world(s,s.len/2,0);return {x,z,a:headingOf(tx-x,tz-z)}}
 
 // ---- The state of a path: {cells, ice, sand: Uint8Array, bank: [a, b] of nu bins each, gritty, wish, seed}.
 // gritty: sand is wanted at the end; wish: the neighbour does not want the snow under the window.

@@ -45,6 +45,7 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 | Side missions: Poevaras, Valge daam, Õhupallid tornist, Jasperi nimekiri, Kapajevi garaaž, Omatehtud siider, Ootamatu kutse, Tamsalu garaaž, Varbola plats, Bänd Võsul | found by going there | each one's `*-rules.js` | | place; each has its own guidance after that |
 | Saarte tööd (B2031): torches, windmills, a stone fence, a beacon, a passenger, the post | Kuressaare, Angla, Koguva, Kõpu, Kihnu, Hullo | `island-work-rules.js` | the ferry; Kihnu a motor vehicle, Vormsi a bicycle (one stands ready at each) | steps |
 | Mõõgaturniir (B2034): a bout with sword and shield against a knight or another player | the rope ring before the Viru Gate | `turniir-rules.js`, `earn-rules.js` | not while the knights' own show is on or near (11, 15 and 19 o'clock) | steps |
+| Lumelükkaja (B2099): push the snow off a footpath, chop the ice, spread sand | Kalamaja, Telliskivi, Kadriorg, Laagna, Mustamäe | `lumi-rules.js` | snow on the ground (winter) | steps |
 
 Left out on purpose, with the reason in `exempt`: chance meetings and events (`care`, `favour`, `event`, `gang`, `hitch`, `finns`, `canvass`, `seaboss`), crimes (`burglary`, `rob`), finds and presents (`pickup`, `police`, `gift`), the casino, and what has an app of its own (insurance, dividends, bonds, friends).
 
@@ -66,3 +67,14 @@ The page asks, the server decides. `{courier: {look | take | pick | second | giv
 * **On the way.** `events` in `courier-rules.js`; the server chooses at the pick-up among those `possible()` on this trip, never the last one again. Places come from corners of the planner's paths, so they can be reached. The dog follows the way the player went, so it does not run through houses, and only its courier sees it. To add one: an entry in `events`, its sentence in `news`, when it begins in `due()` and what it does in `begin()`.
 * **Old pages.** A page from before B1945 never sends `courier` and pays itself through `money` as it did. Both share the caps of `parcel`.
 * **Checks.** `tests/courier.test.mjs`; `node dev/courier-check.mjs http://127.0.0.1:PORT [folder] [fast,fragile,dog,extra,move,rain,train,phone,two]` against a `DEBUG=1` server, where the page may ask for a certain trip (`{courier: {test: {event, fragile, turn}}}`).
+
+## The snow-shoveller (B2099)
+
+The snow of a path is one for everybody and the server's: `public/lumi-rules.js` (places, rules, pay), `server/lumi.mjs` (the snow, who works, what it pays), `server/msg/lumi.mjs` (`{lumi: …}`), `public/lumi.js` (play) and `public/lumi-art.js` (looks).
+
+* **The snow** is a grid of 40 cm cells on a footpath of 14 × 2 m, each 0–8 units of 2 cm, with a bank along each long side. No unit is lost: it lies on the path, on the shovel or in a bank. The page moves it at once and says which cells; the server does the same from where it knows the player to be and answers with what is there now. Ice and sand wait for the server's answer.
+* **Rounds.** Of three kinds: ice and a neighbour's wish, ice alone, a wish alone. The wish: no snow on the side of the wall, seven tenths of it at least on the other.
+* **Coming back.** A cleaned path stays as it is for 12 minutes (longer than a round of the weather), then takes a unit every 75 s, every 40 s in a snowfall. While somebody works, snow falls on it only when it snows in the city. With no snow on the ground the works end with their pay.
+* **Pay** is for the units thrown, the ice and the sand, with a little more for a whole path and a wish kept, at most €30 a path; the cap is €240 an hour.
+* **A new place:** an entry in `sites`: the middle of a straight footpath two metres wide with 17 m free of other ways, 2.6 m or more from the wall; `house` is the side of the wall. Look at it from above in a winter page before it goes live.
+* **Tests.** `tests/lumi.test.mjs`. A `DEBUG=1` server takes `{lumi: {test: {winter, snow, fast, skip, seed: {site, n}}}}`: the season and the snowfall of the paths alone, faster growth, the clean time moved on, a certain round.

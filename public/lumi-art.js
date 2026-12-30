@@ -11,7 +11,7 @@ import * as L from './lumi-rules.js'
 const STEP=.2,END=.5,RIM=.95,LIFT=lift.surface+.004,UNDER=.05,ROWS=10,BUILD=6
 let paint=null
 const material=()=>{if(!paint){paint=new T.MeshStandardMaterial({vertexColors:true,roughness:.93,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:decal});paint.name='Lumelükkaja rada'}return paint}
-const snowy=[.73,.76,.79],grey=[.34,.36,.4],icy=[.36,.55,.70],gritty=[.31,.24,.15],stony=[.17,.16,.16]
+const snowy=[.72,.81,.84],grey=[.34,.36,.4],icy=[.36,.55,.70],gritty=[.31,.24,.15],stony=[.17,.16,.16]
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)}
 const mix=(o,b,k)=>{for(let i=0;i<3;i++)o[i]+=(b[i]-o[i])*k;return o}
 
