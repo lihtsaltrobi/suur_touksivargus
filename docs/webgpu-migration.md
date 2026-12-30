@@ -6,9 +6,9 @@ page's rules still hold; where a `webgpu-*.js` is named, the text is history: ho
 was kept of those files is in `public/own/`.
 
 **WebGPU is the default on computers (B1677, 26 December 2026).** `WEBGPU_DEFAULT_READY` in `public/renderer-rules.js` is true:
-the default mode `auto` draws with our own renderer in Chrome, Edge and other Chromium browsers on a computer
+the default mode `auto` draws with our own renderer in Chrome, Edge, other Chromium browsers and Firefox on a computer
 (`startsWebGPU(agent)`), if the browser has WebGPU (`navigator.gpu`, an adapter, `own/start.js` starts on it), and with
-`WebGLRenderer` everywhere else; there `public/own/` is not even downloaded. Phones and tablets, Firefox and Safari have it as
+`WebGLRenderer` everywhere else; there `public/own/` is not even downloaded. Phones, tablets and Safari have it as
 a choice in the settings: the speed there has not been measured and their drivers have not been tried. An Xbox never starts it.
 `/pace` tells the two apart (`gpu`: 3 our own renderer on WebGL2, 2 on WebGPU, 0 three.js's WebGL). To bring WebGL back to everybody who has not chosen: set it to false.
 

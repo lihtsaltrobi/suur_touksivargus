@@ -24,9 +24,9 @@ export const known=v=>modes.includes(v)?v:null
 // and it has not failed. No entry: auto.
 const platforms={xbox:'webgl'}
 export const platformOf=(search,agent)=>strong(search,agent)?'xbox':null
-// B1677: where auto starts WebGPU. Phones and tablets have many kinds of drivers and the speed there is not measured; Firefox's and
-// Safari's WebGPU has not been tried. They have it in the settings.
-export const startsWebGPU=agent=>WEBGPU_DEFAULT_READY&&/Chrome\/\d/.test(agent||'')&&!/Android|Mobile|iPhone|iPad/.test(agent)
+// B1677, B2307: where auto starts WebGPU: on a computer in Chromium's browsers and Firefox (one without WebGPU says so by itself, and gets WebGL).
+// Phones and tablets have many kinds of drivers and the speed there is not measured; Safari's has not been tried. They have it in the settings.
+export const startsWebGPU=agent=>WEBGPU_DEFAULT_READY&&/(?:Chrome|Firefox)\/\d/.test(agent||'')&&!/Android|Mobile|Tablet|iPhone|iPad/.test(agent)
 export const rendererFor=platform=>platforms[platform]??null
 // The mode asked for: the address first, then the platform's 'webgl', the kept choice, the platform's 'webgpu', else auto.
 // back: this tab lost the graphics card under WebGPU, so its reloads stay on WebGL whatever the address says.

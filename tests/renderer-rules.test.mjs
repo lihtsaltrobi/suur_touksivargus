@@ -22,12 +22,12 @@ test('the address wins over the kept choice, which wins over auto', () => {
   assert.equal(chosen('?renderer=vulkan','webgl'),'webgl');assert.equal(chosen('?renderer=vulkan','metal'),'auto')
 })
 
-test('B1677: auto starts WebGPU in a Chromium on a computer; a phone, Firefox and Safari have it as a choice', () => {
+test('B1677, B2307: auto starts WebGPU in a Chromium or a Firefox on a computer; a phone and Safari have it as a choice', () => {
   assert.equal(WEBGPU_DEFAULT_READY,true)
   const chrome='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36'
-  for(const a of [chrome,chrome+' Edg/143.0.0.0',chrome.replace('Windows NT 10.0; Win64; x64','Macintosh; Intel Mac OS X 10_15_7'),chrome.replace('Chrome','HeadlessChrome')])assert.equal(startsWebGPU(a),true,a)
+  for(const a of [chrome,chrome+' Edg/143.0.0.0',chrome.replace('Windows NT 10.0; Win64; x64','Macintosh; Intel Mac OS X 10_15_7'),chrome.replace('Chrome','HeadlessChrome'),'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:145.0) Gecko/20100101 Firefox/145.0'])assert.equal(startsWebGPU(a),true,a)
   for(const a of ['','Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36','Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:145.0) Gecko/20100101 Firefox/145.0','Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15','Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0 Mobile/15E148 Safari/604.1'])assert.equal(startsWebGPU(a),false,a)
+    'Mozilla/5.0 (Android 15; Mobile; rv:145.0) Gecko/145.0 Firefox/145.0','Mozilla/5.0 (Android 15; Tablet; rv:145.0) Gecko/145.0 Firefox/145.0','Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15','Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/143.0 Mobile/15E148 Safari/604.1'])assert.equal(startsWebGPU(a),false,a)
   // The Xbox's rule comes first: its agent is a computer's Edge.
   const xbox=chrome.replace('x64','x64; Xbox; Xbox Series X')+' Edg/143.0.0.0';assert.equal(wantsWebGPU(opening({rule:rendererFor(platformOf('',xbox))}).mode,startsWebGPU(xbox)),false)
   const r=src('renderer.js');assert.match(r,/ready=startsWebGPU\(globalThis\.navigator\?\.userAgent\),facts=\{mode,ready\}/)
