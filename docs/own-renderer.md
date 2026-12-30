@@ -88,8 +88,10 @@ core (`tuum`), pipelines (made beside the picture, a thing waits until its own i
   `fillOwn(program, data, at, object, material, eye)`. A field with `still:true` never changes; one with `shared:true` is a `{value}` object under a name that several things have, so it changes without a notice.
 - `sourceOf(name, object, geometry)`: the attribute for a slot of `attributes` (the mesh's `instanceMatrix` and `instanceColor`, else the geometry's). programOf() has packed the geometry by then where it has too many
   (`packN`); when one of its small attributes changes, `refit(geometry)` before the draw.
+- A texture's `read(material, object)` takes the object too: the picture of a depth material of its own (`customDepthMaterial`) is found through it.
 - A texture with `sampler:null` is read by `textureLoad`: its layout says `unfilterable-float`, or `depth`. There is no `'near'`: such pictures are read that way.
 - A shadow's program has no colour, and no pixels' shader (`fragment===''`) unless something cuts holes.
 - Points go through `squares()` (exported here too) before programOf().
 - `programSteps()` is programOf() in steps, for the texts that are made beside the picture.
 - Places of the common block go by name (`own/places.js`); the names of today have theirs in `own/seed.js`, written by `node dev/own-text-check.mjs --seed`. New ones are kept in localStorage `ownPlaces` (`remember()`).
+- `dev/own-text-check.mjs` compiles the program of everything in the game at a few places and draws some of each kind beside three.js's, pixel by pixel; with `--control` ours is 3 % off on purpose and must fail.
