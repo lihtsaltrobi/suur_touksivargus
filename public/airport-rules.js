@@ -38,13 +38,12 @@ export const paved=(x,z)=>x>box[0]&&x<box[2]&&z>box[1]&&z<box[3]&&(gap(x,z,...ru
 // ---- Stands along the pier: the north side nose south, the south side nose north.
 const north=2293.8,south=2538.8
 const stand=(x,side,kind)=>side==='N'?{x,z:2400-4-26+kinds[kind].length/-2,a:Math.PI,side}:{x,z:2436+4+20+kinds[kind].length/2,a:0,side}
-// Planes that stay where they are.
+// Planes that wait for whoever flies them (plane.js): the freighter and the three little ones. B2152: the airliners that only
+// stood about are gone (rob #23850).
 export const parked=[
-  {name:'LAHEMAA LENNUD',kind:'prop',look:1,x:3814,z:2400-30-13.6,a:Math.PI},{name:'PILVEVEDU',kind:'jet',look:2,x:3815,z:2478.8,a:0},
-  {name:'KASTIVEDU',kind:'freighter',look:4,x:4180,z:2318,a:0},{name:'PÕHJAKONN',kind:'jet',look:3,x:4250,z:2318,a:0},
-  {name:'',kind:'small',look:5,x:4500,z:2330,a:Math.PI/2},{name:'',kind:'small',look:6,x:4500,z:2362,a:Math.PI/2},{name:'',kind:'small',look:5,x:4500,z:2394,a:Math.PI/2},
-  {name:'',kind:'small',look:6,x:5560,z:2486,a:0},{name:'',kind:'small',look:5,x:5590,z:2486,a:0}
-].map((q,i)=>({...q,...kinds[q.kind],id:'s'+i,alt:0,pitch:0,bank:0,speed:0,doing:'seisab',standing:true}))
+  {id:'s2',name:'KASTIVEDU',kind:'freighter',look:4,x:4180,z:2318,a:0},
+  {id:'s4',name:'',kind:'small',look:5,x:4500,z:2330,a:Math.PI/2},{id:'s5',name:'',kind:'small',look:6,x:4500,z:2362,a:Math.PI/2},{id:'s6',name:'',kind:'small',look:5,x:4500,z:2394,a:Math.PI/2}
+].map(q=>({...q,...kinds[q.kind],alt:0,pitch:0,bank:0,speed:0,doing:'seisab',standing:true}))
 
 // ---- B1575: the six planes at the pier fly the timetable in flights-rules.js. Each stands at its own stand, is
 // pushed out, taxis to whichever end of runway 08/26 points towards its destination, takes off, turns onto the
@@ -251,21 +250,33 @@ export function departure(day,stand,place){
   return {stand,place,name:ground[stand].name,kind:ground[stand].kind,start,roll:start+t+(t>=run.k?wait:0),end:start+run.time+wait,
     at:time=>({...run.place(Math.min(run.time,held(run,wait,Math.max(0,time-start)))),place,way:'out'})}
 }
+// B2152: a plane of the timetable taken from its gate at `at` (plane.js): the trip it misses, and when the next plane comes in
+// for that stand: until then there is none. Kept for the last ask of each stand.
+const missing=new Map()
+export function missed(stand,at){
+  const was=missing.get(stand);if(was?.at===at)return was
+  for(let d=cityDay(at)-1;d<cityDay(at)+9;d++)for(const q of plan(weekdayOf(d)))if(q.stand===stand&&midnight(d)+q.out.start>at){
+    const o={at,place:q.place,start:midnight(d)+q.out.start,till:midnight(d)+q.in.start};missing.set(stand,o);return o
+  }
+  return {at,place:'',start:at,till:at+2700}
+}
+export const away=(stand,at,time)=>at!==undefined&&time>=at&&time<missed(stand,at).till
 // Every plane that can be seen at this time (seconds of the city clock): place, heading, height above the ground,
-// pitch (nose up) and bank. A plane between its take-off and its landing is away.
-export function traffic(time){
+// pitch (nose up) and bank. A plane between its take-off and its landing is away, and so is one that was taken: taken is
+// when each stand's was, by the stand's number (B2152).
+export function traffic(time,taken={}){
   const today=cityDay(time),list=[],busy=new Set()
   for(const d of [today-1,today]){
     const base=midnight(d)
     for(const q of plan(weekdayOf(d))){
       const t0=base+q.out.start,t1=base+q.in.start,{run,wait}=q.out
-      if(time<t0||time>=t1+q.in.run.time)continue
+      if(time<t0||time>=t1+q.in.run.time||away(q.stand,taken[q.stand],time))continue
       busy.add(q.stand)
       const o=time<t0+run.time+wait?{...run.place(held(run,wait,time-t0)),way:'out'}:time>=t1?{...q.in.run.place(time-t1),way:'in'}:null
       if(o)list.push({...o,place:q.place})
     }
   }
-  for(const g of ground)if(!busy.has(g.i))list.push(at(g,'väravas',g.stand,0))
+  for(const g of ground)if(!busy.has(g.i)&&!away(g.i,taken[g.i],time))list.push(at(g,'väravas',g.stand,0))
   return list
 }
 // The points that stick out furthest: nose, tail and wing tips.

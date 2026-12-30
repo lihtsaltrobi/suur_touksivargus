@@ -1,6 +1,6 @@
 // Rules of a police chase, kept free of the browser so they can be tested.
 
-export const crimes={shooting:'Shooting',pedestrian:'Hit a pedestrian',theft:'Car theft',explosion:'Explosion',arson:'Arson',assault:'Assault',shoplifting:'Shoplifting',robbery:'Robbery',speeding:'Speeding',cropTheft:'Crop theft',crash:'Traffic accident',vandalism:'Vandalism',redLight:'Red light',burglary:'Burglary',resist:'Resisting arrest',ram:'Rammed the police'}
+export const crimes={shooting:'Shooting',pedestrian:'Hit a pedestrian',theft:'Car theft',explosion:'Explosion',arson:'Arson',assault:'Assault',shoplifting:'Shoplifting',robbery:'Robbery',speeding:'Speeding',cropTheft:'Crop theft',crash:'Traffic accident',vandalism:'Vandalism',redLight:'Red light',burglary:'Burglary',resist:'Resisting arrest',ram:'Rammed the police',hijack:'Stole an airliner'}
 
 // The line under the stars: what the police are after and for how long.
 // B1195: and whether the police see the player (police-sight.js w.sight).
@@ -33,7 +33,8 @@ export function response(wanted){
 // a full star; repeating the same crime adds less than switching to another,
 // so the heavy units come only after a long or varied crime spree.
 export function escalate(wanted,crime,lastCrime){
-  const step=wanted<=0?10:crime===lastCrime?4:7
+  // B2152: an airliner taken from the airport is four stars at once.
+  const step=crime===crimes.hijack?35:wanted<=0?10:crime===lastCrime?4:7
   return Math.min(maxWanted,wanted+step)
 }
 

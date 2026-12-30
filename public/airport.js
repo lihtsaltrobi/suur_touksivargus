@@ -6,7 +6,7 @@ import {T,group,sign} from './art.js'
 import {plane,shaping,propeller,props,nameplate,looks} from './airport-art.js'
 import {ready} from './vessel-model.js'
 import {warm} from './bit-by-bit.js'
-import {traffic,parked,runway,width,tips,level} from './airport-rules.js'
+import {traffic,parked,runway,width,tips,level,stands,away,kinds,flights} from './airport-rules.js'
 import {paint} from './weld.js'
 import {datum} from './streets.js'
 import {daylightAt,cityEpoch} from './clock.js'
@@ -21,8 +21,28 @@ const glow=new T.MeshBasicMaterial({vertexColors:true}),drawn=new Map()
 // plane here. fixed: it says its own height and pitch (in the air past its run).
 export const ride={q:null}
 let list=[],near=[],lit=false,hit=-9
-function build(q){
-  const g=group(outside),o={g},{skin,gear,lit:lamps}=plane(q.kind,q.look)
+// B2152: a plane of the airport can be taken (plane.js). The shared city state's key 'air:<id>' says where it is, since when
+// (at) and who flies it: 'home' at its stand or on its timetable, 'flown', 'left' somewhere by its pilot, or 'gone': wrecked
+// or towed away, until the next plane comes in for that stand. engine: how loud the pilots' jets are here.
+export const engine={level:0}
+const online=id=>id===net.id?!!G.heli?.air:net.players.some(o=>o.id===id)
+const homes=new Map([...parked.map(q=>[q.id,q]),...flights.map((f,i)=>[i,{...kinds[f.kind],id:i,name:f.name,kind:f.kind,look:f.look,x:f.at[0],z:f.at[1]==='N'?2370-kinds[f.kind].length/2:2460+kinds[f.kind].length/2}])])
+export function status(id,s=net.state['air:'+id]){
+  if(!s)return 'home'
+  if(s.owner!=null)return online(s.owner)?'flown':'home'
+  if(s.gone)return typeof id==='number'&&away(id,s.at,clockNow())?'gone':'home'
+  return distance(s,homes.get(id))<1?'home':'left'
+}
+export const homeOf=id=>homes.get(id)
+export function takenNow(){
+  const t={};for(let i=0;i<stands.length;i++)if(status(i)!=='home')t[i]=net.state['air:'+i].at
+  return t
+}
+// Those left standing somewhere, drawn and solid like the others.
+const leftOnes=()=>[...homes.values()].filter(q=>status(q.id)==='left').map(q=>{const s=net.state['air:'+q.id];return {...q,id:'left'+q.id,of:q.id,at:s.at,x:s.x,z:s.z,a:s.a,alt:0,pitch:0,bank:0,speed:0,doing:'seisab',standing:true}})
+export const nearby=()=>near
+export function build(q,to=outside){
+  const g=group(to),o={g},{skin,gear,lit:lamps}=plane(q.kind,q.look)
   const add=(geo,m,to=g)=>{const s=new T.Mesh(geo,m);s.userData.tileGeometry=false;to.add(s);return s}
   g.name='lennuk '+q.name;g.rotation.order='YXZ'
   const body=add(skin,paint);body.castShadow=body.receiveShadow=true
@@ -87,7 +107,8 @@ onFrame(205,dt=>{
     if(drawn.size)clear();lamps(false);if(list.length)sound.roar(0);list=[];return
   }
   const field=p.x>-500&&p.x<10200&&Math.abs(p.z-2700)<1700
-  lit=daylightAt(G.minutes)<.6;list=[...traffic(clockNow()).filter(q=>q.id!==ride.q?.id),...ride.q?[ride.q]:[],...field?parked:[]];let loud=0,least=ride.q?0:toRunway()
+  const out=[...homes.keys()].some(id=>{const s=status(id);return s==='flown'||s==='left'})
+  lit=daylightAt(G.minutes)<.6;list=[...traffic(clockNow(),takenNow()).filter(q=>q.id!==ride.q?.id),...ride.q?[ride.q]:[],...field?parked.filter(q=>status(q.id)==='home'):[],...out?leftOnes():[]];let loud=engine.level,least=ride.q?0:toRunway()
   for(const q of list){
     const d=Math.hypot(camera.position.x-q.x,camera.position.z-q.z),own=distance(q)
     least=Math.min(least,own-q.length/2,d-q.length/2)
@@ -100,6 +121,7 @@ onFrame(205,dt=>{
   for(const [id,o] of drawn)if(o.seen!==G.elapsed){o.g.removeFromParent();drawn.delete(id)}
   lamps(field)
   // B1982: at rest while no plane is near enough to be seen or heard (650 m, and they fly 80 m/s) nor the runway's lamps.
+  if(out)return
   return afar(least,G.bino?clearFar*binoculars.fog+100:750)
 })
 // ---- Lamps: white along the runway, green where it begins and red where it ends. In pieces of 300 m.
@@ -128,7 +150,7 @@ function lamps(on){
 }
 // The airport's own cars wait for a plane that moves or stands in their way.
 onSetup(()=>{town.movers.push(()=>near.filter(q=>q.alt<3).flatMap(q=>[-.42,-.2,0,.2,.42,.6].map(f=>({x:q.x-Math.sin(q.a)*q.length*f,z:q.z-Math.cos(q.a)*q.length*f,y:q.y,a:q.a,ride:true,hard:true,claim:true,half:f===0?q.span*.4:2.6}))))})
-const mark={x:4250,z:2400,color:0x1fa37a,icon:'✈',label:'Lennuväli · lennukid'}
+const mark={x:4250,z:2400,color:0x1fa37a,icon:'✈',label:'Lennuväli · seisva lennuki saab ära viia'}
 onUi(465,()=>{if(!mapMarks.includes(mark))mapMarks.push(mark)})
 testApi({airport:{get list(){return list},get near(){return near},get drawn(){return [...drawn.keys()]},solids,
   get time(){return clockNow()},pin(t){pinned=t},look(pitch){G.pitch=pitch},

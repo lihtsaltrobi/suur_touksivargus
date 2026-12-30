@@ -571,10 +571,11 @@ export function police(dt){
   if(reach&&enclosed(p.ride||p.seat?.type)&&G.elapsed>nextHit){damage(12,null,'Police');nextHit=G.elapsed+.9}
   else if(reach&&p.ride)dismount(true)
   else if(reach&&p.seat&&!enclosed(p.seat.type))seats.out(true)
+  // B2152: nobody is pulled out of an airliner that moves.
   // B1666: the catch is a struggle (cuffs.js): the officers in reach pin the player, the cuffs take time, and
   // Space thrown fast enough throws the officers off. The arrest comes only once the cuffs are on.
   // B1696: a gentle chase pins nobody until they have been on their feet a while after a crash or a fall.
-  cuffs.takedown(dt,reach&&!p.ride&&!p.seat&&!down()&&mayPin(w.wanted,G.elapsed-lastDown)?holding:0)
+  cuffs.takedown(dt,reach&&!p.ride&&!p.seat&&!down()&&!(G.heli?.air&&Math.abs(G.heli.speed)>.5)&&mayPin(w.wanted,G.elapsed-lastDown)?holding:0)
 }
 // B1666: the player threw the officers off: those at hand are shoved back and lie a moment, and resisting counts.
 // B1689: once, on the frame of the struggle; for a while after it the officers run slower than a sprint (runPace).

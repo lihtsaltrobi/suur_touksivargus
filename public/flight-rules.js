@@ -4,7 +4,7 @@
 // that plane out (airport-rules.js departure()), and where its course leaves Estonia something always goes comically
 // wrong. Pure rules; flight.js plays them.
 import {places,fleet,cityDay,weekdayOf} from './flights-rules.js'
-import {plan,departure} from './airport-rules.js'
+import {plan,departure,away} from './airport-rules.js'
 import {inverse} from './projection.js'
 import {hospitals,nearest} from './hospital-rules.js'
 
@@ -20,7 +20,8 @@ export const into={Helsingi:'Helsingisse',Riia:'Riiga',Vilnius:'Vilniusesse',Sto
 // The next n departures still on the ground at `time` (seconds of the city clock), today's and tomorrow's, in the order
 // they take off: the airline, the place, the timetable's take-off time and the price. A plane already taxiing may
 // still be boarded until a few seconds before its take-off run.
-export function departures(time,n=6){
+// B2152: cancelled: that plane was taken from its gate (taken: when, by stand).
+export function departures(time,n=6,taken={}){
   const out=[]
   for(const day of [cityDay(time),cityDay(time)+1]){
     const wd=weekdayOf(day)
@@ -28,7 +29,7 @@ export function departures(time,n=6){
       const d=departure(day,q.stand,q.place)
       if(!d||d.roll<time+5)continue
       const trip=fleet[q.stand].trips.find(([days,,place])=>place===q.place&&days.includes(String(wd)))
-      out.push({...d,day,off:trip[1],price:price(q.place)})
+      out.push({...d,day,off:trip[1],price:price(q.place),cancelled:away(q.stand,taken[q.stand],d.start)})
     }
   }
   return out.sort((a,b)=>a.roll-b.roll).slice(0,n)

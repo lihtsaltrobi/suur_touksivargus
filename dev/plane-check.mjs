@@ -2,7 +2,7 @@
 // keys, the touch buttons or a made-up controller.
 //   node dev/plane-check.mjs --url http://127.0.0.1:8252 --part fly [--from=-4200,3600 --to=5600,2740] [--kmh 200] [--high 100]
 //        [--plane plane|plane2] [--every 1] [--out dir] [--renderer webgpu]     level over the city: tiles missing in view, frame times, pictures
-//   … --part land [--place ulemiste,amari] [--input keys,touch,pad]       takes off, flies round and lands on the runway
+//   … --part land [--place ulemiste,amari,small,prop,jet,freighter] [--input keys,touch,pad]       takes off, flies round and lands on the runway
 //   … --part hit [--kmh 360]                                                 full speed into a tower and an airliner in the air
 //   … --part two [--kmh 200]                                                another player watches it fly past: is it smooth
 // fly holds speed and height itself (--kmh 0: the plane's own level speed at full power), so two servers fly the same line.
@@ -17,6 +17,8 @@ mkdirSync(o.out,{recursive:true})
 // Where one starts and lands. stand: from where the plane is parked; west to east as [x,z] of the runway's two ends.
 const places={
   ulemiste:{q:0,runway:[[4099.1,2754.1],[7579.1,2727.9]],round:[[5400,2100],[5200,900],[3000,500],[700,1300],[500,2400]]},
+  // B2152: the airport's own planes, from the runway's beginning whatever the input.
+  ...Object.fromEntries([['small','s5'],['prop',1],['jet',0],['freighter','s2']].map(([k,air])=>[k,{air,hop:true,runway:[[4099.1,2754.1],[7579.1,2727.9]]}])),
   amari:{q:1,runway:[[-31042.9,20752.4],[-28526,19374.4]],round:[[-28000,19100],[-27600,17600],[-30200,16700],[-34000,19000],[-34700,21600]]}
 }
 
@@ -29,7 +31,7 @@ const setup=async()=>{
   // What a pilot wants: a way to go, a height above the sea, a speed. Returns {gas, turn, rise}.
   P.want=(h,{a,y,vy,speed,most=.55})=>{
     const err=wrap(a-h.a),bank=clamp(err*1.6,-most,most),climb=vy??clamp((y-h.y)*.2,-7,8)
-    const power=clamp((speed-h.speed)*.12+.35*(speed/api.stands[P.q].spec.most)+(climb>0?climb*.06:climb*.02),0,1)
+    const power=clamp((speed-h.speed)*.12+.35*(speed/api.spec.most)+(climb>0?climb*.06:climb*.02),0,1)
     const pitch=clamp(h.pitch+(climb-h.vy)*.02,-.3,.35),d=power-h.power
     return {gas:speed===0?-1:Math.abs(d)<.03?0:Math.sign(d),turn:clamp((bank-h.roll)*3,-1,1),rise:clamp((pitch-h.pitch)*8,-1,1)}
   }
@@ -77,10 +79,13 @@ async function join(browser,url,{size=[1280,720],touch=false,pad=false,name='Pil
   await side.page.evaluate(setup);return side
 }
 const go=async(page,x,z)=>{await page.evaluate(([x,z])=>debug.teleport(x,z),[x,z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing&&!test.loading?.active,null,{timeout:150000,polling:300})}
-const board=async(page,q,input='keys')=>{
-  const at=await page.evaluate(q=>{__fly.q=q;const {x,z}=test.plane.stands[q];return [x,z]},q)
-  await go(page,at[0]+2.6,at[1]+1.5)
-  await page.waitForFunction(()=>/lenda/.test(__fly.G.action?.text||__fly.G.action?.label||JSON.stringify(__fly.G.action)||''),null,{timeout:20000}).catch(()=>{})
+const board=async(page,q,input='keys',air)=>{
+  const at=air!==undefined?await page.evaluate(id=>{
+    __fly.q=0;const A=test.airport;if(typeof id==='number'){const at=A.next(q=>q.id===id&&q.doing==='väravas');A.pin(at.t+5);return [at.q.x+3.6,at.q.z]}
+    return id==='s2'?[4183.6,2318]:[4500,2364.6]
+  },air):await page.evaluate(q=>{__fly.q=q;const {x,z}=test.plane.stands[q];return [x+2.6,z+1.5]},q)
+  await go(page,at[0],at[1]);if(air!==undefined)await page.waitForFunction(()=>/ennuk/.test(JSON.stringify(__fly.G.action)||''),null,{timeout:30000})
+  await page.waitForFunction(()=>/lenda|ennuk/.test(__fly.G.action?.text||__fly.G.action?.label||JSON.stringify(__fly.G.action)||''),null,{timeout:20000}).catch(()=>{})
   if(input==='keys')await page.keyboard.press('KeyE')
   if(input==='touch')await page.locator('#pad .act').tap()
   if(input==='pad'){const b=on=>page.evaluate(on=>{__pad.connected=true;Object.assign(__pad.buttons[2],{pressed:on,value:+on})},on);await b(false);await sleep(200);await b(true);await sleep(150);await b(false)}
@@ -121,9 +126,14 @@ async function land(){
   for(const input of o.input.split(',')){
     const {browser,page,errors}=await player(o.url,{touch:input==='touch',pad:input==='pad',size:input==='touch'?[844,390]:[1280,720]})
     for(const place of o.place.split(',')){
-      const {q,runway,round}=places[place],whole=input==='keys',pic=n=>page.screenshot({path:`${o.out}/${place}-${input}-${n}.jpg`,type:'jpeg',quality:88})
+      const {q,runway,round,air,hop}=places[place],whole=input==='keys'&&!hop,pic=n=>page.screenshot({path:`${o.out}/${place}-${input}-${n}.jpg`,type:'jpeg',quality:88})
       try{
-        await board(page,q,input)
+        await board(page,q,input,air);await sleep(700);await pic('gate')
+        if(hop&&input==='keys'&&place!=='small'){
+          await sleep(500);const from=await page.evaluate(()=>({...test.plane.at}));await page.keyboard.down('KeyS');await sleep(9000);await pic('back');await page.keyboard.up('KeyS');await sleep(1500)
+          const to=await page.evaluate(()=>({...test.plane.at,wanted:__fly.w.wanted,out:!!document.querySelector('#nothing')}))
+          say(Math.hypot(to.x-from.x,to.z-from.z)>8,`${place}: pushed back ${Math.hypot(to.x-from.x,to.z-from.z).toFixed(1)} m with S, wanted ${Math.round(to.wanted)}`)
+        }
         // The whole round from its own stand; the short hop from the runway's beginning, once that stands.
         if(!whole){
           await page.evaluate(([[x0,z0],[x1,z1]])=>{const L=Math.hypot(x1-x0,z1-z0),ux=(x1-x0)/L,uz=(z1-z0)/L;__fly.put(x0+ux*60,z0+uz*60,Math.atan2(-ux,-uz))},runway)
@@ -131,7 +141,7 @@ async function land(){
           await page.evaluate(([[x0,z0],[x1,z1]])=>{const h=test.plane.at;__fly.put(h.x,h.z,h.a)},runway)
         }
         await page.evaluate(([input,[[x0,z0],[x1,z1]],round,whole])=>{
-          const F=__fly,h=test.plane.at,spec=test.plane.stands[F.q].spec,L=Math.hypot(x1-x0,z1-z0),ux=(x1-x0)/L,uz=(z1-z0)/L,course=Math.atan2(-ux,-uz),hands=F.hands[input]
+          const F=__fly,h=test.plane.at,spec=test.plane.spec,L=Math.hypot(x1-x0,z1-z0),ux=(x1-x0)/L,uz=(z1-z0)/L,course=Math.atan2(-ux,-uz),hands=F.hands[input]
           const wps=whole?round.map(w=>[...w]):[];let phase='run',from=null,g0=null,t=0,top=0
           Object.assign(F,{over:null,log:[],events:[]})
           

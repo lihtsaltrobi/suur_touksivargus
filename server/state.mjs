@@ -3,7 +3,7 @@ import {validTyres} from '../public/tyres.js'
 import {validCrush} from '../public/crush-rules.js'
 import {validGlass,validLamps} from '../public/glass-rules.js'
 import {weapons,drone,grenade as bomb} from '../public/weapons.js'
-import {validCraft} from '../public/heli-rules.js'
+import {validCraft,validAir,airKey} from '../public/heli-rules.js'
 import {validCraft as validOwn} from '../public/autod-rules.js' // B2069
 import {validDeck} from '../public/ferry-rules.js'
 import {validTow} from '../public/farm-machines-rules.js'
@@ -96,6 +96,7 @@ export function validState(room,v){
     /^crate[0-4]$/.test(key)?Number.isFinite(o.y):
     key==='jar:ootesaal'?Number.isSafeInteger(o.sum)&&o.sum>0&&o.sum<1e7: // B1080: the accordion player's hat
     key==='heli'||key==='heli2'||key==='plane'||key==='plane2'||key==='jetpack'?validCraft(o):
+    airKey.test(key)?validAir(o): // B2152
     key.startsWith('craft:')?validOwn(key,o): // B2069: a helicopter or a boat of somebody's own
     key.startsWith('crash:')?validCrash(key,o): // B1193: an accident in the traffic
     key.startsWith('broke:')?validBroke(key,o): // B1200: a thing of the street that is broken or carried off

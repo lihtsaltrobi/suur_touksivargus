@@ -69,9 +69,13 @@ export function tilt(h){
 // banks further; k: 2 the jet at Ämari (B1572); k: 3 the jetpack at Ämari (B1653, jetpack.js), which leans as the copter.
 export function validHeli(o){
   if(!o||typeof o!=='object'||![o.s,o.p,o.r].every(Number.isFinite))return undefined
-  const plane=o.k===1||o.k===2,most=plane?1:.5,q={s:clamp(o.s,0,1),p:clamp(o.p,-.5,.5),r:clamp(o.r,-most,most)}
+  const plane=o.k===1||o.k===2||Number.isInteger(o.k)&&o.k>=10&&o.k<=17, // B2152: 10 and up the airport's planes (plane-rules.js airLook)
+    most=plane?1:.5,q={s:clamp(o.s,0,1),p:clamp(o.p,-.5,.5),r:clamp(o.r,-most,most)}
   if(plane||o.k===3)return {...q,k:o.k}
   return typeof o.t==='string'&&/^[a-z0-9]{2,8}$/.test(o.t)?{...q,t:o.t}:q // B2079: t: which make of one's own (seats.js vehicleOf)
 }
 // The shared parked craft in the city state: where it stands and who flies it.
+// B2152: a plane of the airport taken from its stand: also when (`at`, seconds of the city clock) and whether it is wrecked.
+export const airKey=/^air:(\d|s\d)$/
+export const validAir=o=>{const {at,gone,...q}=o||{};return validCraft(q)&&Number.isFinite(at)&&(gone===undefined||gone===true)}
 export const validCraft=o=>!!o&&[o.x,o.y,o.z,o.a].every(Number.isFinite)&&(o.owner===undefined||Number.isSafeInteger(o.owner))&&Object.keys(o).every(k=>['x','y','z','a','owner'].includes(k))

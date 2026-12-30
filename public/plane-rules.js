@@ -20,6 +20,24 @@ export const THIN=.8,OVER=1.05
 export const fastest=spec=>spec.most*1.2
 // The planes' stands: the shared city state key, where it stands, its make, its handling and its snapshot mark k.
 export const hangars=[{key:'plane',...hangar,name:'Pääsuke P-1',spec:plane,k:1},{key:'plane2',x:-29560,z:20225,a:-.963,name:'Kiirkajakas K-9',spec:jet,k:2}]
+// B2152: the planes of Tallinn airport, flown too (takeplane-rules.js): the little ones, the propeller airliner, the jet and
+// the freighter. Heavier: slower to answer, longer to start and stop. wingY: the wing's height over the ground; half:
+// half the body's width; long: from the middle to the nose and to the tail, both of which must fit; reverse: pushed back
+// this fast with S from a standstill (they stand nose to the pier); steer: how fast the nose wheel turns them; view: how far
+// behind the camera is; pivot: the height they tilt about; climb: as in a real airliner the stick held back lifts the nose no
+// further than this, nor so far that the wing lets go.
+const heavy={...plane,climb:.3,bank:.42,nose:.2,tilt:.2,soft:4,hard:7,reverse:2.6,steer:.34,pivot:3.4}
+export const frames={
+  small:{...plane,most:75,lift:30,stall:23,push:4.6,nose:.3,bank:.7,wing:7.4,wingY:2.2,half:.95,long:7,reverse:2,steer:.7,view:21,pivot:1.8},
+  prop:{...heavy,most:85,lift:42,stall:33,push:3.3,wing:12.8,wingY:3.9,half:1.35,long:12.6,view:36},
+  jet:{...heavy,most:100,lift:58,stall:46,push:3.3,wing:16.4,wingY:2.4,half:1.95,long:17.6,view:47},
+  freighter:{...heavy,most:95,lift:62,stall:49,push:2.9,wing:16.4,wingY:2.4,half:1.95,long:17.6,view:47}
+}
+// Their snapshot marks: 10 and the look (airport-art.js looks), which says the kind.
+const kindOf=['jet','prop','jet','jet','freighter','small','small','jet']
+export const airMark=look=>10+look
+export const airLook=k=>Number.isInteger(k)&&k>=10&&k<10+kindOf.length?{look:k-10,kind:kindOf[k-10],spec:frames[kindOf[k-10]]}:null
+export const specOf=k=>hangars.find(q=>q.k===k)?.spec||airLook(k)?.spec
 const defaults=plane,clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v)),ease=(from,to,k)=>from+(to-from)*(1-Math.exp(-k))
 export const craft=at=>({x:at.x,y:at.y??0,z:at.z,a:at.a??0,speed:0,vy:0,power:0,pitch:0,roll:0,landed:true})
 
@@ -41,17 +59,26 @@ export function stepPlane(h,{gas=0,turn=0,rise=0},dt,ground,blocked,wet=()=>fals
   const fast=h.speed/plane.most,thrust=h.power*plane.push*(1-.5*fast)*(h.landed?1:thin)
   const flaps=!h.landed&&gas<0&&h.power<.05?plane.flaps:0,drag=plane.push*.5*fast*fast*(1+flaps)+Math.max(0,fast-OVER)*60
   if(h.landed){
-    h.speed=Math.max(0,h.speed+(thrust-drag-(h.power<.05?.3:0))*dt)
-    if(gas<0)h.speed=Math.max(0,h.speed-plane.brake*dt)
-    h.a+=turn*dt*.95*Math.min(1,h.speed/5)*(1-.55*Math.min(1,h.speed/plane.lift))
+    // B2152: a big plane is pushed back with S, once it stood still with S let go, so that braking does not run on into it.
+    if(h.speed<=0&&plane.reverse){
+      if(gas>=0)h.rested=true
+      h.speed=gas<0&&h.rested&&h.power<.05?Math.max(-plane.reverse,h.speed-.9*dt):Math.min(0,h.speed+(1.5+thrust)*dt)
+      if(!h.speed)h.speed=gas<0?0:Math.max(0,thrust-(h.power<.05?.3:0))*dt
+    }else{
+      h.speed=Math.max(0,h.speed+(thrust-drag-(h.power<.05?.3:0))*dt)
+      if(gas<0)h.speed=Math.max(0,h.speed-plane.brake*dt)
+      if(h.speed>0)h.rested=false
+    }
+    h.a+=turn*dt*(plane.steer||.95)*Math.max(-1,Math.min(1,h.speed/5))*(1-.55*Math.min(1,h.speed/plane.lift))
     // Rotation: past most of the lift speed the nose comes up with the stick, and the plane flies when the wings carry it.
     h.pitch=ease(h.pitch,h.speed>plane.lift*.8&&rise>0?.16:0,dt*2.5);h.roll=ease(h.roll,0,dt*6);h.vy=0
     if(lift(h,plane,0)>1.02){h.landed=false;h.vy=.8;h.y=floor;return 'lift'}
   }else{
     // Rates, not positions: the attitude stays where the stick left it; the wings level themselves only slowly.
     h.roll=clamp(h.roll+(turn*plane.bank*1.6-h.roll*.12)*dt,-1.15,1.15)
-    h.pitch=clamp(h.pitch+rise*plane.nose*1.3*dt,-.7,.6)
-    const path=Math.atan2(h.vy,Math.max(h.speed,1)),carry=lift(h,plane,path)*(high<plane.wing?1.08:1)*thin
+    const path=Math.atan2(h.vy,Math.max(h.speed,1)),most=plane.climb?Math.max(h.pitch-.4*dt,Math.min(plane.climb,path+.2)):.6
+    h.pitch=clamp(h.pitch+rise*plane.nose*1.3*dt,-.7,most)
+    const carry=lift(h,plane,path)*(high<plane.wing?1.08:1)*thin
     // Stalled: the nose falls on its own and a wing drops a little.
     if(h.speed<plane.stall){h.pitch-=.45*dt;h.roll+=(h.roll>=0?.25:-.25)*dt}
     h.vy+=(carry*Math.cos(h.roll)-1)*G*dt
@@ -61,7 +88,7 @@ export function stepPlane(h,{gas=0,turn=0,rise=0},dt,ground,blocked,wet=()=>fals
     h.a+=G*Math.tan(h.roll)/Math.max(h.speed,8)*dt
   }
   const dx=-Math.sin(h.a)*h.speed*dt,dz=-Math.cos(h.a)*h.speed*dt
-  if(blocked(h.x+dx,h.y,h.z+dz)){
+  if(blocked(h.x+dx,h.y,h.z+dz,h.speed<0)){
     if(!h.landed||h.speed>plane.bump)return 'crash'
     h.speed=0;h.power=0;return 'bump'
   }
@@ -94,7 +121,7 @@ export function lift(h,spec,path=0){
 // thick is jumped over at any speed.
 export const STRIDE=.6
 export const stepAt=h=>Math.min(1/60,STRIDE/Math.max(1,Math.hypot(h.speed,h.vy)))
-export const canLeave=h=>!!h?.landed&&h.speed<1.5
+export const canLeave=h=>!!h?.landed&&Math.abs(h.speed)<1.5
 // How far the ground needed for a start reaches, in metres, at full power.
 export function run(spec=plane){
   const h=craft({x:0,z:0});let t=0

@@ -14,7 +14,7 @@ import {T,box,group,sign,person,batch,dispose} from './art.js'
 import {desk,departures,label,wait,failure,failures,script,hospitalFor,woke,shapes,crossing,into} from './flight-rules.js'
 import {wake as spotAt} from './hospital-rules.js'
 import {level} from './airport-rules.js'
-import {ride,clockNow} from './airport.js'
+import {ride,clockNow,takenNow} from './airport.js'
 import {countryData} from './trip.js'
 import {datum} from './streets.js'
 import {perMinute} from './flights-rules.js'
@@ -81,14 +81,14 @@ const free=()=>!f&&!w.game&&p.room==='city'&&!p.ride&&!p.seat&&!p.carry&&!G.pass
 onPrompt(178,()=>{if(free()&&!isDown(kiosk?.g.clerk)&&distance(desk)<2.6&&Math.abs(p.y-floor(desk.x,desk.z))<2)return ask('E','Lennupiletid · vali sihtkoht',open)})
 export function open(){
   if(!free())return
-  const time=clockNow(),list=departures(time)
+  const time=clockNow(),list=departures(time,6,takenNow())
   releaseMouse()
   return ui.choose('Lennupiletid · Tallinna lennujaam','Lendame igale poole! Hind sisaldab istekohta, lahjat kohvi ja kapteni juttu. Raha tagasi ei anta.',[
-    ...list.map(d=>[label(d)+(wait(d,time)<60?' · kohe':''),()=>buy(d),stats.money<d.price]),
+    ...list.map(d=>[label(d)+(d.cancelled?' · tühistatud, lennuk viidi ära':wait(d,time)<60?' · kohe':''),()=>buy(d),d.cancelled||stats.money<d.price]),
     ['Ei lenda täna',()=>{}]],{who:kiosk?.g.clerk})
 }
 export function buy(d){
-  if(!free())return false
+  if(!free()||d.cancelled)return false
   if(w.wanted>0){toast('Turvakontroll · tagaotsitav lennukisse ei pääse');return false}
   if(stats.money<d.price){toast('Piletiks ei jätku raha · €'+d.price);return false}
   stats.money-=d.price;net.update()

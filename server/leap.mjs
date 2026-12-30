@@ -8,14 +8,14 @@
 import {vehicles} from '../public/motion.js'
 import {skiing} from '../public/ski.js'
 import {onHorse} from '../public/riding-rules.js'
-import {hangars,fastest} from '../public/plane-rules.js'
+import {specOf,fastest} from '../public/plane-rules.js'
 import {log as write} from './log.mjs'
 
 export const leap={bank:2,grace:.15,step:3,settle:1500,calm:1000,back:300,land:80,line:80}
 // Top speed (m/s) a state can honestly reach, with room for downhill, boost and passengers.
 export function topSpeed(s){
   // B2151: a plane as fast as its own rules let it dive, with room; a helicopter and a jetpack as before.
-  if(s.heli){const q=hangars.find(o=>o.k===s.heli.k);return q?Math.max(70,fastest(q.spec)*1.1):70}
+  if(s.heli){const spec=specOf(s.heli.k);return spec?Math.max(70,fastest(spec)*1.1):70}
   if(s.boat)return 45
   if(s.deck)return 34 // B2079: running about on a ship under way
   if(s.bus||s.seat)return 80
