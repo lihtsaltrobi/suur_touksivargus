@@ -20,8 +20,8 @@ for(const [key,qs] of groups){
       let s=null,best=null
       let off=0;const at=async(a,far)=>{debug.teleport(q.x+Math.cos(a)*far,q.z+Math.sin(a)*far);await settle();for(let i=0;i<24&&!wild.spots(q.id);i++)await sleep(250);return wild.spots(q.id)}
       const aim=b=>{const dx=b.x-g.p.x,dz=b.z-g.p.z,d=Math.hypot(dx,dz);g.p.a=Math.atan2(-dx,-dz);g.G.pitch=.126-Math.atan2(b.y+up-(g.p.y+1.6),d);return d}
-      // The seals' shore is a stone's throw further on some sides.
-      for(let k=0;k<(beast&&mode==='swim'?24:8);k++){
+      // Where all of that is water one stands further back, on the shore; the seals' is a stone's throw further on some sides.
+      for(let k=0;k<24&&(k<8||!best||beast&&mode==='swim');k++){
         const a=k*Math.PI/4+.3,d=far*[1,1.5,2.2][k>>3];s=await at(a,d);if(!s)continue
         off=Math.hypot(g.p.x-q.x-Math.cos(a)*d,g.p.z-q.z-Math.sin(a)*d)
         if(g.town.water(g.p.x,g.p.z)||off>9)continue
