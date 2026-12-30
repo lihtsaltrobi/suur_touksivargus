@@ -37,6 +37,7 @@ const exceptions={
   'mall.js':[1,room],
   'market.js':[1,'the stall crowd is one mesh; market-live.js hands each of them over near the player'],
   'mob.js':[1,'the boss and his men go through one enlist()'],
+  'nature-kiosk.js':[1,'the seller of the animal book stands closed in behind the counter and glass of his kiosk (B2103)'],
   'nature-room.js':[1,room],
   'parnu.js':[1,'the ice cream seller stands closed in behind the dark window of the kiosk and is never seen'],
   'police-play.js':[3,'officers have their own hits (hitOfficer)'],

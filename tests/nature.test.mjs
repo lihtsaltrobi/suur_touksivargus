@@ -61,6 +61,11 @@ test('the desk: the book once, a hint only for the unseen and never the same twi
   assert.ok(d.view(p,'bird').book==='bird'&&d.view(p,'bird').own)
   const poor=make();poor.money.sum.a=1;assert.match(poor.d.desk(p,{book:'bird',what:'hint'},1).error,/maksab/);assert.equal(poor.store.view('a','bird').hints.length,0)
 })
+test('B2103: a kiosk is a desk in the street, a room is one inside; and only at the book\'s own',()=>{
+  const S=N.books.beast.seller,{d,money}=make();money.sum.a=100
+  assert.ok(d.desk(me({x:S.x+40,z:S.z}),{book:'beast',what:'book'},1).error);assert.ok(d.desk(me({room:'linnuselts',x:S.x,z:S.z}),{book:'beast',what:'book'},1).error);assert.equal(d.desk(me({x:S.x,z:S.z}),{book:'beast',what:'book'},1).got,'book')
+  assert.ok(d.desk(me({x:S.x,z:S.z}),{book:'bird',what:'book'},1).error);assert.ok(!d.view(me(),'bird').own&&d.view(me(),'beast').own)
+})
 test('the server hears it: the word stands in the order of the fields',()=>{
   assert.match(readFileSync(new URL('../server.mjs',import.meta.url),'utf8').match(/const fieldOrder=\[([^\]]*)\]/)[1],/'nature'/)
 })

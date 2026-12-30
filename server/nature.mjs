@@ -1,4 +1,4 @@
-// B2100: who has seen which bird, on the server (public/nature-rules.js: the books, public/birds-rules.js: the birds). The page says „I
+// B2100: who has seen which bird or beast, on the server (public/nature-rules.js: the books, birds-rules.js, beasts-rules.js: the kinds). The page says „I
 // have seen this one at this place"; here the player's own position, the season and the hour are looked at. It lies in the graffiti
 // database file: for each identity the kinds seen, the hints bought, the books and the prizes had.
 import {DatabaseSync} from 'node:sqlite'
@@ -68,7 +68,7 @@ export function natureDesk({store,here:town,money,random=Math.random,open=false}
     desk(p,o,now){
       if(!N.isBook(o.book)||!p.uid)return null
       const b=N.books[o.book],v=store.view(p.uid,o.book)
-      if(p.room!==b.room)return {error:'Seda saab ainult kohapeal'}
+      if(!N.atDesk(o.book,p))return {error:'Seda saab ainult kohapeal'}
       if(o.what==='book'){
         if(v.own)return {error:'Raamat on sul juba olemas'}
         const state=money.fee(p.uid,b.price,now,'shop')

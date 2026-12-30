@@ -51,7 +51,7 @@ const shopRooms=shops.filter(s=>s.room).map(s=>'shop-'+s.id)
 // B1409: the shopping centres one walks through (mall.js); a bench in one is sat on as in the street.
 const malls=centres.map(m=>m.id)
 // B2100: the houses where the books of birds and beasts are sold.
-const natureRooms=Object.values(books).map(b=>b.room)
+const natureRooms=Object.values(books).map(b=>b.room).filter(Boolean)
 // B1634: the players whose newest snapshot has not gone out in a 66 ms broadcast yet. A newer one that comes
 // first keeps the older in p.was (public/interp.js missed), so the others still get every 60 ms step.
 const unsent=new WeakSet()

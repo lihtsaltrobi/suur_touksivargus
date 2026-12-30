@@ -1,7 +1,8 @@
-// B2100: the books of what one has seen (birds, and the fish of B2105; animals can be added as another book here): who sells the book, what a hint
+// B2100: the books of what one has seen (birds, the beasts of B2103, the fish of B2105; another book is another entry here): who sells the book, what a hint
 // costs, which prizes there are on the way. Pure: the server (server/nature.mjs) judges by it, the page (nature.js) shows it.
 import {project} from './projection.js'
 import * as birds from './birds-rules.js'
+import * as beasts from './beasts-rules.js'
 import * as fish from './fish-book-rules.js'
 import {hangarWorld,hangar} from './landmark-models-rules.js'
 
@@ -16,6 +17,14 @@ export const books={
     // [how many kinds, euros]: a share of all, so that the steps keep their places when kinds are added.
     steps:n=>[[Math.ceil(n*.3),25],[Math.ceil(n*.6),60],[n,250]],
     prize:'Kuldne binokkel'
+  },
+  // Sold in the street: without a room, its desk is where the seller stands. B2104 may move the kiosk into the zoo: seller and at below.
+  beast:{
+    title:'Loomaraamat',of:'looma',one:'loom',rules:beasts,pictures:'beasts',price:15,hint:6,lead:'Juhata putka juurde',
+    seller:{name:'Käpajälje Putka',town:'Tallinn, loomaaia värav Paldiski maanteel',x:-4273.7,z:1416.2},
+    found:'Selle jaoks on olemas Loomaraamat. Seda müüb Käpajälje Putka Tallinnas loomaaia väravas.',
+    steps:n=>[[Math.ceil(n*.3),25],[Math.ceil(n*.6),60],[n,250]],
+    prize:'Kuldne käpajälg'
   },
   // B2105. words: where the book of fish says it otherwise (nature-book.js, server/nature.mjs); quiet: the card of the catch tells of a new kind.
   fish:{
@@ -40,5 +49,7 @@ export function hintable(k,seen,told,now){
   const r=books[k].rules,left=r.names.filter(n=>!seen[n]&&!told.includes(n)),here=left.filter(n=>r.kinds[n].seasons.includes(now.season))
   return here.length?here:left
 }
+// Whether p {room, x, z} stands at the desk of who sells it: in the seller's room, or in the street within reach of the kiosk.
+export const atDesk=(k,p)=>{const b=books[k];return b.room?p.room===b.room:p.room==='city'&&Math.hypot(p.x-b.seller.x,p.z-b.seller.z)<6}
 export const cap=s=>s[0].toUpperCase()+s.slice(1)
 export const hintText=(k,n)=>{const q=books[k].rules.kinds[n];return cap(q.name)+': '+q.where+'. Aeg: '+q.when+'.'}

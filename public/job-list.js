@@ -71,6 +71,8 @@ register({id:'fishing',kind:'job',simple:true,title:'Kalapüük',line:'Püüa ka
   steps:['Mine paadisilla, kai või kalda servale','Hoia ja lase lahti: õng lendab märgi peale','Vaata korki ja tõmba kohe, kui kala võtab','Suur kala: keri, ja kui ta jookseb, anna järele']})
 register({id:'birds',kind:'job',simple:true,title:'Linnuvaatlus',line:'Leia linnud üle Eesti, vaata kiikriga ja täida raamat.',at:{...natureBooks.bird.seller,label:natureBooks.bird.seller.name},
   pay:()=>span(Object.values(natureBooks.bird.rules.kinds).map(k=>k.pay),' uus lind'),earns:['nature'],steps:['Mine Linnusilma Seltsi Tartus ja osta raamat','Küsi vihjet või leia lind ise','Tõsta kiikar ja hoia lindu hetk pildis','Too täis raamat seltsi ja võta auhind']})
+register({id:'beasts',kind:'job',simple:true,title:'Loomavaatlus',line:'Leia metsloomad jälje või hääle järgi, vaata kiikriga ja täida raamat.',at:{...natureBooks.beast.seller,label:natureBooks.beast.seller.name},
+  pay:()=>span(Object.values(natureBooks.beast.rules.kinds).map(k=>k.pay),' uus loom'),earns:['nature'],steps:['Mine Käpajälje Putka juurde Tallinna loomaaia väravas ja osta raamat','Küsi vihjet või leia loom jälje ja hääle järgi','Tõsta kiikar ja hoia looma hetk pildis','Too täis raamat putkasse ja võta auhind']})
 register({id:'chores',kind:'job',simple:true,title:'Abitöö külas',line:'Aita kohalikku mõne väikse asjaga.',at:()=>null,pay:()=>span(Object.values(chores).map(k=>k.pay)),earns:['chores'],
   steps:['Mine hüüumärgiga postini','Räägi abivajajaga','Tee töö ära','Mine tagasi abivajaja juurde']})
 register({id:'codriver',kind:'job',title:'Sõida kaardilugejaga',line:'Vii närviline Kaardi-Heldur tervelt kohale.',needs:'autot',at:drives.map(q=>q.from),near:30,
