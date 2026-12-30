@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {banks,fresh,revive,deposit,withdraw,choose,accrue,withdrawable,wealthOf,validWealth,ranking,cap} from '../public/bank-rules.js'
+import {banks,fresh,revive,deposit,withdraw,choose,accrue,withdrawable,wealthOf,validWealth,ranking,before} from '../public/bank-rules.js'
 import {wealthBoard} from '../server/state.mjs'
 
 const open=(id,balance=0)=>Object.assign(fresh(),{bank:id,balance})
@@ -47,13 +47,13 @@ test('moving to another bank costs a share kept by the old bank, the first choic
   assert.equal(choose(a,'nope').ok,false)
 })
 test('interest is per real hour on the first euros, carries fractions and stops after a day',()=>{
-  const a=open('veski',100);a.at=1
+  const old={from:1e15},a=Object.assign(open('veski',100),old);a.at=1 // the terms from before B2247; the new ones: bank-interest.test.mjs
   assert.equal(accrue(a,1+1800e3),1) // 2%/h of 100 for half an hour
   assert.equal(accrue(a,1+3600e3),1)
   assert.equal(a.balance,102)
-  const rich=open('kalev',1e6);rich.at=1
-  assert.equal(accrue(rich,1+3600e3),cap*.005)
-  const away=open('kalev',1000);away.at=1
+  const rich=Object.assign(open('kalev',1e6),old);rich.at=1
+  assert.equal(accrue(rich,1+3600e3),before.cap*.005)
+  const away=Object.assign(open('kalev',1000),old);away.at=1
   assert.equal(accrue(away,1+100*3600e3),120) // 24 h at .5%
 })
 test('saved accounts and reports outside the ranges are dropped',()=>{

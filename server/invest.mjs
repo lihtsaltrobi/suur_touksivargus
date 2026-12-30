@@ -26,7 +26,7 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
     db=>{if(!db.prepare('PRAGMA table_info(invest_hold)').all().some(c=>c.name==='owe'))db.exec('ALTER TABLE invest_hold ADD COLUMN owe REAL NOT NULL DEFAULT 0')},
     // B2035: what a share had earned (market.mjs acc) when the holding's clock was last set; good while mark is the row's at
     db=>{const has=db.prepare('PRAGMA table_info(invest_hold)').all().map(c=>c.name);if(!has.includes('acc'))db.exec('ALTER TABLE invest_hold ADD COLUMN acc REAL');if(!has.includes('mark'))db.exec('ALTER TABLE invest_hold ADD COLUMN mark INTEGER')}])
-  const market=marketStore(db,tx,{rand,now:opened}),book=bookStore(db,tx,market,{now:opened})
+  const market=marketStore(db,tx,{rand,now:opened,from:money.notice.from}),book=bookStore(db,tx,market,{now:opened})
   const hold=db.prepare('SELECT qty,at,owe,acc,mark FROM invest_hold WHERE who=? AND asset=?')
   const holds=db.prepare('SELECT asset,qty,at FROM invest_hold WHERE who=? AND qty>0')
   const put=db.prepare('INSERT INTO invest_hold(who,asset,qty,at) VALUES (?,?,?,?) ON CONFLICT(who,asset) DO UPDATE SET qty=excluded.qty,at=excluded.at')

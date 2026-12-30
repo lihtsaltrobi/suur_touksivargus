@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {moneyStore,legacyOf,start,migrateMost,knockoutFee} from '../server/money.mjs'
 import {makePurse,wallet,legacy} from '../public/purse.js'
-import {banks,cap} from '../public/bank-rules.js'
+import {banks,before} from '../public/bank-rules.js'
 import {memoryStorage} from './helpers/browser.mjs'
 
 const T='tab-aaaaaaaa',U='tab-bbbbbbbb'
@@ -191,7 +191,7 @@ test('what a browser kept before B1496: all names\' accounts and a resumed tab\'
   assert.deepEqual(legacy(store,'Mari'),{cash:0,balance:1000,bank:'veski',cheat:true})
   assert.deepEqual(legacy(store,'Uus'),{cash:0,balance:1000,bank:'kalev',cheat:true})
   assert.equal(legacy(memoryStorage(),'Mari'),null)
-  assert.ok(cap>=migrateMost) // the carried balance never exceeds what earns interest
+  assert.ok(before.cap>=migrateMost) // the carried balance never exceeds what earns interest
 })
 
 test('over the socket: two tabs of one identity share the purse, one of two debits goes through, a new visit keeps it',{timeout:20000},async t=>{

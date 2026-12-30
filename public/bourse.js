@@ -7,7 +7,7 @@
 // B2037: the portfolio (what one has, what came of it, orders that wait, the trades), orders at a price in the trade's sheet, a watch
 // list and alerts. The first view and the sheet as it opens stay for who only wants to buy: the rest is one step further.
 import {coin,euro as coinEuro,trade,exact,affordable,dealPrice,centsIn,tally,addUp,mostOrders,mostAlerts,quoteFor,coinsFor,buyCost,sellPay,dumpAt,newest,validName,validSym} from './invest-rules.js'
-import {firmOf,sectors,sectorColor,grand,percent,quarter} from './firms.js'
+import {firmOf,sectors,sectorColor,grand,percent,quarter,dividendDay} from './firms.js'
 import {ago} from './news-rules.js'
 import {bankOf,euro} from './bank-rules.js'
 import {purse} from './purse.js'
@@ -57,7 +57,8 @@ function curve(p,cls,h){
 }
 const change=p=>p.at(-1)/p[0]-1
 const tint=part=>part<0?'bad':'good'
-const rateText=f=>String(+(f.rate*100).toFixed(2)).replace('.',',')+'% tunnis'
+const turn=()=>purse.account().from||0 // B2247: when the new dividends begin
+const aDay=v=>String(v).replace('.',',')+'% päevas',rateText=f=>aDay(dividendDay(f,net.now(),turn()))
 const quote=id=>view.firms.find(m=>m.id===id)
 const signed=c=>(c>0?'+':'')+exact(c),share=(part,of)=>of>0?percent(part/of):''
 const sums=()=>addUp(view.firms.filter(m=>m.book).map(m=>tally(m.book,m.cents)))
@@ -144,7 +145,7 @@ function firm(id){
         b.got>0&&['Müüdud aktsiatelt',signed(all.sold)],b.divi>0&&['Saadud dividendid',signed(b.divi)]),
       b?.old>0&&note(count(b.old)+' aktsiat osteti enne, kui börs tehinguid üles kirjutas. Nende kasum on arvestatud '+date(b.oldAt)+' hinnast '+exact(b.oldCents)+'.'+(b.qty>b.old?' Kõik aktsiad koos on arvel keskmiselt '+exact(Math.round(b.cost/b.qty))+'.':'')),
       limit('Aktsiaid inimese kohta',m.qty+m.coming,f.most,{sub:'Juurde saad osta veel '+count(f.most-m.qty-m.coming)+'.'+(m.coming?' Ootel ostud on sees.':'')}),
-      f.rate>0?facts(['Dividend',rateText(f)],['Kogunenud',exact(m.dueCents)]):facts(['Dividend','ei maksa'],m.dueCents>0&&['Kogunenud lisadividend',exact(m.dueCents)]),
+      f.rate>0?facts(['Dividend',rateText(f)],net.now()<turn()&&['Alates '+dayText(turn()),aDay(f.rate)],['Kogunenud',exact(m.dueCents)]):facts(['Dividend','ei maksa'],m.dueCents>0&&['Kogunenud lisadividend',exact(m.dueCents)]),
       f.rate>0&&limit('Dividend koguneb kuni '+lag+' h',Math.floor(since),lag,{fmt:h=>h+' h',sub:'Väljavõtmine ja iga tehing alustavad uuesti. Makstakse täiseurod, sendid jäävad alles.'})),
     card(heading('Jälgimine'),actions(watch,keyed(button('Hinnateade',()=>start({kind:'alert',asset:id,price:''},'alert'),'','alerts'),'alert')),
       ...alerts.map(a=>inline(el('span','ph-main',(a.way==='up'?'Teade, kui tõuseb: ':'Teade, kui langeb: ')+exact(a.cents)),keyed(button('Eemalda',()=>ask({unalert:a.n}),'bad'),'a'+a.n)))),

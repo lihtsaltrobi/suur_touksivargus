@@ -9,6 +9,7 @@
 // left them, n: how many times. An `out` with something in up has given that back (a refund).
 import {migrate} from './migrate.mjs'
 import {log} from './log.mjs'
+import {untaxed} from '../public/tax-rules.js'
 
 const all=(kind,list,more)=>Object.fromEntries(list.split(' ').map(k=>[k,{kind,...more}]))
 // Work that the newspaper may name (server/economy-page.mjs): the words for it.
@@ -28,6 +29,7 @@ export const reasons={
   ...all('move','chips casino casino-mates poker-in poker-out poker-won bag-left bag-back bag-loot',{store:'table'}), // casino, casino-mates: won chips changed into money
   ...all('move','shares order fund bond ipo coin',{store:'market'}), // what they are worth is the market's; dividend and bond interest come in
   ...all('in','dividend bourse'),
+  ...all('in','risk-won'),...all('out','risk-lost'), // B2247: what a risk deposit brought or cost, without the stake
   ...all('move','till-put till-back guest',{store:'till'}), // guest: one player's meal is another's till; it comes out with `business`
   ...all('move','project-put project-back',{store:'project'}), // B2090: into a shared project and one's own money out of it; what it earned comes in as `project`
   ...all('in','unseen'), // a change that a server without the ledger made (a release before it): in, or out with a minus
@@ -40,6 +42,7 @@ const again={'food-refund':'food-order'} // a page's own names for money back
 export function pageReason(why,d){
   if(d>0&&Object.hasOwn(again,why))return again[why]
   if(why.startsWith('power-'))why='power'
+  if(d>0&&untaxed.has(why))return 'game' // the server's own words
   return kindOf(why)===(d>0?'in':'out')?why:d>0?'game':'spent'
 }
 // What one record holds: the pocket, the account and the terms, less what is owed.

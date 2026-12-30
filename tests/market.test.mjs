@@ -2,7 +2,8 @@
 // price, and what a database from before the firms keeps.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {firms,firmOf,sectors,grand,percent,quarter} from '../public/firms.js'
+import {firms,firmOf,sectors,grand,percent,quarter,every} from '../public/firms.js'
+import {perDay,fill,none} from '../public/interest-rules.js'
 import {validSym,tradeCost,tradeGain,quoteFor} from '../public/invest-rules.js'
 import {news as limits,write} from '../public/news-rules.js'
 import {investStore} from '../server/invest.mjs'
@@ -20,16 +21,17 @@ function open({seed=1,cash=0,now=t0,money=moneyStore(':memory:',{},true)}={}){
   return {money,b,m:b.market}
 }
 test('the firms: twelve, none can be a player\'s coin, every one has its books, stories and a limit',()=>{
-  assert.equal(firms.length,12);assert.equal(new Set(firms.map(f=>f.id)).size,12);assert.equal(firms[0].id,'KRAAN');assert.equal(firms[0].rate,.004);assert.equal(firms[0].most,1000)
+  assert.equal(firms.length,12);assert.equal(new Set(firms.map(f=>f.id)).size,12);assert.equal(firms[0].id,'KRAAN');assert.equal(firms[0].rate,.3);assert.equal(firms[0].most,1000)
   for(const f of firms){
     assert.ok(f.id==='KRAAN'||!validSym(f.id),f.id);assert.ok(books[f.id]&&temper[f.temper]&&sectors[f.sector],f.id);assert.ok(f.most*books[f.id].base/100<=15000)
     for(const [title,line] of [...own[f.id].up,...own[f.id].down])assert.ok([...title].length<=limits.headline&&[...line].length<=140&&title&&line)
   }
   for(const e of shared)for(const id in e.to)assert.ok(firmOf(id),e.id)
   for(const c of Object.values(causes))assert.ok(shared.some(e=>e.cause===c),c)
-  // At the full limit everywhere the other dividends together stay under Kraanivee's.
-  const hourly=f=>f.most*books[f.id].base/100*f.rate
-  assert.ok(firms.slice(1).reduce((n,f)=>n+hourly(f),0)<hourly(firms[0])/2)
+  // B2247: at the full limit everywhere all the dividends together are a day's small change, at most what a safe deposit pays.
+  const worth=f=>f.most*books[f.id].base/100,all=firms.filter(f=>f.rate)
+  assert.ok(all.reduce((n,f)=>n+worth(f)*f.rate/100,0)<=perDay(fill(none(),all.reduce((n,f)=>n+worth(f),0))))
+  for(const f of every){assert.equal(f.rate>0,f.was>0,f.id);if(f.rate)assert.ok(f.rate<=.3&&f.rate/100<=f.was*24,f.id)}
 })
 test('a year of prices is fair on average and keeps within sight',()=>{
   const rand=dice(7),paths=250,sum={},sq={}

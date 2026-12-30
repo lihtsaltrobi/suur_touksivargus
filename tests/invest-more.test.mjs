@@ -10,6 +10,7 @@ import {own} from '../server/market-stories.mjs'
 import {trade} from '../public/invest-rules.js'
 import {news as limits} from '../public/news-rules.js'
 import {rates,fundId,askCost,fundFor,interest,bondPay,bondLeft,portion,voteLeast} from '../public/invest-more-rules.js'
+import {perDay,fill,none} from '../public/interest-rules.js'
 import {investStore} from '../server/invest.mjs'
 import {moneyStore} from '../server/money.mjs'
 import {invest as msg} from '../server/msg/invest.mjs'
@@ -29,14 +30,14 @@ function open({path=':memory:',rand=still,now=t0,who=['me'],cash=100000,bank=0,e
 const ok=r=>{assert.ok(!r.error,r.error);return r}
 const file=()=>{const dir=mkdtempSync(join(tmpdir(),'bourse-more-'));return {path:join(dir,'g.sqlite'),done:()=>rmSync(dir,{recursive:true})}}
 
-test('the table: what waiting brings is a few hundredths of what Kraanivesi pays, and its risk is paid for',()=>{
+test('the table: what waiting brings here stays under a safe deposit of the same money, and its risk is paid for',()=>{
   const day=[rates.fund.most*rates.fund.start/100*(rates.fund.yield-rates.fund.fee)],n=rates.bond.most
   for(const k of Object.values(rates.bond.kinds)){
     const b={rate:k.rate,back:rates.bond.back},mean=((k.odds-1)*bondPay(b,n)+bondLeft(b,n))/k.odds-n*rates.bond.unit;assert.ok(mean>0,k.name);day.push(mean/k.days)
     assert.ok(k.rate/k.days>rates.fund.yield,k.name+': more than the fund, for its risk')
   }
-  assert.ok(day[3]>day[1],'the bold one pays more than the sure one');const kraan=firms[0].most*12*firms[0].rate*24;for(const d of day)assert.ok(d<kraan*.02,d+' of '+kraan)
-  const divi=coming.reduce((s,f)=>s+f.most*f.cents/100*f.rate*24,0);assert.ok(day[0]+Math.max(...day.slice(1))+divi<kraan*.05,'all together')
+  assert.ok(day[3]>day[1],'the bold one pays more than the sure one');const held=rates.fund.most*rates.fund.start/100+n*rates.bond.unit,bank=perDay(fill(none(),held));for(const d of day)assert.ok(d<bank*.5,d+' of '+bank)
+  const divi=coming.reduce((s,f)=>s+f.most*f.cents/100*f.rate/100,0);assert.ok(day[0]+Math.max(...day.slice(1))+divi<bank,'all together')
 })
 test('the firms to come: books, stories, limits, and no player\'s coin',()=>{
   assert.equal(firms.length,12);assert.equal(new Set(every.map(f=>f.id)).size,every.length)
@@ -145,6 +146,8 @@ test('a write that fails takes back all of it and holds nothing else up',()=>{
 })
 test('half a year of everything at once: every euro is where it should be',()=>{
   const names=['a','b','c'],e=open({who:names,cash:40000,bank:20000,rand:dice(21)}),r=dice(8),pick=n=>Math.floor(r()*n);let t=t0
+  // The trades that are no longer kept count too.
+  e.money.db.exec('CREATE TABLE gone(who TEXT,sum INTEGER)');for(const k of ['invest_trade','invest_trade_more'])e.money.db.exec('CREATE TRIGGER gone_'+k+' AFTER DELETE ON '+k+' BEGIN INSERT INTO gone VALUES (old.who,old.sum); END')
   for(let i=0;i<5000;i++){
     const w=names[pick(3)],v=e.more(w,t),from=r()<.5?'bank':'cash',k=pick(9)
     if(k<2)e.fund(k?'buy':'sell',1+pick(400),{w,t,from});else if(k===2){const s=v.bonds.sale[pick(3)];if(s)e.x.buyBond(w,s.n,1+pick(20),from,key(),t)}else if(k===3&&v.ipo)e.x.ask(w,v.ipo.firm,pick(300),from,key(),t);else if(k===4&&v.meeting)e.x.vote(w,v.meeting.n,r()<.5?'grow':'dividend',t)
@@ -152,7 +155,7 @@ test('half a year of everything at once: every euro is where it should be',()=>{
   }
   assert.ok(t>t0+90*D);assert.ok(e.view('a',t).firms.length>14)
   for(const w of names){
-    const st=e.money.state(w,t),trades=e.sql('SELECT coalesce(sum(sum),0) s FROM invest_trade_all WHERE who=?').get(w).s/100,aside=e.more(w,t).ipo?.mine?.held||0
+    const st=e.money.state(w,t),trades=(e.sql('SELECT coalesce(sum(sum),0) s FROM invest_trade_all WHERE who=?').get(w).s+e.sql('SELECT coalesce(sum(sum),0) s FROM gone WHERE who=?').get(w).s)/100,aside=e.more(w,t).ipo?.mine?.held||0
     assert.ok(st.cash>=0&&st.bank.balance>=0);const over=st.cash+st.bank.balance+aside-60000-trades;assert.ok(over>=0&&over<=100*(t-t0)/H,'only the bank\'s interest is over: '+over)
     const v=e.view(w,t);for(const f of v.firms)assert.equal(f.book?.qty||0,f.qty)
   }

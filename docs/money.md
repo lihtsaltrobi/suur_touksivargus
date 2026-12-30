@@ -16,7 +16,7 @@ The rules for everything that touches money are in [economy.md](economy.md). Thi
 
 | Store | Counted in the players' money? | Its reasons |
 |---|---|---|
-| accounts, terms, loans | yes | what the bank adds or takes: `interest`, `bank-fee`, `loan-cost` |
+| accounts, terms, loans | yes | what the bank adds or takes: `interest`, `bank-fee`, `loan-cost`, `risk-won`, `risk-lost` |
 | `table`: chips, bags | yes | what a game adds or takes: `casino-won`, `casino-lost`, `poker`, `bag-lost` |
 | `market`: shares, orders, bonds, coins | no: what they are worth is the market's | `shares`, `order`, `fund`, `bond`, `ipo`, `coin` |
 | `till`: a firm's own | no: it pays rent and wages by itself | `till-put`, `till-back`, `guest`; the profit comes in as `business` |
@@ -28,6 +28,36 @@ The rules for everything that touches money are in [economy.md](economy.md). Thi
 A page of the game may say any reason, so only a known one with the right sign counts; the rest is `game` (in) or `spent` (out). An unknown reason in the server's own code is booked as `unsorted` with the log line `money-reason`, and fails the test.
 
 **The makers' warning:** when a source has brought €5000 or more today, and three times its usual day of the last week, the server's log says `money-jump` with the reason and the sums, once a day for each (`jump` in the same file). A source without a past says so from €20 000.
+
+## What money earns while it waits
+
+B2247; the numbers stand in `public/interest-rules.js`, the account's rules in `public/bank-rules.js`.
+
+**One table for all.** The account and the deposits of one player, in whatever bank, fill the same steps from the first one up, and each step has its own interest a day. There is no most.
+
+| Money | % a day at the full table |
+|---|---|
+| up to €2000 | 1 |
+| to €10 000 | 0.5 |
+| to €100 000 | 0.2 |
+| to €1 million | 0.03 |
+| to €10 million | 0.01 |
+| more | 0.001 |
+
+A deposit of 24 hours gives the full table, one of 6 hours 0.7 of it, one of 1 hour 0.5 and the account 0.4. Tuuleveski Krediit pays all of that, Kalevipoja Pank 0.8 and Vana Toomase Hoius 0.6; their fees go the other way. A deposit fills the lowest free steps when it is made, and its interest is fixed then; the account gets what is left. A step's place is used once, so the order and the number of the deposits make no difference. Broken off, a deposit gives the stake alone. Cents are kept in the account's fraction (`frac`). The account's own interest counts for a day after the last look at most.
+
+**The risk deposit** (`risks`) lasts a day and cannot be broken off:
+
+| | Goes badly | Then lost | On average brings |
+|---|---|---|---|
+| Ettevaatlik | 10 in 100 | 5 % | 1.25 times the safe interest of the same money |
+| Julge | 30 in 100 | 20 % | 1.5 times |
+
+The page says the chance, the sum lost, the sum won and the average before it asks, and again on the sheet that confirms. The server draws the end when the deposit is made (`bad` in its own record) and sends it to nobody; the page asks after the end. What it wins is booked as `risk-won` and is not taxed, because what it loses (`risk-lost`) is not taken off the tax either.
+
+**Dividends** are waiting too: `rate` in `public/firms.js`, % of the value a day, 0.06–0.3. All the shares that one may hold, in every firm, bring together about what the bank would pay for the same money.
+
+**New terms are told a week ahead.** `money_notice` keeps when they were told and when they begin: written once by the first server that has them, so a restart or a second server changes nothing. The date goes to every page with the account (`from`), which shows it in Pank and in the Börs, says it once by itself, and the paper writes about it. Interest and dividends are counted up to that moment on the old terms (`before` in bank-rules.js, `was` in firms.js) and after it on the new ones. A deposit ends on the terms it was made on. `BANK_NOTICE_DAYS=0` starts a test server on the new terms. When no deposit from before is running, `before`, `was` and the tests of the old terms can go.
 
 ## Majandusleht
 

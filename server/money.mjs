@@ -10,8 +10,9 @@
 // or a repayment, the server decides the offer, the interest, the due time and Võlakotkas OÜ's visits (dun).
 // Shares the graffiti database file, so the nightly backup takes it along.
 import {DatabaseSync} from 'node:sqlite'
+import {randomBytes} from 'node:crypto'
 import {migrate} from './migrate.mjs'
-import {fresh,revive,bankOf,deposit,withdraw,choose,accrue,most,lock,unlock,borrow,repay,owe,dun,earned,note as statement} from '../public/bank-rules.js'
+import {fresh,revive,bankOf,deposit,withdraw,choose,accrue,most,lock,unlock,borrow,repay,owe,dun,earned,lockRisk,shownTerms,note as statement} from '../public/bank-rules.js'
 import {loot} from '../public/rob-rules.js'
 import {bucket} from './upload-limit.mjs'
 import {capOf} from '../public/earn-rules.js'
@@ -38,7 +39,10 @@ export function legacyOf(o){
   return {cash:total-bal,balance:bal,bank:bankOf(o.bank)?o.bank:'',cheat:o.cheat===true}
 }
 
-export function moneyStore(path=':memory:',env=process.env,free=false){
+// B2247: how long before they begin new terms are told (docs/economy.md rule 9).
+export const noticeDays=7
+// now: when the store is opened; draw: the numbers for risk deposits, from 0 up to 1.
+export function moneyStore(path=':memory:',env=process.env,free=false,{now:opened=Date.now(),draw=()=>randomBytes(6).readUIntBE(0,6)/2**48}={}){
   const num=(k,d)=>env[k]!==undefined&&env[k]!==''&&+env[k]>=0?+env[k]:d
   const creditMax=num('MONEY_CREDIT_MAX',2000),burst=num('MONEY_EARN_BURST',5000),rate=num('MONEY_EARN_PER_HOUR',5000)/3600000
   const db=new DatabaseSync(path)
@@ -51,7 +55,12 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     // B1631: step 2, chips a player has at a server-run game table (poker), per server process (host), so a crash returns them.
     `CREATE TABLE IF NOT EXISTS chips_held(who TEXT NOT NULL, game TEXT NOT NULL, host TEXT NOT NULL, chips INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,game,host))`,
     // B2011: step 3, what was paid once and never again (a mission's run to a player), in the purse's own transaction.
-    `CREATE TABLE money_once(who TEXT NOT NULL, key TEXT NOT NULL, d INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,key))`])
+    `CREATE TABLE money_once(who TEXT NOT NULL, key TEXT NOT NULL, d INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,key))`,
+    // B2247: step 4, new terms of the bank and the dividends: when they were told, and when they begin for everybody.
+    `CREATE TABLE money_notice(id TEXT PRIMARY KEY, told INTEGER NOT NULL, start INTEGER NOT NULL)`])
+  // Told once, by the first server with these terms on the file; the date stays, whatever restarts. BANK_NOTICE_DAYS: a test server's.
+  db.prepare("INSERT OR IGNORE INTO money_notice(id,told,start) VALUES ('interest',?,?)").run(opened,opened+num('BANK_NOTICE_DAYS',noticeDays)*864e5)
+  const notice=(({told,start})=>({told,from:start}))(db.prepare("SELECT told,start FROM money_notice WHERE id='interest'").get())
   // B2252: the books of the economy, written with every change of a record (save) in its own transaction.
   const books=ledger(db,function*(){for(const q of db.prepare('SELECT cash,account FROM money').iterate()){let a;try{a=revive(JSON.parse(q.account))}catch{a=fresh()}yield {cash:q.cash,a}}})
   const getRow=db.prepare('SELECT cash,account,rev FROM money WHERE who=?')
@@ -114,19 +123,20 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
     const row=getRow.get(who)
     if(!row)return null
     let a;try{a=revive(JSON.parse(row.account))}catch{a=fresh()}
-    const was=worth(row.cash,a);accrue(a,now)
-    const got=worth(row.cash,a)-was;owe(a,now)
+    a.from=notice.from
+    const was=worth(row.cash,a),risk={won:0,lost:0};accrue(a,now,risk)
+    const got=worth(row.cash,a)-was-risk.won-risk.lost;owe(a,now)
     const at=worth(row.cash,a)
-    return {cash:row.cash,a,rev:row.rev,got,cost:at-was-got,at} // B2252: what came by itself since the last write, for the books
+    return {cash:row.cash,a,rev:row.rev,got,risk,cost:at-was-got-risk.won-risk.lost,at} // B2252: what came by itself since the last write, for the books
   }
   // reason: of what has changed since load(); a change without one is booked as unsorted and the log says so.
   function save(who,r,now,reason='',bump=true){
     update.run(r.cash,JSON.stringify(r.a),bump?++r.rev:r.rev,now,who)
     const at=worth(r.cash,r.a)
-    books.book('interest',r.got,now,who);books.book('loan-cost',r.cost,now,who);books.book(reason,at-r.at,now,who)
-    r.got=r.cost=0;r.at=at
+    books.book('interest',r.got,now,who);books.book('risk-won',r.risk.won,now,who);books.book('risk-lost',r.risk.lost,now,who);books.book('loan-cost',r.cost,now,who);books.book(reason,at-r.at,now,who)
+    r.got=r.cost=r.risk.won=r.risk.lost=0;r.at=at
   }
-  const view=r=>({cash:r.cash,rev:r.rev,bank:{bank:r.a.bank,balance:r.a.balance,frac:r.a.frac,at:r.a.at,cheat:r.a.cheat,terms:r.a.terms,log:r.a.log,
+  const view=r=>({cash:r.cash,rev:r.rev,bank:{bank:r.a.bank,balance:r.a.balance,frac:r.a.frac,at:r.a.at,cheat:r.a.cheat,from:r.a.from,terms:shownTerms(r.a),log:r.a.log,
     loan:r.a.loan,credit:r.a.credit,week:r.a.week}})
   // B2027: d euros more (or less) in the pocket or in the account; false without an account or when it does not cover a debit.
   function put(r,d,place,kind,now){
@@ -154,6 +164,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
   }
   return {
     close:()=>db.close(),
+    notice, // B2247: {told, from}: when the new terms were told and when they begin
     has:who=>!!getRow.get(who),
     // The hello: the identity's record, made on first sight with the starting cash plus what this
     // browser carried over (legacyOf, capped). may() is asked before anything is carried over (B1377).
@@ -217,12 +228,13 @@ export function moneyStore(path=':memory:',env=process.env,free=false){
         let out
         // B1592: the phone bank moves money only inside the account, so it needs no branch.
         if(o?.term&&typeof o.term==='object')out=lock(r.a,o.term.n,o.term.hours,now)
+        else if(o?.risk&&typeof o.risk==='object')out=lockRisk(r.a,o.risk.n,o.risk.id,now,draw) // B2247
         else if(o?.collect===true)out={ok:true,text:'Lõppenud hoiused on kontol'} // load() has brought them in; an older page still asks
         else if(o?.unlock!==undefined)out=Number.isSafeInteger(o.unlock)?unlock(r.a,o.unlock,now):{ok:false,text:'?'}
         // B1596: the loan, from anywhere too: it comes into the account and is paid back from it.
         else if(o?.borrow!==undefined)out=borrow(r.a,o.borrow,now)
         else if(o?.repay!==undefined)out=repay(r.a,o.repay,now)
-        else if(o?.choose!==undefined)out=bankOf(o.choose)&&at(bankOf(o.choose))?choose(r.a,o.choose):{ok:false,text:'Mine panga kontorisse'}
+        else if(o?.choose!==undefined)out=bankOf(o.choose)&&at(bankOf(o.choose))?choose(r.a,o.choose,now):{ok:false,text:'Mine panga kontorisse'}
         else if(!own||!via)out={ok:false,text:'Mine oma panga kontorisse'}
         else if(!(away?guest(via):at(own)))out={ok:false,text:'Mine sularahaautomaadi juurde'}
         else if(o?.deposit!==undefined)out=deposit(r.a,stats,o.deposit,false,away)

@@ -3,7 +3,7 @@
 // sees (view) and does the operation (act). Made once per visit, then only the screen's text changes; the card and the
 // notes are moved by style.css from data-step and data-kind.
 import {open,press,tick,answer,rows,stay,digitsPick,feeOf,feeText,feeLine,guest,percent,receipt,top,keyOf,PIN} from './atm-rules.js'
-import {banks,bankOf,moveFee,guestFee,euro as money} from './bank-rules.js'
+import {banks,bankOf,moveFee,guestFee,balanceDay,exact,euro as money} from './bank-rules.js'
 import {beep,rustle} from './sound.js'
 
 const euro=n=>money(n).replace(/ /g,'\xa0') // a sum is never broken over two lines
@@ -34,11 +34,11 @@ const pages={
   move:(s,v)=>h('Kas tuua konto siia?',bankOf(v.a.bank).name+' jätab endale '+euro(moveFee(v.a))+'. Ülejäänud raha tuleb panka '+v.here.name+'.'),
   balance(s,v){
     const b=bankOf(v.a.bank)
-    return h('Kontojääk')+lines([['Kontol',euro(v.a.balance)],['Sularaha',euro(v.cash)],['Kokku',euro(v.a.balance+v.cash)],['Intress tunnis',b?percent(b.rate):'–']])+
-      '<small>Kontoraha jääb alles, kui teid pikali lüüakse. Intressi teenib esimene '+euro(10000)+'.</small>'
+    return h('Kontojääk')+lines([['Kontol',euro(v.a.balance)],['Sularaha',euro(v.cash)],['Kokku',euro(v.a.balance+v.cash)],['Konto intress päevas',b?'umbes '+exact(balanceDay(v.a,Date.now())).replace(/ /g,'\xa0'):'–']])+
+      '<small>Kontoraha jääb alles, kui teid pikali lüüakse. Hoiused ja intressi tabel on telefoni äpis Pank.</small>'
   },
   info:(s,v)=>h('Pangad ja tasud')+banks.map(b=>'<section'+(b.id===v.a.bank?' class=mine':'')+'><b>'+b.name+'</b> · '+b.where+(b.id===v.a.bank?' · teie pank':'')+
-    '<small>Sisse: '+feeText(b,'in')+' · välja: '+feeText(b,'out')+' · korraga '+(b.limit<1e9?'kuni '+euro(b.limit):'piiranguta')+' · intress '+percent(b.rate)+' tunnis · üleviimine '+percent(b.move)+'</small></section>').join('')+'<small>Teise panga tänavaautomaat: lisaks '+euro(guestFee)+' iga kord.</small>',
+    '<small>Sisse: '+feeText(b,'in')+' · välja: '+feeText(b,'out')+' · korraga '+(b.limit<1e9?'kuni '+euro(b.limit):'piiranguta')+' · üleviimine '+percent(b.move)+'</small></section>').join('')+'<small>Teise panga tänavaautomaat: lisaks '+euro(guestFee)+' iga kord.</small>',
   board:(s,v)=>h('Rikkuse edetabel')+'<ol>'+v.board()+'</ol><small>Sularaha ja konto kokku. „Kood“: mängija kasutas rahakoodi.</small>',
 }
 const keys=[['1','1'],['2','2'],['3','3'],['cancel','Tühista'],['4','4'],['5','5'],['6','6'],['fix','Paranda'],['7','7'],['8','8'],['9','9'],['ok','Kinnita'],['0','0']]

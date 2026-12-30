@@ -53,7 +53,8 @@ test('all the money there is = the start and what the books say',()=>{
   const dir=mkdtempSync(tmpdir()+'/touks-economy-'),file=dir+'/m.db'
   const tab='tab-1234abcd';let seed=11;const rnd=()=>{let t=seed=seed+0x6d2b79f5|0;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296},int=n=>Math.floor(rnd()*n),of=l=>l[int(l.length)]
   try{
-    let m=moneyStore(file,{},true),now=T0,done=0
+    let luck=5;const draw=()=>(luck=luck*48271%2147483647)/2147483647
+    let m=moneyStore(file,{},true,{now:T0,draw}),now=T0,done=0
     const who=['a','b','c','d','e'],seq={},claims={a:0,b:0}
     let chips=chipStore(m,{host:'h1'});chips.beat(now)
     who.forEach((w,i)=>m.open(w,'t',now,i<2?{cash:700*i+300,balance:i*100,bank:'kalev',cheat:false}:null));m.till('crew:x',now)
@@ -77,7 +78,7 @@ test('all the money there is = the start and what the books say',()=>{
       w=>{const n=1+int(40);table(w,-n,(bet[w]||0)+n)},w=>{if(bet[w])table(w,of([0,bet[w]*2,bet[w]]),0)},
       w=>send(w,s=>m.change(w,tab,s,1+int(60),now,{why:of(ins)})),
       w=>send(w,s=>m.change(w,tab,s,-(1+int(90)),now,{why:of([...outs,'game']),clamp:rnd()<.3})),
-      w=>send(w,s=>{const n=1+int(500);return m.bank(w,tab,s,of([{choose:of(['kalev','toomas','veski'])},{deposit:n},{deposit:n},{withdraw:n},{withdraw:n,via:'toomas'},{term:{n,hours:of(terms).hours}},{term:{n,hours:of(terms).hours}},{unlock:int(2)},{borrow:n},{repay:n}]),now,()=>true,()=>true)}),
+      w=>send(w,s=>{const n=1+int(500);return m.bank(w,tab,s,of([{choose:of(['kalev','toomas','veski'])},{deposit:n},{deposit:n},{withdraw:n},{withdraw:n,via:'toomas'},{term:{n,hours:of(terms).hours}},{term:{n,hours:of(terms).hours}},{risk:{n,id:of(['tasane','julge'])}},{risk:{n,id:'julge'}},{unlock:int(2)},{borrow:n},{repay:n}]),now,()=>true,()=>true)}),
       w=>m.adjust(w,int(400)-200,now,of(['cash','bank']),'bourse',of(['shares','order','car-buy','till-put'])),
       w=>m.fee(w,1+int(50),now,'furniture-buy'),w=>m.fine(w,1+int(80),now,'arrest'),
       w=>m.earn(w,1+int(80),now,of(ins),of(['cash','bank'])),
@@ -99,14 +100,14 @@ test('all the money there is = the start and what the books say',()=>{
       if(i%10===0||i>2900)assert.equal(count(),net(),'step '+i)
       if(net()!==last){done++;last=net()}
       if(i%700===699){ // the server goes down with chips on the table and comes back
-        m.close();m=moneyStore(file,{},true);fast();assert.equal(m.books.audit().off,0)
+        m.close();m=moneyStore(file,{},true,{now,draw});fast();assert.equal(m.books.audit().off,0)
         chips=chipStore(m,{host:'h'+i});chips.beat(now+60e3);chips.recover(now+60e3);for(const w in bet)delete bet[w];m.unheld('poker',now+1,now,'poker-out');claims.a=claims.b=0;assert.equal(count(),net(),'chips given back')
       }
     }
     assert.ok(done>200,'money did move: '+done)
 
     const used=m.books.rows('0000','9999').map(r=>r.why)
-    for(const k of ['start','carried','interest','bank-fee','loan-cost','respawn','rob','shares','poker','chips','casino','casino-won','casino-lost'])assert.ok(used.includes(k),k)
+    for(const k of ['start','carried','interest','bank-fee','loan-cost','respawn','rob','shares','poker','chips','casino','casino-won','casino-lost','risk-won','risk-lost'])assert.ok(used.includes(k),k)
     assert.ok(!used.includes('unsorted')&&!used.includes('unseen'),used.join())
     const t=m.books.totals('0000','9999');assert.equal(t.between,m.books.rows('0000','9999').filter(r=>kindOf(r.why)==='move'&&!reasons[r.why].store).reduce((n,r)=>n+r.down,0))
     for(const r of m.books.rows('0000','9999'))if(kindOf(r.why)==='move'&&!reasons[r.why].store)assert.equal(r.up,r.down,r.why+' only changes hands')

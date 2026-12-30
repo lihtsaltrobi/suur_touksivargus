@@ -9,7 +9,8 @@
 // Earnings a week, in brackets: [up to, the share of each euro in it]. A beginner who plays a few hours a week pays nothing.
 export const brackets=[[1000,0],[5000,.1],[20000,.2],[Infinity,.3]]
 // Not earnings: the start money, what an older release carried over, a test's, what the ledger could not name.
-export const untaxed=new Set(['start','carried','test','unseen','unsorted'])
+// B2247: nor a risk deposit's gain, because its losses are not taken off either.
+export const untaxed=new Set(['start','carried','test','unseen','unsorted','risk-won'])
 // After a week ends, its bill may be handed in and paid for this many days.
 export const deadlineDays=7
 // What a payment always leaves the player: the tax never takes the last money (the rest waits, it does not grow).

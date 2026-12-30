@@ -1,18 +1,18 @@
 // B1592: term deposits and the statement of the bank account.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh,revive,lock,collect,unlock,termPay,deposit,accrue,bankOf,ended} from '../public/bank-rules.js'
+import {fresh,revive,lock,collect,unlock,termPay,deposit,accrue,before,ended} from '../public/bank-rules.js'
 import {moneyStore} from '../server/money.mjs'
 
 const H=3600e3
 test('a term locks euros and pays them back with interest at its end',()=>{
-  const a={...fresh(),bank:'kalev',balance:1000,at:1},t0=Date.UTC(2026,11,18,12)
+  const a={...fresh(),bank:'kalev',balance:1000,at:1,from:1e15},t0=Date.UTC(2026,11,18,12)
   assert.equal(lock(a,2000,6,t0).ok,false)
   assert.equal(lock(a,500,5,t0).ok,false)
   const r=lock(a,500,6,t0)
   assert.ok(r.ok,r.text);assert.equal(a.balance,500);assert.equal(a.terms.length,1)
   const pay=termPay(a.terms[0])
-  assert.equal(pay,500+Math.floor(500*bankOf('kalev').rate*2/100*6))
+  assert.equal(pay,500+Math.floor(500*before.rate.kalev*2/100*6))
   assert.equal(collect(a,t0+H).ok,false)
   assert.ok(collect(a,t0+6*H).ok);assert.equal(a.balance,500+pay);assert.equal(a.terms.length,0)
   assert.deepEqual(a.log.map(e=>e.k),['term','back'])
@@ -24,7 +24,7 @@ test('breaking a term early gives back the euros only; at most three terms',()=>
   assert.ok(unlock(a,0,t0+10*60e3).ok);assert.equal(a.balance,800)
 })
 test('the statement keeps deposits and folds interest by the hour; revive keeps and checks it',()=>{
-  const a={...fresh(),bank:'kalev'},stats={money:500}
+  const a={...fresh(),bank:'kalev',from:1e15},stats={money:500}
   deposit(a,stats,200)
   const t=Date.now();a.at=t;accrue(a,t+H);accrue(a,t+H+60e3)
   assert.equal(a.log.filter(e=>e.k==='interest').length,1)

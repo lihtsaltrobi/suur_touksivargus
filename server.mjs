@@ -579,6 +579,13 @@ function moneyRound(){
     money.books.watch(now)
   }catch(e){quiet.hit('error','money-page',fault(e),'money-page')}
 }
+// B2247: the paper tells of the banks' new terms within an hour of the notice, and when they begin.
+function noticeRound(){
+  const now=Date.now(),{told,from}=money.notice,hour=3600e3
+  if(now<from&&now-told<hour)news('pank',{day:new Date(from).toLocaleDateString('et-EE',{timeZone:'Europe/Tallinn',day:'2-digit',month:'2-digit'}),once:'pank:'+told})
+  else if(now>=from&&now-from<hour)news('pank',{begun:true,once:'pank:'+from})
+}
+setTimeout(noticeRound,20000).unref();setInterval(noticeRound,300000).unref()
 setTimeout(moneyRound,20000).unref();setInterval(moneyRound,300000).unref()
 // B1525: the Hädaolukorra Hüüdja's city-wide alert and siren for something wild the handlers judged themselves;
 // it goes to everyone and makes a story in the paper too.
