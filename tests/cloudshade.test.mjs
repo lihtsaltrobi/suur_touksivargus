@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 import {clouds,balls,bake,offset,drift,depth,shadeAt,period,cell,x0,z0} from '../public/cloudshade-rules.js'
 
 const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
@@ -42,7 +42,7 @@ test('deep in sun and cloud, weaker under an overcast sky, none in the minigames
 })
 
 test('the shader takes the shade off the sun only, as three.js lights it', () => {
-  const lib=readFileSync(new URL('../public/vendor/three.module.min.js',import.meta.url),'utf8')
+  const lib=readFileSync(new URL('../public/vendor/three.shaders.min.js',import.meta.url),'utf8')
   assert.equal(lib.split('getDirectionalLightInfo( directionalLight, directLight );').length,2,'one place to hook')
   assert.ok(lib.includes('vec3 geometryPosition = - vViewPosition;'))
   // World direction back from view space as the shader does it, (v, 0) * viewMatrix.

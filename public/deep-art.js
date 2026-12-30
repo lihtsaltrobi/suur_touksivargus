@@ -1,7 +1,7 @@
 // B2092: what one sees under the sea's surface: its light, the floor with stones and plants, fish, the surface from below, the hulls
 // of ships above, and the motes that show one moves. Loaded only when somebody first goes under (deep.js). Every material is one
 // small program of its own that does its own light and haze, so the city's lights, shadows and fog have no part in it.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {cell,depthAt,rocky,green,offshore,things,hash,noise} from './deep-rules.js'
 
 export const u={dTime:{value:0},dDay:{value:1},dSea:{value:0},dSun:{value:new T.Vector3(.3,.9,.2)},

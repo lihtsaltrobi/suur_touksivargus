@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 
 // hat-fit.js without the page: art.js needs a document.
 const src=readFileSync(new URL('../public/hat-fit.js',import.meta.url),'utf8').replace(/import .*\r?\n/,'').replace(/export /g,'')

@@ -6,7 +6,7 @@
 // functions of their own. A tile's thousand objects outlive its build, and a collection of the young lasts as long as there is to carry over.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 
 const fields=['id','position','rotation','quaternion','scale'],late=['uuid','up','modelViewMatrix','normalMatrix','animations']
 test('an object of three has its properties as plain ones, each object its own',()=>{

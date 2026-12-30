@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 import {modes,labels,known,fallback,storeKey,mappings,gains,saturation,exposureFor,patch,aces,agx,metered} from '../public/tone-rules.js'
 import {exposureAt,roll} from '../public/light-rules.js'
 

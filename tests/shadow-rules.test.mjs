@@ -3,7 +3,7 @@ import test from 'node:test'
 import {sunBox} from '../public/shadow-rules.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 import {wide,taps,patchSoft,band,near,cheap,cheapFade,cheapLeast,tiers,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,caster,off,smooth,edge,weights,pars,patchPars,patchVertexPars,patchVertex,patchLights,nearList,moved,regather,ball,split,fullScene,cut,boxSpan,missing,nearBox,shades} from '../public/shadow-rules.js'
 import {shadow} from '../public/light-rules.js'
 

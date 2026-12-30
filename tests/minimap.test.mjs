@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {short,bearing,beside,fit,projection,viewHeading} from '../public/minimap.js'
-import {PerspectiveCamera} from '../public/vendor/three.module.min.js'
+import {PerspectiveCamera} from '../public/vendor/three.js'
 
 test('what the camera looks at is up on the minimap, whichever way the player moves (B1397)',()=>{
   const camera=new PerspectiveCamera()

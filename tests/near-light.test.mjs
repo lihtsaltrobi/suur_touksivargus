@@ -84,7 +84,7 @@ test('the shader gets as many rooms as are built at once, each in its own number
   assert.match(roomGlsl(1),/nearLights\[1\+i\*4\]/)
 })
 test('a three.js whose light chunks have changed is told at once',()=>{
-  const lib=readFileSync(new URL('../public/vendor/three.module.min.js',import.meta.url),'utf8')
+  const lib=readFileSync(new URL('../public/vendor/three.shaders.min.js',import.meta.url),'utf8')
   for(const s of ['IncidentLight directLight;','getDirectionalLightInfo( directionalLight, directLight );'])assert.ok(lib.includes(s),s)
   assert.throws(()=>patchChunks({lights_pars_begin:'',lights_fragment_begin:'',lights_fragment_maps:''},''),/three\.js/)
 })

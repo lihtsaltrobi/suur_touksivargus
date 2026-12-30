@@ -2,6 +2,7 @@ import './quick-hypot.js'
 import {headingTo} from './facing.js'
 import {actionHint,briefHint} from './actions.js'
 import {T,box,group} from './art.js'
+import {webgl} from './webgl.js'
 import {loadPlugins} from './plugins.js'
 import {roommates} from './roommates.js'
 import {city,inside,distance as lineDistance,solid,local} from './city.js'
@@ -115,7 +116,7 @@ canvas.addEventListener('webglcontextrestored',()=>{
 let renderer=gpuTry.renderer
 // B1582: a computer with two graphics cards uses the stronger one, which has its own memory.
 // B1707: no multisampling nor depth on the canvas itself; the picture comes to it already smoothed (renderer-rules.js).
-if(!renderer)try{renderer=new T.WebGLRenderer({canvas,...canvasOptions((()=>{try{return localStorage.getItem(canvasAAKey)}catch{return null}})()),powerPreference:'high-performance'})}
+if(!renderer)try{renderer=new (await webgl()).WebGLRenderer({canvas,...canvasOptions((()=>{try{return localStorage.getItem(canvasAAKey)}catch{return null}})()),powerPreference:'high-performance'})}
 catch(e){gpuNote('Brauser ei luba praegu 3D-graafikat. Sulge teised mänguga vahelehed või taaskäivita brauser ja proovi uuesti.');throw e}
 if(!isWebGPU(renderer)&&strong(location.search,navigator.userAgent))queue(renderer.getContext()) // B1982: an Xbox: only so many at the driver at once
 share({canvas,renderer});sentBy(renderer) // tone.js toneMapping() below asks which renderer it is

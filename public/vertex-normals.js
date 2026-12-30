@@ -1,4 +1,4 @@
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {normalsOf} from './vertex-normals-rules.js'
 
 // The same for a geometry (vertex-normals-rules.js).

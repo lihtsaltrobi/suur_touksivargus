@@ -6,6 +6,7 @@
 // sky has changed enough, never more often than REGEN.every real seconds. Their strengths follow every frame through
 // LightProbe.intensity and scene.environmentIntensity, which are uniforms. The low tier keeps only the hemisphere light.
 // The rooms of the minigames, and a lit room in a house as far as its light reaches, keep the old fill.
+import {three} from './webgl.js'
 import {T} from './art.js'
 import {skylight,strength,mirrorStrength,keyOf,needsRegen,tierOf,SWITCH,SIZE,envShader,patchChunks,fakeMirror,wetEnv,lum} from './skylight-rules.js'
 import {skyShader} from './sky-rules.js'
@@ -71,7 +72,7 @@ export const stats={regens:0,ms:0,maxMs:0,tier:'',bytes:0}
 // texture and no material sees a change of its map.
 function generator(){
   if(pmrem)return pmrem
-  pmrem=new T.PMREMGenerator(renderer)
+  pmrem=new three.PMREMGenerator(renderer)
   const allocate=pmrem._allocateTargets
   pmrem._allocateTargets=function(){return target||=allocate.call(this)}
   pmrem.compileCubemapShader()

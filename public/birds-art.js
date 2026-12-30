@@ -1,6 +1,6 @@
 // B2100: the birds one watches, drawn: the shapes of models/birds.glb (tools/blender/birds.py) in the colours below, one mesh a bird,
 // and what they sit on: a stork's nest on its post, an owl's old tree, a rowan bush. The file is fetched when the first birds come near.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {group,cyl,orb,box,bake} from './art.js'
 import {shapesOf,drawn} from './watch-art.js'
 

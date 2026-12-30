@@ -1,6 +1,6 @@
 // B2298: three.js r182's table of how much light a rough surface sends back (its DFG_LUT: MIT licence, three.js authors): 16 x 16 pairs of
 // half floats, roughness across, the angle to the eye upwards. Neither of its two builds hands it out.
-import * as T from '../vendor/three.module.min.js'
+import * as T from '../vendor/three.js'
 
 export const numbers=new Uint16Array([
   12469,15057,12620,14925,13266,14620,13807,14376,14323,13990,14545,13625,14713,13328,14840,12882,14931,12528,14996,12233,15039,11829,15066,11525,15080,11295,15085,10976,15082,10705,15073,10495,

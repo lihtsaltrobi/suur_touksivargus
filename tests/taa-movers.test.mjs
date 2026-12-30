@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {Matrix4,Vector3,Vector4,PerspectiveCamera} from '../public/vendor/three.module.min.js'
+import {Matrix4,Vector3,Vector4,PerspectiveCamera} from '../public/vendor/three.js'
 import {MOVERS,SIGNS,boxOf,within,nearest,leapt} from '../public/taa-movers-rules.js'
 const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 

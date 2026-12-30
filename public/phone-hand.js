@@ -4,7 +4,7 @@
 // effects of the city do not smear it, and a photo taken with the phone does not show it. The light is worked out here
 // for each corner whenever the day changes: no lamp, shadow or shader of the city is touched.
 // Everything is in px of the screen: the glass is phone-view-rules.js `wide` across, its middle the origin.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {colors} from './art.js'
 import {fitOf,kits,shades} from './appearance.js'

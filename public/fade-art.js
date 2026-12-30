@@ -6,7 +6,7 @@
 // own takes, for the frames it fades, a copy of its material with v in a uniform (faded, one copy a step).
 // B1315: with TAA on (taa-rules.js) the pattern turns every frame (dither, set by taa.js), so the history averages the
 // two models into a smooth blend; off it stands still as before. The shadows' pattern always stands still.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {DITHER_STEP} from './taa-rules.js'
 
 // The pattern's turn this frame, one uniform shared by every material that draws it (grove.js too).

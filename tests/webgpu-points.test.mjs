@@ -1,7 +1,7 @@
 // B1674: T.Points under WebGPU, which has no gl_PointSize: squares of the size WebGL draws (webgpu-points.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 import {squares} from '../public/webgpu-points.js'
 import {wholeText,wgslOf,definesOf} from '../public/webgpu-patch.js'
 

@@ -65,7 +65,7 @@ import {
 	VectorKeyframeTrack,
 	SRGBColorSpace,
 	InstancedBufferAttribute
-} from './three.module.min.js';
+} from './three.js';
 import { toTrianglesDrawMode } from './BufferGeometryUtils.js';
 
 /**

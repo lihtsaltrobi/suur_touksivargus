@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 import {ahead,things,orderOf,PATIENCE,HURRY} from '../public/webgpu-ahead.js'
 
 const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')

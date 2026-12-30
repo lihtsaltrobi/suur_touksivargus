@@ -7,7 +7,7 @@
 // slow for good: two thirds of them after joining, 55 kB of garbage a picture from multiplyMatrices alone on the Xbox.
 // So: fromArray is for lists from elsewhere, never for the elements of a matrix (copy, or set upright.elements itself).
 import './quick-hypot.js'
-import {Matrix3,Matrix4,Texture,Vector3} from './vendor/three.module.min.js'
+import {Matrix3,Matrix4,Texture,Vector3} from './vendor/three.js'
 for(const M of [Matrix3,Matrix4])M.prototype.clone=function(){return new this.constructor().copy(this)}
 const column=(v,e,i)=>{v.x=e[i];v.y=e[i+1];v.z=e[i+2];return v}
 Vector3.prototype.setFromMatrixColumn=function(m,i){return column(this,m.elements,i*4)}

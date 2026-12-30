@@ -1,7 +1,7 @@
 // B1982: the ground of a tile before its heights is a copy, not made anew from lists of numbers (ground-plane.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 import {groundPlane,heightsOf,mapped} from '../public/ground-plane.js'
 
 test('the ground of a tile is the plane three.js makes, each tile with its own copy',()=>{

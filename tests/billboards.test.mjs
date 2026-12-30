@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 import {billboards} from '../public/billboard-rules.js'
 import {memo} from '../public/ground-memo.js'
 import {visiblePlanes} from '../public/effect-view.js'

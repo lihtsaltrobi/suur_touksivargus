@@ -3,7 +3,7 @@
 // brows do (face-art.js): at rest a joint IS the head's, the body's or the arm's, so it costs nothing and nothing has moved.
 // While somebody is near, the joint is that one turned about the place the thing is fastened at (loose.js, the springs
 // of loose-rules.js), so it keeps its length and is never anywhere but at its owner.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {still} from './loose-rules.js'
 
 const mark=name=>{const g=new T.Group();g.name='loose '+name;g.userData.mark=true;return g}

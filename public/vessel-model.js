@@ -3,7 +3,7 @@
 // colours they have for it, and join it into one mesh as they did with their own boxes.
 // Nobody waits for the files at the start: ready() asks for one when the first of its things is to be drawn, and until it
 // has come (or cannot be had: then the hand-built ones are drawn) that thing is simply not there yet.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {bytes} from './sport-model.js'
 import {bits} from './bit-by-bit.js'

@@ -7,7 +7,7 @@
 // scene back; the driver then builds the programs in the background (KHR_parallel_shader_compile), and three.js keeps
 // them by key, so the switch later finds them made. ahead() does all the variants once the loading screen has
 // lifted (loading.js); a switch during play also waits for its programs before it happens (skylight.js).
-import {WebGLRenderTarget,MeshDepthMaterial} from './vendor/three.module.min.js'
+import {WebGLRenderTarget,MeshDepthMaterial} from './vendor/three.js'
 import {renderer,scene,camera,testApi} from './game.js'
 import {isWebGPU} from './renderer-rules.js'
 import {firstPicture} from './gpu-patient.js'

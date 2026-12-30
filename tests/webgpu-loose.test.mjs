@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {setFlagsFromString} from 'node:v8'
 import {runInNewContext} from 'node:vm'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 import {loosen} from '../public/webgpu-loose.js'
 
 setFlagsFromString('--expose-gc');const gc=runInNewContext('gc')

@@ -13,7 +13,7 @@
 // weapons-play.js, rides.js), as for everybody in local-npcs.js. knockDown() does the same without a blow of this
 // player's, for one the server tells about.
 // Modules that build the town make people too, so this one stays light; the fall and the words are in folk-play.js.
-import {Vector3} from './vendor/three.module.min.js'
+import {Vector3} from './vendor/three.js'
 import {locals} from './local-npcs.js'
 import {back} from './folk-rules.js'
 

@@ -2,7 +2,7 @@
 // a walker's eyes) hang on joints of their own in the figure's one skinned mesh. A calm face's joints ARE the head's, so it
 // is the face it was and costs nothing; one that feels or says something gets places of its own for a while. They stand
 // outside the scene and are made when the skin is drawn (weld.js Limbs), from where the head is then.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {moods,ease,opening,syllable,sayFor,near,N,OPEN,EVEN} from './face-rules.js'
 
 // Which joint a corner hangs on: one mark each for all figures, in the list of the limbs a skin is made of.

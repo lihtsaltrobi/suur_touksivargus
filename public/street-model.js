@@ -4,7 +4,7 @@
 // which makes one shape of them: one draw a tile, whatever stands there. The few boxes, posts and balls left in such a tile
 // go into it too when there are not many (FOLD). A thing keeps its corners and faces of it as its plate, so things.js can
 // knock it over and put it back. Without the file place() gives null and the builders make their boxes and posts as before.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {litLevel,street,seedIn} from './prims-art.js'
 import {grimy} from './grime.js'

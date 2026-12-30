@@ -2,7 +2,7 @@
 // pavements, the pigeon, the five fish of the ponds (animals.js) and the cow, the sheep and the hen of Lapitalu
 // (farm-animals.js). The file holds the shapes by area and the joints; the colours are here. Without the file wildlife()
 // is false and the callers build them of balls and boxes as before.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {group,bake,bakedGeometry,models} from './art.js'
 import {parsed} from './animal-model.js'
 import {still} from './still.js'

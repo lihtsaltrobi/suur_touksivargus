@@ -2,7 +2,7 @@
 // comes after the start, which does not wait for it: until then, or when one cannot be had, the hand-built models drive, and
 // buses.js builds those near again when the file is in. A section is put together here from its named parts (docs/blender-models.md),
 // coloured and baked into one mesh like every vehicle, with two plainer shapes for afar in the same mesh (doorway.js doorsOn).
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {bytes} from './sport-model.js'
 import {group,wheel,box,bake,models as baked,bakedGeometry} from './art.js'

@@ -13,7 +13,7 @@
 // implements and the bulldozer (machines.py, models/machines.glb) by farm-machines-art.js and trucks-art.js.
 // B1822: the kick scooters and the bicycles (cycles.py, models/cycles.glb) by blenderCycle in vehicles-art.js.
 // When a file cannot be had, the hand-built model stands in (blender.<body> is null).
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {cars} from './car-types.js'
 import {PLAIN,GLASS,HEAD,TAIL,PAINT,METAL} from './car-shine-rules.js'

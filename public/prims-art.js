@@ -1,6 +1,6 @@
 // B988: the shapes every model is built from, and the caches they share (one material per colour, one geometry per
 // silhouette or baked model). person-art.js and vehicles-art.js build on these; art.js re-exports all three.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {releaseMaterial} from './material-release.js'
 import {speak} from './voice-rules.js'
 import {shine,lampRow} from './car-shine.js'

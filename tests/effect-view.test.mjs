@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 import {visiblePlanes} from '../public/effect-view.js'
 
 test('B1348 keep tilted edge lights, colors and smoke opacity in order when turning',()=>{

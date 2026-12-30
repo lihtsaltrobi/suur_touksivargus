@@ -6,7 +6,7 @@
 // sets matrixAutoUpdate in Object3D's constructor right after it has made the places, before anybody can hold on to them: that is the hook.
 // Imported first of all (art.js), so that nothing is made before it.
 // Copying one with {...o.position} does not work here, x, y and z are not its own: write {x:p.x,y:p.y,z:p.z}, or xyz(p) of this file.
-import {Object3D,Quaternion,Vector3} from './vendor/three.module.min.js'
+import {Object3D,Quaternion,Vector3} from './vendor/three.js'
 import {wanted} from './tuum.js'
 
 export const TEN=10,PAGE=256*TEN // small pages: one thing that stays keeps its whole page alive

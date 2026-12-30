@@ -2,7 +2,7 @@
 // is baked (car-shine-rules.js kindOf); the baked geometry carries the kind in its colour (red + 2 × kind, prims-art.js
 // bakedGeometry) and shine() teaches a material to read it: dark glossy glass with a streak of the sky, lamps that
 // glow by their own colour from dusk on (lamps.js sets the level every frame) and paint with a little gloss.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {kindOf,lensGlow,skyIn,FIGURE,LENS,OFF,METAL,bare,CABIN,DRIVER} from './car-shine-rules.js'
 import {deep} from './light-rules.js'
 import {ENV_CLASS} from './skylight-rules.js'

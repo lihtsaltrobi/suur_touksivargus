@@ -2,7 +2,7 @@
 // dresses the pistes. The file is asked for when the first tile by a slope is built (city.js waits for it there), never at
 // the start of a game. Every piece becomes one list of corners with their colours, so one plain material draws them all:
 // collector() puts the standing ones of a tile into one mesh, ski-crowd.js draws the moving ones as instances.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 
 // accent: the colour of the hill (ski-park.js); top, low: a skier's jacket and trousers.

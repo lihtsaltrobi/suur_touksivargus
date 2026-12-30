@@ -1,7 +1,7 @@
 // B1800: the shapes of the herds (herds.js): each kind standing, grazing, lying and in the steps of its walk, all drawn as
 // instanced meshes in the shared painted material, so a herd is a draw for each pose in use, and one plain shape for all of a
 // kind far away. The horse is tools/blender/horse.py's, the cow and the sheep those of Lapitalu (wildlife.glb), bent here.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {bakedGeometry,painted} from './art.js'
 import {wildlife,beast} from './wildlife-model.js'
 import {horses,posed,farShape,tints} from './horse-model.js'

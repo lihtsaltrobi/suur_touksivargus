@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import v8 from 'node:v8'
 import '../public/quick-numbers.js'
-import {Matrix3,Matrix4,Texture,Vector3} from '../public/vendor/three.module.min.js'
+import {Matrix3,Matrix4,Texture,Vector3} from '../public/vendor/three.js'
 v8.setFlagsFromString('--allow-natives-syntax')
 const bare=new Function('e','return %HasDoubleElements(e)')
 

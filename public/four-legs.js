@@ -1,7 +1,7 @@
 // B2103, B2104: how a four-legged animal of watch-art.js stands, walks, runs, eats, swims and lies: the wild ones (beasts-art.js) and those of
 // the zoo (zoo-art.js) alike. A pose turns the pieces round their joints; whoever draws one bakes it. Angles in radians, + swings a
 // foot or a nose forwards and up; the animal faces -z.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 
 export const WALK=8,RUN=6,DOWN=4 // pictures of a round of the legs; steps of the nose to the ground
 export const joint=(g,{x,y,z},flip,turn=0)=>{const o=new T.Group();o.position.set(flip?-x:x,y,z);o.rotation.x=turn;g.add(o);return o}

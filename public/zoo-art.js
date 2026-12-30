@@ -1,7 +1,7 @@
 // B2104: the zoo's animals drawn: the shapes of models/zoo.glb (tools/blender/zoo.py) in the colours below, one mesh an animal. They stand,
 // walk and lie as the wild ones do (four-legs.js); a pose is baked the first time it is needed, one in a while (watch-art.js). The
 // peacock walks free. The file is fetched when somebody comes near the zoo.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {shapesOf,drawn} from './watch-art.js'
 import {fourLegs,joint,WALK,RUN,DOWN} from './four-legs.js'
 

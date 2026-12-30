@@ -3,7 +3,7 @@
 // the wet ground and the puddles share. Nothing is gathered while the ground is dry or on the tiers without the
 // panorama of the houses. B1265: by the water the same boxes are mirrored in it at any time, and boats.js and ships.js add
 // their boats, posts and jetties (sources, thing()).
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {cityMirror} from './city-mirror.js'
 import {hulls} from './thing-rules.js'
 import {BOXES,MOST,REACH,SIZE,FOLK,THIN,shelf,windows,walls} from './street-mirror-rules.js'

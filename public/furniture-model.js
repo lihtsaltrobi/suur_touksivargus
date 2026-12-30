@@ -4,7 +4,7 @@
 // The file is fetched when the first room is needed (want), not with the game. A room that opens before it has come stands
 // with its walls, people and doors at once and gets its furniture when the file is there; if it cannot be had, a plain box
 // of each piece's size stands in, and the next room asks again. Sizes and colours: furniture-rules.js.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {kit} from './prims-art.js'
 import {late as overdue,finish} from './build-steps.js'
 import {bits} from './bit-by-bit.js'

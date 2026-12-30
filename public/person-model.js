@@ -2,7 +2,7 @@
 // appearance.js for men and women. ?oldfolk in the address leaves the file out, to compare; without the file
 // everybody is built by hand as before.
 // person-art.js hangs the pieces on its joints as ordinary meshes, so weld.js joins them like the hand-built ones.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {piece} from './prims-art.js'
 import {vertexNormals} from './vertex-normals.js'

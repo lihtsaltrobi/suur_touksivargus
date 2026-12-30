@@ -1,7 +1,7 @@
 // B1825: the trees made in Blender (tools/blender/trees.py, models/trees.glb), for grove.js: every kind in leaf and, but for
 // the conifers, bare, each near and far. Read once at the start, before the first wood is built. Without the file every
 // shape is null and grove.js builds its trees by hand as before.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 
 // 'oak', 'oak_far', 'oak_bare', 'oak_bare_far' → {wood, crown, berries}, each {at, tone}: the corners of its triangles, three

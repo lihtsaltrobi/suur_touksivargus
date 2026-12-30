@@ -2,7 +2,7 @@
 // that text as WGSL, and how a geometry's numbers fit into the vertex buffers a device has. No device and nothing of three.webgpu here:
 // webgpu-patch.js sets it into three.js's nodes, own/text.js into programs of our own. docs/own-renderer.md, docs/webgpu-migration.md.
 import {own as ownMirror} from '../sky-mirror-rules.js'
-import * as T from '../vendor/three.module.min.js'
+import * as T from '../vendor/three.js'
 import {preprocess,translate,translating,packVaryings,SPLIT} from '../glsl-wgsl.js'
 import {finish} from '../build-steps.js'
 

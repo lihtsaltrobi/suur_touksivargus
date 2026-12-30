@@ -2,6 +2,7 @@
 // canvas of its own (a second, small WebGL renderer), so the city's picture gets no draw call, texture or shader program
 // from it. One clip stands at a time; what it had on the graphics card goes when the next one comes. Nothing here runs by
 // itself: vilks.js calls draw() while the app is open and the phone is up.
+import {WebGLRenderer} from './vendor/three.module.min.js' // (all of this file comes with the first clip)
 import {T,box,orb,cyl,spire,group,bake,bakedGeometry,painted,shells,dispose,person,vehicle,white,ink} from './art.js'
 import {hinge} from './person-art.js'
 import {setHead} from './head-turn-rules.js'
@@ -280,7 +281,7 @@ export function open(c){
   if(lent)giveBack()
   if(renderer)return true
   canvas=c
-  try{renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',stencil:false})}catch{return false}
+  try{renderer=new WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance',stencil:false})}catch{return false}
   renderer.debug.checkShaderErrors=false
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.NoToneMapping
   scene=new T.Scene();scene.name='Vilks';scene.background=new T.Color(0xa9d8f2)

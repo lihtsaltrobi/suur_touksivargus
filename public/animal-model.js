@@ -2,7 +2,7 @@
 // terrier, a dachshund and a cat, on the pavements (animals.js), as the players' pets and on the leashes of the walkers
 // (daypart.js). The file holds the pieces by the part of the coat they belong to and the joints; the colours are here and
 // in pet-rules.js. Without the file animals.js makes them of balls as before.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {box,orb,group,bake,bakedGeometry,models,painted} from './art.js'
 import {still} from './still.js'

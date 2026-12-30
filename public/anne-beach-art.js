@@ -1,7 +1,7 @@
 // B1785: the shapes of the beach at the Anne canal: the crocodile and the boa made in Blender (tools/blender/anne.py,
 // models/anne.glb), each one mesh bent here by code, the leads and the scarf, and what stands on the shore, built with the
 // tile that holds it. The file is asked for only by a player who comes near (anne-beach.js).
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {group,box,cyl,orb,spire,sign,lit,batch} from './art.js'
 import {rgb} from './ski-model.js'

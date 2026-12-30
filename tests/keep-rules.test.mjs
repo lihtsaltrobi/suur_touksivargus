@@ -1,7 +1,7 @@
 // B1982: the standing things chosen for several pictures at once (public/keep-rules.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 import {used,widen,nearest,Wide,choose,forget,parts,partOf,quota,skyDue,keep,BEYOND,TURN,LAST,PARTS,castChoice,castDue,ROOM,AWAY,LONGEST,ahead,off,going,step} from '../public/keep-rules.js'
 
 let n=7;const rnd=()=>(n=n*16807%2147483647)/2147483647,near=k=>(rnd()-.5)*2*k

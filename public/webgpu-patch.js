@@ -11,7 +11,7 @@
 // canvas. three.js's own way (all in linear light, then a pass over the whole picture) gives paler haze and glass.
 import {asks,own as ownMirror,skyGlsl} from './sky-mirror-rules.js'
 import {cityShader} from './mirror-rules.js'
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {top} from './cloudshade-rules.js'
 import {sunShadows} from './webgpu-shadows.js'
 import {commons} from './webgpu-commons.js'

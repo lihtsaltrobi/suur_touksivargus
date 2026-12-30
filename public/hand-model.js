@@ -4,7 +4,7 @@
 // made here from the whole one: pieces go one by one (eaten), a drink sinks in its cup (deep), a bottle turns pale from the
 // top, and the rest gets a bite cut out of it with the inside showing (bitten). Without the file thing() gives null and the
 // callers draw their boxes and balls as before.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {GLTFLoader} from './vendor/GLTFLoader.js'
 import {painted} from './prims-art.js'
 

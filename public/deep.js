@@ -2,7 +2,7 @@
 // of the picture after everything else of the frame is done, and are back before the next one begins, so nobody ever sees the town's
 // underside. What is drawn instead (deep-art.js) is the water, the floor, the plants, the animals and the hulls above (deep-rules.js
 // says where they are). Nothing of it is loaded, kept or worked out while one is on land or on the water without a submarine.
-import * as T from './vendor/three.module.min.js'
+import * as T from './vendor/three.js'
 import {isWebGPU} from './renderer-rules.js'
 import {waterline,ships} from './yacht.js'
 import {afloat} from './ships.js'

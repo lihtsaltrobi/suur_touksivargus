@@ -1,7 +1,7 @@
 // B1982: the places where a tile's build held one picture for 20 to 86 ms on a console: now each in short steps, with the same result.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 import {prepare} from '../public/grades.js'
 import {begin} from '../public/build-steps.js'
 import * as R from '../public/vabaduse-rules.js'

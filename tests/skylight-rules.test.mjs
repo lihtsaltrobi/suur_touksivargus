@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 import {skylight,strength,mirrorStrength,bounce,facing,envAt,harmonics,irradianceAt,keyOf,needsRegen,REGEN,tierOf,SIZE,SWITCH,
   specular,ENV_CLASS,fakeMirror,wetEnv,patchChunks,envShader,linear,lum,hex,ROOM,FILL,SHAPE} from '../public/skylight-rules.js'
 import {skyAt} from '../public/sky-rules.js'
@@ -147,7 +147,7 @@ test('wired in: view.js lights by it, weather.js no longer dims the sky, the han
   assert.match(view,/const air=\{day,dusk:afterglow\(minutes\)\*\(1-lit\),cloud:today\.cloud,flash:today\.flash,snow:today\.snow,game:room,lit:room\?1:lit,way,disc,sun:sun\.color\.getHex\(\),power:sun\.intensity,eye:p\}\s+skylit\(sky,air\)/)
   assert.ok(!view.includes('sky.intensity='))
   assert.ok(!weather.includes('sky.intensity='))
-  assert.match(sky,/new T\.LightProbe\(\)/);assert.match(sky,/new T\.PMREMGenerator\(renderer\)/)
+  assert.match(sky,/new T\.LightProbe\(\)/);assert.match(sky,/new three\.PMREMGenerator\(renderer\)/)
   assert.match(sky,/scene\.environmentIntensity=mirrorStrength\(at\)/);assert.match(sky,/probe\.intensity=k/)
   assert.match(sky,/Object\.assign\(T\.ShaderChunk,patchChunks\(T\.ShaderChunk\)\)/)
   assert.match(wet,/\*uWetMirror;\}/);assert.match(car,/multiplyScalar\(mirrored\.k\)/)

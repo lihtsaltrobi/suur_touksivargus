@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {setFlagsFromString} from 'node:v8'
 import {runInNewContext} from 'node:vm'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 import {stamp,OTHER,MOVED,STANDS,squareOf,cellOf,arrange,union,bundles,placeOf,learn,ready,put,TURNS,SETTLE,SAME,ALL,IDLE} from '../public/webgpu-bundles.js'
 import {castChoice} from '../public/keep-rules.js'
 

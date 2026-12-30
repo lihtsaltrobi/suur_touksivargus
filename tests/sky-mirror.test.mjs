@@ -1,7 +1,7 @@
 // B1674: what the city mirrors under WebGPU (sky-mirror-rules.js): the map written in one pass and the text that reads it.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 import {MAP,LOBES,texel,bakeShader,skyGlsl,asks,own} from '../public/sky-mirror-rules.js'
 import {skyShader} from '../public/sky-rules.js'
 import {envShader,patchChunks as skyChunks} from '../public/skylight-rules.js'

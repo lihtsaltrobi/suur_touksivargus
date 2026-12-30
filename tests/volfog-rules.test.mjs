@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import * as T from '../public/vendor/three.module.min.js'
+import * as T from '../public/vendor/three.js'
 import {CLEAR,clearAt,TIERS,MAX_LIGHTS,planFor,hazeAt,amountsAt,active,MEDIUM,RAYS,LAMP,BEAM,PHASE,CORE,MOST,phase,soft,pick,scatterFrom,cone,PATCH,patchFactor,drift,ease,patchChunks,patchMist,passGlsl,joinGlsl} from '../public/volfog-rules.js'
 import {strength} from '../public/mist-rules.js'
 import {daylightAt} from '../public/clock.js'
