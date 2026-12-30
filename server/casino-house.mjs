@@ -3,13 +3,13 @@
 //
 //   kind, seats
 //   wager(on)            what a bet may lie on: the same in one spelling (a short string), or null
-//   deal({bets,rand,pick})  the chance, once, when the bets are closed: r, plain JSON. bets: [{key,seat,on,n}]
+//   deal({bets,rand,pick,deck})  the chance, once, when the bets are closed: r, plain JSON. bets: [{key,seat,on,n}]; deck: only on a test server
 //   pays(r,bet)          what comes back for a bet in whole chips: 0 lost, n the bet itself, 2n won once over…
 //   turn?(r)             the key of who decides now, or null: nobody (any more), pay. Without it every round is paid at once.
 //   act?(r,{key,what,rand,pick})  -> {r, more?: {on,n}} (a second bet of theirs, as when doubling), or null: not allowed
-//   idle?(r,key)         -> r: what happens to somebody who does not decide in time or has left
+//   idle?(r,key,{rand,pick}) -> r: what happens to somebody who does not decide in time or has left
 //   view?(r,key)         what a player may see while the round is played (default: all); once it is paid everybody sees r
-//   bets, think, show    milliseconds: from the first bet till they are closed (0: at once, a machine), a decision, the result
+//   bets, think, show    milliseconds: from the first bet till they are closed (0: at once, a machine), a decision, the result (or show(r), when it takes longer to see)
 //   hurry                milliseconds that are left when all who bet are ready while others at the table have not bet yet (0: closed at once)
 //   keep, mark(r)        how many finished rounds the table remembers for its board, and what of each
 //
@@ -27,11 +27,11 @@ export function house({kind,seats=6,wager,deal,pays,turn=null,act=null,idle=null
     for(const b of g.bets){const back=pays(g.r,b);if(!Number.isSafeInteger(back)||back<0)throw Error('casino: '+kind+' pays '+back);house+=back-b.n;won[b.key]=(won[b.key]||0)+back}
     for(const [key,d] of Object.entries(won))if(d)moves.push({key:+key,d,kind:'win',n:g.n})
     const last=keep?[...g.last,mark(g.r)].slice(-keep):g.last
-    return {g:{...g,st:'show',until:now+show,won,last},moves,house,rounds:[{n:g.n,data:{kind,r:g.r,bets:g.bets,won}}]}
+    return {g:{...g,st:'show',until:now+(typeof show==='function'?show(g.r):show),won,last},moves,house,rounds:[{n:g.n,data:{kind,r:g.r,bets:g.bets,won}}]}
   }
   // Nobody has to decide any more, or the one who has does within `think`.
   const on=(g,now)=>turn&&turn(g.r)!=null?{g:{...g,st:'play',until:now+think}}:pay(g,now)
-  const close=(g,now,c)=>on({...g,r:deal({bets:copy(g.bets),rand:c.rand,pick:c.pick})},now)
+  const close=({deck,...g},now,c)=>on({...g,r:deal({bets:copy(g.bets),rand:c.rand,pick:c.pick,deck})},now)
   const plus=(moves,step)=>({...step,moves:[...moves,...step.moves||[]]})
   return {
     kind,seats,fresh,
@@ -90,10 +90,11 @@ export function house({kind,seats=6,wager,deal,pays,turn=null,act=null,idle=null
       if(g.st==='show')return now>=g.until?{g:next(g)}:null
       const key=turn(g.r);if(key==null)return pay(g,now)
       if(now<g.until&&[...seats.values()].includes(key))return null
-      const r=idle(copy(g.r),key);if(turn(r)===key&&JSON.stringify(r)===JSON.stringify(g.r))throw Error('casino: '+kind+' waits for ever')
+      const r=idle(copy(g.r),key,{rand,pick});if(turn(r)===key&&JSON.stringify(r)===JSON.stringify(g.r))throw Error('casino: '+kind+' waits for ever')
       return on({...g,r},now)
     },
     inPlay(g){const m=new Map();if(g.st!=='show')for(const b of g.bets)m.set(b.key,(m.get(b.key)||0)+b.n);return m},
-    view:(g,key)=>g.st==='play'&&view?{...g,r:view(copy(g.r),key)}:g
+    view:({deck,...g},key)=>g.st==='play'&&view?{...g,r:view(copy(g.r),key)}:g,
+    test:(g,{deck})=>g.st==='open'?{...g,deck}:g // the next round's cards, on a test server only (casino-tables.mjs test)
   }
 }
