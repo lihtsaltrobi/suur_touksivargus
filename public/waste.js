@@ -12,7 +12,7 @@ import {track} from './job-registry.js'
 import {isDown} from './folk.js'
 import {clearings} from './clearings.js'
 import {setExtras,slab,toWorld} from './props-rules.js'
-import {G,w,p,net,town,outside,onSetup,onFrame,onKey,onPrompt,ask,testApi,distance,seldom,ui,floor,deed} from './game.js'
+import {G,w,p,net,town,outside,onSetup,onFrame,onKey,onPrompt,ask,testApi,distance,seldom,ui,floor,deed,seats} from './game.js'
 import {looks,person,drop as gone,live,say} from './vargamae-people.js'
 import * as R from './waste-rules.js'
 import * as L from './waste-lorry-rules.js'
@@ -22,6 +22,7 @@ import {lorryOf} from './waste-lorry.js'
 import {runs,own,mine,row,free,send,pour,catOut,teach} from './waste-bins.js'
 
 for(const q of [R.yard,R.tip])for(const u of [-14,0,14])for(const v of [-7,4]){const o=toWorld(q.x,q.z,q.a,u,v);clearings.push([o.x,o.z,9.5])}
+{const o=R.at(R.tip,R.weigh.u,R.weigh.v+9);clearings.push([o.x,o.z,5])} // where one drives onto the bridge
 // ---- Who is who: the boss in a track suit with a gold chain, the neighbour in a dressing gown, who runs after with a bag. All made up.
 looks.prygiBoss={look:2,name:R.boss,at:{model:0,hair:0,hairColor:0,skin:1,gear:0,bag:3,tall:4,mass:15,fit:[6,1,1,2,2,10]},dress({head,body}){
   for(const d of [-1,1]){const g=box(body,0xe0b23c,d*.075,1.36,-.225,.03,.24,.02);g.rotation.z=d*.42;box(body,0xf2f0ea,d*.27,1.05,0,.02,.62,.2)}
@@ -136,6 +137,8 @@ onPrompt(76.4,()=>{
   if(!free())return false
   if(boss&&!isDown(boss.g)&&!own.held&&distance(boss.g.position)<R.reach.talk)return ask('E','Räägi · '+R.boss,talk)
   const m=mine();if(!m||own.held)return false
+  // The step at the back, before the wall one could write on.
+  const lift=!own.lift&&seats.offer();if(lift&&lift.type===L.type&&lift.at>1)return ask('E','Astu astmele',()=>seats.board(lift))
   if(you?.ask&&lorryOf(m.v.ride)&&distance(lorryOf(m.v.ride))<8&&!own.lift)return ask('E','Vaata leidu',find)
   for(let k=0;k<m.q.stops.length;k++){
     const s=m.q.stops[k];if(s.trouble!=='auto'||m.v.odd[k]===2)continue
@@ -228,7 +231,7 @@ const status=()=>{
   if(r.v.out)return 'Koorem läheb punkrisse'
   if(n.kind==='pit')return 'Tagurda punkri ette · '+r.v.kg+' kg · '+time
   if(n.kind==='scale')return 'Sõida kaalule · Jäätmejaam · '+time
-  return n.stop.address+' · kaste '+done+'/'+r.v.bins.length+' · '+time
+  return time+' · '+done+'/'+r.v.bins.length+' kasti · '+n.stop.address // a phone cuts the end
 }
 onFrame(302.91,()=>{if(!own.id){if(stopMarks.length){unmark();advise.key=''}return seldom}if(!w.game&&!G.objective)G.objective=status()})
 track('waste',{

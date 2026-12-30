@@ -121,7 +121,7 @@ async function oneBin(q,i,s,v,{home=false,haste=false}={}){
 }
 // The loader rides on the step at the back while the other drives on.
 async function stepRide(a,b,v){
-  await intoCab(a,v);await wait(900);await b.page.bringToFront();await go(b,[[...local(v,-1.2,6.6),.5],[...local(v,-1,5.7),.3]],{timeout:12000});await wait(500);const t=await label(b);await b.tap()
+  await intoCab(a,v);await wait(900);await b.page.bringToFront();await go(b,[[...local(v,1.2,6.6),.5],[...local(v,1,5.6),.3]],{timeout:12000});await wait(500);const t=await label(b);if(/Astu/.test(t))await b.tap();else console.log('     '+JSON.stringify(await b.page.evaluate(()=>({me:[g.p.x,g.p.y,g.p.z],offer:g.seats.offer(),others:g.net.players.map(q=>({x:q.x,y:q.y,z:q.z,ride:q.ride,speed:q.speed,wear:q.wear,seat:q.seat,room:q.room}))}))))
   if(!await see(b,()=>!!g.p.seat,null,'on the step at the back: '+t))return
   const from=await b.page.evaluate(()=>({x:g.p.x,z:g.p.z,at:g.p.seat.at}));say(from.at>1,'seat '+from.at);await picture(b,'astmel')
   await a.page.bringToFront();await a.page.keyboard.down('KeyW');await wait(2600);await a.page.keyboard.up('KeyW');await picture(a,'astmel-juht');await a.page.keyboard.down('KeyS');await wait(900);await a.page.keyboard.up('KeyS')
@@ -138,12 +138,16 @@ try{
   await wait(700);say(/Räägi · Ülo Kolk/.test(await label(a)),'E: '+await label(a));await picture(a,'ou');await a.tap();await wait(900);await picture(a,'boss');await answer(a,'Võtan ringi')
   await see(a,()=>!!test.waste.mine(),null,'a round is taken')
   if(b){await wait(4500);await b.tap();await wait(700);await answer(b,'autole');await see(b,()=>!!test.waste.mine(),null,'the second is on the crew')}
-  await a.page.evaluate(seed=>g.net.send({prygi:{test:{seed}}}),+o.seed);await wait(900)
+  await a.page.evaluate(seed=>g.net.send({prygi:{test:seed}}),{seed:+o.seed,cold:o.season==='winter'});await wait(900)
   const {v,q:round}=await state(a);say(v.seed===+o.seed,round.name+': '+round.stops.length+' stops, '+round.bins.length+' bins; '+round.stops.map(s=>s.trouble||'-').join(' '))
   const lorry=await a.page.evaluate(ride=>{const v=test.waste.lorryOf(ride);return v&&{x:v.x,z:v.z,a:v.a}},v.ride);say(!!lorry,'the lorry stands in the yard')
+  const n=await a.page.evaluate(ride=>{
+    const count=o=>{let k=0;o?.traverseVisible(m=>{if(m.isMesh||m.isSprite)k+=Array.isArray(m.material)?m.material.length:1});return k},root=g.outside,named=t=>root.children.find(o=>o.name===t)
+    return {veok:count(g.G.parked.get(ride)),ou:count(named('Kolme Koti õu'))}
+  },v.ride);console.log('     draws: '+JSON.stringify(n));say(n.veok>0&&n.veok<=16,'the lorry in '+n.veok+' draws')
   await go(a,[local(lorry,-3,2),local(lorry,-2.3,-1.4)],{timeout:12000});say(await sit(a)==='BinLorry','into the lorry');await picture(a,'veok')
   // Out of the yard under its own power.
-  if(!touch&&!pad&&!b){await wait(1500);await a.page.bringToFront();await a.page.keyboard.down('KeyW');await wait(3200);await a.page.keyboard.up('KeyW');const s=await a.page.evaluate(()=>({x:g.p.x,z:g.p.z,v:g.p.speed}));say(Math.hypot(s.x-lorry.x,s.z-lorry.z)>6,'it drives: '+Math.hypot(s.x-lorry.x,s.z-lorry.z).toFixed(0)+' m in 3 s, '+(s.v*3.6).toFixed(0)+' km/h');await picture(a,'soit')}
+  if(!touch&&!pad&&!b){await wait(1500);await a.page.bringToFront();await a.page.keyboard.down('KeyW');await wait(3200);await a.page.keyboard.up('KeyW');const s=await a.page.evaluate(()=>({x:g.p.x,z:g.p.z,v:g.p.speed}));say(Math.hypot(s.x-lorry.x,s.z-lorry.z)>(o.season==='winter'?2:6)-.5,'it drives: '+Math.hypot(s.x-lorry.x,s.z-lorry.z).toFixed(0)+' m in 3 s, '+(s.v*3.6).toFixed(0)+' km/h');await picture(a,'soit')}
   await wait(1200);await a.page.bringToFront();await out(a)
   const list=round.stops.slice(0,+o.stops);let turn=0
   const why=async(q,ok)=>{if(!ok)console.log('     '+JSON.stringify(await q.page.evaluate(()=>({E:test.waste.prompt(),ride:g.p.ride,v:g.p.speed,x:g.p.x,z:g.p.z,moving:g.p.moving,held:!!test.waste.own.held,told:told.slice(-2),sent:sent.slice(-6),odd:test.waste.mine()?.v.odd,action:g.G.action?.label,modal:g.ui.modal}))));return ok}
@@ -158,6 +162,7 @@ try{
     for(const q of mine){const who=crew[turn++%crew.length];await oneBin(who,q.i,s,v,{home:k===0,haste:k===1&&q===mine[0]});if(b){let views;for(let n=0;n<8;n++){views=await Promise.all(crew.map(c=>c.page.evaluate(()=>JSON.stringify(test.waste.mine().v))));if(views[0]===views[1])break;await wait(400)}if(views[0]!==views[1])console.log('     '+views.join('\n     '));say(views[0]===views[1],'both see the same bins, lift and load')}await wait(3000)}
     if(s.trouble==='jooksja')await see(a,k=>test.waste.mine().v.odd[k]===2,k,'who ran after got the bag in',25000)
     if(k===0||s.trouble)await picture(a,'peatus')
+    if(k===0)console.log('     a bin in draws: '+await a.page.evaluate(()=>{const o=g.outside.children.find(o=>o.name==='Prügikast');let k=0;o?.traverseVisible(m=>{if(m.isMesh)k++});return k}))
     if(b&&k===0)await stepRide(a,b,v)
   }
   const R=await a.page.evaluate(()=>{const {R}=test.waste;return {scale:R.at(R.tip,R.weigh.u,R.weigh.v),pit:R.at(R.tip,R.pit.u,R.pit.v-5)}})

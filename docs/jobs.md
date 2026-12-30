@@ -95,6 +95,8 @@ The first part of the waste career: driver and loader in the firm of Ülo Kolk, 
 
 **The stops** come from the game's own tiles: `node tools/waste-places.mjs --url http://127.0.0.1:PORT` finds them (a wall of a block of flats, open ground of 9 to 34 m to a drive where the lorry has room, a street there from the yard) and `--check` goes through all 80 of them. Run it again when the map of Lasnamäe changes.
 
+**At the lift** a bin pushed straight goes on at once; one that stands beside it, or with its handle to the lorry, is swung round first (`swung`, one to two seconds). The lift is worked by holding the key: too fast over the edge and some of it lands on the street. With the stick of a phone or a controller nobody runs with a bin in hand; Shift still does, at one's own risk.
+
 **The pay** is by the weight on the bridge: `pay.base` and `pay.ton`, up to a third less for lateness, a euro for each bin put back, a little for each trouble solved, and what was found. A round is some €35 to €95 for 15 to 25 minutes, under `waste` in `earn-rules.js`. Two on a crew get seven tenths each. The round is gone before anybody is paid, so a repeated message pays nothing.
 
 **The odd finds** (a locked briefcase, too heavy a bag, a book of names) have no story yet. What the player did with each, `jata`, `press` or `boss`, is kept for good in `waste_finds`; `wasteKeeper.finds(uid)` reads it. That is the seed of part 3.

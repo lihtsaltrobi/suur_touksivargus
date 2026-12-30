@@ -56,7 +56,7 @@ export const craftOf=type=>typeof type==='string'&&Object.hasOwn(layouts,type)&&
 export const mostSeats=6
 // Nobody boards a vehicle that moves faster than a walk, in metres per second.
 export const walkPace=2.5
-const reach=type=>layouts[type].back<2?2.55:Math.max(3,layouts[type].back+.2)
+const reach=type=>type==='BinLorry'?6.4:layouts[type].back<2?2.55:Math.max(3,layouts[type].back+.2)
 
 // The broadcast seat field is {with: driver id, at: seat number from 1, key: the driver's ride key}.
 // Anything else, including a missing field from an older client, means on foot. The key (B1604,

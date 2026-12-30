@@ -12,7 +12,7 @@ import {surfaceAt,paving} from './surface.js'
 import {lay} from './hand-place-rules.js'
 import {headingOf} from './facing.js'
 import {toWorld} from './props-rules.js'
-import {G,w,p,net,outside,down,onSetup,onFrame,onPrompt,onKey,ask,seldom,floor,ui,playerOf} from './game.js'
+import {G,w,p,net,outside,down,onSetup,onFrame,onPrompt,onKey,ask,pad,seldom,floor,ui,playerOf} from './game.js'
 import * as B from './waste-bin-rules.js'
 import * as L from './waste-lorry-rules.js'
 import * as R from './waste-rules.js'
@@ -61,7 +61,7 @@ const stuck=b=>{const y=floor(b.x,b.z,p.y);return G.walls.some(q=>q.h>y+.3&&!(q.
 function grab(i){
   const r=mine(),b=r&&row(r.v.bins[i]);if(!b||own.held||!send({grab:i}))return
   own.held={i,b:B.take(b),kg:b.kg,at:performance.now(),q:{}};own.px=p.x;own.pz=p.z;sound.thud(.5)
-  teach('grab',b.kg>58?'Raske kast · kõnni rahulikult, pööra laialt':'Kõnni ees, kast tuleb järele · tagasi pöörates lükkad')
+  teach('grab',b.kg>58?'Raske kast · kõnni rahulikult, pööra laialt':'Kõnni ees, kast tuleb järele')
 }
 export function letGo(fell=false){
   const h=own.held;if(!h)return
@@ -72,8 +72,10 @@ export function letGo(fell=false){
 const dockable=()=>{const r=mine(),h=own.held,v=r&&lorryOf(r.v.ride);if(!h||!v||Math.abs(v.speed)>L.still||r.v.lift&&!r.v.lift.fell)return null;const q=L.lined(v,h.b);return q.far<L.dock.near?{...q,v,empty:!!r.v.bins[h.i][8]}:null}
 function dock(){
   const h=own.held,b=h.b;own.held=null;send({dock:{x:b.x,z:b.z,a:b.a}});const r=mine().v.bins[h.i];r[0]='lift';r.wait=performance.now();sound.clang(6)
-  own.lift={i:h.i,s:L.fresh(),kg:h.kg,on:false,armed:false,at:performance.now()};teach('lift','Hoia E all, kuni kast on üleval · enne serva lase korraks lahti')
+  own.lift={i:h.i,s:L.fresh(),kg:h.kg,on:false,armed:false,at:performance.now()};teach('lift','Hoia nuppu all · enne serva lase korraks lahti')
 }
+// A thumb goes to the rim of the stick by itself, and a run with a bin is a bin on its side: before the walk (movement.js, 220).
+onFrame(219.64,()=>{if(!own.held)return seldom;if(pad.on)pad.sprint=false})
 onFrame(229.6,()=>{
   const h=own.held;if(!h)return seldom
   G.pace=(G.pace??1)*B.pace(h.kg,h.ground)
@@ -97,8 +99,9 @@ onFrame(343.6,dt=>{
     }
     const over=step(h.q,h.b,{x:p.x,z:p.z,head:h.head??p.a,moving:m>dt*.25},dt,h.kg,h.ground)
     if(stuck(h.b)&&!stuck(was)){
-      const roll=h.b.roll,rv=h.b.rv;Object.assign(h.b,was,{roll,rv,v:0})
-      const d=Math.hypot(p.x-was.x,p.z-was.z),fit=B.LONG+B.ARM;if(Math.abs(d-fit)>.2){p.x=own.px;p.z=own.pz}
+      // Something is in its way: it goes along that, or stays and only turns. One goes no further from it than the arm, but always back.
+      const z=h.b.z;Object.assign(h.b,{z:was.z});if(stuck(h.b)){h.b.x=was.x;h.b.z=z;if(stuck(h.b)){h.b.z=was.z;h.b.v=0}}
+      const fit=B.LONG+B.ARM,off=Math.abs(Math.hypot(p.x-h.b.x,p.z-h.b.z)-fit);if(off>.2&&off>Math.abs(Math.hypot(own.px-was.x,own.pz-was.z)-fit)){p.x=own.px;p.z=own.pz}
     }
     own.px=p.x;own.pz=p.z;rolls(h.q,h.b,h.kg,!!now[9],dt)
     if(over)letGo(true)
