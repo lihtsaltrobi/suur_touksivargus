@@ -15,9 +15,9 @@ function stage({slow=false,log=[]}={}){
     group(l,e){const k=JSON.stringify([l.label,e.map(q=>q.resource)]);let g=groups.get(k);if(!g)groups.set(k,g={id:++ids});return g},
     target:r=>({colour:['view'],resolve:[],depth:'deep',formats:{colour:['rgba16float'],depth:'depth24plus'},samples:4,width:4,height:4})}
   const tint={value:1},programs=new Map(),asks={n:0}
-  const programOf=(m,o,s,p)=>{asks.n++;const key=m.type+p.kind;let q=programs.get(key);if(!q)programs.set(key,q={key,vertex:'v',fragment:'f',attributes:[{name:'position',each:false,parts:[{format:'float32x3',location:0,offset:0}]}],commons:[{name:'tint',wrapper:tint,type:'float',at:0}],textures:[],own:{size:20,fields:[{name:'model',at:0,type:'mat4',of:'object',read:o=>o.matrixWorld}]},bones:0});return q}
+  const programOf=(m,o,s,p)=>{asks.n++;const key=m.type+p.kind;let q=programs.get(key);if(!q)programs.set(key,q={key,vertex:'v',fragment:'f',attributes:[{name:'position',each:false,parts:[{format:'float32x3',location:0,offset:0}]}],commons:[{name:'tint',wrapper:tint,type:'float',at:0}],textures:[],own:{size:28,fields:[]},bones:0});return q}
   const canvas={width:4,height:4},later=[]
-  const r=makeRenderer({canvas,context:null,device,store,programOf,later:f=>later.push(f),patience,say:{error:e=>log.push(['error',e])}})
+  const r=makeRenderer({canvas,context:null,device,store,text:{programOf,enter(){},write(d){const n=d[0]!==tint.value;d[0]=tint.value;return n?[0,1]:null}},later:f=>later.push(f),patience,say:{error:e=>log.push(['error',e])}})
   return {r,patience,log,waits,later,tint,asks,done(){later.splice(0).forEach(f=>f())}}
 }
 const box=(z,m=new T.MeshBasicMaterial())=>{const o=new T.Mesh(new T.BoxGeometry(),m);o.position.z=z;return o}

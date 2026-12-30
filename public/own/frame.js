@@ -5,15 +5,14 @@
 // All passes of one picture go into one list of commands, sent when the page's work for the picture is done (flush). What changes between two of them (the camera, the
 // patches' shared values) gets a new place in the ring for each pass, so none of them reads another's.
 import * as T from '../vendor/three.core.min.js'
-import {squares} from '../webgpu-points.js'
-import {fit,refit} from '../vertex-fit.js'
+import {CAMERA,HEAD,ROOM,fillCamera,fillHead,fillOwn,refit,sourceOf,squares} from './text.js'
 import {layoutOf,indexFormat} from './store-rules.js'
-import {castSide,farFirst,fixedOf,lay,lightsOf,partOf,solidFirst,stateKey} from './rules.js'
+import {castSide,farFirst,fixedOf,lightsOf,partOf,solidFirst,stateKey} from './rules.js'
 
-const COMMON=512*4,EYE=64 // numbers in the common block and in the camera's
+const COMMON=4*ROOM,EYE=CAMERA.size // numbers in the common block and in the camera's
 const PLAIN=T.Object3D.prototype.onBeforeRender,AFTER=T.Object3D.prototype.onAfterRender
 
-export function makeRenderer({canvas,context,device,store,programOf,format='bgra8unorm',later=f=>queueMicrotask(f),say=console,counts={count:0,waiting:0},noted=()=>{},patience={on:false}}){
+export function makeRenderer({canvas,context,device,store,text,format='bgra8unorm',later=f=>queueMicrotask(f),say=console,counts={count:0,waiting:0},noted=()=>{},patience={on:false}}){
   const info={frame:0,calls:0,autoReset:true,programs:[],memory:store.info,render:{frame:0,calls:0,frameCalls:0,drawCalls:0,triangles:0,points:0,lines:0},
     update(object,count,instances=1){
       const r=info.render;r.drawCalls++;r.calls++
@@ -54,8 +53,8 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
       for(const t of list){
         const depth=t.kind==='depth'||t.kind==='depth-ms'
         if(!VIEWS[t.kind])throw new Error('own renderer: no kind of texture '+t.kind)
-        entries.push({binding:t.binding,visibility:3,texture:{sampleType:depth?'depth':t.sampler==='near'||!t.sampler?'unfilterable-float':'float',viewDimension:VIEWS[t.kind],multisampled:t.kind==='depth-ms'}})
-        if(t.sampler)entries.push({binding:t.binding+1,visibility:3,sampler:{type:t.sampler==='compare'?'comparison':t.sampler==='near'||depth?'non-filtering':'filtering'}})
+        entries.push({binding:t.binding,visibility:3,texture:{sampleType:depth?'depth':t.sampler?'float':'unfilterable-float',viewDimension:VIEWS[t.kind],multisampled:t.kind==='depth-ms'}})
+        if(t.sampler)entries.push({binding:t.binding+1,visibility:3,sampler:{type:t.sampler==='compare'?'comparison':'filtering'}})
       }
       groups.set(key,g=device.createBindGroupLayout({label:'textures '+key,entries}))
     }
@@ -70,13 +69,11 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
       layout:device.createPipelineLayout({bindGroupLayouts:[passLayout,textures,drawLayout,...(program.bones?[boneLayout]:[])]}),
       vertex:device.createShaderModule({label:'v '+program.key.slice(0,60),code:program.vertex}),fragment:program.fragment?device.createShaderModule({label:'f '+program.key.slice(0,60),code:program.fragment}):null,pipelines:new Map()}
     info.programs.push(program)
-    for(const c of program.commons)commonsKnown.set(c.at,c)
     return d
   }
-  const attributeOf=(a,object,geometry)=>a.name==='instanceMatrix'?object.instanceMatrix:a.name==='instanceColor'?object.instanceColor:geometry.attributes[a.name]
   function corners(program,object,geometry){
     return program.attributes.map(a=>{
-      const q=attributeOf(a,object,geometry);if(!q)throw new Error('no attribute '+a.name)
+      const q=sourceOf(a.name,object,geometry);if(!q)throw new Error('no attribute '+a.name)
       return {stepMode:a.each?'instance':'vertex',arrayStride:layoutOf(q).stride,attributes:a.parts.map(p=>({format:p.format,offset:p.offset,shaderLocation:p.location}))}
     })
   }
@@ -101,25 +98,15 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
   }
 
   // ---- the shared values ----
-  const commonsKnown=new Map() // by their place
-  const common=new Float32Array(COMMON),before=new Float32Array(COMMON);let commonAt=null,commonOf=-1,flushes=0
+  // The block all programs read (own/places.js): laid anew only when a number of it has changed since the pass before.
+  const common=new Float32Array(COMMON);let commonAt=null,commonOf=-1,flushes=0
   function commonBlock(){
-    common.set(before)
-    for(const c of commonsKnown.values())lay(common,c.at,c.type,c.wrapper.value)
-    let same=commonOf===flushes&&commonAt!==null
-    for(let i=0;same&&i<COMMON;i++)if(common[i]!==before[i])same=false
-    if(same)return commonAt
-    before.set(common);const b=store.ring(COMMON);b.view.set(common);commonOf=flushes
-    return commonAt=b
+    if(!text.write(common)&&commonAt&&commonOf===flushes)return commonAt
+    commonAt=store.ring(COMMON);commonAt.view.set(common);commonOf=flushes
+    return commonAt
   }
   const seen=new T.Matrix4()
-  // view, projection, both, the camera's place in the world, the picture's size, near and far (own/text.js reads them so).
-  function eyeBlock(camera,w,h){
-    const b=store.ring(EYE),{view}=b
-    view.set(camera.matrixWorldInverse.elements,0);view.set(camera.projectionMatrix.elements,16);view.set(seen.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements,32)
-    const e=camera.matrixWorld.elements;view[48]=e[12];view[49]=e[13];view[50]=e[14];view[51]=info.frame;view[52]=w;view[53]=h;view[54]=camera.near;view[55]=camera.far
-    return b
-  }
+  function eyeBlock(camera,w,h){const b=store.ring(EYE);fillCamera(b.view,camera,w,h);return b}
 
   // ---- the walk ----
   const spare=[];let used=0
@@ -173,15 +160,12 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
     if(!material.hasEventListener?.('dispose',leaves))material.addEventListener?.('dispose',leaves)
     all.push(s);return s
   }
-  const most=device.limits?.maxVertexBuffers??8
-  const room=o=>o.isInstancedMesh?most-(o.instanceColor?1:0)-1:most,count=g=>{let n=0;for(const _ in g.attributes)n++;return n}
+  const count=g=>{let n=0;for(const _ in g.attributes)n++;return n}
   const fresh=(s,object,geometry,material,pass)=>!!s.program&&s.version===material.version&&s.geometry===geometry&&s.attributes===count(geometry)&&s.tint===(object.instanceColor??null)&&s.takes===object.receiveShadow&&s.passKey===pass.key
   // Its program, asked for again only when something it is made of has changed.
   function programFor(s,object,geometry,material,scene,pass){
     if(fresh(s,object,geometry,material,pass))return s.program
-    const free=room(object)
-    if(geometry.packed===undefined||geometry.packedAt!==count(geometry)||free<geometry.packedFor)fit(geometry,free)
-    s.program=programOf(material,object,scene,pass)
+    s.program=text.programOf(material,object,scene,pass);text.remember?.()
     s.version=material.version;s.geometry=geometry;s.attributes=count(geometry);s.tint=object.instanceColor??null;s.takes=object.receiveShadow;s.passKey=pass.key;s.pipes[0]=s.pipes[1]=null
     return s.program
   }
@@ -192,7 +176,7 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
     skeleton.update();b=store.ring(room*16);const from=skeleton.boneMatrices;b.view.set(from.length>room*16?from.subarray(0,room*16):from)
     b.of=flushes;b.frame=info.frame;b.room=room;bones.set(skeleton,b);return b
   }
-  const eye={camera:null,scene:null,renderer:null},drawn={count:0,first:0,instances:1},offsets=[0]
+  const eye={camera:null,scene:null,pass:null,renderer:null},drawn={count:0,first:0,instances:1},offsets=[0]
   const square=squares(()=>target?.height??height,()=>ratio)
   function draw(at,item,scene,camera,pass){
     let {object,geometry,material}=item
@@ -200,7 +184,6 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
     if(object.onBeforeRender!==PLAIN)object.onBeforeRender(api,scene,camera,geometry,material,item.group)
     object.modelViewMatrix.multiplyMatrices(camera.matrixWorldInverse,object.matrixWorld);object.normalMatrix.getNormalMatrix(object.modelViewMatrix)
     const over=scene.overrideMaterial;if(over)material=over
-    if(pass.kind==='shadow')material=object.customDepthMaterial??material
     try{
       if(material.transparent===true&&material.side===T.DoubleSide&&material.forceSinglePass===false&&pass.kind!=='shadow'){one(at,item,object,geometry,material,scene,camera,pass,T.BackSide,0);one(at,item,object,geometry,material,scene,camera,pass,T.FrontSide,1)}
       else one(at,item,object,geometry,material,scene,camera,pass,pass.kind==='shadow'?castSide(object.material.isMaterial?object.material:material):material.side,0)
@@ -244,12 +227,12 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
     if(!at.head){gpu.setBindGroup(0,store.group(passLayout,[whole(0,at.eye,EYE),whole(1,at.common,COMMON)]),[at.eye.at,at.common.at]);at.head=true}
     const things=store.group(program.dress.textures,entriesOf(program,material,object))
     if(at.things!==things)gpu.setBindGroup(1,at.things=things)
-    const own=store.ring(Math.max(program.own.size,4));eye.camera=camera;eye.scene=scene
-    for(const f of program.own.fields)lay(own.view,f.at,f.type,f.read(object,material,eye))
-    offsets[0]=own.at;gpu.setBindGroup(2,store.group(drawLayout,[whole(0,own,Math.max(program.own.size,4))]),offsets)
+    const own=store.ring(program.own.size)
+    fillHead(own.view,0,object.matrixWorld);if(program.own.fields.length>HEADS)fillOwn(program,own.view,0,object,material,eye)
+    offsets[0]=own.at;gpu.setBindGroup(2,store.group(drawLayout,[whole(0,own,program.own.size)]),offsets)
     if(program.bones){const b=bonesOf(object.skeleton,program.bones);offsets[0]=b.at;gpu.setBindGroup(3,store.group(boneLayout,[whole(0,b,program.bones*16)]),offsets)}
     program.attributes.forEach((a,i)=>{
-      const q=attributeOf(a,object,geometry);if(!q)throw new Error('no attribute '+a.name)
+      const q=sourceOf(a.name,object,geometry);if(!q)throw new Error('no attribute '+a.name)
       const b=store.buffer(q,q===object.instanceMatrix||q===object.instanceColor?object:geometry,false),from=q.data?q.offset*q.data.array.BYTES_PER_ELEMENT:0
       if(at.corners[i]!==b||at.froms[i]!==from){gpu.setVertexBuffer(i,b,from);at.corners[i]=b;at.froms[i]=from}
     })
@@ -260,6 +243,7 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
   }
   // What of a material may change without a new version and still needs another pipeline.
   const looksOf=m=>(m.blending<<8)+(+m.transparent<<7)+(+m.depthWrite<<6)+(+m.depthTest<<5)+(+m.colorWrite<<4)+m.depthFunc
+  const HEADS=2 // the fields that fillHead() writes
   // A block of the ring as a group takes it: the buffer from its start, as long as the block is; where it lies is told with the draw.
   const whole=(binding,b,n)=>({binding,resource:{buffer:b.buffer,offset:0,size:Math.ceil(n/4)*16}})
   const entries=[]
@@ -299,8 +283,8 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
   }
   function passOf(scene,list,to,into){
     const shadow=scene.isShadowStage===true,lights=shadow?NOLIGHTS:lightsOf(list.lights),screen=!into
-    const p={kind:shadow?'shadow':'colour',target:into,screen,samples:to.samples,tone:screen?api.toneMapping:0,srgb:screen&&api.outputColorSpace===T.SRGBColorSpace,fog:shadow?null:scene.fog,lights,to:shadow?{...to,shadow:true}:to,key:''}
-    p.key=[p.kind,+screen,p.tone,+p.srgb,p.fog?p.fog.isFogExp2?2:1:0,lights.key,to.key].join('|');return p
+    const p={kind:shadow?'shadow':'colour',target:into,screen,samples:to.samples,tone:screen?api.toneMapping:0,srgb:screen&&api.outputColorSpace===T.SRGBColorSpace,fog:shadow?null:scene.fog,lights,to:shadow?{...to,shadow:true}:to,shade:api.shade,shadows:api.shadowMap.enabled,smoothFloats:!!device.features?.has?.('float32-filterable'),key:''}
+    p.key=[p.kind,+screen,p.tone,+p.srgb,p.fog?p.fog.isFogExp2?2:1:0,lights.key,to.key,+p.shadows,scene.userData?.skylight?1:0].join('|');return p
   }
   const NOLIGHTS=lightsOf([])
   function paint(scene,camera,list,to,pass,into){
@@ -318,10 +302,9 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
     const v=into?into.viewport:viewport
     if(v&&(v.x||v.y||v.z!==w||v.w!==h))gpu.setViewport(v.x,v.y,v.z,v.w,0,1)
     const at={pass:true,gpu,pipeline:null,things:null,head:false,index:null,corners:[],froms:[],eye:null,common:null}
-    // (Each shared value is read here, after the scene's own hooks have set it and before anything is drawn.)
-    tellScene(scene,camera,pass);at.eye=eyeBlock(camera,w,h)
+    at.eye=eyeBlock(camera,w,h)
     // A program that is met for the first time may bring new shared values: they are laid before the block goes out.
-    makeReady(list,scene,camera,pass);at.common=commonBlock()
+    makeReady(list,scene,camera,pass);eye.camera=camera;eye.scene=scene;eye.pass=pass;text.enter(pass,eye);at.common=commonBlock()
     try{
       for(const i of list.opaque)draw(at,i,scene,camera,pass)
       for(const i of list.transparent)draw(at,i,scene,camera,pass)
@@ -329,17 +312,13 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
   }
   function makeReady(list,scene,camera,pass){
     for(const l of [list.opaque,list.transparent])for(const item of l){
-      const {object}=item,own=pass.kind==='shadow'?object.customDepthMaterial??scene.overrideMaterial??item.material:scene.overrideMaterial??item.material
+      const {object}=item,own=scene.overrideMaterial??item.material
       if(object.isPoints&&own.isPointsMaterial)continue
       const s=stateOf(object,own,pass.kind,item.group?item.group.start:-1)
       if(fresh(s,object,item.geometry,own,pass)||waits(scene)&&full())continue
       const t=performance.now();try{dressed(programFor(s,object,item.geometry,own,scene,pass))}catch(e){wrong(own,e)}finally{full();spent+=performance.now()-t}
     }
   }
-  // What own/text.js's shared values read of the scene that is drawn now.
-  const now={scene:null,camera:null,pass:null,exposure:1}
-  function tellScene(scene,camera,pass){now.scene=scene;now.camera=camera;now.pass=pass;now.exposure=api.toneMappingExposure}
-
   // The programs and pipelines of what is in `part`, for the scene it will be drawn in; the promise answers when all are there.
   function compileAsync(part,camera,scene=part){
     const into=target,to=toOf(into),lights=listOf(),made=[]
@@ -365,7 +344,7 @@ export function makeRenderer({canvas,context,device,store,programOf,format='bgra
     autoClear:true,autoClearColor:true,autoClearDepth:true,autoClearStencil:true,
     toneMapping:T.NoToneMapping,toneMappingExposure:1,outputColorSpace:T.SRGBColorSpace,coordinateSystem:T.WebGPUCoordinateSystem,reversedDepthBuffer:false,
     localClippingEnabled:false,clippingPlanes:[],sortObjects:true,shadowMap:{enabled:false,type:T.PCFShadowMap,autoUpdate:true,needsUpdate:false},debug:{checkShaderErrors:false},
-    backend:{device,isWebGPUBackend:true},store,now,flush,commands,
+    backend:{device,isWebGPUBackend:true},store,shade:null,flush,commands,
     capabilities:{getMaxAnisotropy:()=>16,maxTextureSize:device.limits?.maxTextureDimension2D??8192,isWebGL2:false},
     // GLSL's depth for the passes that go from the picture back into the world (taa.js, speed-blur.js).
     glDepth:new T.Matrix4().set(1,0,0,0,0,1,0,0,0,0,2,-1,0,0,0,1),

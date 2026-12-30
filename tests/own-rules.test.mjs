@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.core.min.js'
-import {blendOf,castSide,cullOf,depthOf,farFirst,fixedOf,lay,lightsOf,partOf,solidFirst,stateKey,topologyOf} from '../public/own/rules.js'
+import {blendOf,castSide,cullOf,depthOf,farFirst,fixedOf,lightsOf,partOf,solidFirst,stateKey,topologyOf} from '../public/own/rules.js'
 
 test('a solid material takes the place of what is there; a see-through one goes over it',()=>{
   assert.equal(blendOf(new T.MeshBasicMaterial()),null)
@@ -50,13 +50,4 @@ test('lights by kind; an unknown one is named',()=>{
   const l=lightsOf([new T.HemisphereLight(),sun,new T.DirectionalLight(),new T.PointLight()]);assert.equal(l.key,'1,2,1,1,0,0,0')
   assert.throws(()=>lightsOf([new T.RectAreaLight()]),/RectAreaLight/)
 })
-test('values go into a block as WGSL reads them',()=>{
-  const v=new Float32Array(48).fill(9)
-  lay(v,0,'vec3',new T.Vector3(1,2,3));assert.deepEqual([...v.slice(0,4)],[1,2,3,9])
-  lay(v,4,'color',new T.Color(1,0,0));assert.deepEqual([...v.slice(4,8)],[1,0,0,9])
-  lay(v,8,'mat3',new T.Matrix3());assert.deepEqual([...v.slice(8,20)],[1,0,0,0,0,1,0,0,0,0,1,0])
-  lay(v,20,'vec2[2]',[new T.Vector2(1,2),new T.Vector2(3,4)]);assert.deepEqual([...v.slice(20,26)],[1,2,9,9,3,4])
-  lay(v,28,'vec3[2]',new Float32Array([1,2,3,4,5,6]));assert.deepEqual([...v.slice(28,35)],[1,2,3,9,4,5,6])
-  lay(v,0,'vec3',null);assert.deepEqual([...v.slice(0,3)],[0,0,0])
-  assert.equal(topologyOf(new T.Line()),'line-strip')
-})
+test('lines',()=>assert.equal(topologyOf(new T.Line()),'line-strip'))

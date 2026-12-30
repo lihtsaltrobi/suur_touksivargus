@@ -80,23 +80,3 @@ export function lightsOf(list){
   out.key=[out.hemi.length,out.sun.length,out.sun.filter(l=>l.castShadow).length,out.point.length,out.spot.length,out.probe.length,out.ambient.length].join()
   return out
 }
-// One value into a block of numbers, as WGSL lays it out.
-export function lay(view,at,type,v){
-  if(v===null||v===undefined){const n=sizes[type]??0;for(let i=0;i<n;i++)view[at+i]=0;return}
-  if(typeof v==='number'){view[at]=v;return}
-  if(typeof v==='boolean'){view[at]=+v;return}
-  if(v.isMatrix3){const e=v.elements;for(let c=0;c<3;c++){view[at+c*4]=e[c*3];view[at+c*4+1]=e[c*3+1];view[at+c*4+2]=e[c*3+2];view[at+c*4+3]=0}return}
-  const e=v.isMatrix4?v.elements:typeof v.length==='number'?v:null // (a vector's length is a function)
-  if(e){
-    if(typeof e[0]==='object'){const step=stepOf(type);for(let i=0;i<e.length;i++)lay(view,at+i*step,innerOf(type),e[i]);return}
-    const inner=innerOf(type),wide=type.includes('[')&&inner!=='mat4'&&inner!=='mat3'?sizes[inner]??1:0
-    if(wide&&wide<4){for(let i=0,k=0;k<e.length;i++,k+=wide)for(let j=0;j<wide;j++)view[at+i*4+j]=e[k+j];return}
-    view.set(e,at);return
-  }
-  if(v.isColor){view[at]=v.r;view[at+1]=v.g;view[at+2]=v.b;return}
-  view[at]=v.x;view[at+1]=v.y
-  if(v.z!==undefined)view[at+2]=v.z
-  if(v.w!==undefined)view[at+3]=v.w
-}
-const sizes={float:1,int:1,uint:1,bool:1,vec2:2,vec3:3,color:3,vec4:4,mat3:12,mat4:16}
-const innerOf=t=>{const k=t.indexOf('[');return k<0?t:t.slice(0,k)},stepOf=t=>Math.ceil((sizes[innerOf(t)]??4)/4)*4

@@ -3,7 +3,7 @@
 import {makeStore} from './store.js'
 import {makeRenderer} from './frame.js'
 import {sunShadows} from './shadows.js'
-import {programOf} from './text.js'
+import {text,remember} from './text.js'
 import {made,noted} from '../gpu-patient.js'
 import {patience} from '../patient-rules.js'
 
@@ -14,8 +14,8 @@ export async function start(canvas,adapter){
   const format=navigator.gpu.getPreferredCanvasFormat(),context=canvas.getContext('webgpu')
   // 1: copied from too (readback.js, snaps.js); opaque: the page never shines through.
   context.configure({device,format,alphaMode:'opaque',usage:16|1})
-  const store=makeStore(device,{context}),renderer=makeRenderer({canvas,context,device,store,programOf,counts:made,noted,patience})
-  renderer.sunShadows=parts=>sunShadows(renderer,parts)
+  const store=makeStore(device,{context}),renderer=makeRenderer({canvas,context,device,store,text:{...text(),remember},counts:made,noted,patience})
+  renderer.sunShadows=parts=>renderer.shade=sunShadows(renderer,parts)
   renderer.oneSubmit={send:renderer.flush}
   // A picture of the page begins: before the game's own loop, which asks for its turn later.
   const tick=()=>{requestAnimationFrame(tick);renderer.next()};requestAnimationFrame(tick)
