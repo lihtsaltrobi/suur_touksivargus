@@ -1,6 +1,6 @@
 // Skis and a snowboard on the real Estonian ski slopes (B845). Pure rules, shared with the relay and tests.
-// public/slopes.json comes from tools/fetch-slopes.mjs: OSM piste:type=downhill ways and lifts, lon/lat.
-import data from './slopes.json' with {type:'json'}
+// public/slopes-data.js comes from tools/fetch-slopes.mjs: OSM piste:type=downhill ways and lifts, lon/lat.
+import data from './slopes-data.js' // (not .json: Firefox imports that in no worker, and the tiles were built on the page)
 import {project} from './projection.js'
 import {feelOf,loaded,lift,launch,pop,rotate,judge,after,near,wrap,ease} from './ski-tricks-rules.js'
 import {stops} from './ski-access.js'

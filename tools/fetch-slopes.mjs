@@ -1,6 +1,6 @@
 // Estonian downhill ski slopes and their lifts from OpenStreetMap, plus the Maa- ja Ruumiamet
 // elevation grids of the tiles around them, fetched once at build time.
-// node tools/fetch-slopes.mjs [overpass.json] writes public/slopes.json and server/slopes.json.gz.
+// node tools/fetch-slopes.mjs [overpass.json] writes public/slopes-data.js and server/slopes.json.gz.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
 import {project,E,N} from '../public/projection.js'
@@ -28,7 +28,7 @@ for(const [name,b] of areas){
     pistes:ways.filter(e=>e.tags['piste:type']==='downhill').map(e=>({id:e.id,name:e.tags.name||'',level:e.tags['piste:difficulty']||'',line:coords(e.geometry)})),
     lifts:ways.filter(e=>e.tags.aerialway).map(e=>({id:e.id,kind:e.tags.aerialway,line:coords(e.geometry)}))})
 }
-writeFileSync(new URL('../public/slopes.json',import.meta.url),JSON.stringify(out))
+writeFileSync(new URL('../public/slopes-data.js',import.meta.url),'export default '+JSON.stringify(out)+'\n')
 // Every tile a piste or lift touches and the ring around it, so the hill stands offline too.
 const keys=new Set()
 for(const a of out.areas)for(const {line} of [...a.pistes,...a.lifts])for(const p of line){

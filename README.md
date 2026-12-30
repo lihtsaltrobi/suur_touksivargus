@@ -575,7 +575,7 @@ Edge poles and signs have the colour of the piste's difficulty. Moguls, rollers 
 
 **Slaalom**: the clock starts at the START gate and stops at FINIŠ. Each missed gate adds 2 s. Your best time on each course is kept in your browser.
 
-`public/ski-hills.js` builds what stands still with the city tiles, `public/ski-crowd.js` moves chairs, bars, skiers and snow guns by the shared clock, only within a kilometre of a slope. `public/ski-lift-rules.js` holds the lifts' numbers and `public/ski-lift-pose.js` the figure on a lift; the pylons in `public/ski-lifts.json` come from `node tools/ski-lifts.mjs`. The models are one Blender file, `public/models/ski.glb` ([docs/blender-models.md](docs/blender-models.md)); without it the plain lifts are drawn. `server/ski-stations.mjs` leaves out the map's houses that stand under a cable. `node dev/lift-check.mjs http://127.0.0.1:8252` rides one lift of each kind and skis six runs with real keys in about five minutes.
+`public/ski-hills.js` builds what stands still with the city tiles, `public/ski-crowd.js` moves chairs, bars, skiers and snow guns by the shared clock, only within a kilometre of a slope. `public/ski-lift-rules.js` holds the lifts' numbers and `public/ski-lift-pose.js` the figure on a lift; the pylons in `public/ski-lifts-data.js` come from `node tools/ski-lifts.mjs`. The models are one Blender file, `public/models/ski.glb` ([docs/blender-models.md](docs/blender-models.md)); without it the plain lifts are drawn. `server/ski-stations.mjs` leaves out the map's houses that stand under a cable. `node dev/lift-check.mjs http://127.0.0.1:8252` rides one lift of each kind and skis six runs with real keys in about five minutes.
 
 ## Minigames and rooms
 

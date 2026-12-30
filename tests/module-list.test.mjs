@@ -24,3 +24,9 @@ test('B1982: only an Xbox and the Xbox app get it',()=>{
   const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8')
   assert.match(html,/<script type="module" src="\/updates\.js"><\/script>/);assert.match(html,/<script type="module" src="\/main\.js"><\/script>/)
 })
+// Firefox imports JSON in no worker: the tile workers failed there over slopes.json and every tile was built on the page.
+test('B2299: no file of the page imports JSON',async()=>{
+  const {readdirSync,readFileSync}=await import('node:fs'),root=new URL('../public/',import.meta.url)
+  const bad=readdirSync(root,{recursive:true}).filter(f=>/\.m?js$/.test(f)&&!/vendor/.test(f)&&/\bfrom ?['"][^'"]+\.json['"]/.test(readFileSync(new URL(f.replaceAll('\\','/'),root),'utf8')))
+  assert.deepEqual(bad,[])
+})

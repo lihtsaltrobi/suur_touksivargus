@@ -1,5 +1,5 @@
 // B1887: snow kickers on the pistes, as data. Pure: the height the skier rides (city.js height) and the drawn snow
-// (slopes.js) both come from rise(). To add one: a line [piste number in slopes.json, metres down the piste, size,
+// (slopes.js) both come from rise(). To add one: a line [piste number in slopes-data.js, metres down the piste, size,
 // metres aside (right going down is positive)]. tests/ski-tricks.test.mjs checks they lie on the piste, clear of lifts.
 import {areas,liftAt} from './ski.js'
 import {bumps} from './ski-park.js'

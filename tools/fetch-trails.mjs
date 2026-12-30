@@ -2,7 +2,7 @@
 // piste:type=nordic, route=piste/fitness_trail relations and ways named "…terviserada". Each trail keeps its name (its
 // own or its route's), whether it is lit and its line, simplified to about a metre. Trailheads: one per route (or
 // named trail) at the start of its longest piece.
-// node tools/fetch-trails.mjs [overpass.json] writes public/trails.json.
+// node tools/fetch-trails.mjs [overpass.json] writes public/trails-data.js.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
 import {project} from '../public/projection.js'
@@ -78,6 +78,6 @@ if(import.meta.url===pathToFileURL(process.argv[1]).href){
   const json=process.argv[2]?JSON.parse(readFileSync(process.argv[2],'utf8')):
     await (await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:new URLSearchParams({data:query}),headers:{'User-Agent':'SuurTouksivargus/1.0 map game build'}})).json()
   const {trails,heads}=pack(json),date=new Date().toISOString().slice(0,10)
-  writeFileSync(new URL('../public/trails.json',import.meta.url),JSON.stringify({source:'© OpenStreetMap contributors, ODbL 1.0, via the Overpass API',date,trails,heads}))
+  writeFileSync(new URL('../public/trails-data.js',import.meta.url),'export default '+JSON.stringify({source:'© OpenStreetMap contributors, ODbL 1.0, via the Overpass API',date,trails,heads}))
   console.log(trails.length,'trails,',heads.length,'trailheads')
 }

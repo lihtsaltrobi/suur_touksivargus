@@ -2,7 +2,7 @@
 // on the pistes: one lift of each kind, the skier on the cable's own chair or bar all the way, off it at the top on the
 // snow, then runs down several slopes with nobody stuck, fallen through or left in the air. Some four minutes.
 //   node dev/lift-check.mjs http://127.0.0.1:8252 [folder for the pictures] [--lifts 0.0,1.0] [--runs 0.0,1.0] [--no-lifts] [--no-runs]
-// A lift or a run is area.number, as in public/slopes.json. A run: area.piste[.metres aside].
+// A lift or a run is area.number, as in public/slopes-data.js. A run: area.piste[.metres aside].
 import {mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {launch,open} from './shots.mjs'

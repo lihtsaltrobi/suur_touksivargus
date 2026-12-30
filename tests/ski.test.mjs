@@ -21,7 +21,7 @@ const run=(s,input,seconds,height,blocked,snowy)=>{
   return crash
 }
 
-test('the bundled slopes are the real ones, with pistes running down and lifts up the DTM',()=>{
+test('the bundled slopes are the real ones, with pistes running down and lifts up the DTM',async()=>{
   assert.deepEqual(areas.map(a=>a.name),['Nõmme','Viimsi','Väike Munamägi','Kuutsemägi','Kütioru'])
   for(const a of areas){
     assert.ok(a.pistes.length&&a.lifts.length,a.name)
@@ -36,7 +36,7 @@ test('the bundled slopes are the real ones, with pistes running down and lifts u
     assert.equal(nearestArea(a.stop.x,a.stop.z),a);assert.ok(Math.hypot(a.hut.x-a.stop.x,a.hut.z-a.stop.z)<65)
     for(const q of a.lifts)assert.equal(station(a,...q.line[0],1)?.id!=null,true)
   }
-  const json=JSON.parse(readFileSync(new URL('../public/slopes.json',import.meta.url)))
+  const {default:json}=await import('../public/slopes-data.js')
   assert.match(json.source,/OpenStreetMap/);assert.match(json.date,/^\d{4}-\d\d-\d\d$/)
 })
 

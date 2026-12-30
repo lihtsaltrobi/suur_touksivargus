@@ -1,9 +1,9 @@
 // B1888: how the ski lifts are strung and move. Pure, for slopes.js (the ride), ski-hills.js (what a tile draws),
 // ski-crowd.js (the chairs and bars that move) and the tests. The way up is the lift's line on the map, where the
 // riders are; the way down hangs two radii to its right, and the pylons stand between the two. The cable's height comes
-// from ski-lifts.json (tools/ski-lifts.mjs: [metres up the line, ground, cable] at the stations and the pylons), so it is
+// from ski-lifts-data.js (tools/ski-lifts.mjs: [metres up the line, ground, cable] at the stations and the pylons), so it is
 // the same for everyone and does not wait for the tiles.
-import data from './ski-lifts.json' with {type:'json'}
+import data from './ski-lifts-data.js'
 import {areas,liftAt,along,liftSpeed} from './ski.js'
 
 export const kindOf=q=>q.kind==='chair_lift'?'chair':q.kind==='magic_carpet'?'carpet':q.kind==='t-bar'?'tbar':'plate'

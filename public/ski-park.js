@@ -1,6 +1,6 @@
 // B1888: what makes each ski hill its own place, as data. Pure: ski-kickers.js puts the bumps into the height the skier
 // rides, ski-hills.js draws it all, ski-crowd.js sends skiers round it and times the slalom, tests/ski-hills.test.mjs
-// checks that everything lies on its piste and clear of the lifts. Lines are [piste number in slopes.json, metres down
+// checks that everything lies on its piste and clear of the lifts. Lines are [piste number in slopes-data.js, metres down
 // it, …, metres aside (right going down is positive)], as in ski-kickers.js.
 import {areas,liftAt} from './ski.js'
 

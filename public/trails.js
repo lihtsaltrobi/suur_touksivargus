@@ -1,8 +1,8 @@
 // B1812: Estonia's cross-country ski trails and fitness trails (terviserajad) from OpenStreetMap (tools/fetch-trails.mjs,
-// trails.json): a 2.4 m track through the woods, snow in winter and gravel otherwise, and a board at each network's
+// trails-data.js): a 2.4 m track through the woods, snow in winter and gravel otherwise, and a board at each network's
 // trailhead with its name and length (and a lamp sign where it is lit). In winter the trailhead lends skis (slopes.js),
 // and skis glide on the whole network; ski-music.js plays the ski song there as on the slopes.
-import data from './trails.json' with {type:'json'}
+import data from './trails-data.js'
 import {project} from './projection.js'
 import {now as calendar} from './season.js'
 import {along} from './ski.js'

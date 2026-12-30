@@ -1,11 +1,11 @@
 // B1888: where the pylons of the ski lifts stand and how high their cable hangs, from the bundled elevation grids of the
-// slopes: public/ski-lifts.json, {lift id: [[metres up the line, ground, cable], …]}, the two stations included. A carpet
+// slopes: public/ski-lifts-data.js, {lift id: [[metres up the line, ground, cable], …]}, the two stations included. A carpet
 // lift has none. Run again after tools/fetch-slopes.mjs or a change of `types` in public/ski-lift-rules.js.
 //   node tools/ski-lifts.mjs
 import {readFileSync,writeFileSync,existsSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-const file=new URL('../public/ski-lifts.json',import.meta.url)
-if(!existsSync(file))writeFileSync(file,'{}')
+const file=new URL('../public/ski-lifts-data.js',import.meta.url)
+if(!existsSync(file))writeFileSync(file,'export default {}\n')
 const {areas}=await import('../public/ski.js'),{typeOf,kindOf,beside,sag}=await import('../public/ski-lift-rules.js'),{terrain}=await import('../public/streets.js')
 const dem=JSON.parse(gunzipSync(readFileSync(new URL('../server/slopes.json.gz',import.meta.url)))).grids
 const ground=(x,z)=>{const i=Math.round(x/300),j=Math.round(z/300);return terrain({x:i*300,z:j*300,grid:dem[i+','+j]},x,z)}
@@ -32,4 +32,4 @@ for(const a of areas)for(const q of a.lifts){
   out[q.id]=nodes.map(p=>p.map(round))
   console.log(a.name,q.kind,Math.round(L)+' m',n+1,'pylons, highest',Math.max(...nodes.map(p=>p[2]-p[1])).toFixed(1)+' m')
 }
-writeFileSync(file,JSON.stringify(out)+'\n')
+writeFileSync(file,'export default '+JSON.stringify(out)+'\n')
