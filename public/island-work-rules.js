@@ -8,17 +8,17 @@ export const reason='island',rest=600,reach=2.6 // seconds until the same work i
 const torch=(u,v)=>inCastle(u,v)
 export const works=[
   {id:'linnus',island:'Saaremaa',who:'Linnusevaht Villu',title:'Linnuse tõrvikud',ask:'„Õhtul tuleb rahvas linnust vaatama. Süüta seitse tõrvikut ümber müüri, siis nad näevad, kuhu kukkuda."',
-    mode:'visit',verb:'Süüta tõrvik',thing:'tõrvik',icon:'🔥',at:torch(4.5,26.5),points:[torch(-26,25),torch(-26,0),torch(-27,-28),torch(0,-26),torch(29,-28),torch(27,0),torch(26,25)],pay:9,done:'„Nüüd on valge nagu päeval. Ainult päeval on odavam."'},
+    mode:'visit',verb:'Süüta tõrvik',thing:'tõrvik',icon:'!',at:torch(4.5,26.5),points:[torch(-26,25),torch(-26,0),torch(-27,-28),torch(0,-26),torch(29,-28),torch(27,0),torch(26,25)],pay:9,done:'„Nüüd on valge nagu päeval. Ainult päeval on odavam."'},
   {id:'angla',island:'Saaremaa',who:'Mölder Oskar',title:'Tuulikud tuulde',ask:'„Tuul pööras, veskid mitte. Võta igal veskil sabast kinni ja keera nina tuulde."',
-    mode:'visit',verb:'Keera tuulik tuulde',thing:'tuulik',icon:'🌬️',at:{x:-117379,z:101003},points:angla.map(tail),pay:9,done:'„Käivad! Jahu tuleb, leib tuleb, ainult müüja läks lõunale."'},
+    mode:'visit',verb:'Keera tuulik tuulde',thing:'tuulik',icon:'!',at:{x:-117379,z:101003},points:angla.map(tail),pay:9,done:'„Käivad! Jahu tuleb, leib tuleb, ainult müüja läks lõunale."'},
   {id:'koguva',island:'Muhu',who:'Perenaine Räästa Riina',title:'Kiviaia auk',ask:'„Lambad leidsid aiast augu. Too põllult viis kivi, enne kui naabri kapsad otsa saavad."',
-    mode:'carry',verb:'Võta kivi',put:'Lao kivi aeda',thing:'kivi',icon:'🪨',at:{x:-94822,z:93574},from:{x:-94790,z:93548},to:{x:-94826,z:93566},n:5,pay:9,done:'„Peab vett. Vett ei pidanud, aga lambaid peab."'},
+    mode:'carry',verb:'Võta kivi',put:'Lao kivi aeda',thing:'kivi',icon:'!',at:{x:-94822,z:93574},from:{x:-94790,z:93548},to:{x:-94826,z:93566},n:5,pay:9,done:'„Peab vett. Vett ei pidanud, aga lambaid peab."'},
   {id:'kopu',island:'Hiiumaa',who:'Tulevaht Ants',title:'Kõpu tuli',ask:'„Vanasti põles siin torni otsas päris lõke. Too neli sületäit puid riidast torni juurde, teeme täna vana moodi."',
-    mode:'carry',verb:'Võta sületäis puid',put:'Pane puud vinna',thing:'sületäis',icon:'🔥',at:{x:-145378,z:57063},from:{x:-145352,z:57082},to:{x:-145374,z:57057},n:4,pay:10,done:'„Põleb! Laevad näevad, naaber näeb ka. Naaber juba helistas."'},
+    mode:'carry',verb:'Võta sületäis puid',put:'Pane puud vinna',thing:'sületäis',icon:'!',at:{x:-145378,z:57063},from:{x:-145352,z:57082},to:{x:-145374,z:57057},n:4,pay:10,done:'„Põleb! Laevad näevad, naaber näeb ka. Naaber juba helistas."'},
   {id:'kihnu',island:'Kihnu',who:'Kihnu Manni',title:'Memme sõit',ask:'„Külgkorv on rikkis ja kirikusse on vaja jõuda. Võta mind auto peale, siis tuletorni juurde ka, seal on sõbranna."',
-    mode:'drive',thing:'peatus',icon:'🧣',at:{x:-40908,z:144556},points:[{x:-42645,z:145624,name:'Kihnu kirik',r:50},{x:-43342,z:149638,name:'Kihnu tuletorn',r:45},{x:-40902,z:144559,name:'sadam',r:25}],pay:18,done:'„Külgkorviga oleks märjem olnud. Aitäh, laps!"'},
+    mode:'drive',thing:'peatus',icon:'!',at:{x:-40908,z:144556},points:[{x:-42645,z:145624,name:'Kihnu kirik',r:50},{x:-43342,z:149638,name:'Kihnu tuletorn',r:45},{x:-40902,z:144559,name:'sadam',r:25}],pay:18,done:'„Külgkorviga oleks märjem olnud. Aitäh, laps!"'},
   {id:'vormsi',island:'Vormsi',who:'Postiljon Siiri',title:'Vormsi postiring',ask:'„Neli kirja, üks jalgratas ja kaheksa minutit. Mina jõudsin kuuega, aga mul oli taganttuul."',
-    mode:'cycle',thing:'kiri',icon:'✉️',at:{x:-85018,z:50300},points:[{x:-85176,z:49828,name:'Hullo talu',r:10},{x:-85728,z:48894,name:'Vormsi kirik',r:40},{x:-84911,z:50514,name:'Hullo põhjaots',r:12},{x:-85012,z:50300,name:'postimaja',r:10}],time:480,pay:12,done:'„Kõik kohal ja ainult üks kiri märg. Uus rekord."'}
+    mode:'cycle',thing:'kiri',icon:'!',at:{x:-85018,z:50300},points:[{x:-85176,z:49828,name:'Hullo talu',r:10},{x:-85728,z:48894,name:'Vormsi kirik',r:40},{x:-84911,z:50514,name:'Hullo põhjaots',r:12},{x:-85012,z:50300,name:'postimaja',r:10}],time:480,pay:12,done:'„Kõik kohal ja ainult üks kiri märg. Uus rekord."'}
 ]
 export const byId=Object.fromEntries(works.map(w=>[w.id,w]))
 export const total=w=>w.mode==='carry'?w.n:w.points.length
