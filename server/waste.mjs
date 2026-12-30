@@ -41,10 +41,12 @@ export function wasteKeeper(path=':memory:',{cold=()=>false,random=Math.random,t
       lift:r.lift&&{b:r.lift.b,y:r.lift.s.y,v:r.lift.s.v,on:r.lift.s.on,at:r.lift.at,by:here.get(r.lift.by)||0,spill:r.lift.s.spill,fell:r.lift.fell||0}}
   }
   // The lift goes on from when it was last looked at. {spill, find, kg} when the rubbish fell.
-  function lifting(r,now,over=false){
+  // over: how fast it went over the edge in the page of who works it. Its presses come here late or early, so what the page saw counts once
+  // that much time has gone as the quickest lift takes.
+  function lifting(r,now,over=null){
     const l=r.lift;if(!l||l.fell)return null
     L.raise(l.s,l.s.on,Math.max(0,now-l.at)/1000);l.at=now
-    if(!l.s.out&&over&&l.s.y>L.lift.over-.12){l.s.out=1;l.s.spill=l.s.v>L.lift.calm?Math.min(.3,.06+(l.s.v-L.lift.calm)*.7):0}
+    if(!l.s.out&&over!==null&&now-l.from>1200){l.s.v=Math.max(0,Math.min(L.lift.top,over));l.s.out=1;l.s.spill=l.s.v>L.lift.calm?Math.min(.3,.06+(l.s.v-L.lift.calm)*.7):0}
     if(!l.s.out)return null
     const b=r.bins[l.b],all=R.rubbish(b.kg),lost=all*l.s.spill,out={id:r.id,bin:l.b,spill:l.s.spill,by:l.by}
     l.fell=now;b.st='lift';b.out=1;b.by='';r.load+=all-lost
@@ -127,11 +129,11 @@ export function wasteKeeper(path=':memory:',{cold=()=>false,random=Math.random,t
     dock(p,o,v,now){
       const r=mine(p.uid),i=r?taken(r,p.uid):-1;if(i<0||!v||r.lift&&!r.lift.fell||[o.x,o.z,o.a].some(n=>!Number.isFinite(n))||Math.hypot(o.x-p.x,o.z-p.z)>3.2)return null
       const b=r.bins[i],q=L.lined(v,o);if(b.out||Math.abs(v.speed||0)>L.still||Math.abs(q.side)>L.dock.side+.4||Math.abs(q.deep)>L.dock.deep+.5||Math.abs(q.turn)>L.dock.turn+.25)return null
-      Object.assign(b,{st:'lift',by:''},L.dockAt(v));r.lift={b:i,s:L.fresh(),at:now,by:p.uid,fell:0};did(r,p);return touch(r,now)
+      Object.assign(b,{st:'lift',by:''},L.dockAt(v));r.lift={b:i,s:L.fresh(),at:now,from:now,by:p.uid,fell:0};did(r,p);return touch(r,now)
     },
-    lift(p,on,v,now){
+    lift(p,on,v,now,speed=0){
       const r=mine(p.uid),l=r?.lift;if(!l||l.fell||p.ride||!v||far(p,L.dockAt(v))>5)return null
-      const out=lifting(r,now,on===2);if(out)return out
+      const out=lifting(r,now,on===2?Number.isFinite(speed)?speed:L.lift.top:null);if(out)return out
       l.s.on=on===1;l.by=p.uid;touch(r,now);return {id:r.id}
     },
     // What to do with the odd thing. Kept for good, once.

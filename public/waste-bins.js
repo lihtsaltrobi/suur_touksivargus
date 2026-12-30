@@ -110,7 +110,8 @@ onFrame(343.6,dt=>{
     const at=L.dockAt(v),close=Math.hypot(p.x-at.x,p.z-at.z)<3.6,key=w.keys.has('KeyE');if(!key)l.armed=true // the press that hung it there is not the one that lifts
     const on=key&&l.armed&&close&&!ui.modal
     if(on!==l.on&&!l.s.out){l.on=on;send({lift:on?1:0});if(on)sound.thud(.8)}
-    if(!l.s.out){L.raise(l.s,l.on,dt);if(l.s.out){l.fell=net.now();send({lift:2});spilled(l.s.spill)}}
+    if(!l.s.out){L.raise(l.s,l.on,dt);if(l.s.out){l.fell=net.now();l.told=performance.now();send({lift:2,v:l.s.v});spilled(l.s.spill)}}
+    else if(!r.v.lift?.fell&&performance.now()-l.told>900){l.told=performance.now();send({lift:2,v:l.s.v})}
   }
 })
 function spilled(k){sound.thud(3);sound.rustle(.9);if(k>.02)toast('Liiga kiiresti · osa läks mööda')}

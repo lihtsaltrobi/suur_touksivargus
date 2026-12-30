@@ -1,4 +1,4 @@
-// B2107: {prygi:{look | take | join: round's id | grab, bag, up, kick, lid, oil: bin's number | drop: {x,z,a,fell} | dock: {x,z,a} | lift: 1|0|2 |
+// B2107: {prygi:{look | take | join: round's id | grab, bag, up, kick, lid, oil: bin's number | drop: {x,z,a,fell} | dock: {x,z,a} | lift: 1|0 | lift: 2, v: how fast it fell |
 // knock, caught: stop's number | odd: jata|press|boss | weigh | empty | quit}} of the bin lorry's crew (server/waste.mjs). A round that
 // changed goes whole to its crew and to those near its lorry or bins ({run}); its people hear their own ({you}); {gone: id} when it is over.
 import {tell} from './money.mjs'
@@ -70,7 +70,7 @@ export const prygi={
       if(r.did)show(w,r.id);return you(w,s,p,r)
     }
     if(Number.isInteger(o.join)){const r=d.join(p,o.join,now,lorryOf(w,d.get(o.join)));if(r.did)show(w,r.id);return you(w,s,p,r)}
-    if('lift' in o){const r=d.lift(p,o.lift,v,now);if(r?.bin!==undefined){fallen(w,r);askers(w,r.id)}else if(r)show(w,r.id);return}
+    if('lift' in o){const r=d.lift(p,o.lift,v,now,o.v);if(r?.bin!==undefined){fallen(w,r);askers(w,r.id)}else if(r)show(w,r.id);return}
     const id='grab' in o?d.grab(p,o.grab,now):o.drop?d.drop(p,o.drop,now):'bag' in o?d.bag(p,o.bag,now):'up' in o?d.up(p,o.up,now):'kick' in o?d.kick(p,o.kick,now):'lid' in o?d.lid(p,o.lid,now)
       :'oil' in o?d.oil(p,o.oil,now):'knock' in o?d.knock(p,o.knock,now):'caught' in o?d.caught(p,o.caught,v,now):o.dock?d.dock(p,o.dock,v,now):o.weigh===true?d.weigh(p,v,now):o.empty===true?d.empty(p,v,now):null
     if(id)return show(w,id)

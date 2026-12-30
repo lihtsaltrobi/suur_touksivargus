@@ -135,6 +135,13 @@ test('two do a round together, see the same, and each is paid once',()=>{
   a.say({drop:{x:a.x,z:a.z,a:0}},now);w.waste.set({seed:77},now)
   play(w,[a,b],now);const over=w.out.map(([,m])=>m.prygi?.over).filter(Boolean);assert.equal(over.length,2);assert.ok(over.every(o=>o.pay>15));w.waste.close()
 })
+test('the lift: presses that come late lose no bin, and none is emptied sooner than the lift can',()=>{
+  const w=world(':memory:'),p=put(player(w,'mina'),R.bossAt.x,R.bossAt.z);let now=1e9;p.say({take:true},now);w.waste.set({seed:12},now)
+  const q=R.round(12),i=q.bins.findIndex(b=>!b.trouble),b=()=>run(w).bins[i];park(w,...q.stops[q.bins[i].stop].lorry);put(p,b().x,b().z);p.say({grab:i},now+=500)
+  const d=L.dockAt(lorry(w));put(p,d.x,d.z);p.say({dock:{x:d.x,z:d.z,a:d.a}},now+=500);assert.equal(b().st,'lift')
+  p.say({lift:1},now+=100);p.say({lift:2,v:.3},now+=300);assert.equal(b().out,0)
+  p.say({lift:0},now+=300);p.say({lift:2,v:.3},now+=1200);assert.equal(b().out,1);assert.equal(b().bags,0);w.waste.close()
+})
 test('the server believes only what can be reached',()=>{
   const w=world(':memory:'),p=player(w,'kaugel');let now=1e9
   p.say({take:true},now);assert.equal(run(w),undefined,'far from the boss');put(p,R.bossAt.x,R.bossAt.z);p.say({take:true},now);p.say({take:true},now);assert.equal(w.waste.all().length,1)

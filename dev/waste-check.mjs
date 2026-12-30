@@ -93,6 +93,7 @@ async function oneBin(q,i,s,v,{home=false,haste=false}={}){
   for(let n=0;n<9;n++){
     const t=await label(q);if(/Võta kast/.test(t))break
     if(!t||/Välju|Istu/.test(t)){await go(q,[to],{timeout:3000});continue}
+    if(!/lahti|Ava kaas|Tõsta|Õlita|kott|Kott/.test(t)){await go(q,[to],{timeout:3000});await wait(300);continue}
     if(n===0){console.log('     '+t);await picture(q,'mure')}
     await q.tap()
   }
@@ -117,6 +118,14 @@ async function oneBin(q,i,s,v,{home=false,haste=false}={}){
     await go(q,[...back.map(p=>[...p,.7]),[s.x+Math.sin(s.a)*2,s.z+Math.cos(s.a)*2,.6]],{timeout:30000});await q.tap();await see(q,i=>test.waste.mine().v.bins[i][10]===1,i,'the empty bin is back at its wall')
   }
   return true
+}
+// The loader rides on the step at the back while the other drives on.
+async function stepRide(a,b,v){
+  await intoCab(a,v);await wait(900);await b.page.bringToFront();await go(b,[[...local(v,-1.2,6.6),.5],[...local(v,-1,5.7),.3]],{timeout:12000});await wait(500);const t=await label(b);await b.tap()
+  if(!await see(b,()=>!!g.p.seat,null,'on the step at the back: '+t))return
+  const from=await b.page.evaluate(()=>({x:g.p.x,z:g.p.z,at:g.p.seat.at}));say(from.at>1,'seat '+from.at);await picture(b,'astmel')
+  await a.page.bringToFront();await a.page.keyboard.down('KeyW');await wait(2600);await a.page.keyboard.up('KeyW');await picture(a,'astmel-juht');await a.page.keyboard.down('KeyS');await wait(900);await a.page.keyboard.up('KeyS')
+  await wait(1500);await b.page.bringToFront();await wait(700);const to=await b.page.evaluate(()=>({x:g.p.x,z:g.p.z,on:!!g.p.seat}));say(to.on&&Math.hypot(to.x-from.x,to.z-from.z)>3,'rode '+Math.hypot(to.x-from.x,to.z-from.z).toFixed(1)+' m on the step');await b.tap();await see(b,()=>!g.p.seat,null,'off the step');await a.page.bringToFront();await out(a)
 }
 async function sit(q){for(let n=0;n<4&&!await q.page.evaluate(()=>g.p.ride);n++){await q.tap();await wait(700)}return q.page.evaluate(()=>g.p.ride)}
 async function intoCab(q,v){await go(q,[local(v,-2.4,-1.4)],{timeout:7000});if(await sit(q)!=='BinLorry'){await q.page.evaluate(([x,z])=>{g.p.x=x;g.p.z=z},local(v,-2.2,-2));await wait(900);await sit(q)}say(await q.page.evaluate(()=>g.p.ride)==='BinLorry','in the cab')}
@@ -146,9 +155,10 @@ try{
     await wait(300)
     if(s.trouble==='auto'){const c={x:s.lorry[0],z:s.lorry[1],a:s.lorry[2]};await go(a,[local(c,-2.4,4),[...local(c,-1.7,-.2),.3]],{timeout:9000});await picture(a,'auto');for(let i=0;i<6&&(await state(a)).v.odd[k]!==2;i++){if(i===5)await why(a,false);if(/Koputa/.test(await label(a)))await a.tap();await wait(400)}await see(a,k=>test.waste.mine().v.odd[k]===2,k,'the parked car drives off');await wait(1500);await picture(a,'auto-laks')}
     const mine=round.bins.map((q,i)=>({...q,i})).filter(q=>q.stop===k)
-    for(const q of mine){const who=crew[turn++%crew.length];await oneBin(who,q.i,s,v,{home:k===0,haste:k===1&&q===mine[0]});if(b){const views=await Promise.all(crew.map(c=>c.page.evaluate(()=>JSON.stringify(test.waste.mine().v))));say(views[0]===views[1],'both see the same bins, lift and load')}await wait(3000)}
+    for(const q of mine){const who=crew[turn++%crew.length];await oneBin(who,q.i,s,v,{home:k===0,haste:k===1&&q===mine[0]});if(b){let views;for(let n=0;n<8;n++){views=await Promise.all(crew.map(c=>c.page.evaluate(()=>JSON.stringify(test.waste.mine().v))));if(views[0]===views[1])break;await wait(400)}if(views[0]!==views[1])console.log('     '+views.join('\n     '));say(views[0]===views[1],'both see the same bins, lift and load')}await wait(3000)}
     if(s.trouble==='jooksja')await see(a,k=>test.waste.mine().v.odd[k]===2,k,'who ran after got the bag in',25000)
     if(k===0||s.trouble)await picture(a,'peatus')
+    if(b&&k===0)await stepRide(a,b,v)
   }
   const R=await a.page.evaluate(()=>{const {R}=test.waste;return {scale:R.at(R.tip,R.weigh.u,R.weigh.v),pit:R.at(R.tip,R.pit.u,R.pit.v-5)}})
   await carry(a,R.scale.x,R.scale.z,R.scale.a);await intoCab(a,R.scale);if(b)await teleport(b,...local(R.scale,-4,3),R.scale.a);await see(a,()=>test.waste.mine().v.kg>0,null,'weighed: '+(await state(a)).v.load+' kg',12000);await picture(a,'kaal')
