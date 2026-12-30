@@ -72,7 +72,7 @@ export function letGo(fell=false){
 const dockable=()=>{const r=mine(),h=own.held,v=r&&lorryOf(r.v.ride);if(!h||!v||Math.abs(v.speed)>L.still||r.v.lift&&!r.v.lift.fell)return null;const q=L.lined(v,h.b);return q.far<L.dock.near?{...q,v,empty:!!r.v.bins[h.i][8]}:null}
 function dock(){
   const h=own.held,b=h.b;own.held=null;send({dock:{x:b.x,z:b.z,a:b.a}});const r=mine().v.bins[h.i];r[0]='lift';r.wait=performance.now();sound.clang(6)
-  own.lift={i:h.i,s:L.fresh(),kg:h.kg,on:false,armed:false,at:performance.now()};teach('lift','Hoia nuppu all · enne serva lase korraks lahti')
+  own.lift={i:h.i,s:L.fresh(),kg:h.kg,on:false,armed:false,at:performance.now()};teach('lift','Enne serva lase korraks lahti')
 }
 // A thumb goes to the rim of the stick by itself, and a run with a bin is a bin on its side: before the walk (movement.js, 220).
 onFrame(219.64,()=>{if(!own.held)return seldom;if(pad.on)pad.sprint=false})

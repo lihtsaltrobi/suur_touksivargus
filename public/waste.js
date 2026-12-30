@@ -139,7 +139,7 @@ onPrompt(76.4,()=>{
   const m=mine();if(!m||own.held)return false
   // The step at the back, before the wall one could write on.
   const lift=!own.lift&&seats.offer();if(lift&&lift.type===L.type&&lift.at>1)return ask('E','Astu astmele',()=>seats.board(lift))
-  if(you?.ask&&lorryOf(m.v.ride)&&distance(lorryOf(m.v.ride))<8&&!own.lift)return ask('E','Vaata leidu',find)
+  if(you?.ask&&!m.v.bins.some(o=>o[6]&&Math.hypot(p.x-o[11],p.z-o[12])<2.1)&&lorryOf(m.v.ride)&&distance(lorryOf(m.v.ride))<8&&!own.lift)return ask('E','Vaata leidu',find)
   for(let k=0;k<m.q.stops.length;k++){
     const s=m.q.stops[k];if(s.trouble!=='auto'||m.v.odd[k]===2)continue
     const door=toWorld(s.lorry[0],s.lorry[1],s.lorry[2],-1.5,-.2);if(Math.hypot(p.x-door.x,p.z-door.z)<1.9||Math.hypot(p.x-s.lorry[0],p.z-s.lorry[1])<2.1)return ask('E','Koputa aknale',()=>{sound.thud(1.1);once({knock:k})})
