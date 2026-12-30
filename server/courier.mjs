@@ -86,10 +86,10 @@ function lineGap(line,{x,z}){
 }
 // How hard it rains now for everyone (0..1); snow does not soak a bag. climate: server/climate.mjs view(); a
 // chosen weather blends in as on the pages (climate.js).
-export function rainAt(now,climate){
+export const rainAt=(now,climate)=>{const g=skyAt(now,climate);return g.snow||climate.season==='winter'?0:g.rain}
+export function skyAt(now,climate){
   const f=forecast(now/1000,climate.season),k=climate.weather
-  const g=k?steer(f,k.kind,Math.max(0,Math.min(1,(now-k.until+hold)/1000/blend)),climate.season,now/1000):f
-  return g.snow||climate.season==='winter'?0:g.rain
+  return k?steer(f,k.kind,Math.max(0,Math.min(1,(now-k.until+hold)/1000/blend)),climate.season,now/1000):f
 }
 
 // around(at): the streets there; pay(uid,euros,now): the purse's new state or null; tier(uid): the bag bought; more(uid,euros): what the gang's district adds (B913); rain(now).

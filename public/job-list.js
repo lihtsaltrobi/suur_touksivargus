@@ -37,6 +37,8 @@ import {pin as vargamae} from './vargamae-place.js'
 import {pay as farmPay,witness} from './vargamae-rules.js'
 import {pin as vabaohu} from './vabaohu-place.js'
 import {works as islandWorks} from './island-work-rules.js'
+import {sites as snowPaths,askAt,payText as snowPay,reach as snowReach} from './lumi-rules.js'
+import {now as today} from './season.js'
 import {pay as axePay,prize as roundPay} from './vabaohu-rules.js'
 import {talkSpot as court,pay as lads} from './varbola-court-rules.js'
 import {world as vosu,pay as band} from './vosu-rules.js'
@@ -133,6 +135,9 @@ register({id:'vargamae',kind:'side',title:'Vargamäe',line:'Aita Andrest või Pe
 // B2031: what there is to do on the islands, one entry with a place on each.
 register({id:'saared',kind:'job',title:'Saarte tööd',line:'Igal suuremal saarel vajab keegi abi.',at:islandWorks.map(q=>({...q.at,label:q.island+': '+q.title})),near:6,pay:()=>range(...islandWorks.map(q=>q.pay)),earns:['island'],
   steps:['Sõida praamiga saarele ja räägi abi otsijaga','Tee töö ära']})
+// B2099: there only while snow lies: with no place now it is left out of the list.
+register({id:'lumi',kind:'job',simple:true,title:'Lumelükkaja',line:'Lükka kõnnitee lumest puhtaks. Lumi kaob päriselt, vähemalt siit.',near:snowReach.talk+3,pay:snowPay,earns:['lumi'],
+  at:()=>today.season==='winter'?snowPaths.map(s=>({...askAt(s),label:s.name})):null,steps:['Mine lumise kõnnitee juurde ja küsi labidas','Lükka lumi ära, raiu jää ja puista liiv','Vii labidas tagasi']})
 register({id:'vabaohu',kind:'side',title:'Kusti kirves',line:'Too Vabaõhumuuseumis laenatud kirves koju.',at:{...vabaohu,label:'Eesti Vabaõhumuuseum'},near:60,pay:()=>range(axePay,roundPay),earns:['vabaohu'],
   hint:'Rocca al Mares otsib üks hiidlane oma kirvest.',steps:['Räägi Kolga taluõuel Kustiga ja küsi kirvest Pulga Jaanilt','Küsi kirvest Sassi-Jaani Miinalt','Vii kirves Kolga Kustile']})
 register({id:'varbola',kind:'side',title:'Varbola plats',line:'Kaarel ja Andrus kooli platsi pingil.',at:{...court,label:'Varbola'},near:18,pay:()=>range(Math.min(...Object.values(lads)),Math.max(...Object.values(lads))),earns:['varbola'],

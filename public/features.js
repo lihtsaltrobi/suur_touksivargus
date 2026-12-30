@@ -315,6 +315,7 @@ import './piro.js' // B1580
 import './parnu.js' // B1594
 import './daam.js' // B1598
 import './kevadtuli.js' // B883
+import './lumi.js' // B2099: the snow-shoveller's work, with lumi-art.js
 import './santa.js' // B1937
 import './standup.js' // B1908: the morning ring in front of the office
 import './rap.js' // B1654: the rap battle in front of Linnahall
