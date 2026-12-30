@@ -107,8 +107,10 @@ test('the Endla rail bridge reaches the tiles around it and nothing else',async(
   const tiles=gradeTiles(file.fixes.filter(f=>f.id==='endla-rail-bridge'))
   assert.deepEqual([...tiles.keys()].sort(),['-1,4','-2,3','-2,4'])
   const t=await data('tile',-2,4)
-  assert.equal(t.grades.length,3)
-  assert.ok((await data('tile',0,0)).grades.every(g=>g.kind==='yard'),'only the even ground of Balti jaam (B1813)')
+  // Measured highways and track beds (B2263, B2277) lie on the same tiles; only the lines of this fix are counted.
+  const endla=t=>t.grades.filter(g=>g.id==='endla-rail-bridge').map(g=>g.kind).sort()
+  assert.deepEqual(endla(t),['rail','road','road'])
+  assert.deepEqual(endla(await data('tile',0,0)),[],'none of it by the office')
 })
 
 // B1421: a viaduct along x from 450 to 750 over a flat tile at 8 m, ramps up from the ground at 8 m to a
