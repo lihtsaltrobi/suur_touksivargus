@@ -39,7 +39,7 @@ async function join(name,size=[1080,640],init){
   page.test=t=>page.evaluate(t=>g.net.send({vedu:{test:t}}),t)
   // Where lorry and trailer are, and what the page says.
   page.see=()=>page.evaluate(()=>{const h=test.haul,j=h.me?.job;// How far ahead the next one on the road is.
-    let ahead=99;const q=g.p,s=Math.sin(q.a),c=Math.cos(q.a);if(q.ride)for(const t of g.town.tiles.values())for(const v of t.cars){const o=v.actor.position,dx=o.x-q.x,dz=o.z-q.z,f=-dx*s-dz*c,r=dx*c-dz*s;if(!v.stolen&&f>0&&f<60&&Math.abs(r)<(Math.cos(v.actor.rotation.y-q.a)<-.3?1.2:2+f*.03)&&Math.abs(o.y-q.y)<3)ahead=Math.min(ahead,f-(v.type==='Rig'||v.type==='Timber'||v.type==='Truck'?14:6))}
+    let ahead=99;const q=g.p,s=Math.sin(q.a),c=Math.cos(q.a);if(q.ride)for(const t of g.town.tiles.values())for(const v of t.cars){const o=v.actor.position,dx=o.x-q.x,dz=o.z-q.z,f=-dx*s-dz*c,r=dx*c-dz*s;if(!v.stolen&&f>0&&f<60&&Math.abs(r)<(Math.cos(v.actor.rotation.y-q.a)<-.3?1.2:2+f*.03)&&Math.abs(o.y-q.y)<3)ahead=Math.min(ahead,f-(v.type==='Rig'||v.type==='Timber'||v.type==='Truck'?21:7))}
     return {ahead,p:{x:g.p.x,z:g.p.z,a:g.p.a,speed:g.p.speed||0,ride:g.p.ride||''},t:h.trailer&&{...h.trailer},tr:j?.tr,step:j?.step||'',bay:j?.bay,to:j?.to,from:j?.from,state:j?.state,line:h.status()}})
   // A lorry put down elsewhere on the road, as the skip does it, with the server told.
   page.put=async h=>{await page.test({hop:h});await sleep(300);await page.evaluate(h=>test.haul.land(h),h);await sleep(500);await page.stands();await sleep(2500)}
@@ -140,7 +140,7 @@ const parts={
     await page.locator('button',{hasText:'Võta vedu'}).first().click();say('taken',await page.until(`test.haul.me?.job?.step==='hook'`),await page.evaluate(()=>test.haul.me));await page.evaluate(()=>g.phoneApp.open&&g.phoneApp.toggle());await sleep(500)
     await toCab(page,h,say);await sleep(500);await page.shot('04-haagise-ees');const n=await hook(page,h);say('coupled with the keys',n>=0,await page.see());await sleep(500);await page.shot('05-klops')
     await byHand(page,h,say,'06-voolikud');await page.shot('07-valmis')
-    const j=await page.evaluate(()=>test.haul.me.job);let stop=await follow(page,h,outOf(q,j.out),{top:4,ahead:6},60000);say('out of the yard',!stop,stop)
+    const j=await page.evaluate(()=>test.haul.me.job);let stop=await follow(page,h,outOf(q,j.out),{top:4,ahead:6},60000);say('out of the yard',!stop,stop);await h.view();await h.view();await sleep(500);await page.shot('07b-peegel');await h.view()
     // The open road, over the game's own streets, in the right-hand lane.
     const {legs}=await import('../tools/haul-ways.mjs'),{offset}=await import('../public/taxi.js'),way=(await legs(q,byId[j.to]))[0].points
     const line=dense(offset(way,2.3)),far=+o.drive;const s0=await page.see();stop=await follow(page,h,line,{top:13,ahead:7},300000,v=>v.p&&Math.hypot(v.p.x-s0.p.x,v.p.z-s0.p.z)>far);say('drove on the road',!stop,stop);await page.shot('08-maanteel');console.log('  ',(await page.see()).line)
@@ -176,7 +176,7 @@ const parts={
   },
   // Two players: the other sees the same trailer in the same place, coupled and moving.
   async two(){
-    const a=await join('Esimene',[720,440]),h=keysHand(a),b=await join('Teine',[720,440]),say=(w,y,m)=>ok('two',w,y,m),q=places[0];await start(a,h,say);const at=H.toWorld(q,-15,14);await b.go(at.x,at.z,H.headIn(q)+3.8)
+    const a=await join('Esimene',[720,440]),h=keysHand(a),b=await join('Teine',[720,440]),say=(w,y,m)=>ok('two',w,y,m),q=places[0];await start(a,h,say);const at=H.toWorld(q,-15,14);await b.go(at.x,at.z,H.headIn(q)-.75)
     const other=()=>b.evaluate(()=>{const l=[...test.haul.others.values()].find(q=>q.art);if(!l)return null;const g_=l.art.g;return {x:g_.position.x,z:g_.position.z,a:g_.rotation.y,load:l.load}}),pose=async()=>{const s=await a.see();return s.t||s.tr}
     await b.until(`[...test.haul.others.values()].some(q=>q.art)`,15000);let x=await other(),y=await pose();say('the waiting trailer is the same',x&&Math.hypot(x.x-y.x,x.z-y.z)<.1,[x,y])
     await hook(a,h);await a.test({step:'road',on:true});await sleep(900);const line=outOf(q,(await a.evaluate(()=>test.haul.me.job)).out);let most=0,turn=0;const run=follow(a,h,line,{top:4,ahead:6},50000);let on=true;run.then(()=>{on=false});let shot=0;while(on){const [u,v]=await Promise.all([other(),pose()]);if(u&&v){most=Math.max(most,Math.hypot(u.x-v.x,u.z-v.z));turn=Math.max(turn,Math.abs(H.wrap(u.a-v.a)))}if(++shot===22)await b.shot('60-teine-naeb');await sleep(120)}await sleep(1200);x=await other();y=await pose()
@@ -190,18 +190,11 @@ const parts={
   },
   // Every yard from above, to be looked at.
   async yards(){
-    const page=await join('Vaataja',[960,540]);for(const q of places){const c=H.toWorld(q,0,-14);await page.go(c.x,c.z,H.headIn(q));await page.until(`test.haulYards.built('${q.id}')`,60000);await sleep(2500);const m=H.toWorld(q,0,30),f=H.toWorld(q,26,-26);await page.evaluate(([x,z,u,v])=>{const y=g.floor(x,z);window.__cam=[u,y+34,v,x,y,z]},[m.x,m.z,f.x,f.z]);await page.evaluate(()=>{window.__hold=setInterval(()=>{},1e6)});await page.shot('70-'+q.id);ok('yards',q.id+' stands',await page.evaluate(id=>test.haulYards.built(id),q.id))}return page
+    const page=await join('Vaataja',[960,540]);for(const q of places){const c=H.toWorld(q,0,-14);await page.go(c.x,c.z,H.headIn(q));await page.until(`test.haulYards.built('${q.id}')`,60000);await sleep(2500);await page.shot('70-'+q.id);ok('yards',q.id+' stands on its ground',await page.evaluate(id=>{const Y=test.haulYards,s=Y.near.get(id),w=test.haul.H.toWorld(s.q,0,50),h=s.g.children.find(c=>c.type!=='Mesh');return !!s.mesh&&Math.abs(h.position.y-g.floor(w.x,w.z))<.3},q.id))}return page
   }
 }
 // The lorry before the gate of where it is to go, trailer straight behind.
 async function gate(page){const v=await page.see(),q=byId[v.to],w=H.toWorld(q,turnIn(v.bay)[0][0],-3);await page.put({x:w.x,z:w.z,a:H.headIn(q),b:H.headIn(q)});await page.until(`test.haulYards.built('${q.id}')`,60000);await sleep(1000)}
-if(process.env.HAUL_REPL){ // REPL
-  const fs=await import('node:fs'),dir=process.env.HAUL_REPL,A=Object.getPrototypeOf(async function(){}).constructor,cx={again,dense,H,places,byId,along,back,turnIn,join,keysHand,thumbs,stickHand,plug,walk,follow,hook,byHand,dock,outOf,start,toCab,gate,parts,sleep,browser,ready,legs:null}
-  for(let k=1;;){const f=dir+'/c'+k+'.js';if(!fs.existsSync(f)){await sleep(300);continue}await sleep(100);const src=fs.readFileSync(f,'utf8');if(src.trim()==='quit')break
-    const log=[],say=(w,y,m)=>log.push((y?'ok ':'VIGA ')+w+(y?'':' '+JSON.stringify(m)?.slice(0,500)));let r;try{r=await new A('cx','say',...Object.keys(cx),src)(cx,say,...Object.values(cx))}catch(e){r='THROW '+e.message.slice(0,600)}
-    fs.writeFileSync(dir+'/r'+k+'.txt',log.join('\n')+'\n'+(typeof r==='string'?r:JSON.stringify(r)));k++}
-  await browser.close();server.kill();process.exit()
-}
 const t0=Date.now()
 for(const n of o.only.split(','))try{const page=await parts[n]();ok(n,'no error in the page',!page.errors.length,page.errors.slice(0,3));await page.context().close()}catch(e){ok(n,'ran to the end',false,e.message.split('\n')[0]+' '+(e.stack.match(/haul-check.mjs:\d+/g)||''));for(const c of browser.contexts())await c.close().catch(()=>{})}
 for(const b of bad)console.log('  '+b.slice(0,900))

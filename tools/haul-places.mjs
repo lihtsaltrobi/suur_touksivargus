@@ -93,12 +93,12 @@ for(const key of [...cells.keys()].sort()){
 async function weave(pts,open_){
   const at=async o=>{for(const k of tilesOf(o)){if(!open_.has(k))open_.set(k,await open(k));const t=open_.get(k);if(t&&meets(t,o))return false}return true}
   const mid=[pts[0]];for(let i=1;i<pts.length;i++){const [a,b]=pts[i-1],[c,d]=pts[i],n=Math.max(1,Math.round(Math.hypot(c-a,d-b)/3));for(let k=1;k<=n;k++)mid.push([a+(c-a)*k/n,b+(d-b)*k/n])}
-  const lanes=[];for(let l=-2.4;l<=3.21;l+=.4)lanes.push(l)
+  const lanes=[];for(let l=-2.4;l<=3.21;l+=.2)lanes.push(l)
   const place=(i,l)=>{const a=mid[Math.max(0,i-1)],b=mid[Math.min(mid.length-1,i+1)],h=Math.atan2(-(b[0]-a[0]),-(b[1]-a[1]));return [mid[i][0]+Math.cos(h)*l,mid[i][1]-Math.sin(h)*l,h]}
   let cost=lanes.map(l=>Math.abs(l-LANE)*2);const from=[]
   for(let i=0;i<mid.length;i++){
     const next=[],back=[];for(let k=0;k<lanes.length;k++){
-      let best=1e9,b=-1;for(const e of [k-1,k,k+1])if(cost[e]<best-(e===k?1e-9:0)){best=cost[e];b=e}
+      let best=1e9,b=-1;for(const e of [k-2,k-1,k,k+1,k+2])if(cost[e]<best-(e===k?1e-9:0)){best=cost[e];b=e}
       if(best<1e9){const [x,z,h]=place(i,lanes[k]);if(!await at([x,z,h,...H.pinOf({x,z,a:h}),h]))best=1e9}
       next.push(best+(best<1e9?Math.abs(lanes[k]-LANE)*.2+(b===k?0:.3):0));back.push(b)
     }

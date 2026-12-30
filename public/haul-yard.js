@@ -125,10 +125,10 @@ function look(){
     let s=near.get(m.q.id);const d=distance(m)
     if(!on||d>SEE+(s?40:0)){if(s){bare(s);near.delete(m.q.id)}continue}
     if(!s)near.set(m.q.id,s={q:m.q,solids:[],tile:null})
-    // It lies on up to four tiles: built when all of them stand, and again when one of them is another.
-    const tiles=[[-half,0],[half,0],[-half,deep],[half,deep]].map(([u,v])=>{const o=toWorld(m.q,u,v);return town.current?.(o.x,o.z)}),ready=tiles.every(t=>t?.built),same=s.tiles&&tiles.every((t,i)=>t===s.tiles[i])
+    // It lies on up to four tiles: built when all of them stand, and again when one of them is another or has got its heights.
+    const tiles=[[-half,0],[half,0],[-half,deep],[half,deep]].map(([u,v])=>{const o=toWorld(m.q,u,v);return town.current?.(o.x,o.z)}),ready=tiles.every(t=>t?.built),same=s.tiles&&tiles.every((t,i)=>t===s.tiles[i]&&t?.grid===s.grids[i])
     if(s.tiles&&!same){bare(s);s.tiles=null}
-    if(ready&&!s.tiles){s.tiles=tiles;s.step=raise(s)}
+    if(ready&&!s.tiles){s.tiles=tiles;s.grids=tiles.map(t=>t.grid);s.step=raise(s)}
   }
   const home=near.get(places[0].id),wanted=home?.g&&distance(askAt(places[0]))<75
   if(wanted&&!malle){const o=askAt(places[0]);malle=person('malle',o,{role:true,talk:false});malle.a=o.a}
