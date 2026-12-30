@@ -93,7 +93,7 @@ function vilks(c,t,phone){
   c.fillStyle='#14161c';c.fillRect(0,0,W,H)
   c.fillStyle='#fff';c.textAlign='left';c.textBaseline='alphabetic';c.font=font(26);c.fillText('Vilks',18,40);c.font=font(14,600);c.fillStyle='#ffca28';c.fillText('@'+makers[q.by],18,74);c.fillStyle='#fff';c.font=font(15,500);wrap(c,q.cap,18,98,150,19,8)
   if(phone){loaded='';return}
-  if(!art){if(!busy){busy=true;import('../../vilks-art.js').then(async a=>{const v=a.borrow();if(!v)return;a.size(243,432);a.load({script:clips[0]});await a.compile();art=a}).catch(e=>console.warn('tv',e?.message||e))}return}
+  if(!art){if(!busy){busy=true;import('../../vilks-art.js').then(async a=>{if(!await a.borrowed())return;a.size(243,432);a.load({script:clips[0]});await a.compile();art=a}).catch(e=>console.warn('tv',e?.message||e))}return}
   const from=art.borrow();if(!from)return
   if(loaded!==q.id||!art.facts().loaded){loaded=q.id;art.size(243,432);said=art.load({script:q}).said}
   art.draw(u);c.drawImage(from,175,0,162,H)

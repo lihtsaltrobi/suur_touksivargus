@@ -255,7 +255,7 @@ export async function film(name,{at=null,w:width=0,blur=0}={}){
 async function stage(s,at){
   const art=await import('/vilks-art.js'),{clips}=await import('/vilks-clips.js'),{script,state}=await import('/vilks-rules.js')
   window.__stage??=document.createElement('canvas')
-  if(!art.open(window.__stage))throw Error('no Vilks stage')
+  if(!await art.open(window.__stage))throw Error('no Vilks stage')
   // Its view stands 6 % to the left, for the app's buttons: drawn wider and cut, the middle is the middle again.
   const [wide,high]=s.size,c=s.clip||clips.find(q=>q.id===s.stage);art.size(Math.round(wide/.88),high);const made=art.load({script:c});await art.compile();board.width=wide;board.height=high
   const frames=Math.round(s.secs*fps),list=at?at.map(k=>Math.min(frames-1,Math.round(k*frames))):Array.from({length:frames},(_,i)=>i)

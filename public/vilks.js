@@ -184,7 +184,8 @@ async function show(v){
   try{
     art??=await import('./vilks-art.js')
     if(!on)return
-    if(!art.open(ui.live)){ui.say.textContent='See brauser ei jaksa praegu klippe näidata.';ui.say.hidden=false;return}
+    if(!await art.open(ui.live)){ui.say.textContent='See brauser ei jaksa praegu klippe näidata.';ui.say.hidden=false;return}
+    if(!on)return
     if(!compiled){ // the first clip waits for its shaders without holding up the city
       if(mine.draft)preview();else put(line[at])
       const c=now,id=wanted;now=null;ui.live.hidden=true;await art.compile();compiled=true

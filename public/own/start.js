@@ -3,20 +3,31 @@
 import {makeStore} from './store.js'
 import {makeRenderer} from './frame.js'
 import {sunShadows} from './shadows.js'
-import {text,remember} from './text.js'
+import {makeText,text,remember} from './text.js'
 import {made,noted} from '../gpu-patient.js'
 import {patience} from '../patient-rules.js'
 
+// The canvas as something the card draws on. 1: copied from too (readback.js, snaps.js); opaque: the page never shines through.
+function windowOn(canvas,device){
+  const context=canvas.getContext('webgpu')
+  context.configure({device,format:navigator.gpu.getPreferredCanvasFormat(),alphaMode:'opaque',usage:16|1})
+  return context
+}
+// A renderer for a small canvas of its own on the same card (a clip on the phone, vilks-art.js). What the two draw both have on the card for themselves.
+// Its pictures begin with next() and go out with flush(), by whoever draws them.
+function second(canvas,device){
+  const context=windowOn(canvas,device),store=makeStore(device,{context})
+  return makeRenderer({canvas,context,device,store,text:makeText()})
+}
 export async function start(canvas,adapter){
   // More than the least a card must have, where it has it: the city's larger arrays and pictures.
   const wish={};for(const k of ['maxTextureDimension2D','maxBufferSize','maxStorageBufferBindingSize','maxSampledTexturesPerShaderStage','maxVertexBuffers','maxInterStageShaderVariables'])if(adapter.limits?.[k])wish[k]=k==='maxVertexBuffers'?8:adapter.limits[k]
   const device=await adapter.requestDevice({requiredLimits:wish,requiredFeatures:['float32-filterable','rg11b10ufloat-renderable'].filter(f=>adapter.features?.has(f))})
-  const format=navigator.gpu.getPreferredCanvasFormat(),context=canvas.getContext('webgpu')
-  // 1: copied from too (readback.js, snaps.js); opaque: the page never shines through.
-  context.configure({device,format,alphaMode:'opaque',usage:16|1})
+  const context=windowOn(canvas,device)
   const store=makeStore(device,{context}),renderer=makeRenderer({canvas,context,device,store,text:{...text(),remember},counts:made,noted,patience})
   renderer.sunShadows=parts=>renderer.shade=sunShadows(renderer,parts)
   renderer.oneSubmit={send:renderer.flush}
+  renderer.second=c=>second(c,device)
   // A picture of the page begins: before the game's own loop, which asks for its turn later.
   const tick=()=>{requestAnimationFrame(tick);renderer.next()};requestAnimationFrame(tick)
   return renderer
