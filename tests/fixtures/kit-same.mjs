@@ -30,27 +30,29 @@ export function dice(seed=1){
   const n=()=>{const r=rnd();return r<.15?some[rnd()*some.length|0]:r<.6?(rnd()-.5)*2:r<.9?(rnd()-.5)*400:(rnd()-.5)*1e5}
   return {rnd,n,i:k=>rnd()*k|0,pick:l=>l[rnd()*l.length|0]}
 }
-// The methods of three.js's class that ours does not have, and where the game calls something of that name.
-const files=[]
-function read(){
+const texts=[]
+// The game's own scripts that have to do with three.js: [[name, text]].
+export function files(){
+  if(texts.length)return texts
   const walk=d=>{for(const f of readdirSync(new URL(d,import.meta.url),{withFileTypes:true})){
     if(f.isDirectory()){if(!/^(vendor|node_modules|kit|fixtures)$/.test(f.name))walk(d+f.name+'/')}
     else if(/\.m?js$/.test(f.name)&&!/^kit-/.test(f.name)){
       const s=readFileSync(new URL(d+f.name,import.meta.url),'utf8')
-      if(/vendor\/three|\bT\./.test(s))files.push([(d+f.name).replace('../../',''),s])
+      if(/vendor\/three|\bT\./.test(s))texts.push([(d+f.name).replace('../../',''),s])
     }
   }}
   for(const d of ['../../public/','../../dev/','../../tests/'])walk(d)
+  return texts
 }
+// The methods of three.js's class that ours does not have, and where the game calls something of that name.
 export function missing(theirs,ours){
   const names=c=>new Set([...Object.getOwnPropertyNames(c.prototype),...Object.getOwnPropertyNames(c).filter(k=>!/^(length|name|prototype)$/.test(k))])
   const has=names(ours);return [...names(theirs)].filter(k=>!has.has(k)&&!/^is[A-Z]/.test(k))
 }
 export function called(names){
-  if(!files.length)read()
   if(!names.length)return []
   const re=new RegExp(`(?<!\\bMath)(?:\\.|\\b(?=MathUtils))(${names.join('|')})\\(`,'g'),out=[]
-  for(const [f,s] of files)for(const m of s.matchAll(re)){
+  for(const [f,s] of files())for(const m of s.matchAll(re)){
     const from=s.lastIndexOf('\n',m.index)+1
     out.push(f+':'+s.slice(0,m.index).split('\n').length+' '+s.slice(Math.max(from,m.index-60),m.index+30).split('\n')[0])
   }
