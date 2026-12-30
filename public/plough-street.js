@@ -21,7 +21,7 @@ import {folk,isDown} from './folk.js'
 import {stepNpc} from './npc-motion.js'
 import {headingTo} from './facing.js'
 import {swing} from './venue-people.js'
-import {grounds} from './clearings.js'
+import {grounds,floors} from './clearings.js'
 import {setExtras,slab} from './props-rules.js'
 import {now as today,onSeason} from './season.js'
 import {unseat} from './rides.js'
@@ -35,6 +35,9 @@ const hex=c=>new T.Color(colourOf(c)).getHex(),kindNow=()=>firm.view&&!firm.view
 // Nothing of the city stands on a place, before its garages or in the yard.
 const inYard=(x,z)=>{if(Math.abs(x-yard.x)>20||Math.abs(z-yard.z)>20)return false;const [u,v]=R.toYard(x,z);return Math.abs(u)<=yard.len/2+1&&Math.abs(v)<=yard.wide/2+1}
 grounds.push((x,z)=>onGround(x,z,1.5)||places.some(s=>s.kind==='tanav'&&Math.abs(x-s.x)<50&&Math.abs(z-s.z)<50&&far(s,x,z)<=EDGE*C+4.2&&s.zones.some(q=>{const [a,b]=world(s,(q.u0+q.u1)/2,s.wide/2+EDGE*C+1.6);return Math.hypot(x-a,z-b)<3.4}))||inYard(x,z))
+// The trees of a tile go by circles: rows of them over each place.
+const rounds=[...places,{...yard,yard:true}].flatMap(s=>{const r=s.wide/2+3.4,n=Math.ceil((s.len+4)/(r*1.1));return Array.from({length:n+1},(_,i)=>{const u=-2+(s.len+4)*i/n,[x,z]=s.yard?R.inYard(u-s.len/2,0):world(s,u,s.kind==='tanav'?1.6:0);return [x,z,s.kind==='tanav'?r+1.6:r]})})
+floors.push(t=>{for(const c of rounds)if(Math.abs(t.x-c[0])<150+c[2]&&Math.abs(t.z-c[1])<150+c[2])t.keep.push(c)})
 mapMarks.push({x:yard.x,z:yard.z,color:0xe2852a,icon:'L',label:yard.name+' · oma äri'})
 
 // ---- The places near the player. q: {s, art, tile, things, g, k (what lies there), key, rec (the server's own record), n, line, flight}.
@@ -185,7 +188,7 @@ function status(){
   if(q?.rec?.mine){
     const r=state=result(q.s,q.g),c=customers[q.s.id];state.id=q.s.id
     line=c.name+' · puhas '+Math.floor(r.share*100)+'%'+(r.blocked.length?' · vaata, et '+q.s.zones[r.blocked[0]].text:r.ready?' · valmis':j?' · aega '+R.hoursTo(j.due,net.now()):'')
-  }else if(j)line=customers[q.s.id].name+' · '+stuff[j.k].tool.toLowerCase()+' maha ja lükka · '+sorts[q.s.kind].trap
+  }else if(j)line=customers[q.s.id].name+' · lase '+(j.k==='lumi'?'sahk':'hari')+' alla ja sõida'
   else{const o=B&&[...B.jobs].filter(j=>!j.who||j.who===MINE).sort((x,y)=>x.due-y.due)[0];line=o?'Lumefirma · järgmine on '+customers[o.p].name+' · '+Math.round(distance(byId[o.p]))+' m':'Lumefirma · tööd ei ole, vii masin õue'}
   return line
 }
@@ -249,7 +252,7 @@ onSetup(()=>{net.onGround=receive;town.movers.push(()=>movers)}) // the traffic 
 
 // ---- The people: who wants a place cleared, who has come to say something, the staff in the yard and at the kebab stand.
 const cast=new Map();let peopleAt=0,stand=null,trouble=null,wasBeside=''
-const looksOf=id=>{const i=places.findIndex(s=>s.id===id),c=customers[id];return c.model?{model:1,skin:i%2,hair:[2,7,3,1][i%4],hairColor:i%6,gear:4,bag:3,jewel:1,fit:[8,7,3,1,3,2]}:{model:0,skin:i%3,hair:i%3,hairColor:i%5,gear:4,bag:3,fit:[6,11,1,2,2,10]}}
+const looksOf=id=>{const i=places.findIndex(s=>s.id===id),c=customers[id];return c.model?{model:1,skin:i%2,hair:[2,7,3,1][i%4],hairColor:i%6,gear:1,bag:3,jewel:1,fit:[9,[8,3,10,5][i%4],4,2,2,10]}:{model:0,skin:i%3,hair:i%3,hairColor:i%5,gear:1,bag:3,fit:[6,11,1,2,2,10]}}
 const spotAt=s=>{const [x,z]=world(s,-3,-s.wide/2-3);return {x,z}},beyond=s=>{const [x,z]=world(s,s.len+3.6,-s.wide/2-2.6);return {x,z}}
 function wanted(){
   const l=[],b=B,now=net.now(),c=b&&firm.view&&waiting(b,now)

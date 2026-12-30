@@ -27,6 +27,12 @@ export function ground(s){
     const a=Math.max(0,Math.min(s.nu-1,r/2-.5)),b=Math.max(0,Math.min(s.nv-1,c/2-.5)),i=Math.floor(a),j=Math.floor(b),p=a-i,q=b-j,i1=Math.min(s.nu-1,i+1),j1=Math.min(s.nv-1,j+1)
     return (shown[i*s.nv+j]*(1-p)+shown[i1*s.nv+j]*p)*(1-q)+(shown[i*s.nv+j1]*(1-p)+shown[i1*s.nv+j1]*p)*q
   }
+  // A bank is a long heap: where it is high its tops are taken from their surroundings.
+  function high(r,c){
+    const d=deep(r,c);if(d<9)return d
+    let sum=2*d,n=2;for(const [i,j] of [[2,0],[-2,0],[0,2],[0,-2],[4,0],[-4,0]]){const a=r+i,b=c+j;if(a>=0&&b>=0&&a<nr&&b<nc){sum+=deep(a,b);n++}}
+    return Math.min(d,sum/n+3)*(1-.25*smooth((d-30)/30))
+  }
   // The paving under it: its colour, or false where the ground of the city shows.
   function paved(u,v,x,z){
     const zone=s.zones.find(q=>u>=q.u0-.01&&u<=q.u1+.01&&v>=q.v0-.01&&v<=q.v1+.01),inside=u>=0&&u<=s.len&&Math.abs(v)<=s.wide/2
@@ -39,7 +45,7 @@ export function ground(s){
   function shape(r){
     const u=uOf(r),edge=r===0||r===nr-1
     for(let c=0;c<nc;c++){
-      const k=r*nc+c,v=vOf(c),x=s.x+at[k*3],z=s.z+at[k*3+2],d=deep(r,c),cover=smooth((d-.25)/1.6),j=hashAt(x,z,21)-.5,big=noiseAt(x,z,1.1,5)-.5
+      const k=r*nc+c,v=vOf(c),x=s.x+at[k*3],z=s.z+at[k*3+2],d=high(r,c),cover=smooth((d-.25)/1.6),j=hashAt(x,z,21)-.5,big=noiseAt(x,z,1.1,5)-.5
       const own=paved(u,v,x,z);let h=own?.012:-UNDER*(1-cover);if(!own){rgb[0]=.3;rgb[1]=.32;rgb[2]=.35}
       if(cover){
         const {a,b,c:deepest,tall}=look,m=noiseAt(x,z,.6,8),heap=smooth((d-9)/22) // heaped stuff is a little darker
@@ -68,7 +74,7 @@ export function ground(s){
     // What lies there now: only the rows that differ are made anew.
     show(g,k){
       if(looks[k]&&looks[k]!==look){look=looks[k];for(let r=0;r<nr;r++)due.add(r)}
-      for(let i=0,q=0;i<s.nu;i++){let differs=false;for(let j=0;j<s.nv;j++,q++)if(shown[q]!==g.cells[q]){shown[q]=g.cells[q];differs=true}if(differs)for(let r=Math.max(0,i*2-1);r<=Math.min(nr-1,i*2+3);r++)due.add(r)}
+      for(let i=0,q=0;i<s.nu;i++){let differs=false;for(let j=0;j<s.nv;j++,q++)if(shown[q]!==g.cells[q]){shown[q]=g.cells[q];differs=true}if(differs)for(let r=Math.max(0,i*2-5);r<=Math.min(nr-1,i*2+7);r++)due.add(r)}
     },
     // One picture's share of the work: the ground under a few rows, then the shape of those that changed.
     step(){
@@ -129,7 +135,7 @@ export function beside(s,k){
     const o=group(g,q.u-s.len/2,y(q.u,q.v),q.v);stop(q.u,q.v,q.w,q.d,q.kind==='auto'?1.5:q.kind==='karud'?2.1:1.05)
     if(q.kind==='auto'){
       const car=vehicle(o,'Hatch',[0x8c2f39,0x2f5d8c,0x4f7a3a,0xb98b2e][(i+s.id.length)%4]);car.rotation.y=Math.PI/2
-      if(k==='lumi'){const b=group(o);for(const [x,h,w,t,d] of [[.25,1.44,2.2,.34,1.5],[-1.45,1.02,1.4,.26,1.6],[1.75,1.04,.9,.24,1.5],[-.4,.26,4.7,.5,2.2]])orb(b,0xf2f6fb,x,h,0,w,t,d);bake(b,'plough-autolumi')}
+      if(k==='lumi'){const b=group(o);for(const [x,h,w,t,d] of [[.25,1.44,2.5,.5,1.6],[-1.5,1,1.6,.42,1.75],[1.8,1.02,1.1,.4,1.6],[-.1,.2,5.2,.7,2.6]])orb(b,0xf2f6fb,x,h,0,w,t,d);bake(b,'plough-autolumi')}
       else if(k==='leht'){const b=group(o);for(let n=0;n<14;n++)box(b,[0xb5551c,0xc98a25,0x7a2a16][n%3],Math.sin(n*4.1)*1.6,n%3?1.5-.42*(Math.abs(Math.sin(n*4.1))>.55):1.46,Math.cos(n*2.7)*.6,.14,.02,.1).rotation.y=n;bake(b,'plough-autoleht')}
     }else if(q.kind==='hydrant'){
       const b=group(o);cyl(b,0xc8261c,0,.4,0,.26,.8,.26);orb(b,0xc8261c,0,.82,0,.32,.26,.32);for(const e of [-1,1])cyl(b,0xe9e4d4,e*.19,.55,0,.14,.12,.14).rotation.z=Math.PI/2;cyl(b,0xc8261c,.42,1.1,0,.04,2.2,.04);box(b,0xf6f2e6,.42,2.05,0,.34,.26,.03);box(b,0xc8261c,.42,2.05,-.02,.22,.06,.03);bake(b,'plough-hydrant')
