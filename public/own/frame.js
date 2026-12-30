@@ -87,6 +87,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     // (What casts writes its depth whatever its own material says: a villa's shadow is cast by a mesh that nobody sees.)
     const look=to.shadow?CASTS:material,d=dressed(program),buffers=corners(program,object,geometry),key=stateKey(look,side,turned,object,to)+buffers.map(b=>b.arrayStride).join()
     let p=d.pipelines.get(key)
+    if(p?.what&&!bare){device.sooner?.(p.what);p.what=null} // (asked for beforehand, and now wanted)
     if(p&&(p.ready||!now))return p
     const f=fixedOf(look,side,turned,object,to)
     const what={label:(look.name||look.type)+' '+program.key.slice(0,60),layout:d.layout,vertex:{module:d.vertex,entryPoint:'main',buffers},primitive:f.primitive,multisample:f.multisample,...(f.depthStencil?{depthStencil:f.depthStencil}:{}),
@@ -95,6 +96,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     counts.count++
     if(now||!device.createRenderPipelineAsync){p.gpu=device.createRenderPipeline(what);p.ready=true;return p}
     counts.waiting++;tell('programs');if(city)city.stats.waiting=counts.waiting
+    if(bare){what.beforehand=true;p.what=what}
     p.promise=device.createRenderPipelineAsync(what).then(g=>{p.gpu=g;p.ready=true},e=>{p.failed=true;stats.failed++;wrong(material,e)}).then(()=>{counts.waiting--;if(city)city.stats.waiting=counts.waiting;if(to.shadow)later(()=>city?.shadows())})
     noted(p.promise);return p
   }

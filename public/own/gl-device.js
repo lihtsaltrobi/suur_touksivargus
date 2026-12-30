@@ -267,7 +267,8 @@ export function makeDevice(gl,{canvas=null,text,check=0,features=new Set(),info=
       making.splice(i,1);if(p.state===1){finish(p);n++}answer(p)
     }
     while(waiting.length&&making.length<(beside?AT_ONCE:1)){
-      const p=waiting.shift();try{if(p.state===0)begin(p);making.push(p)}catch(e){failed(p,e);answer(p)}
+      // (What the picture wants now goes before what is made for later.)
+      const now=waiting.findIndex(q=>!q.beforehand),[p]=waiting.splice(Math.max(0,now),1);try{if(p.state===0)begin(p);making.push(p)}catch(e){failed(p,e);answer(p)}
     }
     if(making.length||waiting.length){watching=true;later(watch,8)}
   }
@@ -463,7 +464,8 @@ export function makeDevice(gl,{canvas=null,text,check=0,features=new Set(),info=
     queue:{submit,writeBuffer,writeTexture,copyExternalImageToTexture,onSubmittedWorkDone:passed},
     createBuffer:d=>new Buffer(d),createTexture:d=>new Texture(d),createSampler:(d={})=>new Sampler(d),
     createBindGroupLayout:({entries})=>({entries}),createPipelineLayout:({bindGroupLayouts})=>({bindGroupLayouts}),createBindGroup,
-    createShaderModule:d=>new Module(d),createRenderPipeline:d=>pipeline(d,atOnce(programOf(d))),createRenderPipelineAsync:d=>soon(programOf(d)).then(p=>pipeline(d,p)),
+    createShaderModule:d=>new Module(d),createRenderPipeline:d=>pipeline(d,atOnce(programOf(d))),createRenderPipelineAsync:d=>{const p=programOf(d);if(!p.ready)p.beforehand=d.beforehand===true;return soon(p).then(p=>pipeline(d,p))},
+    sooner(d){programOf(d).beforehand=false},halts:!beside, // halts: the page stands still while the browser makes a program (Firefox 142)
     createCommandEncoder:()=>new Encoder(),createRenderBundleEncoder,
     addEventListener(type,f){if(type==='uncapturederror')ears.add(f)},removeEventListener(type,f){ears.delete(f)},
     // The context is given back too: a browser has only so many.

@@ -63,7 +63,7 @@ export const readied=pairs=>renderer.bundles?.ahead?.add(pairs.map(([object,mate
 // picture until its own was there, up to a second. pairs: just these, [object, material, geometry]. Only the programs: nothing goes to the card.
 const plain=scene=>scene.onBeforeRender
 export function kinds(pairs=null,wait=8000){
-  const {ahead}=renderer.bundles??{};if(!ahead||!renderer.isOwnRenderer)return null
+  const {ahead}=renderer.bundles??{};if(!ahead||!renderer.isOwnRenderer||renderer.backend.device.halts)return null
   const seen=new Set(),list=(pairs??[]).map(([object,material,geometry=object.geometry])=>({object,material,geometry,bare:true})),none=Object3D.prototype.onBeforeRender
   if(!pairs)scene.traverse(o=>{
     if(!(o.isMesh||o.isLine||o.isSprite)||o.isBatchedMesh||o.onBeforeRender!==none||!o.geometry?.attributes.position)return
