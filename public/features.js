@@ -307,6 +307,7 @@ import './vargamae.js' // B1801: with vargamae-art.js
 import './turniir.js' // B2034: with turniir-art.js
 import './vabaohu.js' // B1802: with vabaohu-art.js
 import './island-work.js' // B2031: with island-art.js
+import './birds.js' // B2100: with birds-art.js, nature-book.js and nature-room.js
 import './zurr.js' // B1781: the story of Ülo's blurry photo
 import './farm-trade.js' // B1564
 import './farm-events.js' // B1565

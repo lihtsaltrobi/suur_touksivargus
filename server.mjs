@@ -150,6 +150,8 @@ import {favourDesk} from './server/favours.mjs' // B1795
 import {fishery,fishBook} from './server/fishing.mjs' // B1943
 import {nowAt} from './public/fish-rules.js'
 import {fishing} from './server/msg/fishing.mjs' // B1943
+import {natureBook,natureDesk} from './server/nature.mjs' // B2100
+import {nature} from './server/msg/nature.mjs' // B2100
 import {favours} from './server/msg/favours.mjs' // B1795
 import {runKeeper,ghostBook,GAME as RUN} from './server/city-run.mjs' // B1942
 import {cityrun} from './server/msg/city-run.mjs' // B1942
@@ -527,6 +529,7 @@ const insured=insureStore(process.env.GRAFFITI_DB,money,shopSource.shops) // B88
 const scores=scoreBook(process.env.GRAFFITI_DB) // B966: the minigames' shared leaderboards
 const streetBook=catalogue(),explorer=explorerBook(process.env.GRAFFITI_DB,streetBook) // B2102: who has been on which street
 const catches=fishBook(process.env.GRAFFITI_DB) // B1943: who caught what
+const sightings=natureBook(process.env.GRAFFITI_DB) // B2100: who has seen which bird
 setInterval(()=>insureTick(w,Date.now()),15000).unref()
 const pieces=piecesStore(process.env.GRAFFITI_DB,money) // B2075: the furniture players have bought
 flats.with(pieces)
@@ -597,7 +600,7 @@ const parties=partyDesk({book:missionLog,pack:o=>missions.pack(o),unpack:(r,o,no
 function keepMission(fn){try{fn()}catch(e){quiet.hit('error','mission',fault(e),'mission')}}
 missionLog.prune(Date.now());setInterval(()=>keepMission(()=>missionLog.prune(Date.now())),3600000).unref()
 setInterval(()=>keepMission(()=>missionTick(w,Date.now())),250).unref()
-const stores=[missionLog,catches,tookassa,crews,skies,fires,snowPaths,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,faults,money,desk,work,reps,garage,benchTale,insured,scores,plots,tales,trade,homes,pieces,ownCars,locks,pals,vilks] // B1374: closed on shutdown
+const stores=[missionLog,catches,sightings,tookassa,crews,skies,fires,snowPaths,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,faults,money,desk,work,reps,garage,benchTale,insured,scores,plots,tales,trade,homes,pieces,ownCars,locks,pals,vilks] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
@@ -801,6 +804,8 @@ w.lifts=liftDesk() // B1968
 setInterval(()=>liftTick(w,Date.now()),200).unref()
 w.fishery=fishery({book:catches,here:now=>nowAt(now,skies.view(now)),open:!!debug||testClock}) // B1943
 setInterval(()=>w.fishery.tick(Date.now()),60000).unref()
+w.nature=natureDesk({store:sightings,here:now=>nowAt(now,skies.view(now)),money:w.money}) // B2100
+setInterval(()=>w.nature.tick(Date.now()),60000).unref()
 w.favours=favourDesk({folk:w.folk,climate:now=>skies.view(now),free:!!debug||testClock}) // B1795
 setInterval(()=>w.favours.tick(Date.now()),60000).unref()
 // B1917: a dead player's bag lies in the city for a few minutes (server/bags.mjs). BAGS=off: nobody leaves one. Cash that a
@@ -808,7 +813,7 @@ setInterval(()=>w.favours.tick(Date.now()),60000).unref()
 setInterval(()=>bagsTick(w,Date.now()),1000).unref()
 function bagsBack(){try{for(const b of bagRecover(money,Date.now()))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','bag-recover',fault(e),'bag-recover')}}
 setTimeout(bagsBack,0);setInterval(bagsBack,300000).unref()
-const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...explorerField,...daam,...kevadtuli,...lumi,...santa,...standupField,...rapField,...turniirField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...autod,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...rentField,...doorField,...homeUseField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}
+const fields={...presence,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...explorerField,...daam,...kevadtuli,...lumi,...santa,...standupField,...rapField,...turniirField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,...invest,...autod,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...rentField,...doorField,...homeUseField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...nature,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
 const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','explorer','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','lumi','santa','standup','rap','turniir','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','invest','autod','yacht','pieces','desk','jasper','kilekott','estate','firm','yard','cafe','baar','rent','door','homeuse','showing','haggle','sniper','farm','voice','cars','late','people','favour','fish','story','progress','bug','rides','casino','games','climate','|',

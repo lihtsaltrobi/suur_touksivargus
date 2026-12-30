@@ -17,7 +17,7 @@ const work={parcel:'kulleritöö',taxi:'taksosõit',work:'aknapesu ja voldikud',
   farm:'talupidamine',sniper:'õhupallijaht',race:'autovõidusõit',cider:'siidritegu',vargamae:'Vargamäe tööd',vabaohu:'vabaõhumuuseum',island:'saarte tööd',lumi:'lumelükkamine',kutse:'metsalaager',crewjob:'jõugutöö',insurance:'poodide kindlustamine'}
 export const reasons={
   ...all('in','arena benefit blocks burglary canvass cider clip crewday daam ctf diamond duel event exam finns friends gang glider hobuvaras horse jaakeegel jasper kevadtuli kilekott lembitu laulupidu pickup police '+
-    'poker casino-won rap santa singalong smuggle standup tunnel turniir varbola varvitehas vosu gift business'),
+    'nature poker casino-won rap santa singalong smuggle standup tunnel turniir varbola varvitehas vosu gift business'),
   ...all('in',Object.keys(work).join(' ')),
   ...all('in','start carried interest game server car-sell home-sale furniture-sell crew-sell business-close test explorer'), // game: an earning without a word of its own
   ...all('out','spent bank-fee loan-cost respawn knockout arrest fine speeding shop market gear card ticket ferry food-order power crew-new crew-home car-buy car-fee garage home-buy home-fee furniture-buy flat '+
