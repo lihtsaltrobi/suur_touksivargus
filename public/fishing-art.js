@@ -67,11 +67,11 @@ export function junk(root,name){
 }
 // B2105: how the anglers of the later waters look; the first three are in care-art.js.
 const looks={
-  peipsi:{model:0,skin:0,hair:0,hairColor:6,gear:2,bag:3,jewel:0,fit:[6,9,1,3,2,2]},vorts:{model:0,skin:1,hair:0,hairColor:3,gear:4,bag:3,jewel:0,fit:[3,6,1,1,2,2]},
-  parnu:{model:0,skin:0,hair:0,hairColor:4,gear:3,bag:3,jewel:0,fit:[10,3,1,2,1,2]},narva:{model:0,skin:0,hair:0,hairColor:6,gear:1,bag:3,jewel:0,fit:[1,9,1,3,2,10]},
-  haapsalu:{model:0,skin:1,hair:0,hairColor:6,gear:3,bag:3,jewel:0,fit:[0,8,1,1,0,4]},sorve:{model:0,skin:0,hair:0,hairColor:3,gear:4,bag:3,jewel:0,fit:[10,9,1,2,2,10]},
-  ahja:{model:0,skin:0,hair:0,hairColor:1,gear:4,bag:2,jewel:0,fit:[3,6,1,2,2,2]},nikerjarv:{model:0,skin:2,hair:0,hairColor:6,gear:2,bag:3,jewel:0,fit:[6,3,1,3,1,2]},
-  kasmu:{model:0,skin:1,hair:0,hairColor:6,gear:3,bag:3,jewel:0,fit:[1,1,1,1,2,10]}
+  peipsi:{model:0,skin:0,hair:0,hairColor:6,gear:2,bag:3,jewel:0,fit:[7,5,1,2,2,2]},vorts:{model:0,skin:1,hair:0,hairColor:3,gear:4,bag:3,jewel:0,fit:[6,8,1,1,2,2]},
+  parnu:{model:0,skin:0,hair:0,hairColor:4,gear:3,bag:3,jewel:0,fit:[10,8,1,2,2,2]},narva:{model:0,skin:0,hair:0,hairColor:6,gear:1,bag:3,jewel:0,fit:[7,3,1,2,2,10]},
+  haapsalu:{model:0,skin:1,hair:0,hairColor:6,gear:3,bag:3,jewel:0,fit:[4,7,1,1,2,10]},sorve:{model:0,skin:0,hair:0,hairColor:3,gear:4,bag:3,jewel:0,fit:[10,11,1,2,2,2]},
+  ahja:{model:0,skin:0,hair:0,hairColor:1,gear:4,bag:2,jewel:0,fit:[6,10,1,2,2,2]},nikerjarv:{model:0,skin:2,hair:0,hairColor:6,gear:2,bag:3,jewel:0,fit:[0,8,0,1,2,2]},
+  kasmu:{model:0,skin:1,hair:0,hairColor:6,gear:3,bag:3,jewel:0,fit:[6,3,1,1,1,2]}
 }
 // The old angler of a place and his things. lift(q): the ground; at(u,v): a point of the place; a: the way out.
 export function corner(root,id,s,{at,lift,water,a,ice}){

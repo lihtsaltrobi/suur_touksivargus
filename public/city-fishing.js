@@ -19,8 +19,14 @@ import {earned} from './earn.js'
 import {track} from './job-registry.js'
 import {cap,mine,caught,gotBook,whileOut} from './fish-book.js'
 import {show} from './screen.js'
+import {clearings,floors} from './clearings.js'
 
 const time=()=>net.now(),{spots}=F
+// B2105: no tree or lamp before the rod or the eyes at the waters that lie on an open shore.
+// The woods of the land cover ask the tile's own list (verges.js).
+const open=F.spotIds.slice(3).map(id=>{const q=F.world(spots[id],0,-2.5);return [q.x,q.z,7]})
+clearings.push(...open)
+floors.push(t=>{for(const q of open)if(Math.max(Math.abs(q[0]-t.x),Math.abs(q[1]-t.z))<157)t.keep.push(q)})
 const rods=new Map(),shows=new Set(),marks=new Map()
 let A=null,loading=false,failed=0,look=0,near=null,here=null,place=null
 // own: {id, stage: 'aim' | 'fly' | 'wait' | 'pull' | 'fight' | 'land', …}

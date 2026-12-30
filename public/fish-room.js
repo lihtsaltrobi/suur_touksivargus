@@ -87,7 +87,7 @@ function build(){
   ;[['haug',5,-.9,1.9],['koha',3,-.9,2.75],['säinas',1.8,.45,1.9],['lest',.9,.45,2.75]].forEach(([n,kg,z,y])=>{box(g,0x6d4c33,-X+.19,y,z,.06,.5,1.12);const f=catchFish(g,n,kg);if(f){f.rotation.z=n==='lest'?-1.35:0;f.position.set(-X+.3,y,z);f.scale.setScalar(n==='haug'||n==='koha'?1.7:1.3)}})
   submarine(g);boat(g);buoys(g)
   batch(g)
-  keeper=person(-4.2,-3.3,Math.PI,2,{model:1,hair:2,hairColor:4,skin:0,gear:0,bag:3,tall:1,mass:1,fit:[1,1,1,1,0,2]});sailor=person(1.35,-1.55,Math.PI,5,{model:0,hair:0,hairColor:6,skin:0,gear:3,bag:3,tall:2,mass:1,fit:[0,1,1,1,2,10]})
+  keeper=person(-4.2,-3.3,Math.PI,2,{model:1,hair:2,hairColor:4,skin:0,gear:0,bag:3,tall:1,mass:1,fit:[7,3,1,2,1,2]});sailor=person(1.35,-1.55,Math.PI,5,{model:0,hair:0,hairColor:6,skin:0,gear:3,bag:3,tall:2,mass:1,fit:[7,3,1,1,1,2]})
 }
 const room={id:S.room,manifest:{name:S.seller.name,peaceful:true},
   enter(o){v=o;v.warp(0,4);build();way(v,0,Z-.15,Math.PI,{half:.7,leaf:0x1f4d73});table.open()},
