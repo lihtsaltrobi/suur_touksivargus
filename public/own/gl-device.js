@@ -38,6 +38,8 @@ export function makeDevice(gl,{canvas=null,text,check=0,features=new Set(),info=
   function errors(where){for(let e=gl.getError(),n=0;e&&n<8&&e!==37442;e=gl.getError(),n++){stats.glErrors++;say('WebGL error '+e+' in '+where)}}
   let lose;const lost=new Promise(yes=>lose=yes),lostNow=()=>new Error('own/gl: the context is lost')
   function end(reason,message){if(dead)return;dead=true;for(const p of [...waiting,...making])p.no(lostNow());waiting.length=making.length=0;lose({reason,message})}
+  // (The browser's word comes later than the first question that has no answer.)
+  const gone=()=>{if(!dead&&gl.isContextLost())end('unknown','WebGL: the context was lost');return dead}
   canvas?.addEventListener?.('webglcontextlost',()=>end('unknown','WebGL: the context was lost'))
 
   // ---- what the context has set now ----
@@ -257,7 +259,7 @@ export function makeDevice(gl,{canvas=null,text,check=0,features=new Set(),info=
   const waiting=[],making=[];let watching=false
   const answer=p=>p.state===2?p.yes(p):p.no(p.wrong)
   function watch(){
-    watching=false;if(dead)return
+    watching=false;if(gone())return
     let n=0
     for(let i=0;i<making.length&&n<(beside?4:1);){
       const p=making[i]
@@ -278,7 +280,7 @@ export function makeDevice(gl,{canvas=null,text,check=0,features=new Set(),info=
     }
     return p.ready
   }
-  function atOnce(p){if(p.state===0)try{begin(p)}catch(e){failed(p,e)}if(p.state===1)finish(p);if(p.state===3)throw p.wrong;return p}
+  function atOnce(p){if(gone())throw lostNow();if(p.state===0)try{begin(p)}catch(e){failed(p,e)}if(p.state===1)finish(p);if(p.state===3)throw p.wrong;return p}
 
   // ---- pipelines ----
   // The same corners, the same blending: the same object, so that comparing costs nothing.
@@ -443,7 +445,7 @@ export function makeDevice(gl,{canvas=null,text,check=0,features=new Set(),info=
     })
   }
   function submit(lists){
-    if(dead)return
+    if(gone())return
     stats.submits++
     try{for(const e of lists)run(e.list,e.n)}
     finally{pass=null;for(const e of lists){if(e.n<1e5&&idle.length<8)idle.push(e.list);e.list=null}}

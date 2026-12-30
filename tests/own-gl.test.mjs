@@ -132,6 +132,8 @@ test('a program that the card refuses, or that cannot be translated, says why an
 test('a lost context ends as WebGPU\'s does: device.lost, and nobody waits for ever',async()=>{
   const s=stage({finished:()=>false}),wait=s.device.createRenderPipelineAsync(s.describe());wait.catch(()=>{});await s.tick();s.canvas.lose();assert.equal((await s.device.lost).reason,'unknown');await assert.rejects(wait,/lost/)
   s.clear();s.device.queue.submit([s.device.createCommandEncoder().finish()]);assert.equal(s.log.length,0)
+  // Before the browser has said so: no program is called refused.
+  const u=stage({finished:()=>false}),w=u.device.createRenderPipelineAsync(u.describe());w.catch(()=>{});await u.tick();u.gl.getExtension('WEBGL_lose_context').loseContext();await u.tick();await assert.rejects(w,/lost/);assert.equal(u.device.stats.failed,0);await u.device.lost
   const t=stage();t.device.destroy();assert.equal((await t.device.lost).reason,'destroyed');assert.ok(t.device.context.isContextLost(),'the context is given back')
 })
 test('pictures: cubes and piles are known when they are made; rows with a rest; numbers read back',async()=>{
