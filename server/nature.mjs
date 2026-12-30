@@ -10,13 +10,18 @@ export function natureBook(path=':memory:'){
   db.exec('PRAGMA busy_timeout=2000')
   migrate(db,'nature',[`CREATE TABLE IF NOT EXISTS nature_seen(who TEXT NOT NULL, book TEXT NOT NULL, kind TEXT NOT NULL, n INTEGER NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,book,kind));
     CREATE TABLE IF NOT EXISTS nature_have(who TEXT NOT NULL, book TEXT NOT NULL, what TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,book,what))`])
-  const seen=db.prepare('SELECT kind,n,at FROM nature_seen WHERE who=? AND book=?'),have=db.prepare('SELECT what FROM nature_have WHERE who=? AND book=? ORDER BY at')
+  // B2105: once: whoever had caught fish before the book was sold (server/fishing.mjs, the same file) has the book, with every fish of theirs.
+  migrate(db,'nature-fish',[`CREATE TABLE IF NOT EXISTS fish(who TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL, kg REAL NOT NULL, cm REAL NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,kind));
+    INSERT OR IGNORE INTO nature_seen(who,book,kind,n,at) SELECT who,'fish',kind,n,at FROM fish;
+    INSERT OR IGNORE INTO nature_have(who,book,what,at) SELECT who,'fish','book',MIN(at) FROM fish GROUP BY who`])
+  // A fish landed by the server before this one, while both ran at a deploy, is there as well.
+  const seen=db.prepare('SELECT kind,n,at FROM nature_seen WHERE who=? AND book=?'),landed=db.prepare('SELECT kind,n,at FROM fish WHERE who=?'),have=db.prepare('SELECT what FROM nature_have WHERE who=? AND book=? ORDER BY at')
   const put=db.prepare('INSERT INTO nature_seen(who,book,kind,n,at) VALUES (?,?,?,1,?) ON CONFLICT(who,book,kind) DO UPDATE SET n=n+1'),own=db.prepare('INSERT OR IGNORE INTO nature_have(who,book,what,at) VALUES (?,?,?,?)')
   return {
     // {own: the book is theirs, seen: {kind:{n,at}}, hints: [kind], steps: [kinds of a prize had]}
     view(who,book){
       const got=have.all(who,book).map(r=>r.what)
-      return {own:got.includes('book'),seen:Object.fromEntries(seen.all(who,book).map(r=>[r.kind,{n:r.n,at:r.at}])),hints:got.filter(w=>w.startsWith('hint:')).map(w=>w.slice(5)),steps:got.filter(w=>w.startsWith('step:')).map(w=>+w.slice(5))}
+      return {own:got.includes('book'),seen:Object.fromEntries([...book==='fish'?landed.all(who):[],...seen.all(who,book)].map(r=>[r.kind,{n:r.n,at:r.at}])),hints:got.filter(w=>w.startsWith('hint:')).map(w=>w.slice(5)),steps:got.filter(w=>w.startsWith('step:')).map(w=>+w.slice(5))}
     },
     see:(who,book,kind,now)=>{put.run(who,book,kind,now)},
     give:(who,book,what,now)=>own.run(who,book,what,now).changes>0,
@@ -35,10 +40,14 @@ export function natureDesk({store,here:town,money,random=Math.random,open=false}
     const key=p.uid+book+kind
     if(now-(last.get(key)||-1e9)<again)return null
     last.set(key,now)
-    const was=store.view(p.uid,book),first=!was.seen[kind]
+    return write(p,book,kind,now)
+  }
+  // Written down: what is told of it, and the pay of a first time.
+  function write(p,book,kind,now){
+    const b=N.books[book],was=store.view(p.uid,book),first=!was.seen[kind]
     store.see(p.uid,book,kind,now)
     if(!first)return {book,kind,first,n:was.seen[kind].n+1}
-    const paid=money.once(p.uid,'nature:'+book+':'+kind,b.rules.kinds[kind].pay,now,'nature'),many=Object.keys(was.seen).filter(k=>b.rules.kinds[k]).length+1
+    const due=b.rules.kinds[kind].pay,paid=due?money.once(p.uid,'nature:'+book+':'+kind,due,now,'nature'):null,many=Object.keys(was.seen).filter(k=>b.rules.kinds[k]).length+1
     return {book,kind,first,n:1,many,of:N.total(book),pay:paid?.n||0,state:paid?.state,lead:!was.own&&many===1}
   }
   return {
@@ -51,6 +60,8 @@ export function natureDesk({store,here:town,money,random=Math.random,open=false}
       if(!mine)return []
       return [[p,mine],...beside.map(q=>[q,see(q,o.book,o.kind,o.at,now)]).filter(([,r])=>r).map(([q,r])=>[q,{...r,with:p.name}])]
     },
+    // B2105: what the server itself knows of, as a fish it has landed: no place to judge, no wait between two.
+    note:(p,book,kind,now)=>p.uid&&N.isBook(book)&&Object.hasOwn(N.books[book].rules.kinds,kind)?write(p,book,kind,now):null,
     view:(p,book)=>N.isBook(book)&&p.uid?{book,...store.view(p.uid,book)}:null,
     // At the desk of who sells it: {what:'book'|'hint'|'prize'}. Answers {book, …, state} or {error}.
     desk(p,o,now){
@@ -65,7 +76,7 @@ export function natureDesk({store,here:town,money,random=Math.random,open=false}
       }
       if(o.what==='hint'){
         const left=N.hintable(o.book,v.seen,v.hints,here(now))
-        if(!left.length)return {error:'Kõik vihjed on sul juba käes. Nüüd tuleb ainult vaadata.'}
+        if(!left.length)return {error:'Kõik vihjed on sul juba käes. Nüüd tuleb ainult '+N.words(o.book).look+'.'}
         const kind=left[Math.min(left.length-1,Math.floor(random()*left.length))],state=money.fee(p.uid,b.hint,now,'shop')
         if(!state)return {error:'Vihje maksab €'+b.hint}
         store.give(p.uid,o.book,'hint:'+kind,now);return {got:'hint',kind,state}
@@ -73,7 +84,7 @@ export function natureDesk({store,here:town,money,random=Math.random,open=false}
       if(o.what==='prize'){
         if(!v.own)return {error:'Auhinna jaoks on vaja raamatut, sinna lüüakse tempel'}
         const many=Object.keys(v.seen).filter(k=>b.rules.kinds[k]).length,step=N.steps(o.book).find(([m])=>many>=m&&!v.steps.includes(m))
-        if(!step)return {error:'Järgmise auhinnani on veel natuke vaadata'}
+        if(!step)return {error:'Järgmise auhinnani on veel natuke '+N.words(o.book).look}
         const paid=money.once(p.uid,'nature-step:'+o.book+':'+step[0],step[1],now,'nature')
         if(!paid)return {error:'Kassa on hetkel kinni, proovi uuesti'}
         store.give(p.uid,o.book,'step:'+step[0],now)

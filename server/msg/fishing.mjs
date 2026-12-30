@@ -30,7 +30,10 @@ export const fishing={
     if(r.got){
       const g=r.got
       if(g.pay){const state=w.money.earn(p.uid,g.pay,now,'fishing');if(state)tell(w,p.uid,state);else g.pay=0}
-      others({over:1,got:{name:g.name,kg:g.kg,cm:g.cm}})
+      others({over:1,got:{name:g.name,kg:g.kg,cm:g.cm,...g.back&&{back:1}}})
+      // B2105: the book of fish (server/nature.mjs) has every fish, those let go too.
+      const saw=g.kg&&w.nature?.note(p,'fish',g.name,now)
+      if(saw){const {state,...told}=saw;if(saw.first)g.kinds=[saw.many,saw.of];w.send(s,{nature:{saw:told}})}
       if(r.count&&w.scores){const b=w.scores.put('kala',p.uid,p.name,g.kg,now);if(b.first){g.table=true;w.all({scores:{firsts:w.scores.firsts()}})}}
     }
     if(Object.keys(r).length)say({...r,count:undefined})
