@@ -5,7 +5,7 @@ the default mode `auto` draws with three.js `WebGPURenderer` in Chrome, Edge and
 (`startsWebGPU(agent)`), if the browser has WebGPU (`navigator.gpu`, an adapter, `init()` succeeds on the WebGPU backend), and with
 `WebGLRenderer` everywhere else; there the 600 kB WebGPU module is not even downloaded. Phones and tablets, Firefox and Safari have it as
 a choice in the settings: the speed there has not been measured and their drivers have not been tried. An Xbox never starts it.
-`/pace` tells the two apart (`gpu`: 1 WebGPU, 0 WebGL). To bring WebGL back to everybody who has not chosen: set it to false.
+`/pace` tells the two apart (`gpu`: 2 our own renderer, 1 three.js's WebGPU, 0 WebGL). To bring WebGL back to everybody who has not chosen: set it to false.
 
 Measured on rob's computer (Radeon 780M, 1920×1080, full graphics, four pairs in balanced order): driving 40.2 pictures a second on
 Narva maantee against WebGL's 39.4, and 50.5 against 50.1 at the panel blocks; standing 58.4 against 51.3, and 70.5 against 65.3. From
