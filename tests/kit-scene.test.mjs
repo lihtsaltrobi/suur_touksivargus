@@ -29,9 +29,10 @@ const things=['Object3D','Group','Bone','Scene','Mesh','SkinnedMesh','Line','Lin
   'SpotLight','AmbientLight','LightProbe']
 
 test('new things and surfaces have the same fields in the same order, and the same methods',()=>{
+  const own=o=>Object.keys(o).filter(q=>q!=='uuid'&&q!=='_listeners') // (who listens has a field from the start with us)
   for(const n of [...materials,...things]){
     const k=new K[n](),t=new T[n]()
-    assert.deepEqual(Object.keys(k).filter(q=>q!=='uuid'),Object.keys(t).filter(q=>q!=='uuid'),n)
+    assert.deepEqual(own(k),own(t),n)
     for(const m of Object.keys(t))if(/^is[A-Z]/.test(m))assert.equal(k[m],t[m],n+'.'+m)
     same(k,t,n)
     for(let p=T[n].prototype;p&&p!==Object.prototype;p=Object.getPrototypeOf(p))for(const m of Object.getOwnPropertyNames(p)){

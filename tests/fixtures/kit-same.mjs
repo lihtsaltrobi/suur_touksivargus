@@ -35,10 +35,10 @@ const texts=[]
 export function files(){
   if(texts.length)return texts
   const walk=d=>{for(const f of readdirSync(new URL(d,import.meta.url),{withFileTypes:true})){
-    if(f.isDirectory()){if(!/^(vendor|node_modules|kit|fixtures)$/.test(f.name))walk(d+f.name+'/')}
+    if(f.isDirectory()){if(!/^(vendor|node_modules|kit|fixtures|three)$/.test(f.name))walk(d+f.name+'/')}
     else if(/\.m?js$/.test(f.name)&&!/^kit-/.test(f.name)){
       const s=readFileSync(new URL(d+f.name,import.meta.url),'utf8')
-      if(/vendor\/three|\bT\./.test(s))texts.push([(d+f.name).replace('../../',''),s])
+      if(/kit\/|vendor\/three|\bT\./.test(s))texts.push([(d+f.name).replace('../../',''),s])
     }
   }}
   for(const d of ['../../public/','../../dev/','../../tests/'])walk(d)

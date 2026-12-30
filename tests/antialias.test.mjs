@@ -17,7 +17,7 @@ test('the canvas has no multisampling nor depth of its own, unless canvasAA is o
 
 test('wired: the WebGL renderer takes the canvas options; WebGPU keeps its own multisampling', () => {
   const main=src('main.js')
-  assert.match(main,/new T\.WebGLRenderer\(\{canvas,\.\.\.canvasOptions\(.*localStorage\.getItem\(canvasAAKey\)/)
+  assert.match(main,/new \(await webgl\(\)\)\.WebGLRenderer\(\{canvas,\.\.\.canvasOptions\(.*localStorage\.getItem\(canvasAAKey\)/)
   assert.match(main,/webgpu\(document\.querySelector\('#game'\),\{antialias:true[,}]/)
 })
 
