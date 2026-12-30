@@ -22,7 +22,11 @@ function law(n){
   for(const id of spotIds)if(kinds[n].in[id]){const t=say(id);if(t)by.set(t,[...by.get(t)||[],spots[id].name])}
   return [...by].map(([t,where])=>(by.size===1&&where.length===Object.keys(kinds[n].in).length?cap(t):where.join('; ')+': '+t)+'.')
 }
+// The line is out: city-fishing.js knows.
+let out=()=>false
+export const whileOut=f=>{out=f}
 extend('fish',{
+  busy:()=>out(),
   ask:askBook,
   row(n){
     if(!book)return null

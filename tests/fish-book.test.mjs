@@ -33,12 +33,13 @@ test('an old store: every catch and record stands in the new book, the book is t
       assert.ok(m.own&&j.own);assert.deepEqual(Object.keys(m.seen).sort(),[...first].sort());first.forEach((k,i)=>assert.deepEqual(m.seen[k],{n:i+1,at:1000+i}))
       assert.deepEqual(j.seen,{haug:{n:3,at:500}});assert.ok(!store.view('kati','fish').own);assert.deepEqual(store.view('juri','bird').seen.tuvi,{n:2,at:400});assert.ok(!store.view('juri','bird').own)
       const v=catches.view('mari');assert.equal(Object.keys(v.mine).length,14);assert.equal(v.mine['ümarmudil'].kg,2.3);assert.equal(v.lead.haug.name,'Jüri')
-      // Landed by a server that does not know of the book yet, while both run: shown all the same.
-      if(start){catches.add('mari','Mari','silm',.08,35,9000);assert.equal(store.view('mari','fish').seen.silm.n,1)}
+      // Landed by a server that does not know of the book yet, while both run: there at the next start, but the book is no gift any more.
+      if(start){catches.add('juri','Jüri','silm',.08,35,9000);catches.add('kati','Kati','silm',.07,34,9000)}
       catches.close();store.close()
     }
     // The steps they had reached already wait at the museum: 14 of 30 kinds are past the first.
-    const store=natureBook(file),money=till(),d=natureDesk({store,here:()=>at,money}),r=d.desk({uid:'mari',room:'meremuuseum'},{book:'fish',what:'prize'},1e6);assert.equal(r.got,'prize');assert.equal(r.pay,25);store.close()
+    const store=natureBook(file);assert.equal(store.view('juri','fish').seen.silm.n,1);assert.deepEqual([store.view('kati','fish').seen.silm.n,store.view('kati','fish').own],[1,false])
+    const money=till(),d=natureDesk({store,here:()=>at,money}),r=d.desk({uid:'mari',room:'meremuuseum'},{book:'fish',what:'prize'},1e6);assert.equal(r.got,'prize');assert.equal(r.pay,25);store.close()
   }finally{rmSync(dir,{recursive:true,force:true})}
 })
 test('what is landed is written down, also what goes back, without money of its own',()=>{
@@ -49,7 +50,7 @@ test('what is landed is written down, also what goes back, without money of its 
   let g=land('harjus',.7);assert.equal(g.back,'Kaitsealune liik, läheb tagasi');assert.equal(g.pay,0);assert.deepEqual(g.kinds,[1,30]);assert.ok(sent.some(m=>m.nature?.saw?.first&&m.nature.saw.lead))
   g=land('jõeforell',.1);assert.equal(g.back,'Alammõõt on 36 cm');assert.deepEqual(g.kinds,[2,30])
   g=land('jõeforell',1);assert.ok(!g.back&&g.pay>0&&!g.kinds&&g.first,'its first record');assert.deepEqual(store.view('a','fish').seen['jõeforell'].n,2)
-  assert.deepEqual(purse,[[g.pay,'fishing']]);assert.deepEqual(money.log,[],'the book adds no money to a catch');assert.ok(!store.view('a','fish').own);assert.deepEqual(Object.keys(w.fishery.book('a').mine),['jõeforell'])
+  assert.deepEqual(purse,[[g.pay,'fishing']]);const t=land('turb',1.2);assert.deepEqual([t.kinds,t.first],[[3,30],true],'a kept one is new in the book as well');assert.equal(purse.length,2);assert.deepEqual(money.log,[],'the book adds no money to a catch');assert.ok(!store.view('a','fish').own);assert.deepEqual(Object.keys(w.fishery.book('a').mine),['jõeforell','turb'])
   assert.deepEqual(w.nature.see(p,{book:'fish',kind:'haug',at:'haug@tiik'},now),[],'a page cannot say it saw a fish')
 })
 test('the museum: the book, hints only for what one has not caught, the prizes, all kinds',()=>{

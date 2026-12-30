@@ -14,14 +14,15 @@ export function natureBook(path=':memory:'){
   migrate(db,'nature-fish',[`CREATE TABLE IF NOT EXISTS fish(who TEXT NOT NULL, kind TEXT NOT NULL, name TEXT NOT NULL, n INTEGER NOT NULL, kg REAL NOT NULL, cm REAL NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,kind));
     INSERT OR IGNORE INTO nature_seen(who,book,kind,n,at) SELECT who,'fish',kind,n,at FROM fish;
     INSERT OR IGNORE INTO nature_have(who,book,what,at) SELECT who,'fish','book',MIN(at) FROM fish GROUP BY who`])
-  // A fish landed by the server before this one, while both ran at a deploy, is there as well.
-  const seen=db.prepare('SELECT kind,n,at FROM nature_seen WHERE who=? AND book=?'),landed=db.prepare('SELECT kind,n,at FROM fish WHERE who=?'),have=db.prepare('SELECT what FROM nature_have WHERE who=? AND book=? ORDER BY at')
+  // At every start: what a server before this one landed while both ran at a deploy.
+  db.exec("INSERT OR IGNORE INTO nature_seen(who,book,kind,n,at) SELECT who,'fish',kind,n,at FROM fish")
+  const seen=db.prepare('SELECT kind,n,at FROM nature_seen WHERE who=? AND book=?'),have=db.prepare('SELECT what FROM nature_have WHERE who=? AND book=? ORDER BY at')
   const put=db.prepare('INSERT INTO nature_seen(who,book,kind,n,at) VALUES (?,?,?,1,?) ON CONFLICT(who,book,kind) DO UPDATE SET n=n+1'),own=db.prepare('INSERT OR IGNORE INTO nature_have(who,book,what,at) VALUES (?,?,?,?)')
   return {
     // {own: the book is theirs, seen: {kind:{n,at}}, hints: [kind], steps: [kinds of a prize had]}
     view(who,book){
       const got=have.all(who,book).map(r=>r.what)
-      return {own:got.includes('book'),seen:Object.fromEntries([...book==='fish'?landed.all(who):[],...seen.all(who,book)].map(r=>[r.kind,{n:r.n,at:r.at}])),hints:got.filter(w=>w.startsWith('hint:')).map(w=>w.slice(5)),steps:got.filter(w=>w.startsWith('step:')).map(w=>+w.slice(5))}
+      return {own:got.includes('book'),seen:Object.fromEntries(seen.all(who,book).map(r=>[r.kind,{n:r.n,at:r.at}])),hints:got.filter(w=>w.startsWith('hint:')).map(w=>w.slice(5)),steps:got.filter(w=>w.startsWith('step:')).map(w=>+w.slice(5))}
     },
     see:(who,book,kind,now)=>{put.run(who,book,kind,now)},
     give:(who,book,what,now)=>own.run(who,book,what,now).changes>0,

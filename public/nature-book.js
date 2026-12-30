@@ -9,7 +9,8 @@ import {releaseMouse} from './input.js'
 
 const views=new Map(),boxes=new Map()
 // B2105: what a book has besides (fish-book.js): row(kind) gives {sub, value, under, cls} over the usual ones, page(kind) and foot() lists
-// of elements, page() on a kind's own page and foot() under the book, also under one not bought yet; ask() when it is opened.
+// of elements, page() on a kind's own page and foot() under the book, also under one not bought yet; ask() when it is opened,
+// busy() while the question whether one knows of the book has to wait.
 const extras=new Map();export const extend=(book,o)=>{extras.set(book,o)}
 export const redraw=book=>draw(book)
 export const view=book=>views.get(book)||null
@@ -37,7 +38,7 @@ function hear(m){
 // Once: there is a book for this. After the binoculars are down, so that nothing jumps before the bird.
 onFrame(493.81,()=>{
   if(!later)return seldom
-  if(G.elapsed<later.at||G.bino||G.busyHands||w.game||ui.modal||p.ride)return
+  if(G.elapsed<later.at||G.bino||G.busyHands||extras.get(later.book)?.busy?.()||w.game||ui.modal||p.ride)return
   const b=N.books[later.book],{book}=later;later=null;releaseMouse();blip()
   ui.choose(b.title,b.found+' '+(b.kept||'Nähtu on juba kirjas.'),[['Märgi kaardile',()=>lead(book)],['Hiljem',()=>{}]])
 })
