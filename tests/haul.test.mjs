@@ -53,7 +53,7 @@ test('a yard\'s own measures go there and back, and the bay\'s trailer is at the
     for(let b=0;b<4;b++){const d=H.docking(q,b,H.atBay(q,b,.1));assert.ok(H.docked(d)&&H.isClean(d,.2)&&!H.isClean(d,2));assert.equal(H.dockHint(d),'Kohal')}
   }
   // The hint says the driver's own side: at the wheel, looking out of the yard, u grows to the left.
-  assert.match(H.dockHint({gap:5,side:-1,turn:0}),/vasakule/);assert.match(H.dockHint({gap:5,side:1,turn:0}),/paremale/)
+  assert.match(H.dockHint({gap:5,side:-1,turn:0}),/vasakul/);assert.match(H.dockHint({gap:5,side:1,turn:0}),/paremal/)
 })
 test('heavy goods need a longer way to stop and climb slower',()=>{
   assert.ok(H.brakeWay(H.massOf('luugid'),25)>H.brakeWay(H.EMPTY,25)*1.4)

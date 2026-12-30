@@ -8,18 +8,19 @@ import {hulls} from './thing-rules.js'
 import {inside,floors} from './city.js'
 import * as sound from './sound.js'
 import {parking} from './rides.js'
+import {isHaul,hauling} from './haul-own.js' // B2113
 import {G,p,w,net,town,outside,camera,distance,floor,onFrame,onSetup,testApi,seldom,everybody} from './game.js'
 
 const held=new Map() // id → {s: where the trailer is, g: what is drawn}
 G.trailers=[]
-function* pulling(){
+function* pulling(){ // B2113: without the lorries of the long hauls, whose trailers are haul.js's
   // B1982: by number, here and in the hooks like it: code that is not compiled yet makes an object for each step of for-of.
   const cars=town.about.cars
   for(let i=0;i<cars.length;i++){const c=cars[i];if(tow[c.type]&&!c.stolen&&c.actor.visible&&c.actor.position.y>-50)
     yield [c.id,c.type,c.color,c.actor.position,c.actor.rotation.y]}
-  for(const v of G.rides)if(tow[v.type]){const o=G.parked.get(v.id);if(o)yield ['ride:'+v.id,v.type,v.color,o.position,v.a]}
-  for(const [id,{o,r}] of G.rolled)if(tow[r.type])yield ['ride:'+r.id,r.type,r.color,o.position,o.rotation.y,id==='me'] // B1809
-  for(const q of everybody())if(tow[q.ride]&&q.room==='city'){
+  for(const v of G.rides)if(tow[v.type]&&!isHaul(v.id)){const o=G.parked.get(v.id);if(o)yield ['ride:'+v.id,v.type,v.color,o.position,v.a]}
+  for(const [id,{o,r}] of G.rolled)if(tow[r.type]&&!isHaul(r.id))yield ['ride:'+r.id,r.type,r.color,o.position,o.rotation.y,id==='me'] // B1809
+  for(const q of everybody())if(tow[q.ride]&&q.room==='city'&&!hauling(q)){
     const o=G.actors.get(q===p?'me':q.id);if(o)yield [q===p?'ride:'+G.rideId:'p'+q.id,q.ride,q.color,o.position,o.rotation.y,q===p]
   }
 }

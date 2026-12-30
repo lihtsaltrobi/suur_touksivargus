@@ -45,6 +45,7 @@ import {patience} from './patient-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {G,onFrame,onEvent,onSetup,testApi,scene,renderer,ask,onPrompt,p,w,net,town,outside,camera,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
 import {close as nearOnes} from './near-ones.js' // B1982
+import {foreign} from './haul-own.js' // B2113
 import {nearby} from './shoulder.js'
 import {stays,stoodAt} from './parked-rules.js'
 import {fuelBlast} from './weapons-play.js'
@@ -573,6 +574,7 @@ function solids(){
   return stops
 }
 export function ride(dt,forward,steer,brake){
+  if(G.tug)[forward,steer,brake]=G.tug.before(dt,forward,steer,brake) // B2113: a lorry with a trailer (haul.js)
   forward=cruisePedal(dt,forward,brake) // B1694: cruise control presses the throttle (cruise.js)
   const heading=p.a,air=G.grounded===false // B1996
   brake=braced(forward,steer,brake) // B1996
@@ -598,6 +600,7 @@ export function ride(dt,forward,steer,brake){
       if(!enclosed(p.ride)&&hit.strength>5)dismount(true)
     }
   })
+  G.tug?.after(dt) // B2113
   trip?.move(Math.hypot(p.x-oldX,p.z-oldZ),p.speed,impact)
   cruiseAfter(dt,impact,p.a-heading)
   G.rough=w.game||air?0:on?roughOn(surfaces[made].shake,on)+holesUnder(made,p.x,p.z,p.a)*Math.min(1,Math.abs(p.speed)/8)*.5:rumble(made||(road?'asphalt':'grass'),p.speed) // B1128: ride-camera.js trembles the view with it
@@ -704,7 +707,7 @@ onPrompt(80,()=>p.ride&&ask('E','Välju'+(p.cab&&!w.fares?.phase?' · L taksotö
 onPrompt(90,()=>p.carry&&(talk.prompt()||ask('F','Pane kast maha',pickup)))
 onPrompt(180,()=>{
   let v,passing,near=Infinity
-  if(!below(p.x,p.z,p.y))for(const o of G.rides){const d=distance(o);if(d<near&&d<reach(o.type)){near=d;v=o}} // B2067: not one on the street over the underpass
+  if(!below(p.x,p.z,p.y))for(const o of G.rides){const d=distance(o);if(d<near&&d<reach(o.type)&&!foreign(o)){near=d;v=o}} // B2067: not one on the street over the underpass
   // E on a free vehicle drives it; a passenger seat is offered when the occupied one is nearer.
   // Beside another player's vehicle, riding along wins over stealing a traffic car.
   const lift=seats.offer()

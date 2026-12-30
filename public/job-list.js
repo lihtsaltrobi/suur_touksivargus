@@ -40,6 +40,8 @@ import {pin as vabaohu} from './vabaohu-place.js'
 import {pin as zooGate} from './zoo-place.js'
 import {reward as zooPay} from './zoo-rules.js'
 import {works as islandWorks} from './island-work-rules.js'
+import {firm as haulers,base as haulPay} from './haul-rules.js'
+import {places as haulPlaces} from './haul-places.js'
 import {sites as snowPaths,askAt,payText as snowPay,reach as snowReach} from './lumi-rules.js'
 import {now as today} from './season.js'
 import {bossAt as wasteBoss,firm as wasteFirm,pay as wastePay} from './waste-rules.js'
@@ -143,6 +145,9 @@ register({id:'vargamae',kind:'side',title:'Vargamäe',line:'Aita Andrest või Pe
 // B2031: what there is to do on the islands, one entry with a place on each.
 register({id:'saared',kind:'job',title:'Saarte tööd',line:'Igal suuremal saarel vajab keegi abi.',at:islandWorks.map(q=>({...q.at,label:q.island+': '+q.title})),near:6,pay:()=>range(...islandWorks.map(q=>q.pay)),earns:['island'],
   steps:['Sõida praamiga saarele ja räägi abi otsijaga','Tee töö ära']})
+// B2113: the dispatcher at Muuga; the app Veod offers the same from anywhere.
+register({id:'vedu',kind:'job',title:'Rekkajuht',line:'Vea haagisega koormaid üle Eesti. Tagurdada tuleb ka.',at:{x:haulPlaces[0].x,z:haulPlaces[0].z,label:haulPlaces[0].name},near:60,pay:()=>span([haulPay('luugid',21000),haulPay('lehmad',356000)],' vedu'),earns:['haul'],
+  steps:['Võta '+haulers.name+' Mallelt või telefoni äpist Veod vedu','Tagurda haagise alla','Ühenda voolikud, keri jalad üles, vaata tuled üle','Vii koorem sihtkoha laadimissillale']})
 // B2099: there only while snow lies: with no place now it is left out of the list.
 register({id:'lumi',kind:'job',simple:true,title:'Lumelükkaja',line:'Lükka kõnnitee lumest puhtaks. Lumi kaob päriselt, vähemalt siit.',near:snowReach.talk+3,pay:snowPay,earns:['lumi'],
   at:()=>today.season==='winter'?snowPaths.map(s=>({...askAt(s),label:s.name})):null,steps:['Mine lumise kõnnitee juurde ja küsi labidas','Lükka lumi ära, raiu jää ja puista liiv','Vii labidas tagasi']})

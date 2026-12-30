@@ -616,6 +616,7 @@ if(firms){
 // B883: the spring bonfire on Stroomi rand; pallets for it are sold in the map's hardware shops.
 const fires=fireKeeper(process.env.GRAFFITI_DB,{shops:shopSource.shops.filter(s=>s.shop==='raud')})
 // B2099: the snow of the shoveller's paths, in the season and the weather everybody sees.
+const hauls=haulKeeper(process.env.GRAFFITI_DB,{test:!!debug||testClock}) // B2113
 const snowPaths=lumiKeeper(process.env.GRAFFITI_DB,{winter:now=>skies.view(now).season==='winter',falling:now=>skyAt(now,skies.view(now)).rain,test:!!debug||testClock})
 // B2107: the rounds of the bin lorry's crew.
 const rubbish=wasteKeeper(process.env.GRAFFITI_DB,{cold:now=>skies.view(now).season==='winter',test:!!debug||testClock})
@@ -641,7 +642,6 @@ setInterval(()=>kevadtuliTick(w,Date.now()),500).unref()
 setInterval(()=>santaTick(w,Date.now()),500).unref() // B1937
 setInterval(()=>lumiTick(w,Date.now()),1000).unref() // B2099
 setInterval(()=>wasteTick(w,Date.now()),1000).unref() // B2107
-const hauls=haulKeeper(process.env.GRAFFITI_DB,{test:!!debug||testClock}) // B2113
 setInterval(()=>{try{haulTick(w,Date.now())}catch(e){quiet.hit('error','haul',fault(e),'haul')}},1000).unref()
 // B1945: the courier job: its clock, the parcel and the pay, over the streets of the map's walking planner.
 const parcels=courierKeeper({

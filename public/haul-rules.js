@@ -92,12 +92,11 @@ export const docked=d=>d.gap<=good.gap&&d.gap>-1&&Math.abs(d.side)<=good.side&&M
 export const isClean=(d,v)=>docked(d)&&d.gap<=clean.gap&&Math.abs(d.side)<=clean.side&&Math.abs(d.turn)<=clean.turn&&v<=clean.v
 const cm=m=>Math.round(Math.abs(m)*100)
 export const farWords=m=>m>=1.5?(Math.round(m*10)/10).toFixed(1).replace('.',',')+' m':cm(m)+' cm'
-// One short hint at a time while backing. right: the side as the driver sees it who looks back in the mirrors is told by its side of
-// the lorry: the trailer has to go towards the driver's left or right.
+// One short hint at a time while backing.
 export function dockHint(d){
   if(Math.abs(d.turn)>.5&&d.gap<26)return 'Sõida ette ja võta haagis sirgeks'
   if(d.gap>16)return 'Tagurda laadimissilla ette'
-  if(Math.abs(d.side)>.3)return farWords(d.side)+' juhi poolt '+(d.side<0?'vasakule':'paremale') // the bay is to the driver's left when the tail stands to the yard's left: facing out the two sides change
+  if(Math.abs(d.side)>.3)return 'Sild on '+farWords(d.side)+' '+(d.side<0?'vasakul':'paremal') // as the driver sits: facing out of the yard its two sides change places
   if(d.gap>good.gap)return 'Otse tagasi · '+farWords(d.gap)
   if(Math.abs(d.turn)>good.turn)return 'Viltu. Võta ette ja proovi uuesti'
   return 'Kohal'

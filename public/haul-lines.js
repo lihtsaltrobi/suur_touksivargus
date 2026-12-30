@@ -1,0 +1,32 @@
+// B2113: what is said on a long haul: the dispatcher over the radio, and the loads that can speak. Made up; every line is one breath long.
+export const radio=[
+  'Kohvi termoses on? Hea. Ilma kohvita on Eesti kaks korda pikem.',
+  'Kui keegi vilgutab, siis vilguta vastu. Nii tekivad sõprused.',
+  'Ma nägin su täppi kaardil. Ilus sirge täpp.',
+  'Küünarnukk aknast välja ja olemegi pildil.',
+  'Mu ema küsib, kas sa sööd korralikult.',
+  'Kui teine rekka tervitab, tõsta sõrm. Üks. Õige sõrm.',
+  'Mul on siin rahulik. Väga rahulik. Räägi midagi.',
+  'Maantee on pikk, aga vähemalt otsa ei saa.',
+  'Raadios lubati päikest. Ei öelnud, millal.',
+  'Kes ees, see mees. Kes taga, see rekka.',
+  'Sul läheb hästi. Ära seda kellelegi ütle.',
+  'Tõuks möödus sinust? Las läheb. Tal ei ole haagist.'
+]
+export const said={
+  luugid:['Kaevukaas on ümmargune, et ta auku ei kukuks. Rekka ei ole.','Sinu taga on kakskümmend kuus tonni vaikust.'],
+  klaas:['Kuula. Kui midagi ei kuule, on klaas terve.','Klaas on nagu mu õde. Üks koputus ja nädal vaikust.'],
+  piim:['Kui ta loksub, siis oota. Laine tuleb järele.','Või tehakse ka nii, aga mitte täna.'],
+  palgid:['Need palgid nägid enne sind sadat talve. Ole viisakas.','Kõrge koorem, madal kiirus. Vanaema õpetus.'],
+  lehmad:['Üks neist on Mustik. Mustik ei salli kurve.','Kui taga läheb vaikseks, siis nad arutavad sind.'],
+  maasikad:['Marjad ei oota. Moos ootab, aga moosi ei tellitud.','Üks karp on minu oma. Ma loen nad üle.']
+}
+export const cows=['Muu!','Muuu …','Muu?!','Muuuu!']
+export const loud={
+  bump:{lehmad:'Lehmad: „Muuu!“ See oli kaebus',klaas:'Klirr! See oli aken',piim:'Piim lõi vastu seina',palgid:'Palgid nihkusid',maasikad:'Mõni mari sai moosiks',luugid:'Kaevukaaned kolksatasid'},
+  lean:{lehmad:'Lehmad vajusid kõik ühte külge',klaas:'Klaas nihkus kurvis',piim:'Piim loksub · sõida sirgelt',palgid:'Palgid ragisevad',maasikad:'Kastid nihkusid',luugid:'Koorem nihkus'},
+  brake:{lehmad:'Lehmad kukkusid ettepoole. Nad jätavad meelde',klaas:'Klaas lõi pidurdades kokku',piim:'Piim lõi ette',palgid:'Palgid libisesid ette',maasikad:'Kastid sõitsid ette',luugid:'Koorem libises ette'}
+}
+// Malle when a load has come to the dock: by its state and how neatly it was set down.
+export const thanks=({state,clean,late,how})=>how==='spoilt'?'Sellest koormast ei taha keegi rääkida. Mina ka mitte.':state<50?'Midagi jõudis kohale. Midagi mitte.':late?'Kohal ta on. Kellaaeg ka.':clean&&state>=97?'Puhas töö. Selle pildi panen seinale.':clean?'Ilus parkimine. Koorem elab ka.':state>=97?'Terve koorem. Sild kannatas ära.':'Kohal ja peaaegu terve. Võtan.'
+export const greet=['Tere! Mina olen Malle. Mul on rekkaid rohkem kui juhte.']

@@ -108,6 +108,7 @@ function carry(s,old){
   if(Math.hypot(s.x-old.x,s.z-old.z)>40)return false
   const {u,v}=toLocal(old,p.x,p.z),q=toWorld(s,u,v)
   p.x=q.x;p.z=q.z;p.a+=s.a-old.a
+  G.tug?.ferried(old,s) // B2113: with the trailer
   return true
 }
 function blow(s){
