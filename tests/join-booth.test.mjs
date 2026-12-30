@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {classic,visitor,clean,parts,partAt,cycle,spread,framing,eye,fov,tallAt,massAt,nearest,randomLook,licence,reach,padName,padKeys} from '../public/join-booth-rules.js'
+import {classic,visitor,clean,parts,partAt,cycle,spread,framing,eye,fov,tallAt,massAt,nearest,randomLook,licence,reach,padName,padKeys,blank,TRIES} from '../public/join-booth-rules.js'
 import {groups} from '../public/join-tabs-rules.js'
 import {appearance,statures,masses,wear,cuts,dyes,tops,bottoms,shoes,shades,shapes} from '../public/appearance.js'
 const src=f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')
@@ -89,4 +89,12 @@ test('B1982: a game controller can go through the welcome screen, and a player w
   }
   assert.ok(padKeys('booth',true,true).keys.some(k=>k[0]==='LB RB'));assert.ok(!padKeys('booth',true,false).keys.some(k=>k[0]==='LB RB'),'no colours, no colour buttons')
   assert.match(booth,/pair\.append\(dice,quick\)/);assert.match(booth,/desk\.append\(card,submit,under\)/)
+})
+test('B2311: a licence photo of one colour is no photo, and the frame is drawn before it is copied',()=>{
+  const of=(r,g,b,a=255)=>Uint8ClampedArray.from({length:256},(_,i)=>[r,g,b,a][i%4])
+  assert.ok(blank(of(0,0,0)));assert.ok(blank(of(0,0,0,0)));assert.ok(blank(of(40,80,90)))
+  const face=of(40,80,90);face[130]=200;assert.ok(!blank(face))
+  assert.ok(TRIES>1)
+  const s=src('public/join-booth.js'),send=s.indexOf('renderer.oneSubmit?.send()'),copy=s.indexOf('drawImage(c,')
+  assert.ok(send>0&&send<copy,'under WebGPU the canvas is empty until the frame is sent')
 })

@@ -92,3 +92,6 @@ export function padKeys(where,xbox,colours){
   if(where==='places')return {keys:[['◀▶','muuda kohta'],[a,'vali'],['Parem pulk','liigutab kaarti'],[mark(B.l2,xbox)+' '+mark(B.r2,xbox),'suumib'],[y,'alusta ristilt'],[b,'tagasi']],on:{}}
   return {keys:[['▲▼','liigu'],[a,'vali'],spin],on:{}}
 }
+// B2311: whether a small copy of the licence's photo (RGBA bytes) has nothing on it: one colour all over. Then the next frame is taken, TRIES at most.
+export const TRIES=60
+export function blank(d){for(let i=4;i<d.length;i++)if(Math.abs(d[i]-d[i%4])>3)return false;return true}

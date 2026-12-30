@@ -7,7 +7,7 @@ import {frameOf,baseScale,statures,masses} from './appearance.js'
 import {swatches,hex,iconOf,stepped} from './join-tabs-rules.js'
 import {openLink} from './link.js'
 import {filled} from './join-draft.js'
-import {parts,partAt,cycle,spread,framing,eye,fov,tallAt,massAt,randomLook,licence,clean,reach} from './join-booth-rules.js'
+import {parts,partAt,cycle,spread,framing,eye,fov,tallAt,massAt,randomLook,licence,clean,reach,blank,TRIES} from './join-booth-rules.js'
 
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 function el(tag,cls,text,on){
@@ -130,6 +130,7 @@ export function openBooth({form,p,stage,camera,renderer,kind,actor,ride}){
   // --- the licence, an invention: no arms, no flag, nothing of a real card's layout
   const desk=el('div','desk'),card=el('div','card'),picture=el('canvas'),facts=el('dl'),flash=el('div','flash')
   picture.width=300;picture.height=360;picture.setAttribute('role','img');picture.setAttribute('aria-label','Sinu pilt')
+  const small=document.createElement('canvas');small.width=small.height=8;const tiny=small.getContext('2d',{willReadFrequently:true})
   const fact=(name,v)=>{const d=el('div'),dd=el('dd','',v);d.append(el('dt','',name),dd);facts.append(d);return dd}
   const cm=fact('Pikkus',''),number=fact('Luba nr','');fact('Kehtib','kuni akut jätkub')
   const head=el('header');head.append(el('b','','TÕUKSILUBA'),el('i','','🛴'));head.lastChild.ariaHidden='true'
@@ -314,7 +315,15 @@ export function openBooth({form,p,stage,camera,renderer,kind,actor,ride}){
     drawn(){
       if(!photo)return
       const c=renderer.domElement,r=c.width/innerWidth,h=photo.h*r,w=h/1.2
-      try{picture.getContext('2d').drawImage(c,(c.width-w)/2,(c.height-h)/2,w,h,0,0,picture.width,picture.height)}catch{}
+      try{
+        renderer.oneSubmit?.send() // B2002: WebGPU: drawn now, not at the end of the frame. Without it the canvas was still empty and the photo black (B2311)
+        picture.getContext('2d').drawImage(c,(c.width-w)/2,(c.height-h)/2,w,h,0,0,picture.width,picture.height)
+        tiny.drawImage(picture,0,0,8,8);photo.tries=(photo.tries||0)+1
+        if(blank(tiny.getImageData(0,0,8,8).data)){
+          picture.getContext('2d').clearRect(0,0,picture.width,picture.height) // the card's own paper, not a black square
+          if(photo.tries<TRIES)return // nothing on it yet: the next frame is taken instead
+        }
+      }catch{}
       photo=null
     },
     close(){stop.abort();watch.disconnect();document.body.classList.remove('booth')}
