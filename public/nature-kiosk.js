@@ -1,6 +1,6 @@
-// B2103: Käpajälje Putka by the zoo's main gate on Paldiski maantee in Tallinn: the kiosk where Mägra-Mihkel sells the book of animals and
+// B2103, B2104: Käpajälje Putka, the shop of Tallinn's zoo inside its main gate: the kiosk where Mägra-Mihkel sells the book of animals and
 // hints and hands out the prizes, through its window. Where it stands is books.beast.seller of nature-rules.js (the place before the
-// window) and `facing` here, so B2104 can move it into the zoo by changing the two.
+// window) and `shop` of zoo-place.js, which way it looks; a test holds the two together.
 import {group,box,cyl,orb,sign,figure,dispose,batch} from './art.js'
 import {stand} from './bystanders.js'
 import {poseNpc} from './npc-motion.js'
@@ -12,8 +12,9 @@ import * as N from './nature-rules.js'
 import * as A from './beasts-art.js'
 import {keeper} from './nature-desk.js'
 import {lines} from './nature-lines.js'
+import {shop} from './zoo-place.js'
 
-const BOOK='beast',S=N.books[BOOK],facing=-2.777 // the window looks at the pavement, north and a little west
+const BOOK='beast',S=N.books[BOOK],facing=shop.a // the window looks at the way in from the gate
 const before=1.95,at={x:S.seller.x-Math.sin(facing)*before,z:S.seller.z-Math.cos(facing)*before}
 mapMarks.push({x:S.seller.x,z:S.seller.z,color:0x9a6a34,icon:'L',label:S.seller.name+' · loomaraamat ja vihjed'})
 let hut=null,man=null,open=false

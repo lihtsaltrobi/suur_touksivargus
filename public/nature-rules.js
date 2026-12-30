@@ -21,7 +21,7 @@ export const books={
   // Sold in the street: without a room, its desk is where the seller stands. B2104 may move the kiosk into the zoo: seller and at below.
   beast:{
     title:'Loomaraamat',of:'looma',one:'loom',rules:beasts,pictures:'beasts',price:15,hint:6,lead:'Juhata putka juurde',
-    seller:{name:'Käpajälje Putka',town:'Tallinn, loomaaia värav Paldiski maanteel',x:-4273.7,z:1416.2},
+    seller:{name:'Käpajälje Putka',town:'Tallinna loomaaed, peavärava juures',x:-4218.5,z:1469},
     found:'Selle jaoks on olemas Loomaraamat. Seda müüb Käpajälje Putka Tallinnas loomaaia väravas.',
     steps:n=>[[Math.ceil(n*.3),25],[Math.ceil(n*.6),60],[n,250]],
     prize:'Kuldne käpajälg'

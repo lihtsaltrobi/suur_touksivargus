@@ -14,14 +14,14 @@ const all=(kind,list,more)=>Object.fromEntries(list.split(' ').map(k=>[k,{kind,.
 // Work that the newspaper may name (server/economy-page.mjs): the words for it.
 const work={parcel:'kulleritöö',taxi:'taksosõit',work:'aknapesu ja voldikud',errand:'poeskäik kontorile',chores:'talutööd',care:'naabriabi',favour:'teened möödujatele',hitch:'küüdi andmine',
   codriver:'sõit Kaardi-Helduriga',fishing:'kalapüük',desk:'kontoripiletid',kapajev:'töö Kapajevi juures',thief:'poevarga püüdmine',mission:'missioonid',mob:'jõugu ohjeldamine',seaboss:'merepiraadi püük',
-  farm:'talupidamine',sniper:'õhupallijaht',race:'autovõidusõit',cider:'siidritegu',vargamae:'Vargamäe tööd',vabaohu:'vabaõhumuuseum',island:'saarte tööd',lumi:'lumelükkamine',kutse:'metsalaager',crewjob:'jõugutöö',insurance:'poodide kindlustamine'}
+  farm:'talupidamine',sniper:'õhupallijaht',race:'autovõidusõit',cider:'siidritegu',vargamae:'Vargamäe tööd',vabaohu:'vabaõhumuuseum',zoo:'loomaaia tööd',island:'saarte tööd',lumi:'lumelükkamine',kutse:'metsalaager',crewjob:'jõugutöö',insurance:'poodide kindlustamine'}
 export const reasons={
   ...all('in','arena benefit blocks burglary canvass cider clip crewday daam ctf diamond duel event exam finns friends gang glider hobuvaras horse jaakeegel jasper kevadtuli kilekott lembitu laulupidu pickup police '+
     'nature poker casino-won casino-wheel rap santa singalong smuggle standup tunnel turniir varbola varvitehas vosu gift business project'),
   ...all('in',Object.keys(work).join(' ')),
   ...all('in','start carried interest game server car-sell home-sale furniture-sell crew-sell business-close test explorer'), // game: an earning without a word of its own
   ...all('out','tax'), // B2135: Laksu- ja Molliamet (server/tax.mjs), the fine of a lie found out with it
-  ...all('out','spent bank-fee loan-cost respawn knockout arrest fine speeding shop market gear card ticket ferry food-order power crew-new crew-home car-buy car-fee garage home-buy home-fee furniture-buy flat '+
+  ...all('out','spent bank-fee loan-cost respawn knockout arrest fine speeding shop market gear card ticket zoo-ticket ferry food-order power crew-new crew-home car-buy car-fee garage home-buy home-fee furniture-buy flat '+
     'business-buy climate plot gift-send farm-buy sausage coin-make coin-ad poker-lost bag-lost casino-lost'),
   ...all('move','rob farm-stall crew-put crew-take crew-back crew-end'),
   ...all('move','envelope',{store:'post'}),
