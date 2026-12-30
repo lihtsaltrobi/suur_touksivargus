@@ -43,6 +43,7 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 | Punktilend tiibvariga | Patkuli vaateplatvorm | `glider-course-rules.js` | €5 for the wing | place |
 | Main mission Kuldne Tõuks | its chapters' places | | | a step for each chapter (`story.js`) |
 | Side missions: Poevaras, Valge daam, Õhupallid tornist, Jasperi nimekiri, Kapajevi garaaž, Omatehtud siider, Ootamatu kutse, Tamsalu garaaž, Varbola plats, Bänd Võsul | found by going there | each one's `*-rules.js` | | place; each has its own guidance after that |
+| Saarte tööd (B2031): torches, windmills, a stone fence, a beacon, a passenger, the post | Kuressaare, Angla, Koguva, Kõpu, Kihnu, Hullo | `island-work-rules.js` | the ferry; Kihnu a motor vehicle, Vormsi a bicycle (one stands ready at each) | steps |
 
 Left out on purpose, with the reason in `exempt`: chance meetings and events (`care`, `favour`, `event`, `gang`, `hitch`, `finns`, `canvass`, `seaboss`), crimes (`burglary`, `rob`), finds and presents (`pickup`, `police`, `gift`), the casino, and what has an app of its own (insurance, dividends, bonds, friends).
 

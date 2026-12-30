@@ -22,7 +22,7 @@ export const moving=new Map() // id -> its mesh now: the sails by mill, 'wheel'
 export const levels=new Map() // house id -> the height of its threshold, for the smoke and the people
 
 // sheetMesh() in steps, for a sheet of tens of thousands of triangles.
-function* meshOf(s,parent,name){
+export function* meshOf(s,parent,name){
   const n=s.at.length,at=new Float32Array(n),normal=new Float32Array(n),colour=new Float32Array(n),low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity],q=s.at,c=s.colours
   for(let i=0;i<n;i+=3){for(let k=0;k<3;k++){const v=q[i+k];if(v<low[k])low[k]=v;if(v>high[k])high[k]=v;colour[i+k]=c[i+k]}if(i%3000===0&&late())yield}
   const mid=low.map((v,k)=>(v+high[k])/2)

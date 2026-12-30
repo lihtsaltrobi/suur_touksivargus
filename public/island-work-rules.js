@@ -1,0 +1,60 @@
+// B2031: one thing to do on each bigger island, as plain rules (tests/island.test.mjs). Every work is a row: who asks, where, and a
+// list of points. mode: 'visit' goes to every point in any order and does something there (E); 'carry' brings n things from the pile
+// to one place, one at a time; 'drive' takes a passenger along in a car, point after point; 'cycle' goes round the points in order by
+// bicycle before the time is up. island-work.js plays them. Progress and rest are this player's own.
+import {isCar} from './crew-move-rules.js'
+import {angla,tail,castle,inCastle} from './island-place.js'
+export const reason='island',rest=600,reach=2.6 // seconds until the same work is there again; metres
+const torch=(u,v)=>inCastle(u,v)
+export const works=[
+  {id:'linnus',island:'Saaremaa',who:'Linnusevaht Villu',title:'Linnuse tõrvikud',ask:'„Õhtul tuleb rahvas linnust vaatama. Süüta seitse tõrvikut ümber müüri, siis nad näevad, kuhu kukkuda."',
+    mode:'visit',verb:'Süüta tõrvik',thing:'tõrvik',icon:'🔥',at:torch(4.5,26.5),points:[torch(-26,25),torch(-26,0),torch(-27,-28),torch(0,-26),torch(29,-28),torch(27,0),torch(26,25)],pay:9,done:'„Nüüd on valge nagu päeval. Ainult päeval on odavam."'},
+  {id:'angla',island:'Saaremaa',who:'Mölder Oskar',title:'Tuulikud tuulde',ask:'„Tuul pööras, veskid mitte. Võta igal veskil sabast kinni ja keera nina tuulde."',
+    mode:'visit',verb:'Keera tuulik tuulde',thing:'tuulik',icon:'🌬️',at:{x:-117379,z:101003},points:angla.map(tail),pay:9,done:'„Käivad! Jahu tuleb, leib tuleb, ainult müüja läks lõunale."'},
+  {id:'koguva',island:'Muhu',who:'Perenaine Räästa Riina',title:'Kiviaia auk',ask:'„Lambad leidsid aiast augu. Too põllult viis kivi, enne kui naabri kapsad otsa saavad."',
+    mode:'carry',verb:'Võta kivi',put:'Lao kivi aeda',thing:'kivi',icon:'🪨',at:{x:-94822,z:93574},from:{x:-94790,z:93548},to:{x:-94826,z:93566},n:5,pay:9,done:'„Peab vett. Vett ei pidanud, aga lambaid peab."'},
+  {id:'kopu',island:'Hiiumaa',who:'Tulevaht Ants',title:'Kõpu tuli',ask:'„Vanasti põles siin torni otsas päris lõke. Too neli sületäit puid riidast torni juurde, teeme täna vana moodi."',
+    mode:'carry',verb:'Võta sületäis puid',put:'Pane puud vinna',thing:'sületäis',icon:'🔥',at:{x:-145378,z:57063},from:{x:-145352,z:57082},to:{x:-145374,z:57057},n:4,pay:10,done:'„Põleb! Laevad näevad, naaber näeb ka. Naaber juba helistas."'},
+  {id:'kihnu',island:'Kihnu',who:'Kihnu Manni',title:'Memme sõit',ask:'„Külgkorv on rikkis ja kirikusse on vaja jõuda. Võta mind auto peale, siis tuletorni juurde ka, seal on sõbranna."',
+    mode:'drive',thing:'peatus',icon:'🧣',at:{x:-40908,z:144556},points:[{x:-42645,z:145624,name:'Kihnu kirik',r:50},{x:-43342,z:149638,name:'Kihnu tuletorn',r:45},{x:-40902,z:144559,name:'sadam',r:25}],pay:18,done:'„Külgkorviga oleks märjem olnud. Aitäh, laps!"'},
+  {id:'vormsi',island:'Vormsi',who:'Postiljon Siiri',title:'Vormsi postiring',ask:'„Neli kirja, üks jalgratas ja kaheksa minutit. Mina jõudsin kuuega, aga mul oli taganttuul."',
+    mode:'cycle',thing:'kiri',icon:'✉️',at:{x:-85018,z:50300},points:[{x:-85176,z:49828,name:'Hullo talu',r:10},{x:-85728,z:48894,name:'Vormsi kirik',r:40},{x:-84911,z:50514,name:'Hullo põhjaots',r:12},{x:-85012,z:50300,name:'postimaja',r:10}],time:480,pay:12,done:'„Kõik kohal ja ainult üks kiri märg. Uus rekord."'}
+]
+export const byId=Object.fromEntries(works.map(w=>[w.id,w]))
+export const total=w=>w.mode==='carry'?w.n:w.points.length
+export const begin=w=>({w,got:[],held:false,n:0,left:w.time||0,phase:'on'})
+const d=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+// What E would do at q now: {label, i} or null.
+export function offer(run,q){
+  const {w}=run;if(run.phase!=='on'||w.mode==='drive'||w.mode==='cycle')return null
+  if(w.mode==='carry'){if(run.held)return d(q,w.to)<reach?{label:w.put,i:0}:null;return d(q,w.from)<reach?{label:w.verb,i:0}:null}
+  const i=w.points.findIndex((o,k)=>!run.got[k]&&d(o,q)<reach);return i<0?null:{label:w.verb,i}
+}
+// E pressed there. Returns 'take', 'put', 'do' or ''.
+export function act(run,q){
+  const o=offer(run,q);if(!o)return ''
+  if(run.w.mode==='carry'){run.held=!run.held;if(run.held)return 'take';run.n++}else{run.got[o.i]=true;run.n++}
+  if(run.n>=total(run.w))run.phase='done'
+  return run.w.mode==='carry'?'put':'do'
+}
+// A moment of driving or cycling. ride: what the player rides (game.js p.ride) or ''. Returns 'point', 'late' or ''.
+export const fits=(w,ride)=>w.mode==='drive'?isCar(ride)||ride==='Moto':w.mode==='cycle'?(ride==='Bike'||ride==='Cargo'):!ride
+export function step(run,dt,q,ride,speed=0){
+  const {w}=run;if(run.phase!=='on'||!['drive','cycle'].includes(w.mode))return ''
+  if(w.time){run.left-=dt;if(run.left<=0){run.phase='late';return 'late'}}
+  const o=w.points[run.n];if(!fits(w,ride)||d(o,q)>o.r||w.mode==='drive'&&Math.abs(speed)>2)return ''
+  run.n++;if(run.n>=w.points.length)run.phase='done';return 'point'
+}
+// Where to next, and what to say of it.
+export function target(run,q){
+  const {w}=run
+  if(w.mode==='carry')return run.held?w.to:w.from
+  if(w.mode!=='visit')return w.points[Math.min(run.n,w.points.length-1)]
+  let best=null;w.points.forEach((o,k)=>{if(!run.got[k]&&(!best||d(o,q)<d(best,q)))best=o});return best||w.at
+}
+export function status(run){
+  const {w}=run,n=run.n+'/'+total(w),clock=w.time?' · '+Math.floor(Math.max(0,run.left)/60)+':'+String(Math.floor(Math.max(0,run.left)%60)).padStart(2,'0'):''
+  if(w.mode==='carry')return w.title+' · '+(run.held?w.put:w.verb)+' · '+n
+  if(w.mode==='visit')return w.title+' · '+w.verb+' · '+n
+  return w.title+' · '+w.points[Math.min(run.n,w.points.length-1)].name+clock
+}
