@@ -24,7 +24,7 @@ import {G,onSetup,onFrame,onKey,onPrompt,testApi,ask,p,w,net,ui,town,touch,outsi
 
 const {M,knights}=R,eye=R.world(R.herald.u,R.herald.v)
 mapMarks.push({x:eye.x,z:eye.z,color:R.knights[0].color,icon:'!',label:'Mõõgaturniir'})
-let bout=null,wait=null,made=null,held=null,asked=-1e9,heard=0,showT=null,idle=0
+let bout=null,wait=null,made=null,held=null,asked=-1e9,heard=0,showT=null,idle=0,linked=true
 const now=()=>net.now(),me=()=>bout?bout.f.findIndex(f=>f.id===net.id):-1
 const mine=()=>me()>=0&&!bout.over
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!down()&&!G.boat&&!G.heli
@@ -217,6 +217,8 @@ onFrame(493.8,dt=>{
   const d=p.room==='city'&&!w.game?distance(R.ring):Infinity
   if(d>R.near.drop){G.fence=null;if(made){close();bout=wait=null}return afar(d,R.near.drop)}
   if(!made){if(d>R.near.build||!town.current(R.ring.x,R.ring.z)?.built)return;open()}
+  // A server that began anew knows nothing of the bout this page still has.
+  if(net.online!==linked||bout&&now()>bout.start+M.length+M.after+4000){linked=net.online;bout=wait=null;if(linked)send({look:1})}
   build()
   // A bout's place is the player's own: a show waits for nobody, but is never begun over one (server/turniir.mjs).
   const show=bout?null:showNow(),m=mine()

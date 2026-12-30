@@ -89,7 +89,7 @@ async function fight(page,how,{until=95e3,shield=true,pictures=''}={}){
 const keys=page=>({walk:on=>page.keyboard[on?'down':'up']('KeyW'),guard:on=>page.keyboard[on?'down':'up']('KeyZ'),cut:()=>page.keyboard.press('KeyF')})
 const purse=page=>page.evaluate(()=>test.bank?.purse?.cash??null)
 if(all.includes('knight')){
-  const page=await enter('Turnija'),cash=await purse(page);await ask(page,1);await wait(1500);await shot(page,'knight-start');console.log('joined',JSON.stringify(await state(page)))
+  const page=await enter('Turnija'),cash=await purse(page);await ask(page,1);await wait(1500);await shot(page,'knight-start');console.log('costs in a bout',JSON.stringify(await page.evaluate(async()=>(await import('./draw-cost.js')).costs((await import('./game.js')).scene,test.w.p,12).slice(0,8).map(({name,draws,loose})=>({name,draws,loose})))),'the gear alone',await page.evaluate(()=>{const e=[...test.turniir.made.gears.values()][0];let n=0;for(const o of [e.sword,e.shield])o.traverse(q=>{if(q.isMesh)n++});return n}));console.log('joined',JSON.stringify(await state(page)))
   console.log('harm so far',JSON.stringify(await page.evaluate(()=>window.__harm)));const list=await fight(page,keys(page),{pictures:'knight'});await wait(2500);await shot(page,'knight-end');console.log('knight bout',list.join(', '),JSON.stringify(await state(page)),'cash',cash,'to',await purse(page))
   await page.context().close()
 }
@@ -103,7 +103,7 @@ if(all.includes('two')){
 if(all.includes('show')){
   const a=await enter('Turnija'),b=await enter('Vastane');await place(b,-3,-3.6);await place(a,3,-3.6)
   const left=await a.evaluate(()=>{const {R}=test.turniir,now=test.w.net.now();return R.showAt(now,test.w.net.epoch)?0:R.nextShow(now,test.w.net.epoch).start-now});console.log('show in',Math.round(left/1000),'s')
-  if(left>560e3)console.log('too far off');else{
+  if(left>1800e3)console.log('too far off');else{
     await wait(Math.max(0,left-3000));const see=q=>q.evaluate(()=>new Promise(done=>{const n=test.w.net,at=Math.ceil(n.now()/1000)*1000+1000,go=()=>{if(n.now()<at)return requestAnimationFrame(go);const s=test.turniir.show(),m=test.turniir.made.people;done({at,id:s?.id,t:s&&+s.t.toFixed(2),red:[m.raudrein.g.position.x,m.raudrein.g.position.z].map(v=>+v.toFixed(2)),blue:[m.plekkpeeter.g.position.x,m.plekkpeeter.g.position.z].map(v=>+v.toFixed(2)),line:document.querySelector('#objective')?.textContent})};go()}))
     for(let i=0;i<7;i++){const two=await Promise.all([see(a),see(b)]);console.log(JSON.stringify(two));if(i===2){await Promise.all([shot(a,'show-a'),shot(b,'show-b')])}await wait(6000)}
   }
@@ -124,6 +124,12 @@ if(all.includes('pad')){
   await tap(12);await ask(page,1,tap);await wait(4200);await shot(page,'pad')
   const how={walk:on=>page.evaluate(on=>{window.__pad.axes=[0,on?-1:0,0,0]},on),guard:on=>press(6,on),cut:async()=>{await press(7,true);await wait(50);await press(7,false)}}
   console.log('pad bout',(await fight(page,how,{pictures:'pad'})).join(', '),JSON.stringify(await state(page)));await page.context().close()
+}
+// A bout left hanging by a server that begins anew: it says RESTART NOW when it is time to do so by hand.
+if(parts.includes('restart')){
+  const page=await enter('Turnija');await ask(page,1);await wait(5000);console.log('RESTART NOW',JSON.stringify(await state(page)))
+  await page.waitForFunction(()=>!test.w.net.online,null,{timeout:60000});await page.waitForFunction(()=>test.w.net.online,null,{timeout:90000});await wait(2500)
+  console.log('after',JSON.stringify({bout:await state(page),line:await page.evaluate(()=>document.querySelector('#objective')?.textContent),gear:await page.evaluate(()=>test.turniir.made?.gears.size),fence:await page.evaluate(async()=>!!(await import('./game.js')).G.fence)}));await page.context().close()
 }
 if(errors.length)console.log('errors',[...new Set(errors)].slice(0,12).join('\n'))
 await browser.close()
