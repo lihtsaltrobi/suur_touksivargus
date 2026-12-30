@@ -33,14 +33,14 @@ export const caps={
   fishing:{each:8,hour:900},
   gang:{each:15,hour:600},
   gift:{each:20,hour:400},       // envelopes waiting at a join
-  glider:{each:7,hour:60},       // B1944: a points flight, by its score (server/glider-course.mjs)
+  glider:{each:20,hour:120},       // B1944: a points flight, by its score (server/glider-course.mjs)
   haul:{each:500,hour:600},      // B2113: a haul by lorry, by distance, load, state and time (haul-rules.js payFor, server only)
   hitch:{each:15,hour:400},
   hobuvaras:{each:30,hour:60},  // B1800: the neighbour's horse brought (horse-thief-rules.js)
   island:{each:20,hour:80},     // B2031: one of the six works of the islands (island-work-rules.js), each once in ten minutes
   lumi:{each:30,hour:240},      // B2099: a path cleared of snow, by the snow moved (lumi-rules.js payFor, server only)
   nature:{each:250,hour:600},   // B2100, B2103: a bird or a beast seen for the first time 4-25, each book's prizes 25, 60, 250, each once (server/nature.mjs)
-  zoo:{each:20,hour:40},        // B2104: the stolen bucket 12 once a city day, all the zoo's boards read 20, once (server/zoo.mjs)
+  zoo:{each:175,hour:200,own:true}, // B2104, B2249: the stolen bucket once a city day, all the zoo's boards read, once (zoo-rules.js reward, server/zoo.mjs)
   vabaohu:{each:20,hour:40},    // B1802: the axe brought home 8, the whole museum seen 20, once (vabaohu-rules.js)
   waste:{each:120,hour:300},    // B2107: a round of the bin lorry, by the weight on the bridge (waste-rules.js payFor, server only)
   vargamae:{each:10,hour:40},   // B1801: a job for Andres or Pearu, 5 for a witness (vargamae-rules.js)
@@ -51,7 +51,8 @@ export const caps={
   kutse:{each:35,hour:200},
   laulupidu:{each:30,hour:100},
   lembitu:{each:30,hour:600},
-  mission:{each:300,hour:900},   // B2011: a mission of the main story, by the server, once for each run (mission-rules.js payFor)
+  mission:{each:600,hour:1200,own:true}, // B2011: a mission of the main story, by the server, once for each run (mission-rules.js payFor)
+  tale:{each:600,hour:600,own:true},     // B2249: a long story brought to its end (tale-rules.js, server/tales.mjs); own: a page may not say it
   parcel:{each:150,hour:1200},
   pickup:{each:30,hour:600},
   police:{each:3,hour:200},
@@ -59,7 +60,7 @@ export const caps={
   santa:{each:20,hour:140},      // B1937: a gift from Santa every ten minutes, 23–27 December (server/santa.mjs)
   seaboss:{each:900,hour:900},   // once every 2 h
   singalong:{each:10,hour:100},  // B1928: a song in the hall, by one's own part and the hall's (plugins/rahvamaja/rules.js, server only)
-  rap:{each:8,hour:20},          // B1654: on the stage of the rap battle, once a show, two shows a city day, server only
+  rap:{each:20,hour:120},          // B1654: on the stage of the rap battle, once a show, two shows a city day, server only
   standup:{each:5,hour:10},      // B1908: one's own words in the morning ring of the office, once a city day, server only
   smuggle:{each:250,hour:1000},  // the gross sale
   taxi:{each:100,hour:1200},

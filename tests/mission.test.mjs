@@ -41,7 +41,7 @@ test('alone, by two and by six it is played to the end, and each is paid once',(
     assert.ok(g.run(400e3,()=>{foes=Math.max(foes,all[0].view?.s?.hp?.length||0);return !!all[0].view?.result}))
     assert.ok(foes>=1+n&&foes<=2+n,'more of them, not tougher: '+foes)
     for(const q of all){
-      assert.equal(q.ends.length,1);assert.deepEqual({...q.ends[0]},{id:'proov',euros:120,done:true,first:true,perk:'soup',thing:'proov'});assert.equal(q.cash(),cash+120);assert.deepEqual(q.book.worn,['soup'])
+      assert.equal(q.ends.length,1);assert.deepEqual({...q.ends[0]},{id:'proov',euros:120,done:true,first:true,next:'järgmine kord €60 · täna veel 3 korda',perk:'soup',thing:'proov'});assert.equal(q.cash(),cash+120);assert.deepEqual(q.book.worn,['soup'])
     }
     g.run(M.show+1000);assert.equal(all[0].view,null);assert.equal(all[0].ends.length,1);g.done()
   }
@@ -135,15 +135,15 @@ test('a dropped connection and a second device come back into it',()=>{
   const again=g.join('M2',{x:3,z:0},'phone');again.bot=false;assert.equal(again.view.run,a.view.run);assert.ok(again.view.who[1].in);put(again,100,0);g.run(3000);assert.equal(a.view.result,'won')
   assert.equal(again.ends.length,1);assert.equal(a.ends.length,1,'and the other, who was near');g.done()
 })
-test('pay: whole once, a third three times a day, then nothing; half of the steps at least',()=>{
-  const q={pay:100,seen:4,of:4,done:0,today:0};assert.deepEqual(payFor(q),{euros:100,done:true,first:true});assert.equal(payFor({...q,done:1}).euros,30);assert.equal(payFor({...q,done:4,today:3}).euros,0)
-  assert.deepEqual(payFor({...q,seen:1}),{euros:8,done:false,first:false});assert.deepEqual(payFor({...q,seen:0}),{euros:0,done:false,first:false});assert.equal(payFor({...q,seen:2}).euros,100)
+test('pay: whole once, half three times a day, then nothing; half of the steps at least',()=>{
+  const q={pay:100,seen:4,of:4,done:0,today:0};assert.deepEqual(payFor(q),{euros:100,done:true,first:true});assert.equal(payFor({...q,done:1}).euros,50);assert.equal(payFor({...q,done:4,today:3}).euros,0)
+  assert.deepEqual(payFor({...q,seen:1}),{euros:13,done:false,first:false});assert.deepEqual(payFor({...q,seen:0}),{euros:0,done:false,first:false});assert.equal(payFor({...q,seen:2}).euros,100)
 })
 test('repeats, day by day, and the perk only once',()=>{
   const {g,a}=tiny(1,[[{...reach,at:{x:3,z:0}}]],{perk:'soup'}),got=[]
   const again=()=>{g.run(M.show+1000);got.push(a.ends.at(-1).euros);a.ask({mission:{start:'tiny'}},400)}
   for(let i=0;i<6;i++)again()
-  assert.deepEqual(got,[100,30,30,30,0,0]);assert.equal(a.ends.filter(e=>e.perk).length,1);g.run(1000);g.now+=864e5;a.ask({mission:{start:'tiny'}},400);g.run(500);assert.equal(a.ends.at(-1).euros,30);g.done()
+  assert.deepEqual(got,[100,50,50,50,0,0]);assert.equal(a.ends.filter(e=>e.perk).length,1);g.run(1000);g.now+=864e5;a.ask({mission:{start:'tiny'}},400);g.run(500);assert.equal(a.ends.at(-1).euros,50);g.done()
 })
 test('one run pays one player once, whatever is tried again',()=>{
   const g=world(),a=g.join('a'),m=g.money,b=g.book,def=missionOf('proov'),cash=a.cash()

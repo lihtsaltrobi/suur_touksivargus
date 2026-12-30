@@ -193,7 +193,7 @@ Rules: `mission-tricks.js`, `mission-polite.js`, `mission-snow.js`. Their looks:
 
 ## Pay
 
-The whole pay the first time, 30 % after that, three times in 20 hours, then nothing. It needs half of the steps; who was there for less gets a repeat's pay for their part and may do it again in full. The money and the run's key are written together (`money.once`), so a run pays a player once whatever happens. A perk or a thing comes once a person. Who has not done `needs` may play along and has it done ahead.
+The whole pay the first time, half of it after that, three times in 20 hours, then nothing. Set it by the measured time (`node dev/tale-times.mjs`), €12–15 a minute and at most €600; the end screen says what the next time brings. The first-time pay changed with B2249, so who did a mission before gets it once more. It needs half of the steps; who was there for less gets a repeat's pay for their part and may do it again in full. The money and the run's key are written together (`money.once`), so a run pays a player once whatever happens. A perk or a thing comes once a person. Who has not done `needs` may play along and has it done ahead.
 
 ## Perks
 

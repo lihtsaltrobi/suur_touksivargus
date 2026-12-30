@@ -9,7 +9,8 @@ import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
-import {earn} from './earn.js'
+import * as tale from './tales.js'
+import {taleOf} from './tale-rules.js'
 import {track} from './job-registry.js'
 import {headingOf} from './facing.js'
 import {kiosk} from './shops.js'
@@ -75,12 +76,12 @@ function talk(id){
   if(state.step){
     const r=R.next(state,farm[id],now)
     if(r<0){save();sound.tick();lead_();return show(titles[id],A[farm[id]],[[id==='miina'?'Võtan kirve':'Lähen Miina juurde',()=>{}]],{who:here.get(id)?.g})}
-    if(r>0){save();earn(stats,r,'vabaohu');sound.ping();w.destination=null;return show(titles[id],A.kolga,[['Aitäh · €'+r,()=>{}]],{who:here.get(id)?.g})}
-    return show(titles[id],id==='kusti'?A.busy:own(id),[['Lähen juba',()=>{}],...id==='kusti'?[['Jätan pooleli',()=>{R.drop(state);save();w.destination=null}]]:[]],{who:here.get(id)?.g})
+    if(r>0){save();const n=tale.end('vabaohu',taleOf('vabaohu').least[1],'vabaohu');w.destination=null;return show(titles[id],A.kolga,[['Aitäh'+(n?' · €'+n:''),()=>{}]],{who:here.get(id)?.g})}
+    return show(titles[id],id==='kusti'?A.busy:own(id),[['Lähen juba',()=>{}],...id==='kusti'?[['Jätan pooleli',()=>{R.drop(state);save();tale.quit('vabaohu');w.destination=null}]]:[]],{who:here.get(id)?.g})
   }
   if(id!=='kusti')return show(titles[id],own(id),[['Head päeva',()=>{}]],{who:here.get(id)?.g})
   if(!R.ready(state,now))return show(titles.kusti,A.later,[['Tulen siis',()=>{}]],{who:here.get('kusti')?.g})
-  show(titles.kusti,A.ask,[['Toon ära · +€'+R.pay,()=>{if(R.ask(state,now)){save();sound.ping();lead_()}}],['Ei täna',()=>toast(A.no)]],{who:here.get('kusti')?.g})
+  show(titles.kusti,A.ask,[['Toon ära · '+tale.offered('vabaohu'),()=>{if(R.ask(state,now)){save();tale.begin('vabaohu');sound.ping();lead_()}}],['Ei täna',()=>toast(A.no)]],{who:here.get('kusti')?.g})
 }
 let turn=0
 const own=id=>{const l=Talk.people[id].lines;return '„'+l[turn++%l.length]+'"'}
@@ -157,7 +158,7 @@ onFrame(492.6,dt=>{
   if(G.elapsed>looked&&!p.ride&&!ride){
     looked=G.elapsed+.4;let near=null,b=6.5;for(const s of V.sights){const e=distance(s);if(e<b){b=e;near=s}}
     if(near&&near.id!==spot){spot=near.id;const first=R.see(state,near.id);toast(near.name+' · '+near.say+(first?' ('+state.seen.length+'/'+R.ids.length+')':''));if(near.id===goal)lose()
-      if(first){const prize=R.reward(state);save();if(prize){earn(stats,prize,'vabaohu');sound.ping();show('Vabaõhumuuseum',Talk.said.round,[['Auhind · €'+prize,()=>{}]])}}}
+      if(first){if(state.seen.length===1)tale.begin('muuseum');const whole=R.reward(state);save();if(whole){const prize=tale.end('muuseum',taleOf('muuseum').least[0],'vabaohu');show('Vabaõhumuuseum',Talk.said.round,[['Auhind · €'+prize,()=>{}]])}}}
     else if(!near)spot=null
   }
 })
@@ -179,7 +180,7 @@ onPrompt(227.41,()=>{
   // The plan in the hand: at any board with a name, for who has a ticket.
   return !!spot&&valid()&&ask('E','Vaata plaani',plan,true)
 })
-track('vabaohu',{step(){const q=target();return q?{i:state.step-1,at:{x:q.x,z:q.z}}:null},stop(){if(R.drop(state)){save();w.destination=null;toast('Kirves jäi sinna, kus ta on')}}})
+track('vabaohu',{step(){const q=target();return q?{i:state.step-1,at:{x:q.x,z:q.z}}:null},stop(){if(R.drop(state)){save();tale.quit('vabaohu');w.destination=null;toast('Kirves jäi sinna, kus ta on')}}})
 follow('vabaohu',{done(){load();return state.axes>0}}) // B2024: the start on the map
 testApi({vabaohu:{get state(){return state},get set(){return set},get said(){return said},get ride(){return ride},get goal(){return goal},get guard(){return guard},here,school,load,save,plan,lead,talk,mount,push,leave,valid,
   put(o){state=R.revive(o);save()},window:window_}})

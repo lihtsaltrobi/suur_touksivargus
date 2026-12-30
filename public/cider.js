@@ -6,7 +6,9 @@ import {follow} from './mission-starts.js'
 import {headingTo} from './facing.js'
 import {group,cyl,orb,sign,figure,T} from './art.js'
 import {seated,typing} from './desk-pose.js'
-import {apples,pay,colleague,fresh,revive,stepOf,text,where,left,progress,begin,ferment,bottle,handOver,quit} from './cider-rules.js'
+import * as tale from './tales.js'
+import {taleOf} from './tale-rules.js'
+import {apples,colleague,fresh,revive,stepOf,text,where,left,progress,begin,ferment,bottle,handOver,quit} from './cider-rules.js'
 import {minute,garden} from './garden-rules.js'
 import {amount,take,refresh,shelves,stock} from './pantry.js'
 import {local} from './city.js'
@@ -66,15 +68,15 @@ function talk(){
   const s=step(),t=now()
   if(s==='deliver')return ui.choose(colleague.name,'Oo, see on see siider? Lõhnab nagu Toompargi sügis!',[['Anna siider üle',give],['Hiljem',()=>{}]])
   if(s==='wait')return ui.choose(colleague.name,'Aitäh veel kord! Su siider on juba pooleldi joodud. Küsin hiljem uuesti.',[['Sulge',()=>{}]])
-  if(s==='idle')return ui.choose(colleague.name,'Kuule, teeksid mulle pudeli omatehtud õunasiidrit? Vaja on '+apples+' kotti õunu Toompargi aiast, käärimine käib korteri köögis. Maksan €'+pay+'.',[
-    ['Võtan ette',()=>{if(begin(state,now())){save();sound.blip();toast(text(state,have(),t))}}],['Mitte praegu',()=>{}]])
-  ui.choose(colleague.name,'Kuidas siidriga läheb?\n'+text(state,have(),t),[['Loobu siidrist',()=>{quit(state);save();toast('Siidri ülesanne jäi pooleli')}],['Sulge',()=>{}]])
+  if(s==='idle')return ui.choose(colleague.name,'Kuule, teeksid mulle pudeli omatehtud õunasiidrit? Vaja on '+apples+' kotti õunu Toompargi aiast, käärimine käib korteri köögis. Tasu: '+tale.all('cider')+'.',[
+    ['Võtan ette · '+tale.offered('cider'),()=>{if(begin(state,now())){save();tale.begin('cider');sound.blip();toast(text(state,have(),t))}}],['Mitte praegu',()=>{}]])
+  ui.choose(colleague.name,'Kuidas siidriga läheb?\n'+text(state,have(),t),[['Loobu siidrist',()=>{quit(state);save();tale.quit('cider');toast('Siidri ülesanne jäi pooleli')}],['Sulge',()=>{}]])
 }
 function give(){
-  const sum=handOver(state,w.stats,now())
-  if(!sum)return
+  if(!handOver(state,now()))return
+  tale.end('cider',taleOf('cider').least[1],'cider')
   save();sound.ping();deed('cider')
-  toast('Terviseks! '+who+' kilgutab klaasi · +€'+sum)
+  toast('Terviseks! '+who+' kilgutab klaasi')
 }
 // The kitchen shelf in the pantry panel (kitchen mode only).
 const btn=(k,label,off)=>'<button data-cider='+k+(off?' disabled':'')+'>'+label+'</button>'

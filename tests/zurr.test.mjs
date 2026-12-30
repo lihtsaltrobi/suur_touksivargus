@@ -91,7 +91,7 @@ test('the words: dry (no exclamation marks), tidy, each with a voice',()=>{
   assert.equal(new Set(voiced.map(v=>v.text)).size,voiced.length,'no line twice');assert.ok(Object.values(said).every(s=>people[s.who]))
 })
 test('it is in the job book, and its places keep clear of each other',()=>{
-  const j=job('udunefoto');assert.equal(j.kind,'side');assert.equal(j.steps.length,7);assert.deepEqual(j.earns,[])
+  const j=job('udunefoto');assert.equal(j.kind,'side');assert.equal(j.steps.length,7);assert.deepEqual(j.earns,['tale'])
   const spots=[P.stop,P.house,P.silo,P.barn,P.sauna,P.ship,P.tractor,P.yard];for(const [i,a] of spots.entries())for(const b of spots.slice(i+1))assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>9,JSON.stringify([a,b]))
   for(const q of [...spots,P.ring,P.hilve])assert.ok(Math.hypot(q.x-P.village.x,q.z-P.village.z)<P.village.r-40)
 })

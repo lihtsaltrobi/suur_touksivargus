@@ -13,7 +13,8 @@ import * as sound from './sound.js'
 import {creak,neigh,snort} from './horse-sound.js'
 import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
-import {earn} from './earn.js'
+import * as tale from './tales.js'
+import {taleOf} from './tale-rules.js'
 import {track} from './job-registry.js'
 import {addHerd,herds} from './herds.js'
 import {gateOf} from './herd-rules.js'
@@ -74,17 +75,18 @@ const hold=(o,at)=>o.position.set(at.x,floor(at.x,at.z),at.z)
 function seatHeino(){set.tractor.add(set.heino);set.heino.position.set(0,.62,.55);set.heino.rotation.y=0}
 function back(){seatHeino();hold(set.tractor,R.shed);set.tractor.rotation.y=R.shed.a;set.heino.visible=false;set.v=0;set.close=0}
 // ---- Vello.
-function begin(){if(!R.next(state,'take'))return;run=R.newRun();save();sound.ping();w.destination={x:R.paddock.x,z:R.paddock.z};if(set)back();toast('Kaardil: Heino koppel · mine vaikselt')}
-function quit(){if(!R.next(state,'quit'))return;if(mounted())off();sendHome(id());run=R.newRun();save();if(set)back();if(w.destination?.x===R.paddock.x)w.destination=null;toast('Hobune jäi Heinole · Vello ootab edasi')}
+function begin(){if(!R.next(state,'take'))return;run=R.newRun();save();tale.begin('hobusevaras');sound.ping();w.destination={x:R.paddock.x,z:R.paddock.z};if(set)back();toast('Kaardil: Heino koppel · mine vaikselt')}
+function quit(){if(!R.next(state,'quit'))return;if(mounted())off();sendHome(id());run=R.newRun();save();tale.quit('hobusevaras');if(set)back();if(w.destination?.x===R.paddock.x)w.destination=null;toast('Hobune jäi Heinole · Vello ootab edasi')}
 function talk(){
   load()
   if(state.step==='ride'&&mounted())return finish()
   if(state.step!=='idle')return show('Vello',R.words.way,[['Lähen',()=>{}],['Jätan pooleli',quit]])
-  const answers=[['Teen ära · +€'+R.pay,begin],['Miks?',()=>show('Vello',R.words.why,[['Hea küll, teen ära',begin],['Ei',()=>{}]])],['Hobuseid ma ei varasta',()=>{}]]
+  const answers=[['Teen ära · '+tale.offered('hobusevaras'),begin],['Miks?',()=>show('Vello',R.words.why,[['Hea küll, teen ära',begin],['Ei',()=>{}]])],['Hobuseid ma ei varasta',()=>{}]]
   show('Vello',(state.runs?R.words.again:R.words.offer)+(day()?'\n\n'+R.words.day:''),answers)
 }
 function finish(){
-  const sum=R.payFor(run);R.next(state,'deliver');off();sendHome(id());save()
+  const less=R.kept(run);R.next(state,'deliver');off();sendHome(id());save()
+  const sum=tale.end('hobusevaras',taleOf('hobusevaras').least[1],'hobuvaras')
   if(w.destination?.x===R.client.x)w.destination=null
   // Heino comes too and gets down from his tractor.
   if(set){
@@ -92,8 +94,8 @@ function finish(){
     outside.add(set.heino);hold(set.heino,{x:R.client.x-.4,z:R.client.z-1.7});faceToward(set.heino,p.x,p.z)
   }
   const [a,b,c]=R.words.end,from={voice:set?.vello}
-  const paid=()=>{earn(stats,sum,'hobuvaras');sound.ping();neigh(0,true);toast('Hobusevargus lahendatud · €'+sum+' · Kuldar on nüüd sinu sõita');if(set)back()}
-  show('Vello',a,[['Kuidas nii?',()=>show('Vello',b,[['…',()=>show('Vello ja Heino',c+(sum<R.pay?'\n\n'+R.words.feared:''),[['Head mängu · €'+sum,paid]],from)]],from)]],from)
+  const paid=()=>{if(less)stats.money=Math.max(0,stats.money-less);neigh(0,true);toast('Hobusevargus lahendatud · Kuldar on nüüd sinu sõita');if(set)back()}
+  show('Vello',a,[['Kuidas nii?',()=>show('Vello',b,[['…',()=>show('Vello ja Heino',c+(less?'\n\n'+R.words.feared:''),[['Head mängu'+(sum?' · €'+(sum-less):''),paid]],from)]],from)]],from)
 }
 // ---- The gate and the dog.
 let opening=null

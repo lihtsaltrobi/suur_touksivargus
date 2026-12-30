@@ -17,7 +17,7 @@ test('a letter arrives only after a while, by chance, and a no costs nothing',()
 })
 
 test('the camp goes sticks → fire → tent → water → compass in order and pays once',()=>{
-  const s=K.fresh(),stats={money:0}
+  const s=K.fresh()
   s.letter=true;assert.ok(K.accept(s));assert.equal(s.letter,false);assert.ok(!K.accept(s))
   assert.equal(K.stepOf(s),'sticks')
   assert.equal(K.light(s),false,'no fire without sticks');assert.equal(K.start(s,0),false)
@@ -27,7 +27,7 @@ test('the camp goes sticks → fire → tent → water → compass in order and 
   assert.match(K.text(s,0),/1\/5.*1\/5/)
   for(let i=0;i<K.sticks.length;i++)K.pick(s,i)
   assert.equal(K.stepOf(s),'fire');assert.equal(K.pitch(s),false)
-  assert.ok(K.light(s));assert.ok(K.pitch(s));assert.equal(K.finish(s,stats),0);assert.ok(K.drink(s))
+  assert.ok(K.light(s));assert.ok(K.pitch(s));assert.equal(K.finish(s),false);assert.ok(K.drink(s))
   assert.equal(K.stepOf(s),'compass')
   assert.equal(K.check(s,K.checkpoint,0),'','no leg before the post')
   assert.ok(K.start(s,0));assert.equal(K.stepOf(s),'run')
@@ -35,8 +35,8 @@ test('the camp goes sticks → fire → tent → water → compass in order and 
   assert.equal(K.check(s,K.checkpoint,S(K.leg.seconds)+1),'late');assert.equal(K.stepOf(s),'compass','try again')
   K.start(s,S(200))
   assert.equal(K.check(s,K.checkpoint,S(260)),'done')
-  assert.equal(K.finish(s,stats),K.pay);assert.equal(stats.money,K.pay);assert.ok(s.badge);assert.equal(s.done,1)
-  assert.equal(K.finish(s,stats),0,'paid once');assert.equal(stats.money,K.pay);assert.equal(K.stepOf(s),'idle')
+  assert.equal(K.finish(s),true);assert.ok(s.badge);assert.equal(s.done,1)
+  assert.equal(K.finish(s),false,'once');assert.equal(K.stepOf(s),'idle')
 })
 
 test('a saved state comes back clean, mid-mission included',()=>{

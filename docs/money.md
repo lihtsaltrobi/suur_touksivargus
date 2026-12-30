@@ -65,6 +65,19 @@ The page says the chance, the sum lost, the sum won and the average before it as
 
 **A coin's advert** (B2248, `coin.pump.share`): the buyers it brings pay 0.9 of its price into the coin's pool. What is more comes from other players. The page tells the sum before one pays; an advert that was running already ends on what it was bought for.
 
+## Long stories and missions
+
+B2249; the numbers stand in `public/tale-rules.js`, the server's part in `server/tales.mjs`.
+
+- **The price follows the time.** About €10 for each minute of play the first time, half of that again, three paid repeats in 20 hours. A story far out of the city adds ten minutes for the way the first time. Nothing pays less than it did before.
+- **The time is worked out, not guessed.** `dev/tale-times.mjs` walks and drives each way at an ordinary pace, without the talk or a wrong turn: the shortest an honest player needs. People read, search and get lost, so the first time is priced at twice that time and a repeat at 1.3 times. `tests/tales.test.mjs` fails when a way or a timer changes and the price does not.
+- **The server decides.** A story tells when it begins, is given up and ends. The server sees by its own copy of the player that the run went by its places in their order and took at least the shortest time there is, and pays under the reason `tale`, once for each run: told again, by a second tab or after a lost connection, it gives the same answer and no more money. A run is on disk, so it outlives a restart. When the limit of the hour is full, the pay waits.
+- **Everybody hears the same number:** the map, the phone's book and who gives the job take it from the rules, and the end says what the next time brings.
+- **Missions** are paid by their own engine under the same rule (`payFor` in `public/mission-rules.js`), €12–15 a minute for a new one, at most €600. Who was not there for a step has no part in it.
+- A small job inside a story (a job for Andres or Pearu) keeps its own pay.
+
+A new long story: a row in `tales` with its places, its way in `dev/tale-times.mjs`, and `begin`, `quit` and `end` of `public/tales.js` in the story.
+
 ## Majandusleht
 
 The second page of the phone's Uudised (`public/news-money.js`), written once a week by `server/economy-page.mjs`: what came in and went out, what got dearer and cheaper, which work many do and which few. **Nobody can be read out of it**, however few play:

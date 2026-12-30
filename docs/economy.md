@@ -6,7 +6,7 @@ Every new thing in the game that pays, costs, wears out or can be traded follows
 
 1. **Effort or risk first.** Large money comes from playing, deciding or risking a loss. Waiting alone brings little, however much one has.
 2. **No ceilings where a risk or an effort can do the job.** Rather than capping a sum, make the way to more of it demand something. The hourly caps in `public/earn-rules.js` stay as a fuse against mistakes and cheating.
-3. **Harder pays better.** A long, dangerous or difficult thing pays more an hour than a simple one done again and again.
+3. **Harder pays better.** A long, dangerous or difficult thing pays more an hour than a simple one done again and again. A story or a mission is priced by the time it takes, worked out and not guessed ([money.md](money.md), "Long stories and missions").
 4. **Beginners start from the bottom.** No special pay for new players: the first poor flat is a prize because it was earned. It must still be within reach in a reasonable time.
 5. **Money also leaves.** Whatever is worth owning costs something to keep: upkeep, repairs, taxes, fees. A beginner hardly notices them, a rich player does. They never pile up into a debt while a player is away.
 6. **Things wear out, and are lost only by one's own risk.** What can be lost is written down before the player takes the risk.

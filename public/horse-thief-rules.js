@@ -2,7 +2,7 @@
 // by the paddock, the neighbour's tractor, the patrol's question and what each answer leads to, the pay. horse-thief.js plays it. All people
 // and the farm are made up.
 export const store='hobusevaras',reason='hobuvaras'
-export const pay=30,feared=20,fine=10 // for the horse; after riding away from the patrol; the fine of the wrong answer
+export const fine=10 // euros: of the wrong answer, and what Vello keeps after one rode away from the patrol; the pay: tale-rules.js
 export const client={name:'Pajuvarre Vello',x:1676,z:17849,a:2.4}
 export const yard={x:1684,z:17857,a:1.2}   // where Kuldar lives afterwards
 export const neighbour='Kõrre Heino',dogName='Muri',horseName='Kuldar'
@@ -54,12 +54,12 @@ export const answers=[
   {id:'roolis',say:'„Roolis on hobune, mina olen kaassõitja."',reply:'Hobune puhub alkomeetrisse: 0,00.\n„Haruldane. Tema tohib sõita, teie istuge vaikselt." Siis aevastab ta protokolli märjaks ja asi on lõpetatud.',tractor:false,breath:.25}
 ]
 export const answer=id=>answers.find(a=>a.id===id)
-export const payFor=run=>run.stopped==='läbi'?feared:pay
+export const kept=run=>run.stopped==='läbi'?fine:0
 // ---- What is said.
 export const words={
   way:'„Heino koppel on üle põllu, teisel pool teed. Kuldar on see kuldne."',
   feared:'„Politsei helistas. Kümme eurot läks närvirohule."',woke:'Heino: „Kes seal on?"',mine:'„See on naabri traktor!"',halt:'Hobune! Peatuge!',
-  offer:'„Naaber Heinol on koplis hobune. Kuldne, sadul seljas. Too ta öösel siia, maksan '+pay+' eurot. Ära küsi, miks."\n\nVello annab kaasa vorsti. „See on koerale. Sina oled juba söönud."',
+  offer:'„Naaber Heinol on koplis hobune. Kuldne, sadul seljas. Too ta öösel siia, maksan hästi. Ära küsi, miks."\n\nVello annab kaasa vorsti. „See on koerale. Sina oled juba söönud."',
   why:'„Ma ju ütlesin, et ära küsi."',
   day:'„Päeval? Olgu. Heino magab lõunaund, aga kergelt."',
   again:'„Mängisime eile jälle kaarte," ütleb Vello ja vaatab kingi. „Kuldar on Heino juures. Sa ju tead teed."',

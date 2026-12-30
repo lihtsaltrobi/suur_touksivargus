@@ -19,7 +19,9 @@ export function missionBook(path=':memory:'){
     CREATE TABLE mission_worn(who TEXT PRIMARY KEY, worn TEXT NOT NULL);
     CREATE TABLE mission_kept(who TEXT NOT NULL, mission TEXT NOT NULL, step INTEGER NOT NULL, seen TEXT NOT NULL, chose TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,mission));
     CREATE TABLE party_saved(id TEXT PRIMARY KEY, body TEXT NOT NULL, at INTEGER NOT NULL);
-    CREATE TABLE party_who(who TEXT PRIMARY KEY, party TEXT NOT NULL)`])
+    CREATE TABLE party_who(who TEXT PRIMARY KEY, party TEXT NOT NULL)`,
+    // B2249: who has had the first-time pay since it changed. Empty at first: who did a mission before that gets it once more.
+    `CREATE TABLE mission_first(who TEXT NOT NULL, mission TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(who,mission))`])
   const q=sql=>db.prepare(sql)
   const s={
     done:q('SELECT mission,n,ahead,first,last FROM mission_done WHERE who=?'),
@@ -27,6 +29,7 @@ export function missionBook(path=':memory:'){
     run:q('INSERT OR IGNORE INTO mission_runs(run,who,mission,at,again) VALUES (?,?,?,?,?)'),
     ran:q('SELECT 1 FROM mission_runs WHERE run=? AND who=?'),
     today:q('SELECT COUNT(*) n FROM mission_runs WHERE who=? AND mission=? AND again=1 AND at>?'),
+    paid:q('SELECT 1 FROM mission_first WHERE who=? AND mission=?'),pay:q('INSERT OR IGNORE INTO mission_first(who,mission,at) VALUES (?,?,?)'),
     has:q('SELECT what FROM mission_has WHERE who=? ORDER BY at,what'),give:q('INSERT OR IGNORE INTO mission_has(who,what,at) VALUES (?,?,?)'),
     worn:q('SELECT worn FROM mission_worn WHERE who=?'),wear:q('INSERT INTO mission_worn(who,worn) VALUES (?,?) ON CONFLICT(who) DO UPDATE SET worn=excluded.worn'),
     kept:q('SELECT mission,step,seen,chose FROM mission_kept WHERE who=?'),
@@ -61,8 +64,10 @@ export function missionBook(path=':memory:'){
     // the run is in the book already.
     worth(who,run,def,seen,of,now){
       if(s.ran.get(run,who))return null
-      return payFor({pay:def.pay,seen,of,done:timesOf(who,def.id),today:s.today.get(who,def.id,now-M.day).n})
+      return payFor({pay:def.pay,seen,of,done:s.paid.get(who,def.id)?1:0,today:s.today.get(who,def.id,now-M.day).n})
     },
+    // B2249: the first-time pay had already, and the repeats paid in the last day: for what the next time brings.
+    had:(who,id,now)=>({first:!!s.paid.get(who,id),today:s.today.get(who,id,now-M.day).n}),
     // The run into the book, once: {perk?, thing?} what is new to them, or null when it was there. ahead: they have not come
     // this far in the story themselves yet; it need not be done again then. A new perk is carried at once while there is room.
     finish(who,run,def,{done,first,euros},ahead,now){
@@ -71,7 +76,7 @@ export function missionBook(path=':memory:'){
         const out={}
         s.unkeep.run(who,def.id)
         if(!done)return out
-        s.did.run(who,def.id,ahead?1:0,now,now)
+        s.did.run(who,def.id,ahead?1:0,now,now);if(first)s.pay.run(who,def.id,now)
         if(def.perk&&s.give.run(who,'perk:'+def.perk,now).changes){
           out.perk=def.perk
           const l=choice([...me.worn(who),def.perk],split(who).perks);if(l){s.wear.run(who,JSON.stringify(l));worn.set(who,l)}

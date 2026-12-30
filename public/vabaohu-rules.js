@@ -5,7 +5,6 @@ import {sights} from './vabaohu-place.js'
 export const store='vabaohu',reason='vabaohu'
 export const price=4,fine=3 // euros: the ticket, and what the guard adds for the fence
 export const day=2*3600 // seconds a ticket holds
-export const pay=8,prize=20 // euros: the axe brought home, the whole round seen (once)
 export const again=20*60 // seconds until the axe has been lent out again
 export const ids=sights.map(s=>s.id)
 
@@ -41,7 +40,7 @@ export function step(g,dt,o){
 // ---- The round. True when it is new.
 export function see(s,id){if(!ids.includes(id)||s.seen.includes(id))return false;s.seen.push(id);return true}
 export const complete=s=>s.seen.length===ids.length
-export function reward(s){if(s.round||!complete(s))return 0;s.round=true;return prize}
+export function reward(s){if(s.round||!complete(s))return false;s.round=true;return true}
 // ---- The axe: Kusti of Kolga has lent it to Pulga, Pulga to Sassi-Jaani. step: 0 nothing, 1 to Pulga, 2 to Sassi-Jaani, 3 home with it.
 export const legs=['','pulga','sassi','kolga']
 export const ready=(s,now)=>s.step===0&&(!s.at||now-s.at>=again||s.at>now)
@@ -49,7 +48,7 @@ export function ask(s,now){if(!ready(s,now))return false;s.step=1;return true}
 export function next(s,who,now){
   if(!s.step||legs[s.step]!==who)return 0
   if(s.step<3){s.step++;return -1}
-  s.step=0;s.at=Math.floor(now);s.axes++;return pay
+  s.step=0;s.at=Math.floor(now);s.axes++;return 1
 }
 export function drop(s){if(!s.step)return false;s.step=0;return true}
 // ---- The swing: stiff poles, so it can go right over. th: radians from hanging, v: radians a second.

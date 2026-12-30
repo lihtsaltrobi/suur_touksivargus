@@ -3,7 +3,7 @@
 // has their own Vargamäe; what they did is saved. vargamae.js plays it. The figures are A. H. Tammsaare's, the words ours.
 import {panels,stones,long} from './vargamae-place.js'
 export const store='vargamae',reason='vargamae'
-export const pay=10,witness=5
+export const pay=10 // a small job; the whole quarrel, up to the court's end, is paid as a story (tale-rules.js)
 export const spots=[92,106,120,134,148] // the plugs of mud, metres down the ditch, dug from the hill down
 export const spades=3,full={clear:spots.length,fence:panels.n,stones:stones.length,boards:3}
 export const wait=5*60 // seconds after which the other neighbour has had his turn
@@ -55,7 +55,7 @@ export function finish(s,now=0){
   if(!done(s))return 0
   s[side(s.step)[0]]++;s.since++;s.last=s.step;s.at=Math.floor(now);s.step='idle';s.n=0;s.trick=false;return pay
 }
-export function judged(s){if(s.step!=='kohus')return 0;s.step='idle';s.n=0;s.since=0;s.a=s.p=0;s.court++;return witness}
+export function judged(s){if(s.step!=='kohus')return false;s.step='idle';s.n=0;s.since=0;s.a=s.p=0;s.court++;return true}
 // ---- While one was away the other neighbour has answered.
 export function answer(s,now){
   if(!s.last||s.step!=='idle'||now-s.at<wait)return ''

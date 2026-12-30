@@ -28,14 +28,15 @@ import {door as tower,dayCap} from './sniper-rules.js'
 import {title as bench,places as benchAt} from './kilekott-rules.js'
 import {spot as jasper,list as wanted} from './jasper-rules.js'
 import {spot as kapajev,parts} from './kapajev-rules.js'
-import {colleague,pay as cider} from './cider-rules.js'
-import {view as seaView,pay as camp} from './kutse-rules.js'
+import {payText as talePay,taleOf,firstPay} from './tale-rules.js'
+import {colleague} from './cider-rules.js'
+import {view as seaView} from './kutse-rules.js'
 import {market as hidden} from './smuggle-rules.js'
-import {client as vello,pay as horsePay,feared as horseLess} from './horse-thief-rules.js'
+import {client as vello} from './horse-thief-rules.js'
 import {title as photo,parts as photoParts} from './zurr-rules.js'
 import {stop as photoStop} from './zurr-place.js'
 import {pin as vargamae} from './vargamae-place.js'
-import {pay as farmPay,witness} from './vargamae-rules.js'
+import {pay as farmPay} from './vargamae-rules.js'
 import {pin as vabaohu} from './vabaohu-place.js'
 import {pin as zooGate} from './zoo-place.js'
 import {reward as zooPay} from './zoo-rules.js'
@@ -45,7 +46,6 @@ import {places as haulPlaces} from './haul-places.js'
 import {sites as snowPaths,askAt,payText as snowPay,reach as snowReach} from './lumi-rules.js'
 import {now as today} from './season.js'
 import {bossAt as wasteBoss,firm as wasteFirm,pay as wastePay} from './waste-rules.js'
-import {pay as axePay,prize as roundPay} from './vabaohu-rules.js'
 import {talkSpot as court,pay as lads} from './varbola-court-rules.js'
 import {world as vosu,pay as band} from './vosu-rules.js'
 import {box as glider,payFor as flightPay,most as flightMost} from './glider-course-rules.js'
@@ -130,20 +130,20 @@ register({id:'kilekott',kind:'side',title:bench,line:'Uuri, kuhu jäi Leili pink
   steps:['Mine Leili juurde','Küsi pingispetsialist Tempelilt','Otsusta, kes kilekoti saab']})
 register({id:'kapajev',kind:'side',title:'Kapajevi garaaž',line:'Võta Kapajeviga auto juppideks.',needs:'autot',at:{...kapajev,label:'Kapajevi garaaž'},near:18,pay:()=>span(Object.values(parts).map(q=>q.pay),' jupp'),earns:['kapajev'],
   hint:'Tartu garaažides räägitakse ühest osavast mehest.',steps:['Vii auto Tartusse Hiinalinna garaaži','Pargi auto boksi ja aita see lahti võtta']})
-register({id:'cider',kind:'side',title:'Omatehtud siider',line:'Tee kolleeg Kadrile siidrit.',at:{...spot([colleague.u,colleague.v]),label:'Industry62'},there:upstairsAt(spot([colleague.u,colleague.v]),3),pay:()=>range(cider),earns:['cider'],
+register({id:'cider',kind:'side',title:'Omatehtud siider',line:'Tee kolleeg Kadrile siidrit.',at:{...spot([colleague.u,colleague.v]),label:'Industry62'},there:upstairsAt(spot([colleague.u,colleague.v]),3),pay:()=>talePay(taleOf('cider')),earns:['tale','cider'],
   steps:['Mine Industry62 majja','Räägi 3. korrusel kolleeg Kadriga']})
-register({id:'kutse',kind:'side',title:'Ootamatu kutse',line:'Käi ära metsalaagris.',needs:'kirja telefoni Postis',at:{x:seaView.x,z:seaView.z,label:seaView.name},near:14,pay:()=>range(camp),earns:['kutse'],
+register({id:'kutse',kind:'side',title:'Ootamatu kutse',line:'Käi ära metsalaagris.',needs:'kirja telefoni Postis',at:{x:seaView.x,z:seaView.z,label:seaView.name},near:14,pay:()=>talePay(taleOf('kutse')),earns:['tale','kutse'],
   steps:['Mine Patarei merevaate juurde','Vaata terrassi postkasti']})
 register({id:'smuggle',kind:'side',title:'Tamsalu garaaž',line:'Osta kaup ja vii see rongiga teise linna.',needs:'raha kauba ostuks',at:{...hidden,label:'Tamsalu'},near:8,pay:'oleneb kaubast',earns:['smuggle'],
   steps:['Sõida Tamsallu garaaži juurde','Vali kaup ja sihtlinn']})
-register({id:'hobusevaras',kind:'side',title:'Hobusevaras',line:'Too Vellole naabri hobune.',at:{x:vello.x,z:vello.z,label:'Vello heinapall'},near:14,pay:()=>range(horseLess,horsePay),earns:['hobuvaras'],
+register({id:'hobusevaras',kind:'side',title:'Hobusevaras',line:'Too Vellole naabri hobune.',at:{x:vello.x,z:vello.z,label:'Vello heinapall'},near:14,pay:()=>talePay(taleOf('hobusevaras')),earns:['tale','hobuvaras'],
   hint:'Põldudel lõuna pool Tallinna otsitakse hobusetundjat.',steps:['Räägi Velloga heinapalli juures','Hiili Heino koplisse ja istu Kuldari selga','Vii Kuldar Vellole']})
-register({id:'udunefoto',kind:'side',title:photo,line:'Ülo on kindel, et naabri silos elab tulnukas.',at:{x:photoStop.x,z:photoStop.z,label:'Põllu bussipeatus'},near:40,pay:'€0 ja Zurri müts',earns:[],
+register({id:'udunefoto',kind:'side',title:photo,line:'Ülo on kindel, et naabri silos elab tulnukas.',at:{x:photoStop.x,z:photoStop.z,label:'Põllu bussipeatus'},near:40,pay:()=>talePay(taleOf('udunefoto'))+' ja Zurri müts',earns:['tale'],
   hint:'Raplamaal ootab keegi bussi, mis ei tule. Tal on pilt kaasas.',steps:photoParts.map(q=>q.steps)})
-register({id:'vargamae',kind:'side',title:'Vargamäe',line:'Aita Andrest või Pearut piiritülis.',at:{...vargamae,label:'Vargamäe'},near:120,pay:()=>range(witness,farmPay),earns:['vargamae'],
+register({id:'vargamae',kind:'side',title:'Vargamäe',line:'Aita Andrest või Pearut piiritülis.',at:{...vargamae,label:'Vargamäe'},near:120,pay:()=>'€'+farmPay+' töö, kohtu järel '+talePay(taleOf('vargamae')),earns:['tale','vargamae'],
   hint:'Järvamaal Vetepere kandis riidlevad kaks naabrit ühe kraavi pärast.',steps:['Sõida Vargamäele ja räägi Andrese või Pearuga','Tee töö ära','Räägi oma peremehega']})
 // B2031: what there is to do on the islands, one entry with a place on each.
-register({id:'saared',kind:'job',title:'Saarte tööd',line:'Igal suuremal saarel vajab keegi abi.',at:islandWorks.map(q=>({...q.at,label:q.island+': '+q.title})),near:6,pay:()=>range(...islandWorks.map(q=>q.pay)),earns:['island'],
+register({id:'saared',kind:'job',title:'Saarte tööd',line:'Igal suuremal saarel vajab keegi abi.',at:islandWorks.map(q=>({...q.at,label:q.island+': '+q.title})),near:6,pay:()=>range(...islandWorks.filter(q=>!taleOf(q.id)).map(q=>q.pay))+', pikem sõit kuni €'+Math.max(...islandWorks.map(q=>taleOf(q.id)?firstPay(taleOf(q.id)):0)),earns:['tale','island'],
   steps:['Sõida praamiga saarele ja räägi abi otsijaga','Tee töö ära']})
 // B2113: the dispatcher at Muuga; the app Veod offers the same from anywhere.
 register({id:'vedu',kind:'job',title:'Rekkajuht',line:'Vea haagisega koormaid üle Eesti. Tagurdada tuleb ka.',at:{x:haulPlaces[0].x,z:haulPlaces[0].z,label:haulPlaces[0].name},near:60,pay:()=>span([haulPay('luugid',21000),haulPay('lehmad',356000)],' vedu'),earns:['haul'],
@@ -154,7 +154,7 @@ register({id:'lumi',kind:'job',simple:true,title:'Lumelükkaja',line:'Lükka kõ
 // B2107: one drives, one rolls the bins, or one does both.
 register({id:'waste',kind:'job',title:'Prügivedaja',line:'Tühjenda hoovide kastid enne, kui linn ärkab.',near:6,pay:'€35–€'+wastePay.most,earns:['waste'],at:{...wasteBoss,label:wasteFirm},
   steps:['Võta Betooni tänaval Ülo Kolgilt ring','Vii kastid auto taha ja tühjenda need','Sõida jäätmejaama kaalule','Tagurda punkri ette ja tühjenda koorem']})
-register({id:'vabaohu',kind:'side',title:'Kusti kirves',line:'Too Vabaõhumuuseumis laenatud kirves koju.',at:{...vabaohu,label:'Eesti Vabaõhumuuseum'},near:60,pay:()=>range(axePay,roundPay),earns:['vabaohu'],
+register({id:'vabaohu',kind:'side',title:'Kusti kirves',line:'Too Vabaõhumuuseumis laenatud kirves koju.',at:{...vabaohu,label:'Eesti Vabaõhumuuseum'},near:60,pay:()=>talePay(taleOf('vabaohu'))+'; kogu ring €'+firstPay(taleOf('muuseum'))+', üks kord',earns:['tale','vabaohu'],
   hint:'Rocca al Mares otsib üks hiidlane oma kirvest.',steps:['Räägi Kolga taluõuel Kustiga ja küsi kirvest Pulga Jaanilt','Küsi kirvest Sassi-Jaani Miinalt','Vii kirves Kolga Kustile']})
 register({id:'loomaaed',kind:'side',title:'Kes varastas ämbri?',line:'Leia Tallinna loomaaiast talitaja kadunud ämber.',at:{...zooGate,label:'Tallinna loomaaed'},near:60,pay:()=>range(zooPay.bucket,zooPay.signs),earns:['zoo'],
   hint:'Veskimetsas jäi üks talitaja oma ämbrist ilma.',steps:['Räägi loomaaia köögi juures talitaja Taimoga','Leia ämber aedikust ja paku omanikule tema toitu','Vii ämber Taimole']})

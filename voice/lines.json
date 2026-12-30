@@ -4451,7 +4451,7 @@
 {"id":"20ao305wamy","text":"Tere! Rätik kaasa ja rekord seinale.","speaker":"gym:Treener Urve","voice":"w","file":"public/plugins/gym/talk.js"},
 {"id":"2770d5je4hh","text":"Kükirack on vaba. Biitseps jookseb eest ära.","speaker":"gym:Vana Raivo","voice":"m2","file":"public/plugins/gym/talk.js"},
 {"id":"1o602qahcyq","text":"Ma lähen kohe trenni. Kohe-kohe.","speaker":"gym:Kevin","voice":"m","file":"public/plugins/gym/talk.js"},
-{"id":"1aoam7xkhqn","text":"Naaber Heinol on koplis hobune. Kuldne, sadul seljas. Too ta öösel siia, maksan 30 eurot. Ära küsi, miks.","speaker":"hobuvaras:Vello","voice":"m2","file":"public/horse-thief-rules.js"},
+{"id":"1dzzhsxefj6","text":"Naaber Heinol on koplis hobune. Kuldne, sadul seljas. Too ta öösel siia, maksan hästi. Ära küsi, miks.","speaker":"hobuvaras:Vello","voice":"m2","file":"public/horse-thief-rules.js"},
 {"id":"ebnntwjgg5","text":"See on koerale. Sina oled juba söönud.","speaker":"hobuvaras:Vello","voice":"m2","file":"public/horse-thief-rules.js"},
 {"id":"1grt0pzciz6","text":"Ma ju ütlesin, et ära küsi.","speaker":"hobuvaras:Vello","voice":"m2","file":"public/horse-thief-rules.js"},
 {"id":"2b4fn9fqw64","text":"Päeval? Olgu. Heino magab lõunaund, aga kergelt.","speaker":"hobuvaras:Vello","voice":"m2","file":"public/horse-thief-rules.js"},

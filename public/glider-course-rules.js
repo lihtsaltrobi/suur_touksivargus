@@ -85,7 +85,7 @@ export function result(run,{at,down=0,speed=0,water=false}){
   return r
 }
 // The small pay for a flight, whole euros; the caps of 'glider' (earn-rules.js) hold over it.
-export const payFor=score=>Math.floor(score/100)
+export const payFor=score=>Math.floor(score/40)
 
 // ---- What a wing can do, for the server: a flight beyond it does not count. along: the fastest over the ground with the
 // wind and the gust; climb: the most it may win of height outside and inside the column; spare: for lag.

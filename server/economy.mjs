@@ -15,7 +15,7 @@ const all=(kind,list,more)=>Object.fromEntries(list.split(' ').map(k=>[k,{kind,.
 // Work that the newspaper may name (server/economy-page.mjs): the words for it.
 const work={parcel:'kulleritöö',taxi:'taksosõit',work:'aknapesu ja voldikud',errand:'poeskäik kontorile',chores:'talutööd',care:'naabriabi',favour:'teened möödujatele',hitch:'küüdi andmine',
   codriver:'sõit Kaardi-Helduriga',fishing:'kalapüük',desk:'kontoripiletid',kapajev:'töö Kapajevi juures',thief:'poevarga püüdmine',mission:'missioonid',mob:'jõugu ohjeldamine',seaboss:'merepiraadi püük',
-  farm:'talupidamine',sniper:'õhupallijaht',race:'autovõidusõit',cider:'siidritegu',vargamae:'Vargamäe tööd',vabaohu:'vabaõhumuuseum',zoo:'loomaaia tööd',island:'saarte tööd',lumi:'lumelükkamine',waste:'prügivedu',haul:'kaugvedu rekkaga',kutse:'metsalaager',crewjob:'jõugutöö',insurance:'poodide kindlustamine'}
+  farm:'talupidamine',sniper:'õhupallijaht',race:'autovõidusõit',cider:'siidritegu',vargamae:'Vargamäe tööd',vabaohu:'vabaõhumuuseum',zoo:'loomaaia tööd',island:'saarte tööd',lumi:'lumelükkamine',waste:'prügivedu',haul:'kaugvedu rekkaga',kutse:'metsalaager',tale:'pikad lood',crewjob:'jõugutöö',insurance:'poodide kindlustamine'}
 export const reasons={
   ...all('in','arena benefit blocks burglary canvass cider clip crewday daam ctf diamond duel event exam finns friends gang glider hobuvaras horse jaakeegel jasper kevadtuli kilekott lembitu laulupidu pickup police '+
     'nature poker casino-won casino-wheel rap santa singalong smuggle standup tunnel turniir varbola varvitehas vosu gift business project'),

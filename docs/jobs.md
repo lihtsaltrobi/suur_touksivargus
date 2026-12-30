@@ -42,6 +42,7 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 | Paid games: Teemandirööv, Ringrada, Depot 62, Kahevõitlus, Klotsisõda, Lipuvargus, Viis miinust, Tunnelijooks, Laulupidu, Kõik koos ja mööda, Värvitehas, Lehola linnus, Jääkeegel | their markers | `earn-rules.js` prizes, `plugins/*/rules.js` | some a partner, Jääkeegel winter | place |
 | Punktilend tiibvariga | Patkuli vaateplatvorm | `glider-course-rules.js` | €5 for the wing | place |
 | Main mission Kuldne Tõuks | its chapters' places | | | a step for each chapter (`story.js`) |
+| Long stories (B2249), paid by the server at their end | their own places | `tale-rules.js` | | [money.md](money.md) |
 | Side missions: Poevaras, Valge daam, Õhupallid tornist, Jasperi nimekiri, Kapajevi garaaž, Omatehtud siider, Ootamatu kutse, Tamsalu garaaž, Varbola plats, Bänd Võsul | found by going there | each one's `*-rules.js` | | place; each has its own guidance after that |
 | Saarte tööd (B2031): torches, windmills, a stone fence, a beacon, a passenger, the post | Kuressaare, Angla, Koguva, Kõpu, Kihnu, Hullo | `island-work-rules.js` | the ferry; Kihnu a motor vehicle, Vormsi a bicycle (one stands ready at each) | steps |
 | Mõõgaturniir (B2034): a bout with sword and shield against a knight or another player | the rope ring before the Viru Gate | `turniir-rules.js`, `earn-rules.js` | not while the knights' own show is on or near (11, 15 and 19 o'clock) | steps |

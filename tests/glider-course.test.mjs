@@ -113,7 +113,7 @@ test('the server scores a flight from its positions alone, pays a little and let
   d.k.go(d.p,1000);assert.deepEqual(d.said.at(-1),{go:true})
   const end=d.play(path,1200),r=d.done()
   assert.equal(r.kind,'mark');assert.equal(r.ringPoints,run.got.reduce((a,b)=>a+b));assert.ok(r.soft>30)
-  assert.deepEqual(d.board,[r.score]);assert.deepEqual(d.paid,[Math.floor(r.score/100)])
+  assert.deepEqual(d.board,[r.score]);assert.deepEqual(d.paid,[R.payFor(r.score)])
   assert.ok(R.payFor(R.most)<=caps.glider.each)
   assert.equal(d.k.may(d.p,end+2000),true)
   assert.equal(d.k.may(d.p,end+R.again.ms+2000),false)

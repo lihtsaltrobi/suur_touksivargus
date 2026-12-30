@@ -172,7 +172,7 @@ export const clues={
   ninasarvik:['„Uks on alles, aga uksest on läbi mindud.“','„Seinas on kaks auku. Üks suurem, teine väiksem.“'],
   leopard:['„Ämber läks üles puu otsa. Seda tegi täpiline.“','„Neid on maailmas veidi üle saja ja üks on meil.“']}
 export const menus=[...new Set(thieves.map(id=>kinds[id].menu))]
-export const reward={bucket:12,signs:20}
+export const reward={bucket:25,signs:175}
 export const steps=['none','asked','found','back']
 // Where the bucket lies: inside by the visitors' fence, so that it is seen from the sign.
 export const bucketAt=id=>enclosure(id).at(.9,-1.1)

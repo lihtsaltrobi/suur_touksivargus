@@ -27,7 +27,7 @@ test('B1801: the other neighbour answers after a while, once, and who suffered t
   }
 })
 test('B1801: helped both and three deeds: the court, where one is a witness and it begins anew',()=>{
-  const s=R.fresh();play(s,'aed',aed);play(s,'tamm',tamm);assert.ok(!R.due(s));assert.ok(!R.take(s,'kohus'));play(s,'kraav',[...kraav,'pull','pull','pull']);assert.ok(R.due(s));assert.ok(R.take(s,'kohus'));assert.equal(R.judged(s),R.witness);assert.equal(R.judged(s),0);assert.ok(!R.due(s));assert.equal(s.court,1)
+  const s=R.fresh();play(s,'aed',aed);play(s,'tamm',tamm);assert.ok(!R.due(s));assert.ok(!R.take(s,'kohus'));play(s,'kraav',[...kraav,'pull','pull','pull']);assert.ok(R.due(s));assert.ok(R.take(s,'kohus'));assert.equal(R.judged(s),true);assert.equal(R.judged(s),false);assert.ok(!R.due(s));assert.equal(s.court,1)
   assert.equal(R.verdicts.length,3);for(const v of R.verdicts){assert.equal((v.reply.match(/kolm rubla/gi)||[]).length>=1,true);assert.ok(v.reply.length<200)}
 })
 test('B1801: what is saved comes back clean',()=>{
@@ -38,10 +38,10 @@ test('B1801: Andres sleeps longer than he looks, with a warning before',()=>{
   const n={awake:0,stirs:0,asleep:0};for(let t=0;t<R.nap.every;t+=.1)n[R.awake(t)]++;assert.ok(n.asleep>2*n.awake&&n.stirs>5);assert.equal(R.awake(0),'asleep')
 })
 test('B1801: laughably small pay, and the server keeps its caps',()=>{
-  assert.ok(R.pay<=caps[R.reason].each&&caps[R.reason].hour<=4*R.pay+R.witness)
+  assert.ok(R.pay<=caps[R.reason].each&&caps[R.reason].hour<=4*R.pay+5)
   const m=moneyStore(':memory:',{}),T='tab-aaaaaaaa';m.open('me',T,0);let seq=0;const give=(d,now)=>m.change('me',T,++seq,d,now,{why:R.reason}).result
   assert.deepEqual(give(R.pay+1,1000),{ok:false,why:'earn'});let got=0;for(let i=0;i<12;i++)if(give(R.pay,2000).ok)got+=R.pay
-  assert.ok(got>0&&got<=caps[R.reason].hour);assert.ok(give(R.witness,2000+36e5).ok);m.close()
+  assert.ok(got>0&&got<=caps[R.reason].hour);assert.ok(give(5,2000+36e5).ok);m.close()
 })
 test('B1801: every step has its line for the player',()=>{
   const s=R.fresh();assert.equal(R.line(s),'');for(const step of R.steps.slice(1)){s.step=step;assert.match(R.line(s),/^Vargamäe · /)}

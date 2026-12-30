@@ -120,7 +120,7 @@ export function guestLines(id,s){
   put('h',guestWins(score)?host.guestWon:host.guestLost,guest.won,4,{kind:'over',won:guestWins(score)})
   return out
 }
-export const pay={part:3,win:8} // euros, once a show
+export const pay={part:10,win:20} // euros, once a show
 
 // ---- The place: a frame on the grass before the south front (+z away from the house, x along it), clear of the parking
 // lane south of it. The deck, who stands on it, seventeen in three arcs with a lane in the middle, the boxes.

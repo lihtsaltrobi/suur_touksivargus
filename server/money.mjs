@@ -197,7 +197,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false,{now:opene
           if(d>=0)return {ok:false,why:'bad'}
           return put(r,d,'bank','card',now)?{ok:true,d}:{ok:false,why:'card',d}
         }
-        if(d>0&&!may(who,d,now,reason))return {ok:false,why:'earn'}
+        if(d>0&&(capOf(reason)?.own||!may(who,d,now,reason)))return {ok:false,why:'earn'}
         if(r.cash+d<0){
           if(!clamp)return {ok:false,why:'short',d}
           d=-r.cash

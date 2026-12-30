@@ -11,6 +11,8 @@ import {buildCamp} from './camp.js'
 import {cover} from './winter.js'
 import {scene,afar,seldom} from './game.js'
 import * as K from './kutse-rules.js'
+import * as tale from './tales.js'
+import {taleOf,payText} from './tale-rules.js'
 import {aegna} from './boat-rules.js'
 import {binocular} from './boats.js'
 import {toast,mapMarks} from './hud.js'
@@ -129,11 +131,11 @@ const toCity=()=>travel(K.home,'Tagasi linna · Patarei merevaade')
 
 // ---- The letter and the mission.
 const sender='Kodukaitse Õppekeskus (väljamõeldud)'
-const body='Tere! Kutsume sind vabatahtlikule metsalaagrile: korja oksi ja tee lõke, pane telk püsti, leia allikas ja toidupakk ning jõua kompassiga '+K.leg.seconds+' sekundiga kontrollpunkti. Osalemine on vabatahtlik, loobumine ei maksa midagi. Buss viib laagrisse; "Tagasi linna" buss toob Patareisse tagasi millal tahes. Tasu €'+K.pay+' ja '+K.badgeName+'. — Laagri korraldaja'
+const body='Tere! Kutsume sind vabatahtlikule metsalaagrile: korja oksi ja tee lõke, pane telk püsti, leia allikas ja toidupakk ning jõua kompassiga '+K.leg.seconds+' sekundiga kontrollpunkti. Osalemine on vabatahtlik, loobumine ei maksa midagi. Buss viib laagrisse; "Tagasi linna" buss toob Patareisse tagasi millal tahes. Tasu: '+payText(taleOf('kutse'))+' ja '+K.badgeName+'. — Laagri korraldaja'
 function accept(){
   load()
   if(!K.accept(state))return false
-  save();sound.blip()
+  save();tale.begin('kutse');sound.blip()
   if(!toCamp())toast('Kutse vastu võetud · metsalaagri buss väljub Patarei merevaate juurest')
   return true
 }
@@ -141,8 +143,8 @@ function decline(){load();if(K.decline(state,now())){save();toast('Kutsest loobu
 function read(){
   load();releaseMouse()
   if(state.on)return ui.choose('Metsalaager','Laager käib.\n'+K.text(state,now()),[
-    ...atCamp()?[]:[['Sõida laagrisse',toCamp]],['Loobu laagrist',()=>{if(K.quit(state,now())){save();toast('Metsalaager jäi pooleli')}}],['Sulge',()=>{}]])
-  ui.choose('Kutse vabatahtlikule metsalaagrile','Saatja: '+sender+'\n\n'+body,[['Nõustun · sõidan laagrisse',accept],['Loobun',decline]])
+    ...atCamp()?[]:[['Sõida laagrisse',toCamp]],['Loobu laagrist',()=>{if(K.quit(state,now())){save();tale.quit('kutse');toast('Metsalaager jäi pooleli')}}],['Sulge',()=>{}]])
+  ui.choose('Kutse vabatahtlikule metsalaagrile','Saatja: '+sender+'\n\n'+body,[['Nõustun · '+tale.offered('kutse'),accept],['Loobun',decline]])
 }
 const pickNear=()=>K.stickNear(state,p)
 function act(fn,msg){load();if(fn(state,now())){save();sound.blip();toast(msg);return true}return false}
@@ -153,10 +155,9 @@ function pick(i=pickNear()){
   return true
 }
 function finish(){
-  const sum=K.finish(state,w.stats)
-  if(!sum)return 0
-  save();sound.ping();deed('job')
-  toast('🎖 Kontrollpunkt käes! '+K.badgeName+' · +€'+sum+' · buss "Tagasi linna" ootab')
+  if(!K.finish(state))return 0
+  save();const sum=tale.end('kutse',taleOf('kutse').least[1],'kutse');sound.ping();deed('job')
+  toast('🎖 Kontrollpunkt käes! '+K.badgeName+' · buss "Tagasi linna" ootab')
   return sum
 }
 

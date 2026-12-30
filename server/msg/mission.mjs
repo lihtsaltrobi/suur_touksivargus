@@ -12,7 +12,7 @@
 // Every word of a page is only a wish. What the server knows by its own clock and its own copy of the players decides.
 import {tell} from './money.mjs'
 import {P,words as partyWords} from '../../public/party-rules.js'
-import {words} from '../../public/mission-rules.js'
+import {words,nextWords} from '../../public/mission-rules.js'
 import {factor,QUIET} from '../../public/perk-rules.js'
 import {closed} from '../../public/missions.js' // B2014
 import {missionCars} from '../mission-cars.mjs'
@@ -103,7 +103,7 @@ function award(w,o,run,now){
   w.missionLog.batch(()=>{for(const q of due)q.got=w.missionLog.finish(q.uid,run.run,def,q.worth,q.ahead,now)})
   for(const {uid,worth,ahead,paid,got} of due){
     if(paid?.state)tell(w,uid,paid.state)
-    for(const [s] of tabs(w,uid))w.send(s,{mission:{end:{id:run.id,euros:paid?.n||0,done:worth.done,first:worth.first,...ahead&&worth.done&&{ahead:true},...got}}})
+    for(const [s] of tabs(w,uid))w.send(s,{mission:{end:{id:run.id,euros:paid?.n||0,done:worth.done,first:worth.first,...ahead&&worth.done&&{ahead:true},...def.pay&&{next:nextWords(def,w.missionLog.had(uid,run.id,now))},...got}}})
     showBook(w,uid)
   }
 }

@@ -103,5 +103,5 @@ test('B2104: the bucket is asked for, swapped for the right food and paid once a
   assert.equal(d.act(at(Z.base),{o:'ask'},noon).got,'asked');assert.equal(d.act(at(Z.base),{o:'back'},noon),null)
   assert.equal(d.act(at(Z.enclosures.find(e=>e!==q).sign),{o:'swap',menu:right},noon),null);assert.equal(d.act(at(q.sign),{o:'swap',menu:wrong},noon).got,'wrong')
   assert.equal(d.act(at(q.sign),{o:'swap',menu:right},noon).got,'found');assert.equal(d.act(at(Z.base),{o:'back'},noon).pay,R.reward.bucket)
-  assert.equal(d.act(at(Z.base),{o:'ask'},noon),null);assert.equal(d.view(at(Z.base),noon+dayMs).bucket,'none');assert.equal(d.act(at(Z.base),{o:'ask'},noon+dayMs).got,'asked');assert.equal(d.purse,112)
+  assert.equal(d.act(at(Z.base),{o:'ask'},noon),null);assert.equal(d.view(at(Z.base),noon+dayMs).bucket,'none');assert.equal(d.act(at(Z.base),{o:'ask'},noon+dayMs).got,'asked');assert.equal(d.purse,100+R.reward.bucket)
 })

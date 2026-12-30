@@ -1,8 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {taleOf} from '../public/tale-rules.js'
 import * as R from '../public/horse-thief-rules.js'
 import {caps} from '../public/earn-rules.js'
-import {moneyStore} from '../server/money.mjs'
 import {cleanText} from '../public/progress-rules.js'
 import {gateOf} from '../public/herd-rules.js'
 import {pace,wind} from '../public/riding-rules.js'
@@ -31,15 +31,8 @@ test('B1800: the patrol asks for the inspection and each answer leads on',()=>{
   const g=gateOf(R.paddock),l=Math.hypot(R.client.x-g.x,R.client.z-g.z),d=Math.abs((R.client.x-g.x)*(g.z-R.officer.z)-(g.x-R.officer.x)*(R.client.z-g.z))/l;assert.ok(d<R.halt,'off the way '+d)
   assert.ok(R.passed(1760,17810)&&!R.passed(1800,17800)&&!R.passed(1760,18000))
 })
-test('B1800: a small pay inside its caps',()=>{
-  assert.ok(R.pay<=caps[R.reason].each&&caps[R.reason].hour<=3*R.pay);assert.equal(R.payFor({stopped:'hambad'}),R.pay);assert.equal(R.payFor({stopped:'läbi'}),R.feared)
-})
-test('B1800: the server pays for the horse, not more than its price at once and not for every ride in the hour',()=>{
-  const m=moneyStore(':memory:',{}),T='tab-aaaaaaaa';m.open('me',T,0);const was=m.state('me',0).cash;let seq=0
-  const pay=(d,now)=>m.change('me',T,++seq,d,now,{why:R.reason}).result
-  assert.deepEqual(pay(R.pay+1,1000),{ok:false,why:'earn'});assert.ok(pay(R.pay,1000).ok);assert.equal(m.state('me',1000).cash,was+R.pay);assert.equal(m.log('me')[0].why,R.reason)
-  let got=R.pay;for(let i=0;i<10;i++)if(pay(R.pay,2000).ok)got+=R.pay
-  assert.ok(got<=caps[R.reason].hour,'in one go '+got);assert.ok(pay(R.pay,2000+36e5).ok);m.close()
+test('B1800: who rides away from the patrol has the fine kept back',()=>{
+  assert.equal(R.kept({stopped:'hambad'}),0);assert.equal(R.kept({stopped:'läbi'}),R.fine);assert.ok(taleOf('hobusevaras').least[1]<=caps[R.reason].each)
 })
 test('B1983: the tractor catches one who stands still, from wherever it comes',async()=>{
   const {tractorPace,turnPace,catches}=await import('../public/horse-thief-rules.js')

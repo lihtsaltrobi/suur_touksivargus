@@ -13,6 +13,8 @@ import * as sound from './sound.js'
 import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
 import {earn} from './earn.js'
+import * as tale from './tales.js'
+import {taleOf} from './tale-rules.js'
 import {track} from './job-registry.js'
 import {daylightAt} from './clock.js'
 import {now as season} from './season.js'
@@ -104,14 +106,14 @@ const splash=(x,z,kind='mud')=>{for(let i=0;i<4;i++)puff(kind,x+(i%2-.5)*.4,floo
 // ---- Who wants what: the talks.
 const titled={andres:'Andres',pearu:'Pearu'}
 const goal=()=>state.step==='kraav'?ditchAt(R.where(state)):state.step==='kivid'?{x:V.potatoes[0]+16,z:V.potatoes[1]+10}:state.step==='aed'?V.panel(Math.min(state.fence,V.panels.n-1),false):state.step==='tamm'?V.sluice:V.court
-function start(step){if(!R.take(state,step))return;put();began=G.elapsed;save();sound.ping();const q=goal();w.destination={x:q.x,z:q.z};if(step==='kohus')toast('Vallakohus istub kase all tee ääres')}
+function start(step){if(!R.take(state,step))return;put();began=G.elapsed;save();if(step!=='kohus')tale.begin('vargamae');sound.ping();const q=goal();w.destination={x:q.x,z:q.z};if(step==='kohus')toast('Vallakohus istub kase all tee ääres')}
 function quit(){if(!R.quit(state))return;put();save();w.destination=null;toast('Jätsid töö pooleli · mis tehtud, see tehtud')}
 function talk(who){
   load();const say=R.says
   if(state.step!=='idle'&&R.side(state.step)===who&&R.done(state))return paid(who)
   if(state.step!=='idle')return show(titled[who],R.says.busy[who],[['Lähen tagasi tööle',()=>{}],['Jätan pooleli',quit]])
   const news=state.news&&R.teller(state.news)===who?say.news[state.news]+'\n\n':''
-  if(R.due(state))return show('Andres ja Pearu',news+say.court.call,[['Lähme · tunnistajatasu €'+R.witness,()=>start('kohus')],['Mina ei näinud midagi',()=>{}]],{voice:set?.men.andres.g})
+  if(R.due(state))return show('Andres ja Pearu',news+say.court.call,[['Lähme · tunnistajatasu '+tale.offered('vargamae'),()=>start('kohus')],['Mina ei näinud midagi',()=>{}]],{voice:set?.men.andres.g})
   const job=R.offer(state,who),other=who==='andres'?state.p>state.a:state.a>state.p
   if(!job)return show(titled[who],news+say.none[who],[['Head riidlemist',()=>{}]])
   const text=job==='kraav'&&state.boards?say.offer.dam:say.offer[job],more=job==='aed'&&!dark()?'\n\n'+say.day:''
@@ -125,7 +127,7 @@ function paid(who){
   show(titled[who],R.says.paid[step]+'\n\n'+R.says.rate[who],[['Aitäh · +€'+sum,()=>{}]])
 }
 function trial(){
-  const from={voice:set?.court?.man},pick=v=>()=>show('Kohtumees',v.reply,[['…',()=>show('Vallakohus',R.after[0],[['…',()=>show('Vallakohus',R.after[1],[['Tunnistajatasu · €'+R.witness,()=>{const sum=R.judged(state);if(!sum)return;save();w.destination=null;earn(stats,sum,'vargamae');sound.ping();toast('Mõlemad maksid trahvi · homme algab kõik otsast')}]],from)]],from)]],from)
+  const from={voice:set?.court?.man},pick=v=>()=>show('Kohtumees',v.reply,[['…',()=>show('Vallakohus',R.after[0],[['…',()=>show('Vallakohus',R.after[1],[['Võtan tunnistajatasu',()=>{if(!R.judged(state))return;save();w.destination=null;tale.end('vargamae',taleOf('vargamae').least[1],'vargamae');toast('Mõlemad maksid trahvi · homme algab kõik otsast')}]],from)]],from)]],from)
   sound.thud(.5);show('Kohtumees',R.says.court.ask,R.verdicts.map(v=>[v.say,pick(v)]),from)
 }
 // ---- Every frame.

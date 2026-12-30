@@ -33,7 +33,7 @@ Between Paldiski maantee and Ehitajate tee, at its real place. Where everything 
 - **Hours.** 9 to 20, in winter 9 to 18. At night the animals are in their dens; those that mind the cold stay in for longer in winter (`cold`).
 - **Ticket.** €6 at the till or the machine by the back gate (Ehitajate tee), €9 from the inspector; good for two city days.
 - **In an enclosure.** Whoever lands in one leaves by the keeper's door with E, or is led out after 22 seconds. The board shows a new kind meanwhile.
-- **The bucket.** Once a city day the head keeper's bucket is stolen by one of the animals; it gives it back for the right food (€12). Reading all the boards pays €20 once.
+- **The bucket.** Once a city day the head keeper's bucket is stolen by one of the animals; it gives it back for the right food (€25). Reading all the boards pays €175 once.
 - **The animals' book** is sold at the shop inside the gate (`books.beast.seller` in `nature-rules.js`). The zoo's own animals never count in it (docs/nature.md).
 
 ## A new kind

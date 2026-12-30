@@ -29,7 +29,7 @@ export const M={
   home:40,                // a lost step brings back who is on foot and further than this from its checkpoint (B2014)
   gone:10*60e3,long:3*3600e3, // nobody near for this long, or longer than this in all: the mission stops
   show:14e3,              // the result stays on the screen
-  half:.5,share:.3,repeats:3, // see payFor
+  half:.5,share:.5,repeats:3, // see payFor
   day:20*3600e3
 }
 export const words={
@@ -68,7 +68,7 @@ export function offWay(q,a,b){
   return Math.hypot(q.x-a.x-f*u,q.z-a.z-f*v)
 }
 // Euros to one player. seen of `of`: the steps they were there for; done: how often they did the mission before; today: how
-// often it paid them a repeat today. Whole the first time for who saw at least half of it. After that a third or so, a few
+// often it paid them a repeat today. Whole the first time for who saw at least half of it. After that half of it, a few
 // times a day, then nothing. Who saw less gets a repeat's pay for their part, and the mission is not done for them.
 export function payFor({pay,seen,of,done,today}){
   const part=of?Math.min(1,seen/of):0,whole=part>=M.half
@@ -76,6 +76,14 @@ export function payFor({pay,seen,of,done,today}){
   if(whole&&!done)return {euros:pay,done:true,first:true}
   const again=today<M.repeats?Math.round(pay*M.share*(whole?1:part)):0
   return {euros:again,done:whole,first:false}
+}
+// B2249: the same in words: for the map and the phone before, and for the end screen after a run (had: mission-book.mjs).
+export const againPay=def=>Math.round(def.pay*M.share)
+export const payWords=def=>'esimesel korral igaühele €'+def.pay+', edaspidi €'+againPay(def)
+export function nextWords(def,had){
+  if(!had.first)return 'esimese korra €'+def.pay+' ootab veel'
+  const left=M.repeats-had.today
+  return left>0?'järgmine kord €'+againPay(def)+' · täna veel '+left+(left===1?' kord':' korda'):'täna rohkem raha ei saa · homme jälle €'+againPay(def)
 }
 // What is wrong with a definition: a list of words, empty when it can be played (tests/mission.test.mjs asks for every one).
 export function faults(def){

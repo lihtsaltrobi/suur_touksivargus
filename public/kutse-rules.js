@@ -1,7 +1,6 @@
 // B888: the Patarei sea view and the "Ootamatu kutse" mission. Pure data and step logic, so node
 // tests can check them. The letter, its sender and the camp are made up: no real people, units or marks.
 import {project} from './projection.js'
-import {earn} from './earn.js'
 
 const at=(lon,lat)=>{const [x,z]=project([lon,lat]);return {x,z}}
 // A frame on the ground: u runs along, v runs out (seaward / ahead), a is the group's rotation.
@@ -44,7 +43,7 @@ export const bearing=(from,to)=>(Math.atan2(to.x-from.x,-(to.z-from.z))*180/Math
 const sides=['põhi','kirre','ida','kagu','lõuna','edel','lääs','loe']
 export const point=deg=>sides[Math.round(deg/45)%8]
 export const reach=2.4
-export const pay=35,badgeName='Metsalaagri märk'
+export const badgeName='Metsalaagri märk'
 // A letter comes now and then: 3 minutes after joining, then about once in 8 tries a minute;
 // after a no it rests for 30 minutes.
 export const letter={after:3*60e3,odds:1/8,rest:30*60e3}
@@ -130,12 +129,12 @@ export function check(s,q,now){
   if(now>s.run.until){s.run=null;return 'late'}
   return Math.hypot(q.x-checkpoint.x,q.z-checkpoint.z)<=leg.r?'done':''
 }
-// Ends the mission once: pays, gives the badge the first time. Returns the money paid.
-export function finish(s,stats){
-  if(stepOf(s)!=='run')return 0
+// Ends the mission once and gives the badge the first time. tales.js pays.
+export function finish(s){
+  if(stepOf(s)!=='run')return false
   Object.assign(s,{on:false,sticks:[],fire:false,tent:false,water:false,run:null})
-  s.done++;s.badge=true;earn(stats,pay,'kutse')
-  return pay
+  s.done++;s.badge=true
+  return true
 }
 export function quit(s,now){
   if(!s.on)return false

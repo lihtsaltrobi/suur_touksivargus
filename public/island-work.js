@@ -9,6 +9,8 @@ import {ping,blip,tick} from './sound.js'
 import {toast,mapMarks} from './hud.js'
 import {releaseMouse} from './input.js'
 import {earn} from './earn.js'
+import * as tale from './tales.js'
+import {taleOf} from './tale-rules.js'
 import {track} from './job-registry.js'
 import {isDown} from './folk.js'
 import {G,w,p,stats,outside,floor,down,onFrame,onKey,onPrompt,ask,testApi,distance,seldom,ui} from './game.js'
@@ -43,17 +45,17 @@ function clear(){for(const o of props)dispose(o);props=[]}
 let load=null
 function carry(on){if(load){dispose(load);load=null}if(!on)return;load=group(outside);if(run.w.id==='kopu')for(let i=0;i<4;i++)cyl(load,0xa5835a,(i%2)*.18-.09,Math.floor(i/2)*.16,0,.15,.8,.15).rotation.z=Math.PI/2;else orb(load,0x8d8a84,0,.05,0,.46,.36,.4)}
 // ---- Begin, give up, finish.
-function start(q){if(run)return;run=R.begin(q);if(q.id==='angla')tended.clear();build();blip();toast(q.title+' · '+(q.mode==='cycle'?'istu rattale':q.mode==='drive'?'võta auto ja peatu kohtades':'E teeb töö ära'))}
-function stop(text){const q=run?.w;carry(false);clear();run=null;if(goal&&w.destination===goal)w.destination=null;goal=null;if(text)toast(text);return q}
+function start(q){if(run)return;run=R.begin(q);if(taleOf(q.id))tale.begin(q.id);if(q.id==='angla')tended.clear();build();blip();toast(q.title+' · '+(q.mode==='cycle'?'istu rattale':q.mode==='drive'?'võta auto ja peatu kohtades':'E teeb töö ära'))}
+function stop(text){const q=run?.w;if(q&&taleOf(q.id)&&run.phase!=='done')tale.quit(q.id);carry(false);clear();run=null;if(goal&&w.destination===goal)w.destination=null;goal=null;if(text)toast(text);return q}
 function talk(q){
   releaseMouse()
-  ui.choose(q.who+' · '+q.island,q.ask,[['Aitan · €'+q.pay,()=>start(q),!!run],['Teine kord',()=>{}]],{who:here.get(q.id)?.g})
+  ui.choose(q.who+' · '+q.island,q.ask,[['Aitan · '+(taleOf(q.id)?tale.offered(q.id):'€'+q.pay),()=>start(q),!!run],['Teine kord',()=>{}]],{who:here.get(q.id)?.g})
 }
 function finish(){
-  const q=run.w;again.set(q.id,G.elapsed+R.rest);earn(stats,q.pay,'island');ping()
+  const q=run.w;again.set(q.id,G.elapsed+R.rest);if(taleOf(q.id))tale.end(q.id,q.pay,'island');else{earn(stats,q.pay,'island');ping()}
   if(q.id==='kopu')beacon=G.elapsed+240
   const kept=q.id==='linnus'?props.splice(0):[];if(kept.length)burning.push({props:kept,until:G.elapsed+240})
-  stop(q.who+': '+q.done+' · +€'+q.pay)
+  stop(q.who+': '+q.done+(taleOf(q.id)?'':' · +€'+q.pay))
 }
 const burning=[]
 quits(()=>run&&!w.game?'Töö: '+run.w.title:'')

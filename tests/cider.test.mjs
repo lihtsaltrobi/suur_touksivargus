@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {apples,pay,brew,rest,fresh,revive,stepOf,text,where,left,begin,ferment,bottle,handOver,quit} from '../public/cider-rules.js'
+import {apples,brew,rest,fresh,revive,stepOf,text,where,left,begin,ferment,bottle,handOver,quit} from '../public/cider-rules.js'
 import {minute} from '../public/garden-rules.js'
 import {ingredients} from '../public/bake-rules.js'
 
 const M=n=>n*minute
 test('the mission goes apples → kitchen → brewing → bottle → deliver and pays once',()=>{
-  const s=fresh(),stats={money:0}
+  const s=fresh()
   assert.equal(stepOf(s,0,0),'idle')
   assert.ok(begin(s,0));assert.ok(!begin(s,0),'no second start')
   assert.equal(stepOf(s,apples-1,0),'apples')
@@ -19,11 +19,11 @@ test('the mission goes apples → kitchen → brewing → bottle → deliver and
   assert.equal(left(s,M(brew-30)),30)
   assert.ok(!bottle(s,M(10)),'not before it is ready')
   assert.equal(stepOf(s,0,M(brew)),'bottle')
-  assert.equal(handOver(s,stats,M(brew)),0,'no bottle yet')
+  assert.equal(handOver(s,M(brew)),false,'no bottle yet')
   assert.ok(bottle(s,M(brew)));assert.ok(!bottle(s,M(brew)))
   assert.equal(stepOf(s,0,M(brew)),'deliver');assert.equal(where.deliver,'office')
-  assert.equal(handOver(s,stats,M(brew)),pay);assert.equal(handOver(s,stats,M(brew)),0)
-  assert.equal(stats.money,pay);assert.equal(s.done,1)
+  assert.equal(handOver(s,M(brew)),true);assert.equal(handOver(s,M(brew)),false)
+  assert.equal(s.done,1)
   assert.equal(stepOf(s,0,M(brew+rest)-1),'wait');assert.ok(!begin(s,M(brew)))
   assert.equal(stepOf(s,0,M(brew+rest)),'idle');assert.ok(begin(s,M(brew+rest)),'repeatable')
 })

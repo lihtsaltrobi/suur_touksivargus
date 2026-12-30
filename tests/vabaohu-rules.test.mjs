@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import * as R from '../public/vabaohu-rules.js'
 import * as Talk from '../public/vabaohu-talk.js'
 import {caps} from '../public/earn-rules.js'
-import {moneyStore} from '../server/money.mjs'
 import {cleanText} from '../public/progress-rules.js'
 import {shopOf,buy} from '../public/shop-rules.js'
 
@@ -18,11 +17,11 @@ test('B1802: the guard notices who has no ticket, catches up or gives up, and re
   const b=run({inside:true,foot:true,d:1},100);assert.deepEqual(b.map(q=>q[0]),['come','caught']);assert.equal(run((g,t)=>({inside:t<30,foot:true,d:9}),60)[1][0],'lost')
 })
 test('B1802: the round pays once, when everything has been seen',()=>{
-  const s=R.fresh();assert.ok(R.see(s,'kolu'));assert.ok(!R.see(s,'kolu'));assert.ok(!R.see(s,'xx'));assert.equal(R.reward(s),0);for(const id of R.ids)R.see(s,id);assert.equal(R.reward(s),R.prize);assert.equal(R.reward(s),0)
+  const s=R.fresh();assert.ok(R.see(s,'kolu'));assert.ok(!R.see(s,'kolu'));assert.ok(!R.see(s,'xx'));assert.equal(R.reward(s),false);for(const id of R.ids)R.see(s,id);assert.equal(R.reward(s),true);assert.equal(R.reward(s),false)
 })
 test('B1802: the axe goes from Kolga to Pulga to Sassi-Jaani and home, in that order',()=>{
   const s=R.fresh();assert.equal(R.next(s,'pulga',5),0);assert.ok(R.ask(s,1000));assert.ok(!R.ask(s,1000));assert.equal(R.next(s,'sassi',5),0);for(const w of ['pulga','sassi']){assert.match(R.line(s),/^Vabaõhumuuseum · /);assert.equal(R.next(s,w,5),-1)}
-  assert.equal(R.next(s,'kolga',2000),R.pay);assert.equal(R.next(s,'kolga',2000),0);assert.ok(!R.ready(s,2000+R.again-1));assert.ok(R.ready(s,2000+R.again));assert.ok(R.ask(s,9999));assert.ok(R.drop(s));assert.ok(!R.drop(s))
+  assert.equal(R.next(s,'kolga',2000),1);assert.equal(R.next(s,'kolga',2000),0);assert.ok(!R.ready(s,2000+R.again-1));assert.ok(R.ready(s,2000+R.again));assert.ok(R.ask(s,9999));assert.ok(R.drop(s));assert.ok(!R.drop(s))
 })
 test('B1802: a push at the lowest point lifts the swing, one at the wrong time brakes it',()=>{
   const play=(when,most)=>{const w=R.still();R.pump(w);let t=0;for(;t<most&&!w.over;t+=1/60){R.sway(w,1/60);if(when(w))R.pump(w)}return {w,t}}
@@ -43,11 +42,6 @@ test('B1802: the lesson: three different questions, the corner for a wrong answe
 test('B1802: what is saved comes back clean',()=>{
   for(const bad of [null,3,'x',{seen:'a',marks:3,step:'x',until:-5}])assert.deepEqual(R.revive(bad),R.fresh())
   const s=R.fresh();R.buy({money:9},s,1000);R.see(s,'kolu');R.ask(s,5);s.marks=[5,3];s.best=77;assert.deepEqual(R.revive(JSON.parse(JSON.stringify(s))),s);assert.deepEqual(JSON.parse(cleanText(R.store,{...s,gold:9,seen:['kolu','kuld']})),s)
-})
-test('B1802: small pay, and the server keeps its caps',()=>{
-  assert.equal(caps[R.reason].each,R.prize);assert.ok(caps[R.reason].hour<=R.prize+2*R.pay+4)
-  const m=moneyStore(':memory:',{}),T='tab-aaaaaaaa';m.open('me',T,0);let seq=0;const give=(d,now)=>m.change('me',T,++seq,d,now,{why:R.reason}).result
-  assert.deepEqual(give(R.prize+1,1000),{ok:false,why:'earn'});let got=0;for(let i=0;i<12;i++)if(give(R.pay,2000).ok)got+=R.pay;assert.ok(got>0&&got<=caps[R.reason].hour);m.close()
 })
 test('B1802: the inn and the shop sell what the hand and the pantry know',()=>{
   for(const id of ['kolu','lau']){const s=shopOf(id);assert.ok(s&&!s.room&&s.inside==='vabaohu');const stats={money:20},i=s.menu[0],r=buy(stats,s,i.id);assert.ok(r.ok);assert.ok(stats.money<20&&stats.money>=20-i.price);assert.equal(r.food,id+':'+i.id)}

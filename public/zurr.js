@@ -23,6 +23,7 @@ import * as P from './zurr-place.js'
 import * as R from './zurr-rules.js'
 import * as A from './zurr-art.js'
 import * as Silo from './zurr-silo.js'
+import * as tale from './tales.js' // B2249
 import {seatFor,seated,pursuit} from './zurr-ride.js'
 import {people,said,talks,asks} from './zurr-lines.js'
 
@@ -129,7 +130,7 @@ function act(what){
   const [kind,id]=what.split(':'),k=/^(belief|alias|said)(\d)$/.exec(what)
   if(k){if(k[1]==='said'){run.told=+k[2];if(run.told!==state.alias)run.watch=Math.min(99,run.watch+R.eyes.lie)}else{state[k[1]]=+k[2];save()}return}
   if(kind==='photo')run.show=true
-  if(kind==='search'){run.phase='search';run.next=G.elapsed+3;sound.ping()}
+  if(kind==='search'){tale.begin('udunefoto');run.phase='search';run.next=G.elapsed+3;sound.ping()}
   if(kind==='done'){if(Silo.live.on){Silo.close()}done(part())}
   if(kind==='field'){run.phase='field';run.next=G.elapsed+2}
   if(kind==='enter'){if(p.ride)return toast('Silosse ei saa sõita');Silo.visit(g=>{run.silo=g;converse('zurr1')})}
@@ -331,7 +332,7 @@ function march(o,q,dt){
 }
 
 // ---- The parts, each frame. v: how fast the player goes.
-const last={x:0,z:0};let pace=0
+const last={x:0,z:0};let pace=0,warned=false
 const play={
   photo(dt){
     if(run.phase!=='search'){blurred(0);return}
@@ -393,7 +394,7 @@ const smoke=k=>puff('smoke',P.ship.x+.3,floor(P.ship.x,P.ship.z)+2.6,P.ship.z+.3
 // ---- The departure: the state is saved first, what follows is only to be seen.
 function leave(){
   if(!R.finish(state,'leave'))return
-  save();flying={t:0,goes:state.choice==='goes'};run=newRun();sound.whistle(6)
+  save();const paid=tale.end('udunefoto',0);flying={t:0,paid,goes:state.choice==='goes'};run=newRun();sound.whistle(6)
 }
 function rise(dt){
   const f=flying,s=here?.ship;if(!s){flying=null;return}
@@ -402,7 +403,7 @@ function rise(dt){
   s.g.position.set(P.ship.x+Math.sin(u*.7)*.5*Math.min(1,u),floor(P.ship.x,P.ship.z)+y,P.ship.z-Math.max(0,u-5)**2*1.1);s.g.rotation.set(Math.min(.2,u*.02),P.ship.a+u*u*.05,.05*Math.sin(u*3))
   s.legs.visible=u<2.4
   if(Math.random()<dt*22&&y<130)puff('smoke',s.g.position.x+(Math.random()-.5),s.g.position.y-.1,s.g.position.z+(Math.random()-.5),(Math.random()-.5)*2,(Math.random()-.5)*2,1.5)
-  if(t>15){flying=null;village();toast('Osa 7 / 7 tehtud · Zurri müts on sinu · '+(R.uloHome(state)?'Ülo':'Hilve')+' on bussipeatuses');sound.ping()}
+  if(t>15){flying=null;village();toast('Osa 7 / 7 tehtud · Zurri müts on sinu · '+(R.uloHome(state)?'Ülo':'Hilve')+' on bussipeatuses'+(f.paid?'':' · algusest mängides '+tale.offered('udunefoto')));sound.ping()}
 }
 
 // ---- Some nights it passes over. One small ship high up, wherever the player is.
@@ -471,6 +472,8 @@ onFrame(493.1,dt=>{
   if(ui.modal&&run.at)clearBubbles() // the passers-by at the stop wait with their words
   const q=target()||(state.part?R.over(state)?P.stop:p:P.stop);pin.x=q.x;pin.z=q.z
   const v=distance(P.village),atVillage=v<P.village.r+(here?60:0),atTown=distance(P.town)<P.town.r
+  // B2249: a story begun before the server kept count is not paid; it is said once, where it goes on.
+  if(!warned&&atVillage&&state.part>0&&!R.over(state)&&tale.known()&&!tale.running('udunefoto')){warned=true;toast('See lugu algas enne uut tasu ja raha ei too. Mängi lõpuni, siis algusest: '+tale.offered('udunefoto'))}
   if(atVillage&&!here&&town.current(p.x,p.z)?.built)build();else if(!atVillage&&here)drop()
   if(run.fail){if(!ui.modal&&G.elapsed-run.failAt>.3)restart()}
   else if(part())play[part()]?.(dt)
