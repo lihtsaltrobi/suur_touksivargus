@@ -21,6 +21,7 @@ import {ping,blip} from './sound.js'
 import {toast,mapMarks} from './hud.js'
 import {releaseMouse} from './input.js'
 import {G,p,w,ui,net,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down,groundUnder,inTime} from './game.js'
+import {task} from './screen.js'
 
 // see: metres they are drawn from, keepTo: until they are let go of, pin: the small mark on the map; most: at once.
 const see=110,keepTo=150,most=6,WAIT=5
@@ -208,7 +209,7 @@ onSetup(()=>{
   line=document.createElement('div');line.id='favour';line.hidden=true
   line.innerHTML='<span></span><button type="button"><kbd>X</kbd>Loobu</button>'
   line.querySelector('button').onclick=e=>{e.currentTarget.blur();quit()}
-  document.getElementById('tasks').append(line)
+  task(line,'favour')
   // The traffic waits behind the car that is pushed.
   town.movers.push(()=>own?.kind==='push'?[{x:own.car.x,y:lift(own.car),z:own.car.z,a:own.car.a,ride:true,half:2.3,v:own.car.v||0}]:[])
 })

@@ -5,13 +5,13 @@ import {snapshot,validate,encode,decode,restore,validBus} from '../public/resume
 const now=1760000000000
 const p={x:-905.5,y:3.2,z:24,a:7,room:'city',fall:now-100,swimming:true,act:{k:'kick'}}
 const stats={health:80,money:321,ammo:7,owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,armour:35,debt:8}
-const save=(o={},w={wanted:12,crime:'Shooting',fists:true})=>({...snapshot({p,stats,w,pitch:.3,selected:2},now-5000),...o})
+const save=(o={},w={wanted:12,crime:'Tulistamine',fists:true})=>({...snapshot({p,stats,w,pitch:.3,selected:2},now-5000),...o})
 
 test('a fresh snapshot round-trips with position, heading, pitch, stats and wanted level',()=>{
   const s=decode(encode(save()),now)
   // B1496: money is not in the snapshot; the server keeps it (purse.js).
   assert.equal('money' in JSON.parse(encode(save())),false)
-  assert.deepEqual({...s,a:undefined},{x:-905.5,y:3.2,z:24,a:undefined,pitch:.3,health:80,ammo:7,wanted:12,crime:'Shooting',update:false,spawn:false,
+  assert.deepEqual({...s,a:undefined},{x:-905.5,y:3.2,z:24,a:undefined,pitch:.3,health:80,ammo:7,wanted:12,crime:'Tulistamine',update:false,spawn:false,
     owned:[0,2],rounds:[0,0,9,0],grenades:3,drone:true,bombs:2,armour:35,armed:false,debt:8,snack:null,selected:2,bus:null,deck:null,dive:null})
   // B1069: food that was paid for is still in the hand after a reload.
   const snack={k:'purks:purks',left:2,b:0},kept=o=>validate({...save(),snack:o},now).snack

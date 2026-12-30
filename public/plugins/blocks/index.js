@@ -6,6 +6,7 @@ import {earned} from '../../earn.js'
 import {toward} from '../../frame-rules.js'
 import * as sound from '../../sound.js'
 import * as R from './rules.js'
+import {show} from '../../screen.js'
 // Balti Jaama Turg, in the courtyard in front of the market stalls. B1941: a canal divides the yard, and the blocks are the
 // bridge, the wall and the ram. The rules are in rules.js; the server keeps the match (server/blocks.mjs) and plays the
 // computer. This page moves its own player, sends the keys and draws.
@@ -58,7 +59,7 @@ function cloth(team){
 function panel(){
   const d=document.createElement('div');d.id='blocks';d.lang='et'
   d.innerHTML='<span class="us"></span><b></b><span class="them"></span><small></small>'
-  document.body.append(d);return d
+  show(d,'panel');return d
 }
 const send=o=>w.net.send({blocks:o})
 export function enter(world){

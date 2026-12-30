@@ -5,6 +5,7 @@ import {now as today} from '../../season.js'
 import * as sound from '../../sound.js'
 import {tee,hack,hog,back,side,house,radius,teamNames,teePower,launch,swing,slide,frameTime,start,teamOf,teamToThrow,thrower,admit,thrown,settle,computer,count,pay,ends,perTeam,turnTime} from './rules.js'
 import {earn} from '../../earn.js'
+import {show} from '../../screen.js'
 // B892: curling on the ice of Šnelli tiik in winter. Two teams throw in turn; alone you play the computer.
 const here={x:158.5,z:65}
 export const manifest={name:'Jääkeegel',at:along(here.x,here.z),icon:'◎',color:0x7fd3f2,peaceful:true}
@@ -58,11 +59,10 @@ function scores(g){
 }
 function panel(){
   const d=document.createElement('div');d.id='curl';d.lang='et'
-  const narrow=innerWidth<760
-  d.style.cssText='position:fixed;box-sizing:border-box;'+(narrow?'right:10px;top:165px;width:min(340px,76vw)':'left:50%;top:'+(innerHeight<500?118:120)+'px;transform:translateX(-50%);width:368px')+';padding:10px 14px;border-radius:10px;background:#172233e8;color:#fff;font:600 14px DM,system-ui,sans-serif;display:none;z-index:5;pointer-events:none'
+  d.style.cssText='width:min(368px,86vw);text-align:left'
   const at=(teePower*100).toFixed(0)
   d.innerHTML='<b></b><span style="float:right"></span><div style="position:relative;margin:8px 0 6px;height:18px;background:#2b3b52;border-radius:4px;overflow:hidden"><div style="position:absolute;left:'+(at-7)+'%;width:14%;top:0;bottom:0;background:#3c8f2b"></div><div style="position:absolute;left:0;top:0;bottom:0;width:0;background:#7fd3f2b0"></div></div><div style="font-weight:400"></div>'
-  document.body.append(d);return d
+  show(d,'panel');return d
 }
 function place(list){
   list.forEach((s,i)=>{

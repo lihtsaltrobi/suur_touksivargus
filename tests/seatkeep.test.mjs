@@ -72,7 +72,7 @@ test('B1604: a passenger stays in the seat through a restart and finds the drive
   for(let i=0;i<10;i++){net.t+=1000;seats.update()}
   assert.ok(p.seat);assert.ok(near([p.x,p.y,p.z,p.a],seated))
   assert.equal(seatOf(p),null)
-  assert.equal(seats.label(),'Waiting for Mari')
+  assert.equal(seats.label(),'Ootan: Mari')
   // Someone else now has the driver's old id and drives a car of the same type: not Mari.
   s.list=[{id:2,name:'Juku',ride:'Car',room:'city',x:80,y:0,z:0,a:0,rideKey:'juku0car0key'}]
   s.actors.set(2,actor(80,0));net.t+=1000;seats.update()
@@ -82,7 +82,7 @@ test('B1604: a passenger stays in the seat through a restart and finds the drive
   s.actors.set(5,actor(30,4));net.t+=1000;seats.update()
   assert.deepEqual(p.seat,{with:5,at:1,type:'Car',key:KEY})
   assert.ok(near([p.x,p.z],[30.42,3.95]))
-  assert.equal(seats.label(),'Riding with Mari')
+  assert.equal(seats.label(),'Kaasas: Mari')
   assert.deepEqual(s.toasts,[])
   assert.equal(p.fall,undefined)
 })
@@ -95,7 +95,7 @@ test('B1604: a driver who does not come back leaves the passenger standing besid
   assert.ok(p.seat)
   net.t+=2000;seats.update()
   assert.equal(p.seat,undefined)
-  assert.deepEqual(s.toasts,['Mari left'])
+  assert.deepEqual(s.toasts,['Mari läks ära'])
   // Beside the front passenger door of where the car last stood, on its level, with no fall or launch.
   assert.ok(near([p.x,p.y,p.z],[2+1.5,0,-.05]))
   assert.equal(p.fall,undefined)
@@ -132,16 +132,16 @@ test('B1604: the driver keeps the car and is not told that the crew got out and 
   let list=[{id:9,seat:{with:2,at:1,key:p.rideKey}}]
   const seats=passengers({p,net,actors:new Map(),others:()=>list,toast:m=>toasts.push(m),name:id=>'P'+id,blocked:()=>false,reset(){}})
   seats.update()
-  assert.deepEqual(toasts,['P9 got in'])
+  assert.deepEqual(toasts,['P9 tuli kaasa'])
   assert.ok(validKey(p.rideKey))
   const key=p.rideKey
   net.online=false;list=[];net.t+=5000;seats.update()
   net.id=5;net.online=true;net.t+=5000;seats.update()
   list=[{id:1,seat:{with:5,at:1,key}}];net.t+=3000;seats.update()
-  assert.deepEqual(toasts,['P9 got in'])
+  assert.deepEqual(toasts,['P9 tuli kaasa'])
   assert.equal(p.ride,'Car');assert.equal(p.rideKey,key)
   // Later arrivals are told again.
   net.t+=20000;list=[{id:1,seat:{with:5,at:1,key}},{id:8,seat:{with:5,at:2,key}}];seats.update()
-  assert.deepEqual(toasts,['P9 got in','P8 got in'])
+  assert.deepEqual(toasts,['P9 tuli kaasa','P8 tuli kaasa'])
 })
 

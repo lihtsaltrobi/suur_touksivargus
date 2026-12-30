@@ -28,6 +28,7 @@ import {toward,linearRate} from './frame-rules.js'
 // B1636: the nose eases at the rate of the old min(1,dt) at 60 Hz, alike at any frame rate.
 const nose=linearRate(1)
 import {G,onFrame,onKey,onPrompt,onUi,onSetup,ask,testApi,p,w,net,town,stats,ui,camera,outside,cover,distance,floor,afar,seldom} from './game.js'
+import {show as onScreen,over} from './screen.js'
 
 let f=null,last='',forced=null,note=null,view='chase',fade=null,say=null,frame=null,kiosk=null,border=null,puffs=[],clouds=[]
 const cruise=230,climb=9,top=1500
@@ -47,7 +48,7 @@ onSetup(()=>{
   fade=document.createElement('div');fade.id='flightfade'
   say=document.createElement('div');say.id='flightsay';say.lang='et';say.hidden=true;say.innerHTML='<b></b><span></span>'
   frame=document.createElement('div');frame.id='flightwin';frame.hidden=true;frame.innerHTML='<i></i>'
-  document.body.append(frame,say,fade)
+  over(frame);onScreen(say,'speech',{home:'notes'});over(fade)
 })
 onUi(467,()=>{
   if(note&&performance.now()-note.at>400&&!loading()){

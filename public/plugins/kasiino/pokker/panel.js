@@ -1,6 +1,7 @@
 // The table's panel: a DOM overlay made on sitting down and removed on standing up. Sections are rebuilt only when their HTML changes,
 // so a button under the mouse survives the frame loop. Countdowns update in place every frame.
 import {SB,BB,BUY,TURN,seatList,legal,hole,board,blinds,handName,draws} from './rules.js'
+import {show} from '../../../screen.js'
 const SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},STREET=['Kaardid käes','Esimesed kolm','Neljas kaart','Viies kaart','Kaardid lauale']
 // Shared table values never reach innerHTML as given: text is escaped, numbers pass num, cards come from a fixed lookup.
 export const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
@@ -22,7 +23,6 @@ const key=(k,t)=>'<kbd>'+k+'</kbd>'+t
 export const label=c=>known(c)?RANK[c[0]]+SUIT[c[1]]:'?'
 // Colours, sizes and corners as in docs/ui.md: ink ground, gold for whose turn it is and the main button, mint for money won.
 const CSS=`
-body.pk-on #toast{bottom:auto;top:44%}
 #pk{position:fixed;inset:0;z-index:1;pointer-events:none;font:800 16px DM,Arial;color:#fff;--cw:46px;--ink:#172233;--gold:#ffca28;--dim:#c3cede;--line:#43506a;--mint:#72f6ad;--red:#ee5f69}
 #pk button{pointer-events:auto;font:inherit;color:inherit;border:0;border-radius:0;min-height:44px}
 #pk .panel{background:var(--ink)}
@@ -88,13 +88,11 @@ body.pk-on #toast{bottom:auto;top:44%}
 #pk .foot button{padding:6px 14px 6px 8px;background:var(--ink)}
 #pk .foot kbd{font-size:13px;padding:1px 6px;min-width:20px}
 #pk .foot i{color:var(--gold);font-style:normal}
-body.pk-on :is(#cross,#mouseHint,#miniZoom){visibility:hidden}
+body.pk-on :is(#cross,#mapButton){visibility:hidden}
 @media(max-height:760px) and (min-width:761px){#pk .log{display:none}#pk .hold{padding:6px 12px 6px 8px}#pk .act{padding:7px}#pk .dock{gap:5px}#pk .hold{--cw:50px}#pk .top{top:calc(5% + 34px)}#pk .board{--cw:36px;padding:6px 14px}#pk .note{font-size:14px}#pk .shown{--cw:20px}}
 #pk .foot button{white-space:nowrap}.touch #pk kbd{display:none}
 @media(max-height:760px),(max-width:760px){#pk:has(.act .row) .note:not(.win){display:none}}
 @media(max-width:760px){
-  body.pk-on #objective{display:none}
-  body.pk-on #toast{top:40%}
   #pk{--cw:34px}
   #pk .top{top:calc(var(--pad) + 124px);gap:6px}
   #pk .board{padding:7px 10px 8px;gap:5px;flex-direction:row;flex-wrap:wrap;justify-content:center}
@@ -134,7 +132,7 @@ export function mount(command){
   style.textContent=CSS;root.id='pk'
   root.innerHTML='<div class="top"><div class="board panel"></div><div class="note panel"></div><ol class="seats"></ol><ol class="log panel"></ol></div>'+
     '<div class="dock"><div class="own"><div class="hold panel"></div><div class="foot"></div></div><div class="act panel"></div></div>'
-  document.body.append(style,root);document.body.classList.add('pk-on')
+  document.body.append(style);show(root,'window');document.body.classList.add('pk-on')
   // Buttons never take focus, so Space and the game keys keep going to the game. A locked pointer never reaches them.
   root.onmousedown=e=>{if(e.target.closest('button'))e.preventDefault()}
   root.onclick=e=>{const b=e.target.closest('button[data-do]');if(b)command(b.dataset.do)}

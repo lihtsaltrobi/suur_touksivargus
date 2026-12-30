@@ -16,6 +16,7 @@ import * as sound from './sound.js'
 import {loading} from './loading.js'
 import {active as inScene} from './cutscene.js'
 import {G,onSetup,onKey,onFrame,onUi,testApi,p,w,net} from './game.js'
+import {show as onScreen} from './screen.js'
 
 const outs=new Map(),ins=new Map() // id → line
 const failed=new Map(),slow=new Map() // id → when its last line failed; when one last did not come up in time
@@ -289,7 +290,7 @@ if(typeof window!=='undefined')window.addEventListener('keydown',e=>{
 onSetup(()=>{
   badge=document.createElement('div');badge.id='talking';badge.hidden=true;badge.lang='et';badge.setAttribute('role','status')
   bar=document.createElement('i');bar.append(document.createElement('b'));words=document.createElement('span');badge.append(bar,words)
-  document.body.append(badge)
+  onScreen(badge,'talking')
   net.onVoice=receive;net.onVoiceData=receiveData
   addEventListener('keyup',e=>{if(isKey(e))release()},true)
   addEventListener('blur',release);addEventListener('pagehide',release)

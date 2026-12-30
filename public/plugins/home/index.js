@@ -799,7 +799,7 @@ export function tick(dt){
   // B871: the door's lock, from inside by the door.
   if(lockId&&!w.level&&w.distance(doorAt())<1.4){
     w.prompt('E',shut?'Ava uks lukust · külalised pääsevad sisse':'Lukusta uks',()=>door()?.setLock(lockId,!shut))
-    return (opts?opts.title:'Korter 62')+' · '+(shut?'🔒 uks on lukus · keegi teine sisse ei pääse':'🔓 uks on lahti · külalised pääsevad sisse')+' · X lahku'
+    return (opts?opts.title:'Korter 62')+' · '+(shut?'uks on lukus · keegi teine sisse ei pääse':'uks on lahti · külalised pääsevad sisse')+' · X lahku'
   }
   // What is nearest and ahead: a thing one uses (use.js), the wardrobe (B858: the clothes panel) or the kitchen (B862: baking,
   // pantry.js sets w.bake).
@@ -812,7 +812,7 @@ export function tick(dt){
   }
   if(driveOff&&!text){text='Sõida välja';fn=driveOff}
   if(text)w.prompt('E',text,fn)
-  return (opts?opts.title:'Sinu korter')+(lockId?' · '+(shut?'🔒 lukus':'🔓 lahti'):'')+' · '+(use?.company()||layout.items.length+' eset')+' · B sisusta · X lahku'
+  return (opts?opts.title:'Sinu korter')+(lockId?' · '+(shut?'lukus':'lahti'):'')+' · '+(use?.company()||layout.items.length+' eset')+' · B sisusta · X lahku'
 }
 export const canDress=()=>!!w&&!design&&!inside&&!robe.on
 export function exit(){

@@ -171,6 +171,12 @@ function stickKey(code,on){
   else if(stickKeys.delete(code))keys.delete(code)
 }
 // B1574: the situation the touch buttons follow (touch-rules.js decides which show).
+let hitAt=-99,fell=0
+// A fist fight: a blow given or taken a moment ago.
+function fighting(){
+  if(G.fireHeld||stats.health<fell-1)hitAt=G.elapsed
+  fell=stats.health;return G.elapsed-hitAt<8
+}
 export function touchState(){
   const city=!w.game,foot=!p.ride&&!p.seat&&!G.passenger&&!cab.riding,fists=!!w.fists&&city
   const mode=copter.flying?'drone':G.heli?'craft':G.boat?.dive?'sub':G.boat||G.wheel?'boat':skiing(p.ride)?'ski':p.ride?'drive':foot?'foot':'seat'
@@ -178,7 +184,8 @@ export function touchState(){
   const prompt=actionHint()
   return {mode,deep:G.boat?.dive?.depth>5,room:w.game?p.room:'',court:city&&G.courtKeys||null,fists,aiming:G.aimHeld,
     armed:!w.game?.manifest.peaceful&&!p.carry,
-    weapon:fists?'✊ Rusikad':city&&stats.owned.length?'🔫 '+gun().name:'',
+    weapon:fists?stats.owned.length?'Võta relv':'':city&&stats.owned.length?gun().name:'',
+    wreck:!!p.ride&&p.wear===3,fight:fists&&fighting(),
     grenades:city&&!copter.flying?stats.grenades|0:0,drone:city&&!copter.flying&&!!stats.drone,
     empty:city&&!fists&&!G.rifle&&!roundsOf(stats,armed()),snack:!!stats.snack,passenger:!!G.passenger,
     exit:(p.ride&&G.action?.key!=='U'&&!p.cab)||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^(J · |Linnajooks|Poeskäik)/.test(G.objective||'')?'KeyX':null,

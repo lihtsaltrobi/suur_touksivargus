@@ -15,6 +15,7 @@ import * as A from './favours-art.js'
 import {now as calendar} from './season.js'
 import {WALK} from './boost.js'
 import {G,p,w,ui,net,pad,camera,outside,distance} from './game.js'
+import {show as onScreen} from './screen.js'
 
 export const marker=A.marker
 // B1982: who else and which car belong to a scene, for favours.js to have them made before it. car() hands over the one made.
@@ -70,7 +71,7 @@ let view=null
 function screen(){
   if(view)return view
   const o=document.createElement('div');o.id='favourView';o.hidden=true
-  o.innerHTML='<div class="frame"><b></b></div><div class="level"><b></b><i></i></div>';document.body.append(o)
+  o.innerHTML='<div class="frame"><b></b></div><div class="level"><b></b><i></i></div>';onScreen(o,'panel')
   return view={o,frame:o.querySelector('.frame'),text:o.querySelector('.frame b'),level:o.querySelector('.level'),dot:o.querySelector('.level i'),word:o.querySelector('.level b')}
 }
 const show=(o,on)=>{const v=screen();v.o.hidden=!on;v.frame.hidden=o!=='frame';v.level.hidden=o!=='level';return v}

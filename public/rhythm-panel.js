@@ -1,13 +1,13 @@
 // The panel of falling notes with its four lanes, and the pads for playing freely.
+import {show} from './screen.js'
 const tint=['#ff6b5e','#ffce36','#4fd08a','#5ab8ff'],font=(weight,size)=>weight+' '+size+'px DM, sans-serif'
 // tap(share) gets how far from the left a finger came down, from 0 to 1. now() is in seconds.
 export function rhythmPanel(id,tap,now){
   const c=document.createElement('canvas'),x=c.getContext('2d'),narrow=innerWidth<760,low=innerHeight<500
   c.id=id;c.width=520;c.height=420
-  // On the right, clear of the player. Lower on an upright phone, smaller on one lying down.
-  c.style.cssText='position:fixed;right:'+(narrow?10:20)+'px;top:'+(narrow?150:low?108:120)+'px;height:'+(narrow?'230px':low?'40vh':'min(300px,50vh)')+';border-radius:12px;background:#111a2ae6;display:none;z-index:5;touch-action:none'
+  c.style.cssText='pointer-events:auto;height:'+(narrow?'230px':low?'40vh':'min(300px,50vh)')+';display:none;touch-action:none'
   c.onpointerdown=e=>{e.preventDefault();const r=c.getBoundingClientRect();tap(Math.max(0,Math.min(.999,(e.clientX-r.left)/r.width)))}
-  document.body.append(c)
+  show(c,'panel')
   const W=c.width,H=c.height,lit={},head=(title,lines)=>{
     x.clearRect(0,0,W,H);x.textAlign='center';x.textBaseline='middle'
     x.fillStyle='#fff';x.font=font(700,34);x.fillText(title,W/2,46,W-24);x.font=font(500,24);x.fillStyle='#c5d0e0'

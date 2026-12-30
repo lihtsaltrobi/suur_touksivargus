@@ -26,7 +26,7 @@ test('every menu entry is a button in #menu with its key written on it, and no b
   assert.ok(bindings.some(x=>x.keys.includes('Tab')),'Tab is in the controls list')
 })
 test('the entries are the old bar plus Tegevused; only Heli and Muusika keep the menu open',()=>{
-  assert.deepEqual(entries.map(e=>e.key).sort(),['F2','KeyC','KeyE','KeyH','KeyI','KeyM','KeyN','KeyO','KeyV'])
+  assert.deepEqual(entries.map(e=>e.key).sort(),['Enter','F2','KeyC','KeyE','KeyH','KeyI','KeyM','KeyN','KeyO','KeyV'])
   assert.deepEqual(entries.filter(e=>e.stay).map(e=>e.id),['sound','music'])
   assert.equal(entryFor('KeyM').id,'openMap');assert.equal(entryFor('KeyW'),null);assert.equal(entryFor('Tab'),null)
 })
@@ -36,6 +36,7 @@ test('the hint line steps through for the first minutes and then is gone',()=>{
   assert.notEqual(tutorialLine(false,0),tutorialLine(false,TUTORIAL.step))
   assert.ok([0,1,2,3].some(i=>/Tab/.test(tutorialLine(false,i*TUTORIAL.step))))
   assert.ok([0,1,2,3].some(i=>/☰/.test(tutorialLine(true,i*TUTORIAL.step))))
+  assert.equal(tutorialLine(false,TUTORIAL.shown),null,'B2272: said, then gone, on every device')
   assert.equal(tutorialLine(false,TUTORIAL.seconds),null)
   assert.equal(tutorialLine(true,NaN),null)
   for(let i=0;i<4;i++){assert.doesNotMatch(tutorialLine(false,i*TUTORIAL.step,'xbox'),/WASD|Klõps|Tab|hiir/);assert.doesNotMatch(tutorialLine(false,i*TUTORIAL.step,'ps'),/WASD|Klõps|Tab|hiir/)}

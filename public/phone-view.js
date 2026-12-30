@@ -16,8 +16,7 @@ let at=null,fine=1,coarse=false,off=false,up=false,t=0,last='',pressed=-1e9,down
 const s=fresh(),typing=()=>box.contains(document.activeElement)&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)
 const edge=(id,side)=>{const r=document.getElementById(id)?.getBoundingClientRect?.();return r?.width?r[side]:null}
 function hud(){
-  const logo=document.querySelector('header')?.getBoundingClientRect().right||0,stats=document.querySelector('aside .stats')?.getBoundingClientRect()
-  return {left:Math.max(logo,edge('mapButton','right')??0)+12,right:Math.min(stats?.width?stats.left:innerWidth,edge('cash','left')??innerWidth)}
+  return {left:Math.max(edge('tasks','right')??0,edge('mapButton','right')??0)+12,right:edge('state','left')??innerWidth}
 }
 const driving=()=>!!p.ride||!!p.seat||!!cab.riding
 // Puts the page on the glass or back into the plain view.

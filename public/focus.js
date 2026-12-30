@@ -17,6 +17,7 @@ import {off} from './precompile.js'
 import {lightNow} from './view.js'
 import {R,TAPS,FAR,eased,lift,pointOf,glsl} from './focus-rules.js'
 import {onSetup,testApi,phoneApp,renderer,camera,canvas,G,p} from './game.js'
+import {over} from './screen.js'
 
 const vertexShader='varying vec2 vUv;\nvoid main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}'
 const lin='vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}\n'
@@ -150,7 +151,7 @@ lensBlur.apply=(depth,to,city)=>{
 function pick(x,y){
   state.point=pointOf(x,y,canvas.clientWidth||innerWidth,canvas.clientHeight||innerHeight)
   const mark=document.createElement('i');mark.className='focus-ring'
-  mark.style.left=x+'px';mark.style.top=y+'px';document.body.append(mark)
+  mark.style.left=x+'px';mark.style.top=y+'px';over(mark)
   mark.onanimationend=()=>mark.remove();setTimeout(()=>mark.remove(),1500)
 }
 onSetup(()=>{

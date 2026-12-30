@@ -8,6 +8,7 @@ import {ago} from './news-rules.js'
 import {outside as audio} from './sound.js'
 import {el,mount,card,row,empty,text as words} from './phone-ui.js'
 import {onSetup,onUi,net,phoneApp} from './game.js'
+import {show as onScreen} from './screen.js'
 
 const storeKey='alerts',seenKey='alerts.seen'
 const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
@@ -92,7 +93,7 @@ onSetup(()=>{
   mute.onclick=()=>{hush();mute.disabled=true;mute.textContent='🔕 Sireen vaigistatud';mute.blur()}
   ok.onclick=()=>{close();ok.blur()}
   buttons.append(mute,ok);banner.append(head,text,buttons)
-  document.body.append(banner)
+  onScreen(banner,'alert')
   // The phone's list of alerts.
   ;({box}=mount('alerts','Hoiatused','alertsApp',agency.name))
   list=el('div','app-part');list.setAttribute('role','log')

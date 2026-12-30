@@ -3,6 +3,7 @@ import {find,kinds,picture} from './items.js'
 import {classes,classOf,priceOf,eur} from './price-rules.js'
 import {homeStyles,styleIds,stylePicture,roomNames} from './styles.js'
 import {windowFrame,choice,colour,entry,note,heading,search,words,tiles,action,actions} from '../../window-ui.js'
+import {show} from '../../screen.js'
 
 // The page's part of furnishing (B2068): the window with the catalogue, the colours and what is set aside; the row of buttons for
 // a finger and for the view from above; the point in the middle one aims with. The pad under them takes the pointer in that view.
@@ -29,11 +30,12 @@ const CSS=`
 .apt-on #apt .above,.apt-in #apt .within{display:none}
 body:is(.apt-on,.apt-in) #apt .open,.apt-on #mapButton,.apt-on #prompt,.apt-on #cross{display:none!important}
 /* On a phone the buttons have the place of the map and the two round ones, which come back with Valmis. */
-.touch:is(.apt-in,.apt-on) :is(#mapButton,#menuButton,#chatButton,#unread){display:none!important}
+.touch:is(.apt-in,.apt-on) :is(#mapButton,#menuButton,#unread){display:none!important}
 .touch #apt .bar{top:70px}
-@media(max-width:760px){#apt .bar{top:70px;padding:0 6px}#apt .open{top:104px}#apt button{padding:4px 10px;font-size:15px}}
+.touch:has(#apt.ready):not(.apt-in,.apt-on) #notes{top:calc(var(--st) + 160px)}
+@media(max-width:760px){#apt .bar{top:70px;padding:0 6px}#apt .open{top:calc(var(--st) + 104px)}#apt button{padding:4px 10px;font-size:15px}}
 /* A phone held sideways: over the yellow button and the round ones, under the money. */
-@media(max-height:520px){.touch #apt .open{top:46px;min-height:44px}}
+@media(max-height:520px){.touch #apt .open{top:calc(var(--st) + 104px);min-height:44px}.touch:has(#apt.ready):not(.apt-in,.apt-on) #notes{top:calc(var(--st) + 44px)}}
 @media(max-height:340px) and (min-width:480px){.touch #apt .open{right:auto;left:176px}} /* B2074: the lowest phones: E and F reach up to there */
 `
 const wallColours=[['#e9dcc6','Kreem'],['#f6f3ec','Valge'],['#c9dfe8','Helesinine'],['#d6e6cc','Heleroheline'],['#f2c4b4','Virsik'],['#3d4a5c','Öösinine']]
@@ -46,7 +48,7 @@ export function panel(on){
   const b=(act,key,text,cls='')=>'<button type=button data-do='+act+(cls?' class="'+cls+'"':'')+'>'+(key?'<kbd>'+key+'</kbd>':'')+text+'</button>'
   root.innerHTML=b('open','B','Sisusta','open')+'<div class=pad></div><div class=dot></div><div class=bar>'+b('list','F','Kataloog')+b('rotate','R','Pööra')+
     b('fine','','10 cm')+b('undo','Z','Võta tagasi')+b('remove','Del','Ära')+b('turn','Q','Keera','within')+b('swap','T','Vaade ülalt','above')+b('swap','T','Toa seest','within')+b('done','B','Valmis','go')+b('leave','','Loobu','tried')+b('others','','Teised stiilid','tried')+'</div>'
-  document.body.append(style,root)
+  document.body.append(style);show(root,'window')
   const $=s=>root.querySelector(s),fine=$('[data-do=fine]')
   root.onclick=e=>{const q=e.target.closest('button');if(!q)return;on[q.dataset.do]();q.blur()}
 

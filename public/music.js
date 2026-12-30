@@ -6,7 +6,7 @@ import {styleFor,layersFor,heard,change} from './mood-rules.js'
 
 // B1336: 'auto' plays one of the three by the situation (mood.js gives the tension, mood-rules.js the choice).
 export const styles=['off','house','rock','classical','auto']
-export const labels={off:'Off',house:'Chill house',rock:'Hard rock',classical:'Klassika',auto:'Olukorra järgi'}
+export const labels={off:'Väljas',house:'Chill house',rock:'Hard rock',classical:'Klassika',auto:'Olukorra järgi'}
 export const bpm={house:120,rock:140,classical:84}
 // Bus gains that bring the three styles to about the same loudness.
 const level={house:1,rock:.42,classical:2.2}

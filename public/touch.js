@@ -5,7 +5,8 @@
 // big buttons on the right, small chips above them, the yellow action button only when
 // something is near, and the rest in the ☰ menu (menu.js).
 import {layout,keyCode,steerVector,roomKeys} from './touch-rules.js'
-import {forTouch} from './hud-rules.js'
+import {forTouch,bare} from './hud-rules.js'
+import {over} from './screen.js'
 export {keyCode}
 
 // The stick's travel as a move vector. Up on the screen is forward. A small
@@ -42,7 +43,7 @@ function draw(b,i){
 }
 
 export function touchControls({pad,fire,aim,next}){
-  let root=null,stick=null,last=''
+  let root=null,stick=null,last='',extra=[],said=''
   const press=(code,type='keydown')=>document.body.dispatchEvent(new KeyboardEvent(type,{code,key:'',bubbles:true}))
   const held=new Map();let pressed=false
   function down(e){
@@ -109,7 +110,7 @@ export function touchControls({pad,fire,aim,next}){
     if(root)return
     document.body.classList.add('touch')
     root=document.createElement('div');root.id='pad';root.innerHTML=html
-    document.body.append(root)
+    over(root)
     root.querySelector('.act').addEventListener('click',e=>{
       if(!root.dataset.game&&e.currentTarget.dataset.key==='KeyE'&&!pressed){
         press('KeyE');press('KeyE','keyup')
@@ -132,10 +133,13 @@ export function touchControls({pad,fire,aim,next}){
   else addEventListener('touchstart',enable,{once:true,passive:true})
   return {
     get on(){return !!root},
+    // What one has that has no button now, for ☰ → Tegevused.
+    get more(){return root?extra:[]},
     // s comes from the game each HUD tick (input.js touchState). Only changed parts touch the DOM.
     update(s){
       if(!root)return
-      const {main,chips,exit,act}=layout(s)
+      const {main,chips,more,exit,act}=layout(s)
+      extra=more
       const button=root.querySelector('.act')
       button.hidden=!act
       if(act){
@@ -143,8 +147,12 @@ export function touchControls({pad,fire,aim,next}){
         if(button.dataset.key!==code)button.dataset.key=code
         if(!!act[2]!==!!button.dataset.press){if(act[2])button.dataset.press=1;else delete button.dataset.press}
         // B1650: what it does, without the key. Plugin labels may contain player names: text only.
-        const text=forTouch(act[1],roomKeys[s.room]||s.court||[])
-        if(button.textContent!==text)button.textContent=text
+        const text=bare(forTouch(act[1],roomKeys[s.room]||s.court||[]))
+        // B2272: what it does stands large, the rest of the line small under it.
+        if(said!==text){
+          said=text;const [verb,...rest]=text.split(' · ');button.textContent=verb
+          if(rest.length){const small=document.createElement('small');small.textContent=rest.join(' · ');button.append(small)}
+        }
       }
       const state=JSON.stringify([s.mode,s.room,s.fists,main,chips,exit])
       if(state!==last){
@@ -157,6 +165,7 @@ export function touchControls({pad,fire,aim,next}){
         root.querySelector('.chips').innerHTML=chips.map(b=>draw(b)).join('')
         root.querySelector('.util').innerHTML=exit?draw({id:'exit',label:exit.label,key:exit.key}):''
       }
+      root.querySelector('.side').classList.toggle('low',!main.length)
       root.querySelector('[data-hold=aim]')?.classList.toggle('held',!!s.aiming)
     },
     reset

@@ -73,7 +73,7 @@ test('home doors, a break-in and a disconnect over the socket',{timeout:40000},a
   assert.deepEqual(await b.door({picked:{id:f.id,ok:true}},d=>d.alarm||d.loot||d.error),{alarm:{id:f.id}})
   b.send({crime:{test:{id:b.id}}})
   const lv=(await b.box.next(m=>m.wantedTest)).wantedTest
-  assert.ok(lv.lv>0&&lv.crime==='Burglary',JSON.stringify(lv))
+  assert.ok(lv.lv>0&&lv.crime==="Sissemurdmine",JSON.stringify(lv))
   assert.match((await b.door({pick:{id:f.id}})).error,/hiljuti/)
 
   // Anu closes her tab: her character is gone from Berit's world on the next broadcast, and comes back to her spot.

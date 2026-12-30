@@ -11,6 +11,7 @@ import {layer} from './pad-extras.js'
 import {pad} from './rumble.js'
 import {mark,B} from './pad-buttons.js'
 import {G,p,net,town,scene,camera,canvas,onSetup,onKey,testApi} from './game.js'
+import {over} from './screen.js'
 
 let veil=null,form=null,draft=null,waiting=false
 const ray=new T.Raycaster(),ndc=new T.Vector2(),look=new T.Vector3()
@@ -81,7 +82,7 @@ onSetup(()=>{
   form.querySelector('.again').onclick=()=>{form.close();draft=null;veil.hidden=false}
   form.querySelector('.cancel').onclick=close
   form.addEventListener('close',()=>{if(veil.hidden)draft=null})
-  document.body.append(veil,form)
+  over(veil);document.body.append(form)
   document.getElementById('bugButton')?.addEventListener('click',choose)
   net.onBugged=a=>{
     waiting=false

@@ -17,7 +17,7 @@ import {report as called} from './accident-rules.js'
 import {vandalism} from './breakables-rules.js'
 export {maxWanted,radius}
 
-// On the wire a crime is its key in chase.js crimes ('shooting'); the page keeps the name ('Shooting').
+// On the wire a crime is its key in chase.js crimes ('shooting'); the page keeps the name ('Tulistamine').
 export const kinds=Object.keys(crimes)
 export const keyOf=name=>kinds.find(k=>crimes[k]===name)||null
 export const hows=['seen','call','crash','vandal','ticket']

@@ -23,6 +23,7 @@ import {boatHull} from './own-craft-art.js'
 import {pilotOf} from './own-craft-state.js'
 import {stepFrom,fromHull} from './own-place-rules.js'
 import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,scene,camera,canvas,ui,pad,distance,floor,seldom,everybody} from './game.js'
+import {show} from './screen.js'
 
 const {keys,actors}=G
 let b=null,bumped=0,isle=null,marina=null,overlay=null
@@ -454,9 +455,8 @@ function windDial(){
   if(!dial){
     if(!on)return
     dial=document.createElement('div');dial.id='sailwind'
-    dial.style.cssText='position:fixed;right:18px;bottom:96px;width:132px;padding:8px 6px 6px;border-radius:14px;background:rgba(20,28,40,.78);color:#fff;font:600 12px DM,Arial,sans-serif;text-align:center;pointer-events:none;z-index:5'
     dial.innerHTML='<div style="position:relative;width:64px;height:64px;margin:0 auto 4px;border-radius:50%;border:2px solid rgba(255,255,255,.35)"><div style="position:absolute;left:27px;top:8px;width:10px;height:44px;border-radius:5px 5px 2px 2px;background:#2e6b57;border:1px solid #f3ead2"></div><div data-arrow style="position:absolute;inset:0;font-size:30px;line-height:62px;color:#7fd3ff;text-shadow:0 0 3px #000">↑</div></div><div data-wind></div><div data-stall style="color:#ff6b5b;font-size:14px;font-weight:800">Vastu tuult</div>'
-    document.body.append(dial)
+    show(dial,'panel')
   }
   dial.hidden=!on
   if(!on)return

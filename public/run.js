@@ -4,6 +4,7 @@ import {stand} from './bystanders.js'
 import {SPRINT,BOOSTED} from './boost.js'
 import {headingOf,headingTo} from './facing.js'
 import * as R from './run-rules.js'
+import {show} from './screen.js'
 
 // B896, B1942: the city run on the page: signing up, what stands on the track (only for who runs: hurdles, drinks, arrows,
 // the ghost), breath and falls. The server keeps the starts, the way and the time (server/city-run.mjs).
@@ -49,9 +50,9 @@ export function running({w,net,toast,ui,sound,release,sprinting,lying=()=>false,
   const {p}=w
   let mine=null,asked=0,card=null,bar=null,shown=0,conn=null
   const send=o=>{if(!net.online){toast('Levi pole');return false}net.send({cityrun:o});return true}
-  const card_=()=>card||=Object.assign(document.body.appendChild(document.createElement('div')),{id:'runCard',hidden:true})
+  const card_=()=>card||=Object.assign(show(document.createElement('div'),'card'),{id:'runCard',hidden:true})
   const bar_=()=>{
-    if(!bar){bar=document.createElement('div');bar.id='wind';bar.hidden=true;bar.title='Hing: sprint kulutab, sörk ja jook annavad tagasi';bar.innerHTML='<span aria-hidden="true">🫁</span><i><b></b></i>';document.getElementById('boost').after(bar)}
+    if(!bar){bar=document.createElement('div');bar.id='wind';bar.hidden=true;bar.title='Hing: sprint kulutab, sörk ja jook annavad tagasi';bar.innerHTML='<span>Hing</span><i><b></b></i>';show(bar,'breath',{home:'state'})}
     return bar
   }
 

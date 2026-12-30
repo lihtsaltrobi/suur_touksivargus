@@ -41,7 +41,7 @@ function ownFlat(game){
 }
 const visit=visits(exit)
 export function enter(game){
-  if(p.ride||p.seat||p.carry)return toast('Dismount or place your crate first')
+  if(p.ride||p.seat||p.carry)return toast('Tule enne maha või pane kast käest')
   w.back={x:p.x,y:p.y,z:p.z,a:p.a}
   w.shell=w.lid=null;w.game=game; // lid (B2147): {y, back}: how high the room's ceiling hangs and from which z (behind it a terrace); the camera (view.js) and a jump stay under it
   w.leave=visit.open();outside.visible=false;w.root=group(scene);w.solids=[];w.ways=[];going=D.fresh();p.room=game.id

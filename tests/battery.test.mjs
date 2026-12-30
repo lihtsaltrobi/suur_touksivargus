@@ -26,8 +26,8 @@ test('a parked scooter charges back over time',()=>{
   assert.equal(charged({id:'a',charge:.3},now),.3)
 })
 test('the label shows whole percent',()=>{
-  assert.equal(label(.726),'🔋 73%')
-  assert.equal(label(0),'🔋 0%')
+  assert.equal(label(.726),'aku 73%')
+  assert.equal(label(0),'aku 0%')
 })
 import {validState} from '../server/state.mjs'
 test('the server keeps a valid scooter charge and refuses a bad one',()=>{

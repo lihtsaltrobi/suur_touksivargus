@@ -18,6 +18,7 @@ import {releaseMouse} from './pointer.js'
 import {loading} from './loading.js'
 import {pad as gamepad,glyph} from './rumble.js'
 import {G,onFrame,onSetup,testApi,p,w,ui,cab,copter,pad,camera,outside,down,floor,roof,seldom} from './game.js'
+import {over} from './screen.js'
 
 let run=null,el=null,held=null,played=0
 const ears={x:0,y:0,z:0}
@@ -48,7 +49,7 @@ function screen(){
   el=document.createElement('div');el.id='cutscene';el.lang='et';el.hidden=true
   el.innerHTML='<i class="bar top"></i><i class="bar bottom"></i><p class="sub" aria-live="polite"><b></b><span></span></p>'+
     '<div class="skip"><span>Hoia Esc või tühikut: jäta vahele</span><i></i></div>'
-  document.body.append(el)
+  over(el)
   // A finger or the mouse held anywhere skips too; nothing reaches the game under it.
   el.addEventListener('pointerdown',e=>{e.preventDefault();held??=now()})
   for(const k of ['pointerup','pointercancel','pointerleave'])el.addEventListener(k,()=>{held=null})

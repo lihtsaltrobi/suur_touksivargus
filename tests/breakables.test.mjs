@@ -92,7 +92,7 @@ test('breaking public property in front of the police: a little wanted, less tha
   assert.ok(vandalism(20)>20&&vandalism(20)<escalate(20,crimes.shooting,crimes.theft))
   assert.equal(vandalism(maxWanted),maxWanted)
   assert.ok(policeReach>=20&&policeReach<=50&&bumpGap>=1)
-  assert.equal(crimes.vandalism,'Vandalism')
+  assert.equal(crimes.vandalism,'Lõhkumine')
 })
 test('lifting and throwing: from the chest ahead, the lighter the faster',()=>{
   for(const k of loose)assert.ok(throwSpeed(k)>=3.5&&throwSpeed(k)<=6,k)

@@ -18,6 +18,7 @@ import {G,p,w,ui,scene,outside,town,copter,onSetup,onFrame,onUi,onKey,onPrompt,a
 import {toward,rateOf} from './frame-rules.js'
 import {track,alongside} from './interp.js'
 import {tracks} from './sync.js'
+import {task} from './screen.js'
 
 const store='pets'
 let owner=null,pet=null,mine=null,line=null,away=true,stuck=0,cheered='',today=()=>new Date()
@@ -128,7 +129,7 @@ onSetup(()=>{
   line=document.createElement('div');line.id='pet';line.hidden=true
   line.innerHTML='<span></span><button type="button"><kbd>7</kbd>Lõpeta jalutuskäik</button>'
   line.querySelector('button').onclick=e=>{e.currentTarget.blur();stop()}
-  document.getElementById('tasks').append(line)
+  task(line,'pet')
 })
 onKey(56,e=>{
   if(e.code!=='Digit7'||w.game||ui.modal)return

@@ -9,6 +9,7 @@ import {G,onSetup,onFrame,onPrompt,ask,testApi,p,w,ui,net,town,stats,outside,flo
 import {fee,spots} from './glider-rules.js'
 import {flight,launch,free,high} from './glider.js'
 import * as R from './glider-course-rules.js'
+import {show as onScreen} from './screen.js'
 
 const orange=0xff8a1f,violet=0xc04dff,touch=()=>document.body.classList.contains('touch')
 let mine=null,asked=0,ended=null,conn=null
@@ -102,15 +103,15 @@ function paint(){
 }
 
 // ---- The strip and the card.
-const make=id=>{const el=document.body.appendChild(document.createElement('div'));el.id=id;el.lang='et';el.hidden=true;return el}
+const make=(id,name)=>{const el=onScreen(document.createElement('div'),name);el.id=id;el.lang='et';el.hidden=true;return el}
 let strip=null,card=null,pop=null,hide=0
 const text=(el,v)=>{if(el.textContent!==v)el.textContent=v}
 function say(words,cls=''){
-  pop??=make('gliderPop');pop.textContent=words;pop.className=cls;pop.hidden=false
+  pop??=make('gliderPop','card');pop.textContent=words;pop.className=cls;pop.hidden=false
   void pop.offsetWidth;pop.classList.add('go');clearTimeout(pop.timer);pop.timer=setTimeout(()=>{pop.hidden=true},1100)
 }
 function guide(){
-  if(!strip){strip=make('gliderStrip');strip.innerHTML='<i aria-hidden="true">➤</i><span></span><b></b>'}
+  if(!strip){strip=make('gliderStrip','panel');strip.innerHTML='<i aria-hidden="true">➤</i><span></span><b></b>'}
   const on=!!mine?.was;if(strip.hidden===on)strip.hidden=!on
   if(!on)return
   const run=mine.run,last=run.next>=R.gates.length,q=last?R.mark:R.gates[run.next][0],[i,s,b]=strip.children
@@ -122,7 +123,7 @@ function guide(){
   text(b,run.got.reduce((a,c)=>a+c,0)+' p')
 }
 function result(d){
-  card??=make('gliderCard');card.replaceChildren()
+  card??=make('gliderCard','card');card.replaceChildren()
   const el=(tag,t,cls)=>{const o=document.createElement(tag);if(t!=null)o.textContent=t;if(cls)o.className=cls;return o}
   const row=(a,b,cls)=>{const o=el('p',null,cls);o.append(el('span',a),el('b',b));card.append(o)}
   card.append(el('h3',{mark:'MÄRGIL',out:'MÄRGIST MÖÖDA',water:'PLÄRTS!'}[d.kind]),el('strong',d.score+' p'))

@@ -18,6 +18,7 @@ import * as F from './fish-rules.js'
 import {earned} from './earn.js'
 import {track} from './job-registry.js'
 import {cap,mine,caught,gotBook} from './fish-book.js'
+import {show} from './screen.js'
 
 const time=()=>net.now(),{spots}=F
 const rods=new Map(),shows=new Set(),marks=new Map()
@@ -46,7 +47,7 @@ let bar=null,card=null,cardUntil=0
 onSetup(()=>{
   bar=document.createElement('div');bar.id='fishing';bar.hidden=true;bar.innerHTML='<b></b><div><i></i></div><span></span>'
   card=document.createElement('div');card.id='fishCard';card.hidden=true;card.innerHTML='<b></b><strong></strong><span></span>'
-  document.body.append(bar,card);net.onFish=hear
+  show(bar,'panel');show(card,'card');net.onFish=hear
 })
 const write=(o,t)=>{if(o.textContent!==t)o.textContent=t}
 function meter(kind,k,word,under){

@@ -10,6 +10,7 @@ import {songs,songOf} from './songs.js'
 import * as R from './rules.js'
 import * as L from './talk.js'
 import * as H from './hall.js'
+import {show as onScreen,over as overGame} from '../../screen.js'
 // B1928: "Kõik koos ja mööda": the whole hall sings along, the words run on the screen and one taps each syllable in time.
 // The server keeps the evening and judges (server/singalong.mjs); this draws the hall, plays the songs and sends the taps.
 export const manifest={name:R.show,at:along(R.marker.x,R.marker.z),icon:'🎙',color:0xd9366f,peaceful:true}
@@ -143,7 +144,7 @@ function over(o){
 // ---- The words on the panel. Syllables light up as they are sung; the ball lands on each when it is due.
 const W=()=>innerWidth<760&&innerHeight>innerWidth?900:1500
 function panel(){
-  const c=document.createElement('canvas');c.id='sing';c.lang='et';c.height=290;c.width=W();c.style.display='none';document.body.append(c);return c
+  const c=document.createElement('canvas');c.id='sing';c.lang='et';c.height=290;c.width=W();c.style.display='none';onScreen(c,'panel');return c
 }
 const face=(weight,size)=>weight+' '+size+'px DM, system-ui, sans-serif'
 let laid=null
@@ -231,7 +232,7 @@ function shelfOf(){
     const b=document.createElement('button'),n=document.createElement('i'),m=document.createElement('small');n.textContent=i+1;m.textContent=s.mood+' · '+R.clock(s.seconds);m.title=s.source
     b.append(n,s.title,m);b.title=s.source;b.onclick=()=>choose(i);d.append(b)
   })
-  document.body.append(d);return d
+  onScreen(d,'window');return d
 }
 function choose(i){if(songs[i]&&!round&&w)send({start:songs[i].id})}
 function touchPads(){
@@ -242,7 +243,7 @@ function touchPads(){
     b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{};b.classList.add('on');key(code)})
     b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('contextmenu',e=>e.preventDefault())
   }
-  document.body.append(d);return d
+  overGame(d);return d
 }
 export function enter(world){
   w=world;round=song=mine=card=best=top=bubble=null;buffer=[];sent=0;held=new Set();voices=R.alone;want=false;said=new Set();heard=-99;crowdAt=0;last=new Map();who=new Map();free=0;ended=0;applause=0;howl=0;laid=ready=null

@@ -5,6 +5,7 @@ import {along,frame} from '../../venues.js'
 import {reach,power,maxPower,msPerMetre,toHoop,judge,after,offSpot,arc,flightMs,slackAt,worth,winner,outAt,win,BOT,court as match} from './rules.js'
 import {walk} from '../../bot-rules.js'
 import {earn} from '../../earn.js'
+import {show} from '../../screen.js'
 // The basketball court at Vana-Kalamaja 9 in Kalamaja, OSM way 26904027 (leisure=pitch,
 // sport=basketball, two hoops; © OpenStreetMap contributors, ODbL 1.0, retrieved 2026-12-16).
 // It is 30 × 18.5 m. The room uses the court's own frame: the west hoop's rim at (0,-6), its
@@ -121,12 +122,12 @@ export function enter(world){
 function powerBar(){
   const o=document.createElement('div'),zone=document.createElement('i'),fill=document.createElement('i'),hint=document.createElement('span')
   o.id='throwBar';o.hidden=true
-  o.style.cssText='position:fixed;left:50%;bottom:112px;transform:translateX(-50%);width:min(340px,70vw);padding:10px 12px;border-radius:12px;background:#182232e6;color:#fff;font:600 14px DM,Arial;text-align:center;pointer-events:none;z-index:5'
+  o.style.cssText='width:min(340px,70vw)'
   const rail=document.createElement('div')
   rail.style.cssText='position:relative;height:18px;border-radius:9px;background:#34435c;overflow:hidden;margin-bottom:7px'
   zone.style.cssText='position:absolute;top:0;bottom:0;background:#3bb56a'
   fill.style.cssText='position:absolute;top:5px;bottom:5px;left:0;width:0;background:#fff;border-radius:4px'
-  rail.append(zone,fill);o.append(rail,hint);document.body.append(o)
+  rail.append(zone,fill);o.append(rail,hint);show(o,'panel')
   return {o,zone,fill,hint}
 }
 function showBar(on,d){

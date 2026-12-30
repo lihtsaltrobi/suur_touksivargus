@@ -17,7 +17,7 @@ A new window is made of the parts below and brings no style of its own. An old w
 7. **Nothing covers another thing,** is cut, or goes over the edge, at 1440×900, 390×844 and 360×740.
 8. **Plain Estonian.** No English but names. A button is a verb: "Osta", "Lahku". An empty list says what to do.
 
-Every window works with the mouse, a finger, the keyboard (arrows, Enter, Q and E for tabs, Esc) and a controller ([gamepad.md](gamepad.md)). While playing, at most four things stay on the screen, and a notice goes away by itself.
+Every window works with the mouse, a finger, the keyboard (arrows, Enter, Q and E for tabs, Esc) and a controller ([gamepad.md](gamepad.md)). While playing, at most four things stay on the screen, and a notice goes away by itself: which, where and when is in [ui/hud.md](ui/hud.md).
 
 ## Beautiful
 

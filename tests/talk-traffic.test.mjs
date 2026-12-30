@@ -19,7 +19,7 @@ const {faults}=await import('../public/tile-guard.js')
 const {share}=await import('../public/game.js')
 // Just enough of a page for the figures, the cars' plates and the speech bubble.
 const pen=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='measureText'?()=>({width:9}):k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='getImageData'?(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>{},set:(o,k,v)=>(o[k]=v,true)})
-const element=()=>({style:{},hidden:false,classList:{toggle(){},add(){},remove(){}},append(){},replaceChildren(){},addEventListener(){},getContext:()=>pen,width:1,height:1})
+const element=()=>({dataset:{},style:{},hidden:false,classList:{toggle(){},add(){},remove(){}},append(){},replaceChildren(){},addEventListener(){},getContext:()=>pen,width:1,height:1})
 globalThis.document??={createElement:element,createElementNS:element,body:element(),addEventListener(){}}
 globalThis.window??={addEventListener(){}}
 globalThis.innerWidth??=1280;globalThis.innerHeight??=720

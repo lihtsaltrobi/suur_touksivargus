@@ -21,15 +21,20 @@ export function pages(text,most=70){
   if(line)out.push(line)
   return out.length?out:['']
 }
-// kind: 'toast', 'goal' (a new objective) or 'place' (the name of the place one comes into).
-const rank={toast:0,goal:1,place:2}
+// kind: 'toast', 'goal' (a new objective), 'place' (the name of the place one comes into),
+// B2272: 'chat' a line somebody wrote, 'ride' the name of the vehicle one got into, 'tip' how the game is played.
+// What must be done at once goes before the other messages (urgent below).
+const ranks={toast:0,goal:1,ride:1.5,chat:2,place:3,tip:4},stale=new Set(['place','ride'])
+const rankOf=n=>n.kind==='toast'&&urgent(n.key)?-1:ranks[n.kind]
+// The same words again within this many seconds are not said, unless the player did something for it.
+export const REPEAT=60
 export function notices(){
-  let shown=null,queue=[]
+  let shown=null,queue=[],open=true
   const show=(n,now)=>{shown={...n,at:now,until:now+n.seconds[0],page:0,text:n.pages[0]}}
-  const waits=()=>queue.some(n=>n.kind==='toast')
+  const waits=()=>open&&queue.some(n=>n.kind==='toast')
   function next(now){
-    queue=queue.filter(n=>n.kind!=='place'||now-n.asked<PATIENCE).sort((a,b)=>rank[a.kind]-rank[b.kind]||a.asked-b.asked)
-    if(queue.length)show(queue.shift(),now)
+    queue=queue.filter(n=>!stale.has(n.kind)||now-n.asked<PATIENCE).sort((a,b)=>rankOf(a)-rankOf(b)||a.asked-b.asked)
+    if(queue.length&&open)show(queue.shift(),now)
     else shown=null
   }
   const api={
@@ -38,22 +43,24 @@ export function notices(){
       const list=n.pages||[n.text],m={kind:'toast',...n,key:list.join('\n'),pages:list,seconds:list.map(t=>n.seconds||secondsFor(t)),asked:now}
       api.tick(now)
       if(shown?.kind===m.kind&&shown.key===m.key){shown.until=now+m.seconds[shown.page];return shown}
-      // One objective and one place at most wait; the newest counts.
-      queue=queue.filter(q=>m.kind==='toast'?q.kind!=='toast'||q.key!==m.key:q.kind!==m.kind)
-      const busy=shown&&(m.kind==='toast'?shown.kind==='toast'&&now-shown.at<LEAST:rank[shown.kind]<rank[m.kind])
+      // Of the other kinds one at most waits; the newest counts.
+      queue=queue.filter(q=>m.kind==='toast'||m.kind==='chat'?q.kind!==m.kind||q.key!==m.key:q.kind!==m.kind)
+      const busy=shown&&(m.kind==='toast'?shown.kind==='toast'&&now-shown.at<LEAST:rankOf(shown)<rankOf(m))||!open
       if(busy){
         queue.push(m)
-        const toasts=queue.filter(q=>q.kind==='toast')
-        if(toasts.length>3)queue.splice(queue.indexOf(toasts[0]),1)
+        const same=queue.filter(q=>q.kind===m.kind)
+        if(same.length>3)queue.splice(queue.indexOf(same[0]),1)
         return shown
       }
       // An objective that a toast covers before it was read comes back after it.
-      if(shown&&shown.kind!=='toast'&&shown.kind!==m.kind&&now-shown.at<2.5)queue.push({...shown,seconds:[3],pages:[shown.text],asked:now})
+      if(shown&&open&&shown.kind!=='toast'&&shown.kind!==m.kind&&now-shown.at<2.5)queue.push({...shown,seconds:[3],pages:[shown.text],asked:now})
       show(m,now)
       return shown
     },
     drop(kind,now){queue=queue.filter(q=>q.kind!==kind);if(shown?.kind===kind)next(now);return shown},
-    tick(now){
+    // room: whether there is place for a message now (screen.js); without it the next one waits.
+    tick(now,room=open){
+      open=room
       if(!shown){if(queue.length)next(now);return shown}
       if(now>=shown.until||waits()&&now-shown.at>=LEAST){
         if(!waits()&&shown.page<shown.pages.length-1){
@@ -64,9 +71,20 @@ export function notices(){
       return shown
     },
     // Seconds until something changes by itself, or null.
-    due(now){return shown?Math.max(.02,(waits()?Math.min(shown.until,shown.at+LEAST):shown.until)-now):null}
+    due(now){return !shown&&queue.length?.25:shown?Math.max(.02,(waits()?Math.min(shown.until,shown.at+LEAST):shown.until)-now):null}
   }
   return api
+}
+
+// B2272: whether these words were just said: again(key, now, asked), asked being that the player pressed something for them.
+export function repeats(){
+  const said=new Map()
+  return (key,now,asked)=>{
+    const was=said.get(key);if(was!==undefined&&!asked&&now-was<REPEAT)return true
+    said.set(key,now)
+    if(said.size>60)for(const [k,t] of said)if(now-t>=REPEAT)said.delete(k)
+    return false
+  }
 }
 
 // ---- The objective. It opens when it says something new and is a small chip the rest of the time.
@@ -129,6 +147,9 @@ const said={'No key':'Oota, ühendus alles käib','Not signed in':'Oota, ühendu
   'Pick a name first':'Pane endale enne nimi','Too fast':'Oota hetk','Wait a moment':'Oota hetk','No round':'Alusta uuesti','Too late':'Aeg sai läbi',
   'Not in office':'Mine enne kontorisse','Unknown friend':'Proovi uuesti','Offended':'Ta on solvunud',
   'invalid':'Praegu ei saa','unready':'Praegu ei saa','Serveri ringiaeg puudub':'Seda aega ei saanud kirja panna'}
+// B2272: no emoji among the words on the game screen.
+const sign=/\p{Extended_Pictographic}/u,signs=/\p{Extended_Pictographic}[\uFE0F\u200D]*\s*/gu
+export const bare=text=>sign.test(text)?text.replace(signs,'').trim()||text:text
 export const human=text=>parts(text).map(s=>Object.hasOwn(said,s)?said[s]:s).join(' · ')
 // What is wrong with a thing or a vehicle that was hit, in words instead of the health left.
 export const WRECKED='Auto on romu · E väljub'

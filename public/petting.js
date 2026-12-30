@@ -26,13 +26,13 @@ function stroke(friend){
   approach(to)
   acts.pet(me,strip(s,to),s.back,G.elapsed)
   net.emit({act:'pet',kind:friend.kind,id:idOf(friend),held:+friend.held.toFixed(3),last:+friend.last.toFixed(3),until:+friend.until.toFixed(3),x:+s.x.toFixed(2),y:+s.y.toFixed(2),z:+s.z.toFixed(2),a:+s.a.toFixed(2)})
-  toast(friend.kind==='cat'?'Purr':'Woof')
+  toast(friend.kind==='cat'?'Nurr':'Auh')
 }
 // Pet an animal only when no vehicle action applies.
 onPrompt(190,()=>{
   if(actors.get('me')?.act?.kind==='pet')return true
   const friend=animals().find(a=>distance(a.actor.position)<1.6&&Math.abs(a.actor.position.y-p.y)<1)
-  return !!friend&&ask('E','Pet the '+friend.kind,()=>stroke(friend))
+  return !!friend&&ask('E',friend.kind==='cat'?'Paita kassi':'Paita koera',()=>stroke(friend))
 })
 // The last steps to the animal, unless something solid is in the way; walking off ends the scene.
 const stepping=onFrame(221,()=>{

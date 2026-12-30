@@ -170,16 +170,16 @@ export function shootTyre(ray){
 function flatten({v,wheel,player,ride,car,bus}){
   const bit=1<<wheel
   sound.pop(distance(v),v)
-  if(player){net.emit({tyre:{to:player.id,wheel}});return toast('Tyre · '+w.name(player.id))}
+  if(player){net.emit({tyre:{to:player.id,wheel}});return toast('Rehv katki · '+w.name(player.id))}
   if(ride){
     if(!(ride.tyres&bit))net.change({['ride:'+ride.id]:{...ride,tyres:(ride.tyres||0)|bit}})
-    return toast('Tyre shot flat')
+    return toast('Lasid rehvi katki')
   }
   const held=car||bus
   if(held.tyres&bit)return
   held.tyres=(held.tyres||0)|bit
   flats(car?car.actor:bus.parts[0],car?car.type:'Bus',held.tyres)
-  toast('Tyre shot flat')
+  toast('Lasid rehvi katki')
 }
 // What the shooter's own client does about a hit. Power 1 is one pistol bullet.
 export function strike(target,head,power,part='body'){
@@ -187,17 +187,17 @@ export function strike(target,head,power,part='body'){
   if(!w.game&&covered(target,net.now()))return toast(w.name(target.id)+' on kaitse all · '+Math.ceil((target.safe-net.now())/1000)+' s')
   landed(target,head)
   if(target.id)return toast((head?'Peatabamus · ':'Pihtas · ')+w.name(target.id))
-  if(target.pilot!=null){net.emit({droneHit:{id:target.pilot,power}});return toast('Hit · Droon')}
+  if(target.pilot!=null){net.emit({droneHit:{id:target.pilot,power}});return toast('Pihtas · Droon')}
   if(w.game)return w.game.hitBot?.(target,power)
   // A mirror of another player's officer: the hit goes to the client that
   // runs that chase, and the next chase report shows the result to everyone.
   for(const [owner,mirror] of chases){
     const o=mirror.officers.find(o=>o.position===target)
-    if(o){net.emit({officerHit:{owner,id:o.userData.target.id,power,part,from:[p.x,p.z]}});toast('Hit · '+o.userData.label);return}
+    if(o){net.emit({officerHit:{owner,id:o.userData.target.id,power,part,from:[p.x,p.z]}});toast('Pihtas · '+o.userData.label);return}
   }
   const officer=allOfficers().find(o=>o.position===target)
   if(officer)return hitOfficer(officer,true,null,power,part,p)
-  for(const o of standing())if(o.actor.position===target){o.hit('shot',p);return toast('Hit · '+o.name)} // B1504
+  for(const o of standing())if(o.actor.position===target){o.hit('shot',p);return toast('Pihtas · '+o.name)} // B1504
   for(const t of town.tiles.values())for(const walker of t.walkers)if(walker.actor.position===target)return shootWalker(walker,false,p)
 }
 export function makeArms(){
@@ -263,7 +263,7 @@ export function shootWalker({actor,look,profile,id},quiet,from,how='shot'){
   if(how==='blast'&&from){const to=throwTo(q,way,1.6);body.to=[to.x,to.y,to.z]}
   placeBody(body,stance(actor));town.fell(id,until)
   net.emit({npc:{id,body,until}})
-  if(!quiet)toast('Hit · Pedestrian')
+  if(!quiet)toast('Pihtas · Jalakäija')
 }
 // A petrol pump rammed at speed goes up. Every client draws the fireball and
 // burns the island, and hurts its own player if close. The driver's client
@@ -306,7 +306,7 @@ onEvent(60,(e,by)=>{if(!w.game&&Array.isArray(e.boom)){thrown.clear(by);blast(e.
 onEvent(90,(e,by)=>{
   if(e.tyre?.to===net.id&&!w.game&&wheelSpots[p.ride]&&!cab.riding&&[0,1,2,3].includes(e.tyre.wheel)&&!(p.tyres>>e.tyre.wheel&1)){
     p.tyres=(p.tyres||0)|1<<e.tyre.wheel;sound.pop(0);net.update()
-    toast('Flat tyre · '+w.name(by))
+    toast('Sinu rehv on katki · '+w.name(by))
   }
 })
 onEvent(120,(e,by)=>{if(!w.game&&e.fuel&&typeof e.fuel.id==='string'&&[e.fuel.x,e.fuel.y,e.fuel.z].every(Number.isFinite))fuelBlast(e.fuel,by)})

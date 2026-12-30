@@ -119,15 +119,15 @@ onPrompt(240,()=>{
   for(const [kind,x,z,msg,up] of [['coffee',-5.8,-3,'The coffee machine accepts pull requests.',true],['energy',9.3,3.77,'',false]]){
     const d={...DRINKS[kind],price:DRINKS[kind].price&&price('drink',DRINKS[kind].price)} // B918: drinks follow the city policy; free stays free
     if(upstairs(p.y)===up&&distance(local(x,z))<2.7)return ask('E',d.label+(d.price?' · €'+d.price:''),()=>{
-      if(stats.money<d.price)return toast('Need €'+d.price)
+      if(stats.money<d.price)return toast('Raha ei jätku · vaja €'+d.price)
       stats.money-=d.price;w.boostUntil=drinkUntil(w.boostUntil,performance.now(),kind)
-      toast((msg?msg+' ':'')+'Faster sprint with Shift for '+d.seconds+' s')
+      toast((msg?msg+' ':'')+'Jooksed kiiremini · '+d.seconds+' s')
     })
   }
 })
 onPrompt(250,()=>!w.game&&distance(statue)<statue.r+2.6&&ask('E','Legendaarne seapraad',()=>toast(quips[Math.floor(Math.random()*quips.length)]+' Tellimiseks astu söögikohta.')))
 onPrompt(260,()=>{
-  for(const [x,z,msg] of [[-14,-2,'KHB has eyes only for the Škoda.'],[0,17,'The last train left at 06:02.']]){
-    if(distance(local(x,z))<2.7)return ask('E','Inspect',()=>toast(msg))
+  for(const [x,z,msg] of [[-14,-2,'KHB-l on silmi ainult Škoda jaoks.'],[0,17,'Viimane rong läks kell 06.02.']]){
+    if(distance(local(x,z))<2.7)return ask('E','Uuri',()=>toast(msg))
   }
 })

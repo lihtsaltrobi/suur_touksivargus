@@ -31,6 +31,7 @@ import * as sound from './sound.js'
 import {releaseMouse} from './input.js'
 import {mount,card,row,list,heading,button,actions,text,chip,note,label} from './phone-ui.js'
 import {G,onFrame,onUi,onKey,onPrompt,onSetup,ask,testApi,p,w,net,ui,town,outside,scene,distance,floor,phoneApp,cab,seldom,everybody} from './game.js'
+import {show as onScreen} from './screen.js'
 
 const store='kaardilugeja',$=id=>document.getElementById(id)
 let mem=revive(),memOf=null,H=null
@@ -340,7 +341,7 @@ onSetup(()=>{
   el=document.createElement('div');el.id='codriver';el.lang='et';el.setAttribute('role','status');el.hidden=true
   el.innerHTML='<i aria-hidden="true"></i><div><b>Kaardi-Heldur</b><p></p></div><button type="button" title="Ole vait · K" aria-label="Kaardi-Heldur vait">🔇</button>'
   el.querySelector('button').onclick=()=>{if(p.seat)hush=true;else mute();hide()}
-  $('notes').append(el)
+  onScreen(el,'speech',{home:'notes'})
   ;({box}=mount('codriver','Kaardilugeja'));phoneApp.addApp('codriver',{title:'Kaardilugeja',el:box,show:on=>{if(on)draw()}})
   w.events.addEventListener('deed',e=>{if(!aboard()||!H)return;const k=e.detail.kind;if(k==='npc'){sense.shock=G.elapsed;did('person')}else if(k==='wreck'){sense.shock=G.elapsed;did('wreck')}})
 })

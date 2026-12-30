@@ -7,6 +7,7 @@ import {puff} from './puffs.js'
 import {thud,blip} from './sound.js'
 import {G,onSetup,onFrame,testApi,p,w,slope,touch,camera,floor,seldom} from './game.js'
 import {pad} from './rumble.js'
+import {show as onScreen} from './screen.js'
 
 let box=null,until=0,now=run(),over=false,asked=0,last=null
 const hints={
@@ -17,7 +18,7 @@ const hints={
 onSetup(()=>{
   box=document.createElement('div');box.id='ski';box.lang='et';box.hidden=true;box.setAttribute('role','status')
   box.append(document.createElement('b'),document.createElement('span'))
-  document.getElementById('notes')?.append(box)
+  onScreen(box,'panel',{home:'notes'})
 })
 function show([big,small],seconds,kind=''){
   if(!box)return

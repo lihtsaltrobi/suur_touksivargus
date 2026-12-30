@@ -133,7 +133,7 @@ function open(rows){
     button.onclick=()=>{
       menu.close()
       // The bus may have left or arrived, or the player may have moved.
-      if(valid()&&current().concat(gunRow()).some(r=>r.code===code&&r.label===label))perform(code)
+      if(valid()&&current().concat(gunRow(),rest()).some(r=>r.code===code&&r.label===label))perform(code)
       else if(valid()&&padList().some(r=>r.code===code&&r.label===label))act(row)
     }
     box.append(button)
@@ -152,8 +152,10 @@ function padList(){
     courier:foot&&jobs.action===null?'Alusta kulleritööd':'',cruise:!!G.cruise,talking:!!G.voiceHeld,more,listed:current().map(r=>r.code)})
 }
 // B1574: ☰ → Tegevused lists what can be done here, a single choice too, and never runs it unasked.
+// B2272: and on a phone what had no room among its buttons.
+const rest=()=>(touch?.more||[]).filter(b=>b.key).map(b=>({code:b.key,label:b.title||b.label}))
 export function showActions(){
-  const rows=[...current(),...gunRow(),...padList()]
+  const rows=[...current(),...gunRow(),...padList(),...rest()]
   if(!rows.length)return w.toast('Siin pole praegu midagi teha')
   open(rows)
 }

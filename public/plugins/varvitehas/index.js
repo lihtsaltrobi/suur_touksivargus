@@ -6,6 +6,7 @@ import * as sound from '../../sound.js'
 import {works} from '../../idavirumaa-rules.js'
 import {colors,sort,fresh,expire,front,press,settle,reward,along} from './rules.js'
 import {earn} from '../../earn.js'
+import {over} from '../../screen.js'
 // B898: Sillamäe värvitehas. An abstract, made-up works in the Sillamäe industrial area: coloured
 // blocks ride a belt and the player sorts each into its bin with 1–4 or a click. The belt speeds up;
 // a finished 45 s shift pays once by its score.
@@ -130,7 +131,7 @@ function panel(){
     b.onclick=e=>{e.stopPropagation();hit(k)}
     pad.append(b)
   }
-  document.body.append(pad)
+  pad.hidden=true;over(pad)
 }
 export function start(){
   if(round&&!round.over)return false
@@ -154,6 +155,7 @@ export function key(code){
   if(n)hit(+n[1]-1)
 }
 export function tick(){
+  const on=!!round&&!round.over;if(pad.hidden===on)pad.hidden=!on // B2272: nothing to sort yet
   if(!round||round.over&&round.paid){
     w.prompt('E',round?'Uus vahetus':'Alusta vahetust',start)
     return round?last+' · E uus vahetus · X lahku':'Värvitehas · sorteeri klotsid 1–4 · E alusta · uks viib välja · X lahku'

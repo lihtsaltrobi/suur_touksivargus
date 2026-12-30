@@ -164,7 +164,7 @@ onPrompt(151,()=>{
     if(distance(d)>1.8&&!besideBroker(id)||Math.abs(d.y-p.y)>2)continue
     const l=byId[id]
     if(letTo(id))return ask('E','Koputa · '+letTo(id).first+' elab siin'+(letTo(id).ev?' · ootab sind':''),()=>knock(id)) // B2089
-    if(owned.includes(id))return ask('E','Kodu · '+l.title+(locked(id)?' · 🔒 lukus':' · 🔓 lahti'),()=>goHome(id))
+    if(owned.includes(id))return ask('E','Kodu · '+l.title+(locked(id)?' · lukus':' · lahti'),()=>goHome(id))
     if(booking()?.id===id&&state()==='now')return ask('E','Maakler ootab · astu sisse · '+l.title,comeIn)
     // B871: someone at home behind an open door of this home lets a visitor in (homelock.js).
     const host=hostsOf(id)[0]

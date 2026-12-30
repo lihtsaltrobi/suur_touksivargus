@@ -79,7 +79,7 @@ export function scan(files){ // files: {name: text}
   }
   return found
 }
-export const sources=()=>Object.fromEntries(['style.css','window.css',...readdirSync(dir).filter(f=>f.endsWith('.js'))].map(f=>[f,read(f)]))
+export const sources=()=>Object.fromEntries(['style.css','window.css','screen.css',...readdirSync(dir).filter(f=>f.endsWith('.js'))].map(f=>[f,read(f)]))
 // What is worse and what is better than the list: [who, kind, now, before].
 export function compare(now,old){
   const worse=[],better=[]

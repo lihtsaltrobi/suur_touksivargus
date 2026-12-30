@@ -73,7 +73,7 @@ export function viewCashier(camera){
 // ---- How many chips one has, under the money.
 function hud(){
   const text=till.known?String(shownChips()):''
-  if(!badge){badge=document.createElement('div');badge.id='chips';badge.lang='et';badge.style.cssText='display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:clamp(20px,1.9vw,30px);line-height:1.2;font-weight:1000;color:#ffca28;-webkit-text-stroke:4px #172233;paint-order:stroke fill';document.getElementById('cash').after(badge)}
+  if(!badge){badge=document.createElement('div');badge.id='chips';badge.lang='et';badge.style.cssText='display:flex;justify-content:flex-end;align-items:center;gap:6px;color:#ffca28';document.getElementById('purse').append(badge)}
   if(text===shown)return
   shown=text;badge.hidden=!text;badge.style.display=text?'flex':'none';badge.setAttribute('aria-label',text+' € žetoonides');badge.innerHTML=chipSvg(100,24,false)+'<span></span>';badge.lastChild.textContent=text
 }

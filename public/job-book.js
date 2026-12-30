@@ -18,6 +18,7 @@ import {blip} from './sound.js'
 import {now as season} from './season.js'
 import {loading} from './loading.js'
 import {G,onSetup,onFrame,onUi,testApi,p,w,net,ui,cab,plugins,phoneApp,inTime} from './game.js'
+import {show as onScreen,shown} from './screen.js'
 
 const store='tooraamat',few=6
 let state=fresh(),owner,box=null,line=null,on=null,opened='',more=false,sig='',offer=null,offerAt=0,wait=0,look=0,since=0,drawAt=0
@@ -171,7 +172,12 @@ onSetup(()=>{
   padRow('',()=>offer&&!line.hidden&&'Juhata: '+line.children[1].textContent.split(' · ')[0],()=>offer&&pick(offer.id))
   padRow('',()=>!line.hidden&&(on?'Lõpeta töö':'Peida tööpakkumine'),()=>on?cancel():closeOffer())
   off.onclick=e=>{e.currentTarget.blur();on?cancel():closeOffer()}
-  document.getElementById('tasks').append(line)
+  let asked='',until=0
+  onScreen(line,'offer',{home:'tasks',as:()=>on?'favour':'offer',wants(){ // B2272: an offer nobody asked for stands for a while, then it waits in the menu
+    if(w.game||shown('panel'))return false // not beside the instrument of what one does
+    if(on)return true
+    const id=offer?.id||'';if(id!==asked){asked=id;until=G.elapsed+20}
+    return G.elapsed<until}})
   ;({box}=mount('jobs','Tööotsad'))
   phoneApp.addApp('jobs',{title:'Tööotsad',el:box,show:s=>{if(s){if(offer){opened=offer.id;closeOffer()}draw(true)}else{opened='';more=false}}})
 })

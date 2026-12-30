@@ -2,6 +2,7 @@
 // health shows only while the legs are not fresh. Rules: uphill-rules.js.
 import {slope,climbed,rested,pace,weary,stride} from './uphill-rules.js'
 import {toast} from './hud.js'
+import {show} from './screen.js'
 import {G,onFrame,onUi,onSetup,testApi,p,w,pad,floor,down} from './game.js'
 
 let legs=1,from=null,told=false,bar=null,way='flat'
@@ -30,13 +31,13 @@ onFrame(223,dt=>{
 })
 onSetup(()=>{
   bar=document.createElement('div');bar.id='legs';bar.hidden=true;bar.title='Jalgade jõud: ülesmäge kulub, tasasel ja puhates taastub'
-  bar.innerHTML='<span aria-hidden="true">⛰</span><i><b></b></i>'
-  document.getElementById('boost').after(bar)
+  bar.innerHTML='<span>Jalad</span><i><b></b></i>'
+  show(bar,'breath',{home:'state'})
 })
 onUi(313,()=>{
   if(!bar)return
-  const show=legs<.97&&!w.game
-  if(bar.hidden===show)bar.hidden=!show
-  if(show){bar.lastChild.firstChild.style.width=Math.round(legs*100)+'%';bar.classList.toggle('weary',weary(legs))}
+  const on=legs<.6&&!w.game // B2272: while they are fresh enough nobody has to think of them
+  if(bar.hidden===on)bar.hidden=!on
+  if(on){bar.lastChild.firstChild.style.width=Math.round(legs*100)+'%';bar.classList.toggle('weary',weary(legs))}
 })
 testApi({uphill:{get legs(){return legs},set legs(v){legs=v},get way(){return way}}})

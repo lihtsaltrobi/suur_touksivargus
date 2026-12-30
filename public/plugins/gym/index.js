@@ -9,6 +9,7 @@ import {shown as valueText} from '../../scores-rules.js'
 import * as sound from '../../sound.js'
 import {machines,start,advance,input,result,fill,share,keys,loadText,LEVELS,STEP} from './train.js'
 import {people,talker} from './talk.js'
+import {show as onScreen,over as overGame} from '../../screen.js'
 // Jõusaal (B863, B1940): a gym on the pavement by the station end of Balti Jaama Turg, Kopli side. A series at a machine
 // is set after set, each heavier and faster, until it is racked or fails; the rules are in train.js, the judge and the
 // boards on the server (server/gym.mjs).
@@ -202,7 +203,7 @@ function panel(){
   const d=document.createElement('div')
   d.id='gym';d.lang='et';d.hidden=true
   d.innerHTML='<b></b><span class="kg"></span><div class="far"><i></i></div><canvas width="640" height="116"></canvas><p></p>'
-  document.body.append(d);return d
+  onScreen(d,'panel');return d
 }
 // The big buttons of a phone. They press the same keys as the keyboard.
 function touchPads(){
@@ -214,7 +215,7 @@ function touchPads(){
     b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch{};b.classList.add('on');send(b,'keydown')})
     b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('contextmenu',e=>e.preventDefault())
   }
-  document.body.append(d);return d
+  overGame(d);return d
 }
 const words={good:'Hea!',short:'Liiga vara',drop:'Liiga kaua, kukkus!',late:'Hiljaks jäi',miss:'Rütmist väljas',hand:'Vale käsi'}
 function picture(c){

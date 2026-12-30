@@ -11,6 +11,7 @@ import {damage} from './wounds.js'
 import {boss,meet,bossAt,results,who} from './seaboss-rules.js'
 import {G,onFrame,onSetup,onUi,testApi,p,w,stats,net,outside,cover,distance,seldom} from './game.js'
 import {earn} from './earn.js'
+import {show} from './screen.js'
 
 let s=null,next=0,model=null,bar=null,lastRam=-9,shots=[],said=[]
 const paid=new Set(JSON.parse(localStorage.getItem('seabossPaid')||'[]'))
@@ -72,7 +73,7 @@ function bossModel(){
   for(const d of [-1,1])orb(flag,ink,.7+d*.078,.095,0,.086,.092,.115)
   bake(flag,'captain-flag')
   sign(k,'KAPTEN KÕUTS',0,.25,4.12,2.4,.45,'#16181c','#f2c94c').rotation.y=Math.PI
-  sign(g,'☠ '+boss.short,0,9,0,9,1.4,'#16181c','#f2c94c',true)
+  sign(g,boss.short,0,9,0,9,1.4,'#16181c','#f2c94c',true)
   return g
 }
 function ball(){
@@ -175,19 +176,17 @@ function hud(){
   pin(meetPin,running());pin(bossPin,running())
   if(!show)return
   const at=bossAt(s.start,net.now());bossPin.x=at.x;bossPin.z=at.z
-  bar.classList.toggle('far',!s.result&&(p.room!=='city'||distance(at)>boss.near)) // B1749
+  bar.classList.toggle('far',(p.room!=='city'||distance(at)>boss.near)) // B1749
   bossPin.label=boss.short+' · '+s.hp+'/'+s.max
   const left=Math.max(0,Math.ceil((s.end-net.now())/1000))
   bar.querySelector('i').style.width=(100*s.hp/s.max)+'%'
-  bar.querySelector('b').textContent='☠ '+boss.name
-  bar.querySelector('small').textContent=s.result?results[s.result]:(bar.classList.contains('far')?'☠ '+boss.short+' · ':'Põgeneb veel ')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+(bar.classList.contains('far')?' · '+meet.name:' · püüa paadiga: tulista või raami · kogunemine '+meet.name)
+  bar.querySelector('b').textContent=boss.name
+  bar.querySelector('small').textContent=s.result?results[s.result]:(bar.classList.contains('far')?boss.short+' · ':'Põgeneb veel ')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+(bar.classList.contains('far')?' · '+meet.name:' · püüa paadiga: tulista või raami · kogunemine '+meet.name)
 }
 onSetup(()=>{
   bar=document.createElement('div');bar.id='seaBoss';bar.hidden=true;bar.lang='et'
-  bar.style.cssText='position:fixed;top:52px;left:50%;transform:translateX(-50%);width:min(420px,80vw);z-index:5;pointer-events:none;'+
-    'background:#16181ccc;color:#fff;border-radius:8px;padding:6px 10px;font:600 13px DM,Arial;text-align:center'
-  bar.innerHTML='<b></b><div style="height:9px;background:#444;border-radius:4px;margin:4px 0;overflow:hidden"><i style="display:block;height:100%;background:linear-gradient(#ff5a4e,#c8202a)"></i></div><small></small>'
-  document.getElementById('tasks').append(bar)
+  bar.innerHTML='<b></b><div><i></i></div><small></small>'
+  show(bar,'event',{home:'tasks',wants:()=>!bar.classList.contains('far')}) // B2272: one far off is in the menu
   // My own shots never come back as room events: look at them as they leave.
   const emit=net.emit.bind(net);net.emit=e=>{emit(e);shotAt(e)}
   net.onSeaboss=got

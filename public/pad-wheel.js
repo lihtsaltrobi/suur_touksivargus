@@ -2,12 +2,13 @@
 // its words are written when it opens or turns a page, and nothing is done in a frame in which the stick rests.
 import {pages,onPage,place,pointed,step} from './pad-wheel-rules.js'
 import {B,mark} from './pad-buttons.js'
+import {show as onScreen} from './screen.js'
 let box=null,ring=null,middle=null,foot=null,rows=[],page=0,on=-1,xbox=true
 export const wheel={get open(){return !!box&&!box.hidden},get rows(){return rows},get on(){return on},get page(){return page}}
 function build(){
   box=document.createElement('div');box.id='padwheel';box.lang='et';box.hidden=true;box.setAttribute('role','menu')
   ring=document.createElement('div');middle=document.createElement('p');foot=document.createElement('small');middle.setAttribute('aria-live','polite')
-  box.append(ring,middle,foot);document.body.append(box)
+  box.append(ring,middle,foot);onScreen(box,'window')
 }
 function light(i){
   on=i;for(let k=0;k<ring.children.length;k++)ring.children[k].classList.toggle('on',k===i)

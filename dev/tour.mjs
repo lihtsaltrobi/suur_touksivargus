@@ -81,13 +81,15 @@ async function visit({page,ctx,hear},stop,most=20000){
     // B2260: what stands here at body height and stops nobody (docs/solids.md).
     const {throughs,MOST}=await import('./walk-through.js')
     const open=throughs({x:p.x,z:p.z},{far:22}).filter(q=>q.cells>MOST).slice(0,3)
-    return {open,dear,ms,whole,lifted:!window.test.loading.active,built:!!here?.built,failed:here?.failed?.message,build:Math.round(Math.max(0,...near.map(t=>t.buildMs||0))),n:all.filter(t=>t.built).length,ok:Number.isFinite(p.y)&&Number.isFinite(p.x)}
+    const {full}=await import('./screen-count.js') // B2272: docs/ui/hud.md
+    return {hud:full(),open,dear,ms,whole,lifted:!window.test.loading.active,built:!!here?.built,failed:here?.failed?.message,build:Math.round(Math.max(0,...near.map(t=>t.buildMs||0))),n:all.filter(t=>t.built).length,ok:Number.isFinite(p.y)&&Number.isFinite(p.x)}
   },[stop.x,stop.z,most])
   if(!r.built)hear('page','ruut ei saanud valmis '+Math.round(r.ms/1000)+' sekundiga'+(r.failed?': '+r.failed:''))
   if(!r.lifted&&!r.whole)hear('warning','laadimisvaade oli veel ees '+Math.round(r.ms/1000)+' s pärast, valmis '+r.n+'/9 ruutu')
   if(!r.ok)hear('page','mängija koht ei ole arv')
   for(const q of r.dear)if(q.over)hear('page','liiga palju joonistusi: '+q.name+' '+q.draws+' ('+q.at+'), vt docs/draws.md')
   for(const q of r.open)hear('page','läbikõnnitav asi: '+(q.what.trim()||'nimeta')+' kohal '+q.x+','+q.z+' ('+q.wide+' m lai), vt docs/solids.md')
+  for(const f of r.hud)hear('page','mänguekraanil '+f+', vt docs/ui/hud.md')
   return {...r,name:stop.name}
 }
 
@@ -115,9 +117,11 @@ async function rooms({page,ctx,hear},kind){
       for(let i=0;i<20&&!test.w.game;i++)await new Promise(f=>setTimeout(f,100))
       const inside=!!test.w.game
       await new Promise(f=>setTimeout(f,900))
+      const hud=(await import('./screen-count.js')).full()
       try{if(test.w.game)test.exit()}catch(e){return {error:'ei sulgu: '+e.message}}
-      return {inside}
+      return {inside,hud}
     },name)
+    for(const f of r.hud||[])hear('page','mänguekraanil '+f+', vt docs/ui/hud.md')
     if(r.error)hear('page',r.error);else if(!r.inside)hear('warning','ei läinud sisse')
     out.push({name,ms:Date.now()-t0})
   }

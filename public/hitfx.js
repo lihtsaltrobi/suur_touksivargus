@@ -8,6 +8,7 @@ import {T,dispose} from './art.js'
 import {rumble} from './rumble.js'
 import * as sound from './sound.js'
 import {G,onFrame,net,w,scene,testApi,seldom} from './game.js'
+import {over} from './screen.js'
 
 let level='modest'
 try{level=known(localStorage.getItem('hitfx'))}catch{}
@@ -22,7 +23,7 @@ function markHit(kind){
   if(!marker){
     marker=document.createElement('div');marker.id='hitmark'
     marker.innerHTML='<svg viewBox="-15 -15 30 30"><path d="M-12-12l6 6M12-12l-6 6M-12 12l6-6M12 12l-6-6"/></svg>'
-    document.body.append(marker)
+    over(marker)
   }
   marker.className='';void marker.offsetWidth;marker.className='on '+kind
 }

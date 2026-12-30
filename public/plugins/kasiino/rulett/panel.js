@@ -3,6 +3,7 @@
 // Parts are written again only when they change. Colours, sizes and corners as in docs/ui.md.
 import {chipSvg} from '../chip-art.js'
 import {colourOf,values} from '../../../roulette-rules.js'
+import {show} from '../../../screen.js'
 
 export const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const CSS=`
@@ -40,14 +41,11 @@ const CSS=`
 #rl .mark{position:absolute;left:0;top:0;font-size:12px;line-height:16px;margin:-8px 0 0 -10px;width:20px;text-align:center;white-space:nowrap;color:#fff;box-shadow:0 0 0 1px var(--ink)}
 #rl .mark.won{background:var(--mint)!important;color:var(--ink)!important}
 .touch #rl kbd{display:none}
-body.rl-on :is(#mouseHint,#objective,#cross){display:none}
-body.rl-on :is(#miniZoom,#mapButton,#mobBar,#tasks){visibility:hidden}
+body.rl-on #cross{display:none}
+body.rl-on :is(#mapButton,#tasks){visibility:hidden}
 body.rl-on.touch #pad{visibility:hidden}
-body.rl-on #toast{bottom:calc(var(--pad) + 112px);top:auto}
-@media(max-width:1500px){body.rl-on .session{visibility:hidden}}
+body.rl-on #notes{bottom:calc(var(--pad) + 112px);top:auto}
 @media(max-width:760px) and (min-height:421px){
-  body.rl-on :is(.logo,.stats){visibility:hidden}
-  body.rl-on.touch #menuButton{top:14px;left:10px}body.rl-on.touch #chatButton{top:15px;left:64px}
   #rl .top{left:8px;right:8px;top:calc(var(--pad) + 66px);gap:4px}
   #rl .say{font-size:16px;padding:6px 10px 9px;min-width:100%}
   #rl .last i{min-width:21px;height:20px;line-height:20px;font-size:12px}
@@ -59,7 +57,6 @@ body.rl-on #toast{bottom:calc(var(--pad) + 112px);top:auto}
   #rl .do button{font-size:14px;padding:4px 3px}#rl kbd{display:none}
 }
 @media(max-height:420px){
-  body.rl-on :is(.logo,.session,#miniZoom,#mapButton,#minimap,.stats){visibility:hidden}
   #rl .top{left:8px;right:96px;top:6px;flex-direction:row;flex-wrap:wrap;justify-content:flex-start;gap:4px}
   #rl .say{font-size:14px;padding:4px 10px 7px;min-width:210px;flex:1 1 250px;width:auto;max-width:340px}
   #rl .last i{min-width:19px;height:20px;line-height:20px;font-size:12px}#rl .last i:nth-last-child(n+7){display:none}
@@ -68,13 +65,13 @@ body.rl-on #toast{bottom:calc(var(--pad) + 112px);top:auto}
   #rl .spot{font-size:13px;min-height:16px}
   #rl .chips button{width:46px;height:44px}
   #rl .do button{font-size:13px;padding:2px 4px}#rl kbd{display:none}
-  body.rl-on #cash{display:none}body.rl-on.touch :is(#menuButton,#chatButton){visibility:hidden}
+  body.rl-on.touch :is(#state,#menuButton){visibility:hidden}
 }`
 export function mount({command,point}){
   const style=document.createElement('style'),root=document.createElement('div');style.textContent=CSS;root.id='rl';root.lang='et'
   root.innerHTML='<div class="cloth"></div><div class="marks"></div><div class="top"><div class="say" role="status"><span></span><div class="bar"></div></div><div class="last" role="img"></div><div class="who"></div></div>'+
     '<div class="dock"><div class="spot"><b></b><span></span></div><div class="row"><div class="chips"></div><div class="do"></div></div></div>'
-  root.prepend(style);document.body.append(root);document.body.classList.add('rl-on')
+  root.prepend(style);show(root,'window');document.body.classList.add('rl-on')
   const $=s=>root.querySelector(s),cloth=$('.cloth'),was=new Map()
   root.addEventListener('click',e=>{const b=e.target.closest('button[data-do]');if(b){e.stopPropagation();command(b.dataset.do);b.blur()}})
   // Mouse: the place under it, a click lays, the right button takes back. A finger shows the place while it is down and lays when it is lifted.

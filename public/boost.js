@@ -2,8 +2,8 @@
 // Times are in milliseconds of the local clock; the boost is this player's own.
 export const WALK=4.7,SPRINT=8,BOOSTED=10.5
 export const DRINKS={
-  coffee:{label:'Drink coffee',seconds:30,price:0},
-  energy:{label:'Energy drink',seconds:45,price:4},
+  coffee:{label:'Joo kohvi',seconds:30,price:0},
+  energy:{label:'Energiajook',seconds:45,price:4},
 }
 const MOST=90 // seconds a boost can be stacked up to
 export function moveSpeed(sprint,boostUntil,now){

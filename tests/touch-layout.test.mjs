@@ -4,13 +4,14 @@ import assert from 'node:assert/strict'
 import {layout,reachable,keyCode,roomKeys,moved} from '../public/touch-rules.js'
 import {entries} from '../public/menu-rules.js'
 
-const base={mode:'foot',room:'',fists:true,armed:true,weapon:'✊ Rusikad',grenades:0,drone:false,empty:false,snack:false,passenger:false,skip:false,exit:null,prompt:null}
+const base={mode:'foot',room:'',fists:true,armed:true,weapon:'Võta relv',grenades:0,drone:false,empty:false,snack:false,passenger:false,skip:false,exit:null,prompt:null}
 const ids=s=>layout({...base,...s}).main.map(b=>b.id)
 const labels=s=>layout({...base,...s}).main.map(b=>b.label)
 
 test('on foot: Löö, Jalahoop and Hüppa with fists; Tulista, Siht and Hüppa with a gun',()=>{
-  assert.deepEqual(labels({}),['Löö','Jalahoop','Hüppa'])
-  assert.deepEqual(labels({fists:false,weapon:'🔫 Püstol'}),['Tulista','Siht','Hüppa'])
+  assert.deepEqual(labels({}),['Löö','Hüppa'])
+  assert.deepEqual(labels({fight:true}),['Löö','Jalahoop','Hüppa'],'B2272: the kick comes with a fight')
+  assert.deepEqual(labels({fists:false,weapon:'Püstol'}),['Tulista','Siht','Hüppa'])
   assert.deepEqual(labels({armed:false}),['Hüppa'],'carrying a crate: only the jump')
   assert.equal(layout(base).main[0].big,true)
 })
@@ -20,6 +21,10 @@ test('in a vehicle Gaas, Pidur and Käsipidur drive; a gun adds a small Tulista'
   assert.deepEqual(ids({mode:'drive',fists:false}),['gas','brake','handbrake','fire'])
   assert.deepEqual(ids({mode:'seat'}),[],'a passenger with fists has nothing to press on the right')
   assert.deepEqual(ids({mode:'seat',fists:false}),['fire'])
+})
+test('B2272: a wreck has nothing but the way out, and no chip',()=>{
+  const l=layout({...base,mode:'drive',wreck:true,fists:false,exit:'KeyE',prompt:['E','Välju · auto on romu']})
+  assert.deepEqual([l.main,l.chips,l.exit],[[],[],null]);assert.equal(l.act[0],'E')
 })
 test('drone, helicopter and boat',()=>{
   assert.deepEqual(layout({...base,mode:'drone'}).main.map(b=>b.hold||b.key),['fire','Space','KeyZ'])
@@ -44,7 +49,8 @@ test('the yellow button only with a prompt; the exit button steps aside when the
 test('chips show only what you have or need now',()=>{
   assert.deepEqual(layout(base).chips.map(c=>c.id),['weapon'])
   const all=layout({...base,fists:false,grenades:2,drone:true,empty:true,snack:true,skip:true}).chips.map(c=>c.id)
-  assert.deepEqual(all,['skip','weapon','grenade','drone','ammo','snack'])
+  assert.deepEqual(all,['skip','ammo','weapon'],'B2272: three at most')
+  assert.deepEqual(layout({...base,fists:false,grenades:2,drone:true,empty:true,snack:true,skip:true}).more.map(c=>c.id),['grenade','snack','drone'],'the others are in ☰ → Tegevused')
   assert.deepEqual(layout({...base,room:'blocks',fists:false}).chips.map(c=>c.key),['KeyF','KeyE'],'room keys, and no weapon chip in a room')
   assert.deepEqual(layout({...base,room:'kasiino'}).chips,[])
   assert.equal(keyCode('Shift'),'ShiftLeft','the helicopter prompt key lowers it')
@@ -53,7 +59,7 @@ test('chips show only what you have or need now',()=>{
 // The B844…B1490 layout, frozen: what its visible buttons pressed (touch.js and input.js before B1574).
 function before(s){
   const city=!s.room,flying=s.mode==='drone',foot=['foot','drone','craft','boat'].includes(s.mode),out=new Set()
-  const extras=s.room?[...roomKeys[s.room]??['E','F']]:flying?['Z']:s.passenger?[]:['J']
+  const extras=s.room?[...roomKeys[s.room]||[]]:flying?['Z']:s.passenger?[]:['J']
   if(city&&foot&&s.grenades&&!flying)extras.push('Q')
   if(city&&foot&&s.drone&&!flying)extras.push('6')
   if(city&&!s.passenger&&!s.fists&&!flying&&s.empty)extras.push('R')
@@ -80,6 +86,7 @@ function idle(s,k){
   if(s.mode==='boat')return !['KeyE','KeyB','Digit8'].includes(k)
   if(s.mode==='drone')return k==='aim'||k==='step'
   if((s.mode==='drive'||s.mode==='seat')&&k==='fire')return s.fists
+  if(k==='aim'&&s.fists&&!s.fight)return true // B2272: nobody to kick
   if(k==='KeyZ'&&!s.armed)return true // no guard with a crate in hand
   return false
 }

@@ -11,6 +11,7 @@ export const entries=[
   {id:'sound',key:'KeyV',cap:'V',icon:'',label:'Heli',stay:true},
   {id:'music',key:'KeyN',cap:'N',icon:'🎵',label:'Muusika',stay:true},
   {id:'bugButton',key:'F2',cap:'F2',icon:'🐞',label:'Viga'},
+  {id:'chatOpen',key:'Enter',cap:'Enter',icon:'💬',label:'Vestlus'},
   {id:'keys',key:'KeyH',cap:'H',icon:'⚙️',label:'Seaded'}
 ]
 // The entry a key press in the open menu means, or null. Tab and Esc close it.
@@ -37,11 +38,11 @@ const thumbs=[
   'Kollane nupp ilmub, kui lähedal saab midagi teha',
   '☰ avab menüü · kaardi puudutus avab suure kaardi'
 ]
-// seconds: how long this browser has played with the hint on; null once it is done. B1650: on a phone each line goes
-// after a moment, so it does not cover the road for two minutes.
+// seconds: how long this browser has played with the hint on; null once it is done. B2272: each line goes after a moment,
+// on a computer as on a phone (B1650).
 export function tutorialLine(touch,seconds,pad=null){
   if(!(seconds>=0)||seconds>=TUTORIAL.seconds)return null
-  if(touch&&seconds%TUTORIAL.step>=TUTORIAL.shown)return null
+  if(seconds%TUTORIAL.step>=TUTORIAL.shown)return null
   const lines=pad?pads(pad==='xbox'):touch?thumbs:desk
   return lines[Math.floor(seconds/TUTORIAL.step)%lines.length]
 }

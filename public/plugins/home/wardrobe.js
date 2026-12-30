@@ -4,6 +4,7 @@ import {sets,wornKey,dropSet,all} from '../../season-wear.js'
 import {keys,names,clothesOf} from '../../season-wear-rules.js'
 import {now} from '../../season.js'
 import {dressed,gymFields} from '../../appearance.js'
+import {show as onScreen,over as overGame} from '../../screen.js'
 
 // B858: the wardrobe in the flat. The player steps out facing the room, the camera
 // turns to their front, and each choice dresses the real model at once. Kinnita saves
@@ -81,7 +82,7 @@ export function wardrobe(w,rm=room){
     pad.onpointermove=e=>{if(pad.hasPointerCapture(e.pointerId))spin-=e.movementX*.012}
     pad.onwheel=e=>{e.preventDefault();distance=Math.max(1.6,Math.min(4.5,distance+e.deltaY*.004))}
     document.body.classList.add('robe-on')
-    document.body.append(style,pad,root)
+    document.body.append(style);overGame(pad);onScreen(root,'window')
   }
   return {open,close,turn(x,y){spin-=x;distance=Math.max(1.6,Math.min(4.5,distance+y))},
     get on(){return !!root},

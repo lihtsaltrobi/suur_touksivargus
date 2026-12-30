@@ -15,6 +15,7 @@ import {releaseMouse} from './input.js'
 import {layer} from './pad-extras.js'
 import {forLayer} from './pad-rules.js'
 import {pad} from './rumble.js'
+import {show} from './screen.js'
 
 const words=()=>pad.on?forLayer('Space või E, kui nõel on rohelisel · Esc loobu','lockpick',pad.xbox):'Space, E või puudutus, kui nõel on rohelisel · Esc loobu'
 const doors=new Map() // flat id -> {g, y, stamp}
@@ -45,14 +46,13 @@ function doorsNear(){
 function panel(f){
   const el=document.createElement('div')
   el.id='lockpick';el.lang='et'
-  el.style.cssText='position:fixed;left:50%;bottom:16%;transform:translateX(-50%);width:min(460px,92vw);padding:16px 18px 14px;border-radius:18px;'+
-    'background:#0f1726ee;border:2px solid #ffffff2e;color:#fff;font:600 15px system-ui,sans-serif;z-index:60;text-align:center;user-select:none;touch-action:none'
+  el.style.cssText='pointer-events:auto;user-select:none;touch-action:none'
   el.innerHTML='<b style="font-size:18px">🔐 '+f.name+'</b><div class="pins" style="margin:10px 0 4px;font-size:22px;letter-spacing:6px"></div>'+
     '<div class="bar" style="position:relative;height:30px;border-radius:15px;background:#ffffff1f;margin:10px 4px;overflow:hidden">'+
     '<i class="zone" style="position:absolute;top:0;bottom:0;background:#2fbf5acc;border-radius:15px"></i>'+
     '<i class="mark" style="position:absolute;top:0;bottom:0;width:8px;margin-left:-4px;background:#ffd54a;border-radius:4px;box-shadow:0 0 8px #ffd54a"></i></div>'+
     '<small class="hint" style="display:block;color:#c5d0e0;font-weight:600">'+words()+'</small>'
-  document.body.append(el)
+  show(el,'panel')
   return el
 }
 function draw(){

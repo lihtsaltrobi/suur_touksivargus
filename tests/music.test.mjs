@@ -7,7 +7,7 @@ test('N cycles off, chill house, hard rock, classical, by the situation and back
   let s='off'
   const seen=[]
   for(let i=0;i<5;i++){s=nextStyle(s);seen.push(labels[s])}
-  assert.deepEqual(seen,['Chill house','Hard rock','Klassika','Olukorra järgi','Off'])
+  assert.deepEqual(seen,['Chill house','Hard rock','Klassika','Olukorra järgi','Väljas'])
   assert.equal(nextStyle('nonsense'),'off')
   assert.equal(known('rock'),'rock')
   assert.equal(known(null),'off')

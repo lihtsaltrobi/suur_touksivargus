@@ -30,7 +30,7 @@ export function serverWanted(o){
   if(!serverStars()||!o||!Number.isFinite(o.lv))return
   w.wanted=Math.max(0,Math.min(maxWanted,o.lv))
   w.crime=w.wanted>0?crimes[o.k]||w.crime||'':''
-  if(o.armed===true&&w.wanted>0&&!w.armed){w.armed=true;toast('Armed police · they will shoot')}
+  if(o.armed===true&&w.wanted>0&&!w.armed){w.armed=true;toast('Relvastatud politsei · nad tulistavad')}
 }
 onSetup(()=>{net.onWanted=serverWanted})
 // After police() (400) has run the level down this frame: what the next snapshot tells the server.

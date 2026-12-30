@@ -18,7 +18,7 @@ onFrame(507,dt=>{
   for(const c of engines){
     if(!c.fire){
       const f=fires.find(f=>!f.engine&&Math.hypot(f.x-c.x,f.z-c.z)<6)
-      if(f){c.fire=f;f.engine=c;c.due=0;if(Math.hypot(f.x-p.x,f.z-p.z)<60)toast('Fire engine on its way')}
+      if(f){c.fire=f;f.engine=c;c.due=0;if(Math.hypot(f.x-p.x,f.z-p.z)<60)toast('Tuletõrje on teel')}
     }
     const f=c.fire,at=net.now()/1000-c.t0-c.come.seconds
     if(!f||at<0)continue

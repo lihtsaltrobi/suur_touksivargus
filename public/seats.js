@@ -206,7 +206,7 @@ export function passengers({p,net,others,players=others,actors,blocked,toast,nam
     // A passenger hears the engine of the vehicle they sit in.
     heard(){const d=driver();return d&&!p.seat.roll&&!craftOf(p.seat.type)?{...p,ride:p.seat.type,speed:d.speed||0,wear:d.wear||0,moving:false}:p},
     // The line under the map while seated.
-    label:()=>p.seat?craftOf(p.seat.type)?(p.seat.with?'Kaasas: ':'Ootan: ')+who:(p.seat.with?'Riding with ':'Waiting for ')+who:'',
+    label:()=>p.seat?craftOf(p.seat.type)?(p.seat.with?'Kaasas: ':'Ootan: ')+who:(p.seat.with?'Kaasas: ':'Ootan: ')+who:'',
     // Once a frame, after the actors moved: follow the vehicle or get out.
     update(){
       const list=others(),now=net.now()
@@ -215,8 +215,8 @@ export function passengers({p,net,others,players=others,actors,blocked,toast,nam
         if(net.id!==link){link=net.id;hush=now+15000}
         const mine=vehicleOf(p),est=craftOf(mine),ids=mine?list.filter(q=>seatOf(q)?.with===net.id).map(q=>q.id):[]
         if(now>=hush){
-          for(const id of ids)if(!aboard.includes(id))toast(name(id)+(est?' tuli kaasa':' got in'))
-          for(const id of aboard)if(mine&&!ids.includes(id))toast(name(id)+(est?' läks maha':' got out'))
+          for(const id of ids)if(!aboard.includes(id))toast(name(id)+(est?' tuli kaasa':' tuli kaasa'))
+          for(const id of aboard)if(mine&&!ids.includes(id))toast(name(id)+(est?' läks maha':' läks maha'))
         }
         aboard=ids
       }
@@ -227,15 +227,15 @@ export function passengers({p,net,others,players=others,actors,blocked,toast,nam
       if(k.act!=='ride'){
         // Nobody's seat on the wire until the driver is found again: an old id may now be someone else.
         s.with=0
-        return k.act==='gone'?out(false,who+(craftOf(s.type)?' läks ära':' left')):undefined
+        return k.act==='gone'?out(false,who+(craftOf(s.type)?' läks ära':' läks ära')):undefined
       }
       s.with=d.id;who=name(d.id)
       if(!d.ride&&d.roll?.type===s.type)s.roll=true
       const why=riding(d,s.type,now,s.roll)
       if(why&&craftOf(s.type))return out(why==='crash'&&craftOf(s.type)==='heli',why==='gone'?who+' läks ära':why==='out'?who+' läks maha':'Sõiduk purunes')
-      if(why)return out(why==='crash',why==='gone'?who+' left':why==='wreck'?'Wrecked · everyone out':why==='crash'?'Thrown off':who+' got out')
+      if(why)return out(why==='crash',why==='gone'?who+' läks ära':why==='wreck'?'Auto on romu · kõik välja':why==='crash'?'Kukkusid maha':who+' läks maha')
       const at=choose(list,net.id,s.with,s.type,s.at)
-      if(!at)return out(false,craftOf(s.type)?'Kohta pole':'No free seat')
+      if(!at)return out(false,craftOf(s.type)?'Kohta pole':'Vaba kohta pole')
       s.at=at
       const car=carOf(s)
       if(car){last=poseOf(car);Object.assign(p,seatPose(last,s.type,s.at))}

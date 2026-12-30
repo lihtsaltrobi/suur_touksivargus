@@ -38,7 +38,7 @@ test('the threat arrow points ahead, right or behind according to where the shoo
 })
 
 test('the pursuit line names the crime and the seconds left, and clears when the chase is over',()=>{
-  assert.equal(pursuit(17.2,crimes.shooting),'Shooting · 18 s')
+  assert.equal(pursuit(17.2,crimes.shooting,null,0),'Tulistamine')
   assert.equal(pursuit(0,crimes.shooting),'')
 })
 

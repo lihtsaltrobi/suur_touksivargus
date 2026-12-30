@@ -220,7 +220,7 @@ onFrame(303,()=>{
   }
   // B946: an unfinished camp waits quietly in the city (Post app, Patarei bus); its steps show only at the camp.
   if(state.on&&atCamp()&&(state.run||!G.objective))G.objective=K.text(state,now(),p)
-  else if(state.letter&&!G.objective)G.objective=K.text(state,now())
+  // B2272: a letter is told once; then only the dot on the phone says it waits.
 })
 // Now and then a letter: one roll a minute while in the city.
 onUi(461,()=>{

@@ -24,5 +24,5 @@ export function charged(v,now){
 export const drain=(charge,metres,type)=>clamp(charge-Math.max(0,metres)/(isCar(type)?CAR_RANGE:RANGE))
 export const power=charge=>charge>0?1:EMPTY_POWER
 export const percent=charge=>Math.round(clamp(charge)*100)
-export const label=charge=>'🔋 '+percent(charge)+'%'
+export const label=charge=>'aku '+percent(charge)+'%'
 const clamp=c=>Math.max(0,Math.min(1,Number.isFinite(c)?c:1))

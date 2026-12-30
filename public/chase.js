@@ -1,12 +1,11 @@
 // Rules of a police chase, kept free of the browser so they can be tested.
 
-export const crimes={shooting:'Shooting',pedestrian:'Hit a pedestrian',theft:'Car theft',explosion:'Explosion',arson:'Arson',assault:'Assault',shoplifting:'Shoplifting',robbery:'Robbery',speeding:'Speeding',cropTheft:'Crop theft',crash:'Traffic accident',vandalism:'Vandalism',redLight:'Red light',burglary:'Burglary',resist:'Resisting arrest',ram:'Rammed the police',hijack:'Stole an airliner'}
+export const crimes={shooting:'Tulistamine',pedestrian:'Jalakäija löödi alla',theft:'Autovargus',explosion:'Plahvatus',arson:'Süütamine',assault:'Kallaletung',shoplifting:'Poevargus',robbery:'Rööv',speeding:'Kiiruse ületamine',cropTheft:'Saagivargus',crash:'Avarii',vandalism:'Lõhkumine',redLight:'Punane tuli',burglary:'Sissemurdmine',resist:'Vastuhakk',ram:'Politsei rammimine',hijack:'Lennukivargus'}
 
-// The line under the stars: what the police are after and for how long.
-// B1195: and whether the police see the player (police-sight.js w.sight).
-export const sightText={seen:'in sight',search:'searching',lost:'lost you',coming:'on the way'}
-export function pursuit(wanted,crime,sight=null){
-  return wanted>0?crime+' · '+Math.ceil(wanted)+' s'+(sightText[sight]?' · '+sightText[sight]:''):''
+// The words beside the stars: at first what the police are after, then what they do (police-sight.js w.sight).
+export const sightText={seen:'näeb sind',search:'otsib',lost:'kaotas su',coming:'on teel'},TOLD=4
+export function pursuit(wanted,crime,sight=null,since=TOLD){
+  return wanted>0?since<TOLD&&crime?crime:sightText[sight]||'':''
 }
 
 // An officer who keeps a player on foot within reach this long makes the arrest.

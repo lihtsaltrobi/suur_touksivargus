@@ -13,6 +13,7 @@ import {now,told,def,inside,setWhose} from './mission.js'
 import {bodyOf,figureOf} from './mission-cast.js'
 import {thing} from './mission-art.js' // B2014
 import {G,p,w,net,outside,floor,distance,seldom,onFrame,onUi,onSetup,testApi} from './game.js'
+import {show} from './screen.js'
 
 const FAR=120
 // ---- The subtitles: one row each for the summary, the talk and the words of a scene that cannot be watched.
@@ -87,6 +88,6 @@ told.push(()=>wake())
 onSetup(()=>{
   box=document.createElement('div');box.id='missionTalk';box.lang='et';box.setAttribute('aria-live','polite')
   for(const k of ['told','scene','talk']){const el=document.createElement('p'),name=document.createElement('b'),text=document.createElement('span');el.className=k;el.hidden=true;el.append(name,text);box.append(el);rows[k]={el,name,text,said:''}}
-  document.getElementById('notes').append(box)
+  show(box,'speech',{home:'notes',wants:()=>!!box.querySelector('p:not([hidden])')})
 })
 testApi({missionTalk:{get said(){return Object.fromEntries(Object.entries(rows).map(([k,r])=>[k,r.said]))},get stood(){return stood.filter(c=>!c.show).map(c=>({who:c.who,x:c.g.position.x,y:c.g.position.y,z:c.g.position.z,seen:c.g.visible}))}}})

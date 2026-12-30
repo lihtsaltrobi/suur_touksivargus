@@ -22,6 +22,7 @@ import {personIn} from './scene-rules.js'
 import {headingTo} from './facing.js'
 import * as sound from './sound.js'
 import {G,p,w,net,ui,town,stats,outside,cover,distance,floor,down,ask,onPrompt,onFrame,onSetup,onUi,testApi,seldom} from './game.js'
+import {task} from './screen.js'
 
 export const now={view:null,debug:false,end:null}
 export const told=[]
@@ -220,7 +221,7 @@ onSetup(()=>{
   w.missionFell=lay;w.inMission=()=>!!(inside()||aboard())
   bar=document.createElement('div');bar.id='missionLine';bar.hidden=true;bar.lang='et';bar.setAttribute('role','status')
   words=document.createElement('span');button=document.createElement('button');button.type='button';button.textContent='Mine juurde';button.title=joinText;button.onclick=()=>{button.blur();join()}
-  bar.append(words,button);document.getElementById('tasks').append(bar)
+  bar.append(words,button);task(bar,'mission')
   net.onMission=got;for(const o of net.missionEarly||[])got(o);net.missionEarly=null
 })
 onFrame(485.4,()=>{

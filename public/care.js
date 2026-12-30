@@ -23,6 +23,7 @@ import {toast} from './hud.js'
 import {releaseMouse} from './input.js'
 import {G,p,w,ui,stats,net,town,outside,onSetup,onFrame,onUi,onKey,onPrompt,ask,testApi,distance,down,groundUnder,inTime,seldom} from './game.js'
 import {earn} from './earn.js'
+import {task} from './screen.js'
 
 // see: metres they are drawn from, keep: until they are let go of; most: how many at once (more than ever stand so near, so that no page leaves out one another page has); rest: s between two helped.
 const see=110,keepTo=150,most=12,rest=45
@@ -137,7 +138,7 @@ onSetup(()=>{
   line=document.createElement('div');line.id='care';line.hidden=true
   line.innerHTML='<span></span><button type="button"><kbd>U</kbd>Loobu</button>'
   line.querySelector('button').onclick=e=>{e.currentTarget.blur();quit()}
-  document.getElementById('tasks').append(line)
+  task(line,'care')
 })
 // Not while riding: U there buys turbo (rides.js).
 offer('KeyU',()=>own&&!w.game&&!p.ride&&'Loobu ülesandest')

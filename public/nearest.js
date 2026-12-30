@@ -8,6 +8,7 @@ import {inside} from './shapes.js'
 import {crossing} from './police.js'
 import {G,p,ui,w,camera,onSetup,onDrawn,testApi} from './game.js'
 import {T} from './art.js'
+import {over} from './screen.js'
 
 const kinds=new Map()
 const clock=()=>performance.now()/1000
@@ -48,7 +49,7 @@ const v=new T.Vector3()
 onSetup(()=>{
   marker=document.createElement('div')
   marker.id='pickMark';marker.hidden=true;marker.setAttribute('aria-hidden','true')
-  document.body.append(marker)
+  over(marker)
 })
 onDrawn(521,()=>{
   if(!marker)return

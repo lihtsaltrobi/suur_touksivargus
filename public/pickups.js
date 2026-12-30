@@ -106,23 +106,10 @@ export function officerDrop(o){
   if(kind)net.send({pos:p,pickup:{drop:{kind,x,y,z}}})
 }
 onOfficerDown(officerDrop)
-// The HUD line under the weapon: armour, the guns owned with the one in hand marked.
-function gear(){
-  const el=document.getElementById('gear')
-  if(!el)return
-  const parts=[]
-  p.vest=stats.armour>0&&(!w.game||p.room.startsWith('shop-')) // B1014: everyone sees it on the body (sync.js)
-  if(stats.armour>0)parts.push('<b>Vest '+stats.armour+'</b>')
-  for(const i of stats.owned)parts.push('<span'+(i===G.selected&&!w.fists?' class="on"':'')+'>'+weapons[i].name+'</span>')
-  if(stats.grenades)parts.push('<span>Granaat ×'+stats.grenades+'/'+grenade.max+'</span>')
-  if(stats.drone)parts.push('<span>Droon</span>')
-  const html=w.game?'':parts.join('')
-  if(el.innerHTML!==html)el.innerHTML=html
-}
+// B1014: everyone sees the vest on the body (sync.js). What one has is in ☰ (menu.js).
+function gear(){p.vest=stats.armour>0&&(!w.game||p.room.startsWith('shop-'))}
 onSetup(()=>{
   stats.armour??=0
-  const el=document.createElement('div');el.id='gear'
-  document.getElementById('weapon')?.after(el)
   net.onPickup=receive
   for(const m of net.early||[])receive(m)
   net.early=[]

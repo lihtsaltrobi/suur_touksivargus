@@ -8,6 +8,7 @@ import {HIGH} from './speed-camera-art.js'
 import {fines} from './fines.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
+import {over} from './screen.js'
 
 const near=[],taken=new Map(),FLASH=.14
 let next=0,seen=false,px=0,pz=0,lamp=null,lit=0,veil=null
@@ -38,7 +39,7 @@ function flash(c){
   const s=(p.x-c.x)*Math.sin(c.a)+(p.z-c.z)*Math.cos(c.a)<0&&c.both?-1:1
   lamp.position.set(c.x+Math.sin(c.a)*.3*s,c.y+HIGH-.1,c.z+Math.cos(c.a)*.3*s);lamp.rotation.y=c.a+(s<0?Math.PI:0)
   lamp.visible=true;lit=G.elapsed+FLASH
-  if(!veil){veil=document.createElement('div');veil.style.cssText='position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4';document.body.append(veil)}
+  if(!veil){veil=document.createElement('div');veil.style.cssText='position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4';over(veil)}
   veil.animate([{opacity:.38},{opacity:0}],{duration:260,easing:'ease-out'})
   sound.tick(true)
 }

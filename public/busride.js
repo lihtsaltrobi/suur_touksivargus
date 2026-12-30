@@ -16,6 +16,7 @@ import {tripAt} from './transit-late.js' // B2238
 import {toast} from './hud.js'
 import {viewNow} from './view-clock.js'
 import {releaseMouse} from './pointer.js'
+import {task,over} from './screen.js'
 
 let hud=null,list=null,fade=null
 // The street under a stop the data left unnamed.
@@ -152,7 +153,7 @@ onSetup(()=>{
     const n=+e.key
     if(n>=1&&n<=9){e.preventDefault();e.stopPropagation();list.querySelectorAll('div button')[n-1]?.click()}
   })
-  document.getElementById('tasks').append(hud);document.body.append(list,fade)
+  task(hud,'ride');document.body.append(list);over(fade)
 })
 onKey(45,e=>{
   if(G.passenger?.r.special)return // B2014: no other stop on a mission's own tram

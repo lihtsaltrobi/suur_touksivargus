@@ -17,6 +17,7 @@ import {toShip,besideHull} from './yacht-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,onFrame,onUi,testApi,p,w,net,town,camera,ui,pad,seldom,distance} from './game.js'
+import {show} from './screen.js'
 
 const {keys,actors}=G
 // ---- The shape: the yard's (sub-art.js), its upper hull in the owner's colour; one geometry for the town's picture and the deep one.
@@ -226,7 +227,7 @@ onUi(402.5,()=>{
     if(!on)return
     board=document.createElement('div');board.id='subboard'
     board.innerHTML='<div><div data-deep></div><div data-floor></div></div><div>'+bar('Õhk','air')+bar('Aku','power')+'</div>'
-    document.body.append(board)
+    show(board,'panel')
   }
   if(board.hidden===on)board.hidden=!on
   if(!on)return

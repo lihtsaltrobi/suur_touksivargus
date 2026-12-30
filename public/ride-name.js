@@ -2,21 +2,20 @@
 // after three seconds (ride-name-rules.js, style.css #rideName). A craft's own module gives it: G.boat.title or G.heli.title, [name, kind].
 import {G,p,w,onFrame} from './game.js'
 import {names,rideName,SHOWN} from './ride-name-rules.js'
+import {show as onScreen} from './screen.js'
+import {ride} from './hud.js'
 
 const fresh=names()
-let el=null,going=null
+let el=null,going=false
 function build(){
-  el=document.createElement('div');el.id='rideName';el.lang='et';el.hidden=true
-  el.append(document.createElement('strong'),document.createElement('span'))
-  document.querySelector('#notes').append(el)
+  el=document.createElement('div');el.id='rideName';el.hidden=true
+  el.append(document.createElement('strong'),document.createElement('span'));onScreen(el,'notice',{home:'notes'})
 }
-export function hide(){going?.cancel();going=null;if(el)el.hidden=true}
+// B2272: one message at a time: it takes its turn with the others (hud.js).
+export function hide(){if(going){going=false;ride(null)}}
 function show({title,line}){
   if(!el)build()
-  hide()
-  el.firstChild.textContent=title;el.lastChild.textContent=line;el.hidden=false
-  going=el.animate([{opacity:0},{opacity:1,offset:.06},{opacity:1,offset:.8},{opacity:0}],SHOWN*1000)
-  going.onfinish=hide
+  el.firstChild.textContent=title;el.lastChild.textContent=line;going=true;ride(el,SHOWN)
 }
 onFrame(903,()=>{
   const craft=G.boat||G.heli,title=craft?.title

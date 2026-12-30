@@ -13,6 +13,7 @@ import {lines,player,topics,names,moods} from './lines.js'
 import {cityMinutes,clockText} from './clock.js'
 import {blip} from './sound.js'
 import {ask as finnAsks,answer as finnHears,bar,lines as parnu} from './parnu-rules.js'
+import {show as onScreen,over as overGame} from './screen.js'
 
 export const reach=2.2,away=4,idle=12,grudgeTime=90
 const questions=['time','way','scooter']
@@ -130,7 +131,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
   const {p,stats,net}=w
   const bubble=document.createElement('div'),menu=document.createElement('div')
   bubble.id='talkBubble';menu.id='talkMenu';bubble.hidden=menu.hidden=true
-  document.body.append(bubble,menu)
+  overGame(bubble);onScreen(menu,'window')
   const memory=new Map(),grudges=new Map(),held=new Map(),v=camera.position.clone()
   let clock=0,scan=0,near=null,chat=null,shown=null,ended=''
   const walkers=()=>{const all=[];for(const t of town.tiles.values())all.push(...t.walkers.filter(o=>!o.mount));return all} // B1393: nobody talks from a bicycle
@@ -203,7 +204,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
       li.append(b);list.append(li);all.push(b)
     })
     const hint=document.createElement('small'),m=i=>name(i,pad.xbox)
-    hint.textContent=pad.on?m(B.up)+' '+m(B.down)+' Choose · '+m(B.cross)+' Reply · '+m(B.circle)+' Leave':'1–'+state.choices.length+' Reply · walk away to leave'
+    hint.textContent=pad.on?m(B.up)+' '+m(B.down)+' valib · '+m(B.cross)+' vastab · '+m(B.circle)+' lahkub':'1–'+state.choices.length+' vastab · mine eemale, kui aitab'
     menu.replaceChildren(list,hint);marked=pad.on?0:-1;mark(0)
   }
   // B2140: with a controller: up and down mark an answer, ✕ gives it, ○ ends the talk (gamepad.js).

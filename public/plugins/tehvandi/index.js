@@ -4,6 +4,7 @@ import {along} from '../../venues.js'
 import {project} from '../../projection.js'
 import {build,entrance} from './hill.js'
 import {fresh,press,step,windAt,ramp,hill,slope,gap,target,leaders} from './rules.js'
+import {show} from '../../screen.js'
 
 // Hill location: https://www.skisprungschanzen.com/EN/Ski%2BJumps/EST-Estonia/Otep%C3%A4%C3%A4/0125-Tehvandi
 const location=project([26.516873,58.04909])
@@ -23,9 +24,9 @@ export function enter(world){
   reset();build(w.root)
   hud=document.createElement('section')
   hud.id='tehvandi';hud.lang='et'
-  hud.style.cssText='position:fixed;bottom:clamp(74px,13vh,135px);left:50%;transform:translateX(-50%);width:min(90vw,410px);box-sizing:border-box;background:#0d243cef;border:1px solid #92d3ff;border-radius:14px;color:#f5fbff;font:600 14px/1.35 DM,system-ui,sans-serif;padding:12px 16px;z-index:6;pointer-events:none'
+  hud.style.cssText='width:min(90vw,410px);text-align:left'
   hud.innerHTML='<header style="display:flex;justify-content:space-between;color:#91d6ff"><b>TEHVANDI  /  K90</b><span></span></header><strong style="display:block;margin:4px 0;font-size:17px"></strong><div style="background:#44647e;border-radius:6px;position:relative;height:9px;margin:9px 0"><i style="position:absolute;background:#28cc91;height:100%;border-radius:4px"></i><b style="position:absolute;top:-3px;height:15px;width:4px;border-radius:2px;background:white"></b></div><footer></footer><aside style="border-top:1px solid #36566f;padding-top:5px;margin-top:8px;white-space:pre-line;font-size:13px"></aside>'
-  document.body.append(hud)
+  show(hud,'panel')
 }
 export function exit(){
   hud.remove()

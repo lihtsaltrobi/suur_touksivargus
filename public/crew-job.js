@@ -16,6 +16,7 @@ import {hideoutBy,districts} from './crew-rules.js'
 import {view,heard,send} from './crew.js'
 import * as sound from './sound.js'
 import {G,p,w,net,outside,cover,distance,down,ask,onPrompt,onFrame,onSetup,onUi,testApi,seldom} from './game.js'
+import {task} from './screen.js'
 
 let scene=null,id=0,bar=null,last=null,calm=0,loaded=0
 const others=new Map() // run id -> {j, scene}: the jobs of other gangs near by
@@ -172,7 +173,7 @@ function hud(){
 }
 onSetup(()=>{
   bar=document.createElement('div');bar.id='crewJobBar';bar.hidden=true;bar.lang='et'
-  document.getElementById('tasks').append(bar);heard.push(got)
+  task(bar,'crew');heard.push(got)
 })
 onFrame(485.2,()=>draw())
 onUi(461.5,()=>hud())

@@ -6,16 +6,39 @@ import {G,onSetup,onKey,onUi,testApi,ui,w} from './game.js'
 import {releaseMouse} from './pointer.js'
 import {showActions} from './actions.js'
 import {pad,glyph} from './rumble.js'
+import {weapons} from './weapons.js'
+import {line as say} from './hud.js'
+import {shown} from './screen.js'
 
-let menu,button,tip,played=0,saved=0
+let menu,button,played=0,saved=0,told=null
 const others=()=>[...document.querySelectorAll('dialog[open]')].some(d=>d!==menu)
 export function openMenu(){
   if(!menu||menu.open)return
   releaseMouse()
   // The phone's dot shows on the ☰ and on its entry.
   menu.querySelector('#phoneButton .dot').hidden=document.getElementById('unread').hidden
-  menu.showModal()
+  tell();menu.showModal()
   menu.querySelector('button').focus()
+}
+// B2272: what the game screen does not say all the time: the time, the place, the money, how one is, the city, and every task
+// that waits behind the one in the corner, with its buttons.
+function tell(){
+  const $=id=>document.getElementById(id),has=[]
+  $('nowMoney').textContent='€ '+w.stats.money+($('bankline')?.textContent?' · '+$('bankline').textContent:'')
+  has.push('Tervis '+Math.floor(w.stats.health));if(w.stats.armour>0)has.push('vest '+Math.ceil(w.stats.armour))
+  if(!w.game)for(const i of w.stats.owned)has.push(weapons[i].name.toLowerCase())
+  if(w.stats.grenades)has.push('granaate '+w.stats.grenades);if(w.stats.drone)has.push('droon')
+  $('nowBody').textContent=has.join(' · ')
+  const rows=[...document.getElementById('tasks').children].filter(el=>!el.hidden&&el.textContent.trim())
+  $('nowTasks').replaceChildren(...rows.map(el=>{
+    const row=document.createElement('div'),text=document.createElement('span'),own=el.id==='goal'
+    text.textContent=own?$('objective').textContent:[...el.childNodes].filter(n=>n.nodeName!=='BUTTON'&&n.textContent.trim()).map(n=>n.textContent.trim()).join(' · ');row.append(text)
+    if(!own)for(const b of el.querySelectorAll('button:not([hidden])')){
+      const go=document.createElement('button');go.type='button';go.textContent=b.textContent.replace(b.querySelector('kbd')?.textContent||'\0','').trim();go.onclick=()=>{menu.close();b.click()};row.append(go)
+    }
+    return row
+  }))
+  $('nowTasks').hidden=!rows.length
 }
 export const closeMenu=()=>menu?.open&&menu.close()
 export function toggleMenu(){menu?.open?closeMenu():openMenu()}
@@ -28,7 +51,7 @@ function grid(e){
   return true
 }
 onSetup(()=>{
-  menu=document.getElementById('menu');button=document.getElementById('menuButton');tip=document.getElementById('tip')
+  menu=document.getElementById('menu');button=document.getElementById('menuButton')
   if(!menu)return
   button.onclick=e=>{e.currentTarget.blur();toggleMenu()}
   document.getElementById('actionsButton').onclick=()=>showActions()
@@ -59,14 +82,14 @@ onKey(19,e=>{
 // The hint line counts the time it was shown, so a reload goes on where it was.
 let last=0
 onUi(460,()=>{
-  const key=button?.querySelector('kbd'),mark=glyph('Tab');if(key&&key.textContent!==mark)key.textContent=mark // B1982
-  if(!tip)return
+  if(!button)return
+  const key=button.querySelector('kbd'),mark=glyph('Tab');if(key&&key.textContent!==mark)key.textContent=mark // B1982
   const now=G.elapsed,dt=Math.min(1,Math.max(0,now-last));last=now
   const touch=document.body.classList.contains('touch')
-  const line=w.game||ui.modal?null:tutorialLine(touch,played,pad.on?pad.xbox?'xbox':'ps':null)
-  if(played<TUTORIAL.seconds&&!document.hidden)played+=dt
+  const line=w.game||ui.modal||w.wanted>0||G.aimHeld||shown('speech')?null:tutorialLine(touch,played,pad.on?pad.xbox?'xbox':'ps':null)
+  if(played<TUTORIAL.seconds&&!document.hidden&&!(w.wanted>0||G.aimHeld||shown('speech')))played+=dt
   if(played-saved>=5||played>=TUTORIAL.seconds&&saved<TUTORIAL.seconds){saved=played;try{localStorage.setItem('tutorial',String(Math.round(played)))}catch{}}
-  if(tip.textContent!==(line||''))tip.textContent=line||''
-  tip.hidden=!line
+  // B2272: said once, among the other messages (hud.js).
+  if(line!==told){told=line;if(line)say('tip',line,TUTORIAL.shown)}
 })
-testApi({menu:{open:openMenu,close:closeMenu,get shown(){return !!menu?.open},get tip(){return tip?.hidden?null:tip?.textContent}}})
+testApi({menu:{open:openMenu,close:closeMenu,get shown(){return !!menu?.open},get tip(){return told}}})

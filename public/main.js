@@ -213,7 +213,7 @@ net.onResume=r=>{
   }
   if(!k?.spot||w.game||p.ride||p.seat||p.room!=='city'||Math.hypot(p.x-spawn.x,p.z-spawn.z)>8)return
   arrive(k.spot,p);net.spread=false
-  toast('Continuing where you left off')
+  toast('Jätkad sealt, kus pooleli jäi')
 }
 // B878: no player can hurt another who has just joined or woken up, or who is
 // still waiting for the ambulance.
@@ -258,7 +258,7 @@ function prompts(dt){
   if(runPrompt(anew?1:promptParts(dt),anew))shown=G.action;else G.action??=shown
 }
 onFrame(300,dt=>{
-  if(w.game)G.objective=w.game.tick?.(dt)||'X · Return to Tallinn'
+  if(w.game)G.objective=w.game.tick?.(dt)||'X · Tagasi Tallinna'
   else{if(!copter.flying)prompts(dt);G.objective=jobs.tick()||fare;if(copter.flying)G.objective=copter.status();if(p.seat)G.objective=seats.label()}
 })
 // B875, B878: a witness's call and the protection override the objective line.

@@ -67,22 +67,22 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
     if(!o)return
     who=o;o.talking=true;o.still=o.clock?.()??null;o.pace=0;waited=0
     const q=o.actor.position;spot={x:q.x,y:q.y,z:q.z}
-    phase='hail';toast('A fare is waving · stop beside them')
+    phase='hail';toast('Klient viipab · peatu tema kõrval')
   }
   function board(){
     const g=graph([...town.tiles.values()].flatMap(t=>t.ways))
     let to=null,route=null
     for(let i=0;i<6&&!route;i++){to=destination(g.nodes.values(),p.x,p.z);route=to&&plan(g,p,to)}
-    if(!route)return stop('No street to drive the fare to')
+    if(!route)return stop('Pole tänavat, kuhu klient viia')
     who.actor.visible=marker.visible=false
     goal={x:to.x,z:to.z,label:street(to.x,to.z)}
     metres=Math.round(route.length);started=clock;wear=p.wear||0;crashes=0;phase='ride'
-    toast('Passenger in · '+goal.label+' · '+metres+' m · €'+fare(metres))
+    toast('Klient peal · '+goal.label+' · '+metres+' m · €'+fare(metres))
   }
   function pay(){
     const {total:meter,bonus,penalty}=payout(metres,clock-started,crashes),total=payFor('taxi',meter),tip=total-meter
     earn(stats,total,'taxi');deed('fare')
-    toast('+€'+total+(bonus?' · fast +€'+bonus:'')+(penalty?' · crash −€'+penalty:'')+(tip?' · tips +€'+tip:'')) // B911 upgrade tips
+    toast('+€'+total+(bonus?' · fast +€'+bonus:'')+(penalty?' · avarii −€'+penalty:'')+(tip?' · tips +€'+tip:'')) // B911 upgrade tips
     // The passenger gets out on the kerb side and walks off.
     if(who){
       const o=figure(root,who.look,who.profile),a=p.a
@@ -97,9 +97,9 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
     // The map pin: the hailing walker, then the destination.
     get pin(){return phase==='ride'?goal:phase==='hail'?spot:null},
     press(){
-      if(phase)return stop('Taxi job ended')
-      if(!driving())return toast('Steal a green Takso to work as a driver')
-      phase='look';scan=0;toast('Taxi job · looking for a fare')
+      if(phase)return stop('Taksotöö lõppes')
+      if(!driving())return toast('Taksotööks võta roheline takso')
+      phase='look';scan=0;toast('Taksotöö · otsin klienti')
     },
     cancel:stop,
     // Runs after the traffic has moved. Returns the objective line.
@@ -113,11 +113,11 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
       }
       leaving=leaving.filter(l=>l.t<=4)
       const on=driving()
-      if(!phase)return on?'L · Taxi job':''
-      if(!on||p.wear>=3)return stop(p.wear>=3?'Taxi wrecked · job over':'Left the taxi · job over'),''
+      if(!phase)return on?'L · Taksotöö':''
+      if(!on||p.wear>=3)return stop(p.wear>=3?'Takso on romu · töö läbi':'Tulid taksost välja · töö läbi'),''
       if(phase==='look'){
         if(clock>=scan){scan=clock+1;hail()}
-        return phase==='look'?'Taxi · looking for a fare · L ends':''
+        return phase==='look'?'Takso · otsin klienti · L lõpetab':''
       }
       if(phase==='hail'){
         // The walker waits on the spot and waves, facing the taxi.
@@ -130,7 +130,7 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
         const d=gap(spot)
         if(d>160||waited>90){release(true);phase='look';scan=clock+1;return ''}
         if(canBoard(p.speed,d))board()
-        return phase==='hail'?'Taxi · fare waving · '+Math.round(d)+' m · stop beside them':''
+        return phase==='hail'?'Takso · klient viipab · '+Math.round(d)+' m · peatu tema kõrval':''
       }
       // Each knock that dents the bodywork is one crash, however hard.
       if((p.wear||0)>wear)crashes++
@@ -139,7 +139,7 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
       flag.visible=d<270
       if(flag.visible){flag.position.set(goal.x,town.height(goal.x,goal.z),goal.z);ring.scale.x=ring.scale.z=1+.1*Math.sin(clock*4)}
       if(arrived(p.speed,d))pay()
-      return phase==='ride'?'Taxi · '+goal.label+' · '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km')+' · '+(left>0?left+' s for a bonus':Math.round(clock-started)+' s')+' · €'+payFor('taxi',fare(metres))+perkLine('taxi'):''
+      return phase==='ride'?'Takso · '+goal.label+' · '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km')+' · '+(left>0?left+' s boonuseni':Math.round(clock-started)+' s')+' · €'+payFor('taxi',fare(metres))+perkLine('taxi'):''
     }
   }
   // B1881: the steps for the phone's Tööotsad. Behind the wheel the work begins by itself, once for each time one gets in.

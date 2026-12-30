@@ -364,7 +364,7 @@ export function offend(crime,seen=false){
   if(!seen&&!witnessed(p,watchers(),G.walls,witnessRange*notice(crime)))return witness.crime(crime)
   w.wanted=escalate(w.wanted,crime,w.crime);w.crime=crime;tell(crime,'seen')
   // B1048: violence makes it an armed response for the rest of the chase.
-  if(violent.has(crime)&&!w.armed){w.armed=true;toast('Armed police · they will shoot')}
+  if(violent.has(crime)&&!w.armed){w.armed=true;toast('Relvastatud politsei · nad tulistavad')}
 }
 // B1002: the officer thrown out of a patrol car has seen it all. They get up after the fall and give chase.
 let robbed=null
@@ -437,7 +437,7 @@ export function arrest(){
 }
 function letGo(){
   retire();releasePatrol();policeReturn=G.elapsed+6
-  w.wanted=0;w.crime='';w.armed=false;toast('The police let you go')
+  w.wanted=0;w.crime='';w.armed=false;toast('Politsei laskis su minema')
 }
 // server: the bail is already gone from the server purse and the chase ended there (no {crime:{arrest}}).
 function jail(fine,server){
@@ -482,7 +482,7 @@ export function police(dt){
   // B1195: slower while the police see the player, faster once it is out of the ring they search (police-sight.js).
   w.wanted=Math.max(0,w.wanted-dt*look(watchers))
   if(w.wanted<=0){
-    if(chasing&&!down())toast('The police gave up')
+    if(chasing&&!down())toast('Politsei andis alla')
     retire();releasePatrol();robbed=null;w.armed=false;return
   }
   const unit=response(w.wanted)

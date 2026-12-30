@@ -11,6 +11,7 @@ import {pad} from './rumble.js'
 import {B,mark as padMark} from './pad-buttons.js'
 import {G,p,w,ui,camera,canvas,outside,down,onFrame,onDrawn,onPrompt,onSetup,testApi,seldom} from './game.js'
 import {begin,press,step,leash,place,words,nameOf,named,formOf,most} from './question-rules.js'
+import {show as onScreen,over} from './screen.js'
 
 const says=document.createElement('div'),menu=document.createElement('div'),v=new T.Vector3()
 says.id='askSays';menu.id='askMenu';says.hidden=menu.hidden=true
@@ -91,7 +92,7 @@ export function ask(title,text,answers,{who,tale=false,sudden=false,here:mine=fa
   menu.replaceChildren(no,...tale?[top]:[],...long?[Object.assign(document.createElement('p'),{textContent:said})]:[],list,foot)
   menu.setAttribute('aria-label',title)
   menu.classList.toggle('many',answers.length>most);menu.classList.toggle('long',long)
-  if(!says.isConnected)document.body.append(says,menu)
+  if(!says.isConnected){over(says);onScreen(menu,'window')}
   says.hidden=tale;menu.hidden=false;document.body.classList.add('asking')
   const d=here?Math.hypot(here.x-p.x,here.z-p.z):0
   q={who,title,text,buttons,s:begin(rows,clock(),{sudden}),far:mine?4.5:leash(d),room:p.room,game:w.game,fig:who?.isObject3D?who:null,box:null}
@@ -135,7 +136,7 @@ onDrawn(20,()=>{
   if(says.hidden)return
   const o=at(q.who);if(!o)return
   o.top?v.copy(o.top):v.set(o.x,o.y+o.h,o.z);v.project(camera)
-  if(!q.box||q.wide!==innerWidth){q.wide=innerWidth;q.box={w:says.offsetWidth,h:says.offsetHeight+10};q.top=menu.getBoundingClientRect().top;q.corners=[...document.querySelectorAll('header,aside,#seaBoss,#mapButton,#menuButton,#chatButton')].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.width<innerWidth*.6&&r.top<120)}
+  if(!q.box||q.wide!==innerWidth){q.wide=innerWidth;q.box={w:says.offsetWidth,h:says.offsetHeight+10};q.top=menu.getBoundingClientRect().top;q.corners=[...document.querySelectorAll('#state,#tasks,#mapButton,#menuButton')].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.width<innerWidth*.6&&r.top<120)}
   const x=(v.x+1)/2*innerWidth,to=place({x,y:(1-v.y)/2*innerHeight,front:v.z<1},q.box,{w:innerWidth,top:document.body.classList.contains('touch')&&innerHeight>innerWidth?56:4,bottom:q.top,corners:q.corners})
   says.style.transform='translate('+to.x.toFixed(1)+'px,'+to.y.toFixed(1)+'px) translate(-50%,-100%)'
   // The tip stays on the head when the bubble had to step aside.

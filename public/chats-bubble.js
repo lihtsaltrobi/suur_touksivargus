@@ -7,12 +7,13 @@ import {speak} from './voice-rules.js'
 import {heard as through} from './hush.js'
 import {p,camera} from './game.js'
 import {closed} from './chats-rules.js'
+import {over} from './screen.js'
 export const most=3
 const list=[],spare=[],v=new T.Vector3()
 let made=0
 function element(){
   if(spare.length)return spare.pop()
-  const el=document.createElement('div');el.className='chatsBubble';document.body.append(el);made++
+  const el=document.createElement('div');el.className='chatsBubble';over(el);made++
   return el
 }
 function free(b){b.el.hidden=true;spare.push(b.el);list.splice(list.indexOf(b),1)}

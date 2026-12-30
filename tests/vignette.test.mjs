@@ -19,6 +19,7 @@ test('the layer lies between the view and the HUD, lets clicks through and is hi
   assert.ok(html.indexOf('<canvas id="game">')<html.indexOf('id="vignette"'),'after the canvas')
   const rule=css.match(/#vignette\{([^}]*)\}/)[1]
   assert.match(rule,/pointer-events:none/);assert.match(rule,/z-index:0/);assert.match(rule,/transparent 55%/)
-  assert.match(css,/header,aside,footer[^{]*\{position:absolute;z-index:1\}/,'the HUD stays above it')
+  const hud=readFileSync(new URL('../public/screen.css',import.meta.url),'utf8')
+  assert.match(hud,/#state,#tasks,#notes[^{]*\{[^}]*z-index:1/,'the HUD stays above it')
   assert.match(css,/\.joining>:not\(#game,#join,#update,noscript\)\{display:none\}/,'hidden on the join page')
 })

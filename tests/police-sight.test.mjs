@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {range,drain,radius,state,hunt} from '../public/police-sight-rules.js'
-import {pursuit,crimes} from '../public/chase.js'
+import {TOLD,pursuit,crimes} from '../public/chase.js'
 
 const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 
@@ -27,16 +27,16 @@ test('B1195 the first officer goes to the very spot, the others spread round it 
 })
 
 test('B1195 the line under the stars says whether the police see the player', () => {
-  assert.equal(pursuit(17.2,crimes.shooting),'Shooting · 18 s')
-  assert.equal(pursuit(17.2,crimes.shooting,'seen'),'Shooting · 18 s · in sight')
-  assert.equal(pursuit(17.2,crimes.shooting,'search'),'Shooting · 18 s · searching')
-  assert.equal(pursuit(17.2,crimes.shooting,'lost'),'Shooting · 18 s · lost you');assert.equal(pursuit(0,crimes.shooting,'lost'),'')
+  // B2272: one word at a time: what for, a few seconds, then what they do.
+  assert.equal(pursuit(17.2,crimes.shooting,'seen',0),'Tulistamine');assert.equal(pursuit(17.2,crimes.shooting,'seen',TOLD),'näeb sind')
+  assert.deepEqual(['search','lost','coming',null].map(s=>pursuit(17.2,crimes.shooting,s)),['otsib','kaotas su','on teel',''])
+  assert.equal(pursuit(0,crimes.shooting,'lost'),'')
 })
 
 test('B1195 police-play.js runs the wanted seconds down by the sight and sends the officers to its target', () => {
   const r=read('police-play.js')
   for(const s of ['w.wanted=Math.max(0,w.wanted-dt*look(watchers))','const q=o.position,to=target(n++),a=headingTo(q,to)','to===p?distance(q):Math.hypot(q.x-to.x,q.z-to.z)',"import {look,target} from './police-sight.js'"])assert.ok(r.includes(s),s)
   assert.ok(read('big-map.js').includes('for(const a of mapAreas){c.beginPath();c.arc(X(a.x),Y(a.z),a.r*zoom'))
-  assert.ok(read('hud.js').includes("label('reason',pursuit(w.wanted,w.crime,w.sight))"))
+  assert.ok(read('hud.js').includes("label('reason',pursuit(w.wanted,w.crime,w.sight,"))
   assert.ok(read('police-sight.js').includes('st.seen=witnessed({x:p.x,y:p.y+1.2,z:p.z},watchers(),G.walls,range)'))
 })

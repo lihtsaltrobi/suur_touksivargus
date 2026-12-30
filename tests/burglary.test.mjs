@@ -75,7 +75,7 @@ test('the lock pick: pins set in the green, two misses set off the alarm, a seed
   assert.equal(press(s,99),s,'a finished pick stays as it is')
 })
 test('burglary is a crime of its own the wanted level knows, not a violent one',()=>{
-  assert.equal(crimes.burglary,'Burglary')
+  assert.equal(crimes.burglary,'Sissemurdmine')
   assert.ok(kinds.includes('burglary'))
   assert.ok(!violent.has(crimes.burglary))
 })

@@ -14,6 +14,7 @@ const kept={ // id: [module, tab, key in the browser]
   ao:['ao.js','graafika','ao'],bloom:['bloom.js','graafika','bloom'],dof:['talk-focus.js','graafika','talkFocus'],speedblur:['speed-blur.js','graafika','speedBlur'],hitfx:['hitfx.js','graafika','hitfx'],
   sound:['sound.js','heli','sound'],soundVolume:['sound.js','heli','soundVolume'],musicVolume:['music.js','heli','musicVolume'],music:['music.js','heli','music'],roofSong:['rooftops.js','heli','own'],microphone:['voice-settings.js','heli','microphone'],
   lookSpeed:['camera-settings.js','kaamera','lookSpeed'],invertY:['camera-settings.js','kaamera','invertY'],shake:['camera-settings.js','kaamera','shake'],levelHorizon:['camera-settings.js','kaamera','levelHorizon'],
+  hudSize:['screen.js','graafika','hudSize'],
   aids:['driving-aids.js','juhtimine','aids'],lockon:['lockon.js','juhtimine','lockon'],keyScheme:['key-scheme.js','juhtimine','keyScheme'],
   deadZone:['camera-settings.js','pult','deadZone'],rumble:['camera-settings.js','pult','rumble'],assist:['assist.js','pult','assist'],padOrder:['controls.js','pult','padOrder'],
   keys:['key-scheme.js','klahvid','keyScheme']

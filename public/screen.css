@@ -1,0 +1,198 @@
+/* B2272: the game screen (docs/ui/hud.md). An element comes onto it by show() of screen.js, which gives it data-hud and, while it is
+   among the four most important, the class in. What is said once here holds for all of them: letters are in em of --hud, places
+   keep to the safe edges --sl --st --sr --sb, colours are those of window.css. */
+:root{--red:#ee5f69;--mint:#72f6ad;--solid:#172233e6;--hud:16px;--sl:clamp(16px,2vw,32px);--sr:var(--sl);--st:clamp(14px,2.2vh,26px);--sb:var(--st);--m:clamp(130px,13vw,190px);--lean:.55em;
+  --slant:polygon(var(--lean) 0,100% 0,calc(100% - var(--lean)) 100%,0 100%)}
+body.touch{--sl:max(10px,env(safe-area-inset-left));--sr:max(10px,env(safe-area-inset-right));--st:max(8px,env(safe-area-inset-top));--sb:max(8px,env(safe-area-inset-bottom));--m:96px}
+/* A television cuts its edges (5 %) and is looked at from three metres: 30 px letters, 24 the least, at 1920 × 1080. */
+body.tv{--hud:clamp(19px,min(1.5625vw,2.78vh),60px);--sl:5vw;--sr:5vw;--st:5vh;--sb:5vh;--m:clamp(150px,min(13vw,24vh),420px)}
+[data-hud]:not([data-in],dialog){display:none!important}
+[data-hud][data-in]{animation:hud-in .16s ease-out}
+@keyframes hud-in{from{opacity:0}}
+#state,#tasks,#notes,#prompt,footer,#mapButton{position:absolute;z-index:1;font:800 var(--hud)/1.25 DM,Arial;color:#fff}
+
+/* ---- The numbers: letters with an ink edge, no box. */
+#state{top:var(--st);right:var(--sr);display:flex;flex-direction:column;align-items:flex-end;gap:.45em;pointer-events:none;text-align:right}
+#state>*{display:flex;align-items:center;gap:.4em;font-size:1.25em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;paint-order:stroke fill;-webkit-text-stroke:.24em var(--ink)}
+#state svg{width:1.15em;height:1.15em;flex:none;overflow:visible;stroke:var(--ink);stroke-width:3px;paint-order:stroke}
+#wanted{flex-direction:row-reverse}#wanted b{color:var(--gold);letter-spacing:.08em;font-size:1.25em}
+#reason{font-size:.8em}
+#life{appearance:none;width:3.4em;height:.5em;border:0;overflow:hidden;background:var(--ink);box-shadow:0 0 0 2px var(--ink);transform:skewX(-8deg);--hp:var(--mint)}
+#life::-webkit-progress-bar{background:var(--ink)}#life::-webkit-progress-value{background:var(--hp)}#life::-moz-progress-bar{background:var(--hp)}
+#life.blink{animation:lifeBlink .5s steps(2,end) 2}
+@keyframes lifeBlink{50%{--hp:#fff}}
+#vest{font-size:.8em}#weapon{font-size:.8em}
+#speed strong{font-size:1.5em}#speed{align-items:baseline}
+#limit{display:inline-grid;place-items:center;align-self:center;width:1.9em;height:1.9em;border:.24em solid var(--red);border-radius:50%;background:#fff;color:var(--ink);-webkit-text-stroke:0;font-size:.8em;font-weight:900}
+#charge,#cruise{font-size:.8em}#cruise,#cash{color:var(--mint)}
+#purse{flex-direction:column;align-items:flex-end;gap:.1em}#cash{font-size:1.3em;font-weight:1000}
+#bankline{font-size:.8em;color:var(--gold)}#bankline:empty{display:none}
+#boost{color:var(--gold)}
+#wind i,#legs i{display:block;width:4.5em;height:.5em;background:var(--ink);box-shadow:0 0 0 2px var(--ink);transform:skewX(-8deg)}#wind b,#legs b{display:block;height:100%;background:#fff}
+#wind.weary b,#legs.weary b{background:var(--red)}#wind.tail b{background:var(--mint)}
+
+/* ---- What one is doing: one line in the corner. */
+#tasks{top:var(--st);left:var(--sl);max-width:min(27em,27vw)}
+#tasks>*{display:flex;align-items:center;flex-wrap:wrap;gap:.2em .7em;width:fit-content;max-width:100%;margin:0;padding:.45em 1.1em .5em;background:var(--solid);clip-path:var(--slant);color:#fff;font:800 1em/1.3 DM,Arial;text-align:left}
+#tasks>* b{color:var(--gold)}
+#tasks button:not(#goal){flex:none;margin:0;padding:.3em .7em;background:#ffffff26;color:inherit;font:inherit}
+#tasks button:is(:hover,:focus-visible){background:var(--gold);color:var(--ink)}#tasks>:is(#mobBar,#seaBoss){display:grid;min-width:16em}
+
+/* ---- One message at a time, in one place. On a computer the names of a place and of a vehicle stand low at the right. */
+#notes{top:var(--st);left:0;right:0;margin:auto;width:max-content;max-width:min(36em,40vw);display:flex;flex-direction:column;align-items:center;gap:.4em;pointer-events:none;text-align:center;text-wrap:balance}
+#notes>:is(#objective,#toast,#tip,#chatLine){padding:.5em 1.3em .55em;background:var(--solid);clip-path:var(--slant);overflow-wrap:anywhere;max-width:100%}
+#notes>#objective{font-size:1.15em;background:var(--ink)}
+body.has-panel:not(.touch) #notes{top:auto;bottom:24vh}
+:is(#area,#rideName){position:fixed;right:var(--sr);bottom:calc(var(--sb) + 3.4em);max-width:min(40vw,28em);pointer-events:none;text-align:right}
+#area{--most:min(34vw,28em);--high:min(22vh,12em)}
+#area strong{display:block;font:1000 italic 2.6em/1.08 DM,Arial;letter-spacing:-.04em;paint-order:stroke fill;-webkit-text-stroke:.13em var(--ink);overflow-wrap:anywhere}
+#area :is(.drawn,.plate){--wide:min(var(--most),calc(var(--high)*var(--shape)));position:relative;width:var(--wide);margin-left:auto}
+#area img{display:block;width:100%;height:auto}#area .drawn strong{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#area .plate strong{position:absolute;display:grid;place-content:center;text-align:center;white-space:pre;overflow-wrap:normal;font:1000 calc(var(--wide)*var(--type))/1.02 'DM Phone',DM,Arial;letter-spacing:0;-webkit-text-stroke:.16em var(--ink)}
+#area .feel{display:block;width:max-content;max-width:100%;margin:.4em 0 0 auto;padding:.25em .9em;background:var(--solid);clip-path:var(--slant);font-size:.9em}
+#rideName strong{display:block;font:1000 italic 2.1em/1.1 DM,Arial;letter-spacing:-.03em;color:var(--gold);paint-order:stroke fill;-webkit-text-stroke:.16em var(--ink)}
+#rideName span{display:block;font-size:1.05em;paint-order:stroke fill;-webkit-text-stroke:.24em var(--ink)}#rideName span:empty{display:none}
+
+/* ---- The yellow hint, and ☰ for a free mouse. */
+#prompt{left:50%;bottom:var(--sb);transform:translateX(-50%);max-width:50vw;padding:.5em 1.5em .55em 1.1em;background:var(--gold);color:var(--ink);clip-path:var(--slant);font-weight:1000;font-size:calc(var(--hud)*1.06);pointer-events:none;text-align:center}
+#prompt kbd{background:var(--ink);color:#fff;padding:.2em .55em;box-shadow:none;font-size:.9em;margin-right:.3em}
+footer{right:var(--sr);bottom:var(--sb);display:flex;align-items:center;gap:.7em;padding:0 .3em 0 1.2em;background:var(--solid);clip-path:var(--slant);font-size:max(14px,.8em)}
+footer:has(#mouseHint:empty){padding-left:.6em}#mouseHint:empty{display:none}
+#menuButton{position:relative;display:flex;align-items:center;gap:7px;min-width:44px;min-height:44px;padding:0 .7em}#menuButton svg{width:24px;height:24px}#menuButton kbd{margin:0;font-size:max(12px,.8em)}
+#unread{position:absolute;top:4px;right:2px;min-width:16px;padding:0 4px;border-radius:50%;background:var(--red);color:#fff;font-size:12px;line-height:16px;text-align:center}
+#unread:empty{min-width:12px;height:12px;padding:0}
+
+/* ---- The map. */
+#mapButton{left:var(--sl);bottom:var(--sb);width:var(--m);height:var(--m);padding:0;border:4px solid var(--ink);border-radius:50%;background:var(--ink)}
+#mapButton span{position:absolute;top:2%;left:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--ink);font-size:max(12px,.8em);width:1.8em;line-height:1.8em}
+#mini{display:block;width:100%;height:100%;border-radius:50%}#miniZoom{display:none}
+
+/* ---- What is said to the player: low in the middle, over the hint. */
+:is(#missionTalk,#codriver,#flightsay,#talking,#ski){position:fixed;z-index:1;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 4em);width:max-content;max-width:min(38em,56vw);font:700 var(--hud)/1.35 DM,Arial;color:#fff;text-align:center;pointer-events:none}
+#missionTalk{display:grid;justify-items:center;gap:.4em}
+#missionTalk p,#flightsay{margin:0;padding:.35em .9em .45em;background:var(--solid);font-size:calc(var(--hud)*1.1);line-height:1.35;text-wrap:balance}#missionTalk p[hidden]{display:none}#missionTalk b,#flightsay b{display:block;color:var(--gold);font-size:.8em}
+#missionTalk p:not([hidden])~p{display:none}
+#codriver{display:flex;align-items:center;gap:.6em;padding:.4em .5em .5em 1em;background:var(--solid);text-align:left}#codriver i{font-style:normal;font-size:1.6em;line-height:1}#codriver b{display:block;font-size:.8em;color:var(--gold)}
+#codriver p{margin:0;font-size:1.1em;font-weight:800;line-height:1.25;text-wrap:balance}#codriver button{flex:none;width:44px;height:44px;margin:0;padding:0;border:0;background:none;color:#fff;font-size:16px;pointer-events:auto;cursor:pointer}
+#codriver[data-mood="2"]{background:var(--ink)}#codriver[data-mood="2"] :is(b,p){color:var(--red)}#codriver[data-mood="2"] p{text-transform:uppercase}
+#talking{z-index:41;display:flex;align-items:center;gap:.7em;padding:.5em 1.1em;background:var(--ink);border-left:6px solid var(--gold);font-weight:800}#talking.on{border-color:var(--mint)}
+#talking i{flex:none;width:44px;height:10px;background:#ffffff40;transform:skewX(-8deg)}#talking b{display:block;height:100%;background:var(--mint);transform:scaleX(0);transform-origin:0 50%}
+body.cutscene #talking{bottom:auto;top:calc(12vh + 14px)}
+#ski{bottom:auto;top:15%}#ski b{display:block;font:1000 italic 1.9em/1.1 DM,Arial;color:var(--gold);paint-order:stroke fill;-webkit-text-stroke:.16em var(--ink);text-wrap:balance}
+#ski span{display:inline-block;margin-top:.3em;padding:.2em .9em;background:var(--solid);font-weight:800}#ski.clean span{color:var(--mint)}#ski.sloppy b{color:#fff}#ski.hint b{font:800 1em/1.4 DM,Arial;color:#fff;-webkit-text-stroke:.24em var(--ink)}
+.asking #missionTalk{bottom:auto;top:150px}
+
+/* ---- A new version of the game: the least of all. */
+#update{position:fixed;z-index:5;right:var(--sr);bottom:calc(var(--sb) + 60px);max-width:92vw;background:var(--ink);padding:8px 12px;font-size:14px}
+#update button{min-height:44px;padding:0 12px}#refresh{margin-left:7px;background:var(--gold);color:var(--ink)}#later{font-size:21px;vertical-align:middle}
+.joining #update:not([hidden]){display:block!important;top:12px;bottom:auto}
+
+/* ---- ☰: what the screen does not say all the time. */
+#now{margin:0 0 10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;font-size:14px;line-height:1.3}#now div{display:flex;gap:8px;min-width:0}
+#now dt{flex:none;width:3.1em;color:#ffffffb3}#now dd{margin:0;min-width:0;font-weight:800;overflow-wrap:anywhere}#now #light{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--red)}#now #date::after{content:" · "}
+#nowTasks{display:grid;gap:2px;margin:0 0 12px;font-size:14px}#nowTasks div{display:flex;align-items:center;gap:10px;padding:2px 0 2px 10px;border-left:4px solid var(--gold)}#nowTasks span{flex:1;min-width:0}
+#nowTasks button{min-height:44px;padding:0 12px;background:#ffffff1f;color:#fff;font:800 14px DM,Arial}
+@media(max-width:560px){#now{grid-template-columns:1fr}}
+
+/* ---- Fingers. The map and the task at the upper left, ☰ in the upper right corner, the numbers beside it, messages under them. */
+.touch :is(#prompt,#mouseHint,#menuButton kbd,#menu kbd,#menu small,#tasks kbd){display:none}
+.touch #mapButton{top:var(--st);bottom:auto;border-width:3px}
+.touch footer[data-hud][data-hud]{display:contents!important}
+.touch #menuButton{position:absolute;z-index:2;top:var(--st);right:var(--sr);width:44px;height:44px;padding:0;justify-content:center;border-radius:50%;background:#17223399;border:2px solid #ffffff4d;color:#fff}
+.touch #unread{top:-4px;right:-4px}
+.touch #state{right:calc(var(--sr) + 52px);max-width:calc(100vw - var(--sl) - var(--sr) - var(--m) - 62px);gap:.3em}
+.touch #state>*{font-size:1.1em}
+.touch #tasks{z-index:2;top:calc(var(--st) + var(--m) + 8px);max-width:calc(100vw - var(--sl) - var(--sr))}.touch.no-map #tasks{top:calc(var(--st) + 52px);max-width:calc(100vw - var(--sl) - var(--sr) - 90px)}
+.touch #tasks>*{pointer-events:auto;min-height:36px;padding:.4em 1em}.touch #tasks>:not(.open,#jobStep,#missionLine){flex-wrap:nowrap;max-width:min(60vw,300px)}.touch #tasks>:not(.open,#jobStep,#missionLine)>:is(button,span+span+span){display:none}
+.touch.no-map #tasks #goal{white-space:normal;max-height:3.4em}
+.touch #goal,.touch #tasks>:not(.open,#jobStep,#missionLine)>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* What a passenger must know: the line and the next stop; a tap tells the rest. */
+.touch #tasks>#busride:not(.open){flex-wrap:wrap;gap:0 .7em}.touch #tasks>#busride:not(.open)>span+span{display:none}#busride b{white-space:nowrap}
+body:not(.touch) #tasks>#jobStep>span{flex:1 0 100%}
+.touch #tasks>#jobStep{font-size:14px;padding:.35em .9em}
+.touch #tasks button:not(#goal){min-height:44px;padding:0 .8em}.touch #tasks>:is(#mobBar,#seaBoss):not(.open)>:is(div,small){display:none}
+.touch #tasks>#jobStep{pointer-events:none}.touch #jobStep button{pointer-events:auto}
+.touch #notes{left:var(--sl);right:var(--sr);width:auto;max-width:none;transform:none;top:calc(var(--st) + var(--m) + 56px)}.touch.no-map #notes{top:calc(var(--st) + 108px)}
+/* A task with buttons takes two lines. */
+@media(orientation:portrait){.touch:has(:is(#jobStep,#missionLine)[data-in] button:not([hidden])) #notes{top:calc(var(--st) + var(--m) + 104px)}.touch.no-map:has(:is(#jobStep,#missionLine)[data-in] button:not([hidden])) #notes{top:calc(var(--st) + 104px)}}
+.touch #notes>*{max-width:min(100%,400px)}.touch #notes>#objective{font-size:1em}
+.touch #notes>:is(#area,#rideName,#missionTalk,#codriver,#flightsay,#ski){position:static;transform:none;text-align:center}.touch #area{--most:min(62vw,300px);--high:18vh}.touch #area .sign,.touch #area .feel{margin-inline:auto}.touch #area strong{font-size:1.7em}
+.touch #talking{bottom:auto;top:39%}.touch #missionTalk p{font-size:1em}
+@media(orientation:landscape){
+  .touch #state{flex-direction:row-reverse;max-width:46vw;gap:.9em}
+  .touch #state>*{flex:none}
+  .touch #tasks{max-width:38vw}.touch.no-map #tasks{top:var(--st);max-width:38vw}.touch #notes{top:calc(var(--st) + 44px);left:27vw;right:27vw}.touch #talking{top:30%}
+}
+
+/* The stick on the left; at the right two or three big buttons, over them what can be done here, then small ones for what one has. */
+#pad{position:fixed;inset:0;z-index:1;pointer-events:none;font:800 13px/1.15 DM,Arial;--b:56px}
+#pad button{pointer-events:auto;touch-action:none;position:absolute;display:grid;place-items:center;width:var(--b);height:var(--b);padding:0;border-radius:50%;background:#1722336b;border:2px solid #ffffff4d;color:#fff;font:900 13px/1.05 DM,Arial;letter-spacing:-.02em;text-shadow:0 1px 2px #172233}
+#pad button.on,#pad button.held{background:var(--gold);color:var(--ink);border-color:var(--ink);text-shadow:none}
+#pad .stick{pointer-events:auto;touch-action:none;position:absolute;left:0;bottom:0;width:46vw;height:50vh;--r:54px;--x:calc(var(--sl) + 20px + var(--r));--y:calc(100dvh - 18px - var(--sb) - var(--r))}
+#pad .stick::before,#pad .stick i{content:"";position:fixed;left:calc(var(--x) - var(--r));top:calc(var(--y) - var(--r));width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;background:#17223338;border:2px solid #ffffff40;pointer-events:none}
+#pad .stick i{left:calc(var(--x) - 25px);top:calc(var(--y) - 25px);width:50px;height:50px;background:#ffffff90;border:2px solid var(--ink)}
+#pad .stick.on::before{background:#17223370}
+#pad .cluster{position:absolute;right:var(--sr);bottom:var(--sb);width:190px;height:142px}
+#pad .cluster .big{--b:76px;font-size:16px}#pad .cluster button:not(.big){font-size:12px;letter-spacing:-.04em;line-height:1}
+#pad .b0{right:0;bottom:0}#pad .b1{right:84px;bottom:0}#pad .b2{right:10px;bottom:84px}#pad .b3{right:74px;bottom:64px}
+#pad .fire{background:#ee5f6994}#pad .gas{background:#72f6ad80}#pad .brake{background:#ee5f6980}#pad .cluster :is(.fire,.gas,.brake).on{background:var(--gold)}
+#pad .side{position:absolute;right:var(--sr);bottom:calc(var(--sb) + 150px);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#pad .chips{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+#pad .side button,#pad .util button{position:static;width:auto;min-width:48px;height:44px;padding:0 10px;border-radius:0;clip-path:var(--slant);border:0;background:#172233a6;white-space:nowrap}
+#pad .act{order:2;max-width:min(35vw,190px);height:auto!important;min-height:48px;padding:6px 14px 7px!important;background:var(--gold)!important;color:var(--ink)!important;text-shadow:none!important;font-size:16px!important;line-height:1.1!important;white-space:normal!important;text-align:center;display:block!important;overflow-wrap:anywhere}
+#pad .act[hidden]{display:none!important}#pad .act small{display:block;font-size:13px;line-height:1.15;margin-top:1px}
+#pad .act.on{background:#fff!important}
+/* Nothing to press but it: it stands where the thumb is. */
+#pad .cluster:empty~.side,#pad .side.low{bottom:calc(var(--sb) + 8px)}
+#pad .util{position:absolute;right:var(--sr);top:calc(var(--st) + 52px)}#pad .util .exit{background:#172233a6;box-shadow:inset 0 -4px var(--red)}
+.apt-on #pad>:not(.util),.pk-on #pad :is(.stick,.cluster),.gym-on #pad :is(.stick,.cluster),.sing-on #pad :is(.stick,.cluster){display:none}
+@media(orientation:landscape){
+  #pad .stick{width:40vw;height:60vh}
+  #pad .cluster{width:210px}#pad .b3{right:148px;bottom:0}
+  /* Little height: what can be done stands left of the big buttons, away from the figure in the middle. */
+  #pad .side{bottom:calc(var(--sb) + 92px);right:calc(var(--sr) + 84px)}#pad .cluster:empty~.side,#pad .side.low{right:var(--sr)}
+  #pad .act{max-width:150px}
+  #pad .chips{position:fixed;right:var(--sr);bottom:calc(var(--sb) + 142px)}
+}
+
+/* ---- Chat while one writes. */
+#chat{position:absolute;z-index:2;left:var(--sl);bottom:calc(var(--sb) + var(--m) + 14px);width:min(420px,46vw);display:flex;flex-direction:column;gap:6px;pointer-events:none;font-size:16px}
+#chat ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;align-items:start;gap:4px}#chat li{max-width:100%;padding:4px 10px;background:var(--solid);overflow-wrap:anywhere;user-select:text}
+#chat li b,#chatLine b{color:var(--mint)}#chat li.me b,#chatLine.me b{color:var(--gold)}#chat form{pointer-events:auto}
+#chat input{box-sizing:border-box;width:100%;min-height:44px;font:700 16px DM,Arial;color:#fff;background:var(--ink);border:2px solid var(--gold);padding:8px 12px;outline:none}#chat input::placeholder{color:#ffffffb3}
+.touch #chat{left:var(--sl);right:var(--sr);width:auto;bottom:auto;top:calc(var(--st) + 56px)}
+@media(prefers-reduced-motion:reduce){[data-hud][data-in],#life.blink{animation:none}}
+/* ---- The instrument of what one does, and its result: one at a time, at the top in the middle. */
+[data-hud=panel],[data-hud=card]{position:fixed;z-index:5;left:50%;right:auto;top:var(--st);bottom:auto;transform:translateX(-50%);box-sizing:border-box;margin:0;max-width:min(94vw,44em);padding:.6em 1.1em .7em;border:0;border-radius:0;background:var(--solid);color:#fff;font:700 var(--hud)/1.3 DM,Arial;text-align:center;pointer-events:none}
+#notes>#ski,#sing,canvas[data-hud=panel]{padding:0}#favourView{inset:0;transform:none;max-width:none;padding:0;background:none}
+.touch :is([data-hud=panel],[data-hud=card]):not(#favourView,#ski){top:calc(var(--st) + var(--m) + 56px)}.touch.no-map :is([data-hud=panel],[data-hud=card]):not(#favourView,#ski){top:calc(var(--st) + 56px)}
+#mobBar,#seaBoss{min-width:min(18em,70vw)}:is(#mobBar,#seaBoss)>div{height:.5em;margin:.2em 0;background:#ffffff33;transform:skewX(-8deg)}:is(#mobBar,#seaBoss)>div>i{display:block;height:100%;background:var(--gold)}#seaBoss>div>i{background:var(--red)}
+@media(orientation:portrait){.touch.has-panel #notes{top:calc(var(--st) + var(--m) + 215px)}.touch.has-panel.no-map #notes{top:calc(var(--st) + 215px)}.touch.no-map :is([data-hud=panel],[data-hud=card]):not(#favourView,#ski,#sing){max-width:calc(100vw - 160px)}}
+@media(orientation:landscape){
+  .touch.no-map #notes{top:calc(var(--st) + 68px)}
+  .touch :is([data-hud=panel],[data-hud=card]):not(#favourView,#ski),.touch.no-map :is([data-hud=panel],[data-hud=card]):not(#favourView,#ski){top:var(--st);max-width:44vw}
+  .touch.has-panel #notes{top:calc(var(--st) + 112px)}.touch #singBook{top:calc(var(--st) + 126px)}
+  #pad .chips:has(>:nth-child(4)){display:grid;grid-template-columns:auto auto}
+  .touch #tehvandi aside{display:none}
+  .touch.has-panel #state{flex-direction:column;max-width:22vw}
+}
+/* ---- With a question open, a scene or a lift the rest steps back. */
+.touch.asking :is(#pad .side,#notes),.touch.inLift #tasks,.asking #area{visibility:hidden}
+@media(orientation:landscape){.touch:has(#laid:not([hidden])) #tasks{visibility:hidden}}
+#gliderPop{padding:0;background:none;color:var(--gold);font-weight:1000;font-size:calc(var(--hud)*2.6);white-space:nowrap;paint-order:stroke fill;-webkit-text-stroke:.16em var(--ink);clip-path:none}#gliderPop.bad{color:#fff}#gliderPop.go{animation:glider-pop 1.1s ease-out both}
+
+/* Three metres away: the panels that keep their own sizes are drawn larger as a whole (docs/ui/hud.md). */
+body.tv{--z:1.6}
+@media(max-width:1500px),(max-height:800px){body.tv{--z:1.15}}
+@media(min-width:2400px) and (min-height:1300px){body.tv{--z:2.2}}
+@media(min-width:3600px) and (min-height:1900px){body.tv{--z:3.2}}
+body.tv :is(#menu,#askMenu,#talkMenu,#askSays,#singBook,#apt .open,#apt .bar){zoom:var(--z)}
+body.tv :is(#menu,#askMenu,#talkMenu) :is(small,kbd,h3,#music b span){font-size:15px}
+body.tv #menu{max-height:calc(94dvh / var(--z))}
+body.tv #askMenu{max-height:calc(46vh / var(--z));max-width:calc(90vw / var(--z))}
+body.tv #apt :is(button,.open){font-size:16px}
+body.tv #mapButton{left:calc(var(--sl) + 1.2em);bottom:calc(var(--sb) + .5em)}
+body.tv #blocks *,body.tv #tehvandi *{font-size:max(.8em,calc(var(--hud)*.8))!important}
+body.tv #singBook :is(p,small){font-size:15px}
+body:has(#phone[open]) [data-hud=card]{visibility:hidden}
+body.tv #tasks{max-width:min(27em,24vw)}

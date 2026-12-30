@@ -16,7 +16,6 @@ import {boostLeft} from './boost.js'
 import {colors} from './art.js'
 import {clockText} from './clock.js'
 import {distanceText} from './distance-rules.js'
-import {feedLength} from './feed.js'
 import {pursuit} from './chase.js'
 import {bind,toggle} from './sound.js'
 import * as music from './music.js'
@@ -24,7 +23,9 @@ import {mapView} from './map-view.js'
 import {purse} from './purse.js'
 import {speak} from './voice-rules.js'
 import {body,bodyOf,bodyDefaults} from './appearance.js'
-import {notices,pages,goals,hints,urgent,chip,forTouch,human,secondsFor,OPEN} from './hud-rules.js'
+import {notices,repeats,pages,goals,hints,urgent,chip,forTouch,human,bare,secondsFor,OPEN} from './hud-rules.js'
+import {room} from './screen.js'
+import './screen-state.js'
 import {roomKeys} from './touch-rules.js'
 import {G,w as world} from './game.js'
 import {signFor,picture} from './area-signs.js' // B2225
@@ -55,27 +56,30 @@ export function ko(){
 }
 let bustedTimer
 export function busted(fine){
-  $('bail').textContent='Bail €'+fine+' · ammunition confiscated · woke up at the station'
+  $('bail').textContent='Trahv €'+fine+' · padrunid võeti ära · ärkasid jaoskonnas'
   $('busted').hidden=false
   clearTimeout(bustedTimer)
   bustedTimer=setTimeout(()=>{$('busted').hidden=true},3200)
 }
 // Map pins other modules keep up to date: {x,z,color,icon,label}.
 export {mapMarks} from './map-view.js'
-// B1650: one message at a time (hud-rules.js). A phone has one place for them all, under the top row: toasts, a new
-// objective and the name of the place (style.css #notes). On a computer the objective keeps its own line at the top.
-const notes=notices(),fresh=goals(),secs=()=>performance.now()/1000
+// B1650: one message at a time (hud-rules.js), B2272: on every device and of every kind: toasts, a new objective, the name
+// of a place or a vehicle, a line of the chat, a hint for a new player. The next one waits until the screen has room.
+const notes=notices(),again=repeats(),fresh=goals(),secs=()=>performance.now()/1000
 const touch=()=>document.body.classList.contains('touch')
 // Letters that are buttons on a phone now: a room's own chips, or the ball game's in Varbola.
-const letters=()=>world?.game?roomKeys[world.p.room]??['E','F']:G.courtKeys||[]
-export const plain=text=>touch()?forTouch(text,letters()):pad.on?pad.room?forPad(text,pad.room,pad.xbox):forStreet(text,pad.mode,pad):text
+const letters=()=>world?.game?roomKeys[world.p.room]||[]:G.courtKeys||[]
+export const plain=text=>bare(touch()?forTouch(text,letters()):pad.on?pad.room?forPad(text,pad.room,pad.xbox):forStreet(text,pad.mode,pad):text)
 let area=null,goal='',open=false
 function draw(){
   clearTimeout(timer)
-  const now=secs(),n=notes.tick(now)
+  const now=secs(),n=notes.tick(now,room())
   const text=n?.kind==='toast'?n.text:''
   if(text&&$('toast').textContent!==text)$('toast').textContent=text
   $('toast').hidden=!text
+  for(const [kind,id] of lines){const el=$(id),on=n?.kind===kind;if(on&&el.textContent!==n.text)el.textContent=n.text;put(el,'hidden',!on)}
+  if(n?.kind!=='ride')rideEl&&put(rideEl,'hidden',true)
+  else rideEl.hidden=false
   if(n?.kind!=='place'){area?.cancel();area=null}
   else if(!area)area=$('area').animate([{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.78},{opacity:0}],n.seconds[0]*1000)
   $('area').hidden=!area
@@ -83,10 +87,26 @@ function draw(){
   const due=notes.due(now)
   if(due!=null)timer=setTimeout(draw,due*1000)
 }
+let acted=-9
+for(const k of ['keydown','pointerdown'])addEventListener(k,()=>{acted=secs()},true)
 export function toast(msg){
   const text=human(String(msg)),shown=plain(text)
+  if(again(shown,secs(),secs()-acted<1.5||pad.on))return
   speak(text) // B1517
   notes.push({text:shown,pages:touch()?pages(shown):[shown]},secs());draw()
+}
+// The other lines that share the place: what somebody wrote, how the game is played.
+const lines=[['chat','chatLine'],['tip','tip']]
+let rideEl=null
+export const line=(kind,text,seconds)=>{
+  if(!text)notes.drop(kind,secs())
+  else notes.push({kind,text,...(seconds?{seconds}:{})},secs())
+  draw()
+}
+// B2224: the element with the vehicle's name (ride-name.js), or null when one is out of it again.
+export function ride(el,seconds){
+  if(el){rideEl=el;notes.push({kind:'ride',text:el.textContent,seconds},secs())}else notes.drop('ride',secs())
+  draw()
 }
 // B1650: the name of the place one came into, once nothing else is said (areas.js).
 // B2225: with the place's own sign when its picture is there (area-signs.js); the name stays for who hears the page.
@@ -103,26 +123,20 @@ export function announce({title,line='',city='',county=''}){
   el.dataset.city=city
   notes.push({kind:'place',text:title+line,seconds:line?4:3},secs());draw()
 }
-// The objective: open for a moment when it is new, then a chip beside the minimap on a phone (a tap opens it again)
-// and a smaller line on a computer. Something to do at once stays open.
+// The objective: said once when it is new, then a line in the corner (#goal; a tap opens it again). Something to do at once
+// stays open.
 // B1982: a property of an element, written only when it is another: this runs eleven times a second.
 const put=(el,name,v)=>{if(el[name]!==v)el[name]=v}
 function drawGoal(n=notes.shown){
-  const el=$('objective'),small=$('goal'),phone=touch(),now=urgent(goal)
-  open=phone?n?.kind==='goal'||now&&!n:open
-  put(el,'hidden',!goal||!!phone&&!open)
-  const quiet=!phone&&!open&&!now
-  if(el.classList.contains('calm')!==quiet)el.classList.toggle('calm',quiet)
-  put(small,'hidden',!goal||!phone||!!open)
+  open=n?.kind==='goal'||urgent(goal)&&!n
+  put($('objective'),'hidden',!goal||!open)
+  const small=$('goal');put(small,'hidden',!goal||open)
   const short=chip(goal)
   if(small.textContent!==short)small.textContent=short
 }
-let calm
 function reopen(seconds=OPEN){
   if(!goal)return
-  if(touch())notes.push({kind:'goal',text:goal,seconds:Math.max(seconds,secondsFor(goal))},secs())
-  else{open=true;clearTimeout(calm);calm=setTimeout(()=>{open=false;drawGoal()},seconds*1000)}
-  draw()
+  notes.push({kind:'goal',text:goal,seconds:Math.max(seconds,secondsFor(goal))},secs());draw()
 }
 export function objective(text){
   const next=text?plain(String(text)):''
@@ -144,18 +158,8 @@ export function hurt(direction,vignette=true){
   flash.hidden=false;flash.classList.toggle('quiet',!vignette);replay(flash,'flash');replay($('life'),'blink')
   clearTimeout(hurtTimer);hurtTimer=setTimeout(()=>{flash.hidden=true},520)
 }
-const skull='<svg viewBox="0 0 24 24" role="img" aria-label="Headshot"><path fill="#ff5268" d="M12 2a9 9 0 0 0-9 9c0 3 1.6 5.4 4 6.8V21a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3.2c2.4-1.4 4-3.8 4-6.8a9 9 0 0 0-9-9Zm-3.5 11a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm7 0a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm-4.5 3 1-2.2 1 2.2Z"/></svg>'
-const mark='<svg viewBox="0 0 24 24" role="img" aria-label="Knocked out"><circle cx="12" cy="12" r="4" fill="#ffca28"/><path fill="none" stroke="#ffca28" stroke-width="2" d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>'
-// One line in the corner feed: shooter, a marker (a skull for a headshot), victim.
-export function feed(shooter,victim,head){
-  const list=$('feed'),li=document.createElement('li')
-  if(head)li.className='head'
-  const name=text=>{const b=document.createElement('b');b.textContent=text;return b}
-  li.append(name(shooter));li.insertAdjacentHTML('beforeend',head?skull:mark);li.append(name(victim))
-  list.prepend(li)
-  while(list.children.length>feedLength)list.lastElementChild.remove()
-  setTimeout(()=>{li.classList.add('gone');setTimeout(()=>li.remove(),700)},7000)
-}
+// Who knocked out whom, as a message like any other.
+export const feed=(shooter,victim,head)=>toast(shooter+(head?' lõi peatabamusega maha: ':' lõi maha: ')+victim)
 // Longitudinal and lateral velocity are both in metres per second.
 export function updateSpeed(p){
   const dial=$('speed')
@@ -172,6 +176,9 @@ export function updateSpeed(p){
   if(dial.firstChild.textContent!==value)dial.firstChild.textContent=value
 }
 const showGoal=objective
+const rows=['','★','★★','★★★','★★★★','★★★★★']
+function stars(el,n){const t=rows[Math.min(5,n)];if(el.textContent!==t){el.textContent=t;$('wanted').hidden=!n}}
+let chased=0,crime=''
 export function hud(w,city,plugins){
   const {p,net,stats}=w
   w.plain=plain // B2140: for the panels of the mini-games
@@ -391,11 +398,11 @@ export function hud(w,city,plugins){
     },
     graffiti(send){
       show('Graffiti',`<form id="paint">
-        <canvas aria-label="Preview"></canvas>
-        <input aria-label="Message" maxlength="32" autocomplete="off" required>
-        <div>${colors.map((c,i)=>'<label><input type="radio" name="color" value="'+i+'" aria-label="'+['Gold','Rose','Mint','Blue'][i]+'"><i style="background:'+color(c)+'"></i></label>').join('')}
-        <button>Spray</button></div>
-        <small>Public for 7 game days · 56 minutes</small></form>`)
+        <canvas aria-label="Eelvaade"></canvas>
+        <input aria-label="Tekst" maxlength="32" autocomplete="off" required>
+        <div>${colors.map((c,i)=>'<label><input type="radio" name="color" value="'+i+'" aria-label="'+['Kuldne','Roosa','Roheline','Sinine'][i]+'"><i style="background:'+color(c)+'"></i></label>').join('')}
+        <button>Pihusta</button></div>
+        <small>Kõik näevad seda 7 mängupäeva · 56 minutit</small></form>`)
       const form=$('paint'),input=form.querySelector('input')
       const chosen=()=>Number(form.elements.color.value)
       input.value=p.name+' oli siin'
@@ -412,24 +419,25 @@ export function hud(w,city,plugins){
     },
     update(prompt,objective,minutes,brief){
       const time=clockText(minutes)
-      put($('clock'),'title',String(w.game?'City time':w.weather))
+      put($('clock'),'title',String(w.game?'Linna aeg':w.weather))
       if($('clock').textContent!==time)$('clock').textContent=time
       label('cash','€ '+(purse.ready||!w.net?.online?stats.money:'…')) // B1496: until the server's purse arrives
       label('health',Math.floor(stats.health)) // B1664: the slow heal on its own is fractional
       if($('life').value!==stats.health){
         $('life').value=stats.health
-        $('life').style.setProperty('--hp',stats.health>50?'#72f6ad':stats.health>25?'#ffca28':'#ff5268')
+        $('life').style.setProperty('--hp',stats.health>50?'#72f6ad':stats.health>25?'#ffca28':'#ee5f69')
       }
       label('ammo',w.rounds)
       updateSpeed(p)
       if($('weapon').textContent!==w.weapon)$('weapon').textContent=w.weapon
-      label('wanted','★'.repeat(Math.ceil(w.wanted/10)))
-      label('reason',pursuit(w.wanted,w.crime,w.sight))
-      const boost=boostLeft(w.boostUntil,performance.now()),boostText=boost?'⚡ '+boost+' s':''
+      stars($('wanted').firstElementChild,Math.ceil(w.wanted/10))
+      label('reason',pursuit(w.wanted,w.crime,w.sight,performance.now()/1000-(chased=w.wanted>0&&w.crime===crime?chased:performance.now()/1000)))
+      crime=w.crime
+      const boost=boostLeft(w.boostUntil,performance.now()),boostText=boost?'Energia '+boost+' s':''
       if($('boost').textContent!==boostText){$('boost').textContent=boostText;$('boost').hidden=!boost}
-      label('mode',w.game?.manifest.name||(p.changing?'☮ '+Math.max(0,Math.ceil((p.changing-net.now())/1000))+' s':p.chill?'☮ Rahulik':'Free roam'))
+      label('mode',w.game?.manifest.name||(p.changing?'☮ '+Math.max(0,Math.ceil((p.changing-net.now())/1000))+' s':p.chill?'☮ Rahulik':'Vaba mäng'))
       if(online!==net.online)$('light').style.background=(online=net.online)?'#59f7ac':'#ff7166'
-      label('online',net.online?(net.players.length||1)+' online':'Reconnecting')
+      label('online',net.online?(net.players.length||1)+(net.players.length>1?' mängijat':' mängija'):'Ühendan uuesti')
       const pos=center()
       label('street',city.street(pos.x,pos.z))
       // Plugin labels may contain player names, so build the prompt from text nodes.
@@ -442,7 +450,7 @@ export function hud(w,city,plugins){
         $('prompt').replaceChildren(...prompt?[kbd,said]:[])
       }
       const gone=!!prompt&&!hinted(prompt,brief,performance.now()/1000) // B1759
-      if($('prompt').classList.contains('gone')!==gone)$('prompt').classList.toggle('gone',gone)
+      G.hint=!!prompt&&!gone;G.costs=G.hint&&prompt[1].includes('€')
       showGoal(objective)
     },
     updateMap(){

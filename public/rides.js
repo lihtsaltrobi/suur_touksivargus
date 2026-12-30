@@ -417,13 +417,13 @@ export function pickup(){
     const x=p.x-Math.sin(p.a)*1.7,z=p.z-Math.cos(p.a)*1.7
     let y=floor(x,z)+.1
     for(const b of G.walls)if(inside(b,x,z,.52)){
-      if(!b.key||b.h>p.y+2.35)return toast('No room here')
+      if(!b.key||b.h>p.y+2.35)return toast('Siia ei mahu')
       y=Math.max(y,b.h)
     }
     net.change({[held]:{x,y,z}},()=>{held='';p.carry=false})
   }else{
     const b=[...blocks].filter(([,o])=>distance(o.position)<2.7&&Math.abs(o.position.y-p.y)<2).sort((a,b)=>distance(a[1].position)-distance(b[1].position))[0]
-    if(!b)return toast('Move closer to a crate')
+    if(!b)return toast('Mine kastile lähemale')
     net.change({[b[0]]:{...b[1].position,owner:net.id}},()=>{held=b[0];p.carry=true})
   }
 }
@@ -439,7 +439,7 @@ export function steal(car){
     p.ride=car.type;G.rideId=id;Object.assign(p,{x,z,a,wear:0,tyres:ride.tyres,glass:ride.glass||0,lamps:ride.lamps||0,speed:0,turbo:false,color:ride.color,cab:!!car.taxi,patrol:!!car.police,mupo:car.mupo||undefined})
     if(car.police)robPatrol(x-Math.cos(a)*2.1,z+Math.sin(a)*2.1)
     else offend(crimes.theft)
-    toast(car.taxi?(isBolt(true,car.color)?brand.name+' driver':'Driver')+' thrown out · L for taxi fares':car.police?'Officer thrown out · the police are after you':car.mupo?'MUPO officer thrown out':'Driver thrown out')
+    toast(car.taxi?(isBolt(true,car.color)?brand.name+'i juht':'Taksojuht')+' visati välja · L alustab taksotööd':car.police?'Politseinik visati välja · politsei ajab sind taga':car.mupo?'MUPO ametnik visati välja':'Juht visati välja')
   },()=>toast('Autot ei saanud võtta'))
 }
 let nextReport=0,seenHit=0 // B1148: the physics hit last turned into a dent

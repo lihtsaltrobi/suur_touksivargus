@@ -11,6 +11,7 @@ import {lineOfSight} from './police.js'
 import {toast} from './hud.js'
 import {G,onSetup,onKey,onFrame,onDrawn,testApi,p,w,ui,camera,copter,down,distance} from './game.js'
 import {T} from './art.js'
+import {over} from './screen.js'
 
 export const key='Semicolon'
 let level='soft'
@@ -120,7 +121,7 @@ onKey(115,e=>{
 onSetup(()=>{
   marker=document.createElement('div')
   marker.id='lockMark';marker.hidden=true;marker.setAttribute('aria-hidden','true')
-  document.body.append(marker)
+  over(marker)
 })
 setting({id:'lockon',tab:'juhtimine',order:20,name:'Sihtmärgile lukustumine',help:'Vaade püsib vastasel, kelle oled lukustanud.',
   items:levels.map(l=>[l,labels[l]]),now:()=>level,pick:choose,reset:()=>choose(null)})

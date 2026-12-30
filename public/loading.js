@@ -11,6 +11,7 @@ import {full} from './tile-ahead.js'
 import {ahead,current,elsewhere} from './precompile.js'
 import {first,whole as drawWhole} from './portions.js'
 import {patience} from './patient-rules.js'
+import {over} from './screen.js'
 
 let el=null,state=null,last=null
 const log=[]
@@ -25,7 +26,7 @@ function screen(){
   el=document.createElement('div');el.id='loading';el.lang='et';el.hidden=true
   el.setAttribute('role','progressbar');el.setAttribute('aria-valuemin','0');el.setAttribute('aria-valuemax','100')
   el.innerHTML='<div class="logo" aria-hidden="true"><span>SUUR</span><i></i><br>TÕUKSIVARGUS</div><strong></strong><div class="bar"><i></i></div><small></small>'
-  document.body.append(el)
+  over(el)
   return el
 }
 function begin(reason){

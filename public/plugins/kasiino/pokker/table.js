@@ -135,7 +135,7 @@ function behind(m){
   return parts.some(r=>x+w>r.left&&x-w<r.right&&y+h>r.top&&y-h<r.bottom)
 }
 function plates(view,mine){
-  if(mine&&performance.now()-measured>300){measured=performance.now();parts=[...document.querySelectorAll('#pk .panel,#pk .seats,.session,.logo')].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height)}
+  if(mine&&performance.now()-measured>300){measured=performance.now();parts=[...document.querySelectorAll('#pk .panel,#pk .seats,#state>.in')].map(e=>e.getBoundingClientRect()).filter(r=>r.width&&r.height)}
   for(const m of view.children)if(m.isSprite)m.visible=!mine||!behind(m)
 }
 function felt(place,root){

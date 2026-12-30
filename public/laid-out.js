@@ -13,6 +13,7 @@
 import {T} from './art.js'
 import {G,w,p,ui,camera,canvas,onDrawn,testApi} from './game.js'
 import {meant,press,rowsOf,settings,under,slides} from './laid-out-rules.js'
+import {over} from './screen.js'
 
 const v=new T.Vector3(),look=new T.Vector3(),clock=()=>performance.now()
 const box=document.createElement('div');box.id='laid';box.lang='et';box.hidden=true
@@ -21,7 +22,7 @@ const where=o=>{if(!o.at.isObject3D)return v.set(o.at.x,o.at.y,o.at.z);o.at.getW
 export function offer(key,prompt,list,head=null){
   const now=clock()
   if(ui.modal)return false
-  if(set?.key!==key){close();set={key,list,head,items:[],tags:new Map(),up:new Map(),read:0,state:{id:null,at:now,armed:0},tapped:0,room:p.room,game:w.game};box.hidden=false;if(!box.isConnected)document.body.append(box)}
+  if(set?.key!==key){close();set={key,list,head,items:[],tags:new Map(),up:new Map(),read:0,state:{id:null,at:now,armed:0},tapped:0,room:p.room,game:w.game};box.hidden=false;if(!box.isConnected)over(box)}
   set.list=list;set.head=head;set.seen=now
   if(now>=set.read)read(now)
   if(set.state.id===null)aim(now)

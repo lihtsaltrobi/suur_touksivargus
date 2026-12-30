@@ -35,13 +35,15 @@ onKey(59,e=>{
   if(e.code!=='KeyF'||!stats.snack||!free())return
   bite();return true
 })
+let held='',told=0
 onFrame(308,()=>{
   if(p.dead>0)stats.snack=null
   p.food=stats.snack||undefined
-  if(!stats.snack)return seldom
+  if(!stats.snack){held='';return seldom}
   if(!free())return
   const food=foodOf(stats.snack.k)
-  if(food)G.objective=(G.objective?G.objective+' · ':'')+'F '+(food.drink?'lonks':'amps')+' · '+food.name+' · '+stats.snack.left+' jäänud'
+  if(held!==stats.snack.k){held=stats.snack.k;told=G.elapsed+6} // B2272: said once; the touch button and the menu keep it
+  if(food&&G.elapsed<told)G.objective=(G.objective?G.objective+' · ':'')+'F '+(food.drink?'lonks':'amps')+' · '+food.name+' · '+stats.snack.left+' jäänud'
 })
 const mix=(a,b,u)=>a+(b-a)*u
 // Draws what q holds on the actor o, after the walk cycle. Hidden while the hands do something else.

@@ -61,7 +61,7 @@ function build(){
 }
 onSetup(()=>{
   net.onBoard=rows=>{board=Array.isArray(rows)?rows:[];atm?.refresh('board')}
-  const line=document.createElement('div');line.id='bankline';document.getElementById('cash')?.after(line)
+  const line=document.createElement('div');line.id='bankline';document.getElementById('purse')?.append(line)
 })
 onFrame(483,()=>{
   if(!machines)build()

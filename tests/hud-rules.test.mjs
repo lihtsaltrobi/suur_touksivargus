@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
-import {LEAST,PATIENCE,secondsFor,pages,notices,goals,hints,HINT,goalKey,urgent,chip,forTouch,human,state,aimShown,placeName} from '../public/hud-rules.js'
+import {LEAST,PATIENCE,secondsFor,pages,notices,bare,repeats,REPEAT,goals,hints,HINT,goalKey,urgent,chip,forTouch,human,state,aimShown,placeName} from '../public/hud-rules.js'
 import {layout} from '../public/touch-rules.js'
 import {text as letter,fresh} from '../public/kutse-rules.js'
 
@@ -127,9 +127,9 @@ test('the crosshair and the rounds show only with a gun in hand; in a car with b
   assert.equal(aimShown({mode:'foot',fists:true}).cross,true,'the dot stays on a computer')
   assert.deepEqual(aimShown({room:'arena',fists:true}),all);assert.equal(aimShown({room:'poker',peaceful:true}).ammo,false)
   const base={room:'',armed:true,grenades:0,exit:null,prompt:null}
-  assert.deepEqual(layout({...base,mode:'drive',fists:true,weapon:'✊ Rusikad'}).chips,[])
-  assert.deepEqual(layout({...base,mode:'drive',fists:false,weapon:'🔫 Püstol'}).chips.map(c=>c.id),['weapon'])
-  assert.deepEqual(layout({...base,mode:'foot',fists:true,weapon:'✊ Rusikad'}).chips.map(c=>c.id),['weapon'])
+  assert.deepEqual(layout({...base,mode:'drive',fists:true,weapon:'Võta relv'}).chips,[])
+  assert.deepEqual(layout({...base,mode:'drive',fists:false,weapon:'Püstol'}).chips.map(c=>c.id),['weapon'])
+  assert.deepEqual(layout({...base,mode:'foot',fists:true,weapon:'Võta relv'}).chips.map(c=>c.id),['weapon'])
 })
 test('one name for one arrival: the town when it is a new one, else the smallest place',()=>{
   const names=['Harju maakond','Tallinn','Kesklinna linnaosa','Vanalinna asum']
@@ -138,14 +138,34 @@ test('one name for one arrival: the town when it is a new one, else the smallest
   assert.equal(placeName(['Ida-Viru maakond','','',''],'Tallinn').title,'Ida-Viru maakond')
   assert.equal(placeName(['','','','']),null)
 })
-test('the page has one place for messages, and a phone keeps no map buttons or centre pills outside it',()=>{
-  const html=src('index.html'),notes=html.slice(html.indexOf('<div id="notes">'),html.indexOf('<button id="mapButton">'))
-  for(const id of ['tasks','goal','objective','toast','area','tip'])assert.ok(notes.includes('id="'+id+'"'),id)
-  const css=src('style.css')
-  assert.doesNotMatch(css,/\.touch #miniZoom\{display:flex/)
-  assert.match(css,/#miniZoom\{display:none/)
-  for(const id of ['care','pet','busride','objective','toast'])assert.doesNotMatch(css,new RegExp('\\.touch #'+id+'\\{[^}]*top:'),id)
-  for(const f of ['care.js','pets.js','busride.js'])assert.match(src(f),/getElementById\('tasks'\)\.append/)
+test('the page has one place for messages and one for what one is doing, on every device',()=>{
+  const html=src('index.html'),from=s=>html.slice(html.indexOf(s)),notes=from('<div id="notes"').split('<button id="mapButton"')[0],tasks=from('<div id="tasks"').split('<div id="notes"')[0]
+  for(const id of ['objective','toast','area','tip','chatLine'])assert.ok(notes.includes('id="'+id+'"'),id)
+  assert.ok(tasks.includes('id="goal"'))
+  const css=src('screen.css')
+  for(const id of ['care','pet','busride','objective','toast'])assert.doesNotMatch(css,new RegExp('#'+id+'\\{[^}]*(?:top|left):'),id)
+  for(const [f,name] of [['care.js','care'],['pets.js','pet'],['busride.js','ride']])assert.ok(new RegExp("task\\(\\w+,'"+name+"'\\)").test(src(f)),f)
+})
+test('B2272: the time, the place, the city and what one has are in the menu, not on the screen',()=>{
+  const html=src('index.html'),menu=html.slice(html.indexOf('<dialog id="menu"'),html.indexOf('</dialog>',html.indexOf('<dialog id="menu"')))
+  for(const id of ['clock','street','online','mode','nowMoney','nowBody','nowTasks','chatOpen'])assert.ok(menu.includes('id="'+id+'"'),id)
+})
+test('B2272: the next message waits for room, what must be done at once goes first, a line of the chat after the toasts',()=>{
+  const n=notices()
+  n.tick(0,false);assert.equal(n.push({text:'esimene'},0),null);n.push({kind:'chat',text:'Mari: tere'},.1);n.push({text:'TÕMBA! · E'},.2)
+  assert.equal(n.tick(3,false),null);assert.ok(n.due(3)>0,'it asks again')
+  assert.equal(n.tick(3.1,true).text,'TÕMBA! · E');assert.equal(n.tick(4.4,true).text,'esimene')
+  assert.equal(n.tick(8,true).text,'Mari: tere')
+})
+test('B2272: the same words do not come round and round, but an answer to a key does',()=>{
+  const r=repeats()
+  assert.equal(r('Levi pole',0),false);assert.equal(r('Levi pole',20),true);assert.equal(r('Levi pole',21,true),false);assert.equal(r('muu',22),false);assert.equal(r('Levi pole',21+REPEAT),false)
+})
+test('B2272: no emoji in a message, and never an empty one',()=>{
+  assert.equal(bare('📖 Jasperi jutt · Müü'),'Jasperi jutt · Müü');assert.equal(bare('Välju · 5 €'),'Välju · 5 €');assert.equal(bare('☰ avab menüü'),'☰ avab menüü');assert.equal(bare('👍'),'👍')
+})
+test('B2272: a letter is told once; then only the dot on the phone and the menu',()=>{
+  assert.doesNotMatch(src('kutse.js'),/state\.letter&&!G\.objective/)
 })
 test('B1759: the hint of a whole ride goes after a few seconds and comes back only when it says something else',()=>{
   const on=hints(),out=['E','Välju'],turbo=['U','Turbo · €75 · E välju']

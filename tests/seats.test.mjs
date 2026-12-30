@@ -141,14 +141,14 @@ test('a local passenger follows the vehicle and steps out beside it when the dri
   seats.update()
   assert.equal(p.seat,undefined)
   assert.ok(near([p.x,p.z],[3.5,-3.05]))
-  assert.deepEqual(toasts,['Mari got out'])
+  assert.deepEqual(toasts,['Mari läks maha'])
   assert.equal(seats.heard(),p)
   // A driver who went through a door (still online, another room) puts the passenger out at once.
   seats.board(lift);list=[]
   all=[{...driver,room:'shop-1'}]
   seats.update()
   assert.equal(p.seat,undefined)
-  assert.equal(toasts.at(-1),'Mari left')
+  assert.equal(toasts.at(-1),'Mari läks ära')
 })
 
 test('the driver hears who gets in and out',()=>{
@@ -161,9 +161,9 @@ test('the driver hears who gets in and out',()=>{
   seats.update();seats.update()
   list=[]
   seats.update()
-  assert.deepEqual(toasts,['P3 got in','P3 got out'])
+  assert.deepEqual(toasts,['P3 tuli kaasa','P3 läks maha'])
   // A driver who got out first is not told about passengers leaving after.
   list=[{id:3,seat:{with:1,at:1}}];seats.update()
   p.ride='';list=[];seats.update()
-  assert.deepEqual(toasts,['P3 got in','P3 got out','P3 got in'])
+  assert.deepEqual(toasts,['P3 tuli kaasa','P3 läks maha','P3 tuli kaasa'])
 })
