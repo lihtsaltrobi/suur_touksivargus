@@ -145,6 +145,7 @@ try{
     const count=o=>{let k=0;o?.traverseVisible(m=>{if(m.isMesh||m.isSprite)k+=Array.isArray(m.material)?m.material.length:1});return k},root=g.outside,named=t=>root.children.find(o=>o.name===t)
     return {veok:count(g.G.parked.get(ride)),ou:count(named('Kolme Koti õu'))}
   },v.ride);console.log('     draws: '+JSON.stringify(n));say(n.veok>0&&n.veok<=16,'the lorry in '+n.veok+' draws')
+  if(o.shots&&part==='solo')for(const [u,w] of [[4.2,-7.4],[-4.6,8.2]]){const [x,z]=local(lorry,u,w);await teleport(a,x,z,Math.atan2(x-lorry.x,z-lorry.z));await picture(a,'veok-kylg')}
   await go(a,[local(lorry,-3,2),local(lorry,-2.3,-1.4)],{timeout:12000});say(await sit(a)==='BinLorry','into the lorry');await picture(a,'veok')
   // Out of the yard under its own power.
   if(!touch&&!pad&&!b){await wait(1500);await a.page.bringToFront();await a.page.keyboard.down('KeyW');await wait(3200);await a.page.keyboard.up('KeyW');const s=await a.page.evaluate(()=>({x:g.p.x,z:g.p.z,v:g.p.speed}));say(Math.hypot(s.x-lorry.x,s.z-lorry.z)>(o.season==='winter'?2:6)-.5,'it drives: '+Math.hypot(s.x-lorry.x,s.z-lorry.z).toFixed(0)+' m in 3 s, '+(s.v*3.6).toFixed(0)+' km/h');await picture(a,'soit')}

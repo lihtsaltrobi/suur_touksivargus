@@ -239,5 +239,13 @@ onFrame(476.5,()=>{
       arms[k].parent.worldToLocal(box).sub(arms[k].position);lay(arms[k],forearms[k],box)
     }
   }
+  // Who rides on the step holds on to the grip beside it.
+  for(const [id,s] of [[net.id,p.seat],...net.players.map(q=>[q.id,q.seat])]){
+    if(!(s?.at>1))continue;const by=s.with===net.id?'me':s.with;if((by==='me'?p.ride:playerOf(by)?.ride)!==L.type)continue
+    const o=G.actors.get(id===net.id?'me':id),v=G.actors.get(by),j=o?.body?.userData.joints;if(!v||!j?.arms||!j.forearms)continue
+    any=true;const c=toWorld(v.position.x,v.position.z,v.rotation.y,s.at===2?-1.2:1.2,4.42);o.updateMatrixWorld(true)
+    const d=[0,1].map(k=>{j.arms[k].getWorldPosition(box);return Math.hypot(box.x-c.x,box.z-c.z)}),k=d[0]<d[1]?0:1
+    box.set(c.x,v.position.y+1.85,c.z);j.arms[k].parent.worldToLocal(box).sub(j.arms[k].position);lay(j.arms[k],j.forearms[k],box)
+  }
   if(!any)return seldom
 })
