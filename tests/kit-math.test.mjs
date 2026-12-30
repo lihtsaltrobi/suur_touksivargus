@@ -52,7 +52,7 @@ const CLASSES={
     setUvTransform:'s s s s angle s s',scale:'s s',rotate:'angle',translate:'s s',makeTranslation:'s s',makeRotation:'angle',makeScale:'s s',equals:'m3',fromArray:'list at',toArray:'list at',clone:''}],
   Matrix4:['m4',{set:'s s s s s s s s s s s s s s s s',identity:'',clone:'',copy:'m4',copyPosition:'m4',makeBasis:'v3 v3 v3',extractRotation:'put',makeRotationFromEuler:'e',makeRotationFromQuaternion:'q',lookAt:'v3 v3 unit',
     multiply:'m4',premultiply:'m4',multiplyMatrices:'m4 m4',multiplyScalar:'s',determinant:'',transpose:'',setPosition:'s s s',invert:'',scale:'v3',getMaxScaleOnAxis:'',makeTranslation:'s s s',makeRotationX:'angle',makeRotationY:'angle',
-    makeRotationZ:'angle',makeScale:'s s s',compose:'v3 q v3',decompose:'v3 q v3',makePerspective:'s s s s near01 far space3d bool',makeOrthographic:'s s s s near01 far space3d bool',equals:'m4',fromArray:'list at',toArray:'list at'}],
+    makeRotationZ:'angle',makeRotationAxis:'unit angle',makeScale:'s s s',compose:'v3 q v3',decompose:'v3 q v3',makePerspective:'s s s s near01 far space3d bool',makeOrthographic:'s s s s near01 far space3d bool',equals:'m4',fromArray:'list at',toArray:'list at'}],
   Color:['c',{set:'s s s',setScalar:'s',setHex:'hex space',setRGB:'near01 near01 near01 space',setHSL:'s near01 near01 space',setStyle:null,clone:'',copy:'c',convertSRGBToLinear:'',convertLinearToSRGB:'',getHex:'space',
     getHexString:'space',getHSL:'hsl space',getRGB:'rgb space',offsetHSL:'t near01 near01',add:'c',addScalar:'s',sub:'c',multiply:'c',multiplyScalar:'s',lerp:'c t',lerpColors:'c c t',applyMatrix3:'m3',equals:'c',fromArray:'list at',
     toArray:'list at',fromBufferAttribute:'attr i',toJSON:''}],

@@ -708,6 +708,11 @@ export class Matrix4{
   makeRotationX(a){const c=cos(a),s=sin(a);return this.set(1,0,0,0,0,c,-s,0,0,s,c,0,0,0,0,1)}
   makeRotationY(a){const c=cos(a),s=sin(a);return this.set(c,0,s,0,0,1,0,0,-s,0,c,0,0,0,0,1)}
   makeRotationZ(a){const c=cos(a),s=sin(a);return this.set(c,-s,0,0,s,c,0,0,0,0,1,0,0,0,0,1)}
+  // (The axis must be of length one.)
+  makeRotationAxis(axis,a){
+    const c=cos(a),s=sin(a),t=1-c,{x,y,z}=axis,tx=t*x,ty=t*y
+    return this.set(tx*x+c,tx*y-s*z,tx*z+s*y,0,tx*y+s*z,ty*y+c,ty*z-s*x,0,tx*z-s*y,ty*z+s*x,t*z*z+c,0,0,0,0,1)
+  }
   makeScale(x,y,z){return this.set(x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1)}
   // Where a thing is, how it is turned and how large it is, in one matrix; decompose takes them apart again.
   compose(position,q,scale){
