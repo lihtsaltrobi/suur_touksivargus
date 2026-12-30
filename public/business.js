@@ -227,7 +227,7 @@ const all=()=>[{id:'firm',name:'Tõuksirent',brief:mine},...others.filter(o=>!o.
 const pick=k=>{which=k;direct=false;sure='';keep.named=false;draw(true);if(box)box.scrollTop=0;others.find(o=>o.id===k)?.back();phoneApp.refresh?.()}
 function lobby(){
   const l=all().map(o=>({...o,b:o.brief()})),own=l.filter(o=>o.b.name),free=l.filter(o=>!o.b.name),sum=own.reduce((s,o)=>s+o.b.till,0)
-  const line=o=>{const e=row({lead:o.b.sign?signIcon(o.b.sign,o.b.colour,40):{yard:'boat',cafe:'shop',baar:'mug',rent:'house'}[o.id]||'firma',title:o.b.name||o.name,sub:o.b.name?(o.b.name===o.name?'':o.name+' · ')+o.b.line:o.b.where,value:o.b.name?say(o.b.till):o.b.price?'€'+o.b.price.toLocaleString('et-EE'):'',under:o.b.call?'ootab sind':'',fn:()=>o.go?o.go():pick(o.id)});e.dataset.key='ari-'+o.id;return e}
+  const line=o=>{const e=row({lead:o.b.sign?signIcon(o.b.sign,o.b.colour,40):o.icon||{yard:'boat',cafe:'shop',baar:'mug',rent:'house'}[o.id]||'firma',title:o.b.name||o.name,sub:o.b.name?(o.b.name===o.name?'':o.name+' · ')+o.b.line:o.b.where,value:o.b.name?say(o.b.till):o.b.price?'€'+o.b.price.toLocaleString('et-EE'):'',under:o.b.call?'ootab sind':'',fn:()=>o.go?o.go():pick(o.id)});e.dataset.key='ari-'+o.id;return e}
   return [...own.length?[own.length>1&&card(figure('Kassades kokku',say(sum),own.length+' äri'),note('Raha võtad välja iga äri kassast.')),heading('Sinu ärid'),list(...own.map(line))]:[card(el('b','ph-big','Tee oma äri'),text('Osta koht, pane oma nimi sildile ja palka inimesed. Iga äri käib omamoodi.'))],
     ...free.length?[heading(own.length?'Veel võimalusi':'Vali äri'),list(...free.map(line)),note('Vaata kõigepealt, mida äri nõuab. Osta saad kohapeal.')]:[]].filter(Boolean)
 }

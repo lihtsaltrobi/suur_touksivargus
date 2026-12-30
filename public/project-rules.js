@@ -175,3 +175,16 @@ export const nearSpot=(k,phase,p,more=0)=>!!p&&p.room==='city'&&Math.hypot(p.x-s
 // How far the work has come, 0…1 of its stage: the same for everybody.
 export const partOf=(s,now)=>Math.max(0,Math.min(1,(now-s.at)/Math.max(1,s.until-s.at)))
 export const rents=rent
+// What stands on the plot now, in whole steps, for the pictures and the walls: the same for everybody, and new only when a step is.
+// up: storeys (the harbour: pieces of the pier or the house) that stand, walls: those with walls, skin: those that are finished.
+export function stepOf(k,s,now){
+  if(!s?.phase)return null
+  const t=partOf(s,now),tower=k.id==='tower',units=tower?s.looks.includes('tall')?14:12:8,on=f=>Math.max(0,Math.min(units,Math.floor(f*units))),done={up:units,walls:units,skin:units}
+  const q={at:s.phase,units,up:0,walls:0,skin:0,fine:s.picks.facade===1,deep:!tower&&s.picks.pit===1,name:s.name}
+  if(s.phase==='pit')q.up=Math.floor(t*6)
+  if(s.phase==='frame'){q.up=Math.max(1,on(t*1.25));q.walls=on((t-.3)/.7)}
+  if(s.phase==='facade')Object.assign(q,done,{skin:on(t)})
+  if(s.phase==='wait'||s.phase==='earn')Object.assign(q,done)
+  if(s.phase==='down')q.up=Math.max(1,units-on(t))
+  return q
+}

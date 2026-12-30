@@ -96,6 +96,8 @@ import './business.js' // B2086: a business of one's own: the phone app
 import './yard.js' // B2091: the submarine yard at Noblessner: its page in the app
 import './plugins/laevatehas/life.js' // B2091: who works in its hall and what one does there
 import './yard-launch.js' // B2091: a ship goes into the water, for everybody on the quay
+import './project.js' // B2090: the big projects with others: their page in the app
+import './project-site.js' // B2090: how they are built in the city
 import './rent-room.js' // B2089: homes let out: the tenant, the applicants and the repairs in a home (rent.js, its pages in portal.js)
 import './cafe.js' // B2088: the café in Vana-Kalamaja: its page in the app
 import './plugins/kohvik/life.js' // B2088: who eats and works there, buying, the owner behind the counter
