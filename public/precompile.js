@@ -9,7 +9,7 @@
 // lifted (loading.js); a switch during play also waits for its programs before it happens (skylight.js).
 import {WebGLRenderTarget,MeshDepthMaterial} from './kit/shaded.js'
 import {renderer,scene,camera,testApi} from './game.js'
-import {isWebGPU} from './renderer-rules.js'
+import {isWebGPU,makesAhead} from './renderer-rules.js'
 import {firstPicture} from './gpu-patient.js'
 import {pending,settled,built,combos,kindOf,madeAs,relit,meet,castSide} from './precompile-rules.js'
 
@@ -95,17 +95,26 @@ const met=new WeakSet()
 // B1982: programs that no mesh of the scene has and play needs within seconds: the passes over the picture, the hand with the
 // phone. make() asks for them (renderer.compile); off(make) with a picture as the target, which is part of the program:
 // it is given other colours than the screen.
-const passes=[]
+const passes=[];let flat=null
 export const early=make=>{passes.push(make)}
 export function off(make){
   const target=renderer.getRenderTarget()
-  renderer.setRenderTarget(map??=new WebGLRenderTarget(1,1))
+  renderer.setRenderTarget(flat??=new WebGLRenderTarget(1,1,{depthBuffer:false,generateMipmaps:false}))
   try{make()}finally{renderer.setRenderTarget(target)}
 }
 // B1674: the same for where a jump lands; WebGL needs none (null): the things of a new place have programs made before.
 export const elsewhere=()=>isWebGPU(renderer)?firstPicture():null
 export function current(){
-  if(isWebGPU(renderer))return firstPicture()
+  if(isWebGPU(renderer)){
+    const first=firstPicture();let asked=!makesAhead(renderer)
+    // B2299: our own renderer makes the passes that play begins with later too: the first fast ride stood still for 0.15 s on an Xbox.
+    return {...first,ready:()=>{
+      if(!first.ready())return false
+      if(asked)return true
+      asked=true;renderer.smoothCanvas(false);for(const make of passes)make()
+      return false
+    }}
+  }
   let from=0,soon=false
   const make=f=>{const n=renderer.info.programs.length;f();if(renderer.info.programs.length>n)from=performance.now()+quiet}
   // The states met within seconds of play in the light in use (the cross-fade of the figures and the cars), once the

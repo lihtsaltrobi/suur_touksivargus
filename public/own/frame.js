@@ -87,7 +87,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     let p=d.pipelines.get(key)
     if(p&&(p.ready||!now))return p
     const f=fixedOf(look,side,turned,object,to)
-    const what={label:program.key.slice(0,60),layout:d.layout,vertex:{module:d.vertex,entryPoint:'main',buffers},primitive:f.primitive,multisample:f.multisample,...(f.depthStencil?{depthStencil:f.depthStencil}:{}),
+    const what={label:(look.name||look.type)+' '+program.key.slice(0,60),layout:d.layout,vertex:{module:d.vertex,entryPoint:'main',buffers},primitive:f.primitive,multisample:f.multisample,...(f.depthStencil?{depthStencil:f.depthStencil}:{}),
       ...(d.fragment?{fragment:{module:d.fragment,entryPoint:'main',targets:f.targets}}:{})}
     if(!p)d.pipelines.set(key,p={ready:false,gpu:null,failed:false,promise:null})
     counts.count++

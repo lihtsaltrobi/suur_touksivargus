@@ -11,7 +11,7 @@ import {setting,noFloats} from './settings-list.js' // B2040
 import {T} from './art.js'
 import {modes,labels,known,active,storeKey,SHUTTER,TAPS,MOST,HOLD,strength,fits,step,follow,roomOf,glsl} from './speed-blur-rules.js'
 import {speedBlur} from './bloom.js'
-import {isWebGPU} from './renderer-rules.js'
+import {makesAhead} from './renderer-rules.js'
 import {boxOf} from './taa-movers-rules.js'
 import {movers} from './taa-movers.js'
 import {able} from './focus.js'
@@ -82,7 +82,7 @@ let pic=null,used=0
 function release(){pic?.dispose();pic=null}
 // Its program behind the loading screen, for the screen and for a picture (between.js), not in the first fast second.
 function prepare(){
-  if(isWebGPU(renderer))return // B1676: there a program is made by its first drawing
+  if(!makesAhead(renderer))return // B1676: there a program is made by its first drawing
   const own=renderer.getRenderTarget()
   off(()=>renderer.compile(flat,eye))
   renderer.setRenderTarget(null)

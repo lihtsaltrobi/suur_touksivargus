@@ -113,6 +113,8 @@ export function decide({mode=fallback,ready=WEBGPU_DEFAULT_READY,gpu=false,adapt
 }
 
 // The renderer is a WebGPURenderer (the game never keeps one on its WebGL2 backend: decide() above).
+// Whether its programs can be made before anything is drawn with them (precompile.js early): three.js's WebGPU renderer only does it by drawing.
+export const makesAhead=r=>!isWebGPU(r)||r.isOwnRenderer===true
 export const isWebGPU=renderer=>!!renderer?.isWebGPURenderer
 // B1676: whether pictures of floating-point numbers can be drawn into: always under WebGPU (half floats, blended and read
 // smoothly), under WebGL 2 with this extension. The passes after the picture (ao.js, taa.js, bloom.js…) ask it.
