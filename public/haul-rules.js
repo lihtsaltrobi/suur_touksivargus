@@ -94,6 +94,7 @@ const cm=m=>Math.round(Math.abs(m)*100)
 export const farWords=m=>m>=1.5?(Math.round(m*10)/10).toFixed(1).replace('.',',')+' m':cm(m)+' cm'
 // One short hint at a time while backing.
 export function dockHint(d){
+  if(docked(d)&&d.gap<=clean.gap)return 'Kohal'
   if(Math.abs(d.turn)>.5&&d.gap<26)return 'Sõida ette ja võta haagis sirgeks'
   if(d.gap>16)return 'Tagurda laadimissilla ette'
   if(Math.abs(d.side)>.3)return 'Sild on '+farWords(d.side)+' '+(d.side<0?'vasakul':'paremal') // as the driver sits: facing out of the yard its two sides change places

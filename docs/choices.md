@@ -155,6 +155,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | `lumi` | 4 | the janitor hands out a shovel, says what is left, takes it back; says once that one may found a firm (B2106) | a | done | persons |
 | `plough-street` | 7 | the clearing firm: a customer offers a contract or says what is wrong, one of the staff in the yard, whoever has turned up | a | done | persons (B2106) |
 | `waste` | 6 | Ülo Kolk hands out a round, says how it goes, takes it back, asks again over the radio; what to do with an odd find | a, b | done | a person; the find and giving up are at hand |
+| `haul` | 1 | the dispatcher at Muuga shows the offers of the long hauls | a | done | persons (B2113) |
 | `beasts` | 1 | what a print in the snow tells | a | done | at hand |
 | `nature-book` | 1 | that there is a book of birds, beasts or fish | a | done | a question |
 | `nature-room` | 1 | the bird society's microscope | a | done | a person |

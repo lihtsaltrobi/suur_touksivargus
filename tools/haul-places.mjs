@@ -4,54 +4,14 @@
 // --check drives a lorry with its trailer (haul-rules.js roll) along every one of them, round each bend and roundabout, and asks the
 // built tiles (tools/tile-world.mjs) whether anything solid is where it goes and how high the bridges over it are.
 import {writeFileSync} from 'node:fs'
-import {gunzipSync} from 'node:zlib'
-import {archiveWays,country} from '../server/geo.mjs'
-import {network,roadRoute} from '../public/trip-rules.js'
-import {graph,plan,offset} from '../public/taxi.js'
-import {places,byId,harbour} from '../public/haul-places.js'
-import {lines,landing,berths} from '../public/ferry-rules.js'
+import {places} from '../public/haul-places.js'
 import * as H from '../public/haul-rules.js'
+import {LANE,drive,legs,forget} from './haul-ways.mjs'
 
 const args=process.argv.slice(2),opt=(n,d)=>{const i=args.indexOf('--'+n);return i<0?d:args[i+1]}
-const LANE=1.75,WIDE=5,BEFORE=2300
-const net=network(JSON.parse(gunzipSync(country)))
-const ways=new Map(),waysOf=async k=>{if(!ways.has(k))ways.set(k,(await archiveWays(...k.split(',').map(Number)).catch(()=>[])).filter(w=>w.width>=4&&!w.foot&&!w.bike&&!/^(track|path)$/.test(w.kind||'')));return ways.get(k)}
-const front=q=>H.toWorld(q,0,-4),shore=[0,1].map(end=>{const b=berths.find(b=>b.line===0&&b.end===end);return {x:b.shore[0],z:b.shore[1]}})
-// The streets round the country's own way there, and the way over them.
-async function way(from,to){
-  const r=roadRoute(net,from,to);if(!r)throw Error('teed ei ole')
-  for(const [wide,ring] of [[WIDE,1],[WIDE,3],[4,1],[4,3]]){
-  const keys=new Set(),add=(x,z,n)=>{for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)keys.add((Math.round(x/300)+i)+','+(Math.round(z/300)+j))}
-  const pts=[[from.x,from.z],...r.points,[to.x,to.z]]
-  for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);for(let s=0;s<=d;s+=150){const f=s/(d||1);add(pts[i-1][0]+(pts[i][0]-pts[i-1][0])*f,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f,ring)}}
-  add(from.x,from.z,4);add(to.x,to.z,4)
-  const all=[];for(const k of keys)all.push(...await waysOf(k))
-  const g=graph(all,wide),p=plan(g,from,to);if(!p||p.length>r.metres*1.35+2500){console.log('  otsin laiemalt',wide,ring,p&&Math.round(p.length));continue}
-  const ends=[p.points[0],p.points.at(-1)],gap=[Math.hypot(ends[0][0]-from.x,ends[0][1]-from.z),Math.hypot(ends[1][0]-to.x,ends[1][1]-to.z)]
-  return {points:p.points,length:p.length,gap,country:r.metres}
-  }
-  throw Error('tänavad ei ühendu')
-}
-// A lorry with its trailer driven along a way in the right-hand lane: poses every metre. Steers for a point ahead, no sharper than its lock.
-export function drive(points,{lane=LANE,ahead=6.5,step=.5}={}){
-  const line=offset(points,lane),cum=[0];for(let i=1;i<line.length;i++)cum.push(cum[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]))
-  let k=1;const at=s=>{while(k<cum.length-1&&cum[k]<s)k++;while(k>1&&cum[k-1]>s)k--;const f=Math.max(0,Math.min(1,(s-cum[k-1])/(cum[k]-cum[k-1]||1)));return [line[k-1][0]+(line[k][0]-line[k-1][0])*f,line[k-1][1]+(line[k][1]-line[k-1][1])*f]}
-  const b=at(6),a0=at(0),p={x:a0[0],z:a0[1],a:Math.atan2(-(b[0]-a0[0]),-(b[1]-a0[1]))};let t=H.straight(p),s=0;const out=[],most=Math.tan(40*Math.PI/180)/3.8
-  for(let n=0;s<cum.at(-1)-8&&n<cum.at(-1)/step*1.3;n++){
-    // Where along the line it is now.
-    let best=1e9,bs=s;for(let e=s-1;e<s+4;e+=.5){const q=at(e),d=Math.hypot(q[0]-p.x,q[1]-p.z);if(d<best){best=d;bs=e}}s=Math.max(s+.05,bs)
-    const q=at(s+ahead),dx=q[0]-p.x,dz=q[1]-p.z,side=-(dx*Math.cos(p.a)-dz*Math.sin(p.a)),l2=dx*dx+dz*dz,c=Math.max(-most,Math.min(most,2*side/(l2||1)))
-    p.a+=c*step;p.x-=Math.sin(p.a)*step;p.z-=Math.cos(p.a)*step;t=H.roll(t,p)
-    if(n%4===0)out.push([p.x,p.z,p.a,t.x,t.z,t.a,best,s])
-  }
-  return out
-}
+const BEFORE=2300
 const r2=n=>Math.round(n*100)/100
 const pairs=places.flatMap(a=>places.filter(b=>b!==a).map(b=>[a,b]))
-async function legs(a,b){
-  if(!!a.island===!!b.island)return [await way(front(a),front(b))]
-  const [m,i]=shore;return a.island?[await way(front(a),i),await way(m,front(b))]:[await way(front(a),m),await way(i,front(b))]
-}
 if(!args.includes('--check')){
   const between={},spots=[],spot=l=>{ // the last pose some two kilometres before the end where the road has been straight for a while
     const poses=drive(l.points),end=poses.at(-1)[7];if(end<4200)return -1
@@ -117,7 +77,7 @@ for(const [a,b] of pairs){
     }
     if(used)lines_.set(leg,l.points)
   }
-  ways.clear()
+  forget()
 }
 const poseCount=seen.size;seen.clear()
 console.log(n+' lõiku, '+Math.round(km)+' km; selles osas '+poseCount+' kohta, '+cells.size+' ruutu')

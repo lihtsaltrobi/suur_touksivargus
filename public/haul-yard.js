@@ -20,7 +20,7 @@ const middle=q=>toWorld(q,0,deep/2),mids=places.map(q=>({q,...middle(q)}))
 grounds.push((x,z)=>{for(const m of mids)if(Math.abs(x-m.x)<60&&Math.abs(z-m.z)<60)return inYard(m.q,x,z,2.5);return false})
 const rounds=places.flatMap(q=>{const l=[];for(let v=-2;v<=deep+2;v+=11)for(const u of [-14,0,14])l.push([...Object.values(toWorld(q,u,v)),9]);return l})
 floors.push(t=>{for(const c of rounds)if(Math.abs(t.x-c[0])<150+c[2]&&Math.abs(t.z-c[1])<150+c[2])t.keep.push(c)})
-export const deskAt=q=>toWorld(q,-14.6,21.5),askAt=q=>({...toWorld(q,-13,19.4),a:headIn(q)+Math.PI*.75})
+export const deskAt=q=>toWorld(q,-14.6,21.5),askAt=q=>({...toWorld(q,-14.5,23.4),a:headIn(q)-Math.PI*.6})
 for(const q of places)mapMarks.push({...deskAt(q),color:0x1f6f78,icon:'!',label:q.name+' · rekkaveod'})
 
 // ---- The dispatcher: a hi-vis waistcoat over a warm jersey, a grey bun and a telephone on her ear. Made up.

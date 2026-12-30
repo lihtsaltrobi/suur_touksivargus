@@ -151,8 +151,8 @@ export function haulKeeper(path=':memory:',{test=false}={}){
     gone(p){const d=p.uid&&all.get(p.uid);if(!d||d.pid!==p.id)return 0;const was=d.live?.ride;if(was&&p.ride==='Rig'){d.lorry=pose(p);if(d.job?.on&&d.job.step!=='over')d.job.tr=pose(trailerOf(d.job,p));dirty.add(d)}d.live=null;d.pid=0;return was?d.k:0},
     lorry:k=>byK.get(k)?.lorry||null,
     byRow:k=>byK.get(k)||null,
-    // A test server only: {n, at, state, rolled, step, tr, lorry}.
-    set(who,o){if(!test)return;const d=of(who);if(Number.isInteger(o.n))d.n=o.n;if(byId[o.at])d.at=o.at;if(o.lorry)d.lorry=pose(o.lorry);if(d.job)for(const k of ['harm','rolled','since','used','step','crossed'])if(k in o)d.job[k]=o[k];if(d.job&&o.tr)d.job.tr=pose(o.tr);dirty.add(d)},
+    // A test server only: {n, at, harm, rolled, since, used, step, on, crossed, tr, lorry, hop: where the lorry is about to be put}.
+    set(who,o){if(!test)return;const d=of(who);if(Number.isInteger(o.n))d.n=o.n;if(byId[o.at])d.at=o.at;if(o.lorry)d.lorry=pose(o.lorry);if(d.job)for(const k of ['harm','rolled','since','used','step','crossed','on'])if(k in o)d.job[k]=o[k];if(d.job&&o.tr)d.job.tr=pose(o.tr);if(o.hop&&d.live)d.live.hop={x:+o.hop.x,z:+o.hop.z,until:Date.now()+20000};dirty.add(d)},
     save,close(){save(Date.now());db.close()}
   }
   return me

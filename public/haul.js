@@ -34,7 +34,7 @@ let last=null // how the last haul ended
 let o=H.upright(),want=0,old=null,vWas=0,ax=0,surge=[0,0],rolled=0,inIt=0
 let harmed={bump:0,lean:0,brake:0},harmAt=0,touch=null // touch: how fast the trailer met the dock
 let asked=0,stuckAt=-9,creakAt=-9,fallAt=-9,pipAt=0,crane=null
-let taps=0,tapAt=0,lampsAt=null,radioAt=0,radioN=0,rubbed=false,hinted=false
+let taps=0,tapAt=0,lampsAt=null,radioAt=0,radioN=0,rubbed=false,hinted=false,shown=false
 const watchers=new Set();export const onHaul=f=>watchers.add(f),result=()=>last
 export const job=()=>me?.job||null
 export const atWheel=()=>!!me&&p.ride==='Rig'&&G.rideId==='haul-'+me.k&&p.room==='city'&&!w.game
@@ -55,7 +55,8 @@ function receive(m){
     for(const [k,q] of others)if(!seen.has(k)&&!(k===me?.k&&job())){q.art?.drop();others.delete(k)}
   }
   if(m.me){
-    const was=me?.job,j=m.me.job;me=m.me;setOwn(me.k)
+    const was=me?.job,j=m.me.job,own=others.get(m.me.k);if(!j&&t&&own)Object.assign(own.rec,t,{by:0,step:'dock',lie:0}) // left standing where it is
+    me=m.me;setOwn(me.k)
     if(j&&(!was||!t||!j.on))t={...j.tr}
     if(!j){t=null;delete p.burden;delete p.rig}
     if(j&&was?.step!==j.step){taps=0;lampsAt=null}
@@ -71,9 +72,9 @@ function did(m){
   const j=job();if(!j&&m.did!=='fetch')return
   if(m.did==='take'){
     last=null;touch=null;look(0);guideTo();sound.ping()
-    if(j.first)setTimeout(()=>malle('Haagis on ees. Tagurda otse alla, küll klõps ütleb.'),900);else toast(loads[j.load].name+' '+byId[j.to].town+' · '+loads[j.load].note)
+    if(j.first)setTimeout(()=>malle('Haagis on ees. Tagurda otse alla, küll sa kuuled.'),900);else toast(loads[j.load].name+' '+byId[j.to].town+' · '+loads[j.load].note)
   }
-  if(m.did==='click'){sound.clang(0);sound.thud(m.hard?5:2);t={...j.tr};want=0;look(0);toast(m.hard?'Klõps! Kõva hoop, aga küljes · tule välja':'Klõps! Haagis on küljes · tule kabiinist välja')}
+  if(m.did==='click'){stuckAt=G.elapsed;sound.clang(0);sound.thud(m.hard?5:2);t={...j.tr};want=0;look(0);toast(m.hard?'Klõps! Kõva hoop, aga küljes · tule välja':'Klõps! Haagis on küljes · tule kabiinist välja')}
   if(m.did==='hoses')sound.rustle(.7)
   if(m.did==='legs')sound.clang(3)
   if(m.did==='lamps'){sound.beep();hinted=false;radioAt=G.elapsed+22;guideTo();toast('Kõik tuled põlevad · istu rooli')}
@@ -198,12 +199,15 @@ function hooking(j){
 }
 // The ferry carries the trailer with the lorry.
 function ferried(a,b){if(!t||!job()?.on)return;const l=toLocal(a,t.x,t.z),q=onShip(b,l.u,l.v);t={...t,x:q.x,z:q.z,a:t.a+b.a-a.a}}
-const tug={before,after,ferried}
+// The firm's yards and the way into them are asphalt to the wheels too.
+const paved=()=>places.some(q=>Math.abs(q.x-p.x)<90&&Math.abs(q.z-p.z)<90&&H.inYard(q,p.x,p.z,5))
+const tug={before,after,ferried,paved}
 
 onFrame(221.8,()=>{
   const on=atWheel();G.tug=on?tug:null
   if(!on){if(view.cam)look(0);if(p.rig||p.burden){delete p.rig;delete p.burden}if(job())settled();return job()?undefined:seldom}
   settled();const j=job()
+  if(j?.step==='hook'&&!shown&&me.n<3){shown=true;setTimeout(()=>atWheel()&&toast('Tagakaamera: vajuta G'),1200)}
   if(j?.on&&t){p.rig=[clamp(H.bendOf(t,p),-H.FOLD,H.FOLD),clamp(H.leanOf(o),-.8,.8),j.step==='over'?j.lie||1:0];p.burden=H.massOf(j.load)}else{delete p.rig;delete p.burden}
   if(j&&(j.on?roadStep():j.step==='hook'))G.tool=['Tagakaamera','Peegel','Tavavaade'][view.cam]
   else if(view.cam)look(0)
@@ -275,7 +279,7 @@ export function status(){
   if(j.step==='legs')return line='Keri haagise tugijalad üles · '+taps+'/4'
   if(j.step==='lamps')return line='Mine haagise taha ja vaata tuled üle'
   if(j.step==='over')return line='Rekka on külili · kutsu kraana'
-  if(!driving)return line='Paus · '+small(loads[j.load].name)+' ootab rekkas'
+  if(!driving)return line='Paus · koorem ootab rekka taga'
   const q=place(),d=distance(q)
   if(H.inYard(q,p.x,p.z,3)&&t){const h=H.dockHint(H.docking(q,j.bay,t));return line='Sild '+(j.bay+1)+' · '+(h==='Kohal'?'kohal, peatu':small(h))}
   if(d<260)return line='Keera hoovi · sinu sild on '+(j.bay+1)
@@ -350,4 +354,4 @@ onFrame(304.64,()=>{
   return seldom
 })
 onSetup(()=>{net.onHaul=receive})
-testApi({haul:{H,places,byId,roads,receive,send,others,view,get me(){return me},get trailer(){return t},set trailer(v){t=v},get sway(){return o},get touch(){return touch},get last(){return last},get inIt(){return inIt},status:()=>{lineAt=0;return status()},look,canSkip,state,open,atWheel,isHaul,hauling,askAt,deskAt,prompt:()=>G.action?.label}})
+testApi({haul:{H,places,byId,roads,receive,send,others,view,get me(){return me},get trailer(){return t},set trailer(v){t=v},get sway(){return o},get touch(){return touch},get last(){return last},get inIt(){return inIt},land:h=>land(h,'skip'),status:()=>{lineAt=0;return status()},look,canSkip,state,open,atWheel,isHaul,hauling,askAt,deskAt,prompt:()=>G.action?.label}})
