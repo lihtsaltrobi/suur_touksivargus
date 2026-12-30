@@ -15,8 +15,9 @@ const STAY=3*60e3 // how long a lorry and trailer stand in everybody's way witho
 const r2=n=>Math.round(n*100)/100,pose=o=>({x:r2(o.x),z:r2(o.z),a:Math.round(H.wrap(o.a)*1000)/1000})
 const near=(p,x,z,r)=>p.room==='city'&&!p.ride&&!p.seat&&Math.hypot(p.x-x,p.z-z)<=r
 
-// The ferry's own skip (public/ferry.js K) puts lorry and trailer down on the quay of the other side.
-const quays=[0,1].map(end=>landing(lines[0],end)),ferried=(was,p)=>onIsland(was)!==onIsland(p)&&quays.some(q=>Math.hypot(p.x-q.x,p.z-q.z)<150)
+// The ferry's own skip (public/ferry.js K) puts lorry and trailer down on the quay of the other side, from anywhere on the way there.
+const quays=[0,1].map(end=>landing(lines[0],end)),wide=Math.hypot(quays[0].x-quays[1].x,quays[0].z-quays[1].z)+1500
+const off=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z),ferried=(was,p)=>quays.some(q=>off(p,q)<150)&&off(was,quays[0])+off(was,quays[1])<wide
 export function haulKeeper(path=':memory:',{test=false}={}){
   const db=new DatabaseSync(path)
   db.exec('PRAGMA busy_timeout=2000')

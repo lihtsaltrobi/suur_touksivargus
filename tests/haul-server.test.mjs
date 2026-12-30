@@ -65,6 +65,8 @@ test('across to the island by the ferry\'s own skip it goes on, and the next ski
   assert.equal(spotOf('parnu','muhu').near,'main');const quay=landing(lines[0],0),land=landing(lines[0],1)
   // Brought near the quay by a granted jump.
   d.live.hop={x:quay.x,z:quay.z,until:q.now+9000};Object.assign(o.p,{x:quay.x,z:quay.z,a:0});q.step();assert.ok(d.job);Object.assign(o.p,{x:land.x,z:land.z});q.step()
+  // The ferry's K also from the half of the sea that is already the other side's.
+  const half=(f,q0,q1)=>({x:q0.x+(q1.x-q0.x)*f,z:q0.z+(q1.z-q0.z)*f});for(const f of [.3,.7]){Object.assign(d.live,half(f,quay,land));q.step();assert.ok(d.job,'from '+f+' of the way')}
   assert.ok(d.job,'the ferry is no teleport');assert.equal(d.job.crossed,true);const r=o.say({skip:true},q.now).at(-1);assert.ok(Math.hypot(r.hop.x-byId.muhu.x,r.hop.z-byId.muhu.z)<3200);assert.ok(harbour.main)
 })
 test('gone in the middle, the lorry and its trailer stand where they were, also after the server has begun anew',t=>{
