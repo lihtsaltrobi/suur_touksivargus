@@ -106,7 +106,7 @@ test('B1643 a pool lies over every bit of ground in its cells, so a kerb\'s lift
 })
 
 test('B1837: a dark beam is passed over in the shader, and stays in the scene however slow the frames get',async()=>{
-  const {ShaderChunk}=await import('../public/kit/shaded.js'),{darkSpot}=await import('../public/lamp-rules.js'),{readFile}=await import('node:fs/promises')
+  const {ShaderChunk}=await import('../public/vendor/three.shaders.min.js'),{darkSpot}=await import('../public/lamp-rules.js'),{readFile}=await import('node:fs/promises')
   const was=ShaderChunk.lights_fragment_begin,s=darkSpot(was.replaceAll('if ( directLight.visible ) RE_Direct','RE_Direct'))
   const spot=s.slice(s.indexOf('getSpotLightInfo('),s.indexOf('DirectionalLight directionalLight;'))
   assert.match(spot,/if \( directLight\.visible \) RE_Direct\(/)

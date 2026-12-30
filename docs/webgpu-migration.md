@@ -148,6 +148,7 @@ console is as likely as an error.
 
 ### The global `T.ShaderChunk` patches
 
+(Since 31.12.2026 our own renderer has a small table of its own, `kit/shaders.js`; three.js's comes with its WebGL renderer. How a module changes both: docs/own-renderer.md.)
 They reach only WebGL programs by themselves. For each the way into node materials:
 
 | Files | What | Under WebGPU |

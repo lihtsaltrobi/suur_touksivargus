@@ -1,7 +1,7 @@
 // B1210, B1221, B1226: street lamps and lit signs light what stands round them (near-light-rules.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {ShaderChunk} from '../public/kit/shaded.js'
+import {ShaderChunk} from '../public/vendor/three.shaders.min.js'
 import {LAMP,LAMPS,SIGNS,lampsFor,lampOn,nearest,shareAt,packLamp,shineOf,patchChunks} from '../public/near-light-rules.js'
 
 const lamp={x:0,y:5,z:0,reach:LAMP.reach,foot:0,hood:true}

@@ -14,16 +14,17 @@ Object.assign(map,{wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,magFilter:T.Lin
 // x, z: where the town is in the texture, in metres; y: how dark; w: 1 / period. sun: the sun's way in the world, so
 // only the sun is shaded and not the light of the wardrobe mirror (hair.js).
 const shade={value:{x:0,y:0,z:0,w:1/period}},way={value:{x:0,y:1,z:0}},cloudMap={value:map}
-const C=T.ShaderChunk
-C.lights_pars_begin='uniform sampler2D cloudMap;\nuniform vec4 cloudShade;\nuniform vec3 cloudSun;\n'+C.lights_pars_begin
-C.lights_fragment_begin=C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );',`getDirectionalLightInfo( directionalLight, directLight );
+// (Our own renderer has the clouds in its text of the lights: own/text.js.)
+T.forWebGL(({ShaderChunk:C})=>{
+  C.lights_pars_begin='uniform sampler2D cloudMap;\nuniform vec4 cloudShade;\nuniform vec3 cloudSun;\n'+C.lights_pars_begin
+  C.lights_fragment_begin=C.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );',`getDirectionalLightInfo( directionalLight, directLight );
 		if ( cloudShade.z > 0.0 && dot( ( vec4( directionalLight.direction, 0.0 ) * viewMatrix ).xyz, cloudSun ) > 0.998 ) {
 			vec3 cloudAt = cameraPosition + ( vec4( geometryPosition, 0.0 ) * viewMatrix ).xyz;
 			if ( cloudAt.y < ${top.toFixed(1)} ) directLight.color *= 1.0 - cloudShade.z * texture2D( cloudMap, ( cloudAt.xz + cloudShade.xy ) * cloudShade.w ).r;
 		}`)
+})
 // Shared by reference as in mist.js; the texture is copied per material but its pixels are uploaded once.
-for(const s of Object.values(T.ShaderLib))if(s.uniforms?.directionalLights)Object.assign(s.uniforms,{cloudMap,cloudShade:shade,cloudSun:way})
-Object.assign(T.UniformsLib.lights,{cloudMap,cloudShade:shade,cloudSun:way})
+T.everywhere(({ShaderLib,UniformsLib})=>{for(const q of [UniformsLib.lights,...Object.values(ShaderLib).map(s=>s.uniforms).filter(u=>u.directionalLights)])Object.assign(q,{cloudMap,cloudShade:shade,cloudSun:way})})
 
 let sun
 const v=new T.Vector3()

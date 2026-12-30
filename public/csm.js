@@ -23,10 +23,11 @@ import {away} from './put-away.js'
 import {Row} from './rows.js'
 import {keep as kept,step,ahead,castChoice,castDue} from './keep-rules.js'
 
-const C=T.ShaderChunk
-C.shadowmap_pars_fragment=patchPars(C.shadowmap_pars_fragment)
-C.shadowmap_pars_vertex=patchVertexPars(C.shadowmap_pars_vertex);C.shadowmap_vertex=patchVertex(C.shadowmap_vertex)
-C.lights_fragment_begin=patchLights(C.lights_fragment_begin)
+T.forWebGL(({ShaderChunk:C})=>{
+  C.shadowmap_pars_fragment=patchPars(C.shadowmap_pars_fragment)
+  C.shadowmap_pars_vertex=patchVertexPars(C.shadowmap_pars_vertex);C.shadowmap_vertex=patchVertex(C.shadowmap_vertex)
+  C.lights_fragment_begin=patchLights(C.lights_fragment_begin)
+})
 
 const outside=new T.Matrix4().set(...off),look=new T.Vector3(),way=new T.Vector3(),offset=new T.Vector3()
 const parts=[],stats={near:{calls:0,triangles:0},cascades:[],rest:true}

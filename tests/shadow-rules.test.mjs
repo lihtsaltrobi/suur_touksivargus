@@ -1,4 +1,5 @@
 // B1215: cascaded shadow maps (public/shadow-rules.js, public/csm.js).
+import * as W from '../public/vendor/three.shaders.min.js' // three.js's own, for its WebGL renderer
 import test from 'node:test'
 import {sunBox} from '../public/shadow-rules.js'
 import assert from 'node:assert/strict'
@@ -171,7 +172,7 @@ test('the maps blend over their last band and the last fades out: no step anywhe
 })
 
 test('the shader: three.js\'s loop takes csmShadow for the sun and passes over the black cascades',()=>{
-  const lights=T.ShaderChunk.lights_fragment_begin,patched=patchLights(lights)
+  const lights=W.ShaderChunk.lights_fragment_begin,patched=patchLights(lights)
   assert.equal(patchLights(patched),patched,'once')
   assert.equal(patched.split('csmShadow( geometryPosition, geometryNormal, dot( geometryNormal, directLight.direction ) )').length,2)
   assert.match(pars,/float csmShadow\([^)]*\) \{\s*#if defined\( SHADOWMAP_TYPE_PCF \)[^#]+#endif\s*if \( facing <= 0\.0 \) return 1\.0;/) // turned from the sun: no samples
@@ -184,11 +185,11 @@ test('the shader: three.js\'s loop takes csmShadow for the sun and passes over t
   // cloudshade.js's hook still finds its place, before or after.
   assert.equal(patched.split('getDirectionalLightInfo( directionalLight, directLight );').length,2)
   assert.throws(()=>patchLights('void main(){}'))
-  const p=patchPars(T.ShaderChunk.shadowmap_pars_fragment)
+  const p=patchPars(W.ShaderChunk.shadowmap_pars_fragment)
   assert.ok(p.endsWith(pars)&&patchPars(p)===p)
   // B1805: only the near map's place is carried from the vertices; the others' are worked out for the pixels past it.
   assert.ok(p.includes('varying vec4 vDirectionalShadowCoord[ 1 ];')&&p.split('vDirectionalShadowCoord[ 1 ]').length===2&&!p.includes('vDirectionalShadowCoord[ NUM'))
-  const vp=patchVertexPars(T.ShaderChunk.shadowmap_pars_vertex),v=patchVertex(T.ShaderChunk.shadowmap_vertex)
+  const vp=patchVertexPars(W.ShaderChunk.shadowmap_pars_vertex),v=patchVertex(W.ShaderChunk.shadowmap_vertex)
   assert.ok(vp.includes('varying vec4 vDirectionalShadowCoord[ 1 ];')&&patchVertexPars(vp)===vp&&patchVertex(v)===v)
   assert.match(v,/#if UNROLLED_LOOP_INDEX == 0\s+shadowWorldPosition = [^\n]+\n\s+vDirectionalShadowCoord\[ i \] = [^\n]+\n\s+#endif/)
   assert.throws(()=>patchVertex('void main(){}'))
@@ -300,7 +301,7 @@ test('B1318: the soft edge is an even ramp: no noise, no steps, the same shares 
     for(let u=-half-.5;u<=half+.5;u+=.05){const v=at(radius,u);assert.ok(v>=was-1e-9&&v-was<.03,u+': '+v);was=v}
   }
   assert.ok(near.radius>=wide&&tiers.flat().every(c=>c===near||c.radius<wide))
-  const chunk=T.ShaderChunk.shadowmap_pars_fragment,p=patchSoft(chunk)
+  const chunk=W.ShaderChunk.shadowmap_pars_fragment,p=patchSoft(chunk)
   assert.equal(patchSoft(p),p,'once');assert.throws(()=>patchSoft('void main(){}'))
   const sun=p.slice(p.indexOf('float getShadow( sampler2DShadow'),p.indexOf('SHADOWMAP_TYPE_VSM'))
   assert.ok(!sun.includes('interleavedGradientNoise')&&!sun.includes('vogelDiskSample'))

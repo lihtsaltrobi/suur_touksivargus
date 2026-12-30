@@ -11,11 +11,11 @@ Object.assign(map,{magFilter:T.LinearFilter,minFilter:T.LinearFilter,generateMip
 // three.js copies a texture for each material, and a copy would keep the pixels of its day: all share this one.
 map.clone=()=>map
 const wallAt={value:{x:0,y:0,z:0,w:0}},wallSun={value:{r:0,g:0,b:0}},wallLight={value:map}
-const C=T.ShaderChunk
-C.lights_pars_begin=head+C.lights_pars_begin
-C.lights_fragment_begin=patchLights(C.lights_fragment_begin)
-for(const s of Object.values(T.ShaderLib))if(s.uniforms?.directionalLights)Object.assign(s.uniforms,{wallLight,wallAt,wallSun})
-Object.assign(T.UniformsLib.lights,{wallLight,wallAt,wallSun})
+T.forWebGL(({ShaderChunk:C})=>{
+  C.lights_pars_begin=head+C.lights_pars_begin
+  C.lights_fragment_begin=patchLights(C.lights_fragment_begin)
+})
+T.everywhere(({ShaderLib,UniformsLib})=>{for(const q of [UniformsLib.lights,...Object.values(ShaderLib).map(s=>s.uniforms).filter(u=>u.directionalLights)])Object.assign(q,{wallLight,wallAt,wallSun})})
 
 const at={on:true,job:null,last:null,next:null,fade:1,drawn:0,maxMs:0,ms:0,map:shown,wallAt:wallAt.value,wallSun:wallSun.value},colour=new T.Color()
 // o: {way (clock.js sunWay), disc (sunDisc), sun (hex), power, game}, tier: 'ibl' or 'hemi' (skylight.js), eye: the camera's

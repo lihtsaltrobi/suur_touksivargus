@@ -189,8 +189,10 @@ export function headlamp(){
     beam=known(new T.SpotLight(0xfff1cf,0,70,.6,.9,.35));scene.add(beam,beam.target)
   }
 }
-T.ShaderChunk.lights_fragment_begin=darkSpot(T.ShaderChunk.lights_fragment_begin)
-T.ShaderChunk.lights_pars_begin=twin(T.ShaderChunk.lights_pars_begin) // B2267
+T.forWebGL(({ShaderChunk:C})=>{
+  C.lights_fragment_begin=darkSpot(C.lights_fragment_begin)
+  C.lights_pars_begin=twin(C.lights_pars_begin) // B2267
+})
 onSetup(()=>{
   halos=layer(glowTexture(),shown*4,'Autotuled')
   roads=layer(texture(64,128,(x,y)=>pool(x,(1-y)/2)),pools*2,'Valgusvihud',true)

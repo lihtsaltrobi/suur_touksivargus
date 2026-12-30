@@ -1,4 +1,5 @@
 // B1207, B1208: the sky's fill and the image-based light (skylight-rules.js, skylight.js).
+import * as W from '../public/vendor/three.shaders.min.js' // three.js's own, for its WebGL renderer
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -131,7 +132,7 @@ test('the reflections by material class: nothing turns to chrome, matte surfaces
   assert.equal(fakeMirror(false),1);assert.ok(fakeMirror(true)<1&&fakeMirror(true)>0)
 })
 test('the shader chunks: the probe replaces the hemisphere, the map gives no second diffuse fill, gloss by class',()=>{
-  const c=patchChunks(T.ShaderChunk)
+  const c=patchChunks(W.ShaderChunk)
   assert.match(c.lights_fragment_begin,/#if \( NUM_HEMI_LIGHTS > 0 \) && ! defined\( USE_LIGHT_PROBES \)/)
   assert.ok(!c.lights_fragment_maps.includes('getIBLIrradiance'))
   assert.match(c.lights_fragment_maps,/iblIrradiance \+= irradiance;\s*irradiance = vec3\( 0\.0 \);/)
@@ -149,7 +150,7 @@ test('wired in: view.js lights by it, weather.js no longer dims the sky, the han
   assert.ok(!weather.includes('sky.intensity='))
   assert.match(sky,/new T\.LightProbe\(\)/);assert.match(sky,/new three\.PMREMGenerator\(renderer\)/)
   assert.match(sky,/scene\.environmentIntensity=mirrorStrength\(at\)/);assert.match(sky,/probe\.intensity=k/)
-  assert.match(sky,/Object\.assign\(T\.ShaderChunk,patchChunks\(T\.ShaderChunk\)\)/)
+  assert.match(sky,/T\.forWebGL\(\(\{ShaderChunk:C\}\)=>Object\.assign\(C,patchChunks\(C\)\)\)\s+Object\.assign\(T\.ShaderChunk,patchMaps\(T\.ShaderChunk\)\)/)
   assert.match(wet,/\*uWetMirror;\}/);assert.match(car,/multiplyScalar\(mirrored\.k\)/)
   // ao.js still finds the hemisphere light, which keeps the fill's colours on every tier.
   assert.match(ao,/isHemisphereLight/)
@@ -158,7 +159,7 @@ test('a soaked road mirrors little of the sky from above by day, the paint a lit
   assert.ok(wetEnv(1)<=.25&&wetEnv(1)>0);assert.equal(wetEnv(0),1)
   for(let d=0;d<1;d+=.1)assert.ok(wetEnv(d+.1)<=wetEnv(d))
   assert.ok(ENV_CLASS.paint<1&&ENV_CLASS.paint>=.4)
-  const c=patchChunks(T.ShaderChunk).lights_fragment_maps
+  const c=patchChunks(W.ShaderChunk).lights_fragment_maps
   assert.match(c,/#ifdef SKY_ENV_WET\s*radiance = radiance \* \( 1\.0 - wetStreet\.a \) \+ wetStreet\.rgb;\s*radiance \*= mix\( skyEnvWet, 1\.0, pow\( 1\.0 - saturate\( dot\( geometryNormal, geometryViewDir \) \), 5\.0 \) \);/)
   assert.ok(c.startsWith('#if defined( SKY_ENV_WET ) && defined( STANDARD )\n\tmaterial.roughness = max( material.roughness - skyEnvCalm, 0.0525 );'),'B1742: the mirrored sky stays sharp by night')
   assert.match(c,/#ifdef SKY_ENV_PAINT\s*radiance \*= skyEnvPaint;/)

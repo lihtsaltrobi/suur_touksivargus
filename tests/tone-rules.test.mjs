@@ -85,8 +85,8 @@ test('the wiring: chosen in the Controls panel, kept, applied to the renderer an
   assert.match(tone,/localStorage\.getItem\(storeKey\)/);assert.match(tone,/localStorage\.setItem\(storeKey,mode\)/)
   assert.match(tone,/renderer\.toneMapping=toneMapping\(\)/);assert.match(tone,/setting\(\{id:'tone',tab:'graafika'/)
   const main=readFileSync(new URL('../public/main.js',import.meta.url),'utf8')
-  assert.match(main,/patch\(T\.ShaderChunk\.tonemapping_pars_fragment\)\.chunk/);assert.match(main,/renderer\.toneMapping=toneMapping\(\)/)
-  assert.ok(main.indexOf('rolloff)')<main.indexOf('patch(T.ShaderChunk'),'the roll-off is in before the patch')
+  assert.match(main,/patch\(C\.tonemapping_pars_fragment\)\.chunk/);assert.match(main,/renderer\.toneMapping=toneMapping\(\)/)
+  assert.ok(main.indexOf('rolloff)')<main.indexOf('patch(C.tonemapping'),'the roll-off is in before the patch')
   assert.match(readFileSync(new URL('../public/view.js',import.meta.url),'utf8'),/renderer\.toneMappingExposure=exposureFor\(toneMode\(\),seen,room\)/)
   assert.match(readFileSync(new URL('../public/features.js',import.meta.url),'utf8'),/import '\.\/tone\.js'/)
   // The water is lit scenery: the same curve as the shore. The sky dome stays its own colour in every mode.

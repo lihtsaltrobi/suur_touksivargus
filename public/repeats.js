@@ -11,6 +11,7 @@
 //   are looked through in one go, and only one that has goes three.js's way (pack).
 // Hooked in as each program first tells its uniforms, as patient.js does; nothing of three.js itself is changed.
 import {T} from './art.js'
+import {shaders} from './webgl.js'
 import {slack,numbers,near,flat,shared,lamps,ways,same,settle} from './repeats-rules.js'
 import {isWebGPU} from './renderer-rules.js'
 import {pin,slotOf,giver} from './fixed-slots.js'
@@ -101,7 +102,7 @@ function turnOfCommon(){
 }
 // Not for the game's own shaders, which may take only some of them.
 function group(seq){
-  common??=shared([T.UniformsLib.fog,T.UniformsLib.lights])
+  common??=shared([shaders.UniformsLib.fog,shaders.UniformsLib.lights])
   const mine=seq.filter(u=>common.has(u.id)),of=mine.map(u=>common.get(u.id))
   if(mine.length<2)return
   let had=-1

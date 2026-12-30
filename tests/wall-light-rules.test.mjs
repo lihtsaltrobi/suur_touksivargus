@@ -1,4 +1,5 @@
 // B1204, B1205: the light of sunlit walls on the street beside them (wall-light-rules.js).
+import * as W from '../public/vendor/three.shaders.min.js' // three.js's own, for its WebGL renderer
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/kit/shaded.js'
@@ -38,7 +39,7 @@ test('the map moves by whole cells and keeps what both see',()=>{
 })
 test('nothing at night, and the shader part goes in once behind its switch',()=>{
   assert.equal(strength(3,sunDisc(60).y),0);assert.equal(strength(2,sunDisc(780).y),2*WALL.gain)
-  const s=patchLights(T.ShaderChunk.lights_fragment_begin);assert.equal(s.split('textureLod( wallLight').length,2);assert.ok(!/NaN|undefined/.test(s));assert.throws(()=>patchLights(''))
+  const s=patchLights(W.ShaderChunk.lights_fragment_begin);assert.equal(s.split('textureLod( wallLight').length,2);assert.ok(!/NaN|undefined/.test(s));assert.throws(()=>patchLights(''))
 })
 test('the fade is over in its time and takes a third of the sendings at most',()=>{
   for(const dt of [1/120,1/60,1/38,1/10]){

@@ -62,8 +62,8 @@ void main() {
 }
 export const bakeVertex='varying vec2 vAt;\nvoid main() {\n\tvAt = uv;\n\tgl_Position = vec4( position.xy, 0.0, 1.0 );\n}'
 
-// The sky's part of the text that own/patches.js sets after the lights (near-light-rules.js nearGlsl): three.js's own chunk as
-// skylight-rules.js and near-light-rules.js left it for WebGL (chunks: T.ShaderChunk), with plain names for its struct.
+// The sky's part of the text that own/patches.js sets after the lights (near-light-rules.js nearGlsl): the piece that
+// skylight-rules.js and near-light-rules.js changed for both renderers (chunks: T.ShaderChunk), with plain names for its struct.
 // skyLit: the fill from the sky (nine harmonics) on this surface; radiance: what it mirrors.
 const HEAD=`uniform vec3 skyFill[9];
 #ifndef NO_WALL_LIGHT

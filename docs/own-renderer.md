@@ -8,9 +8,10 @@ rob, 30.12.2026: the Xbox and the browser first get off three.js, onto our own c
   200 KB). What was right in them stands in `own/`: `patches.js`, `ahead.js`, `edges.js`, `points.js`, `shadow-text.js`. WebGPU now means this renderer; where it fails the game goes to WebGL at once (`renderer-guard.js`).
 - **Gone (30.12.2026):** the data classes of `three.core` and `GLTFLoader`. `public/kit/` has the game's own: `math.js`, `geometry.js`, `shapes.js`, `events.js`, `constants.js`, `scene.js`, `materials.js`, `textures.js`,
   `hit.js` (rays), `loaders.js`, `glb.js` (the model files; it reads only what ours have, and throws at the rest). The names, fields and numbers are three.js r182's to the last bit (`tests/kit-*.test.mjs` compare both), so
-  three.js's WebGLRenderer can still draw them. Take what you need from the small file (`kit/math.js`); `kit/three.js` is all of them, `kit/shaded.js` also the shaders' texts. A class or method that the game never used
+  three.js's WebGLRenderer can still draw them. Take what you need from the small file (`kit/math.js`); `kit/three.js` is all of them, `kit/shaded.js` also the shaders' texts (`kit/shaders.js`). A class or method that the game never used
   is not there: write it into the kit when you need it, in as few lines as it takes.
-- **Stays for now:** the GLSL of the game's patches (46 files with `onBeforeCompile`), translated by `glsl-wgsl.js`, and three.js's texts they are patched on (`vendor/three.shaders.min.js`).
+- **Stays for now:** the GLSL of the game's patches (46 files with `onBeforeCompile`), translated by `glsl-wgsl.js`, and the frame of a surface's shaders they are patched on, `kit/shaders.js`: 14 KB cut down from three.js's texts (31.12.2026).
+  three.js's own (`vendor/three.shaders.min.js`, 154 KB) come with its WebGL renderer only. A module that changes a piece of them uses `everywhere(f)` for what both renderers draw with and `forWebGL(f)` for the rest.
 - **WebGL stays** as the fallback of browsers without WebGPU, with three.js's WebGLRenderer, until the end. What takes its place, this renderer on WebGL2, is there to try: `docs/own-gl.md` (B2307).
 - Switch: the default on computers whose browser has WebGPU; `?renderer=webgpu` asks for it. `own` is the same, but on WebGL2 where there is no WebGPU (`docs/own-gl.md`), `own-gl` always on WebGL2.
 

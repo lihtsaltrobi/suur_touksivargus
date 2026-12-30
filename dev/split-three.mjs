@@ -1,6 +1,6 @@
 // B2299: cuts vendor/three.module.min.js in two. three.shaders.min.js: the texts of the shaders and the uniforms that go with them (ShaderChunk, UniformsLib,
-// ShaderLib), which the game patches and every renderer reads; what is left is the WebGL renderer, loaded only where it draws (webgl.js). The game's own files
-// take these three from kit/shaded.js, together with their own classes. Run once after a new three.js:  node dev/split-three.mjs
+// ShaderLib), which the game patches (kit/shaders.js forWebGL); what is left is the WebGL renderer. Both are loaded only where it draws (webgl.js). The game's own
+// files take the small table of kit/shaders.js, with their own classes, from kit/shaded.js. Run once after a new three.js:  node dev/split-three.mjs
 import {readFileSync,writeFileSync} from 'node:fs'
 const at=n=>new URL('../public/vendor/'+n,import.meta.url),read=n=>readFileSync(at(n),'utf8'),text=read('three.module.min.js')
 if(text.includes('three.shaders.min.js')){console.log('cut already');process.exit()}

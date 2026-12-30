@@ -12,7 +12,7 @@ import {G,onFrame,testApi,net} from './game.js'
 
 // Every shader may read them (grove.js's trees do through wind-rules.js gust; sea.js's water takes them itself).
 const {windWay:way,windGusts:gusts}=windUniforms
-for(const s of Object.values(T.ShaderLib))if(s.uniforms)Object.assign(s.uniforms,windUniforms)
+T.everywhere(({ShaderLib})=>{for(const s of Object.values(ShaderLib))if(s.uniforms)Object.assign(s.uniforms,windUniforms)})
 
 const still=matchMedia('(prefers-reduced-motion:reduce)')
 onFrame(312,dt=>{

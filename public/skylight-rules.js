@@ -232,11 +232,16 @@ export const wetEnv=day=>fixed4(1-.8*clamp(day))
 // instead, which shares it between the diffuse and the gloss. Its reflections are scaled by the class.
 const n=v=>(+v).toFixed(4)
 export function patchChunks(chunks){
+  const hemi='#if ( NUM_HEMI_LIGHTS > 0 )'
+  if(!chunks.lights_fragment_begin.includes(hemi))throw new Error('skylight: three.js shader chunks changed')
+  return {lights_fragment_begin:chunks.lights_fragment_begin.replace(hemi,hemi+' && ! defined( USE_LIGHT_PROBES )'),...patchMaps(chunks)}
+}
+// The part of it that our own renderer draws with too (sky-mirror-rules.js skyGlsl).
+export function patchMaps(chunks){
   const {metal,matte}=ENV_CLASS
-  const hemi='#if ( NUM_HEMI_LIGHTS > 0 )',diffuse='iblIrradiance += getIBLIrradiance( geometryNormal );',ibl='radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );'
-  if(!chunks.lights_fragment_begin.includes(hemi)||!chunks.lights_fragment_maps.includes(ibl)||!chunks.lights_fragment_maps.includes(diffuse))throw new Error('skylight: three.js shader chunks changed')
+  const diffuse='iblIrradiance += getIBLIrradiance( geometryNormal );',ibl='radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );'
+  if(!chunks.lights_fragment_maps.includes(ibl)||!chunks.lights_fragment_maps.includes(diffuse))throw new Error('skylight: three.js shader chunks changed')
   return {
-    lights_fragment_begin:chunks.lights_fragment_begin.replace(hemi,hemi+' && ! defined( USE_LIGHT_PROBES )'),
     // B1742: by night a wet surface is rough to the moon (wet.js), but the sky it mirrors stays as sharp as it was.
     lights_fragment_maps:'#if defined( SKY_ENV_WET ) && defined( STANDARD )\n\tmaterial.roughness = max( material.roughness - skyEnvCalm, 0.0525 );\n#endif\n'+chunks.lights_fragment_maps.replace(diffuse,'iblIrradiance += irradiance;\n\t\tirradiance = vec3( 0.0 );').replace(ibl,ibl.slice(0,-1)+
       ` * mix( 1.0, ${n(metal.spec)}, smoothstep( ${n(metal.from)}, ${n(metal.to)}, metalnessFactor ) )`+

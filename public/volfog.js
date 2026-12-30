@@ -25,14 +25,15 @@ import {seaMaterial,pondMaterial} from './sea.js'
 import {G,onFrame,onSetup,testApi,p,w,renderer,scene,camera,canvas} from './game.js'
 
 // 2: the patches, into the fog chunks after the mist's and the aerial haze's own lines (their vAerialWay).
-const C=T.ShaderChunk
-C.fog_pars_fragment+=patchChunks.parsFragment
-C.fog_fragment=patchMist(C.fog_fragment)
 // Plain objects, shared by reference by every material's copy (as in mist.js).
 const patch={value:{x:0,y:1/PATCH.across,z:1/PATCH.up,w:PATCH.reach}},moved={value:{x:0,y:0}}
 const fogUniforms={mistPatch:patch,mistDrift:moved}
-for(const s of Object.values(T.ShaderLib))if(s.uniforms?.fogColor)Object.assign(s.uniforms,fogUniforms)
-Object.assign(T.UniformsLib.fog,fogUniforms)
+T.everywhere(({ShaderChunk:C,ShaderLib,UniformsLib})=>{
+  C.fog_pars_fragment+=patchChunks.parsFragment
+  C.fog_fragment=patchMist(C.fog_fragment)
+  for(const s of Object.values(ShaderLib))if(s.uniforms.fogColor)Object.assign(s.uniforms,fogUniforms)
+  Object.assign(UniformsLib.fog,fogUniforms)
+})
 for(const m of [seaMaterial,pondMaterial])Object.assign(m.uniforms,fogUniforms)
 
 const able=()=>drawsFloats(renderer)

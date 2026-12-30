@@ -21,7 +21,7 @@ import {skinPaint} from '../public/weld.js'
 import {seaMaterial,pondMaterial} from '../public/sea.js'
 import {chunks as haze,patchFog} from '../public/aerial-rules.js'
 import {cityMirror} from '../public/city-mirror.js'
-import {patchChunks} from '../public/skylight-rules.js'
+import {patchMaps} from '../public/skylight-rules.js'
 import {translator} from '../public/own/gl-text.js'
 import '../public/near-light.js'
 import '../public/cloudshade.js'
@@ -33,7 +33,7 @@ import '../public/mist.js'
 const C=T.ShaderChunk,v4=()=>({value:new T.Vector4()});C.fog_pars_vertex+=haze.parsVertex;C.fog_vertex+=haze.vertex;C.fog_pars_fragment+=haze.parsFragment;C.fog_fragment=patchFog(C.fog_fragment)
 Object.assign(T.UniformsLib.fog,Object.fromEntries(['Zenith','Mid','Horizon','Glow','Sun','Air','Tone'].map(n=>['aerial'+n,v4()])))
 for(const m of [seaMaterial,pondMaterial])Object.assign(m.uniforms,T.UniformsLib.fog)
-Object.assign(C,patchChunks(C));T.UniformsLib.skylight={envMap:{value:new T.DataTexture(new Uint8Array(4),1,1)},envMapIntensity:{value:1},skyFill:{value:Array.from({length:9},()=>new T.Vector3())},...cityMirror}
+Object.assign(C,patchMaps(C));T.UniformsLib.skylight={envMap:{value:new T.DataTexture(new Uint8Array(4),1,1)},envMapIntensity:{value:1},skyFill:{value:Array.from({length:9},()=>new T.Vector3())},...cityMirror}
 
 const sun=new T.DirectionalLight(),hemi=new T.HemisphereLight(),lamp=new T.PointLight(0xffffff,3,20),cone=new T.SpotLight();sun.castShadow=true
 const none={hemi:[],sun:[],point:[],spot:[],probe:[]},lights={...none,sun:[sun],hemi:[hemi]}

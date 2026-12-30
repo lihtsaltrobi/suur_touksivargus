@@ -127,7 +127,7 @@ test('no line of a patch gets lost',()=>{
   for(const M of [T.MeshBasicMaterial,T.MeshLambertMaterial,T.MeshStandardMaterial]){
     const m=patch(M,'#include <opaque_fragment>','outgoingLight=vec3(.25);'),{t,w}=translated(m,mesh(m))
     assert.equal(t.late,true);const s=flat(w.fragment.parts[1]);assert.ok(s.indexOf('g_outgoingLight=vec3<f32>(0.25)')<s.indexOf('g_gl_FragColor='),M.name+s)
-    assert.throws(()=>patchText(patch(M,'#include <aomap_fragment>','outgoing=1.;')),/within the lighting/)
+    assert.throws(()=>patchText(patch(M,'vec3 outgoingLight =','outgoing=1.;')),/within the lighting/)
   }
 })
 test('the ported materials translate whole, with every uniform and few varyings',()=>{
@@ -231,7 +231,7 @@ test('B2002: the rooms and lamps of near-light.js are WGSL too, from the text We
     assert.doesNotMatch(all,/material|reflectedLight|directLight|RE_Direct/)
   }
   // WebGL's own chunk still holds the same lines and asks nobody for the split.
-  const begin=patchChunks(T.ShaderChunk,head,13).lights_fragment_begin
+  const {ShaderChunk}=await import('../public/vendor/three.shaders.min.js'),begin=patchChunks(ShaderChunk,head,13).lights_fragment_begin
   assert.match(begin,/RE_Direct\( directLight, geometryPosition/);assert.doesNotMatch(begin,/SECTION_SPLIT|nearLit/)
   const near=read('../public/near-light.js'),view=read('../public/view.js')
   assert.doesNotMatch(near+view.split('\n').filter(l=>/G\.indoor/.test(l)).join(),/isWebGPU/)

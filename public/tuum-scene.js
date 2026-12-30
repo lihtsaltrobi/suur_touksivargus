@@ -20,8 +20,6 @@ let plain=null,n=0,laid=true,turn=0 // plain: freeze.js's updateMatrix; laid: no
 const things=[],free=[],waiting=[],owners=new Map(),skins=new Set(),others=new Map(),extras=new Map()
 export const stats={rows:0,watched:0,moved:0,others:0,full:0,moves:0}
 export const live=()=>core!==null
-// The core's rows, for its other parts (tuum-draws.js).
-export const address=()=>at
 
 function windows(){
   const row=(Kind,which,k)=>core.row(Kind,core.calls.scene_at(at,which),ROWS*k)
@@ -52,7 +50,7 @@ function take(o,flag,parent){
   const r=free.length?free.pop():n<ROWS?n++:-1
   if(r<0){stats.full++;return -1}
   things[r]=o;o.row=r;flags[r]=flag|HERE|NEEDS;state[r]=0;parents[r]=parent
-  W.set(o.matrixWorld.elements,r*16);if(o.cored)hooks.rowed(o)
+  W.set(o.matrixWorld.elements,r*16)
   if(flag&WATCH){L.fill(0,r*16,r*16+16);stats.watched++}else{M.fill(0,r*TEN,r*TEN+TEN);L.set(o.matrix.elements,r*16);move(o,F,r*TEN);stats.rows++}
   look(o,r);laid=false
   return r
@@ -65,7 +63,7 @@ function give(o){
   else{const a=loose();move(o,loosePage(),a);o.matrix.elements=own(o.matrix);stats.rows--}
   o.matrixWorld.elements=own(o.matrixWorld)
   o.matrixWorldNeedsUpdate=true
-  flags[r]=0;things[r]=undefined;free.push(r);o.row=-1;laid=false;if(o.cored)hooks.rowed(o)
+  flags[r]=0;things[r]=undefined;free.push(r);o.row=-1;laid=false
   owners.delete(o);skins.delete(o)
 }
 const holds=o=>placed(o)&&!o.crowds&&(o.updateMatrixWorld===base||o.isSkinnedMesh)

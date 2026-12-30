@@ -3,6 +3,7 @@
 // screen gradient in it, and needs far more than twice the time for twice the code. The road's grew to 6-10 s on an AMD
 // 780M, the loading screen gave up waiting and there was no road in the picture. No driver runs here, so these tests count
 // what the time was found to go into; the time itself is measured in a page (docs/screenshots.md, dev/live.mjs eval).
+import * as W from '../public/vendor/three.shaders.min.js' // three.js's own, for its WebGL renderer
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from '../public/art.js'
@@ -49,7 +50,7 @@ test('a surface has only its part of the street\'s mirror, and nobody reads a te
   assert.match(road('summer'),/#define NEAR_OUTSIDE/)
 })
 test('the lamps and the sky\'s map cost each lit surface little: no table by gradient, one look at the cube\'s faces',()=>{
-  const c=patchChunks(T.ShaderChunk.lights_fragment_begin.includes('nearLights')?original:T.ShaderChunk,'',13)
+  const c=patchChunks(W.ShaderChunk.lights_fragment_begin.includes('nearLights')?original:W.ShaderChunk,'',13)
   assert.ok(!c.lights_physical_pars_fragment.includes('texture2D( dfgLUT'))
   const loop=c.lights_fragment_begin.slice(c.lights_fragment_begin.indexOf('#define NEAR_PLAIN'))
   assert.equal(calls(loop.slice(0,loop.indexOf('#if defined( RE_IndirectDiffuse )')),'RE_Direct'),1,'only for the coated ones')
@@ -57,7 +58,7 @@ test('the lamps and the sky\'s map cost each lit surface little: no table by gra
   assert.equal(cube.length,2);assert.doesNotMatch(cube[1],/bilinearCubeUV|getFace|getUV|return[^;]*;[^}]*return/)
 })
 // The chunks as three.js has them: near-light.js patches the shared ones where the game itself runs.
-const original=T.ShaderChunk
+const original=W.ShaderChunk
 test('the sky\'s map is read at the same texel as three.js reads it',()=>{
   // three.js: getFace, getUV and the place in the map; ours: textureCubeUV in near-light-rules.js.
   const MAX=6,theirs=([x,y,z],mip)=>{

@@ -393,13 +393,18 @@ export function patchChunks(c,glsl,lamps){
   // screen's gradients it gives the same, and the compiler need not work out both sides of every branch round a light.
   const table=c.lights_physical_pars_fragment.replace(/texture2D\( dfgLUT, (vec2\([^;]*?\)) \)/g,'textureLod( dfgLUT, $1, 0.0 )')
   if(!table.includes('textureLod( dfgLUT')||table.includes('texture2D( dfgLUT'))throw new Error('near-light: three.js shader chunks changed: dfgLUT')
+  return {...patchMirror(c),
+    lights_physical_pars_fragment:table,
+    lights_pars_begin:glsl+c.lights_pars_begin,
+    lights_fragment_begin:begin
+  }
+}
+// Of it what a surface mirrors, which our own renderer draws with too (sky-mirror-rules.js skyGlsl).
+export function patchMirror(c){
   const map=c.cube_uv_reflection_fragment,from=map.indexOf('vec4 textureCubeUV( sampler2D envMap, vec3 sampleDir, float roughness ) {')
   if(from<0||!/\}\s*#endif\s*$/.test(map))throw new Error('near-light: three.js shader chunks changed: textureCubeUV')
   return {
     cube_uv_reflection_fragment:map.slice(0,from)+skyGlsl.trimStart()+'\n',
-    lights_physical_pars_fragment:table,
-    lights_pars_begin:glsl+c.lights_pars_begin,
-    lights_fragment_begin:begin,
     // Smooth things mirror the room, not the sky over its roof: its own picture (B1248) as far as it shows, else a light
     // ceiling over a dark floor. nearLights[0].z: a hall without a frame, whose picture everything mirrors.
     lights_fragment_maps:`#ifdef ROOM_MIRROR

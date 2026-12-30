@@ -1,4 +1,5 @@
 // B1982: another paint without three.js's questions (public/next-paint.js).
+import * as W from '../public/vendor/three.shaders.min.js' // three.js's own, for its WebGL renderer
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -19,7 +20,7 @@ function own(){
 }
 const flat=b=>Object.fromEntries(Object.entries(b).map(([k,{value:v}])=>[k,v?.isTexture?v.uuid:v?.toArray?v.toArray():v]))
 const picture=(x=0)=>{const t=new T.Texture();t.offset.set(x,.25);t.repeat.set(2,3);t.rotation=x;return t}
-const list=type=>T.UniformsUtils.clone(T.ShaderLib[{MeshStandardMaterial:'standard',MeshLambertMaterial:'lambert',MeshBasicMaterial:'basic',MeshDepthMaterial:'depth',SpriteMaterial:'sprite'}[type]].uniforms)
+const list=type=>T.UniformsUtils.clone(W.ShaderLib[{MeshStandardMaterial:'standard',MeshLambertMaterial:'lambert',MeshBasicMaterial:'basic',MeshDepthMaterial:'depth',SpriteMaterial:'sprite'}[type]].uniforms)
 const paints=[
   new T.MeshStandardMaterial({color:0x336699,roughness:.3,metalness:.2,emissive:0x112233,emissiveIntensity:2,opacity:.5,transparent:true}),
   new T.MeshStandardMaterial({map:picture(1),alphaMap:picture(2),bumpMap:picture(3),bumpScale:4,normalMap:picture(4),normalScale:new T.Vector2(2,-1),emissiveMap:picture(5),roughnessMap:picture(6),

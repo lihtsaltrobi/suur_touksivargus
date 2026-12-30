@@ -1,4 +1,5 @@
 // B1982: things of the material in place are drawn the short way (public/straight.js), in runs of one kind (straight-rules.js).
+import * as W from '../public/vendor/three.shaders.min.js' // three.js's own, for its WebGL renderer
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -80,7 +81,7 @@ test('nothing is taken to be in place after another target or for another camera
 test('another paint goes three.js\'s way once and then the way in between, and three.js looks again at one whose values are gone',()=>{
   const {draw,shape,mesh,properties}=stage(),paint=name=>{
     const m=new T.MeshBasicMaterial({name,toneMapped:false}),own=properties.get(m),values=Object.assign([{id:'opacity',setValue:()=>{}}],{packed:true,ids:['opacity']})
-    Object.assign(own,{__version:m.version,outputColorSpace:'srgb',toneMapping:0,fog:undefined,uniforms:T.UniformsUtils.clone(T.ShaderLib.basic.uniforms),uniformsList:values});return m
+    Object.assign(own,{__version:m.version,outputColorSpace:'srgb',toneMapping:0,fog:undefined,uniforms:T.UniformsUtils.clone(W.ShaderLib.basic.uniforms),uniformsList:values});return m
   }
   const p=paint('p'),q=paint('q'),a=mesh('a',shape('A'),p),b=mesh('b',shape('B'),q),c=mesh('c',shape('C'),p)
   given.textures={resetTextureUnits(){}}

@@ -14,16 +14,17 @@ import {now} from './season.js'
 import {seaMaterial,pondMaterial,waterLight,waterLamp,waterState} from './sea.js'
 import {onFrame,testApi,G,w,town,scene,camera} from './game.js'
 
-const C=T.ShaderChunk
-C.fog_pars_vertex+=chunks.parsVertex
-C.fog_vertex+=chunks.vertex
-C.fog_pars_fragment+=chunks.parsFragment
-C.fog_fragment=patchFog(C.fog_fragment)
 // Plain objects, shared by reference by every material's copy (as in mist.js); linear colours, as the dome's.
 const v3=()=>({value:{x:0,y:0,z:0}}),v4=()=>({value:{x:0,y:0,z:0,w:0}})
 const uniforms={aerialZenith:v3(),aerialMid:v3(),aerialHorizon:v3(),aerialGlow:v3(),aerialSun:v4(),aerialAir:v4(),aerialTone:v4()}
-for(const s of Object.values(T.ShaderLib))if(s.uniforms?.fogColor)Object.assign(s.uniforms,uniforms)
-Object.assign(T.UniformsLib.fog,uniforms)
+T.everywhere(({ShaderChunk:C,ShaderLib,UniformsLib})=>{
+  C.fog_pars_vertex+=chunks.parsVertex
+  C.fog_vertex+=chunks.vertex
+  C.fog_pars_fragment+=chunks.parsFragment
+  C.fog_fragment=patchFog(C.fog_fragment)
+  for(const s of Object.values(ShaderLib))if(s.uniforms.fogColor)Object.assign(s.uniforms,uniforms)
+  Object.assign(UniformsLib.fog,uniforms)
+})
 for(const m of [seaMaterial,pondMaterial])Object.assign(m.uniforms,uniforms)
 
 const c=new T.Color(),weatherFog={}

@@ -4,9 +4,9 @@ import assert from 'node:assert/strict'
 import * as T from '../public/kit/shaded.js'
 import {MAP,LOBES,texel,bakeShader,skyGlsl,asks,own} from '../public/sky-mirror-rules.js'
 import {skyShader} from '../public/sky-rules.js'
-import {envShader,patchChunks as skyChunks} from '../public/skylight-rules.js'
+import {envShader,patchMaps} from '../public/skylight-rules.js'
 import {roomShader} from '../public/room-mirror-rules.js'
-import {roomGlsl,nearGlsl,patchChunks} from '../public/near-light-rules.js'
+import {roomGlsl,nearGlsl,patchMirror} from '../public/near-light-rules.js'
 import {cityShader} from '../public/mirror-rules.js'
 import {translate,preprocess} from '../public/glsl-wgsl.js'
 import {nearWgsl} from '../public/own/patches.js'
@@ -39,7 +39,7 @@ test('both pictures are translated, each with its own numbers',()=>{
   assert.throws(()=>bakeShader('void main() {}',8),/changed/)
 })
 test('the text after the lights: the sky\'s fill for all, a mirror for the standard materials, and what a material asks for',()=>{
-  const C={...T.ShaderChunk},head='uniform vec4 nearLights[40];\n';Object.assign(C,skyChunks(C));Object.assign(C,patchChunks(C,head+roomGlsl(1),20))
+  const C={...T.ShaderChunk},head='uniform vec4 nearLights[40];\n';Object.assign(C,patchMaps(C));Object.assign(C,patchMirror(C))
   const text=skyGlsl(nearGlsl(head+roomGlsl(1),20,'SECTION_SPLIT'),C,cityShader),of=d=>nearWgsl(text,{RE_Direct:'',...d})
   const plain=of({}),std=of({STANDARD:''}),wet=of({STANDARD:'',SKY_ENV_WET:'',NEAR_OUTSIDE:''}),car=of({STANDARD:'',SKY_ENV_PAINT:'',CITY:''})
   assert.ok('skyFill' in plain.uniforms&&!('envMap' in plain.uniforms))

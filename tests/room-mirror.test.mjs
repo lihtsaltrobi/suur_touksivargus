@@ -1,4 +1,5 @@
 // B1248: the rooms' own picture in smooth things (room-mirror-rules.js).
+import * as W from '../public/vendor/three.shaders.min.js' // three.js's own, for its WebGL renderer
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -64,7 +65,7 @@ test('a covered place changes no light, only the mirror, and that by and by from
   assert.match(roomGlsl(1),/if\(e\.w>0\.\)\{[^}]*continue;\}/);assert.match(boxGlsl(1),/\.w>0\.\)continue;/)
 })
 test('the picture is looked up from where the point is: the box and its middle are those it was drawn with',()=>{
-  const cube=patchChunks(T.ShaderChunk,'',13).cube_uv_reflection_fragment,glsl=roomGlsl(1)
+  const cube=patchChunks(W.ShaderChunk,'',13).cube_uv_reflection_fragment,glsl=roomGlsl(1)
   // The walls in the shader (b.z-.4, b.w+.4, c.w-.19 of the packed room) and in the picture.
   assert.match(glsl,/#ifdef ROOM_MIRROR\s+if\(e\.z>0\.\)\{roomHere=l;roomWalls=vec4\(b\.z-\.4,b\.w\+\.4,c\.w-\.19,1\.\);roomWay=b\.xy;\}\s+#endif/)
   const q=shop('toit'),out=new Float32Array(PER_ROOM*4),{box}=roomLook(q,1);pack(out,0,q)
@@ -80,7 +81,7 @@ test('the lamps of Viru keskus are mirrored where they hang',async()=>{
   for(const l of mall.levels)assert.equal(yOf(mall,l.n)%HALLS['keskus-viru'].storey,0)
 })
 test('one look at the map for both, the generator\'s own programs left as they are, none on the ground',()=>{
-  const c=patchChunks(T.ShaderChunk,'',13),cube=c.cube_uv_reflection_fragment
+  const c=patchChunks(W.ShaderChunk,'',13),cube=c.cube_uv_reflection_fragment
   assert.match(cube,/#ifdef STANDARD\s+#define SKY_TEXEL \( CUBEUV_TEXEL_WIDTH \* 0\.5 \)\s+#ifndef NEAR_OUTSIDE\s+#define ROOM_MIRROR/)
   assert.equal((cube.match(/textureLod\( envMap/g)||[]).length,4);assert.match(cube,/if \( roomLook \)/)
   assert.equal((c.lights_fragment_maps.match(/getIBLRadiance\( geometryViewDir, geometryNormal/g)||[]).length,1)

@@ -10,19 +10,20 @@ import {seaMaterial} from './sea.js'
 import {onFrame,testApi,G,w,net,town,scene,camera} from './game.js'
 
 const fog={value:{x:0,y:0,z:6,w:0}},tint={value:{x:.8,y:.82,z:.85}}
-const C=T.ShaderChunk
-C.fog_pars_vertex=C.fog_pars_vertex.replace('varying float vFogDepth;','varying float vFogDepth;\n\tvarying float vFogY;')
-C.fog_vertex=C.fog_vertex.replace('vFogDepth = - mvPosition.z;','vFogDepth = - mvPosition.z;\n\tvFogY = cameraPosition.y + dot( viewMatrix[ 1 ].xyz, mvPosition.xyz );')
-C.fog_pars_fragment=C.fog_pars_fragment.replace('varying float vFogDepth;','varying float vFogDepth;\n\tvarying float vFogY;\n\tuniform vec4 heightFog;\n\tuniform vec3 mistColor;')
-C.fog_fragment=C.fog_fragment.replace('\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',`\tif ( heightFog.x > 0.0 ) {
+T.everywhere(({ShaderChunk:C,ShaderLib,UniformsLib})=>{
+  C.fog_pars_vertex=C.fog_pars_vertex.replace('varying float vFogDepth;','varying float vFogDepth;\n\tvarying float vFogY;')
+  C.fog_vertex=C.fog_vertex.replace('vFogDepth = - mvPosition.z;','vFogDepth = - mvPosition.z;\n\tvFogY = cameraPosition.y + dot( viewMatrix[ 1 ].xyz, mvPosition.xyz );')
+  C.fog_pars_fragment=C.fog_pars_fragment.replace('varying float vFogDepth;','varying float vFogDepth;\n\tvarying float vFogY;\n\tuniform vec4 heightFog;\n\tuniform vec3 mistColor;')
+  C.fog_fragment=C.fog_fragment.replace('\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',`\tif ( heightFog.x > 0.0 ) {
 \t\tfloat mistFrom = max( cameraPosition.y - heightFog.y, 0.0 ) / heightFog.z, mistTo = max( vFogY - heightFog.y, 0.0 ) / heightFog.z;
 \t\tfloat mistMean = abs( mistTo - mistFrom ) < 1e-3 ? exp( - mistFrom ) : ( exp( - mistFrom ) - exp( - mistTo ) ) / ( mistTo - mistFrom );
 \t\tgl_FragColor.rgb = mix( gl_FragColor.rgb, mistColor, heightFog.w * ( 1.0 - exp( - heightFog.x * vFogDepth * mistMean ) ) );
 \t}
 \tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );`)
-// Shared by reference: three.js copies a uniform's plain-object value as it is, so one write reaches every material.
-for(const s of Object.values(T.ShaderLib))if(s.uniforms?.fogColor){s.uniforms.heightFog=fog;s.uniforms.mistColor=tint}
-Object.assign(T.UniformsLib.fog,{heightFog:fog,mistColor:tint})
+  // Shared by reference: a uniform's plain-object value is copied as it is, so one write reaches every material.
+  for(const s of Object.values(ShaderLib))if(s.uniforms.fogColor){s.uniforms.heightFog=fog;s.uniforms.mistColor=tint}
+  Object.assign(UniformsLib.fog,{heightFog:fog,mistColor:tint})
+})
 Object.assign(seaMaterial.uniforms,{heightFog:fog,mistColor:tint})
 
 const silver=new T.Color(0xd5dbe2),c=new T.Color()

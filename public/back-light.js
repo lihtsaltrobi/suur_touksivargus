@@ -10,9 +10,10 @@ import './cloudshade.js'
 import './near-light.js'
 import {G,w,onFrame,testApi,scene} from './game.js'
 
-const C=T.ShaderChunk
-C.shadowmap_pars_fragment=patchPars(C.shadowmap_pars_fragment)
-C.lights_fragment_begin=patchLights(C.lights_fragment_begin)
+T.forWebGL(({ShaderChunk:C})=>{
+  C.shadowmap_pars_fragment=patchPars(C.shadowmap_pars_fragment)
+  C.lights_fragment_begin=patchLights(C.lights_fragment_begin)
+})
 let sun
 export const back={on:true,now:null}
 // After the clouds' shade (cloudshade.js 525): the sun as this frame has it.

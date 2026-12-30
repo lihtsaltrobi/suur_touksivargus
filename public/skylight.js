@@ -8,7 +8,7 @@
 // The rooms of the minigames, and a lit room in a house as far as its light reaches, keep the old fill.
 import {three} from './webgl.js'
 import {T} from './art.js'
-import {skylight,strength,mirrorStrength,keyOf,needsRegen,tierOf,SWITCH,SIZE,envShader,patchChunks,fakeMirror,wetEnv,lum} from './skylight-rules.js'
+import {skylight,strength,mirrorStrength,keyOf,needsRegen,tierOf,SWITCH,SIZE,envShader,patchChunks,fakeMirror,wetEnv,lum,patchMaps} from './skylight-rules.js'
 import {skyShader} from './sky-rules.js'
 import {WIDE,HIGH,FADE,PANE,panorama,moved,wallLight} from './mirror-rules.js'
 import {cityMirror} from './city-mirror.js'
@@ -24,7 +24,8 @@ import {MAP,bakeShader,bakeVertex} from './sky-mirror-rules.js'
 import {known} from './light-list.js'
 
 // A standard material with the map takes its fill from it instead of the hemisphere, and reflects by its class.
-Object.assign(T.ShaderChunk,patchChunks(T.ShaderChunk))
+T.forWebGL(({ShaderChunk:C})=>Object.assign(C,patchChunks(C)))
+Object.assign(T.ShaderChunk,patchMaps(T.ShaderChunk))
 
 const u={skyZenith:{value:new T.Color()},skyMid:{value:new T.Color()},skyHorizon:{value:new T.Color()},skyGlow:{value:new T.Color()},
   skySun:{value:new T.Vector4(0,1,0,0)},envGain:{value:1},envSat:{value:1},envRoom:{value:0},envBand:{value:new T.Vector2()},
