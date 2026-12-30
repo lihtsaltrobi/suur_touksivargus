@@ -24,7 +24,7 @@ export function firmPage(K){
   const F={view:null,skill:null,front:null,of:null,shops:[],tab:'now',changed:[],keep,here:()=>rules.atPlace({room:p.room,x:p.x,z:p.z}),inside:()=>w.game?.id===rules.room,get waiting(){return waiting}}
   // The state brought up to this moment, as the server will say it too.
   F.live=()=>{if(!F.view)return null;const v=F.view;return rules.settle(structuredClone(v),Math.max(v.clock,now()),()=>v.rain||0)}
-  F.load=(force,to)=>{if(!net?.online||!force&&(gotOn===net.id||now()<asked))return;asked=now()+5000;net.send({[id]:{view:true,...to!==undefined?{of:to}:{}}})}
+  F.load=(force,to,open)=>{if(!net?.online||!force&&(gotOn===net.id||now()<asked))return;asked=now()+5000;net.send({[id]:{view:true,...to!==undefined?{of:to}:{},...open?{open:true}:{}}})}
   const mark=()=>K.mark+Math.random().toString(36).slice(2,10)+Date.now().toString(36)
   F.send=(op,o={},then,failed)=>{
     if(!net.online)return toast('Pole ühendust')
@@ -117,7 +117,7 @@ export function firmPage(K){
       actions(button('Juhata '+W.to,guide,'','route')),heading('Lõpeta'),not?note(not+'.'):twice('close','Pane '+W.name.toLowerCase()+' kinni',()=>F.send('close',{least:back}),'Tagasi saad €'+back+' · vajuta uuesti'),
       note('Tagasi tuleb '+Math.round(rates.back*100)+'% hinnast ja see, mis on kassas. '+W.lost)]
   }
-  others.push({id,name:W.name,mine:()=>!!F.view,back(){keep.named=false;F.load(true)},
+  others.push({id,name:W.name,mine:()=>!!F.view,back(){keep.named=false;F.load(true,undefined,K.visits)},
     brief(){const b=F.live();if(!b)return {price:R.price,where:place.name+' · '+place.street};const t=rules.todo(b,now());return {name:b.name,colour:b.colour,sign:b.sign,line:t.text,till:b.till,call:wants(b,t.k)}},
     key(){const b=F.live();return JSON.stringify([id,F.tab,F.here(),b&&{...b,clock:0,owed:0,part:0,...K.blur(b),fame:Math.round(b.fame),people:b.people.map(q=>({...q,work:0,mood:Math.round(q.mood)}))},Math.floor(now()/60e3)])},
     draw(){const b=F.live();if(!b)return start();return [segmented(K.tabs.map(([id,text])=>({id,text})),F.tab,t=>{keep.named=false;F.to(t)},{label:'Vaade'}),...(K.draw[F.tab]||K.draw.now)(b)].flat().filter(Boolean)}})

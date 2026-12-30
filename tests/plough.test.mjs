@@ -120,6 +120,27 @@ test('the store: not without the shovel, the purse pays, a message that comes tw
     again.money.db.prepare("UPDATE business SET state=json_remove(state,'$.slips','$.after','$.mine') WHERE id='sahk'").run();assert.ok(again.firms.sahk.view('mari',T0+7));again.money.close()
   }finally{rmSync(dir,{recursive:true,force:true})}
 })
+test('the app opened is a word from the owner: dry days do not take the rented machine away; what has shut stays shut',()=>{
+  const {firms,money}=open();try{
+    money.adjust('mari',5000,T0);const f=firms.sahk;f.buy('mari',yard,{...look,price:R.price},'sahk-buy-1',T0);assert.ok(f.act('mari',yard,'rent',{type:'traktor'},'sahk-act-1',T0).ok)
+    for(let i=1;i<=4;i++)f.visit('mari',T0+i*DAY);const v=f.view('mari',T0+4*DAY+H);assert.ok(!v.rest);assert.equal(v.machines.length,1);assert.ok(v.machines[0].paid>0)
+    const late=T0+4*DAY+rates.rest+H;f.visit('mari',late);assert.ok(f.view('mari',late).rest);assert.equal(f.view('mari',late).machines.length,0);f.visit('keegi',late)
+  }finally{money.close()}
+})
+test('the store by its own clock: an owner with one worker buys the tractor from what the firm earns, not a cent from the purse',()=>{
+  const {firms,money}=open();try{
+    money.adjust('mari',5000,T0);const f=firms.sahk;let k=0,now=T0;const act=(o,v)=>f.act('mari',yard,o,v||{},'sahk-own-'+String(k++).padStart(6,'0'),now);f.buy('mari',yard,{...look,price:R.price},'sahk-buy-1',now);const purse=money.state('mari',now).cash
+    act('rent',{type:'traktor'});let days=0,done=0;const v=()=>f.view('mari',now)
+    for(;days<60&&!v().machines.some(m=>m.own);days++)for(const h of [0,6,12]){
+      now=T0+days*DAY+h*H;f.visit('mari',now);let b=v();const p=b.deals.length<4&&wanted(b,'hoov',now);if(p)act('sign',{p,terms:'kord'})
+      if(!b.people.length&&b.till>rates.hire*3){const c=Staff.candidates(b,now).find(q=>!['late','clumsy'].includes(q.bad));if(c)act('hire',{n:c.n})}
+      if(b.chance)act('meet',{id:b.chance.id,way:'far'})
+      const j=v().jobs.find(j=>!j.who);if(j&&act('drive',{m:v().machines[0].i}).ok){if(f.does('mari',b=>begins(b,j.p,now)?{ok:true}:null,now)&&f.does('mari',b=>{handOver(b,j.p,{share:.95,blocked:0,hits:0},now,()=>{});return {ok:true}},now))done++;act('park')}
+      b=v();if(b.till>priceOf(b.machines[0])+1e4)act('own',{m:b.machines[0].i,price:priceOf(b.machines[0])})
+    }
+    assert.ok(v().machines.some(m=>m.own),'bought');assert.ok(days>6&&days<45,'after '+days+' days');assert.ok(done>5,done+' places by the owner');assert.equal(money.state('mari',now).cash,purse,'the purse was not touched')
+  }finally{money.close()}
+})
 // A city with one player, as the messages see it.
 function city({skill=()=>full}={}){
   const {money,firms}=open(':memory:',skill);money.adjust('mari',5000,T0);const sent=[],s={},t={},rooms={city:{values:{},rev:0}},w={peers:new Map(),firms,money,testState:true,room:k=>rooms[k],inRoom(){},send:(to,o)=>sent.push([to,o]),all(){},lumi:{skill}}
@@ -143,7 +164,7 @@ test('the ground: too far, too fast and strange poses do nothing; one at a time;
   const dir=mkdtempSync(join(tmpdir(),'plough-')),file=join(dir,'g.sqlite'),{firms,money}=open(':memory:');try{
     money.adjust('mari',5000,T0);const f=firms.sahk;f.buy('mari',yard,{...look,price:R.price},'sahk-buy-1',T0);const place=wanted(f.view('mari',T0),'hoov'),s=byId[place];f.act('mari',yard,'sign',{p:place,terms:'kord'},'sahk-act-1',T0);f.act('mari',yard,'rent',{type:'traktor'},'sahk-act-2',T0)
     const d=ploughKeeper(file,f),p={id:1,uid:'mari',room:'city',x:s.x,z:s.z};assert.ok(d.open(p,place,{k:1,m:1},T0).error,'not taken out');f.act('mari',yard,'drive',{m:1},'sahk-act-3',T0);assert.ok(d.open(p,place,{k:1,m:1},T0).q);assert.ok(d.open({id:2,uid:'teine'},place,{k:1,m:1},T0).error)
-    const c=s.len*50;assert.equal(d.push(p,place,[[c,0,0],[c+5000,0,0]],T0+900),null);assert.equal(d.push(p,place,[[c,0,0],['1',0,0]],T0+900),null);assert.equal(d.push(p,place,[[c,0,0]],T0+900),null);assert.equal(d.push({...p,x:s.x+60},place,[[c,0,0],[c+100,0,0]],T0+900),null);assert.ok(d.push(p,place,[[c,0,0],[c+100,0,0]],T0+900));const sum=d.sum(place)
+    const c=s.len*50;assert.equal(d.push(p,place,[[c,0,0],[c+5000,0,0]],T0+900),null);assert.equal(d.push(p,place,[[c,0,0],['1',0,0]],T0+900),null);assert.equal(d.push(p,place,[[c,0,0]],T0+900),null);assert.equal(d.push({...p,x:s.x+60},place,[[c,0,0],[c+100,0,0]],T0+900),null);assert.ok(d.push(p,place,[[c,0,0],[c+100,0,0]],T0+900,7));assert.equal(d.view(place).n,7,'the page hears which of its strokes are in');assert.equal(d.push(p,place,[[c,0,0]],T0+900,8),null);assert.equal(d.view(place).n,8,'also of one that was not taken: it is not to be done again');const sum=d.sum(place)
     d.close();const e=ploughKeeper(file,f);assert.equal(e.sum(place),sum);assert.ok(e.open({...p,id:9},place,{k:1,m:1},T0+1000).q);e.tick(T0+1000+5*60e3);assert.equal(jobAt(f.view('mari',T0+6*60e3),place).who,0,'left: the staff may go on');e.close()
   }finally{rmSync(dir,{recursive:true,force:true})}
 })

@@ -172,6 +172,8 @@ It begins with the shovel (B2099): five paths cleared and two customers served t
 
 **The staff** take the jobs by the hour or as they are told. Each needs a machine. Now and then one buries a neighbour's car, takes a flower bed along or sits at the kebab stand: seen to on the spot it costs little, by phone more, left alone most. At most three of their machines are seen at a time, by the clock and without a message; they go up to where the place is clear and back, and wait for whoever stands before them.
 
+**A word from the owner.** Two days without one and the firm rests: what is rented goes back, what was paid off its price is lost. Here opening the app is such a word too (`visits:true` in the kind and on the page), for on dry days there is nothing to press.
+
 **The other seasons** use the same places, machines and contracts with a brush: in spring and summer the sand of the winter on the ground, in autumn the leaves. They pay a little less.
 
 **Whose snow?** One ground for everybody (`server/plough.mjs`): the page moves it at once, the server does the same by the same functions, and only its copy counts at the end. A place is worked by one player at a time; left for four minutes it goes back to the staff.

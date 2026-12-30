@@ -5,6 +5,7 @@
 import {reach,byId,isPlace,places,far} from '../../public/plough-ground-rules.js'
 import {doneOf,machineSpot,yard,whereIs,R} from '../../public/plough-rules.js'
 import {headingOf} from '../../public/facing.js'
+import {colours} from '../../public/crew-rules.js'
 import {ofRide,rideOf} from '../plough.mjs'
 
 function show(w,id,o,but){const s=byId[id];for(const [t,q] of w.peers)if(t!==but&&q.room==='city'&&Math.hypot(q.x-s.x,q.z-s.z)<reach.see)w.send(t,{pind:o})}
@@ -46,7 +47,7 @@ export function rideOut(w,p,m,type){
   const k=w.firms.sahk.rowOf(p.uid),b=w.firms.sahk.view(p.uid,Date.now());if(!k||!b)return null
   const id=rideOf(k,m),was=cityRides(w)['ride:'+id];if(was?.owner&&[...w.peers.values()].some(q=>q.id===was.owner))return null
   for(const q of b.machines)if(q.i!==m)put(w,rideOf(k,q.i),null)
-  const at=machineSpot(Math.max(0,b.machines.findIndex(q=>q.i===m))),n=yard.a;put(w,id,{type:R.machines[type]&&rideTypes[type],id,x:at.x,z:at.z,a:headingOf(-Math.sin(n),Math.cos(n)),wear:0,tyres:0,color:b.colour,turbo:false})
+  const at=machineSpot(Math.max(0,b.machines.findIndex(q=>q.i===m))),n=yard.a;put(w,id,{type:R.machines[type]&&rideTypes[type],id,x:at.x,z:at.z,a:headingOf(-Math.sin(n),Math.cos(n)),wear:0,tyres:0,color:parseInt((colours[b.colour]||colours[0]).slice(1),16),turbo:false})
   return id
 }
 export const rideTypes={traktor:'Tractor',kastiauto:'Hiiluks'}

@@ -81,7 +81,7 @@ const sahk={...Plough,price:()=>Plough.R.price,at:()=>true,where:'',may:q=>Ploug
     if(k==='meet'&&o?.way!=='far'&&!near(p,Plough.chancePlace(b),Plough.meetReach))return 'Mine kohale'
     return ''
   },
-  hide:Plough.blind,front:Plough.seen,
+  hide:Plough.blind,front:Plough.seen,visits:true,
   // What was given up or lost stays so for its days, what fell today has fallen, the name is never better for it.
   carry(b,q){b.fame=Math.min(b.fame,q.fame??b.fame);b.seed=q.seed??b.seed;b.slips=q.slips||0;b.fell=q.fell||0;b.after={...q.after};for(const d of q.deals||[])b.after[d.p]=Math.max(b.after[d.p]||0,Plough.dayNumber(q.day)+Plough.R.again)},
   hurry(b,ms){for(const j of b.jobs){j.at-=ms;j.due-=ms}for(const m of b.machines)if(m.down)m.down-=ms;if(b.mine)b.mine.at-=ms;for(const q of b.people)if(q.eat)q.eat-=ms}}
@@ -171,6 +171,12 @@ export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,ski
     ready(who,now){
       const h=load(who);if(!h||h.b.rest||now<h.b.gap)return false
       return tx(()=>{const {r,b}=load(who);forward(who,b,now,true);const c=K.turnUp(b,now,luck);save(who,r,b);return !!c})
+    },
+    // The owner has opened the app: a word from them too, where the kind asks for it (a rented machine goes back when none comes). Written
+    // at most every ten minutes; what has shut by then stays shut.
+    visit(who,now){
+      const h=load(who);if(!K.visits||!h||h.b.rest||now-h.b.seen<600e3)return
+      tx(()=>{const {r,b}=load(who);forward(who,b,now,true);if(!b.rest)b.seen=now;save(who,r,b)})
     },
     // The firm itself, at the hall. price: what the page showed. place: 'bank' by card.
     buy(who,p,o,key,now){

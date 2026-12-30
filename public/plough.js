@@ -16,7 +16,7 @@ import {onSetup,testApi,net,p,G} from './game.js'
 const {R,MINE,customers,sorts,stuff,machines,paces,byId,yard,stuffOf,fallOf,payOf,dayPay,helpOf,offers,priceOf,jobAt,busy,doneOf,dayNumber,todo,hoursTo,mayFound,skillWord}=rules
 const now=()=>net.now(),day=()=>dayNumber(dayOf(now())),driving={fn:null,home:null} // set by plough-street.js
 export const drives=o=>Object.assign(driving,o)
-export const firm=firmPage({id:'sahk',at:yard,rules,mark:'s',traits,surprises,look:{colour:1,sign:'kummik'},order:620.93,
+export const firm=firmPage({id:'sahk',at:yard,rules,mark:'s',visits:true,traits,surprises,look:{colour:1,sign:'kummik'},order:620.93,
   may:()=>mayFound(firm.skill),yet:()=>[card(el('b','ph-big','Enne labidas, siis masin'),text(firm.skill?skillWord(firm.skill)+'.':'Kogemus tuleb labidaga.'),bar(firm.skill?Math.min(1,firm.skill.paths/R.skill.paths)*.5+Math.min(1,firm.skill.regulars/R.skill.regulars)*.5:0),
     note('Võta labidas lumelükkajate käest. Püsiklient on see, kelle tee oled puhtaks teinud kaks korda. Talvel on tööd viies kohas.'))],
   words:{name:'Lumefirma',of:'Firma',to:'õue',on:'õues',last:'Lükkaja',buy:'Asuta firma',pays:'Siit makstakse masinate rent, kütus ja palk',lost:'Renditud masinad lähevad tagasi, enda masinate eest saad pool hinnast.',
@@ -42,7 +42,7 @@ function today(b){
   if(b.jobs.length)out.push(heading('Praegu teha'),...[...b.jobs].sort((x,y)=>x.due-y.due).map(j=>{
     const c=helpOf(b,j.p,j.k,j.a),by=j.who===MINE?'sina':j.who?whose(b,j.who):'keegi veel ei tee',left=j.late?'aeg sai läbi':hoursTo(j.due,now())
     return card(el('b','ph-big',customers[j.p].name),facts(['Aega',left],['Teeb',by],['Tasu',rules.dealAt(b,j.p)?.terms==='paev'?'päevatasu sees':say(payOf(b,j.p,j.k,j.a)*(j.late?R.half:1))]),j.who>0&&bar(doneOf(j)),
-      actions(button('Juhata kohale',()=>guide(j.p),j.who?'':'go','route'),j.who!==MINE&&twice('abi'+j.p,'Naaber teeb · '+say(c),()=>send('help',{p:j.p}),'Maksad '+say(c)+' · vajuta uuesti')))
+      actions(button('Juhata kohale',()=>guide(j.p),j.who?'':'go','route'),j.who!==MINE&&go('Naaber teeb · '+say(c),()=>send('help',{p:j.p}),'')))
   }))
   if(b.mine)out.push(note('Oled masinaga väljas. Too see õue tagasi, siis saavad seda ka teised kasutada.'),actions(go('Saada masin õue',home,'')))
   out.push(heading('Lähipäevad'),list(...[0,1,2].map(i=>{const f=fallOf(n+i,k);return row({title:['Täna','Homme','Ülehomme'][i],sub:f.amount?'alates kella '+f.hour+' paiku':'võid masina tagasi anda',value:w.falls[f.amount]})})))
@@ -78,7 +78,7 @@ function yardPage(b){
       m.own?facts(['Omanik','sina']):facts(['Rent päevas',say(r.rent)],['Hind praegu',say(c)]),
       !m.own&&bar(m.paid/(r.price*R.creditMost)),
       mine?actions(go('Saada õue',home,'')):!out_&&!down&&actions(near?go('Sõida välja',()=>driving.fn?.(m.i),'go'):button('Juhata õue',()=>{way(yard.name,yard);toast('Kaardil: '+yard.name)},'go','route')),
-      m.own?!out_&&!mine&&twice('muuk'+m.i,'Müü ära · '+say(Math.floor(r.price*rules.rates.back)),()=>send('part',{m:m.i}),'Müüd masina · vajuta uuesti'):actions(twice('osta'+m.i,'Osta välja · '+say(c),()=>send('own',{m:m.i,price:c}),'Maksad '+say(c)+' · vajuta uuesti'),!mine&&twice('tagasi'+m.i,'Anna tagasi',()=>send('give',{m:m.i}),'Rendi osa läheb kaotsi · vajuta uuesti'))))
+      m.own?!out_&&!mine&&twice('muuk'+m.i,'Müü ära · '+say(Math.floor(r.price*rules.rates.back)),()=>send('part',{m:m.i}),'Müüd masina · vajuta uuesti'):actions(go('Osta välja · '+say(c),()=>send('own',{m:m.i,price:c}),''),!mine&&twice('tagasi'+m.i,'Anna tagasi',()=>send('give',{m:m.i}),'Rendi osa läheb kaotsi · vajuta uuesti'))))
   }
   if(b.machines.some(m=>!m.own))out.push(note('Pool rendist läheb hinnast maha, kuni '+Math.round(R.creditMost*100)+'% hinnast.'))
   if(room>0&&!b.rest)out.push(heading('Rendi päevaks'),...Object.entries(machines).map(([k,q])=>{const r=R.machines[k];return card(el('b','ph-big',q.name),text(q.line),go('Rendi · '+say(r.rent)+' päevas',()=>send('rent',{type:k}),b.machines.length?'':'go'))}))

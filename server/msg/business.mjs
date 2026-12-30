@@ -52,6 +52,7 @@ function handle(k,m,{s,p,now,c,w}){
   if(now<(c[slot]||0))return o.op&&w.send(s,{[k]:{error:'Oota hetk'}})
   c[slot]=now+100
   if(q.room&&'of' in o&&(o.of===null||Number.isSafeInteger(o.of)))(p.venueOf??={})[k]=o.of??undefined
+  if(o.open===true)f.visit(p.uid,now)
   if(o.view===true)return w.send(s,show(w,k,p,now))
   if(o.hurry&&w.testState&&Number.isFinite(o.hurry)){f.hurry(p.uid,Math.min(4e8,Math.max(0,o.hurry)));return w.send(s,show(w,k,p,now))}
   if(o.ready===true)return void(f.ready(p.uid,now)&&w.send(s,show(w,k,p,now,{news:'chance'})))
