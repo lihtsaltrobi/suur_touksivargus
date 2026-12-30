@@ -25,6 +25,12 @@ test('the road follows its measured surface under the rail bridge, the tracks st
   assert.equal(railHeight(t,630,-60),null)
 })
 
+test('B2277: where a track runs out from a measured bridge its rails lie on top of the grass, not a hand under it',()=>{
+  // A track's own bed that lies 15 cm lower than the bridge's bank, 9 to 11 m beside its middle.
+  const t=tile([{kind:'rail',width:20,blend:25,line:[[600,-150,12.5],[600,150,12.5]]},{kind:'bed',width:5,line:[[609,-150,12.35],[611,150,12.35]]}])
+  for(let z=-140;z<=140;z+=5){const x=610+z/150;assert.ok(railHeight(t,x,z)>=terrain(t,x,z)-1e-6,z+': '+(terrain(t,x,z)-railHeight(t,x,z)))}
+})
+
 test('the ground is cut down to the road and raised under the rail bed',()=>{
   const t=tile()
   assert.ok(near(terrain(t,600,0),y(6.3)-.15),'cut just under the road below the bridge '+terrain(t,600,0))

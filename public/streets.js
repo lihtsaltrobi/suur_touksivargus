@@ -93,7 +93,10 @@ export const road=(tile,x,z)=>tile.grid&&tile.grades?.length?surface(tile.grades
 export const railHeight=(tile,x,z)=>{
   if(!tile.grid||!tile.grades?.length)return null
   const bare=model(tile,x,z),base=beds(tile.grades,x,z,bare),h=surface(tile.grades,'rail',x,z,base) // B2261: its smooth profile, where no bridge has a height of its own
-  return h===null&&base===bare?null:yards(tile.grades,x,z,h??base) // B1813: even beside a platform
+  // B2277: where a measured line ends on the open ground the bed beside it lies a hand higher: the rails stay on top of it.
+  if(h===null&&base===bare)return null
+  const top=yards(tile.grades,x,z,h===null?base:base!==bare&&base>h&&base<h+.3?base:h),ground=terrain(tile,x,z) // B1813: even beside a platform
+  return ground>top&&ground<top+.3?ground:top // and nor does a hand of grass by the edge of a measured bank cover them
 }
 // The elevation model alone.
 function model(tile,x,z){

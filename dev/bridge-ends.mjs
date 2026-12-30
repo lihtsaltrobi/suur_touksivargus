@@ -47,7 +47,7 @@ async function one(key){
           if(Math.abs(q-p)<least)continue
           while(d-c>.004){const m=(c+d)/2,h=f(m);if(Math.abs(h-p)>Math.abs(q-h)){d=m;q=h}else{c=m;p=h}}
           const x=a[0]+ux*c-uz*o,z=a[1]+uz*c+ux*o
-          if(Math.abs(q-p)>least&&tileOf(x,z)===key&&!breaks.some(r=>Math.hypot(r.x-x,r.z-z)<6&&(r.step=Math.max(r.step,Math.abs(q-p)))))breaks.push({x,z,step:Math.abs(q-p),name:w.name||'',edge:!!o})
+          if(Math.abs(q-p)>least&&tileOf(x,z)===key&&!breaks.some(r=>r.edge===!!o&&Math.hypot(r.x-x,r.z-z)<6&&(r.step=Math.max(r.step,Math.abs(q-p)))))breaks.push({x,z,step:Math.abs(q-p),name:w.name||'',edge:!!o})
         }
       }
       s+=l
