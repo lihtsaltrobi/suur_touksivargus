@@ -161,7 +161,7 @@ export function edges(way,s){
   return way.rural&&!way.bridge&&!streetAt(way,s)?bits&~12|(bits&12)<<3:bits
 }
 function edgesOf(way,s){
-  let bits=ALL
+  let bits=way.bare?ALL&~12:ALL // B2284: no pavement (grades.js followStreets())
   for(const j of way.joins||[]){
     const d=j.start?s:j.total-s,inner=j.side>0?2:1
     if(d<j.entry)bits&=~(3|12|16)

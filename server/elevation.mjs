@@ -10,7 +10,8 @@ export function elevationPath(env){
 // 300 m tiles, 17x17 samples. Bump the table version when the projection or spacing changes (v2: B2060, server/land.mjs heights()).
 const grid289=g=>Array.isArray(g)&&g.length===289&&g.every(v=>Number.isFinite(v)&&v>=-10&&v<=400)
 // B1401: the land cover grids share the file in a table of their own.
-export function elevationCache(path=':memory:',{table='terrain_v2',valid=grid289,what='elevation'}={}){
+// keep: the newest rows that stay. B2284: the tools that go through every highway of the country need more than the game (highway-audit.mjs).
+export function elevationCache(path=':memory:',{table='terrain_v2',valid=grid289,what='elevation',keep=50000}={}){
   const pending=new Map(),recent=new Map()
   let db,read,write,trim
   try{
@@ -19,7 +20,7 @@ export function elevationCache(path=':memory:',{table='terrain_v2',valid=grid289
       CREATE TABLE IF NOT EXISTS ${table}(tile TEXT UNIQUE, grid TEXT NOT NULL)`)
     read=db.prepare(`SELECT grid FROM ${table} WHERE tile=?`)
     write=db.prepare(`INSERT OR REPLACE INTO ${table}(tile,grid) VALUES(?,?)`)
-    trim=db.prepare(`DELETE FROM ${table} WHERE rowid <= (SELECT max(rowid) FROM ${table})-50000`)
+    trim=db.prepare(`DELETE FROM ${table} WHERE rowid <= (SELECT max(rowid) FROM ${table})-${Math.floor(keep)}`)
   }catch{console.warn('Elevation disk cache unavailable, using memory')}
   async function load(key,fetchGrid){
     let grid

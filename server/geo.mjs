@@ -48,6 +48,7 @@ import {crossingsAt} from './crossings.mjs'
 import {signsAt,lay as layLimits} from './signs.mjs'
 import {camerasAt} from './cameras.mjs' // B1695
 import {settle,highwaysOf,kindsOf} from './settled.mjs' // B2264
+import {greenTiles} from './green-bridges.mjs' // B2284
 import {guessHouses} from './house-guess.mjs' // B2262
 
 import {E,N,project,inverse} from '../public/projection.js'
@@ -205,6 +206,8 @@ const bridgeBanks=JSON.parse(readFileSync(new URL('./bridge-banks.json',import.m
 // B2074: and the ground that is cut for the luxury homes (dev/house-ground.mjs).
 const houseGround=JSON.parse(readFileSync(new URL('./house-ground.json',import.meta.url))).fixes
 const grades=gradeTiles([...evenDecks(JSON.parse(readFileSync(new URL('./grades.json',import.meta.url))).fixes),...evenDecks(bridgeDecks,50,true).map(kaarsildFix),...bridgeBanks,...houseGround])
+// B2284: the green bridges (tools/green-bridges.mjs): earth over a highway's tunnels, a deck across them that the forest track rides.
+const greenDecks=greenTiles(JSON.parse(readFileSync(new URL('./green-bridges.json',import.meta.url))).bridges)
 const tracks=new Map(),rails=JSON.parse(gunzipSync(readFileSync(new URL('./rails.json.gz',import.meta.url))))
 // A tagged way is {line,bridge,tunnel,layer,under}. Rail tunnels stay out of the game, as before B1415.
 for(const way of rails)if(way.tunnel!=='yes')bucket(tracks,(way.line||way).map(project))
@@ -218,7 +221,7 @@ const defaultsAt=defaultTiles(railDefaults,(i,j)=>data('terrain',i,j).catch(()=>
   return underRails(c.bridge,[...seen.values()],ground,viaducts.streets)
 })
 // B1425: default decks, ramps and cuts at OSM road bridges over roads and rails that grades.json does not measure.
-export const tracksAt=(i,j)=>tracks.get(i+','+j)||[],measuredLines=[...new Set([...grades.values()].flat())].filter(g=>g.line)
+export const tracksAt=(i,j)=>tracks.get(i+','+j)||[],measuredLines=[...new Set([...grades.values()].flat())].filter(g=>g.line&&!g.aside)
 // B958: with the tiles' water, so a 4 m way under a bridge counts only where the bridge crosses no river.
 const pondsAt=async(i,j)=>ownWater(i,j,index,water)?water[i+','+j]||[]:(await data('water',i,j).catch(()=>null))?.ponds??null
 // B1927: drawn: the width the page gives a street (laidWays()), where that is more: its deck and its ramps are that wide.
@@ -245,7 +248,7 @@ export const bedsAt=(i,j)=>railBed.get(i+','+j)||[]
 const highwayFile=new URL('./highways.json.gz',import.meta.url)
 const highway=highwayTiles(existsSync(highwayFile)?unpackHighways(JSON.parse(gunzipSync(readFileSync(highwayFile)))):[])
 // All the measured lines of a tile, as it goes out.
-const linesAt=async(i,j)=>[...railBed.get(i+','+j)||[],...await gradedAt(i,j),...smoothed.get(i+','+j)||[],...highway.get(i+','+j)||[],...(await platformsAt(i,j)).yards]
+const linesAt=async(i,j)=>[...greenDecks.get(i+','+j)||[],...railBed.get(i+','+j)||[],...await gradedAt(i,j),...smoothed.get(i+','+j)||[],...highway.get(i+','+j)||[],...(await platformsAt(i,j)).yards]
 // B1890: the heights of the bridges one tile alone gets wrong (server/bridge-levels.mjs).
 // B1906: with the paths as wide as the page draws them (cycle()): a ramp made for 2 m lay half as wide as its cycle path.
 const drawnWays=async(i,j)=>{const ways=await archiveWays(i,j);cycle(ways.filter(w=>w.width<=3));return ways}
@@ -452,7 +455,7 @@ const wetCache=path=>elevationCache(path,{table:'water_v1',valid:validWater,what
 // their own, so the rows of water_v1 from before stay good.
 const bodyCache=path=>elevationCache(path,{table:'water_bodies_v1',valid:Array.isArray,what:'water bodies'})
 const levelCache=path=>elevationCache(path,{table:'water_level_v1',valid:v=>Array.isArray(v)&&(v.length<2||v.every(Array.isArray)),what:'water level'})
-export function useElevationCache(path){elevation=elevationCache(path);useLod2Cache(path);cover=elevationCache(path,{table:'cover_v1',valid:validCover,what:'land cover'});wet=wetCache(path);bodies=bodyCache(path);levels=levelCache(path)}
+export function useElevationCache(path,{keep}={}){elevation=elevationCache(path,{keep});useLod2Cache(path);cover=elevationCache(path,{table:'cover_v1',valid:validCover,what:'land cover'});wet=wetCache(path);bodies=bodyCache(path);levels=levelCache(path)}
 export function closeCaches(){elevation?.close();closeLod2Cache();cover?.close();wet?.close();bodies?.close();levels?.close()} // B1374: on shutdown
 function once(key,fn){
   if(!cache.has(key)){

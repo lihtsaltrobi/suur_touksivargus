@@ -41,15 +41,36 @@ Places over the norm, the whole country, both lanes (5145 km):
 | | height | bend | slope | width | in the air |
 | --- | --- | --- | --- | --- | --- |
 | trunk, before | 537 | 15384 | 161 | 152 | 1097 |
-| trunk, after | 14 | 88 | 2 | 27 | 1 |
+| trunk, after | 14 | 85 | 2 | 27 | 1 |
 | primary, before | 144 | 8184 | 56 | 123 | 345 |
-| primary, after | 20 | 59 | 2 | 15 | 3 |
+| primary, after | 18 | 58 | 2 | 15 | 2 |
 | secondary, before | 683 | 29710 | 268 | 297 | 1552 |
 | secondary, after | 24 | 125 | 11 | 26 | 1 |
 
-What is left is mostly in towns, at 50 km/h or less, where a deck, a side street and the map's own corners meet; the worst is the Haabersti viaduct's end on Paldiski mnt (-5143,1927). A new road whose bank the laser has not seen (the ring road's viaducts) lies on a bank of the norm's own shape. Where a highway passes under a green bridge for animals (-12944,29400; 31542,34743; 36357,40553), the coarse model has the bridge as a hill: the road goes through it in a cutting, the bridge itself is not drawn, and a forest track over it crosses on the level. Past the Latvian border the map has roads but no ground: the road there runs down to 0 m by the norm.
+What is left is mostly in towns, at 50 km/h or less, where a deck, a side street and the map's own corners meet. A new road whose bank the laser has not seen (the ring road's viaducts) lies on a bank of the norm's own shape. Where a highway passes under a green bridge, see below. Past the Latvian border the map has roads but no ground: the road there runs down to 0 m by the norm.
 
 `node dev/highway-drive.mjs --road "Tallinn — Tartu" --at x,z --km 2` drives a stretch in the running game.
+
+`--lines file.json` goes along given lines both ways, by car or on foot, and tells where something held it back and the sharpest step.
+
+## Green bridges
+
+Earth, grass and bushes for the animals on a concrete tunnel that the highway goes through (B2284). `tools/green-bridges.mjs` finds them among all the tunnels of car roads in the map: one is a green bridge when no building, railway or paved street lies over it, and the map calls it a `wildlife_crossing` or the laser ground lies 4 m over the road along it. Of 225 tunnels in Estonia five are:
+
+| | place | known from | height of the earth from |
+| --- | --- | --- | --- |
+| Kolu | Tartu mnt (18949,27667), four carriageways | wildlife_crossing | laser |
+| | Tartu mnt (31516,34734) | laser | laser |
+| | Tartu mnt (36359,40563) | laser | laser |
+| Võõbu | Tartu mnt (45128,44501), three carriageways | wildlife_crossing | a guess: 7.5 m over the road, 1:5 down (built after the laser flight) |
+| | Pärnu mnt (-12950,29386), a gravel road goes over it | laser | laser |
+
+`server/green-bridges.json` has a line over the road from foot to foot with its heights, and the carriageways under it. In the tiles that is a deck line (`public/grades.js`, `green`): the ground keeps the road's cutting, who walks or drives on top stands on the deck, and so does the track. `public/green-bridge.js` draws the portals, the walls and the vault, the earth in the ground's own look, the bushes and the fence, and lays what stops people and cars. A lesser road through the same bridge gets its height from the laser in the same file.
+
+```sh
+python tools/extract-green.py estonia-latest.osm.pbf green.jsonl
+node tools/green-bridges.mjs green.jsonl --list
+```
 
 ## After a change of the map, a deck or a measured line
 
@@ -57,6 +78,8 @@ What is left is mostly in towns, at 50 km/h or less, where a deck, a side street
 node tools/highway-laser.mjs          # the laser ground that is not in .debug/laser yet
 node tools/smooth-highways.mjs        # server/highways.json.gz, about a minute
 node tools/smooth-roads.mjs           # the other roads out of town (--tiles none: only drops what now lies along a highway)
-node tools/highway-audit.mjs --check
+node tools/highway-audit.mjs --online --check   # --online only the first time: it fetches the ground of about 18 300 tiles into .debug/elevation.sqlite
 node tools/bridge-ground.mjs --check
 ```
+
+When the audit ends with "tiles without heights", its counts are worth nothing: the holes are read as steps. Run it again with `--online`.

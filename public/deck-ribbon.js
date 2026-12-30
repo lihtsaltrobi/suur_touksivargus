@@ -13,7 +13,9 @@ import {deckSteps,PIECE} from './piers.js'
 import {late,finish} from './build-steps.js'
 import {deck,deckAt,laidAt,terrain,kerbs} from './streets.js'
 
-export const RIBBON={gore:3,level:1.3,rim:.3,min:.45,far:160}
+// B2284: apart (a deck of server/grades.json that says so): the streets beside its ramp keep to the ground behind its parapet until they
+// are this near its height, and where the map has them closer than their width it is as narrow as it was measured.
+export const RIBBON={gore:3,level:1.3,apart:.15,rim:.3,min:.45,far:160}
 const BODY=.5 // half a body and half a railing
 const car=w=>w.width>=4&&!w.passage&&w.line?.length>1
 
@@ -87,7 +89,7 @@ export function ribbons(t){
 export const ribbonOf=(t,of)=>ribbons(t).find(r=>r.g===of||r.way===of)
 // B1927: the measured decks a tile draws, just those that have a ribbon: none before its ground is known. A tile whose ground
 // the Land Board did not give in time is built flat, its streets at 0, but its decks were asked for and the build failed.
-export const drawnDecks=t=>t.grid?(t.grades||[]).filter(g=>g.kind==='deck'):[]
+export const drawnDecks=t=>t.grid?(t.grades||[]).filter(g=>g.kind==='deck'&&!g.green):[] // B2284: green-bridge.js draws those
 
 // The pavements of a way near s: a bit that is on anywhere within half a piece counts, for a short stretch of pavement
 // between two stations was left hanging outside the railing.
@@ -143,6 +145,7 @@ export const stations=(t,r,piece)=>r.known?.get(piece)||finish(stationing(t,r,pi
 export function* stationing(t,r,piece){
   const known=(r.known??=new Map()).get(piece)
   if(known)return known
+  const LEVEL=r.g?.apart?RIBBON.apart:RIBBON.level
   const list=cuts(r.line,piece),others=ribbons(t).filter(q=>q!==r&&q.box[0]<r.box[1]&&q.box[1]>r.box[0]&&q.box[2]<r.box[3]&&q.box[3]>r.box[2])
   const {roads:squares,wide,paths}=made.get(t.ways||[]),none=[],at20=(map,x,z)=>map.get(Math.floor(x/20)*65536+Math.floor(z/20))||none,near=(x,z)=>at20(squares,x,z),mine=new Set(r.ways)
   // The bridge that goes on past an end shares the heading and the edges there, so the two ribbons meet edge to edge.
@@ -170,7 +173,7 @@ export function* stationing(t,r,piece){
       for(const o of near(x,z)){
         if(mine.has(o.w))continue
         const over=o.w.width/2+.1-beside(o.w.line,x,z).d,h=over>0?y-o.at(x,z):0
-        if(h>.4&&h<4.6)e[k]=Math.max((bare??=reachAt(t,r,p.x,p.z,ux,uz,true))[k],e[k]-over)
+        if(h>Math.min(.4,LEVEL)&&h<4.6)e[k]=Math.max(r.g?.apart?r.g.half:(bare??=reachAt(t,r,p.x,p.z,ux,uz,true))[k],e[k]-over)
       }
     }
     return {x:p.x,z:p.z,s:p.s,y,ux,uz,nx:uz*m,nz:-ux*m,sides:[1,-1].map((side,k)=>({side,e:e[k],open:0,gap:Infinity}))}
@@ -178,7 +181,7 @@ export function* stationing(t,r,piece){
   for(let i=0;i<list.length;i++){if(late())yield;out.push(one(list[i],i))}
   for(const p of out)if(p)for(const q of p.sides){
     if(late())yield
-    const at=o=>[p.x+p.nx*q.side*o,p.z+p.nz*q.side*o],[x,z]=at(q.e+.1),level=f=>Math.abs(f(x,z)-p.y)<RIBBON.level
+    const at=o=>[p.x+p.nx*q.side*o,p.z+p.nz*q.side*o],[x,z]=at(q.e+.1),level=f=>Math.abs(f(x,z)-p.y)<LEVEL
     if(near(x,z).some(o=>!mine.has(o.w)&&beside(o.w.line,x,z).d<o.w.width/2+.15&&level(o.at))||!r.foot&&at20(wide,x,z).some(o=>o!==r&&onRibbon(t,o,x,z,.05)&&level(o.at))){q.open=2;continue}
     if(r.foot){
       // B1892: where another path's ramp or footbridge goes on or branches off, no railing stands across its mouth. And a
@@ -220,16 +223,16 @@ export function* stationing(t,r,piece){
     if(a&&b)for(const k of [0,1]){
       const s=k?-1:1,p=a.sides[k],q=b.sides[k],x=(a.x+b.x+a.nx*s*p.e+b.nx*s*q.e)/2,z=(a.z+b.z+a.nz*s*p.e+b.nz*s*q.e)/2,y=(a.y+b.y)/2
       // Its own road too, well inside: where the deck's line turns back on itself, or a railing stood across that road.
-      p.cut=near(x,z).some(o=>beside(o.w.line,x,z).d<o.w.width/2+(mine.has(o.w)?-.3:.15)&&Math.abs(o.at(x,z)-y)<RIBBON.level)
+      p.cut=near(x,z).some(o=>beside(o.w.line,x,z).d<o.w.width/2+(mine.has(o.w)?-.3:.15)&&Math.abs(o.at(x,z)-y)<LEVEL)
       if(!p.cut&&across.length){
         const e=[a.x+a.nx*s*p.e,a.z+a.nz*s*p.e],f=[b.x+b.nx*s*q.e,b.z+b.nz*s*q.e]
         // Over the piece, or so close by its end that a body does not get past it: that only where the ground is as high, or a
         // pavement along the edge of a viaduct would open its railing.
-        const level=(o,x,z)=>Math.abs(o.at(x,z)-y)<RIBBON.level
+        const level=(o,x,z)=>Math.abs(o.at(x,z)-y)<LEVEL
         if(across.some(o=>{
           if(![e,f,[x,z]].some(v=>inBox(o.box,...v)))return false
           const m=meet(o.w.line,e,f)
-          return m?level(o,...m):[e,f].some(v=>beside(o.w.line,...v)?.d<BODY&&level(o,...v)&&Math.abs(terrain(t,...v)-y)<RIBBON.level)
+          return m?level(o,...m):[e,f].some(v=>beside(o.w.line,...v)?.d<BODY&&level(o,...v)&&Math.abs(terrain(t,...v)-y)<LEVEL)
         }))p.cut='path'
       }
       q.past=p.cut // the same of the piece before
@@ -243,7 +246,7 @@ export function* stationing(t,r,piece){
     q.x=p.x+p.nx*q.side*q.e;q.z=p.z+p.nz*q.side*q.e
     // The edge lies at the road's height there: where two decks meet the one they share, or the lower road's: no slab stands out of its asphalt.
     q.y=q.open||r.g&&!r.foot?r.at(q.x,q.z):p.y
-    if(q.open)for(const o of near(q.x,q.z))if(!mine.has(o.w)&&beside(o.w.line,q.x,q.z).d<o.w.width/2+.15){const h=o.at(q.x,q.z);if(h<q.y&&h>p.y-RIBBON.level)q.y=h}
+    if(q.open)for(const o of near(q.x,q.z))if(!mine.has(o.w)&&beside(o.w.line,q.x,q.z).d<o.w.width/2+.15){const h=o.at(q.x,q.z);if(h<q.y&&h>p.y-LEVEL)q.y=h}
     if(q.open!==1)q.ky=q.y
   }
   const had=r.known.get(piece);if(had)return had // somebody could not wait

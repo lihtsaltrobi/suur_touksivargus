@@ -399,6 +399,8 @@ export function madeFor(g,way){
 // B1927: where the page pushes two branches of a fork apart (road-joins.js) such a ramp goes with its street, so that its slab and
 // parapets run along the street's edges. Once for a tile's streets, before anything is built on them (city.js).
 export function followStreets(grades,ways){
+  // B2284: a ramp measured no wider than its lanes (apart, server/grades.json) has no pavements.
+  if(grades?.some(g=>g.apart))for(const w of ways)if(w.width>=4&&carrier(grades,w)?.apart)w.bare=true
   for(const g of grades||[])if(g.ramp&&!g.followed){
     const mine=ways.filter(w=>madeFor(g,w)),way=mine.find(w=>w.mapped)
     if(!mine.length)continue

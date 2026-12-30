@@ -1,5 +1,6 @@
 {
  "about": [
+  "aside (B2284): a ground line that is no measurement of a crossing: the bridges by it keep their defaults. apart (B2284): a ramp as wide as its lanes, without pavements, whose parapet stands on beside the streets on the ground until they are at its height.",
   "Measured heights of roads and rails where the elevation model and OSM get a crossing wrong. server/geo.mjs sends each tile the lines near it; public/grades.js applies them.",
   "Points are [E, N, H]: L-EST97 (EPSG:3301) metres and EH2000 heights. width is the corridor across the line, blend the metres at each end over which the line eases into the elevation model.",
   "kind road: the road surface follows the line and the ground is cut down to it. kind rail: the track bed follows the line and the ground is raised to it; bridge [[E, N], [E, N]] is the stretch carried on a deck. open (B1422, as the B1415 defaults): the ground under the deck is left to the model and the road cuts.",
@@ -212,7 +213,8 @@
     {
      "kind": "deck",
      "name": "Paldiski mnt",
-     "width": 11,
+     "width": 9.5,
+     "apart": true,
      "blend": [0,10],
      "line": [
       [536660.8,6587405.5,18.26],
@@ -6252,6 +6254,29 @@
       [595029.1,6470721.8,50.44],
       [595032.5,6470727.5,50.6],
       [595034.2,6470731.1,50.9]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ringtee-ramp-9994-371",
+   "place": "Tallinna ringtee, the slip road off the bridge over it (B2284)",
+   "reality": "The slip road lies level on its embankment out to its edges. The default ramp is a metre wider than the street, and the ground's cells (3.1 m) cut its corner in the bend: 0.3-0.4 m down along the edge.",
+   "source": "Maa- ja Ruumiamet, dtm-1 (32.8-33.1 m there); the height is that of the bridge's own end",
+   "licence": "Maa- ja Ruumiamet open data",
+   "retrieved": "2026-12-30",
+   "lines": [
+    {
+     "kind": "ground",
+     "name": "slip road bank",
+     "aside": true,
+     "width": 15,
+     "blend": [0,12],
+     "line": [
+      [551656.6,6589559.3,32.68],
+      [551652.1,6589559.9,32.68],
+      [551643.5,6589563.1,32.68],
+      [551633.2,6589568.6,32.68]
      ]
     }
    ]

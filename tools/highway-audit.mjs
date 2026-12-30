@@ -24,7 +24,7 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {highways,network,usual,drives,keyOf} from './highways.mjs'
 import {allowed,speeds} from '../server/highway-norm.mjs'
 import {data,useElevationCache,closeCaches,tileOrigin} from '../server/geo.mjs'
-import {prepare} from '../public/grades.js'
+import {prepare,followStreets} from '../public/grades.js'
 import {prepLayer} from '../public/tile-prep-rules.js'
 import {footing,deck,laidAt,datum,kerbs} from '../public/streets.js'
 import {widthAt} from '../public/street-edge-rules.js'
@@ -38,7 +38,7 @@ const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return
 const name=opt('road',null),classes=opt('class','0,1,2').split(',').map(Number),every=+opt('every',1),box=opt('box',null)?.split(',').map(Number),top=+opt('top',25),fixed=+opt('speed',0)
 if(!flag('online')&&!flag('water'))process.env.OFFLINE='1'
 mkdirSync(new URL('../.debug/',import.meta.url),{recursive:true})
-useElevationCache(new URL('../.debug/elevation.sqlite',import.meta.url).pathname)
+useElevationCache(new URL('../.debug/elevation.sqlite',import.meta.url).pathname,{keep:500000})
 
 const cache=new Map();let bare=0
 export async function tileAt(k){
@@ -46,6 +46,7 @@ export async function tileAt(k){
   const [i,j]=k.split(',').map(Number)
   let grid=null;for(let n=0;n<(process.env.OFFLINE?1:4)&&!grid;n++){if(n)await new Promise(r=>setTimeout(r,1500*n));grid=await data('terrain',i,j).catch(()=>null)}
   const raw=await data('tile',i,j),t={...raw,x:i*300,z:j*300,ways:raw?.ways||[],ponds:raw?.ponds||[],grid,grades:prepare(raw?.grades||[],datum),...raw?.ways?prepLayer('tile',{...raw},i,j).joined:{}} // the streets joined as the page does (city.js)
+  if(t.grades.length)followStreets(t.grades,[...t.ways,...t.reach||[]]) // B2284: as the page does (city.js)
   if(flag('water')){
     let w;for(let n=0;n<12;n++){w=await data('water',i,j).catch(()=>null);if(w&&!w.late)break;await new Promise(r=>setTimeout(r,1500))}
     if(w?.ponds)t.ponds=[...t.ponds,...w.ponds]

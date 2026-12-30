@@ -24,7 +24,7 @@ import {prepare,nearest,level,shape,surface,patched} from '../public/grades.js'
 
 const argv=process.argv.slice(2),opt=(k,d)=>{const i=argv.indexOf('--'+k);return i<0?d:argv[i+1]},box=opt('box',null)?.split(',').map(Number),at=opt('at',null)?.split(',').map(Number)
 const STEP=5,SPARE=1.25,centre=1100
-useElevationCache(new URL('../.debug/elevation.sqlite',import.meta.url).pathname)
+useElevationCache(new URL('../.debug/elevation.sqlite',import.meta.url).pathname,{keep:500000})
 const t0=Date.now(),seconds=()=>Math.round((Date.now()-t0)/1000)+' s'
 const ways=await highways(box?(i,j)=>i>=box[0]&&i<=box[2]&&j>=box[1]&&j<=box[3]:undefined)
 // As wide and with the limits the tiles have them (geo.mjs waysOf()), a tile's ways at a time.

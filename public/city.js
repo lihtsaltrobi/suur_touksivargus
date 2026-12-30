@@ -22,6 +22,7 @@ import {railBridges} from './rail-bridge.js'
 import {splitSkybridge} from './skybridge-rules.js'
 import {skybridge} from './skybridge.js'
 import {bridging} from './water-bridges.js'
+import {greenBridges} from './green-bridge.js' // B2284
 import {roadDecks} from './road-deck.js'
 import {pistes,trails} from './slopes.js'
 import {scenery as hills,wants as byHills,ready as hillsReady} from './ski-hills.js'
@@ -599,6 +600,7 @@ export function city(root,plugins,warm=()=>()=>true){
     part(t,'galerii',()=>skybridge(t))
     yield
     yield* steps(t,'sillatekid',roadDecks(t,fitted))
+    yield* steps(t,'rohesillad',greenBridges(t)) // B2284
     yield
     const surfaceStreets=t.ways.filter(w=>w.passage===false)
     t.under=yield* planning((t.blocks||[]).filter(b=>!b.old),[...t.ways,...t.reach||[]]) // B1751
