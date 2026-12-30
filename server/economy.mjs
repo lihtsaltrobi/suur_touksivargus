@@ -17,7 +17,7 @@ const work={parcel:'kulleritöö',taxi:'taksosõit',work:'aknapesu ja voldikud',
   farm:'talupidamine',sniper:'õhupallijaht',race:'autovõidusõit',cider:'siidritegu',vargamae:'Vargamäe tööd',vabaohu:'vabaõhumuuseum',island:'saarte tööd',lumi:'lumelükkamine',kutse:'metsalaager',crewjob:'jõugutöö',insurance:'poodide kindlustamine'}
 export const reasons={
   ...all('in','arena benefit blocks burglary canvass cider clip crewday daam ctf diamond duel event exam finns friends gang glider hobuvaras horse jaakeegel jasper kevadtuli kilekott lembitu laulupidu pickup police '+
-    'nature poker casino-won casino-wheel rap santa singalong smuggle standup tunnel turniir varbola varvitehas vosu gift business'),
+    'nature poker casino-won casino-wheel rap santa singalong smuggle standup tunnel turniir varbola varvitehas vosu gift business project'),
   ...all('in',Object.keys(work).join(' ')),
   ...all('in','start carried interest game server car-sell home-sale furniture-sell crew-sell business-close test explorer'), // game: an earning without a word of its own
   ...all('out','spent bank-fee loan-cost respawn knockout arrest fine speeding shop market gear card ticket ferry food-order power crew-new crew-home car-buy car-fee garage home-buy home-fee furniture-buy flat '+
@@ -28,6 +28,7 @@ export const reasons={
   ...all('move','shares order fund bond ipo coin',{store:'market'}), // what they are worth is the market's; dividend and bond interest come in
   ...all('in','dividend bourse'),
   ...all('move','till-put till-back guest',{store:'till'}), // guest: one player's meal is another's till; it comes out with `business`
+  ...all('move','project-put project-back',{store:'project'}), // B2090: into a shared project and one's own money out of it; what it earned comes in as `project`
   ...all('in','unseen'), // a change that a server without the ledger made (a release before it): in, or out with a minus
   ...all('in','unsorted')
 }
