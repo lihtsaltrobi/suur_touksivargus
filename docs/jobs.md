@@ -44,8 +44,17 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 | Main mission Kuldne Tõuks | its chapters' places | | | a step for each chapter (`story.js`) |
 | Side missions: Poevaras, Valge daam, Õhupallid tornist, Jasperi nimekiri, Kapajevi garaaž, Omatehtud siider, Ootamatu kutse, Tamsalu garaaž, Varbola plats, Bänd Võsul | found by going there | each one's `*-rules.js` | | place; each has its own guidance after that |
 | Saarte tööd (B2031): torches, windmills, a stone fence, a beacon, a passenger, the post | Kuressaare, Angla, Koguva, Kõpu, Kihnu, Hullo | `island-work-rules.js` | the ferry; Kihnu a motor vehicle, Vormsi a bicycle (one stands ready at each) | steps |
+| Mõõgaturniir (B2034): a bout with sword and shield against a knight or another player | the rope ring before the Viru Gate | `turniir-rules.js`, `earn-rules.js` | not while the knights' own show is on or near (11, 15 and 19 o'clock) | steps |
 
 Left out on purpose, with the reason in `exempt`: chance meetings and events (`care`, `favour`, `event`, `gang`, `hitch`, `finns`, `canvass`, `seaboss`), crimes (`burglary`, `rob`), finds and presents (`pickup`, `police`, `gift`), the casino, and what has an app of its own (insurance, dividends, bonds, friends).
+
+## The tournament (B2034)
+
+* **The show.** `plan(id)` in `public/turniir-rules.js` makes the whole fight of a show from its number, and `sample(id, t, i)` says where knight `i` is and what he does at second `t`; the number and the second come from the shared clock (`showAt`). Nothing is sent, and everybody sees the same.
+* **A bout.** The page asks (`{turniir: {join | cut | guard | leave}}`), `server/turniir.mjs` decides: a stroke is judged when it lands, from the server's copy of where both stand and look. A shield raised just before the stroke lands parries, and the answer to a parry is quicker and counts double. A shield held long gets heavy.
+* **The knight** gets better with each win of the same player, in memory only: a server restart forgets it.
+* **Looks.** `turniir-pose.js` turns the few words for a figure (`act`, `age`, `guard`) into arms, for the show, the knights and players alike. The landing poses were fitted so that the blade meets the chest at 1.6 m; `node dev/turniir-check.mjs URL OUT look` measures it for every stroke of three shows.
+* **Checks.** `tests/turniir.test.mjs`; `dev/turniir-check.mjs` with `knight`, `two`, `show`, `touch` and `pad` plays it on a `DEBUG=1` server.
 
 ## The courier job (B1945)
 

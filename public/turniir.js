@@ -254,6 +254,7 @@ function talk(){
   ui.choose(title,'„Mõõk ja kilp on laenuks. Viis tabamust ja vastane on põlvili, keegi ei sure. Võitja saab €'+R.prize+'. Rüütlid ise võitlevad kell '+R.hours.map(h=>clockText(h*60)).join(', ')+'.“',
     [['Võitlen rüütliga',()=>join('knight')],[wait?'Võitlen: '+wait.name:'Võitlen teise mängijaga',()=>join('player')],['Teine kord',()=>{}]],who)
 }
+onPrompt(-.9,()=>me()>=0) // nobody is talked to, nor robbed, in a bout and while its end is told
 onPrompt(78.2,()=>{
   const o=made?.people.heerold
   if(!o||mine()||!free()||isDown(o.g)||distance(o.g.position)>3)return false
@@ -262,7 +263,7 @@ onPrompt(78.2,()=>{
 function status(){
   const i=me(),f=bout.f[i],o=foeOf(i),left=bout.start-now()
   if(left>0)return 'Turniir · '+o.name+' · valmis… '+Math.ceil(left/1000)
-  const keys=touch.on?'':now()<f.counter?' · VASTULÖÖK! klõps kohe':own.spent?' · käsi väsis, lase kilp alla':' · klõps või F lööb · Z tõrjub · X loobub'
+  const keys=touch.on?'':now()<f.counter?' · VASTULÖÖK!':own.spent?' · käsi väsis':now()<bout.start+15e3?' · F lööb · Z tõrjub':' · X loobub'
   return 'Turniir · sina '+R.dots(f.life)+' : '+R.dots(o.life)+' '+o.name+' · '+Math.max(0,Math.ceil((bout.start+M.length-now())/1000))+' s'+keys
 }
 onFrame(304.2,()=>{

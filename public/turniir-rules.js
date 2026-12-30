@@ -15,10 +15,10 @@ export const local=(x,z)=>{const dx=x-ring.x,dz=z-ring.z;return {u:dx*C-dz*S,v:d
 export const inRing=(x,z,m=0)=>{const q=local(x,z);return Math.abs(q.u)<ring.u+m&&Math.abs(q.v)<ring.v+m}
 export const facing=(from,to)=>{const a=world(from.u,from.v),b=world(to.u,to.v);return headingOf(b.x-a.x,b.z-a.z)}
 export const near={build:95,drop:125,hear:45,join:9}
-export const knights=[{id:'raudrein',name:'Raud-Rein',color:0xb3262b,home:{u:-5.5,v:1.5}},{id:'plekkpeeter',name:'Plekk-Peeter',color:0x2b57a5,home:{u:5.5,v:1.5}}]
+export const knights=[{id:'raudrein',name:'Raud-Rein',color:0xb3262b,home:{u:-5.5,v:-1.5}},{id:'plekkpeeter',name:'Plekk-Peeter',color:0x2b57a5,home:{u:5.5,v:1.5}}]
 export const herald={id:'heerold',name:'Heerold Eevald',u:5.75,v:-1.7}
 // Those who watch stand past the short sides, off both ways.
-export const watchers=[{u:-5.3,v:-1.5},{u:-6.1,v:-.5},{u:6.6,v:-.6},{u:6.9,v:.7}]
+export const watchers=[{u:-6.9,v:.7},{u:-6.1,v:-.5},{u:6.6,v:-.6},{u:6.9,v:.7}]
 // Where the two of a bout begin.
 export const marks=[{u:-1.7,v:0},{u:1.7,v:0}]
 

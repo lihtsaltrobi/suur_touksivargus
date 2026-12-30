@@ -20,11 +20,11 @@ async function enter(name,size=[1280,720],more={},init=null){
   await page.goto(url+'/?test');await page.locator('#nickname').fill(name)
   await page.locator('#join button[type=submit]').click();await page.waitForFunction(()=>window.test?.w?.net?.online&&window.test?.turniir)
   await page.waitForFunction(()=>document.querySelector('#loading')?.hidden,null,{timeout:120000})
-  await page.evaluate(async()=>{window.__cut=await import('./cutscene.js')})
+  await page.evaluate(async()=>{window.__cut=await import('./cutscene.js');window.__asks=()=>!!test.question.open;let was=100;window.__harm=[];setInterval(()=>{const h=test.stats?.health??test.w.stats?.health;if(h<was)window.__harm.push([was,h,Math.round(test.w.p.x),Math.round(test.w.p.z),test.town?.current(test.w.p.x,test.w.p.z)?.height(test.w.p.x,test.w.p.z),test.w.p.y]);was=h},100)})
   await page.waitForFunction(()=>window.__cut.active(),null,{timeout:45000}).catch(()=>{});await film(page)
-  await page.evaluate(()=>{const q=test.turniir.R.world(4.4,-3.6);test.w.warp(q.x,q.z,2.4)})
+  await page.evaluate(()=>{const q=test.turniir.R.world(4.4,-3.6);test.w.warp(q.x,q.z,2.4);test.w.p.y=test.w.ground(q)+.09})
   await page.waitForFunction(()=>Object.keys(test.turniir.made?.people||{}).length>=3)
-  await wait(1500);return page
+  await wait(1500);await landed(page);return page
 }
 const shot=async(page,name)=>{if(await page.evaluate(()=>window.__cut.active()))console.log('A FILM IS ON in',name);await page.screenshot({path:path(dir,name+'.png')});console.log('picture',path(dir,name+'.png'))}
 const state=page=>page.evaluate(()=>{const b=test.turniir.bout;return b&&{n:b.n,win:b.win,why:b.why,life:b.f.map(f=>f.life),last:b.last,left:b.start-test.w.net.now()}})
@@ -51,15 +51,22 @@ if(all.includes('look')){
   for(const [k,t] of Object.entries(seconds)){if(!Number.isFinite(t))continue;await page.evaluate(t=>test.turniir.hold(t,7),t);await wait(1600);await shot(page,'pose-'+k)}
   await page.context().close()
 }
-const place=(page,u,v)=>page.evaluate(([u,v])=>{const {R}=test.turniir,q=R.world(u,v),h=R.world(R.herald.u,R.herald.v);test.w.warp(q.x,q.z,Math.atan2(q.x-h.x,q.z-h.z))},[u,v])
+// warp() puts the player at height 0, eight metres over the square: the ground's own height, or they fall and lie there.
+const place=(page,u,v)=>page.evaluate(([u,v])=>{const {R}=test.turniir,q=R.world(u,v),h=R.world(R.herald.u,R.herald.v);test.w.warp(q.x,q.z,Math.atan2(q.x-h.x,q.z-h.z));test.w.p.y=test.w.ground(q)+.09},[u,v])
 // The herald asked with E and answered with the digit; waits while a show is on or near.
-async function ask(page,digit){
+const landed=page=>page.waitForFunction(()=>!test.loading.active&&test.w.p.y>-50&&!debug.landing,null,{timeout:90000}).then(()=>wait(700))
+async function ask(page,digit,pad=null){
   for(let i=0;i<40;i++){
     const free=await page.evaluate(()=>{const {R}=test.turniir,now=test.w.net.now();return !test.turniir.show()&&R.nextShow(now,test.w.net.epoch).start-now>115e3&&!test.turniir.bout})
     if(free)break;if(!i)console.log('waiting for a show to pass');await wait(6000)
   }
-  await film(page);await place(page,4.6,-3.3);await wait(900);await page.keyboard.press('KeyE');await page.waitForSelector('#choose button',{timeout:15000})
-  if(digit===1)await shot(page,'herald');await page.keyboard.press('Digit'+digit);await wait(400)
+  await film(page);await place(page,4.6,-3.3);await wait(900);await landed(page)
+  // On a controller: the square talks, the cross takes the first answer.
+  if(pad){await shot(page,'pad-prompt');await pad(2);await page.waitForFunction(()=>document.querySelector('#choose'));await wait(1200);await shot(page,'pad-herald');await pad(0);return wait(400)}
+  await page.keyboard.press('KeyE')
+  await page.waitForFunction(()=>window.__asks(),null,{timeout:15000}).catch(async e=>{await shot(page,'no-offer');console.log(JSON.stringify(await page.evaluate(()=>({at:[test.w.p.x,test.w.p.z],room:test.w.p.room,film:window.__cut.active(),people:Object.fromEntries(Object.entries(test.turniir.made?.people||{}).map(([k,o])=>[k,Math.hypot(o.g.position.x-test.w.p.x,o.g.position.z-test.w.p.z).toFixed(1)])),prompt:document.querySelector('#prompt')?.innerText}))));console.log('errors',errors.join(' | '),'talk',await page.evaluate(()=>{try{test.turniir.talk();return 'open '+test.question.open?.title+' choose '+!!document.querySelector('#choose')}catch(e){return e.stack}}),'action',await page.evaluate(async()=>{const {G,ui}=await import('./game.js');return JSON.stringify({key:G.action?.key,modal:ui.modal,held:[...G.keys]})}));await browser.close();throw e})
+  if(digit===1)await shot(page,'herald') // (a question takes no answer in its first moment)
+  await wait(900);await page.keyboard.press('Digit'+digit);await wait(400)
 }
 // One hand on real inputs: forward until near, then strokes; the shield while the other's stroke is on its way.
 async function fight(page,how,{until=95e3,shield=true,pictures=''}={}){
@@ -83,14 +90,14 @@ const keys=page=>({walk:on=>page.keyboard[on?'down':'up']('KeyW'),guard:on=>page
 const purse=page=>page.evaluate(()=>test.bank?.purse?.cash??null)
 if(all.includes('knight')){
   const page=await enter('Turnija'),cash=await purse(page);await ask(page,1);await wait(1500);await shot(page,'knight-start');console.log('joined',JSON.stringify(await state(page)))
-  const list=await fight(page,keys(page),{pictures:'knight'});await wait(2500);await shot(page,'knight-end');console.log('knight bout',list.join(', '),JSON.stringify(await state(page)),'cash',cash,'to',await purse(page))
+  console.log('harm so far',JSON.stringify(await page.evaluate(()=>window.__harm)));const list=await fight(page,keys(page),{pictures:'knight'});await wait(2500);await shot(page,'knight-end');console.log('knight bout',list.join(', '),JSON.stringify(await state(page)),'cash',cash,'to',await purse(page))
   await page.context().close()
 }
 if(all.includes('two')){
   const a=await enter('Turnija'),b=await enter('Vastane');await place(b,-4.2,-3.4)
   await ask(a,2);await wait(600);await ask(b,2);await wait(4300);console.log('both',JSON.stringify([await state(a),await state(b)]))
   const [x,y]=await Promise.all([fight(a,keys(a),{pictures:'pvp'}),fight(b,keys(b),{shield:false})]);await wait(2200)
-  await shot(a,'pvp-end-a');await shot(b,'pvp-end-b');console.log('a saw',x.join(', '),'| b saw',y.join(', '),JSON.stringify([await state(a),await state(b)]))
+  await shot(a,'pvp-end-a');await shot(b,'pvp-end-b');console.log('harm',JSON.stringify([await a.evaluate(()=>window.__harm),await b.evaluate(()=>window.__harm)]));console.log('a saw',x.join(', '),'| b saw',y.join(', '),JSON.stringify([await state(a),await state(b)]))
   await b.context().close();await a.context().close()
 }
 if(all.includes('show')){
@@ -113,7 +120,8 @@ if(all.includes('touch')){
 if(all.includes('pad')){
   const page=await enter('Turnija',[1280,720],{},()=>{const b=Array.from({length:18},()=>({pressed:false,value:0}));window.__pad={id:'Controller (check)',connected:true,mapping:'standard',buttons:b,axes:[0,0,0,0],index:0};navigator.getGamepads=()=>[{...window.__pad,timestamp:performance.now()}]})
   const press=(i,on)=>page.evaluate(([i,on])=>{window.__pad.buttons[i]={pressed:on,value:on?1:0}},[i,on])
-  await press(12,true);await wait(150);await press(12,false);await ask(page,1);await wait(4200);await shot(page,'pad')
+  const tap=async i=>{await press(i,true);await wait(120);await press(i,false);await wait(120)}
+  await tap(12);await ask(page,1,tap);await wait(4200);await shot(page,'pad')
   const how={walk:on=>page.evaluate(on=>{window.__pad.axes=[0,on?-1:0,0,0]},on),guard:on=>press(6,on),cut:async()=>{await press(7,true);await wait(50);await press(7,false)}}
   console.log('pad bout',(await fight(page,how,{pictures:'pad'})).join(', '),JSON.stringify(await state(page)));await page.context().close()
 }
