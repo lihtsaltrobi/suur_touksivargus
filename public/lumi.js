@@ -168,7 +168,7 @@ function talk(q){
   ui.choose(s.who,'„'+s.ask+'“ Tasu käib lükatud lume järgi, '+L.payText()+'.',[['Anna labidas',()=>once({take:s.id})],['Teine kord',()=>{}]],{who:q.who.g})
 }
 quits(()=>mine&&!w.game?'Töö: Lumelükkaja':'')
-onKey(50.52,e=>{if(e.code==='KeyX'&&mine&&!w.game&&!p.ride){once({quit:true});return true}})
+onKey(50.53,e=>{if(e.code==='KeyX'&&mine&&!w.game&&!p.ride){once({quit:true});return true}})
 onPrompt(77.9,()=>{
   if(!near.size||!free())return false
   for(const q of near.values()){
