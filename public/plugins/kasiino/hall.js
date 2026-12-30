@@ -148,7 +148,7 @@ export function* hall(k){
   // ---- Lamps with shades over the gaming tables; the things of the hall.
   for(const [x,z,a] of [...L.roulette,...L.jack]){put(k,x,2.75,z,a,()=>{for(const u of [-.75,0,.75]){shade(k,u,0,0,.24,.22);s.cyl(brass,u,.33,0,.02,.24,4,{top:false})}s.box(brass,0,.46,0,1.8,.045,.045,{skip:'lr'});for(const u of [-.8,.8])s.cyl(brass,u,3.4,0,.011,5.9,3,{top:false})});k.pool(0xffc070,x,.94,z,1.5,.12)}
   for(const t of L.roulette){put(k,t[0],0,t[1],t[2],()=>F.roulette(k,P,{live:true}));k.dark(t[0],t[1],1.7,.75,{sx:1.8,a:t[2]});yield;for(const q of rouletteSeats(t))stool(k,q)}
-  for(const t of L.jack){put(k,t[0],0,t[1],t[2],()=>F.blackjack(k,P));k.dark(t[0],t[1],1.8,.72,{sx:1.1,a:t[2]});if(late())yield;for(const q of jackSeats(t))stool(k,q)}
+  for(const t of L.jack){put(k,t[0],0,t[1],t[2],()=>F.blackjack(k,P,{live:true}));k.dark(t[0],t[1],1.8,.72,{sx:1.1,a:t[2]});if(late())yield;for(const q of jackSeats(t))stool(k,q)}
   yield
   for(const [i,q] of machines.entries()){
     put(k,q.x,0,q.z,-q.s*R,()=>F.slot(k,P,q.theme));put(k,q.seat.x,0,q.seat.z,q.seat.a+Math.PI,()=>F.stool(k,P,.56,.3));k.dark(q.seat.x,q.seat.z,.45,.5)

@@ -64,10 +64,10 @@ export function* painting({felt,line,plate,plateInk,name,motto},size=1){
   // ---- Blackjack: 1024 × 640 for a half-moon 2.8 × 1.75 m; the dealer's side is the top.
   {
     const [x,y,w,h]=places.jack;g.fillStyle=felt;g.fillRect(x,y,w,h);g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.textAlign='center';g.textBaseline='middle'
-    const bend=(s,r,size,fill,space)=>{g.font=`700 ${size}px ${F}`;g.fillStyle=fill;const W=[...s].map(ch=>g.measureText(ch).width+space),all=W.reduce((p,q)=>p+q,0);let a=all/r/2;[...s].forEach((ch,i)=>{const m=a-W[i]/r/2;a-=W[i]/r;g.save();g.translate(x+w/2+Math.sin(m)*r*-1*-1,y+20+Math.cos(m)*r);g.rotate(-m);g.fillText(ch,0,0);g.restore()})}
+    const bend=(s,r,size,fill,space)=>{g.font=`700 ${size}px ${F}`;g.fillStyle=fill;const W=[...s].map(ch=>g.measureText(ch).width+space),all=W.reduce((p,q)=>p+q,0);let a=all/r/2;[...s].forEach((ch,i)=>{const m=a-W[i]/r/2;a-=W[i]/r;g.save();g.translate(x+w/2-Math.sin(m)*r,y+20+Math.cos(m)*r);g.rotate(m);g.fillText(ch,0,0);g.restore()})}
     // Read from the players' side: the letters stand on the curve towards the dealer.
-    bend([...'BLACKJACK MAKSAB 3 : 2'].join(''),250,44,line,5);bend('DIILER VÕTAB 16 PEAL, SEISAB 17 PEAL',312,22,line,3)
-    g.strokeStyle=line;g.lineWidth=4;for(const r of [214,346]){g.beginPath();g.arc(x+w/2,y+20,r,.32,Math.PI-.32);g.stroke()}
+    bend([...'BLACKJACK MAKSAB 3 : 2'].join(''),228,38,line,5);bend('DIILER VÕTAB 16 PEAL, SEISAB 17 PEAL',270,19,line,3) // B2081: the cards lie between this and the circles
+    g.strokeStyle=line;g.lineWidth=4;for(const r of [198,291]){g.beginPath();g.arc(x+w/2,y+20,r,.32,Math.PI-.32);g.stroke()}
     for(let i=0;i<5;i++){const a=Math.PI*(.14+.18*i),u=x+w/2+Math.cos(a)*452,v=y+20+Math.sin(a)*452;g.save();g.translate(u,v);g.rotate(a-Math.PI/2);g.lineWidth=5;g.beginPath();g.arc(0,0,46,0,7);g.stroke();g.lineWidth=2;g.beginPath();g.arc(0,0,38,0,7);g.stroke();g.restore()}
     g.restore()
   }

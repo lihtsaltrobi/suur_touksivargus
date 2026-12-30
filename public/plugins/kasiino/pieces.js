@@ -75,8 +75,8 @@ export function roulette(k,P,{live=false}={}){
 function board(k,P){
   k.s.lathe(P.metal,-2.62,0,-.62,[[.2,0],[.2,.03],[.03,.06],[.03,1.32]],12);k.s.box(P.metal,-2.62,1.78,-.62,.52,.98,.06,{a:.35})
 }
-// Blackjack for five: a half-moon, the players on the round side at +z.
-export function blackjack(k,P){
+// Blackjack for five: a half-moon, the players on the round side at +z. live: the cards and the bets are the game's (blackjack/, B2081).
+export function blackjack(k,P,{live=false}={}){
   const y=.92,n=18,line=[];for(let i=0;i<=n;i++){const a=Math.PI*i/n;line.push([Math.cos(Math.PI-a)*1.42,Math.sin(a)*1.32-.42])}line.push([1.42,-.6],[-1.42,-.6])
   skirt(k.s,P.wood,line,.7,y,.97);skirt(k.m,P.woodDark,line,.56,.7,.9)
   k.s.lathe(P.wood,0,0,.05,[[.5,0],[.52,.05],[.4,.1],[.22,.2],[.2,.36],[.32,.5],[.6,.62]],18);k.s.ring(P.metal,0,.05,.05,.515,.018,18,3);k.s.ring(P.metal,0,.3,.05,.205,.02,14,4)
@@ -86,6 +86,7 @@ export function blackjack(k,P){
   // The bank, the shoe, the cards on the table.
   k.s.box(P.metal,0,y+.014,-.45,.9,.02,.2);for(let i=0;i<9;i++){k.s.box(chipColours[i%7],-.38+i*.095,y+.045,-.45,.075,.055,.17)}
   k.s.box(0x15171c,-.98,y+.08,-.38,.17,.15,.32,{a:.4});k.s.box(0x15171c,1.02,y+.05,-.4,.16,.09,.13,{a:-.3})
+  if(live)return
   const C=at('cards'),card=(i,u,z,r)=>{const w=(C[2]-C[0])/4,T=[C[0]+i*w+.0006,C[1],C[0]+(i+1)*w-.0006,C[3]];k.p.at(u,y+.007+i*.0012,z,r,()=>k.p.quad([-.055,0,.08],[.055,0,.08],[.055,0,-.08],[-.055,0,-.08],0xffffff,{t:[[T[0],T[1]],[T[2],T[1]],[T[2],T[3]],[T[0],T[3]]]}))}
   card(1,-.1,-.2,.04);card(2,.04,-.2,-.05)
   for(let i=0;i<5;i++){const q=Math.PI*(.86-.18*i),u=Math.cos(q)*1.02,v=Math.sin(q)*.95-.42;if(i!==3){card(i%4,u*.86,v*.86-.02,q-R+.1);card((i+2)%4,u*.86+.06,v*.86+.03,q-R-.06)}chips(k,u*1.12,y+.003,v*1.12+.03,3+i*2%5,i+1);chips(k,u*1.12+.09,y+.003,v*1.12-.02,2+i%3,i+3)}

@@ -14,7 +14,7 @@ export const said={
   garderoob:['Mantel siia, number kätte. Number 21 on alati juba kellegi käes.','Mul on siin kaheksateist musta mantlit ja üks väga kurb vihmavari.','Tõrud taskust välja. Need lähevad soojas kasvama.'],
   kassa:['Raha siia, žetoonid sinna. Tule akna juurde ja vajuta E.','Seif on kinni ja töötab. Mõlemad on hea märk.','Loen iga õhtu kõik üle. Tammetõrusid on alati üks rohkem.'],
   rulett:['Üks null, kolmkümmend seitse pesa. Istu ja lao žetoonid lauale.','Ratas ei mäleta, mis enne tuli. Iga ring algab puhtalt.','Süsteeme olen näinud palju. Võitvat veel mitte.'],
-  blackjack:['Avame peagi. Kaardid on segatud ja ootavad oma aega.','Avame peagi. Harjutan kahekümne üheni lugemist.'],
+  blackjack:['Lähemale kahekümne ühele kui mina, aga mitte üle. Istu ja pane žetoon ringi.','Kuus pakki, iga jagu segan uuesti. Lugeda tasub ainult oma käsi.','Blackjack maksab kolm kahele. Poolikut eurot mul ei ole, see ümardub alla.'],
   pokker:['Texas hold\'em, pimepanused 5 ja 10. Nägu hoia külm.','Istu, kui tool on vaba. Külaline annab koha viisakalt ära.'],
   baar:['Mida valan? Kõik on tammeleti all jahutatud ja keegi ei lähe sellest purju.'],
   laulja:['Aitäh! Pärast lugu räägime.'],pianist:['Must klahv, valge klahv. Rohkem saladusi ei ole.']

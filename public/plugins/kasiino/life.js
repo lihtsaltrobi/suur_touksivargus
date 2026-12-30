@@ -31,6 +31,7 @@ import {counterNear,openCashier,paying,tickCashier,viewCashier,leaveCashier} fro
 import {openSeats,tickSeats,viewSeat,keySeat,shutSeats,taken,crowd} from './seat.js'
 import './pokker/table.js'
 import './rulett/table.js'
+import './blackjack/table.js'
 import {trackOf,setSongs,room as hum,hush} from './music.js'
 
 const NEAR=75,FAR=190,turn=sharer(2),bus=stageBus('kasiino',.5),waitingLow=[...low,hallDoor],levels=new Map(house.levels.map(l=>[l.n,l]))
@@ -132,8 +133,9 @@ function prompts(minutes){
   }
   const f=folk.close,r=Math.hypot(p.x,p.z),till=counterNear()
   if(till)return w.prompt('E','Kassa · vaheta žetoone',()=>openCashier(till))
-  if(r<L.bar.r1+1.8&&r>L.bar.r1-.2)return w.prompt('E','Osta juua',()=>menu(f?.how==='baar'?f.o:null))
-  const q=reach(p.x,p.z);if(q){const g=games.get(q.place.kind),{place}=q,seat=q.seat;return g?w.prompt('E',typeof g.label==='function'?g.label(place,seat):g.label||place.name,()=>g.start(place,seat)):w.prompt('E',place.name+' · avame peagi',place.dealer?()=>say(place.kind,dealerOf(place)):tell(place.name,soon[place.kind]))}
+  // B2081: two chairs of the blackjack tables stand by the bar: the nearer one counts.
+  const q=reach(p.x,p.z);if(r<L.bar.r1+1.8&&r>L.bar.r1-.2&&!(q&&q.d<r-L.bar.r1))return w.prompt('E','Osta juua',()=>menu(f?.how==='baar'?f.o:null))
+  if(q){const g=games.get(q.place.kind),{place}=q,seat=q.seat;return g?w.prompt('E',typeof g.label==='function'?g.label(place,seat):g.label||place.name,()=>g.start(place,seat)):w.prompt('E',place.name+' · avame peagi',place.dealer?()=>say(place.kind,dealerOf(place)):tell(place.name,soon[place.kind]))}
   if(f&&f.kind==='staff')return w.prompt('E','Räägi · '+roles[f.q.role].toLowerCase(),()=>say(f.q.role,f.o))
   if(f)return w.prompt('E','Räägi · '+roles[f.q.role].toLowerCase(),()=>say(f.q.role,f.o))
   if(by(L.staff.x,L.back,1.8))return w.prompt('E','Töötajate uks',tell('Töötajate uks',soon.tootajad))

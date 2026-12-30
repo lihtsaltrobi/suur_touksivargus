@@ -34,6 +34,8 @@ export const layers={
   furnish:{[B.cross]:'KeyE',[B.circle]:'Escape',[B.square]:'Delete',[Y]:'KeyR',[L]:'ShiftLeft',[R]:'KeyF',[B.left]:'KeyZ',[B.down]:'KeyT',[B.options]:'KeyB'},
   // B2080: chips on the cloth of roulette: the D-pad or the left stick goes from place to place.
   rulett:{[B.cross]:'KeyE',[B.circle]:'KeyX',[Y]:'KeyF',[L]:'KeyQ',[R]:'KeyT',[B.l2]:'KeyC',[B.left]:'ArrowLeft',[B.right]:'ArrowRight',[B.up]:'ArrowUp',[B.down]:'ArrowDown',[B.options]:'Tab'},
+  // B2081: at the blackjack table: a chip or a card, enough, back or split, the chip's value or double.
+  blackjack:{[B.cross]:'KeyE',[B.circle]:'KeyX',[Y]:'KeyF',[L]:'KeyQ',[R]:'KeyT',[B.options]:'Tab'},
   veil:{[B.cross]:'',[B.circle]:'Escape'}
 }
 export const layerMark=(name,key,xbox)=>{const code=codeOf(key),i=Object.keys(layers[name]).find(i=>layers[name][i]===(key&&code));return i==null?null:mark(+i,xbox)}

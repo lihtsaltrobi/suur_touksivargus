@@ -12,6 +12,7 @@ import {chipStore,STALE} from '../server/casino-chips.mjs'
 import {casinoKeeper,ROOM,GRACE} from '../server/casino-tables.mjs'
 import {placeOf,places} from '../public/plugins/kasiino/places.js'
 import {limits} from '../public/casino-rules.js'
+import {round,roundAt,PERIOD} from '../public/plugins/kasiino/blackjack/idle.js'
 import {edge,counter,throughGame} from '../dev/casino-blackjack-sim.mjs'
 
 const T0=Date.UTC(2026,11,30,12)
@@ -147,4 +148,11 @@ test('hundreds of rounds of five by chance, who come and go: the chips always ad
     assert.deepEqual(r.faults,[]);r.money.close()
   }
   assert.ok(n>300,'rounds played: '+n)
+})
+test('a table without players: the guests play the same rounds for everybody, by the rules, and are done before the next',()=>{
+  for(let i=1;i<5;i++)for(let k=roundAt(i,T0),e=k+60;k<e;k++){
+    const steps=round(i,k),start=k*PERIOD+i*15700;assert.deepEqual(steps,round(i,k));assert.equal(roundAt(i,start),k);assert.equal(roundAt(i,start+PERIOD),k+1)
+    assert.ok(steps[0].at>=start&&steps.at(-1).at<start+PERIOD,'ends in time: '+(steps.at(-1).at-start));assert.ok(steps.every((s,j)=>!j||s.at>=steps[j-1].at))
+    const over=steps.at(-2).g;assert.equal(over.st,'show');assert.ok(natural(over.r.dealer)||over.r.hands.every(h=>h.end!=='stand')||total(over.r.dealer).n>16);for(const s of steps)if(s.g.st==='play')assert.equal(s.g.r.dealer[1],HIDDEN)
+  }
 })
