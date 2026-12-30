@@ -41,6 +41,10 @@ test('one that is hidden, or has another material, is out of the recording in th
   const q=stage(),c=q.house('c');q.house('d',2);q.picture();q.picture();c.material=new T.MeshBasicMaterial()
   const p=q.picture();assert.deepEqual(p.alone,['c'],'restless: by itself from now on');assert.deepEqual(p.played,['d'])
 })
+test('a material that is hidden without a new version is noticed in the same picture',()=>{
+  const {picture,house}=stage(),a=house('a');house('b',2);picture();picture();a.material.visible=false
+  assert.deepEqual(picture().played,['b'])
+})
 test('a buffer that goes takes the recordings drawn with it along, and all is drawn all the same',()=>{
   const {picture,house,stateOf,lose,b}=stage(),a=house('a');house('b',2);picture();picture();const n=b.recorded
   lose(stateOf(a).corners[0].r.gpu);stateOf(a).corners[0].r={gpu:{corners:'new'}}

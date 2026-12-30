@@ -61,11 +61,11 @@ export function standing({scene,keep,store,info,drawn,numbers,renew,encoder,fres
   // What tells at a glance that a thing is as it was recorded.
   function note(q){
     const {object:o}=q,g=q.geometry=o.geometry,m=q.material=o.material,i=q.instances=o.instanceMatrix??null,f=q.fade=o.isInstancedMesh?g.attributes.standFade:undefined
-    q.version=m.version;q.count=o.count;q.range=g.drawRange.count;q.placed=i?.version;q.faded=f?.version;q.share=o.standShare
+    q.version=m.version;q.seen=m.visible;q.count=o.count;q.range=g.drawRange.count;q.placed=i?.version;q.faded=f?.version;q.share=o.standShare
   }
   function stood(q){
     const {object:o,material:m,geometry:g,instances:i,fade:f}=q
-    return o.material===m&&m.version===q.version&&o.geometry===g&&o.count===q.count&&g.drawRange.count===q.range&&(i===null||o.instanceMatrix===i&&i.version===q.placed)&&(f===undefined||f.version===q.faded)&&o.standShare===q.share
+    return o.material===m&&m.version===q.version&&m.visible===q.seen&&o.geometry===g&&o.count===q.count&&g.drawRange.count===q.range&&(i===null||o.instanceMatrix===i&&i.version===q.placed)&&(f===undefined||f.version===q.faded)&&o.standShare===q.share
   }
   function record(cell,into,from,camera,pass){
     const r=info.render,{drawCalls,triangles,calls,points,lines}=r,put=()=>{r.drawCalls=drawCalls;r.triangles=triangles;r.calls=calls;r.points=points;r.lines=lines}
