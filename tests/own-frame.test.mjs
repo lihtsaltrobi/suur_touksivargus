@@ -4,21 +4,22 @@ import assert from 'node:assert/strict'
 import * as T from '../public/vendor/three.core.min.js'
 import {makeRenderer} from '../public/own/frame.js'
 
+const RING={buffer:'ring'},KEPT={buffer:'kept'}
 function stage({slow=false,log=[]}={}){
   const waits=[],patience={on:false}
   const pass=d=>({setPipeline:p=>log.push(['pipeline',p.label]),setBindGroup:(i,g,o)=>log.push(['group',i,g.id,o?[...o]:null]),setVertexBuffer(){},setIndexBuffer(){},setViewport(){},draw:(...a)=>log.push(['draw',...a]),drawIndexed:(...a)=>log.push(['indexed',...a]),end:()=>log.push(['end',d.label])})
   const device={limits:{maxVertexBuffers:8},createBindGroupLayout:d=>d,createPipelineLayout:d=>d,createShaderModule:d=>d,createRenderPipeline:d=>d,
     createRenderPipelineAsync:d=>slow?new Promise(r=>waits.push(()=>r(d))):Promise.resolve(d),
     createCommandEncoder:()=>({beginRenderPass:d=>{log.push(['pass',d.label,d.colorAttachments[0]?.loadOp,d.depthStencilAttachment?.depthLoadOp]);return pass(d)},finish:()=>'list'}),queue:{submit:l=>log.push(['submit',l.length])}}
-  let at=0,ids=0;const groups=new Map()
-  const store={info:{},ring(n){const b={buffer:'ring',at,view:new Float32Array(n)};at+=Math.ceil(n*4/256)*256;return b},flush(){},end(){at=0},buffer:a=>a,texture:t=>({id:t?.id??0}),sampler:k=>k,
+  let at=0,ids=0,kept=0,touched=0;const groups=new Map()
+  const store={info:{},ring(n){const b={buffer:RING,at,view:new Float32Array(n)};at+=Math.ceil(n*4/256)*256;return b},lease(n){const b={buffer:KEPT,at:kept,view:new Float32Array(n)};kept+=Math.ceil(n*4/256)*256;return b},touch(){touched++},free(){},flush(){},end(){at=0},buffer:a=>a,texture:t=>({id:t?.id??0}),sampler:k=>k,
     group(l,e){const k=JSON.stringify([l.label,e.map(q=>q.resource)]);let g=groups.get(k);if(!g)groups.set(k,g={id:++ids});return g},
     target:r=>({colour:['view'],resolve:[],depth:'deep',formats:{colour:['rgba16float'],depth:'depth24plus'},samples:4,width:4,height:4})}
   const tint={value:1},programs=new Map(),asks={n:0}
   const programOf=(m,o,s,p)=>{asks.n++;const key=m.type+p.kind;let q=programs.get(key);if(!q)programs.set(key,q={key,vertex:'v',fragment:'f',attributes:[{name:'position',each:false,parts:[{format:'float32x3',location:0,offset:0}]}],commons:[{name:'tint',wrapper:tint,type:'float',at:0}],textures:[],own:{size:28,fields:[]},bones:0});return q}
   const canvas={width:4,height:4},later=[]
   const r=makeRenderer({canvas,context:null,device,store,text:{programOf,enter(){},write(d){const n=d[0]!==tint.value;d[0]=tint.value;return n?[0,1]:null}},later:f=>later.push(f),patience,say:{error:e=>log.push(['error',e])}})
-  return {r,patience,log,waits,later,tint,asks,done(){later.splice(0).forEach(f=>f())}}
+  return {r,sent:()=>touched,patience,log,waits,later,tint,asks,done(){later.splice(0).forEach(f=>f())}}
 }
 const box=(z,m=new T.MeshBasicMaterial())=>{const o=new T.Mesh(new T.BoxGeometry(),m);o.position.z=z;return o}
 const settle=()=>new Promise(r=>setTimeout(r))
@@ -79,4 +80,14 @@ test('what casts a shadow writes its depth, whatever its own material says; a sh
   r.setRenderTarget(new T.RenderTarget(4,4));r.render(stand,new T.OrthographicCamera(-9,9,9,-9,.1,100));await settle();done();r.next()
   assert.ok(made.length>0);assert.ok(made.every(d=>d.depthStencil.depthWriteEnabled&&d.depthStencil.depthCompare==='less-equal'));assert.ok(again>0)
   log.length=0;r.render(stand,new T.OrthographicCamera(-9,9,9,-9,.1,100));drawn=log.filter(l=>l[0]==='indexed').length;assert.equal(drawn,6)
+})
+test('the numbers of what stands go to the card once; of what moves, in every picture',async()=>{
+  const {r,done,sent,log}=stage(),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100),a=box(-5),b=box(-9);scene.add(a,b)
+  r.render(scene,camera);done();await settle()
+  for(let i=0;i<3;i++){r.next();r.render(scene,camera);done()}
+  const n=sent();r.next();r.render(scene,camera);done();assert.equal(sent(),n)
+  b.position.x=.5;r.next();r.render(scene,camera);done();assert.equal(sent(),n+1)
+  // Moved between two passes of one picture: what is drawn already keeps its place.
+  r.next();r.render(scene,camera);b.position.x=.6;log.length=0;r.render(scene,camera);done();assert.equal(sent(),n+1)
+  assert.equal(log.filter(l=>l[0]==='indexed').length,2)
 })

@@ -301,8 +301,12 @@ struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
     if(typeof t==='string'){kind=t;t=null}
     // (32 bit floats where the device cannot mix them, and a depth that is not compared.)
     if(kind===undefined&&t){const s=howOf(t,smooth).sampleType;if(s!=='float'&&!(s==='depth'&&t.compareFunction))kind='near'}
+    // (A picture's own settings count as they were when it was sent, as with three.js.)
+    const r=t?mine(pictures,t):undefined,by=kind??''
+    if(r!==undefined){if(r.readAs!==t.version){r.readAs=t.version;r.readers={}}else if(r.readers[by])return r.readers[by]}
     const d=samplerOf(t,kind),key=Object.values(d).join()
     let s=samplers.get(key);if(!s){samplers.set(key,s=device.createSampler(d));info.samplers++}
+    if(r!==undefined)r.readers[by]=s
     return s
   }
 
@@ -386,7 +390,33 @@ struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
     return s
   }
   // Before the commands of a picture (or of a part of it) are submitted.
+  // Room that a thing keeps from picture to picture: {buffer, at, n, view}, filled as the ring's and told with touch(). What is written goes to the card before the
+  // next commands, so what those already drew with it is not to be changed (frame.js). It comes back when its owner is collected, or by free().
+  const PAGE=1<<18,pages=[],spare=new Map() // spare: the free places, by how large they are
+  const ended=new FinalizationRegistry(k=>{if(k.life===life)free(k)})
+  let touched=[],back=[]
+  function lease(n,owner){
+    const size=Math.max(1,Math.ceil(n*4/STEP))*STEP;let k=spare.get(size)?.pop()
+    if(!k){
+      let p=pages[pages.length-1]
+      if(!p||p.at+size>PAGE){const gpu=device.createBuffer({label:'kept',size:Math.max(PAGE,size),usage:B.UNIFORM|B.COPY_DST});info.bytes+=Math.max(PAGE,size);pages.push(p={gpu,bytes:new ArrayBuffer(Math.max(PAGE,size)),at:0,n:pages.length})}
+      k={life,page:p,buffer:p.gpu,at:p.at,size,n,view:null,touched:false};p.at+=size
+    }else k={...k,n,touched:false}
+    k.view=new Float32Array(k.page.bytes,k.at,n);ended.register(owner,k,k);return k
+  }
+  // (Given to another only when this picture is on its way: its commands may still draw with it.)
+  function free(k){ended.unregister(k);back.push(k)}
+  const touch=k=>{if(!k.touched){k.touched=true;touched.push(k)}}
+  function sendKept(){
+    if(!touched.length)return
+    touched.sort((a,b)=>a.page.n-b.page.n||a.at-b.at)
+    let p=touched[0].page,from=touched[0].at,to=from
+    const send=()=>{queue.writeBuffer(p.gpu,from,new Uint8Array(p.bytes,from,to-from));info.sent+=to-from}
+    for(const k of touched){k.touched=false;if(k.page!==p||k.at>to+4*STEP){send();p=k.page;from=k.at}to=k.at+k.size}
+    send();touched=[]
+  }
   function flush(){
+    sendKept()
     for(const r of rings)if(r.at>r.sent){queue.writeBuffer(r.gpu,r.sent,new Uint8Array(r.bytes,r.sent,r.at-r.sent));info.sent+=r.at-r.sent;r.sent=r.at}
     if(work){const e=work;work=null;queue.submit([e.finish()])}
   }
@@ -394,6 +424,7 @@ struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
   function end(){
     flush()
     for(const o of left)o.destroy()
+    if(back.length){for(const k of back){let l=spare.get(k.size);if(!l)spare.set(k.size,l=[]);l.push(k)}back=[]}
     left=leaving;leaving=[]
     while(rings.length>1){const r=rings.shift();forget(r.gpu);gone(r.gpu);info.bytes-=r.size}
     if(now)now.at=now.sent=0
@@ -424,9 +455,9 @@ struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
   // The device is gone and all on it: nothing of it is remembered. next: the new one, to which everything is sent again as it is asked for.
   // (What the game keeps no copy of, it has to bring again.)
   function forgetAll(next=null){
-    life={};leaving=[];left=[];groups.clear();users.clear();blanks.clear();halves.clear();samplers.clear();rings=[];now=work=smallest=shown=null
+    life={};leaving=[];left=[];groups.clear();users.clear();blanks.clear();halves.clear();samplers.clear();rings=[];touched=[];back=[];pages.length=0;spare.clear();now=work=smallest=shown=null
     Object.assign(info,{buffers:0,textures:0,geometries:0,bytes:0,samplers:0,groups:0});info.epoch++
     if(next){device=next;queue=next.queue;smooth=mixes()}
   }
-  return {buffer,texture,sampler,target,ring,flush,group,forget,part,mips,has,copyOut,info,end,lost:forgetAll,how:t=>howOf(t,smooth)}
+  return {buffer,texture,sampler,target,ring,lease,touch,free,flush,group,forget,part,mips,has,copyOut,info,end,lost:forgetAll,how:t=>howOf(t,smooth)}
 }
