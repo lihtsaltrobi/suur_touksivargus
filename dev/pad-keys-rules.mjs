@@ -54,7 +54,7 @@ export const where={
   'crew.js':'write','cruise.js':'drive','cuffs.js':walk,'cutscene-rules.js':'scene','cutscene.js':'scene','farm-machines.js':'drive',
   'favours-play.js':walk,'favours.js':walk,'island-work.js':walk,'lumi.js':walk,'ferry.js':'foot drive','first-person.js':'foot drive horse ski seat',
   'flight.js':{'*':'-held back so that nothing happens in the cabin',KeyK:'seat',KeyC:'seat'},'fists.js':'-which way a blow goes: the stick','fps.js':'retro','hud-rules.js':'-words','city-trip.js':'map','glider.js':walk,'heli.js':'heli',
-  'horse-court.js':walk,'island-work.js':walk,'hud.js':{'*':any,ArrowUp:'window',ArrowDown:'window'},'input.js':{'*':walk,KeyE:'foot drive',KeyX:any},'insure.js':walk,'jetpack.js':'jet',
+  'horse-court.js':walk,'hud.js':{'*':any,ArrowUp:'window',ArrowDown:'window'},'input.js':{'*':walk,KeyE:'foot drive',KeyX:any},'insure.js':walk,'jetpack.js':'jet',
   'join-booth.js':'join','join-tabs.js':'join','keys.js':{'*':walk,Escape:'-lets the mouse go',KeyX:any+' ski',KeyL:'drive',KeyE:any,KeyP:'foot drive'},
   'lockon.js':walk,'mall-lift-rules.js':'look','map-view.js':'map','big-map.js':'map',
   'melee.js':walk,'menu.js':any+' ski boat plane heli jet drone rooms','movement.js':{'*':'foot horse',KeyT:'hint',KeyG:walk,KeyQ:'ski',KeyF:'ski',KeyZ:'horse drone',Space:'foot horse ski'},
