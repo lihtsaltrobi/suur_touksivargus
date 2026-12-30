@@ -54,7 +54,7 @@ export const where={
   'crew.js':'write','cruise.js':'drive','cuffs.js':walk,'cutscene-rules.js':'scene','cutscene.js':'scene','farm-machines.js':'drive',
   'favours-play.js':walk,'favours.js':walk,'ferry.js':'foot drive','first-person.js':'foot drive horse ski seat',
   'flight.js':{'*':'-held back so that nothing happens in the cabin',KeyK:'seat',KeyC:'seat'},'fists.js':'-which way a blow goes: the stick','fps.js':'retro','hud-rules.js':'-words','city-trip.js':'map','glider.js':walk,'heli.js':'heli',
-  'horse-court.js':walk,'hud.js':{'*':any,ArrowUp:'window',ArrowDown:'window'},'input.js':{'*':walk,KeyE:'foot drive',KeyX:any},'insure.js':walk,'jetpack.js':'jet',
+  'horse-court.js':walk,'island-work.js':walk,'hud.js':{'*':any,ArrowUp:'window',ArrowDown:'window'},'input.js':{'*':walk,KeyE:'foot drive',KeyX:any},'insure.js':walk,'jetpack.js':'jet',
   'join-booth.js':'join','join-tabs.js':'join','keys.js':{'*':walk,Escape:'-lets the mouse go',KeyX:any+' ski',KeyL:'drive',KeyE:any,KeyP:'foot drive'},
   'lockon.js':walk,'mall-lift-rules.js':'look','map-view.js':'map','big-map.js':'map',
   'melee.js':walk,'menu.js':any+' ski boat plane heli jet drone rooms','movement.js':{'*':'foot horse',KeyT:'hint',KeyG:walk,KeyQ:'ski',KeyF:'ski',KeyZ:'horse drone',Space:'foot horse ski'},
@@ -62,7 +62,7 @@ export const where={
   'plane.js':'plane','portal.js':'window','question-rules.js':'question','rail-wait.js':walk,'shoulder-side.js':walk,'snack.js':walk,'sniper.js':walk,'start-map.js':'join',
   'station-anthem.js':walk,'stats.js':any,'stroll.js':'-the stick pushed a little walks slowly','takecover.js':walk,'talk.js':'question',
   'tank.js':'drive','taxi-phone.js':{Enter:'write',KeyK:'seat'},'trainride.js':'seat','trip.js':'write','umbrella.js':{'*':'window',Slash:'foot drive'},'window-ui.js':'window',
-  'uphill.js':walk,'vabaohu.js':walk,'vilks.js':'phone','voicechat-rules.js':any+' ski boat plane heli jet drone rooms',
+  'turniir.js':{'*':'-a bout holds the fists, the guns and the talk back',KeyX:walk,KeyF:'fence',KeyZ:'fence'},'uphill.js':walk,'vabaohu.js':walk,'vilks.js':'phone','voicechat-rules.js':any+' ski boat plane heli jet drone rooms',
   'weapons-play.js':{'*':'foot',KeyR:'foot drive',Digit6:'foot drone',KeyX:'drone',KeyQ:'foot drone',Space:'drone'},'work.js':walk,
   'plugins/home/index.js':{'*':'design furnish',KeyB:'r:home design furnish',KeyQ:'design',KeyE:'design',Enter:'design',ShiftRight:'design furnish',...Object.fromEntries(['KeyX','KeyH','KeyM','KeyV','KeyC'].map(c=>[c,'-left to the room']))},'plugins/home/wardrobe.js':'robe'
 }
@@ -122,7 +122,7 @@ export function reach(state){
 }
 // The situations where the controller has other means than keys, and since when: each is played in dev/pad-play.mjs.
 export const means={
-  window:'fookus ja A',join:'join-pad.js',question:'▲▼ ja A',scene:'A hoides',write:'pad-write.js',hint:'X teeb, mida vihje ütleb',look:'vaata nuppu ja X',map:'parem pulk, LT RT, Y, RB'
+  window:'fookus ja A',join:'join-pad.js',question:'▲▼ ja A',scene:'A hoides',write:'pad-write.js',hint:'X teeb, mida vihje ütleb',look:'vaata nuppu ja X',map:'parem pulk, LT RT, Y, RB',fence:'RT lööb, LT tõrjub'
 }
 
 export function missing(all=read()){

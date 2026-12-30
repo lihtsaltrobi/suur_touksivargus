@@ -91,7 +91,7 @@ function take(q){
     copter.stop();own={key,id,air:true,at,name,spec:frames[q.kind],k:airMark(q.look)};h=craft(s);h.air=true;h.title=[name,small?'Väikelennuk':q.kind==='freighter'?'Kaubalennuk':'Reisilennuk'];G.heli=h
     keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.16;look=p.a=h.a
     share();net.update()
-    toast((small?'':'S tagurdab väravast välja · ')+'W gaas, '+Math.round(own.spec.lift*.9*3.6)+' km/h juures Space tõstab nina · mida suurem lennuk, seda varem alusta kurvi ja maandumist')
+    toast((small?'':'Väravast välja tagurdab pidur · ')+'W gaas, '+Math.round(own.spec.lift*.9*3.6)+' km/h juures Space tõstab nina · mida suurem lennuk, seda varem alusta kurvi ja maandumist')
     if(!small)offend(crimes.hijack,true)
   },()=>toast(net.online?'Lennuk pole vaba':'Ühendus puudub'))
 }
