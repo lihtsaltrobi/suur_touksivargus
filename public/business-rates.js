@@ -79,6 +79,23 @@ export const rates={
     risk:.36,riskOpen:.4,riskFull:.24,riskLoud:.1,trouble:-.38,stands:50*60e3,calm:.35,calmMood:.115,sore:-2, // something goes wrong, twice an evening at most; what it does while nobody has seen to it; how long until the staff have, what a calm one among them makes of it all, what is left for the name when nobody came
     intro:{glow:.12,name:1.6,off:.4},cheer:.1,             // the owner opens the evening from the stage; what the right words do, and the wrong ones
     guests:{day:12,each:3}},
+  // ---- The clearing firm in Mustamäe (B2106). A job is one place cleared once; amounts of what fell: 1 a little, 2 properly, 3 a storm.
+  sahk:{price:Math.round(480*scale),cash:eur(280),rent:eur(24),people:3,comfy:7,quick:1.25,from:6,to:22,late:11,
+    skill:{paths:5,regulars:2},                // with the shovel first: paths cleared, places cleared twice
+    deals:7,term:7,drop:eur(45),lates:3,again:5, // contracts at most; days of one; given up before its day; late so many times and the customer goes; days until they ask again
+    sorts:{hoov:{pay:eur(69),work:1.1*H,due:14*H,fine:eur(20)},parkla:{pay:eur(134),work:2.3*H,due:7*H,fine:eur(95)},tanav:{pay:eur(97),work:1.6*H,due:9*H,fine:eur(38)}}, // for a little snow
+    fall:{lumi:[30,65,90],liiv:[45,82,96],leht:[34,70,92]},           // of a hundred days: below the first nothing comes, below the next a little, and so on
+    pays:{lumi:1,liiv:.9,leht:.98},amount:[0,1,1.35,1.8],works:[0,1,1.45,2.1], // what each season pays; what more on the ground does to the pay and to the work
+    day:.83,name:[.9,.2],half:.4,              // a fixed sum a day against one clearing of a little snow; what the name does to the pay; a job done late
+    machines:{traktor:{rent:eur(48),price:eur(2100),speed:[0,1,1,1],wide:1.35},kastiauto:{rent:eur(29),price:eur(1350),speed:[0,1.25,.68,.45],wide:1.1}},
+    most:3,credit:.5,creditMost:.6,            // machines at most; how much of the rent paid comes off the price, and at most so much of it
+    fuel:eur(3),upkeep:eur(2.5),breaks:.04,repair:eur(75),down:6*H, // a job's fuel; for one's own machine besides: grease and tyres, how often it breaks, what that costs and how long it takes
+    help:1.15,                                  // somebody else's machine sent by phone, against what the job pays
+    pace:{hoolas:{speed:.85,slip:.45},kiire:{speed:1.3,slip:1.7}},slip:.17,neat:.5,clumsy:1.7,forgets:.88, // how fast, and how often one of the staff does something silly
+    damage:eur(55),paid:eur(26),coffee:eur(6),sore:-5,stands:5*H,eats:2.5*H, // when nobody saw to it; settled by phone; settled on the spot; how long a kebab takes
+    own:{away:3*H,hit:eur(24),blocked:.15,fame:1.6,hitFame:-3,blockedFame:-2}, // the owner at the wheel: how long the machine is theirs; what a thing struck costs; a bank where none may be
+    done:.9,lateFame:-4,lostFame:-6,fameDays:12},
+  lai:{price:eur(520),speed:1.22,wide:.3},vilkur:{price:eur(380),slip:.3},soolak:{price:eur(450),pay:1.13},
   kraanid:{price:eur(600),speed:1.4},isol:{price:eur(750)},lava:{price:eur(650),draw:.16},
   // ---- Homes let out, repaired and sold (B2089). A home's own size of money is base+root*sqrt(price/100): the rent of a day in a home like that, at its best.
   kodu:{most:5,base:eur(3),root:eur(7.5),       // how many may be let or offered to tenants at the same time
@@ -93,7 +110,7 @@ export const rates={
     sign:1.5,                                  // what the portal takes for each new tenant, in days of the home's size of money
     mood:60,cheap:120,drift:.1,angry:20,bad:40, // where a tenant's mood comes to rest, how much a rent under or over a fair one moves that, how fast; below it they move out; a home worse than that wears on it
     late:[.32,.06,0],leak:.05,noise:.22,broke:[.2,.04,0],paint:.2,petDay:.16, // how likely a day brings each
-    wait:30*H,promise:[.7,.95,1],half:.5,back:.75,       // an answer is waited for so long; how likely a promised rent comes in full, and what comes if not; how likely a taped pipe leaks again
+    wait:30*H,promise:[.7,.95,1],half:.4,back:.75,       // an answer is waited for so long; how likely a promised rent comes in full, and what comes if not; how likely a taped pipe leaks again
     grow:.002,growMost:.14,gain:1.15,least:.4,  // a home gains so much of its price a day, at most; what a buyer gives for a point well repaired; the least a home is worth, of what it cost
     fee:.08,now:.85,offers:[.88,.12],offer:8*H,stands:24*H,furniture:.65}, // the portal's share of a sale; what the agency gives at once; what buyers offer, how often one comes and how long the offer stands; what furniture left behind brings
   masin:{price:eur(700),speed:1.4},kylm:{price:eur(550),days:1},terrass:{price:eur(650),crowd:.28},
