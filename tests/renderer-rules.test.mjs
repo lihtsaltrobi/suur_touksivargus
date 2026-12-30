@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {readOff,restOf,offAgain,tryAgain,WEBGPU_DEFAULT_READY,modes,fallback,storeKey,known,chosen,wantsWebGPU,decide,isWebGPU,fitVertex,opening,turnedDown,unfinished,readStart,withRenderer,platformOf,rendererFor,startsWebGPU} from '../public/renderer-rules.js'
+import {ownFirst,OWN_DEFAULT_READY,readOff,restOf,offAgain,tryAgain,WEBGPU_DEFAULT_READY,modes,fallback,storeKey,known,chosen,wantsWebGPU,decide,isWebGPU,fitVertex,opening,turnedDown,unfinished,readStart,withRenderer,platformOf,rendererFor,startsWebGPU} from '../public/renderer-rules.js'
 
 const src=name=>readFileSync(new URL('../public/'+name,import.meta.url),'utf8').replaceAll('\r\n','\n') // a Windows checkout
 const all={gpu:true,adapter:true,loaded:true,init:true,backend:true}
@@ -173,4 +173,18 @@ test('B1674: the game\'s own way back to WebGL is not for ever, the player\'s ch
   assert.equal(opening({stored:'webgl',off:one,now:t+9*day,rule:'webgl'}).mode,'webgl','an Xbox never')
   assert.equal(opening({stored:'webgl',off:one,now:t+9*day,back:'new'}).mode,'webgl','not in the tab that lost it')
   assert.equal(opening({stored:'webgl',off:one,now:t+9*day,start:{left:0,away:false}}).keep,'webgl')
+})
+
+test("B2299: our own renderer first where WebGPU starts, and three.js's after a fault of ours", () => {
+  const day=864e5,t=1e12,first=o=>ownFirst({now:t,on:true,...o})
+  assert.equal(first({mode:'auto',ready:true}),true);assert.equal(first({mode:'auto',ready:false}),false,'a phone that has not chosen')
+  assert.equal(first({mode:'webgpu'}),true,"the player's choice of WebGPU");assert.equal(first({mode:'webgl',ready:true}),false)
+  for(const n of ['webgpu','webgl'])assert.equal(first({mode:n,search:'?renderer='+n,ready:true}),false,'the address gets what it names')
+  const off=offAgain(null,t);assert.equal(first({mode:'auto',ready:true,off}),false);assert.equal(first({mode:'auto',ready:true,off,now:t+day}),true)
+  const twice=offAgain(off,t+day);assert.equal(first({mode:'auto',ready:true,off:twice,now:t+3*day}),false);assert.equal(first({mode:'auto',ready:true,off:twice,now:t+4*day}),true)
+  assert.equal(ownFirst({mode:'auto',ready:true,on:false}),false)
+  // A start of ours that never ended is told from three.js's.
+  assert.equal(readStart('{"left":0,"away":false,"own":true}').own,true);assert.equal(readStart('{"left":0,"away":false}').own,undefined)
+  const r=src('renderer.js'),g=src('renderer-guard.js')
+  assert.match(r,/start\?\.own&&unfinished\(start\)/);assert.match(g,/if\(ours\)\{\s+try\{localStorage\.setItem\(ownOffKey/)
 })

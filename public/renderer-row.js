@@ -2,7 +2,7 @@
 // Loaded by renderer.js when the panel is first opened or there is something to say. The row has the choice only when the browser gives
 // a WebGPU adapter, else, on a computer that starts with WebGPU, it says why there is none; renderer.js does not ask at all on an Xbox (its graphics process crashes with WebGPU).
 import {choice} from './renderer.js'
-import {storeKey,startKey,backKey,offKey,withRenderer,faultKey,faultLine,startsWebGPU} from './renderer-rules.js'
+import {storeKey,startKey,backKey,offKey,withRenderer,faultKey,faultLine,startsWebGPU,ownOffKey} from './renderer-rules.js'
 import {beforeReload} from './resume.js'
 import {toast} from './hud.js'
 import {G,onUi} from './game.js'
@@ -26,7 +26,7 @@ export async function show(){
 export async function choose(mode){
   if(busy)return
   let kept=false
-  try{localStorage.setItem(storeKey,mode);localStorage.removeItem(startKey);localStorage.removeItem(offKey);kept=localStorage.getItem(storeKey)===mode}catch{}
+  try{localStorage.setItem(storeKey,mode);localStorage.removeItem(startKey);localStorage.removeItem(offKey);localStorage.removeItem(ownOffKey);kept=localStorage.getItem(storeKey)===mode}catch{}
   if(mode===choice.use)return
   busy=true
   // The player's own choice: it takes away the address's word and the mark of an earlier loss. A browser that keeps

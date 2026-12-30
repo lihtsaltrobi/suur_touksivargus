@@ -3,7 +3,7 @@
 // again from the first frame until the city has been drawn; a page that finds the mark of a start that never ended draws
 // with WebGL. The device: when it is lost (device.lost), the choice goes back to ordinary and the page is loaded again
 // once, on WebGL, the way the update button does it (resume.js: the spot, health, weapons and the bus seat stay).
-import {storeKey,startKey,backKey,withRenderer,blackPicture,faultKey,offKey,readOff,offAgain} from './renderer-rules.js'
+import {storeKey,startKey,backKey,withRenderer,blackPicture,faultKey,offKey,readOff,offAgain,ownOffKey} from './renderer-rules.js'
 import {made} from './gpu-patient.js'
 import {beside,inChromium} from './readback.js'
 import {beforeReload} from './resume.js'
@@ -13,11 +13,11 @@ import {G,w,renderer,onFrame,onDrawn} from './game.js'
 // ms: how long the browser may take to give the card; how long a player waits before leaving means "it did not start";
 // pictures: how many must be drawn after the loading screen.
 export const patience=20000,impatient=30000,pictures=30
-let left=0,since=0,leaving=false,over=false,about={}
-const write=away=>{try{localStorage.setItem(startKey,JSON.stringify({left:left+(away?1:0),away}))}catch{}}
+let left=0,since=0,leaving=false,over=false,about={},ours=false // ours: the game's own renderer (B2299)
+const write=away=>{try{localStorage.setItem(startKey,JSON.stringify({left:left+(away?1:0),away,...ours?{own:true}:{}}))}catch{}}
 const arm=()=>{since=performance.now();write(false)}
 export function settled(){since=0;try{localStorage.removeItem(startKey)}catch{}}
-export function begin(before){left=before?.left||0;arm()}
+export function begin(before,own=false){ours=own;left=before?.left||0;arm()}
 // A promise the browser never answers counts as a refusal.
 export const within=(promise,ms=patience)=>new Promise((yes,no)=>{
   const t=setTimeout(()=>no(Error('no answer in '+ms/1000+' s')),ms)
@@ -68,7 +68,8 @@ function watchPicture(){
     if(++black>=3)lost({reason:'black',message:'the picture is black'},'black')
   })
 }
-export function watch(device,card={}){
+export function watch(device,card={},own=false){
+  ours=own
   settled();listen(device);watchPicture()
   about=card
   let seen=0
@@ -82,13 +83,23 @@ async function lost(info,back='new'){
   over=true
   if(back!=='black')note(info?.message)
   try{localStorage.setItem(faultKey,JSON.stringify({why:back==='black'?'pilt jäi mustaks':'kaart katkes ('+(info?.reason||'?')+')',...about,...heard,waiting:made.waiting}))}catch{}
-  console.warn('[renderer] the WebGPU device was lost ('+(info?.reason||'unknown')+'): '+(info?.message||'')+'. Loading again with WebGL.')
+  console.warn('[renderer] the WebGPU device was lost ('+(info?.reason||'unknown')+'): '+(info?.message||'')+'. Loading again with '+(ours?'the renderer of three.js':'WebGL')+'.')
   settled()
+  // Ours gives way to three.js's on WebGPU, not to WebGL; an address that names ours loses the name.
+  if(ours){
+    try{localStorage.setItem(ownOffKey,JSON.stringify(offAgain(readOff(localStorage.getItem(ownOffKey)),Date.now())))}catch{}
+    if(/[?&]renderer=own/.test(location.search)||!ownOffKept())history.replaceState(history.state,'',location.pathname+withRenderer(location.search,'webgpu')+location.hash)
+    return again()
+  }
   try{localStorage.setItem(offKey,JSON.stringify(offAgain(readOff(localStorage.getItem(offKey)),Date.now())));localStorage.setItem(storeKey,'webgl')}catch{}
   // The next page must not start WebGPU, whatever its address says. Without sessionStorage the address itself says so.
   let kept=false
   try{sessionStorage.setItem(backKey,back);kept=sessionStorage.getItem(backKey)===back}catch{}
   if(!kept)history.replaceState(history.state,'',location.pathname+withRenderer(location.search,'webgl')+location.hash)
+  return again()
+}
+const ownOffKept=()=>{try{return !!localStorage.getItem(ownOffKey)}catch{return false}}
+async function again(){
   // The picture stands still from here on: say so, and do not walk on blindly.
   try{G.keys.clear();toast('WebGPU katkes. Laen mängu uuesti…')}catch{}
   await beforeReload()

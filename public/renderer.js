@@ -5,9 +5,9 @@
 // B2007: renderer-guard.js (only with WebGPU) watches the start and the device, renderer-row.js (only once the Controls
 // panel is opened) is the setting: a WebGL player downloads neither.
 import {load,wanted} from './tuum.js'
-import {decide,wantsWebGPU,storeKey,startKey,backKey,readStart,opening,platformOf,rendererFor,startsWebGPU,turnedDown,notices,offKey,readOff,offAgain,tryAgain} from './renderer-rules.js'
+import {decide,wantsWebGPU,storeKey,startKey,backKey,readStart,opening,platformOf,rendererFor,startsWebGPU,turnedDown,notices,offKey,readOff,offAgain,tryAgain,ownOffKey,ownFirst,unfinished} from './renderer-rules.js'
 
-export const choice={mode:'webgl',use:'webgl',why:null,adapter:null,notice:null}
+export const choice={mode:'webgl',use:'webgl',why:null,adapter:null,notice:null,own:false}
 
 const read=(store,key)=>{try{return globalThis[store].getItem(key)}catch{return null}}
 const keep=(store,key,v)=>{try{if(v==null)globalThis[store].removeItem(key);else globalThis[store].setItem(key,v)}catch{}}
@@ -28,9 +28,11 @@ function fresh(canvas){
 
 // Returns {canvas, renderer}: renderer is a ready WebGPURenderer, or null for main.js to make the WebGLRenderer on canvas.
 export async function webgpu(canvas,options){
-  const search=globalThis.location?.search,stored=read('localStorage',storeKey),start=readStart(read('localStorage',startKey))
+  const search=globalThis.location?.search,stored=read('localStorage',storeKey);let start=readStart(read('localStorage',startKey))
   const rule=rendererFor(platformOf(search,globalThis.navigator?.userAgent))
   const off=readOff(read('localStorage',offKey)),now=Date.now()
+  const ownFailed=()=>keep('localStorage',ownOffKey,JSON.stringify(offAgain(readOff(read('localStorage',ownOffKey)),now)))
+  if(start?.own&&unfinished(start)){ownFailed();start=null;keep('localStorage',startKey,null)} // (ours did not come up: three.js's is next, not WebGL)
   const o=opening({search,stored,start,back:wentBack(),rule,off,now}),mode=choice.mode=o.mode
   // The game's own 'webgl' and when it was kept (renderer-rules.js offKey). The mark stays through the new try: it counts.
   const giveUp=v=>{keep('localStorage',storeKey,v);if(v==='webgl')keep('localStorage',offKey,JSON.stringify(offAgain(off,now)))}
@@ -56,22 +58,31 @@ export async function webgpu(canvas,options){
   facts.gpu=!!globalThis.navigator?.gpu
   if(!facts.gpu)return done()
   try{guard=await import('./renderer-guard.js')}catch(e){facts.adapter=true;console.warn('[renderer]',e);return done()}
-  guard.begin(o.keep?null:start)
+  const first=ownFirst({mode,search,ready,off:readOff(read('localStorage',ownOffKey)),now})
+  guard.begin(o.keep?null:start,mode==='own'||first)
   const adapter=await guard.within(navigator.gpu.requestAdapter({powerPreference:options?.powerPreference})).catch(()=>null)
   facts.adapter=!!adapter
   if(!adapter)return done()
   choice.adapter=adapter.info?{vendor:adapter.info.vendor,architecture:adapter.info.architecture,description:adapter.info.description}:{}
   // B2299: our own renderer; three.js's is not even downloaded.
-  if(mode==='own'){
+  if(mode==='own'||first){
     let renderer=null
     try{
       const own=await import('./own/start.js');facts.loaded=true
       renderer=await guard.within(own.start(canvas,adapter));facts.init=facts.backend=true
     }catch(e){console.warn('[renderer] own:',e)}
-    const out=done(renderer)
-    if(out.renderer)guard.watch(renderer.backend.device,choice.adapter)
-    else if(canvas.getContext&&!facts.init)out.canvas=fresh(canvas)
-    return out
+    choice.own=!!renderer
+    if(renderer||!first){
+      const out=done(renderer)
+      if(out.renderer)guard.watch(renderer.backend.device,choice.adapter,true)
+      else if(canvas.getContext&&!facts.init)out.canvas=fresh(canvas)
+      return out
+    }
+    // (A part that did not come over the network is no fault of ours.)
+    if(facts.loaded)ownFailed()
+    facts.loaded=facts.init=facts.backend=false
+    if(canvas.getContext)canvas=fresh(canvas)
+    guard.begin(null)
   }
   let W=null
   try{W=await import('./vendor/three.webgpu.min.js');facts.loaded=true}catch(e){console.warn('[renderer]',e);return done()}

@@ -41,7 +41,7 @@ export function chosen(search,stored,{rule=null,back=false}={}){
 // a row the player left before the picture came; away: left just now (or the tab is hidden). A mark still there at
 // the next start and not away is a browser that crashed or hung. Leaving early once is only impatience, twice is not.
 export const startKey='rendererStart'
-export const readStart=text=>{try{const m=JSON.parse(text);return m&&typeof m==='object'?{left:Number.isInteger(m.left)&&m.left>0?m.left:0,away:m.away===true}:null}catch{return null}}
+export const readStart=text=>{try{const m=JSON.parse(text);return m&&typeof m==='object'?{left:Number.isInteger(m.left)&&m.left>0?m.left:0,away:m.away===true,...m.own===true?{own:true}:{}}:null}catch{return null}}
 export const unfinished=m=>!!m&&(!m.away||m.left>=2)
 // This tab went back to WebGL after losing the card (sessionStorage): 'new' until the player has been told.
 export const backKey='rendererBack'
@@ -72,6 +72,14 @@ export const restOf=n=>rests[Math.min(n,rests.length)-1]*day
 export const offAgain=(off,now)=>({at:now,n:off&&now-off.at<60*day?off.n+1:1})
 // Whether the time has come (a clock set back counts as come).
 export const tryAgain=(stored,off,now)=>stored==='webgl'&&!!off&&(now<off.at||now-off.at>=restOf(off.n))
+// B2299: the game's own renderer first wherever WebGPU would start (by itself, or by the player's choice of WebGPU). An address that names
+// a renderer gets that very one. What goes wrong with ours (it does not start, the card is lost, the picture is black) is no reason to leave
+// WebGPU: three.js's takes over, and ours is tried again after the same rests (localStorage ownOffKey: {at, n}).
+export const OWN_DEFAULT_READY=false
+export const ownOffKey='ownRendererOff'
+const named=search=>{try{return known(new URLSearchParams(search||'').get('renderer'))??fallback}catch{return fallback}}
+export const ownFirst=({mode,search='',ready=false,off=null,now=0,on=OWN_DEFAULT_READY})=>
+  on&&(mode==='auto'&&ready||mode==='webgpu'&&named(search)===fallback)&&(!off||now<off.at||now-off.at>=restOf(off.n))
 // How a page starts. start: the mark above. Returns {mode, keep, notice}: keep, when not null, is the choice to keep.
 export function opening({search='',stored=null,start=null,back=null,rule=null,off=null,now=0}={}){
   if(tryAgain(stored,off,now))stored=null
