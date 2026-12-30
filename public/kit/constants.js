@@ -18,7 +18,7 @@ export const AlwaysStencilFunc=519,KeepStencilOp=7680
 export const MultiplyOperation=0,TangentSpaceNormalMap=0,BasicDepthPacking=3200,RGBADepthPacking=3201,NoNormalPacking=''
 // Shadows, and how bright light becomes a colour of the screen.
 export const PCFShadowMap=1
-export const NoToneMapping=0,ACESFilmicToneMapping=4,CustomToneMapping=5,AgXToneMapping=6
+export const NoToneMapping=0,LinearToneMapping=1,ACESFilmicToneMapping=4,CustomToneMapping=5,AgXToneMapping=6
 // Pictures: how one lies on a thing, what is past its edge, between its dots and when it is small.
 export const UVMapping=300,CubeReflectionMapping=301
 export const RepeatWrapping=1000,ClampToEdgeWrapping=1001,MirroredRepeatWrapping=1002

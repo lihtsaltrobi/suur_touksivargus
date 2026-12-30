@@ -89,7 +89,8 @@ test('a mesh put together in steps has the numbers of one made at once',()=>{
   const B=builder(4);for(let i=0;i<40;i++)B.upright([i,0],[i+1,i%3],[0,0],[3,3],[i,-9],[.1*i,.5,.7],.9)
   for(const [size,least] of [[3,3],[4,3]]){
     const {n,value}=slowly(B.meshing(null,'a',size)),whole=B.mesh(null,'a',size);assert.ok(n>=least,n+' steps')
-    for(const k of ['position','normal','uv','color'])assert.deepEqual(value.geometry.attributes[k],whole.geometry.attributes[k])
+    const list=(m,k)=>{const {id,...rest}=m.geometry.attributes[k];return rest}
+    for(const k of ['position','normal','uv','color'])assert.deepEqual(list(value,k),list(whole,k))
     assert.equal(value.geometry.attributes.color.itemSize,size)
   }
 })

@@ -6,8 +6,11 @@ rob, 30.12.2026: the Xbox and the browser first get off three.js, onto our own c
 
 - **Goes:** `vendor/three.webgpu.min.js` (616 KB: WebGPURenderer, the node system that writes the shaders) and with it our repairs round it (`webgpu-bundles.js`, `webgpu-lean.js`,
   `webgpu-frame.js`, `webgpu-commons.js`, `webgpu-holds.js`, the node half of `webgpu-patch.js` …).
-- **Stays for now:** the data classes of `three.core` (Vector3, Matrix4, Mesh, BufferGeometry, materials as plain records; 523 files use them) and the GLSL of the game's patches (46 files with
-  `onBeforeCompile`), translated by `glsl-wgsl.js`. They draw nothing. They go later, one by one.
+- **Gone (30.12.2026):** the data classes of `three.core` and `GLTFLoader`. `public/kit/` has the game's own: `math.js`, `geometry.js`, `shapes.js`, `events.js`, `constants.js`, `scene.js`, `materials.js`, `textures.js`,
+  `hit.js` (rays), `loaders.js`, `glb.js` (the model files; it reads only what ours have, and throws at the rest). The names, fields and numbers are three.js r182's to the last bit (`tests/kit-*.test.mjs` compare both), so
+  three.js's two old renderers can still draw them. Take what you need from the small file (`kit/math.js`); `kit/three.js` is all of them, `kit/shaded.js` also the shaders' texts. A class or method that the game never used
+  is not there: write it into the kit when you need it, in as few lines as it takes.
+- **Stays for now:** the GLSL of the game's patches (46 files with `onBeforeCompile`), translated by `glsl-wgsl.js`, and three.js's texts they are patched on (`vendor/three.shaders.min.js`).
 - **WebGL stays** as the fallback of browsers without WebGPU, with three.js's WebGLRenderer, until the end.
 - Switch: `?renderer=own` / localStorage `renderer`=`own`. Off by default; the game must be the same without it. With it `three.webgpu.min.js` must not be loaded at all (a test looks).
 
