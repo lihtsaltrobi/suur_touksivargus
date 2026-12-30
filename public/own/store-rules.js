@@ -65,6 +65,8 @@ export function howOf(t,smooth=false){
   const f=formatOf(t)
   return {sampleType:/uint/.test(f)?'uint':/sint/.test(f)?'sint':/32float/.test(f)&&!smooth?'unfilterable-float':'float',viewDimension,multisampled:false}
 }
+// The same in the words of own/text.js.
+export const kindOf=({sampleType:s,viewDimension:v,multisampled:m})=>s==='depth'?m?'depth-ms':'depth':v
 // WebGPU knows one sample and four.
 export const samplesOf=target=>target?.samples>=4?4:1
 export const levelsOf=(t,w,h)=>t.generateMipmaps?Math.floor(Math.log2(Math.max(w,h)))+1:1

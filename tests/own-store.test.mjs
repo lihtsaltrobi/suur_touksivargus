@@ -53,18 +53,18 @@ test('B2297: a buffer is sent once, and again only when its attribute says so',(
   const b=s.buffer(a,g)
   assert.deepEqual([...new Float32Array(b.bytes.buffer)],[1,2,3,4,5,6])
   a.array[0]=9;assert.equal(s.buffer(a,g),b);assert.equal(wrote(d).length,0,'the shadows and the picture ask in turn')
-  a.needsUpdate=true;s.buffer(a,g);s.buffer(a,g)
+  s.end();a.needsUpdate=true;s.buffer(a,g);s.buffer(a,g)
   assert.deepEqual(wrote(d),['write 0+24']);assert.equal(new Float32Array(b.bytes.buffer)[0],9)
   assert.equal(s.info.buffers,1);assert.equal(s.info.bytes,24)
 })
 test('B2297: of a long array only the stretches that were changed are sent, near ones as one',()=>{
   const d=device(),s=makeStore(d),a=new T.InstancedBufferAttribute(new Float32Array(16*100),16),b=s.buffer(a)
-  a.array[16*50]=5;a.addUpdateRange(16*50,16);a.array[3]=7;a.addUpdateRange(0,16);a.addUpdateRange(16,16);a.needsUpdate=true
+  a.array[16*50]=5;a.addUpdateRange(16*50,16);a.array[3]=7;a.addUpdateRange(0,16);a.addUpdateRange(16,16);a.needsUpdate=true;s.end()
   s.buffer(a);assert.deepEqual(wrote(d),['write 0+128','write 3200+64']);assert.equal(a.updateRanges.length,0)
   const f=new Float32Array(b.bytes.buffer);assert.equal(f[3],7);assert.equal(f[800],5)
   assert.ok(b.usage&128,'instances may be read as an array too')
   // One past the end is cut (a mesh that is filled anew says more than there is).
-  d.log.length=0;a.addUpdateRange(1590,100);a.needsUpdate=true;s.buffer(a);assert.deepEqual(wrote(d),['write 6360+40'])
+  s.end();d.log.length=0;a.addUpdateRange(1590,100);a.needsUpdate=true;s.buffer(a);assert.deepEqual(wrote(d),['write 6360+40'])
   // Ranges from before the first sending are of no use after it.
   const c=new T.BufferAttribute(new Float32Array(8),4);c.addUpdateRange(0,4);c.needsUpdate=true;s.buffer(c);assert.equal(c.updateRanges.length,0)
 })
@@ -72,21 +72,21 @@ test('B2297: arrays whose bytes are no multiple of four go whole all the same',(
   const d=device(),s=makeStore(d),g=new T.BufferGeometry(),x=new T.BufferAttribute(new Uint16Array([1,2,3,4,5]),1);g.setIndex(x)
   const b=s.buffer(x,g);assert.equal(indexFormat(x),'uint16');assert.equal(b.size,12);assert.ok(b.usage&16)
   assert.deepEqual([...new Uint16Array(b.bytes.buffer)],[1,2,3,4,5,0])
-  x.array[4]=50;x.array[1]=20;x.addUpdateRange(1,1);x.addUpdateRange(4,1);x.needsUpdate=true;s.buffer(x,g)
+  s.end();x.array[4]=50;x.array[1]=20;x.addUpdateRange(1,1);x.addUpdateRange(4,1);x.needsUpdate=true;s.buffer(x,g)
   assert.deepEqual([...new Uint16Array(b.bytes.buffer)],[1,20,3,4,50,0])
   // A view of a file's buffer that begins anywhere.
   const file=new Int8Array([0,0,1,2,3,4,5,6,7,8]),n=new T.BufferAttribute(file.subarray(2),4,true),c=s.buffer(n)
   assert.deepEqual([...new Int8Array(c.bytes.buffer)],[1,2,3,4,5,6,7,8]);assert.deepEqual(layoutOf(n),{format:'snorm8x4',stride:4,offset:0,each:0,columns:1,wide:null})
   assert.equal(indexFormat(new T.BufferAttribute(new Uint8Array(3),1)),'uint16')
   const e=new T.BufferAttribute(new Uint8Array([7,8,9]),1),eb=s.buffer(e,null,true);assert.deepEqual([...new Uint16Array(eb.bytes.buffer)],[7,8,9,0])
-  e.array[2]=4;e.addUpdateRange(2,1);e.needsUpdate=true;s.buffer(e,null,true);assert.deepEqual([...new Uint16Array(eb.bytes.buffer)],[7,8,4,0])
+  s.end();e.array[2]=4;e.addUpdateRange(2,1);e.needsUpdate=true;s.buffer(e,null,true);assert.deepEqual([...new Uint16Array(eb.bytes.buffer)],[7,8,4,0])
 })
 test('B2297: what WebGPU cannot step over becomes 32 bit numbers on the card, not in the game',()=>{
   const d=device(),s=makeStore(d),fade=new T.Int8BufferAttribute([127,-128,0],1,true),colour=new T.BufferAttribute(new Uint8Array([255,0,51,0,255,0]),3,true)
   assert.equal(layoutOf(fade).format,'float32');assert.equal(layoutOf(colour).format,'float32x3');assert.equal(layoutOf(colour).stride,12)
   assert.deepEqual([...new Float32Array(s.buffer(fade).bytes.buffer)],[1,-1,0]);assert.ok(fade.array instanceof Int8Array)
   const b=s.buffer(colour);assert.ok(Math.abs(new Float32Array(b.bytes.buffer)[2]-.2)<1e-6)
-  colour.array[4]=0;colour.addUpdateRange(3,3);colour.needsUpdate=true;s.buffer(colour)
+  s.end();colour.array[4]=0;colour.addUpdateRange(3,3);colour.needsUpdate=true;s.buffer(colour)
   assert.deepEqual(wrote(d),['write 12+12']);assert.equal(new Float32Array(b.bytes.buffer)[4],0)
   const list=(a,n,norm)=>layoutOf(new T.BufferAttribute(a,n,norm)).format
   assert.equal(list(new Uint16Array(4),4),'uint16x4');assert.equal(list(new Uint16Array(4),4,true),'unorm16x4');assert.equal(list(new Uint16Array(1),1),'uint32')
@@ -99,7 +99,7 @@ test('B2297: numbers side by side share one buffer, sent once',()=>{
   const d=device(),s=makeStore(d),all=new T.InstancedInterleavedBuffer(new Float32Array(16),8,1),p=new T.InterleavedBufferAttribute(all,4,0),q=new T.InterleavedBufferAttribute(all,4,4)
   assert.equal(s.buffer(p),s.buffer(q));assert.equal(d.made.buffers.length,1)
   assert.deepEqual(layoutOf(q),{format:'float32x4',stride:32,offset:16,each:1,columns:1,wide:null})
-  all.needsUpdate=true;s.buffer(p);s.buffer(q);assert.equal(wrote(d).length,1)
+  s.end();all.needsUpdate=true;s.buffer(p);s.buffer(q);assert.equal(wrote(d).length,1)
 })
 test('B2297: a buffer goes with the last geometry that is drawn with it',()=>{
   const d=device(),s=makeStore(d),a=floats(1,2,3),one=new T.BufferGeometry(),two=new T.BufferGeometry(),own=floats(4,5,6)
@@ -112,6 +112,13 @@ test('B2297: a buffer goes with the last geometry that is drawn with it',()=>{
   const mesh=new T.InstancedMesh(one,null,4);s.buffer(mesh.instanceMatrix,mesh);assert.equal(s.info.geometries,0);mesh.dispose();assert.equal(s.info.buffers,0)
   // One that is given back and drawn again is there again.
   assert.deepEqual([...new Float32Array(s.buffer(a,one).bytes.buffer)],[1,2,3]);assert.equal(s.info.buffers,1)
+})
+test('B2297: an array that changes between two passes of a picture has another buffer for the second',()=>{
+  const d=device(),s=makeStore(d),a=floats(1,2,3),num=b=>[...new Float32Array(b.bytes.buffer)],one=s.buffer(a)
+  a.array[0]=5;a.addUpdateRange(0,1);a.needsUpdate=true;const two=s.buffer(a);assert.notEqual(two,one);assert.deepEqual([num(one),num(two)],[[1,2,3],[5,2,3]])
+  // In the next pictures the two take turns.
+  for(let i=0;i<5;i++){s.end();const all=[];for(const v of [10+i,20+i]){a.array[1]=v;a.addUpdateRange(1,1);a.needsUpdate=true;all.push(s.buffer(a))}assert.notEqual(all[0],all[1]);assert.deepEqual(all.map(b=>num(b)),[[5,10+i,3],[5,20+i,3]])}
+  assert.equal(d.made.buffers.length,2);assert.equal(s.info.bytes,24);const g=new T.BufferGeometry();s.buffer(a,g);g.dispose();s.end();s.end();assert.ok(one.dead&&two.dead);assert.equal(s.info.bytes,0)
 })
 test('B2297: an array that has grown gets another buffer, and what goes is destroyed only when no commands can use it',()=>{
   const d=device(),s=makeStore(d),a=floats(1,2,3),was=s.buffer(a),{epoch}=s.info
@@ -178,7 +185,7 @@ test('B2297: parts of a page of signs go by themselves',()=>{
 })
 test('B2297: what is drawn into: samples, depth, sizes; a picture not drawn yet or given back reads as black',()=>{
   const d=device(),s=makeStore(d),r=new T.RenderTarget(8,6,{samples:4,type:T.HalfFloatType});r.depthTexture=new T.DepthTexture(8,6)
-  const before=s.texture(r.texture),deep=s.texture(r.depthTexture);assert.equal(before.texture.label,'blank');assert.equal(deep.how.multisampled,true);assert.equal(deep.texture.sampleCount,4)
+  const before=s.texture(r.texture),deep=s.texture(r.depthTexture);assert.equal(before.texture.label,'blank');assert.equal(deep.kind,'depth-ms');assert.equal(deep.texture.sampleCount,4)
   const q=s.target(r);assert.equal(s.target(r),q);assert.deepEqual(q.formats,{colour:['rgba16float'],depth:'depth24plus'});assert.equal(q.samples,4)
   const p=s.texture(r.texture);assert.equal(q.resolve[0],p.view);assert.equal(q.colour[0].texture.sampleCount,4);assert.equal(p.texture.sampleCount,1);assert.equal(s.texture(r.depthTexture).view,q.depth)
   assert.equal(s.info.textures,2);assert.equal(s.info.bytes,8*6*(8+8*4+4*4))
@@ -197,13 +204,13 @@ test('B2297: the screen: another picture each time, its samples and depth stay',
   assert.throws(()=>makeStore(d).target(null),/no canvas/)
 })
 test('B2297: the draws\' own numbers go in one write a picture, in places of 256 bytes',()=>{
-  const d=device(),s=makeStore(d),a=s.ring(100),b=s.ring(300),c=s.ring(64)
+  const d=device(),s=makeStore(d),a=s.ring(25),b=s.ring(75),c=s.ring(16)
   assert.deepEqual([a.at,b.at,c.at],[0,256,768]);a.view[0]=1;b.view[74]=2;c.view[15]=3
   s.flush();assert.deepEqual(wrote(d),['write 0+1024']);const f=new Float32Array(a.buffer.bytes.buffer);assert.deepEqual([f[0],f[64+74],f[192+15]],[1,2,3])
-  const e=s.ring(16);assert.equal(e.at,1024);s.flush();assert.equal(wrote(d).at(-1),'write 1024+256','a second part of the picture, only its own');s.flush();assert.equal(wrote(d).length,2)
-  s.end();assert.equal(s.ring(100),a,'the same objects each picture')
+  const e=s.ring(4);assert.equal(e.at,1024);s.flush();assert.equal(wrote(d).at(-1),'write 1024+256','a second part of the picture, only its own');s.flush();assert.equal(wrote(d).length,2)
+  s.end();assert.equal(s.ring(25),a,'the same objects each picture')
   // More than there is room for: the draws before stay where they are.
-  d.log.length=0;const some=[];for(let i=0;i<4100;i++){const q=s.ring(16);q.view[0]=i;some.push(q)}
+  d.log.length=0;const some=[];for(let i=0;i<4100;i++){const q=s.ring(4);q.view[0]=i;some.push(q)}
   s.flush();const at=q=>new Float32Array(q.buffer.bytes.buffer)[q.at/4];assert.ok(some.every((q,i)=>at(q)===i));assert.equal(new Set(some.map(q=>q.buffer)).size,2);assert.equal(wrote(d).length,2)
   s.end();assert.equal(s.ring(16).buffer,some.at(-1).buffer);s.end();s.end();assert.ok(a.buffer.dead)
 })

@@ -3,9 +3,10 @@
 // Only what has changed is sent, and what the game gives back (dispose) or drops (collected) goes from the card too.
 //
 // The order the caller keeps in a picture: ask for all that is drawn (buffer, texture, target, ring, group), record the commands,
-// flush(), submit them, and end() once everything of the picture is submitted.
+// flush(), submit them, and end() once everything of the picture is submitted. The commands of a whole picture go out as one, so what is
+// written here meanwhile is there before the first of them: an array that changes between two passes gets another buffer for the second.
 import {OnKey} from '../on-key.js'
-import {nameOf,formatOf,bytesOf,drawable,arrayOf,howOf,samplesOf,levelsOf,samplerOf,layoutOf,indexLayout,widened} from './store-rules.js'
+import {nameOf,kindOf,formatOf,bytesOf,drawable,arrayOf,howOf,samplesOf,levelsOf,samplerOf,layoutOf,indexLayout,widened} from './store-rules.js'
 export {formatOf,howOf,layoutOf,indexFormat} from './store-rules.js'
 
 // WebGPU's numbers for what a thing is used for (Node has no names for them).
@@ -19,7 +20,7 @@ const up=n=>(n+3)&~3
 export function makeStore(device,{context=null}={}){
   // What is known of a thing lies on the thing; a record says of which life of the device it is (lost()).
   const buffers=new OnKey(),pictures=new OnKey(),places=new OnKey(),holders=new OnKey()
-  let queue=device.queue,life={},ids=0
+  let queue=device.queue,life={},ids=0,picture=0
   const info={buffers:0,textures:0,geometries:0,bytes:0,samplers:0,groups:0,
     sent:0, // bytes sent to the card since the start
     epoch:0} // goes up when anything here is made, replaced or given back: until then no buffer(), texture() or group() has another answer
@@ -83,13 +84,15 @@ export function makeStore(device,{context=null}={}){
     let r=mine(buffers,a)
     if(r===undefined||r.gpu===null)r=undefined
     if(r===undefined||r.version!==a.version||index&&!r.index)r=sendBuffer(attribute,a,r,index)
+    r.used=picture
     if(holder!==null)hold(r,holder)
     return r.gpu
   }
   function sendBuffer(attribute,a,r,index){
     const {array}=a,wide=index?indexLayout(attribute):layoutOf(attribute).wide,size=Math.max(4,up(wide?array.length*wide.to.BYTES_PER_ELEMENT:array.byteLength))
     if(r&&size<=r.size&&r.wide===(wide?wide.to:null)&&(r.index||!index)){
-      const ranges=a.updateRanges
+      const ranges=a.updateRanges,again=r.used===picture
+      if(again){another(r,attribute);if(ranges.length)a.clearUpdateRanges()}
       if(!ranges.length)write(r,array,wide,0,array.length)
       else{
         // From the first to the last, those that touch as one.
@@ -101,17 +104,15 @@ export function makeStore(device,{context=null}={}){
       }
       r.version=a.version;return r
     }
-    const crowd=attribute.isInstancedBufferAttribute||a.isInstancedInterleavedBuffer
-    // (Instances also as an array in the shader: a mesh with no vertex buffer to spare reads its places so.)
-    const gpu=device.createBuffer({label:attribute.name||'',size,usage:B.COPY_SRC|B.COPY_DST|(index?B.INDEX:B.VERTEX)|(crowd?B.STORAGE:0),mappedAtCreation:true})
+    const gpu=room(attribute,size,index,true)
     const all=wide?widened(array,0,array.length,wide):array
     new Uint8Array(gpu.getMappedRange()).set(new Uint8Array(all.buffer,all.byteOffset,all.byteLength));gpu.unmap()
     info.sent+=size
-    if(r){info.bytes+=size-r.size;forget(r.gpu);gone(r.gpu);r.gpu=gpu;r.size=size}
+    if(r){leave(r);info.bytes+=size;r.gpu=gpu;r.size=size}
     else{
-      buffers.set(a,r={life,gpu,size,version:0,held:0,by:0,wide:null,index:false,free(){
+      buffers.set(a,r={life,gpu,size,version:0,used:-1,held:0,by:0,wide:null,index:false,spare:[],free(){
         if(!this.gpu)return
-        info.buffers--;info.bytes-=this.size;forget(this.gpu);gone(this.gpu);this.gpu=null
+        info.buffers--;leave(this);this.gpu=null
       }})
       info.buffers++;info.bytes+=size;info.epoch++;lost.register(a,r)
     }
@@ -119,6 +120,19 @@ export function makeStore(device,{context=null}={}){
     if(a.updateRanges.length)a.clearUpdateRanges() // all of it is there
     a.onUploadCallback?.()
     return r
+  }
+  // (Instances also as an array in the shader: a mesh with no vertex buffer to spare reads its places so.)
+  const room=(a,size,index,mappedAtCreation)=>device.createBuffer({label:a.name||'',size,mappedAtCreation,
+    usage:B.COPY_SRC|B.COPY_DST|(index?B.INDEX:B.VERTEX)|(a.isInstancedBufferAttribute||a.data?.isInstancedInterleavedBuffer?B.STORAGE:0)})
+  function leave(r){
+    for(const gpu of [r.gpu,...r.spare.map(q=>q.gpu)]){info.bytes-=r.size;forget(gpu);gone(gpu)}
+    r.spare.length=0
+  }
+  // An array that was drawn with in this picture has changed: what was drawn keeps its buffer. They take turns, all of one size.
+  function another(r,attribute){
+    const i=r.spare.findIndex(q=>q.used!==picture);let gpu
+    if(i<0){gpu=room(attribute,r.size,r.index,false);info.bytes+=r.size}else gpu=r.spare.splice(i,1)[0].gpu
+    r.spare.push({gpu:r.gpu,used:picture});r.gpu=gpu;info.epoch++
   }
   // The numbers from..to of an array. Whole four bytes only; whoever carries the orders to the card copies all it is handed, so no more than that.
   function write(r,array,wide,from,to){
@@ -133,7 +147,7 @@ export function makeStore(device,{context=null}={}){
   function padded(u){const out=new Uint8Array(up(u.length));out.set(u);return out}
 
   // ---- pictures ----
-  const smooth=!!device.features?.has('float32-filterable')
+  const mixes=()=>!!device.features?.has('float32-filterable');let smooth=mixes()
   // A picture on the card. t: whose it is, or null.
   function make(t,format,w,h,{layers=1,levels=1,samples=1,label=t?.name||''}={}){
     const most=device.limits?.maxTextureDimension2D??8192
@@ -145,7 +159,7 @@ export function makeStore(device,{context=null}={}){
   }
   function seen(p,how){
     const {texture,format}=p,view=texture.createView({dimension:how.viewDimension,...format.includes('stencil')?{aspect:'depth-only'}:null})
-    return p.out={texture,view,id:idOf(view),format,how}
+    return p.out={texture,view,id:idOf(view),format,how,kind:kindOf(how)}
   }
   function keep(t,p,version){
     const r={life,p,out:p.out,version,fixed:version===null,free(){
@@ -167,7 +181,7 @@ export function makeStore(device,{context=null}={}){
     if(!out)blanks.set(key,out=seen(make(null,format,1,1,{layers:v==='cube'?6:1,samples:how.multisampled?4:1,label:'blank'}),how))
     return out
   }
-  // {texture, view, id, format, how}: the same object as long as it is the same picture on the card; id: a number, another one for another picture.
+  // {texture, view, id, format, how, kind}: the same object as long as it is the same picture on the card; id: a number, another one for another picture.
   // A picture that a target draws is there from target() until it is given back, before and after that it is blank.
   function texture(t){
     if(!t)return blank(null)
@@ -254,14 +268,14 @@ export function makeStore(device,{context=null}={}){
   const halves=new Map()
   function halfOf(format){
     if(!smallest){
-      const module=device.createShaderModule({label:'smaller pictures',code:`@group(0) @binding(0) var from:texture_2d<f32>;
+      const module=device.createShaderModule({label:'smaller pictures',code:`@group(0) @binding(0) var img:texture_2d<f32>;
 @group(0) @binding(1) var mixed:sampler;
 struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
 @vertex fn corners(@builtin(vertex_index) i:u32)->Out{
   let p=vec2<f32>(f32((i<<1u)&2u),f32(i&2u));
   return Out(vec4<f32>(p.x*2.-1.,1.-p.y*2.,0.,1.),p);
 }
-@fragment fn colour(v:Out)->@location(0) vec4<f32>{return textureSampleLevel(from,mixed,v.uv,0.);}`})
+@fragment fn colour(v:Out)->@location(0) vec4<f32>{return textureSampleLevel(img,mixed,v.uv,0.);}`})
       const layout=device.createBindGroupLayout({entries:[{binding:0,visibility:2,texture:{sampleType:'float'}},{binding:1,visibility:2,sampler:{type:'filtering'}}]})
       smallest={module,layout,all:device.createPipelineLayout({bindGroupLayouts:[layout]}),sampler:device.createSampler({magFilter:'linear',minFilter:'linear'})}
     }
@@ -269,13 +283,12 @@ struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
     if(!q){const {module,all}=smallest;halves.set(format,q=device.createRenderPipeline({label:'smaller '+format,layout:all,vertex:{module,entryPoint:'corners'},fragment:{module,entryPoint:'colour',targets:[{format}]},primitive:{topology:'triangle-list'}}))}
     return q
   }
-  function smaller(p){
+  function smaller(p,encoder=work??=device.createCommandEncoder({label:'smaller pictures'})){
     const q=halfOf(p.format),{layout,sampler}=smallest
-    work??=device.createCommandEncoder({label:'smaller pictures'})
     for(let k=0;k<p.layers;k++){
       const of=i=>p.texture.createView({dimension:'2d',baseMipLevel:i,mipLevelCount:1,baseArrayLayer:k,arrayLayerCount:1});let from=of(0)
       for(let i=1;i<p.levels;i++){
-        const to=of(i),e=work.beginRenderPass({colorAttachments:[{view:to,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]})
+        const to=of(i),e=encoder.beginRenderPass({colorAttachments:[{view:to,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]}]})
         e.setPipeline(q);e.setBindGroup(0,device.createBindGroup({layout,entries:[{binding:0,resource:from},{binding:1,resource:sampler}]}));e.draw(3);e.end();from=to
       }
     }
@@ -351,8 +364,8 @@ struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
     return shown.out
   }
   function freeScreen(){if(shown)for(const p of [shown.many,shown.z])if(p){info.bytes-=p.bytes;gone(p.texture)}shown=null}
-  // The smaller pictures of a target's, after it was drawn (generateMipmaps); goes with the next flush().
-  const mips=t=>{const r=mine(pictures,t);if(r?.p?.levels>1)smaller(r.p)}
+  // The smaller pictures of a target's (generateMipmaps), right after the pass that drew it, by the encoder of that pass.
+  const mips=(t,encoder)=>{const r=mine(pictures,t);if(r?.p?.levels>1)smaller(r.p,encoder)}
 
   // ---- the draws' own numbers ----
   // One buffer: what is written into it for the next picture waits its turn behind the commands of this one. When it has to grow, the
@@ -363,10 +376,12 @@ struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
     info.bytes+=size
     rings.push(now={gpu,bytes,size,at:0,sent:0,slots:[]})
   }
-  // {at, view, buffer}: size bytes for one draw, to be filled as floats before flush(). The same objects serve every picture.
-  function ring(size){
-    if(!now||now.at+size>now.size)grow(Math.max(now?now.size*2:RING,Math.ceil(size/STEP)*STEP))
-    const {at}=now,i=at/STEP,n=up(size)/4;now.at=at+Math.ceil(size/STEP)*STEP
+  // {buffer, at, view}: room for n numbers of 4 bytes, for one draw (or a camera, the common numbers, a figure's bones), bound at `at` (bytes). view: a
+  // Float32Array to be filled before flush(), all of it: it still holds another picture's. The same objects serve every picture.
+  function ring(n){
+    const size=Math.max(1,Math.ceil(n*4/STEP))*STEP
+    if(!now||now.at+size>now.size)grow(Math.max(now?now.size*2:RING,size))
+    const {at}=now,i=at/STEP;now.at=at+size
     let s=now.slots[i];if(!s||s.view.length!==n)now.slots[i]=s={at,view:new Float32Array(now.bytes,at,n),buffer:now.gpu}
     return s
   }
@@ -382,6 +397,7 @@ struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
     left=leaving;leaving=[]
     while(rings.length>1){const r=rings.shift();forget(r.gpu);gone(r.gpu);info.bytes-=r.size}
     if(now)now.at=now.sent=0
+    picture++
   }
 
   // ---- reading back ----
@@ -410,7 +426,7 @@ struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
   function forgetAll(next=null){
     life={};leaving=[];left=[];groups.clear();users.clear();blanks.clear();halves.clear();samplers.clear();rings=[];now=work=smallest=shown=null
     Object.assign(info,{buffers:0,textures:0,geometries:0,bytes:0,samplers:0,groups:0});info.epoch++
-    if(next){device=next;queue=next.queue}
+    if(next){device=next;queue=next.queue;smooth=mixes()}
   }
   return {buffer,texture,sampler,target,ring,flush,group,forget,part,mips,has,copyOut,info,end,lost:forgetAll,how:t=>howOf(t,smooth)}
 }
