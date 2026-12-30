@@ -9,6 +9,7 @@ import {CAMERA,HEAD,ROOM,fillCamera,fillHead,fillOwn,refit,sourceOf,squares} fro
 import {layoutOf,indexFormat} from './store-rules.js'
 import {castSide,farFirst,fixedOf,lightsOf,partOf,solidFirst,stateKey} from './rules.js'
 import {FIRST,firstRoom} from '../gpu-patient.js'
+import {standing} from './standing.js'
 
 const COMMON=4*ROOM,EYE=CAMERA.size // numbers in the common block and in the camera's
 const PLAIN=T.Object3D.prototype.onBeforeRender,AFTER=T.Object3D.prototype.onAfterRender,UNCAST=T.Object3D.prototype.onBeforeShadow,CASTED=T.Object3D.prototype.onAfterShadow
@@ -102,18 +103,38 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
 
   // ---- the shared values ----
   // The block all programs read (own/places.js): laid anew only when a number of it has changed since the pass before.
-  const common=new Float32Array(COMMON);let commonAt=null,commonOf=-1,flushes=0,castFor=-1
-  function commonBlock(pass){
+  const common=new Float32Array(COMMON);let commonAt=null,commonOf=-1,flushes=0,castFor=-1,changes=0
+  function commonBlock(pass,scene){
     // The sun's maps of one picture are drawn one after another, and nothing their programs read changes between them.
     const cast=pass.kind==='shadow'
     if(cast&&castFor===info.frame&&commonOf===flushes)return commonAt
     castFor=cast?info.frame:-1
-    if(!text.write(common)&&commonAt&&commonOf===flushes)return commonAt
+    const same=!text.write(common);if(!same)changes++
+    // The city's picture and the sun's maps have it in a place of its own, which their recordings know (standing.js).
+    const at=cast?ownPlace(shadowPlaces,'common',COMMON):recorded(scene)?ownPlace(picturePlaces,'common',COMMON):null
+    if(at&&(at.version===changes||at.used!==flushes)){ // (changed within one picture: the first ones keep what they have)
+      if(at.version!==changes){at.place.view.set(common);store.touch(at.place);at.version=changes}
+      at.used=commonOf=flushes;return commonAt=at.place
+    }
+    if(same&&commonAt&&commonOf===flushes)return commonAt
     commonAt=store.ring(COMMON);commonAt.view.set(common);commonOf=flushes
     return commonAt
   }
+  // Blocks that keep their place from picture to picture: by what they are of.
+  const picturePlaces=new Map(),shadowPlaces=new Map(),recorded=scene=>!!api.bundles?.on&&!!city&&scene===city.scene&&api.bundles.now()
+  function ownPlace(all,of,size){let q=all.get(of);if(!q)all.set(of,q={place:store.lease(size,all),used:-1,version:-1});return q}
   const seen=new T.Matrix4()
-  function eyeBlock(camera,w,h){const b=store.ring(EYE);fillCamera(b.view,camera,w,h);return b}
+  const eyeNow=new Float32Array(EYE)
+  function eyeBlock(camera,w,h,all,into){
+    if(!all){const b=store.ring(EYE);fillCamera(b.view,camera,w,h);return b}
+    fillCamera(eyeNow,camera,w,h)
+    const q=ownPlace(all,into??'screen',EYE),v=q.place.view;let same=q.used>=0
+    for(let i=0;same&&i<EYE;i++)if(v[i]!==eyeNow[i])same=false
+    // (Two cameras into one target in one picture: the second has no place of its own.)
+    if(!same&&q.used===flushes){const b=store.ring(EYE);b.view.set(eyeNow);return b}
+    if(!same){v.set(eyeNow);store.touch(q.place)}
+    q.used=flushes;return q.place
+  }
 
   // ---- the walk ----
   const spare=[];let used=0
@@ -148,7 +169,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   // ---- what is not there yet ----
   // B1674: no picture waits for a program while one plays. A thing of the city that is met for the first time is left out until its own is there; one that
   // changed its looks is drawn as it was; a road and the ground have a stand-in. The texts made for one picture take `most` ms at most (gpu-patient.js FIRST).
-  let city=null,spent=0,spentAt=-1,most=FIRST,behind=0,leftAt=-1
+  let city=null,keep=null,spent=0,spentAt=-1,most=FIRST,behind=0,leftAt=-1
   // Counted here and in what the game shows of it (test.patient): the pictures of dev/shots.mjs wait until nothing is held.
   const tell=n=>{stats[n]=(stats[n]??0)+1;if(city)city.stats[n]=(city.stats[n]??0)+1}
   const inCity=scene=>!!city&&(scene===city.scene||scene.isShadowStage===true)
@@ -163,7 +184,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   function stateOf(object,material,kind,part){
     let all=states.get(object);if(!all)states.set(object,all=[])
     for(let i=0;i<all.length;i++){const s=all[i];if(s.material===material&&s.kind===kind&&s.part===part)return s}
-    const s={material,kind,part,program:null,version:-1,geometry:null,attributes:0,tint:null,takes:null,passKey:'',pipes:[null,null],sides:[-1,-1],turned:false,to:'',looks:-1,drawn:false,own:null,things:null,seen:[],epoch:-1,corners:[],numbers:{of:null,r:null}}
+    const s={material,kind,part,program:null,version:-1,geometry:null,attributes:0,tint:null,takes:null,passKey:'',pipes:[null,null],sides:[-1,-1],turned:false,to:'',looks:-1,drawn:false,own:null,things:null,restless:false,count:0,first:0,many:0,seen:[],epoch:-1,corners:[],numbers:{of:null,r:null}}
     if(all.length>8)all.shift() // one that changes its material all the time
     if(!material.hasEventListener?.('dispose',leaves))material.addEventListener?.('dispose',leaves)
     all.push(s);return s
@@ -189,16 +210,18 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   function draw(at,item,scene,camera,pass){
     let {object,geometry,material}=item;const casts=pass.kind==='shadow'
     if(object.isPoints&&material.isPointsMaterial){object=square(object);geometry=object.geometry;material=object.material}
+    let went=null
     if(object.onBeforeRender!==PLAIN)object.onBeforeRender(api,scene,camera,geometry,material,item.group)
     const over=scene.overrideMaterial;if(over)material=over
     // (Some cast with less of themselves than is drawn, or with more: a roof's edge, a grove far off.)
     if(casts&&object.onBeforeShadow!==UNCAST)object.onBeforeShadow(api,object,camera,camera,geometry,CASTS,item.group)
     try{
       if(material.transparent===true&&material.side===T.DoubleSide&&material.forceSinglePass===false&&pass.kind!=='shadow'){one(at,item,object,geometry,material,scene,camera,pass,T.BackSide,0);one(at,item,object,geometry,material,scene,camera,pass,T.FrontSide,1)}
-      else one(at,item,object,geometry,material,scene,camera,pass,pass.kind==='shadow'?castSide(object.material.isMaterial?object.material:material):material.side,0)
+      else went=one(at,item,object,geometry,material,scene,camera,pass,pass.kind==='shadow'?castSide(object.material.isMaterial?object.material:material):material.side,0)
     }catch(e){wrong(material,e);stats.left[material.name||material.type]=(stats.left[material.name||material.type]??0)+1}
     if(casts&&object.onAfterShadow!==CASTED)object.onAfterShadow(api,object,camera,camera,geometry,CASTS,item.group)
     if(object.onAfterRender!==AFTER)object.onAfterRender(api,scene,camera,geometry,material,item.group)
+    return went
   }
   // The pipeline a thing is drawn with, or null while it is on its way.
   function readyPipe(s,object,geometry,material,scene,pass,side,turn){
@@ -218,16 +241,17 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     }
     return p.ready?p:null
   }
+  // Answers its state if it was drawn with its own program out of its kept place: it can be recorded so.
   function one(at,item,object,geometry,material,scene,camera,pass,side,turn){
-    if(!partOf(object,geometry,item.group,drawn))return
+    if(!partOf(object,geometry,item.group,drawn))return null
     let s=item.state?.material===material&&item.state.kind===pass.kind?item.state:stateOf(object,material,pass.kind,item.group?item.group.start:-1),p=readyPipe(s,object,geometry,material,scene,pass,side,turn)
     if(!p){
       tell('held')
       const was=former(object,s,turn,pass.to.key)
       if(was){s=was;p=was.pipes[turn];material=was.material;tell('stood')}
       else{
-        const plain=pass.kind==='colour'&&patience.on&&city?.hasStandIn?.(material)?city.standIn(material,info.frame):null;if(!plain)return
-        s=stateOf(object,plain,pass.kind,-1);p=readyPipe(s,object,geometry,plain,scene,pass,plain.side,turn);if(!p)return
+        const plain=pass.kind==='colour'&&patience.on&&city?.hasStandIn?.(material)?city.standIn(material,info.frame):null;if(!plain)return null
+        s=stateOf(object,plain,pass.kind,-1);p=readyPipe(s,object,geometry,plain,scene,pass,plain.side,turn);if(!p)return null
         material=plain;tell('stood')
       }
     }
@@ -250,6 +274,8 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     if(index){const b=store.buffer(index,geometry,true,s.numbers);if(at.index!==b)gpu.setIndexBuffer(at.index=b,indexFormat(index));gpu.drawIndexed(drawn.count,drawn.instances,drawn.first,0,0)}
     else gpu.draw(drawn.count,drawn.instances,drawn.first,0)
     info.update(object,drawn.count,drawn.instances);stats.draws++
+    s.count=drawn.count;s.first=drawn.first;s.many=drawn.instances
+    return s.own!==null&&own===s.own.place?s:null
   }
   // What of a material may change without a new version and still needs another pipeline.
   const looksOf=m=>(m.blending<<8)+(+m.transparent<<7)+(+m.depthWrite<<6)+(+m.depthTest<<5)+(+m.colorWrite<<4)+m.depthFunc
@@ -268,7 +294,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     }
     const e=object.matrixWorld.elements
     if(!k){
-      k=s.own={program,place:store.lease(size,s),used:-1,frame:-1,moved:0,turn:object.id%AGAIN,live:fields.length>HEADS&&fields.some((f,i)=>i>=HEADS&&!f.still)}
+      k=s.own={program,place:store.lease(size,s),used:-1,frame:-1,moved:0,turn:object.id%AGAIN,live:fields.length>HEADS&&fields.some((f,i)=>i>=HEADS&&!f.still),each:fields.some(f=>f.each)}
       const v=k.place.view;fillHead(v,0,object.matrixWorld);if(fields.length>HEADS)fillOwn(program,v,0,object,material,eye)
       store.touch(k.place);k.used=flushes;return k.place
     }
@@ -342,8 +368,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     let clear=api.autoClear,colour=clearing.color,alpha=clearing.alpha
     if(back?.isColor){colour=pass.srgb?painted.copy(back).convertLinearToSRGB():back;alpha=1;clear=true}else if(back)throw new Error('own renderer: no background '+back.constructor.name)
     const emptyColour=clear&&api.autoClearColor,emptyDepth=clear&&api.autoClearDepth
-    if(shadow){list.opaque.push(...list.transparent);list.transparent.length=0}
-    else{list.opaque.sort(solidFirst);list.transparent.sort(farFirst)}
+    if(shadow){for(const i of list.transparent)list.opaque.push(i);list.transparent.length=0}
     const w=into?into.width:width,h=into?into.height:height
     const gpu=commands().beginRenderPass({label:pass.kind,
       colorAttachments:views.colour.map((view,i)=>({view,...(views.resolve?.[i]?{resolveTarget:views.resolve[i]}:{}),clearValue:{r:colour.r*alpha,g:colour.g*alpha,b:colour.b*alpha,a:alpha},loadOp:emptyColour?'clear':'load',storeOp:'store'})),
@@ -352,11 +377,23 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     const v=into?into.viewport:viewport
     if(v&&(v.x||v.y||v.z!==w||v.w!==h))gpu.setViewport(v.x,v.y,v.z,v.w,0,1)
     const at={pass:true,gpu,pipeline:null,things:null,head:false,index:null,corners:[],froms:[],eye:null,common:null}
-    at.eye=eyeBlock(camera,w,h)
+    const plays=shadow?api.bundles?.on&&keep?.cast!=null:recorded(scene)
+    at.eye=eyeBlock(camera,w,h,plays?shadow?shadowPlaces:picturePlaces:null,into)
     // A program that is met for the first time may bring new shared values: they are laid before the block goes out.
-    makeReady(list,scene,camera,pass);eye.camera=camera;eye.scene=scene;eye.pass=pass;text.enter(pass,eye);at.common=commonBlock(pass)
+    makeReady(list,scene,camera,pass);eye.camera=camera;eye.scene=scene;eye.pass=pass;text.enter(pass,eye);at.common=commonBlock(pass,scene)
+    let recordings=null,next=0
+    if(plays){
+      const own=at.eye.page&&at.common.page?at:null
+      if(shadow)recordings=api.bundles.cast(list,own,scene,camera,pass)
+      else{api.bundles.before(list,pass,own);recordings=api.bundles.picture(list,own,camera,pass)}
+    }
+    if(!shadow){list.opaque.sort(solidFirst);list.transparent.sort(farFirst)}
     try{
-      for(const i of list.opaque)draw(at,i,scene,camera,pass)
+      for(const i of list.opaque){
+        if(recordings!==null&&next<recordings.length)next=api.bundles.play(gpu,at,recordings,next,i.groupOrder,i.renderOrder)
+        draw(at,i,scene,camera,pass)
+      }
+      if(recordings!==null)api.bundles.play(gpu,at,recordings,next,Infinity,0)
       for(const i of list.transparent)draw(at,i,scene,camera,pass)
     }finally{gpu.end()}
   }
@@ -399,6 +436,15 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     capabilities:{getMaxAnisotropy:()=>16,maxTextureSize:device.limits?.maxTextureDimension2D??8192,isWebGL2:false},
     // GLSL's depth for the passes that go from the picture back into the world (taa.js, speed-blur.js).
     glDepth:new T.Matrix4().set(1,0,0,0,0,1,0,0,0,0,2,-1,0,0,0,1),
+    // What stands still as recordings (standing.js), once draw-list.js has said how it chooses.
+    bundles:null,standing(scene,how){
+      keep=how
+      api.bundles=standing({scene,keep,store,info,drawn:draw,
+        // The numbers a thing has of its material (with its place left 0), and those it has now sent to where it keeps them.
+        numbers(s,to){to.fill(0);fillOwn(s.program,to,0,s.object,s.object.material,eye);return to},renew:s=>ownOf(s,s.program,s.object,s.object.material),
+        fresh(at){at.pipeline=at.things=at.index=null;at.head=false;at.corners.length=at.froms.length=0},
+        encoder:to=>device.createRenderBundleEncoder({label:'standing',colorFormats:to.formats,...(to.depth?{depthStencilFormat:to.depth}:{}),sampleCount:to.samples})})
+    },
     _projectObject:project,render,compileAsync,compile(part,camera,scene){compileAsync(part,camera,scene);return new Set()},
     getContext:()=>context,getMaxAnisotropy:()=>16,
     setRenderTarget(t){target=t??null},getRenderTarget:()=>target,

@@ -314,7 +314,7 @@ export function makeText({kept=null}={}){
         const key=keys?keys[n]:w,at=key?commons.place(n,type,w,key):-1
         const id=keys?'g_'+n:n
         if(at>=0){used.set('c:'+n,{common:commons.names.get(n)});return `@c{${n}}`}
-        if(!used.has('o:'+id))used.set('o:'+id,{field:{name:n,type,of:keys?'material':'pass',shared:!!key,still:w.still===true,read:keys?readOf(n):()=>w.value}})
+        if(!used.has('o:'+id))used.set('o:'+id,{field:{name:n,type,of:keys?'material':'pass',shared:!!key,still:w.still===true,each:!!w.each,read:keys?readOf(n):()=>w.value}})
         return `@o{${id}}`
       })
     }
@@ -648,7 +648,7 @@ export function makeText({kept=null}={}){
     let q=programs.get(key)
     if(!q){
       q={key,vertex,fragment,attributes,commons:used.map(({name,wrapper,type,at})=>({name,wrapper,type,at:4*at})),
-        textures:textures.map(({id,...x})=>x),own:{size:end,fields:[...headFields,...fields.map(({id,name,at,type,of,read,shared=false,still=false})=>({name,at,type,of,read,shared,still}))]},bones}
+        textures:textures.map(({id,...x})=>x),own:{size:end,fields:[...headFields,...fields.map(({id,name,at,type,of,read,shared=false,still=false,each=false})=>({name,at,type,of,read,shared,still,each}))]},bones}
       programs.set(key,q);stats.programs++
     }
     stats.texts++

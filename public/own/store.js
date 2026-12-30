@@ -49,9 +49,12 @@ export function makeStore(device,{context=null}={}){
     return g.made
   }
   // The groups that hold this buffer, view or sampler are dropped (of the caller's own things; the store's go by themselves).
+  // watch(f): f hears of each buffer, picture and group that goes or gives its place to another (standing.js: what is recorded with it is worth nothing then).
+  let watcher=null;const watch=f=>{watcher=f}
   function forget(thing){
+    if(watcher)watcher(thing)
     const i=known.get(thing),keys=users.get(i);if(!keys)return
-    for(const key of [...keys]){for(const k of groups.get(key).of){const s=users.get(k);s?.delete(key);if(s&&!s.size)users.delete(k)}groups.delete(key);info.groups--}
+    for(const key of [...keys]){const g=groups.get(key);if(watcher)watcher(g.made);for(const k of g.of){const s=users.get(k);s?.delete(key);if(s&&!s.size)users.delete(k)}groups.delete(key);info.groups--}
   }
 
   // ---- the corners' numbers ----
@@ -138,6 +141,7 @@ export function makeStore(device,{context=null}={}){
   function another(r,attribute){
     const i=r.spare.findIndex(q=>q.used!==picture);let gpu
     if(i<0){gpu=room(attribute,r.size,r.index,false);info.bytes+=r.size}else gpu=r.spare.splice(i,1)[0].gpu
+    if(watcher)watcher(r.gpu)
     r.spare.push({gpu:r.gpu,used:picture});r.gpu=gpu;info.epoch++
   }
   // The numbers from..to of an array. Whole four bytes only; whoever carries the orders to the card copies all it is handed, so no more than that.
@@ -465,5 +469,5 @@ struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
     Object.assign(info,{buffers:0,textures:0,geometries:0,bytes:0,samplers:0,groups:0});info.epoch++
     if(next){device=next;queue=next.queue;smooth=mixes()}
   }
-  return {buffer,texture,sampler,target,ring,lease,touch,free,flush,group,forget,part,mips,has,copyOut,info,end,lost:forgetAll,how:t=>howOf(t,smooth)}
+  return {buffer,texture,sampler,target,ring,lease,touch,free,flush,group,forget,part,mips,has,copyOut,info,end,watch,lost:forgetAll,how:t=>howOf(t,smooth)}
 }
