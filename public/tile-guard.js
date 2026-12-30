@@ -35,8 +35,14 @@ export function part(t,name,fn,where){
 }
 // The same for a job that comes in steps (build-steps.js): yield* steps(t,'turg',market(t,solid)). keep: what it has made
 // so far stays (a merging that stopped half way has only drawn less together).
+// To measure what the parts of a build take: clocks.of={} fills with name -> [ms, steps, longest, times].
+export const clocks={of:null}
+function* timed(name,job){
+  const c=clocks.of[name]||=[0,0,0,0];c[3]++
+  for(let back;;){const s=performance.now(),q=job.next(back),ms=performance.now()-s;c[0]+=ms;c[1]++;c[2]=Math.max(c[2],ms);if(q.done)return q.value;back=yield q.value}
+}
 export function* steps(t,name,job,{keep=false,where}={}){
-  const m=mark(t)
+  const m=mark(t);if(clocks.of&&job?.next)job=timed(name,job)
   try{return yield* job}catch(e){if(!keep)undo(t,m);fault(t,name,e,where)}
 }
 // For a loop whose body is too long for a function of its own: const back=saved(t) … catch(e){back();fault(…)}.

@@ -173,6 +173,21 @@ function copied(list,rows,from,to,matrix,colour,scale,dirt,seeds,far){
     dirt[j*2]=list[i+22];dirt[j*2+1]=list[i+23];seeds[j]=list[i+25];far[j]=list[i+26]
   }
 }
+// The mesh of n parts of one shape in one square. reach: their scales, or the largest of them to each side.
+function hung(key,kind,n,{matrix,colour,scale,dirt,seeds,far},reach){
+  const base=shapes[kind],geo=new T.BufferGeometry()
+  for(const name of ['position','normal','kitOfs','wearShape'])if(base.getAttribute(name))geo.setAttribute(name,base.getAttribute(name).clone())
+  geo.setIndex(base.getIndex().clone());geo.boundingBox=base.boundingBox.clone()
+  geo.setAttribute('kitScale',new T.InstancedBufferAttribute(scale,3))
+  geo.setAttribute('grime',new T.InstancedBufferAttribute(dirt,2));geo.setAttribute('variety',new T.InstancedBufferAttribute(seeds,1))
+  geo.setAttribute('kitFar',new T.InstancedBufferAttribute(far,1))
+  const mesh=new T.InstancedMesh(geo,material,0)
+  mesh.count=n;mesh.instanceMatrix=new T.InstancedBufferAttribute(matrix,16);mesh.instanceColor=new T.InstancedBufferAttribute(colour,3)
+  mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=depth
+  mesh.userData.reach=pushed(base.getAttribute('kitOfs').array,reach) // boxes.js
+  mesh.userData.tileGeometry=true;mesh.userData.facadeKit=key;mesh.name='facade kits '+key
+  return mesh
+}
 // The parts of one tile (facade-kit-parts.js) with their meshes.
 export function kits(){
   return Object.defineProperties(partsOf(),Object.getOwnPropertyDescriptors({
@@ -180,31 +195,28 @@ export function kits(){
     // spot free at street level (t.keep: shop fronts, markers, cleared lots). As meshes() a step of the tile's build
     // for each (B1730: all at once they held a frame for up to 20 ms).
     finish(root,keep){for(const _ of this.meshes(root,keep)){}},
-    *meshes(root,keep=[]){
+    // joins: the core's joining (tuum-join.js), or null.
+    *meshes(root,keep=[],joins=null){
       const {cells}=this
       if(!this.count)return
       build()
-      for(const [key,lists] of cells)for(let kind=0;kind<lists.length;kind++){
+      const made=joins&&(yield* joins.wallLists(joins.core,cells,shapes,keep))
+      if(made)for(const q of made){
+        if(late())yield
+        const mesh=hung(q.key,q.kind,q.count,q,q.most);mesh.boundingSphere=new T.Sphere(new T.Vector3(q.ball[0],q.ball[1],q.ball[2]),q.ball[3])
+        root.add(mesh);yield
+      }
+      else for(const [key,lists] of cells)for(let kind=0;kind<lists.length;kind++){
         const list=lists[kind].a,size=lists[kind].length,rows=new Uint32Array(size/STRIDE)
         // B1982: the numbers are copied by functions of their own: a generator keeps each number it touches as an object.
         let n=0
         for(let i=0;i<size;i+=STRIDE*32){if(late())yield;n=standing(list,i,Math.min(size,i+STRIDE*32),keep,rows,n)}
         if(!n)continue
         if(late())yield
-        const base=shapes[kind],geo=new T.BufferGeometry()
-        for(const name of ['position','normal','kitOfs','wearShape'])if(base.getAttribute(name))geo.setAttribute(name,base.getAttribute(name).clone())
-        geo.setIndex(base.getIndex().clone());geo.boundingBox=base.boundingBox.clone()
         const matrix=new Float32Array(n*16),colour=new Float32Array(n*3),scale=new Float32Array(n*3),dirt=new Float32Array(n*2),seeds=new Float32Array(n),far=new Float32Array(n)
         for(let j=0;j<n;j+=32){if(late())yield;copied(list,rows,j,Math.min(n,j+32),matrix,colour,scale,dirt,seeds,far)}
         if(late())yield
-        geo.setAttribute('kitScale',new T.InstancedBufferAttribute(scale,3))
-        geo.setAttribute('grime',new T.InstancedBufferAttribute(dirt,2));geo.setAttribute('variety',new T.InstancedBufferAttribute(seeds,1))
-        geo.setAttribute('kitFar',new T.InstancedBufferAttribute(far,1))
-        const mesh=new T.InstancedMesh(geo,material,n)
-        mesh.instanceMatrix.array.set(matrix);mesh.instanceColor=new T.InstancedBufferAttribute(colour,3)
-        mesh.castShadow=mesh.receiveShadow=true;mesh.customDepthMaterial=depth
-        mesh.userData.reach=pushed(base.getAttribute('kitOfs').array,scale) // boxes.js
-        mesh.userData.tileGeometry=true;mesh.userData.facadeKit=key;mesh.name='facade kits '+key
+        const mesh=hung(key,kind,n,{matrix,colour,scale,dirt,seeds,far},scale)
         mesh.computeBoundingSphere()
         root.add(mesh)
         yield

@@ -63,7 +63,7 @@ export function group(g,x=0,y=0,z=0,a=0){
 const SHAPES=[boxGeo,ballGeo,tube,cone,litGeo]
 export const shapeOf=geo=>SHAPES.indexOf(geo)
 export function gathered(q){
-  const {shape,casting,matrix,colour,foot,seeds}=q,geo=SHAPES[shape],n=matrix.length/16
+  const {shape,casting,matrix,colour,foot,seeds,ball}=q,geo=SHAPES[shape],n=matrix.length/16
   if(!mats.has(0xffffff))mats.set(0xffffff,new T.MeshStandardMaterial({flatShading:true}))
   // B1385: a shape of its own. Two of these on one shape make the graphics card set up all their data again
   // for each other, every frame.
@@ -78,6 +78,7 @@ export function gathered(q){
   if(foot)mesh.geometry.setAttribute('grime',new T.InstancedBufferAttribute(foot,2))
   if(seeds)mesh.geometry.setAttribute('variety',new T.InstancedBufferAttribute(seeds,1))
   if(foot&&wearShapes.has(geo))mesh.geometry.setAttribute('wearShape',new T.Float32BufferAttribute(new Float32Array(geo.attributes.position.count).fill(wearShapes.get(geo)),1))
+  if(ball)mesh.boundingSphere=new T.Sphere(new T.Vector3(ball[0],ball[1],ball[2]),ball[3]) // B2302: the core has measured it (tuum-join.js)
   if(offPage())mesh.userData.gathered=q
   return mesh
 }
@@ -189,7 +190,7 @@ function thingOf(o,g){
   for(let r=o;r&&r!==g;r=r.parent)if(r.userData.thing)return r.userData.thing
   return null
 }
-function mergeSigns(g,cell,inv){
+export function mergeSigns(g,cell,inv){
   const half=cell/2,bins=new Map()
   g.traverse(o=>{
     const list=o.isMesh&&spotsOf(o),s=list?.length===1&&list[0]

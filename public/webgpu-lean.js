@@ -130,6 +130,8 @@ export function draws(renderer){
   const {backend}=renderer,full=backend.draw,{pipelineUtils}=backend,told=new WeakSet(),stats={on:!!backend.device?.createRenderBundleEncoder,played:0,runs:0,single:0,made:0,direct:0}
   const {finishRender,copyFramebufferToTexture:copy,delete:drop,beginBundle,finishBundle}=backend;let at=-1,left=0,ids=0
   const none=()=>({attributes:{},bindingGroups:[],pipeline:null,index:null})
+  // Whether the note of a thing still holds (tuum-draws.js).
+  stats.same=o=>{const p=o.getDrawParameters();return o.one!==undefined&&p!==null&&same(o.one,o,p,o.getIndex())}
   const same=(r,o,p,index)=>{
     if(r.pipe!==o.pipeline||r.program.pipeline!==r.made||r.groups!==o.getBindings()||r.corners!==o.getVertexBuffers()||r.index!==index||r.count!==p.vertexCount||r.instances!==p.instanceCount||r.first!==p.firstVertex||r.held!==null&&r.held.buffer!==r.numbers)return false
     const {sets,bound,shapes,buffers}=r
@@ -147,6 +149,13 @@ export function draws(renderer){
     for(let i=0;i<r.groups.length;i++)r.bound[i]=(r.sets[i]=backend.get(r.groups[i])).group
     for(let i=0;i<r.corners.length;i++)r.buffers[i]=(r.shapes[i]=backend.get(r.corners[i])).buffer
     return r
+  }
+  // The note as it is now, made anew when it no longer holds; null: nothing to draw, or not on the card yet.
+  stats.noted=o=>{
+    const p=o.getDrawParameters();if(!p||!backend.get(o.pipeline).pipeline)return null
+    const index=o.getIndex();if(o.one!==undefined&&same(o.one,o,p,index))return o.one
+    for(const c of o.getVertexBuffers())if(!backend.get(c).buffer)return null
+    return note(o,p,index)
   }
   // The commands of one thing: what is not set yet and nothing twice.
   function put(e,r,sets){

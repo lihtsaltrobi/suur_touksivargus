@@ -42,18 +42,34 @@ Each step is of use by itself and goes live behind a switch. After step 2 we loo
 5. **The whole picture:** see-through things, reflections, water, sky, last effects. three.js no longer makes the picture.
 6. **Traffic and people think in the core's threads.**
 7. **Heights, collisions and physics.** Together with the Rapier rows (Rapier is Rust as well).
-8. **The world loads in the core:** tiles read and built outside the game's thread.
+8. **The world loads in the core:** tiles read and built outside the game's thread. The way of a tile, what it costs and the first step: docs/tuum-maailm.md.
 9. **Windows app without a web view** for the game, and a small script engine in V8's place tried.
 10. **Menus without a web view:** an HTML/CSS library tried on three of our windows before anything is rewritten.
 11. **Android.** 12. **Mac and iPhone** (needs a Mac and an Apple developer account).
 13. **On by default everywhere**, the old way taken out.
+
+## What is made and what it gave (30.12.2026)
+
+- **Places and what is seen** (step 2): `tuum/src/scene.rs`, `public/tuum-scene.js`. The core's walk itself takes 0.19 ms; with the scripts round it the whole was 0.76 ms against
+  0.39 of three.js's own (already thinned out by us) walk. It runs with the switch only.
+- **Orders** (step 3): `tuum/src/orders.rs`, `public/tuum-draws.js`. What is drawn from a recording (webgpu-bundles.js) is handed to the core once and stands there until something of it changes;
+  every picture the core compares what the card has set already and writes the shortest list of orders. A material is asked once a picture, not each of its things. At the heaviest place of the town
+  it draws about 100 things right. Speed: 7.00 ms with it, 6.63 without (the making of a picture, eight turns). So: right, and no faster.
+- **The sun's maps without three.js's `_renderScene`**: `public/webgpu-frame.js`. The first drawing of a map goes three.js's way and tells what the pass needs, after that only what is needed is done.
+  6.83 ms with it, 6.88 without: nothing that can be told from chance.
+- **Joining a tile's things**: docs/tuum-maailm.md.
+
+What follows from it: **a thing by itself costs little, whoever draws it, for there are only some hundred things left in a picture.** The time goes to what the scripts do round them: going through the
+scene, asking what has changed, writing down and sending what moves. Moving one of these jobs at a time gives nothing, since each still needs the three.js objects to be asked. It pays only when a whole pass has its
+own data in the core and the scripts tell it of changes instead of being asked. The upper end of it is about 4 of the 6 ms a picture's making takes at the heaviest place; elsewhere the game holds 60 already.
+The greater worth of the core is the other thing asked for: the game off the web view and V8, on every platform.
 
 ## Working on it
 
 - `node tuum/build.mjs` builds the browser's file, `here` this computer's, `xbox` the Xbox's. Rust nightly with `rust-src`.
 - `cargo test` in `tuum/`; `node --test tests/tuum.test.mjs` compares WebAssembly, machine code and JavaScript.
 - `public/tuum.js` is the only door from the game's scripts to the core. Without a core `load()` answers null and the game goes on the old way.
-- The live page needs `script-src 'self' 'wasm-unsafe-eval'` (deploy/Caddyfile); until the proxy has it, browsers there refuse the core and use the old way.
+- The live page needs `script-src 'self' 'wasm-unsafe-eval'` (deploy/Caddyfile); the shared proxy has it since 30.12.2026.
 
 ## Rules
 

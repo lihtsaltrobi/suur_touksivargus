@@ -69,7 +69,7 @@ export function without(fn){const had=models;models=null;try{return fn()}finally
 // Dark steels would lose their hue in 8 bits of linear light, so the corners carry the root of the colour. Alpha 0: it glows,
 // half: bare metal (B1228).
 const colour=new T.Color(),known=new Map()
-function bytes(hex,alpha=255){
+export function bytes(hex,alpha=255){
   const key=hex*256+alpha
   if(!known.has(key)){colour.setHex(hex);known.set(key,[colour.r,colour.g,colour.b].map(v=>Math.round(Math.sqrt(v)*255)).concat(alpha))}
   return known.get(key)
@@ -168,6 +168,22 @@ export function furniture(geometry,q){
   if(offPage()){mesh.userData.furniture=q;if(glass)glass.userData.glassOf=mesh}
   return {mesh,glass}
 }
+// The part o is in the mesh now, its corners and faces those of `plates`; its thing finds them there. solid: where the glass's faces begin.
+export function joined(o,plates,mesh,glass,solid){
+  const thing=o.userData.thing
+  if(thing?.meshes){
+    thing.meshes=thing.meshes.filter(q=>q!==o);thing.plates??=[]
+    for(const p of plates){
+      // The parts of one thing lie side by side: one stretch of the shape.
+      const {glass:see,...own}=p,on=see?glass:mesh
+      if(see)own.faces=[p.faces[0]-solid,p.faces[1]]
+      const was=thing.plates.at(-1)
+      if(was?.mesh===on&&on===mesh&&was.from+was.count===p.from&&was.faces[0]+was.faces[1]===p.faces[0]){was.count+=p.count;was.faces[1]+=p.faces[1]}
+      else thing.plates.push({mesh:on,...own})
+    }
+  }
+  o.removeFromParent()
+}
 // All the models in g (list) and the plain parts that go along (more) as one mesh of g; inv: from the world into g;
 // ground(x, z): the terrain, for the grime at their feet.
 function* gather(g,inv,list,more,ground){
@@ -182,21 +198,7 @@ function* gather(g,inv,list,more,ground){
   v.set(0,0,0);for(const q of items)v.add(w.setFromMatrixPosition(q.matrix));v.divideScalar(items.length)
   const {x,y,z}=v,{geometry,cast,open,clear,plates}=yield* merging(items,x,y,z),{mesh,glass}=furniture(geometry,{x,y,z,cast,open,clear}),solid=cast+open
   const parts=[...list,...more]
-  parts.forEach((o,i)=>{
-    const thing=o.userData.thing
-    if(thing?.meshes){
-      thing.meshes=thing.meshes.filter(q=>q!==o);thing.plates??=[]
-      for(const p of plates[i]){
-        // The parts of one thing lie side by side: one stretch of the shape.
-        const {glass:see,...own}=p,on=see?glass:mesh
-        if(see)own.faces=[p.faces[0]-solid,p.faces[1]]
-        const was=thing.plates.at(-1)
-        if(was?.mesh===on&&on===mesh&&was.from+was.count===p.from&&was.faces[0]+was.faces[1]===p.faces[0]){was.count+=p.count;was.faces[1]+=p.faces[1]}
-        else thing.plates.push({mesh:on,...own})
-      }
-    }
-    o.removeFromParent()
-  })
+  parts.forEach((o,i)=>joined(o,plates[i],mesh,glass,solid))
   g.add(mesh);if(glass)g.add(glass)
   return mesh
 }

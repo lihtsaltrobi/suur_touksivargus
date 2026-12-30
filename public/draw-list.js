@@ -287,7 +287,7 @@ function strays(n){
     if(looseOf[p]!==keep.ids[p]){looseOf[p]=keep.ids[p];l.length=0;for(const r of stood[p])if(spots.settled[r.spot]!==keep.ids[p])l.push(r)}
     for(let k=0;k<l.length;k++){
       const {o,parent}=l[k]
-      if(!o.visible||o.matrixAutoUpdate||o.isInstancedMesh&&!o.count||spots.gone[l[k].spot]===spots.turn||spots.gone[l[k].spot]===-spots.turn)continue
+      if(cored&&o.cored||!o.visible||o.matrixAutoUpdate||o.isInstancedMesh&&!o.count||spots.gone[l[k].spot]===spots.turn||spots.gone[l[k].spot]===-spots.turn)continue
       if(ballIn(o)&&(outside()||o.material?.transparent&&!onTop(o.material)&&behind())||!shown(o,parent))continue
       out[n]=o;sure[n++]=1
     }
@@ -339,7 +339,7 @@ function pick(camera,keeps=false){
       const h=holder[i];if(!open[h])open[h]=shown(holders[h],holders[h].parent)?1:-1
       if(open[h]<0)continue
     }
-    if(k===GONE)continue
+    if(k===GONE||cored&&(k===0||k===3)&&spots.core[seat[i]<0?seat[i]=spotOf(all[i]):seat[i]])continue
     // Instances unseen.js has turned off for this picture (in the mist, in a joined mesh, in a square out of it).
     if(k===3&&(lost=spots.gone[seat[i]<0?seat[i]=spotOf(all[i]):seat[i]],lost===spots.turn||lost===-spots.turn)){if(keeps&&spots.lent[seat[i]]===spots.turn)lent[spots.part[seat[i]]].push(recordOf(i));continue}
     const o=all[i]
@@ -394,13 +394,14 @@ function pick(camera,keeps=false){
 const middle=new T.Vector4()
 // B1982: and past a branch in which nothing draws (a figure's joints: gathered.js barren). seen: 1 it, 2 with all its parts
 // is known to be in the picture. Says whether anything in it draws or may do so.
+let cored=false // B2297: the core draws its own of this picture (tuum-draws.js): they are passed over
 let pooling=false // B1982: what is looked through now moves: its loose pieces go into the crowds of loose-pieces.js
 function hand(o,camera,order,to,clip,seen=0){
   if(o.barren)return false
   if(!o.visible)return true
   const kids=o.children,is=o.nature??natureOf(o)
   let some=kids===none||(is&(LIGHT|SPRITE|LOD|DRAWS))!==0
-  if(is&&o.layers.test(camera.layers)){
+  if(is&&!(cored&&o.cored)&&o.layers.test(camera.layers)){
     if(is&GROUP)order=o.renderOrder
     else if(is&LIGHT)to.pushLight(o)
     else if(is&SPRITE){
@@ -478,12 +479,13 @@ onSetup(()=>{
         if(crowds)gather(camera,false)
         for(let i=0;i<o.children.length;i++){const c=o.children[i];pooling=crowds&&c.matrixAutoUpdate&&!keep.cast?.set.has(c);throws(c,camera,to,clip)}
         pooling=false;if(crowds)gathered(to,clip)
-        if(keep.cast&&!keep.cast.anew&&!to.opaque.length)renderer.bundles.one(to,keep.cast)
+        if(keep.cast&&!keep.cast.anew&&!(to.n??to.opaque.length))renderer.bundles.one(to,keep.cast)
         return
       }
       // The picture itself, once: another camera's (a mirror, a photo) goes its own way, and all is chosen anew after it.
       const keeps=camera===eye&&!sized()&&keep.mode>0&&!scene.overrideMaterial&&!!renderer.bundles?.on
       keep.now=keeps?1:0;if(!keeps)keep.stale.fill(1)
+      cored=keeps&&!!renderer.cores?.begin(camera);keep.core=cored
       const list=pick(camera,keeps),size=sized()
       keep.mode=0;stats.handed=list.length
       const crowds=loosePieces.on&&camera===eye&&!scene.overrideMaterial
@@ -491,7 +493,8 @@ onSetup(()=>{
       for(let i=0;i<list.length;i++){pooling=crowds&&list[i].matrixAutoUpdate;hand(list[i],camera,0,to,clip,size?0:sure[i])}
       pooling=false;if(crowds)gathered(to,clip)
       // three.js passes over an empty list, and the recordings with it: then one of them is drawn by itself as well.
-      if(keeps&&!to.opaque.length)renderer.bundles.one(to)
+      if(keeps&&!to.opaque.length&&!(cored&&renderer.cores.one(to)))renderer.bundles.one(to)
+      cored=false
     }
     keep.part=o=>spots.part[o.spot]
     keep.stands=o=>o.spot!==undefined&&spots.still[o.spot]===keep.ids[spots.part[o.spot]]

@@ -4,6 +4,7 @@
 // once. A canvas that WebGPU already took a context from cannot give WebGL one, so then a fresh canvas takes its place.
 // B2007: renderer-guard.js (only with WebGPU) watches the start and the device, renderer-row.js (only once the Controls
 // panel is opened) is the setting: a WebGL player downloads neither.
+import {load,wanted} from './tuum.js'
 import {decide,wantsWebGPU,storeKey,startKey,backKey,readStart,opening,platformOf,rendererFor,startsWebGPU,turnedDown,notices,offKey,readOff,offAgain,tryAgain} from './renderer-rules.js'
 
 export const choice={mode:'webgl',use:'webgl',why:null,adapter:null,notice:null}
@@ -73,7 +74,8 @@ export async function webgpu(canvas,options){
   const out=done(renderer)
   // B1674: the game's material patches (GLSL) reach the node materials through this. Never under WebGL.
   if(out.renderer){
-    (await import('./webgpu-patch.js')).install(W,renderer)
+    if(wanted())renderer.tuum=await load() // B2297: the core draws, once it is there
+    ;(await import('./webgpu-patch.js')).install(W,renderer)
     renderer.oneSubmit=(await import('./webgpu-queue.js')).oneSubmit(renderer.backend.device) // B2002
     guard.watch(renderer.backend.device,choice.adapter)
   }

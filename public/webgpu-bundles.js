@@ -139,7 +139,7 @@ export function union(cell,left=LEFT){
 // stats.sharing: share() below. stats.lasting: B1982's three savings (recordings that outlast what leaves the picture, those of the sun's maps, see-through things asked
 // by turns), to be turned off for a comparison in one page.
 // depth: webgpu-depth.js. lean: webgpu-lean.js: {places, groups}, where the numbers of what moves lie side by side. keep: keep-rules.js.
-export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,lean=null,keep=null}){
+export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,lean=null,keep=null,core=null}){
   const {backend}=renderer,nodes=renderer._nodes,states=new OnKey(),cells=new Map(),used=[],stats={on:true,lasting:true,sharing:true,shared:0,normal:0,straight:0,played:0,recorded:0,squares:0,changed:0,quickly:true,quick:0,slow:0,cast:0,castStraight:0,castPlayed:0,looked:0,kept:0}
   let frame=0,epoch=-1,context=null,key='',fog=null,slots=0,ours=false,all=0
   const needs=nodes.needsRefresh,draw=backend.draw,objects=renderer._renderObjects
@@ -212,7 +212,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     if(s&&s.order===order)return s
     const ball=geometry.boundingSphere,e=object.matrixWorld.elements,c=ball?.center??{x:0,y:0,z:0}
     const at=squareOf(e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14])+order*1e9
-    states.set(object,s={object,square:at,part:-1,restless:false,cell:cellAt(cells,at),order,was:-1,came:0,hook:hook(object),bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,is:OTHER,need:SETTLE,calm:false,bundle:null,material:null,geometry:null,odd:object.onBeforeRender!==plain.onBeforeRender&&!hook(object)||object.onAfterRender!==plain.onAfterRender||!!object.isBatchedMesh})
+    states.set(object,s={object,square:at,part:-1,restless:false,cell:cellAt(cells,at),order,core:null,was:-1,came:0,hook:hook(object),bones:!!object.isSkinnedMesh,slot:slots++%TURNS,o:null,age:0,is:OTHER,need:SETTLE,calm:false,bundle:null,material:null,geometry:null,odd:object.onBeforeRender!==plain.onBeforeRender&&!hook(object)||object.onAfterRender!==plain.onAfterRender||!!object.isBatchedMesh})
     return s
   }
   // B1982: what stands still and is chosen once in some pictures (keep-rules.js) is recorded apart from what moves, or has shown that it
@@ -592,7 +592,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     const ctx=this._currentRenderContext,k=fresh(ctx),told=commons.epoch
     // Another target, another shared texture, another fog: everything asked and recorded anew.
     const keeps=keep!==null&&keep.now===1
-    if(ctx!==context||k!==key||told!==epoch||scene.fogNode!==fog){if(keeps)list=listed(list);context=ctx;key=k;epoch=told;fog=scene.fogNode;forget();all=frame+1}
+    if(ctx!==context||k!==key||told!==epoch||scene.fogNode!==fog){if(cores&&keep.core){list=cores.back(list);keep.core=false}else cores?.forget();if(keeps)list=listed(list);context=ctx;key=k;epoch=told;fog=scene.fogNode;forget();all=frame+1}
     frame++;seenBy=null;seeing(camera);left=AT_ONCE;clean();if(this.firsts)this.firsts.eye=camera
     asked=false;straight=normal=followed=squares=0
     ours=true;let n=0;stats.looked=list.length
@@ -606,6 +606,7 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
     }
     // three.js has sorted them by their order: those of one order after the other, each in its own recordings. All are looked at
     // before the first is drawn, so that the depth of the whole city can come first.
+    const own=!!cores&&keeps&&keep.core;let played=!own
     try{
       const behind=keeps?lists:none;let b=0
       for(let i=0,j;i<list.length||b<behind.length;i=j){
@@ -629,10 +630,14 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
         }
         if(first.length||alone.length)depth.play(first,ctx,alone)
       }
-      for(let i=0;i<n;i++)show(rounds[i],camera,from,lights,ctx)
+      for(let i=0;i<n;i++){
+        if(!played&&rounds[i].order>=0){played=true;asked=cores.draw(ctx,frame,TURNS,asked)}
+        show(rounds[i],camera,from,lights,ctx)
+      }
+      if(!played){played=true;asked=cores.draw(ctx,frame,TURNS,asked)}
       if(keeps)hold(n)
     }finally{
-      ours=false
+      ours=false;if(keep)keep.core=false
       for(let i=0;i<n;i++){const r=rounds[i];for(const cell of r.used)cell.now.length=0;r.rest.length=r.follow.length=r.used.length=r.play.length=r.alone.length=r.back.length=0}
     }
     readyPicture(camera,from,lights)
@@ -677,6 +682,12 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       flush()
     }finally{ours=false;rest.length=0}
   }
+  // B2297: the core draws what it knows (tuum-draws.js).
+  const kill=backend.destroyAttribute;let killed=0
+  if(core)backend.destroyAttribute=function(a){killed++;return kill.call(this,a)}
+  const cores=renderer.cores=core?.({killed:()=>killed,states,ask,send,look,draw:s=>draw.call(backend,s.o,renderer.info),same:o=>renderer.ones.same(o),noted:o=>renderer.ones.noted(o),STANDS,OTHER,
+    renew(s){const {o}=s;if(s.sent)told(s);if(needs.call(nodes,o))update(o);if(s.q?.place)learn(s.q,o.object.matrixWorld.elements)},
+    })??null
   let asked=false,straight=0,normal=0,followed=0,squares=0
   const rounds=[],first=[],alone=[],none=[]
   // Whether a thing outside the recordings is large enough to hide others behind it.
@@ -689,13 +700,15 @@ export function bundles(renderer,scene,{commons,plain,packed=()=>-1,depth=null,l
       const item=list[i],{object,geometry,material}=item
       if(stats.why)why(item,ctx)
       if(item.group||material.stencilWrite){rest.push(item);continue}
-      const s=stateOf(object,geometry,order),part=keeps&&!s.restless&&!s.hook&&!s.bones&&!s.odd&&keep.stands(object)?keep.part(object):-1
+      const s=stateOf(object,geometry,order);if(s.core!==null&&keeps&&keep.core)continue
+      const part=keeps&&!s.restless&&!s.hook&&!s.bones&&!s.odd&&keep.stands(object)?keep.part(object):-1
       if(s.part!==part&&(keeps||part>=0))seat(s,part)
       if(s.hook)object.onBeforeRender()
       const is=look(s,object,material,geometry)
       if(is!==STANDS){if(s.bundle&&part>=0)s.restless=true;s.age=0;s.bundle=null;if(is===OTHER)s.o=null}
       if(s.odd||!s.o||s.o.context!==ctx||frame===all){rest.push(item);continue}
-      if(is===MOVED||!s.calm||++s.age<s.need){follow.push(s);s.is=is;continue}
+      if(is===MOVED||!s.calm||++s.age<s.need){if(is===MOVED&&cores&&keeps&&keep.core)cores.take(s,item,ctx);follow.push(s);s.is=is;continue}
+      if(cores&&keeps&&keep.core&&cores.take(s,item,ctx)){alone.push(s);continue}
       // The first of a picture also has the shared block sent (webgpu-commons.js).
       if(!asked||(frame+s.slot)%TURNS===0){asked=true;ask(s);if(!s.age){follow.push(s);s.is=MOVED;continue}}
       // (Of a part that is kept, the others of its square are not here.)

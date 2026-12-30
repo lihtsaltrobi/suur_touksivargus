@@ -13,6 +13,7 @@ import {kept} from './still.js'
 import {wake,asleep} from './draw-list-rules.js'
 import {BELOW,RESTS} from './traffic-turns.js'
 import {away,none} from './put-away.js'
+import * as core from './tuum-scene.js'
 import {late as due} from './build-steps.js'
 
 const frozen=new WeakSet(),movers=new WeakSet()
@@ -119,14 +120,14 @@ export const laze=(o,yes)=>spots.laze(spotOf(o),yes)
 // settled: and in a recording of webgpu-bundles.js that is played for it, listed: the last laying out of the list that had it. on: for a comparison in one page.
 export const SEEN=1,KIDS=2,AWAY=4
 const DOZES=1,LAZES=2
-export const spots={on:true,now:1,turn:1,n:0,x:new Float64Array(2048),y:new Float64Array(2048),z:new Float64Array(2048),is:new Uint8Array(2048),rest:new Uint8Array(2048),at:new Int32Array(2048),gone:new Int32Array(2048),lent:new Int32Array(2048),still:new Int32Array(2048),settled:new Int32Array(2048),part:new Int32Array(2048),listed:new Int32Array(2048),home:new Int32Array(2048),
+export const spots={on:true,now:1,turn:1,n:0,x:new Float64Array(2048),y:new Float64Array(2048),z:new Float64Array(2048),is:new Uint8Array(2048),rest:new Uint8Array(2048),at:new Int32Array(2048),gone:new Int32Array(2048),lent:new Int32Array(2048),still:new Int32Array(2048),settled:new Int32Array(2048),part:new Int32Array(2048),listed:new Int32Array(2048),core:new Uint8Array(2048),home:new Int32Array(2048),
   sleep(s,yes){const r=this.rest[s];if(yes!==((r&DOZES)!==0)){this.rest[s]=r^DOZES;dozers+=yes?1:-1}},
   laze(s,yes){this.sleep(s,false);this.rest[s]=yes?LAZES:0},
 }
 export function spotOf(o){
   if(o.spot!==undefined)return o.spot
   const s=o.spot=spots.n++
-  if(s>=spots.is.length)for(const k of ['x','y','z','is','rest','at','gone','lent','still','settled','part','listed','home']){const was=spots[k];spots[k]=new was.constructor(was.length*2);spots[k].set(was)}
+  if(s>=spots.is.length)for(const k of ['x','y','z','is','rest','at','gone','lent','still','settled','part','listed','home','core']){const was=spots[k];spots[k]=new was.constructor(was.length*2);spots[k].set(was)}
   spots.home[s]=-1
   return s
 }
@@ -149,7 +150,7 @@ function nap(o){
   const list=o.children
   for(let i=0;i<list.length;i++)list[i].matrixWorldNeedsUpdate=true
 }
-const {updateMatrix,updateMatrixWorld,add,attach}=T.Object3D.prototype
+const {updateMatrix,updateMatrixWorld,add,attach,remove}=T.Object3D.prototype
 // Whether o hangs on kept ones alone up to the walked root: else its mover's own walk reaches it, or it is not shown yet.
 let top=null
 const inside=o=>{for(;o&&o!==top;o=o.parent);return !!o}
@@ -199,15 +200,22 @@ function calm(o,i){
 const stir=o=>{for(;o;o=o.parent)if(o.calm)o.calm=0}
 T.Object3D.prototype.updateMatrix=function(){
   updateMatrix.call(this)
+  if(this.row>=0)core.marked(this)
   if(!walking&&this.parent)stir(this)
   const k=this.madeOf
   if(k)note(this,k)
   if(!this.matrixAutoUpdate&&!stale&&late[late.length-1]!==this&&apart(this))soon(this)
 }
 const plain=T.Object3D.prototype.updateMatrix
+core.init(plain)
 // B1982: a branch marked as holding nothing that draws (gathered.js) may hold something now, and so may all it hangs on.
 const bears=o=>{for(;o&&o.barren;o=o.parent)o.barren=false}
-T.Object3D.prototype.attach=function(o){bears(this);return attach.call(this,o)}
+T.Object3D.prototype.attach=function(o){bears(this);attach.call(this,o);if(this.row>=0)core.join(o);return this}
+// B2296: what leaves the scene has its numbers for itself again (tuum-scene.js).
+T.Object3D.prototype.remove=function(...list){
+  if(core.live())for(let i=0;i<list.length;i++)if(list[i]?.parent===this)core.leave(list[i])
+  return remove.apply(this,list)
+}
 T.Object3D.prototype.add=function(...list){
   if(this.barren)bears(this)
   if(aside.has(this)){aside.delete(this);bears(this.parent);this.parent?.children.push(this)}
@@ -217,6 +225,7 @@ T.Object3D.prototype.add=function(...list){
     const o=list[i]
     if(!o?.isObject3D)continue
     o.matrixWorldNeedsUpdate=true
+    if(this.row>=0)core.join(o)
     if(o.parent&&inside(o))layout.version++
     if(hung){if(layout.added.length<MOST)layout.added.push(o);else{layout.version++;layout.added.length=0}if(!stale)soon(o,joined)}
     if(o.parent&&aside.has(o))aside.delete(o) // it has a new parent, in the ordinary way
@@ -236,7 +245,7 @@ export function clearOut(g){
   return gone
 }
 function find(o){
-  if(o.matrixAutoUpdate){if(!known.has(o)){known.add(o);live.push(o)}if(stack.length&&!met.has(o)){met.add(o);found.push(o)}return}
+  if(o.matrixAutoUpdate){if(!known.has(o)){known.add(o);live.push(o);if(o.row<0)core.join(o)}if(stack.length&&!met.has(o)){met.add(o);found.push(o)}return}
   const list=away.get(o)||o.children
   for(let i=0;i<list.length;i++)find(list[i])
 }
@@ -259,7 +268,7 @@ function sweep(root){
   for(let n=Math.ceil(Math.max(size,WHOLE)/WHOLE);n--&&stack.length;){
     const o=stack.pop();looked++
     if(!o.parent)continue
-    if(o.matrixAutoUpdate){if(!met.has(o)){met.add(o);found.push(o)}continue}
+    if(o.matrixAutoUpdate){if(!met.has(o)){met.add(o);found.push(o);if(o.row<0)core.join(o)}continue}
     if(o.matrixWorldNeedsUpdate||o.updateMatrixWorld!==updateMatrixWorld){if(o.matrixWorldNeedsUpdate)walks.turned++;step(o,false)}
     const list=away.get(o)||o.children
     for(let i=list.length;i--;)stack.push(list[i])
@@ -274,9 +283,10 @@ function hidden(o){
   const e=o.matrixWorld.elements,c=camera?.position
   return !!c&&asleep(Math.hypot(e[12]-c.x,e[13]-c.y,e[14]-c.z))
 }
+const far=o=>dozers>0&&o.spot!==undefined&&(spots.rest[o.spot]&DOZES)!==0
 export function listed(root){
   const walk=root.updateMatrixWorld
-  top=root;stale=true
+  top=root;stale=true;core.from(root)
   root.updateMatrixWorld=function(force){
     if(force||stale||this.matrixAutoUpdate||this.matrixWorldNeedsUpdate){
       stale=false;walks.full++;walks.turned++;spots.now++ // nothing is written on this walk, so nobody goes by the last one's
@@ -290,9 +300,12 @@ export function listed(root){
     walking=true
     const turn=walks.listed%wake,lag=walks.listed%LAG,round=walks.listed%RESTS
     if(placed!==live){placed=live;seats=live.map(spotOf)}else for(let i=seats.length;i<live.length;i++)seats.push(spotOf(live[i])) // what follow() found
+    if(core.live())core.walk(step,far)
     for(let i=0;i<live.length;i++){
       const o=live[i]
       const s=seats[i]
+      // (Out of the picture and where it was: only its number for this picture.)
+      if(o.row>=0){if(!core.moved(o)&&spots.rest[s]&&walks.hide&&i%LAG!==lag)spots.at[s]=spots.now;else write(o,s);continue}
       if(below[i]&&i%RESTS!==round){if(spots.gone[s]===spots.turn&&spots.is[s]&AWAY)spots.at[s]=spots.now;else write(o,s);continue}
       if(i%wake!==turn){
         const off=walks.hide&&i%LAG!==lag
@@ -313,4 +326,5 @@ export function listed(root){
   return root
 }
 onSetup(()=>listed(scene))
-testApi({walks})
+if(core.wanted())core.start().then(on=>{if(on)touched()}) // everything is looked for anew, and joins
+testApi({walks,tuum:()=>core.check(T)})

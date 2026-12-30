@@ -1,6 +1,6 @@
 // tuum.js: the core (tuum/, docs/tuum.md) for the game's scripts: the same face whether it is WebAssembly (browser) or machine code
 // (globalThis.__tuum, put there by the app). load() answers null where there is no core; the game then goes on without it.
-export const FACE=1
+export const FACE=2
 const over=(calls,buffer)=>{
   // WebAssembly's memory moves when it grows, so nobody keeps a view of it for longer than one call.
   const floats=(at,n)=>new Float32Array(buffer(at,n*4),buffer.whole?at:0,n),words=(at,n)=>new Uint32Array(buffer(at,n*4),buffer.whole?at:0,n)
@@ -20,7 +20,9 @@ const over=(calls,buffer)=>{
       drop(){calls.field_drop(f)}
     }
   }
-  return {kind:buffer.whole?'wasm':'native',calls,floats,words,field}
+  // A row of the core's own numbers to keep: Kind is Float64Array and the like. Good until the memory moves (moved()).
+  const row=(Kind,at,n)=>new Kind(buffer(at,n*Kind.BYTES_PER_ELEMENT),buffer.whole?at:0,n)
+  return {kind:buffer.whole?'wasm':'native',calls,floats,words,field,row}
 }
 export function fromNative(part){
   if(part?.tuum_face?.()!==FACE)return null
@@ -33,7 +35,9 @@ export async function fromWasm(bytes){
   return over(e,Object.assign(()=>e.memory.buffer,{whole:true}))
 }
 let asked=null
-export const wanted=(search=globalThis.location?.search)=>new URLSearchParams(search||'').get('tuum')==='1'
+// ?tuum=1 for one visit; the setting `tuum` = 1 of this device for good (the app has no address line); ?tuum=0 leaves it out all the same.
+const kept=k=>{try{return globalThis.localStorage?.getItem(k)}catch{return null}}
+export const wanted=(search=globalThis.location?.search)=>(new URLSearchParams(search||'').get('tuum')??kept('tuum'))==='1'
 export const load=()=>asked||=(async()=>{
   try{
     if(globalThis.__tuum)return fromNative(globalThis.__tuum)

@@ -2,6 +2,7 @@
 // the player's own, other players' and the traffic's alike. B1117: the faster you drive, the wider you see.
 // Nothing is sent: every screen works it out from how the car moves. Rules: lean-rules.js.
 import {T} from './art.js'
+import {marked} from './tuum-scene.js'
 import {skiing} from './ski.js'
 import {soft,fresh,feel,swing,rock,heave,shape,lift,widen,settled,wrote} from './lean-rules.js'
 import {looseAt} from './surface.js'
@@ -46,11 +47,11 @@ onFrame(472,dt=>{
     if(!lean)continue
     wrote(s)
     const [a1,a2,a3,b1,b2,b3,c1,c2,c3]=shape(s)
-    lean.matrix.set(a1,a2,a3,0,b1,b2,b3,lift(s),c1,c2,c3,0,0,0,0,1);lean.matrixWorldNeedsUpdate=true
+    lean.matrix.set(a1,a2,a3,0,b1,b2,b3,lift(s),c1,c2,c3,0,0,0,0,1);lean.matrixWorldNeedsUpdate=true;marked(lean)
   }
   for(const [id,s] of states)if(s.frame!==G.elapsed){
     // Out of sight the body goes back to level, so nothing stays frozen aslant.
-    const lean=body(s.o);if(lean){lean.matrix.identity();lean.matrixWorldNeedsUpdate=true}
+    const lean=body(s.o);if(lean){lean.matrix.identity();lean.matrixWorldNeedsUpdate=true;marked(lean)}
     states.delete(id)
   }
 })

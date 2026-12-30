@@ -21,6 +21,7 @@ import {farCarsCast,nearBox,keptFor,lead} from './shadow-rules.js'
 import {Row} from './rows.js'
 import {begin as beginTiny,end as endTiny} from './tiny.js'
 import {away,none} from './put-away.js'
+import * as core from './tuum-scene.js'
 import {whole as wholeScene} from './draw-list.js'
 import {lightsIn} from './light-list.js'
 import {cut} from './slices.js'
@@ -564,12 +565,13 @@ function make(){
   for(const r of rows)r.end()
 }
 export function show(render){
+  core.settle() // B2296: while all of them have their parts
   if(!holds(planned)){if(planned){unveil();forget()}make()}
   planned=null
   const unready=prepare()
   spots.turn++
   for(let i=0;i<hidden.n;i++){const actor=hidden.at[i];actor.children=none;if(actor.spot!==undefined&&!actor.userData.far)spots.gone[actor.spot]=spots.turn}
-  for(let i=0;i<simple.n;i+=3){const o=simple.at[i];o.children=simple.at[i+2];o.matrixWorldNeedsUpdate=true}
+  for(let i=0;i<simple.n;i+=3){const o=simple.at[i];o.children=simple.at[i+2];o.matrixWorldNeedsUpdate=true;if(o.row>=0)core.standIn(o,o.children[0])}
   for(let i=0;i<fading.length;i+=2){starts[i>>1]=undo.length;fadeActor(fading[i],fading[i+1],undo,isWebGPU(renderer))}
   if(fading.length)fadeReady()
   for(const {o} of unready)o.visible=false

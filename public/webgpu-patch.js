@@ -23,11 +23,13 @@ import {bundles} from './webgpu-bundles.js'
 import {depthFirst} from './webgpu-depth.js'
 import {modules} from './webgpu-modules.js'
 import {slots,groups,draws,passes} from './webgpu-lean.js'
+import {frames} from './webgpu-frame.js'
 import {loosen} from './webgpu-loose.js'
 import {holds} from './webgpu-holds.js'
 import {onKeys,drawnTable} from './on-key.js'
 import {before,behind} from './straight-rules.js'
 import {finish} from './build-steps.js'
+import {coreDraws,placesOf} from './tuum-draws.js'
 
 const library={MeshStandardMaterial:'standard',MeshPhysicalMaterial:'physical',MeshLambertMaterial:'lambert',MeshPhongMaterial:'phong',MeshBasicMaterial:'basic',MeshDepthMaterial:'depth'}
 export const canPatch=type=>type in library
@@ -612,8 +614,8 @@ export function install(W,renderer){
   renderer.setOpaqueSort?.(before);renderer.setTransparentSort?.(behind) // three.js's order, without an object for each difference
   renderer.ones=draws(renderer);renderer.loose=loosen(renderer)
   renderer.standing=(city,keep=null)=>{
-    const places=slots(renderer.backend.device),lean=renderer.lean={places,groups:groups(renderer.backend,places,b=>common.owns(b.nodeUniform)||b.nodeUniform instanceof OwnArray)}
-    renderer.depthFirst=depth;renderer.bundles=bundles(renderer,city,{commons:common,depth,lean,keep,plain:T.Object3D.prototype,packed:g=>g.packedAt!==count(g)?-1:refit(g)?1:0})
+    const {tuum:core=null}=renderer,places=core?placesOf(core,renderer.backend.device):slots(renderer.backend.device),lean=renderer.lean={places,groups:groups(renderer.backend,places,b=>common.owns(b.nodeUniform)||b.nodeUniform instanceof OwnArray)}
+    renderer.depthFirst=depth;renderer.bundles=bundles(renderer,city,{commons:common,depth,lean,keep,core:core&&keep?inside=>coreDraws({renderer,scene:city,core,places,keep,inside}):null,plain:T.Object3D.prototype,packed:g=>g.packedAt!==count(g)?-1:refit(g)?1:0})
   }
   const makeBuilder=renderer.backend.createNodeBuilder,tidy=b=>{b.vertexShader=plainNames(b.vertexShader).replace(/(?<!@invariant )@builtin\(\s*position\s*\)/,'@invariant @builtin( position )');b.fragmentShader=plainNames(b.fragmentShader)}
   renderer.backend.createNodeBuilder=function(...of){
@@ -1067,6 +1069,7 @@ export function install(W,renderer){
   // fills it (bloom.js, plain.js). three.js makes the canvas's buffers anew when this changes.
   renderer.smoothCanvas=on=>{renderer._samples=on?4:0;renderer.depth=on}
   // GLSL's depth for the passes that go from the picture back into the world (taa.js, speed-blur.js): z -w..w.
+  renderer.frames=frames(renderer)
   renderer.passes=passes(renderer,m=>!m._patch?.pictures||m._patch.pictures.key===picturesOf(m.uniforms,gone).key)
   renderer.glDepth=new T.Matrix4().set(1,0,0,0,0,1,0,0,0,0,2,-1,0,0,0,1)
   return {programs}
