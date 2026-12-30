@@ -39,6 +39,22 @@ export function anyNear(lines,x,z,limit){
   }
   return false
 }
+// B2302: whether one of some things {x,z} is nearer than r metres, as list.some(q=>Math.hypot(q.x-x,q.z-z)<r): that made an arrow and
+// a number object or two for each thing of the tile at each question. One whose x or z alone is that far off needs no root: it is never the smaller.
+export function thingBy(list,x,z,r){
+  if(list)for(let i=0;i<list.length;i++){const q=list[i],u=q.x-x,v=q.z-z;if(!(u>=r||u<=-r||v>=r||v<=-r)&&Math.hypot(u,v)<r)return true}
+  return false
+}
+// The same for rows with their place in them: x first, z the k-th number.
+export function rowBy(list,x,z,r,k=1){
+  if(list)for(let i=0;i<list.length;i++){const q=list[i],u=q[0]-x,v=q[k]-z;if(!(u>=r||u<=-r||v>=r||v<=-r)&&Math.hypot(u,v)<r)return true}
+  return false
+}
+// Whether x,z is in one of some solids other than `own`, by holds(solid,x,z,r).
+export function inOther(holds,list,own,x,z,r){
+  for(let i=0;i<list.length;i++)if(list[i]!==own&&holds(list[i],x,z,r))return true
+  return false
+}
 function inHole(holes,x,z){
   if(holes)for(let i=0;i<holes.length;i++)if(within(holes[i],x,z))return true
   return false

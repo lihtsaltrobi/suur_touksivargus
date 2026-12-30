@@ -44,10 +44,21 @@ export function shoreOf(t){
 // shore has come, the strips themselves.
 export function inBay(tile,x,z){
   const field=knownShore(tile)?.field,d=field&&shoreAt(field,x,z)
-  const wet=d!=null?d<0:!!tile?.sea?.some(([a,b,c,d])=>x>=tile.x+a&&x<tile.x+b&&z>=c&&z<d)
+  const wet=d!=null?d<0:inStrips(tile,x,z)
   return wet&&deck(tile,x,z)==null
 }
 
+// B2302: loops, for every spot of a tile's trees, lamps and posts asks these.
+function inStrips(tile,x,z){
+  const list=tile?.sea
+  if(list)for(let i=0;i<list.length;i++){const s=list[i];if(x>=tile.x+s[0]&&x<tile.x+s[1]&&z>=s[2]&&z<s[3])return true}
+  return false
+}
+const inRings=(poly,x,z)=>{let odd=false;for(let i=0;i<poly.length;i++)odd=odd!==crosses(poly[i],x,z);return odd}
+function inPonds(list,x,z,known,ice){
+  if(list)for(let k=0;k<list.length;k++)if(!known?.[k]&&(ice||!frozen(list[k]))&&inRings(list[k],x,z))return true
+  return false
+}
 // Paths and bridges over or along a pond stay walkable within their mapped width.
 function onWay(tile,x,z){
   const ways=tile.ways
@@ -66,7 +77,7 @@ export {frozen}
 // B1743: where the water's level is known, it is where the surface lies over the ground; else inside its outline.
 const pond=(tile,x,z,ice)=>{
   const level=waterLevel(tile,x,z),known=level!==null&&tile.lie.known
-  const wet=known&&(ice||!iced(x,z))&&terrain(tile,x,z)<level-.02||!!tile?.ponds?.some((poly,k)=>!known?.[k]&&(ice||!frozen(poly))&&poly.reduce((odd,r)=>odd!==crosses(r,x,z),false))
+  const wet=known&&(ice||!iced(x,z))&&terrain(tile,x,z)<level-.02||inPonds(tile?.ponds,x,z,known,ice)
   return wet&&!onWay(tile,x,z)&&!onJetty(x,z)
 }
 export {waterLevel}
@@ -82,7 +93,7 @@ export const inWater=(tile,x,z)=>inBay(tile,x,z)||inPond(tile,x,z)
 // B1325: on the ice of a frozen pond.
 export const icy=(tile,x,z)=>pond(tile,x,z,true)&&!pond(tile,x,z,false)
 // Where nothing may grow or stand: water in any season, frozen or not.
-export const waterbed=(tile,x,z)=>inBay(tile,x,z)||pond(tile,x,z,true)||!!tile?.lie&&!!tile.ponds?.some(poly=>poly.reduce((odd,r)=>odd!==crosses(r,x,z),false))&&!onWay(tile,x,z)&&!onJetty(x,z)
+export const waterbed=(tile,x,z)=>inBay(tile,x,z)||pond(tile,x,z,true)||!!tile?.lie&&inPonds(tile.ponds,x,z,null,true)&&!onWay(tile,x,z)&&!onJetty(x,z)
 
 export const tide={value:0}
 // B1726: shared with ponds and the open sea off Aegna. The tier is uniform across a draw, so

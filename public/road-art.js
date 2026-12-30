@@ -131,6 +131,28 @@ function* pave(t,street){
   yield* steps(t,'teekate',(function*(){water=yield* laid(t,work)})(),{keep:true}) // B1979: each under a guard (tile-guard.js)
   yield* steps(t,'tiigid',pondSteps(t,water))
 }
+// B2302: whether the point d metres along the piece of line from p to q, len long, is on the tile; and what stands beside it: a site for a
+// lamp, a bench or a bin, and a parked scooter where one is due (true: it was put there). In functions of their own, which the browser
+// makes fast: in the steps of along() every number was an object, and each point a list.
+function ownSpot(t,p,q,len,d){
+  const X=p[0]+(q[0]-p[0])/len*d,Z=p[1]+(q[1]-p[1])/len*d
+  return Math.max(Math.abs(X-t.x),Math.abs(Z-t.z))<=165&&Math.round(X/300)*300===t.x&&Math.round(Z/300)*300===t.z
+}
+function sideSpot(t,way,p,q,len,d,at,due,sites,loops){
+  const {width}=way,dx=(q[0]-p[0])/len,dz=(q[1]-p[1])/len,X=p[0]+dx*d,Z=p[1]+dz*d,a=Math.atan2(dx,dz)
+  if(width>=3&&sites.length<240&&streetAt(way,at)){
+    const side=((Math.floor(X+Z)&1)?1:-1)*(width/2+(width>=6?4.25:2.4))
+    sites.push([X+dz*side,Z-dx*side,a])
+  }
+  if(!due||width<6||Math.hypot(X,Z)<=29||!scootersAt(way,at))return false
+  const out=width/2+flareAt(way,at,1)+1.6,x=X+dz*out,z=Z-dx*out
+  if(Math.round(x/300)*300!==t.x||Math.round(z/300)*300!==t.z||onTrack(t,x,z,1.2))return false
+  if(!parkable(x,z,dz,-dx,{ways:t.ways,loops,rides:t.rides}))return false
+  // B931: no props in ponds or the bay.
+  if(covered(x,z,1.3)||anyAt(t.solids,x,z,1.3)||kept(t,x,z)||waterbed(t,x,z))return false
+  t.rides.push({x,z,a,...parkedAs(x,z),id:'s'+x.toFixed(1)+':'+z.toFixed(1)})
+  return true
+}
 function* along(t,street,heightAt,stolen,fallen,walls,watched){
   // B1982: the streets' surface is laid by a tile worker meanwhile, and put up below (road-mesh.js).
   // B1451: the locomotive's stub is on its plinth, not on the ground.
@@ -213,7 +235,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
     const c=roadClass(w)
     if(w.width<5||c==='street')continue
     if(late())yield
-    for(let k=1;k<w.line.length;k++){const [a,b]=w.line[k-1],[u,v]=w.line[k];if(mine((a+u)/2,(b+v)/2))weighed+=Math.hypot(u-a,v-b)*rushCars(c)}
+    for(let k=1;k<w.line.length;k++){const p=w.line[k-1],q=w.line[k];if(mine((p[0]+q[0])/2,(p[1]+q[1])/2))weighed+=Math.hypot(q[0]-p[0],q[1]-p[1])*rushCars(c)}
   }
   for(const way of [...waysBelow(t),...t.ways]){ // B2067: with those under the street
     yield
@@ -222,31 +244,14 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
     let along=0,nextBolt=20,run=0
     for(let k=1;k<line.length;k++){
       if(late())yield
-      const [x,z]=line[k-1],[u,v]=line[k],len=Math.hypot(u-x,v-z)
+      const p=line[k-1],q=line[k],x=p[0],z=p[1],u=q[0],v=q[1],len=Math.hypot(u-x,v-z)
       if(len<.1)continue
-      const dx=(u-x)/len,dz=(v-z)/len,a=Math.atan2(dx,dz)
-      const point=(d,side=0)=>[x+dx*d+dz*side,z+dz*d-dx*side]
-      const own=([X,Z])=>Math.round(X/300)*300===t.x&&Math.round(Z/300)*300===t.z
       const count=Math.ceil(len/10)
       for(let j=0;j<count;j++){
-        const d=len/count*(j+.5),p=point(d)
-        const [X,Z]=p
-        if(Math.max(Math.abs(X-t.x),Math.abs(Z-t.z))>165)continue
-        if(!own(p))continue
+        const d=len/count*(j+.5)
+        if(!ownSpot(t,p,q,len,d))continue
         if(late())yield
-        if(width>=3&&sites.length<240&&streetAt(way,along+d)){
-          const side=(Math.floor(X+Z)&1)?1:-1
-          sites.push([...point(d,side*(width/2+(width>=6?4.25:2.4))),a])
-        }
-        if(Math.hypot(X,Z)>29 && along+d>=nextBolt && width>=6 && scootersAt(way,along+d)){
-          const [tx,tz]=point(d,width/2+flareAt(way,along+d,1)+1.6)
-          if(!own([tx,tz])||onTrack(t,tx,tz,1.2))continue
-          if(!parkable(tx,tz,dz,-dx,{ways:t.ways,loops,rides:t.rides}))continue
-          // B931: no props in ponds or the bay.
-          if(covered(tx,tz,1.3)||anyAt(t.solids,tx,tz,1.3)||kept(t,tx,tz)||waterbed(t,tx,tz))continue
-          t.rides.push({x:tx,z:tz,a,...parkedAs(tx,tz),id:'s'+tx.toFixed(1)+':'+tz.toFixed(1)})
-          nextBolt=along+d+45
-        }
+        if(sideSpot(t,way,p,q,len,d,along+d,along+d>=nextBolt,sites,loops))nextBolt=along+d+45
       }
       along+=len
       if(late())yield
@@ -257,16 +262,18 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
       run+=len
       const due=len>18||cls!=='street'&&width>=5&&run>=STRETCH,piece=run
       if(due)run=0
-      const mid=point(len/2),here=due&&own(mid),open=here&&begun()<tileBusy(...mid,today.season),parnu=here&&inParnu(...mid)
-      const busy=here&&!parnu&&busyAt(...mid,{places:t.places,stops:t.stops}),most=busy?peak(busy,today.season):0,folk=here?peopleAt(way,Math.max(0,along-len/2)):1,needs=busy?walkersFor(index,most):[]
+      // B2302: a piece where nothing starts (most of them) goes no further: its middle and its rest were made for nothing.
+      if(!due||!ownSpot(t,p,q,len,len/2)){t.jams??=0;continue}
+      const mid=[x+(u-x)/len*(len/2),z+(v-z)/len*(len/2)],open=begun()<tileBusy(...mid,today.season),parnu=inParnu(...mid)
+      const busy=!parnu&&busyAt(...mid,{places:t.places,stops:t.stops}),most=busy?peak(busy,today.season):0,folk=peopleAt(way,Math.max(0,along-len/2)),needs=busy?walkersFor(index,most):[]
       if(folk<1)for(let i=0;i<needs.length;i++)needs[i]/=folk // B2264: fewer in the country; who never comes is only counted below
       // B1192: a main or arterial road starts its rush hour cars as well, out only while its density is high enough.
       // B1543: its share of the tile's (allot), so that every main road of the tile gets some.
-      const rushing=here&&!parnu&&width>=5?Math.min(allot(owed,rushFor(0),piece,cls,weighed),Math.max(0,rushFor(0)-(t.jams||0))):0
+      const rushing=!parnu&&width>=5?Math.min(allot(owed,rushFor(0),piece,cls,weighed),Math.max(0,rushFor(0)-(t.jams||0))):0
       t.jams=(t.jams||0)+rushing
       // B1543: a main or arterial road keeps its ordinary cars and its walker past the tile's busy count (which the side
       // streets listed before it may have used up), a few more by the tier (jams-rules.js roomFor).
-      const roomy=!open&&here&&!parnu&&width>=5&&cls!=='street'&&begun()<tileBusy(...mid,today.season)+roomFor(0)
+      const roomy=!open&&!parnu&&width>=5&&cls!=='street'&&begun()<tileBusy(...mid,today.season)+roomFor(0)
       if(open||roomy||needs.length>1||rushing){
         // B1445: a busy street (the road traffic noise along it, busy-rules.js) starts more cars, a quiet one fewer.
         // B1594: one walker a stretch, but in Pärnu more in summer (most on the long stretches by the beach) and fewer in winter.
@@ -289,11 +296,11 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           // B1921: past this tier's own number one of the crowd is only counted, so whoever comes after is the same on every tier.
           if(walk&&need>=1&&++crowdHere>extraFor(G.quality)&&!officer){index++;left++;continue}
           // B1410: about the IT offices every other walker is a front-end developer in cat ears and knee socks.
-          const coder=walk&&!officer&&isDev(seed,...point(len/2))
+          const coder=walk&&!officer&&isDev(seed,...mid)
           // B1519: in Valga some come over from Valka, more of them nearer the border: Latvian, their own stride, a scarf on some.
-          const lv=walk&&!officer&&!coder&&visitor(id,...point(len/2))
+          const lv=walk&&!officer&&!coder&&visitor(id,...mid)
           // B1594: in Pärnu many are Finnish tourists, about half of them by the beach in summer: a cap or bobble hat, some a scarf.
-          const fi=walk&&!officer&&!coder&&!lv&&finnish(id,...point(len/2),today.season)
+          const fi=walk&&!officer&&!coder&&!lv&&finnish(id,...mid,today.season)
           const look=officer?uniformed(wardrobe(seed)):coder?dev(wardrobe(seed),seed):lv&&scarf(id)?{...wardrobe(seed),scarf:1}:fi?finnLook(wardrobe(seed),id,today.season):wardrobe(seed)
           const wheels=walk&&!officer&&mount(seed) // B1393
           const mate=walk&&!officer&&!coder&&!wheels&&company&&joinsGroup(id,company.members)?company:null // B1183

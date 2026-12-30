@@ -65,13 +65,11 @@ export function rings(ways){
 // pavement squeezed between two roads, and never crowding another scooter.
 // (x,z) is the spot and (nx,nz) points away from the street it belongs to.
 export function parkable(x,z,nx,nz,{ways,loops,rides}){
-  if(rides.some(v=>(v.type==='Bolt'||cycles.includes(v.type))&&Math.hypot(v.x-x,v.z-z)<20))return false
-  if(loops.some(o=>Math.hypot(x-o.x,z-o.z)<o.r+o.width/2+4))return false
+  for(let i=0;i<rides.length;i++){const v=rides[i];if((v.type==='Bolt'||cycles.includes(v.type))&&Math.hypot(v.x-x,v.z-z)<20)return false}
+  for(let i=0;i<loops.length;i++){const o=loops[i];if(Math.hypot(x-o.x,z-o.z)<o.r+o.width/2+4)return false}
   // B1982: of the ways those by each point (squares-rules.js), not all of the tile's for each scooter.
-  if(waysBy(ways,x,z).some(w=>near(w.line,x,z)<w.width/2+1.2))return false
-  for(let d=2;d<=14;d+=2){
-    const u=x+nx*d,v=z+nz*d
-    if(waysBy(ways,u,v).some(w=>w.width>=4&&near(w.line,u,v)<w.width/2))return false
-  }
+  if(onWay(waysBy(ways,x,z),x,z,0,1.2))return false
+  for(let d=2;d<=14;d+=2)if(onWay(waysBy(ways,x+nx*d,z+nz*d),x+nx*d,z+nz*d,4,0))return false
   return true
 }
+const onWay=(ways,x,z,least,more)=>{for(let i=0;i<ways.length;i++){const w=ways[i];if((!least||w.width>=least)&&near(w.line,x,z)<w.width/2+more)return true}return false}

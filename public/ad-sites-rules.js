@@ -10,7 +10,7 @@ import {piers,shelterSpots,posterIn} from './posters-rules.js'
 import {toWorld} from './props-rules.js'
 import {late,finish} from './build-steps.js'
 import {crownsOf,hidden} from './ad-view-rules.js'
-import {anyAt} from './shapes.js'
+import {anyAt,thingBy,rowBy,inOther} from './shapes.js'
 import {waysBy} from './squares-rules.js'
 import {inTheWay,onTrack} from './track-way.js' // B2139
 import {streetAt,gravel,byGravel,advertsAt} from './place-rules.js' // B2264
@@ -71,7 +71,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   const offRoad=(x,z,m=2)=>!waysBy(streets,x,z).some(w=>w.width>=4&&distance(w.line,x,z,kerb(w.width)+m)<kerb(w.width)+m)
   // Out of the way of everything of the street that stands on the pavement or marks a crossing.
   const clear=(x,z)=>own(x,z)&&clearVerge(t,x,z)&&offRoad(x,z)&&!byGravel(t.ways,x,z,distance)&&
-    !(t.things||[]).some(q=>Math.hypot(q.x-x,q.z-z)<3)&&!(t.posts||[]).some(([u,v])=>Math.hypot(u-x,v-z)<2.5)&&
+    !thingBy(t.things,x,z,3)&&!rowBy(t.posts,x,z,2.5)&&
     !inTheWay(t,x,z,.5)&&!(t.crossWalks||[]).some(w=>Math.hypot(w.x-x,w.z-z)<w.hw+6)&&
     !(t.signals||[]).some(s=>Math.hypot(s.x-x,s.z-z)<(s.box||6)+6||s.arms.some(a=>a.pole&&Math.hypot(a.pole.x-x,a.pole.z-z)<4))&&
     !boards.some(b=>Math.hypot(b.x-x,b.z-z)<(b.big?10:6))
@@ -91,8 +91,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
   if(late())yield
   for(const p of along(t,10)){
     if(late())yield
-    const toStop=Math.min(Infinity,...stops.map(([u,v])=>Math.hypot(u-p.x,v-p.z)))
-    const order=(toStop<30?0:1)+hash(Math.round(p.x*2),Math.round(p.z*2)+3)
+    const order=(rowBy(stops,p.x,p.z,30)?0:1)+hash(Math.round(p.x*2),Math.round(p.z*2)+3)
     lights.push({...p,order})
   }
   lights.sort((a,b)=>a.order-b.order)
@@ -211,7 +210,7 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
     const line=b.line,n=line.length-(line[0][0]===line.at(-1)[0]&&line[0][1]===line.at(-1)[1]?1:0)
     for(let i=0;i<n;i++){
       if(late())yield
-      const [x0,z0]=line[i],[x1,z1]=line[(i+1)%n],width=Math.hypot(x1-x0,z1-z0)
+      const a=line[i],c=line[(i+1)%n],x0=a[0],z0=a[1],x1=c[0],z1=c[1],width=Math.hypot(x1-x0,z1-z0)
       if(width<7)continue
       const dx=(x1-x0)/width,dz=(z1-z0)/width,list=piers(width,look.style)
       if(!list.length)continue
@@ -219,10 +218,10 @@ export function* siteSteps(t,{clearVerge,distance,inside,tagsAt,share=1}){
       let nx=dz,nz=-dx
       if(inside(b,px+nx*.6,pz+nz*.6,0)){nx=-nx;nz=-nz}
       if(inside(b,px+nx*.6,pz+nz*.6,0)||!own(px,pz))continue
-      if(t.solids.some(o=>o!==b&&inside(o,px+nx*(B.out+B.w),pz+nz*(B.out+B.w),.2)))continue
+      if(inOther(inside,t.solids,b,px+nx*(B.out+B.w),pz+nz*(B.out+B.w),.2))continue
       let best=Infinity
-      for(const w of ways)best=Math.min(best,distance(w.line,px+nx,pz+nz)-w.width/2)
-      if(best<1.5||best>14||plates.some(p=>Math.hypot(p.x-px,p.z-pz)<2.5))continue
+      for(let k=0;k<ways.length;k++)best=Math.min(best,distance(ways[k].line,px+nx,pz+nz)-ways[k].width/2)
+      if(best<1.5||best>14||thingBy(plates,px,pz,2.5))continue
       fronts.push({px,pz,nx,nz,y:look.y})
     }
   }

@@ -6,7 +6,7 @@
 // to `cap` of them by the quality level. Cosmetic and each player's own: nothing is sent.
 import {T} from './art.js'
 import {leafAtlas,wetGlsl,showLitter} from './litter.js'
-import {share,sheds,rate,cap,reach,spawn,fly,land,lie,shown,kick,again,kickSpeed,throwRate,cellOf,litterPalettes,shapes} from './leaves-rules.js'
+import {share,sheds,rate,cap,reach,spawn,fly,land,lie,shown,kick,again,kickSpeed,throwRate,cellKey,litterPalettes,shapes} from './leaves-rules.js'
 import {now} from './season.js'
 import {today} from './weather.js'
 import {wet} from './wet.js'
@@ -87,7 +87,7 @@ function add(l){
 // The litter lying under a place (litter.js counts it in 4 m cells), 0 where the tile has none.
 function lying(x,z){
   const t=town.tiles.get(Math.round(x/300)+','+Math.round(z/300))
-  return t?.leafCells?.get(cellOf(x,z))||0
+  return t?.leafCells?.get(cellKey(x,z))||0
 }
 // Leaves a fast car or a runner throws up from the litter it goes through, at its wheels or feet.
 const thrown=new Map()

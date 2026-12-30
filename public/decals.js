@@ -26,7 +26,7 @@ import {tagsOf,groundSpotting,wallSpots,postSpots,wallsOf,wallKind,windowed,SILL
 import {paintDecals,decalsPainting} from './decal-art.js'
 import {paper,brief} from './paper.js'
 import {hanger} from './hung.js'
-import {anyAt,nearer,anyNear} from './shapes.js'
+import {anyAt,nearer,anyNear,thingBy} from './shapes.js'
 import {solidsBy,waysBy,ROUND} from './squares-rules.js'
 
 let atlas=null
@@ -75,16 +75,21 @@ onFrame(509,()=>{
 },{turn:true})
 
 // A mesh of quads: [{corners,normal,uv:[u0,v0,u1,v1],flip,color:[r,g,b,a]}].
+// B2302: one into the lists number by number: a list was made for each corner, each colour and each pair of triangles.
+function quad(q,k,X,Z,pos,nor,uv,col,index){
+  const r=q.uv,a=q.flip?r[2]:r[0],b=q.flip?r[0]:r[2],m=k*4,i=k*6
+  for(let j=0;j<4;j++){
+    const c=q.corners[j],p=k*12+j*3,w=k*8+j*2,h=k*16+j*4
+    pos[p]=c[0]-X;pos[p+1]=c[1];pos[p+2]=c[2]-Z
+    nor[p]=q.normal[0];nor[p+1]=q.normal[1];nor[p+2]=q.normal[2]
+    col[h]=q.color[0];col[h+1]=q.color[1];col[h+2]=q.color[2];col[h+3]=q.color[3]
+    uv[w]=j&1?b:a;uv[w+1]=j&2?r[3]:r[1]
+  }
+  index[i]=m;index[i+1]=m+1;index[i+2]=m+2;index[i+3]=m+2;index[i+4]=m+1;index[i+5]=m+3
+}
 function* mesh(t,quads,kind,name){
   const n=quads.length,pos=new Float32Array(n*12),nor=new Float32Array(n*12),uv=new Float32Array(n*8),col=new Float32Array(n*16),index=new Uint32Array(n*6)
-  quads.forEach((q,k)=>{
-    const [u0,v0,u1,v1]=q.uv,[a,b]=q.flip?[u1,u0]:[u0,u1]
-    q.corners.forEach(([x,y,z],j)=>{
-      pos.set([x-t.x,y,z-t.z],k*12+j*3);nor.set(q.normal,k*12+j*3);col.set(q.color,k*16+j*4)
-    })
-    uv.set([a,v0,b,v0,a,v1,b,v1],k*8)
-    index.set([0,1,2,2,1,3].map(i=>i+k*4),k*6)
-  })
+  for(let k=0;k<n;k++)quad(quads[k],k,t.x,t.z,pos,nor,uv,col,index)
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.BufferAttribute(pos,3))
   geo.setAttribute('normal',new T.BufferAttribute(nor,3))
@@ -164,23 +169,27 @@ function* walls(t,inside,own){
 }
 
 const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const p=ring[i],q=ring[j],a=p[0],b=p[1],u=q[0],v=q[1];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
+const inRings=(rings,x,z)=>{for(let i=0;i<rings.length;i++)if(inRing(rings[i],x,z))return true;return false}
 const apartments=new Set(['khrushchovka','panel9','functionalist','tallinnamaja'])
 export function* decals(t,distance,inside){
   const own=(x,z)=>Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<150
   const squares=new Map(),tags=(x,z)=>{
-    const k=Math.floor(x/30)+','+Math.floor(z/30)
-    if(!squares.has(k))squares.set(k,tagsOf(labelsAt(t.areas||[],x,z)))
-    return squares.get(k)
+    const k=Math.floor(x/30)*4194304+Math.floor(z/30);let l=squares.get(k)
+    if(!l)squares.set(k,l=tagsOf(labelsAt(t.areas||[],x,z)))
+    return l
   }
   const houses=t.solids.filter(b=>b.line),zebras=kerbs(t).zebras||[],decks=t.grid&&t.grades?.length?t.grades:null
   const carriageways=t.ways.filter(w=>w.width>=3),marked=t.ways.filter(w=>w.width>=6)
-  const on=(list,x,z,r)=>waysBy(list,x,z).some(w=>nearer(w.line,x,z,w.width/2+r))
+  // B2302: loops in what every spot asks.
+  const on=(list,x,z,r)=>{const l=waysBy(list,x,z);for(let i=0;i<l.length;i++)if(nearer(l[i].line,x,z,l[i].width/2+r))return true;return false}
+  const boxed=(l,x,z,r)=>{for(let i=0;i<l.length;i++){const b=l[i];if(!b.line&&b.h>(b.base??-Infinity)&&inside(b,x,z,r*.5))return true}return false}
+  const crossed=(x,z,r)=>{for(let i=0;i<zebras.length;i++){const q=zebras[i];if(Math.hypot(q.p[0]-x,q.p[1]-z)<r+q.way.width/2)return true}return false}
   const world={
     tags,
-    house:(x,z,r)=>anyAt(r<ROUND?solidsBy(houses,x,z):houses,x,z,r)||(r<ROUND?solidsBy(t.solids,x,z):t.solids).some(b=>!b.line&&b.h>(b.base??-Infinity)&&inside(b,x,z,r*.5)),
+    house:(x,z,r)=>anyAt(r<ROUND?solidsBy(houses,x,z):houses,x,z,r)||boxed(r<ROUND?solidsBy(t.solids,x,z):t.solids,x,z,r),
     street:(x,z,r)=>on(carriageways,x,z,r)||anyNear(t.rails||[],x,z,2)||anyNear(t.trams||[],x,z,2),
     marked:(x,z,r)=>on(marked,x,z,r),
-    zebra:(x,z,r)=>zebras.some(q=>Math.hypot(q.p[0]-x,q.p[1]-z)<r+q.way.width/2),
+    zebra:crossed,
     water:(x,z)=>waterbed(t,x,z),
     deck:(x,z)=>!!decks&&underDeck(decks,x,z,1)
   }
@@ -191,9 +200,9 @@ export function* decals(t,distance,inside){
   const posters=(t.posters||[]).filter(s=>s.type==='wall'),plates=t.plates||[],shops=(t.places||[]).filter(q=>Number.isFinite(q.x))
   // B1279: and off the pipes, gas pipes and cabinets on the walls (utilities.js, recorded in the tile's kits).
   const fixed=t.kits?.wall||[]
-  const keep=(x,z,w,y,h=0)=>!posters.some(s=>Math.hypot(s.x-x,s.z-z)<w/2+.7)&&!plates.some(p=>Math.hypot(p.x-x,p.z-z)<w/2+.8)&&
-    !fixed.some(q=>Math.abs(q.x-x)<8&&Math.abs(q.z-z)<8&&Math.hypot(q.x-x,q.z-z)<(w+q.w)/2+.2&&(y==null||y-h/2<q.y1+.1&&y+h/2>q.y0-.1))
-  const homeKeep=(x,z,w,y,h)=>keep(x,z,w,y,h)&&!shops.some(q=>Math.hypot(q.x-x,q.z-z)<5)
+  const byPipe=(x,z,w,y,h)=>{for(let i=0;i<fixed.length;i++){const q=fixed[i];if(Math.abs(q.x-x)<8&&Math.abs(q.z-z)<8&&Math.hypot(q.x-x,q.z-z)<(w+q.w)/2+.2&&(y==null||y-h/2<q.y1+.1&&y+h/2>q.y0-.1))return true}return false}
+  const keep=(x,z,w,y,h=0)=>!thingBy(posters,x,z,w/2+.7)&&!thingBy(plates,x,z,w/2+.8)&&!byPipe(x,z,w,y,h)
+  const homeKeep=(x,z,w,y,h)=>keep(x,z,w,y,h)&&!thingBy(shops,x,z,5)
   const tags1=wallSpots(list.filter(w=>!w.windows),world,{keep})
   yield
   const tags2=wallSpots(list.filter(w=>w.windows),world,{keep:homeKeep})
@@ -213,12 +222,12 @@ export function* decals(t,distance,inside){
   // The bays of the car parks: on a mapped car park's ground, or where a car stands (car-parks.js leaves out places in
   // a house, on a feature's ground or by water, and the cars at the kerb stand on the street).
   const rings=(t.lots||[]).filter(l=>l.ring).map(l=>l.ring),standing=t.standing||[]
-  for(const l of t.lots||[])if(l.row)for(const q of placesOf(l.row)){if(late())yield;if(own(q.x,q.z)&&(rings.some(r=>inRing(r,q.x,q.z))||standing.some(c=>Math.hypot(c.x-q.x,c.z-q.z)<1.5)))src.bays.push(q)}
+  for(const l of t.lots||[])if(l.row)for(const q of placesOf(l.row)){if(late())yield;if(own(q.x,q.z)&&(inRings(rings,q.x,q.z)||thingBy(standing,q.x,q.z,1.5)))src.bays.push(q)}
   for(const w of list){
     if(late())yield
     const len=Math.hypot(w.x1-w.x0,w.z1-w.z0),dx=(w.x1-w.x0)/len,dz=(w.z1-w.z0)/len
     // Only where a lane or a drive passes in front: the ground round a box in the grass stays clean.
-    const lane=(x,z)=>waysBy(t.ways,x,z).some(v=>nearer(v.line,x,z,v.width/2+5))
+    const lane=(x,z)=>on(t.ways,x,z,5)
     if(w.kind==='garage')for(let d=1.5;d<len-1;d+=3){const x=w.x0+dx*d,z=w.z0+dz*d;if(lane(x+w.nx*1.6,z+w.nz*1.6))src.garages.push({x,z,nx:w.nx,nz:w.nz})}
     if(w.kind==='industrial')for(let d=4;d<len-2;d+=8){const x=w.x0+dx*d,z=w.z0+dz*d;if(lane(x+w.nx*1.3,z+w.nz*1.3))src.works.push({x,z,nx:w.nx,nz:w.nz})}
   }

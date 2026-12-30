@@ -146,8 +146,10 @@ export function junctionsOf(nodes){
   const list=[]
   for(const [k,edges] of nodes){
     if(typeof k!=='string'||edges.length<3)continue
+    let wide=0;for(let i=0;i<edges.length;i++)if(edges[i].width>=3)wide++
+    if(wide<3)continue
     const roads=edges.filter(e=>e.width>=3)
-    if(roads.length<3||roads.some(e=>e.way.link||(e.way.limits||[]).some(l=>l[2]>=80)))continue
+    if(roads.some(e=>e.way.link||(e.way.limits||[]).some(l=>l[2]>=80)))continue
     const names=new Set(roads.filter(e=>namable(e.way)).map(e=>e.way.name))
     if(names.size<2)continue
     const [x,z]=edges[0].ka===k?edges[0].a:edges[0].b
@@ -196,7 +198,8 @@ export function cornersOf(j){
 // Whether a post at x, z would stand before a crossing (crossings-rules.js walkOf: {x, z, dx, dz (the street's way),
 // hw}): on the way onto it or beside it.
 export function byCrossing(walks,x,z,room=POST.crossing){
-  return (walks||[]).some(w=>{const u=x-w.x,v=z-w.z;return Math.abs(u*w.dx+v*w.dz)<room&&Math.abs(-u*w.dz+v*w.dx)<w.hw+4})
+  if(walks)for(let i=0;i<walks.length;i++){const w=walks[i],u=x-w.x,v=z-w.z;if(Math.abs(u*w.dx+v*w.dz)<room&&Math.abs(-u*w.dz+v*w.dx)<w.hw+4)return true}
+  return false
 }
 // The boards of a junction's post, one a street, over each other: each along its own street, out from the post away
 // from the junction. Returns [{text, w, h, x, z (its middle), y (over the ground), nx, nz}].

@@ -209,8 +209,11 @@ const own=(w,tile,x,z)=>{
   const h=span(w,tile,x,z),g=h!=null&&tile.grid&&!w.level?.beside?abutment(tile.grades,w,x,z):null
   return g?deckAt(tile,g,x,z):h
 }
-const noDecks=Object.freeze([]),isDeck=g=>g.kind==='deck'
-const overhead=(tile,x,z)=>tile.grid&&tile.grades?.some(isDeck)?decks(tile.grades,x,z,under(tile,x,z),(g,u,v)=>onDeck(tile,g,u,v)):noDecks
+// B2302: whether there is a deck among them, once for a tile's list (city.js puts a new one in its place, and adds to none): the shadows
+// under the things of three tiles went through theirs 178 000 times.
+const noDecks=Object.freeze([]),decked=new OnKey()
+const hasDeck=grades=>{let d=decked.get(grades);if(d===undefined)decked.set(grades,d=grades.some(g=>g.kind==='deck'));return d}
+const overhead=(tile,x,z)=>tile.grid&&tile.grades&&hasDeck(tile.grades)?decks(tile.grades,x,z,under(tile,x,z),(g,u,v)=>onDeck(tile,g,u,v)):noDecks
 // A spot on the road or pavement of a way that rides a measured deck: only there does a fixed spot
 // stand on it, everything else under the deck keeps to the ground.
 // B1732: its line as nearest() takes it is kept; a copy of every such line was made for every height asked for there.

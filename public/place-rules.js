@@ -47,4 +47,7 @@ export function crossroads(list,armsOf){
   return list.filter(j=>{let n=0;for(const w of j.ways)if(w.road!==undefined)n++;return n>1&&armsOf(j).filter(a=>a.way.road!==undefined).length>2})
 }
 // Whether x,z is by a gravel road: within `clear` metres of its edge.
-export const byGravel=(ways,x,z,distance,clear=8)=>ways.some(w=>w.width>=4&&gravel(w)&&distance(w.line,x,z,w.width/2+clear)<w.width/2+clear)
+export function byGravel(ways,x,z,distance,clear=8){
+  for(let i=0;i<ways.length;i++){const w=ways[i];if(w.width>=4&&gravel(w)&&distance(w.line,x,z,w.width/2+clear)<w.width/2+clear)return true}
+  return false
+}

@@ -7,6 +7,7 @@ import {parties} from './parody-names.js'
 import {phaseOf,local,platforms} from './election-rules.js'
 import {tagsOf} from './ads-rules.js'
 import {solidsBy} from './squares-rules.js'
+import {rowBy,inOther} from './shapes.js'
 import {onTrack} from './track-way.js' // B2139
 export {tagsOf}
 
@@ -200,6 +201,7 @@ export function wallSpots(...a){
   const steps=wallSteps(...a)
   for(;;){const {done,value}=steps.next();if(done)return value}
 }
+const byPlate=(plates,x,z,w)=>{for(let i=0;i<plates.length;i++){const p=plates[i];if(Math.hypot(p.x-x,p.z-z)<(p.w||1)/2+w/2+.4)return true}return false}
 export function* wallSteps(t,inside,distance,shops=[],most=8){
   const found=[],streets=t.ways.filter(w=>w.width>=4&&!w.bridge&&!w.passage),plates=t.plates||[],f=formats.wall
   for(const b of t.solids){
@@ -207,7 +209,7 @@ export function* wallSteps(t,inside,distance,shops=[],most=8){
     if(!look||look.shop||look.church||b.gaps||!b.line||b.h-look.y<4)continue
     const line=b.line,n=line.length-(line[0][0]===line.at(-1)[0]&&line[0][1]===line.at(-1)[1]?1:0)
     for(let i=0;i<n;i++){
-      const [x0,z0]=line[i],[x1,z1]=line[(i+1)%n],width=Math.hypot(x1-x0,z1-z0)
+      const p=line[i],q=line[(i+1)%n],x0=p[0],z0=p[1],x1=q[0],z1=q[1],width=Math.hypot(x1-x0,z1-z0)
       if(width<6)continue
       const dx=(x1-x0)/width,dz=(z1-z0)/width
       for(const {at,clear} of piers(width,look.style)){
@@ -220,15 +222,14 @@ export function* wallSteps(t,inside,distance,shops=[],most=8){
         if(inside(b,px+nx*.6,pz+nz*.6,0))continue
         const ox=px+nx*.6,oz=pz+nz*.6
         if(Math.max(Math.abs(px-t.x),Math.abs(pz-t.z))>=148)continue
-        if(solidsBy(t.solids,ox,oz).some(o=>o!==b&&inside(o,ox,oz,.3)))continue
+        if(inOther(inside,solidsBy(t.solids,ox,oz),b,ox,oz,.3))continue
         // A street 1.5 to 16 m in front of the wall, and the wall turned to it.
         // B1982: none further off than that is measured.
         let best=16.001,road=null
-        for(const s of streets){const d=distance(s.line,ox,oz,best+s.width/2)-s.width/2;if(d<best){best=d;road=s}}
+        for(let k=0;k<streets.length;k++){const s=streets[k],d=distance(s.line,ox,oz,best+s.width/2)-s.width/2;if(d<best){best=d;road=s}}
         if(!road||best<1.5||best>16)continue
         if(distance(road.line,px+nx*5,pz+nz*5)-road.width/2>best-3)continue
-        if(plates.some(p=>Math.hypot(p.x-px,p.z-pz)<(p.w||1)/2+w/2+.4))continue
-        if(shops.some(([u,v])=>Math.hypot(u-px,v-pz)<10))continue
+        if(byPlate(plates,px,pz,w)||rowBy(shops,px,pz,10))continue
         found.push({type:'wall',x:px+nx*.04,y:look.y,z:pz+nz*.04,nx,nz,w,h:w*1.414,b})
       }
     }

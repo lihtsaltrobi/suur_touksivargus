@@ -63,8 +63,9 @@ function facesOf(round){
   return faces
 }
 // B1982: a pad's points one after another into out, five numbers each; how many there are. A tile has hundreds of pads.
+export const padCount=p=>p.round?2*PADS.segments+1:8
 export function padPoints(p,out){
-  const {fade,segments}=PADS,dark=Math.min(PADS.most,p.dark),round=p.round,n=round?2*segments+1:8,c=Math.cos(p.a),s=Math.sin(p.a)
+  const {fade,segments}=PADS,dark=Math.min(PADS.most,p.dark),round=p.round,n=padCount(p),c=Math.cos(p.a),s=Math.sin(p.a)
   for(let i=0;i<n;i++){
     const k=round?i>segments?1:0:i>3?1:0,more=k?fade:0
     let u=0,v=0

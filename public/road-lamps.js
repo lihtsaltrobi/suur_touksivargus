@@ -15,7 +15,7 @@ import {waterbed} from './sea.js'
 import {covered} from './balta.js'
 import {kept} from './clearings.js'
 import {place,shaft,modelled} from './street-model.js' // B1825
-import {anyAt,frameOf,nearer} from './shapes.js'
+import {anyAt,frameOf,nearer,thingBy,rowBy} from './shapes.js'
 import {inTheWay} from './track-way.js' // B2139
 import {late} from './build-steps.js'
 import {lampAtPlace,crossroads} from './place-rules.js' // B2264
@@ -27,10 +27,19 @@ const close=(b,x,z,r=16)=>b.line?x>b.minX-r&&x<b.maxX+r&&z>b.minZ-r&&z<b.maxZ+r:
 function round(posts,ways,solids,reach){
   let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity
   for(const {x,z} of posts){if(x<a)a=x;if(x>b)b=x;if(z<c)c=z;if(z>d)d=z}
-  const by=(x0,x1,z0,z1,r)=>x0-r<=b&&x1+r>=a&&z0-r<=d&&z1+r>=c
-  return {ways:ways.filter(w=>{const f=frameOf(w.line);return by(f[0],f[1],f[2],f[3],reach)}),
-    solids:solids.filter(o=>o.line?by(o.minX,o.maxX,o.minZ,o.maxZ,16):by(o.x,o.x,o.z,o.z,o.w+o.d+16))}
+  const near=[],by=[]
+  for(let i=0;i<ways.length;i++){const f=frameOf(ways[i].line);if(f[0]-reach<=b&&f[1]+reach>=a&&f[2]-reach<=d&&f[3]+reach>=c)near.push(ways[i])}
+  for(let i=0;i<solids.length;i++){
+    const o=solids[i]
+    if(o.line){if(o.minX-16<=b&&o.maxX+16>=a&&o.minZ-16<=d&&o.maxZ+16>=c)by.push(o)}
+    else{const r=o.w+o.d+16;if(o.x-r<=b&&o.x+r>=a&&o.z-r<=d&&o.z+r>=c)by.push(o)}
+  }
+  return {ways:near,solids:by}
 }
+// The ways but its own, `least` wide, and the solids that come near one post.
+function waysNear(ways,way,least,x,z,r){const out=[];for(let i=0;i<ways.length;i++){const w=ways[i];if(w!==way&&w.width>=least&&nearer(w.line,x,z,r))out.push(w)}return out}
+function solidsNear(solids,x,z){const out=[];for(let i=0;i<solids.length;i++)if(close(solids[i],x,z))out.push(solids[i]);return out}
+const onPath=(ways,x,z)=>{for(let i=0;i<ways.length;i++){const w=ways[i];if(nearer(w.line,x,z,w.width/2+(w.width>=5?1.2:.4)))return true}return false}
 const apart=15 // metres between two lamps at least, the verges' ones too
 const apartPark=20 // and a path's from any other: a pavement by a lit street needs none of its own
 // The lamp of a path: a slim post 3.9 m high with its lantern on top, a cap over the lit glass.
@@ -63,25 +72,25 @@ export function* roadLamps(t,inside,distance){
     // along the street, still clear of its middle, where people walk, or close by a cycle track, off it.
     const free=({x,z,a},near,walls,tight)=>{
       if(!own(x,z)||Math.hypot(x,z)<31)return false
-      for(const w of near){
-        const gap=w.width/2+(w.width>=6?2.2:.7),d=distance(w.line,x,z,gap)
+      for(let i=0;i<near.length;i++){
+        const w=near[i],gap=w.width/2+(w.width>=6?2.2:.7),d=distance(w.line,x,z,gap)
         if(d<gap&&!(tight&&w.width<3&&d>(w.bike?w.width/2+.15:.75)&&beside(w,x,z,a)))return false
       }
       return !(anyAt(walls,x,z,.6)||inTheWay(t,x,z,1.2)||grades&&underDeck(grades,x,z,1.5)
-        ||t.lamps.some(l=>Math.hypot(l[0]-x,l[2]-z)<apart)||t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<2.5)||t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.5)||waterbed(t,x,z)||covered(x,z,1)||kept(t,x,z))
+        ||rowBy(t.lamps,x,z,apart,2)||thingBy(t.things,x,z,2.5)||thingBy(t.rides,x,z,1.5)||waterbed(t,x,z)||covered(x,z,1)||kept(t,x,z))
     }
     const beside=(w,x,z,a)=>{const u=Math.cos(a)*3,v=-Math.sin(a)*3;return distance(w.line,x+u,z+v,2)<2&&distance(w.line,x-u,z-v,2)<2}
     for(const due of posts){
       yield
-      const near=about.ways.filter(w=>w!==way&&w.width>=2&&nearer(w.line,due.x,due.z,23))
+      const near=waysNear(about.ways,way,2,due.x,due.z,23)
       if(late())yield
-      const walls=about.solids.filter(b=>close(b,due.x,due.z))
+      const walls=solidsNear(about.solids,due.x,due.z)
       let spot=null
       for(const side of [due.side,-due.side]){ // the other kerb, a divided street's middle strip too, when all of its own is taken
         if(side!==due.side)yield
-        for(const [on,back,tight] of lampTries){
+        for(let n=0;n<lampTries.length;n++){
           if(late())yield // B1982
-          const d=due.along+on
+          const tried=lampTries[n],on=tried[0],back=tried[1],tight=tried[2],d=due.along+on
           if(d<5||d>long-5||!free(spot=lampAt(way,d,side,back),near,walls,tight)){spot=null;continue}
           break
         }
@@ -107,7 +116,7 @@ export function* roadLamps(t,inside,distance){
     const long=lengthOf(way.line),about=round(posts,t.ways,t.solids,14)
     for(const due of posts){
       if(late())yield
-      const near=about.ways.filter(w=>w!==way&&w.width>=1.5&&nearer(w.line,due.x,due.z,14)),walls=about.solids.filter(b=>close(b,due.x,due.z))
+      const near=waysNear(about.ways,way,1.5,due.x,due.z,14),walls=solidsNear(about.solids,due.x,due.z)
       let spot=null
       for(const on of [0,3,-3,6,-6]){
         if(late())yield
@@ -115,8 +124,8 @@ export function* roadLamps(t,inside,distance){
           const d=due.along+on,l=d>2&&d<long-2?lampAt(way,d,side,.55):null
           if(!l||!own(l.x,l.z)||Math.hypot(l.x,l.z)<31)continue
           const {x,z}=l
-          if(near.some(w=>{return nearer(w.line,x,z,w.width/2+(w.width>=5?1.2:.4))})||anyAt(walls,x,z,.5)||inTheWay(t,x,z,1.2)
-            ||grades&&underDeck(grades,x,z,1.5)||t.lamps.some(q=>Math.hypot(q[0]-x,q[2]-z)<apartPark)||t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<1.2)||t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.5)
+          if(onPath(near,x,z)||anyAt(walls,x,z,.5)||inTheWay(t,x,z,1.2)
+            ||grades&&underDeck(grades,x,z,1.5)||rowBy(t.lamps,x,z,apartPark,2)||thingBy(t.things,x,z,1.2)||thingBy(t.rides,x,z,1.5)
             ||waterbed(t,x,z)||covered(x,z,1)||kept(t,x,z))continue
           spot=l;break
         }

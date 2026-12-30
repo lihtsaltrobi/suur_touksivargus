@@ -162,30 +162,33 @@ export function underTrees(trees,season,ok=()=>true,most=LITTER.most){
 // likelier with trees close by. ways: [{line,width}] (carriageways); walk(w) the pavement's width; near(x,z) the trees
 // within 14 m; ok(x,z) as above. The gutter's heap lies 12..45 cm inside the kerb, the pavement's 25 cm..1 m onto it.
 export function alongKerbs(ways,season,{walk=()=>0,near=()=>0,ok=()=>true,most=LITTER.most}={}){
-  const out=[],s=litterShare[season]||0
-  if(!s)return out
+  const out=[]
   for(const w of ways){
-    const line=w.line||[],half=w.width/2,pave=walk(w)
-    for(let i=1;i<line.length&&out.length<most;i++){
-      const [ax,az]=line[i-1],[bx,bz]=line[i],len=Math.hypot(bx-ax,bz-az)
-      if(len<.5)continue
-      const dx=(bx-ax)/len,dz=(bz-az)/len
-      for(let d=.8;d<len&&out.length<most;d+=1.6)for(const side of [-1,1]){
-        const cx=ax+dx*d,cz=az+dz*d,trees=Math.min(3,near(cx,cz))
-        if(hash(cx,cz,side+40)>(.05+.24*trees)*s)continue
-        const heap=2+Math.floor(hash(cx,cz,side+41)*(3+trees*2))
-        for(let k=0;k<heap&&out.length<most;k++){
-          const onPave=pave>.6&&hash(cx,cz,side*50+k)<.35,along=(hash(cx,cz,side*60+k)-.5)*1.4
-          const off=onPave?half+.25+hash(cx,cz,side*70+k)*Math.min(.75,pave-.4):half-.12-hash(cx,cz,side*70+k)*.33
-          const px=cx+dx*along-dz*off*side,pz=cz+dz*along+dx*off*side
-          if(ok(px,pz))out.push(leafAt(px,pz,side*80+k,season))
-        }
-      }
-    }
+    const line=w.line||[],pave=walk(w)
+    for(let i=1;i<line.length&&out.length<most;i++)alongPiece(out,line[i-1],line[i],w.width/2,pave,season,near,ok,most)
   }
   return out
+}
+// The same along one piece of a street from p to q, added to out until it has `most` (litter.js, a piece at a time).
+export function alongPiece(out,p,q,half,pave,season,near,ok,most){
+  const s=litterShare[season]||0,ax=p[0],az=p[1],len=Math.hypot(q[0]-ax,q[1]-az)
+  if(!s||len<.5)return
+  const dx=(q[0]-ax)/len,dz=(q[1]-az)/len
+  for(let d=.8;d<len&&out.length<most;d+=1.6)for(let side=-1;side<2;side+=2){
+    const cx=ax+dx*d,cz=az+dz*d,trees=Math.min(3,near(cx,cz))
+    if(hash(cx,cz,side+40)>(.05+.24*trees)*s)continue
+    const heap=2+Math.floor(hash(cx,cz,side+41)*(3+trees*2))
+    for(let k=0;k<heap&&out.length<most;k++){
+      const onPave=pave>.6&&hash(cx,cz,side*50+k)<.35,along=(hash(cx,cz,side*60+k)-.5)*1.4
+      const off=onPave?half+.25+hash(cx,cz,side*70+k)*Math.min(.75,pave-.4):half-.12-hash(cx,cz,side*70+k)*.33
+      const px=cx+dx*along-dz*off*side,pz=cz+dz*along+dx*off*side
+      if(ok(px,pz))out.push(leafAt(px,pz,side*80+k,season))
+    }
+  }
 }
 // A wet leaf is darker: the share of its colour left at the city's wetness 0..1 (wet.js).
 export const wetDark=wet=>1-.42*clamp(wet)
 // The litter cell of a place, for kicking leaves up from what lies there.
 export const cellOf=(x,z)=>Math.floor(x/LITTER.cell)+','+Math.floor(z/LITTER.cell)
+// B2302: the same as one number, by which a tile counts its litter: no text for each leaf, nor for each wheel that asks.
+export const cellKey=(x,z)=>Math.floor(x/LITTER.cell)*4194304+Math.floor(z/LITTER.cell)

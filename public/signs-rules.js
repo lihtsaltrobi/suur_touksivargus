@@ -37,6 +37,8 @@ const key=([x,z])=>x+','+z // traffic.js network
 const cars=list=>(list||[]).filter(e=>e.width>=5&&!e.way?.passage)
 // With the service roads (4 m): a mapped sign may stand where one comes out onto a street.
 const roads=list=>(list||[]).filter(e=>e.width>=4&&!e.way?.passage)
+// How many of them are that wide (B2302: counted, for most nodes are bends of one street).
+const several=(list,least)=>{let n=0;for(let i=0;i<list.length;i++)if(list[i].width>=least&&!list[i].way?.passage)n++;return n}
 // A spot by the road at x, z for traffic heading hx, hz on a carriageway w wide: on the kerb to its right (side -1:
 // its left), out m past the edge, the face of the sign towards the traffic.
 export function spotAt(x,z,hx,hz,w,side=1,out=PLACE.kerb){
@@ -103,7 +105,7 @@ export function* junctionSigning(nodes,lit=[],own=()=>true,mapped=[]){
   for(const k of nodes.keys()){
     if(++n%16===0&&late())yield
     const list=nodes.get(k)
-    if(typeof k!=='string'||roads(list).length<3||cars(list).length<2)continue
+    if(typeof k!=='string'||several(list,4)<3||several(list,5)<2)continue
     const [x,z]=k.split(',').map(Number)
     if(lit.some(s=>Math.hypot(s.x-x,s.z-z)<s.box+8))continue
     junctions.push({k,x,z,arms:null})

@@ -149,6 +149,6 @@ export const holes=[...Object.values(rings),oldRing]
 const gap=(a,b,x,z)=>{const dx=b[0]-a[0],dz=b[1]-a[1],f=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz),0,1);return Math.hypot(x-a[0]-dx*f,z-a[1]-dz*f)}
 const near=(ring,x,z,r)=>inRing(ring,x,z)||ring.some((a,i)=>gap(a,ring[(i+1)%ring.length],x,z)<r)
 export const taken=(x,z)=>x>box.x0-6&&x<box.x1+4&&z>box.z0-3&&z<box.z1+2&&(holes.some(h=>near(h,x,z,1.5))||blocks.some(b=>near(b.ring,x,z,.6))||poles.some(p=>Math.hypot(p[0]-x,p[1]-z)<1.2))||
-  masts.some(m=>Math.hypot(m[0]-x,m[1]-z)<1.2)
+  x>587&&x<590&&masts.some(m=>Math.hypot(m[0]-x,m[1]-z)<1.2) // B2302: all of them stand at 588.4
 // The walkers' way up the old stair, on the right of its handrail (the ends are the map's own points).
 export const climb=[[528.7,471],on(-.6,.9),on(.3,1.2),on(LONG+.3,1.2),[500.9,472.4]]

@@ -157,8 +157,8 @@ export function standAt(d,x,z){
   if(u<d.u0-RAMP-1||u>d.u1+RAMP+1)return null
   const v=dx*sine+dz*cosine
   if(u>=d.u0&&u<=d.u1&&v>=nearAt(d,u)&&v<=farAt(d,u))return topAt(d,u)
-  for(const r of d.ramps)if(u>=r.u0&&u<=r.u1&&v>=r.v0&&v<=r.v1)return rampAt(d,r,u)
-  for(const q of d.stairs)if(u>=q.u0&&u<=q.u1&&v>=q.v0&&v<=q.v1)return stairAt(d,q,u,v)
+  for(let i=0;i<d.ramps.length;i++){const r=d.ramps[i];if(u>=r.u0&&u<=r.u1&&v>=r.v0&&v<=r.v1)return rampAt(d,r,u)}
+  for(let i=0;i<d.stairs.length;i++){const q=d.stairs[i];if(u>=q.u0&&u<=q.u1&&v>=q.v0&&v<=q.v1)return stairAt(d,q,u,v)}
   return null
 }
 // Where someone walking by the clock (train-folk.js, transit-folk.js) really is: {x,z,y} on the platform's plane, also in
@@ -175,6 +175,6 @@ export function walkOn(decks,x,z,hold=false){
 // The highest of a tile's decks under a point, or null (streets.js footing()).
 export function deckHeight(decks,x,z){
   let best=null
-  for(const d of decks||[]){const h=standAt(d,x,z);if(h!=null&&(best==null||h>best))best=h}
+  if(decks)for(let i=0;i<decks.length;i++){const h=standAt(decks[i],x,z);if(h!=null&&(best==null||h>best))best=h}
   return best
 }

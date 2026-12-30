@@ -18,7 +18,7 @@ import {levelOn,benchFeet,FOOT} from './contact-rules.js'
 import {place,shaft,modelled} from './street-model.js' // B1825
 import {stoneAt,pit} from './stone-ground-rules.js'
 import {among} from './roadway.js'
-import {anyAt,nearer} from './shapes.js'
+import {anyAt,nearer,rowBy} from './shapes.js'
 import {inTheWay,trackAt} from './track-way.js' // B2139
 import {solidsBy,waysBy} from './squares-rules.js'
 
@@ -110,6 +110,8 @@ export function strew(g,kind,x,y,z,a){
   return slab(x,z,.46,.46,y+.9,a)
 }
 
+// A cell as one number: 4194304 of them either way, more than any map has.
+const keyOf=(i,j)=>i*4194304+j
 export function vergeDetails(...all){for(const _ of growVerge(...all));}
 // B1385: the same, stopping at every yield so that the work can be spread over several frames.
 export function* growVerge(t,sites,inside,distance,clearVerge){
@@ -170,7 +172,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   for(const [x,z,road] of sites){
     if(used.length>=24)break
     yield
-    if(used.some(([u,v])=>Math.hypot(x-u,z-v)<12)||posts.some(([u,v])=>Math.hypot(x-u,z-v)<2))continue
+    if(rowBy(used,x,z,12)||rowBy(posts,x,z,2))continue
     // B2009: a place taken by a house of the next tile still counts, so that the lamps, benches and bins after it stay
     // what and where they are.
     if(inTheWay(t,x,z,1.2))continue // B2139
@@ -205,14 +207,19 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   // moved off the pavement into the street's even row, of the street's one species; a tree filled into a park
   // (tools/greenery.mjs) stands in its groves, not in its clearings. Roads, pavements, paths and the ground in front of a
   // house stay clear (CLEAR).
-  const cells=new Set(),plants={tree:[],shrub:[]},x0=t.x-150,z0=t.z-150,areas=t.areas||[]
+  // B2302: cells by one number (keyOf) and not by a text made for each question; mapped: the 10 m cells of the mapped trees (below).
+  const cells=new Set(),mapped=new Set(),taken=(i,j)=>{cells.add(keyOf(i,j));mapped.add(keyOf(Math.floor(i*3/10),Math.floor(j*3/10)))},plants={tree:[],shrub:[]},x0=t.x-150,z0=t.z-150,areas=t.areas||[]
   const coverAt=(x,z)=>classAt(t.cover,x0,z0,x,z)
   const places=new Map(),placeAt=(x,z)=>{
-    const k=Math.floor(x/60)+','+Math.floor(z/60)
-    if(!places.has(k))places.set(k,placeOf(tagsOf(labelsAt(areas,x,z))))
-    return places.get(k)
+    const k=keyOf(Math.floor(x/60),Math.floor(z/60));let p=places.get(k)
+    if(p===undefined)places.set(k,p=placeOf(tagsOf(labelsAt(areas,x,z))))
+    return p
   }
-  const watery=t.sea?.length||t.ponds?.length,shore=(x,z)=>!!watery&&!waterbed(t,x,z)&&SHORE.some(([u,v])=>waterbed(t,x+u,z+v))
+  const watery=t.sea?.length||t.ponds?.length,shore=(x,z)=>{
+    if(!watery||waterbed(t,x,z))return false
+    for(let i=0;i<SHORE.length;i++)if(waterbed(t,x+SHORE[i][0],z+SHORE[i][1]))return true
+    return false
+  }
   // The carriageways and their pavements' width (kerb-rules.js walkWidth).
   yield
   const roads=[]
@@ -225,7 +232,8 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   const walkOf=new Map(roads.map(r=>[r.w,r.walk])),roadOf=new Map(roads.map(r=>[r.w,r])),roadWays=roads.map(r=>r.w)
   const byRoad=(x,z)=>{
     let best=null,gap=ROW+REACH
-    for(const w of waysBy(roadWays,x,z)){const r=roadOf.get(w),half=halfAt(w,x,z),d=distance(r.w.line,x,z,half+r.walk+gap)-half-r.walk;if(d<gap){gap=d;best=r}}
+    const list=waysBy(roadWays,x,z)
+    for(let i=0;i<list.length;i++){const w=list[i],r=roadOf.get(w),half=halfAt(w,x,z),d=distance(r.w.line,x,z,half+r.walk+gap)-half-r.walk;if(d<gap){gap=d;best=r}}
     return best
   }
   const standing=(x,z,r=1.9)=>{for(let i=0;i<used.length;i++){const dx=x-used[i][0],dz=z-used[i][1];if(dx*dx+dz*dz<r*r)return true}return false}
@@ -237,8 +245,8 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     anyAt(solidsBy(t.solids,x,z),x,z,c.house)||onWay(x,z,c,pave)||
     inTheWay(t,x,z,c.rail))
   const tree=d=>{ // B1982: in functions of their own, which the browser makes fast; in one that pauses each number is an object
-    const [,X,Z,size,tag]=d,cell=Math.floor(X/3)+','+Math.floor(Z/3)
-    if(cells.has(cell))return
+    const X=d[1],Z=d[2],size=d[3],tag=d[4],ci=Math.floor(X/3),cj=Math.floor(Z/3)
+    if(cells.has(keyOf(ci,cj)))return
     const ours=d.toompark,road=ours?null:byRoad(X,Z),spot=road?streetSpot(X,Z,road.w.line,halfAt(road.w,X,Z),road.walk):{x:X,z:Z,street:false}
     if(!spot)return // on the carriageway
     // B1287: a mapped tree a little off its spot (a measured crown and a street's row stay put), where that is open too.
@@ -249,7 +257,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
     if(!open(x,z)){if(x===spot.x&&z===spot.z||!open(spot.x,spot.z))return;x=spot.x;z=spot.z}
     const cover=coverAt(x,z)
     if(cover===PARK&&!spot.street&&!ours&&isFill(X,Z)&&!parkShare(X,Z))return // a park's clearing
-    cells.add(cell)
+    taken(ci,cj)
     const base=species(x,z),osm=KINDS.includes(tag)||tag==='needle'||tag==='broad'?tag:null
     const setting=settingOf({cover,street:spot.street,shore:!spot.street&&shore(x,z)})
     const k=ours?base:choose(base,{setting,place:placeAt(x,z),osm,x,z,row:spot.street?rowSeed(road.w.line):0})
@@ -259,11 +267,11 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   yield
   // B2006: the shrubs after them, scrub in thickets and not in the rows it was packed in (tree-rules.js shrubs).
   const shrub=([X,Z,kind,size])=>{
-    const cell=Math.floor(X/3)+','+Math.floor(Z/3)
-    if(cells.has(cell))return
+    const ci=Math.floor(X/3),cj=Math.floor(Z/3)
+    if(cells.has(keyOf(ci,cj)))return
     const road=byRoad(X,Z),spot=road?streetSpot(X,Z,road.w.line,halfAt(road.w,X,Z),road.walk):{x:X,z:Z}
     if(!spot||!open(spot.x,spot.z,CLEAR.bush))return
-    cells.add(cell)
+    taken(ci,cj)
     if(!stoneAt(t.stone,spot.x,spot.z))plants.shrub.push([spot.x,spot.z,kind,size]) // B1276: nothing grows through the stone
   }
   const scrub=shrubs(t.details.filter(d=>d[0]==='shrub').map(d=>[d[1],d[2]]))
@@ -272,16 +280,23 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   // B1401: woods, scrub and lone verge trees from the land cover, where no mapped tree stands within a cell
   // and clear of the carriageway and its shoulder. B1277: and a forest's understory, among the mapped trees too; off a
   // street's pavement, and away from a street outside the woods, so its row stays even.
-  const mapped=new Set([...cells].map(k=>k.split(',').map(n=>Math.floor(n*3/10)).join(','))),grown=[],under=[]
+  const grown=[],under=[]
+  const byTrack=(kind,bush,cover,c,x,z)=>{
+    const list=waysBy(t.ways,x,z)
+    for(let i=0;i<list.length;i++){
+      const w=list[i],pave=w.width>=4?(walkOf.get(w)??0)+(bush?.5:cover===FOREST?1.5:CLEAR.grown.street):0
+      if(nearer(w.line,x,z,halfAt(w,x,z)+Math.max(roadside(kind,w.width),pave)))return true
+    }
+    return false
+  }
   const wild=p=>{
-    const [x,z,kind,size,layer]=p,a=Math.floor(x/10),b=Math.floor(z/10)
-    if(layer?cells.has(Math.floor(x/3)+','+Math.floor(z/3)):
-      mapped.has(a+','+b)||mapped.has(a+1+','+b)||mapped.has(a+','+(b+1))||mapped.has(a-1+','+b)||mapped.has(a+','+(b-1)))return
+    const x=p[0],z=p[1],kind=p[2],size=p[3],layer=p[4],a=Math.floor(x/10),b=Math.floor(z/10)
+    if(layer?cells.has(keyOf(Math.floor(x/3),Math.floor(z/3))):
+      mapped.has(keyOf(a,b))||mapped.has(keyOf(a+1,b))||mapped.has(keyOf(a,b+1))||mapped.has(keyOf(a-1,b))||mapped.has(keyOf(a,b-1)))return
     if(Math.hypot(x,z)<29||stoneAt(t.stone,x,z)||standing(x,z,2.5))return // B1276
     if(among(t.keep,x,z)||waterbed(t,x,z))return
     const bush=kind==='bush',c=bush?CLEAR.bush:CLEAR.grown,cover=coverAt(x,z)
-    const pave=w=>(walkOf.get(w)??0)+(bush?.5:cover===FOREST?1.5:CLEAR.grown.street)
-    if(anyAt(solidsBy(t.solids,x,z),x,z,c.house)||waysBy(t.ways,x,z).some(w=>{const r=halfAt(w,x,z)+Math.max(roadside(kind,w.width),w.width>=4?pave(w):0);return nearer(w.line,x,z,r)}))return
+    if(anyAt(solidsBy(t.solids,x,z),x,z,c.house)||byTrack(kind,bush,cover,c,x,z))return
     if(inTheWay(t,x,z,c.rail))return
     if(bush){(layer?under:grown).push(p);return}
     const place=placeAt(x,z),k=choose(kind,{setting:settingOf({cover,shore:shore(x,z)}),place,x,z})
@@ -293,7 +308,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   for(const p of plantings(t.cover,x0,z0)){if(late())yield;wild(p)}
   yield
   // B2262: the trees of the yards (country-yard.js), but none beside one that grows there already.
-  const yard=(t.yardTrees||[]).filter(([x,z])=>{const i=Math.floor(x/3),j=Math.floor(z/3);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(cells.has((i+a)+','+(j+b)))return false;return true})
+  const yard=(t.yardTrees||[]).filter(([x,z])=>{const i=Math.floor(x/3),j=Math.floor(z/3);for(let a=-1;a<2;a++)for(let b=-1;b<2;b++)if(cells.has(keyOf(i+a,j+b)))return false;return true})
   const trees=limit([...yard,...thin(plants.tree,450),...thin(grown,CAP.canopy),...thin(under,CAP.under)],quarter),bushes=thin(plants.shrub,120)
   // B1538: and the few in the hedge strips of the car parks (car-parks.js), of a kind with a high crown that already
   // grows in that quarter of the tile, so they add no wood of their own to draw.

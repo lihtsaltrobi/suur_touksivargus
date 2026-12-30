@@ -7,7 +7,7 @@ import {walkWidth} from './kerb-rules.js'
 import {POST,PICTURE,pack,keyOf,sizeOf,junctionsOf,unnamed,cornersOf,boardsAt,byCrossing} from './street-name-rules.js'
 import {paper,brief,sending} from './paper.js'
 import {hanger} from './hung.js'
-import {anyAt} from './shapes.js'
+import {anyAt,thingBy,rowBy} from './shapes.js'
 import {inTheWay,onTrack} from './track-way.js' // B2139
 import {waysBy} from './squares-rules.js'
 
@@ -55,8 +55,8 @@ export function safePost(t,x,z,inside,distance,walk=null,verge=2.25){
   if(Math.abs(x-t.x)>145||Math.abs(z-t.z)>145||Math.hypot(x,z)<35)return false
   if(anyAt(t.solids,x,z,1.3)||inTheWay(t,x,z,.7))return false
   let curb=false
-  for(const way of t.ways){
-    const {line,width}=way
+  for(let i=0;i<t.ways.length;i++){
+    const way=t.ways[i],line=way.line,width=way.width
     if(width<3)continue
     const past=walk?walk(way):0
     const clearance=distance(line,x,z,width/2+past+Math.max(1.05,verge)+.01)-width/2 // B1982: of one further off no more is asked
@@ -76,8 +76,9 @@ export function* streetSigns(t,inside,distance,streets=null){
   // pavement at the road's edge: behind the pavement, or, where that is taken, nowhere.
   const grades=t.grid&&t.grades?.length?t.grades:null,behind=w=>w.width>=6?walkWidth(w)-.8:0
   const lights=(t.signals||[]).flatMap(s=>[...(s.arms||[]).map(a=>a.pole).filter(Boolean),...s.walks||[]])
-  const busy=(x,z)=>lights.some(p=>Math.hypot(p.x-x,p.z-z)<1.2)||(t.props||[]).some(p=>Math.abs(p.x-x)<1.2&&Math.abs(p.z-z)<1.2)||
-    byCrossing(t.crossWalks,x,z)||waysBy(t.ways,x,z).some(w=>w.width<3&&distance(w.line,x,z,3)<w.width/2+.25)
+  const byProp=(l,x,z)=>{if(l)for(let i=0;i<l.length;i++)if(Math.abs(l[i].x-x)<1.2&&Math.abs(l[i].z-z)<1.2)return true;return false}
+  const onPath=(l,x,z)=>{for(let i=0;i<l.length;i++)if(l[i].width<3&&distance(l[i].line,x,z,3)<l[i].width/2+.25)return true;return false}
+  const busy=(x,z)=>thingBy(lights,x,z,1.2)||byProp(t.props,x,z)||byCrossing(t.crossWalks,x,z)||onPath(waysBy(t.ways,x,z),x,z)
   // A post at x, z with its boards.
   const stake=(x,z,boards,top)=>{
     const y=t.height(x,z)
@@ -106,7 +107,7 @@ export function* streetSigns(t,inside,distance,streets=null){
   }
   next:for(const [a,b,text,angle] of t.names){
     if(late())yield
-    if(posts.length>=POST.most||posts.some(([x,z])=>Math.hypot(a-x,b-z)<39))continue
+    if(posts.length>=POST.most||rowBy(posts,a,b,39))continue
     // B1763: not where its name is on a post or a wall nearby.
     if(signs.some(s=>s.text===text&&Math.hypot(a-s.x,b-s.z)<70)||t.plates.some(s=>s.street===text&&Math.hypot(a-s.x,b-s.z)<45))continue
     const nx=Math.sin(angle),nz=Math.cos(angle)
@@ -145,25 +146,30 @@ const hang=hanger('names',(t,geo,more)=>{
 },function*(more){more.canvas=paper(more.W,more.H);yield* painting(more.canvas,more);yield},mesh=>sending(mesh.material.map))
 // All the signs of a tile as one mesh over one picture: each different sign once in it, sharp at arm's length (PICTURE.px).
 // Front and back of a post's board use opposite tangents so text reads correctly from both pavements.
+function signFace({x,y,z,nx,nz,w,h,post},cell,side,f,W,H,xyz,uv,indices){
+  const n=f*4,out=post?.055:0
+  for(let j=0;j<4;j++){
+    const u=j&1?1:-1,v=j&2?1:-1,p=(n+j)*3,q=(n+j)*2
+    xyz[p]=x+side*(nx*out+u*nz*w/2);xyz[p+1]=y+v*h/2;xyz[p+2]=z+side*(nz*out-u*nx*w/2)
+    uv[q]=(cell.x+cell.w/2+u*(cell.w/2-.5))/W;uv[q+1]=1-(cell.y+cell.h/2-v*(cell.h/2-.5))/H
+  }
+  const i=f*6;indices[i]=n;indices[i+1]=n+1;indices[i+2]=n+2;indices[i+3]=n+2;indices[i+4]=n+1;indices[i+5]=n+3
+}
 function* drawNames(t,signs){
   const {at,w:W,h:H}=pack(signs)
-  const xyz=[],uv=[],indices=[]
-  for(const s of signs){
+  // B2302: written straight into lists of the right length.
+  let faces=0;for(let i=0;i<signs.length;i++)faces+=signs[i].post?2:1
+  const xyz=new Float32Array(faces*12),uv=new Float32Array(faces*8),indices=new (faces*4>65535?Uint32Array:Uint16Array)(faces*6)
+  for(let i=0,f=0;i<signs.length;i++){
     if(late())yield
-    const {x,y,z,nx,nz,w,h,post,thing:q}=s,cell=at.get(keyOf(s))
-    if(s.first)q.plate={from:xyz.length/3,count:8*s.boards}
-    for(const side of post?[1,-1]:[1]){
-      const n=xyz.length/3,out=post?.055:0
-      for(const v of [-1,1])for(const u of [-1,1]){
-        xyz.push(x+side*(nx*out+u*nz*w/2),y+v*h/2,z+side*(nz*out-u*nx*w/2))
-        uv.push((cell.x+cell.w/2+u*(cell.w/2-.5))/W,1-(cell.y+cell.h/2-v*(cell.h/2-.5))/H)
-      }
-      indices.push(n,n+1,n+2,n+2,n+1,n+3)
-    }
+    const s=signs[i],cell=at.get(keyOf(s))
+    if(s.first)s.thing.plate={from:f*4,count:8*s.boards}
+    signFace(s,cell,1,f++,W,H,xyz,uv,indices)
+    if(s.post)signFace(s,cell,-1,f++,W,H,xyz,uv,indices)
   }
   const geo=new T.BufferGeometry()
-  geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
-  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geo.setIndex(new T.BufferAttribute(indices,1));geo.setAttribute('position',new T.BufferAttribute(xyz,3))
+  geo.setAttribute('uv',new T.BufferAttribute(uv,2))
   const mesh=yield* hang(t,geo,{W,H,cells:[...at.values()].map(({x,y,w,h,s})=>({x,y,w,h,rows:s.rows}))})
   for(const s of signs)if(s.first)s.thing.plate.mesh=mesh
   t.signed=signs.map(({x,y,z,nx,nz,w,h,text,street,post,kind})=>({x,y,z,nx,nz,w,h,text,street:post?text:street,post:!!post,kind}))

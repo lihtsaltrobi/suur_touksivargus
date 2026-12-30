@@ -22,7 +22,7 @@ import {quadsOf,heat,density,shelterShare,panel,formats as posterFormats} from '
 import {paper,brief,lettered} from './paper.js'
 import {hanger} from './hung.js'
 import {late} from './build-steps.js'
-import {nearer} from './shapes.js'
+import {nearer,thingBy,rowBy} from './shapes.js'
 import {inTheWay,onTrack} from './track-way.js' // B2139
 import {waysBy} from './squares-rules.js'
 import {advertsAt,byGravel} from './place-rules.js' // B2264
@@ -98,9 +98,7 @@ export function* sites(t,clearVerge,distance){
   const trees=crownsOf(t),used=new Set(),boards=[],ground=(x,z)=>t.height(x,z),places=new Map(),streets=[...t.ways,...t.reach||[]]
   // B1909: no board between a cash machine and the street.
   const screens=(x,z)=>t.cash?.list.some(q=>Math.hypot(q.x+4*Math.sin(q.a)-x,q.z+4*Math.cos(q.a)-z)<3.5)
-  const free=(x,z)=>clearVerge(t,x,z)&&!screens(x,z)&&!t.things?.some(q=>Math.hypot(q.x-x,q.z-z)<3)&&
-    !(t.posts||[]).some(([u,v])=>Math.hypot(u-x,v-z)<2)&&!t.stops.some(([u,v])=>Math.hypot(u-x,v-z)<9)&&
-    !inTheWay(t,x,z,1)
+  const free=(x,z)=>clearVerge(t,x,z)&&!screens(x,z)&&!thingBy(t.things,x,z,3)&&!rowBy(t.posts,x,z,2)&&!rowBy(t.stops,x,z,9)&&!inTheWay(t,x,z,1)
   // B1550: the whole face clear of every carriageway, also of a street of the next tile and where a bend or a
   // crossing street comes between the ends.
   const clear=(x,z)=>!waysBy(streets,x,z).some(w=>nearer(w.line,x,z,reach(w.width)))&&!onTrack(t,x,z,.5)
@@ -132,7 +130,7 @@ export function* sites(t,clearVerge,distance){
     const {line,width}=way,busy=main(way)
     let next=step/2
     for(let k=1,along=0;k<line.length&&boards.length<most;k++){
-      const [x0,z0]=line[k-1],[x1,z1]=line[k],len=Math.hypot(x1-x0,z1-z0)
+      const p=line[k-1],q=line[k],x0=p[0],z0=p[1],x1=q[0],z1=q[1],len=Math.hypot(x1-x0,z1-z0)
       if(len<.1)continue
       const dx=(x1-x0)/len,dz=(z1-z0)/len
       for(;next<along+len&&boards.length<most;next+=step){

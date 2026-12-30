@@ -7,10 +7,9 @@ import {T} from './art.js'
 import {late} from './build-steps.js'
 import {hanger} from './hung.js'
 import {decal} from './road-layers.js'
-import {padsOf,padPoints,padFaces,padLamp} from './contact-pads-rules.js'
+import {padsOf,padPoints,padCount,padFaces,padLamp} from './contact-pads-rules.js'
 import {glsl,RING,FADE,MOST} from './contact-rules.js'
-import {Pile} from './piles.js'
-import {floats,indexed} from './pile-art.js'
+
 
 // The light the contact shadows follow: strength and soft (contact-rules.js lightOf), lamp the extra under a lit lamp,
 // ring the foot ring's share (0 on the low setting), on 0 to switch them all off (a page comparing with and without).
@@ -54,18 +53,23 @@ const five=new Float64Array(256)
 export function* contactPads(t,poles=[],trees=t.g?.userData.trunks||[]){
   const pads=padsOf(t.things||[],poles,trees,t.utilityPads||[]) // B1279: and the street's cabinets
   if(!pads.length)return
-  const pos=new Pile(),col=new Pile(),index=new Pile(),lamps=t.lamps||[]
-  const add=p=>{
-    const n=padPoints(p,five),faces=padFaces(!!p.round),base=pos.length/3,lamp=padLamp(p,lamps),sign=p.round?-1:1
-    // Over the pavement's top (.061 over the ground and the kerb's lift t.height has) and the asphalt (.074).
-    for(let i=0;i<n*5;i+=5){pos.push(five[i],t.height(five[i],five[i+1])+.078,five[i+1]);col.push(five[i+3],lamp,five[i+4]*sign)} // padColour()
-    for(let i=0;i<faces.length;i+=3)index.push(base+faces[i],base+faces[i+1],base+faces[i+2])
-  }
-  for(const p of pads){if(late())yield;add(p)}
+  // B2302: written straight into lists of the right length: a call for each point made its three numbers objects.
+  let points=0,corners=0
+  for(let i=0;i<pads.length;i++){points+=padCount(pads[i]);corners+=padFaces(!!pads[i].round).length}
+  const pos=new Float32Array(points*3),col=new Float32Array(points*3),index=new (points>65535?Uint32Array:Uint16Array)(corners),lamps=t.lamps||[]
+  for(let i=0,base=0,at=0;i<pads.length;i++){if(late())yield;const p=pads[i];lay(t,p,padLamp(p,lamps),pos,col,index,base,at);base+=padCount(p);at+=padFaces(!!p.round).length}
   const geo=new T.BufferGeometry()
-  geo.setAttribute('position',floats(pos,3))
-  geo.setAttribute('color',floats(col,3))
-  geo.setIndex(indexed(index))
-  for(const l of [pos,col,index])l.clear()
+  geo.setAttribute('position',new T.BufferAttribute(pos,3))
+  geo.setAttribute('color',new T.BufferAttribute(col,3))
+  geo.setIndex(new T.BufferAttribute(index,1))
   yield* hang(t,geo)
+}
+function lay(t,p,lamp,pos,col,index,base,at){
+  const n=padPoints(p,five),faces=padFaces(!!p.round),sign=p.round?-1:1
+  for(let i=0,k=base*3;i<n*5;i+=5,k+=3){
+    // Over the pavement's top (.061 over the ground and the kerb's lift t.height has) and the asphalt (.074).
+    pos[k]=five[i];pos[k+1]=t.height(five[i],five[i+1])+.078;pos[k+2]=five[i+1]
+    col[k]=five[i+3];col[k+1]=lamp;col[k+2]=five[i+4]*sign // padColour()
+  }
+  for(let i=0;i<faces.length;i++)index[at+i]=base+faces[i]
 }

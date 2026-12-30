@@ -7,6 +7,7 @@
 import {prewar} from './housing-rules.js'
 import {roadClass} from './jams-rules.js'
 import {halfAt} from './street-edge-rules.js'
+import {thingBy} from './shapes.js'
 
 // Metres. inset: a bin's middle from the pavement's outer edge; stop/bench/crossing/shop: how far along the street
 // from what it stands by; share: of the benches and crossings that get one (by place); apart: the least room between
@@ -20,22 +21,24 @@ export const hash=(x,z,s=0)=>{let h=Math.imul(Math.round(x*10)+s*7919,73856093)^
 // towards x,z (nx,nz), and how far x,z lies from the carriageway's edge (e). ways: [{line,width}], only streets of 6 m
 // or more with pavements are asked.
 export function frameOf(ways,x,z,reach=25){
-  let best=null
-  for(const w of ways){
-    if(!(w.width>=6)||!(w.line?.length>1))continue
-    for(let i=1;i<w.line.length;i++){
-      const [ax,az]=w.line[i-1],[bx,bz]=w.line[i],dx=bx-ax,dz=bz-az,l2=dx*dx+dz*dz
+  // B2302: the nearest piece by its numbers, one frame at the end.
+  let way=null,d=0,px=0,pz=0,tx=0,tz=0,side=0
+  for(let k=0;k<ways.length;k++){
+    const w=ways[k],line=w.line
+    if(!(w.width>=6)||!(line?.length>1))continue
+    for(let i=1;i<line.length;i++){
+      const p=line[i-1],q=line[i],ax=p[0],az=p[1],dx=q[0]-ax,dz=q[1]-az,l2=dx*dx+dz*dz
       if(l2<.01)continue
-      const f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)),px=ax+dx*f,pz=az+dz*f,d=Math.hypot(x-px,z-pz)
-      if(d>reach||best&&d>=best.d)continue
-      const l=Math.sqrt(l2),tx=dx/l,tz=dz/l,side=(x-ax)*tz-(z-az)*tx>=0?1:-1
-      // (tz,-tx) is the line's left, side +1 in streets.js.
-      best={way:w,x:px,z:pz,tx,tz,nx:tz*side,nz:-tx*side,side,d,e:d-w.width/2}
+      const f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/l2)),X=ax+dx*f,Z=az+dz*f,D=Math.hypot(x-X,z-Z)
+      if(D>reach||way&&D>=d)continue
+      const l=Math.sqrt(l2)
+      way=w;d=D;px=X;pz=Z;tx=dx/l;tz=dz/l;side=(x-ax)*tz-(z-az)*tx>=0?1:-1
     }
   }
-  // B1745: half: to the asphalt's edge there, also where the street widens (street-edge-rules.js).
-  if(best){best.half=halfAt(best.way,x,z);best.e=best.d-best.half}
-  return best
+  if(!way)return null
+  // (tz,-tx) is the line's left, side +1 in streets.js. B1745: half: to the asphalt's edge there, also where the street widens (street-edge-rules.js).
+  const half=halfAt(way,x,z)
+  return {way,x:px,z:pz,tx,tz,nx:tz*side,nz:-tx*side,side,d,e:d-half,half}
 }
 // A bin's spot along a frame: `along` metres along the street from its point, on the pavement W metres wide.
 export const binAt=(f,along,W)=>{const o=(f.half??f.way.width/2)+Math.max(.6,W-BINS.inset);return {x:f.x+f.tx*along+f.nx*o,z:f.z+f.tz*along+f.nz*o,a:Math.atan2(f.tx,f.tz)}}
@@ -59,7 +62,7 @@ export function crossingBollards(c,sides,width,wider=()=>0){
 // Keeps the first of any spots closer than apart metres, in order.
 export function spaced(list,apart,taken=[]){
   const out=[]
-  for(const q of list)if(![...taken,...out].some(o=>Math.hypot(o.x-q.x,o.z-q.z)<apart))out.push(q)
+  for(const q of list)if(!thingBy(taken,q.x,q.z,apart)&&!thingBy(out,q.x,q.z,apart))out.push(q)
   return out
 }
 // Metres along a way's line to the foot of a frame (frameOf). B1283: shared with the bike racks (street-stories.js).

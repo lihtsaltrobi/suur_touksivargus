@@ -132,7 +132,8 @@ export function* gridding(nodes,cell=CELL,at=null){
   for(const [k,edges] of nodes){
     if(typeof k!=='string')continue
     if(!(++n&7)&&late())yield
-    for(const e of edges){
+    for(let l=0;l<edges.length;l++){
+      const e=edges[l]
       if(e.width<5||done.has(e))continue
       done.add(e)
       const m=e.width/2+2,i0=Math.floor((Math.min(e.a[0],e.b[0])-m)/cell),i1=Math.floor((Math.max(e.a[0],e.b[0])+m)/cell)

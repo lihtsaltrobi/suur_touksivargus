@@ -2,7 +2,7 @@
 import {covered} from './balta.js'
 import {waterbed} from './sea.js'
 import {covers as onLandmark} from './landmark-rules.js'
-import {nearer,anyAt} from './shapes.js'
+import {nearer,anyAt,thingBy} from './shapes.js'
 import {among} from './roadway.js'
 import {solidsBy,waysBy} from './squares-rules.js'
 import {inTheWay,onTrack} from './track-way.js' // B2139
@@ -22,6 +22,9 @@ export function kept(t,x,z){
 export function clearVerge(t,x,z){
   return Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148 && Math.hypot(x,z)>31 && !covered(x,z,1.35) &&
     !anyAt(solidsBy(t.solids,x,z),x,z,1.35) &&
-    !t.rides.some(v=>Math.hypot(v.x-x,v.z-z)<1.8) && !kept(t,x,z) && !onTrack(t,x,z,1.2) && !waterbed(t,x,z) &&
-    !waysBy(t.ways,x,z).some(w=>nearer(w.line,x,z,w.width/2+(w.width>=6?2:0)+1.35))
+    !thingBy(t.rides,x,z,1.8) && !kept(t,x,z) && !onTrack(t,x,z,1.2) && !waterbed(t,x,z) && !byWay(waysBy(t.ways,x,z),x,z)
+}
+function byWay(ways,x,z){
+  for(let i=0;i<ways.length;i++){const w=ways[i];if(nearer(w.line,x,z,w.width/2+(w.width>=6?2:0)+1.35))return true}
+  return false
 }

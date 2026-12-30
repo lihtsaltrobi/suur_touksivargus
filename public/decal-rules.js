@@ -61,7 +61,9 @@ export const layout=(()=>{
   }
   return out
 })()
-export const cellOf=(kind,i)=>layout.find(c=>c.kind===kind&&c.i===i)
+const byKind=new Map()
+for(const c of layout){if(!byKind.has(c.kind))byKind.set(c.kind,[]);byKind.get(c.kind)[c.i]=c}
+export const cellOf=(kind,i)=>byKind.get(kind)?.[i]
 // The cell's texture rectangle [u0,v0,u1,v1] (v up, the canvas is flipped when uploaded), half a texel in.
 export function uvOf(kind,i){
   const c=cellOf(kind,i),e=.5/SIZE
@@ -241,10 +243,14 @@ function finish(list,most){
   const out=[]
   for(const s of list){
     if(out.length>=most)break
-    if(out.some(o=>Math.hypot(o.x-s.x,o.z-s.z)<(Math.max(o.w,o.h)+Math.max(s.w,s.h))*.3))continue
-    out.push(s)
+    if(!onOther(out,s))out.push(s)
   }
   return out
+}
+function onOther(out,s){
+  const most=Math.max(s.w,s.h)
+  for(let i=0;i<out.length;i++){const o=out[i];if(Math.hypot(o.x-s.x,o.z-s.z)<(Math.max(o.w,o.h)+most)*.3)return true}
+  return false
 }
 
 // --- where on the walls -------------------------------------------------------------------------------------------

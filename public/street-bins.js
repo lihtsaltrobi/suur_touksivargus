@@ -12,6 +12,7 @@ import {edges} from './road-joins.js'
 import {labelsAt} from './areas.js'
 import {late} from './build-steps.js'
 import {solidsBy} from './squares-rules.js'
+import {thingBy} from './shapes.js'
 import {waterbed} from './sea.js'
 import {onTrack,onPlatform} from './track-way.js' // B2139
 import {flareAt,halfAt} from './street-edge-rules.js' // B1745
@@ -25,9 +26,8 @@ export function* streetBins(t,inside){
   const crossings=shared.zebras
   // Taken: things and solids standing there, kept spots (doors, car ends), parked cars and scooters, houses, water.
   const things=t.things||[]
-  const busy=(x,z,r)=>things.some(q=>Math.hypot(q.x-x,q.z-z)<r+.6)||(t.props||[]).some(b=>Math.abs(b.x-x)<6&&Math.abs(b.z-z)<6&&inBox(b,x,z,r))||
-    (t.keep||[]).some(([u,v,k])=>Math.hypot(u-x,v-z)<k)||(t.rides||[]).some(v=>Math.hypot(v.x-x,v.z-z)<1.5)||
-    solidsBy(t.solids,x,z).some(b=>b.line?inside(b,x,z,r+.2):inBox(b,x,z,r))||waterbed(t,x,z)||onTrack(t,x,z,r)||(t.schools||[]).some(d=>Math.hypot(d.x-x,d.z-z)<3)
+  const busy=(x,z,r)=>thingBy(things,x,z,r+.6)||propAt(t.props,x,z,r)||keptAt(t.keep,x,z)||thingBy(t.rides,x,z,1.5)||
+    solidAt(solidsBy(t.solids,x,z),x,z,r,inside)||waterbed(t,x,z)||onTrack(t,x,z,r)||thingBy(t.schools,x,z,3)
   // On a pavement of that street, off every carriageway, and off a crossing's dropped kerb.
   const onCrossing=(x,z,r)=>crossings.some(c=>{const u=x-c.p[0],v=z-c.p[1],a=Math.abs(u*c.dir[0]+v*c.dir[1]),s=Math.abs(u*c.dir[1]-v*c.dir[0]);return a<Math.abs(c.far-c.near)/2+.3+r&&s<c.way.width/2+4})
   const paved=(f,x,z)=>{const g=frameOf([f.way],x,z,40);return !!g&&g.e>0&&!shared.under(x,z,null,-.3)&&!!(edges(f.way,alongOf(f.way,g))&(g.side>0?8:4))}
@@ -102,5 +102,8 @@ export function* streetBins(t,inside){
   }
   return {bins:bins.length,bollards:bollards.length}
 }
+const propAt=(list,x,z,r)=>{if(list)for(let i=0;i<list.length;i++){const b=list[i];if(Math.abs(b.x-x)<6&&Math.abs(b.z-z)<6&&inBox(b,x,z,r))return true}return false}
+const keptAt=(list,x,z)=>{if(list)for(let i=0;i<list.length;i++){const q=list[i];if(Math.hypot(q[0]-x,q[1]-z)<q[2])return true}return false}
+const solidAt=(list,x,z,r,inside)=>{for(let i=0;i<list.length;i++){const b=list[i];if(b.line?inside(b,x,z,r+.2):inBox(b,x,z,r))return true}return false}
 const inBox=(b,x,z,r)=>{const u=x-b.x,v=z-b.z,c=b.c??1,s=b.s??0;return Math.abs(u*c-v*s)<(b.w||0)/2+r&&Math.abs(u*s+v*c)<(b.d||0)/2+r}
 const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const p=ring[i],q=ring[j],a=p[0],b=p[1],u=q[0],v=q[1];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
