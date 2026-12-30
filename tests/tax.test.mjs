@@ -89,3 +89,50 @@ test('the message: view, declare and pay, answered to the sender only, and nonse
   const n=sent.length;laks.laks({laks:{view:true}},{s:{},p,now,c,w});laks.laks({laks:{view:true}},{s:{},p,now,c,w});assert.equal(sent.length,n+1,'a look and a step each have 300 ms')
   laks.laks({laks:{view:true}},{s:{},p:{},now:now+5000,c,w});assert.equal(sent.length,n+1,'no identity, no answer')
 })
+
+// Part 2: the officers.
+test('a late bill brings the officers: they take what may be taken, a laks, from the third visit a moll; at most once in two minutes',async()=>{
+  const {visits}=await import('../public/tax-rules.js')
+  const x=world();x.earn(800,wed);for(let i=0;i<4;i++)x.earn(1500,wed+7*DAY+i)
+  const owed=taxOf(6000)
+  let t=wed+30*DAY
+  assert.equal(x.tax.view('me',t).late,owed)
+  // Most of the money away: they take what leaves the keep.
+  const c=x.cash(t);x.money.adjust('me',-(c-(keep+100)),t,'cash','bourse','test')
+  let r=x.tax.caught('me',t)
+  assert.deepEqual([r.visit.took,r.visit.cash,r.visit.kind,r.visit.slaps,r.visit.done],[100,100,'laks',1,false]);assert.equal(x.cash(t),keep)
+  assert.equal(x.tax.caught('me',t+1000),null,'not again so soon')
+  t+=visits.gap;r=x.tax.caught('me',t);assert.deepEqual([r.visit.took,r.visit.kind,r.visit.slaps],[0,'laks',2],'nothing to take: only a laks')
+  t+=visits.gap;r=x.tax.caught('me',t);assert.equal(r.visit.kind,'moll')
+  assert.equal(r.late,owed-100);assert.equal(r.slaps,3)
+  // Money again: the next visit takes the rest and the bill is paid; then nobody comes.
+  x.money.adjust('me',5000,t,'cash','bourse','test')
+  t+=visits.gap;r=x.tax.caught('me',t);assert.equal(r.visit.done,true);assert.equal(r.late,0)
+  t+=visits.gap;assert.equal(x.tax.caught('me',t),null)
+  // Nobody late: no visit at all; striking an officer makes it a moll at once.
+  const y=world();y.earn(800,wed);y.earn(3000,wed+7*DAY)
+  assert.equal(y.tax.caught('me',wed+15*DAY),null,'before the deadline')
+  assert.equal(y.tax.caught('me',wed+30*DAY,true).visit.kind,'moll')
+})
+
+test('a late bill may be put off once by a week, and the officers stay away meanwhile',()=>{
+  const x=world();x.earn(800,wed);x.earn(3000,wed+7*DAY)
+  const week=weekOf(wed+7*DAY),t=dueDay(week)
+  const late=Date.parse(plus(t,1)+'T10:00:00Z')
+  assert.match(x.tax.plan('me',week,wed+15*DAY).error,/hilinenud/)
+  let r=x.tax.plan('me',week,late);assert.equal(r.planned,week);assert.equal(r.bills[0].state,'filed');assert.equal(r.bills[0].due,plus(t,7))
+  assert.equal(x.tax.caught('me',late+1000),null,'not late any more')
+  assert.match(x.tax.plan('me',week,late+2000).error,/hilinenud|juba/)
+  const after=Date.parse(plus(t,8)+'T10:00:00Z')
+  assert.equal(x.tax.view('me',after).bills[0].state,'late');assert.match(x.tax.plan('me',week,after).error,/juba/)
+  assert.ok(x.tax.caught('me',after))
+})
+
+test('a laks and a moll never take the last of the health, and the notice says what was taken',async()=>{
+  const {hurtBy,told,blow,lines}=await import('../public/laks-officer-rules.js')
+  assert.equal(hurtBy('laks',100),blow.laks.health);assert.equal(hurtBy('moll',100),blow.moll.health)
+  assert.equal(hurtBy('moll',10),10-blow.least);assert.equal(hurtBy('laks',3),0)
+  assert.match(told({kind:'laks',cash:60,account:0,left:200}),/^Laks! .*€60 sularaha.*€200/)
+  assert.match(told({kind:'moll',cash:0,account:0,left:200}),new RegExp('^Moll! .*'+lines.empty.slice(0,10)))
+  assert.match(told({kind:'laks',cash:10,account:250,done:true}),/€250 kontolt · maks on tasutud/)
+})

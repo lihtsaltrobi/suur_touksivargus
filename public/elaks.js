@@ -8,6 +8,8 @@ import {mount,card,figure,facts,heading,note,list,row,empty,button,actions,inlin
 import {onSetup,net,phoneApp} from './game.js'
 
 let box,view=null,tab='now',busy=false,lie=null
+// B2135 part 2: what the officers on the street (laks-officer.js) need: the latest view, a word when they were let in, and a way to ask.
+export const tax={view:()=>view,visited:null,ask:o=>ask(o),open:()=>{if(!phoneApp.open)phoneApp.toggle();phoneApp.use('elaks')}}
 const ask=o=>{busy=true;net.send({laks:o})}
 const open=()=>!!box&&!box.hidden
 const said={open:'Esitamata',filed:'Esitatud · tasumata',paid:'Tasutud',late:'Hilinenud',free:'Maksuvaba'}
@@ -40,7 +42,9 @@ function bill(b){
     facts(['Tulu',eur(b.income)],b.declared!=null&&b.declared!==b.income&&['Deklareeritud',eur(b.declared)],['Maks',eur(b.owed)],b.paid>0&&['Tasutud',eur(b.paid)],pay&&['Tähtaeg',day(b.due)]),
     b.caught&&note('Kontroll leidis suurema tulu: maksu sees on varjatud maks ja trahv.','bad'),
     pay&&total('Tasuda',eur(b.left)),
-    pay&&actions(button('Maksa · '+payLabel(),()=>ask({pay:{week:b.week,card:byCard()||undefined}}),'go'),button(byCard()?'Maksan sularahas':'Maksan kaardiga',()=>{setPayWay(byCard()?'cash':'card');draw()})))
+    pay&&actions(button('Maksa · '+payLabel(),()=>ask({pay:{week:b.week,card:byCard()||undefined}}),'go'),button(byCard()?'Maksan sularahas':'Maksan kaardiga',()=>{setPayWay(byCard()?'cash':'card');draw()})),
+    b.state==='late'&&!b.plan&&b.left>0&&actions(button('Ajata · tähtaeg nädal hiljem',()=>ask({plan:{week:b.week}}))),
+    b.state==='late'&&b.left>0&&note(b.plan?'Ajatatud tähtaeg on möödas: ametnikud tulevad.':'Tähtaeg on möödas: ametnikud otsivad sind linnast üles.','bad'))
 }
 function draw(){
   if(!box||!open())return
@@ -62,6 +66,8 @@ function got(m){
   if(m.caught)toast(letters.caught)
   else if(m.filed)toast('Deklaratsioon on esitatud')
   if(m.paid)toast('Tasutud '+eur(m.paid)+' · aitäh')
+  if(m.planned)toast('Maks on ajatatud · uus tähtaeg '+day(m.bills.find(b=>b.week===m.planned)?.due||''))
+  if('visit' in m)tax.visited?.(m.visit)
   letter(m)
   draw()
 }

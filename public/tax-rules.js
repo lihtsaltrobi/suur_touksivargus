@@ -17,6 +17,10 @@ export const keep=200
 // A declared sum below the real one is found out with this chance for the share hidden (all hidden: most), and then the
 // hidden tax is owed and a fine of this share of it on top.
 export const audit={most:.85,fine:.5}
+// The officers on the street (part 2): a late bill's debtor is visited at most once in gap ms; from the moll-th visit on there
+// are two of them and the laks becomes a moll. A late bill may be put off (ajatatud) once, by planDays.
+export const visits={gap:120000,moll:3}
+export const planDays=7
 
 const DAY=864e5
 const format=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Tallinn',year:'numeric',month:'2-digit',day:'2-digit'})
