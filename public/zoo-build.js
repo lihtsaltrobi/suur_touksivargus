@@ -4,7 +4,7 @@
 import {group,sign} from './art.js'
 import {floors,grounds} from './clearings.js'
 import {late} from './build-steps.js'
-import {solid} from './shapes.js'
+import {solid,inside} from './shapes.js'
 import {grove} from './grove.js'
 import {post} from './props-rules.js'
 import {now} from './season.js'
@@ -57,7 +57,7 @@ floors.push(function*(t){
     const ways=t.ways.filter(w=>w.line.some(([x,z])=>Math.abs(x-t.x)<230&&Math.abs(z-t.z)<230))
     const open=(x,z)=>ways.some(w=>{for(let i=1;i<w.line.length;i++){const [a,b]=w.line[i-1],[c,d]=w.line[i],l=(c-a)**2+(d-b)**2||1,k=Math.max(0,Math.min(1,((x-a)*(c-a)+(z-b)*(d-b))/l));if(Math.hypot(x-a-(c-a)*k,z-b-(d-b)*k)<w.width/2+.9)return true}return false})
     for(let i=1;i<Z.boundary.length;i++)yield* side(Z.boundary[i-1],Z.boundary[i],2.4,line=>rails(s,line,ground,[.35,.75,1.15],green,2.4),(p,q)=>{
-      const x=(p[0]+q[0])/2,z=(p[1]+q[1])/2;if(open(x,z)||open(...p)||open(...q))return false
+      const x=(p[0]+q[0])/2,z=(p[1]+q[1])/2;if(open(x,z)||open(...p)||open(...q)||t.solids.some(b=>b.line&&(inside(b,x,z,.05)||inside(b,...p,.05)||inside(b,...q,.05))))return false // a house closes it by itself
       add(x,z,Math.hypot(q[0]-p[0],q[1]-p[1])+.05,.15,ground(x,z)+1.15,Math.atan2(p[1]-q[1],q[0]-p[0]));return true})
   }
   // ---- The enclosures.
@@ -78,11 +78,13 @@ floors.push(function*(t){
         if(!own(x+step/2,z+step/2))continue
         const c=[[x,z],[x,z+step],[x+step,z+step],[x+step,z]],isIn=c.map(p=>Z.within(q.ring,...p));if(!isIn.some(Boolean))continue
         const at=c.map((p,i)=>{if(isIn[i])return p;let best=null,least=1e9;for(let j=0;j<q.ring.length;j++){const [a,b]=q.ring[j],[c,d]=q.ring[(j+1)%q.ring.length],l=(c-a)**2+(d-b)**2,k=Math.max(0,Math.min(1,((p[0]-a)*(c-a)+(p[1]-b)*(d-b))/l)),u=a+(c-a)*k,v=b+(d-b)*k,m=Math.hypot(p[0]-u,p[1]-v);if(m<least){least=m;best=[u,v]}}return best})
-        s.frame();s.quad(...at.map(([u,v])=>[u,ground(u,v)+.05,v]),C,.9+.16*s.r());if(late())yield
+        s.frame();s.quad(...at.map(([u,v])=>[u,ground(u,v)+.09,v]),C,.9+.16*s.r());if(late())yield
       }
     }
     for(const [x,z,r,h] of q.rocks)if(own(x,z)){
       const y=ground(x,z),L=ledges;s.frame(x,y,z,x%3);s.lathe(stone,0,0,[[-.8,r*1.04],[h*L[0][1],r],[h*L[0][1],r*L[1][0]],[h*L[1][1],r*L[1][0]*.97],[h*L[1][1],r*L[2][0]],[h,r*L[2][0]*.95]],11,.07)
+      // Boulders half in each step's face, so that it is a hill and not a cake; none stands over the ledge above it.
+      let foot=0;for(const [k,u] of L){const n=Math.round(4+r*k*1.6),high=h*u-foot;for(let i=0;i<n;i++){const a=i/n*Math.PI*2+s.r()*.6,b=Math.min(1.5,high*1.1)*(.7+.5*s.r()),y=foot+high*.42;s.box([0x8c867b,0xa39c90,0x958d7f][i%3],Math.cos(a)*r*k*.96,y,Math.sin(a)*r*k*.96,b,Math.min(b,high*1.05),b*.9,s.r()*3,(s.r()-.5)*.35,.85+.3*s.r(),.3)}foot=h*u}
       if(snow)for(const [k,u] of L)s.lathe(snowy,0,0,[[h*u,r*k*.93],[h*u+.05,r*k*.86]],11,.05)
       for(let i=0;i<3;i++)add(x,z,r*1.72,r*.96,y+h*L[0][1],i*Math.PI/3);add(x,z,r*L[1][0]*1.6,r*L[1][0]*1.6,y+h*L[1][1],.4);add(x,z,r*L[2][0]*1.6,r*L[2][0]*1.6,y+h,.9);if(late())yield
     }

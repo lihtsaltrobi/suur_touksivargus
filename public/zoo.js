@@ -106,8 +106,10 @@ function feed(dt,t){
 let spoken=''
 function speaker(t){
   if(!Z.inside(p.x,p.z))return
-  for(const f of R.feedings){const m=R.timeOf(t)-f.m;if(m<-6||m>8)continue;const key=R.dayOf(t)+f.id;if(spoken===key||G.elapsed<(set.quiet||0))continue
-    const q=Z.enclosure(f.id);spoken=key;set.quiet=G.elapsed+12;toast('Kell '+f.h+' süüakse · '+nameOf(q)+' · '+Math.round(distance(q.sign)/10)*10+' m');return}
+  // The nearest of those fed at this hour.
+  let q=null;for(const f of R.feedings){const m=R.timeOf(t)-f.m,e=Z.enclosure(f.id);if(m>-6&&m<8&&(!q||distance(e.sign)<distance(q.sign)))q=e}
+  const key=q&&R.dayOf(t)+'·'+q.feed;if(!q||spoken===key)return
+  spoken=key;const d=Math.round(distance(q.sign)/10)*10;toast('Kell '+q.feed+' süüakse · '+nameOf(q)+(d>20?' · '+d+' m':''))
 }
 // ---- The gate: two leaves of bars, shut out of hours.
 function gates(open,now=false){

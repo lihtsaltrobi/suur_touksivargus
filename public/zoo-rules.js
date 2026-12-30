@@ -73,7 +73,7 @@ export function plan(q){
   const door=denAt(q,0,q.den.d/2+Math.max(r,w+.3)),spots=[door],ok=[],step=Math.max(.35,q.r/14)
   for(let x=q.centre.x-q.r;x<=q.centre.x+q.r;x+=step)for(let z=q.centre.z-q.r;z<=q.centre.z+q.r;z+=step)if(legal(q,[x,z],[x,z],r,w))ok.push([x,z])
   // Before the visitors: one beside the other where the food is put.
-  const e=q.edge,feed=[],n=q.kinds.length,gap=Math.max(w*2+.35,reachOf(q)*.62)
+  const e=q.edge,feed=[],n=q.kinds.length,gap=Math.max(w*2+.7,reachOf(q)*.62)
   for(let i=0;i<n;i++){const u=(i-(n-1)/2)*gap,at=[e.x-e.nx*(r+.1)-e.nz*u,e.z-e.nz*(r+.1)+e.nx*u];let best=null,least=1e9;for(const o of ok){const d=Math.hypot(o[0]-at[0],o[1]-at[1])+(feed.some(f=>Math.hypot(f[0]-o[0],f[1]-o[1])<gap*.8)?1000:0);if(d<least){least=d;best=o}}if(best)feed.push(best)}
   spots.push(...feed)
   // On a rock's top and in the water, where it likes to be.
