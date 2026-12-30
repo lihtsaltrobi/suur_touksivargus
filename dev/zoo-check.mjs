@@ -67,7 +67,12 @@ async function pick(re){
   await sleep(700);return true
 }
 // Holds the stick or the key and turns the head to the next point of the way, as a hand on the mouse does.
+// The rails of a footbridge are not on that map: who is held by one goes round that spot.
 async function walkTo(x,z,near=1.6){
+  let went=0,r;for(let k=0;k<5;k++){r=await leg(x,z,near);went+=r.went;if(r.ok||!/stuck/.test(r.why))break;const [a,b]=r.for;mark(a,b,40);console.log('     '+r.why+', round it')}
+  return {...r,went}
+}
+async function leg(x,z,near){
   const a=await see(),l=route([a.x,a.z],[x,z]);if(!l)return {ok:false,went:0,why:'no way'}
   l.push([x,z])
   await page.waitForFunction(()=>!g.down(),null,{timeout:15000}).catch(()=>{}) // a cyclist may have knocked one down: no key counts then
@@ -77,7 +82,7 @@ async function walkTo(x,z,near=1.6){
       const [x,z]=l[i],d=Math.hypot(x-g.p.x,z-g.p.z),end=i===l.length-1;went+=Math.hypot(g.p.x-px,g.p.z-pz);px=g.p.x;pz=g.p.z
       if(d<(end?near:2.4)){if(end)return done({ok:true,went});i++;best=1e9;since=performance.now()}
       if(d<best-.2){best=d;since=performance.now()}
-      if(performance.now()-since>7000)return done({ok:false,why:(g.down()?'knocked down ':'stuck ')+g.p.x.toFixed(1)+','+g.p.z.toFixed(1)+' for '+l[i],went})
+      if(performance.now()-since>7000)return done({ok:false,why:(g.down()?'knocked down ':'stuck ')+g.p.x.toFixed(1)+','+g.p.z.toFixed(1)+' for '+l[i],for:l[i],went})
       if(!g.ui.modal)g.p.a=Math.atan2(-(x-g.p.x),-(z-g.p.z));else since=performance.now()
       if(performance.now()-t0>400000)return done({ok:false,why:'too long',went});setTimeout(f,50)}
     f()}),[l,near]);await go_on(false);return r
@@ -88,7 +93,7 @@ Object.assign(parts,{
     let r=await walkTo(Z.till.at.x+.6,Z.till.at.z,1);went+=r.went||0;say(r.ok,'from the stop through the gate to the till '+(r.why||''))
     await page.evaluate(()=>{const q=Z.till;g.p.a=Math.atan2(-(q.x-g.p.x),-(q.z-g.p.z));g.stats.money=Math.max(g.stats.money,50)});await sleep(600);let q=await see();say(/Osta pilet/.test(q.hint)||q.ticket,'the till offers a ticket: '+q.hint);await shot('till-'+o.by)
     if(!q.ticket){await act();await sleep(900);q=await see();say(/Leida/.test(q.asks),'Leida answers: '+q.asks+' '+q.answers.join(' | '));await shot('till-talk-'+o.by);await pick(/Osta pilet/);await sleep(900);q=await see();say(q.ticket,'the ticket is bought')}
-    const left=o.short?[Z.enclosure('jaakaru')]:['jaakaru','kaamel','manul','elevant','irbis','tur','ninasarvik','lovi','pesukaru','leopard','tiiger'].map(Z.enclosure)
+    const left=o.short?[Z.enclosure('jaakaru')]:o.at?want.map(Z.enclosure):['jaakaru','kaamel','manul','elevant','irbis','tur','ninasarvik','lovi','pesukaru','leopard','tiiger'].map(Z.enclosure)
     for(const e of left){const a=e.at(.4,1.5);r=await walkTo(a.x,a.z,1.3);went+=r.went||0;await page.evaluate(([x,z])=>{g.p.a=Math.atan2(-(x-g.p.x),-(z-g.p.z))},[e.centre.x,e.centre.z]);await sleep(1300);q=await see();say(r.ok&&q.spot===e.id,e.id+' '+(r.why||'reached')+', boards read '+q.signs);if(o.short||e.id==='tur'||e.id==='irbis')await shot('walk-'+e.id+'-'+o.by)}
     if(o.short){const b=Z.boards[0];r=await walkTo(b.x+1.6,b.z,1.2);await page.evaluate(([x,z])=>{g.p.a=Math.atan2(-(x-g.p.x),-(z-g.p.z))},[b.x,b.z]);await sleep(500);q=await see();say(/plaan/.test(q.hint),'the plan: '+q.hint);await act();await sleep(1200);q=await see();say(q.win==='zooPlan','the plan opens');await shot('plan-'+o.by)
       if(o.by==='touch')await page.locator('#zooPlan .win-close').tap();else if(o.by==='pad')await h.press('B');else await page.keyboard.press('Escape');await sleep(600);q=await see();say(!q.win,'and shuts')}
