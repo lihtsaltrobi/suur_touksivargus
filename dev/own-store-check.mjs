@@ -20,7 +20,7 @@ try{
 console.log(bad?bad+' wrong':'all as put in');process.exitCode=bad?1:0
 
 async function inPage(gathered){
-  const T=await import('/kit/three.js'),{makeStore,layoutOf,indexFormat}=await import('/own/store.js')
+  const T=await import('/kit/three.js'),{CubeTexture,DataArrayTexture}=await import('/vendor/three.core.min.js'),{makeStore,layoutOf,indexFormat}=await import('/own/store.js')
   const adapter=await navigator.gpu.requestAdapter(),device=await adapter.requestDevice(),list=[],errors=[] // no feature asked for
   device.addEventListener('uncapturederror',e=>{e.preventDefault();errors.push(e.error.message.slice(0,500))})
   if(gathered)(await import('/webgpu-queue.js')).oneSubmit(device)
@@ -113,9 +113,9 @@ async function inPage(gathered){
     const d=Uint8Array.from({length:16*8*2},(_,i)=>i*7%256),t=new T.DataTexture(d,16,8,T.RGFormat);t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;t.needsUpdate=true;pictures.push(t);s.texture(t)
     for(let y=2;y<6;y++)for(let x=4;x<10;x++)d[(y*16+x)*2]=255-d[(y*16+x)*2];if(!s.part(t,[{x:4,y:2,w:6,h:4}]))return 'refused';return levels(t,wanted(d,2,plain),16,8,'')
   })
-  await check('layers of 32 bit floats',async()=>{const d=Float32Array.from({length:3*2*4*4},(_,i)=>i/3),t=new T.DataArrayTexture(d,3,2,4);t.type=T.FloatType;t.needsUpdate=true;pictures.push(t);for(let i=0;i<4;i++){const why=same(await texels(s.texture(t),3,2,{layer:i}),d.subarray(i*24,i*24+24));if(why)return 'layer '+i+': '+why}})
+  await check('layers of 32 bit floats',async()=>{const d=Float32Array.from({length:3*2*4*4},(_,i)=>i/3),t=new DataArrayTexture(d,3,2,4);t.type=T.FloatType;t.needsUpdate=true;pictures.push(t);for(let i=0;i<4;i++){const why=same(await texels(s.texture(t),3,2,{layer:i}),d.subarray(i*24,i*24+24));if(why)return 'layer '+i+': '+why}})
   await check('a cube, of canvases',async()=>{
-    const c=Array.from({length:6},(_,i)=>{const c=document.createElement('canvas');c.width=c.height=4;const g=c.getContext('2d');g.fillStyle=`rgb(${i*40},${255-i*40},7)`;g.fillRect(0,0,4,4);return c}),t=new T.CubeTexture(c);t.needsUpdate=true;pictures.push(t)
+    const c=Array.from({length:6},(_,i)=>{const c=document.createElement('canvas');c.width=c.height=4;const g=c.getContext('2d');g.fillStyle=`rgb(${i*40},${255-i*40},7)`;g.fillRect(0,0,4,4);return c}),t=new CubeTexture(c);t.needsUpdate=true;pictures.push(t)
     return same(await samples(t,[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]),[0,1,2,3,4,5].flatMap(i=>[i*40/255,1-i*40/255,7/255,1]),1/500)
   })
   await check('read near and smooth, repeated and held',async()=>{

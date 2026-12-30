@@ -4,6 +4,7 @@
 // its own few colours; sheet() lays the panels, their black edges and the title out as one picture.
 import {scene,camera,renderer} from '/game.js'
 import {T} from '/art.js'
+import {MeshNormalMaterial} from '/vendor/three.core.min.js' // the game itself has no use for it
 import {known} from '/__trailer/__V__-page.js'
 import {logo} from '/__trailer/__V__-cards.js'
 
@@ -26,7 +27,7 @@ const shapeOf=m=>farOff(m)?cached('s'+m.uuid,()=>{
   }
   return q
 }):cached('n'+[!!m.flatShading,m.side,m.alphaTest?m.uuid:''],()=>{
-  const q=new T.MeshNormalMaterial({flatShading:!!m.flatShading,side:m.side,blending:T.NoBlending});q.alphaTest=0
+  const q=new MeshNormalMaterial({flatShading:!!m.flatShading,side:m.side,blending:T.NoBlending});q.alphaTest=0
   q.onBeforeCompile=s=>{
     s.vertexShader=s.vertexShader.replace('void main() {','varying float vFar;\nvoid main() {').replace(/\}\s*$/,'vFar=-mvPosition.z;\n}')
     s.fragmentShader=s.fragmentShader.replace('void main() {','varying float vFar;\nvoid main() {').replace(/\}\s*$/,'gl_FragColor.a=vFar;\n}')
