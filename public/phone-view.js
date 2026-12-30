@@ -13,6 +13,9 @@ import {G,onFrame,onDrawn,onSetup,testApi,phoneApp,renderer,camera,touch,copter,
 
 const box=document.getElementById('phone'),root=document.documentElement,still=matchMedia('(prefers-reduced-motion:reduce)')
 let at=null,fine=1,coarse=false,off=false,up=false,t=0,last='',pressed=-1e9,down=false,timing=null
+// B2322: in the Xbox app the page is a layer of its own and comes some pictures after the hand. A phone that sways would shimmer there:
+// it is held still, and the page is seen once the hand is up.
+const apart=()=>!!window.pageApart
 const s=fresh(),typing=()=>box.contains(document.activeElement)&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)
 const edge=(id,side)=>{const r=document.getElementById(id)?.getBoundingClientRect?.();return r?.width?r[side]:null}
 function hud(){
@@ -24,7 +27,7 @@ function place(){
   const space=hud();at=layout({width:innerWidth,height:innerHeight,hud:space,driving:driving(),touch:touch?.on,able:!off&&hand.ready()})
   fine=at&&!coarse?finer(devicePixelRatio):1;box.style.zoom=fine===1?'':fine;box.classList.toggle('finer',fine>1)
   box.classList.toggle('in-hand',!!at);document.body.classList.toggle('phone-in-hand',!!at&&box.open);last=''
-  if(!at){box.style.transform=box.style.height='';return false}
+  if(!at){box.style.transform=box.style.height=box.style.opacity='';return false}
   const {mid,room}=aside(at,space);root.style.setProperty('--phone-mid',mid+'px');root.style.setProperty('--phone-room',room+'px')
   box.style.height=at.h+'px'
   return true
@@ -54,6 +57,7 @@ function show(){
   timing={from:performance.now()};up=true;ride=driving();raise()
   if(!place()){t=0;if(!hand.ready())late();return}
   if(still.matches)t=1
+  else if(apart())box.style.opacity='0'
   dress();pose()
   const q=lay();if(fine>1)check(q)
 }
@@ -73,9 +77,11 @@ const raise=onFrame(597,dt=>{ // after the camera has its last word
   if(up&&t>=1&&timing&&!timing.up)timing.up=performance.now()-timing.from
   if(!t){at=null;clear();hand.free();return}
   const h=heading(),turn=was?[Math.atan2(Math.sin(h[0]-was[0]),Math.cos(h[0]-was[0]))/dt,(h[1]-was[1])/dt]:[0,0];was=h
-  sway(s,{turn,pace:!p.ride&&p.moving&&!p.seat?G.sprint?6.5:3.4:0,busy:down||typing()||performance.now()-pressed<700,still:still.matches},dt)
+  sway(s,{turn,pace:!p.ride&&p.moving&&!p.seat?G.sprint?6.5:3.4:0,busy:down||typing()||performance.now()-pressed<700,still:still.matches||apart()},dt)
   pose();dress()
-  if(box.open)lay()
+  if(!box.open)return
+  if(apart()){const seen=t<1?'0':'';if(box.style.opacity!==seen)box.style.opacity=seen;if(t<1)return}
+  lay()
 })
 onDrawn(600,()=>{
   if(!at||!t)return
