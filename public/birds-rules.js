@@ -1,9 +1,9 @@
 // B2100: the birds one watches: what lives where, in which season and at what hour, how shy it is and how it spends its minutes. A new
 // kind is a line in kinds, its places in places, its shape in tools/blender/birds.py and its colours in birds-art.js. The same on
 // every page and on the server: where a bird is follows from its place and the town's clock alone. Pure; birds.js draws and plays it.
-import {project} from './projection.js'
+import {all,warm,mild,placed,isAbout,noise,many,between,look,inGlass,reach,fright as shies} from './watch-rules.js'
+export {look,inGlass,reach}
 
-const all=['spring','summer','autumn','winter'],warm=['spring','summer'],mild=['spring','summer','autumn']
 // mode: walk (steps about on the ground), swim, perch (sits on the seat of its place) soar (circles high up) or dart (a swallow's). shy: metres at which it
 // takes off from somebody who walks (twice that from one who runs, two and a half from a vehicle). n: how many there are together. len: its length in metres; beat: its wings' beats a second.
 // where and when are what the society sells as a hint; say is what the book tells. pay: the euros of a first sight.
@@ -106,25 +106,12 @@ const at=[
   // B2198: with the sea all round the coast, the sea birds where most of them are.
   ['laululuik',23.51909,58.95906,14],['laululuik',23.68077,58.74993,14],['aul',22.05139,57.90742,14],['aul',24.03982,59.35425,14]
 ]
-export const places=at.map(([kind,lon,lat,r],i)=>{const [x,z]=project([lon,lat]);return {id:kind+i,i,kind,x,z,r}})
+export const places=placed(at)
 export const placeOf=id=>places.find(q=>q.id===id)||null
-// Whether a kind is about at now {h, season} (nowAt of fish-rules.js).
-export function about(kind,now){
-  const k=kinds[kind],[a,b]=k.hours
-  return k.seasons.includes(now.season)&&(a<b?now.h>=a&&now.h<b:now.h>=a||now.h<b)
-}
+export const about=(kind,now)=>isAbout(kinds[kind],now)
+export const count=q=>many(kinds[q.kind],q)
 // ---- Where each bird is. t: the town's clock in seconds.
-const noise=n=>{const v=Math.sin(n*127.1+311.7)*43758.5453;return v-Math.floor(v)}
-export const count=q=>{const [a,b]=kinds[q.kind].n;return a+Math.floor(noise(q.i*3.7+1)*(b-a+1))}
 const slot=16
-// A spot of bird i in slot n; fits(x,z) says whether it may stand there (water for a swimmer). Its place's middle when none does.
-function spot(q,i,n,fits){
-  for(let k=0;k<5;k++){
-    const a=noise(q.i*17.3+i*5.1+n*1.37+k*.61)*Math.PI*2,r=q.r*Math.sqrt(noise(q.i*7.9+i*2.3+n*2.11+k*.37)),x=q.x+Math.cos(a)*r,z=q.z+Math.sin(a)*r
-    if(!fits||fits(x,z))return {x,z}
-  }
-  return {x:q.x+Math.cos(i*2.4)*Math.min(q.r,1.2),z:q.z+Math.sin(i*2.4)*Math.min(q.r,1.2)}
-}
 // {x, z, y over its ground or water, a (the way it faces, -z at 0), moves; flies: on the wing though its kind sits}. A perched bird's y is told by birds.js, from the seat.
 // mem: an object of the bird's own that keeps its last spots, so that fits is asked once a spot.
 export function where(q,i,t,fits,mem){
@@ -137,21 +124,9 @@ export function where(q,i,t,fits,mem){
     return {x:q.x+Math.cos(a)*r,z:q.z+Math.sin(a)*r,y:3.4+2.2*Math.sin(a*2.3+i),a:Math.atan2(Math.sin(a)*r-Math.cos(a)*dr,-Math.cos(a)*r-Math.sin(a)*dr),moves:true,flies:true}
   }
   if(k.mode==='perch'){const d=k.seat==='bush'?.73:k.seat==='thicket'?.61:0,a=i*2.4;return {x:q.x+Math.cos(a)*d,z:q.z+Math.sin(a)*d,y:0,a:noise(Math.floor(t/23+i*.4)+i*9)*Math.PI*2,moves:false}} // on the tips of the bush's first stems (birds-art.js)
-  const at=t+i*4.7,n=Math.floor(at/slot),u=at-n*slot,get=m=>!mem?spot(q,i,m,fits):mem[m&1]?.m===m?mem[m&1].at:(mem[m&1]={m,at:spot(q,i,m,fits)}).at,from=get(n),to=get(n+1),d=Math.hypot(to.x-from.x,to.z-from.z)
+  const {from,to,d,u}=between(q,i,t,slot,fits,mem)
   const go=k.mode==='swim'?slot:Math.min(slot,d/k.speed),f=go?Math.min(1,u/go):1,a=Math.atan2(-(to.x-from.x),-(to.z-from.z))
   return {x:from.x+(to.x-from.x)*f,z:from.z+(to.z-from.z)*f,y:0,a,moves:f<1&&d>.3}
 }
-// ---- Shyness. pace: metres a second of who comes; vehicle: they sit in or on one.
-export const fright=(kind,d,pace=0,vehicle=false)=>d<kinds[kind].shy*(vehicle?2.5:pace>3.2?2:pace<1?.7:1)
+export const fright=(kind,d,pace,vehicle)=>shies(kinds[kind],d,pace,vehicle)
 export const gone=45 // seconds a flock stays away once it has flown off
-// ---- Looking. A bird counts when it is held near the middle of the binoculars for `hold` seconds.
-export const look={hold:1.6,far:420,middle:.055,least:.0022}
-// How well a bird sits in the glasses, 0 or 1: v from the eye to it, f the way one looks (unit), size: its length in metres.
-export function inGlass(v,f,size){
-  const d=Math.hypot(v.x,v.y,v.z)
-  if(d>look.far||d<1||size/d<look.least)return false
-  const c=(v.x*f.x+v.y*f.y+v.z*f.z)/d
-  return c>0&&Math.acos(Math.min(1,c))<Math.max(look.middle,size/d*.7)
-}
-// How far from the middle of its place one may stand to have seen it: what the server checks.
-export const reach=q=>look.far+q.r+30

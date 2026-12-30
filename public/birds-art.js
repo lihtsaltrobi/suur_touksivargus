@@ -1,9 +1,8 @@
 // B2100: the birds one watches, drawn: the shapes of models/birds.glb (tools/blender/birds.py) in the colours below, one mesh a bird,
 // and what they sit on: a stork's nest on its post, an owl's old tree, a rowan bush. The file is fetched when the first birds come near.
 import * as T from './vendor/three.module.min.js'
-import {group,bakedGeometry,models,painted,cyl,orb,box,bake} from './art.js'
-import {parsed} from './animal-model.js'
-import {metres} from './wildlife-model.js'
+import {group,cyl,orb,box,bake} from './art.js'
+import {shapesOf,drawn} from './watch-art.js'
 
 const common={ink:0x1b1a22,glint:0xffffff}
 // Of one colour unless said: an area without a colour of its own takes the one it is part of.
@@ -41,38 +40,17 @@ export const looks={
   valgeposklagle:{back:0x8a919b,side:0xd5d6d6,belly:0xecece9,breast:0x1c1c22,neck:0x1c1c22,head:0xf5f3ec,cap:0x1c1c22,face:0xf5f3ec,wing:0x868e99,bar:0x2f3239,tip:0x25262c,tail:0x1c1c22,beak:0x1c1c22,leg:0x26262c},
   oobik:{back:0x86654a,side:0xb5a18a,belly:0xd6c9b6,breast:0xb7a692,neck:0x9b7f66,head:0x84654b,wing:0x7f5d43,tip:0x6a4d38,tail:0x9a5a38,beak:0x5a4739,leg:0xb08e78}
 }
-const colourOf=(kind,area)=>{let a=area;for(let i=0;i<8&&a;i++){const c=looks[kind][a]??common[a];if(c!=null)return c;a=parent[a]}return 0x888888}
-let shapes=null,asked=null
-export const loaded=()=>!!shapes
-export function load(){
-  return asked||(asked=parsed('birds.glb').then(scene=>{
-    const found=new Map(),of=n=>{if(!found.has(n))found.set(n,{pieces:new Map(),at:{}});return found.get(n)}
-    scene.traverse(o=>{
-      const [kind,piece,area]=o.name.split('_')
-      if(kind==='at')of(piece).at[area]=o.position.clone()
-      else if(o.isMesh){const {pieces}=of(kind);if(!pieces.has(piece))pieces.set(piece,[]);pieces.get(piece).push([area,metres(o)])}
-    })
-    shapes=found
-  }).catch(e=>{asked=null;console.warn('The birds did not load:',e?.message||e)}))
-}
-const paints=new Map(),paint=c=>{if(!paints.has(c))paints.set(c,new T.MeshBasicMaterial({color:c}));return paints.get(c)}
-function mirror(geo){
-  const g=geo.clone(),a=g.attributes.position.array
-  for(let i=0;i<a.length;i+=9)for(let k=0;k<3;k++){const s=k?1:-1,b=a[i+3+k];a[i+k]*=s;a[i+3+k]=a[i+6+k]*s;a[i+6+k]=b*s}
-  return g
-}
-const put=(g,kind,piece,flip)=>{for(const [area,geo] of shapes.get(kind).pieces.get(piece))g.add(new T.Mesh(flip?mirror(geo):geo,paint(colourOf(kind,area))));return g}
-function shapeOf(key,fill){if(!models.has(key)){const g=new T.Group();fill(g);models.set(key,bakedGeometry([g]))}return models.get(key)}
+const shapes=shapesOf('birds.glb',{looks,parent,common,what:'The birds'}),{put,shapeOf}=shapes
+export const {loaded,load}=shapes
 // The wings at one of six angles; the last is the stretched one of a bird that soars.
 const beat=[.75,.35,-.15,-.5,-.15,.35],SOAR=6
 const flight=(kind,i)=>shapeOf('bird:'+kind+':fly'+i,g=>{
-  put(g,kind,'fly');const at=shapes.get(kind).at.wing
+  put(g,kind,'fly');const at=shapes.at(kind).wing
   for(const d of [1,-1]){const w=new T.Group();w.position.set(d*at.x,at.y,at.z);w.rotation.z=d*(i===SOAR?.10:beat[i]);put(w,kind,'wing',d<0);g.add(w)}
 })
 // A bird facing -z, its feet (or the water) at y 0. pose('stand') or ('fly',time,beats a second) or ('soar').
 export function bird(parent,kind){
-  const stand=shapeOf('bird:'+kind,g=>put(g,kind,'body')),mesh=new T.Mesh(stand,painted)
-  mesh.castShadow=true;mesh.userData.kind=kind;parent?.add(mesh)
+  const stand=shapeOf('bird:'+kind,g=>put(g,kind,'body')),mesh=drawn(parent,stand,kind)
   mesh.userData.pose=(how,t=0,rate=3)=>{const g=how==='stand'?stand:flight(kind,how==='soar'?SOAR:Math.floor(t*rate*beat.length)%beat.length);if(mesh.geometry!==g)mesh.geometry=g}
   return mesh
 }
