@@ -77,3 +77,19 @@ core (`tuum`), pipelines (made beside the picture, a thing waits until its own i
 - One program for both draws of a see-through two-sided thing (first its far sides, then its near ones): the text goes by `front_facing`, the renderer sets what is culled.
 - Depth in WGSL's own measure (0..w) at the end of the vertex shader. No stencil, no clipping planes, no wireframe: the game uses none.
 - Points are drawn as squares by `webgpu-points.js`, as now.
+
+## What `own/text.js` adds to that (B2298)
+
+- `pass` has two more: `shade` (what `renderer.sunShadows(parts)` gave: `{sun, n, uniforms, program}`; null without the sun's maps) and `shadows` (false while no maps are drawn). `lights` may have `ambient:[]`. A lamp
+  that casts a shadow and is not `shade.sun` throws.
+- **Before the common block of a pass is read, `enter(pass, eye)`**: the lights' values are worked out there once, as that camera sees them (and the fog's colour, the exposure). Then `write(data)` puts all common numbers
+  into a `Float32Array` of `4*ROOM` and gives `[from, to)` of what changed, or null; reading each `commons[].wrapper` by hand is the same.
+- `CAMERA`: where the camera's numbers stand; `fillCamera(data, camera, width, height)`. The own block begins with the model matrix (16) and the normals' matrix (12): `fillHead(data, at, matrixWorld)`, the rest
+  `fillOwn(program, data, at, object, material, eye)`. A field with `still:true` never changes; one with `shared:true` is a `{value}` object under a name that several things have, so it changes without a notice.
+- `sourceOf(name, object, geometry)`: the attribute for a slot of `attributes` (the mesh's `instanceMatrix` and `instanceColor`, else the geometry's). programOf() has packed the geometry by then where it has too many
+  (`packN`); when one of its small attributes changes, `refit(geometry)` before the draw.
+- A texture with `sampler:null` is read by `textureLoad`: its layout says `unfilterable-float`, or `depth`. There is no `'near'`: such pictures are read that way.
+- A shadow's program has no colour, and no pixels' shader (`fragment===''`) unless something cuts holes.
+- Points go through `squares()` (exported here too) before programOf().
+- `programSteps()` is programOf() in steps, for the texts that are made beside the picture.
+- Places of the common block go by name (`own/places.js`); the names of today have theirs in `own/seed.js`, written by `node dev/own-text-check.mjs --seed`. New ones are kept in localStorage `ownPlaces` (`remember()`).
