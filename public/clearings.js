@@ -6,6 +6,7 @@ import {nearer,anyAt,thingBy} from './shapes.js'
 import {among} from './roadway.js'
 import {solidsBy,waysBy} from './squares-rules.js'
 import {inTheWay,onTrack} from './track-way.js' // B2139
+import {stairAt} from './stairs-rules.js' // B2157
 
 // Leave space for the whole clump, including on the far side of a junction.
 // Markers and their scenery keep street furniture and trees off their ground.
@@ -17,7 +18,7 @@ export const grounds=[]
 export const floors=[]
 export function kept(t,x,z){
   for(let i=0;i<grounds.length;i++)if(grounds[i](x,z))return true
-  return !!t.marks?.length&&onLandmark(t.marks,x,z)||among(t.keep,x,z)||among(clearings,x,z)||inTheWay(t,x,z,.3)
+  return !!t.marks?.length&&onLandmark(t.marks,x,z)||among(t.keep,x,z)||among(clearings,x,z)||inTheWay(t,x,z,.3)||!!stairAt(t.grades,x,z,.6)
 }
 export function clearVerge(t,x,z){
   return Math.max(Math.abs(x-t.x),Math.abs(z-t.z))<148 && Math.hypot(x,z)>31 && !covered(x,z,1.35) &&

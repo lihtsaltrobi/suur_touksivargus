@@ -75,6 +75,7 @@ import {arch} from './run.js'
 import {grocery} from './errand.js'
 import {portals} from './tunnel.js'
 import {patkuli} from './patkuli.js'
+import {stairs} from './stairs-art.js' // B2157
 import {plaza} from './plaza.js'
 import {floorsOn} from './floor-slabs.js'
 import {crossings,reach} from './patkuli-rules.js'
@@ -622,6 +623,7 @@ export function city(root,plugins,warm=()=>()=>true){
     yield* steps(t,'majad',housesOf(t,surfaceStreets))
     if(late())yield
     yield* steps(t,'Patkuli trepp',patkuli(t));if(late())yield // B1467, B1468: after the houses, for the passage through one
+    yield* steps(t,'trepid',stairs(t));if(late())yield // B2157: after the houses too: no handrail goes into a wall
     yield* steps(t,'väljak',plaza(t)) // B1481
     yield* steps(t,'Viru värav',viruGate(t)) // B2142
     yield* steps(t,'linnamüür',townWall(t)) // B2193

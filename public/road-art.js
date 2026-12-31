@@ -71,6 +71,7 @@ import {plan as crossingPlan,zebraAt} from './crossings-rules.js'
 import {walkerWaysOf,storey} from './walker-ways-rules.js'
 import {waysBelow,covered as underStreet,below,aisle,climbing} from './vabaduse-rules.js' // B2067
 import {climbing as onViruSteps} from './viru-gate-rules.js' // B2142
+import {stairAt} from './stairs-rules.js' // B2157
 import {signArt} from './crossing-signs.js'
 import {streetAt,scootersAt,peopleAt} from './place-rules.js' // B2264
 import {junctionSigning} from './signs-rules.js'
@@ -617,7 +618,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             // height is never a stride old, or he would come to the roof with that of the street.
             if(!deep){if(below(X,Z,up))up=-Infinity}
             else if((up===undefined||up===-Infinity)&&underStreet(X,Z))up=-1e6
-            const was=up;up=footing(walls.raised.of(X,Z),X,Z,up,heading,deep||walk&&(climbing(X,Z)||onViruSteps(X,Z))?Math.min(slack,.15):slack)
+            const was=up;up=footing(walls.raised.of(X,Z),X,Z,up,heading,deep||walk&&(climbing(X,Z)||onViruSteps(X,Z)||stairAt(t.grades,X,Z))?Math.min(slack,.15):slack)
             if(deep&&up>was+1.2&&was>-1e5&&aisle(X,Z)<0)up=was // a shoulder in the wall, beside a friend, is not up on the street
             actor.position.set(X,up+.08,Z)
             const yaw=heading+Math.PI-(walk?0:turn+car.mv.yaw)
