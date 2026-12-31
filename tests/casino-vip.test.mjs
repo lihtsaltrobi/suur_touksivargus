@@ -107,3 +107,9 @@ test('one limit on a day\'s loss for both floors: what is lost in the hall is mi
   for(const [id,n] of [['rulett-3',25],['rulett-1',1]])assert.equal(lose(id,n).why,'day',id)
   v.go(placeOf('pokker-4'));assert.equal(v.op({sit:'pokker-4'},t).why,'day');v.go(placeOf('automaat-30'));v.op({sit:'automaat-30'},t);assert.equal(v.op({ask:{bet:{on:'s',n:5}}},t).why,'day');assert.equal(r.has('vip'),1000);assert.deepEqual(r.faults,[])
 })
+test('the doors wait for who is in the car, also when the players come as the server hands them over: an iterator, good for one going through',()=>{
+  const d=liftDesk(),p={room:'kasiino',uid:'a',x:vipCar[1].x,y:vipCar[1].y+.09,z:vipCar[1].z},id='kasiino-vip',leg=()=>d.view()[id];let t=1e6
+  const run=ms=>{for(const end=t+ms;t<end;t+=200)d.tick(new Map([[1,p]]).values(),t)}
+  assert.ok(d.press(p,{id,call:1},t));run(30000);assert.deepEqual([leg().to,leg().shut],[1,null])
+  p.x+=5;p.z+=5;run(8000);assert.notEqual(leg().shut,null,'and shut behind the last one')
+})

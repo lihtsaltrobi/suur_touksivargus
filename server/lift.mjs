@@ -36,7 +36,7 @@ export function liftDesk(may=()=>true){
     },
     // Ids of those that changed.
     tick(players,now){
-      const out=[]
+      const out=[];players=[...players] // gone through once for every lift: an iterator (peers.values()) would be empty after the first
       for(const [id,o] of all){
         let n=0
         for(const p of players)if(places[id](p)==='in'&&may(id,p))n++
