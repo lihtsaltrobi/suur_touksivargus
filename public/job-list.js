@@ -53,6 +53,7 @@ import {box as glider,payFor as flightPay,most as flightMost} from './glider-cou
 import {title as story} from './story-rules.js'
 import {runs as drives,pays as marks} from './codriver-rules.js'
 import {world as tourneyAt,herald,prize as swordPay} from './turniir-rules.js'
+import {pay as laksPay,counter as laksCounter} from './laks-job-rules.js' // B2135
 
 const span=(list,unit='')=>range(Math.min(...list),Math.max(...list))+unit
 export const office={x:0,z:0,label:'Industry62'}
@@ -155,6 +156,10 @@ register({id:'lumi',kind:'job',simple:true,title:'Lumelükkaja',line:'Lükka kõ
 // B2107: one drives, one rolls the bins, or one does both.
 register({id:'waste',kind:'job',title:'Prügivedaja',line:'Tühjenda hoovide kastid enne, kui linn ärkab.',near:6,pay:'€35–€'+wastePay.most,earns:['waste'],at:{...wasteBoss,label:wasteFirm},
   steps:['Võta Betooni tänaval Ülo Kolgilt ring','Vii kastid auto taha ja tühjenda need','Sõida jäätmejaama kaalule','Tagurda punkri ette ja tühjenda koorem']})
+// B2135: Laksu- ja Molliameti töö, taken at counter 4 inside the Amet on Liivalaia.
+register({id:'laksuamet',kind:'job',title:'Laksuametnik',line:'Leia võlglane üles ja anna õigel hetkel viisakas laks.',near:14,pay:'€'+laksPay.weak+'–€'+laksPay.first+' kviitung',earns:['laksuamet'],
+  at:{x:laksCounter.door.x,z:laksCounter.door.z,label:'Laksu- ja Molliamet'},
+  steps:['Võta Laksu- ja Molliameti letist 4 võlglane','Leia võlglane ja anna õigel hetkel laks','Vii kviitung letti 4']})
 // B2323: a neighbour's trailer to sort, or a pile found in the woods brought in one's own car.
 register({id:'sorting',kind:'job',simple:true,title:'Jäätmejaama abiline',line:'Pane naabri haagis õigetesse konteineritesse.',near:6,pay:'€'+sortPay.start+'–€'+sortPay.most,earns:['sorting'],
   at:q=>{const s=nearStation(q);if(!s)return null;const g=stationPlan(s.size).guard;return {...inStation(s,g.u,g.v),label:'Jäätmejaam · '+s.name}},steps:['Räägi jäätmejaama valvuriga','Võta haagiselt asi','Viska see õigesse konteinerisse']})

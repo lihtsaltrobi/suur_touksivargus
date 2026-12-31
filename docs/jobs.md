@@ -49,6 +49,7 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 | Rekkajuht (B2113): couple a trailer, take it over Estonia, back it onto a dock | Muuga, then from wherever the last haul ended | `haul-rules.js` | | steps |
 | Lumelükkaja (B2099): push the snow off a footpath, chop the ice, spread sand | Kalamaja, Telliskivi, Kadriorg, Laagna, Mustamäe | `lumi-rules.js` | snow on the ground (winter) | steps |
 | Jäätmejaama abiline (B2323): a neighbour's trailer sorted into ten kinds of container, or a pile from the woods brought in one's own car | the nearest of the real waste stations (`waste-station-data.js`) | `waste-station-rules.js` | none; a car for the piles | steps |
+| Laksuametnik (B2135): find a debtor round Liivalaia, give the laks as the mark passes the middle, bring the receipt back | counter 4 of Laksu- ja Molliamet on Liivalaia | `laks-job-rules.js` | | steps |
 | Prügivedaja (B2107): roll the bins of a district to the lorry, tip them, weigh the load, empty it; alone or two together | Kolm Kotti on Betooni tänav | `waste-rules.js` | none | steps |
 
 Left out on purpose, with the reason in `exempt`: chance meetings and events (`care`, `favour`, `event`, `gang`, `hitch`, `finns`, `canvass`, `seaboss`), crimes (`burglary`, `rob`), finds and presents (`pickup`, `police`, `gift`), the casino, and what has an app of its own (insurance, dividends, bonds, friends).

@@ -13,7 +13,7 @@ import {untaxed} from '../public/tax-rules.js'
 
 const all=(kind,list,more)=>Object.fromEntries(list.split(' ').map(k=>[k,{kind,...more}]))
 // Work that the newspaper may name (server/economy-page.mjs): the words for it.
-const work={parcel:'kulleritöö',taxi:'taksosõit',work:'aknapesu ja voldikud',errand:'poeskäik kontorile',chores:'talutööd',care:'naabriabi',favour:'teened möödujatele',hitch:'küüdi andmine',
+const work={laksuamet:'laksuameti töö',parcel:'kulleritöö',taxi:'taksosõit',work:'aknapesu ja voldikud',errand:'poeskäik kontorile',chores:'talutööd',care:'naabriabi',favour:'teened möödujatele',hitch:'küüdi andmine',
   codriver:'sõit Kaardi-Helduriga',fishing:'kalapüük',desk:'kontoripiletid',kapajev:'töö Kapajevi juures',thief:'poevarga püüdmine',mission:'missioonid',mob:'jõugu ohjeldamine',seaboss:'merepiraadi püük',
   farm:'talupidamine',sniper:'õhupallijaht',race:'autovõidusõit',cider:'siidritegu',vargamae:'Vargamäe tööd',vabaohu:'vabaõhumuuseum',zoo:'loomaaia tööd',sorting:'jäätmejaama töö',island:'saarte tööd',lumi:'lumelükkamine',waste:'prügivedu',haul:'kaugvedu rekkaga',kutse:'metsalaager',tale:'pikad lood',deal:'panga tehingud',crewjob:'jõugutöö',insurance:'poodide kindlustamine'}
 export const reasons={

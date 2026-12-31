@@ -44,6 +44,7 @@ export const caps={
   vabaohu:{each:20,hour:40},    // B1802: the axe brought home 8, the whole museum seen 20, once (vabaohu-rules.js)
   sorting:{each:45,hour:240},   // B2323: a trailer or one's own load sorted at a waste station (waste-station-rules.js payFor)
   waste:{each:120,hour:300},    // B2107: a round of the bin lorry, by the weight on the bridge (waste-rules.js payFor, server only)
+  laksuamet:{each:45,hour:270},  // B2135: a receipt brought back to counter 4 of Laksu- ja Molliamet (laks-job-rules.js payFor)
   vargamae:{each:10,hour:40},   // B1801: a job for Andres or Pearu, 5 for a witness (vargamae-rules.js)
   horse:{each:20,hour:200},      // B968: a game won in the room; 5 a basket at Varbola and Võsu
   jaakeegel:{each:15,hour:300},

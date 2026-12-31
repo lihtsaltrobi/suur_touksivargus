@@ -81,6 +81,9 @@ export function tick(){
   if(at(machine)&&!mine){w.prompt('E',words.take,()=>{mine=++count;const [a,b]=queue.wait;callAt=now+(a+Math.random()*(b-a))*1000;bubble(words.taken(ticket(mine)),0,4000)});return words.take}
   for(const [i,c] of counters.entries())if(at(c.front,c.r)){
     if(calledTo===c.n){w.prompt('E','Räägi ametnikuga · '+officials[i].name,()=>served(i));return words.served}
+    // B2135 part 5: counter 4 also gives the officer's job (laks-job.js) and takes its receipts.
+    if(c.n===4&&desk.carrying()){w.prompt('E','Anna kviitung · '+officials[i].name,()=>{if(desk.receipt())bubble('Aitäh, kolleeg! Väga viisakas töö.',i)});return 'Kviitung on sul: anna see ametnikule'}
+    if(c.n===4){w.prompt('E','Hakka ametnikuks · võta võlglane',()=>{desk.job();bubble('Siin on võlglase aadress. Olge viisakas ja täpne!',i)});return 'Leti 4 ametnik annab tööd: võlglase otsimine ja laks'}
     w.prompt('E','Räägi ametnikuga',()=>bubble(words.wrong,i,4000))
   }
   if(mine)return calledTo?words.go(calledTo):words.wait(ticket(mine))

@@ -145,3 +145,15 @@ test('the Amet\'s house: four counters before the back wall, officials facing th
   assert.equal(ticket(7),'A007');assert.equal(ticket(1234),'A234')
   assert.ok(queue.wait[0]>0&&queue.wait[1]<30)
 })
+
+test('the officer\'s job: the swing hits in the middle, pay by the try, debtors on open ground round the Amet',async()=>{
+  const {swing,markAt,hit,payFor,pay,spots,pick,bar}=await import('../public/laks-job-rules.js')
+  const {amet}=await import('../public/amet-rules.js')
+  const seen=new Set();for(let t=0;t<swing.period;t+=10){const m=markAt(t);assert.ok(m>=0&&m<swing.width);seen.add(hit(t))}
+  assert.deepEqual([...seen].sort(),['laks','miss','weak'])
+  assert.equal(hit(swing.period/4),'laks','the middle of the swing')
+  assert.equal(bar(0).length,swing.width)
+  assert.equal(payFor(1,'laks'),pay.first);assert.equal(payFor(2,'laks'),pay.later);assert.equal(payFor(1,'weak'),pay.weak)
+  for(const s of spots){const d=Math.hypot(s.x-amet.door.x,s.z-amet.door.z);assert.ok(d>150&&d<450,d)}
+  assert.ok(pick(3).name&&pick(3).excuse&&pick(3).spot)
+})
