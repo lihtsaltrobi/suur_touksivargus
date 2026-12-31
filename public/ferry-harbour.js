@@ -15,6 +15,7 @@ import {lines,harbours} from './ferry-rules.js'
 import {yards,harbourGround,inYard,ofYard,laneAt,onGround,quayPoint,quayFrame,quayHalf,quay,bar,gateState,hours,tripOf,LANE} from './ferry-harbour-rules.js'
 import {terminal,things,lettering,laneBoards,arms,digits} from './ferry-harbour-art.js'
 import {G,p,w,net,town,outside,camera,distance,floor,onFrame,seldom,testApi} from './game.js'
+import {whole} from './ground-plane.js'
 
 const SEE=340
 const spread=[];for(const y of yards){
@@ -112,6 +113,7 @@ const corners=y=>[...[[-4,-y.wide],[-4,y.wide],[y.end+4,-y.wide],[y.end+4,y.wide
 function* dig(y,tiles){
   for(const t of new Set(tiles)){
     const geo=t.groundMesh?.geometry,pos=geo?.attributes.position;if(!pos)continue
+    whole(geo)
     const down=t.dug??=new Set();let done=0
     for(let i=0;i<pos.count;i++){
       const x=t.x+pos.getX(i),z=t.z+pos.getZ(i);if(!near(y,x,z)||down.has(i))continue

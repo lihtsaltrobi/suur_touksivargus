@@ -11,6 +11,7 @@ import {treadTop} from '../public/foot-plant-rules.js'
 import {stairs as draw,drawnBy} from '../public/stairs-art.js'
 import {finish} from '../public/build-steps.js'
 import {T} from '../public/art.js'
+import {groundPlane,sparse,whole} from '../public/ground-plane.js'
 
 const near=(a,b,e=1e-6)=>Math.abs(a-b)<e
 // Two flights of ten steps of 30 cm with a landing of two metres between, 15 cm a step, on x from 0 to 8.
@@ -114,4 +115,14 @@ test('a tile draws its stairs as one mesh of little geometry, and what stands hi
   const n=meshes[0].geometry.attributes.position.count/3,steps=drawnBy(t).reduce((s,g)=>s+g.steps,0);assert.ok(steps>150&&n/steps<30,n+' triangles for '+steps+' steps')
   assert.ok(t.railings.length>20&&t.railings.every(b=>b.rail&&b.h>b.base))
   const bare={...t,grades:[],g:new T.Group()};finish(draw(bare));assert.equal(bare.g.children.length,0)
+})
+test('a fine ground is drawn fine only where it leaves the plain slope, within 4 mm everywhere',()=>{
+  const geo=groundPlane(96),h=geo.attributes.position.array,all=geo.index.count
+  for(let i=0;i<h.length;i+=3)h[i+1]=h[i]*.05+h[i+2]*.02
+  h[3*(97*40+40)+1]+=.5 // one corner of the mesh, within one coarse cell
+  assert.equal(sparse(geo),true)
+  const p=(k,c)=>h[3*geo.index.array[k]+c];assert.equal(geo.index.count,(255*2+72)*3)
+  let area=0;for(let k=0;k<geo.index.count;k+=3){const up=(p(k+1,2)-p(k,2))*(p(k+2,0)-p(k,0))-(p(k+1,0)-p(k,0))*(p(k+2,2)-p(k,2));assert.ok(up>0,'faces up');area+=up/2}
+  assert.ok(Math.abs(area-90000)<1)
+  whole(geo);assert.equal(geo.index.count,all)
 })

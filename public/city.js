@@ -13,7 +13,7 @@ import {nearby,stops,second,platform} from './rail.js'
 import {decksOf} from './platform-rules.js'
 import {fineGround,terrain,laidAt,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
 import {begin,late} from './build-steps.js'
-import {groundPlane,heightsOf,mapped} from './ground-plane.js'
+import {groundPlane,heightsOf,mapped,sparse} from './ground-plane.js'
 import {part,steps,fault} from './tile-guard.js'
 import './tile-faults.js'
 import {prepare,underDeck,followStreets,nearest} from './grades.js'
@@ -406,7 +406,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const {size,data,normals,shore,soft,at,fine}=work.take(),{map}=t.ground,geo=t.groundMesh.geometry
     map.image.data=data;map.needsUpdate=true
     if(work.stone)t.stone={x0:t.x-150,z0:t.z-150,size,data} // B1276: what the game asks (surface.js stony)
-    if(at){geo.attributes.position.array=at;geo.boundingSphere=geo.boundingBox=null;if(t.fineOf===t.grid&&t.fineFor===t.grades&&t.fineBy===t.lie)t.fine=fine;t.unraised=false}
+    if(at){geo.attributes.position.array=at;geo.boundingSphere=geo.boundingBox=null;if(t.fineOf===t.grid&&t.fineFor===t.grades&&t.fineBy===t.lie)t.fine=fine;t.unraised=false;sparse(geo)}
     if(normals)geo.setAttribute('normal',new T.BufferAttribute(normals,3))
     t.painting=null
     // B1728: the shore came with the paint: the water goes in now, before the tile is shown (worked out here if a
