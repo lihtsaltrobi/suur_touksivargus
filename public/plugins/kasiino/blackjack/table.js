@@ -5,7 +5,7 @@ import {T} from '../../../art.js'
 import {camera,net,p,testApi,touch,ui as windows} from '../../../game.js'
 import {toast} from '../../../hud.js'
 import {layer} from '../../../pad-extras.js'
-import {limits,stackOf,words} from '../../../casino-rules.js'
+import {betOf,chipsOf,stackOf,words} from '../../../casino-rules.js'
 import {HIDDEN,GAP,FLY,TURN,OWN,LOOK,BETS,THINK,current,canDouble,canSplit,result,backOf,total,sumOf} from '../../../blackjack-rules.js'
 import {addTable,rise,guestsAt} from '../seat.js'
 import {till} from '../till.js'
@@ -17,7 +17,7 @@ import {slide} from './sound.js'
 import {mount,esc} from './panel.js'
 import {round,roundAt} from './idle.js'
 
-const TOP=.927,{min:MIN,max:MAX}=limits.bet.blackjack,values=[5,25,100],WIDE=.17
+const TOP=.927,WIDE=.17
 const SHOE={u:-.94,v:-.34,a:.4},TRAY={u:1.02,v:-.4,a:-.3},RACK=[0,-.42],AWAY=520,TILT=.55 // TILT: how much of a card's way it lies on its face
 const smooth=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)}
 // Where things of seat j lie (sheet.js draws the circles there): r metres from the middle of the dealer's side, side metres to the player's right.
@@ -27,22 +27,24 @@ const HAND=.94,RING=1.255
 // The middle of a hand: a split one is two, the first on the player's left.
 const sideOf=h=>h.split?h.i?.17:-.17:0
 
-// ---- All tables' cards and chips.
+// ---- All tables' cards and chips: of those on the floor one is on (B2234), the others' group is not drawn.
 let stage=null
+const first=()=>{for(const f of stage.felts)if(f.g?.visible)return f}
 function open(root){return stage={cards:cardMesh(root),piles:chipPiles(root,touch.on?200:320),felts:new Set(),clock:0,dirty:true,was:false}}
 function shut(){stage.cards.free();stage.piles.free();stage=null}
 function draw(dt,now){
   const s=stage;if(Math.abs(now-s.clock)>400)s.clock=now;else{s.clock+=dt*1000;s.clock+=(now-s.clock)*Math.min(1,dt*2)}
   if(!s.ready&&s.cards.step())s.ready=s.dirty=true
-  let moving=false;for(const f of s.felts)if(f.step(s.clock))moving=true
+  const lead=first();if(s.lead!==lead){s.lead=lead;s.dirty=true}
+  let moving=false;for(const f of s.felts)if(f.g.visible&&f.step(s.clock))moving=true
   if(!moving&&!s.was&&!s.dirty)return
-  s.was=moving;s.dirty=false;s.cards.begin();s.piles.begin();for(const f of s.felts)f.lay(s.clock);s.cards.end();s.piles.end()
+  s.was=moving;s.dirty=false;s.cards.begin();s.piles.begin();for(const f of s.felts)if(f.g.visible)f.lay(s.clock);s.cards.end();s.piles.end()
 }
 
 // ---- What lies on one table.
 const felts=new Map() // place id -> its felt
-function felt(place,root){
-  const s=stage||open(root),index=+place.id.slice(-1)||1
+function felt(place,root,common){
+  const s=stage||open(common),index=+place.id.slice(-1)||1
   // on: the cards by name ('d.0' the dealer's first, '3.0.1' player 3's first hand, second card); gone: on their way off the table.
   // A card: {card, u, v, a (where it belongs), from: where it came from, start, land (it lies and is seen), turn (it begins to open), order}.
   let t=null,g=null,on=new Map(),gone=[],tail=0,busy=0,guests=[],asked=0,plan=null,k=null,laid=''
@@ -122,7 +124,7 @@ function felt(place,root){
     }
   }
   s.felts.add(f);felts.set(place.id,f)
-  f.tick=(dt,time)=>{if(stage.felts.values().next().value===f)draw(dt,time)}
+  f.tick=(dt,time)=>{if(first()===f)draw(dt,time)}
   return f
 }
 
@@ -132,7 +134,8 @@ const memory={n:0,value:25} // the last bet, for the next round and the next tab
 const mineIn=t=>{const key=t.seats[t.mine]?.key;return t.g.bets.filter(b=>b.key===key)}
 const sum=l=>l.reduce((n,b)=>n+b.n,0),betting=t=>t.g.st==='open'&&(!t.g.until||net.now()<t.g.until)
 function begin(t){
-  const f=felts.get(t.id);seat={f,t,ui:mount({command,point,worth:values}),laid:[],n:t.g.n,had:null,box:null,boxAt:0,rang:0,turn:'',since:0,busy:false}
+  const f=felts.get(t.id),values=chipsOf('blackjack',f.place),{min,max}=betOf('blackjack',f.place);if(!values.includes(memory.value))memory.value=values[0]
+  seat={f,t,values,min,max,ui:mount({command,point,worth:values}),laid:[],n:t.g.n,had:null,box:null,boxAt:0,rang:0,turn:'',since:0,busy:false}
   f.near=true
 }
 function end(){
@@ -144,17 +147,18 @@ function end(){
 const note=text=>{seat.note=text;seat.noteTo=net.now()+2600}
 async function lay(v){
   const {t}=seat,me=seat;memory.value=v;if(!betting(t))return note(t.g.st==='open'?words('shut'):'Jagu käib · uued panused pärast tulemust')
-  const n=Math.min(v,MAX-sum(mineIn(t)));if(n<=0)return note('Panus on kuni '+MAX+' €')
+  const n=Math.min(v,me.max-sum(mineIn(t)));if(n<=0)return note('Panus on kuni '+me.max+' €')
   const r=await t.ask({bet:{on:'k0',n}});if(r.ok&&me===seat)seat.laid.push(n)
 }
 // The last chip laid, or all of it when this page does not know them.
-async function takeBack(){const {t}=seat,all=sum(mineIn(t));if(!all||!betting(t))return;const n=seat.laid.pop()||all;await t.ask({back:{on:'k0',n:all-n<MIN?all:n}})}
+async function takeBack(){const {t}=seat,all=sum(mineIn(t));if(!all||!betting(t))return;const n=seat.laid.pop()||all;await t.ask({back:{on:'k0',n:all-n<seat.min?all:n}})}
 // The hand of this player whose turn it is, when the cards lie and a moment has gone by, so that a key pressed for the hand before does not count here.
 function mayAct(t,now){
   const h=t.g.st==='play'&&current(t.g.r),mine=h&&h.key===t.seats[t.mine]?.key&&seat.f.still(now)?h:null,key=mine?t.g.n+'.'+h.i+'.'+h.cards.length:''
   if(key!==seat.turn){seat.turn=key;seat.since=now;if(key)chime(false)}
   return mine&&now-seat.since>260&&!seat.busy?mine:null
 }
+const again=()=>memory.n>=seat.min&&memory.n<=seat.max // the last bet, where this table takes it
 const affords=h=>till.n>=h.n&&till.left>=h.n
 async function act(what){
   const {t}=seat,h=mayAct(t,net.now()),me=seat;if(!h)return
@@ -165,14 +169,14 @@ async function act(what){
 const command=c=>{
   if(!seat)return
   const t=seat.t=till.tables.get(seat.f.place.id)||seat.t // the newest word of the server, also between two pictures
-  if(c.startsWith('chip'))lay(values[+c[4]])
-  else if(c==='next')memory.value=values[(values.indexOf(memory.value)+1)%values.length]
+  if(c.startsWith('chip'))lay(seat.values[+c[4]])
+  else if(c==='next')memory.value=seat.values[(seat.values.indexOf(memory.value)+1)%seat.values.length]
   else if(c==='lay')lay(memory.value)
   else if(c==='back')takeBack()
   else if(c==='main'){
     if(!betting(t)||seat.busy)return
     if(mineIn(t).length)t.ask({ready:true})
-    else if(memory.n){const me=seat,n=memory.n;me.busy=true;t.ask({bet:{on:'k0',n}}).then(r=>{me.busy=false;if(r.ok&&me===seat)seat.laid=[n]})}
+    else if(again()){const me=seat,n=memory.n;me.busy=true;t.ask({bet:{on:'k0',n}}).then(r=>{me.busy=false;if(r.ok&&me===seat)seat.laid=[n]})}
     else note('Pane enne žetoon lauale')
   }
   else if(c==='leave')rise()
@@ -215,11 +219,11 @@ function tick(t,dt){
   if(seat.note&&now<seat.noteTo)say=esc(seat.note)
   ui.put('.say span',say);const span=g.st==='open'?BETS:THINK;ui.bar(g.st!=='show'&&g.until?Math.max(0,Math.min(1,left*1000/span)):0,left<5);ui.cloth.classList.toggle('shut',!can)
   const chipsNow=till.veil&&now<till.veil.until?till.veil.n:till.n
-  ui.put('.spot b',bet?'Panus '+bet+' €':'Panus '+MIN+'–'+MAX+' €');ui.put('.spot span','Žetoone '+chipsNow+' €'+(chipsNow||bet?'':' · kassa on fuajees'))
+  ui.put('.spot b',bet?'Panus '+bet+' €':'Panus '+seat.min+'–'+seat.max+' €');ui.put('.spot span','Žetoone '+chipsNow+' €'+(chipsNow||bet?'':' · kassa on fuajees'))
   const out=['leave','X','Tõuse']
   if(g.st==='open'){
     ui.chips(memory.value,Math.max(1,till.n))
-    ui.buttons([['back','Q','Võta tagasi',!can||!bet],['main','F',!bet&&memory.n?'Korda panust':g.ready.includes(key)?'Ootan teisi':'Alusta',!can||g.ready.includes(key)||!bet&&!memory.n,true],out])
+    ui.buttons([['back','Q','Võta tagasi',!can||!bet],['main','F',!bet&&again()?'Korda panust':g.ready.includes(key)?'Ootan teisi':'Alusta',!can||g.ready.includes(key)||!bet&&!again(),true],out])
   }else{
     ui.put('.chips','')
     const h=turn?.key===key&&f.still(now)?turn:null,ok=h&&affords(h)

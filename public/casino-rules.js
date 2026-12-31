@@ -14,10 +14,13 @@ export const limits={
   // B2234: the VIP floor Süvameri. from: chips staked in finished rounds, all games together, before its lift opens (dev/casino-vip-sim.mjs counts the
   // evenings that takes); friends: how many a VIP may bring along, who only watch; stay: ms a friend may be there after the VIP has gone. Its tables are the
   // hall's own with other stakes: bet as above, poker: how many times the hall's blinds and buy-in. The day's loss is one and the same for both floors.
-  vip:{from:25000,friends:1,stay:25000,bet:{rulett:{min:10,max:500},blackjack:{min:25,max:500},automaat:{min:5,max:100}},poker:5}
+  vip:{from:25000,friends:1,stay:25000,bet:{rulett:{min:25,max:500},blackjack:{min:25,max:500},automaat:{min:5,max:100}},poker:5}
 }
 // place: a line of places.js; vip: it stands on the VIP floor.
 export const betOf=(kind,place)=>place?.vip&&limits.vip.bet[kind]||limits.bet[kind]||limits.bet.other
+// The chips a player is offered there (the machines: the steps of the bet), all within the bounds above.
+const offered={rulett:[1,5,25,100],blackjack:[5,25,100],automaat:[1,2,5,10,25,50]},deep={rulett:[25,100,500],blackjack:[25,100,500],automaat:[5,10,25,50,100]}
+export const chipsOf=(kind,place)=>(place?.vip?deep:offered)[kind]||[]
 export const timesOf=place=>place?.vip?limits.vip.poker:1
 // What each player staked in a finished round of the book (casino_rounds.data): Map player -> chips. In poker only what somebody else has met.
 export function stakedIn({who,bets,players}={}){

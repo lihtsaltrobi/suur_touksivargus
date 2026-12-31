@@ -40,7 +40,7 @@ onFrame(620.8,()=>{
 
 const mark=r=>{const [way,text]=moved(r.n,r.was);return el('small','rich-way '+way,(way==='up'?'▲ ':way==='down'?'▼ ':'')+text)}
 const change=r=>r.had===undefined?'':gain(r.sum-r.had)+(percent(r.sum-r.had,r.had)?' · '+percent(r.sum-r.had,r.had):'')
-const tags=r=>[r.on&&'mängus',r.cheat&&'rahakood'].filter(Boolean).join(' · ')
+const tags=r=>[r.on&&'mängus',r.vip&&'kasiino VIP',r.cheat&&'rahakood'].filter(Boolean).join(' · ')
 const capital=s=>s[0].toUpperCase()+s.slice(1)
 const show=r=>{chosen=r;win.win.draw();win.win.body.scrollTop=0;win.win.first()}
 // Somebody of the front page, with a face as large as the place is high.

@@ -3,7 +3,7 @@
 import {net,p} from '../../game.js'
 
 // known: this server has answered our hello, so its tables are all here.
-export const till={n:0,left:0,most:0,known:false,games:[],tables:new Map(),onTable:null,onMe:null,veil:null,wheel:null}
+export const till={n:0,left:0,most:0,known:false,games:[],tables:new Map(),onTable:null,onMe:null,onOut:null,staked:0,vip:'',friend:null,host:'',veil:null,wheel:null}
 // While the ball still runs, the corner shows the chips one had before: a game sets till.veil={n, until (net.now())} when it hears a result early.
 export const shownChips=()=>till.veil&&net.now()<till.veil.until?till.veil.n:till.n
 const asks=new Map(),AGAIN=2500,LATE=15000
@@ -15,7 +15,8 @@ export function request(o){
 }
 export const waiting=()=>asks.size>0
 function heard(m){
-  if(m.me){Object.assign(till,{n:m.me.chips,left:m.me.left,most:m.me.most});till.onMe?.(m)}
+  if(m.me){Object.assign(till,{n:m.me.chips,left:m.me.left,most:m.me.most,staked:m.me.staked||0,vip:m.me.vip||'',friend:m.me.friend||null,host:m.me.host||''});till.onMe?.(m)}
+  if(m.out)till.onOut?.() // B2234: the server has put this player before the lift upstairs
   if(m.wheel)till.wheel={...m.wheel,day:new Date(net.now()).toLocaleDateString('sv',{timeZone:'Europe/Tallinn'})} // B2082: the day's free turn of the wheel of fortune
   if(m.games)till.games=m.games
   if(m.tables){till.known=true;till.tables=new Map();for(const t of m.tables)table(t)}
@@ -24,7 +25,7 @@ function heard(m){
 }
 function table(t){const old=till.tables.get(t.id);if(old&&old.epoch===net.epoch&&old.rev>t.rev)return;t.epoch=net.epoch;till.tables.set(t.id,t);till.onTable?.(t)}
 export function openTill(){net.onCasino=heard;till.veil=null;greeted=null;was=[];hello=0;till.known=false;till.tables=new Map()}
-export function shutTill(){if(net.onCasino===heard)net.onCasino=null;for(const e of asks.values())e.done({ok:false,why:'late'});asks.clear();till.tables=new Map();till.known=false;till.onTable=till.onMe=null}
+export function shutTill(){if(net.onCasino===heard)net.onCasino=null;for(const e of asks.values())e.done({ok:false,why:'late'});asks.clear();till.tables=new Map();till.known=false;till.onTable=till.onMe=till.onOut=null}
 export function tickTill(){
   const now=Date.now(),who=net.id
   if(!net.online){greeted=null;till.known=false} // a server that starts anew counts its players from one again

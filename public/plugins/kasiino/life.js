@@ -21,14 +21,16 @@ import {G,onFrame,seldom,testApi,p,stats,net,ui,touch,scene,camera,renderer} fro
 import {fill} from './index.js'
 import {rooms} from './room.js'
 import {people} from './people.js'
-import {L,house,low,high,hallDoor,floorAt,lidOver,zoneOf,isUp,inShaft,onDeck} from './plan.js'
+import {L,M,house,low,deep,hallDoor,floorAt,lidOver,zoneOf,isUp,inShaft,onDeck,V,vipStep} from './plan.js'
+import {vipLift,allowed} from './vip-lift.js'
 import {setNow,nextSet,sets} from './folk-rules.js'
 import {reach,games,places} from './places.js'
-import {shop,drinks,roles,said,soon,welcome} from './lines.js'
+import {shop,drinks,roles,said,soon,welcome,missing,vipHello,seaHello,friendHello} from './lines.js'
+import {words,limits} from '../../casino-rules.js'
 import {marker} from './front-rules.js'
-import {openTill,shutTill,tickTill,till} from './till.js'
+import {openTill,shutTill,tickTill,till,request} from './till.js'
 import {counterNear,openCashier,paying,tickCashier,viewCashier,leaveCashier} from './cashier.js'
-import {openSeats,tickSeats,viewSeat,keySeat,shutSeats,taken,crowd} from './seat.js'
+import {openSeats,seatsBelow,tickSeats,viewSeat,keySeat,shutSeats,taken,crowd} from './seat.js'
 import './pokker/table.js'
 import './rulett/table.js'
 import './blackjack/table.js'
@@ -37,21 +39,27 @@ import {turnWheel} from './onneratas/table.js'
 import {trackOf,setSongs,room as hum,hush} from './music.js'
 
 const NEAR=75,FAR=190,turn=sharer(2),bus=stageBus('kasiino',.5),waitingLow=[...low,hallDoor],levels=new Map(house.levels.map(l=>[l.n,l]))
-let A=null,folk=null,job=null,w=null,lift=null,liftRoot=null,zone='fuajee',greeted=false,turns=0,track='',objective=''
-const shown={fuajee:true,saal:false,pokker:false}
+let A=null,folk=null,below=null,vip=null,was='',met='',job=null,w=null,lift=null,liftRoot=null,zone='fuajee',greeted=false,turns=0,track='',objective=''
+const shown={fuajee:true,saal:false,pokker:false,meri:false}
 // ---- Making them, ahead of the visit.
 function begin(){
   const phone=!!touch.on;A=rooms({phone});folk=people({phone});A.root.add(folk.root)
 }
-function drop(){stop();A.free();folk.free();A=folk=job=null}
+function drop(){stop();A.free();folk.free();below?.free();A=folk=below=vip=job=null}
 // The rooms first; the foyer's staff between the foyer and the hall, the rest after.
 function* build(){
   begin();const s=A.steps;while(!A.ready.fuajee){s.next();yield}
   while(!folk.foyer){folk.steps.next();yield}
   while(!A.ready.saal){s.next();yield}
   while(!folk.enough){folk.steps.next();yield}
+  vip=vipLift(A);yield* vip.steps
   while(!s.next().done)yield
   while(!folk.steps.next().done)yield
+}
+// B2234: the VIP floor, for who may go there and is on the way: a friend at once, a VIP on the gallery. The lift keeps its doors shut below till it stands.
+function* deeper(){
+  yield* A.dive();below=people({phone:A.phone,deep:true});A.root.add(below.root);while(!below.enough){below.steps.next();yield}
+  yield* seatsBelow();yield* sent({root:A.zones.meri,zones:{fuajee:A.zones.meri},pictures:A.seaPictures});A.deep=true
 }
 // What the card has not seen yet stops the picture when it is first drawn, and all of it at once is a third of a second at the door. So while one still
 // walks up to it, one thing a picture is sent ahead: the programs, the pictures, then three corners of every mesh, drawn deep under the street.
@@ -90,15 +98,18 @@ onFrame(312,()=>{
 function enter(world){
   w=world;stop();if(!A)job=build()
   while(!A?.ready.fuajee)if(job.next().done)break // somebody came straight from the map: the foyer is made at once
-  Object.defineProperty(w.game,'carries',{get:()=>!!lift?.carries,configurable:true}) // view.js: the camera goes with the lift
+  Object.defineProperty(w.game,'carries',{get:()=>!!(lift?.carries||vip?.carries),configurable:true}) // view.js: the camera goes with the lift
   for(const n in shown)A.zones[n].visible=shown[n]=n==='fuajee' // seen in the very first picture, before the camera asks (show)
   for(const d of Object.values(A.doors))for(const g of d.leaves)g.visible=d===A.doors.saal
-  w.root.add(A.root);w.shell={f:frame(0,0,0),place:{kind:'kodu'},h:L.H,size:{half:L.X,back:-L.Z}};w.lid={y:L.foyer.H,back:-99}
+  w.root.add(A.root);w.shell=shells[0];w.lid={y:L.foyer.H,back:-99}
   liftRoot=group(w.root);lift=mallLift(house,liftRoot);liftRoot.traverse(o=>{o.castShadow=o.receiveShadow=false})
-  greeted=false;zone='fuajee';track=''
+  greeted=false;zone='fuajee';track=met='';was=null;vip?.enter()
   w.solids=A.ready.saal?low:waitingLow;p.y=.09;openTill();crowd.list=folk.list;openSeats(w.root)
+  till.onOut=()=>{p.y=vipStep.y;w.warp(vipStep.x,vipStep.z,0);p.y=vipStep.y;toast(till.vip==='friend'?'Süvamerre pääsed koos kutsujaga. Oota teda lifti juures.':words('vip',till))}
 }
-function exit(){crowd.list=null;shutSeats();leaveCashier();shutTill();A.root.removeFromParent();lift.exit();bus.quiet();hush();liftRoot=lift=w=null}
+// The room's measures for near-light.js, one for each floor.
+const shells=[{f:frame(0,0,0),place:{kind:'kodu'},h:L.H,size:{half:L.X,back:-L.Z}},{f:frame(M.x,0,M.z),place:{kind:'kodu'},h:M.H,size:{half:M.X,back:-M.Z}}]
+function exit(){crowd.list=null;shutSeats();leaveCashier();shutTill();A.root.removeFromParent();lift.exit();vip?.exit();bus.quiet();hush();liftRoot=lift=w=null}
 // ---- Doors: they open for whoever comes near, and shut when nobody is.
 function near(x,z,r){
   if(Math.hypot(p.x-x,p.z-z)<r&&p.y<2)return true
@@ -113,7 +124,8 @@ function doors(dt){
 }
 function show(camera){
   const c=camera.position,z=zoneOf(c.x,c.z,c.y),ds=A.doors.saal?.open>0,dp=A.doors.pokker?.open>0,is=n=>z===n||zone===n
-  shown.fuajee=is('fuajee')||ds&&is('saal');shown.saal=A.ready.saal&&(is('saal')||ds||dp);shown.pokker=A.ready.pokker&&(is('pokker')||dp)
+  shown.fuajee=is('fuajee')||ds&&is('saal');shown.saal=A.ready.saal&&(is('saal')||ds||dp);shown.pokker=A.ready.pokker&&(is('pokker')||dp);shown.meri=A.ready.meri&&is('meri')
+  if(vip?.carries)for(const n in shown)shown[n]=false // between the floors there is only the car
   for(const n in shown)if(A.zones[n].visible!==shown[n])A.zones[n].visible=shown[n]
   if(liftRoot.visible!==shown.saal)liftRoot.visible=shown.saal
   if(A.doors.saal){const v=shown.fuajee||shown.saal;for(const g of A.doors.saal.leaves)g.visible=v&&!(A.doors.saal.open>.6&&Math.hypot(c.x-g.position.x*.9,c.z-L.Z+.8)<1.9)}if(A.doors.pokker){const v=shown.saal||shown.pokker;for(const g of A.doors.pokker.leaves)g.visible=v}
@@ -125,53 +137,96 @@ const menu=who=>{releaseMouse();ui.choose(roles.baar,said.baar[0],[...drinks.map
   const r=buy(stats,shop,d.id);toast(r.ok?r.text.replace('söö F-iga','joo F-iga'):r.text);if(!r.ok)return;sound.pour(1);give(r.food)
 }]),['Vaatan veel',()=>{}]],who?{who}:{here:true})}
 const tell=(name,text)=>()=>{releaseMouse();ui.choose(name,text,[['Jään ootama',()=>{}]],{here:true})}
-const dealerOf=q=>{for(const f of folk.list)if(f.kind==='staff'&&f.on&&q.dealer&&Math.hypot(f.x-q.dealer.x,f.z-q.dealer.z)<.3)return f.o;return null}
+const crew=()=>zone==='meri'&&below||folk
+const dealerOf=q=>{for(const f of crew().list)if(f.kind==='staff'&&f.on&&q.dealer&&Math.hypot(f.x-q.dealer.x,f.z-q.dealer.z)<.3)return f.o;return null}
 const by=(x,z,r)=>Math.hypot(p.x-x,p.z-z)<r
+// ---- B2234: the lift to the VIP floor: the porter, the friend one brings, the buttons.
+const ask=o=>request(o).then(r=>{if(!r.ok&&w)toast(words(r.why,till));return r})
+function invite(who){
+  const near=w.others.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)).slice(0,8);releaseMouse()
+  if(!near.length)return ui.choose(roles.portjee,'Kasiinos ei ole praegu kedagi teist. Too kaaslane siia ja ütle mulle tema nimi.',[['Selge',()=>{}]],who?{who}:{here:true})
+  ui.choose(roles.portjee,'Kelle võtad kaasa? Tema vaatab, panustad sina.',[...near.map(o=>[o.name,()=>ask({friend:o.id}).then(r=>{if(r.ok&&w)toast(o.name+' võib nüüd sinuga Süvamerre tulla')})]),['Ei kedagi',()=>{}]],who?{who}:{here:true})
+}
+function porter(who){
+  releaseMouse();const how=who?{who}:{here:true}
+  if(till.vip==='friend')return ui.choose(roles.portjee,friendHello(p.name||'Tere',till.host),[['Selge',()=>{}]],how)
+  if(till.vip!=='vip')return ui.choose(roles.portjee,missing(till.staked),[['Selge',()=>{}]],how)
+  const {friend}=till;ui.choose(roles.portjee,vipHello(p.name||'külaline')+(friend?' Sinuga võib tulla '+friend.name+'.':' Ühe kaaslase võid kaasa võtta, tema vaatab.'),[[friend?'Kutsu keegi teine':'Kutsu kaaslane',()=>invite(who)],...friend?[[friend.name+' ei tule',()=>ask({friend:0})]]:[],['Aitäh',()=>{}]],how)
+}
+function vipPrompt(up){
+  const {q}=vip
+  if(vip.riding){if(q.at===null)return true;const to=q.at?0:1;return w.prompt('E',to?'Üles saali':'Alla Süvamerre',()=>vip.call(to)),true}
+  const i=up?1:zone==='meri'?0:-1;if(i<0)return false
+  const f=V.floors[i],d=Math.hypot(p.x-f.x,p.z-f.z-.6),c=crew().close
+  if(c&&(c.q.role==='portjee'||c.q.role==='teener')&&Math.hypot(c.x-p.x,c.z-p.z)<d+.2)return w.prompt('E','Räägi · '+roles[c.q.role].toLowerCase(),()=>i?porter(c.o):say('teener',c.o)),true
+  if(d>2)return false
+  if(i&&!allowed()){w.prompt('E',till.vip==='friend'?'Süvameri · oota kutsujat':'Süvameri · puudu '+Math.max(0,limits.vip.from-till.staked)+' €',()=>porter(null));return true}
+  if(vip.open(i))return w.prompt('E',i?'Astu lifti · Süvameri':'Astu lifti · saal',()=>vip.hold()),true
+  w.prompt('E',vip.lift.lit(i)?'Lift tuleb':'Kutsu lift',()=>vip.call(i));return true
+}
+// Who has become a VIP or a friend while in the house hears of it; below one is greeted by name, once a visit.
+function greet(){
+  if(!till.known)return
+  if(was!==null&&till.vip!==was){if(till.vip==='vip')toast('Süvameri on sulle avatud! Kuldne lift ootab rõdul.');else if(till.vip==='friend')toast(till.host+' kutsus sind Süvamerre. Kuldne lift on rõdul, mine koos temaga.');else if(was==='friend')toast('Kutse Süvamerre sai läbi')}
+  was=till.vip;const here=zone==='meri'&&!vip?.riding?'meri':isUp(p.y)&&till.vip&&by(L.vip.x,-L.Z+1.5,4.5)?'uks':'';if(!here||met.includes(here))return
+  met+=here;for(const f of crew().list)if(f.how===(here==='meri'?'teener':'portjee'))f.hi=net.now()/1000
+  const name=p.name||'külaline';toast(till.vip==='friend'?friendHello(name,till.host):here==='meri'?seaHello(name):vipHello(name))
+}
 function prompts(minutes){
-  const up=isUp(p.y);if(lift.prompt(up?2:1))return
+  const up=isUp(p.y),deep=zone==='meri';if(vip?.made&&vipPrompt(up))return
+  if(!deep&&lift.prompt(up?2:1))return
   if(up){
-    if(by(L.vip.x,-L.Z+1.6,2.2))return w.prompt('E','VIP-lift · avame peagi',tell('VIP-korrus',soon.vip))
     if(by(L.salon.x,-L.Z+1.6,2.2))return w.prompt('E','Privaatsaal · avame peagi',tell('Privaatsaal',soon.privaat));return
   }
-  const f=folk.close,r=Math.hypot(p.x,p.z),till=counterNear()
-  if(till)return w.prompt('E','Kassa · vaheta žetoone',()=>openCashier(till))
+  const f=crew().close,bar=deep?M:L,r=Math.hypot(p.x-(bar.x||0),p.z-(bar.z||0)),desk=counterNear()
+  if(desk)return w.prompt('E','Kassa · vaheta žetoone',()=>openCashier(desk))
   // B2081: two chairs of the blackjack tables stand by the bar: the nearer one counts.
-  const q=reach(p.x,p.z);if(r<L.bar.r1+1.8&&r>L.bar.r1-.2&&!(q&&q.d<r-L.bar.r1))return w.prompt('E','Osta juua',()=>menu(f?.how==='baar'?f.o:null))
+  const q=reach(p.x,p.z);if(r<bar.bar.r1+1.8&&r>bar.bar.r1-.2&&!(q&&q.d<r-bar.bar.r1))return w.prompt('E','Osta juua',()=>menu(f?.how==='baar'?f.o:null))
   if(q){const g=games.get(q.place.kind),{place}=q,seat=q.seat;return g?w.prompt('E',typeof g.label==='function'?g.label(place,seat):g.label||place.name,()=>g.start(place,seat)):w.prompt('E',place.name+' · avame peagi',place.dealer?()=>say(place.kind,dealerOf(place)):tell(place.name,soon[place.kind]))}
   if(f&&f.kind==='staff')return w.prompt('E','Räägi · '+roles[f.q.role].toLowerCase(),()=>say(f.q.role,f.o))
   if(f)return w.prompt('E','Räägi · '+roles[f.q.role].toLowerCase(),()=>say(f.q.role,f.o))
+  if(deep)return
   if(by(L.staff.x,L.back,1.8))return w.prompt('E','Töötajate uks',tell('Töötajate uks',soon.tootajad))
   if(Math.abs(p.x)<L.stage.half&&p.z<L.back+2.6&&p.z>L.back+.5){const n=nextSet(minutes);return w.prompt('E','Lava kava',tell('Lava kava',sets.map(s=>clockText(s.at)+' '+s.name).join(' · ')+'. Järgmisena „'+n.name+'“ kell '+clockText(n.at)+'.'))}
 }
 // ---- Every picture.
 let playing=-1,since=0 // the set whose music is on, and the second it began
 function sounds(t,set){
-  const inside=zone==='fuajee'?.35:zone==='pokker'?.4:isUp(p.y)?.8:1
-  if(set){const i=sets.findIndex(s=>s.at===set.at);if(playing!==i){playing=i;since=Math.floor(t-set.since*1.875+3)}bus.play(set.since>3?trackOf(setSongs[i],since):null,inside*.9,t)}
+  const inside=vip?.carries?.08:zone==='fuajee'?.35:zone==='pokker'?.4:zone==='meri'?.7:isUp(p.y)?.8:1
+  if(set&&zone!=='meri'){const i=sets.findIndex(s=>s.at===set.at);if(playing!==i){playing=i;since=Math.floor(t-set.since*1.875+3)}bus.play(set.since>3?trackOf(setSongs[i],since):null,inside*.9,t)}
   else playing=-1,bus.play(trackOf('saal',Math.floor(t/3600)*3600),inside*.45,t)
   hum(inside*(A.ready.saal?1:0),t)
 }
 function tick(dt){
-  const t=net.now()/1000,minutes=G.minutes,set=setNow(minutes),up=isUp(p.y)
-  zone=zoneOf(p.x,p.z,p.y);doors(dt);lift.carry(dt)
-  w.solids=A.ready.saal&&folk.enough?lift.solids(levels.get(up?2:1)):waitingLow;lift.draw(dt,up?2:1)
+  const t=net.now()/1000,minutes=G.minutes,set=setNow(minutes)
+  if(vip?.made)vip.carry(dt,!!A.deep)
+  const up=isUp(p.y);zone=zoneOf(p.x,p.z,p.y);const sea=zone==='meri';doors(dt);if(!sea&&!vip?.riding)lift.carry(dt)
+  if(!job&&!A.dived&&(till.vip==='friend'||till.vip==='vip'&&(up||sea)))job=deeper()
+  w.solids=sea?deep:A.ready.saal&&folk.enough?lift.solids(levels.get(up?2:1)):waitingLow;if(sea||up)w.solids=vip?.made?vip.solids(sea?0:1,w.solids):w.solids
+  if(!sea&&!vip?.riding)lift.draw(dt,up?2:1)
+  if(vip?.made)vip.draw(dt,shown)
+  if(w.shell!==shells[+sea])w.shell=shells[+sea]
   w.lid.y=inShaft(p.x,p.z)?lift.y+2.85:Math.max(p.y+2.3,lidOver(p.x,p.z,p.y))
   if(A.wheel)turnWheel(A.wheel,net.now())
-  folk.move(t,dt,G.elapsed,set,p,shown,zoneOf,taken,camera.position)
+  if(shown.meri){below.move(t,dt,G.elapsed,null,p,shown,zoneOf,taken,camera.position);for(const [g,v] of A.turning)g.rotation.y=v*t%(Math.PI*2)}
+  if(!sea||folk.root.visible)folk.move(t,dt,G.elapsed,set,p,shown,zoneOf,taken,camera.position);folk.root.visible=!sea // once more to hide them all
+  if(below?.enough&&crowd.list.length!==folk.list.length+below.list.length)crowd.list=[...folk.list,...below.list]
   if(!greeted&&p.z<25.2){greeted=true;for(const f of folk.list)if(f.how==='valvur')f.hi=t;toast(welcome)}
-  tickTill();tickCashier(dt);const game=tickSeats(dt,net.now(),shown);sounds(t,set)
+  tickTill();greet();tickCashier(dt);const game=tickSeats(dt,net.now(),shown);sounds(t,set)
   if(game)return objective=game
   if(!paying())prompts(minutes)
-  objective=!A.ready.saal||!folk.enough?'Oota, saali uksed avatakse kohe':'Vali laud või mäng · '+(set?'laval „'+set.name+'“':'esinemine kell '+clockText(nextSet(minutes).at))
+  objective=sea?A.deep?till.vip==='friend'?'Süvameri · vaata mängu, panustab '+till.host:'Süvameri · vali laud või istu baari':'Uksed avanevad kohe':!A.ready.saal||!folk.enough?'Oota, saali uksed avatakse kohe':'Vali laud või mäng · '+(set?'laval „'+set.name+'“':'esinemine kell '+clockText(nextSet(minutes).at))
   return objective
 }
 // The camera stays under the galleries and in the rooms: the lid of the place it is over, not only of the player's.
 function view(camera){
   const taken=viewCashier(camera)||viewSeat(camera);if(taken){show(camera);return taken}
   const c=camera.position;show(camera)
-  if(lift.riding)c.y=Math.min(c.y,lift.y+2.6)
+  if(vip?.riding)c.y=Math.min(c.y,p.y+2.5)
+  else if(zone==='meri')c.y=Math.min(c.y,6.2)
+  else if(lift.riding)c.y=Math.min(c.y,lift.y+2.6)
   else{const top=isUp(p.y)?L.H-.3:lidOver(c.x,c.z,0)-.25;if(c.y>top&&top>p.y+1)c.y=top;if(isUp(p.y)&&onDeck(c.x,c.z)&&c.y<L.deck+.3)c.y=L.deck+.3}
   return false
 }
-fill({enter,exit,tick,view,key:keySeat,arm:(...a)=>lift?lift.arm(...a):Infinity,lift:house.lift,floor:(x,z,y)=>lift?.floor(x,z,y)??floorAt(x,z,y)})
-testApi({casino:{say,get rooms(){return A},get folk(){return folk},get lift(){return lift},shown,places,show,till,make:()=>{if(!A)job=build();finish(job||(function*(){})());job=null},get done(){return !!A&&!job},get sent(){return !!A&&!job&&!ahead}}})
+fill({enter,exit,tick,view,key:keySeat,arm:(...a)=>lift?Math.min(lift.arm(...a),vip?.arm(...a)??Infinity):Infinity,lift:house.lift,floor:(x,z,y)=>lift?.floor(x,z,y)??floorAt(x,z,y)})
+testApi({casino:{say,get rooms(){return A},get folk(){return folk},get lift(){return lift},get vip(){return vip},get below(){return below},shown,places,show,till,make:()=>{if(!A)job=build();finish(job||(function*(){})());job=null},get done(){return !!A&&!job},get sent(){return !!A&&!job&&!ahead}}})

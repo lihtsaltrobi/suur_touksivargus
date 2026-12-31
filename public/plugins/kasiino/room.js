@@ -10,7 +10,8 @@ import {hall,hallFloor} from './hall.js'
 import {foyer,air as foyerAir,lamps as foyerLamps} from './foyer.js'
 import {poker,air as pokerAir,lamps as pokerLamps} from './poker.js'
 import {fortuneWheel} from './pieces.js'
-import {L} from './plan.js'
+import {meri,seaHall,seaFloor,shoal,swarm} from './meri.js'
+import {L,M} from './plan.js'
 import {paper} from '../../paper.js'
 
 const R=Math.PI/2
@@ -29,9 +30,9 @@ export function molds({phone=false}={}){
   return k
 }
 export function rooms({phone=false}={}){
-  const root=new T.Group(),own=[],stats={triangles:0,mirror:0,parts:{}},zones={fuajee:group(root),saal:group(root),pokker:group(root)}
+  const root=new T.Group(),own=[],stats={triangles:0,mirror:0,parts:{}},zones={fuajee:group(root),saal:group(root),pokker:group(root),meri:group(root)}
   root.name='Kasiino';for(const g of Object.values(zones))g.visible=false
-  const A={root,zones,stats,ready:{fuajee:false,saal:false,pokker:false},wheel:null,doors:{},phone}
+  const A={root,zones,stats,ready:{fuajee:false,saal:false,pokker:false,meri:false},turning:[],wheel:null,doors:{},phone}
   let mat
   const add=(g,mesh,order=0)=>{mesh.renderOrder=order;mesh.castShadow=mesh.receiveShadow=false;mesh.matrixAutoUpdate=false;g.add(mesh);return mesh}
   function* materials(){
@@ -43,7 +44,7 @@ export function rooms({phone=false}={}){
     A.materials=mat;A.pictures=[skin,matcap,spots]
   }
   // One room: its shapes gathered, then lit, then shown.
-  function* room(name,make,light){
+  function* room(name,make,light,mat){
     const k=molds({phone});yield* make(k);const g=zones[name],lit=daylight(light),solid=[]
     for(const [q,m,l,title] of [[k.m,mat.flat,lit,'Matt'],[k.s,mat.shine,lit,'Läikiv'],[k.g,mat.bright,null,'Hele']]){stats.parts[name+' '+title]=q.triangles;stats.triangles+=q.triangles;solid.push(add(g,yield* q.meshing(m,l,title)));yield}
     stats.triangles+=k.h.triangles;stats.parts[name+' soft']=k.h.triangles;add(g,yield* k.h.meshing(mat.soft,null,'Kuma'),4);yield
@@ -56,9 +57,10 @@ export function rooms({phone=false}={}){
     return g
   }
   function* pair(name,x,z,w,h){const d=[];for(const s of [-1,1]){const g=yield* leafOf(w,h,s);g.position.set(-s*w+x,0,z);root.add(g);d.push(g);yield}A.doors[name]={leaves:d,open:0,set(v){this.open=v;d[0].rotation.y=-v*R*this.way;d[1].rotation.y=v*R*this.way;},way:1}}
-  function* floorOf(H){
-    const w=phone?512:1024,c=paper(w,Math.round(w*2*L.Z/L.X)),g=c.getContext('2d'),s=w/L.X;g.scale(s,s);g.translate(L.X,L.Z);yield* tamm.floor(g,L);yield
-    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;own.push(map);A.pictures.push(map);const clear=phone?0:tamm.clear,f=new Mold({detail:phone?.6:1});hallFloor(f);stats.triangles+=f.triangles
+  // wide, long: metres of the picture; X, Z: half the room.
+  function* floorOf(H,{style,shape,wide,X,Z,pictures=A.pictures}){
+    const w=phone?512:1024,c=paper(w,Math.round(w*2*Z/wide)),g=c.getContext('2d'),s=w/wide;g.scale(s,s);g.translate(X,Z);yield* style.floor(g,L);yield
+    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;own.push(map);pictures.push(map);const clear=phone?0:style.clear,f=new Mold({detail:phone?.6:1});shape(f);stats.triangles+=f.triangles
     add(H.g,yield* f.meshing(new T.MeshBasicMaterial({vertexColors:true,fog:false,map,transparent:clear>0,opacity:1-clear}),H.lit,'Põrand'),1)
     if(!clear)return
     // The mirror: the same corners, only the large shapes' triangles.
@@ -67,15 +69,26 @@ export function rooms({phone=false}={}){
   }
   A.steps=(function*(){
     yield* materials()
-    const F=yield* room('fuajee',foyer,{...foyerAir,lamps:foyerLamps,dark:tamm.dark});void F
+    const F=yield* room('fuajee',foyer,{...foyerAir,lamps:foyerLamps,dark:tamm.dark},mat);void F
     {const k=molds({phone}),{wheel}=L.foyer,g=group(zones.fuajee,wheel.x,wheel.y,wheel.z);fortuneWheel(k,P,wheel.r);const lit=daylight({...foyerAir,lamps:[{p:[0,2,3],c:0xffe0b0,k:9,r:1.4,far:12}]});for(const [q,m] of [[k.m,mat.flat],[k.s,mat.shine]]){stats.triangles+=q.triangles;const o=yield* q.meshing(m,lit,'Õnneratas');g.add(o)}A.wheel=g}
     yield* pair('saal',0,L.foyer.z0-.02,L.door.half,L.door.top-.02)
     A.ready.fuajee=true;yield 'fuajee'
-    const H=yield* room('saal',hall,{...tamm.air,lamps:tamm.lamps(L),dark:tamm.dark});yield* floorOf(H)
+    const H=yield* room('saal',hall,{...tamm.air,lamps:tamm.lamps(L),dark:tamm.dark},mat);yield* floorOf(H,{style:tamm,shape:hallFloor,wide:L.X,X:L.X,Z:L.Z})
     yield* pair('pokker',L.poker.door.x,L.back-.1,L.poker.door.half,L.poker.door.top-.02);A.doors.pokker.way=-1
     A.ready.saal=true;yield 'saal'
-    yield* room('pokker',poker,{...pokerAir,lamps:pokerLamps,dark:tamm.dark});A.ready.pokker=true
+    yield* room('pokker',poker,{...pokerAir,lamps:pokerLamps,dark:tamm.dark},mat);A.ready.pokker=true
   })()
-  A.free=()=>{for(const t of own)t.dispose();own.length=0;root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});if(mat)for(const m of Object.values(mat))m.dispose?.();root.removeFromParent()}
+  // B2234: the VIP floor, made only for who may go there: its own pictures, the same programs. What turns: the shoals.
+  A.dive=function*(){
+    A.dived=true
+    const skin=yield* painting(meri.print,phone?.5:1);yield;const matcap=meri.matcap();own.push(skin,matcap);A.seaPictures=[skin,matcap]
+    // One side only: one looks through the near side of the tower into its water.
+    const sea={flat:new T.MeshBasicMaterial({vertexColors:true,fog:false,map:skin}),shine:new T.MeshMatcapMaterial({vertexColors:true,fog:false,matcap}),bright:new T.MeshBasicMaterial({vertexColors:true,fog:false,map:skin,toneMapped:false}),soft:mat.soft}
+    A.seaMaterials=sea;const G=yield* room('meri',seaHall,{...meri.air,lamps:meri.lamps,dark:meri.dark},sea);yield* floorOf(G,{style:meri,shape:seaFloor,wide:2*M.X,X:M.X,Z:M.Z,pictures:A.seaPictures})
+    for(const [make,v] of [[m=>shoal(m,phone),.045],...(phone?[1]:[0,1]).map(j=>[m=>swarm(m,j,phone),j?-.27:.36])]){
+      const [m]=molds({phone}).all,g=group(zones.meri,M.x,0,M.z);yield* make(m);stats.triangles+=m.triangles;stats.parts['meri parv '+v]=m.triangles;const o=yield* m.meshing(sea.bright,null,'Parv');g.add(o);A.turning.push([g,v]);yield}
+    A.ready.meri=true
+  }
+  A.free=()=>{for(const t of own)t.dispose();own.length=0;root.traverse(o=>{if(o.isMesh)o.geometry.dispose()});for(const m of Object.values({...mat,...A.seaMaterials&&{a:A.seaMaterials.flat,b:A.seaMaterials.shine,c:A.seaMaterials.bright}}))m.dispose?.();root.removeFromParent()}
   return A
 }

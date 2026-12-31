@@ -4,20 +4,21 @@
 import {T} from '../../../art.js'
 import {camera,net,p,testApi,touch,ui as windows} from '../../../game.js'
 import {layer} from '../../../pad-extras.js'
-import {limits,pileOf,words} from '../../../casino-rules.js'
-import {spots,spotOf,spotAt,next as onwards,nameOf,odds,back as backOf,calls,colourOf,cloth as C,values,BETS,LANDS,SHOW} from '../../../roulette-rules.js'
+import {betOf,chipsOf,pileOf,words} from '../../../casino-rules.js'
+import {spots,spotOf,spotAt,next as onwards,nameOf,odds,back as backOf,calls,colourOf,cloth as C,BETS,LANDS,SHOW} from '../../../roulette-rules.js'
 import {addTable,rise,guestsAt} from '../seat.js'
 import {till} from '../till.js'
 import {chipPiles,click} from '../chip-art.js'
 import {cloth} from '../sheet.js'
 import {fit,under,world} from '../table-view.js'
 import {tamm} from '../tamm.js'
+import {meri} from '../meri.js' // B2234
 import {wheel} from './wheel.js'
 import {fall,ballAt,resting,wheelAt,idle,idleNumber,guestBets,mixed,TAU,PERIOD} from './ball.js'
 import {voice,chime} from './sound.js'
 import {mount,esc} from './panel.js'
 
-const TOP=.922,WU=-1.68,ZERO=[34,C.h*1.5],MAX=limits.bet.rulett.max
+const TOP=.922,WU=-1.68,ZERO=[34,C.h*1.5]
 // The players' colours by seat, and one quiet colour for the house's guests.
 export const colours=[[0xe8a020,0xffffff,'kollane'],[0x2f7fd8,0xffffff,'sinine'],[0xd8455a,0xffffff,'roosa'],[0x2fae78,0xffffff,'roheline'],[0x8a55d0,0xffffff,'lilla'],[0xf4ecdc,0x3a5a8a,'valge']],GUEST=[0x8a7a66,0xc9b99c]
 const css=s=>'#'+colours[s][0].toString(16).padStart(6,'0')
@@ -51,7 +52,7 @@ function felt(place,root){
     sharp(on){
       if(!on===!sharp)return
       if(!on){sharp.geometry.dispose();sharp.material.map.dispose();sharp.material.dispose();sharp.removeFromParent();sharp=null;return}
-      const c=document.createElement('canvas');c.width=2048;c.height=1024;const x=c.getContext('2d');x.scale(2,2);cloth(x,tamm.print.felt,tamm.print.line)
+      const c=document.createElement('canvas');c.width=2048;c.height=1024;const x=c.getContext('2d');x.scale(2,2);const {print}=place.vip?meri:tamm;cloth(x,print.felt,print.line)
       const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=8;sharp=new T.Mesh(new T.PlaneGeometry(3.04,1.52).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map,fog:false,color:0xd8cdb8}));sharp.position.set(U(512),TOP+.0025,V(256));sharp.userData.own=true;sharp.renderOrder=1;root.add(sharp)
     },
     tick(dt,now){
@@ -133,16 +134,18 @@ const memory={bets:null,value:5} // the last round's bets, for the next round an
 const mineIn=t=>t.g.bets.filter(b=>b.seat===t.mine&&b.key===t.seats[t.mine]?.key)
 const sum=l=>l.reduce((n,b)=>n+b.n,0),open=t=>t.g.st==='open'&&(!t.g.until||net.now()<t.g.until)
 function begin(t){
-  const f=tables.get(t.id);seat={f,t,ui:mount({command,point}),value:memory.value,at:null,laid:[],held:null,wait:0,look:0,n:t.g.n,before:till.n,box:null,boxAt:0,rang:0,told:0}
+  const f=tables.get(t.id);const values=chipsOf('rulett',f.place);seat={f,t,values,max:betOf('rulett',f.place).max,ui:mount({command,point,worth:values}),value:values.includes(memory.value)?memory.value:values[1],at:null,laid:[],held:null,wait:0,look:0,n:t.g.n,before:till.n,box:null,boxAt:0,rang:0,told:0}
   f.near=true;f.sharp(true)
 }
 function end(){if(!seat)return;seat.ui.remove();seat.f.sharp(false);seat.f.near=false;seat.f.hand=null;seat.f.pending=[];seat=null;till.veil=null}
+// The last round's bets, where this table takes them.
+const again=()=>{const {min,max}=betOf('rulett',seat.f.place);return !!memory.bets?.every(b=>b.n>=min&&b.n<=max)}
 const show=()=>{const {f,at,value}=seat;f.hand=at&&open(seat.t)?{on:at.id,value}:null}
 async function lay(){
   const {t,at,f,value}=seat,me=seat;if(!at)return
   if(!open(t))return note(t.g.st==='show'?'Kuul veereb · uued panused pärast tulemust':words('shut'))
-  const have=(mineIn(t).find(b=>b.on===at.id)?.n||0)+sum(f.pending.filter(b=>b.on===at.id)),n=Math.min(value,MAX-have)
-  if(n<=0)return note('Ühel kohal on kuni '+MAX+' €')
+  const have=(mineIn(t).find(b=>b.on===at.id)?.n||0)+sum(f.pending.filter(b=>b.on===at.id)),n=Math.min(value,me.max-have)
+  if(n<=0)return note('Ühel kohal on kuni '+me.max+' €')
   const q={on:at.id,n};f.pending.push(q);const r=await t.ask({bet:q});f.pending=f.pending.filter(b=>b!==q);if(r.ok&&me===seat)seat.laid.push(q)
 }
 async function takeBack(on){
@@ -156,15 +159,15 @@ const note=text=>{seat.note=text;seat.noteTo=net.now()+2600}
 const command=c=>{
   if(!seat)return
   const {t}=seat
-  if(c.startsWith('chip'))seat.value=memory.value=values[+c[4]]
-  else if(c==='next')seat.value=memory.value=values[(values.indexOf(seat.value)+1)%values.length]
+  if(c.startsWith('chip'))seat.value=memory.value=seat.values[+c[4]]??seat.value
+  else if(c==='next')seat.value=memory.value=seat.values[(seat.values.indexOf(seat.value)+1)%seat.values.length]
   else if(c==='lay')lay()
   else if(c==='back')takeBack()
   else if(c==='clear'){if(mineIn(t).length&&open(t)){seat.laid=[];t.ask({clear:true})}}
   else if(c==='main'){
     if(!open(t))return
     if(mineIn(t).length)t.ask({ready:true})
-    else if(memory.bets){const me=seat,bets=memory.bets;t.ask({bets}).then(r=>{if(r.ok&&me===seat)seat.laid=bets.slice()})}
+    else if(again()){const me=seat,bets=memory.bets;t.ask({bets}).then(r=>{if(r.ok&&me===seat)seat.laid=bets.slice()})}
     else note('Pane enne žetoon lauale')
   }
   else if(c==='leave')rise()
@@ -222,7 +225,7 @@ function tick(t,dt,now){
   ui.put('.spot b',at?nameOf(at):bet?'Laual '+bet+' €':'Vali koht laual')
   ui.put('.spot span',at?'1 € võidab '+odds(at)+' €'+(on?' · sinu '+on+' € toob <b>'+on*backOf(at)+' €</b>':''):(n=>'Žetoone '+n+' €'+(n||bet?'':' · kassa on fuajees'))(till.veil&&now<till.veil.until?till.veil.n:till.n))
   ui.chips(seat.value,Math.max(1,till.n))
-  const can=open(t);ui.buttons([['back','Q','Võta tagasi',!can||!mine.length],['clear','C','Tühjenda',!can||!mine.length],['main','F',!mine.length&&can||start?'Korda panust':ready?'Ootan teisi':'Keeruta',!can||ready||!mine.length&&!memory.bets,true],['leave','X','Tõuse']])
+  const can=open(t);ui.buttons([['back','Q','Võta tagasi',!can||!mine.length],['clear','C','Tühjenda',!can||!mine.length],['main','F',!mine.length&&can||start?'Korda panust':ready?'Ootan teisi':'Keeruta',!can||ready||!mine.length&&!again(),true],['leave','X','Tõuse']])
   // The free part of the screen is measured now and then; the amounts of one's own chips lie on them.
   if((seat.boxAt-=dt)<0||seat.w!==innerWidth||seat.h!==innerHeight){seat.boxAt=.4;seat.w=innerWidth;seat.h=innerHeight;const b=ui.free();if(!seat.box||Math.abs(b.t-seat.box.t)>3||Math.abs(b.b-seat.box.b)>3||b.r!==seat.box.r)seat.box=b}
   const marks=[];if(seat.look<.02&&!falling)for(const b of [...mine,...f.pending.filter(q=>!mine.some(b=>b.on===q.on))]){

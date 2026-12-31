@@ -5,7 +5,7 @@ import {T} from '../../../art.js'
 import {camera,net,p,testApi,touch,ui as windows} from '../../../game.js'
 import {toast} from '../../../hud.js'
 import {layer} from '../../../pad-extras.js'
-import {limits,words} from '../../../casino-rules.js'
+import {betOf,chipsOf,words} from '../../../casino-rules.js'
 import {themes,resultOf,SPIN,STEP,REST,STOPS,THINK,VOICES,TRAM,GUEST,guestStops,signed,worth,over,choices,stepsOf,timesOf,big} from '../../../slots-rules.js'
 import {addTable,rise,crowd} from '../seat.js'
 import {till} from '../till.js'
@@ -16,17 +16,18 @@ import {screens,spotOn,choiceAt,OPENS} from './screen.js'
 import {SCREEN} from './signs.js'
 import * as sound from './sound.js'
 
-const BETS=[1,2,5,10,25,50],{max:MAX}=limits.bet.automaat,FAR=13,MINUTES=10
+const FAR=13,MINUTES=10
 const near=q=>Math.hypot(camera.position.x-q.x,camera.position.z-q.z)
 // ---- All screens.
-let stage=null
+let stage=null // one for both floors (B2234): the machines of the floor one is on
+const first=()=>stage.felts.find(f=>f.g?.visible)
 const felts=new Map()
 function open(root){return stage={art:screens(root,{phone:!!touch.on}),felts:[],was:false,dirty:true,shown:'',pick:0,list:[]}}
 function shut(){stage.art.free();stage=null}
 function draw(now){
   const s=stage;if(!s.ready){if(s.art.step())s.ready=s.dirty=true;return}
   // Which machines are shown: played, near enough to see, the nearest first. Looked at a few times a second.
-  if(now>s.pick||now<s.pick-1000){s.pick=now+300;s.list=s.felts.filter(f=>f.plays(now)&&(f.own||near(f.place)<FAR)).sort((a,b)=>(b.own||0)-(a.own||0)||near(a.place)-near(b.place)).slice(0,touch.on?6:14);const key=s.list.map(f=>f.place.id).join();if(key!==s.shown){s.shown=key;s.dirty=true}}
+  if(now>s.pick||now<s.pick-1000){s.pick=now+300;s.list=s.felts.filter(f=>f.g.visible&&f.plays(now)&&(f.own||near(f.place)<FAR)).sort((a,b)=>(b.own||0)-(a.own||0)||near(a.place)-near(b.place)).slice(0,touch.on?6:14);const key=s.list.map(f=>f.place.id).join();if(key!==s.shown){s.shown=key;s.dirty=true}}
   let moving=false;for(const f of s.list)if(f.step(now))moving=true
   if(!moving&&!s.was&&!s.dirty)return
   s.was=moving;s.dirty=false;s.art.begin();for(const f of s.list)f.lay(now);s.art.end()
@@ -34,8 +35,8 @@ function draw(now){
 const LEVEL=f=>f.own?1:.5/(1+(Math.hypot(p.x-f.place.x,p.z-f.place.z)/1.8)**2)
 
 // ---- One machine.
-function felt(place,root){
-  const s=stage||open(root),theme=place.theme,index=+place.id.split('-')[1]
+function felt(place,root,common){
+  const s=stage||open(common),theme=place.theme,index=+place.id.split('-')[1]
   let t=null,guest=false,asked=0,heard={spin:0,stops:0,won:false,opened:false,step:0},busy=0,go=-1
   // m: what screen.js draws. chair: whether one of the guests sits here now.
   const m={place,theme,from:[0,0,0],to:guestStops(theme,index,0),t0:-1e9,bet:1,r:null,stepAt:-1e9,was:null,may:false,sel:0,pays:false,guest:false,bigAt:0},chair=place.seats[0]
@@ -81,7 +82,7 @@ function felt(place,root){
     free(){felts.delete(place.id);stage.felts.splice(stage.felts.indexOf(f),1);if(!stage.felts.length)shut()}
   }
   s.felts.push(f);felts.set(place.id,f)
-  f.tick=(dt,now)=>{if(stage.felts[0]===f)draw(now)}
+  f.tick=(dt,now)=>{if(first()===f)draw(now)}
   return f
 }
 
@@ -96,12 +97,13 @@ body.rl-on #objective{visibility:hidden}
 @media(max-height:420px){#rl.am .dock{width:auto}#rl.am .do button{min-height:44px}}`
 let seat=null
 const memory={bet:5},played={ms:0,told:0}
-const bet=()=>Math.min(memory.bet,MAX)
+// The bet: the nearest this machine takes.
+const bet=()=>seat.bets.findLast(n=>n<=memory.bet)||seat.bets[0]
 const note=text=>{seat.note=text;seat.noteTo=net.now()+2600}
 function begin(t){
   const f=felts.get(t.id);f.own=true;f.m.sel=0;f.m.pays=false;stage.pick=0
   const ui=mount({command,point,kind:'am'}),style=document.createElement('style');style.textContent=CSS;above(style,ui.root)
-  seat={f,t,ui,busy:false,box:null,boxAt:0,had:null,choice:''};ui.cloth.setAttribute('aria-hidden','true')
+  seat={f,t,ui,bets:chipsOf('automaat',f.place),busy:false,box:null,boxAt:0,had:null,choice:''};ui.cloth.setAttribute('aria-hidden','true')
 }
 function end(t){
   if(!seat)return
@@ -122,7 +124,7 @@ async function decide(i){
   const {t,f}=seat,me=seat,b=t.g.r?.bonus;if(seat.busy||!f.m.may||!choices(f.m.theme,b).includes(i))return
   seat.busy=true;f.m.sel=i;sound.press(1);await t.ask({act:{i,k:stepsOf(f.m.theme,b)}});if(me===seat)seat.busy=false
 }
-function more(d){if(!free(seat.t,net.now()))return;const i=BETS.indexOf(bet())+d;if(i<0||i>=BETS.length)return note(d>0?'Panus on kuni '+MAX+' €':'Panus on vähemalt 1 €');memory.bet=BETS[i];sound.press(.7);Object.assign(seat.f.m,{r:null,bet:bet()});stage.dirty=true} // the last result goes from the screen with its bet
+function more(d){if(!free(seat.t,net.now()))return;const {bets}=seat,i=bets.indexOf(bet())+d;if(i<0||i>=bets.length)return note(d>0?'Panus on kuni '+betOf('automaat',seat.f.place).max+' €':'Panus on vähemalt '+bets[0]+' €');memory.bet=bets[i];sound.press(.7);Object.assign(seat.f.m,{r:null,bet:bet()});stage.dirty=true} // the last result goes from the screen with its bet
 // The arrows go from one choice to the next that is still there.
 function move(dx,dy){
   const {m}=seat.f,b=m.r?.bonus;if(!m.may)return
@@ -192,7 +194,7 @@ function tick(t,dt){
   const have=till.veil&&now<till.veil.until?till.veil.n:till.n
   ui.put('.spot b','Panus '+(g.st==='play'?m.bet:n)+' €');ui.put('.spot span',b&&open&&g.st==='play'?'Boonus seni <b>'+worth(m.theme,now<m.stepAt+STEP*.55&&m.was?m.was:b)*m.bet+' €</b>':'Žetoone '+have+' €'+(have?'':' · kassa on fuajees'))
   const out=['leave','X','Tõuse']
-  ui.buttons(g.st==='play'&&open?[...answers(m,b),out]:[['less','Q','Vähem',!can||n===BETS[0]],['spin','E','Keeruta',!can,true],['more','T','Rohkem',!can||n===BETS.at(-1)],['pays','F',m.pays?'Sulge tabel':'Tabel',!can&&!m.pays],out])
+  ui.buttons(g.st==='play'&&open?[...answers(m,b),out]:[['less','Q','Vähem',!can||n===seat.bets[0]],['spin','E','Keeruta',!can,true],['more','T','Rohkem',!can||n===seat.bets.at(-1)],['pays','F',m.pays?'Sulge tabel':'Tabel',!can&&!m.pays],out])
   if((seat.boxAt-=dt)<0||seat.w!==innerWidth||seat.h!==innerHeight){seat.boxAt=.4;seat.w=innerWidth;seat.h=innerHeight;const q=ui.free();if(!seat.box||Math.abs(q.t-seat.box.t)>3||Math.abs(q.b-seat.box.b)>3||q.r!==seat.box.r)seat.box=q}
   return 'Keeruta rulle või tõuse püsti'
 }

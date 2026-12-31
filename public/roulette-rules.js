@@ -78,4 +78,4 @@ export function next(s,du,dv){
   return best||s
 }
 // The chips one lays.
-export const values=[1,5,25,100]
+export const values=[1,5,25,100] // the hall's chips

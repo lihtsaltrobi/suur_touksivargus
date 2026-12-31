@@ -46,7 +46,7 @@ export const seaSpot=(u,v)=>({x:M.x-u,z:M.z-v}),seaTurn=a=>turn(a+Math.PI)
 const sunk=([u,v,a])=>[M.x-u,M.z-v,seaTurn(a)]
 export const sea={roulette:M.roulette.map(sunk),jack:M.jack.map(sunk),poker:M.poker.map(sunk),
   machines:M.machines.map((u,i)=>{const q=seaSpot(u,M.Z-.55),s=seaSpot(u,M.Z-1.57);return {...q,a:0,theme:[1,3][i],seat:{...s,a:0}}}),
-  stools:stools.map(q=>({x:M.x+q.x,z:M.z+q.z,a:q.a})),
+  stools:stools.map(q=>({...seaSpot(q.x,q.z),a:seaTurn(q.a)})),
   chairs:M.lounges.flatMap(([u,v],n)=>Array.from({length:3},(_,i)=>{const b=i*2.09+(u>0?.6:-.6);return {...seaSpot(u+Math.sin(b)*1.08,v+Math.cos(b)*1.08),a:seaTurn(b),n}}))}
 export const isBelow=(x,z)=>z<-60
 // Its lift: a shut car of walnut and brass with one round window. half: of the opening; the car's middle is `out` behind the wall it opens in. The car does

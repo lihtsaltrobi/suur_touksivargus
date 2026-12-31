@@ -4,7 +4,8 @@ import {T,sign,group,dispose} from '../../../art.js'
 import {walkerSteps} from '../../../person-art.js'
 import {camera,stats} from '../../../game.js'
 import {toast} from '../../../hud.js'
-import {SB,BB,BUY,LONE,pause as rest,empty,seatList,legal,hole,board,blinds,handName,validTable} from './rules.js'
+import {timesOf} from '../../../casino-rules.js'
+import {SB,BB,BUY,LONE,unitOf,pause as rest,empty,seatList,legal,hole,board,blinds,handName,validTable} from './rules.js'
 import {mount,render,label,esc,num,netResult,handResult} from './panel.js'
 import {addTable,rise} from '../seat.js'
 import {chipPiles,click} from '../chip-art.js'
@@ -29,7 +30,7 @@ function events(a,b){
   const x=a?.h,y=b.h
   if(!y)return
   if(!x||x.n!==y.n){
-    if(y.st<4){const [sb,bb]=blinds(y.order,y.btn);note('<span class="gold">Jagu '+num(y.n)+'</span> · pimepanused '+esc(you(b,sb))+' '+SB+' €, '+esc(you(b,bb))+' '+BB+' €')}
+    if(y.st<4){const [sb,bb]=blinds(y.order,y.btn);note('<span class="gold">Jagu '+num(y.n)+'</span> · pimepanused '+esc(you(b,sb))+' '+SB*unitOf(b)+' €, '+esc(you(b,bb))+' '+BB*unitOf(b)+' €')}
     if(y.st<4||!x)return
   }
   for(const s of y.order){
@@ -85,7 +86,7 @@ function tick(t,dt,now){
   // When the next deal is due: after the result pause, or when bots join a lone player.
   const humans=seatList(g).filter(s=>typeof g.seats[s].id==='number'),robots=seatList(g).length-humans.length,pause=rest(h)
   const lone=st&&humans.length===1&&robots<2,wait=h?.end?Math.max(h.end.t+pause,lone?st.t+LONE:0):!h&&lone?st.t+LONE:0
-  render(ui,{g,mine,playerId:my,now,size,name:s=>you(g,s),you:s=>you(g,s),money:stats.money,locked:!!document.pointerLockElement,intro,log,buy,wait,span:pause,bots:lone})
+  render(ui,{g,mine,blinds:SB*unitOf(g)+'/'+BB*unitOf(g),playerId:my,now,size,name:s=>you(g,s),you:s=>you(g,s),money:stats.money,locked:!!document.pointerLockElement,intro,log,buy,wait,span:pause,bots:lone})
   ui.tick(now)
   if(live&&h.turn===mine)return legal(g,mine).toCall?'Maksa, tõsta või loobu, on sinu kord':'Koputa, panusta või loobu, on sinu kord'
   if(live&&p)return p.f?'Oota jao lõppu, loobusid':'Oota, mõtleb '+nameOf(g,h.turn)
@@ -169,4 +170,4 @@ function felt(place,root){
     free(){dispose(view);view.removeFromParent();piles.free();for(const b of bots.values()){dispose(b.root);b.root.removeFromParent()}bots.clear();jobs=[]}
   }
 }
-addTable('pokker',{alone:true,label:()=>'Istu pokkerilauda · '+BUY+' €',begin,end,tick,key,stay,felt,bots:t=>seatList(good(t.g)).filter(s=>typeof t.g.seats[s].id==='string')})
+addTable('pokker',{alone:true,label:place=>'Istu pokkerilauda · '+BUY*timesOf(place)+' €',begin,end,tick,key,stay,felt,bots:t=>seatList(good(t.g)).filter(s=>typeof t.g.seats[s].id==='string')})

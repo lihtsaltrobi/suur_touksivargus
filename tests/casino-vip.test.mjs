@@ -104,6 +104,6 @@ test('one limit on a day\'s loss for both floors: what is lost in the hall is mi
   const lose=(id,n)=>{v.go(placeOf(id));assert.equal(v.op({sit:id},t).ok,true,id);r.toss.push(2);const b=v.op({ask:{bet:{on:'red',n}}},t);if(b.ok){v.op({ask:{ready:true}},t);r.k.tick(t+100)}t+=60000;r.k.tick(t);v.op({leave:true},t);t+=1000;return b}
   assert.equal(lose('rulett-1',200).ok,true);assert.equal(lose('rulett-3',500).ok,true);assert.equal(r.chips.me('vip',t).left,300)
   assert.equal(lose('rulett-3',301).why,'day');assert.equal(lose('rulett-3',300).ok,true);assert.equal(r.chips.me('vip',t).left,0)
-  for(const [id,n] of [['rulett-3',10],['rulett-1',1]])assert.equal(lose(id,n).why,'day',id)
+  for(const [id,n] of [['rulett-3',25],['rulett-1',1]])assert.equal(lose(id,n).why,'day',id)
   v.go(placeOf('pokker-4'));assert.equal(v.op({sit:'pokker-4'},t).why,'day');v.go(placeOf('automaat-30'));v.op({sit:'automaat-30'},t);assert.equal(v.op({ask:{bet:{on:'s',n:5}}},t).why,'day');assert.equal(r.has('vip'),1000);assert.deepEqual(r.faults,[])
 })

@@ -5,7 +5,8 @@ import {rgb,mix,dice} from './mold.js'
 import {at} from './sheet.js'
 import * as F from './pieces.js'
 import {tamm,P,brass,walnut,dark,green,moss,warm,stone,board,leaf,gilded,plainLeaf,acorn,shade,panel,sconce,tiles,plate,shutDoors} from './tamm.js'
-import {L,stairs,put as spot,rouletteSeats,jackSeats,machines,stools,chairs} from './plan.js'
+import {L,V,stairs,put as spot,rouletteSeats,jackSeats,machines,stools,chairs} from './plan.js'
+import {liftFrame} from './meri.js'
 import {late} from '../../build-steps.js'
 
 const R=Math.PI/2,TAU=Math.PI*2,{put}=F
@@ -64,7 +65,7 @@ export function* hall(k){
   const S=stage,h=S.half
   for(const d of [-1,1]){const x=d*(h+X)/2,w=X-h,lo=Math.min(d*h,d*X),hi=Math.max(d*h,d*X),way=L.poker.door
     backWall(m,back,lo,hi,0,under,dark,d<0?[way.x,way.half,way.top]:null);m.box(board,x,(deck+under)/2,back-.05,w,deck-under,.4,{skip:'t'})
-    tiles(k,'carpet',lo,-Z,hi,back,deck,2.1);backWall(m,-Z,lo,hi,deck,H,moss)
+    tiles(k,'carpet',lo,-Z,hi,back,deck,2.1);backWall(m,-Z,lo,hi,deck,H,moss,d>0?[L.vip.x,V.half,deck+V.top]:null)
     for(const [u,o] of [[h+1.9,2.2],[h+4.3,2.2],[h+6.45,1.7]])panel(k,d*u,deck+2,-Z,0,o,3.4)
     panel(k,d*8.6,2.1,back,0,4.4,3.7);panel(k,d*14,3.55,back,0,3.6,1.1);if(late())yield
     s.box(brass,d*(h+stairs.x1)/2,deck+.03,back+.14,stairs.x1-h,.1,.1,{step:4})
@@ -132,15 +133,15 @@ export function* hall(k){
   for(let x=-14.4;x<=14.5;x+=2.4)for(let z=-13.2;z<=13.3;z+=2.4){if(Math.hypot(x,z)<Rd+1.5||Math.abs(x)<h&&z<back)continue;leaf(m,x,H-.1,z,1.2,0,R,x+z,brass,false);for(const q of [-.62,.62])g.ball(rgb(warm,.9),x+q,H-.09,z+q,.07,4);if(late())yield}
   for(const [q,y,c,o] of [[1.9,1.16,k.lite?30:46,0],[1.57,1.58,k.lite?26:38,3]])for(let i=0;i<c;i++){const a=i/c*TAU;F.bottle(k,Math.sin(a)*q,y,Math.cos(a)*q,i*5+o);if(late())yield}
   for(let i=0;i<24;i++){const a=i/24*TAU;m.box(0x6a3819,Math.sin(a)*2.06,.55,Math.cos(a)*2.06,.2,.95,.05,{a,skip:'kb'})}
-  // ---- Doors: the staff's shut one, the poker room's frame, upstairs the ways to the VIP floor behind velvet ropes.
+  // ---- Doors: the staff's shut one, the poker room's frame, upstairs the lift to the VIP floor (B2234; its car: vip-lift.js) and the private room behind its velvet rope.
   shutDoors(k,L.staff.x,back,0,1.9,L.staff.top);plate(k,'TÖÖTAJATELE',L.staff.x,3.1,back+.1,0,1.7,.32)
   {const q=L.poker.door;for(const u of [-1,1])s.box(brass,q.x+u*(q.half+.07),q.top/2,back+.04,.14,q.top,.2);s.box(brass,q.x,q.top+.07,back+.04,q.half*2+.28,.14,.2);plate(k,'POKKER',q.x,3.12,back+.1,0,1.7,.32)}
   shutDoors(k,L.salon.x,-Z,0,L.salon.half*2,L.salon.top,deck);plate(k,'PRIVAATSAAL',L.salon.x,deck+3.35,-Z+.1,0,2.2,.41)
-  put(k,L.vip.x,deck,-Z,0,()=>{const q=L.vip,w=q.half; // the golden lift to the VIP floor
-    m.box(0x123f2d,0,1.75,.03,w*2+1.1,3.5,.06,{skip:'kb'});for(const u of [-1,1]){s.box(0xe8b85a,u*w/2,q.top/2,.09,w-.03,q.top,.06,{skip:'kb'});s.box(brass,u*(w+.09),q.top/2,.1,.18,q.top,.2,{skip:'kb'});leaf(m,u*w/2,q.top*.5,.15,1.05,0,0,0,brass,false);for(const e of [.3,.7])s.box(brass,u*w/2,q.top*e+.0,.125,w-.22,.03,.02,{skip:'k'})}
-    s.box(brass,0,q.top+.09,.1,w*2+.36,.18,.2);g.box(rgb(0xffb52e,1),0,q.top+.2,.12,w*2,.025,.03);s.box(brass,w+.42,1.2,.08,.16,.3,.04);g.ball(rgb(0xff5a30,.9),w+.42,1.2,.1,.035,6)})
-  plate(k,'VIP',L.vip.x,deck+3.15,-Z+.1,0,1.9,.36);k.pool(0xffb040,L.vip.x,deck+.02,-Z+.9,1.5,.25)
-  for(const q of [L.vip,L.salon])put(k,q.x,deck,-Z+1.45,0,()=>F.rope(k,P,-1.4,1.4));put(k,L.vip.x-1.75,deck,-Z+.95,.25,()=>{s.cyl(brass,0,.6,0,.022,1.2,6);s.lathe(brass,0,0,0,[[.2,0],[.2,.02],[.04,.05]],10);k.p.card(0xffffff,0,1.32,.02,1.1,.26,at('soon'));s.box(brass,0,1.32,-.005,1.16,.32,.03)});yield
+  put(k,L.vip.x,deck,-Z,0,()=>{ // green silk round the golden lift, a lamp on both sides
+    m.box(0x123f2d,-V.half-.8,1.75,.03,.75,3.5,.05,{skip:'kb'});m.box(0x123f2d,V.half+.8,1.75,.03,.75,3.5,.05,{skip:'kb'});m.box(0x123f2d,0,3.25,.03,V.half*2+.9,.5,.05,{skip:'kb'})
+    s.box(brass,V.half+.62,1.2,.08,.16,.3,.04);g.ball(rgb(0xff5a30,.9),V.half+.62,1.2,.11,.035,6);liftFrame(k,0,'soon',1.28)})
+  for(const d of [-1,1]){sconce(k,L.vip.x+d*1.72,deck+2.05,-Z+.05,0)}k.pool(0xffb040,L.vip.x,deck+.02,-Z+.9,1.5,.35)
+  put(k,L.salon.x,deck,-Z+1.45,0,()=>F.rope(k,P,-1.4,1.4));yield
   // The lift's shaft behind its glass car: dark green, a line of light in every corner; and its frame on both floors.
   {const x0=lift.x-lift.w/2-.08,a=lift.z-lift.d/2-.08,b=lift.z+lift.d/2+.08,t=deck+3.1,c=0x174d37;m.quad([x0,-.3,b],[x0,-.3,a],[x0,t,a],[x0,t,b],c);m.quad([x0,-.3,a],[-X,-.3,a],[-X,t,a],[x0,t,a],c);m.quad([-X,-.3,b],[x0,-.3,b],[x0,t,b],[-X,t,b],c);m.quad([x0,t,a],[-X,t,a],[-X,t,b],[x0,t,b],c);m.quad([x0,-.3,b],[-X,-.3,b],[-X,-.3,a],[x0,-.3,a],0x0a1c14)
     backInner(m,-X-.02,a,b,t,c);for(const z of [a+.05,b-.05])g.box(rgb(warm,.9),x0+.05,t/2,z,.04,t,.04,{skip:'tb',step:9});for(let y=1;y<t;y+=1.4)s.box(brass,x0+.03,y,lift.z,.04,.06,b-a,{skip:'l',step:3})}

@@ -3,7 +3,7 @@
 // Parts are written again only when they change. Colours, sizes and corners as in docs/ui.md. Blackjack uses the same (blackjack/panel.js): kind is its name
 // as a class, worth the chips it offers.
 import {chipSvg} from '../chip-art.js'
-import {colourOf,values} from '../../../roulette-rules.js'
+import {colourOf} from '../../../roulette-rules.js'
 import {show} from '../../../screen.js'
 
 export const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
@@ -68,7 +68,7 @@ body.rl-on #notes{bottom:calc(var(--pad) + 112px);top:auto}
   #rl .do button{font-size:13px;padding:2px 4px}#rl kbd{display:none}
   body.rl-on.touch :is(#state,#menuButton){visibility:hidden}
 }`
-export function mount({command,point,kind='',worth=values}){
+export function mount({command,point,kind='',worth=[]}){
   const style=document.createElement('style'),root=document.createElement('div');style.textContent=CSS;root.id='rl';root.className=kind;root.lang='et'
   root.innerHTML='<div class="cloth"></div><div class="marks"></div><div class="top"><div class="say" role="status"><span></span><div class="bar"></div></div><div class="last" role="img"></div><div class="who"></div></div>'+
     '<div class="dock"><div class="spot"><b></b><span></span></div><div class="row"><div class="chips"></div><div class="do"></div></div></div>'

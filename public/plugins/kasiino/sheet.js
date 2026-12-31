@@ -82,7 +82,7 @@ export function* painting({felt,line,plate,plateInk,name,motto},size=1){
   cut('poker',(w,h)=>{g.fillStyle=felt;g.fillRect(0,0,w,h);g.strokeStyle=line;g.lineWidth=4;g.beginPath();g.roundRect(70,52,w-140,h-104,90);g.stroke();for(let i=0;i<5;i++)g.strokeRect(w/2-154+i*64,h/2-44,52,76);text(g,name,w/2,h-78,24,line,{space:6})})
   const board=(n,s,q,o)=>{const [x,y,w,h]=places[n];g.fillStyle=plate;g.fillRect(x,y,w,h);g.strokeStyle='#d9a441';g.lineWidth=4;g.strokeRect(x+7,y+7,w-14,h-14);text(g,s,x+w/2,y+h/2+3,q,plateInk,o)}
   for(const n of ['GARDEROOB','TUALETID','POKKER','LIFT','VIP','PRIVAATSAAL'])board(n,n,52,{space:n==='VIP'?30:8});board('TÖÖTAJATELE','AINULT TÖÖTAJATELE',36,{space:2});board('AVAME PEAGI','AVAME PEAGI',52,{space:4})
-  board('soon','VIP · AVAME PEAGI',42,{space:2});board('rules','AINULT TÄISKASVANUTELE',33,{space:1});yield
+  board('soon','SÜVAMERI · VIP',46,{space:3});board('rules','AINULT TÄISKASVANUTELE',33,{space:1});yield
   cut('last',(w,h)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,'#2a0a04');q.addColorStop(1,'#ff9a2a');g.fillStyle=q;g.fillRect(0,0,w,h);for(let i=0;i<34;i++){const x=(i+.5)*w/34,t=.45+.5*Math.abs(Math.sin(i*2.3)),e=g.createLinearGradient(0,h,0,h*(1-t));e.addColorStop(0,'#ffe08a');e.addColorStop(.5,'#ff8a1e');e.addColorStop(1,'rgba(255,60,0,0)');g.fillStyle=e;g.beginPath();g.moveTo(x-16,h);g.quadraticCurveTo(x-8,h*(1-t*.5),x+Math.sin(i)*8,h*(1-t));g.quadraticCurveTo(x+9,h*(1-t*.5),x+16,h);g.fill()}})
   yield
   const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;t.generateMipmaps=true;t.minFilter=T.LinearMipmapLinearFilter;return t

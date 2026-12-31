@@ -6,7 +6,8 @@
 //     tick(t,dt,now)          every picture while one sits: the line at the top
 //     key?(t,code)            a key while one sits; X and walking away stand up by themselves
 //     stay?(t)                words why one cannot walk away now, else nothing (X always leaves)
-//     felt?(place)            what lies on one table, drawn for everybody in the room: {update(t), tick?(dt,now), free()}
+//     felt?(place,g,common)   what lies on one table, drawn for everybody in the room: {update(t), tick?(dt,now), free()}. g: its own group; common: one for
+//                             all tables of the kind, drawn while any of them is
 //     alone                   true: the house's guests leave the whole table as soon as a player sits there
 //     bots?(t)                seat numbers taken by the game's own players
 //     hands                   true: the arrows, W, A, S and D are the game's; only X stands up. Every key comes to key, which says true if it was one of its own
@@ -27,7 +28,7 @@ import {zoneOf} from './plan.js'
 import {till,request,waiting} from './till.js'
 import {aim} from './cashier.js'
 
-const kinds=new Map(),felts=new Map(),STOOL=.74,LOW=.55
+const kinds=new Map(),felts=new Map(),common=new Map(),STOOL=.74,LOW=.55
 let me=null,lean=0,off=0,up=0,root=null // me: {t, seat}; off: seconds of walking away; up: stood up, the server has not said so yet (till this time)
 const posture=s=>s.stand?{y:.09,bench:undefined}:{y:s.low?LOW:STOOL,bench:heading(s.a)} // B2082: at the wheel of fortune one stands
 const mineOf=t=>{for(const n in t.seats)if(t.seats[n].id===net.id)return +n;return -1}
@@ -69,10 +70,12 @@ onKey(23,e=>{
   if(e.repeat||g.key(me.t,e.code)){e.preventDefault?.();return true}
 })
 onKey(88,e=>{if(e.code!=='KeyX'||!me||ui.modal)return;rise();return true})
-export function openSeats(r){root=r;me=null;up=0;till.onTable=heard;for(const q of places)if(kinds.get(q.kind)?.always)feltOf(q)}
+export function openSeats(r){root=r;me=null;up=0;till.onTable=heard;for(const q of places)if(!q.vip&&kinds.get(q.kind)?.always)feltOf(q)}
+// B2234: the VIP floor's, a table a step, once its room stands.
+export function* seatsBelow(){for(const q of places)if(q.vip&&kinds.get(q.kind)?.always){if(root)feltOf(q);yield}}
 function feltOf(place){
   let f=felts.get(place.id);const make=kinds.get(place.kind)?.felt
-  if(!f&&make){const g=group(root);f=make(place,g);f.g=g;f.zone=zoneOf(place.x,place.z);felts.set(place.id,f)}
+  if(!f&&make){const g=group(root);let c=common.get(place.kind);if(!c)common.set(place.kind,c=group(root));f=make(place,g,c);f.g=g;f.zone=zoneOf(place.x,place.z);felts.set(place.id,f)}
   return f
 }
 function heard(t){
@@ -81,7 +84,9 @@ function heard(t){
 }
 // shown: which rooms are drawn (life.js).
 export function tickSeats(dt,now,shown){
-  for(const f of felts.values()){if(f.g.visible!==shown[f.zone])f.g.visible=shown[f.zone];if(f.g.visible)f.tick?.(dt,now)}
+  for(const c of common.values())c.visible=false
+  for(const [id,f] of felts){f.g.visible=!!shown[f.zone];if(f.g.visible)common.get(placeOf(id).kind).visible=true}
+  for(const f of felts.values())if(f.g.visible)f.tick?.(dt,now)
   let mine=null;for(const t of till.tables.values())if((t.mine=mineOf(t))>=0)mine=t
   if(!mine){if(me&&till.known&&net.online&&!waiting())stood(null);if(!me)return null}
   else if(!me){if(up>Date.now())return null;down(mine)}
@@ -112,5 +117,5 @@ export function taken(x,z){
 }
 export function shutSeats(){
   if(me){const {t}=me;me=null;delete p.bench;net.send({casino:{op:'lahku-'+Date.now().toString(36),leave:true}});kinds.get(t.place.kind)?.end?.(t,null)}
-  for(const f of felts.values()){f.free();f.g.removeFromParent()}felts.clear();root=null
+  for(const f of felts.values()){f.free();f.g.removeFromParent()}for(const c of common.values())c.removeFromParent();common.clear();felts.clear();root=null
 }
