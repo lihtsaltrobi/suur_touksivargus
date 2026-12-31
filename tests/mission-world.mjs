@@ -15,7 +15,7 @@ export const T0=Date.UTC(2026,11,24,10)
 export function world({path,now=T0,missionOf:of=missionOf,testState=true,ground}={}){
   const dir=path?null:mkdtempSync(join(tmpdir(),'touks-mission-')),file=path||join(dir,'g.sqlite')
   const money=moneyStore(file,{}),book=missionBook(file),leaps=new Map()
-  const engine=missionEngine({missionOf:of,keep:(who,id,o,now)=>book.keep(who,id,o,now),batch:book.batch,...ground&&{ground}})
+  const engine=missionEngine({missionOf:of,answers:(...a)=>g.w.wasteStory?.answers?.(...a),keep:(who,id,o,now)=>book.keep(who,id,o,now),batch:book.batch,...ground&&{ground}})
   const g={pace:+process.env.PACE||7.6,file,money,book,engine,now,players:[]}
   g.w={peers:new Map(),send:(s,m)=>s.got.push(m),money,missionLog:book,missions:engine,quietPerks:new Map(),testState,connOf:p=>{if(!leaps.has(p))leaps.set(p,{});return leaps.get(p)},
     parties:partyDesk({book,pack:o=>engine.pack(o),unpack:(r,o,now)=>engine.unpack(r,o,now)}),health:healthKeeper({mode:'shadow'})}

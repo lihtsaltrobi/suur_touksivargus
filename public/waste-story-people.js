@@ -15,6 +15,10 @@ export const cast={
   kolk:{name:'Ülo Kolk',voice:'m',look:0,profile:chanceLooks.kolk},
   mari:{name:'Naaber Mari',voice:'w2',look:1,profile:{model:1,skin:1,hair:1,hairColor:2,gear:5,fit:[7,8,1,10,2,10],bag:3,jewel:0,tall:3,mass:8}},
   harri:{name:'Onu Harri',voice:'m2',look:3,profile:{model:0,skin:0,hair:0,hairColor:6,gear:3,fit:[7,8,1,10,2,2],bag:3,jewel:0,tall:5,mass:12}},
+  // B2110: the rival family: Proua Asta in white from hat to shoes, her Väike Villem, who is the biggest man in town; and a seller of suitcases.
+  asta:{name:'Proua Asta',voice:'w2',look:1,profile:{model:1,skin:0,hair:5,hairColor:6,gear:0,fit:[10,10,3,10,3,10],bag:3,jewel:3,tall:5,mass:4}},
+  villem:{name:'Väike Villem',voice:'m2',look:3,profile:{model:0,skin:0,hair:1,hairColor:4,gear:0,fit:[10,2,1,2,2,2],bag:3,jewel:0,tall:7,mass:13}},
+  toivo:{name:'Müüja Toivo',voice:'m',look:0,profile:{model:0,skin:0,hair:3,hairColor:2,gear:4,fit:[3,7,1,3,1,2],bag:3,jewel:0,tall:2,mass:3}},
   tiiu:{name:'Tädi Tiiu',voice:'w2',look:0,profile:{model:1,skin:0,hair:5,hairColor:2,gear:0,fit:[8,9,3,2,1,2],bag:3,jewel:2,tall:1,mass:9}}
 }
 // Those a mission needs, for its `folk`.

@@ -35,6 +35,13 @@ export const firmThings={
   papikimp(g){for(let i=0;i<4;i++){const b=box(g,[0xb98a52,0xa87a45,0xc49a62][i%3],0,.06+i*.09,0,.9,.07,.62);b.rotation.y=.12*Math.sin(i*2)}box(g,0x3f6b8c,0,.2,0,.05,.4,.64)},
   taldrik(g){cyl(g,0xf4f1e8,0,.02,0,.27,.025,.27);cyl(g,0xe4dfd0,0,.035,0,.18,.01,.18);box(g,0x9aa3a8,.02,.05,0,.02,.01,.2)},
   ringileht(g){box(g,0x9a6f45,0,.03,0,.3,.02,.4);box(g,0xf4f1e8,0,.045,.01,.25,.01,.34);for(let i=0;i<6;i++)box(g,0x59626a,-.02,.052,-.11+i*.045,.16,.004,.012);orb(g,0xc0504d,.07,.055,.15,.04,.01,.04)},
+  // B2110: the white family's bin with its swan, vanilla sugar in a sack, the sauerkraut jar, a tin of green paint, a bow.
+  luigekast(g){box(g,0xf4f6f8,0,.68,0,1.3,1.05,1);const l=box(g,0xdfe6ec,0,1.25,0,1.36,.1,1.08);l.rotation.x=.05;for(const x of [-.52,.52])for(const z of [-.38,.38])cyl(g,0x17191d,x,.09,z,.18,.09,.18).rotation.z=Math.PI/2;for(const s of [-1,1]){orb(g,0x9fc4e0,0,.7,s*.505,.5,.26,.03);cyl(g,0x9fc4e0,-.2,.9,s*.505,.05,.36,.03).rotation.z=.2;orb(g,0x9fc4e0,-.2,1.08,s*.505,.13,.1,.03);box(g,0xe8862b,-.3,1.07,s*.505,.09,.03,.03)}},
+  suhkur(g){orb(g,0xf0e6cc,0,.26,0,.56,.56,.4);orb(g,0xe6dabb,0,.5,0,.28,.18,.22);cyl(g,0xb0864a,0,.53,0,.2,.04,.2);box(g,0x7a4a2b,0,.28,-.195,.26,.16,.02)},
+  purk(g){cyl(g,0xcfe0c8,0,.2,0,.32,.4,.32);cyl(g,0x8fae5a,0,.17,0,.3,.3,.3);cyl(g,0xc0504d,0,.42,0,.3,.05,.3);box(g,0xf4f1e8,0,.2,-.165,.18,.12,.01)},
+  varv(g){cyl(g,0x9aa3a8,0,.16,0,.3,.32,.3);cyl(g,0x3b7f4a,0,.325,0,.27,.015,.27);box(g,0x3b7f4a,.1,.2,-.15,.05,.2,.02);cyl(g,0xc49a62,.2,.36,0,.03,.34,.03).rotation.z=-.7},
+  lehv(g){orb(g,0xd13f5a,0,.12,0,.12,.12,.12);for(const s of [-1,1]){const o=orb(g,0xe0526c,s*.2,.15,0,.32,.2,.12);o.rotation.z=s*.4;box(g,0xd13f5a,s*.1,.04,.12,.08,.03,.3).rotation.y=s*.4}},
+  saiad(g){box(g,0xb98a52,0,.05,0,.6,.08,.42);for(let i=0;i<6;i++)orb(g,i%2?0xd99a4a:0xe0a85c,-.18+(i%3)*.18,.13,i>2?.1:-.1,.17,.12,.17)},
   labidas(g){const s=group(g,0,.05,0);s.rotation.x=-.18;cyl(s,0xc49a62,0,.75,0,.045,1.1,.045);box(s,0x8e979f,0,.12,0,.26,.36,.035);cyl(s,0x9a6f45,0,1.3,0,.04,.24,.04).rotation.z=Math.PI/2;for(let i=0;i<5;i++)orb(g,i%2?0x5b4630:0x6b5439,Math.sin(i*2.4)*.35,.05,.25+Math.cos(i*2.4)*.3,.45,.24,.4)},
   tass(g){cyl(g,0x6b4a2f,0,.22,0,.5,.44,.5);cyl(g,0xd9b27a,0,.45,0,.44,.02,.44);cyl(g,0xf4f1e8,0,.52,0,.1,.12,.1);cyl(g,0x4b2f1c,0,.575,0,.085,.01,.085);box(g,0xf4f1e8,.07,.52,0,.05,.06,.02)},
   koer(g){const breed=breedOf('dog',2);animal(g,'dog',0,breed)}

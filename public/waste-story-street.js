@@ -43,14 +43,16 @@ function places(){
 // ---- Who is where now.
 const gate=(u,v,a)=>{const q=inYard(u,v);return {x:q.x,z:q.z,a:1.91+a}}
 const spots={
-  vanahaerra:{at:at('terrass',-1.9,-2.35,Math.PI),sit:true,up:.08,after:'raskekast',line:'Kotlet on täna hea. Istu, kui aega on.'},
+  vanahaerra:{at:at('terrass',-1.9,-2.35,Math.PI),sit:true,up:.08,after:'raskekast',when:c=>!c.lopp,line:'Kotlet on täna hea. Istu, kui aega on.'},
+  // B2110: he bakes at the hatch once there is sugar, unless he was the one who talked and is gone.
+  kenno:{at:at('terrass',3.2,-1.7,Math.PI/2),after:'pohi',when:(c,s)=>!(s.pere?.named?.true==='kenno'&&s.pere.named.fate!=='andeks'),line:'Ahi on kuum. Ära ütle onule, et ma naeratan.'},
   leida:{at:at('suvila',2.6,-1.6,Math.PI-.4),after:'juubel',line:'Kartulisalatit on veel. Viis kaussi.'},
   saask:{at:gate(4,17.2,0),after:'kotlet',line:'Ma lihtsalt joon siin kohvi. Avalik tänav.'},
   virve:{at:gate(.9,-8.6,Math.PI),after:'kviitung',when:c=>c.virve==='jaab',line:'Raamat klapib. Esimest korda elus on see ainult üks raamat.'}
 }
 const people=new Map()
 let next=0
-const wants=(s,id)=>s.done.includes(spots[id].after)&&(!spots[id].when||spots[id].when(s.chose))
+const wants=(s,id)=>s.done.includes(spots[id].after)&&(!spots[id].when||spots[id].when(s.chose,s))
 const heightOf=q=>town.height(q.at.x,q.at.z)+(q.up||0)-(q.sit?.34:0)
 function folkHere(){
   const s=story.view,on=!!s&&p.room==='city'&&!w.game&&!busy()

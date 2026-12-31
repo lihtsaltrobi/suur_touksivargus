@@ -11,7 +11,15 @@ import {mission as kotlet} from './missions/kotlet.js'
 import {mission as juubel} from './missions/juubel.js'
 import {mission as kviitung} from './missions/kviitung.js'
 import {mission as talgud} from './missions/talgud.js'
-export const missions=Object.fromEntries([oovahetus,kakskymmend,poollinna,lumememm,viimanereisija,raskekast,kotlet,juubel,kviitung,talgud,proov,proovkaks].map(m=>[m.id,m]))
+import {mission as istung1} from './missions/istung1.js' // B2110: that story's road into the family
+import {mission as kaovad} from './missions/kaovad.js'
+import {mission as pohi} from './missions/pohi.js'
+import {mission as istung2} from './missions/istung2.js'
+import {mission as kaitse} from './missions/kaitse.js'
+import {mission as lepe} from './missions/lepe.js'
+import {mission as istung3} from './missions/istung3.js'
+import {mission as reetur} from './missions/reetur.js'
+export const missions=Object.fromEntries([oovahetus,kakskymmend,poollinna,lumememm,viimanereisija,raskekast,kotlet,juubel,kviitung,talgud,istung1,kaovad,pohi,istung2,kaitse,lepe,istung3,reetur,proov,proovkaks].map(m=>[m.id,m]))
 export const missionOf=id=>typeof id==='string'&&Object.hasOwn(missions,id)?missions[id]:null
 // B2014: THE SWITCH of the main story: so many of its missions, in their order, are open to the players. 0: closed, nothing of
 // it is seen anywhere; 4: the first four; 5: the whole act I. A DEBUG server shows them all.
