@@ -76,6 +76,7 @@ import {onDismount,getOut} from './dismount.js'
 import {exitSpot} from './exit-rules.js'
 import {charged,drain,power,label,LOW,isCar,hasBattery} from './battery-rules.js'
 import {body} from './car-bodies.js'
+import {lain,wheelsDown} from './meet-rules.js' // B2331
 import {riderHurt} from './crash-rules.js'
 import {isTrain,trainSets} from './trainride-rules.js'
 import {deckOf,onBoard} from './ferry-rules.js'
@@ -704,15 +705,19 @@ export const footprint=Object.fromEntries(Object.entries(hulls).map(([type,h])=>
 export function vehicleSolids(){
   const boxes=[]
   // B1527: ref and slot name the vehicle (and the piece of a bus) from frame to frame, for one riding on its roof.
-  const add=(x,y,z,type,a,high,ref,slot=0)=>{const b=body(x,y,z,type,a,high);if(b){b.ref=ref;b.slot=slot;boxes.push(b)}}
+  // B2331: turned: how it is turned, of one that may lie on its side or its roof.
+  const add=(x,y,z,type,a,high,ref,slot=0,turned=null)=>{
+    const lies=turned!==null&&hulls[type]&&!wheelsDown(turned),b=lies?lain({x,y,z},turned,hulls[type].size,high??hulls[type].high):body(x,y,z,type,a,high)
+    if(b){b.ref=ref;b.slot=slot;b.type=type;b.lies=lies;boxes.push(b)}
+  }
   // Keep the 120 m visual and weapon list intact. Only nearby parked
   // vehicles need a walking collider, reconsidered on every step.
-  for(const v of G.rides)if(Math.abs(v.x-p.x)<16&&Math.abs(v.z-p.z)<16)add(v.x,parked.get(v.id)?.position.y??floor(v.x,v.z),v.z,shapeType(v.type,v.taxi,v.color),v.a,undefined,'ride:'+v.id)
+  for(const v of G.rides)if(Math.abs(v.x-p.x)<16&&Math.abs(v.z-p.z)<16){const o=parked.get(v.id),at=o&&(v.fell||falling.has(v.id))?o.position:null;add(at?at.x:v.x,o?.position.y??floor(v.x,v.z),at?at.z:v.z,shapeType(v.type,v.taxi,v.color),at?o.rotation.y:v.a,undefined,'ride:'+v.id,0,at&&o.quaternion)}
   for(const q of w.others)if(q.ride&&distance(q)<30)add(q.x,q.y,q.z,shapeType(q.ride,q.cab,q.color),q.a,undefined,'player:'+q.id)
   for(const [,{o,r}] of G.rolled)if(distance(o.position)<16)add(o.position.x,o.position.y,o.position.z,shapeType(r.type,r.taxi,r.color),o.rotation.y,undefined,'ride:'+r.id) // B1809
   for(const {actor,type,stolen,taxi,color} of nearOnes().cars){
     if(stolen||Math.abs(actor.position.x-p.x)>16)continue
-    if(distance(actor.position)<16)add(actor.position.x,actor.position.y,actor.position.z,shapeType(type,taxi,color),actor.rotation.y,undefined,actor)
+    if(distance(actor.position)<16)add(actor.position.x,actor.position.y,actor.position.z,shapeType(type,taxi,color),actor.rotation.y,undefined,actor,0,actor.quaternion)
   }
   for(const v of town.transit.live)for(let i=0;i<v.pieces.length;i++){const piece=v.pieces[i];if(distance(piece)<16)add(piece.x,piece.y,piece.z,'Van',piece.a,v.k.top??3,v,i)}
   for(const {id,box:b,pieces:[q]} of G.trailers)if(distance(b)<20)boxes.push({...solid(b.x,b.z,b.w,b.d,(q?.y??floor(b.x,b.z))+3,b.a),base:q?.y??floor(b.x,b.z),stand:true,ref:'trailer:'+id,slot:0}) // B1396

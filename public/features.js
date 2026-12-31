@@ -170,6 +170,7 @@ import './news.js' // B1520
 import './alarm.js' // B1525
 import './props.js' // B936
 import './things.js' // B1384
+import './meet.js' // B2331
 import './blows.js' // B1398
 import './breakables.js' // B1200
 import './grab.js' // B1159

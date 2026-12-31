@@ -92,6 +92,17 @@ page drives it; the server works out the blows between players.
 A player who is thrown stops .32 m from a wall and would then lie 1.8 m long through it: `public/fall-wall-rules.js` moves the drawn figure out by what its
 head, hips, hands and soles need, on every page from the same pose and walls. How far a car throws somebody goes by its speed (`public/throw-rules.js`).
 
+## Somebody on foot (B2331)
+
+Walls, stairs, slopes and kerbs stay the game's own rules (`movement.js`, `streets.js`): they already hold, and a capsule in the core would
+only do the same again. What the core sets going is what a walker did not feel, and that is in `meet-rules.js` and `meet.js`:
+
+- A vehicle that does not stand on its wheels is a solid as it lies (`lain`), with a flat top to climb onto. Till then it was the upright car's
+  box, lifted by as much as the car lay higher: one stood 3 m up in the air over a car on its roof.
+- A shoved car, one that turns over and a thing that flies strike the player (`blow`) with the speed that is left when the two go on together
+  (`left`): a cone does nothing, a wheelie bin pushes or throws, a car throws. The page of the one who is hit says so. Who is driven at is still
+  told by the driver's page.
+
 ## What it costs
 
 31 December 2026, the Xbox, a heap thrown on uneven ground between 30 walls, ms a step of 1/60 s:

@@ -24,7 +24,8 @@ import {G,w,p,net,town,outside,distance,floor,onFrame,onUi,onEvent,testApi} from
 
 const sight=260,gone=new T.Matrix4().makeScale(0,0,0)
 // What is broken now, by place, so that a tile that is built anew leaves it out too.
-const broken=[],bodies=[],shards=[],seen=new WeakMap()
+export const bodies=[]
+const broken=[],shards=[],seen=new WeakMap()
 // B1200: breakables.js listens here for what the player breaks himself (the police). held: the body in his hands.
 export const on={broke:null}
 let held=null
@@ -340,6 +341,7 @@ function push(b,angle,speed,high,luck=chance(b.g.position.x,b.g.position.z,b.n))
   const s=solidOf(b,{way:null});strike(s,angle,speed,high,b.g.position.y-(b.count===1?b.low:0),luck)
   b.guess=false;tumble([s],null,moved=>{for(const o of moved)o.done();tell()})
 }
+export {push as nudge} // B2331 meet.js: off somebody it hit
 // Crates, boxes and bins that lie level carry whoever jumps onto them, a pile too (rides.js vehicleSolids).
 const firm=new Set(['crate','box','bin'])
 G.thingSolids=out=>{
