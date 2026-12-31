@@ -57,7 +57,7 @@ test('B2123 time alone clears nobody within the ring; hiding, leaving it and loo
   assert.equal(state(false,last,5,0,20,true,30),'search');assert.equal(rate('search',1),0);assert.equal(rate('seen',8),0);assert.equal(rate('game',8),0)
   assert.equal(state(false,last,5,0,20,true,30,true),'hidden');assert.ok(rate('hidden',1)>1)
   assert.equal(state(false,last,5,0,20,true,CALLOFF+1),'hidden','a search that finds nothing is given up')
-  assert.ok(rate('search',2)>=1&&rate('search',8)>=4&&rate('lost',1)>rate('hidden',1))
+  assert.ok(rate('search',2)>=1&&rate('search',5)>=2&&rate('lost',1)>rate('hidden',1))
   assert.equal(closing(0),0);assert.ok(closing(90)>.9);const h=hunt(last,2,0,20,area(last,60,20),closing(90),{x:30,z:9});assert.ok(Math.hypot(h.x-30,h.z-9)<8,'they find who stands still')
 })
 

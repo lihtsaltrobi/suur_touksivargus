@@ -403,7 +403,7 @@ const HOT=240
 let hot=null,hotLook=0
 onFrame(407,()=>{
   if(!hot)return seldom
-  if(G.elapsed>hot.until){hot=null;return}
+  if(G.elapsed>hot.until||down()||G.rescue){hot=null;return} // who fell or was caught has paid for it
   if(w.wanted>0||w.game||G.elapsed<hotLook||distance(hot)>80||!any(known()))return
   hotLook=G.elapsed+1
   if(eyes().some(e=>{const d=distance(e);return d<50&&inView(e,p.x,p.z)&&lineOfSight(e,{x:p.x,y:p.y+1.2,z:p.z},G.walls)&&recognise(e,d)})){

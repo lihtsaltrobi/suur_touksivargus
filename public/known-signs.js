@@ -9,4 +9,4 @@ export function signs(list){
   row.hidden=!list.length
   row.replaceChildren(...list.map(([q,fits])=>{const s=icon(q);s.classList.toggle('old',!fits);s.setAttribute('aria-label',traits[q].name);return s}))
 }
-onSetup(145,()=>document.getElementById('wanted').after(row))
+onSetup(()=>document.getElementById('wanted').after(row))

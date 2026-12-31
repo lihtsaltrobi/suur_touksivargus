@@ -56,6 +56,6 @@ export function share(known,q,now){
   return of?n/of:1
 }
 // The search runs down quicker for each thing that is no longer true, and ends in a moment when nothing is.
-export const quicker=s=>s<=0?8:1+2*(1-s)
+export const quicker=s=>s<=0?5:1+2*(1-s)
 // While they know nothing at all there is hardly anybody to look for.
 export const haste=(known,q,now)=>any(known)?quicker(share(known,q,now)):2

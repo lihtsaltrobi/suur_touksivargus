@@ -69,7 +69,7 @@ function page(){
     }))]:[empty('face',wanted?'Nad teavad ainult kohta':'Politsei ei tea sinust midagi',wanted?'Kao siit enne, kui keegi sind lähemalt näeb.':'')],
     heading('Mask'),own?actions(button(on?'Võta mask eest':'Pane mask ette',()=>wearMask(!on),on?'':'go')):text('Alma äris müüakse kootud näomaske. Pane see ette enne tegu, siis ei tea keegi su nägu.'))
 }
-onSetup(144,()=>{
+onSetup(()=>{
   ;({box}=mount('otsitav','Otsitav'))
   phoneApp.addApp('otsitav',{title:'Otsitav',el:box,show:v=>{open=v;if(v)page()}})
   net.onKnown=()=>{at=-1;draw()}

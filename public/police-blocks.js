@@ -18,7 +18,8 @@ let next=0,serial=0,was=null,officers=0
 const steel=0xb9c0c9
 export function spikes(s){
   const g=group(outside,s.x,floor(s.x,s.z)+.09,s.z,Math.atan2(-s.uz,s.ux)),n=Math.round(s.half*2/.5)
-  box(g,ink,0,0,0,.34,.05,s.half*2);for(let i=0;i<n;i++)box(g,steel,i%2?.08:-.08,.06,-s.half+.25+i*(s.half*2-.5)/Math.max(1,n-1),.04,.1,.04)
+  // Yellow and black, so that it is seen from a car in time.
+  for(let i=0;i<n;i++){const z=-s.half+(i+.5)*s.half*2/n;box(g,i%2?0xffca28:ink,0,.02,z,.62,.07,s.half*2/n);for(const x of [-.18,.18])box(g,steel,x,.13,z,.07,.18,.07)}
   return g
 }
 function put(q){

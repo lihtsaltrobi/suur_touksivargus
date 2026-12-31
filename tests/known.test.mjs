@@ -30,7 +30,7 @@ test('B2122: changing each thing makes the search shorter, and changing all of t
   const same=h({...car,aim:true},{plate:'x1',mates:1});assert.equal(same,1);let was=same
   const mask=q=>({...q,profile:{...q.profile,mask:1}})
   for(const [q,o] of [[car,{plate:'x1',mates:1}],[car,{plate:'x1'}],[{...car,color:5},{plate:'x1'}],[{...car,color:5},{plate:'x2'}],[{...other,ride:'Van',color:5},{plate:'x2'}]]){const n=h(q,o);assert.ok(n>was,was+' → '+n);was=n}
-  assert.equal(h(mask({...other,ride:'Van'}),{plate:'x2'}),8);assert.ok(quicker(0)>quicker(.1));assert.equal(haste({},base,null),2)
+  assert.equal(h(mask({...other,ride:'Van'}),{plate:'x2'}),5);assert.ok(quicker(0)>quicker(.1));assert.equal(haste({},base,null),2)
 })
 test('B2122: in other clothes one walks calmly past, not at arm\'s length with a known face, nor running; in a mask everybody looks twice',()=>{
   const k=learn({},looks(base),['clothes'],'tunnistaja',0),n=looks(other)

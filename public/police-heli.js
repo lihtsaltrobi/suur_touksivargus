@@ -17,7 +17,7 @@ export function craft(){
   return {g,spin(dt){m.rotor.rotation.y+=dt*30;m.tail.rotation.z+=dt*45},lamp(on){cone.visible=on}}
 }
 export const dark=()=>lightNow.sky<.35
-export const heli=()=>q&&{x:q.g.position.x,y:q.g.position.y,z:q.g.position.z,a:q.g.rotation.y,k:'heli'}
+export const heli=()=>q&&!q.away&&{x:q.g.position.x,y:q.g.position.y,z:q.g.position.z,a:q.g.rotation.y,k:'heli'}
 onFrame(404,dt=>{
   const on=heliAt(w.wanted)&&!w.game&&p.room==='city'&&sight.state!=='coming'
   if(!on&&!q)return seldom
@@ -31,4 +31,4 @@ onFrame(404,dt=>{
   const far=Math.hypot(o.x-p.x,o.z-p.z);sound.buzz(w.game?0:Math.max(0,1-far/260)*.7)
   if(q.away&&far>700||p.room!=='city'&&!w.game){dispose(q.g);q=null;sound.buzz(0)}
 })
-testApi({policeHeli:{get at(){return heli()}}})
+testApi({policeHeli:{get at(){return q&&{x:q.g.position.x,y:q.g.position.y,z:q.g.position.z,away:!!q.away}}}})

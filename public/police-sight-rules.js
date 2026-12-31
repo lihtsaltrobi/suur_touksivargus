@@ -22,7 +22,7 @@ export function rate(sight,by=1){
 // edge grows faster after a car.
 export const LEAD=14,ON=.55,MOST={foot:150,ride:320},GROW={foot:1.5,ride:7}
 export function area(last,t,wanted){
-  const v=Math.hypot(last.vx||0,last.vz||0),k=v>4.5?'ride':'foot',s=Math.max(0,t),go=v>.8?ON*LEAD*(1-Math.exp(-s/LEAD)):0
+  const v=Math.hypot(last.vx||0,last.vz||0),k=v>9?'ride':'foot',s=Math.max(0,t),go=v>.8?ON*LEAD*(1-Math.exp(-s/LEAD)):0
   return {x:last.x+(last.vx||0)*go,z:last.z+(last.vz||0)*go,r:Math.min(MOST[k],radius(wanted)+GROW[k]*s)}
 }
 // The chase's state: 'seen', or 'search' within the ring, 'lost' outside it; met: whether

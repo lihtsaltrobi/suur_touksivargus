@@ -230,7 +230,7 @@ export function faceOf(look,profile={}){
 export const person=(g,look,profile,ankles,face)=>finish(personSteps(g,look,profile,ankles,face))
 // shaped: only the joints and what hangs on them, for a figure whose baked shape is there (walkerSteps).
 export function* personSteps(g,look=0,profile={},ankles=false,face=0,shaped=false){
-  const woman=profile.model===1,style=profile.hair??0,gear=shapeOfGear(profile.gear??look)
+  const woman=profile.model===1,style=profile.hair??0,gear=profile.mask===1?0:shapeOfGear(profile.gear??look)
   // B863: gym clothes replace the outfit, and workouts fill out the arms and chest.
   const kit=kits[profile.kit]?.[1]!=null?kits[profile.kit]:null,tank=!!kit?.[3],bulk=brawn(profile.gym)
   const bagType=profile.bag??0,jewel=profile.jewel??jewelFor(profile.model),hat=hats.includes(gear)
@@ -390,6 +390,7 @@ export function* personSteps(g,look=0,profile={},ankles=false,face=0,shaped=fals
   // B1109: the head of the new figure is a joint of its own (head-turn-rules.js); the neck stays with the body.
   const head=folk?group(body):null,onHead=head||body
   const hung=folk&&headOf(head,body,folk,tones,{style,gear,jewel,hood:hoodie,wide:chain(folk.body,wideOf(bulk,frame))})
+  if(folk&&profile.mask===1)for(const k of ['hair','high','gear']){for(const m of [hung[k]].flat())m?.removeFromParent?.();if(hung[k])hung[k]=[]} // B2122: under the knitted mask
   if(folk)looseHead(strands,{head,body,hung,style,woman})
   if(!folk){
     cyl(body,skin,0,1.58,0,.2,.19,.19)
@@ -513,7 +514,14 @@ export function* personSteps(g,look=0,profile={},ankles=false,face=0,shaped=fals
     cyl(body,coat,0,1.97,0,.445,.06,.445)
   }
   // B2122: a knitted mask over the head, a slit for the eyes.
-  if(profile.mask===1&&!folk){
+  if(profile.mask===1&&folk){
+    // The modelled head is smaller and lower: a knitted hood in two parts, open round the eyes, closed behind.
+    const knit=0x23262e,seam=0x343946
+    form(onHead,knit,[[1.47,.31,.30,0],[1.53,.375,.39,-.008],[1.59,.405,.425,-.008],[1.607,.398,.418,-.008]],12)
+    form(onHead,knit,[[1.688,.398,.418,-.008],[1.71,.405,.43,-.006],[1.785,.4,.425,0],[1.862,.33,.35,.006],[1.915,.18,.19,.01]],12)
+    form(onHead,seam,[[1.686,.406,.428,-.008],[1.7,.408,.432,-.008]],12)
+    orb(onHead,knit,0,1.648,.075,.41,.2,.31)
+  }else if(profile.mask===1&&!folk){
     orb(body,0x23262e,0,1.79,-.004,.43,.5,.45)
     box(body,skin,0,1.752,-.205,.27,.058,.05)
     for(const side of [-1,1])box(body,ink,.072*side,1.752,-.228,.052,.036,.016)
