@@ -56,11 +56,13 @@ export function* fallen(phys,bodies,{height,walls,rubAt}){
       b.v[0]=vx;b.v[1]=vy;b.v[2]=vz;b.w[0]=wx;b.w[1]=wy;b.w[2]=wz
       b.air=fell<-8.5 // only its weight pulls at it: it flies
     }
-    const blow=(a,b,j)=>{
+    const blow=(a,b,j,x,y,z)=>{
       const A=ids[a],B=ids[b]
       for(const [o,other] of [[A,B],[B,A]]){
         if(!o)continue
         const v=j/o.mass;if(v>1.2)o.hit=Math.max(o.hit,v)
+        // The hardest one, and from which side of it as it lay (rides.js: the dents).
+        if(v>1.2&&v>(o.worst||0)){const X=x-o.p[0],Y=y-o.p[1],Z=z-o.p[2],m=matrix(o.q,o.m)||o.m;o.worst=v;o.side=[m[0]*X+m[3]*Y+m[6]*Z,m[2]*X+m[5]*Y+m[8]*Z]}
         // What is bolted down holds until the blow is stronger than its bolts.
         if(o.led&&other&&!other.led&&(o.flies||gives(o,other,j)))freed.push([o,other,j])
       }

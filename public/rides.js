@@ -50,7 +50,7 @@ import {nearby} from './shoulder.js'
 import {stays,stoodAt} from './parked-rules.js'
 import {fuelBlast} from './weapons-play.js'
 import {knock,tell} from './things.js'
-import {tumble,meetable} from './topple.js' // B1997
+import {tumble,meetable,ready as compiled} from './topple.js' // B1997
 import {body as solidBody,strike,rideForm,yawed,rise,encode,decode,sample,pose,limits as fall} from './topple-rules.js'
 import {WRECKED} from './hud-rules.js'
 import {hulls,firm} from './thing-rules.js'
@@ -146,7 +146,7 @@ export function objects(){
       if(depth>3)return
       if(!v.sank)G.rides.push(v)
       live.add(v.id)
-      if(v.slid||v.fell||shoving.has(v.id))glide(v) // B1996, B1997
+      if(v.slid||v.fell||shoving.has(v.id)||falling.has(v.id))glide(v) // B1996, B1997
       const was=parked.get(v.id)
       if(was?.wear!==(v.wear||0)||was.crush!==String(v.crush||'')||was.broken!==(v.glass||0)*16+(v.lamps||0)||was.tyres!==(v.tyres||0)||was.color!==v.color||was.taxi!==!!v.taxi||was.police!==!!v.police||was.mupo!==!!v.mupo){
         const before=was?.glass // B1149: a pane that went since flies in shards
@@ -203,37 +203,43 @@ export function bump(v,o,angle,rolled=false){
 // `falling` (B1982).
 const falling=new Map() // id → {way: still growing, at, from: since when by the clocks of the page and of the server, hard: the blows before this one}
 const light=v=>!enclosed(v.type)&&!!hulls[v.type]
+// B2329: a car, a van or a lorry, which the compiled physics (topple-core.js) lets slide, push others along and turn over.
+const heavy=v=>enclosed(v.type)&&!!hulls[v.type]&&hulls[v.type].size[0]>1.3&&!!masses[v.type]
 function solidRide(v,blow=1.5,more={},thrown=false){
   const form=rideForm(v.type),live=falling.get(v.id),r=live||v.fell&&laid(v),since=live?G.elapsed-live.at:r?(net.now()-(playing.get(v.id)?.from??0))/1000:9,on=r&&since<r.way.end // it falls still
   if(on)sample(r.way,since,still)
   const q=on?still.q:r?r.q:yawed(v.a||0),at=on?still.p:[v.x,floor(v.x,v.z)+.09+(r?rise(form.points,q):form.com),v.z]
+  const o=!on&&heavy(v)&&parked.get(v.id)
+  if(o){for(const i of [0,1,2,3])q[i]=o.quaternion.toArray()[i];middle.set(0,form.com,0).applyQuaternion(o.quaternion).add(o.position).toArray(at)} // as it stands on the slope
   const b=solidBody({kind:v.type,kg:masses[v.type].kg,made:'body',form,at,q,reach:fall.ride,...on&&{way:r.way,since},...more})
   const from=b.p.map(n=>Math.round(n*1000)/1000)
   b.ref={x:from[0],y:from[1],z:from[2],ride:v}
   b.begin=(way,at)=>{
     falling.set(v.id,{way,at,from:Math.round(net.now()-(G.elapsed-at)*1000),hard:falling.get(v.id)?.hard||[]})
-    if(!thrown)knocked.set(v.id,{t:at,time:fall.time+.3})
+    if(!thrown&&light(v))knocked.set(v.id,{t:at,time:fall.time+.3})
   }
   b.done=(hard=blow,wait=0)=>{
     const f=falling.get(v.id);if(!f)return
     if(f.way!==b.live)return f.hard.push(hard) // hit again meanwhile: that tumble tells where it ends
     falling.delete(v.id)
     const now=G.rides.find(o=>o.id===v.id)||v,end=b.way.rows.at(-1),at=f.from+1 // later than the leaning one of dropped()
-    const wear=[...f.hard,hard].reduce((n,h)=>crashWear(n,h,firm(v.type)),now.wear||0)
-    const mine={wear,x:round(end[1]),z:round(end[3]),a:round(noseOf(end.slice(4,8),v.a||0)),fell:{at,from,way:b.code}}
-    if(!thrown)knocked.set(v.id,{t:f.at,time:b.way.end+.3})
+    const cosine=Math.cos(now.a||0),sine=Math.sin(now.a||0)
+    const wear0=now.wear||0,wear=[...f.hard,heavy(v)?b.worst>3?b.worst:0:hard].reduce((n,h)=>h?crashWear(n,h,firm(v.type)):n,wear0)
+    const mine={wear,...heavy(v)&&{slid:undefined,...b.side&&wear>wear0?dents(now,b.side[0]*cosine+b.side[1]*sine,b.side[1]*cosine-b.side[0]*sine,wear0,wear):null},x:round(end[1]),z:round(end[3]),a:round(noseOf(end.slice(4,8),v.a||0)),fell:{at,from,way:b.code}}
+    if(!thrown&&light(v))knocked.set(v.id,{t:f.at,time:b.way.end+.3})
     shoving.set(v.id,{fell:mine.fell,mine,due:G.elapsed+wait,tries:3});playing.set(v.id,{at,from:net.now()-(G.elapsed-f.at)*1000});glide(now)
   }
   return b
 }
 const round=n=>Math.round(n*1000)/1000
+const upright=([x,,z])=>1-2*(x*x+z*z)>.85
 // Where the nose points, of one that lies: its heading from above.
 function noseOf([x,y,z,w],was){const dx=-2*(x*z+y*w),dz=2*(x*x+y*y)-1;return Math.hypot(dx,dz)<.2?was:Math.atan2(-dx,-dz)}
 function topple(moving,blow){
   tumble(moving,null,moved=>{for(const b of moved)b.done(moving.includes(b)?blow:undefined);tell()})
 }
 meetable((list,x,z,far)=>{
-  if(!w.game)for(const v of G.rides)if(light(v)&&!v.deck&&v.id!==G.rideId&&Math.hypot(v.x-x,v.z-z)<far)list.push(solidRide(v))
+  if(!w.game)for(const v of G.rides)if((light(v)||compiled()&&heavy(v))&&!v.deck&&v.id!==G.rideId&&Math.hypot(v.x-x,v.z-z)<far)list.push(solidRide(v))
 })
 // B1997: a scooter whose rider was thrown off goes on without them, falls over to the side it leaned to, and lies there.
 // B1982: into the room state it goes leaning as it was ridden, and how it fell follows once that is known and the player is off.
@@ -261,6 +267,7 @@ function laid(v){
 function lay(o,v){
   const live=falling.get(v.id),r=live||laid(v),form=rideForm(v.type),q=playing.get(v.id),t=live?G.elapsed-live.at:q?.at===v.fell.at?(net.now()-q.from)/1000:9
   let at,turn
+  if(heavy(v)&&t>=r.way.end&&upright(r.q)){o.lies=null;return} // it stands on its wheels again: drawn as any other
   if(t<r.way.end){sample(r.way,t,still);at=still.p;turn=still.q}
   else{turn=r.q;at=r.p;if(Math.hypot(v.x-at[0],v.z-at[2])>.05)at=[v.x,floor(v.x,v.z)+.09+rise(form.points,turn),v.z]}
   o.quaternion.copy(turnedBy.set(turn[0],turn[1],turn[2],turn[3]))
@@ -273,19 +280,32 @@ function lay(o,v){
 // again. A car of the traffic is shoved by accident.js, another player's by ramming.js.
 // B1996: a wall throws it back (shoved-rules.js course), and the whole slide goes into the room state at the hit
 // (slid on its entry), so the others see it slide too and not jump when it has stopped.
-const shoving=new Map() // id → {slid, mine: the fields the shove changed, due: when to send, tries}: not yet in the state
-export function shove(v,hit,B,c){
-  if(v.car)return !w.game&&shoveTraffic(v.car,hit,B,c)
-  if(typeof v.ride==='string')return ram(v,hit,B,c)
-  if(v.flow||v.deck||w.game||!G.rides.includes(v)||!hulls[v.type])return false
-  const way=course(v.type,v.x,v.z,v.a||0,hit.b,G.walls.filter(b=>b.h>p.y+.32),inside),end=along(way,99),slid={at:net.now(),way}
-  const wear0=v.wear||0,wear=crashWear(wear0,hit.b.blow,firm(v.type)),side=crushSide(-c.nx,-c.nz,v.a||0)
-  const mine={wear,crush:crushAdd(v.crush,wear0,wear-wear0,side),slid,x:end.x,z:end.z,a:end.a}
+// The dents of a blow that came from the side nx,nz of v, its glass and its lamps.
+function dents(v,nx,nz,wear0,wear){
+  const side=crushSide(-nx,-nz,v.a||0),mine={wear,crush:crushAdd(v.crush,wear0,wear-wear0,side)}
   if(wheelSpots[v.type]){
     const before={glass:v.glass??0,lamps:v.lamps??0},after=crashed(before,side,wear-wear0)
     Object.assign(mine,after)
     for(const i of gone(before.glass,after.glass))shards({type:v.type,x:v.x,y:p.y,z:v.z,a:v.a||0},i)
   }
+  return mine
+}
+const shoving=new Map() // id → {slid, mine: the fields the shove changed, due: when to send, tries}: not yet in the state
+export function shove(v,hit,B,c){
+  if(v.car)return !w.game&&shoveTraffic(v.car,hit,B,c)
+  if(typeof v.ride==='string')return ram(v,hit,B,c)
+  if(v.flow||v.deck||w.game||!G.rides.includes(v)||!hulls[v.type])return false
+  // B2329: a hard blow is worked out in full: what it meets it takes along, over a kerb it may turn over.
+  if(compiled()&&heavy(v)&&Math.hypot(hit.b.vx,hit.b.vz)>2.5&&masses[v.type]){
+    const b=solidRide(v),wear0=v.wear||0,wear=crashWear(wear0,hit.b.blow,firm(v.type)),mine=dents(v,c.nx,c.nz,wear0,wear)
+    b.v=[hit.b.vx,.1,hit.b.vz];b.w=[0,hit.b.w,0];b.moving=b.woke=true
+    Object.assign(v,mine);shoving.delete(v.id)
+    topple([b],0);sound.thud(Math.min(6,1+hit.b.blow*.3))
+    return true
+  }
+  falling.delete(v.id)
+  const way=course(v.type,v.x,v.z,v.a||0,hit.b,G.walls.filter(b=>b.h>p.y+.32),inside),end=along(way,99),slid={at:net.now(),way}
+  const wear0=v.wear||0,wear=crashWear(wear0,hit.b.blow,firm(v.type)),mine={...dents(v,c.nx,c.nz,wear0,wear),slid,fell:undefined,x:end.x,z:end.z,a:end.a}
   // At once here; to the others at once too, but while it is pushed on and on four times a second.
   const was=shoving.get(v.id)
   shoving.set(v.id,{slid,mine,due:Math.max(G.elapsed,(was?.sentAt??-9)+.25),sentAt:was?.sentAt,tries:3})
@@ -297,10 +317,20 @@ export function shove(v,hit,B,c){
 // drawn that much behind too (interp.js), and the car does not jump into the middle of its way.
 const playing=new Map(),spot={} // id → {at: of which slide, from: when it began here}
 function glide(v){
-  const mine=shoving.get(v.id),k=light(v)?'fell':'slid'
+  const mine=shoving.get(v.id),k=mine?.fell?'fell':'slid'
   if(mine&&v[k]!==mine[k]){
     if(v[k]?.at>mine[k].at)shoving.delete(v.id) // somebody else shoved it after that
     else Object.assign(v,mine.mine)
+  }
+  if(heavy(v)&&(falling.has(v.id)||v.fell)){
+    // It is met where it is on its way.
+    const live=falling.get(v.id),way=(live||laid(v)).way,t=live?G.elapsed-live.at:(net.now()-begun(v.id,v.fell.at).from)/1000
+    if(t<way.end+.6){
+      sample(way,Math.max(0,t-.05),still);const x=still.p[0],z=still.p[2],a=noseOf(still.q,v.a||0)
+      sample(way,t,still);v.x=still.p[0];v.z=still.p[2];v.a=noseOf(still.q,v.a||0)
+      if(t<way.end)sliding.set(v,{vx:(v.x-x)*20,vz:(v.z-z)*20,w:Math.atan2(Math.sin(v.a-a),Math.cos(v.a-a))*20});else sliding.delete(v)
+    }else sliding.delete(v)
+    return
   }
   if(v.fell)return begun(v.id,v.fell.at)
   // Long over: the entry's own place counts, wherever it was taken since.
@@ -725,6 +755,8 @@ onPrompt(180,()=>{
     if(stats.money<cost)return toast('Vaja on €'+cost)
     net.change({['ride:'+v.id]:{...v,wear:0,tyres:0,glass:undefined,lamps:undefined}},()=>{stats.money-=cost}) // B1149: new glass and lamps too
   })
+  // B2329: one that lies on its side or its roof first has to be on its wheels.
+  if(v?.fell&&heavy(v)&&!upright(laid(v).q))return ask('E','Keera auto ratastele',()=>net.change({['ride:'+v.id]:{...v,fell:undefined}},()=>sound.thud(4)))
   // B2224: what the key does; the name comes up once one is in (ride-name.js).
   if(v)return ask('E',takeLabel(v,{boss:isBoss(v)})+(hasBattery(v.type)?' · '+label(charged(v,net.now())):''),()=>{
     net.change({['ride:'+v.id]:{...v,slid:undefined,fell:undefined,owner:net.id}},()=>{

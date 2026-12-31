@@ -16,6 +16,7 @@ const sources=[],most=24
 let phys=null,asked=new URLSearchParams(location.search).get('phys')==='0'
 // How much the ground there holds what slides on it (surface-rules.js under()).
 const holding={ice:.08,snow:.3,slush:.42,wet:.45,gravel:.55,dirt:.6},rubAt=(x,z)=>holding[surfaceAt(x,town.height(x,z),z)]??1
+export const ready=()=>!!phys
 // fill(list,x,z,far): puts the bodies within far metres of x,z that can be met into list; each has begin(way,at), done() and ref:
 // whatever its solids among the walls stand for.
 export const meetable=fill=>sources.push(fill)

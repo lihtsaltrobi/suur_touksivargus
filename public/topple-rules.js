@@ -59,8 +59,15 @@ export function rideForm(type){
   if(rides[type])return rides[type]
   const own=cycles[type]
   if(own)return rides[type]={com:own[0],half:own[1],points:lifted(own[2],own[0]),stand:type==='Quad'?0:.16} // stand: m, how far out its stand holds it
-  // A board on its wheels.
   const {size:[w,l],high}=hulls[type],p=[]
+  // B2329: what one sits in: on its four tyres, the body over them, and the roof, narrower and farther back in a car; a lorry is a box.
+  if(high>1&&w>1.3){
+    const x=w/2,z=l/2,box=high>1.95,top=box?x*.96:x*.72,sill=Math.min(.32,high*.2),com=box?high*.36:high*.34
+    const at=(X,y,a,b)=>p.push([-X,y,a],[X,y,a],[-X,y,b],[X,y,b])
+    at(x*.86,0,-z*.72,z*.72);at(x,sill,-z,z);at(x,high*(box?.95:.55),-z,z);at(top,high,box?-z*.96:-z*.2,z*(box?.96:.62))
+    return rides[type]={com,half:[x,high/2,z],points:lifted(p,com)}
+  }
+  // A board on its wheels.
   for(const [y,k] of [[0,.4],[high,.46]])for(const z of [-l*k,l*k])for(const x of [-w*.42,w*.42])p.push([x,y,z])
   return rides[type]={com:high*.5,half:[w/2,high/2,l/2],points:lifted(p,high*.5)}
 }

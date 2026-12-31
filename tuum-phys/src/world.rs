@@ -32,6 +32,46 @@ impl EventHandler for Heard {
         self.0.lock().unwrap().push((pair.collider1, pair.collider2, force * dt, at));
     }
 }
+/// The ground comes in pieces, and the library takes the outer edge of one for the edge of a table: what slid over the seam met an edge that is not
+/// there and stopped dead. So in a piece's outermost cells the ground pushes the way its own face looks.
+struct Seams;
+impl PhysicsHooks for Seams {
+    fn modify_solver_contacts(&self, c: &mut ContactModificationContext) {
+        let (one, two) = (c.collider1, c.collider2);
+        let (Some(a), Some(b)) = (c.colliders.get(one), c.colliders.get(two)) else { return };
+        let first = a.shape().as_heightfield().is_some();
+        let ground = if first { a } else { b };
+        let Some(field) = ground.shape().as_heightfield() else { return };
+        let at = ground.translation();
+        let Some(m) = c.rigid_mut() else { return };
+        let id = if first { m.manifold.subshape1 } else { m.manifold.subshape2 };
+        let (rows, cols) = (field.nrows(), field.ncols());
+        let cell = id as usize % (rows * cols);
+        let (i, j) = (cell % rows, cell / rows);
+        if i > 0 && j > 0 && i + 1 < rows && j + 1 < cols {
+            return;
+        }
+        let Some(face) = field.triangle_at_id(id) else { return };
+        let Some(up) = face.normal() else { return };
+        let up = if up.y < 0.0 { -up } else { up };
+        let now = if first { *m.normal } else { -*m.normal };
+        let same = now.dot(up);
+        if same > 0.999 || same < -0.3 {
+            return; // right already, or it is met from below (a bridge)
+        }
+        *m.normal = if first { up } else { -up };
+        for s in m.solver_contacts.iter_mut() {
+            let body = if first { s.anchor2 } else { s.anchor1 };
+            s.dist = (body - at - face.a).dot(up);
+            let foot = body - up * s.dist;
+            if first {
+                s.anchor1 = foot;
+            } else {
+                s.anchor2 = foot;
+            }
+        }
+    }
+}
 struct Slab<T>(Vec<Option<T>>, Vec<usize>);
 impl<T> Default for Slab<T> {
     fn default() -> Self {
@@ -353,7 +393,8 @@ impl World {
         if self.p.bodies.is_empty() && self.grounds.0.iter().all(|g| g.is_none()) {
             self.count_from(x.round(), z.round());
         }
-        let c = ColliderBuilder::new(s).position(Pose::from_translation(self.near(x, y, z))).friction(rub).restitution(bounce);
+        let hooks = if s.as_heightfield().is_some() { ActiveHooks::MODIFY_SOLVER_CONTACTS } else { ActiveHooks::empty() };
+        let c = ColliderBuilder::new(s).active_hooks(hooks).position(Pose::from_translation(self.near(x, y, z))).friction(rub).restitution(bounce);
         let c = c.friction_combine_rule(CoefficientCombineRule::Min).restitution_combine_rule(CoefficientCombineRule::Multiply);
         let h = self.p.insert_collider(c, None);
         Some(self.grounds.put(h) as f64)
@@ -399,7 +440,7 @@ impl World {
                 break;
             }
             self.stirred = false;
-            self.p.step_with_events(&(), &self.heard);
+            self.p.step_with_events(&Seams, &self.heard);
             self.hold_back();
         }
         let [ox, oz] = self.origin;
