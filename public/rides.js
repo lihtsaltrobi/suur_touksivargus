@@ -266,7 +266,7 @@ function laid(v){
 }
 // Draws the ride v as it falls or lies: after its fall it lies where the entry says, wherever it was pushed since.
 function lay(o,v){
-  const live=falling.get(v.id),e=live?.told&&live.way.rows.at(-1),r=e?{way:live.way,p:e.slice(1,4),q:e.slice(4,8)}:live||laid(v),form=rideForm(v.type),q=playing.get(v.id),t=live?G.elapsed-live.at:q?.at===v.fell.at?(net.now()-q.from)/1000:9
+  const live=falling.get(v.id),e=live&&live.way.end<Infinity&&live.way.rows.at(-1),r=e?{way:live.way,p:e.slice(1,4),q:e.slice(4,8)}:live||laid(v),form=rideForm(v.type),q=playing.get(v.id),t=live?G.elapsed-live.at:q?.at===v.fell.at?(net.now()-q.from)/1000:9
   let at,turn
   if(heavy(v)&&r.q&&t>=r.way.end&&upright(r.q)){o.lies=null;return} // it stands on its wheels again: drawn as any other
   if(t<r.way.end){sample(r.way,t,still);at=still.p;turn=still.q}
