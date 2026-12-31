@@ -26,6 +26,7 @@ import {hall} from '../../public/business-rules.js'
 import {yard as place,room,showLong,berths,berthOf} from '../../public/yard-rules.js'
 import {mostCrafts} from '../../public/autod-rules.js'
 import {stand} from './autod.mjs'
+import {clear} from './costs.mjs'
 import {afloat} from './salon.mjs'
 import {cafe as cafeAt,room as cafeRoom} from '../../public/cafe-rules.js'
 import {baar as barAt,room as barRoom} from '../../public/bar-rules.js'
@@ -121,7 +122,7 @@ function fix(o,{s,p,now,w},q){
   if(r.money)tell(w,p.uid,r.money)
   if(r.did){
     const {crush,glass,lamps,...rest}=v;void crush;void glass;void lamps
-    city.values={...city.values,[key]:{...rest,wear:0,tyres:0}};city.rev++;w.inRoom('city',{key:'city',state:city})
+    city.values={...city.values,[key]:{...rest,wear:0,tyres:0}};city.rev++;clear(w,v.id);w.inRoom('city',{key:'city',state:city})
     for(const [t,u] of w.peers)if(u.uid===r.owner)w.send(t,show(w,'remont',u,now,{news:'guest',by:p.name,price:r.price}))
   }
   say({did:r.did&&'fix',error:r.error,price:r.price})

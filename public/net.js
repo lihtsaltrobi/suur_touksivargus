@@ -240,6 +240,7 @@ export function connect(player,event,onContact,notice){
     if(m.tyres)net.onTyres?.(m.tyres) // B2291: tyre-service.js
     if(m.autod)net.onAutod?.(m.autod) // B2066: cars of one's own (autod.js)
     if(m.laks)net.onLaks?.(m.laks) // B2135: the tax (elaks.js)
+    if(m.kulud)net.onCosts?.(m.kulud) // B2254: what owning things costs (costs.js)
     if(m.luxury)net.onLuxury?.(m.luxury) // B2074: a garage door near opens (luxury.js)
     if(m.tags)net.tags=m.tags
     if(m.sprayResult)notice(m.sprayResult)

@@ -150,6 +150,8 @@ export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,ski
   const stores={yard:kindStore(yard),cafe:kindStore(cafe),baar:kindStore(bar),sahk:kindStore(sahk),remont:kindStore(remont),jaatmed:kindStore(jaatmed),veod:kindStore(veod)},own=kindStore(rent)
   return {...own,...stores,
     // B2227: the firms of one's own, [{id, name, sum: what closing it would bring now}].
+    // B2254: their rents for a day and a night, taken from the tills: [{id, name, cents}].
+    dues:(who,now)=>Object.entries({rent:own,...stores}).map(([id,s])=>({id,...s.due(who,now)})).filter(q=>q.name),
     worth:(who,now)=>Object.entries({rent:own,...stores}).map(([id,s])=>({id,...s.closing(who,now)})).filter(q=>q.name),
     prune(now){S.oldBook.run(dayOf(now-keepDays*DAY));S.oldDone.run(now-3*DAY)}}
 
@@ -178,6 +180,7 @@ export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,ski
   const closing=b=>K.closing?K.closing(b):worth(b)+Math.max(0,Math.floor(b.till/100))
   return {
     closing(who,now){const h=load(who);if(!h)return null;forward(who,h.b,now,false);return {name:h.r.name,sum:closing(h.b)}},
+    due(who,now){const h=load(who);if(!h)return null;forward(who,h.b,now,false);return {name:h.r.name,cents:K.rentOf?K.rentOf(h.b):K.R.rent*(h.b.garages?.length||1)}},
     rowOf:who=>S.mine.get(who,ID)?.k||0,
     // B2106: something the server itself does with a firm, in one write: fn(b, note) gives what comes of it, null or {error} leaves all as it was.
     does(who,fn,now){

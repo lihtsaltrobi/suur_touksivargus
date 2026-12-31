@@ -17,6 +17,7 @@ import {testDrive,driving,yards} from './salon-drive.js'
 import {garage} from './garage-state.js'
 import {bubble} from './chats-bubble.js'
 import {payLabel} from './pay-rules.js'
+import {costName,dayCost,euro as cents} from './costs-rules.js' // B2254
 import {releaseMouse} from './input.js'
 import {layouts} from './seats.js'
 import {heading} from './bench-rules.js'
@@ -105,7 +106,7 @@ export function yard(Y,how){
       choice('Värv',k.paints.map(c=>[c,named[c]||css(c)]),paintOf(t),v=>{pickCraft(kind,t,v)},{help:'Värv on hinna sees.'}),
       actions(action(buying?'Oota…':'Osta · '+euro(total(t)),buy,'go'),tries(t)?action(how.words.trial,drive):''),
       w.wanted>0&&tries(t)?note(how.words.police):'',note(word(pad()?'waits':'full')),
-      ...how.facts(t).map(f=>fact(...f)),fact('Müües saad tagasi',euro(sellFor(k))),fact('Romu tagasi toomine',euro(recovery(k))),fact('Koptereid, paate ja jahte sul',have+' / '+mostCrafts),fact('Makseviis',payLabel()),
+      ...how.facts(t).map(f=>fact(...f)),fact(costName(kind),cents(dayCost(kind,k.price))+' mängupäevas'),fact('Müües saad tagasi',euro(sellFor(k))),fact('Romu tagasi toomine',euro(recovery(k))),fact('Koptereid, paate ja jahte sul',have+' / '+mostCrafts),fact('Makseviis',payLabel()),
       note(!tries(t)?word('harm'):how.words.trial+' on tasuta: '+rule.ms/60000+' minutit, kuni '+String(rule.far/1000).replace('.',',')+' km kaugusele. '+word('harm'))]
   }
   function open(tab='koik'){

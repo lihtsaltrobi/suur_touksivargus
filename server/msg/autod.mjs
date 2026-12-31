@@ -12,6 +12,7 @@ import {here,homeCars,garaged} from './homelock.mjs' // B2074
 import {sold,placeOf,total} from '../../public/salon-rules.js' // B2343
 import {known} from '../../public/tyre-rules.js'
 import {standAt,padAt} from './salon.mjs'
+import {wearOf,feeOf,brought,waits,wrecked,clear,costsDrove} from './costs.mjs' // B2254
 
 const owned=(w,uid)=>w.homes?.owned(uid)||[] // B2074
 const driving=(w,v)=>!!v?.owner&&[...w.peers.values()].some(x=>x.id===v.owner)
@@ -23,7 +24,7 @@ export function put(w,id,v,key='ride:'+id){
   state.values=values;state.rev++
   w.inRoom('city',{key:'city',state})
 }
-const fresh=(car,s)=>({type:car.type,id:car.id,x:s.x,z:s.z,a:s.a,wear:0,tyres:0,color:car.color,turbo:false,...worn(car,Date.now())}) // car: a row of autod.get()
+const fresh=(w,car,s)=>({type:car.type,id:car.id,x:s.x,z:s.z,a:s.a,wear:wearOf(w,car.id),tyres:0,color:car.color,turbo:false,...worn(car,Date.now())}) // car: a row of autod.get()
 // B2069: helicopters and boats, 'craft:<id>' in the city's state. At most mostOut stand there: for one more, one whose owner is not
 // playing goes home (it is brought again to where it was). False when there is no room.
 const live=(w,uid)=>[...w.peers.values()].some(q=>q.uid===uid)
@@ -94,8 +95,8 @@ const view=(w,uid)=>{
   const state=w.room('city')
   return {bays:w.autod.bays(uid),crafts:w.autod.crafts(uid).map(({y,a,ship,...c})=>{
     const e=state.values[craftKey(c.id)],v=e&&whereIs(w,e)
-    return {...c,kind:kindOf(c.type),out:!!v,wreck:v?.wear>=3,used:driving(w,v),x:v?.x??c.x,z:v?.z??c.z,fee:w.autod.fee(c,v)}
-  }),cars:w.autod.list(uid).map(({place,slot,...c})=>{const v=c.bay==null?state.values['ride:'+c.id]:null,at=garaged(w,uid,{...c,place});return {...c,...at&&{place,slot},out:!!v,wreck:!!v&&(v.wear>=3||!!v.sank),x:v?.x,z:v?.z,fee:c.bay!=null?0:w.autod.fee(c,v)}})}
+    return {...c,kind:kindOf(c.type),out:!!v,wreck:v?.wear>=3,used:driving(w,v),x:v?.x??c.x,z:v?.z??c.z,fee:feeOf(w,c,v)}
+  }),cars:w.autod.list(uid).map(({place,slot,...c})=>{const v=c.bay==null?state.values['ride:'+c.id]:null,at=garaged(w,uid,{...c,place});return {...c,...at&&{place,slot},out:!!v,wreck:!!v&&(v.wear>=3||!!v.sank),x:v?.x,z:v?.z,fee:c.bay!=null?0:feeOf(w,c,v)}})}
 }
 // B2144: friends in the garage house. An owner invites a player who is on (by connection id); the invite holds for invited ms,
 // in this server's memory only (a restart forgets it: invite again). Each garage has a public tag (never the owner's identity):
@@ -119,10 +120,11 @@ function bring(w,p,own,q,now){
   if(!craftSpot(p,q,kind))return no('Liiga kaugel · see tuuakse sinu lähedale')
   if(driving(w,v))return no('Keegi on praegu sinu '+(kind==='heli'?'kopteriga õhus':kind==='yacht'?'jahi roolis':'paadiga vees'))
   if(taken(w,own.id,q,own.type))return no('Koht sai just täis · proovi uuesti')
-  const fee=w.autod.fee(own,v),st=w.money.adjust(p.uid,-fee,now,'cash','bourse','car-fee')
+  const rest=!(v?.wear>=3)&&waits(w,own);if(rest)return no(rest)
+  const fee=feeOf(w,own,v),st=w.money.adjust(p.uid,-fee,now,'cash','bourse','car-fee')
   if(!st)return no('Remont ja toomine maksab €'+fee)
   if(!stand(w,own,q)){tell(w,p.uid,w.money.adjust(p.uid,fee,now,'cash','bourse','car-fee'));return no('Linnas on praegu liiga palju koptereid ja paate · proovi hiljem')}
-  w.autod.place(own.id,q);tell(w,p.uid,st)
+  brought(w,own,fee);w.autod.place(own.id,q);tell(w,p.uid,st)
   return {...view(w,p.uid),called:own.id,fee}
 }
 // B2074: the door of a home's garage opens: everybody near its gate, in the street or in the house, is told.
@@ -184,7 +186,7 @@ export const autod={
         return w.send(s,{autod:{...view(w,p.uid),bought:r.car.id,site:site.id,...w.room('city').values[craftKey(r.car.id)]?{}:{to:'phone'}}})
       }
       // Into the garage that was chosen, else before the hall.
-      if(!to||house(w,p.uid,r.car.id,to).error)put(w,r.car.id,fresh(w.autod.get(r.car.id),standAt(w,site)))
+      if(!to||house(w,p.uid,r.car.id,to).error)put(w,r.car.id,fresh(w,w.autod.get(r.car.id),standAt(w,site)))
       return w.send(s,{autod:{...view(w,p.uid),bought:r.car.id,site:site.id,...w.room('city').values['ride:'+r.car.id]?{}:{to}}})
     }
     // B2069: sold back: whatever it is, it leaves the city (or its bay). Not while somebody drives it.
@@ -193,8 +195,9 @@ export const autod={
       if(!own||own.who!==p.uid)return w.send(s,{autod:{...view(w,p.uid),error:'See pole sinu oma'}})
       const v=w.room('city').values[key]
       if(driving(w,v))return w.send(s,{autod:{...view(w,p.uid),error:'Seda ei saa müüa, kuni keegi sellega sõidab'}})
-      const r=w.autod.sell(p.uid,own.id,now,!!v&&(v.wear>=3||!!v.sank))
+      const r=w.autod.sell(p.uid,own.id,now,!!v&&(v.wear>=3||!!v.sank)||wrecked(w,own.id))
       if(r.error)return w.send(s,{autod:{...view(w,p.uid),error:r.error}})
+      clear(w,own.id)
       if(v)put(w,own.id,null,key)
       // B2079: what stood on a ship that is sold waits to be brought somewhere else.
       if(kindOf(own.type)==='yacht'){forget(own.id);for(const [k,q] of Object.entries(w.room('city').values))if(k.startsWith('craft:')&&q.on?.id===own.id&&!driving(w,q)){w.autod.place(q.id,null);put(w,q.id,null,k)}}
@@ -217,7 +220,7 @@ export const autod={
       if(!v||v.owner!==p.id||!home&&!atGate(p))return w.send(s,{autod:{...view(w,p.uid),error:'Sõida oma autoga garaaži väravasse'}})
       const r=home?w.autod.park(p.uid,car.id,home,homeBays(home)):w.autod.store(p.uid,car.id)
       if(r.error)return w.send(s,{autod:{...view(w,p.uid),error:r.error}})
-      put(w,car.id,null)
+      costsDrove(w,p,now);put(w,car.id,null)
       if(home){homeCars(w,p.uid,home);opened(w,home)}
       return w.send(s,{autod:{...view(w,p.uid),stored:car.id,...home?{home}:{bay:r.bay}}})
     }
@@ -229,7 +232,7 @@ export const autod={
       if(!theirs(w,p.uid,to))return no('See garaaž pole sinu')
       const v=car.bay==null?w.room('city').values['ride:'+car.id]:null,was=v?'':garaged(w,p.uid,car)
       if(driving(w,v))return no('Keegi sõidab praegu selle autoga')
-      if(v&&(v.wear>=3||v.sank))return no('Romu ei mahu garaaži · lase see enne ära parandada')
+      if(v&&(v.wear>=3||v.sank)||wrecked(w,car.id))return no('Romu ei mahu garaaži · lase see enne ära parandada')
       const r=house(w,p.uid,car.id,to)
       if(r.error)return no(r.error)
       if(v)put(w,car.id,null)
@@ -244,7 +247,7 @@ export const autod={
       if(!car||car.who!==p.uid||car.bay==null&&!home)return w.send(s,{autod:{...view(w,p.uid),error:'Seda autot pole garaažis'}})
       if(home?p.room!=='maakler'||at?.id!==home||at.guestOf||at.show:p.room!=='garaaz')return w.send(s,{autod:{...view(w,p.uid),error:'Mine garaaži'}})
       w.autod.unstore(p.uid,car.id)
-      put(w,car.id,fresh(car,exitAt(home)))
+      put(w,car.id,fresh(w,car,exitAt(home)))
       if(home){homeCars(w,p.uid,home);opened(w,home)}
       return w.send(s,{autod:{...view(w,p.uid),driven:car.id,...home&&{home}}})
     }
@@ -258,12 +261,12 @@ export const autod={
       if(!spotOk(p,q))return w.send(s,{autod:{...view(w,p.uid),error:'Liiga kaugel · auto tuuakse sinu juurde'}})
       const state=w.room('city'),left=car.bay==null?state.values['ride:'+car.id]:null
       if(driving(w,left))return w.send(s,{autod:{...view(w,p.uid),error:'Keegi sõidab praegu sinu autoga'}})
-      const fee=car.bay!=null?0:w.autod.fee(car,left)
+      const fee=car.bay!=null?0:feeOf(w,car,left)
       const st=w.money.adjust(p.uid,-fee,now,'cash','bourse','car-fee')
       if(!st)return w.send(s,{autod:{...view(w,p.uid),error:'Toomine maksab €'+fee}})
       const was=left?'':garaged(w,p.uid,car)
-      w.autod.unstore(p.uid,car.id)
-      put(w,car.id,fresh(car,q))
+      w.autod.unstore(p.uid,car.id);brought(w,car,fee)
+      put(w,car.id,fresh(w,car,q))
       if(was)homeCars(w,p.uid,was)
       tell(w,p.uid,st)
       return w.send(s,{autod:{...view(w,p.uid),called:car.id,fee}})

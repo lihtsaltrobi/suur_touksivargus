@@ -7,6 +7,7 @@ import {validState} from '../state.mjs'
 import {advance,role,withBot,prize,botPrize} from '../../public/plugins/diamond/rules.js'
 import {craftChange,craftLeft} from './autod.mjs' // B2069
 import {stamp} from './tyres.mjs' // B2291
+import {costsLeft,costsMend} from './costs.mjs'
 import {crewDeed} from './crew.mjs'
 import {items} from '../../public/pickup-rules.js'
 
@@ -91,6 +92,7 @@ export const world={
       if(!Number.isSafeInteger(m.seq))return true
       if(p.room==='city'&&w.salon?.guard(p,state.values,m.change))return void w.send(s,{key:p.room,state,retry:m.seq}) // B2343: a car on a test drive is the salon's, B2344: a helicopter the yard's
       if(p.room==='city')stamp(w,state.values,m.change,now) // B2291: a ride's tyres and its song are the server's
+      if(p.room==='city'&&costsMend(w,state.values,m.change,now))return void w.send(s,{key:p.room,state,retry:m.seq}) // B2254
       // B1630: the city's rides by the server's rules (server/rides.mjs): the owner it sets, and in RIDES_SERVER=on a
       // write to someone else's car refused whole, the room's state back to the writer so its page puts the car back.
       const rides=p.room==='city'&&w.rides&&state.rev===m.rev?w.rides.guard(()=>w.rides.judge(p,state.values,m.change,now)):null
@@ -106,8 +108,10 @@ export const world={
       const values=p.room==='diamond'?advance(state.values,p,m.change.action,now,w.peers.values()):gone({...state.values,...rides?.change||m.change},p.room)
       if(p.room==='city'&&values&&Object.keys(m.change||{}).some(k=>k.startsWith('horse:')))clear(values,now,id=>{for(const q of w.peers.values())if(q.id===id)return true;return false}) // B1800
       if(values && state.rev===m.rev && validState(p.room,values)){
+        const before=state.values
         state.values=values
         state.rev++
+        if(p.room==='city')costsLeft(w,p,before,m.change,now) // B2254: what its owner did to a thing of their own
         if(rides)w.rides.guard(()=>w.rides.commit(rides,p))
         if(craft)craftLeft(w,m.change)
         if(game)w.games.guard(()=>w.games.commit(game,p,now)) // B1633: its prizes, paid by the server in on mode

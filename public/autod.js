@@ -3,6 +3,7 @@
 // their prices and the way there. Only the submarines, which have no shop yet, are bought here. The car is an ordinary ride in the city with an 'own-' id (autod-rules.js); the server keeps who owns it.
 import {catalogue,crafts,craftBy,kindOf,goods,sellFor,mostCrafts,colors,css,most,delivery,recovery,isOwn,atGate,garages,upgradeCost,square,homeBays,homeGateAt,exitAt} from './autod-rules.js'
 import {byCard,payLabel} from './pay-rules.js'
+import {costText,costName,dayCost,euro as cents} from './costs-rules.js' // B2254
 import {garage as shared,friends,invitesNow} from './garage-state.js'
 import {toast} from './hud.js'
 import {el,mount,button,card,heading,note,chip,row,list,empty,swatches,segmented,facts,redraw,sheet,actions,text,keyed} from './phone-ui.js'
@@ -159,7 +160,7 @@ const telling={car:['Salongis on see juba pöördlaual.','Autosid müüakse koha
 function prices(sale){
   const goods=tab==='car'?catalogue:crafts.filter(c=>wareOf(c.type)===tab),near=[...sale.sites].sort((a,b)=>distance(a)-distance(b)),k=goods.find(c=>c.type===wanted[tab])
   const want=c=>{wanted[tab]=c.type;if(tab==='car')choose({type:c.type});else pickCraft(sale.sites[0].kind,c.type);draw()}
-  return [card(heading(k?k.name:sale.name,k&&euro(k.price)),note(k?k.line+' '+telling[tab][0]:telling[tab][1]),
+  return [card(heading(k?k.name:sale.name,k&&euro(k.price)),note(k?k.line+' '+telling[tab][0]:telling[tab][1]),k&&note(costText(kindOf(k.type),k.price)),
     ...near.map((s,i)=>keyed(button('Juhata kohale · '+s.town+' · '+distanceText(distance(s)),()=>show(sale.name,s.way||s),i?'':'go'),'tee'+s.id))),
     list(...goods.map(c=>row({lead:tab==='car'?'autod':tab==='yacht'?'boat':tab,title:c.name,sub:c.line,value:c.type===wanted[tab]?chip(euro(c.price),'good'):euro(c.price),fn:()=>want(c)})))]
 }
@@ -171,7 +172,7 @@ function submarines(){
   const choose=list(...subs.map(c=>row({lead:'boat',title:c.name,sub:c.line,value:c.type===pick.type?chip(euro(c.price),'good'):euro(c.price),fn:()=>{pick.type=c.type;pick.color=c.paints[0];offer=naming();draw()}})))
   return [card(heading('Allveelaevad'),note('Allveelaevu kail ei ole: neid saad osta siit.'),choose),
     card(heading(k.name,euro(k.price)),note(k.line),heading('Värv'),swatch,
-      facts(['Makseviis',payLabel()],['Toomine',delivery?euro(delivery):'tasuta'],['Romu tagasi',euro(recovery(k))],['Müües saad tagasi',euro(sellFor(k))],['Koptereid, paate ja jahte',(view?.crafts?.length||0)+' / '+mostCrafts]),
+      facts(['Makseviis',payLabel()],['Toomine',delivery?euro(delivery):'tasuta'],['Romu tagasi',euro(recovery(k))],[costName('boat'),cents(dayCost('boat',k.price))+' mängupäevas'],['Müües saad tagasi',euro(sellFor(k))],['Koptereid, paate ja jahte',(view?.crafts?.length||0)+' / '+mostCrafts]),
       keyed(button('Osta · '+euro(k.price),()=>ask({buy:{type:k.type,color:pick.color,price:k.price,key:offer,card:cardFor(k.price)}}),'go'),'buy'))]
 }
 function draw(){

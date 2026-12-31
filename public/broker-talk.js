@@ -9,6 +9,7 @@ import {agree,booking} from './showing.js'
 import {toast} from './hud.js'
 import {onSetup,onUi,testApi,ui,w,net,stats} from './game.js'
 import {funds} from './pay-rules.js'
+import {costText} from './costs-rules.js' // B2254
 
 const eur=n=>'€'+n.toLocaleString('et-EE')
 let deals={},got=null,asked=0,asking=null,met=0
@@ -43,7 +44,7 @@ export function about(id,who,line=R.about){
 }
 function buy(l,who){
   const n=priceOf(l.id)
-  say(R.reply(n<l.price?'deal':'full',l),[['Ostan ära · '+eur(n),()=>w.estateBuy?.(l.id)],['Mõtlen veel',()=>{}]],who)
+  say(R.reply(n<l.price?'deal':'full',l),[['Ostan ära · '+eur(n)+' · '+costText('home',l.price).toLowerCase(),()=>w.estateBuy?.(l.id)],['Mõtlen veel',()=>{}]],who)
 }
 function price(l,who,now=priceOf(l.id),line=R.yours){
   say(line,[['Võtan selle hinnaga · '+eur(now),()=>now<l.price?bid(l,now,who):buy(l,who)],
@@ -61,7 +62,7 @@ function receive(m){
   asking=null
   const l=byId[m.id],line=R.reply(m.kind,l,m.used)
   if(!w.game)return
-  if(m.kind==='deal')return say(line,[['Ostan ära · '+eur(m.price),()=>w.estateBuy?.(l.id)],['Mõtlen veel · hind kehtib tunni',()=>{}]],a.who)
+  if(m.kind==='deal')return say(line,[['Ostan ära · '+eur(m.price)+' · '+costText('home',l.price).toLowerCase(),()=>w.estateBuy?.(l.id)],['Mõtlen veel · hind kehtib tunni',()=>{}]],a.who)
   if(m.kind==='counter'||m.kind==='firm'&&m.left)return price(l,a.who,m.price,line)
   say(line,[...m.kind==='insult'?[]:[['Võtan selle hinnaga · '+eur(m.price),()=>m.price<l.price?bid(l,m.price,a.who):buy(l,a.who)]],['Selge',()=>{}]],a.who)
 }

@@ -86,6 +86,7 @@ import './blood.js'
 import './bourse.js'
 import './autod.js' // B2066: cars of one's own
 import './elaks.js' // B2135: e-Laks, Laksu- ja Molliamet's tax
+import './costs.js' // B2254: Kulud, what one's things cost
 import './laks-officer.js' // B2135: its officers on the street, a laks and a moll
 import './laks-job.js' // B2135: the officer's job, from counter 4
 import './gamepad.js'

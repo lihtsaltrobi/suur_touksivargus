@@ -82,6 +82,7 @@
 :is(#phone,#phoneApps *)[data-app=jasper]{--app:#ffa974}
 :is(#phone,#phoneApps *)[data-app=autod]{--app:#ff6b6b} /* B2066 */
 :is(#phone,#phoneApps *)[data-app=elaks]{--app:#7fb8ff} /* B2135 */
+:is(#phone,#phoneApps *)[data-app=kulud]{--app:#ffcf8a} /* B2254 */
 :is(#phone,#phoneApps *)[data-app=veod]{--app:#62c3cd} /* B2113 */
 :is(#phone,#phoneApps *)[data-app=post]{--app:#ffa595}
 :is(#phone,#phoneApps *)[data-app=uksematt]{--app:#ff9d84}

@@ -13,6 +13,7 @@ import {need} from '../../sport-model.js'
 import {garage} from '../../garage-state.js'
 import {bubble} from '../../chats-bubble.js'
 import {payLabel} from '../../pay-rules.js'
+import {costName,dayCost,euro as cents} from '../../costs-rules.js' // B2254
 import {swing,seated} from '../../venue-people.js'
 import {releaseMouse} from '../../input.js'
 import {windowFrame,entry,choice,words,fact,note,action,actions} from '../../window-ui.js'
@@ -101,7 +102,7 @@ function draw(tab){
     choice('Värv',colors.map((c,i)=>[c,paints[i]]),pick.color,v=>set({color:v}),{help:'Värv on hinna sees.'}),
     choice('Rehvid',order.map(k=>[k,k?about(k).name:'Tavarehv']),pick.tyre,v=>set({tyre:v}),{help:about(pick.tyre).line+(pick.tyre?' Lisab hinnale '+euro(tyrePrice(pick.tyre))+'.':'')}),
     choice('Kuhu auto läheb',spots,pick.to,v=>{pick.to=v},{help:spots.length>1?'Garaažist ei varasta seda keegi.':'Kui sul on garaažis vaba koht, saad auto kohe sinna saata.'}),
-    s,fact('Makseviis',payLabel()),
+    s,fact(costName('car'),cents(dayCost('car',byType[pick.type].price))+' mängupäevas'),fact('Makseviis',payLabel()),
     actions(action(buying?'Oota…':'Osta · '+euro(sum()),buy,'go'),action('Proovisõit',drive)),
     note('Proovisõit on tasuta: '+String(Math.round(trial.ms/6000)/10).replace('.',',')+' minutit, kuni '+trial.far+' m kaugusele. Mõlgid on salongi mure.')]
 }

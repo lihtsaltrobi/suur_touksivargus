@@ -46,6 +46,10 @@ import {isWebGPU} from './renderer-rules.js'
 import {G,onFrame,onEvent,onSetup,testApi,scene,renderer,ask,onPrompt,p,w,net,town,outside,camera,ui,wreck,cab,slope,acts,distance,floor,down,stats,seats,talk,deed} from './game.js'
 import {close as nearOnes} from './near-ones.js' // B1982
 import {foreign} from './haul-own.js' // B2113
+import {costs} from './costs-state.js' // B2254
+import {mendCost} from './costs-rules.js'
+import {isOwn} from './own-id-rules.js'
+import {goods} from './autod-rules.js'
 import {nearby} from './shoulder.js'
 import {stays,stoodAt} from './parked-rules.js'
 import {fuelBlast} from './weapons-play.js'
@@ -765,6 +769,8 @@ onPrompt(180,()=>{
   near=Infinity
   for(const t of town.tiles.values())for(const c of t.cars)if(!c.stolen&&Math.abs(c.actor.position.x-p.x)<reach(c.type)&&Math.abs(c.actor.position.y-p.y)<3){const d=gap(c);if(d<near&&d<reach(c.type)){near=d;passing=c}}
   if(passing&&(!v||gap(passing)<distance(v)))return ask('E','Varasta auto',()=>steal(passing))
+  // B2254: a wreck of one's own costs its own repair, and another player's is for them to repair.
+  if(v?.wear===3&&isOwn(v.id)&&costs.on()){const cost=mendCost(goods(v.type)?.price||0,3);return costs.owns(v.id)&&cost>0&&ask('E','Paranda · €'+cost,()=>costs.mend(v.id,cost))}
   if(v?.wear===3)return ask('E','Paranda · €'+price('repair',15),()=>{
     const cost=price('repair',15) // B913
     if(stats.money<cost)return toast('Vaja on €'+cost)

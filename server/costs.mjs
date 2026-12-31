@@ -30,7 +30,7 @@ export function costStore(money,{cars=null,homes=null,rents=null,from=money.cost
   const wearOf=id=>S.wear.get(id)?.wear||0
   const round=n=>Math.round(n*1000)/1000
   function things(who,now){
-    const own=c=>{const kind=kindOf(c.type);return {id:c.id,type:c.type,kind,name:goods(c.type)?.name||c.type,price:c.price,cents:dayCost(kind,c.price),wear:wearOf(c.id)}}
+    const own=c=>{const kind=kindOf(c.type);return {id:c.id,type:c.type,kind,name:goods(c.type)?.name||c.type,price:goods(c.type)?.price||c.price,cents:dayCost(kind,goods(c.type)?.price||c.price),wear:wearOf(c.id)}}
     return [...(homes?.owned(who)||[]).map(id=>{const l=byId[id],let_=!!rents?.tenant(who,id,now);return {id,kind:'home',name:l.title,price:l.price,cents:let_?0:dayCost('home',l.price),wear:0,...let_&&{let:true}}}),
       ...(cars?.list(who)||[]).map(own),...(cars?.crafts(who)||[]).map(own)]
   }
@@ -77,10 +77,11 @@ export function costStore(money,{cars=null,homes=null,rents=null,from=money.cost
       S.put.run(id,who,round(Math.min(3,wearOf(id)+by)));return true
     },
     clear:id=>{S.drop.run(id)}, // whole again, or sold
-    // A repair for the price that was shown. o: {id, price} the thing as its store has it (whose it is has been asked). Returns {error} or {paid, money}.
-    mend(who,o,seen,now,card=false){
+    // A repair for the price that was shown. o: {id, price} the thing as its store has it (whose it is has been asked). wear: how it looks in the city, when that
+    // is worse. Returns {error} or {paid, money}.
+    mend(who,o,seen,now,card=false,wear=0){
       return tx(()=>{
-        const cost=mendCost(o.price,wearOf(o.id))
+        const cost=mendCost(o.price,Math.max(wear,wearOf(o.id)))
         if(!cost)return {error:'Siin ei ole midagi parandada'}
         if(seen!==cost)return {error:'Hind on nüüd €'+cost+' · vaata üle'}
         const st=money.adjust(who,-cost,now,card?'bank':'cash','card','car-repair')

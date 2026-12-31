@@ -7,6 +7,7 @@ import {listings,byId,cities,agency} from './plugins/maakler/rules.js'
 import * as R from './portal-rules.js'
 import {waits} from './showing-rules.js'
 import {rentPage} from './rent-page.js'
+import {costText,costName,dayCost,euro} from './costs-rules.js' // B2254
 import {styleShots,stylePhoto} from './plugins/home/styles.js'
 
 const eur=n=>'€'+n.toLocaleString('et-EE'),KEY='uksematt'
@@ -161,9 +162,9 @@ export function portal(api){
     const cmp=keyed(button(on?'Võrdluses':'Võrdle',()=>{kept.cmp=R.flip(kept.cmp,l.id,R.compareMost);keep();draw()},'',on?'check':'plus'),'cmp');cmp.setAttribute('aria-pressed',on)
     if(!on&&kept.cmp.length>=R.compareMost){cmp.disabled=true;label(cmp,'Võrdlus on täis')}
     const page=el('article','um-home',gallery(l),
-      el('div','um-deal',el('b','um-price',eur(api.priceOf(l.id))),api.dealOf(l.id)&&el('p','um-note','Kokkulepitud hind, kehtib tunni · kuulutuses '+eur(l.price)),el('b','um-title',l.title),el('p','',R.place(l)),el('p','um-line',R.line(l)),el('div','um-buy',...deal(l)),el('div','um-more',heart(l),cmp,keyed(button('Kaardil',()=>api.show(l),'','towns'),'map'))),
+      el('div','um-deal',el('b','um-price',eur(api.priceOf(l.id))),api.dealOf(l.id)&&el('p','um-note','Kokkulepitud hind, kehtib tunni · kuulutuses '+eur(l.price)),el('b','um-title',l.title),el('p','',R.place(l)),el('p','um-line',R.line(l)),el('p','um-note',costText('home',l.price)),el('div','um-buy',...deal(l)),el('div','um-more',heart(l),cmp,keyed(button('Kaardil',()=>api.show(l),'','towns'),'map'))),
       lookPart(l),el('div','um-text',el('p','um-lead',l.note),list('Mis on hästi',t.good,'check'),list('Mida tasub teada',t.bad,'bulb')),
-      el('div','um-draw',el('b','','Plaan'+(like?' · '+R.lookOf(l,like).name:'')),...R.floorsOf(l).flatMap((name,f)=>[name&&el('small','',name),planDrawing(l,true,R.lookOf(l,like).items,f)])),factList(...R.facts(l),api.cond?.(l)&&['Seisukord',api.cond(l)]),el('div','um-draw',el('b','','Asukoht'),mapDrawing(l)))
+      el('div','um-draw',el('b','','Plaan'+(like?' · '+R.lookOf(l,like).name:'')),...R.floorsOf(l).flatMap((name,f)=>[name&&el('small','',name),planDrawing(l,true,R.lookOf(l,like).items,f)])),factList(...R.facts(l),[costName('home'),euro(dayCost('home',l.price))+' mängupäevas'],api.cond?.(l)&&['Seisukord',api.cond(l)]),el('div','um-draw',el('b','','Asukoht'),mapDrawing(l)))
     page.dataset.home=l.id;return [page]
   }
   const back=()=>{

@@ -22,7 +22,7 @@ const cut=(s,n)=>{const c=[...String(s).replace(/\s+/g,' ').trim()];return c.len
 // The section shown above a story.
 export const sections={rob:'Krimi',ko:'Krimi',thief:'Krimi',escape:'Krimi',diamond:'Krimi',math:'Mõistus',vote:'Poliitika',bill:'Poliitika',
   sea:'Meri',build:'Kodu',rich:'Raha',debt:'Raha',tv:'Teler',alarm:'Linn',kilekott:'Linn',world:'Linn',
-  sead:'Maa',rebane:'Maa',vargus:'Krimi',bourse:'Börs',peletus:'Maa',talgud:'Maa',poria:'Maa',climate:'Ilm',money:'Raha',pank:'Raha',lepingud:'Raha'}
+  sead:'Maa',rebane:'Maa',vargus:'Krimi',bourse:'Börs',peletus:'Maa',talgud:'Maa',poria:'Maa',climate:'Ilm',money:'Raha',pank:'Raha',lepingud:'Raha',kulud:'Raha'}
 const euros=n=>n.toLocaleString('et-EE').replace(/\s/g,' ')+' €'
 
 // The stories. o: what the server saw (names already cleaned), n: which time this player did it in the window.
@@ -189,6 +189,11 @@ export const stories={
     fresh:[o=>o.begun?['Poodide kindlustuse uued tingimused kehtivad','Enne seda tehtud lepingud lõpevad vanadel tingimustel. Uued on telefoni äpis Kindlustus.']:
       ['Poodide kindlustus muutub'+(o.day?' alates '+o.day:''),'Iga järgmine pood maksab vähem ja mõni omanik tahab kindlustajat vahel ise näha. Muutub ka sõprade tänu Riigikogus. Loe äppidest Kindlustus ja Sõbrad.']],
     again:[o=>['Kindlustuse tingimused muutuvad','Loe telefoni äpist Kindlustus.']]
+  },
+  kulud:{who:[],anon:true, // B2254: what owning things costs: told, and begun
+    fresh:[o=>o.begun?['Asjade omamine maksab nüüd ka midagi','Kodul on kommunaalkulud ja sõidukil hooldus, iga mängitud mängupäeva eest. Kui sa ei mängi, ei maksa sa midagi. Kõik on telefoni äpis Kulud.']:
+      ['Kodud ja sõidukid hakkavad midagi maksma'+(o.day?' alates '+o.day:''),'Mida kallim asi, seda suurem kulu. Eemal oldud aja eest ei maksa keegi. Oma summad näed juba praegu telefoni äpis Kulud.']],
+    again:[o=>['Kodudel ja sõidukitel on nüüd püsikulud','Oma summad näed telefoni äpis Kulud.']]
   },
   rich:{who:['by'],
     fresh:[o=>['Linna rikkaim on nüüd '+o.by,banks.kalev+' pakkus kohe kuldset pangakaarti ja tasuta kringlit. Kringel oli eile tehtud.']],

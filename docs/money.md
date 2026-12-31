@@ -74,6 +74,38 @@ The page says the chance, the sum lost, the sum won and the average before it as
 
 **A coin's advert** (B2248, `coin.pump.share`): the buyers it brings pay 0.9 of its price into the coin's pool. What is more comes from other players. The page tells the sum before one pays; an advert that was running already ends on what it was bought for.
 
+## What owning costs
+
+B2254; the numbers stand in `public/costs-rules.js`, the store is `server/costs.mjs`, the phone's page is Kulud (`public/costs.js`).
+
+A thing costs a share of its own price for every day of the city (45 minutes) its owner has really played: a home 0.015 %, a car 0.015 %, a helicopter, a boat or a yacht 0.002 %. By the thing and never by how much one has, so ten things on one account cost what they cost on ten. The bill comes when a day is full, from the account first and then from the pocket, in one transaction with the count of the time. Whoever is away, or stands still for three minutes, pays nothing.
+
+- The last €200 stay (`keep`, the same as the tax's) and money that is borrowed from the bank is not counted as one's own. What cannot be taken is **forgotten, never owed**.
+- A vehicle that could not be paid for wears: a day without care makes its repair 1.5 times dearer than the care was, up to wear 1 of 3. The car is then slower and the helicopter or the yacht waits for its repair. Nothing is lost. What costs less than €2 a day is let off. A home only skips its bill.
+- **What its owner does to a car stays on it** (until B2254 it came back whole, free, when it was called again). What a thief does is not the owner's bill. A repair by phone: 0.5 % of the price, at most €20, and 0.1 % of the price for each level of wear. The workshop of another player is the cheaper way for a dearer car. A wreck is repaired beside it for the same price, or brought by the phone for the old 4 %.
+- A home with a tenant costs its owner nothing. A garage and the lorry of the long hauls are not counted: the lorry has costs of its own.
+- **Left out because it is there already:** a tax on a firm's profit and on a sale. e-Laks counts both as earnings (`business`, `car-sell`, `home-sale`), firms pay rent and wages from their tills, and a sale loses its fee or half the price. A second one would take twice.
+- It begins 7 days after the first server that has it (`costs` in `money_notice`), for old and new things at once. Until then nothing is taken and no wear is kept; the phone and the paper tell the date, and the price lists tell the cost.
+
+`node dev/costs-sim.mjs` plays 30 days with the prices and the pay of the game's own rules:
+
+| | Algaja | Keskmine | Väga rikas |
+|---|---:|---:|---:|
+| hours a day | 1 | 1.5 | 2 |
+| city days played | 40 | 60 | 80 |
+| price of the things, € | 1000 | 27 700 | 1 572 400 |
+| income, € | 4650 | 16 147 | 44 250 |
+| homes, € | 1 | 21 | 2521 |
+| care of vehicles, € | 4 | 190 | 4376 |
+| repairs, € | 78 | 880 | 2262 |
+| all costs, € | 83 | 1091 | 9159 |
+| of the income | 1.8 % | 6.8 % | 20.7 % |
+| an hour of play, € | 2.8 | 24.2 | 152.7 |
+| the tax beside it, € | 24 | 828 | 4395 |
+| costs and tax of the income | 2.3 % | 11.9 % | 30.6 % |
+
+The income is counted low: plain jobs, firms kept by phone or once an evening, no missions and no shares. A car hits something hard once in a city day and is repaired by the phone when it has become a quarter slower. `tests/costs.test.mjs` holds the beginner under 5 %.
+
 ## Long stories and missions
 
 B2249; the numbers stand in `public/tale-rules.js`, the server's part in `server/tales.mjs`.

@@ -10,10 +10,14 @@ import {taxStore} from '../server/tax.mjs'
 import {autodStore} from '../server/autod.mjs'
 import {reasons} from '../server/economy.mjs'
 import * as C from '../public/costs-rules.js'
-import {goods,catalogue,crafts} from '../public/autod-rules.js'
+import {goods,catalogue,crafts,recovery,colors,craftKey} from '../public/autod-rules.js'
 import {listings} from '../public/plugins/maakler/rules.js'
 import {guestPrice} from '../public/repair-rules.js'
 import {play,players} from '../dev/costs-sim.mjs'
+import {costsField,costsTick,costsGone} from '../server/msg/costs.mjs'
+import {autod} from '../server/msg/autod.mjs'
+import {businessStore} from '../server/business.mjs'
+import {world as cityMsg} from '../server/msg/world.mjs'
 
 const T0=Date.parse('2027-02-01T10:00:00Z'),DAY=864e5,TAB='tab-1234abcd'
 // The stores with invented things: cars [{id,type}], homes [id]. from: when the costs begin.
@@ -147,4 +151,74 @@ test('listed homes and things all have a price to reckon by',()=>{
   for(const l of listings)assert.ok(C.dayCost('home',l.price)>0,l.id)
   assert.equal(C.costText('car',45000),'Hooldus €6,75 mängupäevas');assert.equal(C.costText('home',20000),'Kommunaalkulud €3 mängupäevas')
   const s=autodStore(':memory:',moneyStore(':memory:',{},true));assert.deepEqual(s.list('nobody'),[]);s.close()
+})
+
+// ---- The messages, with the real handlers of the city's state and of the cars.
+function city({types=['Car'],cash=9000,from=T0}={}){
+  const money=moneyStore(':memory:',{},true,{now:T0-7*DAY});money.open('me',TAB,T0-DAY);money.open('you',TAB+'2',T0-DAY);money.adjust('me',cash-250,T0-DAY,'cash','bourse','test')
+  const cars=autodStore(':memory:',money),costs=costStore(money,{cars,from}),state={values:{},rev:0},sent=[]
+  const p={id:1,uid:'me',room:'city',x:100,z:100,a:0,wear:0,active:T0},q={id:2,uid:'you',room:'city',x:100,z:101,a:0,wear:0,active:0},s={money:{tab:TAB}},t={}
+  const w={money,autod:cars,costs,peers:new Map([[s,p],[t,q]]),send:(to,m)=>sent.push([to,m]),inRoom:()=>{},all:()=>{},some:()=>{},room:()=>state,rides:null,awayAfter:3*6e4}
+  let now=T0,seq=0
+  const x={money,cars,costs,p,q,w,s,t,state,sent,cash:()=>money.state('me',now).cash,get now(){return now},pass:ms=>{now+=ms},
+    say:o=>{now+=1000;sent.length=0;costsField.kulud({kulud:o},{s,p,now,c:x.c,w});return sent.find(m=>m[1].kulud)?.[1].kulud},c:{credits:1e9},
+    car:o=>{now+=1000;sent.length=0;autod.autod({autod:o},{s,p,now,c:x.c,w});return sent.filter(m=>m[1].autod).at(-1)?.[1].autod},
+    change(who,change){now+=1000;const r=state.rev;cityMsg.change({change,rev:state.rev,seq:++seq},{s:who===p?s:t,p:who,id:who.id,c:{credits:1e9},w,now});return state.rev!==r},
+    ride:id=>state.values['ride:'+id]}
+  x.ids=types.map(type=>cars.buy('me',type,crafts.find(c=>c.type===type)?.paints?.[0]??colors[0],T0-DAY).car.id)
+  return x
+}
+
+test('what its owner does to a car stays on it wherever it stands; what others do to it does not',()=>{
+  const x=city({types:['Fantoom'],cash:60000}),[id]=x.ids;x.car({call:{id,x:104,z:100,a:0}});assert.equal(x.ride(id).wear,0)
+  const go=(who,more)=>x.change(who,{['ride:'+id]:{...x.ride(id),...more}})
+  assert.ok(go(x.p,{owner:1}));assert.ok(go(x.p,{owner:undefined,wear:1.2}));assert.equal(x.costs.wearOf(id),1.2)
+  assert.ok(go(x.q,{owner:2}));assert.ok(go(x.q,{owner:undefined,wear:2}));assert.equal(x.costs.wearOf(id),1.2,'a thief’s dents are not the owner’s bill')
+  x.car({call:{id,x:104,z:100,a:0}});assert.equal(x.ride(id).wear,1.2,'brought again it is as its owner left it')
+  const cost=C.mendCost(45000,1.2),was=x.cash();assert.equal(x.say({view:true}).things[0].mend,cost)
+  const r=x.say({mend:{id,price:cost}});assert.equal(r.mended,id);assert.equal(x.cash(),was-cost);assert.equal(x.ride(id).wear,0);assert.equal(x.costs.wearOf(id),0)
+  assert.match(x.say({mend:{id,price:cost}}).error,/ei ole midagi/);assert.equal(x.cash(),was-cost)
+})
+test('a wreck: €15 in the street is no more for a car of one’s own, beside it the repair costs less than to have it brought',()=>{
+  const x=city({cash:20000}),[id]=x.ids,k='ride:'+id;x.car({call:{id,x:104,z:100,a:0}})
+  x.change(x.p,{[k]:{...x.ride(id),owner:1}});x.change(x.p,{[k]:{...x.ride(id),owner:undefined,wear:3}});assert.equal(x.costs.wearOf(id),3)
+  assert.equal(x.change(x.p,{[k]:{...x.ride(id),wear:0,tyres:0}}),false);assert.equal(x.change(x.q,{[k]:{...x.ride(id),wear:0,tyres:0}}),false)
+  const price=goods('Car').price,cost=C.mendCost(price,3);x.p.x=300;assert.match(x.say({mend:{id,price:cost}}).error,/kohapeal/)
+  assert.equal(x.car({view:true}).cars[0].fee,recovery({type:'Car'}));x.p.x=104
+  const was=x.cash();assert.equal(x.say({mend:{id,price:cost}}).mended,id);assert.equal(x.cash(),was-cost);assert.ok(cost<recovery({type:'Car'}));assert.equal(x.ride(id).wear,0)
+  // The city forgot it (it had emptied): it is repaired and brought for the price of the repair.
+  x.costs.hurt('me',id,3,x.now);x.state.values={};assert.match(x.car({move:{id,to:'garaaz'}}).error,/pole sinu|Romu/)
+  const r=x.car({call:{id,x:106,z:100,a:0}});assert.equal(r.fee,cost);assert.equal(x.costs.wearOf(id),0);assert.equal(x.ride(id).wear,0)
+  // Sold: what comes after it with the same name starts whole.
+  x.costs.hurt('me',id,1,x.now);assert.equal(x.car({sell:id}).sold,id);assert.equal(x.costs.wearOf(id),0)
+})
+test('before the day it begins everything is as it was',()=>{
+  const x=city({from:T0+7*DAY}),[id]=x.ids,k='ride:'+id;x.car({call:{id,x:104,z:100,a:0}})
+  x.change(x.p,{[k]:{...x.ride(id),owner:1}});x.change(x.p,{[k]:{...x.ride(id),owner:undefined,wear:3}});assert.equal(x.costs.wearOf(id),0)
+  assert.equal(x.say({mend:{id,price:1}}),undefined);assert.equal(x.say({view:true}).on,false)
+  assert.ok(x.change(x.p,{[k]:{...x.ride(id),wear:0,tyres:0}}))
+})
+test('a helicopter that was not kept waits for its repair; a wreck is brought for what it cost before',()=>{
+  const type='kotkas',x=city({types:[type],cash:90000}),[id]=x.ids;x.costs.hurt('me',id,1,x.now)
+  const call={call:{id,x:110,y:0,z:100,a:0}},price=goods(type).price
+  assert.match(x.car(call).error,/remonti/);assert.equal(x.say({mend:{id,price:C.mendCost(price,1)}}).mended,id);assert.equal(x.car(call).called,id)
+  const k=craftKey(id);x.state.values={[k]:{...x.state.values[k],wear:3}};x.costs.hurt('me',id,3,x.now)
+  assert.match(x.say({mend:{id,price:C.mendCost(price,3)}}).error,/Autod/)
+  const was=x.cash(),r=x.car(call);assert.equal(r.fee,recovery({type}));assert.equal(x.cash(),was-r.fee);assert.equal(x.costs.wearOf(id),0)
+})
+test('the clock of the game day: once for two tabs, not for who is away; a driver whose line is cut keeps the dents',()=>{
+  const x=city({types:['Fantoom'],cash:60000}),[id]=x.ids,p2={...x.p,id:3},s2={money:{tab:TAB+'3'}};x.w.peers.set(s2,p2)
+  for(let i=0;i<C.dayMs/5000;i++){x.pass(5000);x.p.active=p2.active=x.now;x.sent.length=0;costsTick(x.w,x.now,5000);if(i<C.dayMs/5000-1)assert.equal(x.sent.length,0)}
+  const bills=x.sent.filter(m=>m[1].kulud);assert.equal(bills.length,2,'both tabs hear of it');assert.equal(bills[0][1].kulud.bill.car,6);assert.ok(x.sent.some(m=>m[1].money))
+  for(let i=0;i<2*C.dayMs/5000;i++){x.pass(5000);costsTick(x.w,x.now,5000)}
+  assert.equal(x.costs.view('me',x.now).log.length,1,'three minutes of standing still at most')
+  x.car({call:{id,x:104,z:100,a:0}});x.change(x.p,{['ride:'+id]:{...x.ride(id),owner:1}});Object.assign(x.p,{ride:'Fantoom',wear:.7});costsGone(x.w,x.p,x.now);assert.equal(x.costs.wearOf(id),.7)
+})
+test('a stranger learns and changes nothing',()=>{
+  const x=city(),[id]=x.ids;x.costs.hurt('me',id,1,x.now);x.p.uid='you'
+  const v=x.say({view:true});assert.deepEqual(v.things,[]);assert.match(x.say({mend:{id,price:C.mendCost(goods('Car').price,1)}}).error,/pole sinu/)
+  for(const o of [{mend:null},{mend:{id:7}},{mend:{id:'own-x'}},[],'x',{hurry:1e9}])x.say(o);assert.equal(x.costs.wearOf(id),1)
+})
+test('the rents of one’s firms stand beside, from their tills',()=>{
+  const money=moneyStore(':memory:',{},true,{now:T0}),firms=businessStore(money,{});assert.deepEqual(firms.dues('me',T0),[])
 })
