@@ -48,7 +48,7 @@ export function appearance(profile,look=0){
     fit:fitOf(profile),bag:choice(profile?.bag,wear.bag.length),
     jewel:choice(profile?.jewel,wear.jewel.length,jewelFor(model)),
     // Only set when non-zero, so untrained players keep their old profile (and cached models).
-    ...gymFields(profile),...bodyFields(profile)}
+    ...gymFields(profile),...bodyFields(profile),...profile?.mask===1&&{mask:1}} // B2122: the mask, over any face and hat
 }
 export function gymFields(profile){
   const gym=choice(profile?.gym,10000),kit=choice(profile?.kit,kits.length)

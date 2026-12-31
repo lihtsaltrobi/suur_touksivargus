@@ -771,8 +771,19 @@ if(health)setInterval(()=>health.summary(),600000).unref()
 // B1628 (doc step 9): the wanted level of each player on the server (server/wanted.mjs). WANTED_SERVER=shadow (the
 // default) keeps it with the game's rules, compares it with the page's and logs the difference; =on makes it the game's
 // for pages that can take it (and the stars everyone sees); =off is the way back to before.
+const plates=new WeakMap() // B2122
 const wanted=wantedMode(process.env.WANTED_SERVER)==='off'?null:wantedKeeper({mode:wantedMode(process.env.WANTED_SERVER),
-  send:(p,o)=>{const s=sockOf(p);if(s)send(s,o)}})
+  send:(p,o)=>{const s=sockOf(p);if(s)send(s,o)},
+  // B2122: the id of the car p drives, looked up again only when it is another's by now, and how many of their brigade or gang stand by.
+  around(p){
+    const now=Date.now()
+    let q0=plates.get(p);if(!q0)plates.set(p,q0={k:'',at:0})
+    const rides=room('city').values
+    if(p.ride&&rides[q0.k]?.owner!==p.id&&!(now-q0.at<1000)){q0.at=now;q0.k='';for(const k in rides)if(k.startsWith('ride:')&&rides[k]?.owner===p.id){q0.k=k;break}}
+    let mates=0;const party=p.uid&&parties.of(p.uid)?.id
+    for(const q of peers.values())if(q!==p&&q.room==='city'&&Math.hypot(q.x-p.x,q.z-p.z)<15&&(q.crew&&q.crew===p.crew||party&&q.uid&&parties.of(q.uid)?.id===party))mates++
+    return {plate:p.ride?q0.k.slice(5):'',mates}
+  }})
 if(wanted)setInterval(()=>wanted.summary(),600000).unref()
 // B1629 (doc step 10): the arrest on the server (server/arrest.mjs). ARREST_SERVER=shadow (the default) compares the
 // page's own arrest with what the server would take and logs the difference; =on makes the bail and the confiscation

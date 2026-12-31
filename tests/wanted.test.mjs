@@ -7,7 +7,7 @@ import {readFileSync,readdirSync} from 'node:fs'
 import {raise,cool,forgive,none,kinds,hows,keyOf,starsOf,rate,away,modeOf,maxWanted} from '../public/wanted-rules.js'
 import {wantedKeeper,tol} from '../server/wanted.mjs'
 import {crimes,escalate,violent} from '../public/chase.js'
-import {drain,radius,state as sightState} from '../public/police-sight-rules.js'
+import {radius,state as sightState} from '../public/police-sight-rules.js'
 import {report as crashCall} from '../public/accident-rules.js'
 import {vandalism} from '../public/breakables-rules.js'
 import {ticket} from '../public/speeding-rules.js'
@@ -28,7 +28,8 @@ const page={
     w.wanted=t.wanted;w.crime=t.crime
   },
   favour(w){w.wanted=Math.max(0,(w.wanted||0)-10);if(!w.wanted){w.crime='';w.armed=false}}, // police() drops the arms the next frame
-  frame(w,dt,sight){w.wanted=Math.max(0,w.wanted-dt*drain[sight]);if(w.wanted<=0)w.armed=false}
+  // by: what the police know, here nothing (known-rules.js haste): 2.
+  frame(w,dt,sight,by=1){w.wanted=Math.max(0,w.wanted-dt*rate(sight,by));if(w.wanted<=0)w.armed=false}
 }
 // A random crime the page could tell, as {k, how}.
 function crimeAt(rnd){
@@ -50,7 +51,7 @@ test('rules parity: raise, cool and forgive give the page\'s own numbers for eve
         page[how](w,crimes[k]);s=raise(s,k,how)
       }else if(r<.7){page.favour(w);s=forgive(s)}
       else{
-        const sight=['seen','search','lost'][Math.floor(rnd()*3)],dt=rnd()*8
+        const sight=['seen','search','hidden','lost'][Math.floor(rnd()*4)],dt=rnd()*8
         page.frame(w,dt,sight);s=cool(s,dt,sight)
       }
       assert.ok(Math.abs(s.lv-w.wanted)<1e-9,run+'/'+i+' '+s.lv+' '+w.wanted)
@@ -63,9 +64,9 @@ test('rules parity: raise, cool and forgive give the page\'s own numbers for eve
   assert.deepEqual(raise(raise(none(),'theft','seen'),'theft','seen'),{lv:14,crime:crimes.theft,armed:false})
   assert.deepEqual(raise({lv:20,crime:crimes.theft,armed:false},'speeding','ticket'),{lv:20,crime:crimes.theft,armed:false})
   assert.equal(raise(none(),'nonsense','seen').lv,0);assert.equal(raise(none(),'shooting','telepathy').lv,0)
-  assert.equal(raise({lv:49,crime:'x',armed:false},'arson','seen').lv,maxWanted)
-  assert.deepEqual([rate('seen'),rate('search'),rate('lost'),rate('game'),rate(undefined)],[drain.seen,drain.search,drain.lost,0,1])
-  assert.deepEqual([starsOf(0),starsOf(.1),starsOf(10),starsOf(10.01),starsOf(50),starsOf(99),starsOf(NaN)],[0,1,1,2,5,5,0])
+  assert.equal(raise({lv:59,crime:'x',armed:false},'arson','seen').lv,maxWanted)
+  assert.deepEqual([rate('seen'),rate('search'),rate('lost'),rate('game'),rate(undefined)],[0,0,2.5,0,1])
+  assert.deepEqual([starsOf(0),starsOf(.1),starsOf(10),starsOf(10.01),starsOf(50),starsOf(99),starsOf(NaN)],[0,1,1,2,5,6,0])
   assert.equal(keyOf(crimes.redLight),'redLight');assert.equal(keyOf('Nope'),null)
   assert.ok(away(null,0,0,10));assert.ok(!away({x:0,z:0},radius(10)-6,0,10));assert.ok(away({x:0,z:0},radius(10),0,10))
   assert.deepEqual([modeOf('on'),modeOf('off'),modeOf(undefined),modeOf('yes')],['on','off','shadow','shadow'])
@@ -92,7 +93,7 @@ test('server level == page level for the same crime sequence and clock (page fra
     if(rnd()<.01)seen=!seen
     a.x+=3*dt
     if(w.wanted>0){if(seen||!last)last={x:a.x,z:a.z};sight=sightState(seen,last,a.x,a.z,w.wanted)}else{last=null;sight=null}
-    if(w.wanted>0)page.frame(w,dt,sight)
+    if(w.wanted>0)page.frame(w,dt,sight,2)
     if(t>=next){next=t+60;k.report(a,w.wanted,w.wanted>0?sight:undefined,undefined,t)}
   }
   const lv=k.level(a,t).lv
@@ -108,19 +109,19 @@ test('cool-down and escape: seen is slow, lost fast only outside the ring, a min
   k.crime(a,{k:'shooting',how:'seen'},0)
   assert.deepEqual(k.level(a,0),{lv:10,crime:crimes.shooting,armed:true,stars:1})
   k.report(a,10,'seen',undefined,0)
-  assert.equal(k.level(a,5000).lv,10-5*drain.seen)
+  assert.equal(k.level(a,5000).lv,10,'in sight it never runs down (B2123)')
   // Says lost while standing where the police saw it: run as search, counted and logged.
   k.report(a,8,'lost',undefined,5000)
   assert.equal(k.counts.sight,1);assert.ok(log.some(l=>l[1]==='wanted-sight'))
-  assert.equal(k.level(a,6000).lv,8-drain.search)
+  assert.equal(k.level(a,6000).lv,10-rate('search',2))
   // Really out of the ring: lost.
   a.x=radius(10)+10
-  k.report(a,7,'lost',undefined,6000)
-  assert.equal(k.level(a,7000).lv,7-drain.lost)
+  k.report(a,9,'lost',undefined,6000)
+  assert.equal(k.level(a,7000).lv,9-rate('lost',2))
   // In a minigame it holds.
-  k.report(a,4.5,'game',undefined,7000)
-  assert.equal(k.level(a,60000).lv,4.5)
-  k.report(a,4.5,'search',undefined,60000)
+  k.report(a,4,'game',undefined,7000)
+  assert.equal(k.level(a,60000).lv,4)
+  k.report(a,4,'search',undefined,60000)
   assert.deepEqual(k.level(a,70000),{lv:0,crime:'',armed:false,stars:0})
   assert.equal(k.counts.ends.escape,1)
   // A page from before says no sight: 1 a second in the city, held outside it.
@@ -187,7 +188,7 @@ test('page reports: only known kinds and hows, at most the bucket; an arrest, a 
 test('shadow: a difference is counted once per episode and logged, nothing is sent, others see the page\'s stars',()=>{
   const {k,sent,log,at}=rig('shadow')
   const a=at(1)
-  assert.equal(k.hello(a,true,0),null)
+  assert.equal(k.hello(a,true,0),null) // B2122: what the police know is told in shadow too
   k.seen(a,'shooting',0)
   // Inside the grace: no difference yet.
   assert.equal(k.report(a,0,undefined,undefined,100),undefined)
@@ -196,7 +197,7 @@ test('shadow: a difference is counted once per episode and logged, nothing is se
   assert.deepEqual(k.counts.diffs,{'server-shooting':1})
   const line=log.find(l=>l[1]==='wanted-diff')
   assert.equal(line[2].kind,'server-shooting');assert.equal(line[2].mode,'shadow');assert.equal(line[2].client,0)
-  assert.equal(sent.length,0)
+  assert.ok(sent.every(([,o])=>!o.wanted&&o.teada))
   // The page's own level is what everyone sees.
   assert.equal(k.report(a,25,'seen',undefined,3000),3)
   // Close again: a new episode can count.
@@ -228,7 +229,7 @@ test('on: the server\'s level is the page\'s and everyone\'s; a page from before
   assert.equal(k.hello(old,false,0),null)
   k.seen(old,'shooting',0)
   assert.equal(k.report(old,undefined,undefined,undefined,10),undefined)
-  assert.equal(sent.filter(([id])=>id===2).length,0)
+  assert.equal(sent.filter(([id,o])=>id===2&&!o.teada).length,0)
 })
 
 test('reload: a closed connection\'s level goes to the same identity\'s next one within tol.memory, held meanwhile',()=>{
@@ -238,7 +239,7 @@ test('reload: a closed connection\'s level goes to the same identity\'s next one
   k.crime(a,{k:'arson',how:'seen'},0);k.crime(a,{k:'arson',how:'seen'},0) // 14
   k.report(a,14,'seen',undefined,0)
   k.leave(a,1000)
-  const kept=14-drain.seen
+  const kept=14
   // Reload a minute later: the same level, not run down while away.
   const b=at(2,0,0,'u1')
   assert.deepEqual(k.hello(b,true,61000),{on:true,lv:kept,k:'arson',armed:true})
@@ -258,13 +259,13 @@ test('the page tells every crime that raises its level and the arrest; others\' 
   assert.match(read('public/police-play.js'),/w\.wanted=escalate\(w\.wanted,crime,w\.crime\);w\.crime=crime;tell\(crime,'seen'\)/)
   assert.match(read('public/police-play.js'),/cover\.start\(\);if\(!server\)arrested\(\)/) // B1629: an arrest the page made
   assert.match(read('public/witness.js'),/for\(const crime of crimes\)tell\(crime,'call'\)/)
-  assert.match(read('public/main.js'),/away:\(\)=>down\(\)\|\|!!G\.rescue,tell\}\)/)
+  assert.match(read('public/main.js'),/away:\(\)=>down\(\)\|\|!!G\.rescue,tell,saw:noticed,learn:report\}\)/)
   assert.match(read('public/accident.js'),/tell\(crimes\.crash,'crash'\)/)
   assert.match(read('public/breakables.js'),/tell\(crimes\.vandalism,'vandal'\)/)
   assert.match(read('public/traffic-stop.js'),/tell\(crimes\.speeding,'ticket'\)/)
   assert.match(read('public/signals-play.js'),/tell\(crimes\.redLight,'ticket'\)/)
   // Every page site that sets w.wanted higher is one of those (or the test hook and the resume).
-  const sites=['police-play.js','witness.js','accident.js','breakables.js','traffic-stop.js','signals-play.js','friends.js','wounds.js','resume.js','pickups.js','wanted.js']
+  const sites=['police-play.js','witness.js','accident.js','breakables.js','traffic-stop.js','signals-play.js','friends.js','wounds.js','resume.js','pickups.js','wanted.js','police-sight.js']
   for(const f of readdirSync(new URL('../public/',import.meta.url)).filter(f=>f.endsWith('.js'))){
     if(/\bw\.wanted=(?!=)/.test(read('public/'+f)))assert.ok(sites.includes(f),f+' sets w.wanted: tell the server (wanted.js)')
   }
@@ -272,7 +273,7 @@ test('the page tells every crime that raises its level and the arrest; others\' 
   assert.match(net,/who:token,playerRows:1,hurt:1,wanted:1/)
   assert.match(net,/if\(m\.wanted\)\{if\(m\.wanted\.on===true\)net\.wantedOn=true;net\.onWanted\?\.\(m\.wanted\)\}/)
   assert.match(read('public/sync.js'),/Number\.isInteger\(q\.stars\)/)
-  assert.match(read('public/wanted.js'),/p\.sight=w\.game\?'game'/)
+  assert.match(read('public/wanted.js'),/p\.sight=w\.game&&w\.sight!=='hidden'\?'game'/)
 })
 
 // Over the socket: a test server (OFFLINE, :memory:).

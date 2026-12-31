@@ -25,7 +25,7 @@ const color=c=>'#'+c.toString(16).padStart(6,'0')
 const near=[],boxes=[],dir={},box={},nearest=(a,b)=>a.d-b.d
 // Map pins other modules keep up to date: {x,z,color,icon,label}.
 export const mapMarks=[]
-// B1195: rings on the map, {x,z,r,color,fill} in metres (the police search, police-sight.js).
+// B1195: rings on the map, {x,z,r,color,fill} in metres (the police search, police-sight.js); B2123: with points [[x,z],…] that shape.
 export const mapAreas=[]
 // B1740: what other modules paint on the big map over its picture, under the roads and names: fn(c,X,Y,scale), X(x,z) and
 // Y(x,z) from metres to pixels; and the colour of a player who belongs with this one (mates.of(q) -> '#…' or '').
@@ -346,7 +346,7 @@ export function mapView(w,city,plugins,toast){
       if(scale>=1.2&&Math.hypot(d.x-x,d.z-z)<70)dot(d.x,d.z,'#55e1bd',6)
     }
     w.trip?.badges(c,X,Y,x,z)
-    for(const a of mapAreas){c.beginPath();c.arc(X(a.x,a.z),Y(a.x,a.z),a.r*scale,0,Math.PI*2);c.fillStyle=a.fill;c.fill();c.strokeStyle=a.color;c.lineWidth=2;c.stroke()}
+    for(const a of mapAreas){c.beginPath();if(a.points){for(const [u,v] of a.points)c.lineTo(X(u,v),Y(u,v));c.closePath()}else c.arc(X(a.x,a.z),Y(a.x,a.z),a.r*scale,0,Math.PI*2);c.fillStyle=a.fill;c.fill();c.strokeStyle=a.color;c.lineWidth=2;c.stroke()}
     // B932: local tasks in the settlements (chores.js), as small pins.
     for(const m of mapMarks)if(Math.hypot(m.x-x,m.z-z)<W/2/scale)pin(c,X(m.x,m.z),Y(m.x,m.z),m,7)
     w.trip?.stories(c) // over the marks of those who stand there

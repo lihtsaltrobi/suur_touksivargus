@@ -10,12 +10,12 @@ import {G,p,w,net,town,down,onFrame,onSetup,seldom,testApi} from './game.js'
 
 const NEAR=5.5,APART=22,FAMED=11 // metres; seconds between two words, and for a known face
 let until=0,own=null
-export const hidden=()=>G.elapsed<until
+export const hidden=()=>G.elapsed<until||p.profile?.mask===1 // B2122: nor behind a mask
 export const repute=()=>hidden()?null:net.maine?.near||net.maine?.s||null
 const prices=()=>{till.by=shopBy(repute())}
 // The glasses on (gear 2 of appearance.js, so the others see them too), and off again.
 export function hide(seconds){
-  if(!hidden())own=p.profile?.gear??0
+  if(!(G.elapsed<until))own=p.profile?.gear??0
   until=G.elapsed+seconds;p.profile={...p.profile,gear:2};net.update();prices()
 }
 function bare(){until=0;if(p.profile?.gear===2)p.profile={...p.profile,gear:own};own=null;net.update();prices();toast('Võtsid tumedad prillid eest')}
@@ -25,7 +25,7 @@ let next=0,last=null
 onSetup(141,()=>{w.greeting=greeting;const was=net.onMaine;net.onMaine=m=>{was?.(m);prices()}})
 onFrame(236,()=>{
   if(G.elapsed<next)return seldom
-  next=G.elapsed+.5;if(until&&!hidden())bare()
+  next=G.elapsed+.5;if(until&&G.elapsed>=until)bare()
   const s=repute();if(!s||p.room!=='city'||w.game||w.wanted>0||down()||p.ride)return seldom
   let best=NEAR,who=null
   for(const t of town.tiles.values())for(const o of t.walkers){

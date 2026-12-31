@@ -2,14 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {pursuit,grabbed,grabTime,crimes,threatAngle,response,escalate,maxWanted} from '../public/chase.js'
 
-test('the response grows with the stars: patrol up to three, K-komando in a van at four, KAPO at five',()=>{
+test('the response grows with the stars: patrol up to three, K-komando in a van at four, KAPO at five, all there is at six',()=>{
   assert.deepEqual([response(5).label,response(5).officers,response(5).van],['POLITSEI',1,false])
   assert.equal(response(15).officers,2)
   assert.deepEqual([response(25).label,response(25).officers,response(25).van],['POLITSEI',3,false])
   const squad=response(35)
   assert.ok(squad.label==='K-KOMANDO'&&squad.officers===3&&squad.van&&squad.hp>response(5).hp)
   const top=response(maxWanted)
-  assert.ok(top.label==='KAPO'&&top.officers===4&&top.hp>squad.hp)
+  assert.ok(top.label==='KAPO'&&top.officers===6&&top.hp>squad.hp)
 })
 
 test('the first crime is a full star and repeating it adds less than a new kind of crime',()=>{

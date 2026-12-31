@@ -38,7 +38,8 @@ export function phonePose({arms,forearms}){
 // host: w, town, net, toast, held (talk.js stops and turns a walker that is
 // listed there), reactions, walls(), away() while the player cannot be seen.
 // B1628: tell(name, how) tells the server about each crime the call brought in (wanted.js).
-export function witnesses({w,town,net,toast,held,reactions,walls,away,tell=()=>{}}){
+// B2122: saw(at, metres) is what of the player can be made out from there, learn(traits, by) tells it to the police (known.js).
+export function witnesses({w,town,net,toast,held,reactions,walls,away,tell=()=>{},saw=()=>[],learn=()=>{}}){
   const {p}=w,calls=new Map(),crimes=new Set()
   let clock=0,nextScan=0,nextLook=0
   const all=()=>[...town.tiles.values()].flatMap(t=>t.walkers)
@@ -84,7 +85,7 @@ export function witnesses({w,town,net,toast,held,reactions,walls,away,tell=()=>{
       const face={x:p.x,z:p.z}
       for(const q of seen){
         const left=call.seconds[Math.min(calls.size,call.seconds.length-1)]
-        begin(q.id,left,true,face)
+        begin(q.id,left,true,face);calls.get(q.id).saw=saw(q,Math.hypot(q.x-p.x,q.z-p.z)) // what they saw at the deed, and only that
         net.emit({witness:{id:q.id,left,...face}})
       }
     },
@@ -117,7 +118,7 @@ export function witnesses({w,town,net,toast,held,reactions,walls,away,tell=()=>{
         if(result==='done'){
           const r=report(w.wanted,w.crime,[...crimes])
           for(const crime of crimes)tell(crime,'call')
-          w.wanted=r.wanted;w.crime=r.crime
+          w.wanted=r.wanted;w.crime=r.crime;learn(c.saw||[],'tunnistaja')
           toast('Tunnistaja kutsus politsei');stop()
           return
         }

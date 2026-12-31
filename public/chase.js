@@ -3,7 +3,7 @@
 export const crimes={shooting:'Tulistamine',pedestrian:'Jalakäija löödi alla',theft:'Autovargus',explosion:'Plahvatus',arson:'Süütamine',assault:'Kallaletung',shoplifting:'Poevargus',smuggling:'Salakaup',robbery:'Rööv',speeding:'Kiiruse ületamine',cropTheft:'Saagivargus',crash:'Avarii',vandalism:'Lõhkumine',redLight:'Punane tuli',burglary:'Sissemurdmine',resist:'Vastuhakk',ram:'Politsei rammimine',hijack:'Lennukivargus'}
 
 // The words beside the stars: at first what the police are after, then what they do (police-sight.js w.sight).
-export const sightText={seen:'näeb sind',search:'otsib',lost:'kaotas su',coming:'on teel'},TOLD=4
+export const sightText={seen:'näeb sind',search:'otsib',hidden:'ei leia sind',lost:'kaotas su',coming:'on teel'},TOLD=4
 export function pursuit(wanted,crime,sight=null,since=TOLD){
   return wanted>0?since<TOLD&&crime?crime:sightText[sight]||'':''
 }
@@ -15,14 +15,17 @@ export function grabbed(grab,dt,inReach){
   return {grab:held,busted:held>=grabTime}
 }
 
+export const blocksAt=wanted=>Math.max(0,Math.min(4,Math.ceil(wanted/10)-2)),spikesAt=wanted=>wanted>30,heliAt=wanted=>wanted>40 // B2123
 export const bail=30
 
-// The wanted level runs to five stars, ten seconds each.
-export const maxWanted=50
+// The wanted level runs to six stars (B2123), ten seconds each.
+export const maxWanted=60
 // Who answers a chase at a given wanted level: patrol officers up to three
-// stars, a K-komando squad in a dark van at four, KAPO at five.
+// stars, a K-komando squad in a dark van at four, KAPO at five. B2123: streets are closed from the third star, spikes lie
+// there from the fourth, a helicopter comes at the fifth, and at the sixth everything there is.
 export function response(wanted){
   const stars=Math.ceil(wanted/10)
+  if(stars>=6)return {label:'KAPO',officers:6,hp:7,speed:5.8,van:true}
   if(stars>=5)return {label:'KAPO',officers:4,hp:6,speed:5.5,van:true}
   if(stars>=4)return {label:'K-KOMANDO',officers:3,hp:5,speed:5,van:true}
   return {label:'POLITSEI',officers:Math.max(1,stars),hp:3,speed:4,van:false}

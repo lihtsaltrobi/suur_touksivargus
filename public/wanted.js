@@ -36,6 +36,6 @@ onSetup(()=>{net.onWanted=serverWanted})
 // After police() (400) has run the level down this frame: what the next snapshot tells the server.
 onFrame(405,()=>{
   p.wanted=Math.round((w.wanted||0)*100)/100
-  p.sight=w.game?'game':w.wanted>0&&w.sight||undefined
+  p.sight=w.game&&w.sight!=='hidden'?'game':w.wanted>0&&w.sight||undefined // B2123: the search outside goes on (police-sight.js)
 })
 testApi({wanted:{get on(){return serverStars()},get level(){return w.wanted},set level(v){w.wanted=v},tell,serverWanted}})

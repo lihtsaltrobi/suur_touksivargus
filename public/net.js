@@ -215,6 +215,7 @@ export function connect(player,event,onContact,notice){
     if(m.voice)net.onVoice?.(m.voice) // B1518: voice chat signalling (voicechat.js)
     if(m.tv)net.onTv?.(m.tv) // B1514: whether the interview with the TV crew airs
     if(m.suhted){net.ties=m.suhted;net.onTies?.(m.suhted)} // B2121: how one stands with the groups (ties.js)
+    if(m.teada){net.known=m.teada;net.onKnown?.(m.teada)} // B2122: what the police know (known.js)
     if(m.maine){net.maine=m.maine;net.onMaine?.(m.maine)} // B2118: the reputation (stats.js)
     if(m.taara){net.taara=m.taara;net.onTaara?.(m.taara)} // B1590: street rep from Pudeli-Enn (enn.js, stats.js)
     if(m.desk)net.onDesk?.(m.desk) // B1566: the desk tickets and Koodiabi 3000 (desk.js)

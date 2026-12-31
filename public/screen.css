@@ -17,6 +17,7 @@ body.tv{--hud:clamp(19px,min(1.5625vw,2.78vh),60px);--sl:5vw;--sr:5vw;--st:5vh;-
 #state svg{width:1.15em;height:1.15em;flex:none;overflow:visible;stroke:var(--ink);stroke-width:3px;paint-order:stroke}
 #wanted{flex-direction:row-reverse}#wanted b{color:var(--gold);letter-spacing:.08em;font-size:1.25em}
 #reason{font-size:.8em}
+#known{pointer-events:auto;background:none;border:0;padding:.1em 0;color:#fff;gap:.35em!important;cursor:pointer}#known svg{width:1.3em;height:1.3em;fill:none;stroke:#fff;stroke-width:2;paint-order:normal;filter:drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink))}#known svg.old{opacity:.4}.touch #known{min-height:44px} /* B2122 */
 #life{appearance:none;width:3.4em;height:.5em;border:0;overflow:hidden;background:var(--ink);box-shadow:0 0 0 2px var(--ink);transform:skewX(-8deg);--hp:var(--mint)}
 #life::-webkit-progress-bar{background:var(--ink)}#life::-webkit-progress-value{background:var(--hp)}#life::-moz-progress-bar{background:var(--hp)}
 #life.blink{animation:lifeBlink .5s steps(2,end) 2}

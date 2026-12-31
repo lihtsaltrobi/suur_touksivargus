@@ -19,6 +19,7 @@ import './ride-name.js' // B2224: the vehicle's name when one gets in
 import './weapons-play.js'
 import './melee.js'
 import './police-play.js'
+import './chase-share.js' // B2123
 import './cuffs.js' // B1666: the arrest as a struggle
 import './wounds.js'
 import './rooms.js'

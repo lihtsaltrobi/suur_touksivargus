@@ -69,8 +69,8 @@ test('the arsenal keeps the pistol and drops unknown guns, stray rounds and a se
   assert.deepEqual([odd.drone,odd.bombs],[false,0])
 })
 
-test('a wanted level up to five stars and its crime survive; an unknown crime is dropped',()=>{
-  assert.deepEqual([validate(save({wanted:50}),now).wanted,validate(save({wanted:51}),now).wanted],[50,0])
+test('a wanted level up to six stars and its crime survive; an unknown crime is dropped',()=>{
+  assert.deepEqual([validate(save({wanted:60}),now).wanted,validate(save({wanted:61}),now).wanted],[60,0])
   assert.equal(validate(save({crime:'Hacking'}),now).crime,'')
   assert.equal(validate(save({wanted:0}),now).crime,'')
 })

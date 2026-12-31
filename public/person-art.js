@@ -512,6 +512,12 @@ export function* personSteps(g,look=0,profile={},ankles=false,face=0,shaped=fals
     orb(body,0xe7cf8f,0,2.11,0,.43,.08,.43)
     cyl(body,coat,0,1.97,0,.445,.06,.445)
   }
+  // B2122: a knitted mask over the head, a slit for the eyes.
+  if(profile.mask===1&&!folk){
+    orb(body,0x23262e,0,1.79,-.004,.43,.5,.45)
+    box(body,skin,0,1.752,-.205,.27,.058,.05)
+    for(const side of [-1,1])box(body,ink,.072*side,1.752,-.228,.052,.036,.016)
+  }
   // Folded hood, then the bag: 0 canvas satchel, 1 handbag, 2 shoulder bag, 3 none.
   if(hoodie&&!folk){
     form(body,coat,[[1.246,.155,.095,.205],[1.386,.419,.205,.204],[1.524,.563,.291,.137],[1.584,.441,.246,.13]])

@@ -64,6 +64,7 @@ export const shops=[
       {id:'automaat',name:'Automaat',price:280,gun:1},
       {id:'haavlipüss',name:'Haavlipüss',price:420,gun:2},
       {id:'granaat',name:'Granaat',price:grenade.price,grenade:1},
+      {id:'mask',name:'Kootud näomask',price:12,mask:true}, // B2122: nobody sees one's face (known.js)
       {id:'prillid',name:'Tumedad prillid',price:9,hide:600}, // B2119: nobody knows one for a while (repute.js)
     ]},
   // The glazed wing of the station building, towards Toompuiestee.
@@ -263,6 +264,7 @@ export function effect(i){
   if(i.gun!==undefined)out.push('koos '+weapons[i.gun].pack+' padruniga')
   if(i.grenade)out.push('viskad Q-ga')
   if(i.curio)out.push('kogusse koju')
+  if(i.mask)out.push('nägu ei näe keegi, paned ette ja võtad eest telefonist')
   if(i.hide)out.push(i.hide/60+' min ei tunta sind ära')
   return out.join(' · ')
 }

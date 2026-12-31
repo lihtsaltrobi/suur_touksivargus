@@ -43,6 +43,7 @@
 // its arrest is not taken (server/msg/wanted.mjs); shadow, off and pages from before keep it.
 import {raise,cool,forgive,none,kinds,hows,sights,away,starsOf,keyOf,maxWanted,modeOf} from '../public/wanted-rules.js'
 import {crimes} from '../public/chase.js'
+import {looks,visible,learn,haste,fresh,any,keys as traitKeys,sources} from '../public/known-rules.js' // B2122
 import {log,throttle} from './log.mjs'
 export {modeOf}
 
@@ -56,7 +57,8 @@ export const tol={pair:12000,grace:1500,drift:1.5,fix:1000,memory:30*60000,bucke
 const r2=n=>Math.round(n*100)/100
 
 // send(p, msg) to that player's socket.
-export function wantedKeeper({mode='shadow',send=()=>{},diffLog=throttle(60000)}={}){
+// around(p): {plate, mates}: the id of the car they drive and how many of their brigade stand by (B2122).
+export function wantedKeeper({mode='shadow',send=()=>{},around=()=>({}),diffLog=throttle(60000)}={}){
   const recs=new WeakMap(),memory=new Map()
   const counts={mode,server:{},page:{},paired:0,ends:{arrest:0,death:0,friend:0,escape:0},idle:0,diffs:{},fixes:0,told:0,
     refused:{kind:0,rate:0},sight:0,restored:0,reports:0,errors:0}
@@ -64,19 +66,22 @@ export function wantedKeeper({mode='shadow',send=()=>{},diffLog=throttle(60000)}
   const rec=p=>{
     let r=recs.get(p)
     if(!r)recs.set(p,r={...none(),at:null,sight:null,last:null,cap:false,changed:-Infinity,fixAt:-Infinity,cause:'',off:false,
-      page:[],seen:[],bucket:tol.bucket.burst,bucketAt:0,dead:0})
+      known:{},told:0,page:[],seen:[],bucket:tol.bucket.burst,bucketAt:0,dead:0})
     return r
   }
   const auth=p=>mode==='on'&&rec(p).cap
   const chase=r=>({lv:r.lv,crime:r.crime,armed:r.armed})
   const wire=r=>({lv:r2(r.lv),k:keyOf(r.crime)||'',armed:r.armed})
+  const now_=p=>looks(p,around(p))
+  // B2122: what the police know goes to the page whenever it changes.
+  function know(p,r,known){if(known===r.known)return;r.known=known;send(p,{teada:known})}
   function tell(p,r,now){r.fixAt=now;counts.told++;send(p,{wanted:wire(r)})}
   // The level run down to now at the sight the page last said; outside the city a page from before holds it.
   function settle(p,r,now){
     const from=r.at??now
     r.at=now
     if(!(r.lv>0))return
-    const was=r.lv,next=cool(chase(r),(now-from)/1000,r.sight??(p.room==='city'?null:'game'))
+    const was=r.lv,next=cool(chase(r),(now-from)/1000,r.sight??(p.room==='city'?null:'game'),haste(r.known,p,any(r.known)?now_(p):null))
     r.lv=next.lv;r.crime=next.crime;r.armed=next.armed
     if(was>0&&!(r.lv>0)){counts.ends.escape++;r.last=null;r.cause='escape'}
   }
@@ -99,6 +104,7 @@ export function wantedKeeper({mode='shadow',send=()=>{},diffLog=throttle(60000)}
     if(!(r.lv>0)){counts.idle++;return false}
     counts.ends[why]=(counts.ends[why]||0)+1
     change(p,r,why==='friend'?forgive(chase(r)):none(),why,now,false)
+    if(why!=='friend')know(p,r,{})
     return true
   }
   const me={
@@ -109,13 +115,20 @@ export function wantedKeeper({mode='shadow',send=()=>{},diffLog=throttle(60000)}
     // Ends p's chase: 'arrest', 'death'; 'friend' takes a star off. Returns whether there was one.
     clear:(p,why,now)=>end(p,why,now),
     forgive:(p,now)=>end(p,'friend',now),
+    // B2122: the traits somebody saw (known-rules.js), as the page says who saw what; what they are is what the server knows of the player.
+    saw(p,ks,by,now){
+      if(!Array.isArray(ks)||!Object.hasOwn(sources,by)||p.room!=='city')return false
+      const r=rec(p);if(now-r.told<200)return false
+      r.told=now;know(p,r,learn(fresh(r.known,now),now_(p),ks.slice(0,8).filter(k=>traitKeys.includes(k)),by,now));return true
+    },
+    known:p=>rec(p).known,
     // The who of a connection: wanted:1 says its page takes the server's level. A closed connection of the same identity
     // within tol.memory passes its level on. Returns the hello for the page, or null.
     hello(p,capable,now){
       const r=rec(p)
       r.cap=capable===true
       const m=p.uid&&memory.get(p.uid)
-      if(m&&now-m.left<tol.memory){r.lv=m.lv;r.crime=m.crime;r.armed=m.armed;r.at=now;r.changed=now;r.cause='reload';counts.restored++}
+      if(m&&now-m.left<tol.memory){r.lv=m.lv;r.crime=m.crime;r.armed=m.armed;r.at=now;r.changed=now;r.cause='reload';counts.restored++;if(m.known&&any(m.known)){r.known=m.known;send(p,{teada:r.known})}}
       if(p.uid)memory.delete(p.uid)
       for(const [uid,v] of memory)if(now-v.left>=tol.memory)memory.delete(uid)
       return auth(p)?{on:true,...wire(r)}:null
@@ -124,7 +137,7 @@ export function wantedKeeper({mode='shadow',send=()=>{},diffLog=throttle(60000)}
       const r=recs.get(p)
       if(!r)return
       settle(p,r,now)
-      if(p.uid&&r.lv>0)memory.set(p.uid,{...chase(r),left:now})
+      if(p.uid&&(r.lv>0||any(fresh(r.known,now))))memory.set(p.uid,{...chase(r),known:r.known,left:now})
     },
     // A crime the server saw itself (k: a chase.js crimes key) by p.
     seen(p,k,now){
@@ -135,6 +148,7 @@ export function wantedKeeper({mode='shadow',send=()=>{},diffLog=throttle(60000)}
       if(pair(r.page,k,now)){counts.paired++;return wire(r)}
       me.heard?.(p,k,now)
       r.seen.push({k,at:now})
+      const l=now_(p);know(p,r,learn(fresh(r.known,now),l,visible(p,l,{d:10}),'ohver',now)) // B2122: the victim tells
       change(p,r,raise(chase(r),k,'seen'),'server-'+k,now,true)
       return wire(r)
     },

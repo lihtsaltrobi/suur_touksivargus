@@ -22,6 +22,7 @@ import {counter} from './gifts.js'
 import {releaseMouse} from './input.js'
 import {funds,payLabel,setPayWay,byCard} from './pay-rules.js'
 import {hide} from './repute.js' // B2119
+import {gotMask} from './known.js' // B2122
 
 // B1473: the curio shelf (the Raeapteek crocodile), per player name like the pantry and shown in it.
 const kogud='kogud'
@@ -44,6 +45,7 @@ function done(r){
     if(r.food)give(r.food)
     if(r.stock)for(const [k,n] of Object.entries(r.stock))stock(k,n)
     if(r.item?.hide)hide(r.item.hide)
+    if(r.item?.mask)gotMask()
     // B1014: what is handed over clinks; a new gun goes straight into the hand.
     if(r.gun!==undefined)G.selected=r.gun
     sound.clang()

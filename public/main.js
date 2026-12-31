@@ -44,6 +44,7 @@ import {keepLook} from './season-wear.js'
 import {started} from './start-map.js'
 import {slopes} from './slopes.js'
 import {witnesses} from './witness.js'
+import {noticed,report} from './known.js' // B2122
 import {tell} from './wanted.js' // B1628: a witness's call reaches the server's level too
 import {covers} from './cover.js'
 import './features.js'
@@ -224,7 +225,7 @@ share({acts:acting(outside,(x,z,y)=>!G.walls.some(b=>inside(b,x,z)&&b.h>y+.3))})
 w.eat=eat
 // Street conversations hold a pedestrian locally, like reactions do after a hit.
 share({talk:talker({w,town,camera,reactions,ui,markers:plugins.map(g=>({name:g.manifest.name,...local(...g.manifest.at)}))})})
-share({witness:witnesses({w,town,net,toast,held:talk.held,reactions,walls:()=>G.walls,away:()=>down()||!!G.rescue,tell})})
+share({witness:witnesses({w,town,net,toast,held:talk.held,reactions,walls:()=>G.walls,away:()=>down()||!!G.rescue,tell,saw:noticed,learn:report})})
 // Feature modules finish their setup (keyboard, mouse, touch, net handlers).
 runSetup()
 // The engine's own frame steps. Features register theirs with onFrame/onUi

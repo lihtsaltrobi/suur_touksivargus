@@ -215,7 +215,7 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     }
     c.restore()
     for(const paint of mapPaint){c.save();paint(c,X,(v)=>Y(v),zoom);c.restore()}
-    for(const a of mapAreas){c.beginPath();c.arc(X(a.x),Y(a.z),a.r*zoom,0,Math.PI*2);c.fillStyle=a.fill;c.fill();c.strokeStyle=a.color;c.lineWidth=2;c.stroke()}
+    for(const a of mapAreas){c.beginPath();if(a.points){for(const [u,v] of a.points)c.lineTo(X(u),Y(v));c.closePath()}else c.arc(X(a.x),Y(a.z),a.r*zoom,0,Math.PI*2);c.fillStyle=a.fill;c.fill();c.strokeStyle=a.color;c.lineWidth=2;c.stroke()}
     w.coach?.map(c,X,Y,zoom) // B1039
     into()
     const cab=w.taxi?.route

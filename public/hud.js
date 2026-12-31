@@ -176,8 +176,8 @@ export function updateSpeed(p){
   if(dial.firstChild.textContent!==value)dial.firstChild.textContent=value
 }
 const showGoal=objective
-const rows=['','★','★★','★★★','★★★★','★★★★★']
-function stars(el,n){const t=rows[Math.min(5,n)];if(el.textContent!==t){el.textContent=t;$('wanted').hidden=!n}}
+const rows=['','★','★★','★★★','★★★★','★★★★★','★★★★★★']
+function stars(el,n){const t=rows[Math.min(6,n)];if(el.textContent!==t){el.textContent=t;$('wanted').hidden=!n}}
 let chased=0,crime=''
 export function hud(w,city,plugins){
   const {p,net,stats}=w
