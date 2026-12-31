@@ -46,25 +46,25 @@ export function page(){
   if(v)out.push(card(el('b','ph-big',v.title),text(v.text),...e.ways.map(q=>go(q.text,()=>send('meet',{way:q.id}),''))))
   out.push(card(el('b','ph-big',end?lastWords[end.lopp].split('.')[0]:ranks[p.rank]||'Uus nägu lauas'),end&&text(lastWords[end.lopp].split('. ').slice(1).join('. ')),text(heatWords[p.warm])))
   if(!p.rank)return [...out,note('Kõik algab tagumisest lauast.'),back()]
-  // The jar and the book.
-  const jar=card(figure('Hapukapsapurk','€'+p.black,p.rank<2?'Selle raha eest ei saa veel midagi. Paistab silma.':'Oma rahaks saab see ainult läbi firma raamatu.'))
-  if(p.rank>1){
-    sum??=euros('Summa','');const much=()=>Math.floor(+sum.input.value)||0,k=keeper(c)
-    jar.append(inline(sum.box,go('Kirjuta erivedudesse',()=>much()?send('wash',{n:much()}):toast('Kirjuta summa'))),
-      actions(go('Nii palju, kui raamat kannatab · €'+Math.min(p.left,p.black),()=>Math.min(p.left,p.black)>=10?send('wash',{n:Math.min(p.left,p.black)}):toast(p.black<10?'Purk on tühi':'Tänaseks aitab. Raamat on täis'),'')),
-      facts(['Raamat kannatab täna veel','€'+p.left],['Raamatut peab',k.name+', võtab '+Math.round(k.cut*100)+'%']),
-      note('Rohkem võib ka kirjutada, aga siis hakkab Sääsk lugema ja vaikimine maksab lisaks.'))
-  }
-  out.push(jar)
   // The boss's people.
   if(p.rank>2){
     if(!p.hands.includes(who))who=p.hands[0]
     const far=p.next-now()
-    out.push(heading('Käsk'),p.order?card(text(nameOf(p.order.who)+' on väljas: '+orders[p.order.job].name.toLowerCase()+'.'),note('Tagasi umbes '+spell(Math.max(6e4,p.order.until-now()))+' pärast.'))
+    out.push(heading('Käsk'),p.order?card(text(nameOf(p.order.who)+' on väljas. Käsk oli: „'+orders[p.order.job].name+'.“'),note('Tagasi umbes '+spell(Math.max(6e4,p.order.until-now()))+' pärast.'))
       :far>0?note('Täna on kõik juba väljas käinud. Uus käsk '+spell(far)+' pärast.')
-      :card(segmented(p.hands.map(id=>({id,text:nameOf(id)})),who,id=>{who=id;redraw(true)},{label:'Keda saadad'}),...Object.entries(orders).map(([id,o])=>go(o.name+' · umbes €'+o.black,()=>send('send',{job:id,who}),''))),
+      :card(segmented(p.hands.map(id=>({id,text:nameOf(id)})),who,id=>{who=id;redraw(true)},{label:'Keda saadad'}),...Object.entries(orders).map(([id,o])=>go(o.name+' · €'+o.black,()=>send('send',{job:id,who}),''))),
       p.tale&&note(p.tale),p.wait>0&&note('Leida ütleb, et enne viimast istungit on vaja veel '+(p.wait===1?'ühte tööd':p.wait+' tööd')+': käsk, vana töö uuesti või oma rajoon jõugu käes.'))
   }
+  // The jar and the book.
+  const jar=card(figure('Hapukapsapurk','€'+p.black,p.rank<2?'Selle raha eest ei saa veel midagi. Paistab silma.':'Oma rahaks saab see ainult läbi firma raamatu.'))
+  if(p.rank>1){
+    sum??=euros('Summa','');const much=()=>Math.floor(+sum.input.value)||0,k=keeper(c),fits=Math.min(p.left,p.black)
+    jar.append(inline(sum.box,go('Kirjuta erivedudesse',()=>much()?send('wash',{n:much()}):toast('Kirjuta summa'))),
+      ...fits>=10?[actions(go('Nii palju, kui raamat kannatab · €'+fits,()=>send('wash',{n:fits}),''))]:[],
+      facts(['Raamat kannatab täna veel',p.left>=10?'€'+p.left:'ei midagi'],['Raamatut peab',k.name+', võtab '+Math.round(k.cut*100)+'%']),
+      note('Rohkem võib ka kirjutada, aga siis hakkab Sääsk lugema ja vaikimine maksab lisaks.'))
+  }
+  out.push(jar)
   // A job once more.
   const l=Object.keys(jobs).filter(id=>s.done.includes(id))
   if(l.length)out.push(heading('Tööd uuesti'),list(...l.map(id=>{const m=missionOf(id),left=(p.again[id]||0)-now();return row({title:m.title,sub:left>0?'Uuesti '+spell(left)+' pärast':again[id],value:left>0?'':'€'+Math.round(jobs[id].black*F.repeat),...left<=0&&{fn:()=>guide(id)}})})))

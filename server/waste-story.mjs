@@ -39,7 +39,7 @@ export function wasteStory(money,firms,{holds=()=>false,luck=Math.random}={}){
       if(o.till){b.till-=o.till;note('damage',-o.till,1)}
       if(o.fame)b.fame=Math.max(0,Math.min(100,b.fame+o.fame))
       if(o.contract)said=S.loses(b,now)
-      if(o.down){const l=b.lorries.length>1&&b.lorries.find(l=>!(l.down>now)&&!b.rounds.some(r=>r.m===l.i));if(l)l.down=now+DAY;else{b.fame=Math.max(0,b.fame-5);said='Ainsat autot nad ära ei võtnud. Aga naabrid nägid.'}}
+      if(o.down){const l=b.lorries.length>1&&b.lorries.find(l=>!(l.down>now)&&!b.rounds.some(r=>r.m===l.i));if(l)l.down=now+DAY;else{b.fame=Math.max(0,b.fame-5);o.said='Ainsat autot nad ära ei võtnud. Pool purki küll, ja kõik naabrid nägid.'}}
       return {ok:true}
     },now);return said
   }

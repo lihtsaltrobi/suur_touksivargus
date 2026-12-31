@@ -103,7 +103,7 @@ test('the server: a call, a job, the till, a visit, a restart; nothing counts tw
   o.money.close();o=open();assert.equal(o.story.state('mari').pere.traitor,secret);assert.equal(o.story.view('mari',t).pere.black,black-40)
   // The raid: the only lorry stays.
   o.story.set('mari',{pere:{...o.story.state('mari').pere,heat:95,at:t,event:null}},t);assert.equal(o.story.stirs('mari',t+=60e3),'door');assert.equal(o.story.view('mari',t).pere.event.id,'reid');assert.equal(o.story.stirs('mari',t+=60e3),'')
-  assert.ok(o.story.act('mari',{op:'meet',way:'auto',key:'a3'},t).said);assert.equal(o.firms.jaatmed.view('mari',t).lorries[0].down>t,false);assert.equal(o.story.view('mari',t).pere.event,null)
+  assert.match(o.story.act('mari',{op:'meet',way:'auto',key:'a3'},t).said,/^Ainsat autot/);assert.equal(o.firms.jaatmed.view('mari',t).lorries[0].down>t,false);assert.equal(o.story.view('mari',t).pere.event,null)
   for(const bad of [{},{op:'wash',n:1e9,key:'z'},{op:'send',job:'kaup',who:'kenno',key:'y'},{op:'x',key:'w'},{op:'wash',n:20,key:{}}])assert.ok(o.story.act('mari',bad,t).error)
   assert.ok(o.story.act('teine',{op:'wash',n:20,key:'q'},t).error)
   // The last meeting waits for works, and rings once they are done.

@@ -64,6 +64,8 @@ async function page(i){
     if(!real)return
     const on=await page.evaluate(()=>window.wish||'')
     if(cdp){ // the rim of the stick sprints, halfway walks
+      const [x,z]=on?await page.evaluate(()=>[g.p.x,g.p.z]):[0,0];if(!on||!me.was||Math.hypot(x-me.was.x,z-me.was.z)>.4)me.was={x,z,t:Date.now()}
+      if(on&&me.on&&Date.now()-me.was.t>4000){held.delete(1);await send('touchEnd');me.on='';me.was=null} // a finger put down on the loading screen steers nothing: once more, as anybody would
       if(on===(me.on||''))return
       if(on){if(!held.has(1)){held.set(1,{x:84,y:764,id:1});await send('touchStart')}const [dx,dy]=on==='run'?[0,-64]:on==='D'?[34,0]:on==='A'?[-34,0]:[0,-34];held.set(1,{x:84+dx,y:764+dy,id:1});await send('touchMove')}
       else if(held.delete(1))await send(held.size?'touchMove':'touchEnd')
