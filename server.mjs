@@ -60,7 +60,7 @@ process.on('unhandledRejection',survive('unhandledRejection'))
 const plugins=await pluginIds('public/plugins')
 // Real police stations from OpenStreetMap (amenity=police), as world coordinates and a name.
 const stations=JSON.parse(await readFile('server/police.json','utf8')).map(([lon,lat,name])=>[...project([lon,lat]),name])
-const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml',jpg:'image/jpeg',webp:'image/webp',mp3:'audio/mpeg',glb:'model/gltf-binary'}
+const mime={html:'text/html',css:'text/css',js:'text/javascript',json:'application/json',ttf:'font/ttf',svg:'image/svg+xml',jpg:'image/jpeg',webp:'image/webp',mp3:'audio/mpeg',glb:'model/gltf-binary',bin:'application/octet-stream'}
 import {pickupLedger,wealthBoard,memorialBook} from './server/state.mjs'
 import {messageStore} from './server/messages.mjs'
 import {chatLimiter} from './server/chat.mjs'
