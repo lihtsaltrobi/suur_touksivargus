@@ -55,6 +55,12 @@ export function feet(out,{depth=0,stir=0,look=null,wide=0,t=0,way=0,v=0}={}){
   else stand(out)
   return out
 }
+// How she held her head, for passing softly from one part of the joke to the next: kept(pose) takes it down, from(pose,kept,u) goes on from it.
+export const kept=q=>({neck:[...q.neck],head:[...q.head],ears:[...q.ears],lid:q.lid,roll:q.roll})
+export function from(q,k,u){
+  for(const n of ['neck','head','ears'])for(let i=0;i<q[n].length;i++)q[n][i]=mix(k[n][i],q[n][i],u)
+  q.lid=mix(k.lid,q.lid,u);q.roll=mix(k.roll,q.roll,u);return q
+}
 // ---- The nudge of one who is awake: she looks, puts her head down and swings it at who stands there; hit(t) 0..1 is the swing.
 export const swing=t=>ease(t,.95,1.2)*(1-ease(t,1.35,1.9))
 export function nudge(out,t,look,grass=0){
@@ -81,9 +87,9 @@ function tilt(out,more=0){
 }
 // Lying on her chest, the legs folded under her.
 function folded(out,lift){for(let i=0;i<4;i++)i<2?reachFor(out,i,lift,.12,.06,.05):reachFor(out,i,lift,-.62,.06,.26);for(let i=0;i<4;i++)out.legs[i].out=(i<2?.12:.42)*sideOfLeg(i)}
-const kept=legs.map(()=>({shift:0,upper:0,lower:0,out:0}))
+const were=legs.map(()=>({shift:0,upper:0,lower:0,out:0}))
 // Between what the legs do now and what they are to do.
-const store=out=>out.legs.forEach((o,i)=>Object.assign(kept[i],o)),blend=(out,u)=>out.legs.forEach((o,i)=>{for(const k in o)o[k]=mix(kept[i][k],o[k],u)})
+const store=out=>out.legs.forEach((o,i)=>Object.assign(were[i],o)),blend=(out,u)=>out.legs.forEach((o,i)=>{for(const k in o)o[k]=mix(were[i][k],o[k],u)})
 // Stiff legs of one who goes over, then those of one who lies: the upper ones paddle.
 function stiff(out,s,t,much,kick){
   for(let i=0;i<4;i++){

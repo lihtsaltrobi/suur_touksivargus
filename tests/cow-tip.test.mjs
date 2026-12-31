@@ -113,6 +113,11 @@ test('on a slope she lies on the ground, whichever way it goes',()=>{
   }
   o.userData.drop()
 })
+test('from asleep to going over her head passes softly',()=>{
+  const a=P.rock(P.blank(),R.together,1,.9),k=P.kept(a),b=P.blank();P.over(b,{s:1,lie:5},0,0);assert.ok(Math.abs(b.neck[0]-k.neck[0])>.3)
+  const same=(x,y)=>[...x.neck,...x.head,...x.ears,x.lid,x.roll].forEach((v,i)=>assert.ok(Math.abs(v-[...y.neck,...y.head,...y.ears,y.lid,y.roll][i])<1e-9))
+  P.from(b,k,0);same(P.kept(b),k);P.over(b,{s:1,lie:5},.4,0);const to=P.kept(b);P.from(b,k,1);same(P.kept(b),to)
+})
 // ---- The judge.
 const kari=fixed.find(h=>h.kind==='lehm'),NIGHT=1.75e12
 const player=(id,x,z,o={})=>({id,uid:'u'+id,name:'Mängija '+id,room:'city',x,z,y:0,...o})

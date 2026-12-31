@@ -168,6 +168,7 @@ function choose(now){
   wanted.length=0;close=null;let best=near
   if(known.size>300)for(const [id] of known)if(!figures.has(id))known.delete(id) // cows of the tiles left behind
   for(const o of acts.values()){
+    if(now<o.at-300)continue // a page's clock may be a little behind the server's
     if(now>o.until&&(o.done||o.k!=='over')||now>o.until+9e4){acts.delete(o.id);continue}
     const c=find(o.id);if(c)wokenOf(c,o.until)
     if(!o.done&&c&&Math.hypot(o.x-p.x,o.z-p.z)<shown){c.act=o;wanted.push(c)}else if(!o.done&&!c&&now>o.at+R.length(o)*1000+4000)o.done=true
@@ -227,6 +228,8 @@ onFrame(487.8,dt=>{
   const now=net.now()
   for(const [id,f] of figures){
     const {c}=f,q=f.pose;let o=c.act
+    // From one part to the next in a third of a second: her head does not jump.
+    const part=o?o.k:'';if(part!==f.part){f.part=part;if(f.seen){f.was=P.kept(q);f.since=now}}f.seen=true
     if(o&&!play(o,f,now,dt)){release(o);c.act=null;mark(c,true);o=null;if(c.q)c.q.at=null;where(c);c.y=f.o.position.y;f.look=0}
     if(!o){
       const s=c.q?.at,x=c.o?middle.x+c.o.position.x:s?s.x:c.x,z=c.o?middle.z+c.o.position.z:s?s.z:c.z,a=c.o?c.o.rotation.y+Math.PI:c.q.a??c.a,d=Math.hypot(p.x-x,p.z-z)
@@ -238,6 +241,7 @@ onFrame(487.8,dt=>{
       else P.feet(q,{depth:c.deep,stir:f.stir,look:Math.abs(f.look)>.03?f.look:null,wide:0,t:now/1000%1e4+c.i*2.7})
       f.o.position.set(x,s?s.y:c.y,z);f.o.rotation.set(0,a,0)
     }
+    if(f.was){const u=(now-f.since)/350;if(u<1)P.from(q,f.was,R.ease(u));else f.was=null}
     f.o.userData.apply()
   }
   hands(now)
@@ -335,7 +339,8 @@ testApi({cowTip:{
   wish:o=>net.send({cow:{wish:o}}),
   // For pictures (dev/cow-film.mjs): an act of this page alone, by the same rules: {id, s, then, luck: a list of numbers 0..1}.
   replay({id,s=1,then='chase',by=[net.id],in:wait=500,prey=p}){
-    const c=where(find(id)),g=c.h?R.ground(c.h):{x0:middle.x+paddock.x0+.15,x1:middle.x+paddock.x1-.15,z0:middle.z+paddock.z0+1,z1:middle.z+paddock.z1-.15,x:middle.x-6,z:middle.z+10.5}
+    const c=where(find(id));wokenOf(c,0);acts.delete(id)
+    const g=c.h?R.ground(c.h):{x0:middle.x+paddock.x0+.15,x1:middle.x+paddock.x1-.15,z0:middle.z+paddock.z0+1,z1:middle.z+paddock.z1-.15,x:middle.x-6,z:middle.z+10.5}
     const at=Math.round(net.now()+wait),o={id,at,by,whom:by[0],fresh:true,deep:c.deep||.7,...R.plan(c,s,{x:c.x-Math.cos(c.a)*s,z:c.z+Math.sin(c.a)*s},()=>then==='chase'?.3:.6,g),farmer:3}
     o.trail=[];let q={x:o.up[0],z:o.up[1],a:o.a};const from=at+R.offAt(o)*1000
     if(then==='chase')for(let k=1;k<=22;k++){const n=R.hunt(q,prey,.25,g);q=n;o.trail.push([n.x,n.z,n.a,from+k*250]);if(k===22||Math.hypot(n.x-prey.x,n.z-prey.z)<1.75){o.end=o.trail.at(-1);o.butt=k<22;break}}
