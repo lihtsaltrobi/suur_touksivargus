@@ -438,3 +438,7 @@ Rules to keep:
 10. A kind registers its page with `others` in `business.js`; with more than one the app shows a switch on top.
 
 `BUSINESS=off` shuts it for everybody; what is in the tables stays.
+
+## Goods from other players
+
+B2255: the café, the workshop and the submarine yard may keep a stock of their own (`b.ladu`) from the market of goods, which makes some of their costs less; the waste firm sells its metal there. Without a stock they buy from the city by themselves as ever. See [market.md](market.md).
