@@ -50,7 +50,7 @@ Each step is of use by itself and goes live behind a switch. After step 2 we loo
 4. **Materials.** The shader text comes from the core, so three.js's renderer is no longer needed for solid things, people (bones on the card) and shadows.
 5. **The whole picture:** see-through things, reflections, water, sky, last effects. three.js no longer makes the picture.
 6. **Traffic and people think in the core's threads.**
-7. **Heights, collisions and physics.** Together with the Rapier rows (Rapier is Rust as well).
+7. **Heights, collisions and physics:** a crate of its own, docs/physics-core.md.
 8. **The world loads in the core:** tiles read and built outside the game's thread. The way of a tile, what it costs and the first step: docs/tuum-maailm.md.
 9. **Windows app without a web view** for the game, and a small script engine in V8's place tried.
 10. **Menus without a web view:** an HTML/CSS library tried on three of our windows before anything is rewritten.

@@ -1,0 +1,19 @@
+[package]
+name = "tuum-phys"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# The game's physics (docs/physics-core.md). A crate of its own: it is loaded once the game runs, so the first loading stays as it was, and the core (tuum/) stays small.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+rapier3d = { version = "=0.36.1", default-features = false, features = ["dim3", "f32", "std", "enhanced-determinism"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

@@ -1,0 +1,50 @@
+# The physics in the core
+
+Rob, 31 December 2026: "the aim is realistic physics, solved optimally", and it is the whole game's, not one corner's. Rows B2301 and B2326–B2333.
+
+## What it is
+
+- `tuum-phys/`: a crate of its own beside `tuum/`, built with `node tuum-phys/build.mjs browser here xbox`. The browser gets `public/tuum/phys.wasm`
+  (fetched only when something asks for it), the Xbox and later apps get machine code of the same source.
+- `public/phys.js`: the one face for the game's scripts. `load()` answers null where the part is missing, and then the old rules go on.
+- What touches what, joints and rest come from Rapier's Rust crate, kept behind our own interface (`tuum-phys/src/world.rs`), so that it can be
+  exchanged. Tyres, suspension, water, lift and rolling resistance are our own.
+- The world counts from an origin near the things (f32 inside, metres of the map in f64 outside), so nothing trembles far from Tallinn's centre.
+- When everything lies still no step is made at all.
+- The same start gives the same end, bit for bit, in the browser, on Windows and on the Xbox (`tests/phys.test.mjs`).
+
+## Rules
+
+1. **Everybody sees the same end.** One page works a thing's fall out and sends its way (as `public/topple-rules.js` does now), or the server decides;
+   two pages never each believe their own.
+2. **Blows between players are judged by the server.** The core on a page only shows them.
+3. **The old way stays behind a switch** until the new one has been live and tried; the way a car drives does not change before its owner row (B2000) is agreed.
+4. **Weights and materials stand in one table**, `public/mass-rules.js` and `stuff` of `topple-rules.js`; no numbers of their own in the callers.
+5. **Nothing moving costs nothing**, and the part is loaded and warmed (one step) before the first blow needs it, never in the picture of the hit.
+
+## Steps
+
+| Row | What | Done when |
+|---|---|---|
+| B2301 | the crate, the face, tests, the time on the Xbox | 50 things' step at most 1 ms in the slower 5 % |
+| B2326 | the ground, houses, bridges and stairs round the thing, how slippery each is | the core's ground is the one people walk on |
+| B2327 | loose things: posts, bins, crates, parked scooters | their falls worked out by the core, sent as now |
+| B2328 | people and animals fall with joints | |
+| B2329 | parked cars, wrecks, trailers, ropes | |
+| B2330 | the player's cars and bikes (after B2000) | |
+| B2331 | walking: stairs, slopes, being pushed | |
+| B2332 | ships, boats, helicopters, planes, water | |
+| B2333 | the old rules out, two weeks after the last step is live | |
+
+## What it costs
+
+31 December 2026, the Xbox, a heap thrown on uneven ground between 30 walls, ms a step of 1/60 s:
+
+| Things | mean | slower 5 % | longest |
+|---|---|---|---|
+| 10 | 0.02 | 0.08 | 0.35 |
+| 50 | 0.11 | 0.32 | 2.3 |
+| 200 | 0.75 | 1.59 | 3.5 |
+
+The browser's build takes two to three times as long for ten things and about the same for 200 (on one computer, not a measurement of the game).
+The first step in the browser compiles for some 20 ms: hence rule 5.

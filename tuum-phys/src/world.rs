@@ -1,0 +1,373 @@
+//! One world of bodies that push each other. The contact solver is Rapier's (a library in Rust); nothing of it shows outside this file, so it
+//! can be changed for another. Places are given and told in the map's metres (f64); inside they are counted from `origin`, because an f32 has no
+//! centimetres left 20 km away from the map's middle.
+use rapier3d::parry::mass_properties::MassProperties;
+use rapier3d::parry::utils::Array2;
+use rapier3d::prelude::*;
+use std::sync::Mutex;
+
+/// Numbers of one row of `out`: id, x, y, z, turn x y z w, speed x y z, spin x y z, 1 when it has come to rest (told once).
+pub const ROW: usize = 15;
+/// Numbers of one row of `hits`: id, id of the other or -1, impulse (kg m/s), x, y, z.
+pub const HIT: usize = 6;
+pub const STEP: f32 = 1.0 / 60.0;
+/// So far may the origin be from where things happen, m.
+const FAR: f64 = 1500.0;
+
+struct Kept {
+    body: RigidBodyHandle,
+    told: bool, // it moved when last told of
+    roll: f32,  // rolling resistance: the share of its weight that holds a rolling thing back
+    r: f32,     // m, how far its middle is off the ground when it rolls
+}
+struct Heard(Mutex<Vec<(ColliderHandle, ColliderHandle, f32, Vector)>>);
+impl EventHandler for Heard {
+    fn handle_collision_event(&self, _: &RigidBodySet, _: &ColliderSet, _: CollisionEvent, _: Option<&ContactPair>) {}
+    fn handle_soft_body_tear_event(&self, _: &SoftBodySet, _: &SoftBodyTearEvent) {}
+    fn handle_contact_force_event(&self, dt: f32, _: &RigidBodySet, c: &ColliderSet, pair: &ContactPair, force: f32) {
+        let at = pair
+            .find_deepest_contact()
+            .and_then(|(_, p)| c.get(pair.collider1).map(|c| *c.position() * p.local_p1))
+            .unwrap_or(Vector::ZERO);
+        self.0.lock().unwrap().push((pair.collider1, pair.collider2, force * dt, at));
+    }
+}
+struct Slab<T>(Vec<Option<T>>, Vec<usize>);
+impl<T> Default for Slab<T> {
+    fn default() -> Self {
+        Slab(Vec::new(), Vec::new())
+    }
+}
+impl<T> Slab<T> {
+    fn put(&mut self, v: T) -> usize {
+        if let Some(i) = self.1.pop() {
+            self.0[i] = Some(v);
+            i
+        } else {
+            self.0.push(Some(v));
+            self.0.len() - 1
+        }
+    }
+    fn get(&self, i: usize) -> Option<&T> {
+        self.0.get(i)?.as_ref()
+    }
+    fn take(&mut self, i: usize) -> Option<T> {
+        let v = self.0.get_mut(i)?.take()?;
+        self.1.push(i);
+        Some(v)
+    }
+}
+
+pub struct World {
+    p: PhysicsWorld,
+    origin: [f64; 2],
+    shapes: Slab<SharedShape>,
+    bodies: Slab<Kept>,
+    grounds: Slab<ColliderHandle>,
+    joints: Slab<ImpulseJointHandle>,
+    heard: Heard,
+    stirred: bool, // something was put, pushed or taken since the last step
+    pub io: Vec<f64>,
+    pub out: Vec<f64>,
+    pub hits: Vec<f64>,
+}
+
+fn f(v: &[f64], i: usize) -> f32 {
+    v.get(i).copied().unwrap_or(0.0) as f32
+}
+fn v3(v: &[f64], i: usize) -> Vector {
+    Vector::new(f(v, i), f(v, i + 1), f(v, i + 2))
+}
+fn turn(v: &[f64], i: usize) -> Rotation {
+    let q = Rotation::from_xyzw(f(v, i), f(v, i + 1), f(v, i + 2), f(v, i + 3));
+    if q.length_squared() < 0.5 { Rotation::IDENTITY } else { q.normalize() }
+}
+/// A shape from its kind and numbers; how many numbers it took.
+fn shape(v: &[f64]) -> Option<(SharedShape, usize)> {
+    Some(match f(v, 0) as u32 {
+        0 => (SharedShape::cuboid(f(v, 1), f(v, 2), f(v, 3)), 4),
+        1 => (SharedShape::ball(f(v, 1)), 2),
+        2 => (SharedShape::capsule_y(f(v, 1), f(v, 2)), 3),
+        3 => (SharedShape::cylinder(f(v, 1), f(v, 2)), 3),
+        4 => {
+            let n = f(v, 1) as usize;
+            let points: Vec<Vector> = (0..n).map(|i| v3(v, 2 + i * 3)).collect();
+            (SharedShape::convex_hull(&points)?, 2 + n * 3)
+        }
+        // Several in one: how many, then for each its place, its turn and itself.
+        5 => {
+            let (n, mut at, mut parts) = (f(v, 1) as usize, 2, Vec::new());
+            for _ in 0..n {
+                let pose = Pose::from_parts(v3(v, at), turn(v, at + 3));
+                let (s, used) = shape(v.get(at + 7..)?)?;
+                parts.push((pose, s));
+                at += 7 + used;
+            }
+            (SharedShape::compound(parts), at)
+        }
+        _ => return None,
+    })
+}
+
+impl Default for World {
+    fn default() -> Self {
+        let mut p = PhysicsWorld::new();
+        p.gravity = Vector::new(0.0, -9.81, 0.0);
+        p.integration_parameters.dt = STEP;
+        World {
+            p,
+            origin: [0.0; 2],
+            shapes: Slab::default(),
+            bodies: Slab::default(),
+            grounds: Slab::default(),
+            joints: Slab::default(),
+            heard: Heard(Mutex::new(Vec::new())),
+            stirred: false,
+            io: vec![0.0; 256],
+            out: Vec::new(),
+            hits: Vec::new(),
+        }
+    }
+}
+
+impl World {
+    fn near(&self, x: f64, y: f64, z: f64) -> Vector {
+        Vector::new((x - self.origin[0]) as f32, y as f32, (z - self.origin[1]) as f32)
+    }
+    /// Moves the point the places are counted from. Everything keeps its place on the map and its speed; what sleeps sleeps on.
+    fn count_from(&mut self, x: f64, z: f64) {
+        let by = Vector::new((self.origin[0] - x) as f32, 0.0, (self.origin[1] - z) as f32);
+        self.origin = [x, z];
+        for (_, b) in self.p.bodies.iter_mut() {
+            let mut pose = *b.position();
+            pose.translation += by;
+            b.set_position(pose, false);
+        }
+        for (_, c) in self.p.colliders.iter_mut() {
+            if c.parent().is_none() {
+                let mut pose = *c.position();
+                pose.translation += by;
+                c.set_position(pose);
+            }
+        }
+    }
+    /// The orders of `io`, by number. Each answers a number: an id, or 1 and 0 for done and not done.
+    pub fn order(&mut self, what: u32, n: usize) -> f64 {
+        let io = std::mem::take(&mut self.io);
+        self.stirred |= !matches!(what, 0 | 1 | 12 | 13);
+        let a = self.answer(what, &io[..n.min(io.len())]);
+        self.io = io;
+        a.unwrap_or(-1.0)
+    }
+    fn answer(&mut self, what: u32, v: &[f64]) -> Option<f64> {
+        match what {
+            // A shape: kind and its numbers.
+            0 => Some(self.shapes.put(shape(v)?.0) as f64),
+            1 => self.shapes.take(*v.first()? as usize).map(|_| 1.0),
+            // A body: shape, kg, place, turn, speed, spin, rub, bounce, damping of speed and spin, how high its weight is off the shape's own
+            // middle, flags (1 fast: never through a wall, 2 asleep, 4 moved by the game alone, 8 tells of its blows), least blow to tell of (N),
+            // how much it resists rolling.
+            2 => {
+                let s = self.shapes.get(v[0] as usize)?.clone();
+                let flags = v.get(20).copied().unwrap_or(0.0) as u32;
+                if self.p.bodies.is_empty() && self.grounds.0.iter().all(|g| g.is_none()) || (v[2] - self.origin[0]).abs().max((v[4] - self.origin[1]).abs()) > FAR {
+                    self.count_from(v[2].round(), v[4].round());
+                }
+                let half = s.compute_local_aabb().half_extents();
+                let r = half.x.min(half.y).min(half.z);
+                let own = s.mass_properties(1.0);
+                let k = f(v, 1) / own.mass().max(1e-6);
+                let mut m: MassProperties = s.mass_properties(k);
+                m.local_com.y += f(v, 19);
+                let mut b = if flags & 4 != 0 { RigidBodyBuilder::kinematic_position_based() } else { RigidBodyBuilder::dynamic() }
+                    .pose(Pose::from_parts(self.near(v[2], v[3], v[4]), turn(v, 5)))
+                    .linvel(v3(v, 9))
+                    .angvel(v3(v, 12))
+                    .linear_damping(f(v, 17))
+                    .angular_damping(f(v, 18))
+                    .ccd_enabled(flags & 1 != 0)
+                    .additional_mass_properties(m);
+                if flags & 2 != 0 {
+                    b = b.sleeping(true);
+                }
+                let mut c = ColliderBuilder::new(s).density(0.0).friction(f(v, 15)).restitution(f(v, 16));
+                c = c.friction_combine_rule(CoefficientCombineRule::Min).restitution_combine_rule(CoefficientCombineRule::Multiply);
+                if flags & 8 != 0 {
+                    c = c.active_events(ActiveEvents::CONTACT_FORCE_EVENTS).contact_force_event_threshold(f(v, 21));
+                }
+                let body = self.p.insert_body(b);
+                let id = self.bodies.put(Kept { body, told: flags & 2 == 0, roll: f(v, 22), r });
+                self.p.bodies.get_mut(body)?.user_data = id as u128;
+                self.p.insert_collider(c, Some(body));
+                Some(id as f64)
+            }
+            3 => {
+                let k = self.bodies.take(v[0] as usize)?;
+                self.p.remove_body(k.body).map(|_| 1.0)
+            }
+            // A blow: body, impulse (kg m/s), where it met it.
+            4 => {
+                let (h, at) = (self.bodies.get(v[0] as usize)?.body, self.near(v[4], v[5], v[6]));
+                self.p.bodies.get_mut(h)?.apply_impulse_at_point(v3(v, 1), at, true);
+                Some(1.0)
+            }
+            // Put somewhere, with a speed: body, place, turn, speed, spin. What the game alone moves goes there within the next step instead.
+            5 => {
+                let (h, at) = (self.bodies.get(v[0] as usize)?.body, self.near(v[1], v[2], v[3]));
+                let b = self.p.bodies.get_mut(h)?;
+                if b.is_kinematic() {
+                    b.set_next_kinematic_position(Pose::from_parts(at, turn(v, 4)));
+                } else {
+                    b.set_position(Pose::from_parts(at, turn(v, 4)), true);
+                    b.set_linvel(v3(v, 8), true);
+                    b.set_angvel(v3(v, 11), true);
+                }
+                Some(1.0)
+            }
+            // A piece of ground as a net of heights: x and z of its first corner, metres a cell, cells in x and in z, rub, bounce, heights row by row
+            // of z ((cells x + 1) · (cells z + 1)); a height below -9000 makes a hole of the cells that touch it.
+            6 => {
+                let (d, nx, nz) = (v[2], v[3] as usize, v[4] as usize);
+                let h = v.get(7..7 + (nx + 1) * (nz + 1))?;
+                let hole = |i: usize| h[i] < -9000.0;
+                let (lx, lz) = (nx as f64 * d, nz as f64 * d);
+                // Column by column, as the library keeps them.
+                let heights = Array2::from_fn(nz + 1, nx + 1, |r, c| if hole(r * (nx + 1) + c) { 0.0 } else { h[r * (nx + 1) + c] as f32 });
+                let mut field = HeightField::with_flags(heights, Vector::new(lx as f32, 1.0, lz as f32), HeightFieldFlags::FIX_INTERNAL_EDGES);
+                for r in 0..nz {
+                    for c in 0..nx {
+                        let i = r * (nx + 1) + c;
+                        if hole(i) || hole(i + 1) || hole(i + nx + 1) || hole(i + nx + 2) {
+                            field.set_cell_status(r, c, HeightFieldCellStatus::CELL_REMOVED);
+                        }
+                    }
+                }
+                self.ground(SharedShape::new(field), v[0] + lx / 2.0, 0.0, v[1] + lz / 2.0, f(v, 5), f(v, 6))
+            }
+            // Something that stands for good, of any of the shapes: place, turn, rub, bounce, the shape's kind and numbers.
+            7 => {
+                let s = shape(v.get(9..)?)?.0;
+                let id = self.ground(s, v[0], v[1], v[2], f(v, 7), f(v, 8))?;
+                let h = *self.grounds.get(id as usize)?;
+                self.p.colliders.get_mut(h)?.set_rotation(turn(v, 3));
+                Some(id)
+            }
+            // Something that stands for good, of triangles: place, rub, bounce, how many points and triangles, the points from that place, the corners.
+            8 => {
+                let (np, nt) = (v[5] as usize, v[6] as usize);
+                let points: Vec<Vector> = (0..np).map(|i| v3(v, 7 + i * 3)).collect();
+                let c = v.get(7 + np * 3..7 + np * 3 + nt * 3)?;
+                let corners = c.chunks_exact(3).map(|t| [t[0] as u32, t[1] as u32, t[2] as u32]).collect();
+                let s = SharedShape::trimesh_with_flags(points, corners, TriMeshFlags::FIX_INTERNAL_EDGES).ok()?;
+                self.ground(s, v[0], v[1], v[2], f(v, 3), f(v, 4))
+            }
+            9 => {
+                let h = self.grounds.take(v[0] as usize)?;
+                self.p.remove_collider(h).map(|_| 1.0)
+            }
+            // A joint of two bodies: a, b, where it is on each of them, how far it bends out of its rest (rad; 0 for not at all, over 3 for freely), how
+            // stiffly it holds that rest (N m/rad for each kg m² that hangs on it) and how much that is damped.
+            10 => {
+                let (a, b) = (self.bodies.get(v[0] as usize)?.body, self.bodies.get(v[1] as usize)?.body);
+                let (bend, stiff, damp) = (f(v, 8), f(v, 9), f(v, 10));
+                let mut j = GenericJointBuilder::new(JointAxesMask::LOCKED_SPHERICAL_AXES).local_anchor1(v3(v, 2)).local_anchor2(v3(v, 5)).contacts_enabled(false);
+                for x in [JointAxis::AngX, JointAxis::AngY, JointAxis::AngZ] {
+                    if bend < 3.0 {
+                        j = j.limits(x, [-bend, bend]);
+                    }
+                    if stiff > 0.0 || damp > 0.0 {
+                        j = j.motor_model(x, MotorModel::AccelerationBased).motor_position(x, 0.0, stiff, damp);
+                    }
+                }
+                let h = self.p.insert_impulse_joint(a, b, j.build());
+                Some(self.joints.put(h) as f64)
+            }
+            11 => {
+                let h = self.joints.take(v[0] as usize)?;
+                self.p.remove_impulse_joint(h).map(|_| 1.0)
+            }
+            // How many move, sleep or stand.
+            12 => Some(self.p.islands.num_active_bodies() as f64),
+            13 => Some(self.p.bodies.len() as f64),
+            _ => None,
+        }
+    }
+    fn ground(&mut self, s: SharedShape, x: f64, y: f64, z: f64, rub: f32, bounce: f32) -> Option<f64> {
+        if self.p.bodies.is_empty() && self.grounds.0.iter().all(|g| g.is_none()) {
+            self.count_from(x.round(), z.round());
+        }
+        let c = ColliderBuilder::new(s).position(Pose::from_translation(self.near(x, y, z))).friction(rub).restitution(bounce);
+        let c = c.friction_combine_rule(CoefficientCombineRule::Min).restitution_combine_rule(CoefficientCombineRule::Multiply);
+        let h = self.p.insert_collider(c, None);
+        Some(self.grounds.put(h) as f64)
+    }
+    fn moves(&self) -> bool {
+        self.p.islands.active_bodies().any(|h| self.p.bodies.get(h).is_some_and(|b| b.is_dynamic() && !b.is_sleeping()))
+    }
+    /// What rolls is held back by its weight on the ground: without it a can or a ball rolls down the least slope for ever. (The library knows
+    /// friction of sliding only.)
+    fn hold_back(&mut self) {
+        for k in self.bodies.0.iter().flatten() {
+            if k.roll <= 0.0 {
+                continue;
+            }
+            let Some(b) = self.p.bodies.get(k.body) else { continue };
+            if b.is_sleeping() || !b.is_dynamic() {
+                continue;
+            }
+            let touches = b.colliders().iter().any(|c| self.p.narrow_phase.contact_pairs_with(*c).any(|p| p.has_any_active_contact()));
+            let w = b.angvel();
+            let n = w.length();
+            if !touches || n < 1e-4 {
+                continue;
+            }
+            // Slowed as a wheel is: speed along the ground by roll · g, and the spin with it.
+            let less = (k.roll * 9.81 * STEP / k.r.max(0.02)).min(n);
+            let (w, v) = (w * (1.0 - less / n), b.linvel());
+            let flat = (v.x * v.x + v.z * v.z).sqrt();
+            let keep = if flat > 1e-4 { 1.0 - (k.roll * 9.81 * STEP).min(flat) / flat } else { 1.0 };
+            let v = Vector::new(v.x * keep, v.y, v.z * keep);
+            if let Some(b) = self.p.bodies.get_mut(k.body) {
+                b.set_angvel(w, false);
+                b.set_linvel(v, false);
+            }
+        }
+    }
+    /// `n` steps of 1/60 s. Nothing at all is done while everything rests. Answers how many rows `out` has.
+    pub fn step(&mut self, n: u32) -> usize {
+        self.out.clear();
+        self.hits.clear();
+        for _ in 0..n {
+            if !self.stirred && !self.moves() {
+                break;
+            }
+            self.stirred = false;
+            self.p.step_with_events(&(), &self.heard);
+            self.hold_back();
+        }
+        let [ox, oz] = self.origin;
+        for (id, k) in self.bodies.0.iter_mut().enumerate() {
+            let Some(k) = k else { continue };
+            let Some(b) = self.p.bodies.get(k.body) else { continue };
+            let moves = !b.is_sleeping() && b.is_dynamic();
+            if !moves && !k.told {
+                continue;
+            }
+            k.told = moves;
+            let (t, r, v, w) = (b.translation(), b.rotation(), b.linvel(), b.angvel());
+            self.out.extend([id as f64, t.x as f64 + ox, t.y as f64, t.z as f64 + oz, r.x as f64, r.y as f64, r.z as f64, r.w as f64]);
+            self.out.extend([v.x, v.y, v.z, w.x, w.y, w.z].map(|n| n as f64));
+            self.out.push(if moves { 0.0 } else { 1.0 });
+        }
+        let of = |h: ColliderHandle| {
+            let b = self.p.colliders.get(h).and_then(|c| c.parent()).and_then(|b| self.p.bodies.get(b));
+            b.map_or(-1.0, |b| b.user_data as f64)
+        };
+        for (a, b, j, at) in self.heard.0.lock().unwrap().drain(..) {
+            let (a, b) = (of(a), of(b));
+            let (a, b) = if a < 0.0 { (b, a) } else { (a, b) };
+            self.hits.extend([a, b, j as f64, at.x as f64 + ox, at.y as f64, at.z as f64 + oz]);
+        }
+        self.out.len() / ROW
+    }
+}

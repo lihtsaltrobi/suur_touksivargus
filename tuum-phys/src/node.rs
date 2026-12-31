@@ -1,0 +1,104 @@
+//! The physics as a part Node loads (`process.dlopen`), as the core is (tuum/src/node.rs): on the Xbox and in the apps. Without any binding library: Node's functions are
+//! asked of the program that holds them (libnode.dll in our app, node.exe on a computer). JavaScript gets the same functions as from the
+//! WebAssembly file, and `view(at, bytes)`: the core's own memory as an ArrayBuffer.
+use std::ffi::{c_char, c_void};
+type P = *mut c_void;
+
+#[cfg(windows)]
+unsafe fn find(name: &'static [u8]) -> P {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetModuleHandleW(n: *const u16) -> P;
+        fn GetProcAddress(h: P, n: *const u8) -> P;
+    }
+    let lib: Vec<u16> = "libnode.dll\0".encode_utf16().collect();
+    let own = GetModuleHandleW(lib.as_ptr());
+    GetProcAddress(if own.is_null() { GetModuleHandleW(std::ptr::null()) } else { own }, name.as_ptr())
+}
+#[cfg(unix)]
+unsafe fn find(name: &'static [u8]) -> P {
+    extern "C" {
+        fn dlsym(h: P, n: *const u8) -> P;
+    }
+    dlsym(std::ptr::null_mut(), name.as_ptr())
+}
+
+macro_rules! napi { ($($name:ident($($a:ty),*);)*) => {
+    #[allow(non_snake_case)]
+    struct Napi { $($name: unsafe extern "C" fn($($a),*) -> i32),* }
+    impl Napi { unsafe fn get() -> Option<Self> { Some(Napi { $($name: {
+        let p = find(concat!(stringify!($name), "\0").as_bytes());
+        if p.is_null() { return None }
+        std::mem::transmute::<P, unsafe extern "C" fn($($a),*) -> i32>(p)
+    }),* }) } }
+} }
+napi! {
+    napi_create_function(P, *const c_char, usize, Call, P, *mut P);
+    napi_set_named_property(P, P, *const c_char, P);
+    napi_get_cb_info(P, P, *mut usize, *mut P, *mut P, *mut P);
+    napi_get_value_double(P, P, *mut f64);
+    napi_create_double(P, f64, *mut P);
+    napi_create_external_arraybuffer(P, P, usize, P, P, *mut P);
+}
+type Call = unsafe extern "C" fn(P, P) -> P;
+static mut NAPI: Option<Napi> = None;
+#[allow(static_mut_refs)]
+unsafe fn napi() -> &'static Napi {
+    NAPI.as_ref().unwrap_unchecked()
+}
+
+unsafe fn numbers(env: P, info: P) -> [f64; 6] {
+    let (mut n, mut v, mut out) = (6, [std::ptr::null_mut(); 6], [0.0; 6]);
+    (napi().napi_get_cb_info)(env, info, &mut n, v.as_mut_ptr(), std::ptr::null_mut(), std::ptr::null_mut());
+    for i in 0..n.min(6) {
+        (napi().napi_get_value_double)(env, v[i], &mut out[i]);
+    }
+    out
+}
+unsafe fn number(env: P, v: f64) -> P {
+    let mut out = std::ptr::null_mut();
+    (napi().napi_create_double)(env, v, &mut out);
+    out
+}
+// Addresses fit a JavaScript number (below 2^53), so every argument is one.
+macro_rules! face { ($($name:ident($a:ident) $body:expr;)*) => {
+    $(unsafe extern "C" fn $name(env: P, info: P) -> P { let $a = numbers(env, info); number(env, $body) })*
+    const FACE: &[(&[u8], Call)] = &[$((concat!(stringify!($name), "\0").as_bytes(), $name)),*];
+} }
+face! {
+    phys_face(_a) crate::phys_face() as f64;
+    phys_new(_a) crate::phys_new() as usize as f64;
+    phys_drop(a) { crate::phys_drop(a[0] as usize as *mut _); 0.0 };
+    phys_io(a) crate::phys_io(a[0] as usize as *mut _, a[1] as usize) as usize as f64;
+    phys_order(a) crate::phys_order(a[0] as usize as *mut _, a[1] as u32, a[2] as usize);
+    phys_step(a) crate::phys_step(a[0] as usize as *mut _, a[1] as u32) as f64;
+    phys_out(a) crate::phys_out(a[0] as usize as *mut _, a[1] as u32) as usize as f64;
+    phys_hits(a) crate::phys_hits(a[0] as usize as *mut _) as f64;
+}
+unsafe extern "C" fn view(env: P, info: P) -> P {
+    let a = numbers(env, info);
+    let mut out = std::ptr::null_mut();
+    (napi().napi_create_external_arraybuffer)(env, a[0] as usize as P, a[1] as usize, std::ptr::null_mut(), std::ptr::null_mut(), &mut out);
+    out
+}
+
+/// # Safety
+/// Called by Node.
+#[no_mangle]
+pub unsafe extern "C" fn napi_register_module_v1(env: P, to: P) -> P {
+    NAPI = Napi::get();
+    #[allow(static_mut_refs)]
+    if NAPI.is_none() {
+        return to;
+    }
+    for (name, call) in FACE.iter().copied().chain([(&b"view\0"[..], view as Call)]) {
+        let mut f = std::ptr::null_mut();
+        (napi().napi_create_function)(env, name.as_ptr().cast(), name.len() - 1, call, std::ptr::null_mut(), &mut f);
+        (napi().napi_set_named_property)(env, to, name.as_ptr().cast(), f);
+    }
+    to
+}
+#[no_mangle]
+pub extern "C" fn node_api_module_get_api_version_v1() -> i32 {
+    8
+}
