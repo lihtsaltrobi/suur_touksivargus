@@ -9,6 +9,13 @@ import {migrate} from './migrate.mjs'
 import {isItem,reviveHave,add,takeOut,reviveStall,put as putRow,off,validCount,decay,quote,fit,dayCap,gameDay,priceList,
   policyOf,unitPrice} from '../public/farm-trade-rules.js'
 
+// B2255: n of k out of who's farm produce for the market of goods (server/goods.mjs), in that store's own transaction on the same file.
+export function produceOf(db,who){try{return reviveHave(JSON.parse(db.prepare('SELECT have FROM farm_goods WHERE who=?').get(who)?.have||'{}'))}catch{return {}}}
+export function takeProduce(db,who,k,n,now){
+  const h=produceOf(db,who) // nothing when the farm keeps its count in another file
+  if(!takeOut(h,k,n))return false
+  db.prepare('UPDATE farm_goods SET have=?,at=? WHERE who=?').run(JSON.stringify(h),now,who);return true
+}
 export function tradeStore(path=':memory:',money=null){
   const db=new DatabaseSync(path)
   db.exec('PRAGMA busy_timeout=2000')

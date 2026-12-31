@@ -4,7 +4,7 @@
 //   shares the Börs: shares, coins, the fund, bonds, euros that wait there
 //   homes  sold now without the furniture, the furniture by itself, and the till of the homes let out
 //   cars   cars, helicopters, boats, a lorry of one's own less what is owed on it
-//   firms  what closing each would bring, with its till             other  shared projects and the capital in a bank's deal
+//   firms  what closing each would bring, with its till             other  shared projects, the capital in a bank's deal, the market of goods (goods.mjs)
 //   loan   what is owed, taken off
 // Not counted, as the game buys none of it back: garages, plots, weapons, clothes, goods in the boot, a gang's till.
 import {validUid} from './identity.mjs'
@@ -12,7 +12,7 @@ import {byType} from '../public/autod-rules.js'
 
 export const kinds=['cash','bank','terms','shares','homes','cars','firms','other']
 
-// s: the stores {money, bourse, homes, pieces, rents, cars, hauls, firms, projects, deals}; one that is not there counts for nothing.
+// s: the stores {money, bourse, homes, pieces, rents, cars, hauls, firms, projects, deals, goods}; one that is not there counts for nothing.
 // wrecked(id, type): whether a car lies as a wreck in the city.
 export function netWorth(s,{wrecked}={}){
   return (who,now)=>{
@@ -20,7 +20,7 @@ export function netWorth(s,{wrecked}={}){
     const homes=s.rents?.worth(who,now),firms=s.firms?.worth(who,now)||[]
     const v={cash:m.cash+m.chips,bank:m.bank,terms:m.terms,shares:s.bourse?.worth(who,now)||0,
       homes:(homes?.sum||0)+(s.pieces?.worth(who,now)||0),cars:(s.cars?.worth(who,wrecked)||0)+(s.hauls?.worth(who)||0),
-      firms:firms.reduce((n,f)=>n+f.sum,0),other:(s.projects?.worth(who)||0)+(s.deals?.worth(who)||0),loan:m.loan}
+      firms:firms.reduce((n,f)=>n+f.sum,0),other:(s.projects?.worth(who)||0)+(s.deals?.worth(who)||0)+(s.goods?.worth(who,now)||0),loan:m.loan}
     return {v,total:kinds.reduce((n,k)=>n+v[k],0)-v.loan,cheat:m.cheat,homes:homes?.n||0,firms:firms.map(({id,name})=>({id,name}))}
   }
 }

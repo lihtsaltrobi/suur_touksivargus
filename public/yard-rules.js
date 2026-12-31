@@ -10,6 +10,7 @@ import * as Parts from './business-parts.js'
 import {dayOf,say,spell} from './business-rules.js'
 import {clients,models,sources,surprises} from './yard-lines.js'
 import {rows} from './craft-types.js'
+import * as Market from './market-goods-rules.js' // B2255
 const {has}=Parts
 export {rates,H,DAY,clients,models,sources}
 export const id='laevatehas',room='laevatehas',R=rates.yard
@@ -37,6 +38,9 @@ export function priceOf(b,what,from,now){
   const k=1-R.sway+2*R.sway*draw(Math.floor(now/DAY)*7+(what==='steel'?0:3),Object.keys(R[what]).indexOf(from)+11)
   return Math.round(m[what]*q.cost*k/500)*500
 }
+
+// B2255: the yard's own scrap metal goes to Vanaraua-Villu against his plates: {n: kilos, save: cents off c}.
+export const ownSteel=(b,what,from,c)=>what==='steel'&&from==='vana'?Market.cover(b,'raud',c):{n:0,save:0}
 
 // ---- The firm.
 export const fresh=(now,at=now)=>({kind:'yard',till:R.cash,clock:now,seen:at,rest:false,owed:0,day:dayOf(now),seed:Math.floor(at/1000)%1e6+3,people:[],gone:[],left:null,fame:rates.fame,kit:[],chance:null,lastChance:'',gap:now+DAY,
@@ -158,8 +162,9 @@ export const acts={
     if((what!=='steel'&&what!=='motor')||typeof from!=='string'||!Object.hasOwn(R[what],from))return no('?')
     if(s[what])return no('See on juba tellitud')
     const c=priceOf(b,what,from,now);if(price!==c)return no('Hind on muutunud · nüüd '+say(c))
-    if(b.till<c)return short(b,c)
-    pay(b,what,c,note);s[what]={from,at:now+R[what][from].wait,here:R[what][from].wait?0:1}
+    const own=ownSteel(b,what,from,c);if(b.till<c-own.save)return short(b,c-own.save)
+    if(own.n){Market.takeOut(b,'raud',own.n);b.saved=(b.saved||0)+own.save}
+    pay(b,what,c-own.save,note);s[what]={from,at:now+R[what][from].wait,here:R[what][from].wait?0:1}
     if(what==='motor')s.trouble=luck()<R.motor[from].trouble*(b.people.some(q=>Staff.who(b,q).good==='hands')?.5:1)?1:0
     return {ok:true}
   },

@@ -375,6 +375,8 @@ export function moneyStore(path=':memory:',env=process.env,free=false,{now:opene
     batch:tx,db, // B2027: a store of the same file (server/invest.mjs) writes in the purse's own transaction
     // B2028: the overall caps as the Börs shows them: euros an hour (of), what is free now (left), the most in one payment (each).
     limits:(who,now)=>({of:burst,left:free?burst:Math.max(0,Math.floor(earns.get(who)?.level(now)??burst)),hour:Math.round(rate*3600000),each:creditMax}),
+    // B2255: an earning taken in goods instead of euros (server/goods.mjs) uses up the same caps: true when they let it.
+    allow:(who,d,now,reason)=>Number.isSafeInteger(d)&&d>0&&may(who,d,now,why(reason)),
     // How many of d euros the caps let through now, taking nothing.
     room:(who,d,now,reason)=>room(who,d,now,why(reason)),
     once(who,key,d,now,reason){

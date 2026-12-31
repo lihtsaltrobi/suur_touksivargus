@@ -22,6 +22,7 @@ The rules for everything that touches money are in [economy.md](economy.md). Thi
 | `till`: a firm's own | no: it pays rent and wages by itself | `till-put`, `till-back`, `guest`; the profit comes in as `business` |
 | `project`: a big project with others (B2090) | no: it is being built | `project-put`, `project-back`; what it earned comes in as `project` |
 | `goods`: smuggled goods (B2324) | no: they may be lost on the way | `goods-put`, `goods-back`; the gain of a sale comes in as `salakaup` |
+| `kaubad`: the market of goods (B2255, [market.md](market.md)) | no: goods, wishes' money and the box | `kaup-put`, `kaup-back`, `kaup-muuk` (paid by another player); what the city pays comes in as `kaup` |
 | `post`: an envelope not opened yet | no | `envelope` |
 
 `money_day` keeps the sums of each day (Tallinn) and reason for good, with no player in them. `money_part` knows who had a part in the running week's sums, only until that week's page is written. `books.totals(from,to)` adds up days, `books.audit()` compares the books with the purses. A server from before the ledger reads the same file; what it writes meanwhile is booked as `unseen` when the ledger is back.
@@ -34,7 +35,7 @@ A page of the game may say any reason, so only a known one with the right sign c
 
 B2227; `server/net-worth.mjs` is the one place that adds it up, and the list of the rich (Kuldkajakas, `server/rich.mjs`) is made of it. Every store has a `worth()` that says what the game would pay back now by the same rule as its sale; there is no second price list, and asking changes nothing. A new thing that can be sold back needs a `worth()` in its store, a line there and a test in `tests/rich.test.mjs`.
 
-Counted: pocket and chips, the account, deposits (a risk deposit at its stake), shares with their dividends, coins, the fund and bonds, homes without furniture, furniture, rents in the till, vehicles, firms as if closed, projects and deals; less the loan. Not counted, as nobody buys it back: garages, plots, weapons, clothes, goods in the boot, a gang's till.
+Counted: pocket and chips, the account, deposits (a risk deposit at its stake), shares with their dividends, coins, the fund and bonds, homes without furniture, furniture, rents in the till, vehicles, firms as if closed, projects and deals, what one has on the market of goods at the city's price; less the loan. Not counted, as nobody buys it back: garages, plots, weapons, clothes, goods in the boot, a gang's till.
 
 A round begins every five minutes and takes a few milliseconds at a time. A new issue begins with the first round of a day; the place and the sum of the last one stay beside the new. `node dev/rich-check.mjs` shows it on a real server, with a restart.
 

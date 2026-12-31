@@ -33,7 +33,7 @@ const one=700*1.1,share=.05,alone=1600
 const cityDays=864e5/insure.day,sum=l=>l.reduce((a,b)=>a+b,0)
 
 const played=new Set(('arena laksuamet benefit blocks burglary canvass cider daam ctf diamond duel event exam finns gang glider haul hobuvaras tale deal horse jaakeegel jasper kevadtuli kilekott lembitu laulupidu pickup police nature plates '+
-  'poker casino-won casino-wheel rap santa singalong smuggle salakaup standup tunnel turniir varbola varvitehas vosu gift start carried game server car-sell home-sale furniture-sell crew-sell business-close test explorer unseen unsorted '+
+  'poker casino-won casino-wheel rap santa singalong smuggle salakaup kaup standup tunnel turniir varbola varvitehas vosu gift start carried game server car-sell home-sale furniture-sell crew-sell business-close test explorer unseen unsorted '+
   'parcel taxi work errand chores care favour hitch codriver fishing desk kapajev thief mission mob seaboss farm sniper race vargamae vabaohu zoo island lumi waste sorting kutse crewjob').split(' '))
 
 const bank=n=>perDay(fill(none(),n))

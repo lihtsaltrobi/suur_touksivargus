@@ -15,6 +15,7 @@ import {autodStore} from '../server/autod.mjs'
 import {businessStore} from '../server/business.mjs'
 import {projectStore} from '../server/project.mjs'
 import {dealStore} from '../server/deals.mjs'
+import {goodsStore} from '../server/goods.mjs' // B2255
 import {haulKeeper} from '../server/haul.mjs'
 import {chipStore} from '../server/casino-chips.mjs'
 import {fameStore} from '../server/fame.mjs'
@@ -40,6 +41,7 @@ function world(){
     deals:dealStore(money,{luck:()=>.9,seed:()=>7}),hauls:haulKeeper(file),fame:fameStore(file)}
   shut.push(s.cars,s.hauls,s.fame,money)
   const rich=(who,n)=>{money.open(who,'tab-aaaaaaa1',T0);money.adjust(who,n-start,T0)}
+  s.goods=goodsStore(money,{firms:s.firms}) // B2255
   const wrecks=new Set(),of=netWorth(s,{wrecked:id=>wrecks.has(id)})
   const all=(who,now=T0)=>{const st=money.state(who,now);return st.cash+st.bank.balance}
   return {...s,file,rich,of,all,wrecks}
@@ -115,6 +117,11 @@ test('projects and deals: the euros put in are still counted',()=>{
   const q=w.of(mari,T0);assert.equal(q.v.other,1000);assert.equal(q.total,t)
 })
 
+test('the market of goods: goods by what the city pays, a wish by the money put aside',()=>{
+  const w=world();w.rich(mari,1000);w.goods.give(mari,'osa',20);const v=()=>w.of(mari,T0).v,g=v().other;assert.ok(g>40&&g<60)
+  assert.ok(w.goods.act(mari,'offer',{g:'osa',n:20,cents:400},key(),T0).ok);assert.equal(v().other,g);assert.ok(w.goods.act(mari,'wish',{g:'kala',n:50,cents:120},key(),T0).ok);assert.equal(v().other,g+60);assert.equal(v().cash,940)
+  assert.ok(w.goods.act(mari,'cancel',{n:1},key(),T0).ok);const r=w.goods.act(mari,'sell',{g:'osa',n:20,least:0},key(),T0);assert.ok(r.ok);assert.equal(v().cash+v().other,1000+g,'the city pays what was counted')
+})
 test('asking what somebody is worth changes no row of any table',()=>{
   const w=world();w.rich(mari,60000);assert.ok(!w.homes.buy(mari,'paide',T0).error);assert.ok(!w.cars.buy(mari,catalogue[0].type,colors[0],T0).error)
   w.firms.buy(mari,{room:'city',x:hall.x,z:hall.z},{name:'Mari Rent',colour:1,sign:'kilu',price:rates.price},key(),T0)

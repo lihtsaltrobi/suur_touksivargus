@@ -29,6 +29,8 @@ export const fishing={
     if(r.lost)others({over:1})
     if(r.got){
       const g=r.got
+      const kept=g.pay?w.goods?.take?.(p.uid,'kala',g.pay,now,'fishing'):null // B2255: kept for the market instead of sold at once
+      if(kept!=null){g.kept=kept;g.pay=0}
       if(g.pay){const state=w.money.earn(p.uid,g.pay,now,'fishing');if(state)tell(w,p.uid,state);else g.pay=0}
       others({over:1,got:{name:g.name,kg:g.kg,cm:g.cm,...g.back&&{back:1}}})
       // B2105: the book of fish (server/nature.mjs) has every fish, those let go too.

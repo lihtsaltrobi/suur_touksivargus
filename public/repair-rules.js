@@ -11,6 +11,7 @@ import * as Parts from './business-parts.js'
 import {say} from './business-rules.js'
 import {places,faults,customers,honest,shadyKeys,tempers,levels,dues,parts,shades,sounds,surprises} from './repair-lines.js'
 import {cars} from './car-types.js'
+import * as Market from './market-goods-rules.js' // B2255
 import {dayOf,mix,dayNumber,charge,signKind,dayProfit} from './firm-rules.js'
 const {has}=Parts
 export {rates,H,DAY,places,faults,customers,tempers,levels,dues,parts,shades,sounds,signKind,dayProfit}
@@ -27,6 +28,9 @@ export const fits=(k,m)=>!faults[k].only||(faults[k].only==='ev')===m.ev
 // ---- Money. Whole cents.
 export const work=(b,k)=>R.faults[k][1]
 export const partCost=(b,k,p)=>Math.round(R.faults[k][0]*R.part[p].cost)
+// B2255: used parts from the workshop's own stock take their worth off the price of a used one; what is left is paid as ever.
+const ownParts=(b,k,p)=>p==='vana'&&k!=='varv'?Market.cover(b,'osa',partCost(b,k,p)):{n:0,save:0}
+export const partDue=(b,k,p)=>partCost(b,k,p)-ownParts(b,k,p).save
 export const aheadCost=(b,k)=>Math.round(R.faults[k][0]*(has(b,'riiul')?rates.riiul.ahead:R.ahead))
 export const shelfOf=b=>R.shelf+(has(b,'riiul')?rates.riiul.shelf:0)
 export const onShelf=b=>Object.values(b.shelf).reduce((s,n)=>s+n,0)+b.coming.reduce((s,q)=>s+q[1],0)
@@ -211,7 +215,8 @@ function decide(b,q,c,t,note){
 function start(b,c,part,t,note){
   c.part=part;c.all=c.left=work(b,c.guess);c.by=0;c.at=t
   if(part==='uus'&&b.shelf[c.guess]){if(!--b.shelf[c.guess])delete b.shelf[c.guess];c.step='work';return}
-  charge(b,'parts',partCost(b,c.guess,part),note);const wait=c.guess==='varv'?0:R.part[part].wait
+  const own_=ownParts(b,c.guess,part),due=partDue(b,c.guess,part);if(own_.n){Market.takeOut(b,'osa',own_.n);b.saved=(b.saved||0)+own_.save}
+  charge(b,'parts',due,note);const wait=c.guess==='varv'?0:R.part[part].wait
   if(wait){c.step='part';c.until=t+wait}else c.step='work'
 }
 
@@ -261,7 +266,7 @@ export const acts={
     if(!own(R.level,level)||!own(R.part,part)||!own(R.due,due))return no('?')
     if(free(c))return no('Selle eest klient enam ei maksa')
     const pay=priceOf(b,c,c.guess,level,part,due);if(price!==pay)return no('Hind on muutunud · nüüd '+say(pay))
-    const cost=part==='uus'&&b.shelf[c.guess]?0:partCost(b,c.guess,part);if(b.till<cost)return short(b,cost)
+    const cost=part==='uus'&&b.shelf[c.guess]?0:partDue(b,c.guess,part);if(b.till<cost)return short(b,cost)
     if(roll(b)>=agrees(b,c,level,part,due)){
       if(c.said++){b.cars.splice(b.cars.indexOf(c),1);return {ok:true,no:'läks mujale'}}
       return {ok:true,no:'ei ole nõus'}
@@ -274,7 +279,7 @@ export const acts={
     if(mineTo(c))return no(mineTo(c))
     if(!c.guess)return no('Ütle enne, mis autol viga on')
     if(!own(R.part,part))return no('?')
-    const cost=part==='uus'&&b.shelf[c.guess]?0:partCost(b,c.guess,part);if(b.till<cost)return short(b,cost)
+    const cost=part==='uus'&&b.shelf[c.guess]?0:partDue(b,c.guess,part);if(b.till<cost)return short(b,cost)
     start(b,c,part,now,note);return {ok:true}
   },
   refund(b,{car},now,luck,note=none){

@@ -113,6 +113,7 @@ What each deed weighs once it is a full habit:
 | desk | tegid kontoritööd | 4 | 2 |  | 30 |  | 0.06 | 21 |
 | codriver | sõitsid Kaardi-Helduriga | 4 | 8 |  | 26 | 6 | 0.06 | 21 |
 | fishing | müüsid kala | 4 | 8 |  | 16 |  | 0.06 | 21 |
+| kaup | müüsid linnale kaupa | 4 | 8 |  | 16 |  | 0.06 | 21 |
 | farm | pidasid talu | 4 | 12 |  | 28 |  | 0.06 | 21 |
 | haul | vedasid koormaid rekkaga | 4 | 8 |  | 32 |  | 0.06 | 21 |
 | waste | vedasid prügi | 4 | 18 |  | 26 |  | 0.06 | 21 |

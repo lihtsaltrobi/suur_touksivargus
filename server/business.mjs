@@ -128,6 +128,7 @@ export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,ski
   const db=money.db
   // B2232: what the town hears of a firm (fame-rules.js): said once the write is done, and not at all when it was undone.
   let said=[]
+  let closed=null // B2255: what is told when a firm closes, in the same write (server/goods.mjs takes back its goods)
   const tx=fn=>{said=[];const out=money.batch(fn),all=said;said=[];if(heard)for(const [who,deed] of all)heard(who,deed);return out}
   migrate(db,'business',[`
     CREATE TABLE business(who TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, colour INTEGER NOT NULL, sign TEXT NOT NULL, till INTEGER NOT NULL,
@@ -149,6 +150,7 @@ export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,ski
   }
   const stores={yard:kindStore(yard),cafe:kindStore(cafe),baar:kindStore(bar),sahk:kindStore(sahk),remont:kindStore(remont),jaatmed:kindStore(jaatmed),veod:kindStore(veod)},own=kindStore(rent)
   return {...own,...stores,
+    onClose(fn){closed=fn},
     // B2227: the firms of one's own, [{id, name, sum: what closing it would bring now}].
     // B2254: their rents for a day and a night, taken from the tills: [{id, name, cents}].
     dues:(who,now)=>Object.entries({rent:own,...stores}).map(([id,s])=>({id,...s.due(who,now)})).filter(q=>q.name),
@@ -286,6 +288,7 @@ export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,ski
           const why=K.mayClose(b);if(why)throw stop(why)
           if(!(o?.least<=sum))throw stop('Tagasi saad nüüd €'+sum)
           const st=sum?money.adjust(who,sum,now,'cash','bourse','business-close'):money.state(who,now);if(!st)throw stop(wait)
+          closed?.(who,b.kind,b,now);if(b.ladu)b.ladu={}
           S.close.run(now,who,ID);b.till=0;own=0;out={ok:true,money:st,got:sum}
         }else{
           const why=K.spot(k,o,b,p,now);if(why)throw stop(why)

@@ -9,6 +9,7 @@ import * as Staff from './business-staff.js'
 import * as Parts from './business-parts.js'
 import {dayOf,say} from './business-rules.js'
 import {goods,events,regulars} from './cafe-lines.js'
+import * as Market from './market-goods-rules.js' // B2255
 import {mix,dayNumber,weekend,tomorrow,charge,add,list,signKind,dayProfit} from './firm-rules.js'
 const {has}=Parts
 export {rates,H,DAY,goods,events,regulars,dayNumber,tomorrow,list,signKind,dayProfit}
@@ -57,7 +58,11 @@ function take(b,g){const l=b.stock[g];if(!l?.length)return false;if(--l[0][0]<=0
 // The baker fills the shelf up to what is written down, as far as the money goes: goods are not sold on credit.
 function bake(b,note,day){
   for(const g in b.menu){
-    const each=R.goods[g].cost,m=Math.min((b.plan[g]||0)-stockOf(b,g),Math.floor(b.till/each));if(m<1)continue
+    const each=R.goods[g].cost,want=(b.plan[g]||0)-stockOf(b,g)
+    // B2255: as many as the café's own fish or vegetables are enough for cost less; the rest is bought from the city as ever.
+    const [q,of]=Market.dishes[g]||[],less=q?each-Market.worth(q)*of:0,k=q?Math.min(want,Math.floor(Market.stockOf(b,q)/of),Math.floor(b.till/less)):0
+    if(k>0){b.till-=k*less;Market.takeOut(b,q,k*of);b.saved=(b.saved||0)+k*(each-less);note('goods',-k*less,k);put(b,g,k,day)}
+    const m=Math.min(want-Math.max(0,k),Math.floor(b.till/each));if(m<1)continue
     b.till-=m*each;note('goods',-m*each,m);put(b,g,m,day)
   }
 }
