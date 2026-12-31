@@ -23,8 +23,9 @@ import {nearestOfficer} from './officers.js'
 export const serverSide=()=>!!net.hurts&&!w.game
 // B1664: when anything last hurt this player (performance.now ms), for the slow heal on its own.
 let hurtAt=-Infinity
+// B2123: hands off the keys is no way out of a chase: the police still reach one who is wanted and away; other players do not.
 export function damage(amount,by,source='Environment',head=false){
-  if(!(amount>0)||p.dead>0||p.away&&!w.game||G.filming||by!=null&&!w.game&&(cover.on||G.rescue))return
+  if(!(amount>0)||p.dead>0||p.away&&!w.game&&!(source==='Police'&&w.wanted>0)||G.filming||by!=null&&!w.game&&(cover.on||G.rescue))return
   const from=by!=null?w.others.find(q=>q.id===by):source==='Police'?nearestOfficer()?.position:null
   hurt(from?threatAngle(p,from):NaN,took(head).flash);hurtAt=performance.now()
   if(!w.game){const t=taken(amount,stats.armour,G.toughness);stats.armour=t.armour;amount=t.dmg} // B906: a vest takes most of a hit; B1042: Kilbinahk (powers.js) most of the rest

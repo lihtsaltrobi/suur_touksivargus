@@ -15,7 +15,7 @@ try{
   page.setDefaultTimeout(15000)
   await page.evaluate(async()=>{
     window.g=await import('./game.js');const c=await import('./cutscene.js'),{graph}=await import('./callout.js'),{nearest}=await import('./couriers-rules.js')
-    setInterval(()=>{if(c.active())c.stop('s');if(!window.mortal)g.stats.health=100},200)
+    setInterval(()=>{if(c.active())c.stop('s');if(!window.mortal)g.stats.health=100;g.p.input=Math.round(g.net.clock())},200) // the script's player is at the keys (public/away.js)
     // A way along the streets from the player, ever farther from where they stand: [[x,z],…].
     window.route=long=>{
       const gr=graph();if(!gr)return null
@@ -52,7 +52,7 @@ try{
           const a=i/24*Math.PI*2,x=g.p.x+Math.cos(a)*d,z=g.p.z+Math.sin(a)*d
           if(!clear(x,z)||!clear(x+.5,z+.5))continue
           let near=1e3,seen=0;for(const e of list){near=Math.min(near,Math.hypot(e.x-x,e.z-z));if(lineOfSight({x:e.x,y:g.p.y+1.4,z:e.z},{x,y:g.p.y+1.2,z},g.G.walls))seen++}
-          const s=(seen?0:60)-seen*4+Math.min(near,90)*.6-d*.2;if(!best||s>best.s)best={s,x,z}
+          const k=test.sight.ring,out=k?.r?Math.min(Math.hypot(x-k.x,z-k.z),k.r+30):0,s=(seen?0:60)-seen*4+Math.min(near,90)*.6+out*.9-d*.2;if(!best||s>best.s)best={s,x,z}
         }
         return best
       }

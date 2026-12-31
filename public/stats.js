@@ -106,7 +106,7 @@ export function open(){
   draw();d.showModal();releaseMouse()
 }
 onSetup(()=>{
-  net.onMaine=()=>{if(panelOpen())draw()}
+  const was=net.onMaine;net.onMaine=m=>{was?.(m);if(panelOpen())draw()} // the app Maine and the prices listen too (repute.js)
   w.events.addEventListener('deed',e=>{const {kind,...o}=e.detail;note(kind,o)})
   document.getElementById('statsButton').onclick=open
 })
