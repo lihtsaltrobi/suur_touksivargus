@@ -67,6 +67,7 @@ export const lines={
   indoor:{title:'Siseruum',what:'Oled majas sees. Rida ütleb, mida siin teha saab.',gets:seeing},
   room:{title:'Mäng',what:'Oled mängu ruumis. Rida ütleb, mis on järgmine samm.',lose:'Pooleli mängu eest tasu ei saa.'},
   snack:{title:'Söök käes',what:'Sul on söök või jook käes.',gets:'Iga amps annab veidi tervist.'},
+  subcrew:{dial:1,title:'Allveelaeva meeskond',what:'Oled allveelaevas kaasas. Rida näitab su koha nuppe: sonar, haarats või ninaaken.',gets:seeing},
   seat:{title:'Kaasreis',what:'Istud teise mängija sõidukis.',gets:seeing},
   boat:{dial:1,title:'Paat',what:'Juhid paati. Rida näitab kiirust ja nuppe.',gets:seeing},yacht:{dial:1,title:'Jaht',what:'Juhid jahti. Rida näitab kiirust ja käsitsi antud gaasi.',gets:seeing},
   heli:{dial:1,title:'Kopter',what:'Juhid kopterit. Rida näitab kõrgust ja kiirust.',gets:seeing},plane:{dial:1,title:'Lennuk',what:'Juhid lennukit. Rida näitab kiirust, kõrgust ja hoiatusi.',gets:seeing},

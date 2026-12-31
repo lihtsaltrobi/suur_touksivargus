@@ -3,7 +3,7 @@
 // hard echo and tells the captain), the one at the window holds the lamp on the find, the grab brings it up, both get it once; the
 // companion's page is loaded anew under water; a ferry comes over a boat just under the surface; then the captain alone.
 //   MONEY_CREDIT_MAX=1000000 MONEY_EARN_BURST=9000000 (and the rest as in sub-check.mjs)
-//   node dev/wreck-check.mjs http://127.0.0.1:8690 [folder for pictures] [--input keys|touch|pad] [--wreck jonnakas] [--alone]
+//   node dev/wreck-check.mjs http://127.0.0.1:8690 [folder for pictures] [--input keys|touch|pad] [--wreck jonnakas] [--alone] [--renderer own]
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 import {parseArgs} from './shots-rules.mjs'
@@ -11,16 +11,16 @@ import {hand,plug} from './pad-hand.mjs'
 
 const argv=process.argv.slice(2),take=(n,d)=>{const k=argv.indexOf('--'+n);return k<0?d:argv.splice(k,2)[1]}
 const k0=argv.indexOf('--alone'),alone=k0>=0;if(alone)argv.splice(k0,1)
-const input=take('input','keys'),which=take('wreck','jonnakas'),[url='http://127.0.0.1:8690',out='']=argv
+const input=take('input','keys'),renderer=take('renderer',''),which=take('wreck','jonnakas'),[url='http://127.0.0.1:8690',out='']=argv
 if(out)mkdirSync(out,{recursive:true})
 const socket=()=>{try{globalThis.sessionStorage.setItem('resume-test','1')}catch{}}
-const {browser}=await launch(),bad=[],sleep=ms=>new Promise(r=>setTimeout(r,ms))
+const {browser}=await launch(renderer&&renderer!=='webgl'?{webgpu:true}:{}),bad=[],sleep=ms=>new Promise(r=>setTimeout(r,ms))
 const ok=(name,yes,seen='')=>{console.log((yes?'✓ ':'✗ ')+input+' · '+name+(seen===''?'':' · '+JSON.stringify(seen)));if(!yes)bad.push(name)}
 const home=[-90,-1618]
 const eyes=async page=>{await page.evaluate(async()=>{window.g=await import('./game.js');window.R=await import('./wreck-rules.js');window.__said=[];const el=document.querySelector('#toast');if(el)new MutationObserver(()=>{const t=el.textContent;if(t&&window.__said.at(-1)!==t)window.__said.push(t)}).observe(el,{childList:true,characterData:true,subtree:true});setInterval(()=>{if(globalThis.__cut?.active())globalThis.__cut.stop('check');g.p.input=g.net.now()},300)});await page.waitForFunction(()=>test.bank.purse.ready,null,{timeout:30000})}
 async function join(name,{touch=false,pad=false}={}){
   const wrap={newPage:async a=>(await browser.newContext(touch?{...a,hasTouch:true,isMobile:true}:a)).newPage()}
-  const side=await open(wrap,url,{...parseArgs(['--at','0,0','--time','13:00']),size:touch?[844,390]:[960,540],hud:true,'no-freeze':true,init:pad?plug:socket},name),{page}=side
+  const side=await open(wrap,url,{...parseArgs(['--at','0,0','--time','13:00']),size:touch?[844,390]:[960,540],hud:true,'no-freeze':true,...renderer&&{renderer},init:pad?plug:socket},name),{page}=side
   if(pad)await page.addInitScript(socket)
   await eyes(page);await page.evaluate(([x,z])=>debug.teleport(x,z),home)
   await page.waitForFunction(([x,z])=>[...test.town.tiles.values()].filter(t=>t.built&&t.grid&&Math.hypot(t.x-x,t.z-z)<330).length>=2&&!debug.landing&&!test.loading?.active,home,{timeout:100000,polling:200})

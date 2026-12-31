@@ -74,7 +74,7 @@ export function places(){
 export const line=()=>{const m=crew.post&&aboard();return m?lines[crew.post](m):''}
 onFrame(300.5,()=>{
   const s=p.seat;if(!isSub(s?.type))return seldom
-  if(s.with&&!w.game)G.objective=line()||'Kaasas · R sonar · B ninaaken'
+  if(s.with&&!w.game)G.goal('subcrew',line()||'Kaasas · R sonar · B ninaaken')
 })
 
 // ---- The sonar. A ping goes out along the beam; every echo is heard when it is due and only then stands on the picture.
