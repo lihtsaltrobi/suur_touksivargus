@@ -6,6 +6,7 @@
 import {riseOf} from './pad-street-rules.js'
 import {group,box,cyl,dispose,white} from './art.js'
 import {airframe} from './airframe.js'
+import {crashed,falling,maker} from './craft-fall.js' // B2332
 import {inside} from './city.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
@@ -41,8 +42,14 @@ function owned(){
   }
 }
 let h=null,own=stands[0],bumped=0
+maker('heli',(root,f)=>{const o=model(root,f.t&&craftBy[f.t]?{type:f.t,color:f.c,wear:0}:undefined);o.frame.rotation.set(0,Math.PI/2,0);return o})
+// B2332: where one of somebody's own came to lie is where its wreck is fetched from.
+G.craftLies=(key,{p:at},mine)=>{
+  const s=key&&mine&&net.state[key];if(!s||s.owner!=null||!(s.wear>=3)||s.id===undefined)return
+  const n=v=>Math.round(v*100)/100;net.change({[key]:{...s,x:n(at[0]),y:n(ground(at[0],at[2],at[1]+2)),z:n(at[2])}},null,()=>{})
+}
 // B2079: the ones that stand somewhere, not left out by far({x,z}), for one on foot (craft-mates.js).
-export const parkedAt=far=>stands.flatMap(q=>{const s=state(q);return far(s)||taken(s,q)?[]:[{x:s.x,y:s.y,z:s.z,a:s.a,type:q.look?.type||'kiil',ref:'stand:'+q.key}]})
+export const parkedAt=far=>stands.flatMap(q=>{const s=state(q);return q.hid||far(s)||taken(s,q)?[]:[{x:s.x,y:s.y,z:s.z,a:s.a,type:q.look?.type||'kiil',ref:'stand:'+q.key}]})
 const home=q=>({x:q.x,z:q.z,a:q.a,y:floor(q.x,q.z)})
 // On its own pad a free craft stands on the ground each player sees: whoever wrecked it may have been far from there.
 const state=(q=own)=>{const s=net.state[q.key];if(q.mine)return resting(q,s||q.look);return !s||s.owner==null&&Math.hypot(s.x-q.x,s.z-q.z)<.5?home(q):s}
@@ -99,7 +106,8 @@ function leave(crash=false){
     G.vy=0;G.grounded=false;net.update()
   }
   if(crash){
-    wreck.burst(at,p,G.elapsed);net.emit({wreck:{x:at.x,y:at.y,z:at.z}})
+    const {p:pitch,r}=tilt(at),f=crashed(at,{t:own.look?.type,c:own.look?.color,i:own.mine?own.key:undefined,a:at.a,p:pitch,r,v:[at.vx,at.vy,at.vz],w:at.turnRate||0}) // B2332
+    const spot={x:at.x,y:at.y,z:at.z,...f&&{f}};wreck.burst(spot,p,G.elapsed);net.emit({wreck:spot})
     p.fall=net.now();G.vy=0;G.grounded=false;own.spinOut=0
     toast(own.mine?'Kopter purunes · Sõidukid toob selle tagasi, remont €'+recovery(own.look):'Kopter purunes · uus Kiil ootab: '+own.name)
   }else step()
@@ -121,7 +129,7 @@ function fly(dt){
   share()
 }
 function stand(q,dt){
-  const s=state(q),show=!taken(s,q)&&!w.game&&distance(s)<400,close=!w.game&&distance(q)<500
+  const s=state(q),show=!taken(s,q)&&!w.game&&distance(s)<400&&!(q.hid=!!q.mine&&s.wear>=3&&falling(q.key)),close=!w.game&&distance(q)<500
   if(!q.parked){
     if(!show&&!close)return
     q.parked=model(outside,q.look)

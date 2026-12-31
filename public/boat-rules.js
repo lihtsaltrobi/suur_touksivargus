@@ -4,15 +4,16 @@
 import {project} from './projection.js'
 import {subs} from './sub-rules.js' // B2092
 
+// keel: how soon it stops sliding sideways, 1/s (B2332).
 // Kalapaat is slow and sturdy (a bump only slows it), the jaht is fast under sail.
 export const boats={
-  kala:{name:'Kalapaat',speed:16,back:4,accel:2.6,brake:5,turn:.8,length:7,beam:2.6,bounce:.5,sturdy:true},
-  jaht:{name:'Jaht',speed:30,back:3,accel:3.4,brake:4,turn:.55,length:9,beam:2.4,bounce:0,sturdy:false},
+  kala:{name:'Kalapaat',speed:16,back:4,accel:2.6,brake:5,turn:.8,length:7,beam:2.6,bounce:.5,sturdy:true,keel:4},
+  jaht:{name:'Jaht',speed:30,back:3,accel:3.4,brake:4,turn:.55,length:9,beam:2.4,bounce:0,sturdy:false,keel:4.5},
   // B1657: the Purjekas: a slow motor with the sails down (speed), the wind drives it with them up (sail-rules.js).
   purje:{name:'Purjekas',speed:5,back:2,accel:1.6,brake:1.4,turn:.7,length:8,beam:2.6,bounce:.2,sturdy:false,sails:true},
   // B2069: two that are only sold (craft-types.js): the rubber boat, light and quick to turn, and the fast motor boat.
-  rib:{name:'Kummipaat',speed:18,back:5,accel:5,brake:6,turn:1.15,length:4.6,beam:2.1,bounce:.45,sturdy:true},
-  kaater:{name:'Kaater',speed:36,back:5,accel:6,brake:5,turn:.75,length:7.4,beam:2.4,bounce:.1,sturdy:false},
+  rib:{name:'Kummipaat',speed:18,back:5,accel:5,brake:6,turn:1.15,length:4.6,beam:2.1,bounce:.45,sturdy:true,keel:2.2},
+  kaater:{name:'Kaater',speed:36,back:5,accel:6,brake:5,turn:.75,length:7.4,beam:2.4,bounce:.1,sturdy:false,keel:3},
   // B2092: the submarines, on the water boats like the others; under it sub-rules.js has the say.
   ...Object.fromEntries(Object.entries({vaatleja:'Vaatleja',aknalaev:'Aknalaev',kuldkala:'Kuldkala'}).map(([k,name])=>{const {speed,back,accel,brake,turn,long,round}=subs[k];return [k,{name,speed,back,accel,brake,turn,length:long,beam:round*2,bounce:.1,sturdy:true,sub:true}]})),
 }
@@ -121,9 +122,38 @@ export function stepBoat(b,{throttle=0,turn=0},dt,water,drive=null){
   const grip=drive?Math.max(drive.grip||0,clamp(Math.abs(b.speed)/4,0,1))*(b.speed<0?-1:1):clamp(Math.abs(b.speed)/4,0,1)*Math.sign(b.speed)
   const a=b.a+turn*s.turn*grip*dt
   const x=b.x-Math.sin(a)*b.speed*dt+(drive?.drift?.x||0)*dt,z=b.z-Math.cos(a)*b.speed*dt+(drive?.drift?.z||0)*dt
+  // B2332: out of a turn it slides to the outside of it, a light one more than a heavy one, and the way it makes stays as long.
+  if(!drive&&s.keel){
+    const slip=b.slip||0,to=clamp(turn*s.turn*grip*b.speed/s.keel,-.24*Math.abs(b.speed),.24*Math.abs(b.speed))
+    b.slip=slip+(to-slip)*(1-Math.exp(-s.keel*dt))
+    if(Math.abs(b.slip)>.01){
+      const c=Math.cos(a),n=Math.sin(a),on=Math.sign(b.speed)*Math.sqrt(Math.max(0,b.speed*b.speed-b.slip*b.slip)),X=b.x+(c*b.slip-n*on)*dt,Z=b.z-(n*b.slip+c*on)*dt
+      if(afloat(b.type,X,Z,a,water)){b.x=X;b.z=Z;b.a=a;return ''}
+    }
+  }
   if(afloat(b.type,x,z,a,water)){b.x=x;b.z=z;b.a=a;return ''}
-  b.speed=-b.speed*s.bounce
+  // B2332: along a shore or a quay met at a slant it scrapes on, slower, and is turned the way it goes; only what runs straight at it stops.
+  const off=!drive&&shoreAt(b.type,b.x,b.z,water)
+  if(off){
+    const dir=Math.sign(b.speed)||1,vx=-Math.sin(b.a)*dir,vz=-Math.cos(b.a)*dir,into=-(vx*off.x+vz*off.z)
+    if(into>0&&into<.6){
+      const go=Math.abs(b.speed)*(1-into)*dt,tx=vx+off.x*(into+.06),tz=vz+off.z*(into+.06),l=Math.hypot(tx,tz),want=Math.atan2(-tx*dir,-tz*dir)
+      const turned=b.a+clamp(Math.atan2(Math.sin(want-b.a),Math.cos(want-b.a)),-1.2*dt,1.2*dt)
+      for(const heading of [turned,b.a]){
+        const X=b.x+tx/l*go,Z=b.z+tz/l*go
+        if(afloat(b.type,X,Z,heading,water)){b.x=X;b.z=Z;b.a=heading;b.slip=0;b.speed*=Math.exp(-(.5+3*into)*dt);b.into=into;return 'scrape'}
+      }
+    }
+  }
+  b.speed=-b.speed*s.bounce;b.slip=0
   return 'bump'
+}
+// Which way the open water lies from a boat that touches the shore: a unit vector, or null in the middle of either.
+function shoreAt(type,x,z,water){
+  const r=boats[type].length*.5+1.5;let dx=0,dz=0
+  for(let i=0;i<12;i++){const u=Math.sin(i*Math.PI/6),v=Math.cos(i*Math.PI/6);if(!water(x+u*r,z+v*r)){dx-=u;dz-=v}}
+  const l=Math.hypot(dx,dz)
+  return l>.5?{x:dx/l,z:dz/l}:null
 }
 
 // B2069: what a run at the shore at so many m/s does to a boat of one's own, of the 3 that sink it: nothing below 7, a sturdy one a third.

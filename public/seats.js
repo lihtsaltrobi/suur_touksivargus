@@ -143,7 +143,10 @@ export function sit(o,car,type,n,t){
   const pitch=car.rotation.x||0
   o.position.set(v.x,v.y-L.seats[n-1][1]*Math.sin(pitch),v.z)
   o.rotation.set(pitch,v.a,car.bike?.rotation.z||0,'YXZ')
-  if(L.craft)v.y+=car.boat?.position.y||0,o.position.y=v.y,o.rotation.x=0 // B2079: it rocks with the boat
+  if(L.craft){ // B2079: it rocks with the boat; B2332: which is turned whole (boats.js), its height with it
+    const roll=car.rotation.z||0,[x,z]=L.seats[n-1]
+    o.position.y=v.y+(car.boat?.position.y||0)-z*Math.sin(pitch)+x*Math.sin(roll);o.rotation.z=roll
+  }
   if(!o.body)return
   // Relative to the body's own scale (people are 1.8 m), so a seat never resizes the person.
   const base=o.body.userData.base??=o.body.scale.clone()

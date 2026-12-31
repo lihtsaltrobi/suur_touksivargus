@@ -19,6 +19,7 @@ import {build,nearby,status,homeOf,engine,clockNow} from './airport.js'
 import {shaping} from './airport-art.js'
 import {warm} from './bit-by-bit.js'
 import {offend} from './police-play.js'
+import {crashed,maker} from './craft-fall.js' // B2332
 import {crimes} from './chase.js'
 import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,town,outside,camera,copter,pad,ui,wreck,distance,floor,roof,seldom,everybody} from './game.js'
 
@@ -37,6 +38,8 @@ function airliner(root,k){
   const o=group(root),frame=group(o,0,spec.pivot,0),body=build({kind,look,name:nameOf(look),length:spec.long*2},frame)
   body.g.position.y=-spec.pivot;frame.rotation.order='YXZ';o.name='Lennuk · äraviidud';o.frame=frame;o.k=k;o.air=body;o.jet=kind==='jet'||kind==='freighter';return o
 }
+// B2332: as it lies crashed: its wheels in, its frame turned with the whole of it.
+maker('plane',(root,f)=>{if(!ready('planes'))return null;const o=airLook(f.k)?airliner(root,f.k):model(root,stands.find(s=>s.k===f.k)||stands[0]);if(o?.air?.gear)o.air.gear.visible=false;if(o)o.rotor=null;return o})
 const ids=[0,1,2,3,4,5,'s2'],nameOf=look=>homeOf(ids.find(i=>homeOf(i).look===look))?.name||''
 const stands=hangars.map(q=>({...q,parked:null,asked:0,mark:{x:q.x,z:q.z,color:q.k===1?0x1f2f63:0x5d666e,icon:'✈',label:q.k===1?'Sinu lennuk · '+q.name:q.name+' · Ämari'}}))
 let h=null,own=stands[0],bumped=-9,look=0
@@ -107,7 +110,8 @@ function leave(crash=false,moved=false){
   if(!h)return
   const at=h,spot=own.air?null:crash?home(own):{x:at.x,y:at.y,z:at.z,a:at.a};h=null;G.heli=null;p.heli=undefined
   if(crash){
-    wreck.burst(at,p,G.elapsed);net.emit({wreck:{x:at.x,y:at.y,z:at.z}});p.fall=net.now()
+    const f=crashed(at,{k:own.k,a:at.a,p:at.pitch,r:at.roll,v:[-Math.sin(at.a)*at.speed,at.vy,-Math.cos(at.a)*at.speed]}),to={x:at.x,y:at.y,z:at.z,...f&&{f}} // B2332
+    wreck.burst(to,p,G.elapsed);net.emit({wreck:to});p.fall=net.now()
     toast(own.air?typeof own.id==='number'?'Lennuk purunes · '+own.name+' saadab järgmise lennu ajaks uue':'Lennuk purunes · uus ootab lennujaamas':'Lennuk purunes · uus '+own.name+' ootab '+(own.k===1?'lennujaamas':'Ämaris'))
   }else if(!moved)for(const d of [-1,1]){
     const off=(own.spec.half||1.1)+1.3,x=at.x+Math.cos(at.a)*off*d,z=at.z-Math.sin(at.a)*off*d

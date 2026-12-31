@@ -731,6 +731,7 @@ export function vehicleSolids(){
   if(G.yachtSolids)G.yachtSolids(boxes) // B2079
   if(G.subSolids)G.subSolids(boxes) // B2088
   if(G.cafeSolids)G.cafeSolids(boxes) // B2088
+  G.fallSolids?.(boxes) // B2332
   if(G.craftSolids)boxes.push(...G.craftSolids()) // B2079
   for(const c of favourCars())if(distance(c)<16)add(c.x,c.y,c.z,c.type,c.a,undefined,c.ref) // B1795
   for(const {g:{position:q},q:{a},kind,unit:u} of calls())if(distance(q)<16){if(kind==='fire')boxes.push({...solid(q.x,q.z,u.wide*2,u.half*2,q.y+3,a),base:q.y,stand:true,ref:q,slot:0});else add(q.x,q.y,q.z,'Van',a,undefined,q)} // B1790

@@ -25,9 +25,9 @@ const all=tumbles(),heights=new Map();let heightsTill=0 // the ground of the pla
 const go=onFrame(205.5,()=>{if(!all.jobs.length)return seldom;last.longest=Math.max(last.longest,all.run(G.elapsed,Math.max(1.5,Math.min(5,13-(G.worked??13)))))})
 // Sends the moving bodies off; not: the thing or ride they come from, whose own solids are gone. others: whether what they
 // push moves too on this page. Calls then() with every body moved when all is known.
-export function tumble(moving,not,then,{keys,others=true}={}){
+export function tumble(moving,not,then,{keys,others=true,far=limits.reach+2}={}){
   if(!moving.length)return then([])
-  const began=performance.now(),[x,,z]=moving[0].p,far=limits.reach+2,met=[]
+  const began=performance.now(),[x,,z]=moving[0].p,met=[]
   for(const fill of sources)fill(met,x,z,far)
   const near=met.filter(b=>b.ref!==not&&!moving.some(o=>o===b||o.own&&o.own===b.own||o.ref?.ride&&o.ref.ride===b.ref?.ride))
   if(near.length>most){near.sort((a,b)=>Math.hypot(a.p[0]-x,a.p[2]-z)-Math.hypot(b.p[0]-x,b.p[2]-z));near.length=most}

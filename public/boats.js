@@ -14,6 +14,8 @@ import {level} from './aim.js'
 import {boats,craft,stepBoat,harm,landings,landingNear,openSea,onIsland,island,aegna,openArea,binoculars,zoomFov,ride,quay,quayFloors,underPier,mooredBeside,aegnaPier,aegnaFloors,standAt,surface,berths,berthBeside} from './boat-rules.js'
 import {windOf,stepSail,rigged,packSail,unpackSail,heelOf,offBow,windWords,rig} from './sail-rules.js'
 import {jettyFloor} from './ships.js'
+import {float,hulls,afloat as onWater} from './boat-motion-rules.js' // B2332
+import {air} from './wind-rules.js'
 import {citySeconds} from './clock.js'
 import {sources,thing} from './street-mirror.js'
 import {datum} from './streets.js'
@@ -26,7 +28,7 @@ import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,s
 import {show} from './screen.js'
 
 const {keys,actors}=G
-let b=null,bumped=0,isle=null,marina=null,overlay=null
+let b=null,bumped=0,scraped=0,isle=null,marina=null,overlay=null
 const moored=new Map() // B1657: berth → its moored model
 const wood=0xb88a5c,concrete=0xb9b4a8,steel=0x3d434b
 export const water=(x,z,least)=>town.water(x,z,least)&&!town.hulls?.(x,z)&&!underPier(x,z,.2)&&!G.yachtIn?.(x,z)&&!G.subIn?.(x,z)&&!G.projectIn?.(x,z) // B1394: ships and jetties stop a boat
@@ -434,7 +436,9 @@ function steer(dt){
   const came=Math.abs(b.speed)
   sailing=boats[b.type].sails?stepSail(b,input,Math.min(dt,.1),water,windNow()):null
   if(boats[b.type].sub){G.sub.steer(b,input,Math.min(dt,.1));if(b)share();return} // B2092
-  if((sailing?sailing.out:stepBoat(b,input,Math.min(dt,.1),water))==='bump'&&G.elapsed-bumped>1.5){
+  const met=sailing?sailing.out:stepBoat(b,input,Math.min(dt,.1),water)
+  if(met==='scrape'&&came>3&&G.elapsed-scraped>.45){scraped=G.elapsed;G.shake=Math.max(G.shake||0,.12);sound.thud(.7+Math.min(1.3,came*b.into*.12));if(b.own)b.wear=Math.min(2.9,b.wear+harm(b.type,came*b.into)*.5)} // B2332
+  if(met==='bump'&&G.elapsed-bumped>1.5){
     bumped=G.elapsed;G.shake=.4;sound.thud(2)
     // B2069: a boat of one's own takes harm from a hard run at the shore, and in the end it sinks.
     if(b.own){b.wear=Math.min(3,b.wear+harm(b.type,came));if(b.wear>=3)return quit(null,true)}
@@ -465,7 +469,7 @@ function windDial(){
   dial.querySelector('[data-wind]').textContent='Tuul '+wv.speed.toFixed(0)+' m/s · '+windWords(φ)
   dial.querySelector('[data-stall]').hidden=!(sailing?.stalled)
 }
-function draw(){
+function draw(dt){
   if(!isle&&(p.z<-7000||G.bino))isle=buildIsle()
   marina??=buildMarina()
   if(isle)isle.visible=Math.hypot(camera.position.x-aegna.x,camera.position.z-aegna.z)<(G.bino?7000:3000)||camera.position.z<openArea.south+800
@@ -487,14 +491,18 @@ function draw(){
     if(!o)continue
     const type=q.boat,look=type&&pilotOf(net.state,q===p?net.id:q.id,'boat'),tint=look&&look.type===type?look.color:undefined
     if(o.boat&&(o.boat.type!==type||o.boat.tint!==tint)){dispose(o.boat);o.boat=null}
-    if(!type){if(o.hid){if(o.body)o.body.visible=true;o.hid=false}continue}
+    if(!type){if(o.tossed){o.rotation.x=o.rotation.z=0;o.tossed=false;o.afloat=null}if(o.hid){if(o.body)o.body.visible=true;o.hid=false}continue}
     if(!o.boat&&!ready('ships'))continue
     o.boat??=boatModel(o,type,tint)
     if(boats[type]?.sub){G.sub.pose(o,q,q===p&&b);if(o.gun)o.gun.visible=false;continue} // B2092
-    o.boat.position.y=Math.sin(G.elapsed*1.7)*.06
+    // B2332: the whole of it, with whoever stands in it, on the swell, its bow up and leaning into the turn (boat-motion-rules.js).
+    if(hulls[type]&&o.position.distanceTo(camera.position)<300){
+      const s=float(o.afloat??=onWater(),type,boats[type],o.position.x,o.position.z,o.rotation.y,net.now()/1000%86400,dt,G.wind||0,air)
+      o.rotation.order='YXZ';o.rotation.x=s.pitch;o.rotation.z=s.roll;o.boat.position.y=s.y;o.tossed=true
+    }
     // B1657: a Purjekas heels to leeward and shows its sails: one's own from the boat, the others' from p.sail.
     const own=q===p&&b?.hoist!==undefined,s=own?b:unpackSail(q.sail),heel=own?b.heel:heelOf(9,s.hoist,s.boom)
-    o.boat.rotation.z=Math.sin(G.elapsed*1.1)*.03-(o.boat.rig?heel:0)
+    o.boat.rotation.z=-(o.boat.rig?heel:0)
     rigSail(o.boat,s.hoist,s.boom,G.elapsed)
     if(o.gun)o.gun.visible=false
   }
@@ -628,7 +636,7 @@ function sailHint(){
   if(sailing?.stalled)return 'Vastu tuult! Pööra A/D-ga tuulest eemale · R purjed alla'
   return (b.hoist<1?'purjed lähevad üles':'purjed üleval')+' · R purjed alla · tuul '+wv.speed.toFixed(0)+' m/s '+windWords(φ)
 }
-onFrame(483,()=>{if(!w.game&&p.room==='city')draw()})
+onFrame(483,dt=>{if(!w.game&&p.room==='city')draw(dt)})
 onFrame(505,()=>b?view():seldom)
 onFrame(512,()=>lens())
 onUi(459,()=>{for(const m of marks)if(!mapMarks.includes(m))mapMarks.push(m)})
