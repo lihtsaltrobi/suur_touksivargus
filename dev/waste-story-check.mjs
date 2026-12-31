@@ -41,11 +41,25 @@ try{
     const e=await page.evaluate(()=>{g.G.promptAt=0;g.runPrompt();return g.G.action?.label||''});ok('E: Räägi · '+name,/^Räägi · /.test(e),e)
     await page.evaluate(()=>g.G.action?.fn());await sleep(1200);await shot(who+'-raagib');ok(name+' says what they remember',/Mis veel|Head päeva/.test((await asked()).text),await asked());await press('Mis veel');await sleep(900);await press('Selge');await press('Head päeva');await sleep(400)
   }
-  // Both ends say that what follows is to come.
+  // One end says that what follows is to come, the other goes on (B2110, below).
   for(const [kasi,end] of [['labidas','pere'],['tass','aus']]){
     await page.evaluate(kasi=>test.wasteStory.set({done:['raskekast','kotlet','juubel','kviitung','talgud'],chose:{kapp:'peida',raamat:'loe',peatus:'tee',toost:'nali',virve:'jaab',koht:'mooda',kasi}}),kasi);await sleep(700)
-    await page.evaluate(()=>test.wasteFirm.show('now'));await sleep(1200);await shot('lopp-'+end);ok('the end '+end+' is in the page',await page.evaluate(()=>/Järgmine peatükk .* tuleb\./.test(document.body.innerText)));await page.evaluate(()=>g.phoneApp.close?.(false))
+    await page.evaluate(()=>test.wasteFirm.show('now'));await sleep(1200);await shot('lopp-'+end);ok('the end '+end+' is in the page',await page.evaluate(end=>(end==='aus'?/Järgmine peatükk .* tuleb\./:/Vanahärra helistab ise/).test(document.body.innerText),end));await page.evaluate(()=>g.phoneApp.close?.(false))
   }
+  // B2110: the family's tab, as errand boy, trusted and boss; the book, an order, whoever is at the door.
+  const five=['raskekast','kotlet','juubel','kviitung','talgud'],chose={kapp:'peida',raamat:'loe',peatus:'tee',toost:'nali',virve:'jaab',koht:'mooda',kasi:'labidas',amet:'leida',vanne:'kohv',kastid:'alles',teab1:'kolk',luik:'raagi',raha:'virve',kasi2:'leida',kahtlus:'vaikselt'}
+  const calm={pealt:Date.now(),otsing:Date.now(),reid:Date.now()},state=(done,pere,more)=>page.evaluate(o=>test.wasteStory.set(o),{done:[...five,...done],chose:{...chose,...more},pere:{traitor:'kolk',event:null,was:calm,heat:10,order:null,last:0,works:0,named:null,...pere}})
+  const tab=async name=>{await page.evaluate(()=>test.wasteFirm.show('pere'));await sleep(1300);await shot(name);return page.evaluate(()=>document.body.innerText)}
+  const tap=t=>page.evaluate(t=>{const b=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.innerText.includes(t));b?.click();return !!b},t)
+  await state(['istung1','kaovad'],{black:130});await sleep(700);let t=await tab('pere-jooksupoiss');ok('an errand boy sees the jar, no book',/Hapukapsapurk/.test(t)&&/€130/.test(t)&&!/Raamat kannatab/.test(t),t.slice(0,400))
+  await state(['istung1','kaovad','pohi','istung2','kaitse'],{black:320,tests:[{job:'pohi',who:'kolk',leak:true},{job:'kaitse',who:'kenno',leak:false}]});await sleep(700);t=await tab('pere-usaldatud');ok('the trusted one has the book and knows something',/Raamat kannatab/.test(t)&&/Mida ma tean/.test(t),t.slice(0,600))
+  const was=await page.evaluate(()=>[test.wasteStory.view.pere.black,test.wasteFirm.live().till]);ok('a sum goes through the books',await tap('Nii palju, kui raamat')&&await until(`test.wasteStory.view.pere.black<${was[0]}`),was);await sleep(600);await shot('pere-kirjas');ok('and lands in the till',await page.evaluate(w=>test.wasteFirm.live().till>w,was[1]))
+  await state(['istung1','kaovad','pohi','istung2','kaitse','lepe','istung3'],{black:200});await sleep(700);t=await tab('pere-peremees');ok('the boss gives orders',/Käsk/.test(t)&&/viimast istungit/.test(t),t.slice(0,600))
+  ok('one goes out',await tap('Tooge sadamast')&&await until(`!!test.wasteStory.view.pere.order`),await page.evaluate(()=>test.wasteFamily.waiting));await sleep(600);await shot('pere-teel');await page.evaluate(()=>g.phoneApp.close?.(false))
+  await page.evaluate(()=>{const b=document.querySelector('#askMenu:not([hidden]) .x,#askMenu:not([hidden]) [aria-label="Sulge"]');b?.click()})
+  await state(['istung1','kaovad','pohi','istung2','kaitse','lepe','istung3'],{black:200,heat:92,was:{}});ok('somebody is at the door by themselves',await until(`!!document.querySelector('#askMenu:not([hidden])')&&!!test.wasteStory.view.pere.event`,30e3),await page.evaluate(()=>test.wasteStory.view.pere));await sleep(700);await shot('uks')
+  ok('the raid is answered',await page.evaluate(()=>{const b=document.querySelector('#askMenu:not([hidden]) li button');b?.click();return !!b})&&await until(`!test.wasteStory.view.pere.event`));await sleep(700);await shot('uks-vastus')
+  await state(['istung1','kaovad','pohi','istung2','kaitse','lepe','istung3','reetur'],{named:{who:'kolk',right:true,true:'kolk',fate:'andeks'}},{nimi:'kolk',saatus:'andeks',lopp:'jagas'});await sleep(700);t=await tab('pere-lopp');ok('the end is in the page',/neli tooli/.test(t),t.slice(0,400))
 }catch(e){bad.push(e.message);console.log('  VIGA '+e.stack)}
 await browser.close()
 const real=errors.filter(e=>!/404|Failed to load/.test(e));if(real.length)console.log('page errors:\n'+[...new Set(real)].join('\n'))

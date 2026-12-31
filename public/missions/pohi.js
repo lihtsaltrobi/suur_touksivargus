@@ -27,11 +27,11 @@ export const mission={
       {kind:'haul',text:'Sõida Logi tänavale. Põhi ei tohi kolksuda',ride:'BinLorry',most:5,to:{...P(1371.4,-703.6),r:12},lost:'Põhi kukkus alla ja tänav lõhnab nagu pagariäri. Alusta uuesti.',
         talk:[{who:t,when:calm,text:'Kõik magavad. Ainult kajakas vaatab. Ta ei räägi, ta on ka asjaga seotud.'},{who:t,when:seen,text:'Mul on kuklas sihuke tunne. Nagu keegi jooks mu selja taga kohvi.',wait:1}],
         quips:{bump:[{who:t,text:'Põhi ütles „kõll“. Põhjad ei ütle tavaliselt midagi.'},{who:t,text:'Nüüd on kabiinis vanillilõhn. Ära naerata, see paistab kahtlane.'}]}},
-      {kind:'use',text:'Tule autost välja ja vaata, kas põhi peab',name:'põhi',thing:'vints',verb:'Vaata põhja alla',n:1,r:8,secs:4,spots:[P(1368.4,-702)],
+      {kind:'use',text:'Tule autost välja ja vaata, kas põhi peab',name:'põhi',thing:'vints',verb:'Vaata põhja alla',n:1,r:8,secs:4,spots:[P(1373.1,-703)],
         talk:[{who:t,text:'Põhi peab. Kala ka. Kala vaatab mulle otsa.'}]}
     ]},
-    {id:'kontroll',text:'Logi tänaval seisab keegi oma tassiga',cp:P(1366,-700.5,.6),hour:3.2,when:seen,cars:[{...lorry,...P(1371.4,-703.6,2.9)}],stand:[{who:s,at:P(1363.6,-707.2,-2.4)}],do:[
-      {kind:'reach',text:'Mine Sääse juurde',at:P(1364.6,-704.8),r:3.4,talk:[
+    {id:'kontroll',text:'Logi tänaval seisab keegi oma tassiga',cp:P(1373.8,-700.2,-2.97),hour:3.2,when:seen,cars:[{...lorry,...P(1369.4,-703.4,.22)}],stand:[{who:s,at:P(1374.9,-693.6,.17)}],do:[
+      {kind:'reach',text:'Mine Sääse juurde',at:P(1374.4,-696.6),r:3,talk:[
         {who:s,when:c=>leak(c)&&c.teab1==='kenno',text:'Tere hommikust. Mulle öeldi, et te lähete kell kolm. Te olete täpne inimene.'},
         {who:s,when:c=>leak(c)&&c.teab1==='kolk',text:'Tere hommikust. Mulle öeldi, et te tulete läbi põhjavärava. Ja tulitegi.'},
         {who:s,when:c=>leak(c)&&c.teab1==='tootaja',text:'Tere hommikust. Mulle öeldi, et teil on põhja all kaheksa kotti. Kaheksa on ilus arv.'},

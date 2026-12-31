@@ -25,15 +25,16 @@ function patch(m,y,u0,v0,u1,v1,c){
   box(m,c,0,0,0,1,1,1).geometry=g
 }
 const build={
-  // The canteen's terrace at the back: three walls, a tin roof, the back table by the warm lamp.
-  terrass(m,y,o){
-    for(let i=0;i<17;i++)box(m,plank[i%3],0,y(0,-3+i*.38)+.05,-3+i*.38,10,.06,.36)
-    box(m,0xe4d9bd,0,1.35,-3.25,10.2,2.8,.16);box(m,0x9c3f34,0,.45,-3.15,10,.9,.05)
-    for(const e of [-1,1]){box(m,0xe4d9bd,e*5,1.35,-1.3,.16,2.8,3.9);box(m,0x9c3f34,e*4.9,.45,-1.3,.05,.9,3.8);box(m,0x9fc4d4,e*4.9,1.75,-1.1,.05,1,1.7);for(const v of [-1.98,-1.1,-.22])box(m,white,e*4.88,1.75,v,.07,1.08,.07);box(m,0x6b4a2f,e*4.9,1.35,3.1,.16,2.8,.16)}
-    const r=box(m,0x5b2f2a,0,2.92,.05,10.9,.1,7.3);r.rotation.x=.05;for(let i=0;i<18;i++){const q=box(m,0x6d3a33,-5.2+i*.61,2.98,.05,.06,.05,7.3);q.rotation.x=.05}
-    box(m,0x6b4a2f,0,2.62,3.1,9.9,.22,.14)
+  // The canteen's terrace at the back: three walls, a tin roof, the back table by the warm lamp. shell (B2110): walls and roof are a
+  // mesh of their own, so that see-through.js takes only them away before the camera and nobody sits at no table.
+  terrass(m,y,o,shell,floor){
+    for(let i=0;i<17;i++)box(floor,plank[i%3],0,y(0,-3+i*.38)+.05,-3+i*.38,10,.06,.36)
+    box(shell,0xe4d9bd,0,1.35,-3.25,10.2,2.8,.16);box(shell,0x9c3f34,0,.45,-3.15,10,.9,.05)
+    for(const e of [-1,1]){box(shell,0xe4d9bd,e*5,1.35,-1.3,.16,2.8,3.9);box(shell,0x9c3f34,e*4.9,.45,-1.3,.05,.9,3.8);box(shell,0x9fc4d4,e*4.9,1.75,-1.1,.05,1,1.7);for(const v of [-1.98,-1.1,-.22])box(shell,white,e*4.88,1.75,v,.07,1.08,.07);box(shell,0x6b4a2f,e*4.9,1.35,3.1,.16,2.8,.16)}
+    const r=box(shell,0x5b2f2a,0,2.92,.05,10.9,.1,7.3);r.rotation.x=.05;for(let i=0;i<18;i++){const q=box(shell,0x6d3a33,-5.2+i*.61,2.98,.05,.06,.05,7.3);q.rotation.x=.05}
+    box(shell,0x6b4a2f,0,2.62,3.1,9.9,.22,.14)
     // The hatch to the kitchen: pots, bread, a ladle.
-    box(m,0x2b1d14,2.7,1.5,-3.14,2,.95,.06);box(m,wood,2.7,1,-3,2.2,.08,.5);cyl(m,steel,2.1,1.22,-3.02,.34,.36,.34);cyl(m,0xa8452f,2.75,1.18,-3.02,.4,.28,.4);box(m,0xb7864e,3.35,1.12,-3,.4,.16,.24);box(m,warm,2.7,1.85,-3.12,1.7,.1,.05)
+    box(shell,0x2b1d14,2.7,1.5,-3.14,2,.95,.06);box(shell,wood,2.7,1,-3,2.2,.08,.5);cyl(shell,steel,2.1,1.22,-3.02,.34,.36,.34);cyl(shell,0xa8452f,2.75,1.18,-3.02,.4,.28,.4);box(shell,0xb7864e,3.35,1.12,-3,.4,.16,.24);box(shell,warm,2.7,1.85,-3.12,1.7,.1,.05)
     // The back table under its lamp, a white cloth, dahlias; lunch for two.
     {const g=group(m,-1.9,y(-1.9,-1.5)+.08,-1.5);box(g,0xfbf8ef,0,.74,0,1.56,.05,.96);for(const b of [-1,1])box(g,0xf1ede1,0,.62,b*.475,1.54,.24,.015);legs(g,1.5,.9,.72);plate(g,0,.77,-.26,1);plate(g,0,.77,.27,1);dahlias(g,.52,.77,-.05);cyl(g,0xe9e2cf,-.5,.83,.12,.08,.12,.08);cyl(g,0xe9e2cf,-.45,.83,-.22,.08,.12,.08)}
     chair(m,-1.9,y(-1.9,-2.35)+.08,-2.35,Math.PI);chair(m,-1.9,y(-1.9,-.6)+.08,-.62,0);cyl(m,black,-1.9,2.5,-1.5,.02,.5,.02);spire(m,0x9c3f34,-1.9,2.26,-1.5,.5,.24,.5);orb(m,warm,-1.9,2.12,-1.5,.16,.14,.16)
@@ -101,9 +102,9 @@ const build={
   }
 }
 export function site(parent,id,y){
-  const o=group(parent),m=group(o),words=build[id](m,y,o);bake(m,'waste-story-'+id);words()
+  const o=group(parent),m=group(o),own=[group(o),group(o)],words=build[id](m,y,o,...own);bake(m,'waste-story-'+id);own.forEach((g,i)=>g.children.length?bake(g,'waste-story-'+id+'-'+i):o.remove(g));own[1].userData.building=true;words()
   // A sign is read from its front only; from behind it is dark wood, or the cloth of a banner.
-  for(const s of [...o.children])if(s!==m&&s.isMesh){const b=new T.Mesh(s.geometry,backs[id]||backs.puu);b.rotation.y=Math.PI;b.position.z=-.01;s.add(b)}
+  for(const s of [...o.children])if(s!==m&&!own.includes(s)&&s.isMesh){const b=new T.Mesh(s.geometry,backs[id]||backs.puu);b.rotation.y=Math.PI;b.position.z=-.01;s.add(b)}
   return o
 }
 const of=color=>new T.MeshStandardMaterial({color,roughness:.9}),cloth=of(0xe9dfc6),backs={puu:of(0x6b4a2f),suvila:cloth,mets:cloth}

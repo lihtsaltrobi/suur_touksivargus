@@ -1,6 +1,6 @@
 # Prügivedu: lugu ja teelahe (B2109, käsikiri)
 
-Seis: **robi kinnitatud; viis missiooni, inimesed, paigad ja teelahe on ehitatud.** Kuidas see töötab: [business.md](business.md) ja [missions.md](missions.md). Eeldab oma prügiveofirmat (B2108). Pärast seda tulevad maffia tee (B2110) ja aus tee (B2111).
+Seis: **robi kinnitatud; viis missiooni, inimesed, paigad ja teelahe on ehitatud.** Kuidas see töötab: [business.md](business.md) ja [missions.md](missions.md). Eeldab oma prügiveofirmat (B2108). Pärast seda tulevad maffia tee (B2110, ehitatud, all lõpus) ja aus tee (B2111).
 
 ## Lühidalt
 
@@ -70,6 +70,31 @@ Vanahärra korraldab talgud. Kogu linnaosa koristab metsa, supikatel auriseb ja 
 - **Mängus:** pead juhtima talgulisi nii, et õige koht kas leitakse või jääb leidmata: jagad tööjuppe, viid supi valesse kohta, ajad kopa kraavi. Lõpus oled ühel lagendikul koos Vanahärra, Sääse ja oma esimese töötajaga.
 - **Teelahe:** Vanahärra ulatab sulle labida: „Kata kinni.“ Sääsk ulatab sulle tassi: „Või istu natuke.“ Mida varem oled teinud, seda rohkem või vähem jääb siin valida. Kes on ühele poole väga kaldu, sellele teine pool enam kätt ei ulata.
 - **Pärast:** Vanahärra juures algab maffia tee (B2110), Sääse juures aus tee (B2111). Töötaja ütleb mõlemal juhul välja, mida ta sinust arvab. See lause on kokku pandud sellest, mida sa päriselt tegid.
+
+## Maffia tee (B2110)
+
+Kes kattis labidaga kinni, saab veerand tunni pärast kõne: tagumine laud, täna õhtul. Kaheksa osa, kolm astet. Iga aste avab teist mängu, mitte ainult suurema summa.
+
+| Aste | Osa | Mida mängitakse | Mida otsustatakse |
+|---|---|---|---|
+| Jooksupoiss | Tagumine laud (istung) | kolm inimest, kolm plaani | kelle plaan; mida ütled Sääsele |
+| | Valged kastid | hiilimine valvurite vahel, kastide vedu | kellele kastid lähevad |
+| | Topeltpõhi | kotid auto põhja alla, öine sõit, kontroll teel | kellele ütled, mis auto põhjas on |
+| Usaldatud | Must raamat (istung) | raamat, proua Asta küsimus | kuidas Astaga; kes raamatut peab |
+| | Kaitse | jutt, mis ei tohi olla ähvardus; kaklus kohvrite pärast | kellele räägid; mida võtad tasuks |
+| | Lepe | lõuna, mis läheb hapuks; tagaajamine prügiautoga | kellele räägid; kuidas linn jagada |
+| Peremees | Tühi tool (istung) | kolm süüdistust, igaühel oma huvi | kes istub kõrvale; kuidas reeturit otsid |
+| | Keegi räägib | lõks sadamas, varitsus | kelle nimi, mis temast saab, kes jääb lauda |
+
+- **Purk ja raamat.** Töö raha läheb hapukapsapurki. Kulutada saab seda alles siis, kui see on firma raamatus „erivedudena“ kirjas. Raamat kannatab osa sellest, mida päris kliendid maksavad. Rohkem kirjutada saab, aga siis hakkab Sääsk lugema ja vaikimine maksab lisaks.
+- **Kuumus.** Numbrit ei näidata, öeldakse sõnadega. Jahtub ise. Kui on liiga kuum, tuleb külaline: telefoni kuulatakse pealt, õu otsitakse läbi või tehakse reid. Igaühele saab vastata mitut moodi. Kes ära on, seda ei karistata: korraga ootab üks külaline ja ta ei kasva.
+- **Reetur.** Esimesel istungil valib server ühe kolmest: Kenno, Kolk või sinu töötaja. Keda on halvasti koheldud, see on tõenäolisem. Leht ei saa seda teada enne, kui nimi on öeldud. Kolm korda saab öelda ühele inimesele ühe asja; kui Sääsk seda teab, on selge, kust. Lisaks märk Sääse autos ja teine märk sellele, kes laua taga rusikaga ei löö. Vale nimi maksab inimese, maine või sõpruse, mitte firma.
+- **Peremees** saadab kord päevas ühe inimese tööle. Kolme töö pärast (või kahe, kui oma jõuk hoiab mõnda rajooni) tuleb viimane istung.
+- **Jõuk.** Pere töö loeb jõugule teona (`pere`, `crew-rules.js`) seal rajoonis, kus see tehti. Oma jõugu rajoon teeb käsud vaiksemaks. Eraldi süsteemi ei ole. Kellel jõuku ei ole, see jõuab sama kaugele.
+- **Lõpp** on `familyEnd()` failis `public/waste-family-rules.js`: `{lopp, named, right, traitor, fate, heat}`, kus `lopp` on `ise`, `kenno`, `jagas` või `valja`. Seda loeb B2111.
+- **Raha.** `node dev/waste-family-year.mjs` mängib kuuskümmend päeva: hoolikas saab umbes 140 € päevas, ahne 70–90 €, lohakas 30–50 €. Topeltpõhja ja teisi töid saab uuesti teha poole purgiraha eest, iga kord ootab vahepeal ligi ööpäev.
+
+Failid: reeglid `public/waste-family-rules.js`, kõned `waste-family-calls.js`, leht `waste-family.js`, missioonid `public/missions/istung1.js` kuni `reetur.js`, server `server/waste-story.mjs`.
 
 ## Sõpradega
 

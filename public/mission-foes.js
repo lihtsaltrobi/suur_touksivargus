@@ -282,7 +282,7 @@ export const chase={
     const clear=prey.length>0&&prey.every(q=>s.foes.every(f=>gap(f,q)>(d.gap??C.gap))),was=s.free
     if(prey.length&&!clear||now-s.t0>C.come)s.met=true // not over before they have come at all
     s.free=clear&&s.met?s.free||now:0
-    return {news:news||!was!==!s.free,shots,done:!d.through&&!!s.free&&now-s.t0>=C.least&&now-s.free>=(d.secs??C.secs)*1000||!!d.to&&prey.length>0&&prey.every(q=>gap(q,d.to)<=d.to.r)}
+    return {news:news||!was!==!s.free,shots,done:!d.through&&!!s.free&&now-s.t0>=C.least&&now-s.free>=(d.secs??C.secs)*1000||!!d.to&&prey.length>0&&prey.every(q=>gap(q,d.to)<=d.to.r)&&(!d.ride||prey.some(q=>q.ride===d.ride))}
   },
   places:(s,d)=>d.to?[{...d.to}]:[],
   foes:s=>s.foes.map(({x,z})=>({x,z})),

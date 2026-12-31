@@ -50,7 +50,7 @@ function play(v,m,me,mates,now,foes,of){
   }
   if(d.kind==='stray'){if(s.by)return s.by===m?go(d.to,1):{};const f=foes.get(90);return f?{...go(f,1),...gap(me,f)<2.3&&s.mode!=='go'&&{act:say({do:'grab'})}}:{}}
   if(d.kind==='haul')return m>1?{}:{...go(d.to,1),ride:d.ride,speed:Math.max(4,Math.min(14,gap(me,d.to)*.45))}
-  if(d.kind==='answer')return s.wait||s.votes[m]!==undefined?{}:{act:say({do:'say',k:s.n},d.asks[s.n].options.findIndex(o=>o.ok))}
+  if(d.kind==='answer')return s.wait||!d.asks[s.n]||s.votes[m]!==undefined?{}:{act:say({do:'say',k:s.n},d.asks[s.n].options.findIndex(o=>o.ok))}
   if(d.kind==='hide'){
     const l=[...foes].filter(([i])=>i<90).map(([i,f])=>({...f,i})),sees=(f,o,r)=>gap(f,o)<3||f.st==='chase'&&gap(f,o)<22||gap(f,o)<r&&Math.abs(turned(headingTo(f,o)-(f.a||0)))<1.05&&s.chat[f.i]<now
     if(s.by===m){
@@ -104,7 +104,7 @@ function play(v,m,me,mates,now,foes,of){
     if(k<20&&l>d.to.r){x+=(me.x-f.x)/k*1.1;z+=(me.z-f.z)/k*1.1;const u=Math.hypot(x,z)||1;return go({x:me.x+x/u*4+z/u*1.5,z:me.z+z/u*4-x/u*1.5})}
     return go(d.to,1)
   }
-  if(d.kind==='chase')return {...go(d.to||{x:me.x+40,z:me.z}),ride:true,...s.left>0&&[...foes].some(([i,f])=>i<90&&gap(f,me)<30)&&!s.boxes?.length&&{act:say({do:'drop'})}}
+  if(d.kind==='chase')return {...go(d.to||{x:me.x+40,z:me.z}),ride:d.ride||true,...s.left>0&&[...foes].some(([i,f])=>i<90&&gap(f,me)<30)&&!s.boxes?.length&&{act:say({do:'drop'})}}
   if(d.kind==='roll'){
     const b=s.balls.find(b=>b.by===m),l=s.balls.find(b=>!b.by)
     if(!b)return l?{...go(l,1.4),...gap(l,me)<2.4&&{act:say({do:'take'})}}:s.balls.length+s.up<s.of?{...go(d.pile,1.8),...gap(d.pile,me)<2.8&&{act:say({do:'take'})}}:{}

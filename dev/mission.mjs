@@ -9,6 +9,7 @@
 //        [--hands]    walks, presses and answers with real keys (with --phone: real fingers); the heading, the driving and any way over 25 m are the bot's (B2109)
 //        [--look]     every picture looks at who or what the part is about (B2109)
 //        [--pick kapp=peida,raamat=loe]  what is chosen where it is asked (B2109), else the first answer
+//        [--tale json]  the state of the waste firm's story the first page begins with: {done, chose, pere} (B2110)
 //        [--pad]      the first page plays with a made-up Xbox controller (B2140): the stick walks, X does what the hint says, the
 //                     D-pad and X answer; only the head is turned for it, and rides are moved as before
 // PACE=4.7: how fast they go on foot, m/s (7 unless said).
@@ -26,7 +27,7 @@ import {client} from './mission-client.mjs'
 import {missionOf} from '../public/missions.js'
 import {cpOf,bandOf} from '../public/mission-rules.js'
 import {plug,hand} from './pad-hand.mjs'
-const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},pad:{type:'boolean'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},every:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'},pick:{type:'string',default:''},look:{type:'boolean'},hands:{type:'boolean'}}})
+const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},pad:{type:'boolean'},tale:{type:'string'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},every:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'},pick:{type:'string',default:''},look:{type:'boolean'},hands:{type:'boolean'}}})
 for(const q of o.pick.split(',').filter(Boolean)){const [k,v]=q.split('=');pick[k]=v} // B2109: kapp=peida,raamat=loe
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),tag=Date.now().toString(36).slice(-3),def=missionOf(o.mission),n=+o.players,real=Math.min(n,3,+o.pages)
 if(!def)throw Error('no mission '+o.mission)
@@ -123,7 +124,7 @@ async function page(i){
     const mates=new Map(s.members.map(q=>[q.m,s.others.find(o=>o[0]===q.id)]).filter(q=>q[1]).map(([m,[,x,z]])=>[m,{x,z}])),t=next(s.view,s.m,s,mates,s.now,new Map(s.cast.map(c=>[c.i,c])),me.route??=router(free,refill))
     // B2014: along the aisle of a tram.
     await page.evaluate(z=>{clearInterval(window.aisle);if(z!==null)window.aisle=setInterval(()=>{const s=test.buswalk.stand;if(s&&Math.abs(z-s.z)>.05)test.buswalk.put(s.z+Math.max(-.025,Math.min(.025,z-s.z)))},16)},t.cabin??null)
-    await page.evaluate(q=>{window.goal=q},t.to?{...t.to,near:t.near||.5,ride:t.ride||false,speed:t.speed,slow:t.slow}:null)
+    await page.evaluate(q=>{window.goal=q;if(!q)window.wish=''},t.to?{...t.to,near:t.near||.5,ride:t.ride||false,speed:t.speed,slow:t.slow}:null)
     await me.walk()
     if(!t.act)return s
     if(t.act.do==='hit')await page.evaluate(a=>test.mission.hit(a.i,a.k),t.act)
@@ -144,6 +145,7 @@ const pages=[],bots=[];let failed=false
 try{
   for(let i=0;i<real;i++)pages.push(await page(i))
   const at=def.start
+  if(o.tale&&pages[0]){await pages[0].page.evaluate(q=>test.wasteStory.set(q),JSON.parse(o.tale));await sleep(600)}
   for(const [i,q] of pages.entries())await q.go({x:at.x+i*1.5,z:at.z,a:at.a||0})
   const late=o.story&&n>1?1:0
   const y=pages[0]?await pages[0].page.evaluate(()=>g.p.y):0 // connections know nothing of the ground
