@@ -62,7 +62,7 @@ function plunge(){
 // steps: how it is made, a little at a time; the car is there for this page once made is true.
 export function vipLift(A){
   const lift=shared('kasiino-vip'),root=group(A.root),car=group(root),leaves=[],lamps=[{p:[0,2.5,-.1],c:0xffe0b0,k:5.2,r:.8,far:7},{p:[0,1.2,.4],c:0xffc890,k:1.2,r:.7,far:5},{p:[0,EYE,-1.1],c:0x7fdcec,k:.8,r:.5,far:3}];root.name='VIP-lift'
-  let q=lift.pose(),wasOpen=q.open>0,music=null,closer=0,swayed=0,hand=null,scene=null,ready=false
+  let q=lift.pose(),wasOpen=q.open>0,music=null,closer=0,swayed=0,aboard=false,hand=null,scene=null,ready=false
   const steps=(function*(){
     const k=yield* shapes(A),air={sky:rgb(0xffe2b8,.6),side:rgb(0xffdcb0,.5),floor:rgb(0xf0b078,.45)},lit=daylight({...air,lamps}),mat=A.materials,add=(g,o)=>{o.castShadow=o.receiveShadow=false;g.add(o);return o}
     for(const [a,b,l] of [[k.m,mat.flat,lit],[k.s,mat.shine,lit],[k.g,mat.bright,null]])add(car,yield* a.meshing(b,l,'VIP-lift'))
@@ -82,15 +82,16 @@ export function vipLift(A){
     open:i=>q.at===i&&q.open>=.55&&(i===1||ready),
     solids:(i,list)=>me.open(i)&&(!i||allowed()||index()===i)?list:behind(i,list),
     carry(dt,floor){
-      now=me;q=lift.pose();ready=floor;const i=index();if(i<0)return
+      now=me;q=lift.pose();ready=floor;const i=index();if(i<0)return void(aboard=false)
       const side=sideOf(q),c=vipCar[i]
-      if(q.moving&&i!==side){ // halfway: over to the other place, everything as it was
-        const d=side?1:-1;p.x+=d*vipShift.x;p.y+=d*vipShift.y;p.z+=d*vipShift.z;net.update();return
+      if(i!==side&&(q.moving||aboard)){ // halfway: over to the other place, everything as it was. Also at the end of a leg a page slept through, or when its clock is put right
+        aboard=true;const d=side?1:-1;p.x+=d*vipShift.x;p.y+=d*vipShift.y;p.z+=d*vipShift.z;net.update();return
       }
       const x=p.x-c.x,z=p.z-c.z
-      if(q.moving){const r=.36;p.x=c.x+Math.max(r-half,Math.min(half-r,x));p.z=c.z+Math.max(r-deepIn,Math.min(front-r,z));return}
+      if(q.moving){aboard=true;const r=.36;p.x=c.x+Math.max(r-half,Math.min(half-r,x));p.z=c.z+Math.max(r-deepIn,Math.min(front-r,z));return}
       // Nobody stands in a shaft without a car, in the leaves of the door, or there without the VIP they came with.
-      if(q.at!==i||i&&!allowed()&&q.open>.5){p.x=c.x+Math.max(-.4,Math.min(.4,x));p.z=V.floors[i].z+.75;net.update();return}
+      if(q.at!==i||i&&!allowed()&&q.open>.5){aboard=false;p.x=c.x+Math.max(-.4,Math.min(.4,x));p.z=V.floors[i].z+.75;net.update();return}
+      aboard=true
       if(q.open<.5&&z>front-.35){const to=z>V.out-.12?V.out+.4:front-.4;p.z+=Math.sign(to-z)*Math.min(Math.abs(to-z),4*dt)}
     },
     draw(dt,shown){
@@ -105,7 +106,7 @@ export function vipLift(A){
     },
     call(i){sound.tick();lift.call(i)},hold:()=>{sound.tick();lift.open()},
     arm:(at,vx,vz)=>closer?(c=>c&&Math.min(room({u0:-half,u1:half,v0:-deepIn,v1:front},at.x-c.x,at.z-c.z,vx,vz),3)+(1-closer)*3||Infinity)(vipCar[carAt(at.x,at.z,at.y)]):Infinity,
-    exit(){music?.stop();music=null;document.body.classList.remove('inLift');now=null}
+    exit(){aboard=false;music?.stop();music=null;document.body.classList.remove('inLift');now=null}
   }
   return me
 }

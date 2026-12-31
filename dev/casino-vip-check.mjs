@@ -63,6 +63,29 @@ const parts={
     for(const [i,q] of places.filter(q=>q.vip).entries()){const s=q.seats[1]||q.seats[0];await page.put(s.x+Math.sin(s.a)*1.7+.5,s.z+Math.cos(s.a)*1.7);await page.look(q.x,q.z,.1);await sleep(600);await page.shot('1'+i+'-laud-'+q.id)}
     console.log(JSON.stringify(await page.evaluate(()=>({draws:window.__shot.info,stats:test.casino.rooms.stats}))));for(const [t,n] of page.logs)console.log('  log ×'+n,t.slice(0,300))
   },
+  // A ride on a page that stands still for seconds, and on one whose shared clock is put right by seconds: one stays in the car and comes out where it is.
+  async stall(page){
+    const T=(y,t,m)=>say('stall',y,t,m);T(await page.inside(),'inside');await rich(page,limits.vip.from+4e3);await money(page);await buy(page,10);T(await until(page,()=>test.casino.till.vip==='vip',null,5000),'a VIP')
+    const car=i=>page.evaluate(([x,z])=>Math.hypot(g.p.x-x,g.p.z-z)<1.1&&{at:test.vipLift.car.at,x:g.p.x,z:g.p.z},[vipCar[i].x,vipCar[i].z])
+    for(const how of ['stands still','clock back']){
+      await page.put(door.x-.6,door.z+.8,L.deck+.09);await sleep(900);await page.look(L.vip.x,-L.Z-2);if(!/Astu/.test(await page.prompt()))await page.keyboard.press('KeyE')
+      T(await until(page,()=>test.vipLift.car.at===1&&test.vipLift.car.open===1,null,16000),'the lift comes');T(await page.walk([{x:vipCar[1].x,z:vipCar[1].z}],.35,6000),'in');await page.offers(/Alla Süvamerre/);await page.keyboard.press('KeyE');await until(page,()=>test.vipLift.car.moving,null,5000)
+      if(how==='stands still')await page.evaluate(()=>{const t=Date.now();while(Date.now()-t<8500);})
+      else{await until(page,()=>g.p.z<-60,null,9000);await page.evaluate(async()=>{const l=(await import('./lift.js')).lift('kasiino-vip'),s=l.state;l.set({...s,start:g.net.now()-300});await new Promise(r=>setTimeout(r,250));l.set(s)})}
+      T(await page.dive(),how+': the doors open below',await page.evaluate(()=>test.vipLift.car));const c=await car(0);T(c?.at===0,how+': in the car still',await page.at())
+      await sleep(6500);T(await page.evaluate(()=>test.vipLift.car.at===0&&test.vipLift.car.open===1),how+': the doors wait for who is inside',[await page.at(),await page.evaluate(()=>({...test.vipLift.car,now:g.net.now(),online:g.net.online}))])
+    }
+  },
+  // The pocket between a table and its first chair, where one lands by walking on at a slant: every way out of it but the two solid ones is open.
+  // And the mark in the list of the rich.
+  async pocket(page){
+    const T=(y,t,m)=>say('pocket',y,t,m);T(await page.inside(),'inside');await rich(page,limits.vip.from+4e3);await money(page);await buy(page,10);T(await until(page,()=>test.casino.till.vip==='vip',null,5000),'a VIP');await page.put(door.x-.6,door.z+.8,L.deck+.09);await sleep(900);await ride(page,T)
+    const p=[-5.991834,-103.78418],out=[]
+    for(let i=0;i<8;i++){const a=i*Math.PI/4;await page.put(...p);await page.evaluate(a=>{g.p.a=a},a);await sleep(150);await page.keyboard.down('KeyW');await sleep(900);await page.keyboard.up('KeyW');const m=await page.at();out.push(+Math.hypot(m.x-p[0],m.z-p[1]).toFixed(2))}
+    T((await page.at()).z<-90&&out.filter(d=>d>.8&&d<8).length>=3,'one walks out of it',out)
+    await page.put(...p);T(await page.to(-6.22,-95.53,false,.6),'and on to the other table',await page.at())
+    await page.evaluate(async()=>{(await import('./rich-list.js')).openRich()});await sleep(2500);T(/kasiino VIP/i.test(await page.text()),'the mark in the list of the rich',(await page.text()).slice(0,300));await page.shot('60-rikaste-tabel')
+  },
   async play(page){
     const T=(y,t,m)=>say('play',y,t,m);T(await page.inside(),'inside');const who=await rich(page,limits.vip.from-3000);await money(page);T((await buy(page,600)).ok,'chips')
     T(await page.to(door.x-.2,door.z+.6,true,.5),'up to the golden lift',await page.at());T(await page.offers(/Süvameri · puudu 3000 €/),'it says how much is missing',await page.prompt());await page.keyboard.press('KeyE');await sleep(700);T(/puudu veel 3 000 €/.test(await page.text()),'the porter counts');await page.shot('20-portjee-puudu');await page.shut()
