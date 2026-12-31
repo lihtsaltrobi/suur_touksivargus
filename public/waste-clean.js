@@ -7,7 +7,8 @@ import {again} from './waste-clean-calls.js'
 import {story,free,guide} from './waste-story.js'
 import {missionOf} from './missions.js'
 import {firm} from './waste-firm.js'
-import {redraw} from './business.js'
+import {redraw,way} from './business.js'
+import {sites} from './waste-story-places.js'
 import {spell} from './business-rules.js'
 import {el,card,heading,text,note,row,list,button,actions,facts,segmented,figure} from './phone-ui.js'
 import {toast} from './hud.js'
@@ -41,6 +42,12 @@ onUi(620.997,()=>{
   if(knock&&performance.now()>knock&&free()){knock=0;door()}
 })
 
+// The plant itself (waste-plant.js) shows and sets the same order.
+export const plant={
+  view:aus,city:()=>!!aus()?.city,running:()=>!!aus()?.order,line:()=>{const p=aus();return p&&'line' in p?p.order?p.order.line:line??p.line:null},
+  swap(i,j){const p=aus();if(!p?.line||p.order)return;line??=[...p.line];[line[i],line[j]]=[line[j],line[i]];redraw(true)},
+  start:to=>send('run',{line:[...line??aus().line],to})
+}
 // ---- The tab.
 const go=(t,fn,kind='go',ic)=>{const b=button(t,fn,kind,ic);b.disabled=!!waiting;return b}
 // Pressed once it says what the warning is, pressed again it is done.
@@ -51,7 +58,7 @@ function belt(p){
   const load=loads[p.load],left=p.next-now()
   if(p.order){const o=loads[p.order.load];return card(el('b','ph-big',o.name),text(p.order.line?p.order.line.map(k=>machines[k].name).join(' → '):'Kõik katlasse'),note('Lint jookseb veel '+spell(Math.max(6e4,p.order.until-now()))+'.'))}
   if(left>0)return card(text(p.tale||'Tänane koorem on läbi.'),note('Uus koorem '+spell(left)+' pärast.'))
-  const swap=(i,j)=>{[line[i],line[j]]=[line[j],line[i]];sound.blip();redraw(true)}
+  const swap=(i,j)=>{plant.swap(i,j);sound.blip()}
   return card(el('b','ph-big',load.name),text(load.line),
     list(...line.map((k,i)=>row({title:(i+1)+'. '+machines[k].name,sub:machines[k].line,value:i?'↑':'',...i&&{fn:()=>swap(i,i-1)}}))),
     note('Vajuta masinale ja see liigub ettepoole. Koorem läheb läbi ülevalt alla.'),
@@ -66,7 +73,7 @@ export function page(){
   if(done&&ends[done])out.push(card(el('b','ph-big',ends[done].name),text(ends[done].line)))
   if(p.city){
     out.push(card(figure('Linna leping',cities[p.city].name[0].toUpperCase()+cities[p.city].name.slice(1),p.wait>0?'Virve ütleb, et enne viimast õhtut peab jaam veel '+(p.wait===1?'ühe koorma':p.wait+' koormat')+' läbi laskma.':'')))
-    out.push(heading('Sorteerimisjaam'),belt(p))
+    out.push(heading('Sorteerimisjaam'),belt(p),actions(button('Näita teed jaama',()=>{way(sites.jaam.name,sites.jaam);toast('Kaardil: '+sites.jaam.name)},'','route')))
     if(p.faults?.length&&!p.order)out.push(note('Eelmisel korral: '+p.faults.join(' ')))
     if(!p.boiler)out.push(card(text('Mida sorteerida ei saa, selle saaks ära põletada. Soe läheks majadesse või elektriks. Siis saab osta ka elektriautosid.'),actions(go('Osta katel · €'+C.boiler,()=>send('buy',{what:'katel'}),''))))
     if(s.done.includes('plaan')){

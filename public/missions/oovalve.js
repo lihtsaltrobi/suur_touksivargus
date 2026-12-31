@@ -18,7 +18,7 @@ export const mission={
       {kind:'guard',text:'Aja sissetungijad valgusega minema',targets,from:[own(-13.6,14),own(13.2,11.6),own(-13.4,-9.4),own(12.4,-9.6)],n:[2,.6],secs:75,most:3,name:'Luige mees',dress:'tuhin',verb:'Lase valgust näkku',
         lost:'Kolm asja sai rikutud ja aia peale jäi silt „Tänan. A.“ Alusta valvet uuesti.',
         talk:[{who:t,text:'Seal! Ei, seal! Neid on kaks ja nad käivad kordamööda. Väga korralikult.',wait:1}],
-        quips:{shoo:[{who:t,text:'Jookseb! Ta ütles „vabandust“! Kes ütleb aia peal vabandust?'},{who:t,text:'Üle aia nagu kits. Kitsedel on aia taga oma asjad.'},{who:t,text:'See tervitas mind nimepidi. Me käisime vist ühes koolis.'}],bad:[{who:t,text:'Ssss. See oli rehv. Või madu. Ma loodan, et madu.'},{who:t,text:'Kast on valge! Nad teevad seda kiiremini kui maalrid!'}]}}
+        quips:{shoo:[{who:t,text:'Jookseb! Ta ütles „vabandust“! Kes ütleb aia peal vabandust?'},{who:t,text:'Üle aia nagu kits. Kitsedel on aia taga oma asjad.'},{who:t,text:'See tervitas mind nimepidi. Me käisime vist ühes koolis.'},{who:t,text:'Ta kaotas pintsli! Valge pintsli! Ma panen selle leitud asjade kasti.'},{who:t,text:'Läks üle aia, aed läks natuke kaasa.'}],bad:[{who:t,text:'Ssss. See oli rehv. Või madu. Ma loodan, et madu.'},{who:t,text:'Kast on valge! Nad teevad seda kiiremini kui maalrid!'}]}}
     ]},
     {id:'aed',text:'Üks ei saanudki üle aia tagasi',cp:own(3,-5.6,0),bring:true,hour:3,stand:[fence],do:[
       {kind:'reach',text:'Mine vaata, kes aia küljes ripub',at:own(8.4,-6.6),r:3,talk:[{who:w,text:'Tere ööd. Mina olen Villem. Mu mantel on aia küljes ja mina olen mantli sees.'}]},

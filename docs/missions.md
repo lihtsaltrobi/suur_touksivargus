@@ -174,12 +174,17 @@ More kinds of work, all plain data, usable in any mission. `most` is how many mi
 | `ambush` | `way`, `hides` (`name`), `who`, `range` | whoever came along `way` with a torch was jumped at while his head was in the heap at its end; seen, he runs and the step begins again (B2109) |
 | `tail` | `way` (300 m or more), `from`, `ride`, `car`, `speed`, `near`, `secs`, `boxes` (metres along it), `least` | the car ahead was followed within `near` m for `secs` in the vehicle `ride`; its boxes fall off and slow it, before `least` of them it cannot be held (B2109) |
 
+| `guard` | `targets`, `from`, `n`, `secs`, `most`, `name`, `verb` | the time is over and fewer than `most` targets were spoilt; whoever fiddles with one runs when lit in the face with E (B2111) |
+| `gust` | `items`, `n`, `to`, `mid` (`r` 6 or more), `blow`, `load` | `n` loose things are tied down at `to`; in a blast only what is held with E stays in the hand (B2111) |
+| `sweep` | `field` (`x`, `z`, `a`, `w`, `d`), `n`, `to`, `hold`, `secs`, `need` | `need` of the litter was gathered by walking over it and emptied at `to` (B2111) |
+
 `chase` also has `through` (they push traffic aside), `ride` (one of them has to bring this vehicle, B2110), `crates: [a, b]` (boxes to throw from the car), and `most` (how often they may ask you to stop).
 
 More fields, of a mission, a step or a part:
 
 - B2109: `owner: true` of a mission: it belongs to the story of whoever begins it. They alone decide in `choose`, it is kept for them alone and is over when they leave; `friend` is what whoever helps is paid. Whether it is open says `own` in `missions.js` on the page and `server/waste-story.mjs` on the server. The companion `tootaja` is then one of the owner's own staff.
 - B2110: what the server knows about a decision comes back into `chose` once it is made (`answers(uid, part, pick)` of `missionEngine`), so a later `when` can use it; an owned job may be open again after a day (`mayAgain` in `waste-family-rules.js`).
+- B2111: `sky` of a step: its weather (`weather-rules.js`), on the pages of those who play it only. `blink`: `look: 'kast'` (bin lids) and `verb`. `haul`: `top` (the thing on the roof, `''` for none), `roof` and `back` (where), `seat` (its words). `use`: quips `done0`, `done1` …. A line of `quips` may have `when(chose)`.
 - `bring: true` of a step: whoever is on foot is at its checkpoint at once, for another hour and place.
 - `when(chose)` of an option of `choose`, of somebody in `stand` and of a thing in `show`: only then there. `sit: true` in `stand`: on a chair.
 - `carry`: `load` (the pace left, 0 to 1), `gentle` (m/s; who is faster drops it), `up` and `ahead` (metres, how something big is held).

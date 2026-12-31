@@ -7,7 +7,7 @@ import {paintOf} from './waste-livery.js'
 import {slab} from './props-rules.js'
 import {inYard,yard} from './waste-firm-places.js'
 
-const dark=0x2b3038,steel=0x8e979f,signal=0xffa21f,black=0x17191d,wood=0x9a6f45,concrete=0x9b988f
+const dark=0x2b3038,steel=0x8e979f,signal=0xffa21f,black=0x17191d,wood=0x9a6f45,concrete=0x9b988f,PI=Math.PI
 export const shed={u:-7,v:-13,w:11,d:4.6,h:3.4},door={u:-3.1,v:-9.2},board={u:9.4,v:14.6},loft={u:8,v:-13.4,w:12.4,d:4.6}
 export const skips={u:13,v:[-3.4,4.4]},poles=[[-14.3,-3.6],[14.3,9]]
 export const fascia={x:shed.u,y:2.86,z:shed.v+shed.d/2+.08,w:8.6,h:.9}

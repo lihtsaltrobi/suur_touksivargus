@@ -1,6 +1,7 @@
 // B2111: how guard, gust and sweep (mission-clean.js) look in the street, their words and what E does in them, and the small things of the
 // honest road's missions. What an art is: mission-art.js; what the words are: mission-tricks-ui.js.
-import {T,group,box,cyl,orb,sign,dispose} from './art.js'
+import {T,group,box,cyl,orb,sign,lit,dispose} from './art.js'
+import {LAMP} from './lit-rules.js'
 import {ring,thing,foe} from './mission-art.js'
 import {bronze,crown} from './waste-firm-art.js'
 import {sample,posed,height,speakers} from './mission-cast.js'
@@ -14,7 +15,7 @@ const FAR=220,PI=Math.PI
 const wheels=(g,w=.5)=>{for(const x of [-w,w])for(const z of [-.34,.34])cyl(g,0x17191d,x,.09,z,.18,.09,.18).rotation.z=PI/2}
 export const cleanThings={
   // A glass of water as large as a doubt, for the roof of a lorry.
-  klaas(g){cyl(g,0xcfe6f2,0,.24,0,.32,.46,.32);cyl(g,0x5fa8d3,0,.2,0,.29,.34,.29);cyl(g,0xf4f8fa,0,.47,0,.33,.02,.33)},
+  klaas(g,at){const k=at?.7:2;for(const [c,y,w,h] of [[0xe4f1f7,.02,.32,.04],[0x5fb0dc,.18,.3,.3],[0x9fd4ee,.335,.29,.02]])cyl(g,c,0,y*k,0,w*k,h*k,w*k);for(let i=0;i<8;i++){const a=i*PI/4;box(g,0xe4f1f7,Math.sin(a)*.15*k,.25*k,Math.cos(a)*.15*k,.022*k,.46*k,.012*k).rotation.y=a}cyl(g,0xf4f8fa,0,.47*k,0,.31*k,.015*k,.31*k);cyl(g,0x9fd4ee,0,.472*k,0,.27*k,.016*k,.27*k)},
   // The committee's table with a cloth, papers and a bell.
   komisjon(g){box(g,0x2f5d86,0,.4,0,2.6,.78,.9);box(g,0x3a6d9c,0,.8,0,2.7,.04,1);for(const x of [-.8,0,.8])box(g,0xf4f1e8,x,.835,-.05,.3,.02,.42);cyl(g,0xd9a21b,.42,.86,.2,.14,.08,.14);orb(g,0xd9a21b,.42,.91,.2,.05,.05,.05)},
   uuskast(g){box(g,0x2f6db3,0,.62,0,.72,.92,.62);const l=box(g,0x28598f,0,1.13,0,.8,.08,.7);l.rotation.x=.06;wheels(g,.28);box(g,0xf4f1e8,0,.72,-.315,.26,.2,.01)},
@@ -29,7 +30,7 @@ export const cleanThings={
   // A flower pot with a dahlia that listens.
   daalia(g){cyl(g,0xa8583a,0,.18,0,.36,.36,.36);cyl(g,0x3c2a1c,0,.36,0,.32,.02,.32);cyl(g,0x3f7a3a,0,.62,0,.05,.5,.05);for(let i=0;i<8;i++)orb(g,0xc2355a,Math.sin(i*.785)*.13,.9,Math.cos(i*.785)*.13,.15,.1,.15);orb(g,0xf0c24b,0,.93,0,.1,.08,.1);for(const s of [-1,1])orb(g,0x4f8f45,s*.14,.6,0,.24,.05,.12);cyl(g,0x15171a,.06,.98,-.03,.035,.05,.035)},
   // The barrel the strikers warm their hands at, and what they lean on.
-  tynnituli(g){cyl(g,0x5a4a3f,0,.45,0,.62,.9,.62);cyl(g,0xff8a2b,0,.9,0,.5,.04,.5);orb(g,0xffb84d,0,1.05,0,.32,.42,.32);orb(g,0xff6a2b,.08,1,.06,.26,.3,.26)},
+  tynnituli(g){cyl(g,0x5a4a3f,0,.45,0,.62,.9,.62);lit(g,0xff7a22,LAMP,0,.89,0,.4,.05,.4);for(const [c,x,y,z,w,h,a] of [[0xffc14d,0,1.06,0,.2,.36,.5],[0xff7a22,.1,1,.07,.17,.26,.2],[0xff9a35,-.1,1.01,-.05,.15,.3,1]]){const f=lit(g,c,LAMP,x,y,z,w,h,w);f.rotation.set(.12,a,.14)}},
   plakat(g){cyl(g,0x9a6f45,0,.9,0,.05,1.8,.05);box(g,0xf4f1e8,0,1.75,-.04,.95,.6,.03);box(g,0xc0504d,0,1.86,-.06,.7,.07,.01);box(g,0x2b2f33,-.1,1.72,-.06,.5,.05,.01);box(g,0x2b2f33,.06,1.62,-.06,.6,.05,.01)},
   kindad(g){for(let i=0;i<6;i++){const o=box(g,0xe8a21b,(i%3-1)*.2,.06+(i>2?.07:0),(i%2)*.1,.16,.06,.28);o.rotation.y=i*.4}},
   kalossid(g){for(const s of [-1,1]){box(g,0x1b1d20,s*.14,.07,0,.2,.13,.56);box(g,0x1b1d20,s*.14,.16,.12,.2,.12,.28);box(g,0xc0504d,s*.14,.225,.12,.15,.01,.22)}},
@@ -39,6 +40,8 @@ export const cleanThings={
   // Cups washed and counted, a sack for the people, a table of them.
   topsid(g){box(g,0x3b7f4a,0,.16,0,.8,.3,.56);for(let i=0;i<8;i++)cyl(g,0xf4f1e8,-.28+(i%4)*.19,.38,i>3?.13:-.13,.13,.18,.13)},
   kotirull(g){for(let i=0;i<5;i++){const c=cyl(g,i%2?0x2f6db3:0x23262b,-.3+i*.15,.12+(i%2)*.05,0,.16,.5,.16);c.rotation.x=PI/2}},
+  // The board before the school, with what the children drew.
+  koolisilt(g){for(const e of [-1,1])cyl(g,0x6b4a2f,e*1.5,1.1,0,.12,2.2,.12);box(g,0xf4f1e8,0,1.65,0,3.2,1.1,.08);for(let i=0;i<4;i++){box(g,[0xffe08a,0xbfe0f0,0xf6c6d0,0xcfe6b8][i],-1.14+i*.76,.78,0,.62,.46,.03);orb(g,[0xc0504d,0x2f6db3,0x3b7f4a,0xd9a21b][i],-1.14+i*.76,.8,.02,.22,.24,.03)}sign(g,'LASNA KOOL',0,1.65,.06,3,.8,'#f4f1e8','#2f5d86')},
   // The ends: a bin under a cloth and the bin itself, in bronze; a crown out of tin; a spade against a wall of nothing.
   linakast(g){box(g,0x9b988f,0,.3,0,1.5,.6,1.5);box(g,0xf0eee4,0,1.25,0,1.05,1.3,.95);for(const s of [-1,1])box(g,0xe2dfd2,s*.5,.8,.1,.14,.5,.8);box(g,0xc0504d,0,1.35,-.49,1.07,.09,.02)},
   pronkskast(g){bronze(g)},
@@ -105,7 +108,7 @@ export const cleanArts={
     const marks=d.to.map(o=>ring(o,o.r,0x5fe0c0)),l=litter(d),sorts=[[new T.CylinderGeometry(.075,.055,.17,8),0xf4f1e8],[new T.BoxGeometry(.34,.03,.24),0xe8d9a8],[new T.IcosahedronGeometry(.13,0),0x9fc4e0]],sacks=[],set=new T.Object3D();let was='',meshes=null,ground=0
     const lay=s=>{
       const n=[0,0,0]
-      for(let i=0;i<s.n;i++)if(!has(s.got,i)){const k=i%3,o=l[i];set.position.set(o.x,floor(o.x,o.z)+.07,o.z);set.rotation.set(k?0:PI/2,i*2.4,k===1?.1:0);set.scale.setScalar(.95+(i%5)*.12);set.updateMatrix();meshes[k].setMatrixAt(n[k]++,set.matrix)}
+      for(let i=0;i<s.n;i++)if(!has(s.got,i)){const k=i%3,o=l[i];set.position.set(o.x,floor(o.x,o.z)+(d.field.up||0)+.09,o.z);set.rotation.set(k?0:PI/2,i*2.4,k===1?.1:0);set.scale.setScalar(1.25+(i%5)*.14);set.updateMatrix();meshes[k].setMatrixAt(n[k]++,set.matrix)}
       meshes.forEach((m,k)=>{m.count=n[k];m.instanceMatrix.needsUpdate=true})
     }
     return {

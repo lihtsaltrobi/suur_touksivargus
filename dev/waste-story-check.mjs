@@ -41,10 +41,10 @@ try{
     const e=await page.evaluate(()=>{g.G.promptAt=0;g.runPrompt();return g.G.action?.label||''});ok('E: Räägi · '+name,/^Räägi · /.test(e),e)
     await page.evaluate(()=>g.G.action?.fn());await sleep(1200);await shot(who+'-raagib');ok(name+' says what they remember',/Mis veel|Head päeva/.test((await asked()).text),await asked());await press('Mis veel');await sleep(900);await press('Selge');await press('Head päeva');await sleep(400)
   }
-  // One end says that what follows is to come, the other goes on (B2110, below).
+  // Both ends say who calls next (B2110 below; B2111: dev/waste-clean-check.mjs).
   for(const [kasi,end] of [['labidas','pere'],['tass','aus']]){
     await page.evaluate(kasi=>test.wasteStory.set({done:['raskekast','kotlet','juubel','kviitung','talgud'],chose:{kapp:'peida',raamat:'loe',peatus:'tee',toost:'nali',virve:'jaab',koht:'mooda',kasi}}),kasi);await sleep(700)
-    await page.evaluate(()=>test.wasteFirm.show('now'));await sleep(1200);await shot('lopp-'+end);ok('the end '+end+' is in the page',await page.evaluate(end=>(end==='aus'?/Järgmine peatükk .* tuleb\./:/Vanahärra helistab ise/).test(document.body.innerText),end));await page.evaluate(()=>g.phoneApp.close?.(false))
+    await page.evaluate(()=>test.wasteFirm.show('now'));await sleep(1200);await shot('lopp-'+end);ok('the end '+end+' is in the page',await page.evaluate(end=>(end==='aus'?/Linn otsib uut vedajat ja helistab ise/:/Vanahärra helistab ise/).test(document.body.innerText),end));await page.evaluate(()=>g.phoneApp.close?.(false))
   }
   // B2110: the family's tab, as errand boy, trusted and boss; the book, an order, whoever is at the door.
   const five=['raskekast','kotlet','juubel','kviitung','talgud'],chose={kapp:'peida',raamat:'loe',peatus:'tee',toost:'nali',virve:'jaab',koht:'mooda',kasi:'labidas',amet:'leida',vanne:'kohv',kastid:'alles',teab1:'kolk',luik:'raagi',raha:'virve',kasi2:'leida',kahtlus:'vaikselt'}

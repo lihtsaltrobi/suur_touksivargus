@@ -4,7 +4,7 @@ import {at} from '../waste-story-places.js'
 import {some} from '../waste-story-people.js'
 const L=(u,v,a)=>at('laul',u,v,a),k='kaja',m='mari',h='harri',i='tiiu',a='arvo',t='tootaja',PI=Math.PI,lorry={id:'auto',type:'BinLorry',...L(-21,27.4,PI/2),color:0x3b7f4a}
 const choir=[{who:m,at:L(-2.4,8,0)},{who:h,at:L(0,8.4,0)},{who:i,at:L(2.4,8,0)}],away=[{who:h,at:L(8,24,PI-.4)},{who:i,at:L(9.8,23.4,PI/2)}]
-const carts=[{...L(-14,24.4),r:3},{...L(15,23.4),r:3}],field={...L(0,12.4),a:1.23,w:52,d:19}
+const carts=[{...L(-14,24.4),r:3},{...L(15,23.4),r:3}],field={up:.19,...L(0,12.4),a:1.23,w:52,d:19}
 const night=(when,n,secs,need,talk,quips)=>({kind:'sweep',when,text:'Korista tantsuväljak, enne kui valve tuled kustutab',name:'praht',field,to:carts,hold:14,n,secs,need,home:'kaldteele',lost:'Tuled kustusid ja Arvo astus topsi peale. Alusta uuesti.',talk,quips})
 const tipped=[{who:t,text:'Tühi! Järgmine! Mul on tunne, et topsid paljunevad.'},{who:t,text:'Seal oli üks taskurätt. Märg. See oli küll ilus laul.'}],full=[{who:t,text:'Kott on täis. Kott ütles „krõks“. Vii ära.'}]
 export const mission={

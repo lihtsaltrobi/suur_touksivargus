@@ -1,6 +1,6 @@
 # Prügivedu: lugu ja teelahe (B2109, käsikiri)
 
-Seis: **robi kinnitatud; viis missiooni, inimesed, paigad ja teelahe on ehitatud.** Kuidas see töötab: [business.md](business.md) ja [missions.md](missions.md). Eeldab oma prügiveofirmat (B2108). Pärast seda tulevad maffia tee (B2110, ehitatud, all lõpus) ja aus tee (B2111).
+Seis: **robi kinnitatud; viis missiooni, inimesed, paigad ja teelahe on ehitatud.** Kuidas see töötab: [business.md](business.md) ja [missions.md](missions.md). Eeldab oma prügiveofirmat (B2108). Pärast seda tulevad maffia tee (B2110, ehitatud, all lõpus) ja aus tee (B2111, ehitatud, all).
 
 ## Lühidalt
 
@@ -95,6 +95,31 @@ Kes kattis labidaga kinni, saab veerand tunni pärast kõne: tagumine laud, tän
 - **Raha.** `node dev/waste-family-year.mjs` mängib kuuskümmend päeva: hoolikas saab umbes 140 € päevas, ahne 70–90 €, lohakas 30–50 €. Topeltpõhja ja teisi töid saab uuesti teha poole purgiraha eest, iga kord ootab vahepeal ligi ööpäev.
 
 Failid: reeglid `public/waste-family-rules.js`, kõned `waste-family-calls.js`, leht `waste-family.js`, missioonid `public/missions/istung1.js` kuni `reetur.js`, server `server/waste-story.mjs`.
+
+## Puhas töö (B2111)
+
+Kes jõi talgutel Sääse tassist, saab veerand tunni pärast kõne: linn otsib vedajat. Kaheksa osa. Igas tehakse kätega midagi muud ja igas on üks päris otsus. Kõik kasutab sama missioonimootorit kui pere tee.
+
+| Osa | Mida mängitakse | Mida otsustatakse |
+|---|---|---|
+| Suur hange | komisjoni küsimused, proovisõit, klaas vett auto katusel | hind; mida linnale lubad |
+| Öövalve | taskulambiga õuel: kes ukerdab, sellele valgust näkku, enne kui rehv on tühi | mis Väikesest Villemist saab |
+| Ajaleht | Luige õues pildistamine, valvurite vahelt läbi | mida ajakirjanik sinu kohta kuuleb |
+| Sääse plaan | mikrofon daalias, vestlus laua ääres, sõit Sääse juurde | keda ja millal ära viiakse |
+| Streik | supp, siis kaaned kinni enne kui linn helistab | kindad, laul või võõrad mehed |
+| Torm | lendavad asjad kinni, puhangu ajal hoida, kaevud lahti | kool, Asta või oma õu |
+| Laulupidu | väljak luudaga puhtaks | pestavad topsid, kotid rahvale või kokkuhoid |
+| Viimane õhtu | jutt tünni ümber, igaüks mäletab midagi; mängitakse mõlemal teel | kes sa oled: vaata lõppe |
+
+- **Jaam.** Hankega tuleb kaasa linna vana sorteerimisjaam. Neli masinat (sõel, magnet, õhk, käed) seisavad järjekorras, mille omanik ise paneb, firma lehel *Jaam* või jaamas kohapeal: E masina juures lükkab selle ettepoole, E puldi juures paneb lindi käima. Iga päev on teine koorem ja teine õige järjekord; mis valesti läks, seda öeldakse. Kord päevas, ära olles ei teeni midagi. Hea järjekord toob kuni 67 €, halb vähemalt 30% sellest.
+- **Katel** (350 €) teeb sellest, mida sorteerida ei saa, sooja, voolu või laadib oma elektriautosid. Hind muutub iga päev. Kõik sorteerimata katlasse saab ka, aga selle eest hoiatatakse.
+- **Teised linnad** (Paide, Rakvere, Haapsalu) avanevad Sääse plaani järel: osta ära, tee pooleks või suru hinnaga välja.
+- **Proua Asta trikid** ja linna kontroll tulevad ukse taha 2,6 kuni 4,2 päeva tagant, üks korraga: rehvid, kuuldus, sildid, hind, kontroll. Igaühele saab vastata kolme moodi.
+- **Hoiatus enne kaotust.** Mis viib põhja, selle kohta ütleb keegi enne välja, mis juhtub, ja küsib veel kord. Virve kirjutab iga sellise rea vihikusse, omanik saab seda lugeda. Nelja rea järel tuleb ta ise ja küsib, kas peatud (200 €). Alles kes ka siis edasi läheb, kaotab.
+- **Lõpud**, ühised mõlemale teele. *Aukodanik*: õues seisab pronksist prügikast. *Prügikuningas*: värava kohal on plekist kroon, öösel põleb selles lamp. *Labidas*: üks auto, üks leping ja labidas värava kõrval. Pakutakse ainult neid lõppe, milleni päevad on viinud. Firma jätkab igal juhul, inimesed räägivad edasi ja jaam käib.
+- **Raha.** `node dev/waste-clean-year.mjs` mängib aasta. Aus ja hoolikas 143 € päevas, usin 161 €, kes rida ei sea 113 €, kes riskib 95 €, laisk 46 €. Pere tee samal ajal: hoolikas 140 €, ahne 80 €, lohakas 27 €. Kiiresti rikkaks ei saa kummalgi teel.
+
+Failid: reeglid `public/waste-clean-rules.js`, kõned `waste-clean-calls.js`, leht `waste-clean.js`, töö liigid `mission-clean.js` ja `mission-clean-art.js`, missioonid `public/missions/hange.js` kuni `viimane.js`, jaam `waste-plant.js`, `waste-plant-art.js` ja `waste-plant-rules.js`, server `server/waste-story.mjs`. Kontroll: `tests/waste-clean.test.mjs`, `tests/waste-clean-missions.test.mjs` (kogu tee iga lõpuni), `dev/waste-clean-check.mjs` (leht, jaam ja lõpud brauseris).
 
 ## Sõpradega
 

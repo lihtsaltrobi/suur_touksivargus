@@ -1,6 +1,7 @@
 // B2109: how the places of the waste firm's story look (waste-story-places.js): boxes in plain colours, each place baked into one draw and
 // its words. y(u,v): how much higher the ground is there than in the middle. v goes to the front.
 import {T,box,cyl,orb,spire,group,bake,sign} from './art.js'
+import {plantHall} from './waste-plant-art.js' // B2111
 const wood=0x9a6f45,plank=[0xa87c50,0x9c7148,0xb0865a],dark=0x2b3038,steel=0x8e979f,white=0xf4f1e8,black=0x17191d,warm=0xffe2a3
 const legs=(g,w,d,h,c=0x5b4630)=>{for(const a of [-1,1])for(const b of [-1,1])box(g,c,a*(w/2-.08),h/2,b*(d/2-.08),.07,h,.07)}
 function chair(m,u,y,v,a,c=wood){const g=group(m,u,y,v,a);box(g,c,0,.45,0,.46,.05,.44);legs(g,.46,.44,.45,c);box(g,c,0,.78,.21,.46,.5,.05)} // its back is behind who looks to -z
@@ -25,6 +26,7 @@ function patch(m,y,u0,v0,u1,v1,c){
   box(m,c,0,0,0,1,1,1).geometry=g
 }
 const build={
+  jaam(m,y,o,shell,floor){patch(m,y,-20,-10,24,24,0x8d8a82);return plantHall(m,y,o,shell,floor)},
   // The canteen's terrace at the back: three walls, a tin roof, the back table by the warm lamp. shell (B2110): walls and roof are a
   // mesh of their own, so that see-through.js takes only them away before the camera and nobody sits at no table.
   terrass(m,y,o,shell,floor){

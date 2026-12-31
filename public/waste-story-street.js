@@ -23,7 +23,7 @@ const open=Object.entries(sites).flatMap(([id,s])=>[-1,0,1].flatMap(i=>[-1,0,1].
 clearings.push(...open)
 floors.push(t=>{for(const q of open)if(Math.max(Math.abs(q[0]-t.x),Math.abs(q[1]-t.z))<150+q[2])t.keep.push(q)}) // the woods of the land cover ask the tile's own list (verges.js)
 // What shines there at night (night.js): u, v, how high.
-const lights={sadam:[[8.6,-5.9,6.8]],terrass:[[-1.9,-1.5,2.1],[2.3,1.2,2.5]],suvila:[[1,1,2.9],[1,6,2.9],[-2.4,-3.2,2.5]]}
+const lights={jaam:[[-3.6,-1,6.2],[3.6,-1,6.2],[-6.4,8.6,4.6],[6.4,8.6,4.6]],sadam:[[8.6,-5.9,6.8]],terrass:[[-1.9,-1.5,2.1],[2.3,1.2,2.5]],suvila:[[1,1,2.9],[1,6,2.9],[-2.4,-3.2,2.5]]}
 const dark=o=>{for(const q of o.lamps){const i=o.tile.lamps?.indexOf(q);if(i>=0)o.tile.lamps.splice(i,1)}}
 const NEAR=190,FAR=230,built=new Map()
 function places(){

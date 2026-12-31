@@ -100,7 +100,7 @@ export const gust={
   view:s=>({items:s.items.map(t=>[r1(t.x),r1(t.z),t.by,t.home?1:0]),at:s.at,on:!!s.on,held:Object.keys(s.held).map(Number),k:s.k})
 }
 
-// ---- sweep: {field:{x,z,a,w,d}, n, to:[{x,z,r}], hold, secs, need: the part that has to be gone when the time is up, name}
+// ---- sweep: {field:{x,z,a,w,d, up: the floor laid on the ground there}, n, to:[{x,z,r}], hold, secs, need: the part that has to be gone when the time is up, name}
 export const V={reach:1.55,load:.3}
 const dice=(i,k)=>{let h=Math.imul(i+1,0x9e3779b1)^Math.imul(k+7,0x85ebca6b);h=Math.imul(h^h>>>15,0x2c1b3c6d);h=Math.imul(h^h>>>13,0x297a2d39);return ((h^h>>>16)>>>0)/4294967296}
 // Where the ith piece lies, the same on the server and every page: in heaps where people stood, thinner between.

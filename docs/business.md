@@ -268,6 +268,8 @@ Once the firm has six contracts, a good name (60) and five days with work done, 
 
 **The mafia road (B2110)** goes on from `pere`: eight more owned missions, rules in `public/waste-family-rules.js`, state in `pere` of the same row, the tab *Pere* in the firm's page (`waste-family.js`: the jar, the black book, whom the boss sends, what one has found out). Black money reaches the till only as `erivedu` in the firm's book, within what real sales bear. The server draws who talks to the inspector and tells no page before a name is said. `{jlugu:{pere:{op: wash|meet|send, …, key}}}` is answered with `did`; a key counts once. The end for B2111: `familyEnd()`. A road over sixty days: `dev/waste-family-year.mjs`.
 
+**The honest road (B2111)** goes on from `aus`, and both roads end in `viimane`: rules in `public/waste-clean-rules.js`, state in `aus` of the same row, the tab *Jaam* in the firm's page (`waste-clean.js`) and the plant itself south of Peterburi tee, where the same order of machines is set by hand (`waste-plant.js`). It earns once a day and only when its owner starts it. Whatever can lead to the loss of everything is warned of first and asked again. Messages `{jlugu:{aus:{op: run|buy|town|meet, …, key}}}`; the ends are in [waste-story.md](waste-story.md).
+
 The back table, the summer house, the wood and the yard of boxes stand in the city for everybody (`waste-story-street.js`); the people stand there for an owner who has met them, and say what they remember.
 
 ## Homes to let (B2089)
@@ -404,6 +406,9 @@ A tower house or a small harbour, far too dear for one: anybody puts money in, f
 | `public/waste-story-rules.js`, `waste-story-people.js`, `waste-story-places.js` | the waste firm's story (B2109, [waste-story.md](waste-story.md)): decisions, memory, both ends, what it does to the firm; the people; the places |
 | `public/waste-story.js`, `waste-story-street.js`, `waste-story-art.js`, `public/missions/raskekast.js` to `talgud.js` | the calls and the card in the firm's page; places and people in the city; its five missions |
 | `server/waste-story.mjs`, `server/msg/waste-story.mjs` | its store `waste_story` and `{jlugu:{…}}` |
+| `public/waste-clean-rules.js`, `waste-clean-calls.js`, `waste-clean.js` | the honest road (B2111): the city's contract, the plant, the rival, other towns, the ends; calls; the tab *Jaam* |
+| `public/waste-plant.js`, `waste-plant-art.js`, `waste-plant-rules.js` | the plant in the city: machines moved by hand and the belt; how it looks; its measures |
+| `dev/waste-clean-year.mjs`, `dev/waste-clean-check.mjs` | a year of both roads with different owners; the tab, the plant and the ends played in a browser |
 | `public/project-rules.js` | the big projects: the two of them, every number, stages, votes, risks, the split, what stands there when |
 | `server/project.mjs`, `server/msg/project.mjs` | their store (`project`, `project_part`, `project_purse`, `project_done`) and messages; what stands on the plots is told to everybody |
 | `public/project.js`, `project-site.js`, `project-art.js` | their page in the app; the plots in the city, the site manager and the opening; how each step looks |

@@ -21,7 +21,7 @@ export const mission={
       {kind:'choose',id:'abi',secs:120,text:'Kolm kohta korraga ja üks auto. Kuhu sa kõigepealt lähed?',options:[{id:'kool',text:'Kooli juurde Lasnamäel. Lapsed on veel sees'},{id:'luik',text:'Proua Asta hoovi. Tal lendab katus'},{id:'oma',text:'Siia. Oma kastid enne, siis teised'}],
         talk:[{who:t,text:'Kool helistas. Asta helistas ka, aga pani kohe toru ära. See on temalt suur appihüüd.'},{who:o,text:'Ma ütleksin: iga mees oma õue. Aga mina olen ka ilma mütsita.',wait:.4}]}
     ]},
-    {id:'kool',text:'Koolimaja ees lendab kõik, mis lendab',when:c=>c.abi==='kool',cp:K(0,9,0),bring:true,sky:'aike',cars:[lorry(K(0,4.6,PI/2))],stand:[{who:m,at:K(4.6,5.4,.6)}],do:[
+    {id:'kool',text:'Koolimaja ees lendab kõik, mis lendab',when:c=>c.abi==='kool',cp:K(0,9,0),bring:true,sky:'aike',cars:[lorry(K(0,4.6,PI/2))],show:[{thing:'koolisilt',at:K(-5,-12.6,0)}],stand:[{who:m,at:K(4.6,5.4,.6)}],do:[
       gusty(K,{items:loose(K,spread,['rohekast','luigekast','silt','rohekast','plakat','rohekast']),talk:[{who:m,text:'Lapsed on aknal! Nad annavad punkte! Viimane kast sai üheksa!'},{who:t,text:'Kuula tuult. Enne puhangut jääb korraks vait. Siis hoia kõigest jõust kinni.',wait:.5}]}),
       clear(K,[{who:m,text:'Kelder on vett täis minemas! Seal on koolisupp! Kolmapäevane!',wait:.3}],{who:m,text:'Vesi läheb! Supp on päästetud! Lapsed on natuke pettunud.'}),
       {kind:'hold',text:'Hinga aknaaluses vaikuses',secs:13,r:5,spots:[K(2.4,6.6)],talk:[{who:m,text:'Kakskümmend last joonistavad sind praegu. Kõrvad tulevad suured, aga süda on õiges kohas.'},{who:t,text:'Linn helistas. Nad küsisid, kust me alustasime. Ma ütlesin: laste juurest. Nad jäid vait.',wait:.4,keep:true}]}

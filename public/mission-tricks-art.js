@@ -156,7 +156,7 @@ export const trickArts={
         if(!car)return
         if(s.bad!==was){was=s.bad;kick=time+1.4}
         const wild=time<kick?Math.sin(time*18)*.35*(kick-time):0,x=Math.sin(car.rotation.y),z=Math.cos(car.rotation.y)
-        c.g.position.set(car.position.x+x*.5,car.position.y+(d.roof||2.06),car.position.z+z*.5)
+        const back=d.back??.5;c.g.position.set(car.position.x+x*back,car.position.y+(d.roof||2.06),car.position.z+z*back)
         c.g.rotation.set(0,car.rotation.y,s.bad*.12+wild,'YXZ');c.draw(time,time<kick?1:0)
       },
       clear(){r.clear();dispose(c.g)}
