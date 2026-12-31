@@ -480,7 +480,7 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
 .rich-who{font-size:var(--m);font-weight:600}
 .rich-who b,.rich-name{font-weight:1000;font-size:var(--l)}
 #rich :is(.rich-lead,.rich-row,.rich-top) small{font-size:var(--s);font-weight:600;color:var(--dim)}
-.rich-who small{display:inline-block}
+.rich-who small{display:inline-block;margin-left:.5em}
 .rich-place{display:grid}
 .rich-place b,.rich-sum b{font-size:var(--l);font-weight:1000}
 .rich-sum{display:grid;justify-items:end;text-align:right}
