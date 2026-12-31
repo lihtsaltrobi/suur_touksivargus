@@ -3,6 +3,7 @@
 // until the lower foot reaches its ground, and the leg on the higher ground bends at the hip and the knee by as much
 // as its ground is higher, up to most metres. Pure, for foot-plant.js and the tests.
 import {nearest} from './grades.js'
+import {topAt} from './stairs-rules.js'
 export const thigh=.415,shin=.495,hip=.116,most=.25,still=.01
 // Where the sole of a leg is under a figure facing local -z (side -1 left, +1 right), from the leg's swing at the hip
 // and the knee (rotation.x, + forwards) and its spread out to the side (rotation.z).
@@ -25,6 +26,7 @@ export function plant(rise,was=0,f=1){
 export const easing=ms=>1-Math.exp(-Math.max(0,ms)/110)
 // B1101 (M016): the top of the tread at s metres along a flight of g.steps steps (as patkuli-rules.js treads draws it).
 export function treadTop(g,s){
+  if(g.kind==='stair')return topAt(g,s) // B2157: with its landings
   const n=g.steps,h0=g.line[0][2],h1=g.line.at(-1)[2],rise=(h1-h0)/n,k=Math.max(0,Math.min(n-1,Math.floor(s/(g.length/n))))
   return h0+rise*(rise>0?k+1:k)
 }

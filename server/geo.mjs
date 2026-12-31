@@ -7,6 +7,7 @@ import {useLod2Cache,closeLod2Cache} from './lod2.mjs'
 import {patkuliGrades,patkuliGates} from './patkuli.mjs'
 import {vabaduseGrades,vabadusePlaza,vabaduseStreets,vabaduseSquare,vabaduseStops} from './vabaduse.mjs'
 import {viruGrades,viruStreets} from './viru-gate.mjs' // B2142
+import {stairGrades} from './stairs.mjs' // B2157
 import {wallStreets} from './town-wall.mjs' // B2193
 import {elevationCache} from './elevation.mjs'
 import {areasAt} from './areas.mjs'
@@ -236,7 +237,7 @@ const deckWays=async(i,j)=>{
 // B2097: as high as the surface model has them, and the streets by them as low as the laser ground (tools/pack-viaducts.mjs).
 const bridgesAt=roadDefaults({...viaducts,tops:evenTops(viaducts.tops),ways:deckWays,rails:tracksAt,grid:(i,j)=>data('terrain',i,j).catch(()=>null),measured:measuredLines,water:pondsAt})
 // The grade lines of a tile before the smoothed road profiles (tools/smooth-roads.mjs fits those around them).
-export const gradedAt=async(i,j)=>[...grades.get(i+','+j)||[],...await defaultsAt(i,j),...await bridgesAt(i,j),...patkuliGrades(i,j),...vabaduseGrades(i,j),...viruGrades(i,j)]
+export const gradedAt=async(i,j)=>[...grades.get(i+','+j)||[],...await defaultsAt(i,j),...await bridgesAt(i,j),...patkuliGrades(i,j),...vabaduseGrades(i,j),...viruGrades(i,j),...stairGrades(i,j)]
 // B1813: the railway platforms and the even ground and tracks beside them (server/platforms.mjs).
 const platformsAt=platformTiles({grid:(i,j)=>data('terrain',i,j).catch(()=>null),rails:tracksAt,ways:archiveWays,graded:async(i,j)=>[...railBed.get(i+','+j)||[],...await gradedAt(i,j)],
   blocks:async(i,j)=>{const entry=archived(i,j);return [...entry?(await cityTile(...entry)).blocks||[]:[],...stationBlocks[i+','+j]||[]]},mapped:name=>stationData.stations[name]})

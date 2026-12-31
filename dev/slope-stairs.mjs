@@ -8,6 +8,7 @@
 // © OpenStreetMap contributors, ODbL 1.0.
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {parseArgs} from 'node:util'
+import {fileURLToPath} from 'node:url'
 import {project} from '../public/projection.js'
 import {datum,terrain} from '../public/streets.js'
 import {pageTile} from './page-tile.mjs'
@@ -16,7 +17,7 @@ import * as linnahall from '../public/linnahall-rules.js'
 import {look} from '../public/vabaduse-rules.js'
 
 const {values:o}=parseArgs({options:{box:{type:'string',default:'59.35,24.55,59.50,24.93'},top:{type:'string',default:'25'},least:{type:'string',default:'5'},json:{type:'string'},
-  osm:{type:'string',default:new URL('../.debug/steps.json',import.meta.url).pathname}}})
+  osm:{type:'string',default:fileURLToPath(new URL('../.debug/steps.json',import.meta.url))}}})
 mkdirSync(new URL('../.debug/',import.meta.url),{recursive:true})
 if(!existsSync(o.osm)){
   const data=`[out:json][timeout:120];way[highway=steps](${o.box});out tags geom;`

@@ -7,6 +7,8 @@
 // height, and the ground and every road crossing under it keep their own. A ground line (B1424) raises the
 // ground to it, like a rail bed without the rails: the plateau at a bridge abutment the elevation model rounds off.
 // A bed line (B2261) is a railway track's smooth profile (server/rail-smooth.mjs): what all the others begin from beside the rails.
+// A stair line (B2157, server/stairs.mjs) is a mapped stair as it is walked: its ground came with it, as a patch whose points are the
+// corners of the page's own ground mesh (nodes; null: as it was), so the line itself changes no ground.
 // A yard line (B1813) lays the ground and the tracks beside a railway platform on its slope.
 
 // Side slopes of a cut or an embankment are 1:1 and reach at most 8 m out. Under a road the ground lies just
@@ -22,7 +24,7 @@ const most=g=>g.half+(g.broad?.[2]||0),halfAt=(g,s)=>g.broad?g.half+g.broad[2]*s
 export function prepare(grades,datum){
   if(grades?.some(g=>g.net!=null))grades=[...grades].sort((a,b)=>(b.net??1e9)-(a.net??1e9)) // B2263: the bigger highway comes last, over the others
   return (grades||[]).map(g=>{
-    if(g.kind==='patch')return {...g,h:g.h.map(h=>h-datum)}
+    if(g.kind==='patch')return {...g,h:g.h.map(h=>h===null?null:h-datum)}
     let s=0
     const line=g.line.map(([x,z,h],k)=>{if(k)s+=Math.hypot(x-g.line[k-1][0],z-g.line[k-1][1]);return [x,z,h-datum,s]})
     // B1415: an open rail line (a default over an OSM bridge) leaves the ground under its deck alone.
@@ -204,7 +206,7 @@ export function shape(grades,x,z,base){
   base=beds(grades,x,z,base,true);const rails=bedded
   let y=base,bank=-Infinity
   // B1467: a walk line also fills the ground up to it, so stairs over a hollow stand on a bank.
-  for(const g of grades)if(g.kind==='rail'||g.kind==='ground'||g.walk){
+  for(const g of grades)if(g.kind==='rail'||g.kind==='ground'||g.walk&&g.kind!=='stair'){
     if(far(g,x,z,g.half+fall))continue
     const p=level(g,x,z,base,g.half+fall)
     if(!p||g.span&&p.s>g.span[0]&&p.s<g.span[1])continue
@@ -289,6 +291,7 @@ export function yards(grades,x,z,base){
 // B1467: a patch of measured ground in cells of step metres ({x,z,step,cols,rows,h} game heights row by row from
 // the north-west corner), eased into the elevation model over its edge metres.
 export function patched(g,x,z,base){
+  if(g.nodes){const i=Math.round((x-g.x)/g.step),j=Math.round((z-g.z)/g.step);return i<0||j<0||i>=g.cols||j>=g.rows?base:g.h[j*g.cols+i]??base} // B2157
   const u=(x-g.x)/g.step,v=(z-g.z)/g.step,W=g.cols-1,H=g.rows-1
   if(u<0||v<0||u>W||v>H)return base
   const i=Math.min(W-1,Math.floor(u)),j=Math.min(H-1,Math.floor(v)),a=u-i,b=v-j,h=(di,dj)=>g.h[(j+dj)*g.cols+i+di]
@@ -300,6 +303,7 @@ export function patched(g,x,z,base){
 // bends between the elevation model's samples, so what lies on it is cut finer.
 export function graded(grades,x,z,r=0){
   return grades.some(g=>{
+    if(g.kind==='stair')return false // B2157: its patch says so
     if(g.kind==='patch')return x>g.x-r&&z>g.z-r&&x<g.x+g.step*(g.cols-1)+r&&z<g.z+g.step*(g.rows-1)+r
     if(g.kind==='bed')return !g.over&&!far(g,x,z,g.half+shy+r)&&nearest(g.line,x,z)?.d<g.half+shy+r
     const p=nearest(g.line,x,z);return p&&p.d<most(g)+edge(g)+fall+r
