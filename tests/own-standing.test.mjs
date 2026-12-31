@@ -2,14 +2,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from '../public/kit/three.js'
-import {standing,ROUND,EVERY} from '../public/own/standing.js'
+import {standing,ROUND,EVERY,CALM} from '../public/own/standing.js'
 
 const PARTS=2
 function stage(){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,500),drawn=[],sent=[],settled=new Set(),states=new Map();let watcher=null,refuse=null
   const keep={now:1,fresh:new Uint8Array(PARTS).fill(1),stale:new Uint8Array(PARTS),ids:new Int32Array(PARTS),cast:null,stands:o=>o.userData.stands!==false,part:o=>o.userData.part??0,settle:o=>settled.add(o)}
   const info={frame:0,render:{drawCalls:0,triangles:0,calls:0,points:0,lines:0}},store={watch(f){watcher=f}}
-  const stateOf=o=>{let s=states.get(o);if(!s)states.set(o,s={restless:false,drawn:true,pipes:[{ready:true}],own:{moved:0,used:1,live:false,place:{}},things:{of:o.id},numbers:{r:{gpu:{index:o.id}}},corners:[{of:1,r:{gpu:{corners:o.id}}}],program:{attributes:[1]},count:36,first:0,many:1});return s}
+  const stateOf=o=>{let s=states.get(o);if(!s)states.set(o,s={restless:0,changes:0,drawn:true,pipes:[{ready:true}],own:{moved:0,used:1,live:false,place:{}},things:{of:o.id},numbers:{r:{gpu:{index:o.id}}},corners:[{of:1,r:{gpu:{corners:o.id}}}],program:{attributes:[1]},count:36,first:0,many:1});return s}
   const b=standing({scene,keep,store,info,drawn(at,item){info.render.drawCalls++;at.gpu.draw?.(item.object.name);drawn.push(item.object.name);return item.object===refuse?null:stateOf(item.object)},
     numbers:({object},to)=>{to[0]=object.material.opacity;return to},renew:({object})=>sent.push(object.name),
     encoder:()=>{const l=[];return {draw:n=>l.push(n),finish:()=>({list:l})}},fresh(at){at.fresh=(at.fresh??0)+1}})
@@ -34,12 +34,20 @@ test('what stands is recorded and played, and nothing of it is drawn by itself',
   const one=picture();assert.deepEqual(one.alone,[]);assert.deepEqual(one.played,['a','b','c']);assert.ok(one.where.fresh)
   drawn.length=0;const two=picture();assert.deepEqual(two.played,['a','b','c']);assert.equal(b.recorded,2);assert.ok(drawn.length<=1,'one asked by turns at the most')
 })
+test('B2325: one that changed once is recorded again after a while, one that goes on changing later each time',()=>{
+  const {picture,house,keep,stateOf}=stage(),a=house('a');house('b',2);picture();picture()
+  const change=()=>{a.material=new T.MeshBasicMaterial();picture();return stateOf(a).restless},after=n=>{let q;while(n--)q=picture();return q}
+  const first=change();assert.ok(first>0);assert.deepEqual(after(5).alone,['a'])
+  after(CALM);keep.stale[0]=1;assert.deepEqual(picture().alone,[]);assert.deepEqual(picture().played,['a','b'])
+  change();after(CALM);keep.stale[0]=1;assert.deepEqual(picture().alone,['a'],'twice as long the second time')
+  after(CALM);keep.stale[0]=1;picture();assert.deepEqual(picture().played,['a','b'])
+})
 test('one that is hidden, or has another material, is out of the recording in the same picture',()=>{
   const {picture,house}=stage(),a=house('a');house('b',2);picture();picture()
   a.visible=false;assert.deepEqual(picture().played,['b'])
   a.visible=true;assert.deepEqual(picture().alone.concat(picture().played).filter(n=>n==='b').length,1)
   const q=stage(),c=q.house('c');q.house('d',2);q.picture();q.picture();c.material=new T.MeshBasicMaterial()
-  const p=q.picture();assert.deepEqual(p.alone,['c'],'restless: by itself from now on');assert.deepEqual(p.played,['d'])
+  const p=q.picture();assert.deepEqual(p.alone,['c'],'restless: by itself for a while');assert.deepEqual(p.played,['d'])
 })
 test('a material that is hidden without a new version is noticed in the same picture',()=>{
   const {picture,house}=stage(),a=house('a');house('b',2);picture();picture();a.material.visible=false

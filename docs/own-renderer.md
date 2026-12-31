@@ -109,6 +109,6 @@ The city's picture and the sun's farther maps are not drawn thing by thing: what
   for them (a second camera into one target in one picture), everything in it is drawn by itself.
 - **What can be recorded**: drawn at least once out of its kept place, no group, no bones, no hooks before or after it is drawn, no number read for each thing by itself (`each`).
 - **When it is thrown away**: something about a thing is otherwise at a glance (hidden, taken away, another material or geometry, its counts or instances); a buffer, picture or group it draws with goes (`store.watch`);
-  one asked by turns, all of them within 96 pictures, would be drawn otherwise. Whoever changed is `restless` and drawn by itself from then on.
+  one asked by turns, all of them within 96 pictures, would be drawn otherwise. Whoever changed is `restless` and drawn by itself for 150 pictures, twice as long each time it changes again.
 - **A material's colour, shine and other numbers may change without a word.** They are read once for all things that have the material with the same program, every fourth picture, and sent to the places of all of them; the recording holds.
 - `renderer.bundles.on=false` in the console draws everything by itself: the picture must be the same. `stats`: `recorded`, `played`, `kept`, `restless`, `dropped`, `renewed`.

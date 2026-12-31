@@ -6,11 +6,12 @@
 // - when something of its things has changed that is seen by a glance, looked at in every picture (steady): hidden, taken away, another material …;
 // - when a buffer or a picture it draws with goes or is replaced: the store says so at once (store.watch);
 // - when a thing asked by turns, ROUND pictures for all, draws otherwise than it was recorded.
-// A thing that changed is restless from then on and drawn by itself.
+// A thing that changed is restless and drawn by itself for CALM pictures, twice as long each time it changes again (a tree one walks past changes twice).
 import * as T from '../kit/three.js'
 import {squareOf,cellOf,arrange,union,KEPT} from '../squares.js'
 const plain=T.Object3D.prototype
 export const EVERY=4 // pictures: how often the materials' numbers are read, a part or map at a time
+export const CALM=150,LONGEST=4800
 export const ROUND=96,IDLE=600 // IDLE: pictures after which a square that nobody asked for is let go
 
 // scene: the game's. keep: keep-rules.js. drawn(at,item,scene,camera,pass): draws one thing and answers its state if it went with its own program and from its kept
@@ -43,7 +44,7 @@ export function standing({scene,keep,store,info,drawn,numbers,renew,encoder,fres
   const none={x:0,y:0,z:0}
   function squareAt(o){const c=o.geometry.boundingSphere?.center??none,e=o.matrixWorld.elements;return squareOf(e[0]*c.x+e[4]*c.y+e[8]*c.z+e[12],e[2]*c.x+e[6]*c.y+e[10]*c.z+e[14])}
   // Whether a thing can be recorded: it was drawn by itself with all its own, and nothing of it changes from picture to picture.
-  const able=(s,item)=>s!==null&&s!==undefined&&!item.group&&!s.restless&&s.drawn&&s.pipes[0]?.ready&&s.own!==null&&s.own.moved===0&&s.own.used>=0&&!s.own.each&&!item.object.isSkinnedMesh&&item.object.onBeforeRender===plain.onBeforeRender&&item.object.onAfterRender===plain.onAfterRender
+  const able=(s,item)=>s!==null&&s!==undefined&&!item.group&&!(s.restless>info.frame)&&s.drawn&&s.pipes[0]?.ready&&s.own!==null&&s.own.moved===0&&s.own.used>=0&&!s.own.each&&!item.object.isSkinnedMesh&&item.object.onBeforeRender===plain.onBeforeRender&&item.object.onAfterRender===plain.onAfterRender
   // How a thing was recorded, and whether it would be drawn the same way now. (Drawn into nothing: what of it has another version is sent on the way.)
   function mark(s){
     const m=[s.pipes[0],s.things,s.own?.place,s.numbers.r?.gpu,s.count,s.first,s.many];for(let i=0;i<s.program.attributes.length;i++)m.push(s.corners[i]?.r?.gpu,s.corners[i]?.of)
@@ -98,7 +99,7 @@ export function standing({scene,keep,store,info,drawn,numbers,renew,encoder,fres
     cell.seen=info.frame;if(lookedBy?.camera!==camera||lookedBy.frame!==info.frame)lookedBy={camera,frame:info.frame,done:false}
     if(arrange(cell,outside,0))record(cell,into,from,camera,pass)
     // What did not get into it goes back to those drawn by themselves; one that never does is not tried for ever.
-    for(const q of cell.now)if(!cell.bundle||q.bundle!==cell.bundle){list.push(q.item);if(++q.misses>8)unrest(q)}
+    for(const q of cell.now)if(!cell.bundle||q.bundle!==cell.bundle){list.push(q.item);if(++q.misses>8){q.misses=0;unrest(q)}}
     for(const q of cell.now)q.item=null
   }
 
@@ -126,7 +127,7 @@ export function standing({scene,keep,store,info,drawn,numbers,renew,encoder,fres
       for(const q of l.all){const s=q.state;renew({program:s.program,own:s.own,object:q.object});s.own.moved=0}
     }
   }
-  const unrest=s=>{if(!s.state.restless){s.state.restless=true;stats.restless++}}
+  const unrest=({state:s})=>{if(s.restless>info.frame)return;s.restless=info.frame+Math.min(LONGEST,CALM*2**s.changes++);stats.restless++}
   function same(of){
     const {held,above}=of
     let ok=true

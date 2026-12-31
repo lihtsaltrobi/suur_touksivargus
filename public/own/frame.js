@@ -190,7 +190,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   function stateOf(object,material,kind,part){
     let all=states.get(object);if(!all)states.set(object,all=[])
     for(let i=0;i<all.length;i++){const s=all[i];if(s.material===material&&s.kind===kind&&s.part===part)return s}
-    const s={material,kind,part,program:null,version:-1,geometry:null,attributes:0,tint:null,takes:null,passKey:'',pipes:[null,null],sides:[-1,-1],turned:false,to:'',looks:-1,drawn:false,own:null,things:null,dress:null,restless:false,count:0,first:0,many:0,seen:[],epoch:-1,corners:[],numbers:{of:null,r:null},old:null}
+    const s={material,kind,part,program:null,version:-1,geometry:null,attributes:0,tint:null,takes:null,passKey:'',pipes:[null,null],sides:[-1,-1],turned:false,to:'',looks:-1,drawn:false,own:null,things:null,dress:null,restless:0,changes:0,count:0,first:0,many:0,seen:[],epoch:-1,corners:[],numbers:{of:null,r:null},old:null}
     if(all.length>8)all.shift() // one that changes its material all the time
     if(!material.hasEventListener?.('dispose',leaves))material.addEventListener?.('dispose',leaves)
     all.push(s);return s
