@@ -57,7 +57,7 @@ function curve(loc,u,reach){
 // The plan of a church on this outline (closed ring of [x,z] game metres): {front,nave,apse,towers,single,porch}
 // as landmark-rules.js reads it, or null for an outline too small or odd for one. h is the mapped height (the
 // spire's tip when 22 m or more, else the roof's), west the world direction a front faces when nothing else tells.
-export function churchFromFootprint(line,{h=null}={}){
+export function churchFromFootprint(line,{h=null,form='country'}={}){
   if(!Array.isArray(line)||line.length<4||Math.abs(area(line))<60)return null
   const {ax,t}=frame(line)
   let loc=line.map(([x,z])=>[x*ax[0]+z*ax[1],x*t[0]+z*t[1]])
@@ -82,24 +82,55 @@ export function churchFromFootprint(line,{h=null}={}){
   // Seen from the other end, u and v both turn round.
   const [front,back]=flip?[ends[1],ends[0]]:ends,start=flip?-u1:u0,vMid=flip?-vc:vc
   const porch=towerish(front)?front.d:0
-  const side=porch?clamp(front.w,5,Math.min(12,W*.6)):clamp(W*.38,5,10)
+  // B2217: without a mapped height a wide bit before the front is a vestibule too: the tower on it stays slender.
+  const side=porch?clamp(front.w,5,Math.min(h>=22?12:8.5,W*.6)):clamp(W*.38,5,10)
   const apse=back.d>=2&&back.d<=W*.6+2&&Math.max(...round)>=3?Math.min(back.d,W/2):0
   const L=len-porch-apse
   if(L<8)return null
   // Heights: a steep nave roof on walls half as high as the nave is wide; a mapped height of 22 m or more is the spire.
-  let eaves=clamp(W*.5,6,16),ridge=eaves+clamp(W*.45,3,14),tip
-  if(h>=22){ridge=Math.min(ridge,h-10);eaves=Math.min(eaves,ridge-3);tip=h}
-  else{if(h>eaves+3)ridge=Math.min(h,eaves+W*.8);tip=Math.max(ridge+10,(h||ridge)*1.6)}
+  // B2217: a height far above any roof on such walls is the tower's too, and an orthodox tower is a low one.
+  let eaves=clamp(W*.5,form==='hall'?3.6:5.4,16),ridge=eaves+clamp(W*.45,3,14),tip
+  if(form==='hall'){eaves=clamp(W*.38,3.6,6);ridge=h>eaves+2&&h<eaves+W*.8?h:eaves+W*.42;tip=ridge+10}
+  else if(h>=22||h>ridge+6){ridge=Math.min(ridge,h-10);eaves=Math.min(eaves,ridge-3);tip=h}
+  else{
+    if(h>eaves+3)ridge=Math.min(h,eaves+W*.8)
+    tip=form==='orthodox'?ridge+clamp(side*1.7,9,14):ridge+clamp(side*2.4,11,20)
+  }
   const shaft=clamp(tip*.58,ridge+2,tip-4)
   const at=(u,v)=>[+(A[0]*u+Tt[0]*v).toFixed(2),+(A[1]*u+Tt[1]*v).toFixed(2)]
   const uf=start+porch,a=at(uf,vMid-W/2),b=at(uf,vMid+W/2)
   const r=v=>+v.toFixed(2)
   return {front:[a,b],nave:[r(L),r(eaves),r(ridge)],apse:r(apse),towers:[r(side),r(shaft),r(tip)],single:true,porch:r(porch)}
 }
+// B2217: what kind of church it is. orthodox: a low tower and a cupola; hall: a prayer house of a free congregation, a
+// gabled house without a tower (a mapped height of a tower makes it a church); town: a big brick or stone one with
+// pinnacles; country: the rest.
+const eastern=/orthodox|old_believers|greek/,free=/baptist|adventist|methodist|jehovah|moravian|new_apostolic|mormon|pentecostal|charismatic|evangelical$/
+export function churchForm({name='',denomination='',material='',h=null}={}){
+  if(eastern.test(denomination||''))return 'orthodox'
+  if(h>=22)return h>=45||/brick/.test(material||'')?'town':'country'
+  if(free.test(denomination||'')||/palvela|palvemaja|talvekirik|kuningriigi|kogudus$/i.test(name||''))return 'hall'
+  return 'country'
+}
+// The same choice for the same church every time, spread evenly over its map id.
+const pick=(id,salt,list)=>{let n=salt*7919;for(const ch of String(id))n=(n*31+ch.charCodeAt(0))>>>0;n=(n^n>>>13)>>>0;return list[n%list.length]}
+// Its skin (plaster, stone, brick, wood), helm and the helm's colour.
+export function churchStyle(id,form,{material=''}={}){
+  const m=/brick|stone|wood|plaster/.exec(material||'')?.[0]
+  return {
+    skin:m||pick(id,1,form==='hall'?['plaster','plaster','wood']:form==='country'?['plaster','plaster','plaster','stone']:['plaster']),
+    helm:form==='orthodox'?'onion':form==='town'?'pyramid':pick(id,2,['needle','needle','needle','gables','pyramid','baroque']),
+    ...(form==='country'?{spireColour:pick(id,3,['#8d3f33','#4a5055','#4a5055','#7f868c','#6b3a30'])}:{})
+  }
+}
 // Wall and roof colours: mapped ones first, then a hand list (Tartu Peetri kirik is red brick), then the material.
 const named={red:'#9a4b3a',brown:'#7d5a44',white:'#ece8df',yellow:'#e0c98a',grey:'#a9a9a4',gray:'#a9a9a4',green:'#3f6b55',black:'#2f3336',blue:'#4d6680'}
 const hex=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c.toLowerCase():named[String(c||'').toLowerCase()]||null
-export function churchLook({colour,roofColour,material,denomination}={}){
+const washes={country:['#ece8dd','#ece8dd','#e4dcc8','#e9dcb6'],orthodox:['#ece4cf','#e6cf92','#dfe3e0','#efe9da'],hall:['#ece8dd','#e3d9c0','#cfd3cf','#dcc894','#b9c2ae'],town:['#ddd5c2']}
+const tiles={country:['#8a4636','#8a4636','#4f5559','#6d4636'],orthodox:['#3f6b55','#3f6b55','#5b6a66'],hall:['#6d4636','#4f5559','#7c3f33'],town:['#4f5559']}
+export function churchLook({colour,roofColour,material,denomination,id,form}={}){
+  // B2217: with its id, a church the map gives no colours gets one of its kind's own.
+  if(id&&form&&!/brick|stone|wood/.test(material||''))return {wall:hex(colour)||pick(id,4,washes[form]),roofColour:hex(roofColour)||pick(id,5,tiles[form])}
   const wall=hex(colour)||(/brick/.test(material||'')?'#9a4b3a':/wood/.test(material||'')?'#b8a07a':denomination==='orthodox'?'#ece4cf':'#ddd5c2')
   const roof=hex(roofColour)||(denomination==='orthodox'?'#3f6b55':'#4f5559')
   return {wall,roofColour:roof}

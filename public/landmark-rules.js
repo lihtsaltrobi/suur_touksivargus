@@ -107,11 +107,16 @@ function church(id,c){
   if(!(ridge>eaves&&towers[1]>eaves&&(towers[2]>towers[1]||!spire&&towers[2]===towers[1])))fail(id,'church heights must rise from eaves to ridge and tower to tip')
   // B1607: ruin, the nave stands roofless from the front to this many metres along it, its windows open.
   if(c.ruin!==undefined&&!(num(c.ruin)&&c.ruin>0&&c.ruin<length))fail(id,'church ruin must be metres along the nave, inside it')
+  const one=(k,list)=>c[k]===undefined?list[0]:list.includes(c[k])?c[k]:fail(id,'church '+k+' is none of '+list.join(', '))
+  const tint=k=>c[k]===undefined?null:colour.test(c[k])?c[k]:fail(id,'church '+k+' is no #rrggbb colour')
   // B1548: single, one tower in the middle of the front, standing porch metres out of it (church-plan.js).
   const single=c.single===true,porch=single&&num(c.porch)?Math.max(0,Math.min(towers[0],c.porch)):0
   if(single&&towers[0]>w)fail(id,'church tower is wider than the front')
   return {a,t,axis:[t[1],-t[0]],width:w,length,eaves,ridge,transept:c.transept?nums(c.transept,4,'transept'):null,apse:num(c.apse)?c.apse:0,towers,single,porch,
-    gothic:c.gothic===true,spire,ruin:num(c.ruin)?c.ruin:0} // B1607: gothic, pointed windows
+    gothic:c.gothic===true,spire,ruin:num(c.ruin)?c.ruin:0, // B1607: gothic, pointed windows
+    // B2217: the kind of church, what its walls are of, and the shape and colour of its helm (church-plan.js churchForm).
+    form:one('form',['town','country','orthodox','hall']),skin:one('skin',['stone','plaster','brick','wood']),helm:one('helm',['pyramid','needle','gables','baroque','onion']),
+    spireColour:tint('spireColour'),door:tint('door')}
 }
 // B1607: a fountain on the square in front of the building (Tartu's kissing students): its middle, basin radius and
 // the way the figures face, kept off the building.
@@ -126,7 +131,7 @@ export function churchAt(c,u,v){return [c.a[0]+c.axis[0]*u+c.t[0]*v,c.a[1]+c.axi
 export function churchPlan(c){
   const [side,shaft,tip]=c.towers,W=c.width
   return {
-    towers:(c.single?[[-c.porch,(W-side)/2]]:[[0,0],[0,W-side]]).map(([u,v])=>({u,v,line:[[u,v],[u+side,v],[u+side,v+side],[u,v+side],[u,v]].map(p=>churchAt(c,...p)),shaft,tip,middle:churchAt(c,u+side/2,v+side/2)})),
+    towers:c.form==='hall'?[]:(c.single?[[-c.porch,(W-side)/2]]:[[0,0],[0,W-side]]).map(([u,v])=>({u,v,line:[[u,v],[u+side,v],[u+side,v+side],[u,v+side],[u,v]].map(p=>churchAt(c,...p)),shaft,tip,middle:churchAt(c,u+side/2,v+side/2)})),
     nave:[[0,0],[c.length,0],[c.length,W],[0,W],[0,0]].map(p=>churchAt(c,...p))
   }
 }

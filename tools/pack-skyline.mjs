@@ -11,7 +11,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {inflateRawSync,gzipSync,gunzipSync} from 'node:zlib'
 import {raster} from '../server/land.mjs'
 import {E,N} from '../public/projection.js'
-import {churchFromFootprint} from '../public/church-plan.js'
+import {churchFromFootprint,churchForm} from '../public/church-plan.js'
 import {inOldTown,onToompea} from '../public/oldtown-rules.js'
 import {CELL,DATUM,regions,inRegion,keep,boxOf,pieces,stack,townBlock,PITCHED,BLIND,townSpires,landmarks,churchSpire,encode,decode,TONE,GROUND_STEP,coverOf} from '../public/skyline-rules.js'
 
@@ -96,8 +96,8 @@ const holy=churches.filter(c=>inRegion(...c.line[0])),onChurch=(x,z)=>holy.some(
 for(const c of churches){
   const [x,z]=c.line[0]
   if(!inRegion(x,z))continue
-  const plan=churchFromFootprint(c.line,{h:c.h})
-  if(!plan)continue
+  const form=churchForm(c),plan=churchFromFootprint(c.line,{h:c.h,form})
+  if(!plan||form==='hall')continue // B2217: a prayer house has no tower
   const [[ax,az],[bx,bz]]=plan.front,[side,shaft,tip]=plan.towers
   const mx=(ax+bx)/2,mz=(az+bz)/2,cx=c.line.reduce((s,p)=>s+p[0],0)/c.line.length,cz=c.line.reduce((s,p)=>s+p[1],0)/c.line.length
   // The nave runs from the front towards the middle; the tower stands in the porch before it, or just inside.
