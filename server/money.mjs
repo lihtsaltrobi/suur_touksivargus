@@ -63,7 +63,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false,{now:opene
     db.prepare('INSERT OR IGNORE INTO money_notice(id,told,start) VALUES (?,?,?)').run(id,opened,opened+num('BANK_NOTICE_DAYS',noticeDays)*864e5)
     const {told,start}=db.prepare('SELECT told,start FROM money_notice WHERE id=?').get(id);return {told,from:start}
   }
-  const notice=noticeOf('interest'),passive=noticeOf('passive') // passive (B2248): insured shops, friends in the Riigikogu
+  const notice=noticeOf('interest'),passive=noticeOf('passive'),costs=noticeOf('costs') // costs (B2254): what owning things costs; passive (B2248): insured shops, friends in the Riigikogu
   // B2252: the books of the economy, written with every change of a record (save) in its own transaction.
   const books=ledger(db,function*(){for(const q of db.prepare('SELECT cash,account FROM money').iterate()){let a;try{a=revive(JSON.parse(q.account))}catch{a=fresh()}yield {cash:q.cash,a}}})
   const getRow=db.prepare('SELECT cash,account,rev FROM money WHERE who=?')
@@ -171,6 +171,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false,{now:opene
     trustBy(fn){trust=fn}, // B2119: how far the bank trusts one (fame-effects.js loanBy)
     close:()=>db.close(),
     passive, // B2248: {told, from} of the other new terms
+    costs, // B2254: {told, from}: what owning things costs
     notice, // B2247: {told, from}: when the new terms were told and when they begin
     has:who=>!!getRow.get(who),
     // The hello: the identity's record, made on first sight with the starting cash plus what this

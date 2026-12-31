@@ -20,7 +20,7 @@ import {loanBy} from './fame-effects.js'
 const trust=()=>loanBy(net?.maine?.s) // B2119: the bank asks for one's name in business
 
 const words={in:'Sissemakse',out:'Väljamakse',fee:'Tasu',interest:'Intress',term:'Hoiusele',back:'Hoiuselt tagasi',move:'Panga vahetus',
-  loan:'Laen',repay:'Laenu tagasimakse',debt:'Võlakotkas OÜ',bourse:'Börs',dividend:'Dividend',card:'Kaardimakse',casino:'Kasiino',risk:'Riskihoiusele',won:'Riskihoius läks hästi',lost:'Riskihoius läks halvasti',deal:'Tehing firmaga'}
+  loan:'Laen',repay:'Laenu tagasimakse',debt:'Võlakotkas OÜ',bourse:'Börs',dividend:'Dividend',card:'Kaardimakse',casino:'Kasiino',risk:'Riskihoiusele',won:'Riskihoius läks hästi',lost:'Riskihoius läks halvasti',deal:'Tehing firmaga',bill:'Püsikulud'}
 const titles={account:'',terms:'Hoius',risk:'Riskihoius',rates:'Intressid',loan:'Laen',log:'Kontoliikumised',deals:'Tehingud'}
 const form={term:'',hours:24,risk:'',kind:risks[0].id,ask:false,bank:'',borrow:'',repay:''} // what is being written, kept while the view is drawn again
 let box,page='account'
