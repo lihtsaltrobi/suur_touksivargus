@@ -16,7 +16,7 @@ function eyes(g){
   const ball=new T.SphereGeometry(1,8,6),add=(c,x,y,z,w,h,l,part)=>{const m=new T.Mesh(ball,new T.MeshBasicMaterial({color:c}));m.position.set(x,y,z);m.scale.set(w,h,l);m.userData.joint=part;g.add(m)}
   for(const s of [-1,1]){
     add(0x8d7770,s*.158,1.363,-.69,.036,.054,.05,LID);add(0x1b1a22,s*.166,1.338,-.692,.032,.010,.044,LID) // a lid and its lashes
-    add(0xfbf7ee,s*.150,1.366,-.688,.036,.066,.058,WIDE)
+    add(0xfbf7ee,s*.137,1.366,-.688,.036,.068,.062,WIDE)
   }
   return g
 }
@@ -27,7 +27,8 @@ function boxes(a){
   for(let t=0;t<n;t++){const b=out[root(t)]??={x0:9,x1:-9,z0:9,z1:-9};for(let i=t*9;i<t*9+9;i+=3){b.x0=Math.min(b.x0,a[i]);b.x1=Math.max(b.x1,a[i]);b.z0=Math.min(b.z0,a[i+2]);b.z1=Math.max(b.z1,a[i+2])}}
   return Array.from({length:n},(_,t)=>out[root(t)])
 }
-// Which joint a corner hangs on: [joint, another, share of the other]. b: the box of its piece.
+// Which joints a corner hangs on: [joint, another, its share, a third, its share]. All of the skin goes by the place alone, so that two areas
+// that meet stay together however she turns: the head before a slanting line through the throat, the neck, and the chest below stays. b: the box of its piece.
 const onHead=new Set(['glint','ink','nostril','horn'])
 function hang(area,b,x,y,z){
   if(typeof area==='number')return [area,area,0]
@@ -36,8 +37,8 @@ function hang(area,b,x,y,z){
   if(area==='leg'||area==='hoof'){const i=(z<.2?0:2)+(x>0?1:0),j=legs[i].joint[1];return [SHIN+i,LEG+i,smooth(y,j-.05,j+.05)]}
   if(b.z0>.9)return [TAIL,TAIL,0]
   if(b.z1<-.4&&(b.x0>.1||b.x1<-.1))return [x<0?EAR:EAR+1,HEAD,0]
-  if(b.z0<-.8)return [HEAD,NECK,z>-.52?.35:0]
-  return [TRUNK,NECK,smooth(-z,.24,.56)]
+  const head=smooth(-z-.43-.42*(1.55-y),-.05,.06)*smooth(y,.93,1.05),neck=(1-head)*smooth(-z,.22,.46)*smooth(y,.66,1.04)
+  return [TRUNK,NECK,neck,HEAD,head]
 }
 // The whole animal at rest with its joints; tag: the colour of its ear tag.
 export function shape(tag){
@@ -53,7 +54,7 @@ export function shape(tag){
     let from=0
     for(const [area,n] of areas){
       const p=q.attributes.position.array.subarray(from*3,(from+n)*3),box=typeof area==='string'?boxes(p):null;from+=n
-      for(let i=0;i<p.length;i+=3,k++){const [a,b,u]=hang(area,box?.[Math.floor(i/9)],p[i],p[i+1],p[i+2]);bones[4*k]=a;bones[4*k+1]=b;shares[4*k]=1-u;shares[4*k+1]=u}
+      for(let i=0;i<p.length;i+=3,k++){const [a,b,u,c=0,v=0]=hang(area,box?.[Math.floor(i/9)],p[i],p[i+1],p[i+2]);bones.set([a,b,c],4*k);shares.set([1-u-v,u,v],4*k)}
     }
   }
   for(const n in lists)out.setAttribute(n,new T.BufferAttribute(lists[n],3))

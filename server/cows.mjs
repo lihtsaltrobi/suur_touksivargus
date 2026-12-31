@@ -104,10 +104,11 @@ export function cowDesk({farm=null,random=Math.random,open=false}={}){
     for(const [p,w] of watchers){
       const c=now-w.at<4500&&here(p)?find(w.o,now):null
       if(!c||Math.hypot(p.x-c.x,p.z-c.z)>R.hears+3){watchers.delete(p);continue}
-      const dt=(now-w.t)/1000;if(dt<.15)continue
+      // Over most of a second: positions come ten times a second and in bunches, and one more or less must not make a sneaker a walker.
+      const dt=(now-w.t)/1000;if(dt<.7)continue
       const v=Math.hypot(p.x-w.x,p.z-w.z)/dt;w.x=p.x;w.z=p.z;w.t=now
-      if(!(c.depth>0)||busy(c.id,now)||v>60)continue
-      const more=R.noise(v,Math.hypot(p.x-c.x,p.z-c.z),R.sideOf(c,p.x,p.z),!!p.ride)*Math.min(dt,.6);if(!more)continue
+      if(!(c.depth>0)||busy(c.id,now)||v>(p.ride?60:12))continue // faster is a jump of the map, not steps
+      const more=R.noise(v,Math.hypot(p.x-c.x,p.z-c.z),R.sideOf(c,p.x,p.z),!!p.ride)*Math.min(dt,1.2);if(!more)continue
       const sum=stirOf(c.id,now)+more;stirs.set(c.id,{v:sum,at:now})
       if(sum>=R.wakes(c.depth)&&acts.size<most){stirs.delete(c.id);say.push({all:told(put({id:c.id,k:'wake',at:now,x:c.x,z:c.z,a:c.a,by:[p.id]},now))})}
     }

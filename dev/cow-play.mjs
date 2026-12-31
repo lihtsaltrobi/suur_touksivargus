@@ -20,7 +20,8 @@ async function enter(){
   await page.evaluate(async()=>{window.g=await import('./game.js');window.rules=await import('./cow-tip-rules.js')})
   return page
 }
-const film=async page=>{for(let i=0;i<6&&await page.evaluate(()=>window.__cut?.active?.());i++){await page.keyboard.down('Escape');await wait(2600);await page.keyboard.up('Escape');await wait(400)}}
+// The opening film comes some time after joining and takes the keys.
+const film=page=>page.evaluate(()=>{if(window.__cut?.active?.())window.__cut.stop('play')})
 const shot=(page,n)=>page.screenshot({path:o.out+'/'+o.mode+'-'+n+'.jpg',type:'jpeg',quality:88})
 const there=(page,x,z)=>page.evaluate(async([x,z])=>{debug.teleport(x,z);for(let i=0;i<300;i++){await new Promise(r=>setTimeout(r,100));if(i>20&&debug.ready())break}},[x,z])
 const face=(page,c)=>page.evaluate(c=>{g.p.a=Math.atan2(-(c.x-g.p.x),-(c.z-g.p.z));g.G.pitch=.12},c)
@@ -41,7 +42,9 @@ if(o.farm){
   must(await own.evaluate(()=>test.farm.view?.sets?.[0]?.animals?.some(a=>a.k==='lehm')),'lehm on Lapitalus olemas'+' '+await own.evaluate(()=>test.farm.error||''))
 }
 for(const [k,page] of both.entries()){await there(page,near[0]+(k?3:0),near[1]+(k?16:14));await film(page);await wish(page,set)}
-await wait(o.farm?16000:6000)
+await wait(6000)
+// By day she grazes about and naps now and then.
+if(o.farm)for(let i=0;i<280&&!(await cows(a)).some(c=>c.id.startsWith('talu')&&c.deep>0);i++)await wait(1000)
 const l=(await cows(a)).filter(c=>!o.farm||c.id.startsWith('talu'));say(l.length+' lehma: '+l.map(c=>c.does+' '+c.deep.toFixed(2)).join(', '))
 if(b){const m=await cows(b),far=Math.max(...l.map(c=>{const q=m.find(q=>q.id===c.id);return q?Math.hypot(q.x-c.x,q.z-c.z):99}));must(far<1.5,'mõlemal lehel lehmad samas kohas, vahe kuni '+far.toFixed(2)+' m')}
 const c=l.filter(c=>c.deep>0).sort((x,y)=>y.deep-x.deep)[0]||l.filter(c=>c.does==='stand')[0];must(!!c,'magav lehm on olemas');if(!c){await browser.close();process.exit(1)}
@@ -49,17 +52,18 @@ say('lehm',JSON.stringify(c))
 const at=(right,ahead)=>({x:c.x+Math.cos(c.a)*right-Math.sin(c.a)*ahead,z:c.z-Math.sin(c.a)*right-Math.cos(c.a)*ahead})
 const from=o.side==='front'?at(1,8.5):o.side==='side'?at(8.5,-.3):at(.9,-8.5)
 await a.evaluate(q=>debug.teleport(q.x,q.z),from);if(b)await b.evaluate(q=>debug.teleport(q.x,q.z),at(-7,3)),await face(b,c)
-await face(a,c);await wait(2500);await shot(a,'magab')
+await face(a,c);await wait(2500);await film(a);await shot(a,'magab')
 // Up to her at a stroll (CapsLock), or at the ordinary walk.
 const goal=o.side==='side'?at(1.1,-.2):o.side==='front'?at(1,1.2):at(1,-.8)
 if(!o.walk&&!touch&&!pad)await a.keyboard.press('CapsLock')
-if(touch||pad){for(let i=0;i<40;i++){const d=await a.evaluate(q=>{const p=g.p,dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz),k=Math.min(1,.4/d);p.x+=dx*k;p.z+=dz*k;return d},goal);if(d<.3)break;await wait(220)}}
+if(touch||pad){for(let i=0;i<140;i++){const d=await a.evaluate(q=>{const p=g.p,dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz),k=Math.min(1,.12/d);p.x+=dx*k;p.z+=dz*k;return d},goal);if(d<.15)break;await wait(50)}}
 else{await a.keyboard.down('KeyW');for(let i=0;i<160;i++){const d=await a.evaluate(q=>{const p=g.p;p.a=Math.atan2(-(q.x-p.x),-(q.z-p.z));return Math.hypot(q.x-p.x,q.z-p.z)},goal);if(d<.45)break;await wait(50)}await a.keyboard.up('KeyW')}
 await face(a,c);await wait(700);const close=await a.evaluate(()=>test.cowTip.close);say('kõrval',JSON.stringify(close))
 const label=await a.evaluate(()=>g.G.action?.label);must(/Lükka/.test(label||''),'nupp: '+label);await shot(a,'korval')
+for(const page of both)await film(page)
 await act(a);await wait(700);await shot(a,'lykkab')
 if(b){const seen=await b.evaluate(()=>test.cowTip.acts().map(a=>a.k));must(seen.includes('push')||seen.includes('over'),'teine leht näeb lükkamist: '+seen)}
-await a.waitForFunction(()=>test.cowTip.acts().some(a=>a.k!=='push'),null,{timeout:9000}).catch(()=>{});let e=await a.evaluate(()=>test.cowTip.acts().find(a=>a.k!=='push'));say('tulemus',JSON.stringify(e));must(!!e&&(+o.luck>0||e.k==='over'),'server otsustas: '+e?.k)
+await a.waitForFunction(()=>test.cowTip.acts().some(a=>a.k!=='push'),null,{timeout:9000}).catch(()=>{});let e=await a.evaluate(()=>test.cowTip.acts().find(a=>a.k!=='push'));say('tulemus',JSON.stringify(e));must(!!e&&e.k===(+o.depth===0||+o.luck>0?'nudge':'over'),'server otsustas: '+e?.k)
 if(e?.k==='over'){
   // The same act at the same moments on both.
   for(const [t,name] of [[1.6,'kukub'],[2.6,'pikali'],[4.2,'lamab'],[7.2+e.lie,'touseb'],[8.6+e.lie,'jalul'],[10+e.lie,'jookseb']]){

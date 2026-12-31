@@ -132,8 +132,7 @@ function gait(f,x,z,dt,now,how){
 // She lies as the ground does: how it goes along her and to the side she falls to, looked up once.
 function slope(o,s){
   if(!o.lean){
-    const x=o.base?.[0]??o.x,z=o.base?.[1]??o.z,c=Math.cos(o.a),n=Math.sin(o.a),h=(r,f)=>floor(x+c*r-n*f,z-n*r-c*f),side=o.s||1
-    o.lean=o.k==='over'?[Math.atan2(h(side,1)-h(side,-1),2),Math.atan2(h(side*1.7,0)-h(0,0),1.7)*side]:[0,0]
+    o.lean=o.k==='over'?R.leanOf(o,floor):[0,0]
   }
   if(!(Math.abs(s.x-(o.gx??1e9))+Math.abs(s.z-o.gz)<.1)){o.gx=s.x;o.gz=s.z;o.gy=floor(s.x,s.z)}
   return o.gy

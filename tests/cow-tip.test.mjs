@@ -102,6 +102,17 @@ test('over, lying and up again: she never goes through the ground, floats or jum
   }
   o.userData.drop()
 })
+test('on a slope she lies on the ground, whichever way it goes',()=>{
+  const o=cow(null),{pose,apply}=o.userData,ears=new Set([3,4,7])
+  for(const [u,v] of [[.25,0],[0,-.25],[.18,.18]])for(const a of [0,1.1,2.6,-1.9])for(const s of [1,-1]){
+    const h=(x,z)=>u*x+v*z,act={k:'over',s,a,lie:5,base:[3,4]},lean=R.leanOf(act,h);P.over(pose,act,6.5,0);apply()
+    o.rotation.set(lean[0],a,lean[1],'YXZ');o.position.set(3,h(3,4),4);o.updateMatrixWorld(true)
+    const {mesh}=o.userData,g=mesh.geometry.attributes,p=new T.Vector3();mesh.skeleton.update();let low=9,far=0
+    for(let i=0;i<g.position.count;i+=2){if(ears.has(g.skinIndex.getX(i)))continue;mesh.applyBoneTransform(i,p.fromBufferAttribute(g.position,i));p.applyMatrix4(o.matrixWorld);const d=p.y-h(p.x,p.z);low=Math.min(low,d);if(g.skinIndex.getX(i)===0)far=Math.max(far,d)}
+    assert.ok(low>-.12&&low<.1,'slope '+[u,v,a,s]+': lowest '+low.toFixed(2));assert.ok(far<1.05,'lies flat')
+  }
+  o.userData.drop()
+})
 // ---- The judge.
 const kari=fixed.find(h=>h.kind==='lehm'),NIGHT=1.75e12
 const player=(id,x,z,o={})=>({id,uid:'u'+id,name:'Mängija '+id,room:'city',x,z,y:0,...o})
@@ -141,12 +152,17 @@ test('an awake cow nudges at once; one who was woken stays awake',()=>{
   const s=scene(0),you=player(1,...Object.values(s.beside(1,-9)))
   s.desk.near(you,s.claim,s.now);let woke=null
   for(let t=250;t<4000&&!woke;t+=250){const u=s.beside(1,-9+Math.min(8.5,t/1000*7));you.x=u.x;you.z=u.z;s.desk.near(you,s.claim,s.now+t);woke=acts(s.desk.tick(s.now+t))[0]&&t}
-  assert.ok(woke,'running wakes her');s.desk.wish({depth:null})
+  assert.ok(woke,'running wakes her');s.desk.wish({depth:null});Object.assign(you,s.beside(1,0))
   assert.equal(acts(s.desk.push(you,s.claim,s.now+woke+3000))[0].how,'awake')
 })
 test('who sneaks does not wake her',()=>{
   const s=scene(0,.4),me=player(1,...Object.values(s.beside(0,-9.5)));s.desk.near(me,s.claim,s.now)
   for(let t=250;t<4000;t+=250){Object.assign(me,s.beside(0,-9.5+2*t/1000));s.desk.near(me,s.claim,s.now+t);assert.deepEqual(s.desk.tick(s.now+t),[])}
+})
+test('positions that come in bunches do not make a sneaker loud',()=>{
+  const s=scene(0,.3),me=player(1,...Object.values(s.beside(0,-9.5)));let k=0;s.desk.near(me,s.claim,s.now)
+  // At 2.1 m/s; every third position comes late, together with the next.
+  for(let t=50;t<4000;t+=50){if(t%100===0&&++k%3)Object.assign(me,s.beside(0,-9.5+2.1*t/1000));if(t%250===0){s.desk.near(me,s.claim,s.now+t);assert.deepEqual(s.desk.tick(s.now+t),[],'at '+t)}}
 })
 test('what the server refuses',()=>{
   const {desk,now,claim,beside,i}=scene(0),at=beside(1,0),me=(o={})=>player(1,at.x,at.z,o),no=(p,c)=>assert.deepEqual(desk.push(p,c,now),[{to:p,error:'far'}])

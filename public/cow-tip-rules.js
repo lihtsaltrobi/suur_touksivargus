@@ -60,6 +60,11 @@ export function fit(g,{x,z,a},s){
 }
 export const beside=(x,z,a,s,far=lies.up)=>{const [u,v]=corner(x,z,a,s*far,0);return {x:u,z:v}}
 
+// How the ground tilts under her as she lies: [nose up, right side up] in radians; height(x,z) is the ground's.
+export function leanOf(o,height){
+  const [x,z]=o.base,h=(right,ahead)=>height(...corner(x,z,o.a,right,ahead))
+  return [Math.atan((h(o.s,1)-h(o.s,-1))/2),Math.atan((h(o.s*1.7,0)-h(0,0))/1.7*o.s)]
+}
 // ---- The parts of the joke, seconds from its beginning.
 export const parts={fall:2.7,thud:2.35,up:3.6,look:1.2,nudge:2.6,wake:1.8,wander:.8,chase:2.7,most:5.5}
 // act: {k,at,…}. When the lying ends, when she is on her feet again, when she sets off, and when an act is over.
