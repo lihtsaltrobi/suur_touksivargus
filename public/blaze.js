@@ -35,6 +35,7 @@ function* sources(){
     if(!(r.wear>0)||!motor(r.type)||!close(r.x,r.z))continue
     yield {id:'r'+r.id,type:r.type,wear:r.wear,front:r.crush?.[0],x:r.x,y:floor(r.x,r.z),z:r.z,fx:-Math.sin(r.a||0),fz:-Math.cos(r.a||0)}
   }
+  for(const o of G.fallen?.()||[])if(close(o.x,o.z))yield o // B2332: a crashed helicopter or plane
 }
 onFrame(505,dt=>{
   const city=!w.game&&p.room==='city',cam=camera.position

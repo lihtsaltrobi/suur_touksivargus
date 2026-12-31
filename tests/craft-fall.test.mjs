@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {told,valid,formOf,turnOf,slowed,FAST} from '../public/craft-fall-rules.js'
-import {body,settle} from '../public/topple-rules.js'
+import {body,settle,sample,pose} from '../public/topple-rules.js'
 import {falls} from '../public/fall-core.js'
 import {inside} from '../public/city.js'
 import {normalAt} from '../public/crash.js'
@@ -29,6 +29,12 @@ test('B2332: it comes to rest on the ground, not in it and not in the air, near 
     assert.ok(b.p.every(Number.isFinite),name);assert.ok(b.p[1]>.2&&b.p[1]<r+.2,name+' lies at '+b.p[1]);assert.ok(Math.hypot(b.p[0],b.p[2])<130,name+' went '+Math.hypot(b.p[0],b.p[2]))
     assert.ok(b.way||b.code||b.trace,name)
   }
+})
+test('B2332: far out on the map it is played where it fell',()=>{
+  const X=-536,Z=4033,form=formOf(0),b=body({kind:'Kukkunud',kg:form.kg,made:'body',form,at:[X,14+form.com,Z],q:turnOf(0,-.2,.1),v:[-3,-8,-6],w:[0,.4,0],moving:true,reach:45})
+  b.home={x:b.p[0],y:b.p[1],z:b.p[2]};settle([b],{height:()=>0,walls:[],inside,normalAt,phys});const s=pose()
+  assert.ok(b.way.end>.5)
+  for(let t=0;t<=b.way.end+1;t+=.1){sample(b.way,t,s);assert.ok(Math.hypot(s.p[0]-X,s.p[2]-Z)<40&&s.p[1]<20&&s.p[1]>0,t+': '+s.p)}
 })
 test('B2332: against a house it falls down before it',()=>{
   const wall={x:0,z:-14,w:60,d:8,h:30,a:0,c:1,s:0},{b}=fall({k:0,a:0,p:-.2,r:0,v:[0,0,-16]},18,[wall])

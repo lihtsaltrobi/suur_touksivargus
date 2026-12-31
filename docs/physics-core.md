@@ -103,6 +103,16 @@ only do the same again. What the core sets going is what a walker did not feel, 
   (`left`): a cone does nothing, a wheelie bin pushes or throws, a car throws. The page of the one who is hit says so. Who is driven at is still
   told by the driver's page.
 
+## Boats and fallen aircraft (B2332)
+
+- **Where a boat goes** stays with `boat-rules.js` `stepBoat`: top speeds and turning rates are as they were. New: out of a turn it slides to the
+  outside (`keel`, 1/s: how soon that stops), and along a quay met at a slant it scrapes on; only what runs straight at it stops. Boats under sail keep their own rules.
+- **How a boat lies** (`boat-motion-rules.js`): swell by the wind, the bow up on its own wave, the lean in a turn. Every page works it out from
+  where the boat is seen to go, so nothing is sent.
+- **A crashed helicopter or plane** (`craft-fall.js`): the pilot's `wreck` event carries `f` (how it went), every page lets the core work out the fall.
+  Only the pilot's page moves what stands about. The wreck burns where it lies, can be walked into, and is gone after 45 s when nobody is near.
+- Check with two pages: `node dev/craft-check.mjs --url …`.
+
 ## What it costs
 
 31 December 2026, the Xbox, a heap thrown on uneven ground between 30 walls, ms a step of 1/60 s:

@@ -23,8 +23,8 @@ function fall(at,f,mine){
   holder.name='Kukkunud '+(f.k?'lennuk':'kopter')
   // Its middle, turned as it was, over the point its wheels were at.
   const b=body({kind:'Kukkunud',kg:form.kg,made:'body',form,at:off.set(0,form.com,0).applyQuaternion(turn.set(...q)).add(at).toArray(),q,v,w:[0,f.w,0],moving:true,reach:f.k?75:45})
-  if(mine)b.w[f.k?2:0]+=.4
-  const o={f,b,holder,made,form,mine,since:G.elapsed,way:null,seen:0,lies:0,rotor:null,wet:false};fallen.push(o)
+  b.home={x:b.p[0],y:b.p[1],z:b.p[2]} // the numbers of its way count from here
+  const o={f,b,holder,made,form,mine,since:G.elapsed,way:null,seen:0,lies:0,rotor:null,wet:false};fallen.push(o);go()
   b.begin=(way,t)=>{o.way=way;o.since=t};b.done=()=>{}
   holder.position.set(...b.p);holder.quaternion.copy(turn)
   if(made.rotor){
@@ -39,14 +39,14 @@ const turn=new T.Quaternion()
 function drop(o){dispose(o.holder);if(o.rotor)dispose(o.rotor.g);fallen.splice(fallen.indexOf(o),1)}
 // The pilot's page: at {x,y,z}; returns what the wreck event carries.
 export function crashed(at,how){const f=told(how);return fall(at,f,true)?f:undefined}
-onEvent(110.5,e=>{const at=e.wreck;if(!w.game&&at?.f&&[at.x,at.y,at.z].every(Number.isFinite)&&valid(at.f))fall(at,at.f,false)})
+onEvent(110.5,e=>{const at=e.wreck;if(!w.game&&at?.f&&[at.x,at.y,at.z].every(Number.isFinite)&&!(valid(at.f)&&fall(at,at.f,false)))kindled.push({x:at.x,y:at.y,z:at.z,time:G.elapsed})})
 function fly(r,dt){
   const g=r.g.position;r.v[1]-=9.81*dt;for(const [i,k] of ['x','y','z'].entries())g[k]+=r.v[i]*dt
   r.g.rotation.y+=r.spin*dt;r.g.rotation.x=.25
   const low=floor(g.x,g.z)+.12
   if(g.y<low&&r.v[1]<0){g.y=low;if(r.v[1]<-3){r.v[1]*=-.3;r.v[0]*=.5;r.v[2]*=.5;r.spin*=.4;sound.thud(Math.max(0,3-distance(g)*.06))}else{r.v=[0,0,0];r.spin=0;r.lies=true;r.g.rotation.x=.04}}
 }
-onFrame(484,dt=>{
+const go=onFrame(484,dt=>{
   if(!fallen.length)return seldom
   for(const o of [...fallen]){
     const {holder:{position:g},b}=o,t=G.elapsed-o.since
@@ -65,6 +65,9 @@ onFrame(484,dt=>{
     else if(age>LAST||age>LIES&&distance(g)>NEAR&&!o.f.i||o.f.i&&!net.state[o.f.i]?.wear)drop(o)
   }
 })
+// Those that lie on land, for the fire and the smoke (blaze.js).
+let made=0
+G.fallen=()=>fallen.flatMap(o=>{const g=o.holder.position;return o.lies&&!o.wet?[{id:'f'+(o.n??=++made),type:'Car',wear:3,x:g.x,y:g.y-.5,z:g.z,fx:0,fz:0}]:[]})
 // In the way as it lies, for one on foot (rides.js vehicleSolids).
 G.fallSolids=out=>{
   for(const o of fallen){

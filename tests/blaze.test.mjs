@@ -38,6 +38,8 @@ test('the smoke drifts with the wind; the wheel puffs that do not drift stay as 
 
 test('every wreck burst but a petrol pump sets one burning, and the module is loaded', () => {
   const wreck=readFileSync(new URL('../public/wreck.js',import.meta.url),'utf8')
-  assert.match(wreck,/if\(!big\)\{kindled\.push\(\{x,y,z,time\}\)/)
+  assert.match(wreck,/if\(!big&&!f\)\{kindled\.push\(\{x,y,z,time\}\)/)
+  // B2332: a craft that falls burns where it comes to lie, or where it went up if this page can't let it fall.
+  assert.equal(readFileSync(new URL('../public/craft-fall.js',import.meta.url),'utf8').match(/kindled\.push\(/g).length,2)
   assert.match(readFileSync(new URL('../public/features.js',import.meta.url),'utf8'),/import '\.\/blaze\.js'/)
 })
