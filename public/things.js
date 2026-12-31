@@ -171,7 +171,7 @@ function fly(q){
 // B1997: the solid of a body as it is now, for a tumble. B1982: begin() plays its way while that is worked out, done() tells
 // it to the others.
 const solidOf=(b,moving={})=>{
-  const s=solidBody({kind:b.q.kind,kg:things[b.q.kind].kg/b.count,form:b.form,at:b.g.position.toArray(),q:b.g.quaternion.toArray(),way:b.rest?null:b.way,since:G.elapsed-b.since,group:b.q,ref:b.q,...moving})
+  const s=solidBody({kind:b.q.kind,kg:things[b.q.kind].kg/b.count,form:b.form,at:b.g.position.toArray(),q:b.g.quaternion.toArray(),way:b.rest?null:b.way,since:G.elapsed-b.since,group:b.q,ref:b.q,...moving});s.own=b
   s.begin=(way,at)=>play(b,way,b.code,at)
   // Hit again meanwhile: that tumble tells where it ends.
   s.done=()=>{if(b.way===s.live){b.code=s.code;told.push(b)}else b.code??=s.code}
@@ -179,7 +179,7 @@ const solidOf=(b,moving={})=>{
 }
 function play(b,way,code,at=G.elapsed){b.way=way;b.code=code;b.since=at;b.seen=Math.max(0,G.elapsed-at);b.rest=false}
 // Bodies whose ways are not told yet (told), and standing things a tumble knocked over (fresh).
-const told=[],fresh=[]
+const told=[],fresh=[],unsaid=new Set() // unsaid: broken things the others have not heard of yet; what is pushed of them waits for that
 // The blow that broke it sends its pieces off: a bumper meets it half a metre up, low things at half their height; whoever
 // only leans on it or kicks it pushes high, so it falls over.
 function launch(made,q,angle,speed,own=true,then){
@@ -203,7 +203,7 @@ meetable((list,x,z,far)=>{
       const m=masses[q.kind],s=solidBody({kind:q.kind,form,at:[q.x,q.y+form.com,q.z],q:yawed(turnedAs(q)),free:!m.fixed,holds:m.strength*whole(q),ref:q})
       s.begin=(way,at)=>{
         const f={k:q.kind,x:round(q.x),z:round(q.z),a:round(Math.atan2(-s.v[0],-s.v[2])||0),v:1.5}
-        if(smash({...f,live:way,at}))s.fresh=f // else it broke in another way meanwhile
+        if(smash({...f,live:way,at})){s.fresh=f;s.own=q.made?.[0];unsaid.add(q)} // the lying one is this same body to a blow that comes later; else it broke in another way meanwhile
       }
       s.done=()=>{if(s.fresh){for(const b of q.made||[])b.code??=s.code;fresh.push([q,s])}};list.push(s)
     }
@@ -281,9 +281,10 @@ export function knock(q,speed,angle,dt,by){
 const round=n=>Math.round(n*100)/100
 export function fell(q,angle,speed,h=false,quiet=false){
   const e={k:q.kind,x:round(q.x),z:round(q.z),a:round(angle),v:h?0:round(Math.max(speed,1.5)),...h&&{h:true}}
-  const been=broken.length;smash(e,false,!h)
+  const been=broken.length
+  if(!smash(e,false,!h))return // it fell a moment ago, knocked over by something else: whoever saw that tells where it ends
   // B1982: told when its way is known, some pictures later.
-  if(!h&&broken.length>been&&q.was&&q.made)launch(q.made,q,angle,e.v,true,()=>tell(e,q))
+  if(!h&&broken.length>been&&q.was&&q.made&&unsaid.add(q))launch(q.made,q,angle,e.v,true,()=>tell(e,q))
   else tell(e,q)
   if(!quiet)on.broke?.(q,e)
 }
@@ -291,11 +292,11 @@ const waysOf=q=>{const l=q.made;return l?.length&&l.every(b=>b.code)?l.map(b=>b.
 // B1997: one tumble to the others: the thing that was hit, the standing ones it knocked over and the lying ones it pushed.
 export function tell(e,q){
   const events=[],own=new Set()
-  if(e){const way=waysOf(q);events.push({broke:way?{...e,way}:e});own.add(q);share(e)}
+  if(e){const way=waysOf(q);events.push({broke:way?{...e,way}:e});own.add(q);unsaid.delete(q);share(e)}
   for(const [o,s] of fresh.splice(0)){
-    events.push({broke:{...s.fresh,way:[s.code]}});own.add(o);share(s.fresh)
+    events.push({broke:{...s.fresh,way:[s.code]}});unsaid.delete(o);if(o.made?.[0]?.code===s.code)own.add(o);share(s.fresh)
   }
-  const lay=new Set(told.splice(0).filter(b=>!own.has(b.q))),pushed=[...lay].map(b=>[b.q.kind,round(b.q.x),round(b.q.z),b.n,b.code])
+  const lay=new Set(told.splice(0).filter(b=>unsaid.has(b.q)?void told.push(b):!own.has(b.q))),pushed=[...lay].map(b=>[b.q.kind,round(b.q.x),round(b.q.z),b.n,b.code])
   for(let i=0;i<pushed.length;i+=5)events.push({pushed:pushed.slice(i,i+5)})
   for(const o of events)net.emit(o)
   for(const b of lay)owed.set(keyOf(b.q.kind,b.q.x,b.q.z),{q:b.q,at:G.elapsed+.3,tries:4})

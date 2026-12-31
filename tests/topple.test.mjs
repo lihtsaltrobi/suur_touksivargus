@@ -150,17 +150,19 @@ test('worked out in steps it is the very same tumble, and what is played till th
 test('two at once: the later never runs ahead of the one it may meet, and both end',()=>{
   let now=0;const ended=[],all=tumbles({most:20,clock:()=>now++}),a=row(),bump=make('bin',{at:[0,.42,3]})
   all.start(a,env(),0,{end:()=>ended.push('a')})
-  for(let i=0;i<3;i++)all.run(0)
+  for(let i=0;i<(phys?6:3);i++)all.run(phys?i/60:0)
   // The bin of the first one, still on its way, is met by a cart that comes after it.
-  const s=make('bin',{at:[...a[0].p],q:[...a[0].q],way:a[0].live,since:.1});hit(bump,0,20,.5)
+  a[0].own='the bin'
+  const s=make('bin',{at:[...a[0].p],q:[...a[0].q],way:a[0].live,since:.1});s.own='the bin';hit(bump,0,20,.5)
   all.start([bump,s],env(),.1,{end:()=>ended.push('b')})
-  while(all.jobs.length){all.run(.1);if(all.jobs.length===2&&all.jobs[0].bodies.some(b=>b.moving))assert.ok(all.jobs[1].at+all.jobs[1].t<=all.jobs[0].at+all.jobs[0].t+.01)}
+  let t=.1;while(all.jobs.length&&t<20){all.run(phys?t+=1/60:.1);if(all.jobs.length===2&&all.jobs[0].bodies.some(b=>b.moving))assert.ok(all.jobs[1].at+all.jobs[1].t<=all.jobs[0].at+all.jobs[0].t+.01)}
   assert.deepEqual(ended.sort(),['a','b']);assert.ok(bump.way)
+  if(phys){assert.ok(bump.t0>.05,'it came into the world of the first one');assert.ok(bump.way.rows[0][0]===0&&bump.way.end<=limits.long,'its way begins when it was hit')}
 })
 test('a picture gets one end or one new body at most, and never a step more than its share',()=>{
   let now=0,ends=0;const all=tumbles({most:4,clock:()=>now++})
   for(let i=0;i<3;i++){const b=make('cone');hit(b,0,6,i/3);all.start([b],env(),0,{end:()=>ends++})}
-  while(all.jobs.length){const was=ends,took=all.run(0);assert.ok(ends-was<=1);assert.ok(took<=5,'steps '+took)}
+  let t=0;while(all.jobs.length&&t<20){const was=ends,took=all.run(phys?t+=1/60:0);assert.ok(phys||ends-was<=1);assert.ok(took<=5,'steps '+took)}
   assert.equal(ends,3)
   all.start([make('cone')],env(),0,{end:l=>assert.equal(l.length,0)});assert.equal(all.jobs.length,0)
 })

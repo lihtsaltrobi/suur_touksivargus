@@ -7,7 +7,8 @@ const piece=land.cell*land.side,HOLE=-9999
 
 // height(x,z,y): the floor at or under y there (town.height). walls: solids of shapes.js. rubAt(x,z): how much the ground holds, 1 for dry stone.
 // Answers {round(x,z,r): builds what is missing within r metres of a point, a piece a step; pieces, layers and walls: how many there are}.
-export function landOf(world,{height,walls=[],rubAt=null}){
+// cache: a Map that keeps the heights of pieces for the next world at the same place.
+export function landOf(world,{height,walls=[],rubAt=null,cache=null}){
   const made=new Set(),stands=new Set(),n=land.side+1
   const out={pieces:0,layers:0,walls:0,round}
   // One layer of a piece: the floors at or under `under` (a number, or for each point). What is no part of it is a hole.
@@ -22,11 +23,15 @@ export function landOf(world,{height,walls=[],rubAt=null}){
     for(let i=0;i<n*n;i++)if(i%n&&Math.abs(h[i]-h[i-1])>land.step||i>=n&&Math.abs(h[i]-h[i-n])>land.step)return true
     return false
   }
-  function ground(x0,z0){
+  function ground(x0,z0,key){
+    const kept=cache?.get(key)
+    if(kept){for(const [h,rub] of kept){world.ground(x0,z0,land.cell,land.side,land.side,h,rub);out.layers++}return}
+    const all=[],lay=(h,rub)=>{world.ground(x0,z0,land.cell,land.side,land.side,h,rub);out.layers++;all.push([h,rub])}
+    cache?.set(key,all)
     const rub=rubAt?land.rough*rubAt(x0+piece/2,z0+piece/2):land.rough
     let h=layer(x0,z0,1e6)
     for(let k=0;k<land.layers;k++){
-      if(k===land.layers-1||!covers(h,x0,z0)){world.ground(x0,z0,land.cell,land.side,land.side,h,rub);out.layers++;return}
+      if(k===land.layers-1||!covers(h,x0,z0)){lay(h,rub);return}
       // The upper floor alone, with holes where there is but one; under it all of the lower one.
       const low=layer(x0,z0,h.map(y=>y===HOLE?HOLE:y-land.step)),top=h.map((y,i)=>low[i]<y-land.step*.99?y:HOLE)
       // Where a bridge meets its street both layers go on one point further: a cell with a hole at its corner is none, and there would be a crack.
@@ -36,7 +41,7 @@ export function landOf(world,{height,walls=[],rubAt=null}){
         for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){const C=c+u,R=r+v,j=R*n+C;if(C>=0&&R>=0&&C<n&&R<n&&top[j]!==HOLE&&Math.abs(h[j]-h[i])<.35)return h[i]}
         return HOLE
       })
-      if(top.some(y=>y!==HOLE)){world.ground(x0,z0,land.cell,land.side,land.side,over,rub);out.layers++}
+      if(top.some(y=>y!==HOLE))lay(over,rub)
       for(let i=0;i<n*n;i++)if(top[i]===HOLE)low[i]=h[i]
       h=low
     }
@@ -75,7 +80,7 @@ export function landOf(world,{height,walls=[],rubAt=null}){
   function* round(x,z,r=land.deep){
     for(let i=Math.floor((x-r)/piece);i<=Math.floor((x+r)/piece);i++)for(let j=Math.floor((z-r)/piece);j<=Math.floor((z+r)/piece);j++){
       const key=i+','+j;if(made.has(key))continue
-      made.add(key);ground(i*piece,j*piece);fences(i*piece,j*piece);out.pieces++;yield
+      made.add(key);ground(i*piece,j*piece,key);fences(i*piece,j*piece);out.pieces++;yield
     }
   }
   return out

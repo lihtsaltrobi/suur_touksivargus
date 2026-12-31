@@ -34,6 +34,23 @@ test('a wall stops it, over the edge of a quay it falls; a lorry hardly gives wa
   const b=car('Car',0,0,[0,-12]);go([b],{height:(x,z)=>z<-4?-3:0});assert.ok(b.p[1]<-1.5)
   const t=car('Truck',0,-7);go([car('Car',0,0,[0,-9]),t]);assert.ok(went(t)<.35,'the lorry went '+went(t))
 })
+test('a car through a row of things: all the blows go on in one world, each thing is told once, and none stands still in the air',async()=>{
+  const {tumbles}=await import('../public/topple-steps.js'),{forms,strike,sample,pose}=await import('../public/topple-rules.js')
+  const kinds=['cone','cone','cone','bin','crate','crate','box','chair','cone','bin'],where=[0,1,2,3.5,5,5.6,6.5,8,9,11]
+  const all=tumbles(),things=kinds.map((kind,i)=>({kind,z:-where[i],hit:null,told:0}))
+  const solid=(o,i)=>{const f=forms[o.kind],b=body({kind:o.kind,form:f,at:o.live?[...sample(o.live,G-o.at,pose()).p]:[0,f.com,o.z],ref:{x:0,y:0,z:o.z}});b.own=o;b.begin=(w,at)=>{o.live=w;o.at=at};b.done=()=>{if(o.live===b.live){o.told++;o.way=b.way}};return b}
+  let G=0,worlds=0,slow=0
+  for(;G<14;G+=1/60){
+    for(const [i,o] of things.entries())if(!o.hit&&where[i]<=G*14){
+      o.hit=true;const b=solid(o,i);strike(b,0,14,.3,0,(i*.37)%1);const n=all.jobs.length
+      all.start([b,...things.filter(q=>q!==o).map(solid)],{height:()=>0,walls:[],inside,normalAt,phys},G,{begin:(b,at)=>b.begin(b.live,at),end:l=>l.forEach(b=>b.done())})
+      if(all.jobs.length>n)worlds++
+    }
+    all.run(G);for(const j of all.jobs)if(!j.env.over&&j.t<G-j.at-.1)slow++
+  }
+  assert.equal(all.jobs.length,0);assert.ok(worlds<=2,worlds+' worlds');assert.ok(slow<4,slow+' pictures behind')
+  for(const o of things){assert.ok(o.told>=1&&o.told<=2,o.kind+' told '+o.told);assert.ok(o.way.end<=6.1&&o.way.rows[0][0]===0)}
+})
 test('the way of one is short enough for the wire and the server takes it',()=>{
   const l=[car('Car',0,0,[7,-9,3]),car('Bolt',4,-5)],{moved}=go(l);assert.ok(moved.length>=1)
   for(const b of moved)assert.ok(b.code.length<1200&&validFell({at:1,from:[b.ref.x,b.ref.y,b.ref.z].map(n=>Math.round(n*1000)/1000),way:b.code},{x:b.p[0],z:b.p[2]}),b.kind)

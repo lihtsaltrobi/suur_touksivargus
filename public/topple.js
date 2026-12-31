@@ -21,8 +21,8 @@ export const ready=()=>!!phys
 // whatever its solids among the walls stand for.
 export const meetable=fill=>sources.push(fill)
 export const last={ms:0,first:0,longest:0,steps:0,moved:0,time:0}
-const all=tumbles()
-const go=onFrame(205.5,()=>{if(!all.jobs.length)return seldom;last.longest=Math.max(last.longest,all.run(G.elapsed))})
+const all=tumbles(),heights=new Map();let heightsTill=0 // the ground of the places where something fell lately
+const go=onFrame(205.5,()=>{if(!all.jobs.length)return seldom;last.longest=Math.max(last.longest,all.run(G.elapsed,Math.max(1.5,Math.min(5,13-(G.worked??13)))))})
 // Sends the moving bodies off; not: the thing or ride they come from, whose own solids are gone. others: whether what they
 // push moves too on this page. Calls then() with every body moved when all is known.
 export function tumble(moving,not,then,{keys,others=true}={}){
@@ -39,7 +39,8 @@ export function tumble(moving,not,then,{keys,others=true}={}){
     if(b.line?b.minX<x+far&&b.maxX>x-far&&b.minZ<z+far&&b.maxZ>z-far:Math.abs(b.x-x)<far+b.w+b.d&&Math.abs(b.z-z)<far+b.w+b.d)walls.push(b)
   }
   last.longest=0
-  all.start([...moving,...near],{height:(x,z,y)=>town.height(x,z,y),walls,inside,normalAt,keys,phys,rubAt},G.elapsed,{
+  if(G.elapsed>heightsTill)heights.clear();heightsTill=G.elapsed+15
+  all.start([...moving,...near],{height:(x,z,y)=>town.height(x,z,y),walls,inside,normalAt,keys,phys,rubAt,cache:heights},G.elapsed,{not,
     begin(b,at){if(others||moving.includes(b))b.begin(b.live,at)},
     end(moved,job){Object.assign(last,{ms:job.ms,steps:job.n,moved:moved.length,time:job.t});then(others?moved:moved.filter(b=>moving.includes(b)))}
   })

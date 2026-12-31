@@ -159,9 +159,10 @@ export function groundOf(height,y0,cell=.3){
 const pool=[]
 export const settle=(bodies,env)=>finish(settling(bodies,env))
 // B2327: phys: the compiled physics (phys.js); then it works the fall out (topple-core.js) and the rest is the same.
-export function* settling(bodies,{height,walls=[],inside,normalAt,keys=limits.keys,phys=null,rubAt=null}){
+export function* settling(bodies,env){
+  const {height,walls=[],inside,normalAt,keys=limits.keys,phys=null,rubAt=null,cache=null}=env
   const first=bodies.find(b=>b.moving);if(!first)return {moved:[],steps:0}
-  if(phys){const {steps,time,ground}=yield* fallen(phys,bodies,{height,walls,rubAt});return yield* told(bodies,ground,keys,steps,time)}
+  if(phys){const {steps,time,ground}=yield* fallen(phys,bodies,{height,walls,rubAt,cache,state:env});return yield* told(bodies,ground,keys,steps,time)}
   const ground=groundOf(height,first.p[1]+.5),posts=[],fences=[]
   for(const b of walls)(!b.line&&Math.max(b.w,b.d)<.7?posts:fences).push(b)
   let t=0,active=bodies.filter(b=>b.moving).length,used=0,steps=0
@@ -316,7 +317,7 @@ export function* settling(bodies,{height,walls=[],inside,normalAt,keys=limits.ke
 function* told(bodies,ground,keys,steps,t){
   const moved=[]
   for(const b of bodies)if(b.woke){
-    if(b.moving){note(b,t);b.moving=false}
+    if(b.moving){note(b,t-(b.t0||0));b.moving=false}
     // It lies on the ground, neither in it nor over it.
     const k=b.trace.length-1,last=b.trace[k];let low=Infinity
     for(const [x,y,z] of b.points){const m=b.m,q=ground(b.p[0]+m[0]*x+m[1]*y+m[2]*z,b.p[2]+m[6]*x+m[7]*y+m[8]*z);low=Math.min(low,b.p[1]+m[3]*x+m[4]*y+m[5]*z-q.h)}
@@ -356,28 +357,38 @@ function between(a,b,t,air,out){
   out.q[0]=x*l;out.q[1]=y*l;out.q[2]=z*l;out.q[3]=w*l
 }
 export const shorten=(rows,most)=>finish(shortening(rows,most))
+// From the whole way as one piece, the piece that is farthest off the tumble is cut in two where it is farthest, until all are near
+// enough or there are as many poses as may be. Each piece is a flight or a slide, whichever is nearer.
 function* shortening(rows,most=limits.keys,t=0){
-  for(let loose=.02;;loose*=1.45){
-    const out=[[...rows[0].slice(0,8),0,0]];let i=0
-    while(i<rows.length-1){
-      let j=i+1,air=rows[j][8]
-      while(j+1<rows.length&&rows[j+1][8]===air){
-        const a=rows[i],b=rows[j+1],dot=Math.abs(a[4]*b[4]+a[5]*b[5]+a[6]*b[6]+a[7]*b[7])
-        if(dot<.5)break // no more than 120° at once, or it would turn back the short way
-        let ok=true
-        for(let k=i+1;k<=j&&ok;k+=j-i>24?3:1){
-          const c=rows[k];between(a,b,c[0],air,mix)
-          ok=Math.abs(mix.p[0]-c[1])<loose&&Math.abs(mix.p[1]-c[2])<loose&&Math.abs(mix.p[2]-c[3])<loose&&Math.abs(mix.q[0]*c[4]+mix.q[1]*c[5]+mix.q[2]*c[6]+mix.q[3]*c[7])>1-loose*loose*4
-        }
-        if(!ok)break
-        j++
+  const n=rows.length-1,off=(i,j)=>{
+    const a=rows[i],b=rows[j],turn=Math.abs(a[4]*b[4]+a[5]*b[5]+a[6]*b[6]+a[7]*b[7]),cut={i,j,air:rows[j][8],off:0,at:-1}
+    if(j-i<2)return cut
+    if(turn<.5){cut.off=9;cut.at=i+j>>1;return cut} // no more than 120° at once, or it would turn back the short way
+    cut.off=Infinity
+    for(const air of b[0]-a[0]>.06?[0,1]:[rows[j][8]]){
+      let worst=0,at=-1
+      for(let k=i+1;k<j&&worst<cut.off;k++){
+        const c=rows[k];between(a,b,c[0],air,mix)
+        const e=Math.max(Math.abs(mix.p[0]-c[1]),Math.abs(mix.p[1]-c[2]),Math.abs(mix.p[2]-c[3]),Math.sqrt(Math.max(0,1-Math.abs(mix.q[0]*c[4]+mix.q[1]*c[5]+mix.q[2]*c[6]+mix.q[3]*c[7]))/4))
+        if(e>worst){worst=e;at=k}
       }
-      let hit=0;for(let k=i+1;k<=j;k++)hit=Math.max(hit,k===j?rows[k][9]:rows[k][9]>2?rows[k][9]:0)
-      out.push([...rows[j].slice(0,8),air,hit]);i=j
-      yield t
+      if(worst<cut.off)Object.assign(cut,{off:worst,at,air})
     }
-    if(out.length<=most||loose>3)return out.length<=most?out:[...out.slice(0,most-1),out.at(-1)]
+    return cut
   }
+  if(!n)return [[...rows[0].slice(0,8),0,0]]
+  const cuts=[off(0,n)];yield t
+  while(cuts.length<most-1){
+    let w=0;for(let k=1;k<cuts.length;k++)if(cuts[k].off>cuts[w].off)w=k
+    const c=cuts[w];if(c.off<.015||c.at<0)break
+    cuts.splice(w,1,off(c.i,c.at),off(c.at,c.j));yield t
+  }
+  const out=[[...rows[0].slice(0,8),0,0]]
+  for(const {i,j,air} of cuts){
+    let hit=0;for(let k=i+1;k<=j;k++)hit=Math.max(hit,k===j?rows[k][9]:rows[k][9]>2?rows[k][9]:0)
+    out.push([...rows[j].slice(0,8),air,hit])
+  }
+  return out
 }
 // 18 characters a pose: t in 1/256 s, x y z in mm from the home, the turn as its three smaller parts, and a last one for the
 // largest part, flight and how loud the end of it is.

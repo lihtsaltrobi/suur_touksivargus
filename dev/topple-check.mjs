@@ -25,6 +25,8 @@ const ready=async page=>{
   await page.evaluate(([x,z])=>debug.teleport(x,z),[spot.x,spot.z])
   await page.waitForFunction(()=>debug.ready()&&!debug.landing&&!test.loading?.active,null,{timeout:120000})
   await page.waitForFunction(async()=>{const {p,town,floor}=await import('./game.js');return !!town.current(p.x,p.z)?.grid&&Math.abs(floor(p.x,p.z))>1},null,{timeout:120000,polling:300})
+  // The compiled physics comes some seconds into the game (topple.js); a server from before it has none.
+  await page.waitForFunction(()=>!('phys' in (window.test.topple||{}))||window.test.topple.phys,null,{timeout:40000}).catch(()=>{})
   await page.waitForTimeout(3000)
 }
 const lay=async([things,q])=>{const {town}=await import('./game.js');for(let i=0;i<60&&!town.current(q.x+q.ux*30,q.z+q.uz*30)?.things;i++)await new Promise(r=>setTimeout(r,250));for(const [kind,u,s] of things)if(!test.breakables.place(kind,q.x+q.ux*u-q.uz*s,q.z+q.uz*u+q.ux*s,u))console.warn('not placed',kind,u)}
@@ -50,7 +52,9 @@ for(const [label,url] of sides){
   const wrap={newPage:async a=>(await browser.newContext(a)).newPage()}
   const pages=[];for(const who of film?['lööja']:['lööja','teine'])pages.push(await open(wrap,url,o,label+' '+who))
   const [A,B]=pages.map(o=>o.page),both=film?[A]:[A,B];await Promise.all(both.map(ready))
+  await clean(A);if(B)await B.evaluate(()=>test.things.mendAll());await A.waitForTimeout(600) // what a run that was cut short left broken
   for(const s of scenes){
+    if(s!==scenes[0])for(const page of both){await page.evaluate(async()=>{const {p,G}=await import('./game.js');p.ride='';G.rideId='';p.speed=0});await ready(page)} // the last scene's car went far
     const q=await A.evaluate(find,!!s.wall);if(!q)throw Error('no place for '+s.name)
     const a=Math.atan2(-q.ux,-q.uz),at=(u,s=0)=>[q.x+q.ux*u-q.uz*s,q.z+q.uz*u+q.ux*s],mid=s.type?25.5:s.wall?27:30
     await A.evaluate(sit,[s.type||'Car',...at(2),a,'ram']);if(B)await B.evaluate(sit,['',...at(mid,-14),0])
@@ -72,6 +76,8 @@ for(const [label,url] of sides){
     }
     const early=[];for(let i=0;i<4;i++){await A.waitForTimeout(450);if(i===1)await A.evaluate(async w=>{const {G}=await import('./game.js');if(w){G.keys.clear();G.keys.add('Space')}},!!s.wall);early.push(await Promise.all([A,B].map(p=>p.evaluate(now,q))))}
     await A.waitForTimeout(700);await A.evaluate(async()=>{const {G}=await import('./game.js');G.keys.clear();G.keys.add('Space')});await A.waitForTimeout(1900);await A.evaluate(async()=>{const {G}=await import('./game.js');G.keys.clear()})
+    // Till all is told and has come to rest on both.
+    await A.waitForFunction(()=>!window.test.topple?.jobs?.length,null,{timeout:15000}).catch(()=>{});await A.waitForTimeout(6500)
     const [ea,eb]=await Promise.all([A,B].map(p=>p.evaluate(now,q))),moved=Object.keys(ea).filter(k=>eb[k])
     const apart=k=>Math.hypot(ea[k].x-eb[k].x,ea[k].y-eb[k].y,ea[k].z-eb[k].z)
     // While it goes on: how far the second page is from the first (its lag in it).
