@@ -40,6 +40,7 @@ export const exempt={
   clip:'others\' likes and views of one\'s clip, the app Vilks tells of it',
   business:'one\'s own firm has its own app, Äri (B2086)',
   deal:'a deal of the bank, chosen in the app Pank (B2317)',
+  kaup:'goods sold to the city on the market of goods, in the same app (B2255)',kaubamuuk:'the same, to other players',
   project:'what a part of a shared project earned, in the same app (B2090)',
   crewday:'the held districts, to the till of a gang',crewjob:'started in the gang\'s hideout, the app Jõuk tells of it',
   burglary:'a crime, not a job',rob:'a crime, not a job',police:'what an officer drops',pickup:'things lying about',gift:'a present from a player',santa:'a present from Santa',exam:'a prize paid once in a life',benefit:'a visit to the Töötukassa',

@@ -36,7 +36,7 @@ export const reasons={
   ...all('move','project-put project-back',{store:'project'}), // B2090: into a shared project and one's own money out of it; what it earned comes in as `project`
   ...all('move','deal-put deal-back',{store:'deal'}), // B2317: into a deal of the bank and the same money out of it
   ...all('move','goods-put goods-back',{store:'goods'}), // B2324: what was paid for smuggled goods; the gain comes in as `salakaup`
-  ...all('in','kaup'),...all('move','kaup-put kaup-back kaup-muuk',{store:'kaubad'}), // B2255: the market of goods: what the city paid; what one put in, got back, was paid by another player
+  ...all('in','kaup'),...all('move','kaup-put kaup-back kaubamuuk',{store:'kaubad'}), // B2255: the market of goods: what the city paid; what one put in, got back, was paid by another player
   ...all('in','unseen'), // a change that a server without the ledger made (a release before it): in, or out with a minus
   ...all('in','unsorted')
 }

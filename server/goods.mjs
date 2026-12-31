@@ -108,8 +108,8 @@ export function goodsStore(money,{firms=null}={}){
     const b={...boxOf(who)},e=c=>Math.floor(c/100);let st=null,got=0
     const back=e(b.back),s=back?money.adjust(who,back,now,'cash','bourse','kaup-back'):null
     if(s){st=s;b.back-=back*100;got+=back}
-    const earn=(k,reason,pay_)=>{const n=e(b[k])?money.room(who,e(b[k]),now,reason):0,s=n>0?pay_(n):null;if(s){st=s;b[k]-=n*100;got+=n}}
-    earn('sold','kaup-muuk',n=>money.earn(who,n,now,'kaup-muuk'));earn('city','kaup',n=>money.earn(who,n,now,'kaup'))
+    const part=(k,reason,pay_)=>{const n=e(b[k])?money.room(who,e(b[k]),now,reason):0,s=n>0?pay_(n):null;if(s){st=s;b[k]-=n*100;got+=n}}
+    part('sold','kaubamuuk',n=>money.earn(who,n,now,'kaubamuuk'));part('city','kaup',n=>money.earn(who,n,now,'kaup'))
     if(st)S.putBox.run(who,b.city,b.sold,b.back)
     return {state:st,got}
   }

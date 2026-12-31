@@ -48,7 +48,7 @@ All of them are parts of `quick`: what the finder gets for a unit without the ma
 - An offer puts the goods aside, a wish puts the money aside. An order lasts three days, a player may have eight. What is left comes back exactly.
 - Orders that cross are met at once at the price of the one that waited. Nobody meets their own.
 - An order belongs to the player's own store and purse or to one of their firms: then the till pays and the firm's stock is filled. When the firm has been closed or is full, the goods and the money go to its owner.
-- The purse has whole euros, the market cents. The rest waits in the market's box and is paid when it makes a euro. What the hourly limits hold back waits there too: `kaup` €150, `kaup-muuk` €600 an hour. Nothing is lost.
+- The purse has whole euros, the market cents. The rest waits in the market's box and is paid when it makes a euro. What the hourly limits hold back waits there too: `kaup` €150, `kaubamuuk` €600 an hour. Nothing is lost.
 - Every act carries the page's own mark, kept with it in the same write, so one that comes twice counts once. The sum the page showed goes with it; when the price has moved, nothing is taken and the new sum is told.
 - The other one is told at once, or by news when they come back.
 
