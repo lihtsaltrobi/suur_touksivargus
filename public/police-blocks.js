@@ -9,6 +9,7 @@ import {units} from './callout-rules.js'
 import {blocksAt,spikesAt,response} from './chase.js'
 import {mover} from './overtake-rules.js'
 import {sight,theRing} from './police-sight.js'
+import {headingOf} from './facing.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,p,w,net,town,outside,floor,onFrame,seldom,testApi} from './game.js'
@@ -32,7 +33,7 @@ function put(q){
     actor.position.set(x,at.y+.08,z);actor.rotation.y=q.a;tile.cars.push(car);tile.traffic.push(car.tick);car.tile=tile;cars.push(car)
   }
   const unit=response(20),o=figure(outside,3),side=q.width/2+.5,x=q.x-q.ux*2-q.uz*side,z=q.z-q.uz*2+q.ux*side
-  o.position.set(x,floor(x,z)+.1,z);o.rotation.y=Math.atan2(q.ux,q.uz);Object.assign(o.userData,{id:'t'+ ++officers,hp:unit.hp,lives:unit.hp,speed:unit.speed,label:unit.label});dress(o,unit.label,false);posts.push(o)
+  o.position.set(x,floor(x,z)+.1,z);o.rotation.y=headingOf(-q.ux,-q.uz);Object.assign(o.userData,{id:'t'+ ++officers,hp:unit.hp,lives:unit.hp,speed:unit.speed,label:unit.label});dress(o,unit.label,false);posts.push(o)
   const b={...q,cars,posts,strip:null,model:null,look:0,missed:0};if(spikesAt(w.wanted)){b.strip=strip(q);b.model=spikes(b.strip)}
   blocks.push(b);return true
 }
