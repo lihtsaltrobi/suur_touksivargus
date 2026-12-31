@@ -38,6 +38,7 @@ import {height,probe} from './airborne.js' // B1996
 import {damage} from './wounds.js'
 import {groundBy,placeBy} from './falls.js' // B1810
 import {fallDamage,settling} from './fall-rules.js'
+import {throwOf,hopAt,backIn} from './throw-rules.js' // B2331
 import {now} from './season.js'
 import {bumps,pushOut,support,pose,fare,carried} from './car-bodies.js'
 import {mantle,vault,runOn,ledge,climbAt} from './climb-rules.js'
@@ -73,9 +74,7 @@ export function learnSprint(){
 export function receiveContact(hit){
   if(hit.ram)return void(!w.game&&rammedBy(hit.ram)) // B1996: a car against this player's car
   if(w.game||G.filming||net.now()-hit.at>1000)return
-  const hard=hit.strength>=3
-  const duration=hard?.62:.35
-  const reaction={...hit,hard,duration,distance:Math.min(3.2,.23+hit.strength*.155)}
+  const reaction={...hit,...throwOf(hit.strength)},{hard}=reaction
   // B1546: a car that drives into one's scooter, bicycle or board throws him off it, and the ride takes a knock.
   if(hit.id===net.id&&hard&&!p.chill&&Object.hasOwn(vehicles,p.ride)&&!enclosed(p.ride)&&distance(hit)<3){
     p.hurl={speed:hit.strength,a:hit.angle,at:Date.now(),x:p.x,z:p.z}
@@ -110,19 +109,20 @@ export function contacts(){
     const d=progress(age,G.push.duration)*G.push.distance
     slide(p,G.push.angle,d-G.push.used,G.walls.concat(G.props))
     // On the ground the player stays on it; on a roof they stay up there.
-    const y=floor(p.x,p.z,p.y)+.09
-    if(p.y<y+.6)p.y=y
+    const at=p.y-(G.push.hop||0),y=floor(p.x,p.z,at)+.09,hop=G.push.hop=hopAt(G.push,age)
+    p.y=(at<y+.6?y:at)+hop
     G.push.used=d
-    if(age>=G.push.duration)G.push=null
+    if(age>=G.push.duration){p.y-=hop;G.push=null}
   }
   for(const [id,hit] of reactions){
     const age=(now-hit.at)/1000,recover=hit.hard?1.65:.35
     const actor=[...town.tiles.values()].flatMap(t=>t.walkers).find(o=>o.id===id)?.actor
-    if(!actor||age>=recover+1.35){reactions.delete(id);continue}
-    const f=progress(age,hit.duration),back=T.MathUtils.smoothstep(age,recover,recover+1.35)
+    const again=backIn(hit.distance)
+    if(!actor||age>=recover+again){reactions.delete(id);continue}
+    const f=progress(age,hit.duration),back=T.MathUtils.smoothstep(age,recover,recover+again)
     const v=actor.position
     for(const axis of ['x','z'])v[axis]=T.MathUtils.lerp(T.MathUtils.lerp(hit.origin[axis],hit.end[axis],f),v[axis],back)
-    v.y=floor(v.x,v.z,v.y-.08)+.08
+    const low=floor(v.x,v.z,v.y-.08-(hit.hop||0))+.08;v.y=low+(hit.hop=hopAt(hit,age))
     if(age<recover&&hit.pose){
       actor.rotation.y=hit.heading
       hit.pose(actor,age)
