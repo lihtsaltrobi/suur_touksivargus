@@ -34,6 +34,12 @@ test('a wall stops it, over the edge of a quay it falls; a lorry hardly gives wa
   const b=car('Car',0,0,[0,-12]);go([b],{height:(x,z)=>z<-4?-3:0});assert.ok(b.p[1]<-1.5)
   const t=car('Truck',0,-7);go([car('Car',0,0,[0,-9]),t]);assert.ok(went(t)<.35,'the lorry went '+went(t))
 })
+test('two tumbles without a wall near go on together',async()=>{
+  const {tumbles}=await import('../public/topple-steps.js'),{forms,strike}=await import('../public/topple-rules.js'),all=tumbles(),env=()=>({height:()=>0,inside,normalAt,phys}),ended=[]
+  for(const t of [0,.1]){const b=body({kind:'cone',form:forms.cone,at:[t*3,forms.cone.com,0]});strike(b,0,4,.3,0);all.start([b],env(),t,{end:l=>ended.push(l.length)});all.run(t,5)}
+  for(let t=.1;all.jobs.length&&t<20;t+=.05)all.run(t,5)
+  assert.deepEqual(ended,[1,1])
+})
 test('a car through a row of things: all the blows go on in one world, each thing is told once, and none stands still in the air',async()=>{
   const {tumbles}=await import('../public/topple-steps.js'),{forms,strike,sample,pose}=await import('../public/topple-rules.js')
   const kinds=['cone','cone','cone','bin','crate','crate','box','chair','cone','bin'],where=[0,1,2,3.5,5,5.6,6.5,8,9,11]

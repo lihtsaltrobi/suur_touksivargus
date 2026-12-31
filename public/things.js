@@ -498,6 +498,23 @@ onUi(141,()=>{
   }
 })
 const aloft={x:0,z:0,up:0}
+// B2327: what fell or was put down where one has only now come, as the room state has it: its tile was not there yet when that was read.
+let looked=0
+function comeUpon(){
+  looked=G.elapsed+1
+  if(p.room!=='city')return
+  for(const b of broken){
+    if(bodies.length>=most)return
+    if(distance(b)>sight||bodies.some(o=>same(o.q,b.kind,b.x,b.z)))continue
+    const to=net.state[movedKey(b.kind,b.x,b.z)],o=net.state[keyOf(b.kind,b.x,b.z)]
+    if(to){if(validMoved(movedKey(b.kind,b.x,b.z),to))rest(to);continue}
+    const q=o?.end&&!o.h&&validBroke(keyOf(b.kind,b.x,b.z),o)&&find(b.kind,b.x,b.z)
+    if(!q?.was)continue
+    const made=fly(q),ways=Array.from({length:o.end.length/poseSize},(_,i)=>o.end.slice(i*poseSize,(i+1)*poseSize))
+    if(ways.length!==made.length){for(const b of made){dispose(b.g);bodies.splice(bodies.indexOf(b),1)}continue}
+    made.forEach((b,i)=>{play(b,atRest(ways[i],q),ways[i]);b.since=-1e9});q.made=made
+  }
+}
 onFrame(206,dt=>{
   if(w.game)return
   if(owed.size)settleUp()
@@ -507,6 +524,7 @@ onFrame(206,dt=>{
     seen.set(t,t.built)
     for(const b of broken){const q=t.things.find(q=>same(q,b.kind,b.x,b.z));if(q)hide(q)}
   }
+  if(G.elapsed>=looked)comeUpon()
   // Nobody should see the new one appear out of nothing.
   const now=net.now()/1000
   for(let i=broken.length;i--;){

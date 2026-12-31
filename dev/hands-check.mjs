@@ -16,12 +16,15 @@ const ready=async page=>{
   await page.waitForFunction(()=>window.test.topple.phys,null,{timeout:40000}).catch(()=>{});await page.waitForTimeout(3000)
 }
 const pages=[];for(const who of ['üks','teine'])pages.push(await open(wrap,url,o,who))
-const [A,B]=pages.map(o=>o.page);await Promise.all([A,B].map(ready))
-await A.evaluate(()=>test.things.mendAll());await B.evaluate(()=>test.things.mendAll());await A.waitForTimeout(800)
+const [A,B]=pages.map(o=>o.page);for(const page of [A,B])await page.evaluate(async()=>{const {p,net}=await import('./game.js');setInterval(()=>{p.input=Math.round(net.clock())},5000);const {onFrame,town}=await import('./game.js');onFrame(205,()=>{for(const t of town.tiles.values())for(const c of [...t.cars,...t.walkers])if(c.actor&&Math.hypot(c.actor.position.x-p.x,c.actor.position.z-p.z)<70){c.actor.position.y-=60;c.actor.visible=false}})}) // not away from the keys, and no traffic there
+await Promise.all([A,B].map(ready))
+const clean=()=>A.evaluate(async()=>{const {net}=await import('./game.js');test.things.mendAll();const c={};for(const k in net.state)if(/^(broke|moved):/.test(k))c[k]=null;if(Object.keys(c).length)await new Promise(d=>net.change(c,d,d))})
+await clean();await B.evaluate(()=>test.things.mendAll());await A.waitForTimeout(800)
 const q=await A.evaluate(find,false),at=(u,s=0)=>[q.x+q.ux*u-q.uz*s,q.z+q.uz*u+q.ux*s],a=Math.atan2(-q.ux,-q.uz)
 await A.evaluate(sit,['',...at(20),a]);await B.evaluate(sit,['',...at(27,-6),a])
-const set=[['crate',22,2],['crate',22,3],['crate',22,4],['cone',34,0],['cone',35,.2],['box',36,-.1],['chair',37,.1],['cone',21,-3]]
-for(const page of [A,B])await page.evaluate(async([set,q])=>{const {town}=await import('./game.js');for(let i=0;i<60&&!town.current(q.x+q.ux*30,q.z+q.uz*30)?.things;i++)await new Promise(r=>setTimeout(r,250));for(const [k,u,s] of set)test.breakables.place(k,q.x+q.ux*u-q.uz*s,q.z+q.uz*u+q.ux*s)},[set,q])
+const set=[['crate',22,2],['crate',22,3],['crate',22,4],['cone',34,0],['cone',35,.2],['box',36,-.1],['chair',37,.1],['cone',21,-3],['box',48,0]]
+const place=async([set,q])=>{const {town}=await import('./game.js');for(let i=0;i<60&&!town.current(q.x+q.ux*30,q.z+q.uz*30)?.things;i++)await new Promise(r=>setTimeout(r,250));for(const [k,u,s] of set)test.breakables.place(k,q.x+q.ux*u-q.uz*s,q.z+q.uz*u+q.ux*s)}
+for(const page of [A,B])await page.evaluate(place,[set,q])
 const lies=page=>page.evaluate(()=>Object.fromEntries(test.things.bodies.map(b=>[b.q.kind+' '+b.q.x.toFixed(1)+' '+b.q.z.toFixed(1)+' '+b.n,{at:b.g.position.toArray(),q:b.g.quaternion.toArray(),low:b.low,held:!!b.held}])))
 const rest=async()=>{for(const p of [A,B])await p.waitForFunction(()=>!test.topple.jobs.length&&test.things.bodies.every(b=>b.rest||b.held),null,{timeout:20000}).catch(()=>console.log('  does not come to rest'));await A.waitForTimeout(1500)}
 async function compare(name,pages=[A,B]){
@@ -47,19 +50,18 @@ console.log(up.length===3&&up[1]-up[0]>.2&&up[2]-up[1]>.2?'KORRAS':'VIGA','virn 
 await step(A,...at(20.1,-3),a);await A.evaluate(()=>test.grab.grab());await A.waitForTimeout(400)
 await step(A,px-q.ux*4,pz-q.uz*4,a);await A.evaluate(()=>{const b=test.things.bodies.find(b=>b.held);b&&test.things.hurl(8,undefined,1.5)});await rest();await compare('koonus virna visatud');await shot(A,'visatud')
 // On foot through what lies about.
-await A.evaluate(async([set,q])=>{for(const o of test.things.all())if(set.some(([k,u,s])=>u>30&&o.kind===k&&Math.hypot(o.x-(q.x+q.ux*u-q.uz*s),o.z-(q.z+q.uz*u+q.ux*s))<.3)&&!o.was)test.things.fell(o,0,2)},[set,q]);await rest();await compare('ümber löödud')
+await A.evaluate(async([set,q])=>{for(const o of test.things.all())if(set.some(([k,u,s])=>u>30&&u<40&&o.kind===k&&Math.hypot(o.x-(q.x+q.ux*u-q.uz*s),o.z-(q.z+q.uz*u+q.ux*s))<.3)&&!o.was)test.things.fell(o,0,2)},[set,q]);await rest();await compare('ümber löödud')
 const were=await lies(A);await step(A,...at(30),a)
 await A.evaluate(async()=>{const {G}=await import('./game.js');G.keys.add('KeyW')});await A.waitForTimeout(2600);await shot(B,'jalaga');await A.evaluate(async()=>{const {G}=await import('./game.js');G.keys.clear()})
 await rest();const are=await compare('jalaga lükatud'),pushed=Object.keys(are).filter(k=>were[k]&&Math.hypot(...are[k].at.map((v,i)=>v-were[k].at[i]))>.3)
 console.log(pushed.length?'KORRAS':'VIGA','jalg lükkas',pushed.length,pushed.join(' · '))
 // The same thing by both at once.
-const any=Object.entries(are).find(([k,o])=>k.startsWith('cone'))[1].at
-await step(A,any[0]-q.ux*.9,any[2]-q.uz*.9,a);await step(B,any[0]+q.ux*.9,any[2]+q.uz*.9,a+Math.PI);await A.waitForTimeout(300)
+await step(A,...at(47.1),a);await step(B,...at(48.9),a+Math.PI);await A.waitForTimeout(300)
 await Promise.all([A,B].map(p=>p.evaluate(()=>test.grab.grab())));await A.waitForTimeout(1500)
-const held=await Promise.all([A,B].map(p=>p.evaluate(()=>!!test.things.holding())));console.log(held[0]!==held[1]?'KORRAS':'VIGA','üks asi, kaks võtjat',held.join(' '))
+const held=await Promise.all([A,B].map(p=>p.evaluate(()=>{const h=test.things.holding();return h&&h.kind+' '+h.x.toFixed(1)+' '+h.z.toFixed(1)})));console.log(held[0]!==held[1]?'KORRAS':'VIGA','üks asi, kaks võtjat:',held.join(' ja '))
 for(const p of [A,B])await p.evaluate(()=>test.things.holding()&&test.things.hurl(1,undefined,0));await rest();await compare('maha pandud')
-const C=await open(wrap,url,o,'hiline');await ready(C.page);await C.page.evaluate(([x,z])=>debug.teleport(x,z),at(27,-6));await C.page.waitForTimeout(6000)
+const C=await open(wrap,url,o,'hiline');await ready(C.page);await C.page.evaluate(place,[set,q]);await C.page.evaluate(async()=>{const {town}=await import('./game.js');for(const t of town.tiles.values())t.built=(t.built||0)+1});await C.page.evaluate(([x,z])=>debug.teleport(x,z),at(27,-6));await C.page.waitForTimeout(6000)
 const late=await lies(C.page);const now=await lies(A);let n=0,far=0;for(const k in late){const o=Object.entries(now).find(([j])=>j===k)?.[1];if(o){n++;far=Math.max(far,Math.hypot(...o.at.map((v,i)=>v-late[k].at[i])))}}
-console.log('hiljem tulija: leidis',n,'asja',Object.keys(now).length+'-st, kaugus',far.toFixed(3))
+console.log(n===Object.keys(now).length&&far<.03?'KORRAS':'VIGA','hiljem tulija: leidis',n,'asja',Object.keys(now).length+'-st, kaugus',far.toFixed(3))
 for(const o of [...pages,C])if(o.errors.length)console.log('VIGA page errors',o.errors.slice(0,3))
-await A.evaluate(()=>test.things.mendAll());await browser.close()
+await clean();await browser.close()

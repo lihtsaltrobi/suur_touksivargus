@@ -44,7 +44,7 @@ export function tumbles({most=1.5,urgent=4,clock=()=>performance.now()}={}){
         // Struck again, it goes on from here; its first way is told no more.
         on.bodies.splice(0,on.bodies.length,...on.bodies.filter(o=>{if(o.ref!==not&&!call.moving.some(b=>same(b,o)))return true;if(o.begun)on.gone.push(o);return false}))
         for(const b of bodies)if(b.moving||!on.bodies.some(o=>same(o,b))&&b.ref!==not){b.t0=on.t;note(b,0);on.bodies.push(b)}
-        const has=new Set(on.env.walls);for(const b of env.walls)if(!has.has(b))on.env.walls.push(b)
+        const has=new Set(on.env.walls||=[]);for(const b of env.walls||[])if(!has.has(b))on.env.walls.push(b)
         on.calls.push(call);on.last=at;sent(on);return
       }
       const job={bodies,env,steps:settling(bodies,env),at,last:at,t:0,n:0,ms:0,calls:[call],gone:[]}
