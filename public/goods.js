@@ -76,15 +76,15 @@ const costOf=(g,k)=>quote(g,G(g).offers,v(g),k,true),brings=(g,k)=>quote(g,G(g).
 const from=q=>q.players?q.city?q.players+' mängijatelt, '+q.city+' linnast':'mängijatelt':'linnast',into=q=>q.players?q.city?q.players+' mängijatele, '+q.city+' linnale':'mängijatele':'linnale'
 const places=g=>[mine,...Object.keys(view.at).filter(id=>takes(id,g))],placeName=id=>id===mine?'Endale':view.at[id].name
 const heap=g=>view.at.jaatmed?.heap?.[g]||0
-function amounts(most){return [1,5,10,25,50,100,250].filter(k=>k<=Math.max(10,most))}
+const amounts=(most,have)=>[...new Set([1,5,10,25,50,100,250].filter(k=>k<=Math.max(10,most)).concat(have||[]))].sort((a,b)=>a-b)
 function page(g){
   const q=G(g),d=goods[g],have=q.have,ph=heap(g),out=[],own=places(g);if(!own.includes(to))to=own[1]||mine
-  const at=view.at[to],room=to===mine?ownMost(g)-have:Math.floor(takes(to,g)-(at.stock[g]||0)),opts=amounts(Math.max(have,ph,Math.min(room,250)));if(!opts.includes(n))n=opts.at(-1)<n?opts.at(-1):10
+  const at=view.at[to],room=to===mine?ownMost(g)-have:Math.floor(takes(to,g)-(at.stock[g]||0)),opts=amounts(Math.max(have,ph,Math.min(room,250)),have||ph);if(!opts.includes(n))n=opts.at(-1)<n?opts.at(-1):10
   const c=levels(g)[level],sum=c*n
   out.push(card(figure(d.name,have+' '+(have===1?d.unit:d.many),d.line),facts(['Linn ostab',say(cityBuys(g,v(g)))],['Linn müüb',say(citySells(g,v(g)))],['Mängijad müüvad',best(g,true)?'alates '+say(best(g,true)):'praegu ei müü'],['Mängijad soovivad',best(g,false)?'kuni '+say(best(g,false)):'soove ei ole'])))
   if(g==='kala'||g==='osa')out.push(card(text(g==='kala'?'Kui saad kala:':'Kui saad Kapajevi juures osa lahti:'),keyed(segmented([{id:false,text:'Müü kohe'},{id:true,text:'Jäta endale'}],kept.includes(g),on=>{if(on!==kept.includes(g))send('keep',{g,on})},{label:'Mis saagist saab'}),'hoia'),kept.includes(g)&&note('Teised mängijad maksavad rohkem kui kohe müües, linn vähem.')))
   if(g==='aed'){const l=garden.filter(k=>view.farm?.[k]);out.push(l.length?card(text('Lapitalust sinu käes:'),...l.map(k=>btn('too-'+k,'Too turule '+view.farm[k]+' × '+produce[k].name.toLowerCase(),()=>send('bring',{k,n:Math.min(99,view.farm[k])})))):note('Köögivilja kasvatad Lapitalus. Siit saad saagi turule tuua.'))}
-  out.push(heading('Kui palju?'),keyed(segmented(opts.map(k=>({id:k,text:String(k)})),n,k=>{n=k;redraw()},{label:'Kogus',wrap:true}),'kogus'),
+  out.push(heading('Kui palju?'),keyed(segmented(opts.map(k=>({id:k,text:k===(have||ph)?'kõik '+k:String(k)})),n,k=>{n=k;redraw()},{label:'Kogus',wrap:true}),'kogus'),
     keyed(segmented(levels(g).map((c,i)=>({id:i,text:say(c),sub:['odav','keskmine','kallis'][i]})),level,i=>{level=i;redraw()},{label:'Sinu hind'}),'hind'))
   // Selling.
   if(have>0||ph>0){
@@ -96,8 +96,8 @@ function page(g){
   const k=Math.min(n,Math.max(0,room)),pay=k&&costOf(g,k)
   out.push(heading('Osta'),card(own.length>1&&keyed(segmented(own.map(id=>({id,text:placeName(id)})),to,id=>{to=id;redraw()},{label:'Kellele'}),'kellele'),
     to!==mine&&note('Laos '+(at.stock[g]||0)+' / '+takes(to,g)+'. Maksab äri kassa: '+say(at.till)+'.'),
-    ...k>0?[btn('osta','Osta '+k+' kohe · '+say(pay.cents),()=>send('buy',{g,n:k,at:to,most:pay.cents})),note('Tuleb '+from(pay)+'.'),
-      btn('soovi','Soovi '+k+' · '+say(c)+' '+d.unit,()=>send('wish',{g,n:k,at:to,cents:c})),note('Kõrvale läheb '+say(c*k)+'. Kui keegi '+spell(R.lasts)+' jooksul ei müü, saad raha tagasi.')]:[note('Rohkem ei mahu.')],
+    ...k>0?[btn('osta','Osta '+k+' kohe · '+say(pay.cents),()=>send('buy',{g,n:k,at:to,most:pay.cents})),note('Tuleb '+from(pay)+'.'+(to!==mine&&pay.city?' Linnast ostab äri puuduva ka ise ja odavamalt.':'')),
+      btn('soovi','Soovi '+k+' · '+say(c)+' '+d.unit,()=>send('wish',{g,n:k,at:to,cents:c})),note('Kõrvale läheb '+say(c*k)+'. Kui keegi '+R.lasts/864e5+' päeva jooksul ei müü, saad raha tagasi.')]:[note('Rohkem ei mahu.')],
     to!==mine&&have>0&&k>0&&btn('vii','Vii '+Math.min(k,have)+' '+firms[to].to,()=>send('carry',{g,n:Math.min(k,have),at:to})),
     to==='yard'&&ph>0&&k>0&&btn('veda','Too hunnikust '+Math.min(k,ph)+' kilo',()=>send('carry',{g,n:Math.min(k,ph),at:to,from:'jaatmed'}))))
   void sum;return out
@@ -121,9 +121,9 @@ export function supply(at,saves){
   load();if(!view?.at?.[at])return []
   return [heading('Oma kaup','odavam kui linnast'),...Object.keys(firms[at].takes).map(g=>{
     const d=goods[g],have=view.at[at].stock[g]||0,room=Math.floor(takes(at,g)-have),rows=G(g).offers,cheap=rows.reduce((s,q)=>s+q[1],0),k=Math.min(room,cheap,g==='raud'?200:20),q=k>0&&costOf(g,k),mineHas=Math.min(G(g).have,room)
-    return card(facts([d.name+' laos',have+' / '+takes(at,g)],['Praegu odavaim',cheap?'mängijalt '+say(rows[0][0]):'linnast '+say(citySells(g,v(g)))]),
+    return card(facts([d.name+' laos',have+' / '+takes(at,g)],['Praegu odavaim',cheap?'mängijalt '+say(rows[0][0]):'linnast, äri ostab ise']),
       q&&btn('varu-'+g,'Osta '+k+' · '+say(q.cents),()=>send('buy',{g,n:k,at,most:q.cents})),q&&note('Säästad '+say(k*worth(g)-q.cents)+'. '+(saves[g]||'')),
-      !cheap&&note((saves[g]||'')+' Mängijad praegu ei müü.'+' Pane soov üles, siis tuleb kaup ise.'),
+      !cheap&&note((saves[g]||'')+' Mängijad praegu ei müü. Pane soov üles, siis tuleb kaup ise.'),
       actions(mineHas>0&&btn('vii-'+g,'Too enda kaubast '+mineHas,()=>send('carry',{g,n:mineHas,at})),keyed(button('Kaubaturg',()=>showMarket(g,at),'','kaup'),'turg-'+g)))
   })]
 }

@@ -14,6 +14,7 @@ import {moneyStore} from '../server/money.mjs'
 import {businessStore} from '../server/business.mjs'
 import {tradeStore} from '../server/farm-trade.mjs'
 import {goodsField,goodsNews,goodsTick} from '../server/msg/goods.mjs'
+import {fishing} from '../server/msg/fishing.mjs'
 import {middle} from '../public/kapajev-rules.js'
 
 const H=3600e3,DAY=24*H,t0=Date.UTC(2026,11,28,12,3),R=M.R
@@ -200,4 +201,10 @@ test('the messages: who is touched hears at once or when they come back, and a p
   send('ann',{op:'keep',g:'osa',on:true,key:key()});assert.deepEqual(send('ann',{part:16,key:k+'a'}),[{part:k+'a',no:true}]);Object.assign(w.peers.get(of.ann),{x:middle.x+4,z:middle.z})
   assert.deepEqual(send('ann',{part:16,key:k+'b'}),[{part:k+'b',n:5}]);assert.deepEqual(send('ann',{part:16,key:k+'b'}),[{part:k+'b',n:0}]);assert.equal(e.have('ann','osa'),5)
   send('ann',{op:'offer',g:'osa',n:5,cents:330,key:key()});out.ann.length=0;goodsTick(w,t+R.lasts+1);assert.equal(out.ann.find(m=>m.kaup).kaup.view.notes[0].did,'aeg')
+})
+test('a fish is kept instead of paid only when its catcher wants it',()=>{
+  const e=open({who:['ann']}),out=[],s={money:{tab:'tab-ann-00001'}},p={uid:'ann',id:1,room:'city',x:0,z:0},w={goods:e.market,money:e.money,peers:new Map([[s,p]]),send:(_,m)=>out.push(m),all(){},fishery:{land:()=>({got:{name:'ahven',kg:1,cm:20,pay:3}}),drop(){},book(){},wish(){}}}
+  const land=t=>{out.length=0;fishing.fish({fish:{o:'land'}},{s,p,now:t,c:{},w});return out.find(m=>m.fish)?.fish.got}
+  assert.deepEqual([land(t0).pay,e.cash('ann'),e.have('ann','kala')],[3,1003,0]);e.ok('ann','keep',{g:'kala',on:true})
+  const g=land(t0+9e4);assert.deepEqual([g.pay,g.kept,e.cash('ann'),e.have('ann','kala')],[0,3,1003,3]);w.goods=null;assert.equal(land(t0+2e5).pay,3,'a server without the market pays')
 })
