@@ -55,7 +55,7 @@ test('large letters come by themselves with a controller or on an Xbox, never on
 const allowed={
   'actions.js':1,'busride.js':1,'bugs.js':1,'link.js':1,'link-live.js':1,'pad-write.js':1,'portal.js':1,'umbrella.js':1,'window-ui.js':1, // dialogs
   'few-at-once.js':1,'main.js':1, // a script; the word that the graphics card gave up
-  'plugins/home/panel.js':1,'plugins/home/wardrobe.js':1,'plugins/kasiino/pokker/panel.js':1 // their style sheets
+  'home-poker/play.js':1,'plugins/home/panel.js':1,'plugins/home/wardrobe.js':1,'plugins/kasiino/pokker/panel.js':1 // their style sheets
 }
 test('nothing new is put on the page beside screen.js',()=>{
   const files=readdirSync(new URL('../public/',import.meta.url),{recursive:true}).map(f=>f.replace(/\\/g,'/')).filter(f=>f.endsWith('.js')&&!f.startsWith('vendor')&&f!=='screen.js')

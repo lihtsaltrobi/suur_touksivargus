@@ -41,6 +41,8 @@ import {spring,follow,reach,aboveGround,clearance} from './camera-follow-rules.j
 import {viewZoom} from './camera-zoom.js'
 import {known} from './light-list.js'
 import {live} from './live-room.js'
+import {lightNow} from './light-now.js'
+export {lightNow}
 const {actors}=G
 // B1636: the phases of the shake under way (shake-rules.js), drawn anew when one starts.
 let shook=null
@@ -53,8 +55,6 @@ const cloudUniforms={cloudTop:{value:new T.Color()},cloudSide:{value:new T.Color
 // B1206: the sun and the moon the dome draws: their ways and how much they show, the sun's colour and size, the moon's phase.
 const bodyUniforms={sunAt:{value:new T.Vector4(0,1,0,0)},sunDisc:{value:new T.Vector4()},moonAt:{value:new T.Vector4(0,1,0,0)},moonLook:{value:new T.Vector3(0,1,0)}}
 export const skyNow={zenith:skyUniforms.skyZenith.value}
-// B1309: this frame's daylight (1 noon, 0 night, a room's own light mixed in) and whether it is a room, for bloom.js.
-export const lightNow={day:1,sky:1,room:false,eye:1}
 const cloudMaterial=new T.MeshBasicMaterial({fog:false,toneMapped:false})
 cloudMaterial.onBeforeCompile=s=>{
   Object.assign(s.uniforms,skyUniforms,cloudUniforms)

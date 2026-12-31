@@ -6,6 +6,7 @@ import * as L from './haul-life-rules.js'
 import {words,yawns,riders,calls} from './haul-life-lines.js'
 import {stops,nearest,atStop,REACH} from './haul-stops.js'
 import {ahead,aside} from './haul-ahead.js'
+import {over} from './screen.js'
 import {spruce,board,cone,escort} from './haul-life-art.js'
 import {loads,along,tailOf,TAIL,inYard} from './haul-rules.js'
 import {byId} from './haul-places.js'
@@ -33,7 +34,7 @@ const watchers=new Set();export const onLife=f=>watchers.add(f)
 // ---- Tired: the edge of the picture darkens, a yawn now and then. A plain layer over the picture: no pass, no shader.
 let veil=null,shade=-1,yawnAt=0,napTill=0
 function dark(n){
-  if(!veil){if(!n)return;veil=document.createElement('div');veil.id='haul-veil';document.body.append(veil)}
+  if(!veil){if(!n)return;veil=document.createElement('div');veil.id='haul-veil';over(veil)}
   if(n!==shade){shade=n;veil.style.opacity=n;veil.style.display=n||napTill?'':'none'}
 }
 function drowse(){

@@ -4,7 +4,7 @@ import {T,group,dispose} from './art.js'
 import {heliModel} from './own-craft-art.js'
 import {heliAt} from './chase.js'
 import {sight,theRing} from './police-sight.js'
-import {lightNow} from './view.js'
+import {lightNow} from './light-now.js'
 import * as sound from './sound.js'
 import {G,p,w,outside,floor,distance,onFrame,seldom,testApi} from './game.js'
 
