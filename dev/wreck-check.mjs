@@ -84,7 +84,11 @@ await sleep(3000)
 const land=await one.page.evaluate(()=>{const c=document.querySelector('#map canvas,canvas#map,#minimap canvas,canvas#minimap');if(!c)return 'no map';const o=c.getContext('2d'),d=o.getImageData(c.width*.3,c.height*.2,c.width*.4,c.height*.2).data;let n=0,sea=0;for(let i=0;i<d.length;i+=4){n++;if(d[i+2]>d[i]+40)sea++}return Math.round(sea/n*100)});console.log('  sea on the minimap: '+land+' %')
 await A.shot('surface')
 const before=await A.st(),beforeB=B&&await B.st()
-await A.said();await A.hold('ShiftLeft',6200);await sleep(1500);let s=await A.st();if(!s.deep)console.log('  not under: '+JSON.stringify([s.depth,await A.said(),s.line,await one.page.evaluate(()=>({floor:test.sub.floor(),pad:document.querySelector('#pad')?.innerText,modal:!!g.ui.modal,still:g.ui.still}))]))
+await A.said()
+// Counted with the key held: the game's own seconds and pictures, as a starved page takes a step of at most a tenth of a second a picture.
+const watch=()=>one.page.evaluate(()=>{const m=globalThis.__dive={n:0,held:0,from:g.G.elapsed,wall:performance.now(),far:0,posts:new Set()};const go=()=>{m.n++;if(g.G.keys.has('ShiftLeft')||g.G.keys.has('KeyF'))m.held++;m.far=Math.max(m.far,g.G.boat?.dive?.depth||0);m.posts.add(test.subCrew.crew.post+(g.G.bino?' bino':'')+(g.ui.still?' still':''));if(globalThis.__dive===m)requestAnimationFrame(go)};go()})
+const seen=()=>one.page.evaluate(()=>{const m=globalThis.__dive;globalThis.__dive=null;return {pictures:m.n,held:m.held,game:+(g.G.elapsed-m.from).toFixed(1),wall:Math.round(performance.now()-m.wall)/1000,deepest:+m.far.toFixed(2),posts:[...m.posts]}})
+let s;for(let i=0;i<3&&!s?.deep;i++){await watch();await A.hold('ShiftLeft',6200);await sleep(1500);s=await A.st();console.log('  dive '+(i+1)+': '+JSON.stringify(await seen()))}
 ok('the first dive makes no new shader program',s.d!==0&&s.deep&&s.programs===before.programs,[before.programs,s.programs,s.depth]);if(B){const t=await B.st();ok('nor for the companion',t.deep&&t.programs===beforeB.programs,[beforeB.programs,t.programs])}
 console.log('  draws below: '+s.calls)
 const heard0=await one.page.evaluate(async()=>{const q=await import('./sound.js');return {ctx:!!q.audio(),at:Math.round(q.drownedAt())}});ok('the world sounds muffled below',heard0.at<700,heard0)
