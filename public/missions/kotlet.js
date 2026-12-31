@@ -5,8 +5,10 @@ import {at,ground,yardOpen} from '../waste-story-places.js'
 import {some} from '../waste-story-people.js'
 const own=(u,v,a)=>{const q=inYard(u,v);return {x:Math.round(q.x*100)/100,z:Math.round(q.z*100)/100,...a!==undefined&&{a:yard.a+a}}},P=(x,z,a)=>({x,z,...a!==undefined&&{a}})
 const v='vanahaerra',t='tootaja',s='saask',k='kenno',Q=(u,w,a)=>at('sadam',u,w,a)
-const stops=[P(1502,-386.8),P(1328.4,-386.5),P(1259.8,-551.1),P(1370.9,-596.3),P(1365.9,-703.6),P(1289.6,-952.7)]
-const lorry={id:'auto',type:'BinLorry',...P(1749.9,-473.6,1.4),color:0x3b7f4a}
+const stops=[P(1500.5,-389.8),P(1331.5,-387.6),P(1259.8,-551.2),P(1372.2,-593.2),P(1369.1,-704.3),P(1292.7,-953.9)]
+// Their bins on the pavement to the right.
+const bins=[P(1499.2,-392.3,-2.67),P(1334.2,-388.6,1.92),P(1258.8,-553.9,-2.81),P(1373.3,-590.6,.39),P(1371.9,-705,1.79),P(1294.7,-954.6,1.93)]
+const lorry={id:'auto',type:'BinLorry',...P(1748.9,-476.8,1.88),color:0x3b7f4a}
 export const mission={
   id:'kotlet',side:'prygi',owner:true,friend:70,title:'Kotlet, kartul, hapukapsas',line:'Vanahärra kutsub lõunale. Ta ei küsi külmkapi kohta. See ongi halb.',
   start:{...at('terrass',-.4,4.6,0),label:'Söökla Kolmas Kotlet, Peterburi tee'},minutes:10,people:[1,4],pay:125,with:[t],gentle:true,
@@ -23,18 +25,18 @@ export const mission={
         talk:[{who:v,text:'Tule lähemale. Ma ei räägi kõvasti, ma räägin ühe korra.'}]},
       {kind:'use',text:'Vii taldrik köögiluugi juurde',name:'taldrik',thing:'taldrik',verb:'Pane taldrik letile',n:1,secs:2,spots:[at('terrass',2.7,-2)],talk:[{who:k,text:'Ta naeratas! Või oli see nurk. Mina lähen helistan emale.'},{who:t,text:'Ta ei küsinud kapi kohta midagi. Seda ma kardangi.',wait:1}]}
     ]},
-    {id:'ring',text:'Öine ring: kuus peatust ja üks veel',cp:P(1744,-478,.4),bring:true,hour:2,cars:[lorry],
-      show:stops.map((q,i)=>({thing:'kastid',at:P(q.x+[0,0,4.6,4.4,4.8,4.8][i],q.z+[-5,-5,-2,3,0,0][i],[0,0,1.57,2.6,1.57,1.57][i])})),do:[
+    {id:'ring',text:'Öine ring: kuus peatust ja üks veel',cp:P(1746,-479.6,.4),bring:true,hour:2,cars:[lorry],
+      show:bins.map(at=>({thing:'kastid',at})),do:[
       {kind:'hold',text:'Sõida öine ring. Peatu kasti juures, töötaja tõstab',name:'peatus',ride:'BinLorry',r:10,secs:5,n:6,spots:stops,
         talk:[{who:t,text:'Kell kaks öösel. Ainult meie ja kajakad. Kajakatel on ka graafik.'},{who:t,text:'Kaardil on kuus peatust. Lehel on seitse. Seitsmenda juures on joonistatud lill.',wait:2},{who:t,text:'Daalia.',wait:.5}],
         quips:{done0:[{who:t,text:'Laeva tänav tehtud. Keegi viskas ära terve klaveri. Klahv korraga.'}],done1:[{who:t,text:'Tühi. Järgmine. Mu selg tahab ka lepingut.'}],done2:[{who:t,text:'Siin elab keegi, kes sööb ainult kilu. Lugupidamisega.'}],done3:[{who:t,text:'Valge auto seisab nurgal. Sees keegi joob. Tassist.'}],done4:[{who:t,text:'Kaks jõulukuuske. Ühel on ehted veel küljes.'}],done5:[{who:t,text:'Kuues. Siit edasi on ainult sadam ja sinu südametunnistus.'}]}}
     ]},
-    {id:'seitsmes',text:'Seitsmes peatus ootab sadamas',cp:P(1285.5,-948,.6),hour:2,cars:[{...lorry,...P(1289.6,-952.7,-.1)}],do:[
-      {kind:'reach',text:'Sõida viimase kasti juurde',at:P(1289.6,-952.7),r:30},
+    {id:'seitsmes',text:'Seitsmes peatus ootab sadamas',cp:P(1289,-951.5,.4),hour:2,cars:[{...lorry,...P(1292.7,-953.9,.37)}],do:[
+      {kind:'reach',text:'Sõida viimase kasti juurde',at:P(1292.7,-953.9),r:30},
       {kind:'choose',id:'peatus',secs:60,text:'Seitsmes peatus on sadama kastihoov. Kaardil seda ei ole.',options:[{id:'tee',text:'Tee peatus ära, midagi küsimata'},{id:'mooda',text:'Sõida mööda'},{id:'vaata',text:'Mine kohale ja vaata kasti'}],
         talk:[{who:t,text:'Lill lehel. Kolm lepingut laual. Sina oled ülemus.'}]}
     ]},
-    {id:'sadam',text:'Kastihoov sadamas',cp:Q(1,8,0),hour:2,when:c=>c.peatus!=='mooda',cars:[{...lorry,...P(1289.6,-952.7,-.1)}],do:[
+    {id:'sadam',text:'Kastihoov sadamas',cp:Q(1,8,0),hour:2,when:c=>c.peatus!=='mooda',cars:[{...lorry,...P(1292.7,-953.9,.37)}],do:[
       {kind:'reach',text:'Sõida kastihoovi',at:Q(-7,7),r:10,talk:[{who:t,text:'Tuled on põlemas, inimesi ei ole. Kõige hullem sort töökoht.',wait:3}]},
       {kind:'carry',text:'Tõsta kastid auto juurde',name:'kast',thing:'kast7',n:[3,.6],items:[Q(4.4,-6.9),Q(5.4,-6.9),Q(6.4,-7.1),Q(3.4,-6.6),Q(7.4,-7),Q(2.6,-6.9)],to:{...Q(-3,3.5),r:3},
         talk:[{who:t,text:'Kuule. See kast on liiga kerge. Prügi ei ole kunagi kerge.'},{who:t,text:'Kas sees on õhk? Kallis õhk?',wait:4}]},
@@ -43,7 +45,7 @@ export const mission={
       {kind:'use',text:'Täida ringi leht ja lase auto seisma',name:'ringi leht',thing:'ringileht',verb:'Kirjuta ringi leht täis',n:1,r:7,secs:4,spots:[Q(-1,6)],
         talk:[{who:t,when:c=>c.peatus==='vaata',text:'Päikeseprillid. Tuhat paari. Detsembris.'},{who:t,when:c=>c.peatus==='vaata',text:'Kas me oleme maffia või optika?',wait:1},{who:t,when:c=>c.peatus==='tee',text:'Me ei küsinud. Me ei tea. Mulle meeldib, kui ma midagi ei tea.'}]}
     ]},
-    {id:'tagasi',text:'Öine ring saab otsa',cp:P(1285.5,-948,.6),hour:2,when:c=>c.peatus==='mooda',cars:[{...lorry,...P(1289.6,-952.7,-.1)}],do:[
+    {id:'tagasi',text:'Öine ring saab otsa',cp:P(1289,-951.5,.4),hour:2,when:c=>c.peatus==='mooda',cars:[{...lorry,...P(1292.7,-953.9,.37)}],do:[
       {kind:'reach',text:'Sõida sadamast mööda, tagasi linna poole',at:P(1365.9,-703.6),r:14,talk:[{who:t,text:'Mööda. Ma ei vaata sinna. Ma vaatan väga kõvasti otse.'},{who:t,text:'Kellelgi jäi praegu lõuna pooleli.',wait:3}]},
       {kind:'use',text:'Täida ringi leht ja lase auto seisma',name:'ringi leht',thing:'ringileht',verb:'Kirjuta ringi leht täis',n:1,r:8,secs:4,spots:[P(1371.4,-703.6)],talk:[{who:t,text:'Kirjuta kuus. Kuus on ilus aus arv.'}]}
     ]},

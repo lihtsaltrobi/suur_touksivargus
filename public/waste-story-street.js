@@ -22,15 +22,19 @@ import {G,w,p,ui,town,outside,scene,distance,down,onFrame,onPrompt,ask,seldom,te
 const open=Object.entries(sites).flatMap(([id,s])=>[-1,0,1].flatMap(i=>[-1,0,1].map(j=>{const q=at(id,i*s.r*.7,j*s.r*.7);return [q.x,q.z,s.r*.5]})))
 clearings.push(...open)
 floors.push(t=>{for(const q of open)if(Math.max(Math.abs(q[0]-t.x),Math.abs(q[1]-t.z))<150+q[2])t.keep.push(q)}) // the woods of the land cover ask the tile's own list (verges.js)
+// What shines there at night (night.js): u, v, how high.
+const lights={sadam:[[8.6,-5.9,6.8]],terrass:[[-1.9,-1.5,2.1],[2.3,1.2,2.5]],suvila:[[1,1,2.9],[1,6,2.9],[-2.4,-3.2,2.5]]}
+const dark=o=>{for(const q of o.lamps){const i=o.tile.lamps?.indexOf(q);if(i>=0)o.tile.lamps.splice(i,1)}}
 const NEAR=190,FAR=230,built=new Map()
 function places(){
   const on=p.room==='city'
   for(const [id,s] of Object.entries(sites)){
     const o=built.get(id),d=on?distance(s):1e9,t=d<NEAR&&town.current?.(s.x,s.z)
-    if(o&&(d>FAR||t&&t.built&&t!==o.tile)){dispose(o.g);built.delete(id);setExtras('waste-story-'+id,[])}
+    if(o&&(d>FAR||t&&t.built&&t!==o.tile)){dispose(o.g);dark(o);built.delete(id);setExtras('waste-story-'+id,[])}
     if(!built.has(id)&&t?.built){
       const low=town.height(s.x,s.z),y=(u,v)=>{const q=at(id,u,v);return town.height(q.x,q.z)-low},g=site(outside,id,y)
-      g.name=s.name;g.position.set(s.x,low,s.z);g.rotation.y=s.a;built.set(id,{g,tile:t})
+      g.name=s.name;g.position.set(s.x,low,s.z);g.rotation.y=s.a;
+      const lamps=(lights[id]||[]).map(([u,v,h])=>{const q=at(id,u,v);return [q.x,town.height(q.x,q.z)+h,q.z]});(t.lamps??=[]).push(...lamps);built.set(id,{g,tile:t,lamps})
       setExtras('waste-story-'+id,solids[id].map(([u,v,w,d,h])=>{const q=at(id,u,v);return slab(q.x,q.z,w,d,town.height(q.x,q.z)+h,s.a)}))
       return // one a time
     }

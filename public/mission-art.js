@@ -83,7 +83,7 @@ export function thing(name,parent=outside,at){
 // Somebody of the other side, in a straw hat and a summer shirt unless the part has another `dress`.
 // who: characters of the story instead, by turns (B2014).
 export function foe(name,i,hit,gun,dress,who){
-  const person=who&&personOf(who[i%who.length]);if(person)name=person.name
+  const own=who?.[i%who.length],person=own&&(own.profile?own:personOf(own));if(person)name=person.name // B2109: or the figure itself, of a mission's own people
   const c={i,...rival(name,i,{gun,dress,person}),down:false,seen:false},{g}=c
   if(hit){c.local={actor:g,name,lawful:true,hit:kind=>hit(i,kind)};locals.add(c.local)}
   return c

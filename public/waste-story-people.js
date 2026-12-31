@@ -5,7 +5,7 @@ export const cast={
   // Seventy-four: silver hair, a dark coat, straight as a post. Speaks so softly that everybody leans in.
   vanahaerra:{name:'Vanahärra Leopold',voice:'m2',look:0,profile:{model:0,skin:0,hair:0,hairColor:6,gear:0,fit:[9,2,1,2,1,2],bag:3,jewel:0,tall:4,mass:5}},
   // Twenty-seven: a loud red jacket, sunglasses in December, a phone with his mother in it.
-  kenno:{name:'Kenno',voice:'m',look:2,profile:{model:0,skin:0,hair:4,hairColor:1,gear:2,fit:[6,6,0,2,0,4],bag:3,jewel:2,tall:6,mass:6}},
+  kenno:{name:'Kenno',voice:'m',look:2,profile:{model:0,skin:0,hair:5,hairColor:1,gear:2,fit:[6,6,0,2,0,4],bag:3,jewel:2,tall:6,mass:6}},
   // Seventy: blond by her own decision, a red dress and a necklace. Sees everything, says a third of it.
   leida:{name:'Leida',voice:'w2',look:1,profile:{model:1,skin:0,hair:7,hairColor:4,gear:0,fit:[8,6,3,2,3,2],bag:3,jewel:3,tall:2,mass:6}},
   // Fifty-eight: a blue coat, glasses, a knot of grey hair, two notebooks.

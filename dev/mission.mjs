@@ -6,6 +6,7 @@
 //        [--skip]     everybody skips the shared scenes (B2013); else they are watched to the end, and it is said how far apart the pages are
 //        [--every 6]  a picture of the first page every so many seconds (B2014)
 //        [--renderer webgpu|webgl]
+//        [--look]     every picture looks at who or what the part is about (B2109)
 //        [--pick kapp=peida,raamat=loe]  what is chosen where it is asked (B2109), else the first answer
 //        [--pad]      the first page plays with a made-up Xbox controller (B2140): the stick walks, X does what the hint says, the
 //                     D-pad and X answer; only the head is turned for it, and rides are moved as before
@@ -24,7 +25,7 @@ import {client} from './mission-client.mjs'
 import {missionOf} from '../public/missions.js'
 import {cpOf,bandOf} from '../public/mission-rules.js'
 import {plug,hand} from './pad-hand.mjs'
-const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},pad:{type:'boolean'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},every:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'},pick:{type:'string',default:''}}})
+const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},pad:{type:'boolean'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},every:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'},pick:{type:'string',default:''},look:{type:'boolean'}}})
 for(const q of o.pick.split(',').filter(Boolean)){const [k,v]=q.split('=');pick[k]=v} // B2109: kapp=peida,raamat=loe
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),tag=Date.now().toString(36).slice(-3),def=missionOf(o.mission),n=+o.players,real=Math.min(n,3,+o.pages)
 if(!def)throw Error('no mission '+o.mission)
@@ -38,7 +39,13 @@ const say=(ok,text)=>{console.log((ok?'ok   ':'BAD  ')+text);if(!ok)bad.push(tex
 let shot=0
 // Which of the answers on the screen it is: what is not offered is not there. Without --pick the first one.
 const place=(act,v)=>pick[def.steps[v.step].do[v.part].id]===undefined?0:def.steps[v.step].do[v.part].options.map((_,i)=>i).filter(i=>!v.s.no?.includes(i)).indexOf(act.i),paid=i=>def.owner&&i?def.friend:def.pay
-const picture=async(name,...who)=>{if(o.shots)for(const q of who){await q.page.bringToFront();await sleep(300);await q.page.screenshot({path:`${o.shots}/${String(++shot).padStart(2,'0')}-${name}-${q.small?'telefon':'arvuti'}.jpg`,type:'jpeg',quality:90})}}
+// B2109: turns to the one the part is about: who moves, who stands there, else what there is to do.
+const look=async q=>{
+  const v=(await q.state()).view,s=v&&!v.result&&def.steps[v.step],d=s&&s.do[v.part];if(!d)return
+  const on=l=>(l||[]).find(e=>!e.when||e.when(v.chose||{})),stands=on(s.stand)?.at,to=d.items?.[0]||d.spots?.[0]||d.to||d.at
+  await q.page.evaluate(([a,b])=>{const c=test.mission.cast()[0]||a||b;if(c&&Math.hypot(c.x-g.p.x,c.z-g.p.z)>.4)g.p.a=Math.atan2(g.p.x-c.x,g.p.z-c.z)},[stands&&{x:stands.x,z:stands.z},to&&{x:to.x,z:to.z}]);await sleep(700)
+}
+const picture=async(name,...who)=>{if(o.look&&o.shots)for(const q of who)await look(q);if(o.shots)for(const q of who){await q.page.bringToFront();await sleep(300);await q.page.screenshot({path:`${o.shots}/${String(++shot).padStart(2,'0')}-${name}-${q.small?'telefon':'arvuti'}.jpg`,type:'jpeg',quality:90})}}
 
 async function page(i){
   const name=names[i]+tag,small=!!o.phone&&!i,wrap={newPage:async a=>(await browser.newContext(small?{...a,hasTouch:true,isMobile:true}:a)).newPage()}

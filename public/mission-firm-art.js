@@ -55,7 +55,7 @@ export const firmArts={
         const q=fell?null:sample(0,now,dt)
         if(!c){
           if(!q)return
-          c=foe(characters(def())[d.who].name,0,null,false,'tuhin',[d.who]);c.sees=new T.Mesh(new T.CircleGeometry(d.range||B.range,20,Math.PI/2-B.half,B.half*2),cone);c.sees.rotation.x=-Math.PI/2;c.sees.position.y=.12;c.sees.renderOrder=3;c.g.add(c.sees)
+          c=foe('',0,null,false,'tuhin',[characters(def())[d.who]]);c.sees=new T.Mesh(new T.CircleGeometry(d.range||B.range,20,Math.PI/2-B.half,B.half*2),cone);c.sees.rotation.x=-Math.PI/2;c.sees.position.y=.12;c.sees.renderOrder=3;c.g.add(c.sees)
           cyl(c.g,0x2b2f33,.3,1.15,-.42,.06,.24,.06).rotation.x=Math.PI/2;orb(c.g,0xfff3c0,.3,1.15,-.56,.09,.09,.05);c.what=sign(c.g,'?',0,2.55,0,.42,.5,'#5a3b00','#ffd34d',true);c.what.visible=false
         }
         if(fell)return

@@ -44,6 +44,7 @@ export const nameOf=n=>n>=FIRST?called(def(),n):n===m?'sina':mates.find(q=>q.m==
 const body=n=>n>=FIRST?bodyOf(n):n===m?G.actors.get('me'):G.actors.get(mates.find(q=>q.m===n)?.id)
 const mate=n=>{const id=mates.find(q=>q.m===n)?.id;return id?w.others.find(q=>q.id===id):null}
 const aboard=()=>!!G.passenger?.r.special // B2014
+const cab=()=>!!def()?.owner&&!!p.ride&&!p.seat&&Math.abs(p.speed||0)<1.5&&!w.game&&!down() // B2109: in the cab of a lorry that stands
 const free=()=>!w.game&&(onFoot(p)||aboard())&&!G.heli&&!G.boat&&!down()
 export const join=()=>send({join:true}),leave=()=>send({out:true})
 export const start=id=>send({start:id})
@@ -195,7 +196,7 @@ function line(){
   if(v.film)return v.film.end-net.now()<700?'':'Teised vaatavad stseeni · '+secs(v.film.end-net.now()) // B2013
   const d=part()
   if(!d)return def().title
-  const more=does[d.kind].line(v.s,d)
+  const more=cab()&&(d.kind==='carry'||d.kind==='use'||d.kind==='hold'&&!d.ride)?'tule autost välja':does[d.kind].line(v.s,d)
   return d.text+(more?' · '+more:'')
 }
 function hud(){
@@ -208,7 +209,7 @@ function hud(){
   aim()
   // The choice comes up by itself once; put aside, E brings it back.
   const d=part()
-  if(d?.kind==='choose'&&inside()&&free()&&!ui.modal&&asked!==sceneOf&&now.view.s.votes[m]===undefined&&!(now.view.s.lead&&now.view.s.lead!==m)&&performance.now()-since>600&&!(def().owner&&unsaid(now.view))){asked=sceneOf;vote(d,true)}
+  if(d?.kind==='choose'&&inside()&&(free()||cab())&&!ui.modal&&asked!==sceneOf&&now.view.s.votes[m]===undefined&&!(now.view.s.lead&&now.view.s.lead!==m)&&performance.now()-since>600&&!(def().owner&&unsaid(now.view))){asked=sceneOf;vote(d,true)}
   if(d&&does[d.kind].pop&&inside()&&!now.view.again&&!w.game)does[d.kind].pop(now.view.s,d,sceneOf,free()&&!ui.modal&&performance.now()-since>900) // B2014
 }
 // B2109: in a story of one's own the question comes when what leads to it has been said; E asks for it at once.
@@ -251,7 +252,7 @@ onPrompt(48.9,()=>{
 onPrompt(75.4,()=>{
   if(!inside())return false
   const v=now.view
-  if(!free()){const d=part();return d?.kind==='chase'&&!!d.crates&&!v.again&&!w.game&&!down()&&(p.ride||p.seat)?does.chase.prompt(v.s):false}
+  if(!free()){const d=part();if(d?.kind==='choose'&&cab()&&!v.again)return does.choose.prompt(v.s,d);return d?.kind==='chase'&&!!d.crates&&!v.again&&!w.game&&!down()&&(p.ride||p.seat)?does.chase.prompt(v.s):false}
   if(raiseMate(v))return true
   const d=part();return !!d&&!v.again&&(does[d.kind].prompt?.(v.s,d)||false)
 })
