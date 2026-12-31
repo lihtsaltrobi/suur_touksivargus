@@ -5,18 +5,22 @@ import {T} from './art.js'
 import {G,town} from './game.js'
 import {inside} from './shapes.js'
 import {terrain} from './streets.js'
+import {nearest} from './grades.js'
+import {stairAt,topAt} from './stairs-rules.js'
 
 const CELL=.25,LOW=.5,HIGH=1.5 // metres; the band over the ground that a chest and a hip pass through
 // What gives way: people, leaves and needles (their trunks are props), grass, and whatever says so itself (userData.soft),
 // in a mesh of many things its triangles of those colours (userData.softTones) and the plough's snow banks, which one wades through (their
 // slush is 10 and more: streets.js).
 const soft=o=>o.userData.soft||/^(bush|spruce|pine|birch|tree|leaves|grass|reed|hedge)|rahvas/i.test(o.name||o.parent?.name||'')
+// B2157: on a mapped stair one stands on its steps; its sides, on the ground beside it, count from there.
+const onStair=(x,z)=>{const g=stairAt(town.current?.(x,z)?.grades,x,z,-.12);return g?topAt(g,nearest(g.line,x,z).s):null}
 // The cells of the ground under what a mesh has in the band, with the colour of its first corner to tell it by.
-function cellsOf(root,{x,z,far,ground,under},put){
+function cellsOf(root,{x,z,far,ground,under,earth},put){
   const v=[new T.Vector3(),new T.Vector3(),new T.Vector3()],m=new T.Matrix4(),one=new T.Matrix4(),c=new T.Color(),e1=new T.Vector3(),e2=new T.Vector3()
   root.updateWorldMatrix(true,true)
   root.traverseVisible(o=>{
-    const pos=o.isMesh&&o.geometry?.attributes.position;if(!pos||o.material?.transparent||soft(o))return
+    const pos=o.isMesh&&o.geometry?.attributes.position;if(!pos||o===earth||o.material?.transparent||soft(o))return
     if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere()
     const at=o.geometry.index,n=Math.min(at?at.count:pos.count,(o.geometry.drawRange.start||0)+o.geometry.drawRange.count),tint=o.geometry.attributes.color,slush=o.geometry.attributes.slush,tones=tint&&o.userData.softTones,s=new T.Sphere()
     for(let k=0;k<(o.isInstancedMesh?o.count:1);k++){
@@ -36,7 +40,7 @@ function cellsOf(root,{x,z,far,ground,under},put){
           const g=1-(e+f)/p,X=v[0].x*g+v[1].x*e/p+v[2].x*f/p,Z=v[0].z*g+v[1].z*e/p+v[2].z*f/p
           if(Math.hypot(X-x,Z-z)>far)continue
           // B2275: over the ground one stands on here, and under a bridge over that below it as well.
-          const y=v[0].y*g+v[1].y*e/p+v[2].y*f/p,U=y-ground(X,Z),below=!(U>LOW)&&under(X,Z),Y=below===false||below===null?U:y-below
+          const y=v[0].y*g+v[1].y*e/p+v[2].y*f/p,U=y-(onStair(X,Z)??ground(X,Z)),below=!(U>LOW)&&under(X,Z),Y=below===false||below===null?U:y-below
           if(Y>LOW&&Y<HIGH)put(X,Z,Y,Y===U?null:below,()=>(o.name||o.parent?.name||'')+(tint?' #'+c.setRGB(tint.getX(a),tint.getY(a),tint.getZ(a)).getHexString():o.material?.color?' #'+o.material.color.getHexString():''))
         }
       }
@@ -52,8 +56,8 @@ export function throughs({x,z},{far=30,slack=.45,least=3,also=null}={}){
   const ground=(X,Z)=>{const k=key(Math.round(X*2)+32768,Math.round(Z*2)+32768);let h=heights.get(k);if(h===undefined)heights.set(k,h=town.height(X,Z));return h}
   // The ground under a bridge, or null where there is none over it.
   const lows=new Map(),under=(X,Z)=>{const k=key(Math.round(X*2)+32768,Math.round(Z*2)+32768);let h=lows.get(k);if(h===undefined){const t=town.current?.(X,Z);h=t?.grid?town.height(X,Z,terrain(t,X,Z)+.3):null;lows.set(k,h=h!==null&&ground(X,Z)-h>2.2?h:null)}return h}
-  const roots=[...town.tiles.values()].filter(t=>t.g&&Math.abs(t.x-x)<160+far&&Math.abs(t.z-z)<160+far).map(t=>t.g);if(also)roots.push(...also.roots)
-  for(const root of roots)cellsOf(root,{x,z,far,ground,under},(X,Z,Y,foot,what)=>{
+  const roots=[...town.tiles.values()].filter(t=>t.g&&Math.abs(t.x-x)<160+far&&Math.abs(t.z-z)<160+far);if(also)roots.push(...also.roots.map(g=>({g})))
+  for(const {g,groundMesh:earth} of roots)cellsOf(g,{x,z,far,ground,under,earth},(X,Z,Y,foot,what)=>{
     const i=Math.floor(X/CELL),j=Math.floor(Z/CELL),k=i+','+j+(foot===null?'':',u'),q=cells.get(k)
     if(q){q.low=Math.min(q.low,Y);q.top=Math.max(q.top,Y)}else cells.set(k,{i,j,foot,low:Y,top:Y,what:what()})
   })

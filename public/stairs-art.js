@@ -66,8 +66,9 @@ function* rails(t,g,B){
   // Its sides where they stand over the ground beside them: one does not walk in through them.
   for(const side of [-1,1])for(let s=0;s<g.length-.1;s+=1){
     if(late())yield
-    const e=Math.min(g.length,s+1),a=edge(s,side),b=edge(e,side),m=edge((s+e)/2,side),c=edge((s+e)/2,0),l=Math.hypot(m[0]-c[0],m[1]-c[1])||1,h=walked(g,s),out=terrain(t,m[0]+(m[0]-c[0])/l*.5,m[1]+(m[1]-c[1])/l*.5)
-    if(h-out>.45)t.railings.push(railing(...a,...b,.08,h,out-.5))
+    const e=Math.min(g.length,s+1),h=walked(g,e);let over=0,out=Infinity
+    for(const v of [s,(s+e)/2,e]){const m=edge(v,side),c=edge(v,0),l=Math.hypot(m[0]-c[0],m[1]-c[1])||1;for(const o of [.1,.5]){const y=terrain(t,m[0]+(m[0]-c[0])/l*o,m[1]+(m[1]-c[1])/l*o);over=Math.max(over,topAt(g,v)-y);out=Math.min(out,y)}}
+    if(over>.45)t.railings.push(railing(...edge(s,side),...edge(e,side),.08,Math.max(h,walked(g,s)),out-.5))
   }
 }
 // The height one goes along at s: the line over the treads' inner edges.
