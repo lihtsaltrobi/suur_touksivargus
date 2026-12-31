@@ -2,7 +2,8 @@
 // body may stand and how it gets round a house. The server has no walls of its own, only the bundled map: the outlines of the
 // houses with their courtyards, the ways that lead through or under them, water and the bridges over it. Half-metre cells, a
 // tile at a time, made when first asked for and then kept. What only the pages build (fences, stalls, parked cars, posts, a
-// hand-made place) it does not know: a mission names such things in `solid` ([x,z,width,depth,turn]).
+// hand-made place) it does not know: a mission names such things in `solid` ([x,z,width,depth,turn]),
+// and in `bare` where the map still has a house that is no longer there (B2109).
 // Until a tile has come its cells are free; a character waits for that (ready()).
 import {graph,plan,offset} from '../public/taxi.js'
 import {unpack,inOldTown} from '../public/oldtown-rules.js'
@@ -84,11 +85,11 @@ export function groundKeeper(source,{most=40}={}){
     return at.cells[r*N+c]===1
   }
   // One for each run, with the mission's own solid things.
-  return (solid=[])=>{
-    const own=solid.map(([x,z,w,d,a=0])=>({x,z,w:w/2+BODY,d:d/2+BODY,c:Math.cos(a),s:Math.sin(a)}))
+  return (solid=[],bare=[])=>{
+    const boxes=(l,more)=>l.map(([x,z,w,d,a=0])=>({x,z,w:w/2+more,d:d/2+more,c:Math.cos(a),s:Math.sin(a)})),own=boxes(solid,BODY),open=boxes(bare,0)
+    const on=(l,x,z)=>{for(let k=0;k<l.length;k++){const b=l[k],dx=x-b.x,dz=z-b.z;if(Math.abs(dx*b.c-dz*b.s)<b.w&&Math.abs(dz*b.c+dx*b.s)<b.d)return true}return false}
     const shut=(x,z)=>{
-      for(let k=0;k<own.length;k++){const b=own[k],dx=x-b.x,dz=z-b.z;if(Math.abs(dx*b.c-dz*b.s)<b.w&&Math.abs(dz*b.c+dx*b.s)<b.d)return true}
-      return blocked(x,z)
+      return on(own,x,z)||blocked(x,z)&&!on(open,x,z)
     }
     const g={
       free:(x,z)=>!shut(x,z),

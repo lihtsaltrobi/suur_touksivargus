@@ -2,6 +2,7 @@
 // yard of boxes by the harbour, Leida's summer house and the clearing in the wood at Kloostrimetsa. Pure: the missions, the page
 // (waste-story-street.js) and the tests ask here. In a place's own metres v goes to its front and u to the side.
 import {toWorld} from './props-rules.js'
+import {inYard,yard} from './waste-firm-places.js'
 const H=Math.PI/2,r2=n=>Math.round(n*100)/100
 export const sites={
   terrass:{x:7432,z:492,a:-H,r:9,name:'Tagumine laud'},
@@ -9,6 +10,9 @@ export const sites={
   suvila:{x:7076,z:-3602,a:H,r:22,name:'Leida suvila'},
   mets:{x:7194,z:-3760,a:-H,r:26,name:'Talgute lagendik'}
 }
+// The firm's yard is open ground, though the bundled map still has the old depot there: for the server (mind-ground.mjs, `bare`).
+const mid=inYard(-1.2,2.6)
+export const yardOpen=[[r2(mid.x),r2(mid.z),28.6,30.8,yard.a]]
 // A spot of a place in the world; a: turned so much against looking to its back.
 export const at=(id,u,v,a)=>{const s=sites[id],q=toWorld(s.x,s.z,s.a,u,v);return {x:r2(q.x),z:r2(q.z),...a!==undefined&&{a:r2(Math.atan2(Math.sin(s.a+a),Math.cos(s.a+a)))}}}
 // What stops a walker: [u, v, wide, deep, high].

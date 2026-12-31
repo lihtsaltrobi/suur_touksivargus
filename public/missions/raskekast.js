@@ -2,6 +2,7 @@
 // fridge that ticks, and somebody who comes for it in the dark. What is decided (kapp, raamat): public/waste-story-rules.js.
 import {inYard,yard} from '../waste-firm-places.js'
 import {some} from '../waste-story-people.js'
+import {yardOpen} from '../waste-story-places.js'
 const at=(u,v,a)=>{const q=inYard(u,v);return {x:Math.round(q.x*100)/100,z:Math.round(q.z*100)/100,...a!==undefined&&{a:yard.a+a}}}
 const k='kenno',t='tootaja',s='saask',box=(u,v,w,d)=>{const q=at(u,v);return [q.x,q.z,w,d,yard.a]}
 const heap=at(4,-10.4),nine=at(8.4,8.6,.3)
@@ -9,7 +10,7 @@ export const mission={
   id:'raskekast',side:'prygi',owner:true,friend:70,title:'Raske kast',line:'Kast number üheksa on raske. Ja see tiksub.',
   start:{...at(1,11.5,0),label:'Oma õu, Silde tänav'},minutes:6,people:[1,4],pay:75,with:[t],hour:16,
   solid:[box(-7,-13,11,4.6),box(13,-3.4,2.4,6),box(13,4.4,2.4,6),box(8,-15.7,13,.8),box(2,-13,.6,4.6),box(6,-13,.6,4.6),box(9.4,14.6,1.9,.2)],
-  folk:some(k,s),
+  bare:yardOpen,folk:some(k,s),
   steps:[
     {id:'kast',text:'Kast number üheksa ei tule maast lahti',cp:at(3,10,Math.PI),show:[{thing:'kast9',at:nine}],do:[
       {kind:'use',text:'Tõstuk ei jaksa. Võtke kapp kastist käsitsi',name:'kapp',thing:'vints',verb:'Vända tõstukit',n:2,secs:9,spots:[at(6.7,8.2),at(8.2,6.4)],

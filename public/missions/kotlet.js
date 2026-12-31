@@ -1,7 +1,7 @@
 // B2109: the waste firm's story, 2 „Kotlet, kartul, hapukapsas“ (docs/waste-story.md): lunch at the back table, a night round with one stop
 // that is on no map, and a cup in the yard in the morning. What is decided: peatus.
 import {inYard,yard} from '../waste-firm-places.js'
-import {at,ground} from '../waste-story-places.js'
+import {at,ground,yardOpen} from '../waste-story-places.js'
 import {some} from '../waste-story-people.js'
 const own=(u,v,a)=>{const q=inYard(u,v);return {x:Math.round(q.x*100)/100,z:Math.round(q.z*100)/100,...a!==undefined&&{a:yard.a+a}}},P=(x,z,a)=>({x,z,...a!==undefined&&{a}})
 const v='vanahaerra',t='tootaja',s='saask',k='kenno',Q=(u,w,a)=>at('sadam',u,w,a)
@@ -10,7 +10,7 @@ const lorry={id:'auto',type:'BinLorry',...P(1749.9,-473.6,1.4),color:0x3b7f4a}
 export const mission={
   id:'kotlet',side:'prygi',owner:true,friend:70,title:'Kotlet, kartul, hapukapsas',line:'Vanahärra kutsub lõunale. Ta ei küsi külmkapi kohta. See ongi halb.',
   start:{...at('terrass',-.4,4.6,0),label:'Söökla Kolmas Kotlet, Peterburi tee'},minutes:10,people:[1,4],pay:125,with:[t],gentle:true,
-  solid:ground('terrass','sadam'),folk:some(v,s,k),
+  solid:ground('terrass','sadam'),bare:yardOpen,folk:some(v,s,k),
   steps:[
     {id:'laud',text:'Vanahärra ootab tagumises lauas',cp:at('terrass',-.6,3.6,0),hour:13,
       stand:[{who:v,at:at('terrass',-1.9,-2.35,Math.PI),sit:true},{who:k,at:at('terrass',3.7,1.6,2.2)}],do:[

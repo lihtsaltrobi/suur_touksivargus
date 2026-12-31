@@ -36,6 +36,10 @@ const far={kind:'reach',text:'t',at:{x:900,z:900},r:4},put=(q,x,z,o={})=>Object.
 const walk=(g,q,x,z,v=5,o={})=>{let left;do{left=Math.hypot(x-q.p.x,z-q.p.z);const k=Math.min(1,v*.25/(left||1));q.p.a=Math.atan2(q.p.x-x,q.p.z-z);put(q,q.p.x+(x-q.p.x)*k,q.p.z+(z-q.p.z)*k,o);g.run(250)}while(left>.01)}
 const act=(q,o)=>q.ask({mission:{act:{run:q.view.run,step:q.view.step,part:q.view.part,...o}}},400)
 
+test('a mission may say that a house of the map is not there (bare), and put things on that ground (solid)',async()=>{
+  const keep=groundKeeper(source),g=keep([[0,20,1,1]],[[0,20,8,20,0]]),was=keep();await until(g,{x:0,z:0})
+  assert.ok(!was.free(2,20)&&g.free(2,20)&&!g.free(0,20)&&!g.free(7,20)&&g.clear(2,8,2,32))
+})
 test('the ground: houses are shut, a passage and a courtyard are open, and a way leads round',async()=>{
   const {keep,g}=await town()
   assert.equal(g.free(0,20),false);assert.equal(g.free(60,20),true,'the street through the house');assert.equal(g.free(66,20),false);assert.equal(g.free(0,5),true)

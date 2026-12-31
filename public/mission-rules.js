@@ -103,7 +103,7 @@ export function faults(def){
   const cast=bandOf(def)
   for(const who of cast)if(!personOf(who))no('with '+who)
   for(const l of [def.with,...def.steps.flatMap(s=>[s.with,...(s.do||[]).map(d=>d.with)])])for(const q of listed(l))if(q.at&&!at(q.at))no('with '+q.who+' at')
-  if(def.solid&&!def.solid.every(b=>Array.isArray(b)&&b.length>=4&&b.every(Number.isFinite)))no('solid')
+  for(const k of ['solid','bare'])if(def[k]&&!def[k].every(b=>Array.isArray(b)&&b.length>=4&&b.every(Number.isFinite)))no(k)
   const ids=new Set()
   def.steps.forEach((s,i)=>{
     const cp=cpOf(def,i)

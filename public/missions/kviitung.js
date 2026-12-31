@@ -2,6 +2,7 @@
 // bookkeeper in the cab, and where one takes her. What is decided: leht or teene (the way back, waste-story-rules.js), virve.
 import {inYard,yard} from '../waste-firm-places.js'
 import {some} from '../waste-story-people.js'
+import {yardOpen} from '../waste-story-places.js'
 import {side} from '../waste-story-rules.js'
 const own=(u,v,a)=>{const q=inYard(u,v);return {x:Math.round(q.x*100)/100,z:Math.round(q.z*100)/100,...a!==undefined&&{a:yard.a+a}}},P=(x,z,a)=>({x,z,...a!==undefined&&{a}})
 const t='tootaja',v='vanahaerra',s='saask',r='virve',k='kenno',PI=Math.PI
@@ -11,7 +12,7 @@ const lorry={id:'auto',type:'BinLorry',...P(1355.9,-756,-3.02),color:0x3b7f4a}
 const bag=(text,when,to,talk)=>({kind:'carry',when,text,name:'kohver',thing:'kohver',n:1,load:.8,up:.45,items:[P(1951.6,-557.6)],to:{...to,r:3},talk})
 export const mission={
   id:'kviitung',side:'prygi',owner:true,friend:70,title:'Virve ja Kviitung',line:'Virve tahab kaduda. Kaks inimest tahavad, et ta ei kaoks.',
-  start:{...own(1,8,PI),label:'Oma õu, Silde tänav'},minutes:9,people:[1,4],pay:110,with:[t],gentle:true,folk:some(v,s,k),
+  start:{...own(1,8,PI),label:'Oma õu, Silde tänav'},minutes:9,people:[1,4],pay:110,with:[t],gentle:true,bare:yardOpen,folk:some(v,s,k),
   steps:[
     {id:'kolm',text:'Kolm telefoni helisevad korraga',cp:own(0,-6,0),hour:18,do:[
       {kind:'answer',listen:true,text:'Võta kõned vastu',most:3,lost:'Kõik kolm panid toru ära ja helistavad uuesti.',asks:[

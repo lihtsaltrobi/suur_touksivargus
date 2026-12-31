@@ -94,7 +94,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
   // The part that is on, from its beginning.
   function opened(run,now){
     const d=partOf(run)
-    run.ground??=ground(defOf(run).solid);run.since=now;run.key=(run.key||0)+1
+    run.ground??=ground(defOf(run).solid,defOf(run).bare);run.since=now;run.key=(run.key||0)+1
     if(!run.k||run.try!==run.lifted){run.lifted=run.try;band.fresh(run)}
     return kinds[d.kind].begin(d,{players:run.players,now,ground:run.ground,chose:run.chose,lead:run.own?run.lead:0,...run.tram&&{tram:tramOf(run,now)},...run.fails?.i===run.i&&{ease:run.fails.n,...run.k===run.fails.k&&{kept:run.fails.keep}}})
   }
