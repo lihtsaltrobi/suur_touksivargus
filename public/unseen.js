@@ -362,9 +362,10 @@ function* readying(groups){
   if(!early||!sun||w.game||!groups.every(g=>g.parent&&!g.visible))return null
   for(const g of groups)for(const o of early.things(g)){
     if(late())yield
-    const {join:shape,treeRange,facadeKit}=o.userData
+    const {treeRange,facadeKit}=o.userData
     if(treeRange)rangeOf(o)
-    if(shape&&(!treeRange||o.userData.distant))continue // tile-join.js draws it
+    // B2325: also what tile-join.js will draw together with its like next door: until it has made that, each is drawn by itself, and the picture in which
+    // a square came in had some fifty of them all new.
     if(o.isInstancedMesh&&!o.boundingSphere)o.computeBoundingSphere()
     const {center:q,radius}=reach.copy(o.boundingSphere??o.geometry.boundingSphere).applyMatrix4(o.matrixWorld),d=off(q)-radius
     if(!soonDrawn(!!o.isInstancedMesh,!!facadeKit,d,deep,kitRange,20+(keep.way?.long||0)))continue
@@ -374,7 +375,7 @@ function* readying(groups){
   // Somebody close to a tile that is not there at all waits for the ground, not for the houses' smoothness.
   let bare=false
   for(const t of town.tiles.values())if(!t.built&&!t.failed&&Math.hypot(Math.max(0,Math.abs(t.x-x)-150),Math.max(0,Math.abs(t.z-z)-150))<80)bare=true
-  return early.add(list.map(q=>q[1]),bare?early.HURRY:undefined,()=>groups.every(g=>g.parent&&!g.visible))
+  return early.add(list.map(q=>q[1]),bare?early.HURRY:undefined,()=>groups.every(g=>g.parent&&!g.visible),false,bare)
 }
 function waitFor(all){
   const materials=[...all].filter(m=>!under(m)),until=performance.now()+2000

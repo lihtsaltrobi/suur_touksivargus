@@ -230,6 +230,9 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     let {object,geometry,material}=item;const casts=pass.kind==='shadow'
     if(object.isPoints&&material.isPointsMaterial){object=square(object);geometry=object.geometry;material=object.material}
     let went=null
+    // B2325: of a square that came where nothing stood, what there was no time to make ready comes a few things a picture, not fifty at once.
+    const loose=!casts&&!quiet&&early!==null&&patience.on&&early.loose.has(object),since=loose?performance.now():0
+    if(loose){if(item.state?.drawn)early.loose.delete(object);else if(full()){leftAt=info.frame;return null}}
     if(object.onBeforeRender!==PLAIN)object.onBeforeRender(api,scene,camera,geometry,material,item.group)
     const over=scene.overrideMaterial;if(over)material=over
     // (Some cast with less of themselves than is drawn, or with more: a roof's edge, a grove far off.)
@@ -240,6 +243,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     }catch(e){wrong(material,e);stats.left[material.name||material.type]=(stats.left[material.name||material.type]??0)+1}
     if(casts&&object.onAfterShadow!==CASTED)object.onAfterShadow(api,object,camera,camera,geometry,CASTS,item.group)
     if(object.onAfterRender!==AFTER)object.onAfterRender(api,scene,camera,geometry,material,item.group)
+    if(loose)spent+=performance.now()-since
     return went
   }
   // The pipeline a thing is drawn with, or null while it is on its way.
@@ -252,7 +256,10 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
         const t=performance.now(),q=spent<most+KNOWN?text.known?.(material,object,scene,pass)??null:null;spent+=performance.now()-t
         if(!q){if(!quiet){tell('later');leftAt=info.frame}return null}
         s.program=q;settled(s,object,geometry,material,pass)
-      }else{const t=performance.now();try{programFor(s,object,geometry,material,scene,pass)}finally{full();spent+=performance.now()-t}}
+      }else{
+        const t=performance.now();try{programFor(s,object,geometry,material,scene,pass)}finally{full();spent+=performance.now()-t}
+        if(quiet&&wait&&pass.kind!=='shadow'&&performance.now()-t>PART){firsts.parted=true;return null} // B2325: what it draws with is sent in the next picture
+      }
     }
     const turned=object.isMesh===true&&object.matrixWorld.determinant()<0,looks=looksOf(material)
     let p=s.pipes[turn]
@@ -266,7 +273,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   }
   // Answers its state if it was drawn with its own program out of its kept place: it can be recorded so.
   function one(at,item,object,geometry,material,scene,camera,pass,side,turn){
-    if(!bare&&!partOf(object,geometry,item.group,drawn))return null
+    if(!bare&&!partOf(object,geometry,item.group,drawn)){there=true;return null} // (none of it now: nothing to wait for)
     let s=item.state?.material===material&&item.state.kind===pass.kind?item.state:stateOf(object,material,pass.kind,item.group?item.group.start:-1),p=readyPipe(s,object,geometry,material,scene,pass,side,turn)
     if(bare){there=p!==null||!!s.pipes[turn];return null} // (asked for: the driver makes it by itself)
     let past=false
@@ -285,7 +292,9 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
         material=plain;tell('stood')
       }
     }
-    const {program}=s;s.drawn=there=true
+    const {program}=s,parts=quiet&&patience.on&&pass.kind!=='shadow',since=parts?performance.now():0,had=s.drawn;s.drawn=there=true
+    // B2325: of a house with many corners each kind of number goes in a picture of its own, till the thing is seen: all at once were 5 ms on an Xbox.
+    const later=()=>{if(!parts||performance.now()-since<PART)return false;s.drawn=had;there=false;return firsts.parted=true}
     if(geometry.packed)refit(geometry)
     const {gpu}=at
     if(at.pipeline!==p.gpu)gpu.setPipeline(at.pipeline=p.gpu)
@@ -296,12 +305,13 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     offsets[0]=own.at;gpu.setBindGroup(2,drawGroup(own,program.own.size),offsets)
     if(program.bones){const b=bonesOf(object.skeleton,program.bones);offsets[0]=b.at;gpu.setBindGroup(3,drawGroup(b,program.bones*16,boneGroups,boneLayout),offsets)}
     for(let i=0;i<program.attributes.length;i++){
+      if(i&&later())return null
       const a=program.attributes[i],q=sourceOf(a.name,object,geometry);if(!q)throw new Error('no attribute '+a.name)
       const b=store.buffer(q,q===object.instanceMatrix||q===object.instanceColor?object:geometry,false,s.corners[i]??={of:null,r:null}),from=q.data?q.offset*q.data.array.BYTES_PER_ELEMENT:0
       if(at.corners[i]!==b||at.froms[i]!==from){gpu.setVertexBuffer(i,b,from);at.corners[i]=b;at.froms[i]=from}
     }
     const {index}=geometry
-    if(index){const b=store.buffer(index,geometry,true,s.numbers);if(at.index!==b)gpu.setIndexBuffer(at.index=b,indexFormat(index));gpu.drawIndexed(drawn.count,drawn.instances,drawn.first,0,0)}
+    if(index){if(later())return null;const b=store.buffer(index,geometry,true,s.numbers);if(at.index!==b)gpu.setIndexBuffer(at.index=b,indexFormat(index));gpu.drawIndexed(drawn.count,drawn.instances,drawn.first,0,0)}
     else gpu.draw(drawn.count,drawn.instances,drawn.first,0)
     info.update(object,drawn.count,drawn.instances);stats.draws++
     s.count=drawn.count;s.first=drawn.first;s.many=drawn.instances
@@ -309,6 +319,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   }
   // What of a material may change without a new version and still needs another pipeline.
   const looksOf=m=>(m.blending<<8)+(+m.transparent<<7)+(+m.depthWrite<<6)+(+m.depthTest<<5)+(+m.colorWrite<<4)+m.depthFunc
+  const PART=1 // ms: how much of one thing that is not seen yet a picture does before the rest waits for the next
   const KNOWN=2 // ms more for those whose program is there
   const HEADS=2 // the fields that fillHead() writes
   // A block of the ring as a group takes it: the buffer from its start, as long as the block is; where it lies is told with the draw.
@@ -454,7 +465,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     knows:(o,into)=>!!states.get(o)?.some(s=>s.drawn&&(into===2?s.kind==='shadow':into===4?s.material!==o.material:s.kind!=='shadow'&&s.material===o.material)),
     // All of it counts, once. True: its program is there.
     quietly(f){
-      full();const had=spent,t=performance.now(),r=info.render,{drawCalls,triangles,calls,points,lines}=r;quiet=true;there=false;firsts.made++
+      full();firsts.parted=false;const had=spent,t=performance.now(),r=info.render,{drawCalls,triangles,calls,points,lines}=r;quiet=true;there=false;firsts.made++
       try{f()}finally{quiet=false;spent=had+performance.now()-t;r.drawCalls=drawCalls;r.triangles=triangles;r.calls=calls;r.points=points;r.lines=lines}
       return there
     }

@@ -26,10 +26,12 @@ export function orderOf(o){for(let a=o.parent;a;a=a.parent)if(a.isGroup)return a
 // firsts: gpu-patient.js: {left(share): ms of this picture's time that are left, quietly(f): draws without a command; whether its program is there}.
 // draw(o): one thing in the picture or the map that is being drawn. now(): ms.
 export function ahead(firsts,{now=()=>performance.now()}={}){
-  const jobs=[],stats={things:0,comers:0,ready:0,late:0,ms:0,left:0,failed:0}
+  // loose: what was not ready when its square came where nothing had stood: it may come some pictures later than the rest (own/frame.js draw).
+  const jobs=[],loose=new WeakSet(),stats={things:0,comers:0,ready:0,late:0,ms:0,left:0,failed:0}
   // Returns ready(): asked by the builder until it is true. alive(): the tile is still under way, and not shown yet. list: things, or
   // {object, material, geometry} of what will be drawn so in a moment (soon: before any tile, and not in the maps).
-  function add(list,wait=PATIENCE,alive=()=>true,soon=false){
+  // apart: nothing stands there yet, so nobody sees if some of it comes later.
+  function add(list,wait=PATIENCE,alive=()=>true,soon=false,apart=false){
     const at=now(),job={list,todo:list.slice(),held:[],maps:new Map(),until:at+wait,asked:at,alive}
     if(soon){job.soon=true;jobs.unshift(job)}else jobs.push(job)
     stats.things+=list.length
@@ -39,7 +41,7 @@ export function ahead(firsts,{now=()=>performance.now()}={}){
       if(done)for(const m of job.maps.values())if(m.next<list.length&&t-m.seen<200)done=false
       if(!done&&t<job.until)return false
       const i=jobs.indexOf(job)
-      if(i>=0){jobs.splice(i,1);if(done)stats.ready++;else{stats.late++;stats.left+=job.todo.length+job.held.length}}
+      if(i>=0){jobs.splice(i,1);if(done)stats.ready++;else{stats.late++;stats.left+=job.todo.length+job.held.length;if(apart){for(const o of job.todo)loose.add(o);for(const h of job.held)loose.add(h.o)}}}
       return true
     }
   }
@@ -96,5 +98,5 @@ export function ahead(firsts,{now=()=>performance.now()}={}){
       while(m.next<job.list.length&&firsts.left(MAPS)>0){const o=job.list[m.next++];if(takes(o))goes(o,draw)}
     })
   }
-  return {things,HURRY,add,picture,map,stats,comers,shades,shade:draw=>comer(shades,draw),get busy(){return jobs.length>0}}
+  return {things,HURRY,loose,add,picture,map,stats,comers,shades,shade:draw=>comer(shades,draw),get busy(){return jobs.length>0}}
 }

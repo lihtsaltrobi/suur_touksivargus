@@ -33,6 +33,11 @@ test('the ground is never waited for longer than so, and a tile given up or show
   let there=true;s.all.add([1],PATIENCE,()=>there);s.picture();assert.equal(s.all.busy,true);there=false;const n=s.drawn.length;s.picture();assert.equal(s.all.busy,false);assert.equal(s.drawn.length,n)
   s.all.add([1]);s.next(2000);s.all.picture(s.draw);assert.equal(s.all.busy,false,'nobody asks for it any more')
 })
+test('B2325: what was not ready in a square that came where nothing stood may come later, nothing else',()=>{
+  const a={},b={},c={},s=stage(3),ready=s.all.add([a,b],HURRY,undefined,false,true);s.picture();s.next(HURRY);assert.equal(ready(),true)
+  assert.equal(s.all.loose.has(a),false);assert.equal(s.all.loose.has(b),true)
+  const t=s.all.add([c],HURRY);s.next(HURRY);assert.equal(t(),true);assert.equal(s.all.loose.has(c),false)
+})
 test('the maps take what they show, no more than half of the time, and all of it before the tile comes',()=>{
   const s=stage(),ready=s.all.add([1,2,3,4]);s.next();const near=[];s.all.map('near',o=>o!==2,o=>near.push(o));assert.deepEqual(near,[1,3])
   s.all.picture(s.draw);assert.deepEqual(s.drawn,[1]);s.picture();assert.equal(ready(),false,'the map has not seen all')
