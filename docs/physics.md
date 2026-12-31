@@ -127,6 +127,9 @@ Impulses with restitution and Coulomb friction: Chris Hecker, "Rigid Body Dynami
 
 ## Checking it
 
+`node dev/traffic-check.mjs --url …` (B2329): cars of the traffic are hit along, from the side and once more, on two pages: where each
+shows them at rest, what one who comes later sees, and that they stand on their wheels again when cleared.
+
 `node dev/hands-check.mjs --url …` (B2327): crates piled up by hand, a cone thrown at the pile, things kicked along, one thing taken by two at once and one who comes later, on two pages.
 
 `node dev/topple-check.mjs --url … [--before …] [--film]` (B1997): a car through a row of things, things against a wall, parked scooters, a rider against a post, in two pages: how far apart both have everything at the end, and with `--late` what a third page finds that joins afterwards.

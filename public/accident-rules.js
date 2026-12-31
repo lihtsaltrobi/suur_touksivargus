@@ -5,6 +5,7 @@
 // nobody is near, the driver gets back in and drives off slowly, and the car returns to the traffic out of view.
 // Pure, for accident.js, the server's check and the tests.
 import {validCourse} from './shoved-rules.js'
+import {validFell} from './topple-rules.js'
 import {maxWanted} from './chase.js'
 import {crushSide} from './crush-rules.js'
 
@@ -136,7 +137,9 @@ export function validCrash(key,o){
     (o.called===undefined||Number.isFinite(o.called))&&
     // B1147: shoved, it slid from where it was hit (from: x, z, a; not far) in slide seconds since shoved.
     (o.from===undefined||Array.isArray(o.from)&&o.from.length===3&&finite(...o.from)&&Math.hypot(o.from[0]-o.x,o.from[1]-o.z)<=20)&&
-    (o.slide===undefined||Number.isFinite(o.slide)&&o.slide>=0&&o.slide<=3)&&(o.shoved===undefined||Number.isFinite(o.shoved))&&(o.way===undefined||validCourse(o.way)) // B1996: way, its legs from wall to wall
+    (o.slide===undefined||Number.isFinite(o.slide)&&o.slide>=0&&o.slide<=3)&&(o.shoved===undefined||Number.isFinite(o.shoved))&&(o.way===undefined||validCourse(o.way))&& // B1996: way, its legs from wall to wall
+    // B2329: how it was struck (m/s over the ground and rad/s), and its whole tumble.
+    (o.v===undefined||Array.isArray(o.v)&&o.v.length===3&&finite(...o.v)&&o.v.every(n=>Math.abs(n)<40))&&(o.fell===undefined||validFell(o.fell,o))
 }
 // At most this many accidents stand in the city at once.
 export const MOST=12

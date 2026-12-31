@@ -15,6 +15,7 @@ import {hulls} from './thing-rules.js'
 import {winkers} from './lamp-rules.js'
 import {lastHit,sliding} from './physics.js'
 import {course,along,lasts} from './shoved-rules.js' // B1996
+import {able,send,guess,told,draw as tumbling,righted,upright,wrecksMet} from './accident-tumble.js' // B2329
 import {inside} from './city.js'
 import {crimes} from './chase.js'
 import {tell} from './wanted.js' // B1628: the server keeps the level too
@@ -79,6 +80,7 @@ function unbind(rec){
   const car=rec.car
   if(car){
     const a=car.actor
+    if(rec.live){rec.live=null;a.rotation.set(0,a.rotation.y,0,'YXZ');sliding.delete(car)}
     if(a.userData.lamps){dispose(a.userData.lamps);delete a.userData.lamps}
     if(a.userData.accident){delete a.userData.accident;undent(a)}
     if(car.crash===rec)car.crash=null
@@ -118,13 +120,36 @@ export function shove(car,hit,B,c){
   const h=accident(hit.b.blow)
   let rec=car.crash
   if(rec?(!rec.mine||rec.phase!=='stand'||!rec.o):!h)return false
-  const q=car.actor.position,a=car.actor.rotation.y,way=course(car.type,q.x,q.z,a,hit.b,G.walls.filter(b=>b.h>q.y+.32),inside),end=along(way,99) // B1996: off a wall too
+  const q=car.actor.position,a=car.actor.rotation.y
+  // B2329: worked out in full; how it was struck goes to the others at once, where it ends when that is known.
+  if(able(car.type)&&Math.hypot(hit.b.vx,hit.b.vz)>2.5){
+    const v=[hit.b.vx,hit.b.vz,hit.b.w].map(n=>+n.toFixed(3)),move={from:[+q.x.toFixed(2),+q.z.toFixed(2),+a.toFixed(3)],x:+q.x.toFixed(2),z:+q.z.toFixed(2),a:+a.toFixed(3),v,shoved:now(),slide:undefined,way:undefined,fell:undefined}
+    if(rec){const o={...rec.o,...move,hard:rec.o.hard||!!h?.hard};Object.assign(rec,move,{hard:o.hard});rec.o=o;share(rec,o,3)}
+    else rec=crash(car,h.hard,net.id,move,cop)
+    if(!rec)return false
+    if(rec.car)send(rec,v,ended)
+    return true
+  }
+  const way=course(car.type,q.x,q.z,a,hit.b,G.walls.filter(b=>b.h>q.y+.32),inside),end=along(way,99) // B1996: off a wall too
   const move={from:[+q.x.toFixed(2),+q.z.toFixed(2),+a.toFixed(3)],x:end.x,z:end.z,a:end.a,slide:+Math.min(3,lasts(way)).toFixed(2),way,shoved:now()}
   if(!rec)return !!crash(car,h.hard,net.id,move,cop)
   const o={...rec.o,...move,hard:rec.o.hard||!!h?.hard}
   Object.assign(rec,move,{hard:o.hard});rec.o=o
   share(rec,o,3)
   return true
+}
+// B2329: where one ended that tumbled, for everybody.
+function ended(rec,move){
+  if(wrecks.get(rec.id)!==rec||rec.phase!=='stand')return
+  const o={...net.state['crash:'+rec.id]||rec.o,...move,shoved:rec.shoved||rec.at,v:rec.v,from:rec.from,slide:undefined,way:undefined}
+  Object.assign(rec,move,{way:undefined,slide:undefined});if(rec.o)rec.o=o
+  share(rec,o,3)
+}
+wrecksMet(()=>wrecks.values(),ended)
+// What another page says of how it was shoved on.
+function shovedOn(rec,o){
+  if(o.shoved&&o.shoved!==rec.shoved)Object.assign(rec,{from:o.from,x:o.x,z:o.z,a:o.a,slide:o.slide,way:o.way,shoved:o.shoved,v:o.v,fell:undefined}) // B1147: shoved on
+  if(o.fell&&o.fell.at!==rec.fell?.at)Object.assign(rec,{x:o.x,z:o.z,a:o.a,fell:o.fell,way:undefined,slide:undefined})
 }
 // Into the room state; a change that lost a race with another one is sent again.
 function share(rec,o,tries){
@@ -176,7 +201,7 @@ onUi(140,()=>{
     if(!rec)continue
     rec.shared=true
     if(Number.isFinite(o.called))rec.called=o.called
-    if(o.shoved&&o.shoved!==rec.shoved)Object.assign(rec,{from:o.from,x:o.x,z:o.z,a:o.a,slide:o.slide,way:o.way,shoved:o.shoved}) // B1147: shoved on
+    shovedOn(rec,o)
   }
   for(const rec of wrecks.values()){
     if(rec.shared&&!state['crash:'+rec.id])rec.phase==='stand'&&(rec.phase='leave')
@@ -247,6 +272,7 @@ function start(rec){
 const lines=(x,z)=>(town.current(x,z)?.ways||[]).filter(w=>w.width>=3).map(w=>w.line)
 // Cleared: slowly along the street, waiting for whoever stands in the way, until out of sight.
 function drive(rec,dt){
+  if(rec.live&&!righted(rec,dt,town.height(rec.x,rec.z,rec.car.actor.position.y)+.08))return
   const a=rec.car.actor,fx=-Math.sin(a.rotation.y),fz=-Math.cos(a.rotation.y),q=a.position
   let blocked=false
   const ahead=o=>{const r=relative(q,a.rotation.y,o);return r.ahead>0&&r.ahead<7&&r.side<1.9}
@@ -265,6 +291,12 @@ function drive(rec,dt){
   if(!town.seen(q))finish(rec)
 }
 
+// B2329: a blow another page tells of begins here, once each, and then the way it told.
+function follows(rec){
+  const age=(shownNow()-(rec.shoved||rec.at))/1000
+  if(rec.v&&!rec.fell&&!rec.o&&rec.struck!==rec.shoved){rec.struck=rec.shoved;if(age<6&&able(rec.type))guess(rec,rec.v)}
+  if(rec.fell&&rec.told!==rec.fell.at){rec.told=rec.fell.at;if(!rec.live||rec.live.guess||rec.live.from!==rec.fell.at)told(rec,(shownNow()-rec.fell.at)/1000)}
+}
 const spot={}
 function slid(rec,car){
   if(rec.way){
@@ -287,7 +319,7 @@ onFrame(105,()=>{
   for(const [id,o] of coming)if(Math.max(o.at,o.shoved||0)<=shownNow()){
     coming.delete(id);const rec=wrecks.get(id)
     if(!rec&&!done.has(id+'@'+o.at))add(o,false)
-    else if(rec&&o.shoved&&o.shoved!==rec.shoved)Object.assign(rec,{from:o.from,x:o.x,z:o.z,a:o.a,slide:o.slide,way:o.way,shoved:o.shoved})
+    else if(rec)shovedOn(rec,o)
   }
   if(!wrecks.size&&!lookers.size)return
   if(!city())return
@@ -298,12 +330,14 @@ onFrame(105,()=>{
     const car=bind(rec)
     if(!car){if(rec.phase!=='stand'){unbind(rec);wrecks.delete(rec.id);done.add(rec.id+'@'+rec.at)}continue}
     // B1807: rammed, the police car takes up the chase here, and drives off for the others.
-    if(rec.mine&&car.pursuit&&s>=STUN){
+    if(rec.mine&&car.pursuit&&s>=STUN&&(!rec.live||upright(car.actor.quaternion))){
       unbind(rec);sliding.delete(car);wrecks.delete(rec.id);done.add(rec.id+'@'+rec.at)
       net.change({['crash:'+rec.id]:null},null,()=>{});continue
     }
     // B1147: shoved, it slides from where it was hit to where it stands, slowing evenly, on every client alike.
-    if(rec.from&&rec.phase==='stand')slid(rec,car)
+    if(rec.phase==='stand')follows(rec)
+    if(rec.live)rec.phase!=='drive'&&tumbling(rec)
+    else if(rec.from&&rec.phase==='stand'&&(rec.way||rec.slide))slid(rec,car)
     const {lamps}=car.actor.userData
     if(lamps)lamps.visible=blink(s)
     if(rec.phase!=='drive')driver(rec,t,dt,s)
@@ -382,6 +416,9 @@ testApi({accident:{
     }
     return crash(car,hard)?.id??null
   },
+  // Struck as the physics would have it: v [m/s, m/s, rad/s] over the ground.
+  blow(id,[vx,vz,w]){const car=find(id);return !!car&&shove(car,{closing:12,b:{vx,vz,w,blow:9}},{vx:0,vz:0},{nx:0,nz:1})},
+  pose(id){const a=(wrecks.get(id)?.car||find(id))?.actor;return a&&{p:a.position.toArray(),q:a.quaternion.toArray(),phase:wrecks.get(id)?.phase||null,ways:!!wrecks.get(id)?.live,told:!!wrecks.get(id)?.fell}},
   clear(id){for(const rec of wrecks.values())if(!id||rec.id===id){rec.until=now();clear(rec)}},
   list(){
     const t=now()/1000

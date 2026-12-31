@@ -72,7 +72,9 @@ reckon the start of the fall by themselves. When the whole way comes they go ove
 A parked car, van or lorry struck at over 2.5 m/s is a body like the rest: it slides (from 8 m/s on dry asphalt 5.3 m), takes along what it meets,
 goes over a kerb and may end on its side or roof. Its shape has a low sill, a wide shoulder and a narrower roof, with the weight at a third of the
 height. One that lies on its side can be put back on its wheels with E, so it never blocks a road for good. Dents come from the hardest blow on the way.
-Another player's car and the traffic's own cars still go by `shoved-rules.js`; the server works out the blows between players.
+A car of the traffic goes the same way (`public/accident-tumble.js`): the accident's record carries how it was struck (`v`) and then its whole tumble
+(`fell`). One left on its side or roof is set on its wheels before it drives off. Another player's car still goes by `shoved-rules.js`, because its own
+page drives it; the server works out the blows between players.
 
 **Seams.** The ground comes in pieces of 2.4 m. At a seam the solver knows no neighbour and pushed a sliding car sideways, which stopped it dead.
 `Seams` in `tuum-phys/src/world.rs` puts the face's own normal back in the outermost cells of a piece.

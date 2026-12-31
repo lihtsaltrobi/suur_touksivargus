@@ -3,6 +3,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {accident,HIT,HARD,clearTime,clearing,EARLY,AWAY,stage,OUT,LOOK,SHOUT,CALL,CALLING,CALM,blink,smoke,calls,NEAR,report,
   passSpeed,SLOW,relative,queued,past,hornGap,onlooker,LOOKERS,WATCH,line,lines,follow,offset,leaveSpeed,LEAVE,validCrash,MOST,hash} from '../public/accident-rules.js'
+import {encode} from '../public/topple-rules.js'
 import {maxWanted} from '../public/chase.js'
 import {validState} from '../server/state.mjs'
 import {readFileSync} from 'node:fs'
@@ -104,6 +105,14 @@ test('the server keeps an accident in the city state, a few at a time, and clear
   assert.ok(!validState('city',{['crash:'+o.id]:{...o,until:o.at+600000}}),'not for long')
   assert.ok(!validState('city',{['crash:'+o.id]:{...o,x:NaN}}))
   assert.ok(!validState('city',{['crash:'+o.id]:{...o,hard:1}}))
+  // B2329: how it was struck and its whole tumble.
+  const home={x:o.x,y:2,z:o.z},way=encode([[0,o.x,2,o.z,0,0,0,1,0,0],[1,o.x+3,2,o.z,0,0,1,0,1,2]],home),fell={at:o.at,from:[o.x,2,o.z],way}
+  assert.ok(validState('city',{['crash:'+o.id]:{...o,v:[8,-3,1.5]}}))
+  assert.ok(validState('city',{['crash:'+o.id]:{...o,x:o.x+3,v:[8,-3,1.5],fell}}))
+  assert.ok(!validState('city',{['crash:'+o.id]:{...o,v:[90,0,0]}}))
+  assert.ok(!validState('city',{['crash:'+o.id]:{...o,v:[1,0]}}))
+  assert.ok(!validState('city',{['crash:'+o.id]:{...o,fell:{...fell,way:'!'}}}))
+  assert.ok(!validState('city',{['crash:'+o.id]:{...o,x:o.x+60,fell}}),'it does not lie far from where it tumbled')
   const many=Object.fromEntries(Array.from({length:MOST+1},(_,i)=>['crash:0,0,'+i,{...o,id:'0,0,'+i}]))
   assert.ok(!validState('city',many))
   delete many['crash:0,0,0']
