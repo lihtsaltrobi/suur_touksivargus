@@ -461,6 +461,9 @@ body.padmenu #robe :focus,body.padmenu #retro :focus{outline:4px solid var(--gol
 #subboard{width:132px}
 #subboard[hidden]{display:none}
 #subsonar{display:block;width:min(236px,42vh);height:min(236px,42vh)}#subsonar[hidden]{display:none}
+/* The sonar is taller than the other panels: on a phone the messages stand under it. */
+.touch:has(#subsonar:not([hidden])) #notes{top:calc(var(--st) + var(--m) + 64px + min(236px,42vh))}
+@media(orientation:landscape){.touch:has(#subsonar:not([hidden])) #notes{top:calc(var(--st) + 8px + min(236px,42vh))}}
 #subboard [data-deep]{font-size:24px;font-weight:1000;line-height:1.1}#subboard [data-floor]{min-height:17px}
 #subboard .bar{display:flex;align-items:center;gap:8px;margin-top:4px;text-align:left}#subboard .bar span:first-child{width:38px}#subboard .bar span:last-child{flex:1;height:8px;background:rgba(255,255,255,.22)}
 #subboard .bar i{display:block;height:100%;width:100%;background:#72f6ad}#subboard .bar .low{background:#ee5f69}

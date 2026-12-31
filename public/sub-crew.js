@@ -47,7 +47,7 @@ const leave=()=>{crew.post='';p.post=undefined}
 export const busy=()=>crew.post==='sonar'||crew.post==='grab'
 export function toggleWindow(){go(crew.post==='lamp'?'':'lamp')}
 
-onKey(25.5,e=>{
+onKey(25.6,e=>{
   const m=aboard();if(!m||G.bino||ui.still)return
   if(e.code==='KeyR'){if(!e.repeat)go(following(m));return true}
   if(e.code==='KeyB'&&!m.captain){toggleWindow();return true}
