@@ -14,8 +14,9 @@ import {tumble,meetable} from './topple.js'
 import {adopt} from './topple-steps.js'
 import {bitsOf,debris,sets,bodies as most,due,MOST,keyOf,validBroke,validToss,resetAfter,validPushed} from './breakables-rules.js'
 import {classOf,holdAt,flight,meets,keyOf as movedKey,entry as movedEntry,validMoved,change as movedChange} from './grab-rules.js'
-import {kick,bump,loses} from './push-rules.js'
+import {kick,bump,loses,footing} from './push-rules.js'
 import {toast} from './hud.js'
+import {solid} from './shapes.js'
 import {startle} from './startle.js'
 import {enclosed,vehicles,slide} from './physics.js'
 import * as sound from './sound.js'
@@ -338,6 +339,15 @@ function takenUp(e,by){
 function push(b,angle,speed,high,luck=chance(b.g.position.x,b.g.position.z,b.n)){
   const s=solidOf(b,{way:null});strike(s,angle,speed,high,b.g.position.y-(b.count===1?b.low:0),luck)
   b.guess=false;tumble([s],null,moved=>{for(const o of moved)o.done();tell()})
+}
+// Crates, boxes and bins that lie level carry whoever jumps onto them, a pile too (rides.js vehicleSolids).
+const firm=new Set(['crate','box','bin'])
+G.thingSolids=out=>{
+  for(const b of bodies){
+    const at=b.g.position;if(!b.rest||b.held||!firm.has(b.q.kind)||Math.abs(at.x-p.x)>8||Math.abs(at.z-p.z)>8)continue
+    const g=b.g.quaternion;lump.p=[at.x,at.y,at.z];lump.q=[g.x,g.y,g.z,g.w];lump.half=b.form.half
+    const f=footing(lump);if(f)out.push({...solid(at.x,at.z,f.w,f.d,f.h,f.a),base:f.base,stand:true,ref:b,slot:0})
+  }
 }
 const me={x:0,y:0,z:0,a:0,vx:0,vz:0,speed:0,kg:0},lump={p:null,q:[0,0,0,1],half:null};let lastX=0,lastZ=0
 function shoves(dt){

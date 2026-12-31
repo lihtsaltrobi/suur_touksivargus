@@ -1,7 +1,8 @@
 // B2327: what lies about and is pushed on by feet and bumpers, who gets a thing two take at once, and the server's look at it all.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {kick,bump,gapTo,loses,rule} from '../public/push-rules.js'
+import {solid,inside} from '../public/shapes.js'
+import {kick,bump,gapTo,loses,footing,rule} from '../public/push-rules.js'
 import {thingsFair,movesFair,far} from '../server/thing-check.mjs'
 import {yawed,encode} from '../public/topple-rules.js'
 
@@ -33,6 +34,16 @@ test('a bumper sends it ahead and to its side, and loses a little speed; backwar
   assert.ok(Math.abs(Math.abs(bump(cone(0,1.9),30,{...car,speed:-5},1.8,4.2).angle)-Math.PI)<1e-9)
   assert.equal(bump(cone(0,-3),30,car,1.8,4.2),null)
   assert.equal(bump(cone(0,-2),30,{...car,speed:.4},1.8,4.2),null)
+})
+test('a crate that lies level carries one, as it is turned; one on its edge does not, and what one stands on is not kicked',()=>{
+  const b={p:[5,1.2,7],q:yawed(.6),half:[.6,.2,.3]},f=footing(b),s=solid(5,7,f.w,f.d,f.h,f.a)
+  assert.ok(Math.abs(f.h-1.4)<1e-6&&Math.abs(f.base-1)<1e-6)
+  // The far end of its long side is on it, the same way across is not.
+  const x=Math.cos(.6),z=-Math.sin(.6)
+  assert.ok(inside(s,5+x*.55,7+z*.55,0)&&!inside(s,5-z*.55,7+x*.55,0))
+  assert.equal(footing({...b,q:[Math.sin(.4),0,0,Math.cos(.4)]}),null)
+  const side=footing({...b,q:[Math.SQRT1_2,0,0,Math.SQRT1_2]});assert.ok(Math.abs(side.h-1.5)<1e-6)
+  assert.equal(kick({p:[0,1.2,-.1],q:[0,0,0,1],half:[.3,.2,.3]},9,{x:0,y:1.4,z:0,vx:0,vz:-3}),null)
 })
 test('of two who take it in one moment exactly one has it, and nobody loses what he has long held',()=>{
   assert.notEqual(loses(3,7,.2),loses(7,3,.2))

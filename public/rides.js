@@ -722,6 +722,7 @@ export function vehicleSolids(){
   for(const {position:q,rotation:r,userData:u} of vans())if(distance(q)<16)add(q.x,q.y,q.z,u.hull||'Van',r.y,undefined,q)
   for(const {o,type} of motorcadeCars())if(distance(o.position)<16)add(o.position.x,o.position.y,o.position.z,type,o.rotation.y,undefined,o) // B1918
   boxes.push(...santaSolids()) // B1937
+  G.thingSolids?.(boxes) // B2327
   if(G.yachtSolids)G.yachtSolids(boxes) // B2079
   if(G.subSolids)G.subSolids(boxes) // B2088
   if(G.cafeSolids)G.cafeSolids(boxes) // B2088

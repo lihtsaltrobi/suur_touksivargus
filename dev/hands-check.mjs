@@ -55,6 +55,11 @@ const were=await lies(A);await step(A,...at(30),a)
 await A.evaluate(async()=>{const {G}=await import('./game.js');G.keys.add('KeyW')});await A.waitForTimeout(2600);await shot(B,'jalaga');await A.evaluate(async()=>{const {G}=await import('./game.js');G.keys.clear()})
 await rest();const are=await compare('jalaga lükatud'),pushed=Object.keys(are).filter(k=>were[k]&&Math.hypot(...are[k].at.map((v,i)=>v-were[k].at[i]))>.3)
 console.log(pushed.length?'KORRAS':'VIGA','jalg lükkas',pushed.length,pushed.join(' · '))
+// A run and a jump onto a crate: one stands on it and can walk off.
+const box=Object.entries(await lies(A)).filter(([k])=>k.startsWith('crate')).map(([,o])=>o.at).sort((a,b)=>a[1]-b[1])[0]
+await A.evaluate(async([x,z,ux,uz,a])=>{const {p,G,floor}=await import('./game.js');test.things.bodies.filter(b=>b.q.kind==='crate').sort((a,b)=>b.g.position.y-a.g.position.y);Object.assign(p,{x:x-ux*.1,z:z-uz*.1,a,y:floor(x,z)+3})},[box[0],box[2],q.ux,q.uz,a])
+await A.waitForTimeout(1600);const on=await A.evaluate(async()=>{const {p,G,floor}=await import('./game.js');return {over:+(p.y-floor(p.x,p.z)).toFixed(2),grounded:G.grounded}})
+console.log(on.grounded&&on.over>.4?'KORRAS':'VIGA','seisab kastil',JSON.stringify(on));await shot(A,'kastil')
 // The same thing by both at once.
 await step(A,...at(47.1),a);await step(B,...at(48.9),a+Math.PI);await A.waitForTimeout(300)
 await Promise.all([A,B].map(p=>p.evaluate(()=>test.grab.grab())));await A.waitForTimeout(1500)
