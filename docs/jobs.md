@@ -48,6 +48,7 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 | Mõõgaturniir (B2034): a bout with sword and shield against a knight or another player | the rope ring before the Viru Gate | `turniir-rules.js`, `earn-rules.js` | not while the knights' own show is on or near (11, 15 and 19 o'clock) | steps |
 | Rekkajuht (B2113): couple a trailer, take it over Estonia, back it onto a dock | Muuga, then from wherever the last haul ended | `haul-rules.js` | | steps |
 | Lumelükkaja (B2099): push the snow off a footpath, chop the ice, spread sand | Kalamaja, Telliskivi, Kadriorg, Laagna, Mustamäe | `lumi-rules.js` | snow on the ground (winter) | steps |
+| Jäätmejaama abiline (B2323): a neighbour's trailer sorted into ten kinds of container, or a pile from the woods brought in one's own car | the nearest of the real waste stations (`waste-station-data.js`) | `waste-station-rules.js` | none; a car for the piles | steps |
 | Prügivedaja (B2107): roll the bins of a district to the lorry, tip them, weigh the load, empty it; alone or two together | Kolm Kotti on Betooni tänav | `waste-rules.js` | none | steps |
 
 Left out on purpose, with the reason in `exempt`: chance meetings and events (`care`, `favour`, `event`, `gang`, `hitch`, `finns`, `canvass`, `seaboss`), crimes (`burglary`, `rob`), finds and presents (`pickup`, `police`, `gift`), the casino, and what has an app of its own (insurance, dividends, bonds, friends).

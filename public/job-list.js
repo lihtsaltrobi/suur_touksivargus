@@ -45,6 +45,7 @@ import {firm as haulers,base as haulPay} from './haul-rules.js'
 import {places as haulPlaces} from './haul-places.js'
 import {sites as snowPaths,askAt,payText as snowPay,reach as snowReach} from './lumi-rules.js'
 import {now as today} from './season.js'
+import {nearest as nearStation,at as inStation,plan as stationPlan,pay as sortPay} from './waste-station-rules.js'
 import {bossAt as wasteBoss,firm as wasteFirm,pay as wastePay} from './waste-rules.js'
 import {talkSpot as court,pay as lads} from './varbola-court-rules.js'
 import {world as vosu,pay as band} from './vosu-rules.js'
@@ -154,6 +155,9 @@ register({id:'lumi',kind:'job',simple:true,title:'Lumelükkaja',line:'Lükka kõ
 // B2107: one drives, one rolls the bins, or one does both.
 register({id:'waste',kind:'job',title:'Prügivedaja',line:'Tühjenda hoovide kastid enne, kui linn ärkab.',near:6,pay:'€35–€'+wastePay.most,earns:['waste'],at:{...wasteBoss,label:wasteFirm},
   steps:['Võta Betooni tänaval Ülo Kolgilt ring','Vii kastid auto taha ja tühjenda need','Sõida jäätmejaama kaalule','Tagurda punkri ette ja tühjenda koorem']})
+// B2323: a neighbour's trailer to sort, or a pile found in the woods brought in one's own car.
+register({id:'sorting',kind:'job',simple:true,title:'Jäätmejaama abiline',line:'Pane naabri haagis õigetesse konteineritesse.',near:6,pay:'€'+sortPay.start+'–€'+sortPay.most,earns:['sorting'],
+  at:q=>{const s=nearStation(q);if(!s)return null;const g=stationPlan(s.size).guard;return {...inStation(s,g.u,g.v),label:'Jäätmejaam · '+s.name}},steps:['Räägi jäätmejaama valvuriga','Võta haagiselt asi','Viska see õigesse konteinerisse']})
 register({id:'vabaohu',kind:'side',title:'Kusti kirves',line:'Too Vabaõhumuuseumis laenatud kirves koju.',at:{...vabaohu,label:'Eesti Vabaõhumuuseum'},near:60,pay:()=>talePay(taleOf('vabaohu'))+'; kogu ring €'+firstPay(taleOf('muuseum'))+', üks kord',earns:['tale','vabaohu'],
   hint:'Rocca al Mares otsib üks hiidlane oma kirvest.',steps:['Räägi Kolga taluõuel Kustiga ja küsi kirvest Pulga Jaanilt','Küsi kirvest Sassi-Jaani Miinalt','Vii kirves Kolga Kustile']})
 register({id:'loomaaed',kind:'side',title:'Kes varastas ämbri?',line:'Leia Tallinna loomaaiast talitaja kadunud ämber.',at:{...zooGate,label:'Tallinna loomaaed'},near:60,pay:()=>range(zooPay.bucket,zooPay.signs),earns:['zoo'],

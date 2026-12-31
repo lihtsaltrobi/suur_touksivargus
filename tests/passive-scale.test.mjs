@@ -31,7 +31,7 @@ const cityDays=864e5/insure.day,sum=l=>l.reduce((a,b)=>a+b,0)
 
 const played=new Set(('arena benefit blocks burglary canvass cider daam ctf diamond duel event exam finns gang glider haul hobuvaras tale horse jaakeegel jasper kevadtuli kilekott lembitu laulupidu pickup police nature '+
   'poker casino-won casino-wheel rap santa singalong smuggle standup tunnel turniir varbola varvitehas vosu gift start carried game server car-sell home-sale furniture-sell crew-sell business-close test explorer unseen unsorted '+
-  'parcel taxi work errand chores care favour hitch codriver fishing desk kapajev thief mission mob seaboss farm sniper race vargamae vabaohu zoo island lumi waste kutse crewjob').split(' '))
+  'parcel taxi work errand chores care favour hitch codriver fishing desk kapajev thief mission mob seaboss farm sniper race vargamae vabaohu zoo island lumi waste sorting kutse crewjob').split(' '))
 
 const bank=n=>perDay(fill(none(),n))
 const holdings=firms.filter(f=>f.rate>0).map(f=>{const start=f.most*books[f.id].base/100;return {id:f.id,start,day:start*f.rate/100}})

@@ -118,7 +118,7 @@ onSetup(()=>{
   mapMarks.push({x:R.bossAt.x,z:R.bossAt.z,color:0xe8842a,icon:'!',label:'Prügivedu · '+R.firm},tipMark)
   if(net.online)look()
 })
-const tipMark={x:R.tip.x,z:R.tip.z,color:0x2f5d86,icon:'!',label:'Jäätmejaam'},stopMarks=[]
+const tipMark={x:R.tip.x,z:R.tip.z,color:0x2f5d86,icon:'!',label:'Jäätmejaam · prügiautod'},stopMarks=[]
 
 // ---- Words with the boss.
 function talk(){

@@ -42,11 +42,11 @@ export function bag(parent,n=0){
 }
 // ---- The two places. Each is one baked mesh and its signs, stood on the ground it is on; solids: what one walks into there.
 // y(u,v): how much higher the ground is there than under the place's middle.
-const paving=(o,u0,u1,v0,v1,y,c)=>{
+export const paving=(o,u0,u1,v0,v1,y,c)=>{
   const n=Math.round((u1-u0)/1.2),m=Math.round((v1-v0)/1.2),geo=new T.PlaneGeometry(u1-u0,v1-v0,n,m);geo.rotateX(-Math.PI/2);geo.translate((u0+u1)/2,0,(v0+v1)/2)
   const q=geo.attributes.position;for(let i=0;i<q.count;i++)q.setY(i,y(q.getX(i),q.getZ(i))+.05);geo.computeVertexNormals();piece(o,geo,c)
 }
-const fence=(o,y,u0,v0,u1,v1)=>{
+export const fence=(o,y,u0,v0,u1,v1)=>{
   const d=Math.hypot(u1-u0,v1-v0),n=Math.max(1,Math.round(d/2.6)),a=Math.atan2(u1-u0,v1-v0)
   for(let i=0;i<n;i++){
     const f=(i+.5)/n,u=u0+(u1-u0)*f,v=v0+(v1-v0)*f,l=d/n,g=group(o,u,y(u,v),v,a)
@@ -57,7 +57,7 @@ const fence=(o,y,u0,v0,u1,v1)=>{
 }
 export const yardFence=[[-17,-11,17,-11],[-17,-11,-17,7],[-17,7,16,7],[17,-11,17,-3.2]]
 const skip=(o,u,v,a,c)=>{const g=group(o,u,0,v,a);form(g,c,[[.12,1.6,2.6],[1.35,1.9,3.7]],-8);box(g,0x20242a,0,1.32,0,1.66,.08,3.3);for(const d of [-1,1])for(const z of [-1,0,1])box(g,c,d*.93,.78,z,.07,1.1,.09);orb(g,0x3b4249,.2,1.4,.5,1.2,.6,1.3);orb(g,0x6a5a44,-.3,1.38,-.7,.9,.5,1.1)}
-const hut=(o,u,v,w,d,c)=>{
+export const hut=(o,u,v,w,d,c)=>{
   const g=group(o,u,0,v);box(g,c,0,1.4,0,w,2.6,d);box(g,0x4a5058,0,2.78,0,w+.4,.16,d+.5);box(g,0x30363d,0,.08,0,w+.1,.16,d+.1)
   box(g,0x4a3a2c,w*.3,1.12,d/2+.02,.9,2,.06);box(g,0xc9d0d6,w*.3+.32,1.1,d/2+.06,.05,.16,.05);box(g,0xf2efe6,-w*.18,1.6,d/2+.02,1.5,1,.05);box(g,0x24384a,-w*.18,1.6,d/2+.04,1.36,.86,.04);for(let i=0;i<Math.floor(w/.5);i++)box(g,0x000000+((c>>1)&0x7f7f7f),-w/2+.25+i*.5,1.4,-d/2-.01,.03,2.5,.02);return g
 }
@@ -93,7 +93,7 @@ export function tipModel(parent,y=()=>0){
   const paints=[0x23262b,0x3b4249,0xe4e1d6,0x6a5a44,0x2f5d86,0x7d4a3a,0x4d5b44]
   for(let i=0;i<46;i++){const x=Math.sin(i*2.4)*3.7,z=1.1+Math.cos(i*1.7)*1.9,y=.25+Math.max(0,z-.2)*.42*(1-Math.abs(x)/6);(i%4===3?box:orb)(b,paints[i%7],x,y,z,.6+i%3*.22,.42+i%2*.2,.6+i%4*.16).rotation.y=i}
   bake(m,'waste-tip')
-  const s=sign(o,'Jäätmejaam',weigh.u+5.4,3.2,weigh.v+1.62,2.7,.5,'#2f5d86','#ffffff');s.renderOrder=0
+  const s=sign(o,'Prügiautod',weigh.u+5.4,3.2,weigh.v+1.62,2.7,.5,'#2f5d86','#ffffff');s.renderOrder=0
   return o
 }
 const at=(q,u,v,w,d,h,a,y)=>{const p=toWorld(q.x,q.z,q.a,u,v);return slab(p.x,p.z,w,d,y(p.x,p.z)+h,q.a+a)}
