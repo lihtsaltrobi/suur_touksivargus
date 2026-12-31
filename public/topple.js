@@ -6,9 +6,15 @@ import {settle,limits,body,strike,forms} from './topple-rules.js'
 import {tumbles} from './topple-steps.js'
 import {inside} from './city.js'
 import {normalAt} from './crash.js'
+import {load} from './phys.js'
+import {surfaceAt} from './surface.js'
 import {G,town,onFrame,onUi,testApi,seldom} from './game.js'
 
 const sources=[],most=24
+// B2327: the compiled physics works the falls out as soon as it is here (some seconds into the game); ?phys=0 keeps the rules of topple-rules.js.
+let phys=null,asked=new URLSearchParams(location.search).get('phys')==='0'
+// How much the ground there holds what slides on it (surface-rules.js under()).
+const holding={ice:.08,snow:.3,slush:.42,wet:.45,gravel:.55,dirt:.6},rubAt=(x,z)=>holding[surfaceAt(x,town.height(x,z),z)]??1
 // fill(list,x,z,far): puts the bodies within far metres of x,z that can be met into list; each has begin(way,at), done() and ref:
 // whatever its solids among the walls stand for.
 export const meetable=fill=>sources.push(fill)
@@ -31,7 +37,7 @@ export function tumble(moving,not,then,{keys,others=true}={}){
     if(b.line?b.minX<x+far&&b.maxX>x-far&&b.minZ<z+far&&b.maxZ>z-far:Math.abs(b.x-x)<far+b.w+b.d&&Math.abs(b.z-z)<far+b.w+b.d)walls.push(b)
   }
   last.longest=0
-  all.start([...moving,...near],{height:(x,z,y)=>town.height(x,z,y),walls,inside,normalAt,keys},G.elapsed,{
+  all.start([...moving,...near],{height:(x,z,y)=>town.height(x,z,y),walls,inside,normalAt,keys,phys,rubAt},G.elapsed,{
     begin(b,at){if(others||moving.includes(b))b.begin(b.live,at)},
     end(moved,job){Object.assign(last,{ms:job.ms,steps:job.n,moved:moved.length,time:job.t});then(others?moved:moved.filter(b=>moving.includes(b)))}
   })
@@ -42,11 +48,12 @@ export function tumble(moving,not,then,{keys,others=true}={}){
 // of them made one picture up to 17 ms longer), and what is left of them soon after.
 let warm=8,next=8
 onUi(142,()=>{
+  if(!asked&&G.begun&&G.elapsed>6){asked=true;load().then(l=>{if(l){phys=l;warm=3;next=0}})}
   if(!warm||G.begun&&G.elapsed<next||!town.tiles.size)return
   warm--;next=G.elapsed+.5
   const at=i=>[0,forms.cone.com,-i*.4],cones=[0,1,2,3].map(i=>body({kind:'cone',form:forms.cone,at:at(i)}))
   strike(cones[0],warm*.1,6,.3,0,warm/8)
-  const env={height:()=>0,inside,normalAt}
+  const env={height:()=>0,inside,normalAt,phys}
   if(G.begun){all.start(cones,env,G.elapsed);go()}else settle(cones,env)
 })
-testApi({topple:{last,jobs:all.jobs,get warm(){return warm}}})
+testApi({topple:{last,get phys(){return phys?.kind??null},jobs:all.jobs,get warm(){return warm}}})

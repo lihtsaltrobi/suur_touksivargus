@@ -12,6 +12,7 @@
 import {things,hulls} from './thing-rules.js'
 import {masses} from './mass-rules.js'
 import {finish} from './build-steps.js'
+import {fallen} from './topple-core.js'
 
 const g=9.81
 // rub: friction on the ground, bounce: the share of the speed that comes back off it at walking pace (less at speed, it dents).
@@ -19,6 +20,7 @@ export const stuff={metal:{rub:.5,bounce:.24},tin:{rub:.5,bounce:.34},wood:{rub:
   plastic:{rub:.6,bounce:.45},card:{rub:.65,bounce:.08},body:{rub:.62,bounce:.18}}
 export const limits={
   time:4,       // s, the longest tumble
+  long:6,       // s, for what still falls over then
   calm:2,       // s, from then on it is slowed more and more, so that it ends in time on a steep street too
   reach:22,     // m from where it was hit; a parked ride 17, as the server takes no knock over 20 (server/rides.mjs)
   ride:17,
@@ -56,7 +58,7 @@ const rides={}
 export function rideForm(type){
   if(rides[type])return rides[type]
   const own=cycles[type]
-  if(own)return rides[type]={com:own[0],half:own[1],points:lifted(own[2],own[0])}
+  if(own)return rides[type]={com:own[0],half:own[1],points:lifted(own[2],own[0]),stand:type==='Quad'?0:.16} // stand: m, how far out its stand holds it
   // A board on its wheels.
   const {size:[w,l],high}=hulls[type],p=[]
   for(const [y,k] of [[0,.4],[high,.46]])for(const z of [-l*k,l*k])for(const x of [-w*.42,w*.42])p.push([x,y,z])
@@ -75,7 +77,7 @@ export function outline(at,m,count=at.length/3){
 
 // ---- Turns as quaternions [x,y,z,w].
 export const yawed=a=>[0,Math.sin(a/2),0,Math.cos(a/2)]
-const matrix=(q,m)=>{
+export const matrix=(q,m)=>{
   const [x,y,z,w]=q
   m[0]=1-2*(y*y+z*z);m[1]=2*(x*y-z*w);m[2]=2*(x*z+y*w);m[3]=2*(x*y+z*w);m[4]=1-2*(x*x+z*z);m[5]=2*(y*z-x*w);m[6]=2*(x*z-y*w);m[7]=2*(y*z+x*w);m[8]=1-2*(x*x+y*y)
 }
@@ -90,7 +92,7 @@ export function rise(points,q){
 // way it is on and how long (s). group: parts of one thing do not push each other. ref: whatever the caller needs.
 export function body({kind,kg,made,form,at,q=[0,0,0,1],v=[0,0,0],w=[0,0,0],moving=false,free=true,holds=0,way=null,since=0,group=null,reach=limits.reach,ref=null}){
   const [hx,hy,hz]=form.half,{rub,bounce}=stuff[made||things[kind]?.made||'body'],mass=kg??masses[kind].kg,k=mass/3
-  const b={kind,mass,im:1/mass,ii:[1/(k*(hy*hy+hz*hz)),1/(k*(hx*hx+hz*hz)),1/(k*(hx*hx+hy*hy))],half:form.half,points:form.points,r:Math.max(...form.points.map(p=>Math.hypot(...p))),core:Math.min(hx,hy,hz),
+  const b={kind,mass,im:1/mass,ii:[1/(k*(hy*hy+hz*hz)),1/(k*(hx*hx+hz*hz)),1/(k*(hx*hx+hy*hy))],half:form.half,points:form.points,r:Math.max(...form.points.map(p=>Math.hypot(...p))),core:Math.min(hx,hy,hz),stand:form.stand||0,
     rub,bounce,p:[...at],q:[...q],v:[...v],w:[...w],m:[],moving,free,holds,way,since,group,reach,ref,from:[at[0],at[2]],still:0,ended:0,woke:moving,trace:[],air:true,hit:0,near:null,nx:0,nz:0}
   matrix(b.q,b.m)
   return b
@@ -149,8 +151,10 @@ export function groundOf(height,y0,cell=.3){
 // scratch below, so several may go on at once.
 const pool=[]
 export const settle=(bodies,env)=>finish(settling(bodies,env))
-export function* settling(bodies,{height,walls=[],inside,normalAt,keys=limits.keys}){
+// B2327: phys: the compiled physics (phys.js); then it works the fall out (topple-core.js) and the rest is the same.
+export function* settling(bodies,{height,walls=[],inside,normalAt,keys=limits.keys,phys=null,rubAt=null}){
   const first=bodies.find(b=>b.moving);if(!first)return {moved:[],steps:0}
+  if(phys){const {steps,time,ground}=yield* fallen(phys,bodies,{height,walls,rubAt});return yield* told(bodies,ground,keys,steps,time)}
   const ground=groundOf(height,first.p[1]+.5),posts=[],fences=[]
   for(const b of walls)(!b.line&&Math.max(b.w,b.d)<.7?posts:fences).push(b)
   let t=0,active=bodies.filter(b=>b.moving).length,used=0,steps=0
@@ -299,6 +303,10 @@ export function* settling(bodies,{height,walls=[],inside,normalAt,keys=limits.ke
     }
   }
   while(active&&t<limits.time){turn();yield t}
+  return yield* told(bodies,ground,keys,steps,t)
+}
+// The end of each, on the ground, and its way in few poses.
+function* told(bodies,ground,keys,steps,t){
   const moved=[]
   for(const b of bodies)if(b.woke){
     if(b.moving){note(b,t);b.moving=false}
@@ -314,13 +322,13 @@ export function* settling(bodies,{height,walls=[],inside,normalAt,keys=limits.ke
 const tmp2=[0,0,0],slip=[0,0,0],old=[0,0,0],was={p:[0,0,0],q:[0,0,0,1],done:false,hit:0}
 // The place the numbers of a way count from: where the thing stands on every page's map (ref.x, y, z), else where it began.
 const home=b=>b.ref&&Number.isFinite(b.ref.x)?b.ref:{x:0,y:0,z:0}
-const here=(b,t)=>{sample(b.way,b.since+t,was);for(let i=0;i<3;i++)b.p[i]=was.p[i];for(let i=0;i<4;i++)b.q[i]=was.q[i];matrix(b.q,b.m)}
-function spinFrom(a,b,h,out){ // the turn from a to b in h seconds
+export const here=(b,t)=>{sample(b.way,b.since+t,was);for(let i=0;i<3;i++)b.p[i]=was.p[i];for(let i=0;i<4;i++)b.q[i]=was.q[i];matrix(b.q,b.m)}
+export function spinFrom(a,b,h,out){ // the turn from a to b in h seconds
   const s=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]<0?-1:1,k=2*s/h
   out[0]=k*(b[0]*a[3]-b[3]*a[0]-b[1]*a[2]+b[2]*a[1]);out[1]=k*(b[1]*a[3]-b[3]*a[1]-b[2]*a[0]+b[0]*a[2]);out[2]=k*(b[2]*a[3]-b[3]*a[2]-b[0]*a[1]+b[1]*a[0])
 }
 // [t,x,y,z, qx,qy,qz,qw, in the air since the one before, how hard it met something]
-function note(b,t){
+export function note(b,t){
   const l=b.trace.at(-1),q=b.q
   if(l&&l[4]*q[0]+l[5]*q[1]+l[6]*q[2]+l[7]*q[3]<0)for(let i=0;i<4;i++)q[i]=-q[i]
   const row=[t,b.p[0],b.p[1],b.p[2],q[0],q[1],q[2],q[3],b.air?1:0,b.hit]
@@ -397,7 +405,7 @@ export function validWay(s,most=limits.keys,loose=false){
   let was=-1
   for(let i=0;i<s.length;i+=size){
     for(let j=0;j<size;j++)if(!of.has(s[i+j]))return false
-    const t=of.get(s[i])*64+of.get(s[i+1]);if(!loose&&(t<was||t>(limits.time+.1)*256))return false;was=t
+    const t=of.get(s[i])*64+of.get(s[i+1]);if(!loose&&(t<was||t>(limits.long+.1)*256))return false;was=t
   }
   return true
 }

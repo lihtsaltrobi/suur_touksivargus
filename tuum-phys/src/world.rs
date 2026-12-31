@@ -154,7 +154,7 @@ impl World {
     /// The orders of `io`, by number. Each answers a number: an id, or 1 and 0 for done and not done.
     pub fn order(&mut self, what: u32, n: usize) -> f64 {
         let io = std::mem::take(&mut self.io);
-        self.stirred |= !matches!(what, 0 | 1 | 12 | 13);
+        self.stirred |= !matches!(what, 0 | 1 | 12 | 13 | 14);
         let a = self.answer(what, &io[..n.min(io.len())]);
         self.io = io;
         a.unwrap_or(-1.0)
@@ -165,8 +165,9 @@ impl World {
             0 => Some(self.shapes.put(shape(v)?.0) as f64),
             1 => self.shapes.take(*v.first()? as usize).map(|_| 1.0),
             // A body: shape, kg, place, turn, speed, spin, rub, bounce, damping of speed and spin, how high its weight is off the shape's own
-            // middle, flags (1 fast: never through a wall, 2 asleep, 4 moved by the game alone, 8 tells of its blows), least blow to tell of (N),
-            // how much it resists rolling.
+            // middle, flags (1 fast: never through a wall, 2 asleep, 4 moved by the game alone, 8 tells of its blows, 16 its weight
+            // lies in the body's own middle, wherever the shape's is), least blow to tell of (N),
+            // how much it resists rolling, its group (1 to 31: those of one group do not push each other, 0: none).
             2 => {
                 let s = self.shapes.get(v[0] as usize)?.clone();
                 let flags = v.get(20).copied().unwrap_or(0.0) as u32;
@@ -178,6 +179,9 @@ impl World {
                 let own = s.mass_properties(1.0);
                 let k = f(v, 1) / own.mass().max(1e-6);
                 let mut m: MassProperties = s.mass_properties(k);
+                if flags & 16 != 0 {
+                    m.local_com = Vector::ZERO;
+                }
                 m.local_com.y += f(v, 19);
                 let mut b = if flags & 4 != 0 { RigidBodyBuilder::kinematic_position_based() } else { RigidBodyBuilder::dynamic() }
                     .pose(Pose::from_parts(self.near(v[2], v[3], v[4]), turn(v, 5)))
@@ -192,6 +196,11 @@ impl World {
                 }
                 let mut c = ColliderBuilder::new(s).density(0.0).friction(f(v, 15)).restitution(f(v, 16));
                 c = c.friction_combine_rule(CoefficientCombineRule::Min).restitution_combine_rule(CoefficientCombineRule::Multiply);
+                let group = f(v, 23) as u32;
+                if (1..32).contains(&group) {
+                    let own = Group::from_bits_truncate(1 << group);
+                    c = c.collision_groups(InteractionGroups::new(own, !own, InteractionTestMode::And));
+                }
                 if flags & 8 != 0 {
                     c = c.active_events(ActiveEvents::CONTACT_FORCE_EVENTS).contact_force_event_threshold(f(v, 21));
                 }
@@ -289,6 +298,13 @@ impl World {
             // How many move, sleep or stand.
             12 => Some(self.p.islands.num_active_bodies() as f64),
             13 => Some(self.p.bodies.len() as f64),
+            // How much its speed and its spin are damped from now on.
+            14 => {
+                let b = self.p.bodies.get_mut(self.bodies.get(v[0] as usize)?.body)?;
+                b.set_linear_damping(f(v, 1));
+                b.set_angular_damping(f(v, 2));
+                Some(1.0)
+            }
             _ => None,
         }
     }

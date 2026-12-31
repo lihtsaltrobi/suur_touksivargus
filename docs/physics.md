@@ -100,6 +100,9 @@ A scooter or bicycle rider is still knocked off as before (B1546), and a two-whe
 
 ## A thing knocked about (B1997)
 
+Since B2327 the compiled physics works the falls out (`public/topple-core.js`, docs/physics-core.md) once it has loaded, some seconds into the game; what follows on
+`topple-rules.js` holds until then, where it cannot be loaded, and with `?phys=0`. How a way is sent and played is the same for both.
+
 Bins, benches, cones, signs, crates, café chairs and parked scooters used to follow a fixed curve with one hop: through walls, through each other, and a scooter stood upright again at its new place. The rules are now in `public/topple-rules.js` (pure), the street's side in `public/topple.js`, `things.js` and `rides.js`.
 
 **Worked out once.** The page that saw the hit works out the whole tumble in that frame, at most 4 s of it: gravity, contact impulses at the thing's corners with bounce and friction (`stuff`: by material), the ground's height every 30 cm, walls, posts, and each other. That is not an engine that runs along; until something is hit nothing is computed at all. The first blow is the car's speed, less what crumples over 8 m/s, at bumper height; a kick or a slow push goes high up, so the thing falls over.

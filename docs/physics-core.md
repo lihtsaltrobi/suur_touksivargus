@@ -36,6 +36,19 @@ Rob, 31 December 2026: "the aim is realistic physics, solved optimally", and it 
 | B2332 | ships, boats, helicopters, planes, water | |
 | B2333 | the old rules out, two weeks after the last step is live | |
 
+## The ground (B2326, `public/phys-land.js`)
+
+Squares of 2.4 m, a height every 30 cm, each built when something comes near it and gone with its world. Where a bridge or a gallery lies over the ground each floor
+is a layer of its own. Houses stand as thin walls along their outlines, with their courtyards and passages open; posts are cylinders. How slippery it is comes from what
+lies there (`surface.js`): ice .08, snow .3, slush .42, a wet street .45, gravel .55; the less slippery of the two that touch does not count, the more slippery does.
+
+## Loose things (B2327, `public/topple-core.js`)
+
+- A blow starts a world of its own with the things within 24 m, at most 24 of them. What stands loose sleeps until it is pushed; what is bolted down, or a bike on its
+  stand, holds until the blow is stronger than that, and then the two share the blow by their weights.
+- It is worked out at most 1.5 ms a picture, ahead of what is shown, and the way of each is sent once at the end, as before.
+- What still falls over after 4 s may go on to 6 s. Before, a tall post could freeze half way down.
+
 ## What it costs
 
 31 December 2026, the Xbox, a heap thrown on uneven ground between 30 walls, ms a step of 1/60 s:

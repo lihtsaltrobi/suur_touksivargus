@@ -4,7 +4,7 @@ export const FACE=1
 export const STEP=1/60
 const ROW=15,HIT=6
 export const kinds={box:0,ball:1,capsule:2,cylinder:3,hull:4,many:5}
-export const flags={fast:1,asleep:2,led:4,tells:8}
+export const flags={fast:1,asleep:2,led:4,tells:8,centred:16}
 const over=(e,buffer)=>{
   // WebAssembly's memory moves when it grows, so nobody keeps a view of it for longer than one call.
   const f64=(at,n)=>new Float64Array(buffer(at,n*8),buffer.whole?at:0,n)
@@ -23,10 +23,11 @@ const over=(e,buffer)=>{
       shape:s=>order(0,s),
       dropShape:id=>order(1,id),
       // at: [x,y,z] of its middle. holds: N, blows below it are not told of. weight: how far the middle of weight is above the shape's own.
-      // roll: how much it resists rolling (a tyre .015, a can or a ball on a street .02-.04, on grass .1).
-      body:({shape,kg,at,q=spun,v=still,w:spin=still,rub=.6,bounce=.2,slow=.02,calm=.1,weight=0,fast=false,asleep=false,led=false,tells=false,holds=0,roll=.015})=>
-        order(2,shape,kg,at,q,v,spin,rub,bounce,slow,calm,weight,fast|asleep*2|led*4|tells*8,holds,roll),
+      // centred: its weight lies in `at`, wherever the middle of the shape is. group: 1 to 31, those of one group do not push each other. roll: how much something round resists rolling, 0 for what has corners (a tyre .015, a can or a ball on a street .02-.04, on grass .1).
+      body:({shape,kg,at,q=spun,v=still,w:spin=still,rub=.6,bounce=.2,slow=.02,calm=.1,weight=0,fast=false,asleep=false,led=false,tells=false,holds=0,roll=.015,group=0,centred=false})=>
+        order(2,shape,kg,at,q,v,spin,rub,bounce,slow,calm,weight,fast|asleep*2|led*4|tells*8|centred*16,holds,roll,group),
       drop:id=>order(3,id),
+      damp:(id,slow,calm)=>order(14,id,slow,calm),
       push:(id,j,at)=>order(4,id,j,at),
       put:(id,at,q=spun,v=still,spin=still)=>order(5,id,at,q,v,spin),
       // heights: (nx+1)·(nz+1) of them, row by row of z, from the corner x,z on, d metres apart; below -9000 is a hole.
