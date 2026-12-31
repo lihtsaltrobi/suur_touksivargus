@@ -638,7 +638,7 @@ onFrame(205,()=>{
 onFrame(95,()=>unlens())
 onFrame(226,dt=>b?steer(dt):seldom)
 onFrame(306,()=>{
-  if(b&&!w.game)G.objective=b.dive?G.sub.line(b)+(off&&b.dive.depth<.35?' · E maale':''):(b.own?craftBy[b.type].make:boats[b.type].name)+' · '+Math.round(Math.abs(b.speed)*3.6)+' km/h · '+(b.hoist===undefined?'W/S gaas':sailHint())+' · A/D rool · B kiikar'+((b.own||b.tender?off:landingNear(b))?' · E maale':'')
+  if(b&&!w.game)G.goal('boat',b.dive?G.sub.line(b)+(off&&b.dive.depth<.35?' · E maale':''):(b.own?craftBy[b.type].make:boats[b.type].name)+' · '+Math.round(Math.abs(b.speed)*3.6)+' km/h · '+(b.hoist===undefined?'W/S gaas':sailHint())+' · A/D rool · B kiikar'+((b.own||b.tender?off:landingNear(b))?' · E maale':''))
   windDial()
   if(!b)return seldom
 })

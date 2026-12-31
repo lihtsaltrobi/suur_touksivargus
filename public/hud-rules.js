@@ -1,6 +1,6 @@
 // B1650, B1651: what the HUD shows, and when. The player has to see the road, so there is one place for short messages
-// and one message in it at a time (a toast, a new objective or the name of a place), the objective is a small chip once
-// it has been read, and what cannot be used right now is not shown. Pure: hud.js draws it, input.js asks about the gun.
+// and one message in it at a time (a toast, a new objective or the name of a place), the objective is a small line in the corner
+// once it has been read, and what cannot be used right now is not shown. Pure: hud.js draws it, input.js asks about the gun.
 
 // ---- Messages: seconds on the screen by length, and the least a toast stays before the next one replaces it.
 export const LEAST=1.2,PATIENCE=6
@@ -87,7 +87,7 @@ export function repeats(){
   }
 }
 
-// ---- The objective. It opens when it says something new and is a small chip the rest of the time.
+// ---- The objective. It opens when it says something new and stands in the corner the rest of the time, whole (B2290).
 export const OPEN=6,AGAIN=60
 const parts=text=>String(text).split(' · ')
 // What the line is about, without the numbers that count on: two objectives with the same key are the same one.
@@ -118,12 +118,6 @@ export function hints(){
 }
 // Something to do at once (a bite on the line, a stall) stays open while it lasts.
 export const urgent=text=>/⚠|(?<!\p{L})\p{Lu}{5,}(?!\p{L})/u.test(text||'')
-// The chip: what it is and the numbers that count.
-export function chip(text,most=30){
-  if([...text].length<=most)return text
-  const [first,...rest]=parts(text),numbers=rest.filter(s=>/\d/.test(s))
-  return [first,...(numbers.length?numbers:rest).slice(0,2)].join(' · ')
-}
 
 // ---- Keys. A phone has none, so what names them goes: "(O → Post)", "· X katkestab", "E · Välju".
 const KEY='(?:WASD|[B-Z]\\/[A-Z]|A\\/D|[B-HJ-Z]|A(?= ja [A-Z]\\b)|Space|Shift|Esc|Enter|Tab|CapsLock|F\\d+|[0-9](?= (?:või|or|lõpetab|valib)\\b)|(?:right )?click|(?:parem )?klõps|hiir)'

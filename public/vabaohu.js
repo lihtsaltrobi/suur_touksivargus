@@ -110,7 +110,7 @@ function swinging(dt){
   if(q.over)return leave(true)
   if(deg>75&&!ride.high){ride.high=true;linda(ride.count,'high')}if(q.th>R.swing.cross||q.th<-R.swing.cross){if(!ride.cross){ride.cross=true;linda(ride.count,'cross')}}
   const u=(rope-.06)*Math.sin(q.th),y=axle-(rope-.06)*Math.cos(q.th),base=set.base;p.x=S.x+u*sc;p.z=S.z-u*ss;p.y=base+y;p.a=headingOf(sc,-ss);p.moving=false;G.vy=0
-  if(!G.objective)G.objective='Külakiik · '+deg+'° · parim '+Math.max(state.best,R.degrees(q.top))+'° · hoog all olles: tühik'
+  if(!G.objective)G.goal('vabaohu','Kiigu kõrgemale · '+deg+'° · parim '+Math.max(state.best,R.degrees(q.top))+'° · hoog all olles: tühik')
 }
 function posture(){
   const me=G.actors.get('me'),j=me?.body?.userData.joints;if(!ride||!j)return
@@ -152,7 +152,7 @@ onFrame(492.6,dt=>{
     if(q.id==='endel'&&set.guard){plan.to=distance(o.g.position)>1.6?p:null;plan.see=p;plan.speed=R.guard.speed;plan.pose='fist';if(G.elapsed>(set.shout||0)){set.shout=G.elapsed+6;say(o,Talk.said.fence,3)}}
     if(q.id==='linda'&&ride?.cross)plan.pose='fist'
   })
-  if(!G.objective&&state.step)G.objective=R.line(state)
+  if(!G.objective&&state.step)G.goal('vabaohu',R.line(state))
   swinging(dt);turnings(dt);creatures()
   // What one walks up to is told and counted.
   if(G.elapsed>looked&&!p.ride&&!ride){

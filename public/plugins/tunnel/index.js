@@ -201,12 +201,12 @@ export function tick(){
     Object.assign(w.back,outside(a));leave().then(ok=>{if(ok)p.y=world.ground(p)+.09})
     return a.name
   }
-  if(mine)return t<mine.start?'Valmis? '+Math.ceil(mine.start-t):'Põikle · '+Math.max(0,Math.round(course-progress(p)))+' m · müksud '+mine.hits.size+' / '+run.lives
+  if(mine)return t<mine.start?'Valmistu · '+Math.ceil(mine.start-t):'Põikle läbi rahva · '+Math.max(0,Math.round(course-progress(p)))+' m · müksud '+mine.hits.size+' / '+run.lives
   const m=stage.find(m=>near(m.spot,1.7))
   if(m)w.prompt('E','Anneta €'+gift+' · '+m.who,()=>donate(m))
   else if(near(onCourse(1),2.6))w.prompt('E','Põikle läbi rahva · kuni €'+run.clean,begin)
   const record=best()
-  return (i>=0?stage[i].who+' mängib':'Muusikud vahetuvad')+(record?' · põiklemise rekord '+String(record).replace('.',',')+' s':'')+' · trepist üles saab tänavale · X tagasi'
+  return (i>=0?'Kuula, mängib '+stage[i].who:'Oota, muusikud vahetuvad')+(record?' · põiklemise rekord '+String(record).replace('.',',')+' s':'')+' · X tagasi'
 }
 export function exit(){
   if(mine)w.emit({dodge:{over:1}})

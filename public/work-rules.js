@@ -15,9 +15,9 @@ export const jobs=[
     ups:[{name:'Navigaator',cost:90,mult:.2},{name:'Nahkistmed',cost:200,mult:.4}]},
   {id:'care',title:'Abistaja',where:'„?“ elanik tänaval',how:'E · aita hätta jäänud elanikku',pay:[5,14],cool:0,
     ups:[{name:'Esmaabikott',cost:50,tip:3},{name:'Termos teega',cost:120,tip:6}]},
-  {id:'windows',title:'Aknapesija',where:'Balti Jaama Turg · sisehoov',how:'Seisa iga vitriini ees, kuni see on puhas',pay:[30],cool:180,wipe:3,n:4,
+  {id:'windows',title:'Aknapesija',now:'Pese vitriin puhtaks',where:'Balti Jaama Turg · sisehoov',how:'Seisa iga vitriini ees, kuni see on puhas',pay:[30],cool:180,wipe:3,n:4,
     ups:[{name:'Kummilabidas',cost:60,wipe:1.8,mult:.1},{name:'Teleskoopvarras',cost:150,wipe:1,mult:.25}]},
-  {id:'leaflets',title:'Flaierijagaja',where:'Kalamaja park',how:'Vii flaierid postkastidesse enne aja lõppu',pay:[25],cool:150,secs:70,n:5,
+  {id:'leaflets',title:'Flaierijagaja',now:'Pista flaier postkasti',where:'Kalamaja park',how:'Vii flaierid postkastidesse enne aja lõppu',pay:[25],cool:150,secs:70,n:5,
     ups:[{name:'Õlakott',cost:60,secs:25},{name:'Rulluisud',cost:150,secs:50,mult:.2}]},
 ]
 export const byId=Object.fromEntries(jobs.map(j=>[j.id,j]))
@@ -100,9 +100,9 @@ export function target(r,q){
 }
 export function status(r,q){
   const j=byId[r.id],t=target(r,q),far=t?Math.round(gap(t,q)):0
-  const near=r.id==='windows'&&t&&washing(t,q)?' · pesen '+Math.round(r.got[r.points.indexOf(t)]*100)+'%':''
-  const clock=r.left?' · '+Math.max(0,Math.ceil(r.left))+' s':r.id==='windows'?' · '+r.wipe+' s/aken':''
-  return j.title+' · '+count(r)+'/'+r.points.length+(t?' · '+far+' m':'')+near+clock+' · '+eur(r.pay)+perkLine(r.id,r.tier)+' · X loobu'
+  const wash=r.id==='windows'&&t&&washing(t,q),done=' · tehtud '+count(r)+'/'+r.points.length
+  const clock=r.left?' · aega '+Math.max(0,Math.ceil(r.left))+' s':''
+  return j.now+(wash?' · puhas '+Math.round(r.got[r.points.indexOf(t)]*100)+'%':t?' · '+far+' m':'')+done+clock+' · '+eur(r.pay)
 }
 // n points on a ring min..max metres round the post, spaced by the golden angle; ok() drops
 // spots inside buildings or water. Deterministic so the same post gives the same round.

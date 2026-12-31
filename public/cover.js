@@ -51,6 +51,6 @@ export function covers({p,net,toast,w,resumed}){
       }
       o.bubble.visible=left>2000||left%400>170
     },
-    status(){return p.away&&!w.game?w.wanted>0?'Eemal · teised mängijad ei saa sulle viga teha, politsei otsib edasi':'Eemal · keegi ei saa sulle viga teha, kuni jälle mängid':this.on?'Kaitse · '+Math.ceil((p.safe-net.now())/1000)+' s · sinu rünnak lõpetab selle':''}
+    status(){return p.away&&!w.game?w.wanted>0?'Liigu, et jätkata · politsei otsib sind edasi':'Liigu, et jätkata · seni ei saa keegi sulle viga teha':this.on?'Ära ründa kedagi · oled kaitstud veel '+Math.ceil((p.safe-net.now())/1000)+' s':''}
   }
 }

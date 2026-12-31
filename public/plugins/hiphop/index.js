@@ -190,9 +190,9 @@ export function tick(){
   if(Math.hypot(w.p.x-crowdZone.x,w.p.z-crowdZone.z)>away)return leave(),''
   w.prompt('E','Lahku rahva seast',leave)
   const r=fest.result
-  if(!s)return r&&now<r.until?resultText(r.h,r.crowd):'Järgmine show '+clock(nextShow(now))+' · E lahku'
-  if(!s.live)return s.act.name+' algab '+Math.ceil(-s.t)+' s pärast · F käed üles taktis · E lahku'
-  return '♬ '+s.act.name+' · '+line(s)+' · hype '+h+' %'+(said&&w.now()-saidAt<900?' · '+said:'')+' · F taktis · E lahku'
+  if(!s)return r&&now<r.until?resultText(r.h,r.crowd):'Oota järgmist esinemist '+clock(nextShow(now))+' · E lahku'
+  if(!s.live)return 'Tõsta käed taktis üles · '+s.act.name+' algab '+Math.ceil(-s.t)+' s pärast · F taktis · E lahku'
+  return 'Tõsta käed taktis üles · '+line(s)+' · hoog '+h+'%'+(said&&w.now()-saidAt<900?' · '+said:'')+' · F taktis · E lahku'
 }
 // Leaving puts the player where they stand in the real square, not back where they joined.
 export function exit(){

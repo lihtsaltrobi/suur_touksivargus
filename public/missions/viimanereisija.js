@@ -61,7 +61,7 @@ export const mission={
         {who:'uno',text:'Kas keegi istus mu tordi peale?',options:[{text:'Tume jakk. Astus just maha.',ok:true,who:'uno',say:'Siis sai ta karistuse kätte. See oli kalatort.'},{text:'Torti on veel. Osa on laes.',ok:true,who:'uno',say:'Oh. Tõepoolest. Ilus ju.'},{text:'Maitses hästi.',who:'uno',say:'Kuidas see teil suhu sai?'}]}]}
     ]},
     {id:'suured',text:'Tuhina suured mehed tulid trammi',cp:at(212,-304,-3.03),tram:9000,riders:[vaike,uno,asleep,lady],do:[
-      {kind:'aisle',text:'Suured mehed trammist välja',n:[3,.6],heavy:1,most:9,front:-2.6,back:19.6,ask,
+      {kind:'aisle',text:'Aja suured mehed trammist välja',n:[3,.6],heavy:1,most:9,front:-2.6,back:19.6,ask,
         lost:'0471 läks suurte meestega kaasa. Helve ei sõitnud enne, kui ta tagasi oli.',
         talk:[{who:'helve',text:'Jälle tumedad jakid. Kõik ilma piletita. Mul on tunne, et see ei ole juhus.',wait:.5},
           {who:'punane',text:'Suurt meest ei lükata. Oodake, kuni ta pidurdab.',wait:4},

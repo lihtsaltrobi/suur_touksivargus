@@ -23,7 +23,7 @@ export const mission={
         shots:[{cut:{pos:[.1,1.7,-.7],look:[.1,1.4,1.3]},dur:6}],
         lines:[{who:'rasmus',text:'Ma räägin nendega rahulikult.'},{who:'liis',text:'Siis me kakleme.'}]},do:[
       {kind:'fight',text:'Pane suvilamehed pikali',name:'Suvilamees',at:at(2,-20),n:[3,1]},
-      {kind:'fight',text:'Vuntsidega mehed tulistavad, mine varju',name:'Vuntsidega mees',dress:'tuhin',gun:true,at:at(16,-26),n:[2,.5]}
+      {kind:'fight',text:'Mine varju, vuntsidega mehed tulistavad',name:'Vuntsidega mees',dress:'tuhin',gun:true,at:at(16,-26),n:[2,.5]}
     ]},
     {id:'soit',text:'Minema, enne kui neil auto käima läheb',cp:at(-14,59,-1.6),do:[
       {kind:'chase',text:'Sõida jälitajate eest ära',name:'Must buss',car:'Van',from:[at(48,20),at(57,18),at(68,18),at(79,20),at(94,22),at(109,26)],n:[1,.4],to:{...at(210,194),r:9},talk:[{who:'liis',text:'Sõida, mitte ära räägi!'}]}

@@ -3,6 +3,7 @@
 // waste-lorry.js; server/waste.mjs keeps the round and pays). One drives and one rolls the bins, or one does both. Away from it all
 // nothing runs. A round of a player's own firm (B2108, waste-firm.js) is the same round with its own bins, lorry and till: the server
 // says whose it is (run.own), and only the words differ here.
+import {fit} from './goal-rules.js'
 import {quits} from './pad-extras.js'
 import {T,box,orb,cyl,dispose,sign,vehicle} from './art.js'
 import * as sound from './sound.js'
@@ -252,13 +253,13 @@ function advise(){
 function unmark(){for(const m of stopMarks.splice(0)){const i=mapMarks.indexOf(m);if(i>=0)mapMarks.splice(i,1)}}
 const status=()=>{
   const r=mine();if(!r)return ''
-  const n=next(r),left=r.v.end-net.now(),time=r.v.own?r.v.own.name:left>0?R.clock(left):'hiljaks '+R.clock(-left),done=r.v.bins.filter(b=>b[8]).length
-  if(r.v.out)return 'Koorem läheb punkrisse'
+  const n=next(r),left=r.v.end-net.now(),time=r.v.own?r.v.own.name:left>0?'aega '+R.clock(left):'hilined '+R.clock(-left),done=r.v.bins.filter(b=>b[8]).length
+  if(r.v.out)return 'Oota, koorem läheb punkrisse'
   if(n.kind==='pit')return 'Tagurda punkri ette · '+r.v.kg+' kg · '+time
-  if(n.kind==='scale')return 'Sõida kaalule · Jäätmejaam · '+time
-  return time+' · '+done+'/'+r.v.bins.length+' kasti · '+n.stop.address // a phone cuts the end
+  if(n.kind==='scale')return 'Sõida jäätmejaama kaalule · '+time
+  return fit('Tühjenda kastid: ',n.stop.address,' · '+done+'/'+r.v.bins.length+' · '+time)
 }
-onFrame(302.91,()=>{if(!own.id){if(stopMarks.length){unmark();advise.key=''}return seldom}if(!w.game&&!G.objective)G.objective=status()})
+onFrame(302.91,()=>{if(!own.id){if(stopMarks.length){unmark();advise.key=''}return seldom}if(!w.game&&!G.objective)G.goal('waste',status())})
 track('waste',{
   at:()=>({...R.bossAt,label:R.firm}),
   step(){

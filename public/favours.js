@@ -3,6 +3,7 @@
 // (B2258, B1922), so everybody near sees the same person ask for the same thing, one player helps and the others see it taken.
 // The doing itself is in favours-play.js, which is loaded with its things (favours-art.js) when the first of them is
 // near; the server judges each step and pays (server/favours.mjs), so without one nobody asks.
+import {about} from './goal-rules.js'
 import {quits} from './pad-extras.js'
 import {apart} from './turn-rules.js'
 import {sharer,work} from './picture-share.js'
@@ -27,7 +28,7 @@ import {task} from './screen.js'
 const see=110,keepTo=150,most=6,WAIT=5
 const found=new Map() // by key: the favour of a place and time (favours-rules.js favourAt), or null for care.js
 const cast=new Map(),later=new Map()
-let P=null,loading=false,failed=0,own=null,run=null,wish=null,step=null,look=0,line=null,last='',count=0,force='',marks=[],away=0,opened=0
+let P=null,loading=false,failed=0,own=null,run=null,wish=null,step=null,look=0,line=null,last='',count=0,force='',marks=[],away=0
 try{last=localStorage.getItem('favourLast')||''}catch{}
 helps.favour=()=>!!own||!!wish
 const say=(who,text)=>who+': „'+text+'“'
@@ -166,7 +167,7 @@ function talk(c){
   ])
 }
 function begun(c){
-  own=c;c.m=0;run=P.plays[c.kind](c,api);run.n=0;run.last=G.elapsed;opened=G.elapsed
+  own=c;c.m=0;run=P.plays[c.kind](c,api);run.n=0;run.last=G.elapsed
   toast(say(c.who,run.first||'Aitäh, et peatusid!'))
 }
 // No longer this player's: they wait there for somebody else, and everything is as before it began.
@@ -324,8 +325,6 @@ onUi(310.5,()=>{
   const text=!w.game&&run?.status?.()||''
   line.hidden=!text
   if(text&&line.firstChild.textContent!==text)line.firstChild.textContent=text
-  // On a phone the line is open for a while when the favour begins, then a chip like the others.
-  if(opened){const open=!!text&&G.elapsed-opened<9;line.classList.toggle('open',open);if(!open)opened=0}
 })
 // The cars that belong to a favour, for rides.js vehicleSolids().
 onFrame(476.5,()=>{if(run?.late&&!w.game)run.late()}) // once every figure has its pose (sync.js), what the hand holds
@@ -335,6 +334,7 @@ export function favourCars(){
   for(const c of cast.values())if(c?.car&&c.auto?.visible)cars.push({x:c.car.x,y:c.auto.position.y,z:c.car.z,a:c.car.a,type:c.type,ref:c.auto})
   return cars
 }
+about('favour',{title:()=>own?.K.title,to:()=>api.at})
 testApi({favours:{
   kinds,get own(){return own},get run(){return run},get last(){return last},set last(v){last=v},get count(){return count},cast,found,api,
   get list(){return [...cast.values()].filter(Boolean).map(c=>({k:c.k,kind:c.kind,who:c.who,x:c.at.x,z:c.at.z,y:c.fig.position.y,by:noteOf(c.k)?.by||0,asks:asks(c),down:isDown(c.fig),end:c.end!==null,m:c.m,spots:c.spots}))},

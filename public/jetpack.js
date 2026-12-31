@@ -128,8 +128,8 @@ onFrame(308,()=>{
   if(!j)return seldom
   if(w.game)return
   const high=Math.round(j.y-floor(j.x,j.z)),left=fuelLeft(j)
-  G.objective=name+' · kütus '+left+'% · kõrgus '+high+' m · '+(j.landed?left<100?'tangib · Space tõuseb':'Space tõuseb':
-    j.fuel>0?'Space üles · Shift alla · W/S · A/D':'KÜTUS OTSAS · laskud alla')
+  G.goal('jetpack',name+' · kütus '+left+'% · kõrgus '+high+' m · '+(j.landed?left<100?'tangib · Space tõuseb':'Space tõuseb':
+    j.fuel>0?'Space üles · Shift alla · W/S · A/D':'KÜTUS OTSAS · laskud alla'))
 })
 onFrame(484,()=>{if(!w.game)draw()})
 onFrame(507,dt=>j?view(dt):seldom)

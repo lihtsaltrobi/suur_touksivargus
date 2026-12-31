@@ -158,7 +158,7 @@ export function tick(){
   const on=!!round&&!round.over;if(pad.hidden===on)pad.hidden=!on // B2272: nothing to sort yet
   if(!round||round.over&&round.paid){
     w.prompt('E',round?'Uus vahetus':'Alusta vahetust',start)
-    return round?last+' · E uus vahetus · X lahku':'Värvitehas · sorteeri klotsid 1–4 · E alusta · uks viib välja · X lahku'
+    return round?'Alusta uut vahetust · '+last+' · X lahku':'Alusta vahetust: sorteeri värvid neljale teele · X lahku'
   }
   const s=t()
   expire(round,s);draw()
@@ -171,7 +171,7 @@ export function tick(){
     return last
   }
   const it=front(round,s)
-  return 'Värvitehas · '+Math.max(0,Math.ceil(sort.seconds-s))+' s · '+round.score+' punkti'+(round.streak>1?' · '+round.streak+' järjest':'')+(it?' · järgmine '+colors[it.c].name:'')
+  return 'Sorteeri'+(it?' järgmine: '+colors[it.c].name:' klotsid')+' · '+round.score+' punkti'+(round.streak>1?' · '+round.streak+' järjest':'')+' · aega '+Math.max(0,Math.ceil(sort.seconds-s))+' s'
 }
 // The camera stands behind the bins and looks along the belt.
 export function view(camera){

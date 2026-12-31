@@ -3,6 +3,7 @@
 // a made-up call-up letter to a voluntary forest camp arrives in the phone's Post app (or from the
 // terrace mailbox); a yes takes the bus to the camp: sticks, fire, tent, water, then a compass leg
 // against the clock. 'Tagasi linna' at the camp drives back to Patarei at any time. Kept per name.
+import {about} from './goal-rules.js'
 import {follow} from './mission-starts.js'
 import {group,box,cyl,orb,dispose,sign,batch,white,ink} from './art.js'
 import {setExtras} from './props-rules.js'
@@ -220,7 +221,7 @@ onFrame(303,()=>{
     if(r==='done')finish()
   }
   // B946: an unfinished camp waits quietly in the city (Post app, Patarei bus); its steps show only at the camp.
-  if(state.on&&atCamp()&&(state.run||!G.objective))G.objective=K.text(state,now(),p)
+  if(state.on&&atCamp()&&(state.run||!G.objective))G.goal('kutse',K.text(state,now(),p))
   // B2272: a letter is told once; then only the dot on the phone says it waits.
 })
 // Now and then a letter: one roll a minute while in the city.
@@ -260,6 +261,7 @@ onSetup(()=>{
   phoneApp.addApp('post',{title:'Post',el:box,show:on=>{if(on)draw(true)}})
 })
 follow('kutse',{done(){load();return state.done>0}}) // B2024: the start on the map
+about('kutse',{quit(){if(K.quit(state,now())){save();tale.quit('kutse');toast('Metsalaager jäi pooleli')}}})
 testApi({kutse:{load,get state(){load();return state},step,K,accept,decline,read,toCamp,toCity,pick,finish,save,
   letter(){load();state.letter=true;state.next=0;save()},
   act:k=>act({light:K.light,pitch:K.pitch,drink:K.drink,start:K.start}[k],k),

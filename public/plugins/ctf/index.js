@@ -187,12 +187,12 @@ export function tick(dt=1/60){
   if(members.length===1)guard()
   const own=fl[team],theirs=fl[1-team]
   const goal=waiting?'tagasi mängu '+Math.ceil((waitUntil-now)/1000)+' s pärast':
-    theirs.by===me?(own.home?'vii '+names[1-team]+' oma lipu juurde':'sinu lipp on läinud · hoia vastase oma alles'):
+    theirs.by===me?(own.home?'vii '+names[1-team]+' oma lipu juurde':'hoia vastase lipp käes ja too enda oma tagasi'):
     own.t?'too oma lipp maast tagasi':
-    own.by!==undefined?w.name(own.by)+' viib su lippu minema':
-    theirs.by!==undefined?'kaitse lipukandjat · '+w.name(theirs.by):
+    own.by!==undefined?'peata '+w.name(own.by)+', ta viib su lippu':
+    theirs.by!==undefined?'kaitse lipukandjat: '+w.name(theirs.by):
     'võta '+names[1-team]
-  return NAMES[team]+' · '+(s.scores||[0,0]).join(' – ')+' · voor '+GOAL+' lipuni · '+goal+' · klõps tulistab · X lahku'
+  return goal[0].toUpperCase()+goal.slice(1)+' · seis '+(s.scores||[0,0]).join(' – ')+', võit '+GOAL+' lipuga · klõps tulistab · X lahku'
 }
 const inRound=()=>true
 export {inRound as busy}

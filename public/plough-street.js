@@ -187,12 +187,12 @@ function status(){
   const q=nearest(10),j=q&&B&&jobAt(B,q.s.id)
   if(q?.rec?.mine){
     const r=state=result(q.s,q.g),c=customers[q.s.id];state.id=q.s.id
-    line=c.name+' · puhas '+Math.floor(r.share*100)+'%'+(r.blocked.length?' · vaata, et '+q.s.zones[r.blocked[0]].text:r.ready?' · valmis':j?' · aega '+R.hoursTo(j.due,net.now()):'')
-  }else if(j)line=customers[q.s.id].name+' · lase '+(j.k==='lumi'?'sahk':'hari')+' alla ja sõida'
-  else{const o=B&&[...B.jobs].filter(j=>!j.who||j.who===MINE).sort((x,y)=>x.due-y.due)[0];line=o?'Lumefirma · järgmine on '+customers[o.p].name+' · '+Math.round(distance(byId[o.p]))+' m':'Lumefirma · tööd ei ole, vii masin õue'}
+    line='Puhasta õu: '+c.name+' · puhas '+Math.floor(r.share*100)+'%'+(r.blocked.length?' · vaata, et '+q.s.zones[r.blocked[0]].text:r.ready?' · valmis':j?' · aega '+R.hoursTo(j.due,net.now()):'')
+  }else if(j)line='Lase '+(j.k==='lumi'?'sahk':'hari')+' alla ja puhasta õu: '+customers[q.s.id].name
+  else{const o=B&&[...B.jobs].filter(j=>!j.who||j.who===MINE).sort((x,y)=>x.due-y.due)[0];line=o?'Sõida järgmist õue puhastama: '+customers[o.p].name+' · '+Math.round(distance(byId[o.p]))+' m':'Vii masin tagasi firma õue, tööd praegu ei ole'}
   return line
 }
-onFrame(302.95,()=>{if(!own)return seldom;const l=status();if(!w.game&&!G.objective)G.objective=l})
+onFrame(302.95,()=>{if(!own)return seldom;const l=status();if(!w.game&&!G.objective)G.goal('plough',l)})
 const hand=id=>{const q=near.get(id);if(q){lift(q);net.send({pind:{hand:id}})}}
 onPrompt(76.35,()=>{
   if(!own||w.game||p.seat||Math.abs(p.speed||0)>2)return false

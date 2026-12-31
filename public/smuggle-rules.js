@@ -12,17 +12,17 @@ market.door=out(market,3,0)
 export const reach=2.4,exact=1
 
 export const goods={
-  kanad:{name:'Kummikanad',unit:'kana',base:4,note:'piiksuvad, kui neid kallistada'},
-  koogid:{name:'Salapiparkoogid',unit:'kook',base:6,note:'retsept on lukus, lõhn mitte'},
-  noobid:{name:'Hõbedased nööbid',unit:'nööp',base:9,note:'ei sobi ühegi mantli külge, aga säravad'},
+  kanad:{name:'Kummikanad',crate:'kast kummikanu',unit:'kana',base:4,note:'piiksuvad, kui neid kallistada'},
+  koogid:{name:'Salapiparkoogid',crate:'kast piparkooke',unit:'kook',base:6,note:'retsept on lukus, lõhn mitte'},
+  noobid:{name:'Hõbedased nööbid',crate:'kast nööpe',unit:'nööp',base:9,note:'ei sobi ühegi mantli külge, aga säravad'},
 }
 export const load=10
 // Dealers beside the station in other towns (rail.js stops); side and along are metres from the stop,
 // picked clear of OSM footprints and track. want: how much more each pays for each good.
 export const towns={
-  Tartu:{dealer:'Porgandi-Paul',side:14,along:-30,limit:50,want:{kanad:1.5,koogid:1.9,noobid:1.25}},
-  Narva:{dealer:'Udu-Uuno',side:14,along:-30,limit:70,want:{kanad:1.3,koogid:1.35,noobid:1.95}},
-  Valga:{dealer:'Piiri-Piret',side:14,along:-30,limit:60,want:{kanad:2.05,koogid:1.4,noobid:1.3}},
+  Tartu:{dealer:'Porgandi-Paul',to:'Porgandi-Paulile',into:'Tartusse',at:'Tartu',side:14,along:-30,limit:50,want:{kanad:1.5,koogid:1.9,noobid:1.25}},
+  Narva:{dealer:'Udu-Uuno',to:'Udu-Uunole',into:'Narva',at:'Narva',side:14,along:-30,limit:70,want:{kanad:1.3,koogid:1.35,noobid:1.95}},
+  Valga:{dealer:'Piiri-Piret',to:'Piiri-Piretile',into:'Valka',at:'Valga',side:14,along:-30,limit:60,want:{kanad:2.05,koogid:1.4,noobid:1.3}},
 }
 // Where each dealer stands, from that town's stop.
 export const dealerAt=(name,stops)=>{const s=stops.find(s=>s.name===name);return s&&{...out(s,towns[name].side,towns[name].along),a:s.a}}
@@ -82,4 +82,16 @@ export function deliver(s,town,now,wanted=0){
   s.run=null;s.trips++;s.earned+=r.profit;s.last=r
   return r
 }
+// B2290: the load is left behind: nothing is paid for it, so a run given up always costs what the crate did.
+export function drop(s){
+  const r=s.run;if(!r)return null
+  s.run=null;s.earned-=r.cost;s.last={good:r.good,town:r.town,qty:r.qty,cost:r.cost,quoted:r.sale-r.cost,paid:0,profit:-r.cost,dropped:true}
+  return s.last
+}
+// The line of the task: what, where, to whom, and how long there is, in the city's own minutes; late is no reason to give up.
+export function lineOf(r,now){
+  const t=towns[r.town],m=left(r,now)
+  return 'Vii '+goods[r.good].crate+' '+t.into+(m>0?', jaama juurde '+t.to+' · '+Math.ceil(m)+' min':' '+t.to+' · hilinenud, saad 40%')
+}
+export const realText=m=>{const s=Math.max(5,Math.round(m*dayMs/1440/1000/5)*5);return s<60?s+' sekundit':Math.floor(s/60)+' min'+(s%60?' '+s%60+' s':'')}
 export const euro=n=>(n<0?'−€':'€')+Math.abs(n)

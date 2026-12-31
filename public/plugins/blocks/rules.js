@@ -81,14 +81,14 @@ export function gaps(blocks,c,dry,team){
 }
 // One short line for whoever plays: what helps now. s: {phase, out, carry, handy (block or null), team, p, blocks, dry}.
 export function hint(s){
-  if(s.out)return s.out==='water'?'Plärts! Kohe tagasi':s.out==='hit'?'Klots võttis jalust · kohe tagasi':'Kohe tagasi'
+  if(s.out)return s.out==='water'?'Oota, kohe oled tagasi · plärts!':s.out==='hit'?'Oota, kohe oled tagasi · klots tabas':'Oota, kohe oled tagasi'
   if(s.phase==='ready')return 'Jõua vastase lipuni üle vee'
   const {p,team,blocks,dry}=s,over=side(team)*p.z<-(WET[1]-WET[0]+1-2*dry)*S/2
   if(over)return 'Jookse lipuni!'
   const least=Math.min(...Array.from({length:COLS},(_,c)=>gaps(blocks,c,dry,team).length))
   if(s.carry)return s.wall?'F pane klots siia · E lükka':'Vii klots vee äärde · F paneb'
-  if(least===0)return 'Sild on valmis, jookse!'
-  if(least<=4)return 'Vahe on väike: hoogu ja hüppa'
+  if(least===0)return 'Jookse, sild on valmis!'
+  if(least<=4)return 'Hüppa hooga üle, vahe on väike'
   return s.handy?'F võta klots · E lükka':'Võta kollane klots'
 }
 // How well the computer plays after n wins in a row: 0 for a first match, 1 the best it gets.

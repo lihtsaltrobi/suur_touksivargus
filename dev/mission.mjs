@@ -178,7 +178,7 @@ try{
   }
   const view=async()=>lead?(await lead.state()).view:bots[0].view
   if(late&&pages[1]){
-    const q=pages[1];await until('the other one reads one line',async()=>/^Brigaad: /.test((await q.state()).line));await sleep(1000);await picture('liitu',q)
+    const q=pages[1];await until('the other one reads one line',async()=>/^Aita brigaadi · /.test((await q.state()).line));await sleep(1000);await picture('liitu',q)
     await q.page.evaluate(()=>{const b=document.querySelector('#missionLine button');b.click()});const cp=cpOf(def,(await view()).step)
     await until('the button brings them to the checkpoint',async()=>{const s=await q.state();return Math.hypot(s.x-cp.x,s.z-cp.z)<6&&s.view.who.find(q=>q.m===s.m)?.in})
     await q.page.waitForFunction(()=>debug.ready(),null,{timeout:120000,polling:300});await sleep(1500);await picture('kohal',q)

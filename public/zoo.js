@@ -169,7 +169,7 @@ function among(dt){
   if(!is){set.with=null;return}
   if(set.with?.q!==q){set.with={q,t:0};toast('Valjuhääldi: '+R.main(q).inside)}
   if(down()||ui.modal)return
-  const o=set.with;o.t+=dt;if(!G.objective)G.objective='Aedikus · '+nameOf(q)+' · talitaja tuleb '+Math.max(0,Math.ceil(R.rescue-o.t))+' s pärast'
+  const o=set.with;o.t+=dt;if(!G.objective)G.goal('loomaaed','Oota, talitaja laseb su aedikust välja · '+Math.max(0,Math.ceil(R.rescue-o.t))+' s')
   if(o.t>R.rescue)release(q,true)
 }
 // ---- The plan and the way.
@@ -224,8 +224,8 @@ onFrame(493.86,dt=>{
   const open=R.isOpen(t,s),far=distance(Z.gate);People.till(open)
   if(far<190&&town.current(Z.gate.x,Z.gate.z)?.built)gates(open);else if(set.leaves&&far>230){for(const o of set.leaves)dispose(o);set.leaves=null;setExtras('zoo-gate',[])}
   among(dt);inspect(dt,t,s)
-  if(!G.objective&&view?.bucket==='asked'&&Z.inside(p.x,p.z))G.objective='Kes varastas ämbri? · otsi punast ämbrit aedikust'
-  else if(!G.objective&&view?.bucket==='found')G.objective='Vii ämber talitaja Taimole'
+  if(!G.objective&&view?.bucket==='asked'&&Z.inside(p.x,p.z))G.goal('loomaaed','Leia aedikust talitaja Taimo punane ämber')
+  else if(!G.objective&&view?.bucket==='found')G.goal('loomaaed','Vii ämber talitaja Taimole köögi juurde')
 })
 // ---- E. Out of an enclosure before everything else there; doors and people before the walls they stand at.
 onPrompt(3.4,()=>!!set?.with&&free()&&ask('E','Mine talitaja uksest välja',()=>release(set.with.q,false)))

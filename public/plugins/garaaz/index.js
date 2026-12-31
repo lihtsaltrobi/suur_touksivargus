@@ -128,11 +128,11 @@ export function tick(){
   }
   if(friends.visiting){
     const n=v.cars.filter(c=>c.bay!=null&&c.bay<v.bays).length
-    return (v.name||'Sõbra')+' garaaž · külas · '+n+' / '+v.bays+' autot · välja sõidab ainult omanik, sina istud kõrvale · uks viib välja'
+    return 'Istu sõbra auto kõrvalistmele, välja sõidab omanik · '+n+'/'+v.bays+' autot'
   }
-  if(!v?.bays)return 'Garaaž · sul pole siin veel boksi: osta see telefoni äpist „Sõidukid“ · uks viib välja'
+  if(!v?.bays)return 'Osta endale boks telefoni äpist „Sõidukid“'
   const c=near()
   if(c&&!friends.visiting)w.prompt('E','Sõida välja · '+(c.name||c.type),()=>driveOut(c.id))
-  return 'Sinu garaaž · '+v.cars.filter(c=>c.bay!=null).length+' / '+v.bays+' autot · E auto juures sõidab välja · uks viib välja'
+  return 'Mine auto juurde ja sõida välja · '+v.cars.filter(c=>c.bay!=null).length+'/'+v.bays+' autot'
 }
 export function exit(){w=null;cars=null;shown='';friends.visiting=null;friends.tag=null}

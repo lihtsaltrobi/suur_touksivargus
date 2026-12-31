@@ -787,19 +787,19 @@ export function tick(dt){
   if(robe.on)return pad.on?forLayer('Riidekapp · vali riided · Enter kinnita · Esc loobu','robe',pad.xbox):'Riidekapp · vali riided · Enter kinnita · Esc loobu'
   if(status==='none'){
     w.prompt('E','Proovi uuesti',claim)
-    return 'Korterit ei saanud avada · X lahku'
+    return 'Mine välja ja proovi uuesti, kodu ei avanenud · X lahku'
   }
-  if(status==='loading')return 'Korter avaneb · X lahku'
+  if(status==='loading')return 'Oota, kodu avaneb · X lahku'
   if(visitor){
     if(doing)return doing
     const thing=use?.near(),on=use?.company();if(thing)w.prompt('E',thing.text,thing.fn)
-    return 'Külas · '+opts.title+' · '+(on||'vaata ringi')+' · uks viib välja · X lahku'
+    return 'Vaata ringi, oled külas · '+opts.title+(on?' · '+on:'')+' · X lahku'
   }
   if(doing)return doing
   // B871: the door's lock, from inside by the door.
   if(lockId&&!w.level&&w.distance(doorAt())<1.4){
     w.prompt('E',shut?'Ava uks lukust · külalised pääsevad sisse':'Lukusta uks',()=>door()?.setLock(lockId,!shut))
-    return (opts?opts.title:'Korter 62')+' · '+(shut?'uks on lukus · keegi teine sisse ei pääse':'uks on lahti · külalised pääsevad sisse')+' · X lahku'
+    return (shut?'Ava uks külalistele või hoia see lukus':'Pane uks lukku või lase külalised sisse')+' · X lahku'
   }
   // What is nearest and ahead: a thing one uses (use.js), the wardrobe (B858: the clothes panel) or the kitchen (B862: baking,
   // pantry.js sets w.bake).
@@ -812,7 +812,7 @@ export function tick(dt){
   }
   if(driveOff&&!text){text='Sõida välja';fn=driveOff}
   if(text)w.prompt('E',text,fn)
-  return (opts?opts.title:'Sinu korter')+(lockId?' · '+(shut?'lukus':'lahti'):'')+' · '+(use?.company()||layout.items.length+' eset')+' · B sisusta · X lahku'
+  return 'Sisusta kodu või puhka'+(use?.company()?' · '+use.company():'')+(lockId?' · uks on '+(shut?'lukus':'lahti'):'')+' · B sisusta · X lahku'
 }
 export const canDress=()=>!!w&&!design&&!inside&&!robe.on
 export function exit(){

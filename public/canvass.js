@@ -204,7 +204,7 @@ const FARBUS=60
 onFrame(305,()=>{
   if(w.game||G.objective)return
   load();const t=counter(state,day());if(!t)return seldom
-  G.objective=t
+  G.goal('canvass',t)
 })
 onPrompt(226.5,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry)return false

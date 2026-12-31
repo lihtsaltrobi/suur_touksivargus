@@ -130,28 +130,27 @@ export function tick(){
     arrow.visible=!g.won&&(stone===null?(back||(!g.crew?.[i]&&mine<0)):team&&mine===0&&i===0&&g.step%2===0&&g.step<finish&&stone===stoneAt(g))
     arrow.position.y=2.35+.19*Math.sin(now*.005)
   }
-  if(!w.net.online)return 'Ootan ühendust · X lahku'
-  if(g.won)return 'Teemandirööv õnnestus · uus mäng '+left+' s pärast · X lahku'
+  if(!w.net.online)return 'Oota ühendust · X lahku'
+  if(g.won)return 'Oota uut mängu '+left+' s · rööv õnnestus · X lahku'
   if(!team){
-    if(mine>=0)return roles[mine]+' · oota paarilist'+(w.members.length===1?' · arvuti tuleb '+Math.max(1,Math.ceil((wait-waited(g,now))/1000))+' s pärast':' · '+left+' s')+' · X lahku'
+    if(mine>=0)return 'Oota paarilist, oled '+roles[mine].toLowerCase()+(w.members.length===1?' · arvuti tuleb '+Math.max(1,Math.ceil((wait-waited(g,now))/1000))+' s pärast':' · '+left+' s')+' · X lahku'
     choose(g)
-    return 'Vali roll ringis · vasakul valgustaja, paremal koguja · uks viib välja · X lahku'
+    return 'Vali roll: vasak ring on valgustaja, parem koguja · X lahku'
   }
-  const clock=left+' s · '
   if(mine<0){
     if(withBot(g))choose(g)
-    return clock+(withBot(g)?'Arvuti teeb sulle ruumi · mine ringi '+roles[g.crew.indexOf(BOT)].toLowerCase():'Mängivad '+w.name(g.crew[0])+' ja '+w.name(g.crew[1]))+' · X lahku'
+    return (withBot(g)?'Mine arvuti ringi, seal on vaba roll: '+roles[g.crew.indexOf(BOT)].toLowerCase():'Oota, praegu mängivad '+w.name(g.crew[0])+' ja '+w.name(g.crew[1]))+' · '+left+' s · X lahku'
   }
   if(back){
     const partner=w.others.find(q=>q.id===g.crew[1-mine])
     const ready=withBot(g)?now-g.at>=pace:partner&&near(partner,gates[1-mine])
     if(near(w.p,gates[mine])&&ready)act('Põgenege koos','exit')
-    return clock+roles[mine]+' · mõlemad tagasi oma stardiringi · X lahku'
+    return 'Jookse tagasi oma stardiringi, paariline ka · aega '+left+' s · X lahku'
   }
   const i=g.step%2,n=Math.floor(g.step/2)
   if(mine===i)for(const [k,q] of stones.entries())if(near(w.p,{x:gates[i].x,z:q.z}))act((i?'Võta kristall':'Süüta tuli')+' · '+q.name,'stone'+k)
-  const what=mine===i?i?'võta see, mille tuli põleb':'süüta '+stones[stoneAt(g)].name.toLowerCase():i?'paariline läheb kristalli järele':'oota tuld'
-  return clock+roles[mine]+' · '+(n+1)+'/3 · '+what+' · X lahku'
+  const what=mine===i?i?'Võta kristall, mille tuli põleb':'Süüta '+stones[stoneAt(g)].name.toLowerCase():i?'Oota, paariline läheb kristalli järele':'Oota, kuni paariline süütab tule'
+  return what+' · '+(n+1)+'/3 · aega '+left+' s · X lahku'
 }
 const choose=g=>gates.forEach((q,i)=>{if((!g.crew?.[i]||g.crew[i]===BOT)&&near(w.p,q))act('Vali roll · '+roles[i],'join'+i)})
 export const busy=()=>{const g=live(w.state,w.now());return !g.won&&!!g.crew?.every(Boolean)&&role(g,w.net.id)>=0}

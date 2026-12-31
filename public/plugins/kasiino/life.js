@@ -162,7 +162,7 @@ function tick(dt){
   tickTill();tickCashier(dt);const game=tickSeats(dt,net.now(),shown);sounds(t,set)
   if(game)return objective=game
   if(!paying())prompts(minutes)
-  objective=!A.ready.saal||!folk.enough?'Kuldne Tamm · saali uksed avatakse kohe':'Kuldne Tamm · '+(set?'laval „'+set.name+'“':'laval kell '+clockText(nextSet(minutes).at))
+  objective=!A.ready.saal||!folk.enough?'Oota, saali uksed avatakse kohe':'Vali laud või mäng · '+(set?'laval „'+set.name+'“':'esinemine kell '+clockText(nextSet(minutes).at))
   return objective
 }
 // The camera stays under the galleries and in the rooms: the lid of the place it is over, not only of the player's.

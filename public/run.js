@@ -211,9 +211,9 @@ export function running({w,net,toast,ui,sound,release,sprinting,lying=()=>false,
     status(){
       if(!mine?.heat)return ''
       const t=net.now()-mine.heat.at,on=mine.heat.runners.filter(q=>!q.out)
-      if(t<0)return 'Linnajooks · start '+Math.ceil(-t/1000)+' s · '+(on.length>1?on.length+' jooksjat':'vastas '+mine.ghost.name)+' · X loobu'
+      if(t<0)return 'Oota kaare taga starti · '+Math.ceil(-t/1000)+' s · '+(on.length>1?on.length+' jooksjat':'vastas '+mine.ghost.name)
       const place=on.length>1?' · '+(R.ranking(on).findIndex(q=>q.id===net.id)+1)+'. koht '+on.length+'-st':''
-      return 'Linnajooks · '+(mine.breath.out?'⚠ hing otsas, sörgi':mine.ghost.name+' '+(mine.gap==null?'':R.gapText(mine.gap)))+' · '+R.timeText(t).slice(0,-2)+' · '+mine.run.next+'/'+R.gates+place
+      return (mine.breath.out?'⚠ Sörgi, hing on otsas':'Jookse järgmisse väravasse')+' · '+mine.run.next+'/'+R.gates+' · '+R.timeText(t).slice(0,-2)+(place||(mine.gap==null?'':' · '+mine.ghost.name+' '+R.gapText(mine.gap)))
     }
   }
 }

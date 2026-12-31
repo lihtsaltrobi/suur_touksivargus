@@ -218,7 +218,7 @@ export function passengers({p,net,others,players=others,actors,blocked,toast,nam
     // A passenger hears the engine of the vehicle they sit in.
     heard(){const d=driver();return d&&!p.seat.roll&&!craftOf(p.seat.type)?{...p,ride:p.seat.type,speed:d.speed||0,wear:d.wear||0,moving:false}:p},
     // The line under the map while seated.
-    label:()=>p.seat?craftOf(p.seat.type)?(p.seat.with?'Kaasas: ':'Ootan: ')+who:(p.seat.with?'Kaasas: ':'Ootan: ')+who:'',
+    label:()=>p.seat?(p.seat.with?'Naudi sõitu · juhib ':'Oota juhti: ')+who:'',
     // Once a frame, after the actors moved: follow the vehicle or get out.
     update(){
       const list=others(),now=net.now()

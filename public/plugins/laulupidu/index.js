@@ -176,9 +176,9 @@ export function tick(dt){
     if(id)w.prompt('E',id==='steps'?'Tantsi kaasa':'Laula kaasa · '+partOf(id).name.toLowerCase(),()=>take(id))
   }
   const crew=w.members.filter(m=>partOfPlayer(m)).length
-  if(line)return '♪ '+line
-  if(s)return (s.festival?'Laulupidu':'Proov')+(t<0?' algab · '+Math.ceil(-t)+' s':' · '+title)
-  return 'Laulupidu algab '+clock(nextFestival(time)-time)+' pärast · osalejaid '+crew+(mine?' · F astub välja':' · vali hääl laval või tants platsil')
+  if(line)return 'Laula: '+line
+  if(s)return t<0?'Valmistu, '+(s.festival?'laulupidu':'proov')+' algab · '+Math.ceil(-t)+' s':'Laula kaasa: '+title
+  return (mine?'Oota laulupidu':'Vali hääl laval või tants platsil')+' · algab '+clock(nextFestival(time)-time)+' pärast · osalejaid '+crew+(mine?' · F astub välja':'')
 }
 export function exit(){
   if(mine)w.change({['laul:'+w.net.id]:''},()=>{},()=>{})

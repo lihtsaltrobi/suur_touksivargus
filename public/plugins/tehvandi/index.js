@@ -84,7 +84,7 @@ export function tick(dt){
   }
   for(const [id,g] of gear)if(!w.members.includes(id)){dispose(g);gear.delete(id)}
   draw()
-  return 'F · hüppa    A / D · tasakaal    X · tagasi Otepääle'
+  return 'Hüppa mäelt ja hoia tasakaalu · F hüppa · A/D tasakaal · X tagasi'
 }
 export function view(camera){
   const s=j.s,h=j.y,wide=camera.aspect>1.2

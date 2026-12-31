@@ -81,5 +81,5 @@ export function enter(world){
   w=world;who=w.net.math?.holder?.name||''
   room();way(w,0,4,Math.PI,{label:'ÕUE'});w.warp(0,2.8,0)
 }
-export const tick=()=>'Prangli maja'+(w.net.math?.holder?' · omanik kuni '+w.net.math.holder.until:'')+' · uks viib välja · X lahku'
+export const tick=()=>'Vaata Prangli maja'+(w.net.math?.holder?' · omanik kuni '+w.net.math.holder.until:'')+' · X lahku'
 export function exit(){w=null}

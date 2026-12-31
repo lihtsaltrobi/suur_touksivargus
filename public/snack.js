@@ -43,7 +43,7 @@ onFrame(308,()=>{
   if(!free())return
   const food=foodOf(stats.snack.k)
   if(held!==stats.snack.k){held=stats.snack.k;told=G.elapsed+6} // B2272: said once; the touch button and the menu keep it
-  if(food&&G.elapsed<told)G.objective=(G.objective?G.objective+' · ':'')+'F '+(food.drink?'lonks':'amps')+' · '+food.name+' · '+stats.snack.left+' jäänud'
+  if(food&&G.elapsed<told)G.goal('snack','F · '+(food.drink?'Joo: ':'Söö: ')+food.name+' · veel '+stats.snack.left+(food.drink?' lonksu':' ampsu'))
 })
 const mix=(a,b,u)=>a+(b-a)*u
 // Draws what q holds on the actor o, after the walk cycle. Hidden while the hands do something else.

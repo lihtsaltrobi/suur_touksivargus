@@ -26,7 +26,7 @@ import {mapView} from './map-view.js'
 import {purse} from './purse.js'
 import {speak} from './voice-rules.js'
 import {body,bodyOf,bodyDefaults} from './appearance.js'
-import {notices,repeats,pages,goals,hints,urgent,chip,forTouch,human,bare,secondsFor,OPEN} from './hud-rules.js'
+import {notices,repeats,pages,goals,hints,urgent,forTouch,human,bare,secondsFor,OPEN} from './hud-rules.js'
 import {room,over} from './screen.js'
 import './screen-state.js'
 import {roomKeys} from './touch-rules.js'
@@ -137,8 +137,7 @@ function drawGoal(n=notes.shown){
   open=n?.kind==='goal'||urgent(goal)&&!n
   put($('objective'),'hidden',!goal||!open)
   const small=$('goal');put(small,'hidden',!goal||open)
-  const short=chip(goal)
-  if(small.textContent!==short)small.textContent=short
+  if(small.textContent!==goal)small.textContent=goal // B2290: whole, with its verb and place; a press tells what it is (goal-lines.js)
 }
 function reopen(seconds=OPEN){
   if(!goal)return
@@ -188,14 +187,6 @@ let chased=0,crime=''
 export function hud(w,city,plugins){
   const {p,net,stats}=w
   w.plain=plain // B2140: for the panels of the mini-games
-  $('goal').onclick=e=>{e.currentTarget.blur();reopen()}
-  // The other lines of the city (care.js, pets.js, busride.js) are chips beside it on a phone; a tap opens one for a while.
-  $('tasks').addEventListener('click',e=>{
-    const line=touch()&&e.target.closest('#tasks>div')
-    if(!line)return
-    const on=line.classList.toggle('open');clearTimeout(line.shut)
-    if(on)line.shut=setTimeout(()=>line.classList.remove('open'),OPEN*1000)
-  })
   const content=panel.querySelector('section')
   let preview
   // B987: the minimap and the M map live in map-view.js.

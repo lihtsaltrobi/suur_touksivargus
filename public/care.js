@@ -4,6 +4,7 @@
 // B1922: the same residents for every player near by. Who is at a place, and when, follows from the shared clock
 // (helper-rules.js); shared-people.js keeps who helps whom. One player helps, the others
 // see them walk along, ride on the back or stand up again after a fall, and are told that they are taken.
+import {about} from './goal-rules.js'
 import {offer} from './pad-extras.js'
 import {apart} from './turn-rules.js'
 import {sharer,work} from './picture-share.js'
@@ -271,6 +272,7 @@ onUi(310,()=>{
   line.hidden=!text
   if(line.firstChild.textContent!==text)line.firstChild.textContent=text
 })
+about('care',{to:()=>t&&(t.goal||t.at)})
 testApi({care:{
   get task(){return t},get n(){return n},needs,
   // The residents here: key, who, place, who helps.

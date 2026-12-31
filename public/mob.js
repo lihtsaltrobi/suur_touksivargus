@@ -4,6 +4,7 @@
 // but each hit goes to the server, which judges it and keeps the HP for everyone; they shoot at players near them who
 // are not calm. The run ends for all with "Don Kilu on kinni!" (the server pays each fighter's share) or "Don Kilu
 // pääses".
+import {about} from './goal-rules.js'
 import {group,box,cyl,orb,sign,figure,dispose,ink} from './art.js'
 import {holdGun} from './guns.js'
 import {shotLine} from './shot-line.js'
@@ -118,8 +119,8 @@ function hud(){
   const hp=top?s.boss.hp:s.lads.reduce((a,h)=>a+Math.max(0,h),0),max=top?s.boss.max:mob.hp*lads.length
   denPin.label=top?mob.boss.name+' · '+s.boss.hp+'/'+s.boss.max:mob.name+' · püsti '+standing(s)+'/'+lads.length
   bar.querySelector('i').style.width=(100*hp/max)+'%'
-  bar.querySelector('b').textContent=top?mob.boss.name:mob.name+' · püsti '+standing(s)+'/'+lads.length
-  bar.querySelector('small').textContent=s.result?results[s.result]:(bar.classList.contains('far')?(top?mob.boss.name:mob.name)+' · ':'Lahkub veel ')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+(bar.classList.contains('far')?' · '+den.name:' · kõik kokku: '+den.name)
+  bar.querySelector('b').textContent=top?'Löö pealik maha: '+mob.boss.name:'Löö jõuk maha: '+mob.name+' · püsti '+standing(s)+'/'+lads.length
+  bar.querySelector('small').textContent=s.result?results[s.result]:(bar.classList.contains('far')?'':'Lahkub veel ')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+(bar.classList.contains('far')?' · '+den.name:' · '+den.name)
 }
 onSetup(()=>{
   bar=document.createElement('div');bar.id='mobBar';bar.hidden=true;bar.lang='et'
@@ -131,6 +132,7 @@ onSetup(()=>{
 })
 onFrame(485,()=>draw())
 onUi(461,()=>hud())
+about('mobBar',{to:()=>den})
 testApi({mob:{
   get state(){return s},next:()=>next,said:()=>[...said],
   bar:()=>bar.hidden?'':bar.textContent,pins:()=>mapMarks.filter(m=>m===denPin).map(m=>m.label),

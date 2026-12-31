@@ -213,7 +213,7 @@ onFrame(212,dt=>{
 onFrame(305,()=>{
   if(w.game||p.room!=='city'||!court.game)return afar(distance(middle),built)
   const line=court.line()
-  G.objective=G.objective?line+' · '+G.objective:line
+  G.goal('vosu',line)
 })
 onPrompt(174.2,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry)return false

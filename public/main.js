@@ -263,11 +263,11 @@ function prompts(dt){
   if(runPrompt(anew?1:promptParts(dt),anew))shown=G.action;else G.action??=shown
 }
 onFrame(300,dt=>{
-  if(w.game)G.objective=w.game.tick?.(dt)||'X · Tagasi Tallinna'
-  else{if(!copter.flying)prompts(dt);G.objective=jobs.tick()||fare;if(copter.flying)G.objective=copter.status();if(p.seat)G.objective=seats.label()}
+  if(w.game)G.objective=w.game.tick?.(dt)||'Mine tagasi Tallinna · X',G.goalId='room',G.under=''
+  else{if(!copter.flying)prompts(dt);G.objective=G.under='';G.goal('taxi',fare);G.goal('courier',jobs.tick());if(copter.flying)G.goal('drone',copter.status());if(p.seat)G.goal('seat',seats.label())}
 })
 // B875, B878: a witness's call and the protection override the objective line.
-onFrame(305,()=>{if(!w.game)G.objective=witness.status()||cover.status()||G.objective})
+onFrame(305,()=>{if(!w.game){G.goal('away',cover.status());G.goal('witness',witness.status())}})
 onFrame(310,()=>{G.minutes=cityMinutes(net.now(),net.epoch)})
 onFrame(490,()=>{seats.update()})
 onFrame(510,dt=>{talk.update(dt)})

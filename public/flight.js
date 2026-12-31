@@ -257,11 +257,11 @@ onPrompt(4,()=>{
 onFrame(308,()=>{
   if(!f)return seldom
   if(w.game)return
-  const d=f.dep,head='✈ '+d.name+' → '+d.place,time=now()
-  if(f.phase==='gate')G.objective=head+' · pardal, lennuk lükatakse kohe välja'
-  else if(f.phase==='out')G.objective=head+' · '+f.q.doing+(time<d.roll?' · start '+Math.max(1,Math.round((d.roll-time)/perMinute))+' min pärast':'')
-  else if(f.phase==='cruise')G.objective=head+' · '+Math.round(f.c.v*3.6)+' km/h · '+Math.round(f.c.alt)+' m · piirini '+Math.max(0,Math.round((f.c.D-f.c.s)/1000))+' km'
-  else G.objective=head+' · ⚠ tehniline probleem'
+  const d=f.dep,head='Lend: '+d.place,time=now()
+  if(f.phase==='gate')G.goal('flight',head+' · oota, väljume kohe')
+  else if(f.phase==='out')G.goal('flight',head+' · '+f.q.doing+(time<d.roll?' · start '+Math.max(1,Math.round((d.roll-time)/perMinute))+' min pärast':''))
+  else if(f.phase==='cruise')G.goal('flight',head+' · '+Math.round(f.c.v*3.6)+' km/h · '+Math.round(f.c.alt)+' m · piirini '+Math.max(0,Math.round((f.c.D-f.c.s)/1000))+' km')
+  else G.goal('flight',head+' · ⚠ tehniline rike')
 })
 testApi({flight:{desk,open,buy,skip,toggle,
   departures:()=>departures(clockNow()),

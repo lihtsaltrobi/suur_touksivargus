@@ -87,10 +87,10 @@ function tick(t,dt,now){
   const lone=st&&humans.length===1&&robots<2,wait=h?.end?Math.max(h.end.t+pause,lone?st.t+LONE:0):!h&&lone?st.t+LONE:0
   render(ui,{g,mine,playerId:my,now,size,name:s=>you(g,s),you:s=>you(g,s),money:stats.money,locked:!!document.pointerLockElement,intro,log,buy,wait,span:pause,bots:lone})
   ui.tick(now)
-  if(live&&h.turn===mine)return 'Sinu kord · '+(legal(g,mine).toCall?'maksa, tõsta või loobu':'koputa, panusta või loobu')
-  if(live&&p)return p.f?'Loobusid · oota jao lõppu':'Mõtleb '+nameOf(g,h.turn)
-  if(live)return 'Jagu käib · mõtleb '+nameOf(g,h.turn)
-  return h?.end?'Jagu on läbi':'Ootan mängijaid'
+  if(live&&h.turn===mine)return legal(g,mine).toCall?'Maksa, tõsta või loobu, on sinu kord':'Koputa, panusta või loobu, on sinu kord'
+  if(live&&p)return p.f?'Oota jao lõppu, loobusid':'Oota, mõtleb '+nameOf(g,h.turn)
+  if(live)return 'Oota järgmist jagu · mõtleb '+nameOf(g,h.turn)
+  return h?.end?'Oota, jagu on läbi':'Oota teisi mängijaid'
 }
 // One does not walk away from a hand one is still in; X does leave, and what is in the pot stays there.
 const stay=t=>{const h=good(t.g).h,q=h&&h.st<4&&h.p[t.mine];return q&&!q.f?'Mängi jagu lõpuni või loobu · siis saad lauast tõusta':''}

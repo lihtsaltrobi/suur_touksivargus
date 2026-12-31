@@ -36,11 +36,11 @@ export const progress=(s,now)=>s.jug?Math.max(0,Math.min(1,1-(s.jug.done-now)/(b
 export const where={apples:'garden',kitchen:'flat',brewing:'flat',bottle:'flat',deliver:'office'}
 export function text(s,have,now){
   switch(stepOf(s,have,now)){
-    case 'apples':return 'Siider 1/4 · korja õunu Toompargi aiast · '+Math.min(have,apples)+'/'+apples
-    case 'kitchen':return 'Siider 2/4 · mine korteri kööki ja alusta käärimist'
-    case 'brewing':return 'Siider 3/4 · käärib veel '+left(s,now)+' mänguminutit'
-    case 'bottle':return 'Siider 3/4 · valmis! Villi see korteri köögis pudelisse'
-    case 'deliver':return 'Siider 4/4 · vii pudel kontorisse, '+colleague.name+' ootab'
+    case 'apples':return 'Korja Kadri siidri jaoks õunu Toompargi aiast · '+Math.min(have,apples)+'/'+apples
+    case 'kitchen':return 'Mine oma korteri kööki ja pane siider käärima'
+    case 'brewing':return 'Oota, siider käärib sinu köögis veel '+left(s,now)+' min'
+    case 'bottle':return 'Villi siider oma korteri köögis pudelisse'
+    case 'deliver':return 'Vii siider kontorisse, '+colleague.name+' ootab'
     default:return ''
   }
 }

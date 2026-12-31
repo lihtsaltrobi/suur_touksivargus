@@ -1,5 +1,6 @@
 // B1011: the errand for the two men on the platforms of Balti jaam and their song. Rules: station-anthem-rules.js; the
 // men themselves are drawn by balta.js, which asks sung() how far they are.
+import {about} from './goal-rules.js'
 import {quits} from './pad-extras.js'
 import {speakerSpots} from './balta.js'
 import {shops} from './shop-rules.js'
@@ -46,7 +47,7 @@ onPrompt(129,()=>{
 })
 onFrame(304,()=>{
   if(!step)return seldom
-  if(!w.game&&!G.objective)G.objective=objective(step,distanceText(distance(step==='buy'?door:men)))
+  if(!w.game&&!G.objective)G.goal('anthem',objective(step,distanceText(distance(step==='buy'?door:men))))
 })
 onFrame(342,()=>{
   if(step&&(p.dead>0||distance(men)>1500))drop('Suitsupakk jäi viimata')
@@ -72,4 +73,5 @@ onFrame(342,()=>{
 quits(()=>step&&street()?'Jaama laulumehed':'')
 onKey(50.6,e=>{if(e.code==='KeyX'&&step&&street()){drop('Mehed jäävad suitsuta');return true}})
 onEvent(196,e=>{const at=heardAt(e,net.now());if(at!=null&&ready(age()))sing(at)})
+about('anthem',{to:()=>goal,quit:()=>drop('Mehed jäävad suitsuta')})
 testApi({stationAnthem:{men,door,get step(){return step},get age(){return age()},get level(){return bus?.gain.gain.value??0},sing:()=>sing(net.now())}})

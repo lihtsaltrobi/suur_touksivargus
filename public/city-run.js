@@ -15,7 +15,7 @@ onSetup(()=>{
 // After the legs on a hill (223), the powers (224) and what one carries: nothing makes a runner faster than the others.
 onFrame(228,()=>{if(run.mine)G.pace=(run.fair?Math.min(1,G.pace??1):G.pace??1)*run.pace(net.now())})
 // A witness's call and the protection (305) are more urgent than the run's own line.
-onFrame(306,()=>{if(!w.game)G.objective=witness.status()||cover.status()||run.status()||G.objective})
+onFrame(306,()=>{if(!w.game&&!(G.objective&&(G.goalId==='witness'||G.goalId==='away')))G.goal('run',run.status())})
 onFrame(516,dt=>{
   run.update(dt)
   if(run.tripped&&!down()){p.fall=net.now();G.vy=0;net.update()}

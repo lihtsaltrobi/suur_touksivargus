@@ -1,5 +1,6 @@
 // B1945: the courier job (J). Pure rules for the page (jobs.js, courier-way.js) and the server (server/courier.mjs), which
 // decides the time, the pay, the parcel's state and what happens on the way. Money is whole euros, distances are metres.
+import {fit} from './goal-rules.js'
 import {stops} from './rail-stops.js'
 import {payFor,effect} from './work-rules.js'
 import {caps} from './earn-rules.js'
@@ -92,9 +93,9 @@ export const escaped='Koer andis alla. Vorsti polnudki.'
 
 // ---- The line on the screen. d: metres to where it leads, at: whether J does something here now.
 const metres=d=>d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'
-export function line(r,{left,d,at='',label,perk=''}){
-  if(!r.picked)return 'J · '+(at||'Mine paki järele')+' · '+label+' · '+metres(d)+' · €'+r.pay+' + kiiruslisa'+perk
-  const pack=at||(r.fragile?'Õrn pakk '+Math.round(r.state)+'%':r.state<100||r.event==='rain'?'Pakk '+Math.round(r.state)+'%':'Vii pakk'),s=Math.max(0,Math.ceil(left))
-  return 'J · '+pack+' · '+(s<=10?'⚠ ':'')+s+' s · €'+worth(r,left)+' · '+label+' · '+metres(d)
+export function line(r,{left,d,at='',label}){
+  if(!r.picked)return at?'J · '+at+' · saad €'+r.pay+' ja kiiruslisa':fit('Too pakk: ',label,' · '+metres(d)+' · saad €'+r.pay)
+  const whole=r.fragile||r.state<100||r.event==='rain'?' · terve '+Math.round(r.state)+'%':'',s=Math.max(0,Math.ceil(left)),rest=' · '+(s<=10?'⚠ ':'')+s+' s · €'+worth(r,left)+whole
+  return at?'J · '+at+rest:fit(r.fragile?'Vii õrn pakk: ':'Vii pakk: ',label,' · '+metres(d)+rest)
 }
 export const picked=(r,left)=>(r.fragile?'ÕRN PAKK! Ära kuku, hüppa ega uju':'Pakk käes')+' · '+r.to.label+' · '+Math.round(left)+' s · €'+worth(r,left)

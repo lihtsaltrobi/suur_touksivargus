@@ -406,3 +406,4 @@ import './fame-app.js' // B2120: the reputation in the phone
 import './repute.js' // B2119: what people say of one's name
 import './talk-focus.js' // B1312: the soft background in a talk
 import './speed-blur.js' // B1311: motion blur at speed
+import './goal-lines.js' // B2290: what a press on the line of the task tells

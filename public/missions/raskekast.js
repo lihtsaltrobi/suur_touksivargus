@@ -15,7 +15,7 @@ export const mission={
     {id:'kast',text:'Kast number üheksa ei tule maast lahti',cp:at(3,10,Math.PI),show:[{thing:'kast9',at:nine}],do:[
       {kind:'use',text:'Tõstuk ei jaksa. Võtke kapp kastist käsitsi',name:'kapp',thing:'vints',verb:'Vända tõstukit',n:2,secs:9,spots:[at(6.7,8.2),at(8.2,6.4)],
         talk:[{who:t,text:'Tule siia. Kast number üheksa on natuke raske. Ja see tiksub.',wait:.5},{who:t,text:'Tõstuk ütles „ei“ ja läks magama. Vändad on kahel pool.'},{who:t,text:'Mina vändan siit. Kui see plahvatab, siis oli sinu mõte.',wait:2}]},
-      {kind:'use',text:'Kapp on väljas. See tiksub edasi',name:'munakell',thing:'munakell',verb:'Lõika teip lahti',n:1,secs:5,spots:[at(8.6,6.3)],
+      {kind:'use',text:'Uuri kappi, see tiksub edasi',name:'munakell',thing:'munakell',verb:'Lõika teip lahti',n:1,secs:5,spots:[at(8.6,6.3)],
         talk:[{who:t,text:'Külmkapp. Teibitud nagu jõulukink inimeselt, kes sind ei salli.'},{who:t,text:'Tasa. Kuula. Tik, tik, tik.',wait:1}]},
       {kind:'choose',id:'raamat',secs:40,text:'Munakell pandi sisse, et kappi ära ei unustataks. Selle all on hall vihik ja kolm kilo raha. Kotil on kiri „hapukapsas“.',options:[{id:'loe',text:'Loe halli vihikut'},{id:'jata',text:'Jäta vihik kinni'}],
         talk:[{who:t,text:'See on munakell. Keegi on väga unustaja. Või väga rikas.'},{who:t,text:'Hapukapsas kahekümnestes. Minu ema tegi teistmoodi.'}]}

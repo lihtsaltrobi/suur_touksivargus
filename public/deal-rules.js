@@ -179,8 +179,8 @@ export const wentWell=s=>s.luck*100>=badOf(s)
 // The line on the screen: short enough for a phone's.
 export function goal(s){
   const o=people[firms[s.firm].owner]
-  return {terms:'Räägi '+o.with,part:'Vali õige ratas',haggle:'Kauple Õnnega',load:'Too auto Õnnele',bring:'Vii ratas Reinule',seek:'Leia kaubale ostja',why:'Räägi kaubast',
-    count:'Võrdle arvet Ellega',claim:'Räägi Valdekiga',end:'Tagasi '+o.by+' juurde'}[s.step]
+  return {terms:'Räägi '+o.with+' ja lepi tingimused kokku',part:'Vali Õnne juures Reinu tööriistale õige ratas',haggle:'Kauple Õnnega ratta hinna üle',load:'Too auto Õnne juurde, ratas on raske',bring:'Vii ratas Reinule töökotta',seek:'Leia Maie kaubale ostja, küsi poodidest',why:'Räägi ostjale, miks kaup on hea',
+    count:'Võrdle arvet Ellega, kes kaste loeb',claim:'Räägi Valdekiga valest arvest',end:'Mine tagasi '+o.by+' juurde ja lõpeta tehing'}[s.step]
 }
 export const deciding={tookoda:3,talupood:6,kohvik:5} // how many times one reads and thinks on the way, half a minute each (dev/tale-times.mjs)
 // B2308: who says what in which voice.

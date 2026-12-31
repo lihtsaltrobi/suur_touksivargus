@@ -82,11 +82,11 @@ export function tick(){
   for(const [i,c] of counters.entries())if(at(c.front,c.r)){
     if(calledTo===c.n){w.prompt('E','Räägi ametnikuga · '+officials[i].name,()=>served(i));return words.served}
     // B2135 part 5: counter 4 also gives the officer's job (laks-job.js) and takes its receipts.
-    if(c.n===4&&desk.carrying()){w.prompt('E','Anna kviitung · '+officials[i].name,()=>{if(desk.receipt())bubble('Aitäh, kolleeg! Väga viisakas töö.',i)});return 'Kviitung on sul: anna see ametnikule'}
-    if(c.n===4){w.prompt('E','Hakka ametnikuks · võta võlglane',()=>{desk.job();bubble('Siin on võlglase aadress. Olge viisakas ja täpne!',i)});return 'Leti 4 ametnik annab tööd: võlglase otsimine ja laks'}
+    if(c.n===4&&desk.carrying()){w.prompt('E','Anna kviitung · '+officials[i].name,()=>{if(desk.receipt())bubble('Aitäh, kolleeg! Väga viisakas töö.',i)});return 'Anna kviitung ametnikule'}
+    if(c.n===4){w.prompt('E','Hakka ametnikuks · võta võlglane',()=>{desk.job();bubble('Siin on võlglase aadress. Olge viisakas ja täpne!',i)});return 'Võta leti 4 ametnikult töö: otsi võlglane üles'}
     w.prompt('E','Räägi ametnikuga',()=>bubble(words.wrong,i,4000))
   }
   if(mine)return calledTo?words.go(calledTo):words.wait(ticket(mine))
-  return amet.name+' · E automaadi juures annab järjekorranumbri'
+  return 'Võta automaadist järjekorranumber'
 }
 export function exit(){w=null;mine=null;calledTo=0;people=[];said=null;drawBoard.s=null}

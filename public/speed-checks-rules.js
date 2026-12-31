@@ -78,8 +78,8 @@ export function ahead(player,x,z){
 }
 export const words={
   signal:(kmh,limit)=>'Politsei: pea kinni! Kiirus '+kmh+' km/h, lubatud '+limit,
-  goal:(kmh,limit)=>'POLITSEI · pea tee ääres kinni · '+kmh+' km/h, lubatud '+limit,
-  wait:'POLITSEI · oota politseinikku',
+  goal:(kmh,limit)=>'POLITSEI · peatu tee ääres · sõitsid '+kmh+' km/h, lubatud '+limit,
+  wait:'POLITSEI · oota autos politseinikku',
   hello:(kmh,limit)=>'Tere! Sõitsid '+kmh+', lubatud on '+limit+'.',
   slip:fine=>'Trahv €'+fine+'. Sõida rahulikult!',
   take:fine=>'Võta trahv kohe vastu · €'+fine,

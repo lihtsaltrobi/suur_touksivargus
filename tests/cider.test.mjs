@@ -10,7 +10,7 @@ test('the mission goes apples → kitchen → brewing → bottle → deliver and
   assert.equal(stepOf(s,0,0),'idle')
   assert.ok(begin(s,0));assert.ok(!begin(s,0),'no second start')
   assert.equal(stepOf(s,apples-1,0),'apples')
-  assert.match(text(s,apples-1,0),/1\/4.*5\/6/)
+  assert.match(text(s,apples-1,0),/^Korja .* 5\/6$/)
   assert.equal(ferment(s,apples-1,0),0,'not enough apples')
   assert.equal(stepOf(s,apples,0),'kitchen')
   assert.equal(ferment(s,apples,0),apples)

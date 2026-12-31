@@ -2,6 +2,7 @@
 // sees that one ({baar:{front}}). The curtains, the stage, the taps, the light and the staff follow from the server's state (bar.js), the guests
 // from the clock (room-rules.js), who performs from the plan, and the music from the clock and the owner's sound desk. E: at the counter something
 // to drink; the owner opens the evening at the microphone, turns the sound up or down at the desk, and settles what has gone wrong.
+import {fit} from '../../goal-rules.js'
 import {T,box,cyl,orb,lit,group,batch,dispose} from '../../art.js'
 import {LAMP} from '../../lit-rules.js'
 import {stepNpc} from '../../npc-motion.js'
@@ -37,7 +38,7 @@ function look(){
   if(firm.front&&ms>asked){asked=ms+12000;load(true)} // another's bar: what goes wrong or changes there is seen too
   open=!!b&&isOpen(b,now);eve=b&&eveOf(b,dayNumber(dayOf(now)));odd=b&&inTrouble(b,now)?.id||''
   act=open&&odd!=='kapp'&&odd!=='kork'?plays(b,now):'';furnish();people(now)
-  line=!b?manifest.name+' · otsib omanikku':b.name+(own()?' · '+todo(b,now).text:open?' · '+nights[eve.night].name.toLowerCase()+(act?', laval '+artists[act].name:''):' · avatakse kell '+R.open)
+  line=!b?'Osta see baar endale, omanikku ei ole':own()?fit('Juhi oma baari · ',todo(b,now).text):open?fit('Telli baarist või tantsi · ',nights[eve.night].name.toLowerCase()+(act?', laval '+artists[act].name:'')):'Tule tagasi kell '+R.open+', siis on avatud'
 }
 // What the owner has bought and what the evening asks for: tables or a free floor, curtains, the stage, the taps, the walls.
 function furnish(){

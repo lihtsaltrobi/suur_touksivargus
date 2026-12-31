@@ -195,7 +195,7 @@ onFrame(299,dt=>{
 })
 // The counter's or the staff's prompt set above wins over the city's own ones inside the room.
 onPrompt(46,()=>!!(G.indoor?.where==='room'&&G.action))
-onFrame(306,()=>{if(G.indoor?.where!=='room')return seldom;if(!w.game)G.objective=witness.status()||cover.status()||G.indoor.text})
+onFrame(306,()=>{if(G.indoor?.where!=='room')return seldom;if(!w.game&&!(G.objective&&(G.goalId==='witness'||G.goalId==='away')))G.goal('indoor',G.indoor.text)})
 
 testApi({interiors:{
   get live(){return live.size},

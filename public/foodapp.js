@@ -4,6 +4,7 @@
 // and the map. It follows you if you move on; while you are indoors, in a bus or somewhere else it cannot ride to, it
 // waits a while on the street. The parcel goes into your hand like food from a counter (snack.js): F eats it.
 // An order can be cancelled: the whole sum back while the kitchen cooks, half the dish once the courier is on its way.
+import {about} from './goal-rules.js'
 import {brands,brandIds,hex} from './delivery-brands.js'
 import {eateries,menuOf,order as makeOrder,etaOf,etaText,refundOf,waitMost,handover,speed,keyOf,dishes} from './delivery-rules.js'
 import {ride,nearest} from './couriers-rules.js'
@@ -28,13 +29,14 @@ let current=null
 const pin={x:0,z:0,color:0,icon:'🛵',label:'',food:true}
 const reachable=()=>p.room==='city'&&!w.game&&!G.indoor&&!G.passenger&&!(p.seat&&!p.ride)&&!p.swimming&&!G.heli&&!G.boat&&!(p.dead>0)
 const playerSpeed=()=>Math.abs(p.speed||0)
+const lineOf=s=>/^(Tule|Mine|Peatu)/.test(s)?s:'Oota tellitud toitu · '+s[0].toLowerCase()+s.slice(1)
 function status(o,now){
   if(!o)return ''
   if(o.phase==='prep'){const s=Math.max(0,Math.ceil((o.ready-now)/1000));return 'Köök valmistab · kuller sõidab välja '+(s>5?'~'+s+' s pärast':'kohe')}
   if(o.handed)return 'Kuller on kohal!'
   const t=reachable()?p:o.seen,d=Math.hypot(o.x-t.x,o.z-t.z)
-  if(!reachable())return o.arrived?'Kuller ootab ukse taga · tule välja · veel '+Math.max(0,Math.ceil(waitMost-o.waited))+' s':'Kuller on teel ukse taha · '+metres(d)
-  if(o.kerb&&o.mode==='last')return 'Kuller ootab tänava ääres · '+metres(d)+' · tule lähemale'
+  if(!reachable())return o.arrived?'Tule välja, kuller ootab ukse taga · veel '+Math.max(0,Math.ceil(waitMost-o.waited))+' s':'Kuller on teel ukse taha · '+metres(d)
+  if(o.kerb&&o.mode==='last')return 'Mine kullerile lähemale, ta ootab tänava ääres · '+metres(d)
   if(p.ride&&playerSpeed()>handover.still&&d<200)return 'Peatu, et kuller jõuaks järele · '+metres(d)
   return 'Kuller on teel · '+metres(d)+' · '+etaText(etaOf(o,now,d,o.mode!=='far'))
 }
@@ -230,12 +232,13 @@ onSetup(()=>{
 })
 onFrame(473,dt=>step(dt))
 // The objective line when nothing else needs it, and the open app's status without rebuilding it (the focus stays).
-onFrame(474,()=>{if(!current)return seldom;if(!w.game&&!G.objective)G.objective=brands[current.brand].food+' · '+status(current,net.now())})
+onFrame(474,()=>{if(!current)return seldom;if(!w.game&&!G.objective)G.goal('food',lineOf(status(current,net.now())))})
 onUi(313,()=>{
   if(!phoneApp.open||!current||phoneApp.app!=='food-'+current.brand)return
   if(line?.isConnected)line.textContent=status(current,net.now())
   if(cancelButton?.isConnected){label(cancelButton,cancelText(current));cancelButton.disabled=!!current.handed}
 })
+about('food',{lose(){const o=current,back=o?refundOf(o,'cancel'):0;return 'Tellimus tühistatakse · '+(back?'€'+back+' saad tagasi':'raha tagasi ei saa')+'.'},quit:()=>cancel(),can:()=>!!current&&!current.handed})
 testApi({foodApp:{
   places:brand=>places(brand).map(q=>({name:q.name,d:Math.round(q.d),open:q.open,fee:q.fee})),
   // Orders the n-th open place's k-th dish, as the buttons do.

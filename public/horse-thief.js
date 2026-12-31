@@ -110,7 +110,7 @@ onFrame(491,dt=>{
   const d=Math.min(distance(R.client),distance(R.paddock))
   if(d<near)set??=build();else if(d>near+60)drop()
   if(state.step==='ride'&&d>1500&&!mounted()){R.next(state,'lost');save();run=R.newRun()}
-  if(!w.game&&state.step!=='idle'&&!G.objective)G.objective=line()
+  if(!w.game&&state.step!=='idle'&&!G.objective)G.goal('hobusevaras',line())
   if(!set)return state.step==='idle'?afar(d,near):undefined
   dt=Math.min(dt,.1);const now=G.elapsed,man=set.vello
   if(now>looked){looked=now+1;for(const o of [man,set.cabin,set.house,set.dog,set.leaf,set.hay])o.position.y=floor(o.position.x,o.position.z)}
@@ -182,8 +182,8 @@ function halted(){
   show('Politsei',R.question,R.answers.map(a=>[a.say,pick(a)]),{who:()=>set?.cop,sudden:true})
 }
 const line=()=>{
-  if(state.step==='go')return distance(R.paddock)>60?'Hobusevaras · mine Heino kopli juurde':run.open?'Hobusevaras · istu Kuldari selga':'Hobusevaras · hiili väravani · '+R.mood(run.noise)
-  return mounted()?'Hobusevaras · vii Kuldar Vellole · '+Math.round(distance(R.client))+' m':'Hobusevaras · istu tagasi Kuldari selga'
+  if(state.step==='go')return distance(R.paddock)>60?'Too Vellole hobune: mine Heino kopli juurde':run.open?'Istu hobuse selga':'Hiili Heino kopli väravani · '+R.mood(run.noise)
+  return mounted()?'Vii hobune Vellole · '+Math.round(distance(R.client))+' m':'Istu tagasi hobuse selga'
 }
 // ---- E.
 // On the horse before riding.js's own (78.3), which would only offer to get off.

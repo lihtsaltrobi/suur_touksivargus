@@ -2,6 +2,7 @@
 // apples from the Toompark garden (B864) go into a jug in the flat's kitchen (B862 pantry
 // panel), it ferments in game time, gets bottled and handed over at the office. The step
 // shows on the HUD objective line, the kitchen shelf and as a map pin. Kept per player name.
+import {about} from './goal-rules.js'
 import {follow} from './mission-starts.js'
 import {headingTo} from './facing.js'
 import {group,cyl,orb,sign,figure,T} from './art.js'
@@ -124,7 +125,7 @@ onFrame(248,()=>{
   if(!state.on&&i>=0)mapMarks.splice(i,1)
   return seldom
 },{turn:true})
-onFrame(304,()=>{if(!state.on)return seldom;if(!w.game&&!G.objective)G.objective=text(state,have(),now())})
+onFrame(304,()=>{if(!state.on)return seldom;if(!w.game&&!G.objective)G.goal('cider',text(state,have(),now()))})
 onFrame(488,()=>{
   if(p.room!=='city'){if(npc)npc.visible=false;return seldom}
   npc??=build()
@@ -141,5 +142,6 @@ onPrompt(214,()=>{
 })
 onSetup(()=>load())
 follow('cider',{done(){load();return state.done>0}}) // B2024: the start on the map
+about('cider',{quit(){quit(state);save();tale.quit('cider');toast('Siidri ülesanne jäi pooleli')}})
 testApi({cider:{load,get state(){load();return state},step,text:()=>text(state,have(),now()),desk,mark,
   skip(min){skew+=min*minute},save,apples:n=>stock('õunad',n),get jug(){return !!jug?.parent}}})

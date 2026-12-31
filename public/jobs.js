@@ -95,7 +95,7 @@ export function courier(w){
         marker.position.set(q.x,w.ground(q),q.z)
         ring.scale.x=ring.scale.z=2.2+.22*Math.sin(w.now()*.004)
       }
-      return line(run,{left:run.picked?left():0,d,at:api.action||'',label:q.label,perk:perkLine('courier')})
+      return line(run,{left:run.picked?left():0,d,at:api.action||'',label:q.label})
     }
   }
   const next=()=>routeFor(nextFor(n,w.p)).from

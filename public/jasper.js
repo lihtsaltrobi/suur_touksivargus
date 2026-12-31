@@ -5,6 +5,7 @@
 // Kapajev in Tartu (kapajev.js), who takes any car apart. Three cars are rare: each is parked in its own town only in
 // its hours of the city clock, and this module puts it there. His lines are bubbles over his head, voiced when the
 // clip exists (voice.js), silent otherwise.
+import {about} from './goal-rules.js'
 import {headingTo} from './facing.js'
 import './jasper-art.js'
 import {T,group,sign,figure,dispose} from './art.js'
@@ -169,11 +170,11 @@ onFrame(304.7,()=>{
   if(w.game||p.room!=='city')return
   let line=''
   const r=riding(),q=r&&got&&match(r,mine.done)
-  if(car&&!p.ride&&distance(middle)<30){const s=match(car,mine.done);line=s?'Auto on Jasperi boksis · E Jasperi juures: müü '+s.name+' · €'+s.pay:'Jasperi boksis on auto, mida tal nimekirjas pole'}
-  else if(q&&inBay({x:p.x,z:p.z,a:p.a}))line='Jasperi boksis · astu autost välja ja räägi Jasperiga'
-  else if(q)line='Jasper ostab selle auto · '+q.name+' · €'+q.pay+' · Laki tn töökoda, Tallinn · '+far(distance(door))
+  if(car&&!p.ride&&distance(middle)<30){const s=match(car,mine.done);line=s?'Räägi Jasperiga ja müü auto: '+s.name+' · €'+s.pay:'Vii auto ära, Jasper seda ei osta'}
+  else if(q&&inBay({x:p.x,z:p.z,a:p.a}))line='Astu autost välja ja räägi Jasperiga'
+  else if(q)line='Müü see auto Jasperile, Laki tänav Tallinnas · €'+q.pay+' · '+far(distance(door))
   if(!line)return seldom
-  G.objective=G.objective?line+' · '+G.objective:line
+  G.goal('jasper',line)
 })
 onPrompt(174.4,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry||!man||!site?.visible||isDown(man))return false
@@ -204,6 +205,7 @@ onSetup(()=>{
   ;({box}=mount('jasper','Jasper','jasperApp','Jasperi nimekiri'))
   phoneApp.addApp('jasper',{title:'Jasper',el:box,show:on=>{if(on){asked=0;ask_();phoneDraw()}}})
 })
+about('jasper',{to:()=>door})
 testApi({jasper:{spot,door,apron,middle,frame,world,shop,bay:world(bay.u,(bay.v0+bay.v1)/2),list,
   get mine(){return mine},get got(){return got},get car(){return car},get said(){return said},get sold(){return sold},get shown(){return {...shown}},
   view(){asked=0;ask_()},sell,talk,bayCar,

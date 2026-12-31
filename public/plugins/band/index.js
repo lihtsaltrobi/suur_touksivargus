@@ -238,12 +238,12 @@ export function tick(){
   if(mine){
     if(mine==='drums'||mine==='keys'){const s=spots[mine];Object.assign(w.p,{x:s.x,z:mine==='drums'?-3.15:-1.75,a:s.a,moving:false})}
     if(t==null)w.prompt('E','Alusta lugu',()=>w.change({song:w.now()/1000+lead},()=>{},()=>w.toast('Lugu juba algab')))
-    return t==null?crew.length+' / 4 pilli käes · F paneb pilli tagasi':title+' · '+bandName(w.state.name)+(mine?' · mängi 1–4':'')
+    return t==null?'Alusta lugu või oota teisi · '+crew.length+'/4 pilli käes · F paneb pilli tagasi':'Mängi kaasa: '+title+(mine?' · 1–4':'')
   }
   const free=parts.find(p=>!holder(p.id)&&near({x:spots[p.id].x,z:spots[p.id].z+(p.id==='drums'?1.5:.6)},1.35))
   if(free)w.prompt('E','Võta '+{guitar:'kitarr',bass:'bass',drums:'trummipulgad',keys:'klahvpill'}[free.id],()=>take(free.id))
   else if(near({x:0,z:1},1.3)&&t==null)w.prompt('E','Vali bändi nimi',rename)
-  return t!=null?title+' · '+bandName(w.state.name):crew.length+' / 4 pilli käes · vali pill, ülejäänud mängivad ise · uks viib välja · X tagasi'
+  return t!=null?'Kuula: '+title+' · '+bandName(w.state.name):'Vali pill, ülejäänud mängivad ise · '+crew.length+'/4 pilli käes · X tagasi'
 }
 export const busy=()=>!!mine&&started()!=null
 export function exit(){

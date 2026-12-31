@@ -132,7 +132,7 @@ export function key(code){
 export function tick(dt){
   const s=w.state,p=w.p,now=w.now(),t=track(s.track)
   if(host()&&!s.start)arm(s,{track:s.track||0})
-  if(round!==(s.round||0)||shownTrack!==t){newRound();return 'Ringrada'}
+  if(round!==(s.round||0)||shownTrack!==t){newRound();return 'Oota, rada saab kohe valmis'}
   if(!p.ride){p.ride=car;p.color=paints[seat%paints.length];w.toast('Püsi autos kuni finišini')}
   const started=s.start&&now>=s.start
   if(!started){p.speed=p.side=p.yaw=0;const g=grid(t,seat);p.x=g.x;p.z=g.z;p.a=g.a;lapStart=s.start||0}
@@ -179,11 +179,11 @@ export function tick(dt){
   if(host()&&started&&(allHome||now>first+20000))arm(s,{round:(s.round||0)+1,track:(tracks.indexOf(t)+1)%tracks.length,start:now+8000})
   if(!s.start||now<s.start){
     const left=s.start?Math.ceil((s.start-now)/1000):6
-    return t.name+' · '+t.laps+' ringi · start '+left+' s · T vaheta rada · 1–4 auto: '+carNames[car]+(best?' · parim ring '+clock(best):'')+(was?' · eelmisel hooajal '+clock(was):'')
+    return 'Vali rada ja auto · '+t.name+', '+t.laps+' ringi · '+carNames[car]+' · start '+left+' s · T vaheta rada · 1–4 auto'+(best?' · parim ring '+clock(best):'')+(was?' · eelmisel hooajal '+clock(was):'')
   }
-  if(finished(t,run))return 'Lõpetasid '+place+'. · ootame teisi · '+racers.slice(0,4).map((r,i)=>(i+1)+'. '+r.name).join('  ')+' · X lahku'
+  if(finished(t,run))return 'Oota teisi, lõpetasid '+place+'. · '+racers.slice(0,3).map((r,i)=>(i+1)+'. '+r.name).join('  ')+' · X lahku'
   const leader=racers[0]&&racers[0].id!==w.net.id?' · liider '+racers[0].name:''
-  return 'Ring '+Math.min(t.laps,lapsDone(run)+1)+'/'+t.laps+' · P'+mine+'/'+racers.length+' · '+clock(now-lapStart)+(best?' (parim '+clock(best)+')':'')+leader+' · R tagasi rajale · X lahku'
+  return 'Sõida võidu: ring '+Math.min(t.laps,lapsDone(run)+1)+'/'+t.laps+' · '+mine+'. koht '+racers.length+'-st · '+clock(now-lapStart)+(best?' (parim '+clock(best)+')':'')+leader+' · R tagasi rajale · X lahku'
 }
 export function exit(){
   if(w){

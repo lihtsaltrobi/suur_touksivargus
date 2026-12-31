@@ -83,7 +83,7 @@ export function tick(dt){
   if(mode==='home'){const said=home.tick(dt);return tour?.tick(dt)||said}
   for(let i=0;i<staff.length;i++)staff[i]?.tick()
   if(Math.hypot(w.p.x-desk.x,w.p.z-desk.z)<desk.r)w.prompt('E','Räägi maakleriga · kuulutused ja soovitused',()=>w.broker?w.broker.greet(staff[1]?.o,()=>w.estate?.()):w.estate?.())
-  return agency.name+' · E maakleri laua juures: jutt, kuulutused ja hinnad · uks viib välja · X lahku'
+  return 'Räägi laua juures maakleriga kodudest ja hindadest · X lahku'
 }
 export const canDress=()=>mode==='home'&&home.canDress()
 export const key=k=>mode==='home'&&home.key(k)

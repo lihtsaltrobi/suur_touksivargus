@@ -81,4 +81,4 @@ export function answer(l,pool,k,now){
 export const mark=l=>Math.max(2,5-l.wrong)
 export function marked(s,l){if(asked(l)>=0)return 0;const m=mark(l);s.marks=[...s.marks,m].slice(-9);return m}
 // What the player reads in the corner of the picture.
-export const line=s=>s.step?'Vabaõhumuuseum · '+['','küsi Pulga peremehelt kirvest','küsi Sassi-Jaani perenaiselt kirvest','vii kirves Kolga Kustile'][s.step]:''
+export const line=s=>['','Küsi Pulga talu peremehelt Kusti kirvest','Küsi Sassi-Jaani talu perenaiselt Kusti kirvest','Vii kirves Kolga talu Kustile'][s.step]||''

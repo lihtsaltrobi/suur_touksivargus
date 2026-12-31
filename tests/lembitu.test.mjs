@@ -21,7 +21,7 @@ test('B998 the gate falls when nobody defends it, and holds when every raider fa
   let saved=run
   for(const r of list)for(let i=0;i<plan.hp;i++)saved=hit(saved,r.id,1,r.spawn+1000)||saved
   assert.equal(Object.keys(saved.d).length,total);assert.equal(outcome(saved,list.at(-1).arrive+60000),'won');assert.equal(gateLeft(saved,1e7),fort.gateHp)
-  assert.match(line(saved,saved.start+list.at(-1).arrive+60000),/Linnus päästetud · \+€30/)
+  assert.match(line(saved,saved.start+list.at(-1).arrive+60000),/linnus päästetud, \+€30/)
 })
 
 test('B998 hits add up from all defenders; only a raider on the field can be hit, and only until it falls',()=>{

@@ -112,7 +112,7 @@ export const job={
 }
 export const words={
   start:n=>rivals+' viis teie kasti minema. '+n+' valvurit ootab, koht on kaardil.',guards:'Lööge valvurid pikali',crate:'Võta kast',lift:'Tõsta kast üles',
-  carry:'Vii kast peidikusse',drop:'Kast kukkus maha',mine:'Kast on sinu käes. Vii see peidikusse.',other:name=>name+' kannab kasti. Hoia teda.',
+  carry:'Vii kast peidikusse',drop:'Kast kukkus maha',mine:'Kast on sinu käes. Vii see peidikusse.',other:name=>'Kaitse kandjat, kast on tema käes: '+name,
   won:'Kast on kodus!',late:'Aeg sai otsa, kast jäi neile',gone:'Kedagi ei jäänud, kast jäi neile',
   foot:'Kasti saab tõsta jalgsi',far:'Mine kasti juurde',calm:'Rahulikus režiimis ei saa valvureid lüüa. Vajuta P.'
 }

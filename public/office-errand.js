@@ -25,7 +25,7 @@ track('errand',{
   }
 })
 // Below the courier, taxi and run lines: those are against the clock.
-onFrame(304,()=>{if(!w.game&&!G.objective&&!(G.objective=errand.status()))return seldom})
+onFrame(304,()=>{if(!w.game&&!G.objective&&!G.goal('errand',errand.status())&&!G.objective)return seldom})
 onFrame(517,()=>errand.update())
 quits(()=>errand.state&&!w.game?'Poeskäik: '+errand.state.errand.title:'')
 onKey(52,e=>{if(e.code==='KeyX'&&!w.game&&!cab.riding)errand.cancel()})

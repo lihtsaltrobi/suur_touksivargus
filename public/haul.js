@@ -305,24 +305,24 @@ const km=m=>m>=9950?Math.round(m/1000)+' km':m>=950?(m/1000).toFixed(1).replace(
 let line='',lineAt=0
 export function status(){
   const now=performance.now();if(now<lineAt)return line;lineAt=now+180
-  const j=job(),driving=atWheel();if(!j)return line=driving?'Uus vedu: telefonist või laualt':''
-  if(j.step==='hook')return line=driving?H.hookHint(H.coupling(p,j.tr,p.speed)):distance(me.lorry||place())>150?'Haagis ootab '+byId[j.from].at:'Istu rekkasse, tagurda haagise alla'
-  if(j.step==='hoses')return line=driving?'Tule välja · ühenda voolikud':'Voolikud kabiini taga · '+taps+'/3'
+  const j=job(),driving=atWheel();if(!j)return line=driving?'Võta uus vedu telefonist või veofirma laualt':''
+  if(j.step==='hook')return line=driving?H.hookHint(H.coupling(p,j.tr,p.speed)):distance(me.lorry||place())>150?'Sõida haagise järele, see ootab '+byId[j.from].at:'Istu rekkasse ja tagurda haagise alla'
+  if(j.step==='hoses')return line=driving?'Tule rekkast välja ja ühenda voolikud':'Ühenda voolikud kabiini taga · '+taps+'/3'
   if(j.step==='legs')return line='Keri tugijalad üles · '+taps+'/4'
   if(j.step==='lamps')return line='Vaata haagise taga tuled üle'
-  if(j.step==='over')return line='Rekka on külili · kutsu kraana'
-  if(!driving)return line='Paus · koorem ootab rekka taga'
+  if(j.step==='over')return line='Kutsu kraana, rekka on külili'
+  if(!driving)return line='Istu rekkasse ja vii koorem kohale: '+place().town
   const q=place(),d=distance(q)
-  if(H.inYard(q,p.x,p.z,3)&&t){const h=H.dockHint(H.docking(q,j.bay,t));return line='Sild '+(j.bay+1)+' · '+(h==='Kohal'?'kohal, peatu':small(h))}
-  if(d<110)return line='Keera hoovi · sinu sild on '+(j.bay+1)
+  if(H.inYard(q,p.x,p.z,3)&&t){const h=H.dockHint(H.docking(q,j.bay,t));return line='Tagurda silla '+(j.bay+1)+' ette · '+(h==='Kohal'?'kohal, peatu':small(h))}
+  if(d<110)return line='Keera hoovi, sinu laadimissild on '+(j.bay+1)
   if(me.life)return line=lifeWords[me.life.id].see
-  const n=next();return line=(n.sea?'':q.town+' ')+(n.sea?n.name+' '+km(distance(n)):km(d))+' · koorem '+state()+'%'
+  const n=next();return line=(n.sea?'Vii koorem praamile: '+n.name+' · '+km(distance(n)):'Vii koorem: '+q.town+' · '+km(d))+' · terve '+state()+'%'
 }
 onFrame(302.92,()=>{
   const j=job();if(!j&&!atWheel()){bayMark(null);return seldom}
   const q=roadStep()&&place();bayMark(q&&Math.hypot(q.x-p.x,q.z-p.z)<130?q:null,j?.bay)
   if(w.game||p.room!=='city')return
-  const s=status();if(s&&!G.objective)G.objective=s
+  const s=status();if(s&&!G.objective)G.goal('vedu',s)
   // The skip is told of once a haul, when it can be had.
   if(!hinted&&canSkip()){hinted=true;toast(me.n<3?'Kiirkeri: vajuta K · ise lõpuni sõites saad rohkem':'Kiirkeri on valmis · K')}
 })

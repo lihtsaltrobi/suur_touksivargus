@@ -1,3 +1,4 @@
+import {fault} from '../public/goal-rules.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as R from '../public/vabaohu-rules.js'
@@ -20,7 +21,7 @@ test('B1802: the round pays once, when everything has been seen',()=>{
   const s=R.fresh();assert.ok(R.see(s,'kolu'));assert.ok(!R.see(s,'kolu'));assert.ok(!R.see(s,'xx'));assert.equal(R.reward(s),false);for(const id of R.ids)R.see(s,id);assert.equal(R.reward(s),true);assert.equal(R.reward(s),false)
 })
 test('B1802: the axe goes from Kolga to Pulga to Sassi-Jaani and home, in that order',()=>{
-  const s=R.fresh();assert.equal(R.next(s,'pulga',5),0);assert.ok(R.ask(s,1000));assert.ok(!R.ask(s,1000));assert.equal(R.next(s,'sassi',5),0);for(const w of ['pulga','sassi']){assert.match(R.line(s),/^Vabaõhumuuseum · /);assert.equal(R.next(s,w,5),-1)}
+  const s=R.fresh();assert.equal(R.next(s,'pulga',5),0);assert.ok(R.ask(s,1000));assert.ok(!R.ask(s,1000));assert.equal(R.next(s,'sassi',5),0);for(const w of ['pulga','sassi']){assert.equal(fault(R.line(s)),'');assert.equal(R.next(s,w,5),-1)}
   assert.equal(R.next(s,'kolga',2000),1);assert.equal(R.next(s,'kolga',2000),0);assert.ok(!R.ready(s,2000+R.again-1));assert.ok(R.ready(s,2000+R.again));assert.ok(R.ask(s,9999));assert.ok(R.drop(s));assert.ok(!R.drop(s))
 })
 test('B1802: a push at the lowest point lifts the swing, one at the wrong time brakes it',()=>{

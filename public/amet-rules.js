@@ -22,7 +22,7 @@ export const officials=[
 export const words={
   take:'Võta järjekorranumber',taken:n=>'Teie number on '+n+' · palun oodake',called:(n,k)=>'Number '+n+' · lett '+k,
   wait:n=>'Ootad · sinu number '+n,go:k=>'Sinu number on ekraanil · mine lette '+k,
-  served:'Ametnik avab e-Laksi: deklaratsioon, tasumine ja ajatamine',
+  served:'Räägi ametnikuga, ta avab e-Laksi',
   wrong:'Palun oodake oma numbrit. Väga viisakalt.',
   poster:['MAKS ON ARMASTUSE KEEL','AUS MAKSUMAKSJA ON ILUS','LAKS · MOLL · KVIITUNG']}
 export const atSpot=(p,s,r=s.r)=>!!p&&Math.hypot(p.x-s.x,p.z-s.z)<=r

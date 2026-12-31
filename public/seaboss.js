@@ -4,6 +4,7 @@
 // his boat. Sailors hurt him with guns or by ramming (the server judges each hit), everyone sees the
 // same HP bar, his slow water-cannon balls only hurt non-calm, unprotected players, and the run ends
 // for all with "Kinni püütud!" (the pool split among the crew, paid once) or "Pääses minema".
+import {about} from './goal-rules.js'
 import {T,group,box,orb,cyl,spire,sign,dispose,ink,white,bake} from './art.js'
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
@@ -180,8 +181,8 @@ function hud(){
   bossPin.label=boss.short+' · '+s.hp+'/'+s.max
   const left=Math.max(0,Math.ceil((s.end-net.now())/1000))
   bar.querySelector('i').style.width=(100*s.hp/s.max)+'%'
-  bar.querySelector('b').textContent=boss.name
-  bar.querySelector('small').textContent=s.result?results[s.result]:(bar.classList.contains('far')?boss.short+' · ':'Põgeneb veel ')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+(bar.classList.contains('far')?' · '+meet.name:' · püüa paadiga: tulista või raami · kogunemine '+meet.name)
+  bar.querySelector('b').textContent='Püüa paadiga: '+boss.name
+  bar.querySelector('small').textContent=s.result?results[s.result]:(bar.classList.contains('far')?'':'Põgeneb veel ')+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+(bar.classList.contains('far')?' · '+meet.name:' · tulista või sõida otsa · kogunemine: '+meet.name)
 }
 onSetup(()=>{
   bar=document.createElement('div');bar.id='seaBoss';bar.hidden=true;bar.lang='et'
@@ -195,6 +196,7 @@ onSetup(()=>{
 })
 onFrame(484,dt=>draw(dt))
 onUi(460,()=>hud())
+about('seaBoss',{to:()=>meet})
 testApi({seaboss:{
   get state(){return s},next:()=>next,said:()=>[...said],
   bar:()=>bar.hidden?'':bar.textContent,

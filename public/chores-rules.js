@@ -156,9 +156,9 @@ const far=d=>d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'
 // The objective line on the HUD.
 export function status(s,q){
   const {k,task}=s,left=s.got.filter(g=>!g).length,to=far(gap(target(s,q),q))
-  if(k.mode==='goals')return k.title+' · '+s.score+'/'+k.n+' · X loobu'
-  if(s.phase==='back')return k.title+' · tagasi '+k.who.split(' ').pop()+' juurde · '+to
-  if(k.mode==='collect')return k.title+' · '+(k.n-left)+'/'+k.n+' · lähim '+to
+  if(k.mode==='goals')return k.title+' · löödud '+s.score+'/'+k.n
+  if(s.phase==='back')return 'Mine tagasi, '+k.who+' ootab · '+to
+  if(k.mode==='collect')return k.title+' · leitud '+(k.n-left)+'/'+k.n+' · lähim '+to
   if(k.mode==='carry')return k.title+(task.street?' · '+task.street:'')+' · '+to
   return k.title+' · '+(k.n>1?(k.n-left)+'/'+k.n+' · ':'')+to
 }

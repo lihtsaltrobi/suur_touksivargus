@@ -227,7 +227,7 @@ function tick(t,dt){
   }
   if((seat.boxAt-=dt)<0||seat.w!==innerWidth||seat.h!==innerHeight){seat.boxAt=.4;seat.w=innerWidth;seat.h=innerHeight;const b=ui.free();if(!seat.box||Math.abs(b.t-seat.box.t)>3||Math.abs(b.b-seat.box.b)>3||b.r!==seat.box.r)seat.box=b}
   words3d(t,f,now,told,turn)
-  return 'Blackjack'
+  return 'Panusta ja saa lähemale 21-le kui diiler'
 }
 // What each hand counts by the cards that lie there, who bet how much; one's own larger.
 function words3d(t,f,now,told,turn){

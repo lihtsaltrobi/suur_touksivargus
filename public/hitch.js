@@ -2,6 +2,7 @@
 // them in any vehicle with a free seat, E takes them aboard, and at their real
 // destination they get out and tip. E on a stop halfway, a wreck or leaving the
 // vehicle puts them out with nothing. p.hitch seats them for every client.
+import {fit,about} from './goal-rules.js'
 import {group,figure,sign,cyl,orb,dispose} from './art.js'
 import {stand as bystander} from './bystanders.js' // B1528
 import {capacity,sit} from './seats.js'
@@ -116,7 +117,7 @@ function marker(){
 onFrame(302,()=>{
   if(w.game||phase!=='ride')return seldom
   const d=distance(goal)
-  G.objective='Hääletaja · '+goal.name+' · '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km')+' · E peatusel maha'
+  G.goal('hitch',fit('Vii hääletaja: ',goal.name,' · '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km')))
 })
 // Every hitchhiker sits in their driver's interpolated vehicle, on every client.
 const seen=new Set()
@@ -132,6 +133,7 @@ onFrame(475,()=>{
   }
   for(const [id,o] of seated)if(!seen.has(id)){dispose(o);seated.delete(id)}
 })
+about('hitch',{to:()=>phase==='ride'?goal:null})
 testApi({hitch:{
   get phase(){return phase},get goal(){return goal},get spot(){return spot},get metres(){return metres},
   // Put a hitchhiker on the nearest Tartu maantee verge, wanting to go somewhere 0.5–3 km off.

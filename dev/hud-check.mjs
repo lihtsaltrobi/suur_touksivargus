@@ -10,6 +10,8 @@ import {join} from 'node:path'
 import {launch,open} from './shots.mjs'
 import {plug} from './pad-hand.mjs'
 import {scenes,devices} from './hud-scenes.mjs'
+import {fault,lines} from '../public/goal-rules.js'
+import {forTouch,bare} from '../public/hud-rules.js'
 
 const argv=process.argv.slice(2),opt=n=>{const i=argv.indexOf('--'+n);return i<0?null:argv[i+1]},some=(list,n)=>{const only=opt(n)?.split(',');return only?list.filter(x=>only.includes(x.id)):list}
 const url=argv.find(a=>/^https?:/.test(a))||'http://127.0.0.1:8090',shots=opt('shots'),add=argv.includes('--add'),renderer=opt('renderer')||'webgl'
@@ -48,6 +50,8 @@ try{
           // What the player needs here, and what screen.js believes to be there. A message may stand before it for a few seconds.
           for(let i=0;i<8&&!r.faults.length&&lost(r).length;i++){await sleep(1000);if(s.keep)await run(s.keep);r=await see()}
           for(const n of lost(r))r.faults.push('puudub, aga peab olema: '+n)
+          // B2290: the line of the task says what to do, in words that fit.
+          const t=await page.evaluate(()=>({id:g.G.goalId,text:document.getElementById('goal').hidden?'':g.G.objective})),f=t.text&&fault(bare(forTouch(t.text)),!!lines[t.id]?.dial);if(f)r.faults.push('ülesande rida ('+t.id+'): '+f)
           say(d.id,s.id,r)
           if(shots)await page.screenshot({path:join(shots,s.id+'-'+d.id+'.png'),scale:'css'})
         }

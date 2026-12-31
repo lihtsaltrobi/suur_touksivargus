@@ -221,12 +221,12 @@ function advise(){
   if(!q.half&&l.snow<.5&&q.who){q.half=true;say(q.who,L.chat.half,5)}
 }
 const status=()=>{
-  const q=spot(),s=site();if(!q?.known)return 'Lumelükkaja · '+s.name
+  const q=spot(),s=site();if(!q?.known)return 'Lükka kõnnitee puhtaks: '+s.name
   const l=L.left(q.st),f=L.phase(q.st,l),part=Math.floor(100*L.progress(q.st,l))
-  return L.phases[f]+(f==='lumi'?' · puhas '+part+'% · labidas '+Math.round(100*load/L.blade.load)+'%':f==='jaa'?' · veel '+l.ice:f==='liiv'?' · '+part+'%':' · '+s.who)+(q.st.wish&&f==='lumi'?' · mitte akna alla':'')
+  return L.phases[f]+(f==='lumi'?' · puhas '+part+'% · labidas täis '+Math.round(100*load/L.blade.load)+'%':f==='jaa'?' · jääd veel '+l.ice:f==='liiv'?' · '+part+'%':', '+s.who+' ootab')+(q.st.wish&&f==='lumi'?' · ära lükka akna alla':'')
 }
 // Before the letter that waits in the phone (kutse.js 303).
-onFrame(302.9,()=>{if(!mine)return seldom;if(!w.game&&!G.objective)G.objective=status()})
+onFrame(302.9,()=>{if(!mine)return seldom;if(!w.game&&!G.objective)G.goal('lumi',status())})
 
 // The tool in the hands of all who work here, over the walk (470) and the hands (475).
 const at=new T.Vector3()

@@ -93,7 +93,7 @@ export function horseCourt({rules,name,bot,wait,end,home=q=>{q.mode='';q.to=null
   // The objective line while playing.
   function line(){
     const g=game.s,d=toHoop(p,rim)
-    return 'Viis miinust · '+minus(g)+' · '+(flying()?'…':g.turn===id?name+' viskab':charging?'Jõud '+power(performance.now()-charging).toFixed(1)+' / '+d.toFixed(1)+' m':g.owner==='player'?'sihi korvi · hoia F kauguse jaoks':'võta pall (E)')+(g.challenge?' · korda kuldsest ringist':'')
+    return (flying()?'Vaata, kuhu pall lendab':g.turn===id?'Oota, '+name+' viskab':charging?'Lase lahti, kui jõud on õige: '+power(performance.now()-charging).toFixed(1)+'/'+d.toFixed(1)+' m':g.owner==='player'?'Viska korvi'+(g.challenge?' kuldsest ringist':'')+' · hoia F kauguse jaoks':'Võta pall (E)')+' · miinuseid '+minus(g)
   }
   // E by the loose ball in the player's turn.
   function prompt(){

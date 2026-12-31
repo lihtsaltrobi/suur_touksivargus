@@ -24,7 +24,7 @@ test('the camp goes sticks → fire → tent → water → compass in order and 
   assert.equal(K.stickNear(s,K.sticks[2]),2)
   assert.ok(K.pick(s,2));assert.ok(!K.pick(s,2),'a stick is picked once');assert.ok(!K.pick(s,9))
   assert.equal(K.stickNear(s,K.sticks[2]),-1)
-  assert.match(K.text(s,0),/1\/5.*1\/5/)
+  assert.match(K.text(s,0),/^Korja .* 1\/5$/)
   for(let i=0;i<K.sticks.length;i++)K.pick(s,i)
   assert.equal(K.stepOf(s),'fire');assert.equal(K.pitch(s),false)
   assert.ok(K.light(s));assert.ok(K.pitch(s));assert.equal(K.finish(s),false);assert.ok(K.drink(s))

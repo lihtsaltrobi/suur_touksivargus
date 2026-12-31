@@ -94,7 +94,7 @@ onFrame(493.7,dt=>{
   if(did==='point'){blip();if(run.phase==='done'){finish();return}toast(run.w.points[run.n-1].name+' · '+run.n+'/'+R.total(run.w))}
   const to=R.target(run,p);if(!w.destination||w.destination===goal){if(!goal||goal.x!==to.x||goal.z!==to.z)goal={x:to.x,z:to.z};w.destination=goal}
 })
-onFrame(304.1,()=>{if(!run)return seldom;if(!w.game&&!G.objective)G.objective=R.status(run)})
+onFrame(304.1,()=>{if(!run)return seldom;if(!w.game&&!G.objective)G.goal('saared',R.status(run))})
 const nearest=()=>R.works.filter(open).sort((a,b)=>distance(a.at)-distance(b.at))[0]
 track('saared',{
   at:()=>{const q=nearest();return q?{...q.at,label:q.island+': '+q.title}:null},

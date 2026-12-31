@@ -130,5 +130,5 @@ export function tally(s,ev,day){
   if(ev==='dodged'&&++s.n>=goal){s.paid=true;return prize}
   return 0
 }
-export const counter=(s,day)=>s.day===day&&!s.paid&&s.n>0?'Libe nagu angerjas · '+s.n+'/'+goal+' möödutud':''
+export const counter=(s,day)=>s.day===day&&!s.paid&&s.n>0?'Põikle kampaaniamüüjatest mööda · '+s.n+'/'+goal:''
 export const keep=(s,item)=>{s.bag=[...s.bag,item].slice(-20)}

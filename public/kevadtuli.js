@@ -261,9 +261,9 @@ onFrame(343,dt=>{
   if(roast)roasting()
   if(metres<60&&!G.objective){
     const n=K.crowdWood(c.t)+wood()
-    if(c.phase==='gather')G.objective=K.name+' · riidas '+n+' / '+K.full+' · süütame '+Math.floor((K.from.light-c.t)/60)+':'+String(Math.floor((K.from.light-c.t)%60)).padStart(2,'0')+' pärast'
-    else if(c.phase==='light')G.objective='Lõke süttib '+Math.ceil(c.left)+' s pärast'
-    else if(c.phase==='burn')G.objective=(view?.by?K.litBy(view.by)+' · ':'')+'põleb veel '+Math.floor(c.left/60)+':'+String(Math.floor(c.left%60)).padStart(2,'0')
+    if(c.phase==='gather')G.goal('kevadtuli','Too riidast lõkkele puid · '+n+'/'+K.full+' · süütame '+Math.floor((K.from.light-c.t)/60)+':'+String(Math.floor((K.from.light-c.t)%60)).padStart(2,'0')+' pärast')
+    else if(c.phase==='light')G.goal('kevadtuli','Oota, lõke süttib '+Math.ceil(c.left)+' s pärast')
+    else if(c.phase==='burn')G.goal('kevadtuli','Tantsi lõkke ümber · see põleb veel '+Math.floor(c.left/60)+':'+String(Math.floor(c.left%60)).padStart(2,'0'))
   }
 })
 // The figures of the players: the ring's step over the walk (470) and the hands (475); what is carried goes along.

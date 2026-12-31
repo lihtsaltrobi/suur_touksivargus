@@ -111,7 +111,7 @@ function tick(t,dt){
   ui.buttons([...free(now)||runs?[['spin','E','Keeruta',!can,true]]:[],['odds','F',seat.sign?'Tagasi ratta juurde':'Võimalused',runs],['leave','X','Eemale']])
   if((seat.boxAt-=dt)<0||seat.w!==innerWidth||seat.h!==innerHeight){seat.boxAt=.4;seat.w=innerWidth;seat.h=innerHeight;const q=ui.free();if(!seat.box||Math.abs(q.t-seat.box.t)>3||Math.abs(q.b-seat.box.b)>3||q.r!==seat.box.r)seat.box=q}
   seat.near=(seat.near||0)+((seat.sign?1:0)-(seat.near||0))*Math.min(1,dt*6)
-  return 'Õnneratas'
+  return 'Keeruta õnneratast või astu eemale'
 }
 // ---- The camera: the wheel with its foot, or the sign.
 const pose={pos:new T.Vector3(),q:new T.Quaternion()},close={pos:new T.Vector3(),q:new T.Quaternion()},all=[[-1.35,3.6,0],[1.35,3.6,0],[-1.35,.3,.6],[1.35,.3,.6]],board=[-1,1].flatMap(s=>[-1,1].map(e=>[s*S.W/2,S.y+e*S.H/2*Math.cos(S.tilt),S.z+e*S.H/2*Math.sin(S.tilt)]))

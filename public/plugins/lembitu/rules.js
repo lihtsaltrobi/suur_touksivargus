@@ -74,10 +74,10 @@ export const words={
 }
 // The line on the screen.
 export function line(run,now){
-  if(!run)return 'Lehola linnus · 1217'
+  if(!run)return 'Oota, lahing algab kohe'
   const t=now-run.start,o=outcome(run,t),gate=Math.round(gateLeft(run,t))
-  if(o==='won')return 'Linnus päästetud · +€'+plan.prize+' · ajahüpe tagasi'
-  if(o==='lost')return 'Värav murti läbi · ajahüpe tagasi'
-  if(t<plan.lead)return 'Aasta 1217 · Lehola linnus · algab '+Math.ceil((plan.lead-t)/1000)+' s · X tagasi'
-  return 'Laine '+waveAt(t)+'/'+plan.waves.length+' · värav '+gate+'% · ristisõdijaid alles '+(total-fallen(run))+' · X tagasi'
+  if(o==='won')return 'Oota, ajahüpe viib tagasi · linnus päästetud, +€'+plan.prize
+  if(o==='lost')return 'Oota, ajahüpe viib tagasi · värav murti läbi'
+  if(t<plan.lead)return 'Valmistu linnust kaitsma, on aasta 1217 · '+Math.ceil((plan.lead-t)/1000)+' s · X tagasi'
+  return 'Kaitse väravat ('+gate+'%) · laine '+waveAt(t)+'/'+plan.waves.length+' · ristisõdijaid alles '+(total-fallen(run))+' · X tagasi'
 }

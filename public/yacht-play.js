@@ -170,7 +170,7 @@ onFrame(306.5,()=>{
   const b=sailing();if(!b)return seldom
   if(w.game)return
   const lever=Math.round(b.lever*100)
-  G.objective='Jaht Merineitsi · '+Math.round(Math.abs(b.speed)*1.944)+' sõlme · käsi '+(lever>0?lever+'% edasi':lever<0?-lever+'% tagasi':'seis')+(G.wheel?' · W/S käsi · A/D rool · E lahku roolist':' · laev hoiab kurssi')
+  G.goal('yacht','Jaht Merineitsi · '+Math.round(Math.abs(b.speed)*1.944)+' sõlme · käsi '+(lever>0?lever+'% edasi':lever<0?-lever+'% tagasi':'seis')+(G.wheel?' · W/S käsi · A/D rool · E lahku roolist':' · laev hoiab kurssi'))
 })
 // From behind and above, the whole ship in the picture; the mouse looks round it.
 onFrame(505.7,()=>{

@@ -58,16 +58,16 @@ export const abandoned=(t,q)=>t.phase==='help'&&walking(t)&&gap(t.at,q)>lost
 export const reward=t=>payFor('care',t.need.pay+(t.goal?Math.floor(gap(t.home,t.goal)/40):0)) // B911: kit tips
 const far=d=>d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'
 // The care line on the HUD, its own line apart from the objective.
-export const status=(t,q)=>{const s=line(t,q);return s&&s+perkLine('care')} // B911: shows the kit in use
+export const status=(t,q)=>{return line(t,q)}
 function line(t,q){
   if(!t||t.phase!=='help')return ''
   const {kind,who,whose,cat}=t.need
-  if(kind==='cross')return 'Abi · saada '+who+' üle tee · '+far(gap(t.at,t.goal))+(gap(t.at,q)>lead?' · oota teda':'')
-  if(kind==='home'&&t.carried)return 'Abi · kanna '+who+' koju · '+far(gap(t.at,t.goal))+' · E paneb maha'
-  if(kind==='home')return 'Abi · saada '+who+' koju · '+far(gap(t.at,t.goal))+(gap(t.at,q)>lead?' · oota teda':'')
+  if(kind==='cross')return 'Saada '+who+' üle tee · '+far(gap(t.at,t.goal))+(gap(t.at,q)>lead?' · oota teda':'')
+  if(kind==='home'&&t.carried)return 'Kanna '+who+' koju · '+far(gap(t.at,t.goal))
+  if(kind==='home')return 'Saada '+who+' koju · '+far(gap(t.at,t.goal))+(gap(t.at,q)>lead?' · oota teda':'')
   const left=t.items.filter(i=>!i.got),next=left.length&&Math.min(...left.map(i=>gap(i,q)))
-  if(kind==='bags')return left.length?'Abi · korja kokku '+left.length+' asja · lähim '+far(next):'Abi · vii asjad '+whose+' kätte · '+far(gap(t.at,q))
-  return left.length?'Abi · otsi kass '+cat+' üles · '+far(next):'Abi · vii '+cat+' '+whose+' kätte · '+far(gap(t.at,q))
+  if(kind==='bags')return left.length?'Korja kokku '+left.length+' asja · lähim '+far(next):'Vii asjad '+whose+' kätte · '+far(gap(t.at,q))
+  return left.length?'Otsi kass '+cat+' üles · '+far(next):'Vii '+cat+' '+whose+' kätte · '+far(gap(t.at,q))
 }
 
 // Points on the ways near (x,z): on a verge beside each way, every 10 m along it.

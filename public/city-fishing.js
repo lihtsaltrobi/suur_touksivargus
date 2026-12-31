@@ -332,7 +332,7 @@ onUi(331,()=>{
       Math.max(1,Math.round(f.d))+' m'+(f.to?' · '+(f.to<0?'vasakul ':'paremal ')+s.s.snag+' ('+keys+')':'')+(f.tired>.75?' · väsinud':''))
   }else if(s.stage==='wait'&&s.on)meter('bite',0,F.manner[s.cast.how],'')
   else bar.hidden=true
-  G.objective=s.stage==='wait'?floatAt(s.cast,s.at,time()).bites?F.manner[s.cast.how]:'Õng on vees · vaata korki':s.stage==='fight'?'Suur kala! Väsita ta ära':s.stage==='aim'?'Hoia ja lase õigel hetkel lahti':'Kalapüük'
+  G.goal('fishing',s.stage==='wait'?floatAt(s.cast,s.at,time()).bites?F.manner[s.cast.how]:'Vaata korki, õng on vees':s.stage==='fight'?'Väsita suur kala ära':s.stage==='aim'?'Hoia ja lase õigel hetkel lahti':'Oota hetk, kala tuleb kaldale')
 })
 // B1881: the steps for the phone's Tööotsad.
 track('fishing',{step:()=>own?{i:own.stage==='wait'?2:own.stage==='fight'?3:1,at:null}:spotHere()?{i:1,at:null}:{i:0,at:{x:spots.tiik.x,z:spots.tiik.z,label:spots.tiik.name}}})

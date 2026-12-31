@@ -4,6 +4,7 @@
 // verge of the school road; whoever takes one is shot at with pistols until 120 m away or both cars are back (30 s
 // after being left), and the lads will not talk for a few minutes. Local like the other street people; rules in
 // varbola-court-rules.js, the court in varbola-court-art.js.
+import {about} from './goal-rules.js'
 import {follow} from './mission-starts.js'
 import {headingTo} from './facing.js'
 import './varbola-court-art.js'
@@ -199,14 +200,14 @@ const far=m=>m<1000?Math.round(m)+' m':(m/1000).toFixed(1)+' km'
 onFrame(304,()=>{
   if(w.game||p.room!=='city')return
   let line=''
-  if(angry)line='Kaarel ja Andrus tulistavad · jookse üle '+range+' m või jäta auto maha'
+  if(angry)line='Jookse eest ära, Kaarel ja Andrus tulistavad'
   else if(court.game)line=court.line()
   else if(load().errand&&!sulking(state,Date.now())){
     const hand=sealed(stats.snack,full())
-    line=hand?'Vii jäätee Kaarlile · Varbola kooli korvpalliplats · '+far(distance(talkSpot)):'Too Kaarlile sidruni jäätee · Puhvet 24h, Vaimõisa · '+far(distance(puhvet))
+    line=hand?'Vii jäätee Kaarlile, Varbola korvpalliplats · '+far(distance(talkSpot)):'Too Kaarlile sidruni jäätee, Puhvet 24h Vaimõisas · '+far(distance(puhvet))
   }
   if(!line)return seldom
-  G.objective=G.objective?line+' · '+G.objective:line
+  G.goal('varbola',line)
 })
 onPrompt(174,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry||angry)return false
@@ -218,6 +219,7 @@ onPrompt(174,()=>{
 })
 onSetup(()=>load())
 follow('varbola',{done(){return load().hoops===day()}}) // B2024: the start on the map: done for today
+about('varbola',{to:()=>load().errand?pin:null})
 testApi({varbola:{lads,cars,spots,rim,talkSpot,get state(){return load()},get game(){return court.game},get angry(){return angry},get shots(){return {shots,hits}},
   people:()=>Object.fromEntries(Object.entries(people).map(([k,q])=>[k,{mode:q.mode,x:q.at.x,z:q.at.z,gun:!!q.gun}])),
   start:startGame_,take,stop,

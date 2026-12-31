@@ -139,7 +139,7 @@ onFrame(492,dt=>{
   if(w.game||p.room!=='city'){drop();return seldom}
   const d=distance(V.centre)
   if(!set){if(d>near||!town.current(p.x,p.z)?.built)return afar(d,near);if(R.answer(state,seconds()))save();build()}else if(d>near+60)return drop()
-  if(state.step!=='idle'&&!G.objective)G.objective=R.done(state)?'Vargamäe · '+(R.side(state.step)==='andres'?'räägi Andresega':'räägi Pearuga'):R.line(state)
+  if(state.step!=='idle'&&!G.objective)G.goal('vargamae',R.done(state)?(R.side(state.step)==='andres'?'Räägi Andresega':'Räägi Pearuga')+', töö on tehtud':R.line(state))
   dt=Math.min(dt,.1);if(set.stale)redraw()
   waters(dt);people(dt);creatures(dt);hands(dt)
 })

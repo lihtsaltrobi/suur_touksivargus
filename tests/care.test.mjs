@@ -55,10 +55,10 @@ test('dropped things and the lost cat are found, then handed back beside the res
   const bags=place(need('bags'),ways,30,0,()=>0,()=>true,5,20)
   assert.equal(bags.spots.length,3)
   let t=accept(begin(need('bags'),bags.at,bags))
-  assert.match(status(t,bags.at),/korja kokku 3 asja/)
+  assert.match(status(t,bags.at),/^Korja kokku 3 asja/)
   t=step(t,bags.spots[0],.1);assert.equal(t.carry,1)
   for(const s of bags.spots)t=step(t,s,.1)
-  assert.equal(t.phase,'help');assert.match(status(t,{x:bags.at.x+20,z:bags.at.z}),/vii asjad/)
+  assert.equal(t.phase,'help');assert.match(status(t,{x:bags.at.x+20,z:bags.at.z}),/^Vii asjad/)
   t=step(t,bags.at,.1);assert.equal(t.phase,'done')
   const cat=place(need('cat'),ways,30,0,()=>0,()=>true,5,20)
   let c=accept(begin(need('cat'),cat.at,cat))
@@ -93,7 +93,7 @@ test('B1797: the lost one rides on the back to the door, is put down beside the 
   assert.equal(shoulder(accept(begin(need('cross'),spot.at,spot))).carried,undefined)
   let t=shoulder(accept(asked))
   assert.equal(t.carried,true)
-  assert.match(status(t,spot.at),/kanna Härra \S+ koju .* E paneb maha/)
+  assert.match(status(t,spot.at),/^Kanna Härra \S+ koju/)
   // He is where the player is, however fast they go, and arrives with them.
   const half={x:(spot.at.x+spot.goal.x)/2,z:(spot.at.z+spot.goal.z)/2}
   t=step(t,half,.1)

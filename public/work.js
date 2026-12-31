@@ -3,6 +3,7 @@
 // upgrade to buy. The upgrade shows on the HUD line and in the pay of the next run. Tiers and
 // cooldowns are kept per player name in localStorage; money stays the client's stats.money.
 // Appearance and the home are bought elsewhere (hair.js, the home plugin).
+import {about} from './goal-rules.js'
 import {quits} from './pad-extras.js'
 import {mailbox} from './task-art.js'
 import {group,box,cyl,sign,bake,dispose} from './art.js'
@@ -187,7 +188,9 @@ onFrame(248,dt=>{
   const to=target(run,p)
   if(to&&(w.destination===run.goal||!w.destination||w.destination.label===byId[run.id].where)){run.goal={x:to.x,z:to.z,label:byId[run.id].title};w.destination=run.goal}
 })
-onFrame(304,()=>{if(!run)return seldom;if(!w.game&&!G.objective)G.objective=status(run,p)})
+onFrame(304,()=>{if(!run)return seldom;if(!w.game&&!G.objective)G.goal('work',status(run,p))})
+// B2290: what a press on the line tells (goal-lines.js).
+about('work',{title:()=>run&&byId[run.id].title,what:()=>run&&byId[run.id].how+'.',gets:()=>run&&eur(run.pay)+perkLine(run.id),to:()=>run?.goal,quit:()=>stop('Töö jäi pooleli')})
 testApi({tood:{load,save,
   get state(){load();return state},get run(){return run},tiers,posts,start,buy:purchase,guide,
   open:()=>{if(!phoneApp.open)phoneApp.toggle();phoneApp.use('work')},

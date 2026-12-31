@@ -1,5 +1,6 @@
 // B2343: a test drive as its driver sees it (docs/salon.md): asked for in the hall, the car stands before the door and one is in it; B2344: or a
 // helicopter on a pad of the yard; a line says how long and how far; E ends it, and it ends by itself; B2345: or a boat at a berth of the quay. The server has the car and says when it is over (server/salon.mjs); this page only drives.
+import {about} from './goal-rules.js'
 import {siteBy,trialOf,room} from './salon-rules.js'
 import {now as here} from './salon-state.js'
 import {back,go} from './plugins/salong/lines.js'
@@ -57,11 +58,12 @@ onSetup(()=>{
 })
 onUi(512,()=>{
   if(!on){if(line&&!line.hidden)line.hidden=true;return}
-  const site=siteBy[on.site],rule=trialOf(site.kind),yard=on.craft&&yards[on.site].words,d=distance(site),text=!driving()?yard?yard.trial+' algab…':'Istu autosse tagasi, muidu viib salong selle ära':d>rule.warn?yard?'Pööra ringi · siit kaugemale kui '+km(rule.far)+' '+yard.not:'Pööra ringi · auto ei käi salongist kaugemal kui '+rule.far+' m':(yard?.trial||'Proovisõit')+' · '+clock(on.until-net.now())
+  const site=siteBy[on.site],rule=trialOf(site.kind),yard=on.craft&&yards[on.site].words,d=distance(site),text=!driving()?yard?'Oota, kohe saad kohale istuda':'Istu autosse tagasi, muidu viib salong selle ära':d>rule.warn?yard?'Pööra ringi · siit kaugemale kui '+km(rule.far)+' '+yard.not:'Pööra ringi · auto ei käi salongist kaugemal kui '+rule.far+' m':'Proovi masinat ja too see tagasi · '+clock(on.until-net.now())
   if(line.textContent!==text)line.textContent=text;line.hidden=false
   if(d>rule.warn!==far){far=!far;if(far)toast((yard?.place||'Salong')+' jääb kaugele · pööra ringi')}
 })
 // At the wheel of a test car E gives it back; nothing else is offered to its driver: it does no work and is nobody's to sell.
 // B2344: a test flight before heli.js's own words (5), B2345: a test ride before boats.js's (6): E ends it anywhere, also in the air or on the bay.
 onPrompt(4.9,()=>driving()&&ask('E','Lõpeta '+(on.craft?yards[on.site].words.trial:'Proovisõit').toLowerCase(),stop,true))
+about('salonLine',{to:()=>on&&siteBy[on.site],lose:'Annad proovisõidu masina salongile tagasi.',quit:()=>stop()})
 testApi({salonDrive:{testDrive,stop,driving,get on(){return on}}})

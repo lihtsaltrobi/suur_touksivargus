@@ -4,6 +4,7 @@
 // down on a good stretch (codriver-rules.js). Pushed too far he gets out and walks, and is found by the road a little
 // later. Words are a bubble at the edge of the screen; a recorded clip plays when there is one (voice.js). Nothing here
 // changes how the car drives.
+import {about as aboutLine} from './goal-rules.js'
 import {offer} from './pad-extras.js'
 import {T,group,sign,dispose} from './art.js'
 import {navigator,pose} from './codriver-art.js'
@@ -392,7 +393,7 @@ function passenger(){
   bubble(words,n?.m||0)
 }
 onUi(247,standing)
-onFrame(302.5,()=>{if(!run)return seldom;if(aboard())G.objective='Sõida kaardilugejaga · '+run.q.name+' · '+clock(G.elapsed-run.at)})
+onFrame(302.5,()=>{if(!run)return seldom;if(aboard())G.goal('codriver','Sõida, nagu kaardilugeja ütleb: '+run.q.name+' · '+clock(G.elapsed-run.at))})
 // He sits in the driver's interpolated car, on every page.
 const seated=new Map()
 const seen=new Set()
@@ -410,6 +411,7 @@ onFrame(476,dt=>{
   }
   for(const [id,o] of seated)if(!seen.has(id)){dispose(o);seated.delete(id)}
 })
+aboutLine('codriver',{to:()=>run&&{x:run.q.to.x,z:run.q.to.z,label:run.q.to.label},quit:()=>storm()})
 testApi({codriver:{
   invite,dismiss,mute,sense,posts,runs,get H(){return H},get mem(){return mem},get joined(){return joined},get aboard(){return aboard()},get back(){return back},get walker(){return walker},get run(){return run},stands,
   get away(){return away},set away(v){away=v},begin:id=>begin(runOf(id)),did,seated,finish:()=>finish(),leave:()=>storm(),text:()=>shownText

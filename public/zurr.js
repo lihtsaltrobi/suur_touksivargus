@@ -443,23 +443,23 @@ function target(){
   return k==='bits'||k==='leave'?P.ship:null
 }
 function line(){
-  const k=part(),f=run.phase,t=target(),m=t?' · '+R.far(distance(t)):'',name=R.parts[state.part]?.name+' · '
+  const k=part(),f=run.phase,t=target(),m=t?' · '+R.far(distance(t)):''
   if(!k||flying)return ''
-  if(run.wait)return name+'Zurr ootab'+m
-  if(k==='photo')return f==='start'?'':name+(f==='search'?'otsi udusem koht · udu '+Math.round(R.blur(distance(P.photo))*100)+'%':'räägi Üloga')
-  if(k==='ring')return name+(f==='start'?'räägi Hilvega'+m:f==='walked'?'räägi Kaljuga':run.round?'kõnni ring läbi · '+Math.round(run.round*100)+'%':'otsi viljast ring'+m)
-  if(k==='silo')return name+'Ülo ootab silo ukse juures'+m
-  if(k==='hide')return name+(f==='start'?'räägi Hilvega silo juures'+m:run.jars&&near(P.cellar,30)?'räägi Hilvega keldri juures'+m:!run.seat?'võta Zurr sõidukisse':(run.jars?'Hilve kelder':'Aino kurgid')+m+' · vaatajaid '+Math.round(run.watch)+'%')
-  if(k==='grey')return name+(f==='start'?'räägi Zurriga keldri juures'+m:f==='safe'?'räägi Kaljuga':(run.seat?'Kalju silo':'võta Zurr sõidukisse')+m+(run.chase?' · hall auto '+(run.chase.c.hold>0?'seisab':R.far(run.chase.left||0)):''))
+  if(run.wait)return 'Mine Zurri juurde, ta ootab'+m
+  if(k==='photo')return f==='start'?'':(f==='search'?'Otsi udusem koht · udu '+Math.round(R.blur(distance(P.photo))*100)+'%':'Räägi Üloga')
+  if(k==='ring')return (f==='start'?'Räägi Hilvega'+m:f==='walked'?'Räägi Kaljuga':run.round?'Kõnni ring läbi · '+Math.round(run.round*100)+'%':'Otsi viljast ring'+m)
+  if(k==='silo')return 'Mine silo ukse juurde, Ülo ootab'+m
+  if(k==='hide')return (f==='start'?'Räägi Hilvega silo juures'+m:run.jars&&near(P.cellar,30)?'Räägi Hilvega keldri juures'+m:!run.seat?'Võta Zurr sõidukisse':(run.jars?'Vii Zurr Hilve keldrisse':'Vii Zurr Aino juurde kurkide järele')+m+' · vaatajaid '+Math.round(run.watch)+'%')
+  if(k==='grey')return (f==='start'?'Räägi Zurriga keldri juures'+m:f==='safe'?'Räägi Kaljuga':(run.seat?'Vii Zurr Kalju silo juurde':'Võta Zurr sõidukisse')+m+(run.chase?' · hall auto '+(run.chase.c.hold>0?'seisab':R.far(run.chase.left||0)):''))
   if(k==='bits'){
-    if(f==='start')return name+'räägi Zurriga laeva juures'+m
-    if(run.load)return name+called[run.load.id]+(run.load.held?' · vii laeva juurde'+m+' · ära jookse':' · võta uuesti üles')
-    if(run.trying)return name+'leia pingilt antenni asemele midagi'
-    if(run.steaming)return name+'leili '+run.steam+' / 3'
-    const left=[!has('cooler')&&'jahuti (Kalju)',!has('dish')&&'antenn (Ülo)',!has('stove')&&'ahi (Hilve)'].filter(Boolean);return name+(left.length?left.join(', '):'kõik on koos')
+    if(f==='start')return 'Räägi Zurriga laeva juures'+m
+    if(run.load)return run.load.held?'Vii laeva juurde: '+called[run.load.id]+m+' · ära jookse':'Võta uuesti üles: '+called[run.load.id]
+    if(run.trying)return 'Leia pingilt antenni asemele midagi'
+    if(run.steaming)return 'Viska leili · '+run.steam+'/3'
+    const left=[!has('cooler')&&'jahuti (Kalju)',!has('dish')&&'antenn (Ülo)',!has('stove')&&'ahi (Hilve)'].filter(Boolean);return left.length?'Too laeva osad: '+left.join(', '):'Pane laev kokku'
   }
-  if(f==='defend'){const d=run.siege;return name+'aur '+Math.round(d.heat)+'% · '+(d.fuel>0?'puid '+Math.ceil(d.fuel)+' s':'pane puid')+' · vorme '+d.stuck+' / '+R.stand.forms}
-  return name+'räägi Zurriga laeva juures'+m
+  if(f==='defend'){const d=run.siege;return (d.fuel>0?'Kaitse laeva':'Pane ahju puid')+' · aur '+Math.round(d.heat)+'%'+(d.fuel>0?' · puid veel '+Math.ceil(d.fuel)+' s':'')+' · vorme '+d.stuck+'/'+R.stand.forms}
+  return 'Räägi Zurriga laeva juures'+m
 }
 
 onFrame(493.1,dt=>{
@@ -491,7 +491,7 @@ onFrame(493.1,dt=>{
   if(on&&!grey)grey=A.greyCar();else if(!on&&grey){A.dispose(grey);grey=null}
   if(grey){if(run.chase)run.chase.show(grey);else{grey.position.set(P.grey.x,floor(P.grey.x,P.grey.z)+.09,P.grey.z);grey.rotation.y=P.grey.a}}
   // Over the map's own „Sihtkoht“, which says less: the way to the same place.
-  if((!G.objective||/^Sihtkoht/.test(G.objective)&&run.phase!=='start')&&part()&&(run.phase!=='start'||atVillage||atTown))G.objective=line()||G.objective
+  if((!G.objective||G.goalId==='trip'&&run.phase!=='start')&&part()&&(run.phase!=='start'||atVillage||atTown))G.goal('udunefoto',line())
 })
 let grey=null
 // A wreck will not go on: another car stands behind it, and the part goes on from here.

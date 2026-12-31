@@ -129,7 +129,7 @@ export function witnesses({w,town,net,toast,held,reactions,walls,away,tell=()=>{
     status(){
       let first=null
       for(const c of calls.values())if(c.mine&&(!first||c.left<first.left))first=c
-      return first?'Tunnistaja helistab · '+Math.max(1,Math.ceil(first.left))+' s'+(Number.isFinite(first.far)?' · '+Math.round(first.far)+' m':''):''
+      return first?'Peata tunnistaja, enne kui ta politsei kutsub · '+Math.max(1,Math.ceil(first.left))+' s'+(Number.isFinite(first.far)?' · '+Math.round(first.far)+' m':''):''
     }
   }
 }

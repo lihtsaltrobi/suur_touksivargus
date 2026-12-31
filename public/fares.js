@@ -1,6 +1,8 @@
 // Taxi job: in a stolen green Takso, L starts taking fares. A walker hails
 // from the pavement, gets in when the taxi stops beside them and pays at a
 // street point 300–1500 m away. The rules are pure so node tests can check them.
+import {fit} from './goal-rules.js'
+import {distanceText} from './distance-rules.js'
 import {headingTo} from './facing.js'
 import {fare,graph,plan} from './taxi.js'
 import {group,orb,cyl,sign,figure,dispose} from './art.js'
@@ -113,11 +115,11 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
       }
       leaving=leaving.filter(l=>l.t<=4)
       const on=driving()
-      if(!phase)return on?'L · Taksotöö':''
+      if(!phase)return on?'L · Alusta taksotööd':''
       if(!on||p.wear>=3)return stop(p.wear>=3?'Takso on romu · töö läbi':'Tulid taksost välja · töö läbi'),''
       if(phase==='look'){
         if(clock>=scan){scan=clock+1;hail()}
-        return phase==='look'?'Takso · otsin klienti · L lõpetab':''
+        return phase==='look'?'Otsi klienti: sõida ringi, kuni keegi viipab':''
       }
       if(phase==='hail'){
         // The walker waits on the spot and waves, facing the taxi.
@@ -130,7 +132,7 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
         const d=gap(spot)
         if(d>160||waited>90){release(true);phase='look';scan=clock+1;return ''}
         if(canBoard(p.speed,d))board()
-        return phase==='hail'?'Takso · klient viipab · '+Math.round(d)+' m · peatu tema kõrval':''
+        return phase==='hail'?'Peatu viipaja kõrval · '+Math.round(d)+' m':''
       }
       // Each knock that dents the bodywork is one crash, however hard.
       if((p.wear||0)>wear)crashes++
@@ -139,7 +141,7 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
       flag.visible=d<270
       if(flag.visible){flag.position.set(goal.x,town.height(goal.x,goal.z),goal.z);ring.scale.x=ring.scale.z=1+.1*Math.sin(clock*4)}
       if(arrived(p.speed,d))pay()
-      return phase==='ride'?'Takso · '+goal.label+' · '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km')+' · '+(left>0?left+' s boonuseni':Math.round(clock-started)+' s')+' · €'+payFor('taxi',fare(metres))+perkLine('taxi'):''
+      return phase==='ride'?fit('Vii sõitja: ',goal.label,' · '+distanceText(d)+' · €'+payFor('taxi',fare(metres))+(left>0?' · lisatasu veel '+left+' s':'')):''
     }
   }
   // B1881: the steps for the phone's Tööotsad. Behind the wheel the work begins by itself, once for each time one gets in.

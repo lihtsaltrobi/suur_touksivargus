@@ -28,7 +28,7 @@ extras.push((w,place)=>{
   const id=String(place.id);known.set(id,place)
   return {tick:()=>current()===place?line():'',exit:()=>{known.delete(id);if(looked===id)looked=null}}
 })
-const waits='Omanik ei maksa · räägi temaga'
+const waits='Räägi poe omanikuga, ta ei maksa kindlustust'
 function line(){
   const shop=current()
   // Asked again when the shop changes, or when no answer came in two seconds.
@@ -54,7 +54,7 @@ const talks=()=>{const shop=current();return !!shop&&!!here?.stop&&String(here.i
 onFrame(307,()=>{
   if(!talks())return
   world.prompt('E','Räägi omanikuga',()=>net.send({insure:{offer:here.id}}))
-  if(world.game||G.objective===G.indoor?.text)G.objective=waits
+  if(world.game||G.goalId==='indoor'||!G.objective)G.goal('insure',waits)
 })
 
 function got(m){

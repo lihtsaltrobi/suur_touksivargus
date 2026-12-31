@@ -450,7 +450,7 @@ export function tick(dt=.016){
   const at='gym:'+w.net.id,want=S?S.i+1:0
   if(!pending&&(w.state[at]||0)!==want){pending=true;w.change({[at]:want},()=>{pending=false},()=>{pending=false})}
   putBack();crowd(Math.min(.1,dt||.016));draw()
-  return S?machines[S.i].name+' · '+loadText(S.i,S.level)+(S.phase==='choice'?' · E kirja või F veel üks':' · E lõpeta')
+  return S?(S.phase==='choice'?'Tee veel üks või pane kirja · ':'Tee sari lõpuni · ')+machines[S.i].name+' · '+loadText(S.i,S.level)+(S.phase==='choice'?' · E kirja või F veel üks':' · E lõpeta')
     :'Treeninguid '+rec.n+' · masinal E alusta või 1–4 · kapist E riided · T riided linnas: '+(rec.keep?'jah':'ei')+' · uks viib välja · X lahku'
 }
 // For the browser check (dev/gym-check.mjs).

@@ -194,7 +194,7 @@ function tick(t,dt){
   const out=['leave','X','Tõuse']
   ui.buttons(g.st==='play'&&open?[...answers(m,b),out]:[['less','Q','Vähem',!can||n===BETS[0]],['spin','E','Keeruta',!can,true],['more','T','Rohkem',!can||n===BETS.at(-1)],['pays','F',m.pays?'Sulge tabel':'Tabel',!can&&!m.pays],out])
   if((seat.boxAt-=dt)<0||seat.w!==innerWidth||seat.h!==innerHeight){seat.boxAt=.4;seat.w=innerWidth;seat.h=innerHeight;const q=ui.free();if(!seat.box||Math.abs(q.t-seat.box.t)>3||Math.abs(q.b-seat.box.b)>3||q.r!==seat.box.r)seat.box=q}
-  return t.place.name
+  return 'Keeruta rulle või tõuse püsti'
 }
 // ---- The camera: the machine's screen in the free part of the page.
 const pose={pos:new T.Vector3(),q:new T.Quaternion()},corners=[[-.36,.76,.17],[.36,.76,.17],[-.36,1.63,.06],[.36,1.63,.06]]

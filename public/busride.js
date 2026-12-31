@@ -191,7 +191,7 @@ onUi(462,()=>{
   const all=names(v),i=upcoming(v),[line,next,dest]=hud.querySelectorAll('b,span')
   const texts=[v.k.name+' '+v.r.ref+' → '+v.r.to,
     (at(v)>=0?'Peatus: ':'Järgmine: ')+(all[i]||v.r.to),
-    v.dest!=null?'Sihtpeatus '+all[v.dest]+' · '+(left(v,v.dest)?plural(left(v,v.dest)):'siin'):v.off?'Väljud järgmises':'Sihtpeatus valimata']
+    v.dest!=null?'Väljud: '+all[v.dest]+' · '+(left(v,v.dest)?plural(left(v,v.dest)):'siin'):v.off?'Väljud järgmises':'Vali peatus, kus väljud']
   ;[line,next,dest].forEach((el,n)=>{if(el.textContent!==texts[n])el.textContent=texts[n]})
   hud.hidden=false
 })

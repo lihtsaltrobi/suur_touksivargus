@@ -253,15 +253,15 @@ onFrame(306.5,()=>{
   if(w.game)return
   const s=aboard,t=net.now()/1000
   let line=''
-  if(s?.doing==='merel')line='⛴ '+s.name+' → '+harbours[lines[s.line].ends[s.to]].name+' · kohal '+when(t+s.arrives,t)+' · K kiirkeri'
-  else if(s?.doing==='kai')line='⛴ '+s.name+(came.id===s.id&&t<came.until?' · kohal, mine maale':' → '+harbours[lines[s.line].ends[1-s.at]].name+' · väljub '+when(s.departs,t))
+  if(s?.doing==='merel')line='Oota laeval: '+harbours[lines[s.line].ends[s.to]].name+' · kohal '+when(t+s.arrives,t)+' · K kiirkeri'
+  else if(s?.doing==='kai')line=came.id===s.id&&t<came.until?'Mine laevalt maale, oled kohal':'Oota laeval: '+harbours[lines[s.line].ends[1-s.at]].name+' · väljub '+when(s.departs,t)
   else{
     const here=harbourHere(),y=here?.y,has=y&&ticketAt(y)
     if(y&&!(came.id&&t<came.until&&!has)&&(has||onGround(y,p.x,p.z,14)||Math.hypot(p.x-y.house.x,p.z-y.house.z)<16))
-      line='⛴ '+nextStep({y,g:here.state,t,has:!!has,vehicle:vehicle(),lane:has?.lane||y.free[0],inLane:laneOf(y,p.x,p.z)===has?.lane||quayFrame(y,p.x,p.z).u<30&&here.state.on})+' · '+harbours[y.q.ends[1-y.berth.end]].name // the step first: the HUD keeps that and the numbers (hud-rules.js chip)
+      line=nextStep({y,g:here.state,t,has:!!has,vehicle:vehicle(),lane:has?.lane||y.free[0],inLane:laneOf(y,p.x,p.z)===has?.lane||quayFrame(y,p.x,p.z).u<30&&here.state.on})+' · '+harbours[y.q.ends[1-y.berth.end]].name // the step first: the HUD keeps that and the numbers (hud-rules.js chip)
   }
   if(!line)return seldom
-  G.objective=G.objective?line+' · '+G.objective:line
+  G.goal('ferry',line)
 })
 const marks=berths.map(b=>({x:b.x,z:b.z,color:0x1d3a6e,icon:'⛴',label:company+' · '+b.name+' → '+harbours[lines[b.line].ends[1-b.end]].name}))
 onUi(465,()=>{for(const m of marks)if(!mapMarks.includes(m))mapMarks.push(m)})

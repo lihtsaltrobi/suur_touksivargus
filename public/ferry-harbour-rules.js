@@ -190,5 +190,5 @@ export function nextStep({y,g,t,has,vehicle,lane,inLane}){
   const start=startsAt(y,g,t,vehicle),open=g.on&&(vehicle?g.lanes[lane-1]:true)
   if(open)return (vehicle?'Sõida laevale':'Mine laevale')+' · väljub '+when(g.next.time,t)
   if(vehicle&&!inLane)return 'Sõida rajale '+lane+' · pealesõit '+when(start,t)
-  return (vehicle?'Pealesõit':'Pealeminek')+' algab '+when(start,t)
+  return (vehicle?'Oota rajal, pealesõit':'Oota kail, pealeminek')+' algab '+when(start,t)
 }

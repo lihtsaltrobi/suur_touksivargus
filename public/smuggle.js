@@ -1,8 +1,9 @@
 // B901: salavedu. A hidden market in a garage near the platform of Tamsalu sells fictional goods; a load goes by
 // train to a dealer beside the station in Tartu, Narva or Valga before the time limit. The quote shows
 // the possible profit first, the dealer shows the actual one. Kept per player name like the cellar.
+import {about} from './goal-rules.js'
 import {box,orb,group,sign,figure,ink} from './art.js'
-import {market,goods,load as crate,towns,dealerAt,day,buyPrice,quote,left,fresh,revive,knows,canKnock,start,deliver,settle,euro} from './smuggle-rules.js'
+import {market,goods,load as crate,towns,dealerAt,day,buyPrice,quote,left,fresh,revive,knows,canKnock,start,deliver,drop,lineOf,realText,settle,euro} from './smuggle-rules.js'
 import {route} from './secret-rules.js'
 import {stops} from './rail.js'
 import {toast,mapMarks} from './hud.js'
@@ -95,7 +96,7 @@ function quotePanel(good){
   p2.textContent='Aeg on linnakella minutites. Hilinedes maksab diiler 40%, tagaotsituna veel 25% vähem. '+toll.warn
   body.append(p1,table,p2)
   show('Pakkumine · '+goods[good].name,body,[
-    ...qs.map(q=>['Vii '+q.town+'sse · €'+q.cost,()=>begin(good,q.town),stats.money<q.cost]),
+    ...qs.map(q=>['Vii '+towns[q.town].into+' · €'+q.cost,()=>begin(good,q.town),stats.money<q.cost]),
     ['Tagasi',marketPanel],
   ])
 }
@@ -108,7 +109,7 @@ function begin(good,town){
   toast('Kast peale · '+towns[town].dealer+' ootab '+town+' jaama juures · '+state.run.limit+' min')
 }
 const cargo=()=>{const r=state.run;return r.qty+' × '+goods[r.good].name+' → '+r.town}
-const result=r=>r.qty+' × '+goods[r.good].name+' '+r.town+'sse · ost €'+r.cost+' · makstud €'+r.paid+' · kasum '+euro(r.profit)+(r.late?' · hilinesid':'')+(r.hot?' · politsei sabas':'')+(r.duty?' · tollimaks €'+r.duty:'')+(r.seized?' · toll võttis kauba, trahv €'+r.fine:'')
+const result=r=>r.qty+' × '+goods[r.good].name+' '+r.town+'sse · ost €'+r.cost+' · makstud €'+r.paid+' · kasum '+euro(r.profit)+(r.late?' · hilinesid':'')+(r.hot?' · politsei sabas':'')+(r.duty?' · tollimaks €'+r.duty:'')+(r.dropped?' · loobusid':'')+(r.seized?' · toll võttis kauba, trahv €'+r.fine:'')
 // B2135 part 4: the customs. cleared: 'duty' (declared, the duty comes out of the sale) or 'through' (a bluff that worked), for
 // the delivery that follows at once.
 let cleared=null
@@ -150,7 +151,7 @@ onUi(460,()=>{load();if(marker)marker.visible=knows(state)})
 onFrame(490,dt=>{
   load()
   if(knows(state)&&!mapMarks.includes(pin))mapMarks.push(pin)
-  if(state.run&&!w.game&&!G.objective){const m=left(state.run,now());G.objective='Salavedu · '+cargo()+' · '+(m>0?mins(m)+' jäänud':'hilinenud')}
+  if(state.run&&!w.game&&!G.objective){G.goal('smuggle',lineOf(state.run,now()))}
   if(p.room!=='city'){if(shed)shed.visible=false;for(const h of Object.values(huts))h.visible=false;return state.run?undefined:seldom}
   let least=distance(market)
   if(least<300){shed??=buildShed();shed.visible=true;shed.position.y=floor(market.x,market.z)}else if(shed)shed.visible=false
@@ -169,5 +170,16 @@ onPrompt(227,()=>{
   load()
   if(canKnock(state,distance(market.door)))return ask('E',knows(state)?'Tamsalu salaturg · garaaž 7':'Garaažiuks on paokil · vaata sisse',marketPanel)
 })
+// B2290: given up from the line. The crate is lost and nothing is paid back: that is the whole price, so nothing is won by it.
+function giveUp(){
+  load();const town=state.run?.town,r=drop(state);if(!r)return
+  save();if(w.destination===dealers[town])w.destination=null
+  sound.thud?.(.6);toast('Kast jäi maha · '+goods[r.good].name+' läksid kaotsi, kaotasid €'+r.cost)
+}
+about('smuggle',{
+  gets(){const r=state.run;if(!r)return '';const s=settle(r,now(),w.wanted);return '€'+s.paid+(s.late?' (hilinenud: 40%)':'')+(s.hot?' (politsei otsib sind: veel 25% vähem)':'')+' · kast maksis €'+r.cost},
+  what(){const r=state.run;if(!r)return '';const m=left(r,now());return 'Ostsid Tamsalu salaturult kasti kaupa. '+towns[r.town].dealer+' ostab selle '+towns[r.town].at+' jaama juures. '+(m>0?'Aeg käib linna kella järgi: '+mins(m)+' on päriselt umbes '+realText(m)+'.':'Aeg sai täis, aga kaup läheb ikka kaubaks.')},
+  lose(){const r=state.run;return r?'Kast läheb kaotsi ja makstud €'+r.cost+' tagasi ei saa.':''},
+  to:()=>state.run&&dealers[state.run.town],quit:giveUp})
 testApi({smuggle:{get state(){return state},market,dealers,goods,towns,save,load,quote:(g,t)=>quote(g,t,day(now())),
   line:()=>last,reset(){state=fresh();save()},age(m){if(state.run)state.run.start-=m*60000*45/1440;save()}}})

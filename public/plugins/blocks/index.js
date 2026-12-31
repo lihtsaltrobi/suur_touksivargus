@@ -229,7 +229,7 @@ export function tick(dt=.016){
   const p=w.p,t=performance.now()
   // The connection may have been away: joining again only asks how things are.
   if(t>askAt){askAt=t+4000;send({join:true})}
-  if(!st){hud.hidden=true;return 'Ootan väljakut · X välja'}
+  if(!st){hud.hidden=true;return 'Oota, väljak saab kohe valmis · X välja'}
   hud.hidden=false
   const out=who(me())?.out
   p.x=Math.max(.34-R.EDGE.x,Math.min(R.EDGE.x-.34,p.x));p.z=Math.max(.34-R.EDGE.z,Math.min(R.EDGE.z-.34,p.z))
@@ -250,8 +250,8 @@ export function tick(dt=.016){
   const s=hands();teach()
   if(st.phase==='over')w.prompt('E','Revanš',()=>press('E'))
   board()
-  const line=st.phase==='over'?(done?.won?'E uuesti, arvuti on nüüd tugevam':'E uuesti'):R.hint({phase:st.phase,out:fallen?'water':out&&who(me()).why,carry:!!carried(),...s,team:myTeam(),p,blocks:st.blocks,dry:st.dry})
-  return (st.phase==='over'&&done&&!done.solo?'E uuesti':line)+' · X välja'
+  const line=st.phase==='over'?(done?.won?'Mängi uuesti, arvuti on nüüd tugevam · E':'Mängi uuesti · E'):R.hint({phase:st.phase,out:fallen?'water':out&&who(me()).why,carry:!!carried(),...s,team:myTeam(),p,blocks:st.blocks,dry:st.dry})
+  return (st.phase==='over'&&done&&!done.solo?'Mängi uuesti · E':line)+' · X välja'
 }
 // For the browser check (dev/blocks-check.mjs).
 export const look=()=>st&&{...st,me:me(),team:myTeam(),out:who(me())?.out||0,fallen,carry:carried()?.i??null,done,best,streak,bot}

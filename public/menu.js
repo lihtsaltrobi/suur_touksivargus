@@ -7,10 +7,11 @@ import {releaseMouse} from './pointer.js'
 import {showActions} from './actions.js'
 import {pad,glyph} from './rumble.js'
 import {weapons} from './weapons.js'
-import {line as say} from './hud.js'
+import {line as say,plain} from './hud.js'
+import {tell as tellGoal,ask} from './goal-lines.js'
 import {shown} from './screen.js'
 
-let menu,button,played=0,saved=0,told=null
+let menu,button,moved=false,played=0,saved=0,told=null
 const others=()=>[...document.querySelectorAll('dialog[open]')].some(d=>d!==menu)
 export function openMenu(){
   if(!menu||menu.open)return
@@ -18,7 +19,7 @@ export function openMenu(){
   // The phone's dot shows on the ☰ and on its entry.
   menu.querySelector('#phoneButton .dot').hidden=document.getElementById('unread').hidden
   tell();menu.showModal()
-  menu.querySelector('button').focus()
+  menu.querySelector('.entries button').focus();moved=false
 }
 // B2272: what the game screen does not say all the time: the time, the place, the money, how one is, the city, and every task
 // that waits behind the one in the corner, with its buttons.
@@ -29,16 +30,23 @@ function tell(){
   if(!w.game)for(const i of w.stats.owned)has.push(weapons[i].name.toLowerCase())
   if(w.stats.grenades)has.push('granaate '+w.stats.grenades);if(w.stats.drone)has.push('droon')
   $('nowBody').textContent=has.join(' · ')
-  const rows=[...document.getElementById('tasks').children].filter(el=>!el.hidden&&el.textContent.trim())
+  const rows=[...document.getElementById('tasks').children].filter(el=>el.id==='goal'?G.objective:!el.hidden&&el.textContent.trim()) // the goal also while it is said in the middle
   $('nowTasks').replaceChildren(...rows.map(el=>{
     const row=document.createElement('div'),text=document.createElement('span'),own=el.id==='goal'
     text.textContent=own?$('objective').textContent:[...el.childNodes].filter(n=>n.nodeName!=='BUTTON'&&n.textContent.trim()).map(n=>n.textContent.trim()).join(' · ');row.append(text)
+    const what=document.createElement('button');what.type='button';what.textContent='Mis see on?';what.onclick=()=>{menu.close();tellGoal(el)};row.append(what)
     if(!own)for(const b of el.querySelectorAll('button:not([hidden])')){
       const go=document.createElement('button');go.type='button';go.textContent=b.textContent.replace(b.querySelector('kbd')?.textContent||'\0','').trim();go.onclick=()=>{menu.close();b.click()};row.append(go)
     }
     return row
   }))
-  $('nowTasks').hidden=!rows.length
+  // What a nearer line stands before (goal() in game.js) goes on behind it.
+  if(G.under&&G.under!==G.objective){
+    const row=document.createElement('div'),text=document.createElement('span'),what=document.createElement('button'),id=G.underId
+    text.textContent=plain(G.under);what.type='button';what.textContent='Mis see on?';what.onclick=()=>{menu.close();ask(id,text.textContent)}
+    row.append(text,what);$('nowTasks').append(row)
+  }
+  $('nowTasks').hidden=!$('nowTasks').childElementCount
 }
 export const closeMenu=()=>menu?.open&&menu.close()
 export function toggleMenu(){menu?.open?closeMenu():openMenu()}
@@ -47,6 +55,13 @@ function grid(e){
   const columns=Math.max(1,Math.round(menu.querySelector('.entries').clientWidth/(all[0].clientWidth||1)))
   const step={ArrowRight:1,ArrowLeft:-1,ArrowDown:columns,ArrowUp:-columns}[e.code]
   if(!step)return false
+  // B2290: the tasks above are one column of their own: up from the first row, down out of the last.
+  const tasks=[...menu.querySelectorAll('#nowTasks button')],j=tasks.indexOf(document.activeElement)
+  if(j>=0||tasks.length&&step<0&&i>=0&&i+step<0){
+    const to=j<0?tasks.length-1:j+Math.sign(step)
+    ;(to<0?all.at(-1):to<tasks.length?tasks[to]:all[0]).focus()
+    return true
+  }
   all[(Math.max(0,i)+step+all.length)%all.length].focus()
   return true
 }
@@ -65,9 +80,10 @@ onSetup(()=>{
   menu.addEventListener('keydown',e=>{
     if(e.code==='Tab'){e.preventDefault();e.stopPropagation();menu.close();return}
     if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
-    const entry=entryFor(e.code)
+    // B2290: Enter is the chat until the arrows have chosen something: then it is that.
+    const entry=e.code==='Enter'&&moved?null:entryFor(e.code)
     if(entry){e.preventDefault();e.stopPropagation();document.getElementById(entry.id).click();return}
-    if(grid(e)){e.preventDefault();e.stopPropagation()}
+    if(grid(e)){moved=true;e.preventDefault();e.stopPropagation()}
   })
   try{played=+localStorage.getItem('tutorial')||0}catch{played=TUTORIAL.seconds}
   saved=played

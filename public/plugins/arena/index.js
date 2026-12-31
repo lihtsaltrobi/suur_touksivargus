@@ -102,8 +102,8 @@ export function tick(){
   last=now
   if(s.end&&w.now()>s.end&&players[0]===w.net.id)w.change({round:round+1,end:w.now()+60000})
   const left=Math.max(0,Math.ceil(((s.end||now)-now)/1000))+' s · klõps tulistab · X lahku'
-  if(players.length===1)return 'Võite järjest '+streak+(best>streak?' · parim '+best:'')+' · arvuti tase '+(level+1)+'/'+(top+1)+' · '+left
-  return (team?'Punased':'Sinised')+' · voor '+(round+1)+' · '+(s.scores||[0,0]).join(' : ')+' · '+left
+  if(players.length===1)return 'Tulista arvuti maha · tase '+(level+1)+'/'+(top+1)+' · võite järjest '+streak+' · aega '+left
+  return 'Tulista '+(team?'sinised':'punased')+' maha · voor '+(round+1)+' · '+(s.scores||[0,0]).join(' : ')+' · '+left
 }
 // For the browser check.
 export const state=()=>w&&{level,streak,hp,raised,mode:bot_.mode}

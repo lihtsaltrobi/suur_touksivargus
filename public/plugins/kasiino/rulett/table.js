@@ -231,7 +231,7 @@ function tick(t,dt,now){
     marks.push({x:(hit.x+1)/2*innerWidth,y:(1-hit.y)/2*innerHeight,back:css(t.mine),ink:t.mine===5?'#172233':'#fff',text:String(wins&&s*1000>LANDS+2500?n*backOf(q):n),won:wins})
   }
   ui.marks(marks)
-  return 'Rulett'
+  return 'Pane žetoon lauale ja oota, kuhu kuul jääb'
 }
 
 // ---- The camera: what is to be seen fitted into the free part of the screen, whatever the screen (table-view.js).

@@ -115,7 +115,7 @@ export function pose(body,id){
 export function tick(dt){
   if(melt){melt=false;w.toast('Šnelli tiik on sula · jääkeeglit mängitakse talvel');leave();return ' '}
   const g=game(),members=w.members,t=now(),me=w.net.id;scores(g)
-  if(!g){hud.style.display='none';aimLine(false);w.prompt('E','Alusta mängu',()=>commit(start(w.members,now())));return 'Jääkeegel · '+(members.length>1?members.length+' mängijat':'üksi mängid arvuti vastu')+' · X tagasi'}
+  if(!g){hud.style.display='none';aimLine(false);w.prompt('E','Alusta mängu',()=>commit(start(w.members,now())));return 'Alusta jääkeeglit · '+(members.length>1?members.length+' mängijat':'mängid arvuti vastu')+' · X tagasi'}
   const join=leader()&&admit(g,members);if(join)commit(join)
   const mine=teamOf(g,me),turn=thrower(g,members),mineNow=turn===me&&!g.throw&&!g.over,name=teamNames[teamToThrow(g)]
   const row=g.score[0]+' : '+g.score[1]
@@ -139,9 +139,9 @@ export function tick(dt){
     const won=g.score[0]===g.score[1]?-1:+(g.score[1]>g.score[0])
     if(paid!==g.over){paid=g.over;const sum=t-g.over<20?pay(g,me):0;if(sum){earn(w.stats,sum,'jaakeegel');sound.ping()}w.toast(won<0?'Viik '+row:teamNames[won]+' võitis '+row+(sum?' · +€'+sum:''))}
     w.prompt('E','Uus mäng',()=>commit(start(w.members,now())))
-    return (won<0?'Viik':teamNames[won]+' võitis')+' · '+row+' · X tagasi'
+    return 'Alusta uut mängu · '+(won<0?'viik':teamNames[won]+' võitis')+' '+row+' · X tagasi'
   }
   const c=count(g.stones),near=c.team<0?'':' · majas juhib '+teamNames[c.team].toLowerCase()
-  return (g.end+1)+'. voor · '+row+' · '+(g.throw?name+' kivi libiseb':mineNow?'sinu kord':(turn?w.name(turn):'Arvuti')+' viskab')+near+(mine<0?' · vaatad pealt':'')
+  return (g.throw?'Vaata, kuidas kivi libiseb':mineNow&&!(mine<0)?'Lükka kivi pesa keskele':'Oota, '+(turn?w.name(turn):'arvuti')+' viskab')+' · '+(g.end+1)+'. voor, '+row+near
 }
 export function exit(){hud?.remove();w=meshes=hud=board=shot=line=null}

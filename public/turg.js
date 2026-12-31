@@ -68,7 +68,7 @@ function meet(dt){
   if(!meeting){meeting={k:q.k,t:0,x:p.x,z:p.z,v:0,asked:false};thud(1);if(p.ride)toast(L.meets[q.k].wave)}
   const o=meeting;o.t+=dt;o.v+=(Math.hypot(p.x-o.x,p.z-o.z)/Math.max(dt,.001)-o.v)*Math.min(1,dt*4);o.x=p.x;o.z=p.z
   if(o.asked){if(!ui.modal&&o.t>o.asked+.5)reply(flee(q.k));return}
-  if(p.ride&&o.v>1.5){if(!G.objective)G.objective=L.meets[q.k].title+' · peata auto ('+Math.max(0,Math.ceil(R.WAVE-o.t))+' s)';if(o.t>R.WAVE)reply(flee(q.k));return}
+  if(p.ride&&o.v>1.5){if(!G.objective)G.goal('salakaup','Peata auto: '+L.meets[q.k].title+' · '+Math.max(0,Math.ceil(R.WAVE-o.t))+' s');if(o.t>R.WAVE)reply(flee(q.k));return}
   if(ui.modal)return
   const c=L.meets[q.k];o.asked=o.t;releaseMouse()
   ui.choose(c.title,c.text,R.meetings[q.k].map(how=>[c.how[how]+(how==='maksa'&&q.cost?' · €'+q.cost:''),()=>reply(how)]),{here:true,sudden:true})

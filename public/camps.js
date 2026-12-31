@@ -280,11 +280,11 @@ onFrame(304.7,()=>{
   if(w.game||p.room!=='city')return
   const t=now(),c=camp,in_=inside(c,p.x,p.z),hole=onFence(c,c.hole)
   let line=''
-  if(sounding(state,t))line='HÄIRE · '+c.name+' · värav on kinni · '+(p.ride==='Tank'?'sõida tankiga väravast läbi':'põgene aia augu kaudu ('+far(distance(hole))+')')
-  else if(hidden)line='Peidus veoki kastis · '+(truck?.at.phase==='wait'?'veok sõidab varsti sisse':'sõidad linnakusse')
-  else if(in_)line=c.unit+' · '+(c.tank?'tank seisab platsil · E istub sisse':'lennuk seisab angaari ees · E istub sisse')+' · valvurid näevad koonuses'
-  else if(distance(middle(c))<400)line=c.unit+' · aias on auk ('+far(distance(hole))+') · varustusveok tuleb iga 3 min · pimedas näevad valvurid vähem'
-  if(line)G.objective=G.objective?line+' · '+G.objective:line
+  if(sounding(state,t))line='HÄIRE · '+(p.ride==='Tank'?'sõida tankiga väravast läbi':'põgene läbi aia augu · '+far(distance(hole)))
+  else if(hidden)line='Oota veoki kastis · '+(truck?.at.phase==='wait'?'veok sõidab varsti linnakusse':'sõidad linnakusse')
+  else if(in_)line='Hiili '+(c.tank?'platsile tankini':'angaari ette lennukini')+' ja istu sisse · valvurid näevad ettepoole'
+  else if(distance(middle(c))<400)line='Linnakusse pääsed läbi aia augu · '+far(distance(hole))+' · või peida end veokisse'
+  if(line)G.goal('camp',line)
 })
 onPrompt(8,()=>{
   if(!hidden)return false

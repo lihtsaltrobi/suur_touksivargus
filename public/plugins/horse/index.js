@@ -214,9 +214,9 @@ export function tick(){
   }
   if(alone)botTurn(dt,mine,f<1)
   showBar(mine&&held&&f>=1,toHoop(w.p,hoop))
-  const goal=!mine?name(t)+(t===BOT?' viskab':' viskab · oota'):held?'Sihi korvi · hoia F, lase lahti rohelisel':'Võta pall'
+  const goal=!mine?'Oota, '+name(t)+' viskab':held?'Sihi korvi · hoia F, lase lahti rohelisel':'Võta pall'
   const row='miinuseid: '+players().map(id=>name(id)+' '+(s.scores?.[id]||0)).join(', ')
-  return goal+(s.challenge?mine?' · korda viset kuldsest ringist':' · peab viset kordama':'')+' · '+row+' · X lahku'
+  return goal+(s.challenge?mine?' · korda viset kuldsest ringist':'':'')+' · '+row+' · X lahku'
 }
 // What a throw did, once the ball is down.
 function told(s){

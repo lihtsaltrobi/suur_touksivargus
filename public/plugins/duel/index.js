@@ -139,8 +139,8 @@ export function tick(){
   if(!solo&&(!d||d.pair.every(id=>members.includes(id))))full=now
   if(!solo&&members[0]===w.net.id){const patch=next(d,members,now,now-full);if(patch)w.change(patch)}
   if(!d||!d.pair.includes(w.net.id)){
-    if(d&&!d.winner){cover(d);return 'Pealtvaataja · '+score(d,named)+' · X lahku'}
-    return 'Ootan vastast · '+(members.length>1?'':'arvuti tuleb '+Math.max(1,Math.ceil((WAIT-(now-alone))/1000))+' s pärast · ')+'X lahku'
+    if(d&&!d.winner){cover(d);return 'Vaata võitlust · '+score(d,named)+' · X lahku'}
+    return 'Oota vastast · '+(members.length>1?'':'arvuti tuleb '+Math.max(1,Math.ceil((WAIT-(now-alone))/1000))+' s pärast · ')+'X lahku'
   }
   // A new round puts both fighters back in their corners with full health.
   const key=d.pair.join()+':'+d.round
@@ -157,10 +157,10 @@ export function tick(){
     }
     // Both fighters step out of the ring at the gate, side by side.
     if(!solo&&now>d.done&&!leaving&&(leaving=true))leave()
-    return 'Võitja '+named(d.winner)+' · '+score(d,named)+(solo?' · uus matš kohe · X lahku':'')
+    return 'Oota uut matši · võitis '+named(d.winner)+' · '+score(d,named)+(solo?' · uus matš kohe · X lahku':'')
   }
   const wait=Math.ceil((d.start-now)/1000)
-  return (wait>0?'Valmis… '+wait:'Võitle! · klõps tulistab')+' · voor '+(d.round+1)+' · '+score(d,named)+' · X lahku'
+  return (wait>0?'Valmistu · '+wait:'Tulista vastane maha · klõps tulistab')+' · voor '+(d.round+1)+' · '+score(d,named)+' · X lahku'
 }
 // The pieces move when a round's place differs from the one they stand in.
 let stood=''

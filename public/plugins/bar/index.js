@@ -277,7 +277,7 @@ export function tick(){
   const {x,z}=w.p
   if(x<-4.2&&x>-6.3&&z>-3.6&&z<-.8)w.prompt('E',dish.name+' · €'+dish.price,()=>w.eat?.())
   else if(x<-4.2&&x>-6.3&&z>-3.6&&z<5.6)w.prompt('E','Jook · €'+price,buy)
-  return (want?'Tantsid · '+moves[want]+' · G lõpeta':'G tantsi · 1–3 liigutused')+' · baarist E jook või seapraad · uks viib välja · X lahku'
+  return (want?'Tantsi: '+moves[want]+' · G lõpeta':'Tantsi või osta baarist jook · G tantsi · 1–3 liigutused')+' · X lahku'
 }
 // After a drink the camera sways gently for a few seconds.
 export function view(camera){

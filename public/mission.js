@@ -2,6 +2,7 @@
 // up, the result. The server runs it (server/mission.mjs); this asks {mission:{…}} and shows what it hears. How a kind of
 // work looks in the street is mission-art.js; the party itself and the list of missions are party.js. For what comes later:
 // told (fn(view, was)) hears of every change: the shared scenes, a step's `scene`, hang on it.
+import {about,fit,order} from './goal-rules.js'
 import {toast,mapMarks} from './hud.js'
 import {damage,callAmbulance} from './wounds.js'
 import {shielded} from './takecover-rules.js'
@@ -186,18 +187,18 @@ function line(){
     return def().title+(e.done?' · tehtud':' · osaliselt tehtud')+(e.euros?' · €'+e.euros:'')+(e.next?' · '+e.next:'')+(e.ahead?' · sinul ette tehtud':'')+(e.perk?' · uus oskus: '+perks[e.perk].name:'')+(e.thing?' · said: '+things[e.thing]?.name:'')
   }
   const me=rec(m)
-  if(!me?.in)return 'Brigaad: '+def().steps[v.step].text
+  if(!me?.in)return fit('Aita brigaadi · ',def().steps[v.step].text)
   if(v.again&&v.why)return v.why+' Samm algab uuesti.' // B2014
-  if(me.down)return me.help?nameOf(me.help.by)+' aitab su püsti':v.again?'Kõik on maas · samm algab uuesti':'Oled maas · '+(mates.some(q=>q.m!==m&&q.id)?'kaaslane saab aidata ':'')+secs(me.down+M.down-net.now())
+  if(me.down)return me.help?'Oota, '+nameOf(me.help.by)+' aitab su püsti':v.again?'Oota, samm algab uuesti · kõik on maas':'Oota abi, oled maas · '+(mates.some(q=>q.m!==m&&q.id)?'kaaslane saab aidata ':'')+secs(me.down+M.down-net.now())
   const helped=v.who.find(q=>q.help?.by===m)
   if(helped)return 'Aitad: '+nameOf(helped.m)+' · jää lähedale'
   const lies=v.who.find(q=>q.down&&!q.help)
-  if(lies)return nameOf(lies.m)+' on maas · aita '+secs(lies.down+M.down-net.now())
-  if(v.film)return v.film.end-net.now()<700?'':'Teised vaatavad stseeni · '+secs(v.film.end-net.now()) // B2013
+  if(lies)return 'Aita '+nameOf(lies.m)+' püsti · '+secs(lies.down+M.down-net.now())
+  if(v.film)return v.film.end-net.now()<700?'':'Oota, teised vaatavad stseeni · '+secs(v.film.end-net.now()) // B2013
   const d=part()
   if(!d)return def().title
   const more=cab()&&(d.kind==='carry'||d.kind==='use'||d.kind==='hold'&&!d.ride)?'tule autost välja':does[d.kind].line(v.s,d)
-  return d.text+(more?' · '+more:'')
+  return order(d.text,d.kind==='choose')+(more?' · '+more:'')
 }
 function hud(){
   if(!bar)return
@@ -262,4 +263,5 @@ onPrompt(75.45,()=>{
 })
 // The same as the button of the line, for a gamepad and the keyboard: the last of all, for half a minute, not at once.
 onPrompt(262,()=>{const t=performance.now()-joinAt;return running()&&!rec(m)?.in&&free()&&t>900&&t<30e3&&ask('E',joinText,join)})
+about('missionLine',{title:()=>def()?.title,to(){const g=inside()&&now.view.go?.[0];return g?{x:g[0],z:g[1],label:def().title,mission:true}:null},can:()=>running()&&inside(),quit:()=>leave()})
 testApi({mission:{get view(){return now.view},get end(){return now.end},get debug(){return now.debug},get m(){return m},inside,start,join,leave,act,hit,send,said:()=>[...said],line:()=>bar.hidden?'':words.textContent,cast:()=>scene?.cast?.()||[],companions,shut,sample}})

@@ -123,7 +123,7 @@ export function drones({p,stats,net,root,toast,floor,walls,hits,others,refuse,th
     },
     status(){
       const high=Math.max(0,Math.round(d.y-floor(d.x,d.z))),far=Math.hypot(d.x-p.x,d.z-p.z)
-      return 'Droon · aku '+Math.ceil(battery*100)+'% · kõrgus '+high+' m · pomme '+stats.bombs+(far>drone.range-8?' · levi piir':'')
+      return (far>drone.range-8?'Too droon tagasi, levi lõpeb':'Juhi drooni')+' · aku '+Math.ceil(battery*100)+'% · kõrgus '+high+' m · pomme '+stats.bombs
     },
     // What a shooter can hit: the middle of the target is the drone's body.
     targets(){return others().filter(q=>q.drone&&!q.chill).map(q=>({x:q.drone.x,y:q.drone.y-1,z:q.drone.z,pilot:q.id}))},

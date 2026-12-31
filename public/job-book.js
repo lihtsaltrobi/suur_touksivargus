@@ -3,6 +3,7 @@
 // on the screen, step by step, until the work is paid, given up or cancelled. One at a time. The entries are in
 // job-list.js, the rules in job-registry.js; the book pays nothing itself. The list is worked out only while the app is
 // open, the step twice a second while something is on.
+import {about} from './goal-rules.js'
 import {follow} from './mission-starts.js'
 import {offer as padRow} from './pad-extras.js'
 import {mount,card,row,facts,button,actions,note,heading,list,empty} from './phone-ui.js'
@@ -102,7 +103,7 @@ function show(){
   line.hidden=!text||!!w.game
   if(!text)return
   const [b,span,go,off]=line.children
-  b.textContent=on?on.def.title:'Esimene tööots?'
+  b.textContent=on?on.def.title:'Proovi tööd'
   span.textContent=text;go.hidden=!o
   off.setAttribute('aria-label',on?'Lõpeta tööots':'Sulge pakkumine');off.title=on?'Lõpeta tööots':'Sulge'
 }
@@ -112,7 +113,7 @@ export function makeOffer(){
   load()
   const r=first(here());if(!r||on)return false
   state={...state,offered:true};save()
-  offer={id:r.def.id,text:r.def.title+' · '+farText(here(),r.at)+' · '+r.pay};offerAt=G.elapsed
+  offer={id:r.def.id,text:r.def.line.split('. ')[0].replace(/\.$/,'')+' · '+(r.d<25?'siinsamas':farText(here(),r.at))+' · '+r.pay};offerAt=G.elapsed
   phoneApp?.mark('jobs',1);show();return true
 }
 const asked=()=>{try{return location.search!=='?test'||sessionStorage.getItem('jobs-test')==='1'}catch{return false}}
@@ -197,5 +198,6 @@ onFrame(519,()=>{
   toast('Leitud: '+seen.map(id=>job(id).title).join(', ')+' · telefonis Tööotsad')
 })
 onUi(311,()=>{if(open()&&G.elapsed>=drawAt){drawAt=G.elapsed+1;draw()}})
+about('jobStep',{job:()=>on?.def.id||offer?.id,to:()=>on?current()?.at||on.mine||on.pin:null})
 testApi({jobbook:{pick,cancel,makeOffer,rows:()=>rows(here(),{place}).map(r=>({id:r.def.id,d:Math.round(r.d),pay:r.pay,note:r.note})),
   get state(){load();return state},get on(){return on&&{id:on.def.id,i:on.i,text:on.text,mine:on.mine,muted:on.muted}},get offer(){return offer}}})

@@ -1,3 +1,4 @@
+import {fit} from './goal-rules.js'
 import {group,box,orb,cyl,sign,pedestrian} from './art.js'
 import {owns,frame,spot} from './venues.js'
 import {deed,testApi} from './game.js'
@@ -133,7 +134,8 @@ export function errands({w,net,toast,stats,ui,release,sound}){
     status(){
       if(!e)return ''
       const open=left(),goal=this.pin,d=straight(p,goal)
-      return 'Poeskäik · '+(total(open)?'puudu '+listText(open):total(e.basket)?'maksa kassas €'+cost(e.basket):'vii kaubad kontorisse')+(d>12?' · '+distanceText(d):'')+' · X loobu'
+      const far=d>12?' · '+distanceText(d):''
+      return total(open)?fit('Võta Toidupoest: ',listText(open),far):total(e.basket)?'Maksa kaup kassas · €'+cost(e.basket):'Vii kaubad kontorisse, 3. korrusele külmkapi juurde'+far
     },
   }
 }

@@ -314,11 +314,11 @@ export function tick(dt=.016){
     if(lead)w.prompt('E','Jään saali',()=>send({no:1}))
     else w.prompt('E',want?'Võta käsi alla':'Käsi püsti · tahan lavale',()=>send({want:want?0:1}))
   }
-  if(on)return '♪ '+(line?.text||'plaks, plaks, plaks')+(mine||touch?'':' · F iga silbi peal')
-  if(round)return song.title+' algab '+Math.ceil(-t)+' s pärast · eeslaulja '+leader()
-  if(evening)return 'Kohe tuleb järgmine laul'+(want?' · käsi on püsti':'')
+  if(on)return 'Laula: '+(line?.text||'plaks, plaks, plaks')+(mine||touch?'':' · F iga silbi peal')
+  if(round)return 'Valmistu laulma: '+song.title+' · '+Math.ceil(-t)+' s · eeslaulja '+leader()
+  if(evening)return 'Oota, kohe tuleb järgmine laul'+(want?' · käsi on püsti':'')
   const left=(R.nextShow(now())-now())/1000
-  return 'Õhtu algab '+R.clock(left)+' pärast'+(touch?'':' · 1–5 alusta laulu kohe')+(want?' · käsi on püsti':'')+' · uks viib välja'+(touch?'':' · X lahku')
+  return 'Oota, lauluõhtu algab '+R.clock(left)+' pärast'+(touch?'':' · 1–5 alusta laulu kohe')+(want?' · käsi on püsti':'')+(touch?'':' · X lahku')
 }
 // For the browser check (dev/singalong-check.mjs).
 export const state=()=>w&&{round,song,mine,voices,best,top,want,card,t:into(),leading:leading(),held:[...held],who:[...who],drawn:H.drawn(h.crowd),chart:round?mine?.chart||R.chart(round.song,leading()):null,said:bubble?.text||'',now:now()}

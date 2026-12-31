@@ -7,7 +7,7 @@ B2272. A player on a phone counted more than fifteen things on the screen at onc
 1. **At most four things** at once, besides the touch buttons and what belongs to a thing in the world (the crosshair, a frame round a target, a speech bubble, a name over a head).
 2. **A number comes when it changes or matters, then goes.** Health after a blow (and always under 36), the vest and the money for 4–5 s; the money also while the yellow hint has a price in it. **One number stays** (the players' vote, B2289): with a weapon in the hand its outline and the rounds left, below.
 3. **One place for messages, one at a time.** What must be done at once first, then answers, the task, the line of a ride, the chat, a place, a tip. Each leaves by itself; the same words do not come again within a minute. A message waits while more important things fill the screen.
-4. **One line for what one is doing**, top left: mission, gang job, event, ride, goal, favour, care, pet, offer of work, in this order. The others stand in ☰.
+4. **One line for what one is doing**, top left: mission, gang job, event, ride, goal, favour, care, pet, offer of work, in this order. The others stand in ☰. It says the next step in words that need no knowledge of what went before, and a press on it tells the rest (B2290, below).
 5. **A letter is told once.** After that a red dot on ☰ and on the phone.
 6. **The clock, the date, the place, the mode, who is online, all of one's money and gear: in ☰**, first thing, and on the phone. A mission that runs against time shows its own seconds.
 7. **Buttons follow the situation.** What cannot be done now has no button. Fingers get at least 44 px, letters at least 12.
@@ -36,6 +36,26 @@ The places are the same everywhere: **messages** top middle, **task** top left, 
 
 A new player gets the controls as tips, six seconds each, one after another in the place of the messages, never in a fight. They are always in ☰ → *Seaded → Juhtimine*.
 
+## The line of the task
+
+B2290. A player saw *Salavedu · 10 × Kummikanad → Tartu* and knew neither what it was nor what to do. So the line must be understood **alone, also by one who comes back after days**.
+
+1. **It begins with a verb**: what, where, to whom, how long there is. *Vii kast kummikanu Tartusse, jaama juurde Porgandi-Paulile · 35 min*. Not the name of the job, not a sign (→, ×, an emoji) instead of a word. Only an alarm may stand before it (*POLITSEI · peatu tee ääres*).
+2. **At most 72 characters** without the key hints at its end: two or three lines on a phone 360 px wide, never cut by the screen. `fit(head, name, tail)` shortens a long name and keeps the verb and the numbers.
+3. **A press on it** (finger or mouse; by keyboard ☰ with *Tab*, arrow up, *Mis see on?*; by controller ☰ or the wheel's *Mis ülesanne see on?*) opens one small window: what it is, what one gets, *Juhata kohale* where there is a place, *Loobu* where giving up makes sense. *Loobu* asks once more and says what is lost.
+4. **Giving up never pays and never saves from a loss** (docs/economy.md, 8): it uses the job's own end, with its fee, or it loses what was paid. What cannot be given up (a deal, a step of a gang job, a chase) has no button.
+5. *Juhata kohale* sets the map's target again, however it was changed.
+
+A new line:
+
+```js
+import {about,fit} from './goal-rules.js'
+G.goal('smuggle',lineOf(run,now))          // each frame while it goes on; the id is in `lines` of goal-rules.js
+about('smuggle',{to:()=>dealers[run.town],quit:giveUp,can:()=>!!run})  // what the window can do; a job of the job book has this from there
+```
+
+`lines` holds the words of the window: `what` (one sentence), `gets`, `lose`. `tests/goal-lines.test.mjs` fails on a line without an id or a verb, or with too many letters; `dev/hud-check.mjs` looks at the line really shown. All old and new lines: [goal-lines.md](goal-lines.md).
+
 ## The weapon in the hand
 
 B2289, after a vote of the players. An outline of the weapon and the rounds left stand top right as long as the weapon is in the hand; the name comes for four seconds when the weapon changes.
@@ -63,7 +83,7 @@ B2289, after a vote of the players. An outline of the weapon and the rounds left
 | Stars and the police line | stars, crime, seconds and sight at once, in English | stars and one word, under them the signs of what the police know (B2122), one thing together |
 | Small map | always | stays; not in rooms, flights and under windows |
 | Letter *Kiri ootab telefonis* | until it was read | once; then the dot |
-| Objective | a wide bar | said once, then the task line |
+| Objective | a wide bar | said once, then the task line, whole; a press opens what it is |
 | Toasts, place name, tips, fight feed, chat | five places | one place, one at a time |
 | Name of the vehicle (B2224) | 3 s | the same 3 s, in the place of the messages |
 | Yellow hint | middle of the screen on a phone | the action button by the thumb; on a computer as it was |
@@ -85,7 +105,7 @@ B2289, after a vote of the players. An outline of the weapon and the rounds left
 
 ## A new thing on the screen
 
-First ask whether it can be a message (`toast`), the objective (`G.objective`) or a line in ☰. If it cannot:
+First ask whether it can be a message (`toast`), the objective (`G.goal(id, text)`, see above) or a line in ☰. If it cannot:
 
 ```js
 import {show,task,over} from './screen.js'

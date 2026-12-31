@@ -98,9 +98,9 @@ export const verdicts=[
 ]
 export const after=['Andres: „Kuus rubla! Selle eest oleks saanud uue kraavi."\nPearu: „Minu kolm rubla olid uuemad."','Kohtumees: „Neljapäeval jälle?"\nMõlemad: „Muidugi." See on esimene asi, milles nad täna ühel nõul on.']
 export const line=s=>{
-  const l=(k,m,t)=>'Vargamäe · '+t+' '+Math.min(m,k)+'/'+m
-  return s.step==='kraav'?s.clear<full.clear?l(s.clear,full.clear,'kaeva muda kraavist'):'Vargamäe · tõmba tammi lauad välja':s.step==='kivid'?pig(s)?'Vargamäe · aja Pearu siga kartulitest üle kraavi':l(s.stones,full.stones,'kivid põllult aeda'):
-    s.step==='aed'?l(s.fence,full.fence,'tõsta aed üle kraavi · kui Andres vaatab, seisa'):s.step==='tamm'?s.boards<full.boards?l(s.boards,full.boards,'laudu tammi ette'):'Vargamäe · tambi mätas tammi peale':s.step==='kohus'?'Vargamäe · mine vallakohtu laua juurde':''
+  const l=(k,m,t)=>t+' '+Math.min(m,k)+'/'+m
+  return s.step==='kraav'?s.clear<full.clear?l(s.clear,full.clear,'Kaeva muda kraavist'):'Tõmba tammi lauad välja':s.step==='kivid'?pig(s)?'Aja Pearu siga kartulitest üle kraavi':l(s.stones,full.stones,'Vii kivid põllult aeda'):
+    s.step==='aed'?l(s.fence,full.fence,'Tõsta aed üle kraavi · kui Andres vaatab, seisa'):s.step==='tamm'?s.boards<full.boards?l(s.boards,full.boards,'Pane laudu tammi ette'):'Tambi mätas tammi peale':s.step==='kohus'?'Mine vallakohtu laua juurde':''
 }
 // B2308: who says what in which of the four voices (m, w, m2, w2), for tools/voice-lines.mjs.
 const by=(who,voice,...texts)=>texts.map(text=>({who,voice,text})),A=(...t)=>by('Andres','m',...t),P=(...t)=>by('Pearu','m2',...t),J=(...t)=>by('Kohtumees','m2',...t)

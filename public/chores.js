@@ -2,6 +2,7 @@
 // tasks from the bundled tile layer (chores-rules.js), so both players find the same
 // task at the same spot. A post with a "!" marks the giver, E starts, X gives up.
 // Progress, pay and the cooldown are this player's own.
+import {about} from './goal-rules.js'
 import {quits} from './pad-extras.js'
 import {group,box,orb,cyl,sign,dispose} from './art.js'
 import {pickup} from './task-art.js'
@@ -124,7 +125,8 @@ track('chores',{
     return picked&&{i:distance(picked)<8?1:0,at:spotOf(picked),text:distance(picked)<8?'Räägi: '+kinds[picked.kind].who:''}
   }
 })
-onFrame(304,()=>{if(!run)return seldom;if(!w.game&&!G.objective)G.objective=status(run,p)})
+onFrame(304,()=>{if(!run)return seldom;if(!w.game&&!G.objective)G.goal('chores',status(run,p))})
+about('chores',{gets:()=>run&&'€'+reward(run),to:()=>run?.goal,quit:()=>stop('Ülesanne jäi pooleli')})
 testApi({chores:{
   all,kinds,get run(){return run},start,
   near:()=>all().filter(t=>open(t)&&distance(t)<near).map(t=>({id:t.id,kind:t.kind,x:t.x,z:t.z,points:t.points})),

@@ -2,6 +2,7 @@
 // door, sees that one ({remont:{front}}). The cars, the lifts, the parts, the equipment, the customers and the staff follow from the server's
 // state (repair.js), so everybody in the room sees the same. E at a customer: take the car or not. E at a car on a lift: listen, look at a place,
 // up or down with it, say what is wrong; then the price is agreed in the app; then mend it (hand.js), start it once more, give the keys.
+import {fit} from '../../goal-rules.js'
 import {box,cyl,orb,group,batch,dispose,vehicle} from '../../art.js'
 import {stepNpc} from '../../npc-motion.js'
 import {headingOf,headingTo} from '../../facing.js'
@@ -33,7 +34,7 @@ function look(){
   if(firm.front&&ms>asked){asked=ms+9000;load(true)} // another's workshop: what changes there is seen too
   odd=b&&(firm.front?b.chance&&b.chance.until>now&&b.chance.id:own()&&rules.todo(b,now).k==='trouble'&&b.chance.id)||''
   furnish();park();people(now)
-  line=!b?manifest.name+' · otsib omanikku':b.name+' · '+(own()?todo(b,now).text:b.rest?'kinni':isOpen(b,now)?'lahti':'töötajaid ei ole')
+  line=!b?'Osta see töökoda endale, omanikku ei ole':own()?fit('Juhi oma töökoda · ',todo(b,now).text):isOpen(b,now)&&!b.rest?fit('Too siia oma auto · ',b.name):fit('Tule hiljem tagasi, praegu kinni · ',b.name)
 }
 // The lifts there are, the parts on the shelf and what the owner has bought.
 function furnish(){

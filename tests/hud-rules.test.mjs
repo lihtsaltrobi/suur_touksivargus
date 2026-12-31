@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
-import {LEAST,PATIENCE,secondsFor,pages,notices,bare,repeats,REPEAT,goals,hints,HINT,goalKey,urgent,chip,forTouch,human,state,aimShown,placeName} from '../public/hud-rules.js'
+import {LEAST,PATIENCE,secondsFor,pages,notices,bare,repeats,REPEAT,goals,hints,HINT,goalKey,urgent,forTouch,human,state,aimShown,placeName} from '../public/hud-rules.js'
 import {layout} from '../public/touch-rules.js'
 import {text as letter,fresh} from '../public/kutse-rules.js'
 
@@ -60,9 +60,7 @@ test('an objective opens when it says something new, not when its numbers run',(
   assert.notEqual(goalKey('Metsalaager 1/5 · korja oksi · 0/5'),goalKey('Metsalaager 2/5 · tee lõke'))
   assert.equal(goalKey('Metsalaager 1/5 · korja oksi · 0/5'),goalKey('Metsalaager 1/5 · korja oksi · 4/5'))
 })
-test('the chip names the task and keeps the numbers that count; only a real alarm stays open',()=>{
-  assert.equal(chip('✉ Kiri ootab telefonis'),'✉ Kiri ootab telefonis')
-  assert.equal(chip('Taxi · Põhja-Tallinna linnaosa · 340 m · 25 s for a bonus · €12'),'Taxi · 340 m · 25 s for a bonus')
+test('only a real alarm stays open',()=>{
   assert.ok(urgent('TÕMBA! · E'));assert.ok(urgent('Lennuk · LIIGA AEGLANE'));assert.ok(!urgent('Kaitse · 8 s · MUPO'));assert.ok(!urgent(''))
 })
 
@@ -110,7 +108,7 @@ test('internals never reach the player: no damage fraction, no lives, no server 
   assert.equal(human('Pakk käes'),'Pakk käes')
   assert.deepEqual([90,50,5].map(state),['mõlkis','kõvasti pihta saanud','kohe katki'])
   const s=fresh();s.letter=true
-  assert.equal(forTouch(letter(s,0)),'✉ Kiri ootab telefonis')
+  assert.equal(forTouch(letter(s,0)),'Loe telefonist kirja')
 })
 
 test('the crosshair and the rounds show only with a gun in hand; in a car with bare hands nothing of it',()=>{

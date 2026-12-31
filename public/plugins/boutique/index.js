@@ -65,6 +65,6 @@ export function enter(world){
 export function tick(){
   clerk?.tick()
   w.prompt('E','Proovi riideid',w.changeOutfit)
-  return 'Piste · C riietus · uks viib välja · X lahku'
+  return 'Vali endale riided · C riietus · X lahku'
 }
 export function exit(){clerk?.exit();w=clerk=null}

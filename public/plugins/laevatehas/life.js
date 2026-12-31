@@ -1,6 +1,7 @@
 // B2091: what goes on in the hall of the submarine yard (index.js is the room). Everybody sees their own yard; whoever has none sees that of an
 // owner who stands there, or the one looked after last ({yard:{front}}). What stands there follows from the server's state (yard.js): the ship
 // plate by plate, steel and the engine, who works or waits. E: by the ship weld, by a person talk, at the captain's desk the app.
+import {fit} from '../../goal-rules.js'
 import {T,box,cyl,orb,group,batch,dispose,pedestrian} from '../../art.js'
 import {room,needOf,goes,todo,R as rules,stages} from '../../yard-rules.js'
 import {models,clients,surprises,chanceLooks,said,stageName} from '../../yard-lines.js'
@@ -167,8 +168,8 @@ function tick(dt){
   for(let i=n;i<flash.length;i++)flash[i].visible=false
   if(n&&t>clangs){clangs=t+2.5+Math.random()*4;sound.clang(9+Math.random()*8)}
   prompts()
-  if(!b)return manifest.name+' · kaptenilaud on klaasist kontoris trepi peal'
-  return b.name+(view?' · '+todo(b,net.now()).text:' · '+(b.ship?models[b.ship.model].name:'stapel on vaba'))
+  if(!b)return 'Osta laevatehas: kaptenilaud on kontoris trepi peal'
+  return view?fit('Juhi tehast kaptenilaua tagant · ',todo(b,net.now()).text):fit('Vaata laevatehast · ',b.name+' · '+(b.ship?models[b.ship.model].name:'stapel on vaba'))
 }
 function prompts(){
   const p=w.p;if(weld)return

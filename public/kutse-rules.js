@@ -79,19 +79,18 @@ export function stepOf(s){
 }
 export const count=5
 export function text(s,now,q){
-  const n=k=>'Metsalaager '+k+'/'+count+' · '
   switch(stepOf(s)){
-    case 'letter':return '✉ Kiri ootab telefonis (O → Post)'
-    case 'sticks':return n(1)+'korja lõkkeks oksi · '+s.sticks.length+'/'+sticks.length
-    case 'fire':return n(2)+'tee lõkkeplatsil tuli üles'
-    case 'tent':return n(3)+'pane telk püsti'
-    case 'water':return n(4)+'leia allikas ja toidupakk'
-    case 'compass':return n(5)+'kompassipostist kontrollpunkti · '+leg.bearing+'° · '+leg.seconds+' s'
+    case 'letter':return 'Loe telefonist kirja (O → Post)'
+    case 'sticks':return 'Korja metsalaagris lõkkeks oksi · '+s.sticks.length+'/'+sticks.length
+    case 'fire':return 'Tee metsalaagri lõkkeplatsil tuli üles'
+    case 'tent':return 'Pane metsalaagris telk püsti'
+    case 'water':return 'Leia metsalaagri lähedalt allikas ja toidupakk'
+    case 'compass':return 'Alusta kompassiposti juurest jooksu kontrollpunkti · '+leg.seconds+' s'
     case 'run':{
       const left=Math.max(0,Math.ceil((s.run.until-now)/1000))
-      if(!q)return n(5)+'kontrollpunkt · '+left+' s'
+      if(!q)return 'Jookse kontrollpunkti · aega '+left+' s'
       const b=bearing(q,checkpoint),d=Math.round(Math.hypot(checkpoint.x-q.x,checkpoint.z-q.z))
-      return '🧭 Kontrollpunkt '+Math.round(b)+'° ('+point(b)+') · '+d+' m · '+left+' s'
+      return 'Jookse kontrollpunkti: '+point(b)+', '+Math.round(b)+'° · '+d+' m · aega '+left+' s'
     }
     default:return ''
   }

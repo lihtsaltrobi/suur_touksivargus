@@ -1,3 +1,4 @@
+import {fault} from '../public/goal-rules.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as R from '../public/vargamae-rules.js'
@@ -44,5 +45,5 @@ test('B1801: laughably small pay, and the server keeps its caps',()=>{
   assert.ok(got>0&&got<=caps[R.reason].hour);assert.ok(give(5,2000+36e5).ok);m.close()
 })
 test('B1801: every step has its line for the player',()=>{
-  const s=R.fresh();assert.equal(R.line(s),'');for(const step of R.steps.slice(1)){s.step=step;assert.match(R.line(s),/^Vargamäe · /)}
+  const s=R.fresh();assert.equal(R.line(s),'');for(const step of R.steps.slice(1)){s.step=step;assert.equal(fault(R.line(s)),'')}
 })

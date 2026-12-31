@@ -130,8 +130,8 @@ function up(){
 }
 export function tick(){
   const c=place(),left=Math.ceil(ride.lead+ride.seconds-(now()-t0))
-  if(c.done){w.prompt('E','Välju · lift viib üles',up);return 'Kaevandusrong · lõppjaam · E üles'}
-  return c.s>0?'Kaevandusrong · '+Math.round(c.s)+' / '+Math.round(length)+' m · '+left+' s · X üles':'Kaevandusrong · istu kindlalt, rong hakkab liikuma'
+  if(c.done){w.prompt('E','Välju · lift viib üles',up);return 'Astu lifti, see viib üles · lõppjaam'}
+  return c.s>0?'Vaata ringi, rong viib su läbi kaevanduse · '+left+' s · X üles':'Istu kindlalt, rong hakkab liikuma'
 }
 // The camera rides behind and above the car, looking down the track.
 export function view(camera){

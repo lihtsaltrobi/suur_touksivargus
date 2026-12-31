@@ -1,5 +1,6 @@
 // B2317: the bank's deals in the city: the owners of three small firms and the people one meets on the way (deal-rules.js people), their
 // talk, the way on the map and the line on the screen. The server decides everything (server/deals.mjs); deal-page.js is the page in Pank.
+import {about} from './goal-rules.js'
 import {R,firms,ids,people,terms,sums,euro,whom,byCar,there,ending,small,remember,fits} from './deal-rules.js'
 import {view,open,send,busy,changed,told} from './deal-state.js'
 import {openDeals} from './bankapp.js'
@@ -93,7 +94,7 @@ onUi(464,()=>{
 let looked=0
 onFrame(492,()=>{
   if(w.game||p.room!=='city'){for(const g of set.values())dispose(g);set.clear();return seldom}
-  const s=open();if(s&&!G.objective)G.objective=s.goal
+  const s=open();if(s&&!G.objective)G.goal('deal',s.goal)
   const l=new Set([...owners,...s?whom(s):[]]);let least=Infinity
   for(const who of Object.keys(people)){
     const q=people[who],d=distance(q),g=set.get(who),on=l.has(who)||g&&d<40;if(l.has(who))least=Math.min(least,d)
@@ -111,4 +112,5 @@ onPrompt(227.45,()=>{
   for(const [who,g] of set)if(distance(people[who])<2.8&&!isDown(g.man))return ask('E','Räägi · '+people[who].name,()=>talk(who))
   return false
 })
+about('deal',{to:()=>wanted().map(k=>people[k]).sort((a,b)=>distance(a)-distance(b))[0]})
 testApi({dealCity:{talk,people,build,get set(){return set},get met(){return met},remember}})

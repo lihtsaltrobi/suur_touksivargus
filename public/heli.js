@@ -196,8 +196,8 @@ function view(){
 }
 const status=()=>{
   const high=Math.round(h.y-floor(h.x,h.z)),speed=Math.round(Math.hypot(h.vx,h.vz))
-  if(h.spin<1&&h.landed)return own.make+' · rootor '+Math.round(h.spin*100)+'%'
-  return own.make+' · kõrgus '+high+' m · '+speed+' m/s · W/S kalle · A/D pööre · Space üles · Shift alla'
+  if(h.spin<1&&h.landed)return 'Oota, rootor läheb käima · '+Math.round(h.spin*100)+'%'
+  return 'Kõrgus '+high+' m · '+speed+' m/s · W/S kalle · A/D pööre · Space üles · Shift alla'
 }
 // While flying, the keys belong to the craft: phone and menus (lower orders) still work.
 onKey(25,e=>{
@@ -225,7 +225,7 @@ onUi(457,()=>{
     if(!mapMarks.includes(mark))mapMarks.push(mark)
   }
 })
-onFrame(306,()=>{if(!h)return seldom;if(!w.game)G.objective=status()})
+onFrame(306,()=>{if(!h)return seldom;if(!w.game)G.goal('heli',status())})
 // After the actors (470) and the drone's own buzz (480).
 onFrame(482,dt=>{if(!w.game)draw(dt)})
 onFrame(505,()=>h?view():seldom)

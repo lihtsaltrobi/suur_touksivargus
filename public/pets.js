@@ -218,7 +218,7 @@ onFrame(475,dt=>{
 })
 onUi(312,()=>{
   if(!line)return
-  const text=pet?.walk&&mine?'🐾 '+pet.n+' jalutab sinuga':''
+  const text=pet?.walk&&mine?'Jaluta lemmikuga: '+pet.n:''
   line.hidden=!text
   if(line.firstChild.textContent!==text)line.firstChild.textContent=text
 })

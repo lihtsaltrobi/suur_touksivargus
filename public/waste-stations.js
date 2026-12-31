@@ -186,8 +186,8 @@ onFrame(343.72,dt=>{
   }
   if(!here&&!pile&&!held)return seldom
 })
-const status=()=>held?here&&inYard()?R.thingOf[held.id].name+' · vaata silte':'Pane oma autosse':shift?'Haagises '+shift.list.length+' asja':carried()&&here&&inYard()?'Autos '+carried()+' asja · võta auto tagant':''
-onFrame(302.93,()=>{if(!here&&!held)return seldom;if(!w.game&&!G.objective){const s=status();if(s)G.objective=s}})
+const status=()=>held?here&&inYard()?'Viska õigesse konteinerisse: '+R.thingOf[held.id].name:'Pane oma autosse: '+R.thingOf[held.id].name:shift?'Võta naabri haagiselt asi · veel '+shift.list.length:carried()&&here&&inYard()?'Võta auto tagant asi ja viska ära · veel '+carried():''
+onFrame(302.93,()=>{if(!here&&!held)return seldom;if(!w.game&&!G.objective){const s=status();if(s)G.goal('sorting',s)}})
 track('sorting',{
   at:()=>{const s=R.nearest(p);return s&&{...R.at(s,R.plan(s.size).guard.u,R.plan(s.size).guard.v),label:'Jäätmejaam · '+s.name}},
   step(){

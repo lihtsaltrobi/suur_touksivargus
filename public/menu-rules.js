@@ -22,7 +22,7 @@ export const TUTORIAL={seconds:120,step:15,shown:6}
 const desk=[
   'Klõpsa mängu, et hiir püüda · WASD liigu · Shift jookse · Space hüppa',
   'Klõps lööb või tulistab · parem klõps sihib · 1–4 relv · 0 rusikad',
-  'Kollane vihje näitab, mida saab teha · vajuta selle klahvi, nt E autosse',
+  'Vajuta kollase vihje klahvi: näiteks E istub autosse',
   'Tab avab menüü: kaart, telefon, riietus, heli, juhtimine',
   'Oma auto ostad autosalongist Neli Ratast · teed näitab telefoni äpp Sõidukid'
 ]
@@ -30,7 +30,7 @@ const desk=[
 const pads=(xbox,n=i=>mark(i,xbox))=>[
   `Vasak pulk liigub · parem pulk vaatab · ${n(B.cross)} hüppa · ${n(B.l3)} jookse`,
   `${n(B.r2)} lööb või tulistab · ${n(B.l2)} sihib · ${n(B.l1)} vahetab relva, hoides avab valikuratta`,
-  `Kollane vihje näitab, mida saab teha · vajuta seda nuppu, nt ${n(B.square)} autosse`,
+  `Vajuta kollase vihje nuppu: näiteks ${n(B.square)} istub autosse`,
   `${n(B.options)} avab menüü: kaart, telefon, riietus, heli, juhtimine`,
   'Oma auto ostad autosalongist Neli Ratast · teed näitab telefoni äpp Sõidukid'
 ]

@@ -34,7 +34,7 @@ body.tv{--hud:clamp(19px,min(1.5625vw,2.78vh),60px);--sl:5vw;--sr:5vw;--st:5vh;-
 
 /* ---- What one is doing: one line in the corner. */
 #tasks{top:var(--st);left:var(--sl);max-width:min(27em,27vw)}
-#tasks>*{display:flex;align-items:center;flex-wrap:wrap;gap:.2em .7em;width:fit-content;max-width:100%;margin:0;padding:.45em 1.1em .5em;background:var(--solid);clip-path:var(--slant);color:#fff;font:800 1em/1.3 DM,Arial;text-align:left}
+#tasks>*{cursor:pointer;text-wrap:pretty;display:flex;align-items:center;flex-wrap:wrap;gap:.2em .7em;width:fit-content;max-width:100%;margin:0;padding:.45em 1.1em .5em;background:var(--solid);clip-path:var(--slant);color:#fff;font:800 1em/1.3 DM,Arial;text-align:left}
 #tasks>* b{color:var(--gold)}
 #tasks button:not(#goal){flex:none;margin:0;padding:.3em .7em;background:#ffffff26;color:inherit;font:inherit}
 #tasks button:is(:hover,:focus-visible){background:var(--gold);color:var(--ink)}#tasks>:is(#mobBar,#seaBoss){display:grid;min-width:16em}
@@ -42,7 +42,7 @@ body.tv{--hud:clamp(19px,min(1.5625vw,2.78vh),60px);--sl:5vw;--sr:5vw;--st:5vh;-
 /* ---- One message at a time, in one place. On a computer the names of a place and of a vehicle stand low at the right. */
 #notes{top:var(--st);left:0;right:0;margin:auto;width:max-content;max-width:min(36em,40vw);display:flex;flex-direction:column;align-items:center;gap:.4em;pointer-events:none;text-align:center;text-wrap:balance}
 #notes>:is(#objective,#toast,#tip,#chatLine){padding:.5em 1.3em .55em;background:var(--solid);clip-path:var(--slant);overflow-wrap:anywhere;max-width:100%}
-#notes>#objective{font-size:1.15em;background:var(--ink)}
+#notes>#objective{font-size:1.15em;background:var(--ink);pointer-events:auto;cursor:pointer}
 body.has-panel:not(.touch) #notes{top:auto;bottom:24vh}
 :is(#area,#rideName){position:fixed;right:var(--sr);bottom:calc(var(--sb) + 3.4em);max-width:min(40vw,28em);pointer-events:none;text-align:right}
 #area{--most:min(34vw,28em);--high:min(22vh,12em)}
@@ -104,18 +104,18 @@ body.cutscene #talking{bottom:auto;top:calc(12vh + 14px)}
 .touch #state{right:calc(var(--sr) + 52px);max-width:calc(100vw - var(--sl) - var(--sr) - var(--m) - 62px);gap:.3em}
 .touch #state>*{font-size:1.1em}
 .touch #tasks{z-index:2;top:calc(var(--st) + var(--m) + 8px);max-width:calc(100vw - var(--sl) - var(--sr))}.touch.no-map #tasks{top:calc(var(--st) + 52px);max-width:calc(100vw - var(--sl) - var(--sr) - 90px)}
-.touch #tasks>*{pointer-events:auto;min-height:36px;padding:.4em 1em}.touch #tasks>:not(.open,#jobStep,#missionLine){flex-wrap:nowrap;max-width:min(60vw,300px)}.touch #tasks>:not(.open,#jobStep,#missionLine)>:is(button,span+span+span){display:none}
-.touch.no-map #tasks #goal:not([hidden]){white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;padding-bottom:.3em}
-.touch #goal,.touch #tasks>:not(.open,#jobStep,#missionLine)>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.touch #tasks>*{pointer-events:auto;min-height:36px;padding:.4em 1em}/* B2290: a line stands whole, in two or three rows; its buttons are in the window a press opens. */
+.touch #tasks>*{max-width:min(82vw,330px)}.touch #tasks>:not(#jobStep,#missionLine)>button{display:none}
+.touch #tasks>*>span{min-width:0;overflow-wrap:anywhere}
 /* What a passenger must know: the line and the next stop; a tap tells the rest. */
-.touch #tasks>#busride:not(.open){flex-wrap:wrap;gap:0 .7em}.touch #tasks>#busride:not(.open)>span+span{display:none}#busride b{white-space:nowrap}
+.touch #tasks>#busride{gap:0 .7em}#busride b{white-space:nowrap}
 body:not(.touch) #tasks>#jobStep>span{flex:1 0 100%}
 .touch #tasks>#jobStep{font-size:14px;padding:.35em .9em}
-.touch #tasks button:not(#goal){min-height:44px;padding:0 .8em}.touch #tasks>:is(#mobBar,#seaBoss):not(.open)>:is(div,small){display:none}
-.touch #tasks>#jobStep{pointer-events:none}.touch #jobStep button{pointer-events:auto}
+.touch #tasks button:not(#goal){min-height:44px;padding:0 .8em}.touch #tasks>:is(#mobBar,#seaBoss)>div{display:none}
 .touch #notes{left:var(--sl);right:var(--sr);width:auto;max-width:none;transform:none;top:calc(var(--st) + var(--m) + 56px)}.touch.no-map #notes{top:calc(var(--st) + 108px)}
-/* A task with buttons takes two lines. */
-@media(orientation:portrait){.touch:has(:is(#jobStep,#missionLine)[data-in] button:not([hidden])) #notes{top:calc(var(--st) + var(--m) + 104px)}.touch.no-map:has(:is(#jobStep,#missionLine)[data-in] button:not([hidden])) #notes{top:calc(var(--st) + 104px)}}
+/* The task takes three lines at most (B2290), or its words and a row of buttons. */
+@media(orientation:portrait){.touch:has(#tasks>[data-in]) #notes{top:calc(var(--st) + var(--m) + 86px)}.touch.no-map:has(#tasks>[data-in]) #notes{top:calc(var(--st) + 130px)}}
+@media(orientation:portrait){.touch:has(:is(#jobStep,#missionLine)[data-in] button:not([hidden])) #notes{top:calc(var(--st) + var(--m) + 104px)}.touch.no-map:has(:is(#jobStep,#missionLine)[data-in] button:not([hidden])) #notes{top:calc(var(--st) + 130px)}}
 .touch #notes>*{max-width:min(100%,400px)}.touch #notes>#objective{font-size:1em}
 .touch #notes>:is(#area,#rideName,#missionTalk,#codriver,#flightsay,#ski){position:static;transform:none;text-align:center}.touch #area{--most:min(62vw,300px);--high:18vh}.touch #area .sign,.touch #area .feel{margin-inline:auto}.touch #area strong{font-size:1.7em}
 .touch #talking{bottom:auto;top:39%}.touch #missionTalk p{font-size:1em}

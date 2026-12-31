@@ -227,7 +227,7 @@ onFrame(307,()=>{
   const note=slow?'SAKKUMISOHT · nina alla, lisa gaasi (W)':h.landed?h.speed>=own.spec.lift*.85?'Space tõstab nina, lennuk tõuseb':'W gaas · S pidur'+(own.spec.reverse?', seistes tagurdab':'')+' · A/D pööre':
     high<40&&h.vy<-.5&&quick?'LIIGA KIIRE MAANDUMISEKS · gaas kinni ja hoia S':high<12&&h.vy<-.5?(h.vy<-own.spec.soft?'LIIGA KIIRE LASKUMINE · tõsta nina (Space)':'maandumine: tiivad otse, nina veidi üles'):
     bank>40?'järsk kallutus · tõmba nina üles või tiivad tagasi (A/D)':'A/D kallutab · Space/Shift nina · W/S gaas'
-  G.objective=own.name+' · gaas '+Math.round(h.power*100)+'% · '+kmh+' km/h · kõrgus '+high+' m · '+vs+(h.landed?'':' · kallutus '+bank+'°')+' · '+note
+  G.goal('plane',(slow||quick&&high<40||bank>40?note+' · ':'')+kmh+' km/h · kõrgus '+high+' m · '+vs+' · gaas '+Math.round(h.power*100)+'%'+(slow||quick&&high<40||bank>40?'':' · '+note))
 })
 onUi(466,()=>{
   for(const q of stands){

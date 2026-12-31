@@ -80,11 +80,11 @@ test('the ticket: for its line, its end and what one drives; the words always sa
   assert.match(say(0,{has:false}),/^Osta pilet kassast · sõidukiga €10$/)
   assert.match(say(0,{has:false,vehicle:false}),/^Osta pilet kassast või automaadist · jalgsi €3$/)
   assert.match(say(0,{inLane:false}),/^Sõida rajale 2 · pealesõit \d\d:\d\d \(\d min pärast\)$/)
-  assert.match(say(0),/^Pealesõit algab \d\d:\d\d \(\d min pärast\)$/)
+  assert.match(say(0),/^Oota rajal, pealesõit algab \d\d:\d\d \(\d min pärast\)$/)
   assert.match(say(h.mine+3),/^Sõida laevale · väljub \d\d:\d\d \(\d min pärast\)$/)
   assert.match(say(h.open+3,{vehicle:false}),/^Mine laevale · väljub/)
   // Too late for this one: the next boarding, in the future.
-  assert.match(say(h.shut+2),/^Pealesõit algab \d\d:\d\d \([1-9]\d* min pärast\)$/)
+  assert.match(say(h.shut+2),/^Oota rajal, pealesõit algab \d\d:\d\d \([1-9]\d* min pärast\)$/)
   assert.match(say(h.shut+2,{inLane:false}),/pealesõit \d\d:\d\d \([1-9]\d* min pärast\)$/)
 })
 test('who comes ashore drives past the waiting cars, not among them',()=>{

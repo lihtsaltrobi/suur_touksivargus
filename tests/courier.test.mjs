@@ -84,7 +84,7 @@ test('the parcel: only a fragile one minds a fall, any one a dog, a paper bag th
 test('the line: time and present pay run down, the parcel\'s state is in it',()=>{
   const r={...R.offer(first,311),picked:1,fragile:true,state:70}
   const at=left=>R.line(r,{left,d:120,label:'Balti jaam'})
-  assert.match(at(40.2),/^J · Õrn pakk 70% · 41 s · €\d+ · Balti jaam · 120 m$/);assert.match(at(9),/⚠ 9 s/)
+  assert.match(at(40.2),/^Vii õrn pakk: Balti jaam · 120 m · 41 s · €\d+ · terve 70%$/);assert.match(at(9),/⚠ 9 s/)
   assert.ok(+at(50).match(/€(\d+)/)[1]>+at(1).match(/€(\d+)/)[1])
   assert.match(R.line({...r,fragile:false,state:100},{left:5,d:3,at:'Anna pakk üle',label:'x'}),/^J · Anna pakk üle/)
 })

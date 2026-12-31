@@ -2,6 +2,7 @@
 // giver. plays: the doing itself, for the one player who helps: {first, frame(dt), late(), prompt(show), status(), end(),
 // thanks(answer), thanker, bye}. reset() puts a scene back when somebody gave up. favours.js loads this file when a giver
 // is near and calls it only then; api is its side of it. Steps go to the server with api.step().
+import {fit} from './goal-rules.js'
 import {T,vehicle,orb,group,sign,dispose,cyl,shells} from './art.js'
 import {poseResident} from './care-art.js'
 import {follow} from './care-rules.js'
@@ -171,8 +172,8 @@ export const plays={
         return distance(c.at)<R.reach&&ask('Anna telefon '+c.q.g+'le',()=>api.step())
       },
       status(){
-        if(found)return 'Kadunud telefon · vii tagasi '+c.q.g+'le · '+metres(distance(c.at))
-        const d=distance(q);return 'Kadunud telefon · helin on '+(d>50?'vaevu kuulda':d>28?'kaugel':d>13?'lähemal':d>5?'päris lähedal':'siinsamas jalgade ees')
+        if(found)return 'Vii leitud telefon '+c.q.g+'le · '+metres(distance(c.at))
+        const d=distance(q);return 'Otsi kadunud telefoni helina järgi · see on '+(d>50?'vaevu kuulda':d>28?'kaugel':d>13?'lähemal':d>5?'päris lähedal':'siinsamas jalgade ees')
       },
       end(){dispose(o)}
     }
@@ -204,7 +205,7 @@ export const plays={
           },()=>{shut=false}))shut=false
         })
       },
-      status(){return 'Lükka auto käima · '+(s<limits[tries]?'mine taha ja lükka · '+Math.round(s/limits[tries]*100)+'%':'hoog sees, hüüa „Nüüd!”')},
+      status(){return (s<limits[tries]?'Lükka auto käima, mine selle taha · '+Math.round(s/limits[tries]*100)+'%':'Hüüa „Nüüd!”, hoog on sees')},
       end(){car.v=0}
     }
   },
@@ -225,7 +226,7 @@ export const plays={
           api.bubble(c,signs[i],R.wrongDoor[tried.size%R.wrongDoor.length],5,2.2);tried.add(i)
         }))
       },
-      status:()=>'Pakk · '+c.street+' · „'+c.riddle+'“',
+      status:()=>fit('Leia paki õige maja: ',c.street+' · „'+c.riddle,'“'),
       end(){dispose(box);c.says=c.says.filter(s=>{if(signs.includes(s.fig)){dispose(s.o);return false}return true});for(const g of signs)dispose(g)}
     }
   },
@@ -247,7 +248,7 @@ export const plays={
       },
       late(){inHand(cup,.06)},
       prompt:ask=>distance(q)<R.reach&&ask('Anna kohv '+c.mateIs.g+'le',()=>api.step({full:Math.round(full)},()=>{sound.munch(true);c.drink=true;put(cup,to(c.mate.position,.3,-.2,c),api.lift(q)+1.25)})),
-      status:()=>'Kohv '+c.mateIs.g+'le · '+Math.round(temp())+'° · kruusis '+Math.round(full)+'% · '+metres(distance(q)),
+      status:()=>'Vii kohv '+c.mateIs.g+'le · '+Math.round(temp())+'° · kruusis '+Math.round(full)+'% · '+metres(distance(q)),
       end(){dispose(cup)}
     }
   },
@@ -297,9 +298,9 @@ export const plays={
         return false
       },
       status(){
-        if(!on())return 'Tõuks veest välja · mine kaldaserva · '+metres(distance(q))
+        if(!on())return 'Mine kaldaserva ja tõmba tõuks veest välja · '+metres(distance(q))
         const bar=Math.round(strain*100)
-        return 'Tõuks veest välja · '+n+'/3 · '+({idle:'viska magnet',throw:'lendab…',wait:'oota, kuni jääb külge…',landed:'käes!'}[stage]||'tõmba · nöör pingul '+bar+'%')
+        return ({idle:'Viska magnet vette',throw:'Oota, magnet lendab',wait:'Oota, kuni tõuks jääb külge',landed:'Oota, see on käes'}[stage]||'Tõmba tõuks välja · nöör pingul '+bar+'%')+' · '+n+'/3'
       },
       end(){dispose(mag);dispose(rope)}
     }
@@ -329,7 +330,7 @@ export const plays={
           if(!m.done)api.bubble(c,c.fig,c.K.say.photos[n-1],4.2)
         }))return
       }),
-      status:()=>'Pilt turistist · '+Math.min(3,n+1)+'/3 · '+({KAUGEMALT:'astu kaugemale','LÄHEMALE':'astu lähemale','PILT ON KÄES':'tee pilt'}[word]||'saa '+c.q.g+(n===2?'':' ja silt')+' kaadrisse'),
+      status:()=>({KAUGEMALT:'Astu kaugemale ja tee pilt','LÄHEMALE':'Astu lähemale ja tee pilt','PILT ON KÄES':'Tee pilt'}[word]||'Sihi nii, et '+c.q.n+(n===2?'':' ja silt')+' oleks pildil')+' · '+Math.min(3,n+1)+'/3',
       end(){hide();screen().o.classList.remove('flash');c.pose=null}
     }
   },
@@ -391,7 +392,7 @@ export const plays={
         if(part>=1&&!asked)asked=api.step({},()=>{asked=false;part=0;c.held=true;if(c.m>=2)c.lamp.userData.on(true);else sound.blip()},()=>{asked=false;part=.9})
       },
       prompt:ask=>!hold&&distance(foot)<1.9&&ask('Hoia redelit',()=>{hold=true;api.goal(null);sound.blip();if(c.m===0)api.bubble(c,c.fig,c.K.say.up,3)}),
-      status:()=>hold?'Hoia redelit · suru vastassuunda ('+keys()+') · '+(c.m+1)+'/2':'Hoia redelit · astu redeli juurde',
+      status:()=>hold?'Hoia redelit, suru vastassuunda ('+keys()+') · '+(c.m+1)+'/2':'Astu redeli juurde ja hoia seda',
       end(){hide();G.busyHands=false;lean.rotation.z=0;c.fig.rotation.z=0;c.up=0}
     }
   },
@@ -420,7 +421,7 @@ export const plays={
         if(held)return distance(c.at)<R.reach&&ask('Anna kübar '+c.q.g+'le',()=>api.step())
         return !fly&&i===path.length-1&&distance(path[i])<2.1&&ask('Võta kübar',()=>api.step({},()=>{held=true;o.rotation.set(0,0,0);api.goal(c.at)}))
       },
-      status:()=>held?'Kübar · vii '+c.q.g+'le · '+metres(distance(c.at)):'Kübar · püüa kinni · '+metres(distance(o.position)),
+      status:()=>held?'Vii kübar '+c.q.g+'le · '+metres(distance(c.at)):'Püüa lendav kübar kinni · '+metres(distance(o.position)),
       end(){dispose(o);c.gust=0}
     }
   },
@@ -446,7 +447,7 @@ export const plays={
       },
       late(){inHand(bag,.08)},
       prompt:ask=>home&&distance(c.at)<6&&!ui.modal&&ask('Vasta '+c.q.g+'le',question),
-      status:()=>home?'Kott koju · vasta '+c.q.g+' küsimusele':stop>0?'Kott koju · seisa ja kuula':distance(c.at)>7.5?'Kott koju · oota '+c.q.p:'Kott koju · kõnni '+c.q.g+' ees · '+metres(gap(c.at,q)),
+      status:()=>home?'Vasta '+c.q.g+' küsimusele':stop>0?'Seisa ja kuula '+c.q.p:distance(c.at)>7.5?'Oota '+c.q.p+', ta jäi maha':'Vii kott koju, kõnni '+c.q.g+' ees · '+metres(gap(c.at,q)),
       end(){dispose(bag);dispose(flag)}
     }
   },
@@ -485,7 +486,7 @@ export const plays={
         if(mine===0&&here&&!cutter&&t>2&&!asked){c.fig.visible=true;asked=api.step({lost},()=>{c.at={...to(place(),-1.1,-.6,c)}},()=>{asked=false;t=.5})}
       },
       prompt:ask=>!!cutter&&!cutter.out&&!cutter.in&&distance(cut.position)<4.5&&ask('Ütle · '+R.toCutter,()=>{cutter.out=true;cutter.t=0;api.bubble(c,cut,R.sorry,3);sound.blip()}),
-      status:()=>'Koht järjekorras · '+(cutter&&!cutter.out&&!cutter.in?'keegi trügib vahele, ütle talle!':gap(p,place())>1?'astu edasi oma kohale':mine?'sinu ees '+mine:'kohe on '+c.q.n+' tagasi'),
+      status:()=>(cutter&&!cutter.out&&!cutter.in?'Ütle trügijale, et siin on järjekord':gap(p,place())>1?'Astu järjekorras edasi oma kohale':'Hoia '+c.q.g+' kohta järjekorras'+(mine?' · sinu ees '+mine:' · ta on kohe tagasi')),
       end(){for(const s of c.says)if(s.fig===cut){dispose(s.o);s.until=0}c.says=c.says.filter(s=>s.until);dispose(cut);c.queueing=false}
     }
   },
@@ -507,7 +508,7 @@ export const plays={
         })
         return distance(c.car)<3.4&&ask('Piilu autosse',()=>{seen=true;api.goal(null);sound.blip();api.bubble(c,c.auto,clue,6,1.9);api.note('Autos: „'+clue+'“')})
       },
-      status:()=>'Kes siia parkis? · '+(seen?clue+' Kelle auto see on?':'piilu kõigepealt autosse'),
+      status:()=>(seen?fit('Leia auto omanik: ',clue):'Piilu autosse, siis leiad selle omaniku'),
       end(){for(const m of marks)dispose(m)}
     }
   },

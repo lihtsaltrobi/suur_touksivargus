@@ -130,6 +130,6 @@ export function tick(){
   })
   const {x,z}=w.p
   if(Math.abs(x)<2.6&&z>-2.7&&z<-1.1)w.prompt('E',held.length<permits.length?'Õlita asja · €'+fee:'Küsi veel lubasid',grease)
-  return 'E letis: ümbrik nõunikule, vastu luba · G tee pilti · uks viib välja · X lahku'
+  return 'Anna letis nõunikule ümbrik, vastu saad loa · G tee pilti · X lahku'
 }
 export function exit(){w=pairs=board=held=null}

@@ -27,6 +27,14 @@ export const G={
   // Weapon: chosen slot, trigger and aim buttons, zoom 0…1, heat, recoil still to settle, sight line.
   selected:0,fireHeld:false,aimHeld:false,zoom:0,heat:0,kicked:0,lastShot:-1,sight:{y:0,drop:0},
   elapsed:0,action:undefined,indoor:null,trained:false,leader:undefined,venueDoor:undefined,objective:undefined,minutes:0,
+  // B2290: the line of the task (goal-lines.js). id: what it is about, a key of `about` in goal-rules.js; every module says its line
+  // through this, so that a press on it can tell what it is. What a nearer matter takes the place of waits as `under` in ☰.
+  goalId:'',under:'',underId:'',
+  goal(id,text){
+    if(!text)return
+    if(G.objective&&G.goalId!==id){G.under=G.objective;G.underId=G.goalId}
+    G.objective=text;G.goalId=id
+  },
   promptAt:0, // B1837: when the prompts are looked for again (main.js, ms); 0 on the next frame
   quality:0, // B1475: the sharpness tier (quality.js, 0 the full picture), for the street crowd's cap (throng.js)
   keys:new DirectionKeys(),actors:new Map(),parked:new Map(),blocks:new Map(),chases:new Map(),reactions:new Map(),

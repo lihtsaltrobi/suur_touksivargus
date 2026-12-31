@@ -191,7 +191,7 @@ export function touchState(){
     wreck:!!p.ride&&p.wear===3,fight:fists&&fighting(),
     grenades:city&&!copter.flying?stats.grenades|0:0,drone:city&&!copter.flying&&!!stats.drone,
     empty:city&&!fists&&!G.rifle&&!roundsOf(stats,armed()),snack:!!stats.snack,passenger:!!G.passenger,
-    exit:(p.ride&&G.action?.key!=='U'&&!p.cab)||p.seat?'KeyE':w.game||cab.riding||copter.flying||/^(J · |Linnajooks|Poeskäik|Turniir)/.test(G.objective||'')?'KeyX':null,
+    exit:(p.ride&&G.action?.key!=='U'&&!p.cab)||p.seat?'KeyE':w.game||cab.riding||copter.flying||!!G.objective&&(G.goalId==='courier'||G.goalId==='run'||G.goalId==='errand'||G.goalId==='turniir'&&!!G.fence)?'KeyX':null,
     // B1490: ⏩ presses K, the fast-forward of a bus, tram, train or coach ride and of an ordered taxi.
     umbrella:city?G.umbrella||null:null, // B1787 (umbrella.js)
     birds:city&&foot&&(!!G.bino||!!G.birdsNear?.()), // B2100: something to raise the binoculars for (birds.js)

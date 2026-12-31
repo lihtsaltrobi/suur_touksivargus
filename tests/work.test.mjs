@@ -89,7 +89,7 @@ test('windows wipe faster with the squeegee; leaflets get more time',()=>{
   let r=begin('leaflets',pts,0)
   r=step(r,{x:0,z:0},1);assert.equal(count(r),1)
   r=step(r,{x:50,z:50},70);assert.equal(r.phase,'late')
-  assert.match(status(begin('windows',pts,1),{x:5,z:5}),/Uuendus: Kummilabidas \(1\.8 s\/aken, \+10%\)/)
+  assert.match(perkLine('windows',1),/Uuendus: Kummilabidas \(1\.8 s\/aken, \+10%\)/)
 })
 test('ring gives spaced points and skips blocked spots',()=>{
   const pts=ring({x:0,z:0},5,18,60,x=>x>-1000)

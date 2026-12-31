@@ -84,7 +84,7 @@ export const words={
   start:n=>rivals+' on saunas ja nende mööbel seisab õues. '+n+' asja. Pane auto katusele ja vii peidikusse, enne kui leil otsa saab.',
   load:(i,car)=>'Tõsta '+goods[i].name.toLowerCase()+(car?' katusele':' sülle'),
   fell:i=>goods[i].name+' kukkus maha! Sõida sujuvamalt ja korja üles',other:(name,i)=>name+' pillas: '+goods[i].name.toLowerCase(),
-  home:(n,all)=>'Kohal '+n+'/'+all,bar:(here,on,all)=>'Mööbel kohal '+here+'/'+all+(on?' · kaasas '+on+', sõida sujuvalt':' · tõsta asjad auto katusele'),
+  home:(n,all)=>'Kohal '+n+'/'+all,bar:(here,on,all)=>(on?'Vii mööbel kohale, sõida sujuvalt · peal '+on:'Tõsta mööbel auto katusele')+' · kohal '+here+'/'+all,
   won:'Kõik mööbel on peidikus. Kapsad istuvad täna põrandal.',part:(n,all)=>'Kolimine läbi. Kohale jõudis '+n+' asja '+all+'-st.',late:'Leil sai otsa ja kapsad tulid koju. Midagi ei jõudnud kohale.',gone:'Kedagi ei jäänud, mööbel jäi neile',
   full_:'Koorem on peal',out:'Astu välja · koorem jääb siia maha',foot:'Nii ei saa mööblit tõsta',still:'Pea auto enne kinni',full:'Rohkem ei mahu',far:'Mine lähemale',finish:'Lõpeta kolimine'
 }

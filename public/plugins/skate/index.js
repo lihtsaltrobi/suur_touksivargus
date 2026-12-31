@@ -133,7 +133,7 @@ export function tick(dt){
   const top=leaders.filter(id=>id!==w.net.id).slice(0,2)
   const scores=[w.net.id,...top].map(id=>w.name(id)+' '+(w.state.scores?.[id]||0)).join('  ·  ')
   const moves=s.flight?.moves.map(k=>tricks[k]).join(' + ')
-  return scores+' / '+goal+(run.streak>1?' · jada ×'+String(times(run.streak)).replace('.',','):'')+' · '+(moves||'W hoog · Space hüpe · õhus Q, E, F ja R')+' · X lahku'
+  return 'Tee trikke '+goal+' punktini · '+scores+(run.streak>1?' · jada ×'+String(times(run.streak)).replace('.',','):'')+' · '+(moves||'W hoog · Space hüpe · õhus Q, E, F ja R')+' · X lahku'
 }
 export function exit(){w=s=boards=run=null}
 

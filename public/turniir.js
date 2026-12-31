@@ -264,17 +264,17 @@ onPrompt(78.24,()=>{
 })
 function status(){
   const i=me(),f=bout.f[i],o=foeOf(i),left=bout.start-now()
-  if(left>0)return 'Turniir · '+o.name+' · valmis… '+Math.ceil(left/1000)
-  const keys=touch.on?'':now()<f.counter?' · VASTULÖÖK!':own.spent?' · käsi väsis':now()<bout.start+15e3?' · F lööb · Z tõrjub':' · X loobub'
-  return 'Turniir · sina '+R.dots(f.life)+' : '+R.dots(o.life)+' '+o.name+' · '+Math.max(0,Math.ceil((bout.start+M.length-now())/1000))+' s'+keys
+  if(left>0)return 'Valmistu: vastu tuleb '+o.name+' · '+Math.ceil(left/1000)
+  const keys=touch.on?'':now()<f.counter?' · VASTULÖÖK!':own.spent?' · käsi väsis':now()<bout.start+15e3?' · F lööb · Z tõrjub':''
+  return 'Löö mõõgaga · sina '+R.dots(f.life)+' : '+R.dots(o.life)+' '+o.name+' · '+Math.max(0,Math.ceil((bout.start+M.length-now())/1000))+' s'+keys
 }
 onFrame(304.2,()=>{
   if(!made||w.game)return seldom
-  if(mine()){G.objective=status();return}
+  if(mine()){G.goal('turniir',status());return}
   if(G.objective||distance(R.ring)>16)return
-  if(bout)G.objective='Turniir · '+bout.f[0].name+' '+R.dots(bout.f[0].life)+' : '+R.dots(bout.f[1].life)+' '+bout.f[1].name
-  else if(wait?.id===net.id)G.objective='Turniir · ootad vastast '+Math.max(0,Math.ceil((wait.until-now())/1000))+' s'
-  else{const s=showNow();if(s?.t>0){let q=[0,0];for(const b of R.plan(s.id).beats)if(b.t<=s.t)q=b.score;G.objective='Turniir · '+knights[0].name+' '+q[0]+' : '+q[1]+' '+knights[1].name}}
+  if(bout)G.goal('turniir','Vaata võitlust · '+bout.f[0].name+' '+R.dots(bout.f[0].life)+' : '+R.dots(bout.f[1].life)+' '+bout.f[1].name)
+  else if(wait?.id===net.id)G.goal('turniir','Oota siin vastast · '+Math.max(0,Math.ceil((wait.until-now())/1000))+' s')
+  else{const s=showNow();if(s?.t>0){let q=[0,0];for(const b of R.plan(s.id).beats)if(b.t<=s.t)q=b.score;G.goal('turniir','Vaata võitlust · '+knights[0].name+' '+q[0]+' : '+q[1]+' '+knights[1].name)}}
 })
 track('turniir',{step(){return mine()?{i:1,at:null,text:status()}:{i:0,at:{...eye,label:'Viru väravad'},text:''}},stop(){if(mine())send({leave:1})}})
 testApi({turniir:{R,own,talk,join,cut,effect,get bout(){return bout},get wait(){return wait},get made(){return made},show:showNow,hands:id=>made?.gears.get(id),

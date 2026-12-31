@@ -6,6 +6,7 @@
 // B1922: Kapajev, the parts on his shelf and the patrol are the same for every player there (shared-people.js). He works
 // with one player at a time; whoever goes on with a car another left there goes on where that one stopped, so no part is
 // paid twice.
+import {about} from './goal-rules.js'
 import {headingTo} from './facing.js'
 import './kapajev-art.js'
 import {group,box,cyl,sign,figure,dispose,hinge} from './art.js'
@@ -188,12 +189,12 @@ const stolenCar=()=>!!p.ride&&takes({type:p.ride,police:p.patrol,mupo:p.mupo})
 onFrame(304.6,()=>{
   if(w.game||p.room!=='city')return
   let line=''
-  if(busy())line='Kapajev · '+parts[current(job).part].name+' '+Math.round(progress(job,Date.now())*100)+'% · teenitud €'+job.paid
-  else if(job&&!done(job)&&car)line='Kapajevi boksis · E võtab maha: '+parts[current(job).part].name+' · €'+price(current(job).part,job.type,job.wear)
-  else if(car&&!p.ride&&distance(middle)<30)line='Auto on Kapajevi boksis · mine auto juurde, E alustab'
-  else if(stolenCar()&&distance(middle)<1500)line='Kapajev ostab selle auto · sõida see tema boksi, Hiinalinn · '+far(distance(door))
+  if(busy())line='Võta autolt maha: '+parts[current(job).part].name+' '+Math.round(progress(job,Date.now())*100)+'% · teenitud €'+job.paid
+  else if(job&&!done(job)&&car)line='Võta autolt maha: '+parts[current(job).part].name+' · €'+price(current(job).part,job.type,job.wear)
+  else if(car&&!p.ride&&distance(middle)<30)line='Mine auto juurde ja hakka seda lahti võtma'
+  else if(stolenCar()&&distance(middle)<1500)line='Müü auto juppideks: sõida Kapajevi boksi, Hiinalinn · '+far(distance(door))
   if(!line)return seldom
-  G.objective=G.objective?line+' · '+G.objective:line
+  G.goal('kapajev',line)
 })
 onPrompt(174.3,()=>{
   if(p.room!=='city'||w.game||p.ride||p.carry||!man||isDown(man)||distance(middle)>12)return false
@@ -207,6 +208,7 @@ onPrompt(174.3,()=>{
   if(distance(spot)<reach)return ask('E',name,talk)
   return false
 })
+about('kapajev',{to:()=>door})
 testApi({kapajev:{spot,door,middle,frame,world,get job(){return job},get car(){return car},get pass(){return pass},get sold(){return sold},
   work,talk,bayCar,
   // Runs the step under way to its end (the next frame pays it).

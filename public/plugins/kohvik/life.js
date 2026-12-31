@@ -2,6 +2,7 @@
 // sees that one ({cafe:{front}}). What stands on the shelves and the slate, the tables, the machines and the staff follow from the server's
 // state (cafe.js), the customers from the clock (room-rules.js). E: before the counter buy something to eat, or behind one's own counter
 // serve a customer: hear what they want, take it from the shelf, hand it over.
+import {fit} from '../../goal-rules.js'
 import {T,box,cyl,group,batch,dispose} from '../../art.js'
 import {stepNpc} from '../../npc-motion.js'
 import {headingOf,headingTo} from '../../facing.js'
@@ -35,7 +36,7 @@ function look(){
   shelf=b?Object.keys(b.menu).filter(g=>stock(g)>0):[]
   share=open?Math.min(.95,.16+flow(b,dayNumber(day()),h)/20):0
   furnish();goodsUp();paint(open);people(now,h,open)
-  line=!b?manifest.name+' · otsib omanikku':b.name+(own()?' · '+todo(b,now).text:open?' · lett on lahti':' · praegu kinni')
+  line=!b?'Osta see kohvik endale, omanikku ei ole':own()?fit('Juhi oma kohvikut · ',todo(b,now).text):open?fit('Telli letist süüa · ',b.name):fit('Tule hiljem tagasi, praegu kinni · ',b.name)
 }
 // Tables, two more for each time the owner bought them, with chairs; one cannot walk through a table.
 let blocks=[]
@@ -217,7 +218,7 @@ function tick(dt){
   const t=net.now()/1000,ms=performance.now()
   if(ms>next){next=ms+500;look()}
   folk.build(w.root,POOL);plan(t);const busy=customers(t,dt);workers(t,dt,busy||!!job);carry(t,dt);prompts()
-  if(job)return 'Klient ootab: '+orderText()
+  if(job)return 'Vii kliendile: '+orderText()
   return line
 }
 let orderOf=null,order='';const orderText=()=>{if(orderOf!==job.wish){orderOf=job.wish;order=words(job.wish.goods.map(g=>goods[g].name.toLowerCase()))+' · võta riiulist'}return order}

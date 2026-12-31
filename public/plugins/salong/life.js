@@ -156,13 +156,13 @@ function tick(dt){
   if(sat){
     Object.assign(p,{x:sat.at.x,z:sat.at.z,moving:false});G.busyHands=true;moveDoors(null,dt)
     if(!ui.modal){w.prompt('E','Välju',getOut)}
-    return byType[sat.q.type].name+' · '+euro(byType[sat.q.type].price)+(sat.q.id==='own'?' · F proovi või osta':' · F vali see auto')
+    return 'Vaata autot: '+byType[sat.q.type].name+' · '+euro(byType[sat.q.type].price)+(sat.q.id==='own'?' · F proovi või osta':' · F vali see auto')
   }
   let at=null,best=1.25
   for(const q of cars()){const o=byDoor(q,seatOf(q.type),doorsOf(q.type).half),d=w.distance(o),near=q.id==='own'?1.7:best;if(d<near&&d<(at?best:9)){best=d;at=q}}
   moveDoors(at,dt)
   if(!ui.modal)prompts(at)
-  return win?.open?' ':'Autosalong · F vali auto'
+  return win?.open?' ':'Vali auto: istu sisse või vaata nimekirja · F'
 }
 function prompts(at){
   if(at)return w.prompt('E','Istu sisse · '+byType[at.type].name,()=>getIn(at))
