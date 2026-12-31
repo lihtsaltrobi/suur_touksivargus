@@ -89,6 +89,9 @@ page drives it; the server works out the blows between players.
 - No continuous collision check on parts with several shapes: it threw one body in fifteen into the air.
 - At most 16 falls are open at a time; a new one brings the oldest to its end.
 
+A player who is thrown stops .32 m from a wall and would then lie 1.8 m long through it: `public/fall-wall-rules.js` moves the drawn figure out by what its
+head, hips, hands and soles need, on every page from the same pose and walls. How far a car throws somebody goes by its speed (`public/throw-rules.js`).
+
 ## What it costs
 
 31 December 2026, the Xbox, a heap thrown on uneven ground between 30 walls, ms a step of 1/60 s:

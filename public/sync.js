@@ -2,6 +2,7 @@
 import {T,group,person,hinge,vehicle,breakage,crate,sign,dispose,figureSamples} from './art.js'
 import {noteWorn} from './car-shine.js'
 import {enclosed,tumble} from './physics.js'
+import {outOf,wallsBy} from './fall-wall-rules.js'
 import {spill} from './rollaway-rules.js'
 import {shown as cuffKinds} from './cuffs-rules.js' // B1666
 import {cuffPose} from './cuffs-pose.js'
@@ -245,6 +246,11 @@ export function syncActors(dt){
       o.rotation.set(pitch,a,o.roll,'YXZ')
     }
     if(o.pose)o.pose(o.body,down?.age??0)
+    // B2328: whoever was thrown against a wall lies before it, not half in it, and gets up where they really are.
+    if(falling&&o.pose?.own){
+      const {x,y,z}=o.position,up=q.ko||q.dead>0?0:Math.max(0,Math.min(1,((down.age??0)-1.1)/.55)),off=outOf(o.pose.own.rows,x,z,o.rotation.y,o.body.scale.x,wallsBy(G.walls,x,y,z))
+      o.position.x+=off.x*(1-up*up);o.position.z+=off.z*(1-up*up)
+    }
     else if(o.body){
       // B1337: the legs go by the ground covered: the player's by the clock that also times their steps, another's
       // by how far their figure moved this frame.
