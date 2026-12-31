@@ -103,6 +103,12 @@ test('the server repairs the car the city knows, not what a page says of it',()=
   const price=guestPrice({},1.5);assert.match(say({op:'fix',of,price:guestPrice({},0),wear:0,key:'velg-parand-1'},T0+MIN).error,/Hind/);const r=say({op:'fix',of,price,key:'velg-parand-2'},T0+MIN);assert.equal(r.did,'fix',r.error);const v=city.values['ride:'+id];assert.equal(v.wear,0);assert.equal(v.tyres,0);assert.equal(v.crush,undefined);assert.equal(v.x,1)
   assert.match(say({op:'fix',of,price,key:'velg-parand-3'},T0+MIN).error,/midagi viga/);city.values['ride:'+id]={...v,wear:1};w.autod.get=i=>({id:i,who:'mari'});assert.match(say({op:'fix',of,price,key:'velg-parand-4'},T0+MIN).error,/enda/);businessTick(w,T0+MIN)
 })
+test('B2254: the dents its driver has made since getting in count too, for the page asks by them',()=>{
+  const {money,firms}=open();rich(money);rich(money,20000,'teine');firms.remont.buy('mari',door,{...look,price:R.price},'velg-osta-5',T0);firms.remont.act('mari',inside,'put',{n:500},'velg-kassa-5',T0);for(const q of Staff.candidates(firms.remont.view('mari',T0),T0).filter(q=>q.bad!=='late').slice(0,1))firms.remont.act('mari',inside,'hire',{n:q.n},'velg-tool-5',T0)
+  const id='own-1',city={rev:1,values:{['ride:'+id]:{id,type:'Car',owner:'p2',wear:0,tyres:0,x:1}}},p={id:'p2',uid:'teine',name:'Teine',...door,ride:'Car',speed:0,wear:1.2},out=[],cleared=[],w={firms,peers:new Map(),costs:{clear:i=>cleared.push(i)},room:()=>city,inRoom(){},send:(s,m)=>out.push(m),autod:{get:i=>({id:i,who:'teine'})}},of=firms.remont.shops('x')[0].k
+  handler.remont({remont:{op:'fix',of,price:guestPrice({},1.2),key:'velg-parand-5'}},{s:1,p,now:T0+MIN,c:{},w});const r=out.filter(m=>m.remont).at(-1).remont
+  assert.equal(r.did,'fix',r.error);assert.equal(r.price,guestPrice({},1.2));assert.deepEqual(cleared,[id])
+})
 test('shady ones: more money, sometimes an inspector; whoever tells the police is thanked',()=>{
   const b=withCar('klots',{who:'uudo',shady:'number'}),c=b.cars[0];assert.equal(agrees(b,c,'krobe','vana','homme'),1);assert.ok(priceOf(b,c,'klots','aus','uus','homme')>priceOf(b,{...c,shady:''},'klots','aus','uus','homme'))
   const said=[];assert.ok(acts.away(b,{car:1,how:'politsei'},T0,half,k=>said.push(k)).right);assert.deepEqual(said,['told'])

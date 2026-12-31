@@ -114,11 +114,12 @@ function handle(k,m,{s,p,now,c,w}){
 // B2232: another player's own car made whole: the money first, in one write with the till, then the car in the city, for everybody to see.
 function fix(o,{s,p,now,w},q){
   const f=q.of(w),city=w.room('city'),key=p.room==='city'&&p.ride?Object.keys(city.values).find(n=>n.startsWith('ride:')&&city.values[n]?.owner===p.id):'',v=key&&city.values[key],own=!!v&&isOwn(v.id)&&w.autod?.get(v.id)?.who===p.uid
-  const hurt=v&&((v.wear||0)>0||v.tyres||v.glass||v.lamps||v.crush),say=more=>w.send(s,show(w,'remont',p,now,more))
+  const wear=Math.min(3,Math.max(0,v?.wear||0,v?p.wear||0:0)) // B2254: what its driver has done since getting in is in their position first
+  const hurt=v&&(wear>0||v.tyres||v.glass||v.lamps||v.crush),say=more=>w.send(s,show(w,'remont',p,now,more))
   if(!own)return say({error:'Siin parandatakse sinu enda autot'})
   if(!hurt)return say({error:'Sellel autol ei ole midagi viga'})
   if(Math.abs(p.speed||0)>1)return say({error:'Peata auto'})
-  const r=f.guest(p.uid,p,{...o,wear:Math.min(3,Math.max(0,v.wear||0))},o.key,now)
+  const r=f.guest(p.uid,p,{...o,wear},o.key,now)
   if(r.money)tell(w,p.uid,r.money)
   if(r.did){
     const {crush,glass,lamps,...rest}=v;void crush;void glass;void lamps
