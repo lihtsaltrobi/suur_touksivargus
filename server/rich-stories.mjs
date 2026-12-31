@@ -19,7 +19,7 @@ const trades={rent:'tõuksirent',yard:'laevaehitus',cafe:'toitlustus',baar:'öö
 // Up to two fields of activity, the one that weighs more first: what one has, and four times what one has earned lately.
 export function fieldsOf(f){
   const w={},add=(k,n)=>{if(k&&n>0)w[k]=(w[k]||0)+n}
-  add('kinnisvara',f.v.homes);add('börs',f.v.shares);add('pangandus',f.v.terms+f.v.bank/2);add('sõidukid',f.v.cars);add('suurprojektid',f.v.other)
+  add('kinnisvara',f.v.homes);add('börs',f.v.shares);add('pangandus',f.v.terms+f.v.bank/2);add('sõidukid',f.v.cars);add('suurprojektid',f.v.other);if(f.v.cash>3000)add('säästmine',f.v.cash/2)
   for(const q of f.firms)add(trades[q.id],f.v.firms/f.firms.length+500)
   for(const q of f.work)add(groupOf[q.why],q.d*4)
   const l=Object.entries(w).sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:1))
@@ -38,6 +38,8 @@ const openings={
     [()=>'Käib aktsionäride koosolekutel peamiselt võileibade pärast, aga hääletab alati.'],[()=>'Räägib graafikutest nii, nagu teised räägivad ilmast.']],
   'pangandus':[[()=>'Laseb rahal magada ja intressil tööl käia.'],[()=>'Pangas teatakse teda nimepidi ja kohvi pakutakse küsimata.'],[()=>'Kogub raha rahulikult ja ilma pauguta. Pauk tuleb siis, kui konto saab täis.'],
     [()=>'Eelistab panka sukasäärele, sest sukasäär intressi ei maksa.'],[()=>'Kõige suurem risk seni: läks panka ilma mütsita.']],
+  'säästmine':[[()=>'Hoiab raha seal, kus seda on hea katsuda: taskus.'],[()=>'Panka ei kipu. Pank helistab ise.'],[()=>'Kulutab harva ja siis ka vastu tahtmist.'],[()=>'Rahakott on nii paks, et istub sellel nagu padjal.'],
+    [()=>'Kõik pakkumised loeb läbi, aga raha jääb taskusse.'],[()=>'Iga euro on tal nimepidi teada ja ühtki neist ära ei saadeta.']],
   'sõidukid':[[()=>'Varandus seisab ratastel ja vajab aeg-ajalt pesu.'],[()=>'Hoiab raha bensiinipaagis ja garaažis, mitte pangas.'],[()=>'Teised koguvad marke, tema kogub võtmeid.'],[()=>'Parkimiskohta otsib kauem kui tööd.']],
   'suurprojektid':[[()=>'Pani raha suurde ehitusse ja käib seda nüüd aia tagant vaatamas.'],[()=>'Usub suurtesse plaanidesse. Kopp on juba maas.']],
   'tõuksirent':[[f=>'Rendifirma '+firm(f,'rent')+' teenib iga kord, kui keegi ei viitsi kõndida.',has('rent')],[f=>'Firma '+firm(f,'rent')+' hoiab linna kahel rattal ja omaniku telefonil.',has('rent')]],
@@ -67,16 +69,17 @@ const openings={
   'alustav rikas':[[()=>'Rikkuse teekond on alles alguses, aga suund on õige.'],[()=>'Esimene miljon on planeerimisel. Kuupäev täpsustub.'],[()=>'Varandus on noor ja vajab kastmist.'],[()=>'Alustas nullist ja on sealt juba silmaga nähtavalt kaugemal.'],
     [()=>'Rahakott on uus, õhuke ja täis lootust.'],[()=>'Rikkaid tehakse vähehaaval. See siin on esimene vähe.'],[()=>'Toimetus hoiab silma peal: vaiksed alustajad üllatavad kõige rohkem.'],[()=>'Säästab iga senti ja mõne neist leiab hiljem taskust üles.']]
 }
+const full=[()=>'Üle poole varandusest on taskus, mis teeb jooksmise raskeks.',f=>f.total>2000&&f.v.cash>f.total*.5]
 // Remarks from what one has done; those with a condition come before those that fit anybody.
 const remarks=[
-  [f=>'Vabal ajal püüab kala. Raamatus on '+num(f.fish.n)+(f.fish.kg>=1?', suurim '+kilo(f.fish.kg)+' kg. Käte vahe näitas suuremat.':'.'),f=>f.fish?.n>=3],
+  [f=>'Vabal ajal istub õnge taga. Raamatus on '+num(f.fish.n)+' kala'+(f.fish.kg>=1?', suurim '+kilo(f.fish.kg)+' kg. Käte vahe näitas suuremat.':'.'),f=>f.fish?.n>=3],
   [f=>'Jalga puhkab harva: läbi on käidud '+num(f.streets)+' tänavat.',f=>f.streets>=30],
   [f=>'Lõpetatud missioone on '+f.missions+', neist räägib ta ainult sõpradele ja kõva häälega.',f=>f.missions>=2],
   [f=>'Autosid on '+f.cars.length+', nii et esmaspäeva hommikul läheb valimisega aega.',f=>f.cars.length>=3],
   [f=>'Sõidab autoga '+f.cars[0]+'. Pesus käib see ausalt öeldes harva.',f=>f.cars.length===1||f.cars.length===2],
   [()=>'Autot ei ole. Ütleb, et tõuks on niigi kiire.',f=>!f.cars.length&&!f.crafts&&f.total>3000],
   [()=>'Kohtumisele ei tule alati maad mööda: kopteri või paadi võti on ka taskus.',f=>f.crafts>0],
-  [()=>'Üle poole varandusest on taskus, mis teeb jooksmise raskeks.',f=>f.total>2000&&f.v.cash>f.total*.5],
+  full,
   [()=>'Sularaha kannab kaasas vähe. Röövlitele soovitab kannatust.',f=>f.total>5000&&f.v.cash<f.total*.02],
   [f=>'Pangale on võlgu '+euro(f.v.loan)+'. Tema sõnul on pank kannatlik. Pank seda ei kinnitanud.',f=>f.v.loan>0],
   [()=>'Naabrid tervitavad teda esimesena ja vahel ka teist korda.',f=>f.fame?.folk>=25],
@@ -110,5 +113,5 @@ export function storyOf(facts,seed,near=[]){
   const head=choose([...heads[field[0]]||[],...heads['']],hash(seed,13),near)
   near.push(open,said,head);while(near.length>21)near.shift()
   return {field:field.join(', '),story:say(open)+' '+say(said),
-    long:[say(open),part>=30&&part<100&&'Suurim osa varast, '+part+'%, on '+places[best]+'.',say(said),extra&&say(extra),say(more)].filter(Boolean).join(' '),head}
+    long:[say(open),part>=30&&part<100&&!(best==='cash'&&[said,extra].includes(full))&&'Suurim osa varast, '+part+'%, on '+places[best]+'.',say(said),extra&&say(extra),say(more)].filter(Boolean).join(' '),head}
 }
