@@ -41,6 +41,28 @@ export function stallAt(i,j){
   return {x:barn.x0+.6+col*.95,z:barn.z0+1.1+row*1.9}
 }
 
+// ---- Where one grazes: a spot in the paddock from its own numbers and the clock, so that all see about the same (farm-animals.js walks it
+// there). B2206: a cow left out for the night keeps to one spot and sleeps on her feet, and now and then she naps so by day.
+export const hash=n=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return ((n^n>>>16)>>>0)/4294967296}
+const naps={night:240e3,day:80e3,share:.34}
+function nap(i,j,t){
+  const dark=evening(t),span=dark?naps.night:naps.day,b=Math.floor(t/span),u=hash(i*523+j*89+b*3571+(dark?7:3))
+  return dark||u<naps.share?{dark,b:dark?-b:b,since:t/1000-b*span/1000,left:(b+1)*span/1000-t/1000,u}:null
+}
+export function spot(i,j,k,t){
+  const n=k==='lehm'?nap(i,j,t):null,span=k==='kana'?6000:9000,b=n?n.b*5+1:Math.floor(t/span+hash(i*31+j)*7),r=n=>hash(i*977+j*131+b*7919+n)
+  // Hens stay near the barn end, the bigger animals anywhere; a little away from the fence.
+  const x0=k==='kana'?paddock.x1-7:paddock.x0+1,x1=paddock.x1-1
+  return {x:x0+(x1-x0)*r(1),z:paddock.z0+1.2+(paddock.z1-paddock.z0-2.2)*r(2)}
+}
+// How deep cow j of set i sleeps on her feet at that spot, 0 awake .. 1; she has some seconds to walk there first.
+export function sleep(i,j,t){
+  const n=nap(i,j,t),ramp=v=>Math.max(0,Math.min(1,v)),w=n?hash(i*71+j*13+n.b*977+5):0
+  if(!n)return 0
+  if(!n.dark)return (.14+.2*w)*ramp((n.since-26)/8)*ramp((n.left-1)/4)
+  return w<.12?0:Math.min(1,.4+.66*w)*ramp((n.since-26)/10)
+}
+
 // ---- One animal: {k, at (bought), fed (game day last fed), meals (feedings since the last collection), got (game day
 // of the last collection), home (game day it was driven in)}.
 export function buy(herd,k,t){

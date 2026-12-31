@@ -6,7 +6,7 @@ import {classAt,MEADOW,FIELD,OPEN} from './landcover-rules.js'
 
 export const TILE=300,HALF=150
 export const kinds={
-  lehm:{name:'lehmad',least:5,most:11,room:4.2,pace:.75,run:3.6,stride:1.25,wander:2.4,graze:.62,lieDay:.18,lieNight:.85,height:1.35},
+  lehm:{name:'lehmad',least:5,most:11,room:4.2,pace:.75,run:3.6,stride:1.25,wander:2.4,graze:.62,lieDay:.18,lieNight:.5,height:1.35},
   lammas:{name:'lambad',least:8,most:18,room:2.3,pace:.8,run:4.2,stride:.72,wander:1.8,graze:.72,lieDay:.10,lieNight:.85,height:.95},
   hobune:{name:'hobused',least:3,most:7,room:5,pace:1.2,run:6.4,stride:1.4,wander:3.2,graze:.68,lieDay:.02,lieNight:.45,height:1.5}
 }
@@ -37,12 +37,27 @@ export function herdAt(tx,tz,cover,houses,free){
   const i=Math.round(tx/TILE),j=Math.round(tz/TILE)
   const stable=stableAt(tx,tz)
   if(!cover||!stable&&(houses>townHouses||hash(i,j,1)>=share))return null
-  const roll=hash(i,j,2),kind=stable?'hobune':roll<.42?'lehm':roll<.72?'lammas':'hobune',k=kinds[kind]
-  const n=k.least+Math.floor(hash(i,j,3)*(k.most-k.least+1)),fence=hash(i,j,4)<.62,r=Math.round((k.room*Math.sqrt(n)*.62+5+4*hash(i,j,5))*10)/10
-  for(let t=0;t<(stable?60:14);t++){
-    const reach=HALF-r-6,x=tx+(hash(i,j,10,t)*2-1)*reach,z=tz+(hash(i,j,11,t)*2-1)*reach
-    if(open(cover,tx-HALF,tz-HALF,x,z,r+3)&&free(x,z,r+4))return {id:i+':'+j,i,j,x:Math.round(x*10)/10,z:Math.round(z*10)/10,r,kind,n,fence,gate:Math.floor(hash(i,j,6)*sides(r)),saddles:kind!=='hobune'?0:stable?Math.min(3,n):1+(hash(i,j,7)<.4)}
+  const s=stock(i,j,stable)
+  for(let t=0;t<(stable?60:tries);t++){
+    const [x,z]=trial(i,j,tx,tz,s.r,t)
+    if(open(cover,tx-HALF,tz-HALF,x,z,s.r+3)&&free(x,z,s.r+4))return herd(i,j,x,z,s,stable)
   }
+  return null
+}
+const tries=14
+function stock(i,j,stable){
+  const roll=hash(i,j,2),kind=stable?'hobune':roll<.42?'lehm':roll<.72?'lammas':'hobune',k=kinds[kind]
+  const n=k.least+Math.floor(hash(i,j,3)*(k.most-k.least+1))
+  return {kind,n,fence:hash(i,j,4)<.62,r:Math.round((k.room*Math.sqrt(n)*.62+5+4*hash(i,j,5))*10)/10}
+}
+function trial(i,j,tx,tz,r,t){const reach=HALF-r-6;return [tx+(hash(i,j,10,t)*2-1)*reach,tz+(hash(i,j,11,t)*2-1)*reach]}
+const herd=(i,j,x,z,{kind,n,fence,r},stable)=>({id:i+':'+j,i,j,x:Math.round(x*10)/10,z:Math.round(z*10)/10,r,kind,n,fence,gate:Math.floor(hash(i,j,6)*sides(r)),saddles:kind!=='hobune'?0:stable?Math.min(3,n):1+(hash(i,j,7)<.4)})
+// B2206: the herd a page says stands on tile i,j at x,z, or null when these rules never put one there. The server has no land cover
+// or roads at hand, so it cannot tell which of the tile's few places it is; it knows that it is one of them.
+export function herdKnown(i,j,x,z){
+  if(!Number.isInteger(i)||!Number.isInteger(j)||stableAt(i*TILE,j*TILE)||hash(i,j,1)>=share)return null
+  const s=stock(i,j,false)
+  for(let t=0;t<tries;t++){const [u,v]=trial(i,j,i*TILE,j*TILE,s.r,t),h=herd(i,j,u,v,s,false);if(h.x===x&&h.z===z)return h}
   return null
 }
 // ---- The fence: posts on a circle, rails between them, open at the gate.
@@ -63,17 +78,20 @@ export function place(h,i,s,out){
   const l=Math.hypot(x,z),most=h.r-1.6;if(l>most){x*=most/l;z*=most/l}
   out.x=h.x+x;out.z=h.z+z;return out
 }
+// B2206: at night a cow keeps to one place, lying or asleep on its feet, for as many spells as this.
+export const rest=12
+const settled=(h,night)=>night&&h.kind==='lehm'
 export function doing(h,i,s,night){
-  const k=kinds[h.kind],u=hash(h.i^i*31,h.j,23,s)
+  const k=kinds[h.kind],u=hash(h.i^i*31,h.j,23,settled(h,night)?Math.floor(s/rest)*rest:s)
   if(night)return u<k.lieNight?'lie':'stand'
   return u<k.lieDay?'lie':u<k.lieDay+k.graze?'graze':'stand'
 }
 const from={x:0,z:0},to={x:0,z:0},before={x:0,z:0}
-const lying=(h,i,s,night)=>doing(h,i,s,night(s*spell))==='lie'
+const lying=(h,i,s,night)=>{const dark=night(s*spell);return settled(h,dark)||doing(h,i,s,dark)==='lie'}
 // Where a spell is spent: one who lies on from the spell before stays where it lay, up to twelve of them.
 function spot(h,i,s,night,out){
   let k=s
-  while(k%12&&lying(h,i,k,night)&&lying(h,i,k-1,night))k--
+  while(k%rest&&lying(h,i,k,night)&&lying(h,i,k-1,night))k--
   return place(h,i,k,out)
 }
 // Fills out {x,z,a,does,way,v} for animal i of herd h at t seconds; night(t): whether it is night then; way: metres walked, for the legs.
@@ -92,6 +110,23 @@ export function animal(h,i,t,night,out){
   }
   return out
 }
+
+// ---- B2206: how deep a cow sleeps on its feet: 0 awake .. 1 like a log, for animal i of herd h at t seconds; night as above. By
+// night most of them, by day now and then one, and lightly. Asked a few times a second, not in every picture.
+export function sleep(h,i,t,night){
+  if(h.kind!=='lehm')return 0
+  const late=hash(h.i,h.j,24,i)*spell,s=Math.floor((t-late)/spell),u=t-late-s*spell,dark=night(s*spell)
+  if(doing(h,i,s,dark)!=='stand')return 0
+  if(!dark){
+    if(hash(h.i^i*31,h.j,27,s)<.6)return 0
+    return (.12+.23*hash(h.i^i*31,h.j,28,s))*ramp((u-9)/6)*ramp((spell-1-u)/3)
+  }
+  let k=s;while(k%rest&&night((k-1)*spell))k--
+  const b=Math.floor(s/rest),luck=hash(h.i^i*31,h.j,27,b*rest)
+  if(luck<.14)return 0 // one keeps watch
+  return Math.min(1,(.42+.62*hash(h.i^i*31,h.j,28,b*rest))*(.86+.14*Math.sin(t/11+i*2.1)))*ramp((t-late-k*spell-9)/8)
+}
+const ramp=v=>Math.max(0,Math.min(1,v))
 
 // ---- Fright: what makes one step aside or run (metres), as animal-fear-rules.js has it for the street animals.
 export const scares={walk:2.6,fast:7,car:11,horse:3.2},louds={shot:70,blast:110,horn:26,fight:9}
