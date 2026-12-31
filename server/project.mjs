@@ -29,6 +29,7 @@ export function projectStore(money,{luck=dice}={}){
     join:db.prepare('INSERT INTO project_part(run,who,name,put,got,at) VALUES (?,?,?,?,0,?) ON CONFLICT(run,who) DO UPDATE SET put=put+excluded.put,name=excluded.name'),
     got:db.prepare('UPDATE project_part SET got=got+? WHERE run=? AND who=?'),
     mine:db.prepare('SELECT p.run,p.put,p.got,r.kind,r.state,r.ended FROM project_part p JOIN project r ON r.id=p.run WHERE p.who=? AND r.ended IS NOT NULL ORDER BY p.run DESC LIMIT 6'),
+    running:db.prepare('SELECT p.put,p.got FROM project_part p JOIN project r ON r.id=p.run WHERE p.who=? AND r.ended IS NULL'),
     purse:db.prepare('SELECT cents,own FROM project_purse WHERE who=?'),
     add:db.prepare('INSERT INTO project_purse(who,cents,own) VALUES (?,?,?) ON CONFLICT(who) DO UPDATE SET cents=cents+excluded.cents,own=MAX(0,own+excluded.own)'),
     done:db.prepare('SELECT 1 n FROM project_done WHERE who=? AND key=?'),mark:db.prepare('INSERT INTO project_done(who,key,at) VALUES (?,?,?)'),
@@ -78,6 +79,8 @@ export function projectStore(money,{luck=dice}={}){
       }
       return {cents:q.cents,own:Math.min(q.own,q.cents),parts,past:S.mine.all(who).filter(r=>!parts[r.kind]||r.ended).map(r=>({name:JSON.parse(r.state).name,kind:r.kind,put:r.put,got:r.got,ended:r.ended,how:JSON.parse(r.state).ended}))}
     },
+    // B2227: what has come out of projects and waits, and one's own euros in those that run, less what has come back of them.
+    worth(who){return Math.floor((S.purse.get(who)?.cents||0)/100)+S.running.all(who).reduce((n,r)=>n+Math.max(0,r.put-Math.ceil(r.got/100)),0)},
     // Whether who owns a part of the running project of a kind.
     holds:(who,kind)=>{const r=S.run.get(kind);return !!r&&S.parts.all(r.id).some(x=>x.who===who)},
     act(who,p,op,o,key,now){

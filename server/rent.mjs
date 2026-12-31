@@ -69,6 +69,11 @@ export function rentStore(money,homes,pieces,{luck=Math.random}={}){
       return {till:h.till,live,flat,busy:h.list.filter(q=>q.b.mode==='list'||q.b.mode==='let').length,
         book:book.sort((a,b)=>a.day<b.day?1:-1),homes:h.list.map(q=>({id:q.l.id,touched:!!q.raw,...seen(q.l,q.b,{now,fair:fairOf(who,q),here:here===q.l.id}),sale:sale(who,q,now)}))}
     },
+    // B2227: {n: homes, sum: what they would bring sold now without the furniture, let or not, and what is in the till}, whole euros.
+    worth(who,now){
+      const h=load(who,now)
+      return {n:h.list.length,sum:h.list.reduce((n,q)=>n+netOf(worth(q.l,q.b,{paid:q.paid,at:q.bought,left:0},now),R.now),0)+Math.floor(h.till/100)}
+    },
     // Whether somebody else lives in this home of who's now.
     tenant(who,id,now=Date.now()){
       const raw=S.one.get(who,id)?.state;if(!raw||!raw.includes('"mode":"let"'))return null

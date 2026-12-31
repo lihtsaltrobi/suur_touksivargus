@@ -37,6 +37,7 @@ export function identities(path=':memory:'){
     ALTER TABLE player_ids ADD COLUMN last TEXT`])
   const byKey=db.prepare('SELECT id FROM player_ids WHERE key=?')
   const seen=db.prepare('UPDATE player_ids SET seen=? WHERE id=?')
+  const seenAt=db.prepare('SELECT seen FROM player_ids WHERE id=?') // B2227
   const add=db.prepare('INSERT INTO player_ids(id,key,seen) VALUES (?,?,?)')
   const q={
     device:db.prepare('SELECT id,n,name,gone FROM player_devices WHERE key=?'),
@@ -79,6 +80,7 @@ export function identities(path=':memory:'){
       return {id,token:fresh}
     },
     device,
+    seenAt:id=>seenAt.get(id)?.seen||0, // when the player last came
     devices:list,
     seen:(n,now)=>{q.seen.run(now,n)},
     // A token of its own for one more device of the identity: {token,n}, or {error:'many'}.

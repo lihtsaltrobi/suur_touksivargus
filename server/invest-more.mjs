@@ -305,6 +305,11 @@ export function moreStore(db,i,{now:opened=Date.now()}={}){
       return news
     },
     told:()=>said.splice(0),
+    // B2227: the units at what a sale pays, the bonds and the euros put aside for a new firm at what was paid, interest that waits.
+    worth(who){
+      const u=q.units.get(who),o=q.ipo.get()
+      return (u?.qty>0?trade(fundCents(),u.qty).gain:0)+q.mine.all(who).reduce((n,b)=>n+b.owe+(b.done?0:b.qty*rates.bond.unit),0)+(o&&q.ask.get(o.firm,who)?.held||0)
+    },
     // What the page shows one player.
     view(who,now,name){
       const m=q.member.get(who);if(m&&name&&name!==m.name)q.putMember.run(who,name,m.since,m.base,m.peak,m.part)

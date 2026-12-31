@@ -30,8 +30,9 @@ export function scoreBook(path=':memory:'){
     const season=seasonOf(game)
     return {game,...table(game,who,season),...season>1&&{past:table(game,who,season-1)}}
   }
+  const named=db.prepare('SELECT name FROM scores WHERE who=? ORDER BY at DESC LIMIT 1') // B2227: for one whose look is forgotten
   return {
-    view,
+    view,nameOf:who=>named.get(who)?.name||'',
     // A result of who under name; record: it is this identity's new best; first: it now leads the game.
     put(game,who,name,value,now){
       if(!who||!fair(game,value))return {error:'Tulemust ei saa tabelisse panna'}

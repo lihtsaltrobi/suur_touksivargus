@@ -63,6 +63,9 @@ export function haulKeeper(path=':memory:',{test=false,dice=Math.random}={}){
     },
     // Where the firm's lorry of this driver stands: in a yard, where the pump and the pit are ('' on the road).
     home:d=>d.lorry&&places.find(q=>H.inYard(q,d.lorry.x,d.lorry.z,8))?.id||'',
+    // B2227: what the shop would pay for a lorry of one's own, less what is owed on it. Nobody gets a row by being asked about.
+    worth:who=>{const o=all.get(who)?.own;return o?Math.max(0,C.worthOf(o)-o.owed):0},
+    past:who=>{const d=all.get(who);return d?{n:d.n,km:Math.round(d.km)}:null},
     // B2115: how a lorry looks in the street: its paint (0: the firm's), and what stands on it for others to see.
     paint:k=>{const d=byK.get(k);return d&&C.isOwn(d)?d.own.color:0},
     looks(){const out=[];for(const d of all.values())if(d.lorry&&(d.live||d.seen)&&C.isOwn(d)&&d.own.kit.includes('tuled'))out.push({k:d.k,x:d.lorry.x,z:d.lorry.z});return out},

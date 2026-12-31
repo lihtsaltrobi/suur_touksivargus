@@ -147,7 +147,11 @@ export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,ski
     shops:db.prepare('SELECT rowid k,who,name,colour,sign FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 12'),byRow:db.prepare('SELECT rowid k,who,name FROM business WHERE rowid=? AND id=? AND closed IS NULL'),mine:db.prepare('SELECT rowid k FROM business WHERE who=? AND id=? AND closed IS NULL'),others:db.prepare('SELECT COUNT(*) n FROM business WHERE who=? AND id<>? AND closed IS NULL'),
     oldBook:db.prepare('DELETE FROM business_book WHERE day<?'),oldDone:db.prepare('DELETE FROM business_done WHERE at<?')
   }
-  return {...kindStore(rent),yard:kindStore(yard),cafe:kindStore(cafe),baar:kindStore(bar),sahk:kindStore(sahk),remont:kindStore(remont),jaatmed:kindStore(jaatmed),veod:kindStore(veod),prune(now){S.oldBook.run(dayOf(now-keepDays*DAY));S.oldDone.run(now-3*DAY)}}
+  const stores={yard:kindStore(yard),cafe:kindStore(cafe),baar:kindStore(bar),sahk:kindStore(sahk),remont:kindStore(remont),jaatmed:kindStore(jaatmed),veod:kindStore(veod)},own=kindStore(rent)
+  return {...own,...stores,
+    // B2227: the firms of one's own, [{id, name, sum: what closing it would bring now}].
+    worth:(who,now)=>Object.entries({rent:own,...stores}).map(([id,s])=>({id,...s.closing(who,now)})).filter(q=>q.name),
+    prune(now){S.oldBook.run(dayOf(now-keepDays*DAY));S.oldDone.run(now-3*DAY)}}
 
   function kindStore(K){
   const {id:ID,fresh,settle,acts,worth}=K
@@ -171,7 +175,9 @@ export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,ski
     forward(who,b,now,false,(kind,cents,n)=>{const l=book.find(l=>l.day===b.day&&l.kind===kind);if(l){l.cents+=cents;l.n+=n}else book.push({day:b.day,kind,cents,n})})
     return {name:r.name,colour:r.colour,sign:r.sign,made:r.made,...K.hide(b),worth:worth(b),rain:rain(now),book:book.sort((a,b)=>a.day<b.day?1:-1)}
   }
+  const closing=b=>K.closing?K.closing(b):worth(b)+Math.max(0,Math.floor(b.till/100))
   return {
+    closing(who,now){const h=load(who);if(!h)return null;forward(who,h.b,now,false);return {name:h.r.name,sum:closing(h.b)}},
     rowOf:who=>S.mine.get(who,ID)?.k||0,
     // B2106: something the server itself does with a firm, in one write: fn(b, note) gives what comes of it, null or {error} leaves all as it was.
     does(who,fn,now){
@@ -273,7 +279,7 @@ export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,ski
           if(!st)throw stop(wait)
           b.till-=n*100;own-=back*100;note('take',-n*100,1);out={ok:true,money:st}
         }else if(k==='close'){
-          const sum=K.closing?K.closing(b):worth(b)+Math.max(0,Math.floor(b.till/100))
+          const sum=closing(b)
           const why=K.mayClose(b);if(why)throw stop(why)
           if(!(o?.least<=sum))throw stop('Tagasi saad nüüd €'+sum)
           const st=sum?money.adjust(who,sum,now,'cash','bourse','business-close'):money.state(who,now);if(!st)throw stop(wait)

@@ -42,6 +42,7 @@ export function dealStore(money,{luck=chance,seed=number}={}){
       }
       return v
     },
+    worth:who=>read(who)?.cap||0, // B2227: the capital in the open deal
     // {ok, say?, good?, money?, over?} or {error}; {old:true}: it was done already, or the state has moved on.
     act(who,p,o,now){
       try{return tx(()=>{

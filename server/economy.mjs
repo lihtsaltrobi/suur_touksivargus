@@ -64,8 +64,13 @@ export const jump={times:3,least:5000,fresh:20000,days:7} // when a source has g
 // db: the purse's own connection. records(): every purse as stored, {cash, a}.
 export function ledger(db,records){
   // Chips: on the tables of the games before B2070 and in bags, and the casino's (server/casino-chips.mjs, whose tables come after these).
-  const held=()=>['chips_held','casino_accounts','casino_held'].filter(t=>db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t))
-    .reduce((n,t)=>n+db.prepare('SELECT COALESCE(SUM(chips),0) AS n FROM '+t).get().n,0)
+  const tables=()=>['chips_held','casino_accounts','casino_held'].filter(t=>db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(t))
+  const held=()=>tables().reduce((n,t)=>n+db.prepare('SELECT COALESCE(SUM(chips),0) AS n FROM '+t).get().n,0)
+  let chipsOf=[] // B2227: the same for one player; the statements are kept once all the tables are there
+  const heldBy=who=>{
+    if(chipsOf.length<3)chipsOf=tables().map(t=>db.prepare('SELECT COALESCE(SUM(chips),0) AS n FROM '+t+' WHERE who=?'))
+    return chipsOf.reduce((n,q)=>n+q.get(who).n,0)
+  }
   const total=()=>{let n=held();for(const r of records())n+=worth(r.cash,r.a);return n}
   migrate(db,'economy',[db=>{
     db.exec(`CREATE TABLE money_day(day TEXT NOT NULL, why TEXT NOT NULL, up INTEGER NOT NULL, down INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(day,why)) WITHOUT ROWID;
@@ -134,7 +139,7 @@ export function ledger(db,records){
     }
     return out
   }
-  return {book,rows,totals,audit,settle,watch,total,held,hear:f=>{ears.push(f)},watchAll:f=>{eyes.push(f)},
+  return {book,rows,totals,audit,settle,watch,total,held,heldBy,hear:f=>{ears.push(f)},watchAll:f=>{eyes.push(f)},
     days:(from,to)=>span.all(from,to).map(r=>({...r})),
     parts:w=>db.prepare('SELECT who,up,down FROM money_part WHERE week=?').all(w).map(r=>({...r})),
     since:(who,at)=>!!db.prepare('SELECT 1 FROM money WHERE who=? AND made>=?').get(who,at), // first seen after then

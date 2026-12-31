@@ -58,8 +58,9 @@ export function explorerBook(path=':memory:',map=catalogue()){
   function note(m,id,[k,i]){m.has.add(id);if(!m.towns.has(k))m.towns.set(k,[]);m.towns.get(k).push(i);m.order.push([k,i])}
   const weekStart=now=>Date.parse(mondayOf(dayOf(now))+'T00:00:00+02:00')
   const cache=new Map()
+  const many=db.prepare('SELECT COUNT(*) AS n FROM explorer_streets WHERE who=?') // B2227
   return {
-    map,
+    map,sum:who=>many.get(who).n,
     has:(who,id)=>mind(who).has.has(id),
     // A street found: what to tell its finder, or null when it was known or does not count.
     // {k, i, n: streets in all, tn: of this settlement, mark?, round?, done?: {prize, first}}

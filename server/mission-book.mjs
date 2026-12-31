@@ -54,7 +54,7 @@ export function missionBook(path=':memory:'){
       const kept={};for(const r of s.kept.all(who))kept[r.mission]=r.step
       return {done:Object.fromEntries(s.done.all(who).map(r=>[r.mission,{n:r.n,...r.ahead&&{ahead:true}}])),kept,...split(who),worn:me.worn(who)}
     },
-    times:timesOf,
+    times:timesOf,sum:who=>s.done.all(who).length, // B2227: how many different ones
     done:(who,ids)=>ids.every(id=>timesOf(who,id)>0),
     worn(who){let l=worn.get(who);if(!l)worn.set(who,l=json(s.worn.get(who)?.worn,[]));return l},
     cached:()=>worn.keys(),forget:who=>worn.delete(who),

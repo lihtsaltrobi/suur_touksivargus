@@ -17,7 +17,9 @@ export function fishBook(path=':memory:'){
   const put=db.prepare('INSERT INTO fish(who,kind,name,n,kg,cm,at) VALUES (?,?,?,?,?,?,?) ON CONFLICT(who,kind) DO UPDATE SET name=excluded.name,n=excluded.n,kg=excluded.kg,cm=excluded.cm,at=excluded.at')
   const first=db.prepare('SELECT who,name,kg,cm FROM fish WHERE kind=? ORDER BY kg DESC,at ASC LIMIT 1'),top=db.prepare('SELECT who,kind,name,kg,cm FROM fish ORDER BY kg DESC,at ASC LIMIT 10')
   const row=(r,uid)=>({name:r.name,kg:r.kg,cm:r.cm,...r.who===uid&&{you:true}})
+  const all=db.prepare('SELECT SUM(n) AS n,MAX(kg) AS kg FROM fish WHERE who=?') // B2227
   return {
+    sum:uid=>{const r=all.get(uid);return r?.n?{n:r.n,kg:r.kg}:null},
     // One more fish: {first: the first of its kind, record: the own biggest, top: the biggest anybody has}.
     add(uid,name,kind,kg,cm,now){
       const was=one.get(uid,kind),lead=first.get(kind),book=was?{[kind]:{...was}}:{},r=F.gather(book,kind,kg,cm,now),b=book[kind]

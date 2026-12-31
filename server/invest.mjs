@@ -32,6 +32,7 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
   const hold=db.prepare('SELECT qty,at,owe,acc,mark FROM invest_hold WHERE who=? AND asset=?')
   const holds=db.prepare('SELECT asset,qty,at FROM invest_hold WHERE who=? AND qty>0')
   const put=db.prepare('INSERT INTO invest_hold(who,asset,qty,at) VALUES (?,?,?,?) ON CONFLICT(who,asset) DO UPDATE SET qty=excluded.qty,at=excluded.at')
+  const assets=db.prepare('SELECT asset FROM invest_hold WHERE who=?') // B2227: with those sold, whose dividend may still wait
   const putShare=db.prepare('INSERT INTO invest_hold(who,asset,qty,at,owe,acc,mark) VALUES (?,?,?,?,?,?,?) ON CONFLICT(who,asset) DO UPDATE SET qty=excluded.qty,at=excluded.at,owe=excluded.owe,acc=excluded.acc,mark=excluded.mark')
   const getCoin=db.prepare('SELECT * FROM invest_coin WHERE sym=?')
   const coins=db.prepare('SELECT * FROM invest_coin ORDER BY made DESC LIMIT '+newest)
@@ -74,6 +75,19 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
       share:{id:k.id,name:firms[0].name,motto:firms[0].motto,cents:k.cents,qty:k.qty,due:k.due,dueCents:k.dueCents,at:k.at}, // what a page from before B2035 reads
       earn:money.limits(who,now), // B2028
       coins:list.map(coinView),hold:Object.fromEntries(mine.map(h=>[h.asset,h.qty])),own:ownCoin.get(who)?.sym||''}
+  }
+  // B2227: what everything would bring if it were sold now, whole euros: the shares at the seller's price less the fee, with their dividends,
+  // the euros put aside for buys that wait, the coins out of their pools, and what is in invest-more.mjs. Changes nothing.
+  function worth(who,now){
+    let sum=extra.worth(who)
+    for(const {asset:id} of assets.all(who)){
+      const h=hold.get(who,id),f=firmOf(id)
+      if(!f){const c=h.qty>0&&getCoin.get(id);if(c)sum+=sellPay(c.supply,h.qty,c.pool);continue}
+      if(!market.has(id))continue
+      sum+=Math.floor(owed(id,h,now))+(h.qty>0?trade(dealPrice(f,'sell',market.price(id),h.qty),h.qty,freeOf(who,id,now,0)).gain:0)
+    }
+    for(const o of orders.of(who))sum+=o.held
+    return sum
   }
   // B2027: the places money is paid from ('bank' or 'cash'; an older page says none and knows only cash) and goes to.
   const placeOf=v=>v===undefined?'cash':v==='bank'||v==='cash'?v:null
@@ -248,5 +262,5 @@ export function investStore(money,{rand=systemRandom,now:opened=Date.now()}={}){
     return moved
   }
   const coinList=()=>coins.all().map(coinView)
-  return {view,claim,buyShare,sellShare,make,buyCoin,sellCoin,pump,tick,coinList,market,orders,book,fill,portfolio,trades,more:extra}
+  return {view,worth,claim,buyShare,sellShare,make,buyCoin,sellCoin,pump,tick,coinList,market,orders,book,fill,portfolio,trades,more:extra}
 }

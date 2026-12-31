@@ -76,6 +76,8 @@ export function piecesStore(path=':memory:',money){
         return {ids:list.map(r=>r.id),got,money:money.state(who,now)}
       })
     },
+    // B2227: what the shop would give back for all of it now, wherever it stands.
+    worth:(who,now)=>all.all(who).reduce((n,r)=>n+Math.min(r.paid,saleOf(r.paid,r.at,now)),0),
     free:who=>free.all(who),
     all:who=>all.all(who),
     placed,

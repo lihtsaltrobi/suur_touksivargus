@@ -54,6 +54,8 @@ export function fameStore(path=':memory:',{before=()=>0}={}){
   const view=(who,now,q)=>{const r=of(who,now),why={},here=q&&r.news.length?near({...q,uid:who},now):r.s;for(const s of keys){const q=reasonsOf(r.book,s,now);if(q.length)why[s]=q}return {s:r.s,log:r.log,why,...r.title>=0&&{title:r.title},...here!==r.s&&{near:here}}}
   return {
     act,view,near,
+    // B2227: the numbers of one who may be long away: nothing is made, kept or written for the asking. null: nothing is known.
+    peek(who,now){const r=live.get(who)?.book||parse(get.get(who)?.book||'null',null);return r&&scores(tidy(r,now),now)},
     // B2124: the crimes of the book are the open cases of the police file (server/record.mjs); settled ones weigh only share of what they did.
     book:(who,now)=>of(who,now).book,
     settle(who,ks,share,now){const r=of(who,now);for(const k of ks)if(r.book[k])r.book={...r.book,[k]:[Math.round(level(r.book,k,now)*share*1e4)/1e4,now]};r.s=scores(r.book,now);r.at=now;r.dirty=true;return r.s},

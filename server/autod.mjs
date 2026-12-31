@@ -110,6 +110,8 @@ export function autodStore(path=':memory:',money){
       drop.run(id);dropCraft.run(id)
       return {got,money:st}
     },
+    // B2227: what the shop would give for all of them now. wrecked(id, type): does it lie as a wreck?
+    worth:(who,wrecked=()=>false)=>[...mine.all(who),...crafts.all(who)].reduce((n,c)=>n+sellFor(c,wrecked(c.id,c.type)),0),
     // B2291: other tyres under it, from the pocket or, when that is too little, by card. The set stays the car's: the next time only
     // the work is paid. Returns {error} or {money}.
     fit(who,id,kind,now){

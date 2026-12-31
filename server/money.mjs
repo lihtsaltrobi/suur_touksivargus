@@ -75,6 +75,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false,{now:opene
   // B1624: every earning and every refused change with its reason, kept for logDays (the review's evidence for caps).
   const logRow=db.prepare('INSERT INTO money_log(who,at,d,why,ok,note) VALUES (?,?,?,?,?,?)')
   const logOf=db.prepare('SELECT at,d,why,ok,note FROM money_log WHERE who=? ORDER BY at DESC, rowid DESC LIMIT ?')
+  const whoAll=db.prepare('SELECT who FROM money'),earnedBy=db.prepare('SELECT why,COUNT(*) AS n,SUM(d) AS d FROM money_log WHERE who=? AND ok=1 AND d>0 GROUP BY why ORDER BY d DESC') // B2227
   const logPrune=db.prepare('DELETE FROM money_log WHERE at<?')
   const heldRows=db.prepare('SELECT who,chips FROM chips_held WHERE game=? AND host=?')
   const heldPut=db.prepare('INSERT INTO chips_held(who,game,host,chips,at) VALUES (?,?,?,?,?) ON CONFLICT(who,game,host) DO UPDATE SET chips=excluded.chips,at=excluded.at')
@@ -463,6 +464,11 @@ export function moneyStore(path=':memory:',env=process.env,free=false,{now:opene
       })
     },
     // What the wealth board shows for this identity (validWealth's shape); a loan's debt is not wealth (B1596).
+    // B2227: all of one's money by where it lies, changing nothing (server/net-worth.mjs). chips: on the tables and in bags of the games.
+    lies(who,now){const r=load(who,now);return r&&{cash:r.cash,chips:books.heldBy(who),bank:r.a.balance,terms:(r.a.terms||[]).reduce((n,t)=>n+t.n,0),loan:r.a.loan?.owed||0,cheat:r.a.cheat}},
+    everybody:()=>whoAll.all().map(r=>r.who),
+    // What one has earned lately (logDays): [{why, n: how often, d: euros}], the most first.
+    earnedBy:who=>earnedBy.all(who).map(r=>({...r})),
     wealth(who,now){const r=load(who,now);return r&&{cash:r.cash,bank:Math.max(0,r.a.balance-(r.a.loan?.owed||0)),at:r.a.bank,cheat:r.a.cheat}},
     // Tab sequence numbers older than two days are forgotten (a tab that old has long reconnected),
     // and so are full earning buckets.
