@@ -4,6 +4,7 @@
 import {characters,lineOf,personIn} from './scene-rules.js'
 import {group,figure,sign,dispose,box as cube,batch} from './art.js'
 import {pose} from './cutscene.js'
+import {seated} from './venue-people.js' // B2109
 import {folk} from './folk.js'
 import {bubble,clearBubbles} from './chats-bubble.js'
 import {towards,step as turnHead,setHead} from './head-turn-rules.js'
@@ -53,17 +54,19 @@ onUi(461.8,()=>{
 
 // B2014: `up` metres over the street: on a small balcony of a house, a lit window behind.
 function balcony(g){const o=group(g);cube(o,0x8d8478,0,-.08,.05,1.7,.12,1);for(const x of [-.82,.82])cube(o,0x5b5347,x,.45,-.4,.05,.95,.05);for(let x=-.7;x<.8;x+=.2)cube(o,0x6f665a,x,.42,-.42,.04,.85,.03);cube(o,0x5b5347,0,.92,-.42,1.75,.06,.08);cube(o,0xffe2a0,0,1.15,.5,1.2,2,.04);cube(o,0xf6f1e6,0,1.15,.53,1.4,2.2,.04);batch(o)}
+const legsUnder=j=>{for(let i=0;i<2;i++){j.legs[i].rotation.set(1.5,0,(i?1:-1)*.08);j.shins[i].rotation.set(-1.5,0,0)}} // B2109
 function clear(){for(const c of stood){clearBubbles(c.g);dispose(c.g)}stood=[];standing=''}
 function stand(d,i){
   clear();standing=now.view.run+'/'+i
   const cast=characters(d)
   for(const o of d.steps[i].show||[])if(!o.when||o.when(now.view.chose)){const g=thing(o.thing,undefined,o.at);g.position.set(o.at.x,floor(o.at.x,o.at.z)+(o.at.up||0),o.at.z);g.rotation.y=o.at.a||0;stood.push({show:true,n:0,up:o.at.up||0,g})} // B2014
-  for(const {who,at} of d.steps[i].stand||[]){
+  for(const {who,at,when,sit} of d.steps[i].stand||[]){
+    if(when&&!when(now.view.chose))continue // B2109; sit: on a chair
     const g=group(outside,at.x,floor(at.x,at.z)+(at.up||0),at.z,at.a),{look,name}=cast[who]
     g.name=name;g.tag=sign(g,name,0,2.45,0,.5+name.length*.13,.27,'#122c43','#ffd34d',true)
     const model=figure(g,look.index,look.profile);folk(g,{name,model,role:true,talk:false})
     if(at.up)balcony(g) // B2014
-    stood.push({up:at.up||0,who,g,body:model,head:{yaw:0,pitch:0},to:null,n:0})
+    stood.push({up:sit?-.34:at.up||0,sit,who,g,body:model,head:{yaw:0,pitch:0},to:null,n:0})
   }
 }
 const wake=onFrame(485.6,dt=>{
@@ -76,7 +79,7 @@ const wake=onFrame(485.6,dt=>{
     let see=d<FAR;if(cast)for(let k=0;k<cast.length;k++)if(cast[k].who===c.who)see=false
     c.g.visible=see;if(!see)continue
     if(c.show){if(c.n++%30===0)q.y=floor(q.x,q.z,q.y-c.up+.5)+c.up;continue}
-    pose(c,G.elapsed+i,talking===c.who)
+    pose(c,G.elapsed+i,talking===c.who);if(c.sit&&talking!==c.who)seated(c.body.userData.joints,i+2,G.elapsed);else if(c.sit)legsUnder(c.body.userData.joints)
     if(c.n++%8===0){
       q.y=floor(q.x,q.z,q.y-c.up+.5)+c.up
       const x=p.x-q.x,z=p.z-q.z,s=Math.sin(c.g.rotation.y),k=Math.cos(c.g.rotation.y);c.to=towards(x*k-z*s,p.y-q.y,-x*s-z*k,!!c.to)

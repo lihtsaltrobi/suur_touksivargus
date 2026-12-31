@@ -12,6 +12,7 @@ import {gap,onFoot} from './crew-job-common.js'
 import {headingTo,headingOf} from './facing.js'
 import {go,apart,sees,row,free,turned,HALVES} from './mind-rules.js'
 import {count} from './mission-foes.js'
+import {lineMs} from './scene-rules.js' // B2109
 const at=q=>Number.isFinite(q?.x)&&Number.isFinite(q?.z),some=(...l)=>l.filter(Boolean),slack=2.5
 const enough=(list,n)=>!Array.isArray(list)||!list.every(at)?'places':list.length<count(n,6)?'places for six: '+list.length+' of '+count(n,6):''
 const r1=n=>Math.round(n*10)/10
@@ -281,6 +282,7 @@ function lay(s,d,q){
 }
 
 // ---- answer: {asks:[{who, text, options:[{text, ok, who, say}]}], most, secs?}: the first answer starts a short clock, most voices win.
+// B2109: secs: so long after the question who says nothing has answered too: the option with `wait`, else the first that is not right
 export const answer={
   faults:d=>some(!(d.asks?.length&&d.asks.every(a=>a.who&&a.text&&a.options?.length>=2&&a.options.length<=4&&a.options.some(o=>o.ok)&&a.options.every(o=>o.text&&(!o.say||o.who))))&&'asks',!(d.most>=1)&&'most'),
   begin:(d,{ease=0})=>({n:0,votes:{},until:0,bad:0,most:d.most+ease,said:-1,wait:0,order:[]}),
@@ -295,14 +297,17 @@ export const answer={
       if(s.bad>=s.most)return {news:true,lost:d.lost||'Nad tulid sisse vaatama.'}
       if(s.n>=d.asks.length)return {news:true,done:true}
     }
+    // B2109: listen: the first question waits until what the part has to say has been said.
+    if(s.said<0&&d.listen){s.first??=now+1200+(d.talk||[]).reduce((n,l)=>n+lineMs(l.text)+(l.wait||0)*1000+350,0);if(now<s.first)return {}}
     if(s.said<s.n){s.said=s.n;s.open=now;env?.line?.('asks:'+s.n,d.asks[s.n]);return {news:true}}
     const here=list.filter(q=>q.near&&!q.ai).map(q=>String(q.m)),said=Object.keys(s.votes)
-    if(!said.length||!(now>=s.until||here.every(m=>said.includes(m))))return {}
-    const n=i=>Object.values(s.votes).filter(v=>v===i).length,i=[...s.order].sort((a,b)=>n(b)-n(a)||s.order.indexOf(a)-s.order.indexOf(b))[0],o=d.asks[s.n].options[i]
+    const mute=!said.length&&d.secs&&now-s.open>d.secs*1000+lineMs(d.asks[s.n].text)
+    if(!mute&&(!said.length||!(now>=s.until||here.every(m=>said.includes(m)))))return {}
+    const l=d.asks[s.n].options,n=i=>Object.values(s.votes).filter(v=>v===i).length,i=mute?Math.max(0,l.findIndex(o=>o.wait)>=0?l.findIndex(o=>o.wait):l.findIndex(o=>!o.ok)):[...s.order].sort((a,b)=>n(b)-n(a)||s.order.indexOf(a)-s.order.indexOf(b))[0],o=d.asks[s.n].options[i]
     if(!o.ok)s.bad++
     s.wait=now+(o.say?env?.line?.('asks:'+s.n+':'+i,{who:o.who,text:o.say})||2500:800)
     return {news:true}
   },
   left(s,d,q){if(!(q.m in s.votes))return false;delete s.votes[q.m];return true},
-  places:()=>[],view:s=>({n:s.n,votes:s.votes,until:s.until,bad:s.bad,most:s.most,wait:s.wait})
+  places:()=>[],view:s=>({n:s.n,votes:s.votes,until:s.until,bad:s.bad,most:s.most,wait:s.wait||(s.first&&s.said<0?1:0),...s.open&&{open:s.open}})
 }

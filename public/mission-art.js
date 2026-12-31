@@ -13,6 +13,7 @@ import {fall as goDown} from './falls.js'
 import {headingOf} from './facing.js'
 import {wave as waveAt} from './mission-steps.js'
 import {trickArts} from './mission-tricks-art.js' // B2014
+import {firmArts,firmThings} from './mission-firm-art.js' // B2109
 import {personOf} from './mission-people.js'
 import {p,net,outside,distance,floor} from './game.js'
 
@@ -78,7 +79,7 @@ function snowField({x,z,r=9}){
 }
 export function thing(name,parent=outside,at){
   if(name==='lumi')return snowField(at)
-  const g=group(parent);(props[name]||props.box)(g,at);batch(g);return g}
+  const g=group(parent);(props[name]||firmThings[name]||props.box)(g,at);batch(g);return g}
 // Somebody of the other side, in a straw hat and a summer shirt unless the part has another `dress`.
 // who: characters of the story instead, by turns (B2014).
 export function foe(name,i,hit,gun,dress,who){
@@ -90,7 +91,7 @@ export function foe(name,i,hit,gun,dress,who){
 const bye=c=>{if(c.local)locals.delete(c.local);dispose(c.g)}
 
 export const arts={
-  ...trickArts,
+  ...trickArts,...firmArts,
   reach({d}){const r=ring(d.at,d.r);return {draw:(s,now)=>r.draw(now),clear:r.clear}},
   carry({d,body}){
     const home=d.to&&ring(d.to,d.to.r,0x5fe0c0),list=[]
@@ -101,7 +102,7 @@ export const arts={
           const g=list[i]??=thing(d.items[i].thing||d.thing),a=by?body(by):null
           g.visible=!in_&&(!by||!!a)&&Math.hypot(x-p.x,z-p.z)<FAR
           if(!g.visible)return
-          if(a)g.position.set(a.position.x-Math.sin(a.rotation.y)*.5,a.position.y+.85,a.position.z-Math.cos(a.rotation.y)*.5)
+          if(a)g.position.set(a.position.x-Math.sin(a.rotation.y)*(d.ahead||.5),a.position.y+(d.up??.85),a.position.z-Math.cos(a.rotation.y)*(d.ahead||.5)),g.rotation.y=a.rotation.y // up, ahead (B2109): something big is held lower and further off
           else g.position.set(x,floor(x,z),z)
         })
       },
@@ -245,7 +246,7 @@ export function guard(d,i,person){
   c.what=sign(c.g,'?',0,2.55,0,.42,.5,'#5a3b00','#ffd34d',true);c.stop=sign(c.g,'!',0,2.55,0,.42,.5,'#5a0c0c','#ffd9d2',true);c.what.visible=c.stop.visible=false
   return c
 }
-function car(d,i){
+export function car(d,i){
   const g=group(outside);g.name=d.name||'Jälitaja'
   vehicle(g,d.car||'Van',d.color??0x2a2d33);sign(g,d.name||'Jälitaja',0,2.75,0,1.5,.3,'#241414','#ffd0c0',true)
   return {i,g,y:null}

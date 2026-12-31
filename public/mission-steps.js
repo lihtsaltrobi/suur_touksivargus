@@ -21,6 +21,7 @@ import {fight,sneak,chase,count,aimed} from './mission-foes.js'
 import {aisle} from './tram-fight.js' // B2014
 import {polite} from './mission-polite.js'
 import {roll,watch} from './mission-snow.js'
+import {ambush,tail} from './mission-firm.js' // B2109
 import {swap as change,blink,stray,haul,hide,answer} from './mission-tricks.js' // B2014
 const slack=2.5,r1=n=>Math.round(n*10)/10
 const at=q=>Number.isFinite(q?.x)&&Number.isFinite(q?.z)
@@ -39,6 +40,7 @@ const reach={
   places:(s,d)=>[{...d.at,r:d.r}],view:s=>({in:s.in})
 }
 // Things picked up and brought to a place; without `to` picking up is all. {items:[{x,z}], n?, to?:{x,z,r}, thing, name}
+// B2109: load: how heavy, the pace left of a walk (0 to 1); gentle: metres a second it stands: whoever runs with it finds it back where it was
 const carry={
   faults:d=>some(spotsBad(d.items,d.n),d.to&&!(at(d.to)&&d.to.r>=3)&&'to',!d.name&&'name'),
   begin:(d,{players})=>({items:d.items.slice(0,count(d.n,players)).map(({x,z})=>({x,z,by:0,home:false}))}),
@@ -51,17 +53,18 @@ const carry={
     if(t.by)return 'taken'
     if(!onFoot(q))return 'foot'
     if(gap(q,t)>J.lift+slack)return 'far'
-    if(d.to)t.by=q.m;else t.home=true
+    if(d.to){t.by=q.m;t.x=q.x;t.z=q.z}else t.home=true
     return 'ok'
   },
-  tick(s,d,list){
+  tick(s,d,list,now,dt,env){
     let news=false
     s.items.forEach((t,i)=>{
-      if(!t.by)return
+      if(!t.by){t.v=0;return}
       const q=list.find(q=>q.m===t.by)
       if(!q?.up||q.heli||q.glide||q.swimming){lay(t,q&&!q.swimming?q:d.items[i]);news=true;return}
       // Carried away from the mission it is back where it was, so that nobody can take it from the others.
       if(!q.near){lay(t,d.items[i]);news=true;return}
+      if(d.gentle&&dt){t.v=(t.v||0)*.7+Math.min(12,gap(q,t)/dt)*.3;if(t.v>d.gentle){lay(t,d.items[i]);t.v=0;s.bad=(s.bad||0)+1;news=true;env?.quip?.('drop');return}}
       t.x=q.x;t.z=q.z
       if(gap(q,d.to)<=d.to.r){t.by=0;t.home=true;news=true}
     })
@@ -74,7 +77,7 @@ const carry={
   },
   // Where the ones that lie about are; when all are carried, where they go.
   places:(s,d)=>{const l=s.items.filter(t=>!t.home&&!t.by);return l.length?l.map(({x,z})=>({x,z})):d.to?[{...d.to}]:[]},
-  view:s=>({items:s.items.map(t=>[r1(t.x),r1(t.z),t.by,t.home?1:0])})
+  view:s=>({items:s.items.map(t=>[r1(t.x),r1(t.z),t.by,t.home?1:0]),...s.bad&&{bad:s.bad}})
 }
 // The nearest of a list to q that is there; B2012.
 function near(list,q){let best=-1,l=Infinity;list.forEach((o,i)=>{if(o&&gap(o,q)<l){l=gap(o,q);best=i}});return best}
@@ -234,4 +237,4 @@ const choose={
   left(s,d,q){if(!(q.m in s.votes))return false;delete s.votes[q.m];return true},
   places:()=>[],view:s=>({votes:s.votes,until:s.until,...s.lead&&{lead:s.lead},...s.no.length&&{no:s.no}})
 }
-export const kinds={reach,carry,hold,wave,escape,use,choose,fight,sneak,chase,swap:change,blink,stray,haul,hide,answer,polite,roll,watch,aisle}
+export const kinds={reach,carry,hold,wave,escape,use,choose,fight,sneak,chase,swap:change,blink,stray,haul,hide,answer,polite,roll,watch,aisle,ambush,tail}

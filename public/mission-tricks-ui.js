@@ -6,6 +6,8 @@ import {SCOOTER,K,LED} from './mission-tricks.js'
 import {V,TRICKS} from './mission-polite.js'
 import {R} from './mission-snow.js'
 import {aisleDoes} from './mission-tram-art.js'
+import {firmDoes} from './mission-firm-art.js' // B2109
+import {lineMs} from './scene-rules.js'
 import {p,net,ui,distance,ask} from './game.js'
 const secs=ms=>Math.max(0,Math.ceil(ms/1000))+' s'
 const wide=(s,n)=>s.slice(0,n)
@@ -18,7 +20,7 @@ export function trickDoes(t){
     ui.choose(t.name(a.who),a.text,a.options.map((o,i)=>[o.text,()=>{if(t.here(d))t.act({do:'say',i,k:n})}]),{here:true,sudden})
   }
   return {
-    aisle:aisleDoes(t,ask),
+    aisle:aisleDoes(t,ask),...firmDoes(t,ask),
     swap:{
       line(s,d){
         const left=d.want.slice(0,s.done.length).filter((_,i)=>!s.done[i]),holds=s.held.includes(t.m())
@@ -39,11 +41,11 @@ export function trickDoes(t){
     },
     stray:{
       load:(s,m)=>s.by===m?.8:1,
-      line:(s,d)=>s.by===t.m()?d.home||'vii ta kaubiku juurde':s.by?'0471 on käes':s.mode==='flat'?'aku on tühi, võta kinni':s.mode==='stuck'?'ta ei tea, kuhu minna: võta kinni':'aku '+s.left+'%',
-      prompt(s){
+      line:(s,d)=>s.by===t.m()?d.home||'vii ta kaubiku juurde':s.by?(d.name||'0471')+' on käes':s.mode==='flat'?(d.flat||'aku on tühi')+', võta kinni':s.mode==='stuck'?'ta ei tea, kuhu minna: võta kinni':(d.power||'aku')+' '+s.left+'%',
+      prompt(s,d){
         const q=s.by?null:sample(SCOOTER,net.now(),0);if(!q)return false
         spot.x=q.x;spot.z=q.z
-        return distance(spot)<=2.4&&ask('E','Võta 0471 lenksust',()=>t.act({do:'grab'}))
+        return distance(spot)<=2.4&&ask('E',d.verb||'Võta 0471 lenksust',()=>t.act({do:'grab'}))
       }
     },
     haul:{line:s=>(s.in?'':'istu kaubikusse · ')+(s.bad?'kukkus '+s.bad+'/'+s.most:'ära pidurda järsult')},
@@ -99,7 +101,7 @@ export function trickDoes(t){
       }
     },
     answer:{
-      line:s=>(s.n+1)+'. küsimus'+(s.bad?' · kahtlus '+s.bad+'/'+s.most:'')+(s.until&&!s.wait?' · '+secs(s.until-net.now()):''),
+      line:(s,d)=>(s.n+1)+'. küsimus'+(s.bad?' · kahtlus '+s.bad+'/'+s.most:'')+(s.until&&!s.wait?' · '+secs(s.until-net.now()):d.secs&&s.open&&!s.wait?' · '+secs(s.open+d.secs*1000+lineMs(d.asks[s.n].text)-net.now()):''),
       left(){if(open){open=false;shut()}},
       prompt:(s,d)=>!s.wait&&!!d.asks[s.n]&&ask('E','Vasta',()=>question(d,s,false)),
       // The question comes up by itself once; key: which one it is.

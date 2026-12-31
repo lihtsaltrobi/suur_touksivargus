@@ -2,6 +2,7 @@
 // happens. Pure; the looks are the game's own (appearance.js: the numbers are places in its lists). What belongs to one
 // mission is said by its `talk`, its scenes may have them too (scene-rules.js). A new companion is an entry here.
 //   lines: hello (joins) · car (gets in) · lift (helps up) · fight · work · back (caught up)
+import {cast} from './waste-story-people.js' // B2109
 export const people={
   // Thirty-something, brown hair, a green jacket and a cap that has seen every shift; sure of himself and wrong.
   rasmus:{name:'Rasmus',voice:'m',look:2,profile:{model:0,skin:0,hair:0,hairColor:0,gear:3,fit:[6,8,0,1,2,10],bag:2,jewel:0,tall:5,mass:6},
@@ -17,6 +18,14 @@ export const people={
   raivo:{name:'Raivo',voice:'m',look:3,profile:{model:0,skin:0,hair:0,hairColor:6,gear:3,fit:[7,10,1,5,2,2],bag:3,jewel:0,tall:6,mass:13},
     lines:{hello:['Tere! Tohib või?'],car:['Miks mina alati keskel istun?'],lift:['Tule-tule, tõuse üles.'],fight:['Tere! Vabandust! Tere!'],work:['Aivo tõstab, mina vaatan.'],back:['Aivo ütles, et otse.']}}
 }
+// B2109: one of the owner's own staff: who it is the server says with the mission (view.worker); the name and the looks are put on here.
+people.tootaja={name:'Rein',voice:'m',look:3,profile:{model:0,skin:0,hair:0,hairColor:3,gear:3,fit:[7,10,1,2,2,2],bag:3,jewel:0,tall:5,mass:7},
+  lines:{hello:['Ma olen siin. Tunde kirjutan ise.'],car:['Ma istun kaardi poole.','Vöö on kinni, prügi on peal.'],lift:['Tõuse, ülemus. Külm on.','Püsti. Kindlustus küsib muidu küsimusi.'],
+    fight:['Seda minu lepingus ei olnud!','Ma hoian su kinnast!'],work:['Seda ma teen iga päev.','Selg sirgu, jalad kõveraks.'],back:['Ma parkisin vahepeal ümber.','Ootasin rohelist tuld.']}}
+// Virve rides along in the fourth mission of that story.
+people.virve={...cast.virve,lines:{hello:['Tere. Kohver on raske, küsimused jäta endale.'],car:['Kviitung istub süles. Mina ka peaaegu.'],lift:['Tõuse. See läheb kulude alla.'],fight:['Mina kirjutan selle kõik üles!'],work:['Ma loen, sina tõsta.'],back:['Kviitung pidi puu juures peatuma.']}}
+export const helper=({name,look,profile})=>{Object.assign(people.tootaja,{name,look:look||0,profile,voice:profile?.model===1?'w':'m'})}
 export const personOf=id=>typeof id==='string'&&Object.hasOwn(people,id)?people[id]:null
 // B2308: who says what in which of the four voices (m, w, m2, w2), for tools/voice-lines.mjs.
-export const voiced=Object.values(people).flatMap(q=>Object.values(q.lines).flat().map(text=>({who:q.name,voice:q.voice,text})))
+// B2109: a worker may be a man or a woman, so theirs have no clips; Virve's come with those of her mission.
+export const voiced=Object.entries(people).filter(([id])=>id!=='tootaja'&&id!=='virve').map(q=>q[1]).flatMap(q=>Object.values(q.lines).flat().map(text=>({who:q.name,voice:q.voice,text})))

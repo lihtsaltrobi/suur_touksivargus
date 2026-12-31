@@ -7,6 +7,7 @@ import {SCOOTER} from './mission-tricks.js'
 import {sizeOf,W} from './mission-snow.js'
 import {characters} from './scene-rules.js'
 import {aisleArt} from './mission-tram-art.js'
+import {runner} from './mission-firm-art.js' // B2109
 import {p,G,outside,distance,floor} from './game.js'
 
 const FAR=220
@@ -124,7 +125,7 @@ export const trickArts={
     }
   },
   stray({d,body}){
-    const c=scooter(d.no||'0471',outside,!d.memm),rest=others(d),home=d.to&&ring(d.to,d.to.r,0x5fe0c0);let last=0,at=null
+    const c=d.look==='koer'?runner():scooter(d.no||'0471',outside,!d.memm),rest=others(d),home=d.to&&ring(d.to,d.to.r,0x5fe0c0);let last=0,at=null
     if(d.memm){const m=group(c.g);snowman(m,3,true,false);batch(m)}
     return {
       from:()=>c.g.position,cast:()=>at?[{i:SCOOTER,x:at.x,z:at.z,st:at.st}]:[],
