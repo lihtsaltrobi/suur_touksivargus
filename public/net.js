@@ -192,6 +192,7 @@ export function connect(player,event,onContact,notice){
     if(m.pind)net.onGround?.(m.pind) // B2106: what lies on its places (plough.js)
     if(m.jaatmed)net.onWasteFirm?.(m.jaatmed) // B2108: a waste firm of one's own (waste-firm.js)
     if(m.veod)net.onHaulFirm?.(m.veod) // B2115: a haulage firm of one's own (haul-firm.js)
+    if(m.jlugu)net.onWasteStory?net.onWasteStory(m.jlugu):net.wasteStoryEarly=m.jlugu // B2109: the story of one's own waste firm (waste-story.js)
     if(m.jaat)net.onWasteFirms?.(m.jaat) // B2108: what everybody sees of all of them (waste-firm-street.js)
     if(m.baar)net.onBaar?.(m.baar) // B2213: the bar: one's own or the one one has walked into
     if(m.remont)net.onRemont?.(m.remont) // B2232: the car workshop: one's own or the one one has walked into

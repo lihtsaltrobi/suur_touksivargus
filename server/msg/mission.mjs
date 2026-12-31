@@ -16,6 +16,7 @@ import {words,nextWords} from '../../public/mission-rules.js'
 import {factor,QUIET} from '../../public/perk-rules.js'
 import {closed} from '../../public/missions.js' // B2014
 import {missionCars} from '../mission-cars.mjs'
+import {showStory} from './waste-story.mjs' // B2109
 
 const tabs=(w,uid)=>[...w.peers].filter(([,q])=>q.uid===uid&&!q.stale)
 // identity -> the player that counts: of several tabs the one that is moved.
@@ -93,17 +94,21 @@ export const gainOf=(w,p,now)=>perkOf(w,p,'regen',now)
 
 // The mission is won: to each who took part their money, perk and thing, once for this run, whatever is tried again.
 function award(w,o,run,now){
-  const def=w.missions.missionOf(run.id),of=w.missions.of(run),due=[]
+  const own=w.missions.missionOf(run.id),of=w.missions.of(run),due=[]
+  // B2109: of a mission of somebody's own story the owner's story hears first (once, whatever is tried again). Who helped has a day's pay and
+  // a row of their own in the book, so nothing of their own story is done by it.
+  if(run.own&&w.wasteStory?.won(run.own,run.id,run.chose,now)){showStory(w,run.own);w.refresh?.('jaatmed',run.own,now)}
+  const defOf=uid=>run.own&&uid!==run.own?{...own,id:own.id+'#abi',pay:own.friend||own.pay,perk:undefined,thing:undefined}:own
   for(const r of run.who.values()){
-    const worth=r.in&&o.members.has(r.uid)&&w.missionLog.worth(r.uid,run.run,def,r.seen.size,of,now)
-    if(worth)due.push({uid:r.uid,worth,ahead:!!def.needs&&!w.missionLog.done(r.uid,def.needs)})
+    const def=defOf(r.uid),worth=r.in&&o.members.has(r.uid)&&w.missionLog.worth(r.uid,run.run,def,r.seen.size,of,now)
+    if(worth)due.push({uid:r.uid,def,worth,ahead:!!def.needs&&!w.missionLog.done(r.uid,def.needs)})
   }
   // The money first: stopped before the book is written, the next try finds it paid and only writes the book.
   w.money.batch(()=>{for(const q of due)q.paid=w.money.once(q.uid,'mission:'+run.run,q.worth.euros,now,'mission')})
-  w.missionLog.batch(()=>{for(const q of due)q.got=w.missionLog.finish(q.uid,run.run,def,q.worth,q.ahead,now)})
-  for(const {uid,worth,ahead,paid,got} of due){
+  w.missionLog.batch(()=>{for(const q of due)q.got=w.missionLog.finish(q.uid,run.run,q.def,q.worth,q.ahead,now)})
+  for(const {uid,def,worth,ahead,paid,got} of due){
     if(paid?.state)tell(w,uid,paid.state)
-    for(const [s] of tabs(w,uid))w.send(s,{mission:{end:{id:run.id,euros:paid?.n||0,done:worth.done,first:worth.first,...ahead&&worth.done&&{ahead:true},...def.pay&&{next:nextWords(def,w.missionLog.had(uid,run.id,now))},...got}}})
+    for(const [s] of tabs(w,uid))w.send(s,{mission:{end:{id:run.id,euros:paid?.n||0,done:worth.done,first:worth.first,...ahead&&worth.done&&{ahead:true},...def.pay&&!def.owner&&{next:nextWords(def,w.missionLog.had(uid,run.id,now))},...got}}})
     showBook(w,uid)
   }
 }
@@ -204,8 +209,9 @@ export const missionField={
       if(!def||closed(def)&&!w.testState)return no('none')
       if(party&&d.lead(party)!==uid)return no('lead')
       if(def.needs&&!w.testState&&!w.missionLog.done(uid,def.needs))return no('needs')
+      const mine=def.owner&&w.wasteStory||null,shut=mine&&!w.testState&&!mine.may(uid,def.id);if(shut)return no('story') // B2109
       const made=!party;party??=d.make(uid,p.name,now)
-      const r=e.start(party,uid,o.start,on,now,{open:!!w.testState,kept:o.fresh===true?null:w.missionLog.kept(uid,o.start)})
+      const r=e.start(party,uid,o.start,on,now,{open:!!w.testState,kept:o.fresh===true?null:w.missionLog.kept(uid,o.start),...mine&&{chose:mine.choseOf(uid),worker:mine.workerOf(uid)}})
       if(typeof r==='string'){if(made)d.leave(uid,now);return no(r)}
       if(party.run.i>0)for(const u of e.bring(party,on,now))up(w,u,now) // B2014
       d.save(party,now)

@@ -94,7 +94,7 @@ export function sceneFaults(def,cpOf){
     }
     for(const f of s.stand||[])if(!folk[f.who]?.look||!spot(f.at)||!Number.isFinite(f.at.a))no('stand '+f.who)
     for(const [k,d] of (s.do||[]).entries()){
-      if(d.talk&&!(Array.isArray(d.talk)&&d.talk.length<=T.most))no('part '+k+' talk')
+      if(d.talk&&!(Array.isArray(d.talk)&&d.talk.filter(l=>!l.when).length<=T.most))no('part '+k+' talk')
       else for(const l of d.talk||[])if(!folk[l.who]||typeof l.text!=='string'||!l.text.trim()||l.text.length>F.words||l.wait!==undefined&&!(l.wait>=0&&l.wait<=60))no('part '+k+' talk: '+(l.text||l.who))
       for(const l of linesOf(d).slice(d.talk?.length||0))if(!folk[l.who]||typeof l.text!=='string'||!l.text.trim()||l.text.length>F.words)no('part '+k+' line: '+(l.text||l.who))
       last=d.to||d.at||d.spots?.[0]||last

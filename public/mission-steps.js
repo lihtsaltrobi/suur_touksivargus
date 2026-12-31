@@ -4,7 +4,7 @@
 //   {m: their number in the party, id, x,y,z, room, ride, …, up: on their feet, near: at the mission}
 //   faults(d)                 what is missing in a definition
 //   danger(d)                 where opponents are, kept away from checkpoints
-//   begin(d, {players, now, ground, ease})  the state; ease (B2014): how often this step was lost or begun again; players sets how many opponents and places, never how tough one is
+//   begin(d, {players, now, ground, ease, chose, lead})  the state; chose: what was chosen before, lead: the number of who alone decides, or 0 (B2109); ease (B2014): how often this step was lost or begun again; players sets how many opponents and places, never how tough one is
 //   act(s, d, q, o, now)      a page asks: 'ok' or a word of mission-rules.js words. o.do, o.i, o.k are the page's own words
 //   tick(s, d, list, now, dt, env) four times a second (dt in seconds). Out: nothing, or {news: true, done: true, shots: [{to: m, i, dmg, how?}]}
 //                             env: {ground, say(i, text)} (mind-rules.js); B2014: quip(key), line(path, line): said by a character (server/mission.mjs)
@@ -80,16 +80,17 @@ const carry={
 function near(list,q){let best=-1,l=Infinity;list.forEach((o,i)=>{if(o&&gap(o,q)<l){l=gap(o,q);best=i}});return best}
 function lay(t,q){t.by=0;t.x=q.x;t.z=q.z}
 // Places held for a time, counted here; one that nobody stands on waits. {spots:[{x,z}], n?, r, secs}
+// B2109: ride: only at a standstill in this vehicle; quips done0, done1 …: said when that place is done
 const hold={
   faults:d=>some(spotsBad(d.spots,d.n),!(d.r>=3)&&'r',!(d.secs>=3&&d.secs<=240)&&'secs'),
   begin:(d,{players})=>({ms:Array(count(d.n,players)).fill(0),on:Array(count(d.n,players)).fill(0),at:0}),
-  tick(s,d,list,now,dt){
-    const full=d.secs*1000,free=list.filter(q=>q.up),on=s.ms.map((ms,i)=>{
+  tick(s,d,list,now,dt,env){
+    const full=d.secs*1000,free=list.filter(q=>q.up&&(!d.ride||q.ride===d.ride&&Math.abs(q.speed||0)<1.5)),on=s.ms.map((ms,i)=>{
       const k=ms>=full?-1:free.findIndex(q=>gap(q,d.spots[i])<=d.r)
       return k<0?0:free.splice(k,1)[0].m // one player holds one place
     })
     let news=swap(s,'on',on)
-    s.ms=s.ms.map((ms,i)=>{const n=on[i]?Math.min(full,ms+dt*1000):ms;if(n>=full&&ms<full)news=true;return n})
+    s.ms=s.ms.map((ms,i)=>{const n=on[i]?Math.min(full,ms+dt*1000):ms;if(n>=full&&ms<full){news=true;env?.quip?.('done'+i)}return n})
     s.at=now // the page counts on from here
     return {news,done:s.ms.every(ms=>ms>=full)}
   },
@@ -211,24 +212,26 @@ const use={
   view:s=>({spots:s.spots.map(t=>[t.by,t.at,t.done?1:0])})
 }
 // Everybody says one; most voices win, between equals the one chosen first. The first voice starts the clock. The answer is
-// in chose under the part's id. {id, options:[{id,text}], secs?}
+// in chose under the part's id. {id, options:[{id,text,when?}], secs?}. B2109: with a lead (a mission of somebody's own story) their voice
+// alone counts and the others see it; an option with when(chose) is offered only then.
 const choose={
   faults:d=>some(!d.id&&'id',!(d.options?.length>=2&&d.options.length<=4&&d.options.every(o=>o.id&&o.text))&&'options'),
-  begin:()=>({votes:{},until:0,order:[]}),
+  begin:(d,{chose={},lead=0})=>({votes:{},until:0,order:[],lead,no:d.options.flatMap((o,i)=>o.when&&!o.when(chose)?[i]:[])}),
   act(s,d,q,o,now){
-    if(o.do!=='choose'||!Number.isInteger(o.i)||!d.options[o.i]||!q.near)return 'none'
+    if(o.do!=='choose'||!Number.isInteger(o.i)||!d.options[o.i]||s.no.includes(o.i)||!q.near)return 'none'
+    if(s.lead&&q.m!==s.lead)return 'owner'
     if(s.votes[q.m]===o.i)return 'none'
     s.votes[q.m]=o.i;if(!s.order.includes(o.i))s.order.push(o.i)
     s.until||=now+(d.secs??20)*1000
     return 'ok'
   },
   tick(s,d,list,now){
-    const here=list.filter(q=>q.near&&!q.ai).map(q=>String(q.m)),said=Object.keys(s.votes)
+    const here=list.filter(q=>q.near&&!q.ai&&(!s.lead||q.m===s.lead)).map(q=>String(q.m)),said=Object.keys(s.votes)
     if(!said.length||!(now>=s.until||here.length&&here.every(m=>said.includes(m))))return {}
     const n=i=>Object.values(s.votes).filter(v=>v===i).length
     return {news:true,done:true,pick:d.options[[...s.order].sort((a,b)=>n(b)-n(a)||s.order.indexOf(a)-s.order.indexOf(b))[0]].id}
   },
   left(s,d,q){if(!(q.m in s.votes))return false;delete s.votes[q.m];return true},
-  places:()=>[],view:s=>({votes:s.votes,until:s.until})
+  places:()=>[],view:s=>({votes:s.votes,until:s.until,...s.lead&&{lead:s.lead},...s.no.length&&{no:s.no}})
 }
 export const kinds={reach,carry,hold,wave,escape,use,choose,fight,sneak,chase,swap:change,blink,stray,haul,hide,answer,polite,roll,watch,aisle}

@@ -3,6 +3,8 @@
 //   id, title, line, start {x,z,label}, minutes, people [from,to], pay (euros, the first time), perk?, thing?, needs? [ids], debug?
 //   steps: [{id, text, cp {x,z,a}, scene?, stand?, do: [part, …]}]; folk {id: …} (scene-rules.js, B2013)
 //   act (1 to 5 of story-acts.js) or side (whose side mission it is), for the phone's „Lugu“
+//   owner?: a mission of the starter's own story: they alone decide, it is kept for them alone; friend: euros for who helps (B2109)
+//   bring? of a step: whoever is on foot is at its checkpoint at once, as at another hour (B2109)
 //   hour? of a mission or a step: 0-24, the hour its players see (B2014, mission-hour.js)
 //   cars? of a step: [{id, type, x, z, a, color}]: they stand there for the mission (B2014, server/mission-cars.mjs)
 //   tram? of a step: the line (special-tram.js) it is played aboard, riders? [{who, x, z, a, sit}] in it; parked?: one that stands there (B2014)
@@ -37,6 +39,7 @@ export const words={
   far:'Mine lähemale',foot:'Seda saab teha jalgsi ja vabade kätega',calm:'Rahulikus režiimis ei saa lüüa. Vajuta P.',taken:'Keegi juba teeb seda',step:'See on juba tehtud',
   fight:'Kontrollpunkti juures käib kaklus. Proovi hetke pärast.',hop:'Sinna sai alles mindud. Proovi veidi hiljem.',police:'Politsei on kannul. Raputa ta enne maha.',here:'Oled juba kohal',
   empty:'Võta enne kaubiku juurest täis aku',slip:'Libises käest. Ta sõidab veel',shy:'Temaga just räägiti. Oota veidi', // B2014
+  owner:'Selle otsustab firma omanik',story:'Seda sulle veel ei pakuta', // B2109
   busy:'Enne tule majast või sõidukist välja',down:'Oled maas',wait:'Oota hetk'
 }
 // The checkpoint of step i: its own, or the last one before it.
@@ -79,7 +82,7 @@ export function payFor({pay,seen,of,done,today}){
 }
 // B2249: the same in words: for the map and the phone before, and for the end screen after a run (had: mission-book.mjs).
 export const againPay=def=>Math.round(def.pay*M.share)
-export const payWords=def=>'esimesel korral igaühele €'+def.pay+', edaspidi €'+againPay(def)
+export const payWords=def=>def.owner?'omanikule €'+def.pay+', abilisele €'+def.friend:'esimesel korral igaühele €'+def.pay+', edaspidi €'+againPay(def)
 export function nextWords(def,had){
   if(!had.first)return 'esimese korra €'+def.pay+' ootab veel'
   const left=M.repeats-had.today
@@ -92,6 +95,7 @@ export function faults(def){
   for(const k of ['title','line'])if(!def[k])no(k)
   if(!at(def.start)||!def.start.label)no('start')
   if(!(def.pay>=0&&def.pay<=capOf('mission').each))no('pay')
+  if(def.owner&&!(def.friend>=0&&def.friend<=def.pay))no('friend')
   if(def.perk&&!wearable(def.perk))no('perk '+def.perk)
   if(!def.steps?.length)return no('steps'),out
   for(const t of sceneFaults(def,cpOf))no(t)
