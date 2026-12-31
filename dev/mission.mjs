@@ -6,6 +6,7 @@
 //        [--skip]     everybody skips the shared scenes (B2013); else they are watched to the end, and it is said how far apart the pages are
 //        [--every 6]  a picture of the first page every so many seconds (B2014)
 //        [--renderer webgpu|webgl]
+//        [--pick kapp=peida,raamat=loe]  what is chosen where it is asked (B2109), else the first answer
 //        [--pad]      the first page plays with a made-up Xbox controller (B2140): the stick walks, X does what the hint says, the
 //                     D-pad and X answer; only the head is turned for it, and rides are moved as before
 // PACE=4.7: how fast they go on foot, m/s (7 unless said).
@@ -16,14 +17,15 @@ import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 import {gunzipSync} from 'node:zlib'
-import {next,router} from './mission-bot.mjs'
+import {next,router,pick} from './mission-bot.mjs'
 import {groundKeeper,refill} from '../server/mind-ground.mjs'
 import {archiveBlocks,archiveWays,bundledWater,data} from '../server/geo.mjs'
 import {client} from './mission-client.mjs'
 import {missionOf} from '../public/missions.js'
 import {cpOf,bandOf} from '../public/mission-rules.js'
 import {plug,hand} from './pad-hand.mjs'
-const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},pad:{type:'boolean'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},every:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'}}})
+const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},pad:{type:'boolean'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},every:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'},pick:{type:'string',default:''}}})
+for(const q of o.pick.split(',').filter(Boolean)){const [k,v]=q.split('=');pick[k]=v} // B2109: kapp=peida,raamat=loe
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),tag=Date.now().toString(36).slice(-3),def=missionOf(o.mission),n=+o.players,real=Math.min(n,3,+o.pages)
 if(!def)throw Error('no mission '+o.mission)
 // The same ground the server has, for the way of the ones who play.
@@ -34,6 +36,8 @@ if(o.shots)mkdirSync(o.shots,{recursive:true})
 const {browser}=real?await launch({webgpu:o.renderer==='webgpu'}):{},errors=[],bad=[],names=['Mari','Jaan','Liis','Peeter','Kati','Uku']
 const say=(ok,text)=>{console.log((ok?'ok   ':'BAD  ')+text);if(!ok)bad.push(text);return ok}
 let shot=0
+// Which of the answers on the screen it is: what is not offered is not there. Without --pick the first one.
+const place=(act,v)=>pick[def.steps[v.step].do[v.part].id]===undefined?0:def.steps[v.step].do[v.part].options.map((_,i)=>i).filter(i=>!v.s.no?.includes(i)).indexOf(act.i),paid=i=>def.owner&&i?def.friend:def.pay
 const picture=async(name,...who)=>{if(o.shots)for(const q of who){await q.page.bringToFront();await sleep(300);await q.page.screenshot({path:`${o.shots}/${String(++shot).padStart(2,'0')}-${name}-${q.small?'telefon':'arvuti'}.jpg`,type:'jpeg',quality:90})}}
 
 async function page(i){
@@ -81,10 +85,10 @@ async function page(i){
     if(!t.act)return s
     if(t.act.do==='hit')await page.evaluate(a=>test.mission.hit(a.i,a.k),t.act)
     else if(pad&&(t.act.do==='choose'||t.act.do==='say')){
-      const n=t.act.do==='say'?t.act.i:0;if(!await page.evaluate(()=>!!test.question.open))return s
+      const n=t.act.do==='say'?t.act.i:place(t.act,s.view);if(!await page.evaluate(()=>!!test.question.open))return s
       await sleep(950);for(let k=0;k<9&&![n,undefined].includes((await page.evaluate(()=>test.question.open))?.on);k++)await pad.press('down',60,80)
       await pad.press('X',80,200)
-    }else if(t.act.do==='choose')await page.evaluate(()=>document.querySelector('#askMenu:not([hidden]) li button')?.click())
+    }else if(t.act.do==='choose')await page.evaluate(n=>document.querySelectorAll('#askMenu:not([hidden]) li button')[n]?.click(),place(t.act,s.view))
     else if(t.act.do==='say')await page.evaluate(i=>{const l=document.querySelectorAll('#askMenu:not([hidden]) li button');l[i]?.click()},t.act.i)
     else await me.press()
     return s
@@ -199,8 +203,8 @@ try{
   if(apart.length){const l=apart.map(q=>q[0]).sort((a,b)=>a-b);console.log(`     characters drawn on two pages, ${l.length} pairs: apart p50 ${l[l.length>>1].toFixed(2)} m, p95 ${l[Math.floor(l.length*.95)].toFixed(2)} m, most ${l.at(-1).toFixed(2)} m (asked ${Math.round(apart.map(q=>q[1]).sort((a,b)=>a-b)[apart.length>>1])} ms apart)`)}
   if(seenBy)console.log(`     inside something solid: ${[...stuck.values()].reduce((a,b)=>a+b,0)} of ${seenBy} looks`+[...stuck].map(([w,n])=>`\n       ${n} × ${w}`).join(''))
   await sleep(1300);for(const q of pages)await picture('tulemus',q)
-  for(const q of pages){const s=await q.state();say(s.end?.done&&s.end.euros===def.pay,q.name+': '+JSON.stringify(s.end)+' · '+s.line)}
-  for(const q of bots)say(q.ends.length===1&&q.ends[0].euros===def.pay,q.name+': '+JSON.stringify(q.ends))
+  for(const [i,q] of pages.entries()){const s=await q.state();say(s.end?.done&&s.end.euros===paid(i),q.name+': '+JSON.stringify(s.end)+' · '+s.line)}
+  for(const [i,q] of bots.entries())say(q.ends.length===1&&q.ends[0].euros===paid(i+pages.length),q.name+': '+JSON.stringify(q.ends))
   for(const q of pages)console.log('     '+q.name+' lost health: '+((await q.page.evaluate(()=>window.lost)).join(' | ')||'none'));console.log('     earned: '+(await pages[0]?.page.evaluate(()=>window.earned.join(', '))))
   if(lead){say((await lead.state()).cash-first.cash===def.pay,'in the purse €'+((await lead.state()).cash-first.cash));await lead.page.evaluate(()=>test.party.show('brigaad'));await sleep(900);await lead.page.evaluate(()=>{const b=document.getElementById('brigaadApp');b.scrollTop=b.scrollHeight});await sleep(300);await picture('oskus',lead);const f=await lead.page.evaluate(()=>test.perks.factor('regen'));if(def.perk==='soup')say(f===1.15,'Salme supp works: ×'+f)}
 }catch(e){console.log('BAD  '+e.stack);failed=true}

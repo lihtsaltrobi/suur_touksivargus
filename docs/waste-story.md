@@ -1,6 +1,6 @@
 # Prügivedu: lugu ja teelahe (B2109, käsikiri)
 
-Seis: **ootab robi vaatamist, ehitatud ei ole midagi.** Eeldab oma prügiveofirmat (B2108). Pärast seda tulevad maffia tee (B2110) ja aus tee (B2111).
+Seis: **robi kinnitatud; viis missiooni, inimesed, paigad ja teelahe on ehitatud.** Kuidas see töötab: [business.md](business.md) ja [missions.md](missions.md). Eeldab oma prügiveofirmat (B2108). Pärast seda tulevad maffia tee (B2110) ja aus tee (B2111).
 
 ## Lühidalt
 

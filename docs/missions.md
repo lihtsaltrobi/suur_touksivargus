@@ -171,9 +171,20 @@ More kinds of work, all plain data, usable in any mission. `most` is how many mi
 
 | `aisle` | `n`, `most`, `front`, `back`, `heavy`, `ask` | everybody of the other side was helped off the tram; lost when they pulled 0471 away `most` times |
 
+| `ambush` | `way`, `hides` (`name`), `who`, `range` | whoever came along `way` with a torch was jumped at while his head was in the heap at its end; seen, he runs and the step begins again (B2109) |
+| `tail` | `way` (300 m or more), `from`, `ride`, `car`, `speed`, `near`, `secs`, `boxes` (metres along it), `least` | the car ahead was followed within `near` m for `secs` in the vehicle `ride`; its boxes fall off and slow it, before `least` of them it cannot be held (B2109) |
+
 `chase` also has `through` (they push traffic aside), `crates: [a, b]` (boxes to throw from the car), and `most` (how often they may ask you to stop).
 
 More fields, of a mission, a step or a part:
+
+- B2109: `owner: true` of a mission: it belongs to the story of whoever begins it. They alone decide in `choose`, it is kept for them alone and is over when they leave; `friend` is what whoever helps is paid. Whether it is open says `own` in `missions.js` on the page and `server/waste-story.mjs` on the server. The companion `tootaja` is then one of the owner's own staff.
+- `bring: true` of a step: whoever is on foot is at its checkpoint at once, for another hour and place.
+- `when(chose)` of an option of `choose`, of somebody in `stand` and of a thing in `show`: only then there. `sit: true` in `stand`: on a chair.
+- `carry`: `load` (the pace left, 0 to 1), `gentle` (m/s; who is faster drops it), `up` and `ahead` (metres, how something big is held).
+- `hold`: `ride` (only standing in this vehicle), quips `done0`, `done1` … when that place is done.
+- `answer`: `secs` (then the option with `wait` counts: silence), `listen: true` (the first question waits for the part's `talk`).
+- `stray`: `look: 'koer'` with `name`, `power`, `flat`, `verb` runs as a dog.
 
 - `hour`: the time of day for those who are in the mission, on their own pages only. Buses, shops and jobs keep the city's clock (`G.clock`).
 - `cars: [{id, type, x, z, a, color}]`: a car that stands ready during the step (`server/mission-cars.mjs`). A wrecked or lost one comes again.

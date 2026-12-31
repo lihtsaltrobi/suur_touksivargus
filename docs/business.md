@@ -262,6 +262,12 @@ It begins on Kolm Kotti's bin lorry (B2107): two rounds driven to the end, and o
 
 **Left out on purpose**, with room for them: what the odd finds lead to, the way of the rivals who do not ask nicely and the way of the honest man are later rows. They have a place in `chance` (whoever turns up), in Kolk's bids and in `waste_finds`.
 
+### Its story (B2109)
+
+Once the firm has six contracts, a good name (60) and five days with work done, the first worker calls: `server/waste-story.mjs` looks every minute, `ripe()` in `public/waste-story-rules.js` says when. A call that is not taken waits in the app *Äri*, a quarter of an hour lies between two of them. The five missions are owned missions ([missions.md](missions.md), `owner`): the owner decides, a friend helps and is paid 70 €, and the friend's own story is untouched. What was decided is kept as `{decision: what}`; from it come the memory of each person (`memory`), how people feel (`mood`), whose hand is still held out at the end (`offered`), the worker's sentence (`sentence`) and the end, `pere` or `aus` (`endOf`), which B2110 and B2111 read as `w.wasteStory.view(who).end`. No number is shown anywhere. The firm itself is never lost: the last contract and the last lorry stay.
+
+The back table, the summer house, the wood and the yard of boxes stand in the city for everybody (`waste-story-street.js`); the people stand there for an owner who has met them, and say what they remember.
+
 ## Homes to let (B2089)
 
 A home one owns and does not live in is repaired, let and sold through the portal Uksematt. **The question that carries it: who gets the keys?** The one who pays on time may break the shelves, the careful one may leave in a week. What somebody is like shows only in what they say. Three or so apply at a time, others every eight hours. On the phone each answers two questions; whoever goes to the home meets them there and asks as much as they like. The hints are about how somebody lives (pays, looks after things, stays, is quiet) and about nothing else: no origin, belief, health or family, and the work they do says nothing either. What somebody is like never leaves the server.
@@ -393,6 +399,9 @@ A tower house or a small harbour, far too dear for one: anybody puts money in, f
 | `server/waste.mjs`, `server/msg/waste.mjs` (B2107's, `own`), `server/msg/waste-firm.mjs` | the rounds somebody drives, for Kolm Kotti or a firm; what everybody sees of the firms |
 | `dev/waste-firm-year.mjs`, `dev/waste-firm-check.mjs` | months of it with different owners; played in a browser with keys, fingers and a controller |
 | `dev/bar-year.mjs`, `dev/bar-check.mjs` | months of the bar with different owners; the whole thing played in a browser, the clock moved on for the evening |
+| `public/waste-story-rules.js`, `waste-story-people.js`, `waste-story-places.js` | the waste firm's story (B2109, [waste-story.md](waste-story.md)): decisions, memory, both ends, what it does to the firm; the people; the places |
+| `public/waste-story.js`, `waste-story-street.js`, `waste-story-art.js`, `public/missions/raskekast.js` to `talgud.js` | the calls and the card in the firm's page; places and people in the city; its five missions |
+| `server/waste-story.mjs`, `server/msg/waste-story.mjs` | its store `waste_story` and `{jlugu:{…}}` |
 | `public/project-rules.js` | the big projects: the two of them, every number, stages, votes, risks, the split, what stands there when |
 | `server/project.mjs`, `server/msg/project.mjs` | their store (`project`, `project_part`, `project_purse`, `project_done`) and messages; what stands on the plots is told to everybody |
 | `public/project.js`, `project-site.js`, `project-art.js` | their page in the app; the plots in the city, the site manager and the opening; how each step looks |

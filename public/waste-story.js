@@ -28,18 +28,18 @@ let ringing=0,rung=''
 function start(id){const d=missionOf(id);if(d){way(d.title,d.start);toast('Kaardil: '+d.start.label)}}
 export function answer(){
   const id=story.view?.open,c=calls[id];if(!c)return
-  phoneApp?.mark('story',0);if(!story.view.call?.heard&&net.online)net.send({jlugu:{heard:true}})
+  phoneApp?.mark('firma',0);if(!story.view.call?.heard&&net.online)net.send({jlugu:{heard:true}})
   ui.choose(c.who||worker(),c.text,[['Tulen',()=>start(id)],['Kohe ei saa',()=>toast('Lugu ootab · telefon, Äri')]],{here:true})
 }
 function ring(){
   const id=story.view?.open;if(!id)return
   rung=id;sound.ping();setTimeout(()=>sound.ping(),700)
-  ui.choose('Telefon heliseb',(calls[id].who||worker())+' helistab.',[['Vasta',()=>setTimeout(answer,50)],['Hiljem',()=>phoneApp?.mark('story',1)]],{here:true,sudden:true})
+  ui.choose('Telefon heliseb',(calls[id].who||worker())+' helistab.',[['Vasta',()=>setTimeout(answer,50)],['Hiljem',()=>phoneApp?.mark('firma',1)]],{here:true,sudden:true})
 }
 function got(o){
   if('view' in o){const was=story.view?.said?.join();story.view=o.view;if(o.view?.said?.length&&was!==o.view.said.join()&&!first)for(const [i,t] of o.view.said.entries())setTimeout(()=>toast(t),4000+i*3500)}
   first=false
-  if(story.view?.open&&story.view.call&&!story.view.call.heard){phoneApp?.mark('story',1);if(rung!==story.view.open)ringing=performance.now()+(o.ring?1500:12e3)}
+  if(story.view?.open&&story.view.call&&!story.view.call.heard){phoneApp?.mark('firma',1);if(rung!==story.view.open)ringing=performance.now()+(o.ring?1500:12e3)}
 }
 let first=true
 onUi(620.99,()=>{if(ringing&&performance.now()>ringing&&free()){ringing=0;ring()}})
