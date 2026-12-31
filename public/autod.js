@@ -118,7 +118,7 @@ function where(){
 const sell=c=>keyed(button('Müü',()=>{selling=c.id;draw()},'plain'),'sell'+c.id)
 function own(c){
   const k=craftBy[c.type],where=c.wreck?chip(k.kind==='heli'?'Romu':'Põhjas','bad'):c.used?chip('Kasutusel'):c.out?chip('Linnas'):chip('Ootel')
-  return [row({lead:k.kind==='yacht'?'boat':k.kind,title:k.make,sub:(c.wreck?'Tagasi toomine ja remont '+euro(c.fee):'Toomine tasuta')+' · ostetud '+euro(c.price),value:where}),
+  return [row({lead:k.kind==='yacht'?'boat':k.kind,title:k.make,sub:(c.fee?(c.wreck?'Tagasi toomine ja remont ':'Toomine ja remont ')+euro(c.fee):'Toomine tasuta')+' · ostetud '+euro(c.price),value:where}),
     ...lost?.id===c.id?[note(lost.text,'bad'),actions(button('Näita teed',()=>show(lost.to.name,lost.to),'go'))]:[],
     actions(keyed(button(c.out&&!c.wreck?'Too siia':k.kind==='heli'?'Too kopter':k.kind==='yacht'?'Too jaht':'Too paat',()=>bring(c),lost?.id===c.id||k.kind==='yacht'&&c.out?'':'go'),'call'+c.id),
       c.out&&!c.wreck&&!c.used&&button('Näita kaardil',()=>show('Sinu '+k.make,c)),sell(c)),...k.kind==='yacht'&&c.out?guests(c):[]]

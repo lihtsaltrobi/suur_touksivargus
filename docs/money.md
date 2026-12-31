@@ -104,7 +104,7 @@ A thing costs a share of its own price for every day of the city (45 minutes) it
 | the tax beside it, € | 24 | 828 | 4395 |
 | costs and tax of the income | 2.3 % | 11.9 % | 30.6 % |
 
-The income is counted low: plain jobs, firms kept by phone or once an evening, no missions and no shares. A car hits something hard once in a city day and is repaired by the phone when it has become a quarter slower. `tests/costs.test.mjs` holds the beginner under 5 %.
+The income is counted low: plain jobs, firms kept by phone or once an evening, no missions and no shares. A car hits something hard once in a city day and is repaired by the phone when it has become a quarter slower. `tests/costs.test.mjs` holds the beginner under 5 %. `node dev/costs-check.mjs` plays the phone's page in a real browser.
 
 ## Long stories and missions
 

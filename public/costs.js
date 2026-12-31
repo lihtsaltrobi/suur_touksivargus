@@ -1,7 +1,7 @@
 // B2254: Kulud, the phone's app of what one's things cost (server/costs.mjs, costs-rules.js): the sum of a day played, each thing with its cost and
 // its condition, a repair for the price that is shown, the last bills, and beside them what else runs: the tax, a loan, the rents of one's firms.
 import {dayText,euro,costName,stateOf,laidUp} from './costs-rules.js'
-import {keep} from './tax-rules.js'
+import {keep,taxOf} from './tax-rules.js'
 import {byCard,payLabel,setPayWay} from './pay-rules.js'
 import {toast} from './hud.js'
 import {mount,card,figure,facts,heading,note,list,row,chip,empty,button,actions,keyed,redraw,sheet} from './phone-ui.js'
@@ -18,9 +18,11 @@ function told(key){
   try{const s=JSON.parse(localStorage.getItem('kulud-told')||'[]');if(s.includes(key))return true;s.push(key);localStorage.setItem('kulud-told',JSON.stringify(s.slice(-10)))}catch{}
   return false
 }
-// Said once in this browser: that it is coming, and that it has begun.
+// Said once in this browser: that it is coming, and that it has begun; not under the screen of the start, where nobody sees it.
+let later=0
 function notice(){
   if(!view||!view.things.some(o=>o.cents>0))return
+  if(!document.querySelector('#loading')?.hidden){clearTimeout(later);later=setTimeout(notice,4000);return}
   if(!view.on){if(!told('soon:'+view.from))toast('Alates '+day(view.from)+' on kodudel ja sõidukitel püsikulud · sinul '+euro(sum())+' mängupäevas · äpp Kulud')}
   else if(!told('on:'+view.from))toast('Kodudel ja sõidukitel on nüüd püsikulud · sinul '+euro(sum())+' mängupäevas · äpp Kulud')
 }
@@ -45,8 +47,8 @@ function draw(){
   const head=[card(figure('Sinu asjad mängupäevas',euro(sum()),dayText+(v.on&&own.length?' Järgmine arve '+Math.ceil(v.left/6e4)+' minuti pärast.':''))),
     v.on?'':card(heading('Kulud algavad','alates '+day(v.from)),note('Enne seda ei võeta midagi, ka uute asjade eest. Siin näed juba, mis need maksma hakkavad.')),
     own.length?list(...own.map(thing)):empty('kulud','Sul ei ole midagi, mis maksaks','Iga kodu ja sõiduki juures seisab enne ostu, mida selle pidamine maksab.')]
-  const rest=[['Tulumaks sel nädalal',whole(also.tax?.running||0)+' tulult'],also.tax?.owed>0&&['Maksta e-Laksis',whole(also.tax.owed)],also.loan>0&&['Laen pangas',whole(also.loan)],
-    ...firms.map(f=>['Rent · '+f.name,euro(f.cents)+' ööpäevas']),['Müük','kodu portaalis 8 %, aktsiad 0,5 %']]
+  const rest=[['Tulumaks sel nädalal',whole(taxOf(also.tax?.running||0))],also.tax?.owed>0&&['Maksta e-Laksis',whole(also.tax.owed)],also.loan>0&&['Laen pangas',whole(also.loan)],
+    ...firms.map(f=>['Rent · '+f.name,euro(f.cents)+' ööpäevas']),['Müügitasud','kodu portaalis 8 %, aktsiad 0,5 %']]
   const more=[card(heading('Muud kulud'),facts(...rest),note((firms.length?'Ettevõtte rent ja palgad lähevad ettevõtte kassast. ':'')+'Tulumaksu loeb ja võtab ainult e-Laks: siin seda teist korda ei ole.')),
     v.log.length?card(heading('Viimased arved'),facts(...v.log.map(b=>[day(b.at)+' '+new Date(b.at).toLocaleTimeString('et-EE',{hour:'2-digit',minute:'2-digit'}),[b.home&&'kodu '+whole(b.home),b.car&&'sõidukid '+whole(b.car),b.missed&&'hoolduseta '+b.missed].filter(Boolean).join(' · ')]))):'',
     card(heading('Kuidas see käib'),note('Arve tuleb ainult mängitud aja eest. Kui oled ära, ei kasva midagi ja midagi ei lähe kaotsi.'),
