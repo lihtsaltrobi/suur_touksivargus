@@ -4,6 +4,7 @@
 // and the mirrors, haul-app.js its page in the phone. Without a haul and without a trailer near nothing runs.
 import {quits,offer} from './pad-extras.js'
 import * as H from './haul-rules.js'
+import {kits,tankOf,isOwn,kinds} from './haul-career-rules.js' // B2115
 import {places,byId,roads,spotOf,onIsland,harbour} from './haul-places.js'
 import {trailer,bayMark} from './haul-art.js'
 import {dispatcher,deskNear,askAt,deskAt} from './haul-yard.js'
@@ -24,6 +25,7 @@ import {track} from './job-registry.js'
 import {way} from './business.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
+import {roofAt} from './view.js'
 import {G,w,p,net,town,outside,camera,phoneApp,down,onSetup,onFrame,onKey,onPrompt,ask,testApi,distance,floor,seldom,ui,deed} from './game.js'
 
 const {loads}=H,wrap=H.wrap,clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
@@ -40,6 +42,15 @@ export const job=()=>me?.job||null
 export const atWheel=()=>!!me&&p.ride==='Rig'&&G.rideId==='haul-'+me.k&&p.room==='city'&&!w.game
 export const trailerArt=()=>me&&job()?.on?others.get(me.k)?.art?.g:null // B2114: for the mirrors (cab-mirror.js)
 export const roadStep=()=>job()?.step==='road'
+// B2115: one's own lorry, when it is the one that is driven: its extras, and how full its tank is (cab.js).
+export const mineOwn=()=>me&&atWheel()&&(job()?job().own:isOwn(me))?me.own:null
+export const cabKit=()=>(mineOwn()?.kit||[]).filter(k=>kits[k]?.cab)
+export const tankShare=()=>{
+  const q=mineOwn(),j=job();if(!q)return null
+  const km=j?(j.rolled+rolled-seenAt)/1000:0;return Math.max(0,q.fuel-(j?.skipped?Math.max(km,j.m/1000*.95):km))/tankOf(q)
+}
+let seenAt=0
+export const bars=new Set() // the lorries near that have a bar of lamps on their roof (haul-bar.js)
 const onFoot=()=>p.room==='city'&&!w.game&&!down()&&!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!G.boat&&!G.heli
 export function send(m){if(!net.online)return toast('Levi pole');net.send({vedu:m})}
 const once=m=>{if(performance.now()-asked<450)return;asked=performance.now();send(m)}
@@ -55,9 +66,10 @@ function receive(m){
     const seen=new Set();for(const r of m.trailers){seen.add(r.k);const q=others.get(r.k);if(q)q.rec=r;else others.set(r.k,{rec:r,s:null,art:null})}
     for(const [k,q] of others)if(!seen.has(k)&&!(k===me?.k&&job())){q.art?.drop();others.delete(k)}
   }
+  if(Array.isArray(m.bars)){bars.clear();for(const k of m.bars)bars.add(k)}
   if(m.me){
     const was=me?.job,j=m.me.job,own=others.get(m.me.k);if(!j&&t&&own)Object.assign(own.rec,t,{by:0,step:'dock',lie:0}) // left standing where it is
-    me=m.me;setOwn(me.k)
+    me=m.me;setOwn(me.k);seenAt=rolled
     if(j&&(!was||!t||!j.on))t={...j.tr}
     if(!j){t=null;delete p.burden;delete p.rig}
     if(j&&was?.step!==j.step){taps=0;lampsAt=null}
@@ -65,10 +77,16 @@ function receive(m){
   }
   if(m.error)toast(m.error)
   if(m.did)did(m)
+  if(m.deal)dealt(m)
+  if(m.loan)toast(loanWords[m.loan]||'')
   if(m.hop)land(m.hop,m.did)
   if(m.over)over(m.over)
   for(const f of watchers)f()
 }
+// B2115: what became of the loan on a new day, and of a wish about one's own lorry.
+const loanWords={paid:'Rekka järelmaksu osa on makstud',late:'Rekka järelmaks jäi maksmata · järgmine kord viiakse rekka ära',lost:'Rekka viidi maksmata järelmaksu eest ära. Võlgu sa ei jää. Firma rekka ootab'}
+const dealWords={buy:'Rekka on sinu! Ära kõigile kohe pasunda',sell:'Rekka on müüdud · firma rekka ootab',payoff:'Rekka on päriselt sinu',fuel:'Paak on täis',service:'Rekka on korras ja lõhnab õli järele',kit:'Uus asi on küljes',paint:'Värv on kuiv. Peaaegu'}
+function dealt(m){sound.ping();toast(m.deal==='use'?isOwn(me)?'Sõidad oma rekkaga':'Sõidad firma rekkaga':m.deal==='sell'&&m.cost<0?'Rekka on müüdud · +€'+-m.cost:dealWords[m.deal]||'')}
 function did(m){
   const j=job();if(!j&&m.did!=='fetch')return
   if(m.did==='take'){
@@ -80,6 +98,7 @@ function did(m){
   if(m.did==='legs')sound.clang(3)
   if(m.did==='lamps'){sound.beep();hinted=false;radioAt=G.elapsed+22;guideTo();toast('Kõik tuled põlevad · istu rooli')}
   if(m.did==='crane'){crane={from:G.elapsed};o=H.upright();toast('Kraana tõstis rekka püsti · koormast on alles '+Math.round(j.state)+'%')}
+  if(m.did==='tunnel')toast('Malle: „Selle koormaga tunnelisse? Klient nägi. Tasu on väiksem.“')
   if(m.did==='skip')toast('Pikk tee on seljataga · '+(harbour[m.hop?.near]?harbour[m.hop.near].name+' on ees':byId[j.to].name+' on kahe kilomeetri pärast'))
 }
 function over(r){
@@ -88,6 +107,9 @@ function over(r){
     earned(r.pay,'haul');deed('good');sound.ping()
     toast((r.clean?'Puhas töö, '+r.cm+' cm · ':'Koorem on kohal · ')+r.state+'% terve · +€'+r.pay)
     setTimeout(()=>malle(thanks(r)),2600)
+    // B2115: what this haul opened, and what else it said.
+    const open=(r.open||[]).map(id=>kinds.find(k=>k.id===id)?.name).filter(Boolean),more=open.length?'Uus veoliik: '+open.join(', ').toLowerCase()+' · vaata äppi Veod':r.took?'Järelmaksu võlg €'+r.took+' läks tasust maha':r.fast>8?'Kiirus maksis: selle koormaga on lubatud vähem':''
+    if(more)setTimeout(()=>toast(more),6400)
   }else if(r.how==='hop')toast('Vedu katkes · haagisega ei saa hüpata, tasu ei tulnud')
   else if(r.how==='spoilt'){toast('Koorem on rikutud · vedu katkes, tasu ei tulnud');setTimeout(()=>malle(thanks(r)),2600)}
   else toast('Loobusid veost · haagise viib teine juht')
@@ -120,6 +142,8 @@ function before(dt,forward,steer,brake){
     if(forward&&G.elapsed-stuckAt>4){stuckAt=G.elapsed;toast(j.step==='hoses'?'Voolikud on ühendamata · tule välja':j.step==='legs'?'Tugijalad on maas · tule välja':'Vaata enne tuled üle · tule välja')}
     return [0,steer,1]
   }
+  // B2115: a load that may not go fast: with the aids on the pedal ends there, without them it is said.
+  const most=loads[j.load].most;if(most&&old.speed*3.6>most){if(aid.level!=='off'){if(forward>0)forward=old.speed*3.6>most+2?-.12:0}else if(H.tooFast(j.load,old.speed)&&rarely(12))toast('Selle koormaga kuni '+most+' km/h · klient vaatab sõidumeerikut')}
   const back=old.speed<-.05||forward<0&&old.speed<.3
   if(j.step==='hook'){if(back&&old.speed<-H.REVERSE*.7&&distance(j.tr)<16)forward=0;return [forward,steer,brake]}
   if(!t)return [forward,steer,brake]
@@ -136,8 +160,8 @@ function before(dt,forward,steer,brake){
 // How many of the solid things round the trailer it stands in. Posts and bins give way to it as to any lorry (things.js).
 const NEAR=17,flung=new Set()
 function solidAt(s,speed,dt){
-  const m=H.along(s,5.5),y=p.y;let n=0
-  const inOne=b=>{for(let i=0;i<H.feet.length;i++){const q=H.along(s,...H.feet[i]);if(inside(b,q[0],q[1],H.R-.03))return q}return null}
+  const m=H.along(s,5.5),y=p.y,feet=H.feetOf(job()?.load);let n=0
+  const inOne=b=>{for(let i=0;i<feet.length;i++){const q=H.along(s,...feet[i]);if(inside(b,q[0],q[1],H.R-.03))return q}return null}
   for(const list of [nearby(G.walls,m[0],m[1],NEAR),G.props])for(const b of list){
     if(b.h<=y+.45||b.base>y+4.05||b.haul&&b.haul===me.k)continue
     const cx=b.line?(b.minX+b.maxX)/2:b.x,cz=b.line?(b.minZ+b.maxZ)/2:b.z,r=b.line?Math.hypot(b.maxX-b.minX,b.maxZ-b.minZ)/2:Math.hypot(b.w,b.d)/2
@@ -173,6 +197,8 @@ function after(dt){
     return tellHarm(j)
   }
   inIt=c;t=n;rolled+=Math.abs(p.speed)*dt
+  // B2115: under a roof for longer than any bridge is wide: that was a tunnel.
+  if(loads[j.load].shy&&!j.tunnel&&(roofAsk+=Math.abs(p.speed)*dt)>6){roofed=roofAt(p.x,p.z)>p.y+3.4?roofed+roofAsk:0;roofAsk=0;if(roofed>80){j.tunnel=true;send({tunnel:true})}}
   // A wall or a car stopped the lorry itself: in one step more than any brake does.
   if(lost>1.2)harm('bump',H.bumpHarm(j.load,lost))
   ax+=((p.speed-v)/dt-ax)*Math.min(1,dt*6);if(p.speed>1&&lost<1.2)harm('brake',H.brakeHarm(j.load,ax,dt))
@@ -182,6 +208,7 @@ function after(dt){
   if(o.fell){fallAt=G.elapsed;p.speed=0;delete p.move;sound.boom(8);sound.clang(0);j.step='over';j.lie=o.fell;look(0);harmed={bump:0,lean:0,brake:0};send({over:o.fell});toast('Läks külili · kutsu kraana')}
   tellHarm(j)
 }
+let roofed=0,roofAsk=0
 const state=()=>{const j=job();return j?Math.max(0,Math.round(j.state-harmed.bump-harmed.lean-harmed.brake)):0}
 function tellHarm(j){
   const sum=harmed.bump+harmed.lean+harmed.brake;if(sum<1||performance.now()-harmAt<700)return
@@ -206,8 +233,8 @@ const tug={before,after,ferried,paved}
 
 onFrame(221.8,()=>{
   const on=atWheel();G.tug=on?tug:null
-  if(!on){if(view.cam)look(0);if(p.rig||p.burden){delete p.rig;delete p.burden}if(job())settled();return job()?undefined:seldom}
-  settled();const j=job()
+  if(!on){if(view.cam)look(0);if(p.rig||p.burden||p.tuned){delete p.rig;delete p.burden;delete p.tuned}if(job())settled();return job()?undefined:seldom}
+  settled();const j=job();if(mineOwn()?.kit.includes('mootor'))p.tuned=kits.mootor.power;else delete p.tuned
   if(j?.step==='hook'&&!shown&&me.n<3){shown=true;setTimeout(()=>atWheel()&&toast('Tagakaamera: vajuta G'),1200)}
   if(j?.on&&t){p.rig=[clamp(H.bendOf(t,p),-H.FOLD,H.FOLD),clamp(H.leanOf(o),-.8,.8),j.step==='over'?j.lie||1:0];p.burden=H.massOf(j.load)}else{delete p.rig;delete p.burden}
   if(j&&(j.on?roadStep():j.step==='hook'))G.tool=['Kaamera','Peegel','Vaade'][view.cam]
@@ -330,7 +357,8 @@ onPrompt(77.87,()=>{
   if(!j&&deskNear())return ask('E','Vaata veokuulutusi',open)
   return false
 })
-export function open(){if(!phoneApp.open)phoneApp.toggle?.();phoneApp.use('veod')}
+export function open(){ // the app: haul-app.js
+  if(!phoneApp.open)phoneApp.toggle?.();phoneApp.use('veod')}
 function talk(d){
   releaseMouse();const j=job(),n=me?.n||0
   ui.choose(H.firm.who,j?'„Haagis ootab ja kell ootab. Mina ootan ka, aga mul on kohv.“':n?'„Tere jälle! Kohale jõudnud '+n+', puhtalt pargitud '+me.clean+'. Mida täna veame?“':'„Tere! Mul on rekkaid rohkem kui juhte. Haagis külge, koorem kohale, raha kätte. Proovid?“',

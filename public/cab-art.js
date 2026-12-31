@@ -21,7 +21,8 @@ export const onWheel=([x,y,z])=>{const c=Math.cos(WHEEL.tilt),s=Math.sin(WHEEL.t
 export const HANDS=[2.62,.52] // where they hold the rim, as angles in its plane, x right and forwards
 export const ELBOWS=[[-.78,.86,1.32],[-.06,.86,1.32]]
 
-export function cabShape(){
+// kit: what the driver has bought for it (haul-career-rules.js kits, B2115).
+export function cabShape(kit=[]){
   const S=shape(),{x:X,x1:X1,y0,y1,z0,z1}=SCREEN,B=2.42,C=2.1 // B: the back wall, C: the ceiling
   const both=f=>{f(-1);f(1)}
   // One face for either side: turned over for the left one, so that it looks inwards on both.
@@ -136,6 +137,19 @@ export function cabShape(){
     S.ball([0,.042,0],[.04,.041,.038],10,7,fur);S.ball([0,.026,.042],[.029,.026,.036],9,6,pale);both(m=>{S.ball([m*.012,.032,.077],[.005,.006,.003],5,4,0x2b1a10);S.ball([m*.019,.057,.032],[.0062,.007,.005],6,4,0x101010);S.at([m*.045,.06,-.004],[0,0,-m*.9],()=>S.ball([0,.012,0],[.011,.022,.007],6,4,fur))
       S.tube([[m*.02,.076,0],[m*.045,.105,0],[m*.085,.112,.002]],[.007,.0075,.006],6,0xd8bd8c);for(const [x,y] of [[.052,.137],[.075,.14],[.1,.13]])S.tube([[m*x*.86,.108,.001],[m*x,y,.002]],[.0065,.0045],5,0xd8bd8c)})
   })
+
+  // B2115: a brown bear beside the moose, nodding with it: ears, a pale snout, a red scarf.
+  if(kit.includes('karu'))S.on(J.moose,()=>S.at([-.21,0,.02],[.35,0,0],()=>{
+    const hide=0x7a4d2b,light=0xd9b98c
+    S.ball([0,.045,0],[.045,.05,.04],10,7,hide);S.ball([0,.04,.03],[.026,.03,.016],8,6,light);S.ball([0,.118,.004],[.037,.034,.034],10,7,hide);S.ball([0,.11,.036],[.017,.014,.013],7,5,light);S.ball([0,.116,.049],[.006,.005,.004],5,4,0x101010)
+    both(m=>{S.ball([m*.028,.148,0],[.013,.013,.007],7,5,hide);S.ball([m*.013,.127,.033],[.0048,.0055,.004],5,4,0x101010);S.ball([m*.046,.058,.016],[.013,.027,.013],7,5,hide);S.ball([m*.03,.01,.03],[.017,.014,.026],7,5,hide)})
+    S.at([0,.085,0],[0,0,0],()=>S.hoop(.031,.009,12,5,0xb3262b));S.box([.018,.063,.037],[.014,.04,.008],0xb3262b)
+  }))
+  // And a string of small pennants under the top of the windscreen, one for each town.
+  if(kit.includes('vimplid')){
+    const y=y1-.02,z=z1+.03,cloth=[0x2257a8,0xe8e6df,0xb3262b,0xf2a900,0x2d6a4c];S.rod([-1.02,y,z],[1.02,y,z],.003,.003,5,T.cream)
+    for(let i=0;i<13;i++){const x=-.96+i*.16,c=cloth[i%5],low=.075+.01*(i%3);if(Math.abs(x-.18)<.05)continue;S.tri([x+.05,y,z],[x-.05,y,z],[x,y-low,z+.012],c);S.tri([x-.05,y,z],[x+.05,y,z],[x,y-low,z+.012],c)}
+  }
 
   // ---- The seats. The driver's is under and behind the eye; the other one is seen whole.
   const seat=(x,f)=>S.at([x,0,1.42],[0,0,0],()=>{

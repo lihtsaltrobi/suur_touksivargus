@@ -5,6 +5,8 @@
 import {DatabaseSync} from 'node:sqlite'
 import {migrate} from './migrate.mjs'
 import * as H from '../public/haul-rules.js'
+import * as C from '../public/haul-career-rules.js' // B2115
+import {dayOf} from '../public/firm-rules.js'
 import {places,byId,roads,spotOf,onIsland} from '../public/haul-places.js'
 import {lines,landing} from '../public/ferry-rules.js'
 
@@ -24,23 +26,48 @@ export function haulKeeper(path=':memory:',{test=false}={}){
   migrate(db,'haul',['CREATE TABLE IF NOT EXISTS haul_driver(k INTEGER PRIMARY KEY AUTOINCREMENT, who TEXT NOT NULL UNIQUE, data TEXT NOT NULL)'])
   const put=db.prepare('UPDATE haul_driver SET data=? WHERE k=?'),add=db.prepare('INSERT INTO haul_driver(who,data) VALUES (?,?)')
   const all=new Map(),byK=new Map(),dirty=new Set();let saved=0
-  const keep=(k,who,o)=>{const d={k,who,n:o.n|0,clean:o.clean|0,km:+o.km||0,at:byId[o.at]?o.at:home,job:o.job||null,lorry:o.lorry||null,last:o.last||null,pid:0,live:null};all.set(who,d);byK.set(k,d);return d}
+  const word=v=>typeof v==='string'?v:'',whole=v=>Number.isFinite(v)?Math.max(0,v):0
+  // B2115: what a driver has of the career; the hauls from before it count.
+  const career=o=>({...C.fresh(),exp:Number.isFinite(o.exp)?o.exp:C.before(o.n,o.km),days:whole(o.days),day:word(o.day),towns:Array.isArray(o.towns)?o.towns.filter(id=>byId[id]):[],whole:whole(o.whole),row:whole(o.row),best:whole(o.best),
+    own:o.own&&Object.hasOwn(C.trucks,o.own.type)?o.own:null,use:o.use==='own'?'own':'firm',lost:Number.isFinite(o.lost)?o.lost:null})
+  const keep=(k,who,o)=>{const d={k,who,...career(o),n:o.n|0,clean:o.clean|0,km:+o.km||0,at:byId[o.at]?o.at:home,job:o.job||null,lorry:o.lorry||null,last:o.last||null,pid:0,live:null};all.set(who,d);byK.set(k,d);return d}
   for(const r of db.prepare('SELECT k,who,data FROM haul_driver').all())try{const o=JSON.parse(r.data);if(o.job&&(!byId[o.job.from]||!byId[o.job.to]||!H.loads[o.job.load]))o.job=null;keep(r.k,r.who,o)}catch{}
-  function save(now){saved=now;for(const d of dirty)put.run(JSON.stringify({n:d.n,clean:d.clean,km:Math.round(d.km*10)/10,at:d.at,job:d.job,lorry:d.lorry,last:d.last}),d.k);dirty.clear()}
+  function save(now){saved=now;for(const d of dirty)put.run(JSON.stringify({n:d.n,clean:d.clean,km:Math.round(d.km*10)/10,at:d.at,job:d.job,lorry:d.lorry,last:d.last,exp:d.exp,days:d.days,day:d.day,towns:d.towns,whole:d.whole,row:d.row,best:d.best,own:d.own,use:d.use,lost:d.lost}),d.k);dirty.clear()}
   const of=who=>{let d=all.get(who);if(!d){const o={};d=keep(Number(add.run(who,'{}').lastInsertRowid),who,o)}return d}
-  const list=(d,now)=>H.offers(d.at,ids,roads,d.n,Math.floor(now/DAY)).map(o=>{const {m,ferry}=roads(d.at,o.to);return {...o,m,ferry:!!ferry,pay:H.base(o.load,m),min:H.minutesFor(o.load,ferry)}})
+  const list=(d,now)=>H.offers(d.at,ids,roads,d.n,Math.floor(now/DAY),load=>C.isOpen(load,d.exp)).map(o=>{const {m,ferry}=roads(d.at,o.to);return {...o,m,ferry:!!ferry,pay:Math.round(H.base(o.load,m)*C.earns(d)),min:H.minutesFor(o.load,ferry)}})
   const state=j=>Math.max(0,Math.round(100-j.harm))
   const limit=j=>H.minutesFor(j.load,j.ferry,j.rolled)*60
   // The trailer as it is now: behind its driver's lorry by the snapshot, else where it stands.
   const trailerOf=(j,p)=>j.on&&p?{...H.straight(p),a:H.wrap(p.a+(p.rig?.[0]||0))}:j.tr
-  const end=(d,how,pay=0,more={})=>{const j=d.job;d.job=null;dirty.add(d);return {over:{how,pay,load:j.load,from:j.from,to:j.to,state:state(j),...more}}}
+  const end=(d,how,pay=0,more={})=>{
+    const j=d.job;d.job=null
+    // B2115: a lorry of one's own has drunk and worn on the way: by the whole way when it came there, else by what was driven.
+    if(j.own&&d.own)C.drove(d.own,how==='done'?Math.max(j.m,Math.min(j.rolled,j.m*1.25)):j.rolled,{fell:j.fell,harm:j.harm})
+    dirty.add(d);return {over:{how,pay,load:j.load,from:j.from,to:j.to,state:state(j),...more}}}
   const me={
     has:who=>all.has(who),
     row:who=>all.get(who)?.k||0,ownerOf:k=>byK.get(k)?.who||'',of,
+    skill:who=>({exp:all.get(who)?.exp||0}), // B2115: what comes before a haulage firm of one's own
     view(who,now){
       const d=of(who),j=d.job
-      return {k:d.k,n:d.n,clean:d.clean,km:Math.round(d.km),at:d.at,...j?{job:{load:j.load,from:j.from,to:j.to,out:j.out,bay:j.bay,step:j.step,first:!!j.first,m:j.m,ferry:!!j.ferry,state:state(j),used:Math.round(j.used),limit:limit(j),rolled:Math.round(j.rolled),since:Math.round(j.since),crossed:!!j.crossed,skipped:!!j.skipped,fell:!!j.fell,tr:j.tr,on:!!j.on}}:{offers:list(d,now)},lorry:d.lorry}
+      return {k:d.k,n:d.n,clean:d.clean,km:Math.round(d.km),at:d.at,exp:d.exp,towns:d.towns,whole:d.whole,row:d.row,best:d.best,own:d.own,use:d.use,lost:d.lost,here:this.home(d),...j?{job:{own:!!j.own,fast:Math.round(j.fast||0),tunnel:!!j.tunnel,load:j.load,from:j.from,to:j.to,out:j.out,bay:j.bay,step:j.step,first:!!j.first,m:j.m,ferry:!!j.ferry,state:state(j),used:Math.round(j.used),limit:limit(j),rolled:Math.round(j.rolled),since:Math.round(j.since),crossed:!!j.crossed,skipped:!!j.skipped,fell:!!j.fell,tr:j.tr,on:!!j.on}}:{offers:list(d,now)},lorry:d.lorry}
     },
+    // Where the firm's lorry of this driver stands: in a yard, where the pump and the pit are ('' on the road).
+    home:d=>d.lorry&&places.find(q=>H.inYard(q,d.lorry.x,d.lorry.z,8))?.id||'',
+    // B2115: how a lorry looks in the street: its paint (0: the firm's), and what stands on it for others to see.
+    paint:k=>{const d=byK.get(k);return d&&C.isOwn(d)?d.own.color:0},
+    looks(){const out=[];for(const d of all.values())if(d.lorry&&(d.live||d.seen)&&C.isOwn(d)&&d.own.kit.includes('tuled'))out.push({k:d.k,x:d.lorry.x,z:d.lorry.z});return out},
+    // Buying, selling, fuel, service and the rest (haul-career-rules.js deals): {error} or {cost, why, done()}. The caller moves the money.
+    deal(p,what,o,now){
+      const d=of(p.uid);if(!Object.hasOwn(C.deals,what))return {error:'?'}
+      if(d.job&&['buy','sell','use','service','paint'].includes(what))return {error:'Vii enne vedu lõpuni'}
+      if(p.ride&&['buy','sell','use','paint'].includes(what))return {error:'Tule enne rekkast välja'}
+      if(C.inYardOnly.has(what)&&C.isOwn(d)&&!this.home(d))return {error:'Pump ja töökoda on laohoovis'}
+      const r=C.deals[what](d,o&&typeof o==='object'?o:{});if(r.error)return r
+      return {cost:r.cost,why:r.why,done(){r.do();dirty.add(d);save(now);return d}}
+    },
+    // The first look of a day: what falls due (haul-career-rules.js newDay). pay(euros): could it be paid?
+    day(who,now,pay){const d=all.get(who);if(!d||d.day===dayOf(now))return '';const how=C.newDay(d,dayOf(now),pay);dirty.add(d);if(how)save(now);return how},
     // The trailers that stand or roll about, for everybody near: {k, load, x, z, a, by: the driver who has it on (their page tells the rest)}.
     trailers(){
       const out=[]
@@ -53,9 +80,10 @@ export function haulKeeper(path=':memory:',{test=false}={}){
     take(p,i,now){
       const d=of(p.uid);if(d.job)return {error:'Üks vedu on juba pooleli'}
       const o=list(d,now)[i];if(!o)return {error:'Seda otsa enam ei ole'}
+      const own=C.isOwn(d),why=own&&C.ready(d.own,o.m);if(why)return {error:why}
       const from=byId[d.at],to=byId[o.to],was=d.last?.at===from.id?d.last.bay:-1
       const out=[3,0,2,1].filter(b=>b!==was)[d.n?d.n%2:0],bay=[1,2,0,3].filter(b=>b!==(from.id===to.id?out:-1))[d.n%3]
-      d.job={load:o.load,from:from.id,to:to.id,out,bay,step:'hook',first:!!o.first,m:o.m,ferry:o.ferry,harm:0,used:0,rolled:0,since:0,on:false,tr:pose(H.atBay(from,out)),lie:0,t:now}
+      d.job={...own&&{own:true},fast:0,load:o.load,from:from.id,to:to.id,out,bay,step:'hook',first:!!o.first,m:o.m,ferry:o.ferry,harm:0,used:0,rolled:0,since:0,on:false,tr:pose(H.atBay(from,out)),lie:0,t:now}
       // The lorry waits where it was left in this yard; else, and the first time, straight before the trailer.
       if(!d.n||!d.lorry||!H.inYard(from,d.lorry.x,d.lorry.z,6)||H.coupling(d.lorry,d.job.tr).how==='hit')d.lorry=pose(H.before(d.job.tr,d.n?9:6))
       d.last=null;d.seen=now;dirty.add(d);return {did:'take',fresh:true}
@@ -86,6 +114,8 @@ export function haulKeeper(path=':memory:',{test=false}={}){
       const d=all.get(p.uid),j=d?.job;if(!j||j.step!=='road'||p.ride!=='Rig')return null
       j.step='over';j.fell=true;j.lie=side<0?-1:1;j.stepAt=now;j.harm=Math.min(100-H.SPOILT-2,j.harm+H.FELL);j.tr=pose(trailerOf(j,p));d.lorry=pose(p);dirty.add(d);return {did:'over'}
     },
+    // B2115: through a tunnel with what may not go there: the page says so (it can only cost).
+    tunnel(p){const d=all.get(p.uid),j=d?.job;if(!j||j.step!=='road'||j.tunnel||!H.loads[j.load].shy)return null;j.tunnel=true;dirty.add(d);return {did:'tunnel'}},
     crane(p,now){
       const d=all.get(p.uid),j=d?.job;if(!j||j.step!=='over')return null
       if(now-(j.stepAt||0)<4000)return null
@@ -106,10 +136,10 @@ export function haulKeeper(path=':memory:',{test=false}={}){
       const to=byId[j.to],s=trailerOf(j,p),q=H.docking(to,j.bay,s),slack={gap:q.gap-.25,side:Math.sign(q.side)*Math.max(0,Math.abs(q.side)-.15),turn:Math.sign(q.turn)*Math.max(0,Math.abs(q.turn)-.03)}
       if(!H.docked(slack))return {error:'Haagis ei ole veel silla ees'}
       const v=Math.max(0,Math.min(9,Number(o.v)||0)),neat=H.isClean(slack,v)
-      const pay=H.payFor({load:j.load,metres:j.m,rolled:j.rolled,state:state(j),used:j.used,limit:limit(j),clean:neat,over:j.fell})
+      const pay=H.payFor({load:j.load,metres:j.m,rolled:j.rolled,state:state(j),used:j.used,limit:limit(j),clean:neat,over:j.fell,fast:j.fast,tunnel:j.tunnel,earns:j.own&&d.own?C.trucks[d.own.type].earns:1})
       const cm=Math.max(0,Math.round(q.gap*100)),late=j.used>limit(j),rolled=j.rolled
-      d.n++;if(neat)d.clean++;d.km+=rolled/1000;d.at=j.to;d.lorry=pose(p);d.last={at:j.to,bay:j.bay,load:j.load,tr:pose({...H.atBay(to,j.bay,Math.max(.02,q.gap)),a:s.a})}
-      return end(d,'done',pay,{clean:neat,cm,late,v:Math.round(v*100)/100,n:d.n})
+      d.n++;if(neat)d.clean++;d.km+=rolled/1000;d.at=j.to;const got=C.arrived(d,{to:j.to,metres:j.m,state:state(j),late,clean:neat});d.lorry=pose(p);d.last={at:j.to,bay:j.bay,load:j.load,tr:pose({...H.atBay(to,j.bay,Math.max(.02,q.gap)),a:s.a})}
+      return end(d,'done',pay,{clean:neat,cm,late,v:Math.round(v*100)/100,n:d.n,...got,fast:Math.round(j.fast||0),tunnel:!!j.tunnel})
     },
     quit(p){const d=all.get(p.uid);return d?.job?end(d,'quit'):null},
     // On foot and wants to go to the lorry: where one gets out of the firm's car, beside its door.
@@ -137,7 +167,7 @@ export function haulKeeper(path=':memory:',{test=false}={}){
             else if(j.ferry&&ferried(was,p))j.since=H.skip.after
             else{d.lorry=pose(p);d.live={...at,ride:false};over.push({who:d.who,...end(d,'hop')});continue}
           }else if(j.on&&j.step==='road'){
-            if(m>.3&&Math.abs(p.speed||0)>.3){j.rolled+=m;j.since+=m} // the way the ferry takes it is not driven
+            if(m>.3&&Math.abs(p.speed||0)>.3){j.rolled+=m;j.since+=m;if(H.tooFast(j.load,p.speed))j.fast=(j.fast||0)+dt} // the way the ferry takes it is not driven
           }
           if(j.ferry)j.crossed=onIsland(p)===!!byId[j.to].island
         }
@@ -154,7 +184,7 @@ export function haulKeeper(path=':memory:',{test=false}={}){
     lorry:k=>byK.get(k)?.lorry||null,
     byRow:k=>byK.get(k)||null,
     // A test server only: {n, at, harm, rolled, since, used, step, on, crossed, tr, lorry, hop: where the lorry is about to be put}.
-    set(who,o){if(!test)return;const d=of(who);if(Number.isInteger(o.n))d.n=o.n;if(byId[o.at])d.at=o.at;if(o.lorry)d.lorry=pose(o.lorry);if(d.job)for(const k of ['harm','rolled','since','used','step','crossed','on'])if(k in o)d.job[k]=o[k];if(d.job&&o.tr)d.job.tr=pose(o.tr);if(o.hop&&d.live)d.live.hop={x:+o.hop.x,z:+o.hop.z,until:Date.now()+20000};dirty.add(d)},
+    set(who,o){if(!test)return;const d=of(who);if(Number.isInteger(o.n))d.n=o.n;if(byId[o.at])d.at=o.at;for(const k of ['exp','own','use','days','day','lost','row'])if(k in o)d[k]=o[k];if(o.lorry)d.lorry=pose(o.lorry);if(d.job)for(const k of ['harm','rolled','since','used','step','crossed','on'])if(k in o)d.job[k]=o[k];if(d.job&&o.tr)d.job.tr=pose(o.tr);if(o.hop&&d.live)d.live.hop={x:+o.hop.x,z:+o.hop.z,until:Date.now()+20000};dirty.add(d)},
     save,close(){save(Date.now());db.close()}
   }
   return me

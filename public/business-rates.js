@@ -118,7 +118,20 @@ export const rates={
     help:1.12,                                 // Kolm Kotti sent by phone, against what the customer pays
     slip:.1,neat:.45,clumsy:1.8,forgets:.88,damage:eur(62),paid:eur(24),coffee:eur(6),sore:-5,stands:5*H,
     own:{away:2*H,fame:1},friend:.35},         // the owner or a friend on the round: how long the lorry is theirs; the friend's share of what the round's customers pay
-  press:{price:eur(480),hold:1.35},tookoda:{price:eur(420),breaks:.4,repair:.5},katus:{price:eur(320),heap:300},
+  press:{price:eur(480),hold:1.35},tookoda:{price:eur(420),breaks:.4,repair:.5,time:.5},katus:{price:eur(320),heap:300},
+  // ---- A haulage firm of one's own (B2115): garages in towns, lorries, drivers and lines between the haul yards (haul-places.js).
+  veod:{price:Math.round(1400*scale),cash:eur(300),rent:eur(22),people:2,comfy:4,quick:1.25,from:5,to:22,late:10,lastOut:16, // people: for each garage; comfy: jobs a day, a line is one for each `part` metres
+    skill:{exp:110},                           // what one has learnt at the wheel first (haul-career-rules.js)
+    deals:8,drop:eur(60),lates:3,mends:.34,again:4,gone:8,offers:5,raise:4,lateFame:-3,lostFame:-5,half:.5,fine:.35,fameDays:12,help:1.15,
+    pay:{start:eur(62),km:eur(1.14),ferry:eur(40)}, // for one load: so much, and for each kilometre one way
+    price3:{odav:{pays:.86,name:.6,sore:1},tava:{pays:1,name:.25,sore:1},kallis:{pays:1.16,name:0,sore:2}}, // what they pay, what a customer glad of the price does for the name, how much a missed day counts
+    rival:[1.02,1.12,1.24],loyal:.65,
+    lorries:{vana:{price:eur(1800),speed:62,fuel:eur(.13),wears:.06},uus:{price:eur(4600),speed:72,fuel:eur(.1),wears:.04}}, // km/h with the traffic; a kilometre; points of wear a kilometre
+    slots:3,garage:eur(1500),scrap:eur(150),    // lorries in a garage; the second garage, the third one twice that
+    load:45*60e3,sea:70*60e3,fix:4*H,part:70e3,forgets:.86,
+    service:{start:eur(40),point:eur(1.1),time:3*H},care:{varakult:50,harva:100,ise:999},risk:{least:.006,from:60,more:.9},repair:eur(170),
+    slip:.07,neat:.45,clumsy:1.8,damage:eur(90),paid:eur(40),coffee:eur(8),sore:-4,stands:8*H},
+  korrapidaja:{price:eur(420),load:.65},
   // ---- Homes let out, repaired and sold (B2089). A home's own size of money is base+root*sqrt(price/100): the rent of a day in a home like that, at its best.
   kodu:{most:5,base:eur(3),root:eur(7.5),       // how many may be let or offered to tenants at the same time
     start:{peldik:45,keskmine:68,luksus:86},other:70, // the condition a class of homes is sold in, of 100

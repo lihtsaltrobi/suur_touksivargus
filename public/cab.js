@@ -10,7 +10,7 @@ import {shared,inside,panes,wet,panel,write} from './cab-paint.js'
 import {hiss,winkTick,choke,clunk,clack,retarderHum} from './cab-sound.js'
 import {lookOf} from './phone-hand.js'
 import {wipe,sweep,wipes,stroke} from './parts-rules.js'
-import {view as haulView,job} from './haul.js'
+import {view as haulView,job,cabKit,tankShare} from './haul.js'
 import {byId} from './haul-places.js'
 import {firstPerson} from './first-person.js'
 import {allowed} from './first-person-rules.js'
@@ -72,7 +72,7 @@ onFrame(219.5,dt=>{
   G.highBeam=own.high
   if(own.high)answered()
   if(C.airOf(own.air,{brake,speed:v},dt))hiss(.8)
-  own.fuel=C.fuelOf(own.fuel,Math.abs(v)*dt)
+  const tank=tankShare();own.fuel=tank??C.fuelOf(own.fuel,Math.abs(v)*dt) // B2115: one's own lorry has a real tank
   const ax=dt>0?clamp((v-own.speed)/dt,-9,9):0;own.speed=v;C.swing(own.hang,clamp(v*(p.yaw||0),-9,9),-ax,dt)
   if(own.glance&&Math.abs(G.vehicleLook||0)<.04)own.glance=0 // the view came back ahead by itself
   own.wide=C.wider(cab.on?v:9,own.wide,dt);cab.wide=own.wide<.02?0:own.wide
@@ -113,8 +113,8 @@ offer('KeyG',()=>cab.on&&['Vaata paremasse peeglisse','Vaata vasakusse peeglisse
 
 // ---- The cab itself: made in small steps while one sits down, then warmed up for some pictures without being seen.
 let made=null,making=null,warm=0
-function* build(){
-  const S=cabShape();yield
+function* build(kit){
+  const S=cabShape(kit);yield
   const lit=S.light();while(!lit.next().done)yield
   const geo=new T.BufferGeometry(),a=(name,list,n)=>geo.setAttribute(name,new T.BufferAttribute(new Float32Array(list),n))
   a('position',S.pos,3);a('normal',S.nor,3);yield
@@ -128,11 +128,13 @@ function* build(){
   const body=mesh(geo,inside,'lorry cab',-3);mesh(flat,panes,'lorry panes',-3);const drops=mesh(glass,wet,'lorry drops',3);drops.visible=false
   body.onBeforeRender=(r,s,c)=>{if(seen)shared.toEye.value.multiplyMatrices(c.matrixWorldInverse,base)}
   outside.add(group);warm=0
-  return {group,body,drops}
+  return {group,body,drops,kit:kit.join()}
 }
 function prepare(){
+  // B2115: what the driver has bought for the cab is part of its one mesh: it is made anew when that changes.
+  const kit=cabKit();if(made&&made.kit!==kit.join()){made.group.removeFromParent();for(const o of made.group.children)o.geometry.dispose();made=null;show(false)}
   if(made){if(warm<120&&!cab.on){warm++;if(!seen){shared.toEye.value.makeScale(0,0,0);made.group.visible=made.drops.visible=warm<120}}return}
-  making??=build();const r=making.next();if(r.done){made=r.value;making=null}
+  making??=build(kit);const r=making.next();if(r.done){made=r.value;making=null}
 }
 const ready=()=>!!made&&warm>=8
 

@@ -121,6 +121,18 @@ A firm of made-up name, *Otse ja Edasi*, with a dispatcher, Malle, at Muuga. Pur
 * **A new load:** `loads` in `haul-rules.js`, a body in `haul-art.js`, words in `haul-lines.js`.
 * **Tests.** `tests/haul.test.mjs`, `tests/haul-server.test.mjs`; `node dev/haul-check.mjs --only keys,phone,pad,over,hop,two,ferry` plays it with real input (`dev/haul-pilot.mjs` steers). A `DEBUG=1` server takes `{vedu: {test: {step, on, since, harm, n, hop}}}`.
 
+### The career (B2115)
+
+Rules: `public/haul-career-rules.js`; the rest is in the files above, and the bar of lamps in `haul-bar.js`.
+
+* **Experience** comes from every haul that arrives (`learn`): more for a long way, a whole load, in time, parked cleanly. It opens the `kinds` of load one after another: ordinary, chilled, liquid, dangerous, oversize. The app's page *Karjäär* says what is open and what comes next. Who drove before B2115 starts with what their hauls were worth (`before`).
+* **What a kind asks for** stands on the load itself: `most` km/h (the time above it is counted from the driver's snapshots and costs pay), `shy` (no tunnels: the page says so after 80 m under a roof), `wide` (stands out over the edge, so there is less room).
+* **A lorry of one's own** is a row in the store of players' own cars (`server/autod.mjs` `keepLorry`, type `Rig`) that no garage or street touches; its fuel, wear, extras and loan are in the driver's row (`haul_driver`). While it is the one in use, the haulage lorry of that player wears its paint, the pay is higher (`earns`) and fuel and service are the player's. The firm's lorry is always there.
+* **The loan** counts only days on which the player is in the game. A part is due every `every` days, is taken from the purse, then from the pay of the next haul; two missed in a row and the lorry goes back, nothing is owed, and a new loan is there after `patience` more experience.
+* **Every sum is the server's:** `deal()` in `server/haul.mjs` gives the price, `server/msg/haul.mjs` moves the money (`haul-cost` in `economy.mjs`). `node dev/haul-career-sim.mjs` plays months of a good, a greedy, an idle and a player who does not pay.
+* **Scoreboards** `rekka-km` and `rekka-terve` (hauls in a row with a whole load).
+* A `DEBUG=1` server also takes `{vedu: {test: {exp, own, use, days, day}}}`; `node dev/haul-career-check.mjs --shots dir` looks at the pages, the loads, the cab and the garage.
+
 ## A lorry from its cab (B2114)
 
 First person (`,`) in a Truck, Rig, Timber or BinLorry one drives shows the inside of the cab. The traffic's lorries know nothing of it, and it is made in small steps when somebody first sits at a lorry's wheel.

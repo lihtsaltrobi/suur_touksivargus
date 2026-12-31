@@ -31,6 +31,8 @@ export const games={
   rap:{name:'Räpilahing · võite',unit:'n',min:1,max:100000,server:true}, // B1654: counted by the server (server/msg/rap.mjs)
   tiibvari:{name:'Tiibvari · punktilend',unit:'p',min:1,max:790,server:true}, // B1944: judged by the server (server/glider-course.mjs)
   kala:{name:'Kalapüük · suurim kala',unit:'kg',min:.01,max:50,server:true}, // B1943: weighed by the server (server/msg/fishing.mjs)
+  'rekka-km':{name:'Rekkajuht · kilomeetreid rooli taga',unit:'km',min:1,max:1e7,server:true}, // B2115: counted by the server (server/haul.mjs)
+  'rekka-terve':{name:'Rekkajuht · tervet vedu järjest',unit:'n',min:1,max:1e6,server:true},
   kohver:{name:'30 päeva kohvriga',unit:'eur',min:1,max:1e9,server:true} // B2117: played by the server (server/kohver.mjs)
 }
 export const board={size:10,gap:1000,name:24}
@@ -49,6 +51,7 @@ export function shown(game,v){
   if(u==='s')return comma((Math.round(v*10)/10).toFixed(1))+' s'
   if(u==='kg')return comma((Math.round(v*100)/100).toFixed(2))+' kg'
   if(u==='lift'||u==='belt')return Math.floor(v)+(u==='lift'?' kg':' km/h')+' · '+Math.round((v-Math.floor(v))*1000)+' %'
+  if(u==='km')return Math.round(v).toLocaleString('et-EE')+' km'
   if(u==='n')return String(Math.round(v))
   if(u==='eur')return '€'+Math.round(v).toLocaleString('et-EE')
   if(u==='%')return Math.round(v)+' %'

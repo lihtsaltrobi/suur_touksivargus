@@ -12,13 +12,21 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),g=9.81
 
 // ---- The loads. kg: with the trailer 7 t more; tip: the sideways pull (g) at which it begins to go over; soft: what a knock (bump),
 // a bend (lean) and hard braking (brake) do to it; slosh: how much of a tank runs to the side; pay and time: times the plain haul.
+// B2115: kind: what experience opens it (haul-career-rules.js; none: open from the start); most: km/h it may go; shy: not through a tunnel;
+// wide: metres it stands out on each side over the edge of the trailer.
 export const loads={
   luugid:{name:'Kaevukaaned',of:'kaevukaasi',kg:26000,tip:.44,bump:.35,lean:.2,brake:.3,pay:1.12,time:1.25,body:'tent',note:'Raske. Pidurda vara.'},
   klaas:{name:'Aknaklaas',of:'aknaklaasi',kg:14000,tip:.42,bump:2.6,lean:1.5,brake:1.8,pay:1.4,time:1.35,body:'klaas',note:'Õrn. Iga koputus loeb.'},
-  piim:{name:'Piim',of:'piima',kg:22000,tip:.36,bump:.6,lean:.5,brake:.4,slosh:.55,pay:1.25,time:1.15,body:'paak',note:'Loksub. Kurvis tuleb laine järele.'},
+  piim:{kind:'vedel',name:'Piim',of:'piima',kg:22000,tip:.36,bump:.6,lean:.5,brake:.4,slosh:.55,pay:1.25,time:1.15,body:'paak',note:'Loksub. Kurvis tuleb laine järele.'},
   palgid:{name:'Palgid',of:'palke',kg:25000,tip:.38,bump:.4,lean:.7,brake:.6,pay:1.15,time:1.25,body:'palk',note:'Kõrge koorem. Kurvi aeglaselt.'},
   lehmad:{name:'Lehmad',of:'lehmi',kg:12000,tip:.43,bump:1.8,lean:2.2,brake:1.6,pay:1.32,time:1.2,body:'loom',note:'Nad kaebavad kõva häälega.'},
-  maasikad:{name:'Maasikad',of:'maasikaid',kg:6000,tip:.48,bump:1.2,lean:.8,brake:.8,pay:1.45,time:.8,body:'kylm',note:'Kiire. Hilinenud mari on moos.'}
+  maasikad:{kind:'kylm',name:'Maasikad',of:'maasikaid',kg:6000,tip:.48,bump:1.2,lean:.8,brake:.8,pay:1.45,time:.8,body:'kylm',note:'Kiire. Hilinenud mari on moos.'},
+  jaatis:{kind:'kylm',name:'Jäätis',of:'jäätist',kg:9000,tip:.47,bump:.7,lean:.5,brake:.5,pay:1.42,time:.76,body:'jaa',note:'Väga kiire. Hilinenud jäätis on supp.'},
+  siirup:{kind:'vedel',name:'Siirup',of:'siirupit',kg:27000,tip:.35,bump:.4,lean:.4,brake:.5,slosh:.4,pay:1.34,time:1.25,body:'siirup',note:'Raske ja laisk. Laine tuleb hilja, aga tuleb.'},
+  bensiin:{kind:'ohtlik',name:'Bensiin',of:'bensiini',kg:23000,tip:.36,bump:1.6,lean:.7,brake:.7,slosh:.5,pay:1.62,time:1.35,most:80,shy:true,body:'bensiin',note:'Kuni 80 km/h. Tunnelisse ei lähe. Sigaretti ka ei paku.'},
+  raketid:{kind:'ohtlik',name:'Ilutulestik',of:'ilutulestikku',kg:8000,tip:.45,bump:3,lean:1.2,brake:1.4,pay:1.68,time:1.35,most:80,shy:true,body:'raketid',note:'Kuni 80 km/h. Tunnelisse ei lähe. Ära koputa.'},
+  katel:{kind:'lai',name:'Aurukatel',of:'aurukatelt',kg:28000,tip:.33,bump:.9,lean:.9,brake:.8,pay:1.7,time:1.6,most:60,wide:.45,body:'katel',note:'Lai. Kuni 60 km/h, hoia keskele.'},
+  purjekas:{kind:'lai',name:'Purjekas',of:'purjekat',kg:11000,tip:.34,bump:2.4,lean:1.7,brake:1.3,pay:1.74,time:1.6,most:60,wide:.4,body:'purjekas',note:'Lai ja õrn. Kuni 60 km/h, mast on kaasas.'}
 }
 export const EMPTY=7000 // the trailer itself
 export const massOf=load=>EMPTY+(loads[load]?.kg||0)
@@ -41,6 +49,13 @@ export const tailOf=s=>along(s,TAIL)
 // Circles that cover the trailer on the ground, for what stands in its way: two rows, so its corners are sharp.
 export const R=.36
 export const feet=(()=>{const l=[];for(let d=T.from+R;;d=Math.min(T.to-R,d+.95)){for(const side of [-1,1])l.push([d,side*(T.wide/2-R)]);if(d>=T.to-R)break}l.push([T.to-R,0]);return l})()
+// B2115: a load wider than its trailer: one more row of circles at each side of it, where it stands out.
+const broad=new Map()
+export function feetOf(load){
+  const w=loads[load]?.wide;if(!w)return feet
+  if(!broad.has(load))broad.set(load,[...feet,...[1,3.2,5.4,7.6,9.8,11.4].flatMap(d=>[-1,1].map(side=>[d,side*(T.wide/2+w-R)]))])
+  return broad.get(load)
+}
 
 // ---- Reversing. With the driver's aids on, the wheel says how far the trailer shall be bent, and the lorry steers so that it gets there:
 // let go and it straightens. Held on it folds up all the same. Without aids the wheel is the wheel.
@@ -139,23 +154,31 @@ export const pay={hand:20,rolled:3.4,road:.13,clean:6}
 // Minutes a haul may take: the work by hand and the driven part; who drives the whole way gets the time for it.
 export const minutesFor=(load,ferry,rolled=4500)=>Math.round((9+(ferry?5:0))*(loads[load]?.time||1)+Math.max(0,rolled-4500)/1000*.97)
 export const base=(load,metres)=>Math.round((pay.hand+pay.road*metres/1000+pay.rolled*4.2)*loads[load].pay)
-export function payFor({load,metres,rolled,state,used,limit,clean:neat,over}){
+// B2115: fast: seconds over what the load may go; tunnel: it was taken through one; earns: times for a lorry of one's own.
+export const tooFast=(load,v)=>!!loads[load]?.most&&Math.abs(v)*3.6>loads[load].most+4
+export const careless=({fast=0,tunnel=false})=>(1-Math.min(.25,Math.max(0,fast-8)/240))*(tunnel?.85:1)
+export function payFor({load,metres,rolled,state,used,limit,clean:neat,over,fast=0,tunnel=false,earns=1}){
   if(state<SPOILT)return 0
   const late=used<=limit?1:Math.max(.6,1-(used-limit)/limit*.8),way=Math.min(rolled,metres*1.25)/1000
-  const sum=(pay.hand+pay.road*metres/1000+pay.rolled*way)*loads[load].pay*(.35+.65*state/100)*late+(neat&&!over?pay.clean:0)
-  return Math.round(sum)
+  const sum=(pay.hand+pay.road*metres/1000+pay.rolled*way)*loads[load].pay*(.35+.65*state/100)*late*careless({fast,tunnel})+(neat&&!over?pay.clean:0)
+  return Math.round(sum*earns)
 }
-export const levelWord=n=>n===0?'Esimene ots':n<5?'Algaja':n<15?'Vedaja':'Vana kala'
 
-// ---- The offers at a place: always of four different kinds. n: hauls done, day: changes them. roads(a, b) → {m, ferry}.
-const mix=(...l)=>{let h=2166136261;for(const c of l.join('|'))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;h^=h>>>13;h=Math.imul(h,0x5bd1e995)>>>0;return (h^h>>>15)>>>0}
-export function offers(from,ids,roads,n=0,day=0){
+// ---- The offers at a place: always of four different loads to four places. n: hauls done, day: changes them. roads(a, b) → {m, ferry}.
+// may(load): is it open to this driver (B2115).
+export const mix=(...l)=>{let h=2166136261;for(const c of l.join('|'))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;h^=h>>>13;h=Math.imul(h,0x5bd1e995)>>>0;return (h^h>>>15)>>>0}
+export function offers(from,ids,roads,n=0,day=0,may=()=>true){
   const far=ids.filter(q=>q!==from).map(id=>({id,...roads(from,id)})).sort((a,b)=>a.m-b.m),dry=far.some(q=>!q.ferry)?far.filter(q=>!q.ferry):far
   const pick=(list,key)=>list[mix(from,n,day,key)%list.length]
   if(!n)return [{load:'luugid',to:dry[0].id,first:true}]
-  const near=dry.slice(0,3),long=far.slice(Math.floor(far.length/2)),mid=far.slice(2,-1),out=[]
-  const add=(load,list,key)=>{const l=list.filter(q=>!out.some(o=>o.to===q.id));const q=pick(l.length?l:far,key);out.push({load,to:q.id})}
-  add(pick(['luugid','palgid'],'a'),near,'b');add(pick(['klaas','lehmad'],'c'),long,'d');add('maasikad',mid,'e');add(pick(['piim','lehmad','klaas'].filter(k=>k!==out[1].load),'f'),far,'g')
+  const near=dry.slice(0,3),long=far.slice(Math.floor(far.length/2)),mid=far.slice(2,-1),out=[],taken=q=>out.some(o=>o.to===q.id)
+  // The first of these pools in which something is open and not on the list yet.
+  const add=(pools,list,key)=>{
+    const pool=pools.map(l=>l.filter(k=>may(k)&&!out.some(o=>o.load===k))).find(l=>l.length);if(!pool)return
+    const l=list.filter(q=>!taken(q));out.push({load:pick(pool,key),to:pick(l.length?l:far.filter(q=>!taken(q)),key+'t').id})
+  }
+  const plain=Object.keys(loads).filter(k=>!loads[k].kind),risky=[['katel','purjekas'],['bensiin','raketid'],['piim','siirup']],turn=mix(from,n,day,'z')%3 // what is hardest comes by turns
+  add([['luugid','palgid']],near,'a');add([['klaas','lehmad']],long,'c');add([['maasikad','jaatis'],plain],mid,'e');add([...risky.slice(turn),...risky.slice(0,turn).reverse(),plain],far,'g')
   return out
 }
 

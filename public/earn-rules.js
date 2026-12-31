@@ -34,7 +34,7 @@ export const caps={
   gang:{each:15,hour:600},
   gift:{each:20,hour:400},       // envelopes waiting at a join
   glider:{each:20,hour:120},       // B1944: a points flight, by its score (server/glider-course.mjs)
-  haul:{each:500,hour:600},      // B2113: a haul by lorry, by distance, load, state and time (haul-rules.js payFor, server only)
+  haul:{each:900,hour:900},      // B2113, B2115: a haul by lorry, by distance, load, state and time, up to twice that with a lorry of one's own (haul-rules.js payFor, server only)
   salakaup:{each:900,hour:900},  // B2324: the gain of a sale at a smugglers' market, by the shared prices (server/turg.mjs, server only)
   hitch:{each:15,hour:400},
   hobuvaras:{each:30,hour:60},  // B1800: the neighbour's horse brought (horse-thief-rules.js)

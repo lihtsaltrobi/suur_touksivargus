@@ -340,6 +340,9 @@ import './kevadtuli.js' // B883
 import './haul.js' // B2113: the long-haul lorry driver: haul-yard.js the yards, haul-art.js the trailers, haul-view.js the camera, haul-app.js the app
 import './haul-view.js'
 import './haul-app.js'
+import './haul-firm.js' // B2115: a haulage firm of one's own; its garages: haul-firm-yard.js
+import './haul-firm-yard.js'
+import './haul-bar.js' // B2115: the bar of lamps on a lorry of one's own
 import './turg.js' // B2324: the smugglers' markets in the towns
 import './kohver.js' // B2117: "30 päeva kohvriga", the trading challenge in the phone
 import './cab.js' // B2114: a lorry from its cab, with cab-art.js, cab-paint.js, cab-sound.js

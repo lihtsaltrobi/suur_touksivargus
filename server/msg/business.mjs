@@ -17,6 +17,8 @@
 // own car, which they sit in before the gate, is repaired: the server reads its wear in the city's state and makes it whole there.
 // B2108: {jaatmed:{…}} is the waste firm's: sign {p,price} · drop, match, talk, raise, help {p} · lorry {p,m} · load {to} · sort, open {on} · buy {type,price} ·
 // part {m} · trade {k,price} · found. The owner's own rounds, and a friend's, are {prygi:{own}} (waste.mjs); what everybody sees of it is {jaat:{…}} (waste-firm.mjs).
+// B2115: {veod:{…}} is the haulage firm's: sign {p,price} · drop, raise, help {p} · care {to} · service, part {m} · buy {type,price,home} · move {m,home} ·
+// garage {home,price} · found. Without a firm skill says what driving has taught ({exp}, server/haul.mjs).
 import {tell} from './money.mjs'
 import {isOwn} from '../../public/own-id-rules.js'
 import {remont as repairAt,room as repairRoom} from '../../public/repair-rules.js'
@@ -26,6 +28,7 @@ import {cafe as cafeAt,room as cafeRoom} from '../../public/cafe-rules.js'
 import {baar as barAt,room as barRoom} from '../../public/bar-rules.js'
 import {yard as ploughYard} from '../../public/plough-rules.js'
 import {yard as wasteYard} from '../../public/waste-firm-places.js'
+import {atPlace as atGarage} from '../../public/haul-firm-rules.js'
 import {rideOut,ridesIn} from './plough.mjs'
 
 const kinds={
@@ -36,10 +39,11 @@ const kinds={
   baar:{of:w=>w.firms.baar,look:'nextBarLook',act:'nextBar',found:'found',room:barRoom,near:q=>q.room===barRoom||q.room==='city'&&Math.hypot(q.x-barAt.x,q.z-barAt.z)<60},
   remont:{of:w=>w.firms.remont,look:'nextRepairLook',act:'nextRepair',found:'found',room:repairRoom,near:q=>q.room===repairRoom||q.room==='city'&&Math.hypot(q.x-repairAt.x,q.z-repairAt.z)<60},
   sahk:{of:w=>w.firms.sahk,look:'nextPloughLook',act:'nextPlough',found:'found',near:q=>q.room==='city'&&Math.hypot(q.x-ploughYard.x,q.z-ploughYard.z)<80},
-  jaatmed:{of:w=>w.firms.jaatmed,look:'nextWasteLook',act:'nextWaste',found:'found',near:q=>q.room==='city'&&Math.hypot(q.x-wasteYard.x,q.z-wasteYard.z)<80}
+  jaatmed:{of:w=>w.firms.jaatmed,look:'nextWasteLook',act:'nextWaste',found:'found',near:q=>q.room==='city'&&Math.hypot(q.x-wasteYard.x,q.z-wasteYard.z)<80},
+  veod:{of:w=>w.firms.veod,look:'nextHaulLook',act:'nextHaul',found:'found',near:atGarage}
 }
 // What a job has taught comes before some kinds.
-const skills={sahk:(w,uid)=>w.lumi?.skill(uid),jaatmed:(w,uid)=>w.waste?.skill(uid)}
+const skills={sahk:(w,uid)=>w.lumi?.skill(uid),jaatmed:(w,uid)=>w.waste?.skill(uid),veod:(w,uid)=>w.haul?.skill(uid)}
 // Whoever has no firm sees another's at the hall: that of an owner standing there, else the one looked after last.
 function front(w,k,now){
   const there=[],{of,near}=kinds[k];for(const q of w.peers.values())if(q.uid&&near(q)&&!there.includes(q.uid))there.push(q.uid)
@@ -107,7 +111,7 @@ function fix(o,{s,p,now,w},q){
   }
   say({did:r.did&&'fix',error:r.error,price:r.price})
 }
-export const business={firm:(m,o)=>handle('firm',m,o),yard:(m,o)=>handle('yard',m,o),cafe:(m,o)=>handle('cafe',m,o),baar:(m,o)=>handle('baar',m,o),sahk:(m,o)=>handle('sahk',m,o),remont:(m,o)=>handle('remont',m,o),jaatmed:(m,o)=>handle('jaatmed',m,o)}
+export const business={firm:(m,o)=>handle('firm',m,o),yard:(m,o)=>handle('yard',m,o),cafe:(m,o)=>handle('cafe',m,o),baar:(m,o)=>handle('baar',m,o),sahk:(m,o)=>handle('sahk',m,o),remont:(m,o)=>handle('remont',m,o),jaatmed:(m,o)=>handle('jaatmed',m,o),veod:(m,o)=>handle('veod',m,o)}
 // B2106: what the server did with a firm of its own accord, to the owner's pages.
 export function refresh(w,k,uid,now,more){for(const [t,q] of w.peers)if(q.uid===uid)w.send(t,show(w,k,q,now,more))}
 // The owners in the game hear of it when something has happened that wants them.

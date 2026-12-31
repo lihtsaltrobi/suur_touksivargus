@@ -30,9 +30,9 @@ export function autodStore(path=':memory:',money){
     db=>{if(!hasColumn(db,'autod','place'))db.exec('ALTER TABLE autod ADD COLUMN place TEXT');if(!hasColumn(db,'autod','slot'))db.exec('ALTER TABLE autod ADD COLUMN slot INTEGER')},
     // B2291: the tyres on it (null: those it came with), the sets it has had, and the song: null none yet, 1 on, 0 off.
     db=>{for(const [n,t] of [['tyre','TEXT'],['sets','TEXT'],['song','INTEGER']])if(!hasColumn(db,'autod',n))db.exec('ALTER TABLE autod ADD COLUMN '+n+' '+t)}])
-  const mine=db.prepare('SELECT id,type,color,price,made,bay,place,slot FROM autod WHERE who=? ORDER BY made')
-  const one=db.prepare('SELECT id,who,type,color,price,bay,place,slot,tyre,sets,song FROM autod WHERE id=?')
-  const count=db.prepare('SELECT COUNT(*) n FROM autod WHERE who=?')
+  const mine=db.prepare('SELECT id,type,color,price,made,bay,place,slot FROM autod WHERE who=? AND type<>\'Rig\' ORDER BY made')
+  const one=db.prepare('SELECT id,who,type,color,price,bay,place,slot,tyre,sets,song FROM autod WHERE id=? AND type<>\'Rig\'')
+  const count=db.prepare('SELECT COUNT(*) n FROM autod WHERE who=? AND type<>\'Rig\'')
   const drop=db.prepare('DELETE FROM autod WHERE id=?')
   const crafts=db.prepare('SELECT id,type,color,price,made,x,y,z,a,ship FROM autod_craft WHERE who=? ORDER BY made'),craft=db.prepare('SELECT * FROM autod_craft WHERE id=?')
   const crew=db.prepare('SELECT COUNT(*) n FROM autod_craft WHERE who=?'),dropCraft=db.prepare('DELETE FROM autod_craft WHERE id=?')
@@ -44,8 +44,18 @@ export function autodStore(path=':memory:',money){
   const garage=db.prepare('SELECT bays FROM autod_garage WHERE who=?')
   const putGarage=db.prepare('INSERT INTO autod_garage(who,bays,made) VALUES (?,?,?) ON CONFLICT(who) DO UPDATE SET bays=excluded.bays')
   const taken=who=>mine.all(who).filter(c=>c.bay!=null).map(c=>c.bay)
+  // B2115: a haulier's own lorry is a row here too, but no garage, street or shop of the cars knows it: it stands and is sold by the
+  // rules of the long hauls (server/haul.mjs), which keeps the rest of it.
+  const rig=db.prepare("SELECT id,color,price,made FROM autod WHERE who=? AND type='Rig'"),noRig=db.prepare("DELETE FROM autod WHERE who=? AND type='Rig'"),paintRig=db.prepare('UPDATE autod SET color=? WHERE id=?')
   let seq=0
   return {
+    lorry:who=>who?rig.get(who)||null:null,
+    // The list made to say what the haulier's book says: o {color, price}, null for none.
+    keepLorry(who,o,now){
+      const was=rig.get(who)
+      if(!o){if(was)noRig.run(who);return}
+      if(!was)adds[0].run(ownId(who,'r'+(now%1e8)),who,'Rig',o.color,o.price,now,null);else if(was.color!==o.color)paintRig.run(o.color,was.id)
+    },
     list:who=>who?mine.all(who):[],
     // The car with this ride id, with its owner; null when nobody owns it.
     get:id=>typeof id==='string'?one.get(id)||null:null,

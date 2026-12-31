@@ -1,4 +1,4 @@
-# A business of one's own (B2086, B2087, B2088, B2089, B2090, B2091, B2106, B2108, B2213, B2232)
+# A business of one's own (B2086, B2087, B2088, B2089, B2090, B2091, B2106, B2108, B2115, B2213, B2232)
 
 "Some big bizness where you can manage things." This page is the idea and the ground the later rows build on: four businesses in real places (B2088), property (B2089), big projects (B2090), a submarine yard (B2091). What is here now: the ground, homes to let (B2089), two big projects with others (B2090), and five businesses, the scooter rental in the Tõuksihall by Põhja puiestee, the submarine yard at Noblessner, the café in Vana-Kalamaja the bar in Kesk-Ameerika and the car workshop in Kopli, and the parts every kind of business can use: staff, a good name, equipment and surprises (B2087), proved on the rental.
 
@@ -210,6 +210,20 @@ It begins with the shovel (B2099): five paths cleared and two customers served t
 **The other seasons** use the same places, machines and contracts with a brush: in spring and summer the sand of the winter on the ground, in autumn the leaves. They pay a little less.
 
 **Whose snow?** One ground for everybody (`server/plough.mjs`): the page moves it at once, the server does the same by the same functions, and only its copy counts at the end. A place is worked by one player at a time; left for four minutes it goes back to the staff.
+
+## The haulage firm (B2115)
+
+It begins at the wheel for *Otse ja Edasi* (docs/jobs.md): with 110 of experience one may found it from the phone. Rules `public/haul-firm-rules.js`, words `haul-firm-lines.js`, page `haul-firm.js`, garages in the street `haul-firm-yard.js`, rates `veod` in `business-rates.js`.
+
+**A garage is a row.** `garages` in `haul-firm-lines.js` names the towns, each one of the haul yards (`haul-places.js`); the lines from it to the nine other yards, their length and the ferry follow from `haul-roads.js`. A garage has room for three lorries and two drivers. The second one costs 1500, the third twice that.
+
+**The question that carries it: long or short?** A long line pays more and keeps a lorry and a driver for the whole day; a short one leaves room for a second trip. A load goes every one, two or three days and has to leave on its day: a missed one is a fine, half the pay and a dent in the name, and after three the customer goes. A dear price counts a missed day twice.
+
+**When to the workshop?** A lorry wears with every kilometre. *Early* costs more and hardly ever breaks down; *seldom* saves the call and leaves one by the road now and then, four hours late; *I say when* is for whoever looks in often.
+
+**Trips go by the clock** (`ts`: loaded, there, unloaded, home), so nothing runs for them. Lorries that are at home stand in the free lane of the yard, the drivers who wait beside them. The owner does not drive the firm's lines: driving oneself is the job.
+
+`node dev/haul-firm-year.mjs` plays owners for months: a good one has some 130 to 190 a day, one with two garages some 300, a careless one loses.
 
 ## The waste firm (B2108)
 

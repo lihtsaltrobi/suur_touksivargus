@@ -34,7 +34,7 @@ export function onDuty(b,q,t,day){
 // B2091: a yard has room for more people, whose day has fewer and longer jobs.
 // Each kind but the rental has its own of these in its part of the rates.
 const own=b=>rates[b.kind]?.people?rates[b.kind]:rates
-export const placesOf=b=>own(b).people
+export const placesOf=b=>own(b).people*(b.garages?.length||1) // B2115: each garage of a haulage firm has room for as many
 export const comfyOf=b=>Math.round((b.kit.includes('corner')?rates.corner.comfy:rates.comfy)*own(b).comfy/rates.comfy)
 export const restOf=(b,q)=>(q.less?rates.moodLess:rates.mood)+(b.kit.includes('corner')?rates.corner.mood:0)
 export function moods(q,n){q.mood=Math.max(0,Math.min(100,q.mood+n));if(q.mood<rates.warn)q.warn=1;else if(q.mood>=rates.calm){q.warn=0;q.told=0}}

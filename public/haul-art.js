@@ -42,16 +42,57 @@ const bodies={
     for(let z=-.2;z<12.2;z+=2.95){for(const d of [-1,1]){const q=box(o,steel,d*.2,2.6,z,.1,2.6,.1);q.rotation.z=d*.16;box(o,0xe0a02c,d*.72,2.75,z+1.45,.02,2.3,.07).rotation.z=d*.16}box(o,steel,0,3.86,z,.5,.08,.1)}
     box(o,steel,0,2.6,M.from+.12,2.4,2.5,.08);for(const x of [-.8,0,.8])box(o,dark,x,2.6,M.from+.18,.07,2.5,.06)
   },
-  paak(o){
-    const l=long-1.1;cyl(o,0xdfe4e8,0,2.42,mid,2.4,l,2.3).rotation.x=Math.PI/2
-    for(const e of [-1,1])orb(o,0xcfd6db,0,2.42,mid+e*l/2,2.28,2.18,.9)
-    for(let z=.9;z<12;z+=2.7)cyl(o,0xb7c0c7,0,2.42,z,2.44,.1,2.34).rotation.x=Math.PI/2
-    for(const d of [-1,1]){box(o,0x3f7fb0,d*1.19,2.42,mid,.05,.46,l-.5);for(let z=1.4;z<11.6;z+=1.9)box(o,dark,d*.62,1.28,z,.5,.32,.18)}
-    // The walkway with its manholes and the ladder at the back.
-    box(o,steel,0,3.6,mid,.7,.05,l-.8);for(const z of [2.2,5.6,9]){cyl(o,steel,0,3.7,z,.52,.18,.52);cyl(o,dark,0,3.8,z,.4,.04,.4)}
-    for(const x of [-.24,.24])box(o,steel,x,2.4,M.to-.12,.05,2.6,.05);for(let y=1.3;y<3.7;y+=.32)box(o,steel,0,y,M.to-.12,.48,.04,.05)
-    box(o,0x4a5560,-.9,1,M.to-.7,.4,.5,.8)
+  // B2115: ice cream: the same cold box in mint, a cone taller than a man on each side.
+  jaa(o){
+    box(o,0xdff1ea,0,2.6,mid,2.5,2.66,long-.06);for(const d of [-1,1])for(const y of [1.34,3.86])box(o,0x6fb7a4,d*1.252,y,mid,.015,.12,long-.1)
+    box(o,0x4b545e,0,2.9,M.from-.18,1.9,1.5,.42);for(let i=0;i<5;i++)box(o,ink,0,2.45+i*.2,M.from-.4,1.6,.06,.03)
+    for(const d of [-1,1])for(const [z,s] of [[1.5,1],[10,.82]]){
+      for(let i=0;i<6;i++)box(o,i%2?0xc98f4e:0xdba868,d*1.262,1.62+i*.15*s,z,.03,.155*s,(.12+i*.15)*s)
+      orb(o,0xf3e3b8,d*1.26,2.68*s+(1-s)*1.5,z-.26*s,.07,.72*s,.72*s);orb(o,0xe58fa5,d*1.265,2.68*s+(1-s)*1.5,z+.26*s,.07,.72*s,.72*s);orb(o,0x6a4632,d*1.27,3.08*s+(1-s)*1.5,z,.07,.72*s,.72*s);orb(o,0xc8242f,d*1.29,3.48*s+(1-s)*1.5,z,.07,.2*s,.2*s)
+    }
+    doors(o,0xd4eae2)
   },
+  siirup(o){tank(o,0xb98a52,0xa87b47,0x7a4a22)},
+  bensiin(o){
+    tank(o,0xe3e6e8,0xc9ced2,0xc8242f)
+    // The plates everybody keeps away from: orange behind and before, a flame on its point at the sides.
+    box(o,0xf08a1c,-.45,1.55,M.to-.02,.5,.36,.03);box(o,ink,-.45,1.55,M.to,.46,.02,.03);box(o,0xf08a1c,0,1.75,M.from+.06,.5,.36,.03)
+    for(const d of [-1,1])for(const z of [2,10.2]){box(o,0xc8242f,d*1.235,2.42,z,.02,.5,.5).rotation.x=Math.PI/4;box(o,0xf6f2e6,d*1.248,2.4,z,.012,.2,.12);box(o,0xf6f2e6,d*1.248,2.52,z,.012,.12,.05)}
+  },
+  // Fireworks: a dark tilt with stars that burst on it, and the same orange plates.
+  raketid(o){
+    box(o,0x27335c,0,2.6,mid,2.48,2.62,long-.1);box(o,0x323f6e,0,3.93,mid,2.4,.05,long-.2);box(o,0xf08a1c,-.7,1.55,M.to+.02,.5,.36,.03);box(o,0xf08a1c,0,1.75,M.from+.03,.5,.36,.03)
+    const tones=[0xf2c230,0xe5533d,0x7fd0c0,0xf1f1ec]
+    for(const d of [-1,1]){
+      for(let z=-.7;z<12.2;z+=1.43)box(o,0x1d2747,d*1.25,2.72,z,.012,2.3,.05)
+      for(const [i,[z,y,s]] of [[.9,3.05,.9],[3.1,2.3,.6],[9.4,2.95,1],[11.3,2.2,.62]].entries())for(let k=0;k<10;k++){const a=k/10*Math.PI*2,r=(.42+.16*(k%2))*s,q=box(o,tones[(i+(k%2))%4],d*1.262,y+Math.sin(a)*r,z+Math.cos(a)*r,.02,.055*s,.34*s);q.rotation.x=-a}
+    }
+    doors(o,0x323f6e)
+  },
+  // The boiler: riveted rings, a domed end, a chimney lying beside it; it stands out over the edge on both sides.
+  katel(o){
+    flat(o);const w=M.wide+.9,y=1.42+w*.44
+    for(const z of [1.6,4.4,7.2,10]){box(o,0x6b4a2f,0,1.5,z,2.4,.34,.4);for(const d of [-1,1]){const q=box(o,0x7b5a3c,d*1,1.76,z,.5,.3,.36);q.rotation.z=d*.6}}
+    cyl(o,0x3a3f45,0,y,5.8,w*.9,9.6,w*.88).rotation.x=Math.PI/2;for(const e of [-1,1])orb(o,0x474d54,0,y,5.8+e*4.8,w*.87,w*.85,1.1)
+    for(let z=1.4;z<10.6;z+=1.46)cyl(o,0x555c64,0,y,z,w*.925,.09,w*.905).rotation.x=Math.PI/2
+    cyl(o,0xa3632f,0,y+w*.46,3.2,.7,.5,.7);cyl(o,0x8a5227,0,y+w*.46,8.4,.42,.42,.42);cyl(o,0x2a2e33,0,y-.1,11.15,.95,.1,.95).rotation.x=Math.PI/2
+    for(const z of [2.4,9.2])for(const d of [-1,1]){const q=box(o,0xe0a02c,d*w*.36,y-w*.3,z,.03,1.5,.1);q.rotation.z=d*.62}
+    broads(o,w/2)
+  },
+  // The sailing boat on her cradle, keel down, mast along the deck.
+  purjekas(o){
+    flat(o);const w=M.wide+.8,hull=0xf3f1ea,stripe=0x24507a
+    for(let i=0;i<14;i++){
+      const u=i/13,z=.1+u*11.4,b=w*Math.sin(Math.min(1,.18+u*1.05)*Math.PI*.62)**.8*(u>.9?1-(u-.9)*2.2:1) // the bow to the front
+      box(o,stripe,0,2.28,z,b*.92,.16,.9);box(o,hull,0,2.72,z,b,.78,.9);box(o,0xb23a32,0,1.98,z,b*.74,.5,.9);box(o,0xb23a32,0,1.72,z,b*.42,.3,.9)
+      box(o,0xc79a5b,0,3.14,z,b*.94,.06,.9);if(i%3===1)for(const d of [-1,1])box(o,steel,d*b*.46,3.36,z,.03,.44,.03)
+    }
+    box(o,hull,0,3.36,6.6,1.5,.42,3.6);box(o,ink,0,3.4,6.6,1.53,.16,2.9);box(o,0xb23a32,0,1.5,6.2,.24,.5,3)
+    cyl(o,0xcfd5da,.35,3.72,5.9,.14,12.6,.14).rotation.x=Math.PI/2;cyl(o,0x24507a,.05,3.7,7.4,.26,5.4,.26).rotation.x=Math.PI/2
+    for(const z of [2.4,6.2,9.8])for(const d of [-1,1]){const q=box(o,0x7b5a3c,d*1,1.85,z,.14,1.3,.3);q.rotation.z=-d*.45}
+    broads(o,w/2)
+  },
+  paak(o){tank(o,0xdfe4e8,0xcfd6db,0x3f7fb0)},
   palk(o){
     const bark=[0x6d4a30,0x7a5638,0x5d4029],wood=0xe0b27a
     box(o,steel,0,2.3,M.from+.15,2.4,2.2,.1);for(let i=0;i<5;i++)box(o,dark,-1+i*.5,2.3,M.from+.22,.06,2.1,.06)
@@ -81,9 +122,23 @@ const bodies={
     for(let y=1.4;y<3.6;y+=.3)box(o,0x9aa3ab,0,y,M.to-.02,2.3,.05,.03);box(o,side,0,2.55,M.to-.05,2.4,2.4,.05)
   }
 }
+const tank=(o,c,ends,band)=>{
+  const l=long-1.1;cyl(o,c,0,2.42,mid,2.4,l,2.3).rotation.x=Math.PI/2
+  for(const e of [-1,1])orb(o,ends,0,2.42,mid+e*l/2,2.28,2.18,.9)
+  for(let z=.9;z<12;z+=2.7)cyl(o,0xb7c0c7,0,2.42,z,2.44,.1,2.34).rotation.x=Math.PI/2
+  for(const d of [-1,1]){box(o,band,d*1.19,2.42,mid,.05,.46,l-.5);for(let z=1.4;z<11.6;z+=1.9)box(o,dark,d*.62,1.28,z,.5,.32,.18)}
+  // The walkway with its manholes and the ladder at the back.
+  box(o,steel,0,3.6,mid,.7,.05,l-.8);for(const z of [2.2,5.6,9]){cyl(o,steel,0,3.7,z,.52,.18,.52);cyl(o,dark,0,3.8,z,.4,.04,.4)}
+  for(const x of [-.24,.24])box(o,steel,x,2.4,M.to-.12,.05,2.6,.05);for(let y=1.3;y<3.7;y+=.32)box(o,steel,0,y,M.to-.12,.48,.04,.05)
+  box(o,0x4a5560,-.9,1,M.to-.7,.4,.5,.8)
+}
+// What stands out over the edge is marked: red and white boards at its four corners, a lamp on each.
+const broads=(o,out)=>{for(const d of [-1,1])for(const z of [M.from+.3,M.to-.1]){for(let i=0;i<4;i++)box(o,i%2?0xf1f1ec:0xd2262c,d*(out-.02),1.5+i*.14,z,.34,.14,.05);orb(o,0xf08a1c,d*(out-.02),2.12,z,.14,.14,.14)}}
 const flat=o=>{box(o,0x7b5a3c,0,1.26,mid,2.48,.14,long-.04);for(const d of [-1,1])box(o,teal,d*1.245,1.24,mid,.03,.2,long-.04)}
 const doors=(o,c)=>{box(o,c,0,2.6,M.to-.01,2.4,2.5,.03);box(o,ink,0,2.6,M.to+.008,.035,2.4,.02);for(const d of [-1,1]){for(const x of [.3,.86])box(o,0x5c646c,d*x,2.55,M.to+.03,.04,2.3,.03);for(const y of [1.7,2.6,3.5])box(o,dark,d*1.19,y,M.to+.012,.08,.12,.03)}}
-const words={tent:'OTSE JA EDASI',kylm:'MAASIKAS EI OOTA',paak:'PIIM'}
+// The words on each side: [text, y, z, long, high, paper, ink, x].
+const words={tent:['OTSE JA EDASI',2.85,mid,6.6,.82,'#e9e3d3','#1f6f78'],kylm:['MAASIKAS EI OOTA',2.85,6.8,4.6,.82,'#f4f6f7','#b32530'],paak:['PIIM',2.42,mid,2.2,.4,'#3f7fb0','#ffffff',1.225],
+  jaa:['SULAB VARSTI',2.85,5.75,5,.82,'#dff1ea','#2f7565'],siirup:['SIIRUP',2.42,mid,2.6,.4,'#7a4a22','#ffe9c4',1.225],bensiin:['BENSIIN · HOIA EEMALE',2.42,mid,5.4,.4,'#c8242f','#ffffff',1.225],raketid:['ÄRA KOPUTA',2.75,6.25,4.4,.86,'#27335c','#f2c230']}
 
 // The lamps that burn: plain light, one material each, shared by all.
 let lamp=null
@@ -96,11 +151,11 @@ function lamps(){
 // {g, set(o)}: g stands with its pin at the origin; o: {legs 0 down … 1 up, hoses 0…3, red, left, right, white, lean, lie, roll: metres driven}.
 export function trailer(parent,kind){
   const g=group(parent),o=group(g);g.name='haagis';g.rotation.order='YXZ'
-  const body=group(o);chassis(body,kind!=='paak');(bodies[kind]||bodies.tent)(body);if(kind==='palk')box(body,0xd2262c,0,1.62,M.to+.02,.4,.3,.02);bake(body,'haul-'+kind)
+  const body=group(o);chassis(body,!['paak','siirup','bensiin'].includes(kind));(bodies[kind]||bodies.tent)(body);if(kind==='palk')box(body,0xd2262c,0,1.62,M.to+.02,.4,.3,.02);bake(body,'haul-'+kind)
   const wheels=[7.6,8.9,10.2].map(z=>{const a=group(o,0,.5,z);for(const d of [-1,1]){for(const [x,w] of [[1.03,.36]]){cyl(a,0x191b1f,d*x,0,0,1,w,1).rotation.z=Math.PI/2;cyl(a,0xc9d0d6,d*x,0,0,.58,w+.014,.58).rotation.z=Math.PI/2;cyl(a,0x596068,d*x,0,0,.28,w+.06,.28).rotation.z=Math.PI/2}for(let i=0;i<4;i++)box(a,0x596068,d*1.22,0,0,.02,.5,.07).rotation.x=i*Math.PI/4}return bake(a,'haul-telg')})
   const legs=group(o,0,0,1.6);for(const d of [-1,1]){box(legs,0x59626b,d*.86,.62,0,.13,1.1,.13);box(legs,ink,d*.86,.05,0,.34,.1,.3)}box(legs,steel,0,.78,0,1.7,.08,.08);box(legs,steel,1.06,.95,0,.3,.05,.05);box(legs,steel,1.2,.85,0,.04,.24,.04);bake(legs,'haul-jalad')
   const hoses=[0xc0262c,0x2257a8,0xe0b020].map((c,i)=>{const h=group(o,(i-1)*.22,1.32,-.95);for(const [y,z,r] of [[.1,-.2,.7],[-.06,-.55,0],[.1,-.9,-.7]])cyl(h,c,0,y,z,.045,.44,.045).rotation.x=Math.PI/2+r;box(h,ink,0,.2,0,.09,.1,.08);h.visible=false;return bake(h,'haul-voolik'+i)})
-  if(words[kind])for(const d of [-1,1]){const s=sign(o,words[kind],d*1.262,kind==='paak'?2.42:2.85,kind==='kylm'?6.8:mid,kind==='paak'?2.2:kind==='kylm'?4.6:6.6,kind==='paak'?.4:.82,kind==='tent'?'#e9e3d3':kind==='paak'?'#3f7fb0':'#f4f6f7',kind==='tent'?'#1f6f78':kind==='paak'?'#ffffff':'#b32530');s.rotation.y=d*Math.PI/2;if(kind==='paak')s.position.x=d*1.225}
+  if(words[kind])for(const d of [-1,1]){const [say,y,z,wide,high,paper,tone,x=1.262]=words[kind];sign(o,say,d*x,y,z,wide,high,paper,tone).rotation.y=d*Math.PI/2}
   const L=lamps(),on={};for(const k in L){const m=on[k]=new T.Mesh(...L[k]);m.visible=false;m.userData.shared=true;o.add(m)}
   let was=0
   return {g,o,set(q){
