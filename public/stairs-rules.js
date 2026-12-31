@@ -32,6 +32,7 @@ export function stairAt(grades,x,z,more=0){
   const l=stairsIn(grades)
   for(let i=0;i<l.length;i++){
     const g=l[i],r=g.half+more,b=g.box
+    if(!b)continue // as the server sent it, not yet prepared (grades.js)
     if(x<b[0]-r||x>b[2]+r||z<b[1]-r||z>b[3]+r)continue
     const p=nearest(g.line,x,z);if(p&&p.d<=r)return g
   }
