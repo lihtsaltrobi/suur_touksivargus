@@ -1,6 +1,7 @@
 // B2013: what a mission's characters say while one walks or drives, and the characters who stand in a step (`stand`).
 // The server says when each line is said (queue in scene-rules.js); here it is shown over the speaker's head, if they are in
 // sight, and always as a subtitle. Nothing here stops the player. A clip is played when there is one (voice.js).
+import {tagAt} from './name-tag.js'
 import {characters,lineOf,personIn} from './scene-rules.js'
 import {group,figure,sign,dispose,box as cube,batch} from './art.js'
 import {pose} from './cutscene.js'
@@ -13,7 +14,7 @@ import {loading} from './loading.js'
 import {now,told,def,inside,setWhose} from './mission.js'
 import {bodyOf,figureOf} from './mission-cast.js'
 import {thing} from './mission-art.js' // B2014
-import {G,p,w,net,outside,floor,distance,seldom,onFrame,onUi,onSetup,testApi} from './game.js'
+import {G,p,w,net,camera,outside,floor,distance,seldom,onFrame,onUi,onSetup,testApi} from './game.js'
 import {show} from './screen.js'
 
 const FAR=120
@@ -79,6 +80,7 @@ const wake=onFrame(485.6,dt=>{
     let see=d<FAR;if(cast)for(let k=0;k<cast.length;k++)if(cast[k].who===c.who)see=false
     c.g.visible=see;if(!see)continue
     if(c.show){if(c.n++%30===0)q.y=floor(q.x,q.z,q.y-c.up+.5)+c.up;continue}
+    if(c.g.tag)tagAt(c.g.tag,Math.hypot(q.x-camera.position.x,q.y+1.6-camera.position.y,q.z-camera.position.z))
     pose(c,G.elapsed+i,talking===c.who);if(c.sit&&talking!==c.who)seated(c.body.userData.joints,i+2,G.elapsed);else if(c.sit)legsUnder(c.body.userData.joints)
     if(c.n++%8===0){
       q.y=floor(q.x,q.z,q.y-c.up+.5)+c.up

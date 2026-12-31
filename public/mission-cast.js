@@ -2,6 +2,7 @@
 // from. The server says four times a second where each is and what it does (mind-rules.js row); here they run evenly from one
 // place to the next, BEHIND ms late by the server's clock, so that every player sees them in the same place. The figures,
 // their walk, their falls and the words over the head are the game's own.
+import {tagAt} from './name-tag.js'
 import {crownOf,headOf} from './hat-fit.js'
 import {group,cyl,sign,figure,dispose} from './art.js'
 import {BEHIND,FIRST,states} from './mind-rules.js'
@@ -98,7 +99,7 @@ function companion(who,id){
     if(G.filming)g.visible=false // B2013: a scene has its own figures
     if(!g.visible)return
     if(!inCar&&c.sat){actor.scale.copy(base);actor.position.set(0,0,0);g.rotation.set(0,q.a,0);c.sat=false}
-    g.tag.visible=!inCar&&Math.hypot(q.x+off.x-camera.position.x,q.z+off.z-camera.position.z)>3.4 // right by the camera it would fill the picture
+    tagAt(g.tag,inCar?0:Math.hypot(q.x+off.x-camera.position.x,q.z+off.z-camera.position.z))
     if(inCar){
       const car=G.actors.get(inCar[0]===net.id?'me':inCar[0])
       g.visible=!!car;c.st='seat';c.sat=true
