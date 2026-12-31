@@ -121,6 +121,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | `errand` | 1 | the office fridge: take the list, hand over | b | at hand | the list on the fridge door |
 | `errand` | 1 | the till of the Toidupood | a | done | the cashier asks for the money |
 | `codriver` | 3 | Kaardi-Heldur the navigator | a | done | a person |
+| `plate-hunt` | 1 | in each town one who collects number plates too: to begin, or whether they have seen the next number | a | done | a person asks (B2223) |
 | `gangs` | 1 | between two gangs of lads | a | done | a lad asks; came by itself |
 | `tookassa` | 5 | the Töötukassa adviser | a | done | a person at a counter |
 | `tv` | 2 | the reporter's questions | a | done | a person |
