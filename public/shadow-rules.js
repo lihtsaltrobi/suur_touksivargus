@@ -41,6 +41,8 @@ export function plan(built,tier){
   const keep=cascadesFor(tier).length-1
   return built.map((s,i)=>i===0?s:i<built.length-keep?null:tier>=2?{...s,...cheap}:s)
 }
+// B2350: the maps of a card that has room to spare (quality.js roomy): twice as fine, their edges a quarter less soft.
+export const finer=c=>({...c,size:c.size*2,radius:c.radius*1.5})
 // Metres per texel.
 export const texel=c=>2*c.reach/c.size
 

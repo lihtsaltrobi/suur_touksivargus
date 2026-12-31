@@ -8,8 +8,8 @@
 // (shadow-rules.js cheap), so a house's shadow stands on the road 150 m ahead there too.
 // B1705: the sun's own map, drawn every frame, no longer walks the whole scene either: nearcast.js lists its casters.
 import {T} from './art.js'
-import {rests,keptFor,lead,renew,kitsCast,near,cascadesFor,plan,texel,axes,snap,centre,depth,biases,due,stirs,noted,caster,gather,off,patchPars,patchVertexPars,patchVertex,patchLights,fullScene,waitsTurn} from './shadow-rules.js'
-import {level} from './quality.js'
+import {rests,keptFor,lead,renew,kitsCast,near,cascadesFor,finer,plan,texel,axes,snap,centre,depth,biases,due,stirs,noted,caster,gather,off,patchPars,patchVertexPars,patchVertex,patchLights,fullScene,waitsTurn} from './shadow-rules.js'
+import {level,roomy} from './quality.js'
 import {isWebGPU} from './renderer-rules.js'
 import {nearCasters,radiusOf,shown} from './nearcast.js'
 import {casting} from './tiny.js'
@@ -43,7 +43,7 @@ const PARTS=8
 // maps of the scene. Returns the cascades' lights.
 export function cascades(scene,sun,renderer){
   const gpu=isWebGPU(renderer)
-  built=cascadesFor(level())
+  built=cascadesFor(level());if(roomy()){built=built.map(finer);sun.shadow.mapSize.set(built[0].size,built[0].size);sun.shadow.radius=built[0].radius}
   sun.shadow.camera.userData.cascade=0
   if(!gpu)slimColor(sun.shadow) // B1982
   for(let i=1;i<built.length;i++){
@@ -58,7 +58,7 @@ export function cascades(scene,sun,renderer){
     stats.cascades.push({calls:0,triangles:0,draws:0})
   }
   // B1674: what differs between the two: how a map is drawn from a list, and how the kept picture is laid under it.
-  const own=gpu?renderer.sunShadows([{light:sun,spec:near},...parts]):null
+  const own=gpu?renderer.sunShadows([{light:sun,spec:built[0]},...parts]):null
   const sm=renderer.shadowMap,render=sm.render,info=renderer.info.render
   const draw=own?own.draw:(lights,root,camera)=>render.call(sm,lights,root,camera)
   // The far maps are drawn from this stand-in for the scene, holding only their casters.
@@ -127,7 +127,7 @@ export function cascades(scene,sun,renderer){
     }
     stats.near.calls=info.calls-a;stats.near.triangles=info.triangles-t
     // B1982: it took a millisecond and more in one picture of twenty: now a part in each of the pictures before.
-    if(foundAt>=0&&!whole&&using?.some(s=>s&&s!==near&&!s.still)){
+    if(foundAt>=0&&!whole&&using?.some(s=>s&&s!==built[0]&&!s.still)){
       if(!seeking&&frame-foundAt>=gather-PARTS)seeking=collect(scene)
       if(seeking?.on(Math.ceil(sought/(PARTS-1)))){found=seeking.out;sought=seeking.n;foundAt=frame;seeking=null}
     }
