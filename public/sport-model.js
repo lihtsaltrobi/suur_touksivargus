@@ -146,6 +146,8 @@ function* settling(q){
   q.in=true;q.since=performance.now();counts.came++;counts.most=Math.max(counts.most,late.filter(isIn).length)
   while(q.waits.length){const job=q.waits.shift()();if(job?.next)yield* job;yield}
 }
+// How many are asked for and not in yet (tests).
+export const coming=()=>queue.length+flying+landed.length+(job?1:0)
 // Some work on those that are on their way, up to ms: one after another, and all at once only when a tile waits for them.
 export function bring(ms=1){
   const until=performance.now()+ms

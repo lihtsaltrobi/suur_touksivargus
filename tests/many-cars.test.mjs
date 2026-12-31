@@ -10,7 +10,7 @@ import {moreCars} from './helpers/more-cars.mjs'
 moreCars();setFlagsFromString('--expose-gc')
 const gc=runInNewContext('gc')
 const {cars}=await import('../public/car-types.js'),{T,vehicle,dispose,models}=await import('../public/art.js')
-const {blender,late,letGo,bring,isIn,isSome,present,counts}=await import('../public/sport-model.js')
+const {blender,late,letGo,bring,coming,isIn,isSome,present,counts}=await import('../public/sport-model.js')
 const {standIns}=await import('../public/far-cars.js'),{closeUps,wholeShape,standing,styles}=await import('../public/parked-cars.js')
 const {worn}=await import('../public/vehicles-art.js'),{kindsBy}=await import('../public/car-mix-rules.js'),{keeper,MOST,KEEP}=await import('../public/car-keep.js')
 const {askFor,carsFor}=await import('../public/car-wait.js'),{tileJoin}=await import('../public/tile-join.js')
@@ -38,7 +38,11 @@ for(const [km,least] of [[10,11],[30,24]])test(km+' kilometres and back, twice, 
   // The city about the player as the cars know it: nine tiles, each with a car of each of its kinds on the road and one that stands.
   const tiles=new Map(),used=()=>{const out=worn();for(const q of tiles.values())for(const c of q.cars)out.add(c.type);return out}
   const care=keeper(used,type=>{join.drop('car '+type);join.drop('car '+type+'~')}),gone=[],met=new Set(),rounds=[]
-  const from=performance.now();let now=from,stood=0,sight=0,x=600,z=0
+  let now=performance.now(),stood=0,sight=0,x=600,z=0
+  // B2185: the drive has a clock of its own, that all of the game's code sees: half a second goes by from step to step and a hundredth
+  // of a ms each time it is read. And what was asked for is there by the end of its half second, however busy the machine is with the files (a new tile waits for its own).
+  const clock=performance.now;performance.now=()=>now+=.01;t.after(()=>{performance.now=clock;for(const q of tiles.values())dispose(q.g)})
+  const arrived=async()=>{for(bring(2);coming();bring(2))await sleep()}
   async function tile(i,j){
     const at={x:i*300,z:j*300,g:new T.Group()};askFor(at);const ready=carsFor(at);while(!ready())await sleep()
     const list=at.carKinds;for(const type of list)met.add(type)
@@ -55,6 +59,7 @@ for(const [km,least] of [[10,11],[30,24]])test(km+' kilometres and back, twice, 
       const i=Math.round(x/300),j=Math.round(z/300)
       for(const [key,q] of tiles)if(Math.abs(q.x/300-i)>1||Math.abs(q.z/300-j)>1){dispose(q.g);tiles.delete(key)}
       for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const key=[i+a,j+b].join();if(!tiles.has(key))tiles.set(key,await tile(i+a,j+b))}
+      await arrived()
       near.fill([...tiles.values()].flatMap(q=>q.cars));near.fill([])
       const seen=new Set([...tiles.values()].flatMap(q=>q.cars.map(c=>c.type)));sight=Math.max(sight,seen.size)
       // What there is of a kind there is of all its shapes, and for no other kind.
@@ -67,7 +72,7 @@ for(const [km,least] of [[10,11],[30,24]])test(km+' kilometres and back, twice, 
     const was={...counts}
     await pass([600+km*710,km*710],km*40);await pass([600,0],km*40) // south-east at 90 km/h
     // Let the last ones of the way go, as after some minutes on the spot.
-    for(let k=0;k<KEEP/250+60;k++){now+=500;if(k%20===0)await new Promise(r=>setTimeout(r,2));care.look(x,z,0,0,[],now);bring(2);care.tidy(now)}
+    for(let k=0;k<KEEP/250+60;k++){now+=500;care.look(x,z,0,0,[],now);await arrived();care.tidy(now)}
     await collected()
     rounds.push({in:present().length,came:counts.came-was.came,went:counts.went-was.went,bytes:counts.bytes-was.bytes,held:held([root,...far.meshes.values(),...[...tiles.values()].map(q=>q.g)]),buffers:process.memoryUsage().arrayBuffers,meshes:root.children.length+far.meshes.size})
   }
@@ -77,5 +82,8 @@ for(const [km,least] of [[10,11],[30,24]])test(km+' kilometres and back, twice, 
   assert.ok(b.buffers<a.buffers+2e6,a.buffers+' '+b.buffers)
   // Nobody holds on to the parts of one that went.
   const left=gone.filter(q=>q.ref.deref()&&![...blender[q.type]?.values()??[]].includes(q.ref.deref()));assert.equal(left.length,0,left.map(q=>q.type).join())
-  for(const q of tiles.values())dispose(q.g)
+  // B2185: the player far off, where other kinds drive: those the cars here still wear stay in, and go when the cars do.
+  const rest=async()=>{for(let k=0;k<KEEP/250;k++){now+=500;care.look(96000,118000,0,0,[],now);await arrived();care.tidy(now)}}
+  const here=[...used()].filter(isSome);await rest();assert.ok(here.some(type=>!care.kinds.has(type)));assert.deepEqual(here.filter(type=>!isIn(type)),[])
+  for(const q of tiles.values())dispose(q.g);tiles.clear();await rest();assert.deepEqual(here.filter(type=>isIn(type)&&!care.kinds.has(type)),[])
 })

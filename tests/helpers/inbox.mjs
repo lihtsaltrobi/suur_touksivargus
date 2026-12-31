@@ -24,6 +24,11 @@ export function inbox(socket){
   return {queue,next}
 }
 
+// B2185: waits until the server has none of these players any more, seen in the list it sends everyone (socket: one who
+// stays, listened to by box). It lists no one whose socket's close it has dealt with, and what it keeps of them it writes in that
+// same go. A fixed 300 ms before the server was killed was too short on a busy machine.
+export const left=(box,ids)=>{box.queue.length=0;return box.next(m=>m.players&&!m.players.some(q=>ids.includes(q.id)))}
+
 // The port from the server's stdout, read until the "localhost:<port>" line has arrived. B1832: a server is up in
 // about 1.5 s alone, but npm test starts a dozen at once on a busy machine, and 10 s was sometimes too short.
 export async function serverPort(server,ms=30000){

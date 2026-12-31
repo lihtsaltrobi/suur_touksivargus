@@ -1,4 +1,4 @@
-import {logged} from './helpers/inbox.mjs' // B1832
+import {logged,left} from './helpers/inbox.mjs' // B1832
 // B1623 (B917c): gear per identity on the server (server/gear.mjs, server/msg/gear.mjs, public/gear.js, gear-rules.js):
 // purchases priced and charged by the server, found packs added by it, the rest reported and checked in shadow mode.
 import test from 'node:test'
@@ -345,8 +345,8 @@ test('over the socket: bought gear is charged once at the server price and is th
   // Then the page spends: ten shots and some of the vest.
   a.send({gear:{have:{...kit,ammo:80,armour:30,grenades:1}}})
   await a.sync()
-  a.s.terminate()
-  await new Promise(res=>setTimeout(res,300)) // written as the socket closes
+  const other=await r.open(url,null)
+  a.s.terminate();await left(other.box,[a.id]) // written as the socket closes
   await r.stop(server)
   ;({server,url}=await r.boot())
   const b=await r.open(url,a.who.token)

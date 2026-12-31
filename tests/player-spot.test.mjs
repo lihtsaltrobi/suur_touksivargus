@@ -99,7 +99,7 @@ test('the client reads the reply: a spot in the world and a whitelisted look, or
 test('over the socket: two Maris keep their own spots and looks across a disconnect and a restart',{timeout:30000},async t=>{
   const {spawn}=await import('node:child_process')
   const {default:WebSocket}=await import('../server/ws/wrapper.mjs')
-  const {inbox,serverPort}=await import('./helpers/inbox.mjs')
+  const {inbox,left,serverPort}=await import('./helpers/inbox.mjs')
   const tmp=mkdtempSync(join(tmpdir(),'touks-players-')),procs=[]
   // The servers go first: Windows cannot remove a database file a running server holds open.
   t.after(async()=>{
@@ -108,7 +108,6 @@ test('over the socket: two Maris keep their own spots and looks across a disconn
     rmSync(tmp,{recursive:true,force:true,maxRetries:5})
   })
   const env={...process.env,GRAFFITI_DB:join(tmp,'g.sqlite'),APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'}
-  const pause=ms=>new Promise(r=>setTimeout(r,ms))
   const boot=async()=>{
     const server=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),windowsHide:true,env})
     procs.push(server)
@@ -134,16 +133,17 @@ test('over the socket: two Maris keep their own spots and looks across a disconn
   await a.sync();await b.sync()
   // B1794: b goes peaceful (after the 5 s wait); a asks too, but the server is gone before a's wait is over.
   const calm=async q=>{q.box.queue.length=0;return !!(await q.box.next(m=>m.players)).players.find(r=>r.id===q.id).chill}
-  b.s.send(JSON.stringify({toggleChill:true}));await b.sync()
-  assert.equal(await calm(b),false)
-  await pause(5200);assert.equal(await calm(b),true)
-  a.s.send(JSON.stringify({toggleChill:true}));await a.sync()
+  const asked=Date.now();b.s.send(JSON.stringify({toggleChill:true}))
+  await b.box.next(m=>m.players?.find(r=>r.id===b.id)?.chill) // B2185: when the server says so, not after 5.2 s of ours
+  assert.ok(Date.now()-asked>=4990,'peaceful after '+(Date.now()-asked)+' ms')
   // A new tab of a, while a is online, gets a's live spot.
   const a2=await open(url,a.who.token)
   assert.deepEqual([a2.resume.x,a2.resume.z,a2.resume.look],[120.5,340.25,2])
-  a2.s.terminate()
-  a.s.terminate();b.s.terminate()
-  await pause(300) // the server writes them as the sockets close
+  const other=await open(url,null)
+  // a asks just before it goes, so that its 5 s cannot run out on a busy machine.
+  a.s.send(JSON.stringify({toggleChill:true}));await a.sync()
+  a2.s.terminate();a.s.terminate();b.s.terminate()
+  await left(other.box,[a.id,b.id,a2.id]) // the server writes them as the sockets close
   {const {once}=await import('node:events'),gone=once(server,'exit');server.kill('SIGKILL');await gone}
   ;({server,url}=await boot())
   const a3=await open(url,a.who.token),b3=await open(url,b.who.token),c=await open(url,null)
