@@ -131,7 +131,18 @@ function car(type,o,dark=KINDS.body.dark,length){
     turn.setFromEuler(lean.set(0,o.rotation.y,0))
     return put(o.position.x,o.position.y+.02,o.position.z,turn,0,h[0]*.25,h[1]*.42,KINDS.person.dark,null)
   }
-  put(o.position.x,o.position.y+.03,o.position.z,o.quaternion,1,s.w,s.l,dark,s.axles)
+  // B2332: one on its side or its roof darkens the road it lies on, not a pane beside it.
+  const q=o.quaternion,up=1-2*(q.x*q.x+q.z*q.z)
+  if(up<.8)return over(o,s,Math.abs(up),dark)
+  put(o.position.x,o.position.y+.03,o.position.z,q,1,s.w,s.l,dark,s.axles)
+}
+const HIGH=1.5
+function over({position:{x,y,z},quaternion:q},s,up,dark){
+  const X=x+2*(q.x*q.y-q.w*q.z)*HIGH/2,Y=y+(1-2*(q.x*q.x+q.z*q.z))*HIGH/2,Z=z+2*(q.y*q.z+q.w*q.x)*HIGH/2
+  const nx=-2*(q.x*q.z+q.w*q.y),nz=2*(q.x*q.x+q.y*q.y)-1,flatly=Math.hypot(nx,nz),ground=floor(X,Z,Y),high=Y-ground
+  if(high>3)return
+  turn.setFromEuler(lean.set(0,flatly>.2?Math.atan2(-nx,-nz):0,0))
+  put(X,ground+.09,Z,turn,1,HIGH/2+(s.w-HIGH/2)*up,Math.max(HIGH/2,s.l*flatly),dark*Math.min(1,Math.max(0,(3-high)/2)),null)
 }
 // B1887: a skier's stays on the snow and lies along the slope, fainter the higher they fly.
 function skier(o){
