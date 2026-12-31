@@ -38,7 +38,7 @@ test('B1982 the worker finds each car the way the page would',async()=>{
     await self.onmessage({data:structuredClone({id:5,rounds:{of:3,asks}})})
     assert.equal(sent[1][0].id,4);assert.equal(sent[1][0].error,undefined)
     data=sent[1][0].data
-    assert.deepEqual(new Set(sent[1][1]),new Set([data.counts.buffer,data.closed.buffer,data.points.buffer]))
+    assert.deepEqual(new Set(sent[1][1]),new Set([data.counts.buffer,data.closed.buffer,data.free.buffer,data.points.buffer]))
     assert.ok(sent[2][0].error,'streets no longer kept');assert.equal(sent[2][0].data,undefined)
   }finally{delete globalThis.self}
   const found=[...waysOf(data)],kinds=new Set()

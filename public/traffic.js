@@ -191,35 +191,51 @@ export function* plotting(nodes,first,from,seed,fit,maxLength){
     const ks=lanePlan(nodes,legs,pick,closed)
     if(late())yield
     const line=lanePath(legs,l=>laneOffset(l,ks.get(l)??pick),closed)
-    return {line,closed}
+    return {line,closed,free:!closed&&legs.free<legs.length?along(line,legs[legs.free-1].to):0}
   }
   const legs=yield* rounding(nodes,first,from,seed,fit,maxLength*(1+Math.abs(seed)%3/2))
   if(legs)return yield* path(legs,true)
   const way=passage(nodes,first,from,seed,fit)||[{from,to:key(first.a)===key(from)?first.b:first.a,width:first.width,len:first.len,oneway:first.oneway,lanes:first.lanes,cycle:seen(first,from),park:parkSeen(first,from)}]
   return yield* path(way,false)
 }
-// Driven at a speed: round and round, or from one end to the other.
-export function onWay({line,closed},speed){
+// B2337: how many metres along a line the place nearest to p lies.
+function along(line,p){
+  let run=0,near=Infinity,at=0
+  for(let i=1;i<line.length;i++){
+    const [a,b]=line[i-1],u=line[i][0]-a,v=line[i][1]-b,l=Math.hypot(u,v),f=l?Math.max(0,Math.min(1,((p[0]-a)*u+(p[1]-b)*v)/(l*l))):0,d=Math.hypot(a+u*f-p[0],b+v*f-p[1])
+    if(d<near){near=d;at=run+l*f}
+    run+=l
+  }
+  return at
+}
+// Driven at a speed: round and round, or from one end to the other. free: the metres after which it may go from the road
+// (rounds.js passage): it does as soon as nobody looks, and drives on till then.
+export function onWay({line,closed,free=0},speed){
   const trip=sampler(line,speed)
   if(closed)return trip
-  const seconds=trip.seconds+6,start=trip.at(0),end=trip.at(trip.seconds-1e-6)
+  const all=trip.seconds,seconds=all+6,start=trip.at(0),end=trip.at(all-1e-6),soft=free>0?Math.min(all,trip.after(free)):all,turn=soft+6
   let previous,phase
-  const none={...start,gone:true}
-  // B1921: phase: where on the trip it is; peek: where it would be at a time, without going there.
-  return {seconds,get phase(){return phase},peek(time){const u=((time%seconds)+seconds)%seconds;return u<trip.seconds?trip.at(u):{...start,gone:true}},at(time,watched){return {...this.now(time,watched)}},now(time,watched){
-    if(!watched||previous===undefined||time<previous)phase=((time%seconds)+seconds)%seconds
+  const none={...start,gone:true},wrap=(t,n)=>((t%n)+n)%n
+  // Where the clock has it that never had to wait: on its way for `soft` seconds, then off the road for six.
+  const place=time=>{const u=wrap(time,turn);return u<soft?u:all+u-soft}
+  // B1921: phase: where on the trip it is; peek: where it would be at a time, without going there. now(…,how): 'told': the time is the
+  // place itself, by another page's word; 'new': it begins where the clock has it.
+  return {seconds,ends:all,end,place,get phase(){return phase},peek(time){const u=wrap(time,seconds);return u<all?trip.at(u):{...start,gone:true}},at(time,watched){return {...this.now(time,watched)}},now(time,watched,how){
+    if(how==='told'){phase=wrap(time,seconds);previous=time;return phase<all?trip.now(phase):none}
+    if(!watched||previous===undefined||time<previous||how==='new')phase=place(time)
     else{
       // Stop at the open end until the player looks away. The start can
       // come into view during the six second gap, so check both crossings.
       const next=phase+(time-previous)
-      if(phase<trip.seconds&&next>=trip.seconds&&watched(end)){
-        previous=time;phase=trip.seconds-1e-6
+      if(phase<all&&next>=soft&&next<all&&(phase<soft||Math.floor(next)!==Math.floor(phase))&&!watched(trip.now(next))){previous=time;phase=all;return none}
+      if(phase<all&&next>=all&&watched(end)){
+        previous=time;phase=all-1e-6
         return {...end,stopped:true}
       }
       phase=next>=seconds&&watched(start)?seconds:next%seconds
     }
     previous=watched?time:undefined
-    return phase<trip.seconds?trip.now(phase):none
+    return phase<all?trip.now(phase):none
   }}
 }
 // Where the dashed lines between lanes go, in metres from the centre line.
@@ -378,7 +394,8 @@ export function sampler(points,speed){
   const here={x:0,z:0,heading:0}
   // B1921: phase: where on the path, in seconds, it was last asked about. B1982: now: as at, in one object of its own that is good till it is
   // asked again: who moves along it asks in every picture.
-  return {seconds:total,get phase(){return E[last]},peek(time){const was=E[last],on=i,q=find(time,{x:0,z:0,heading:0});E[last]=was;i=on;return q},
+  // B2337: after: the seconds the first m metres of it take.
+  return {seconds:total,ends:Infinity,place:time=>time,after(m){for(let k=0;k<WAY*count;k+=WAY){if(m<E[k+2])return E[k+6]+E[k+5]*m/E[k+2];m-=E[k+2]}return total},get phase(){return E[last]},peek(time){const was=E[last],on=i,q=find(time,{x:0,z:0,heading:0});E[last]=was;i=on;return q},
     at:time=>find(time,{x:0,z:0,heading:0}),now:time=>find(time,here),
     // B2173: seconds from there till it turns by more than some 14 degrees, `within` at the most: nobody goes on longer without deciding, and who has rested longer
     // (out of the picture) may have turned meanwhile.

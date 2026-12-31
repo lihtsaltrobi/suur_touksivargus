@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {network,edgeBetween,drive,driving} from '../public/traffic.js'
+import {network,edgeBetween,drive,driving,onWay} from '../public/traffic.js'
 import {onward,heading,survey,round,passage,pack,unpack} from '../public/rounds.js'
 import {lanePath,thin} from '../public/lane-path.js'
 
@@ -57,7 +57,7 @@ test('no round on a lone road or a village street: from one end to the other, an
   for(let seed=0;seed<6;seed++){
     const first=edgeBetween(nodes,[300,0],[330,0]);assert.equal(round(nodes,first,[300,0],seed,5,320),null)
     const legs=passage(nodes,first,[300,0],seed,5);legs.slice(1).forEach((l,i)=>assert.equal(key(l.from),key(legs[i].to)))
-    const at=check(drive(nodes,first,[300,0],seed,5,320,speed),'seed '+seed),ends=at.filter(q=>!q.gone)
+    const at=check(drive(nodes,first,[300,0],seed,5,320,speed),'seed '+seed),ends=at.slice(0,at.findIndex(q=>q.gone))
     assert.ok(at.some(q=>q.gone));assert.ok(Math.hypot(ends.at(-1).x-ends[0].x,ends.at(-1).z-ends[0].z)>500)
   }
 })
@@ -109,4 +109,21 @@ test('B1982 a car\'s way found in steps, others searching between them, is the o
     for(let s=0;s<want.seconds;s+=want.seconds/40)assert.deepEqual(r.value.peek(s),want.peek(s))
   }
   assert.ok(steps>20,steps+' steps')
+})
+
+// B2337: a trip that stopped in the middle of a road that goes on held up everybody behind it.
+test('B2337 a trip goes on past its free end to where the road ends, a lorry over a narrower road too',()=>{
+  const way=(x,w)=>({name:'Tee',width:w,line:[[x,0],[x+100,0]]}),nodes=network(Array.from({length:24},(_,i)=>way(i*100,i<4?5.5:7)))
+  const legs=passage(nodes,edgeBetween(nodes,[1200,0],[1300,0]),[1200,0],3,6.5),run=legs.slice(0,legs.free).reduce((n,l)=>n+Math.hypot(l.to[0]-l.from[0],l.to[1]-l.from[1]),0)
+  const from=legs[0].from[0],to=legs.at(-1).to[0]
+  assert.ok(legs.free<legs.length);assert.ok(legs[legs.free].to[0]>=400&&run<=2000,'free no later than before: '+run)
+  assert.equal(to,0,'over the narrow part to where the road ends, from '+from)
+})
+test('B2337 who may go from the road goes when nobody looks, drives on while somebody does and stops only at the real end',()=>{
+  const trip=()=>onWay({line:[[0,0],[1000,0]],closed:false,free:400},10)
+  let way=trip(),last=way.now(0,()=>true,'told'),t=0;const run=(to,seen)=>{for(;t<to;t+=.1){const q=way.now(t,seen);if(!q.gone)assert.ok(q.x>=last.x-.01,'never back');last={...q}}}
+  run(60,()=>true);assert.ok(!last.gone&&last.x>500&&!last.stopped)
+  run(63,()=>false);assert.ok(last.gone,'gone within a second or so of nobody looking')
+  way=trip();t=0;last=way.now(0,()=>true,'told');run(way.ends+20,()=>true);assert.ok(last.stopped&&last.x>990)
+  way=trip();t=0;last=way.now(0,()=>true,'told');run(39,()=>false);assert.ok(!last.gone,'not before');run(44,()=>false);assert.ok(last.gone)
 })

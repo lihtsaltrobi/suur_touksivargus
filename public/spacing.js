@@ -155,6 +155,7 @@ function along(ox,oz,dx,dz,bend,x,z,a,half,w,side){
 }
 // Two ways that cross within SIGHT m of both: Infinity where they do not, where I am there first or where the other is long gone; else the metres left to
 // the place where I let it by. Only one that moves is let by, so nobody waits for one that waits.
+const BACK=3 // B2337: m further off one stops for a trailer that swings round behind its lorry
 const GOING=.8,SIGHT=14,crossed={mine:.5,his:.5,sin:.5}
 function meets(ox,oz,dx,dz,bend,px,pz,fx,fz,his){
   let run=0
@@ -188,7 +189,7 @@ function meets(ox,oz,dx,dz,bend,px,pz,fx,fz,his){
 }
 function crossing(origin,dx,dz,bend,own,v,p,half){
   if(!meets(origin.x,origin.z,dx,dz,bend,p.x,p.z,-Math.sin(p.a),-Math.cos(p.a),p.bend))return Infinity
-  const wide=Math.min(4,(OWN+WIDE)/crossed.sin),mine=crossed.mine-own-wide,his=crossed.his-half-wide // to where each comes into the other's way
+  const wide=Math.min(4,(OWN+WIDE)/crossed.sin)+(p.bend?.tows&&p.bend.on?BACK:0),mine=crossed.mine-own-wide,his=crossed.his-half-wide // to where each comes into the other's way
   if(mine<=0)return Infinity // in it already: out of it again
   if(his>0){
     const a=mine/Math.max(v,2),b=his/Math.max(p.v,2)
@@ -197,6 +198,7 @@ function crossing(origin,dx,dz,bend,own,v,p,half){
   }else if((crossed.his+half+wide)/Math.max(p.v,2)+.4<mine/Math.max(v,2))return Infinity
   return mine
 }
+const still=p=>!(Math.abs(p.flow?p.v||0:p.speed||0)>GOING)
 export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1,bend=null,speed=0){
   const dx=-Math.sin(yaw),dz=-Math.cos(yaw),own=typeof van==='number'?van:van?2.55:2.22
   let gap=Infinity
@@ -220,8 +222,13 @@ export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1,bend=nul
         const g=crossing(origin,dx,dz,bend,own,speed,p,half)-.65
         if(g<gap){gap=g;ahead.p=p}
       }
-      near=along(origin.x,origin.z,dx,dz,bend,p.x,p.z,p.a,half,WIDE,OWN)
+      // B2337: two that began in the very same place overtook each other by a millimetre in turn and stood there for good: the one with the lower seat goes.
+      const same=free&&cos>.8&&bend&&x*x+z*z<1
+      if(same&&bend.seat<p.seat)continue
+      near=same?0:along(origin.x,origin.z,dx,dz,bend,p.x,p.z,p.a,half,WIDE,OWN)
       if(near===Infinity)continue
+      // B2337: after MOST s also close by a trailer or a player that stands beside its way: two long ones wedged in a bend stood there for good.
+      if(!free&&pushing===2&&still(p)&&along(origin.x,origin.z,dx,dz,bend,p.x,p.z,p.a,half,WIDE,OWN-PUSHED)===Infinity)continue
       // Those side by side in lanes that run together as well.
       if(free&&(cos<.8||near<own)){
         if(pushing&&(pushing===2||along(origin.x,origin.z,dx,dz,bend,p.x,p.z,p.a,half,WIDE,OWN-PUSHED)===Infinity))continue
@@ -240,7 +247,8 @@ export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1,bend=nul
 
 // B937: how far a traffic car at this lane position should move to its right (or left, below zero)
 // to let an oncoming car or bus by. Two lanes of a split road can overlap, and without this both
-// wait for each other for good. Only traffic itself (flow) counts, never a player.
+// wait for each other for good. Only traffic itself (flow) counts, and B2337 a player's vehicle that stands there: a lorry stopped 30 cm
+// over the middle of the road held up both ways for as long as it stood.
 // B2136: in a bend that is asked of the way round it (bend, wayOn, which lies aside m to the right of its lane by now): straight ahead of a car that turns stands the queue of the street
 // it leaves or comes into, in its own lane, and it went up the pavement at the corner to make room for that.
 const CORNER=1.2
@@ -248,7 +256,7 @@ export function sidestep(origin,yaw,obstacles,bend=null,aside=0){
   const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
   let shift=0
   for(const p of obstacles){
-    if(!p.flow)continue
+    if(!p.flow&&!(p.ride&&p.speed!==undefined&&p.a!==undefined&&still(p)))continue
     const x=p.x-origin.x,z=p.z-origin.z
     if(Math.abs(x)>14||Math.abs(z)>14||Math.abs(p.y-origin.y)>1.65)continue
     let along=x*dx+z*dz,right=z*dx-x*dz,ux=dx,uz=dz
@@ -276,13 +284,13 @@ export function sidestep(origin,yaw,obstacles,bend=null,aside=0){
 // `wait` seconds pushes on for a few; the waits differ from car to car, so only one of them goes.
 // B2136: pushing answers 1 then, and 2 once it has stood for MOST s in all but for such tries: then it goes on through whatever
 // crosses or faces it, for a knot that nothing else unties.
-export const MOST=40
+export const MOST=20
 export function patience(wait){
   let stood=0,until=-Infinity,all=0,through=-Infinity
   return {
     pushing:time=>time<through?2:time<until?1:0,
-    stand(time,dt,gap){
-      if(gap>=.15&&time>=until)all=0
+    stand(time,dt,gap,line=false){
+      if(gap>=.15&&time>=until||line)all=0
       else if((all+=dt)>MOST+wait&&time>=through){all=0;through=time+6}
       if(gap>=.15||time<until){stood=0;return}
       stood+=dt

@@ -232,18 +232,31 @@ export function* rounding(nodes,first,from,seed,fit,length){
   // So far round that the car would hardly ever be seen at home: better past it from one end to the other.
   return low<2400?best.map(leg):null
 }
-// From one end of the road to the other past the street `first`, at most `most` metres to either side of it: far
-// enough for its ends to be out of sight from the streets around.
+// From one end of the road to the other past the street `first`, `most` metres to either side of it.
+// B2337: and on from there, as far as the streets here are known (LONGEST m at the most): a car goes from the road only where nobody looks
+// (traffic.js onWay), and whoever is still seen at the end of those metres drives on. It used to stand there till one looked away, in
+// the middle of a road that goes on, and all behind it with it. Where the road grows too narrow for a lorry it goes on over the
+// narrow one. free: the leg from which on it may go.
+const LONGEST=2200,ANY=5
 export function passage(nodes,first,from,seed,fit,most=700){
   const s=survey(nodes,fit),here=ends(first,from,seed).map(end=>s.along(first,end)).find(l=>l.length)
   if(!here)return null
   const home=here.reduce((a,b)=>b.far+b.behind>a.far+a.behind+1?b:a),trip=[home],seen=new Set([home.e])
   // Of the ways on, one of the longer ones.
-  const go=(list,by)=>{
+  const go=(s,list,by)=>{
     const open=list.map(i=>s.list[i]).filter(q=>!seen.has(q.e)),top=Math.max(...open.map(q=>q[by])),good=open.filter(q=>q[by]>=Math.min(most,top)*.6)
     const q=good[(seed+trip.length*31)%good.length];if(q)seen.add(q.e);return q
   }
-  for(let q=home,run=0;run<most&&(q=go(q.next,'far'));run+=q.e.len)trip.push(q)
-  for(let q=home,run=0;run<most&&(q=go(q.prev,'behind'));run+=q.e.len)trip.unshift(q)
-  return trip.map(leg)
+  let last=home
+  for(let q=home,run=0;run<most&&(q=go(s,q.next,'far'));run+=q.e.len)trip.push(last=q)
+  for(let q=home,run=0;run<most&&(q=go(s,q.prev,'behind'));run+=q.e.len)trip.unshift(q)
+  const free=trip.length
+  let on=s
+  for(let q=last,run=most;run<LONGEST;run+=q.e.len){
+    let to=go(on,q.next,'far')
+    if(!to&&on===s){on=survey(nodes,ANY);for(const o of on.along(q.e,q.p))if(to=go(on,o.next,'far'))break}
+    if(!to)break
+    trip.push(q=to)
+  }
+  const legs=trip.map(leg);legs.free=free;return legs
 }

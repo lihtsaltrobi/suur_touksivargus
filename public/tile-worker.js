@@ -92,7 +92,7 @@ self.onmessage=async({data:m})=>{
     let data,error
     const streets=laid.get(m.rounds.of);if(!streets?.padded)laid.delete(m.rounds.of)
     try{if(!streets)throw Error('its streets are gone');whole();data=layRounds(streets,m.rounds.asks)}catch(e){error=e.message}
-    answer({id:m.id,data,error},data?[data.counts.buffer,data.closed.buffer,data.points.buffer]:[])
+    answer({id:m.id,data,error},data?[data.counts.buffer,data.closed.buffer,data.free.buffer,data.points.buffer]:[])
     return
   }
   if(m.pads){

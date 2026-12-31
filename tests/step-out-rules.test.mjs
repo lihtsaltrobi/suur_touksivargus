@@ -44,6 +44,12 @@ test('two cars whose ways cross do not wait for each other, and one that has sto
   const p=patience(5);for(let t=0;t<MOST+5.5;t+=.5)p.stand(t,.5,0)
   assert.equal(p.pushing(MOST+6),2)
   assert.ok(clearance({x:0,y:0,z:0},0,false,[car(0,-5.3,0,0)],2)<.3,'never through the queue ahead')
+  const red=patience(5);for(let t=0;t<MOST+5.5;t+=.5)red.stand(t,.5,0,true)
+  assert.notEqual(red.pushing(MOST+6),2,'a red light is no knot')
+})
+test('B2337 one stops further off for a lorry that swings its trailer through the junction',()=>{
+  const bend=tows=>({seat:2,on:true,tows,x1:1,z1:0,x2:1,z2:0}),room=tows=>clearance({x:0,y:0,z:12},0,false,[car(-7,0,EAST,5,{seat:2,bend:bend(tows)})],false,1,{on:false,seat:1},5)
+  assert.ok(room(false)<Infinity);assert.ok(Math.abs(room(false)-room(true)-3)<.01,room(false)+' '+room(true))
 })
 test('the stop line of the street it turns out of, and the queue there, hold nobody in the bend',()=>{
   const me={x:0,y:0,z:0},line={x:0,y:0,z:-12,stop:2.6}
@@ -67,4 +73,21 @@ test('where two carriageways meet in one street the lanes of both ways stay apar
   const out=lanePath([leg([-60,0],mid,false),leg(mid,[60,9],true)],lane),back=lanePath([leg([60,-9],mid,true),leg(mid,[-60,0],false)],lane)
   const at=(way,x)=>{for(let k=1;k<way.length;k++){const [a,b]=[way[k-1],way[k]];if((a[0]-x)*(b[0]-x)<=0&&a[0]!==b[0])return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0])}}
   for(let x=-30;x<=0;x+=5)assert.ok(at(out,x)-at(back,x)>2,x+': '+(at(out,x)-at(back,x)))
+})
+test('B2337 of two cars in the very same place one goes and the other waits',()=>{
+  // As two stood by Haabersti for 12 minutes: 1.5 mm apart in the same bend.
+  const a={x:-4979.356538,z:1795.473047,bend:{seat:55,on:true,x1:-4977.036103,z1:1794.550672,x2:-4974.151055,z2:1795.580574}},b={x:-4979.355926,z:1795.471747,bend:{seat:126,on:true,x1:-4977.038362,z1:1794.541549,x2:-4974.212287,z2:1795.546191}}
+  const yaw=q=>Math.atan2(-(q.bend.x1-q.x),-(q.bend.z1-q.z)),see=(me,other)=>clearance({...me,y:0},yaw(me),false,[car(other.x,other.z,yaw(other),0,{seat:other.bend.seat,bend:other.bend})],false,1,me.bend,0)
+  // The one that may go gets further off, never the other in turn: they overtook each other by millimetres and stood.
+  for(const seats of [[55,126],[126,55]]){
+    const two=[structuredClone(a),structuredClone(b)];two.forEach((q,i)=>q.bend.seat=seats[i]);let went=null
+    for(let k=0;k<100;k++){
+      const free=[see(...two)>.15,see(two[1],two[0])>.15];assert.equal(free.filter(Boolean).length,1,k+' '+free)
+      const i=free.indexOf(true),q=two[i],w=yaw(q);assert.equal(i,went??=i,'step '+k);q.x-=Math.sin(w)*.01;q.z-=Math.cos(w)*.01
+    }
+  }
+})
+test('B2337 a car makes room for a player who stands over the middle of the road, not for one who drives or a wreck',()=>{
+  const me={x:0,y:0,z:0},other=more=>[{x:-1.4,y:0,z:-6,a:Math.PI,ride:'Rig',speed:0,...more}]
+  assert.ok(Math.abs(sidestep(me,0,other())-.75)<1e-9);assert.equal(sidestep(me,0,other({speed:8})),0);assert.equal(sidestep(me,0,other({speed:undefined,hard:true})),0);assert.equal(sidestep(me,0,other({ride:''})),0)
 })

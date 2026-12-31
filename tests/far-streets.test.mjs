@@ -20,5 +20,5 @@ test('B1441: a tile knows the streets two tiles around, joined to its own, so ne
 })
 test('B1441: on a main road through the fields a car drives on out of sight',async()=>{
   const i=200,j=207,t=await data('tile',i,j),nodes=network([...t.ways,...t.reach,...t.beyond.map(unpack)]),w=t.ways.find(w=>w.width>=5),path=drive(nodes,edgeBetween(nodes,w.line[0],w.line[1]),w.line[0],1,5,320,7)
-  const a=path.at(0),b=path.at(path.seconds-6.1);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>1000)
+  const a=path.at(0),b=path.peek(path.ends-.1);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>1000)
 })
