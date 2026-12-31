@@ -36,19 +36,43 @@ export const stools=Array.from({length:14},(_,i)=>{const a=(i-6.5)*.36;return {x
 export const chairs=L.lounges.flatMap(([x,z,up],n)=>Array.from({length:3},(_,i)=>{const b=i*2.09+(x>0?.6:-.6);return {x:x+Math.sin(b)*1.08,z:z+Math.cos(b)*1.08,a:turn(b),up,n}}))
 export const sofas=[[-6.95,21.6,R],[6.95,25.9,-R]] // of the foyer, the way they face (local +z)
 
+// ---- B2234: the VIP floor Süvameri lies apart in the same room, far behind the hall. It is planned as one steps out of its lift, u to the right and v back
+// towards the lift, and stands in the room turned half round, so that the lift's doors face the same way (+z) on both floors.
+export const M={x:0,z:-100,X:12.5,Z:11.5,H:7.2,bar:L.bar,tower:{r:2.12,y0:1.5,h:5.1},stage:{half:4.1,y:.45,front:-8},
+  roulette:[[-8.25,4.1,.16]],jack:[[7.9,3.5,-.35],[8.5,-3.3,-.75]],poker:[[-8.3,-4.1,.35]],machines:[5.3,6.4],
+  lounges:[[-6.1,9.2],[-9.6,-9.3],[9.7,-9.3]],columns:[[-11.35,7.4],[-11.35,-.4],[-11.35,-7.9],[11.35,7.4],[11.35,.2],[11.35,-7.4],[-2.9,10.7],[2.9,10.7],[-5.4,-8.9],[5.4,-8.9]],
+  windows:[[-1,3.5],[-1,-4.2],[1,3.8],[1,-3.6]]}
+export const seaSpot=(u,v)=>({x:M.x-u,z:M.z-v}),seaTurn=a=>turn(a+Math.PI)
+const sunk=([u,v,a])=>[M.x-u,M.z-v,seaTurn(a)]
+export const sea={roulette:M.roulette.map(sunk),jack:M.jack.map(sunk),poker:M.poker.map(sunk),
+  machines:M.machines.map((u,i)=>{const q=seaSpot(u,M.Z-.55),s=seaSpot(u,M.Z-1.57);return {...q,a:0,theme:[1,3][i],seat:{...s,a:0}}}),
+  stools:stools.map(q=>({x:M.x+q.x,z:M.z+q.z,a:q.a})),
+  chairs:M.lounges.flatMap(([u,v],n)=>Array.from({length:3},(_,i)=>{const b=i*2.09+(u>0?.6:-.6);return {...seaSpot(u+Math.sin(b)*1.08,v+Math.cos(b)*1.08),a:seaTurn(b),n}}))}
+export const isBelow=(x,z)=>z<-60
+// Its lift: a shut car of walnut and brass with one round window. half: of the opening; the car's middle is `out` behind the wall it opens in. The car does
+// not move through the building: who rides is carried over from one place to the other while the doors are shut (vip-lift.js), both look the same.
+export const V={half:.8,top:2.45,w:2.7,d:2.4,h:2.75,out:1.42,floors:[{x:M.x,y:0,z:M.z-M.Z},{x:L.vip.x,y:L.deck,z:-L.Z}]}
+export const vipCar=V.floors.map(f=>({x:f.x,y:f.y,z:f.z-V.out}))
+export const vipShift={x:vipCar[1].x-vipCar[0].x,y:L.deck,z:vipCar[1].z-vipCar[0].z} // from the sea's car up to the hall's
+export const inVipCar=(x,y,z,r=0)=>vipCar.some(c=>Math.abs(x-c.x)<V.w/2-r&&Math.abs(z-c.z)<V.d/2-r&&Math.abs(y-c.y)<2)
+export const byVipLift=(x,y,z)=>V.floors.some(f=>Math.abs(x-f.x)<2.6&&z>f.z-.2&&z<f.z+4.2&&Math.abs(y-f.y)<2)
+export const vipStep={x:L.vip.x-1.9,y:L.deck+.09,z:-L.Z+2.6} // before the lift upstairs, for who may not be below
+
 // ---- Floors. Which height somebody stands on at x,z who is at about h.
 export const inShaft=(x,z)=>x<-L.X-.05&&Math.abs(z-L.lift.z)<L.lift.d/2+.1
-export const zoneOf=(x,z,h=0)=>z>L.Z+.15?'fuajee':z<L.back-.15&&x<-5.2&&h<L.deck-.5?'pokker':'saal'
-export const onDeck=(x,z)=>{const u=Math.abs(x);return u<=L.X+.4&&(u>=L.rail-.1&&z>=L.back&&z<=L.Z+.2||z<=L.back+.1&&z>=-L.Z-.2&&u>=L.stage.half+.1)}
+export const zoneOf=(x,z,h=0)=>isBelow(x,z)?'meri':z>L.Z+.15?'fuajee':z<L.back-.15&&x<-5.2&&h<L.deck-.5?'pokker':'saal'
+export const onDeck=(x,z)=>{const u=Math.abs(x);return u<=L.X+.4&&(u>=L.rail-.1&&z>=L.back&&z<=L.Z+.2||z<=L.back+.1&&z>=-L.Z-.2&&u>=L.stage.half+.1)||Math.abs(x-L.vip.x)<V.w/2&&z<-L.Z&&z>-L.Z-V.out-V.d/2}
 export const onStairs=(x,z)=>{const u=Math.abs(x);return z>stairs.z0&&z<stairs.z1&&u>=stairs.x0&&u<=stairs.x1}
 export const isUp=h=>h>L.deck-.9
 export function floorAt(x,z,h=0){
+  if(isBelow(x,z))return Math.abs(x-M.x)<M.stage.half+.2&&z>M.z-M.stage.front-.1?M.stage.y:0
   if(onStairs(x,z))return Math.min(L.deck,((Math.abs(x)-stairs.x0)/S.run+.75)*stairs.up)
   return isUp(h)&&onDeck(x,z)?L.deck:0
 }
 // How high the ceiling hangs over somebody there.
 export function lidOver(x,z,h){
-  if(isUp(h))return L.H
+  if(isBelow(x,z))return z<M.z-M.Z+.05?V.h:M.H
+  if(isUp(h))return z<-L.Z-.05?L.deck+V.h:L.H
   const zone=zoneOf(x,z);if(zone==='fuajee')return L.foyer.H
   if(zone==='pokker')return L.poker.H
   return Math.abs(x)>L.rail&&!onStairs(x,z)?L.under:L.H
@@ -91,17 +115,30 @@ function below(){
 }
 function above(){
   const h=L.deck+3,rail=L.deck+1
-  return [...both(),...shaft(h),...wallX(L.Z+.15,-L.X-.3,L.X+.3,h),...wallX(-L.Z-.15,-L.X-.3,L.X+.3,h),...wallZ(-L.X-.15,-L.Z,L.Z,h,[liftHole]),...wallZ(L.X+.15,-L.Z,L.Z,h),
+  return [...both(),...shaft(h),...wallX(L.Z+.15,-L.X-.3,L.X+.3,h),...wallX(-L.Z-.15,-L.X-.3,L.X+.3,h,[[L.vip.x,V.half]]),...carWalls(vipCar[1],h),...wallZ(-L.X-.15,-L.Z,L.Z,h,[liftHole]),...wallZ(L.X+.15,-L.Z,L.Z,h),
     ...[-1,1].flatMap(s=>[box(s*(L.stage.half+.15),(L.back-L.Z)/2,.3,L.Z+L.back,h),box(s*L.rail,(stairs.z1+L.Z)/2,.16,L.Z-stairs.z1,rail),box(s*(L.rail+stairs.x1)/2,stairs.z1-.02,stairs.x1-L.rail+.16,.16,rail),box(s*(L.stage.half+stairs.x1)/2,L.back,stairs.x1-L.stage.half,.16,rail)]),
     ...L.lounges.filter(l=>l[2]).map(([x,z])=>box(x,z,.7,.7,L.deck+.55)),...chairs.filter(c=>c.up).map(c=>chairBox(c,L.deck+.85,.85)),
-    ...[L.vip,L.salon].map(q=>box(q.x,-L.Z+.75,2.9,1.5,rail)) // behind the velvet ropes
+    box(L.salon.x,-L.Z+.75,2.9,1.5,rail) // behind the velvet rope
   ]
 }
-export const low=below(),high=above()
+const carWalls=(c,h)=>[...[-1,1].map(s=>box(c.x+s*(V.w/2+.1),c.z,.2,V.d+.2,h)),box(c.x,c.z-V.d/2-.1,V.w+.4,.2,h)]
+function under(){
+  const {X,Z,H,stage:S}=M,at=(u,v)=>[M.x-u,M.z-v],b=(u,v,w,d,h,a=0)=>box(...at(u,v),w,d,h,a),front=M.z-Z
+  return [...wallX(front-.15,M.x-X-.3,M.x+X+.3,H,[[M.x,V.half]]),...carWalls(vipCar[0],H),...wallX(M.z+Z+.15,M.x-X-.3,M.x+X+.3,H),...[-1,1].map(s=>box(M.x+s*(X+.1),M.z,.4,2*Z,H)),
+    round(M.x,M.z,M.bar.r1+.02,1.17,24),...sea.stools.map(s=>chairBox(s)),b(0,(S.front-Z)/2,S.half*2,Z+S.front,S.y+1.2),...M.columns.map(([u,v])=>{const [x,z]=at(u,v);return round(x,z,.55,H,12)}),
+    ...sea.roulette.flatMap(t=>[box(put(t,.02,0).x,put(t,.02,0).z,4.85,1.85,1.1,t[2]),...rouletteSeats(t).map(s=>chairBox(s)),box(rouletteDealer(t).x,rouletteDealer(t).z,.5,.45,1.7,t[2])]),
+    ...sea.jack.flatMap(t=>[box(put(t,0,.12).x,put(t,0,.12).z,2.75,1.45,1.05,t[2]),...jackSeats(t).map(s=>chairBox(s)),box(jackDealer(t).x,jackDealer(t).z,.5,.45,1.7,t[2])]),
+    ...sea.poker.flatMap(t=>[box(t[0],t[1],3.3,1.3,1,t[2]),box(t[0],t[1],2.5,1.7,1,t[2]),...pokerSeats(t).map(s=>chairBox(s)),box(pokerDealer(t).x,pokerDealer(t).z,.5,.45,1.7,t[2])]),
+    b((M.machines[0]+M.machines[1])/2,Z-.45,M.machines[1]-M.machines[0]+.76,1.1,2.1),...sea.machines.map(m=>chairBox(m.seat,.7,.4)),
+    ...M.lounges.map(([u,v])=>b(u,v,.7,.7,.55)),...sea.chairs.map(c=>chairBox(c,.85,.85))]
+}
+export const low=below(),high=above(),deep=under()
+// The lift's doors, shut: on the floor f (0 the sea, 1 the gallery).
+export const vipDoor=V.floors.map(f=>box(f.x,f.z-.1,V.half*2+.1,.2,f.y+V.h))
 export const solidsFor=h=>isUp(h)?high:low
 // The hall's doors while the hall is not ready yet.
 export const hallDoor=box(0,L.Z+.15,L.door.half*2,.3,L.H)
 // For the lift that everybody shares (lift-rules.js, server/lift.mjs, mall-lift.js), as a shopping centre's: h between its levels, doors by level.
-export const house={id:'kasiino',name:'Kuldne Tamm',h:L.deck,lift:L.lift,doors:[{level:1}],levels:[{n:1,title:'Saal',solids:low},{n:2,title:'Rõdu ja VIP',solids:high}],look:{steel:0xc79a45,frame:0x6b4a1e,floor:0x5a1420,leaves:[0xd2a24c,0xbd8d3c]},full:'Mine trepist või oota järgmist',notice:'Kuni 6 inimest ja üks õnnetõru',
+export const house={id:'kasiino',name:'Kuldne Tamm',h:L.deck,lift:L.lift,doors:[{level:1}],levels:[{n:1,title:'Saal',solids:low},{n:2,title:'Rõdu ja VIP-lift',solids:high}],look:{steel:0xc79a45,frame:0x6b4a1e,floor:0x5a1420,leaves:[0xd2a24c,0xbd8d3c]},full:'Mine trepist või oota järgmist',notice:'Kuni 6 inimest ja üks õnnetõru',
   small:['Muusika on täpselt nii pikk kui sõit.','Lift läikis juba enne sind. Nüüd läigid sina ka.','Kolmanda korruse nuppu ei ole. Veel.','Keegi hoiab taskus kinni tammetõru. Igaks juhuks.']}
 export const spawn={x:0,z:25.6,a:0}

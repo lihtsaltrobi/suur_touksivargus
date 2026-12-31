@@ -6,8 +6,10 @@
 //   {casino:{op,sit:place,seat?,from?}}            {seat, at, chips}; at poker the missing chips are bought at the table (from)
 //   {casino:{op,ask:{…}}}                          the game's own: poker {act:'fold'|'call'|'raise',to?}; casino-house.mjs {bet}, {clear}, {ready}, {act}
 //   {casino:{op,leave:true}}                       {left, back}
+//   {casino:{op,friend:id}}                        B2234: a VIP takes the player `id` along to the VIP floor (0: nobody any more), casino-vip.mjs
 // op names the request: 6 to 24 letters, new for each; the same one again gets the same answer and counts once. The answer is {casino:{ack:op,ok,why?,…,me}}.
 // Everybody in the casino also hears {casino:{table}} when a table changes and {casino:{me}} when their own chips do.
+// me: {chips, left, most, staked, vip?:'vip'|'friend', friend?:{id,name}, host?: name}. {casino:{out:true}}: you are not on the VIP floor, whatever you say.
 import {tell} from './money.mjs'
 
 export const casinoField={

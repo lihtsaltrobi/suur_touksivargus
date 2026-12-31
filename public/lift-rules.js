@@ -7,13 +7,15 @@
 // real heights itself (a roof is as high as its house).
 import {level} from './office-rules.js'
 import {malls} from './malls.js'
-import {house as casino} from './plugins/kasiino/plan.js'
+import {house as casino,L as hall} from './plugins/kasiino/plan.js'
 
 export const lifts={
   // Toompuiestee 35 (office-core-rules.js has its place). key: the number key in the car.
   t35:{name:'Toompuiestee 35',floors:[{id:'0',y:0,key:0},{id:'3',y:level,key:3},{id:'K',y:29,key:4}]},
   // B1969: every shopping centre's, under its room's id (mall-lift-rules.js has its place): a floor each level. B2084: the casino's too.
   ...Object.fromEntries([...malls,casino].map(m=>[m.id,{name:m.name,floors:m.levels.map((l,i)=>({id:String(l.n),y:i*m.h,key:l.n}))}])),
+  // B2234: the casino's to its VIP floor (plugins/kasiino/vip-lift.js); the sea is as far down as the ride takes long.
+  'kasiino-vip':{name:'Süvameri',floors:[{id:'0',y:-25,key:0},{id:'2',y:hall.deck,key:2}]},
 }
 export const times={door:600,dwell:1400,idle:5000,start:1000,pace:4.6} // ms, and metres a second at the most
 export const seats=6 // how many fit in

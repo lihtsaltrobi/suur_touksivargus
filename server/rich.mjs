@@ -17,8 +17,8 @@ import {start} from './money.mjs'
 export const every=300e3,DAY=864e5
 const parse=(t,or)=>{try{return JSON.parse(t)??or}catch{return or}}
 
-// i: {everybody(): the identities, worth(who, now): net-worth.mjs, known(who, now): {name, look, profile, seen}, facts(who, now), first(row, sum): a new richest}
-export function richStore(path=':memory:',i,{ms=4,clock=()=>performance.now(),now:opened=Date.now()}={}){
+// i: {everybody(): the identities, worth(who, now): net-worth.mjs, known(who, now): {name, look, profile, seen}, facts(who, now), first(row, sum): a new richest}; vip(who): of the casino's VIP floor (B2234)
+export function richStore(path=':memory:',i,{vip=()=>false,ms=4,clock=()=>performance.now(),now:opened=Date.now()}={}){
   const db=new DatabaseSync(path)
   db.exec('PRAGMA busy_timeout=2000')
   migrate(db,'rich',[`
@@ -113,7 +113,7 @@ export function richStore(path=':memory:',i,{ms=4,clock=()=>performance.now(),no
       const show=(r,full)=>{
         const text=texts.get(r.who),here=on(r.who),v=r.worth.v
         return {k:r.k,n:r.place,was:r.was,name:r.name,face:r.face,sum:total(r),...r.had!=null&&{had:r.had},cash:v.cash,v,field:r.said.field,story:text||r.said.story,long:text||r.said.long,...text&&{own:true},
-          ...full&&{head:r.said.head},...r.worth.cheat&&{cheat:true},...!r.place&&{away:true},...here&&{on:true},...r.who===who&&{me:true}}
+          ...full&&{head:r.said.head},...r.worth.cheat&&{cheat:true},...!r.place&&{away:true},...vip(r.who)&&{vip:true},...here&&{on:true},...r.who===who&&{me:true}}
       }
       const brief=r=>r&&{k:r.k,name:r.name,d:total(r)-r.had}
       return {at:made,day:issue.at,page:at,pages,count:sum.count||0,below:below.length,all:sum.all||0,had:sum.had||0,grew:sum.grew||0,up:brief(sum.up),down:brief(sum.down),

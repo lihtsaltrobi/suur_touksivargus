@@ -10,9 +10,22 @@ export const limits={
   hold:1e6,          // the most chips one player may have
   // What the cashier changes back beyond the player's own paid-in money (earn-rules.js caps): won from the house, and won from other
   // players. each: at once, hour: what comes back in an hour. The rest stays the player's chips.
-  won:{each:2000,hour:2000},mates:{each:300,hour:300}
+  won:{each:2000,hour:2000},mates:{each:300,hour:300},
+  // B2234: the VIP floor Süvameri. from: chips staked in finished rounds, all games together, before its lift opens (dev/casino-vip-sim.mjs counts the
+  // evenings that takes); friends: how many a VIP may bring along, who only watch; stay: ms a friend may be there after the VIP has gone. Its tables are the
+  // hall's own with other stakes: bet as above, poker: how many times the hall's blinds and buy-in. The day's loss is one and the same for both floors.
+  vip:{from:25000,friends:1,stay:25000,bet:{rulett:{min:10,max:500},blackjack:{min:25,max:500},automaat:{min:5,max:100}},poker:5}
 }
-export const betOf=kind=>limits.bet[kind]||limits.bet.other
+// place: a line of places.js; vip: it stands on the VIP floor.
+export const betOf=(kind,place)=>place?.vip&&limits.vip.bet[kind]||limits.bet[kind]||limits.bet.other
+export const timesOf=place=>place?.vip?limits.vip.poker:1
+// What each player staked in a finished round of the book (casino_rounds.data): Map player -> chips. In poker only what somebody else has met.
+export function stakedIn({who,bets,players}={}){
+  const out=new Map(),add=(key,n)=>{const u=who?.[key];if(u&&n>0)out.set(u,(out.get(u)||0)+n)}
+  for(const b of bets||[])add(b.key,b.n)
+  for(const p of players||[])add(p.key,Math.min(p.in,Math.max(0,...players.filter(q=>q!==p).map(q=>q.in))))
+  return out
+}
 export const lossOf=wealth=>Math.max(limits.loss.least,Math.min(limits.loss.most,Math.floor((wealth||0)*limits.loss.share)))
 // The chips: value, colour, the edge's stripes, the name of the colour.
 export const chips=[[1000,0xf0b54a,0x55311c,'kuldne'],[500,0x6b3fa0,0xffffff,'lilla'],[100,0x1b1b22,0xffffff,'must'],[25,0x1f8a4c,0xffffff,'roheline'],[5,0xc4242c,0xffffff,'punane'],[1,0xf4ecdc,0x3a5a8a,'valge']]
@@ -43,6 +56,8 @@ export function words(why,me){
     cap:'Rohkem võiduraha ma praegu välja anda ei saa. Ülejäänud žetoonid jäävad sulle, tule tunni pärast tagasi.',
     account:'Sul ei ole pangakontot. Võta sularahas.',seated:'Istud juba ühes lauas.',full:'Laud on täis.',seat:'See koht on võetud.',room:'Tule laua juurde.',turn:'Pole sinu kord.',
     late:'Laud ei vasta. Proovi uuesti.',shut:'Panuseid enam vastu ei võeta.',bet:'Sellist panust teha ei saa.',min:'Panus on väiksem kui lauas lubatud.',max:'Nii suurt panust see laud ei võta.',spots:'Nii paljudele kohtadele korraga panna ei saa.',
-    again:'See keerutus on juba tehtud.',soon:'Rullid alles käivad.',spun:'Tänane tasuta keerutus on tehtud. Uue saad pärast südaööd.',busy:'Ratas alles keerleb.'
+    again:'See keerutus on juba tehtud.',soon:'Rullid alles käivad.',spun:'Tänane tasuta keerutus on tehtud. Uue saad pärast südaööd.',busy:'Ratas alles keerleb.',
+    vip:'Süvameri avaneb, kui oled kokku panustanud '+eur(limits.vip.from)+'. Sul on puudu '+eur(Math.max(0,limits.vip.from-(me?.staked||0)))+'.',watch:'Kaaslasena võid vaadata. Panustab ainult VIP.',
+    away:'Seda mängijat ei ole praegu kasiinos.',taken:'Teda on juba keegi teine kaasa kutsunud.',host:'Tal on endal VIP-pääse.'
   }[why]||'Praegu ei saa. Proovi uuesti.'
 }

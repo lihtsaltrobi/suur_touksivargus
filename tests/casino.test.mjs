@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 Object.defineProperty(globalThis,'localStorage',{value:{getItem:()=>null,setItem(){}},configurable:true});globalThis.location??={search:''}
 globalThis.document??={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>/^create.*Gradient$/.test(String(k))?()=>({addColorStop(){}}):k==='measureText'?()=>({width:10}):()=>{},set:()=>true}),width:0,height:0})}
-const {L,low,high,house,floorAt,lidOver,onDeck,onStairs,stairs,zoneOf,spawn,machines}=await import('../public/plugins/kasiino/plan.js')
+const {L,M,V,low,high,deep,sea,isBelow,inVipCar,vipCar,vipShift,house,floorAt,lidOver,onDeck,onStairs,stairs,zoneOf,spawn,machines}=await import('../public/plugins/kasiino/plan.js')
 const {places,placeOf,reach,games,addGame}=await import('../public/plugins/kasiino/places.js')
 const {way,route,routes,guests,whereIs,walkable,staff,sets,setNow,nextSet,cast,onStage,SET,MOST,FEW,spots}=await import('../public/plugins/kasiino/folk-rules.js')
 const {drinks,shop,soon,roles,said}=await import('../public/plugins/kasiino/lines.js')
@@ -14,8 +14,8 @@ const {foodOf}=await import('../public/foods.js')
 const front=await import('../public/plugins/kasiino/front-rules.js')
 
 test('the list of places is whole: numbers, ids, seats, a dealer at every table, a camera that sees the cloth',()=>{
-  const n=k=>places.filter(p=>p.kind===k).length
-  assert.deepEqual(['rulett','blackjack','pokker','automaat','onneratas'].map(n),[2,4,3,28,1])
+  const n=vip=>k=>places.filter(p=>p.kind===k&&!!p.vip===vip).length,kinds=['rulett','blackjack','pokker','automaat','onneratas']
+  assert.deepEqual(kinds.map(n(false)),[2,4,3,28,1]);assert.deepEqual(kinds.map(n(true)),[1,2,1,2,0]) // B2234
   assert.equal(new Set(places.map(p=>p.id)).size,places.length)
   for(const p of places){
     assert.ok(p.seats.length&&p.name&&soon[p.kind]||said[p.kind],p.id)
@@ -33,9 +33,10 @@ test('no two seats, dealers or tables stand in each other',()=>{
   const tables=places.filter(p=>p.dealer);for(const a of tables)for(const b of tables)if(a!==b)assert.ok(Math.hypot(a.x-b.x,a.z-b.z)>4,a.id+' '+b.id)
 })
 test('one walks to every seat of every place, the bar, the stage, the doors, and back out',()=>{
-  const from={x:spawn.x,z:spawn.z};assert.ok(walkable(from.x,from.z,false))
-  for(const p of places)for(const s of [p.seats[0],p.seats.at(-1)]){const w=way(from,s,false,.33);assert.ok(w,p.id);const e=w.at(-2);assert.ok(walkable(s.x,s.z,false)||Math.hypot(e.x-s.x,e.z-s.z)<1.3,p.id+' '+Math.hypot(e.x-s.x,e.z-s.z))}
-  for(const [x,z] of [[0,4.9],[0,-7.6],[L.staff.x,-9.4],[L.lift.x+2,L.lift.z],[-14,-20],[0,26.4]])assert.ok(way(from,{x,z},false,.33),x+','+z)
+  const hall={x:spawn.x,z:spawn.z},down={x:V.floors[0].x,z:V.floors[0].z+.8};assert.ok(walkable(hall.x,hall.z,false)&&walkable(down.x,down.z,false))
+  for(const p of places)for(const s of [p.seats[0],p.seats.at(-1)]){const w=way(p.vip?down:hall,s,false,.33);assert.ok(w,p.id);const e=w.at(-2);assert.ok(walkable(s.x,s.z,false)||Math.hypot(e.x-s.x,e.z-s.z)<1.3,p.id+' '+Math.hypot(e.x-s.x,e.z-s.z))}
+  for(const [x,z] of [[0,4.9],[0,-7.6],[L.staff.x,-9.4],[L.lift.x+2,L.lift.z],[-14,-20],[0,26.4]])assert.ok(way(hall,{x,z},false,.33),x+','+z)
+  for(const [x,z] of [[0,M.z-4.9],[0,M.z+4.9],[vipCar[0].x,vipCar[0].z],[9,M.z+6]])assert.ok(way(down,{x,z},false,.33),x+','+z)
 })
 test('up by the stairs on both sides, along both galleries, to the ropes and the lift; not through them',()=>{
   for(const s of [-1,1]){
@@ -43,7 +44,7 @@ test('up by the stairs on both sides, along both galleries, to the ropes and the
     assert.equal(y,L.deck)
     assert.ok(route({x:0,z:12,up:false},{x:s*13,z:13.8,up:true},.36),'gallery '+s)
     assert.ok(route({x:0,z:12,up:false},{x:s*13.9,z:-12.9,up:true},.36),'ropes '+s)
-    assert.ok(!walkable(s*13.9,-14.4,true),'behind the rope '+s);assert.ok(!walkable(s*(L.rail-.5),3,true),'over the rail '+s)
+    assert.equal(walkable(s*13.9,-14.4,true),s>0,'behind the rope, and to the VIP lift '+s);assert.ok(!walkable(s*(L.rail-.5),3,true),'over the rail '+s)
   }
   assert.ok(route({x:0,z:12,up:false},{x:L.lift.x+2,z:L.lift.z,up:true},.36))
   assert.equal(floorAt(0,0,0),0);assert.equal(floorAt(-13,3,0),0);assert.equal(floorAt(-13,3,L.deck),L.deck)
@@ -52,9 +53,18 @@ test('up by the stairs on both sides, along both galleries, to the ropes and the
 })
 test('tables, bar, columns, walls and railings are solid',()=>{
   const hit=(list,x,z,y=0)=>list.some(b=>b.h>y+.32&&inside(b,x,z,.1))
-  for(const p of places)assert.ok(hit(low,p.x,p.z),p.id)
+  for(const p of places)assert.ok(hit(p.vip?deep:low,p.x,p.z),p.id)
   for(const [x,z] of [[0,0],[L.edge,2.3],[-L.edge,2.3],[16.2,0],[-16.2,0],[0,-10],[8.2,20],[0,27.5],[L.staff.x,L.back-.2]])assert.ok(hit(low,x,z),x+','+z)
   for(const [x,z] of [[L.rail,0],[-L.rail,0],[16.2,0],[L.edge,2.3]])assert.ok(hit(high,x,z,L.deck),'up '+x+','+z)
+})
+test('B2234: the VIP floor: its lift has the same car on both floors, the place one is in follows from where one stands, and nobody leaves by its walls',()=>{
+  const [a,b]=vipCar;assert.deepEqual([a.x+vipShift.x,a.y+vipShift.y,a.z+vipShift.z],[b.x,b.y,b.z]);assert.ok(inVipCar(b.x,b.y+.1,b.z)&&inVipCar(a.x,.1,a.z)&&!inVipCar(b.x,.1,b.z)&&!inVipCar(L.vip.x,L.deck,-14))
+  assert.equal(zoneOf(M.x,M.z),'meri');assert.equal(floorAt(M.x,M.z,0),0);assert.equal(floorAt(b.x,b.z,L.deck),L.deck);assert.equal(floorAt(M.x,M.z+10,0),M.stage.y);assert.equal(lidOver(M.x,M.z,0),M.H);assert.equal(lidOver(a.x,a.z,0),V.h);assert.equal(lidOver(b.x,b.z,L.deck),L.deck+V.h)
+  const hit=(list,x,z,y=0)=>list.some(q=>q.h>y+.32&&inside(q,x,z,.1))
+  for(const [x,z] of [[M.X+.1,M.z],[-M.X-.1,M.z],[6,M.z-M.Z-.1],[0,M.z+M.Z],[a.x,a.z-V.d/2-.1],[a.x+V.w/2+.1,a.z],[0,M.z]])assert.ok(hit(deep,x,z),x+','+z)
+  for(const [x,z] of [[b.x,b.z-V.d/2-.1],[b.x-V.w/2-.1,b.z],[12,-15.1]])assert.ok(hit(high,x,z,L.deck),'up '+x+','+z)
+  for(const [x,z] of [[a.x,a.z],[a.x,M.z-M.Z]])assert.ok(!hit(deep,x,z),'open '+x+','+z);for(const [x,z] of [[b.x,b.z],[b.x,-15]])assert.ok(!hit(high,x,z,L.deck),'open up '+x+','+z)
+  assert.ok(places.every(p=>isBelow(p.x,p.z)===!!p.vip));assert.ok(sea.chairs.every(q=>isBelow(q.x,q.z)))
 })
 test('guests: a round each, nobody sits on another, everybody at the same place for the same second',()=>{
   for(const _ of routes(MOST));assert.ok(FEW<MOST&&MOST+staff.length<=52)

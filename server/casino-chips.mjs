@@ -4,6 +4,7 @@
 //
 //   casino_accounts  chips: what the player holds. own: money paid in and not taken out again; mates: won from other players; day, lost, most:
 //                    today's net loss and the most it may be (casino-rules.js lossOf, set by the day's first look).
+//                    staked: B2234, all that was ever staked in finished rounds (casino-rules.js stakedIn), for the VIP floor.
 //   casino_held      chips on a table, per player, place and server process (host). A process beats in casino_hosts; what a silent one holds goes back
 //                    to its owners (recover), and that process, should it wake, finds its host gone and calls its tables off (error 'lost').
 //   casino_log       every move of chips with what is left after it; casino_rounds: every finished round with the chance in it (a deck, a number).
@@ -11,7 +12,7 @@
 //   casino_things    what was won and is no chips: the hat (kept here), a car (given: 0 till it stands among the player's own, server/autod.mjs).
 // The log and the rounds are kept for keepDays, the answers for a day.
 import {migrate} from './migrate.mjs'
-import {limits,lossOf} from '../public/casino-rules.js'
+import {limits,lossOf,stakedIn} from '../public/casino-rules.js'
 
 export const keepDays=30,STALE=15000
 const clock=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Tallinn',year:'numeric',month:'2-digit',day:'2-digit'})
@@ -35,10 +36,17 @@ export function chipStore(money,{host='h'}={}){
     // B2082: step 2, the wheel of fortune.
     `CREATE TABLE casino_free(who TEXT NOT NULL, day TEXT NOT NULL, at INTEGER NOT NULL, prize TEXT NOT NULL, PRIMARY KEY(who,day));
     CREATE TABLE casino_things(id TEXT PRIMARY KEY, who TEXT NOT NULL, kind TEXT NOT NULL, at INTEGER NOT NULL, given INTEGER NOT NULL);
-    CREATE INDEX casino_things_who ON casino_things(who)`])
+    CREATE INDEX casino_things_who ON casino_things(who)`,
+    // B2234: step 3, what was staked so far; the rounds of the last keepDays are in the book.
+    db=>{
+      db.exec('ALTER TABLE casino_accounts ADD COLUMN staked INTEGER NOT NULL DEFAULT 0')
+      const add=db.prepare('UPDATE casino_accounts SET staked=staked+? WHERE who=?'),all=new Map()
+      for(const r of db.prepare('SELECT data FROM casino_rounds').iterate())try{for(const [who,n] of stakedIn(JSON.parse(r.data)))all.set(who,(all.get(who)||0)+n)}catch{/* a line nobody can read counts for nothing */}
+      for(const [who,n] of all)add.run(n,who)
+    }])
   const q=s=>db.prepare(s)
-  const get=q('SELECT chips,own,mates,day,lost,most FROM casino_accounts WHERE who=?')
-  const put=q('INSERT INTO casino_accounts(who,chips,own,mates,day,lost,most,updated) VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(who) DO UPDATE SET chips=excluded.chips,own=excluded.own,mates=excluded.mates,day=excluded.day,lost=excluded.lost,most=excluded.most,updated=excluded.updated')
+  const get=q('SELECT chips,own,mates,day,lost,most,staked FROM casino_accounts WHERE who=?')
+  const put=q('INSERT INTO casino_accounts(who,chips,own,mates,day,lost,most,updated,staked) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT(who) DO UPDATE SET chips=excluded.chips,own=excluded.own,mates=excluded.mates,day=excluded.day,lost=excluded.lost,most=excluded.most,updated=excluded.updated,staked=excluded.staked')
   const lying=q('SELECT COALESCE(SUM(chips),0) n FROM casino_held WHERE who=?'),rows=q('SELECT who,chips FROM casino_held WHERE place=? AND host=?')
   const putHeld=q('INSERT INTO casino_held(who,place,host,chips,at) VALUES (?,?,?,?,?) ON CONFLICT(who,place,host) DO UPDATE SET chips=excluded.chips,at=excluded.at'),delHeld=q('DELETE FROM casino_held WHERE who=? AND place=? AND host=?')
   const beatHost=q('UPDATE casino_hosts SET at=? WHERE host=?'),newHost=q('INSERT INTO casino_hosts(host,at) VALUES (?,?) ON CONFLICT(host) DO UPDATE SET at=excluded.at'),dropHost=q('DELETE FROM casino_hosts WHERE host=?')
@@ -52,14 +60,14 @@ export function chipStore(money,{host='h'}={}){
 
   // The account as it stands today; a new day forgets yesterday's loss, and money lost before today is not the player's own any more.
   function load(who,now){
-    const r=get.get(who)||{chips:0,own:0,mates:0,day:'',lost:0,most:0},day=dayOf(now)
+    const r=get.get(who)||{chips:0,own:0,mates:0,day:'',lost:0,most:0,staked:0},day=dayOf(now)
     if(r.day!==day){
       const st=money.state(who,now),all=r.chips+lying.get(who).n
       Object.assign(r,{day,lost:0,own:Math.min(r.own,all),mates:Math.min(r.mates,all),most:lossOf(all+(st?st.cash+st.bank.balance:0))})
     }
     return r
   }
-  const save=(who,r,now)=>put.run(who,r.chips,r.own,r.mates,r.day,r.lost,r.most,now)
+  const save=(who,r,now)=>put.run(who,r.chips,r.own,r.mates,r.day,r.lost,r.most,now,r.staked)
   const view=r=>({chips:r.chips,left:Math.max(0,r.most-r.lost),most:r.most})
   // fn throws Refused to take everything back; its answer is kept under op for the next time the same request comes.
   function run(who,op,now,fn){
@@ -100,6 +108,7 @@ export function chipStore(money,{host='h'}={}){
     open:(who,now)=>tx(()=>{const r=load(who,now);save(who,r,now);return view(r)}),
     me:(who,now)=>view(load(who,now)),
     account:(who,now)=>load(who,now),
+    staked:who=>get.get(who)?.staked||0,
     // What chips could be bought for at once: the pocket, or the account with a card.
     purse(who,from,now){const st=money.state(who,now);return !st?0:from==='bank'?st.bank.bank?st.bank.balance:0:st.cash},
     done(who,op){const had=getOp.get(who,op);return had?{...JSON.parse(had.answer),again:true}:null},
@@ -148,6 +157,7 @@ export function chipStore(money,{host='h'}={}){
           line.run(m.who,now,m.kind,m.d,r.chips,place,m.round??round,m.note??null)
         }
         for(const m of mates){const r=of(m.who);r.mates=Math.max(0,r.mates+m.d)}
+        for(const o of rounds)for(const [who,n] of stakedIn(o.data))of(who).staked+=n
         const was=new Map(rows.all(place,host).map(r=>[r.who,r.chips]))
         let made=0;for(const m of moves)made+=m.d;for(const n of was.values())made-=n;for(const n of claims.values())if(n>0)made+=n
         money.books.book(gift?'casino-wheel':made>0?'casino-won':'casino-lost',made,now) // B2252: what the house has paid the table, or won from it

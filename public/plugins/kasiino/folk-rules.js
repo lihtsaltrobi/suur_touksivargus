@@ -1,7 +1,7 @@
 // B2084: who is where in the casino, pure: the guests' rounds, the staff's posts, the hours of the stage. Everything follows from the shared clock, so
 // everybody sees the same people and nothing is sent. A guest has a few places of their own (nobody else ever sits there), stays a while at each and walks
 // from one to the next; the ways are found on a grid between the solid things (routes), once, before anybody is seen.
-import {L,low,high,stairs,onDeck,machines,stools,chairs,rouletteSeats,rouletteDealer,jackSeats,jackDealer,pokerSeats,pokerDealer,put} from './plan.js'
+import {L,M,deep,isBelow,low,high,stairs,onDeck,machines,stools,chairs,rouletteSeats,rouletteDealer,jackSeats,jackDealer,pokerSeats,pokerDealer,put} from './plan.js'
 
 export const PACE=1.15,MOST=36,FEW=9 // guests on a computer and on a phone
 const R=Math.PI/2,deck=L.deck
@@ -35,13 +35,20 @@ function gridOf(solids,open,body){const g=new Uint8Array(W*D);for(let j=0;j<D;j+
 const grids=new Map()
 function pair(body){return [gridOf(low,(x,z)=>!(Math.abs(x)>stairs.x0-.1&&Math.abs(x)<stairs.x1+.2&&z<stairs.z1+.1&&z>L.back-.1),body),gridOf(high,(x,z)=>onDeck(x,z)&&!(Math.abs(x)<stairs.x1&&z>L.back-.1&&z<stairs.z1+.2),body)]}
 const grid=(up,body=BODY)=>{let g=grids.get(body);if(!g)grids.set(body,g=pair(body));return g[up?1:0]}
-export const walkable=(x,z,up)=>!grid(up)[cell(x,z)]
+// B2234: the VIP floor lies outside the grid: it has one of its own, with everything moved to the middle.
+const deeps=new Map(),moved=b=>b.line?{...b,minX:b.minX-M.x,maxX:b.maxX-M.x,minZ:b.minZ-M.z,maxZ:b.maxZ-M.z}:{...b,x:b.x-M.x,z:b.z-M.z}
+const deepGrid=(body=BODY)=>{let g=deeps.get(body);if(!g)deeps.set(body,g=gridOf(deep.map(moved),(x,z)=>Math.abs(x)<M.X&&Math.abs(z)<M.Z||Math.abs(x)<1.3&&z<0&&z>-M.Z-2.6,body));return g}
+export const walkable=(x,z,up)=>isBelow(x,z)?!deepGrid()[cell(x-M.x,z-M.z)]:!grid(up)[cell(x,z)]
 const clear=(g,a,b)=>{const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/.1);for(let i=1;i<n;i++){const t=i/n;if(g[cell(a.x+(b.x-a.x)*t,a.z+(b.z-a.z)*t)])return false}return true}
 // The nearest free cell to a place (a chair stands in the way of itself).
 function freed(g,q){let best=null,far=9;for(let j=-8;j<=8;j++)for(let i=-8;i<=8;i++){const x=Math.round((q.x+i*C-X0)/C)*C+X0,z=Math.round((q.z+j*C-Z0)/C)*C+Z0,d=Math.hypot(x-q.x,z-q.z);if(!g[cell(x,z)]&&d<far){far=d;best={x,z}}}return best}
 // The way from a to b on one floor: corners only; null when there is none. body: half as wide as who walks. A breadth-first wave with diagonals (A* gains little in so small a room).
 export function way(a,b,up=false,body){
-  const g=grid(up,body),s=freed(g,a),e=freed(g,b);if(!s||!e)return null
+  if(!isBelow(a.x,a.z))return found(a,b,grid(up,body))
+  const to=(q,s)=>({...q,x:q.x+s*M.x,z:q.z+s*M.z});return found(to(a,-1),to(b,-1),deepGrid(body))?.map(q=>to(q,1))||null
+}
+function found(a,b,g){
+  const s=freed(g,a),e=freed(g,b);if(!s||!e)return null
   const from=new Int32Array(W*D).fill(-1),cost=new Float32Array(W*D).fill(1e9),goal=cell(e.x,e.z),start=cell(s.x,s.z);let near=0
   // Buckets by whole steps: cheap and exact enough.
   const wave=[[start]];cost[start]=0;from[start]=start

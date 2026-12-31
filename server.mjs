@@ -928,7 +928,7 @@ w.rap=rapKeeper() // B1654
 setInterval(()=>rapTick(w,Date.now()),500).unref()
 w.turniir=tourney() // B2034
 setInterval(()=>turniirTick(w,Date.now()),50).unref()
-w.lifts=liftDesk() // B1968
+w.lifts=liftDesk((id,p)=>id!=='kasiino-vip'||!!casino.may(p)) // B1968, B2234
 setInterval(()=>liftTick(w,Date.now()),200).unref()
 w.fishery=fishery({book:catches,here:now=>nowAt(now,skies.view(now)),open:!!debug||testClock}) // B1943
 setInterval(()=>w.fishery.tick(Date.now()),60000).unref()
@@ -959,7 +959,7 @@ const rich=w.rich=richStore(process.env.GRAFFITI_DB,{everybody:money.everybody,
   facts:doings({money,cars:ownCars,hauls,catches,streets:explorer,missions:missionLog,fame}),
   known:known({ids,players:kept,scores},who=>{for(const q of peers.values())if(q.uid===who&&!q.stale&&q.name)return q}),
   first:(who,name,sum)=>{if(sum>=newsRules.rich)news('rich',{key:who,by:name})},
-  fault:e=>quiet.hit('error','rich',fault(e),'rich')})
+  fault:e=>quiet.hit('error','rich',fault(e),'rich')},{vip:uid=>casino.isVip(uid)}) // B2234
 stores.push(rich)
 setTimeout(()=>setInterval(()=>{try{rich.step(Date.now())}catch(e){quiet.hit('error','rich',fault(e),'rich')}},250).unref(),3000).unref()
 const fields={...recordField,...salon,...presence,...tiesField,...talesField,...dealsField,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...explorerField,...daam,...kevadtuli,...lumi,...prygi,...jlugu,...haul,...kohver,...turg,...goodsField,...santa,...standupField,...rapField,...turniirField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,maine:maine.maine,...invest,...autod,...tyres,...laks,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...pind,...rentField,...projectField,...doorField,...homeUseField,...billiardField,...pokerField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...nature,plates:plateField,...cows,...wrecksField,...richField,...zoo,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...costsField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}

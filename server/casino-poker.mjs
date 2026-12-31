@@ -4,6 +4,7 @@
 //
 // One sits down with €100 of chips and stands up with what lies in front; what is in the pot of a running hand stays there. The bots' chips are the
 // house's: what the players win from them is what the house pays. Won from other players is told apart (mates), for the cashier's limits.
+import {timesOf} from '../public/casino-rules.js'
 import {BB,BUY,TURN,SEATS,BOT,pause,empty,seatList,free,sit,act,leave,timeout,deal,shuffle,botMove,viewOf,validDeck} from '../public/plugins/kasiino/pokker/rules.js'
 
 const human=id=>typeof id==='number',KINDS=['fold','call','raise'],live=g=>!!g.h&&g.h.st<4
@@ -24,8 +25,8 @@ function ended(a,b){
 const step=(a,b,moves=[])=>({g:b,moves,house:came(a,b)-came(b,a)-(bots(b)-bots(a)),...ended(a,b)})
 
 export const poker={
-  kind:'pokker',seats:SEATS,stack:{want:BUY,least:BB},
-  fresh:empty,free,
+  kind:'pokker',seats:SEATS,stack:place=>({want:BUY*timesOf(place),least:BB*timesOf(place)}),
+  fresh:place=>empty(timesOf(place)),free,
   sit:(g,{seat,key,chips,now})=>sit(g,seat,key,chips,now),
   leave(g,{seat,key,now}){const n=g.seats[seat]?.s||0;return step(g,leave(g,seat,now),n?[{key,d:n,kind:'leave'}]:[])},
   ask(g,{seat,what,now}){

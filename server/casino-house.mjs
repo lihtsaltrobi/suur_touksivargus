@@ -21,8 +21,9 @@
 // what was pressed twice is not two rounds.
 import {betOf} from '../public/casino-rules.js'
 
-export function house({kind,seats=6,wager,deal,pays,turn=null,act=null,idle=null,view=null,bets=15000,think=20000,show=6000,limit=betOf(kind),spots=20,hurry=0,rest=Infinity,keep=0,mark=null}){
+export function house({kind,seats=6,wager,deal,pays,turn=null,act=null,idle=null,view=null,bets=15000,think=20000,show=6000,spots=20,hurry=0,rest=Infinity,keep=0,mark=null}){
   const copy=o=>structuredClone(o),fresh=()=>({n:1,st:'open',until:0,bets:[],ready:[],r:null,won:null,last:[],since:0})
+  const limitOf=place=>betOf(kind,place) // B2234: a table of the VIP floor has stakes of its own
   const next=g=>({...fresh(),n:g.n+1,last:g.last,since:g.since})
   // Everything is decided: the bets' chips go to whom they fall, the result stays for a while.
   function pay(g,now){
@@ -40,8 +41,8 @@ export function house({kind,seats=6,wager,deal,pays,turn=null,act=null,idle=null
     kind,seats,fresh,
     sit:(g,{now})=>g.since?g:{...g,since:now},
     // One bet laid: {g, moves} or {why}.
-    lay(g,{seat,key,now},bet){
-      const place=wager(bet?.on),n=bet?.n
+    lay(g,{seat,key,now,place:table},bet){
+      const place=wager(bet?.on),n=bet?.n,limit=limitOf(table)
       if(place==null||!Number.isSafeInteger(n)||n<=0)return {why:'bet'}
       const old=g.bets.find(b=>b.key===key&&b.on===place),all=(old?.n||0)+n
       if(all<limit.min)return {why:'min'};if(all>limit.max)return {why:'max'}
@@ -63,14 +64,14 @@ export function house({kind,seats=6,wager,deal,pays,turn=null,act=null,idle=null
         if(g.st==='show'&&!bets){if(now<g.until-rest)return {why:'soon'};g=next(g)} // a machine: the next go may begin while the last result is still up
         if(shut())return {why:'shut'}
         const list=what.bet?[what.bet]:what.bets,moves=[];if(!Array.isArray(list)||!list.length||list.length>spots)return {why:'bet'}
-        for(const b of list){const s=this.lay(g,{seat,key,now},b);if(s.why)return s;g=s.g;moves.push(...s.moves)}
+        for(const b of list){const s=this.lay(g,{seat,key,now,place},b);if(s.why)return s;g=s.g;moves.push(...s.moves)}
         return bets?{g,moves}:plus(moves,close(g,now,c))
       }
       if(what.back){
-        const place=wager(what.back.on),n=what.back.n,old=g.bets.find(b=>b.key===key&&b.on===place)
-        if(shut())return {why:'shut'};if(!old||!Number.isSafeInteger(n)||n<=0||n>old.n||n<old.n&&old.n-n<limit.min)return {why:'bet'}
+        const on=wager(what.back.on),n=what.back.n,old=g.bets.find(b=>b.key===key&&b.on===on)
+        if(shut())return {why:'shut'};if(!old||!Number.isSafeInteger(n)||n<=0||n>old.n||n<old.n&&old.n-n<limitOf(place).min)return {why:'bet'}
         const list=n===old.n?g.bets.filter(b=>b!==old):g.bets.map(b=>b===old?{...b,n:b.n-n}:b)
-        return {g:{...g,bets:list,until:list.length?g.until:0,ready:g.ready.filter(k=>k!==key)},moves:[{key,d:n,kind:'back',note:place,n:g.n}]}
+        return {g:{...g,bets:list,until:list.length?g.until:0,ready:g.ready.filter(k=>k!==key)},moves:[{key,d:n,kind:'back',note:on,n:g.n}]}
       }
       if(what.clear===true){if(shut())return {why:'shut'};return this.leave(g,{key})}
       if(what.ready===true){

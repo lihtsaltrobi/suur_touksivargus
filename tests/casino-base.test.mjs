@@ -44,7 +44,7 @@ test('the chips one sees, the amounts at the cashier, the daily limit and the wo
 
 test('the cashier: money into chips and back, the pocket and the account, each once however often it is asked',()=>{
   const r=rig(),a=r.join('ua')
-  assert.deepEqual(a.say({hello:true}).me,{chips:0,left:200,most:200})
+  assert.deepEqual(a.say({hello:true}).me,{chips:0,left:200,most:200,staked:0})
   const buy={op:'kassa-1',buy:100,from:'cash'},one=a.say(buy)
   assert.deepEqual([one.ok,one.bought,one.me.chips,r.cash('ua')],[true,100,100,150])
   const two=a.say(buy);assert.deepEqual([two.ok,two.again,two.me.chips,r.cash('ua')],[true,true,100,150]) // the answer was lost, the page asked again

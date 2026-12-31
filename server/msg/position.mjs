@@ -107,6 +107,8 @@ export const presence={
     const go=typeof ride==='string'&&(Object.hasOwn(vehicles,ride)||skiing(ride)||onHorse(ride))?ride:''
     const next={room:r,x,z,ride:go,seat:!!seatOf(m.pos),bus:validBus(m.pos.bus),heli:validHeli(m.pos.heli),boat:!!validBoat(m.pos.boat),deck:!!validDeck(m.pos.deck)}
     if(w.leaps.step(c.leap??={},p,next,now,p.venue)==='held')({room:r,x,y,z}=p)
+    // B2234: the casino's VIP floor is where only a VIP and the one they brought may be; whoever else says to be there stands before its lift.
+    const out=r==='kasiino'&&w.casino?.bar?.(p,{room:r,x,z});if(out){({x,y,z}=out);if(now>(c.nextOut||0)){c.nextOut=now+1000;w.send(s,{casino:{out:true}})}}
     const was=p.room
     if(was!==r)leaveDiamond(w,p)
     movedHome(w,p,r,now) // B871: out of the home rooms is out of a home (and an owner's visitors with it)

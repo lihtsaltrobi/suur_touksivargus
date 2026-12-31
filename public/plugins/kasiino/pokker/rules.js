@@ -7,7 +7,9 @@ export const BOT=1200,LONE=4000,pause=h=>h?.end?.show.length?6000:3500
 export const RANKS='23456789TJQKA',SUITS='shdc'
 export const NAMES=['High card','Pair','Two pair','Three of a kind','Straight','Flush','Full house','Four of a kind','Straight flush']
 const copy=o=>JSON.parse(JSON.stringify(o))
-export const empty=()=>({seats:{},btn:-1,n:0,h:null})
+// x: B2234, a table with x times the blinds and the buy-in (the casino's VIP floor); left out at 1.
+export const empty=(x=1)=>({seats:{},btn:-1,n:0,h:null,...x>1&&{x}})
+export const unitOf=g=>g?.x||1
 export const seatList=g=>Object.keys(g?.seats||{}).map(Number).sort((a,b)=>a-b)
 // The first seat after from, wrapping round the table.
 const after=(list,from)=>list.find(s=>s>from)??list[0]
@@ -122,7 +124,7 @@ function validHand(h,masked){
 }
 // masked: a page's view of a server-run table (some cards '??').
 export function validTable(g,masked=false){
-  return only(g,['seats','btn','n','h'])&&only(g.seats,SEAT_KEYS)&&
+  return only(g,['seats','btn','n','h','x'])&&(g.x===undefined||int(g.x,2,100))&&only(g.seats,SEAT_KEYS)&&
     Object.values(g.seats).every(s=>only(s,['id','s','t'])&&who(s.id)&&stake(s.s)&&time(s.t))&&
     int(g.btn,-1,SEATS-1)&&int(g.n,0,CHIPS)&&(g.h==null||validHand(g.h,masked))
 }
@@ -158,9 +160,9 @@ export function start(g,deck,now){
   const order=seatList(g).filter(s=>g.seats[s].s>0)
   if(order.length<2)return null
   const btn=after(order,g.btn),[sb,bb]=blinds(order,btn)
-  const h=g.h={n:g.n+1,deck,order,btn,b:0,st:0,cur:0,min:BB,turn:-1,at:now,p:{}}
+  const x=unitOf(g),h=g.h={n:g.n+1,deck,order,btn,b:0,st:0,cur:0,min:BB*x,turn:-1,at:now,p:{}}
   for(const s of order)h.p[s]={id:g.seats[s].id,in:0,bet:0,f:0,a:0,ok:0}
-  pay(g,sb,SB);pay(g,bb,BB)
+  pay(g,sb,SB*x);pay(g,bb,BB*x)
   h.cur=Math.max(h.p[sb].bet,h.p[bb].bet)
   g.btn=btn;g.n++
   return proceed(g,bb,now)
@@ -174,7 +176,7 @@ function proceed(g,from,now){
     h.turn=after(pending,from);h.at=now;return g
   }
   for(const s of h.order)Object.assign(h.p[s],{bet:0,ok:0})
-  h.cur=0;h.min=BB
+  h.cur=0;h.min=BB*unitOf(g)
   if(active.length<2||h.st===3){h.b=5;return finish(g,now)}
   h.st++;h.b=[0,3,4,5][h.st]
   h.turn=after(active,h.btn);h.at=now
@@ -221,7 +223,7 @@ export function deal(g,now,deck){
   const humans=seatList(t).filter(s=>typeof t.seats[s].id==='number'),robots=seatList(t).filter(s=>typeof t.seats[s].id==='string')
   if(humans.length!==1)for(const s of robots)delete t.seats[s]
   else if(robots.length<2&&now-t.seats[humans[0]].t>LONE){
-    for(const s of free(t).slice(0,2-robots.length))t.seats[s]={id:'b'+s,s:BUY,t:now}
+    for(const s of free(t).slice(0,2-robots.length))t.seats[s]={id:'b'+s,s:BUY*unitOf(t),t:now}
   }
   return start(t,deck,now)||(JSON.stringify(t)===JSON.stringify(g)?null:t)
 }
