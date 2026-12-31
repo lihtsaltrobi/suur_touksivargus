@@ -25,6 +25,7 @@ export const look=[
   [['graffiti','vihmavari'],'Graffiti ja vihmavarjud','Näed kohe, mida saad.'],
   [['stseen'],'Loo stseen','Puhas pilt, üks rida teksti.'],
   [['mang-rulett'],'Kasiino rulett','B2080: riba üleval ja nupud all, laud nende vahel, üks kuldne nupp.'],
+  [['piljard'],'Piljardi algus','B2184: ühised aknaosad: harjuta, kolm vastast, sõpradega; reeglid all lühidalt.'],
   [['mang-automaat'],'Kasiino automaat','B2082: rulett eeskujuks, mäng käib masina enda ekraanil, all viis nuppu.'],
   [['mang-onneratas'],'Kasiino õnneratas','B2082: ratas ise ja silt võimalustega, all kolm nuppu.'],
   [['mang-blackjack'],'Kasiino blackjack','B2081: rulett eeskujuks, summad kaartide juures laual, üks kuldne nupp.'],

@@ -21,9 +21,10 @@ export function fit(out,place,points,turn,down,box){
 }
 let clip=0
 // The lamps over the table (hall.js) hang between a high eye and the cloth: the picture begins under them.
-export function under(camera,place,points,k){
+// high: where the lamps or the ceiling begin.
+export function under(camera,place,points,k,high=2.72){
   F.set(0,0,-1).applyQuaternion(camera.quaternion);const deep=(u,y,v)=>{const [x,z]=world(place,u,v);return v3.set(x,y,z).sub(camera.position).dot(F)}
-  let near=.8,most=99;for(const q of points)most=Math.min(most,deep(...q));for(const u of [-1,0,1])near=Math.max(near,deep(u,2.72,0)+.12)
+  let near=.8,most=99;for(const q of points)most=Math.min(most,deep(...q));for(const u of [-1,0,1])near=Math.max(near,deep(u,high,0)+.12)
   clip=k*Math.min(near,most-.25)
 }
 onFrame(597,()=>{if(clip>.3){camera.near=clip;camera.updateProjectionMatrix()}clip=0})

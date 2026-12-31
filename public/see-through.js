@@ -288,7 +288,8 @@ function look(){
   crewed.clear()
   if(kind)for(const q of w?.others||[])if(together(q,p,net.id)){const o=G.actors.get(q.id);if(o)crewed.add(o)}
   if(p.seat?.roll){const o=G.rolled.get(p.seat.with)?.o;if(o)crewed.add(o)} // B1809: its driver jumped out
-  if(off||!me||!looks({near:!me.visible,passenger:!!G.passenger,drone:copter.flying,bino:!!G.bino}))return
+  // G.atTable (B2184): the camera looks at the billiard table one plays at, not at one's figure.
+  if(off||!me||!looks({near:!me.visible||!!G.atTable,passenger:!!G.passenger,drone:copter.flying,bino:!!G.bino}))return
   aim()
   if(!rayCount)return
   // What is already faded is looked at first, and always, so it does not blink when there is much to test.

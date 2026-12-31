@@ -688,7 +688,7 @@ export function pose(body,id){use?.pose(body,id)}
 // The design view looks down at the floor plan from one of four corners.
 export function view(camera){
   cam=camera
-  if(!design){const taken=robe.view(camera)||!!use?.view(camera);if(taken&&house())w.show(camera);return taken}
+  if(!design){const taken=robe.view(camera)||use?.view(camera)||false;if(taken&&house())w.show(camera);return taken}
   const pitch=1.02,a=turned+Math.PI/4
   const y=here().y||0;shown.x=above.x;shown.z=above.z
   camera.position.set(above.x+Math.sin(a)*Math.cos(pitch)*distance,y+Math.sin(pitch)*distance,above.z+Math.cos(a)*Math.cos(pitch)*distance)
@@ -741,7 +741,7 @@ export function tick(dt){
   if(visitor&&w.net.id!==guestNet){guestNet=w.net.id;w.toast('Ühendus katkes · külaskäik lõppes');w.leave?.()}
   if(later&&!hand&&!drag&&!trial)renew()
   const doing=use?.tick(dt)||''
-  ui.show(status==='ready'&&!design&&!inside&&!visitor,pad.on)
+  ui.show(status==='ready'&&!design&&!inside&&!visitor,pad.on,!!use?.pool.me)
   if(!told&&status==='ready'&&!visitor){told=true;const n=layout.aside?.length;if(n)w.toast((n===1?'Üks ese ei mahtunud':n+' eset ei mahtunud')+' oma kohale · Sisusta → Laos')}
   turned+=(yaw-turned)*toward(linearRate(8),dt) // B1052
   if(design){

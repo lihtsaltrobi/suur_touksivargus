@@ -128,6 +128,7 @@ export function panel(on){
     shut(){d.win.shut()},
     fine(v){fine.setAttribute('aria-pressed',String(v))},
     // Cheap to call every frame: the DOM only changes when the summary does.
-    show(ready,pads){const now=(ready?1:0)+(pads?2:0);if(now!==shown){shown=now;root.classList.toggle('ready',ready);root.classList.toggle('pads',pads)}},
+    // away: a game at home has the screen (B2184).
+    show(ready,pads,away=false){const now=(ready?1:0)+(pads?2:0)+(away?4:0);if(now!==shown){shown=now;root.hidden=away;root.classList.toggle('ready',ready);root.classList.toggle('pads',pads)}},
     remove(){d.win.shut();d.remove();style.remove();root.remove();document.body.classList.remove('apt-on','apt-in')}}
 }

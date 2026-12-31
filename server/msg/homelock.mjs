@@ -19,6 +19,7 @@ import {createHash} from 'node:crypto'
 import {tell} from './money.mjs'
 import {crewDeed} from './crew.mjs'
 import {posted} from '../../public/plugins/home/layout.js'
+import {keysOf} from '../../public/plugins/home/use-rules.js'
 import {homeBays} from '../../public/autod-rules.js' // B2074
 import {homeRooms,korter,validHome,nearDoor} from '../../public/homelock-rules.js'
 import {flatOf,reach,slack,cooldown,failCooldown,game,lootOf,findOf,restText} from '../../public/burglary-rules.js'
@@ -45,6 +46,7 @@ export function leave(w,p){
   inside.delete(p)
   p.home=p.open=undefined
   w.homeUse?.left(p,h.tag) // B2077: nobody sits on there
+  w.billiards?.left(p,h.tag) // B2184
   if(!h.guestOf)sendOut(w,h.tag,'left',p)
 }
 // The snapshot's room (position.mjs): out of the home rooms is out of the home, after a visitor's few seconds of grace
@@ -58,6 +60,7 @@ export function moved(w,p,room,now){
 export function homeChanged(w,p,id,layout){
   const tag=tagOf(p.uid,id,p.flat)
   w.homeUse?.changed(tag,layout) // B2077
+  w.billiards?.changed(tag,keysOf(layout)) // B2184
   for(const [t,q] of w.peers){
     if(q===p)continue
     const h=inside.get(q)

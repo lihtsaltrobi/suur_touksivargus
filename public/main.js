@@ -285,7 +285,7 @@ onUi(190,()=>{
   if(tile)for(const t of town.tiles.values())signsAhead(t) // B2225
 })
 onUi(200,()=>{comments.tick(G.elapsed,w,town)})
-onUi(300,()=>{ui.update(actionHint(),G.objective,G.minutes,briefHint())})
+onUi(300,()=>{ui.update(actionHint(),G.atTable?'':G.objective,G.minutes,briefHint())})
 afterUi(300,()=>ui.updateMap())
 let last=performance.now(),nextUI=0
 // B1982: on a slow processor a picture's work is cut into pieces that fit the screen's frames (slices.js): this goes on

@@ -11,6 +11,7 @@ import * as sound from '../../sound.js'
 import {inside} from '../../city.js'
 import {windowFrame,note,heading,fact,action,actions,search} from '../../window-ui.js'
 import {games,shown} from '../../scores-rules.js'
+import {billiards} from '../../billiards/play.js' // B2184
 
 const REACH=1.05,FAR_DARTS=2.8
 const noise={toast:()=>sound.tick(true),coffee:()=>sound.pour(1.6),tea:()=>sound.pour(1.6),drink:()=>{sound.pour(.8);setTimeout(()=>sound.munch(true),900)},eat:()=>sound.munch(),harvest:()=>sound.munch(),cook:()=>sound.rustle(.9),feed:()=>sound.blip(),
@@ -24,6 +25,7 @@ export function using(on){
   const saunas=(on.room().floors?.flatMap(q=>q.plan.zones)||on.room().plan?.zones||[]).filter(z=>z.kind==='saun').map(saunaOf)
   const level=()=>on.level?.()||0,foot=()=>on.room().floors?.[level()].y||0 // B2074: the floor one is on
   const art=useArt({root:w.root,layout:on.layout,state:()=>state,get cups(){return cups},get now(){return now()},far:o=>Math.hypot(o.x-w.p.x,o.z-w.p.z),phone:()=>!!w.homelock?.vilks?.()})
+  const pool=billiards(on,{alone,now,myId})
   const items=function*(){yield* on.layout().items;yield* saunas}
   const byKey=k=>{for(const o of items())if(keyOf(o)===k)return o;return null}
   function send(o){
@@ -121,6 +123,7 @@ export function using(on){
   function offer(o){
     const use=useOf(o.t),k=keyOf(o),name=catalog[o.t]?.name
     if(placesOf(o.t).length||o.spots||use==='dart')return [takeWord(o.t)+(use==='sit'||use==='lie'?'':' · '+(name||'saun')),()=>sit(o)]
+    if(use==='billiard')return pool.offer(o)
     if(use==='neon'&&!on.guest)return ['Muuda silti',()=>signWindow(o)]
     if(use==='cups')return ['Vaata karikaid',()=>cupWindow()]
     const n=stepsOf(o.t)
@@ -189,7 +192,7 @@ export function using(on){
   return {
     get me(){return me},get state(){return state},get cups(){return cups},art,
     // The furniture has been built (again).
-    built(){foundAt=0;if(me)me.o=null;if(alone()&&prune(state,keysOf(on.layout())))taken(state);art.sync(true)},
+    built(){foundAt=0;if(me)me.o=null;if(alone()&&prune(state,keysOf(on.layout())))taken(state);art.sync(true);pool.built()},
     // The nearest thing: {s: how near, text, fn}, or null. index.js weighs it against the wardrobe and the stove.
     // Looked for some ten times a second.
     near(){
@@ -204,12 +207,14 @@ export function using(on){
         wasAlone=alone();state=empty();art.sync();known=false;tries=0;hello()
       }else if(!known&&tries<8&&!wasAlone&&performance.now()-helloAt>900)hello()
       art.tick(dt);hear(dt)
-      line.text=me?busy():''
+      const game=pool.tick(dt);if(game&&me)rise_()
+      line.text=game||(me?busy():'')
       return line.text
     },
-    stand(){if(me)rise_()},
+    pool,stand(){if(me)rise_();pool.stand()},
     company:()=>state.music?'Muusika · '+tunes[state.music.v]:'',
     view(camera){
+      const game=pool.view(camera);if(game)return game
       if(me?.pose!=='dart')return false
       const q=angle(me.o),s=Math.sin(q),c=Math.cos(q),y=lift(me.o)+board.y
       camera.position.set(me.o.x+s*1.15+c*.12,y+.1,me.o.z+c*1.15-s*.12);camera.lookAt(me.o.x,y,me.o.z);return true
@@ -217,6 +222,7 @@ export function using(on){
     // Puts the bodies on their seats (sync.js calls it for everybody in the room, after the walk).
     pose(body,id){
       const own_=id===myId(),u=own_?me:state.users[id],q=u&&(own_?u.pose:poseOf(u)),drink=drinks.get(id)>performance.now()
+      const game=!q&&pool.pose(body,id);if(game){turn(body,game.yaw,0);game.after();return}
       if(!q){
         if(body.userData.athome){body.userData.athome=false;body.rotation.set(0,0,0);body.rotation.order='XYZ';body.position.x=body.position.z=0}
         if(drink)sip(body);return
@@ -244,7 +250,7 @@ export function using(on){
     exit(){
       if(me){me=null;if(home?.arcade?.on)home.arcade.close()}
       win?.win.shut();win?.remove();win=null
-      heard.stop();art.exit();if(net.onHomeUse===hears)net.onHomeUse=null
+      heard.stop();art.exit();pool.exit();if(net.onHomeUse===hears)net.onHomeUse=null
     }
   }
   function sip(body){const {arms,forearms}=body.userData.joints;arms[1].rotation.x=1.15;forearms[1].rotation.x=1.75}
