@@ -167,6 +167,7 @@ const stirs=new Map(),wanted=[]
 let next=0,close=null,asked=0,hinted=false,snored=0,made=false
 function choose(now){
   wanted.length=0;close=null;let best=near
+  if(known.size>300)for(const [id] of known)if(!figures.has(id))known.delete(id) // cows of the tiles left behind
   for(const o of acts.values()){
     if(now>o.until&&(o.done||o.k!=='over')||now>o.until+9e4){acts.delete(o.id);continue}
     const c=find(o.id);if(c)wokenOf(c,o.until)
@@ -227,7 +228,7 @@ onFrame(487.8,dt=>{
   const now=net.now()
   for(const [id,f] of figures){
     const {c}=f,q=f.pose;let o=c.act
-    if(o&&!play(o,f,now,dt)){release(o);c.act=null;mark(c,true);o=null;if(c.q)c.q.at=null}
+    if(o&&!play(o,f,now,dt)){release(o);c.act=null;mark(c,true);o=null;if(c.q)c.q.at=null;where(c);c.y=f.o.position.y;f.look=0}
     if(!o){
       const s=c.q?.at,x=c.o?middle.x+c.o.position.x:s?s.x:c.x,z=c.o?middle.z+c.o.position.z:s?s.z:c.z,a=c.o?c.o.rotation.y+Math.PI:c.q.a??c.a,d=Math.hypot(p.x-x,p.z-z)
       // Awake she looks at who comes near.
@@ -274,7 +275,8 @@ let farmer=null
 function edge(o){
   if(o.id.startsWith('talu'))return {x:middle.x+(paddock.x0+paddock.x1)/2,z:middle.z+(paddock.z0+paddock.z1)/2,ways:[[0,1,(paddock.z1-paddock.z0)/2],[-1,0,(paddock.x1-paddock.x0)/2]]}
   const c=find(o.id);if(!c)return null
-  return {x:c.h.x,z:c.h.z,ways:Array.from({length:14},(_,k)=>{const a=(o.farmer%997+k*3)*Math.PI/7;return [Math.sin(a),Math.cos(a),c.h.r]})}
+  // The nearest edge first: out from the middle past the cow, then to both sides of that.
+  const b=headingOf(c.h.x-o.x,c.h.z-o.z);return {x:c.h.x,z:c.h.z,ways:Array.from({length:14},(_,k)=>{const a=b+(k%2?1:-1)*Math.ceil(k/2)*Math.PI/7;return [Math.sin(a),Math.cos(a),c.h.r]})}
 }
 function clear2(x,z,r){
   const t=town.current(x,z);if(!t||waterbed(t,x,z))return false
@@ -304,7 +306,7 @@ function scold(dt,now){
   if(Math.hypot(place.x-man.g.position.x,place.z-man.g.position.z)>4)man.g.position.set(place.x,floor(place.x,place.z),place.z)
   const q=who(o),d=Math.hypot(man.g.position.x-p.x,man.g.position.z-p.z)
   live(man,dt,{to:s.stands?null:place,speed:R.farmer.pace*1.1,see:q,pose:s.stands?'fist':'',talk:s.stands})
-  if(s.stands&&!farmer.said){farmer.said=1;say(man,farmer.words,5.5,'#7a2418')}
+  if(s.stands&&!farmer.said){farmer.said=1;say(man,farmer.words,5.5,'#7a2418');if(d>11&&mine(o))toast('Taluperemees: „'+farmer.words+'“')}
   // The dog runs ahead of him and round before the one it means.
   const gone=R.farmer.dogPace*Math.max(0,t),from=l.r+R.farmer.far,b=s.home?s.d-1.6:Math.max(l.r+1.5,from-gone),side=s.home?1:1.1+.5*Math.sin(t*1.3),x=e.x+l.u*b-l.v*side,z=e.z+l.v*b+l.u*side,m=dog.position,step=Math.hypot(x-m.x,z-m.z)
   if(farmer.barks||step<30){farmer.way+=Math.min(step,1)}
@@ -331,5 +333,13 @@ testApi({cowTip:{
   shown:()=>[...figures.values()].map(f=>({id:f.c.id,x:f.o.position.x,y:f.o.position.y,z:f.o.position.z,a:f.o.rotation.y,act:f.c.act?.k||'',roll:f.pose.roll,neck:f.pose.neck[0]})),
   figure:id=>figures.get(id)?.o,push,cows:r=>[...about(r)].map(c=>({...claim(where(c)),deep:c.deep,does:c.does,y:c.y})),
   farmer:()=>farmer&&{x:farmer.man.g.position.x,z:farmer.man.g.position.z,dog:{x:farmer.dog.position.x,z:farmer.dog.position.z},said:farmer.said,line:farmer.l},
-  wish:o=>net.send({cow:{wish:o}})
+  wish:o=>net.send({cow:{wish:o}}),
+  // For pictures (dev/cow-film.mjs): an act of this page alone, by the same rules: {id, s, then, luck: a list of numbers 0..1}.
+  replay({id,s=1,then='chase',by=[net.id],in:wait=500,prey=p}){
+    const c=where(find(id)),g=c.h?R.ground(c.h):{x0:middle.x+paddock.x0+.15,x1:middle.x+paddock.x1-.15,z0:middle.z+paddock.z0+1,z1:middle.z+paddock.z1-.15,x:middle.x-6,z:middle.z+10.5}
+    const at=Math.round(net.now()+wait),o={id,at,by,whom:by[0],fresh:true,deep:c.deep||.7,...R.plan(c,s,{x:c.x-Math.cos(c.a)*s,z:c.z+Math.sin(c.a)*s},()=>then==='chase'?.3:.6,g),farmer:3}
+    o.trail=[];let q={x:o.up[0],z:o.up[1],a:o.a};const from=at+R.offAt(o)*1000
+    if(then==='chase')for(let k=1;k<=22;k++){const n=R.hunt(q,prey,.25,g);q=n;o.trail.push([n.x,n.z,n.a,from+k*250]);if(k===22||Math.hypot(n.x-prey.x,n.z-prey.z)<1.75){o.end=o.trail.at(-1);o.butt=k<22;break}}
+    o.until=at+(R.length(o)+R.wary)*1000;acts.set(id,o);return o
+  }
 }})
