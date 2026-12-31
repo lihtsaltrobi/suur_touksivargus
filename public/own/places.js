@@ -98,7 +98,7 @@ export function put(data,at,type,v){
   }
   if(v.elements){
     const e=v.elements,n=e.length===16?4:e.length===9?3:2
-    return plain(data,at,e,n,n,4)
+    return grid(data,at,e,n)
   }
   let a=false
   if(v.isColor||v.r!==undefined){a=set(data,at,v.r);a=set(data,at+1,v.g)||a;return set(data,at+2,v.b)||a}
@@ -110,6 +110,14 @@ export function put(data,at,type,v){
 }
 // count times n numbers of v, step apart. B2358: one for each sort of list: where a line meets several sorts, every number it reads is a thing of its own,
 // and the lot is thrown away each picture.
+// B2360: a matrix is read here and nowhere beside other lists. Where one line of code reads both lists of plain numbers and lists of things (what
+// came in a message from a worker is always such), V8 turns every list of numbers that comes by into a list of things. The camera's matrix went
+// that way, and from it, through copy(), more than half of the city's: each number written into one is then a new object, a matrix takes 80 ns, not 7.
+function grid(data,at,e,n){
+  let changed=false
+  for(let i=0;i<n;i++)for(let k=0;k<n;k++){const q=Math.fround(e[n*i+k]),j=at+4*i+k;if(data[j]!==q&&q===q){data[j]=q;changed=true}}
+  return changed
+}
 function plain(data,at,v,count,n,step){
   let changed=false
   for(let i=0;i<count;i++)for(let k=0;k<n;k++){const q=Math.fround(v[n*i+k]),j=at+step*i+k;if(data[j]!==q&&q===q){data[j]=q;changed=true}}
