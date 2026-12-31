@@ -8,6 +8,12 @@ const plate=(g,x,h,z,c)=>{cyl(g,white,x,h+.012,z,.26,.024,.26);if(c){orb(g,0x8a5
 const dahlias=(g,x,h,z)=>{cyl(g,0x3f6b8c,x,h+.1,z,.1,.2,.1);[[0,.34,0,0xb5263a],[.09,.29,.05,0xe0567a],[-.09,.3,-.03,0xd8432f],[.02,.28,-.1,0xf0c04a]].forEach(([a,b,c,k])=>{cyl(g,0x3f7a4a,x+a*.6,h+b-.08,z+c*.6,.015,.2,.015);orb(g,k,x+a,h+b,z+c,.13,.1,.13)})}
 function bulbs(g,a,b,n,sag=.3){for(let i=0;i<=n;i++){const t=i/n,h=Math.sin(Math.PI*t)*sag;orb(g,i%3?warm:0xffb0a0,a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-h,a[2]+(b[2]-a[2])*t,.09,.11,.09)}}
 
+// Worn ground laid over the grass, along its slope.
+function patch(m,y,u0,v0,u1,v1,c){
+  const i=Math.ceil((u1-u0)/2),j=Math.ceil((v1-v0)/2),g=new T.PlaneGeometry(u1-u0,v1-v0,i,j);g.rotateX(-Math.PI/2);g.translate((u0+u1)/2,0,(v0+v1)/2)
+  const q=g.attributes.position;for(let k=0;k<q.count;k++){const u=q.getX(k),v=q.getZ(k),edge=u<=u0||u>=u1||v<=v0||v>=v1;q.setY(k,y(u,v)+(edge?-.12:.055))}
+  box(m,c,0,0,0,1,1,1).geometry=g
+}
 const build={
   // The canteen's terrace at the back: three walls, a tin roof, the back table by the warm lamp.
   terrass(m,y,o){
@@ -27,10 +33,11 @@ const build={
     {const g=group(m,.4,y(.4,-2.6)+.08,-2.6);cyl(g,0x34302e,0,.5,0,.5,.9,.5);box(g,0xff8a3d,0,.45,.24,.26,.22,.04);cyl(g,0x34302e,0,1.8,0,.14,1.8,.14)}
     {const g=group(m,4.3,y(4.3,-2.5)+.08,-2.5);cyl(g,0x9a6f45,0,.5,0,.78,1,.78);for(const h of [.2,.8])cyl(g,dark,0,h,0,.81,.06,.81);cyl(g,0xb98a52,0,1.02,0,.7,.06,.7)}
     bulbs(m,[-4.8,2.6,3.2],[4.8,2.6,3.2],18,.25)
-    return ()=>{sign(o,'SÖÖKLA KOLMAS KOTLET',0,3.35,3.25,6.4,.62,'#5b2f2a','#ffe9c2');sign(o,'Täna: kotlet, kartul, hapukapsas',-.9,2.2,-3.13,3,.4,'#24312a','#f4f1e8');sign(o,'HAPUKAPSAS',4.3,y(4.3,-2.5)+.62,-2.09,.62,.16,'#f4f1e8','#5b2f2a')}
+    return ()=>{sign(o,'SÖÖKLA KOLMAS KOTLET',0,3.35,3.25,6.4,.62,'#5b2f2a','#ffe9c2');sign(o,'Täna: kotlet, kartul, hapukapsas',-3.25,2.2,-3.13,3,.4,'#24312a','#f4f1e8');sign(o,'HAPUKAPSAS',4.3,y(4.3,-2.5)+.62,-2.09,.62,.16,'#f4f1e8','#5b2f2a')}
   },
   // Boxes by the harbour at night: three containers, a mast with a lamp, two pallets.
   sadam(m,y,o){
+    patch(m,y,-14,-14,13,13,0x8d8a82)
     const box40=(u,v,a,c)=>{const g=group(m,u,y(u,v),v,a);box(g,c,0,1.3,0,6.1,2.5,2.45);for(let i=0;i<13;i++)for(const e of [-1,1])box(g,c-0x101010,-2.8+i*.467,1.3,e*1.24,.12,2.3,.05);for(const e of [-1,1])box(g,dark,e*3.02,1.3,0,.08,2.6,2.5);for(const e of [-.35,.35])box(g,steel,3.08,1.3,e,.04,2.2,.05)}
     box40(-8,-7,0,0x2f6d8f);box40(-8,-9.7,0,0xa8452f);box40(-1.2,-8.4,Math.PI/2,0x4f7a4a)
     {const g=group(m,8.6,y(8.6,-6.2),-6.2);cyl(g,steel,0,3.5,0,.18,7,.18);box(g,0x9b988f,0,.2,0,.7,.4,.7);box(g,dark,0,7,.3,.9,.2,.7);box(g,0xfff3c9,0,6.88,.3,.76,.05,.56)}
@@ -85,8 +92,8 @@ const build={
 }
 export function site(parent,id,y){
   const o=group(parent),m=group(o),words=build[id](m,y,o);bake(m,'waste-story-'+id);words()
-  // A sign is read from its front only; from behind it is dark wood.
-  for(const s of [...o.children])if(s!==m&&s.isMesh){const b=new T.Mesh(s.geometry,back);b.rotation.y=Math.PI;b.position.z=-.01;s.add(b)}
+  // A sign is read from its front only; from behind it is dark wood, or the cloth of a banner.
+  for(const s of [...o.children])if(s!==m&&s.isMesh){const b=new T.Mesh(s.geometry,backs[id]||backs.puu);b.rotation.y=Math.PI;b.position.z=-.01;s.add(b)}
   return o
 }
-const back=new T.MeshStandardMaterial({color:0x6b4a2f,roughness:.9})
+const of=color=>new T.MeshStandardMaterial({color,roughness:.9}),cloth=of(0xe9dfc6),backs={puu:of(0x6b4a2f),suvila:cloth,mets:cloth}

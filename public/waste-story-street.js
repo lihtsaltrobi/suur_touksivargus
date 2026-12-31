@@ -7,7 +7,7 @@ import {folk,isDown} from './folk.js'
 import {pose} from './cutscene.js'
 import {seated,swing} from './venue-people.js'
 import {headingTo} from './facing.js'
-import {clearings} from './clearings.js'
+import {clearings,floors} from './clearings.js'
 import {setExtras,slab} from './props-rules.js'
 import {releaseMouse} from './input.js'
 import {site} from './waste-story-art.js'
@@ -17,9 +17,11 @@ import {cast} from './waste-story-people.js'
 import {memory,side} from './waste-story-rules.js'
 import {story} from './waste-story.js'
 import {inside as busy} from './mission.js'
-import {G,w,p,ui,town,outside,scene,floor,distance,down,onFrame,onPrompt,ask,seldom,testApi} from './game.js'
+import {G,w,p,ui,town,outside,scene,distance,down,onFrame,onPrompt,ask,seldom,testApi} from './game.js'
 
-for(const [id,s] of Object.entries(sites))for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const q=at(id,i*s.r*.7,j*s.r*.7);clearings.push([q.x,q.z,s.r*.5])}
+const open=Object.entries(sites).flatMap(([id,s])=>[-1,0,1].flatMap(i=>[-1,0,1].map(j=>{const q=at(id,i*s.r*.7,j*s.r*.7);return [q.x,q.z,s.r*.5]})))
+clearings.push(...open)
+floors.push(t=>{for(const q of open)if(Math.max(Math.abs(q[0]-t.x),Math.abs(q[1]-t.z))<150+q[2])t.keep.push(q)}) // the woods of the land cover ask the tile's own list (verges.js)
 const NEAR=190,FAR=230,built=new Map()
 function places(){
   const on=p.room==='city'
@@ -37,21 +39,23 @@ function places(){
 // ---- Who is where now.
 const gate=(u,v,a)=>{const q=inYard(u,v);return {x:q.x,z:q.z,a:1.91+a}}
 const spots={
-  vanahaerra:{at:at('terrass',-1.9,-2.35,Math.PI),sit:true,after:'raskekast',line:'Kotlet on täna hea. Istu, kui aega on.'},
+  vanahaerra:{at:at('terrass',-1.9,-2.35,Math.PI),sit:true,up:.08,after:'raskekast',line:'Kotlet on täna hea. Istu, kui aega on.'},
   leida:{at:at('suvila',2.6,-1.6,Math.PI-.4),after:'juubel',line:'Kartulisalatit on veel. Viis kaussi.'},
-  saask:{at:gate(4.4,18.6,0),after:'kotlet',line:'Ma lihtsalt joon siin kohvi. Avalik tänav.'},
+  saask:{at:gate(4,17.2,0),after:'kotlet',line:'Ma lihtsalt joon siin kohvi. Avalik tänav.'},
   virve:{at:gate(.9,-8.6,Math.PI),after:'kviitung',when:c=>c.virve==='jaab',line:'Raamat klapib. Esimest korda elus on see ainult üks raamat.'}
 }
 const people=new Map()
 let next=0
 const wants=(s,id)=>s.done.includes(spots[id].after)&&(!spots[id].when||spots[id].when(s.chose))
+const heightOf=q=>town.height(q.at.x,q.at.z)+(q.up||0)-(q.sit?.34:0)
 function folkHere(){
   const s=story.view,on=!!s&&p.room==='city'&&!w.game&&!busy()
   for(const id of Object.keys(spots)){
     const q=spots[id],o=people.get(id),want=on&&wants(s,id)&&distance(q.at)<(o?70:60)
     if(o&&!want){dispose(o.g);people.delete(id)}
-    if(!o&&want){
-      const c=cast[id],g=group(scene,q.at.x,floor(q.at.x,q.at.z)-(q.sit?.34:0),q.at.z,q.at.a),body=figure(g,c.look,c.profile)
+    if(o)o.g.position.y=heightOf(q)
+    if(!o&&want&&town.current?.(q.at.x,q.at.z)?.built){
+      const c=cast[id],g=group(scene,q.at.x,heightOf(q),q.at.z,q.at.a),body=figure(g,c.look,c.profile)
       g.name=c.name;folk(g,{name:c.name,model:body,role:true,talk:false});people.set(id,{g,body,q,id,n:people.size});return
     }
   }
@@ -62,7 +66,7 @@ function talk(o){
 }
 onPrompt(78.374,()=>{
   if(!people.size||p.room!=='city'||w.game||down()||p.ride||p.seat||p.carry||busy())return false
-  for(const o of people.values())if(!isDown(o.g)&&distance(o.g.position)<2.5)return ask('E','Räägi · '+cast[o.id].name,()=>talk(o))
+  for(const o of people.values())if(!isDown(o.g)&&distance(o.g.position)<(o.q.sit?3.1:2.5))return ask('E','Räägi · '+cast[o.id].name,()=>talk(o))
   return false
 })
 onFrame(304.66,()=>{

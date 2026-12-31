@@ -16,7 +16,7 @@ export const jlugu={jlugu(m,{p,now,c,w}){
   if(o.heard===true&&w.wasteStory.heard(p.uid,now))return showStory(w,p.uid)
   if(o.test&&typeof o.test==='object'&&w.testState){
     const {done,chose,ring}=o.test
-    w.wasteStory.set(p.uid,{call:null,...Array.isArray(done)&&{done:order.filter(id=>done.includes(id)),next:0},...chose&&{chose:clean(chose)},end:Array.isArray(done)&&done.includes(order.at(-1))?endOf(clean(chose)):''},now)
+    w.wasteStory.set(p.uid,{call:null,...Array.isArray(done)&&{done:order.filter(id=>done.includes(id)),next:now+36e5},...chose&&{chose:clean(chose)},end:Array.isArray(done)&&done.includes(order.at(-1))?endOf(clean(chose)):''},now)
     if(ring)w.wasteStory.ring(p.uid,now)
     showStory(w,p.uid,ring?{ring:true}:{})
   }

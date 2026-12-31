@@ -47,12 +47,12 @@ onUi(620.99,()=>{if(ringing&&performance.now()>ringing&&free()){ringing=0;ring()
 export function page(){
   const s=story.view;if(!s)return []
   const out=[],id=s.open,d=id&&missionOf(id),c=id&&calls[id]
-  if(d)out.push(card(el('b','ph-big',d.title),text(s.call?.heard?c.text:(c.who||worker())+' helistas.'),actions(s.call?.heard?button('Näita teed',()=>start(id),'go','route'):button('Helista tagasi',()=>answer(),'go'))))
+  if(d)out.push(card(el('b','ph-big',d.title),text(s.call?.heard?c.text:(c.who||worker())+' helistas.'),actions(s.call?.heard?button('Näita teed',()=>start(id),'go','route'):button('Helista tagasi',()=>{phoneApp.close();setTimeout(answer,350)},'go'))))
   if(s.done.length){
     const rows=Object.keys(names).map(who=>[who,memory(s.chose,who)]).filter(q=>q[1].length)
     out.push(heading('Kes mida mäletab'),list(...rows.map(([who,l])=>row({title:names[who],sub:l.join(' ')}))),card(...mood(s.chose).map(t=>text(t))))
   }
-  if(s.end)out.push(card(el('b','ph-big',s.end==='pere'?'Labidas':'Tass'),text('„'+sentence(s.chose,s.end)+'“'),note(after[s.end])))
+  if(s.end)out.unshift(card(el('b','ph-big',s.end==='pere'?'Labidas':'Tass'),text('„'+sentence(s.chose,s.end)+'“'),note(after[s.end])))
   else if(s.done.length&&!id&&s.done.length<order.length)out.push(note('Praegu on vaikne. Keegi helistab varsti.'))
   return out
 }
