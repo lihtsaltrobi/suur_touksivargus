@@ -106,6 +106,9 @@ function one(r,time,dt){
   pose.x=q.x;pose.y=q.y;pose.z=q.z;pose.a=a
   if(r.u!==undefined&&u<r.u-5){r.done=-1;r.cell=-1;r.place=null;lay(r)} // round again
   r.u=u;const key='street:'+car.id,pl=r.place
+  // One that stands for no work of its own (or whose work never ends) gives the place up: nobody waits behind it for ever.
+  r.still=(car.speed||0)>.2||r.work&&time-r.work.at<r.work.plan.end+5?0:(r.still||0)+dt
+  if(r.still>60){r.still=0;r.work=null;r.riding=true;r.done=Math.max(r.done,r.cell);lifts.delete(key);release(car);car.hold=0;r.stuck=(r.stuck||0)+1}
   if(!r.work){
     if(pl&&r.cell>r.done){
       const d=(pl.u-u)*car.way.pace
