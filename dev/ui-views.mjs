@@ -37,6 +37,7 @@ export const views=[
   row('graffiti','Graffiti',`()=>g.ui.graffiti(()=>{})`,'#paint'),
   row('huvipunkt','Huvipunkt',`()=>g.ui.place([{name:'Raekoda',type:'Muuseum',address:'Raekoja plats 1',site:'https://example.org',url:'https://example.org'}])`,'#venue'),
   row('pank','Pangaautomaat',`()=>test.bank.show(null)`,'#panel[open]',{wait:1800}),
+  ...[['','esikaas','front'],['-koik','kõik','all'],['-sina','sina','me']].map(([n,name,tab])=>row('rikkad'+n,'Rikaste edetabel · '+name,`()=>{${n==='-sina'?"g.net.send({rikkad:{test:'round'}});":''}test.rich.open('${tab}')}`,'#rich[open]',{wait:2600})),
   row('ilmajaam','Ilmajaam',`()=>test.climate.show({name:'Tallinn-Harku'})`,'#ilmajaam'),
   row('peatus','Peatuse sõiduplaan',`()=>{const all=test.town.transit.network.stops;test.stopTimes.show({...(all.find(s=>test.stopTimes.lines(s).length>3)||all[0]),name:'Toompuiestee'})}`,'#peatus'),
   row('sahver','Köögi sahver',`()=>test.pantry.open('kitchen')`,'#panel[open]'),

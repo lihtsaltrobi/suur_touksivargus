@@ -21,6 +21,7 @@ export const look=[
   [['app-messages','app-wall','app-post','app-alerts','app-brigaad','app-insure','app-scores'],'Telefon: tühjad äpid','Must ekraan ja üks hall rida, mis ei ütle, mida teha.'],
   [['juuksur','riietus'],'Juuksur ja riietus','Tegelane on väike ja valikud on rippmenüüdes, mitte piltidena.'],
   [['app-work','app-jobs','app-bourse','app-bankapp','app-taxi','app-news','app-majandus','app-story','app-events','app-election','app-math','app-towns','app-fish','app-codriver','app-jasper','app-camera','app-jouk','app-firma','app-toit'],'Telefon: loendid','Ühtsed ja selged, aga teine rida on 10–12 px ja hall.'],
+  [['rikkad','rikkad-koik','rikkad-sina'],'Rikaste edetabel','B2227: ajalehe esikülg nägudega, kogu nimekiri ja enda lugu; ühised aknaosad.'],
   [['pank'],'Pangaautomaat','Päris masin, oma nägu. Ainult klahvid on telefonis kitsad.'],
   [['graffiti','vihmavari'],'Graffiti ja vihmavarjud','Näed kohe, mida saad.'],
   [['stseen'],'Loo stseen','Puhas pilt, üks rida teksti.'],

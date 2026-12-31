@@ -30,6 +30,14 @@ A page of the game may say any reason, so only a known one with the right sign c
 
 **The makers' warning:** when a source has brought €5000 or more today, and three times its usual day of the last week, the server's log says `money-jump` with the reason and the sums, once a day for each (`jump` in the same file). A source without a past says so from €20 000.
 
+## What somebody is worth
+
+B2227; `server/net-worth.mjs` is the one place that adds it up, and the list of the rich (Kuldkajakas, `server/rich.mjs`) is made of it. Every store has a `worth()` that says what the game would pay back now by the same rule as its sale; there is no second price list, and asking changes nothing. A new thing that can be sold back needs a `worth()` in its store, a line there and a test in `tests/rich.test.mjs`.
+
+Counted: pocket and chips, the account, deposits (a risk deposit at its stake), shares with their dividends, coins, the fund and bonds, homes without furniture, furniture, rents in the till, vehicles, firms as if closed, projects and deals; less the loan. Not counted, as nobody buys it back: garages, plots, weapons, clothes, goods in the boot, a gang's till.
+
+A round begins every five minutes and takes a few milliseconds at a time. A new issue begins with the first round of a day; the place and the sum of the last one stay beside the new. `node dev/rich-check.mjs` shows it on a real server, with a restart.
+
 ## What money earns while it waits
 
 B2247; the numbers stand in `public/interest-rules.js`, the account's rules in `public/bank-rules.js`.
