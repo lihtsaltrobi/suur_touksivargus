@@ -457,3 +457,46 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
   #panel .buttons:is(#outfit *,#salon *){margin-right:-16px;background:var(--ink)}
   #panel .win-arrow+.win-value{width:106px;padding:0}
 }
+/* B2227: Kuldkajakas, the list of the rich (rich-list.js): a page of a paper on the same ground; lines between people, no boxes. */
+#rich .win-body>:not(.win-row){margin-right:22px}
+.rich-motto{margin:0 0 10px;font-size:var(--s);font-weight:600;color:var(--dim)}
+.rich-all{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 22px;margin-block:0 8px;padding:10px 0;border-block:4px solid var(--gold)}
+.rich-all :is(dt,dd){margin:0;overflow-wrap:anywhere}
+.rich-all dt{font-size:var(--s);font-weight:600;color:var(--dim)}
+.rich-all dd{font-size:var(--l);font-weight:1000}
+.rich-all dd.rich-way{font-size:var(--s);font-weight:800}
+#rich :is(.rich-lead,.rich-row){display:grid;width:calc(100% - var(--side) - 22px);min-height:44px;padding:12px 0;border:0;border-bottom:2px solid var(--line);border-radius:0;background:none;color:#fff;font:600 var(--m)/1.35 'DM Phone',DM,Arial;text-align:left;cursor:pointer;gap:4px 18px}
+#rich .rich-lead{grid-template-columns:auto minmax(0,1fr);align-items:start}
+#rich .rich-row{grid-template-columns:64px auto minmax(0,1fr) auto;align-items:start}
+.rich-face{position:relative;display:grid;place-items:center;overflow:hidden;background:var(--line);color:var(--dim);font-weight:1000}
+.rich-face img{width:100%;height:100%;object-fit:cover}
+.rich-face.first{width:clamp(120px,15vw,208px);aspect-ratio:1;font-size:var(--xl)}
+.rich-face.next{width:104px;height:104px;font-size:var(--xl)}
+.rich-face.small{width:64px;height:64px;font-size:var(--l)}
+.rich-text{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.rich-head{font-size:var(--l);font-weight:1000;line-height:1.15}
+.first .rich-head{font-size:clamp(24px,3.6vh,32px)}
+.rich-n{color:var(--gold)}
+.rich-who{font-size:var(--m);font-weight:600}
+.rich-who b,.rich-name{font-weight:1000;font-size:var(--l)}
+#rich :is(.rich-lead,.rich-row,.rich-top) small{font-size:var(--s);font-weight:600;color:var(--dim)}
+.rich-place{display:grid}
+.rich-place b,.rich-sum b{font-size:var(--l);font-weight:1000}
+.rich-sum{display:grid;justify-items:end;text-align:right}
+.rich-sum b{color:var(--mint)}
+.rich-row.me .rich-place b{color:var(--gold)}
+#rich small.up{color:var(--mint)}
+#rich small.down{color:var(--red)}
+.rich-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin-block:4px 10px}
+#rich :is(.rich-lead,.rich-row):hover:where(body:not(.touch) *){background:var(--line)}
+#rich :is(.rich-lead,.rich-row):focus-visible,body.padmenu #rich :is(.rich-lead,.rich-row):focus{outline:3px solid var(--gold)!important;outline-offset:0!important;box-shadow:none!important}
+@media(max-width:700px){
+  .rich-all{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px}
+  .rich-all>:first-child{grid-column:1/-1}
+  #rich :is(.rich-lead,.rich-row){gap:4px 12px}
+  #rich .rich-row{grid-template-columns:52px 52px minmax(0,1fr)}
+  #rich .rich-row .rich-sum{grid-column:3;grid-row:2;display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;justify-content:start;text-align:left}
+  .rich-face.small{width:52px;height:52px}
+  .rich-face.next{width:72px;height:72px}
+  .first .rich-head{font-size:21px}
+}

@@ -153,7 +153,7 @@ export function connect(player,event,onContact,notice){
     if(m.air)net.air?.(m.air)
     // B906: pickups that arrive before pickups.js listens wait in net.early.
     if(m.pickup)net.onPickup?net.onPickup(m.pickup):(net.early??=[]).push(m.pickup)
-    if(m.board)net.onBoard?.(m.board)
+    if(m.rikkad)net.onRich?.(m.rikkad) // B2227: the list of the rich
     if(m.snapKey)net.snapKey=m.snapKey // B923: names this player's photo uploads
     if(m.photos){net.photos=m.photos;net.onPhotos?.(m.photos)}
     if(m.math){net.math=m.math;net.onMath?.(m.math)} // B924

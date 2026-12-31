@@ -94,8 +94,8 @@ test('a refusal says why and goes back to the amounts',()=>{
 })
 test('without a machine there are only the lists',()=>{
   const v=see(null,'kalev',10,10),s=open(v);assert.equal(s.step,'menu')
-  assert.deepEqual(rows(s,v).filter(Boolean).map(r=>r.go),['info','board','gone'])
-  assert.ok(digitsPick(s));assert.equal(press(s,v,'6').step,'board')
+  assert.deepEqual(rows(s,v).filter(Boolean).map(r=>r.go),['info','rich','gone'])
+  assert.ok(digitsPick(s));assert.equal(press(s,v,'6').step,'rich')
 })
 test('the keyboard: digits of both rows, Enter, backspace; Esc is the dialog\'s own',()=>{
   assert.equal(keyOf('Digit7'),'7');assert.equal(keyOf('Numpad0'),'0');assert.equal(keyOf('NumpadEnter'),'ok')

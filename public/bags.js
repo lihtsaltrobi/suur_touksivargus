@@ -8,7 +8,6 @@ import {toast,mapMarks} from './hud.js'
 import {bag,words,listed,mayTake,without,withThings,cleanThings,empty} from './bag-rules.js'
 import {gearOf} from './gear-rules.js'
 import {gear as kit} from './gear.js'
-import {report} from './bank.js'
 import * as sound from './sound.js'
 import {G,p,w,net,stats,town,outside,down,onSetup,onFrame,onPrompt,ask,testApi,distance,inTime} from './game.js'
 
@@ -69,14 +68,14 @@ function receive(m){
   }
   if(m.add)add(m.add)
   if(m.gone)drop(m.gone)
-  if(m.left){const {id,n,things}=m.left;leave(id,things);say(words.left(listed(n,cleanThings(things))));report(true)}
+  if(m.left){const {id,n,things}=m.left;leave(id,things);say(words.left(listed(n,cleanThings(things))))}
   if(m.got){
     const {n,things,name,own}=m.got,list=listed(n,put(things))
-    sound.blip();say(own?words.back(list):words.got(name||'?',list));report(true)
+    sound.blip();say(own?words.back(list):words.got(name||'?',list))
   }
-  if(m.lost){say(words.lost(m.lost.name||'?',listed(m.lost.n,cleanThings(m.lost.things))));report(true)}
+  if(m.lost){say(words.lost(m.lost.name||'?',listed(m.lost.n,cleanThings(m.lost.things))))}
   if(m.again)put(m.again.things)
-  if(m.home){const list=listed(m.home.n,put(m.home.things));if(list)say(words.home(list));report(true)}
+  if(m.home){const list=listed(m.home.n,put(m.home.things));if(list)say(words.home(list))}
   if(m.error){if(m.error==='gone')drop(m.id);toast(words[m.error]||words.gone)}
 }
 const me=()=>({...p,room:p.room,heli:G.heli,boat:G.boat})

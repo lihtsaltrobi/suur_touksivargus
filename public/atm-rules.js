@@ -11,7 +11,7 @@ export const waits={card:320,pin:140,wait:500,cash:700,back:420}
 export const quick=[20,50,100,200,500]
 const at=(step,o)=>({step,kind:'',pin:0,text:'',op:null,result:null,due:false,bill:null,...o})
 // The rows whose keys are also numbered: there a digit takes a row, in the others it is typed.
-const numbered=new Set(['menu','balance','info','board','move','fail','slip'])
+const numbered=new Set(['menu','balance','info','move','fail','slip'])
 export const digitsPick=s=>numbered.has(s.step)
 export const stay=s=>s.step==='pin'&&s.pin<PIN?0:waits[s.step]||0
 
@@ -44,7 +44,7 @@ export function rows(s,v){
       if(bankOf(v.a.bank)){r[0]={label:'Too konto siia',sub:moveFee(v.a)?'tasu '+euro(moveFee(v.a)):'tasuta',go:'move'};r[2]={label:'Kontojääk',go:'balance'}}
       else r[0]={label:'Ava konto',sub:'tasuta',go:'choose'}
     }
-    r[4]={label:'Pangad ja tasud',go:'info'};r[5]={label:'Rikkuse edetabel',go:'board'}
+    r[4]={label:'Pangad ja tasud',go:'info'};r[5]={label:'Rikkuse edetabel',go:'rich'} // B2227: a window of its own: atm.js
     r[7]={label:'Lõpeta',go:'gone'}
   }else if(s.step==='amount'){
     const most=top(s.kind,v),row=(n,label=euro(n),sub)=>({label,sub,off:n<=0||n>most,go:n})
@@ -55,7 +55,7 @@ export function rows(s,v){
   else if(s.step==='move'){r[3]={label:'Jah, too siia',go:'choose'};r[7]=back}
   else if(s.step==='fail')r[7]={label:'Tagasi',go:s.kind==='in'||s.kind==='out'?s.kind:'menu'}
   else if(s.step==='slip'){r[3]={label:'Uus tehing',go:'menu'};r[7]={label:'Lõpeta',go:'gone'}}
-  else if(s.step==='balance'||s.step==='info'||s.step==='board')r[7]=back
+  else if(s.step==='balance'||s.step==='info')r[7]=back
   return r
 }
 const ask=(kind,n,v)=>at('wait',{kind,op:kind==='out'?{withdraw:n}:{deposit:n},bill:{kind,n,fee:feeOf(kind,v,n)}})

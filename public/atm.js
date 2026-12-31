@@ -39,7 +39,6 @@ const pages={
   },
   info:(s,v)=>h('Pangad ja tasud')+banks.map(b=>'<section'+(b.id===v.a.bank?' class=mine':'')+'><b>'+b.name+'</b> · '+b.where+(b.id===v.a.bank?' · teie pank':'')+
     '<small>Sisse: '+feeText(b,'in')+' · välja: '+feeText(b,'out')+' · korraga '+(b.limit<1e9?'kuni '+euro(b.limit):'piiranguta')+' · üleviimine '+percent(b.move)+'</small></section>').join('')+'<small>Teise panga tänavaautomaat: lisaks '+euro(guestFee)+' iga kord.</small>',
-  board:(s,v)=>h('Rikkuse edetabel')+'<ol>'+v.board()+'</ol><small>Sularaha ja konto kokku. „Kood“: mängija kasutas rahakoodi.</small>',
 }
 const keys=[['1','1'],['2','2'],['3','3'],['cancel','Tühista'],['4','4'],['5','5'],['6','6'],['fix','Paranda'],['7','7'],['8','8'],['9','9'],['ok','Kinnita'],['0','0']]
 const side=from=>'<div class=side>'+[0,1,2,3].map(i=>'<button type=button data-row='+(from+i)+'></button>').join('')+'</div>'
@@ -49,9 +48,9 @@ const frame=v=>'<div id=pank tabindex=-1 lang=et style="--bank:'+(v.here?.color|
   '<div class=desk><div class=pad>'+keys.map(([k,t])=>'<button type=button data-key='+k+'>'+t+'</button>').join('')+'</div>'+
   '<div class=slots>'+slot('card','Kaart','')+slot('slip','Kviitung','')+'</div></div>'+slot('cash','Raha','<em></em><em></em><em></em>')+'</div>'
 
-// dialog: the #panel; view(): {here, a, cash, name, board()}; act(op): the operation's {ok, text}; missed(text): the
+// dialog: the #panel; view(): {here, a, cash, name}; act(op): the operation's {ok, text}; missed(text): the
 // same for a player who has left.
-export function machine(dialog,{view,act,missed}){
+export function machine(dialog,{view,act,missed,rich}){
   const box=dialog.querySelector('section')
   box.innerHTML=frame(view())
   const root=box.firstChild,page=root.querySelector('.page'),labels=[...root.querySelectorAll('.rows span')],sides=[...root.querySelectorAll('.side button')]
@@ -72,7 +71,7 @@ export function machine(dialog,{view,act,missed}){
   function to(next){
     if(next===s)return
     const was=s.step;s=next
-    if(s.step==='gone')return dialog.close()
+    if(s.step==='gone'||s.step==='rich'){dialog.close();if(s.step==='rich')rich();return}
     draw()
     if(s.step!==was&&(s.step==='cash'||s.step==='wait'&&s.kind==='in'))rustle(s.step==='cash'?.6:.5)
     const op=s.op
@@ -105,7 +104,7 @@ export function machine(dialog,{view,act,missed}){
   return {
     // Once the dialog is open: the first picture, and the card goes in.
     start(){root.focus({preventScroll:true});draw();arm()},
-    // Something shown has changed (the board, the account).
+    // Something shown has changed (the account).
     refresh(step){if(live()&&s.step===step)draw()},
     get state(){return s},live,key
   }

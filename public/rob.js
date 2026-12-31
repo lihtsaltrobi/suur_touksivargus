@@ -4,7 +4,6 @@
 import {rob,robbable,pocket} from './rob-rules.js'
 import {crimes} from './chase.js'
 import {offend} from './police-play.js'
-import {report} from './bank.js'
 import {toast} from './hud.js'
 import {T,sign,dispose} from './art.js'
 import * as sound from './sound.js'
@@ -38,7 +37,6 @@ function handOver(a){
   net.send({rob:{id:a.id,n}})
   if(again)return
   log.push({lost:n,by:a.by})
-  report(true)
   toast(n?(a.name||w.name(a.by))+' röövis sinult '+n+' €':(a.name||w.name(a.by))+' üritas sind röövida · taskud tühjad')
 }
 // B1496: d.paid means the server moved the money between the two purses itself; the victim learns it here.
@@ -51,7 +49,7 @@ function settled(d){
   }
   if(d.by===net.id&&!paid.has(d.id)){
     paid.add(d.id)
-    if(d.n>0){if(!d.paid)earn(stats,d.n,'rob');report(true);offend(crimes.robbery);sound.ping()}
+    if(d.n>0){if(!d.paid)earn(stats,d.n,'rob');offend(crimes.robbery);sound.ping()}
     toast(d.n?'Röövisid '+d.n+' € · '+w.name(d.on):w.name(d.on)+' taskud on tühjad · alla '+rob.least+' €')
   }
   if(d.n>0)pop(d)

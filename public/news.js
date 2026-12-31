@@ -6,11 +6,13 @@ import {paper,ago,unseen,news} from './news-rules.js'
 import {toast} from './hud.js'
 import {mount,el,segmented,button,keyed,redraw} from './phone-ui.js'
 import {moneyPage} from './news-money.js' // B2252
+import {openRich} from './rich-list.js' // B2227
+import {paper as gold} from './rich-rules.js'
 import {onSetup,onUi,p,net,phoneApp} from './game.js'
 
 const seenKey='news.seen'
 const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
-let box,list,view='news',pages=[],leaf=0,items=[],seen=0,drawn='',asked=0,wasOnline=false
+let box,list,rich,view='news',pages=[],leaf=0,items=[],seen=0,drawn='',asked=0,wasOnline=false
 try{seen=+localStorage.getItem(seenKey)||0}catch{}
 const reading=()=>phoneApp.open&&phoneApp.app==='news'
 function mark(){
@@ -52,7 +54,7 @@ function draw(force){
     return li
   }))
   if(!items.length)list.append(tag('li','sys','Toimetus magab veel. Uudised tulevad varsti.'))
-  redraw(box,head,el('div','pages',tabs),list)
+  redraw(box,head,el('div','pages',tabs),rich,list)
 }
 function got(m){
   const item=m?.item
@@ -64,6 +66,7 @@ function got(m){
 }
 onSetup(()=>{
   ({box}=mount('news','Uudised','newsApp',paper.name))
+  rich=button('Rikaste edetabel · '+gold.name,()=>{phoneApp.toggle();openRich()});keyed(rich,'rich')
   list=tag('ol','news');list.setAttribute('aria-live','polite')
   phoneApp.addApp('news',{title:'Uudised',el:box,show:on=>{if(on){drawn='';view='news';leaf=0;load();mark();draw(true)}}})
   net.onNews=got
