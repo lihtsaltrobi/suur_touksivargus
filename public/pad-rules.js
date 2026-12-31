@@ -39,6 +39,8 @@ export const layers={
   onneratas:{[B.cross]:'KeyE',[B.circle]:'KeyX',[Y]:'KeyF',[B.options]:'Tab'},
   // B2184: billiards: the left stick aims and sets the strength, the right one aims finely, the triggers strength, the D-pad where the ball is hit.
   piljard:{[B.cross]:'KeyE',[B.circle]:'KeyX',[Y]:'KeyC',[B.square]:'KeyF',[L]:'ShiftLeft',[R]:'KeyR',[B.left]:'ArrowLeft',[B.right]:'ArrowRight',[B.up]:'ArrowUp',[B.down]:'ArrowDown',[B.options]:'KeyQ'},
+  // B2184: poker at home: raise or start, pay or neighbours, fold, the size or the length.
+  kodupokker:{[B.cross]:'KeyE',[B.circle]:'KeyX',[Y]:'KeyF',[L]:'KeyQ',[R]:'KeyT'},
   // B2081: at the blackjack table: a chip or a card, enough, back or split, the chip's value or double.
   blackjack:{[B.cross]:'KeyE',[B.circle]:'KeyX',[Y]:'KeyF',[L]:'KeyQ',[R]:'KeyT',[B.options]:'Tab'},
   veil:{[B.cross]:'',[B.circle]:'Escape'}

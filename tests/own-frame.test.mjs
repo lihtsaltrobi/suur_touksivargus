@@ -12,12 +12,12 @@ function stage({slow=false,log=[]}={}){
   const device={limits:{maxVertexBuffers:8},createBindGroupLayout:d=>d,createPipelineLayout:d=>d,createShaderModule:d=>d,createRenderPipeline:d=>d,
     createRenderPipelineAsync:d=>slow?new Promise(r=>waits.push(()=>r(d))):Promise.resolve(d),
     createCommandEncoder:()=>({beginRenderPass:d=>{log.push(['pass',d.label,d.colorAttachments[0]?.loadOp,d.depthStencilAttachment?.depthLoadOp]);return pass(d)},finish:()=>'list'}),queue:{submit:l=>log.push(['submit',l.length])}}
-  let at=0,ids=0,kept=0,touched=0;const groups=new Map()
-  const store={info:{},ring(n){const b={buffer:RING,at,view:new Float32Array(n)};at+=Math.ceil(n*4/256)*256;return b},lease(n){const b={buffer:KEPT,at:kept,view:new Float32Array(n)};kept+=Math.ceil(n*4/256)*256;return b},touch(){touched++},free(){},flush(){},end(){at=0},buffer:a=>a,texture:t=>({id:t?.id??0}),sampler:k=>k,
+  let at=0,ids=0,kept=0,touched=0;const groups=new Map(),slots={} // (slots: as in own/store.js the same objects serve every picture)
+  const store={info:{},ring(n){let b=slots[at];if(b?.view.length!==n)b=slots[at]={buffer:RING,at,view:new Float32Array(n)};at+=Math.ceil(n*4/256)*256;return b},lease(n){const b={buffer:KEPT,at:kept,view:new Float32Array(n)};kept+=Math.ceil(n*4/256)*256;return b},touch(){touched++},free(){},flush(){},end(){at=0},buffer:a=>a,texture:t=>({id:t?.id??0}),sampler:k=>k,
     group(l,e){const k=JSON.stringify([l.label,e.map(q=>q.resource)]);let g=groups.get(k);if(!g)groups.set(k,g={id:++ids});return g},
     target:r=>({colour:['view'],resolve:[],depth:'deep',formats:{colour:['rgba16float'],depth:'depth24plus'},samples:4,width:4,height:4})}
   const tint={value:1},programs=new Map(),asks={n:0}
-  const programOf=(m,o,s,p)=>{asks.n++;const key=m.type+p.kind;let q=programs.get(key);if(!q)programs.set(key,q={key,vertex:'v',fragment:'f',attributes:[{name:'position',each:false,parts:[{format:'float32x3',location:0,offset:0}]}],commons:[{name:'tint',wrapper:tint,type:'float',at:0}],textures:[],own:{size:28,fields:[]},bones:0});return q}
+  const programOf=(m,o,s,p)=>{asks.n++;const key=m.type+p.kind+(o.isSkinnedMesh?'bones':'');let q=programs.get(key);if(!q)programs.set(key,q={key,vertex:'v',fragment:'f',attributes:[{name:'position',each:false,parts:[{format:'float32x3',location:0,offset:0}]}],commons:[{name:'tint',wrapper:tint,type:'float',at:0}],textures:[],own:{size:28,fields:[]},bones:o.isSkinnedMesh?32:0});return q}
   const canvas={width:4,height:4},later=[]
   const r=makeRenderer({canvas,context:null,device,store,text:{programOf,enter(){},write(d){const n=d[0]!==tint.value;d[0]=tint.value;return n?[0,1]:null}},later:f=>later.push(f),patience,say:{error:e=>log.push(['error',e])}})
   return {r,sent:()=>touched,patience,log,waits,later,tint,asks,done(){later.splice(0).forEach(f=>f())}}
@@ -47,6 +47,14 @@ test('a thing whose program changes is drawn as it was until the new one is ther
   await there();assert.equal(drawn(),1);assert.equal(r.stats.stood,2);assert.equal(r.stats.gone??0,0)
   // In another shape the old numbers would not fit: it waits.
   o.geometry=new T.BoxGeometry(2,2,2);o.material.transparent=false;drawn();await there();assert.equal(drawn(),1)
+})
+test('B2184: figures keep their own bones when they are drawn in another order than in the picture before',async()=>{
+  const {r,log,done}=stage(),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100)
+  const figure=z=>{const g=new T.BoxGeometry(),n=g.attributes.position.count;g.setAttribute('skinIndex',new T.Uint16BufferAttribute(new Uint16Array(4*n),4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(new Float32Array(4*n),4))
+    const o=new T.SkinnedMesh(g,new T.MeshBasicMaterial());o.bind(new T.Skeleton([new T.Bone()]),new T.Matrix4());o.position.z=z;o.frustumCulled=false;scene.add(o);return o}
+  const a=figure(-5),b=figure(-9),places=()=>{log.length=0;r.render(scene,camera);done();return log.filter(l=>l[0]==='group'&&l[1]===3).map(l=>l[3][0])}
+  places();await settle();assert.equal(new Set(places()).size,2)
+  a.position.z=-9;b.position.z=-5;assert.equal(new Set(places()).size,2)
 })
 test('compileAsync answers when all are there',async()=>{
   const {r,waits}=stage({slow:true}),scene=new T.Scene();scene.add(box(-5));let there=false

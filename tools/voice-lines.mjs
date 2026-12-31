@@ -53,7 +53,8 @@ import {voiced as snow} from '../public/lumi-rules.js'
 import {voiced as deals} from '../public/deal-rules.js' // B2317
 import {voicedOf} from '../public/scene-rules.js'
 
-export const folk={vabaohu:[museum,'vabaohu-talk'],vargamae:[[...farms,...quarrels],'vargamae-talk'],kasiino:[casino,'plugins/kasiino/lines'],kaaslased:[companions,'mission-people'],
+import {voiced as homePoker} from '../public/home-poker/folk.js' // B2184
+export const folk={kodupokker:[homePoker,'home-poker/folk'],vabaohu:[museum,'vabaohu-talk'],vargamae:[[...farms,...quarrels],'vargamae-talk'],kasiino:[casino,'plugins/kasiino/lines'],kaaslased:[companions,'mission-people'],
   valvurid:[foes,'mission-foes'],gym:[gym,'plugins/gym/talk'],hobuvaras:[horse,'horse-thief-rules'],turniir:[tournament,'turniir-rules'],kilekott:[bench,'kilekott-rules'],ehitus:[site,'project-lines'],
   loodus:[nature,'nature-lines'],naaber:[neighbour,'office-core-rules'],lumi:[snow,'lumi-rules'],tehing:[deals,'deal-rules']}
 const root=join(dirname(fileURLToPath(import.meta.url)),'..')

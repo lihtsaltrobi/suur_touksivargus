@@ -46,7 +46,7 @@ const parts={
     for(const t of things){
       const say=(w,y,m)=>ok('solo '+t,w,y,m),{l,item,layout,at}=alone(t),use=useOf(t),k=keyOf(item)
       if(use==='cups')continue // its owner's results: pair
-      if(use==='billiard')continue // a game with a window of its own: billiards-check.mjs
+      if(use==='billiard'||use==='poker')continue // a game with a window of its own: billiards-check.mjs
       await page.visit(l.id,layout);await page.stand(...at)
       const there=await page.evaluate(k=>home.furnishing().layout.items.some(o=>rules.keyOf(o)===k),k);if(!there){say('it has its place in the room',false,layout.items);continue}
       await until(page,()=>document.querySelector('#prompt')?.textContent?.length>2,null,1500)

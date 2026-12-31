@@ -741,7 +741,7 @@ export function tick(dt){
   if(visitor&&w.net.id!==guestNet){guestNet=w.net.id;w.toast('Ühendus katkes · külaskäik lõppes');w.leave?.()}
   if(later&&!hand&&!drag&&!trial)renew()
   const doing=use?.tick(dt)||''
-  ui.show(status==='ready'&&!design&&!inside&&!visitor,pad.on,!!use?.pool.me)
+  ui.show(status==='ready'&&!design&&!inside&&!visitor,pad.on,!!use?.playing)
   if(!told&&status==='ready'&&!visitor){told=true;const n=layout.aside?.length;if(n)w.toast((n===1?'Üks ese ei mahtunud':n+' eset ei mahtunud')+' oma kohale · Sisusta → Laos')}
   turned+=(yaw-turned)*toward(linearRate(8),dt) // B1052
   if(design){

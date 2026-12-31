@@ -13,13 +13,14 @@
 //                                   it (money.earn 'burglary'), or the alarm goes off (a seen burglary, wanted.mjs).
 //   A home for sale that the broker shows (showing.mjs: show:true, its own tag) is as open as one with its owner in it:
 //                                   a friend at the door may come along, and leaves with the one it is shown to.
-// The owner leaving the home (another room, a disconnect) puts its visitors out too. Answers go to the sender; a lock
+// The owner leaving the home (another room, a disconnect) puts its visitors out too; not while the owner's seat at a game table waits (B2184). Answers go to the sender; a lock
 // change to every tab of the identity.
 import {createHash} from 'node:crypto'
 import {tell} from './money.mjs'
 import {crewDeed} from './crew.mjs'
 import {posted} from '../../public/plugins/home/layout.js'
 import {keysOf} from '../../public/plugins/home/use-rules.js'
+import {GRACE} from '../../public/home-poker/rules.js'
 import {homeBays} from '../../public/autod-rules.js' // B2074
 import {homeRooms,korter,validHome,nearDoor} from '../../public/homelock-rules.js'
 import {flatOf,reach,slack,cooldown,failCooldown,game,lootOf,findOf,restText} from '../../public/burglary-rules.js'
@@ -40,14 +41,21 @@ function sendOut(w,tag,why,owner){
   }
 }
 // p is out of any home: its tag goes, and an owner's visitors go out with it.
+export const guestIn=p=>!!inside.get(p)?.guestOf // B2184
 export function leave(w,p){
   const h=inside.get(p)
   if(!h)return
   inside.delete(p)
   p.home=p.open=undefined
   w.homeUse?.left(p,h.tag) // B2077: nobody sits on there
-  w.billiards?.left(p,h.tag) // B2184
-  if(!h.guestOf)sendOut(w,h.tag,'left',p)
+  for(const k in w.homeGames)w.homeGames[k].left(p,h.tag) // B2184
+  if(h.guestOf)return
+  // B2184: the owner's line is lost in the middle of a game at the table: as long as their seat waits for them, the others stay and play on.
+  if(![...w.peers.values()].includes(p)&&Object.values(w.homeGames||{}).some(q=>q.holds(p,h.tag))){
+    setTimeout(()=>{for(const q of w.peers.values()){const o=inside.get(q);if(o&&!o.guestOf&&o.tag===h.tag)return}sendOut(w,h.tag,'left',p)},GRACE+1000).unref()
+    return
+  }
+  sendOut(w,h.tag,'left',p)
 }
 // The snapshot's room (position.mjs): out of the home rooms is out of the home, after a visitor's few seconds of grace
 // between the server's yes and its page going in.
@@ -60,7 +68,7 @@ export function moved(w,p,room,now){
 export function homeChanged(w,p,id,layout){
   const tag=tagOf(p.uid,id,p.flat)
   w.homeUse?.changed(tag,layout) // B2077
-  w.billiards?.changed(tag,keysOf(layout)) // B2184
+  if(w.homeGames){const keys=keysOf(layout);for(const k in w.homeGames)w.homeGames[k].changed(tag,keys)} // B2184
   for(const [t,q] of w.peers){
     if(q===p)continue
     const h=inside.get(q)

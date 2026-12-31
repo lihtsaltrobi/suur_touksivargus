@@ -14,7 +14,7 @@ const mari={id:1,name:'Mari'},ott={id:2,name:'Ott'},sofa=R.keyOf({t:'sofa',x:1,z
 test('everything with a use does something, and the things of the row are there',()=>{
   for(const [t,c] of Object.entries(catalog)){
     const use=R.useOf(t);if(c.use)assert.equal(use,c.use);if(!use)continue
-    assert.ok(R.placesOf(t).length||R.stepsOf(t)||R.pokeOf(t)||use==='dart'||use==='cups'||use==='billiard',t+' '+use)
+    assert.ok(R.placesOf(t).length||R.stepsOf(t)||R.pokeOf(t)||use==='dart'||use==='cups'||use==='billiard'||use==='poker',t+' '+use)
     for(const s of R.placesOf(t))assert.ok(R.poses[s.pose]||['play','strum','wash','ride'].includes(s.pose),t+' '+s.pose)
     if(R.pokeOf(t))assert.ok(R.sayings[R.pokeOf(t)].length>=2&&(R.words[R.pokeOf(t)]),t)
     assert.deepEqual(R.parse(R.keyOf({t,x:-1.234,z:5,y:1.5})),{t,use})

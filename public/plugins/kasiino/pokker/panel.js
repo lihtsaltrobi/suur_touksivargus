@@ -6,15 +6,15 @@ const SUIT={s:'♠',h:'♥',d:'♦',c:'♣'},STREET=['Kaardid käes','Esimesed k
 // Shared table values never reach innerHTML as given: text is escaped, numbers pass num, cards come from a fixed lookup.
 export const esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 export const num=x=>Number.isFinite(Number(x))?Math.floor(Number(x)):0
-export function netResult(received,paid){
+export function netResult(received,paid,unit=' €'){
   const delta=num(received)-num(paid)
-  return (delta>0?'+':delta<0?'−':'')+Math.abs(delta)+' €'
+  return (delta>0?'+':delta<0?'−':'')+Math.abs(delta)+unit
 }
-export function handResult(h,id){
+export function handResult(h,id,unit){
   if(!h?.end||id==null)return ''
   const seat=h.order.find(s=>h.p[s].id===id)
   if(seat==null)return ''
-  return 'Selle jao tulemus: '+netResult(h.end.win[seat],h.p[seat].in)
+  return 'Selle jao tulemus: '+netResult(h.end.win[seat],h.p[seat].in,unit)
 }
 const RANK={2:'2',3:'3',4:'4',5:'5',6:'6',7:'7',8:'8',9:'9',T:'10',J:'J',Q:'Q',K:'K',A:'A'}
 const known=c=>typeof c==='string'&&c.length===2&&Object.hasOwn(RANK,c[0])&&Object.hasOwn(SUIT,c[1])
@@ -41,7 +41,7 @@ const CSS=`
 #pk .note{padding:9px 16px;text-align:center;font-size:16px;line-height:1.35;max-width:100%}
 #pk .note:empty,#pk .log:empty,#pk .act:empty,#pk .hold:empty{display:none}
 #pk .note h3{margin:0 0 2px;font-size:18px;color:var(--gold)}
-#pk .note.win{border-bottom:4px solid var(--mint)}
+#pk .note.gain{border-bottom:4px solid var(--mint)}
 #pk .shown{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;margin-top:6px;--cw:24px}
 #pk .shown div{display:flex;align-items:center;gap:6px;font-size:13px}
 #pk .shown .won{color:var(--mint)}
@@ -91,7 +91,7 @@ const CSS=`
 body.pk-on :is(#cross,#mapButton){visibility:hidden}
 @media(max-height:760px) and (min-width:761px){#pk .log{display:none}#pk .hold{padding:6px 12px 6px 8px}#pk .act{padding:7px}#pk .dock{gap:5px}#pk .hold{--cw:50px}#pk .top{top:calc(5% + 34px)}#pk .board{--cw:36px;padding:6px 14px}#pk .note{font-size:14px}#pk .shown{--cw:20px}}
 #pk .foot button{white-space:nowrap}.touch #pk kbd{display:none}
-@media(max-height:760px),(max-width:760px){#pk:has(.act .row) .note:not(.win){display:none}}
+@media(max-height:760px),(max-width:760px){#pk:has(.act .row) .note:not(.gain){display:none}}
 @media(max-width:760px){
   #pk{--cw:34px}
   #pk .top{top:calc(var(--pad) + 124px);gap:6px}
@@ -151,63 +151,67 @@ export function mount(command){
   },remove(){style.remove();root.remove();document.body.classList.remove('pk-on')}}
 }
 // v: {g,mine,now,size,name(s),you(s),money,locked,intro,log,wait} where wait is the time the next deal is due, if known.
+// B2184: a table elsewhere (home-poker/play.js) says what is its own: unit after every sum, blinds and rise (when they go up), bot (the tag of a computer's
+// player), can (what the seat on turn may do), own, up and gone (the words for one's stack, for leaving, for who is no longer in), and whole parts as HTML: noteHtml, act.
 export function render(ui,v){
-  const {g,mine}=v,h=g.h,live=h&&h.st<4,p=h?.p[mine],st=g.seats[mine]
+  const {g,mine,unit:E=' €',blinds:B=SB+'/'+BB,bot='ARVUTI',own='Sinu žetoonid'}=v,h=g.h,live=h&&h.st<4,p=h?.p[mine],st=g.seats[mine]
   const time=(end,span)=>'<i class="bar" data-end="'+num(end)+'"'+(span?' data-span="'+num(span)+'"':'')+'></i>'
   const secs=end=>'<span data-end="'+num(end)+'"></span>'
   // Board: street, five slots, pot with side pots.
   if(h){
     const total=num(h.order.reduce((n,s)=>n+num(h.p[s]?.in),0)),list=sidePots(h).map(num)
-    const side=live&&list.length>1?'<small>Põhipott '+list[0]+' €'+list.slice(1).map(x=>' · kõrvalpott '+x+' €').join('')+'</small>':''
+    const side=live&&list.length>1?'<small>Põhipott '+list[0]+E+list.slice(1).map(x=>' · kõrvalpott '+x+E).join('')+'</small>':''
     const won=num(Object.values(h.end?.win||{}).reduce((n,x)=>n+num(x),0))
-    ui.set('board','<div class="street"><b>'+(STREET[num(h.st)]||'')+'</b><span>Jagu '+num(h.n)+'</span><span>Pimepanused '+SB+'/'+BB+' €</span></div>'+
+    ui.set('board','<div class="street"><b>'+(STREET[num(h.st)]||'')+'</b><span>Jagu '+num(h.n)+'</span><span>Pimepanused '+B+E+'</span>'+(v.rise?'<span class="dim">↑ '+secs(v.rise)+'</span>':'')+'</div>'+
       '<div class="cards">'+Array.from({length:5},(_,i)=>card(board(h)[i])).join('')+'</div>'+
-      '<div class="pot">'+(live?'Pott <span class="gold">'+total+' €</span>'+side:'Pott <span class="gold">'+won+' €</span> on välja makstud')+'</div>')
-  }else ui.set('board','<div class="street"><b>Pokker</b><span>Texas hold\'em</span><span>Pimepanused '+SB+'/'+BB+' €</span></div>'+
+      '<div class="pot">'+(live?'Pott <span class="gold">'+total+E+'</span>'+side:'Pott <span class="gold">'+won+E+'</span> on välja makstud')+'</div>')
+  }else ui.set('board','<div class="street"><b>Pokker</b><span>Texas hold\'em</span><span>Pimepanused '+B+E+'</span>'+(v.rise?'<span class="dim">↑ '+secs(v.rise)+'</span>':'')+'</div>'+
     '<div class="cards">'+Array.from({length:5},()=>card()).join('')+'</div><div class="pot dim">Jagu ei käi</div>')
   // Seats: everyone at the table plus players still in the hand after leaving.
   const all=[...new Set([...seatList(g),...(h?h.order:[])])].sort((a,b)=>a-b)
   const [sb,bb]=h?blinds(h.order,h.btn):[]
   ui.set('seats',all.map(s=>{
     const q=h?.p[s],seat=g.seats[s],turn=live&&h.turn===s,won=num(h?.end?.win[s])
-    const state=!seat?'Lahkus':!q&&live?'Järgmises jaos':!q?'':live&&q.f?'Loobus':q.a&&live?'Kõik sees':turn?secs(h.at+TURN):won?'Võitis '+won+' €':h?.end&&q.f?'Loobus':''
+    const state=!seat?v.gone||'Lahkus':!q&&live?'Järgmises jaos':!q?'':live&&q.f?'Loobus':q.a&&live?'Kõik sees':turn?secs(h.at+TURN):won?'Võitis '+won+E:h?.end&&q.f?'Loobus':''
     const tags=(h&&s===h.btn?'<span class="tag d">D</span>':'')+(h&&s===sb?'<span class="tag sb">VP</span>':'')+(h&&s===bb?'<span class="tag bb">SP</span>':'')
     const cls='seat'+(s===mine?' me':'')+(turn?' turn':'')+(q?.f?' fold':'')+(!seat||!q&&live?' out':'')+(won?' won':'')
-    return '<li class="'+cls+'"><div class="n">'+tags+'<b>'+esc(v.name(s))+'</b>'+(typeof (seat||q)?.id==='string'?'<span class="tag">ARVUTI</span>':'')+
-      '</div><div class="s"><span>'+num(seat?.s)+' €</span>'+(live&&q?.bet?'<span class="bet"><i>panus </i>'+num(q.bet)+' €</span>':'')+'<span class="st">'+state+'</span></div>'+
+    return '<li class="'+cls+'"><div class="n">'+tags+'<b>'+esc(v.name(s))+'</b>'+(typeof (seat||q)?.id==='string'?bot&&'<span class="tag">'+bot+'</span>':'')+
+      '</div><div class="s"><span>'+num(seat?.s)+E+'</span>'+(live&&q?.bet?'<span class="bet"><i>panus </i>'+num(q.bet)+E+'</span>':'')+'<span class="st">'+state+'</span></div>'+
       (turn?time(h.at+TURN):'')+'</li>'
   }).join(''))
   ui.set('log',v.log.slice(-4).map(t=>'<li>'+t+'</li>').join(''))
   // Note: hand result, the first-visit explanation or nothing.
-  if(h?.end){
+  if(v.noteHtml!=null)ui.set('note',v.noteHtml,'note panel'+(v.win?' gain':''))
+  else if(h?.end){
     const shown=h.end.show.map(s=>{const cs=[...hole(h,s),...board(h)];return '<div class="'+(h.end.win[s]?'won':'')+'"><b>'+esc(v.you(s))+'</b><span class="cards">'+hole(h,s).map(card).join('')+'</span>'+handName(cs)+'</div>'}).join('')
-    const lines=Object.entries(h.end.win).map(([s,x])=>esc(v.you(+s))+(+s===mine?' võidad':' võidab')+' <span class="gold">'+num(x)+' €</span>'+(h.end.show.length?' · '+handName([...hole(h,+s),...board(h)]).toLowerCase():''))
-    const net=handResult(h,v.playerId)
-    ui.set('note','<h3>'+(net||'Jagu on läbi')+'</h3>'+lines.join(' · ')+(h.end.show.length?'<div class="shown">'+shown+'</div>':'<div class="dim">Kõik teised loobusid</div>'),'note panel'+(h.end.win[mine]?' win':''))
-  }else if(v.intro&&st)ui.set('note','<h3>Tere tulemast lauda</h3>Istusid lauda '+num(v.buy||BUY)+' euroga · pimepanused '+SB+'/'+BB+' € · käiguks on '+TURN/1000+' s.<br>Lauast tõustes tulevad žetoonid kaasa. Kassa vahetab need rahaks.','note panel')
+    const lines=Object.entries(h.end.win).map(([s,x])=>esc(v.you(+s))+(+s===mine?' võidad':' võidab')+' <span class="gold">'+num(x)+E+'</span>'+(h.end.show.length?' · '+handName([...hole(h,+s),...board(h)]).toLowerCase():''))
+    const net=handResult(h,v.playerId,E)
+    ui.set('note','<h3>'+(net||'Jagu on läbi')+'</h3>'+lines.join(' · ')+(h.end.show.length?'<div class="shown">'+shown+'</div>':'<div class="dim">Kõik teised loobusid</div>'),'note panel'+(h.end.win[mine]?' gain':''))
+  }else if(v.intro&&st)ui.set('note','<h3>Tere tulemast lauda</h3>Istusid lauda '+num(v.buy||BUY)+' euroga · pimepanused '+B+E+' · käiguks on '+TURN/1000+' s.<br>Lauast tõustes tulevad žetoonid kaasa. Kassa vahetab need rahaks.','note panel')
   else ui.set('note','')
   // Your cards and money.
   if(st||p){
     const mine2=p&&h?hole(h,mine):[],cs=[...mine2,...(h?board(h):[])]
     const hand=p&&!p.f?handName(cs)+(live&&draws(cs)?'<small>'+draws(cs)+'</small>':''):p?.f?'Loobusid':''
     ui.set('hold',(p?'<div class="cards">'+mine2.map(card).join('')+'</div>':'')+'<div><div class="hand">'+(hand||(live?'Mängid järgmises jaos':'Kaardid tulevad järgmise jaoga'))+'</div>'+
-      '<div class="money">Sinu žetoonid <b>'+num(st?.s)+' €</b>'+(live&&p?.bet?' · panus <b>'+num(p.bet)+' €</b>':'')+(live&&p?.in?' · potis <b>'+num(p.in)+' €</b>':'')+'</div></div>','hold panel'+(p?.f?' fold':''))
+      '<div class="money">'+own+' <b>'+num(st?.s)+E+'</b>'+(live&&p?.bet?' · panus <b>'+num(p.bet)+E+'</b>':'')+(live&&p?.in?' · potis <b>'+num(p.in)+E+'</b>':'')+'</div></div>','hold panel'+(p?.f?' fold':''))
   }else ui.set('hold','')
   // Actions on your turn, otherwise what the table is waiting for.
-  if(live&&p&&h.turn===mine){
-    const L0=legal(g,mine),L={toCall:num(L0.toCall),stack:num(L0.stack),sizes:L0.sizes.map(num)}
+  if(v.act!=null)ui.set('act',v.act,'act panel')
+  else if(live&&p&&h.turn===mine){
+    const L0=v.can||legal(g,mine),L={toCall:num(L0.toCall),stack:num(L0.stack),sizes:L0.sizes.map(num)}
     const max=num(p.bet)+L.stack,pick=Math.max(0,Math.min(num(v.size),L.sizes.length-1)),raise=L.sizes[pick]
     const names=L.sizes.map((x,i)=>x===max?'Kõik':i?'Pott':'Väikseim')
-    const call=L.toCall?(L.toCall>=L.stack?'Kõik sisse · ':'Maksa · ')+L.toCall+' €':'Koputa'
-    ui.set('act',time(h.at+TURN)+'<div class="wait" style="padding:0 0 8px">Sinu kord · '+secs(h.at+TURN)+(L.toCall?' · maksta <b>'+L.toCall+' €</b>':'')+'</div>'+
+    const call=L.toCall?(L.toCall>=L.stack?'Kõik sisse · ':'Maksa · ')+L.toCall+E:'Koputa'
+    ui.set('act',time(h.at+TURN)+'<div class="wait" style="padding:0 0 8px">Sinu kord · '+secs(h.at+TURN)+(L.toCall?' · maksta <b>'+L.toCall+E+'</b>':'')+'</div>'+
       '<div class="row"><button data-do="fold" class="fold">'+key('Q','Loobu')+'</button><button data-do="call" class="call">'+key('F',call)+'</button>'+
-      (raise?'<button data-do="raise" class="raise">'+key('E',(raise===max?'Kõik sisse · ':h.cur?'Tõsta · ':'Panusta · ')+raise+' €')+'</button>':'')+'</div>'+
-      (L.sizes.length>1?'<div class="sizes"><span>'+key('T','Suurus')+'</span>'+L.sizes.map((x,i)=>'<button data-do="size'+i+'" class="'+(i===pick?'on':'')+'">'+names[i]+' '+x+' €</button>').join('')+'</div>':''),'act panel')
+      (raise?'<button data-do="raise" class="raise">'+key('E',(raise===max?'Kõik sisse · ':h.cur?'Tõsta · ':'Panusta · ')+raise+E)+'</button>':'')+'</div>'+
+      (L.sizes.length>1?'<div class="sizes"><span>'+key('T','Suurus')+'</span>'+L.sizes.map((x,i)=>'<button data-do="size'+i+'" class="'+(i===pick?'on':'')+'">'+names[i]+' '+x+E+'</button>').join('')+'</div>':''),'act panel')
   }else if(live&&p){
     const who=v.you(h.turn)
     ui.set('act','<div class="wait">'+(p.f?'Loobusid · ':p.a?'Panid kõik sisse · ':'')+'Mõtleb <b>'+esc(who)+'</b> · '+secs(h.at+TURN)+'</div>'+time(h.at+TURN),'act panel')
   }else if(st&&live)ui.set('act','<div class="wait">Jagu käib · mängid järgmises jaos</div>','act panel')
   else if(st)ui.set('act','<div class="wait">'+(v.wait?(h?.end?'Järgmine jagu · ':v.bots?'Ootan mängijaid · arvutid tulevad lauda · ':'Kaardid jagatakse · ')+'<b>'+secs(v.wait)+'</b>':'Ootan mängijaid')+'</div>'+(v.wait&&h?.end?time(v.wait,v.span):''),'act panel')
   else ui.set('act','')
-  ui.set('foot','<button data-do="leave">'+key('X','Tõuse lauast'+(st?' · kaasa '+num(st.s)+' €':''))+'</button>'+(v.locked?'<i>Esc vabastab hiire</i>':''))
+  ui.set('foot','<button data-do="leave">'+key('X',(v.up||'Tõuse lauast')+(st&&!v.up?' · kaasa '+num(st.s)+E:''))+'</button>'+(v.locked?'<i>Esc vabastab hiire</i>':''))
 }

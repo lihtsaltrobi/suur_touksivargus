@@ -5,7 +5,7 @@ import {Table,A,B,R,GRID,HZ,TURN,LINE,POWER,way,pockets,rails} from '../public/b
 import {empty,act,tick,leave,view,judge,player,npcs,kindOf,left,free,sayOf,text,TURN_MS,IDLE,STROKE} from '../public/billiards/rules.js'
 import {plays,lays,levels} from '../public/billiards/npc.js'
 import {billiards,billiardBook,MOST} from '../server/billiards.mjs'
-import {billiardField} from '../server/msg/billiards.mjs'
+import {billiardField} from '../server/billiards.mjs'
 import {proof,PROOF,SHOTS} from '../dev/billiards-proof.mjs'
 import {keyOf} from '../public/plugins/home/use-rules.js'
 
@@ -103,7 +103,7 @@ test('the computer plays by the rules at three strengths, every game ends, and q
 
 // ---- The server.
 function hall(){
-  const peers=new Map(),said=[],w={peers,send:(s,m)=>said.push([s,m.billiard])},book=billiardBook(),b=billiards(w,{book,rand:dice(4)});w.billiards=b
+  const peers=new Map(),said=[],w={peers,send:(s,m)=>said.push([s,m.billiard])},book=billiardBook(),b=billiards(w,{book,rand:dice(4)});w.homeGames={billiard:b}
   const come=(id,uid,home='h')=>{const p={id,uid,name:'N'+id,home};peers.set('s'+id,p);return p}
   return {w,b,book,said,come,ask:(p,o,now=0)=>b.ask(p,'s'+p.id,o,now),of:s=>said.filter(q=>q[0]===s).map(q=>q[1])}
 }

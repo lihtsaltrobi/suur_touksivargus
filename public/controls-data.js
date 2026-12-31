@@ -117,6 +117,7 @@ export const bindings=[
   {keys:['KeyE','KeyQ','KeyT','KeyF','KeyX'],group:M,where:'Kasiino, mänguautomaat',text:'E keerutab, Q vähendab ja T suurendab panust, F näitab võitude tabelit, X tõuse püsti. Boonusmängus valivad nooled, E kinnitab; võid ka ekraanile vajutada.'},
   {keys:['KeyE','KeyF','KeyX'],group:M,where:'Kasiino, õnneratas',text:'Lohista ratast hiire või sõrmega või vajuta E, kui hoog on suur. F näitab võimalusi, X astu eemale.'},
   {keys:['KeyA','KeyD','KeyW','KeyS','Space','KeyC','KeyF','KeyQ','KeyR','KeyX'],group:M,where:'Kodu, piljard',text:'A ja D sihivad, W ja S muudavad tugevust, nooled valivad, kuhu valget palli lööd, Shift täpsustab, Space või E lööb. C vahetab vaadet, F liigutab valget palli, kui see on käes, R alustab uut ringi, Q näitab reegleid, X lahku.'},
+  {keys:['KeyE','KeyF','KeyQ','KeyT','KeyX'],group:M,where:'Kodu, pokker',text:'F koputab või maksab, E tõstab, T valib tõstu suuruse, Q loobub, X tõuseb lauast. Enne õhtut: T pikkus, F naabrid, E alusta.'},
   {keys:['KeyF','KeyQ','KeyA','KeyD'],group:M,where:'Jääkeegel',text:'Hoia F ja lase lahti viskeks, Q keerutus, A ja D siht.'},
   {keys:['KeyF'],group:M,where:'Viis miinust',text:'Hoia F, et jõudu koguda, lase lahti rohelisel.'},
   {keys:['Space','KeyQ','KeyE','KeyF','KeyR','KeyA','KeyD'],group:M,where:'Rulahoov',text:'Space hüppab, õhus Q kickflip, E heelflip, F 360 shove-it ja R 360 flip, A ja D pööravad.'},

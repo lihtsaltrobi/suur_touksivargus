@@ -2,6 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
+import {voices as ages} from '../public/chats-company.js'
 import {collect,literals,spoken,folk} from '../tools/voice-lines.mjs'
 import {voiceId,voiceIds,voiceText,quotes,spokenParts,between,voiceGain,voicePlayer,voiceFar,voiceMost,speak,voiceSink} from '../public/voice-rules.js'
 
@@ -108,7 +109,7 @@ test('B2308: everybody has one voice, and every line of theirs a clip in that vo
   for(const [place,[lines]] of Object.entries(folk)){
     assert.ok(lines.length>3,place);const voices=new Map()
     for(const {who,voice,text} of lines){
-      assert.ok(['m','w','m2','w2'].includes(voice),place+' '+who);assert.ok(text,place+' '+who)
+      assert.ok(['m','w','m2','w2',...Object.keys(ages)].includes(voice),place+' '+who);assert.ok(text,place+' '+who)
       if(who!=='valvur')assert.equal(voices.get(who)??voice,voice,who+' has two voices');voices.set(who,voice)
       for(const t of spokenParts(text)){
         const r=rows.get(voiceId(t));assert.ok(r,t);assert.equal(r.voice,voice,t)

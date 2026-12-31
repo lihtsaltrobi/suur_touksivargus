@@ -8,7 +8,7 @@ export const prices={
   tavaline:{hood:45,singlebed:50,turntable:60,coffeemaker:65,rocker:70,cuckoo:75,bigplant:45,moose:80,dresser:80,hammock:85,samovar:90,retrotv:90,lighthouse:95,discoball:95,speaker:100,gramophone:110,bunk:110,bigbear:120,wallscooter:120,giraffe:130,retrofridge:140,taxibed:150,cornersofa:150,
     eggrug:40,sheepskin:40,woodpile:40,cornflowers:40,linencurtain:45,bonsai:45,bogpicture:50,filecabinet:55,juniper:55,palm:60,skylinepicture:60,sink:65,lounger:65,monitor:70,firepit:70,watercooler:75,catpicture:80,neon:85,dartboard:80,trophyshelf:120,standdesk:90,arclamp:90,parasoltable:95,caseboard:100,washer:110,grill:110,shower:120,plantwall:120,bathtub:130,bigduck:140,swingbench:145,
     linensofa:90,leathersofa:140,floralsofa:100,linenchair:55,leatherchair:75,velvetseat:45,birchdining:60,blackdining:75,whitebed:70,ironbed:75,quiltbed:80,navytop:90,navysink:110,steelfridge:95,whitewardrobe:60,blackwardrobe:65,lighttv:60,blacktv:65,goldpendant:75,velvetwardrobe:130,shortvelvet:90},
-  luksus:{vanity:250,bigtv:350,barcounter:480,boulder:280,winefridge:320,fireplace:450,island:500,arcade:550,billiard:680,canopybed:650,aquarium:750,piano:900,goldscooter:1500,
+  luksus:{vanity:250,bigtv:350,barcounter:480,boulder:280,winefridge:320,fireplace:450,island:500,arcade:550,billiard:680,pokerlaud:420,canopybed:650,aquarium:750,piano:900,goldscooter:1500,
     velvetcurtain:250,grandrug:280,bosschair:300,potatopicture:350,greenhouse:380,safe:400,globebar:420,villageswing:480,chandelier:600,bossdesk:650,fountain:850,hottub:950,goldtub:1100,goldtoilet:1350,
     velvetsofa:380,velvetchair:260,marbledining:420}
 }

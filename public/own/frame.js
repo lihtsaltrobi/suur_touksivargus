@@ -219,9 +219,10 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   const bones=new WeakMap() // the ring's block of a skeleton in this picture
   function bonesOf(skeleton,room){
     let b=bones.get(skeleton)
-    if(b&&b.of===flushes&&b.frame===info.frame&&b.room===room)return b
+    // (The ring hands the same places out again in every picture, so one of ours may be another figure's by now.)
+    if(b&&b.whose===skeleton&&b.of===flushes&&b.frame===info.frame&&b.room===room)return b
     skeleton.update();b=store.ring(room*16);const from=skeleton.boneMatrices;b.view.set(from.length>room*16?from.subarray(0,room*16):from)
-    b.of=flushes;b.frame=info.frame;b.room=room;bones.set(skeleton,b);return b
+    b.whose=skeleton;b.of=flushes;b.frame=info.frame;b.room=room;bones.set(skeleton,b);return b
   }
   const eye={camera:null,scene:null,pass:null,renderer:null},drawn={count:0,first:0,instances:1},offsets=[0],places2=[0,0]
   const square=squares(()=>target?.height??height,()=>ratio)

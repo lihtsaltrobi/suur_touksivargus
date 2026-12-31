@@ -85,6 +85,7 @@ export const catalog={
   // B2077: things to do together.
   dartboard:{name:'Noolemängulaud',kind:'muusika',style:'retro',at:'wall',use:'dart',words:'mäng nooled darts'},
   billiard:{name:'Piljardilaud',kind:'muusika',style:'uhke',use:'billiard',w:2.5,d:1.4,h:.81,parts:[],words:'biljard piljard mäng pallid kii laud'}, // B2184: its shape is billiards/art.js
+  pokerlaud:{name:'Pokkerilaud',kind:'muusika',style:'uhke',use:'poker',w:2.6,d:2,h:.93,parts:[],words:'poker pokker mäng kaardid kaardilaud laud toolid'}, // B2184: home-poker/art.js
   barcounter:{name:'Baarilett kraani ja pudelitega',kind:'kook',style:'retro',use:'drink',words:'baar lett jook pudelid'},
   bigtv:{name:'Suur seinateler',kind:'tehnika',style:'moodne',at:'wall',use:'watch',words:'televiisor telekas ekraan'},
   trophyshelf:{name:'Karikariiul',kind:'ilu',style:'uhke',at:'wall',use:'cups',words:'saavutused auhinnad medal'},

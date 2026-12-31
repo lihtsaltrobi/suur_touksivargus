@@ -12,7 +12,7 @@
 | `public/billiards/art.js` | table, balls, cues, the aiming line |
 | `public/billiards/play.js` | one's own play: aim, keys, camera, figures |
 | `public/billiards/panel.js`, `sound.js` | the parts on the screen; what one hears |
-| `server/billiards.mjs`, `server/msg/billiards.mjs` | the games of all homes, the count of wins |
+| `server/home-tables.mjs`, `server/billiards.mjs` | the games at the tables of all homes (poker's too, [home-poker.md](home-poker.md)); billiards and its count of wins |
 
 `plugins/home/use.js` makes one `billiards()` for a home and asks it for the prompt, each picture, the view and the poses.
 
@@ -32,7 +32,7 @@ A turn has 60 s. Who twice running does nothing gets up. When a side is empty th
 
 ## The server
 
-One game for each table, by home (`p.home`) and by the thing's key (`use-rules.js` `keyOf`), at most four in a home, in memory. A restart of the server ends the games; nothing is lost with them. The messages are at the top of `server/billiards.mjs`. Pages get the seats by connection number and name, never by account.
+One game for each table, by home (`p.home`) and by the thing's key (`use-rules.js` `keyOf`), at most four in a home, in memory. A restart of the server ends the games; nothing is lost with them. The messages are at the top of `server/home-tables.mjs`. Pages get the seats by connection number and name, never by account.
 
 - **Lost connection**: the seat waits 30 s; the page that comes back names its old connections and has the seat at once.
 - **Out of the door, put out, or the owner gone**: up from the table at once. For who stays that is no counted win, so locking the door wins nothing.
@@ -44,7 +44,7 @@ In a home without company on the server the page keeps the game itself with the 
 
 ## Another place for a table
 
-`server/billiards.mjs` knows only a place's name and a key, so a table in a bar needs: a name for the place in `p.home`'s stead, the key accepted in `ask()`, and `billiards()` of `play.js` made by that room with `w`, `room()`, `layout()`.
+`server/home-tables.mjs` knows only a place's name and a key, so a table in a bar needs: a name for the place in `p.home`'s stead, the key accepted in `ask()`, and `billiards()` of `play.js` made by that room with `w`, `room()`, `layout()`.
 
 ## Speed
 

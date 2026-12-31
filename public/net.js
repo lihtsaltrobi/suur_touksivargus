@@ -200,6 +200,7 @@ export function connect(player,event,onContact,notice){
     if(m.haggle)net.onHaggle?.(m.haggle) // B2072: the broker's answer to an offer (broker-talk.js)
     if(m.showing)net.onShowing?.(m.showing) // B2071: a home shown by the broker (showing.js)
     if(m.billiard)net.onBilliard?.(m.billiard) // B2184: billiards at home (billiards/play.js)
+    if(m.homepoker)net.onHomePoker?.(m.homepoker) // home-poker/play.js
     if(m.homeuse)net.onHomeUse?.(m.homeuse) // B2077: what the people in this home do (plugins/home/use.js)
     if(m.door)net.onDoor?.(m.door) // B871: home locks, visits and break-ins (homelock.js, burglary.js)
     if(m.story){net.story=m.story;net.onStory?.(m.story)} // B1585: the story „Kuldne Tõuks“ (story.js)
