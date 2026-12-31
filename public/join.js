@@ -108,7 +108,7 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
   }
   frame=requestAnimationFrame(preview)
   form.hidden=false
-  if(kind!=='form')booth=openBooth({form,p,stage,camera,renderer,kind,ride:bolt,actor:()=>actor})
+  if(kind!=='form')booth=openBooth({form,p,camera,renderer,kind,ride:bolt,actor:()=>actor})
   if(draft){
     if(booth)booth.resume(draft);else{filled(form,draft.fields);select()}
   }

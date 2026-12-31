@@ -167,7 +167,7 @@ export const keyWord=new RegExp('(?:^|[·(,] ?|(?<!\\p{L})(?:ja|või|vajuta|Vaju
 export const quiet={
   'activities-rules.js':['klahvi ükshaaval'],'bourse.js':['3–5 tähte'],'fares.js':['A fare is'],'taxi.js':['A taxi does'],'link.js':['Koodis on'],'rap-lines.js':['hiir'],
   'lines.js':[' I ','I '],'bugs.js':['Vali, millest teatad'],'fps.js':['Välju · Esc','WASD liigu'],'hud-rules.js':['(?:'],'input.js':['Klõpsa vaatamiseks'],
-  'join-booth.js':['Klõpsa tegelasel'],'big-map.js':['nooled liigutavad'],'stroll.js':['CapsLock'],'plugins/garaaz/index.js':['GARAAŽ · U'],'plugins/race/index.js':[' · P'],
+  'waste-family-rules.js':['kostab klõps'],'big-map.js':['nooled liigutavad'],'stroll.js':['CapsLock'],'plugins/garaaz/index.js':['GARAAŽ · U'],'plugins/race/index.js':[' · P'],
   'plugins/home/items.js':['nooled darts'],'plugins/home/use-rules.js':['Viska nooli'] // darts
 }
 // Lines that a layer says itself, through forLayer.

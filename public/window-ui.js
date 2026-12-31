@@ -112,17 +112,19 @@ export const actions=(...kids)=>el('div','win-actions',...kids)
 
 // ---- The frame. {title, tabs:[[id,name]…], tab, draw(id): the kids of that tab, onTab(id), onShut(), small, id}
 // small: as high as what is in it (a question, a short list); else from the top to the bottom. The city stays in sight beside it.
+// stay: a window that cannot be shut (the welcome screen, B2164): no ×, the page beside it can be used, and Esc calls stay().
 // Returns the dialog with win {body, open(), shut(), tab(by), go(id), row(by), draw(), help(text), at}.
-export function windowFrame({title,tabs=[],tab=tabs[0]?.[0],draw,onTab,onShut,small=false,id}){
+export function windowFrame({title,tabs=[],tab=tabs[0]?.[0],draw,onTab,onShut,small=false,stay=null,id}){
   const d=el('dialog','win'+(small?' small':'')),body=el('div','win-body'),help=el('p','win-help'),bar=el('div','win-tabs'),h=el('h2','',title)
   if(id)d.id=id
   h.id='win-t'+ids++;d.setAttribute('aria-labelledby',h.id);d.lang='et';bar.setAttribute('role','tablist');help.setAttribute('aria-live','polite')
   const close=button('win-close',()=>d.close(),'×');close.setAttribute('aria-label','Sulge')
   const heads=tabs.map(([k,name])=>{const b=button('',()=>win.go(k),name);b.setAttribute('role','tab');b.dataset.tab=k;return b});bar.append(...heads)
   const slab=el('div','win-slab',h,tabs.length>1&&bar,body,help)
-  d.append(slab,close)
+  d.append(slab);if(!stay)d.append(close)
   const rows=()=>[...body.querySelectorAll('.win-row:not(.still)')].map(r=>r.control).filter(c=>c&&c.getClientRects().length)
-  const others=()=>[...body.querySelectorAll('button,input,select,textarea,a[href],summary')].some(e=>!e.closest('.win-row')&&!e.disabled&&e.getClientRects().length)
+  const area=stay?slab:body // the welcome screen has its buttons under the lines (join-booth.js)
+  const others=()=>[...area.querySelectorAll('button,input,select,textarea,a[href],summary')].some(e=>!e.closest('.win-row')&&!e.disabled&&e.getClientRects().length)
   const win=d.win={body,at:tab,pages:tabs.length>1,
     help(text=''){help.textContent=whole(text)},
     // Made anew with the focus in it, the focus stays on the same place.
@@ -141,11 +143,11 @@ export function windowFrame({title,tabs=[],tab=tabs[0]?.[0],draw,onTab,onShut,sm
       const to=step(i,by,list.length,others());if(to<0)return false
       list[to].focus();list[to].closest('.win-row').scrollIntoView?.({block:'nearest'});return true
     },
-    open(){if(d.open)return;if(!d.isConnected)document.body.append(d);win.draw();d.showModal();win.first()},
+    open(){if(d.open)return;if(!d.isConnected)document.body.append(d);win.draw();stay?d.show():d.showModal();win.first()},
     shut(){if(d.open)d.close()}}
   body.addEventListener('focusin',e=>win.help(e.target.closest('.win-row')?.dataset.help))
   // Beside the slab is the city: a press there shuts the window.
-  d.addEventListener('pointerdown',e=>{if(e.target===d)d.close()})
+  d.addEventListener('pointerdown',e=>{if(e.target===d&&!stay)d.close()})
   d.addEventListener('close',()=>onShut?.())
   d.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return
@@ -153,9 +155,10 @@ export function windowFrame({title,tabs=[],tab=tabs[0]?.[0],draw,onTab,onShut,sm
     if(types)return e.stopPropagation()
     const way={ArrowUp:-1,ArrowDown:1}[e.code],side={ArrowLeft:-1,ArrowRight:1}[e.code],page={KeyQ:-1,KeyE:1}[e.code]
     let done=false
+    if(stay&&e.code==='Escape'){stay();done=true}
     if(way)done=win.row(way)
-    if((way&&!done||side&&a?.matches('.win-btn,.win-tile,.win-words button'))&&body.contains(a)){ // buttons under the lines, and between them
-      const all=[...body.querySelectorAll('button,input,select,textarea,a[href],summary')].filter(e=>!e.disabled&&e.getClientRects().length)
+    if((way&&!done||side&&a?.matches('.win-btn,.win-tile,.win-words button'))&&area.contains(a)){ // buttons under the lines, and between them
+      const all=[...area.querySelectorAll('button,input,select,textarea,a[href],summary')].filter(e=>!e.disabled&&e.getClientRects().length)
       // Among pictures up and down go by rows.
       const row=way&&a.matches('.win-tile')?[...a.parentNode.children].filter(q=>q.offsetTop===a.parentNode.firstChild.offsetTop).length:1,i=all.indexOf(a)
       const to=row>1?all[i+way*row]||(way>0?all.at(-1):all[i-1]):all[next(i,way||side,all.length)];to?.focus();done=!!to

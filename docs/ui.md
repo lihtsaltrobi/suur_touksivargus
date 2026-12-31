@@ -55,6 +55,8 @@ releaseMouse();d.win.open()
 
 **The model is the settings window** (B2040, `public/settings-window.js`). It draws the entries of `public/settings-list.js`: a new setting is one `setting({…})` there from its own module, never a line put in by hand.
 
+`stay: fn` makes a window that cannot be shut, with the page beside it in use: the welcome screen (B2164, `public/join-booth.js`), name, look and start as three tabs with one gold button each. Esc calls `fn`.
+
 The lines take `{help, off}` last; `off` is the reason why it cannot be changed now. A line has `set(value)`, for a change that came from elsewhere.
 
 ## The check

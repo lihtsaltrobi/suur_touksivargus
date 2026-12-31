@@ -190,7 +190,7 @@ try{
     // The page loaded anew: the same place in the mission.
     await q.page.bringToFront();await q.page.evaluate(()=>sessionStorage.setItem('resume-test','1'));await q.page.addInitScript(()=>{history.replaceState=()=>{}});await q.page.goto(o.url+'/?test',{waitUntil:'commit'}) // in front, or it gets no frames; the debug layer's at= in the address would leave window.test out
     for(const end=Date.now()+180e3;Date.now()<end;){ // the welcome screen may ask first
-      const on=await q.page.evaluate(n=>{if(window.test?.w?.net?.online&&window.debug?.ready?.())return true;const b=document.querySelector('.hello .go'),i=document.querySelector('#join:not([hidden]) #nickname');if(b?.offsetParent)b.click();else if(i?.offsetParent&&!window.joined){window.joined=1;i.value=n;i.form.requestSubmit()}return false},q.name).catch(()=>false)
+      const on=await q.page.evaluate(n=>{if(window.test?.w?.net?.online&&window.debug?.ready?.())return true;const b=document.querySelector('#joinWin[data-scene=back] .go'),i=document.querySelector('#joinWin #nickname');if(b?.offsetParent)b.click();else if(i?.offsetParent&&!window.joined){window.joined=1;i.value=n;i.form.requestSubmit()}return false},q.name).catch(()=>false)
       if(on)break
       await sleep(500)
     }

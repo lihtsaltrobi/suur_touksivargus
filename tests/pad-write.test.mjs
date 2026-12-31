@@ -22,8 +22,7 @@ test('B1982 writing stops at the longest length and never begins with a space',(
   assert.equal(erased('õu'),'õ')
   assert.equal(erased(''),'')
 })
-test('B1982 the licence tells the pad how to write a name',()=>{
-  const {keys,on}=padKeys('card',true,false)
-  assert.ok(keys.some(([k,t])=>k==='Y'&&/kirjuta/.test(t)))
-  assert.equal(on['.desk>.go'],'☰')
+test('B1982 the step of the name tells the pad how to write it',()=>{
+  assert.ok(padKeys('name',true).some(([k,t])=>k==='Y'&&/kirjuta/.test(t)))
+  assert.ok(padKeys('name',true).some(([k,t])=>k==='☰'&&t==='edasi'))
 })

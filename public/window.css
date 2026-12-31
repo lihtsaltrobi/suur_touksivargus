@@ -179,6 +179,59 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
 }
 @media(prefers-reduced-motion:no-preference) and (max-width:700px){@starting-style{.win[open]{transform:translateY(60%)}}}
 @media(prefers-reduced-motion:reduce){.win,.win *{transition:none!important}}
+/* B2164: the welcome screen (join-booth.js): the same window with its buttons under it; the start place (start-map.js) as a step of it. */
+.win-foot{padding-left:0!important}
+.win-foot .win-actions{margin:8px 22px 0 var(--side)}
+.win .win-value.dyed{display:inline-flex;align-items:center;justify-content:center}
+.win .win-value.dyed::after{content:"";display:inline-block;width:22px;height:22px;margin-left:10px;background:var(--c);border:2px solid #fff;transform:skewX(-8deg)}
+#joinWin{z-index:3;width:min(58vw,820px)}
+#joinWin .win-slab{display:flex;flex-direction:column;justify-content:center}
+#joinWin h2{flex:none;padding-bottom:.08em}
+#joinWin .win-body{flex:0 1 auto;min-height:0}
+#joinWin .win-body>.step{margin:0}
+#joinWin .step>:not(.win-row){margin-left:var(--side)}
+#joinWin #nickname{width:calc(100% - var(--side) - 22px);border:0;background:var(--line);color:#fff;border-radius:0;padding:0 18px;font:800 var(--l) 'DM Phone',DM,Arial;margin-block:0 8px}
+#joinWin #nickname:focus{outline:3px solid #fff;outline-offset:-3px}
+#joinWin label.win-h{display:block}
+#joinWin[data-scene=place] :is(.win-body,.step:not([hidden])){flex:1 1 auto;display:flex;flex-direction:column}
+#joinWin .start{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;position:static;width:auto;margin:0 22px 0 var(--side);padding:0;background:none;border-radius:0;box-shadow:none;font-size:var(--s)}
+#joinWin .start>*{flex:none}
+#joinWin .start label{font-size:0}
+#joinWin .start :is(select,.find input){width:100%;height:46px;margin:0;padding:0 14px;border:0;border-radius:0;background:var(--line);color:#fff;font:700 var(--m) 'DM Phone',DM,Arial}
+#joinWin .start :is(select,.find input):focus{outline:3px solid #fff;outline-offset:-3px}
+#joinWin .start .find{margin-top:4px}
+#joinWin .start .find input::placeholder{color:var(--dim);opacity:1}
+#joinWin .start .find ul{padding:0;background:var(--ink);border-radius:0;box-shadow:0 0 0 2px var(--line)}
+#joinWin .start button{min-height:44px;margin:0;padding:0 12px;border:0;border-radius:0;background:none;color:#fff;font:700 var(--s)/1.2 'DM Phone',DM,Arial;text-align:left}
+#joinWin .start .find li button{width:100%}
+#joinWin .start :is(button:hover,[aria-selected=true],[aria-pressed=true],.bases [aria-checked=true]){background:var(--gold);color:var(--ink)}
+#joinWin .start button:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+#joinWin .start .map{display:block;flex:1 1 120px;min-height:120px;height:auto;margin-top:6px;border:0;border-radius:0;background:var(--line)}
+#joinWin .start canvas{position:absolute;inset:0}
+#joinWin .start .bases{top:0;right:0;gap:0;padding:0;border-radius:0;background:var(--ink)}
+#joinWin .start :is(.about,output){margin-top:4px;font-size:var(--s);font-weight:600;color:#fff}
+#joinWin .start output:empty{display:none}
+#joinWin .start .tag{border-radius:0;background:var(--red);color:var(--ink);font-size:13px;letter-spacing:0}
+#joinWin .start .famous{flex-wrap:nowrap;gap:0;margin-top:4px;max-height:none;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#joinWin .start .famous b{flex:none;width:auto;align-self:center;margin:0 6px 0 12px;font-size:13px;letter-spacing:0;opacity:1;color:var(--dim)}
+#joinWin .start .famous button{flex:none;min-width:max-content}
+#joinWin[data-scene=place] .win-help{display:none}
+@media(max-width:700px){
+  #joinWin{width:100%;height:fit-content;max-height:86dvh}
+  #joinWin .win-slab{max-height:86dvh;justify-content:end}
+  #joinWin[data-scene=look],#joinWin[data-scene=look] .win-slab{height:60dvh}
+  #joinWin .start .bases button{min-width:max-content;padding:0 7px;font-size:14px}
+  #joinWin[data-scene=look] :is(h2,.win-help){display:none}
+  #joinWin[data-scene=place],#joinWin[data-scene=place] .win-slab{height:86dvh}
+}
+@media(max-height:520px) and (min-width:701px){
+  #joinWin{--xl:26px;--side:max(20px,env(safe-area-inset-left));width:66vw}
+  #joinWin :is(.win-help,.win-note,.famous,.about){display:none}
+  #joinWin .win-arrow+.win-value{width:116px;padding:0}
+  #joinWin .start{flex-flow:row wrap;gap:4px}
+  #joinWin .start>:is(label,.find){flex:1 1 40%;margin:0}
+  #joinWin .start .map{flex:1 0 100%;height:calc(100dvh - 206px);margin:0}
+}
 /* B2162: the big map (big-map.js). It fills the screen; what one reads stands on it in the letters of the logo, and only the bar
    below, with the switches and the one gold button, has a ground of its own. */
 #atlas{--ink:#172233;--gold:#ffca28;--dim:#c3cede;--line:#43506a;--red:#ee5f69;--pad:clamp(14px,3vw,44px);position:fixed;inset:0;box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--ink);box-shadow:none;overflow:hidden;color:#fff;font:700 16px/1.3 'DM Phone',DM,Arial}

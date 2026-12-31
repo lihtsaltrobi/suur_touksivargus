@@ -26,8 +26,8 @@ const form=page=>page.waitForSelector('#join.scene:not([hidden])',{timeout:18000
 // From the welcome screen into the game.
 async function play(page,name){
   await page.bringToFront();await form(page)
-  if(name){await page.getByRole('button',{name:'Alusta kohe'}).click();await page.waitForSelector('#join[data-scene=card]');await page.fill('#nickname',name);await page.click('.desk .go')}
-  else await page.click('.hello .go')
+  if(name){await page.fill('#nickname',name);for(const step of ['name','look','place']){await page.waitForSelector(`#joinWin[data-scene=${step}]`);await page.click('#joinWin .go')}}
+  else await page.click('#joinWin .go')
   await ready(page)
 }
 const ready=async page=>{
@@ -62,7 +62,7 @@ await phone.close();phone=await tab(phones,'phone',link.slice(o.url.length+1))
 await phone.waitForSelector('#link .who');same(await phone.textContent('#link .who'),'Mari','the phone sees whose player it is');same(await phone.evaluate(()=>location.href),o.url+'/','the code is gone from the address bar');await picture(phone,'kinnitus-telefon')
 await press(phone,'Jah, see on');await pc.waitForFunction(()=>/seotud/.test(document.querySelector('#link h2')?.textContent),null,{timeout:15000}).then(()=>say(true,'the computer sees at once that a phone was linked'),()=>say(false,'the computer sees it'));await picture(pc,'seotud-arvuti')
 await phone.waitForFunction(()=>localStorage.playerAside&&!localStorage.playerSwitch,null,{timeout:30000})
-const at=pc.evaluate(()=>[g.p.x,g.p.z]);await form(phone);await phone.waitForSelector('.hello h1');same(await phone.textContent('.hello h1'),'Mari!','the welcome screen greets Mari');await picture(phone,'tere-telefon')
+const at=pc.evaluate(()=>[g.p.x,g.p.z]);await form(phone);await phone.waitForSelector('#joinWin[data-scene=back] h2');same(await phone.textContent('#joinWin h2'),'Tere, Mari!','the welcome screen greets Mari');await picture(phone,'tere-telefon')
 await play(phone);await sleep(1500);same(await me(phone),mari,'on the phone: the same identity, name, look, money and gun')
 const here=await phone.evaluate(()=>[g.p.x,g.p.z]),there=await at;say(Math.hypot(here[0]-there[0],here[1]-there[1])<12,'and the same place');await picture(phone,'mangus-telefon')
 say(await taken(pc),'the computer says that another device plays');await picture(pc,'teises-seadmes')
@@ -78,7 +78,7 @@ await phone.reload();await ready(phone);await sleep(800);same(await me(phone),{.
 await phone.evaluate(()=>{const {net}=g;net.drops=true});await phones.setOffline(true);await sleep(1500);await phones.setOffline(false);await sleep(5000);same((await me(phone)).uid,mari.uid,'a lost connection comes back to the same player')
 // Removing the phone from the computer while it plays.
 await pc.click('#taken .go');await play(pc);await taken(phone);await phone.click('#taken .go');await play(phone);await taken(pc)
-await pc.reload();await form(pc);await pc.locator('.hello .link',{hasText:'Seo teine seade'}).click();await pc.waitForSelector('#link .devices li:nth-child(2)');await picture(pc,'seadmed-arvuti')
+await pc.reload();await form(pc);await pc.locator('#joinWin .win-row',{hasText:'Teine seade'}).locator('button').click();await pc.waitForSelector('#link .devices li:nth-child(2)');await picture(pc,'seadmed-arvuti')
 await pc.locator('#link .devices button').first().click();await press(pc,'Jah, eemalda')
 await phone.waitForFunction(()=>/eemaldati/.test(document.querySelector('#link h2')?.textContent),null,{timeout:60000}).then(()=>say(true,'the removed phone is told'),()=>say(false,'the removed phone is told'));await picture(phone,'eemaldatud-telefon')
 same(await pc.locator('#link .devices li').count(),1,'one device is left in the list')
@@ -101,7 +101,7 @@ same([answers.length,answers.at(-1).slice(0,11)],[4,'Liiga palju'],'the fifth wr
 // A phone on its side, a browser with nobody in it, and a controller's keys.
 await phone.setViewportSize({width:844,height:390});await press(phone,'Näita uut koodi');await phone.waitForSelector('#link .code');await picture(phone,'kood-kulili')
 const blank=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true}),empty=await tab(blank,'empty');await form(empty);await picture(empty,'uus-telefon')
-await empty.locator('#join .link',{hasText:'Mul on juba mängija'}).first().click();await empty.waitForSelector('#link input');await picture(empty,'uus-telefon-kood')
+await empty.locator('#joinWin .win-row',{hasText:'Mul on juba mängija'}).locator('button').click();await empty.waitForSelector('#link input');await picture(empty,'uus-telefon-kood')
 await pc.reload();await ready(pc);await menu(pc);await pc.click('#linkDevice');await press(pc,'Sisesta teise seadme kood');await pc.evaluate(()=>document.body.classList.add('padmenu'));await picture(pc,'puldiga')
 say(!errors.length,'no errors on the pages'+(errors.length?': '+errors.join(' | '):''))
 await browser.close();console.log(bad.length?'BAD '+bad.length:'KORRAS');process.exit(bad.length?1:0)

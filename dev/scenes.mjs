@@ -98,7 +98,7 @@ try{
     const q=pages.at(-1);await show();await sleep(1000);await q.page.bringToFront()
     await q.page.evaluate(()=>sessionStorage.setItem('resume-test','1'));await q.page.addInitScript(()=>{history.replaceState=()=>{}});await q.page.goto(o.url+'/?test',{waitUntil:'commit'})
     await until('the scene goes on without the page that is gone',async()=>{const f=(await lead.film()).view.film;return !f||f.who.length<f.cast.length})
-    for(const end=Date.now()+150e3;Date.now()<end;await sleep(400))if(await q.page.evaluate(n=>{if(window.test?.w?.net?.online&&test.mission?.view)return true;const b=document.querySelector('.hello .go'),i=document.querySelector('#join:not([hidden]) #nickname');if(b?.offsetParent)b.click();else if(i?.offsetParent&&!window.joined){window.joined=1;i.value=n;i.form.requestSubmit()}return false},q.name).catch(()=>false))break
+    for(const end=Date.now()+150e3;Date.now()<end;await sleep(400))if(await q.page.evaluate(n=>{if(window.test?.w?.net?.online&&test.mission?.view)return true;const b=document.querySelector('#joinWin[data-scene=back] .go'),i=document.querySelector('#joinWin #nickname');if(b?.offsetParent)b.click();else if(i?.offsetParent&&!window.joined){window.joined=1;i.value=n;i.form.requestSubmit()}return false},q.name).catch(()=>false))break
     await until('back, it is told two sentences and sees no scene',()=>q.page.evaluate(()=>/^Lugu seni/.test(test.missionTalk.said.told)&&!test.cutscene.active&&!test.loading.active),60000);await picture('hiljem',q);await q.setup()
     await until('the scene is over for the others',async()=>!(await lead.film()).view.film,30000)
   }

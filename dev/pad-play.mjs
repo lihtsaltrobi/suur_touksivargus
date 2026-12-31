@@ -11,12 +11,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms))
 // From the start screen: a colour, a name of its own, the start.
 export async function join(page,url,h=hand(page)){
   await page.addInitScript(plug);await page.goto(url)
-  await page.waitForFunction(()=>document.querySelector('#join')?.dataset.scene==='booth',null,{timeout:60000});await sleep(1500)
-  await h.press('RB');await h.press('right');await h.press('A',90,600)
-  await page.waitForFunction(()=>document.querySelector('#join')?.dataset.scene==='card',null,{timeout:20000});await sleep(1200)
+  const step=k=>page.waitForFunction(k=>document.querySelector('#join')?.dataset.scene===k,k,{timeout:60000})
+  await step('name');await sleep(1500)
   await h.press('Y',90,400);await h.write('Mari 7')
   const name=await page.evaluate(()=>document.querySelector('#join').elements.nickname.value)
-  await h.press('Menu',90,500)
+  await h.press('Menu',90,500);await step('look');await sleep(300)
+  await h.press('RB');await h.press('right');await h.press('Menu',90,600)
+  await step('place');await sleep(300);await h.press('Menu',90,500)
   await page.waitForFunction(async()=>{const g=window.g??=await import('./game.js');return g.net?.online&&!document.body.classList.contains('joining')&&g.G.elapsed>3},null,{timeout:120000,polling:300})
   await page.evaluate(async()=>{window.test=g.testObject();window.cut=await import('./cutscene.js');setInterval(()=>{g.p.input=g.net.now();g.stats.health=100;if(cut.active()&&!window.watching)cut.stop('pad')},300)})
   return name
