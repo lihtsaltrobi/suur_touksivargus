@@ -57,6 +57,7 @@
 :is(#phone,#phoneApps *)[data-app=camera]{--app:#cfe07a}
 :is(#phone,#phoneApps *)[data-app=wall]{--app:#ffb45e}
 :is(#phone,#phoneApps *)[data-app=math]{--app:#aca4ff}
+:is(#phone,#phoneApps *)[data-app=kohver]{--app:#f0a35c}
 :is(#phone,#phoneApps *)[data-app=friends]{--app:#ffd36b}
 :is(#phone,#phoneApps *)[data-app=alerts]{--app:#ff8a7a}
 :is(#phone,#phoneApps *)[data-app=bankapp]{--app:#79b8ff}

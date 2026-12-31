@@ -30,7 +30,8 @@ export const games={
   singalong:{name:'Kõik koos ja mööda · hääli saalis',unit:'n',min:10,max:200,plugin:'rahvamaja',server:true}, // B1928: judged by the server (server/singalong.mjs)
   rap:{name:'Räpilahing · võite',unit:'n',min:1,max:100000,server:true}, // B1654: counted by the server (server/msg/rap.mjs)
   tiibvari:{name:'Tiibvari · punktilend',unit:'p',min:1,max:790,server:true}, // B1944: judged by the server (server/glider-course.mjs)
-  kala:{name:'Kalapüük · suurim kala',unit:'kg',min:.01,max:50,server:true} // B1943: weighed by the server (server/msg/fishing.mjs)
+  kala:{name:'Kalapüük · suurim kala',unit:'kg',min:.01,max:50,server:true}, // B1943: weighed by the server (server/msg/fishing.mjs)
+  kohver:{name:'30 päeva kohvriga',unit:'eur',min:1,max:1e9,server:true} // B2117: played by the server (server/kohver.mjs)
 }
 export const board={size:10,gap:1000,name:24}
 // Under which name the server's table keeps a game's rows, this season's or an earlier one's (0: there is none). The first
@@ -49,6 +50,7 @@ export function shown(game,v){
   if(u==='kg')return comma((Math.round(v*100)/100).toFixed(2))+' kg'
   if(u==='lift'||u==='belt')return Math.floor(v)+(u==='lift'?' kg':' km/h')+' · '+Math.round((v-Math.floor(v))*1000)+' %'
   if(u==='n')return String(Math.round(v))
+  if(u==='eur')return '€'+Math.round(v).toLocaleString('et-EE')
   if(u==='%')return Math.round(v)+' %'
   return Math.round(v)+' p'
 }

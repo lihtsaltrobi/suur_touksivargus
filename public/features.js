@@ -335,6 +335,7 @@ import './kevadtuli.js' // B883
 import './haul.js' // B2113: the long-haul lorry driver: haul-yard.js the yards, haul-art.js the trailers, haul-view.js the camera, haul-app.js the app
 import './haul-view.js'
 import './haul-app.js'
+import './kohver.js' // B2117: "30 päeva kohvriga", the trading challenge in the phone
 import './lumi.js' // B2099: the snow-shoveller's work, with lumi-art.js
 import './waste.js' // B2107: the bin lorry's crew, with waste-bins.js, waste-lorry.js and waste-art.js
 import './bin-lorries.js' // B2112: the bin lorries of the street traffic at work
