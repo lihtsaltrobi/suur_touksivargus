@@ -22,6 +22,7 @@ import {canPatch,isPatched,isWhole,isPass,typeOf,picturesOf,patchText,wholeText,
 import {table,read,readOne,put,LIGHT,LIGHTS,FIXED,ROOM} from './places.js'
 import {surface,models,lightsText,mirrorText} from './light-text.js'
 import {dfg} from './dfg.js'
+import {grains,fromTable} from './grains.js'
 import {layoutOf} from './store-rules.js'
 export {squares} from './points.js' // a cloud of points is drawn as small squares, a ShaderMaterial on a mesh: programOf() is asked for that
 export {refit,ROOM}
@@ -141,7 +142,7 @@ const ownFields=Object.fromEntries([
 const same=new T.Matrix3()
 function placeOf(t){if(!t)return same;if(t.matrixAutoUpdate)t.updateMatrix();return t.matrix}
 // Its pictures: @t{name}.
-const ownPictures={map:m=>m.map,emissiveMap:m=>m.emissiveMap,matcap:m=>m.matcap}
+const ownPictures={map:m=>m.map,emissiveMap:m=>m.emissiveMap,matcap:m=>m.matcap,grains}
 
 // kept: what kept() gave on an earlier visit (places.js).
 export function makeText({kept=null}={}){
@@ -621,7 +622,7 @@ export function makeText({kept=null}={}){
       if(k==='c'){const e=commons.names.get(n);return ['commons',e.at*4,e.type]}
       const q=places.get(k+'{'+n);return ['own',q.at,q.type]
     })
-    vertex=set(vertex);fragment=set(fragment)
+    vertex=set(vertex);fragment=fromTable(set(fragment))
 
     // The pictures, as they come in the text.
     const textures=[];let binding=0
