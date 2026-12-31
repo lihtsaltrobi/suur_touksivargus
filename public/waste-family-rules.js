@@ -3,7 +3,8 @@
 // The state is `pere` of the story's own (waste-story-rules.js); the server keeps it (server/waste-story.mjs) and never tells who the
 // traitor is: one finds it out by telling each something else and seeing which of it comes back.
 // Black money is whole euros and pays for nothing: it becomes one's own only through the firm's till, a little at a time.
-import {offers,payOf,dayNumber,R as FIRM} from './waste-firm-rules.js'
+import {offers,payOf,dayNumber,acts,R as FIRM} from './waste-firm-rules.js'
+import {who as staffOf} from './business-staff.js'
 import {known} from './business-parts.js'
 import {DAY} from './business-rates.js'
 
@@ -266,9 +267,11 @@ export const effects={
   // One of one's own was named: whether rightly, the server says (blame).
   'saatus:andeks'(b){known(b,3);return ''}
 }
+// The one who worked beside the owner goes: off the firm's list as well, and a round of theirs is let go.
+export function leaves(b,name){const q=b.people.find(q=>staffOf(b,q).first===name);if(q)acts.fire(b,{n:q.n});return 'Sinu töötaja pani võtmed lauale ja läks.'}
 // The wrong one was named: it costs, never the firm.
-export function blame(b,who){
-  if(who==='tootaja'){if(b.people.length){const q=b.people.shift();b.gone=[...b.gone||[],q.n]}known(b,-6);return 'Sinu töötaja pani võtmed lauale ja läks. Ta ei olnud midagi teinud.'}
+export function blame(b,who,name){
+  if(who==='tootaja'){leaves(b,name);known(b,-6);return 'Sinu töötaja pani võtmed lauale ja läks. Ta ei olnud midagi teinud.'}
   if(who==='kolk'){known(b,-8);return 'Kolk räägib nüüd kõigile, kuidas sa teda süüdistasid. Tal on õigus.'}
   if(who==='kenno'){known(b,-5);return 'Leida ei räägi sinuga. Kartulisalatit ka enam ei tule.'}
   return ''

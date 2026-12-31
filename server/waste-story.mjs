@@ -20,6 +20,7 @@ export function wasteStory(money,firms,{holds=()=>false,luck=Math.random}={}){
   const q={get:db.prepare('SELECT state FROM waste_story WHERE who=?'),put:db.prepare('INSERT INTO waste_story(who,state,at) VALUES (?,?,?) ON CONFLICT(who) DO UPDATE SET state=excluded.state,at=excluded.at')}
   const load=who=>{const r=q.get.get(who);return r?{...S.fresh(0),...JSON.parse(r.state)}:null}
   const save=(who,s,now)=>{q.put.run(who,JSON.stringify(s),now);return s}
+  const second={...helper,name:'Aivo',look:4,profile:{...helper.profile,hairColor:1,tall:7,mass:4}} // B2110: when Rein was the one who left
   const workerFor=b=>{const p=b?.people?.[0];if(!p)return helper;const m=staffOf(b,p);return {name:m.first,look:m.model??0,profile:m.profile}}
   // ---- B2110: the family's road. Who the traitor is never leaves this file before the owner has named somebody.
   const day=now=>Math.floor(now/DAY)
@@ -72,8 +73,11 @@ export function wasteStory(money,firms,{holds=()=>false,luck=Math.random}={}){
         const l=again?F.effects['tasu:'+chose.tasu]&&id==='kaitse'&&chose.tasu!=='leping'?['tasu:'+chose.tasu]:[]:S.news(was,chose);let said=[],pere=s.pere
         if(s.end==='pere'){const r=F.done(s.pere||F.fresh(now),id,{...s.chose,...S.clean(chose)},!again,now,{luck:luck()});pere=r.p;said=r.said}
         const wrong=id==='reetur'&&pere.named&&!pere.named.right?pere.named.who:''
-        if(l.length||wrong)f.does(who,b=>{said=[...said,...S.touch(b,l,now),...wrong&&[F.blame(b,wrong)]||[]].filter(Boolean);return {ok:true}},now)
-        return save(who,{...s,said,...pere&&{pere},worker:s.worker||helper},now)
+        // Whoever worked beside the owner is gone when they were blamed for nothing, and when they talked and were not forgiven.
+        const left=id==='reetur'&&pere.named&&(wrong==='tootaja'||F.gone(pere,'tootaja'));let worker=s.worker||helper
+        if(l.length||wrong||left)f.does(who,b=>{said=[...said,...S.touch(b,l,now),...wrong&&[F.blame(b,wrong,worker.name)]||[],...left&&wrong!=='tootaja'&&[F.leaves(b,worker.name)]||[]].filter(Boolean);return {ok:true}},now)
+        if(left){const n=workerFor(f.view(who,now));worker=n.name!==worker.name?n:worker.name===helper.name?second:helper}
+        return save(who,{...s,said,...pere&&{pere},worker},now)
       })
     },
     // B2110: what a mission of the family's road hears back when something is decided in it (server/mission.mjs answers).

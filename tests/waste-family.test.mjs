@@ -10,6 +10,7 @@ import * as S from '../public/waste-story-rules.js'
 import {fresh as firm,places,dayNumber,R} from '../public/waste-firm-rules.js'
 import {businessStore} from '../server/business.mjs'
 import {moneyStore} from '../server/money.mjs'
+import {who as staffOf} from '../public/business-staff.js'
 import {wasteStory} from '../server/waste-story.mjs'
 import {run,kinds} from '../dev/waste-family-year.mjs'
 
@@ -70,7 +71,7 @@ test('the boss sends somebody once a day; a held district keeps it quiet; the tr
   assert.equal(F.left(at(),all,false),3);assert.equal(F.left(at({works:2}),all,true),0);assert.equal(F.left(at({works:3}),all,false),0);assert.equal(F.left(at(),F.order.slice(0,3),false),0)
 })
 test('the wrong name costs a person, a contract\'s worth of name or a friendship, never the firm; the end is there to be read',()=>{
-  for(const who of ['tootaja','kolk','kenno']){const b=firm(T0);b.fame=60;b.people=[{n:3}];const t=F.blame(b,who);assert.ok(t);assert.ok(b.fame<60&&b.fame>0);assert.equal(b.people.length,who==='tootaja'?0:1);assert.equal(b.lorries.length,1)}
+  for(const who of ['tootaja','kolk','kenno']){const b=firm(T0);b.fame=60;b.people=[{n:3}];const t=F.blame(b,who,staffOf(b,b.people[0]).first);assert.ok(t);assert.ok(b.fame<60&&b.fame>0);assert.equal(b.people.length,who==='tootaja'?0:1);assert.equal(b.lorries.length,1)}
   const c={...pere,nimi:'kenno',saatus:'laev',lopp:'jagas'},p=F.done(at(),'reetur',c,true,0).p
   assert.deepEqual(F.familyEnd({done:F.order,chose:c,pere:p}),{lopp:'jagas',named:'kenno',right:false,traitor:'kolk',fate:'laev',heat:0});assert.equal(F.familyEnd({done:[],chose:{},pere:p}),null)
   assert.ok(F.gone(p,'kolk'));assert.ok(!F.hands(p,c).includes('kolk'));for(const k of Object.keys(F.decisions.lopp))assert.ok(F.lastWords[k])
@@ -110,5 +111,11 @@ test('the server: a call, a job, the till, a visit, a restart; nothing counts tw
   assert.ok(o.story.act('mari',{op:'send',job:'kastid',who:'kenno',key:'b1'},t).ok);assert.equal(o.story.stirs('mari',t+=60e3),'');assert.equal(o.story.stirs('mari',t+=21*60e3),'back');assert.ok(o.story.view('mari',t).pere.tale)
   held=true;assert.ok(o.story.ready('mari',t+=60e3));assert.equal(o.story.view('mari',t).open,'reetur')
   const people=o.firms.jaatmed.view('mari',t).people.length;o.story.won('mari','reetur',{nimi:'keegi',saatus:'laev',lopp:'kenno'},t);const v=o.story.view('mari',t);assert.equal(v.pere.named.true,secret);assert.equal(v.end,'pere');assert.equal(v.open,'');assert.equal(o.firms.jaatmed.view('mari',t).people.length,people)
+  // Whoever worked beside one leaves when blamed for nothing, and when they talked and were sent away; forgiven they stay.
+  for(const [traitor,nimi,saatus,goes] of [['kenno','tootaja','andeks',true],['tootaja','tootaja','laev',true],['tootaja','kolk','saask',true],['tootaja','tootaja','andeks',false],['kolk','kolk','laev',false]]){
+    let first;o.firms.jaatmed.does('mari',b=>{b.people=[{n:3,k:'crew',from:0}];first=staffOf(b,b.people[0]).first;return {ok:true}},t)
+    const s=o.story.state('mari');o.story.set('mari',{done:s.done.filter(d=>d!=='reetur'),worker:{name:first},pere:{...s.pere,traitor,named:null}},t)
+    assert.ok(o.story.won('mari','reetur',{nimi,saatus,lopp:'ise'},t));assert.equal(o.story.workerOf('mari').name!==first,goes,traitor+nimi+saatus);assert.equal(o.firms.jaatmed.view('mari',t).people.length,goes?0:1)
+  }
   o.money.close();rmSync(dir,{recursive:true,force:true})
 })
