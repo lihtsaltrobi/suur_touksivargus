@@ -55,7 +55,7 @@ function heard(m){
   known=w;draw()
 }
 onTies(()=>draw())
-onSetup(142,()=>{
+onSetup(()=>{
   ;({box}=mount('maine','Maine'));const was=net.onMaine;net.onMaine=m=>{was?.(m);heard(m)}
   phoneApp.addApp('maine',{title:'Maine',el:box,show:v=>{on=v;if(v){net.send({maine:{view:true}});draw()}}})
 })

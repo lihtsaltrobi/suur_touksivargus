@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync,readdirSync} from 'node:fs'
 import {Vector2} from '../public/kit/shaded.js'
 import {architecture,pitchedRoof} from '../public/facades.js'
 import {distance} from '../public/city.js'
@@ -38,4 +39,10 @@ test('minimap skips duplicate streets, overlapping labels, rim and player',()=>{
   const names=[],c={canvas:{width:420,height:420},save(){},restore(){},measureText:()=>({width:76}),strokeText(){},fillText:text=>names.push(text)}
   mapNames(c,[{names:[[210,210,'A'],[211,100,'B'],[213,91,'C'],[210,350,'B'],[10,12,'D']]}],x=>x,(x,z)=>z,false)
   assert.deepEqual(names,['B'])
+})
+// B2122: five files gave onSetup an order number, which it does not take: the function was dropped and the hook threw at the start.
+test('onSetup is given a function and nothing before it',()=>{
+  const dir=new URL('../public/',import.meta.url),bad=[]
+  for(const f of readdirSync(dir,{recursive:true}))if(String(f).endsWith('.js')&&!String(f).includes('vendor')&&/\bonSetup\(\s*[\d'"]/.test(readFileSync(new URL(String(f).replaceAll('\\','/'),dir),'utf8')))bad.push(f)
+  assert.deepEqual(bad,[])
 })

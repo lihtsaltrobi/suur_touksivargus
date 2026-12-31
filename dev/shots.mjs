@@ -71,6 +71,8 @@ export async function open(browser,url,o,label){
   page.setDefaultTimeout(120000) // a busy machine, or WebGPU's first pipelines, take their time
   // The console's warnings and errors, each line once with its count (what WebGPU refuses is only said there).
   page.on('console',m=>{if(m.type()==='error'||m.type()==='warning'){const t=m.text().slice(0,1500);logs.set(t,(logs.get(t)||0)+1)}})
+  // A hook that throws takes its feature with it (public/game.js): an error, though the page goes on.
+  page.on('console',m=>{if(m.type()==='error'&&/^hook .* threw/.test(m.text())&&errors.push(m.text().slice(0,300))<=3)log(label,m.text().slice(0,200))})
   page.on('pageerror',e=>{if(errors.push(e.message)<=3)log(label,'page error:',e.message.slice(0,200))})
   await page.addInitScript(([season,clock,weather,renderer])=>{try{localStorage.setItem('renderer',renderer);localStorage.setItem('season',season);localStorage.setItem('debug-clock',clock);localStorage.setItem('debug-weather',weather);localStorage.setItem('debug-open','0')}catch{}},[o.season,o.time,o.weather,o.renderer])
   // Joining now and then stalls on a fresh page; one reload and a second try.

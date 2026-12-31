@@ -22,7 +22,7 @@ function bare(){until=0;if(p.profile?.gear===2)p.profile={...p.profile,gear:own}
 export const greeting=id=>{const s=repute();return s?remark(s,hash(id)):null}
 const said=new Map()
 let next=0,last=null
-onSetup(141,()=>{w.greeting=greeting;const was=net.onMaine;net.onMaine=m=>{was?.(m);prices()}})
+onSetup(()=>{w.greeting=greeting;const was=net.onMaine;net.onMaine=m=>{was?.(m);prices()}})
 onFrame(236,()=>{
   if(G.elapsed<next)return seldom
   next=G.elapsed+.5;if(until&&G.elapsed>=until)bare()

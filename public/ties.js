@@ -44,4 +44,4 @@ export function ties(){
     heading('Erakonnad'),list(...keys.filter(isParty).map(group)),note('Tõukside Liit ja Rattarahva Ühendus ei salli teineteist, Seapraadi Erakond ja Vanalinna Kasside Partei samuti. Ühe aitamine pahandab teist.'),
     heading('Minu jõuk'),...gang(),heading('Teised kambad'),list(...keys.filter(k=>!isParty(k)).map(group))]
 }
-onSetup(143,()=>{net.onTies=tell;heard.push(tell);changed.push(tell)})
+onSetup(()=>{net.onTies=tell;heard.push(tell);changed.push(tell)})

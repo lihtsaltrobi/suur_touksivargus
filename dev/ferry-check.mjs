@@ -10,7 +10,7 @@ import {plug,hand as padHand} from './pad-hand.mjs'
 import {along,dense} from './haul-pilot.mjs'
 import {yards,inYard,quayPoint,laneAt,hours} from '../public/ferry-harbour-rules.js'
 
-const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:3000'},trip:{type:'string',default:'RH'},end:{type:'string',default:'0'},foot:{type:'boolean'},pad:{type:'boolean'},sail:{type:'boolean'},shots:{type:'string'}}})
+const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:3000'},trip:{type:'string',default:'RH'},end:{type:'string',default:'0'},foot:{type:'boolean'},pad:{type:'boolean'},sail:{type:'boolean'},trace:{type:'boolean'},shots:{type:'string'}}})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),t0=Date.now();let bad=0
 const say=(what,ok,more='')=>{if(!ok)bad++;console.log((ok?'ok   ':'VIGA ')+((Date.now()-t0)/1000).toFixed(0).padStart(4)+' s  '+what+(more?'  · '+more:''))}
 const y=yards.find(y=>y.line===o.trip&&y.berth.end===+o.end),over=yards.find(q=>q.line===o.trip&&q.berth.end!==+o.end),P=q=>[q.x,q.z]
@@ -77,6 +77,9 @@ try{
   const h2=hours(y.q);say('they are let on',await until(`(()=>{const s=test.ferryHarbours.here?.state;return s?.on&&s.since>${o.foot?h2.open:h2.mine}&&s.since<${h2.shut-28}&&/laevale/.test(g.G.objective||'')})()`,(y.q.headway+90)*1000),(await see()).line);await pic('peale')
   const L=y.q.length,onto=o.foot?[P(quayPoint(y,14,0)),P(quayPoint(y,5,0)),P(quayPoint(y,-5,0)),P(quayPoint(y,-L*.3,0))]:[P(inYard(y,1,w)),...y.out,y.tip,P(quayPoint(y,-3,0)),P(quayPoint(y,-L*.45,0))]
   const failed=await move(onto,{top:5});p=await see();say('on board',!failed&&!!p.aboard,failed||p.aboard+' '+p.line);await pic('pardal')
+  // What becomes of the car while the ferry fills up: every change of a few metres, told.
+  if(o.trace)await page.evaluate(()=>{window.trail=[];let q=null;const h=setInterval(()=>{const f=test.ferries,n={t:Math.round(g.G.elapsed),x:g.p.x,y:g.p.y,z:g.p.z,ride:g.p.ride||'',on:f.aboard?.id||'',doing:f.aboard?.doing||'',hp:g.stats.health,room:g.p.room,rescue:!!g.G.rescue,toast:document.querySelector('#toast')?.innerText||''}
+    if(!q||Math.hypot(n.x-q.x,n.z-q.z)>3||Math.abs(n.y-q.y)>1||n.ride!==q.ride||n.on!==q.on||n.doing!==q.doing||n.toast!==q.toast||n.hp!==q.hp||n.rescue!==q.rescue){q=n;trail.push(JSON.stringify({...n,x:+n.x.toFixed(1),y:+n.y.toFixed(1),z:+n.z.toFixed(1),hp:Math.round(n.hp)}));if(trail.length>400)clearInterval(h)}},250)})
   say('the ferry sails with one on it',await until(`test.ferries.aboard?.doing==='merel'`,(y.q.dock)*1000));await sleep(2500);p=await see();say('the ticket is used up, no second fare',!p.ticket&&/kohal/.test(p.line),p.line);await pic('merel')
   if(o.sail){
     await sleep(180000);await pic('avamerel');p=await see();say('still on it out at sea',p.doing==='merel'&&Math.hypot(p.x-y.berth.x,p.z-y.berth.z)>800,p.line)
@@ -89,6 +92,7 @@ try{
   }
   p=await see();await pic('maal');say('on dry land, free to go',Math.hypot(p.x-over.berth.x,p.z-over.berth.z)<220&&!p.aboard&&p.y>-14.5,p.x.toFixed(0)+','+p.z.toFixed(0)+' '+p.line)
   if(!o.sail&&!o.foot){const c=await drive([[p.x,p.z],...over.off.slice(-2)],{top:6,ms:40000});say('and drives away',!c,c)}
+  if(o.trace)console.log((await page.evaluate(()=>trail.slice(0,60))).join('\n'))
   say('no errors of the page',!errors.length,errors.slice(0,3).join(' | ').slice(0,300))
 }catch(e){bad++;console.log('VIGA '+e.stack)}finally{await browser.close()}
 console.log(bad?bad+' viga':'kõik korras');process.exit(bad?1:0)
