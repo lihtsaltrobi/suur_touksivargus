@@ -488,7 +488,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               else if(!lane)settle(car)
               const changing=mv.sig||mv.shift
               // Round something standing: over the centre line of a two-way road only with the opposing lane clear.
-              const round=!changing&&lane&&(around.on||by?.stop===undefined&&!zebraHolds(near))&&around.aim(dt,lane,yaw,aside,jammed?0:gap,obstacles,(side,ahead)=>walls.free(lane,yaw,side,ahead)&&mayGoRound(car,lane,side,reach,by,obstacles,speed))
+              const round=!changing&&lane&&(around.on||by?.stop===undefined&&!zebraHolds(near))&&around.aim(dt,lane,yaw,aside,jammed?0:gap,obstacles,(side,ahead)=>walls.free(lane,yaw,side,ahead)&&mayGoRound(car,lane,side,reach,by,obstacles,speed),reach)
               const looking=mood.dreamy&&phone(seed,time) // B1189: a dreamy driver on the phone reacts late and wanders
               let to=round??(lane&&!changing?sidestep(lane,yaw,near,bend,aside)+(looking&&!near.length?wander(seed,time):0):0)
               // B2136: back towards its lane only once it rolls: two who made room for each other swayed to and fro so for minutes,

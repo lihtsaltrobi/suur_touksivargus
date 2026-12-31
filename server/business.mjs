@@ -11,6 +11,7 @@ import * as Cafe from '../public/cafe-rules.js'
 import * as Bar from '../public/bar-rules.js'
 import * as Repair from '../public/repair-rules.js'
 import * as Plough from '../public/plough-rules.js'
+import * as Waste from '../public/waste-firm-rules.js'
 import {validColour,validSign} from '../public/crew-rules.js'
 
 const {rates,firmName,keyOk,dayOf,DAY}=Rent
@@ -97,7 +98,20 @@ const sahk={...Plough,price:()=>Plough.R.price,at:()=>true,where:'',may:q=>Ploug
   carry(b,q){b.fame=Math.min(b.fame,q.fame??b.fame);b.seed=q.seed??b.seed;b.slips=q.slips||0;b.fell=q.fell||0;b.after={...q.after};for(const d of q.deals||[])b.after[d.p]=Math.max(b.after[d.p]||0,Plough.dayNumber(q.day)+Plough.R.again)},
   hurry(b,ms){for(const j of b.jobs){j.at-=ms;j.due-=ms}for(const m of b.machines)if(m.down)m.down-=ms;if(b.mine)b.mine.at-=ms;for(const q of b.people)if(q.eat)q.eat-=ms}}
 
-// The rental's store, with that of the yard as .yard, of the café as .cafe, of the bar as .baar, of the clearing firm as .sahk and of the car workshop as .remont: one database, one set of statements.
+// B2108: the waste firm. may: rounds for Kolm Kotti (server/waste.mjs) come first.
+const jaatmed={...Waste,price:()=>Waste.R.price,at:()=>true,where:'',may:q=>Waste.mayFound(q)?'':'Enne Kolm Koti autoga: '+Waste.skillWord(q),
+  spot(k,o,b,p,now){
+    if(k==='talk'&&!Waste.atCustomer(p,o?.p))return 'Mine kliendi kastide juurde'
+    if(k==='praise'){const q=b.people.find(q=>q.n===o?.n);if(q&&!near(p,Waste.meetAt(b,q,now),Waste.meetReach))return 'Mine tema juurde'}
+    if(k==='meet'&&o?.way!=='far'&&!near(p,Waste.chancePlace(b),Waste.meetReach))return 'Mine kohale'
+    return ''
+  },
+  hide:Waste.blind,front:Waste.seen,visits:true,
+  carry(b,q){b.fame=Math.min(b.fame,q.fame??b.fame);b.seed=q.seed??b.seed;b.slips=q.slips||0;b.nr=q.nr||1;b.after={...q.after};for(const d of q.deals||[])b.after[d.p]=Math.max(b.after[d.p]||0,Waste.dayNumber(q.day)+Waste.R.again)},
+  // bid: Kolm Kotti bids under this customer's contract now.
+  hurry(b,ms,bid){const days=Math.round(ms/DAY),q=b.deals.find(d=>d.p===bid);if(q)q.bid={until:b.clock+ms+Waste.R.bid.stands,at:b.clock+ms};for(const r of b.rounds){r.at-=ms;if(r.ts)r.ts=r.ts.map(t=>t-ms)}for(const l of b.lorries)if(l.down)l.down-=ms;for(const d of b.deals){d.due-=days;if(d.bid)d.bid.until-=ms}}}
+
+// The rental's store, with that of the yard as .yard, of the café as .cafe, of the bar as .baar, of the clearing firm as .sahk of the car workshop as .remont and of the waste firm as .jaatmed: one database, one set of statements.
 export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,skill=null,town=null,heard=null}={}){
   const db=money.db
   // B2232: what the town hears of a firm (fame-rules.js): said once the write is done, and not at all when it was undone.
@@ -121,7 +135,7 @@ export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,ski
     shops:db.prepare('SELECT rowid k,who,name,colour,sign FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 12'),byRow:db.prepare('SELECT rowid k,who,name FROM business WHERE rowid=? AND id=? AND closed IS NULL'),mine:db.prepare('SELECT rowid k FROM business WHERE who=? AND id=? AND closed IS NULL'),others:db.prepare('SELECT COUNT(*) n FROM business WHERE who=? AND id<>? AND closed IS NULL'),
     oldBook:db.prepare('DELETE FROM business_book WHERE day<?'),oldDone:db.prepare('DELETE FROM business_done WHERE at<?')
   }
-  return {...kindStore(rent),yard:kindStore(yard),cafe:kindStore(cafe),baar:kindStore(bar),sahk:kindStore(sahk),remont:kindStore(remont),prune(now){S.oldBook.run(dayOf(now-keepDays*DAY));S.oldDone.run(now-3*DAY)}}
+  return {...kindStore(rent),yard:kindStore(yard),cafe:kindStore(cafe),baar:kindStore(bar),sahk:kindStore(sahk),remont:kindStore(remont),jaatmed:kindStore(jaatmed),prune(now){S.oldBook.run(dayOf(now-keepDays*DAY));S.oldDone.run(now-3*DAY)}}
 
   function kindStore(K){
   const {id:ID,fresh,settle,acts,worth}=K
@@ -203,7 +217,7 @@ export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,ski
       if(!name)return no('Nimi: 3–20 tähte või numbrit')
       if(!validColour(o.colour)||!validSign(o.sign))return no('Vali värv ja märk')
       if(!K.at(p))return no(K.where)
-      const why=K.may?.(skill?.(who));if(why)return no(why)
+      const why=K.may?.(skill?.(who,ID));if(why)return no(why)
       const price=K.price();if(o.price!==price)return no('Hind on muutunud · nüüd €'+price)
       const was=S.row.get(who,ID),card=o.card===true
       if(was&&!was.closed)return no('See äri on juba sinu')
@@ -272,7 +286,7 @@ export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,ski
       return tx(()=>{const f=load(who);forward(who,f.b,now,true);if(what==='left'&&f.b.left)f.b.left.told=1;if(what==='warn')for(const q of f.b.people)if(q.warn&&!q.told)q.told=now;save(who,f.r,f.b);return what})
     },
     // A test server: the clock of this firm as if ms more had passed.
-    hurry(who,ms){tx(()=>{const h=load(who);if(!h)return;const {r,b}=h;b.clock-=ms;b.seen-=ms;b.gap-=ms;K.hurry(b,ms);if(b.chance)b.chance.until-=ms;for(const q of b.people)if(q.told)q.told-=ms;save(who,r,b)})}
+    hurry(who,ms,bid){tx(()=>{const h=load(who);if(!h)return;const {r,b}=h;b.clock-=ms;b.seen-=ms;b.gap-=ms;K.hurry(b,ms,bid);if(b.chance)b.chance.until-=ms;for(const q of b.people)if(q.told)q.told-=ms;save(who,r,b)})}
   }
 }
 }

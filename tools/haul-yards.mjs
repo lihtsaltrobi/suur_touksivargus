@@ -1,11 +1,12 @@
 // B2113: finds open level ground by a wide street for the yards of the hauliers (public/haul-places.js): 40 m along the street and 62 m
 // deep, with no house, fence, pond, rail or other street on it. Asked of the game's own tiles (tools/tile-world.mjs).
-//   node tools/haul-yards.mjs --url http://127.0.0.1:PORT --at lon,lat [--reach 1300] [--n 6]
+//   node tools/haul-yards.mjs --url http://127.0.0.1:PORT --at name,lon,lat [--reach 1300] [--n 6] [--half 20] [--deep 62]
+//   B2108: --xz x,z instead of --at asks round a point of the game.
 import {build} from './tile-world.mjs'
 import {inside,nearer} from '../public/shapes.js'
 import {archiveWays,project} from '../server/geo.mjs'
 const args=process.argv.slice(2),opt=(n,d)=>{const i=args.indexOf('--'+n);return i<0?d:args[i+1]}
-const from=opt('url',null),HALF=20,DEEP=62
+const from=opt('url',null),HALF=+opt('half',20),DEEP=+opt('deep',62)
 const kept=new Map()
 export async function tile(i,j){const k=i+','+j;if(!kept.has(k)){kept.set(k,await build(i,j,{from}).catch(()=>null));if(kept.size>12)kept.delete(kept.keys().next().value)}return kept.get(k)}
 export const tileAt=(x,z)=>tile(Math.round(x/300),Math.round(z/300))
@@ -51,6 +52,7 @@ export async function find(cx,cz,reach){
   return list
 }
 if(process.argv[1]?.endsWith('haul-yards.mjs')){
-  for(const q of opt('at').split(';')){const [name,lon,lat]=q.split(','),[x,z]=project([+lon,+lat]),t=Date.now(),l=await find(x,z,+opt('reach',1000));console.log(name,l.length,'leitud',Math.round((Date.now()-t)/1000)+' s');for(const o of l.slice(0,+opt('n',6)))console.log('  ',JSON.stringify(o))}
+  const xz=opt('xz')
+  for(const q of xz?[xz]:opt('at').split(';')){const [name,lon,lat]=q.split(','),[x,z]=xz?q.split(',').map(Number):project([+lon,+lat]),t=Date.now(),l=await find(x,z,+opt('reach',1000));console.log(name,l.length,'leitud',Math.round((Date.now()-t)/1000)+' s');for(const o of l.slice(0,+opt('n',6)))console.log('  ',JSON.stringify(o))}
   process.exit()
 }

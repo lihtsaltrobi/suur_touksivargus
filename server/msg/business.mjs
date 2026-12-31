@@ -15,6 +15,8 @@
 // B2232: {remont:{…}} is the car workshop's: lift {car} · away {car,how} · check {car,place} · think {car,fault} · offer {car,level,part,due,price} · redo {car,part} ·
 // refund, begin, drop, hear, again, keys, over {car} · hand {car,q} · stock {k,n} · rule {k,to} · more · found. {op:'fix',of,price,card}: another player's
 // own car, which they sit in before the gate, is repaired: the server reads its wear in the city's state and makes it whole there.
+// B2108: {jaatmed:{…}} is the waste firm's: sign {p,price} · drop, match, talk, raise, help {p} · lorry {p,m} · load {to} · sort, open {on} · buy {type,price} ·
+// part {m} · trade {k,price} · found. The owner's own rounds, and a friend's, are {prygi:{own}} (waste.mjs); what everybody sees of it is {jaat:{…}} (waste-firm.mjs).
 import {tell} from './money.mjs'
 import {isOwn} from '../../public/own-id-rules.js'
 import {remont as repairAt,room as repairRoom} from '../../public/repair-rules.js'
@@ -23,6 +25,7 @@ import {yard as place,room,showLong} from '../../public/yard-rules.js'
 import {cafe as cafeAt,room as cafeRoom} from '../../public/cafe-rules.js'
 import {baar as barAt,room as barRoom} from '../../public/bar-rules.js'
 import {yard as ploughYard} from '../../public/plough-rules.js'
+import {yard as wasteYard} from '../../public/waste-firm-places.js'
 import {rideOut,ridesIn} from './plough.mjs'
 
 const kinds={
@@ -32,8 +35,11 @@ const kinds={
   cafe:{of:w=>w.firms.cafe,look:'nextCafeLook',act:'nextCafe',found:'found',room:cafeRoom,near:q=>q.room===cafeRoom||q.room==='city'&&Math.hypot(q.x-cafeAt.x,q.z-cafeAt.z)<60},
   baar:{of:w=>w.firms.baar,look:'nextBarLook',act:'nextBar',found:'found',room:barRoom,near:q=>q.room===barRoom||q.room==='city'&&Math.hypot(q.x-barAt.x,q.z-barAt.z)<60},
   remont:{of:w=>w.firms.remont,look:'nextRepairLook',act:'nextRepair',found:'found',room:repairRoom,near:q=>q.room===repairRoom||q.room==='city'&&Math.hypot(q.x-repairAt.x,q.z-repairAt.z)<60},
-  sahk:{of:w=>w.firms.sahk,look:'nextPloughLook',act:'nextPlough',found:'found',near:q=>q.room==='city'&&Math.hypot(q.x-ploughYard.x,q.z-ploughYard.z)<80}
+  sahk:{of:w=>w.firms.sahk,look:'nextPloughLook',act:'nextPlough',found:'found',near:q=>q.room==='city'&&Math.hypot(q.x-ploughYard.x,q.z-ploughYard.z)<80},
+  jaatmed:{of:w=>w.firms.jaatmed,look:'nextWasteLook',act:'nextWaste',found:'found',near:q=>q.room==='city'&&Math.hypot(q.x-wasteYard.x,q.z-wasteYard.z)<80}
 }
+// What a job has taught comes before some kinds.
+const skills={sahk:(w,uid)=>w.lumi?.skill(uid),jaatmed:(w,uid)=>w.waste?.skill(uid)}
 // Whoever has no firm sees another's at the hall: that of an owner standing there, else the one looked after last.
 function front(w,k,now){
   const there=[],{of,near}=kinds[k];for(const q of w.peers.values())if(q.uid&&near(q)&&!there.includes(q.uid))there.push(q.uid)
@@ -42,7 +48,7 @@ function front(w,k,now){
 const running=(w,now)=>w.yardShow&&now<w.yardShow.at+showLong[w.yardShow.kind]*1000?w.yardShow:null
 function show(w,k,p,now,more){
   const {of,room}=kinds[k],f=of(w),view=f.view(p.uid,now)
-  return {[k]:{view,firms:f.list(),now,...view||room?{}:{front:front(w,k,now)},...room?venues(w,k,p,view,now):{},...k==='sahk'&&!view?{skill:w.lumi?.skill(p.uid)}:{},...k==='yard'&&running(w,now)?{show:running(w,now)}:{},...more}}
+  return {[k]:{view,firms:f.list(),now,...view||room?{}:{front:front(w,k,now)},...room?venues(w,k,p,view,now):{},...skills[k]&&!view?{skill:skills[k](w,p.uid)}:{},...k==='yard'&&running(w,now)?{show:running(w,now)}:{},...more}}
 }
 // Every café (or bar) there is, and the one the player has chosen to look at (their own when they have one, else that of an owner who is there, else the one looked after last).
 function venues(w,k,p,view,now){
@@ -60,7 +66,7 @@ function handle(k,m,{s,p,now,c,w}){
   if(q.room&&'of' in o&&(o.of===null||Number.isSafeInteger(o.of)))(p.venueOf??={})[k]=o.of??undefined
   if(o.open===true)f.visit(p.uid,now)
   if(o.view===true)return w.send(s,show(w,k,p,now))
-  if(o.hurry&&w.testState&&Number.isFinite(o.hurry)){f.hurry(p.uid,Math.min(4e8,Math.max(0,o.hurry)));return w.send(s,show(w,k,p,now))}
+  if(o.hurry&&w.testState&&Number.isFinite(o.hurry)){f.hurry(p.uid,Math.min(4e8,Math.max(0,o.hurry)),o.bid);return w.send(s,show(w,k,p,now))}
   if(o.ready===true)return void(f.ready(p.uid,now)&&w.send(s,show(w,k,p,now,{news:'chance'})))
   if(typeof o.op!=='string')return
   const public_=k==='yard'&&(o.op==='launch'||o.op==='trial')
@@ -101,7 +107,7 @@ function fix(o,{s,p,now,w},q){
   }
   say({did:r.did&&'fix',error:r.error,price:r.price})
 }
-export const business={firm:(m,o)=>handle('firm',m,o),yard:(m,o)=>handle('yard',m,o),cafe:(m,o)=>handle('cafe',m,o),baar:(m,o)=>handle('baar',m,o),sahk:(m,o)=>handle('sahk',m,o),remont:(m,o)=>handle('remont',m,o)}
+export const business={firm:(m,o)=>handle('firm',m,o),yard:(m,o)=>handle('yard',m,o),cafe:(m,o)=>handle('cafe',m,o),baar:(m,o)=>handle('baar',m,o),sahk:(m,o)=>handle('sahk',m,o),remont:(m,o)=>handle('remont',m,o),jaatmed:(m,o)=>handle('jaatmed',m,o)}
 // B2106: what the server did with a firm of its own accord, to the owner's pages.
 export function refresh(w,k,uid,now,more){for(const [t,q] of w.peers)if(q.uid===uid)w.send(t,show(w,k,q,now,more))}
 // The owners in the game hear of it when something has happened that wants them.

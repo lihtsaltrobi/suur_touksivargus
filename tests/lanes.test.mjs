@@ -93,4 +93,7 @@ test('B1016: a car held up by something standing drives round it on the free sid
   assert.equal(run([parked],()=>false).back,null)
   // Two in a row are passed in one go.
   assert.ok(run([parked,{...parked,z:-47}]).back)
+  // B2108: a truck behind a bin lorry that stands: their middles are eleven metres apart, and it goes round all the same, a little wider.
+  const held=own=>{const round=detour(4);let to=null;for(let t=0;t<8&&to===null;t+=.05)to=round.aim(.05,{x:0,y:0,z:0},0,0,0,[{x:.2,y:0,z:-11,a:0,ride:true,hard:true,half:4.4}],()=>true,own);return to}
+  assert.ok(held(4.6)<-2.4,String(held(4.6)));assert.ok(held(2.2)<-2&&held(2.2)>-2.4)
 })

@@ -97,6 +97,28 @@ export const rates={
     done:.9,lateFame:-4,lostFame:-6,fameDays:12},
   lai:{price:eur(520),speed:1.22,wide:.3},vilkur:{price:eur(380),slip:.3},soolak:{price:eur(450),pay:1.13},
   kraanid:{price:eur(600),speed:1.4},isol:{price:eur(750)},lava:{price:eur(650),draw:.16},
+  // ---- A waste firm of one's own (B2108). Everything is counted in bins; a customer pays for each time all of theirs were emptied.
+  jaatmed:{price:Math.round(650*scale),cash:eur(240),rent:eur(26),people:3,comfy:6,quick:1.25,from:6,to:18,late:10,
+    skill:{rounds:2},                           // rounds driven to the end for Kolm Kotti first (B2107)
+    deals:12,drop:eur(40),lates:3,mends:.25,again:4,gone:9,offers:7, // contracts at most; given up; so many missed days and the customer goes, and what a day in time takes off that; days until they ask again, and after they went by themselves; how many look for somebody on a day
+    kinds:{maja:{pay:eur(23),fine:eur(58)},pood:{pay:eur(23),fine:eur(68)},resto:{pay:eur(27),fine:eur(52)}}, // for one bin; for a missed day
+    area:{kuuli:1,paneeli:1,mustakivi:1.06,karberi:1.15,laagna:1.03}, // farther away they pay more
+    price3:{odav:{pays:.86,bid:.012,name:.35},tava:{pays:1,bid:.03,name:.1},kallis:{pays:1.16,bid:.22,name:0}}, // the three prices: what they pay, how likely Kolm Kotti bids under it on a day, what a customer glad of the price does for the name
+    rival:[1.02,1.12,1.24],loyal:.65,          // what Kolm Kotti asks in a week, against the usual price; how much more a good name may ask
+    bid:{stands:30*H,talk:eur(6),fame:2,again:4}, // the underbid waits so long for an answer; what a talk on the spot costs and does; days without another
+    raise:5,                                   // so many times emptied and a customer may be asked for a step more
+    lateFame:-3,lostFame:-5,half:.5,fameDays:12,
+    lorries:{vana:{price:eur(900),hold:9,speed:20,breaks:.03},uus:{price:eur(2300),hold:15,speed:25,breaks:.012}}, // bins, km/h with the traffic, how often one breaks on a round
+    most:3,scrap:eur(60),load:{paras:1,triiki:1.35},cram:1.6,over:.8,  // lorries at most; what the first one is worth; how full, and what nobody can press in; how much likelier it breaks for each full load too much
+    repair:eur(85),down:7*H,fuel:eur(1.2),gate:eur(2.7), // a breakdown with the tow; a kilometre; a bin at the tip
+    bin:23*60e3,tip:20*60e3,                    // how long one of the staff needs for a bin; at the tip
+    sort:{time:10*60e3,jobs:4,gate:.7,own:.5},  // sorting a bin at the yard; so many bins are a job; what is left to pay at the tip; how much of it one finds alone
+    gives:{maja:{paber:3,metall:4,taara:2},pood:{paber:9,metall:2,taara:1},resto:{paber:1,metall:2,taara:6}}, // out of one bin
+    sells:{paber:eur(.24),metall:eur(.45),taara:eur(.36)},swing:.6,heap:140,wet:.1, // what one of each brings, how far that goes up and down, how much fits a heap, how much paper an hour of rain spoils
+    help:1.12,                                 // Kolm Kotti sent by phone, against what the customer pays
+    slip:.1,neat:.45,clumsy:1.8,forgets:.88,damage:eur(62),paid:eur(24),coffee:eur(6),sore:-5,stands:5*H,
+    own:{away:2*H,fame:1},friend:.35},         // the owner or a friend on the round: how long the lorry is theirs; the friend's share of what the round's customers pay
+  press:{price:eur(480),hold:1.35},tookoda:{price:eur(420),breaks:.4,repair:.5},katus:{price:eur(320),heap:300},
   // ---- Homes let out, repaired and sold (B2089). A home's own size of money is base+root*sqrt(price/100): the rent of a day in a home like that, at its best.
   kodu:{most:5,base:eur(3),root:eur(7.5),       // how many may be let or offered to tenants at the same time
     start:{peldik:45,keskmine:68,luksus:86},other:70, // the condition a class of homes is sold in, of 100

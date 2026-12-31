@@ -28,7 +28,7 @@ const see=95,keepTo=130,lies=20
 let casting=null // the square whose figure is in the making: {k,steps}
 let own=null,nextAt=0,speed=0,lx=0,lz=0,last='',look=0
 const cast=new Map() // by key; null where nobody stands
-const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!ui.modal&&!down()&&!p.chill&&!(p.dead>0)
+const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!ui.modal&&!G.pushing&&!down()&&!p.chill&&!(p.dead>0)
 const labels=(x,z)=>{const t=town.current(x,z);return t?.areas?labelsAt(t.areas,x,z):['','','','']}
 const wait=()=>(rate(labels(p.x,p.z),p.x)||every.town)*1000
 // A pavement spot in this square on a street at least 4 m wide, or null.

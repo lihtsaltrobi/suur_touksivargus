@@ -1,4 +1,4 @@
-# A business of one's own (B2086, B2087, B2088, B2089, B2090, B2091, B2106, B2213, B2232)
+# A business of one's own (B2086, B2087, B2088, B2089, B2090, B2091, B2106, B2108, B2213, B2232)
 
 "Some big bizness where you can manage things." This page is the idea and the ground the later rows build on: four businesses in real places (B2088), property (B2089), big projects (B2090), a submarine yard (B2091). What is here now: the ground, homes to let (B2089), two big projects with others (B2090), and five businesses, the scooter rental in the Tõuksihall by Põhja puiestee, the submarine yard at Noblessner, the café in Vana-Kalamaja the bar in Kesk-Ameerika and the car workshop in Kopli, and the parts every kind of business can use: staff, a good name, equipment and surprises (B2087), proved on the rental.
 
@@ -211,6 +211,43 @@ It begins with the shovel (B2099): five paths cleared and two customers served t
 
 **Whose snow?** One ground for everybody (`server/plough.mjs`): the page moves it at once, the server does the same by the same functions, and only its copy counts at the end. A place is worked by one player at a time; left for four minutes it goes back to the staff.
 
+## The waste firm (B2108)
+
+It begins on Kolm Kotti's bin lorry (B2107): two rounds driven to the end, and one may found it from the phone, wherever one is. `server/waste.mjs` counts the rounds, the app shows how far one has come, and Ülo Kolk himself says that one could. The yard is open ground by Silde street in Lasnamäe; the first lorry is an old one and comes with the firm. Eighteen customers, housing associations, shops and places to eat, stand at stops the job's rounds use too.
+
+**The question that carries it: how much can one promise?** A customer's bins are full again after one, two or three days and have to be emptied on that very day. A missed day is a fine, half the pay and a dent in the name; three of them and the customer goes to Kolm Kotti. Many contracts pay well and need people, lorries and a short way round.
+
+**Kolm Kotti, the same firm the job is for, is the rival.** Every week it asks a price of each customer; one that asks more is not taken unless its name is good. On some days it bids under a contract one has, the likelier the dearer one is and the worse one's name. Then there is a day and a bit to answer: cheaper by phone, or a talk by the customer's bins, where Kolk stands too, and the price stays.
+
+**The round** goes from the yard over the customers to the tip and home, in the shortest order over the real streets (`public/waste-ways.js`). Each kilometre is fuel, each bin costs at the tip's gate. The owner chooses whom to call on; a lorry pressed fuller than it holds breaks down more easily. The round one drives oneself IS the job's round (`dealt()` in `waste-firm-places.js`): the same bins, lift, press, bridge and pit, with one's own bins in one's own colour, and each customer pays the till as soon as their last bin is up. The staff drive theirs by the clock.
+
+**Sorted or not?** Paper, metal and deposit bottles are worth something: sorting takes time, makes the gate cheaper and fills three heaps in the yard. Their price goes up and down over some days, a heap has an end and rain spoils paper without a roof.
+
+| Question | One | is better when | The other | is better when |
+| --- | --- | --- | --- | --- |
+| What does one ask? | the dear price | one is there three times a day and talks to the customer | the usual one | one looks in every other evening |
+| Kolm Kotti bids less? | a step cheaper | few look for somebody | let them go | there are many to choose from |
+| Which customers? | the far ones too | ten contracts, two at work | only near ones | four contracts |
+| Which customers? | places to eat | somebody is at work every day | houses | the owner drives every other day |
+| How full? | to the brim | far customers, good hands and a workshop | what fits | one old lorry, many contracts |
+| Which lorry? | a newer one | twelve contracts, three months | the old one | six contracts, a month |
+| Drive or hire? | hire somebody | nine contracts, one look in the evening | alone | three contracts, there twice a day |
+| How many people? | two | twelve contracts and sorting | one | five contracts |
+| Sort it? | sort | six contracts | all to the tip | twelve contracts, one at work |
+| Sell when? | wait for a good price | a roof over the heaps | at once | rain day after day |
+| Whom? | the quick one | many contracts | the neat one | the owner is away |
+| Too late? | send Kolm Kotti | places to eat | be late | a lorry goes at night |
+| What equipment? | a press | twelve contracts, one lorry | a workshop | always to the brim |
+| What equipment? | a roof | shops, sorting, much rain | a press | one lorry for many |
+
+`node dev/waste-firm-year.mjs --choices` sets them beside each other; `tests/waste-firm.test.mjs` fails when one wins everywhere, when bad running does not end in loss or good running not in growth.
+
+**A second player** may take a round of the firm at the board by its gate, or ride along on the owner's, once the owner looks for somebody. They get 35 % of what the round's customers paid, whole euros, as an earning of the job (`waste`, with its cap), and the till pays it. So two players only move what customers pay; a test plays them against each other. Whoever has a firm of their own is a rival like any other: both may serve the same customer, each with bins of their own.
+
+**In the street** everybody sees every firm (`{jaat:{…}}`, at most eight): bins at the customers' walls in its colour and with its sign, full ones with the lid up, and the staff's lorries. A lorry's place follows from the clock (`whereRound`), at most three are drawn, within 175 m. The traffic goes round one that stands and behind one that drives; the lorry waits for whoever is in its way, for a minute at most, and then makes up for it. It stands in the drives of the houses, where nobody passes; the one customer in a street that cars use (Arbu 9) has its lorry by the kerb (`kerb`), and a long vehicle behind a long one goes round it too (`detour` in `spacing.js`). `dev/waste-firm-check.mjs --only traffic` counts how long a car stands behind it.
+
+**Left out on purpose**, with room for them: what the odd finds lead to, the way of the rivals who do not ask nicely and the way of the honest man are later rows. They have a place in `chance` (whoever turns up), in Kolk's bids and in `waste_finds`.
+
 ## Homes to let (B2089)
 
 A home one owns and does not live in is repaired, let and sold through the portal Uksematt. **The question that carries it: who gets the keys?** The one who pays on time may break the shelves, the careful one may leave in a week. What somebody is like shows only in what they say. Three or so apply at a time, others every eight hours. On the phone each answers two questions; whoever goes to the home meets them there and asks as much as they like. The hints are about how somebody lives (pays, looks after things, stays, is quiet) and about nothing else: no origin, belief, health or family, and the work they do says nothing either. What somebody is like never leaves the server.
@@ -337,6 +374,10 @@ A tower house or a small harbour, far too dear for one: anybody puts money in, f
 | `public/plough-rules.js`, `plough-ground-rules.js`, `plough-lines.js` | the clearing firm: contracts, machines and acts; the ground and what a blade does to it; words |
 | `public/plough.js`, `plough-street.js`, `plough-art.js`, `server/plough.mjs`, `server/msg/plough.mjs` | its page in the app; the places, the driving, the staff's machines and the yard; how it looks; the ground on the server and its messages (`{pind:…}`) |
 | `dev/plough-year.mjs`, `dev/plough-check.mjs` | months of it with different owners; played in a browser from the shovel to the first worker |
+| `public/waste-firm-rules.js`, `waste-firm-lines.js`, `waste-firm-places.js`, `waste-ways.js` (made by `tools/waste-ways.mjs`) | the waste firm: contracts, rounds, lorries, heaps and acts; words; its customers, yard and shortest way; the streets between them |
+| `public/waste-firm.js`, `waste-firm-street.js`, `waste-firm-art.js`, `waste-livery.js` | its page in the app with the small map; the bins, the staff's lorries, the yard and the people; how the yard looks; the name, colour and sign on lorries and bins |
+| `server/waste.mjs`, `server/msg/waste.mjs` (B2107's, `own`), `server/msg/waste-firm.mjs` | the rounds somebody drives, for Kolm Kotti or a firm; what everybody sees of the firms |
+| `dev/waste-firm-year.mjs`, `dev/waste-firm-check.mjs` | months of it with different owners; played in a browser with keys, fingers and a controller |
 | `dev/bar-year.mjs`, `dev/bar-check.mjs` | months of the bar with different owners; the whole thing played in a browser, the clock moved on for the evening |
 | `public/project-rules.js` | the big projects: the two of them, every number, stages, votes, risks, the split, what stands there when |
 | `server/project.mjs`, `server/msg/project.mjs` | their store (`project`, `project_part`, `project_purse`, `project_done`) and messages; what stands on the plots is told to everybody |

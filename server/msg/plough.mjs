@@ -7,6 +7,7 @@ import {doneOf,machineSpot,yard,whereIs,R} from '../../public/plough-rules.js'
 import {headingOf} from '../../public/facing.js'
 import {colours} from '../../public/crew-rules.js'
 import {ofRide,rideOf} from '../plough.mjs'
+import {put} from '../ride-put.mjs'
 
 function show(w,id,o,but){const s=byId[id];for(const [t,q] of w.peers)if(t!==but&&q.room==='city'&&Math.hypot(q.x-s.x,q.z-s.z)<reach.see)w.send(t,{pind:o})}
 const cityRides=w=>w.room('city').values
@@ -36,13 +37,6 @@ export const pind={
   }
 }
 // A machine for the owner to drive, before the gate of the yard; and away again.
-function put(w,id,v){
-  const state=w.room('city'),values={...state.values},key='ride:'+id
-  if(values[key])w.rides?.gone(id)
-  if(v)values[key]=v;else if(!values[key])return
-  if(!v)delete values[key]
-  state.values=values;state.rev++;w.inRoom('city',{key:'city',state})
-}
 export function rideOut(w,p,m,type){
   const k=w.firms.sahk.rowOf(p.uid),b=w.firms.sahk.view(p.uid,Date.now());if(!k||!b)return null
   const id=rideOf(k,m),was=cityRides(w)['ride:'+id];if(was?.owner&&[...w.peers.values()].some(q=>q.id===was.owner))return null

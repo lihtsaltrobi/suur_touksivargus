@@ -8,6 +8,7 @@ import {migrate} from './migrate.mjs'
 import * as R from '../public/waste-rules.js'
 import * as B from '../public/waste-bin-rules.js'
 import * as L from '../public/waste-lorry-rules.js'
+import {dealt} from '../public/waste-firm-places.js'
 
 const far=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
 export const bags=3,idle=10*60000,afterwards=90000 // a bin that went over spills three bags; ms without its people; ms the lorry waits empty
@@ -15,9 +16,10 @@ export const rideOf=id=>'prygi-'+id
 export function wasteKeeper(path=':memory:',{cold=()=>false,random=Math.random,test=false}={}){
   const db=new DatabaseSync(path)
   db.exec('PRAGMA busy_timeout=2000')
-  migrate(db,'waste',['CREATE TABLE IF NOT EXISTS waste_rounds(id INTEGER PRIMARY KEY, data TEXT NOT NULL)','CREATE TABLE IF NOT EXISTS waste_finds(uid TEXT NOT NULL, round INTEGER NOT NULL, kind TEXT NOT NULL, choice TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(uid,round,kind))'])
+  migrate(db,'waste',['CREATE TABLE IF NOT EXISTS waste_rounds(id INTEGER PRIMARY KEY, data TEXT NOT NULL)','CREATE TABLE IF NOT EXISTS waste_finds(uid TEXT NOT NULL, round INTEGER NOT NULL, kind TEXT NOT NULL, choice TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY(uid,round,kind))','CREATE TABLE IF NOT EXISTS waste_done(uid TEXT PRIMARY KEY, n INTEGER NOT NULL)'])
   const put=db.prepare('INSERT INTO waste_rounds(id,data) VALUES (?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data'),drop=db.prepare('DELETE FROM waste_rounds WHERE id=?')
   const keep=db.prepare('INSERT OR IGNORE INTO waste_finds(uid,round,kind,choice,at) VALUES (?,?,?,?,?)'),kept=db.prepare('SELECT kind,choice,at FROM waste_finds WHERE uid=? ORDER BY at')
+  const count=db.prepare('INSERT INTO waste_done(uid,n) VALUES (?,1) ON CONFLICT(uid) DO UPDATE SET n=n+1'),counted=db.prepare('SELECT n FROM waste_done WHERE uid=?') // B2108: rounds driven to the end
   const runs=new Map(),dirty=new Set(),here=new Map() // here: uid -> connection id of now
   const old=[] // lorries whose round is over: {id, at}
   let saved=0,next=Date.now()%1e9
@@ -36,7 +38,7 @@ export function wasteKeeper(path=':memory:',{cold=()=>false,random=Math.random,t
   const taken=(r,uid)=>r.bins.findIndex(b=>b.st==='held'&&b.by===uid)
   const spill=(b,n,part)=>{b.bags=n;b.each=Math.round(R.rubbish(b.kg)*part/n*10)/10;b.bx=b.x;b.bz=b.z}
   function view(r){
-    return {id:r.id,ride:r.ride,seed:r.seed,cold:r.cold,crew:r.crew.map(u=>[here.get(u)||0,r.names[u]||'']),start:r.start,end:r.end,load:Math.round(r.load),kg:r.kg,worth:r.worth,out:r.out,odd:r.odd,when:r.when,
+    return {id:r.id,ride:r.ride,seed:r.seed,...r.own&&{own:{k:r.own.k,ids:r.own.ids,bins:r.own.bins,name:r.own.name,colour:r.own.colour,sign:r.own.sign}},cold:r.cold,crew:r.crew.map(u=>[here.get(u)||0,r.names[u]||'']),start:r.start,end:r.end,load:Math.round(r.load),kg:r.kg,worth:r.worth,out:r.out,odd:r.odd,when:r.when,
       bins:r.bins.map(b=>[b.st,here.get(b.by)||0,b.x,b.z,b.a,Math.round(b.kg),b.bags,b.hits,b.out,b.squeak?1:0,b.tidy,b.bx||0,b.bz||0]),
       lift:r.lift&&{b:r.lift.b,y:r.lift.s.y,v:r.lift.s.v,on:r.lift.s.on,at:r.lift.at,by:here.get(r.lift.by)||0,spill:r.lift.s.spill,fell:r.lift.fell||0}}
   }
@@ -59,15 +61,16 @@ export function wasteKeeper(path=':memory:',{cold=()=>false,random=Math.random,t
   return {
     all:()=>[...runs.values()],get:id=>runs.get(id),view,mine,
     you(p){const r=mine(p.uid);if(r)here.set(p.uid,p.id);return r?{id:r.id,ask:r.ask?.uid===p.uid?r.ask.kind:''}:null},
-    finds:uid=>kept.all(uid),
-    // A round from the boss; radio: over the lorry's radio at the tip, with the lorry one has.
-    take(p,now,{ride='',v=null}={}){
+    finds:uid=>kept.all(uid),skill:uid=>({rounds:uid&&counted.get(uid)?.n||0}),
+    // A round from the boss; radio: over the lorry's radio at the tip, with the lorry one has. own: one of a player's firm (B2108), whose
+    // customers and yard msg/waste.mjs has looked at.
+    take(p,now,{ride='',v=null,own=null}={}){
       if(!p.uid)return say('Seda ei saa')
       if(mine(p.uid))return say('Sul on ring pooleli')
       const radio=ride&&v&&far(v,R.tip)<80&&far(p,R.tip)<80
-      if(!radio&&(p.ride||far(p,R.bossAt)>R.reach.server))return say('Tule lähemale')
-      const id=++next,seed=1+Math.floor(random()*2147483000),q=R.round(seed,{cold:cold(now)})
-      const r={id,seed,cold:q.cold,ride:radio?ride:rideOf(id),crew:[p.uid],names:{[p.uid]:String(p.name||'').slice(0,24)},did:{},start:now,end:now+R.allowed(q)+(radio?120000:0),load:0,kg:0,out:0,worth:0,got:[],fixed:[],ask:null,
+      if(!own&&!radio&&(p.ride||far(p,R.bossAt)>R.reach.server))return say('Tule lähemale')
+      const id=++next,seed=1+Math.floor(random()*2147483000),q=dealt({seed,cold:cold(now),own})
+      const r={id,seed,...own&&{own},cold:q.cold,ride:radio?ride:rideOf(id),crew:[p.uid],names:{[p.uid]:String(p.name||'').slice(0,24)},did:{},start:now,end:now+R.allowed(q)+(radio?120000:0),load:0,kg:0,out:0,worth:0,got:[],fixed:[],ask:null,
         odd:q.stops.map(()=>0),when:q.stops.map(()=>0),stops:q.stops.map(o=>({trouble:o.trouble,x:o.x,z:o.z,lorry:o.lorry})),bins:q.bins.map(fresh),lift:null,at:now,rev:0}
       runs.set(id,r);here.set(p.uid,p.id);const k=old.findIndex(o=>o.id===r.ride);if(k>=0)old.splice(k,1)
       touch(r,now);return {did:'take',id,ride:r.ride,made:!radio}
@@ -76,7 +79,7 @@ export function wasteKeeper(path=':memory:',{cold=()=>false,random=Math.random,t
       const r=runs.get(id);if(!p.uid||!r)return say('Seda ringi enam ei ole')
       if(mine(p.uid))return say('Sul on ring pooleli')
       if(r.crew.length>=R.crewMost)return say('Autos on juba kaks meest')
-      if(far(p,R.bossAt)>R.reach.server&&!(v&&far(p,v)<9))return say('Tule lähemale')
+      if((r.own||far(p,R.bossAt)>R.reach.server)&&!(v&&far(p,v)<9))return say('Tule lähemale')
       r.crew.push(p.uid);r.names[p.uid]=String(p.name||'').slice(0,24);here.set(p.uid,p.id);touch(r,now);return {did:'join',id}
     },
     grab(p,i,now){
@@ -154,7 +157,7 @@ export function wasteKeeper(path=':memory:',{cold=()=>false,random=Math.random,t
       const i=taken(r,p.uid);if(i>=0){r.bins[i].st='free';r.bins[i].by=''}
       r.crew=r.crew.filter(u=>u!==p.uid);const last=!r.crew.length
       if(last){runs.delete(r.id);dirty.add(r.id);old.push({id:r.ride,at:now})}else touch(r,now)
-      return {over:{id:r.id,uid:p.uid,how:'quit',pay:0},ended:last}
+      return {over:{id:r.id,uid:p.uid,how:'quit',pay:0,...r.own&&{own:r.own}},ended:last}
     },
     // Once a second: lifts that go on by themselves, bins that are down again, the emptied lorries and their pay.
     // lorry(r): where a round's lorry is. {changed: ids, fell: [...], over: [...], ended: ids}
@@ -169,10 +172,10 @@ export function wasteKeeper(path=':memory:',{cold=()=>false,random=Math.random,t
           // Only once: the round is gone before anybody is paid.
           runs.delete(r.id);dirty.add(r.id);ended.push(r.id);old.push({id:r.ride,at:now})
           const crew=r.crew.filter(u=>r.did[u]>=2),q={kg:r.kg,tidy:r.bins.filter(b=>b.tidy).length,fixed:r.fixed,worth:r.worth,late:r.out-r.end,crew:crew.length}
-          for(const u of r.crew)over.push({id:r.id,uid:u,how:'done',pay:crew.includes(u)?R.payFor(q):0,kg:r.kg,late:Math.max(0,r.out-r.end),left:r.bins.filter(b=>!b.out).length,good:r.got})
+          for(const u of r.crew)over.push({id:r.id,uid:u,how:'done',...r.own?{own:r.own,worked:crew.includes(u),worth:r.worth}:{rounds:crew.includes(u)?(count.run(u),counted.get(u).n):0},pay:crew.includes(u)&&!r.own?R.payFor(q):0,kg:r.kg,late:Math.max(0,r.out-r.end),left:r.bins.filter(b=>!b.out).length,good:r.got})
           continue
         }
-        if(now-r.at>idle){runs.delete(r.id);dirty.add(r.id);ended.push(r.id);old.push({id:r.ride,at:0});for(const u of r.crew)over.push({id:r.id,uid:u,how:'left',pay:0});continue}
+        if(now-r.at>idle){runs.delete(r.id);dirty.add(r.id);ended.push(r.id);old.push({id:r.ride,at:0});for(const u of r.crew)over.push({id:r.id,uid:u,how:'left',pay:0,...r.own&&{own:r.own}});continue}
         if(r.rev!==rev)changed.add(r.id)
       }
       if(dirty.size&&now-saved>8000)this.save(now)
@@ -183,6 +186,7 @@ export function wasteKeeper(path=':memory:',{cold=()=>false,random=Math.random,t
     rides:()=>[...runs.values()].map(r=>r.ride).concat(old.map(o=>o.id)),
     set(o,now){ // a test server only
       if(!test)return
+      if(o.rounds&&o.uid){for(let i=0;i<Math.min(9,o.rounds);i++)count.run(o.uid);return}
       const r=runs.get(o.id)||[...runs.values()].at(-1)
       if(o.seed&&r){const q=R.round(o.seed,{cold:!!o.cold});Object.assign(r,{seed:o.seed,cold:q.cold,end:now+R.allowed(q),odd:q.stops.map(()=>0),when:q.stops.map(()=>0),stops:q.stops.map(s=>({trouble:s.trouble,x:s.x,z:s.z,lorry:s.lorry})),bins:q.bins.map(fresh)})}
       if(o.skip&&r)r.end-=o.skip

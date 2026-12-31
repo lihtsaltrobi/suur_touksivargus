@@ -160,6 +160,8 @@ the last line of each names the answers that were not given. On a phone six or m
 | `plough-street` | 7 | the clearing firm: a customer offers a contract or says what is wrong, one of the staff in the yard, whoever has turned up | a | done | persons (B2106) |
 | `waste` | 6 | Ülo Kolk hands out a round, says how it goes, takes it back, asks again over the radio; what to do with an odd find | a, b | done | a person; the find and giving up are at hand |
 | `waste-stations` | 3 | the attendant of a waste station: a trailer to sort, where rubbish lies in the woods, how it goes, giving up | a | done | persons (B2323) |
+| `waste-firm` | 1 | Ülo Kolk hears that one founds a firm of one's own | a | done | at hand (B2108) |
+| `waste-firm-street` | 9 | the waste firm: a customer offers a contract, has a lower bid or says thanks, Kolk beside them, one of the staff, whoever has turned up; the board by the gate | a, b | done | persons; the board is at hand (B2108) |
 | `haul` | 1 | the dispatcher at Muuga shows the offers of the long hauls | a | done | persons (B2113) |
 | `beasts` | 1 | what a print in the snow tells | a | done | at hand |
 | `nature-book` | 1 | that there is a book of birds, beasts or fish | a | done | a question |

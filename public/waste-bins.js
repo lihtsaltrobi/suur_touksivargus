@@ -18,11 +18,14 @@ import * as L from './waste-lorry-rules.js'
 import * as R from './waste-rules.js'
 import {bin as binModel,bag as bagModel,lidOf,showsLoad} from './waste-art.js'
 import {lorryOf,lifts} from './waste-lorry.js'
+import {paintOf} from './waste-livery.js'
 
 export const free=()=>p.room==='city'&&!w.game&&!down()&&!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!G.boat&&!G.heli&&!G.passenger
 export const send=o=>{if(!net.online){toast('Levi pole');return false}net.send({prygi:o});return true}
 // runs: round's id -> {v: the server's words (bins as rows, see server/waste.mjs view), q: the round of its number}; filled by waste.js.
-export const runs=new Map(),own={id:0,held:null,lift:null}
+let held=null
+// G.pushing: both hands are on a bin (B2108: nobody shady stops one then).
+export const runs=new Map(),own={id:0,lift:null,get held(){return held},set held(v){held=v;G.pushing=!!v}}
 export const mine=()=>own.id?runs.get(own.id):null
 export const row=b=>({st:b[0],by:b[1],x:b[2],z:b[3],a:b[4],kg:b[5],bags:b[6],hits:b[7],out:b[8],squeak:b[9],tidy:b[10],bx:b[11],bz:b[12]})
 const drawn=new Map(),loose=[],cats=[],SEE=95
@@ -184,7 +187,7 @@ function poseOf(r,q,i,b,dt){
 function draw(r,i,dt){
   const id=r.v.id+':'+i,b=row(r.v.bins[i]),q=r.q.bins[i];let o=drawn.get(id)
   const at=o?.last||b;if(Math.hypot(p.x-at.x,p.z-at.z)>SEE&&!(own.held?.i===i)){if(o)drop(id);return}
-  if(!o){drawn.set(id,o={m:binModel(outside,q.colour),bags:[],last:null,q:{}});o.m.g.name='Prügikast';o.m.g.rotation.order='YXZ'}
+  if(!o){drawn.set(id,o={m:binModel(outside,r.v.own?paintOf(r.v.own):q.colour,r.v.own),bags:[],last:null,q:{}});o.m.g.name='Prügikast';o.m.g.rotation.order='YXZ'}
   const s=poseOf(r,q,i,b,dt),y=s.y??floor(s.x,s.z,p.y)
   o.last={x:s.x,z:s.z,a:s.a};o.m.g.position.set(s.x,y+.01,s.z);o.m.g.rotation.y=s.a
   const over=s.lift>.5?(s.lift-.5)*3:0

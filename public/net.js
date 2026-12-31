@@ -190,6 +190,8 @@ export function connect(player,event,onContact,notice){
     if(m.kohver)net.onKohver?.(m.kohver) // B2117: the trading challenge (kohver.js)
     if(m.sahk)net.onPlough?.(m.sahk) // B2106: the clearing firm
     if(m.pind)net.onGround?.(m.pind) // B2106: what lies on its places (plough.js)
+    if(m.jaatmed)net.onWasteFirm?.(m.jaatmed) // B2108: a waste firm of one's own (waste-firm.js)
+    if(m.jaat)net.onWasteFirms?.(m.jaat) // B2108: what everybody sees of all of them (waste-firm-street.js)
     if(m.baar)net.onBaar?.(m.baar) // B2213: the bar: one's own or the one one has walked into
     if(m.remont)net.onRemont?.(m.remont) // B2232: the car workshop: one's own or the one one has walked into
     if(m.yard)net.onYard?.(m.yard) // B2091: the submarine yard: one's own, and the launches everybody sees

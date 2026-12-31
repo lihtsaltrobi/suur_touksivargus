@@ -105,7 +105,9 @@ The first part of the waste career: driver and loader in the firm of Ülo Kolk, 
 
 **The odd finds** (a locked briefcase, too heavy a bag, a book of names) have no story yet. What the player did with each, `jata`, `press` or `boss`, is kept for good in `waste_finds`; `wasteKeeper.finds(uid)` reads it. That is the seed of part 3.
 
-`node dev/waste-check.mjs` plays a round in a browser: alone, two together, by touch and with a controller.
+`node dev/waste-check.mjs` plays a round in a browser: alone, two together, by touch and with a controller. With `--firm` the round is one of a firm of the player's own.
+
+**A firm's own rounds** (B2108, docs/business.md) are the same rounds: `dealt()` in `waste-firm-places.js` gives the round either of its number or of the firm's customers, `own` in the server's row says whose it is, and only the pay goes another way.
 
 ## The long-haul driver (B2113)
 

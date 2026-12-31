@@ -335,10 +335,12 @@ export function detour(wait){
     get on(){return past},
     // lane: where the car would be in its lane; aside: how far it is from there; gap: clearance().
     // Returns the offset to steer for, or null when the lane is fine.
-    aim(dt,lane,yaw,aside,gap,obstacles,free){
+    // own: half of its own length. B2108: behind a bin lorry a truck stopped so far off that it never saw what it had to go round.
+    aim(dt,lane,yaw,aside,gap,obstacles,free,own=2.4){
       stood=gap<.15?stood+dt:0
       if(!past&&stood<wait)return null
       const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
+      const longer=p=>Math.max(0,(p.half||2.4)-2.4)+Math.max(0,own-2.4)
       const seen=p=>{const x=p.x-lane.x,z=p.z-lane.z;return {p,along:x*dx+z*dz,right:z*dx-x*dz}}
       // B1192: a red light's stop line is no hindrance to drive round.
       const near=around(obstacles,lane).map(seen)
@@ -349,15 +351,15 @@ export function detour(wait){
         const q=seen(past);since+=dt
         // In a bend the lane swings towards what is being passed, so the room is kept from there.
         if(q.along>-3&&q.along<12)side=Math.max(-5.5,Math.min(5.5,q.right+past.room))
-        if((q.along<-5.5||Math.abs(q.along)>30||since>25)&&clear(0,-4,10)||since>40)past=null
+        if((q.along<-5.5-longer(past)||Math.abs(q.along)>30||since>25)&&clear(0,-4,10)||since>40)past=null
         return past&&side
       }
-      const by=near.filter(q=>q.along>0&&q.along<10&&Math.abs(q.right-aside)<2).sort((a,b)=>a.along-b.along)[0]
+      const by=near.filter(q=>q.along>0&&q.along<10+longer(q.p)&&Math.abs(q.right-aside)<2).sort((a,b)=>a.along-b.along)[0]
       stood=wait-1 // look again in a second when there is no room
       // B1192: nor is a queue that waits at a light: nobody overtakes it on the wrong side.
       // B2136: nor another car of the traffic that merely waits, for whatever it is.
       if(!by||by.p.queued||by.p.flow&&!by.p.hard&&!by.p.rests){tries=0;if(by)stood=0;return null}
-      const room=by.p.ride?2.4:1.9,far=Math.max(6,16-3*tries++)
+      const room=by.p.ride?own>3?2.7:2.4:1.9,far=Math.max(6,16-3*tries++)
       // The middle of the road first, with a look at who is coming, then the kerb side.
       for(const [to,ahead] of [[by.right-room,by.along+far],[by.right+room,by.along+Math.min(9,far)]]){
         if(Math.abs(to)>4.8||!clear(to,-6,ahead,by.p)||!free(to,by.along+6))continue

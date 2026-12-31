@@ -4,10 +4,13 @@ import {dispose} from './art.js'
 import * as sound from './sound.js'
 import {works} from './waste-art.js'
 import * as L from './waste-lorry-rules.js'
+import {liveryKey} from './waste-livery.js'
 import {G,p,w,net,outside,camera,onFrame,seldom,everybody,testApi} from './game.js'
 
 // ride's id -> {fell: when the rubbish fell (ms) or 0, y: the lift's height now}, filled by waste.js.
 export const lifts=new Map()
+// ride's id -> the player's firm the lorry belongs to {name, colour, sign} (B2108); those not here are Kolm Kotti's.
+export const owners=new Map()
 const held=new Map()
 const idOf=q=>{if(q===p)return G.rideId;const v=net.rooms.city?.values;for(const k in v)if(k.startsWith('ride:prygi-')&&v[k]?.owner===q.id)return v[k].id;return ''}
 // Where a round's lorry is for this page: {x, z, y, a, speed, o: its figure, driver} or null.
@@ -19,7 +22,7 @@ export function lorryOf(ride){
 }
 export function draw(key,ride,o,speed){ // B2112: also for those of the street traffic (bin-lorries.js), before this module's own frame
   if(!o||Math.hypot(camera.position.x-o.position.x,camera.position.z-o.position.z)>220)return
-  let q=held.get(key);if(!q||q.o!==o){if(q)dispose(q.w.g);q={o,w:works(outside),beep:0,was:''};held.set(key,q);q.w.g.name='Prügiauto tõstuk'}
+  const of=owners.get(ride),is=of?liveryKey(of):'';let q=held.get(key);if(!q||q.o!==o||q.is!==is){if(q)dispose(q.w.g);q={o,is,w:works(outside,of),beep:0,was:''};held.set(key,q);q.w.g.name='Prügiauto tõstuk'}
   const g=q.w.g,l=lifts.get(ride),now=net.now(),ms=l?.fell?now-l.fell:-1
   g.visible=o.visible!==false;g.position.copy(o.position);g.quaternion.copy(o.quaternion);g.scale.copy(o.scale)
   const lift=l?l.fell?L.falling(ms):l.y:0,press=l?.fell?L.press(ms):0,backs=speed<-.25

@@ -1,7 +1,8 @@
 // B2107: the bin lorry's crew, a job: the yard of Kolm Kotti on Betooni street and its boss Ülo Kolk, the round and what is odd at its
 // stops, the weighbridge and the tip (waste-rules.js; how it looks: waste-art.js; the bins: waste-bins.js; the lorry's lift and press:
 // waste-lorry.js; server/waste.mjs keeps the round and pays). One drives and one rolls the bins, or one does both. Away from it all
-// nothing runs.
+// nothing runs. A round of a player's own firm (B2108, waste-firm.js) is the same round with its own bins, lorry and till: the server
+// says whose it is (run.own), and only the words differ here.
 import {quits} from './pad-extras.js'
 import {T,box,orb,cyl,dispose,sign,vehicle} from './art.js'
 import * as sound from './sound.js'
@@ -18,7 +19,10 @@ import * as R from './waste-rules.js'
 import * as L from './waste-lorry-rules.js'
 import * as B from './waste-bin-rules.js'
 import {yardModel,tipModel,yardSolids,tipSolids,bag as bagModel} from './waste-art.js'
-import {lorryOf} from './waste-lorry.js'
+import {lorryOf,owners} from './waste-lorry.js'
+import {dealt} from './waste-firm-places.js'
+import {customers} from './waste-firm-lines.js'
+import {say as euro} from './business-rules.js'
 import {runs,own,mine,row,free,send,pour,catOut,teach} from './waste-bins.js'
 
 for(const q of [R.yard,R.tip])for(const u of [-14,0,14])for(const v of [-7,4]){const o=toWorld(q.x,q.z,q.a,u,v);clearings.push([o.x,o.z,9.5])}
@@ -44,12 +48,17 @@ const pick=a=>a[Math.floor(Math.random()*a.length)]
 let asked=0,looked=0,scan=9,you=null,crews=[],log=[],last='',told='',radio=0
 const once=o=>{if(performance.now()-asked>350){asked=performance.now();send(o)}}
 
+// ---- What a player's firm wants to know and to say (waste-firm.js): took() when one begins, over(o) after it, offer(): [answer, what follows] for who asks
+// the boss, open(k): whether that firm looks for somebody.
+export const firmHooks={took:null,over:null,offer:null,open:null}
+const offers=()=>{const o=firmHooks.offer?.();return o?[o]:[]}
+
 // ---- What the server says.
 function receive(m){
   if(m.run){
     const v=m.run,was=runs.get(v.id)
-    const r=was&&was.v.seed===v.seed?was:{q:R.round(v.seed,{cold:v.cold}),people:was?.people||{},said:{}}
-    const before=was?.v;r.v=v;runs.set(v.id,r)
+    const r=was&&was.v.seed===v.seed?was:{q:dealt(v),people:was?.people||{},said:{}}
+    const before=was?.v;r.v=v;runs.set(v.id,r);if(v.own)owners.set(v.ride,v.own);else owners.delete(v.ride)
     if(before&&before.seed===v.seed)for(let k=0;k<v.odd.length;k++)if(v.odd[k]!==before.odd[k])turned(r,k,v.odd[k])
     if(before&&!before.kg&&v.kg&&v.id===own.id){sound.ping();toast('Kaal: '+v.kg+' kg · tagurda punkri ette')}
     if(before&&!before.out&&v.out)r.drops=0
@@ -61,24 +70,34 @@ function receive(m){
   }
   if(m.gone){const r=runs.get(m.gone);if(r)clear(r);runs.delete(m.gone);if(own.id===m.gone){own.id=0;own.held=own.lift=null}}
   if(m.error){last=m.error;toast(m.error)}
+  if(m.paid&&customers[m.paid.p]){sound.ping();toast(customers[m.paid.p].who+': „'+customers[m.paid.p].thanks+'“ · kassasse +'+euro(m.paid.cents))}
   if(m.crews)crews=m.crews
   if(m.log)log=m.log
   if('you' in m){
     you=m.you;const id=you?.id||0;if(id!==own.id){own.id=id;own.held=own.lift=null}
     if(you?.ask&&!you.shown){you.shown=true;setTimeout(find,2600)}
   }
-  if(m.did){last=m.did;sound.thud(.6);toast(m.did==='take'?'Ring sinu · istu prügiautosse':'Oled ringil kaasas')}
+  if(m.did){last=m.did;sound.thud(.6);toast(m.did==='take'?'Ring sinu · istu prügiautosse':'Oled ringil kaasas');firmHooks.took?.()}
   if(m.chose){last='chose';toast({jata:'Jäi sinu kätte',press:'Press tegi oma töö',boss:'Ülo Kolk võttis vaikides vastu'}[m.chose.how])}
   if(m.over)over(m.over)
 }
 function over(o){
-  last=o.how
+  last=o.how;if(o.firm){ownOver(o);return firmHooks.over?.(o)}
   if(o.how==='done'){
     const words=pick(o.left?lines.part:o.late>15000?lines.late:lines.done)
     toast(R.boss+': '+words+(o.pay?' · '+o.kg+' kg · +€'+o.pay:''))
     if(o.pay){earned(o.pay,'waste');sound.ping();deed('good')}
     radio=performance.now()+3800
   }else toast(o.how==='quit'?R.boss+': '+lines.bye:'Ring jäi pooleli')
+  firmHooks.over?.(o)
+}
+// A round of a player's firm: its till has what the customers paid, a friend their share.
+function ownOver(o){
+  if(o.firm.gone)return toast(o.how==='done'?'Firmat enam ei ole. Ring läks täiesti tasuta':'Ring jäi pooleli')
+  if(o.how!=='done')return toast('Ring jäi pooleli · tühjad kastid lähevad arvesse')
+  toast(o.firm.name+': ring on tehtud'+(o.pay?' · sinu osa +€'+o.pay:o.firm.till?' · kassas +'+euro(o.firm.till):''))
+  if(o.pay){earned(o.pay,'waste');deed('good')}
+  sound.ping();if(o.firm.broke)setTimeout(()=>{sound.thud(2);toast('Auto köhis, kustus ja läks remonti')},3200)
 }
 // Something odd was dealt with, or began.
 function turned(r,k,s){
@@ -125,18 +144,24 @@ function talk(){
   releaseMouse();const o={who:boss?.g}
   if(mine())return ui.choose(R.boss,lines.busy,[['Lähen',()=>{}],['Annan ringi ära',()=>once({quit:true})]],o)
   const list=[['Võtan ringi',()=>once({take:true})]]
-  for(const [id,name,where] of crews.slice(0,2))list.push(['Lähen '+(name||'teise')+' autole · '+where,()=>once({join:id})])
+  for(const [id,name,where] of crews.filter(c=>!c[3]).slice(0,2))list.push(['Lähen '+(name||'teise')+' autole · '+where,()=>once({join:id})])
+  list.push(...offers())
   ui.choose(R.boss,lines.ask,[...list,['Kuidas see käib?',()=>setTimeout(()=>ui.choose(R.boss,lines.how,[...list,['Teine kord',()=>{}]],o),50)],['Teine kord',()=>{}]],o)
 }
 quits(()=>own.id&&!w.game?'Töö: Prügivedaja':'')
-onKey(50.54,e=>{if(e.code==='KeyX'&&own.id&&!w.game&&!p.ride&&!p.seat&&!own.held){ui.choose('Prügiring','Kas jätad ringi pooleli? Tasu selle eest ei tule.',[['Teen lõpuni',()=>{}],['Jätan pooleli',()=>once({quit:true})]],{here:true});return true}})
+onKey(50.54,e=>{if(e.code==='KeyX'&&own.id&&!w.game&&!p.ride&&!p.seat&&!own.held){ui.choose('Prügiring',mine()?.v.own?'Kas jätad ringi pooleli? Täis kastid jäävad ootama.':'Kas jätad ringi pooleli? Tasu selle eest ei tule.',[['Teen lõpuni',()=>{}],['Jätan pooleli',()=>once({quit:true})]],{here:true});return true}})
 const mineLorry=()=>{const r=mine();return r&&p.ride===L.type&&G.rideId===r.v.ride?r:null}
 onPrompt(76.4,()=>{
   const r=mineLorry()
   if(r&&r.v.kg&&!r.v.out&&Math.abs(p.speed||0)<.6&&R.atPit(p))return ask('E','Tühjenda koorem',()=>once({empty:true}))
   if(!free())return false
   if(boss&&!isDown(boss.g)&&!own.held&&distance(boss.g.position)<R.reach.talk)return ask('E','Räägi · '+R.boss,talk)
-  const m=mine();if(!m||own.held)return false
+  const m=mine()
+  // B2108: somebody's own firm looks for a loader: at the back of its lorry.
+  if(!m&&!own.held)for(const r of runs.values())if(r.v.own&&r.v.crew.length<R.crewMost){
+    const v=lorryOf(r.v.ride),back=v&&toWorld(v.x,v.z,v.a,0,L.tail+1);if(back&&firmHooks.open?.(r.v.own.k)&&Math.hypot(p.x-back.x,p.z-back.z)<2.4)return ask('E','Tule kaasa · '+r.v.own.name,()=>once({join:r.v.id}))
+  }
+  if(!m||own.held)return false
   // The step at the back, before the wall one could write on.
   const lift=!own.lift&&seats.offer();if(lift&&lift.type===L.type&&lift.at>1)return ask('E','Astu astmele',()=>seats.board(lift))
   if(you?.ask&&!m.v.bins.some(o=>o[6]&&Math.hypot(p.x-o[11],p.z-o[12])<2.1)&&lorryOf(m.v.ride)&&distance(lorryOf(m.v.ride))<8&&!own.lift)return ask('E','Vaata leidu',find)
@@ -191,7 +216,7 @@ onFrame(343.7,dt=>{
   if((scan+=dt)>.5){scan=0;look();if(own.id)advise()}
   if(boss&&!isDown(boss.g)){const d=distance(boss.g.position);plan.to=null;plan.see=d<18?p:null;plan.pose=d<5?'hips':'fold';plan.talk=d<4;live(boss,dt,plan)}
   if(radio&&performance.now()>radio){
-    radio=0;if(!own.id&&distance(R.tip)<90&&!w.game&&!ui.modal){releaseMouse();ui.choose(R.boss+' · raadio','„Auto on soe ja linn on suur. Kas teed veel ühe ringi?“',[['Võtan ringi',()=>once({take:true})],['Aitab tänaseks',()=>{}]],{here:true})}
+    radio=0;if(!own.id&&distance(R.tip)<90&&!w.game&&!ui.modal){releaseMouse();ui.choose(R.boss+' · raadio','„Auto on soe ja linn on suur. Kas teed veel ühe ringi?“',[['Võtan ringi',()=>once({take:true})],...offers(),['Aitab tänaseks',()=>{}]],{here:true})}
   }
   const blocks=[]
   for(const r of runs.values()){
@@ -221,13 +246,13 @@ function advise(){
   if(n.kind==='scale'&&told!=='scale'+r.v.id){told='scale'+r.v.id;toast('Kõik kastid tühjad · sõida jäätmejaama kaalule')}
   // Its own marks on the map: the stops still to do.
   const left=r.q.stops.map((s,k)=>({s,k})).filter(({k})=>r.q.bins.some((b,i)=>b.stop===k&&!r.v.bins[i][8])),key=r.v.id+left.map(o=>o.k).join()
-  if(advise.key!==key){advise.key=key;unmark();for(const {s} of left){const m={x:s.lorry[0],z:s.lorry[1],color:0xffa21f,icon:'!',label:'Kast · '+s.address};stopMarks.push(m);mapMarks.push(m)}}
+  if(advise.key!==key){advise.key=key;unmark();for(const {s} of left){const m={x:s.lorry[0],z:s.lorry[1],color:0xffa21f,icon:'!',label:s.id&&customers[s.id]?.name||'Kast · '+s.address};stopMarks.push(m);mapMarks.push(m)}}
   if(v&&v.o&&!p.ride&&n.kind==='stop'&&distance(n.stop)<30)teach('stop','Veoki taga on tõstuk · kast sinna')
 }
 function unmark(){for(const m of stopMarks.splice(0)){const i=mapMarks.indexOf(m);if(i>=0)mapMarks.splice(i,1)}}
 const status=()=>{
   const r=mine();if(!r)return ''
-  const n=next(r),left=r.v.end-net.now(),time=left>0?R.clock(left):'hiljaks '+R.clock(-left),done=r.v.bins.filter(b=>b[8]).length
+  const n=next(r),left=r.v.end-net.now(),time=r.v.own?r.v.own.name:left>0?R.clock(left):'hiljaks '+R.clock(-left),done=r.v.bins.filter(b=>b[8]).length
   if(r.v.out)return 'Koorem läheb punkrisse'
   if(n.kind==='pit')return 'Tagurda punkri ette · '+r.v.kg+' kg · '+time
   if(n.kind==='scale')return 'Sõida kaalule · Jäätmejaam · '+time

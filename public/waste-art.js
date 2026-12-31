@@ -4,36 +4,49 @@ import {T,box,cyl,orb,form,group,piece,sign,bake} from './art.js'
 import {own,most} from './waste-bin-rules.js'
 import {yard,tip,weigh,pit,firm} from './waste-rules.js'
 import {slab,toWorld} from './props-rules.js'
+import {letters,stickers} from './waste-livery.js'
 
 const dark=0x2b3038,steel=0x8e979f,signal=0xffa21f,black=0x17191d
 export const stripe=0xe8842a
-// What moves on it: {g, set(lift 0..1, press 0..1, gate 0..1, flash 0..1)}. The comb takes the bin up, the plate presses, the lamps turn.
+// What moves on it: {g, set(lift 0..1, press 0..1, flash 0..1)}. The comb takes the bin up, the plate presses, the lamps turn.
+// own: the player's firm whose lorry it is (B2108), else it is Kolm Kotti's.
 const glow=new T.MeshBasicMaterial({color:0xffa92b}),lampGeo=new T.CylinderGeometry(.1,.12,.17,10)
-export function works(parent){
+export function works(parent,own=null){
   const g=group(parent),comb=group(g,0,.5,4.42),plate=group(g,0,2.95,3.05)
   box(comb,0x5c646c,0,.36,0,.86,.1,.07);for(let i=0;i<5;i++)box(comb,0x5c646c,-.34+i*.17,.46,.05,.06,.14,.06);for(const d of [-1,1]){box(comb,dark,d*.36,.12,-.05,.08,.52,.08);box(comb,signal,d*.46,.36,0,.05,.12,.09)}
   bake(comb,'waste-comb')
   box(plate,steel,0,-.42,0,1.98,.86,.09);for(let i=0;i<4;i++)box(plate,0x747d86,-.75+i*.5,-.42,.06,.08,.8,.05);box(plate,signal,0,-.83,.03,1.98,.07,.12)
   bake(plate,'waste-plate')
   const lamps=new T.Group();for(const [x,y,z] of [[0,2.97,-3.1],[-.95,3.5,3.1],[.95,3.5,3.1]]){const m=new T.Mesh(lampGeo,glow);m.position.set(x,y,z);lamps.add(m)}
-  g.add(lamps);const letters=[-1,1].map(d=>{const s=sign(g,firm,d*1.285,2.28,.3,2.5,.52,'#eceae2','#c4581a');s.rotation.y=d*Math.PI/2;return s})
-  return {g,lamps,letters,set(lift,press,flash){
+  g.add(lamps);if(own)letters(g,own);else for(const d of [-1,1]){const s=sign(g,firm,d*1.285,2.28,.3,2.5,.52,'#eceae2','#c4581a');s.rotation.y=d*Math.PI/2}
+  return {g,lamps,set(lift,press,flash){
     const k=Math.min(1,Math.max(0,(lift-.45)/.55)),e=k*k*(3-2*k)
     comb.position.set(0,.5+1.24*Math.min(1,lift/.62),4.42-.2*e);comb.rotation.x=-1.2*e
     plate.position.set(0,2.95-.72*Math.sin(Math.PI*Math.min(1,press*.5)),3.05+.55*press);plate.rotation.x=-.75*press
     lamps.visible=flash>.5
   }}
 }
-// A bin: its axle at the origin, the handle towards -z. {g, set({tilt, roll, lid})}; the wheels stay where they are.
-export function bin(parent,color){
-  const g=group(parent),lean=group(g,0,.12,0),body=group(lean,0,-.12,0),lid=group(lean,0,.92,-.05)
+// A bin: its axle at the origin, the handle towards -z. {g, set({tilt, roll, lid})}; the wheels stay where they are. own: the firm whose it is.
+function shell(body,color){
   form(body,color,[[.08,.44,.5,.24],[.5,.5,.58,.25],[.93,.57,.68,.26]],-8);box(body,color,0,.94,.27,.62,.05,.74);for(const d of [-1,1])box(body,0x1c2023,d*.12,.5,.02,.03,.8,.03)
   for(const d of [-1,1]){cyl(body,black,d*.27,.12,0,.24,.07,.24).rotation.z=1.57;cyl(body,0x767d84,d*.31,.12,0,.1,.03,.1).rotation.z=1.57;box(body,color,d*.22,.98,-.12,.04,.05,.16)}
   cyl(body,color,0,.985,-.19,.045,.5,.045).rotation.z=1.57
-  bake(body,'waste-bin'+color)
-  form(lid,color,[[0,.6,.74,.33],[.06,.58,.72,.33],[.1,.42,.5,.34]],-8);box(lid,color,0,.03,.71,.4,.05,.05);bake(lid,'waste-lid'+color)
-  const load=group(lean,0,.82,.24);orb(load,0x23262b,-.08,.02,0,.42,.3,.44);orb(load,0x31363c,.12,.05,.08,.32,.28,.34);orb(load,0xe9e6da,.04,.1,-.12,.22,.18,.22);bake(load,'waste-load')
+}
+const cover=(lid,color)=>{form(lid,color,[[0,.6,.74,.33],[.06,.58,.72,.33],[.1,.42,.5,.34]],-8);box(lid,color,0,.03,.71,.4,.05,.05)}
+const heap=load=>{orb(load,0x23262b,-.08,.02,0,.42,.3,.44);orb(load,0x31363c,.12,.05,.08,.32,.28,.34);orb(load,0xe9e6da,.04,.1,-.12,.22,.18,.22)}
+export function bin(parent,color,own=null){
+  const g=group(parent),lean=group(g,0,.12,0),body=group(lean,0,-.12,0),lid=group(lean,0,.92,-.05),load=group(lean,0,.82,.24)
+  shell(body,color);bake(body,'waste-bin'+color);cover(lid,color);bake(lid,'waste-lid'+color);heap(load);bake(load,'waste-load');if(own)stickers(body,own,[[0,0,0]])
   return {g,lid,load,set(tilt=0,roll=0,open=0){lean.rotation.set(-tilt,0,roll);lid.rotation.x=-open}}
+}
+// B2108: the bins of a player's firm beside a customer's wall, all of them in two draws. spots: [[x, y, z]] in the parent's frame; full: heaped, the lids up.
+export function row(parent,own,color,spots,full,key){
+  const g=group(parent),all=group(g);stickers(g,own,spots)
+  spots.forEach(([x,y,z],i)=>{
+    const o=group(all,x,y,z);shell(group(o),color);const lid=group(o,0,1.04,-.05);cover(lid,color);if(!full)return
+    lid.rotation.x=-.42-.12*(i%2);heap(group(o,0,.96,.2));if(!i){orb(o,0x2f3a45,-.62,.2,.1,.5,.44,.46);orb(o,0x2f3a45,-.56,.36,.12,.26,.2,.24)}
+  })
+  bake(all,'waste-row'+key+color+(full?'t':''));return g
 }
 export const lidOf=kg=>kg>most*.86?.32:kg>most*.72?.16:0
 export const showsLoad=kg=>kg>own+(most-own)*.6
@@ -43,7 +56,7 @@ export function bag(parent,n=0){
 // ---- The two places. Each is one baked mesh and its signs, stood on the ground it is on; solids: what one walks into there.
 // y(u,v): how much higher the ground is there than under the place's middle.
 export const paving=(o,u0,u1,v0,v1,y,c)=>{
-  const n=Math.round((u1-u0)/1.2),m=Math.round((v1-v0)/1.2),geo=new T.PlaneGeometry(u1-u0,v1-v0,n,m);geo.rotateX(-Math.PI/2);geo.translate((u0+u1)/2,0,(v0+v1)/2)
+  const n=Math.max(1,Math.round((u1-u0)/1.2)),m=Math.max(1,Math.round((v1-v0)/1.2)),geo=new T.PlaneGeometry(u1-u0,v1-v0,n,m);geo.rotateX(-Math.PI/2);geo.translate((u0+u1)/2,0,(v0+v1)/2)
   const q=geo.attributes.position;for(let i=0;i<q.count;i++)q.setY(i,y(q.getX(i),q.getZ(i))+.05);geo.computeVertexNormals();piece(o,geo,c)
 }
 export const fence=(o,y,u0,v0,u1,v1)=>{
