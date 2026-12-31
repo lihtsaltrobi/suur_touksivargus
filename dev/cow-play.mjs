@@ -1,5 +1,5 @@
 // B2206: pushing a sleeping cow over, on a DEBUG=1 server: node dev/cow-play.mjs --url http://127.0.0.1:8680 --out .debug/cow
-//   [--mode keys|touch|pad] [--alone] [--at x,z] [--farm] [--size 960x540]
+//   [--mode keys|touch|pad] [--alone] [--at x,z] [--farm] [--size 960x540] [--renderer own|webgpu|webgl]
 // Two pages of one world: one sneaks up to a sleeping cow of Vargamäe's herd (or the one nearest --at) and pushes with the hand of the mode,
 // the other looks on; both must show the same cow in the same place and act. Invented players only.
 // The film is dev/cow-film.mjs.
@@ -7,14 +7,14 @@ import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:8680'},out:{type:'string',default:'.debug/cow'},mode:{type:'string',default:'keys'},alone:{type:'boolean'},at:{type:'string',default:'49284,35449'},farm:{type:'boolean'},
-  size:{type:'string',default:'960x540'},luck:{type:'string',default:'0'},time:{type:'string',default:'22:00'},side:{type:'string',default:'behind'},depth:{type:'string'},day:{type:'boolean'},walk:{type:'boolean'}}})
-mkdirSync(o.out,{recursive:true});const {browser}=await launch(),errors=[],touch=o.mode==='touch',pad=o.mode==='pad',[X,Z]=o.at.split(',').map(Number),size=touch?[844,390]:o.size.split('x').map(Number)
+  size:{type:'string',default:'960x540'},renderer:{type:'string'},luck:{type:'string',default:'0'},time:{type:'string',default:'22:00'},side:{type:'string',default:'behind'},depth:{type:'string'},day:{type:'boolean'},walk:{type:'boolean'}}})
+mkdirSync(o.out,{recursive:true});const {browser}=await launch({webgpu:!!o.renderer&&o.renderer!=='webgl'}),errors=[],touch=o.mode==='touch',pad=o.mode==='pad',[X,Z]=o.at.split(',').map(Number),size=touch?[844,390]:o.size.split('x').map(Number)
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),say=(...a)=>console.log(...a),must=(ok,text)=>{say(ok?'ok   ':'VIGA ',text);if(!ok)errors.push(text)}
 async function enter(){
   const page=await open({newPage:async a=>{
     const c=await browser.newContext({...a,...touch?{hasTouch:true,isMobile:true}:{}})
     if(pad)await c.addInitScript(()=>{const b=Array.from({length:18},()=>({pressed:false,value:0}));window.__pad={id:'Controller (check)',connected:true,mapping:'standard',buttons:b,axes:[0,0,0,0],index:0};navigator.getGamepads=()=>[window.__pad]})
-    return c.newPage()}},o.url,{size,season:'summer',time:o.time,weather:'clear','no-freeze':true,hud:true},'cow').then(r=>r.page||r)
+    return c.newPage()}},o.url,{size,season:'summer',time:o.time,weather:'clear',...o.renderer?{renderer:o.renderer}:{},'no-freeze':true,hud:true},'cow').then(r=>r.page||r)
   page.on('pageerror',e=>errors.push('leht: '+e.message));page.on('dialog',d=>d.dismiss())
   page.on('console',m=>{if(m.type()==='error'&&/threw/.test(m.text()))errors.push(m.text().slice(0,300))})
   await page.evaluate(async()=>{window.g=await import('./game.js');window.rules=await import('./cow-tip-rules.js')})
