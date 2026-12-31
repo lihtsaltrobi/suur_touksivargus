@@ -11,6 +11,7 @@ import {things,mended,clear,restore,same,weight,lean,hurt,whole,crashBlow,chance
 import {impact,masses} from './mass-rules.js'
 import {body as solidBody,strike,forms,outline,yawed,decode,sample,pose,atRest,endOf,validWay,size as poseSize,limits} from './topple-rules.js'
 import {tumble,meetable} from './topple.js'
+import {adopt} from './topple-steps.js'
 import {bitsOf,debris,sets,bodies as most,due,MOST,keyOf,validBroke,validToss,hands,resetAfter,validPushed} from './breakables-rules.js'
 import {classOf,holdAt,arc,arcAt,meets,keyOf as movedKey,entry as movedEntry,validMoved,change as movedChange} from './grab-rules.js'
 import {startle} from './startle.js'
@@ -189,7 +190,7 @@ function launch(made,q,angle,speed,own=true,then){
     const part=b.count>1?(chance(q.x,q.z,b.n+40)-.5)*.9:0
     return strike(s,angle+part,speed*(b.count>1?.7+.5*chance(q.x,q.z,b.n+20):1),b.count>1?s.p[1]-q.y+(luck-.5)*b.size.y:high,q.y,luck)
   })
-  tumble(moving,q,moved=>{for(const s of moved)s.done();then?.()},{keys:keysFor(made.length),others:own})
+  tumble(moving,q,moved=>{if(own)for(const s of moved)s.done();then?.()},{keys:keysFor(made.length),others:own})
 }
 // Ten pieces of a shelter go into one message (server/msg/hits.mjs takes 2 KB): the more pieces, the fewer poses of each.
 const keysFor=n=>Math.max(4,Math.min(limits.keys,Math.floor(1500/n/poseSize)))
@@ -245,7 +246,7 @@ function smash({k,x,z,a,v,h,until,way,end,live,at},old=false,own=false){
     const ways=way||end&&Array.from({length:end.length/poseSize},(_,i)=>end.slice(i*poseSize,(i+1)*poseSize))
     if(live&&made.length===1)play(made[0],live,undefined,at)
     else if(ways?.length===made.length)made.forEach((b,i)=>play(b,(old?atRest:decode)(ways[i],q),ways[i]))
-    else if(!own){hide(q);launch(made,q,a,v,false,()=>told.length=0)}
+    else if(!own){hide(q);for(const b of made)b.guess=true;launch(made,q,a,v,false)}
     // Seen long after: it lies where it came to rest.
     if(old)for(const b of made)b.since=-1e9
     else scatter(q,a,v)
@@ -284,7 +285,7 @@ export function fell(q,angle,speed,h=false,quiet=false){
   const been=broken.length
   if(!smash(e,false,!h))return // it fell a moment ago, knocked over by something else: whoever saw that tells where it ends
   // B1982: told when its way is known, some pictures later.
-  if(!h&&broken.length>been&&q.was&&q.made&&unsaid.add(q))launch(q.made,q,angle,e.v,true,()=>tell(e,q))
+  if(!h&&broken.length>been&&q.was&&q.made&&unsaid.add(q)){net.emit({broke:e});launch(q.made,q,angle,e.v,true,()=>tell(e,q))}
   else tell(e,q)
   if(!quiet)on.broke?.(q,e)
 }
@@ -309,6 +310,7 @@ function settleUp(){
     if(G.elapsed<o.at)continue
     owed.delete(key)
     const e=net.state[key],end=endsOf(o.q)
+    if(!e&&!w.game&&o.tries-->1){o.at=G.elapsed+.4;owed.set(key,o);continue} // not in the room state yet
     if(w.game||p.room!=='city'||!e||!end||e.end===end)continue
     (change??={})[key]={...e,end}
     if(o.tries-->1){o.at=G.elapsed+.4+Math.random()*.4;owed.set(key,o)} // looked at again: a change may lose a race
@@ -414,9 +416,15 @@ function struck(b,at,v){
     b.far=Math.min(b.far,Math.hypot(at.x-b.start.x,at.z-b.start.z)) // it drops there
   }
 }
+// B2327: the way of one this page has let fall by its own reckoning since it was told of the blow.
+function adopts({k,x,z,way}){
+  const made=find(k,x,z)?.made
+  if(!Array.isArray(way)||way.length!==made?.length||!way.every(s=>validWay(s))||!made.every(b=>b.guess&&b.way))return
+  made.forEach((b,i)=>{b.guess=false;b.way=adopt(b.way,decode(way[i],b.q),G.elapsed-b.since);b.code=way[i];b.rest=false})
+}
 onEvent(122,e=>{
   const b=e.broke
-  if(!w.game&&b&&typeof b==='object'&&Object.hasOwn(things,b.k)&&[b.x,b.z,b.a,b.v].every(Number.isFinite))smash({k:b.k,x:b.x,z:b.z,a:b.a,v:b.h?0:Math.max(1,Math.min(60,b.v)),h:b.h===true,way:Array.isArray(b.way)&&b.way.length<=12&&b.way.every(s=>validWay(s))?b.way:undefined})
+  if(!w.game&&b&&typeof b==='object'&&Object.hasOwn(things,b.k)&&[b.x,b.z,b.a,b.v].every(Number.isFinite))smash({k:b.k,x:b.x,z:b.z,a:b.a,v:b.h?0:Math.max(1,Math.min(60,b.v)),h:b.h===true,way:Array.isArray(b.way)&&b.way.length<=12&&b.way.every(s=>validWay(s))?b.way:undefined})||adopts(b)
   if(!w.game&&validPushed(e.pushed))for(const [k,x,z,n,way] of e.pushed){const o=bodies.find(b=>b.n===n&&b.way&&same(b.q,k,x,z));if(o)play(o,decode(way,o.q),way)}
   if(!w.game&&validToss(e.toss))toss(e.toss)
 })

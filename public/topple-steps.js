@@ -15,6 +15,9 @@ export function joined(trace,rows,t){
   const rest=rows.filter((r,i)=>r[0]>t+JOIN||i===rows.length-1)
   return [...trace.filter(r=>r[0]<t),[t,...at.p,...at.q,at.air,0],...rest]
 }
+// B2327: the page that sees a blow tells the others of it at once, and they reckon by themselves till its word of the whole way comes (told):
+// from there on they go over to that one.
+export const adopt=(way,told,t)=>({rows:joined(way.rows,told.rows,t),end:told.end})
 // begin(b,at): the body b started to move; b.live is its way from the time `at`, still growing. end(moved): all is over, each
 // has its `code`, and its live way ends as every other page plays it.
 // B2327: with the compiled physics blows that follow each other (a car through a row of cones) go on in one world, where all of them meet:

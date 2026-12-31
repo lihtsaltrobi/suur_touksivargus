@@ -70,6 +70,8 @@ How `droop` was chosen: 407 routes, 128 km of the real streets, bridges and viad
 
 ## A shoved car (B1996)
 
+With the compiled physics a parked car is a body of `docs/physics-core.md` (B2329); this is how it goes without it, and for the cars of the traffic.
+
 The rules are in `public/shoved-rules.js`. How two vehicles share a blow is unchanged (`collide-rules.js`).
 
 **Off a wall.** A shoved car stopped dead at the first wall, and only when its middle was there, so its nose stood inside the house. Now `course()` works out its whole way at the hit: it slides until its body touches, the wall throws it back by the wall-hit rules above, and it slides on, at most five legs. Locked tyres hold it well: straight on it comes back about 0.1 m; into a slanted wall it is turned and slides off along it.

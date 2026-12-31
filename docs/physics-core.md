@@ -49,6 +49,24 @@ lies there (`surface.js`): ice .08, snow .3, slush .42, a wet street .45, gravel
 - It is worked out at most 1.5 ms a picture, ahead of what is shown, and the way of each is sent once at the end, as before.
 - What still falls over after 4 s may go on to 6 s. Before, a tall post could freeze half way down.
 
+**One world for blows that follow each other** (`topple-steps.js`). A car through a row of cones strikes ten things in a second. Each blow joins the
+world of the one before it if that began at most 0.6 s ago, so all of them meet and nothing is reckoned twice. Till a quarter of a second has passed
+without a blow the world keeps a step ahead of the picture; after that it runs to its end. A body's own time begins when it was struck (`t0`).
+The heights of the ground are kept for the next world at the same place.
+
+**Told at once, corrected later.** The page that sees the blow sends it at once (`broke` without a way, `shoved` for a parked car). The others
+reckon the start of the fall by themselves. When the whole way comes they go over to it without a jump (`adopt()`), so all end in the same place.
+
+## Shoved cars (B2329, `public/rides.js`)
+
+A parked car, van or lorry struck at over 2.5 m/s is a body like the rest: it slides (from 8 m/s on dry asphalt 5.3 m), takes along what it meets,
+goes over a kerb and may end on its side or roof. Its shape has a low sill, a wide shoulder and a narrower roof, with the weight at a third of the
+height. One that lies on its side can be put back on its wheels with E, so it never blocks a road for good. Dents come from the hardest blow on the way.
+Another player's car and the traffic's own cars still go by `shoved-rules.js`; the server works out the blows between players.
+
+**Seams.** The ground comes in pieces of 2.4 m. At a seam the solver knows no neighbour and pushed a sliding car sideways, which stopped it dead.
+`Seams` in `tuum-phys/src/world.rs` puts the face's own normal back in the outermost cells of a piece.
+
 ## People (B2328, `public/fall-core.js`)
 
 - Nine parts: the trunk with the head, thighs, shins, arms, forearms. Knees and elbows are hinges that bend one way, the hips have their limits, the shoulders are free.

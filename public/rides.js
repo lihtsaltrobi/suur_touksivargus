@@ -51,6 +51,7 @@ import {stays,stoodAt} from './parked-rules.js'
 import {fuelBlast} from './weapons-play.js'
 import {knock,tell} from './things.js'
 import {tumble,meetable,ready as compiled} from './topple.js' // B1997
+import {adopt} from './topple-steps.js'
 import {body as solidBody,strike,rideForm,yawed,rise,encode,decode,sample,pose,limits as fall} from './topple-rules.js'
 import {WRECKED} from './hud-rules.js'
 import {hulls,firm} from './thing-rules.js'
@@ -215,7 +216,7 @@ function solidRide(v,blow=1.5,more={},thrown=false){
   const from=b.p.map(n=>Math.round(n*1000)/1000)
   b.ref={x:from[0],y:from[1],z:from[2],ride:v}
   b.begin=(way,at)=>{
-    falling.set(v.id,{way,at,from:Math.round(net.now()-(G.elapsed-at)*1000),hard:falling.get(v.id)?.hard||[]})
+    falling.set(v.id,{way,at,v:[b.v[0],b.v[2],b.w[1]],guess:!!more.guess,from:Math.round(net.now()-(G.elapsed-at)*1000),hard:falling.get(v.id)?.hard||[]})
     if(!thrown&&light(v))knocked.set(v.id,{t:at,time:fall.time+.3})
   }
   b.done=(hard=blow,wait=0)=>{
@@ -265,9 +266,9 @@ function laid(v){
 }
 // Draws the ride v as it falls or lies: after its fall it lies where the entry says, wherever it was pushed since.
 function lay(o,v){
-  const live=falling.get(v.id),r=live||laid(v),form=rideForm(v.type),q=playing.get(v.id),t=live?G.elapsed-live.at:q?.at===v.fell.at?(net.now()-q.from)/1000:9
+  const live=falling.get(v.id),e=live?.told&&live.way.rows.at(-1),r=e?{way:live.way,p:e.slice(1,4),q:e.slice(4,8)}:live||laid(v),form=rideForm(v.type),q=playing.get(v.id),t=live?G.elapsed-live.at:q?.at===v.fell.at?(net.now()-q.from)/1000:9
   let at,turn
-  if(heavy(v)&&t>=r.way.end&&upright(r.q)){o.lies=null;return} // it stands on its wheels again: drawn as any other
+  if(heavy(v)&&r.q&&t>=r.way.end&&upright(r.q)){o.lies=null;return} // it stands on its wheels again: drawn as any other
   if(t<r.way.end){sample(r.way,t,still);at=still.p;turn=still.q}
   else{turn=r.q;at=r.p;if(Math.hypot(v.x-at[0],v.z-at[2])>.05)at=[v.x,floor(v.x,v.z)+.09+rise(form.points,turn),v.z]}
   o.quaternion.copy(turnedBy.set(turn[0],turn[1],turn[2],turn[3]))
@@ -300,6 +301,7 @@ export function shove(v,hit,B,c){
     const b=solidRide(v),wear0=v.wear||0,wear=crashWear(wear0,hit.b.blow,firm(v.type)),mine=dents(v,c.nx,c.nz,wear0,wear)
     b.v=[hit.b.vx,.1,hit.b.vz];b.w=[0,hit.b.w,0];b.moving=b.woke=true
     Object.assign(v,mine);shoving.delete(v.id)
+    net.emit({shoved:{id:v.id,v:[round(hit.b.vx),round(hit.b.vz),round(hit.b.w)]}}) // B2327: at once; where it ends when that is known
     topple([b],0);sound.thud(Math.min(6,1+hit.b.blow*.3))
     return true
   }
@@ -326,10 +328,13 @@ function glide(v){
     // It is met where it is on its way.
     const live=falling.get(v.id),way=(live||laid(v)).way,t=live?G.elapsed-live.at:(net.now()-begun(v.id,v.fell.at).from)/1000
     if(t<way.end+.6){
+      if(live?.guess&&v.fell&&v.fell.at>=live.from-3000&&v.fell.at!==live.was){live.guess=false;live.told=v.fell.at;live.way=adopt(live.way,laid(v).way,t);return glide(v)}
       sample(way,Math.max(0,t-.05),still);const x=still.p[0],z=still.p[2],a=noseOf(still.q,v.a||0)
       sample(way,t,still);v.x=still.p[0];v.z=still.p[2];v.a=noseOf(still.q,v.a||0)
-      if(t<way.end)sliding.set(v,{vx:(v.x-x)*20,vz:(v.z-z)*20,w:Math.atan2(Math.sin(v.a-a),Math.cos(v.a-a))*20});else sliding.delete(v)
-    }else sliding.delete(v)
+      if(live&&t<.05)sliding.set(v,{vx:live.v[0],vz:live.v[1],w:live.v[2]}) // the first moment: as it was struck
+      else if(t<way.end)sliding.set(v,{vx:(v.x-x)*20,vz:(v.z-z)*20,w:Math.atan2(Math.sin(v.a-a),Math.cos(v.a-a))*20});else sliding.delete(v)
+    }else{sliding.delete(v);if(live?.told){falling.delete(v.id);playing.set(v.id,{at:live.told,from:-1e12})}}
+    if(live?.guess&&t>6)falling.delete(v.id) // nobody told where it ends
     return
   }
   if(v.fell)return begun(v.id,v.fell.at)
@@ -768,6 +773,15 @@ onPrompt(180,()=>{
 })
 onPrompt(200,()=>[...blocks.values()].some(o=>distance(o.position)<2.7)&&ask('F','Võta kast',pickup))
 // A crashed vehicle and a car taken out of the traffic, as other clients report them.
+// B2327: somebody shoved a parked car: it goes off here at once, by this page's own reckoning till the word of its whole way comes (glide).
+onEvent(109,e=>{
+  const s=e.shoved,v=s&&!w.game&&typeof s.id==='string'&&compiled()&&Array.isArray(s.v)&&s.v.length===3&&s.v.every(n=>Math.abs(n)<40)&&G.rides.find(v=>v.id===s.id)
+  if(!v||!heavy(v)||v.id===G.rideId||v.deck||falling.has(v.id)&&!falling.get(v.id).guess||distance(v)>200)return
+  const b=solidRide(v,0,{guess:true});falling.delete(v.id)
+  b.v=[s.v[0],.1,s.v[1]];b.w=[0,s.v[2],0];b.moving=b.woke=true
+  tumble([b],null,()=>{},{others:false})
+  const f=falling.get(v.id);if(f)f.was=v.fell?.at
+})
 onEvent(110,e=>{if(!w.game&&e.wreck)wreck.burst(e.wreck,p,G.elapsed)})
 onEvent(130,(e,by)=>{if(typeof e.stolen==='string'){town.steal(e.stolen);if(!w.game)acts.theft(by,e.stolen,G.elapsed)}})
 testApi({station:{open:travel}})
