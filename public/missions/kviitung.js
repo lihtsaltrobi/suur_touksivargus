@@ -27,14 +27,14 @@ export const mission={
       {kind:'hold',text:'Võta võtmed ja mine auto juurde',secs:5,r:5,spots:[own(0,3)],talk:[{who:t,when:c=>c.raamat==='loe',text:'Virve maja Saaremaal. Ta teeb selle siis ära. Tubli.'},{who:t,text:'Praam läheb õhtul. Meie auto on seal, kus me ta eile jätsime. Logi tänaval.'}]}
     ]},
     {id:'logi',text:'Virve ootab Logi tänaval kohvri ja koeraga',cp:P(1345.5,-754,-1.6),bring:true,hour:19,cars:[lorry],with:[t,{who:r,at:P(1351.8,-748.6,-2.6)}],show:[{thing:'kohver',at:P(1350.6,-748.2,.5)},{thing:'koer',at:P(1352.4,-747.4,-2)}],do:[
-      {kind:'reach',text:'Mine Virve juurde',at:P(1351.6,-750),r:3.5,talk:[{who:r,text:'Lõpuks. Kabiini. Kohver kaasa, koer sülle, küsimusi mitte.'},{who:r,text:'See punane auto on Kenno. Ta võttis mu halli vihiku. Mul on seda vaja!',wait:1,keep:true}]}
+      {kind:'reach',text:'Mine Virve juurde',at:P(1351.6,-750),r:3.5,talk:[{who:r,text:'Lõpuks. Kohver kaasa, koer sülle, küsimusi mitte. Kui kabiin on täis, seisan ma astmel.'},{who:r,text:'See punane auto on Kenno. Ta võttis mu halli vihiku. Mul on seda vaja!',wait:1,keep:true}]}
     ]},
     {id:'kihutus',text:'Kenno põgeneb halli vihikuga',cp:P(1351.5,-752,-1.6),hour:19,cars:[lorry],with:[t,r],do:[
       {kind:'tail',text:'Aja Kenno prügiautoga taga',who:k,name:'Kenno',car:'Car',color:0xc8102e,ride:'BinLorry',from:42,way,boxes:[250,480,700,930,1140],least:3,secs:6,near:17,speed:12.5,lost:'Kenno kadus nurga taha. Ta helistab emale ja unustab peeglisse vaadata.',
         talk:[{who:t,text:'Meie auto on aeglane. Aga raske. Sõida talle lihtsalt järele, tee on kitsas.'},{who:r,text:'Kviitung, istu. Kviitung, see on käik, mitte kont!',wait:4},{who:r,text:'Kakskümmend aastat numbreid ja nüüd ma kihutan prügiautoga. Olen rahul.',wait:9}],
         quips:{off:[{who:k,text:'Ema, ma ei saa rääkida, mind ajab taga prügiauto!'}],box:[{who:k,text:'Mu kastid! Kes neid köitis? Mina köitsin.'},{who:t,text:'Jälle kukkus kast. Ta pakib nii, nagu ta mõtleb.'},{who:r,text:'Need on prillid. Sõida üle, need on kindlustatud.'}]}}
     ]},
-    {id:'sadam',text:'Kõik jõudsid sadamasse',cp:P(1950,-556,-1.2),hour:20,cars:[{id:'must',type:'Car',...P(1953.5,-567,-.4),color:0x15171b},{id:'hall',type:'Car',...P(1956.5,-546.5,-2.2),color:0x9aa3a8}],with:[t,r],
+    {id:'sadam',text:'Kõik jõudsid sadamasse',cp:P(1950,-556,-1.2),hour:20,cars:[lorry,{id:'must',type:'Car',...P(1953.5,-567,-.4),color:0x15171b},{id:'hall',type:'Car',...P(1956.5,-546.5,-2.2),color:0x9aa3a8}],with:[t,r],
       stand:[{who:v,at:P(1950.8,-564.4,-2.4)},{who:s,at:P(1953.4,-549,-.9)}],do:[
       {kind:'reach',text:'Vii Virve reisisadama juurde. Vihik on käes',at:P(1953,-556.5),r:12,
         talk:[{who:k,text:'Võta oma raamat! Võta! Ainult ära ütle emale, et ma parkisin kahel kohal.',keep:true},{who:r,text:'Praam on seal. Lõbus on see, et kõik teised on ka siin.',wait:4}]},

@@ -6,7 +6,17 @@ const legs=(g,w,d,h,c=0x5b4630)=>{for(const a of [-1,1])for(const b of [-1,1])bo
 function chair(m,u,y,v,a,c=wood){const g=group(m,u,y,v,a);box(g,c,0,.45,0,.46,.05,.44);legs(g,.46,.44,.45,c);box(g,c,0,.78,.21,.46,.5,.05)} // its back is behind who looks to -z
 const plate=(g,x,h,z,c)=>{cyl(g,white,x,h+.012,z,.26,.024,.26);if(c){orb(g,0x8a5230,x-.05,h+.05,z,.12,.06,.09);for(const [a,b] of [[.05,.04],[.07,-.03],[.02,-.07]])orb(g,0xe6c768,x+a,h+.045,z+b,.06,.05,.06);orb(g,0xc9cfa0,x-.03,h+.04,z+.08,.1,.05,.06)}}
 const dahlias=(g,x,h,z)=>{cyl(g,0x3f6b8c,x,h+.1,z,.1,.2,.1);[[0,.34,0,0xb5263a],[.09,.29,.05,0xe0567a],[-.09,.3,-.03,0xd8432f],[.02,.28,-.1,0xf0c04a]].forEach(([a,b,c,k])=>{cyl(g,0x3f7a4a,x+a*.6,h+b-.08,z+c*.6,.015,.2,.015);orb(g,k,x+a,h+b,z+c,.13,.1,.13)})}
-function bulbs(g,a,b,n,sag=.3){for(let i=0;i<=n;i++){const t=i/n,h=Math.sin(Math.PI*t)*sag;orb(g,i%3?warm:0xffb0a0,a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-h,a[2]+(b[2]-a[2])*t,.09,.11,.09)}}
+const ahead=new T.Vector3(0,0,1)
+function bulbs(g,a,b,n,sag=.3){
+  let was=null
+  for(let i=0;i<=n;i++){
+    const t=i/n,q=new T.Vector3(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t-Math.sin(Math.PI*t)*sag,a[2]+(b[2]-a[2])*t);orb(g,i%3?warm:0xffb0a0,q.x,q.y-.06,q.z,.09,.11,.09)
+    if(was){const d=q.clone().sub(was),l=d.length();box(g,dark,(q.x+was.x)/2,(q.y+was.y)/2,(q.z+was.z)/2,.018,.018,l).quaternion.setFromUnitVectors(ahead,d.divideScalar(l))} // the cord
+    was=q
+  }
+}
+// What closes the wall under a pointed roof: wide, from h up to top, so deep.
+function gable(g,c,wide,h,top,deep){const s=new T.Shape([new T.Vector2(-wide/2,h),new T.Vector2(wide/2,h),new T.Vector2(0,top)]),e=new T.ExtrudeGeometry(s,{depth:deep,bevelEnabled:false});e.translate(0,0,-deep/2);box(g,c,0,0,0,1,1,1).geometry=e}
 
 // Worn ground laid over the grass, along its slope.
 function patch(m,y,u0,v0,u1,v1,c){
@@ -50,7 +60,7 @@ const build={
   suvila(m,y,o){
     {const g=group(m,-1,y(-1,-8),-8);box(g,0x9a988f,0,.1,0,9.1,.5,6.5);box(g,0xa33b2e,0,1.75,0,9,3,6.4)
       for(let i=0;i<19;i++)box(g,0x8f3226,-4.4+i*.49,1.75,3.215,.04,3,.03)
-      for(const e of [-1,1]){const r=box(g,0x3b3f45,e*2.55,4.3,0,5.75,.14,7.4);r.rotation.z=-e*.46;for(let i=0;i<3;i++){const h=.62+i*.62,w=7.2-i*2.6;box(g,0xa33b2e,0,3.1+h-.2,e*3.15,w,.64,.1)}}
+      for(const e of [-1,1]){const r=box(g,0x3b3f45,e*2.55,4.3,0,5.75,.14,7.4);r.rotation.z=-e*.46}gable(g,0xa33b2e,9,3.22,5.44,6.4)
       box(g,0x7a4a3a,2.2,5.6,-1,.6,1.6,.6);box(g,white,-1.4,1.3,3.24,1.05,2.1,.06);box(g,0x3f6b5a,-1.4,1.25,3.27,.86,1.95,.05)
       for(const u of [-3.3,1.2,3.1]){box(g,white,u,1.8,3.24,1.25,1.25,.05);box(g,warm,u,1.8,3.27,1.05,1.05,.04);box(g,white,u,1.8,3.3,.05,1.1,.03);box(g,white,u,1.8,3.3,1.1,.05,.03);box(g,white,u,1.1,3.36,1.4,.07,.22)}
       // The veranda, a step up.
@@ -58,7 +68,7 @@ const build={
       for(const [a,b] of [[-4.2,-2.4],[-.2,4.2]]){box(g,white,(a+b)/2,.92,4.55,b-a,.06,.07);for(let u=a;u<=b;u+=.3)box(g,white,u,.52,4.55,.04,.8,.04)}
       {const t=group(g,2.2,.16,3.75);box(t,wood,0,.72,0,1.1,.05,.6);legs(t,1.1,.6,.7)}}
     // The sauna: dark logs, a door with a lamp, smoke pipe.
-    {const g=group(m,8.4,y(8.4,-7.4),-7.4);for(let i=0;i<8;i++)box(g,i%2?0x6b4a2f:0x75532f,0,.2+i*.3,0,3.6,.28,3.2);for(const e of [-1,1]){const r=box(g,0x3f4a3c,e*1.02,3.02,0,2.35,.1,3.9);r.rotation.z=-e*.5}box(g,0x6b4a2f,0,2.85,1.5,2.1,.55,.1);box(g,0x6b4a2f,0,2.85,-1.5,2.1,.55,.1)
+    {const g=group(m,8.4,y(8.4,-7.4),-7.4);for(let i=0;i<8;i++)box(g,i%2?0x6b4a2f:0x75532f,0,.2+i*.3,0,3.6,.28,3.2);for(const e of [-1,1]){const r=box(g,0x3f4a3c,e*1.02,3.02,0,2.35,.1,3.9);r.rotation.z=-e*.5}gable(g,0x6b4a2f,3.6,2.5,3.48,3.2)
       box(g,0x3b2a1c,-.5,1,1.62,.85,1.85,.06);box(g,warm,.9,1.45,1.62,.55,.5,.05);cyl(g,dark,.9,3.7,-.6,.2,1.2,.2);box(g,wood,1.1,.42,2.05,1.2,.06,.4);for(const a of [-.45,.45])box(g,wood,1.1+a,.2,2.05,.07,.4,.36);cyl(g,0x9a6f45,-1.5,.22,2,.42,.44,.42)
       for(const u of [-1.5,-1.35])cyl(g,0x55793a,u,1.5,1.68,.22,.5,.14)}
     // The long table: a white cloth, six potato salads, a cake's empty place, benches.
@@ -83,7 +93,7 @@ const build={
       const a=box(g,0xe8a21b,.45,2.3,-1.9,.3,.34,3);a.rotation.x=.5;const b=box(g,0xe8a21b,.45,2.1,-3.7,.24,.28,2);b.rotation.x=-1.05;box(g,dark,.45,1,-4,.8,.5,.6)}
     // Sawn stumps to sit on, a heap of twigs.
     for(const [u,v] of [[-13.4,-1],[-11.6,-.6],[-9.8,-.9],[-6.2,-2.4]]){cyl(m,0x6b4a2f,u,y(u,v)+.22,v,.5,.44,.5);cyl(m,0xd9b27a,u,y(u,v)+.45,v,.44,.02,.44)}
-    for(let i=0;i<34;i++){const a=i*2.4,r=Math.sqrt(i/34)*1.7,c=cyl(m,i%4?0x6d4f31:0x4f7a3a,2+Math.cos(a)*r,y(2,-13)+.25+.5*(1-r/1.7),-13+Math.sin(a)*r,.06,1.7,.06);c.rotation.set(1.35,a*1.7,0)}
+    orb(m,0x4d3a26,2,y(2,-13)+.12,-13,2.7,.9,2.5);for(let i=0;i<34;i++){const a=i*2.4,r=Math.sqrt(i/34)*1.35,c=cyl(m,i%4?0x6d4f31:0x4f7a3a,2+Math.cos(a)*r,y(2,-13)+.1+.5*(1-r*r/2),-13+Math.sin(a)*r,.06,1.7,.06);c.rotation.set(1.35,a*1.7,0)}
     // The pine that everybody would know again: it goes to one side and then thinks better of it.
     {const g=group(m,-4,y(-4,-11.5),-11.5);const a=cyl(g,0x8a5a38,.45,1,0,.36,2.3,.36);a.rotation.z=-.45;const b=cyl(g,0x9a6540,.75,2.9,0,.28,2.1,.28);b.rotation.z=.28;for(const [u,h,s] of [[.4,4,1.9],[1.1,3.6,1.3],[-.2,3.5,1.2],[.5,4.7,1.2]])orb(g,0x3c6b3f,u,h,0,s,s*.55,s)}
     for(const u of [-6,6])cyl(m,0xc49a62,u,y(u,14)+1.4,14,.09,2.8,.09)

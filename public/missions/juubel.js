@@ -24,7 +24,7 @@ export const mission={
         quips:{stuck:[{who:t,text:'Nurgas! Ilus koer. Anna onule raamatupidamine.'}],flat:[{who:t,text:'Ta istus maha. Mina istuks ka.'}],led:[{who:r,text:'Aitäh. Kui sa seda lugesid, siis sa ei lugenud.'}]}}
     ]},
     {id:'tort',text:'Tort tuleb verandale viia',cp:A(-1,11,0),stand:guests,do:[
-      {kind:'carry',text:'Vii tort verandale. Ära jookse',name:'tort',thing:'tort',n:1,load:.62,gentle:3.9,up:.95,ahead:.55,items:[A(-1,12.6)],to:{...A(2.2,-1.8),r:3},
+      {kind:'carry',text:'Vii tort verandale',name:'tort',thing:'tort',n:1,load:.62,gentle:3.9,up:.95,ahead:.55,items:[A(-1,12.6)],to:{...A(2.2,-1.8),r:3},
         talk:[{who:l,text:'Seitse küünalt, üks iga kümne aasta kohta. Kui see kukub, siis ma mäletan.'},{who:t,text:'Kõnni. Ära hinga. Või hinga, aga vaikselt.',wait:1}],
         quips:{drop:[{who:l,text:'Kukkus? Mul on varuks veel üks. Ma tunnen oma külalisi.'},{who:l,text:'See oli varutort. Nüüd on varutordi tort.'}]}}
     ]},

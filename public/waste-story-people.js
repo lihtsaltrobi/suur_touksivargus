@@ -7,7 +7,7 @@ export const cast={
   // Twenty-seven: a loud red jacket, sunglasses in December, a phone with his mother in it.
   kenno:{name:'Kenno',voice:'m',look:2,profile:{model:0,skin:0,hair:5,hairColor:1,gear:2,fit:[6,6,0,2,0,4],bag:3,jewel:2,tall:6,mass:6}},
   // Seventy: blond by her own decision, a red dress and a necklace. Sees everything, says a third of it.
-  leida:{name:'Leida',voice:'w2',look:1,profile:{model:1,skin:0,hair:7,hairColor:4,gear:0,fit:[8,6,3,2,3,2],bag:3,jewel:3,tall:2,mass:6}},
+  leida:{name:'Leida',voice:'w2',look:1,profile:{model:1,skin:0,hair:5,hairColor:4,gear:0,fit:[8,6,3,2,3,2],bag:3,jewel:3,tall:2,mass:6}},
   // Fifty-eight: a blue coat, glasses, a knot of grey hair, two notebooks.
   virve:{name:'Virve',voice:'w',look:1,profile:{model:1,skin:0,hair:3,hairColor:6,gear:4,fit:[9,3,4,5,1,2],bag:2,jewel:0,tall:2,mass:3}},
   // Forty-five: a beige coat, always a cup. Good questions.
