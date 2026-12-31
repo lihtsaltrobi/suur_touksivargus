@@ -57,6 +57,16 @@ The heights of the ground are kept for the next world at the same place.
 **Told at once, corrected later.** The page that sees the blow sends it at once (`broke` without a way, `shoved` for a parked car). The others
 reckon the start of the fall by themselves. When the whole way comes they go over to it without a jump (`adopt()`), so all end in the same place.
 
+### By hand and foot
+
+- What is thrown, put down or let go leaves the hands as a body with that speed (`flight()` of `grab-rules.js`): it bounces, piles up and pushes others.
+  The others hear of it at once (`toss`), reckon it themselves and go over to the thrower's way when that comes (`pushed`, with the place it counts from).
+- The room state keeps how it lies in the end (`moved:…` with `Y` and `end`), so one who comes later finds the pile as it is.
+- `push-rules.js`: a walker's foot sends on what lies before it up to 55 kg, the lighter the faster; a bumper sends on anything. So nothing left on a street
+  can shut anybody in or block a road.
+- Any single thing that lies about can be taken up again. Of two who take it in one moment the one with the lower number has it.
+- The server (`thing-check.mjs`) passes on only what happens near its player: a throw within 25 m and at a throw's speed, a thing at rest within 200 m.
+
 ## Shoved cars (B2329, `public/rides.js`)
 
 A parked car, van or lorry struck at over 2.5 m/s is a body like the rest: it slides (from 8 m/s on dry asphalt 5.3 m), takes along what it meets,

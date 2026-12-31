@@ -117,7 +117,7 @@ Bins, benches, cones, signs, crates, café chairs and parked scooters used to fo
 
 **A thrown rider's scooter** goes on without them at 0.6 of the speed, falls to the side it leaned to and lies there. Whoever gets on picks it up.
 
-Not changed: things thrown or put down by hand keep their arc (`grab-rules.js`), and a vehicle drives over what already lies.
+Since B2327 a thing thrown or put down by hand goes the same way (it had an arc of its own), and a foot or a bumper pushes on what already lies there (`push-rules.js`).
 
 Cost: 0.3–3 ms for one thing, once, at the hit; 5–20 ms for a pile of several. The first tumbles of a page would take several times as long until the browser has compiled them, so eight tiny ones that nobody sees are worked out in the first seconds. Playing a way makes no garbage.
 
@@ -126,6 +126,8 @@ Cost: 0.3–3 ms for one thing, once, at the hit; 5–20 ms for a pile of severa
 Impulses with restitution and Coulomb friction: Chris Hecker, "Rigid Body Dynamics, part 3: Collision Response" (Game Developer, 1997), and the idea of Box2D-Lite (Erin Catto, GDC 2006, MIT licence). No code was copied.
 
 ## Checking it
+
+`node dev/hands-check.mjs --url …` (B2327): crates piled up by hand, a cone thrown at the pile, things kicked along, one thing taken by two at once and one who comes later, on two pages.
 
 `node dev/topple-check.mjs --url … [--before …] [--film]` (B1997): a car through a row of things, things against a wall, parked scooters, a rider against a post, in two pages: how far apart both have everything at the end, and with `--late` what a third page finds that joins afterwards.
 

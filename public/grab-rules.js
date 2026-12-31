@@ -1,15 +1,15 @@
 // B1159 (M091): grabbing and moving the loose things of the street by hand, kept free of the browser so it can be
 // tested. F (the pad's △ next to one) grabs the nearest thing within reach: a light one (a cone, a box, a crate, a
 // café chair, B1200) is carried before the chest, a heavy one (a wheelie bin) is dragged along the ground on a slower
-// walk. F again lets go: it falls with the player's own speed. Fire while carrying throws it the way one aims, with
-// gravity and a small bounce; the weight decides how far. One thing at a time, never from a vehicle or in a menu, and
+// walk. F again lets go: it falls with the player's own speed. Fire while carrying throws it the way one aims; the
+// weight decides how far, and it flies, bounces and lies by the physics of the street (B2327). One thing at a time, never from a vehicle or in a menu, and
 // the key or click that closes a menu does nothing (door-rules.js calm). Where it came to rest goes into the room
 // state (only on a change, at most MOST, the oldest out), so the others and those who come later see it moved.
 import {things} from './thing-rules.js'
 import {hands} from './breakables-rules.js'
+import {validWay} from './topple-rules.js'
 export {calm,settled} from './door-rules.js'
 
-const g=9.81
 // Within reach metres of the player's feet, and no more than a step above or below.
 export const reach=1.8,step=1.2
 // carry: in the hands, up to carryKg. drag: along the ground, up to dragKg, only what stands free or on wheels.
@@ -60,45 +60,27 @@ export function dropOf(vx,vz,a){
   const s=Math.min(7,Math.hypot(vx||0,vz||0))
   return {v:Math.round(s*100)/100,u:0,a:s>.2?Math.atan2(-vx,-vz):a}
 }
-// How much of its speed a thing keeps when it meets the ground: a light plastic cone bounces, a crate hardly.
-export const bounce=kind=>Math.max(.15,Math.min(.45,.5-(things[kind]?.kg||10)*.03))
-// The flight from high metres above the ground at v along and u up: the fall, one hop and a short slide to rest.
-export function arc({kind,v,u,high}){
-  const e=bounce(kind),h=Math.max(0,high)
-  const fall=(u+Math.sqrt(u*u+2*g*h))/g,hit=g*fall-u
-  const u2=hit*e,hop=2*u2/g,v2=v*(.35+e)
-  const slide=Math.min(.8,v2/(.6*g)),time=fall+hop+slide
-  return {v,u,high:h,fall,u2,hop,v2,slide,time,far:v*fall+v2*hop+v2*slide/2}
+// B2327: how it leaves the hands at v along a and u up: its speed and its turning, a hard throw head over heels.
+export function flight(v,u,a){
+  const sin=Math.sin(a),cos=Math.cos(a),turns=v>3?-Math.min(6,v*.7):0
+  return {v:[-sin*v,u,-cos*v],w:[cos*turns,0,-sin*turns]}
 }
-// Where it is t seconds into the flight: go metres along, up metres above the ground, done when at rest.
-export function arcAt(f,t,out={}){
-  t=Math.max(0,Math.min(f.time,t))
-  const air=Math.min(t,f.fall),second=Math.max(0,Math.min(f.hop,t-f.fall)),s=Math.max(0,Math.min(f.slide,t-f.fall-f.hop))
-  out.go=f.v*air+f.v2*second+(f.slide>0?f.v2*s*(1-s/(2*f.slide)):0)
-  out.up=t<f.fall?Math.max(0,f.high+f.u*t-g*t*t/2):Math.max(0,f.u2*second-g*second*second/2)
-  out.done=t>=f.time
-  return out
-}
-// What a thing in flight meets: a standing loose thing within .55 m knocks over, a passer-by within .7 m below head
-// height takes a light knock and the thing drops there. at: {x,y,z} of the flying thing, y above the ground.
-export const knockReach=.55,personReach=.7
-export function meets(at,props,people){
-  const person=at.up<1.8?people.find(o=>Math.hypot(o.x-at.x,o.z-at.z)<personReach):null
-  const prop=at.up<1.2?props.find(q=>!q.was&&things[q.kind]?.loose&&Math.hypot(q.x-at.x,q.z-at.z)<knockReach):null
-  return {person:person||null,prop:prop||null}
-}
+// Whom a thing in flight meets: a passer-by within .7 m below head height takes a light knock and the thing drops there. at: {x,z,up}, up over
+// the ground. What stands and lies about it meets in the tumble itself (topple-rules.js).
+export const personReach=.7
+export const meets=(at,people)=>at.up<1.8&&people.find(o=>Math.hypot(o.x-at.x,o.z-at.z)<personReach)||null
 // The room state: where a moved thing came to rest. k the kind, x,z where it stood (as breakables-rules.js keyOf),
-// X,Z where it lies now, a its turn, until when the city puts it back (thing-rules.js mended).
+// X,Z where it lies now, a its turn (B2327: Y how high its middle is, end how it lies there, one pose from X,Y,Z), until when the city puts it back (thing-rules.js mended).
 export const MOST=30
 export const keyOf=(k,x,z)=>'moved:'+k+':'+Math.round(x)+':'+Math.round(z)
-export function entry(k,x,z,X,Z,a,until){
+export function entry(k,x,z,X,Z,a,until,Y){
   const r=n=>Math.round(n*100)/100
-  return {k,x:r(x),z:r(z),X:r(X),Z:r(Z),a:r(a),until:Math.round(until)}
+  return {k,x:r(x),z:r(z),X:r(X),Z:r(Z),a:r(a),until:Math.round(until),...Y!==undefined&&{Y:r(Y)}}
 }
 export function validMoved(key,o){
   return !!o&&typeof o==='object'&&typeof o.k==='string'&&Object.hasOwn(things,o.k)&&grabbable(o.k)&&key===keyOf(o.k,o.x,o.z)&&
     [o.x,o.z,o.X,o.Z,o.a,o.until].every(Number.isFinite)&&Math.hypot(o.X-o.x,o.Z-o.z)<400&&Math.abs(o.a)<=7&&o.until>0&&
-    Object.keys(o).every(k=>['k','x','z','X','Z','a','until'].includes(k))
+    (o.Y===undefined?o.end===undefined:Math.abs(o.Y)<2000&&validWay(o.end,1,true))&&Object.keys(o).every(k=>['k','x','z','X','Z','a','until','Y','end'].includes(k))
 }
 // The change that writes e: with the oldest moved one out when the state is full.
 export function change(state,e){

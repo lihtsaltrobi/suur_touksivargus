@@ -65,13 +65,14 @@ export function validBroke(key,o){
     [o.x,o.z,o.a,o.v,o.until].every(Number.isFinite)&&o.v>=0&&o.v<=60&&o.until>0&&
     Object.keys(o).every(k=>['k','x','z','a','v','until','h','end'].includes(k))&&(o.h===undefined||o.h===true)&&(o.end===undefined||validWay(o.end,12,true))
 }
-// B1997: lying things a tumble pushed on, in an event: [kind, x, z, which piece, its way].
-export const validPushed=l=>Array.isArray(l)&&l.length>0&&l.length<=5&&l.every(o=>Array.isArray(o)&&o.length===5&&Object.hasOwn(things,o[0])&&Number.isFinite(o[1])&&Number.isFinite(o[2])&&Number.isInteger(o[3])&&validWay(o[4]))
+// B1997: lying things a tumble pushed on, in an event: [kind, x, z, which piece, its way, and for one that was thrown (B2327) the place x,y,z
+// its way counts from].
+export const validPushed=l=>Array.isArray(l)&&l.length>0&&l.length<=5&&l.every(o=>Array.isArray(o)&&(o.length===5||o.length===6&&Array.isArray(o[5])&&o[5].length===3&&o[5].every(Number.isFinite))&&Object.hasOwn(things,o[0])&&Number.isFinite(o[1])&&Number.isFinite(o[2])&&Number.isInteger(o[3])&&validWay(o[4]))
 // A thrown thing in an event: where it was taken from (k,x,z) and where it leaves the hands (X,Y,Z), way a, speed v.
 // B1159: u its speed up; a dragged bin let go too (v 0, grab-rules.js classOf), and a drop with no speed at all.
 export const validToss=o=>!!o&&typeof o==='object'&&Object.hasOwn(things,o.k)&&(liftable(o.k)||o.k==='bin')&&
   [o.x,o.z,o.X,o.Y,o.Z,o.a,o.v].every(Number.isFinite)&&Math.hypot(o.X-o.x,o.Z-o.z)<400&&o.v>=0&&o.v<=11&&
-  (o.u===undefined||Number.isFinite(o.u)&&Math.abs(o.u)<=12)
+  [o.u,o.r].every(v=>v===undefined||Number.isFinite(v)&&Math.abs(v)<=12)
 
 // Where the loose things stand along a street, beside the furniture of verges.js. kind: 0 lamp, 1 bench, 2 bin.
 // Answers [kind of thing, u across, v along] in the frame of the piece (verges.js toWorld), the same on every computer.

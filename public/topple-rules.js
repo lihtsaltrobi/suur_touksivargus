@@ -329,7 +329,7 @@ function* told(bodies,ground,keys,steps,t){
 }
 const tmp2=[0,0,0],slip=[0,0,0],old=[0,0,0],was={p:[0,0,0],q:[0,0,0,1],done:false,hit:0}
 // The place the numbers of a way count from: where the thing stands on every page's map (ref.x, y, z), else where it began.
-const home=b=>b.ref&&Number.isFinite(b.ref.x)?b.ref:{x:0,y:0,z:0}
+const home=b=>b.home?b.home:b.ref&&Number.isFinite(b.ref.x)?b.ref:{x:0,y:0,z:0}
 export const here=(b,t)=>{sample(b.way,b.since+t,was);for(let i=0;i<3;i++)b.p[i]=was.p[i];for(let i=0;i<4;i++)b.q[i]=was.q[i];matrix(b.q,b.m)}
 export function spinFrom(a,b,h,out){ // the turn from a to b in h seconds
   const s=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]<0?-1:1,k=2*s/h

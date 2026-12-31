@@ -29,7 +29,7 @@ export function tumble(moving,not,then,{keys,others=true}={}){
   if(!moving.length)return then([])
   const began=performance.now(),[x,,z]=moving[0].p,far=limits.reach+2,met=[]
   for(const fill of sources)fill(met,x,z,far)
-  const near=met.filter(b=>b.ref!==not&&!moving.some(o=>o===b||o.ref?.ride&&o.ref.ride===b.ref?.ride))
+  const near=met.filter(b=>b.ref!==not&&!moving.some(o=>o===b||o.own&&o.own===b.own||o.ref?.ride&&o.ref.ride===b.ref?.ride))
   if(near.length>most){near.sort((a,b)=>Math.hypot(a.p[0]-x,a.p[2]-z)-Math.hypot(b.p[0]-x,b.p[2]-z));near.length=most}
   const own=new Set([not,...near.map(b=>b.ref)]),low=moving[0].p[1]-6
   const walls=[],lists=[G.walls]

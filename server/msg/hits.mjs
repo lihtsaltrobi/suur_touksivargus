@@ -1,4 +1,5 @@
 // B989: player against player: robberies, ramming, fists and the shot/grenade events.
+import {thingsFair} from '../thing-check.mjs'
 import {moves,judge,reach,lagSlack,parry,special,judgeSpecial,charge,knock,judgeKnockout} from '../../public/fists.js'
 import {contact,vehicles,pressed} from '../../public/motion.js'
 import {ram,judge as judgeRam,believed,ledger} from '../../public/shoved-rules.js'
@@ -174,6 +175,7 @@ export const hits={
       p.struck=null;attacker.reel=now+parry.stagger
       p.counter={on:attacker.id,until:now+knock.window} // B869: the Nokauthaak chance
     }
+    if(p.room==='city'&&m.event&&typeof m.event==='object'&&!thingsFair(m.event,p))return true // B2327
     if(m.event && raw.length<2048 && bounded(m.event) && typeof m.event==="object" && validShots(m.event) && allowGrenade(c.thrown,m.event,p,now)){
       // B1921: a chase's cars and officers, ten times a second, only to those who may see them.
       if(p.room==='city'&&Array.isArray(m.event.police))w.some([...w.peers].filter(([,q])=>q.room==='city'&&(q.seat?.with===id||Math.hypot(q.x-p.x,q.z-p.z)<CHASE)).map(([s])=>s),{event:m.event,by:id,key:'city'})

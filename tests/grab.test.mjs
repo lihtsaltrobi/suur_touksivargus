@@ -2,9 +2,10 @@
 // the walking pace, throw and drop, the arc with its bounce, what it meets, and the shared rest spot.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {reach,classOf,grabbable,burden,holdAt,free,nearest,throwOf,dropOf,bounce,arc,arcAt,meets,MOST,keyOf,entry,validMoved,change,settled,calm} from '../public/grab-rules.js'
+import {reach,classOf,grabbable,burden,holdAt,free,nearest,throwOf,dropOf,flight,meets,MOST,keyOf,entry,validMoved,change,settled,calm} from '../public/grab-rules.js'
 import {things} from '../public/thing-rules.js'
 import {hands,validToss} from '../public/breakables-rules.js'
+import {encode,yawed} from '../public/topple-rules.js'
 import {validState} from '../server/state.mjs'
 
 test('the weight decides: light loose things are carried, a wheelie bin dragged, posts and shelters never',()=>{
@@ -41,8 +42,6 @@ test('a throw: light things fly farther than a crate, a bin is not thrown; aimin
   assert.ok(cone.v>crate.v&&crate.v>3)
   assert.equal(throwOf('bin'),null)
   assert.ok(throwOf('cone',.5).u>throwOf('cone',0).u&&throwOf('cone',-.5).u<throwOf('cone',0).u)
-  const far=k=>{const t=throwOf(k);return arc({kind:k,v:t.v,u:t.u,high:.8}).far}
-  assert.ok(far('cone')>far('crate')&&far('crate')>2&&far('cone')<15,far('cone')+' '+far('crate'))
 })
 test('letting go keeps the player\'s own velocity, no faster than a sprint; standing it just falls',()=>{
   const d=dropOf(0,-4,1)
@@ -50,28 +49,19 @@ test('letting go keeps the player\'s own velocity, no faster than a sprint; stan
   assert.equal(dropOf(30,0,0).v,7)
   assert.deepEqual(dropOf(0,0,.7),{v:0,u:0,a:.7})
 })
-test('the arc: gravity down to the ground, one bounce smaller than the fall, a slide, then at rest',()=>{
-  const f=arc({kind:'cone',v:6,u:3,high:.8})
-  assert.ok(bounce('cone')>bounce('crate'))
-  assert.ok(f.u2>0&&f.u2<f.u+4&&f.hop>0)
-  const peak=Math.max(...Array.from({length:50},(_,i)=>arcAt(f,i*f.fall/50).up))
-  assert.ok(Math.abs(peak-(.8+9/(2*9.81)))<.05,'peak '+peak)
-  assert.ok(arcAt(f,f.fall).up<1e-6,'lands')
-  assert.ok(arcAt(f,f.fall+f.hop/2).up>0,'bounces')
-  const end=arcAt(f,f.time+5)
-  assert.ok(end.done&&Math.abs(end.go-f.far)<1e-6&&end.up===0)
-  let last=-1;for(let t=0;t<=f.time;t+=.02){const a=arcAt(f,t);assert.ok(a.go>=last-1e-9);last=a.go}
-  // A drop with no speed from the ground (a dragged bin let go) is at rest at once.
-  const still=arc({kind:'bin',v:0,u:0,high:0})
-  assert.equal(still.time,0);assert.ok(arcAt(still,0).done&&arcAt(still,0).go===0)
+test('it leaves the hands the way it is thrown, a hard throw head over heels, a drop just falls',()=>{
+  const f=flight(6,3,Math.PI/2)
+  assert.ok(Math.abs(f.v[0]+6)<1e-9&&f.v[1]===3&&Math.abs(f.v[2])<1e-9)
+  assert.ok(Math.hypot(...f.w)>2&&Math.abs(f.w[0]*f.v[0]+f.w[2]*f.v[2])<1e-9,'turns about the line across its way')
+  // Forward: the top goes the way it flies (w x up points along v).
+  assert.ok(f.w[1]===0&&(f.w[2]*-1)*f.v[0]+f.w[0]*f.v[2]>0)
+  assert.equal(Math.hypot(...flight(2,0,1).w),0)
 })
-test('in flight it knocks over a loose thing low down and gives a passer-by a light knock',()=>{
-  const props=[{kind:'cone',x:1,z:0},{kind:'lamp',x:0,z:0}],people=[{x:5,z:5}]
-  assert.equal(meets({x:1.2,z:0,up:.5},props,people).prop.kind,'cone')
-  assert.equal(meets({x:1.2,z:0,up:2},props,people).prop,null)
-  assert.equal(meets({x:0,z:0,up:.3},props,people).prop,null,'a lamp post is not knocked over by a cone')
-  assert.ok(meets({x:5.3,z:5,up:1.2},props,people).person)
-  assert.equal(meets({x:5.3,z:5,up:2.2},props,people).person,null)
+test('in flight it gives a passer-by a light knock, not over his head',()=>{
+  const people=[{x:5,z:5}]
+  assert.equal(meets({x:5.3,z:5,up:1.2},people),people[0])
+  assert.equal(meets({x:5.3,z:5,up:2.2},people),null)
+  assert.equal(meets({x:8,z:5,up:1},people),null)
 })
 test('the rest spot in the room state: one entry a thing, checked, capped with the oldest out',()=>{
   const e=entry('cone',10.04,20.4,14.123,18.9,1.2345,1000.4)
@@ -80,6 +70,10 @@ test('the rest spot in the room state: one entry a thing, checked, capped with t
   assert.ok(validMoved(key,e))
   assert.ok(!validMoved(key,{...e,k:'lamp'})&&!validMoved('moved:cone:11:20',e)&&!validMoved(key,{...e,X:NaN})&&!validMoved(key,{...e,X:900})&&!validMoved(key,{...e,more:1}))
   assert.ok(validState('city',{[key]:e}))
+  // B2327: with how it lies there: on its side, on top of another.
+  const lies={...entry('cone',10.04,20.4,14.123,18.9,1.2345,1000.4,3.21)};lies.end=encode([[0,14.12,3.21,18.9,...yawed(1),0,0]],{x:lies.X,y:lies.Y,z:lies.Z})
+  assert.ok(validMoved(key,lies)&&validState('city',{[key]:lies}))
+  assert.ok(!validMoved(key,{...lies,end:'?'})&&!validMoved(key,{...lies,Y:undefined})&&!validMoved(key,{...lies,end:lies.end+lies.end}))
   assert.ok(!validState('city',{[key]:{...e,k:'shelter'}}))
   const many=n=>Object.fromEntries(Array.from({length:n},(_,i)=>{const o=entry('box',i*3,5,i*3+1,6,0,100+i);return [keyOf('box',o.x,o.z),o]}))
   assert.ok(validState('city',many(MOST)));assert.ok(!validState('city',many(MOST+1)))
