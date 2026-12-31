@@ -2,7 +2,7 @@
 // train to a dealer beside the station in Tartu, Narva or Valga before the time limit. The quote shows
 // the possible profit first, the dealer shows the actual one. Kept per player name like the cellar.
 import {box,orb,group,sign,figure,ink} from './art.js'
-import {market,goods,load as crate,towns,dealerAt,day,buyPrice,quote,left,fresh,revive,knows,canKnock,start,deliver,euro} from './smuggle-rules.js'
+import {market,goods,load as crate,towns,dealerAt,day,buyPrice,quote,left,fresh,revive,knows,canKnock,start,deliver,settle,euro} from './smuggle-rules.js'
 import {route} from './secret-rules.js'
 import {stops} from './rail.js'
 import {toast,mapMarks} from './hud.js'
@@ -12,6 +12,7 @@ import {onPrompt,onUi,onFrame,testApi,ask,p,w,G,stats,ui,net,outside,distance,fl
 import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
 import {earn} from './earn.js'
+import {customs,checked,caught,dutyOf,fineOf,words as toll} from './toll-rules.js' // B2135 part 4: the customs at the border towns
 
 const dealers=Object.fromEntries(Object.keys(towns).map(t=>[t,dealerAt(t,stops)]))
 const store='salavedu'
@@ -52,6 +53,8 @@ function buildHut(town){
   g.man=folk(figure(g,town.length,{hair:town.length%5,hairColor:2,skin:1,gear:2}),{name:towns[town].dealer,role:true}) // B1920: the load waits meanwhile
   for(const [x,y] of [[1,.3],[1.7,.3],[1.35,.9]])box(g,0x9a7146,x,y,0,.6,.6,.6)
   sign(g,towns[town].dealer.toUpperCase()+' · OSTAN',0,2.9,.4,2.6,.38,'#2a2a2a','#ffe28a')
+  // B2135 part 4: at a border town a customs officer in navy stands a little off, with a sign of the post.
+  if(customs[town]){const o=figure(g,7,{model:1,hair:2,hairColor:1,skin:0,gear:0,coat:0x1c2a4a,fit:[10,0,0,0,1,2]});o.position.set(-2.2,0,.6);o.rotation.y=-.6;o.scale.multiplyScalar(1.15);folk(o,{name:customs[town].officer,role:true});sign(g,'TOLL · '+customs[town].post.toUpperCase(),-2.2,2.6,.6,2.4,.34,'#1c2a4a','#ffca28')}
   return g
 }
 // Kaarel's tip (B899): the cellar button now tells where the market is and pins it on the map.
@@ -89,7 +92,7 @@ function quotePanel(good){
   row(['Sihtkoht','Ost','Müük','Võimalik kasum','Aeg'],'th')
   for(const q of qs)row([q.town+' · '+q.dealer,'€'+q.cost,'€'+q.sale,euro(q.profit),q.limit+' min']).className=q.profit>0?'ok':'bad'
   const p2=document.createElement('p')
-  p2.textContent='Aeg on linnakella minutites. Hilinedes maksab diiler 40%, tagaotsituna veel 25% vähem.'
+  p2.textContent='Aeg on linnakella minutites. Hilinedes maksab diiler 40%, tagaotsituna veel 25% vähem. '+toll.warn
   body.append(p1,table,p2)
   show('Pakkumine · '+goods[good].name,body,[
     ...qs.map(q=>['Vii '+q.town+'sse · €'+q.cost,()=>begin(good,q.town),stats.money<q.cost]),
@@ -105,17 +108,41 @@ function begin(good,town){
   toast('Kast peale · '+towns[town].dealer+' ootab '+town+' jaama juures · '+state.run.limit+' min')
 }
 const cargo=()=>{const r=state.run;return r.qty+' × '+goods[r.good].name+' → '+r.town}
-const result=r=>r.qty+' × '+goods[r.good].name+' '+r.town+'sse · ost €'+r.cost+' · makstud €'+r.paid+' · kasum '+euro(r.profit)+(r.late?' · hilinesid':'')+(r.hot?' · politsei sabas':'')
+const result=r=>r.qty+' × '+goods[r.good].name+' '+r.town+'sse · ost €'+r.cost+' · makstud €'+r.paid+' · kasum '+euro(r.profit)+(r.late?' · hilinesid':'')+(r.hot?' · politsei sabas':'')+(r.duty?' · tollimaks €'+r.duty:'')+(r.seized?' · toll võttis kauba, trahv €'+r.fine:'')
+// B2135 part 4: the customs. cleared: 'duty' (declared, the duty comes out of the sale) or 'through' (a bluff that worked), for
+// the delivery that follows at once.
+let cleared=null
+function customsPanel(town){
+  const c=customs[town],r=state.run,cost=dutyOf(settle(r,now(),w.wanted).paid) // of what the dealer will pay: less when late or hot
+  sound.blip()
+  show(c.post,toll.stop(c.officer,c.post)+'\n\nKastis: '+cargo(),[
+    [toll.declare(cost),()=>{cleared='duty';show(c.post,toll.paid(cost),[['Edasi diileri juurde',()=>dealerPanel(town)]])}],
+    [toll.bluff,()=>{
+      if(!caught(r)){cleared='through';return show(c.post,toll.through,[['Edasi diileri juurde',()=>dealerPanel(town)]])}
+      const n=Math.min(fineOf(r),Math.max(0,Math.floor(stats.money)))
+      state.last={good:r.good,town:r.town,qty:r.qty,cost:r.cost,quoted:r.sale-r.cost,paid:0,profit:-r.cost-n,seized:true,fine:n}
+      state.run=null;state.trips++;state.earned-=r.cost+n
+      if(n>0)stats.money-=n
+      save();sound.thud?.(1)
+      if(w.destination===dealers[town])w.destination=null
+      toast('Molli pool: kaup konfiskeeriti · trahv €'+n)
+      show(c.post,toll.seized(r.qty+' × '+goods[r.good].name,n),[['Selge',()=>{}]])
+    }]])
+}
 // The dealer: buys only the load meant for him, once; the panel shows quoted against actual profit.
 function dealerPanel(town){
   load()
   const t=towns[town]
   if(!state.run||state.run.town!==town)return show(t.dealer+' · '+town,state.run?'"See kast pole minu jaoks. '+towns[state.run.town].dealer+' ootab seda '+state.run.town+'s."':'"Mul pole sulle midagi. Kuuldavasti on Tamsalus üks garaaž…"',[['Selge',()=>{}]])
-  const r=deliver(state,town,now(),w.wanted)
+  // B2135 part 4: the customs at a border town, before the dealer: declare and pay the duty, or bluff.
+  if(checked(state.run)&&!cleared)return customsPanel(town)
+  const r=deliver(state,town,now(),w.wanted),cut=cleared==='duty'?dutyOf(r.paid):0
+  cleared=null
+  if(cut){r.paid-=cut;r.profit-=cut;r.duty=cut}
   earn(stats,r.paid,'smuggle');save();sound.ping()
   if(w.destination===dealers[town])w.destination=null
   show(t.dealer+' · '+town,(r.late?'"Hilinesid! Pool kaupa on rikutud." ':'"Täpselt õigel ajal." ')+(r.hot?'"Ja politsei on su kannul, võtan odavamalt." ':'')+
-    '\n\nLubatud kasum '+euro(r.quoted)+'\nTegelik kasum '+euro(r.profit)+'\n\nOst €'+r.cost+' · makstud €'+r.paid,[['Aitäh',()=>{}]])
+    '\n\nLubatud kasum '+euro(r.quoted)+'\nTegelik kasum '+euro(r.profit)+'\n\nOst €'+r.cost+' · makstud €'+r.paid+(r.duty?' · tollimaks €'+r.duty:''),[['Aitäh',()=>{}]])
   toast('Salavedu läbi · kasum '+euro(r.profit))
 }
 
