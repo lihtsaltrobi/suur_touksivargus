@@ -1,6 +1,6 @@
 // B2213: the street side of a place that players own (café, bar): the owner's name over the front (one's own, else that of the owner the server names;
 // nobody's: the place's own), built while one is near, and what the place adds: K.look(S, b) when the state may be new, K.tick(S, d) every frame while
-// one is near. S: {g: the group at the spot before the door, y}. K: {at, F: the page (firm-page.js), fascia: {y,z,w,h, x: how far to the right}, back, trim, ink, blank, order}.
+// one is near. S: {g: the group at the spot before the door, y}. K: {at, F: the page (firm-page.js), fascia: {y,z,w,h, x: how far to the right, both: read from behind too}, back, trim, ink, blank, order}.
 import {T,group,dispose} from './art.js'
 import {picture,letters} from './business-hall.js'
 import {drawSign,colourOf} from './crew-art.js'
@@ -18,7 +18,7 @@ export function firmStreet(K){
   function look(){if(!S)return;const b=firm(),k=b?b.name+b.colour+b.sign:'-';if(k!==S.key){S.key=k;paint(b)}K.look(S,b)}
   function build(){
     const y=town.height(at.x,at.z),g=group(scene,at.x,y,at.z,at.a),pic=picture(1024,108)
-    const m=new T.Mesh(new T.PlaneGeometry(fascia.w,fascia.h),new T.MeshStandardMaterial({map:pic.map,roughness:.8,emissive:0xffffff,emissiveMap:pic.map,emissiveIntensity:.4}));m.userData.own=true;m.position.set(fascia.x||0,fascia.y,fascia.z+.05);g.add(m)
+    const m=new T.Mesh(new T.PlaneGeometry(fascia.w,fascia.h),new T.MeshStandardMaterial({map:pic.map,roughness:.8,emissive:0xffffff,emissiveMap:pic.map,emissiveIntensity:.4}));m.userData.own=true;m.position.set(fascia.x||0,fascia.y,fascia.z+.05);g.add(m);if(fascia.both){const n=new T.Mesh(m.geometry,m.material);n.position.z=-.1;n.rotation.y=Math.PI;m.add(n)}
     S={g,y,pic,m,key:''};look()
   }
   function drop(){K.drop?.(S);S.m.material.dispose();S.pic.map.dispose();dispose(S.g);S=null}

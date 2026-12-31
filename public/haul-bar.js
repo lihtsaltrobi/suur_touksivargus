@@ -14,7 +14,7 @@ function glass(){
 }
 function hang(on){
   const g=group(on),dark=0x23272d;g.name='tulelatt'
-  box(g,dark,0,Y-.16,Z,2.1,.07,.09);for(const x of [-.9,.9])box(g,dark,x,Y-.27,Z+.04,.07,.22,.12)
+  box(g,dark,0,Y-.16,Z,2.1,.07,.09);for(const x of [-.9,.9])box(g,dark,x,Y-.33,Z+.05,.07,.36,.12)
   for(let i=0;i<5;i++)cyl(g,dark,-.8+i*.4,Y,Z,.3,.14,.3).rotation.x=Math.PI/2
   bake(g,'haul-bar');const l=glass();l.userData.shared=true;g.add(l);return g
 }
