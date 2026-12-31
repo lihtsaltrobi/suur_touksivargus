@@ -100,8 +100,9 @@ function draw(){
     return '<h3>'+label+' · '+euro(price[kind])+(wait?' · <small>järgmine vahetus '+minutes(wait)+' pärast</small>':'')+'</h3><p class=choices>'+
       list.map(([key,name])=>'<button data-'+kind+'="'+key+'"'+(key===current||wait||!here?' disabled':'')+'>'+name+(key===current?' ✓':'')+'</button>').join(' ')+'</p>'
   }
-  s.innerHTML='<div id=ilmajaam><h2>'+esc(here?here.name:'Ilmajaam')+' · ilmajaam</h2>'+
-    '<p class=sum><span>Aastaaeg <b>'+seasonLabel(calendar.season)+'</b>'+(climate?.chosen?' veel '+minutes(climate.chosen.until-now)+', siis '+seasonLabel(seasonAt(climate.chosen.until)):' ('+dateText(dateAt(now))+')')+'</span> · <span>Ilm <b>'+
+  panel().win.title(here?here.name:'Ilmajaam')
+  s.innerHTML='<div id=ilmajaam>'+
+    '<p class=sum><span>Aastaaeg <b>'+seasonLabel(calendar.season)+'</b>'+(climate?.chosen?' veel '+minutes(climate.chosen.until-now)+', siis '+seasonLabel(seasonAt(climate.chosen.until)):' ('+dateText(dateAt(now))+')')+'</span><span>Ilm <b>'+
     (wx&&wx.until>now?weathers[wx.kind].label+'</b> veel '+minutes(wx.until-now):'tavaline</b>')+'</span></p>'+
     row('season',Object.entries(seasons),'Aastaaeg terves Eestis',calendar.season)+
     row('weather',Object.entries(weathers).map(([k,v])=>[k,v.label]),'Ilm terves Eestis',wx&&wx.until>now?wx.kind:null)+

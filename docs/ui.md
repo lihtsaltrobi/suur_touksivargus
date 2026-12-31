@@ -44,12 +44,15 @@ releaseMouse();d.win.open()
 
 | Part | For |
 | --- | --- |
-| `windowFrame({title,tabs,tab,draw,onTab,onShut,small,id})` | the window with its ×, tabs, scrolling and keys; `small` for a question or a short list. `d.win`: `open`, `shut`, `go(tab)`, `draw` again, `body` |
+| `windowFrame({title,tabs,tab,draw,onTab,onShut,small,id})` | the window with its ×, tabs, scrolling and keys; `small` for a question or a short list. `d.win`: `open`, `shut`, `go(tab)`, `draw` again, `body` `locked`: it cannot be shut before an answer; `key`: that key presses the focused button; `win.title(text)`: another title |
 | `choice(name,items,value,pick)` | one of a few, `[[value,text],…]` |
 | `toggle(name,on,pick)`, `slider(name,value,pick,{min,max,step,unit})` | on or off; a number |
 | `colour(name,value,pick)` | a colour of one's own |
-| `search(words,value,type)`, `words(items,value,pick)`, `tiles(list)` | a list too long for lines: a search, its kinds as one row of words, pictures with names |
-| `entry(name,value,fn)`, `fact(name,value)` | a line that opens or does something; one that only tells |
+| `search(words,value,type)`, `words(items,value,pick)`, `tiles(list)` | a list too long for lines: a search, its kinds as one row of words, pictures with names; a tile may show a canvas, `on` marks the chosen one |
+| `entry(name,value,fn)`, `fact(name,value)` | a line that opens or does something; one that only tells; `{whole:true}`: a press anywhere on the line does it |
+| `writing(words,type,{long,rows})` | a place to write in, one line or many |
+| `formLines(form,box,tint)` | the lists and colours of an ordinary form as lines; the form keeps the answers |
+| `ui.choose`, `#panel` (hud.js) | the common small window: plain `h3`, `p`, `small`, `button` (one `.go`), `#choose` answers and `.r` lines get the look from window.css, so nothing in it has a style of its own |
 | `meter(name)` | a bar that moves by itself, with a word beside it: `e.set(0.7,'Hea')` |
 | `heading`, `note`, `actions(…)`, `action(text,fn,kind)` | between and under the lines; `kind` is `'go'` (one a window), `''` or `'bad'` |
 

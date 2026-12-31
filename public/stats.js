@@ -60,7 +60,8 @@ function draw(){
     return '<tr'+(hot?' class=hot':'')+'><td>'+esc(n)+(hot?' · korduv ründaja':'')+'</td><td>'+lost[0]+' / '+lost[1]+'</td><td>'+beat[0]+' / '+beat[1]+'</td></tr>'
   }).join('')
   const log=book.log.map(e=>'<li class='+(e.d<0?'bad':'ok')+'>'+signed(e.d)+' · '+esc(e.why)+(e.n>1?' ×'+e.n:'')+'</li>').join('')||'<li>Muutusi veel pole</li>'
-  panel().querySelector('section').innerHTML='<div id=tulemused><h2>Mängija · '+esc(p.name||'?')+'</h2>'+
+  panel().win.title(p.name||'Mängija')
+  panel().querySelector('section').innerHTML='<div id=tulemused>'+
     (net.maine?five(net.maine)+moves(net.maine):'<p class=rank><b style="color:'+color+'">'+label+'</b> <span>maine '+signed(book.score)+'</span></p>')+
     (cover.on?'<p>'+esc(cover.status())+'</p>':'')+street()+
     '<h3>Mis mainet muutis</h3><ul class=log>'+(net.maine?changes(net.maine):log)+'</ul>'+
@@ -95,7 +96,7 @@ function street(){
   const v=validView(net.taara)
   if(!v)return ''
   const t=streetTitle(v.rep)
-  return '<p class=street>Tänavarepp <b>'+v.rep+'</b>'+(t?' · <b style="color:#ffd27a">'+t+'</b>':'')+(v.given?' <span>· Pudeli-Ennule '+v.bottles+' pudelit, '+v.given+' korda</span>':'')+'</p>'
+  return '<p class=street>Tänavarepp <b>'+v.rep+'</b>'+(t?' · <b>'+t+'</b>':'')+(v.given?' <span>· Pudeli-Ennule '+v.bottles+' pudelit, '+v.given+' korda</span>':'')+'</p>'
 }
 export function open(){
   load()

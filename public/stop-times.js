@@ -13,7 +13,7 @@ import {trainsFrom,sidesOf} from './station-rules.js'
 import {setExtras,post} from './props-rules.js'
 
 // B1404: a coach goes by its operator's icon and name (coach-rules.js).
-const icon=l=>l.mode===8?operator(l).icon:{1:'🚌',2:'🚎',4:'🚋'}[l.mode],kind=l=>l.mode===8?operator(l).company:{1:'Buss',2:'Troll',4:'Tramm'}[l.mode]
+const icon=l=>l.mode===8?operator(l).icon:{1:'🚌',2:'🚎',4:'🚋'}[l.mode]||'🚆',kind=l=>l.mode===8?operator(l).company:{1:'Buss',2:'Troll',4:'Tramm'}[l.mode]||'Rong'
 // B2261: all of them in the city's time, the coaches and the trains too.
 const when=s=>cityMin(s)<1?'kohe':span(s)
 const clockIn=s=>clockText(((G.clock??G.minutes)+cityMin(s))%1440)
@@ -105,11 +105,10 @@ onFrame(520,safe(()=>{
 const dialog=()=>document.getElementById('panel')
 const esc=t=>String(t).replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';')
 let open=null
-const CSS=`#peatus{display:grid;gap:8px}#peatus .r{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;padding:8px 10px;border-radius:12px;background:#ffffff10}
-#peatus b.l{font-size:20px;min-width:52px}#peatus .t{text-align:right;font-weight:800;color:#ffca28}#peatus small{opacity:.75}#peatus .none{color:#9fb3c8;font-weight:600}#panel:has(#peatus){width:min(520px,96vw)}`
 function draw(){
   const s=open,list=lines(s),now=(G.clock??G.minutes)
-  let html='<h2>'+esc(s.name)+'</h2><style>'+CSS+'</style><div id=peatus lang=et><small>Kell '+clockText(now)+' · ajad on linnakella minutites, ühise sõiduplaani järgi</small>'
+  dialog().win.title(s.name)
+  let html='<div id=peatus lang=et><small>Kell '+clockText(now)+' · ajad on linnakella minutites, ühise sõiduplaani järgi</small>'
   html+=list.map(l=>'<div class=r><b class=l>'+icon(l)+' '+esc(l.ref)+'</b><span>'+kind(l)+' → '+esc(l.to)+'</span><span class=t>'+
     (l.etas.length?l.etas.slice(0,3).map(e=>when(e)+' <small>('+clockIn(e)+(l.mode===8?' · '+(l.fare?'€'+l.fare:'tasuta'):'')+')</small>').join('<br>'):'<span class=none>pole teel</span>')+'</span></div>').join('')
   if(!list.length)html+='<small>Sellest peatusest ei käi ükski liin läbi.</small>'

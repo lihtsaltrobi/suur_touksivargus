@@ -26,6 +26,7 @@ const form=page=>page.waitForSelector('#join.scene:not([hidden])',{timeout:18000
 // From the welcome screen into the game.
 async function play(page,name){
   await page.bringToFront();await form(page)
+  await page.waitForSelector('#joinWin[open] .go',{timeout:120000})
   if(name){await page.fill('#nickname',name);for(const step of ['name','look','place']){await page.waitForSelector(`#joinWin[data-scene=${step}]`);await page.click('#joinWin .go')}}
   else await page.click('#joinWin .go')
   await ready(page)
@@ -50,7 +51,7 @@ const pc=await tab(pcs,'pc');await play(pc,'Mari')
 let phone=await tab(phones,'phone');await play(phone,'Jaan')
 await earn(pc,3000);await earn(phone,11);const jaan=await me(phone)
 same((await buy(pc,1)).ok,true,'the computer buys a gun');await sleep(500);const mari=await me(pc)
-await menu(pc);await picture(pc,'menu-arvuti');await pc.click('#linkDevice');await pc.waitForSelector('#link .devices');await picture(pc,'aken-arvuti')
+await menu(pc);await picture(pc,'menu-arvuti');await pc.click('#linkDevice');await pc.waitForSelector('#link .device');await picture(pc,'aken-arvuti')
 await press(pc,'Näita koodi');await pc.waitForSelector('#link .code');const code=await pc.textContent('#link .code');await picture(pc,'kood-arvuti')
 const link=o.url+'/#seo='+code.replace('-','')
 if(o.qr){
@@ -78,10 +79,10 @@ await phone.reload();await ready(phone);await sleep(800);same(await me(phone),{.
 await phone.evaluate(()=>{const {net}=g;net.drops=true});await phones.setOffline(true);await sleep(1500);await phones.setOffline(false);await sleep(5000);same((await me(phone)).uid,mari.uid,'a lost connection comes back to the same player')
 // Removing the phone from the computer while it plays.
 await pc.click('#taken .go');await play(pc);await taken(phone);await phone.click('#taken .go');await play(phone);await taken(pc)
-await pc.reload();await form(pc);await pc.locator('#joinWin .win-row',{hasText:'Teine seade'}).locator('button').click();await pc.waitForSelector('#link .devices li:nth-child(2)');await picture(pc,'seadmed-arvuti')
-await pc.locator('#link .devices button').first().click();await press(pc,'Jah, eemalda')
+await pc.reload();await form(pc);await pc.locator('#joinWin .win-row',{hasText:'Teine seade'}).locator('button').click();await pc.waitForSelector('#link .device+.device');await picture(pc,'seadmed-arvuti')
+await pc.locator('#link .device button').first().click();await press(pc,'Jah, eemalda')
 await phone.waitForFunction(()=>/eemaldati/.test(document.querySelector('#link h2')?.textContent),null,{timeout:60000}).then(()=>say(true,'the removed phone is told'),()=>say(false,'the removed phone is told'));await picture(phone,'eemaldatud-telefon')
-same(await pc.locator('#link .devices li').count(),1,'one device is left in the list')
+same(await pc.locator('#link .device').count(),1,'one device is left in the list')
 await press(phone,'Selge');await play(phone);await sleep(800);same(await me(phone),jaan,'the phone has its own Jaan back with his money')
 // The other way round, typed: the phone shows, the computer types; first what must fail.
 const second=await show(phone);await picture(phone,'kood-telefon');await press(pc,'Sisesta teise seadme kood');await picture(pc,'sisesta-arvuti')
@@ -89,7 +90,7 @@ await type(pc,'ABC');say(await said(pc,/kaheksa märki/),'too short: said on the
 await type(pc,code);say(await said(pc,/ei kehti/),'the used code of before: no')
 await type(pc,second.toLowerCase());await pc.waitForSelector('#link .who');same(await pc.textContent('#link .who'),'Jaan','typed in small letters: Jaan');await picture(pc,'kinnitus-arvuti')
 await press(pc,'Jah, see on');await pc.waitForFunction(()=>localStorage.playerAside&&!localStorage.playerSwitch,null,{timeout:30000});await play(pc);await sleep(800);same(await me(pc),jaan,'the computer plays Jaan');say(await taken(phone),'the phone is told that Jaan plays elsewhere')
-await menu(pc);await pc.click('#linkDevice');await pc.waitForSelector('#link .devices');await picture(pc,'tagasi-arvuti');await press(pc,'Tagasi: Mari');await picture(pc,'tagasi-kindel');await press(pc,'Jah, tagasi')
+await menu(pc);await pc.click('#linkDevice');await pc.waitForSelector('#link .device');await picture(pc,'tagasi-arvuti');await press(pc,'Tagasi: Mari');await picture(pc,'tagasi-kindel');await press(pc,'Jah, tagasi')
 await pc.waitForFunction(()=>!localStorage.playerAside&&!localStorage.playerSwitch,null,{timeout:30000});await play(pc);await sleep(800);same(await me(pc),{...now,cash:now.cash-200},'back to Mari with all of hers')
 // An expired code.
 await phone.click('#taken .go');await play(phone);const third=await show(phone);await sleep(+o.life+1500);say(/aegus/.test(await phone.textContent('#link h2')),'the code runs out where it is shown');await picture(phone,'aegunud')

@@ -75,8 +75,8 @@
 .win .key small{font-size:12px;font-weight:500;letter-spacing:-.055em;color:#fff}
 .win .key.half small{display:none}
 .win .key.moved b{color:var(--gold)}
-.win .key:is(.sel,:hover){background:var(--gold);color:var(--ink)}
-.win .key:is(.sel,:hover) :is(b,small){color:var(--ink)}
+.win .key:is(.sel,:hover:where(body:not(.touch) *)){background:var(--gold);color:var(--ink)}
+.win .key:is(.sel,:hover:where(body:not(.touch) *)) :is(b,small){color:var(--ink)}
 .win .kbTip{min-height:4.2em;margin-block:10px;font-size:var(--m);font-weight:600;max-width:640px}
 .win .kbTip b{margin-right:8px;font-size:var(--l)}
 .win .kbTip>span{display:block}
@@ -122,12 +122,12 @@
 .win-words [aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
 .win-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:4px;margin:0 22px 12px 0;padding:4px}
 .win .win-tile{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:44px;margin:0;padding:6px 6px 10px;border:0;border-radius:0;background:none;color:#fff;font:700 var(--s)/1.2 'DM Phone',DM,Arial;text-align:center;overflow-wrap:anywhere}
-.win .win-tile:is(:hover,:focus){background:var(--gold);color:var(--ink)}
+.win .win-tile:is(:hover:where(body:not(.touch) *),:focus){background:var(--gold);color:var(--ink)}
 .win-tile img{width:96px;height:96px;object-fit:contain}
 .win-tiles.wide{grid-template-columns:repeat(2,minmax(0,1fr));max-width:460px}
 .win-tiles.wide img{width:100%;height:auto;aspect-ratio:8/5;object-fit:cover}
 .win-tile small{font-size:13px;color:var(--dim)}
-.win-tile:is(:hover,:focus) small{color:var(--ink)}
+.win-tile:is(:hover:where(body:not(.touch) *),:focus) small{color:var(--ink)}
 .win .win-colour{width:88px;height:44px;margin:0;padding:4px;border:0;border-radius:0;background:var(--line);cursor:pointer}
 @media(max-width:760px),(max-height:800px){.win-words{flex-wrap:nowrap;margin-bottom:0;padding:5px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.win-words button{flex:none}}
 /* Where the focus is: a line shows it itself, everything else with a white edge. The controller's gold ring stays off here (#none: as strong as the rule in style.css). */
@@ -136,8 +136,8 @@
 body.padmenu :is(#none,.win) :is(.win-value,.win-switch,.win-slider):focus{outline:0!important;box-shadow:none!important}
 body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,.win-search,.win-words button,.key,.padStates button,.padLabel,.padReset):focus{outline:3px solid #fff!important;outline-offset:3px!important;box-shadow:none!important}
 /* Small: as high as what is in it, on the left edge, over the middle. */
-.win.small{inset:0 auto 0 0;margin:auto 0;height:fit-content;max-height:94dvh;width:min(620px,60vw)}
-.win.small .win-slab{height:auto;max-height:94dvh;width:calc(100% - 56px);padding-block:26px}
+.win.small{inset:0 auto 0 0;margin:auto 0;height:fit-content;max-height:94dvh;width:min(670px,62vw)}
+.win.small .win-slab{height:auto;max-height:94dvh;width:calc(100% - var(--slant)*.94);padding-block:26px}
 .win.small h2{font-size:clamp(30px,5vh,44px)}
 .win.small .win-body{margin-top:14px}
 .win.small .win-help:empty{display:none}
@@ -358,4 +358,102 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
 @media(prefers-reduced-motion:no-preference){
   :is(#mapBar,#mapGoal){transition:translate .2s cubic-bezier(.2,.8,.3,1),opacity .2s}
   @starting-style{#atlas[open] :is(#mapBar,#mapGoal){opacity:0;translate:0 24px}}
+}
+/* B2165: a line pressed anywhere, a picture chosen, words of one's own, a code and its square, and a controller's letters. */
+.win-row.whole{cursor:pointer}
+.win-tile canvas{width:96px;height:96px}
+.win .win-tile[aria-pressed=true]{outline:3px solid var(--gold);outline-offset:-3px}
+.win .win-text{width:min(640px,calc(100% - var(--side) - 22px));height:auto;padding:10px 18px;line-height:1.4;resize:vertical}
+.win .win-btn:disabled{opacity:.45}
+.win .win-qr{display:block;width:min(300px,72vw,44dvh);height:auto;margin-block:4px 10px;background:#fff;image-rendering:pixelated}
+.win-code{display:block;margin:2px 22px 8px 0;font:900 clamp(34px,5vw,52px)/1.1 'DM Phone',DM,Arial;letter-spacing:.04em;color:var(--gold);user-select:text;overflow-wrap:anywhere}
+#link .say:empty{display:none}#link .say.bad{color:var(--red)}
+#link form{flex-wrap:nowrap}#link input{flex:0 1 320px;width:auto;margin:0;text-transform:uppercase}
+#padwrite{width:min(760px,96vw)}
+#padwrite output{min-height:46px;margin-right:22px;padding:6px 14px;background:#fff;color:var(--ink);font:800 26px/34px 'DM Phone',DM,Arial;white-space:pre;overflow:hidden}
+#padwrite :is(.keys,.acts){display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin:8px 22px 0 var(--side)}
+#padwrite .acts{grid-template-columns:1fr 2fr 1.5fr 1.5fr}
+#padwrite .key{flex-direction:row;align-items:center;justify-content:center;height:46px;padding:0;color:#fff;font-size:20px}
+#padwrite .acts .key{font-size:16px}
+#padwrite .key:focus{background:var(--gold);color:var(--ink)}
+#padwrite [data-padkey]::before{content:attr(data-padkey);display:inline-block;min-width:24px;margin-right:8px;padding:2px 6px;background:#fff;color:var(--ink);font-size:13px}
+/* B2165: the common window (hud.js): whatever has plain words, lists and buttons in it looks like the parts above. */
+.win h2:empty{display:none}
+#panel:where(:not(:has(#pank))) section{padding-right:22px}
+#panel section:has(#ilmajaam,#outfit,#salon){max-width:none}
+#panel:where(:not(:has(#pank))) :is(p,li,td,th,label,dd){margin:0 0 8px;font-size:var(--m);font-weight:600;line-height:1.4}
+#panel:where(:not(:has(#pank))) h3{margin:18px 0 6px;font-size:var(--l);font-weight:1000;color:var(--dim)}
+#panel:where(:not(:has(#pank))) small{font-size:var(--s);font-weight:600;color:var(--dim)}
+#panel:where(:not(:has(#pank))) :is(.hint,.exam-note){font-size:var(--s);color:var(--dim)}
+#panel:where(:not(:has(#pank))) a{color:var(--mint)}
+#panel:where(:not(:has(#pank))) :is(.ok,.said){color:var(--mint)}#panel:where(:not(:has(#pank))) :is(.bad,.no){color:var(--red)}
+#panel:where(:not(:has(#pank))) ul{list-style:none;margin:0 0 10px;padding:0}
+#panel:where(:not(:has(#pank))) section button{min-height:46px;margin:0 6px 6px 0;padding:6px 22px;border:0;border-radius:0;background:var(--line);color:#fff;font:800 var(--m)/1.25 'DM Phone',DM,Arial}
+#panel:where(:not(:has(#pank))) section button:is(.go,:hover:enabled:where(body:not(.touch) *),:focus){background:var(--gold);color:var(--ink)}
+#panel:where(:not(:has(#pank))) section button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#panel:where(:not(:has(#pank))) section button:disabled{opacity:.5;cursor:default}
+#panel:where(:not(:has(#pank))) section button:is(:hover:enabled:where(body:not(.touch) *),:focus) :is(small,span,b){color:inherit}
+#panel .buttons{display:flex;gap:6px;margin:12px 0 4px}
+/* Answers and things to choose from: a line each, gold in focus. */
+#panel :is(#choose,.exam-options)>button,#panel .school-choice{display:block;width:calc(100% + var(--side) + 22px);margin:0 -22px 0 calc(-1*var(--side));padding:9px 22px 9px var(--side);background:none;font-size:var(--l);text-align:left}
+#panel :is(#choose,.exam-options)>button:is(:hover:enabled:where(body:not(.touch) *),:focus),#panel .school-choice:is(:hover:where(body:not(.touch) *),:focus){background:var(--gold);color:var(--ink);outline:0}
+#panel .school-choice :is(b,small){display:block}
+#choose p{white-space:pre-line}
+/* What there is, a line each: the name, a word about it, and its button at the right. */
+#panel :is(#arms>div,.r){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 14px;min-height:58px;padding:5px 0;border-bottom:1px solid var(--line)}
+#panel :is(#arms>div,.r) button{min-width:150px;margin:0}
+#arms small{grid-row:2}#arms button{grid-row:1/3;grid-column:2}
+#panel .r :is(ul,progress){grid-column:1/-1;width:100%;margin:2px 0 4px}
+#panel .r ul{display:flex;flex-wrap:wrap;gap:0 14px}#panel .r li{margin:0;font-size:var(--s)}
+#panel progress{accent-color:var(--gold)}
+#panel #peatus .r{grid-template-columns:78px minmax(0,1fr) auto}
+#peatus .l{font-size:var(--l)}#peatus .t{text-align:right;font-weight:900}#peatus .none{color:var(--dim)}
+#peatus .next{color:var(--gold)}#peatus .next small{color:inherit}
+#ilmajaam .sum{display:grid}
+#leaveList li{display:flex;gap:10px}#leaveList .warn{color:var(--gold)}
+.ticket pre{margin:0 0 12px;padding:12px;background:var(--line);font:15px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+.ticket fieldset{margin:0 0 8px;padding:0;border:0;display:grid;gap:4px}.ticket legend{margin-bottom:6px;padding:0;font-weight:900}
+.ticket label{display:flex;gap:10px;align-items:center;min-height:44px;padding:4px 12px;background:var(--line);cursor:pointer}
+.ticket label:has(:checked){background:var(--gold);color:var(--ink)}.ticket code{font:15px ui-monospace,Consolas,monospace}
+/* The school's exam. */
+.exam-head{display:flex;justify-content:space-between;font-size:var(--m)}
+.exam-clock{height:8px;margin:6px 0 12px;background:var(--line)}.exam-clock i{display:block;width:100%;height:100%;border-radius:0;background:var(--gold)}.exam-clock.low i{background:var(--red)}
+#panel .exam-q{font-size:var(--l);font-weight:800}
+.exam-options kbd{border-radius:0;box-shadow:none;margin-right:12px}
+#panel .exam-options>button:disabled{opacity:.6}#panel .exam-options>button.right{opacity:1;background:var(--mint);color:var(--ink)}#panel .exam-options>button.wrong{opacity:1;background:var(--red);color:var(--ink)}
+.exam-why{padding-top:12px}
+.exam-paper{display:grid;justify-items:center;gap:4px;padding:18px!important;background:#fff;color:var(--ink);text-align:center}
+#panel .exam-paper small{color:var(--ink)}.exam-paper strong{font-size:var(--l);overflow-wrap:anywhere}.exam-paper>b{font-size:var(--xl);line-height:1}
+.exam-table{display:grid;gap:6px;margin:14px 0;font-size:var(--s)}.exam-table>div{display:grid;grid-template-columns:minmax(0,38%) 1fr 64px;gap:10px;align-items:center}
+.exam-track{height:10px;background:var(--line)}.exam-track div{height:100%;background:var(--dim)}.exam-table .you{font-weight:900}.exam-table .you .exam-track div{background:var(--gold)}.exam-table b{text-align:right}
+/* What the player has done. */
+#tulemused .maine{display:grid;gap:10px;margin:6px 0 14px}
+#tulemused .side{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:baseline}#tulemused .side>b{font-size:var(--l)}
+#tulemused .n,#tulemused td{font-variant-numeric:tabular-nums}
+#tulemused .bar{grid-column:1/-1;position:relative;height:10px;background:var(--line)}
+#tulemused .bar:not(.one)::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#fff}
+#tulemused .bar u{position:absolute;top:0;bottom:0;background:var(--mint)}#tulemused .bar u.bad{background:var(--red)}
+#tulemused .side p{grid-column:1/-1;margin:3px 0 0;font-size:var(--s)}
+#panel .rank{font-size:var(--l)}
+#tulemused table{width:100%;border-collapse:collapse}#tulemused :is(td,th){padding:5px 8px 5px 0;text-align:right;border-bottom:1px solid var(--line)}#tulemused :is(td,th):first-child{text-align:left}
+#tulemused .hot td{color:var(--gold)}#tulemused .sum td{font-weight:900}
+/* The mirrors: the figure above, the choices as lines under it. */
+#panel :is(#outfit,#salon) canvas{display:block;width:100%;height:auto;max-height:34dvh;object-fit:contain}
+#panel :is(#outfit,#salon) .appearance{display:block;margin:6px -22px 0 calc(-1*var(--side))}
+#panel .win-row :is(.win-value,.win-switch){min-width:44px;margin:0;padding:0 6px;background:none;color:inherit;font:900 var(--l)/1.2 'DM Phone',DM,Arial;outline:0}
+#panel .win-arrow+.win-value{width:176px}#panel:has(#outfit,#salon) .win-body{scroll-padding-bottom:84px}
+#panel .buttons:is(#outfit *,#salon *){position:sticky;bottom:0;margin-right:-22px;padding:8px 0;background:var(--ink)}
+/* A line of paint on the wall. */
+#paint canvas{display:block;width:100%;height:auto}
+#paint>input{display:block;width:100%;height:48px;margin:10px 0;padding:0 16px;border:0;border-radius:0;background:var(--line);color:#fff;font:700 var(--m) 'DM Phone',DM,Arial}
+#paint div{display:flex;align-items:center;gap:14px;margin-bottom:10px}#paint label{position:relative;margin:0;cursor:pointer}#paint label input{position:absolute;opacity:0}
+#paint i{display:block;width:44px;height:44px;border-radius:0}#paint input:checked+i{outline:3px solid #fff;outline-offset:2px}#paint input:focus-visible+i{outline:3px solid var(--gold);outline-offset:4px}
+#panel #paint button{margin:0 0 0 auto}
+@media(max-width:700px){
+  #panel:where(:not(:has(#pank))) section{padding-right:16px}
+  #panel :is(#choose,.exam-options)>button,#panel .school-choice{width:calc(100% + var(--side) + 16px);margin-right:-16px}
+  #panel :is(#arms>div,.r) button{min-width:112px;padding:6px 12px}
+  #panel #peatus .r{grid-template-columns:62px minmax(0,1fr) auto}
+  #panel .buttons:is(#outfit *,#salon *){margin-right:-16px;background:var(--ink)}
+  #panel .win-arrow+.win-value{width:106px;padding:0}
 }

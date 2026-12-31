@@ -17,5 +17,5 @@ test('B1155 E takes the focused answer and the arrows go round the answers that 
 })
 test('B1155 a key the list used up stops there; with a list open every other key stops there too',()=>{
   assert.ok(src('keys.js').includes('onKey(20,e=>{if(ui.key(e.code))return true;if(ui.modal){releaseMouse();return true}})'))
-  assert.ok(src('actions.js').includes("if(e.code==='KeyE'){e.preventDefault();if(!e.repeat)e.target.closest('button')?.click()}"),'the same as ☰ Tegevused')
+  assert.ok(/windowFrame\(\{[^}]*key:'KeyE'/.test(src('actions.js')),'the same as ☰ Tegevused')
 })

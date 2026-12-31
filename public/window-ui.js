@@ -34,6 +34,21 @@ export function choice(name,items,value,pick,o={}){
   e.set=v=>{const i=items.findIndex(i=>i[0]===v);if(i>=0){at=i;show()}};Object.defineProperty(e,'value',{get:()=>items[at]?.[0]})
   show();return e
 }
+// A form's own fields (labels with a select, a row of colours as radios) as lines: the form keeps the answers and hears its
+// change; the fields go out of sight. tint(field name, index): the colour beside the word, or nothing.
+export function formLines(form,box,tint=()=>''){
+  const all=[],put=(name,words,at,to,field)=>{const e=choice(name,words.map((w,i)=>[i,w]),at(),to);all.push([e,at,field]);return e}
+  for(const e of [...box.children]){
+    const s=e.querySelector('select'),dots=[...e.querySelectorAll('input[type=radio]')],heard=t=>t.dispatchEvent(new Event('change',{bubbles:true}))
+    if(!s&&!dots.length)continue
+    const name=(s?e.firstChild.textContent:e.querySelector('span').textContent).trim()
+    e.before(s?put(name,[...s.options].map(o=>o.text),()=>s.selectedIndex,i=>{s.selectedIndex=i;heard(s)},s.name)
+      :put(name,dots.map(d=>d.title||d.getAttribute('aria-label')),()=>dots.findIndex(d=>d.checked),i=>{dots[i].checked=true;heard(dots[i])},dots[0].name))
+    e.hidden=true
+  }
+  const show=()=>{for(const [e,at,field] of all){e.set(at());const c=tint(field,at());e.control.classList.toggle('dyed',!!c);if(c)e.control.style.setProperty('--c',c)}}
+  form.addEventListener('change',show);show();return all.map(a=>a[0])
+}
 // On or off. The word says it too, so it is not told by colour alone.
 export function toggle(name,on,pick,o={}){
   const said=el('b',''),b=button('win-switch',()=>turn(),el('i',''),said),off=!!o.off
@@ -52,9 +67,10 @@ export function slider(name,value,pick,{min=0,max=100,step:by=1,unit=' %',...o}=
   const e=line(name,i,el('div','win-val',i,out),o);e.set=v=>{i.value=v;show()};Object.defineProperty(e,'value',{get:()=>+i.value})
   show();return e
 }
-// A line that does or opens something; value: what stands there now (a key, a price).
+// A line that does or opens something; value: what stands there now (a key, a price). whole: a press anywhere on it does it.
 export function entry(name,value,fn,o={}){
   const said=el('b','',value),b=button('win-value',()=>{if(!o.off)fn(e)},said),e=line(name,b,el('div','win-val',b),o)
+  if(o.whole){e.classList.add('whole');e.addEventListener('click',ev=>{if(!b.contains(ev.target))b.click()})}
   e.set=v=>{said.textContent=v};Object.defineProperty(e,'value',{get:()=>said.textContent})
   return e
 }
@@ -95,12 +111,16 @@ export function words(items,value,pick){
   requestAnimationFrame(()=>{const b=row.querySelector('[aria-pressed=true]');if(b&&b.offsetLeft+b.offsetWidth>row.offsetLeft+row.clientWidth)row.scrollLeft=b.offsetLeft-row.offsetLeft-20})
   return row
 }
-// list: [{name, image, note, fn}…]; wide: photographs, larger and 8:5
+// Words of one's own: placeholder, type(text); long: how many signs, rows: how high.
+export function writing(words,type,{long=200,rows=4}={}){
+  const t=el('textarea','win-search win-text');Object.assign(t,{placeholder:words,maxLength:long,rows});t.oninput=()=>type(t.value);return t
+}
+// list: [{name, image (an address or a canvas), note, on, fn}…]; on: the one there is now; wide: photographs, larger and 8:5
 export function tiles(list,{wide=false}={}){
   const grid=el('div','win-tiles'+(wide?' wide':''))
-  grid.append(...list.map(({name,image,note:said,fn})=>{
-    const i=el('img','');Object.assign(i,{src:image,alt:'',width:96,height:96,loading:'lazy',decoding:'async'})
-    return button('win-tile',fn,i,el('span','',name),said?el('small','',said):'')
+  grid.append(...list.map(({name,image,note:said,on,fn})=>{
+    const i=typeof image==='string'?Object.assign(el('img',''),{src:image,alt:'',width:96,height:96,loading:'lazy',decoding:'async'}):image
+    const b=button('win-tile',fn,i,el('span','',name),said?el('small','',said):'');if(on!==undefined)b.setAttribute('aria-pressed',String(on));return b
   }))
   return grid
 }
@@ -113,19 +133,22 @@ export const actions=(...kids)=>el('div','win-actions',...kids)
 // ---- The frame. {title, tabs:[[id,name]…], tab, draw(id): the kids of that tab, onTab(id), onShut(), small, id}
 // small: as high as what is in it (a question, a short list); else from the top to the bottom. The city stays in sight beside it.
 // stay: a window that cannot be shut (the welcome screen, B2164): no ×, the page beside it can be used, and Esc calls stay().
-// Returns the dialog with win {body, open(), shut(), tab(by), go(id), row(by), draw(), help(text), at}.
-export function windowFrame({title,tabs=[],tab=tabs[0]?.[0],draw,onTab,onShut,small=false,stay=null,id}){
+// locked: one that does not shut and lies over a game that stands still. key: the key that presses what has the focus, where
+// it is the one that opened the window.
+// Returns the dialog with win {body, title(text), open(), shut(), tab(by), go(id), row(by), draw(), help(text), at}.
+export function windowFrame({title,tabs=[],tab=tabs[0]?.[0],draw,onTab,onShut,small=false,stay=null,locked=false,key='',id}){
   const d=el('dialog','win'+(small?' small':'')),body=el('div','win-body'),help=el('p','win-help'),bar=el('div','win-tabs'),h=el('h2','',title)
   if(id)d.id=id
   h.id='win-t'+ids++;d.setAttribute('aria-labelledby',h.id);d.lang='et';bar.setAttribute('role','tablist');help.setAttribute('aria-live','polite')
   const close=button('win-close',()=>d.close(),'×');close.setAttribute('aria-label','Sulge')
   const heads=tabs.map(([k,name])=>{const b=button('',()=>win.go(k),name);b.setAttribute('role','tab');b.dataset.tab=k;return b});bar.append(...heads)
   const slab=el('div','win-slab',h,tabs.length>1&&bar,body,help)
-  d.append(slab);if(!stay)d.append(close)
+  const held=!!stay||locked;d.append(slab);if(!held)d.append(close)
   const rows=()=>[...body.querySelectorAll('.win-row:not(.still)')].map(r=>r.control).filter(c=>c&&c.getClientRects().length)
   const area=stay?slab:body // the welcome screen has its buttons under the lines (join-booth.js)
   const others=()=>[...area.querySelectorAll('button,input,select,textarea,a[href],summary')].some(e=>!e.closest('.win-row')&&!e.disabled&&e.getClientRects().length)
   const win=d.win={body,at:tab,pages:tabs.length>1,
+    title(text){h.textContent=text},
     help(text=''){help.textContent=whole(text)},
     // Made anew with the focus in it, the focus stays on the same place.
     draw(){
@@ -147,7 +170,8 @@ export function windowFrame({title,tabs=[],tab=tabs[0]?.[0],draw,onTab,onShut,sm
     shut(){if(d.open)d.close()}}
   body.addEventListener('focusin',e=>win.help(e.target.closest('.win-row')?.dataset.help))
   // Beside the slab is the city: a press there shuts the window.
-  d.addEventListener('pointerdown',e=>{if(e.target===d&&!stay)d.close()})
+  d.addEventListener('pointerdown',e=>{if(e.target===d&&!held)d.close()})
+  if(held)d.addEventListener('cancel',e=>e.preventDefault())
   d.addEventListener('close',()=>onShut?.())
   d.addEventListener('keydown',e=>{
     if(e.ctrlKey||e.metaKey||e.altKey)return
@@ -155,9 +179,10 @@ export function windowFrame({title,tabs=[],tab=tabs[0]?.[0],draw,onTab,onShut,sm
     if(types)return e.stopPropagation()
     const way={ArrowUp:-1,ArrowDown:1}[e.code],side={ArrowLeft:-1,ArrowRight:1}[e.code],page={KeyQ:-1,KeyE:1}[e.code]
     let done=false
-    if(stay&&e.code==='Escape'){stay();done=true}
+    if(held&&e.code==='Escape'){stay?.();done=true}
+    if(key&&e.code===key){if(!e.repeat&&area.contains(a)&&a.matches('button'))a.click();done=true}
     if(way)done=win.row(way)
-    if((way&&!done||side&&a?.matches('.win-btn,.win-tile,.win-words button'))&&area.contains(a)){ // buttons under the lines, and between them
+    if((way&&!done||side&&a?.matches('.win-btn,.win-tile,.win-words button,section button')&&!a.closest('.win-row'))&&area.contains(a)){ // buttons under the lines, and between them
       const all=[...area.querySelectorAll('button,input,select,textarea,a[href],summary')].filter(e=>!e.disabled&&e.getClientRects().length)
       // Among pictures up and down go by rows.
       const row=way&&a.matches('.win-tile')?[...a.parentNode.children].filter(q=>q.offsetTop===a.parentNode.firstChild.offsetTop).length:1,i=all.indexOf(a)

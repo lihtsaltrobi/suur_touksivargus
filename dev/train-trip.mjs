@@ -78,8 +78,8 @@ try{
       await shot('keys-ask-'+end.replace(/\W/g,''));await page.keyboard.press('e');await sleep(1500);await shot('keys-ask2-'+end.replace(/\W/g,''))
       // The question about the ticket: the arrows to the second class, then E.
       await answer('2\\. klass');await sleep(900)
-      await shot('keys-stops-'+end.replace(/\W/g,''));const n=await page.evaluate(t=>[...document.querySelectorAll('#busstops div button')].findIndex(b=>b.textContent.includes(t)),to);ok(to+' is one of its stops',n>=0,n+1)
-      if(n<0)return;await page.locator('#busstops div button').nth(n).click();const seen=await rideTo(to);if(to!==end){
+      await shot('keys-stops-'+end.replace(/\W/g,''));const n=await page.evaluate(t=>[...document.querySelectorAll('#busstops .win-row')].findIndex(b=>b.textContent.includes(t)),to);ok(to+' is one of its stops',n>=0,n+1)
+      if(n<0)return;await page.locator('#busstops .win-row').nth(n).click();const seen=await rideTo(to);if(to!==end){
         await page.waitForFunction(()=>!test.loading.active);await page.keyboard.press('e');await sleep(500);await shot('keys-off')
         for(let i=0;i<12&&!await page.evaluate(()=>/Välju/.test(document.activeElement.textContent)&&!!document.activeElement.closest('dialog'));i++){await page.keyboard.press('ArrowDown');await sleep(60)}
         await page.keyboard.press('Enter')
@@ -122,7 +122,7 @@ try{
     await page.locator('#jaam .win-close').tap();await sleep(300);ok('and shut',(await see()).window===null)
     await page.evaluate(()=>trip.next('Nõmme','Balti jaam',5));ok('the train asks a finger in',!!await hint(/→ Balti jaam/));await shot('touch-train')
     await page.locator('.act[data-key="KeyE"]').first().tap();await sleep(1500);await page.locator('#askMenu button',{hasText:'2. klass'}).tap();await sleep(900)
-    await page.locator('#busstops div button',{hasText:'Balti jaam'}).tap();ok('by touch to Balti jaam',(await see()).ride?.dest==='Balti jaam')
+    await page.locator('#busstops .win-row',{hasText:'Balti jaam'}).tap();ok('by touch to Balti jaam',(await see()).ride?.dest==='Balti jaam')
     const seen=await rideTo('Balti jaam');await until('off the train',()=>!g.G.passenger);await sleep(1500);const e=await see();ok('off at Balti jaam by touch',!e.ride&&(e.on||'').startsWith('Balti'),seen.join(', '));await c.close()
   }
   if(only.includes('two')){

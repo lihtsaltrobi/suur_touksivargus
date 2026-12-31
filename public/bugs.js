@@ -12,8 +12,9 @@ import {pad} from './rumble.js'
 import {mark,B} from './pad-buttons.js'
 import {G,p,net,town,scene,camera,canvas,onSetup,onKey,testApi} from './game.js'
 import {over} from './screen.js'
+import {windowFrame,writing,heading,note,fact,actions,action} from './window-ui.js'
 
-let veil=null,form=null,draft=null,waiting=false
+let veil=null,form=null,words=null,seen=null,sender=null,draft=null,waiting=false
 const ray=new T.Raycaster(),ndc=new T.Vector2(),look=new T.Vector3()
 const build=()=>(document.body.dataset.build||'local').slice(0,7)
 
@@ -42,23 +43,19 @@ function choose(){
   veil.hidden=false
 }
 layer('veil',{cursor:true,on:()=>!!veil&&!veil.hidden})
-function close(){veil.hidden=true;if(form.open)form.close();draft=null}
+function close(){veil.hidden=true;form.win.shut();draft=null}
 function show(d){
   draft=d;veil.hidden=true
-  form.querySelector('textarea').value='';fill()
-  if(!form.open)form.showModal()
-  form.querySelector('textarea').focus()
+  words.value='';form.win.open();fill();words.focus()
 }
 // The preview, from the report as the server would keep it.
 function fill(){
-  const text=form.querySelector('textarea').value,r=clean({...draft,text:text.length>=shortest?text:'.....'})||draft
-  const rows=preview({...r,text:text.trim()?r.text:''})
-  const list=form.querySelector('dl');list.replaceChildren()
-  for(const [k,v] of rows){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=k;dd.textContent=v;list.append(dt,dd)}
-  form.querySelector('.send').disabled=waiting||text.trim().length<shortest
+  const text=words.value,r=clean({...draft,text:text.length>=shortest?text:'.....'})||draft
+  seen.replaceChildren(...preview({...r,text:text.trim()?r.text:''}).map(([k,v])=>fact(k,v)))
+  sender.disabled=waiting||text.trim().length<shortest
 }
 function send(){
-  const report=clean({...draft,text:form.querySelector('textarea').value})
+  const report=clean({...draft,text:words.value})
   if(!report||waiting)return
   if(!net.online)return toast('Ühendus puudub, proovi hiljem uuesti')
   waiting=true;fill()
@@ -73,16 +70,13 @@ onSetup(()=>{
     e.preventDefault();e.stopPropagation()
     show(pick(e.clientX,e.clientY))
   })
-  form=document.createElement('dialog');form.id='bugForm';form.lang='et'
-  form.innerHTML=`<h2>Teata veast</h2><label>Mis on valesti? <textarea maxlength=${longest} rows=4 placeholder="Mida tegid, mis juhtus ja mida ootasid?"></textarea></label>
-    <p class=note>Saadetakse ainult see, mis on all näha. Nime ega pilti ei saadeta. Teateid näevad kõik aadressil /bugs.</p><dl></dl>
-    <p class=actions><button type=button class=send>Saada</button> <button type=button class=again>Vali uuesti</button> <button type=button class=cancel>Tühista</button></p>`
-  form.querySelector('textarea').oninput=fill
-  form.querySelector('.send').onclick=send
-  form.querySelector('.again').onclick=()=>{form.close();draft=null;veil.hidden=false}
-  form.querySelector('.cancel').onclick=close
+  words=writing('Mida tegid, mis juhtus ja mida ootasid?',fill,{long:longest});words.setAttribute('aria-label','Mis on valesti?')
+  seen=document.createElement('div');sender=action('Saada',send,'go')
+  form=windowFrame({id:'bugForm',title:'Teata veast',draw:()=>[heading('Mis on valesti?'),words,
+    actions(sender,action('Vali uuesti',()=>{form.win.shut();draft=null;veil.hidden=false}),action('Tühista',close)),
+    heading('Saadetakse'),note('Ainult see, mis on siin näha. Nime ega pilti ei saadeta. Teateid näevad kõik aadressil /bugs.'),seen]})
   form.addEventListener('close',()=>{if(veil.hidden)draft=null})
-  over(veil);document.body.append(form)
+  over(veil)
   document.getElementById('bugButton')?.addEventListener('click',choose)
   net.onBugged=a=>{
     waiting=false
@@ -97,4 +91,4 @@ onKey(5,e=>{
   if(e.code==='F2'){e.preventDefault?.();choose();return true}
 })
 testApi({bugs:{pick,choose,show,send,get draft(){return draft},get picking(){return !!veil&&!veil.hidden},get open(){return !!form?.open},
-  write:text=>{form.querySelector('textarea').value=text;fill()},get preview(){return [...form.querySelectorAll('dt')].map(dt=>[dt.textContent,dt.nextElementSibling.textContent])}}})
+  write:text=>{words.value=text;fill()},get preview(){return [...seen.children].map(e=>[...e.children].map(q=>q.textContent))}}})

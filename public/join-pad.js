@@ -16,7 +16,7 @@ export function joinPad(form){
   let was=null,dir=null,held=0,last=0,fresh=true,written=''
   const stop=new AbortController(),at=()=>top().contains(document.activeElement)?document.activeElement:null
   // B2008: the window for linking devices, B2040: the settings and the letters lie over the welcome screen's own window.
-  const over=()=>writing()||document.querySelector('#link[open],.win[open]:not(#joinWin)')
+  const over=()=>writing()||document.querySelector('.win[open]:not(#joinWin)')
   const top=()=>over()||document.querySelector('#joinWin')||form
   const win=()=>top().win||null
   const say=name=>form.dispatchEvent(new CustomEvent(name))

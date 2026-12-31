@@ -17,6 +17,7 @@ import {physical,scheme} from './key-scheme-rules.js'
 import {keyName} from './controls-data.js'
 import {G,onKey,onFrame,onUi,onSetup,testApi,p,w,net,ui,cab,copter,camera,scene,touch,down,playerOf} from './game.js'
 import {releaseMouse} from './pointer.js'
+import {windowFrame,tiles} from './window-ui.js'
 
 const KEY='Slash',me=fresh()
 let kind=1,hints=0
@@ -78,29 +79,15 @@ function choose(){
   if(ui.modal||w.game)return
   releaseMouse()
   if(!sheet){
-    sheet=document.createElement('dialog');sheet.id='umbrellas';sheet.lang='et';sheet.setAttribute('aria-labelledby','umbrellasTitle')
-    sheet.innerHTML='<h2 id="umbrellasTitle">Vali vihmavari</h2><div role="group"></div><button class="close" aria-label="Sulge">×</button>'
-    sheet.querySelector('.close').onclick=()=>sheet.close()
-    const box=sheet.querySelector('div')
-    for(const {id,name} of kinds){
-      const b=document.createElement('button'),c=document.createElement('canvas'),s=document.createElement('span')
-      c.width=c.height=176;c.setAttribute('aria-hidden','true');s.textContent=name;b.type='button';b.dataset.id=id;b.append(c,s);portrait(c,id)
-      b.onclick=()=>pick(id);box.append(b)
-    }
-    sheet.onkeydown=e=>{
-      e.stopPropagation()
-      const list=[...box.children],i=list.indexOf(document.activeElement),n=Number(/^Digit([1-9])$/.exec(e.code)?.[1])
-      const wide=Math.max(1,Math.round(box.clientWidth/(list[0].offsetWidth||1))),by={ArrowRight:1,ArrowLeft:-1,ArrowDown:wide,ArrowUp:-wide}[e.code]
-      if(n&&list[n-1]){e.preventDefault();list[n-1].click()}
-      else if(by){e.preventDefault();list[(Math.max(0,i)+by+list.length)%list.length].focus()}
-      else if(e.code===KEY&&!e.repeat){e.preventDefault();sheet.close()}
-      else if(e.code==='KeyE'&&!e.repeat){e.preventDefault();e.target.closest('div button')?.click()}
-    }
-    sheet.addEventListener('pointerdown',e=>{if(e.target===sheet){const r=sheet.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close()}})
-    document.body.append(sheet)
+    const faces=new Map(kinds.map(({id})=>{const c=document.createElement('canvas');c.width=c.height=176;c.setAttribute('aria-hidden','true');portrait(c,id);return [id,c]}))
+    sheet=windowFrame({id:'umbrellas',title:'Vihmavari',small:true,key:'KeyE',draw:()=>[tiles(kinds.map(({id,name})=>({name,image:faces.get(id),on:id===kind,fn:()=>pick(id)})))]})
+    sheet.addEventListener('keydown',e=>{
+      const n=Number(/^Digit([1-9])$/.exec(e.code)?.[1]),b=n&&sheet.querySelectorAll('.win-tile')[n-1]
+      if(b){e.preventDefault();b.click()}
+      else if(e.code===KEY&&!e.repeat){e.preventDefault();sheet.win.shut()}
+    })
   }
-  for(const b of sheet.querySelectorAll('div button'))b.setAttribute('aria-pressed',String(+b.dataset.id===kind))
-  sheet.showModal();sheet.querySelector('[aria-pressed=true]')?.focus()
+  sheet.win.open();sheet.querySelector('[aria-pressed=true]')?.focus()
 }
 // Whoever chooses one in the rain wants it over their head.
 function pick(id){

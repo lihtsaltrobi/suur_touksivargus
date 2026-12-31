@@ -5,7 +5,7 @@ import {stopNames,at,upcoming,ahead,left,leave,hurryTo,stopExit} from './busride
 import {distance as lineDistance} from './city.js'
 import {price} from './policy.js'
 import {funds,pay,paid} from './pay-rules.js'
-import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,stats,ui,distance,floor,seldom} from './game.js'
+import {G,onKey,onPrompt,onUi,onSetup,onFrame,ask,testApi,p,w,net,town,stats,ui,distance,floor,seldom,touch} from './game.js'
 import {ticket,check,checkedIn,inspect,inspectors} from './mupo-rules.js'
 import {fare,classes,conductors} from './train-fare-rules.js'
 import {isTrain} from './trainride-rules.js'
@@ -17,8 +17,10 @@ import {toast} from './hud.js'
 import {viewNow} from './view-clock.js'
 import {releaseMouse} from './pointer.js'
 import {task,over} from './screen.js'
+import {windowFrame,entry,note,actions,action} from './window-ui.js'
+import {pad} from './rumble.js'
 
-let hud=null,list=null,fade=null
+let hud=null,list=null,fade=null,offered=[]
 // The street under a stop the data left unnamed.
 function street(x,z){
   let best=40,name=''
@@ -124,17 +126,11 @@ function choose(v,fast=false){
   const stops=ahead(v),all=names(v)
   if(!stops.length)return toast('Liini lõpp')
   releaseMouse()
-  list.querySelector('h2').textContent=(fast?'Kiirkeri · ':'')+v.r.ref+' → '+v.r.to
-  const box=list.querySelector('div');box.textContent=''
-  stops.forEach((i,n)=>{
-    const b=document.createElement('button')
-    b.innerHTML=(n<9?'<kbd>'+(n+1)+'</kbd>':'')+'<span></span><small>'+plural(left(v,i))+'</small>'
-    b.querySelector('span').textContent=all[i]
-    if(i===v.dest)b.className='on'
-    b.onclick=()=>{list.close();if(G.passenger===v){v.dest=i;v.off=false;if(fast)hurry(v);else toast('Sihtpeatus · '+all[i])}}
-    box.append(b)
-  })
-  list.showModal()
+  list.win.title((fast?'Kiirkeri · ':'')+v.r.ref+' → '+v.r.to)
+  const numbers=!touch?.on&&!pad.on
+  offered=stops.map((i,n)=>entry((numbers&&n<9?n+1+' · ':'')+all[i],(i===v.dest?'Valitud · ':'')+plural(left(v,i)),
+    ()=>{list.win.shut();if(G.passenger===v){v.dest=i;v.off=false;if(fast)hurry(v);else toast('Sihtpeatus · '+all[i])}},{whole:true}))
+  list.win.open();offered[stops.indexOf(v.dest)]?.control.focus()
 }
 // B979: vehicles run on the ping-synced server clock, so every browser agrees where they are.
 // skew is only for test.busride.hop, which jumps this browser's schedule ahead.
@@ -145,15 +141,10 @@ onSetup(()=>{
   hud=document.createElement('div');hud.id='busride';hud.hidden=true;hud.lang='et'
   hud.innerHTML='<b></b><span></span><span></span>'
   fade=document.createElement('div');fade.id='busfade'
-  list=document.createElement('dialog');list.id='busstops';list.lang='et'
-  list.innerHTML='<h2></h2><p>Vali, kus maha minna · E avab sõiduvalikud</p><div></div><button type="button" class="close">Sõidan edasi</button>'
-  list.querySelector('.close').onclick=()=>list.close()
-  // ui.modal swallows keys while a dialog is open, so the digits are read here.
-  list.addEventListener('keydown',e=>{
-    const n=+e.key
-    if(n>=1&&n<=9){e.preventDefault();e.stopPropagation();list.querySelectorAll('div button')[n-1]?.click()}
-  })
-  task(hud,'ride');document.body.append(list);over(fade)
+  list=windowFrame({id:'busstops',title:'',draw:()=>[note('Vali, kus maha minna.'),...offered,actions(action('Sõidan edasi',()=>list.win.shut()))]})
+  // The keys 1 to 9 pick the first nine, as their lines say.
+  list.addEventListener('keydown',e=>{const n=+e.key;if(n>=1&&n<=9&&offered[n-1]){e.preventDefault();e.stopPropagation();offered[n-1].control.click()}})
+  task(hud,'ride');over(fade)
 })
 onKey(45,e=>{
   if(G.passenger?.r.special)return // B2014: no other stop on a mission's own tram

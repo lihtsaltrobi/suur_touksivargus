@@ -5,6 +5,9 @@ import {forPad,layerMark} from './pad-rules.js'
 import {layerNow} from './pad-extras.js'
 import {forStreet} from './pad-street-rules.js'
 import {hairFields,mirror} from './hair.js'
+import {windowFrame,formLines} from './window-ui.js'
+import {swatches,hex} from './join-tabs-rules.js'
+import {dyes} from './appearance.js'
 import {outfitFields,saveOutfit} from './outfit.js'
 import {keepLook} from './season-wear.js'
 import {paintTag} from './graffiti.js'
@@ -24,7 +27,7 @@ import {purse} from './purse.js'
 import {speak} from './voice-rules.js'
 import {body,bodyOf,bodyDefaults} from './appearance.js'
 import {notices,repeats,pages,goals,hints,urgent,chip,forTouch,human,bare,secondsFor,OPEN} from './hud-rules.js'
-import {room} from './screen.js'
+import {room,over} from './screen.js'
 import './screen-state.js'
 import {roomKeys} from './touch-rules.js'
 import {G,w as world} from './game.js'
@@ -36,7 +39,10 @@ function label(id,value){
   const el=$(id),text=String(value)
   if(el.textContent!==text)el.textContent=text
 }
-const panel=$('panel'),atlas=$('atlas')
+// The window of whatever has no window of its own: a question with answers, a till, a list (window.css, #panel).
+const tint=(name,i)=>name==='look'?color(colors[i]):name==='hairColor'?hex(dyes[i][1]):swatches(name)[i]==null?'':hex(swatches(name)[i])
+const panel=windowFrame({id:'panel',title:'',small:true,key:'KeyE'}),atlas=$('atlas')
+panel.win.body.append(document.createElement('section'));over(panel)
 // A live list: asking whether a window is open happens many times a frame.
 const dialogs=document.getElementsByTagName('dialog')
 const color=c=>'#'+c.toString(16).padStart(6,'0')
@@ -196,6 +202,11 @@ export function hud(w,city,plugins){
   const view=mapView(w,city,plugins,toast),center=view.center
   bind($('sound'));music.bind($('music'))
   for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.parentElement.close()
+  // Drawn anew under the focus (a till after a purchase, the next question of an exam), the focus stays on the same place.
+  let place=0
+  const spots=()=>[...content.querySelectorAll('button,input,select,a[href]')].filter(e=>!e.disabled&&e.getClientRects().length)
+  content.addEventListener('focusin',e=>place=Math.max(0,spots().indexOf(e.target)))
+  new MutationObserver(()=>{if(panel.open&&document.activeElement===document.body){const l=spots();(l[place]||l.at(-1))?.focus({preventScroll:true})}}).observe(content,{childList:true,subtree:true})
   // B1155 (M086): in a list of answers (choose) E takes the focused one, the arrows move between them.
   function choosing(k){
     if(!panel.open||!['KeyE','ArrowUp','ArrowDown'].includes(k))return false
@@ -206,8 +217,9 @@ export function hud(w,city,plugins){
   }
   function show(title,body){
     shutQuestion();atlas.close()
-    if(panel.open&&content.firstChild?.textContent===title)return panel.close()
-    content.innerHTML='<h2>'+title+'</h2>'+body;panel.showModal()
+    if(panel.open&&panel.querySelector('h2').textContent===title)return panel.close()
+    panel.win.title(title);content.innerHTML=body;panel.showModal()
+    queueMicrotask(()=>{if(document.activeElement?.matches('.win-close,dialog'))panel.win.first()}) // the list is put in after this
   }
   // B2040: the settings; H again, or the entry of the menu, shuts them.
   $('keys').onclick=()=>{shutQuestion();atlas.close();releaseMouse();toggleSettings()}
@@ -217,16 +229,16 @@ export function hud(w,city,plugins){
     show('Riietus',`<form id="outfit" lang="et">
       <canvas width="496" height="480" aria-label="Riietus eest ja tagant"></canvas>
       <div class="appearance"></div>
-      <div class="buttons"><button type="button">Loobu</button><button type="submit">Kinnita</button></div>
+      <div class="buttons"><button type="submit" class="go">Kinnita</button><button type="button">Loobu</button></div>
     </form>`)
     if(!panel.open)return
-    const form=$('outfit'),draft=outfitFields(form,p)
+    const form=$('outfit'),draft=outfitFields(form,p),lines=formLines(form,form.querySelector('.appearance'),tint)
     form.onchange=()=>{
       const {look,profile}=draft()
       preview=renderer=>mirror(form.querySelector('canvas'),look,profile,renderer,true)
     }
-    form.onchange()
-    form.querySelector('button').onclick=()=>panel.close()
+    form.onchange();lines[0].control.focus()
+    form.querySelector('[type=button]').onclick=()=>panel.close()
     form.onsubmit=e=>{
       e.preventDefault()
       if(!w.game?.canDress?.()&&!w.fitting?.())return panel.close()
@@ -290,13 +302,12 @@ export function hud(w,city,plugins){
           if(!url||!/^https?:\/\//i.test(url))continue
           const a=document.createElement('a')
           a.href=url;a.rel='noopener noreferrer';a.target='_blank';a.textContent=label+' ↗'
-          a.style.color='#66edcb'
           section.append(a,' ')
         }
       }
     },
     purchase(price,buy){
-      show('Korter 62','<p>Toompuiestee 35 · Võti jääb selles brauseris sinu mängijanimele ja avab sinu oma korteri. Seda näed ja sisustad ainult sina.</p><button id="buyFlat">Osta korter · €'+price+'</button><button id="leaveFlat">Loobu</button>')
+      show('Korter 62','<p>Toompuiestee 35 · Võti jääb selles brauseris sinu mängijanimele ja avab sinu oma korteri. Seda näed ja sisustad ainult sina.</p><button id="buyFlat" class="go">Osta korter · €'+price+'</button><button id="leaveFlat">Loobu</button>')
       $('leaveFlat').onclick=()=>panel.close()
       $('buyFlat').onclick=()=>{panel.close();buy()}
     },
@@ -324,7 +335,7 @@ export function hud(w,city,plugins){
         <label>Kaal<select name="mass"></select></label>
         <label>Kehakuju<select name="shape"></select></label>
         <div class="dyes" role="radiogroup" aria-label="Juuksevärv"><span>Juuksevärv</span></div></div>
-        <button>Salvesta · €${salon.fee}</button></form>`)
+        <div class="buttons"><button class="go">Salvesta · €${salon.fee}</button></div></form>`)
       // B1916: and the rest of the body, which only the welcome screen could change before.
       const form=$('salon'),hair=hairFields(form,p.profile),of=()=>({model:p.profile.model??0,skin:p.profile.skin??p.look,...bodyOf(p.profile)}),was={...p.profile,...of()}
       for(const k in body)for(const name of body[k])form.elements[k].add(new Option(name))
@@ -346,7 +357,7 @@ export function hud(w,city,plugins){
         panel.close()
       }
       form.onchange()
-      form.elements.hair.focus()
+      formLines(form,form.querySelector('.appearance'),tint)[0].control.focus()
     },
     preview(renderer){
       if(preview&&panel.open)preview(renderer)
@@ -401,7 +412,7 @@ export function hud(w,city,plugins){
         <canvas aria-label="Eelvaade"></canvas>
         <input aria-label="Tekst" maxlength="32" autocomplete="off" required>
         <div>${colors.map((c,i)=>'<label><input type="radio" name="color" value="'+i+'" aria-label="'+['Kuldne','Roosa','Roheline','Sinine'][i]+'"><i style="background:'+color(c)+'"></i></label>').join('')}
-        <button>Pihusta</button></div>
+        <button class="go">Pihusta</button></div>
         <small>Kõik näevad seda 7 mängupäeva · 56 minutit</small></form>`)
       const form=$('paint'),input=form.querySelector('input')
       const chosen=()=>Number(form.elements.color.value)

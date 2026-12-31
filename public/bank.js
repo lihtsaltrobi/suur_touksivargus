@@ -44,6 +44,7 @@ const view=()=>({here,a:read(),cash:stats.money,name:p.name||'?',board:leaders})
 function show(at){
   here=at||null
   const d=panel()
+  d.win.title('')
   document.getElementById('atlas')?.close()
   if(d.open)d.close()
   // B1909: whose machine it is goes along; the server looks whether one of that bank stands here.

@@ -21,16 +21,13 @@ function load(){
 function save(){named.save(store,owner,pantry)}
 const dialog=()=>document.getElementById('panel')
 const shown=()=>dialog()?.open&&dialog().querySelector('#sahver')
-const CSS=`#sahver{display:grid;gap:10px}#sahver .r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:8px 10px;border-radius:12px;background:#ffffff10}
-#sahver small{opacity:.75}#sahver button{margin:0;min-width:110px}#sahver button:disabled{opacity:.4;cursor:default}#sahver ul{list-style:none;margin:0;padding:0;font-size:13px;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px}
-#sahver .ok{color:#7df0b4}#sahver .no{color:#ff9d94}#sahver h3{margin:4px 0 0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#9fb3c8}
-#sahver progress{grid-column:1/-1;width:100%;accent-color:#ffca28}#panel:has(#sahver){width:min(520px,96vw)}`
 // B874: other modules add their stores (cotton, fabric) below the bakes; each returns HTML.
 export const shelves=[]
 const have=()=>Object.entries(pantry.have).map(([k,n])=>n+' × '+ingredients[k].name).join(', ')||'tühi'
 function draw(){
   const now=Date.now(),busy=pantry.oven
-  let html='<h2>'+(mode==='shop'?'Toidupood · küpsetamine':'Köök · küpseta')+'</h2><style>'+CSS+'</style><div id=sahver lang=et>'
+  dialog().win.title(mode==='shop'?'Toidupood':'Köök')
+  let html='<div id=sahver lang=et>'
   if(mode==='shop'){
     html+='<small>Sahvris: '+have()+'</small>'+Object.entries(ingredients).filter(([,i])=>i.price).map(([k,i])=>'<div class=r><b>'+i.name+' <small>· '+(pantry.have[k]||0)+' '+i.unit+'i kodus</small></b>'+
       '<button data-buy='+k+(stats.money<i.price?' disabled':'')+'>Osta 1 '+i.unit+' · €'+i.price+'</button></div>').join('')

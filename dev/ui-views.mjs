@@ -33,7 +33,7 @@ export const views=[
   row('jaam','Rongijaam',`async()=>{const {stops}=await import('./rail.js');test.station.open(stops[0])}`,'#jaam'),
   row('kool','Kool',`()=>g.ui.school(()=>{})`,'#school'),
   row('korter','Korteri ost',`()=>g.ui.purchase(900,()=>{})`,'#buyFlat'),
-  row('maakler','Kinnisvara',`()=>test.estate.open()`,'#panel[open]',{wait:1800}),
+  row('maakler','Kinnisvara',`()=>test.estate.open()`,'#portal[open]',{wait:1800}),
   row('graffiti','Graffiti',`()=>g.ui.graffiti(()=>{})`,'#paint'),
   row('huvipunkt','Huvipunkt',`()=>g.ui.place([{name:'Raekoda',type:'Muuseum',address:'Raekoja plats 1',site:'https://example.org',url:'https://example.org'}])`,'#venue'),
   row('pank','Pangaautomaat',`()=>test.bank.show(null)`,'#panel[open]',{wait:1800}),

@@ -3,23 +3,17 @@
 // (server/msg/link.mjs), so the welcome screen needs no place in the game for it. Loaded before the game: a phone that
 // opened the QR code's link sees whose player it is while the city is still coming.
 // The change of player itself is made at the start of the next page (link-boot.js).
-import {TOKEN,ASIDE,SWITCH,NOTE,signs,cleanCode,shown,linkOf,codeIn,deviceName,aside,putAside,forgetAside} from './link-rules.js'
+import {el as made} from './phone-ui.js'
+import {windowFrame,heading,note as words,entry,fact,actions,action} from './window-ui.js'
+import {TOKEN,ASIDE,SWITCH,NOTE,cleanCode,shown,linkOf,codeIn,deviceName,aside,putAside,forgetAside} from './link-rules.js'
 
 const kind=deviceName(navigator.userAgent,navigator.maxTouchPoints)
 const read=k=>{try{return localStorage.getItem(k)}catch{return null}}
 const json=t=>{try{return JSON.parse(t)}catch{return null}}
 const was=()=>{try{return aside(localStorage)}catch{return null}}
 const myName=()=>(read('name')||'').trim()
-const el=(tag,cls,text,on)=>{
-  const e=document.createElement(tag)
-  if(tag==='button')e.type='button'
-  if(cls)e.className=cls
-  if(text!=null)e.textContent=text
-  if(on)e.onclick=on
-  return e
-}
-const strong=t=>el('strong','',t)
-const para=(...parts)=>{const e=el('p');e.append(...parts);return e}
+const strong=t=>made('strong','',t)
+const para=(...parts)=>made('p','win-note',...parts)
 
 let box=null,body=null,sock=null,view='',me=null,list=[],found=null,code='',until=0,timer=0,sure='',busy=false,note=''
 // --- the socket
@@ -34,7 +28,7 @@ function connect(){
     sock=null;busy=false
     if(!box?.open)return
     clearInterval(timer);code=''
-    say(note||'Ühendus serveriga katkes.',true);if(view==='show')draw('home');body.append(el('button','again','Proovi uuesti',()=>{say('');connect();draw(found?'home':view)}))
+    say(note||'Ühendus serveriga katkes.',true);if(view==='show')draw('home');const again=actions(action('Proovi uuesti',()=>{say('');connect();draw(found?'home':view)}));again.classList.add('again');body.append(again)
   }
 }
 let waiting=[] // asked before the server knew who asks
@@ -68,10 +62,8 @@ const take=({token,name,look,profile})=>change({to:{token,name,look,profile}})
 // --- the window
 function make(){
   if(box)return
-  box=el('dialog');box.id='link';box.lang='et';box.setAttribute('aria-labelledby','linkTitle')
-  const x=el('button','close','×',()=>box.close());x.setAttribute('aria-label','Sulge')
-  body=el('section');box.append(x,body);document.body.append(box)
-  // The game under it hears no keys; Esc closes the window itself.
+  box=windowFrame({id:'link',title:'Seo teine seade'});body=box.win.body
+  // The game under it hears no keys.
   for(const k of ['keydown','keyup'])box.addEventListener(k,e=>e.stopPropagation())
   box.addEventListener('close',()=>{
     clearInterval(timer);if(code)ask({op:'cancel'})
@@ -85,7 +77,7 @@ function say(text,bad=false){
 function draw(to,extra){
   view=to
   if(!box?.open)return
-  const title=(t,...rest)=>{const h=el('h2','',t);h.id='linkTitle';const s=el('p','say');s.setAttribute('role','status');body.className=to;body.replaceChildren(h,s,...rest)}
+  const title=(t,...rest)=>{box.win.title(t);const s=words('');s.classList.add('say');s.setAttribute('role','status');box.dataset.view=to;body.replaceChildren(s,...rest)}
   views[to](title,extra)
   body.querySelector('[autofocus],.go,button')?.focus({preventScroll:true})
 }
@@ -95,17 +87,13 @@ const when=t=>{
   return d.toLocaleDateString('et-EE',{day:'numeric',month:'long'})+(d.getFullYear()===now.getFullYear()?'':' '+d.getFullYear())
 }
 function devices(){
-  const ul=el('ul','devices'),count={}
-  for(const d of list){
-    const i=count[d.name]=(count[d.name]||0)+1,name=d.name+(i>1?' '+i:''),li=el('li'),t=el('span')
-    t.append(strong(name),el('small','',d.me?'see seade':d.live?'praegu mängus':'viimati '+when(d.seen)));li.append(t)
-    if(!d.me){
-      if(sure===d.n)li.append(el('button','bad','Jah, eemalda',()=>{sure='';ask({op:'drop',n:d.n})}),el('button','','Ei',()=>{sure='';draw(view)}))
-      else{const b=el('button','','Eemalda',()=>{sure=d.n;draw(view);body.querySelector('.bad')?.focus()});b.setAttribute('aria-label','Eemalda '+name);li.append(b)}
-    }
-    ul.append(li)
-  }
-  return ul
+  const count={}
+  return list.map(d=>{
+    const i=count[d.name]=(count[d.name]||0)+1,name=d.name+(i>1?' '+i:'')
+    const e=d.me?fact(name,'see seade'):sure===d.n?entry(name,'Jah, eemalda',()=>{sure='';ask({op:'drop',n:d.n})},{help:'See seade ei saa siis enam sinu mängijaga mängida.'})
+      :entry(name,'Eemalda',()=>{sure=d.n;draw(view);body.querySelector('.sure .win-value')?.focus()},{help:d.live?'Praegu mängus.':'Viimati '+when(d.seen)+'.'})
+    e.classList.add('device');e.classList.toggle('sure',!d.me&&sure===d.n);return e
+  })
 }
 function back(){
   const a=was();if(!a)return []
@@ -115,9 +103,9 @@ function back(){
   }
   const text=a.name?para('Enne sidumist oli selles seadmes mängija ',strong(a.name),'. Ta on alles.'):para('Enne sidumist polnud selles seadmes mängijat.')
   const label=a.name?'Tagasi: '+a.name:'Lõpeta selles seadmes'
-  if(sure!=='back')return [el('h3','','Senine mängija'),text,el('button','',label,go)]
-  return [el('h3','','Senine mängija'),para(strong(myName()||'See mängija'),' jääb teistesse seadmetesse alles. See seade eemaldatakse tema juurest. Kui tahad siin jälle temaga mängida, küsi uus kood.'),
-    el('button','bad','Jah, '+(a.name?'tagasi':'lõpeta'),go),el('button','','Ei',()=>{sure='';draw(view)})]
+  if(sure!=='back')return [heading('Senine mängija'),text,actions(action(label,go))]
+  return [heading('Senine mängija'),para(strong(myName()||'See mängija'),' jääb teistesse seadmetesse alles. See seade eemaldatakse tema juurest. Kui tahad siin jälle temaga mängida, küsi uus kood.'),
+    actions(action('Jah, '+(a.name?'tagasi':'lõpeta'),go,'bad'),action('Ei',()=>{sure='';draw(view)}))]
 }
 const getCode=()=>{
   const flat=read('flatKey'),phone=read('phone.token:'+myName().toLowerCase())
@@ -126,23 +114,23 @@ const getCode=()=>{
 const views={
   home(title){
     if(me===null)return title('Seo teine seade',para('Küsin serverist…'))
-    if(!me)return title('Seo teine seade',para('Selles seadmes pole veel mängijat.'),el('button','go','Mul on juba mängija teises seadmes',()=>draw('enter')),...back())
+    if(!me)return title('Seo teine seade',para('Selles seadmes pole veel mängijat.'),actions(action('Mul on juba mängija teises seadmes',()=>draw('enter'),'go')),...back())
     title('Seo teine seade',para('Mängi sama mängijaga nii arvutis kui ka telefonis. Raha, varustus, kodud ja edenemine on igas seadmes samad.'),
-      el('button','go','Näita koodi',getCode),...was()?[]:[el('button','','Sisesta teise seadme kood',()=>draw('enter'))],
-      el('h3','','Seotud seadmed'),devices(),...back())
+      actions(action('Näita koodi',getCode,'go'),...was()?[]:[action('Sisesta teise seadme kood',()=>draw('enter'))]),
+      heading('Seotud seadmed'),...devices(),...back())
   },
   show(title){
-    const pic=el('canvas'),left=el('p','left'),link=linkOf(location.origin,code),how=el('div','how'),big=el('output','code',shown(code))
+    const pic=made('canvas','win-qr'),left=para(),link=linkOf(location.origin,code),big=made('output','win-code code',shown(code))
     pic.setAttribute('role','img');pic.setAttribute('aria-label','QR-kood teise seadme jaoks')
-    how.append(para('Skaneeri kood telefoni kaameraga. Või ava teises seadmes ',strong(location.host),', vali „Seo teine seade“ või „Mul on juba mängija teises seadmes“ ja kirjuta:'),big,left,
-      para('Ära näita koodi teistele: sellega saab mängida sinu mängijaga.'))
-    title('Ava teises seadmes',pic,how,el('button','','Tagasi',()=>{ask({op:'cancel'});code='';clearInterval(timer);draw('home')}))
+    title('Ava teises seadmes',pic,para('Skaneeri kood telefoni kaameraga. Või ava teises seadmes ',strong(location.host),', vali „Seo teine seade“ või „Mul on juba mängija“ ja kirjuta:'),big,left,
+      para('Ära näita koodi teistele: sellega saab mängida sinu mängijaga.'),
+      actions(action('Tagasi',()=>{ask({op:'cancel'});code='';clearInterval(timer);draw('home')})))
     import('./qr.js').then(q=>q.paint(pic,link)).catch(()=>pic.remove())
     clearInterval(timer)
     const tick=()=>{
       const s=Math.max(0,Math.ceil((until-Date.now())/1000));left.textContent='Kehtib veel '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')
       if(s)return
-      clearInterval(timer);code='';title('Kood aegus',para('Kood kehtib viis minutit.'),el('button','go','Näita uut koodi',getCode),el('button','','Tagasi',()=>draw('home')))
+      clearInterval(timer);code='';title('Kood aegus',para('Kood kehtib viis minutit.'),actions(action('Näita uut koodi',getCode,'go'),action('Tagasi',()=>draw('home'))))
       body.querySelector('.go').focus()
     }
     timer=setInterval(tick,500);tick()
@@ -150,28 +138,24 @@ const views={
   done(title,name){
     done=name||done
     title('Seade on seotud',para(strong(done),' mängib nüüd sama mängijaga. Korraga saab mängida ühes seadmes: kui alustad teises, jääb siin mäng seisma.'),
-      para('Kui seda ei teinud sina, eemalda seade kohe.'),devices(),el('button','go','Selge',()=>box.close()))
+      para('Kui seda ei teinud sina, eemalda seade kohe.'),...devices(),actions(action('Selge',()=>box.close(),'go')))
   },
   enter(title){
-    if(was())return title('Teise seadme mängija',para('Selles seadmes mängid juba seotud mängijaga. Mine enne tagasi oma senise mängija juurde.'),...back(),el('button','','Tagasi',()=>draw('home')))
-    const form=el('form'),input=el('input'),go=el('button','go','Edasi'),pad=el('div','pad')
+    if(was())return title('Teise seadme mängija',para('Selles seadmes mängid juba seotud mängijaga. Mine enne tagasi oma senise mängija juurde.'),...back(),actions(action('Tagasi',()=>draw('home'))))
+    const form=made('form','win-actions'),input=made('input','win-search'),go=action('Edasi',null,'go')
     go.type='submit'
     Object.assign(input,{maxLength:12,autocomplete:'off',spellcheck:false,placeholder:'ABCD-2345'});input.setAttribute('autocapitalize','characters');input.setAttribute('aria-label','Kood teisest seadmest');input.setAttribute('autofocus','')
     form.append(input,go)
     form.onsubmit=e=>{e.preventDefault();check(input.value)}
-    // With a game controller there is no keyboard: the signs as buttons (style.css shows them only then).
-    const type=c=>{const t=input.value.replace(/[\s-]/g,'').slice(0,7)+c;input.value=t.length>4?shown(t):t}
-    for(const c of signs)pad.append(el('button','',c,()=>type(c)))
-    const wipe=el('button','','⌫',()=>{const t=input.value.replace(/[\s-]/g,'').slice(0,-1);input.value=t.length>4?shown(t):t});wipe.setAttribute('aria-label','Kustuta viimane märk');pad.append(wipe)
-    title('Teise seadme mängija',para('Ava teises seadmes menüüst ☰ „Seo teine seade“ ja vajuta „Näita koodi“. Kirjuta kood siia:'),form,pad)
+    title('Teise seadme mängija',para('Ava teises seadmes menüüst ☰ „Seo teine seade“ ja vajuta „Näita koodi“. Kirjuta kood siia:'),form)
   },
   look(title){title('Teise seadme mängija',para('Vaatan, kelle kood see on…'))},
   sure(title){
     const old=read(TOKEN)?myName():'',name=found.name
-    title('Kas see on sinu mängija?',el('p','who',name),
+    title('Kas see on sinu mängija?',made('output','win-code who',name),
       para(old?'Edaspidi mängid selles seadmes mängijaga ':'Mängid selles seadmes mängijaga ',strong(name),'. Tema raha, varustus, kodud ja edenemine on siin samad mis teises seadmes.'),
       ...old?[para('Selle seadme senine mängija ',strong(old),' pannakse kõrvale. Midagi ei liideta: tema raha ja asjad ei tule kaasa, aga ka ei kao. Tagasi saad tema juurde siitsamast, „Seo teine seade“ alt.')]:[],
-      el('button','go','Jah, see on minu mängija',yes),el('button','','Ei, loobu',()=>{found=null;box.close()}))
+      actions(action('Jah, see on minu mängija',yes,'go'),action('Ei, loobu',()=>{found=null;box.close()})))
   }
 }
 let done=''
@@ -189,7 +173,7 @@ function yes(){
 // where: '' for the device's own view, 'enter' to write a code, or a code of eight signs from a link.
 export function openLink(where=''){
   make();document.exitPointerLock?.()
-  if(!box.open)box.showModal()
+  box.win.open()
   const c=cleanCode(where);found=null
   connect()
   draw(c&&!was()?'look':where?'enter':'home')
@@ -209,8 +193,8 @@ if(button)button.onclick=()=>{document.getElementById('menu')?.close();openLink(
 try{
   const n=json(sessionStorage.getItem(NOTE));sessionStorage.removeItem(NOTE)
   if(n){
-    make();box.showModal();const h=el('h2','','See seade eemaldati');h.id='linkTitle'
-    body.replaceChildren(h,para('Teises seadmes eemaldati see seade mängija ',strong(n.was||'?'),' juurest. ',n.now?'Siin on jälle senine mängija ':'Siin saad alustada uue mängijaga.',...n.now?[strong(n.now),'.']:[]),el('button','go','Selge',()=>box.close()))
+    make();box.win.title('See seade eemaldati');box.win.open()
+    body.replaceChildren(para('Teises seadmes eemaldati see seade mängija ',strong(n.was||'?'),' juurest. ',n.now?'Siin on jälle senine mängija ':'Siin saad alustada uue mängijaga.',...n.now?[strong(n.now),'.']:[]),actions(action('Selge',()=>box.close(),'go')));body.querySelector('.go').focus()
   }
 }catch{}
 // Another tab of this browser changed the player: this one follows.

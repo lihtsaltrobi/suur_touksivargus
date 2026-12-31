@@ -7,6 +7,7 @@ import {OFF,SWITCH} from './link-rules.js'
 import {purse} from './purse.js'
 import {progress} from './progress.js'
 import {toast} from './hud.js'
+import {windowFrame,note,actions,action} from './window-ui.js'
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
 // The next page takes everything from the server, not from this tab's snapshot (link-rules.js settle).
@@ -33,14 +34,10 @@ export async function device(m,net){
 }
 function show(by){
   for(const d of document.querySelectorAll('dialog[open]'))d.close()
-  const d=document.createElement('dialog'),h=document.createElement('h2'),t=document.createElement('p'),b=document.createElement('button')
-  d.id='taken';d.lang='et';h.textContent='Mängid teises seadmes'
-  t.textContent='Sinu mängijaga mängitakse nüüd seadmes „'+by+'“. Siin jäi mäng seisma. Midagi ei läinud kaotsi: raha, varustus ja koht on alles.'
-  b.className='go';b.textContent='Mängi siin edasi';b.onclick=()=>location.reload()
-  d.append(h,t,b)
   // Nothing under it is played any more, so it does not close.
-  d.addEventListener('cancel',e=>e.preventDefault())
-  for(const k of ['keydown','keyup'])d.addEventListener(k,e=>e.stopPropagation())
+  const d=windowFrame({id:'taken',title:'Mängid teises seadmes',small:true,locked:true,draw:()=>[
+    note('Sinu mängijaga mängitakse nüüd seadmes „'+by+'“. Siin jäi mäng seisma. Midagi ei läinud kaotsi: raha, varustus ja koht on alles.'),
+    actions(action('Mängi siin edasi',()=>location.reload(),'go'))]})
   document.exitPointerLock?.()
-  document.body.append(d);d.showModal();b.focus()
+  d.win.open()
 }

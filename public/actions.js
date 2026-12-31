@@ -7,6 +7,7 @@ import {G,w,p,stats,jobs,ui,phoneApp,touch,onSetup,fares,help,copter,cab,down,ru
 import {releaseMouse} from './pointer.js'
 import {getOut} from './dismount.js'
 import {cabin} from './buswalk-rules.js'
+import {windowFrame,entry} from './window-ui.js'
 import {canHurry} from './busride-rules.js'
 
 export function choices({action:a,bus,standing,ride,taxi,fare,snack,parcel,air,pet}){
@@ -99,47 +100,23 @@ function perform(code){
   runKey(new KeyboardEvent('keydown',{code}))
   G.keys.delete(code)
 }
-let menu,context
+let menu,context,offered=[]
 function valid(){
   return context.room===p.room&&!down()&&context.bus===G.passenger&&context.ride===p.ride&&context.id===G.rideId&&context.stop===G.passenger?.next&&context.wait===!!G.passenger?.wait
 }
 function open(rows){
   releaseMouse()
-  if(!menu){
-    menu=document.createElement('dialog');menu.id='actions';menu.lang='et'
-    menu.setAttribute('aria-labelledby','actionTitle')
-    menu.innerHTML='<h2 id="actionTitle"></h2><div></div><button class="close" aria-label="Sulge">×</button>'
-    menu.querySelector('.close').onclick=()=>menu.close()
-    menu.onkeydown=e=>{
-      e.stopPropagation()
-      const buttons=[...menu.querySelectorAll('div button')]
-      if(e.code==='KeyE'){e.preventDefault();if(!e.repeat)e.target.closest('button')?.click()}
-      if(e.code==='ArrowUp'||e.code==='ArrowDown'){
-        e.preventDefault()
-        const i=buttons.indexOf(document.activeElement)
-        buttons[(i+(e.code==='ArrowDown'?1:-1)+buttons.length)%buttons.length].focus()
-      }
-    }
-    document.body.append(menu)
-  }
+  menu||=windowFrame({id:'actions',title:'',small:true,key:'KeyE',draw:()=>offered.map(row=>entry(row.label,'›',()=>choose(row),{whole:true}))})
   context={room:p.room,bus:G.passenger,ride:p.ride,id:G.rideId,stop:G.passenger?.next,wait:!!G.passenger?.wait}
-  menu.querySelector('h2').textContent=G.passenger?G.passenger.k.name+' '+G.passenger.r.ref:p.ride?'Sõiduki tegevused':'Tegevused'
-  const box=menu.querySelector('div')
-  box.replaceChildren()
-  for(const row of rows){
-    const {code,label}=row
-    const button=document.createElement('button')
-    button.textContent=label
-    button.onclick=()=>{
-      menu.close()
-      // The bus may have left or arrived, or the player may have moved.
-      if(valid()&&current().concat(gunRow(),rest()).some(r=>r.code===code&&r.label===label))perform(code)
-      else if(valid()&&padList().some(r=>r.code===code&&r.label===label))act(row)
-    }
-    box.append(button)
-  }
-  menu.showModal()
-  box.firstChild.focus()
+  offered=rows
+  menu.win.title(G.passenger?G.passenger.k.name+' '+G.passenger.r.ref:p.ride?'Sõiduki tegevused':'Tegevused')
+  menu.win.open()
+}
+function choose({code,label}){
+  menu.win.shut()
+  // The bus may have left or arrived, or the player may have moved.
+  if(valid()&&current().concat(gunRow(),rest()).some(r=>r.code===code&&r.label===label))perform(code)
+  else if(valid()){const row=padList().find(r=>r.code===code&&r.label===label);if(row)act(row)}
 }
 // B1650: a phone shows no weapon button in a car or a seat with bare hands; the gun is drawn from this list.
 const gunRow=()=>(p.ride||p.seat)&&w.fists&&!w.game&&!down()&&stats.owned.length?[{code:'Digit0',label:'Võta relv kätte'}]:[]

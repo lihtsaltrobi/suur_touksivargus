@@ -39,8 +39,8 @@ export function ask(){
   box.append(Object.assign(document.createElement('p'),{textContent:s.safe?'Kõik on kaitstud. Kas lahkud?':'Enne lahkumist vaata üle:'}),list(s))
   const open=[...ownsKorter()?[korter]:[],...ownedHomes().map(h=>h.id)].filter(id=>locksNow()[id]===false)
   ui.choose('Lahku mängust',box,[
-    ...open.length?[['🔒 Lukusta kõik ja lahku',()=>{for(const id of open)setLock(id,true);setTimeout(goodbye,400)}]]:[],
-    ['🚪 Lahku',goodbye],['Jää mängu',()=>{}]])
+    ...open.length?[['Lukusta kõik ja lahku',()=>{for(const id of open)setLock(id,true);setTimeout(goodbye,400)}]]:[],
+    ['Lahku',goodbye],['Jää mängu',()=>{}]])
 }
 onSetup(()=>{
   line=document.getElementById('safetyLine')

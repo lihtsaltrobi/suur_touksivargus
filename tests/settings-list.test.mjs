@@ -39,7 +39,7 @@ test('nothing adds lines to the settings by another way, and everything that say
   for(const f of readdirSync(dir).filter(f=>f.endsWith('.js')&&!/^renderer/.test(f)))assert.doesNotMatch(read(f),/controlsSettings|[H☰] → Juhtimine/,f)
   assert.match(read('settings-renderer.js'),/import\('\.\/renderer-row\.js'\)\)\.choose\(mode\)/)
   assert.match(read('hud.js'),/\$\('keys'\)\.onclick=.*toggleSettings\(\)/);assert.match(read('index.html'),/id="keys" data-key="KeyH">.*?<b>Seaded<\/b>/)
-  assert.match(read('join.js'),/openSettings\(\)/);assert.match(read('style.css'),/\.joining>:is\([^)]*\.win\)\[open\]/)
+  assert.match(read('join.js'),/openSettings\(\)/);assert.match(read('style.css'),/\.joining>:is\(#[^)]*\.win\)\[open\]/,"an id in it, or .joining>:not(#…) hides the window")
 })
 test('a tab has its lines in order, and its button puts back the defaults of that tab alone',()=>{
   const state={a:5,b:true,c:1}
