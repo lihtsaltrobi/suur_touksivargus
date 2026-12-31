@@ -8,7 +8,7 @@
 import {roadClass} from './jams-rules.js'
 import {Cells,Pile} from './cells.js'
 import {onIsland,inMedian} from './road-joins.js'
-import {walkerPath} from './traffic.js'
+import {walkerPathOf} from './traffic.js'
 import {flareAt} from './street-edge-rules.js' // B1746
 import {switchAt,viaCrossings,REROUTE} from './crossings-rules.js'
 import {OnKey} from './on-key.js'
@@ -134,31 +134,42 @@ function* make({ways=[],reach=[],beyond=[],forks,medians}){
     free:(way,x,z)=>(way.width<5||fit({way}))&&!asphalt(x,z,!!way.bridge)&&!amid(x,z),
     // A walker's way there and back along its legs, or null: wall(x, z) the houses, crossings the tile's (walkOf), seed
     // for its crossings out on a street (null: none, an animal), extra further from the road.
-    plan(legs,{wall=()=>false,crossings=none,seed=null,extra=0,onRoad=(x,z)=>asphalt(x,z,false)>0}={}){
+    // B2325: in short steps.
+    *planOf(legs,{wall=()=>false,crossings=none,seed=null,extra=0,onRoad=(x,z)=>asphalt(x,z,false)>0}={}){
       const level=levelOf(legs),hit=(x,z,ux,uz)=>{
         if(wall(x,z)||amid(x,z))return true
         const on=asphalt(x,z,level(x,z),ux,uz)
         return on>1&&!crossingAt(crossings,x,z)&&!(on===2&&crossingNear(crossings,x,z,ux,uz))
       }
-      const way=walkerPath(legs,extra,hit,seed===null?null:leg=>switchAt(leg,crossings,seed),side)
+      const way=yield* walkerPathOf(legs,extra,hit,seed===null?null:leg=>switchAt(leg,crossings,seed),side)
       if(!way)return null
-      const out=trim(viaCrossings(way.slice(0,(way.length+1)/2),crossings,(x,z)=>level(x,z)!==UNDER&&onRoad(x,z),wall),guard(legs,wall,crossings),(x,z)=>asphalt(x,z,level(x,z))>0)
+      yield
+      const over=viaCrossings(way.slice(0,(way.length+1)/2),crossings,(x,z)=>level(x,z)!==UNDER&&onRoad(x,z),wall)
+      yield
+      const out=yield* trimOf(over,guard(legs,wall,crossings),(x,z)=>asphalt(x,z,level(x,z))>0)
       return out&&[...out,...out.slice(0,-1).reverse()]
-    }
+    },
+    plan(legs,of){return finish(this.planOf(legs,of))}
   }
 }
 // The longest piece of a way where `bad(x, z, ux, uz)` is nowhere true, its ends off the road; null when none is long
 // enough. A way without a bad spot stays as it is.
 // B1982: its places, half a metre apart, in lists of numbers that are kept: as objects they were a tenth of what the traffic allocates.
-const X=[],Z=[],K=[],free=[]
-export function trim(points,bad,road,step=.5){
+const lists=[]
+export const trim=(...a)=>finish(trimOf(...a))
+function* trimOf(points,bad,road,step=.5){
+  const mine=lists.pop()??[[],[],[],[]],[X,Z,K,free]=mine
   let count=0
   for(let k=1;k<points.length;k++){
     const [x,z]=points[k-1],[u,v]=points[k],len=Math.hypot(u-x,v-z)
     if(len<1e-6)continue
     const n=Math.max(1,Math.ceil(len/step)),ux=(u-x)/len,uz=(v-z)/len
-    for(let i=0;i<=n;i++){const at=count++;X[at]=x+(u-x)*i/n;Z[at]=z+(v-z)*i/n;K[at]=k;free[at]=!bad(X[at],Z[at],ux,uz)}
+    for(let i=0;i<=n;i++){
+      if((i&7)===7&&late())yield
+      const at=count++;X[at]=x+(u-x)*i/n;Z[at]=z+(v-z)*i/n;K[at]=k;free[at]=!bad(X[at],Z[at],ux,uz)
+    }
   }
+  lists.push(mine) // (nothing below pauses)
   let best=null
   for(let i=0;i<count;i++){
     if(!free[i])continue

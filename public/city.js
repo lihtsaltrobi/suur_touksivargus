@@ -13,6 +13,7 @@ import {nearby,stops,second,platform} from './rail.js'
 import {decksOf} from './platform-rules.js'
 import {fineGround,terrain,laidAt,footing,datum,railHeight,tramHeight,prepareKerbs} from './streets.js'
 import {begin,late} from './build-steps.js'
+import {plansOf,PLANNING} from './walk-plans.js'
 import {groundPlane,heightsOf,mapped,sparse} from './ground-plane.js'
 import {part,steps,fault} from './tile-guard.js'
 import './tile-faults.js'
@@ -316,7 +317,7 @@ export function city(root,plugins,warm=()=>()=>true){
   // not what hangs overhead. Only a few walkers a frame plan their way, so a new tile causes no hitch.
   // B1385: after a change only those near it plan again, and far fewer a frame once the game has got going.
   const calm=performance.now()+12000
-  const walls={boxes:new Map(),version:0,ground:0,left:0,turn:()=>walls.left-->0,changes:[],raised:serials(),
+  const walls={boxes:new Map(),version:0,ground:0,left:0,turn:()=>walls.left-->0,plans:plansOf(),changes:[],raised:serials(),
   raise(t){walls.ground++;walls.raised.raise(t.x,t.z)}, // B1837: the ground of this tile is new
   changed(t){const k=tileKey(t.x/300,t.z/300),box=groundOf(t,walls.boxes.get(k));walls.boxes.set(k,box);walls.version++;walls.changes.push([walls.version,t.x,t.z,box]);if(walls.changes.length>40)walls.changes.shift()},
   // Whether houses may have changed along these legs since that version.
@@ -861,7 +862,7 @@ export function city(root,plugins,warm=()=>()=>true){
     // lights and the buses is gathered for all at once: the later ones go by where the others were a picture or two ago (SEEN s
     // at the most), a car's way of some 20 cm, but see the players where they are. Not so after a stop of the clock.
     drive(x,z,time,players=[],horn){
-      walls.left=performance.now()<calm?4:1
+      walls.left=walls.plans.next(performance.now()<calm?8:PLANNING)
       const gap=time-drove;drove=time
       if(looked&&gap>=0&&time-lookedAt<SEEN){
         if(++rests>=traffic.share-1)looked=false

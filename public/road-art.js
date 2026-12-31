@@ -345,7 +345,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           // B1790: a patrol car of a tile with a police station starts its round on the street the station's yard leads to.
           const base=police?stationStreet(t,streets):null
           const deep=walk&&legs.some(l=>l.way?.below) // B2067
-          let path=null,planned=-1
+          let path=null,planned=-1,planning=null,wallNext=null,blockedNext=null // planning: its way on the way (walk-plans.js)
           // B1184: a walker's offset from its way to pass one in it (offX, offZ, eased to stepTo m to the right), and where it may not step.
           const road=walk?roadWatch():null,bides=roadPatience[0]+Math.abs(seed*7)%roadPatience[1] // B2136
           let offX=0,offZ=0,stepTo=0,stepAt=0,blockedAt=null,wallAt=null
@@ -375,7 +375,9 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           // B1010: the way round the houses, planned again when the houses around have changed.
           // B978: over the street at a crossing out on it now and then, and over the side streets at their zebras.
           const crossSeed=mate?mate.seed:seed
-          const plan=()=>{planned=walls.version;const wall=wallAt=walls.along(legs);blockedAt=walking.guard(legs,wall,t.crossWalks);const way=walking.plan(legs,{wall,crossings:t.crossWalks,seed:crossSeed,onRoad:surface.under});path=way&&sampler(way,speed)
+          const plan=()=>{planned=walls.version;const wall=walls.along(legs);wallNext=wall;blockedNext=walking.guard(legs,wall,t.crossWalks);planning=walls.plans.add(walking.planOf(legs,{wall,crossings:t.crossWalks,seed:crossSeed,onRoad:surface.under}))}
+          const planDone=()=>{
+            const way=planning.way;planning=null;wallAt=wallNext;blockedAt=blockedNext;path=way&&sampler(way,speed)
             besideAt=path&&rec.mate?companyOf(path.seconds,speed,matePlace,(t,o)=>{
               const {x,z,heading}=path.peek(t),hx=Math.sin(heading),hz=Math.cos(heading),s=awayFromRoad(legs,x,z,hx,hz)*companySide,dx=-hz*s,dz=hx*s,no=blockedAt(x+dx,z+dz)||blockedAt(x+dx/2,z+dz/2)
               o.x=no?0:dx;o.z=no?0:dz
@@ -415,10 +417,11 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             // B1475: indoors at this hour (throng.js): off the map, its route and its clock run on.
             if(walk&&rec.on===false&&!rec.talking&&!still){if(!away){away=rec.hid=true;actor.visible=false;actor.position.set(5e5,-60,0)}return OFF}
             if(away){away=rec.hid=false;actor.visible=!!path}
-            if(walk&&planned!==walls.version&&walls.left>0&&!rec.talking&&!still&&(path&&actor.userData.unseen!==true||!puts(rec.at,px,pz))){ // B1837: looked at only while a turn is left
+            if(walk&&planning===null&&planned!==walls.version&&walls.left>0&&!rec.talking&&!still&&(path&&actor.userData.unseen!==true||!puts(rec.at,px,pz))){ // B1837: looked at only while a turn is left
               if(!walls.stale(legs,planned))planned=walls.version
-              else if(walls.turn()){plan();actor.visible=!!path}
+              else if(walls.turn())plan()
             }
+            if(planning?.done){planDone();actor.visible=!!path} // some pictures later: walk-plans.js
             if(!path){actor.position.set(5e5,-60,0);return true} // no room to walk here
             // B1837: out of the picture and away from the player, on a slow tier: moved on every few frames.
             if(last!==null&&px!==undefined&&!rec.talking&&!still&&rests(G.quality,actor.userData.unseen,(actor.position.x-px)**2+(actor.position.z-pz)**2,time-last,skipped,G.halved,myTurn(place))){skipped++;return}
@@ -656,7 +659,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             if(late())yield
             const kind=animalKind(seed>>1),manner=animalWays(kind,seed+t.x*.0137+t.z*.0291),pet=animal(t.dynamic,kind,seed),pace=kinds[kind].speed*(manner?.pace??1)
             pet.rotation.order='YXZ'
-            let trail=null,known=-1,lift=0,gone=false,low,rested=0
+            let planning=null,trail=null,known=-1,lift=0,gone=false,low,rested=0
             const place=seat('animal')
             const stood=standing(heightAt)
             pet.visible=false
@@ -668,11 +671,12 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               // B1475: indoors with its walker.
               if(rec.on===false){if(!gone){gone=true;pet.visible=false;pet.position.set(5e5,-60,0)}return OFF}
               if(gone){gone=false;pet.visible=!!trail}
+              if(planning?.done){const way=planning.way;planning=null;trail=way&&sampler(way,pace);pet.visible=!!trail}
               const later=known!==walls.version&&walls.left>0&&!(trail&&pet.userData.unseen!==true)&&puts(rec.at,px,pz)
               if(!later&&known!==walls.version&&walls.left>0&&!walls.stale(legs,known))known=walls.version
-              if(!later&&known!==walls.version&&walls.turn()){
-                known=walls.version;const o={wall:walls.along(legs),crossings:t.crossWalks,onRoad:surface.under},way=walking.plan(legs,{...o,extra:1.1})||walking.plan(legs,{...o,extra:.2})
-                trail=way&&sampler(way,pace);pet.visible=!!trail
+              if(!later&&planning===null&&known!==walls.version&&walls.turn()){
+                known=walls.version;const o={wall:walls.along(legs),crossings:t.crossWalks,onRoad:surface.under},legsOf=function*(){return (yield* walking.planOf(legs,{...o,extra:1.1}))||(yield* walking.planOf(legs,{...o,extra:.2}))}
+                planning=walls.plans.add(legsOf())
               }
               if(!trail){pet.position.set(5e5,-60,0);return true}
               // B1837: as its walker does: out of the picture and away from the player it is moved on every few frames.

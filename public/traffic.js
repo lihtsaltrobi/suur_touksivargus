@@ -243,22 +243,26 @@ function lanesFor({width,park,way},extra,last){
   return last>0?[...other,...own]:[...own,...other]
 }
 const reachOf=o=>Math.hypot(o.b[0]-o.a[0],o.b[1]-o.a[1])||1
-// How far from p towards q the way is free, in metres. hit(x, z, ux, uz) also gets the heading (B1778).
-function freeAlong(p,q,hit){
+// How far from p towards q the way is free, in metres. hit(x, z, ux, uz) also gets the heading (B1778). B2325: it may pause.
+function* freeAlong(p,q,hit){
   const len=Math.hypot(q[0]-p[0],q[1]-p[1]),n=Math.max(1,Math.ceil(len/.5)),ux=(q[0]-p[0])/len,uz=(q[1]-p[1])/len
   if(len<1e-6)return 0 // the same spot: it was asked with a heading already
-  for(let i=0;i<=n;i++)if(hit(p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n,ux,uz))return i?len*(i-1)/n:-1
+  for(let i=0;i<=n;i++){
+    if((i&7)===7&&late())yield
+    if(hit(p[0]+(q[0]-p[0])*i/n,p[1]+(q[1]-p[1])*i/n,ux,uz))return i?len*(i-1)/n:-1
+  }
   return len
 }
 // B1982: a plan asks about the same stretch two or three times (round a corner, along it whole, how far it is free), and each time every
-// half metre was asked of all houses near: what was found is kept while one plan is made (walkerPath).
-let asked=null
-function freeFor(p,q,hit){
-  const l=asked;if(!l)return freeAlong(p,q,hit)
+// half metre was asked of all houses near: what was found is kept while one plan is made (l, of pathOf).
+function* freeFor(l,p,q,hit){
   for(let i=0;i<l.length;i+=3){const a=l[i],b=l[i+1];if((a===p||a[0]===p[0]&&a[1]===p[1])&&(b===q||b[0]===q[0]&&b[1]===q[1]))return l[i+2]}
-  const free=freeAlong(p,q,hit);l.push(p,q,free);return free
+  const free=yield* freeAlong(p,q,hit);l.push(p,q,free);return free
 }
-const open=(points,hit)=>points.every((p,i)=>!i||freeFor(points[i-1],p,hit)>=Math.hypot(p[0]-points[i-1][0],p[1]-points[i-1][1])-1e-9)
+function* open(l,points,hit){
+  for(let i=1;i<points.length;i++){const p=points[i],a=points[i-1];if(!((yield* freeFor(l,a,p,hit))>=Math.hypot(p[0]-a[0],p[1]-a[1])-1e-9))return false}
+  return true
+}
 // B1778: the corner where the pavement from p to q meets the one from a to b: their lines' meeting point, when it lies on
 // from p, before b and near the junction (q and a are abeam of its middle, out on each other's street).
 function cornerOf(p,q,a,b,reach){
@@ -275,12 +279,10 @@ function cornerOf(p,q,a,b,reach){
 // B978: cross(leg) may tell how far along a leg the walker goes over to the other pavement (a crossing out on the
 // street, crossings-rules.js switchAt); it keeps to that side then.
 // B1778: side(leg, s) tells whether anybody walks on that side of a leg's street.
-export function walkerPath(legs,extra=0,hit=()=>false,cross=null,side=()=>true){
-  asked=[]
-  try{return pathOf(legs,extra,hit,cross,side)}finally{asked=null}
-}
-function pathOf(legs,extra,hit,cross,side){
-  const out=[];let last=-1,length=0,lane=false,wide=0 // lane: the last piece runs beside a leg
+export const walkerPath=(...a)=>finish(walkerPathOf(...a))
+// B2325: the same in short steps: one walker's plan took up to 11 ms of a picture on an Xbox (city.js walls.plan).
+export function* walkerPathOf(legs,extra=0,hit=()=>false,cross=null,side=()=>true){
+  const asked=[],out=[];let last=-1,length=0,lane=false,wide=0 // lane: the last piece runs beside a leg
   for(const leg of legs){
     const at=out.at(-1),before=lane?out.at(-2):null,lanes=lanesFor(leg,extra,last).filter(s=>!s||side(leg,s)),reach=wide+leg.width+4
     wide=leg.width
@@ -291,30 +293,30 @@ function pathOf(legs,extra,hit,cross,side){
       if(!at)o={s,a,b,via:[]}
       else{
         const turn=before&&cornerOf(before,at,a,b,reach)
-        if(turn&&open([before,turn,b],hit))o={s,a:turn,b,via:[],turn}
-        else if(open([at,a],hit))o={s,a,b,via:[]}
-        else if(open([at,leg.from,a],hit))o={s,a,b,via:[leg.from]}
+        if(turn&&(yield* open(asked,[before,turn,b],hit)))o={s,a:turn,b,via:[],turn}
+        else if(yield* open(asked,[at,a],hit))o={s,a,b,via:[]}
+        else if(yield* open(asked,[at,leg.from,a],hit))o={s,a,b,via:[leg.from]}
       }
       if(!o)continue
       ways.push(o)
-      if(open([o.a,o.b],hit)){whole=o;break}
+      if(yield* open(asked,[o.a,o.b],hit)){whole=o;break}
     }
     lane=true
     if(whole?.turn)out.pop()
     const d=whole&&side(leg,-whole.s)&&cross?.(leg)
     if(d>0&&d<leg.len&&(!whole.turn||d>leg.len-reachOf(whole))){
       const over=[beside(leg,d,whole.s),beside(leg,d,-whole.s),beside(leg,leg.len,-whole.s)]
-      if(open(over,hit)){out.push(...whole.via,whole.a,...over);last=-whole.s;length+=leg.len;continue}
+      if(yield* open(asked,over,hit)){out.push(...whole.via,whole.a,...over);last=-whole.s;length+=leg.len;continue}
     }
     if(whole){out.push(...whole.via,whole.a,whole.b);last=whole.s;length+=leg.len;continue}
     // As far as the wall, and from there back again. A trip may also start beyond a wall.
     let best=null
     for(const o of ways){
-      const go=freeFor(o.a,o.b,hit)-.6
+      const go=(yield* freeFor(asked,o.a,o.b,hit))-.6
       if(go>(best?.go??2.5))best={go,turn:o.turn,points:[...o.via,o.a,[o.a[0]+(o.b[0]-o.a[0])*go/reachOf(o),o.a[1]+(o.b[1]-o.a[1])*go/reachOf(o)]]}
     }
     if(!at)for(const o of ways){
-      const go=freeFor(o.b,o.a,hit)-.6
+      const go=(yield* freeFor(asked,o.b,o.a,hit))-.6
       if(go>(best?.go??2.5)+(best?.on?0:1))best={go,on:true,s:o.s,points:[beside(leg,leg.len-go,o.s),o.b]}
     }
     if(best){if(best.turn)out.pop();out.push(...best.points);length+=best.go}

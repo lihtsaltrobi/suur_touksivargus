@@ -32,7 +32,7 @@ function street(kind){
   const way={line:Array.from({length:31},(_,i)=>[X0+i*40-600,Z0]),width:7,name:'Proovi',surface:'asphalt',noise:72,highway:'residential'}
   const t={x:X0,z:Z0,...joinStreets([way],1,[],[X0,Z0]),crossings:ZEBRAS.map(x=>[X0+x,Z0,kind]),blocks:[],solids:[],lids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],keep:[],
     areas:[],ponds:[],rails:[],trams:[],stops:[],decks:[],places:[],signs:[],lots:[],details:[],standing:[],addresses:[],names:[],g:new T.Group(),dynamic:new T.Group(),initial:true}
-  const walls={version:1,left:9,turn:()=>true,stale:()=>true,free:()=>true,along:()=>()=>false,raised:{of:()=>1}}
+  const walls={version:1,left:9,turn:()=>true,stale:()=>true,free:()=>true,along:()=>()=>false,plans:{add:steps=>({done:true,way:finish(steps)??null})},raised:{of:()=>1}}
   try{finish(roads(t,()=>0,new Set(),new Map(),walls,()=>false))}catch(e){if(!/street-side/.test(e.stack))throw e} // the lamps and trees by it are not wanted here
   assert.deepEqual(faults,[])
   return t

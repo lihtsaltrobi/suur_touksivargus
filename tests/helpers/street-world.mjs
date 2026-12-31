@@ -28,7 +28,7 @@ export function world({mover=null,at:[X0,Z0]=[900,300],bend=0,hit=()=>false,gaps
   for(const x of [-80,80])ways.push(way(line([X0+x,Z0-600],[X0+x,Z0+600]),'Risti '+x,'residential',68))
   const t={x:X0,z:Z0,...joinStreets(ways,3,[],[X0,Z0]),crossings:[],blocks:[],solids:[],lids:[],covers:[],props:[],things:[],lamps:[],rides:[],traffic:[],cars:[],walkers:[],animals:[],keep:[],
     areas:[],ponds:[],rails:[],trams:[],stops:[],decks:[],places:[],signs:[],lots:[],details:[],standing:[],addresses:[],names:[],g:new T.Group(),dynamic:new T.Group(),initial:true}
-  const walls={version:1,left:9,turn:()=>true,stale:()=>true,free:()=>true,along:()=>hit,raised:{of:()=>1}}
+  const walls={version:1,left:9,turn:()=>true,stale:()=>true,free:()=>true,along:()=>hit,plans:{add:steps=>({done:true,way:finish(steps)??null})},raised:{of:()=>1}}
   try{finish(roads(t,()=>0,new Set(),new Map(),walls,()=>false))}catch(e){if(!/street-side/.test(e.stack))throw e}
   assert.deepEqual(faults,[]);t.yields=[];t.crossWalks=[] // the zebras a junction gets by itself: none here
   const tiles=new Map([[0,t]]),me={x:X0,y:.08,z:Z0-20,a:0,speed:0,fall:0,room:'city'},about={walkers:[],cars:[]},obstacles=[],pool=[],fails=[]
