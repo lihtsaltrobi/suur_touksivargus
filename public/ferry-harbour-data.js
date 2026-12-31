@@ -43,6 +43,12 @@ export const yards={
 // No traffic of the city's own drives a street through a harbour (traffic.js network): the piece of one from a to b.
 const all=Object.values(yards)
 export const harbourNear=([x,z])=>all.some(y=>Math.abs(y.at[0]-x)<900&&Math.abs(y.at[1]-z)<900)
+const apart=(line,x,z)=>{
+  let best=Infinity
+  for(let i=1;i<line.length;i++){const [u,v]=line[i-1],dx=line[i][0]-u,dz=line[i][1]-v,f=Math.max(0,Math.min(1,((x-u)*dx+(z-v)*dz)/(dx*dx+dz*dz||1)));best=Math.min(best,Math.hypot(x-u-dx*f,z-v-dz*f))}
+  return best
+}
+const along=(a,b,line,wide)=>[.08,.5,.92].every(f=>apart(line,a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f)<wide)
 export function harbourWay(a,b){
   for(const y of all){
     if(Math.min(a[0],b[0])>y.at[0]+190||Math.max(a[0],b[0])<y.at[0]-190||Math.min(a[1],b[1])>y.at[1]+190||Math.max(a[1],b[1])<y.at[1]-190)continue
@@ -51,6 +57,8 @@ export function harbourWay(a,b){
       const x=a[0]+(b[0]-a[0])*f,z=a[1]+(b[1]-a[1])*f,dx=x-y.at[0],dz=z-y.at[1],s=-(dx*fx+dz*fz)
       if(Math.hypot(x-y.quay[0],z-y.quay[1])<45||s>-6&&s<y.long+y.plaza+3&&Math.abs(dz*fx-dx*fz)<half)return true
     }
+    // Nor the road from the booths to the ferry and the one that leads ashore: with their end in the yard the city's cars turned there and jammed.
+    if(along(a,b,[...y.way,y.at,...y.out],half)||along(a,b,y.off,6))return true
   }
   return false
 }

@@ -99,3 +99,12 @@ test('what the harbour needs is wired in',()=>{
   for(const f of ['ferry-harbour.js','ferry-queue.js','ferry-crew.js'])assert.ok(features.includes("import './"+f+"'"),f)
   assert.ok(bar.u>8);assert.match(read('ferry.js'),/passes\(ticketAt\)/)
 })
+
+test('no car of the city drives the road to a ferry nor the one that leads ashore; a street beside them stays open',async()=>{
+  const {yards:all,harbourWay}=await import('../public/ferry-harbour-data.js')
+  for(const [k,y] of Object.entries(all)){
+    for(const line of [[...y.way,y.at],y.out,y.off])for(let i=1;i<line.length;i++)assert.ok(harbourWay(line[i-1],line[i]),k+' '+line[i])
+    const [a,b]=y.way,d=Math.hypot(b[0]-a[0],b[1]-a[1]),o=[(a[0]-b[0])/d*60,(a[1]-b[1])/d*60]
+    assert.ok(!harbourWay([a[0]+o[0],a[1]+o[1]],[a[0]+o[0]*2,a[1]+o[1]*2]),k+' the road before it')
+  }
+})
