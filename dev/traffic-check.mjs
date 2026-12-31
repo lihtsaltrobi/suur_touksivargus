@@ -24,24 +24,28 @@ const pose=(page,id)=>page.evaluate(id=>test.accident.pose(id),id)
 const apart=(a,b)=>({m:+Math.hypot(...a.p.map((v,i)=>v-b.p[i])).toFixed(3),turned:+(2*Math.acos(Math.min(1,Math.abs(a.q.reduce((s,v,i)=>s+v*b.q[i],0))))).toFixed(3)})
 const up=q=>1-2*(q[0]**2+q[2]**2)
 const shot=async(page,id,name)=>{await page.evaluate(async id=>{const {onFrame,camera}=await import('./game.js');window.__at=id;if(!window.__cam)window.__cam=onFrame(703,()=>{const o=test.accident.pose(window.__at);if(o){camera.position.set(o.p[0]+7,o.p[1]+4,o.p[2]+7);camera.lookAt(o.p[0],o.p[1]+.5,o.p[2])}})||true},id);await page.waitForTimeout(400);await page.screenshot({path:join(out,name+'.jpg'),quality:85,type:'jpeg'})}
-const used=new Set(),kept=[]
-for(const [name,make] of [['lükatud',c=>[-Math.sin(c.a)*9,-Math.cos(c.a)*9,.8]],['küljelt',c=>[Math.cos(c.a)*13,-Math.sin(c.a)*13,3]],['uuesti',null]]){
-  let id
+const used=new Set(),kept=[];let over=null
+for(const [name,make,roll] of [['lükatud',c=>[-Math.sin(c.a)*9,-Math.cos(c.a)*9,.8]],['küljelt',c=>[Math.cos(c.a)*13,-Math.sin(c.a)*13,3]],...[3.4,2.6,4.2].map(r=>['katusele',c=>[Math.cos(c.a)*8,-Math.sin(c.a)*8,.5],r]),['uuesti',null]]){
+  let id,from
+  if(roll&&over)continue // one is enough
   if(make){
-    const theirs=new Set((await near(B)).map(c=>c.id)),c=(await near(A)).find(c=>theirs.has(c.id)&&!used.has(c.id));if(!c){say(false,name,'no car of the traffic near');continue}
+    const theirs=new Set((await near(B)).map(c=>c.id)),c=(await near(A)).find(c=>theirs.has(c.id)&&!used.has(c.id)&&c.type!=='BinLorry');if(!c){say(false,name,'no car of the traffic near');continue}
     id=c.id;used.add(id);kept.push(id)
-    if(!await A.evaluate(([id,v])=>test.accident.blow(id,v),[id,make(c)])){say(false,name,c.type,'was not shoved');continue}
+    if(!(from=await A.evaluate(([id,v,r])=>test.accident.blow(id,v,r),[id,make(c),roll||0]))){say(false,name,c.type,'was not shoved');continue}
     console.log(name,c.type,id)
-  }else{id=kept[0];if(!id)continue;await A.evaluate(([id,v])=>test.accident.blow(id,v),[id,[6,6,-2]])}
-  const from=await pose(A,id);await A.waitForTimeout(500);const mid=[await pose(A,id),await pose(B,id)]
+  }else{id=kept[0];if(!id)continue;from=await A.evaluate(([id,v])=>test.accident.blow(id,v),[id,[6,6,-2]])}
+  await A.waitForTimeout(500);const mid=[await pose(A,id),await pose(B,id)]
   await A.waitForTimeout(6500)
   const [a,b]=[await pose(A,id),await pose(B,id)];if(!a||!b){say(false,name,'gone from a page');continue}
+  if(roll&&up(a.q)<.5)over=id
   const d=apart(a,b);say(d.m<.03&&d.turned<.03&&a.told&&b.told,name,JSON.stringify({way:+Math.hypot(a.p[0]-from.p[0],a.p[2]-from.p[2]).toFixed(2),up:+up(a.q).toFixed(2),...d,halfway:apart(...mid).m,told:[a.told,b.told]}))
   await shot(A,id,name+'-lööja');await shot(B,id,name+'-teine')
 }
 const C=(await open(wrap,url,o,'hiline')).page;await ready(C)
 for(const id of kept){const a=await pose(A,id),c=await pose(C,id);if(!a||!c){say(false,'hiljem tulija',id,'not there');continue}const d=apart(a,c);say(d.m<.03&&d.turned<.03,'hiljem tulija',JSON.stringify(d))}
-await A.evaluate(()=>test.accident.clear());await A.waitForTimeout(12000)
+if(over)await shot(B,over,'katusel');say(!!over,'üks jäi külili või katusele')
+await A.evaluate(()=>test.accident.clear());for(let i=0;over&&i<4;i++){await B.waitForTimeout(500);await B.screenshot({path:join(out,'ratastele'+i+'.jpg'),quality:80,type:'jpeg'})}
+await A.waitForTimeout(12000)
 for(const id of kept)for(const [who,page] of [['lööja',A],['teine',B]]){const a=await pose(page,id);say(!a||up(a.q)>.95,'pärast koristust ratastel',who,a?JSON.stringify({phase:a.phase,up:+up(a.q).toFixed(2)}):'ära sõitnud')}
 for(const g of pages)if(g.errors.length)say(false,'page errors',g.errors.slice(0,4))
 console.log(bad?'KATKI '+bad:'KORRAS');await browser.close()

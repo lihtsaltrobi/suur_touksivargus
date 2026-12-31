@@ -93,7 +93,8 @@ export const world={
       // B1630: the city's rides by the server's rules (server/rides.mjs): the owner it sets, and in RIDES_SERVER=on a
       // write to someone else's car refused whole, the room's state back to the writer so its page puts the car back.
       const rides=p.room==='city'&&w.rides&&state.rev===m.rev?w.rides.guard(()=>w.rides.judge(p,state.values,m.change,now)):null
-      if(rides?.drop||p.room==='city'&&!movesFair(m.change,p))return void w.send(s,{key:p.room,state,retry:m.seq})
+      if(rides?.drop)return void w.send(s,{key:p.room,state,retry:m.seq})
+      if(p.room==='city'&&!movesFair(m.change,p))return void w.send(s,{key:p.room,state,retry:m.seq}) // B2327
       // B2069: the players' own helicopters and boats by the server's rules (server/msg/autod.mjs); a page's own are none of its keys.
       const craft=p.room==='city'&&w.autod&&state.rev===m.rev&&Object.keys(m.change).some(k=>k.startsWith('craft:'))
       if(craft&&craftChange(w,p,state.values,m.change))return void w.send(s,{key:p.room,state,retry:m.seq})

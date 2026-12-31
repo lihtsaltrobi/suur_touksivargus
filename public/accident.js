@@ -417,7 +417,11 @@ testApi({accident:{
     return crash(car,hard)?.id??null
   },
   // Struck as the physics would have it: v [m/s, m/s, rad/s] over the ground.
-  blow(id,[vx,vz,w]){const car=find(id);return !!car&&shove(car,{closing:12,b:{vx,vz,w,blow:9}},{vx:0,vz:0},{nx:0,nz:1})},
+  blow(id,[vx,vz,w],roll=0){
+    const car=find(id),from=this.pose(id);if(!car||!shove(car,{closing:12,b:{vx,vz,w,blow:9}},{vx:0,vz:0},{nx:0,nz:1}))return null
+    if(roll)send(car.crash,[vx,vz,w],ended,roll)
+    return from
+  },
   pose(id){const a=(wrecks.get(id)?.car||find(id))?.actor;return a&&{p:a.position.toArray(),q:a.quaternion.toArray(),phase:wrecks.get(id)?.phase||null,ways:!!wrecks.get(id)?.live,told:!!wrecks.get(id)?.fell}},
   clear(id){for(const rec of wrecks.values())if(!id||rec.id===id){rec.until=now();clear(rec)}},
   list(){

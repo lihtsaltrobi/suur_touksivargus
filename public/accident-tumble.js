@@ -21,8 +21,9 @@ export const upright=q=>1-2*(q.x*q.x+q.z*q.z)>.85
 // The car as a body where it is drawn now. share(rec,move): puts where it ended into the room state.
 function solid(rec,share){
   const {position,quaternion:o}=rec.car.actor,form=rideForm(rec.type)
-  const b=body({kind:rec.type,kg:masses[rec.type].kg,made:'body',form,at:middle.set(0,form.com,0).applyQuaternion(o).add(position).toArray(),q:o.toArray(),reach:limits.ride,own:'crash:'+rec.id})
-  const from=b.p.map(round);b.ref={x:from[0],y:from[1],z:from[2],wreck:rec.id}
+  const b=body({kind:rec.type,kg:masses[rec.type].kg,made:'body',form,at:middle.set(0,form.com,0).applyQuaternion(o).add(position).toArray(),q:o.toArray(),reach:limits.ride})
+  const from=b.p.map(round);b.own='crash:'+rec.id // it does not meet itself
+  b.ref={x:from[0],y:from[1],z:from[2],wreck:rec.id}
   b.begin=(way,at)=>{rec.live={way,at,seen:0,guess:!share,from:Math.round(net.now()-(G.elapsed-at)*1000)}}
   b.done=()=>{
     const f=rec.live;if(!share||!f||f.way!==b.live)return // hit again meanwhile: that tumble tells where it ends
@@ -33,8 +34,10 @@ function solid(rec,share){
 }
 const off=(b,v)=>{b.v=[v[0],.1,v[1]];b.w=[0,v[2],0];b.moving=b.woke=true;return b}
 // Struck by this page's player: v, its speed over the ground and how fast it turns.
-export function send(rec,v,share){
-  tumble([off(solid(rec,share),v)],null,moved=>{for(const b of moved)b.done();tell()})
+// roll: a check's way of turning one over (rad/s along its length).
+export function send(rec,v,share,roll=0){
+  const b=off(solid(rec,share),v);if(roll){b.v[1]=3;b.w[0]=-Math.sin(rec.a)*roll;b.w[2]=-Math.cos(rec.a)*roll}
+  tumble([b],null,moved=>{for(const b of moved)b.done();tell()})
 }
 // Struck by another: by this page's own reckoning until told.
 export function guess(rec,v){tumble([off(solid(rec,null),v)],null,()=>{},{others:false})}
