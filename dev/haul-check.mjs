@@ -77,7 +77,9 @@ async function follow(page,h,line,how={},ms=60000,upto=()=>false){
   for(const t=Date.now();Date.now()-t<ms;){
     const v=await page.see();if(upto(v)){await h.rest();return ''}
     const c=along(line,v.p,s,{...how,top:Math.min(how.top||8,Math.sqrt(3*Math.max(0,v.ahead-3)))});if(c.left<1.1&&v.p.speed<1.8){await h.drive(-1,0);await sleep(250);await h.rest();return ''}
-    still=Math.abs(v.p.speed)<.25?still+1:0;if(still>(v.ahead<12?900:170)){await h.rest();return 'stands at '+v.p.x.toFixed(1)+','+v.p.z.toFixed(1)+' '+c.left.toFixed(0)+' m left, '+v.line}
+    still=Math.abs(v.p.speed)<.25?still+1:0;if(still>(v.ahead<12?900:170)){await h.rest();if(process.env.JAM)console.log('   round about:',await page.evaluate(()=>{const q=g.p,near=o=>Math.hypot(o.x-q.x,o.z-q.z),of=(o,a)=>{const s=Math.sin(q.a),c=Math.cos(q.a),dx=o.x-q.x,dz=o.z-q.z;return [(-dx*s-dz*c).toFixed(1),(dx*c-dz*s).toFixed(1),(a-q.a).toFixed(2)]},l=[]
+      for(const t of g.town.tiles.values())for(const v of t.cars||[])if(near(v.actor.position)<45)l.push([v.type,...of(v.actor.position,v.actor.rotation.y),(v.speed||0).toFixed(1),v.stolen?'stolen':'',v.wait||v.held||''])
+      for(const v of g.G.rides)if(near(v)<45)l.push(['ride '+v.id,...of(v,v.a)]);for(const v of g.w.others)if(near(v)<45)l.push(['player '+v.name,...of(v,v.a)]);return JSON.stringify(l)}));return 'stands at '+v.p.x.toFixed(1)+','+v.p.z.toFixed(1)+' '+c.left.toFixed(0)+' m left, '+v.line}
     if(v.step==='over'){await h.rest();return 'went over'}
     await h.drive(c.gas,c.wheel);await sleep(30)
   }

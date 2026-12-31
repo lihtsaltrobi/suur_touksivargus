@@ -49,7 +49,7 @@ async function wheel(page,say,{n=5,exp=0,use=()=>page.keyboard.press('KeyE',{del
 }
 // The event `id` comes on the road by the last town; the lorry is put before it.
 async function meets(page,id,more={}){
-  const S=(await import('../public/haul-places.js')).spotOf,j=(await page.me()).job,at=S(j.from,j.to,false);await page.put(at)
+  const S=(await import('../public/haul-places.js')).spotOf,j=(await page.me()).job,at=more.spot||S(j.from,j.to,false);delete more.spot;await page.put(at)
   await page.test({skipped:true,since:900,rolled:page.far=(page.far||3000)+1000,fast:0,...more,ev:[{id,at:400,st:0,who:'tuba'}]});if(id==='varas')await page.evaluate(()=>test.haulLife.rest('uinak'))
   if(!await page.until(`test.haulLife.ev?.id==='${id}'`,9000))return null
   await page.until(`!!test.haulLife.ev?.at`,16000);const e=await page.evaluate(()=>{const e=test.haulLife.ev;return e&&{at:e.at,here:!!e.at?.here,set:e.set.length}});if(e?.at&&!e.here){const back=id==='puu'||id==='poder'?17:9;await page.put({x:e.at.x+Math.sin(e.at.a)*back+Math.cos(e.at.a)*1.6,z:e.at.z+Math.cos(e.at.a)*back-Math.sin(e.at.a)*1.6,a:e.at.a})}
@@ -156,6 +156,12 @@ const parts={
     let jerk=0,turn=0,seen=0;const was=new Map();for(const l of most)for(const [k,x,z,a,t] of l){const o=was.get(k);if(o){const dt=(t-o.t)/1000,v=Math.hypot(x-o.x,z-o.z)/dt;seen++;if(o.v!=null)jerk=Math.max(jerk,Math.abs(v-o.v));turn=Math.max(turn,Math.abs(H.wrap(a-o.a)));o.v=v;Object.assign(o,{x,z,a,t})}else was.set(k,{x,z,a,t})}
     console.log('   trailers of others seen',was.size,'looks',seen,'speed changed at most',jerk.toFixed(1),'m/s between looks, turned at most',turn.toFixed(3),'rad');say('trailers of the others are there',was.size>=3,was.size);say('and go smoothly',jerk<9&&turn<.35,[jerk,turn])
     crew.say(6);say('the radio is heard',await page.until(`told.some(t=>/Raadio/.test(t))`,5000),await page.evaluate(()=>told.slice(-4)));await page.shot('93-raadio');say('their rows say which column',await page.evaluate(()=>g.w.others.filter(q=>q.col).length)>=5,await page.evaluate(()=>g.w.others.map(q=>q.col)));crew.close();return page
+  },
+  // The late ferry: the lorry in Virtsu, before the queue lanes.
+  async quay(){
+    const page=await join('Praami Priit'),say=(w,y,m)=>ok('quay',w,y,m);await yard(page);await page.until(`!!test.haul.me`);let n=4;for(;n<40;n++){await page.test({n,exp:300});await page.evaluate(()=>test.haul.send({look:true}));await sleep(300);if((await page.me()).offers.some(o=>o.to==='muhu'))break}await wheel(page,say,{n,exp:300,take:o=>o.to==='muhu'});const e=await meets(page,'praam',{spot:{x:-70168,z:96386,a:1.05}});say('the quay man comes',!!e?.at,[e,await page.evaluate(()=>[test.haul.me.job,test.haulLife.ev,g.p.x,g.p.z])]);await page.shot('99-praam')
+    if(e?.at){await page.keyboard.press('KeyE',{delay:60});say('E asks',await page.until(`!!test.question.open`,4000),await page.prompt());await sleep(500);await page.shot('99-praam-kysib');await pickWay(page,0);say('over',await page.until(`!test.haulLife.ev`,60000),await page.evaluate(()=>told.slice(-3)));await sleep(600);await page.shot('99-praam-lopp')}
+    return page
   },
   async roadphone(){
     const page=await join('Napu Nils',[844,390]),say=(w,y,m)=>ok('roadphone',w,y,m),use=async()=>{const b=page.locator('#prompt');await b.tap({timeout:3000}).catch(()=>page.evaluate(()=>g.G.action?.fn()))};await wheel(page,say,{use});const e=await meets(page,'kaal');say('the check point comes',!!e?.at,e);await page.shot('95-telefon-kaal');await use();say('a finger asks',await page.until(`!!test.question.open`,4000),await page.prompt());await sleep(400);await page.shot('96-telefon-kysib');await page.locator('#askMenu button:not(.no)').first().tap();say('a finger answers',await page.until(`!test.haul.me.life`,5000));await page.test({tired:80});await page.app('teel','97-telefon-teel');await page.close_();return page

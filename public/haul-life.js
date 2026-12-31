@@ -175,9 +175,9 @@ function inn(){
   const s=p.room==='city'&&!w.game?nearest(p.x,p.z):null
   if(cafe&&(!s||s.id!==cafe.s.id||s.d>170)){for(const o of cafe.set)dispose(o);setExtras('haul-cafe',[]);cafe=null}
   if(cafe||!s||s.d>130)return
-  // Before the shop's window (the canopy's own ground has a roof: only where there is no other). A station by the edge of a tile (Narva) may belong to the next one.
+  // Before the shop's window (the canopy's own ground has a roof: only where there is no other within a meal's reach). A station by the edge of a tile (Narva) may belong to the next one.
   const tiles=new Set([[0,0],[6,0],[-6,0],[0,6],[0,-6]].map(([u,v])=>town.current(s.at[0]+u,s.at[1]+v)));for(const t of tiles)if(!t?.built)return
-  let f=null,best=60;for(const t of tiles)for(const o of t.forecourts||[]){const d=Math.hypot(o.x-s.at[0],o.z-s.at[1])+(o.roof?50:0);if(d<best){best=d;f=o}}
+  let f=null,best=60;for(const t of tiles)for(const o of t.forecourts||[]){const d=Math.hypot(o.x-s.at[0],o.z-s.at[1])+(o.roof?40:0);if(d<best){best=d;f=o}}
   if(!f)return
   const c=Math.cos(f.a),n=Math.sin(f.a),at=(u,v)=>({x:f.x+u*c+v*n,z:f.z-u*n+v*c}),m=at(-f.l/2+.4,-.9),b=at(f.l/2-.5,-1.2)
   const o=person(m.x,m.z,s.look,s.who,4,trucker(stops.findIndex(q=>q.id===s.id)));o.rotation.y=f.a+Math.PI;const g=board(scene,s.name,'#7a3f22','#fff2d8');g.position.set(b.x,floor(b.x,b.z),b.z);g.rotation.y=f.a
