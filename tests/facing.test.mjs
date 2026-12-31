@@ -31,6 +31,7 @@ const other={
   'camps.js':[2,'the gate and its wall'],
   'camps-rules.js':[2,'the gate and the lorry'],
   'canvass-rules.js':[1,'along(): the way of a street'],
+  'contact.js':[1,'the dark under a car on its side, the way its underside looks'],
   'couriers-rules.js':[1,'the way of a street, as traffic.js has it'],
   'daypart.js':[2,'the leash and the waiting taxi or van'],
   'enn-rules.js':[1,'the bottle machine'],

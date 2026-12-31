@@ -23,9 +23,11 @@ async function crash(name,x,z,start){
   await A.page.evaluate(()=>{window.__eye=null});await B.page.evaluate(()=>{window.__eye=null})
 }
 if(only.includes('heli'))await crash('kopter',...await A.page.evaluate(()=>[test.heli.helipad.x,test.heli.helipad.z]),async()=>{
+  const {test,requestAnimationFrame}=globalThis // it runs in the page
   test.heli.board();for(let i=0;i<40&&!test.heli.at;i++)await new Promise(r=>setTimeout(r,100));const h=test.heli.at;if(!h)return 'no helicopter'
   Object.assign(h,{landed:false,spin:1,y:h.y+16,vx:-6,vz:5,vy:-11});for(const t=performance.now();test.heli.at&&performance.now()-t<6000;){h.vy=Math.min(h.vy,-11);await new Promise(requestAnimationFrame)}return !test.heli.at?'crashed':'still flies'})
 if(only.includes('plane'))await crash('lennuk',...await A.page.evaluate(()=>[test.plane.hangar.x,test.plane.hangar.z]),async()=>{
+  const {test,requestAnimationFrame}=globalThis // it runs in the page
   test.plane.board();for(let i=0;i<40&&!test.plane.at;i++)await new Promise(r=>setTimeout(r,100));const h=test.plane.at;if(!h)return 'no plane'
   Object.assign(h,{landed:false,power:1,speed:34,pitch:-.45,roll:.3,y:h.y+22,vy:-14});for(const t=performance.now();test.plane.at&&performance.now()-t<9000;){h.pitch=Math.min(h.pitch,-.4);await new Promise(requestAnimationFrame)}return !test.plane.at?'crashed':'still flies'})
 if(only.includes('boat')){
