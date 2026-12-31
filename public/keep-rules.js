@@ -7,7 +7,7 @@
 import {Frustum,Vector3} from './kit/math.js'
 
 export const BEYOND=4,TURN=22*Math.PI/180 // metres and radians to spare
-const SPREAD=2*Math.sin(TURN/2)
+export const SPREAD=2*Math.sin(TURN/2)
 // The ball of radius r, d metres from the camera, as large as it has to be taken for the camera to have this room: no ball that comes
 // into the picture of a camera within it is left out.
 export const widen=(r,d)=>r+BEYOND+SPREAD*(d+BEYOND)

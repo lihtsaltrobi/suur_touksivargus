@@ -3,7 +3,7 @@
 // nothing on the screen, a sixth of all the triangles. The card left those out by itself, but only after it was told of each.
 // The box is turned with the thing and asked against the camera's planes, MARGIN metres larger to every side for what sways in the wind.
 import {T} from './art.js'
-import {widen,farthest} from './keep-rules.js'
+import {BEYOND,SPREAD} from './keep-rules.js'
 
 const MARGIN=1,FEW=64 // up to so many instances each is asked by itself, of more only the box round them all
 export const stats={on:true,asked:0,out:0}
@@ -52,7 +52,10 @@ function beside(b,m,planes,eye,many,way){
   const ux=m[0]*b[3],uy=m[1]*b[3],uz=m[2]*b[3],vx=m[4]*b[4],vy=m[5]*b[4],vz=m[6]*b[4],wx=m[8]*b[5],wy=m[9]*b[5],wz=m[10]*b[5]
   let more=spare[0]
   if(eye){
-    more+=widen(0,farthest(way,x-eye[0],y-eye[1],z-eye[2])+Math.sqrt(ux*ux+uy*uy+uz*uz+vx*vx+vy*vy+vz*vz+wx*wx+wy*wy+wz*wz))
+    // (farthest() and widen() of keep-rules.js written out: some hundreds of times a picture, and each number handed over by itself is an object.)
+    const p=x-eye[0],q=y-eye[1],r=z-eye[2];let far=p*p+q*q+r*r
+    if(way){const a=p-way.x,b=q-way.y,c=r-way.z,d=a*a+b*b+c*c;if(d>far)far=d}
+    more+=BEYOND+SPREAD*(BEYOND+Math.sqrt(far)+Math.sqrt(ux*ux+uy*uy+uz*uz+vx*vx+vy*vy+vz*vz+wx*wx+wy*wy+wz*wz))
   }
   for(let i=0;i<many;i+=4){
     const a=planes[i],c=planes[i+1],d=planes[i+2]
