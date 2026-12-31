@@ -52,7 +52,7 @@ const spots={
   // B2111: the Swan in her rented yard, and by the gate whoever the last evening left there.
   asta:{at:at('sadam',4.6,1.4,Math.PI),after:'oovalve',line:'Minu kastid on nüüd puhtad. Päriselt. See võtab kole palju aega.'},
   villem:{at:gate(-5.6,14.4,Math.PI),after:'oovalve',when:c=>c.villem==='palka'||c.ots==='kuningas',line:'Mina valvan väravat. Kellel värav on lahti, selle lasen läbi.'},
-  arvo:{at:gate(-8.4,13.6,Math.PI-.5),after:'viimane',when:c=>c.ots==='aukodanik',line:'Meie aukodanik! Teie, teie... ma kohe ütlen. See on keele peal.'},
+  arvo:{at:gate(-5.4,13.6,Math.PI-.2),after:'viimane',when:c=>c.ots==='aukodanik',line:'Meie aukodanik! Teie, teie... ma kohe ütlen. See on keele peal.'},
   kolk:{at:gate(-4.6,-9.2,Math.PI),after:'viimane',when:c=>c.ots==='labidas',line:'Tõin saia. Pool on sinu. Teise poole sõin tee peal.'}
 }
 const people=new Map()

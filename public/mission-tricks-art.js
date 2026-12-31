@@ -150,13 +150,13 @@ export const trickArts={
   haul({d,body}){
     const r=ring(d.to,d.to.r,0x5fe0c0),c=d.top===undefined?scooter(d.no||'0471'):{g:d.top?thing(d.top):group(outside),draw(){}};let was=0,kick=0 // B2111: top: another thing on the roof, or '' for none
     return {
-      draw(s,now,time){
+      draw(s,now,time,v,m){
         r.draw(now);const car=s.in?body(s.in):null
         c.g.visible=!!car
         if(!car)return
         if(s.bad!==was){was=s.bad;kick=time+1.4}
         const wild=time<kick?Math.sin(time*18)*.35*(kick-time):0,x=Math.sin(car.rotation.y),z=Math.cos(car.rotation.y)
-        const back=d.back??.5;c.g.position.set(car.position.x+x*back,car.position.y+(d.roof||2.06),car.position.z+z*back)
+        const back=d.back??.5;c.g.position.set(car.position.x+x*back,car.position.y+(d.roof||2.06)-(d.roof&&s.in===m&&p.wear===3?1.04:0),car.position.z+z*back) // a wrecked lorry has come down (dents.js)
         c.g.rotation.set(0,car.rotation.y,s.bad*.12+wild,'YXZ');c.draw(time,time<kick?1:0)
       },
       clear(){r.clear();dispose(c.g)}

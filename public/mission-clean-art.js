@@ -108,7 +108,7 @@ export const cleanArts={
     const marks=d.to.map(o=>ring(o,o.r,0x5fe0c0)),l=litter(d),sorts=[[new T.CylinderGeometry(.075,.055,.17,8),0xf4f1e8],[new T.BoxGeometry(.34,.03,.24),0xe8d9a8],[new T.IcosahedronGeometry(.13,0),0x9fc4e0]],sacks=[],set=new T.Object3D();let was='',meshes=null,ground=0
     const lay=s=>{
       const n=[0,0,0]
-      for(let i=0;i<s.n;i++)if(!has(s.got,i)){const k=i%3,o=l[i];set.position.set(o.x,floor(o.x,o.z)+(d.field.up||0)+.09,o.z);set.rotation.set(k?0:PI/2,i*2.4,k===1?.1:0);set.scale.setScalar(1.25+(i%5)*.14);set.updateMatrix();meshes[k].setMatrixAt(n[k]++,set.matrix)}
+      for(let i=0;i<s.n;i++)if(!has(s.got,i)){const k=i%3,o=l[i];set.position.set(o.x,floor(o.x,o.z)+(d.field.up||0)+.09,o.z);set.rotation.set(k?0:PI/2,i*2.4,k===1?.1:0);set.scale.setScalar(1.6+(i%5)*.16);set.updateMatrix();meshes[k].setMatrixAt(n[k]++,set.matrix)}
       meshes.forEach((m,k)=>{m.count=n[k];m.instanceMatrix.needsUpdate=true})
     }
     return {

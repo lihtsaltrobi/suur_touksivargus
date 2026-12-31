@@ -24,7 +24,7 @@ export const mission={
         talk:[{who:t,text:'Meil on nii palju autosid, kui siin õues seisab. Ära luba rohkem, kui sa loed.'},{who:v,text:'Lubadus on võlg, millel ei ole numbrit. Ma ei tea, kuhu seda kirjutada.',wait:.4}]}
     ]},
     {id:'klaas',text:'Komisjon tahab proovisõitu',cp:own(1,7,PI),hour:11,show:table,cars:[lorry(own(-5,10.6,PI))],stand:[{who:a,at:own(3.4,12,0)}],do:[
-      {kind:'haul',text:'Sõida Punasele tänavale. Klaas on katusel ja peab täis jääma',ride:'BinLorry',top:'klaas',roof:3.3,back:.6,seat:'istu prügiautosse',most:5,to:{...P(6556,61.9),r:12},lost:'Klaas on tühi ja Arvo kingad on märjad. Alusta uuesti.',
+      {kind:'haul',text:'Sõida Punasele tänavale. Klaas on katusel ja peab täis jääma',ride:'BinLorry',top:'klaas',roof:3.3,back:.6,seat:'istu prügiautosse',most:5,to:{...P(6556,61.9),r:12},reach:1000,lost:'Klaas on tühi ja Arvo kingad on märjad. Alusta uuesti.',
         talk:[{who:a,text:'Klaas vett läheb katusele. Kui te kohal olete, tahan ma sellest juua.',wait:.3},{who:t,text:'Pidurda nagu vanaema. Mitte minu oma, minu oma pidurdas vastu seina.',wait:1},{who:t,text:'Mina hoian klaasil silma peal. Mitte kätt. Komisjon ütles, et kätt ei tohi.',wait:9}],
         quips:{bump:[{who:t,text:'Lained! Seal üleval on lained!'},{who:t,text:'Natuke läks üle. Aknapesu on nüüd tasuta kaasas.'},{who:t,text:'Klaas vaatab mulle otsa. Ta on solvunud.'}]}}
     ]},

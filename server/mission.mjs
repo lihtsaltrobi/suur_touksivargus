@@ -6,7 +6,7 @@
 // mind-ground.mjs; cast() is what the pages hear of them each round.
 // On disk is the step a run is at (pack), never its inside: after a restart that step begins again at its checkpoint.
 import {randomBytes} from 'node:crypto'
-import {M,cpOf,nextPart,offWay,bandOf} from '../public/mission-rules.js'
+import {M,cpOf,nextPart,offWay,bandOf,reachOf} from '../public/mission-rules.js'
 import {kinds} from '../public/mission-steps.js'
 import {gap,onFoot} from '../public/crew-job-common.js'
 import {missionOf as known} from '../public/missions.js'
@@ -45,7 +45,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
   const foes=(run,now)=>run.s?kindOf(run).foes?.(run.s,partOf(run),now)||[]:[]
   function isNear(run,q,now){
     const cp=cpOf(defOf(run),run.i);if(run.tram&&q.bus===run.tram.id)return true
-    return points(run).some(o=>offWay(q,cp,o)<=M.reach)||foes(run,now).some(o=>gap(q,o)<=M.reach)
+    const reach=reachOf(partOf(run));return points(run).some(o=>offWay(q,cp,o)<=reach)||foes(run,now).some(o=>gap(q,o)<=M.reach)
   }
   // This player's place, by time: true when they have just jumped further than anything drives.
   function track(run,r,p,now){

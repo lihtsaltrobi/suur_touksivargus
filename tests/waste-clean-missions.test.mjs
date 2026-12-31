@@ -52,6 +52,15 @@ test('guard, gust and sweep: nobody shoos from afar, a blast takes what is not h
   s=gust.begin(w,{players:1,now:0});gust.act(s,w,q,{do:'take',i:0},0);assert.equal(gust.act(s,w,q,{do:'hold'},s.at-W.warn+10),'ok');gust.tick(s,w,[q],s.at+10,.25,env);assert.equal(s.items[0].by,1)
   for(const d of parts(missionOf('laulupidu')).filter(d=>d.kind==='sweep')){const l=litter(d);assert.equal(l,litter(d));assert.ok(l.every(o=>Math.hypot(o.x-d.field.x,o.z-d.field.z)<30));const b=sweep.begin(d,{players:2,now:0});assert.equal(sweep.view(b,d).n,d.n[0]+d.n[1])}
 })
+// The streets from the yard to Punane go far round: whoever sits in the lorry there is still seen to sit in it (B2111).
+test('the glass on the roof: a driver on the long way round still counts as driving, one far off elsewhere does not',()=>{
+  const g=world({testState:false});for(const k in pick)delete pick[k];Object.assign(pick,{hind:'aus',lubadus:'tosi'})
+  g.w.wasteStory={may:()=>true,choseOf:()=>({...base}),workerOf:()=>null,state:()=>null,view:()=>null,answers:()=>null,won:()=>({})}
+  const m=missionOf('hange'),[a]=party(g,1,null,m.start);a.ask({mission:{start:m.id}},400);assert.equal(a.errors.length,0,String(a.errors))
+  const on=()=>m.steps[a.view.step].do[a.view.part].kind==='haul'&&a.view.s;for(let i=0;i<400&&!on();i++)g.run(500);assert.ok(on(),'the haul has begun')
+  a.bot=false;const drive=(x,z)=>{Object.assign(a.p,{ride:'BinLorry',speed:14});for(let i=0;i<120&&Math.hypot(a.p.x-x,a.p.z-z)>1;i++){const l=Math.hypot(x-a.p.x,z-a.p.z),k=Math.min(1,14/l);a.p.x+=(x-a.p.x)*k;a.p.z+=(z-a.p.z)*k;a.p.active=g.now;g.run(1000)}}
+  drive(5855,849);assert.equal(a.view.s.in,1);drive(5532,440);assert.equal(a.view.s.in,1,'790 m off the straight way');drive(4900,100);assert.equal(a.view.s.in,0)
+})
 const base={kapp:'saasele',raamat:'saasele',peatus:'ise',toost:'vait',koht:'leiavad',virve:'jaab',kasi:'tass'}
 const ways={
   aukodanik:{hind:'aus',lubadus:'tosi',villem:'tee',lugu:'tosi',aeg:'hoiata',streik:'ise',abi:'kool',pidu:'tops',ots:'aukodanik'},

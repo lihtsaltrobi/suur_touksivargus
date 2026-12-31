@@ -67,6 +67,8 @@ export function bandOf(def){
   return l
 }
 // Metres from q to the way a..b.
+// B2111: how far from the straight way one still takes part; a part whose streets go a long way round says more (reach).
+export const reachOf=d=>d?.reach||M.reach
 export function offWay(q,a,b){
   const u=b.x-a.x,v=b.z-a.z,f=Math.max(0,Math.min(1,((q.x-a.x)*u+(q.z-a.z)*v)/(u*u+v*v||1)))
   return Math.hypot(q.x-a.x-f*u,q.z-a.z-f*v)
@@ -112,6 +114,7 @@ export function faults(def){
     ids.add(s.id)
     if(!s.text||!s.do?.length)no('step '+s.id+' text or do')
     if(s.cp&&!at(s.cp))no('step '+s.id+' cp')
+    for(const d of s.do||[])if(d.reach!==undefined&&!(d.reach>=M.reach&&d.reach<=1500))no('step '+s.id+' reach')
     if((s.hour??def.hour)!==undefined&&!((s.hour??def.hour)>=0&&(s.hour??def.hour)<24))no('step '+s.id+' hour')
     if(s.sky!==undefined&&!Object.hasOwn(weathers,s.sky))no('step '+s.id+' sky')
     for(const c of s.cars||[])if(!/^[a-z]{1,8}$/.test(c.id||'')||!c.type||!at(c)||!Number.isFinite(c.a))no('step '+s.id+' car '+c.id)

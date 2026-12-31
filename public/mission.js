@@ -7,7 +7,7 @@ import {damage,callAmbulance} from './wounds.js'
 import {shielded} from './takecover-rules.js'
 import {shotLine} from './shot-line.js'
 import {onFoot} from './crew-job-common.js'
-import {M,offWay,cpOf} from './mission-rules.js'
+import {M,offWay,cpOf,reachOf} from './mission-rules.js'
 import {missionOf,shown,mayBegin} from './missions.js'
 import {perks,things} from './perk-rules.js'
 import {arts} from './mission-art.js'
@@ -137,7 +137,7 @@ function up(o){
 const lay=()=>{
   if(!inside()||!now.view.s&&!aboard())return false
   if(aboard()){fallen=performance.now();return true}
-  const cp=cpOf(def(),now.view.step),far=[...now.view.go.map(([x,z])=>({x,z})),cp].every(o=>offWay(p,cp,o)>M.reach)
+  const cp=cpOf(def(),now.view.step),far=[...now.view.go.map(([x,z])=>({x,z})),cp].every(o=>offWay(p,cp,o)>reachOf(def().steps[now.view.step].do[now.view.part]))
   if(far)return false
   fallen=performance.now();return true
 }

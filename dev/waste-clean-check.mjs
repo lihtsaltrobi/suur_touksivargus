@@ -33,7 +33,7 @@ const shut=()=>page.evaluate(()=>g.phoneApp.close?.(false)).then(()=>sleep(500))
 try{
   await page.evaluate(async()=>{window.g=await import('./game.js');const M=await import('./mission.js');setInterval(()=>{M.now.debug=false},50);const {earn}=await import('./earn.js')
     for(let i=0;i<20;i++){earn(g.stats,900,'game');await new Promise(r=>setTimeout(r,110))}g.net.send({prygi:{test:{rounds:2}}})});await sleep(400)
-  const m=inYard(1,11);await go(m,inYard(2,-10));await page.keyboard.down('Escape');await sleep(1600);await page.keyboard.up('Escape');await sleep(600) // the first scene of the game
+  const m=inYard(1,11);await go(m,inYard(2,-10));await page.evaluate(async()=>{const c=await import('./cutscene.js');setInterval(()=>{if(c.active())c.stop('s')},300)});await sleep(900) // the scenes of the main story
   await page.evaluate(()=>test.wasteFirm.load(true));await until(`!!test.wasteFirm.skill`)
   await page.evaluate(p=>test.wasteFirm.send('found',{name:'Puhas Hoov',colour:3,sign:'kass',price:p}),R.R.price);ok('the firm is founded',await until(`!!test.wasteFirm.live()`))
   await state([],{},{},true);await press('Hiljem');ok('the honest road is offered',await page.evaluate(async()=>(await import('./missions.js')).own.open('hange')),await page.evaluate(()=>test.wasteStory.view))
