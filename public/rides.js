@@ -203,11 +203,13 @@ export function bump(v,o,angle,rolled=false){
 // A parked light one as a solid, standing or lying. Its done() puts its way on its entry; till that is known it falls by
 // `falling` (B1982).
 const falling=new Map() // id → {way: still growing, at, from: since when by the clocks of the page and of the server, hard: the blows before this one}
+// Where one that still goes by `falling` lies when its way is known to its end.
+const ending=({way})=>{const e=way.rows.at(-1);return {way,p:e.slice(1,4),q:e.slice(4,8)}}
 const light=v=>!enclosed(v.type)&&!!hulls[v.type]
 // B2329: a car, a van or a lorry, which the compiled physics (topple-core.js) lets slide, push others along and turn over.
 const heavy=v=>enclosed(v.type)&&!!hulls[v.type]&&hulls[v.type].size[0]>1.3&&!!masses[v.type]
 function solidRide(v,blow=1.5,more={},thrown=false){
-  const form=rideForm(v.type),live=falling.get(v.id),r=live||v.fell&&laid(v),since=live?G.elapsed-live.at:r?(net.now()-(playing.get(v.id)?.from??0))/1000:9,on=r&&since<r.way.end // it falls still
+  const form=rideForm(v.type),live=falling.get(v.id),r=live?ending(live):v.fell&&laid(v),since=live?G.elapsed-live.at:r?(net.now()-(playing.get(v.id)?.from??0))/1000:9,on=r&&since<r.way.end // it falls still
   if(on)sample(r.way,since,still)
   const q=on?still.q:r?r.q:yawed(v.a||0),at=on?still.p:[v.x,floor(v.x,v.z)+.09+(r?rise(form.points,q):form.com),v.z]
   const o=!on&&heavy(v)&&parked.get(v.id)
@@ -266,7 +268,7 @@ function laid(v){
 }
 // Draws the ride v as it falls or lies: after its fall it lies where the entry says, wherever it was pushed since.
 function lay(o,v){
-  const live=falling.get(v.id),e=live&&live.way.end<Infinity&&live.way.rows.at(-1),r=e?{way:live.way,p:e.slice(1,4),q:e.slice(4,8)}:live||laid(v),form=rideForm(v.type),q=playing.get(v.id),t=live?G.elapsed-live.at:q?.at===v.fell.at?(net.now()-q.from)/1000:9
+  const live=falling.get(v.id),r=live?ending(live):laid(v),form=rideForm(v.type),q=playing.get(v.id),t=live?G.elapsed-live.at:q?.at===v.fell.at?(net.now()-q.from)/1000:9
   let at,turn
   if(heavy(v)&&r.q&&t>=r.way.end&&upright(r.q)){o.lies=null;return} // it stands on its wheels again: drawn as any other
   if(t<r.way.end){sample(r.way,t,still);at=still.p;turn=still.q}
