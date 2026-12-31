@@ -17,7 +17,7 @@ export function lorryOf(ride){
   if(v.owner)for(const q of w.others)if(q.id===v.owner&&q.ride===L.type){const o=G.actors.get(q.id);return {x:o?.position.x??q.x,z:o?.position.z??q.z,y:o?.position.y??q.y,a:o?.rotation.y??q.a,speed:q.speed||0,driver:q.id,o}}
   const o=G.parked.get(ride);return {x:v.x,z:v.z,y:o?.position.y,a:v.a,speed:0,driver:0,o}
 }
-function one(key,ride,o,speed){
+export function draw(key,ride,o,speed){ // B2112: also for those of the street traffic (bin-lorries.js), before this module's own frame
   if(!o||Math.hypot(camera.position.x-o.position.x,camera.position.z-o.position.z)>220)return
   let q=held.get(key);if(!q||q.o!==o){if(q)dispose(q.w.g);q={o,w:works(outside),beep:0,was:''};held.set(key,q);q.w.g.name='Prügiauto tõstuk'}
   const g=q.w.g,l=lifts.get(ride),now=net.now(),ms=l?.fell?now-l.fell:-1
@@ -32,9 +32,9 @@ function one(key,ride,o,speed){
 }
 onFrame(475.6,()=>{
   if(!w.game&&p.room==='city'){
-    for(const v of G.rides)if(v.type===L.type)one('parked:'+v.id,v.id,G.parked.get(v.id),0)
-    for(const [id,{o,r}] of G.rolled)if(r.type===L.type)one('roll:'+id,r.id,o,1)
-    for(const q of everybody())if(q.ride===L.type&&q.room==='city')one('p'+(q===p?'me':q.id),idOf(q),G.actors.get(q===p?'me':q.id),q.speed||0)
+    for(const v of G.rides)if(v.type===L.type)draw('parked:'+v.id,v.id,G.parked.get(v.id),0)
+    for(const [id,{o,r}] of G.rolled)if(r.type===L.type)draw('roll:'+id,r.id,o,1)
+    for(const q of everybody())if(q.ride===L.type&&q.room==='city')draw('p'+(q===p?'me':q.id),idOf(q),G.actors.get(q===p?'me':q.id),q.speed||0)
   }
   for(const [k,q] of held)if(q.seen!==G.elapsed){dispose(q.w.g);held.delete(k)}
   return held.size?undefined:seldom

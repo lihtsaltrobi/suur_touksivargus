@@ -10,7 +10,7 @@ import '../public/trucks-art.js'
 import {validState} from '../server/state.mjs'
 
 test('B1396: some vans of the traffic are lorries, long ones only on wide streets, the same for everyone',()=>{
-  const count=(width,country)=>{const n={};for(let i=0;i<4000;i++){const id=[i*300,300,i%18].join(','),q=load(id,width,country);assert.deepEqual(q,load(id,width,country));n[q.type]=(n[q.type]||0)+1;if(q.type!=='Van')assert.ok(paints[q.type].includes(q.color))}return n}
+  const count=(width,country)=>{const n={};for(let i=0;i<4000;i++){const id=[i*300,300,i%18].join(','),q=load(id,width,country,true);assert.deepEqual(q,load(id,width,country,true));n[q.type]=(n[q.type]||0)+1;if(q.type!=='Van')assert.ok(paints[q.type].includes(q.color))}return n}
   const lane=count(5.5,false),town=count(9,false),road=count(9,true)
   assert.ok(!lane.Rig&&!lane.Timber&&lane.Truck>400&&lane.Van>1500)
   assert.ok(town.Van>town.Truck&&town.Truck>town.Rig&&town.Rig>town.Timber&&town.Timber>0)

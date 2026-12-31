@@ -304,7 +304,8 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           const look=officer?uniformed(wardrobe(seed)):coder?dev(wardrobe(seed),seed):lv&&scarf(id)?{...wardrobe(seed),scarf:1}:fi?finnLook(wardrobe(seed),id,today.season):wardrobe(seed)
           const wheels=walk&&!officer&&mount(seed) // B1393
           const mate=walk&&!officer&&!coder&&!wheels&&company&&joinsGroup(id,company.members)?company:null // B1183
-          const style=police?{type:patrolType(seed)}:mupo?{type:'Car'}:seed%8===2?load(id,width,country(id)):bodywork(id,walk||!!t.exotic) // B1396
+          const style=police?{type:patrolType(seed)}:mupo?{type:'Car'}:seed%8===2?load(id,width,country(id),walk||!!t.binned):bodywork(id,walk||!!t.exotic) // B1396
+          if(!walk&&style.type==='BinLorry')t.binned=id // B2112
           if(!walk&&style.type&&exotics.includes(style.type))t.exotic=id // B1884: one to a tile, never spent on a walker
           // Every fifth plain car is a taxi, never a patrol car. B1616: most of them a ride-hailing car in its own paint
           // (bolt-rules.js), picked from the id, the rest the green Takso.

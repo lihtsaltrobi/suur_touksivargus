@@ -6,15 +6,16 @@ export const lorries=['Truck','Rig','Timber','BinLorry'],heavy=type=>type==='Doz
 // Every eighth traffic car was a van. Now some of those are lorries: long ones only on wide streets, timber mostly
 // in the country. country: the tile lies outside the towns.
 export const paints={Van:vanPaints, // B1820
-  Truck:[0xe9ecef,0x2f6db3,0xc8392f,0x3d7d4c,0xf0b429],Rig:[0xd23b2e,0x1f4e8c,0xf2f3f4,0x2f7d5b,0x3a3f47],Timber:[0x2f7d3c,0xc8392f,0xf2f3f4,0x1f4e8c]
+  Truck:[0xe9ecef,0x2f6db3,0xc8392f,0x3d7d4c,0xf0b429],Rig:[0xd23b2e,0x1f4e8c,0xf2f3f4,0x2f7d5b,0x3a3f47],Timber:[0x2f7d3c,0xc8392f,0xf2f3f4,0x1f4e8c],BinLorry:[0xe8842a] // B2112
 }
 export const firm=0xe9ecef // B1820: this box lorry's box is teal, the others' white
-export function load(id,width,country){
+export function load(id,width,country,binned=false){
   let h=11
   for(const c of id)h=(Math.imul(h,33)^c.charCodeAt(0))>>>0
   h=Math.imul(h^h>>>15,0x2c1b3c6d)>>>0;h^=h>>>13
   const n=(h>>>0)%16,long=width>=7
-  const type=n<(country?5:9)?'Van':n<(country?8:13)?'Truck':long?country||n===15?'Timber':'Rig':n%2?'Truck':'Van'
+  // B2112: of those in town every third collects the bins (bin-lorries.js), one to a tile: binned, when it has its own.
+  const type=!country&&!binned&&n>4&&n<10?'BinLorry':n<(country?5:9)?'Van':n<(country?8:13)?'Truck':long?country||n===15?'Timber':'Rig':n%2?'Truck':'Van'
   return {type,color:paints[type][(h>>>8)%paints[type].length]}
 }
 // The narrowest street each may turn into; B1884: the moped car, its own test of a street: no fast road.

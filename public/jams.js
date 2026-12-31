@@ -12,6 +12,7 @@ import {weekday} from './piro-rules.js'
 import {weekendDay} from './throng-rules.js'
 import {housed,slow} from './car-mix-rules.js'
 import {mappedNear} from './speeding-rules.js'
+import {works} from './bin-lorries-rules.js'
 import {G,net,town,onFrame,testApi,seldom} from './game.js'
 
 // out: cars out; loaded: all the tiles' cars that have a need; lights: loaded junctions with lights; stops: stop line
@@ -52,7 +53,7 @@ export function jams(tiles,time,px,pz,obstacles,watched,boxes,about){
     const d=density(minutes,car.cls,weekend)
     // A rush hour car (need 1 and more) only near the player (jams-rules.js close).
     const near=car.need<1||!car.home||close(Math.hypot(car.home.x-px,car.home.z-pz),car.on)
-    car.ratio=d>0&&near&&!atHome(t,car)?car.need/d:Infinity
+    car.ratio=car.type==='BinLorry'?near&&works(minutes)?.01:Infinity:d>0&&near&&!atHome(t,car)?car.need/d:Infinity // B2112: the bins are collected in the morning, busy or not
     ratios.push(car.ratio)
   }
   const most=capFor(G.quality),scale=gate(ratios,most)

@@ -334,6 +334,7 @@ import './haul-view.js'
 import './haul-app.js'
 import './lumi.js' // B2099: the snow-shoveller's work, with lumi-art.js
 import './waste.js' // B2107: the bin lorry's crew, with waste-bins.js, waste-lorry.js and waste-art.js
+import './bin-lorries.js' // B2112: the bin lorries of the street traffic at work
 import './waste-stations.js' // B2323: the waste stations where the real ones are, sorting by kind
 import './santa.js' // B1937
 import './standup.js' // B1908: the morning ring in front of the office
