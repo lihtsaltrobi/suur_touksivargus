@@ -14,7 +14,8 @@ import {cityMinutes,daylightAt} from './clock.js'
 import {heard} from './animal-fear.js'
 import {G,scene,camera,onFrame,onSetup,testApi,p,w,net,town,everybody,seldom} from './game.js'
 import {MARGIN} from './rest-rules.js'
-import {herdAt,panels,gateOf,sides,animal,kinds,scares,louds,flee,settle,hash} from './herd-rules.js'
+import {herdAt,panels,gateOf,sides,animal,kinds,scares,louds,flee,settle,hash,sleep} from './herd-rules.js'
+import {soft} from './cow-tip-rules.js'
 import {pools,ready,step,sizeOf,tintOf} from './herds-art.js'
 import {calls} from './horse-sound.js'
 
@@ -39,7 +40,7 @@ const owns=(t,x,z)=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
 floors.push(t=>{
   if(!t.blocks||!ready())return
   const h=extra.find(h=>owns(t,h.x,h.z))||herdAt(t.x,t.z,t.cover,t.blocks.length,freeOn(t))
-  t.herd=h&&{...h,left:Array.from({length:h.n},()=>({x:0,z:0,vx:0,vz:0,until:0,on:false,a:null,way:0,px:NaN,pz:NaN,y:0}))}
+  t.herd=h&&{...h,left:Array.from({length:h.n},()=>({x:0,z:0,vx:0,vz:0,until:0,on:false,a:null,way:0,px:NaN,pz:NaN,y:0,deep:0,woken:0,tip:false,act:false}))}
   if(!h)return
   t.keep.push([h.x,h.z,h.r+2.5])
   if(!h.fence)return
@@ -57,10 +58,14 @@ floors.push(t=>{
 
 // ---- Seen every frame: the near ones, and a few times a second the far ones.
 let art=null,made=false
-const night=t=>daylightAt(cityMinutes(t*1000,net.epoch))<.35
+let wished=null // B2206: the night a check asked for
+const night=t=>wished??daylightAt(cityMinutes(t*1000,net.epoch))<.35
+export const herdNight=night
 const holds=[] // (herd, i) -> true when that animal is not there (ridden, or drawn by riding.js)
 export const hold=f=>holds.push(f)
-const out={},movers=[],view=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere()
+// B2206: cow-tip.js draws the cow somebody stands by, and the one that goes over: left[i].tip says so (she is worked out here all the same,
+// left[i].at), .act that she does not stand where the rules have her. .deep: how deep she sleeps on her feet; awake until .woken.
+const out={},paces=new WeakMap(),movers=[],view=new T.Frustum(),m=new T.Matrix4(),ball=new T.Sphere()
 // Where animal i of a herd is now, with what frightened it counted in.
 export function whereIs(h,i,into={}){animal(h,i,net.now()/1000,night,into);const q=h.left?.[i];if(q?.on){into.x+=q.x;into.z+=q.z;into.v=Math.hypot(q.vx,q.vz);if(into.does!=='walk')into.does='stand'}return into}
 export function* herds(){for(const t of town.tiles.values())if(t.herd)yield t.herd}
@@ -70,8 +75,11 @@ function threats(){
   movers.length=0
   for(const q of everybody()){
     if(!Number.isFinite(q.x)||q.room!=='city')continue
+    // How fast one on foot goes: a cow lets somebody who sneaks come near.
+    let w=paces.get(q);if(!w)paces.set(q,w={x:q.x,z:q.z,at:G.elapsed-1,v:9});const since=G.elapsed-w.at
+    if(since>.05){w.v=Math.hypot(q.x-w.x,q.z-w.z)/since;w.x=q.x;w.z=q.z;w.at=G.elapsed}
     const v=Math.abs(q.speed||0),horse=q.ride==='Horse',kind=horse?'horse':q.ride?v>1.5?'car':'walk':q.moving&&q===p&&G.sprint?'fast':'walk'
-    movers.push({x:q.x,z:q.z,a:q.a,v:q.ride?v:0,r:scares[kind]})
+    movers.push({x:q.x,z:q.z,a:q.a,v:q.ride?v:0,r:scares[kind],foot:!q.ride,sneaks:!q.ride&&w.v<soft})
   }
   for(const {actor,speed,stolen} of town.about.cars)if(!stolen&&speed>2&&Math.abs(actor.position.x-p.x)<near&&Math.abs(actor.position.z-p.z)<near)movers.push({x:actor.position.x,z:actor.position.z,a:actor.rotation.y,v:speed,r:scares.car})
 }
@@ -82,7 +90,7 @@ function frighten(h,now){
     const ahead=o.v>3?o.v*1.3:0
     if(Math.hypot(o.x-h.x,o.z-h.z)>h.r+20+ahead)continue
     for(let i=0;i<h.n;i++){
-      const q=h.left[i];if(q.until>now+.4)continue
+      const q=h.left[i];if(q.until>now+.4||q.act||h.kind==='lehm'&&(o.sneaks||o.foot&&q.deep>0))continue // whether steps wake her: server/cows.mjs
       animal(h,i,net.now()/1000,night,out)
       const x=out.x+q.x,z=out.z+q.z,sx=-Math.sin(o.a||0),sz=-Math.cos(o.a||0),f=Math.max(0,Math.min(ahead,(x-o.x)*sx+(z-o.z)*sz)),fx=o.x+sx*f,fz=o.z+sz*f
       const d=Math.hypot(x-fx,z-fz)
@@ -95,7 +103,7 @@ heard.add((x,z,kind)=>{
   const r=louds[kind];if(!r||w.game)return
   for(const h of herds()){
     const d=Math.hypot(h.x-x,h.z-z);if(d>r+h.r)continue
-    for(let i=0;i<h.n;i++){animal(h,i,net.now()/1000,night,out);const q=h.left[i];if(Math.hypot(out.x+q.x-x,out.z+q.z-z)<r){flee(q,out.x,out.z,x,z,kinds[h.kind].run*(.8+.3*hash(i,h.i)),G.elapsed);q.on=true}}
+    for(let i=0;i<h.n;i++){animal(h,i,net.now()/1000,night,out);const q=h.left[i];if(!q.act&&Math.hypot(out.x+q.x-x,out.z+q.z-z)<r){flee(q,out.x,out.z,x,z,kinds[h.kind].run*(.8+.3*hash(i,h.i)),G.elapsed);q.on=true}}
   }
 })
 export const stats={near:0,far:0,herds:0}
@@ -113,7 +121,7 @@ function draw(dt){
     for(let i=0;i<h.n;i++){
       let gone=false;for(const f of holds)if(f(h,i)){gone=true;break}
       if(gone)continue
-      const q=h.left[i]
+      const q=h.left[i];if(q.act)continue
       animal(h,i,t,night,out)
       let does=out.does,v=out.v,way=out.way,a=out.a
       if(q.on){
@@ -123,6 +131,8 @@ function draw(dt){
       }
       q.a=q.a===null||!close?a:turned(q.a,a,Math.min(1,dt*(q.on?7:2.2)))
       if(!(Math.abs(q.px-out.x)+Math.abs(q.pz-out.z)<.12)){q.y=tile.height(out.x,out.z);q.px=out.x;q.pz=out.z}
+      if(q.tip){const s=q.at??={};s.x=out.x;s.y=q.y;s.z=out.z;s.does=does;s.way=way;s.v=v;continue}
+      if(does==='stand'&&q.deep>0&&close)does=q.deep<.5?'doze':'sleep'
       if(close&&Math.hypot(out.x-camera.position.x,out.z-camera.position.z)<near){art.add(h.kind,does==='walk'?step(h.kind,way,v):does,out.x,q.y,out.z,q.a,sizeOf(h,i),tintOf(h,i));stats.near++}
       else{art.add(h.kind,'far',out.x,q.y-(does==='lie'?.5*kinds[h.kind].height:0),out.z,q.a,sizeOf(h,i),tintOf(h,i));stats.far++}
     }
@@ -149,9 +159,10 @@ onFrame(477,dt=>{
     look=now+.2;threats()
     for(const h of herds())if(Math.hypot(h.x-p.x,h.z-p.z)<near+h.r+40){
       frighten(h,now)
+      if(h.kind==='lehm')for(let i=0;i<h.n;i++){const q=h.left[i];q.deep=q.on||q.woken>net.now()?0:sleep(h,i,net.now()/1000,night)}
       if(now>call&&Math.hypot(h.x-p.x,h.z-p.z)<55){call=now+7+13*Math.random();if(!night(net.now()/1000))calls[h.kind](Math.hypot(h.x-p.x,h.z-p.z))}
     }
   }
   draw(dt)
 })
-testApi({herds:{list:()=>[...herds()].map(({left,...h})=>h),stats,whereIs,night:()=>night(net.now()/1000),made:()=>made}})
+testApi({herds:{wish:v=>{wished=v},list:()=>[...herds()].map(({left,...h})=>h),stats,whereIs,night:()=>night(net.now()/1000),made:()=>made}})

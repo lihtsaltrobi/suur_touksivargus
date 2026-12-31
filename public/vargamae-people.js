@@ -36,6 +36,9 @@ export const looks={
       const y=group(body,0,1.47,.06);cyl(y,wood,0,0,0,.05,1.3,.05).rotation.z=Math.PI/2
       for(const e of [-1,1]){cyl(y,0x6a5a44,e*.6,-.33,0,.012,.62,.012);cyl(y,wood,e*.6,-.76,0,.27,.28,.27);cyl(y,0x5b7f8f,e*.6,-.625,0,.23,.012,.23)}
       return {}}},
+  // B2206: the farmer whose cow somebody pushed over (cow-tip.js).
+  talunik:{look:2,at:{model:0,hair:0,hairColor:6,skin:0,gear:1,bag:3,tall:4,mass:11,fit:[7,6,1,5,4,10]},name:'Taluperemees',
+    dress({head,forearms}){brim(head,0x5d6b3c,0,.1,.46);const s=group(forearms[1],0,-.35,-.05);s.rotation.x=1.2;cyl(s,wood,0,-.3,0,.03,1.3,.03);return {}}},
   sulane:{look:3,at:{model:0,hair:0,hairColor:4,skin:0,gear:0,bag:3,tall:6,mass:6,fit:[4,5,1,5,2,10]},name:'Sulane Juss',
     dress({head,forearms}){brim(head,straw,0,.11,.72);const s=group(forearms[1],0,-.35,-.05);s.rotation.x=1.25;cyl(s,wood,0,-.35,0,.033,1.5,.033);box(s,0x55524e,0,-1.08,-.09,.18,.03,.2);return {hoe:s}}}
 }

@@ -325,6 +325,7 @@ import './farm-animals.js' // B1562
 import './farm-yard.js' // B1609
 import './farm-machines.js' // B1563
 import './herds.js' // B1800
+import './cow-tip.js' // B2206: with cow-model.js, cow-pose.js
 import './riding.js' // B1800
 import './horse-thief.js' // B1800
 import './deals.js' // B2317: the bank's deals: the owners and the people of their hitches
