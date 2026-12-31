@@ -21,7 +21,7 @@ export const customers={
   saun:{name:'Ühistu Saun Keldris',who:'Leiliülem Tiina',model:1,line:'Prügi on kuiv, leil on märg. Ära neid segi aja.',thanks:'Puhas töö. Reedel on kerist vaba.'}
 }
 export const sorts={maja:{name:'Ühistu',gives:'Kõike natuke, kõige rohkem metalli'},pood:{name:'Pood',gives:'Kastides on peamiselt papp'},resto:{name:'Söögikoht',gives:'Palju taarat, aga käia tuleb iga päev'}}
-export const lorries={vana:{name:'Vana prügiauto',line:'Mahutab vähem ja läheb kergemini katki. Uks käib kinni lükates.'},uus:{name:'Uuem prügiauto',line:'Mahutab poole rohkem, sõidab kiiremini ja ei jää nii kergesti seisma.'}}
+export const lorries={vana:{name:'Vana prügiauto',line:'Mahutab vähem ja läheb kergemini katki. Uks käib kinni lükates.'},uus:{name:'Uuem prügiauto',line:'Mahutab poole rohkem, sõidab kiiremini ja ei jää nii kergesti seisma.'},elekter:{name:'Elektriline prügiauto',line:'Vaikne nagu mõte. Kütust peaaegu ei kulu. Kassid ei jõua eest ära.'}}
 export const loads={paras:{name:'Nii palju kui mahub',line:'Ülejäänu järele minnakse teise ringiga'},triiki:{name:'Triiki täis',line:'Üks ring vähem, aga ülekoormatud auto läheb kergesti katki'}}
 export const prices={odav:{name:'Odav',line:'Kolm Kotti siit midagi ei võida'},tava:{name:'Tavaline',line:'Kolm Kotti piilub vahel üle aia'},kallis:{name:'Kallis',line:'Kolm Kotti tuleb kindlasti üle pakkuma'}}
 export const stuff={paber:{name:'Papp ja paber',of:'pakki',line:'Vihmaga läheb märjaks',color:0xb78d5c},metall:{name:'Metall',of:'kilo',line:'Ei karda midagi peale magneti',color:0x8d99a6},taara:{name:'Taara',of:'kasti',line:'Kõliseb ja annab raha tagasi',color:0x4f9a63}}

@@ -41,7 +41,7 @@ function walk(want){
 
 test('a pure, an honest and a mixed player each reach their end; both ends are there for who turns round, and it costs',()=>{
   for(const [who,end] of [['pere','pere'],['aus','aus'],['segu','aus'],['tagasi','aus'],['hiline','pere']]){
-    const {s,b,said}=walk(players[who]);assert.equal(s.end,end,who+' '+S.lean(s.chose));assert.deepEqual(s.done,S.order);assert.equal(S.nextOf(s),end==='pere'?'istung1':'','the family rings on (B2110), nobody else')
+    const {s,b,said}=walk(players[who]);assert.equal(s.end,end,who+' '+S.lean(s.chose));assert.deepEqual(s.done,S.order);assert.equal(S.nextOf(s),end==='pere'?'istung1':'hange','the family rings on (B2110), or the city (B2111)')
     assert.ok(b.deals.length>=1&&b.lorries.length>=1&&b.fame>0,who+': the firm is still there')
     const t=S.sentence(s.chose,s.end);assert.ok(/^Sa .+ ja .+\. Sa .+ ja .+\. Nüüd on sul/.test(t),t)
     if(who==='tagasi')assert.ok(said.filter(t=>/Kaotasid ühe lepingu/.test(t)).length>=1,'the way back takes a contract')

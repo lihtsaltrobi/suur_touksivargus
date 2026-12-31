@@ -126,7 +126,7 @@ function goOn(b,r,t,note){
   }
   if(r.k>=r.ts.length)over(b,r,note)
 }
-const over=(b,r,note)=>{const m=tour(r.ids).m;b.today.m+=m;charge(b,'fuel',Math.round(R.fuel*m/1000),note);b.rounds=b.rounds.filter(o=>o!==r)}
+const over=(b,r,note)=>{const m=tour(r.ids).m;b.today.m+=m;charge(b,'fuel',Math.round(R.fuel*m/1000*(R.lorries[lorryAt(b,r.m)?.type]?.fuel||1)),note);b.rounds=b.rounds.filter(o=>o!==r)}
 // A customer's bins are empty.
 function empty(b,r,p,bins,t,note){
   const d=dealAt(b,p),n=at(t).n;r.load+=bins;b.today.bins+=bins;b.total++;if(!d)return 0
@@ -224,6 +224,7 @@ export const acts={
   buy(b,{type,price},now,luck,note=none){
     if(b.rest)return no(shut)
     if(!own(R.lorries,type))return no('?')
+    if(type==='elekter'&&!b.volt)return no('Elektriautot ei ole kusagil laadida') // B2111: the story's boiler
     if(b.lorries.length>=R.most)return no('Õues on ruumi '+R.most+' autole')
     const c=R.lorries[type].price;if(price!==c)return no('Hind on muutunud · nüüd '+say(c));if(b.till<c)return short(b,c)
     b.till-=c;note('more',-c,1);const l={i:b.next++,type,down:0};b.lorries.push(l);return {ok:true,m:l.i}
@@ -274,7 +275,8 @@ export function whereIs(b,q,now){
   const r=roundBy(b,q.n);if(r){const w=whereRound(r,now);return w?.at&&w.at!=='tip'?{at:'place',p:w.at}:{at:'road',i:r.i}}
   return Staff.onDuty(b,q,now,b.day)?{at:'yard'}:null
 }
-export const seen=(b,now=b.clock)=>({kind:'jaatmed',kit:b.kit,seed:b.seed,rest:b.rest,open:b.open&&!b.rest,store:stuffKeys.map(k=>Math.round(b.store[k]/heapOf(b)*4)),bids:b.deals.filter(d=>d.bid).map(d=>d.p),
+export const seen=(b,now=b.clock)=>({kind:'jaatmed',...b.lopp&&{lopp:b.lopp}, // B2111: how the story ended stands in the yard for everybody
+  kit:b.kit,seed:b.seed,rest:b.rest,open:b.open&&!b.rest,store:stuffKeys.map(k=>Math.round(b.store[k]/heapOf(b)*4)),bids:b.deals.filter(d=>d.bid).map(d=>d.p),
   people:b.people.map(q=>({n:q.n,off:q.off,mood:rates.mood,where:whereIs(b,q,now)})),lorries:b.lorries.map(l=>({i:l.i,type:l.type,out:!!roundOf(b,l.i),down:l.down>now}))})
 export const meetReach=34
 export function meetAt(b,q,now){const w=whereIs(b,q,now);return !w?null:w.at==='place'?byId[w.p].lorry:w.at==='yard'?yard:null}
@@ -297,7 +299,7 @@ export function todo(b,now){
   if(b.rounds.length)return {k:'work',text:b.rounds.length===1?'Üks auto on ringil.':b.rounds.length+' autot on ringil.'}
   const next=Math.min(...b.deals.map(d=>d.due));return {k:'calm',text:'Kõik kastid on tühjad. Järgmine ring on '+dayWord(next,n)+'.'}
 }
-export const kinds={sales:'Tühjad kastid',stuff:'Papp, metall ja taara',gift:'Ootamatused',erivedu:'Eriveod',gate:'Jaama värav',fuel:'Kütus',repair:'Remont',wage:'Palk',bonus:'Preemiad',friend:'Sõbra osa',hire:'Tööriided',rent:'Õue rent',fine:'Trahvid',damage:'Kahjud ja kohvid',help:'Kolm Koti abi',more:'Autode ost',kit:'Varustus',put:'Panid juurde',take:'Võtsid välja'}
+export const kinds={sales:'Tühjad kastid',stuff:'Papp, metall ja taara',gift:'Ootamatused',erivedu:'Eriveod',jaam:'Linn ja sorteerimisjaam',gate:'Jaama värav',fuel:'Kütus',repair:'Remont',wage:'Palk',bonus:'Preemiad',friend:'Sõbra osa',hire:'Tööriided',rent:'Õue rent',fine:'Trahvid',damage:'Kahjud ja kohvid',help:'Kolm Koti abi',more:'Autode ost',kit:'Varustus',put:'Panid juurde',take:'Võtsid välja'}
 export const signKind=signs
 export const dayProfit=lines=>lines.filter(l=>!signs(l.kind)).reduce((s,l)=>s+l.cents,0)
 // How far one is from founding the firm; skill: {rounds} driven to the end for Kolm Kotti (server/waste.mjs).

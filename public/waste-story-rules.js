@@ -6,6 +6,7 @@ import {offers,payOf,roundWith,roundOf,dayNumber,R} from './waste-firm-rules.js'
 import {known} from './business-parts.js'
 import {DAY} from './business-rates.js'
 import * as Family from './waste-family-rules.js' // B2110
+import * as Clean from './waste-clean-rules.js' // B2111
 
 export const order=['raskekast','kotlet','juubel','kviitung','talgud']
 export const START={deals:6,fame:60,days:5} // contracts, a good name, days with work done
@@ -57,8 +58,8 @@ export const decisions={
     tass:{lean:0,end:'aus',who:{saask:'Sa jõid mu kohvi lõpuni. Keegi ei ole seda varem teinud.',vanahaerra:'Labidas jäi maha.'}}
   }
 }
-// B2110: and what is decided on the mafia road.
-const all={...decisions,...Family.decisions}
+// B2110, B2111: and what is decided on the two roads after the clearing.
+const all={...decisions,...Family.decisions,...Clean.decisions}
 const pick=(chose,k)=>{const v=chose?.[k];return Object.hasOwn(all,k)&&typeof v==='string'&&Object.hasOwn(all[k],v)?all[k][v]:null}
 // Only what the story knows, whatever else stands there.
 export const clean=chose=>Object.fromEntries(Object.keys(all).filter(k=>pick(chose,k)).map(k=>[k,chose[k]]))
@@ -70,7 +71,7 @@ export const endOf=chose=>pick(chose,'kasi')?.end||''
 export const memory=(chose,who)=>Object.keys(all).map(k=>pick(chose,k)?.who[who]).filter(Boolean).slice(-4)
 
 // ---- The seven. The missions give them faces and places; here is how each speaks of the player now.
-export const names={vanahaerra:'Vanahärra Leopold',kenno:'Kenno',leida:'Leida',virve:'Virve',saask:'Uurija Sääsk',kolk:'Ülo Kolk',asta:'Proua Asta'}
+export const names={vanahaerra:'Vanahärra Leopold',kenno:'Kenno',leida:'Leida',virve:'Virve',saask:'Uurija Sääsk',kolk:'Ülo Kolk',asta:'Proua Asta',kaja:'Ajakirjanik Kaja',mari:'Mari'}
 export function mood(chose){
   const s=side(chose)
   return [
@@ -83,14 +84,17 @@ export function mood(chose){
 // ---- When it begins, and what comes next. state: {done: [ids], chose, next, call: {id, at, heard} | null, worker, end}
 export const fresh=now=>({done:[],chose:{},next:now,call:null,worker:null,end:''})
 export const ripe=(b,days)=>!!b&&!b.rest&&b.deals.length>=START.deals&&b.fame>=START.fame&&days>=START.days
-// B2110: after the spade the family's own chapter goes on; pere: its state (waste-family-rules.js).
-export const nextOf=s=>[...order,...s.end==='pere'?Family.order:[]].find(id=>!s.done.includes(id))||''
+// After the spade the family's own chapter goes on (B2110; pere: its state), after the cup the city's (B2111; aus), and both come to one last evening.
+export const roadOf=end=>end==='pere'?[...Family.order,Clean.LAST]:end==='aus'?[...Clean.order,Clean.LAST]:[]
+export const nextOf=s=>[...order,...roadOf(s.end)].find(id=>!s.done.includes(id))||''
+export const lastOf=s=>s.done.includes(Clean.LAST)?s.chose.ots||'':''
 export const openOf=s=>s.call?.id||''
 // One mission is won: the state after it, or the same one when it was counted already.
 export function won(s,id,chose,now){
   if(s.done.includes(id)||nextOf(s)!==id)return s
   const chosen=clean({...s.chose,...clean(chose)})
-  return {...s,done:[...s.done,id],chose:chosen,next:now+REST,call:null,end:s.end||(id===order.at(-1)?endOf(chosen)||'aus':'')}
+  const t={...s,done:[...s.done,id],chose:chosen,next:now+REST,call:null,end:s.end||(id===order.at(-1)?endOf(chosen)||'aus':'')}
+  return nextOf(t)===Clean.LAST?{...t,next:now+Clean.C.rest}:t
 }
 // What was decided in this mission and not before.
 export const news=(s,chose)=>{const all=clean(chose);return Object.keys(all).filter(k=>s.chose[k]===undefined).map(k=>k+':'+all[k])}
@@ -122,7 +126,7 @@ const effects={
   'virve:jaab'(b){known(b,6);return 'Virve teeb su paberid korda. Hea nimi kasvab.'}
 }
 export const loses=lose
-export const touch=(b,list,now)=>list.map(k=>(effects[k]||Family.effects[k])?.(b,now)||'').filter(Boolean)
+export const touch=(b,list,now,note=()=>{})=>list.map(k=>(effects[k]||Family.effects[k]||Clean.effects[k])?.(b,now,note)||'').filter(Boolean)
 
 // ---- The worker's sentence: put together from what was done. Two halves, each short enough to be said at once.
 const halves=[['kapp','peatus'],['toost','virve']]
@@ -131,5 +135,5 @@ const say=(a,b)=>'Sa '+a+' ja '+b+'.'
 export const spoken=()=>halves.flatMap(([a,b])=>Object.entries(decisions[a]).flatMap(([i,p])=>Object.entries(decisions[b]).map(([k,q])=>({text:say(p.me,q.me),when:c=>c[a]===i&&c[b]===k}))))
 export const last={pere:'Nüüd on sul labidas käes. Ma toon teise.',aus:'Nüüd on sul tass käes. Pese see pärast ära.'}
 export const sentence=(chose,end=endOf(chose))=>[...spoken().filter(l=>l.when(chose||{})).map(l=>l.text),last[end]].filter(Boolean).join(' ')
-// What follows: the family rings itself (B2110); the honest road is not built yet, and says so.
-export const after={pere:'Nüüd oled perekonnas. Vanahärra helistab ise, kui kotlet on valmis.',aus:'Järgmine peatükk „Puhas töö“ tuleb.'}
+// What follows: the family rings itself (B2110), and so does the city (B2111).
+export const after={pere:'Nüüd oled perekonnas. Vanahärra helistab ise, kui kotlet on valmis.',aus:'Nüüd on kõik puhas, ka paberid. Linn otsib uut vedajat ja helistab ise.'}

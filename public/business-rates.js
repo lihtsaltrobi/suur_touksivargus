@@ -108,7 +108,7 @@ export const rates={
     bid:{stands:30*H,talk:eur(6),fame:2,again:4}, // the underbid waits so long for an answer; what a talk on the spot costs and does; days without another
     raise:5,                                   // so many times emptied and a customer may be asked for a step more
     lateFame:-3,lostFame:-5,half:.5,fameDays:12,
-    lorries:{vana:{price:eur(900),hold:9,speed:20,breaks:.03},uus:{price:eur(2300),hold:15,speed:25,breaks:.012}}, // bins, km/h with the traffic, how often one breaks on a round
+    lorries:{vana:{price:eur(900),hold:9,speed:20,breaks:.03},uus:{price:eur(2300),hold:15,speed:25,breaks:.012},elekter:{price:eur(3600),hold:16,speed:25,breaks:.006,fuel:.25}}, // elekter (B2111): once the story's boiler can load it; fuel: its part of the usual. bins, km/h with the traffic, how often one breaks on a round
     most:3,scrap:eur(60),load:{paras:1,triiki:1.35},cram:1.6,over:.8,  // lorries at most; what the first one is worth; how full, and what nobody can press in; how much likelier it breaks for each full load too much
     repair:eur(85),down:7*H,fuel:eur(1.2),gate:eur(2.7), // a breakdown with the tow; a kilometre; a bin at the tip
     bin:23*60e3,tip:20*60e3,                    // how long one of the staff needs for a bin; at the tip

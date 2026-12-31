@@ -666,7 +666,7 @@ const missionLog=missionBook(process.env.GRAFFITI_DB)
 // B2012: the ground their characters walk on: the bundled map, no network.
 const missionGround=groundKeeper({blocks:archiveBlocks,ways:archiveWays,water:bundledWater,
   old:async(i,j)=>JSON.parse(gunzipSync(await data('oldtown',i,j))),roads:async(i,j)=>JSON.parse(gunzipSync(await data('roads',i,j)))})
-const quietPerks=new Map(),missions=missionEngine({ground:missionGround,answers:(uid,part,pick)=>w.wasteStory?.answers(uid,part,pick),helpBy:uid=>helpOf(missionLog,quietPerks,uid),keep:(who,id,o,now)=>missionLog.keep(who,id,o,now),batch:missionLog.batch})
+const quietPerks=new Map(),missions=missionEngine({ground:missionGround,answers:(uid,part,pick,chose)=>w.wasteStory?.answers(uid,part,pick,chose),helpBy:uid=>helpOf(missionLog,quietPerks,uid),keep:(who,id,o,now)=>missionLog.keep(who,id,o,now),batch:missionLog.batch})
 const parties=partyDesk({book:missionLog,pack:o=>missions.pack(o),unpack:(r,o,now)=>missions.unpack(r,o,now)})
 function keepMission(fn){try{fn()}catch(e){quiet.hit('error','mission',fault(e),'mission')}}
 missionLog.prune(Date.now());setInterval(()=>keepMission(()=>missionLog.prune(Date.now())),3600000).unref()

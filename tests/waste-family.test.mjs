@@ -17,10 +17,10 @@ import {run,kinds} from '../dev/waste-family-year.mjs'
 const H=36e5,DAY=24*H,T0=Date.UTC(2026,11,24,10),pere={kapp:'kennole',peatus:'tee',toost:'nali',virve:'jaab',kasi:'labidas'}
 const at=(o={})=>({...F.fresh(0),traitor:'kolk',...o})
 
-test('after the spade the family rings, after the cup nobody does; the end that was chosen stays',()=>{
-  let s={...S.fresh(0),done:[...S.order],end:'pere',chose:pere};assert.equal(S.nextOf({...s,end:'aus'}),'')
+test('after the spade the family rings, after the cup the city does; the end that was chosen stays',()=>{
+  let s={...S.fresh(0),done:[...S.order],end:'pere',chose:pere};assert.equal(S.nextOf({...s,end:'aus'}),'hange')
   for(const [i,id] of F.order.entries()){assert.equal(S.nextOf(s),id);assert.equal(F.rankOf(s.done),i<1?0:i<4?1:i<7?2:3,id);s=S.won(s,id,{amet:'leida',lopp:'ise'},1);assert.equal(s.end,'pere')}
-  assert.equal(S.nextOf(s),'');assert.equal(s.chose.amet,'leida');assert.ok(S.memory(s.chose,'leida').length<=4)
+  assert.equal(S.nextOf(s),'viimane');assert.equal(s.chose.amet,'leida');assert.ok(S.memory(s.chose,'leida').length<=4)
   for(const d of Object.values(F.decisions))for(const o of Object.values(d))for(const [who,t] of Object.entries(o.who)){assert.ok(S.names[who],who);assert.ok(t.length<=110&&!/\d/.test(t),t)}
 })
 test('one of three talks: whoever was treated badly is likelier, nobody is out of it, and three jobs are enough to know',()=>{

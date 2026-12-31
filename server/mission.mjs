@@ -20,7 +20,7 @@ import {openGround,refill} from './mind-ground.mjs'
 
 const near0=(q,o,r)=>q.room==='city'&&gap(q,o)<=r
 // keep(uid, id, {step, seen, chose}, now): a player's own checkpoint; times(uid, id): how often they did a mission;
-// answers(uid, part, pick) (B2110): what else is known once this was decided, {key: value} or null;
+// answers(uid, part, pick, chose) (B2110): what else is known once this was decided, {key: value} or null;
 // helpBy(uid): how much faster than others they help somebody up (the perk „Viimane reisija“).
 export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy=()=>1,answers=()=>null,ground=openGround()}={}){
   const band=minds()
@@ -277,7 +277,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       if(t.news)run.rev++
       if(t.lost){run.again=now+M.lie+1500;run.why=t.lost;run.keep=t.keep;run.rev++;return out} // B2014
       if(!t.done)return out
-      if(t.pick){run.chose[d.id]=t.pick;if(run.own)Object.assign(run.chose,answers(run.own,d.id,t.pick))}
+      if(t.pick){run.chose[d.id]=t.pick;if(run.own)Object.assign(run.chose,answers(run.own,d.id,t.pick,run.chose))}
       const next=nextPart(def,run.i,run.k+1,run.chose)
       if(!next||next[0]!==run.i){
         for(const q of list){
