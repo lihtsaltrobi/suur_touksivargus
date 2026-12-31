@@ -8,7 +8,7 @@
 import {apart} from './turn-rules.js'
 import {headingTo,headingOf} from './facing.js'
 import {stepNpc} from './npc-motion.js'
-import {T,box,group,sign,figureSteps,dispose} from './art.js'
+import {T,box,orb,group,sign,figureSteps,dispose} from './art.js'
 import {begin,late,finish as whole} from './build-steps.js'
 import {sharer} from './picture-share.js'
 import {rate,every,kindOf,names,calls,answers,outcome,step,parting,parted,shout} from './shady-rules.js'
@@ -63,12 +63,12 @@ function* cast1(k){
 // A hooded figure in dark clothes with the name above the head.
 // B1982: he and his name in steps, out of the scene till he is done (gather()).
 function* build(k,seed,q,kind=kindOf(seed>>>3)){
-  const actor=yield* figureSteps(new T.Group(),seed%4,{model:0,hair:seed%8,hairColor:(seed>>>2)%10,skin:seed%4,gear:1,fit:[0,2,1,5,0,2],bag:0,jewel:0})
+  const actor=yield* figureSteps(new T.Group(),seed%4,{model:0,hair:seed%8,hairColor:(seed>>>2)%10,skin:seed%4,gear:0,fit:[0,2,1,5,0,2],bag:0,jewel:0})
   if(late())yield
   const name=names[(seed>>>5)%names.length]
   const g=group(outside,q.x,floor(q.x,q.z),q.z,headingOf(Math.sin(q.a),Math.cos(q.a)));g.name='Kahtlane tüüp'
   g.add(actor)
-  box(actor.userData.joints.head||actor.userData.joints.body,0x1d1f24,0,1.62,-.08,.42,.34,.3) // the hood, on the body so it falls with him
+  const hood=actor.userData.joints.head||actor.userData.joints.body;orb(hood,0x1d1f24,0,1.7,.09,.47,.56,.42);box(hood,0x1d1f24,0,1.5,-.13,.27,.1,.12) // the hood and a scarf up to the nose: the eyes are seen
   const tag=sign(g,name,0,2.15,0,1.2,.28,'#3a3d44','#f2f2f2',true)
   // B1504: shots, blows and cars hit him like a passer-by; he goes down and stays down.
   folk(g,{name,model:actor,talk:false,back:Infinity,hit:hitBy(k,g)})

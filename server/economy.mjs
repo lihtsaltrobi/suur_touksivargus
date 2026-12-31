@@ -18,7 +18,7 @@ const work={laksuamet:'laksuameti töö',parcel:'kulleritöö',taxi:'taksosõit'
   farm:'talupidamine',sniper:'õhupallijaht',race:'autovõidusõit',cider:'siidritegu',vargamae:'Vargamäe tööd',vabaohu:'vabaõhumuuseum',zoo:'loomaaia tööd',sorting:'jäätmejaama töö',island:'saarte tööd',lumi:'lumelükkamine',waste:'prügivedu',haul:'kaugvedu rekkaga',kutse:'metsalaager',tale:'pikad lood',deal:'panga tehingud',crewjob:'jõugutöö',insurance:'poodide kindlustamine'}
 export const reasons={
   ...all('in','arena benefit blocks burglary canvass cider clip crewday daam ctf diamond duel event exam finns friends gang glider hobuvaras horse jaakeegel jasper kevadtuli kilekott lembitu laulupidu pickup police '+
-    'nature poker casino-won casino-wheel rap santa singalong smuggle standup tunnel turniir varbola varvitehas vosu gift business project'),
+    'nature poker casino-won casino-wheel rap santa singalong smuggle salakaup standup tunnel turniir varbola varvitehas vosu gift business project'),
   ...all('in',Object.keys(work).join(' ')),
   ...all('in','start carried interest game server car-sell home-sale furniture-sell crew-sell business-close test explorer'), // game: an earning without a word of its own
   ...all('out','tax'), // B2135: Laksu- ja Molliamet (server/tax.mjs), the fine of a lie found out with it
@@ -33,6 +33,7 @@ export const reasons={
   ...all('move','till-put till-back guest',{store:'till'}), // guest: one player's meal is another's till; it comes out with `business`
   ...all('move','project-put project-back',{store:'project'}), // B2090: into a shared project and one's own money out of it; what it earned comes in as `project`
   ...all('move','deal-put deal-back',{store:'deal'}), // B2317: into a deal of the bank and the same money out of it
+  ...all('move','goods-put goods-back',{store:'goods'}), // B2324: what was paid for smuggled goods; the gain comes in as `salakaup`
   ...all('in','unseen'), // a change that a server without the ledger made (a release before it): in, or out with a minus
   ...all('in','unsorted')
 }

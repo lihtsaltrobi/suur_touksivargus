@@ -18,6 +18,7 @@ export const wantedField={
     // B1629: with ARREST_SERVER=on a capable page's arrest is the server's own ({arrest}, server/arrest.mjs); its
     // {crime:{arrest:true}} ends nothing.
     if(o.arrest===true&&w.arrests&&!w.arrests.mayClear(p))return
+    if(o.arrest===true&&p.uid&&w.turg?.caught(p.uid))w.send(s,{turg:{did:'vastus',end:'vahele'}}) // B2324: smuggled goods go with the arrest
     if(w.wanted)w.wanted.guard(()=>w.wanted.crime(p,o,now))
   },
 }

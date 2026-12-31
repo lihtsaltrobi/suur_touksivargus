@@ -5,6 +5,8 @@ import * as L from './kohver-lines.js'
 import {mount,el,card,text,note,facts,bar,heading,actions,button,list,row,segmented,redraw,keyed,empty} from './phone-ui.js'
 import {net,onSetup,phoneApp,testApi} from './game.js'
 import {ping,blip} from './sound.js'
+import {page as turgPage,enter as turgEnter,onDraw} from './turg-app.js' // B2324: the real markets
+import {setTab} from './turg.js'
 
 let box=null,on=false,me=null,which='week',told='',good='',sent=0,sure=0
 const euro=n=>(n<0?'−€':'€')+Math.abs(Math.round(n)).toLocaleString('et-EE')
@@ -61,15 +63,19 @@ function play(s){
 }
 const finish=s=>card(el('b','ph-big',euro(s.score)),text(L.finals.find(q=>s.score>=q[0])[1]),facts(['Raha',euro(s.cash+s.hid.cash)],['Võlg',euro(s.debt)],which==='week'&&me.rank&&['Koht sel nädalal',me.rank+'.']))
 const table=top=>list(...top.map((r,i)=>row({lead:el('span','ph-rank',i+1),title:r.name,sub:r.you&&'sina',value:euro(r.score),cls:r.you?'on':''})))
+const choose=k=>{which=k;good='';told='';if(k==='turg')turgEnter();draw()}
+const tabs=()=>segmented([{id:'turg',text:'Turud'},{id:'week',text:'Nädala mäng'},{id:'practice',text:'Harjutus'}],which,choose,{label:'Mis lahti on'})
+setTab(choose);onDraw(()=>{if(which==='turg')draw()})
 function draw(){
   if(!on||!box)return
+  if(which==='turg')return redraw(box,tabs(),...turgPage())
   if(!me)return redraw(box,empty('coin','Kohver on kinni','Kohe avame.'))
   const s=run(),week=which==='week'
-  redraw(box,segmented([{id:'week',text:'Nädala mäng'},{id:'practice',text:'Harjutus'}],which,k=>{which=k;good='';told='';draw()},{label:'Kumb mäng'}),
+  redraw(box,tabs(),
     ...s?play(s):[keyed(card(el('b','ph-big',week?'Nädala mäng':'Harjutus'),text(L.intro),facts(['Alguses',euro(START.cash)],['Võlg',euro(START.debt)],['Aega',days(DAYS)]),
       actions(button(week?'Alusta nädala mängu':'Alusta harjutust',()=>send({start:which}),'go'))),'algus'),note(week?'Nädala mängu saad mängida ühe korra. Kõigil on samad hinnad ja parimad jõuavad tabelisse.':'Harjutuses on iga kord uued hinnad. Tabelisse see ei lähe.'),note('Raha on mängu oma. Sinu päris rahakotti see ei puutu.')],
     s?.over&&!week&&actions(button('Uus harjutus',()=>send({start:'practice'}),'go')),
     ...week&&(!s||s.over)?[heading('Selle nädala tabel'),me.top.length?table(me.top):empty('scores','Keegi pole veel lõpetanud','Ole esimene!'),...me.last.length?[heading('Eelmise nädala parimad'),table(me.last)]:[]]:[])
 }
-onSetup(()=>{net.onKohver=heard;({box}=mount('kohver','Kohver','kohverApp','30 päeva kohvriga'));phoneApp.addApp('kohver',{title:'30 päeva kohvriga',el:box,show:v=>{on=v;if(v){send({look:true});draw()}}})})
+onSetup(()=>{net.onKohver=heard;({box}=mount('kohver','Kohver','kohverApp','Kohver'));phoneApp.addApp('kohver',{title:'Kohver',el:box,show:v=>{on=v;if(v){send({look:true});if(which==='turg')turgEnter();draw()}}})})
 testApi({kohver:{state:()=>me,which:k=>{which=k;good='';draw()},move,send,open:g=>{good=g;draw()},text:()=>box?.textContent||''}})

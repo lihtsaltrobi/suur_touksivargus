@@ -105,6 +105,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | Module | Calls | Where, and what one chooses | Kind | Now | Why |
 |---|---|---|---|---|---|
 | `crew-hideout` | 1 | the gang's table: which job | b | done | the jobs lie on the table: a crate, a sofa on a car, signs |
+| `turg` | 1 | police, a robber or a rival on the way with smuggled goods (B2324) | a | at hand | comes up by itself after the car has stopped, so no key is marked |
 | `shady` | 1 | the shady man who comes up | a | done | a person asks; came up by himself, so no key is marked |
 | `jasper` | 3 | Jasper: what he wants, where rarities are | a | done | a person |
 | `enn` | 2 | Pudeli-Enn and his bottles | a | done | a person |

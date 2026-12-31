@@ -1,6 +1,6 @@
 // Rules of a police chase, kept free of the browser so they can be tested.
 
-export const crimes={shooting:'Tulistamine',pedestrian:'Jalakäija löödi alla',theft:'Autovargus',explosion:'Plahvatus',arson:'Süütamine',assault:'Kallaletung',shoplifting:'Poevargus',robbery:'Rööv',speeding:'Kiiruse ületamine',cropTheft:'Saagivargus',crash:'Avarii',vandalism:'Lõhkumine',redLight:'Punane tuli',burglary:'Sissemurdmine',resist:'Vastuhakk',ram:'Politsei rammimine',hijack:'Lennukivargus'}
+export const crimes={shooting:'Tulistamine',pedestrian:'Jalakäija löödi alla',theft:'Autovargus',explosion:'Plahvatus',arson:'Süütamine',assault:'Kallaletung',shoplifting:'Poevargus',smuggling:'Salakaup',robbery:'Rööv',speeding:'Kiiruse ületamine',cropTheft:'Saagivargus',crash:'Avarii',vandalism:'Lõhkumine',redLight:'Punane tuli',burglary:'Sissemurdmine',resist:'Vastuhakk',ram:'Politsei rammimine',hijack:'Lennukivargus'}
 
 // The words beside the stars: at first what the police are after, then what they do (police-sight.js w.sight).
 export const sightText={seen:'näeb sind',search:'otsib',lost:'kaotas su',coming:'on teel'},TOLD=4

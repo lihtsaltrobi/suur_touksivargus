@@ -32,6 +32,7 @@ import {payText as talePay,taleOf,firstPay} from './tale-rules.js'
 import {colleague} from './cider-rules.js'
 import {view as seaView} from './kutse-rules.js'
 import {market as hidden} from './smuggle-rules.js'
+import {spots as turgSpots} from './turg-places.js'
 import {client as vello} from './horse-thief-rules.js'
 import {title as photo,parts as photoParts} from './zurr-rules.js'
 import {stop as photoStop} from './zurr-place.js'
@@ -136,6 +137,8 @@ register({id:'cider',kind:'side',title:'Omatehtud siider',line:'Tee kolleeg Kadr
   steps:['Mine Industry62 majja','Räägi 3. korrusel kolleeg Kadriga']})
 register({id:'kutse',kind:'side',title:'Ootamatu kutse',line:'Käi ära metsalaagris.',needs:'kirja telefoni Postis',at:{x:seaView.x,z:seaView.z,label:seaView.name},near:14,pay:()=>talePay(taleOf('kutse')),earns:['tale','kutse'],
   steps:['Mine Patarei merevaate juurde','Vaata terrassi postkasti']})
+register({id:'salakaup',kind:'side',title:'Salaturud',line:'Osta odavalt, sõida teise linna ja müü kallimalt.',needs:'raha kauba ostuks',at:{x:turgSpots.kopli.x,z:turgSpots.kopli.z,label:'Salaturg · Kopli'},near:8,pay:'kasum, umbes €200–€350 tunnis',earns:['salakaup'],
+  steps:['Osta müüja käest kaupa','Sõida teise linna turule','Müü seal, kus on kallim']}) // B2324: turg.js
 register({id:'smuggle',kind:'side',title:'Tamsalu garaaž',line:'Osta kaup ja vii see rongiga teise linna.',needs:'raha kauba ostuks',at:{...hidden,label:'Tamsalu'},near:8,pay:'oleneb kaubast',earns:['smuggle'],
   steps:['Sõida Tamsallu garaaži juurde','Vali kaup ja sihtlinn']})
 register({id:'hobusevaras',kind:'side',title:'Hobusevaras',line:'Too Vellole naabri hobune.',at:{x:vello.x,z:vello.z,label:'Vello heinapall'},near:14,pay:()=>talePay(taleOf('hobusevaras')),earns:['tale','hobuvaras'],
