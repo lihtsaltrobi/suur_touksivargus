@@ -68,6 +68,7 @@ function closeOwn(w,list,now){
   if(who)w.refresh?.('jaatmed',who,now)
 }
 function settle(w,o,now){
+  if(o.pay&&w.fame)o.pay=w.fame.pay({uid:o.uid},o.pay,'waste',now) // B2119
   const state=o.pay?w.money.earn(o.uid,o.pay,now,'waste'):null
   if(state)tell(w,o.uid,state)
   for(const [t,q] of w.peers)if(q.uid===o.uid)you(w,t,q,{over:{...o,uid:undefined,own:undefined,pay:state?o.pay:0}})

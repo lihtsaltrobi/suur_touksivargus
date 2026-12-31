@@ -23,7 +23,7 @@ export function makeFines({wait=globalThis.setTimeout,patience=6000}={}){
       const done=o&&waiting.get(o.ack)
       if(!done)return
       waiting.delete(o.ack)
-      if(o.ok===true)done({took:o.took,fine:o.fine,over:o.over})
+      if(o.ok===true)done({took:o.took,fine:o.fine,over:o.over,...o.warned===true&&{warned:true}})
     }
   }
 }

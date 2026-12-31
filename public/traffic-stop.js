@@ -18,6 +18,8 @@ import {fines,bindNet} from './fines.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,p,w,net,stats,town,distance,floor,down,deed,ask,onFrame,onPrompt,onSetup,testApi,seldom} from './game.js'
+import {strictBy} from './fame-effects.js' // B2119
+import {repute} from './repute.js'
 
 const WALK=1.7,OUT=11,WAITED=9,ANYWHERE=45,PASS=8,FORGET=8
 let stop=null,said=null,ended=null,nextStop=0
@@ -88,8 +90,8 @@ function finish(how){
     if(how==='flee'||how==='chase')chaseFromRoadside();else endRoadside()
   }
   const done=ended={how,kmh,limit,car:car.id,at:G.elapsed,took:null}
-  if(how==='fine')fines.pay('stop',kmh,limit,null,r=>{done.took=r.took;toast(words.paid(r.took,kmh,limit))})
-  stop=null;blocks.length=0;nextStop=G.elapsed+30
+  if(how==='fine')fines.pay('stop',kmh,limit,null,r=>{done.took=r.took;toast(r.warned?'Seekord ainult hoiatus. Sinust räägitakse jaoskonnas head':words.paid(r.took,kmh,limit))})
+  stop=null;blocks.length=0;nextStop=G.elapsed+60*strictBy(repute()) // B2119
 }
 // Before police() (400), which then sees the chase, if it comes to one.
 const stops=onFrame(398,dt=>{

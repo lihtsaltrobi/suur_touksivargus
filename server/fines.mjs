@@ -10,6 +10,7 @@
 // The times are kept by identity, so a reload or a second tab does not pay twice for one picture.
 import {judge,CAMERA} from '../public/speed-checks-rules.js'
 import {list} from './cameras.mjs'
+import {fineBy} from '../public/fame-effects.js' // B2119
 
 export const STOP_GAP=20,reasons={stop:'speeding',camera:'speed-camera'}
 export function fineKeeper({money,cams=list}){
@@ -17,7 +18,8 @@ export function fineKeeper({money,cams=list}){
   const counts={stop:0,camera:0,euros:0,refused:{}}
   let swept=0
   const no=(ack,why)=>{counts.refused[why]=(counts.refused[why]||0)+1;return {reply:{ack,ok:false,why}}}
-  return {
+  const me={
+    fame:null, // B2119: server.mjs sets the reputation store
     counts,
     // {reply, state} (state: the purse after, for every tab), or null for nothing to answer. now in ms.
     ask(p,o,now){
@@ -30,6 +32,7 @@ export function fineKeeper({money,cams=list}){
       return out
     }
   }
+  return me
   function take(p,o,now){
     const ack=o.seq,why=Object.hasOwn(reasons,o.kind)?reasons[o.kind]:null,j=judge(o.kmh,o.limit)
     if(!why||!j)return no(ack,'bad')
@@ -48,7 +51,9 @@ export function fineKeeper({money,cams=list}){
       t.camera=now;t.cams.set(o.cam,now)
     }
     t.at=now
-    const f=money.fine(p.uid,j.fine,now,why)
+    // B2119: one the police think well of gets a word instead, one they know too well pays more.
+    if(o.kind==='stop'&&me.fame?.warns(p,now))return {reply:{ack,ok:true,kind:o.kind,took:0,warned:true,...j}}
+    const f=money.fine(p.uid,Math.round(j.fine*(me.fame?fineBy(me.fame.near(p,now)):1)),now,why)
     if(!f)return no(ack,'purse')
     counts[o.kind]++;counts.euros+=f.took
     return {reply:{ack,ok:true,kind:o.kind,took:f.took,...j},state:f.state}

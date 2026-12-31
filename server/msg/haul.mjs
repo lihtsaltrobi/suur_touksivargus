@@ -20,6 +20,7 @@ const online=(w,id)=>[...w.peers.values()].some(q=>q.id===id)
 function stand(w,d,fresh=false){const v=cityRides(w)['ride:'+rideOf(d.k)];if(d.lorry&&(!v||fresh)&&!(v?.owner&&online(w,v.owner)))put(w,d.k,d.lorry)}
 const mine=(w,s,p,now,o={})=>w.send(s,{vedu:{...o,me:w.haul.view(p.uid,now)}})
 function settle(w,uid,over,now){
+  if(over.pay&&w.fame)over={...over,pay:w.fame.pay({uid},over.pay,'haul',now)} // B2119
   const state=over.pay?w.money.earn(uid,over.pay,now,'haul'):null
   if(state)tell(w,uid,state)
   if(over.how==='done'&&!state)over={...over,pay:0}

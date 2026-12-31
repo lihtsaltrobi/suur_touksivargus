@@ -26,6 +26,7 @@
 //   off               none of this. Without the wanted keeper (WANTED_SERVER=off) there is no level, so it is off too.
 import {plan,differ,cleanClaim,modeOf} from '../public/arrest-rules.js'
 import {log,throttle} from './log.mjs'
+import {bailBy} from '../public/fame-effects.js' // B2119
 export {modeOf}
 
 // wanted: server/wanted.mjs keeper; money: server/money.mjs store; gear: server/gear.mjs keeper (null when off).
@@ -66,7 +67,8 @@ export function arrestKeeper({mode='shadow',wanted,money,gear=null,diffLog=throt
         const {g,pl}=work(c,p,now)
         if(!pl.ok){counts.refused.free++;reply={ack,ok:false,why:'free'}}
         else{
-          const f=money.fine(p.uid,pl.bail,now,'arrest')
+          const f=money.fine(p.uid,Math.round(pl.bail*(me.fame?bailBy(me.fame.near(p,now)):1)),now,'arrest')
+          me.fame?.arrested(p,now) // B2119
           if(!f)counts.nopurse++
           let have=null
           if(pl.gear)have=gear?.seize(c,p,pl.gear,now)||null

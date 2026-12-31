@@ -18,7 +18,7 @@ test('businesses with menus that make sense',()=>{
     assert.ok(s.menu.length>=3&&new Set(s.menu.map(i=>i.id)).size===s.menu.length,s.name)
     for(const i of s.menu){
       assert.ok(Number.isInteger(i.price)&&i.price>0,i.name)
-      assert.ok(i.heal>0||i.boost>0||i.stock||i.armour>0||i.grenade||weapons[i.gun]||i.curio,i.name+' does something')
+      assert.ok(i.heal>0||i.boost>0||i.stock||i.armour>0||i.grenade||weapons[i.gun]||i.curio||i.hide,i.name+' does something')
       for(const k of Object.keys(i.stock||{}))assert.ok(ingredients[k]?.price,k+' is a pantry ingredient')
     }
   }

@@ -33,8 +33,10 @@ export function turgKeeper(path=':memory:',{seed}={}){
   const loseShare=(d,part)=>{for(const bag of [d.bag,d.boot?.bag])if(bag)for(const g of G)if(bag[g])T.take(bag,g,Math.ceil(bag[g].n*part))}
   const bootNear=(d,car)=>!!d.boot&&car?.id===d.boot.id
   function free(d,car){return T.rooms[d.room].room-T.size(d.bag)+(car&&(!d.boot||d.boot.id===car.id||!T.size(d.boot.bag))?T.trunk-(bootNear(d,car)?T.size(d.boot.bag):0):0)}
+  let fameOf=null
   const k={
     seed:S,of,
+    known(fn){fameOf=fn}, // B2119: the reputation where a player stands
     view(p,now,car){
       const d=of(p.uid),m=spotAt(p)
       if(m)d.seen[m]={t:now,p:Object.fromEntries(Object.entries(prices(m,now)).map(([g,q])=>[g,q[1]]))}
@@ -53,11 +55,11 @@ export function turgKeeper(path=':memory:',{seed}={}){
       push.set(m+':'+g,[T.pushed(v,g,many,true),now]);moved=true;d.from=m;if(!was)d.met=0;newWay(d);mark(p.uid)
       return {did:'ost',g,n:many,sum:cost,state:st}
     },
-    sell(p,g,n,now,money,car){
+    sell(p,g,n,now,money,car,by=1){
       const d=of(p.uid),m=spotAt(p);if(!m||!Object.hasOwn(T.goods,g))return {error:'Mine müüja juurde'}
       if(d.meet)return {error:'Enne vasta'}
       const near=bootNear(d,car),have=(d.bag[g]?.n||0)+(near?d.boot.bag[g]?.n||0:0),many=Math.min(have,Math.floor(n)||0);if(many<1)return {error:d.boot?.bag[g]?'Kaup on auto pagasnikus. Too auto siia':'Sul ei ole seda'}
-      const mid=T.middle(S,now,m,g),v=pushOf(m,g,now),got=T.sum(mid,v,g,many,false),trial=clean(d.bag),b2=near?clean(d.boot.bag):{},own=Math.min(many,trial[g]?.n||0)
+      const mid=T.middle(S,now,m,g),v=pushOf(m,g,now),got=Math.floor(T.sum(mid,v,g,many,false)*by),trial=clean(d.bag),b2=near?clean(d.boot.bag):{},own=Math.min(many,trial[g]?.n||0)
       const paid=T.take(trial,g,own)+(many>own?T.take(b2,g,many-own):0),gain=got-paid
       if(gain>0&&money.room(p.uid,gain,now,'salakaup')<gain)return {error:'Müüjal on raha otsas. Tule hiljem tagasi'}
       let st=null;const back=Math.min(got,paid)
@@ -107,7 +109,7 @@ export function turgKeeper(path=':memory:',{seed}={}){
         if(d.boot&&T.size(d.boot.bag)&&cars&&!cars.has(d.boot.id)){d.boot=null;mark(p.uid);out.push({who:p.uid,did:'auto-kadus'});continue}
         if(d.meet)continue
         if(l>.5){d.way+=l;dirty.add(p.uid)}
-        if(d.due&&d.way>=d.due&&!spotAt(p)&&!(p.y>60)&&(p.speed||0)<70){d.meet=T.pickMeeting(Math.random(),carryBag(d));mark(p.uid);out.push({who:p.uid,did:'kohtumine'})}
+        if(d.due&&d.way>=d.due&&!spotAt(p)&&!(p.y>60)&&(p.speed||0)<70){d.meet=T.pickMeeting(Math.random(),carryBag(d),fameOf?.(p,now));mark(p.uid);out.push({who:p.uid,did:'kohtumine'})}
       }
       if(now-saved>10e3)k.save(now)
       return out

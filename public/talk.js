@@ -76,12 +76,14 @@ const ask=kind=>({kind,text:player[kind]})
 export function begin(person,ctx={}){
   const L=speech(person.lang),count=ctx.count||0,seed=person.seed+count*7
   const s={person,count,step:0,asked:[],warm:false,choices:[],done:false,hurry:false}
+  // B2119: ctx.known is what this one says of the player's name (repute.js); the talk then goes on as ever.
+  const known=ctx.known&&person.lang==='et'?ctx.known+' ':''
   if(ctx.wanted)return {...s,say:pick(L.refuse,seed,ctx.last),done:true,hurry:true}
   if(ctx.grudge)return {...s,say:pick(L.angry,seed,ctx.last),done:true,hurry:true}
   // B1594: a Finnish tourist asks for the karaoke bar or long drink, in Finnish; the replies are Estonian.
   if(person.lang==='fi')return {...s,...finnAsks(person,count)}
   const topic=person.topics[count%2],q=questions[(person.seed+count)%3]
-  return {...s,topic,say:pick(pool(L,'open',topic),seed,ctx.last),
+  return {...s,topic,say:known+pick(pool(L,'open',topic),seed,ctx.last),
     choices:[{kind:'friendly',text:player[topic].friendly},{kind:'cheeky',text:player[topic].cheeky},ask(q)]}
 }
 // The answer to choice i. ctx: time, street and tip ({place,distance,dx,dz} of the nearest marker).
@@ -232,7 +234,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
   function start(o){
     if(chat||taken(o))return
     const person=personality(o.id,o.lang),m=memory.get(o.id)||{count:0,last:''}
-    const state=begin(person,{wanted:w.wanted>0,grudge:clock-(grudges.get(o.id)??-1e9)<grudgeTime,count:m.count,last:m.last})
+    const state=begin(person,{wanted:w.wanted>0,grudge:clock-(grudges.get(o.id)??-1e9)<grudgeTime,count:m.count,last:m.last,known:w.greeting?.(o.id)})
     m.count++;memory.set(o.id,m)
     // A walker that has come too close takes a small step along its route to stand apart.
     const now=net.now()/1000,back=[0,.2,-.2,.4,-.4,.6,-.6,.8,-.8,1,-1].find(k=>gap(o.route(now-k))>=1.4)??0

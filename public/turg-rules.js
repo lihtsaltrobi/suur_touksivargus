@@ -2,6 +2,7 @@
 // the server (server/turg.mjs), the page and the tests. The goods are those of the challenge (kohver-rules.js): made up, a name, a price
 // and a size. The prices are one for everybody: what is bought gets dearer and what is sold gets cheaper there for the next hours.
 import {goods as made,roll} from './kohver-rules.js'
+import {searchBy,robBy} from './fame-effects.js' // B2119
 export const real={udu:2,kiir:5,kuu:11,sinine:16,peegel:26,vaikus:44,kuld:78} // euros for one, on an ordinary day
 export const goods=Object.fromEntries(Object.keys(real).map(g=>[g,{name:made[g].name,size:made[g].size,base:real[g]}]))
 export const G=Object.keys(goods)
@@ -48,7 +49,11 @@ export function put(bag,g,n,p){const q=bag[g]||={n:0,paid:0};q.n+=n;q.paid+=p}
 // each one further off than the one before (n: how many there were with these goods), so that a drive over the country is no gauntlet.
 export const wayTo=(r,bag,n=0)=>2000+Math.round((5000+r*62000)*(1-.35*Math.min(1,usual(bag)/2500))*(1+n*2.5))
 export const meetings={politsei:['naita','viska','jookse'],roovel:['anna','jookse'],konkurent:['maksa','kohku']}
-export const pickMeeting=(r,bag)=>r<.5+.15*Math.min(1,usual(bag)/2500)?'politsei':r<.85?'roovel':'konkurent'
+// s: the reputation (B2119): the police stop a respected one less, robbers and rivals leave a known one of the underworld alone.
+export function pickMeeting(r,bag,s=null){
+  const cop=(.5+.15*Math.min(1,usual(bag)/2500))*searchBy(s),rob=(.85-(.5+.15*Math.min(1,usual(bag)/2500)))*robBy(s),rival=.15*robBy(s)
+  r*=cop+rob+rival;return r<cop?'politsei':r<cop+rob?'roovel':'konkurent'
+}
 export const share=(bag,part)=>Math.max(1,Math.round(usual(bag)*part))
 // How a meeting ends: r a die 0…1. {end, lose: the part of the goods that goes, fine: euros, wanted: the police are after one}
 export function ending(k,how,r,bag){

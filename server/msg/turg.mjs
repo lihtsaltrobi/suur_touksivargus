@@ -2,6 +2,7 @@
 // markets (server/turg.mjs). Every answer has {turg:{me: what the player has and sees, did…, error}}; the purse goes to all their tabs.
 import {tell} from './money.mjs'
 import {isCar} from '../../public/crew-move-rules.js'
+import {dealBy} from '../../public/fame-effects.js' // B2119
 const rides=w=>w.room('city').values
 // The car whose boot is at hand: the one that holds their goods if it is near, else the nearest.
 function carBy(w,p){
@@ -15,7 +16,7 @@ export const turg={
     if(w.testState&&o.test&&typeof o.test==='object'){t.set(p.uid,o.test);return w.send(s,{turg:{me:t.view(p,now,carBy(w,p))}})}
     c.turg=Math.min(12,(c.turg??12)+(now-(c.turgAt||now))/200);c.turgAt=now;if(c.turg<1)return;c.turg--
     const car=carBy(w,p),two=q=>Array.isArray(q)&&typeof q[0]==='string'&&Number.isFinite(q[1])
-    const r=o.look===true?{}:two(o.buy)?t.buy(p,...o.buy,now,w.money,car):two(o.sell)?t.sell(p,...o.sell,now,w.money,car):typeof o.room==='string'?t.room(p,o.room,now,w.money):
+    const r=o.look===true?{}:two(o.buy)?t.buy(p,...o.buy,now,w.money,car):two(o.sell)?t.sell(p,...o.sell,now,w.money,car,w.fame?dealBy(w.fame.near(p,now)):1):typeof o.room==='string'?t.room(p,o.room,now,w.money):
       two(o.hide)?t.hide(p,...o.hide):o.fetch===true?t.fetch(p):typeof o.answer==='string'?t.answer(p,o.answer,now,w.money):null
     if(!r)return
     const {state,...told}=r;if(state)tell(w,p.uid,state)

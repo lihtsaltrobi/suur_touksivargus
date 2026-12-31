@@ -9,11 +9,15 @@ export const maine={
     if(typeof o.did==='string'){if(p.room==='city'&&!p.dead)w.fame.say(p.uid,o.did,now);return}
     // A DEBUG or test server only: deeds for pictures and checks.
     if(w.testState&&o.test&&typeof o.test==='object'){for(const [k,n] of Object.entries(o.test).slice(0,40))for(let i=0;i<Math.min(200,n);i++)w.fame.act(p.uid,k,now)}
-    w.send(s,{maine:w.fame.view(p.uid,now)})
+    w.send(s,{maine:w.fame.view(p.uid,now,p)})
   }
 }
 export function fameHello(w,s,p,now){if(w.fame&&p.uid)w.send(s,{maine:w.fame.view(p.uid,now)})}
+// The word of a deed goes round (B2119): the page hears its numbers where it stands again every 20 s while some is on its way.
+let round=0
 export function fameTick(w,now){
-  const changed=w.fame.tick(now)
-  if(changed.size)for(const [s,p] of w.peers)if(p.uid&&changed.has(p.uid))w.send(s,{maine:w.fame.view(p.uid,now)})
+  const at=new Map();for(const q of w.peers.values())if(q.uid&&q.room==='city')at.set(q.uid,q)
+  const changed=w.fame.tick(now,who=>at.get(who))
+  if(now-round>=20e3){round=now;for(const [s,p] of w.peers)if(p.uid&&!changed.has(p.uid)){const v=w.fame.view(p.uid,now,p),t=v.near?JSON.stringify(v.near):'';if(t!==(p.fameSent||'')){p.fameSent=t;w.send(s,{maine:v})}}}
+  if(changed.size)for(const [s,p] of w.peers)if(p.uid&&changed.has(p.uid))w.send(s,{maine:w.fame.view(p.uid,now,p)})
 }

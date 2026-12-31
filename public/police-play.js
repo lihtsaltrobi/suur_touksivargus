@@ -37,6 +37,8 @@ import {gentle,fair,pick,drive,alight,mayPin} from './pursuit-rules.js' // B1696
 import {STUN} from './police-ram-rules.js' // B1807
 import {chaser,careful,lineUp,shift} from './police-care.js' // B2238
 import {runPace} from './cuffs-rules.js' // B1689: a head start after struggling free
+import {noticeBy,seekBy} from './fame-effects.js' // B2119
+import {repute} from './repute.js'
 // Other players' chases, as the chased client reports them a few times a
 // second: their officers and van are drawn here as mirrors that expire when
 // the reports stop.
@@ -358,7 +360,8 @@ export function watchers(){
 // B851: but only when police nearby see it happen. B875: pedestrians who see it call them.
 // B913: what the police see of a small thing where the player's gang holds Põhja-Tallinn is half as far off
 // (policy.js notice). Violence is noticed as ever.
-const notice=crime=>violent.has(crime)?1:policy.notice()
+// B2119: people who dislike one call sooner, and a known face is known from further off.
+const notice=crime=>(violent.has(crime)?1:policy.notice())*noticeBy(repute())*seekBy(repute())
 export function offend(crime,seen=false){
   deed('crime',{crime})
   if(!seen&&!witnessed(p,watchers(),G.walls,witnessRange*notice(crime)))return witness.crime(crime)

@@ -16,6 +16,8 @@ import {active as scene} from './cutscene.js'
 import * as sound from './sound.js'
 import {el,mount,button,euros,inline,segmented,card,heading,figure,facts,note,chip,row,list,bar,empty,limit,total,table,sheet,keyed,redraw} from './phone-ui.js'
 import {onSetup,net,phoneApp} from './game.js'
+import {loanBy} from './fame-effects.js'
+const trust=()=>loanBy(net?.maine?.s) // B2119: the bank asks for one's name in business
 
 const words={in:'Sissemakse',out:'Väljamakse',fee:'Tasu',interest:'Intress',term:'Hoiusele',back:'Hoiuselt tagasi',move:'Panga vahetus',
   loan:'Laen',repay:'Laenu tagasimakse',debt:'Võlakotkas OÜ',bourse:'Börs',dividend:'Dividend',card:'Kaardimakse',casino:'Kasiino',risk:'Riskihoiusele',won:'Riskihoius läks hästi',lost:'Riskihoius läks halvasti',deal:'Tehing firmaga'}
@@ -71,7 +73,7 @@ function account(a,b,now){
   return [news(a,now),top,heading('Viimased liikumised'),rows.length?list(...rows,keyed(row({lead:'clock',title:'Kõik kontoliikumised',value:Math.min(logSize,a.log.length),fn:()=>go('log')}),'log')):card(empty('clock','Liikumisi veel pole')),
     list(...[keyed(row({lead:'star',title:'Tehingud',sub:dealsLine(),value:'',fn:()=>go('deals')}),'deals'),keyed(row({lead:'clock',title:'Hoius',sub:safe.length?safe.length+(safe.length>1?' hoiust':' hoius')+' käib':'Intress on teada ette',value:euro(sum(safe)),fn:()=>go('terms')}),'terms'),
       fresh&&keyed(row({lead:'coin',title:'Riskihoius',sub:'Toob rohkem, aga osa võib kaduda',value:euro(sum(risk)),fn:()=>go('risk')}),'risk'),ratesRow(),
-      keyed(row({lead:'coin',title:'Laen',sub:l?now>=l.due?'Tähtaeg möödas':'Võlgu · veel '+left(l.due-now):'Saad laenata kuni',value:el('b',l&&now>=l.due?'ph-bad':'',euro(l?l.owed:offer(a,now))),fn:()=>go('loan')}),'loan')].filter(Boolean)),
+      keyed(row({lead:'coin',title:'Laen',sub:l?now>=l.due?'Tähtaeg möödas':'Võlgu · veel '+left(l.due-now):'Saad laenata kuni',value:el('b',l&&now>=l.due?'ph-bad':'',euro(l?l.owed:offer(a,now,trust()))),fn:()=>go('loan')}),'loan')].filter(Boolean)),
     heading('Sularaha automaadis'),card(facts(['Korraga välja kuni',most(b)],['Praegu saad välja',euro(withdrawable(a))],['Tasu välja võttes',feeText(...b.out)],['Tasu sisse pannes',feeText(0,b.fee)],['Teise panga automaat','+ '+euro(guestFee)+' kord'],
       ['Panga vahetus',l?'pärast laenu':b.move+'% jäägist · '+euro(moveFee(a,now))]),note(`Raha sisse ja välja: oma panga automaat või kontor (${b.where}).`))].filter(Boolean)
 }
@@ -122,7 +124,7 @@ function loan(a,b,now){
       card(heading('Kui hilined'),facts(['Tasu ühe korra',lending.fee+'%, vähemalt '+euro(lending.minFee)],['Võlakotkas võtab korraga','kuni '+euro(lending.visit)]),
         note('Enne laenu tagasimaksmist ei saa teha uut hoiust, võtta uut laenu ega vahetada panka.'))]
   }
-  const top=offer(a,now),e=euros('Laenusumma eurodes',form.borrow||top),out=el('div','app-part'),take=button('Võta laen',()=>act({borrow:Math.floor(+e.input.value)}),'go')
+  const top=offer(a,now,trust()),e=euros('Laenusumma eurodes',form.borrow||top),out=el('div','app-part'),take=button('Võta laen',()=>act({borrow:Math.floor(+e.input.value)}),'go')
   const field=follow(e,'borrow',take,n=>{const r=try_(borrow,a,n);take.disabled=!r.ok;out.replaceChildren(limit('Sinu laenupiir praegu',n,top,{fmt:euro}),...r.ok?[]:[note(r.text,'bad')])})
   const c=a.credit||{},first=!(c.good+c.late),again=c.last==='late'
   return [card(figure('Saad laenata kuni',euro(top),null,chip(pct(b.lend)+' tunnis')),field,out,facts(['Raha tuleb','pangakontole'],['Tagasi',lending.hours+' h jooksul'],['Intressi kokku','kuni laenusumma'],['Laene korraga','1']),take),

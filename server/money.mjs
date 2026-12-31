@@ -165,7 +165,9 @@ export function moneyStore(path=':memory:',env=process.env,free=false,{now:opene
       return {state:view(r),ack:seq,result}
     })
   }
+  let trust=null
   return {
+    trustBy(fn){trust=fn}, // B2119: how far the bank trusts one (fame-effects.js loanBy)
     close:()=>db.close(),
     passive, // B2248: {told, from} of the other new terms
     notice, // B2247: {told, from}: when the new terms were told and when they begin
@@ -236,7 +238,7 @@ export function moneyStore(path=':memory:',env=process.env,free=false,{now:opene
         else if(o?.collect===true)out={ok:true,text:'Lõppenud hoiused on kontol'} // load() has brought them in; an older page still asks
         else if(o?.unlock!==undefined)out=Number.isSafeInteger(o.unlock)?unlock(r.a,o.unlock,now):{ok:false,text:'?'}
         // B1596: the loan, from anywhere too: it comes into the account and is paid back from it.
-        else if(o?.borrow!==undefined)out=borrow(r.a,o.borrow,now)
+        else if(o?.borrow!==undefined)out=borrow(r.a,o.borrow,now,trust?.(who,now)??1)
         else if(o?.repay!==undefined)out=repay(r.a,o.repay,now)
         else if(o?.choose!==undefined)out=bankOf(o.choose)&&at(bankOf(o.choose))?choose(r.a,o.choose,now):{ok:false,text:'Mine panga kontorisse'}
         else if(!own||!via)out={ok:false,text:'Mine oma panga kontorisse'}

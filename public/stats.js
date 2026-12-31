@@ -9,6 +9,7 @@ import {G,onSetup,onKey,onUi,testApi,p,w,net,cover} from './game.js'
 import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
 import {ways,far} from './travel-rules.js'
+import {effects} from './fame-effects.js' // B2119
 import {sides,acts,said} from './fame-rules.js' // B2118: what the server says of the reputation (net.maine)
 
 const store='tulemused'
@@ -60,7 +61,7 @@ function draw(){
   }).join('')
   const log=book.log.map(e=>'<li class='+(e.d<0?'bad':'ok')+'>'+signed(e.d)+' · '+esc(e.why)+(e.n>1?' ×'+e.n:'')+'</li>').join('')||'<li>Muutusi veel pole</li>'
   panel().querySelector('section').innerHTML='<div id=tulemused><h2>Mängija · '+esc(p.name||'?')+'</h2>'+
-    (net.maine?five(net.maine):'<p class=rank><b style="color:'+color+'">'+label+'</b> <span>maine '+signed(book.score)+'</span></p>')+
+    (net.maine?five(net.maine)+moves(net.maine):'<p class=rank><b style="color:'+color+'">'+label+'</b> <span>maine '+signed(book.score)+'</span></p>')+
     (cover.on?'<p>'+esc(cover.status())+'</p>':'')+street()+
     '<h3>Mis mainet muutis</h3><ul class=log>'+(net.maine?changes(net.maine):log)+'</ul>'+
     '<table><tr><th></th><th>Seanss</th><th>Kokku</th></tr>'+rows+'</table>'+distances()+
@@ -74,6 +75,11 @@ function five({s={},why={}}){
     return '<div class=side><b>'+name+'</b><small>'+who+'</small><span class=n>'+signed(v)+'</span>'+
       '<div class="bar'+(k==='fame'?' one':'')+'"><u class='+(v<0?'bad':'ok')+' style="'+(k==='fame'?'left:0;width:'+v+'%':(v<0?'right':'left')+':50%;width:'+Math.abs(v)/2+'%')+'"></u></div>'+(because?'<p>'+because+'</p>':'')+'</div>'
   }).join('')+'</div>'
+}
+// B2119: what the name changes in the world where one stands, and whether the word of a deed has yet to get here.
+function moves({s={},near}){
+  const l=effects(near||s)
+  return '<h3>Mida see muudab</h3><ul class=log>'+(l.length?l.map(([k,text,good])=>'<li class='+(good?'ok':'bad')+'>'+esc(text[0].toUpperCase()+text.slice(1))+'</li>').join(''):'<li>Praegu veel mitte midagi. Tugevam maine mõjutab hindu, politseid ja inimesi</li>')+(near?'<li>Siinkandis ei ole viimased uudised sinust veel kohal</li>':'')+'</ul>'
 }
 const changes=({log=[]})=>log.map(e=>'<li>'+esc(acts[e.k]?.why||'')+' · '+sides.filter(([k])=>e.d?.[k]).map(([k,name])=>'<span class='+(e.d[k]<0?'bad':'ok')+'>'+name+' '+signed(e.d[k])+'</span>').join(' · ')+'</li>').join('')||'<li>Muutusi veel pole</li>'
 // B2222: the way gone by each kind of moving, only the kinds one has used, and all of it together.

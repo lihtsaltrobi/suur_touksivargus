@@ -11,6 +11,7 @@ function show(w,id,o){
 }
 const mine=(w,s,p,o)=>w.send(s,{lumi:{...o,you:w.lumi.you(p)}})
 function settle(w,o,now,happy){
+  if(o.pay&&w.fame)o.pay=w.fame.pay({uid:o.uid},o.pay,'lumi',now) // B2119
   const state=o.pay?w.money.earn(o.uid,o.pay,now,'lumi'):null
   if(state)tell(w,o.uid,state)
   // B2106: enough of it, and one may have a firm; opens: with this very path.

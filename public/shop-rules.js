@@ -64,6 +64,7 @@ export const shops=[
       {id:'automaat',name:'Automaat',price:280,gun:1},
       {id:'haavlipüss',name:'Haavlipüss',price:420,gun:2},
       {id:'granaat',name:'Granaat',price:grenade.price,grenade:1},
+      {id:'prillid',name:'Tumedad prillid',price:9,hide:600}, // B2119: nobody knows one for a while (repute.js)
     ]},
   // The glazed wing of the station building, towards Toompuiestee.
   {id:'kunn',name:names.kunn,kind:'Burgerirestoran',address:'Balti jaama hoone tiib',...station(48,.5),a:jaam.a,room:true,hung:true,
@@ -262,10 +263,13 @@ export function effect(i){
   if(i.gun!==undefined)out.push('koos '+weapons[i.gun].pack+' padruniga')
   if(i.grenade)out.push('viskad Q-ga')
   if(i.curio)out.push('kogusse koju')
+  if(i.hide)out.push(i.hide/60+' min ei tunta sind ära')
   return out.join(' · ')
 }
 // B918: the price under the city policy; groceries for the pantry and gear keep theirs.
-export const priceOf=i=>i.heal||i.boost?price(i.boost?'drink':'food',i.price):i.price
+// B2119: what people think of one is in the price of food (repute.js sets by).
+export const till={by:1}
+export const priceOf=i=>i.heal||i.boost?Math.max(1,Math.round(price(i.boost?'drink':'food',i.price)*till.by)):i.price
 // What the counter offers this player: a gun they own turns into its rounds, and a full vest or a full
 // belt of grenades is not sold (why says so).
 export function offer(stats,i,shelf={}){

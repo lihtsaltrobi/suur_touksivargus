@@ -239,11 +239,12 @@ export function earned(a,n,now){
   a.week=w
 }
 export const weekEarned=(a,now)=>(a.week||[]).filter(e=>e.d>day(now)-7).reduce((n,e)=>n+e.n,0)
-export function offer(a,now){
+// by: how far the bank trusts one (B2119, fame-effects.js loanBy); never under the starter.
+export function offer(a,now,by=1){
   if(!bankOf(a.bank)||a.loan)return 0
   const c=a.credit||{}
   if(!(c.good+c.late)||c.last==='late')return lending.starter
-  return Math.min(lending.most,Math.max(lending.starter,lending.times*a.balance,lending.weekTimes*weekEarned(a,now)))
+  return Math.min(lending.most,Math.max(lending.starter,Math.floor(by*Math.max(lending.times*a.balance,lending.weekTimes*weekEarned(a,now)))))
 }
 // Interest up to now, and the fee once at the due time.
 export function owe(a,now){
@@ -259,11 +260,11 @@ export function owe(a,now){
   return l.owed
 }
 export const overdue=(a,now)=>!!a.loan&&now>=a.loan.due
-export function borrow(a,n,now){
+export function borrow(a,n,now,by=1){
   const b=bankOf(a.bank)
   if(!b)return fail('Vali enne pank')
   if(a.loan)return fail('Sul on juba laen · maksa see enne tagasi')
-  const top=offer(a,now)
+  const top=offer(a,now,by)
   if(!Number.isSafeInteger(n)||n<=0)return fail('Sisesta summa')
   if(n>top)return fail('Pank pakub kuni €'+top)
   a.loan={n,owed:n,frac:0,rate:b.lend,from:now,due:now+lending.hours*3600e3,at:now,visit:0,late:false,fee:0,int:0,paid:0,taken:0}

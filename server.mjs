@@ -191,6 +191,7 @@ import {tv} from './server/msg/tv.mjs'
 import {taara} from './server/msg/enn.mjs'
 import {repStore} from './server/rep.mjs'
 import {fameStore} from './server/fame.mjs' // B2118
+import {loanBy} from './public/fame-effects.js' // B2119
 import {maine,fameTick} from './server/msg/fame.mjs'
 import {desk as deskField,deskTick} from './server/msg/desk.mjs'
 import {deskWork} from './server/desk.mjs'
@@ -546,7 +547,7 @@ if(crews){
 }
 const districtMap=JSON.stringify(outlines(names=>names[1]==='Tallinn'&&!!districtBy(names)&&!names[3]).reduce((o,[names,ring])=>{(o[districtBy(names)]??=[]).push(ring);return o},{}))
 const fame=fameStore(process.env.GRAFFITI_DB,{before:(who,now)=>progress?.view(who,now)?.v.tulemused?.score}) // B2118: the reputation in five directions
-money.books.watchAll(fame.hear)
+money.books.watchAll(fame.hear);money.trustBy((who,now)=>loanBy(fame.near({uid:who},now)))
 const reps=repStore(process.env.GRAFFITI_DB) // B1590: street rep from Pudeli-Enn's handovers, per identity
 // B1569: the Börs, the firms' shares and the players' coins; a running pump's crypto bros buy every half minute.
 const bourse=investStore(money)
@@ -840,6 +841,7 @@ const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,conte
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
 w.kilekott=benchTale
 if(wanted)wanted.heard=fame.crime // B2118: a crime somebody saw or reported
+if(arrests)arrests.fame=fame;w.fines.fame=fame;w.turg?.known((p,now)=>fame.near(p,now)) // B2119
 setInterval(()=>{try{fameTick(w,Date.now())}catch(e){quiet.hit('error','fame',fault(e),'fame')}},1000).unref()
 w.homeUse=homeUse(w) // B2077
 w.explorer=explorer // B2102
