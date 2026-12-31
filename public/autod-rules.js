@@ -4,7 +4,7 @@
 // Kapajev and Jasper never buy it (a bought car must not become a money machine). Anyone may still steal it to drive.
 import {cars} from './car-types.js'
 import {cars as names} from './parody-names.js'
-import {isOwn} from './own-id-rules.js'
+import {isOwn,isTrial} from './own-id-rules.js'
 import {validDeck} from './yacht-rules.js'
 import {rows as craftRows} from './craft-types.js'
 import {homes} from './luxury-rules.js' // B2074
@@ -54,7 +54,7 @@ export const apartOf=type=>craftBy[type]?.kind==='yacht'?38:9 // B2079
 export const apart=9 // metres between two of them
 export const mostOut=40 // in the city at once, so the shared state stays small (server/state.mjs)
 const craftFields=new Set(['id','type','color','x','y','z','a','owner','wear','on'])
-export const validCraft=(key,o)=>!!o&&isOwn(o.id)&&key===craftKey(o.id)&&o.id.length<60&&Object.hasOwn(craftBy,o.type)&&validColor(o.color,o.type)&&
+export const validCraft=(key,o)=>!!o&&(isOwn(o.id)||isTrial(o.id))&&key===craftKey(o.id)&&o.id.length<60&&Object.hasOwn(craftBy,o.type)&&validColor(o.color,o.type)&&
   [o.x,o.y,o.z,o.a].every(Number.isFinite)&&Math.abs(o.y)<2000&&(o.owner===undefined||Number.isSafeInteger(o.owner))&&
   (o.on===undefined||craftBy[o.type].kind==='heli'&&JSON.stringify(validDeck(o.on))===JSON.stringify(o.on))&&
   (o.wear===undefined||Number.isFinite(o.wear)&&o.wear>=0&&o.wear<=3)&&Object.keys(o).every(k=>craftFields.has(k))

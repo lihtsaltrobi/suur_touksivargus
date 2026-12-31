@@ -114,12 +114,13 @@ function buy(){
   if(buying)return
   buying=true;win?.win.draw();garage.buy({type:pick.type,color:pick.color,tyre:pick.tyre,to:pick.to,price:sum()})
 }
-garage.refused=()=>{buying=false;if(win?.open)win.win.draw()}
-garage.bought=m=>{
+const refused=()=>{buying=false;if(win?.open)win.win.draw()}
+const bought=m=>{
   buying=false;if(win?.open)win.win.shut();if(!w)return
   getOut();speak(m.to?say.garaged:one(say.sold),7);sound.ping()
   toast(m.to?'Auto on sinu ja läheb garaaži':'Auto on sinu ja ootab ukse ees')
 }
+garage.shops.car={bought,refused}
 function drive(){if(win?.open)win.win.shut();testDrive({type:pick.type,color:pick.color,tyre:pick.tyre})}
 function talk(){
   releaseMouse();const tip=say.tips[talked%say.tips.length]

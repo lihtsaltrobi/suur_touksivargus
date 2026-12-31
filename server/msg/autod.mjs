@@ -11,7 +11,7 @@ import {worn} from './tyres.mjs' // B2291
 import {here,homeCars,garaged} from './homelock.mjs' // B2074
 import {sales,placeOf,total} from '../../public/salon-rules.js' // B2343
 import {known} from '../../public/tyre-rules.js'
-import {standAt} from './salon.mjs'
+import {standAt,padAt} from './salon.mjs'
 
 const owned=(w,uid)=>w.homes?.owned(uid)||[] // B2074
 const driving=(w,v)=>!!v?.owner&&[...w.peers.values()].some(x=>x.id===v.owner)
@@ -172,12 +172,17 @@ export const autod={
       // B2343: what has a place of its own (public/salon-rules.js sales) is bought there and nowhere else, whatever a page says.
       const type=String(o.buy.type||''),no=error=>w.send(s,{autod:{...view(w,p.uid),error}}),sale=sales[kindOf(type)],site=sale&&placeOf(kindOf(type),p)
       if(sale&&!site)return no(sale.say)
-      const tyre=site&&known(o.buy.tyre)?o.buy.tyre:'',to=site&&o.buy.to||'',full=to&&noRoom(w,p.uid,to)
+      const tyre=site&&known(o.buy.tyre)?o.buy.tyre:'',to=site&&kindOf(type)==='car'&&o.buy.to||'',full=to&&noRoom(w,p.uid,to)
       if(full)return no(full)
       const r=w.autod.buy(p.uid,type,Number(o.buy.color),now,o.buy.card===true,{seen:o.buy.price,key:o.buy.key,tyre,cost:site?total(type,tyre):undefined})
       if(r.error)return no(r.error)
       tell(w,p.uid,r.money)
       if(!site)return w.send(s,{autod:{...view(w,p.uid),bought:r.car.id}})
+      // B2344: a helicopter waits on a pad of the yard; when all are taken it is owned all the same, and brought by the phone.
+      if(kindOf(type)!=='car'){
+        const pad=padAt(w,site),own=w.autod.craft(r.car.id),on=pad&&{...pad,y:p.y};if(on&&own&&stand(w,own,on))w.autod.place(own.id,on)
+        return w.send(s,{autod:{...view(w,p.uid),bought:r.car.id,site:site.id,...w.room('city').values[craftKey(r.car.id)]?{}:{to:'phone'}}})
+      }
       // Into the garage that was chosen, else before the hall.
       if(!to||house(w,p.uid,r.car.id,to).error)put(w,r.car.id,fresh(w.autod.get(r.car.id),standAt(w,site)))
       return w.send(s,{autod:{...view(w,p.uid),bought:r.car.id,site:site.id,...w.room('city').values['ride:'+r.car.id]?{}:{to}}})

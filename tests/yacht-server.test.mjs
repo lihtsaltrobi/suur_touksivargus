@@ -12,6 +12,7 @@ import {yacht,parkShip,whereIs} from '../server/msg/yacht.mjs'
 import {world as room} from '../server/msg/world.mjs'
 import {craftBy,craftKey,craftReach} from '../public/autod-rules.js'
 import {validState} from '../server/state.mjs'
+import {buying} from './helpers/salon-buy.mjs' // B2344
 import {toWorld,goReach} from '../public/yacht-rules.js'
 
 const t0=1e12
@@ -23,7 +24,7 @@ function world({file=':memory:',money}={}){
   const player=(uid,id,at={x:100,z:100})=>{
     const s={uid},p={uid,id,name:uid,room:'city',ride:'',a:0,y:0,...at},c={credits:99};peers.set(s,p);let now=t0
     const say=(fn,m)=>{now+=1000;const n=w.sent.length;fn(m,{s,p,now,c,w});return w.sent.slice(n).filter(([to])=>to===s).at(-1)?.[1]}
-    return {s,p,c,say:o=>say(autod.autod,{autod:o})?.autod,ship:o=>say(yacht.yacht,{yacht:o})?.yacht,
+    return {s,p,c,say:buying(p,()=>state.values,o=>say(autod.autod,{autod:o})?.autod),ship:o=>say(yacht.yacht,{yacht:o})?.yacht,
       change(change){const n=w.sent.length;room.change({change,rev:state.rev,seq:1},{s,p,id,c,w,now});return !w.sent.slice(n).some(([,m])=>m.retry)}}
   }
   return {w,store,state,money,me:player('me',1),you:player('you',2,{x:110,z:100}),she:player('she',3,{x:90,z:100})}

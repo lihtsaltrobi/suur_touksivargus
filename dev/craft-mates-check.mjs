@@ -3,6 +3,7 @@
 // down safely when the pilot crashes, sinks or is gone. Before that he walks at a parked helicopter and onto a boat's deck.
 //   (server: DEBUG=1 MONEY_CREDIT_MAX=1000000 MONEY_EARN_BURST=9000000, both databases :memory:)
 //   node dev/craft-mates-check.mjs http://127.0.0.1:9110 [folder for pictures] [--input keys|touch|pad]
+import {boughtHeli} from './salon-buy.mjs'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 import {parseArgs} from './shots-rules.mjs'
@@ -49,7 +50,8 @@ const ride=(page,pid,mid,ms=2500)=>page.evaluate(([pid,mid,ms])=>new Promise(res
 const calm=r=>r.frames>15&&r.side<.03&&r.along<.05&&r.high<.05
 try{
   await a.evaluate(()=>test.bank.purse.change(60000,'test'));await sleep(700)
-  const buy=async type=>{const [price,color]=await a.evaluate(async t=>{const c=(await import('./autod-rules.js')).craftBy[t];return [c.price,c.paints[0]]},type);const m=await send(a,{buy:{type,color,price,key:'k'+Math.random().toString(36).slice(2,12)}});if(!m?.bought)console.log('buy',JSON.stringify(m)?.slice(0,300));return m?.bought}
+  const buy=async type=>{if(type==='kiil5'){const m=await boughtHeli(a,type);if(!m.bought)console.log('buy',JSON.stringify(m).slice(0,300));return m.bought} // B2344
+    const [price,color]=await a.evaluate(async t=>{const c=(await import('./autod-rules.js')).craftBy[t];return [c.price,c.paints[0]]},type);const m=await send(a,{buy:{type,color,price,key:'k'+Math.random().toString(36).slice(2,12)}});if(!m?.bought)console.log('buy',JSON.stringify(m)?.slice(0,300));return m?.bought}
   const bring=async(id,type)=>{const q=await a.evaluate(([t,id])=>{const q=test.own.place(t,g.p,id);return q&&{x:q.x,y:q.y,z:q.z,a:q.a}},[type,id]);if(q&&type==='kiil5')q.a=Math.PI;await send(a,{call:{id,...q}});await sleep(500);return until(()=>b.evaluate(id=>{const v=g.net.state['craft:'+id];return v&&!(v.wear>=3)&&!v.owner?v:null},id))}
   const heli=await buy('kiil5');if(!heli)throw Error('not bought '+await a.evaluate(()=>test.bank.purse.cash))
   const v=await bring(heli,'kiil5');if(!v)throw Error('no helicopter')

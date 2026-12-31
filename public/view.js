@@ -331,7 +331,7 @@ export function view(minutes,dt){
   G.aimSide=kind?0:shoulder*d
   G.sight.drop=Math.tan(-camera.rotation.x);G.sight.y=camera.position.y-G.sight.drop*d
   drawCross()
-  actors.get('me').visible=(d>1.03||first&&!!p.ride)&&!G.passenger // B1134: the car stays in the bonnet view
+  actors.get('me').visible=(d>1.03||first&&!!p.ride||!!G.heli)&&!G.passenger // B1134: the car stays in the bonnet view; B2344: a helicopter on the ground, whose own walls stop this arm, too
 }
 // B1380: the driver's view goes back behind the vehicle only after it has been left alone for a while.
 onFrame(110,dt=>{

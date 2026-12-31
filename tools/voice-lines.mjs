@@ -31,6 +31,7 @@ import {voiced as coffee} from '../public/cafe-lines.js'
 import {voiced as tavern} from '../public/bar-lines.js'
 import {voiced as workshop} from '../public/repair-lines.js'
 import {voiced as salon} from '../public/plugins/salong/lines.js' // B2343
+import {voiced as heliYard} from '../public/heli-yard-lines.js' // B2344
 import {voiced as tenants} from '../public/rent-lines.js' // B2089
 import {lines as broker} from '../public/broker-rules.js'
 import {lines as showing} from '../public/showing-rules.js'
@@ -55,7 +56,7 @@ import {voiced as deals} from '../public/deal-rules.js' // B2317
 import {voicedOf} from '../public/scene-rules.js'
 
 import {voiced as homePoker} from '../public/home-poker/folk.js' // B2184
-export const folk={salong:[salon,'plugins/salong/lines'],kodupokker:[homePoker,'home-poker/folk'],vabaohu:[museum,'vabaohu-talk'],vargamae:[[...farms,...quarrels],'vargamae-talk'],kasiino:[casino,'plugins/kasiino/lines'],kaaslased:[companions,'mission-people'],
+export const folk={salong:[salon,'plugins/salong/lines'],vurr:[heliYard,'heli-yard-lines'],kodupokker:[homePoker,'home-poker/folk'],vabaohu:[museum,'vabaohu-talk'],vargamae:[[...farms,...quarrels],'vargamae-talk'],kasiino:[casino,'plugins/kasiino/lines'],kaaslased:[companions,'mission-people'],
   valvurid:[foes,'mission-foes'],gym:[gym,'plugins/gym/talk'],hobuvaras:[horse,'horse-thief-rules'],turniir:[tournament,'turniir-rules'],kilekott:[bench,'kilekott-rules'],ehitus:[site,'project-lines'],
   loodus:[nature,'nature-lines'],naaber:[neighbour,'office-core-rules'],lumi:[snow,'lumi-rules'],tehing:[deals,'deal-rules']}
 const root=join(dirname(fileURLToPath(import.meta.url)),'..')

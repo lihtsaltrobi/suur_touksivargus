@@ -98,11 +98,12 @@ export function stepOf(players,me,q,type,p){
 }
 // The nearest player who drives slowly enough, close enough, with a free seat.
 // B2079: pace(q): how fast a helicopter or a boat goes, which its snapshot does not say.
-export function offer(players,me,p,pace=()=>0){
+// B2344: free(q): false when nobody is let in beside q (a test flight).
+export function offer(players,me,p,pace=()=>0,free=()=>true){
   let best=null
   for(const q of players){
     const type=vehicleOf(q),craft=craftOf(type)
-    if(q.id===me||!capacity(type)||seatOf(q)||q.wear===3||q.room!==p.room||Math.abs(craft?pace(q):q.speed||0)>walkPace)continue
+    if(q.id===me||!capacity(type)||seatOf(q)||q.wear===3||q.room!==p.room||!free(q)||Math.abs(craft?pace(q):q.speed||0)>walkPace)continue
     // A boat is boarded over its side: from a quay above it, the shore, or out of the water.
     const d=craft==='boat'?fromHull({type,x:q.x,z:q.z,a:q.a},p.x,p.z)+1:Math.hypot(q.x-p.x,q.z-p.z)
     if(d>(craft==='boat'?4.6:craft?5:reach(type))||Math.abs(q.y-p.y)>(craft==='boat'?3:1.5)||best&&d>=best.d)continue
@@ -162,7 +163,7 @@ export function sit(o,car,type,n,t){
 // connection) the passenger stays seated where the vehicle was and finds the driver again by ride key;
 // a driver who is not back within the grace leaves them standing beside that spot, never thrown.
 // B1809: rolled(id): what is drawn of the car that player jumped out of; jump(v,at): a passenger gets out of one that moves.
-export function passengers({p,net,others,players=others,actors,blocked,toast,name,reset,rolled=()=>null,jump=()=>false,alight=()=>null,may=()=>''}){
+export function passengers({p,net,others,players=others,actors,blocked,toast,name,reset,rolled=()=>null,jump=()=>false,alight=()=>null,may=()=>'',free}){
   let aboard=[],link=net.id,hush=0,lost=0,boardedOn=net.id,who='',last=null
   // B2079: how fast the helicopters and boats round here go, from where they are drawn: {x,z,t,v} by player.
   const seen=new Map()
@@ -206,7 +207,7 @@ export function passengers({p,net,others,players=others,actors,blocked,toast,nam
       if(car&&jump({...poseOf(car),speed:speed||0},s)){last=null;lost=0;return}
       out()
     },
-    offer:()=>offer(others(),net.id,p,pace),
+    offer:()=>offer(others(),net.id,p,pace,free),
     // B2079: why one cannot get out now ('' when one can): high in a helicopter.
     held(){const s=p.seat,car=s&&craftOf(s.type)&&carOf(s);return car?may(s.type,poseOf(car)):''},
     board(lift){

@@ -12,6 +12,7 @@ import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {helipad,pads,craft,stepHeli,canLeave,tilt,heli} from './heli-rules.js'
 import {craftBy,craftKey,recovery} from './autod-rules.js' // B2069
+import {isTrial} from './own-id-rules.js' // B2344
 import {heliModel} from './own-craft-art.js'
 import {mineOf,pilotOf} from './own-craft-state.js'
 import {layouts} from './seats.js'
@@ -75,15 +76,25 @@ function share(){
   const {p:pitch,r}=tilt(h)
   p.heli={s:Math.round(h.spin*100)/100,p:Math.round(pitch*100)/100,r:Math.round(r*100)/100,...own.look&&{t:own.look.type}}
 }
+function start(q,s){
+  copter.stop();own=q
+  h=craft(s);if(q.spec)h.spec=q.spec;h.title=[q.make,'Kopter'];G.heli=h;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.2
+  share();net.update()
+}
+// B2344: a test flight from the yard (salon-drive.js): the server has already put this player into that one. It flies as one's own does; when it
+// crashes or is over the server takes it back, so nobody falls out of it. end(): out of it without a step.
+export const trial={
+  start(id){owned();const q=stands.find(q=>q.id===id);if(!q||h)return false;const v=net.state[q.key];start(q,{...v,y:ground(v.x,v.z,floor(v.x,v.z))});return true},
+  end(){if(!h||!isTrial(own.id))return;h=null;G.heli=null;p.heli=undefined;keys.clear();Object.assign(G,{vy:0,air:0,grounded:true});net.update()},
+  get on(){return h&&isTrial(own.id)?own.id:''}, crashed(){}
+}
 function board(q=stands[0]){
   const s=state(q)
   if(taken(s,q))return toast('Kopter on juba õhus')
   if(p.ride||p.seat||p.carry||w.game)return
   if(q.mine&&!net.state[q.key]||s.wear>=3)return
   net.change({[q.key]:q.mine?{...net.state[q.key],owner:net.id}:{x:s.x,y:s.y,z:s.z,a:s.a,owner:net.id}},()=>{
-    copter.stop();own=q
-    h=craft(s);if(q.spec)h.spec=q.spec;h.title=[q.make,'Kopter'];G.heli=h;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.2
-    share();net.update()
+    start(q,s)
     toast('Rootor käivitub · Space tõuseb, Shift laskub, W/S kalle, A/D pööre')
   },()=>toast(net.online?'Kopter pole vaba':'Ühendus puudub'))
 }
@@ -93,9 +104,18 @@ function wayOf(at,crash){
   delete s.on;const on=!crash&&G.yachtPlace?.(at.x,at.y,at.z,at.a);if(on)s.on=on // B2079: left on a yacht, it goes with it
   return {...s,x:round(at.x),y:round(crash?ground(at.x,at.z,at.y):at.y),z:round(at.z),a:round(at.a),...crash&&{wear:3}}
 }
+// B2332: the wreck comes down from where it was, in every page.
+function falls(at){
+  const {p:pitch,r}=tilt(at),f=crashed(at,{t:own.look?.type,c:own.look?.color,i:own.mine&&!isTrial(own.id)?own.key:undefined,a:at.a,p:pitch,r,v:[at.vx,at.vy,at.vz],w:at.turnRate||0})
+  const spot={x:at.x,y:at.y,z:at.z,...f&&{f}};wreck.burst(spot,p,G.elapsed);net.emit({wreck:spot})
+}
 // Leave the craft: on the ground beside it, or thrown out of a wreck.
 function leave(crash=false){
   if(!h)return
+  if(isTrial(own.id)){
+    if(crash)falls(h)
+    const at={y:h.y};trial.end();p.y=at.y;return trial.crashed(crash)
+  }
   const at=h,spot=own.mine?wayOf(at,crash):crash?home(own):{x:at.x,y:at.y,z:at.z,a:at.a}
   h=null;G.heli=null;p.heli=undefined;own.spinOut=at.spin
   const step=()=>{
@@ -106,8 +126,7 @@ function leave(crash=false){
     G.vy=0;G.grounded=false;net.update()
   }
   if(crash){
-    const {p:pitch,r}=tilt(at),f=crashed(at,{t:own.look?.type,c:own.look?.color,i:own.mine?own.key:undefined,a:at.a,p:pitch,r,v:[at.vx,at.vy,at.vz],w:at.turnRate||0}) // B2332
-    const spot={x:at.x,y:at.y,z:at.z,...f&&{f}};wreck.burst(spot,p,G.elapsed);net.emit({wreck:spot})
+    falls(at)
     p.fall=net.now();G.vy=0;G.grounded=false;own.spinOut=0
     toast(own.mine?'Kopter purunes · Sõidukid toob selle tagasi, remont €'+recovery(own.look):'Kopter purunes · uus Kiil ootab: '+own.name)
   }else step()
@@ -192,7 +211,7 @@ onPrompt(5,()=>{
 })
 onPrompt(175,()=>{
   if(p.ride||p.seat||p.carry||h)return
-  const q=stands.find(q=>{const s=state(q);return distance(s)<=5&&Math.abs(p.y-s.y)<=3&&!taken(s,q)&&!(s.wear>=3)})
+  const q=stands.find(q=>{const s=state(q);return distance(s)<=5&&Math.abs(p.y-s.y)<=3&&!taken(s,q)&&!(s.wear>=3)&&!isTrial(q.id)})
   return q&&ask('E','Istu kopterisse',()=>board(q))
 })
 onFrame(225,dt=>h?fly(dt):seldom)

@@ -1,8 +1,8 @@
-# The car salon (B2343)
+# The car salon (B2343) and the helicopter yard (B2344)
 
 Cars are bought in **Autosalong Neli Ratast**, a glass hall one walks into: by Paldiski maantee in Tallinn and, the same hall, by Raatuse tänav in
-Tartu. The phone's "Sõidukid" shows the prices, the way there ("Juhata kohale") and one's own cars, but sells no car. Helicopters, boats and the yacht
-are still bought there, until B2344 and B2345.
+Tartu. The phone's "Sõidukid" shows the prices, the way there ("Juhata kohale") and one's own cars, but sells no car. Helicopters
+are bought at **Kopteriõu Vurr** (below). Boats and the yacht are still bought in the phone, until B2345.
 
 ## What one does there
 
@@ -40,15 +40,49 @@ kidnapper's jobs refuse it (`isTrial`). It cannot be used: while one drives, the
 | `server/salon.mjs`, `server/msg/salon.mjs` | the test drive in the server |
 | `server/msg/autod.mjs` | buying: only when the server itself has the player in the place that sells it |
 
-**For helicopters and boats:** add a row for `heli` or `boat` to `sales` with the room, the sites and the sentence that says where to go. From then on the
-server sells that kind only there. `total`, `stands`, `placeOf` and the answer's `site` and `to` work for every kind; the hall and its window are for cars.
+## The helicopter yard
+
+**Kopteriõu Vurr** is in the open, on the apron of Tallinn's airport north of the taxiway, 28 m from the public Kiil K-2. No house, door or room: the
+yard is part of the street, and others see one walk about, sit in and fly.
+
+- **Look:** the three helicopters the phone sold stand in a row, each with a board (price, seats, speed). E at the pilot's door sits one in; the mouse looks
+  round. F in the seat opens the window.
+- **Paint:** four pots before each, its own paints, free. E at one and the helicopter there is that colour, for this player only.
+- **Choose:** "Vali kopter" opens at a board, at the office or from the seller (Aino, who flew for thirty years). It also says what the thing brings when
+  sold, what a wreck costs, and what changes when the police are after one.
+- **Test flight:** free, 3 minutes, up to 2.5 km. The flying is `stepHeli` with the row's own `fly`, as for one's own. E ends it anywhere, also in the air.
+- **Buy:** at the price of `public/craft-types.js`. The game asks no licence and has no weather that keeps a helicopter down, and the window says so.
+  It waits on one of three pads behind the row. With the pads full it is owned all the same, the window says so before one pays, and the phone brings it.
+
+**The test flight** is the salon's (`server/salon.mjs`) with a `craft:proov-k…` in the city's state instead of a ride. The server puts its pilot into it, so
+there is no moment in which somebody else could take it. Whatever ends it (E, time, distance, a crash) puts the pilot on the ground of the yard at once and
+unhurt; nobody falls out of a helicopter that is taken away. A crash costs nothing and the next flight waits 60 s. Nobody rides along (`free` in
+`public/seats.js`), so nobody falls with it or shoots from it. The police end it, and give none while they look for one.
+
+| File | What |
+| --- | --- |
+| `public/salon-rules.js` | `heliYard`, `sales.heli`, the pads (`stands`, `emptyStand`), `flight` |
+| `public/sale-yard-rules.js` | where things stand in the yard, in its own metres |
+| `public/sale-yard.js` | everything one does in such a yard: building it, the seat, the pots, the window, the seller |
+| `public/heli-yard.js`, `public/heli-yard-lines.js` | the looks of Vurr, the cabin round one who sits in, its words |
+| `public/heli.js` `trial` | into a test flight and out of it |
+
+**For boats (B2345):** give `public/salon-rules.js` a site and a row `boat` in `sales`, `slots` for its berths and an entry in `trialOf`; lay the quay out in
+`public/sale-yard-rules.js`; call `yard(Y, how)` with the models, the decor, the cabin and the words. In the server `fly()` in `server/msg/salon.mjs` and the
+branch for crafts in `server/msg/autod.mjs` put a helicopter on a pad; a boat needs the berth's own height and `p.boat` beside `p.heli`.
 
 ## What it costs to draw
 
 The hall is about 38 draws with everything in it, and is built when one goes in. Outside, a site is built within 300 m and the cars behind the glass are
 drawn within 130 m. With nobody near, nothing is worked out; the server's look at test drives ends at once when there are none.
 
+The yard is about 40 draws, five or six for each helicopter. It is built within 260 m, a step each frame, and taken away beyond 300 m; from further off
+one test of the distance twice a second is all that runs.
+
 ## Checks
 
 `tests/salon.test.mjs`; `node dev/salon-check.mjs` plays the whole way with keys, on phones, with a controller and with two players. Other checks that
 need a car of one's own take it by `dev/salon-buy.mjs`.
+
+The yard: `tests/heli-yard.test.mjs`; `node dev/heli-yard-check.mjs`, also with the ways a test flight ends and with full pads. Both checks take
+`--renderer webgpu`, which players have by default. `boughtHeli` in `dev/salon-buy.mjs` buys one for another check.

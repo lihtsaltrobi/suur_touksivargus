@@ -38,6 +38,8 @@ import {skidMarks} from './skids.js'
 import {taxis} from './taxi.js'
 import {fares as taxiJob} from './fares.js'
 import {passengers} from './seats.js'
+import {pilotOf} from './own-craft-state.js' // B2344
+import {isTrial} from './own-id-rules.js'
 import {talker} from './talk.js'
 import {load,restore,watch,kept,arrive,place} from './resume.js'
 import {keepLook} from './season-wear.js'
@@ -190,7 +192,7 @@ const phoneApp=phone(w)
 const seats=passengers({p,net,actors,toast,name:w.name,others:()=>w.others,players:()=>net.players,
   blocked:(x,z,y)=>G.walls.some(b=>inside(b,x,z)&&b.h>y+.3),reset:()=>{G.vehicleLook=G.vy=G.kick=0},
   rolled:id=>G.rolled.get(id)?.o,jump:(v,s)=>seatJump(v,s), // B1809
-  alight:(...a)=>G.alight?.(...a),may:(...a)=>G.mayAlight?.(...a)||''}) // B2079
+  alight:(...a)=>G.alight?.(...a),may:(...a)=>G.mayAlight?.(...a)||'',free:q=>!q.heli||!isTrial(pilotOf(net.state,q.id,'heli')?.id)}) // B2079; B2344: a test flight is for one
 share({phoneApp,seats})
 // Ski slopes (slopes.js): the hut and lifts, and gliding on skis or a snowboard.
 const slope=slopes({p,w,net,toast,floor,solids:()=>G.walls,inside,on:(kind,detail)=>G.onSki?.(kind,detail)})

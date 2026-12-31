@@ -1,25 +1,38 @@
 // B2343: the test drive of the car salon. {salong:{drive:{type,color,tyre}}} from its room: a car stands before the hall for whoever asked and
 // {salong:{trial:{…}}} says which; {salong:{back:true}} gives it back. It also goes by itself (salonTick): {salong:{over:why}}.
+// B2344: the same for a helicopter from its yard: it stands on a pad with whoever asked already in it. {salong:{wreck:true}}: it crashed.
 // Buying is {autod:{buy}} (autod.mjs), as everything one owns.
-import {valid,placeOf,freeStand,siteBy} from '../../public/salon-rules.js'
+import {valid,placeOf,freeStand,emptyStand,siteBy,sales,trialKey} from '../../public/salon-rules.js'
+import {kindOf,mostOut} from '../../public/autod-rules.js'
 import {validState} from '../state.mjs'
 import {put} from './autod.mjs'
 
 const cars=w=>Object.entries(w.room('city').values).filter(([k,v])=>k.startsWith('ride:')&&v).map(([,v])=>v)
 // The stand before that hall for a car of the salon, or of whoever has just bought it.
 export const standAt=(w,site)=>freeStand(site,[...cars(w),...[...w.peers.values()].filter(q=>q.room==='city'&&q.ride)])
+// B2344: the pad of the yard that nothing stands on, null when all are taken: what one bought is then brought by the phone.
+export const padAt=(w,site)=>emptyStand(site,Object.entries(w.room('city').values).filter(([k,v])=>v&&(k.startsWith('craft:')||k==='heli'||k==='heli2')).map(([,v])=>v))
+// The player moves within the city by the server's word: the guard of leaps lets it be.
+function moved(w,q,at,now){const c=w.connOf?.(q);Object.assign(q,at);if(c)(c.leap??={}).lift={...at,until:now+20000}}
 function finish(w,uid,why,now){
   const t=w.salon.end(uid,why,now);if(!t)return
-  if(w.room('city').values['ride:'+t.id])put(w,t.id,null)
+  if(w.room('city').values[trialKey(t.id)])put(w,t.id,null,trialKey(t.id))
   for(const [s,q] of w.peers)if(q.id===t.conn){
     // Back at the hall's door, wherever the drive ended: from there the page goes in, and may buy.
     if(w.salon.home(why)&&q.room==='city'&&!q.dead){
-      const at={x:siteBy[t.site].x,z:siteBy[t.site].z},c=w.connOf?.(q)
-      Object.assign(q,at,{ride:''});q.spot={...at,y:q.y,a:0,t:now}
-      if(c)(c.leap??={}).lift={...at,until:now+20000}
+      const at={x:siteBy[t.site].x,z:siteBy[t.site].z}
+      moved(w,q,at,now);Object.assign(q,{ride:'',heli:undefined});q.spot={...at,y:q.y,a:0,t:now}
     }
     w.send(s,{salong:{over:why,id:t.id,site:t.site,home:w.salon.home(why)}})
   }
+}
+function fly(w,s,p,q,site,now,no){
+  const at=padAt(w,site);if(!at)return no('Kõik platsid on kinni. Oota, kuni üks õhku tõuseb')
+  const t=w.salon.start(p,q,site,now),key=trialKey(t.id),values=w.room('city').values
+  const v={id:t.id,type:q.type,color:q.color,x:at.x,y:p.y,z:at.z,a:at.a,owner:p.id},next={...values,[key]:v}
+  if(Object.keys(next).filter(k=>k.startsWith('craft:')).length>mostOut||!validState('city',next)){w.salon.end(p.uid,'gone',now);return no('Taevas on praegu rahvast täis. Proovi hiljem')}
+  moved(w,p,{x:at.x,z:at.z},now);put(w,t.id,v,key)
+  w.send(s,{salong:{trial:{id:t.id,type:t.type,site:t.site,until:t.until,craft:v}}})
 }
 export const salon={
   salong(m,{s,p,now,c,w}){
@@ -27,13 +40,14 @@ export const salon={
     if(!o||typeof o!=='object'||!w.salon||!p.uid||now<(c.nextSalon||0))return
     c.nextSalon=now+400
     const no=error=>w.send(s,{salong:{error}})
-    if(o.back===true)return w.salon.drives(p)?finish(w,p.uid,'back',now):undefined
+    if(o.back===true||o.wreck===true)return w.salon.drives(p)?finish(w,p.uid,o.wreck?'wreck':'back',now):undefined
     if(!o.drive||typeof o.drive!=='object')return
-    const site=placeOf('car',p),q=o.drive
-    if(!site)return no('Proovisõit algab autosalongist')
-    if(!valid(q))return no('Vali enne auto')
+    const q=o.drive,kind=kindOf(String(q.type||'')),site=placeOf(kind,p)
+    if(!sales[kind]||!valid(q))return no('Vali enne, mida proovida')
+    if(!site)return no(sales[kind].trial)
     if(p.stars>0)return no('Politsei otsib sind. Tule siis, kui on rahulik')
     const why=w.salon.may(p,now);if(why)return no(why)
+    if(kind==='heli')return fly(w,s,p,q,site,now,no)
     const t=w.salon.start(p,q,site,now),at=standAt(w,site)
     const v={type:q.type,id:t.id,x:at.x,z:at.z,a:at.a,wear:0,tyres:0,color:q.color,turbo:false,...q.tyre&&{rubber:q.tyre}}
     if(!validState('city',{...w.room('city').values,['ride:'+t.id]:v})){w.salon.end(p.uid,'gone',now);return no('Autot ei saanud ette tuua. Proovi uuesti')}
@@ -44,5 +58,5 @@ export const salon={
 export function salonTick(w,now){
   if(!w.salon?.size)return
   const values=w.room('city').values,byConn=id=>{for(const q of w.peers.values())if(q.id===id)return q;return null}
-  for(const {uid,why} of w.salon.due(now,byConn,id=>values['ride:'+id]))finish(w,uid,why,now)
+  for(const {uid,why} of w.salon.due(now,byConn,id=>values[trialKey(id)]))finish(w,uid,why,now)
 }

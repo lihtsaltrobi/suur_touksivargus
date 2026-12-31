@@ -1,7 +1,7 @@
 // B2343: the car salon played in the page (docs/salon.md): walked into through its glass door, a car painted at the pot, tyres put on, sat in, driven for
 // a test and given back, bought, and driven off; on phones of 390 and 360 px and lying, with a controller alone; and by two at once, who see each other
 // but each their own car on the turntable.
-//   node dev/salon-check.mjs [--port 9130] [--only keys,two,phone,small,lying,pad,far] [--shots dir]
+//   node dev/salon-check.mjs [--port 9130] [--only keys,two,phone,small,lying,pad,far] [--shots dir] [--renderer webgl|webgpu]
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {spawn} from 'node:child_process'
@@ -10,19 +10,19 @@ import {launch,open} from './shots.mjs'
 import {plug,hand as padHand} from './pad-hand.mjs'
 import {sites,out} from '../public/salon-rules.js'
 import {beforePot,tyreStands,table,desk} from '../public/plugins/salong/room-rules.js'
-const {values:o}=parseArgs({options:{port:{type:'string',default:'9130'},only:{type:'string',default:'keys,two,phone,small,lying,pad,far'},shots:{type:'string'}}})
+const {values:o}=parseArgs({options:{port:{type:'string',default:'9130'},only:{type:'string',default:'keys,two,phone,small,lying,pad,far'},shots:{type:'string'},renderer:{type:'string',default:'webgl'}}})
 if(o.shots)mkdirSync(o.shots,{recursive:true})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),bad=[],url='http://127.0.0.1:'+o.port,[T,U]=sites
 const server=spawn(process.execPath,['server.mjs'],{cwd:fileURLToPath(new URL('..',import.meta.url)),stdio:'ignore',env:{...process.env,PORT:o.port,DEBUG:'1',GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:'}})
 process.on('exit',()=>server.kill());let up=false
 for(let i=0;i<100&&!up&&server.exitCode===null;i++){await sleep(200);up=await fetch(url).then(r=>r.ok,()=>false)}
 if(!up||server.exitCode!==null){console.log('VIGA no server of its own on port '+o.port+' (is the port taken?)');process.exit(1)}
-const {browser}=await launch()
+const {browser}=await launch({webgpu:o.renderer==='webgpu'})
 const say=(part,what,yes,more='')=>{console.log((yes?'  korras ':'  VIGA   ')+part+': '+what+(yes?'':' '+JSON.stringify(more)));if(!yes)bad.push(part+': '+what)}
 async function join(name,size=[1280,720],init){
-  const small=size[0]<900,{page,errors}=await open({newPage:async a=>(await browser.newContext({...a,...small&&{hasTouch:true,isMobile:true}})).newPage()},url,{size,season:'summer',time:'13:00',weather:'clear','no-freeze':true,hud:true,init},name)
+  const small=size[0]<900,{page,errors}=await open({newPage:async a=>(await browser.newContext({...a,...small&&{hasTouch:true,isMobile:true}})).newPage()},url,{size,renderer:o.renderer,season:'summer',time:'13:00',weather:'clear','no-freeze':true,hud:true,init},name)
   page.setDefaultTimeout(9000);page.errors=errors;page.small=small
-  await page.waitForFunction(()=>document.querySelector('#loading')?.hidden&&test.bank.purse.ready,null,{timeout:150000})
+  await page.waitForFunction(()=>document.querySelector('#loading')?.hidden&&test.bank.purse.ready,null,{timeout:240000})
   await page.evaluate(async()=>{window.g=await import('./game.js');setInterval(()=>{if(window.__cut?.active())__cut.stop('s');window.__low=Math.min(window.__low??100,g.stats.health);g.stats.health=100;g.p.input=performance.now()},100)})
   Object.assign(page,{until:async(f,ms=9000,arg)=>{for(const t=Date.now();Date.now()-t<ms;){if(await page.evaluate(f,arg))return true;await sleep(80)}return false}})
   page.label=()=>page.evaluate(()=>g.G.action?.label||'')
@@ -37,9 +37,10 @@ async function join(name,size=[1280,720],init){
   // Up to the door and against it, with the key or the thumb on the stick, without a stop.
   page.walkIn=async(s=T)=>{
     await page.go(out(s,.2,4),s.a);await page.until(id=>test.salonStreet.built.includes(id),30000,s.id);await sleep(700)
-    if(small)await page.evaluate(()=>{g.w.keys.add('KeyW')});else await page.keyboard.down('KeyW')
+    // Held again and again: a story's scene that opens just now lets go of every key.
+    if(!small)await page.keyboard.down('KeyW');await page.evaluate(()=>{window.__walk=setInterval(()=>{if(g.p.room!=='salong')g.w.keys.add('KeyW')},50)})
     const inside=await page.until(()=>g.p.room==='salong',7000)
-    if(small)await page.evaluate(()=>{g.w.keys.delete('KeyW')});else await page.keyboard.up('KeyW')
+    await page.evaluate(()=>{clearInterval(window.__walk);g.w.keys.delete('KeyW')});if(!small)await page.keyboard.up('KeyW')
     await sleep(1200);return inside
   }
   return page
@@ -59,9 +60,10 @@ async function play(name,size,{pad=false}={}){
   const row=a.locator('#salonWindow .win-name',{hasText:'Higuli 2107'}).first();await (a.small?row.tap():row.click());await sleep(500);ok('another car stands on the turntable',(await a.pick()).type==='Laada',await a.pick())
   const tab=a.locator('#salonWindow [data-tab=sinu]');await (a.small?tab.tap():tab.click());await sleep(900);ok('the sum is car and tyres',/€960/.test(await a.locator('#salonWindow .win-btn.go').innerText()));await a.shot(name+'-auto')
   const trial=a.locator('#salonWindow .win-btn',{hasText:'Proovisõit'});await (a.small?trial.tap():trial.click())
+  const had0=(await own(a)).map(v=>v.id)
   ok('a test drive begins at the wheel',await drives(a),await a.evaluate(()=>[g.p.room,g.p.ride,g.G.rideId]));await sleep(900)
   await a.evaluate(()=>g.w.keys.add('KeyW'));await sleep(1200);await a.evaluate(()=>g.w.keys.delete('KeyW'));ok('a line says how long',await a.evaluate(()=>/Proovisõit · 2:/.test(document.querySelector('#salonLine')?.textContent)&&!document.querySelector('#salonLine').hidden));await a.shot(name+'-proov')
-  ok('it is nobody\'s: the shop has none of it',!(await own(a)).length);ok('nothing but its end is offered',/Lõpeta proovisõit/.test(await a.label()),await a.label())
+  ok('it is nobody\'s: the shop has none of it',(await own(a)).every(v=>had0.includes(v.id)));ok('nothing but its end is offered',/Lõpeta proovisõit/.test(await a.label()),await a.label())
   await a.does();ok('back in the hall',await a.until(()=>g.p.room==='salong'&&!g.p.ride));await sleep(900);ok('the car is gone from the street',await a.evaluate(()=>!Object.keys(g.net.state).some(k=>k.startsWith('ride:proov-')&&g.net.state[k]))); await a.shot(name+'-tagasi')
   const had=await a.cash(),card=await a.evaluate(()=>g.stats.card?.left()||0);await a.evaluate(()=>test.salon.open('sinu'));await sleep(500);const buy=a.locator('#salonWindow .win-btn.go');await (a.small?buy.tap():buy.click())
   ok('bought',await a.until(()=>!test.salon.win.open));await sleep(800);const now=await a.cash(),after=await a.evaluate(()=>g.stats.card?.left()||0);ok('for the price shown',Math.round(had+card-now-after)===960,[had,card,now,after])

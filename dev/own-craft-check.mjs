@@ -7,6 +7,7 @@ import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 import {parseArgs} from './shots-rules.mjs'
 import {hand,plug} from './pad-hand.mjs'
+import {boughtHeli} from './salon-buy.mjs'
 
 const argv=process.argv.slice(2),k=argv.indexOf('--input'),inputs=(k<0?'keys,touch,pad':argv.splice(k,2)[1]).split(','),[url='http://127.0.0.1:9110',out='']=argv
 if(out)mkdirSync(out,{recursive:true})
@@ -90,10 +91,13 @@ async function round(input,watch){
   }
   for(const [kind,shelf,thing,price] of [['heli',/^Kopterid$/,/Sääsk S-2/,22000],['boat',/^Paadid$/,/Kummipaat Hüljes/,2200]]){
     await page.evaluate(([x,z])=>debug.teleport(x,z),home);await sleep(1200)
-    const c0=await cash();await autod();await pick(shelf);await sleep(300);await pick(thing);await sleep(200);await shot(kind+'-shop');await pick(/^Osta · /);await sleep(900)
+    const c0=await cash();await autod();await pick(shelf);await sleep(300);await pick(thing);await sleep(200);await shot(kind+'-shop')
+    // B2344: a helicopter is bought at its yard (heli-yard-check.mjs); the phone has its price and the way.
+    if(kind==='heli'){const t=await app(page);ok(name('the phone shows the price and the way, and sells none'),/Juhata kohale/.test(t)&&/22/.test(t)&&!/Osta/.test(t),t.slice(0,200));await phone(false);const m=await boughtHeli(page,'saask');if(!m.bought)throw Error('not bought: '+m.error);await autod();await pick(/^Minu$/);await sleep(300)}
+    else{await pick(/^Osta · /);await sleep(900)}
     ok(name('bought '+thing.source),await cash()===c0-price&&thing.test(await app(page)),[c0,await cash()])
     const id=await page.evaluate(()=>new Promise(res=>{const was=g.net.onAutod;g.net.onAutod=m=>{g.net.onAutod=was;was(m);res(m.crafts.at(-1).id)};setTimeout(()=>g.net.send({autod:{view:true}}),400)}))
-    await sleep(700);await pick(kind==='heli'?/^Too kopter/:/^Too paat/);await sleep(900);await shot(kind+'-mine')
+    await sleep(700);await pick(kind==='heli'?/^Too siia/:/^Too paat/);await sleep(900);await shot(kind+'-mine')
     const v=await both('brought',id);await phone(false)
     ok(name('it was brought for free'),await cash()===c0-price)
     // To its side: a boat's step ashore, a helicopter's door.

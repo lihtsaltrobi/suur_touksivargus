@@ -89,7 +89,7 @@ export const world={
       const state=w.room(p.room)
       c.credits-=2
       if(!Number.isSafeInteger(m.seq))return true
-      if(p.room==='city'&&w.salon?.guard(p,state.values,m.change))return void w.send(s,{key:p.room,state,retry:m.seq}) // B2343: a car on a test drive is the salon's
+      if(p.room==='city'&&w.salon?.guard(p,state.values,m.change))return void w.send(s,{key:p.room,state,retry:m.seq}) // B2343: a car on a test drive is the salon's, B2344: a helicopter the yard's
       if(p.room==='city')stamp(w,state.values,m.change,now) // B2291: a ride's tyres and its song are the server's
       // B1630: the city's rides by the server's rules (server/rides.mjs): the owner it sets, and in RIDES_SERVER=on a
       // write to someone else's car refused whole, the room's state back to the writer so its page puts the car back.

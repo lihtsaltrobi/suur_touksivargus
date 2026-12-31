@@ -5,3 +5,7 @@ export const pick={type:'Car',color:colors[0],tyre:'',to:'',rev:0}
 export const choose=q=>{Object.assign(pick,q);pick.rev++}
 // The hall one went into last, where the car waits outside (salon-street.js), and what is to be said on coming in again (salon-drive.js).
 export const now={site:null,say:''}
+// B2344: the same for what stands in a yard (sale-yard.js): which one, and the paint of each, by kind.
+const shelves={}
+export const shelf=kind=>shelves[kind]??={type:'',paint:{},rev:0}
+export const pickCraft=(kind,type,color)=>{const s=shelf(kind);if(type)s.type=type;if(color!==undefined)s.paint[s.type]=color;s.rev++;return s}
