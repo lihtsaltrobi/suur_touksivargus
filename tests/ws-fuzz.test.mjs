@@ -44,6 +44,7 @@ const fields={
   air:'take',
   who:'x'.repeat(32),
   pickup:{take:'c1',drop:{kind:'gun',x:10,y:0,z:30}},
+  rikkad:{page:0,write:'Korjab pudeleid.',test:true},
   wealth:{cash:10,bank:20,at:'swed',cheat:false},
   fallen:true,candle:{spot:0,id:'c1'},
   math:{start:true,submit:{answers:[1,2,3]},shift:1},

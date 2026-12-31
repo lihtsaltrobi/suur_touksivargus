@@ -1,12 +1,11 @@
 import {done,claim as plot,stages} from '../../public/build-rules.js'
 import {cost} from '../../public/election-rules.js'
 import {tell} from './money.mjs'
-import {news} from '../../public/news-rules.js'
 import {whoOf} from '../identity.mjs'
 // B989: boards and contests: wealth, the fallen, the math contest, events, the sea boss,
 // the election, self-built houses and photo likes. Each keeps its own pace limit in c.
 export const contests={
-  // B902: a wealth report (cash and account) for the leaderboard; the answer is the top ten.
+  // B902: a wealth report (cash and account) for the leaderboard; the answer is the top ten. Only pages from before B2227 send it.
   // B1496: a tab with a server purse is ranked by what the server holds, not by what it reports.
   wealth(m,{s,p,now,c,w}){
     if(m.wealth&&typeof m.wealth==='object'&&p.name&&now>=c.nextWealth){
@@ -14,13 +13,9 @@ export const contests={
       // B1622: one row per identity under its last name (server/state.mjs), so same-named players stay apart.
       const key=whoOf(p)
       if(!key)return
-      const was=w.wealth.leader(now),held=s.money&&w.money.wealth(p.uid,now)
+      const held=s.money&&w.money.wealth(p.uid,now)
       w.wealth.report(key,p.name,held||m.wealth,now)
-      const board=w.wealth.top(now,new Set([...w.peers.values()].map(whoOf)),10,key)
-      w.send(s,{board})
-      // B1520: news only when the server's own purse puts this player first.
-      const first=board[0]
-      if(held&&first?.me&&was!==key&&!first.cheat&&first.cash+first.bank>=news.rich)w.news?.('rich',{key:p.uid,by:p.name})
+      w.send(s,{board:w.wealth.top(now,new Set([...w.peers.values()].map(whoOf)),10,key)}) // the news of a new richest: server/rich.mjs
     }
   },
   // B882: a knocked-out city player is written in the book of the fallen; a candle needs the memorial.

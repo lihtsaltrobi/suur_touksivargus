@@ -152,7 +152,7 @@ export function pickupLedger(){
     snapshot(now){tidy(now);return {taken:Object.fromEntries(taken),drops:[...drops.values()]}}
   }
 }
-// B902: the latest wealth each player reported. Those online now and those seen within the last hour are ranked;
+// B902: the board of pages from before B2227 (server/rich.mjs has the list now). The latest wealth each player reported. Those online now and those seen within the last hour are ranked;
 // older ones and overflow are dropped. B1622: a row is a player identity's (key, e.g. 'id:'+uid, B1368), shown under
 // the name it last reported with, so two players called Mari are two rows. Nothing is stored: there are no
 // name-keyed rows from before to carry over, the board fills again from the reports after a restart.
