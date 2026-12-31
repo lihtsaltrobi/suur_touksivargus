@@ -19,7 +19,7 @@ export default {
     {n:-2,title:'Parkla',ring:[[-61,-9,'wall/4,park,park,wall/4'],[-30,-9,'wall,park,wall'],[-30,9,'wall/4,park,park,wall/4'],[-61,9,'wall']],
       things:[plant(-31.6,-7),board(-51,-3,Q),bench(-31.6,0,Q)],walks:[[[-52,-7],[-33.5,-5],[-33.5,3],[-37,6.6],[-50,7]]]},
     {n:-1,title:'Toidupood ja teenused',voids:[S],
-      ring:[[-61,-10.7,'sisustus,kohv,wall/4,loom,ilu,alko,kiosk'],[-13.5,-10.7,'pagar'],[-13.5,-3.5,'glass'],[-23,-3,'glass'],[-23,1.7,'wall'],[-32,2,'wall'],[-32,6,'glass'],[-38,12,'room:toit:7:-9/14.8'],[-53,12,'kingsepp,juuksur'],[-61,6,'sisustus,lilled,kalts']],
+      ring:[[-61,-10.7,'sisustus,kohv,wall/4,loom,ilu,alko,kiosk'],[-13.5,-10.7,'pagar'],[-13.5,-3.5,'wall'],[-23,-3,'wall'],[-23,1.7,'wall'],[-32,2,'wall'],[-32,6,'wall'],[-38,12,'room:toit:7:-9/14.8'],[-53,12,'kingsepp,juuksur'],[-61,6,'sisustus,lilled,kalts']],
       things:[bench(-27,-1.6),plant(-23.6,-7),bench(-52,8.4),plant(-48,8.4),board(-51,-2,Q),board(-31,-4,Q)],
       walks:[[[-58,-8.4],[-18,-8.4],[-16,-6],[-33,-6],[-34,0],[-34.4,5],[-39,8],[-49,6.4],[-53.5,2],[-59.6,-2]]]},
     {n:0,title:'Kauplused',voids:[N],

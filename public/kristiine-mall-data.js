@@ -12,7 +12,7 @@ export default {
     {kind:'escalator',from:0,to:1,foot:[36,62],top:[36,52],w:1.2,way:1},{kind:'escalator',from:0,to:1,foot:[37.8,62],top:[37.8,52],w:1.2,way:-1},
     {kind:'stairs',from:0,to:1,foot:[-36,-37.6],top:[-46,-37.6],w:2,way:0},
   ],
-  doors:[{id:'endla',label:'Endla tänav',near:[-663.6,1243.6]},{id:'tulika',label:'lõunapoolne uks',near:[-467.3,1407.5]}],
+  doors:[{id:'endla',label:'Endla tänav',near:[-663.6,1243.6],porch:2.4},{id:'tulika',label:'lõunapoolne uks',near:[-467.3,1407.5],porch:2.4}],
   levels:[
     {n:0,title:'Peakäik ja toidupood',
       ring:[[-54.5,-90,'wall/.4,door:endla/5.2,wall/.4'],[-48.5,-90,'lilled,kiosk'],[-48.5,-79,'kohv,pagar,kingsepp'],[-27.5,-79,'juuksur,kalts,riided,sisustus,kuld,ilu'],[-27.5,-41.5,'optika,elektroonika,glass/8,raamat,maius,sport,kuld,ilu,kott'],[41,-41.5,'loom'],

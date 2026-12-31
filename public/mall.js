@@ -58,7 +58,9 @@ function hang(c){
   c.seen=now;c.seen.long=now.map(s=>s.length);doors.clear()
   const near=nearWalls(tiles)
   for(const d of c.data.doors){
-    const at=spare(d.near,tiles,near)
+    // porch: how far a landmark's own porch (landmark.js) stands out of the wall there: the door is on its front, not on the wall behind it.
+    let at=d.porch?frontageFor({x:d.near[0],z:d.near[1]},null,inside,(x,z)=>near(x,z).filter(b=>b.line)):spare(d.near,tiles,near)
+    if(at&&d.porch)at={...at,x:at.x+Math.sin(at.a)*d.porch,z:at.z+Math.cos(at.a)*d.porch}
     if(at)doors.set(d.id,{...at,y:town.height(at.x,at.z)})
   }
   if(c.front)dispose(c.front)
