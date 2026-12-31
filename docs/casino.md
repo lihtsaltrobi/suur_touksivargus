@@ -267,7 +267,7 @@ A lift from the gallery goes down to a hall on the bottom of the sea: a tower of
 | `meri.js` | the style and all shapes of the floor; `shoal`, `swarm`: the sprats that turn |
 | `vip-lift.js` | car, doors, the ride |
 | `folk-rules.js` `seaFolk` | who is there: staff, a pianist, guests who stay in their places (on a phone the first 11) |
-| `dev/casino-vip-check.mjs` | plays it all in the page: keys, two players, a phone, a controller; `--part look` takes pictures |
+| `dev/casino-vip-check.mjs` | plays it all in the page: keys, two players, a phone, a controller; `--part look` takes pictures, `stall` rides on a page that freezes or whose clock is put right, `pocket` walks out from between a table and its chair |
 | `tests/casino-vip.test.mjs`, `tests/casino.test.mjs` | the rules; the room's weight, seats and stakes |
 
 Drawn: 11 meshes on a computer with the mirror, 7 on a phone, the car 8 more while it is seen, one for each person. The porter's and the hostess's lines have no voices yet (`lines.js` `silent`).

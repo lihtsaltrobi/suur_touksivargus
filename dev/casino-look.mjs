@@ -4,10 +4,11 @@
 import {parseArgs} from 'node:util'
 import {mkdirSync,existsSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {launch,open} from './shots.mjs'
 
 const {values:o}=parseArgs({options:{url:{type:'string'},out:{type:'string',default:'.debug/kasiino'},style:{type:'string',default:'tamm'},eye:{type:'string'},size:{type:'string',default:'1080x640'},speed:{type:'boolean'},phone:{type:'boolean'},renderer:{type:'string',default:'webgl'},time:{type:'string',default:'20:20'}}})
-mkdirSync(o.out,{recursive:true});const here=new URL('./casino/',import.meta.url).pathname,t0=Date.now(),say=s=>console.log(((Date.now()-t0)/1000).toFixed(1)+' s  '+s)
+mkdirSync(o.out,{recursive:true});const here=fileURLToPath(new URL('./casino/',import.meta.url)),t0=Date.now(),say=s=>console.log(((Date.now()-t0)/1000).toFixed(1)+' s  '+s)
 const {browser}=await launch(),{page,errors}=await open({newPage:async a=>(await browser.newContext({...a,...o.phone&&{hasTouch:true,isMobile:true}})).newPage()},o.url,{size:o.size.split('x').map(Number),season:'summer',time:o.time,weather:'clear','no-freeze':true,hud:false,renderer:o.renderer},'Mari')
 page.on('pageerror',e=>say('ERROR '+e.message));page.on('console',m=>{if(m.type()==='error'&&!/404/.test(m.text()))say('console '+m.text().slice(0,400))})
 // The samples' modules, as if they stood in public/casino/; what they need of the game is the game's own.

@@ -1,6 +1,6 @@
 // B2234: the casino's VIP floor played in the page: to the lift as nobody, as a VIP, the ride, every table, the bar, the friend one brings, back up; the same with a
 // finger on a phone and with a controller alone. Who the players are the server is told in its own file, for 25 000 chips are weeks of play:
-//   node dev/casino-vip-check.mjs --url http://127.0.0.1:8671 --db .debug/g.sqlite [--part look,play,two,phone,pad] [--shots dir] [--renderer own|webgpu|webgl]
+//   node dev/casino-vip-check.mjs --url http://127.0.0.1:8671 --db .debug/g.sqlite [--part look,play,two,phone,pad,stall,pocket] [--shots dir] [--renderer own|webgpu|webgl]
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
@@ -27,7 +27,7 @@ async function join(name,size=[1280,720],init){
   page.inside=async()=>{const q=spot(entrance,0,3);await page.evaluate(q=>{debug.teleport(q.x,q.z)},q);await until(page,()=>debug.ready()&&!debug.landing&&!test.loading.active,null,120000);await page.evaluate(q=>{debug.teleport(q.x,q.z)},q);await sleep(300);await until(page,()=>!debug.landing&&!test.loading.active,null,60000);await until(page,()=>/Kuldne Tamm/.test(document.querySelector('#prompt')?.textContent||''),null,9000)
     await page.evaluate(()=>document.activeElement?.blur());await page.keyboard.press('KeyE');return until(page,()=>g.w.game?.id==='kasiino'&&test.casino.done,null,60000)}
   page.walk=async(line,near=.35,ms=26000)=>{
-    await page.evaluate(([line,near])=>{let i=0;clearInterval(window.walker);window.walked=false;window.walker=setInterval(()=>{const q=line[i];if(!q||!g.w.game)return;if(Math.hypot(g.p.x-q.x,g.p.z-q.z)<(i<line.length-1?.28:near)){i++;if(i>=line.length){window.walked=true;return}}const t=line[i];g.p.a=Math.atan2(g.p.x-t.x,g.p.z-t.z)},30)},[line,near])
+    await page.evaluate(([line,near])=>{let i=0;clearInterval(window.walker);window.walked=false;window.walker=setInterval(()=>{const q=line[i];if(!q||!g.w.game)return;if(Math.hypot(g.p.x-q.x,g.p.z-q.z)<(i<line.length-1?.14:near)){i++;if(i>=line.length){window.walked=true;return}}const t=line[i];g.p.a=Math.atan2(g.p.x-t.x,g.p.z-t.z)},30)},[line,near])
     await page.keyboard.down('KeyW');const ok=await until(page,()=>window.walked,null,ms);await page.keyboard.up('KeyW');await page.evaluate(()=>clearInterval(window.walker));return ok
   }
   page.to=async(x,z,up=false,near)=>{const m=await page.at(),line=route({x:m.x,z:m.z,up:m.y>3.8},{x,z,up},.36);return !!line&&page.walk(line.slice(1).map(q=>({x:q.x,z:q.z})),near)}
@@ -94,7 +94,7 @@ const parts={
     const lie=await page.evaluate(async([x,z])=>{const {request}=await import('./plugins/kasiino/till.js');g.w.warp(x,z,0);g.net.update();const sit=await request({sit:'rulett-3'}),friend=await request({friend:g.net.id});return {sit:[sit.ok,sit.why],friend:[friend.ok,friend.why]}},[0,-109]);await sleep(1200)
     T(!lie.sit[0]&&!lie.friend[0]&&(await page.at()).z>-20,'a page that lies stands before the lift again',[lie,await page.at()]);T(!(await page.evaluate(()=>test.casino.rooms.dived)),'and has not even made the floor')
     db.prepare('UPDATE casino_accounts SET staked=? WHERE who=?').run(limits.vip.from,who);await buy(page,10);T(await until(page,()=>test.casino.till.vip==='vip',null,5000)&&await until(page,()=>/Süvameri on sulle avatud/.test(document.body.innerText),null,5000),'the last chip: it is open now');await page.put(door.x-.6,door.z+.8,L.deck+.09);await sleep(400);await ride(page,T)
-    T(await page.to(0,-108,false,.5),'out of the car',await page.at());await sleep(700);T(/Tere tulemast Süvamerre/.test(await page.text()),'greeted');await page.shot('21-all')
+    T(await page.to(0,-108,false,.5),'out of the car',await page.at());T(await until(page,()=>/Tere tulemast Süvamerre/.test(document.body.innerText),null,6000),'greeted');await page.shot('21-all')
     // Every table: to a chair on foot, down, a bet, up again.
     for(const q of places.filter(q=>q.vip)){
       const free=await page.evaluate(async id=>{const q=test.casino.places.find(q=>q.id===id),l=test.casino.below.list;return q.seats.findIndex(s=>!l.some(f=>Math.hypot(f.x-s.x,f.z-s.z)<.9))},q.id),s=q.seats[free]
