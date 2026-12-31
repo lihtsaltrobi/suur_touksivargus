@@ -2,7 +2,7 @@
 // page; treads, feet and handrails.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {countOf,flightsOf,layStair,profileOf,lengths,trimmed,corners,fitUnder,footprint,nodeAt,CELL,RISE,STEP} from '../server/stair-lay.mjs'
+import {countOf,flightsOf,layStair,profileOf,lengths,trimmed,straighter,bendsOf,underStreets,onStreet,drivable,KERB,pointAt,corners,fitUnder,footprint,nodeAt,CELL,RISE,STEP} from '../server/stair-lay.mjs'
 import {stairs,patches,stairGrades,source} from '../server/stairs.mjs'
 import {prepare,patched,walks} from '../public/grades.js'
 import {terrain,footing,datum} from '../public/streets.js'
@@ -11,6 +11,7 @@ import {treadTop} from '../public/foot-plant-rules.js'
 import {stairs as draw,drawnBy} from '../public/stairs-art.js'
 import {finish} from '../public/build-steps.js'
 import {T} from '../public/art.js'
+import {data} from '../server/geo.mjs'
 import {groundPlane,sparse,whole} from '../public/ground-plane.js'
 
 const near=(a,b,e=1e-6)=>Math.abs(a-b)<e
@@ -18,6 +19,18 @@ const near=(a,b,e=1e-6)=>Math.abs(a-b)<e
 const bank=x=>10+(x<0?0:x<3?x/2:x<5?1.5:x<8?1.5+(x-5)/2:3)
 const lay=(line,ground,count)=>{const p=profileOf(line,ground),c=countOf(p.at(-1)-p[0],count,lengths(line).at(-1));return {c,p,line:layStair(line,p[0],p.at(-1),c.n,p)}}
 const grade=(line,n,more={})=>prepare([{kind:'stair',walk:1,width:2.2,blend:0,steps:n,line,...more}],0)[0]
+// How far, in degrees, a tread's front edge is from square to its flight at the worst, or from the edge of the tread before it.
+function crooked(g){
+  const e=edgesOf(g);let worst=0,last=null
+  const turn=(a,b)=>{const d=Math.abs(Math.atan2(a[0]*b[1]-a[1]*b[0],a[0]*b[0]+a[1]*b[1]))*180/Math.PI;return d}
+  for(const q of treadsOf(g)){
+    if(!q.step){last=null;continue}
+    const cut=s=>{const a=e(s,-1),b=e(s,1);return [b[0]-a[0],b[1]-a[1]]},mid=s=>{const a=e(s,-1),b=e(s,1);return [(a[0]+b[0])/2,(a[1]+b[1])/2]}
+    const a=cut(q.s0+1e-6),b=cut(q.s1-1e-6),[p,r]=[mid(q.s0+1e-6),mid(q.s1-1e-6)]
+    for(const c of [a,b])worst=Math.max(worst,Math.abs(turn([r[0]-p[0],r[1]-p[1]],c)-90),last?turn(last,c):0);last=b
+  }
+  return worst
+}
 
 test('a count the ground bears out stands; a missing or an impossible one comes from the climb',()=>{
   assert.deepEqual(countOf(3,20),{n:20,rise:.15,counted:true})
@@ -41,8 +54,11 @@ test('what is level before the first step is the path, not the stair',()=>{
   const line=[[-4,0],[8,0]],{p}=lay(line,bank,20),runs=flightsOf(p,12,20),q=trimmed(line,runs);assert.ok(q.cut)
   assert.ok(q.line[0][0]>-1.5&&q.line[0][0]<.6,q.line[0]+'')
 })
-test('round a bend the steps go on alike and lie close',()=>{
-  const slope=(x,z)=>5+(x<4.1?x:4.1+z)*.5,{c,line}=lay([[0,0],[4.1,0],[4.1,4]],slope,0),g=grade(line,c.n)
+test('a line that bends has a landing there, and its steps are square to their flight',()=>{
+  const slope=(x,z)=>5+(x<4.1?x:4.1+z)*.4,{c,line}=lay([[0,0],[4.1,0],[4.1,5]],slope,0),g=grade(line,c.n)
+  for(const q of treadsOf(g))if(q.step)assert.equal(q.mid.length,0,'no step on the bend');assert.ok(crooked(g)<.2,crooked(g)+'')
+  assert.equal(straighter([[0,0],[2,.1],[4,0]],.15).length,2);assert.equal(straighter([[0,0],[2,.5],[4,0]],.15).length,3);assert.equal(bendsOf([[0,0],[4,0],[0,.5]],1),null,'it turns back')
+  assert.equal(layStair([[0,0],[1,0],[1,1]],0,3,19,[0,1,2,3],1.1),null,'no room for a landing')
   assert.equal(c.counted,false);assert.equal(runsOf(g).reduce((s,r)=>s+r.n,0),c.n);assert.ok(line.some(p=>near(p[0],4.1)&&near(p[1],0)),'the bend stays')
   const list=treadsOf(g);for(let k=1;k<list.length;k++)assert.ok(near(list[k].s0,list[k-1].s1))
   assert.equal(list.filter(q=>q.mid.length).length,1)
@@ -85,6 +101,21 @@ test('every packed stair climbs from its foot in equal, walkable steps',()=>{
     for(let k=1;k<s.line.length;k++)assert.ok(s.line[k][2]>=s.line[k-1][2]-1e-9,s.id+'')
     for(const r of runsOf(g))if(r.n)assert.ok(Math.abs((r.h1-r.h0)/r.n-rise)<.035,s.id+' '+(r.h1-r.h0)/r.n+' '+rise)
   }
+})
+test('every tread of every packed stair is square to its flight and even with its neighbour',()=>{
+  for(const s of stairs){const g=grade(s.line,s.n,{riser:s.riser}),d=crooked(g);assert.ok(d<.5,s.id+' at '+s.line[0].slice(0,2)+': '+d.toFixed(1)+' degrees');assert.ok(treadsOf(g).every(q=>!q.step||!q.mid.length),s.id+'')}
+})
+test('no street leans by a stair: the ground under every carriageway and its kerb is as it was, and no stair stands on one',async()=>{
+  const by=new Map();for(const p of patches)for(let i=Math.floor(p.at[0]/96);i<=Math.floor((p.at[0]+p.cols-1)/96);i++)for(let j=Math.floor(p.at[1]/96);j<=Math.floor((p.at[1]+p.rows-1)/96);j++)by.set(i+','+j,[i,j])
+  const moved=new Set();for(const p of patches)p.h.forEach((h,k)=>h!==null&&moved.add((p.at[0]+k%p.cols)+','+(p.at[1]+Math.floor(k/p.cols))))
+  let looked=0
+  for(const [i,j] of by.values()){
+    const ways=((await data('tile',i,j))?.ways||[]).filter(drivable)
+    for(const w of ways){const al=lengths(w.line),r=w.width/2+KERB*.9;for(let v=0;v<=al.at(-1);v+=1.3){const p=pointAt(w.line,v,al);if(Math.abs(p.x-i*300)>149||Math.abs(p.z-j*300)>149)continue
+      for(const c of [-r,-r/2,0,r/2,r])for(const [I,J,s] of corners(p.x-p.dz*c,p.z+p.dx*c))if(s>.05){looked++;assert.ok(!moved.has(I+','+J),(w.name||'a street')+' at '+Math.round(p.x)+','+Math.round(p.z))}}}
+    for(const g of stairGrades(i,j))if(g.kind==='stair'){const l=g.line,al=lengths(l);for(let v=0;v<=al.at(-1);v+=.3){const p=pointAt(l,v,al);assert.ok(!onStreet(ways,p.x,p.z,-.05),g.id+' stands on a street at '+Math.round(p.x)+','+Math.round(p.z))}}
+  }
+  assert.ok(looked>20000,looked+'')
 })
 test('the page\'s ground lies under every tread of the eight and up to their ends; the neighbour across a seam has the same corners',()=>{
   for(const [name,[id]] of Object.entries(eight)){
