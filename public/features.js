@@ -343,6 +343,8 @@ import './haul-app.js'
 import './haul-firm.js' // B2115: a haulage firm of one's own; its garages: haul-firm-yard.js
 import './haul-firm-yard.js'
 import './haul-bar.js' // B2115: the bar of lamps on a lorry of one's own
+import './haul-life.js' // B2116: what happens on the way, the rest stops, who comes along, the column
+import './haul-guest.js' // B2116: the elephant in its trailer
 import './turg.js' // B2324: the smugglers' markets in the towns
 import './kohver.js' // B2117: "30 päeva kohvriga", the trading challenge in the phone
 import './cab.js' // B2114: a lorry from its cab, with cab-art.js, cab-paint.js, cab-sound.js

@@ -18,6 +18,15 @@ function chassis(o,skirt=true){
   for(const d of [-1,1]){box(o,red,d*.98,.95,M.to,.42,.15,.03);box(o,signal,d*.66,.95,M.to,.18,.15,.03);box(o,ink,d*1.12,.42,9.9,.04,.55,.03)}
   for(const d of [-1,1])for(const z of [1.2,4,7,10.4])box(o,signal,d*1.252,1.16,z,.02,.07,.16)
 }
+// A skin over rings of [x, y, z] points, all with as many.
+function skin(o,color,rings){
+  const n=rings[0].length,pos=[],index=[],geo=new T.BufferGeometry()
+  for(const r of rings)for(const q of r)pos.push(...q)
+  for(let i=0;i<rings.length-1;i++)for(let k=0;k<n;k++){const a=i*n+k,b=i*n+(k+1)%n;index.push(a,b,a+n,b,b+n,a+n)}
+  for(const [i,back] of [[0,true],[rings.length-1,false]])for(let k=1;k<n-1;k++)index.push(i*n,i*n+(back?k+1:k),i*n+(back?k:k+1))
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(index)
+  const m=new T.Mesh(geo,new T.MeshBasicMaterial({color}));o.add(m);return m
+}
 const bodies={
   tent(o){
     box(o,cream,0,2.6,mid,2.48,2.62,long-.1);box(o,0xf6f2e6,0,3.93,mid,2.4,.05,long-.2)
@@ -92,6 +101,44 @@ const bodies={
     for(const z of [2.4,6.2,9.8])for(const d of [-1,1]){const q=box(o,0x7b5a3c,d*1,1.85,z,.14,1.3,.3);q.rotation.z=-d*.45}
     broads(o,w/2)
   },
+  // B2116: for the zoo: an open side with stout bars, straw and hay; who stands in it is put there by haul-guest.js.
+  elevant(o){
+    const c=0x5f8a4e,deep=0x3f6238
+    box(o,0x5b4a35,0,1.3,mid,2.4,.12,long-.1);box(o,0xe2c063,0,1.4,mid,2.2,.12,long-.5);box(o,c,0,4.02,mid,2.5,.12,long-.02);box(o,c,0,2.65,M.from+.06,2.5,2.7,.12)
+    for(const d of [-1,1]){
+      box(o,c,d*1.2,1.62,mid,.1,.62,long-.04);box(o,c,d*1.2,3.8,mid,.1,.4,long-.04);for(const z of [M.from+.1,1.6,8.2,M.to-.1])box(o,deep,d*1.2,2.7,z,.13,2.7,.3)
+      for(let z=2.3;z<8;z+=.92)cyl(o,steel,d*1.2,2.75,z,.07,1.7,.07);box(o,c,d*1.2,2.75,.2,.09,1.8,2.7);box(o,c,d*1.2,2.75,10.2,.09,1.8,3.9)
+    }
+    for(const [x,z] of [[-.5,1.1],[.55,1.2],[0,9.2]]){box(o,0xd9b44a,x,1.75,z,1,.6,.7);box(o,0x8a6a2a,x,1.75,z,1.02,.62,.06)}
+    for(let i=0;i<5;i++)orb(o,0xe07a28,-.3+i*.15,2.12,1+(i%2)*.2,.12,.12,.34)
+    box(o,deep,0,2.65,M.to-.06,2.4,2.6,.08);for(let y=1.7;y<3.8;y+=.4)box(o,c,0,y,M.to,2.3,.08,.05)
+  },
+  // The blade of a wind turbine in one piece: a round root before, a thin edge behind, red at the tip, in two cradles.
+  tiivik(o){
+    flat(o)
+    const ring=u=>{
+      const f=Math.min(1,Math.max(0,(u-.08)/.2)),e=f*f*(3-2*f),w=1.8+e*1.05-Math.max(0,u-.26)*3.2,t=Math.max(.1,1.8-e*1.15-Math.max(0,u-.26)*.78),a=.42*e-u*.3,c=Math.cos(a),n=Math.sin(a),l=[]
+      for(let k=0;k<14;k++){const q=k/14*Math.PI*2,x=Math.cos(q)*w/2-e*.12,y=Math.sin(q)*t/2*(1-e*.82*Math.max(0,Math.cos(q)));l.push([x*c-y*n,2.45+u*u*.5+x*n+y*c,.2+u*11.9])}
+      return l
+    }
+    for(const [from,to,c] of [[0,.84,0xf2f4f3],[.84,.92,0xc8242f],[.92,1,0xf2f4f3]]){const l=[],m=Math.ceil((to-from)*20);for(let i=0;i<=m;i++)l.push(ring(from+(to-from)*i/m));skin(o,c,l)}
+    cyl(o,0x9aa3aa,0,2.45,.1,1.8,.24,1.8).rotation.x=Math.PI/2;for(let i=0;i<12;i++){const a=i/12*Math.PI*2;box(o,ink,Math.cos(a)*.76,2.45+Math.sin(a)*.76,-.04,.08,.08,.08)}
+    for(const z of [1.5,7.4]){box(o,0xc98a25,0,1.45,z,2.5,.24,.34);for(const d of [-1,1]){box(o,0xc98a25,d*1.12,2.1,z,.14,1.5,.3);box(o,0xe0a02c,d*.95,2.9,z,.5,.05,.1).rotation.z=-d*.5}}
+    broads(o,(M.wide+.7)/2)
+  },
+  // The stage of the night song festival, folded: arches, steps for the choir, loudspeakers, lamps of many colours.
+  lava(o){
+    flat(o);const tones=[0xf2c230,0xe5533d,0x4fb3a5,0x5c78c9,0xe58fa5]
+    for(let i=0;i<4;i++){box(o,i%2?0x9b6f43:0xb1824f,0,1.45+i*.3,1.5+i*.12,2.3,.24,3.2-i*.3);box(o,0x5c4024,0,1.45+i*.3,-.12+i*.27,2.32,.26,.06)}
+    for(const d of [-1,1])for(let i=0;i<3;i++){box(o,ink,d*.7,1.83+i*.84,4.1,.95,.78,1.1);for(const e of [-1,1]){cyl(o,0x4b545e,d*1.185,1.83+i*.84,4.1+e*.25,.4,.04,.4).rotation.z=Math.PI/2;cyl(o,0x8e979f,d*1.2,1.83+i*.84,4.1+e*.25,.14,.05,.14).rotation.z=Math.PI/2}}
+    for(let k=0;k<3;k++)for(const [z0,z1] of [[5.1,11.9]]){
+      const x=-.8+k*.8,y=1.6;for(const [u,v] of [[-.2,0],[.2,0],[0,.36]])cyl(o,steel,x+u,y+v,(z0+z1)/2,.07,z1-z0,.07).rotation.x=Math.PI/2;for(let z=z0;z<z1;z+=.62)box(o,steel,x,y+.17,z,.38,.05,.05).rotation.z=z%1.24<.62?.8:-.8
+    }
+    // The arch of the stage in three pieces, one within the other.
+    for(let k=0;k<3;k++)for(let i=0;i<9;i++){const a=(i+.5)/9*Math.PI,r=1.02,z=6+k*2.2;const q=box(o,k===1?0xf6f2e6:0xe9e3d3,Math.cos(a)*r,2.3+Math.sin(a)*1.5,z,.1,.62,1.9);q.rotation.z=a*.92+.12}
+    for(let k=0;k<3;k++)for(let i=0;i<7;i++){const a=(i+.5)/7*Math.PI;orb(o,tones[(i+k)%5],Math.cos(a)*1.12,2.3+Math.sin(a)*1.62,5.1+k*2.2,.18,.18,.18)}
+    for(const d of [-1,1])for(let i=0;i<4;i++){box(o,ink,d*1.1,1.68,8.2+i*.95,.24,.3,.34);cyl(o,tones[i],d*1.235,1.68,8.2+i*.95,.22,.03,.22).rotation.z=Math.PI/2}
+  },
   paak(o){tank(o,0xdfe4e8,0xcfd6db,0x3f7fb0)},
   palk(o){
     const bark=[0x6d4a30,0x7a5638,0x5d4029],wood=0xe0b27a
@@ -138,7 +185,8 @@ const flat=o=>{box(o,0x7b5a3c,0,1.26,mid,2.48,.14,long-.04);for(const d of [-1,1
 const doors=(o,c)=>{box(o,c,0,2.6,M.to-.01,2.4,2.5,.03);box(o,ink,0,2.6,M.to+.008,.035,2.4,.02);for(const d of [-1,1]){for(const x of [.3,.86])box(o,0x5c646c,d*x,2.55,M.to+.03,.04,2.3,.03);for(const y of [1.7,2.6,3.5])box(o,dark,d*1.19,y,M.to+.012,.08,.12,.03)}}
 // The words on each side: [text, y, z, long, high, paper, ink, x].
 const words={tent:['OTSE JA EDASI',2.85,mid,6.6,.82,'#e9e3d3','#1f6f78'],kylm:['MAASIKAS EI OOTA',2.85,6.8,4.6,.82,'#f4f6f7','#b32530'],paak:['PIIM',2.42,mid,2.2,.4,'#3f7fb0','#ffffff',1.225],
-  jaa:['SULAB VARSTI',2.85,5.75,5,.82,'#dff1ea','#2f7565'],siirup:['SIIRUP',2.42,mid,2.6,.4,'#7a4a22','#ffe9c4',1.225],bensiin:['BENSIIN · HOIA EEMALE',2.42,mid,5.4,.4,'#c8242f','#ffffff',1.225],raketid:['ÄRA KOPUTA',2.75,6.25,4.4,.86,'#27335c','#f2c230']}
+  jaa:['SULAB VARSTI',2.85,5.75,5,.82,'#dff1ea','#2f7565'],siirup:['SIIRUP',2.42,mid,2.6,.4,'#7a4a22','#ffe9c4',1.225],bensiin:['BENSIIN · HOIA EEMALE',2.42,mid,5.4,.4,'#a01c25','#ffffff',1.225],raketid:['ÄRA KOPUTA',2.75,6.25,4.4,.86,'#1d2747','#f2c230'],
+  elevant:['ELEVANT PARDAL',3.8,mid,4.2,.36,'#5f8a4e','#fff6dc'],lava:['ÖÖLAULUPIDU',1.46,mid-1.4,3,.26,'#1f6f78','#ffffff']} // B2116
 
 // The lamps that burn: plain light, one material each, shared by all.
 let lamp=null

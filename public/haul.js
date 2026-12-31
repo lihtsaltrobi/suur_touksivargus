@@ -11,6 +11,7 @@ import {dispatcher,deskNear,askAt,deskAt} from './haul-yard.js'
 import {radio,said,cows,loud,thanks} from './haul-lines.js'
 import {hauling,isHaul,setOwn} from './haul-own.js'
 import {moo,pip} from './haul-sound.js'
+import {words as lifeWords} from './haul-life-lines.js' // B2116
 import {pieces,boxOf} from './trucks-rules.js'
 import {toLocal,toWorld as onShip} from './ferry-rules.js'
 import {aid,vehicles,lockAngle} from './motion.js'
@@ -38,6 +39,8 @@ let harmed={bump:0,lean:0,brake:0},harmAt=0,touch=null // touch: how fast the tr
 let asked=0,stuckAt=-9,creakAt=-9,fallAt=-9,pipAt=0,crane=null
 let taps=0,tapAt=0,lampsAt=null,radioAt=0,radioN=0,rubbed=false,hinted=false,shown=false
 const watchers=new Set();export const onHaul=f=>watchers.add(f),result=()=>last
+const ears=new Set();export const onSaid=f=>ears.add(f) // B2116: every word of the server as it comes (haul-life.js)
+export const metres=()=>{const j=job();return j?j.rolled+rolled-seenAt:0} // driven on this haul so far
 export const job=()=>me?.job||null
 export const atWheel=()=>!!me&&p.ride==='Rig'&&G.rideId==='haul-'+me.k&&p.room==='city'&&!w.game
 export const trailerArt=()=>me&&job()?.on?others.get(me.k)?.art?.g:null // B2114: for the mirrors (cab-mirror.js)
@@ -59,7 +62,7 @@ const place=()=>byId[job()?.to],pick=l=>l[Math.floor(Math.random()*l.length)]
 function look(n){view.cam=n;view.on?.(n)}
 
 // ---- What the server says.
-const others=new Map() // k → {rec: as told, s: where it is now, art, load}: every trailer near, one's own too
+export const others=new Map() // k → {rec: as told, s: where it is now, art, load}: every trailer near, one's own too
 let solids=''
 function receive(m){
   if(Array.isArray(m.trailers)){
@@ -81,6 +84,7 @@ function receive(m){
   if(m.loan)toast(loanWords[m.loan]||'')
   if(m.hop)land(m.hop,m.did)
   if(m.over)over(m.over)
+  for(const f of ears)f(m)
   for(const f of watchers)f()
 }
 // B2115: what became of the loan on a new day, and of a wish about one's own lorry.
@@ -90,7 +94,7 @@ function dealt(m){sound.ping();toast(m.deal==='use'?isOwn(me)?'Sõidad oma rekka
 function did(m){
   const j=job();if(!j&&m.did!=='fetch')return
   if(m.did==='take'){
-    last=null;touch=null;look(0);guideTo();sound.ping()
+    last=null;if(j.col)setTimeout(()=>toast('Oled kolonnis · raadio on äpis Veod'),2600);touch=null;look(0);guideTo();sound.ping()
     if(j.first)setTimeout(()=>malle('Haagis on ees. Tagurda otse alla, küll sa kuuled.'),900);else toast(loads[j.load].name+' '+byId[j.to].town+' · '+loads[j.load].note)
   }
   if(m.did==='click'){stuckAt=G.elapsed;sound.clang(0);sound.thud(m.hard?5:2);t={...j.tr};want=0;look(0);toast(m.hard?'Klõps! Kõva hoop, aga küljes · tule välja':'Klõps! Haagis on küljes · tule kabiinist välja')}
@@ -105,7 +109,7 @@ function over(r){
   last=r;delete p.burden;delete p.rig;o=H.upright();look(0)
   if(r.how==='done'){
     earned(r.pay,'haul');deed('good');sound.ping()
-    toast((r.clean?'Puhas töö, '+r.cm+' cm · ':'Koorem on kohal · ')+r.state+'% terve · +€'+r.pay)
+    toast((r.clean?'Puhas töö, '+r.cm+' cm · ':'Koorem on kohal · ')+r.state+'% terve · +€'+r.pay+(r.column?' · kolonn +'+r.column+'%':''))
     setTimeout(()=>malle(thanks(r)),2600)
     // B2115: what this haul opened, and what else it said.
     const open=(r.open||[]).map(id=>kinds.find(k=>k.id===id)?.name).filter(Boolean),more=open.length?'Uus veoliik: '+open.join(', ').toLowerCase()+' · vaata äppi Veod':r.took?'Järelmaksu võlg €'+r.took+' läks tasust maha':r.fast>8?'Kiirus maksis: selle koormaga on lubatud vähem':''
@@ -240,7 +244,7 @@ onFrame(221.8,()=>{
   if(j&&(j.on?roadStep():j.step==='hook'))G.tool=['Kaamera','Peegel','Vaade'][view.cam]
   else if(view.cam)look(0)
   if(j?.on&&p.speed<-.15&&G.elapsed-pipAt>.62){pipAt=G.elapsed;pip()}
-  if(roadStep()&&p.speed>6)chat(j)
+  if(roadStep()&&p.speed>6&&!me.hitch)chat(j) // B2116: with somebody beside one, it is they who talk
 })
 // Something to hear on the way, now and then.
 function chat(j){
@@ -311,6 +315,7 @@ export function status(){
   const q=place(),d=distance(q)
   if(H.inYard(q,p.x,p.z,3)&&t){const h=H.dockHint(H.docking(q,j.bay,t));return line='Sild '+(j.bay+1)+' · '+(h==='Kohal'?'kohal, peatu':small(h))}
   if(d<110)return line='Keera hoovi · sinu sild on '+(j.bay+1)
+  if(me.life)return line=lifeWords[me.life.id].see
   const n=next();return line=(n.sea?'':q.town+' ')+(n.sea?n.name+' '+km(distance(n)):km(d))+' · koorem '+state()+'%'
 }
 onFrame(302.92,()=>{
@@ -323,7 +328,7 @@ onFrame(302.92,()=>{
 })
 let since={k:'',from:0}
 export function canSkip(){
-  const j=job();if(!j||j.step!=='road'||!atWheel()||G.sailing)return false
+  const j=job();if(!j||j.step!=='road'||!atWheel()||G.sailing||me.life)return false // B2116: not past what is on the road
   const k=j.load+j.to+j.crossed+j.skipped;if(since.k!==k)since={k,from:rolled-j.since};since.from=Math.min(since.from,rolled-j.since)
   const s=spotOf(j.from,j.to,!!j.ferry&&onIsland(p)===!!place().island);return !!s&&distance(s)>700&&H.maySkip({rolledSince:rolled-since.from-25,left:distance(s)+2000})
 }

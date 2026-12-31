@@ -133,6 +133,16 @@ Rules: `public/haul-career-rules.js`; the rest is in the files above, and the ba
 * **Scoreboards** `rekka-km` and `rekka-terve` (hauls in a row with a whole load).
 * A `DEBUG=1` server also takes `{vedu: {test: {exp, own, use, days, day}}}`; `node dev/haul-career-check.mjs --shots dir` looks at the pages, the loads, the cab and the garage.
 
+### Life on the road (B2116)
+
+* **Files.** Rules `public/haul-life-rules.js` (pure), words `haul-life-lines.js`, the page `haul-life.js`, what stands by the road `haul-life-art.js`, the road ahead `haul-ahead.js` (pure), rest stops `haul-stops.js`, the elephant `haul-guest.js`; server `server/haul-life.mjs`, called by `server/haul.mjs`. The app's page *Teel* in `haul-app.js`.
+* **What happens on the way** is planned by the server when the lamps are checked: at most two `events` a haul, none on the first one, none that came on the haul before (`had` in the driver's row). It opens by metres driven, never within 750 m of the yard ahead; the quay's one at the harbour, the thief's after a nap or a meal. The page puts it on the road ahead, or beside the cab where it finds no road, and answers `{vedu: {life: {id, way}}}`; −1 is driving on past it. Every one has a way out that costs no money and no load (tested). A new one is a row in `events` and one in `words`.
+* **Tired** (0–100, the driver's row) grows by the metre and by the skip, goes by itself away from the wheel. From 45 on a yawn and a darker edge, a plain layer over the picture; nothing else ever comes of it.
+* **Rest stops** are petrol stations of the map with a shop; `tests/haul-life.test.mjs` holds each to `server/fuel.json`. The cafés and their people are invented.
+* **Special orders** (`special` in `haul-rules.js`) are on one list in three from 600 experience; `to` keeps the elephant for the yards by Tallinn, `escort` sends a car ahead of the lorry. That car is only on the driver's own page.
+* **A column** (`{vedu: {join: row}}`): up to six with the same order out of the same yard, `col` on each haul. Bays are given by turns; whoever skips waits until the last one has driven off. 3 % more pay for every other one who drove 900 m of it. `col` on the players' rows carries the voices from cab to cab (`voicechat-rules.js` `apart`); `{vedu: {cb: i}}` sends one of the ready calls.
+* `node dev/haul-career-check.mjs --only life,stops,eri,column,roadphone,roadpad` plays all of it; `column` with five made-up drivers (`dev/haul-mates.mjs`).
+
 ## A lorry from its cab (B2114)
 
 First person (`,`) in a Truck, Rig, Timber or BinLorry one drives shows the inside of the cab. The traffic's lorries know nothing of it, and it is made in small steps when somebody first sits at a lorry's wheel.

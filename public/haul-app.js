@@ -8,6 +8,9 @@ import {mount,el,card,text,note,facts,bar,heading,actions,button,redraw,keyed,em
 import {me,send,status,result,guideTo,canSkip,skip,onHaul} from './haul.js'
 import {thanks} from './haul-lines.js'
 import {toast} from './hud.js'
+import * as L from './haul-life-rules.js' // B2116
+import {calls,riders} from './haul-life-lines.js'
+import * as life from './haul-life.js'
 import {onSetup,testApi,phoneApp,p,distance} from './game.js'
 
 let box=null,on=false,tab='veod',sure='',sureTill=0,pick={type:'vana',color:C.paints[0]}
@@ -68,6 +71,30 @@ function lorry(){
   return out
 }
 
+// ---- B2116: on the road: how tired one is and what helps, the nearest rest stop, the column.
+const napHere=()=>p.ride==='Rig'?Math.abs(p.speed||0)<.6:!!me.lorry&&distance(me.lorry)<8&&!p.ride
+function road(){
+  const out=[],j=me.job,s=life.closest(),here=life.stopNear(),still=Math.abs(p.speed||0)<.6,wide=me.tired>=5
+  out.push(card(el('b','ph-big',L.tiredWord(me.tired).replace(/^./,c=>c.toUpperCase())),limit('Väsimus',me.tired,100,{fmt:n=>n+'%'}),
+    text(me.tired>=L.tired.yawn?'Uinak on tasuta. Pildi serv läheb puhates jälle heledaks.':'Rool väsitab, puhkus aitab. Mängust eemal puhkad ka.'),
+    actions(wide&&napHere()&&button('Uinak kabiinis',()=>{phoneApp.close?.(false);life.rest('uinak')},me.tired>=L.tired.yawn?'go':''),
+      ...here&&wide&&still?['kohv','supp'].map(id=>button(L.rests[id].name+' · '+euro(L.rests[id].cost),()=>life.rest(id))):[]),
+    wide&&!napHere()&&note('Uinakuks peatu ja ole oma rekka juures.')))
+  if(me.hitch)out.push(card(text(riders.find(r=>r.id===me.hitch.id)?.who+' sõidab kaasa ja räägib. Kohal olles saad '+L.company+' kogemust.')))
+  if(s)out.push(heading('Teepeatus'),card(el('b','ph-big',s.name),facts(['Kus',s.town+', tankla juures'],['Kaugus',km(s.d)==='0 km'?'siinsamas':km(s.d)]),text(here?s.who+' seisab poe ees. Mine küsi nõu.':'Kohv, supp ja '+s.who+', kes on kõike näinud.'),actions(!here&&button('Juhata sinna',()=>life.guideStop(),'','route'))))
+  const mates=life.state.column
+  out.push(heading('Kolonn',mates.length?mates.length+' / '+L.column.most:''))
+  if(mates.length>1)out.push(list(...mates.map(q=>row({title:q.k===me.k?'Sina':q.name,value:{hook:'haagise all',hoses:'ühendab',legs:'ühendab',lamps:'ühendab',road:'teel',over:'külili'}[q.step]||''}))),
+    card(text('Raadio'),actions(...calls.map((c,i)=>button(c,()=>life.call(i),'sm'))),note('Rääkida saab ka häälega: kolonnis kostab see kabiinist kabiini. Iga kaaslane lisab tasule '+L.column.each*100+'%, kui sõidab ka ise umbes kilomeetri.')),actions(twice('kolonn','Lahku kolonnist','Jah, sõidan omaette',()=>life.leave())))
+  else if(j)out.push(note(j.col?'Teised on juba kohal või läinud.':'Kaaslased saavad sinu veoga liituda, kuni oled veel hoovi lähedal.'))
+  else{
+    life.askNear();const l=life.state.along
+    out.push(...l.map(q=>keyed(card(el('b','ph-big',loads[q.load].name+' '+byId[q.to].town),text(q.name+' läheb teele. Rekkasid kolonnis: '+q.n),actions(button('Sõida kaasa',()=>{tab='veod';life.join(q.k)},'go'))),'kolonn'+q.k)))
+    if(!l.length)out.push(note('Kui sõber võtab samast hoovist veo, näed seda siin ja saad kaasa sõita. Kuni '+L.column.most+' rekkat, igaühel oma haagis ja oma tasu.'))
+  }
+  return out
+}
+
 // ---- The career.
 function career(){
   const next=C.nextKind(me.exp),out=[]
@@ -81,10 +108,10 @@ function career(){
 function draw(){
   if(!on||!box)return
   if(!me)return redraw(box,empty('work','Malle otsib pabereid','Kohe tuleb.'))
-  redraw(box,segmented([{id:'veod',text:'Veod'},{id:'rekka',text:'Rekka'},{id:'karjaar',text:'Karjäär'}],tab,t=>{tab=t;if(me.own)pick.color=me.own.color;draw()},{label:'Vaade'}),
-    ...tab==='rekka'?lorry():tab==='karjaar'?career():me.job?under(me.job):rest())
+  redraw(box,segmented([{id:'veod',text:'Veod'},{id:'rekka',text:'Rekka'},{id:'teel',text:'Teel'},{id:'karjaar',text:'Karjäär'}],tab,t=>{tab=t;if(me.own)pick.color=me.own.color;draw()},{label:'Vaade'}),
+    ...tab==='rekka'?lorry():tab==='teel'?road():tab==='karjaar'?career():me.job?under(me.job):rest())
 }
 export const show=t=>{tab=t||tab;draw()}
-onHaul(draw)
+onHaul(draw);life.onLife(draw)
 onSetup(()=>{({box}=mount('veod','Veod'));phoneApp.addApp('veod',{title:firm.name,el:box,show:v=>{on=v;if(v){send({look:true});draw()}}})})
 testApi({haulApp:{show,get tab(){return tab},pick}})

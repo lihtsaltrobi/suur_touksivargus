@@ -26,7 +26,11 @@ export const loads={
   bensiin:{kind:'ohtlik',name:'Bensiin',of:'bensiini',kg:23000,tip:.36,bump:1.6,lean:.7,brake:.7,slosh:.5,pay:1.62,time:1.35,most:80,shy:true,body:'bensiin',note:'Kuni 80 km/h. Tunnelisse ei lähe. Sigaretti ka ei paku.'},
   raketid:{kind:'ohtlik',name:'Ilutulestik',of:'ilutulestikku',kg:8000,tip:.45,bump:3,lean:1.2,brake:1.4,pay:1.68,time:1.35,most:80,shy:true,body:'raketid',note:'Kuni 80 km/h. Tunnelisse ei lähe. Ära koputa.'},
   katel:{kind:'lai',name:'Aurukatel',of:'aurukatelt',kg:28000,tip:.33,bump:.9,lean:.9,brake:.8,pay:1.7,time:1.6,most:60,wide:.45,body:'katel',note:'Lai. Kuni 60 km/h, hoia keskele.'},
-  purjekas:{kind:'lai',name:'Purjekas',of:'purjekat',kg:11000,tip:.34,bump:2.4,lean:1.7,brake:1.3,pay:1.74,time:1.6,most:60,wide:.4,body:'purjekas',note:'Lai ja õrn. Kuni 60 km/h, mast on kaasas.'}
+  purjekas:{kind:'lai',name:'Purjekas',of:'purjekat',kg:11000,tip:.34,bump:2.4,lean:1.7,brake:1.3,pay:1.74,time:1.6,most:60,wide:.4,body:'purjekas',note:'Lai ja õrn. Kuni 60 km/h, mast on kaasas.'},
+  // B2116: special orders, one now and then: to: only to these yards; escort: a car with lamps drives ahead.
+  elevant:{kind:'eri',special:true,to:['juri','muuga'],name:'Elevant',of:'elevanti',kg:11000,tip:.37,bump:2,lean:2.3,brake:1.8,slosh:.25,pay:1.76,time:1.5,most:70,body:'elevant',note:'Loomaaeda. Kuni 70 km/h, kurvis nihkub ta teisele jalale.'},
+  tiivik:{kind:'eri',special:true,escort:true,name:'Tuuliku laba',of:'tuuliku laba',kg:13000,tip:.38,bump:2.2,lean:1.1,brake:1,pay:1.75,time:1.7,most:60,wide:.35,body:'tiivik',note:'Lai. Kuni 60 km/h, ees sõidab saateauto.'},
+  lava:{kind:'eri',special:true,name:'Öölaulupeo lava',of:'öölaulupeo lava',kg:18000,tip:.4,bump:1.4,lean:1.2,brake:1.1,pay:1.7,time:1.4,most:70,body:'lava',note:'Rahvas juba laulab. Kuni 70 km/h.'}
 }
 export const EMPTY=7000 // the trailer itself
 export const massOf=load=>EMPTY+(loads[load]?.kg||0)
@@ -178,7 +182,10 @@ export function offers(from,ids,roads,n=0,day=0,may=()=>true){
     const l=list.filter(q=>!taken(q));out.push({load:pick(pool,key),to:pick(l.length?l:far.filter(q=>!taken(q)),key+'t').id})
   }
   const plain=Object.keys(loads).filter(k=>!loads[k].kind),risky=[['katel','purjekas'],['bensiin','raketid'],['piim','siirup']],turn=mix(from,n,day,'z')%3 // what is hardest comes by turns
-  add([['luugid','palgid']],near,'a');add([['klaas','lehmad']],long,'c');add([['maasikad','jaatis'],plain],mid,'e');add([...risky.slice(turn),...risky.slice(0,turn).reverse(),plain],far,'g')
+  add([['luugid','palgid']],near,'a');add([['klaas','lehmad']],long,'c');add([['maasikad','jaatis'],plain],mid,'e');// B2116: a special order takes the place of the hardest one, on one list in three.
+  const rare=mix(from,n,day,'eri')%3?[]:Object.keys(loads).filter(k=>loads[k].special&&may(k)&&(!loads[k].to||far.some(q=>loads[k].to.includes(q.id)&&!taken(q))))
+  if(rare.length){const load=pick(rare,'eri1'),l=far.filter(q=>!taken(q)&&(!loads[load].to||loads[load].to.includes(q.id)));out.push({load,to:pick(l,'eri2').id,special:true})}
+  else add([...risky.slice(turn),...risky.slice(0,turn).reverse(),plain],far,'g')
   return out
 }
 

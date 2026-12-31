@@ -12,6 +12,7 @@ export const talk={
   hear:30,         // silent from here on
   connect:30,      // a talker opens a line to listeners this close
   keep:40,         // an open line closes beyond this, so walking at the edge does not reconnect over and over
+  radio:10,        // B2116: and between the cabs of a column it sounds as from this far, wherever they are
   relay:60,        // the server relays signalling only between players this close
   most:8,          // at most this many listeners per talker (a mesh: each line carries the talker's voice once)
   idle:10000,      // ms after letting go before the lines and the microphone close
@@ -37,7 +38,8 @@ const sameHome=(a,b)=>!homeRooms.includes(a.room)||!!home(a)&&home(a)===home(b)
 export function apart(a,b){
   if(!a||!b||a.room!==b.room||!sameHome(a,b))return Infinity
   const d=Math.hypot(a.x-b.x,a.z-b.z)
-  return Number.isFinite(d)?d:Infinity
+  if(!Number.isFinite(d))return Infinity
+  return a.col&&a.col===b.col&&a.ride==='Rig'&&b.ride==='Rig'?Math.min(d,talk.radio):d // B2116: the radio in the cabs of one column of lorries (server/msg/haul.mjs)
 }
 // How loud a voice is at d metres: 1 within `near`, then falling in a straight line to 0 at `hear` (the
 // WebAudio 'linear' distance model with refDistance near, maxDistance hear and rolloff 1).

@@ -13,7 +13,8 @@ export const kinds=[
   {id:'kylm',from:40,name:'Külmaveos',line:'Marjad ja jäätis. Kell käib kiiremini kui külmik.'},
   {id:'vedel',from:110,name:'Paagiveos',line:'Piim ja siirup. Vedelik jõuab kurvi pärast sind.'},
   {id:'ohtlik',from:230,name:'Ohtlik veos',line:'Bensiin ja ilutulestik. Üle 80 ei sõida, tunnelisse ei lähe.'},
-  {id:'lai',from:400,name:'Lai veos',line:'Katlad ja purjekad. Laiem kui rekka, üle 60 ei sõida.'}
+  {id:'lai',from:400,name:'Lai veos',line:'Katlad ja purjekad. Laiem kui rekka, üle 60 ei sõida.'},
+  {id:'eri',from:600,name:'Eritellimus',line:'Elevant, tuuliku laba ja laululava. Neid tuleb harva, aga jutt jääb kauaks.'} // B2116
 ]
 export const kindOf=load=>loads[load]?.kind||'tava'
 export const openKinds=exp=>kinds.filter(k=>exp>=k.from)

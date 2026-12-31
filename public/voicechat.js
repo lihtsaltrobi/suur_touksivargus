@@ -31,8 +31,8 @@ const send=o=>net.send({voice:o})
 const rows=()=>net?.players||[]
 function row(id){const l=rows();for(let i=0;i<l.length;i++)if(l[i].id===id)return l[i]}
 // This player where they stand now, in the home the server says they are in.
-const me={id:0,room:'',x:0,z:0,home:undefined,flat:undefined}
-function self(){const q=row(net.id);me.id=net.id;me.room=p.room;me.x=p.x;me.z=p.z;me.home=q?.home;me.flat=q?.flat;return me}
+const me={id:0,room:'',x:0,z:0,home:undefined,flat:undefined,col:undefined,ride:undefined}
+function self(){const q=row(net.id);me.id=net.id;me.room=p.room;me.x=p.x;me.z=p.z;me.home=q?.home;me.flat=q?.flat;me.col=q?.col;me.ride=p.ride;return me}
 
 // ---- The key.
 const mac=/Mac/.test(globalThis.navigator?.platform||'')
@@ -187,7 +187,7 @@ const head=new T.Vector3(),there={room:'',x:0,z:0,home:undefined,flat:undefined}
 function place(line){
   const q=row(line.id),o=G.actors.get(line.id)
   if(o)o.getWorldPosition(head);else if(q)head.set(q.x,q.y,q.z)
-  if(q){there.room=q.room;there.x=head.x;there.z=head.z;there.home=q.home;there.flat=q.flat;line.d=apart(me,there)}else line.d=Infinity
+  if(q){there.room=q.room;there.x=head.x;there.z=head.z;there.home=q.home;there.flat=q.flat;there.col=q.col;there.ride=q.ride;line.d=apart(me,there)}else line.d=Infinity
   line.gain=voiceGain(line.d)
   if(!a||!line.source)return
   if(line.nodes?.ctx!==a.ctx){
