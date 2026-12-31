@@ -20,6 +20,7 @@ import {rates} from '../public/business-rates.js'
 import {year as hall} from '../dev/business-year.mjs'
 import * as yard from '../dev/yard-year.mjs'
 import * as cafe from '../dev/cafe-year.mjs'
+import * as repair from '../dev/repair-year.mjs'
 import * as bar from '../dev/bar-year.mjs'
 import * as plough from '../dev/plough-year.mjs'
 import * as homes from '../dev/rent-year.mjs'
@@ -44,7 +45,7 @@ const street=()=>{ // the best twelve shops there are, on streets held whole
 const bond=()=>Math.max(...Object.values(more.bond.kinds).map(k=>(k.rate*(1-1/k.odds)-(1-more.bond.back)/k.odds)/k.days))*more.bond.most*more.bond.unit
 const project=id=>{const best=Math.max(...allPicks(id).flatMap(p=>[0,1,2].map(v=>oddsOf(id,p,v).mean)));return projects[id].goal*(best-10000)/10000/lastsOf(projects[id])}
 const run=(sim,id,till)=>sim.run({...sim.owners[id],days:60,till}).day
-const firm={hall:id=>hall(id,{days:60}).running,yard:id=>run(yard,id,600),cafe:id=>run(cafe,id,300),bar:id=>run(bar,id,300),
+const firm={hall:id=>hall(id,{days:60}).running,yard:id=>run(yard,id,600),cafe:id=>run(cafe,id,300),bar:id=>run(bar,id,300),repair:id=>run(repair,id,300),
   plough:id=>run(plough,id,rates.sahk?.till||600),homes:id=>homes.mean(homes.sets['viis luksust'],homes.owners[id],{seeds:2,days:60}).day}
 
 // reason: [{name, day, start: the money in it, nobody: comes also while the player never looks}]
@@ -79,7 +80,7 @@ test('all that comes to somebody who never looks is no more than two hours of pl
   const n=sum(rows.filter(r=>r.nobody).map(r=>r.day));assert.ok(n<=alone,'together '+Math.round(n))
 })
 test('every kind of firm is weighed here, every share that pays, and later firms pay no better',()=>{
-  assert.deepEqual(Object.keys(rates).filter(k=>rates[k]?.price&&rates[k].rent).sort(),['baar','cafe','sahk','yard'],'a new firm needs its line in `firm`')
+  assert.deepEqual(Object.keys(rates).filter(k=>rates[k]?.price&&rates[k].rent).sort(),['baar','cafe','remont','sahk','yard'],'a new firm needs its line in `firm`')
   assert.ok(every.every(f=>f.rate<=Math.max(...firms.map(q=>q.rate))))
 })
 test('an advert brings the maker less than it costs, however it is bought and sold',()=>{

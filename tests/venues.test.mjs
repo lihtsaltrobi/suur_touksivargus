@@ -32,7 +32,7 @@ test('the big map pulls far venues onto its rim',()=>{
   rim(0,-300,100,50,out);assert.equal(out.y,-50);assert.equal(out.x,0)
 })
 // B2064: behind a shop door in a house wall the mark stands on the pavement at that door. B2088: such a door may be nearer to another place.
-const atDoor=new Set(['maakler','kohvik','nurk','kasiino'])
+const atDoor=new Set(['maakler','kohvik','nurk','kasiino','velg'])
 test('venues are spread over the play area with names and icons',()=>{
   for(const g of games)assert.ok(g.manifest.icon,g.id)
   // Venues in other rail cities (manifest.city) stand far from the office on purpose.

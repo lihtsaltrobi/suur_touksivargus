@@ -48,7 +48,7 @@ export function firmPage(K){
     if('skill' in m)F.skill=m.skill
     if('view' in m){F.view=m.view;F.shops=m.shops||[];F.front=m.front||null;F.of=m.of??null;gotOn=net.id}
     if(m.error)toast(m.error)
-    if(m.did){sound.ping();const f=said[m.did];if(f)toast(f(m))}
+    if(m.did){sound.ping();const f=said[m.did]?.(m);if(f)toast(f)}
     if(m.news&&news[m.news]&&F.view){const [a,b]=news[m.news](m);sound.ping();toast(a+' · '+b);if(!looking(id))phoneApp?.mark('firma',1)}
     if(mine||waiting&&'view' in m&&!m.news&&!m.did&&!m.error&&waiting.tries){const f=m.error?waiting.failed:waiting.then;waiting=null;f?.(m)}
     K.got?.(m)

@@ -1,6 +1,6 @@
-# A business of one's own (B2086, B2087, B2088, B2089, B2090, B2091, B2106, B2213)
+# A business of one's own (B2086, B2087, B2088, B2089, B2090, B2091, B2106, B2213, B2232)
 
-"Some big bizness where you can manage things." This page is the idea and the ground the later rows build on: four businesses in real places (B2088), property (B2089), big projects (B2090), a submarine yard (B2091). What is here now: the ground, homes to let (B2089), two big projects with others (B2090), and four businesses, the scooter rental in the Tõuksihall by Põhja puiestee, the submarine yard at Noblessner, the café in Vana-Kalamaja and the bar in Kesk-Ameerika, and the parts every kind of business can use: staff, a good name, equipment and surprises (B2087), proved on the rental.
+"Some big bizness where you can manage things." This page is the idea and the ground the later rows build on: four businesses in real places (B2088), property (B2089), big projects (B2090), a submarine yard (B2091). What is here now: the ground, homes to let (B2089), two big projects with others (B2090), and five businesses, the scooter rental in the Tõuksihall by Põhja puiestee, the submarine yard at Noblessner, the café in Vana-Kalamaja the bar in Kesk-Ameerika and the car workshop in Kopli, and the parts every kind of business can use: staff, a good name, equipment and surprises (B2087), proved on the rental.
 
 ## What the owner decides
 
@@ -145,6 +145,39 @@ An evening is put together from parts that suit each other or do not. Guests who
 
 **Adults only, and nobody drinks for sport:** all guests are grown up, the drinks and performers are made up, and a drink does to a player what any other drink in the game does. There are no rounds, contests or drunk guests.
 
+## The car workshop (B2232)
+
+Töökoda Viltune Velg, in an old hall of the machine works at Kopli 72a (OpenStreetMap; the front and the inside are made up). The place is a real industrial building with a high blank wall to a lane of its own, more than 700 m from the nearest place of the game, and far from Jasper's bay on Laki and from the garages where players tune cars: those two change a car, this one finds out what is wrong with it. **The question that carries it: what do you promise?** A customer brings a car, a sound and a story. What is wrong, what it costs, with which part and by when is the owner's word, and a wrong word drives back in at the gate a day later.
+
+**Finding the fault** is done by ear, eye and head. There are eight sounds (`repair-sounds.js`) and 17 faults; two or three share each sound, and some only an electric car has, others only one that drinks. At the car one starts it and listens, lifts it, and looks at two to four places: one shows the fault, one something that only looks like it. Then one says which of four it is. Nobody tells whether that was right; when the work is done the engine can be started once more. The same sound again means a new try before the customer knows, at the price of a second part.
+
+**By hand** a car takes five moves: two bolts, the part, two bolts again, each a mark that goes to and fro in the prompt and a press in the middle (the swing of `laks-job-rules.js`). Misses only leave some of the work for another go, and a really careless hand may bring the car back. Eight cars a day, then the hands are tired. Jasper's tyre change (B2291) runs by itself, so there was nothing of it to press; what was taken from it is that the server alone writes the car.
+
+| Question | One | is better when | The other | is better when |
+| --- | --- | --- | --- | --- |
+| What price? | dear | a very good name, few hands | fair | a bad name, one at work |
+| What price? | cheap | to become better known | dear | known already |
+| Which part? | new | fast hands and a good name | used | golden hands at work, an empty shelf |
+| For when? | today | in the morning, parts on the shelf | tomorrow | in the evening |
+| Whom to take? | also the shady ones | the owner answers the inspector in person | honest ones | the owner is away |
+| How many people? | two | the owner is away, a good name | one | the owner repairs much |
+| What equipment? | the tester | staff that errs, on their own | air wrenches | one at work, many cars |
+| A lift more? | a fourth lift | many cars, waiting for parts | three | few cars |
+
+`node dev/repair-year.mjs --choices` sets them beside each other; a test fails when one wins everywhere. The page says in words how likely the customer agrees; each kind of customer (in a hurry, thrifty, exact, calm) decides by something else.
+
+**What comes back:** a wrong fault always, a used part three times in ten. The customer then pays nothing: mend it again, or give the money back. A car that is late pays less; for a little money somebody stays in the evening.
+
+**Shady customers:** a number filed off, a quick respray before Friday, a boot one must not open. They pay more and agree to anything. Taking one may bring Uurija Tuvi some hours later: an honest answer on the spot costs least, papers by phone more, doing nothing the full fine. One may also say no, or say no and tell the police.
+
+**The town's word** ([reputation.md](reputation.md)): a mended car, one that came back, a shady one and a word to the police are deeds in `fame-rules.js`. What people and trade say of the owner brings a few customers more or fewer, the underworld's esteem brings shady ones, and the law's makes an inspector's visit less likely. The workshop's own name is a small number of the firm, as with the café and the bar: how well it works.
+
+**Without the owner** the staff take a car half an hour after it came, look, offer and mend by the owner's rules (price, part, whom), and err once in five times or so. An owner of several firms finds them slower: they take fewer cars for each other firm. After a long absence the doors shut, the cars go home and nothing more is owed.
+
+**Other players** see the same cars, lifts, customers and staff. Whoever stands before the gate at the wheel of a dented car of their own has it mended with U, while somebody is at work: the server reads the damage from the city's state, takes the money, pays the till and writes the car in one go. Parts eat nearly half of that price, so two friends lose by it.
+
+**What everybody sees of an upgrade:** air hoses and a compressor, the tester on the bench, a second shelf, a corner with a sofa, the fourth lift where a broken one lay.
+
 ## The clearing firm (B2106)
 
 It begins with the shovel (B2099): five paths cleared and two customers served twice, and one may found it from the phone, wherever one is. `server/lumi.mjs` counts the paths, the app shows how far one has come, and whoever gave the path says so once. The yard is open ground between the houses of Mustamäe, the nine places it may work at lie round it: three yards of housing cooperatives, three car parks, three streets.
@@ -278,6 +311,7 @@ A tower house or a small harbour, far too dear for one: anybody puts money in, f
 - **The price of a drink in the bar, a cellar to stock** (B2213): the first is the café's question and the second its shelf; here what is poured decides how fast it goes and whom it suits.
 - **Practising with a band, wages to haggle over with a performer** (B2213): the fee stands beside the name, and whether it is worth it is question enough.
 - **A price in cents for each dish, recipes, suppliers to compare** (B2088): three price steps ask the same question as a hundred, and the other two have one right answer.
+- **The car workshop:** no tuning, paint shop or tyre hotel (Jasper and the garages have those), no opening hours to set, no list of tools to wear out: each would be a slider without a reason. No deals about a car's price either: one offer and a second one, then the customer goes.
 
 ## How it is built
 

@@ -191,6 +191,7 @@ export function connect(player,event,onContact,notice){
     if(m.sahk)net.onPlough?.(m.sahk) // B2106: the clearing firm
     if(m.pind)net.onGround?.(m.pind) // B2106: what lies on its places (plough.js)
     if(m.baar)net.onBaar?.(m.baar) // B2213: the bar: one's own or the one one has walked into
+    if(m.remont)net.onRemont?.(m.remont) // B2232: the car workshop: one's own or the one one has walked into
     if(m.yard)net.onYard?.(m.yard) // B2091: the submarine yard: one's own, and the launches everybody sees
     if(m.estate)net.onEstate?.(m.estate) // B1559: Maakler Mõnus's homes, owned on the server
     if(m.haggle)net.onHaggle?.(m.haggle) // B2072: the broker's answer to an offer (broker-talk.js)

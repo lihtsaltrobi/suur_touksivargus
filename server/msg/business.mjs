@@ -12,7 +12,12 @@
 // Whoever is in the room of a place gets the new state when its owner has changed something, and the owner's words from the stage ({intro,by}).
 // B2106: {sahk:{…}} is the clearing firm's: sign {p,terms} · drop {p} · terms {p,terms} · who {p,n} · pace {to} · help {p} · rent {type} · give, part,
 // drive {m} · own {m,price} · park · found. Without a firm skill says how far one has come with the shovel. The ground is {pind:{…}} (plough.mjs).
+// B2232: {remont:{…}} is the car workshop's: lift {car} · away {car,how} · check {car,place} · think {car,fault} · offer {car,level,part,due,price} · redo {car,part} ·
+// refund, begin, drop, hear, again, keys, over {car} · hand {car,q} · stock {k,n} · rule {k,to} · more · found. {op:'fix',of,price,card}: another player's
+// own car, which they sit in before the gate, is repaired: the server reads its wear in the city's state and makes it whole there.
 import {tell} from './money.mjs'
+import {isOwn} from '../../public/own-id-rules.js'
+import {remont as repairAt,room as repairRoom} from '../../public/repair-rules.js'
 import {hall} from '../../public/business-rules.js'
 import {yard as place,room,showLong} from '../../public/yard-rules.js'
 import {cafe as cafeAt,room as cafeRoom} from '../../public/cafe-rules.js'
@@ -26,6 +31,7 @@ const kinds={
   // room: a place one walks into, of which there may be several at one address.
   cafe:{of:w=>w.firms.cafe,look:'nextCafeLook',act:'nextCafe',found:'found',room:cafeRoom,near:q=>q.room===cafeRoom||q.room==='city'&&Math.hypot(q.x-cafeAt.x,q.z-cafeAt.z)<60},
   baar:{of:w=>w.firms.baar,look:'nextBarLook',act:'nextBar',found:'found',room:barRoom,near:q=>q.room===barRoom||q.room==='city'&&Math.hypot(q.x-barAt.x,q.z-barAt.z)<60},
+  remont:{of:w=>w.firms.remont,look:'nextRepairLook',act:'nextRepair',found:'found',room:repairRoom,near:q=>q.room===repairRoom||q.room==='city'&&Math.hypot(q.x-repairAt.x,q.z-repairAt.z)<60},
   sahk:{of:w=>w.firms.sahk,look:'nextPloughLook',act:'nextPlough',found:'found',near:q=>q.room==='city'&&Math.hypot(q.x-ploughYard.x,q.z-ploughYard.z)<80}
 }
 // Whoever has no firm sees another's at the hall: that of an owner standing there, else the one looked after last.
@@ -59,6 +65,7 @@ function handle(k,m,{s,p,now,c,w}){
   if(typeof o.op!=='string')return
   const public_=k==='yard'&&(o.op==='launch'||o.op==='trial')
   if(public_&&running(w,now))return w.send(s,show(w,k,p,now,{error:'Kail on praegu teise laeva kord. Proovi minuti pärast.'}))
+  if(k==='remont'&&o.op==='fix')return fix(m[k],{s,p,now,w},q)
   if(q.room&&o.op==='eat'){
     const r=f.guest(p.uid,p,o,o.key,now);if(r.money)tell(w,p.uid,r.money)
     w.send(s,show(w,k,p,now,{did:r.did,error:r.error,g:r.did&&o.g}))
@@ -78,7 +85,23 @@ function handle(k,m,{s,p,now,c,w}){
   const more=o.op==='intro'?{intro:o.k,by:p.id}:{}
   for(const [t,u] of w.peers)if(t!==s&&(u.uid===p.uid||q.room&&u.uid&&u.room===q.room))w.send(t,show(w,k,u,now,more))
 }
-export const business={firm:(m,o)=>handle('firm',m,o),yard:(m,o)=>handle('yard',m,o),cafe:(m,o)=>handle('cafe',m,o),baar:(m,o)=>handle('baar',m,o),sahk:(m,o)=>handle('sahk',m,o)}
+// B2232: another player's own car made whole: the money first, in one write with the till, then the car in the city, for everybody to see.
+function fix(o,{s,p,now,w},q){
+  const f=q.of(w),city=w.room('city'),key=p.room==='city'&&p.ride?Object.keys(city.values).find(n=>n.startsWith('ride:')&&city.values[n]?.owner===p.id):'',v=key&&city.values[key],own=!!v&&isOwn(v.id)&&w.autod?.get(v.id)?.who===p.uid
+  const hurt=v&&((v.wear||0)>0||v.tyres||v.glass||v.lamps||v.crush),say=more=>w.send(s,show(w,'remont',p,now,more))
+  if(!own)return say({error:'Siin parandatakse sinu enda autot'})
+  if(!hurt)return say({error:'Sellel autol ei ole midagi viga'})
+  if(Math.abs(p.speed||0)>1)return say({error:'Peata auto'})
+  const r=f.guest(p.uid,p,{...o,wear:Math.min(3,Math.max(0,v.wear||0))},o.key,now)
+  if(r.money)tell(w,p.uid,r.money)
+  if(r.did){
+    const {crush,glass,lamps,...rest}=v;void crush;void glass;void lamps
+    city.values={...city.values,[key]:{...rest,wear:0,tyres:0}};city.rev++;w.inRoom('city',{key:'city',state:city})
+    for(const [t,u] of w.peers)if(u.uid===r.owner)w.send(t,show(w,'remont',u,now,{news:'guest',by:p.name,price:r.price}))
+  }
+  say({did:r.did&&'fix',error:r.error,price:r.price})
+}
+export const business={firm:(m,o)=>handle('firm',m,o),yard:(m,o)=>handle('yard',m,o),cafe:(m,o)=>handle('cafe',m,o),baar:(m,o)=>handle('baar',m,o),sahk:(m,o)=>handle('sahk',m,o),remont:(m,o)=>handle('remont',m,o)}
 // B2106: what the server did with a firm of its own accord, to the owner's pages.
 export function refresh(w,k,uid,now,more){for(const [t,q] of w.peers)if(q.uid===uid)w.send(t,show(w,k,q,now,more))}
 // The owners in the game hear of it when something has happened that wants them.

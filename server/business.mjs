@@ -9,6 +9,7 @@ import * as Rent from '../public/business-rules.js'
 import * as Yard from '../public/yard-rules.js'
 import * as Cafe from '../public/cafe-rules.js'
 import * as Bar from '../public/bar-rules.js'
+import * as Repair from '../public/repair-rules.js'
 import * as Plough from '../public/plough-rules.js'
 import {validColour,validSign} from '../public/crew-rules.js'
 
@@ -73,6 +74,16 @@ const bar={...Bar,price:()=>Bar.R.price,at:Bar.atPlace,where:'Osta baari ukse ju
   carry(b,q){b.fame=Math.min(b.fame,q.fame??b.fame);b.seed=q.seed??b.seed;b.tired={...b.tired,...q.tired};if(q.day===b.day||q.day===dayOf(b.clock)){b.day=q.day;b.guests=q.guests||b.guests;b.opened=q.opened||'';b.slot=q.slot||0;b.cross=q.cross||0}},
   hurry(){}}
 
+// B2232: the car workshop. What is wrong with a car, what will come back and whom the police seek stay here (Repair.blind).
+const remont={...Repair,price:()=>Repair.R.price,at:Repair.atPlace,where:'Osta töökoja ukse juures',
+  spot(k,o,b,p){
+    const inside=p?.room===Repair.room
+    if(['check','think','begin','hand','hear'].includes(k)&&!inside)return 'Mine auto juurde'
+    if((k==='praise'||k==='meet'&&o?.way!=='far')&&!inside)return 'Mine tema juurde'
+    return ''
+  },
+  hide:Repair.blind,front:Repair.seen,guestAt:Repair.atGate,
+  hurry(b,ms){for(const c of b.cars){c.at-=ms;if(c.until)c.until-=ms;if(c.due)c.due-=ms;if(c.mine)c.mine-=ms}for(const q of b.back)q.at-=ms;for(const q of b.coming)q[2]-=ms;if(b.visit)b.visit.at-=ms;b.slot-=Math.floor(ms/36e5)}}
 // B2106: the clearing firm. may: what the shovel has taught (server/lumi.mjs) comes first.
 const sahk={...Plough,price:()=>Plough.R.price,at:()=>true,where:'',may:q=>Plough.mayFound(q)?'':'Enne labidaga: '+Plough.skillWord(q).toLowerCase(),
   spot(k,o,b,p,now){
@@ -86,9 +97,12 @@ const sahk={...Plough,price:()=>Plough.R.price,at:()=>true,where:'',may:q=>Ploug
   carry(b,q){b.fame=Math.min(b.fame,q.fame??b.fame);b.seed=q.seed??b.seed;b.slips=q.slips||0;b.fell=q.fell||0;b.after={...q.after};for(const d of q.deals||[])b.after[d.p]=Math.max(b.after[d.p]||0,Plough.dayNumber(q.day)+Plough.R.again)},
   hurry(b,ms){for(const j of b.jobs){j.at-=ms;j.due-=ms}for(const m of b.machines)if(m.down)m.down-=ms;if(b.mine)b.mine.at-=ms;for(const q of b.people)if(q.eat)q.eat-=ms}}
 
-// The rental's store, with that of the yard as .yard, of the café as .cafe, of the bar as .baar and of the clearing firm as .sahk: one database, one set of statements.
-export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,skill=null}={}){
-  const db=money.db,tx=money.batch
+// The rental's store, with that of the yard as .yard, of the café as .cafe, of the bar as .baar, of the clearing firm as .sahk and of the car workshop as .remont: one database, one set of statements.
+export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,skill=null,town=null,heard=null}={}){
+  const db=money.db
+  // B2232: what the town hears of a firm (fame-rules.js): said once the write is done, and not at all when it was undone.
+  let said=[]
+  const tx=fn=>{said=[];const out=money.batch(fn),all=said;said=[];if(heard)for(const [who,deed] of all)heard(who,deed);return out}
   migrate(db,'business',[`
     CREATE TABLE business(who TEXT NOT NULL, id TEXT NOT NULL, name TEXT NOT NULL, colour INTEGER NOT NULL, sign TEXT NOT NULL, till INTEGER NOT NULL,
       own INTEGER NOT NULL, made INTEGER NOT NULL, seen INTEGER NOT NULL, closed INTEGER, state TEXT NOT NULL, PRIMARY KEY(who,id));
@@ -104,20 +118,23 @@ export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,ski
     book:db.prepare('SELECT day,kind,cents,n FROM business_book WHERE who=? AND id=? AND day>=? ORDER BY day DESC'),
     done:db.prepare('SELECT 1 n FROM business_done WHERE who=? AND key=?'),mark:db.prepare('INSERT INTO business_done(who,key,at) VALUES (?,?,?)'),
     list:db.prepare('SELECT name,colour,sign FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 6'),last:db.prepare('SELECT who FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 1'),
-    shops:db.prepare('SELECT rowid k,who,name,colour,sign FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 12'),byRow:db.prepare('SELECT rowid k,who,name FROM business WHERE rowid=? AND id=? AND closed IS NULL'),mine:db.prepare('SELECT rowid k FROM business WHERE who=? AND id=? AND closed IS NULL'),
+    shops:db.prepare('SELECT rowid k,who,name,colour,sign FROM business WHERE id=? AND closed IS NULL ORDER BY seen DESC LIMIT 12'),byRow:db.prepare('SELECT rowid k,who,name FROM business WHERE rowid=? AND id=? AND closed IS NULL'),mine:db.prepare('SELECT rowid k FROM business WHERE who=? AND id=? AND closed IS NULL'),others:db.prepare('SELECT COUNT(*) n FROM business WHERE who=? AND id<>? AND closed IS NULL'),
     oldBook:db.prepare('DELETE FROM business_book WHERE day<?'),oldDone:db.prepare('DELETE FROM business_done WHERE at<?')
   }
-  return {...kindStore(rent),yard:kindStore(yard),cafe:kindStore(cafe),baar:kindStore(bar),sahk:kindStore(sahk),prune(now){S.oldBook.run(dayOf(now-keepDays*DAY));S.oldDone.run(now-3*DAY)}}
+  return {...kindStore(rent),yard:kindStore(yard),cafe:kindStore(cafe),baar:kindStore(bar),sahk:kindStore(sahk),remont:kindStore(remont),prune(now){S.oldBook.run(dayOf(now-keepDays*DAY));S.oldDone.run(now-3*DAY)}}
 
   function kindStore(K){
   const {id:ID,fresh,settle,acts,worth}=K
   function load(who){
     const r=S.row.get(who,ID);if(!r||r.closed)return null
-    return {r,b:{...fresh(r.made),...JSON.parse(r.state),till:r.till,seen:r.seen}}
+    const b={...fresh(r.made),...JSON.parse(r.state),till:r.till,seen:r.seen}
+    if('others' in b)b.others=S.others.get(who,ID).n // B2232: how many other firms the owner has to look after, what the town thinks of them
+    if('town' in b)b.town=town?.(who)||null
+    return {r,b}
   }
   // Up to now, with the lines of the book by the day they belong to.
   function forward(who,b,now,write,to){
-    to??=write?(k,c,n)=>S.note.run(who,ID,b.day,k,c,n):()=>{}
+    to??=write?(k,c,n)=>{S.note.run(who,ID,b.day,k,c,n);if(K.deeds?.[k])said.push([who,K.deeds[k]])}:()=>{}
     settle(b,now,rain,to,season);return to
   }
   const save=(who,r,b,own=r.own)=>{const {till,seen,...state}=b;S.save.run(till,own,seen,JSON.stringify(state),who,ID)}
@@ -157,7 +174,7 @@ export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,ski
     guest(buyer,p,o,key,now){
       if(!buyer||!keyOk(key)||!K.guest)return no(wait)
       if(S.done.get(buyer,key))return {again:true}
-      if(p?.room!==K.room)return no('Tule leti juurde')
+      if(K.guestAt?!K.guestAt(p):p?.room!==K.room)return no(K.guestAt?'Too auto värava ette':'Tule leti juurde')
       try{return tx(()=>{
         const who=this.ownerOf(o?.of);if(!who)return no(K.gone)
         if(who===buyer)return no(K.mine)

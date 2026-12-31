@@ -112,6 +112,9 @@ import './bar.js' // B2213: the bar in Kesk-Ameerika: its page in the app, where
 import './plugins/nurk/life.js' // B2213: its guests, staff and performers, the music, the stage
 import './plugins/kasiino/life.js' // B2084: the casino's rooms, its people, the lift, the stage, drinks
 import './bar-street.js' // B2213: the owner's name over its front, the doorkeeper and the queue
+import './repair.js' // B2232: the car workshop in Kopli: its page in the app
+import './plugins/velg/life.js' // B2232: its lifts, cars, customers and staff, finding the fault, mending by hand
+import './repair-street.js' // B2232: the owner's name over its front, the cars that wait in the lane, another player's own car
 import './business-people.js' // B2087: who works there and who turns up
 import './business-hall.js' // B2086: its hall by Põhja puiestee and the scooters in the street
 import './crew-job.js' // B1740, B913: the gangs' jobs

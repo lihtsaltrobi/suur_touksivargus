@@ -113,6 +113,26 @@ export const rates={
     wait:30*H,promise:[.7,.95,1],half:.4,back:.75,       // an answer is waited for so long; how likely a promised rent comes in full, and what comes if not; how likely a taped pipe leaks again
     grow:.002,growMost:.14,gain:1.15,least:.4,  // a home gains so much of its price a day, at most; what a buyer gives for a point well repaired; the least a home is worth, of what it cost
     fee:.08,now:.85,offers:[.88,.12],offer:8*H,stands:24*H,furniture:.65}, // the portal's share of a sale; what the agency gives at once; what buyers offer, how often one comes and how long the offer stands; what furniture left behind brings
+  // ---- The car workshop in the old machine works in Kopli (B2232). A unit of work is an hour of one worker's work; pay is for an ordinary car.
+  remont:{price:Math.round(4600*scale),cash:eur(260),rent:eur(46),people:2,comfy:9,quick:1.25,from:8,to:18,late:11,
+    open:8,shut:22,gate:4,bays:3,more:{price:eur(650),most:1,rent:eur(12)}, // hours in which customers come, how many wait at the gate, lifts; one lift more
+    town:{come:.1},come:[.32,.5],waits:6*H,first:30*60e3,next:.75,      // how likely a customer comes in an hour: at the worst name, and so much more at the best; how long they wait; how long before the staff take one by themselves; how much seldomer they do for each other firm of the owner's
+    hour:eur(39),look:.3,                       // what an hour of work costs the customer; hours one of the staff needs to find a fault
+    faults:{rihm:[eur(24),1.4],klots:[eur(38),1.6],laager:[eur(46),2.3],tuul:[eur(14),1],amort:[eur(52),2.2],pomm:[eur(9),.7],summuti:[eur(48),1.7],kilp:[eur(12),1],kuunal:[eur(20),1.2],kartul:[eur(5),.6],
+      aku:[eur(58),.9],kaitse:[eur(11),.9],laadija:[eur(54),1.9],hiir:[eur(17),1],lehed:[eur(15),.9],voolik:[eur(22),1.4],paak:[eur(50),2],varv:[eur(26),3.5]}, // what the part costs, hours of work
+    class:{vana:.85,tava:1,uhke:1.35},fancy:[62,.3],      // what a car of each class pays; from which name fancy ones come and how many of them
+    part:{uus:{cost:1,pays:1.3,wait:2*H},vana:{cost:.4,pays:.88,wait:0,breaks:.3,hands:.2}},shelf:5,ahead:.78,ships:18*H, // a new part is waited for; a used one breaks again; new ones ordered ahead: how many fit, what they cost, how long they take
+    level:{odav:.84,aus:1,krobe:1.32},due:{kiire:{time:5*H,pays:1.2},homme:{time:24*H,pays:1},aega:{time:60*H,pays:.93}},
+    says:{odav:.07,aus:0,krobe:-.4},wants:{base:.88,name:.24,look:.07,again:-.22}, // how likely the customer agrees: at each price; at all, by the name, for each look over two, for a second offer
+    looks:4,right:[.8,.1],        // places one may look at; how often the staff find the right fault, and how much more or less for a careful one or one who forgets
+    late:{pays:.7,name:-3},over:eur(24),overTo:22, // handed over late; a car the staff stay for in the evening, and till when
+    keys:25*60e3,                              // how long a finished car stands before the customer comes for it
+    name:{right:1.4,odav:.8,krobe:-.7,back:-2.5,refuse:-7,refund:-.3,redo:1.2,gone:-.25,shady:-1.6},fameDays:9, // what each does to what people say; odav, krobe: the price they tell others of
+    back:[14*H,26*H],stays:14*H,clumsy:.14,poor:.2, // when one comes again with the same trouble, and how long they insist; what a clumsy one or a careless hand adds
+    hand:{day:8,least:9e3,off:.5},              // cars a day the owner repairs with their own hands, the least it takes, how much is done when every step went wrong
+    shady:{share:[.07,.65],most:.36,pays:{number:1.75,kott:1.5},varv:eur(165),risk:[.38,.7],visit:[H,5*H],fine:eur(105),half:.4,papers:.75,coffee:.5,call:3}, // how many are like that, more so for a workshop known for it; what they pay; how likely an inspector asks; what it costs, less for an honest answer
+    guests:{day:8,each:2,base:12,wear:9,part:.45}}, // other players' own cars: so many a day, the price in whole euros, how much of it the parts take
+  tester:{price:eur(480),looks:2,right:.1},tolv:{price:eur(620),speed:1.33},riiul:{price:eur(340),shelf:5,ahead:.68},
   masin:{price:eur(700),speed:1.4},kylm:{price:eur(550),days:1},terrass:{price:eur(650),crowd:.28},
   robot:{price:eur(800),fault:.6},basin:{price:eur(600)},hoist:{price:eur(700),speed:1.35}
 }

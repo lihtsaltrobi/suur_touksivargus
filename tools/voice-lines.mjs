@@ -29,6 +29,7 @@ import {voiced as business} from '../public/business-lines.js'
 import {voiced as shipyard} from '../public/yard-lines.js'
 import {voiced as coffee} from '../public/cafe-lines.js'
 import {voiced as tavern} from '../public/bar-lines.js'
+import {voiced as workshop} from '../public/repair-lines.js'
 import {voiced as tenants} from '../public/rent-lines.js' // B2089
 import {lines as broker} from '../public/broker-rules.js'
 import {lines as showing} from '../public/showing-rules.js'
@@ -168,7 +169,7 @@ export function collect(dir=join(root,'public'),played=Object.values(missions)){
   // B1928: Litri-Leopold, the host of the sing-along evening, a man's lively voice.
   for(const text of leopold){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'leopold',voice:'m',file:'public/plugins/rahvamaja/talk.js'})}
   // B2087: those who work in a player's business and those who turn up there, each line in its speaker's voice.
-  for(const [file,lines] of [['public/business-lines.js',business()],['public/yard-lines.js',shipyard()],['public/cafe-lines.js',coffee()],['public/bar-lines.js',tavern()],['public/rent-lines.js',tenants()]])for(const {voice,text} of lines){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'business:'+voice,voice,file})} // B2091: and in the submarine yard
+  for(const [file,lines] of [['public/business-lines.js',business()],['public/yard-lines.js',shipyard()],['public/cafe-lines.js',coffee()],['public/bar-lines.js',tavern()],['public/repair-lines.js',workshop()],['public/rent-lines.js',tenants()]])for(const {voice,text} of lines){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'business:'+voice,voice,file})} // B2091: and in the submarine yard
   // B2072: Maakler Mõnus, a man's voice in the office and on the viewings, and the woman at the reception.
   const desk=roles.frontdesk
   for(const [voice,file,list] of [['m','broker',broker()],['m','showing',showing()],['w','staff',[...desk.lines,desk.hello,...desk.topics.map(q=>q.a)]]])

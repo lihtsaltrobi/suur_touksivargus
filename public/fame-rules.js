@@ -34,6 +34,9 @@ export const acts={
   sniper:row(6,8,0,0,14,.1,14,'lasid õhupalle alla'),insurance:row(0,4,0,24,0,.08,28,'kindlustasid poode'),
   // Business
   business:row(6,8,0,38,6,.05,40,'pidasid oma firmat'),dividend:row(0,0,0,18,2,.05,28,'investeerisid'),bourse:row(0,0,0,18,0,.05,28,'teenisid võlakirjadega'),deal:honest('aitasid panga kaudu väikesi firmasid',{folk:12,trade:28,step:.1,half:28}),laksuamet:honest('käisid võlglaste juures laksu viimas',{law:12,folk:2,trade:18}),'risk-won':row(0,0,4,14,4,.06,14,'võitsid riskihoiusega'),
+  // The car workshop (repair-rules.js deeds): a car that was mended, one that came back, one that nobody else would touch, one the police heard of
+  repair:honest('parandasid autosid oma töökojas',{folk:14,trade:22,step:.04}),repairback:row(0,-12,0,-16,0,.06,14,'parandasid autot valesti'),
+  repairshady:row(-18,-4,28,-2,2,.1,14,'parandasid kahtlasi autosid'),repairtold:row(20,4,-20,2,0,.15,21,'andsid kahtlasest autost teada'),
   // Known for it
   race:show('võistlesid autodega',{fame:34}),glider:show('lendasid võistlustel'),horse:show('ratsutasid võistlustel'),turniir:show('võitsid turniiri',{fame:36,step:.25,half:21}),diamond:show('leidsid teemandi',{step:.3}),
   tunnel:show('käisid tunneli läbi',{fame:14}),ctf:show('võitsid lipumängu'),arena:show('võitlesid areenil',{folk:4}),duel:show('võitsid kahevõitlusi',{folk:0}),rap:show('võitsid räpilahingu',{fame:36,step:.2}),
