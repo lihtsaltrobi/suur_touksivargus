@@ -23,6 +23,7 @@ export function router(g,refill){
     const w=g.way(a,b);return w?{x:w[0][0],z:w[0][1]}:b
   }
 }
+export const pick={}
 export function next(v,m,me,mates,now,foes=new Map(),route=(a,b)=>b,of=missionOf){
   const n=play(v,m,me,mates,now,foes,of)
   if(n.to&&gap(n.to,me)>(n.near||.5)){const c=route(me,n.to);if(c&&gap(c,n.to)>.3)return {...n,to:c,near:.3}}
@@ -65,9 +66,17 @@ function play(v,m,me,mates,now,foes,of){
     if(!l.some(f=>sees(f,o,17)))return {act:say({do:'take'})}
     return talk&&gap(talk,me)<2.8?{act:say({do:'chat'},talk.i)}:{}
   }
-  if(d.kind==='choose')return s.votes[m]===undefined?{act:say({do:'choose'},m%d.options.length)}:{}
+  if(d.kind==='choose'){ // pick: what a player of a test wants (B2109)
+    const l=d.options.map((o,i)=>i).filter(i=>!s.no?.includes(i)),want=pick[d.id]!==undefined?d.options.findIndex(o=>o.id===pick[d.id]):-1
+    return s.votes[m]===undefined&&(!s.lead||s.lead===m)?{act:say({do:'choose'},l.includes(want)?want:l[m%l.length])}:{}
+  }
+  if(d.kind==='ambush'){
+    const f=foes.get(0);if(s.open&&f)return gap(f,me)<9?{act:say({do:'jump'})}:go(f,6)
+    return go(turn(d.hides,m),.6)
+  }
+  if(d.kind==='tail'){const f=foes.get(0);return m>1||!f?{}:{...go(f,9),ride:d.ride,speed:gap(f,me)>26?17:12}}
   if(d.kind==='carry'){
-    if(s.items.some(t=>t[2]===m))return go(d.to,1)
+    if(s.items.some(t=>t[2]===m))return {...go(d.to,1),...(d.gentle||d.load)&&{slow:d.gentle?.42:d.load}}
     const t=turn(s.items.map(([x,z,by,home],i)=>by||home?null:{x,z,i}).filter(Boolean),m)
     return t?{...go(t),...gap(me,t)<2.5&&{act:say({do:'take'},t.i)}}:{}
   }
@@ -77,7 +86,7 @@ function play(v,m,me,mates,now,foes,of){
     const t=turn(s.spots.map(([by,,done],i)=>by||done?null:{...d.spots[i],i}).filter(Boolean),m)
     return t?{...go(t),...gap(me,t)<2&&{act:say({do:'use'},t.i)}}:{}
   }
-  if(d.kind==='hold')return go(turn(s.ms.map((ms,i)=>ms<s.full&&d.spots[i]).filter(Boolean),m)||me,1)
+  if(d.kind==='hold'){const o=turn(s.ms.map((ms,i)=>ms<s.full&&d.spots[i]).filter(Boolean),m)||me;return {...go(o,1),...d.ride&&{ride:d.ride,speed:Math.max(1.2,Math.min(15,gap(o,me)*.5))}}}
   if(d.kind==='wave'){
     const i=turn(s.hp.map((h,i)=>h>0?i:-1).filter(i=>i>=0),m)
     return i==null?{}:{...go(d.at,20),...gap(me,d.at)<40&&{act:say({do:'hit',k:'shot'},i)}}

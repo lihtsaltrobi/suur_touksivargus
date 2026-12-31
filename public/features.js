@@ -357,6 +357,8 @@ import './bin-lorries.js' // B2112: the bin lorries of the street traffic at wor
 import './waste-stations.js' // B2323: the waste stations where the real ones are, sorting by kind
 import './waste-firm.js' // B2108: a waste firm of one's own: its page in the app; waste-firm-street.js has its yard, bins, lorries and people
 import './waste-firm-street.js'
+import './waste-story.js' // B2109: the story of that firm: the calls, whom one knows; waste-story-street.js has its places and people
+import './waste-story-street.js'
 import './santa.js' // B1937
 import './standup.js' // B1908: the morning ring in front of the office
 import './rap.js' // B1654: the rap battle in front of Linnahall

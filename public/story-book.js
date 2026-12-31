@@ -37,7 +37,7 @@ function mission(d){
   const c=about({mission:startOf(d.id),found:true,done:!!done})
   const state=done?done.ahead?'ette tehtud':'tehtud':kept?'pooleli':''
   const r=row({lead:done?'check':'story',title:d.title,sub:[state,d.line,...c.facts.slice(1),p.room==='city'&&distanceText(distance(d.start))].filter(Boolean).join(' · '),
-    value:near&&free?button(kept?'Jätka':done?'Uuesti':'Alusta',()=>send({start:d.id}),'go sm'):way(d.title,d.start)})
+    value:done&&d.owner&&!now.debug?null:near&&free?button(kept?'Jätka':done?'Uuesti':'Alusta',()=>send({start:d.id}),'go sm'):way(d.title,d.start)})
   return near&&free&&kept?[r,row({lead:'back',title:'Alusta algusest',sub:'Senine koht läheb kaduma.',value:button('Algusest',()=>send({start:d.id,fresh:true}),'sm')})]:[r]
 }
 // The other side missions, as on the map: those come upon, nearest first.

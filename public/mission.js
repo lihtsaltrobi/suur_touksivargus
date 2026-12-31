@@ -8,11 +8,12 @@ import {shielded} from './takecover-rules.js'
 import {shotLine} from './shot-line.js'
 import {onFoot} from './crew-job-common.js'
 import {M,offWay,cpOf} from './mission-rules.js'
-import {missionOf,shown} from './missions.js'
+import {missionOf,shown,mayBegin} from './missions.js'
 import {perks,things} from './perk-rules.js'
 import {arts} from './mission-art.js'
 import {place} from './resume.js'
 import {FIRST,turned} from './mind-rules.js' // B2012
+import {helper} from './mission-people.js'
 import {hear,drawCompanions,companions,bodyOf,nameOf as called,say as spoken,shut,sample} from './mission-cast.js'
 import {guarded,guard} from './fists.js'
 import {batter} from './blows.js'
@@ -53,7 +54,8 @@ const secs=ms=>Math.max(0,Math.ceil(ms/1000))+' s'
 const does={
   reach:{line:(s,d)=>d.all&&s.in.length?s.in.length+' kohal':''},
   carry:{
-    line:s=>s.items.length>1?s.items.filter(t=>t[3]).length+'/'+s.items.length:'',
+    load:(s,m,d)=>d.load&&s.items.some(t=>t[2]===m)?d.load:1, // B2109
+    line:(s,d)=>[s.items.length>1?s.items.filter(t=>t[3]).length+'/'+s.items.length:'',d.gentle&&s.items.some(t=>t[2]===m)?'ära jookse':''].filter(Boolean).join(' · '),
     prompt(s,d){
       if(s.items.some(t=>t[2]===m))return false
       const i=near(s.items.map(([x,z,by,home])=>by||home?null:{x,z}),3)
@@ -80,14 +82,14 @@ const does={
     }
   },
   choose:{
-    line:s=>s.until?secs(s.until-net.now()):'',
-    prompt:(s,d)=>ask('E',s.votes[m]===undefined?'Vali':'Muuda valikut',()=>vote(d))
+    line:s=>s.lead&&s.lead!==m?'otsustab '+nameOf(s.lead):s.until?secs(s.until-net.now()):'',
+    prompt:(s,d)=>!(s.lead&&s.lead!==m)&&ask('E',s.votes[m]===undefined?'Vali':'Muuda valikut',()=>vote(d))
   },
   ...trickDoes({act,m:()=>m,near,here:d=>part()===d,whose:who=>whose(who),face:o=>face(o),name:who=>personIn(def(),who).name}) // B2014
 }
 function vote(d,sudden=false){
   const v=now.view,here=()=>now.view?.run===v.run&&part()===d
-  ui.choose(def().title,d.text,d.options.map((o,i)=>[o.text,()=>{if(here())act({do:'choose',i})}]),{here:true,sudden})
+  ui.choose(def().title,d.text,d.options.map((o,i)=>v.s.no?.includes(i)?null:[o.text,()=>{if(here())act({do:'choose',i})}]).filter(Boolean),{here:true,sudden})
 }
 
 // ---- What the server says.
@@ -103,6 +105,7 @@ function got(o){
 }
 function changed(v){
   const was=now.view;now.view=v
+  if(v?.worker)helper(v.worker) // B2109
   if(v&&v.run!==was?.run)now.end=null
   if(running()&&!rec(m)?.in&&(!was||was.run!==v.run||was.who.find(q=>q.m===m)?.in))joinAt=performance.now()
   const key=v&&!v.result?v.run+'/'+v.step+'/'+v.part+'/'+v.try:''
@@ -205,9 +208,11 @@ function hud(){
   aim()
   // The choice comes up by itself once; put aside, E brings it back.
   const d=part()
-  if(d?.kind==='choose'&&inside()&&free()&&!ui.modal&&asked!==sceneOf&&now.view.s.votes[m]===undefined&&performance.now()-since>600){asked=sceneOf;vote(d,true)}
+  if(d?.kind==='choose'&&inside()&&free()&&!ui.modal&&asked!==sceneOf&&now.view.s.votes[m]===undefined&&!(now.view.s.lead&&now.view.s.lead!==m)&&performance.now()-since>600&&!(def().owner&&unsaid(now.view))){asked=sceneOf;vote(d,true)}
   if(d&&does[d.kind].pop&&inside()&&!now.view.again&&!w.game)does[d.kind].pop(now.view.s,d,sceneOf,free()&&!ui.modal&&performance.now()-since>900) // B2014
 }
+// B2109: in a story of one's own the question comes when what leads to it has been said; E asks for it at once.
+function unsaid(v){const l=v.talk,t=net.now();if(l)for(let i=0;i<l.length;i++)if(l[i].i===v.step&&l[i].k===v.part&&l[i].to>t)return true;return false}
 // B2014: turns to whoever asks something, unless one walks.
 let turn=null,whose=()=>null
 export const setWhose=f=>{whose=f} // mission-talk.js: who => their figure
@@ -226,7 +231,7 @@ onSetup(()=>{
 })
 onFrame(485.4,()=>{
   const d=part(),v=now.view
-  G.load=d&&!w.game&&inside()?does[d.kind].load?.(v.s,m)||1:1 // B2014: what one leads or rolls slows the legs (movement.js)
+  G.load=d&&!w.game&&inside()?does[d.kind].load?.(v.s,m,d)||1:1 // B2014: what one leads or rolls slows the legs (movement.js)
   const on=inside();drawCompanions(on?def():null,net.now(),performance.now()/1000) // B2012: in a room too
   if(!d||w.game||p.room!=='city'){if(scene){scene.clear();scene=null}return on?undefined:seldom}
   (scene??=arts[d.kind]({d,hit,inside,m:()=>m,body,def})).draw(v.s,net.now(),performance.now()/1000,v,m,body)
@@ -252,7 +257,7 @@ onPrompt(75.4,()=>{
 })
 onPrompt(75.45,()=>{
   if(now.view||!free())return false
-  const d=shown(now.debug).find(d=>distance(d.start)<=M.start);return !!d&&ask('E','Alusta: '+d.title,()=>start(d.id))
+  const d=shown(now.debug).find(d=>mayBegin(d,now.debug)&&distance(d.start)<=M.start);return !!d&&ask('E','Alusta: '+d.title,()=>start(d.id))
 })
 // The same as the button of the line, for a gamepad and the keyboard: the last of all, for half a minute, not at once.
 onPrompt(262,()=>{const t=performance.now()-joinAt;return running()&&!rec(m)?.in&&free()&&t>900&&t<30e3&&ask('E',joinText,join)})

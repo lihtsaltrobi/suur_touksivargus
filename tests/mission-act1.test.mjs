@@ -16,7 +16,7 @@ const me=(o={})=>({m:1,id:1,x:0,z:0,room:'city',up:true,near:true,ride:'',...o})
 const env=o=>({ground:free,quip:()=>{},line:()=>1000,say:()=>{},...o})
 
 test('the switch: a story mission is seen when it is among the released ones, and never a debug one',()=>{
-  const story=Object.values(missions).filter(m=>!m.debug)
+  const story=Object.values(missions).filter(m=>!m.debug&&!m.side)
   assert.equal(story.length,5)
   story.forEach((m,i)=>assert.equal(closed(m),i>=RELEASED))
   assert.equal(shown(false).length,RELEASED);assert.equal(shown(true).length,Object.keys(missions).length)

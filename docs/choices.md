@@ -162,6 +162,8 @@ the last line of each names the answers that were not given. On a phone six or m
 | `waste` | 6 | Ülo Kolk hands out a round, says how it goes, takes it back, asks again over the radio; what to do with an odd find | a, b | done | a person; the find and giving up are at hand |
 | `waste-stations` | 3 | the attendant of a waste station: a trailer to sort, where rubbish lies in the woods, how it goes, giving up | a | done | persons (B2323) |
 | `waste-firm` | 1 | Ülo Kolk hears that one founds a firm of one's own | a | done | at hand (B2108) |
+| `waste-story` | 2 | the phone rings for the next part of the waste firm's story; what the caller says | c | done | at hand, the call comes by itself (B2109) |
+| `waste-story-street` | 2 | somebody of that story at their own place: what they remember, one thing more | a | done | persons (B2109) |
 | `waste-firm-street` | 9 | the waste firm: a customer offers a contract, has a lower bid or says thanks, Kolk beside them, one of the staff, whoever has turned up; the board by the gate | a, b | done | persons; the board is at hand (B2108) |
 | `haul-firm-yard` | 2 | the garage of a haulage firm: a driver who waits, whoever has turned up | a, b | done | persons (B2115) |
 | `haul-life` | 3 | on a long haul: what happens on the way and what one does about it; the driver at a rest stop, his advice | a, b | done | persons; the tree, the moose and the tyre are at hand (B2116) |

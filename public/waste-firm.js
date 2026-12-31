@@ -77,7 +77,7 @@ function drawing(b,q){
 
 // ---- The pages.
 function today(b){
-  const t=todo(b,now()),n=day(),out=[],due=dueOn(b,n),run=driving()
+  const t=todo(b,now()),n=day(),out=[...firm.story?.()||[]],due=dueOn(b,n),run=driving()
   if(caller(b,now()))out.push(visitor(b))
   const head=firm.head(b,t,fameWord(b.fame)+' maine');out.push(head)
   if(t.k==='debt'||t.k==='rest')return out
