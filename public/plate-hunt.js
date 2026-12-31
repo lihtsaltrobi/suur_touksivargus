@@ -19,7 +19,7 @@ import {looks,person,drop,live} from './vargamae-people.js'
 import * as R from './plate-hunt-rules.js'
 
 const kept='plateHunt',home=()=>p.room==='city'&&!w.game
-let on=false,book={},tip=null,box=null,line=null,said=''
+let on=false,book={},known=false,tip=null,box=null,line=null,said=''
 try{on=localStorage.getItem(kept)==='1'}catch{}
 const here=()=>home()?R.townAt(p.x,p.z):null,next=k=>(book[k]||0)+1
 const set=v=>{on=v;try{localStorage.setItem(kept,v?'1':'0')}catch{};if(v)net.send({plates:{o:'book'}});draw()}
@@ -90,7 +90,7 @@ function crop({shot,x,y},done){
   };img.src=shot
 }
 function hear(m){
-  if(m.book)book=m.book
+  if(m.book){book=m.book;known=true}
   if(m.give)give(m.give)
   if(m.error){toast(m.error);said=m.error}
   if(m.tip){tip=m.tip;said=tipText();const k=here();if(k)talk(true)}
@@ -154,5 +154,6 @@ onSetup(()=>{
   phoneApp.addApp('plates',{title:'Numbrijaht',el:box,show:now=>{if(now){net.send({plates:{o:'book'}});draw()}}})
 })
 let asked=-9
-onFrame(493.87,()=>{if(!asked||!net.online||G.elapsed-asked<4)return seldom;asked=G.elapsed;if(on&&!Object.keys(book).length)net.send({plates:{o:'book'}});return seldom})
+// Asked until it is told: the server answers once it knows who one is.
+onFrame(493.87,()=>{if(!on||known||!net.online||G.elapsed-asked<4)return seldom;asked=G.elapsed;net.send({plates:{o:'book'}});return seldom})
 testApi({plateHunt:{set,state:()=>({on,book,tip,town:here(),read:read.size,yards:[...yards.values()].map(y=>({x:y.x,z:y.z,n:y.n,bay:y.bay&&{x:y.bay.x,z:y.bay.z,a:y.bay.a,off:y.bay.off,id:y.bay.id}}))}),wish:n=>net.send({plates:{o:'wish',n}}),talk,man:()=>man?.g.position.toArray(),text:()=>box?.textContent||'',textOf:id=>textOf(plateOf(id,given))}})
