@@ -30,7 +30,7 @@ function addHere(k,n){
   if(produce[k].store!=='varud')return stock(k,n)
   const v=varud();v.have[k]=Math.min(most,(v.have[k]||0)+n);saveVarud();refresh();return true
 }
-function takeHere(k,n){
+export function takeHere(k,n){
   if(produce[k].store!=='varud')return take(k,n)
   const v=varud();v.have[k]=Math.max(0,(v.have[k]||0)-n);if(!v.have[k])delete v.have[k];saveVarud();refresh();return true
 }

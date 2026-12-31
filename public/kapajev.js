@@ -23,6 +23,7 @@ import {releaseMouse} from './input.js'
 import {happened} from './shared-people-rules.js'
 import {noteOf,mine,busy as other,tellTaken,whereIs,take,letGo,update,report,hitBy,lay} from './shared-people.js'
 import {earn} from './earn.js'
+import {keepPart} from './goods.js' // B2255
 import {sharedList} from './shared-list.js' // B1732
 
 let man=null,body=null,rack=null,job=null,car=null,next=0,synced=0,pass=null,lastPass=-1e9,flagged=false,sold=0
@@ -98,10 +99,11 @@ function step(now){
   if(p.ride||down()||!near()||p.room!=='city')return quit('Töö jäi pooleli')
   const r=finish(job,now)
   if(!r.pay)return
-  job=r.job;earn(stats,r.pay,'kapajev');sound.ping();update(K)
+  const kept=keepPart(r.pay),got=kept?'osa sulle':'+€'+r.pay // B2255
+  job=r.job;if(!kept)earn(stats,r.pay,'kapajev');sound.ping();update(K)
   const what=parts[r.step.part].name
-  if(done(job)){deed('job');sold++;w.events.dispatchEvent(new CustomEvent('story',{detail:{did:'kapajev'}})) /* B1585 */;toast('Mootor väljas · +€'+r.pay+' · kokku €'+job.paid+' · Kapajev: „Ilus töö. Auto pole enam olemas.“')}
-  else toast(what[0].toUpperCase()+what.slice(1)+' maas · +€'+r.pay+' · järgmine: '+parts[current(job).part].name)
+  if(done(job)){deed('job');sold++;w.events.dispatchEvent(new CustomEvent('story',{detail:{did:'kapajev'}})) /* B1585 */;toast('Mootor väljas · '+got+' · kokku €'+job.paid+' · Kapajev: „Ilus töö. Auto pole enam olemas.“')}
+  else toast(what[0].toUpperCase()+what.slice(1)+' maas · '+got+' · järgmine: '+parts[current(job).part].name)
 }
 // The shared ride follows the steps done: sent once a second until the server has it.
 function sync(){

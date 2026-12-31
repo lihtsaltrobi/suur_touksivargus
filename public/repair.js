@@ -8,11 +8,12 @@ import {comfyOf,onDuty} from './business-staff.js'
 import {fameWord,waiting as caller} from './business-parts.js'
 import {signed} from './business.js'
 import {firmPage} from './firm-page.js'
+import {supply} from './goods.js' // B2255
 import {el,segmented,card,heading,text,note,facts,row,list,actions} from './phone-ui.js'
 import {toast} from './hud.js'
 import {onSetup,testApi,net,p,G} from './game.js'
 
-const {R,modelOf,priceOf,agrees,agreeWord,partCost,aheadCost,shelfOf,onShelf,freeBay,baysOf,rentOf,free,stepWord,hoursTo,todo,isOpen,lesson,dayProfit,faultKeys,remont,MINE}=rules
+const {R,modelOf,priceOf,agrees,agreeWord,partDue,aheadCost,shelfOf,onShelf,freeBay,baysOf,rentOf,free,stepWord,hoursTo,todo,isOpen,lesson,dayProfit,faultKeys,remont,MINE}=rules
 const now=()=>net.now(),pick={} // pick: car -> what the owner is about to offer
 export const nameOf=k=>k==='varv'?varv.name:faults[k].name
 export const carName=c=>modelOf[c.t]?.name||'Auto'
@@ -43,7 +44,7 @@ function carCard(b,c){
   if(c.step==='done')return done(note('Klient tuleb varsti ise järele. Kohapeal saad enne kuulata, kas hääl on kadunud.'),go('Anna võtmed',()=>firm.send('keys',{car:c.i})))
   return done(facts(['Viga',nameOf(c.guess)],['Seis',stepWord(b,c,now())],!c.claim&&['Hind',say(c.pay)]),b.people.length>0&&(c.over?note('Töötaja jääb õhtul kauemaks.'):go('Las keegi jääb õhtuks · '+say(R.over),()=>firm.send('over',{car:c.i}),'')))
 }
-const costWord=(b,c,k)=>k==='uus'&&b.shelf[c.guess]?'riiulis olemas':say(partCost(b,c.guess,k))
+const costWord=(b,c,k)=>k==='uus'&&b.shelf[c.guess]?'riiulis olemas':say(partDue(b,c.guess,k))
 function offer(b,c){
   const o=pick[c.i]??={level:b.level,part:b.shelf[c.guess]?'uus':b.parts,due:'homme'},pay=priceOf(b,c,c.guess,o.level,o.part,o.due),set=k=>v=>{o[k]=v;firm.to('now')},seg=(k,l,name)=>segmented(Object.entries(l).map(([id,q])=>({id,text:q.name})),o[k],set(k),{label:name}),paint=c.guess==='varv'
   return [text(nameOf(c.guess)+'.'),...paint?[]:[heading('Hind'),seg('level',levels,'Hind'),note(levels[o.level].line+'.'),heading('Osa',costWord(b,c,o.part)),seg('part',parts,'Osa'),note(parts[o.part].line),heading('Valmis'),seg('due',dues,'Valmis'),note(dues[o.due].line+(/[.]$/.test(dues[o.due].line)?'':'.'))],
@@ -65,7 +66,7 @@ function today(b){
 function shelf(b){
   const full=onShelf(b)>=shelfOf(b)
   return [heading('Riiul',onShelf(b)+' / '+shelfOf(b)),note('Ette tellitud osa on odavam ja klient ei pea seda ootama. Kohale jõuab see '+R.ships/36e5+' tunniga.'),
-    list(...faultKeys.map(k=>{const has=b.shelf[k]||0,way=b.coming.filter(q=>q[0]===k).reduce((s,q)=>s+q[1],0);return key(row({title:faults[k].part,sub:faults[k].name+(has?' · riiulis '+has:'')+(way?' · teel '+way:''),value:say(aheadCost(b,k)),under:full?'':'telli',cls:has?'on':'',fn:full?undefined:()=>firm.send('stock',{k,n:1})}),'osa-'+k)})),full&&note('Riiul on täis.')]
+    list(...faultKeys.map(k=>{const has=b.shelf[k]||0,way=b.coming.filter(q=>q[0]===k).reduce((s,q)=>s+q[1],0);return key(row({title:faults[k].part,sub:faults[k].name+(has?' · riiulis '+has:'')+(way?' · teel '+way:''),value:say(aheadCost(b,k)),under:full?'':'telli',cls:has?'on':'',fn:full?undefined:()=>firm.send('stock',{k,n:1})}),'osa-'+k)})),full&&note('Riiul on täis.'),...supply('remont',{osa:'Kasutatud osa paned siis oma laost ja maksad vähem.'})]
 }
 function people(b){
   const d=dayOf(now()),rule=(k,l,name)=>segmented(l.map(([id,text])=>({id,text})),b[k],v=>{if(v!==b[k])firm.send('rule',{k,to:v})},{label:name}),names=l=>Object.entries(l).map(([k,q])=>[k,q.name])

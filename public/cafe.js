@@ -7,6 +7,8 @@ import {comfyOf,onDuty} from './business-staff.js'
 import {fameWord,waiting as caller} from './business-parts.js'
 import {signed} from './business.js'
 import {firmPage} from './firm-page.js'
+import {supply} from './goods.js' // B2255
+import {worth} from './market-goods-rules.js'
 import {el,actions,segmented,card,heading,text,note,facts,row,list,keyed} from './phone-ui.js'
 import {toast} from './hud.js'
 import {onSetup,testApi,net} from './game.js'
@@ -56,6 +58,7 @@ function counter(b){
   }
   const rest=goodKeys.filter(g=>!b.menu[g]);out.push(note('Pagar täidab riiuli igal hommikul kell '+R.morning+' nii mitmeni, kui siin kirjas. Kohe toomine on kallim.'))
   if(rest.length)out.push(heading('Mida veel müüa?'),list(...rest.map(g=>row({lead:'plus',title:goods[g].name,sub:goods[g].line+' · homme küsitaks umbes '+asks(b,g,n),value:say(priceAt(g,'tava')),fn:()=>Object.keys(b.menu).length>=R.menu?toast('Letti mahub '+R.menu+' asja. Võta enne midagi ära.'):send('menu',{g,level:'tava'})}))))
+  out.push(...supply('cafe',{kala:'Üks ports teeb ühe võileiva '+say(worth('kala'))+' odavamaks.',aed:'Pool kasti teeb ühe supi '+say(worth('aed')/2)+' odavamaks.'})) // B2255
   return out
 }
 function people(b){

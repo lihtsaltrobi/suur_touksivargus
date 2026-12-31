@@ -187,6 +187,7 @@ export function connect(player,event,onContact,notice){
     if(m.project){if(m.project.sites)net.project=m.project;net.onProject?.(m.project)} // B2090: the shared big projects
     if(m.cafe)net.onCafe?.(m.cafe) // B2088: the café: one's own or the one one has walked into
     if(m.vedu)net.onHaul?.(m.vedu) // B2113: the long-haul driver (haul.js)
+    if(m.kaup)net.onKaup?.(m.kaup) // B2255: the market of goods (goods.js)
     if(m.turg)net.onTurg?.(m.turg) // B2324: the smugglers' markets (turg.js)
     if(m.kohver)net.onKohver?.(m.kohver) // B2117: the trading challenge (kohver.js)
     if(m.sahk)net.onPlough?.(m.sahk) // B2106: the clearing firm

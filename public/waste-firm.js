@@ -10,6 +10,7 @@ import {fameWord,waiting as caller} from './business-parts.js'
 import {way} from './business.js'
 import {firmPage} from './firm-page.js'
 import {firmHooks} from './waste.js'
+import {showMarket} from './goods.js' // B2255
 import {send as job,mine as driving} from './waste-bins.js'
 import {bossAt,at,tip,weigh} from './waste-rules.js'
 import {lineOf} from './waste-firm-places.js'
@@ -146,7 +147,7 @@ function yardPage(b){
     out.push(card(el('b','ph-big',i+1+'. '+q.name),el('small','',down?'remondis veel '+spell(l.down-t):r?driver(b,r.who)+(r.who===MINE?' oled sellega ringil':' on sellega ringil'):'seisab õues'),facts(['Mahutab',holdOf(b,l)+' kasti'],['Läheb katki',riskOf(b,l,0)<.013?'harva':riskOf(b,l,0)<.02?'vahel':'kergesti']),
       !r&&!down&&actions(here()?go('Sõidan ise',()=>driveOut(l.i),'go'):button('Juhata õue',home,'','route'),b.lorries.length>1&&twice('muuk'+l.i,'Müü · '+say(c),()=>send('part',{m:l.i}),'Müüd auto · vajuta uuesti'))))})
   if(b.lorries.length<R.most&&!b.rest)out.push(...Object.entries(lorries).filter(([k])=>k!=='elekter'||b.volt).map(([k,q])=>{const r=R.lorries[k];return card(el('b','ph-big',q.name),text(q.line),facts(['Mahutab',r.hold+' kasti']),go('Osta · '+say(r.price),()=>send('buy',{type:k,price:r.price}),''))}))
-  out.push(heading('Hunnikud','müü siis, kui hind on hea'),card(...rules.stuffKeys.flatMap(k=>{const q=stuff[k],have=Math.floor(b.store[k]),c=sellOf(k,n);return [el('div','ph-lineup',el('div','',el('b','',q.name),el('small','',have+' '+q.of+' · '+priceWord(k,n)))),bar(b.store[k]/heapOf(b),'#'+q.color.toString(16).padStart(6,'0')),have>0&&keyed(go('Müü · '+say(have*c),()=>send('trade',{k,price:c}),priceWord(k,n)==='hea hind'?'go':''),'hunnik-'+k)]})),
+  out.push(heading('Hunnikud','müü siis, kui hind on hea'),card(...rules.stuffKeys.flatMap(k=>{const q=stuff[k],have=Math.floor(b.store[k]),c=sellOf(k,n);return [el('div','ph-lineup',el('div','',el('b','',q.name),el('small','',have+' '+q.of+' · '+priceWord(k,n)))),bar(b.store[k]/heapOf(b),'#'+q.color.toString(16).padStart(6,'0')),have>0&&keyed(go('Müü · '+say(have*c),()=>send('trade',{k,price:c}),priceWord(k,n)==='hea hind'?'go':''),'hunnik-'+k),k==='metall'&&have>0&&keyed(button('Paku teistele äridele',()=>showMarket('raud'),'','kaup'),'turule')]})),
     card(segmented([{id:false,text:'Kõik jaama'},{id:true,text:'Sorteerime'}],b.sort,on=>{if(on!==b.sort)send('sort',{on})},{label:'Sorteerimine'}),text(b.sort?'Papp, metall ja taara tulevad õue. Ring võtab kauem aega, aga jaamas maksad vähem.':'Kõik läheb jaama ja jaam võtab iga kasti eest '+say(R.gate)+'.')))
   if(!b.kit.includes('katus')&&b.store.paber>20)out.push(note('Vihm teeb papi märjaks ja märga pappi ei osta keegi.'))
   out.push(...firm.kits(b),facts(['Õue rent päevas',say(R.rent)],['Maine',fameWord(b.fame)]),...firm.sign(b));return out

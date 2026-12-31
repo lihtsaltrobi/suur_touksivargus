@@ -7,6 +7,8 @@ import {dayOf,say,spell,firmName,nameMost} from './business-rules.js'
 import {candidates,who,offerOf as wageOf,comfyOf,moodWord,onDuty,placesOf} from './business-staff.js'
 import {kitsOf,has,fameWord,waiting as caller} from './business-parts.js'
 import {others,redraw,looking,go as goOf,twice as twiceOf,cardPays,picker,signed,faceOf,way,free,wants,show as open} from './business.js'
+import {supply} from './goods.js' // B2255
+import {ownSteel} from './yard-rules.js'
 import {looks} from './sub-art.js'
 import {signIcon} from './crew-art.js'
 import {el,button,actions,segmented,field,input,euros,inline,card,heading,text,note,figure,facts,bar,row,list,empty,swatches} from './phone-ui.js'
@@ -97,12 +99,13 @@ function orders(b){
     const c=clients[o.client],m=models[o.model]
     return card(el('b','ph-big',c.name),text('„'+c.line+'“'),picture(o.model,1,44),facts(['Laev',m.name+' · '+m.line.toLowerCase()],['Hind',say(o.price)],['Ettemaks kohe',say(o.first)],['Aega',days(o.days*DAY)],['Iga leke',say(Math.round(o.price*o.leak/100)*100)],['Iga hiline päev',say(o.late)]),
       note(c.care+'.'),go('Võta tellimus',()=>send('order',{n:o.n})))
-  }),note('Homme on siin uued soovid. Tühi hall maksab samuti üüri.')]
+  }),note('Homme on siin uued soovid. Tühi hall maksab samuti üüri.'),...scrap()]
 }
+const scrap=()=>supply('yard',{raud:'Vanaraua-Villu võtab metalli terase hinnast maha.'})
 const goods=(b,what)=>{
   const s=b.ship,q=s[what],names=sources[what],title=what==='steel'?'Teras':'Mootor'
   if(q)return q.here?null:row({lead:'route',title:title+' on teel',sub:names[q.from].name,value:spell(q.at-now())})
-  return el('div','',heading(what==='steel'?'Kust tuleb teras?':'Kust tuleb mootor?'),list(...Object.keys(names).map(k=>{const c=priceOf(b,what,k,now());return row({title:names[k].name,sub:names[k].line,value:say(c),fn:()=>b.till<c?toast('Kassas on '+say(b.till)):send('buy',{what,from:k,price:c})})})),note('Hinnad muutuvad iga päev.'))
+  return el('div','',heading(what==='steel'?'Kust tuleb teras?':'Kust tuleb mootor?'),list(...Object.keys(names).map(k=>{const c=priceOf(b,what,k,now());return row({title:names[k].name,sub:names[k].line,value:say(c-ownSteel(b,what,k,c).save),under:ownSteel(b,what,k,c).n?'+ '+ownSteel(b,what,k,c).n+' kg metalli':undefined,fn:()=>b.till<c-ownSteel(b,what,k,c).save?toast('Kassas on '+say(b.till)):send('buy',{what,from:k,price:c})})})),note('Hinnad muutuvad iga päev.'))
 }
 function visitor(b){
   const c=b.chance,s=surprises[c.id],far=s?.far
@@ -132,6 +135,7 @@ function ship(b){
       twice('keep','Jätan laeva endale',()=>funds(stats)<cost?toast('Raha ei jätku · vaja €'+cost):b.till<dropCost(s)?toast('Kassas on '+say(b.till)):send('keep',{colour:c,price:cost,card:cardPays(cost)||undefined}),'Maksad €'+cost.toLocaleString('et-EE')+' · vajuta uuesti')))
   }
   for(const what of ['steel','motor']){const g=stages.indexOf(s.stage)<2&&s.stage!=='mend'&&goods(b,what);if(g)out.push(g)}
+  if(s.stage==='hull'&&!s.steel)out.push(...scrap())
   if(building(s)&&s.stage!=='mend')out.push(heading('Kuidas töötame?'),card(segmented(paces.map(k=>({id:k,text:paceName[k][0]})),s.pace,k=>send('pace',{pace:k}),{label:'Tempo'}),note(paceName[s.pace][1]+'.')))
   if(['engine','fit','ready'].includes(s.stage)||s.stage==='hull'&&s.ready){
     out.push(heading('Kas laev peab vett?'),card(text(s.check?'Laev on surve all.':leakWord(s.risk+s.found)),!s.check&&go('Surveproov · '+(has(b,'basin')?'tasuta':say(R.check.price)),()=>send('check'),''),note('Proov võtab '+spell(R.check.time*(has(b,'basin')?.5:1))+' ja siis laeval ei töötata. Iga leke maksab üleandmisel '+say(leakCost(s,1))+'.')))
