@@ -287,7 +287,7 @@ export function lampOf(id){
 }
 const soft={a:0,b:0}
 // While the grab is worked and nobody holds the lamp, it shines down on it.
-const down={a:0,b:-.95}
+const down={a:0,b:-.95,near:true}
 const pose={type:'',x:0,y:0,z:0,a:0}
 export function draw(below){
   const m=aboard();bring(m)

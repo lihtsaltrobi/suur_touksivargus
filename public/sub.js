@@ -216,7 +216,7 @@ function copy(key,type,color,x,y,z,a,lean,lamped,fast){
   const l=subs[type].long*.5,sx=-Math.sin(a),sz=-Math.cos(a),aim=lampOf(key==='me'?net.id:key)
   // B2212: turned by whoever sits at it (sub-crew.js), else straight ahead and a little down.
   const mine=key==='me'||key===p.seat?.with;c.beam.visible=(lamped||!!aim)&&!(mine&&crew.post==='grab');c.beam.rotation.order='YXZ';c.beam.rotation.y=Math.PI-(aim?aim.a:0);c.beam.rotation.x=aim?-aim.b-lean:.12
-  if(lamped||aim)shine(x+sx*l,y-.25-Math.sin(lean)*l,z+sz*l,a,aim?aim.a:0,aim?aim.b:-lean-.12,aim?10:7)
+  if(lamped||aim)shine(x+sx*l,y-.25-Math.sin(lean)*l,z+sz*l,a,aim?aim.a:0,aim?aim.b:-lean-.12,aim?aim.near?.95:10:7) // near: on the grab, which hangs close to it
   scare(x,y,z,l+1.5+fast);if(l>7){scare(x+sx*l*.8,y,z+sz*l*.8,5);scare(x-sx*l*.8,y,z-sz*l*.8,4)}
 }
 const turned={a:0},shine=(x,y,z,a,turn,up,s)=>{turned.a=a;const q=wayOf(turned,turn,up),R=rules();lamp(x,y,z,q.x,q.y,q.z,R?lampPower(y-level(x,z)+R.depthAt(x,z),up,s):s)}

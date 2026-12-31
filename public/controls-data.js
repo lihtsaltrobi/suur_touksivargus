@@ -58,6 +58,8 @@ export const bindings=[
   {keys:['KeyC','KeyG','KeyE'],group:S,where:'rongis',text:'C või G tõuseb aknakohalt püsti ja istub vabale kohale, E avatud uksel väljub. T sihtjaam, K kiirkeri.'},
   {keys:['KeyE','KeyX'],group:S,where:'tellitud taksos',text:'Välju enne kohale jõudmist, makstes läbitud maa eest.'},
   {keys:['KeyW','KeyS','KeyA','KeyD','KeyE'],group:S,where:'paadis',text:'W ja S gaas, A ja D tüür, E astub kai või ranna ääres maha.'},
+  {keys:['Shift','Space'],group:S,where:'allveelaevas',text:'Shift sukeldub, Space tõuseb. Haaratsi juures laseb Space selle alla, sonari juures ütleb kaja kaptenile.'}, // B2212
+  {keys:['KeyR','KeyB'],group:S,where:'allveelaevas',text:'R: sonar, siis haarats, siis tagasi. B: periskoop, sügaval ninaaken, kus hiir suunab lampi. Kaasasõitja saab sama teha.'},
   {keys:['KeyW','KeyS','KeyA','KeyD','Space','Shift','KeyE'],group:S,where:'kopteris',text:'W ja S kalle, A ja D pööre, Space üles, Shift alla. Maandu aeglaselt, siis E väljub.'},
   {keys:['KeyW','KeyS','KeyA','KeyD','Space','Shift','KeyE'],group:S,where:'lennukis',text:'W lisab ja S vähendab gaasi (maas pidurdab), A ja D pööre, Space tõstab nina, Shift laseb alla. Kui lennuk seisab, siis E väljub.'},
   {keys:['KeyE','KeyC','KeyK'],group:S,where:'lennujaama piletikassas ja reisilennukis',text:'E ostab lennupileti, C vahetab aknakoha ja vaate väljast, K kiirkerib stardini ja edasi piirini.'},

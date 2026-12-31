@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {rates,R,H,DAY,fresh,settle,acts,offers,priceOf,needOf,goes,result,leakCost,dropCost,closing,worth,mayClose,blind,todo,yard,at,quay,atPlace,showLong,clients,models,stages,room,kinds} from '../public/yard-rules.js'
+import {rates,R,H,DAY,fresh,settle,acts,offers,priceOf,needOf,goes,result,leakCost,dropCost,closing,worth,mayClose,blind,todo,yard,at,quay,atPlace,showLong,clients,models,stages,room,kinds,keepPrice,paints,berths,berthOf} from '../public/yard-rules.js'
 import {voiced,surprises,said} from '../public/yard-lines.js'
 import {voiced as rental} from '../public/business-lines.js'
 import {rates as shared,hall as rentalHall,dayOf} from '../public/business-rules.js'
@@ -10,6 +10,9 @@ import * as Staff from '../public/business-staff.js'
 import {launchOf,trialOf,path,confettiAt,tune} from '../public/yard-launch-rules.js'
 import {hall,floor,workAt,waitAt} from '../public/plugins/laevatehas/hall-rules.js'
 import {run,owners,holes,choices,weigh} from '../dev/yard-year.mjs'
+import {jetties,moorings} from '../public/harbour-data.js'
+import {craftBy,sellFor} from '../public/autod-rules.js'
+import {autodStore} from '../server/autod.mjs'
 import {businessStore} from '../server/business.mjs'
 import {business as handler,businessTick} from '../server/msg/business.mjs'
 import {moneyStore} from '../server/money.mjs'
@@ -71,6 +74,32 @@ test('bought at the door for its price, once; both kinds side by side in one boo
   assert.equal(f.view('mari',T0).name,'Mari Laevad');assert.equal(firms.view('mari',T0).name,'Kiire Kilu')
   const n=offers(f.view('mari',T0),T0)[0].n;assert.ok(f.act('mari',door,'order',{n},'yard-a-001',T0).ok);assert.ok(f.act('mari',door,'order',{n},'yard-a-001',T0).again)
   const v=f.view('mari',T0+2*H);assert.equal(v.till,R.cash+v.book.reduce((s,l)=>s+l.cents,0));assert.ok(!firms.view('mari',T0+2*H).book.some(l=>l.kind==='first'),'each its own book');assert.ok(firms.act('mari',door,'order',{n},'yard-a-002',T0).error,'the rental takes no ships');money.close()
+})
+test('B2212: a ship without a fault may be kept: the owner pays for what it needs, once, and it lies at the quay',()=>{
+  // The rules: only from the trial without a fault, for the price shown, in a colour it is painted in; the client's money goes back from the till.
+  const back=(o={})=>{const b=begun();Object.assign(b.ship,{stage:'back',trial:{leaks:0,motor:0,at:T0},...o});b.till=1e6;return b},model=back().ship.model,c=paints[model][1],pay={colour:c,price:keepPrice(model)}
+  for(const [b,o] of [[back({stage:'afloat'}),pay],[back({trial:{leaks:2,motor:0}}),pay],[back({trial:{leaks:0,motor:1}}),pay],[back(),{...pay,price:1}],[back(),{...pay,colour:5}],[back(),{}]])assert.ok(acts.keep(b,o,T0,half).error)
+  {const b=back(),s=b.ship,r=acts.keep(b,pay,T0,half);assert.equal(r.euros,pay.price);assert.equal(b.till,1e6-dropCost(s));assert.equal(b.ship,null);assert.equal(b.kept.model,model)}
+  for(const m of Object.keys(models))assert.ok(keepPrice(m)===craftBy[m].price*R.keep&&paints[m].length===4)
+  // The berths: in reach of the jetty, clear of the slip, of the yachts there and of each other.
+  const gap=(q,[a,b,u,v,w])=>{const l=Math.hypot(u-a,v-b),x=(u-a)/l,z=(v-b)/l,s=(q.x-a)*x+(q.z-b)*z,t=Math.abs((q.x-a)*z-(q.z-b)*x)-w/2,e=Math.max(-s,s-l);return e>0&&t>0?Math.hypot(e,t):Math.max(e,t)}
+  for(const m of Object.keys(models))for(const i of berths.keys()){
+    const q=berthOf(i,m),l=models[m].long/2,stern={x:q.x+Math.sin(q.a)*l,z:q.z+Math.cos(q.a)*l},off=Math.min(...jetties.noblessner.map(j=>gap(stern,j)));assert.ok(off>.05&&off<3,m+i+' '+off);assert.ok(Math.min(...jetties.noblessner.map(j=>gap(q.step,j)))<0,'one steps on from the jetty')
+    for(const y of moorings.noblessner)for(let v=-l;v<=l;v+=1)assert.ok(Math.hypot(q.x+Math.sin(q.a)*v-y[0],q.z+Math.cos(q.a)*v-y[1])>4.5||Math.hypot(y[0]-q.x,y[1]-q.z)>l+4,m+i)
+  }
+  // The store and the messages: from the purse and the till in one write, one boat, wherever it breaks off.
+  const {money,firms}=open();rich(money,400000);const cars=autodStore(':memory:',money),f=firms.yard,sent=[],a={},p={uid:'mari',id:1,...door},room={rev:0,values:{}};f.buy('mari',door,{...look,price:R.price},'yard-buy-1',T0)
+  const w={firms,money,autod:cars,peers:new Map([[a,p]]),send:(t,m)=>sent.push(m),all(){},room:()=>room,inRoom(){}};let k=0,now=T0
+  const say=o=>{now+=200;sent.length=0;handler.yard({yard:{key:'yard-k-'+String(k++).padStart(3,'0'),...o}},{s:a,p,now,c:{},w});return sent.find(m=>m.yard).yard},set=()=>money.db.prepare("UPDATE business SET till=600000,state=json_set(state,'$.ship',json(?)) WHERE who='mari' AND id='laevatehas'").run(JSON.stringify(back({at:now}).ship))
+  set();const had=money.state('mari',now).cash;let r=say({op:'keep',...pay});assert.equal(r.did,'keep',r.error);assert.equal(r.kept.at,true);assert.equal(had-money.state('mari',now).cash,pay.price)
+  const mine=cars.crafts('mari');assert.equal(mine.length,1);assert.deepEqual([mine[0].type,mine[0].color,mine[0].price],[model,c,pay.price]);const at=Object.values(room.values)[0];assert.ok(at.id===mine[0].id&&Math.hypot(at.x-berthOf(0,model).x,at.z-berthOf(0,model).z)<.1)
+  assert.equal(r.view.kept??null,null);assert.equal(sellFor(mine[0]),pay.price/2)
+  assert.ok(say({op:'keep',...pay}).error,'there is no ship any more')
+  // The server stopped between the two stores: the next look makes it, a second one does not make another.
+  set();assert.ok(f.act('mari',door,'keep',pay,'yard-late-1',now+=200).ok);assert.equal(cars.crafts('mari').length,1);say({view:true});say({view:true});assert.equal(cars.crafts('mari').length,2);assert.equal(new Set(Object.values(room.values).map(v=>v.x)).size,2,'the next berth')
+  for(let i=0;i<4;i++){set();say({op:'keep',...pay})}assert.equal(cars.crafts('mari').length,6);set();const cash=money.state('mari',now).cash;assert.match(say({op:'keep',...pay}).error,/6/);assert.equal(money.state('mari',now).cash,cash);assert.ok(f.view('mari',now).ship)
+  // Without the money nothing of it happens.
+  money.adjust('mari',-cash,now);cars.sell('mari',mine[0].id,now);money.adjust('mari',-money.state('mari',now).cash,now);assert.match(say({op:'keep',...pay}).error,/Raha/);assert.ok(f.view('mari',now).ship);money.close()
 })
 test('the first payment is no gift: taken out and the yard closed, one has lost',()=>{
   const {money,firms}=open();rich(money);const f=firms.yard,had=money.state('mari',T0).cash;f.buy('mari',door,{...look,price:R.price},'yard-buy-1',T0);let k=0

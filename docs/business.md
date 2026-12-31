@@ -71,6 +71,8 @@ The order is hull, engine, fitting out, launch, trial, hand-over. Each stage wai
 
 Here steel and engines are goods with a real question: the cheap ones are slow to come or give trouble, and prices change by the day.
 
+**The ship may be kept (B2212).** After a trial without a fault the owner may let the client go and keep it. The till gives the client's first payment back with a tenth on top, as for an order given up; the owner pays half of the shop's price (`R.keep`) for the sonar, the grab, the radio and the papers. From then on it is a boat like the shop's (`docs/nature.md` has what one does with it): it lies at the outer end of one of three jetties (`berths`), costs nothing to lie there, is brought by the phone, and is sold for half of what was paid. Sunk, it comes back for the same repair. Purse and till are one write; the boat is in another store, so the firm keeps `kept` until the boat has been made (`toQuay` in `server/msg/business.mjs`).
+
 **In the hall** the owner can weld eight seams a day. It helps a little and is there because it is fun; the people build the ship.
 
 **What others see.** Whoever has a yard sees their own, in the hall and at the quay. Whoever has none sees that of an owner who is there, or else the one looked after last: the sign, the ship, who works there. No sums. A launch and a trial are seen by everybody on the quay, whatever they own, one at a time, all by the server's clock (`yard-launch-rules.js`), so they need one message each.

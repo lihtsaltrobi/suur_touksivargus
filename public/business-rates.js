@@ -45,7 +45,7 @@ export const rates={
     fault:.045,neat:.4,clumsy:1.8,angry:1.5,forgets:.88,   // how likely a unit of work leaves a leak, and for whom
     check:{price:eur(90),time:3*H,finds:.9},mend:1.2, // the pressure test; units to mend one leak
     back:{price:eur(220),leak:2.5,motor:14},trouble:.3,worst:.6,  // lifted out again after the trial, units for a bad engine; what one costs, the most that is taken off
-    lateMost:6,drop:.1,fameDays:14,famePay:.2, // days of fines at most; the cost of giving an order up; how slowly people forget; what a good name adds
+    lateMost:6,drop:.1,keep:.5,fameDays:14,famePay:.2, // days of fines at most; the cost of giving an order up; what the owner pays of the shop's price to keep the ship (B2212); how slowly people forget; what a good name adds
     weld:{units:.8,day:8,finds:.3}},          // a seam welded by the owner in the hall, so many a day
   // ---- The café in Vana-Kalamaja (B2088). Prices are for one of a thing; life: days it can be sold, from the morning it came.
   cafe:{price:Math.round(4200*scale),cash:eur(250),rent:eur(75),people:3,comfy:24,quick:1.3,

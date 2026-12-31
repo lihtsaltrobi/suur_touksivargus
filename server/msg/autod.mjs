@@ -27,7 +27,7 @@ const fresh=(car,s)=>({type:car.type,id:car.id,x:s.x,z:s.z,a:s.a,wear:0,tyres:0,
 // B2069: helicopters and boats, 'craft:<id>' in the city's state. At most mostOut stand there: for one more, one whose owner is not
 // playing goes home (it is brought again to where it was). False when there is no room.
 const live=(w,uid)=>[...w.peers.values()].some(q=>q.uid===uid)
-function stand(w,craft,at){
+export function stand(w,craft,at){
   const key=craftKey(craft.id),values=w.room('city').values,round=n=>Math.round(n*100)/100
   const v={id:craft.id,type:craft.type,color:craft.color,x:round(at.x),y:round(at.y),z:round(at.z),a:round(at.a),...at.on&&{on:at.on}}
   const out=Object.keys(values).filter(k=>k.startsWith('craft:')&&k!==key)

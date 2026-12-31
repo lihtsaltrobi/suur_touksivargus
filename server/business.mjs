@@ -282,6 +282,8 @@ export function businessStore(money,{rain=()=>0,luck=Math.random,season=null,ski
           const why=K.spot(k,o,b,p,now);if(why)throw stop(why)
           out=acts[k](b,o||{},now,luck,note)
           if(out.error)throw stop(out.error)
+          // B2212: what the owner pays from their own purse, in the same write.
+          if(out.euros){const st=money.adjust(who,-out.euros,now,o?.card===true?'bank':'cash','card','car-buy');if(!st)throw stop((o?.card===true?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+out.euros);out.money=st}
         }
         b.seen=now;save(who,r,b,own);S.mark.run(who,key,now)
         return {...out,did:k}

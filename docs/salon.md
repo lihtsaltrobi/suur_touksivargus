@@ -3,7 +3,7 @@
 Cars are bought in **Autosalong Neli Ratast**, a glass hall one walks into: by Paldiski maantee in Tallinn and, the same hall, by Raatuse tänav in
 Tartu. The phone's "Sõidukid" shows the prices, the way there ("Juhata kohale") and one's own cars, but sells no car. Helicopters
 are bought at **Kopteriõu Vurr** (below). Boats and the yacht are bought at
-**Paadikai Märg Varvas** (below). Only the submarines are still bought in the phone: nobody has a shop for them yet.
+**Paadikai Märg Varvas** (below). Only the submarines are still bought in the phone: nobody has a shop for them yet. One built in one's own yard may be kept (B2212, `docs/business.md`).
 
 ## What one does there
 

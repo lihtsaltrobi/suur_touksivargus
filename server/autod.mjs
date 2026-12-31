@@ -85,6 +85,13 @@ export function autodStore(path=':memory:',money){
       return {car:{id,type,color,price:c.price,made:now},money:st}
     },
     // B2082: a car that was won (the casino's wheel): it costs nothing and is worth what the shop asks for it. The same key gives one car.
+    // B2212: a ship its owner built (server/msg/business.mjs): paid for already, made once for a key. The shop's own keys cannot look like this one.
+    build(who,type,color,price,now,key){
+      const had=bought[1].get(who,key);if(had)return had
+      if(!who||kindOf(type)!=='boat'||!/^yard:/.test(key))return null
+      let id;for(let n=crew.get(who).n+1;;n++){id=ownId(who,'c'+n+'-'+(now%100000)+(seq++%10));if(!one.get(id)&&!craft.get(id))break}
+      adds[1].run(id,who,type,color,price,now,key);return {id}
+    },
     give(who,type,color,now,key){
       const c=byType[type],had=bought[0].get(who,key);if(had)return had
       if(!who||!c)return null

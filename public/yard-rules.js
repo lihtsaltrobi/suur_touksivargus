@@ -9,6 +9,7 @@ import * as Staff from './business-staff.js'
 import * as Parts from './business-parts.js'
 import {dayOf,say,spell} from './business-rules.js'
 import {clients,models,sources,surprises} from './yard-lines.js'
+import {rows} from './craft-types.js'
 const {has}=Parts
 export {rates,H,DAY,clients,models,sources}
 export const id='laevatehas',room='laevatehas',R=rates.yard
@@ -119,7 +120,29 @@ export const leakCost=(s,n)=>Math.round(s.price*s.leak*n/100)*100
 export const result=s=>{const off=Math.min(Math.round(s.price*R.worst/100)*100,leakCost(s,s.trial.leaks)+(s.trial.motor?Math.round(s.price*R.trouble/100)*100:0));return {off,get:s.price-s.first-off}}
 export const sheetOf=s=>({...s,hid:0,trouble:0})
 export const dropCost=s=>s.first+Math.round(s.price*R.drop/100)*100
+// B2212: the ship kept instead of handed over. What lets it out on the bay (sonar, grab, radio, papers) is paid by the owner, not by the
+// till: half of what such a ship costs in the shop, in whole euros. Sold again it brings what any boat does, half of what was paid.
+export const paints=Object.fromEntries(rows.filter(q=>models[q.type]).map(q=>[q.type,q.paints]))
+export const keepPrice=model=>Math.round((rows.find(q=>q.type===model)?.price||0)*R.keep/500)*500
+export const mayKeep=s=>s?.stage==='back'&&!s.trial.leaks&&!s.trial.motor
+// Where it lies then: its stern to the outer end of a jetty, the bow to the open sea; so one can sail straight out. One of three: [u, v].
+export const berths=[[23.8,68.2],[-14.2,107.1],[-67.5,96.5]]
+export const berthOf=(i,model)=>{const l=models[model].long;const [u,v]=berths[i];return {...at(u,v+.6+l/2),a:A+Math.PI,step:at(u,v-1.2)}}
 export const acts={
+  keep(b,{colour,price},now,luck,note=none){
+    const s=ship(b);if(!s)return no(noShip)
+    if(b.rest)return no(shut)
+    if(s.stage!=='back')return no('Enne tuleb proovisõit')
+    if(!mayKeep(s))return no('Enne tee laev korda, siis saad selle endale')
+    if(b.kept)return no('Eelmine laev on veel teel kaile')
+    if(!paints[s.model].includes(colour))return no('Vali värv')
+    const c=dropCost(s),euros=keepPrice(s.model);if(price!==euros)return no('Hind on muutunud · nüüd €'+euros)
+    if(b.till<c)return short(b,c)
+    b.till-=c;note('drop',-c,1);Parts.known(b,-6)
+    b.log=[{client:'ise',model:s.model,at:now,days:Math.round((now-s.at)/DAY*10)/10,leaks:0,motor:0,late:s.fined,profit:s.first-c-s.cost},...b.log].slice(0,8)
+    b.kept={key:'yard:'+s.at.toString(36)+'-'+s.n,model:s.model,colour,price:euros} // until the server has put it into the water (server/msg/business.mjs)
+    b.built++;b.ship=null;return {ok:true,euros}
+  },
   order(b,{n},now,luck,note=none){
     if(b.rest)return no(shut)
     if(b.ship)return no('Üks laev on juba käsil')

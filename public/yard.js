@@ -1,7 +1,7 @@
 // B2091: the submarine yard on the page: what the server tells about it ({yard:{…}}, server/msg/business.mjs) and its page in the app "Äri"
 // (business.js). The rules are in yard-rules.js, the hall in plugins/laevatehas, the launch on the quay in yard-launch.js. The page only
 // asks; an act carries a mark of its own, kept until it is answered and sent again after a break in the line.
-import {rates,R,clients,models,sources,paces,offers,priceOf,settle,todo,needOf,share,building,goes,doneAt,lateBy,leakWord,leakCost,result,dropCost,kinds,signKind,dayProfit,yard,atPlace,onQuay,closing,mayClose,stages,H,DAY,room} from './yard-rules.js'
+import {rates,R,clients,models,sources,paces,offers,priceOf,settle,todo,needOf,share,building,goes,doneAt,lateBy,leakWord,leakCost,result,dropCost,kinds,signKind,dayProfit,yard,atPlace,onQuay,closing,mayClose,stages,H,DAY,room,mayKeep,keepPrice,paints} from './yard-rules.js'
 import {stageName,paceName,traits,surprises} from './yard-lines.js'
 import {dayOf,say,spell,firmName,nameMost} from './business-rules.js'
 import {candidates,who,offerOf as wageOf,comfyOf,moodWord,onDuty,placesOf} from './business-staff.js'
@@ -9,7 +9,7 @@ import {kitsOf,has,fameWord,waiting as caller} from './business-parts.js'
 import {others,redraw,looking,go as goOf,twice as twiceOf,cardPays,picker,signed,faceOf,way,free,wants,show as open} from './business.js'
 import {looks} from './sub-art.js'
 import {signIcon} from './crew-art.js'
-import {el,button,actions,segmented,field,input,euros,inline,card,heading,text,note,figure,facts,bar,row,list,empty} from './phone-ui.js'
+import {el,button,actions,segmented,field,input,euros,inline,card,heading,text,note,figure,facts,bar,row,list,empty,swatches} from './phone-ui.js'
 import {capOf} from './earn-rules.js'
 import {funds} from './pay-rules.js'
 import {toast} from './hud.js'
@@ -44,7 +44,7 @@ function again(){
 }
 const said={found:()=>'Laevatehas on sinu!',look:()=>'Silt on vahetatud',order:()=>'Tellimus on käes. Ettemaks on kassas.',buy:()=>'Tellitud',next:()=>stageName[view.ship?.stage]+' algab',pace:()=>'Tempo on '+paceName[view.ship?.pace][0].toLowerCase(),
   weld:m=>m.found?'Leidsid lekke ja panid selle kinni!':m.left?'Hea õmblus! Täna jaksad veel '+m.left:'Tänaseks aitab, silmad on väsinud',check:()=>'Laev läheb surve alla',mend:()=>'Laev tõsteti tagasi halli',
-  hand:m=>'Laev on üle antud. Kassasse tuli '+say(m.got),drop:()=>'Tellimusest loobutud',wake:()=>'Tehas on lahti',put:()=>'Raha on kassas',take:()=>'Raha on sinu käes',close:m=>'Tehas on kinni. Tagasi said €'+m.got,
+  hand:m=>'Laev on üle antud. Kassasse tuli '+say(m.got),drop:()=>'Tellimusest loobutud',keep:m=>m.kept?.at?'Laev on sinu! Ootab tehase kõrval ujuvkai otsas':'Laev on sinu! Too see kohale telefonist: Sõidukid',wake:()=>'Tehas on lahti',put:()=>'Raha on kassas',take:()=>'Raha on sinu käes',close:m=>'Tehas on kinni. Tagasi said €'+m.got,
   hire:m=>m.no?m.no+' ütles ära ja läks mujale':'Tere tulemast tööle!',fire:()=>'Teie teed läksid lahku',free:()=>'Täna on vaba päev',bonus:()=>'Preemia on makstud',kit:()=>'Uus asi on hallis',sell:()=>'Asi on müüdud'}
 const news={stage:()=>[stageName[view.ship.stage]+' on valmis','Vaata üle ja alusta järgmist'],steel:()=>['Teras on hallis','Kerega saab alustada'],motor:()=>['Mootor on hallis','Kraana juba ootab'],
   checked:()=>[view.ship.found?'Surveproov leidis '+view.ship.found+(view.ship.found>1?' leket':' lekke'):'Surveproov: kõik tihe',view.ship.found?'Keevitajad panevad kinni':'Võib edasi minna'],mended:()=>['Vead on korras','Laev on uuesti vees'],
@@ -61,7 +61,7 @@ function receive(m){
   if(m.news&&news[m.news]){const [a,b]=news[m.news]();sound.ping();toast(a+' · '+b);if(!looking('yard'))phoneApp?.mark('firma',1)}
   if(mine||waiting&&m.view&&!m.news&&!m.did&&!m.error&&waiting.tries){const f=waiting.then;waiting=null;if(!m.error)f?.(m)}
   for(const fn of changed)fn()
-  if('view' in m||m.error)redraw(m.did==='order'||m.did==='found'||m.did==='hand')
+  if('view' in m||m.error)redraw(m.did==='order'||m.did==='found'||m.did==='hand'||m.did==='keep')
 }
 export function show(t){tab=t||tab;open(undefined,'yard');redraw(true)}
 export const inside=()=>w.game?.id===room
@@ -124,6 +124,13 @@ function ship(b){
     const {off,get}=result(s),n=s.trial.leaks
     head.append(facts(['Lekkeid',String(n)],['Mootor',s.trial.motor?'jäi seisma':'töötas hästi'],off&&['Tellija jätab maksmata',say(off)],['Kassasse tuleb',say(get)]),go('Anna laev üle',()=>send('hand')),...n||s.trial.motor?[go('Tagasi halli ja korda · '+say(R.back.price),()=>send('mend'),''),note('Parandus võtab aega. Tähtaeg '+(now()>s.due?'on juba möödas.':'on '+days(s.due-now())+' pärast.'))]:[])
   }
+  if(t.k==='hand'&&mayKeep(s)){ // B2212
+    const cost=keepPrice(s.model),c=paints[s.model].includes(keep.paint)?keep.paint:paints[s.model][0]
+    out.push(heading('Või jäta endale'),card(text('Lase tellijal minna ja sõida ise. Sonar, haarats, raadio ja paberid tuleb laevale ise osta.'),
+      swatches(paints[s.model].map(v=>({id:v,name:'#'+v.toString(16).padStart(6,'0'),look:'#'+v.toString(16).padStart(6,'0')})),c,v=>{keep.paint=v;redraw()}),
+      facts(['Varustus ja paberid','€'+cost.toLocaleString('et-EE')],['Tellijale kassast',say(dropCost(s))],['Kaikoht','tasuta']),
+      twice('keep','Jätan laeva endale',()=>funds(stats)<cost?toast('Raha ei jätku · vaja €'+cost):b.till<dropCost(s)?toast('Kassas on '+say(b.till)):send('keep',{colour:c,price:cost,card:cardPays(cost)||undefined}),'Maksad €'+cost.toLocaleString('et-EE')+' · vajuta uuesti')))
+  }
   for(const what of ['steel','motor']){const g=stages.indexOf(s.stage)<2&&s.stage!=='mend'&&goods(b,what);if(g)out.push(g)}
   if(building(s)&&s.stage!=='mend')out.push(heading('Kuidas töötame?'),card(segmented(paces.map(k=>({id:k,text:paceName[k][0]})),s.pace,k=>send('pace',{pace:k}),{label:'Tempo'}),note(paceName[s.pace][1]+'.')))
   if(['engine','fit','ready'].includes(s.stage)||s.stage==='hull'&&s.ready){
@@ -155,7 +162,7 @@ function money(b){
   return [card(figure('Kassa',say(b.till),b.till<0?'Kassa on võlgu':'Siit makstakse palk, üür, teras ja mootorid'),inline(n.box,go('Pane',()=>sum()?send('put',{n:sum()},clear):toast('Kirjuta summa'),''),go('Võta välja',()=>sum()?send('take',{n:sum()},clear):toast('Kirjuta summa'))),
       note('Taskus on €'+Math.floor(stats.money)+'. Ise saad kassat täita kuni €'+rates.put+', kasumit saad välja võtta kuni €'+capOf('business').hour+' tunnis kõigist äridest kokku.')),
     b.ship&&note('Ettemaks ei ole veel kasum: selle laeva eest tuleb osta teras ja mootor.'),
-    ...b.log.length?[heading('Valmis laevad',String(b.built)),list(...b.log.map(l=>row({lead:l.profit<0?'out':'in',title:models[l.model]?.name||'Laev',sub:[clients[l.client]?.name,l.days+' p',l.leaks?l.leaks+(l.leaks>1?' leket':' leke'):'tihe',l.late&&l.late+' p hiljem'].filter(Boolean).join(' · '),value:signed(l.profit)})))]:[],
+    ...b.log.length?[heading('Valmis laevad',String(b.built)),list(...b.log.map(l=>row({lead:l.profit<0?'out':'in',title:models[l.model]?.name||'Laev',sub:[l.client==='ise'?'Jäi endale':clients[l.client]?.name,l.days+' p',l.leaks?l.leaks+(l.leaks>1?' leket':' leke'):'tihe',l.late&&l.late+' p hiljem'].filter(Boolean).join(' · '),value:signed(l.profit)})))]:[],
     ...all.length?[heading('Raamat'),...all.map((d,i)=>i<3?card(el('b','ph-big',name(d)+' '+signed(dayProfit(m.get(d)))),facts(...m.get(d).filter(l=>kinds[l.kind]&&l.cents).sort((x,y)=>y.cents-x.cents).map(l=>[kinds[l.kind],signed(l.cents)]))):row({lead:dayProfit(m.get(d))<0?'out':'in',title:name(d),value:signed(dayProfit(m.get(d)))}))]:[empty('news','Raamat on tühi','Siia tulevad iga päeva tulud ja kulud.')]].filter(Boolean)
 }
 function works(b){

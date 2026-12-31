@@ -8,7 +8,7 @@ import {kindOf,mostOut} from '../../public/autod-rules.js'
 import {validState} from '../state.mjs'
 import {put} from './autod.mjs'
 
-const afloat=-14.45 // the deck of a boat on the bay (public/boats.js deckAt): .35 over the bed of the sea, 14.8 m under the street of the office
+export const afloat=-14.45 // the deck of a boat on the bay (public/boats.js deckAt): .35 over the bed of the sea, 14.8 m under the street of the office
 
 const cars=w=>Object.entries(w.room('city').values).filter(([k,v])=>k.startsWith('ride:')&&v).map(([,v])=>v)
 // The stand before that hall for a car of the salon, or of whoever has just bought it.

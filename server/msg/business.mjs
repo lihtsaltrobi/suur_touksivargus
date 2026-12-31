@@ -23,7 +23,10 @@ import {tell} from './money.mjs'
 import {isOwn} from '../../public/own-id-rules.js'
 import {remont as repairAt,room as repairRoom} from '../../public/repair-rules.js'
 import {hall} from '../../public/business-rules.js'
-import {yard as place,room,showLong} from '../../public/yard-rules.js'
+import {yard as place,room,showLong,berths,berthOf} from '../../public/yard-rules.js'
+import {mostCrafts} from '../../public/autod-rules.js'
+import {stand} from './autod.mjs'
+import {afloat} from './salon.mjs'
 import {cafe as cafeAt,room as cafeRoom} from '../../public/cafe-rules.js'
 import {baar as barAt,room as barRoom} from '../../public/bar-rules.js'
 import {yard as ploughYard} from '../../public/plough-rules.js'
@@ -61,6 +64,16 @@ function venues(w,k,p,view,now){
   const front=of!==undefined?f.front([f.ownerOf(of)],now):null
   return {shops,front:front||undefined,of:front?of:undefined}
 }
+// B2212: the ship the owner keeps becomes a boat of theirs, at a berth of the yard; when all are taken the phone brings it. The till's
+// store and that of the boats are two: what is kept waits in the firm until it has been made, so nothing is lost between them or made twice.
+function toQuay(w,f,uid,now){
+  const q=f.view(uid,now)?.kept;if(!q||!w.autod?.build)return
+  const own=w.autod.build(uid,q.model,q.colour,q.price,now,q.key);if(!own)return
+  const craft=w.autod.craft(own.id),city=Object.values(w.room('city').values).filter(v=>v?.id&&v.x!=null)
+  const at=craft&&craft.x==null&&berths.map((v,i)=>berthOf(i,q.model)).find(a=>!city.some(v=>v.id!==own.id&&Math.hypot(v.x-a.x,v.z-a.z)<5))
+  if(at&&stand(w,craft,{...at,y:afloat}))w.autod.place(own.id,{...at,y:afloat})
+  f.does(uid,b=>{b.kept=null;return {ok:true}},now);return {id:own.id,at:!!at}
+}
 function handle(k,m,{s,p,now,c,w}){
   const o=m[k],{firms}=w,q=kinds[k]
   if(!o||typeof o!=='object'||!firms||!p.uid)return
@@ -69,10 +82,11 @@ function handle(k,m,{s,p,now,c,w}){
   c[slot]=now+100
   if(q.room&&'of' in o&&(o.of===null||Number.isSafeInteger(o.of)))(p.venueOf??={})[k]=o.of??undefined
   if(o.open===true)f.visit(p.uid,now)
-  if(o.view===true)return w.send(s,show(w,k,p,now))
+  if(o.view===true){if(k==='yard')toQuay(w,f,p.uid,now);return w.send(s,show(w,k,p,now))}
   if(o.hurry&&w.testState&&Number.isFinite(o.hurry)){f.hurry(p.uid,Math.min(4e8,Math.max(0,o.hurry)),o.bid);return w.send(s,show(w,k,p,now))}
   if(o.ready===true)return void(f.ready(p.uid,now)&&w.send(s,show(w,k,p,now,{news:'chance'})))
   if(typeof o.op!=='string')return
+  if(k==='yard'&&o.op==='keep'&&w.autod?.crafts(p.uid).length>=mostCrafts)return w.send(s,show(w,k,p,now,{error:'Sul on juba '+mostCrafts+' kopterit ja paati · müü mõni enne ära'}))
   const public_=k==='yard'&&(o.op==='launch'||o.op==='trial')
   if(public_&&running(w,now))return w.send(s,show(w,k,p,now,{error:'Kail on praegu teise laeva kord. Proovi minuti pärast.'}))
   if(k==='remont'&&o.op==='fix')return fix(m[k],{s,p,now,w},q)
@@ -84,13 +98,14 @@ function handle(k,m,{s,p,now,c,w}){
   }
   const r=o.op===q.found?f.buy(p.uid,p,o,o.key,now):o.op==='look'?f.look(p.uid,o,now):f.act(p.uid,p,o.op,o,o.key,now)
   if(r.money)tell(w,p.uid,r.money)
+  const kept=r.did==='keep'?toQuay(w,f,p.uid,now):undefined
   // B2106: the machine the owner takes stands before the yard, ready to be got into; brought back or given away it is gone from the street.
   let ride;if(r.did&&k==='sahk'){if(o.op==='drive')ride=rideOut(w,p,r.m,r.type)||undefined;else if(['park','close'].includes(o.op))ridesIn(w,p.uid)}
   if(r.did&&public_){
     const v=f.view(p.uid,now),b=v?.ship
     if(b){w.yardShow={kind:o.op,at:now,by:p.id,name:v.name,colour:v.colour,sign:v.sign,model:b.model,client:b.client,party:!!r.party,leaks:r.leaks||0,motor:r.motor||0};w.all({yard:{show:w.yardShow}})}
   }
-  w.send(s,show(w,k,p,now,{did:r.did&&o.op,error:r.error,left:r.left,got:r.got,n:r.n,no:r.no,way:r.way,right:r.right,found:r.found,leaks:r.leaks,motor:r.motor,ride}))
+  w.send(s,show(w,k,p,now,{did:r.did&&o.op,error:r.error,left:r.left,got:r.got,n:r.n,no:r.no,way:r.way,right:r.right,found:r.found,leaks:r.leaks,motor:r.motor,ride,kept}))
   if(!r.did)return
   const more=o.op==='intro'?{intro:o.k,by:p.id}:{}
   for(const [t,u] of w.peers)if(t!==s&&(u.uid===p.uid||q.room&&u.uid&&u.room===q.room))w.send(t,show(w,k,u,now,more))
