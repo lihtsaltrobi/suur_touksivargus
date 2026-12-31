@@ -177,7 +177,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   let city=null,keep=null,spent=0,spentAt=-1,most=FIRST,behind=0,leftAt=-1,news=0,early=null,quiet=false,there=false,bare=false
   // Counted here and in what the game shows of it (test.patient): the pictures of dev/shots.mjs wait until nothing is held.
   const tell=n=>{stats[n]=(stats[n]??0)+1;if(city)city.stats[n]=(city.stats[n]??0)+1}
-  const inCity=scene=>!!city&&(scene===city.scene||scene.isShadowStage===true)
+  const inCity=scene=>!!city&&(scene===city.scene||scene.isShadowStage===true||scene.beside===true) // beside: the mirrors' (cab-mirror.js, B2114)
   const gone=new WeakSet(),leaves=e=>gone.add(e.target) // materials that were given back: their pictures are too
   const waits=scene=>patience.on&&inCity(scene)
   const full=()=>{if(spentAt!==info.frame){spentAt=info.frame;spent=news=firsts.made=0;behind=leftAt===info.frame-1?behind+1:0}return spent>=most}

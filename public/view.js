@@ -203,7 +203,7 @@ export function view(minutes,dt){
   // B1465: under a roof, canopy or upper storey only the drops below it go, so it still rains past the edge.
   const c=camera.position,sheltered=!!G.cabin||!!w.game?.under?.(c)||walled(nearby(G.solids||G.walls,c.x,c.z,1),c.x,c.y,c.z,inside)
   if(!apart)refresh(roofs,[G.solids||G.walls,G.covers],c.x,c.z,time/1000)
-  w.weather=updateWeather(seconds,p,apart,sheltered,dt,c,roofAt)
+  w.weather=updateWeather(seconds,p,apart,sheltered,dt,c,G.cab?.on?G.cab.roof:roofAt) // B2114: nor into the cab one sits in
   // Shadows fall where the camera is, and on the ground below a flying drone.
   const low=copter.flying?floor(eye.x,eye.z):p.y
   sun.target.position.set(eye.x,low,eye.z);const way=room?roomWay(minutes):sunWay(minutes),box=sunBox(way.y)
@@ -237,7 +237,7 @@ export function view(minutes,dt){
   if(G.zoom<.001)G.zoom=0
   // B1117: the view widens with the driver's speed (lean.js), except while aiming.
   // B1126: running widens it a little (camera-modes.js).
-  const fov=copter.flying?68:59+((G.rush||0)+(G.camMode?.fov||0))*(1-G.zoom)+(sightFov()-59)*G.zoom
+  const fov=copter.flying?68:59+((G.rush||0)+(G.camMode?.fov||0))*(1-G.zoom)+(sightFov()-59)*G.zoom+(G.cab?.wide||0) // B2114: backing a lorry, both mirrors are in the picture
   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
   // A passenger watches the bus or tram from behind and above, outside the body.
   let d=G.passenger?13+G.passenger.k.length*(G.passenger.k.sections-1)/2:enclosed(kind)?7.7+bulk(kind):3.79+((gun().scope?.25:zoomed.distance)-3.79)*G.zoom
@@ -321,6 +321,7 @@ export function view(minutes,dt){
   // B1134: the same on foot after the , key (first-person.js); in a vehicle the camera sits on its bonnet.
   const first=firstPerson()&&allowed({passenger:!!G.passenger||riding,seated:!!p.seat,drone:copter.flying,bino:!!G.bino})
   if((w.game?.manifest.firstPerson||first&&!kind)&&!p.ride){d=0;camera.position.set(p.x,p.y+eyes,p.z);camera.rotation.set(-Math.atan(G.pitch-.126)-.029,yaw,0,'YXZ')}
+  else if(first&&p.ride&&G.cab?.look(camera))d=0 // B2114: a lorry has an inside (cab.js)
   else if(first&&p.ride){
     const b=bonnet(kind,enclosed(kind),bulk(kind)),look=at.a+G.vehicleLook
     d=0;camera.position.set(at.x-Math.sin(at.a)*b.ahead,at.y+b.up,at.z-Math.cos(at.a)*b.ahead);camera.rotation.set(-Math.atan(G.pitch-.126)*.7-.08,look,0,'YXZ')

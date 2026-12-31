@@ -112,6 +112,16 @@ function fit(width,height,glow,depth,samples=4){
   for(const [w,h] of levels(width,height)){downs.push(target(w,h,type));ups.push(target(w,h,type))}
   ups.pop() // the coarsest level goes up as it is
 }
+// B2114: a small picture of the same kind as the city's, for the mirrors of a lorry (cab-mirror.js): what the city's things are drawn with goes
+// for it too. was: the one from before, given back if it still suits. null before the city has been drawn.
+export function beside(was,width,height){
+  if(!city)return null
+  if(was&&was.samples===city.samples&&!!was.depthTexture===!!city.depthTexture)return was
+  was?.depthTexture?.dispose();was?.dispose()
+  const t=target(width,height,T.UnsignedByteType,city.samples,true)
+  if(city.depthTexture)t.depthTexture=new T.DepthTexture(width,height)
+  t.asScreen=true;return t
+}
 function run(material,to){
   quad.material=material
   renderer.setRenderTarget(to)

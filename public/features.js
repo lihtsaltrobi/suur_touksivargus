@@ -337,6 +337,10 @@ import './haul-view.js'
 import './haul-app.js'
 import './turg.js' // B2324: the smugglers' markets in the towns
 import './kohver.js' // B2117: "30 päeva kohvriga", the trading challenge in the phone
+import './cab.js' // B2114: a lorry from its cab, with cab-art.js, cab-paint.js, cab-sound.js
+import './cab-mirror.js' // its two mirrors
+import './cab-radio.js' // and its radio
+import './wheel-device.js' // B2114: a steering wheel on the table
 import './lumi.js' // B2099: the snow-shoveller's work, with lumi-art.js
 import './waste.js' // B2107: the bin lorry's crew, with waste-bins.js, waste-lorry.js and waste-art.js
 import './bin-lorries.js' // B2112: the bin lorries of the street traffic at work

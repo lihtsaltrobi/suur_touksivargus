@@ -242,7 +242,7 @@ onFrame(240,dt=>{fare=fares.tick(dt)})
 // wall has pushed it into the body of the ride; aboard: a passenger of public transport (last frame's camera).
 const ears=heard=>{
   const c=camera.position,inBody=!!heard.ride&&Math.hypot(c.x-heard.x,c.z-heard.z)<1.3
-  return {view:G.cabin||inBody?'inside':'chase',aboard:!!G.passenger||!!G.cabin}
+  return {view:G.cabin||G.cab?.on||inBody?'inside':'chase',aboard:!!G.passenger||!!G.cabin}
 }
 onFrame(250,dt=>{const q=seats.heard();sound.update(dt,q,G.grounded,ears(q))})
 onFrame(260,dt=>{skids.update(p,!w.game&&enclosed(p.ride),dt)})

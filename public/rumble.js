@@ -5,7 +5,7 @@ import {streetMark,restMark,forStreet} from './pad-street-rules.js'
 import {B,mark} from './pad-buttons.js'
 import {blow,left,LEAST} from './rumble-rules.js'
 // room: the mini-game the player is in; mode, act, cruise: what the street's buttons go by (pad-street-rules.js)
-export const pad={on:false,xbox:false,room:'',mode:'foot',act:'',cruise:false,tool:false}
+export const pad={on:false,xbox:false,room:'',mode:'foot',act:'',cruise:false,tool:false,lorry:false,gears:false} // lorry, gears: in a lorry's cab, with its gears by hand (cab.js, B2114)
 // B2140: a line of the phone about the ride, in the pad's words: K there is the seat's own button.
 export const seated=text=>pad.on?forStreet(text,'seat',pad):text
 // The mark of the wheel (or its key), for a line about a key that has no button of its own.

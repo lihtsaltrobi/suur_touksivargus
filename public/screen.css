@@ -24,7 +24,7 @@ body.tv{--hud:clamp(19px,min(1.5625vw,2.78vh),60px);--sl:5vw;--sr:5vw;--st:5vh;-
 #vest{font-size:.8em}#weapon{font-size:.8em}
 #speed strong{font-size:1.5em}#speed{align-items:baseline}
 #limit{display:inline-grid;place-items:center;align-self:center;width:1.9em;height:1.9em;border:.24em solid var(--red);border-radius:50%;background:#fff;color:var(--ink);-webkit-text-stroke:0;font-size:.8em;font-weight:900}
-#charge,#cruise{font-size:.8em}#cruise,#cash{color:var(--mint)}
+#charge,#cruise,#gear{font-size:.8em}#cruise,#gear,#cash{color:var(--mint)}
 #purse{flex-direction:column;align-items:flex-end;gap:.1em}#cash{font-size:1.3em;font-weight:1000}
 #bankline{font-size:.8em;color:var(--gold)}#bankline:empty{display:none}
 #boost{color:var(--gold)}
@@ -135,6 +135,8 @@ body:not(.touch) #tasks>#jobStep>span{flex:1 0 100%}
 #pad .cluster{position:absolute;right:var(--sr);bottom:var(--sb);width:190px;height:142px}
 #pad .cluster .big{--b:76px;font-size:16px}#pad .cluster button:not(.big){font-size:12px;letter-spacing:-.04em;line-height:1}
 #pad .b0{right:0;bottom:0}#pad .b1{right:84px;bottom:0}#pad .b2{right:10px;bottom:84px}#pad .b3{right:74px;bottom:64px}
+/* B2114: a lorry's gears by hand: over the stick, where neither thumb rests. */
+#pad .cluster :is(.gearup,.geardown){position:fixed;right:auto;left:calc(var(--sl) + 86px);bottom:calc(var(--sb) + 136px)}#pad .cluster .geardown{left:calc(var(--sl) + 20px)}
 #pad .fire{background:#ee5f6994}#pad .gas{background:#72f6ad80}#pad .brake{background:#ee5f6980}#pad .cluster :is(.fire,.gas,.brake).on{background:var(--gold)}
 #pad .side{position:absolute;right:var(--sr);bottom:calc(var(--sb) + 150px);display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 #pad .chips{display:flex;flex-direction:column;align-items:flex-end;gap:6px}

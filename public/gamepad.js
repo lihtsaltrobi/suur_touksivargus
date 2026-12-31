@@ -204,7 +204,7 @@ onFrame(165,dt=>{
   }
   if(swallow){swallow=down.includes(true);end();return}
   // Movement: the touch stick's pad, or the triggers in a vehicle.
-  const mode=connected.mode;connected.act=G.action?.key||'';connected.cruise=!!G.cruise;connected.tool=!!G.tool
+  const mode=connected.mode;connected.act=G.action?.key||'';connected.cruise=!!G.cruise;connected.tool=!!G.tool;connected.lorry=!!G.cab?.at;connected.gears=!!G.cab?.hand
   const foot=mode==='foot',armed=foot||mode==='horse'
   // Another button fires now: what the old one held is let go.
   if(mode!==before){before=mode;quiet()}
@@ -320,7 +320,7 @@ onFrame(165,dt=>{
     if(edge(i)){
       const own=modal?null:roomKey(connected.room,i)
       let code=own
-      if(!code){now.modal=modal;now.map=onMap;now.mode=modal?'foot':mode;now.act=modal?'':connected.act;now.cruise=connected.cruise;now.tank=p.ride===tank.type;now.tool=connected.tool;code=keyOf(i,now)}
+      if(!code){now.modal=modal;now.map=onMap;now.mode=modal?'foot':mode;now.act=modal?'':connected.act;now.cruise=connected.cruise;now.tank=p.ride===tank.type;now.tool=connected.tool;now.lorry=connected.lorry;now.gears=connected.gears;code=keyOf(i,now)}
       if(!own&&!modal&&code&&roomHas(connected.room,code))code=null // the room has it on a button of its own
       if(!modal&&!connected.room){
         // B2140: with no hint on the screen □ (X) does nothing: the general list (which begins with a courier's job) is in ☰ and on the wheel.
@@ -333,7 +333,7 @@ onFrame(165,dt=>{
   }
   end()
 })
-const now={modal:false,map:false,mode:'foot',act:'',cruise:false,tank:false,tool:false}
+const now={modal:false,map:false,mode:'foot',act:'',cruise:false,tank:false,tool:false,lorry:false,gears:false}
 function leaving(){
   const what=quitting();if(!what||ui.modal)return false
   releaseMouse()

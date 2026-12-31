@@ -24,8 +24,9 @@ const table={
 const codeOf=k=>/^\d$/.test(k)?'Digit'+k:'Key'+k
 // Hints that only say what to hold (S, Shift, Space) and F, which has △, leave □ its E.
 const pressed=act=>/^[A-Z]$/.test(act||'')&&!'SWF'.includes(act)
-// The key button i holds. act: the hint's key; cruise: the cruise control is on; tank: F is its cannon; tool (B2106): the machine has a plough or a brush in front.
-export function streetKey(i,mode='foot',{act='',cruise=false,tank=false,tool=false}={}){
+// The key button i holds. act: the hint's key; cruise: the cruise control is on; tank: F is its cannon; tool (B2106): the machine has a plough or a brush in front;
+// lorry (B2114): at a lorry's wheel, whose indicators are the two sticks pressed; gears: which one changes by hand.
+export function streetKey(i,mode='foot',{act='',cruise=false,tank=false,tool=false,lorry=false,gears=false}={}){
   if(i===B.square&&mode!=='drone')return pressed(act)?codeOf(act):'KeyE'
   if(i===B.triangle&&pressed(act)&&act!=='E'){
     if(mode==='drive')return 'KeyE' // the turbo's hint has U, getting out stays E
@@ -36,6 +37,10 @@ export function streetKey(i,mode='foot',{act='',cruise=false,tank=false,tool=fal
     if(tool&&i===B.left)return 'KeyG'
     if(cruise&&i===B.up)return 'BracketRight'
     if(cruise&&i===B.down)return 'BracketLeft'
+    if(gears&&i===B.up)return 'ShiftLeft'
+    if(gears&&i===B.down)return 'KeyZ'
+    if(lorry&&i===B.l3)return 'KeyQ'
+    if(lorry&&i===B.r3)return 'KeyT'
   }
   return (table[mode]||table.foot)[i]??null
 }
@@ -55,13 +60,13 @@ const rare={foot:'JPULY5679',drive:'KLGP',horse:'P',ski:'P',seat:'P',boat:'',sub
 export const restMark=(key,xbox,mode='foot',room='')=>key==='M'?xbox?mark(B.create,true)+' hoides':mark(B.touchpad,false):key==='O'?mark(B.create,xbox):
   'CVNHI'.includes(key)?mark(B.options,xbox):!room&&rare[mode]?.includes(key)?wheelIn(mode)?mark(B.l1,xbox)+'-ratas':mark(B.options,xbox)+' Tegevused':null
 // The mark of what does a key's work here ('E' is X, 'S' in a plane LT), or null.
-export function streetMark(mode,key,{xbox=false,act='',cruise=false,tool=false}={}){
+export function streetMark(mode,key,{xbox=false,act='',cruise=false,tool=false,lorry=false,gears=false}={}){
   const h=held[mode]?.[key]??pushed[mode]?.[key]
   if(h!==undefined)return typeof h==='number'?mark(h,xbox):h
   if(mode==='foot'&&key==='K'&&act!=='K')return mark(B.l2,xbox) // the fists' kick
   const code=key==='Space'?'Space':key==='Shift'?'ShiftLeft':/^[A-Z\d]$/.test(key)?codeOf(key):null
   if(!code)return null
-  if(key!=='M'&&key!=='O')for(const i of [2,3,0,1,4,5,8,10,11,12,13,14,15])if(streetKey(i,mode,{act,cruise,tool})===code)return mark(i,xbox)
+  if(key!=='M'&&key!=='O')for(const i of [2,3,0,1,4,5,8,10,11,12,13,14,15])if(streetKey(i,mode,{act,cruise,tool,lorry,gears})===code)return mark(i,xbox)
   return restMark(key,xbox,mode)
 }
 // Words for the mouse and the keys that are the same everywhere.

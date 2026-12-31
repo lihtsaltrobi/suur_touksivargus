@@ -98,6 +98,8 @@ function held(drive,steer,u,ahead,cruise){
   return ahead&&drive>cruise?drive-(drive-cruise)*hard:drive
 }
 export const step=1/120
+// B2114: what a lorry's retarder takes off its speed with the foot off the pedal, m/s², by its step (cab.js sets p.retard); it fades out at a crawl.
+export const RETARD=[0,.45,.9,1.4]
 // B2265: what a wholly loose road takes: of the rear's grip, of what keeps the nose from turning in too far, m/s² of speed a small wheel loses that comes onto it too fast.
 export const LOOSE={rear:.17,firm:.75,slow:2.5}
 // B1144, B1145: the driving aids the player chose (driving-aids.js sets the level; driving-aids-rules.js says what it does).
@@ -155,7 +157,9 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold,loose){
     if(reverse)gear=-1
     else if(gear<1)gear=1
     if(gear>0&&shift<=0){
-      if(gear<spec.gears&&u/gears[gear-1]>.95){gear++;shift=shiftTime}
+      // B2114: a lorry's gears by hand (cab.js): p.byHand is the one chosen, and nothing else changes it.
+      if(p.byHand>0){const to=clamp(p.byHand,1,spec.gears);if(to!==gear){gear=to;shift=shiftTime*2}}
+      else if(gear<spec.gears&&u/gears[gear-1]>.95){gear++;shift=shiftTime}
       else if(gear>1&&u/gears[gear-2]<.7){gear--;shift=shiftTime*.5}
     }
     shift-=h
@@ -169,6 +173,8 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold,loose){
     // An electric motor (motor, B1884) has no revs to climb: an even pull up to that speed, its full power above it.
     const got=power*(spec.spin&&gear===1?1:lag+(1-lag)*Math.min(1,u/spec.speed)),pull=spec.motor?got/Math.max(u,spec.motor):got/peakPower*torque(Math.min(1,rev))/top
     let drive=shift>0?0:want*pull*governor*(gear<0?-1:1)
+    const past=p.byHand>0&&gear>0?u/top-1:0 // past the limiter it pulls no more, and too low a gear holds the lorry back
+    if(past>0)drive*=clamp(1-past/.03,0,1)
     // B742: with the wheel hard over the engine only pulls up to a turning
     // pace, then just holds the speed, so W+A turns round in a street.
     drive=held(drive,p.steer,u,gear>0,(.015+(1-surface)*.12+flat.drag)*m*G+.45*u*u)
@@ -186,7 +192,7 @@ function car(p,throttle,steer,brake,dt,grade,surface,hold,loose){
       brakeF=-dir*spec.brake*m*.65*Math.max(0,1-Math.abs(input)*1.5);drive=0
     }
     // Resistance: rolling, air, engine braking off the throttle, more off the road.
-    const roll=(.015+(1-surface)*.12+flat.drag)*m*G+.45*u*u+(want||gear<0?0:m*(.35+.5*Math.min(1,rev)))
+    const roll=(.015+(1-surface)*.12+flat.drag)*m*G+.45*u*u+(want||gear<0?0:m*(.35+.5*Math.min(1,rev)+(p.retard?RETARD[p.retard]*Math.min(1,u/4):0)))+(past>0?m*Math.min(2.5,past*9):0)
     let resist=-dir*roll
     if(u>cap+.05)resist-=dir*m*Math.min(6,(u-cap)/h)
     if(!stopping&&!locked&&u>.2)resist-=m*G*clamp(grade,-.4,.4)

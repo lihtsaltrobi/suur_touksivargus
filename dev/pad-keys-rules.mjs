@@ -48,6 +48,7 @@ export function read(list=files()){
 // the phone, where the focus and ✕ do the choosing; '-' and a reason: nothing for a controller to do there.
 const walk='foot',any='foot drive horse seat'
 export const where={
+  'cab.js':'drive','cab-radio.js':'drive', // B2114
   'tyre-song.js':'drive', // B2291: offer(), in the wheel
   'atm-rules.js':'window','boats.js':{'*':'boat',Digit8:'foot',KeyB:'boat sub'},'sub.js':'sub','yacht.js':'boat','yacht-play.js':{'*':'boat',Digit8:'foot'},'bugs.js':{F2:any,Escape:'veil'},
   'burglary.js':'lockpick','busride.js':'seat','buswalk.js':'seat','care.js':walk,'chat.js':{Enter:any+' rooms',Escape:'write'},'chores.js':walk,
@@ -105,6 +106,7 @@ export function reach(state){
     for(const i of [B.up,B.down])add(keyOf(i,{mode,cruise:true}),names[i]+' (püsikiirus)')
     add(keyOf(B.triangle,{mode,tank:true}),'triangle (tank)')
     add(keyOf(B.left,{mode,tool:true}),'left (sahk)') // B2106
+    for(const i of [B.up,B.down,B.l3,B.r3])add(keyOf(i,{mode,lorry:true,gears:true}),names[i]+' (veoauto)') // B2114
   }
   if(mode==='foot'||mode==='drive'||mode==='horse')add('ShiftLeft','pulk ääreni')
   if(['heli','jet','drone'].includes(mode)){add('Space','r2');add('ShiftLeft','l2');add('KeyZ','l2')}

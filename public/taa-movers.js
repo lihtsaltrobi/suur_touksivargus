@@ -48,13 +48,14 @@ export function track(vp,inverse,last,fresh){
   frame++;list.length=0
   uniforms.movers.value=0
   if(p.room!=='city'||w.game)return
-  let n=0,reach=0
+  const own=G.actors.get('me');let n=0,reach=0
   for(const q of gather()){
     const now=q.o.matrixWorld,old=was.get(q.o)
     if(old&&old.frame===frame-1&&!fresh){
       const a=now.elements,b=old.m.elements
       if(!leapt(a[12]-b[12],a[13]-b[13],a[14]-b[14])){
         boxOf(q.kind,box)
+        if(q.o===own&&G.cab?.on){box.x+=.25;box.z+=.6} // B2114: seen from its cab, the mirrors on their arms too
         uniforms.toLocal.value[n].copy(now).invert().multiply(inverse)
         uniforms.toPrev.value[n].multiplyMatrices(last,old.m)
         uniforms.hull.value[n].set(box.x,box.floor,box.z,box.high)

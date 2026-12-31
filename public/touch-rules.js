@@ -38,6 +38,8 @@ export function layout(s){
     // B2272: out of a wreck there is only the way out.
     if(!s.wreck)main.push({id:'gas',label:'Gaas',big:true,key:'KeyW'},{id:'brake',label:'Pidur',key:'KeyS'},{id:'handbrake',label:'Käsi\u00adpidur',small:true,key:'Space'},...(s.tool?[{id:'tool',label:s.tool,small:true,key:'KeyG'}]:s.armed&&!s.fists?[{id:'fire',label:'Tulista',small:true,hold:'fire'}]:[]))
   }
+  // B2114: a lorry whose gears are changed by hand (cab.js).
+  if(s.mode==='drive'&&s.lorry?.gears&&!s.wreck)main.push({id:'gearup',label:'Käik +',small:true,key:'ShiftLeft'},{id:'geardown',label:'Käik −',small:true,key:'KeyZ'})
   else if(s.mode==='seat'){if(s.armed&&!s.fists)main.push(fire('Tulista'))}
   else if(s.mode==='foot'&&s.fence)main.push(fire('Löö'),{id:'guard',label:'Tõrju',key:'KeyZ'},jump) // B2034: sword and shield
   else if(s.mode==='foot'){
@@ -51,6 +53,7 @@ export function layout(s){
   for(const k of keys)chips.push({id:'room'+k,label:k,key:keyCode(k)})
   if(s.voice&&s.mode!=='drone')chips.push({id:'talk',label:'Räägi',key:'Backquote',title:'Hoia all ja räägi'}) // B1518
   if(city&&s.song)chips.push({id:'song',label:s.song==='on'?'Lugu ära':'Lugu',key:'KeyY',title:'Lugu autos sisse või välja'}) // B2291
+  if(city&&s.mode==='drive'&&s.lorry&&!s.wreck)chips.push({id:'left',label:s.lorry.left?'◀ välja':'◀ Vasak',key:'KeyQ',title:'Vasak suunatuli'},{id:'right',label:s.lorry.right?'Parem ▶ välja':'Parem ▶',key:'KeyT',title:'Parem suunatuli'},{id:'retard',label:'Aeglusti '+(s.lorry.retard||''),key:'KeyB'}) // B2114
   if(city&&s.skip)chips.push({id:'skip',label:'Kiirkeri',key:'KeyK'})
   // A boat eats the other keys; 8 (and B) still raise the binoculars there.
   if(city&&(s.mode==='boat'||s.mode==='foot'&&s.birds))chips.unshift({id:'bino',label:'Kiikar',key:'Digit8'}) // B2100: on foot when there are birds

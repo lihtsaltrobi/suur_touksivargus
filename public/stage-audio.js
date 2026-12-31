@@ -2,7 +2,7 @@
 // the roaming singer). Each frame schedules the sixteenths of the next 0.2 s at the time the server
 // clock gives them, so every player hears the same bar. It plays through the master gain (V mutes it),
 // scales by the music volume (the settings) and hushes the N music while it is loud.
-import {outside as audio} from './sound.js'
+import {outside} from './sound.js'
 import {hush,makeNoise,musicVolume} from './music.js'
 
 const mtof=n=>440*2**((n-69)/12)
@@ -47,7 +47,8 @@ function voice(ctx,out,noiseBuf,e,t,s){
 }
 
 // A bus for one stage. play(song,level,now) with song {key,from,step,events(n)} or null; gain is its loudness.
-export function stageBus(id,peak=.6){
+// audio: the way out: the street, or (B2114) sound.js audio for what plays in the vehicle itself.
+export function stageBus(id,peak=.6,audio=outside){
   const bus={ctx:null,out:null,noise:null,key:null,step:-1,level:0}
   function quiet(){
     quietBus(id,false);bus.level=0

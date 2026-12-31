@@ -33,6 +33,14 @@ export const bindings=[
   {keys:['KeyW','KeyS','KeyA','KeyD'],group:S,where:'sõidukis',text:'W gaas, S pidur ja tagurpidi (W ja S koos pidurdavad), A ja D rool. Hiir vaatab ringi. Märg tee, muru, lumi ja jää pikendavad pidurdusteed.'},
   {keys:['Space'],group:S,where:'sõidukis',text:'Käsipidur: tagarattad lukku, autoga triiv.'},
   {keys:['KeyC','BracketRight','BracketLeft','NumpadAdd','NumpadSubtract'],short:[null,'+5','−5','+5','−5'],group:S,where:'autos ja mootorsõidukis',text:'Püsikiirushoidja: C hoiab praegust kiirust (vähemalt 10 km/h) ja lülitab välja, ] või Num+ lisab 5 km/h, [ või Num− võtab 5 km/h maha. Spidomeetril ⟳ ja seatud kiirus. W kiirendab ajutiselt, lahti lastes tuleb auto seatud kiirusele tagasi. Pidur (S või Space), kokkupõrge, liiga järsk kurv või libisemine ja väljumine lülitavad välja. Puldil L1, seatud kiirust muudavad D-pad üles ja alla.'}, // B1694
+  // B2114 (cab.js)
+  {keys:['Comma'],group:S,where:'veoautos',text:'Vaade kabiini, kust näed armatuurlauda ja mõlemat külgpeeglit.'},
+  {keys:['KeyG'],group:S,where:'veoauto kabiinis',text:'Vaata paremasse peeglisse, vasakusse peeglisse ja jälle ette.'},
+  {keys:['ShiftLeft','KeyZ'],short:['käik üles','käik alla'],group:S,where:'veoautos, käigukast käsitsi',text:'Käik üles ja alla. Käsitsi käigukasti saab valida seadetes (Juhtimine).'},
+  {keys:['KeyB'],short:'aeglusti',group:S,where:'veoautos',text:'Aeglusti kolmes astmes: hoiab mäest alla sõites kiirust. Gaasi andes ei tee see midagi.'},
+  {keys:['KeyQ','KeyT'],short:['vasak suunatuli','parem suunatuli'],group:S,where:'veoautos',text:'Suunatuled. Kustuvad ise, kui pööre on tehtud.'},
+  {keys:['KeyU'],short:'kaugtuled',group:S,where:'veoautos',text:'Kaugtuled ja lähituled.'},
+  {keys:['KeyY'],short:'raadio',group:S,where:'veoautos',text:'Raadio: järgmine jaam, pärast viimast jääb vait.'},
   {keys:['KeyK'],group:S,where:'autos, Heldur kõrval',text:'Kaardi-Heldur vait või jälle rääkima; valik jääb meelde. Teda saab kutsuda ja ära saata telefonist (Kaardilugeja).'}, // B1953
   {keys:['KeyU'],short:'turbo',group:S,where:'Turbo 62 boksis',text:'Osta autole 35% kiirem kiirendus €75 eest.'},
   {keys:['KeyU'],group:S,where:'oma autoga Jasperi boksis',text:'Vaheta rehvid: suve-, talve- või kruusarehv, komplekt alates €60.'}, // B2291

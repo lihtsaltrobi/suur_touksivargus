@@ -355,9 +355,9 @@ onFrame(505,dt=>{
         const e=v.o.matrixWorld
         // B2267: from between the lamps, shining as from both (lamp-rules.js twin), or from the one still whole.
         const x=f[0]&&ahead===.5?out&1?f[0]:-f[0]:0
-        beam.angle=.6;beam.distance=reach(70,x||!f[0]?.02:f[0]);beam.decay=.35
-        beam.position.set(x,f[1]+.1,f[2]).applyMatrix4(e);beam.target.position.set(x,f[1]-1.3,f[2]-22).applyMatrix4(e)
-        beam.target.updateMatrixWorld();beam.intensity=g.road*2.9*ahead
+        beam.angle=.6;beam.distance=reach(G.highBeam?130:70,x||!f[0]?.02:f[0]);beam.decay=.35
+        beam.position.set(x,f[1]+.1,f[2]).applyMatrix4(e);beam.target.position.set(x,f[1]-(G.highBeam?.2:1.3),f[2]-22).applyMatrix4(e)
+        beam.target.updateMatrixWorld();beam.intensity=g.road*(G.highBeam?4.6:2.9)*ahead // B2114: G.highBeam: a lorry's high beams (cab.js)
       }
     }
     states=seen

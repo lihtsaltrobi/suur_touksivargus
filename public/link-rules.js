@@ -26,10 +26,10 @@ export const linkOf=(origin,code)=>origin+'/#seo='+code
 export const codeIn=hash=>cleanCode(/^#seo=([\w-]{1,20})$/.exec(hash||'')?.[1])
 
 // The browser's own storage. What is listed here is a setting of the device; everything else is the player's.
-const settings=new Set(['aa','aids','alerts','alerts.seen','ao','assist','bloom','cameraView','canvasAA','chatsHeard','deadZone','firstPerson',
+const settings=new Set(['aa','aids','alerts','alerts.seen','ao','assist','bloom','cameraView','canvasAA','chatsHeard','deadZone','firstPerson','gearbox',
   'gpuBudget','graphics','groundPhoto','halves','hitfx','invertY','joinTab','keyScheme','levelHorizon','lockon','lookSpeed','malu-proov','minimap',
   'music','musicVolume','nearShadow','news.seen','newsHeard','renderer','season','shaderChecks','shake','sharpness','sharpnessDrawn','shoulder',
-  'sound','speedBlur','talkFocus','toneMap','tutorial','umbrellaHint','viewZoom','who'])
+  'sound','speedBlur','talkFocus','toneMap','tutorial','umbrellaHint','viewZoom','wheelDevice','who'])
 export const TOKEN='playerToken',ASIDE='playerAside',SWITCH='playerSwitch',OFF='resumeOff',NOTE='linkNote'
 export const ofPlayer=key=>!settings.has(key)&&key!==ASIDE&&key!==SWITCH
 const json=t=>{try{return JSON.parse(t)}catch{return null}}

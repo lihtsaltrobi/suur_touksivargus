@@ -38,6 +38,7 @@ let taps=0,tapAt=0,lampsAt=null,radioAt=0,radioN=0,rubbed=false,hinted=false,sho
 const watchers=new Set();export const onHaul=f=>watchers.add(f),result=()=>last
 export const job=()=>me?.job||null
 export const atWheel=()=>!!me&&p.ride==='Rig'&&G.rideId==='haul-'+me.k&&p.room==='city'&&!w.game
+export const trailerArt=()=>me&&job()?.on?others.get(me.k)?.art?.g:null // B2114: for the mirrors (cab-mirror.js)
 export const roadStep=()=>job()?.step==='road'
 const onFoot=()=>p.room==='city'&&!w.game&&!down()&&!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!G.boat&&!G.heli
 export function send(m){if(!net.online)return toast('Levi pole');net.send({vedu:m})}
@@ -220,7 +221,7 @@ function chat(j){
   radioAt=G.elapsed+70+Math.random()*50;radioN++
   if(j.load==='lehmad'&&radioN%2){moo(3);toast('Haagisest: „'+pick(cows)+'“')}else toast('Malle: „'+pick(radioN%3===1?said[j.load]:radio)+'“')
 }
-offer('KeyG',()=>atWheel()&&!!job()&&G.tool)
+offer('KeyG',()=>atWheel()&&!!job()&&!G.cab?.on&&G.tool) // in the cab G looks to the mirrors (cab.js, B2114)
 onKey(65.6,e=>{if(e.code!=='KeyG'||e.repeat||!atWheel()||!job()||job().on&&!roadStep())return;look((view.cam+1)%3);sound.tick();return true})
 
 // ---- The trailers one sees: one's own, those of others on the road, those that stand.
@@ -252,7 +253,7 @@ function draw(dt){
     if(driver)wheel=driver.steer||0
     let fall=1;if(own&&lie)fall=Math.min(1,((G.elapsed-fallAt)/.8)**2)
     if(own&&crane){lie=mine.lie||r.lie||1;fall=1-Math.min(1,(G.elapsed-crane.from)/2.2);if(fall<=0){crane=null;lie=mine.lie=0;sound.thud(3)}}
-    q.art.set({legs:q.legs,hoses:own&&step==='hoses'?taps:parked||step==='hoses'?0:3,red:seq<0?lit:seq===0||seq>3,left:seq<0?blink&&wheel>.35:seq===1||seq>3,right:seq<0?blink&&wheel<-.35:seq===2||seq>3,white:seq<0?lit&&v<-.1:seq===3,lean,lie,fall,roll:q.roll})
+    q.art.set({legs:q.legs,hoses:own&&step==='hoses'?taps:parked||step==='hoses'?0:3,red:seq<0?lit:seq===0||seq>3,left:seq<0?driver===p&&G.cab?.side?G.cab.lit&&G.cab.side>0:blink&&wheel>.35:seq===1||seq>3,right:seq<0?driver===p&&G.cab?.side?G.cab.lit&&G.cab.side<0:blink&&wheel<-.35:seq===2||seq>3,white:seq<0?lit&&v<-.1:seq===3,lean,lie,fall,roll:q.roll})
     if(driver&&(lie||lean))tilt(G.actors.get(driver===p?'me':driver.id),lean,lie,fall)
     if(driver){if(d<90)G.trailers.push({id:'haul'+k,mine:driver===p,box:boxOf('Rig',s),pieces:pieces('Rig',s,y+.08)})}
     else{const front=own&&step==='hook'?2.5:H.T.from,at=H.along(s,(front+H.TAIL)/2);l.push({...slab(at[0],at[1],lie?3.9:H.T.wide,H.TAIL-front,y+(lie?2.6:H.T.high),s.a),haul:k});key+=k+':'+at[0].toFixed(1)+at[1].toFixed(1)+front+lie+';'}

@@ -15,6 +15,7 @@ const kept={ // id: [module, tab, key in the browser]
   sound:['sound.js','heli','sound'],soundVolume:['sound.js','heli','soundVolume'],musicVolume:['music.js','heli','musicVolume'],music:['music.js','heli','music'],roofSong:['rooftops.js','heli','own'],carSongs:['tyre-song.js','heli','carSongs'],microphone:['voice-settings.js','heli','microphone'],
   lookSpeed:['camera-settings.js','kaamera','lookSpeed'],invertY:['camera-settings.js','kaamera','invertY'],shake:['camera-settings.js','kaamera','shake'],levelHorizon:['camera-settings.js','kaamera','levelHorizon'],
   hudSize:['screen.js','graafika','hudSize'],
+  gearbox:['cab.js','juhtimine','gearbox'],wheelDevice:['wheel-device.js','pult','wheelDevice'], // B2114
   aids:['driving-aids.js','juhtimine','aids'],lockon:['lockon.js','juhtimine','lockon'],keyScheme:['key-scheme.js','juhtimine','keyScheme'],
   deadZone:['camera-settings.js','pult','deadZone'],rumble:['camera-settings.js','pult','rumble'],assist:['assist.js','pult','assist'],padOrder:['controls.js','pult','padOrder'],
   keys:['key-scheme.js','klahvid','keyScheme']

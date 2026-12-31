@@ -274,6 +274,7 @@ Seen next to WebGL at the same frozen moment, in summer and winter, clear and in
 | `bloom.js` | pass: bloom | ported (B1676) |
 | `focus.js` | passes: depth of field (B1312) of the phone's camera and, asked for by `talk-focus.js`, of a talk. Names and bubbles mark themselves in the picture's alpha (`words` in `prims-art.js`) | ported (B1676) |
 | `speed-blur.js` | pass: motion blur at speed (B1311) | ported (B1676) |
+| `cab-paint.js` | a lorry's cab seen from inside: the cab, its panes, the drops on the windscreen (B2114) | ported (B2114) |
 | `taa.js` | pass: smoothing over time | ported (B1676) |
 | `volfog.js` | pass: light in the mist | ported (B1676) |
 | `between.js` | pass: the pictures between two drawn ones | left off (row 4) |
