@@ -28,7 +28,7 @@ export const loads={
   katel:{kind:'lai',name:'Aurukatel',of:'aurukatelt',kg:28000,tip:.33,bump:.9,lean:.9,brake:.8,pay:1.7,time:1.6,most:60,wide:.45,body:'katel',note:'Lai. Kuni 60 km/h, hoia keskele.'},
   purjekas:{kind:'lai',name:'Purjekas',of:'purjekat',kg:11000,tip:.34,bump:2.4,lean:1.7,brake:1.3,pay:1.74,time:1.6,most:60,wide:.4,body:'purjekas',note:'Lai ja õrn. Kuni 60 km/h, mast on kaasas.'},
   // B2116: special orders, one now and then: to: only to these yards; escort: a car with lamps drives ahead.
-  elevant:{kind:'eri',special:true,to:['juri','muuga'],name:'Elevant',of:'elevanti',kg:11000,tip:.37,bump:2,lean:2.3,brake:1.8,slosh:.25,pay:1.76,time:1.5,most:70,body:'elevant',note:'Loomaaeda. Kuni 70 km/h, kurvis nihkub ta teisele jalale.'},
+  elevant:{kind:'eri',special:true,to:['juri','muuga'],name:'Elevant',of:'elevanti',kg:11000,tip:.37,bump:2,lean:2.3,brake:1.8,slosh:.25,pay:1.76,time:1.5,most:70,body:'elevant',note:'Loomaaia buss võtab ta seal üle. Kuni 70 km/h, kurvis nihkub ta teisele jalale.'},
   tiivik:{kind:'eri',special:true,escort:true,name:'Tuuliku laba',of:'tuuliku laba',kg:13000,tip:.38,bump:2.2,lean:1.1,brake:1,pay:1.75,time:1.7,most:60,wide:.35,body:'tiivik',note:'Lai. Kuni 60 km/h, ees sõidab saateauto.'},
   lava:{kind:'eri',special:true,name:'Öölaulupeo lava',of:'öölaulupeo lava',kg:18000,tip:.4,bump:1.4,lean:1.2,brake:1.1,pay:1.7,time:1.4,most:70,body:'lava',note:'Rahvas juba laulab. Kuni 70 km/h.'}
 }
