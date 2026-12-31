@@ -72,7 +72,8 @@ function share(I,J){
   shares.set(k,v=soft(d/FADE));return v
 }
 // The ground as it will be: the measured one, near a street the game's.
-const mixed=(x,z)=>{let f=0;for(const [i,j,w] of corners(x,z))if(w>1e-6)f+=w*share(i,j);return f>.999?measured(x,z):f<.001?ground(x,z):ground(x,z)+(measured(x,z)-ground(x,z))*f}
+const shareAt=(x,z)=>{let f=0;for(const [i,j,w] of corners(x,z))if(w>1e-6)f+=w*share(i,j);return f}
+const mixed=(x,z)=>{const f=shareAt(x,z);return f>.999?measured(x,z):f<.001?ground(x,z):ground(x,z)+(measured(x,z)-ground(x,z))*f}
 const inRing=(ring,x,z)=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
 // What has its own model of the ground stays as it is.
 const within=(b,x,z,r)=>x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r
@@ -147,12 +148,24 @@ for(const s of list){
   // Its flights: twice, as the climb may begin later than the map's line.
   let profile,c,runs
   for(let turn=0;turn<3;turn++){
-    profile=profileOf(s.line,mixed);if(profile.some(h=>h!==h))break
-    if(profile.at(-1)<profile[0]){s.line.reverse();profile=profileOf(s.line,mixed)}
+    // Where it climbs says the measured ground, how high the ground it is to lie on.
+    profile=profileOf(s.line,measured);if(profile.some(h=>h!==h))break
+    if(profile.at(-1)<profile[0]){s.line.reverse();profile=profileOf(s.line,measured)}
     total=lengths(s.line).at(-1);c=countOf(profile.at(-1)-profile[0],s.count,total);if(!c)break
     runs=flightsOf(profile,total,c.n);const q=trimmed(s.line,runs);if(!q.cut||turn===2)break;s.line=q.line
   }
   if(profile.some(h=>h!==h)){out('no measured ground');continue}
+  if(c){
+    let p=profileOf(s.line,mixed);c=countOf(p.at(-1)-p[0],s.count,lengths(s.line).at(-1))
+    // Not from where the ground a street keeps falls away across it, as long as the rest climbs enough.
+    const half=(wide(s.tags)||2.2)*.45,line=s.line,al=lengths(line),T=al.at(-1),on=v=>{const p=pointAt(line,v,al);return [p.x,p.z]},cut=[0,0]
+    for(const e of [0,1])for(let v=0;v<=min(4.5,T*.3);v+=.25){const q=pointAt(line,e?T-v:v,al);if(shareAt(q.x,q.z)>.9||abs(mixed(q.x-q.dz*half,q.z+q.dx*half)-mixed(q.x+q.dz*half,q.z-q.dx*half))<.13){cut[e]=v;break}}
+    if(c&&(cut[0]||cut[1])){
+      const a=cut[0],b=T-cut[1],to=[on(a),...line.filter((_,k)=>al[k]>a+.05&&al[k]<b-.05),on(b)],q=profileOf(to,mixed),d=countOf(q.at(-1)-q[0],s.count,b-a)
+      if(d&&d.counted===c.counted&&(!d.counted||d.n===c.n)&&(b-a)/d.n>.26&&q.at(-1)-q[0]>d.n*.09){s.line=to;p=q;c=d}
+    }
+    profile=p;total=lengths(s.line).at(-1)
+  }
   s.climb=profile.at(-1)-profile[0]
   if(!c){out('level ground');continue}
   if(max(...profile)>profile.at(-1)+.7||min(...profile)<profile[0]-.7){out('up and down');continue}
@@ -259,7 +272,9 @@ function lies(s,now){
   const l=s.line3,al=lengths(l);let over=0,under=0,dip=0,at=0
   for(const q of footprint(l,s.half)){const g=now(q.x,q.z),o=g-q.h-(min(q.s,al.at(-1)-q.s)<1.6?.18:0);if(o>over){over=o;at=q.s}under=max(under,q.h-g)}
   for(let v=0;v<al.at(-1);v+=.5)for(const c of [-.4,-1,-1.8,.4,1,1.8]){const p=pointAt(l,v,al),e=c+Math.sign(c)*s.half,x=p.x-p.dz*e,z=p.z+p.dx*e;dip=max(dip,min(broad(x,z),nearestOn(l,x,z).h)-now(x,z))}
-  return {over,at,under,dip,ends:[0,1].map(e=>{const {p,ux,uz}=endOf(l,e);return inHouse(p[0]+ux*.35,p[1]+uz*.35)?0:now(p[0]+ux*.2,p[1]+uz*.2)-p[2]})}
+  // How far a corner of an end hangs over the ground there.
+  const hang=[0,1].map(e=>{const {p,ux,uz}=endOf(l,e);return max(0,...[-.9,.9].map(c=>{const x=p[0]+ux*.1-uz*c*s.half,z=p[1]+uz*.1+ux*c*s.half;return inHouse(x,z)?0:p[2]-now(x,z)}))})
+  return {over,at,under,dip,hang,ends:[0,1].map(e=>{const {p,ux,uz}=endOf(l,e);return inHouse(p[0]+ux*.35,p[1]+uz*.35)?0:now(p[0]+ux*.2,p[1]+uz*.2)-p[2]})}
 }
 // Those the ground cannot be brought to stay a slope, and the ground is worked out anew without them. An end that is not on it goes up or
 // down to it, the steps between sharing the difference.
@@ -267,7 +282,7 @@ const NEAR=.045,TURNS=18
 for(const s of live){s.laid=s.line3;s.off=[0,0];s.slab=[0,0]}
 // How much of the ground at an end hangs on corners that stay.
 const firm=(s,e)=>{const {p,ux,uz}=endOf(s.line3,e);let f=0;for(const d of [-1,.2,1])for(const [i,j,w] of corners(p[0]+ux*d,p[1]+uz*d))if(keeps(i,j))f+=w/3;return f}
-const bad=q=>max(...q.ends.map(abs))+max(0,q.over-.08)*2
+const HANG=.2,bad=q=>max(...q.ends.map(abs))+max(0,q.over-.08)*2+max(0,max(...q.hang)-.1)/2
 function raised(s,to){ // the same steps between ends moved by `to`
   const h0=s.profile[0]+to[0],h1=s.profile.at(-1)+to[1],rise=(h1-h0)/s.n
   return rise>.085&&rise<(s.riser?.3:.216)&&layStair(s.line,h0,h1,s.n,s.profile.map((h,k,a)=>h+to[0]+(to[1]-to[0])*k/(a.length-1)),s.half)
@@ -278,7 +293,7 @@ function mend(s,q){
   const to=[...s.off],slab=[...s.slab];let any=false
   for(const e of [0,1]){
     const gap=q.ends[e],f=firm(s,e),T=lengths(s.line3).at(-1),high=q.over>.1&&(e?T-q.at<4:q.at<4)
-    if(abs(gap)<=NEAR&&!high)continue
+    if(abs(gap)<=NEAR&&!high){if(q.hang[e]>HANG*.75&&f<.5&&s.pad[e]<4.5&&s.tries[e]++<5){slab[e]=s.pad[e]+.6;any=true}continue}
     if(gap<-NEAR&&!high&&s.pad[e]>=slab[e]-.01&&s.pad[e]<4.5&&!(f>.9)&&s.tries[e]++<5){slab[e]=s.pad[e]+.6;any=true;continue}
     const by=high?max(.05,min(.3,q.over-.05)):gap>0||f>.9?gap*.9:f>.02?.07:0
     if(by&&abs(to[e]+by)<.9){to[e]+=by;any=true}
@@ -300,10 +315,10 @@ for(let turn=0,todo=live;;turn++){
     const q=s.lie=lies(s,made.now),b=bad(q);s.why='';s.tries??=[0,0]
     if(turn<TURNS){
       if(!s.best||b<s.best.b-.003)s.best={b,off:s.off,slab:s.slab,laid:s.laid}
-      if((q.over>.1||q.ends.some(e=>abs(e)>NEAR))&&mend(s,q)){moved++;stirred.add(group[k])}
+      if((q.over>.1||q.ends.some(e=>abs(e)>NEAR)||q.hang.some(h=>h>HANG*.75))&&mend(s,q)){moved++;stirred.add(group[k])}
       continue
     }
-    if(q.over>.12||q.ends.some(e=>abs(e)>NEAR)){s.why=q.over>.12?'the ground there belongs to a street, a bridge or rails':'its end hangs over the ground';lost.push(s)}
+    if(q.over>.12||q.ends.some(e=>abs(e)>NEAR)||q.hang.some(h=>h>HANG)){s.why=q.over>.12?'the ground there belongs to a street, a bridge or rails':'its end hangs over the ground';lost.push(s)}
   }
   todo=live.filter((_,k)=>stirred.has(group[k]))
   if(turn<TURNS&&(!moved||turn===TURNS-1)){for(const s of live)Object.assign(s,{off:s.best.off,slab:s.best.slab,laid:s.best.laid});turn=TURNS;moved=1;todo=live}
@@ -329,7 +344,7 @@ if(o.only){
 const stairs=[]
 for(const s of live){
   const {over,under,dip,ends}=s.lie
-  report.push({id:s.id,x:round(s.m[0]),z:round(s.m[1]),count:s.count,n:s.n,counted:s.counted,riser:s.riser,climb:cm(s.climb),was:cm(s.was),rise:round(s.climb/s.n*1000)/1000,long:cm(lengths(s.line3).at(-1)),wide:cm(s.half*2),over:cm(over),under:cm(under),dip:cm(dip),ends:ends.map(cm),why:'made',bent:s.bent,how:s.how})
+  report.push({id:s.id,x:round(s.m[0]),z:round(s.m[1]),count:s.count,n:s.n,counted:s.counted,riser:s.riser,climb:cm(s.climb),was:cm(s.was),rise:round(s.climb/s.n*1000)/1000,long:cm(lengths(s.line3).at(-1)),wide:cm(s.half*2),over:cm(over),under:cm(under),dip:cm(dip),ends:ends.map(cm),hang:s.lie.hang.map(cm),why:'made',bent:s.bent,how:s.how})
   const rail=s.tags.handrail==='no'?0:s.tags.handrail==='yes'||s.tags['handrail:both']==='yes'?3:0
   stairs.push({id:s.id,n:s.n,w:cm(s.half*2),...(rail||(s.tags.handrail!=='no'&&s.n>=6?1:0))&&{rail:rail||1},...stuff(s.tags)&&{of:stuff(s.tags)},...s.riser&&{riser:s.riser},line:s.line3.map(p=>p.map(cm))})
 }
