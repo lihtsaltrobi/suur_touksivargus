@@ -1,0 +1,85 @@
+# Prügivedu: lugu ja teelahe (B2109, käsikiri)
+
+Seis: **ootab robi vaatamist, ehitatud ei ole midagi.** Eeldab oma prügiveofirmat (B2108). Pärast seda tulevad maffia tee (B2110) ja aus tee (B2111).
+
+## Lühidalt
+
+Sinu väikesel prügifirmal hakkab hästi minema. Ühel hommikul on üks konteiner liiga raske. Seal on külmkapp, mis on teibiga kinni ja mille sees midagi tiksub. Õhtuks on sul kolm külalist: üks tahab külmkappi tagasi, teine tahab teada, kus see on, ja kolmas tahab lihtsalt kohvi.
+
+Viis missiooni, igaüks 15–20 minutit. Lõpus oled kas Vanahärra laua taga või uurija Sääse autos. Või mõlemas korraga, ja see on kõige halvem koht.
+
+## Tegelased
+
+- **Vanahärra Leopold, 74.** Linna prügikuningas. Istub alati söökla tagumises lauas ja sööb alati sama: kotlet, kartul, hapukapsas. Räägib vaikselt, nii et teised peavad lähemale kummarduma. Kasvatab daaliaid ja nutab matustel päriselt, ka nendel, mille ta ise korraldas.
+- **Kenno, 27.** Vanahärra õepoeg. Kallis auto, odav plaan. Tahab, et teda kardetaks, aga helistab emale iga kahe tunni tagant. Temaga ei tea kunagi, kas ta kallistab või lööb auto mõlki.
+- **Leida, 70.** Vanahärra õde ja Kenno ema. Peab sünnipäevalauda nagu kohtuistungit. Kõik otsused, mida Vanahärra teeb hommikul, on Leida teinud eelmisel õhtul.
+- **Virve, 58.** Raamatupidaja. Tal on kaks vihikut: sinine näitamiseks ja hall enda jaoks. Teab liiga palju ja tahab ammu pensionile, aga perekonnast pensionile ei minda. Tema koera nimi on Kviitung.
+- **Uurija Sääsk, 45.** Joob sinu hoovis kohvi, oma tassist, mille ta kaasa toob. Ei ähvarda kunagi. Küsib ainult väga häid küsimusi ja ootab, kuni vaikus muutub ebamugavaks.
+- **Ülo Kolk.** Kolm Koti juht, sinu vana ülemus. Nüüd selgub, miks ta kolmas kott kogu aeg tühi on: selle võtab Vanahärra.
+- **Sinu esimene töötaja.** Päris inimene sinu firmast, oma nime ja iseloomuga. Tema näeb kõike, mida sa teed. Tema on see, kelle pärast on raske valetada.
+
+## Kuidas valik töötab
+
+- **Kaalu ei näidata, aga seda on tunda.** Iga missiooni sees on 2–3 väikest otsust. Need lükkavad sind pere või ausa tee poole. Sa ei näe numbrit, vaid seda, kuidas inimesed sinuga räägivad: Kolk ei tule enam aia äärde, Sääsk toob teise tassi, söökla kokk ei küsi sinult raha.
+- **Tegelased mäletavad tegu, mitte punkte.** Igaühel on 3–4 asja, mida ta sinust teab („andsid Virvele küüti“, „valetasid Sääsele külmkapi kohta“). Nende järgi muutub, mida ta hiljem ütleb ja kas ta aitab.
+- **Tagasi saab, aga see maksab.** Pere juurest ausaks: annad Sääsele midagi, mis läheb perele päriselt maksma, ja kaotad ühe lepingu. Ausalt teelt pere juurde: teed Vanahärrale teene, mida töötaja sulle meelde tuletab.
+- **Firma jääb alles.** Ükski otsus ei võta sinult kogu firmat. Kaotada võid ühe auto, ühe lepingu või ühe inimese usalduse.
+
+## Millal algab
+
+Kui firmal on 6 lepingut, hea maine ja 5 tööpäeva seljataga. Kutse on esimese töötaja telefonikõne: „Tule õuele. Kast nr 9 on natuke raske. Ja see tiksub.“ Vastamata kõne ei kao kuhugi.
+
+## Missioonid
+
+### 1. Raske kast
+
+Tõstuk ei jaksa konteinerit tõsta. Sees on teibitud külmkapp. Tiksub munakell: keegi pani selle, et külmkappi ei unustataks. Külmkapis on Virve hall vihik ja kolm kilo sularaha kilekotis kirjaga „hapukapsas“.
+
+- **Mängus:** tõstuk käsitsi, külmkapi vedu mööda treppi, varitsus oma hoovis, kui Kenno tuleb seda pimedas otsima ja kukub papihunnikusse.
+- **Otsus:** annad külmkapi Kennole, peidad ära või helistad politseisse. Ja eraldi: kas loed vihikut.
+- **Hiljem:** kes luges, teab Virve saladust. Kes valetas Kennole, kohtab teda uuesti sünnipäeval.
+
+### 2. Kotlet, kartul, hapukapsas
+
+Vanahärra kutsub sind lõunale. Ta ei küsi külmkapi kohta. Ta räägib daaliatest, ja jutu lõpuks saad aru, et ta teab kõike. Ta pakub kolme suurt lepingut. Tasu on väike: üks peatus sinu öisel ringil, mida kaardil ei ole.
+
+- **Mängus:** jutt lauas, kus õige on vahel vait olla; siis öine ring. Seitse peatust, üks neist vale. Sadamas laaditakse peale kaste, mis on liiga kerged.
+- **Otsus:** teed peatuse, sõidad mööda või vaatad kastidesse. Seal on tuhat paari päikeseprille. Detsembris.
+- **Hiljem:** hommikul seisab õues Sääsk oma tassiga: „Ilus öö oli. Seitse peatust, eks? Või kuus?“
+
+### 3. Leida juubel
+
+Leida saab 70. Suvila, pikk laud, kuus sorti kartulisalatit, igaühe tegi keegi, kes teisi salateid põlgab. Sina vastutad prügi eest, sest nii pääsed igale poole.
+
+- **Mängus:** kogud laua ümber käies jutukilde, ajad koera taga, kes jookseb minema halli vihikuga, kannad verandale torti nii, et see ei kuku. Saunas räägib igaüks tõtt, aga ainult kuni leil lõpeb.
+- **Pinge:** Kenno teeb toosti ja nimetab kogemata, mis kaubaga sadamas käiakse. Laud jääb vait. Keegi peab midagi ütlema, ja kõik vaatavad sind.
+- **Otsus:** päästad Kenno naljaga, jääd vait või lased Leidal ta läbi näha. Virve palub samal õhtul küüti koju, kohver kaasas.
+
+### 4. Virve ja Kviitung
+
+Virve tahab kaduda. Vanahärra tahab, et sa ta leiaksid. Sääsk tahab, et ta räägiks. Kõik kolm helistavad sulle sama tunni jooksul.
+
+- **Mängus:** tagaajamine prügiautoga: Kenno ees, sina taga, Virve kabiinis, Kviitung süles. Prügiauto on aeglane, aga raske, ja sellel on tõstuk. Lahtised kastid tänaval on abiks.
+- **Otsus:** viid Virve praamile, Vanahärra juurde või Sääse juurde. Või palud tal jääda ja pidada sinu firma raamatuid.
+- **Hiljem:** see valik on suurim. Kus Virve on, sellest sõltub, kes viimases missioonis sinu poolel seisab.
+
+### 5. Talgud
+
+Vanahärra korraldab talgud. Kogu linnaosa koristab metsa, supikatel auriseb ja politseiülem peab kõnet. Samas metsas on koht, kuhu perekond on kakskümmend aastat matnud seda, mida keegi leidma ei pea. Labidad on kõigil käes.
+
+- **Mängus:** pead juhtima talgulisi nii, et õige koht kas leitakse või jääb leidmata: jagad tööjuppe, viid supi valesse kohta, ajad kopa kraavi. Lõpus oled ühel lagendikul koos Vanahärra, Sääse ja oma esimese töötajaga.
+- **Teelahe:** Vanahärra ulatab sulle labida: „Kata kinni.“ Sääsk ulatab sulle tassi: „Või istu natuke.“ Mida varem oled teinud, seda rohkem või vähem jääb siin valida. Kes on ühele poole väga kaldu, sellele teine pool enam kätt ei ulata.
+- **Pärast:** Vanahärra juures algab maffia tee (B2110), Sääse juures aus tee (B2111). Töötaja ütleb mõlemal juhul välja, mida ta sinust arvab. See lause on kokku pandud sellest, mida sa päriselt tegid.
+
+## Sõpradega
+
+Lugu kuulub sellele, kelle firma see on. Sõber tuleb kaasa töötajana: tõstab, sõidab, ajab koera taga, hoiab ust kinni. Otsuse teeb omanik, sõber näeb seda ja saab tööpäeva tasu. Sõbra enda firma lugu ei muutu ja ta mängib selle oma valikutega. Üksi mängides teeb sõbra osa esimene töötaja.
+
+## Mis on juba olemas ja mis tuleb teha
+
+- **Olemas:** prügiauto tõstuki ja kastidega, firma töötajad, vahestseenid, jutuvalikud, tagaajamised, õuekoer, saun, suvilad, politsei.
+- **Teha:** seitse tegelast oma näo ja häälega, söökla tagumine laud, suvila juubelilaud, talgumets, kaal ja mälu serveris, viis missiooni.
+
+## Piirid
+
+Kõik tegelased ja firmad on väljamõeldud. Maffia on naljakas ja ohtlik nagu filmis, mitte õpetus. Keegi ei sure ekraanil. Tasu on tavalise tööpäeva suurusjärgus, et lugu mängitaks loo pärast (docs/money.md).
