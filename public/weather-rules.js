@@ -24,6 +24,8 @@ const renamed={Selge:'Selge pakane',Vihm:'Lumesadu',Äike:'Tuisk'}
 // B1727: a weather chosen at a weather station (climate.js sets it from the server): its kind and how far it has blended
 // in, 0..1. Everything that asks forecast() sees it.
 export const chosenWeather={kind:null,mix:0}
+// B2111: the weather of a mission's step (mission-hour.js), on the screens of those who are in it only; climate.js blends it in.
+export const ownSky={kind:null}
 export function forecast(seconds,season){
   const f=seasonal(seconds,season)
   return chosenWeather.mix>0?steer(f,chosenWeather.kind,chosenWeather.mix,season,seconds):f

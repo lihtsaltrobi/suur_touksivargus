@@ -19,7 +19,15 @@ import {mission as kaitse} from './missions/kaitse.js'
 import {mission as lepe} from './missions/lepe.js'
 import {mission as istung3} from './missions/istung3.js'
 import {mission as reetur} from './missions/reetur.js'
-export const missions=Object.fromEntries([oovahetus,kakskymmend,poollinna,lumememm,viimanereisija,raskekast,kotlet,juubel,kviitung,talgud,istung1,kaovad,pohi,istung2,kaitse,lepe,istung3,reetur,proov,proovkaks].map(m=>[m.id,m]))
+import {mission as hange} from './missions/hange.js' // B2111: its honest road, and the last evening of both
+import {mission as oovalve} from './missions/oovalve.js'
+import {mission as ajaleht} from './missions/ajaleht.js'
+import {mission as plaan} from './missions/plaan.js'
+import {mission as streik} from './missions/streik.js'
+import {mission as torm} from './missions/torm.js'
+import {mission as laulupidu} from './missions/laulupidu.js'
+import {mission as viimane} from './missions/viimane.js'
+export const missions=Object.fromEntries([oovahetus,kakskymmend,poollinna,lumememm,viimanereisija,raskekast,kotlet,juubel,kviitung,talgud,istung1,kaovad,pohi,istung2,kaitse,lepe,istung3,reetur,hange,oovalve,ajaleht,plaan,streik,torm,laulupidu,viimane,proov,proovkaks].map(m=>[m.id,m]))
 export const missionOf=id=>typeof id==='string'&&Object.hasOwn(missions,id)?missions[id]:null
 // B2014: THE SWITCH of the main story: so many of its missions, in their order, are open to the players. 0: closed, nothing of
 // it is seen anywhere; 4: the first four; 5: the whole act I. A DEBUG server shows them all.

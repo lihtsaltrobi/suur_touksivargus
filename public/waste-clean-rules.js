@@ -253,7 +253,7 @@ export const left=(p,list)=>order.every(id=>list.includes(id))&&!list.includes(L
 
 // ---- The ends, as the firm feels them and as the town sees them (b.lopp). The firm goes on after every one.
 export const ends={
-  aukodanik:{name:'Aukodanik',line:'Õue ees seisab pronksist prügikast. Linnapea pidas kõne ja unustas nime, aga kast on kaunis.'},
+  aukodanik:{name:'Aukodanik',line:'Õue ees seisab pronksist prügikast. Abilinnapea pidas kõne ja unustas nime, aga kast on kaunis.'},
   kuningas:{name:'Prügikuningas',line:'Katusel on plekist kroon. Öösel põleb tuli selle sees ja kajakad teretavad.'},
   labidas:{name:'Labida juures tagasi',line:'Üks auto, üks leping ja labidas seina ääres. Kolk tõi saia. Homme on teisipäev.'}
 }

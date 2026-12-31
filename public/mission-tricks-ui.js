@@ -7,6 +7,7 @@ import {V,TRICKS} from './mission-polite.js'
 import {R} from './mission-snow.js'
 import {aisleDoes} from './mission-tram-art.js'
 import {firmDoes} from './mission-firm-art.js' // B2109
+import {cleanDoes} from './mission-clean-art.js' // B2111
 import {lineMs} from './scene-rules.js'
 import {p,net,ui,distance,ask} from './game.js'
 const secs=ms=>Math.max(0,Math.ceil(ms/1000))+' s'
@@ -20,7 +21,7 @@ export function trickDoes(t){
     ui.choose(t.name(a.who),a.text,a.options.map((o,i)=>[o.text,()=>{if(t.here(d))t.act({do:'say',i,k:n})}]),{here:true,sudden})
   }
   return {
-    aisle:aisleDoes(t,ask),...firmDoes(t,ask),
+    aisle:aisleDoes(t,ask),...firmDoes(t,ask),...cleanDoes(t,ask),
     swap:{
       line(s,d){
         const left=d.want.slice(0,s.done.length).filter((_,i)=>!s.done[i]),holds=s.held.includes(t.m())
@@ -37,7 +38,7 @@ export function trickDoes(t){
     },
     blink:{
       line:s=>'kannatus '+Math.round((1-s.mood)*100)+'% · veel '+secs(s.end-net.now()),
-      prompt(s,d){const i=t.near(s.on.map((on,i)=>on?d.spots[i]:null),K.reach);return i>=0&&ask('E','Tasa!',()=>t.act({do:'hush',i}))}
+      prompt(s,d){const i=t.near(s.on.map((on,i)=>on?d.spots[i]:null),K.reach);return i>=0&&ask('E',d.verb||'Tasa!',()=>t.act({do:'hush',i}))}
     },
     stray:{
       load:(s,m)=>s.by===m?.8:1,
@@ -48,7 +49,7 @@ export function trickDoes(t){
         return distance(spot)<=2.4&&ask('E',d.verb||'Võta 0471 lenksust',()=>t.act({do:'grab'}))
       }
     },
-    haul:{line:s=>(s.in?'':'istu kaubikusse · ')+(s.bad?'kukkus '+s.bad+'/'+s.most:'ära pidurda järsult')},
+    haul:{line:(s,d)=>(s.in?'':(d.seat||'istu kaubikusse')+' · ')+(s.bad?'kukkus '+s.bad+'/'+s.most:'ära pidurda järsult')},
     hide:{
       load:(s,m)=>s.by===m?LED:1,
       line(s,d){return s.hot?(d.guard||'naaber')+' tuleb, vii ta silma alt ära':s.by===t.m()?(near0(d,p)?'siin saab peita':'vii ta varjust varju'):s.by?'pea neid jutuga kinni, kuni teine lükkab':s.bored===2?'0471 vilgub, rahusta ta':s.home?d.rest||'0471 on ukse taga esikus':s.in>=0?'peidus, '+d.spots[s.in].name:'0471 on kõigile näha'},

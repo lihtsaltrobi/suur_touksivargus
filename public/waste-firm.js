@@ -33,7 +33,7 @@ export const firm=firmPage({id:'jaatmed',at:yard,rules,mark:'j',visits:true,trai
   news:{lost:()=>{const l=firm.view.lost;return [customers[l?.p]?.name||'Klient',l?.why==='kolk'?'Läks Kolm Koti juurde':'Liiga palju vahele jäänud päevi · leping on läbi']},broke:()=>['Auto läks katki','Koorem vedati jaama, auto on remondis'],
     bid:()=>{const d=firm.view.deals.find(d=>d.bid);return ['Kolm Kotti pakkus vähem',d?customers[d.p].name+' ootab su vastust':'']},late:()=>['Kastid jäid täis','Klient tegi trahvi'],due:()=>['Kastid on täis',count(firm.view?dueOn(firm.view,day()).length:0,'klient ootab','klienti ootab')]},
   blur:b=>({rounds:b.rounds.map(r=>[r.i,r.m,r.who,r.k,r.did]),store:rules.stuffKeys.map(k=>Math.floor(b.store[k]))}),
-  tabs:[['now','Täna'],['deals','Lepingud'],['round','Ring'],['yard','Õu'],['people','Inimesed'],['till','Raha']],draw:{now:today,deals,round,yard:yardPage,people,till:b=>firm.money(b),pere:()=>firm.family?.()||[]}}) // pere: B2110, waste-family.js
+  tabs:[['now','Täna'],['deals','Lepingud'],['round','Ring'],['yard','Õu'],['people','Inimesed'],['till','Raha']],draw:{now:today,deals,round,yard:yardPage,people,till:b=>firm.money(b),pere:()=>firm.family?.()||[],jaam:()=>firm.clean?.()||[]}}) // pere: B2110, waste-family.js; jaam: B2111, waste-clean.js
 export const {live,load,send,show,here}=firm
 const go=(...q)=>firm.go(...q),twice=(...q)=>firm.twice(...q)
 export const guide=id=>{way(customers[id].name,byId[id].lorry);toast('Kaardil: '+customers[id].name)}

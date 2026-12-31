@@ -10,11 +10,14 @@ export const sites={
   suvila:{x:7076,z:-3602,a:H,r:22,name:'Leida suvila'},
   mets:{x:7194,z:-3760,a:-H,r:26,name:'Talgute lagendik'}
 }
+// B2111: places of the honest road where nothing of the firm stands between the missions: the field before the school in Lasnamäe and the
+// paved square before the arch of the Song Festival Grounds (song-arch.js), v away from its stage.
+export const fields={kool:{x:7940,z:-1222,a:0},laul:{x:4088,z:-733,a:1.23}}
 // The firm's yard is open ground, though the bundled map still has the old depot there: for the server (mind-ground.mjs, `bare`).
 const mid=inYard(-1.2,2.6)
 export const yardOpen=[[r2(mid.x),r2(mid.z),28.6,30.8,yard.a]]
 // A spot of a place in the world; a: turned so much against looking to its back.
-export const at=(id,u,v,a)=>{const s=sites[id],q=toWorld(s.x,s.z,s.a,u,v);return {x:r2(q.x),z:r2(q.z),...a!==undefined&&{a:r2(Math.atan2(Math.sin(s.a+a),Math.cos(s.a+a)))}}}
+export const at=(id,u,v,a)=>{const s=sites[id]||fields[id],q=toWorld(s.x,s.z,s.a,u,v);return {x:r2(q.x),z:r2(q.z),...a!==undefined&&{a:r2(Math.atan2(Math.sin(s.a+a),Math.cos(s.a+a)))}}}
 // What stops a walker: [u, v, wide, deep, high].
 export const solids={
   terrass:[[0,-3.25,10.2,.2,2.7],[-5,-1.3,.2,3.8,2.7],[5,-1.3,.2,3.8,2.7],[-1.9,-1.5,1.5,.9,.76],[2.3,-.2,.9,.9,.76],[.4,-2.6,.5,.5,2.1],[4.3,-2.5,.8,.8,1.1],[-4.9,3.1,.16,.16,2.7],[4.9,3.1,.16,.16,2.7]],

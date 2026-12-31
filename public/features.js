@@ -365,6 +365,7 @@ import './waste-firm.js' // B2108: a waste firm of one's own: its page in the ap
 import './waste-firm-street.js'
 import './waste-story.js' // B2109: the story of that firm: the calls, whom one knows; waste-story-street.js has its places and people
 import './waste-story-street.js'
+import './waste-clean.js' // B2111: its honest road: the tab of the city's sorting plant, the other towns, who is at the door on both roads
 import './waste-family.js' // B2110: its mafia road in the firm's page: the jar, the black book, whom one sends, who is at the door
 import './santa.js' // B1937
 import './standup.js' // B1908: the morning ring in front of the office

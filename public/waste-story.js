@@ -4,6 +4,8 @@
 import {order,openOf,memory,mood,names,sentence,after} from './waste-story-rules.js'
 import {mayAgain} from './waste-family-rules.js' // B2110
 import {calls as familyCalls} from './waste-family-calls.js'
+import {mayAgain as cleanAgain} from './waste-clean-rules.js' // B2111
+import {calls as cleanCalls} from './waste-clean-calls.js'
 import {missionOf,own} from './missions.js'
 import {running} from './mission.js'
 import {way} from './business.js'
@@ -13,9 +15,9 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,w,p,net,ui,phoneApp,down,onSetup,onUi,testApi} from './game.js'
 
-// heard: what else wants to know of a message; family: the card of the mafia road (B2110, waste-family.js)
-export const story={view:null,heard:[],family:()=>[]}
-own.open=id=>!!story.view&&(story.view.open===id||!!story.view.pere&&mayAgain(story.view.pere,id,story.view.done,net.now()))
+// heard: what else wants to know of a message; family: the card of the mafia road (B2110, waste-family.js); clean: of the honest one (B2111, waste-clean.js)
+export const story={view:null,heard:[],family:()=>[],clean:()=>[]}
+own.open=id=>!!story.view&&(story.view.open===id||!!story.view.pere&&mayAgain(story.view.pere,id,story.view.done,net.now())||story.view.end==='aus'&&cleanAgain(story.view.aus,id,story.view.done,net.now()))
 own.done=id=>!!story.view?.done.includes(id)
 // Who calls before which mission, and what they say when one answers. T: the worker's name.
 export const calls={
@@ -24,7 +26,7 @@ export const calls={
   juubel:{who:'Leida',text:'„Mina olen Leida, Kenno ema. Saan täna seitsekümmend. Tule sööma, kartulisalatit on palju.“'},
   kviitung:{who:null,text:'„Kontoris heliseb kolm telefoni korraga. Üks on Vanahärra, üks on Sääsk ja üks nutab. Tule ruttu.“'},
   talgud:{who:null,text:'„Metsas on talgud. Terve linn otsib prügi. Vanahärra tuli ka. Oma labidaga.“'},
-  ...familyCalls
+  ...familyCalls,...cleanCalls
 }
 const worker=()=>story.view?.worker?.name||'Töötaja'
 export const free=()=>p.room==='city'&&!w.game&&!down()&&!ui.modal&&!G.heli&&!G.boat&&!G.passenger&&!running()&&!w.menu&&!phoneApp?.open
@@ -59,7 +61,8 @@ export function page(){
     out.push(heading('Kes mida mäletab'),list(...rows.map(([who,l])=>row({title:names[who],sub:l.join(' ')}))),card(...mood(s.chose).map(t=>text(t))))
   }
   if(s.end==='pere')out.push(...story.family())
-  if(s.end&&!(s.pere?.rank>0))out.unshift(card(el('b','ph-big',s.end==='pere'?'Labidas':'Tass'),text('„'+sentence(s.chose,s.end)+'“'),note(after[s.end])))
+  out.push(...story.clean())
+  if(s.end&&!(s.pere?.rank>0)&&!s.aus?.city&&!s.chose.ots)out.unshift(card(el('b','ph-big',s.end==='pere'?'Labidas':'Tass'),text('„'+sentence(s.chose,s.end)+'“'),note(after[s.end])))
   else if(s.done.length&&!id&&s.done.length<order.length)out.push(note('Praegu on vaikne. Keegi helistab varsti.'))
   return out
 }

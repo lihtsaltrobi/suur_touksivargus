@@ -89,7 +89,8 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
   // who: one of theirs, when they have any.
   function quip(run,key,now,who){
     const l=partOf(run).quips?.[key];if(!l?.length||run.spoken?.some(q=>q.to>now-900))return
-    const was=(run.quips??={}),mine=who?l.map((q,n)=>q.who===who?n:-1).filter(n=>n>=0):[],of=mine.length?mine:l.map((_,n)=>n),id=run.i+'/'+run.k+'/'+key+'/'+(mine.length?who:''),n=of[(was[id]=(was[id]??-1)+1)%of.length]
+    const was=(run.quips??={}),may=l.map((q,n)=>!q.when||q.when(run.chose)?n:-1).filter(n=>n>=0),mine=who?may.filter(n=>l[n].who===who):[],of=mine.length?mine:may,id=run.i+'/'+run.k+'/'+key+'/'+(mine.length?who:''),n=of[(was[id]=(was[id]??-1)+1)%of.length]
+    if(n===undefined)return // B2111: none for what was decided
     line(run,'quip:'+key+':'+n,l[n],now)
   }
   // The part that is on, from its beginning.

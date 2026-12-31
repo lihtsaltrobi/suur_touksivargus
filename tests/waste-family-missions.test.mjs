@@ -6,6 +6,7 @@ import {missionOf,shown,mayBegin} from '../public/missions.js'
 import {linesOf} from '../public/scene-rules.js'
 import * as S from '../public/waste-story-rules.js'
 import * as F from '../public/waste-family-rules.js'
+import * as C from '../public/waste-clean-rules.js'
 import {calls} from '../public/waste-family-calls.js'
 import {cast} from '../public/waste-story-people.js'
 import {pick} from '../dev/mission-bot.mjs'
@@ -51,6 +52,11 @@ for(const [name,[want,traitor,right]] of Object.entries(ways))for(const n of nam
     if(process.env.LOUD)console.log(name,n,m.id,((g.now-t0)/60e3).toFixed(1)+' min','try '+a.view.try)
     assert.ok(s.done.includes(m.id),m.id);g.run(16e3)
   }
+  // B2111: and the last evening after it, which knows what was decided.
+  assert.equal(S.nextOf(s),'viimane');{const m=missionOf('viimane'),hint=C.hints(s.chose,null).seis;pick.ots=hint==='valik'?'kuningas':hint;g.w.wasteStory.choseOf=()=>({...s.chose,...C.hints(s.chose,null)})
+    for(const [i,q] of players.entries())Object.assign(q.p,{x:m.start.x+i,z:m.start.z,ride:'',dead:0})
+    g.run(1000);a.ask({mission:{start:m.id}},400);assert.equal(a.errors.length,0,'viimane '+a.errors);assert.ok(g.run(15*60e3,()=>!!a.view?.result)&&a.view.result==='won','viimane');assert.equal(s.chose.ots,pick.ots);g.run(16e3)
+    for(const [i,q] of players.entries())cash[i]+=i?m.friend:m.pay}
   assert.equal(S.nextOf(s),'');for(const k in want)assert.equal(s.chose[k],want[k],k)
   const e=F.familyEnd({...s,pere:p});assert.equal(e.lopp,want.lopp);assert.equal(e.right,right);assert.equal(e.traitor,traitor)
   // Whoever was told and talks brings the inspector; whoever tells nobody meets her only when it is warm.

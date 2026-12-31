@@ -43,12 +43,17 @@ function places(){
 // ---- Who is where now.
 const gate=(u,v,a)=>{const q=inYard(u,v);return {x:q.x,z:q.z,a:1.91+a}}
 const spots={
-  vanahaerra:{at:at('terrass',-1.9,-2.35,Math.PI),sit:true,up:.08,after:'raskekast',when:c=>!c.lopp,line:'Kotlet on täna hea. Istu, kui aega on.'},
+  vanahaerra:{at:at('terrass',-1.9,-2.35,Math.PI),sit:true,up:.08,after:'raskekast',when:c=>!c.lopp&&!c.aeg,line:'Kotlet on täna hea. Istu, kui aega on.'},
   // B2110: he bakes at the hatch once there is sugar, unless he was the one who talked and is gone.
   kenno:{at:at('terrass',3.2,-1.7,Math.PI/2),after:'pohi',when:(c,s)=>!(s.pere?.named?.true==='kenno'&&s.pere.named.fate!=='andeks'),line:'Ahi on kuum. Ära ütle onule, et ma naeratan.'},
-  leida:{at:at('suvila',2.6,-1.6,Math.PI-.4),after:'juubel',line:'Kartulisalatit on veel. Viis kaussi.'},
+  leida:{at:at('suvila',2.6,-1.6,Math.PI-.4),after:'juubel',when:c=>!c.aeg,line:'Kartulisalatit on veel. Viis kaussi.'},
   saask:{at:gate(4,17.2,0),after:'kotlet',line:'Ma lihtsalt joon siin kohvi. Avalik tänav.'},
-  virve:{at:gate(.9,-8.6,Math.PI),after:'kviitung',when:c=>c.virve==='jaab',line:'Raamat klapib. Esimest korda elus on see ainult üks raamat.'}
+  virve:{at:gate(.9,-8.6,Math.PI),after:'kviitung',when:c=>c.virve==='jaab',line:'Raamat klapib. Esimest korda elus on see ainult üks raamat.'},
+  // B2111: the Swan in her rented yard, and by the gate whoever the last evening left there.
+  asta:{at:at('sadam',4.6,1.4,Math.PI),after:'oovalve',line:'Minu kastid on nüüd puhtad. Päriselt. See võtab kole palju aega.'},
+  villem:{at:gate(-5.6,14.4,Math.PI),after:'oovalve',when:c=>c.villem==='palka'||c.ots==='kuningas',line:'Mina valvan väravat. Kellel värav on lahti, selle lasen läbi.'},
+  arvo:{at:gate(-8.4,13.6,Math.PI-.5),after:'viimane',when:c=>c.ots==='aukodanik',line:'Meie aukodanik! Teie, teie... ma kohe ütlen. See on keele peal.'},
+  kolk:{at:gate(-4.6,-9.2,Math.PI),after:'viimane',when:c=>c.ots==='labidas',line:'Tõin saia. Pool on sinu. Teise poole sõin tee peal.'}
 }
 const people=new Map()
 let next=0

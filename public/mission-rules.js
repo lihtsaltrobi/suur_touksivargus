@@ -17,6 +17,7 @@ import {capOf} from './earn-rules.js'
 import {sceneFaults} from './scene-rules.js'
 import {personOf} from './mission-people.js'
 import {isSpecial} from './special-tram.js' // B2014
+import {weathers} from './weather-station-rules.js' // B2111
 export const M={
   start:12,near:60,       // metres from the start where a mission is begun, and within which the party comes along
   reach:300,              // metres from the way (checkpoint to goal) within which one takes part
@@ -112,6 +113,7 @@ export function faults(def){
     if(!s.text||!s.do?.length)no('step '+s.id+' text or do')
     if(s.cp&&!at(s.cp))no('step '+s.id+' cp')
     if((s.hour??def.hour)!==undefined&&!((s.hour??def.hour)>=0&&(s.hour??def.hour)<24))no('step '+s.id+' hour')
+    if(s.sky!==undefined&&!Object.hasOwn(weathers,s.sky))no('step '+s.id+' sky')
     for(const c of s.cars||[])if(!/^[a-z]{1,8}$/.test(c.id||'')||!c.type||!at(c)||!Number.isFinite(c.a))no('step '+s.id+' car '+c.id)
     for(const k of ['tram','parked'])if(s[k]!==undefined&&!isSpecial(s[k]))no('step '+s.id+' '+k)
     if((s.do||[]).some(d=>d.kind==='aisle')&&!s.tram)no('step '+s.id+' aisle without a tram')

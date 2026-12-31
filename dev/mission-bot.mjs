@@ -3,6 +3,7 @@
 import {missionOf} from '../public/missions.js'
 import {states,turned} from '../public/mind-rules.js'
 import {headingTo} from '../public/facing.js'
+import {W,litter,has} from '../public/mission-clean.js' // B2111
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const turn=(l,m)=>l.length?l[(m-1)%l.length]:null
@@ -73,6 +74,19 @@ function play(v,m,me,mates,now,foes,of){
   if(d.kind==='ambush'){
     const f=foes.get(0);if(s.open&&f)return gap(f,me)<9?{act:say({do:'jump'})}:go(f,6)
     return go(turn(d.hides,m),.6)
+  }
+  if(d.kind==='guard'){ // the one nearest to what stands there
+    const l=[...foes].filter(([i])=>s.g[i]).map(([i,f])=>({...f,i})).sort((a,b)=>gap(a,me)-gap(b,me)),f=l[(m-1)%Math.max(1,l.length)]
+    return f?{...go(f,1.6),...gap(f,me)<3&&{act:say({do:'shoo'},f.i)}}:{}
+  }
+  if(d.kind==='gust'){
+    if(s.items.some(t=>t[2]===m)){const soon=now>s.at-W.warn;return soon&&!s.on&&!s.held.includes(m)?{act:say({do:'hold'})}:{...go(d.to,1),slow:s.on?.3:W.load}}
+    const l=s.items.map(([x,z,by,home],i)=>by||home?null:{x,z,i}).filter(Boolean).sort((a,b)=>gap(a,me)-gap(b,me)),t=l[(m-1)%Math.max(1,l.length)]
+    return t?{...go(t,.8),...gap(me,t)<1.8&&{act:say({do:'take'},t.i)}}:{}
+  }
+  if(d.kind==='sweep'){
+    const n=s.load[m]||0,l=litter(d),t=n>=s.hold?null:l.slice(0,s.n).filter((o,i)=>!has(s.got,i)).sort((a,b)=>gap(a,me)-gap(b,me))[(m-1)*2]||null
+    return t?go(t,.7):n?go([...d.to].sort((a,b)=>gap(a,me)-gap(b,me))[0],1):{}
   }
   if(d.kind==='tail'){const f=foes.get(0);return m>1||!f?{}:{...go(f,9),ride:d.ride,speed:gap(f,me)>26?17:12}}
   if(d.kind==='carry'){

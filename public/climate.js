@@ -7,6 +7,7 @@ import {stations,reach,price,weathers,seasonLabel,blend,current} from './weather
 import {dateAt,dateText,seasonAt,shownSeason} from './calendar-rules.js'
 import {seasons,now as calendar,setSeason,onSeason} from './season.js'
 import {chosenWeather} from './weather.js'
+import {ownSky} from './weather-rules.js'
 import {wintry,dressed} from './winter.js'
 import {variant,prepare,compileAs} from './precompile.js'
 import {snow as grimeSnow} from './grime.js'
@@ -82,9 +83,9 @@ onFrame(175,()=>{
 
 // The chosen weather blends in over `blend` seconds and out again when its time is up (the server's clock).
 onFrame(176,dt=>{
-  const wx=climate?.weather,on=!!wx&&wx.until>net.now()
-  if(on)chosenWeather.kind=wx.kind
-  chosenWeather.mix=Math.max(0,Math.min(1,chosenWeather.mix+(on?1:-1)*Math.min(dt,.5)/blend))
+  const wx=climate?.weather,on=!!ownSky.kind||!!wx&&wx.until>net.now()
+  if(on)chosenWeather.kind=ownSky.kind||wx.kind
+  chosenWeather.mix=Math.max(0,Math.min(1,chosenWeather.mix+(on?1:-1)*Math.min(dt,.5)/(ownSky.kind?blend/5:blend)))
   if(!on&&chosenWeather.mix<=0)chosenWeather.kind=null
 },{turn:true})
 

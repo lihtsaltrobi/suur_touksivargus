@@ -8,6 +8,7 @@ import {sizeOf,W} from './mission-snow.js'
 import {characters} from './scene-rules.js'
 import {aisleArt} from './mission-tram-art.js'
 import {runner} from './mission-firm-art.js' // B2109
+import {lidBin} from './mission-clean-art.js' // B2111
 import {p,G,outside,distance,floor} from './game.js'
 
 const FAR=220
@@ -114,11 +115,11 @@ export const trickArts={
     }
   },
   blink({d}){
-    let list=[];const rest=others(d)
+    let list=[];const rest=others(d),one=o=>{if(d.look!=='kast')return standing([o],()=>'')[0];const q=lidBin();q.g.position.set(o.x,floor(o.x,o.z),o.z);q.g.rotation.y=o.a||0;return q}
     return {
       draw(s,now,time){
         rest.draw()
-        if(list.length<s.on.length)list.push(...standing([d.spots[list.length]],()=>''))
+        if(list.length<s.on.length)list.push(one(d.spots[list.length]))
         for(let i=0;i<list.length;i++){const q=list[i];q.g.visible=distance(d.spots[i])<FAR;if(q.g.visible){q.g.position.y=floor(d.spots[i].x,d.spots[i].z);q.draw(time+i*.17,s.on[i]?1:0)}}
       },
       clear(){rest.clear();for(const q of list)dispose(q.g);list=[]}
@@ -147,7 +148,7 @@ export const trickArts={
   ...snowArts,
   // What is driven stands on the roof: inside there is no room.
   haul({d,body}){
-    const r=ring(d.to,d.to.r,0x5fe0c0),c=scooter(d.no||'0471');let was=0,kick=0
+    const r=ring(d.to,d.to.r,0x5fe0c0),c=d.top===undefined?scooter(d.no||'0471'):{g:d.top?thing(d.top):group(outside),draw(){}};let was=0,kick=0 // B2111: top: another thing on the roof, or '' for none
     return {
       draw(s,now,time){
         r.draw(now);const car=s.in?body(s.in):null

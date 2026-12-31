@@ -9,7 +9,7 @@ import {customers,prices,rival,said,surprises,chanceLooks} from './waste-firm-li
 import {at as tipAt} from './waste-rules.js'
 import * as L from './waste-lorry-rules.js'
 import {row,bin as binModel} from './waste-art.js'
-import {lot,heaps,lorry as lorryModel,fascia,lotSolids,heapSolids,door,board} from './waste-firm-art.js'
+import {lot,heaps,lorry as lorryModel,fascia,lotSolids,heapSolids,door,board,endAt,endSign,endSolids} from './waste-firm-art.js'
 import {liveryKey,paintOf} from './waste-livery.js'
 import {runs,mine as driving,send as job} from './waste-bins.js'
 import {firmHooks} from './waste.js'
@@ -228,13 +228,22 @@ function standing(S,b){
   }
   for(const [k,m] of parked)if(!used.has(k)){dispose(m.g);parked.delete(k)}
 }
+// The lamp in the crown shines with the street's at night (night.js), as those of waste-story-street.js do.
+let lamp=null
+function lampAt(S,q){
+  if(lamp){const i=lamp.tile.lamps?.indexOf(lamp.at)??-1;if(i>=0)lamp.tile.lamps.splice(i,1);lamp=null}
+  const o=q?.lamp&&inYard(q.u,q.v),tile=o&&town.current?.(o.x,o.z);if(!tile)return
+  lamp={tile,at:[o.x,town.height(o.x,o.z)+q.lamp,o.z]};(tile.lamps??=[]).push(lamp.at)
+}
 export const street=firmStreet({at:{x:yard.x,z:yard.z,a:yard.a},F:firm,fascia,back:'#24313c',trim:'#6fdc5c',ink:'#f4f6f8',blank:'VABA ÕU',order:304.58,look(S,b){
   const kit=b?.kit||[],y=low(S),k=kit.join()+S.y,levels=!b?[0,0,0]:Array.isArray(b.store)?b.store:R.stuffKeys.map(q=>Math.ceil(b.store[q]/R.heapOf(b)*4-.02)),h=levels.join()+S.y
   if(lotKey!==k||!S.lot){lotKey=k;if(S.lot)dispose(S.lot);S.lot=lot(S.g,kit,y)}
   if(heapKey!==h||!S.heaps){heapKey=h;if(S.heaps)dispose(S.heaps);S.heaps=heaps(S.g,levels,y)}
-  standing(S,b);const s=k+h+stood.map(o=>o.u.toFixed(0)).join()
-  if(s!==S.solid){S.solid=s;setExtras('waste-firm-yard',[...lotSolids(kit,(x,z)=>town.height(x,z)),...heapSolids(levels,(x,z)=>town.height(x,z)),...stood.map(o=>slab(o.at.x,o.at.z,2.5,8.7,floor(o.at.x,o.at.z)+3.2,o.at.a))])}
-},tick(){},drop(){stood.length=0;for(const m of parked.values())dispose(m.g);parked.clear();setExtras('waste-firm-yard',[])}})
+  const e=b?.lopp||'' // B2111: what the end of its story left there
+  if(S.end!==e+S.y){S.end=e+S.y;if(S.sign)dispose(S.sign);S.sign=e?endSign(S.g,e,y):null;lampAt(S,endAt[e])}
+  standing(S,b);const s=e+k+h+stood.map(o=>o.u.toFixed(0)).join()
+  if(s!==S.solid){S.solid=s;setExtras('waste-firm-yard',[...lotSolids(kit,(x,z)=>town.height(x,z)),...heapSolids(levels,(x,z)=>town.height(x,z)),...endSolids(e,(x,z)=>town.height(x,z)),...stood.map(o=>slab(o.at.x,o.at.z,2.5,8.7,floor(o.at.x,o.at.z)+3.2,o.at.a))])}
+},tick(){},drop(S){lampAt(S,null);stood.length=0;for(const m of parked.values())dispose(m.g);parked.clear();setExtras('waste-firm-yard',[])}})
 
 onSetup(()=>{net.onWasteFirms=receive;town.movers.push(()=>movers)}) // the traffic waits for them or goes round
 onFrame(304.63,dt=>{

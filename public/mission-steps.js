@@ -22,6 +22,7 @@ import {aisle} from './tram-fight.js' // B2014
 import {polite} from './mission-polite.js'
 import {roll,watch} from './mission-snow.js'
 import {ambush,tail} from './mission-firm.js' // B2109
+import {guard,gust,sweep} from './mission-clean.js' // B2111
 import {swap as change,blink,stray,haul,hide,answer} from './mission-tricks.js' // B2014
 const slack=2.5,r1=n=>Math.round(n*10)/10
 const at=q=>Number.isFinite(q?.x)&&Number.isFinite(q?.z)
@@ -196,13 +197,13 @@ const use={
     t.by=q.m;t.at=now
     return 'ok'
   },
-  tick(s,d,list,now){
+  tick(s,d,list,now,dt,env){
     let news=false
     s.spots.forEach((t,i)=>{
       if(!t.by)return
       const q=list.find(q=>q.m===t.by)
       if(!q?.up||!onFoot(q)||gap(q,d.spots[i])>(d.r??2.5)+slack){t.by=0;news=true}
-      else if(now-t.at>=d.secs*1000){t.by=0;t.done=true;news=true}
+      else if(now-t.at>=d.secs*1000){t.by=0;t.done=true;news=true;env?.quip?.('done'+i)} // B2111: as `hold`
     })
     return {news,done:s.spots.every(t=>t.done)}
   },
@@ -237,4 +238,4 @@ const choose={
   left(s,d,q){if(!(q.m in s.votes))return false;delete s.votes[q.m];return true},
   places:()=>[],view:s=>({votes:s.votes,until:s.until,...s.lead&&{lead:s.lead},...s.no.length&&{no:s.no}})
 }
-export const kinds={reach,carry,hold,wave,escape,use,choose,fight,sneak,chase,swap:change,blink,stray,haul,hide,answer,polite,roll,watch,aisle,ambush,tail}
+export const kinds={reach,carry,hold,wave,escape,use,choose,fight,sneak,chase,swap:change,blink,stray,haul,hide,answer,polite,roll,watch,aisle,ambush,tail,guard,gust,sweep}

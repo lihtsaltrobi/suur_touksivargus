@@ -63,6 +63,26 @@ export function heaps(parent,levels,y){
 }
 // A lorry of the firm that nobody of the players drives: {g, set} as works() gives it.
 export function lorry(parent,b){const g=group(parent),car=vehicle(g,'BinLorry',paintOf(b)),w=works(g,b);w.set(0,0,0);return {g,car,set:w.set}}
+// ---- B2111: what the end of the story left in the yard (b.lopp): a bin in bronze by the gate, a crown made of a barrel on the shed's roof with a
+// lamp in it, or a spade against the shed's wall. The first also stands there in the last mission (mission-clean-art.js).
+export function bronze(g){
+  const b=0x9c6b30,d=0x7a5226;box(g,0x8a867c,0,.16,0,1.7,.32,1.7);box(g,0xa7a297,0,.46,0,1.4,.36,1.4)
+  box(g,b,0,1.26,0,.76,1,.68);box(g,0xb17f3e,0,1.8,0,.86,.09,.78);box(g,d,0,1.88,.3,.6,.08,.1);for(const x of [-.32,.32])cyl(g,d,x,.74,.28,.22,.1,.22).rotation.z=PI/2
+  for(let i=0;i<6;i++){const a=-1+i*.4;orb(g,0xc4924a,Math.sin(a)*.24,1.28+Math.cos(a)*.17,-.345,.09,.14,.02)}orb(g,0xc4924a,0,1.2,-.35,.14,.14,.02);box(g,0xc9a85a,0,.46,-.705,.7,.16,.02)
+}
+export function crown(g,s=1){
+  const gold=0xe0b03a;cyl(g,gold,0,.12*s,0,.9*s,.22*s,.9*s);for(let i=0;i<7;i++){const a=i*PI*2/7,o=box(g,gold,Math.sin(a)*.4*s,.38*s,Math.cos(a)*.4*s,.2*s,.36*s,.05*s);o.rotation.y=a;orb(g,i%2?0xc0392b:0x2f6db3,Math.sin(a)*.41*s,.6*s,Math.cos(a)*.41*s,.11*s,.11*s,.11*s)}
+}
+export const endAt={aukodanik:{u:-10.4,v:12.4},kuningas:{u:-9.4,v:-13,lamp:4.6},labidas:{u:-6.9,v:-10.3}}
+export function endSign(parent,lopp,y){
+  const q=endAt[lopp];if(!q)return null
+  const o=group(parent,q.u,y(q.u,q.v),q.v),m=group(o)
+  if(lopp==='aukodanik'){bronze(m);m.rotation.y=Math.PI}
+  else if(lopp==='kuningas'){const g=group(m,0,shed.h+.2,0);cyl(g,dark,0,.06,0,1.9,.12,1.9);crown(g,2.6);cyl(g,0xffe9b0,0,.55,0,.34,.8,.34)}
+  else{const g=group(m);g.rotation.x=-.2;cyl(g,wood,0,.85,0,.06,1.3,.06);box(g,wood,0,1.52,0,.3,.06,.06);box(g,0x7d868d,0,.2,0,.28,.4,.04);const c=group(m,.9,0,.1);cyl(c,0x3f6b8c,0,.22,0,.36,.44,.36);box(c,0xf4f1e8,0,.46,0,.26,.03,.2);orb(c,0xc98a45,0,.52,0,.18,.09,.12)}
+  bake(m,'waste-firm-end-'+lopp);return o
+}
+export const endSolids=(lopp,y)=>lopp==='aukodanik'?[(q=>slab(q.x,q.z,1.7,1.7,y(q.x,q.z)+2.2,yard.a))(inYard(endAt.aukodanik.u,endAt.aukodanik.v))]:[]
 export const lotSolids=(kit,y)=>{
   const at=(u,v,w,d,h)=>{const q=inYard(u,v);return slab(q.x,q.z,w,d,y(q.x,q.z)+h,yard.a)},has=k=>kit.includes(k)
   return [...walls.map(([a,b,c,d])=>at((a+c)/2,(b+d)/2,Math.max(.12,Math.abs(c-a)),Math.max(.12,Math.abs(d-b)),1.9)),at(shed.u,shed.v,shed.w,shed.d,shed.h),...[2,6,10,14].map(u=>at(u,-13.2,.5,4.5,1.6)),at(8,-15.7,12.4,.5,1.6),...[-7,7].map(u=>at(u,16.6,.32,.32,2.6)),
