@@ -13,7 +13,7 @@ const {swerve}=await import('../public/give-way-rules.js')
 const {trafficObstacles,zebraHolds}=await import('../public/spacing.js')
 const {lights}=await import('../public/signals.js')
 const {turns}=await import('../public/traffic-turns.js')
-const {talker,toKerb}=await import('../public/talk.js')
+const {talker,toKerb,letBy}=await import('../public/talk.js')
 const {hulls}=await import('../public/thing-rules.js')
 const {faults}=await import('../public/tile-guard.js')
 const {share}=await import('../public/game.js')
@@ -204,4 +204,9 @@ test('B2094: the way to the pavement, a pram among the obstacles, and no way rou
   assert.equal(all.length,2);assert.ok(all[1].pram&&all[1].z<-1)
   assert.equal(swerve(0,0,0,0,-1,all,actor.position),null,'nobody steps aside for their own pram')
   assert.ok(zebraHolds([{x:0,z:0},{stop:3.2,zebra:true}]));assert.ok(!zebraHolds([{stop:2.6}]))
+})
+test('B2112: who has done talking lets a car by before they step out, and does not wait for one that stands, has gone by or drives elsewhere',()=>{
+  const o={speed:1.4,onRoad:(x,z)=>Math.abs(z)<3.5,route:t=>({x:0,z:-4+t*1.4,heading:0})},east=-Math.PI/2,c={x:-12,z:-1.5,a:east,v:8}
+  assert.ok(letBy(o,0,[c]));assert.ok(!letBy(o,0,[{...c,v:0}]));assert.ok(!letBy(o,0,[{...c,x:9}]));assert.ok(!letBy(o,0,[{...c,z:-20}]))
+  assert.ok(!letBy(o,-3,[c]),'not at the road yet');assert.ok(!letBy(o,2,[c]),'on it already');assert.ok(!letBy({...o,onRoad:null},0,[c]))
 })

@@ -124,6 +124,20 @@ export function toKerb(o,t){
   return 0
 }
 
+// Whether one on the pavement who is about to step on the road (at route time t) lets somebody by first: a car that rolls towards where
+// they will be within two seconds. cars: {x, z, a, v} (its nose is at −sin a, −cos a).
+export const LOOK=8 // s at most: then the zebra's own rule holds the cars
+export function letBy(o,t,cars){
+  if(!o.onRoad)return false
+  const at=k=>o.route(t+k/(o.speed||1.4)),here=at(0),to=at(.8)
+  if(o.onRoad(here.x,here.z)||!o.onRoad(to.x,to.z))return false
+  for(const q of [to,at(2.2),at(4.5)])for(const c of cars){
+    if(!(c.v>.5))continue
+    const dx=q.x-c.x,dz=q.z-c.z,fx=-Math.sin(c.a),fz=-Math.cos(c.a),along=dx*fx+dz*fz
+    if(along>-3&&along<5+2*c.v&&Math.abs(dx*fz-dz*fx)<1.8)return true
+  }
+  return false
+}
 const turn=(a,b,f)=>{const d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+d*Math.min(1,f)}
 
 // Browser side. markers: [{name,x,z}] for tips. reactions: main.js's map of walkers hit by vehicles.
@@ -135,6 +149,7 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
   const memory=new Map(),grudges=new Map(),held=new Map(),v=camera.position.clone()
   let clock=0,scan=0,near=null,chat=null,shown=null,ended=''
   const walkers=()=>{const all=[];for(const t of town.tiles.values())all.push(...t.walkers.filter(o=>!o.mount));return all} // B1393: nobody talks from a bicycle
+  const rolling=()=>{const l=[];for(const t of town.tiles.values())for(const c of t.cars||[]){const q=c.actor.position;if(q.y>-50)l.push({x:q.x,z:q.z,a:c.actor.rotation.y,v:c.speed||0})}return l}
   const find=id=>{for(const t of town.tiles.values())for(const o of t.walkers)if(o.id===id)return o}
   // B2094: a walker held here, or beside one who is: whoever walks together stops together.
   const taken=o=>held.has(o.id)||o.still!=null
@@ -274,7 +289,8 @@ export function talker({w,town,camera,reactions,markers=[],ui}){
         if(h.tell)tell(id,h,now)
         // Paused, the walker falls behind its shared route; afterwards it walks faster
         // (or, a step ahead, slower) along the same route until it is back in step with everyone else.
-        h.lag=walking?h.lag-Math.sign(h.lag)*Math.min(step,Math.abs(h.lag)):behind(h,now)+(h.late||0)-(h.join?h.off*Math.max(0,1-(now-h.from)/h.join):0)
+        if(walking&&h.lag>0&&now-h.until<LOOK&&letBy(o,now-dt1-h.lag,rolling())){h.lag+=dt1;h.rate=Math.min(1,h.rate+dt1*.04)} // and makes up for it after
+        else h.lag=walking?h.lag-Math.sign(h.lag)*Math.min(step,Math.abs(h.lag)):behind(h,now)+(h.late||0)-(h.join?h.off*Math.max(0,1-(now-h.from)/h.join):0)
         if(walking&&!h.lag){release(id,h);continue}
         const t=now-h.lag,q=o.route(t),a=o.actor
         const pace=h.t===undefined||!(dt1>0)?0:(t-h.t)/dt1,going=h.side&&!walking&&now-h.since<h.ease
