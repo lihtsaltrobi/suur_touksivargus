@@ -3,6 +3,7 @@
 // it (free, one per player); E at your own bed does the next step: dig it up, sow, water, harvest. Crops grow on the
 // city clock and in stages you can see; everyone sees everyone's beds. The harvest goes to the pantry (sahver).
 import {T,group,box,cyl,orb,spire,sign,dispose} from './art.js'
+import {joinSigns} from './prims-art.js'
 import {clearings,floors} from './clearings.js'
 import {crops,sets,beds,fieldBeds,middle,world,local,glass,bedAt,postAt,signAt,bedNear,postNear,kindOf,stageOf,dry,next,
   status,label,progress,pct,site} from './farm-rules.js'
@@ -72,9 +73,10 @@ function plants(k,s,w,d){
 // ---- The farm: field beds with posts, the glasshouse with its benches, the name board. Plants are rebuilt when a
 // bed's look changes.
 const wood=0x8b6a43,soilWet=0x3d2a1e,soilDry=0x7a5a3c,grass=0x6f9a45,white=0xe8ecef
-function pane(g,x,y,z,w,h,a=0,tilt=0){
-  const m=new T.Mesh(new T.PlaneGeometry(w,h),clearGlass(true));m.renderOrder=ORDER
-  m.position.set(x,y,z);m.rotation.set(tilt,a,0,'YXZ');g.add(m);return m
+// B2318: the panes are one sheet, one draw. tris: the corners of its triangles.
+function pane(tris,x,y,z,w,h,a=0,tilt=0){
+  const m=new T.Matrix4().makeRotationFromEuler(new T.Euler(tilt,a,0,'YXZ')).setPosition(x,y,z),at=(u,v)=>new T.Vector3(u*w/2,v*h/2,0).applyMatrix4(m).toArray()
+  tris.push(...at(-1,1),...at(-1,-1),...at(1,1),...at(-1,-1),...at(1,-1),...at(1,1))
 }
 function house(g){
   const {x0,x1,z0,z1,h,ridge,door}=glass,xc=(x0+x1)/2,zc=(z0+z1)/2,W=x1-x0,D=z1-z0
@@ -86,12 +88,14 @@ function house(g){
   box(gh,white,xc,ridge,zc,W,.08,.08)
   for(const x of [x0,x1])for(const z of [zc-door/2,zc+door/2])box(gh,white,x,h/2,z,.08,h,.08)
   // Glass: the long walls, the ends either side of the door, the roof slopes and the gables.
-  for(const z of [z0,z1])pane(gh,xc,h/2,z,W,h)
+  const tris=[]
+  for(const z of [z0,z1])pane(tris,xc,h/2,z,W,h)
   const side=(D-door)/2,slope=Math.hypot(D/2,ridge-h),tilt=Math.atan2(ridge-h,D/2)
-  for(const x of [x0,x1])for(const s of [-1,1])pane(gh,x,h/2,zc+s*(door+side)/2,side,h,Math.PI/2)
-  for(const s of [-1,1])pane(gh,xc,(h+ridge)/2,zc+s*D/4,W,slope,0,-s*(Math.PI/2-tilt))
-  const tri=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([0,h,z0,0,h,z1,0,ridge,zc],3));tri.computeVertexNormals()
-  for(const x of [x0,x1]){const m=new T.Mesh(tri,clearGlass(true));m.renderOrder=ORDER;m.position.x=x;gh.add(m)}
+  for(const x of [x0,x1])for(const s of [-1,1])pane(tris,x,h/2,zc+s*(door+side)/2,side,h,Math.PI/2)
+  for(const s of [-1,1])pane(tris,xc,(h+ridge)/2,zc+s*D/4,W,slope,0,-s*(Math.PI/2-tilt))
+  for(const x of [x0,x1])tris.push(x,h,z0,x,h,z1,x,ridge,zc)
+  const sheet=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(tris,3));sheet.computeVertexNormals()
+  const panes=new T.Mesh(sheet,clearGlass(true));panes.renderOrder=ORDER;gh.add(panes)
   // The benches along the north and south walls.
   for(const z of [z0+.8,z1-.8]){
     box(gh,wood,xc,.78,z,W-1.2,.08,1.2)
@@ -112,6 +116,7 @@ function build(){
   for(const x of [-1,1])box(s,wood,x,.9,0,.1,1.8,.1)
   sign(s,site.name+' · põllulapid',0,1.5,.06,2.4,.42,'#3f5d2a','#f4ffe8')
   sign(s,'Võta oma lapp posti juures (tasuta)',0,1.08,.06,2.4,.26,'#f4ead4','#3f3020')
+  joinSigns(s)
   sign(g,site.name,0,4.6,0,1.8,.5,'#3f5d2a','#f4ffe8',true)
   return g
 }
@@ -123,9 +128,6 @@ function show(){
     const nm=i===mine?'Sinu lapp':setName(i)||'Vaba lapp · '+(i+1)
     if(names[i]!==nm){
       names[i]=nm
-      const post=root.getObjectByName('Post'+i)
-      post.getObjectByName('Silt')&&dispose(post.getObjectByName('Silt'))
-      sign(post,nm,0,1.32,.07,1.5,.3,i===mine?'#3f5d2a':setName(i)?'#5d4630':'#888888','#ffffff').name='Silt'
     }
     for(let k=0;k<beds;k++){
       const q=view?.sets?.[i]?.beds?.[k]??null,b=bedAt(i,k)
@@ -140,6 +142,17 @@ function show(){
       if(q?.k){const m=plants(q.k,stageOf(q,t),b.w,b.d);m.position.y=y+.16;m.name='Taim';o.add(m)}
     }
   }
+  nameBoards()
+}
+// The names on the posts, in one draw (B2318): made anew when one changes or the ground under a post is known better.
+let boards=null,said=''
+function nameBoards(){
+  const ys=names.map((_,i)=>root.getObjectByName('Post'+i).position.y),key=names.map((n,i)=>n+'/'+ys[i].toFixed(2)+(i===mine?'m':setName(i)?'s':'')).join('|')
+  if(key===said)return
+  said=key;if(boards)dispose(boards)
+  boards=group(root,0,0,0);boards.name='Sildid'
+  names.forEach((n,i)=>{const q=postAt(i);sign(boards,n,q.x,ys[i]+1.32,q.z+.07,1.5,.3,i===mine?'#3f5d2a':setName(i)?'#5d4630':'#888888','#ffffff')})
+  joinSigns(boards)
 }
 // Each bed and post stands on the ground under it (the farmyard is not quite flat).
 function settle(){
@@ -150,6 +163,7 @@ function settle(){
     for(let k=0;k<fieldBeds;k++){const b=bedAt(i,k),q=world(b.x,b.z);root.getObjectByName('Peenar'+i+'-'+k).position.y=floor(q.x,q.z)-base}
     const o=postAt(i),q=world(o.x,o.z);root.getObjectByName('Post'+i).position.y=floor(q.x,q.z)-base
   }
+  if(names.length)nameBoards()
 }
 
 // ---- Talking to the server.

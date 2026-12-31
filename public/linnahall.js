@@ -87,6 +87,7 @@ function atlas(){
 const looks=()=>material??=varied(wetted(snowy(new T.MeshStandardMaterial({map:typeof document==='undefined'?null:atlas(),vertexColors:true,roughness:.94}),'roof'),'building'),'building')
 
 // ---- The mesh ----
+const GREEN=[[.30,.36,.14],[.38,.42,.18],[.44,.42,.2]] // the weeds, which give way (walk-through.js)
 // Corners in the frame (w, height above sea level, v) as x, y, z = w, h, -v of a group turned by the building's angle.
 function builder(){
   const pos=[],uv=[],col=[]
@@ -179,7 +180,7 @@ function stuck(B,name,wall,at,out,mid,foot,wide,high,tint=1){
 const plain=(B,corners,rgb)=>B.poly(corners.map(q=>[...q,...PLAIN]),rgb)
 // Builds the mesh; ground(w,v): the height of the bare ground there above sea level.
 export function* model(ground){
-  const B=builder(),green=[[.30,.36,.14],[.38,.42,.18],[.44,.42,.2]]
+  const B=builder(),green=GREEN
   for(const r of rects()){
     const {p}=r
     if(p.steps)steps(B,r)
@@ -257,7 +258,7 @@ export function* linnahall(t){
   const known=!!t.grid,lift=liftOf(known),bare=(w,v)=>groundAt(w,v,known)
   const work=model(bare);let step=work.next();while(!step.done){yield;step=work.next()}
   const mesh=new T.Mesh(step.value,looks()),g=group(t.g,origin[0],lift,origin[1],angle)
-  mesh.name='Linnahall';mesh.userData.tileGeometry=true;mesh.castShadow=mesh.receiveShadow=true
+  mesh.name='Linnahall';mesh.userData.tileGeometry=true;mesh.userData.softTones=GREEN;mesh.castShadow=mesh.receiveShadow=true
   g.name='Linnahall';g.add(mesh)
   yield
   const list=walls(known);t.solids.push(...list);(t.lids??=[]).push(...list.filter(b=>b.base!=null))

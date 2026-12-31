@@ -5,6 +5,7 @@
 import {box,group} from './art.js'
 import {floors} from './clearings.js'
 import {terrain} from './streets.js'
+import {railing} from './props-rules.js'
 import {middle,restyled,dwelling,ait,runs,posts,fence,solids,clear} from './farm-yard-rules.js'
 
 const near=(t,r)=>Math.abs(t.x-middle.x)<150+r&&Math.abs(t.z-middle.z)<150+r
@@ -94,7 +95,9 @@ function fences(t,root){
   for(const run of runs()){
     const [ax,az,bx,bz]=run,l=Math.hypot(bx-ax,bz-az),a=Math.atan2(bx-ax,bz-az),y=(at(ax,az)+at(bx,bz))/2
     for(const h of fence.rails)box(g,wood,middle.x+(ax+bx)/2,y+h,middle.z+(az+bz)/2,.06,.1,l).rotation.y=a
-    for(const [u,v] of posts(run))box(g,wood,middle.x+u,at(u,v)+fence.h/2-.1,middle.z+v,.12,fence.h+.2,.12)
+    // B2318: it stops a walker, from post to post as the ground goes.
+    const ps=posts(run);ps.slice(1).forEach(([u,v],i)=>{const [p,q]=ps[i],low=Math.min(at(p,q),at(u,v));t.railings.push(railing(middle.x+p,middle.z+q,middle.x+u,middle.z+v,.14,low+fence.h,low-.3))})
+    for(const [u,v] of ps)box(g,wood,middle.x+u,at(u,v)+fence.h/2-.1,middle.z+v,.12,fence.h+.2,.12)
   }
 }
 function draw(t){

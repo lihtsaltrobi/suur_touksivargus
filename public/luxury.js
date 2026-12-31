@@ -12,6 +12,7 @@ import {doorOfHouse,gateOfHouse} from './luxury-room.js'
 import {furnishedHouse} from './luxury-homes.js'
 import {lightMap,lampsAt} from './luxury-light.js'
 import {byId} from './plugins/maakler/rules.js'
+import {post} from './props-rules.js'
 import {onFrame,onSetup,testApi,G,p,w,town,outside,camera,net} from './game.js'
 import * as sound from './sound.js'
 
@@ -54,6 +55,7 @@ function porch(t,h){
   box(o,night,0,3.3,.45,6.4,.2,2.7);box(o,gold,0,3.3,1.82,6.44,.12,.05);for(const x of [-3.22,3.22])box(o,gold,x,3.3,.45,.05,.12,2.7)
   for(const x of [-2.1,-.7,.7,2.1])lights.push([x,3.19,.6,.9,.02,.5,LAMP])
   for(const x of [-2.55,2.55]){cyl(o,gold,x,.36,.6,.62,.56,.62);cyl(o,0x6b4a2c,x,.8,.6,.09,.5,.09);orb(o,0x47703f,x,1.3,.6,.78,.78,.78);orb(o,0x47703f,x,1.86,.6,.5,.5,.5)}
+  {const c=Math.cos(d.a),s=Math.sin(d.a),y=t.height(d.x,d.z);for(const x of [-2.55,2.55])t.props.push(post(d.x+x*c+.6*s,d.z-x*s+.6*c,.4,y+2.1))} // B2318
   box(o,0x7a2b3d,0,.095,.35,1.8,.03,2.3);for(const x of [-.94,.94])box(o,gold,x,.095,.35,.05,.035,2.3)
   batch(o);sign(o,byId[h.id]?.title.toUpperCase()||'',0,3.92,-.53,3.6,.42,'#151b28','#e8c987');glow(o,lights)
   const g=h.streetGate.wall,e=group(t.g,g.x,t.height(g.x,g.z),g.z,g.a)

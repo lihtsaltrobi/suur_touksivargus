@@ -4,6 +4,7 @@
 // back, E at another's buys from it, and the money goes to its holder even when they are offline. What you can sell is
 // what the farm gave you (the server's count) and what you still have in the pantry (sahver) or the stores (varud).
 import {T,group,box,orb,sign,dispose} from './art.js'
+import {joinSigns} from './prims-art.js'
 import {offer} from './laid-out.js'
 import {produce,items,stallAt,stallSpot,stallNear,stallWorld,market,marketReach,askFor,euro,dayCap,policyOf} from './farm-trade-rules.js'
 import {sets,local,middle} from './farm-rules.js'
@@ -101,18 +102,27 @@ function build(base){
   return g
 }
 const heapAt=j=>-.38+j*.25
+let boards=null
 function show(){
+  let fresh=false
   for(let i=0;i<sets;i++){
     const rows=stallOf(i),key=(farm.setName(i)||'')+JSON.stringify(rows)
     if(drawn[i]===key)continue
-    drawn[i]=key
+    drawn[i]=key;fresh=true
     const o=root.getObjectByName('Lett'+i)
     o.getObjectByName('Kaup')&&dispose(o.getObjectByName('Kaup'))
     const g=group(o,0,0,0);g.name='Kaup'
     rows.forEach((r,j)=>{const x=heapAt(j);for(let h=0;h<Math.min(3,r.n);h++)orb(g,colors[r.k]||0xffffff,x,.98+h*.09,-.05,.16,.1,.16)})
-    const words=rows.length?rows.map(r=>produce[r.k].name+' €'+r.price).join(' · '):'Talu lett'
-    sign(g,words,0,1.55,-.33,1.4,.24,'#3f5d2a','#f4ffe8').rotation.y=Math.PI
   }
+  if(!fresh)return
+  // The price boards of all four, in one draw (B2318).
+  if(boards)dispose(boards)
+  boards=group(root,0,0,0);boards.name='Hinnad'
+  for(let i=0;i<sets;i++){
+    const rows=stallOf(i),s=stallAt(i),words=rows.length?rows.map(r=>produce[r.k].name+' €'+r.price).join(' · '):'Talu lett'
+    sign(boards,words,s.x,1.55,s.z-.33,1.4,.24,'#3f5d2a','#f4ffe8').rotation.y=Math.PI
+  }
+  joinSigns(boards)
 }
 function ownMenu(i){
   releaseMouse()

@@ -108,7 +108,8 @@ const look=(id,kind,s)=>{
   o.g.position.set(s.x,y+.04,s.z);o.g.rotation.set(0,s.a,0)
   o.seen=G.elapsed
 }
-let baleRoot=null,settled=0,asked=0
+const lay=new T.Matrix4(),size=new T.Vector3()
+let heap=null,baleRoot=null,settled=0,asked=0
 const movers=[]
 onFrame(475,()=>{
   movers.length=0
@@ -128,11 +129,14 @@ onFrame(475,()=>{
   const root=farm.root
   if(!root?.visible)return drawn.size||hitched?undefined:seldom
   if(G.elapsed>asked){asked=G.elapsed+30;farm.look()} // the bales are back on a new game day
-  if(!baleRoot){baleRoot=new T.Group();baleRoot.name='Heinapallid';root.add(baleRoot);for(let j=0;j<bales;j++){const q=baleAt(j),b=bale(baleRoot);b.position.set(q.x,0,q.z);b.rotation.y=q.a;b.name='Pall'+j}}
+  if(!baleRoot){ // All of them in one draw (B2318).
+    baleRoot=new T.Group();baleRoot.name='Heinapallid';root.add(baleRoot);const one=bale(baleRoot),m=one.children[0]
+    heap=new T.InstancedMesh(m.geometry,m.material,bales);heap.castShadow=heap.receiveShadow=true;heap.frustumCulled=false;one.visible=false;baleRoot.add(heap)}
   if(performance.now()-settled>1000){
     settled=performance.now()
     const taken=farm.view?.bales||[]
-    for(let j=0;j<bales;j++){const b=baleRoot.getObjectByName('Pall'+j),q=baleWorld(j);b.visible=!taken.includes(j);b.position.y=floor(q.x,q.z)-root.position.y}
+    for(let j=0;j<bales;j++){const b=baleAt(j),q=baleWorld(j);lay.makeRotationY(b.a).scale(size.setScalar(taken.includes(j)?0:1)).setPosition(b.x,floor(q.x,q.z)-root.position.y,b.z);heap.setMatrixAt(j,lay)}
+    heap.instanceMatrix.needsUpdate=true
   }
 })
 onSetup(()=>{town.movers.push(()=>movers)}) // the traffic waits behind an implement like behind a trailer

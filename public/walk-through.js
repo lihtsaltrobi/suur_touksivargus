@@ -7,7 +7,9 @@ import {inside} from './shapes.js'
 import {terrain} from './streets.js'
 
 const CELL=.25,LOW=.5,HIGH=1.5 // metres; the band over the ground that a chest and a hip pass through
-// What gives way: people, leaves and needles (their trunks are props), grass, and whatever says so itself (userData.soft).
+// What gives way: people, leaves and needles (their trunks are props), grass, and whatever says so itself (userData.soft),
+// in a mesh of many things its triangles of those colours (userData.softTones) and the plough's snow banks, which one wades through (their
+// slush is 10 and more: streets.js).
 const soft=o=>o.userData.soft||/^(bush|spruce|pine|birch|tree|leaves|grass|reed|hedge)|rahvas/i.test(o.name||o.parent?.name||'')
 // The cells of the ground under what a mesh has in the band, with the colour of its first corner to tell it by.
 function cellsOf(root,{x,z,far,ground,under},put){
@@ -16,12 +18,13 @@ function cellsOf(root,{x,z,far,ground,under},put){
   root.traverseVisible(o=>{
     const pos=o.isMesh&&o.geometry?.attributes.position;if(!pos||o.material?.transparent||soft(o))return
     if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere()
-    const at=o.geometry.index,n=Math.min(at?at.count:pos.count,(o.geometry.drawRange.start||0)+o.geometry.drawRange.count),tint=o.geometry.attributes.color,s=new T.Sphere()
+    const at=o.geometry.index,n=Math.min(at?at.count:pos.count,(o.geometry.drawRange.start||0)+o.geometry.drawRange.count),tint=o.geometry.attributes.color,slush=o.geometry.attributes.slush,tones=tint&&o.userData.softTones,s=new T.Sphere()
     for(let k=0;k<(o.isInstancedMesh?o.count:1);k++){
       if(o.isInstancedMesh){o.getMatrixAt(k,one);m.multiplyMatrices(o.matrixWorld,one)}else m.copy(o.matrixWorld)
       s.copy(o.geometry.boundingSphere).applyMatrix4(m);if(Math.hypot(s.center.x-x,s.center.z-z)>s.radius+far)continue
       for(let i=o.geometry.drawRange.start||0;i+2<n;i+=3){
         const a=at?at.getX(i):i
+        if(slush&&slush.getX(a)>=9.5||tones?.some(([r,g,b])=>Math.abs(tint.getX(a)-r)+Math.abs(tint.getY(a)-g)+Math.abs(tint.getZ(a)-b)<.02))continue
         for(let j=0;j<3;j++)v[j].fromBufferAttribute(pos,at?at.getX(i+j):i+j).applyMatrix4(m)
         // A floor, a step or a table's top lies: one stands on it, and what holds it up has sides of its own.
         e1.subVectors(v[1],v[0]);e2.subVectors(v[2],v[0]);e1.cross(e2);if(Math.abs(e1.y)>.7*e1.length())continue

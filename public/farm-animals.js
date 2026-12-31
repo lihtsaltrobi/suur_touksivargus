@@ -4,6 +4,7 @@
 // the next step: milk, shear and collect eggs, feed, and in the evening drive them in. Milk and eggs go to the pantry
 // (sahver), wool to the stores (varud). Everyone sees everyone's animals.
 import {T,group,box,orb,cyl,spire,sign,bake,dispose} from './art.js'
+import {joinSigns} from './prims-art.js'
 import {wildlife,beast} from './wildlife-model.js'
 import {kinds,paddock,barn,stall,stallSpot,troughAt,troughSpot,troughNear,stallAt,near,count,hungry,inBarn,next,label,
   herdText,gotText,evening,clockOf,dayOf} from './farm-animals-rules.js'
@@ -81,7 +82,7 @@ function house(g){
   box(b,red,x0,h/2,z0+a/2,.15,h,a);box(b,red,x0,h/2,z1-c/2,.15,h,c);box(b,red,x0,h-.3,door.z,.15,.6,door.w)
   // The gables, white trim on the corners and round the doors, a closed door in the north wall.
   gableMat??=new T.MeshStandardMaterial({color:red,flatShading:true,side:T.DoubleSide})
-  for(const z of [z0,z1]){const m=new T.Mesh(gable(W,ridge-h),gableMat);m.position.set(xc,h,z);b.add(m)}
+  b.add(new T.Mesh(gables(xc,h,W,ridge-h,z0,z1),gableMat))
   for(const x of [x0,x1])for(const z of [z0,z1])box(b,trim,x,h/2,z,.2,h,.2)
   box(b,0x6e2019,xc,1,z0-.09,1.8,2,.04);for(const s of [-1,1])box(b,trim,xc+s*.95,1,z0-.1,.1,2,.06)
   box(b,trim,xc,1,z0-.11,1.8,.1,.04).rotation.z=Math.atan2(2,1.8);box(b,trim,xc,2.04,z0-.1,2,.1,.06)
@@ -94,8 +95,8 @@ function house(g){
   sign(b,'Laut',xc,h+.35,z0-.12,1.4,.36,'#6e2019','#ffffff').rotation.y=Math.PI // facing the farmyard
 }
 let gableMat=null
-function gable(w,hh){
-  const geo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([-w/2,0,0,w/2,0,0,0,hh,0],3))
+function gables(x,y,w,hh,...zs){ // both ends in one draw
+  const geo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(zs.flatMap(z=>[x-w/2,y,z,x+w/2,y,z,x,y+hh,z]),3))
   geo.computeVertexNormals();return geo
 }
 function market(g){
@@ -112,7 +113,7 @@ function build(base){
   const g=group(base,0,0,0);g.name='Loomad'
   fence(g);house(g);market(g)
   for(let i=0;i<sets;i++)trough(g,i)
-  return g
+  return joinSigns(g)
 }
 
 // ---- Wandering: each animal walks towards a spot in the paddock picked from its own seed and the time, so every

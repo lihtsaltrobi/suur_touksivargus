@@ -3,7 +3,7 @@
 // stall, the wood pile, poles with pennants and the fire. Still things are batched; the fire, its sparks and embers are
 // one instanced mesh of plain bright cones and its light on the ground a pool like the lamps' (lamps.js), so nothing
 // adds a light or makes a shader program during play. Colours: docs/art-direction.md.
-import {T,group,box,cyl,orb,spire,lit,sign,batch} from './art.js'
+import {T,group,box,cyl,orb,spire,lit,sign,batch,bake} from './art.js'
 import {LAMP} from './lit-rules.js'
 import {hinge} from './hinge.js'
 import {headingOf} from './facing.js'
@@ -96,14 +96,14 @@ function logs(g){
 export function build(outside,height){
   pit.y||=height(site.x,site.z)
   const g=group(outside,site.x,pit.y,site.z);g.name=name
-  const put=(q,draw,face=q.a)=>{const o=group(g,q.x-site.x,height(q.x,q.z)-pit.y,q.z-site.z,face);draw(o);batch(o);return o}
+  const put=(q,draw,face=q.a)=>{const o=group(g,q.x-site.x,height(q.x,q.z)-pit.y,q.z-site.z,face);draw(o);return bake(o,name+' '+draw.name)} // B2318: one draw each
   const wood=group(g,0,.02,0),parts=stack(wood)
   const ash=group(g,0,.02,0);for(let i=0;i<9;i++){const a=i*2.4,l=group(ash,Math.cos(a)*.75,.2,Math.sin(a)*.75,-a*1.7);cyl(l,i%3?char:0x3b302a,0,0,0,.24,1.5,.24).rotation.z=Math.PI/2-.12}
-  batch(ash)
-  const things=[...benches.map(q=>put(q,bench)),put(stall,shop),put(pile,logs,pile.a),put(stage,o=>{
+  bake(ash,name+' ash')
+  const things=[...benches.map(q=>put(q,bench)),put(stall,shop),put(pile,logs,pile.a),put(stage,function floor(o){
     for(let i=0;i<5;i++)box(o,i%2?plank:0xa67c4c,-.8+i*.4,.14,0,.38,.08,1.8);for(const s of [-1,1])box(o,bark,0,.05,s*.7,2,.1,.14)
   },0)]
-  const poles=group(g);pennants(poles,height);batch(poles);things.push(poles)
+  const poles=group(g);pennants(poles,height);things.push(bake(poles,name+' pennants '+pit.y.toFixed(1)))
   sign(things[4],'VORST PULGA OTSA · €2',0,.55,.47,2.7,.4,'#8f2f1c','#ffe9b8')
   sign(things[5],'VÕTA SÜLETÄIS!',0,1.85,.3,1.9,.36,'#efe6d2','#5c3d2b',true)
   return {g,wood,parts,ash,things,shown:-1,dark:-1}

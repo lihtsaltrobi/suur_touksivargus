@@ -190,6 +190,8 @@ function thingOf(o,g){
   for(let r=o;r&&r!==g;r=r.parent)if(r.userData.thing)return r.userData.thing
   return null
 }
+// B2318: the same for a thing that moves or changes: its signs in one draw.
+export function joinSigns(g){g.updateWorldMatrix(true,true);mergeSigns(g,0,g.matrixWorld.clone().invert());return g}
 export function mergeSigns(g,cell,inv){
   const half=cell/2,bins=new Map()
   g.traverse(o=>{

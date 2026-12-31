@@ -26,4 +26,4 @@ At any place by hand: `node dev/walk-through.mjs --at x,z --url http://127.0.0.1
 ## When it fails
 
 1. Is it solid in the picture? Add its solid next to where it is drawn.
-2. Does it give way (cloth, reeds, a rope)? `mesh.userData.soft=true`.
+2. Does it give way (cloth, reeds, a rope)? `mesh.userData.soft=true`; of a mesh of many things only some, `userData.softTones=[[r,g,b],…]`, the colours of their corners. The plough's snow banks give way by themselves.
