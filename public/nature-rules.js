@@ -4,6 +4,7 @@ import {project} from './projection.js'
 import * as birds from './birds-rules.js'
 import * as beasts from './beasts-rules.js'
 import * as fish from './fish-book-rules.js'
+import * as wreck from './wreck-rules.js'
 import {hangarWorld,hangar} from './landmark-models-rules.js'
 
 // The door of the seaplane hangar's glass front at Lennusadam (landmark-mesh-rules.js): the museum's (B2105).
@@ -34,6 +35,15 @@ export const books={
     steps:n=>[[Math.ceil(n*.3),25],[Math.ceil(n*.6),60],[n,250]],
     prize:'Kuldne õngekonks',
     words:{seen:'Püütud',all:'Kõik püütud!',un:'veel püüdmata',alt:'püüdmata',no:'Püütu läheb siiski kirja.',moves:'Võtab',look:'püüda'}
+  },
+  // B2212: what a submarine's crew has lifted from the wrecks in the bay (server/msg/wrecks.mjs).
+  wreck:{
+    title:'Vrakiraamat',of:'vrakki',one:'vrakk',rules:wreck,pictures:'wrecks',price:15,hint:6,room:'meremuuseum',lead:'Juhata muuseumi juurde',quiet:true,
+    seller:{name:'Meremuheum',town:'Tallinn, Vesilennuki tänav 6',x:hx,z:hz},
+    found:'Selle jaoks on olemas Vrakiraamat. Seda müüb Arvo Periskoop Meremuheumis Lennusadamas.',kept:'Leid on juba kirjas.',
+    steps:n=>[[2,25],[4,60],[n,250]],
+    prize:'Kuldne tuukrikiiver',
+    words:{seen:'Leitud',all:'Kõik leitud!',un:'veel leidmata',alt:'leidmata',no:'Leitu läheb siiski kirja.',moves:'Otsida saab',look:'otsida'}
   }
 }
 // How a book puts it, unless it has words of its own.

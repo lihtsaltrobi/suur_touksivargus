@@ -3,6 +3,7 @@
 // land is (deep-map.js) and some hills; all of it follows from the place alone, so everybody has the same floor.
 // Depths are metres under the surface, positive downwards.
 import {grid,packed} from './deep-map.js'
+import {wreckAt,evened,shelf,rise} from './wreck-rules.js' // B2212
 
 // ---- The map, unpacked once.
 async function unpack(){
@@ -31,6 +32,13 @@ export function noise(x,z,k=0){
 const far=[0,25,60,130,260,500,1000,2200,4100],down=[1.6,3.2,6.5,11,16,22,29,37,43]
 export const deepest=54,least=1.6
 export function depthAt(x,z){
+  const w=wreckAt(x,z,shelf),own=wild(x,z);if(!w)return own
+  // B2212: a wreck lies on even ground of a known depth, which the server knows without this map.
+  const f=evened(w,x,z);return own+(w.floor+(noise(x/11,z/11,4)-.5)*.3-own)*f
+}
+// How much water is over what stands there: the floor, or a wreck on it.
+export const clear=(x,z)=>depthAt(x,z)-rise(x,z)
+function wild(x,z){
   const d=offshore(x,z);let i=1;while(i<8&&d>far[i])i++
   const p=down[i-1],base=p+(down[i]-p)*Math.max(0,Math.min(1,(d-far[i-1])/(far[i]-far[i-1])))
   // Hills and hollows, more of them where there is room for them; ridges of rock here and there.
@@ -49,7 +57,7 @@ export const cell=36
 export const things=(i,j,most=1)=>{
   const out=[],n=Math.round(130*most)
   for(let k=0;k<n;k++){
-    const x=(i+hash(i,j,k*5+11))*cell,z=(j+hash(i,j,k*5+12))*cell,d=depthAt(x,z);if(d<2.4||offshore(x,z)<8)continue
+    const x=(i+hash(i,j,k*5+11))*cell,z=(j+hash(i,j,k*5+12))*cell,d=depthAt(x,z);if(d<2.4||offshore(x,z)<8||rise(x,z))continue
     const r=rocky(x,z),g=green(d),c=hash(i,j,k*5+13),s=hash(i,j,k*5+14),a=hash(i,j,k*5+15)*6.283,patch=noise(x/19,z/19,7)
     if(r>.35){
       if(c<.3)out.push({kind:'stone',x,z,a,s:.35+s*s*s*3.4,t:hash(i,j,k*5+16)})

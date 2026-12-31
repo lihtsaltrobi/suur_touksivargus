@@ -43,7 +43,8 @@ export function plumb(type,s,{up=0,pull=0,floor=0,roof=0,speed=0},dt){
   s.sink+=clamp(want-s.sink,-1.1*dt,1.1*dt)
   if(!want&&Math.abs(s.sink)<.01)s.sink=0
   let to=s.depth+s.sink*dt
-  if(roof&&s.depth>=roof-.6&&to<roof){to=Math.max(roof-.01,Math.min(roof,s.depth+.8*dt));s.sink=Math.max(0,s.sink);said=said||'roof'}
+  // B2212: one that is under already is kept under what comes over it: pushed down in time, not only held where it is deep enough.
+  if(roof&&s.depth>=under(type)&&to<roof){to=s.depth>=roof?roof:Math.min(roof,s.depth+1.7*dt);s.sink=Math.max(0,s.sink);said=said||'roof'}
   // The floor comes nearer: it is lifted over it, softly but in time.
   const lowest=divable(type,floor)||s.depth>most?most:0
   if(to>lowest){
@@ -57,6 +58,13 @@ export function plumb(type,s,{up=0,pull=0,floor=0,roof=0,speed=0},dt){
   s.pitch+=(lean-s.pitch)*Math.min(1,dt*1.3)
   return said
 }
+// Whether something that floats {x, z, a, beam, length} lies over a submarine at x, z that is `half` long to either end.
+export function covers(s,x,z,half){
+  const u=x-s.x,v=z-s.z;if(Math.abs(u)>s.length||Math.abs(v)>s.length)return false
+  const c=Math.cos(s.a),n=Math.sin(s.a);return Math.abs(u*c-v*n)<s.beam/2+half*.6+2&&Math.abs(u*n+v*c)<s.length/2+half+2
+}
+// B2212: what a run at the shore does to the hull of one's own, of the 3 that sink it: below 4 m/s nothing, under water twice as much.
+export const dent=(speed,depth)=>speed<4?0:Math.min(1.5,(speed-3)**2/60)*(depth>1?1:.5)
 // Its speed under water goes over from that on it.
 export const paceAt=(type,depth)=>{const k=subs[type],f=clamp(depth/under(type),0,1);return k.speed+(k.under-k.speed)*f}
 // Minutes and seconds left of what runs out first, for the board: [share, seconds].

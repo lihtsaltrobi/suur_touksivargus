@@ -9,6 +9,7 @@ import {draft as airfield} from './airfield.js'
 import {local} from './city.js'
 import {frozen} from './sea.js'
 import {colors} from './art.js'
+import {boats,openSea,openArea} from './boat-rules.js'
 import {camera,testApi} from './game.js'
 import {short,bearing,beside,fit,viewHeading,projection} from './minimap.js'
 import {distanceText as metres} from './distance-rules.js'
@@ -162,7 +163,7 @@ export function mapView(w,city,plugins,toast){
   const isPhoto=scale=>scale<photoScale
   // What a picture shows within r metres of x,z: each tile, photo and piece of streets with its state.
   function contents(x,z,r,scale){
-    const out=new Map()
+    const out=new Map();if(bay)out.set('bay',1)
     if(!isPhoto(scale))for(const t of near9(x,z,r))out.set(t.x+','+t.z,(t.img?1:0)+','+t.ways.length+','+t.solids.length+','+t.ponds.length)
     if(scale<2)for(const [i,j] of atlasOf(x,z,r))out.set('photo'+i+','+j,small.get(i+','+j)?.state)
     if(isPhoto(scale)){for(const [i,j] of roadBlocks(x,z,r))out.set('roads'+i+','+j,blocks.get(i+','+j)?.state);out.set('country',!!w.trip?.data)}
@@ -189,6 +190,23 @@ export function mapView(w,city,plugins,toast){
       o.lineWidth=Math.max(7,2.2*px);o.stroke(q.paths[1]);o.lineWidth=Math.max(11,3.4*px);o.stroke(q.paths[2])
     }
     o.lineCap='butt';return true
+  }
+  // B2212: out on the water the tiles are few and late, and where none is the ground colour said land. So whoever is afloat has the deep's own
+  // map of the bay (deep-rules.js, how far the shore is), which paints the sea there first. Its cells lie within the tiles, 50 m each.
+  let bay=null,asked=false
+  const afloat=()=>!!(p.boat||p.deck||p.yacht||boats[p.seat?.type])
+  function open(o,x,z,r,top,bottom,around){
+    if(!bay){if(!asked&&afloat()){asked=true;import('./deep-rules.js').then(m=>{bay=m},()=>{asked=false})}if(z-r>openArea.south)return}
+    const here=new Set(around.filter(t=>t.ways.length||t.solids.length||t.sea.length).map(t=>t.x+','+t.z))
+    o.fillStyle='#267b99'
+    for(let v=Math.floor(Math.max(top,z-r)/50)*50;v<Math.min(bottom,z+r);v+=50){
+      let from=null
+      for(let u=Math.floor((x-r)/50)*50;;u+=50){
+        const end=u>=x+r,wet=!end&&!here.has(Math.round((u+25)/300)*300+','+Math.round((v+25)/300)*300)&&(bay?bay.inside(u+25,v+25)&&bay.offshore(u+25,v+25)>12:openSea(u+25,v+25))
+        if(wet){from??=u}else if(from!=null){o.fillRect(from,v,u-from+.5,50.5);from=null}
+        if(end)break
+      }
+    }
   }
   // Past the built tiles the photo fills in, so the wider map has no empty edges.
   function filled(o,x,z,r,around){
@@ -235,6 +253,7 @@ export function mapView(w,city,plugins,toast){
     o.save();o.setTransform(1,0,0,1,0,0);o.beginPath();o.rect(0,from,S,to-from);o.clip()
     o.fillStyle='#729a76';o.fillRect(0,from,S,to-from)
     o.setTransform(scale,0,0,scale,-(x-r)*scale,-(z-r)*scale)
+    open(o,x,z,r,z-r+from/scale-1,z-r+to/scale+1,isPhoto(scale)?[]:around)
     if(!isPhoto(scale)||!photoMap(o,x,z,r,scale)){
       if(scale<2)filled(o,x,z,r,around)
       world(o,x,z,r,scale,isPhoto(scale)?near9(x,z,r):around,z-r+from/scale,z-r+to/scale)

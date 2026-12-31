@@ -22,6 +22,7 @@ export const CHIPS=3
 // s: {mode:'foot'|'drive'|'ski'|'seat'|'drone'|'craft'|'boat', room:'' or the room id, fists, armed (may use a weapon),
 //   weapon (its short label), grenades, drone (owned), empty (the gun has no rounds), snack, passenger (bus or tram),
 //   wreck (the vehicle is one: there is only the way out of it), fight (a fist fight is on: then there is a kick),
+//   post, next, rider (B2212, in a submarine: the place one is at, what R goes on to, whether another steers),
 //   tool (B2106: what the button of a plough does, or ''), umbrella ('open' or 'shut' while it rains and one can be held, B1787), skip (a ride can be fast-forwarded), voice (another player is within talking range, B1518), exit (key code or null), prompt ([key,label] or null)}
 // A main button: {id,label,big?,hold:'fire'|'aim'} or {id,label,big?,key}; key buttons hold the key while pressed.
 // A chip: {id,label,key} or {id,label,step:true} (the weapon: next weapon, fists at the end).
@@ -31,6 +32,10 @@ export function layout(s){
   const fire=label=>({id:'fire',label,big:true,hold:'fire'})
   const jump={id:'jump',label:'Hüppa',key:'Space'}
   if(s.mode==='drone')main.push({id:'fire',label:'Pomm',big:true,hold:'fire',count:true},{id:'up',label:'Üles',key:'Space'},{id:'down',label:'Alla',key:'KeyZ'})
+  // B2212: at a place aboard its own button; who only rides along has none until then.
+  else if(s.mode==='sub'&&s.post==='grab')main.push({id:'grab',label:'Haarats alla',big:true,key:'Space'})
+  else if(s.mode==='sub'&&s.post==='sonar'){if(s.rider)main.push({id:'call',label:'Ütle kaptenile',big:true,key:'Space'})}
+  else if(s.mode==='sub'&&s.rider);
   else if(s.mode==='sub')main.push({id:'up',label:'Üles',big:true,key:'Space'},{id:'down',label:'Alla',big:true,key:'ShiftLeft'}) // B2092
   else if(s.mode==='craft')main.push({id:'up',label:'Üles',big:true,key:'Space'},{id:'down',label:'Alla',key:'ShiftLeft'})
   // B1887: on skis the stick steers, skates and brakes, and in the air it spins and flips.
@@ -58,7 +63,10 @@ export function layout(s){
   if(city&&s.skip)chips.push({id:'skip',label:'Kiirkeri',key:'KeyK'})
   // A boat eats the other keys; 8 (and B) still raise the binoculars there.
   if(city&&(s.mode==='boat'||s.mode==='foot'&&s.birds))chips.unshift({id:'bino',label:'Kiikar',key:'Digit8'}) // B2100: on foot when there are birds
-  if(city&&s.mode==='sub')chips.push({id:'bino',label:s.deep?'Aken':'Periskoop',key:'KeyB'})
+  if(city&&s.mode==='sub'){
+    if(s.next)chips.unshift({id:'post',label:s.next,key:'KeyR'})
+    if(s.deep||!s.rider)chips.unshift({id:'bino',label:s.post==='lamp'?'Tagasi':s.deep?'Ninaaken':'Periskoop',key:'KeyB'})
+  }
   if(city&&!s.passenger&&!s.fists&&s.mode!=='drone'&&s.empty)chips.push({id:'ammo',label:'Padrunid',key:'KeyR',title:'Osta padruneid'})
   // B1650: with bare hands in a car or a seat there is nothing to pick; ☰ → Tegevused draws the gun.
   if(city&&!s.wreck&&!s.fence&&(s.mode==='foot'||['drive','seat','ski'].includes(s.mode)&&!s.fists)&&s.weapon)chips.push({id:'weapon',label:s.weapon,step:true,title:'Järgmine relv',...!s.fists&&{count:true}})

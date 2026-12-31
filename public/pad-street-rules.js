@@ -15,7 +15,7 @@ const table={
   ski:{...hands,[B.triangle]:'Comma',[B.l1]:'KeyQ',[B.r1]:'KeyF'},
   seat:{...hands,[B.triangle]:'KeyK',[B.l1]:'KeyT',[B.r1]:'KeyG',[B.right]:'KeyC'},
   boat:{...hands,[B.triangle]:'KeyB',[B.r1]:'KeyR'},
-  sub:{...hands,[B.triangle]:'KeyB',[B.l3]:'ShiftLeft'}, // B2092
+  sub:{...hands,[B.triangle]:'KeyB',[B.r1]:'KeyR',[B.l3]:'ShiftLeft'}, // B2092, B2212
   plane:{...hands,[B.l3]:'ShiftLeft'},
   heli:{...hands,[B.l3]:'ShiftLeft'},
   jet:{...hands,[B.l3]:'ShiftLeft'},
@@ -111,7 +111,7 @@ export const guide=()=>[
   ['Lennukis',[[b(B.r2)+', '+b(B.l2),'Gaas juurde ja maha, maas pidur.'],['Vasak pulk','Küljele kallutab, taha tõmmates tõuseb nina, ette lükates laskub.'],[b(2),'Välju, kui lennuk seisab.']]],
   ['Kopteris, jetpackiga ja drooniga',[[b(B.r2)+', '+b(B.l2),'Üles ja alla.'],['Vasak pulk','Edasi, tagasi ja pööre.'],[b(2),'Kopterist ja jetpackist välju, droonilt viska pomm.'],[b(3),'Kutsu droon tagasi.']]],
   ['Paadis',[[b(B.r2)+', '+b(B.l2),'Gaas ja tagurpidi.'],['Vasak pulk','Tüür.'],[b(2),'Astu maale.'],[b(3),'Kiikar.'],[b(5),'Purjed üles või alla.']]],
-  ['Allveelaevas',[[b(B.r2)+', '+b(B.l2),'Tõuse ja sukeldu.'],['Vasak pulk','Edasi, tagasi ja tüür.'],[b(3),'Periskoop, sügaval vaade ninaaknast.'],[b(2),'Tõuse pinnale, kalda ääres astu maale.']]],
+  ['Allveelaevas',[[b(B.r2)+', '+b(B.l2),'Tõuse ja sukeldu.'],['Vasak pulk','Edasi, tagasi ja tüür.'],[b(3),'Periskoop, sügaval ninaaken: parem pulk suunab lampi.'],[b(5),'Sonar, siis haarats, siis tagasi rooli.'],['Sonar','Vasak pulk keerab kiirt, ette ja taha muudab kaugust. '+b(0)+' ütleb kaja kaptenile.'],['Haarats','Vasak pulk nihutab, '+b(0)+' laseb alla.'],[b(2),'Tõuse pinnale, kalda ääres astu maale.']]],
   ['Bussis, rongis ja taksos',[[b(2),'Sõiduvalikud ja väljumine.'],[b(3),'Kiirkeri.'],[b(4),'Vali sihtpeatus.'],[b(5),'Tõuse püsti või istu.'],['▶','Vaheta vaadet.']]],
   ['Hobusel ja suuskadel',[['Vasak pulk','Suuna, hobusel ka kiirus.'],[b(0),'Hüppa.'],[b(4)+', '+b(5),'Suuskadel õhus haarded.'],[b(2),'Maha, suusad võtab ära '+b(1)+'.']]]
 ]

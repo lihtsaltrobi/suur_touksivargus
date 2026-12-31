@@ -21,7 +21,7 @@ export function keeper(book,{name,lines,how,got,who,there}){
       ['Aitäh, nägemist',()=>{said=''}]],{who:who()})
   }
   function answer(m){
-    if(!there())return
+    if(!there()||m.view&&m.view.book!==book)return // B2212: another book sold in the same room
     said=m.error?'„'+m.error+'.“'.replace('..','.'):m.got==='hint'?'„'+N.hintText(book,m.kind)+'“':m.got==='book'?got.book:m.all?got.all:got.step(m.pay)
     talk()
   }

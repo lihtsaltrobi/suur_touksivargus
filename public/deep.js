@@ -49,7 +49,7 @@ function make(){
   }
   const hulls=new T.InstancedMesh(A.hull(),A.body({shine:.1}),24);hulls.frustumCulled=false;hulls.count=0;hulls.name='Laevakered';hulls.instanceMatrix.setUsage(T.DynamicDrawUsage);g.add(hulls)
   const foam=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),A.bubble(),MOST);foam.frustumCulled=false;foam.renderOrder=5;foam.count=0;foam.name='Mullid';foam.instanceMatrix.setUsage(T.DynamicDrawUsage);g.add(foam)
-  made={root:g,squares,dome,top,motes,fish,hulls,foam,shoals:[],cell:'',t:0}
+  made={root:g,squares,dome,top,motes,fish,hulls,foam,shoals:[],cell:'',t:0,parts:[dome,top,motes,hulls,foam,...Object.values(fish)]}
 }
 // The programs, once the first square is there: behind the back of whoever still sails on the surface.
 let warm=0
@@ -66,20 +66,27 @@ function warmUp(){
 // quarter of a second just as one goes under. So while one still sails, one piece a picture is drawn ahead: three points of it, under
 // the opaque sea where nobody sees them.
 let tried=0,shown=null
-const was={start:0,count:0,cull:true,many:0,at:new T.Vector3()}
+const was={start:0,count:0,cull:true,many:0,at:new T.Vector3()},hid=[]
+// B2212: what others hang into the root (boats, wrecks, the grab) is drawn ahead as well: meshes, however deep in groups.
+export function parts(...list){made?.parts.push(...list)}
+// A corner of a triangle in a paint: its program is ready before the first thing that wears it is seen.
+export function probe(material){
+  const g=new T.BufferGeometry();for(const k of ['position','normal','color'])g.setAttribute(k,new T.Float32BufferAttribute([0,0,0,.01,0,0,0,.01,0],3))
+  const o=new T.Mesh(g,material);o.name='Proov';o.visible=false;made.root.add(o);parts(o);return o
+}
 function ahead(sea){
-  const M=made,parts=M.parts??=[M.dome,M.top,M.motes,M.hulls,M.foam,...Object.values(M.fish)]
-  let o=parts[tried];if(o)tried++;else{warm=2;for(const s of M.squares)if(s.fresh){s.fresh=false;o=s.o;break}}
-  if(!o)return
+  const M=made;let o=M.parts[tried];if(o)tried++;else{warm=2;for(const s of M.squares)if(s.fresh){s.fresh=false;o=s.o;break}}
+  let r=o;while(r&&r!==M.root)r=r.parent
+  if(!r)return
   const g=o.geometry;shown=o;was.start=g.drawRange.start;was.count=g.drawRange.count;was.cull=o.frustumCulled;was.many=o.count;was.at.copy(o.position)
-  for(const q of M.root.children){q.wasOn=q.visible;q.visible=q===o}
-  if(warm<2)o.position.set(camera.position.x,sea-60,camera.position.z)
+  for(let k=o;k!==M.root;k=k.parent)for(const q of k.parent.children){hid.push(q,q.visible);q.visible=q===k}
+  if(!o.matrixAutoUpdate);else if(o.parent===M.root)o.position.set(camera.position.x,sea-60,camera.position.z)
   g.setDrawRange(0,3);o.frustumCulled=false;if(o.isInstancedMesh)o.count=1
   M.root.visible=true
 }
 function unshow(){
   const o=shown;shown=null;o.geometry.setDrawRange(was.start,was.count);o.frustumCulled=was.cull;o.position.copy(was.at);if(o.isInstancedMesh)o.count=was.many
-  for(const q of made.root.children)q.visible=q.wasOn;made.root.visible=false
+  for(let i=0;i<hid.length;i+=2)hid[i].visible=hid[i+1];hid.length=0;made.root.visible=false
 }
 // The squares round a place; the nearest that is missing is made, one a picture (more while nobody sees them).
 const free=[]
@@ -175,7 +182,7 @@ function above(sea){
 const lampNames=[['dLampA','dWayA'],['dLampB','dWayB']]
 export const near={on:false,x:0,z:0} // sub.js: somebody of this page is in a submarine here: the floor is kept ready
 const kept=[],way=new T.Vector3()
-let below=false,splash=null,muffled=false
+let below=false,splash=null
 function wash(){ // the water that runs over the eye as it goes through the surface
   if(!splash){splash=document.createElement('div');splash.id='deepwash';renderer.domElement.after(splash)}
   splash.animate([{opacity:.95},{opacity:.6,offset:.35},{opacity:0}],{duration:650,easing:'ease-out'})
@@ -189,7 +196,7 @@ onFrame(1.2,()=>{ // before anything of the new picture asks what is to be seen
 onFrame(990,dt=>{
   const city=!w.game&&p.room==='city',sea=waterline(),c=camera.position,under=city&&!!made&&c.y<sea&&(near.on||below)&&warm>=2
   if(made&&near.on&&!under){lay(near.x,near.z,sea,1);warmUp();if(warm>1)ahead(sea)}
-  if(under!==below){below=under;G.deep=under;if(city)wash();if(under&&!lookedAt)lookedAt=performance.now()}
+  if(under!==below){below=under;G.deep=under;if(city)wash();sound.drown(under);if(under&&!lookedAt)lookedAt=performance.now()}
   if(!under){lamps.n=0;scares.n=0;return made?undefined:seldom}
   const u=A.u,day=daylightAt(G.minutes)
   u.dTime.value=(net.now()/1000)%4096;u.dSea.value=sea;u.dDay.value=.03+.97*day*(1-.45*(today.cloud||0))

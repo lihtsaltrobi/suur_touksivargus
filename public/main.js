@@ -31,7 +31,7 @@ import {wrecks} from './wreck.js'
 import {cityMinutes} from './clock.js'
 import {seated,reseat} from './busride.js'
 import {onBoard,reboard} from './yacht-play.js' // B2187
-import {keep as diving,reboard as submerge} from './sub.js' // B2092
+import {keep as diving,reboard as submerge,berth,rejoin} from './sub.js' // B2092, B2212
 import * as sound from './sound.js'
 import {honk} from './animal-fear.js'
 import {skidMarks} from './skids.js'
@@ -200,10 +200,10 @@ const slope=slopes({p,w,net,toast,floor,solids:()=>G.walls,inside,on:(kind,detai
 share({slope})
 // Session resume (resume.js): a reload of this tab continues from the saved spot and stats.
 const tilt={get:()=>G.pitch,set:v=>{G.pitch=v}},weapon={get:()=>G.selected,set:v=>{G.selected=v}}
-if(skipped){restore(saved,{p,stats,w,net,spawn,pitch:tilt,weapon,toast});if(saved.bus&&!saved.spawn)reseat(saved.bus);if(saved.deck&&!saved.spawn&&!saved.bus)reboard(saved.deck);if(saved.dive&&!saved.spawn&&!saved.bus)submerge(saved.dive)}
+if(skipped){restore(saved,{p,stats,w,net,spawn,pitch:tilt,weapon,toast});if(saved.bus&&!saved.spawn)reseat(saved.bus);if(saved.deck&&!saved.spawn&&!saved.bus)reboard(saved.deck);if(saved.dive&&!saved.spawn&&!saved.bus)submerge(saved.dive);else if(saved.berth&&!saved.spawn&&!saved.bus)rejoin(saved.berth)}
 else if(started)net.spread=false // B1482: a start chosen on the welcome screen (start-map.js) is not shifted
 else place() // B1725: the office spawn too stands still until its ground is in
-watch({p,stats,w,pitch:tilt,weapon,exit,dismount:()=>p.seat?seats.out():dismount(),bus:seated,deck:onBoard,dive:diving})
+watch({p,stats,w,pitch:tilt,weapon,exit,dismount:()=>berth()?0:p.seat?seats.out():dismount(),bus:seated,deck:onBoard,dive:diving,berth}) // B2212: out of a submarine under water nobody steps
 // B1620: the spot and look the server kept for this identity (resume.js kept), offered once per page with the who
 // reply. Taken only by a page that joined at the office spawn and is still there; a reconnect later changes nothing.
 let offered=skipped||started

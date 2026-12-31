@@ -12,7 +12,7 @@ const words={
   ski:{Space:'hüppa',KeyX:'suusad jalast',KeyQ:'haare',KeyF:'haare'},
   seat:{Space:'',KeyE:'valikud ja väljumine',KeyK:'keri edasi',KeyT:'sihtpeatus',KeyG:'püsti või istu',KeyC:'vaheta vaadet'},
   boat:{Space:'',KeyE:'astu maale',KeyB:'kiikar',KeyR:'purjed'},
-  sub:{Space:'üles',KeyE:'tõuse pinnale, astu maale',KeyB:'periskoop või aken',ShiftLeft:'alla'},
+  sub:{Space:'üles, haarats alla, kaja kaptenile',KeyE:'tõuse pinnale, astu maale',KeyB:'periskoop või ninaaken',KeyR:'sonar, haarats, tagasi',ShiftLeft:'alla'},
   plane:{Space:'nina üles',KeyE:'välju',ShiftLeft:'nina alla'},
   heli:{Space:'üles',KeyE:'välju',ShiftLeft:'alla'},
   drone:{Space:'üles',KeyQ:'viska pomm',Digit6:'kutsu tagasi',ShiftLeft:'alla'}

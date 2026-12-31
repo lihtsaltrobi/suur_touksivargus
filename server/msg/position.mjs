@@ -32,6 +32,7 @@ import {validFood} from '../../public/bite-rules.js'
 import {validHide} from '../../public/takecover-rules.js'
 import {validHeli} from '../../public/heli-rules.js'
 import {validSub} from '../../public/sub-rules.js'
+import {validPost} from '../../public/sub-crew-rules.js'
 import {validBoat} from '../../public/boat-rules.js'
 import {isSailboat,validSail} from '../../public/sail-rules.js'
 import {validGlide} from '../../public/glider-rules.js'
@@ -74,6 +75,11 @@ function shipOf(w,p,room,o,now){
   return q
 }
 
+// B2212: the kind of submarine a snapshot is aboard of: one's own, or that of whom one rides with.
+function aboard(w,p,pos){
+  const s=seatOf(pos);if(!s)return validSub(pos.sub,pos.boat)&&pos.boat
+  for(const q of w.peers.values())if(q.id===s.with&&q.id!==p.id)return q.sub&&q.boat
+}
 // B2092: a submarine whose captain's connection is gone lies at the surface over the place it was last, for everybody.
 export function parkSub(w,p){
   const sub=p.sub;p.sub=undefined
@@ -153,6 +159,7 @@ export const presence={
       glide:r==='city'&&!ride&&!seatOf(m.pos)?validGlide(m.pos.glide):undefined, // B1510: the paraglider's bank
       boat:r==='city'&&!ride&&!seatOf(m.pos)?validBoat(m.pos.boat):undefined, // B889: the boat a sailor stands in
       sub:r==='city'&&!ride&&!seatOf(m.pos)?validSub(m.pos.sub,m.pos.boat):undefined, // B2092: how deep a submarine is
+      post:m.pos.post&&r==='city'&&!ride?validPost(m.pos.post,aboard(w,p,m.pos)):undefined, // B2212: what somebody aboard one works at
       sail:r==='city'&&!ride&&!seatOf(m.pos)&&isSailboat(m.pos.boat)?validSail(m.pos.sail):undefined, // B1657: the Purjekas's sails (sail-rules.js packSail)
       bus:r==='city'&&!ride&&!seatOf(m.pos)?validBus(m.pos.bus):undefined, // B979: the timetabled vehicle a rider is in
       safe:p.away||w.missions?.filming(w.parties?.of(p.uid),p.uid)?now+away.shield:r==='city'?validCover(m.pos.safe,now,c.attacked):undefined,

@@ -49,7 +49,7 @@ card=await fish('särg',.2);await shot('catch');must(/2\/30/.test(card),'särg: 
 const m1=await money(),step=await page.evaluate(()=>test.fishRoom.step);await go(step.x,step.z+.3);await page.evaluate(()=>{g.p.a=0;g.G.pitch=.05});await wait(1500);await shot('door')
 must(/Meremuheum/.test(await label()),'uks: '+await label());await press();await page.waitForFunction(()=>g.w.game?.id==='meremuuseum',null,{timeout:20000});await wait(2200);await shot('room')
 const stand=(x,z,a)=>page.evaluate(([x,z,a])=>{g.p.x=x;g.p.z=z;g.p.a=a},[x,z,a])
-await stand(3.3,-1.2,0);await wait(1200);must(/allveelaeva/.test(await label()),await label());await press();await wait(1000);await shot('submarine');must(await pick(/Kitsas/),'allveelaev')
+await stand(3.3,-1.2,0);await wait(1200);must(/Arvo Periskoop/.test(await label()),await label());await press();await wait(1000);await shot('submarine');must(await pick(/nägemist/),'allveelaev')
 await stand(3.2,1.7,Math.PI);await wait(1200);must(/kalapaati/.test(await label()),await label());await shot('boat')
 await stand(-4.2,-1.3,0);await wait(1200);must(/Ankru-Anu/.test(await label()),await label());await press();await wait(1000);await shot('desk')
 must(await pick(/Osta Kalaraamat/),'raamatut müüakse');v=await view();must(v.own&&await money()===m1-15,'raamat käes, makstud €'+(m1-await money()))

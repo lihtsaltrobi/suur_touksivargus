@@ -176,7 +176,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | `nature-room` | 1 | the bird society's microscope | a | done | a person |
 | `nature-desk` | 1 | who sells a book of nature-rules.js: the book, a hint, a prize (the bird society, the kiosk at the zoo, B2105: the maritime museum) | a | done | persons |
 | `zoo` | 14 | the zoo's till, the inspector, the keeper with the lost bucket; swapping the bucket for food at an enclosure | a | done | persons, or the thing |
-| `fish-room` | 1 | the museum's submarine, boat and buoys | a, b | done | a person, or the thing |
+| `fish-room` | 1 | the museum's boat and buoys; Arvo Periskoop, who sells the book of wrecks (B2212) | a, b | done | a person, or the thing |
 | `vabaohu-school` | 2 | the schoolmaster's questions | a | done | a person |
 | `vabaohu-plan` | 2 | the museum's plan | c | stays | a map |
 | `laulasmaa` | 3 | the man in the pine | a | done | a person |

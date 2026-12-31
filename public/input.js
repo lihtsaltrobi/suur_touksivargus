@@ -181,10 +181,11 @@ function fighting(){
 }
 export function touchState(){
   const city=!w.game,foot=!p.ride&&!p.seat&&!G.passenger&&!cab.riding,fists=!!w.fists&&city
-  const mode=copter.flying?'drone':G.heli?'craft':G.boat?.dive?'sub':G.boat||G.wheel?'boat':skiing(p.ride)?'ski':p.ride?'drive':foot?'foot':'seat'
+  const below=G.sub?.places()
+  const mode=copter.flying?'drone':G.heli?'craft':G.boat?.dive||below?.rider?'sub':G.boat||G.wheel?'boat':skiing(p.ride)?'ski':p.ride?'drive':foot?'foot':'seat'
   // Only something to do here shows the yellow button; the street's general list is ☰ → Tegevused.
   const prompt=actionHint()
-  return {mode,fence:city&&foot&&!!G.fence,deep:G.boat?.dive?.depth>5,room:w.game?p.room:'',court:city&&G.courtKeys||null,fists:fists&&!G.fence,aiming:G.aimHeld,
+  return {mode,fence:city&&foot&&!!G.fence,deep:G.boat?.dive?.depth>5||!!below?.deep,post:below?.post,next:below?.next,rider:!!below?.rider,room:w.game?p.room:'',court:city&&G.courtKeys||null,fists:fists&&!G.fence,aiming:G.aimHeld,
     armed:!w.game?.manifest.peaceful&&!p.carry,
     weapon:fists?stats.owned.length?'Võta relv':'':city&&stats.owned.length?gun().name:'',
     rounds:w.rounds, // B2289: what the weapon's button says is left

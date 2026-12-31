@@ -448,7 +448,7 @@ function steer(dt){
   // B1657: the Purjekas under sail or motor (sail-rules.js stepSail), the others as before.
   const came=Math.abs(b.speed)
   sailing=boats[b.type].sails?stepSail(b,input,Math.min(dt,.1),water,windNow()):null
-  if(boats[b.type].sub){G.sub.steer(b,input,Math.min(dt,.1));if(b)share();return} // B2092
+  if(boats[b.type].sub){if(G.sub.steer(b,input,Math.min(dt,.1)))return quit(null,true);if(b)share();return} // B2092
   const met=sailing?sailing.out:stepBoat(b,input,Math.min(dt,.1),water)
   if(met==='scrape'&&came>3&&G.elapsed-scraped>.45){scraped=G.elapsed;G.shake=Math.max(G.shake||0,.12);sound.thud(.7+Math.min(1.3,came*b.into*.12));if(b.own)b.wear=Math.min(2.9,b.wear+harm(b.type,came*b.into)*.5)} // B2332
   if(met==='bump'&&G.elapsed-bumped>1.5){

@@ -9,6 +9,7 @@ import {insurance} from './employ.js'
 import {appearance} from './appearance.js'
 import {inWorld} from './start-rules.js'
 import {validDive} from './sub-rules.js'
+import {validBerth} from './sub-crew-rules.js'
 import {validDeck} from './yacht-rules.js'
 // Session resume: a reload of the same tab, above all through the update button, puts the player back where they were.
 // sessionStorage, not localStorage: it is per tab, it survives location.reload() and F5, and it is gone once the tab
@@ -18,9 +19,9 @@ const GUNS=weapons.length,KEY='resume',PLAIN=30*60e3,UPDATE=6*3600e3
 const real=(v,lo,hi)=>typeof v==='number'&&Number.isFinite(v)&&v>=lo&&v<=hi
 const count=v=>real(v,0,1e9)?Math.floor(v):null
 // Inside a minigame room the snapshot keeps the city return position the engine restores on exit.
-export function snapshot({p,stats,w,pitch=.126,selected=0,bus=null,deck=null,dive=null},now=Date.now(),update=false){
+export function snapshot({p,stats,w,pitch=.126,selected=0,bus=null,deck=null,dive=null,berth=null},now=Date.now(),update=false){
   const at=w.game&&w.back||p
-  return {v:1,bus:w.game?null:bus,deck:w.game?null:deck,dive:w.game?null:dive,t:now,update,x:at.x,y:at.y,z:at.z,a:at.a,pitch,health:stats.health,ammo:stats.ammo,wanted:w.game?0:w.wanted||0,crime:w.game?'':w.crime||'',
+  return {v:1,bus:w.game?null:bus,deck:w.game?null:deck,dive:w.game?null:dive,berth:w.game?null:berth,t:now,update,x:at.x,y:at.y,z:at.z,a:at.a,pitch,health:stats.health,ammo:stats.ammo,wanted:w.game?0:w.wanted||0,crime:w.game?'':w.crime||'',
     owned:stats.owned,rounds:stats.rounds,grenades:stats.grenades,drone:stats.drone===true,bombs:stats.bombs||0,armour:stats.armour||0,armed:!w.game&&w.fists===false,debt:stats.debt||0,snack:stats.snack||null,selected}
 }
 // A plain reload resumes within 30 minutes. The update button's reload is honoured for six hours, as long as a tab can
@@ -44,7 +45,7 @@ export function validate(s,now=Date.now()){
   const bombs=Number.isInteger(s.bombs)&&s.bombs>=0&&s.bombs<=drone.max?s.bombs:0
   const debt=Number.isInteger(s.debt)&&s.debt>0&&s.debt<=mostDebt?s.debt:0
   const armour=Number.isInteger(s.armour)&&s.armour>=0&&s.armour<=maxArmour?s.armour:0
-  Object.assign(out,{owned,rounds,grenades,drone:s.drone===true,bombs,armour,armed:s.armed===true,debt,snack:validFood(s.snack)||null,selected:owned.includes(s.selected)?s.selected:0,bus:validBus(s.bus),deck:validDeck(s.deck)||null,dive:validDive(s.dive)})
+  Object.assign(out,{owned,rounds,grenades,drone:s.drone===true,bombs,armour,armed:s.armed===true,debt,snack:validFood(s.snack)||null,selected:owned.includes(s.selected)?s.selected:0,bus:validBus(s.bus),deck:validDeck(s.deck)||null,dive:validDive(s.dive),berth:validBerth(s.berth)})
   // A save from before B1496 still carries the tab's cash: the purse carries it over once (purse.js legacy).
   if(s.money!==undefined)out.money=count(s.money)
   // A knockout already respawns at once in main.js, so 0 health is a save that raced it: apply the same respawn rules.
@@ -160,8 +161,8 @@ export function restore(s,{p,stats,w,net,spawn,pitch,weapon,toast}){
 // ride is parked through the normal shared dismount (awaited by the update button, best effort on a plain reload).
 // Bus and coach passengers keep their seat instead (bus(), busride.js reseat), and whoever is aboard a yacht their place on it (B2187,
 // deck(), yacht-play.js reboard).
-export function watch({p,stats,w,pitch,weapon,exit,dismount,bus=()=>null,deck=()=>null,dive=()=>null}){
-  const save=()=>{try{if(enabled())store()?.setItem(KEY,encode(snapshot({p,stats,w,pitch:pitch.get(),selected:weapon.get(),bus:bus(),deck:deck(),dive:dive()},Date.now(),updating)))}catch{}}
+export function watch({p,stats,w,pitch,weapon,exit,dismount,bus=()=>null,deck=()=>null,dive=()=>null,berth=()=>null}){
+  const save=()=>{try{if(enabled())store()?.setItem(KEY,encode(snapshot({p,stats,w,pitch:pitch.get(),selected:weapon.get(),bus:bus(),deck:deck(),dive:dive(),berth:berth()},Date.now(),updating)))}catch{}}
   const leave=()=>{
     if(!enabled())return
     try{exit()}catch{}

@@ -81,8 +81,12 @@ export function setVolume(v){
   try{if(browser)localStorage.setItem('soundVolume',volume)}catch{}
   if(ctx)for(const g of [master,speech])g.gain.setTargetAtTime(LOUD*volume/100,ctx.currentTime,.05)
 }
-let ctx=null,master,speech,street,noise,engine,screech,cabin,button,next=0,pedalNow=null,fresh=0
+const clear=20000,muffled=480
+let ctx=null,wet=null,drowned=false,master,speech,street,noise,engine,screech,cabin,button,next=0,pedalNow=null,fresh=0
 const last={x:NaN,z:NaN,walked:.9}
+// B2212: the ear is under water, or comes up again (deep.js).
+export function drown(on){drowned=!!on;if(wet)wet.frequency.setTargetAtTime(on?muffled:clear,ctx.currentTime,on?.05:.12)}
+export const drownedAt=()=>wet?.frequency.value??(drowned?muffled:clear)
 export const status=()=>({...state,context:ctx?.state||'none'})
 // B1330: the cabin nodes as they are now, for the browser check.
 export const cabinNodes=()=>cabin&&{engineHz:cabin.hull.frequency.value,engineGain:cabin.trim.gain.value,streetHz:cabin.dull.frequency.value,streetGain:cabin.street.gain.value,engines:state.engines}
@@ -100,7 +104,10 @@ function build(){
     glue.threshold.value=-20;glue.knee.value=14;glue.ratio.value=3;glue.attack.value=.008;glue.release.value=.25
     // B1776: spoken words go beside the master, as loud, so that the echo (reverb.js) can take less of them.
     speech=ctx.createGain();speech.gain.value=master.gain.value;speech.connect(shelf)
-    master.connect(shelf);shelf.connect(glue);glue.connect(ctx.destination)
+    // B2212: under water everything the town and the boat make goes through this one filter (drown); words and the sonar, which one
+    // hears inside the hull, do not. The ear is the same either way: no sound knows of it.
+    wet=ctx.createBiquadFilter();wet.type='lowpass';wet.Q.value=.6;wet.frequency.value=drowned?muffled:clear
+    master.connect(wet);wet.connect(shelf);shelf.connect(glue);glue.connect(ctx.destination)
     // B1330: the street bus: what is heard from outside the player's ride goes through one gain and one low-pass,
     // and the own engine and tyres through another low-pass and trim (cabin-rules.js). Made once per context.
     const lane=ctx.createGain(),dull=ctx.createBiquadFilter(),hull=ctx.createBiquadFilter(),trim=ctx.createGain()

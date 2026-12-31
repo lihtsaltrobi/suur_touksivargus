@@ -1,6 +1,6 @@
 # Books of what one has seen (B2100, B2103)
 
-Birds, wild mammals, and the fish of B2105 (`docs/fishing.md`); another book is another entry in the same system.
+Birds, wild mammals, the fish of B2105 (`docs/fishing.md`) and the wrecks of B2212; another book is another entry in the same system.
 
 - **`public/nature-rules.js`** has one entry per book: who sells it and where, the prices of the book and a hint, the steps with a prize, and `rules`, the module with its kinds.
 - **`public/watch-rules.js`** is what the books' rules share: who is about at which hour and season, how a place's animals share its ground, when one takes fright, when one counts as seen.
@@ -24,6 +24,13 @@ Birds, wild mammals, and the fish of B2105 (`docs/fishing.md`); another book is 
 - **An animal in a zoo never counts.** The server takes a sighting only with the id of a place in `places` of the rules, and only from who stands within `reach()` of that place at an hour the kind is about. A zoo's animals are drawn by the zoo's own code, are not in `places` and are never given to `watch()`, so the glasses hold no ring on them. A test keeps every wild place out of sight of the zoo.
 
 A new beast: its measures in `tools/blender/beasts.py`, its colours in `looks` of `public/beasts-art.js`, its line and two places in `public/beasts-rules.js`, its voice in `public/beast-voices.js`, its prints in `trails` when it is about in winter. Then `node dev/bird-photos.mjs --book beast --url …` and `node dev/birds-check.mjs --book beast --url …`; `node dev/birds-play.mjs --book beast --mode keys|touch|pad` plays from the first animal to the book.
+
+## The wrecks (B2212)
+
+- `public/wreck-rules.js` has the ships: where and how deep each lies in the bay of `deep-rules.js`, its solid blocks (a submarine goes over them as over the floor), the find and its euros. `public/wreck-art.js` builds one in parts, so that no picture carries a whole ship.
+- A find is given by the server alone (`server/msg/wrecks.mjs`): somebody aboard has held the lamp on it (`light`), then the grab closes round it (`take`), and the captain's own position and depth must allow both. Everybody aboard who has not had it gets it, once.
+- `public/sonar-rules.js`: what comes back along the beam. It never says what a thing is, only how strong, how far and how clean. `public/sub-crew-rules.js`: the places aboard; `public/sub-crew.js` is both on the page.
+- A new wreck: a row in `wreck-rules.js`, its shape and its find in `wreck-art.js`, `node dev/wreck-photos.mjs --url …` for the book; `tests/wrecks.test.mjs` says when it lies wrong. `node dev/wreck-check.mjs` plays a search through with two pages, or alone.
 
 ## A new book
 

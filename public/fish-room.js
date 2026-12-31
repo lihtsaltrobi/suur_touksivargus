@@ -21,7 +21,7 @@ const BOOK='fish',S=N.books[BOOK]
 // In the glass front of the hangar, which looks south; a: the way out.
 export const door={x:S.seller.x,z:S.seller.z,a:-hangar.angle}
 const step={x:door.x+Math.sin(door.a)*1.2,z:door.z+Math.cos(door.a)*1.2}
-mapMarks.push({x:step.x,z:step.z,color:0x2f6f9f,icon:'K',label:S.seller.name+' · kalaraamat ja vihjed'})
+mapMarks.push({x:step.x,z:step.z,color:0x2f6f9f,icon:'K',label:S.seller.name+' · Kalaraamat ja Vrakiraamat'})
 let front=null,v=null,keeper=null,sailor=null
 function facade(){
   const g=group(outside,door.x,floor(step.x,step.z),door.z,door.a)
@@ -29,9 +29,10 @@ function facade(){
 }
 const table=keeperOf(BOOK,{name:'Ankru-Anu',who:()=>keeper,there:()=>!!v,
   ...lines.fish})
+// B2212: the sailor by the submarine has the book of wrecks and knows where they lie.
+const diver=keeperOf('wreck',{name:'Arvo Periskoop',who:()=>sailor,there:()=>!!v,...lines.wreck})
 // What can be looked at: where one stands, the label, the words.
 const sights=[
-  {x:3.3,z:-1.35,r:1.5,label:'Vaata allveelaeva',by:()=>sailor,title:'Arvo Periskoop',text:'„Lembe. Sees elas kolmkümmend meest ja üks pliit. Kes norskas, see magas torpeedo kõrval.“',yes:'Kitsas värk'},
   {x:3.3,z:2,r:1.4,label:'Vaata kalapaati',at:{x:4.5,y:1.3,z:3.1},title:'Kalapaat',text:'Männilaudadest ja tõrvast. Sellega käidi räimel, tagasi tuldi nina järgi.',yes:'Lõhnab õigesti'},
   {x:-4.6,z:2.2,r:1.3,label:'Vaata poisid üle',at:{x:-5.6,y:1.6,z:3.2},title:'Poid',text:'Punane jääb sadamasse tulles vasakule, roheline paremale. Kollane tähendab, et loe kaarti.',yes:'Jätan meelde'}
 ]
@@ -91,17 +92,18 @@ function build(){
   keeper=person(-4.2,-3.3,Math.PI,2,{model:1,hair:2,hairColor:4,skin:0,gear:0,bag:3,tall:1,mass:1,fit:[7,3,1,2,1,2]});sailor=person(1.35,-1.55,Math.PI,5,{model:0,hair:0,hairColor:6,skin:0,gear:3,bag:3,tall:2,mass:1,fit:[7,3,1,1,1,2]})
 }
 const room={id:S.room,manifest:{name:S.seller.name,peaceful:true},
-  enter(o){v=o;v.warp(0,4);build();way(v,0,Z-.15,Math.PI,{half:.7,leaf:0x1f4d73});table.open()},
+  enter(o){v=o;v.warp(0,4);build();way(v,0,Z-.15,Math.PI,{half:.7,leaf:0x1f4d73});table.open();diver.open()},
   tick(){
     const t=G.elapsed;poseNpc(keeper.j,0,0,t);poseNpc(sailor.j,0,0,t+3)
     for(const q of [keeper,sailor])q.rotation.y+=wrap(headingTo(q.position,v.p)-q.rotation.y)*.06
     if(!ui.modal){
       if(Math.hypot(v.p.x+4.2,v.p.z+1.6)<1.7)v.prompt('E','Räägi · Ankru-Anu',table.talk)
+      else if(Math.hypot(v.p.x-3,v.p.z+1.35)<1.7)v.prompt('E','Räägi · Arvo Periskoop',diver.talk)
       else for(const q of sights)if(Math.hypot(v.p.x-q.x,v.p.z-q.z)<q.r){v.prompt('E',q.label,()=>ui.choose(q.title,q.text,[[q.yes,()=>{}]],{who:q.by?.()||q.at}));break}
     }
-    return S.seller.name+' · raamat, vihjed ja auhinnad leti juures · uks viib õue'
+    return S.seller.name+' · Kalaraamat leti juures, Vrakiraamat allveelaeva juures · uks viib õue'
   },
-  exit(){table.close();v=keeper=sailor=null}
+  exit(){table.close();diver.close();v=keeper=sailor=null}
 }
 export const visit=()=>{if(!w.game&&p.room==='city'&&distance(step)<6)enter(room)}
 onPrompt(78.25,()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.carry&&distance(step)<2.4&&Math.abs(p.y-floor(step.x,step.z))<2?ask('E','Sisene · '+S.seller.name,visit):false)
@@ -114,4 +116,4 @@ onFrame(493.84,dt=>{
   if(front)front.position.y=floor(step.x,step.z)
   if(!front&&d>600)return seldom
 })
-testApi({fishRoom:{door,step,visit,talk:table.talk,sights,get v(){return v},get front(){return front&&{x:front.position.x,y:front.position.y,z:front.position.z,n:front.children.length}}}})
+testApi({fishRoom:{door,step,visit,talk:table.talk,diver:diver.talk,sights,get v(){return v},get front(){return front&&{x:front.position.x,y:front.position.y,z:front.position.z,n:front.children.length}}}})
