@@ -257,62 +257,113 @@ def steamer():
 # ------------------------------------------------------------------------------------------------------ the island ferries
 SIZES = {'big': (100, 20, 2.45), 'small': (52, 13, 2.2)}   # ferry-rules.js sizes and layout(): keep them the same
 def praam(size):
-    """Both ends alike. The house, the bridge, its column, the deck and the bulwarks lie exactly where layout() has them."""
-    g = Vessel(); L, B, D = SIZES[size]; big = size == 'big'; e, b = L / 2, B / 2; taper = 8 if big else 5; open_ = B * .5; n = B * .29
-    w = 5.2 if big else 3.4; hl = (.22 if big else .18) * L; v0, v1, hh = b - .3 - w, b - .3, 5.8 if big else 4.6; br = (7.4, 10) if big else (6.2, 8.4)
-    # The hull: its ends are drawn in to the ramp and rise out of the water. lines run from the one end to the other.
-    line = lambda y, x, end, t: [(n * x / b, y, end), (x, y, end - t), (x, y, -end + t), (n * x / b, y, -end)]
-    rows = [line(-2.6, b * .82, e - 7 * L / 100, taper * .8), line(-.5, b * .97, e - 2.6, taper), line(.35, b, e, taper), line(D - 1.05, b, e, taper), line(D - .55, b, e, taper), line(D, b, e, taper)]; mats = ['rust', 'rust', 'hull', 'band', 'hull']
-    g.rows(rows, mats)
-    for a, c, m in zip(rows, rows[1:], mats):
-        for i, s in ((0, 1), (3, -1)): g.end(a[i], c[i], m, (0, -.2, s))
-    g.deck('hull', rows[-1]); g.deck('asphalt', [(x - .3, y + .05, z - (.12 if z > 0 else -.12)) for x, y, z in rows[-1]])
-    x = -b + 3.2
-    while x < v0 - 1: g.poly('yellow', [(x - .07, D + .1, -L * .4), (x + .07, D + .1, -L * .4), (x + .07, D + .1, L * .4), (x - .07, D + .1, L * .4)], out=(0, 1, 0)); x += 3.2
-    for s in (-1, 1): # the stop line before each ramp
-        g.poly('yellow', [(-open_ / 2, D + .1, s * (e - 1.4)), (open_ / 2, D + .1, s * (e - 1.4)), (open_ / 2, D + .1, s * (e - 1.1)), (-open_ / 2, D + .1, s * (e - 1.1))], out=(0, 1, 0))
-    # The bulwarks, half a metre thick, with a white rail and the freeing ports low in them.
-    o = lambda y: [(open_ / 2 + .42, y, e - .1), (b, y, e - taper + .1), (b, y, -e + taper - .1), (open_ / 2 + .42, y, -e + .1)]; i_ = lambda y: [(open_ / 2 + .08, y, e - .5), (b - .5, y, e - taper - .1), (b - .5, y, -e + taper + .1), (open_ / 2 + .08, y, -e + .5)]
-    H = D + 1.1; g.rows([o(D), o(H - .16), o(H + .05)], ['hull', 'white'])
-    for k in range(3): p, q, t = i_(D), i_(H + .05), o(H + .05); g.face_('hull+', [p[k], p[k + 1], q[k + 1], q[k]], out=(-1, 0, 0)); g.face_('white+', [t[k], t[k + 1], q[k + 1], q[k]], out=(0, 1, 0))
-    for k, s in ((0, 1), (3, -1)): g.face_('white+', [o(D)[k], i_(D)[k], i_(H)[k], o(H)[k]], out=(-.3, 0, s))
-    m = 9 if big else 5
-    for k in range(m): z = (k - (m - 1) / 2) * (L - 2 * taper) / m; g.poly('dark+', [(b + .03, D + .12, z - .6), (b + .03, D + .12, z + .6), (b + .03, D + .34, z + .6), (b + .03, D + .34, z - .6)], out=(1, 0, 0))
-    # The passenger house on the right: two storeys of windows, doors to the deck, a roof that stands out, rafts on it.
-    hx, T = (v0 + v1) / 2, D + hh; g.block('white', rect(w / 2, D, -hl, hl, hx), rect(w / 2, T, -hl, hl, hx)); r = lambda y, k: rect(w / 2 + k, y, -hl - k, hl + k, hx); g.block('roof', r(T, .22), r(T + .28, .22), bottom='white'); g.block('roof', r(T + .28, .22), r(T + .42, -.2), top='roof')
-    ys = (D + 1.65, T - 1.25); step = 2.2; k = int((2 * hl - 3) / step); z0 = -k * step / 2; doors = (-hl * .55, hl * .55)
-    for x, s in ((v0 - .05, -1), (v1 + .05, 1)):
-        for y in ys:
-            for i in range(k + 1):
-                z = z0 + i * step
-                if s < 0 and y == ys[0] and any(abs(z - d) < 1.4 for d in doors): continue
-                g.poly('pane', [(x, y - .55, z - .8), (x, y - .55, z + .8), (x, y + .55, z + .8), (x, y + .55, z - .8)], out=(s, 0, 0))
-        if s < 0:
-            for d in doors: g.poly('roof', [(x, D + .1, d - .65), (x, D + .1, d + .65), (x, D + 2.3, d + .65), (x, D + 2.3, d - .65)], out=(s, 0, 0)); g.poly('pane', [(x - .04, D + 1.3, d - .35), (x - .04, D + 1.3, d + .35), (x - .04, D + 2, d + .35), (x - .04, D + 2, d - .35)], out=(s, 0, 0))
+    """B2320: a double-ended island ferry. Both ends are alike: a high coloured hull that is drawn in to the ramp and open there, the white house over the
+    car deck on a casing along each side, the bridge in the middle on top. All of it lies where layout() in ferry-rules.js has it."""
+    g = Vessel(); L, B, D = SIZES[size]; e, b = L / 2, B / 2
+    both = lambda q: q + [(x, y, -z) for x, y, z in reversed(q)]
+    def wall(x, y0, y1, z0, z1, mat, out=(1, 0, 0)): g.poly(mat, [(x, y0, z0), (x, y0, z1), (x, y1, z1), (x, y1, z0)], out=out)
+    big = size == 'big'
+    # The plan of the side at the deck, from the end to amidships, and how high the bulwark stands there.
+    side = [(6.5, e, 3.6), (8.3, e - 2.6, 3.55), (9.55, e - 6, 3.3), (b, e - 11, 2.75), (b, 31, 2.4)] if big else [(4.4, e, 2.2), (5.5, e - 1.7, 2.1), (6.2, e - 4, 1.75), (b, e - 7, 1.3), (b, 17, 1.3)]
+    n = len(side)
+    line = lambda y, k, back: both([(x * k, y, z - back * (1 - i / (n - 1)) ** 1.5) for i, (x, z, _) in enumerate(side)])
+    foul = .35 if big else .3; top = both([(x, D + h, z) for x, z, h in side]); flat = line(D, 1, 0)
+    rows = [line(-2.6, .84, 7 if big else 4), line(-.5, .97, 3 if big else 1.8), line(foul, 1, 1.2 if big else .7), line(foul + .22, 1, 1.05 if big else .6), flat, top]
+    g.rows(rows, ['rust', 'rust', 'white', 'hull', 'hull'])
+    for a, c, m in zip(rows[:4], rows[1:5], ['rust', 'rust', 'white', 'hull']):
+        for i, s in ((0, 1), (-1, -1)): g.end(a[i], c[i], m, (0, -.2, s))
+    g.deck('asphalt', [(x - .05, D + .04, z) for x, y, z in flat])
+    # The bulwark: a white rail on top and its inside.
+    t = .35; ins = lambda q, y=None: [(x - t, h if y is None else y, z) for x, h, z in q]; it, fl = ins(top), ins(flat, D)
+    for i in range(len(top) - 1):
+        if i == n - 1: continue                                       # amidships the casing stands there
+        g.face_('white+', [top[i], top[i + 1], it[i + 1], it[i]], out=(0, 1, 0)); g.face_('inner+', [fl[i], fl[i + 1], it[i + 1], it[i]], out=(-1, 0, 0))
+    for i, s in ((0, 1), (-1, -1)): g.face_('white+', [flat[i], fl[i], it[i], top[i]], out=(0, 0, s))
+    # Lanes between the cars, the stop lines before the ramps, yellow kerbs along the casings.
+    lanes = [-4.8, -1.6, 1.6, 4.8] if big else [-1.7, 1.7]; stripe = lambda x0, x1, z0, z1, m='yellow': g.poly(m, [(x0, D + .09, z0), (x1, D + .09, z0), (x1, D + .09, z1), (x0, D + .09, z1)], out=(0, 1, 0))
+    for x in lanes: stripe(x - .07, x + .07, -e + 9, e - 9, 'white')
+    for s in (-1, 1): stripe(-side[0][0] + .6, side[0][0] - .6, s * (e - 1.7), s * (e - 1.35))
+    if big:
+        # The casings: white outside from the bulwark up, with a row of open ports; grey inside with doors and a hazard kerb.
+        R, H1, H2, H3, top3 = 31, 5.2, 8, 10.6, 13.4
+        g.poly('white+', [(b, D + 2.4, -R), (b, D + 2.4, R), (b, D + H1, R), (b, D + H1, -R)], out=(1, 0, 0))
+        for i in range(12): z = (i - 5.5) * 5; wall(b + .03, D + 3, D + 4.3, z - 1.5, z + 1.5, 'dark+')
+        g.poly('inner+', [(8.4, D, -29), (8.4, D, 29), (8.4, D + H1, 29), (8.4, D + H1, -29)], out=(-1, 0, 0)); g.poly('yellow+', [(8.37, D, -29), (8.37, D, 29), (8.37, D + .5, 29), (8.37, D + .5, -29)], out=(-1, 0, 0))
+        for z in (-20, 0, 20): wall(8.36, D + .15, D + 2.35, z - .7, z + .7, 'band+', (-1, 0, 0))
+        for s in (-1, 1): g.poly('white+', [(8.4, D, s * 29), (b, D, s * 29), (b, D + H1, s * R), (8.4, D + H1, s * R)], out=(0, 0, s))
+        g.poly('inner', [(-8.4, D + H1, -R), (8.4, D + H1, -R), (8.4, D + H1, R), (-8.4, D + H1, R)], out=(0, -1, 0))
+        # The saloon: the full breadth, its ends leaning in; a dark band of windows all the way, a sash of points under it.
+        S = 27.4; lo, hi = rect(b, D + H1, -R, R), rect(b - .15, D + H2, -S, S); g.block('white', lo, hi, top='grey')
+        for i in range(16): z = (i - 7.5) * 3.3; g.poly('pane+', [(b + .02, D + 6.15, z - 1.5), (b + .02, D + 6.15, z + 1.5), (b - .06, D + 7.45, z + 1.5), (b - .06, D + 7.45, z - 1.5)], out=(1, 0, 0))
+        for i in range(24): z = (i - 11.5) * 2.4; g.poly('band+', [(b + .05, D + 5.02, z - 1.2), (b + .05, D + 5.02, z + 1.2), (b + .04, D + 5.95, z)], out=(1, 0, 0))
+        f = lambda y: R + (S - R) * (y - H1) / (H2 - H1)
+        for s in (-1, 1):
+            for i in range(5): x = (i - 2) * 3.7; g.poly('pane', [(x - 1.6, D + 6.2, s * (f(6.2) + .06)), (x + 1.6, D + 6.2, s * (f(6.2) + .06)), (x + 1.6, D + 7.45, s * (f(7.45) + .06)), (x - 1.6, D + 7.45, s * (f(7.45) + .06))], out=(0, 0, s))
+            # The coloured board over the mouth of the car deck.
+            g.poly('hull', [(-8.4, D + 4.45, s * (R + .02)), (8.4, D + 4.45, s * (R + .02)), (8.4, D + H1 + .5, s * (f(H1 + .5) + .05)), (-8.4, D + H1 + .5, s * (f(H1 + .5) + .05))], out=(0, 0, s))
+            g.poly('hull', [(-8.4, D + 4.45, s * (R - .5)), (8.4, D + 4.45, s * (R - .5)), (8.4, D + H1, s * (R - .5)), (-8.4, D + H1, s * (R - .5))], out=(0, 0, -s))
+        # The deck house over it, the rail round the open deck, the boats and the rafts.
+        w2, z2 = 7, 15.5; g.block('white', rect(w2, D + H2, -z2 - 2, z2 + 2), rect(w2 - .1, D + H3, -z2, z2), top='grey')
+        for i in range(12): z = (i - 5.5) * 2.6; wall(w2 + .02, D + 8.75, D + 9.85, z - .95, z + .95, 'pane+')
+        for s in (-1, 1):
+            for x in (-4, 0, 4): g.poly('pane', [(x - 1.7, D + 8.8, s * (z2 + 1.42)), (x + 1.7, D + 8.8, s * (z2 + 1.42)), (x + 1.7, D + 9.9, s * (z2 + .6)), (x - 1.7, D + 9.9, s * (z2 + .6))], out=(0, .2, s))
+            for y in (.55, 1.1): g.tube('white', [(-b + .35, D + H2 + y, s * (S - .2)), (b - .35, D + H2 + y, s * (S - .2))], 3, .035)
+            g.tube('steel', [(0, D + H2, s * (S - 3)), (0, D + H2 + 8.5, s * (S - 3))], 4, [.24, .1]); g.box('white', 0, D + H2 + 6.4, s * (S - 3), 2.2, .16, .16, skip='b')
+        for y in (.55, 1.1): g.tube('white+', [(b - .35, D + H2 + y, -S + .2), (b - .35, D + H2 + y, S - .2)], 3, .035)
+        for i in range(12): z = (i - 5.5) * 4.9; g.tube('white+', [(b - .35, D + H2, z), (b - .35, D + H2 + 1.1, z)], 3, .035)
+        for z in (-21.5, 21.5): lifeboat(g, b - 1.35, D + H2 + 1.7, z, 6.6, 2.1, 1.5)
+        for z in (-12, -9.4, 9.4, 12): g.tube('white+', [(b - 1.4, D + H2 + .8, z - .8), (b - 1.4, D + H2 + .8, z + .8)], 6, .5, ends=(1, 1))
+        for z in (-10.4, 10.4): funnel(g, D + H3, z - 1.9, z + 1.9, 4.6, 1.25, 0, 4.7, 'funnel', 'dark', 1); funnel(g, D + H3, z - 1.9, z + 1.9, 4.6, 1.25, 0, -4.7, 'funnel', 'dark', 1)
+        bw, bz, by, bt, wing = 6.4, 4.1, H3, top3, b + .4
+    else:
+        # Ormsö's kind: a white side with a wide opening at each end of it, a casing in the middle and the wheelhouse on top.
+        H1, H2 = 4.6, 5.2; o, m, y1 = 17, 9.4, 3.7
+        g.poly('white+', [(b, D + y1, -o), (b, D + y1, o), (b, D + H2, o - 1.6), (b, D + H2, -o + 1.6)], out=(1, 0, 0)); g.poly('white+', [(b - .5, D + y1, -o), (b - .5, D + y1, o), (b - .5, D + H2, o - 1.6), (b - .5, D + H2, -o + 1.6)], out=(-1, 0, 0))
+        for s in (-1, 1):
+            q = lambda x: [(x, D + 1.3, s * (o + 1.4)), (x, D + 1.3, s * (o - .4)), (x, D + y1, s * (o - 1.8)), (x, D + H2 - .3, s * (o - 1.3)), (x, D + y1, s * o)]
+            g.poly('white+', q(b), out=(1, 0, 0)); g.poly('white+', q(b - .5), out=(-1, 0, 0)); g.poly('white+', [(b, D + 1.3, s * (o + 1.4)), (b - .5, D + 1.3, s * (o + 1.4)), (b - .5, D + H2, s * (o - 1.6)), (b, D + H2, s * (o - 1.6))], out=(0, .3, s))
+            g.poly('white+', [(b, D + y1, s * (m + .2)), (b, D + y1 - 1.2, s * (m - .1)), (b, D + y1, s * (m + 1.8))], out=(1, 0, 0)); g.poly('white+', [(b, D + 1.3, s * (o - .4)), (b - .5, D + 1.3, s * (o - .4)), (b - .5, D + y1, s * (o - 1.8)), (b, D + y1, s * (o - 1.8))], out=(0, 0, -s))
+            g.poly('white+', [(5.1, D, s * 9), (b, D, s * 9), (b, D + H1, s * m), (5.1, D + H1, s * m)], out=(0, 0, s))
+        g.poly('white+', [(b, D + y1, -o), (b - .5, D + y1, -o), (b - .5, D + y1, o), (b, D + y1, o)], out=(0, -1, 0)); g.poly('white+', [(b, D + H2, -o + 1.6), (b - .5, D + H2, -o + 1.6), (b - .5, D + H2, o - 1.6), (b, D + H2, o - 1.6)], out=(0, 1, 0))
+        g.poly('white+', [(b, D + 1.3, -m), (b, D + 1.3, m), (b, D + y1, m), (b, D + y1, -m)], out=(1, 0, 0)); g.poly('inner+', [(5.1, D, -9), (5.1, D, 9), (5.1, D + H1, m), (5.1, D + H1, -m)], out=(-1, 0, 0)); g.poly('yellow+', [(5.07, D, -9), (5.07, D, 9), (5.07, D + .45, 9), (5.07, D + .45, -9)], out=(-1, 0, 0))
+        for z in (-5, 5): wall(5.05, D + .1, D + 2.2, z - .5, z + .5, 'band+', (-1, 0, 0))
+        for z in (-6.9, -4.6, 4.6, 6.9): wall(b + .03, D + 2, D + 3, z - .8, z + .8, 'pane+')
+        # A round sun in the line's colour, and a sash of stripes along the side.
+        for r, k, c in ((1.45, .04, 'band+'), (.95, .06, 'white+'), (.5, .08, 'band+')): g.poly(c, [(b + k, D + 2.6 + r * math.cos(a * math.pi / 5), r * math.sin(a * math.pi / 5)) for a in range(10)], out=(1, 0, 0))
+        for y, h, c in ((4.0, .16, 'band+'), (4.28, .1, 'hull+'), (4.5, .16, 'band+')): wall(b + .03, D + y, D + y + h, -o + 2.4, o - 2.4, c)
+        R = 10; g.poly('inner', [(-5.1, D + H1, -R), (5.1, D + H1, -R), (5.1, D + H1, R), (-5.1, D + H1, R)], out=(0, -1, 0)); g.poly('grey', [(-b + .5, D + H2, -R), (b - .5, D + H2, -R), (b - .5, D + H2, R), (-b + .5, D + H2, R)], out=(0, 1, 0))
+        for s in (-1, 1): g.poly('hull', [(-6, D + H1, s * R), (6, D + H1, s * R), (6, D + H2 + .5, s * R), (-6, D + H2 + .5, s * R)], out=(0, 0, s)); g.poly('white', [(-6, D + H1, s * (R - .06)), (6, D + H1, s * (R - .06)), (6, D + H2 + .5, s * (R - .06)), (-6, D + H2 + .5, s * (R - .06))], out=(0, 0, -s))
+        for y in (.55, 1.1): g.tube('white+', [(b - .25, D + H2 + y, -o + 2), (b - .25, D + H2 + y, o - 2)], 3, .03)
+        for i in range(8): z = (i - 3.5) * 4.2; g.tube('white+', [(b - .25, D + H2, z), (b - .25, D + H2 + 1.1, z)], 3, .03)
+        for z in (-7, 7): g.tube('white+', [(4.4, D + H2 + .75, z - .7), (4.4, D + H2 + .75, z + .7)], 6, .45, ends=(1, 1)); funnel(g, D + H2, z - .8, z + .8, 2.7, .6, 0, 2.4, 'funnel', 'dark', 1)
+        bw, bz, by, bt, wing = 4.6, 3, H2, H2 + 2.6, 5.7
+    # The bridge: a white front to both ends, windows all round that lean out, a coloured roof, wings with a side light.
+    y = lambda k: D + by + (bt - by) * k; g.block('white', rect(bw, y(0), -bz, bz), rect(bw, y(.4), -bz, bz)); g.block('dark', rect(bw, y(.4), -bz, bz), rect(bw + .35, y(.86), -bz - .5, bz + .5))
+    m = 7 if big else 5
     for s in (-1, 1):
-        z = s * (hl + .05); g.poly('pane', [(hx - w * .36, ys[1] - .55, z), (hx + w * .36, ys[1] - .55, z), (hx + w * .36, ys[1] + .55, z), (hx - w * .36, ys[1] + .55, z)], out=(0, 0, s)); g.poly('roof', [(hx - .6, D + .1, z), (hx + .6, D + .1, z), (hx + .6, D + 2.3, z), (hx - .6, D + 2.3, z)], out=(0, 0, s))
-        funnel(g, T + .42, s * hl * .6 - 1.1, s * hl * .6 + 1.1, 2.7, .85, .3, hx - .4, 'funnel', 'dark', 1)
-    z = -hl + 3
-    while z < hl - 2:
-        if abs(z) > 4: g.tube('white', [(v1 - 1, T + .85, z - .75), (v1 - 1, T + .85, z + .75)], 6, .46, ends=(1, 1)); g.box('steel', v1 - 1, T + .52, z, .9, .3, .5, skip='bt')
-        z += 4.5
-    # A rail round the roof.
-    for x in (hx - w / 2 + .1, hx + w / 2 - .1):
-        for y in (T + .85, T + 1.3): g.tube('steel', [(x, y, -hl + .1), (x, y, -3.3)], 3, .035); g.tube('steel', [(x, y, 3.3), (x, y, hl - .1)], 3, .035)
-        for i in range(8): z = (-1 if i < 4 else 1) * (3.4 + (i % 4) * (hl - 3.6) / 3); g.tube('steel', [(x, T + .4, z), (x, T + 1.32, z)], 3, .035)
-    # The bridge right across, its windows leaning out under the name, on the house and one column on the left.
-    Y0, Y1 = D + br[0], D + br[1]; W = b + .6; g.block('white', rect(W, Y0, -2.8, 2.8), rect(W, Y0 + .55, -3, 3), bottom='white'); g.block('white', rect(W, Y0 + .55, -3, 3), rect(W, Y1, -3, 3)); g.block('roof', rect(W + .1, Y1, -3.2, 3.2), rect(W + .1, Y1 + .24, -3.2, 3.2), top='roof', bottom='white'); m = 6 if big else 4; y = Y0 + (.58 if big else .48), Y0 + (1.62 if big else 1.3)
-    for s in (-1, 1):
-        for i in range(m): x0, x1 = -W + .2 + (2 * W - .4) * (i + .04) / m, -W + .2 + (2 * W - .4) * (i + .96) / m; g.poly('pane', [(x0, y[0], s * 3.05), (x1, y[0], s * 3.05), (x1, y[1], s * 3.1), (x0, y[1], s * 3.1)], out=(0, 0, s))
-        for z in (-1.45, 1.45): g.poly('pane', [(s * (W + .05), y[0], z - 1.3), (s * (W + .05), y[0], z + 1.3), (s * (W + .05), y[1], z + 1.3), (s * (W + .05), y[1], z - 1.3)], out=(s, 0, 0))
-        g.box('steel', s * (W - 1.4), Y1 + .7, 0, 1.4, 1, 1.4, skip='b')
-    c = -b + .9; g.block('white', rect(.6, D, -1.2, 1.2, c), rect(.6, Y0, -1.2, 1.2, c)); g.block('white', rect(.6, Y0 - 1, -1.2, 1.2, c), rect(.6, Y0, -2.6, 2.6, c), skip=(1, 3))
-    for x in (c - .62, c + .62): g.poly('white', [(x, Y0 - 1, -1.2), (x, Y0 - 1, 1.2), (x, Y0, 2.6), (x, Y0, -2.6)], out=(1 if x > c else -1, 0, 0))
-    g.poly('yellow', [(c + .63, D, -1.2), (c + .63, D, 1.2), (c + .63, D + 1, 1.2), (c + .63, D + 1, -1.2)], out=(1, 0, 0))
-    mast(g, Y1 + .24, 0, 4.6, 1.5)
-    for s in (-1, 1):
-        for x in (-1, 1): g.lathe([(D + .05, .24, 'dark'), (D + .62, .24, 'dark'), (D + .62, .34, 'dark'), (D + .8, .34, 'dark')], 6, x * (open_ / 2 + 1.4), s * (e - taper + 1.5), top='dark')
+        for i in range(m): x0, x1 = -bw + 2 * bw * (i + .07) / m, -bw + 2 * bw * (i + .93) / m; k = 1 + .35 / bw * .9; g.poly('pane', [(x0, y(.44), s * (bz + .08)), (x1, y(.44), s * (bz + .08)), (x1 * k, y(.83), s * (bz + .52)), (x0 * k, y(.83), s * (bz + .52))], out=(0, 0, s))
+    for i in range(3): z0, z1 = -bz + 2 * bz * (i + .07) / 3, -bz + 2 * bz * (i + .93) / 3; g.poly('pane+', [(bw + .07, y(.44), z0), (bw + .07, y(.44), z1), (bw + .37, y(.83), z1), (bw + .37, y(.83), z0)], out=(1, 0, 0))
+    g.block('roof', rect(bw + .8, y(.86), -bz - 1, bz + 1), rect(bw + .6, y(1), -bz - .8, bz + .8), top='roof', bottom='white')
+    if big:
+        g.block('white', rect((wing - bw) / 2, y(0) - .25, -1.6, 1.6, (wing + bw) / 2), rect((wing - bw) / 2, y(.4), -1.6, 1.6, (wing + bw) / 2), bottom='white', top='grey'); g.block('white', rect((wing - bw) / 2, y(0) - .25, -1.6, 1.6, -(wing + bw) / 2), rect((wing - bw) / 2, y(.4), -1.6, 1.6, -(wing + bw) / 2), bottom='white', top='grey')
+    g.box('green', wing + .06, y(.2), 0, .1, .5, .9); g.box('red', -wing - .06, y(.2), 0, .1, .5, .9)
+    mast(g, y(1), 0, 5.4 if big else 3.6, 1.6 if big else 1.1)
+    if big:
+        for s in (-1, 1): g.box('steel', s * (bw - 1.4), y(1) + .4, 0, 1.2, .9, 1.2, skip='b')
+    for s in (-1, 1):                                                  # bollards inside the ends
+        g.box('dark', side[1][0] - 1, D + .4, s * (e - 4.4), .5, .8, .5, skip='b'); g.box('dark', -side[1][0] + 1, D + .4, s * (e - 4.4), .5, .8, .5, skip='b')
     return g
+def visor(size):
+    def make():
+        """The hood that closes one end: a prow of the hull's colour, hinged at the top of the bulwark (y = 0, z = 0) and reaching out along +z, its foot at -h."""
+        g = Vessel(); big = size == 'big'; w, h, r = (6.9, 3.0, 4.6) if big else (4.7, 1.9, 2.9)
+        up = [(w, .06, -.5), (w, .06, 1.2), (w * .62, .06, r * .8), (0, .06, r)]; mid = [(w, -h * .55, -.5), (w, -h * .55, 1.1), (w * .6, -h * .55, r * .68), (0, -h * .55, r * .86)]; lo = [(w * .98, -h, -.5), (w * .98, -h, .9), (w * .55, -h, r * .45), (0, -h, r * .58)]
+        g.rows([up, mid, lo], ['hull', 'hull'])
+        k = .22; q = lambda l: [(max(x - k, 0), y, z - (k * 1.6 if i else 0)) for i, (x, y, z) in enumerate(l)]; a, c = q(up), q(lo)
+        for i in range(3): g.face_('white+', [a[i], a[i + 1], c[i + 1], c[i]], out=(-1, 0, -1)); g.face_('white+', [lo[i], lo[i + 1], c[i + 1], c[i]], out=(0, -1, 0))
+        g.deck('hull', up); g.deck('white', [(x, y - .1, z) for x, y, z in a], up=-1)
+        return g
+    return make
 
 # ------------------------------------------------------------------------------------------------------------- small boats
 def boat_hull(g, Z, H, Y, levels, mats, chine, keel, rake=.7, flare=.12, foot=None):
@@ -475,6 +526,6 @@ def motor(L, B):
     return make
 
 MADE = {'ferry': lambda: car_ferry(184, 27, False), 'express': lambda: car_ferry(168, 25, True), 'ferryfunnel': funnels(184, [(0, -58)], False), 'expressfunnel': funnels(168, [(0, -56)], False), 'expresspair': funnels(168, [(-5, -56), (5, -56)], True),
-        'cruise': cruise, 'freight': freight, 'icebreaker': icebreaker, 'steamer': steamer, 'praambig': lambda: praam('big'), 'praamsmall': lambda: praam('small'),
+        'cruise': cruise, 'freight': freight, 'icebreaker': icebreaker, 'steamer': steamer, 'praambig': lambda: praam('big'), 'praamsmall': lambda: praam('small'), 'praambigvisor': visor('big'), 'praamsmallvisor': visor('small'),
         'kala': kala, 'purje': purje, 'jaht': jaht, 'yacht': yacht(9.4, 3), 'motor': motor(8, 2.8)}   # the shorter ones are these, drawn in (ships-art.js)
 if __name__ == '__main__': write(MADE, .003, 'B1827 SHIPS')

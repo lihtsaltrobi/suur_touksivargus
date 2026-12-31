@@ -7,6 +7,7 @@ import {into} from './small-lists.js'
 import {taken,seen} from './cycle-ways-rules.js'
 import {parkSeen,narrowed,HALF} from './half-parking-rules.js'
 import {OnKey} from './on-key.js'
+import {harbourNear,harbourWay} from './ferry-harbour-data.js'
 
 // Whether a tile lies outside the towns, by the id of one of its cars.
 export const country=id=>{const [x,z]=id.split(',',2).map(Number);return centres.every(([u,v])=>Math.hypot(x-u,z-v)>=6500)}
@@ -44,7 +45,7 @@ const unit=(a,b)=>{
 // nodes: a network to go on with (couriers-rules.js builds its own piece by piece).
 export function network(ways,bans=[],nodes=new Map()){
   for(const way of ways){
-    const {line,width,oneway,lanes}=way,keys=keysOf(line)
+    const {line,width,oneway,lanes}=way,keys=keysOf(line),port=line.length>1&&harbourNear(line[0])
     let ka,kb=keys[0]
     for(let i=1;i<line.length;i++){
       const a=line[i-1],b=line[i],dx=b[0]-a[0],dz=b[1]-a[1],len=Math.sqrt(dx*dx+dz*dz)
@@ -52,6 +53,7 @@ export function network(ways,bans=[],nodes=new Map()){
       if(len<.1)continue
       const edge={a,b,ka,kb,width,len,oneway:!!oneway,lanes:lanes||0,way,first:i===1,last:i===line.length-1}
       if(way.turns)edge.turns=way.turns
+      if(port&&harbourWay(a,b))edge.port=true // B2320: the queue's
       into(nodes,ka,edge);into(nodes,kb,edge)
     }
   }

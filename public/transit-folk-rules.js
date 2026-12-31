@@ -7,7 +7,8 @@ import {point,timetable,wait,DOORS,laneSide} from './transit.js'
 import {ownTime,stopTimes} from './transit-late.js'
 import {trainSets,car,isTrain,opens} from './trainride-rules.js'
 import {shapes,bodyOf} from './transit-kinds-rules.js'
-import {toWorld,lower,raise,berth,lines as ferryLines} from './ferry-rules.js'
+import {lower,raise,layout,lines as ferryLines} from './ferry-rules.js'
+import {yards,quayPoint,bar,hours} from './ferry-harbour-rules.js'
 import {OnKey} from './on-key.js'
 
 export const pace=1.3,early=45 // m/s on foot; seconds before the vehicle comes that the first ones wait at the stop
@@ -108,32 +109,32 @@ export function stopsOf(s){
   return [i-1,i,i+1].filter(j=>j>=0)
 }
 
-// ---- Ferries. Foot passengers come out of the passenger house onto the car deck, walk out over the ramp onto the quay
-// and inland; the new ones wait on the quay and walk aboard to the house before the ramp comes up. deck: 1 on the
-// deck, 0 on the quay (the ramp between).
+// ---- Ferries. Foot passengers come out of the casing's door onto the car deck, walk along its side, out over the ramp and inland by the
+// harbour's green path; the new ones wait by the quay's edge and walk aboard before the ramp comes up. deck: 1 on the deck, 0 on the quay
+// (the ramp between).
 export function atBerth(s,t){
   if(s.doing!=='kai')return []
-  const q=ferryLines[s.line],b=berth(q,s.at),since=q.dock-s.leaves,end=s.at?1:-1,L=s.length,house=s.beam/2-.3-(s.size==='big'?2.6:1.7)
-  const w=(u,v)=>{const p=toWorld(s,u,v);return [p.x,p.z]}
+  const y=yards.find(y=>y.berth.line===s.line&&y.berth.end===s.at),q=ferryLines[s.line],o=layout(s.size),since=q.dock-s.leaves
+  const at=(u,v,deck)=>{const p=quayPoint(y,u,y.foot*v);return [p.x,p.z,deck]}
   const base=mix(s.line,s.k,Math.round(s.departs)),out=[]
-  const inland=k=>[b.shore[0]-b.d[0]*k,b.shore[1]-b.d[1]*k]
+  // Along the casing, in between the bulwarks at the end, over the ramp and by the bar.
+  const side=o.casing.v0-.6,mid=Math.min(3.3,o.open/2-1.4),deck=r=>[at(-s.length*.36,side-r,1),at(-o.taper-1,side-r,1),at(-1,mid-r,1),at(7,mid-r,0),at(bar.u+1,3.2-r,0)]
   for(let n=0;n<10;n++){
-    const seed=mix(base,n,1),r1=hash(seed),lane=(r1-.5)*4
-    const pts=[[...w(0,house),1],[...w(end*L*.25,lane),1],[...w(end*(L/2-1),lane),1],[...w(end*(L/2+7),lane*.5),0],[...inland(r1*3).map((x,j)=>x+(j?b.d[0]:-b.d[1])*lane),0],[...inland(25+r1*15),0]]
+    const seed=mix(base,n,1),r1=hash(seed)
+    const pts=[...deck(r1*.8),...y.walk.map(([x,z])=>[x+(r1-.5)*.8,z+(r1-.5)*.8,0])]
     const t0=since-lower-1-n*1.6-r1
     const s1=t0*(pace+r1*.25)
     if(t0<0||s1>lineOf(pts))continue
     out.push(walker(`f${s.line}:${s.k}:${Math.round(s.departs)}:off:${n}`,seed,'off',pts,s1,false))
   }
-  for(let n=0;n<8;n++){
-    const seed=mix(base,n,2),r1=hash(seed),lane=(r1-.5)*4
-    const spot=inland(3+r1*6).map((x,j)=>x+(j?b.d[0]:-b.d[1])*lane*1.5)
-    const pts=[[...spot,0],[...w(end*(L/2+7),lane*.5),0],[...w(end*(L/2-1),lane),1],[...w(end*L*.25,lane),1],[...w(0,house),1]]
+  for(let n=0;n<y.wait.length;n++){
+    const seed=mix(base,n,2),r1=hash(seed),spot=y.wait[n]
+    const pts=[[...spot,0],...deck(r1*.8).reverse()]
     const len=lineOf(pts),arrive=q.dock-raise-3-n*2-r1*8,go=arrive-len/pace
     // They wait on the quay from when the ferry comes in until they walk aboard (after the others are off).
-    const t=since-Math.max(go,lower+20)
+    const t=since-Math.max(go,hours(q).open+n)
     if(t>len/pace)continue
-    if(t<=0)out.push({...still(`f${s.line}:${s.k}:${Math.round(s.departs)}:on:${n}`,seed,'on',spot,b.a),deck:0})
+    if(t<=0)out.push({...still(`f${s.line}:${s.k}:${Math.round(s.departs)}:on:${n}`,seed,'on',spot,y.berth.a+(r1-.5)),deck:0})
     else out.push(walker(`f${s.line}:${s.k}:${Math.round(s.departs)}:on:${n}`,seed,'on',pts,t*pace,false))
   }
   return out

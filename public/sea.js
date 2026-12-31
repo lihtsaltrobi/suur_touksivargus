@@ -6,6 +6,7 @@ import {crosses,rise} from './water-rules.js'
 import {wade} from './water-level-rules.js'
 import {late,finish} from './build-steps.js'
 import {now} from './season.js'
+import {quayAt} from './ferry-harbour-rules.js'
 import {onJetty} from './fish-rules.js'
 import {waveMap} from './waves.js'
 import {gustGlsl,windUniforms} from './wind-rules.js'
@@ -45,7 +46,7 @@ export function shoreOf(t){
 export function inBay(tile,x,z){
   const field=knownShore(tile)?.field,d=field&&shoreAt(field,x,z)
   const wet=d!=null?d<0:inStrips(tile,x,z)
-  return wet&&deck(tile,x,z)==null
+  return wet&&deck(tile,x,z)==null&&!quayAt(x,z) // B2320
 }
 
 // B2302: loops, for every spot of a tile's trees, lamps and posts asks these.

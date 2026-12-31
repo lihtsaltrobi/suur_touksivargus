@@ -23,11 +23,11 @@ export const wall=s=>hhmm.format(new Date(s*1000))
 // or a plane about to leave (seconds).
 export const soon={concert:600,singer:300,ferry:900,flight:600}
 // Where each starts: on free ground in the bundled tiles near the thing (tests/start.test.mjs checks them all).
-// The club's door in Rapla; the pavement before each ferry's ramp, facing the quay; outside each camp's gate, facing it.
+// The club's door in Rapla; beside the ticket booths of each ferry harbour, facing its lanes; outside each camp's gate, facing it.
 export const spots={
   club:{x:3866.6,z:48183.1,a:.49},
-  ferry:{VK:[{x:-70258.9,z:96313.8,a:.68},{x:-76944.8,z:96472.2,a:-1.31}],RH:[{x:-74915.5,z:59357,a:.71},{x:-96640.4,z:63598.1,a:-1.09}],
-    RS:[{x:-74800,z:59533.4,a:1.45},{x:-81217.1,z:52129.5,a:-2.63}],MK:[{x:-34768.3,z:134895.7,a:-2.68},{x:-40502.5,z:144757.1,a:-.59}]},
+  ferry:{VK:[{x:-70153.2,z:96470.4,a:.48},{x:-77084.7,z:96461.9,a:-1.68}],RH:[{x:-74750.9,z:59292.2,a:2.2},{x:-96707.6,z:63718.5,a:-.8}],
+    RS:[{x:-74710.2,z:59496.3,a:2.08},{x:-81209.6,z:52095,a:3.1}],MK:[{x:-34802.6,z:134864.8,a:-2.7},{x:-40561.7,z:144780.6,a:-1.17}]},
   desk:{x:3574,z:2410,a:-1.57},
   camps:{paldiski:{x:-37118.1,z:11200,a:-1.4},tapa:{x:69456,z:20056.6,a:-2.41},amari:{x:-29412.7,z:20422.7,a:.5}},
 }

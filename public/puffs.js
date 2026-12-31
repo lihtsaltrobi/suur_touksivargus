@@ -75,7 +75,7 @@ function ride(v,d,dt,slow){
       puff(bang[0],e[12]+e[0]*side+e[8]*lz,e[13]+e[1]*side+e[9]*lz,e[14]+e[2]*side+e[10]*lz,-e[8]*s.along*.16+e[0]*out,-e[10]*s.along*.16+e[2]*out,bang[2]*(pair[0]?1:.7))
     }
   }
-  if(up)return // B1996: off the ground they throw up nothing
+  if(up||v.me&&G.onFerry)return // B1996: off the ground they throw up nothing, nor on a ferry: there is only the sea floor under it (B2320)
   const go=Math.hypot(s.along,s.side)
   at.skid=skid;at.speed=go;at.road=s.road;at.loose=s.loose;at.snow=snow;at.rain=rain;at.pull=s.slowing;at.dust=s.dust
   const list=wheels(at)

@@ -229,7 +229,7 @@ import {hospitals,wake} from './public/hospital-rules.js'
 import {arrive,home} from './public/kutse-rules.js'
 import {busStops,alight} from './public/idavirumaa-rules.js'
 import {quays} from './public/math-rules.js'
-import {lines as ferryLines,landing as ferryLanding} from './public/ferry-rules.js'
+import {lines as ferryLines,landing as ferryLanding,carried as ferried} from './public/ferry-rules.js'
 import {parseId} from './public/transit.js'
 import {serverPerf} from './server/perf.mjs' // B1578
 import {clipList} from './server/voice.mjs' // B1936
@@ -735,7 +735,7 @@ const landings=[...hospitals.map(wake),...stations.map(([x,z])=>({x,z})),{x:0,z:
 // its reason; counted, logged, nothing refused. SHOT_CHECK=off turns both off (the jumps are still guarded as before).
 const shots=shotMode(process.env.SHOT_CHECK)==='off'?null:shotChecker()
 const leaps=leapGuard({free:!!debug||testClock&&process.env.LEAP!=='1',landings,log:shots&&throttle(60000),
-  onLine:(bus,x,z)=>{const at=parseId(bus);return !!at&&nearLine(at.index,x,z,80)}})
+  onLine:(bus,x,z)=>{const at=parseId(bus);return !!at&&nearLine(at.index,x,z,80)},carried:(a,t0,b,t)=>ferried(a,t0/1000,b,t/1000)})
 if(shots)setInterval(()=>{shots.summary();leaps.summary()},600000).unref() // the shadow counters, one line each when they moved
 // B1627 (doc step 8): health and death of city players on the server (server/health.mjs). HEALTH_SERVER=shadow (the
 // default) works the damage out and logs the difference only; =on decides PvP damage and death for pages that can take

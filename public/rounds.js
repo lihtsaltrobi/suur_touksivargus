@@ -55,7 +55,7 @@ export function* surveying(nodes,fit){
   let mine=surveys.get(nodes)
   if(!mine)surveys.set(nodes,mine=new Map())
   if(mine.has(fit))return mine.get(fit)
-  const ok=typeof fit==='number'?e=>e.width>=fit:fit,number=new Map(),list=[],ids=new Map(),edges=new Map(),byEdge=new Map()
+  const ok=typeof fit==='number'?e=>e.width>=fit&&!e.port:fit,number=new Map(),list=[],ids=new Map(),edges=new Map(),byEdge=new Map()
   let work=0
   for(const k of nodes.keys())number.set(k,number.size)
   const rules=[...nodes.keys()].map(k=>nodes.bans?.get(k))

@@ -6,6 +6,7 @@ import WebSocket from '../server/ws/wrapper.mjs'
 import {leapGuard,leap} from '../server/leap.mjs'
 import {hospitals,wake} from '../public/hospital-rules.js'
 import {cityPickups} from '../public/pickup-rules.js'
+import {lines,ferry,departures,toWorld,carried} from '../public/ferry-rules.js'
 
 const city=(x,z,o={})=>({room:'city',x,y:0,z,ride:'',...o})
 // Feeds snapshots every dt ms from t and returns each verdict; the guard's player follows what it accepts.
@@ -88,4 +89,13 @@ test('B1369: on the server a jump packet neither picks up nor hits, an honest on
   a.send({pos:pos(item.x,item.z,{act:{k:'punch',t:Date.now()}}),strike:{id:b.id,k:'punch'}})
   await sleep(300)
   assert.equal(b.got.filter(m=>m.strike).length,1)
+})
+test('B2320: who stands on a fast ferry goes with it, and nobody gets onto one from afar', ()=>{
+  const q=lines.find(q=>q.id==='RH'),t0=departures(q,0,Date.UTC(2026,11,18)/1000,1)[0],at=(t,late=0)=>{const s=ferry(q,t0.k,t-late),o=toWorld(s,12,3);return city(o.x,o.z)}
+  const guard=leapGuard({carried:(a,b,c,d)=>carried(a,b/1000,c,d/1000)}),g={},start=t0.time+20,p=at(start);let most=0
+  assert.equal(guard.step(g,p,p,start*1000),'ok')
+  // Five minutes of it, on foot, a packet every tenth of a second, a third of a second old.
+  for(let t=start+.1;t<start+300;t+=.1){const n=at(t,.3);most=Math.max(most,Math.hypot(n.x-p.x,n.z-p.z)*10);assert.equal(guard.step(g,p,n,t*1000),'ok');Object.assign(p,n)}
+  assert.ok(most>50,'fast enough to matter: '+most)
+  const far={},shore=city(p.x+900,p.z);guard.step(far,shore,shore,(start+299)*1000);assert.equal(guard.step(far,shore,at(start+299.1),(start+299.1)*1000),'held')
 })

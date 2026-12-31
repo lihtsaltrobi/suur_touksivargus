@@ -170,6 +170,9 @@ import './train-folk.js' // B1637
 import './transit-folk.js' // B1638
 import './ships.js' // B1394
 import './ferry.js' // B1512
+import './ferry-harbour.js' // B2320
+import './ferry-queue.js'
+import './ferry-crew.js'
 import './airport.js' // B1395
 import './plane.js' // B1395
 import './jetpack.js' // B1653

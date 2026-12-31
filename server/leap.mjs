@@ -30,8 +30,9 @@ export function topSpeed(s){
 export const reasons=['free','door','landing','home','line','lift','mission','haul','settle']
 // free: grant every jump (debug and test servers); landings: [{x,z}] fast-travel and respawn
 // spots; onLine(bus,x,z): whether a rider of that timetabled vehicle may step off there.
+// carried(prev,since,next,now): whether both places are on one ferry under way (B2320: out at sea it goes some 60 m/s).
 // log: a throttle (log.mjs) for the grant lines, or null for counters only (SHOT_CHECK=off, the pure tests).
-export function leapGuard({free=false,landings=[],onLine=()=>false,log=null}={}){
+export function leapGuard({free=false,landings=[],onLine=()=>false,carried=()=>false,log=null}={}){
   const landed=(x,z)=>landings.some(q=>Math.hypot(q.x-x,q.z-z)<=leap.land)
   const counts={...Object.fromEntries(reasons.map(k=>[k,0])),held:0}
   let reported=''
@@ -59,7 +60,7 @@ export function leapGuard({free=false,landings=[],onLine=()=>false,log=null}={})
     // g: this connection's guard state; prev: the accepted player; next: {room,x,y,z,ride,seat,bus,heli,boat}.
     // 'ok' and 'jump' accept next, 'held' keeps prev's room and position.
     step(g,prev,next,now,venue){
-      const dt=g.t==null?0:Math.max(0,now-g.t)/1000
+      const last=g.t??now,dt=g.t==null?0:Math.max(0,now-g.t)/1000
       g.t=now;g.bank=Math.min(leap.bank,(g.bank??leap.bank)+dt)
       if(!g.seen){g.seen=true;return 'ok'} // the spawn or resume spot
       if(next.room!=='city'){
@@ -78,6 +79,7 @@ export function leapGuard({free=false,landings=[],onLine=()=>false,log=null}={})
           g.bank=Math.max(-leap.grace,g.bank-d/top);g.pend=null
           return 'ok'
         }
+        if(carried(prev,last,next,now)){g.pend=null;return 'ok'}
         const why=free?'free':landed(next.x,next.z)?'landing':home(g,next.x,next.z,now)?'home':home(g,next.x,next.z,now,'lift')?'lift':home(g,next.x,next.z,now,'mission')?'mission':home(g,next.x,next.z,now,'haul')?'haul':[prev.bus,next.bus].some(b=>b&&onLine(b,next.x,next.z))?'line':null
         if(why)return grant(g,now,why,prev,d)
       }

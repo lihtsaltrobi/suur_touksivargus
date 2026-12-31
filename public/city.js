@@ -27,6 +27,7 @@ import {roadDecks} from './road-deck.js'
 import {pistes,trails} from './slopes.js'
 import {scenery as hills,wants as byHills,ready as hillsReady} from './ski-hills.js'
 import {kickersAt,raised} from './ski-kickers.js'
+import {quaysAt,quayHeight} from './ferry-harbour-rules.js' // B2320
 import {snowy} from './winter.js'
 import {varied} from './material-variety.js'
 import {floorAt as onLinnahall} from './linnahall-rules.js'
@@ -306,7 +307,9 @@ export function city(root,plugins,warm=()=>()=>true){
     return view.intersectsSphere(ball)
   }
   // Routes may leave their own tile, so traffic asks whichever tile is under it.
-  const lately=recent((x,z,y)=>current(x,z)?.height(x,z,y)||0,()=>walls.ground) // B1982
+  const recently=recent((x,z,y)=>current(x,z)?.height(x,z,y)||0,()=>walls.ground) // B1982
+  // B2320: out at sea a ferry comes to a tile before its heights have: there is sea under it, not land at 0 that lifts one off the deck.
+  const lately=(x,z,y)=>G.onFerry&&!current(x,z)?.grid?-datum:recently(x,z,y)
   const heightAt=(x,z,y,heading)=>heading===undefined?lately(x,z,y):current(x,z)?.height(x,z,y,heading)||0 // B958: a heading where it starts out
   // B1010: what a walker cannot pass: the houses, fences and stalls of every loaded tile, not posts and
   // not what hangs overhead. Only a few walkers a frame plan their way, so a new tile causes no hitch.
@@ -721,9 +724,9 @@ export function city(root,plugins,warm=()=>()=>true){
   let leadKept=null
   function load(i,j,initial){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const kicks=kickersAt(x,z)
-    const t={x,z,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y,heading){
-      const h=footing(t,X,Z,y,heading)
+    const kicks=kickersAt(x,z),harbours=quaysAt(x,z) // B2320
+    const t={x,z,harbours,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y,heading){
+      let h=footing(t,X,Z,y,heading);if(harbours&&t.grid)h=quayHeight(harbours,X,Z,h,datum)
       return onVabaduse(X,Z,y,onLinnahall(X,Z,y,heading,kicks?h+raised(kicks,X,Z):onViru(X,Z,h,!!t.grid),!!t.grid),!!t.grid) // B1887: a snow kicker is ground too; B2001
     }}
     tiles.set(key,t);changes++;walls.raise(t)
@@ -790,7 +793,7 @@ export function city(root,plugins,warm=()=>()=>true){
       const i=Math.round(x/300),j=Math.round(z/300)
       const initial=!tiles.size
       clock=time;playerX=x;playerZ=z
-      if(!(Math.abs(time-forgot)<.5)){forgot=time;lately.forget()} // what may change the ground without a word: the season's ice
+      if(!(Math.abs(time-forgot)<.5)){forgot=time;recently.forget()} // what may change the ground without a word: the season's ice
       if(camera?.isPerspectiveCamera){
         camera.updateMatrixWorld()
         view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))

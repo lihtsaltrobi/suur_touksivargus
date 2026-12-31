@@ -82,6 +82,7 @@ import {toward,linearRate} from './frame-rules.js'
 const steering=linearRate(5)
 import {laneIndex,steer,settle,mayGoRound,sideFree,mover,moving,blinkAs} from './overtake.js'
 import {between,phaseAt,approach,close as closeIn,HID,LEFT,RIGHT} from './shared-cars-rules.js' // B1921
+import {harbourNear,harbourWay} from './ferry-harbour-data.js' // B2320
 
 const paint=[0xf1bd73,0xffe6b9,0xed9276,0xabcfbe,0xffdba0,0xacc7d6]
 function house(tile,x,z,a,w,d,h,seed){
@@ -287,7 +288,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           yield
           const back=saved(t),first=index // B1979: one that throws is left out (tile-guard.js), and the next is another
           try{
-          if(width<5&&!walk)continue
+          if((width<5||harbourNear([x,z])&&harbourWay([x,z],[u,v]))&&!walk)continue
           const extra=walk&&(walked++>0||!open)
           const seed=index,police=!walk&&seed%8===5,step=gait(seed),id=[t.x,t.z,seed].join(',')
           // B1463: now and then a MUPO patrol car instead of a plain one, or an officer on foot.
