@@ -9,4 +9,5 @@ export function signs(list){
   row.hidden=!list.length
   row.replaceChildren(...list.map(([q,fits])=>{const s=icon(q);s.classList.toggle('old',!fits);s.setAttribute('aria-label',traits[q].name);return s}))
 }
-onSetup(()=>document.getElementById('wanted').after(row))
+// B2289: a part of the stars and not a thing of its own on the game screen: they are there only while one is wanted.
+onSetup(()=>document.getElementById('wanted').append(row))

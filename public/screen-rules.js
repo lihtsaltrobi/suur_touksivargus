@@ -17,12 +17,14 @@ export const things={
   aim:[19,'shots'],       // the rounds, while one aims
   prompt:[20],            // the yellow hint: on a phone it is a button
   notice:[22,'notice'],   // one message at a time (hud-rules.js notices)
+  hint:[23],              // the yellow hint while a weapon is in the hand: it gives way to a message for its few seconds, not the weapon
   speech:[24,'speech'],   // what somebody says to the player: a mission, the co-driver, the captain
   vital:[21,'vital'],     // health and the vest, when they change: before any message
-  shots:[28,'shots'],             // the rounds, when they change
+  shots:[22.5,'shots'],   // B2289: the weapon in the hand and its rounds: all the time on foot and in a shooting game, at the wheel when they change
   // One line of what one is doing; the others wait in the menu.
   mission:[30,'task'],crew:[31,'task'],event:[32,'task'],ride:[33,'task'],goal:[34,'task'],favour:[35,'task'],care:[36,'task'],pet:[37,'task'],
   speed:[21.5],           // while one moves
+  kept:[38,'shots'],      // B2289: the same at the wheel or in a seat: under the speed and what one is doing
   purse:[42],             // the money, when it changes or something costs
   breath:[44],
   offer:[46,'task'],      // work nobody asked for
@@ -69,6 +71,6 @@ export const sizes=[['auto','Automaatne'],['small','Tavaline'],['tv','Suur · te
 export const big=(choice,{pad=false,xbox=false,touch=false}={})=>choice==='tv'||choice!=='small'&&!touch&&(pad||xbox)
 // What a player must see in each situation (the table of docs/ui/hud.md), for the tests: all of it fits when all else asks too.
 export const must={
-  foot:['map'],drive:['map','speed'],seat:['map','ride'],fight:['map','low','aim'],wanted:['map','wanted'],
+  foot:['map'],drive:['map','speed'],seat:['map','ride'],fight:['map','low','aim'],armed:['map','shots'],armedDrive:['map','speed','kept'],wanted:['map','wanted'],
   mission:['map','speech','mission'],game:['goal'],indoors:['prompt'],window:['window']
 }

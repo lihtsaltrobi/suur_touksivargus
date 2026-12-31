@@ -29,6 +29,16 @@ test('in every situation what one must see is among the four, beside a message',
     for(const n of names)assert.ok(out.includes(n),where+': '+n+' of '+out)
   }
 })
+test('B2289: a weapon in the hand stays beside a chase, a task or a message; at the wheel it gives way to what drives',()=>{
+  assert.deepEqual(shown(['map','wanted','shots','mission','purse','menu']),['map','wanted','shots','mission'])
+  assert.deepEqual(shown(['map','notice','shots','mission','offer']),['map','notice','shots','mission'])
+  assert.deepEqual(shown(['map','wanted','notice','hint','shots']),['map','wanted','notice','shots'],'the hint waits for the message, the weapon stays')
+  assert.deepEqual(shown(['map','wanted','hint','shots','mission']),['map','wanted','shots','hint'])
+  assert.deepEqual(shown(['map','wanted','low','notice','shots']),['map','wanted','low','notice'],'a message is never kept out by it')
+  assert.deepEqual(shown(['map','speed','mission','kept','purse']),['map','speed','mission','kept'])
+  assert.deepEqual(shown(['map','wanted','speed','mission','kept']),['map','wanted','speed','mission'])
+  assert.deepEqual(shown(['map','wanted','speed','mission','shots']),['map','wanted','speed','shots'],'after a shot')
+})
 test('under a window that stops the game the rest is away',()=>{
   assert.deepEqual(shown(['window','map','speed','prompt','vital','purse'],{modal:true}),['window','vital','purse'])
   for(const n of over)assert.ok(things[n],n)

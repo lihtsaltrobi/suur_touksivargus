@@ -5,7 +5,7 @@ B2272. A player on a phone counted more than fifteen things on the screen at onc
 ## The rules
 
 1. **At most four things** at once, besides the touch buttons and what belongs to a thing in the world (the crosshair, a frame round a target, a speech bubble, a name over a head).
-2. **A number comes when it changes or matters, then goes.** Health after a blow (and always under 36), the vest, the rounds and the money for 4–5 s; the money also while the yellow hint has a price in it.
+2. **A number comes when it changes or matters, then goes.** Health after a blow (and always under 36), the vest and the money for 4–5 s; the money also while the yellow hint has a price in it. **One number stays** (the players' vote, B2289): with a weapon in the hand its outline and the rounds left, below.
 3. **One place for messages, one at a time.** What must be done at once first, then answers, the task, the line of a ride, the chat, a place, a tip. Each leaves by itself; the same words do not come again within a minute. A message waits while more important things fill the screen.
 4. **One line for what one is doing**, top left: mission, gang job, event, ride, goal, favour, care, pet, offer of work, in this order. The others stand in ☰.
 5. **A letter is told once.** After that a red dot on ☰ and on the phone.
@@ -26,7 +26,8 @@ The places are the same everywhere: **messages** top middle, **task** top left, 
 | Driving | how fast, which way, where out | map, speed with the limit | *Gaas*, *Pidur*, *Käsipidur* right, *Välju* above | pedals in the right corner, *Välju* left of them | speed top right; the way out as a hint for 6 s | the same |
 | In a wreck | to get out | the way out | only *Välju* | only *Välju* | hint | hint |
 | Passenger | where to get off | map, line and next stop | one line, a tap opens it | the same | line top left | the same |
-| Fight, aiming | shoot, flee, heal | crosshair, health when low, rounds | *Tulista*, *Siht*; *Jalahoop* only near a foe | the same | rounds and health top right | the same |
+| Weapon in the hand (B2289) | whether what is left will do | map, the weapon and its rounds | on the weapon's button: *Püstol 45* | the same | outline and number top right | the same, larger |
+| Fight, aiming | shoot, flee, heal | crosshair, health when low, rounds | *Tulista*, *Siht*, *Püstol 45*; *Jalahoop* only near a foe | the same | rounds and health top right | the same |
 | Wanted | hide or give up | map, stars with one word: why, then *näeb sind*, *otsib*, *kaotas su* | under ☰ | left of ☰ | top right | the same |
 | Mission | what next | map, the task, who speaks | task under the map | the same | top left | the same |
 | Minigame | its own | its instrument | instrument under the middle, its keys as buttons, no map | instrument in the middle | the same | the same |
@@ -34,6 +35,18 @@ The places are the same everywhere: **messages** top middle, **task** top left, 
 | In a window | what the window asks | the window | window, a message only if urgent | the same | the city beside it | the same |
 
 A new player gets the controls as tips, six seconds each, one after another in the place of the messages, never in a fight. They are always in ☰ → *Seaded → Juhtimine*.
+
+## The weapon in the hand
+
+B2289, after a vote of the players. An outline of the weapon and the rounds left stand top right as long as the weapon is in the hand; the name comes for four seconds when the weapon changes.
+
+* **Bare hands:** nothing. The game has no bat and no knife; a thing without rounds would show nothing but its name when it is taken.
+* **Empty:** a red 0 stays, on a phone also the button *Padrunid*. There are no magazines and no loading: the number is all one has for that weapon.
+* **Grenades:** not in the hand but on Q: their number stands beside the weapon's name for four seconds after a throw, on a phone on their own button. The drone shows its bombs, on a phone on *Pomm*. The rifle of Pikk Hermann has ∞.
+* **At the wheel or in a seat:** the same, but under the speed, the stars, a message and the task: when all of them ask, it waits, and comes back for four seconds after each shot. In a wreck, a boat, a helicopter or an aeroplane nothing can be shot, and there is nothing.
+* **Homes, shops and quiet games:** nothing. In the shooting games it stays, on a phone too, as there is no weapon button.
+* **An open window or the phone, a crate in the arms:** away until it closes.
+* **On foot** it stands before the yellow hint, a talk and the task. In a chase a message hides the hint for its few seconds, not the weapon (the key works all the same). It gives way itself only for the seconds of a message that comes while the stars and the health are there too, so that no message is kept out by it.
 
 ## Everything that can be there, and what became of it
 
@@ -44,10 +57,10 @@ A new player gets the controls as tips, six seconds each, one after another in t
 | Cash | always | when it changes or something costs; all of it in ☰ |
 | Account | always | ☰ and the phone's bank; in the bank's room beside the cash |
 | Health, vest | always | when they change; health also while it is low |
-| Weapon and rounds | always | while one aims, and when they change |
+| Weapon and rounds | always | as long as a weapon is in the hand (B2289): on a phone on the weapon's button; its name 4 s when it changes |
 | List of gear | always | ☰ |
 | Speed, limit, charge | with every vehicle, also a wreck | while it moves and 3 s after |
-| Stars and the police line | stars, crime, seconds and sight at once, in English | stars and one word |
+| Stars and the police line | stars, crime, seconds and sight at once, in English | stars and one word, under them the signs of what the police know (B2122), one thing together |
 | Small map | always | stays; not in rooms, flights and under windows |
 | Letter *Kiri ootab telefonis* | until it was read | once; then the dot |
 | Objective | a wide bar | said once, then the task line |

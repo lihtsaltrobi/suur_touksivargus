@@ -25,11 +25,12 @@ export const CHIPS=3
 //   tool (B2106: what the button of a plough does, or ''), umbrella ('open' or 'shut' while it rains and one can be held, B1787), skip (a ride can be fast-forwarded), voice (another player is within talking range, B1518), exit (key code or null), prompt ([key,label] or null)}
 // A main button: {id,label,big?,hold:'fire'|'aim'} or {id,label,big?,key}; key buttons hold the key while pressed.
 // A chip: {id,label,key} or {id,label,step:true} (the weapon: next weapon, fists at the end).
+// count (B2289): the button also carries the rounds left; the number is not here, touch.js writes it by itself.
 export function layout(s){
   const city=!s.room,main=[],chips=[]
   const fire=label=>({id:'fire',label,big:true,hold:'fire'})
   const jump={id:'jump',label:'Hüppa',key:'Space'}
-  if(s.mode==='drone')main.push({id:'fire',label:'Pomm',big:true,hold:'fire'},{id:'up',label:'Üles',key:'Space'},{id:'down',label:'Alla',key:'KeyZ'})
+  if(s.mode==='drone')main.push({id:'fire',label:'Pomm',big:true,hold:'fire',count:true},{id:'up',label:'Üles',key:'Space'},{id:'down',label:'Alla',key:'KeyZ'})
   else if(s.mode==='sub')main.push({id:'up',label:'Üles',big:true,key:'Space'},{id:'down',label:'Alla',big:true,key:'ShiftLeft'}) // B2092
   else if(s.mode==='craft')main.push({id:'up',label:'Üles',big:true,key:'Space'},{id:'down',label:'Alla',key:'ShiftLeft'})
   // B1887: on skis the stick steers, skates and brakes, and in the air it spins and flips.
@@ -60,7 +61,7 @@ export function layout(s){
   if(city&&s.mode==='sub')chips.push({id:'bino',label:s.deep?'Aken':'Periskoop',key:'KeyB'})
   if(city&&!s.passenger&&!s.fists&&s.mode!=='drone'&&s.empty)chips.push({id:'ammo',label:'Padrunid',key:'KeyR',title:'Osta padruneid'})
   // B1650: with bare hands in a car or a seat there is nothing to pick; ☰ → Tegevused draws the gun.
-  if(city&&!s.wreck&&!s.fence&&(s.mode==='foot'||['drive','seat','ski'].includes(s.mode)&&!s.fists)&&s.weapon)chips.push({id:'weapon',label:s.weapon,step:true,title:'Järgmine relv'})
+  if(city&&!s.wreck&&!s.fence&&(s.mode==='foot'||['drive','seat','ski'].includes(s.mode)&&!s.fists)&&s.weapon)chips.push({id:'weapon',label:s.weapon,step:true,title:'Järgmine relv',...!s.fists&&{count:true}})
   if(city&&s.mode==='foot'&&!s.fence&&s.grenades)chips.push({id:'grenade',label:'Granaat '+s.grenades,key:'KeyQ'})
   if(s.snack&&!s.passenger&&s.mode!=='ski'&&!keys.includes('F'))chips.push({id:'snack',label:'Amps',key:'KeyF'})
   // B1787: while it rains; held down it opens the choice (umbrella.js).
@@ -70,6 +71,8 @@ export function layout(s){
   const exit=s.exit&&!(s.prompt&&keyCode(s.prompt[0])===s.exit)?{key:s.exit,label:s.exit==='KeyE'?'Välju':'Lahku'}:null
   // A room's keys are its game: all of them are there.
   const most=Math.max(CHIPS,keys.length)
+  // B2289: a weapon in the hand is always among them, the lowest: it says what is left in it.
+  const gun=chips.findIndex(c=>c.count);if(gun>=0)chips.splice(Math.min(most,chips.length)-1,0,...chips.splice(gun,1))
   return {main,chips:chips.slice(0,most),more:chips.slice(most),exit,act:s.prompt||null}
 }
 // What a layout lets the thumbs press: key codes, 'fire' and 'aim', 'step' for the weapon chip,

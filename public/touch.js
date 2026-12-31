@@ -39,11 +39,11 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function draw(b,i){
   const data=b.hold?' data-hold='+b.hold:b.step?' data-step=1':' data-key='+b.key
   const cls=[b.id,i==null?'chip':'b'+i,b.big?'big':'',b.small?'small':'',b.id==='skip'?'skip':''].filter(Boolean).join(' ')
-  return '<button class="'+cls+'"'+data+(b.title?' aria-label="'+esc(b.title)+'"':'')+'>'+esc(b.label)+'</button>'
+  return '<button class="'+cls+'"'+data+(b.title?' aria-label="'+esc(b.title)+'"':'')+'>'+esc(b.label)+(b.count?'<b class=count></b>':'')+'</button>'
 }
 
 export function touchControls({pad,fire,aim,next}){
-  let root=null,stick=null,last='',extra=[],said=''
+  let root=null,stick=null,last='',extra=[],said='',left=null
   const press=(code,type='keydown')=>document.body.dispatchEvent(new KeyboardEvent(type,{code,key:'',bubbles:true}))
   const held=new Map();let pressed=false
   function down(e){
@@ -164,6 +164,12 @@ export function touchControls({pad,fire,aim,next}){
         root.querySelector('.cluster').innerHTML=main.map(draw).join('')
         root.querySelector('.chips').innerHTML=chips.map(b=>draw(b)).join('')
         root.querySelector('.util').innerHTML=exit?draw({id:'exit',label:exit.label,key:exit.key}):''
+        left=null
+      }
+      // B2289: by itself, so that a shot does not make the buttons anew under the fingers.
+      if(left!==s.rounds){
+        left=s.rounds
+        const n=root.querySelector('.count');if(n){n.textContent=left;n.classList.toggle('none',!left)}
       }
       root.querySelector('.side').classList.toggle('low',!main.length)
       root.querySelector('[data-hold=aim]')?.classList.toggle('held',!!s.aiming)

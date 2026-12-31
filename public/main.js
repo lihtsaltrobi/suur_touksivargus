@@ -170,6 +170,7 @@ const w={outside,p,stats,ground:({x,z})=>floor(x,z),boostUntil:0,fists:true,net,
   change:(...args)=>net.change(...args),emit:e=>net.emit(e),now:net.now,
   prompt(key,label,fn,brief=false){G.action={key,label,fn,brief}},
   wall(x,z,width,depth,h,c){if(c!==null)box(this.root,c,x,h/2,z,width,h,depth);this.solids.push(solid(x,z,width,depth,h))},
+  get gunIndex(){return armed()}, // B2289: which weapon it is, for screen-state.js
   get rounds(){return copter.flying?stats.bombs:G.rifle&&!this.game?'∞':roundsOf(stats,armed())}, // B1511: the tower rifle's own rounds
   get weapon(){return copter.flying?'Droon · pommid':w.game?.manifest.peaceful?'':w.fists&&!w.game?(pad.on?'Rusikad · '+glyph('Weapon')+' relv':'0 · Rusikad · 1–4 relv'):(armed()+1)+' · '+gun().name+(w.game||!stats.grenades?'':' · Q granaat '+stats.grenades)+(w.game||!stats.drone?'':' · 6 droon')},
   warp(x,z,a=0){Object.assign(p,{x,z,a,y:0});G.vy=G.kick=0;G.pitch=.126},

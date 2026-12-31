@@ -46,6 +46,16 @@ test('the yellow button only with a prompt; the exit button steps aside when the
   assert.deepEqual(layout({...base,mode:'drive',exit:'KeyE',prompt:['U','Paigalda turbo']}).exit,{key:'KeyE',label:'Välju'})
   assert.deepEqual(layout({...base,room:'blocks',exit:'KeyX'}).exit,{key:'KeyX',label:'Lahku'})
 })
+test('a weapon in the hand always has its button with the rounds, the lowest of three, whatever else asks',()=>{
+  const lots={...base,fists:false,weapon:'Püstol',grenades:2,drone:true,empty:true,snack:true,skip:true,voice:true,song:'on',umbrella:'shut',birds:true,lorry:{retard:1}}
+  for(const mode of ['foot','drive','seat','ski']){
+    const {chips,more}=layout({...lots,mode}),q=chips.at(-1)
+    assert.equal(chips.length,3,mode);assert.equal(q.id,'weapon',mode);assert.equal(q.count,true);assert.ok(!more.some(c=>c.id==='weapon'))
+  }
+  assert.ok(!layout({...lots,fists:true}).chips.some(c=>c.count),'bare hands have no rounds')
+  assert.ok(!layout({...lots,mode:'drive',wreck:true}).chips.some(c=>c.id==='weapon'))
+  assert.equal(layout({...base,mode:'drone'}).main[0].count,true,'the bombs of the drone')
+})
 test('chips show only what you have or need now',()=>{
   assert.deepEqual(layout(base).chips.map(c=>c.id),['weapon'])
   const all=layout({...base,fists:false,grenades:2,drone:true,empty:true,snack:true,skip:true}).chips.map(c=>c.id)

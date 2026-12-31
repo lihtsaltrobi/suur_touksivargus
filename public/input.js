@@ -187,6 +187,7 @@ export function touchState(){
   return {mode,fence:city&&foot&&!!G.fence,deep:G.boat?.dive?.depth>5,room:w.game?p.room:'',court:city&&G.courtKeys||null,fists:fists&&!G.fence,aiming:G.aimHeld,
     armed:!w.game?.manifest.peaceful&&!p.carry,
     weapon:fists?stats.owned.length?'Võta relv':'':city&&stats.owned.length?gun().name:'',
+    rounds:w.rounds, // B2289: what the weapon's button says is left
     wreck:!!p.ride&&p.wear===3,fight:fists&&fighting(),
     grenades:city&&!copter.flying?stats.grenades|0:0,drone:city&&!copter.flying&&!!stats.drone,
     empty:city&&!fists&&!G.rifle&&!roundsOf(stats,armed()),snack:!!stats.snack,passenger:!!G.passenger,

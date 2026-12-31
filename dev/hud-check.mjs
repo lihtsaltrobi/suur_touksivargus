@@ -43,7 +43,7 @@ try{
         for(const d of mine){
           await page.setViewportSize({width:d.size[0],height:d.size[1]});await sleep(700);await lift()
           for(let i=0;i<2;i++){if(s.keep)await run(s.keep);await sleep(400)}
-          const see=()=>page.evaluate(o=>({...look(o),on:test.screen.on}),d.tv?{edge:.05,least:24}:{}),lost=r=>[...new Set([...s.must||[],...r.on])].filter(n=>!r.names.includes(n))
+          const see=()=>page.evaluate(o=>({...look(o),on:test.screen.on}),d.tv?{edge:.05,least:24}:{}),lost=r=>[...new Set([...s.must||[],...!d.touch&&s.desk||[],...r.on])].filter(n=>!r.names.includes(n)).concat(d.touch&&s.button&&!r.buttons.some(b=>b.replace(/\s+/g,'')===s.button.replace(/\s+/g,''))?'nupp '+s.button:[])
           let r=await see()
           // What the player needs here, and what screen.js believes to be there. A message may stand before it for a few seconds.
           for(let i=0;i<8&&!r.faults.length&&lost(r).length;i++){await sleep(1000);if(s.keep)await run(s.keep);r=await see()}

@@ -15,14 +15,14 @@ body.tv{--hud:clamp(19px,min(1.5625vw,2.78vh),60px);--sl:5vw;--sr:5vw;--st:5vh;-
 #state{top:var(--st);right:var(--sr);display:flex;flex-direction:column;align-items:flex-end;gap:.45em;pointer-events:none;text-align:right}
 #state>*{display:flex;align-items:center;gap:.4em;font-size:1.25em;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;paint-order:stroke fill;-webkit-text-stroke:.24em var(--ink)}
 #state svg{width:1.15em;height:1.15em;flex:none;overflow:visible;stroke:var(--ink);stroke-width:3px;paint-order:stroke}
-#wanted{flex-direction:row-reverse}#wanted b{color:var(--gold);letter-spacing:.08em;font-size:1.25em}
+#wanted{display:grid;grid-template-columns:auto auto;justify-items:end}#reason{order:-1}#known{grid-column:1/-1}#wanted b{color:var(--gold);letter-spacing:.08em;font-size:1.25em}
 #reason{font-size:.8em}
 #known{pointer-events:auto;background:none;border:0;padding:.1em 0;color:#fff;gap:.35em!important;cursor:pointer}#known svg{width:1.3em;height:1.3em;fill:none;stroke:#fff;stroke-width:2;paint-order:normal;filter:drop-shadow(0 0 1px var(--ink)) drop-shadow(0 0 1px var(--ink))}#known svg.old{opacity:.4}.touch #known{min-height:44px} /* B2122 */
 #life{appearance:none;width:3.4em;height:.5em;border:0;overflow:hidden;background:var(--ink);box-shadow:0 0 0 2px var(--ink);transform:skewX(-8deg);--hp:var(--mint)}
 #life::-webkit-progress-bar{background:var(--ink)}#life::-webkit-progress-value{background:var(--hp)}#life::-moz-progress-bar{background:var(--hp)}
 #life.blink{animation:lifeBlink .5s steps(2,end) 2}
 @keyframes lifeBlink{50%{--hp:#fff}}
-#vest{font-size:.8em}#weapon{font-size:.8em}
+#vest{font-size:.8em}#weapon{font-size:.8em}#state #gun{width:2.45em;height:1em}#shots.none #ammo{color:var(--red)}
 #speed strong{font-size:1.5em}#speed{align-items:baseline}
 #limit{display:inline-grid;place-items:center;align-self:center;width:1.9em;height:1.9em;border:.24em solid var(--red);border-radius:50%;background:#fff;color:var(--ink);-webkit-text-stroke:0;font-size:.8em;font-weight:900}
 #charge,#cruise,#gear{font-size:.8em}#cruise,#gear,#cash{color:var(--mint)}
@@ -120,7 +120,7 @@ body:not(.touch) #tasks>#jobStep>span{flex:1 0 100%}
 .touch #notes>:is(#area,#rideName,#missionTalk,#codriver,#flightsay,#ski){position:static;transform:none;text-align:center}.touch #area{--most:min(62vw,300px);--high:18vh}.touch #area .sign,.touch #area .feel{margin-inline:auto}.touch #area strong{font-size:1.7em}
 .touch #talking{bottom:auto;top:39%}.touch #missionTalk p{font-size:1em}
 @media(orientation:landscape){
-  .touch #state{flex-direction:row-reverse;max-width:46vw;gap:.9em}
+  .touch #state{flex-direction:row-reverse;align-items:flex-start;max-width:46vw;gap:.9em}
   .touch #state>*{flex:none}
   .touch #tasks{max-width:38vw}.touch.no-map #tasks{top:var(--st);max-width:38vw}.touch #notes{top:calc(var(--st) + 44px);left:27vw;right:27vw}.touch #talking{top:30%}
 }
@@ -132,6 +132,7 @@ body:not(.touch) #tasks>#jobStep>span{flex:1 0 100%}
 #pad .stick{pointer-events:auto;touch-action:none;position:absolute;left:0;bottom:0;width:46vw;height:50vh;--r:54px;--x:calc(var(--sl) + 20px + var(--r));--y:calc(100dvh - 18px - var(--sb) - var(--r))}
 #pad .stick::before,#pad .stick i{content:"";position:fixed;left:calc(var(--x) - var(--r));top:calc(var(--y) - var(--r));width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;background:#17223338;border:2px solid #ffffff40;pointer-events:none}
 #pad .stick i{left:calc(var(--x) - 25px);top:calc(var(--y) - 25px);width:50px;height:50px;background:#ffffff90;border:2px solid var(--ink)}
+#pad .count{font-size:1.2em;font-variant-numeric:tabular-nums}#pad .count.none{color:var(--red)}
 #pad .stick.on::before{background:#17223370}
 #pad .cluster{position:absolute;right:var(--sr);bottom:var(--sb);width:190px;height:142px}
 #pad .cluster .big{--b:76px;font-size:16px}#pad .cluster button:not(.big){font-size:12px;letter-spacing:-.04em;line-height:1}
@@ -177,7 +178,7 @@ body:not(.touch) #tasks>#jobStep>span{flex:1 0 100%}
   .touch.has-panel #notes{top:calc(var(--st) + 112px)}.touch #singBook{top:calc(var(--st) + 126px)}
   #pad .chips:has(>:nth-child(4)){display:grid;grid-template-columns:auto auto}
   .touch #tehvandi aside{display:none}
-  .touch.has-panel #state{flex-direction:column;max-width:22vw}
+  .touch.has-panel #state{flex-direction:column;align-items:flex-end;max-width:22vw}
 }
 /* ---- With a question open, a scene or a lift the rest steps back. */
 .touch.asking :is(#pad .side,#notes),.touch.inLift #tasks,.asking #area{visibility:hidden}
