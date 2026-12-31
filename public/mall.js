@@ -1,4 +1,4 @@
-// B1409: walking about in a shopping centre (mall-rules.js, viru-mall-data.js, drawn by mall-art.js): in by a door of its
+// B1409: walking about in a shopping centre (mall-rules.js, malls.js, drawn by mall-art.js): in by a door of its
 // house, up and down by escalators, stairs and the lift (B1969: mall-lift.js, the same one for everybody), into the shops, and out by any door to that side of the house.
 // The centre is a room of its own (rooms.js), so the city is not drawn meanwhile; who is in it sees the others there, each on
 // their floor. Built a stretch a frame, the floor one stands on first; drawn are that floor and, by the open wells, what
@@ -20,15 +20,17 @@ import {G,onPrompt,onUi,testApi,ask,p,w,net,ui,town,outside,distance} from './ga
 import {want} from './furniture-model.js'
 import {releaseMouse} from './input.js'
 
-const [data]=malls,PACE=.75 // metres a second along an escalator
+const PACE=.75 // metres a second along an escalator
 const FAR=46 // from here on the goods behind a shop's glass are not drawn, only its lit walls
-let plans=null,world=null
-const mall=()=>plans??=plan(data)
+let world=null
+// Every centre of malls.js: its data and plan (worked out when somebody first comes near), the middle of its street doors,
+// and those doors on the walls of its house.
+const middle=(list,k)=>list.reduce((s,d)=>s+d.near[k],0)/list.length
+const centres=malls.map(data=>({data,made:null,get m(){return this.made??=plan(data)},heart:{x:middle(data.doors,0),z:middle(data.doors,1)},
+  front:null,seen:[],doors:new Map()})) // doors: id -> {x, z, a, y}
+const mall=()=>world?.m||centres[0].m
 
 // ---- The street doors: on the house wall nearest to each real one, found again when the houses there are rebuilt.
-let front=null,seen=[]
-const doors=new Map() // id -> {x, z, a, y}
-const heart={x:1226,z:236}
 const none=[]
 // The place on the wall for a door: the nearest one to the real one, up to 9 m along, that stands clear of the doors of the
 // map's places and of posts and shelters; where there is none, the one furthest from them.
@@ -46,37 +48,41 @@ function spare(near,tiles,walls){
   }
   return best
 }
-onUi(102,()=>{
-  if(w.game)return
-  const far=Math.hypot(p.x-heart.x,p.z-heart.z)
-  if(front)front.visible=far<230
-  if(far>260){if(front){dispose(front);front=null;seen=[];doors.clear()}return}
+function hang(c){
+  const {heart,doors}=c,far=Math.hypot(p.x-heart.x,p.z-heart.z)
+  if(c.front)c.front.visible=far<230
+  if(far>260){if(c.front){dispose(c.front);c.front=null;c.seen=[];doors.clear()}return}
   const tiles=[...town.tiles.values()].filter(t=>Math.abs(t.x-heart.x)<190&&Math.abs(t.z-heart.z)<190),now=tiles.flatMap(t=>[t.solids,t.doors||none])
-  if(front&&now.length===seen.length&&now.every((s,i)=>s===seen[i]&&s.length===seen.long[i]))return
+  if(c.front&&now.length===c.seen.length&&now.every((s,i)=>s===c.seen[i]&&s.length===c.seen.long[i]))return
   if(!tiles.some(t=>t.solids.length))return
-  seen=now;seen.long=now.map(s=>s.length);doors.clear()
+  c.seen=now;c.seen.long=now.map(s=>s.length);doors.clear()
   const near=nearWalls(tiles)
-  for(const d of mall().doors){
+  for(const d of c.data.doors){
     const at=spare(d.near,tiles,near)
     if(at)doors.set(d.id,{...at,y:town.height(at.x,at.z)})
   }
-  if(front)dispose(front)
+  if(c.front)dispose(c.front)
   want() // the furniture of the shops, before anybody goes in
-  front=group(outside);front.name='Viru keskuse uksed'
-  for(const at of doors.values())streetDoor(front,at,data.name)
-  batch(front);front.traverse(o=>{if(o.isMesh)o.castShadow=false})
-})
+  c.front=group(outside);c.front.name=c.data.name+' · uksed'
+  for(const at of doors.values())streetDoor(c.front,at,c.data.sign||c.data.name)
+  batch(c.front);c.front.traverse(o=>{if(o.isMesh)o.castShadow=false})
+}
+onUi(102,()=>{if(!w.game)for(const c of centres)hang(c)})
 onPrompt(167,()=>{
-  if(w.game||p.ride||p.seat||p.carry||p.room!=='city'||!doors.size)return false
-  for(const d of mall().doors){const at=doors.get(d.id);if(at&&distance(at)<2.2)return ask('E',data.name+' · sisse · '+d.label,()=>enter(room(d)))}
+  if(w.game||p.ride||p.seat||p.carry||p.room!=='city')return false
+  for(const c of centres)for(const [id,at] of c.doors)if(distance(at)<2.2){
+    const d=c.m.doors.find(d=>d.id===id)
+    return ask('E',c.data.name+' · sisse · '+d.label,()=>enter(room(c,d)))
+  }
   return false
 })
 // Out by a door: on the pavement before it, a step further out where that is free.
 function leave(d){
   if(world.going)return
+  const {m,doors}=world
   world.going=true
   setTimeout(()=>{
-    if(w.game?.id!==data.id)return
+    if(w.game?.id!==m.id)return
     const at=doors.get(d.id)
     if(at){
       const u=at.x+Math.sin(at.a)*.9,v=at.z+Math.cos(at.a)*.9,walls=nearWalls([...town.tiles.values()])
@@ -119,7 +125,7 @@ function* raise(m,level,root,rec){
 // The staff and the till of a shop one walks into: as in a shop of the map (places.js extras).
 function staffed(m,level,u,rec){
   const y=yOf(m,level.n),part=rec.parts.find(q=>q.room===u)
-  const place={id:'viru-'+u.key.replaceAll(':','-'),name:u.name,kind:'pood',shop:u.shop,type:types[u.shop].type}
+  const place={id:m.id.slice(7)+'-'+u.key.replaceAll(':','-'),name:u.name,kind:'pood',shop:u.shop,type:types[u.shop].type}
   const at={x:0,z:0},here=()=>{const l=u.f.local(p.x,p.z);at.x=l.x;at.z=l.z;return at}
   const me={get x(){return here().x},get z(){return here().z},get y(){return p.y-y},get a(){return p.a-u.f.a},get room(){return p.room},get name(){return p.name},get profile(){return p.profile}}
   const v=Object.assign(Object.create(w),{root:part.g,solids:[],p:me,dims:u.size,later:[],wall(){},prompt(key,text,fn){if(world?.shop===u)w.prompt(key,text,fn)}})
@@ -137,18 +143,18 @@ function floorsText(m){
   return box
 }
 const foods=['Burgerilett','Kohvik','Restoran']
-function room(door){
-  const m=mall()
-  const r={id:data.id,manifest:{name:data.name,peaceful:true},
+function room(c,door){
+  const {m}=c
+  const r={id:m.id,manifest:{name:m.name,peaceful:true},
     lift:m.lift,arm:(...at)=>world?world.lift.arm(...at):Infinity,get carries(){return !!world?.lift.carries},
     floor:(x,z,y)=>world?.lift.floor(x,z,y)??floorAt(m,x,z,y),
     canDress:()=>world?.shop?.shop==='riided',
     shop:id=>world?.levels.get(world.n)?.shops.some(s=>s.place.id===id&&s.u===world.shop),
     enter(v){
       const i=door.inside,root=v.root
-      world={going:false,n:door.level,lift:mallLift(m,root),shop:null,bench:null,good:{x:i.x,z:i.z,y:i.y},levels:new Map(),work:null,steps:escalators(m,root),left:true}
+      world={m,doors:c.doors,going:false,n:door.level,lift:mallLift(m,root),shop:null,bench:null,good:{x:i.x,z:i.z,y:i.y},levels:new Map(),work:null,steps:escalators(m,root),left:true}
       for(const l of m.levels)world.levels.set(l.n,{l,g:null,base:null,parts:[],people:[],seated:[],shops:[],work:null,
-        text:data.name+' · '+l.n+'. korrus · '+l.title+' · lift, trepp ja eskalaatorid keskel · uksed viivad tänavale'})
+        text:m.name+' · '+l.n+'. korrus · '+l.title+' · lift, trepp ja eskalaatorid keskel · uksed viivad tänavale'})
       v.warp(i.x,i.z,i.a);p.y=i.y+.09;v.solids=world.lift.solids(levelOf(m,door.level))
       // The floor's shell and the stretches round the door stand before the first picture.
       const rec=world.levels.get(door.level);rec.work=raise(m,rec.l,root,rec)
@@ -243,7 +249,7 @@ function prompts(m,rec,t){
     if(p.moving||p.jump||Math.hypot(p.x-world.bench.x,p.z-world.bench.z)>.5){world.bench=null;delete p.bench;net.update()}
     else{p.y=yOf(m,world.n)+.505;G.vy=0;G.grounded=true;w.prompt('E','Tõuse pingilt',()=>{const b=world.bench;world.bench=null;delete p.bench;p.x=b.x-Math.sin(p.a)*.75;p.z=b.z-Math.cos(p.a)*.75;p.y=yOf(m,world.n)+.09;net.update()});return 'E tõuse'}
   }
-  if(world.lift.prompt(world.n))return world.lift.moving?data.name+' · lift sõidab':rec.text
+  if(world.lift.prompt(world.n))return world.lift.moving?m.name+' · lift sõidab':rec.text
   if(world.shop){
     const s=rec.shops.find(s=>s.u===world.shop)
     if(s){const said=[];for(const o of s.more){const text=o.tick?.(t);if(text)said.push(text)}return [s.place.name,...said].join(' · ')}
@@ -251,7 +257,7 @@ function prompts(m,rec,t){
   {
     for(const h of l.things||[]){
       const d=Math.hypot(h.x-p.x,h.z-p.z)
-      if(h.t==='board'&&d<1.9){w.prompt('E','Korruste plaan',()=>{releaseMouse();ui.choose(data.name+' · korrused',floorsText(m),[['Selge',()=>{}]])});break}
+      if(h.t==='board'&&d<1.9){w.prompt('E','Korruste plaan',()=>{releaseMouse();ui.choose(m.name+' · korrused',floorsText(m),[['Selge',()=>{}]])});break}
       if(h.t==='bench'&&d<1.7&&G.grounded){
         const s=benchSeat(h),side=[-.65,.65].map(u=>({x:s.x+Math.cos(h.a||0)*u,z:s.z-Math.sin(h.a||0)*u})).find(q=>![...rec.seated,...w.others.filter(o=>o.bench)].some(o=>Math.hypot(o.x-q.x,o.z-q.z)<.5))
         if(side)w.prompt('E','Istu pingile',()=>{world.bench=side;Object.assign(p,side,{a:s.a,y:yOf(m,world.n)+.505,bench:heading(s.a),moving:false});G.vy=0;net.update()})
@@ -269,7 +275,8 @@ function prompts(m,rec,t){
   return rec.text
 }
 testApi({mall:{
-  enter:id=>enter(room(mall().doors.find(d=>d.id===id)||mall().doors[0])),get doors(){return Object.fromEntries(doors)},get plan(){return mall()},
+  enter(id){const c=centres.find(c=>c.data.doors.some(d=>d.id===id))||centres[0];enter(room(c,c.m.doors.find(d=>d.id===id)||c.m.doors[0]))},
+  get doors(){return Object.fromEntries(centres.flatMap(c=>[...c.doors]))},get plan(){return mall()},
   get state(){return world&&{n:world.n,lift:world.lift.moving?world.lift.y:null,shop:world.shop?.name||null,bench:!!world.bench,saved:world.saved||0,built:[...world.levels.values()].filter(q=>q.work==='done').map(q=>q.l.n)}},
   look(n,x,z,a,pitch){w.warp(x,z,a);p.y=yOf(mall(),n)+.09;if(world)world.n=n;if(pitch!=null)G.pitch=pitch},go:n=>world?.lift.press(world.lift.buttons.find(b=>b.id===String(n)))
 }})

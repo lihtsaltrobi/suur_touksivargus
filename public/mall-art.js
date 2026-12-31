@@ -228,7 +228,8 @@ export function* build(m,level,root){
   base.add(ceil.mesh(glowDim(),'lagi'))
   const lamp=(x,z,w,d)=>s.glow.quad([x-w/2,y+TALL-.02,z-d/2],[x+w/2,y+TALL-.02,z-d/2],[x+w/2,y+TALL-.02,z+d/2],[x-w/2,y+TALL-.02,z+d/2],[0,-1,0],0xffffff)
   const over=(x,z,v)=>v.some(q=>x>q[0]-.9&&x<q[2]+.9&&z>q[1]-.9&&z<q[3]+.9)
-  for(let x=-62;x<64;x+=4)for(let z=-40;z<50;z+=4)if(!over(x,z,gone)&&[[-1,0],[1,0],[0,-1],[0,1]].every(([a,b])=>open(level,x+a,z+b)||over(x+a,z+b,level.voids||[])))lamp(x,z,1.7,.32)
+  const [xa,xb]=span(level.ring,0),[za,zb]=span(level.ring,1)
+  for(let x=Math.ceil((xa-2)/4)*4+2;x<xb;x+=4)for(let z=Math.ceil(za/4)*4;z<zb;z+=4)if(!over(x,z,gone)&&[[-1,0],[1,0],[0,-1],[0,1]].every(([a,b])=>open(level,x+a,z+b)||over(x+a,z+b,level.voids||[])))lamp(x,z,1.7,.32)
   if(level.sky)for(const v of level.voids)for(let x=v[0]+.9;x<v[2];x+=1.7)for(let z=v[1]+.9;z<v[3];z+=1.7)s.glow.quad([x-.75,y+TALL-.03,z-.75],[x+.75,y+TALL-.03,z-.75],[x+.75,y+TALL-.03,z+.75],[x-.75,y+TALL-.03,z+.75],[0,-1,0],0xcfe8f7)
   // The edges of the voids and their glass railings.
   for(const v of level.voids||[]){
@@ -284,6 +285,7 @@ export function* build(m,level,root){
 }
 // The ceiling's own soft light: plain, so it does not go grey for want of light from below.
 const glowDim=()=>looks.ceiling??=new T.MeshBasicMaterial({vertexColors:true,color:0xb9b6b0})
+const span=(ring,k)=>[Math.min(...ring.map(q=>q[k])),Math.max(...ring.map(q=>q[k]))]
 const still=g=>g.traverse(o=>{if(o.isMesh)o.castShadow=false;o.updateMatrix();o.matrixAutoUpdate=false})
 function finish(g,s){
   batch(g)

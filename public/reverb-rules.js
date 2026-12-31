@@ -17,7 +17,7 @@ export const spaces={
 export const rooms={
   tunnel:'tunnel',kaevandus:'cave',varvitehas:'hall',gym:'gym',band:'studio',
   arena:'yard',blocks:'yard',ctf:'yard',horse:'yard',skate:'yard',
-  'keskus-viru':'hall', // B1409
+  'keskus-viru':'hall','keskus-ylemiste':'hall', // B1409, B2155
   rahvamaja:'hall', // B1928
   duel:'open',jaakeegel:'open',laulupidu:'open',hiphop:'open',race:'open',tehvandi:'open',
 }

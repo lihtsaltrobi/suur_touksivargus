@@ -75,7 +75,9 @@ test('the picture is looked up from where the point is: the box and its middle a
 test('the lamps of Viru keskus are mirrored where they hang',async()=>{
   const u=roomLook(HALLS['keskus-viru'],1),up=(x,z)=>lum(seenAt(u,{x,y:GRID.h-LOOK.eye,z})),art=readFileSync(new URL('../public/mall-art.js',import.meta.url),'utf8')
   assert.equal(u.row,-GRID.every);for(const [x,z] of [[0,0],[4,0],[0,-4],[8,4]]){assert.ok(up(x,z)>8*up(x+2,z));assert.ok(up(x,z)>8*up(x,z+2))}
-  const [,x,dx,z,dz]=/for\(let x=(-\d+);x<\d+;x\+=(\d)\)for\(let z=(-\d+);z<\d+;z\+=(\d)\)if\(!over/.exec(art).map(Number)
+  // The same grid in every centre, whatever its size: every 4 m from x=2, z=0.
+  const [,ex,x,dx,ez,dz]=/for\(let x=Math\.ceil\(\(xa-2\)\/(\d)\)\*4\+(\d);x<xb;x\+=(\d)\)for\(let z=Math\.ceil\(za\/(\d)\)\*4;z<zb;z\+=(\d)\)if\(!over/.exec(art).map(Number),z=0
+  assert.deepEqual([ex,ez],[4,4])
   assert.deepEqual([dx,dz],[GRID.every,GRID.every]);for(const [v,at] of [[x,GRID.at[0]],[z,GRID.at[1]]])assert.equal(Math.abs(v-at)%GRID.every,0)
   const {TALL,yOf}=await import('../public/mall-rules.js'),{default:mall}=await import('../public/viru-mall-data.js');assert.equal(TALL,GRID.h)
   for(const l of mall.levels)assert.equal(yOf(mall,l.n)%HALLS['keskus-viru'].storey,0)

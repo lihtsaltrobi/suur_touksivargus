@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {malls} from '../public/malls.js'
 import {plan,yOf,reach,numberAt} from '../public/mall-rules.js'
-import {lifts,pose,opened,rideTime,times,valid} from '../public/lift-rules.js'
+import {lifts,pose,rideTime,times,valid} from '../public/lift-rules.js'
 import * as R from '../public/mall-lift-rules.js'
 import {inside} from '../public/shapes.js'
 import {liftDesk} from '../server/lift.mjs'
@@ -17,7 +17,7 @@ for(const data of malls){
     assert.deepEqual(spec.floors.map(f=>f.y),R.heights(m));assert.deepEqual(spec.floors.map(f=>f.id),m.levels.map(l=>String(l.n)))
     assert.deepEqual(list.filter(b=>b.to!==undefined).map(b=>m.levels[b.to].n).sort(),m.levels.map(l=>l.n).sort())
     for(let i=0;i<m.levels.length;i++){assert.equal(numberAt(m,spec.floors[i].y),m.levels[i].n);assert.notEqual(R.usual(m,i),i);assert.ok(spec.floors[R.usual(m,i)])}
-    assert.ok(rideTime(spec,0,spec.floors.length-1)<8000);assert.ok(rideTime(spec,1,2)<4000)
+    assert.ok(rideTime(spec,0,spec.floors.length-1)<8000);assert.ok(rideTime(spec,0,1)<4000)
     // On the plate, apart from one another, and each found by looking at it.
     for(const [i,b] of list.entries()){
       assert.ok(Math.abs(b.y)<panel.h/2-.08&&Math.abs(b.v)<panel.w/2-.08,b.id)
@@ -43,11 +43,12 @@ for(const data of malls){
     for(const p of [at(1,9,0),at(1,2,0,{room:'city'}),at(1,0,0,{room:'home'})])assert.ok(!d.press(p,{id,call:0},0))
     assert.ok(!d.press(near,{id:'t35',call:1},0),'another house\'s lift');assert.ok(!d.press(near,{id,open:true},0));assert.ok(!d.press(near,{id,call:m.levels.length},0))
     for(const l of m.levels)assert.ok(R.by(m,at(l.n,2,0).x-m.lift.x,0))
-    const top=m.levels.length-1;assert.ok(d.press(near,{id,call:2},0));let t=0;const run=(ms,who)=>{for(const end=t+ms;t<end;t+=200)d.tick(who,t)},s=()=>d.view()[id]
-    run(9000,[near]);assert.equal(pose(spec,s(),t).at,2);assert.ok(d.press(car,{id,call:0},t));assert.ok(d.press(near,{id,call:top},t))
-    run(opened(spec,{from:2,to:0,start:t})-t+1000,[car]);assert.equal(pose(spec,s(),t).at,0,'on in its way first or the nearest: '+JSON.stringify(s()))
+    const top=m.levels.length-1,hi=R.indexOf(m,1);assert.ok(d.press(near,{id,call:hi},0));let t=0;const run=(ms,who)=>{for(const end=t+ms;t<end;t+=200)d.tick(who,t)},s=()=>d.view()[id]
+    run(9000,[near]);assert.equal(pose(spec,s(),t).at,hi);assert.ok(d.press(car,{id,call:0},t));if(hi===top)run(3000,[car]);assert.ok(d.press(near,{id,call:top},t))
+    let got=null;for(let i=0;i<60&&got!==0;i++){run(400,[car]);got=pose(spec,s(),t).at}
+    assert.equal(got,0,'on in its way first or the nearest: '+JSON.stringify(s()))
     assert.ok(valid(spec,s()));run(20000,[]);assert.equal(pose(spec,s(),t).at,top,'the other call is answered with nobody left inside');assert.equal(pose(spec,s(),t).open,0)
-    run(1000,[at(3,0,0)]);assert.equal(pose(spec,s(),t+times.door).open,1,'open for whoever is found inside')
+    run(1000,[at(m.levels[top].n,0,0)]);assert.equal(pose(spec,s(),t+times.door).open,1,'open for whoever is found inside')
     assert.equal(pose(lifts.t35,d.view().t35,t).at,0,'the office\'s lift has stood still')
   })
 }
