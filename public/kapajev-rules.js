@@ -12,7 +12,7 @@
 // 106…120, u about −3…97; a road crosses past their north ends at u ≈ 112 and their south ends at u ≈ −9.
 const O={x:120323.5,z:114221.7},U=[.5409,.8411],V=[-U[1],U[0]]
 import {cars,table} from './car-types.js'
-import {isOwn} from './autod-rules.js' // B2066: a car of one's own is not his to take
+import {isOwn,isTrial} from './own-id-rules.js' // B2066: a car of one's own is not his to take; B2343: nor the salon's
 export const frame={...O,a:Math.atan2(-U[1],U[0])}
 export const world=(u,v)=>({x:O.x+u*U[0]+v*V[0],z:O.z+u*U[1]+v*V[1]})
 export const local=(x,z)=>{const dx=x-O.x,dz=z-O.z;return {u:dx*U[0]+dz*U[1],v:dx*V[0]+dz*V[1]}}
@@ -33,7 +33,7 @@ export const clear=[middle.x,middle.z,9] // trees, benches and parked scooters k
 
 // ---- The cars he takes: anything with four wheels that goes into the box. Not lorries, buses, bikes or patrol cars.
 export const worth={...table(c=>c.worth),Van:1.2}
-export const takes=v=>!!v&&!isOwn(v.id)&&Object.hasOwn(worth,v.type)&&!v.police&&!v.mupo&&!v.sank
+export const takes=v=>!!v&&!isOwn(v.id)&&!isTrial(v.id)&&Object.hasOwn(worth,v.type)&&!v.police&&!v.mupo&&!v.sank
 // A car stands in the box: its middle inside, nose either way along the box.
 export function inside(v){
   if(!v||!Number.isFinite(v.x)||!Number.isFinite(v.z))return false

@@ -2,6 +2,7 @@
 // the pool, a car driven to its garage and out again, the car moved from the phone, a friend let in who sees the same.
 //   MONEY_CREDIT_MAX=100000 MONEY_EARN_BURST=100000 DEBUG=1 PORT=8700 GRAFFITI_DB=:memory: APARTMENT_DB=:memory: node server.mjs
 //   node dev/luxury-check.mjs --url http://127.0.0.1:8700 [--home tormilind|pilvepiir|katlamaja|klindimaja|paadimaja|kiviait|mannimaja] [--shots dir] [--renderer webgl|webgpu] [--phone]
+import {boughtCar} from './salon-buy.mjs' // B2343
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
@@ -71,7 +72,7 @@ try{
   const say=v=>a.evaluate(async v=>{for(let i=0;i<5;i++){const m=await new Promise(res=>{const was=g.net.onAutod,t=setTimeout(()=>{g.net.onAutod=was;res(null)},1500);g.net.onAutod=m=>{clearTimeout(t);g.net.onAutod=was;was?.(m);res(m)};g.net.send({autod:v})});if(m)return m;await new Promise(r=>setTimeout(r,350))}return {error:'no answer'}},v)
   const gate=await a.evaluate(id=>({...O.gateOfHouse(L.homes[id])}),h.id),key=await a.evaluate(()=>g.stats.money)
   await a.evaluate(()=>test.exit());await a.evaluate(([x,z,q])=>Object.assign(g.p,{x:x-Math.sin(q)*9,z:z-Math.cos(q)*9,y:g.town.height(x,z)}),[gate.x,gate.z,gate.a]);await sleep(1300)
-  let r=await say({buy:{type:'Laada',color:0x0072ce}});const id=r.bought;ok('a car bought',!!id&&key>0,r.error)
+  let r=await boughtCar(a,'Laada',0x0072ce);const id=r.bought;ok('a car bought',!!id&&key>0,r.error)
   r=await say({call:{id,x:gate.x-Math.sin(gate.a)*6,z:gate.z-Math.cos(gate.a)*6,a:gate.a+Math.PI}});ok('it stands before the gate',r.called===id,r.error)
   const drive=()=>a.evaluate(async id=>{for(let i=0;i<30&&!g.net.state['ride:'+id];i++)await new Promise(r=>setTimeout(r,100));const v=g.net.state['ride:'+id];return new Promise(res=>g.net.change({['ride:'+id]:{...v,owner:g.net.id}},()=>{g.p.ride=v.type;g.G.rideId=v.id;Object.assign(g.p,{x:v.x,z:v.z,a:v.a,speed:0});res(true)},()=>res(false)))},id)
   ok('driving it',await drive());await sleep(500)

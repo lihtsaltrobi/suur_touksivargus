@@ -8,7 +8,7 @@
 export const keyCode=k=>/^\d$/.test(k)?'Digit'+k:k==='Shift'?'ShiftLeft':k.length===1?'Key'+k:k
 // Extra keys a room needs on a phone. Poker, the gym and the sing-along hall bring their own buttons.
 // B2272: a room that is not here has none of its own: what E does there is on the yellow button.
-export const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F','E','R'],home:['E'],boutique:['E'],kasiino:[],jaakeegel:['F','Q'],touksiliit:['E','G'],gym:[],rahvamaja:[],
+export const roomKeys={blocks:['F','E'],horse:['E','F'],skate:['Q','F','E','R'],home:['E'],boutique:['E'],kasiino:[],jaakeegel:['F','Q'],touksiliit:['E','G'],gym:[],rahvamaja:[],salong:['F'],
   band:['F'],bar:['G'],hiphop:['F'],laulupidu:['F'],tehvandi:['F']}
 
 // B1639: the driving stick only steers: how far the thumb is to the side, past a small dead zone, from -1 to 1.

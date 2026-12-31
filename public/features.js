@@ -117,6 +117,9 @@ import './bar-street.js' // B2213: the owner's name over its front, the doorkeep
 import './repair.js' // B2232: the car workshop in Kopli: its page in the app
 import './plugins/velg/life.js' // B2232: its lifts, cars, customers and staff, finding the fault, mending by hand
 import './repair-street.js' // B2232: the owner's name over its front, the cars that wait in the lane, another player's own car
+import './salon-street.js' // B2343: the two halls of the car salon in the street
+import './salon-drive.js' // B2343: the test drive
+import './plugins/salong/life.js' // B2343: what goes on in the hall: choosing, sitting in, buying
 import './business-people.js' // B2087: who works there and who turns up
 import './business-hall.js' // B2086: its hall by Põhja puiestee and the scooters in the street
 import './crew-job.js' // B1740, B913: the gangs' jobs

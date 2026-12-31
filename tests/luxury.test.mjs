@@ -24,6 +24,7 @@ import {autodStore} from '../server/autod.mjs'
 import {lockStore} from '../server/homelock.mjs'
 import {autod} from '../server/msg/autod.mjs'
 import {doorField,leave} from '../server/msg/homelock.mjs'
+import {buying} from './helpers/salon-buy.mjs' // B2343
 
 const all=Object.values(homes)
 test('they are the dearest homes in the list, each in the same form as the others with fields of its own',()=>{
@@ -122,7 +123,7 @@ test('bought with the furniture of its pictures, or empty; the furniture came wi
 function world(cash=90000){
   const s=shop(cash),cars=autodStore(s.file,s.money),locks=lockStore(':memory:'),sent=[],room={values:{},rev:0},peers=new Map(),w={autod:cars,money:s.money,homes:s.estate,locks,peers,rides:{gone(){}},room:()=>room,inRoom(){},send:(t,m)=>sent.push([t,m])}
   let now=s.now
-  const join=(uid,id)=>{const t={},p={uid,id,name:uid,room:'city',x:0,z:0},c={credits:1e9};peers.set(t,p);return {t,p,say(o){now+=1000;sent.length=0;autod.autod({autod:o},{s:t,p,now,c,w});return sent.filter(q=>q[0]===t&&q[1].autod).at(-1)?.[1].autod},door(o){now+=1000;sent.length=0;doorField.door({door:o},{s:t,p,now,c,w});return sent.filter(q=>q[0]===t).at(-1)?.[1].door}}}
+  const join=(uid,id)=>{const t={},p={uid,id,name:uid,room:'city',x:0,z:0},c={credits:1e9};peers.set(t,p);return {t,p,say:buying(p,()=>room.values,o=>{now+=1000;sent.length=0;autod.autod({autod:o},{s:t,p,now,c,w});return sent.filter(q=>q[0]===t&&q[1].autod).at(-1)?.[1].autod}),door(o){now+=1000;sent.length=0;doorField.door({door:o},{s:t,p,now,c,w});return sent.filter(q=>q[0]===t).at(-1)?.[1].door}}}
   return {...s,cars,w,room,sent,join,buy:(uid,id)=>assert.equal(s.estate.buy(uid,id,now).id,id)}
 }
 const drive=(x,a,id)=>{x.room.values['ride:'+id]={type:'Laada',id,x:a.p.x,z:a.p.z,a:0,color:colors[0],owner:a.p.id}}

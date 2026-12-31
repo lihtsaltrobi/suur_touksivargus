@@ -7,6 +7,7 @@ import {autod} from '../server/msg/autod.mjs'
 import {catalogue,byType,isOwn,delivery,recovery,most,spotOk,colors} from '../public/autod-rules.js'
 import {takes} from '../public/kapajev-rules.js'
 import {validState} from '../server/state.mjs'
+import {buying} from './helpers/salon-buy.mjs'
 
 const T='tab-autod001'
 function world(cash=60000){
@@ -16,7 +17,7 @@ function world(cash=60000){
   const w={autod:cars,money,peers:new Map(),send:(s,m)=>sent.push(m),inRoom:()=>{},room:()=>room,rides:{gone:id=>gone.push(id)}}
   const p={uid:'me',room:'city',x:100,z:100,a:0},c={}
   let now=t0
-  const say=o=>{now+=1000;autod.autod({autod:o},{s:{},p,now,c,w});return sent.at(-1)?.autod}
+  const say=buying(p,()=>room.values,o=>{now+=1000;autod.autod({autod:o},{s:{},p,now,c,w});return sent.at(-1)?.autod})
   return {money,cars,w,p,room,gone,say,t0,cash:()=>money.state('me',now+1e6).cash}
 }
 test('the catalogue is priced from cheap to dear and every car is a real vehicle type',async()=>{

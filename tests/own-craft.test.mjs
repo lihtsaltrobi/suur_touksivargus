@@ -16,6 +16,7 @@ import {craft as copter,stepHeli} from '../public/heli-rules.js'
 import {vehicles} from '../public/motion.js'
 import {validState} from '../server/state.mjs'
 import {landingFor,berthFor,openGround,stepFrom,lies,bearing,farText,fromHull,ahead} from '../public/own-place-rules.js'
+import {buying} from './helpers/salon-buy.mjs' // B2343
 
 const t0=1e12
 function world({cash=200000,file=':memory:',money}={}){
@@ -25,7 +26,7 @@ function world({cash=200000,file=':memory:',money}={}){
   const w={autod:store,money,peers,sent:[],send:(s,m)=>w.sent.push([s,m]),inRoom:()=>{},all:()=>{},room:()=>state,rides:null}
   const player=(uid,id,at={x:100,z:100})=>{
     const s={uid},p={uid,id,room:'city',ride:'',a:0,y:0,...at},c={credits:99};peers.set(s,p);let now=t0
-    return {s,p,say(o,wait=1000){now+=wait;const n=w.sent.length;autod.autod({autod:o},{s,p,now,c,w});return w.sent.slice(n).at(-1)?.[1].autod},
+    return {s,p,say:buying(p,()=>state.values,(o,wait=1000)=>{now+=wait;const n=w.sent.length;autod.autod({autod:o},{s,p,now,c,w});return w.sent.slice(n).at(-1)?.[1].autod}),
       // As the page changes the city's state (server/msg/world.mjs).
       change(change,rev=state.rev){const n=w.sent.length;room.change({change,rev,seq:1},{s,p,id,c,w,now});return !w.sent.slice(n).some(([,m])=>m.retry)},
       cash:()=>money.state(uid,now).cash,key:id=>craftKey(id)}

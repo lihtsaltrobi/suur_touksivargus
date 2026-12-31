@@ -40,6 +40,7 @@ export function autodStore(path=':memory:',money){
   const adds=['autod','autod_craft'].map(t=>db.prepare('INSERT INTO '+t+'(id,who,type,color,price,made,buy) VALUES (?,?,?,?,?,?,?)'))
   const bought=['autod','autod_craft'].map(t=>db.prepare('SELECT id FROM '+t+' WHERE who=? AND buy=?'))
   const setBay=db.prepare('UPDATE autod SET bay=?,place=?,slot=? WHERE id=?')
+  const firstTyre=db.prepare('UPDATE autod SET tyre=?,sets=? WHERE id=?')
   const setTyre=db.prepare('UPDATE autod SET tyre=?,sets=?,song=1 WHERE id=?'),setSong=db.prepare('UPDATE autod SET song=? WHERE id=?')
   const garage=db.prepare('SELECT bays FROM autod_garage WHERE who=?')
   const putGarage=db.prepare('INSERT INTO autod_garage(who,bays,made) VALUES (?,?,?) ON CONFLICT(who) DO UPDATE SET bays=excluded.bays')
@@ -66,20 +67,21 @@ export function autodStore(path=':memory:',money){
     place(id,at){placed.run(at?.x??null,at?.y??null,at?.z??null,at?.a??null,at?.on?JSON.stringify(at.on):null,id)},
     // Returns {error} or {car, money: the purse state}. B2069: seen: the price the player saw, refused when it is another; key: the
     // page's own name for this purchase, the same one again buys nothing.
-    buy(who,type,color,now,card=false,{seen,key}={}){
+    // B2343: tyre: the tyres it leaves the salon with, cost: what is paid then (salon-rules.js total). What it sells for stays by the car's own price.
+    buy(who,type,color,now,card=false,{seen,key,tyre='',cost=goods(type)?.price}={}){
       if(!who)return {error:'Oota, ühendus alles käib'}
       const c=goods(type),other=kindOf(type)!=='car'
       if(!c)return {error:'Sellist asja ei müüda'}
       if(!validColor(color,type))return {error:'Vali värv'}
-      if(seen!==undefined&&seen!==c.price)return {error:'Hind on nüüd €'+c.price+' · vaata üle ja osta uuesti'}
+      if(seen!==undefined&&seen!==cost)return {error:'Hind on nüüd €'+cost+' · vaata üle ja osta uuesti'}
       const buy=typeof key==='string'&&/^[\w-]{6,40}$/.test(key)?key:null
       if(buy&&bought.some(q=>q.get(who,buy)))return {error:'See ost on juba tehtud'}
       if(other?crew.get(who).n>=mostCrafts:count.get(who).n>=most)return {error:other?'Sul on juba '+mostCrafts+' kopterit ja paati · müü mõni enne ära':'Sul on juba '+most+' autot · rohkem garaaži ei mahu'}
-      const st=money.adjust(who,-c.price,now,card?'bank':'cash','card','car-buy')
-      if(!st)return {error:(card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+c.price}
+      const st=money.adjust(who,-cost,now,card?'bank':'cash','card','car-buy')
+      if(!st)return {error:(card?'Kontol ei jätku raha':'Raha ei jätku')+' · vaja €'+cost}
       let id
       for(let n=(other?crew:count).get(who).n+1;;n++){id=ownId(who,(other?'c':'')+n+'-'+(now%100000)+(seq++%10));if(!one.get(id)&&!craft.get(id))break}
-      adds[+other].run(id,who,type,color,c.price,now,buy)
+      adds[+other].run(id,who,type,color,c.price,now,buy);if(tyre&&!other)firstTyre.run(tyre,tyre,id)
       return {car:{id,type,color,price:c.price,made:now},money:st}
     },
     // B2082: a car that was won (the casino's wheel): it costs nothing and is worth what the shop asks for it. The same key gives one car.

@@ -4,6 +4,7 @@
 // gets no "Sõida välja" beside it, and the server will not let the friend drive it out.
 //   DEBUG=1 PORT=8298 GRAFFITI_DB=:memory: APARTMENT_DB=:memory: node server.mjs
 //   node dev/garaaz-check.mjs http://127.0.0.1:8298 [folder for pictures]
+import {boughtCar} from './salon-buy.mjs' // B2343
 import {launch,open} from './shots.mjs'
 import {parseArgs} from './shots-rules.mjs'
 
@@ -32,9 +33,10 @@ try{
   await ev(([x,z])=>{debug.teleport(x,z);test.w.p.x=x+8;test.w.p.z=z},[gate.x,gate.z])
   await page.waitForFunction(([x,z])=>test.town.current(x,z)?.built,[gate.x,gate.z],{timeout:120000})
   // The start may put the player back while the square loads: there again, and the server told where they are.
+  await page.waitForFunction(()=>!debug.landing,null,{timeout:20000})
   await ev(([x,z])=>{test.w.p.x=x+8;test.w.p.z=z},[gate.x,gate.z]);await page.waitForTimeout(3000)
   console.log('player',await ev(()=>({x:test.w.p.x,z:test.w.p.z,room:test.w.p.room})))
-  let r=await say({buy:{type:'Laada',color:0x0072ce}});const id=r.bought
+  let r=await boughtCar(page,'Laada',0x0072ce);const id=r.bought
   ok('bought a car',!!id,r.error)
   r=await say({garage:2});ok('bought a garage of 2',r.bays===2,r.error||r.bays)
   r=await say({call:{id,x:gate.x,z:gate.z,a:0}});ok('car brought to the gate',r.called===id,r.error)

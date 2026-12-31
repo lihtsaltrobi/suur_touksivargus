@@ -77,12 +77,13 @@ const coachOf=q=>q.cab?cabBody(q.color):officialBody(q)
 const doorOf=type=>doors[type]||doors.Car
 // A taxi (B744) is a green Car whatever its paint; B1616: a ride-hailing one keeps its own (bolt-rules.js).
 const paintOf=q=>q.cab?cabPaint(q.color):q.patrol?patrolBlue:q.color
+export const doorsOf=type=>doorOf(type) // B2343
 export const seatOf=type=>doorOf(type).hinge+doorOf(type).length*.62
 // B1616: bolt, the body of a ride-hailing taxi (B1820: or a police one, without a wordmark): its wordmark swings with the leaf and the opening covers the body's.
 // B1819: the opening of a classic taxi's covers its checks too.
 // B1783: crush, the car's dents (crush-rules.js crushShown): over a caved side the leaf is bent like it.
 // B2188: old, how worn the car is (car-wear-rules.js): its door may be of another paint.
-function door(parent,type,color,side,bolt=null,crush=null,old=0){
+export function door(parent,type,color,side,bolt=null,crush=null,old=0){
   const d=doorOf(bolt||type),g=group(parent),decal=hailed.includes(bolt)&&doorDecal(d,side)
   const paint=doorTone(old,side)??(type==='Van'?vanPaint(limitPaint(type,color??defaultPaint)):limitPaint(type,color??defaultPaint)),z=d.hinge+d.length/2
   if(decal)box(g,0x17151f,...decal.opening)

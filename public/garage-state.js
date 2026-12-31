@@ -1,6 +1,7 @@
 // B2073: what the garage room (plugins/garaaz) needs of the phone's "Autod" (autod.js), without importing it: a plugin is
 // loaded in node too (tests/plugin-loader.test.mjs), and autod.js needs the page. autod.js fills these in.
-export const garage={view:()=>null,ask:()=>{},drive:()=>{},visit:()=>{}}
+// B2343: places: the garages a new car may go to; buy, bought, refused: what the salon buys with (plugins/salong/life.js).
+export const garage={view:()=>null,ask:()=>{},drive:()=>{},visit:()=>{},places:()=>[],buy:()=>{},bought:()=>{},refused:()=>{}}
 // B2144: the garages this player is invited to ({tag,name,until}: until is this page's clock), and the one looked at now
 // ({tag,name,bays,cars} from the server; null is one's own).
 export const friends={invites:[],visiting:null,tag:null} // tag: the garage this page is in (p.garage of the others there)

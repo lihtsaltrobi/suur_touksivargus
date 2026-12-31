@@ -9,11 +9,14 @@ import {validDeck} from '../../public/yacht-rules.js'
 import {validState} from '../state.mjs'
 import {worn} from './tyres.mjs' // B2291
 import {here,homeCars,garaged} from './homelock.mjs' // B2074
+import {sales,placeOf,total} from '../../public/salon-rules.js' // B2343
+import {known} from '../../public/tyre-rules.js'
+import {standAt} from './salon.mjs'
 
 const owned=(w,uid)=>w.homes?.owned(uid)||[] // B2074
 const driving=(w,v)=>!!v?.owner&&[...w.peers.values()].some(x=>x.id===v.owner)
 // A ride gone from the city, for everybody (as a server flow's delete, server/msg/jasper.mjs), or made there anew.
-function put(w,id,v,key='ride:'+id){
+export function put(w,id,v,key='ride:'+id){
   const state=w.room('city'),values={...state.values}
   if(values[key]&&key.startsWith('ride:'))w.rides?.gone(id)
   if(v)values[key]=v;else delete values[key]
@@ -73,6 +76,19 @@ export function craftChange(w,p,values,change){
 // The change went in: a thing left somewhere is kept there (server/autod.mjs), a wreck nowhere.
 export function craftLeft(w,change){
   for(const [key,v] of Object.entries(change))if(key.startsWith('craft:')&&v&&v.owner==null)w.autod.place(v.id,v.wear>=3?null:v)
+}
+// B2343: into one of the owner's garages: 'garaaz' or a home of theirs.
+const theirs=(w,uid,to)=>to===square||typeof to==='string'&&!!homeBays(to)&&owned(w,uid).includes(to)
+function house(w,uid,id,to){
+  const r=to===square?w.autod.store(uid,id):w.autod.park(uid,id,to,homeBays(to))
+  if(!r.error&&to!==square)homeCars(w,uid,to)
+  return r
+}
+// Why a new car does not go there, or ''.
+function noRoom(w,uid,to){
+  if(!theirs(w,uid,to))return 'See garaaž pole sinu'
+  const n=w.autod.list(uid).filter(c=>to===square?c.bay!=null:c.bay==null&&c.place===to).length
+  return n<(to===square?w.autod.bays(uid):homeBays(to))?'':'Garaaž on täis · vali teine või jäta auto ukse ette'
 }
 const view=(w,uid)=>{
   const state=w.room('city')
@@ -153,10 +169,18 @@ export const autod={
       return w.send(s,{autod:{...view(w,p.uid),inviteSent:String(q.name||'sõber').slice(0,40)}})
     }
     if(o.buy&&typeof o.buy==='object'){
-      const r=w.autod.buy(p.uid,String(o.buy.type||''),Number(o.buy.color),now,o.buy.card===true,{seen:o.buy.price,key:o.buy.key})
-      if(r.error)return w.send(s,{autod:{...view(w,p.uid),error:r.error}})
+      // B2343: what has a place of its own (public/salon-rules.js sales) is bought there and nowhere else, whatever a page says.
+      const type=String(o.buy.type||''),no=error=>w.send(s,{autod:{...view(w,p.uid),error}}),sale=sales[kindOf(type)],site=sale&&placeOf(kindOf(type),p)
+      if(sale&&!site)return no(sale.say)
+      const tyre=site&&known(o.buy.tyre)?o.buy.tyre:'',to=site&&o.buy.to||'',full=to&&noRoom(w,p.uid,to)
+      if(full)return no(full)
+      const r=w.autod.buy(p.uid,type,Number(o.buy.color),now,o.buy.card===true,{seen:o.buy.price,key:o.buy.key,tyre,cost:site?total(type,tyre):undefined})
+      if(r.error)return no(r.error)
       tell(w,p.uid,r.money)
-      return w.send(s,{autod:{...view(w,p.uid),bought:r.car.id}})
+      if(!site)return w.send(s,{autod:{...view(w,p.uid),bought:r.car.id}})
+      // Into the garage that was chosen, else before the hall.
+      if(!to||house(w,p.uid,r.car.id,to).error)put(w,r.car.id,fresh(w.autod.get(r.car.id),standAt(w,site)))
+      return w.send(s,{autod:{...view(w,p.uid),bought:r.car.id,site:site.id,...w.room('city').values['ride:'+r.car.id]?{}:{to}}})
     }
     // B2069: sold back: whatever it is, it leaves the city (or its bay). Not while somebody drives it.
     if(typeof o.sell==='string'&&isOwn(o.sell)){
@@ -197,14 +221,14 @@ export const autod={
     if(o.move&&typeof o.move==='object'&&typeof o.move.id==='string'&&isOwn(o.move.id)){
       const car=w.autod.get(o.move.id),to=o.move.to,no=error=>w.send(s,{autod:{...view(w,p.uid),error}})
       if(!car||car.who!==p.uid)return no('See pole sinu auto')
-      if(to!==square&&!(typeof to==='string'&&homeBays(to)&&owned(w,p.uid).includes(to)))return no('See garaaž pole sinu')
+      if(!theirs(w,p.uid,to))return no('See garaaž pole sinu')
       const v=car.bay==null?w.room('city').values['ride:'+car.id]:null,was=v?'':garaged(w,p.uid,car)
       if(driving(w,v))return no('Keegi sõidab praegu selle autoga')
       if(v&&(v.wear>=3||v.sank))return no('Romu ei mahu garaaži · lase see enne ära parandada')
-      const r=to===square?w.autod.store(p.uid,car.id):w.autod.park(p.uid,car.id,to,homeBays(to))
+      const r=house(w,p.uid,car.id,to)
       if(r.error)return no(r.error)
       if(v)put(w,car.id,null)
-      for(const id of new Set([was,to]))if(id&&id!==square)homeCars(w,p.uid,id)
+      if(was&&was!==to&&was!==square)homeCars(w,p.uid,was)
       return w.send(s,{autod:{...view(w,p.uid),moved:car.id,to}})
     }
     // Out of the garage: from the garage room, the car stands at the gate, nobody driving it yet (the page then gets in).

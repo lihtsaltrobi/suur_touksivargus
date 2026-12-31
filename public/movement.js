@@ -147,7 +147,7 @@ export function contacts(){
   }
 }
 export function move(dt){
-  G.goX=G.goZ=0
+  G.goX=G.goZ=G.wishX=G.wishZ=0
   const wasClimbing=p.climb
   if(p.jump&&(p.climb||p.ride||p.swimming||p.seat||G.passenger||G.heli||G.boat||down()||net.clock()-p.jump>3000||p.landed&&net.clock()-p.landed>400)){
     delete p.jump;delete p.landed
@@ -215,7 +215,7 @@ export function move(dt){
   const pace=p.ride?0:moveSpeed(sprint,w.boostUntil,performance.now())*(sprint&&G.trained?1.1:1)*(aiming()?zoomed.walk:1)*(p.act?.k==='block'?guard.speed:1)*(G.load??1)*(G.footing??1)*(G.pace??1)*slower(hurt(w.stats?.health))*share(G.stroll,sprint) // B1108: a hurt player limps slower; B1093: CapsLock strolls
   const amount=stick?Math.max(.35,pad.amount):1
   const [ahead,across]=stride(forward,side)
-  if(w.game&&!p.ride){const s=Math.sin(p.a),c=Math.cos(p.a);G.goX=across*c-ahead*s;G.goZ=-across*s-ahead*c} // B2063: which way one wants to go, for the doors of the rooms (rooms.js)
+  if(!p.ride){const s=Math.sin(p.a),c=Math.cos(p.a);G.wishX=across*c-ahead*s;G.wishZ=-across*s-ahead*c;if(w.game){G.goX=G.wishX;G.goZ=G.wishZ}} // B2063: which way one wants to go, for the doors of the rooms (rooms.js); B2343: wish: in the street too (salon-street.js)
   const tap=!shut&&keys.taps.size>0
   const cars=p.ride||w.game&&!(ahead||across||G.kick)?[]:vehicleSolids()
   G.footCars=cars // B1120: the walking camera meets the same parked cars, buses and trailers (view.js)

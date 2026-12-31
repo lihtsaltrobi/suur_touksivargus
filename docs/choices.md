@@ -206,6 +206,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | Where | What | Kind | Now |
 |---|---|---|---|
 | `hud.js` ui.mayor | the mayor of a town | a | done, through `ui.choose` |
+| `plugins/salong/life.js` | the car salon's seller | a | done, through `ui.choose`; the cars, paints and tyres stand in the hall |
 | `hud.js` ui.arms | the arms shop | b | left: guns on the wall and the counter, with their prices |
 | `hud.js` ui.train | the station: which train | c | stays: a timetable |
 | `hud.js` ui.barber | the barber: hair and colour | c | stays: a mirror, the figure is seen beside it |

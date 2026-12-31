@@ -2,6 +2,7 @@
 // drives off, gets out, and calls it back: one car in the city, the purse lighter by the price and the fees.
 //   DEBUG=1 PORT=8297 GRAFFITI_DB=:memory: APARTMENT_DB=:memory: node server.mjs
 //   node dev/autod-check.mjs http://127.0.0.1:8297
+import {boughtCar} from './salon-buy.mjs' // B2343
 import {launch,open} from './shots.mjs'
 import {parseArgs} from './shots-rules.mjs'
 
@@ -25,7 +26,7 @@ try{
     return await new Promise(res=>{const was=net.onAutod;net.onAutod=m=>{net.onAutod=was;was?.(m);res(m)};net.send({autod:o})})
   },o)
   const cash0=await ev(()=>test.bank.purse.cash)
-  let r=await say({buy:{type:'Laada',color:0xc8102e}})
+  let r=await boughtCar(page,'Laada',0xc8102e)
   ok('bought a Higuli',!!r.bought,r.error||r.bought)
   const id=r.bought
   await page.waitForTimeout(800)

@@ -135,6 +135,7 @@ export function connect(player,event,onContact,notice){
     if(m.vilks)net.onVilks?.(m.vilks) // B1798: the short-video app (vilks.js)
     if(m.tookassa)net.onTookassa?.(m.tookassa) // B1698: the job and the health insurance (tookassa.js)
     if(m.fine)net.onFine?.(m.fine) // B1695: what a speeding fine took (fines.js)
+    if(m.salong)net.onSalon?.(m.salong) // B2343: the test drive (salon-drive.js)
     if(m.casino)net.onCasino?.(m.casino) // B2070: chips and tables of the casino (plugins/kasiino/till.js)
     // B1633: the minigames whose prizes the server pays (server/minigames.mjs): their pages do not pay those prizes themselves.
     if(m.games){if(Array.isArray(m.games.on))net.games=new Set(m.games.on);net.onGames?.(m.games)}

@@ -2,6 +2,7 @@
 // the wheels coming off and going on in Jasper's bay. Nothing is made until a car with other tyres is near.
 import {T} from './art.js'
 import {off,swapped,change} from './tyre-rules.js'
+import {wheelSpots} from './tyres.js'
 
 export const dressed=new Map() // id of a driven vehicle (lamps.js driven) → {rubber, was, fitted}
 const looks={
@@ -43,4 +44,11 @@ export function dress(s,id,wheels,now){
   }
   s.tread.g.visible=s.hold.visible
   wheels.forEach((q,i)=>{const m=s.tread.g.children[i];if(m){m.position.copy(q.m.position);m.quaternion.copy(q.m.quaternion)}})
+}
+// B2343: the same round the wheels of a car that only stands there (vehicle(), in the salon): a group to put into it, or null.
+export function treads(type,kind){
+  const at=wheelSpots[type];if(!at||!looks[kind])return null
+  material||=new T.MeshStandardMaterial({vertexColors:true,roughness:.9})
+  const [track,ahead,behind,size]=at,m=new T.InstancedMesh(shape(kind,size/2),material,4),q=new T.Matrix4()
+  for(let i=0;i<4;i++)m.setMatrixAt(i,q.makeTranslation((i&1?1:-1)*track,size/2,i<2?ahead:behind));return m
 }

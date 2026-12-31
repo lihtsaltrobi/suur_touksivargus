@@ -1,6 +1,7 @@
 // B2291: a tyre change and the song after it, for real: two players in one browser. One buys a car, stands in Jasper's bay, takes
 // winter tyres with U; the other stands by and hears the song at the same bar, less further off; both can turn it off.
 //   node dev/tyres-check.mjs [--port 9020] [--shots folder]
+import {boughtCar} from './salon-buy.mjs' // B2343
 import {spawn} from 'node:child_process'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
@@ -35,7 +36,7 @@ try{
   for(let n=0;n<4;){await near(0);await sleep(900);n=await b.ev(([x,z])=>test.w.p.room==='city'&&Math.hypot(test.w.p.x-x,test.w.p.z-z)<1.5,[stand.x,stand.z])?n+1:0}
   // B's picture from a place of its own.
   const eye=(from,to,y)=>b.ev(([x,z,X,Z,y])=>debug.flyMode(true,{x,y:test.w.p.y+y,z,yaw:Math.atan2(x-X,z-Z),pitch:.16*y}),[from.x,from.z,to.x,to.z,y]),walk=()=>b.ev(()=>debug.flyMode(false))
-  let r=await say({buy:{type:'Laada',color:0x0072ce}});const id=r.bought;ok('bought a car',!!id,r.error||'')
+  let r=await boughtCar(a.page||a,'Laada',0x0072ce);const id=r.bought;ok('bought a car',!!id,r.error||'')
   r=await say({call:{id,x:at.x,z:at.z,a:into}});ok('it stands in the bay',r.called===id,r.error||'',await a.ev(()=>[test.w.p.x,test.w.p.z,test.w.p.room]))
   await sleep(1500)
   ok('driving it',await a.ev(async id=>{const {net,G,p}=await import('./game.js'),v=net.state['ride:'+id];return !!v&&await new Promise(res=>net.change({['ride:'+id]:{...v,owner:net.id}},()=>{p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,speed:0,color:v.color,tyres:0,wear:0});res(true)},()=>res(false)))},id))

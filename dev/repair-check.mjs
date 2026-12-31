@@ -3,6 +3,7 @@
 // controller alone, and for two: both see the same cars, another player's own car is mended before the gate, a word sent twice counts once.
 //   node dev/repair-check.mjs [--hour 9] [--port 9150] [--only keys,wrong,phone,small,pad,two,guest,cost] [--shots dir] [--renderer webgl|webgpu]
 // It starts a server of its own whose clock says half past that hour, Tallinn time, whatever the hour is outside: customers come by the clock.
+import {boughtCar} from './salon-buy.mjs' // B2343
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {spawn} from 'node:child_process'
@@ -105,7 +106,7 @@ async function phone(name,size){
 // The owner's till and the other's purse when a dented car of their own is mended before the gate.
 async function own(a,b,say){
   const ask=o=>b.evaluate(async o=>{const {net}=g;for(let i=0;i<4;i++){const m=await new Promise(res=>{const was=net.onAutod,t=setTimeout(()=>{net.onAutod=was;res(null)},4000);net.onAutod=m=>{clearTimeout(t);net.onAutod=was;was?.(m);res(m)};net.send({autod:o})});if(m)return m}return {error:'no answer'}},o)
-  await b.go(remont.x-Math.sin(-remont.a)*0+Math.sin(remont.a)*5,remont.z+Math.cos(remont.a)*5,remont.a);let r=await ask({buy:{type:'Laada',color:0x0072ce}});const id=r.bought;say('Bert bought a car',!!id,r.error||'');if(!id)return
+  await b.go(remont.x-Math.sin(-remont.a)*0+Math.sin(remont.a)*5,remont.z+Math.cos(remont.a)*5,remont.a);let r=await boughtCar(b,'Laada',0x0072ce);const id=r.bought;say('Bert bought a car',!!id,r.error||'');if(!id)return
   const at=await b.evaluate(()=>({x:g.p.x+Math.cos(g.p.a)*2.2,z:g.p.z-Math.sin(g.p.a)*2.2}));r=await ask({call:{id,...at,a:remont.a+Math.PI/2}});say('it stands at the gate',r.called===id,r.error||'');await sleep(1200)
   say('at the wheel, dented',await b.evaluate(async id=>{const {net,G,p}=g,v=net.state['ride:'+id];return !!v&&await new Promise(res=>net.change({['ride:'+id]:{...v,owner:net.id,wear:1.6}},()=>{p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,speed:0,color:v.color,tyres:0,wear:1.6});res(true)},()=>res(false)))},id))
   if(!await b.until(`/korda teha/.test(g.G.action?.label||'')`,9000))return say('U is offered',false,[await b.prompt(),await b.evaluate(()=>[g.p.x,g.p.z,g.p.wear,g.p.ride,test.remont.of,!!test.remont.front])]);await b.shot('varav')
