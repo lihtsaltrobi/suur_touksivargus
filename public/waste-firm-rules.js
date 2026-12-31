@@ -297,7 +297,7 @@ export function todo(b,now){
   if(b.rounds.length)return {k:'work',text:b.rounds.length===1?'Üks auto on ringil.':b.rounds.length+' autot on ringil.'}
   const next=Math.min(...b.deals.map(d=>d.due));return {k:'calm',text:'Kõik kastid on tühjad. Järgmine ring on '+dayWord(next,n)+'.'}
 }
-export const kinds={sales:'Tühjad kastid',stuff:'Papp, metall ja taara',gift:'Ootamatused',gate:'Jaama värav',fuel:'Kütus',repair:'Remont',wage:'Palk',bonus:'Preemiad',friend:'Sõbra osa',hire:'Tööriided',rent:'Õue rent',fine:'Trahvid',damage:'Kahjud ja kohvid',help:'Kolm Koti abi',more:'Autode ost',kit:'Varustus',put:'Panid juurde',take:'Võtsid välja'}
+export const kinds={sales:'Tühjad kastid',stuff:'Papp, metall ja taara',gift:'Ootamatused',erivedu:'Eriveod',gate:'Jaama värav',fuel:'Kütus',repair:'Remont',wage:'Palk',bonus:'Preemiad',friend:'Sõbra osa',hire:'Tööriided',rent:'Õue rent',fine:'Trahvid',damage:'Kahjud ja kohvid',help:'Kolm Koti abi',more:'Autode ost',kit:'Varustus',put:'Panid juurde',take:'Võtsid välja'}
 export const signKind=signs
 export const dayProfit=lines=>lines.filter(l=>!signs(l.kind)).reduce((s,l)=>s+l.cents,0)
 // How far one is from founding the firm; skill: {rounds} driven to the end for Kolm Kotti (server/waste.mjs).

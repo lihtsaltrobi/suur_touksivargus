@@ -61,7 +61,7 @@ test('the five are one story: hidden until their call comes, in their order, and
   for(const m of five)for(const d of m.steps.flatMap(s=>s.do).filter(d=>d.kind==='choose'))assert.deepEqual(d.options.map(o=>o.id).sort(),Object.keys(S.decisions[d.id]).sort())
   // Each of the seven speaks in the story, and nobody promises a chapter that is not there.
   const lines=five.flatMap(m=>m.steps.flatMap(s=>s.do.flatMap(linesOf)));for(const who of ['vanahaerra','kenno','leida','virve','saask','kolk','tootaja'])assert.ok(lines.some(l=>l.who===who),who)
-  for(const t of Object.values(S.after))assert.match(t,/Järgmine peatükk .+ tuleb\.$/)
+  assert.match(S.after.aus,/Järgmine peatükk .+ tuleb\.$/);assert.match(S.after.pere,/helistab/) // B2110: the family's road goes on
   for(const l of lines)assert.doesNotMatch(l.text,/ — |–|\?\?|!!/)
 })
 test('everybody has a face of their own, and the places are solid where they look it',()=>{

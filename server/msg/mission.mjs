@@ -17,6 +17,8 @@ import {factor,QUIET} from '../../public/perk-rules.js'
 import {closed} from '../../public/missions.js' // B2014
 import {missionCars} from '../mission-cars.mjs'
 import {showStory} from './waste-story.mjs' // B2109
+import {crewDeed} from './crew.mjs' // B2110
+import {jobs as familyJobs} from '../../public/waste-family-rules.js'
 
 const tabs=(w,uid)=>[...w.peers].filter(([,q])=>q.uid===uid&&!q.stale)
 // identity -> the player that counts: of several tabs the one that is moved.
@@ -97,7 +99,11 @@ function award(w,o,run,now){
   const own=w.missions.missionOf(run.id),of=w.missions.of(run),due=[]
   // B2109: of a mission of somebody's own story the owner's story hears first (once, whatever is tried again). Who helped has a day's pay and
   // a row of their own in the book, so nothing of their own story is done by it.
-  if(run.own&&w.wasteStory?.won(run.own,run.id,run.chose,now)){showStory(w,run.own);w.refresh?.('jaatmed',run.own,now)}
+  if(run.own&&w.wasteStory?.won(run.own,run.id,run.chose,now)){
+    showStory(w,run.own);w.refresh?.('jaatmed',run.own,now)
+    // B2110: a job for the family counts for the gang of whoever did it, where it was done.
+    if(Object.hasOwn(familyJobs,run.id)){const on=people(w),at=own.start;for(const r of run.who.values())if(r.in&&r.seen.size&&on.has(r.uid))crewDeed(w,on.get(r.uid),'pere',now,at.x,at.z)}
+  }
   const defOf=uid=>run.own&&uid!==run.own?{...own,id:own.id+'#abi',pay:own.friend||own.pay,perk:undefined,thing:undefined}:own
   for(const r of run.who.values()){
     const def=defOf(r.uid),worth=r.in&&o.members.has(r.uid)&&w.missionLog.worth(r.uid,run.run,def,r.seen.size,of,now)

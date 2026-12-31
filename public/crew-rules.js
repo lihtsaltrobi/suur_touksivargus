@@ -47,7 +47,8 @@ export const deeds={
   rob:{n:5,day:2,text:'Röövi teist mängijat'},
   thief:{n:8,day:1,text:'Vii poevaras politseisse'},
   mob:{n:12,day:2,text:'Aita Kopli jõuk laiali lüüa'},
-  job:{n:20,day:2,text:'Tee ära jõugu ühine töö'}
+  job:{n:20,day:2,text:'Tee ära jõugu ühine töö'},
+  pere:{n:8,day:2,text:'Tee ära perekonna töö'} // B2110: a job of the waste firm's mafia road
 }
 export const gainOf=(kind,done=0)=>Object.hasOwn(deeds,kind)&&done<deeds[kind].day?deeds[kind].n:0
 // A gain in a district: mine grows, the holder (when it is another crew) loses half as much, never below the floor.

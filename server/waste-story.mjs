@@ -4,50 +4,109 @@
 // with work done. A call that nobody answers waits.
 import {migrate} from './migrate.mjs'
 import * as S from '../public/waste-story-rules.js'
+import * as F from '../public/waste-family-rules.js' // B2110: after the spade; its state is `pere` of the story's
+import {DAY} from '../public/business-rates.js'
 import {who as staffOf} from '../public/business-staff.js'
 const LOOK=30e3 // so often one player's firm is looked at
+const STIR=5e3 // B2110: and the family's road
 // Who comes when the firm has nobody on its list: one who only helps out.
 const helper={name:'Rein',look:3,profile:{model:0,skin:0,hair:0,hairColor:3,gear:3,fit:[7,10,1,2,2,2],bag:3,jewel:0,tall:5,mass:7}}
 
 // firms: server/business.mjs, .jaatmed is the waste firm.
-export function wasteStory(money,firms){
-  const db=money.db,f=firms.jaatmed,cache=new Map()
+// B2110: holds(who): whether the player's gang holds a district (crew.mjs); luck: a test's.
+export function wasteStory(money,firms,{holds=()=>false,luck=Math.random}={}){
+  const db=money.db,f=firms.jaatmed,cache=new Map(),stirred=new Map()
   migrate(db,'waste_story',['CREATE TABLE waste_story(who TEXT PRIMARY KEY, state TEXT NOT NULL, at INTEGER NOT NULL)'])
   const q={get:db.prepare('SELECT state FROM waste_story WHERE who=?'),put:db.prepare('INSERT INTO waste_story(who,state,at) VALUES (?,?,?) ON CONFLICT(who) DO UPDATE SET state=excluded.state,at=excluded.at')}
   const load=who=>{const r=q.get.get(who);return r?{...S.fresh(0),...JSON.parse(r.state)}:null}
   const save=(who,s,now)=>{q.put.run(who,JSON.stringify(s),now);return s}
   const workerFor=b=>{const p=b?.people?.[0];if(!p)return helper;const m=staffOf(b,p);return {name:m.first,look:m.model??0,profile:m.profile}}
+  // ---- B2110: the family's road. Who the traitor is never leaves this file before the owner has named somebody.
+  const day=now=>Math.floor(now/DAY)
+  // What the books bear today: by what customers really paid on the firm's last days.
+  const limitOf=(s,b)=>{const m=new Map();for(const l of b?.book||[])if(l.kind==='sales')m.set(l.day,(m.get(l.day)||0)+l.cents);return F.bears([...m].sort((x,y)=>x[0]<y[0]?1:-1).map(q=>q[1]),s.chose)}
+  function family(who,s,now){
+    if(s.end!=='pere')return null
+    const p=F.cool(s.pere||F.fresh(now),now),rank=F.rankOf(s.done),b=rank>1?f.view(who,now):null,limit=b?limitOf(s,b):0
+    return {rank,black:p.black,warm:F.heatStep(p.heat),again:p.again,tests:p.tests,tale:p.tale,event:p.event&&{id:p.event.id,at:p.event.at,ways:F.waysOf(p,s.chose)},
+      ...rank>1&&{limit,left:F.room(p,day(now),limit)},...rank>2&&{order:p.order,next:p.last?p.last+F.F.again:0,hands:F.hands(p,s.chose),wait:F.left(p,s.done,holds(who))},...p.named&&{named:p.named}}
+  }
+  // What a visit does to the firm; the last lorry and the last contract stay.
+  function costs(who,o,now){
+    if(!o.till&&!o.fame&&!o.down&&!o.contract)return ''
+    let said='';f.does(who,(b,note)=>{
+      if(o.till){b.till-=o.till;note('damage',-o.till,1)}
+      if(o.fame)b.fame=Math.max(0,Math.min(100,b.fame+o.fame))
+      if(o.contract)said=S.loses(b,now)
+      if(o.down){const l=b.lorries.length>1&&b.lorries.find(l=>!(l.down>now)&&!b.rounds.some(r=>r.m===l.i));if(l)l.down=now+DAY;else{b.fame=Math.max(0,b.fame-5);said='Ainsat autot nad ära ei võtnud. Aga naabrid nägid.'}}
+      return {ok:true}
+    },now);return said
+  }
   const me={
     state:load,
     // What the owner's page hears; null before it has begun.
-    view(who){const s=load(who);return s&&{done:s.done,chose:s.chose,open:S.openOf(s),call:s.call,worker:s.worker,end:s.end,...s.said?.length&&{said:s.said}}},
-    choseOf:who=>load(who)?.chose||{},
+    view(who,now=Date.now()){const s=load(who);return s&&{done:s.done,chose:s.chose,open:S.openOf(s),call:s.call,worker:s.worker,end:s.end,...s.said?.length&&{said:s.said},...s.end==='pere'&&{pere:family(who,s,now)}}},
+    choseOf(who,now=Date.now()){const s=load(who);return s?{...s.chose,...s.end==='pere'&&F.hints(s.pere&&F.cool(s.pere,now))}:{}},
     workerOf:who=>load(who)?.worker||helper,
-    may(who,id){const s=load(who);return !!s&&S.openOf(s)===id&&f.has(who)},
+    may(who,id,now=Date.now()){const s=load(who);return !!s&&f.has(who)&&(S.openOf(s)===id||s.end==='pere'&&!!s.pere&&F.mayAgain(s.pere,id,s.done,now))},
     // Looks whether the phone rings now. True when it does.
     ready(who,now){
       if(now<(cache.get(who)||0))return false
       cache.set(who,now+LOOK)
       const s=load(who);if(s?.call||s&&(!S.nextOf(s)||now<s.next)||!f.rowOf(who))return false
+      if(s?.pere&&F.left(s.pere,s.done,holds(who)))return false // B2110
       const b=f.view(who,now);if(!b||b.rest)return false
       if(!s&&!S.ripe(b,new Set(b.book.filter(l=>l.kind==='sales').map(l=>l.day)).size))return false
       return me.ring(who,now,s||S.fresh(now),b)
     },
     ring(who,now,s=load(who)||S.fresh(now),b=f.view(who,now)){
       const id=S.nextOf(s);if(!id)return false
-      save(who,{...s,call:{id,at:now,heard:false},worker:s.worker||workerFor(b)},now);return true
+      save(who,{...s,...s.end==='pere'&&{pere:s.pere||F.fresh(now)},call:{id,at:now,heard:false},worker:s.worker||workerFor(b)},now);return true
     },
     heard(who,now){const s=load(who);if(!s?.call||s.call.heard)return false;save(who,{...s,call:{...s.call,heard:true}},now);return true},
     // The owner has won a mission: the state after it, or null when there is nothing new.
     won(who,id,chose,now){
       return money.batch(()=>{
-        const was=load(who)||S.fresh(now),s=S.won(was,id,chose,now);if(s===was)return null
-        const l=S.news(was,chose);let said=[]
-        if(l.length)f.does(who,b=>{said=S.touch(b,l,now);return {ok:true}},now)
-        return save(who,{...s,said,worker:s.worker||helper},now)
+        const was=load(who)||S.fresh(now),s=S.won(was,id,chose,now),again=s===was&&!!was.pere&&F.mayAgain(was.pere,id,was.done,now);if(s===was&&!again)return null
+        // B2110: a job done again is not remembered, only what it brings counts.
+        const l=again?F.effects['tasu:'+chose.tasu]&&id==='kaitse'&&chose.tasu!=='leping'?['tasu:'+chose.tasu]:[]:S.news(was,chose);let said=[],pere=s.pere
+        if(s.end==='pere'){const r=F.done(s.pere||F.fresh(now),id,{...s.chose,...S.clean(chose)},!again,now,{luck:luck()});pere=r.p;said=r.said}
+        const wrong=id==='reetur'&&pere.named&&!pere.named.right?pere.named.who:''
+        if(l.length||wrong)f.does(who,b=>{said=[...said,...S.touch(b,l,now),...wrong&&[F.blame(b,wrong)]||[]].filter(Boolean);return {ok:true}},now)
+        return save(who,{...s,said,...pere&&{pere},worker:s.worker||helper},now)
       })
     },
-    forget:who=>cache.delete(who),
+    // B2110: what a mission of the family's road hears back when something is decided in it (server/mission.mjs answers).
+    answers:(who,part,pick)=>F.answers(load(who)?.pere,part,pick),
+    // The boss's people are back ('back'), or somebody is at the door ('door'): '' when there is nothing to hear.
+    stirs(who,now){
+      if(now<(stirred.get(who)||0))return ''
+      stirred.set(who,now+STIR)
+      const s=load(who);if(!s?.pere)return ''
+      const r=F.back(s.pere,s.chose,holds(who),now),p=F.notice(F.cool(r?r.p:s.pere,now),now)
+      if(!r&&p.event?.id===s.pere.event?.id)return ''
+      save(who,{...s,pere:{...p,...r&&{tale:r.said}}},now);return r?'back':'door'
+    },
+    // The owner does something on this road: {op: 'wash', n} | {op: 'meet', way} | {op: 'send', job, who}, key: their mark, so that it counts once.
+    // {ok, said} or {error}.
+    act(who,o,now){
+      return money.batch(()=>{
+        const s=load(who),p=s?.pere;if(!p||typeof o?.key!=='string'||o.key.length>40)return {error:'Seda ei saa praegu teha'}
+        if(p.key===o.key)return {ok:true}
+        const put=(p,said)=>{save(who,{...s,pere:{...p,key:o.key}},now);return {ok:true,said}}
+        if(o.op==='wash'){
+          if(F.rankOf(s.done)<2)return {error:'Raamatuid sulle veel ei näidata'}
+          const b=f.view(who,now);if(!b||b.rest)return {error:'Firma on kinni'}
+          const r=F.wash(p,o.n,{day:day(now),limit:limitOf(s,b),chose:s.chose,now});if(r.error)return r
+          if(!f.does(who,(b,note)=>{b.till+=r.cents;note('erivedu',r.cents,1);return {ok:true}},now)?.ok)return {error:'Firma on kinni'}
+          return put(r.p,r.said)
+        }
+        if(o.op==='meet'){const r=F.meet(p,o.way,now);if(r.error)return r;const more=costs(who,r,now);return put(r.p,[r.said,more].filter(Boolean).join(' '))}
+        if(o.op==='send'){const r=F.send(p,o,s.done,now);return r.error?r:put(r.p,'Nad läksid. Keegi unustas autovõtmed ja tuli tagasi.')}
+        return {error:'Seda ei saa praegu teha'}
+      })
+    },
+    forget(who){cache.delete(who);stirred.delete(who)},
     // A test server: a story that stands somewhere.
     set:(who,o,now)=>save(who,{...S.fresh(now),worker:workerFor(f.view(who,now)),...load(who),...o},now)
   }

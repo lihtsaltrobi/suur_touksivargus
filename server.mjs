@@ -666,7 +666,7 @@ const missionLog=missionBook(process.env.GRAFFITI_DB)
 // B2012: the ground their characters walk on: the bundled map, no network.
 const missionGround=groundKeeper({blocks:archiveBlocks,ways:archiveWays,water:bundledWater,
   old:async(i,j)=>JSON.parse(gunzipSync(await data('oldtown',i,j))),roads:async(i,j)=>JSON.parse(gunzipSync(await data('roads',i,j)))})
-const quietPerks=new Map(),missions=missionEngine({ground:missionGround,helpBy:uid=>helpOf(missionLog,quietPerks,uid),keep:(who,id,o,now)=>missionLog.keep(who,id,o,now),batch:missionLog.batch})
+const quietPerks=new Map(),missions=missionEngine({ground:missionGround,answers:(uid,part,pick)=>w.wasteStory?.answers(uid,part,pick),helpBy:uid=>helpOf(missionLog,quietPerks,uid),keep:(who,id,o,now)=>missionLog.keep(who,id,o,now),batch:missionLog.batch})
 const parties=partyDesk({book:missionLog,pack:o=>missions.pack(o),unpack:(r,o,now)=>missions.unpack(r,o,now)})
 function keepMission(fn){try{fn()}catch(e){quiet.hit('error','mission',fault(e),'mission')}}
 missionLog.prune(Date.now());setInterval(()=>keepMission(()=>missionLog.prune(Date.now())),3600000).unref()
@@ -901,7 +901,7 @@ w.kohver=suitcases // B2117
 w.turg=smugglers // B2324
 w.plough=ploughed;w.refresh=(k,uid,now)=>firmRefresh(w,k,uid,now) // B2106
 w.waste=rubbish // B2107
-w.wasteStory=firms&&wasteStory(money,firms) // B2109
+w.wasteStory=firms&&wasteStory(money,firms,{holds:uid=>{const m=w.crews?.mine(uid);return !!m&&Object.values(w.crews.book().hold).includes(m.crew)}}) // B2109, B2110
 w.standup=standupKeeper() // B1908
 setInterval(()=>standupTick(w,Date.now()),5000).unref()
 w.rap=rapKeeper() // B1654
