@@ -14,24 +14,24 @@ import {fish} from './meri.js'
 import {V,vipCar,vipShift,vipDoor,isBelow} from './plan.js'
 import {till} from './till.js'
 
-const TAU=Math.PI*2,EYE=1.5,HOLE=.6,LONG=15 // the window's middle and half, how much of the picture passes it
-const half=V.w/2,deepIn=V.d/2,front=V.out-.2 // the car's own metres; front: where its door side is
+const TAU=Math.PI*2,EYE=1.62,HOLE=.66,LONG=15 // the window's middle and half, how much of the picture passes it
+const half=V.w/2,deepIn=V.d/2,front=V.out-.26 // the car's own metres; front: where its door side is
 const carAt=(x,z,y,r=0)=>vipCar.findIndex(c=>Math.abs(x-c.x)<half-r&&z>c.z-deepIn+r&&z<c.z+V.out&&Math.abs(y-c.y)<2) // with the sill
 let now=null
 
 function* shapes(A){
-  const k=molds({phone:A.phone}),{m,s,g}=k,wall=(f)=>{for(const [x,z,a,w] of [[-half,-.05,Math.PI/2,2*deepIn-.1],[half,-.05,-Math.PI/2,2*deepIn-.1]])m.at(x,0,z,a,()=>s.at(x,0,z,a,()=>f(w)))}
+  const k=molds({phone:A.phone}),{m,s,g}=k,wall=(f)=>{for(const [x,a] of [[-half,Math.PI/2],[half,-Math.PI/2]]){const z=(front-deepIn)/2,w=front+deepIn;m.at(x,0,z,a,()=>s.at(x,0,z,a,()=>f(w)))}}
   // The sides: framed boards of walnut, a rail of brass to hold on to.
   wall(w=>{m.quad([-w/2,0,0],[w/2,0,0],[w/2,V.h,0],[-w/2,V.h,0],dark);for(const d of [-1,1]){m.box(walnut,d*w/4,1.72,.02,w/2-.14,1.5,.04,{skip:'k'});m.box(walnut,d*w/4,.45,.02,w/2-.14,.62,.04,{skip:'k'});s.box(brass,d*w/4,1.72,.03,w/2-.3,1.34,.025,{skip:'k'});m.box(0x70452a,d*w/4,1.72,.035,w/2-.35,1.29,.03,{skip:'k'});leaf(m,d*w/4,1.75,.06,.7,0,0,0,brass,false)}s.tube(brass,[[-w/2+.12,.98,.1],[w/2-.12,.98,.1]],.022,8);for(const d of [-1,0,1])s.box(brass,d*(w/2-.2),.98,.05,.03,.03,.1)})
   // The back with the round window: boards about the hole, a tube of brass through the wall, bolts.
   const n=A.phone?24:40,z=-deepIn,edge=(t,r)=>[Math.cos(t)*r,EYE+Math.sin(t)*r,z],out=t=>{const c=Math.cos(t),e=Math.sin(t),q=Math.min(half/Math.abs(c||1e-6),(e>0?V.h-EYE:EYE)/Math.abs(e||1e-6));return [c*q,EYE+e*q,z]}
   const cuts=[...Array.from({length:n},(_,i)=>i/n*TAU),...[[half,V.h-EYE],[-half,V.h-EYE],[-half,-EYE],[half,-EYE]].map(([x,y])=>(Math.atan2(y,x)+TAU)%TAU)].sort((a,b)=>a-b)
   cuts.forEach((a,i)=>{const b=i+1<cuts.length?cuts[i+1]:cuts[0]+TAU;if(b-a>1e-4)m.quad(edge(a,HOLE),out(a),out(b),edge(b,HOLE),0,{ks:[mix(walnut,0x9a6034,.35),dark,dark,mix(walnut,0x9a6034,.35)]})})
-  s.tube(brass,Array.from({length:n+1},(_,i)=>{const [x,y]=edge(i/n*TAU,HOLE+.05);return [x,y,z+.03]}),.075,8);s.tube(0xb8822e,Array.from({length:n+1},(_,i)=>{const [x,y]=edge(i/n*TAU,HOLE+.17);return [x,y,z+.01]}),.03,6)
+  s.tube(brass,Array.from({length:n+1},(_,i)=>{const [x,y]=edge(i/n*TAU,HOLE+.05);return [x,y,z+.045]}),.07,8)
   for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU,q=(t,d)=>{const [x,y]=edge(t,HOLE);return [x,y,z-d]};s.quad(q(a,0),q(b,0),q(b,.22),q(a,.22),brass,{step:9})}
-  for(let i=0;i<12;i++){const [x,y]=edge(i/12*TAU,HOLE+.11);s.ball(brass,x,y,z+.06,.03,6)}yield
+  for(let i=0;i<12;i++){const [x,y]=edge(i/12*TAU,HOLE+.05);s.ball(0xfff0c0,x,y,z+.115,.028,6)}yield
   // A dial over the window: how deep one is. Its hand is a mesh of its own.
-  s.at(0,2.42,z+.03,0,()=>{s.tube(brass,Array.from({length:21},(_,i)=>{const a=Math.PI*(1-i/20);return [Math.cos(a)*.3,Math.sin(a)*.22-.1,0]}),.012,5);for(let i=0;i<=6;i++){const a=Math.PI*(1-i/6);s.box(brass,Math.cos(a)*.25,Math.sin(a)*.18-.1,0,.018,.05,.015,{a:0})}});for(const [d,c] of [[-1,0xffc878],[1,0x5fe0ea]])g.ball(rgb(c,1),d*.38,2.32,z+.05,.035,8)
+  s.at(0,2.5,z+.03,0,()=>{s.tube(brass,Array.from({length:21},(_,i)=>{const a=Math.PI*(1-i/20);return [Math.cos(a)*.3,Math.sin(a)*.22-.1,0]}),.012,5);for(let i=0;i<=6;i++){const a=Math.PI*(1-i/6);s.box(brass,Math.cos(a)*.25,Math.sin(a)*.18-.1,0,.018,.05,.015,{a:0})}});for(const [d,c] of [[-1,0xffc878],[1,0x5fe0ea]])g.ball(rgb(c,1),d*.38,2.4,z+.05,.035,8)
   // Floor of deep red with a brass line, a ceiling of pearl that glows, the door side.
   m.quad([-half,0,front],[half,0,front],[half,0,-deepIn],[-half,0,-deepIn],0x5a1420,{step:.6});m.quad([-V.half-.05,.004,V.out+.02],[V.half+.05,.004,V.out+.02],[V.half+.05,.004,front-.02],[-V.half-.05,.004,front-.02],0x8a6a3a);for(const d of [-1,1]){s.box(brass,d*(half-.18),.006,-.05,.03,.012,2*deepIn-.4,{skip:'b'});s.box(brass,0,.006,-.05+d*(deepIn-.2),2*half-.36,.012,.03,{skip:'b'})}
   m.quad([half,V.h,front],[-half,V.h,front],[-half,V.h,-deepIn],[half,V.h,-deepIn],0x4a2a14);g.quad([.78,V.h-.02,.66],[-.78,V.h-.02,.66],[-.78,V.h-.02,-.76],[.78,V.h-.02,-.76],rgb(0xffe6bc,.95));s.tube(brass,[[.8,V.h-.03,.68],[-.8,V.h-.03,.68],[-.8,V.h-.03,-.78],[.8,V.h-.03,-.78],[.8,V.h-.03,.68]],.035,5)
@@ -42,7 +42,7 @@ function* shapes(A){
 // What goes by behind the window, from the hall (top) to the sea's bed: y from HIGH down.
 function view(k){
   const {g}=k,r=dice(19),w=.8,HIGH=EYE+HOLE+.3,LOW=EYE-LONG-HOLE-.3,surface=EYE-4.6,z=0,band=(y0,y1,a,b)=>g.quad([-w,y0,z],[w,y0,z],[w,y1,z],[-w,y1,z],0,{ks:[b,b,a,a],step:.8})
-  band(surface-.35,HIGH,rgb(0x3a2412,.55),rgb(0x1c1a18,.4));for(let y=HIGH-.55;y>surface+.6;y-=.9){g.quad([-w,y,.02],[w,y,.02],[w,y+.07,.02],[-w,y+.07,.02],rgb(0xf0b54a,.8),{step:9});g.ball(rgb(0xffd596,1),.36*(Math.round(y*2)%2?1:-1),y-.42,.03,.07,8);g.at(0,y-.42,.02,0,()=>{for(const q of [-.3,.3])g.quad([q-.02,-.3,0],[q+.02,-.3,0],[q+.02,.3,0],[q-.02,.3,0],rgb(0x7a4220,.6),{step:9})})}
+  g.quad([-w,surface-.05,-.05],[w,surface-.05,-.05],[w,HIGH,-.05],[-w,HIGH,-.05],0,{ks:[rgb(0x1c1a18,.4),rgb(0x1c1a18,.4),rgb(0x3a2412,.55),rgb(0x3a2412,.55)],step:.8});for(let y=HIGH-.55;y>surface+.6;y-=.9){g.quad([-w,y,.02],[w,y,.02],[w,y+.07,.02],[-w,y+.07,.02],rgb(0xf0b54a,.8),{step:9});g.ball(rgb(0xffd596,1),.36*(Math.round(y*2)%2?1:-1),y-.42,.03,.07,8);g.at(0,y-.42,.02,0,()=>{for(const q of [-.3,.3])g.quad([q-.02,-.3,0],[q+.02,-.3,0],[q+.02,.3,0],[q-.02,.3,0],rgb(0x7a4220,.6),{step:9})})}
   // The surface: a bright line that waves, foam and bubbles under it; then the light goes and what lives there shows.
   const tone=[[0,0x9af0ea,.95],[-.9,0x2fb0c4,.85],[-3,0x147a9c,.72],[-6.2,0x0c4c74,.6],[-9,0x08294c,.55],[LOW-surface,0x061d38,.5]];for(let i=0;i+1<tone.length;i++)band(surface+tone[i+1][0],surface+tone[i][0],rgb(tone[i][1],tone[i][2]),rgb(tone[i+1][1],tone[i+1][2]))
   for(let i=0;i<16;i++){const u=-w+i*w/8,f=t=>surface+.07*Math.sin(t*7);g.quad([u,f(u)-.06,.02],[u+w/8,f(u+w/8)-.06,.02],[u+w/8,f(u+w/8)+.04,.02],[u,f(u)+.04,.02],rgb(0xf4ffff,1),{step:9})}
@@ -67,9 +67,9 @@ export function vipLift(A){
     const k=yield* shapes(A),air={sky:rgb(0xffe2b8,.6),side:rgb(0xffdcb0,.5),floor:rgb(0xf0b078,.45)},lit=daylight({...air,lamps}),mat=A.materials,add=(g,o)=>{o.castShadow=o.receiveShadow=false;g.add(o);return o}
     for(const [a,b,l] of [[k.m,mat.flat,lit],[k.s,mat.shine,lit],[k.g,mat.bright,null]])add(car,yield* a.meshing(b,l,'VIP-lift'))
     const v=molds({phone:A.phone});view(v);scene=group(car,0,0,-deepIn-.24);add(scene,yield* v.g.meshing(mat.bright,null,'Aknavaade'))
-    const h=molds({phone:A.phone});h.g.box(rgb(0xff8a34,1),0,.1,0,.022,.21,.02);h.g.ball(rgb(0xffc66a,1),0,0,0,.035,8);hand=group(car,0,2.32,-deepIn+.06);add(hand,yield* h.g.meshing(mat.bright,null,'Osuti'))
+    const h=molds({phone:A.phone});h.g.box(rgb(0xff8a34,1),0,.1,0,.022,.21,.02);h.g.ball(rgb(0xffc66a,1),0,0,0,.035,8);hand=group(car,0,2.4,-deepIn+.06);add(hand,yield* h.g.meshing(mat.bright,null,'Osuti'))
     // A leaf of the door, gold on both faces with a leaf of the house's oak; its middle at the origin.
-    const d=molds({phone:A.phone}),wide=V.half,{m,s}=d;s.box(0xe8b85a,0,V.top/2,0,wide-.01,V.top,.07);for(const f of [0,Math.PI])m.at(0,0,0,f,()=>s.at(0,0,0,f,()=>{m.box(walnut,0,V.top/2,.036,wide-.2,V.top-.24,.02,{skip:'k'});s.box(brass,0,V.top/2,.046,wide-.3,V.top-.36,.012,{skip:'k'});m.box(0x70452a,0,V.top/2,.05,wide-.34,V.top-.4,.014,{skip:'k'});leaf(m,0,V.top*.52,.07,.95,0,0,0,brass,false)}))
+    const d=molds({phone:A.phone}),wide=V.half,{m,s}=d;s.box(0xe8b85a,0,V.top/2+.03,0,wide+.004,V.top+.1,.07);for(const f of [0,Math.PI])m.at(0,0,0,f,()=>s.at(0,0,0,f,()=>{m.box(walnut,0,V.top/2,.036,wide-.2,V.top-.24,.02,{skip:'k'});s.box(brass,0,V.top/2,.046,wide-.3,V.top-.36,.012,{skip:'k'});m.box(0x70452a,0,V.top/2,.05,wide-.34,V.top-.4,.014,{skip:'k'});for(const i of [6,7,8])m.m[i]*=.2;leaf(m,0,V.top*.52,.3,.95,0,0,0,brass,false)}))
     const outer=daylight({...air,lamps:[{p:[0,2.6,1.6],c:0xffc878,k:5,r:1.2,far:9},{p:[0,2.4,-1.4],c:0xffc878,k:5,r:1.2,far:9}]}),parts=[yield* m.meshing(mat.flat,outer,'VIP-uks'),yield* s.meshing(mat.shine,outer,'VIP-uks')]
     for(const f of V.floors)for(const side of [-1,1]){const g=group(root,f.x+side*V.half/2,f.y,f.z-.1);for(const [i,o] of parts.entries()){const e=leaves.length?new T.Mesh(o.geometry,o.material):o;if(leaves.length)e.userData.own=true;add(g,e)}leaves.push({g,side,x:f.x})}
     me.made=true
@@ -81,9 +81,8 @@ export function vipLift(A){
     // ready: whether the floor below is made; till then its doors stay shut for this page.
     open:i=>q.at===i&&q.open>=.55&&(i===1||ready),
     solids:(i,list)=>me.open(i)&&(!i||allowed()||index()===i)?list:behind(i,list),
-    enter(){now=me;q=lift.pose();wasOpen=q.open>0},
     carry(dt,floor){
-      q=lift.pose();ready=floor;const i=index();if(i<0)return
+      now=me;q=lift.pose();ready=floor;const i=index();if(i<0)return
       const side=sideOf(q),c=vipCar[i]
       if(q.moving&&i!==side){ // halfway: over to the other place, everything as it was
         const d=side?1:-1;p.x+=d*vipShift.x;p.y+=d*vipShift.y;p.z+=d*vipShift.z;net.update();return

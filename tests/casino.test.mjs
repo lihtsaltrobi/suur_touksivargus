@@ -99,6 +99,30 @@ test('the rooms keep to their budget and are made in short steps',async()=>{
     let meshes=0;A.root.traverse(o=>{if(o.isMesh)meshes++});assert.ok(meshes<40,'meshes '+meshes);A.free()
   }
 })
+test('B2234: the VIP floor is made only when asked for, whole, in short steps, light enough, and of few meshes',async()=>{
+  const {rooms}=await import('../public/plugins/kasiino/room.js'),{seaFolk,seaFew}=await import('../public/plugins/kasiino/folk-rules.js')
+  for(const [phone,most] of [[false,300e3],[true,100e3]]){
+    const A=rooms({phone});while(!A.steps.next().done);assert.equal(A.zones.meri.children.length,0);const {triangles,mirror}=A.stats
+    let steps=0;for(const _ of A.dive())steps++;assert.ok(A.ready.meri&&steps>1000,'steps '+steps);assert.equal(A.turning.length,phone?2:3)
+    const people=(phone?seaFew:seaFolk.length)*2400,all=A.stats.triangles-triangles+A.stats.mirror-mirror+people;assert.ok(all<most,phone+' '+all)
+    let meshes=0;A.zones.meri.traverse(o=>{if(!o.isMesh)return;meshes++;const g=o.geometry;assert.ok(g.attributes.position.array.every(Number.isFinite),o.name);g.boundingSphere||g.computeBoundingSphere();assert.ok(g.boundingSphere.radius<19,o.name)});assert.ok(meshes<=(phone?7:11),'meshes '+meshes)
+    A.free()
+  }
+})
+test('B2234: who is on the VIP floor sits on its chairs, stands on free floor and leaves every table a chair for a player',async()=>{
+  const {seaFolk}=await import('../public/plugins/kasiino/folk-rules.js'),chairs=[...sea.stools,...sea.chairs,...places.filter(p=>p.vip).flatMap(p=>p.seats)]
+  for(const [i,q] of seaFolk.entries()){
+    assert.equal(zoneOf(q.x,q.z),'meri');for(const o of seaFolk.slice(i+1))assert.ok(Math.hypot(o.x-q.x,o.z-q.z)>.6,q.role+' '+o.role)
+    if(!q.guest)continue
+    if(q.how==='stand')assert.ok(!deep.some(b=>inside(b,q.x,q.z,.2)),'stands in something '+q.x+' '+q.z);else assert.ok(chairs.some(c=>Math.hypot(c.x-q.x,c.z-q.z)<.01),q.how)
+  }
+  for(const p of places.filter(p=>p.vip))assert.ok(p.seats.some(s=>!seaFolk.some(q=>Math.hypot(q.x-s.x,q.z-s.z)<.9)),p.id)
+})
+test('B2234: the chips offered at a table are within what the server takes there',async()=>{
+  const {betOf,chipsOf}=await import('../public/casino-rules.js')
+  for(const p of places)if(['rulett','blackjack','automaat'].includes(p.kind)){const {min,max}=betOf(p.kind,p),l=chipsOf(p.kind,p);assert.ok(l.length>1&&l.every((n,i)=>n>=min&&n<=max&&(!i||n>l[i-1])),p.id);assert.equal(l[0],min,p.id)}
+  assert.ok(chipsOf('rulett',placeOf('rulett-3')).at(-1)>chipsOf('rulett',placeOf('rulett-1')).at(-1))
+})
 test('outside: the door is in the house\'s wall, and the night club of the map data is gone from there',()=>{
   const {faces,entrance,marker,oldPlace,spot}=front;assert.ok(faces.includes(entrance)&&entrance.w>7)
   assert.ok(Math.hypot(marker.x-entrance.x,marker.z-entrance.z)>2);const q=spot(entrance,0,1);assert.ok(q.z<entrance.z)

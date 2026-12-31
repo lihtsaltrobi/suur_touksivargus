@@ -87,7 +87,7 @@ function* sent(rooms){
 }
 const stop=()=>{ahead?.return();ahead=null}
 onFrame(312,()=>{
-  if(w)return void(job&&work(turn,job,4)?.done&&(job=null))
+  if(w)return void(job&&work(turn,job,vip?.riding?9:4)?.done&&(job=null)) // in the shut car next to nothing else is drawn
   if(ahead&&!document.hidden&&ahead.next().done)ahead=null
   const d=Math.hypot(p.x-marker.x,p.z-marker.z)
   if(A&&d>FAR)drop()
@@ -103,7 +103,7 @@ function enter(world){
   for(const d of Object.values(A.doors))for(const g of d.leaves)g.visible=d===A.doors.saal
   w.root.add(A.root);w.shell=shells[0];w.lid={y:L.foyer.H,back:-99}
   liftRoot=group(w.root);lift=mallLift(house,liftRoot);liftRoot.traverse(o=>{o.castShadow=o.receiveShadow=false})
-  greeted=false;zone='fuajee';track=met='';was=null;vip?.enter()
+  greeted=false;zone='fuajee';track=met='';was=null
   w.solids=A.ready.saal?low:waitingLow;p.y=.09;openTill();crowd.list=folk.list;openSeats(w.root)
   till.onOut=()=>{p.y=vipStep.y;w.warp(vipStep.x,vipStep.z,0);p.y=vipStep.y;toast(till.vip==='friend'?'Süvamerre pääsed koos kutsujaga. Oota teda lifti juures.':words('vip',till))}
 }
@@ -182,7 +182,7 @@ function prompts(minutes){
   if(desk)return w.prompt('E','Kassa · vaheta žetoone',()=>openCashier(desk))
   // B2081: two chairs of the blackjack tables stand by the bar: the nearer one counts.
   const q=reach(p.x,p.z);if(r<bar.bar.r1+1.8&&r>bar.bar.r1-.2&&!(q&&q.d<r-bar.bar.r1))return w.prompt('E','Osta juua',()=>menu(f?.how==='baar'?f.o:null))
-  if(q){const g=games.get(q.place.kind),{place}=q,seat=q.seat;return g?w.prompt('E',typeof g.label==='function'?g.label(place,seat):g.label||place.name,()=>g.start(place,seat)):w.prompt('E',place.name+' · avame peagi',place.dealer?()=>say(place.kind,dealerOf(place)):tell(place.name,soon[place.kind]))}
+  if(q&&!(deep&&till.vip!=='vip')){const g=games.get(q.place.kind),{place}=q,seat=q.seat;return g?w.prompt('E',typeof g.label==='function'?g.label(place,seat):g.label||place.name,()=>g.start(place,seat)):w.prompt('E',place.name+' · avame peagi',place.dealer?()=>say(place.kind,dealerOf(place)):tell(place.name,soon[place.kind]))}
   if(f&&f.kind==='staff')return w.prompt('E','Räägi · '+roles[f.q.role].toLowerCase(),()=>say(f.q.role,f.o))
   if(f)return w.prompt('E','Räägi · '+roles[f.q.role].toLowerCase(),()=>say(f.q.role,f.o))
   if(deep)return
@@ -215,7 +215,7 @@ function tick(dt){
   tickTill();greet();tickCashier(dt);const game=tickSeats(dt,net.now(),shown);sounds(t,set)
   if(game)return objective=game
   if(!paying())prompts(minutes)
-  objective=sea?A.deep?till.vip==='friend'?'Süvameri · vaata mängu, panustab '+till.host:'Süvameri · vali laud või istu baari':'Uksed avanevad kohe':!A.ready.saal||!folk.enough?'Oota, saali uksed avatakse kohe':'Vali laud või mäng · '+(set?'laval „'+set.name+'“':'esinemine kell '+clockText(nextSet(minutes).at))
+  objective=vip?.carries?vip.lift.state.to?'Tõused tagasi saali':'Vajud mere põhja':sea?A.deep?till.vip==='friend'?'Süvameri · vaata mängu, panustab '+till.host:'Süvameri · vali laud või istu baari':'Uksed avanevad kohe':!A.ready.saal||!folk.enough?'Oota, saali uksed avatakse kohe':'Vali laud või mäng · '+(set?'laval „'+set.name+'“':'esinemine kell '+clockText(nextSet(minutes).at))
   return objective
 }
 // The camera stays under the galleries and in the rooms: the lid of the place it is over, not only of the player's.
@@ -228,5 +228,9 @@ function view(camera){
   else{const top=isUp(p.y)?L.H-.3:lidOver(c.x,c.z,0)-.25;if(c.y>top&&top>p.y+1)c.y=top;if(isUp(p.y)&&onDeck(c.x,c.z)&&c.y<L.deck+.3)c.y=L.deck+.3}
   return false
 }
-fill({enter,exit,tick,view,key:keySeat,arm:(...a)=>lift?Math.min(lift.arm(...a),vip?.arm(...a)??Infinity):Infinity,lift:house.lift,floor:(x,z,y)=>lift?.floor(x,z,y)??floorAt(x,z,y)})
+// How far the camera may go from `at` along v before it is in the tower of water.
+function dry(at,vx,vz,r=M.tower.r+.3){
+  const x=at.x-M.x,z=at.z-M.z,c=x*x+z*z-r*r,a=vx*vx+vz*vz,b=x*vx+z*vz,d=b*b-a*c;return c>0&&b<0&&d>0&&a>0?(-b-Math.sqrt(d))/a:Infinity
+}
+fill({enter,exit,tick,view,key:keySeat,arm:(...a)=>lift?Math.min(lift.arm(...a),vip?.arm(...a)??Infinity,zone==='meri'?dry(...a):Infinity):Infinity,lift:house.lift,floor:(x,z,y)=>lift?.floor(x,z,y)??floorAt(x,z,y)})
 testApi({casino:{say,get rooms(){return A},get folk(){return folk},get lift(){return lift},get vip(){return vip},get below(){return below},shown,places,show,till,make:()=>{if(!A)job=build();finish(job||(function*(){})());job=null},get done(){return !!A&&!job},get sent(){return !!A&&!job&&!ahead}}})

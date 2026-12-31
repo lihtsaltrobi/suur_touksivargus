@@ -30,7 +30,7 @@ export function cloth(g,felt,line){
 const resting=[[6,12,15],[6,7,5],[1,12,10],[6,17,20]]
 export function cap(g,x,y,s){g.save();g.translate(x,y);g.scale(s,s);g.lineJoin='round';g.fillStyle='#f0b54a';g.strokeStyle='#2a1810';g.lineWidth=5;g.beginPath();g.moveTo(-30,14);g.quadraticCurveTo(-34,-32,4,-32);g.quadraticCurveTo(34,-30,32,8);g.closePath();g.fill();g.stroke();g.fillStyle='#d9962a';g.beginPath();g.moveTo(-30,14);g.quadraticCurveTo(-60,14,-54,26);g.quadraticCurveTo(-20,28,32,8);g.closePath();g.fill();g.stroke();g.restore()}
 export function sheet(print,size=1){const job=painting(print,size);for(;;){const r=job.next();if(r.done)return r.value}}
-export function* painting({felt,line,plate,plateInk,name,motto},size=1){
+export function* painting({felt,line,plate,plateInk,name,motto,bets},size=1){
   const c=paper(S*size,S*size),g=c.getContext('2d');g.scale(size,size) // painted by the processor: it goes to the card in strips (paper.js sending)
   // ---- Roulette with one zero: 1024 × 512 for 3 × 1.5 m.
   cloth(g,felt,line)
@@ -59,7 +59,7 @@ export function* painting({felt,line,plate,plateInk,name,motto},size=1){
   }
   yield
   // B2082: a machine nobody plays stands as its reels may stand (no line pays); those in play are drawn over it (automaat/screen.js).
-  for(const [i,name] of ['scooter','sprat','tram','song'].entries()){idle(g,i,places[name][0],places[name][1],resting[i]);yield}
+  for(const [i,name] of ['scooter','sprat','tram','song'].entries()){idle(g,i,places[name][0],places[name][1],resting[i],bets);yield}
   ;[['#0ae08b','#06382a',scooter],['#36c0f0','#062a48',sprat],['#ffb52e','#4a1210',tram],['#e26bff','#2a0c46',arch]].forEach(([a,b,f],i)=>{const [x,y,w,h]=places['top'+i];g.save();g.beginPath();g.rect(x,y,w,h);g.clip();const q=g.createRadialGradient(x+w/2,y+h/2,8,x+w/2,y+h/2,150);q.addColorStop(0,a);q.addColorStop(1,b);g.fillStyle=q;g.fillRect(x,y,w,h);g.save();g.globalAlpha=.3;g.fillStyle='#fff';for(let k=0;k<12;k++){g.beginPath();g.moveTo(x+w/2,y+h/2);const t=k/12*Math.PI*2;g.lineTo(x+w/2+Math.cos(t)*200,y+h/2+Math.sin(t)*200);g.lineTo(x+w/2+Math.cos(t+.24)*200,y+h/2+Math.sin(t+.24)*200);g.fill()}g.restore();f(g,x+w/2,y+h/2+4,1.02);g.restore()})
   // Four cards.
   {const [x,y]=places.cards;[['A','♠'],['K','♥'],['10','♦'],['7','♣']].forEach(([n,s],i)=>{g.fillStyle='#fffdf6';g.fillRect(x+i*128,y,128,180);const f=i===1||i===2?'#c4242c':'#15171c';text(g,n,x+i*128+34,y+34,44,f);text(g,s,x+i*128+70,y+112,86,f,{font:'sans-serif'})})}

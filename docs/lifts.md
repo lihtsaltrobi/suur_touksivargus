@@ -22,6 +22,10 @@ Toompuiestee 35 has the first shared lift (B1968). What is general is apart from
 5. Somebody in the shaft without a car there (a saved place, a restarted server) is put before the doors of the nearest floor.
 6. In a house of the city the walls and the floor come through `G.indoor`; a separate room has its own `floor()` and `solids`.
 
+## Two places in one room
+
+The lift to the casino's VIP floor (B2234, `kasiino-vip`, `public/plugins/kasiino/vip-lift.js`, docs/casino.md) joins two halls that do not lie over each other. Its car is shut, so nobody sees the way: halfway each page carries its own player over by a fixed step and places the others in the car the same way (frame 478.8). `liftDesk(may)` in `server/lift.mjs` lets a lift be used only by some.
+
 ## Shopping centres
 
 Every centre of `public/malls.js` has a shared lift (B1969), under its room's id (`keskus-viru`) and with a floor for each of its levels. Another centre needs only its data file in that list: the floors in `lift-rules.js`, `places` in `server/lift.mjs`, the panel and the doors all come from `m.levels` and `m.lift`. The casino's lift (B2084, `house` in `public/plugins/kasiino/plan.js`) is one more of the same kind, with its own metal and words (`look`, `full`, `notice`, `small`). (Viru keskus is the only centre so far, and `mall.js` itself still opens the first of the list only. Kristiine keskus is one floor.)

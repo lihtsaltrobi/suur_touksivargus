@@ -85,7 +85,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | `plugins/nurk/life` | 4 | a player's bar: whoever performs, whoever turned up, how the evening is opened, how loud it is | a | done | a person answers; the stage and the sound desk are at hand (B2213) |
 | `plugins/velg/life` | 7 | a player's car workshop: a customer with a car, what is wrong with it, the same sound again | a | done | a person answers; the places of a car lie before one (`laid-out.js`), the names it could be are read on a card (B2232) |
 | `repair-street` | 1 | a player's car workshop: one's own dented car before the gate | a | done | the price is seen before it is paid, at the wheel (B2232) |
-| `plugins/kasiino/life` | 3 | the casino: the staff and the guests' words, the drinks at the round bar, what opens soon | a | done | a person answers; at a shut door the words are read there (B2084) |
+| `plugins/kasiino/life` | 8 | the casino: the staff and the guests' words, the drinks at the round bar, what opens soon, the porter of the VIP lift and whom one takes along (B2234) | a | done | a person answers; at a shut door the words are read there (B2084) |
 | `plugins/laevatehas/life` | 4 | the welders in one's own submarine yard: a good word, a day off, a bonus; and whoever turned up in the hall | a | done | a person answers (B2091) |
 | `staff` | 1 | the clerk of a shop or place: small talk | a | done | a person answers, the one whose desk it is (B2134: `dev/desks-check.mjs` stands at each) |
 | `office` | 1 | the office door: which floor | b | done | gone since B1968: one walks in and takes the lift |

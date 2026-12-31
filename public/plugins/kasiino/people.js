@@ -14,7 +14,7 @@ const evening=[[5,2,1,2,1,2],[4,4,1,2,1,2],[8,6,3,2,3,2],[5,3,1,3,1,2],[8,2,3,2,
 export function guestLook(seed){const fit=evening[seed%10],woman=fit[0]===8||fit[0]===2;return {model:woman?1:0,fit,hair:woman?[1,3,4,5][seed%4]:[0,0,2,0][seed%4],hairColor:[0,1,4,3,2,6][seed%6],skin:seed%4,gear:seed%5===3?4:0,bag:3,jewel:woman?3:0}}
 const black=[5,2,1,2,1,2],shirt=[4,4,1,2,1,2]
 export const staffLook=i=>({model:i%2,fit:shirt,skin:(i*3+1)%4,hair:i%2?[3,1,4][i%3]:[0,2,0][i%3],hairColor:[1,0,4,2,3][i%5],gear:0,bag:3,jewel:i%2})
-const looks={valvur:{model:0,fit:black,skin:1,hair:0,hairColor:0,gear:0,bag:3,jewel:0},laulja:{model:1,fit:[8,8,3,2,3,2],skin:0,hair:3,hairColor:2,gear:0,bag:3,jewel:3},portjee:{model:0,fit:[3,2,1,2,1,2],skin:1,hair:2,hairColor:3,gear:0,bag:3,jewel:0},teener:{model:1,fit:[8,8,3,2,3,2],skin:1,hair:4,hairColor:1,gear:0,bag:3,jewel:3},pianist:{model:0,fit:black,skin:2,hair:2,hairColor:1,gear:0,bag:3,jewel:0}}
+const looks={valvur:{model:0,fit:black,skin:1,hair:0,hairColor:0,gear:0,bag:3,jewel:0},laulja:{model:1,fit:[8,8,3,2,3,2],skin:0,hair:3,hairColor:2,gear:0,bag:3,jewel:3},pianist:{model:0,fit:black,skin:2,hair:2,hairColor:1,gear:0,bag:3,jewel:0}}
 // The house's waistcoat and golden bow over the white shirt: one shape for all, made once.
 const suits=new Map()
 function* waistcoat(o,cloth=0x1c5a40,tie=0xf0b54a){

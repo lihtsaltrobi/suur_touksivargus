@@ -134,7 +134,7 @@ const memory={bets:null,value:5} // the last round's bets, for the next round an
 const mineIn=t=>t.g.bets.filter(b=>b.seat===t.mine&&b.key===t.seats[t.mine]?.key)
 const sum=l=>l.reduce((n,b)=>n+b.n,0),open=t=>t.g.st==='open'&&(!t.g.until||net.now()<t.g.until)
 function begin(t){
-  const f=tables.get(t.id);const values=chipsOf('rulett',f.place);seat={f,t,values,max:betOf('rulett',f.place).max,ui:mount({command,point,worth:values}),value:values.includes(memory.value)?memory.value:values[1],at:null,laid:[],held:null,wait:0,look:0,n:t.g.n,before:till.n,box:null,boxAt:0,rang:0,told:0}
+  const f=tables.get(t.id);const values=chipsOf('rulett',f.place);seat={f,t,values,max:betOf('rulett',f.place).max,ui:mount({command,point,worth:values}),value:values.find(v=>v>=memory.value)??values.at(-1),at:null,laid:[],held:null,wait:0,look:0,n:t.g.n,before:till.n,box:null,boxAt:0,rang:0,told:0}
   f.near=true;f.sharp(true)
 }
 function end(){if(!seat)return;seat.ui.remove();seat.f.sharp(false);seat.f.near=false;seat.f.hand=null;seat.f.pending=[];seat=null;till.veil=null}

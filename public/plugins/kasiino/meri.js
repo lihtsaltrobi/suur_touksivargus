@@ -7,6 +7,7 @@ import {studio,at,sprat} from './sheet.js'
 import * as F from './pieces.js'
 import {M,V,rouletteSeats,jackSeats,pokerSeats,stools} from './plan.js'
 import {brass,walnut} from './tamm.js'
+import {limits} from '../../casino-rules.js'
 import {late} from '../../build-steps.js'
 
 const R=Math.PI/2,TAU=Math.PI*2,{put}=F,{X,Z,H}=M
@@ -29,7 +30,7 @@ const glassy=(k,f,v=.15)=>{k.h.alpha=.1;f(k.h,c=>rgb(c,v));k.h.alpha=0}
 
 export const meri={
   id:'meri',name:'Süvameri',P,clear:.3,vest:0x123a60,tie:0xffa733,
-  print:{felt:'#0c4f78',line:'#d6f2f4',plate:'#0a2340',plateInk:'#dff6f8',name:'SÜVAMERI',motto:'Õnn ujub parves'},
+  print:{felt:'#0c4f78',line:'#d6f2f4',plate:'#0a2340',plateInk:'#dff6f8',name:'SÜVAMERI',motto:'Õnn ujub parves',bets:limits.vip.bet.automaat.min+'–'+limits.vip.bet.automaat.max},
   air:{sky:rgb(0x9adcf0,.52),side:rgb(0x86c4e6,.5),floor:rgb(0x4aa8c8,.42)},
   // In the room's own places, for the light is worked out there.
   lamps:[
@@ -72,7 +73,7 @@ function porthole(k,r,seed){
 }
 // The lift's frame in a wall whose face is +z, walnut and brass as upstairs; w the opening's half, h its height.
 export function liftFrame(k,y,name,wide=1.62){
-  const {m,s,g}=k,w=V.half,h=V.top;for(const d of [-1,1]){m.box(walnut,d*(w+.2),y+h/2+.1,.05,.36,h+.2,.14,{skip:'kb'});s.box(brass,d*(w+.03),y+h/2,.09,.07,h,.2,{skip:'kb'});s.box(brass,d*(w+.385),y+h/2+.1,.08,.035,h+.2,.12,{skip:'kb'})}
+  const {m,s,g}=k,w=V.half,h=V.top;m.quad([-w-.1,y-.004,.01],[w+.1,y-.004,.01],[w+.1,y-.004,-.24],[-w-.1,y-.004,-.24],0x4a3418);for(const d of [-1,1]){m.box(walnut,d*(w+.055),y+h/2,-.12,.1,h,.24,{skip:'tb'});if(d>0)m.box(walnut,0,y+h+.06,-.115,w*2+.2,.1,.23);m.box(walnut,d*(w+.2),y+h/2+.1,.05,.36,h+.2,.14,{skip:'kb'});s.box(brass,d*(w+.03),y+h/2,.09,.07,h,.2,{skip:'kb'});s.box(brass,d*(w+.385),y+h/2+.1,.08,.035,h+.2,.12,{skip:'kb'})}
   m.box(walnut,0,y+h+.27,.05,w*2+.76,.54,.14,{skip:'k'});s.box(brass,0,y+h+.03,.09,w*2+.1,.07,.2,{skip:'k'});s.box(brass,0,y+h+.55,.08,w*2+.8,.045,.16,{skip:'k'});g.box(rgb(0xffc878,1),0,y+h-.012,.1,w*2,.02,.05,{skip:'k'})
   k.p.card(0xffffff,0,y+h+.29,.125,wide,.3,at(name))
 }
@@ -93,7 +94,7 @@ export function* seaHall(k){
   for(const d of [-1,1]){s.box(silver,d*(X-.13),.09,0,.24,.18,2*Z,{step:3});for(const [a,b] of d>0?[[-X,-1.35],[1.35,X]]:[[-X,X]])s.box(silver,(a+b)/2,.09,d*(Z-.13),b-a,.18,.24,{step:3})}
   // ---- Columns of water: light in glass with bubbles rising, held by silver.
   const col=0x57dce4;for(const [u,v] of M.columns){m.cyl(0x0a2036,u,.17,v,.54,.34,24);s.ring(silver,u,.34,v,.5,.05,24,6);g.lathe(0,u,.36,v,[[.34,0],[.34,1.4],[.34,3.2],[.34,5.2],[.34,H-.9]],18,{ks:i=>[rgb(0x8ff6f2,.95),rgb(0x34c2d2,.82),rgb(0x1580a4,.68),rgb(0x1f93b4,.66),rgb(col,.8)][i]})
-    glassy(k,(q,c)=>q.lathe(c(0xc8fafa),u,.36,v,[[.41,0],[.41,H-1]],18));bubbles(k,u,v,.35,.5,H-1,few?16:54,rd,.04,true);s.lathe(silver,u,H-.75,v,[[.38,0],[.46,.06],[.42,.12],[.8,.75],[1,1.2]],24);k.pool(0x3fd6e0,u,.014,v,1.4,.4);if(late())yield}
+    glassy(k,(q,c)=>q.lathe(c(0xc8fafa),u,.36,v,[[.41,0],[.41,H-1]],18));bubbles(k,u,v,.325,.5,H-1,few?16:60,rd,.032,true);s.lathe(silver,u,H-.75,v,[[.38,0],[.46,.06],[.42,.12],[.8,.75],[1,1.2]],24);k.pool(0x3fd6e0,u,.014,v,1.4,.4);if(late())yield}
   // ---- The ceiling: light where the waves turn to the middle.
   {const n=few?30:50,q=2*X/n,w=2*Z/n,e=(x,z)=>[x,top(x,z),z],c=(x,z)=>{const d=.2,sx=(top(x+d,z)-top(x-d,z))/(2*d),sz=(top(x,z+d)-top(x,z-d))/(2*d),r=Math.hypot(x,z)+.01,f=Math.max(0,(sx*x+sz*z)/r*-1.1+.35+.45*swell(x,z)),near=Math.exp(-r*r/80);return rgb(mix(mix(0x062a50,0x1290b4,Math.min(1,f*.75+near*.45)),0xa8f6f4,Math.min(1,Math.max(0,f-.5)*1.2*(.12+near)+Math.exp(-r*r/16)*.5)),1)}
     for(let i=0;i<n;i++)for(let j=0;j<n;j++){const x=-X+i*q,z=-Z+j*w,a=[x,z],b=[x+q,z],d=[x+q,z+w],f=[x,z+w];g.tri(e(...a),e(...b),e(...d),0,{ks:[c(...a),c(...b),c(...d)]});g.tri(e(...a),e(...d),e(...f),0,{ks:[c(...a),c(...d),c(...f)]});if(late())yield}}

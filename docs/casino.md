@@ -1,12 +1,12 @@
 # The casino: what is built (B2084) and the concept (B2083)
 
-**Chosen (29 December 2026):** the hall in style **A "Kuldne Tamm"**. Later a floor for VIPs in style **B "Süvameri"** (B2234), which opens to a player from a certain sum on: the lift closes on brass and walnut and opens on the bottom of the sea. Ground plan 1 and house 1 are what we recommended and build unless something else is asked for; plan 2 and houses 2 and 3 stay below as what was considered.
+**Chosen (29 December 2026):** the hall in style **A "Kuldne Tamm"**. A floor for VIPs in style **B "Süvameri"** (B2234, below), which opens to a player from a certain sum on: the lift closes on brass and walnut and opens on the bottom of the sea. Ground plan 1 and house 1 are what we recommended and build unless something else is asked for; plan 2 and houses 2 and 3 stay below as what was considered.
 
-The rows that build it, in this order: B2084 (the rooms), B2070 (chips, the cashier, poker moves in), B2080 (roulette), B2081 (blackjack), B2082 (the machines and the wheel of fortune), B2234 (the VIP floor). The private room upstairs of plan 1 is where it goes, with the lift showing how much is still missing.
+The rows that build it, in this order: B2084 (the rooms), B2070 (chips, the cashier, poker moves in), B2080 (roulette), B2081 (blackjack), B2082 (the machines and the wheel of fortune), B2234 (the VIP floor). Its lift goes from the right-hand end of the gallery and says how much is still missing.
 
 ## What is built (B2084)
 
-The plugin `kasiino`, "Kasiino Kuldne Tamm", at the corner of Kreutzwaldi and Gonsiori (`public/plugins/kasiino/`): foyer, great hall with galleries, poker room; a front on the house's ground floor. It is always open. The tables of poker (B2070), roulette (B2080) and blackjack (B2081) are open; the machines and the wheel of fortune (B2082) too. The private room and the VIP lift upstairs are shut doors behind a velvet rope (B2234), the staff's door is locked.
+The plugin `kasiino`, "Kasiino Kuldne Tamm", at the corner of Kreutzwaldi and Gonsiori (`public/plugins/kasiino/`): foyer, great hall with galleries, poker room; a front on the house's ground floor. It is always open. The tables of poker (B2070), roulette (B2080) and blackjack (B2081) are open; the machines and the wheel of fortune (B2082) too. The golden lift upstairs goes to the VIP floor (B2234). The private room is a shut door behind a velvet rope, the staff's door is locked.
 
 | File | What |
 |---|---|
@@ -239,6 +239,39 @@ node dev/casino-slots-sim.mjs [rounds]                          # what comes bac
 node dev/casino-slots-check.mjs [--port 8582] [--shots dir]     # played: every theme and bonus round, phone, controller, the wheel
 ```
 
+## The VIP floor Süvameri (B2234)
+
+A lift from the gallery goes down to a hall on the bottom of the sea: a tower of water with the bar round it, a shoal of sprats in it and under the ceiling, which is the surface of the sea from below, a stage in a shell of mother-of-pearl, amber over the tables. One roulette table, two of blackjack, one of poker, two machines. The games, the money and the seats are the hall's own code: a table is a line of `places.js` with `vip:true`, and that is all a game knows of the floor.
+
+**Who gets in.** Who has staked `limits.vip.from` (25 000) chips in finished rounds, in the hall and below together (`public/casino-rules.js`, the only place to change it). Won or lost, or what is in the pocket, does not count; poker counts what somebody else has met. The server adds it up in `casino_accounts.staked`; the rounds of the last 30 days were added when the column came (`casino-chips.mjs`, step 3), and the casino was not older than that. Once a VIP one stays one. `node dev/casino-vip-sim.mjs 200` counts how many evenings it takes: an ordinary roulette player 7 with 2000 € of wealth or more, 14 with 400; blackjack 5 to 12, the machines 8 to 17, quiet roulette 20 to 26. By then such a player has lost some 550 to 1600 € in all.
+
+**Stakes** (`limits.vip.bet`, `limits.vip.poker`, `chipsOf`):
+
+| | The hall | Süvameri |
+|---|---|---|
+| Roulette, on one place | 1 to 200 € | 25 to 500 € |
+| Blackjack | 5 to 200 € | 25 to 500 € |
+| Machines | 1 to 50 € | 5 to 100 € |
+| Poker, blinds and buy-in | 5/10, 100 € | 25/50, 500 € |
+
+**The limit of a day's loss is one and the same for both floors** (200 to 1000 €, one account): what is lost in the hall is missing below. The floor lets one play faster, not longer.
+
+**The friend.** A VIP names one player who is in the casino to the porter by the lift. The friend is let in while the VIP is in the car or below and 25 seconds after, and only watches: a seat is refused. The invitation ends when the VIP has left the casino for a minute.
+
+**The server decides** (`server/casino-vip.mjs`): the lift does not hear others (`liftDesk`), a position below is put back before the lift upstairs (`msg/position.mjs`), the tables below are told only to who may be there, and a seat asks once more. The page makes the floor (`A.dive`, room.js) only for who may go, when a VIP comes to the gallery or a friend is invited.
+
+**The lift** (`vip-lift.js`; the shared one, `kasiino-vip` in `lift-rules.js`). The two floors lie apart in the room: `x,z` of the sea are 100 m behind the hall (`plan.js` `M`, in its own u and v). The car looks the same at both ends, and halfway, with the doors shut, everybody in it is carried over by `vipShift`; behind the round window a long picture goes by, from the shaft through the surface to the sea's bed. Doors of the page whose floor is not made yet stay shut.
+
+| File | What |
+|---|---|
+| `meri.js` | the style and all shapes of the floor; `shoal`, `swarm`: the sprats that turn |
+| `vip-lift.js` | car, doors, the ride |
+| `folk-rules.js` `seaFolk` | who is there: staff, a pianist, guests who stay in their places (on a phone the first 11) |
+| `dev/casino-vip-check.mjs` | plays it all in the page: keys, two players, a phone, a controller; `--part look` takes pictures |
+| `tests/casino-vip.test.mjs`, `tests/casino.test.mjs` | the rules; the room's weight, seats and stakes |
+
+Drawn: 11 meshes on a computer with the mirror, 7 on a phone, the car 8 more while it is seen, one for each person. The porter's and the hostess's lines have no voices yet (`lines.js` `silent`).
+
 ## Styles
 
 Common to both: grown-ups only, with a guard at the door who checks; made-up names; players' texts in Estonian; machines TÕUKSIRALLI, KULDKILU, VIIMANE TRAMM and LAULUPIDU.
@@ -314,5 +347,5 @@ Not measured: a real Xbox and a real phone.
 ## Left for later
 
 * From the wide place the oak hides the sign over the stage.
-* The private room of plan 1 and the VIP floor: B2234.
+* The private room of plan 1.
 * A lay-by for cars in front of the door: the road's own drawing would have to change.

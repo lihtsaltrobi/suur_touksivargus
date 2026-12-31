@@ -73,7 +73,7 @@ export function face(g,theme,x,y){
   text(g,signed(theme),x+w/2,y+314,18,'#fff')
   g.fillStyle='#0a0d14';g.beginPath();g.roundRect(x+12,y+328,w-24,46,9);g.fill()
 }
-export function idle(g,theme,x,y,stops){
+export function idle(g,theme,x,y,stops,bets='1–50'){
   face(g,theme,x,y);for(let c=0;c<3;c++)seen(theme,c,stops[c]).forEach((k,i)=>sign(g,theme,k,x+WIN.x+(c+.5)*WIN.col,y+WIN.y+(i+.5)*WIN.cell,.66*SQUEEZE,.66))
-  text(g,'PANUS 1–50 €',x+SCREEN.w/2,y+352,23,'#ffd36a')
+  text(g,'PANUS '+bets+' €',x+SCREEN.w/2,y+352,23,'#ffd36a')
 }

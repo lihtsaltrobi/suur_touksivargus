@@ -99,7 +99,7 @@ export const seaFolk=[
   ...sea.roulette.map(rouletteDealer).map((q,i)=>man(q.x,q.z,q.a,'rulett',5+i)),...sea.jack.map(jackDealer).map((q,i)=>man(q.x,q.z,q.a,'blackjack',4+i*2)),...sea.poker.map(pokerDealer).map(q=>man(q.x,q.z,q.a,'pokker',9)),
   man(M.x-Math.sin(.8)*2.62,M.z-Math.cos(.8)*2.62,.8,'baar',10),{...man(0,0,0,'teener',3),...at(1.75,9.7,Math.PI-.5)},{...man(0,0,0,'pianist',0),...(q=>at(q.x,q.z,.5-R))(put([1.5,-M.Z+1.9,.5],-1.45,0)),y:M.stage.y,how:'piano',low:-.42},
   sitting(sea.stools[3],'bar',-.08,1),sitting(sea.stools[4],'bar',-.08,14),sitting(sea.stools[9],'bar',-.08,22),sitting(rouletteSeats(sea.roulette[0])[4],'sit',-.12,8),sitting(jackSeats(sea.jack[0])[0],'sit',-.12,30),
-  sitting(sea.chairs[1],'rest',-.46,37),sitting(sea.chairs[2],'rest',-.46,9),sitting(sea.chairs[7],'rest',-.46,45),sitting(at(-3.6,-6.9,.5),'stand',0,18),sitting(at(-2.9,-6.6,-.9),'stand',0,24),sitting(at(10.1,-.9,-R),'stand',0,51)
+  sitting(sea.chairs[1],'rest',-.46,37),sitting(sea.chairs[2],'rest',-.46,9),sitting(sea.chairs[7],'rest',-.46,45),sitting(at(-3.6,-6.9,.5),'stand',0,18),sitting(at(-2.9,-6.6,-.9),'stand',0,15),sitting(at(10.1,-.9,-R),'stand',0,51)
 ],seaFew=11 // the first ones on a phone
 // ---- The stage: city minutes at which a set begins, how long it lasts, who performs. Between the sets the piano's lid is down and the hall has its own quiet music.
 export const sets=[{at:12*60,name:'Tõrulaulud'},{at:16*60,name:'Valss vanale trammile'},{at:20*60,name:'Kuldne tund'},{at:23*60,name:'Viimane tõru'}],SET=80
