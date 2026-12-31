@@ -23,8 +23,10 @@ export const maxWanted=60
 // Who answers a chase at a given wanted level: patrol officers up to three
 // stars, a K-komando squad in a dark van at four, KAPO at five. B2123: streets are closed from the third star, spikes lie
 // there from the fourth, a helicopter comes at the fifth, and at the sixth everything there is.
-export function response(wanted){
+export function response(wanted,armed=true){
   const stars=Math.ceil(wanted/10)
+  // B2124: nobody sends K-komando after one who never hurt anybody: at four stars it is still the patrols.
+  if(stars===4&&!armed)return {label:'POLITSEI',officers:4,hp:3,speed:4.4,van:false}
   if(stars>=6)return {label:'KAPO',officers:6,hp:7,speed:5.8,van:true}
   if(stars>=5)return {label:'KAPO',officers:4,hp:6,speed:5.5,van:true}
   if(stars>=4)return {label:'K-KOMANDO',officers:3,hp:5,speed:5,van:true}

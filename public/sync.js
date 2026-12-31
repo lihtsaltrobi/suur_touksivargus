@@ -3,7 +3,7 @@ import {T,group,person,hinge,vehicle,breakage,crate,sign,dispose,figureSamples} 
 import {noteWorn} from './car-shine.js'
 import {enclosed,tumble} from './physics.js'
 import {spill} from './rollaway-rules.js'
-import {kinds as cuffKinds} from './cuffs-rules.js' // B1666
+import {shown as cuffKinds} from './cuffs-rules.js' // B1666
 import {cuffPose} from './cuffs-pose.js'
 // B1666: the cuff pose a figure is in, or undefined: pinned or hogtied by the police, on foot in the city.
 const cuffed=q=>!q.ride&&q.room==='city'&&cuffKinds.includes(q.act?.k)?q.act.k:undefined

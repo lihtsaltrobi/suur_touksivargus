@@ -85,8 +85,17 @@ export function wantedKeeper({mode='shadow',send=()=>{},around=()=>({}),diffLog=
     r.lv=next.lv;r.crime=next.crime;r.armed=next.armed
     if(was>0&&!(r.lv>0)){counts.ends.escape++;r.last=null;r.cause='escape'}
   }
-  function change(p,r,s,cause,now,toPage){
+  // B2124: a chase begins: what the file of an old acquaintance says is known at once, and a dangerous one is met with guns.
+  function begins(p,r,k,now){
+    const f=me.file?.(p,k,now_(p),now);if(!f)return
+    if(f.known.length)know(p,r,learn(fresh(r.known,now),now_(p),f.known,'toimik',now))
+    if(f.armed)r.armed=true
+  }
+  function change(p,r,s,cause,now,toPage,k=''){
+    const first=!(r.lv>0)&&s.lv>0
     r.lv=s.lv;r.crime=s.crime;r.armed=s.armed;r.changed=now;r.cause=cause
+    if(k){if(first)r.deeds=new Set();(r.deeds||=new Set()).add(k)}
+    if(first&&k)begins(p,r,k,now)
     if(!(r.lv>0))r.last=null
     if(toPage&&auth(p))tell(p,r,now)
   }
@@ -108,7 +117,7 @@ export function wantedKeeper({mode='shadow',send=()=>{},around=()=>({}),diffLog=
     return true
   }
   const me={
-    counts,mode,
+    counts,mode,around,
     authoritative:auth,
     // The server's chase for p, run down to now (B1629 reads it).
     level(p,now){const r=rec(p);settle(p,r,now);return {lv:r2(r.lv),crime:r.crime,armed:r.armed,stars:starsOf(r.lv)}},
@@ -122,6 +131,7 @@ export function wantedKeeper({mode='shadow',send=()=>{},around=()=>({}),diffLog=
       r.told=now;know(p,r,learn(fresh(r.known,now),now_(p),ks.slice(0,8).filter(k=>traitKeys.includes(k)),by,now));return true
     },
     known:p=>rec(p).known,
+    deeds:p=>[...rec(p).deeds||[]], // B2124: the crimes of this chase, or of the last one
     // The who of a connection: wanted:1 says its page takes the server's level. A closed connection of the same identity
     // within tol.memory passes its level on. Returns the hello for the page, or null.
     hello(p,capable,now){
@@ -149,7 +159,7 @@ export function wantedKeeper({mode='shadow',send=()=>{},around=()=>({}),diffLog=
       me.heard?.(p,k,now)
       r.seen.push({k,at:now})
       const l=now_(p);know(p,r,learn(fresh(r.known,now),l,visible(p,l,{d:10}),'ohver',now)) // B2122: the victim tells
-      change(p,r,raise(chase(r),k,'seen'),'server-'+k,now,true)
+      change(p,r,raise(chase(r),k,'seen'),'server-'+k,now,true,k)
       return wire(r)
     },
     // A page's report ({crime:{k,how}} or {crime:{arrest:true}}). Returns whether it was taken.
@@ -174,7 +184,7 @@ export function wantedKeeper({mode='shadow',send=()=>{},around=()=>({}),diffLog=
       if(pair(r.seen,o.k,now)){counts.paired++;return true}
       me.heard?.(p,o.k,now)
       r.page.push({k:o.k,at:now})
-      change(p,r,raise(chase(r),o.k,o.how),'page-'+o.how,now,false)
+      change(p,r,raise(chase(r),o.k,o.how),'page-'+o.how,now,false,o.k)
       return true
     },
     // A position report: the page's level (pos.wanted), what its police see (pos.sight) and its dead stamp. Returns the

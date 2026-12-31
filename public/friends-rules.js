@@ -74,7 +74,7 @@ export const friendOf=id=>friends.find(f=>f.id===id)
 // state (wanted level and health live in the browser), so the server only keeps the daily count.
 export const perks={
   cash:{label:'💌 Ümbrik',text:'natuke raha sõbralikult · kord päevas',line:'Väike ümbrik, puhtalt sõbralik. Kviitungit pole vaja.'},
-  wanted:{label:'🚔 Kadrioru tuttav',text:'politsei unustab ühe tärni · kord mängupäevas',line:'Mul on Kadrioru tuttav… Üks tärn läks kaduma.'},
+  wanted:{label:'🚔 Kadrioru tuttav',text:'politsei unustab ühe tärni või kaotab ühe asja sinu toimikust · kord mängupäevas',line:'Mul on Kadrioru tuttav… Üks tärn läks kaduma.'},
   spa:{label:'🧖 Spaapakett',text:'tervis täis · kord mängupäevas',line:'Mullivann, savimask ja kurgiviilud. Oled nagu uus.'}
 }
 

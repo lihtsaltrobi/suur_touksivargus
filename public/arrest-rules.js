@@ -12,7 +12,8 @@ import {cleanGear,GUNS} from './gear-rules.js'
 export {bail}
 
 // The fine taken from cash (whole euros): bail, or what there is.
-export const fineOf=cash=>Number.isFinite(cash)&&cash>0?Math.min(bail,Math.floor(cash)):0
+// B2124: gave: they gave themselves up, which costs half.
+export const fineOf=(cash,gave=false)=>Number.isFinite(cash)&&cash>0?Math.min(gave?bail/2:bail,Math.floor(cash)):0
 // What an arrest takes from a gear record (gear-rules.js shape): {gear: the record after, took: the kinds that went,
 // in the order of gear-rules.js over: 'ammo', 'rounds1'…, 'grenades', 'bombs'}. Null for a record out of shape.
 export function seize(g){
@@ -26,10 +27,10 @@ export function seize(g){
 }
 // The whole arrest: lv the server's (or page's) wanted level, cash the purse, gear the record (null when unknown).
 // {ok:false, why:'free'} when not wanted; else {ok:true, bail, took (null without a record), gear (the record after)}.
-export function plan({lv,cash,gear}){
+export function plan({lv,cash,gear,gave=false}){
   if(!(lv>0))return {ok:false,why:'free'}
-  const s=gear?seize(gear):null
-  return {ok:true,bail:fineOf(cash),took:s?s.took:null,gear:s?s.gear:null}
+  const s=gear&&!gave?seize(gear):null // B2124: who gives themselves up keeps their things
+  return {ok:true,bail:fineOf(cash,gave),took:s?s.took:gave?[]:null,gear:s?s.gear:null}
 }
 // The differences between what a page did and what the server would do, as kinds: 'accept' (one would arrest, the
 // other not), 'bail' (another sum), 'took' (other kinds seized; only when both know). Empty when they agree.

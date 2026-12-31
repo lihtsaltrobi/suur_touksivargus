@@ -109,7 +109,7 @@ export function fight(){
   if(w.game||p.ride||p.seat)pending=null
   const k=p.act?.k,show=moves[k]?.show??{dodge:dodge.show,stagger:parry.stagger}[k]
   if(show&&net.now()-p.act.t<show)return
-  if(cuffKinds.includes(k))return // B1666: pinned or hogtied by the police, cuffs.js ends it
+  if(cuffKinds.includes(k)||k==='up')return // B2124: record.js ends that; B1666: pinned or hogtied by the police, cuffs.js ends it
   p.act=guarding()?{k:'block'}:undefined
 }
 onSetup(()=>{

@@ -55,7 +55,7 @@ export const acts={
   speeding:row(-20,-8,2,0,2,.06,10,'kihutasid'),cropTheft:row(-12,-26,6,-6,0,.12,21,'varastasid naabri peenralt'),crash:row(-8,-12,0,-4,2,.04,10,'tegid avariisid'),vandalism:row(-18,-22,4,-4,2,.06,14,'lõhkusid asju'),
   redLight:row(-14,-6,0,0,0,.06,10,'sõitsid punasega'),resist:row(-30,-4,18,-4,10,.15,21,'hakkasid politseile vastu'),ram:row(-36,-10,18,-4,14,.15,28,'rammisid politseid'),hijack:row(-40,-36,20,-14,34,.4,60,'viisid lennuki ära'),
   // What follows
-  arrest:row(-18,-6,10,-10,6,.12,28,'istusid kinni'),fine:row(-8,-2,0,-2,0,.08,14,'said trahvi'),'gift-send':row(0,22,0,2,2,.08,21,'tegid kingitusi'),
+  arrest:row(-18,-6,10,-10,6,.12,28,'istusid kinni'),surrender:row(14,6,-8,0,0,.12,21,'andsid end politseile üles'),fine:row(-8,-2,0,-2,0,.08,14,'said trahvi'),'gift-send':row(0,22,0,2,2,.08,21,'tegid kingitusi'),
   'business-buy':row(2,4,0,16,4,.3,60,'ostsid firma'),
   paljastus:row(-6,-24,-10,-42,34,.5,28,'sinu kaksikelu tuli välja'), // B2119: arrested as one respected in business and at home in the underworld
   // The one number from before B2118, once: half of it is forgotten in three months.

@@ -13,18 +13,18 @@ export function makeArrest({wait=globalThis.setTimeout,patience=5000}={}){
     get on(){return !!link?.on()},
     get pending(){return !!pending},
     // A catch, for the server to decide: done(answer) once it answers ({ok, why, bail, took}). False while one is on its way.
-    ask(done){
+    ask(done,gave=false){
       if(pending||!link)return false
       const n=++seq
       pending={seq:n,done}
-      link.send({arrest:{seq:n}})
+      link.send({arrest:{seq:n,...gave&&{gave:true}}})
       wait(()=>{if(pending?.seq===n)pending=null},patience)
       return true
     },
     // The page's own arrest, told to a server in shadow.
-    told(bail,took,lv){
+    told(bail,took,lv,gave=false){
       if(!link?.online())return
-      link.send({arrest:{seq:++seq,bail,...Array.isArray(took)&&{took},...Number.isFinite(lv)&&{lv:Math.round(lv*100)/100}}})
+      link.send({arrest:{seq:++seq,bail,...Array.isArray(took)&&{took},...Number.isFinite(lv)&&{lv:Math.round(lv*100)/100},...gave&&{gave:true}}})
     },
     receive(o){
       if(!o||typeof o!=='object'||!Number.isSafeInteger(o.ack)||pending?.seq!==o.ack)return

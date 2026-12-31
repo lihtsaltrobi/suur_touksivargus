@@ -20,6 +20,7 @@ import './weapons-play.js'
 import './melee.js'
 import './police-play.js'
 import './chase-share.js' // B2123
+import './record.js' // B2124
 import './cuffs.js' // B1666: the arrest as a struggle
 import './wounds.js'
 import './rooms.js'

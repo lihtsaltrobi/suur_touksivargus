@@ -11,6 +11,7 @@ import {toast} from './hud.js'
 import {seated} from './rumble.js'
 import * as sound from './sound.js'
 import {el,mount,button,actions,segmented,card,heading,note as small,chip,row,avatar,facts,empty} from './phone-ui.js'
+import {cases} from './record-rules.js' // B2124
 import {onSetup,onUi,testApi,p,w,net,cab,stats,phoneApp} from './game.js'
 
 const errors={'Not in office':'Sõbrad on ainult riigikogulastel ja ministritel','Unknown friend':'Sellist sõpra pole','Offended':'Ta on solvunud ega võta toru',
@@ -69,7 +70,7 @@ function ring(f){
   send({ride:{friend:f.id,to}})
 }
 function favour(f){
-  if(f.perk==='wanted'&&!(w.wanted>0)){note='Politsei ei otsi sind praegu. '+f.name+' hoiab tuttava järgmiseks korraks.';return draw(true)}
+  if(f.perk==='wanted'&&!(w.wanted>0)&&!net.record?.open?.some(e=>!cases[e[0]]?.hurt)){note='Politsei ei otsi sind praegu. '+f.name+' hoiab tuttava järgmiseks korraks.';return draw(true)}
   if(f.perk==='spa'&&stats.health>=100){note='Oled niigi terve nagu purikas. Spaa ootab.';return draw(true)}
   send({perk:f.id})
 }

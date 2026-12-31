@@ -38,11 +38,11 @@ export function arrestKeeper({mode='shadow',wanted,money,gear=null,diffLog=throt
   const rec=p=>{let r=recs.get(p);if(!r)recs.set(p,r={cap:false,seq:0,reply:null});return r}
   const auth=p=>mode==='on'&&rec(p).cap
   // What the server would do for p now: its level, its purse, the connection's gear record.
-  function work(c,p,now){
+  function work(c,p,now,gave=false){
     const lv=wanted.level(p,now).lv
     const st=p.uid?money.state(p.uid,now):null
     const g=c?.gear?.most||c?.gear?.base||null
-    return {lv,st,g,pl:plan({lv,cash:st?.cash??0,gear:g})}
+    return {lv,st,g,pl:plan({lv,cash:st?.cash??0,gear:g,gave})}
   }
   const me={
     counts,mode,
@@ -56,6 +56,7 @@ export function arrestKeeper({mode='shadow',wanted,money,gear=null,diffLog=throt
       if(!auth(p))return shadow(c,p,o,now)
       const r=rec(p)
       if(!Number.isSafeInteger(o.seq)||o.seq<1){counts.refused.bad++;return null}
+      const gave=o.gave===true // B2124
       if(o.seq===r.seq&&r.reply){counts.again++;return {reply:r.reply}}
       if(o.seq<r.seq)return null
       counts.asks++
@@ -64,11 +65,12 @@ export function arrestKeeper({mode='shadow',wanted,money,gear=null,diffLog=throt
       let reply
       if(p.room!=='city'){counts.refused.room++;reply={ack,ok:false,why:'room'}}
       else{
-        const {g,pl}=work(c,p,now)
+        const {g,pl}=work(c,p,now,gave)
         if(!pl.ok){counts.refused.free++;reply={ack,ok:false,why:'free'}}
         else{
           const f=money.fine(p.uid,Math.round(pl.bail*(me.fame?bailBy(me.fame.near(p,now)):1)),now,'arrest')
           me.fame?.arrested(p,now) // B2119
+          me.caught?.(p,gave,now) // B2124
           if(!f)counts.nopurse++
           let have=null
           if(pl.gear)have=gear?.seize(c,p,pl.gear,now)||null
@@ -110,7 +112,8 @@ export function arrestKeeper({mode='shadow',wanted,money,gear=null,diffLog=throt
     const claim=cleanClaim(o)
     if(!claim){counts.shadow.bad++;return null}
     counts.shadow.asks++
-    const {lv,st,g,pl}=work(c,p,now)
+    const gave=o.gave===true,{lv,st,g,pl}=work(c,p,now,gave)
+    if(pl.ok)me.caught?.(p,gave,now) // B2124
     if(!g)counts.shadow.nogear++
     const d=differ(claim,pl)
     if(!d.length){counts.shadow.agree++;return null}

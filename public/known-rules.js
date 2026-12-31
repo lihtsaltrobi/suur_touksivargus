@@ -11,7 +11,7 @@ export const traits={
   company:{name:'Kaaslased',w:1,change:'Mine kaaslastest lahku.'}
 }
 export const keys=Object.keys(traits)
-export const sources={patrull:'politseinik nägi ise',tunnistaja:'tunnistaja rääkis',kaamera:'jäi kaamerasse',ohver:'ohver rääkis'}
+export const sources={patrull:'politseinik nägi ise',tunnistaja:'tunnistaja rääkis',kaamera:'jäi kaamerasse',ohver:'ohver rääkis',toimik:'on sinu toimikus'}
 export const MEMORY=10*60e3    // ms the police remember it after the chase is over
 export const cameras=['robbery','shoplifting','burglary'] // crimes done where a camera hangs (chase.js crimes)
 export const masked=q=>q?.profile?.mask===1

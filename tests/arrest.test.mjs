@@ -169,9 +169,9 @@ test('the page: a catch is one request at a time, the answer by its seq, a lost 
 
 test('police-play.js asks the server when it makes the arrest, else arrests itself and tells it first; net.js says arrest:1',()=>{
   const src=read('public/police-play.js')
-  assert.match(src,/if\(arrests\.on\)\{\s*if\(arrests\.ask\(o=>o\.ok\?jail\(o\.bail,true\):letGo\(\)\)\)grab=0/)
-  assert.match(src,/const fine=fineOf\(stats\.money\)\s*arrests\.told\(fine,seize\(gearOf\(stats\)\)\?\.took,w\.wanted\)[^\n]*\s*stats\.money-=fine\s*jail\(fine,false\)/)
-  assert.match(src,/confiscate\(stats\);copter\.stop\(\)\s*busted\(fine\)/)
+  assert.match(src,/if\(arrests\.on\)\{\s*if\(arrests\.ask\(o=>o\.ok\?jail\(o\.bail,true\):letGo\(\),gave\(\)\)\)grab=0/)
+  assert.match(src,/const mild=gave\(\),fine=fineOf\(stats\.money,mild\)\s*arrests\.told\(fine,mild\?\[\]:seize\(gearOf\(stats\)\)\?\.took,w\.wanted,mild\)[^\n]*\s*stats\.money-=fine\s*jail\(fine,false\)/)
+  assert.match(src,/if\(!gave\(\)\)confiscate\(stats\)[^\n]*\s*gaveOver\(\);copter\.stop\(\)\s*busted\(fine\)/)
   assert.match(src,/cover\.start\(\);if\(!server\)arrested\(\)/)
   assert.ok(!/Math\.min\(bail,stats\.money\)/.test(src))
   const net=read('public/net.js')

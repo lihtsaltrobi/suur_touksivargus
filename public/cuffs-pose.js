@@ -3,6 +3,7 @@
 // tests can pose a figure; cuffs.js and sync.js draw with it.
 import {T} from './art.js'
 import {figures} from './cuffs-rules.js'
+import {up as raised} from './held-up-rules.js'
 
 const up=new T.Vector3(0,1,0),down=new T.Vector3(0,-1,0),rest=new T.Vector3(0,.91,0)
 const V=a=>new T.Vector3(...a),mirror=(a,side)=>new T.Vector3(a[0]*side,a[1],a[2])
@@ -12,6 +13,11 @@ function orient(o,axis,from,to,parentRotation){
   o.quaternion.setFromUnitVectors(axis,direction)
 }
 export function cuffPose(model,kind){
+  if(kind==='up'){ // B2124: on their feet, both hands beside the head
+    const j=model?.userData?.joints;if(!j?.arms)return false
+    for(let i=0;i<2;i++){j.arms[i].rotation.set(...raised[i].arm);j.forearms?.[i]?.rotation.set(...raised[i].fore)}
+    return true
+  }
   const f=figures[kind]
   if(!f||!model?.userData?.joints)return false
   const {body,legs,shins,arms,forearms}=model.userData.joints

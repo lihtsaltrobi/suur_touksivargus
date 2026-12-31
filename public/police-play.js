@@ -25,6 +25,7 @@ import {policy} from './policy.js'
 import {pose,apply,pace,awayFrom,LIMP} from './flinch-rules.js'
 import {look,target,sight,theRing,sighted} from './police-sight.js'
 import {report,known,current,knows as recognise} from './known.js' // B2122
+import {watch,gave,over as gaveOver} from './record.js' // B2124
 import {any,cameras,visible} from './known-rules.js'
 import {inView} from './police-sight-rules.js'
 import {posts,lose} from './police-blocks.js' // B2123
@@ -379,7 +380,7 @@ export function watchers(){
 // B913: what the police see of a small thing where the player's gang holds Põhja-Tallinn is half as far off
 // (policy.js notice). Violence is noticed as ever.
 // B2119: people who dislike one call sooner, and a known face is known from further off.
-const notice=crime=>(violent.has(crime)?1:policy.notice())*noticeBy(repute())*seekBy(repute())
+const notice=crime=>watch()*(violent.has(crime)?1:policy.notice())*noticeBy(repute())*seekBy(repute())
 export function offend(crime,seen=false){
   deed('crime',{crime})
   if(!seen&&!witnessed(p,watchers(),G.walls,witnessRange*notice(crime)))return witness.crime(crime)
@@ -471,11 +472,11 @@ export function robPatrol(x,z){
 onSetup(()=>bindArrest(net,w))
 export function arrest(){
   if(arrests.on){
-    if(arrests.ask(o=>o.ok?jail(o.bail,true):letGo()))grab=0
+    if(arrests.ask(o=>o.ok?jail(o.bail,true):letGo(),gave()))grab=0
     return
   }
-  const fine=fineOf(stats.money)
-  arrests.told(fine,seize(gearOf(stats))?.took,w.wanted) // before the money and the gear change go out
+  const mild=gave(),fine=fineOf(stats.money,mild)
+  arrests.told(fine,mild?[]:seize(gearOf(stats))?.took,w.wanted,mild) // before the money and the gear change go out
   stats.money-=fine
   jail(fine,false)
 }
@@ -486,7 +487,8 @@ function letGo(){
 // server: the bail is already gone from the server purse and the chase ended there (no {crime:{arrest}}).
 function jail(fine,server){
   retire();policeReturn=G.elapsed+6;releasePatrol()
-  confiscate(stats);copter.stop()
+  if(!gave())confiscate(stats) // B2124: who gave themselves up keeps their things
+  gaveOver();copter.stop()
   busted(fine);deed('arrest')
   if(p.ride)dismount()
   seats.out()
@@ -540,7 +542,7 @@ export function police(dt){
     if(chasing&&!down())toast(w.lastSight==='lost'?'Pääsesid politsei eest':'Politsei lõpetas otsimise')
     retire();releasePatrol();robbed=null;w.armed=false;return
   }
-  const unit=response(w.wanted),goal=quarry()
+  const unit=response(w.wanted,w.armed),goal=quarry()
   regroup(goal,dt)
   if(robbed&&G.elapsed>=robbed.at){
     if(!unit.van&&G.elapsed<robbed.at+3)spawnSquad(robbed.x,robbed.z,1,robbed.label)
@@ -617,10 +619,10 @@ export function police(dt){
     o.rotation.y=a
     // B1048: armed, an officer who sees the player stops at the stand-off distance and fires.
     const d=distance(q),seen=to===p&&!down()&&Math.abs(p.y-q.y)<3&&lineOfSight(q,p,G.walls)
-    const step=closeIn(w.armed,d,seen,Math.min(to===p?distance(q):Math.hypot(q.x-to.x,q.z-to.z),dt*runPace(o.userData.speed+w.wanted*.05,G.elapsed-freedAt)*flinchPace(o)))
+    const step=closeIn(w.armed&&!gave(),d,seen,Math.min(to===p?distance(q):Math.hypot(q.x-to.x,q.z-to.z),dt*runPace(o.userData.speed+w.wanted*.05,G.elapsed-freedAt)*flinchPace(o)))
     approach(q,a,step,G.walls);q.y=floor(q.x,q.z)+.1
     stepNpc(o,G.elapsed);flinching(o)
-    if(w.armed)armed(o,d,seen)
+    if(w.armed&&!gave())armed(o,d,seen)
     if(to===p&&distance(q)<1.4&&Math.abs(p.y-q.y)<2&&lineOfSight(q,p,G.walls)){reach=true;holding++}
   }
   // In a car the officers only get hits in; on a bike or scooter they pull the rider off.
@@ -631,6 +633,7 @@ export function police(dt){
   // B1666: the catch is a struggle (cuffs.js): the officers in reach pin the player, the cuffs take time, and
   // Space thrown fast enough throws the officers off. The arrest comes only once the cuffs are on.
   // B1696: a gentle chase pins nobody until they have been on their feet a while after a crash or a fall.
+  if(gave()){held=reach?held+dt:0;if(held>2.2){held=0;arrest()}return} // B2124: no struggle with one who holds the hands up
   cuffs.takedown(dt,reach&&!p.ride&&!p.seat&&!down()&&!(G.heli?.air&&Math.abs(G.heli.speed)>.5)&&mayPin(w.wanted,G.elapsed-lastDown)?holding:0)
 }
 // B1666: the player threw the officers off: those at hand are shoved back and lie a moment, and resisting counts.
@@ -659,7 +662,7 @@ function armed(o,d,seen){
   shots++
   if(Math.random()<fire.hit&&!shielded(p.hide,p,o.position)&&!p.chill&&!cover.on)damage(fire.dmg[u.label]??fire.dmg.POLITSEI,null,u.label)
 }
-let shots=0
+let shots=0,held=0
 // Other players' chase reports, and their hits on this client's officers through its mirrors.
 onEvent(160,(e,by)=>{if(Array.isArray(e.police))showChase(by,e.police,e.cars,e.t)})
 onEvent(170,e=>{if(e.officerHit?.owner===net.id&&!w.game)hitOfficer(allOfficers().find(o=>o.userData.id===e.officerHit.id),false,e.officerHit.knock,Math.max(.1,Math.min(4,Number(e.officerHit.power)||1)),

@@ -33,6 +33,8 @@ export const friends={
       const r=pals.perk(p,o.perk,now)
       if(typeof r==='string')return answer({error:r})
       if(r.state)tell(w,p.uid,r.state)
+      // B2124: nobody after one: the friend loses a paper of the file instead.
+      if(r.perk==='wanted'&&!(w.wanted?.level(p,now).lv>0))w.records?.favour(p.uid,now)
       if(r.perk==='wanted')w.wanted?.guard(()=>w.wanted.forgive(p,now)) // B1628: the favour takes the server's star off too
       return answer({perk:{perk:r.perk,friend:r.friend,paid:r.paid}})
     }

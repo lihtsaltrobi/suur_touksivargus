@@ -10,6 +10,7 @@ export const pinnedMost=12 // a pin never lasts longer: by then the cuffs are on
 export const push=.26 // what one press of the key adds to the resistance, shared by the officers holding
 export const decay=.42 // what the resistance loses per second
 export const kinds=['pinned','tied']
+export const shown=[...kinds,'up'] // what others see: B2124 also the hands of one who gives themselves up
 // B1689: after struggling free the officers lie a moment (police-play.js shoved, 1.6 s) and cannot pin again for
 // grace seconds; for chase seconds after it their run is held to most m/s, under the sprint (boost.js SPRINT 8), so
 // a sprinting player gains on them and can get away.

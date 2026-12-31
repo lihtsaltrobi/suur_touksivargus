@@ -76,6 +76,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | Module | Calls | Where, and what one chooses | Kind | Now | Why |
 |---|---|---|---|---|---|
 | `shops` | 1 | a shop's counter: goods, a present, a talk | b | done | the goods stand on the counter: in the shops with a room of their own and in houses, on the shelf of the kiosks in the street and at the museum (B1972), and in the shops of the map that sell something. A shop of the map with nothing to take from it (clothes, books, flowers) keeps the list at hand: presents and the talk |
+| `record` | 1 | the hearing over a video call: own up, deny, a lawyer | c | stays: a screen, told as one (B2124) |  |
 | `broker-talk` | 1 | the broker, at the desk and while a home is shown: wishes, money, a home, its price | a | done | the broker answers where they stand (B2072) |
 | `business-people` | 5 | those who work in one's own business, at the hall or by a scooter in the street: a good word, a day off, a bonus; and whoever turned up there | a | done | a person answers (B2087) |
 | `rent-room` | 6 | a home one lets: those who would live there, the tenant and what they want, the bucket for the repairs | a | done | a person or the bucket asks (B2089) |

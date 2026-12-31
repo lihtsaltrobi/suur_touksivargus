@@ -192,6 +192,12 @@ import {taara} from './server/msg/enn.mjs'
 import {repStore} from './server/rep.mjs'
 import {fameStore} from './server/fame.mjs' // B2118
 import {tieStore} from './server/ties.mjs' // B2121
+import {recordStore} from './server/record.mjs' // B2124
+import {record as recordField,recordTick} from './server/msg/record.mjs'
+import {looks} from './public/known-rules.js'
+import {labelsAt} from './public/areas.js'
+import {areaOf} from './public/record-rules.js'
+import {areasAt} from './server/areas.mjs'
 import {ties as tiesField,tiesTick} from './server/msg/ties.mjs'
 import {spared} from './public/ties-rules.js'
 import {loanBy} from './public/fame-effects.js' // B2119
@@ -552,6 +558,8 @@ if(crews){
 const districtMap=JSON.stringify(outlines(names=>names[1]==='Tallinn'&&!!districtBy(names)&&!names[3]).reduce((o,[names,ring])=>{(o[districtBy(names)]??=[]).push(ring);return o},{}))
 const fame=fameStore(process.env.GRAFFITI_DB,{before:(who,now)=>progress?.view(who,now)?.v.tulemused?.score}) // B2118: the reputation in five directions
 const ties=tieStore(process.env.GRAFFITI_DB);money.books.watchAll(ties.hear) // B2121
+// B2124: the police file; its crimes are the reputation's own.
+const records=recordStore(process.env.GRAFFITI_DB,{fame,money,area:(x,z)=>areaOf(labelsAt(areasAt(Math.round(x/300),Math.round(z/300)),x,z))})
 money.books.watchAll(fame.hear);money.trustBy((who,now)=>loanBy(fame.near({uid:who},now)))
 const reps=repStore(process.env.GRAFFITI_DB) // B1590: street rep from Pudeli-Enn's handovers, per identity
 // B1569: the Börs, the firms' shares and the players' coins; a running pump's crypto bros buy every half minute.
@@ -856,7 +864,13 @@ const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,conte
   bags:process.env.BAGS==='off'?null:bagKeeper({money,gear}),connOf:p=>conns.get(p)}
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
 w.kilekott=benchTale
-if(wanted)wanted.heard=fame.crime // B2118: a crime somebody saw or reported
+w.records=records;w.around=p=>wanted?.around(p)||{}
+if(wanted){
+  wanted.heard=(p,k,now)=>{fame.crime(p,k,now);records.crime(p,k,looks(p,w.around(p)),now)} // B2118: a crime somebody saw or reported; B2124
+  wanted.file=(p,k,l,now)=>records.begins(p,k,l,now)
+}
+if(arrests)arrests.caught=(p,gave,now)=>records.caught(p,gave,wanted.deeds(p),now)
+setInterval(()=>{try{recordTick(w,Date.now())}catch(e){quiet.hit('error','record',fault(e),'record')}},1000).unref()
 w.ties=ties;if(arrests)arrests.fame=fame;w.fines.fame=fame;w.turg?.known((p,now)=>fame.near(p,now)) // B2119
 setInterval(()=>{try{tiesTick(w,Date.now())}catch(e){quiet.hit('error','ties',fault(e),'ties')}},1000).unref()
 setInterval(()=>{try{fameTick(w,Date.now())}catch(e){quiet.hit('error','fame',fault(e),'fame')}},1000).unref()
@@ -899,10 +913,10 @@ setInterval(()=>w.favours.tick(Date.now()),60000).unref()
 setInterval(()=>bagsTick(w,Date.now()),1000).unref()
 function bagsBack(){try{for(const b of bagRecover(money,Date.now()))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','bag-recover',fault(e),'bag-recover')}}
 setTimeout(bagsBack,0);setInterval(bagsBack,300000).unref()
-const fields={...presence,...tiesField,...talesField,...dealsField,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...explorerField,...daam,...kevadtuli,...lumi,...prygi,...haul,...kohver,...turg,...santa,...standupField,...rapField,...turniirField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,maine:maine.maine,...invest,...autod,...tyres,...laks,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...pind,...rentField,...projectField,...doorField,...homeUseField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...nature,...zoo,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}
+const fields={...recordField,...presence,...tiesField,...talesField,...dealsField,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...explorerField,...daam,...kevadtuli,...lumi,...prygi,...haul,...kohver,...turg,...santa,...standupField,...rapField,...turniirField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,maine:maine.maine,...invest,...autod,...tyres,...laks,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...pind,...rentField,...projectField,...doorField,...homeUseField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...nature,...zoo,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','explorer','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','lumi','prygi','vedu','kohver','turg','santa','standup','rap','turniir','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','maine','suhted','invest','autod','tyres','laks','yacht','pieces','desk','jasper','kilekott','estate','firm','yard','cafe','baar','remont','sahk','pind','jaatmed','rent','project','door','homeuse','showing','haggle','sniper','farm','voice','cars','late','people','favour','fish','nature','zoo','tales','deals','story','progress','bug','rides','casino','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','explorer','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','lumi','prygi','vedu','kohver','turg','santa','standup','rap','turniir','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','maine','suhted','toimik','invest','autod','tyres','laks','yacht','pieces','desk','jasper','kilekott','estate','firm','yard','cafe','baar','remont','sahk','pind','jaatmed','rent','project','door','homeuse','showing','haggle','sniper','farm','voice','cars','late','people','favour','fish','nature','zoo','tales','deals','story','progress','bug','rides','casino','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}

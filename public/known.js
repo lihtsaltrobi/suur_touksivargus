@@ -53,6 +53,8 @@ export function wearMask(on){
 
 // ---- The signs under the stars.
 let shown='',box=null,open=false
+// B2124: the police file (record.js) stands on the same page: its parts, and the word that one looks at it.
+export const onFile={parts:()=>[],ask(){},redraw(){if(open)page()}}
 export function draw(){
   const k=known(),l=any(k)?current():null,list_=w.wanted>0?keys.filter(q=>k[q]).map(q=>[q,k[q].v===l[q]&&!(q==='face'&&masked(p))]):[],mark=list_.join()
   if(mark!==shown){shown=mark;signs(list_)}
@@ -66,12 +68,12 @@ function page(){
     ...any(k)?[heading('Mida nad sinust teavad'),list(...keys.filter(q=>k[q]).map(q=>{
       const e=k[q],same=e.v===l[q]&&!(q==='face'&&on)
       return keyed(row({lead:q,title:traits[q].name,sub:sources[e.by][0].toUpperCase()+sources[e.by].slice(1)+' · '+ago(e.at)+(same&&wanted?'. '+traits[q].change:''),value:q==='face'&&on&&e.v===l[q]?'kaetud':same?'klapib':'vana info'}),'k'+q)
-    }))]:[empty('face',wanted?'Nad teavad ainult kohta':'Politsei ei tea sinust midagi',wanted?'Kao siit enne, kui keegi sind lähemalt näeb.':'')],
-    heading('Mask'),own?actions(button(on?'Võta mask eest':'Pane mask ette',()=>wearMask(!on),on?'':'go')):text('Alma äris müüakse kootud näomaske. Pane see ette enne tegu, siis ei tea keegi su nägu.'))
+    }))]:[empty('face',wanted?'Nad teavad ainult kohta':'Praegu sind ei otsita',wanted?'Kao siit enne, kui keegi sind lähemalt näeb.':'')],
+    heading('Mask'),own?actions(button(on?'Võta mask eest':'Pane mask ette',()=>wearMask(!on),on?'':'go')):text('Alma äris müüakse kootud näomaske. Pane see ette enne tegu, siis ei tea keegi su nägu.'),...onFile.parts())
 }
 onSetup(()=>{
   ;({box}=mount('otsitav','Otsitav'))
-  phoneApp.addApp('otsitav',{title:'Otsitav',el:box,show:v=>{open=v;if(v)page()}})
+  phoneApp.addApp('otsitav',{title:'Otsitav',el:box,show:v=>{open=v;if(v){onFile.ask();page()}}})
   net.onKnown=()=>{at=-1;draw()}
 })
 let next=0

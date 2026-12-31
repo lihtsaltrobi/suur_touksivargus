@@ -4,7 +4,7 @@
 // queued and written by tick(), outside it. Shares the graffiti database file, so the nightly backup takes it.
 import {DatabaseSync} from 'node:sqlite'
 import {migrate} from './migrate.mjs'
-import {acts,done,scores,reasonsOf,tidy,old,keys,said} from '../public/fame-rules.js'
+import {acts,done,level,scores,reasonsOf,tidy,old,keys,said} from '../public/fame-rules.js'
 import {local,arrived,payBy,paid,twoLives,WARN_EVERY,high,effects} from '../public/fame-effects.js' // B2119
 import {OFFSET,worn,earned} from '../public/fame-titles.js' // B2120
 
@@ -54,6 +54,9 @@ export function fameStore(path=':memory:',{before=()=>0}={}){
   const view=(who,now,q)=>{const r=of(who,now),why={},here=q&&r.news.length?near({...q,uid:who},now):r.s;for(const s of keys){const q=reasonsOf(r.book,s,now);if(q.length)why[s]=q}return {s:r.s,log:r.log,why,...r.title>=0&&{title:r.title},...here!==r.s&&{near:here}}}
   return {
     act,view,near,
+    // B2124: the crimes of the book are the open cases of the police file (server/record.mjs); settled ones weigh only share of what they did.
+    book:(who,now)=>of(who,now).book,
+    settle(who,ks,share,now){const r=of(who,now);for(const k of ks)if(r.book[k])r.book={...r.book,[k]:[Math.round(level(r.book,k,now)*share*1e4)/1e4,now]};r.s=scores(r.book,now);r.at=now;r.dirty=true;return r.s},
     // What an employer pays one of good name: a little more for the work in fame-effects.js paid.
     pay:(q,n,why,now)=>paid.has(why)?Math.round(n*payBy(near(q,now))):n,
     // A warning instead of a fine for one the police think well of, seldom. Asking uses it up.
