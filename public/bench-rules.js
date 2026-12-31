@@ -57,3 +57,5 @@ export const extras=new Map()
 export function setBenches(key,list){extras.set(key,list)}
 // B1806: the game's own people who sit on benches: functions that give the places taken now, as {x,y,z}.
 export const sitters=new Set()
+// B2313: the benches a talking company holds; nobody else of the game's own sits down there.
+export const kept=new Set()

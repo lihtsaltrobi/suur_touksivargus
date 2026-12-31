@@ -5,6 +5,7 @@
 // B1936: an Estonian pair tells one talk at a time, chosen as it begins (chats-talk.js choose: what the player has not
 // heard, for this place, hour and moment); every line also stands over its speaker as text, so a line without a clip,
 // or a game with the sound off, still has its joke.
+// B2313: not only two grown-ups: which company stands at a spot, how they look and where each has a place is in chats-company.js.
 import {apart} from './turn-rules.js'
 import {T,group,walkerSteps,dispose} from './art.js'
 import {begin as stepped} from './build-steps.js'
@@ -17,7 +18,7 @@ import * as sound from './sound.js'
 import {shade,tone} from './cabin-rules.js'
 import {voice,say} from './babble.js'
 import {phrase,random,pan,behind} from './tourists-rules.js'
-import {spots,members,talker,pitch,level,dull,near,gone,most,heard,voices,span,from,to,hash,flee,back,cries,out as outNow,meeting,parting} from './chats-rules.js'
+import {spots,talker,pitch,level,dull,near,gone,most,heard,voices,span,from,to,hash,flee,back,cries,out as outNow,meeting,parting} from './chats-rules.js'
 import {at as hour} from './throng.js' // B1475
 import {say as words,line} from './valka-rules.js'
 import {heard as through} from './hush.js'
@@ -27,7 +28,10 @@ import {project} from './projection.js'
 const office=spot([front.u,front.v])
 const indoors=()=>upstairs(p.y)&&Math.hypot(p.x-office.x,p.z-office.z)<80
 import {gap,rest,pick,speaker} from './office-talk-rules.js'
-import {choose,memory,memoryKey,byId,pairOf,placesAt,skiesOf,eventsAt,fresh,reading} from './chats-talk.js' // B1936
+import {choose,memory,memoryKey,byId,placesAt,skiesOf,eventsAt,fresh,reading} from './chats-talk.js' // B1936
+import {sorts,chosen,sight,ranks,duo,minors,calm,atWork,places as standing,towards,looks} from './chats-company.js' // B2313
+import {place as onBench,occupied,sitters,kept} from './bench-rules.js'
+import {headingOf} from './facing.js'
 import {bubble,clearBubbles,placeBubbles} from './chats-bubble.js' // B1936
 import {newsTalk,followed} from './news-talk.js' // B1834
 import {recorded} from './voice.js'
@@ -55,7 +59,7 @@ function around(){
   for(const t of town.tiles?.values?.()||[]){
     if(!t.ways?.length||Math.abs(t.x-p.x)>300||Math.abs(t.z-p.z)>300)continue
     let f=found.get(t)
-    if(!f||f.ways!==t.ways||f.n!==t.ways.length||f.joined!==!!t.ways[0].joins)found.set(t,f={ways:t.ways,n:t.ways.length,joined:!!t.ways[0].joins,list:spots(t,edges,today.season,walkerWays(t))})
+    if(!f||f.ways!==t.ways||f.n!==t.ways.length||f.joined!==!!t.ways[0].joins)found.set(t,f={ways:t.ways,n:t.ways.length,joined:!!t.ways[0].joins,list:spots(t,edges,today.season,walkerWays(t))});if(!f.list.ranked){f.list.ranked=true;ranks(f.list).forEach((r,i)=>{f.list[i].rank=r})}
     for(const s of f.list){
       const d=Math.hypot(s.x-p.x,s.z-p.z)
       if(d>=near||!outNow(s,hour))continue
@@ -67,44 +71,99 @@ function around(){
   }
   return out.sort((a,b)=>a.d-b.d).slice(0,most).map(o=>o.s)
 }
-// B1731: a person a frame at most, B1982: in steps of a millisecond; the pair shows and is counted once both stand there.
+// ---- B2313: which company.
+const officeNear=(x,z)=>Math.hypot(x-office.x,z-office.z)<reach
+function contextOf(s){
+  const {x,z}=s,tile=town.current?.(x,z)
+  s.tags??=tile?.areas?tagsOf(labelsAt(tile.areas,x,z)):null
+  const places=placesAt(s.tags||[],{old:inOldTown(x,z),beach:!!zones(x,z)?.beach||beaches.some(b=>Math.hypot(b[0]-x,b[1]-z)<b[2]),parnu:inParnu(x,z),office:officeNear(x,z)})
+  if(atWork(tile?.places,x,z))places.add('work')
+  return {places,tile,minutes:hour.minutes,season:today.season,calm:!alarmed(x,z)&&calm(tile?.places,x,z)}
+}
+// Shots or a chase round about lately: no child comes there.
+const alarmed=(x,z)=>{const now=performance.now()/1000;return w.wanted>0&&Math.hypot(x-p.x,z-p.z)<around_||seen.some(e=>(e.kind==='shot'||e.kind==='chase')&&now-e.at<fresh&&Math.hypot(e.x-x,e.z-z)<around_)}
+const around_=150,reach=70
+// The company of the meeting that began at `since`.
+let forced=null
+const about={at:contextOf,meets:(s,t)=>meeting(s.seed,t),near(s){
+  const out=[]
+  for(const t of town.tiles?.values?.()||[])for(const q of found.get(t)?.list||[])if(q!==s&&q.seed!==s.seed&&Math.hypot(q.x-s.x,q.z-s.z)<sight)out.push(q)
+  return out
+}}
+const companyOf=(s,since)=>forced||chosen(s,since,about)
+// The bench nearest to a spot, for those who like to sit: a town's own, free, with room for two.
+function benchBy(s){
+  const t=town.current?.(s.x,s.z);let best=null,far=35
+  for(const b of t?.benches||[]){
+    const d=Math.hypot(b.x-s.x,b.z-s.z)
+    if(d>=far||b.r||!(b.w>=1.5)||!Number.isFinite(b.y)||kept.has(b)||Math.abs(b.y-floor(b.x,b.z)-.5)>.25)continue
+    const taken=[p,...w.others].filter(o=>o.bench).concat(...[...sitters].map(f=>f()))
+    if([-1,1].some(k=>occupied(onBench(b,b,k),taken)))continue
+    far=d;best=b
+  }
+  return best
+}
+sitters.add(()=>[...built.values()].filter(q=>q.bench&&!q.hit).flatMap(q=>q.people.map(o=>o.at)))
+// B1731: a person a frame at most, B1982: in steps of a millisecond; the company shows and is counted once all stand there.
 let making=null
-function* build(s){
-  const g=group(outside),people=[];g.visible=false
-  for(const [k,m] of members(s).entries()){
+function* build(spot){
+  const began=meeting(spot.seed,now()),sort=companyOf(spot,began.phase==='empty'?began.next:began.since),{who,ways='',bench:sits}=sorts[sort]
+  const g=group(outside),people=[],bench=sits&&today.season!=='winter'&&!weather.mood.rain&&benchBy(spot)||null;g.visible=false
+  if(bench)kept.add(bench)
+  const s=bench?{...spot,x:bench.x,z:bench.z}:spot,at=bench?[-1,1].map(k=>onBench(bench,bench,k)):standing(s,who.length)
+  for(const [k,m] of at.entries()){
     // B1594: a Finnish pair in a cap or bobble hat.
-    const seed=s.seed%9973*2+k,profile=s.lang==='fi'?dress(wardrobe(seed),'pair:'+seed,today.season):wardrobe(seed),actor=stand(yield* walkerSteps(g,seed%4,profile,true))
-    actor.position.set(m.x,floor(m.x,m.z),m.z);actor.rotation.y=m.a
-    people.push({actor,woman:profile.model===1,at:m});yield
+    const seed=s.seed%9973*2+k,look=looks(sort,k,s.seed,today.season),profile=s.lang==='fi'?dress(look.profile,'pair:'+seed,today.season):look.profile
+    const actor=stand(yield* walkerSteps(g,seed%4,profile,true),look.age==='child')
+    actor.scale.multiplyScalar(look.tall);actor.userData.stride=look.stride;actor.userData.over=2.02*look.tall
+    actor.position.set(m.x,bench?m.y-.73*actor.scale.y/.9:floor(m.x,m.z),m.z);actor.rotation.y=m.a
+    people.push({actor,woman:look.woman,age:look.age,map:look.profile.with==='kaart',at:m,turn:0,side:who.length===2?k?1:-1:(m.x-s.x)*s.dx+(m.z-s.z)*s.dz<0?-1:1});yield
   }
   g.visible=true
-  const pair={s,g,people}
-  // B1583: shots, blows, cars and blasts hit them like the passers-by (local-npcs.js).
-  people.forEach((q,k)=>{q.local={actor:q.actor,name:'Jutustaja',hit:(kind,from)=>struck(pair,k,from,kind)};locals.add(q.local)})
-  built.set(key(s),pair)
+  const pair={s,spot,g,people,sort,ways,bench,since:began.phase==='empty'?began.c+1:began.c}
+  // B1583: shots, blows, cars and blasts hit them like the passers-by (local-npcs.js). B2313: never a company with a child.
+  people.forEach((q,k)=>{q.local={actor:q.actor,name:'Jutustaja',hit:(kind,from)=>struck(pair,k,from,kind)};if(!minors(sort))locals.add(q.local)})
+  built.set(key(spot),pair)
 }
-function drop(id,pair){clearBubbles(pair);for(const q of pair.people)locals.delete(q.local);dispose(pair.g);built.delete(id)}
+function drop(id,pair){clearBubbles(pair);if(pair.bench)kept.delete(pair.bench);for(const q of pair.people)locals.delete(q.local);dispose(pair.g);built.delete(id)}
+// The next meeting may be of another company: these go once they have walked off, those on a bench once nobody looks. True: gone.
+function changed(id,pair,t){
+  const life=pair.life
+  if(!life||pair.hit||(pair.bench?life.c===pair.since:life.phase!=='empty'||life.c<pair.since))return false
+  const since=pair.bench?life.since:life.next
+  if(companyOf(pair.spot,since)===pair.sort){pair.since=pair.bench?life.c:life.c+1;return false}
+  if(pair.bench&&!offView(weather.view,pair.s.x,pair.s.z))return false
+  drop(id,pair);return true
+}
 // B1583: the one hit goes down (falls.js, B1810), away from the hit, like the Christmas shoppers (xmas-panic.js); the talk
-// stops at once and the other runs off along the pavement crying out (chats-rules.js flee).
+// stops at once and the others run off along the pavement crying out (chats-rules.js flee).
 function struck(pair,k,from,how){
   const q=pair.people[k]
   if(q.local.down)return
   q.local.down=true
-  goDown(q.actor,q.actor,{how,way:awayFrom(from,q.actor.position)})
+  const a=q.actor.rotation.y,x=q.actor.position.x-Math.sin(a)*.75,z=q.actor.position.z-Math.cos(a)*.75
+  goDown(q.actor,q.actor,pair.bench&&!pair.hit?{how,way:a,to:{x,y:floor(x,z)+.08,z}}:{how,way:awayFrom(from,q.actor.position)})
   sound.thud(3)
-  if(pair.hit){if(pair.hit.run?.k===k)pair.hit.run=null;return}
-  const other=pair.people[1-k]
-  pair.hit={at:now(),from:from?{x:from.x,z:from.z}:null,run:other.local.down||!other.actor.visible?null:{k:1-k,start:{x:other.actor.position.x,z:other.actor.position.z}}}
-  pair.speak=pair.chat=null;clearBubbles(pair);silence(pair)
-  shut(q.actor);if(pair.hit.run)feel(other.actor,'fear',5)
-  if(pair.hit.run)bubble(other.actor,cries[hash(pair.s.seed,Math.floor(now()))%cries.length],2.4,pair,true)
+  if(pair.hit){pair.hit.runs=pair.hit.runs.filter(r=>r.k!==k);return}
+  scatter(pair,from)
+  shut(q.actor)
 }
-// The one who got away runs for a few seconds and is gone; the pair is back once the player cannot see the spot.
+// All who are on their feet run from it. B2313: a company with a child does so already when somebody shoots near by.
+function scatter(pair,from){
+  const runs=[];pair.people.forEach((o,k)=>{if(!o.local.down&&o.actor.visible)runs.push({k,start:{x:o.actor.position.x,z:o.actor.position.z}})})
+  pair.hit={at:now(),from:from?{x:from.x,z:from.z}:null,runs}
+  pair.speak=pair.chat=null;clearBubbles(pair);silence(pair)
+  for(const r of runs)feel(pair.people[r.k].actor,'fear',5)
+  const first=runs.find(r=>pair.people[r.k].age!=='child')
+  if(first)bubble(pair.people[first.k].actor,cries[hash(pair.s.seed,Math.floor(now()))%cries.length],2.4,pair,!minors(pair.sort))
+}
+// Those who got away run for a few seconds and are gone; the company is back once the player cannot see the spot.
 function after(id,pair,t){
   const h=pair.hit
-  if(h.run){
-    const q=pair.people[h.run.k],o=flee(h.run.start||q.at,pair.s,h.from,t-h.at)
-    if(o.gone){q.actor.visible=false;q.local.down=true;h.run=null}
+  for(const r of h.runs){
+    if(r.gone)continue
+    const q=pair.people[r.k],o=flee(r.start,pair.s,h.from,t-h.at)
+    if(o.gone){q.actor.visible=false;q.local.down=true;r.gone=true}
     else{q.actor.position.set(o.x,floor(o.x,o.z),o.z);q.actor.rotation.y=o.a;stepNpc(q.actor,t)}
   }
   const sx=pair.s.x-p.x,sz=pair.s.z-p.z,d=Math.hypot(sx,sz)
@@ -113,15 +172,20 @@ function after(id,pair,t){
 }
 // Standing, the one who speaks moves a hand or both; the listener now and then nods.
 function pose(pair,t){
-  const turn=talker(pair.s.seed,t),said=pair.speak&&performance.now()/1000<pair.speak.end?pair.speak.who:-1,life=pair.life
-  pair.people.forEach(({actor},k)=>{
+  const count=pair.people.length,turn=talker(pair.s.seed,t,count),said=pair.speak&&performance.now()/1000<pair.speak.end?pair.speak.who:-1,life=pair.life
+  // B2313: three or more: the others turn to the one who speaks, easily, and the speaker back to the middle.
+  const who=pair.speak?said:turn.talking?turn.who:-1,ease=1-Math.exp(-5*Math.min(.2,Math.max(0,t-(pair.posed??t))));pair.posed=t
+  pair.people.forEach((q,k)=>{
+    const {actor}=q
     if(actor.userData.unseen||!actor.visible)return
     // B1178: walking in or out, alone with the phone, or waving with a greeting or a goodbye.
     const me=life?.people[k]
-    if(me?.walking){stepNpc(actor,t);return}
-    const j=actor.userData.joints;poseNpc(j,0,0,t)
+    if(me?.walking){stepNpc(actor,t);if(q.map)hold(actor.userData.joints);return}
+    const j=actor.userData.joints;poseNpc(j,0,0,t,actor.userData.stride)
+    if(pair.bench)sit(j)
+    else if(count>2&&life?.together){const o=who>=0&&who!==k?pair.people[who].at:null;q.turn+=((o?towards(q.at,o.x,o.z):0)-q.turn)*ease;actor.rotation.y=q.at.a+q.turn}
     if(me?.alone){habitPose('phone',j,t);return}
-    if(life&&!life.together){if(life.say?.by===k){express(actor,'happy');j.arms[1].rotation.x=2.5;j.arms[1].rotation.z=-.25+.25*Math.sin(t*9);j.forearms[1].rotation.x=.3}return}
+    if(life&&!life.together){if(life.say?.by===k&&!pair.bench){express(actor,'happy');j.arms[1].rotation.x=2.5;j.arms[1].rotation.z=-.25+.25*Math.sin(t*9);j.forearms[1].rotation.x=.3}return}
     const speaking=pair.speak?said===k:turn.talking&&turn.who===k,wave=Math.sin((t+k)*3.1+pair.s.seed%7)
     if(speaking){
       mouth(actor,.15)
@@ -130,25 +194,32 @@ function pose(pair,t){
       if(both){j.arms[0].rotation.x=-.3+.1*wave;j.forearms[0].rotation.x=.9-.2*wave}
       j.body.rotation.y=.05*wave
     }else if(turn.nod)j.body.rotation.x=.06*Math.max(0,Math.sin(t*5))
+    if(q.map)hold(j)
   })
 }
 
+// The tourist's map (company-art.js) between the two hands.
+function hold(j){for(let i=0;i<2;i++){j.arms[i].rotation.set(.3,0,(i?1:-1)*.05);j.forearms[i].rotation.set(1.2,0,(i?-1:1)*.1)}}
 // B1178: where the meeting puts each of the two (chats-rules.js meeting) and the greeting or goodbye in a bubble when
 // the player is near. Out of sight a person cannot be hit (local-npcs.js standing()).
 function meet(pair,t,city){
-  const life=pair.life=meeting(pair.s.seed,t),{dx,dz}=pair.s
+  // B2313: nobody moves while they only stand there: asked ten times a second then, not in every picture.
+  if(pair.life&&!pair.moving&&t>=pair.asked&&t<pair.asked+.1)return
+  const life=pair.life=meeting(pair.s.seed,t,pair.people.length,pair.ways),{dx,dz}=pair.s;pair.asked=t;pair.moving=false
+  if(pair.bench){life.together=true;life.say=null;if(pair.met!==life.c){pair.met=life.c;pair.chat=null;pair.quiet=0};return}
   // A new meeting starts a new talk, never in the middle of one.
   if(pair.met!==life.c){pair.met=life.c;pair.chat=null;pair.quiet=0}
   pair.people.forEach((q,k)=>{
-    const me=life.people[k],side=k?1:-1,x=q.at.x+side*me.out*dx,z=q.at.z+side*me.out*dz
+    const me=life.people[k],side=me.side||q.side,x=q.at.x+side*me.out*dx,z=q.at.z+side*me.out*dz
     q.actor.visible=me.shown
     if(!me.shown)return
-    q.actor.position.set(x,floor(x,z),z);q.actor.rotation.y=me.face==='in'?q.at.a:q.at.a+Math.PI
+    q.actor.position.set(x,floor(x,z),z);q.actor.rotation.y=!me.walking?q.at.a+q.turn:me.face==='in'?headingOf(-side*dx,-side*dz):headingOf(side*dx,side*dz)
+    if(me.walking)pair.moving=true;else q.actor.position.y=floor(x,z)
   })
   const s=life.say
   if(s&&city&&pair.told!==s.key&&Math.hypot(pair.s.x-p.x,pair.s.z-p.z)<lettered){
     const actor=pair.people[s.by].actor
-    if(actor.visible&&!actor.userData.unseen&&bubble(actor,parting(pair.s.lang,s.kind,pair.s.seed,life.c),1.8,pair,true))pair.told=s.key
+    if(actor.visible&&!actor.userData.unseen&&bubble(actor,parting(pair.s.lang,s.kind,pair.s.seed,life.c),1.8,pair,duo(pair.sort)))pair.told=s.key
   }
 }
 // B1519: a pair over from Valka says its Latvian lines in bubbles too, one each turn, when the player is near.
@@ -158,6 +229,11 @@ function chatter(pair,t){
   if(!turn.talking||pair.said===turn.n||Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>lettered)return
   const who=pair.people[turn.who].actor
   if(!who.userData.unseen&&bubble(who,line(pair.s.lang==='fi'?chatLines(today.season):words.lv.chat,hash(pair.s.seed,turn.n)),3.2,pair))pair.said=turn.n
+}
+
+// Knees and hips of one who sits, as residents.js has them.
+function sit(j){
+  for(const i of [0,1]){j.legs[i].rotation.set(1.53,0,(i?1:-1)*.06);j.shins[i].rotation.set(-1.52,0,0);j.arms[i].rotation.set(.42,0,(i?1:-1)*.08);j.forearms[i].rotation.set(.62,0,0)}
 }
 
 function open(live){
@@ -194,6 +270,8 @@ function happened(kind,x,z,at){
 // Five times a second: a chase, shots and the motorcade while they are about. A crash is read when a talk is chosen.
 function watch(now){
   if(w.wanted>0)happened('chase',p.x,p.z,now)
+  // B2313: a company with a child is off at the first shot near by.
+  if(G.lastShot>=0&&G.elapsed-G.lastShot<1)for(const q of built.values())if(minors(q.sort)&&!q.hit&&q.life&&Math.hypot(q.s.x-p.x,q.s.z-p.z)<60)scatter(q,p)
   if(G.lastShot>=0&&G.elapsed-G.lastShot<1)happened('shot',p.x,p.z,now)
   const car=motorcadeCars()[0]
   if(car)happened('motorcade',car.o.position.x,car.o.position.z,now)
@@ -201,18 +279,16 @@ function watch(now){
 const stats={chosen:0,ms:0,longest:0,log:[]}
 // The talk this pair begins now. office: it stands in front of the Industry62 office.
 function begin(pair,office,now){
-  const from=performance.now(),{x,z,seed}=pair.s
-  const tile=town.current?.(x,z)
-  pair.tags??=tile?.areas?tagsOf(labelsAt(tile.areas,x,z)):null
+  const from=performance.now(),{x,z,seed}=pair.s,at=contextOf(pair.s)
   for(const k in net.state)if(k.startsWith('crash:')&&net.state[k]){const o=net.state[k],age=(net.now()-o.at)/1000;if(age<fresh)happened('crash',o.x,o.z,now-Math.max(0,age))}
-  const at={places:placesAt(pair.tags||[],{old:inOldTown(x,z),beach:!!zones(x,z)?.beach||beaches.some(b=>Math.hypot(b[0]-x,b[1]-z)<b[2]),parnu:inParnu(x,z),office}),
-    minutes:hour.minutes,season:today.season,sky:skiesOf(weather.mood),events:eventsAt(seen,x,z,now)}
+  if(!office)at.places.delete('office')
+  at.sky=skiesOf(weather.mood);at.events=eventsAt(seen,x,z,now)
   // The pairs round about: what they tell now or told last.
   const near=[...built.values()].filter(q=>q!==pair&&q.last).map(q=>q.last)
   if(pair.last)near.push(pair.last)
-  const kind=pairOf(pair.people),roll=k=>hash(seed^Math.floor(now),stats.chosen+k)/4294967296
+  const kind=pair.sort,roll=k=>hash(seed^Math.floor(now),stats.chosen+k)/4294967296
   // B1834: now and then what is new in the world, but never instead of what has just happened round the corner.
-  const t=!at.events.size&&newsTalk(kind,{season:at.season,near,roll:roll(7919),other:roll(104729)})||choose(kind,at,heardTalks,near,roll(0))
+  const t=!at.events.size&&duo(kind)&&newsTalk(kind,{season:at.season,near,roll:roll(7919),other:roll(104729)})||choose(kind,at,heardTalks,near,roll(0))
   const ms=performance.now()-from;stats.chosen++;stats.ms+=ms;stats.longest=Math.max(stats.longest,ms)
   return t
 }
@@ -233,7 +309,7 @@ function converse(pair,slot,live,d,office){
   // The clips of a talk load before its first line, for two seconds at most.
   if(!c.line&&ready&&now-c.since<2&&ready.some(q=>q&&!q.buf&&!q.failed))return
   if(c.line>=t.lines.length){pair.chat=null;pair.quiet=now+rest;return}
-  const [g,text]=t.lines[c.line],buf=ready&&ready[c.line]?.buf,who=speaker(pair.people,g)
+  const [g,text]=t.lines[c.line],buf=ready&&ready[c.line]?.buf,who=duo(pair.sort)?speaker(pair.people,g):Math.max(0,sorts[pair.sort].who.indexOf(g))
   let long=reading(text)
   if(buf){
     const src=live.ctx.createBufferSource();src.buffer=buf;src.connect(slot.gain);src.start(live.ctx.currentTime+.03)
@@ -277,7 +353,7 @@ function talk(t){
   const keep=new Set(nearest.map(o=>key(o.q.s)))
   if(bus)for(const [id,slot] of [...bus.live])if(!keep.has(id))hush(id,slot)
   camera.getWorldDirection(facing)
-  const told=pick([...built.values()].map(q=>({x:q.s.x,z:q.s.z,q})))?.q
+  const told=pick([...built.values()].filter(q=>duo(q.sort)).map(q=>({x:q.s.x,z:q.s.z,q})))?.q
   for(const {q,d} of nearest){
     const id=key(q.s)
     if(!live){if(q.s.lang==='et')converse(q,null,null,d,q===told);continue}
@@ -316,6 +392,7 @@ onFrame(343,()=>{
     // One begun is always finished, even if it is no longer wanted: then it goes below like any other.
     const s=!making&&want.find(s=>!built.has(key(s)))
     if(s)making=build(s)
+    for(const [id,pair] of [...built])changed(id,pair,t) // B2313
     // Past the eighth nearest a pair goes too, but only once it is far enough not to be seen vanishing.
     for(const [id,pair] of [...built])if(!keep.has(id)&&built.size>most&&Math.hypot(pair.s.x-p.x,pair.s.z-p.z)>60)drop(id,pair)
     // B1198: a pair the weather ends goes once nobody looks.
@@ -330,10 +407,11 @@ onFrame(343,()=>{
   if(built.size)for(const [id,pair] of [...built])if(!apart([pair],p.x,p.z))act(id,pair,now(),p.room==='city')
   placeBubbles(lettered)
 }})
-testApi({chats:{get pairs(){return [...built.values()].map(q=>({x:q.s.x,z:q.s.z,dx:q.s.dx,dz:q.s.dz,road:q.s.road,lang:q.s.lang,talker:talker(q.s.seed,now()),
+testApi({chats:{get pairs(){return [...built.values()].map(q=>({sort:q.sort,bench:!!q.bench,turns:q.people.map(o=>o.turn),ages:q.people.map(o=>o.age),meshes:q.people.map(({actor})=>{let n=0;actor.traverseVisible(o=>{if(o.isMesh)n++});return n}),x:q.s.x,z:q.s.z,dx:q.s.dx,dz:q.s.dz,road:q.s.road,lang:q.s.lang,talker:talker(q.s.seed,now()),
     people:q.people.map(({actor,local})=>({x:actor.position.x,z:actor.position.z,a:actor.rotation.y,down:!!local.down,seen:actor.visible})),hit:!!q.hit}))},
   hit:(i=0,k=0,kind='shot')=>{const q=[...built.values()][i];q?.people[k].local.hit(kind,p);return !!q}, // B1583
   get talks(){return [...built.values()].map(q=>q.chat?{id:q.chat.t.id,about:q.chat.t.about,when:q.chat.t.when,line:q.chat.line,lang:q.s.lang}:null)},
+  force(sort){forced=sort;for(const [id,q] of [...built])drop(id,q)}, // B2313: every company of this sort, for pictures
   stats,memory:heardTalks,seen,byId, // B1936
   get meetings(){return [...built.values()].map(q=>q.life&&{seed:q.s.seed,x:q.s.x,z:q.s.z,phase:q.life.phase,early:q.life.early,together:q.life.together,shown:q.people.map(o=>o.actor.visible),told:q.told||null})}, // B1178
   get heard(){return bus?[...bus.live.entries()].map(([id,s])=>({id,level:s.gain.gain.value,muffle:s.air.frequency.value,pan:s.side.pan.value})):null}}})

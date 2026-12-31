@@ -45,7 +45,7 @@ export function placeBubbles(reach){
   list.sort((a,b)=>a.d-b.d)
   for(const b of list){
     const q=b.actor.position // over a player's name (B1908)
-    v.set(q.x,q.y+(b.actor.tag?.visible?b.actor.tag.position.y+.36:2.02),q.z).project(camera)
+    v.set(q.x,q.y+(b.actor.tag?.visible?b.actor.tag.position.y+.36:b.actor.userData.over??2.02),q.z).project(camera)
     let show=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1&&b.d<reach&&!glass&&(b.room||through('chat-text:'+Math.round(q.x)+','+Math.round(q.z),q.x,q.z).level>.9)
     if(show){
       if(!b.w){b.el.hidden=false;b.w=b.el.offsetWidth;b.h=b.el.offsetHeight}

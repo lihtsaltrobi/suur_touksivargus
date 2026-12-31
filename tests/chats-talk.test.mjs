@@ -8,6 +8,7 @@ import {talks,byId,choose,fits,memory,pairOf,placesAt,skiesOf,eventsAt,fresh,aro
 import {speaker} from '../public/office-talk-rules.js'
 import {voiceId} from '../public/voice-rules.js'
 import {tagsOf} from '../public/ads-rules.js'
+import {sorts,duo} from '../public/chats-company.js'
 import {clipList} from '../server/voice.mjs'
 
 const kinds=['mw','mm','ww'],own=talks.filter(t=>t.pair)
@@ -28,9 +29,13 @@ test('every talk is well formed: the two take turns, in their own voices, in lin
   for(const t of talks){
     assert.ok(t.lines.length>=2&&t.lines.length<=8&&t.about&&t.clips.length===t.lines.length,t.about)
     const who=t.lines.map(l=>l[0]),two=new Set(who)
-    assert.equal(two.size,2,t.about);who.forEach((g,i)=>assert.notEqual(g,who[i-1],t.about+': one speaks twice in a row'))
+    if(t.pair&&!duo(t.pair)){
+      // B2313: a company: only its own voices speak, two of them at least.
+      assert.ok(two.size>=2&&[...two].every(g=>sorts[t.pair].who.includes(g)),t.about)
+    }else assert.equal(two.size,2,t.about)
+    who.forEach((g,i)=>assert.notEqual(g,who[i-1],t.about+': one speaks twice in a row'))
     if(t.pair==='mm')assert.deepEqual([...two].sort(),['m','m2']);else if(t.pair==='ww')assert.deepEqual([...two].sort(),['w','w2'])
-    else assert.deepEqual([...two].map(g=>g[0]).sort(),['m','w'])
+    else if(!t.pair||t.pair==='mw')assert.deepEqual([...two].map(g=>g[0]).sort(),['m','w'])
     for(const [g,text] of t.lines){
       assert.match(text,/^[A-ZÕÄÖÜŠŽ].*[.!?]$/);assert.ok(text.length<=longest,text);assert.doesNotMatch(text,/\d|\s\s| [,.!?]/,text)
       // A clip is found by its text, so one text cannot be said in two voices.
@@ -40,7 +45,7 @@ test('every talk is well formed: the two take turns, in their own voices, in lin
   }
   assert.ok(new Set(long).size>=5,'talks of different lengths')
   // The same thing is talked of once in a kind of pair.
-  for(const pair of kinds){const about=own.filter(t=>t.pair===pair).map(t=>t.about);assert.equal(new Set(about).size,about.length,pair)}
+  for(const pair of Object.keys(sorts)){const about=own.filter(t=>t.pair===pair).map(t=>t.about);assert.equal(new Set(about).size,about.length,pair)}
 })
 
 test('a talk for a place, an hour, a season, the sky or an event is told only then',()=>{

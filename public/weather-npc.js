@@ -15,7 +15,7 @@ import {folk} from './folk.js' // B1920
 import * as sound from './sound.js'
 import {holdArm,holdFore} from './npc-motion.js'
 import {stand} from './bystanders.js'
-import {place,freeEnd,occupied,sitters} from './bench-rules.js'
+import {place,freeEnd,occupied,sitters,kept} from './bench-rules.js'
 import {now} from './season.js'
 import {citySeconds,pinned} from './clock.js'
 import {forecast,weatherPeriod} from './weather.js'
@@ -189,7 +189,7 @@ function benches(){
   const view=live.view,wanted=new Set()
   for(const b of benchesAround()){
     const kind=benchUse(b,live.mood),key=benchKey(b)
-    if(!kind)continue
+    if(!kind||kept.has(b))continue
     wanted.add(key)
     const had=benchFolk.get(key)
     if(had&&had.kind===kind)continue

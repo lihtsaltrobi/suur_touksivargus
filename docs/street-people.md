@@ -53,3 +53,7 @@ They stand at fixed places (B2258), never by a stop, a platform or a station and
 * In `public/shared-people.js` the kind `c` is a place, not a square. A page shows somebody new only when the player comes to the place, or when it is far behind their back: nobody turns up beside a player who waits.
 
 Two modules draw them: `care.js` and `favours.js` (B1795). `troublesAt` gives the troubles of a place in the order of the day, and the first that fits the hour and the weather is asked for; `helps` in `public/street-room.js` keeps a player to one helping at a time. To add a favour: its entry in `kinds` and `plans` of `public/favours-rules.js` (when, the steps the server checks, the pay), its ways of asking in `helper-folk.js`, the themes it fits in `helper-rules.js` and the places in `helper-places.js`, its things in `scenes` and its play in `plays` of `public/favours-play.js`, its clothes in `public/care-art.js`, and a way to play it in `dev/favours-check.mjs`. `node dev/helpers-check.mjs --url …` waits ten minutes at stations and stops and sees that nobody comes.
+
+## Talking companies
+
+The people who stand and talk on the pavements are separate from the walkers: `public/chats.js` makes them near the player only. Who they are (pairs, a grandmother with a grandchild, teenagers, couriers …) is in `public/chats-company.js`; see "Who stands and talks" in the README.

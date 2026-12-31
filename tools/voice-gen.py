@@ -21,12 +21,31 @@ WOMEN = {"care", "shop", "canvass"}
 
 SEED = int(os.environ.get("VOICE_SEED", "0"))  # B2308: another take of a clip that came out badly
 
+# B2313: the ages of the pavement companies (public/chats-company.js voices): whose sample, and what is done to it afterwards: (pitch,
+# formants, tempo) as factors, 1 being the sample's own. Pitch and formants (the size of the head) go apart, so that a child is not a
+# grown-up played fast. Only our own licensed samples; nobody's own voice is imitated.
+AGES = {"cg": ("mari_nr", 1.32, 1.17, 1.0), "cb": ("vesta_nr", 1.45, 1.2, 1.02),
+        "tm": ("albert_nr", 1.45, 1.09, 1.08), "tm2": ("kalev_nr", 1.25, 1.12, 1.05), "tw": ("mari_nr", 1.1, 1.06, 1.1), "tw2": ("vesta_nr", 1.22, 1.08, 1.06),
+        "ow": ("vesta_nr", 0.88, 0.96, 0.88), "om": ("kalev_nr", 1.12, 0.94, 0.86), "om2": ("albert_nr", 1.0, 0.92, 0.88)}
+
+
+def aged(code, rate=24000):
+    """The ffmpeg filters for a voice of AGES, before the sound is made 24 kHz Opus; an old one trembles a little."""
+    if code not in AGES:
+        return []
+    _, pitch, size, tempo = AGES[code]
+    f = f"asetrate={round(rate * size)},aresample={rate},rubberband=pitch={pitch / size:.4f}:tempo={tempo / size:.4f}:formant=preserved:pitchq=quality"
+    return ["-af", f + (",vibrato=f=5.2:d=0.06" if code[0] == "o" else "")]
+
+
 def voice_for(row):
     # A line that names its voice (the pavement talks, chats-talk.js) gets it.
     # m2 / w2: the second man or woman of a same-sex pavement pair, another voice.
     named = {"m": MALE[0], "w": FEMALE[0], "m2": "kalev_nr", "w2": "vesta_nr"}
     if row.get("voice") in named:
         return os.path.join(SAMPLES, named[row["voice"]] + ".wav")
+    if row.get("voice") in AGES:
+        return os.path.join(SAMPLES, AGES[row["voice"]][0] + ".wav")
     kind = row.get("speaker", "").split(":")[0]
     h = zlib.crc32(row["id"].encode())
     pool = MALE if kind in MEN else FEMALE if kind in WOMEN else (FEMALE + MALE)
@@ -104,7 +123,7 @@ def main():
                 src = os.path.join(tmp, "a.wav")
                 sf.write(src, w, sr, subtype="PCM_16")
                 part = os.path.join(out, "." + row["id"] + ".ogg.part")
-                subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, "-ac", "1", "-ar", "24000", "-c:a", "libopus",
+                subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, *aged(row.get("voice"), sr), "-ac", "1", "-ar", "24000", "-c:a", "libopus",
                                 "-b:a", "28k", "-application", "voip", "-f", "ogg", part], check=True)
                 os.replace(part, os.path.join(out, row["id"] + ".ogg"))
             print(json.dumps(dict(shard=args.shard, id=row["id"], s=round(time.time() - t, 1), dur=round(len(w) / sr, 1),

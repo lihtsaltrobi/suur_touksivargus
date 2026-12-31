@@ -15,6 +15,7 @@ import {late,finish} from './build-steps.js'
 import {still} from './still.js'
 import {Shoulders} from './shoulders.js'
 import {hinge,hipHeight} from './hinge.js'
+import {carry} from './company-art.js' // B2313
 import {folkFor,hang,headOf,gaze,earsAt,chain,faces} from './person-model.js'
 const outline=new T.MeshBasicMaterial({color:0x1e2332,side:T.BackSide,transparent:true,opacity:.66})
 // B1710: the figures and street walkers built here, for unseen.js: one out of the picture is drawn, and its matrices
@@ -38,6 +39,7 @@ export function* walkerSteps(g,look,profile={},single=true,ankles=false){
   if(late())yield
   if(shaped&&!models.has(key)){actor.removeFromParent();return yield* walkerSteps(g,look,profile,single,ankles)} // its last wearer has gone meanwhile
   people.add(new WeakRef(actor))
+  if(profile.with&&!shaped)carry(profile.with,actor.userData.joints,{box,cyl,orb,form})
   const {body,arms,forearms,legs,shins,flaps,head,feet=[]}=actor.userData.joints,{eyes,face}=actor.userData,own=head?[head]:[]
   eyes.lids.removeFromParent();body.remove(...arms,...flaps,...own);eyes.look=eyes.pupils=eyes.folk=actor.userData.sewn=null // the pupils are baked into the head
   legs.forEach((leg,i)=>leg.remove(shins[i]))
@@ -220,6 +222,7 @@ function wideOf(bulk,{girth,shape}){
 }
 // Which face somebody of the street has (B1823): always the same for the same looks. The players have the common one.
 export function faceOf(look,profile={}){
+  if(profile.face!=null)return profile.face // B2313: the young have the common one, without a beard
   const {model,skin,hair,hairColor}=profile,n=faces[model===1?1:0]
   let h=17;for(const v of [look,skin,hair,hairColor,...fitOf(profile)])h=(h*31+(v??0)+7)%9973
   return h%n

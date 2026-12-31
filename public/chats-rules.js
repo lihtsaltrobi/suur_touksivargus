@@ -123,9 +123,10 @@ export function members(s){
 // Who speaks: time runs in spans of 4 s; in each one of the two talks from .3 s to 3.6 s, the other may answer
 // with a short "mhm". The same for the gestures and the voice, and for every player.
 export const span=4,from=.3,to=3.6
-export function talker(seed,t){
+// B2313: of `count` people.
+export function talker(seed,t,count=2){
   const n=Math.floor(t/span),h=hash(seed,n),into=t-n*span
-  return {n,who:h&1,talking:into>=from&&into<to,nod:(h>>>3)%3===0}
+  return {n,who:count===2?h&1:h%count,talking:into>=from&&into<to,nod:(h>>>3)%3===0}
 }
 // The voices' plain pitch from who they are; the same pair always sounds the same.
 export function pitch(seed,k,woman){const r=random(seed*7+k)();return (woman?192:106)+r*28}
@@ -161,13 +162,32 @@ const pick=(list,h)=>list[(h>>>0)%list.length]
 const spanOf=([a,b],u)=>Math.round(a+(b-a)*u)
 // The meeting going on at t: phase, each person's place (out: metres from their own spot along the way they came,
 // facing 'in' to the other or 'out' along their way), whether they talk together and the line one says now.
-export function meeting(seed,t){
+// B2313: count people; ways 'one': they come and leave together, from the same side, with no greeting, and nobody goes before the others (a
+// grandmother does not leave the child behind). Of three or more none leaves early either. people[k].side: along the street, or 0
+// for the one's own side.
+export function meeting(seed,t,count=2,ways=''){
+  if(count===2&&!ways)return pairMeeting(seed,t)
+  const talk=spanOf(life.talk,frac(hash(seed,11))),empty=spanOf(life.empty,frac(hash(seed,13)))
+  const period=life.come+talk+life.bye+life.walk+life.alone+empty,shifted=t+frac(hash(seed,7))*period
+  const c=Math.floor(shifted/period),u=shifted-c*period,h=hash(seed,c),one=ways==='one',first=h%count,since=t-u
+  const all=q=>new Array(count).fill(q),side=one?(h>>>6)&1?1:-1:0
+  const res=(phase,q,say=null)=>({phase,c,since,next:since+period,early:false,people:all(q),together:phase==='talk',say:one?null:say})
+  if(u<life.come)return res('come',{out:life.speed*(life.come-u),face:'in',shown:true,walking:true,side})
+  const into=u-life.come,stand={out:0,face:'in',shown:true,walking:false,side}
+  if(into<life.greet)return res('greet',stand,{by:into<1.5?first:(first+1)%count,kind:into<1.5?'hi':'hiBack',key:c+(into<1.5?'h':'H')})
+  if(into<talk)return res('talk',stand)
+  const after=into-talk
+  if(after<life.bye)return res('bye',stand,{by:after<1.4?first:(first+1)%count,kind:after<1.4?'bye':'byeBack',key:c+(after<1.4?'b':'B')})
+  const left=after-life.bye
+  return left<life.walk?res('leave',{out:life.speed*left,face:'out',shown:true,walking:true,side:-side}):res('empty',{out:0,face:'out',shown:false,walking:false,side})
+}
+function pairMeeting(seed,t){
   const talk=spanOf(life.talk,frac(hash(seed,11))),empty=spanOf(life.empty,frac(hash(seed,13)))
   const period=life.come+talk+life.bye+life.walk+life.alone+empty,shifted=t+frac(hash(seed,7))*period
   const c=Math.floor(shifted/period),u=shifted-c*period,h=hash(seed,c),early=h%3===0,first=(h>>>4)&1
   const stand={out:0,face:'in',shown:true,walking:false},gone={out:0,face:'out',shown:false,walking:false}
   const going=since=>since>=life.walk?gone:{out:life.speed*since,face:'out',shown:true,walking:true}
-  const res=(phase,people,say=null)=>({phase,c,early,people,together:phase==='talk',say:say&&{...say,by:say.kind.endsWith('Back')?1-say.k:say.k}})
+  const res=(phase,people,say=null)=>({phase,c,since:t-u,next:t-u+period,early,people,together:phase==='talk',say:say&&{...say,by:say.kind.endsWith('Back')?1-say.k:say.k}})
   if(u<life.come){const o={out:life.speed*(life.come-u),face:'in',shown:true,walking:true};return res('come',[o,o])}
   const into=u-life.come
   if(into<life.greet)return res('greet',[stand,stand],{k:first,kind:into<1.5?'hi':'hiBack',key:c+(into<1.5?'h':'H')})

@@ -7,6 +7,8 @@
 // Pure, for chats.js, the extractor and the tests.
 import {voiceId} from './voice-rules.js'
 import {more} from './chats-more.js'
+import {company} from './chats-company-talks.js' // B2313
+import {duo} from './chats-company.js'
 import {talk as office,clip,more as offices} from './office-talk-rules.js'
 const first=[
   {pair:'mw',about:'tramm',lines:[['m','Kas sa nägid, tramm oli täna jälle täis?'],['w','Nägin. Ma läksin jala, oli kiirem.'],['m','Tõuksiga oleks veel kiirem olnud.'],['w','Kui keegi poleks seda ära varastanud.']]},
@@ -38,7 +40,7 @@ const first=[
 // The pair in front of the Industry62 office talks of it first (office-talk-rules.js); its first talk has its own clips.
 const kontor=[office,...offices].map((lines,k)=>({pair:null,about:'kontor',when:{place:'office'},lines,...k?{}:{clips:lines.map((l,i)=>clip(i).slice(6,-4))}}))
 // Every talk: id (short and the same while its words stay, for the memory), clips (the names of its lines' clips).
-export const talks=[...first,...more,...kontor].map(t=>({when:null,clips:t.lines.map(l=>voiceId(l[1])),...t,id:voiceId(t.lines.map(l=>l[1]).join('|')).slice(0,7)}))
+export const talks=[...first,...more,...company,...kontor].map(t=>({when:null,clips:t.lines.map(l=>voiceId(l[1])),...t,id:voiceId(t.lines.map(l=>l[1]).join('|')).slice(0,7)}))
 export const byId=new Map(talks.map(t=>[t.id,t]))
 export const pairOf=people=>['mm','mw','ww'][people.filter(q=>q.woman).length]
 
@@ -46,7 +48,7 @@ export const pairOf=people=>['mm','mw','ww'][people.filter(q=>q.woman).length]
 // hour: [from, to[, over midnight when from > to.
 const within=([a,b],minutes)=>{const h=((minutes/60)%24+24)%24;return a<b?h>=a&&h<b:h>=a||h<b}
 export function fits(t,pair,at){
-  if(t.pair&&t.pair!==pair)return false
+  if(t.pair?t.pair!==pair:!duo(pair))return false // B2313: pair is a sort of chats-company.js
   const w=t.when
   if(!w)return true
   return (!w.place||at.places.has(w.place))&&(!w.hour||within(w.hour,at.minutes))&&(!w.season||w.season.includes(at.season))&&
