@@ -310,7 +310,7 @@ export function makeText({kept=null}={}){
         const type=types[n],w=uniforms[n]
         if(k!=='u'){
           const id=keys?'g_'+n:pictureId(n,w)
-          if(!pictures.has(id))pictures.set(id,{name:n,type,read:keys?(m,o)=>readOf(n)(o,m):()=>w.value})
+          if(!pictures.has(id)){const read=keys&&readOf(n);pictures.set(id,{name:n,type,read:keys?(m,o)=>read(o,m):()=>w.value})}
           return `@${k}{${id}}`
         }
         // A ShaderMaterial may lack one its chunks read (the ponds have no heightFog, mist.js): 0, as in WebGL.

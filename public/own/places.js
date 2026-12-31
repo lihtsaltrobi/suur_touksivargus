@@ -92,14 +92,13 @@ export function put(data,at,type,v){
     let changed=false
     if(ArrayBuffer.isView(v)||typeof v[0]==='number'){
       const count=Math.min(v.length/n,list.room)
-      for(let i=0;i<count;i++)for(let k=0;k<n;k++)if(set(data,at+step*i+k,v[n*i+k]))changed=true
+      changed=v instanceof Float32Array?floats(data,at,v,count,n,step):plain(data,at,v,count,n,step)
     }else for(let i=0;i<v.length;i++)if(put(data,at+step*i,one,v[i]))changed=true
     return changed
   }
   if(v.elements){
-    const e=v.elements,n=e.length===16?4:e.length===9?3:2;let changed=false
-    for(let c=0;c<n;c++)for(let r=0;r<n;r++)if(set(data,at+4*c+r,e[n*c+r]))changed=true
-    return changed
+    const e=v.elements,n=e.length===16?4:e.length===9?3:2
+    return plain(data,at,e,n,n,4)
   }
   let a=false
   if(v.isColor||v.r!==undefined){a=set(data,at,v.r);a=set(data,at+1,v.g)||a;return set(data,at+2,v.b)||a}
@@ -108,5 +107,17 @@ export function put(data,at,type,v){
   if(n>2)a=set(data,at+2,v.z)||a
   if(n>3)a=set(data,at+3,v.w)||a
   return a
+}
+// count times n numbers of v, step apart. B2358: one for each sort of list: where a line meets several sorts, every number it reads is a thing of its own,
+// and the lot is thrown away each picture.
+function plain(data,at,v,count,n,step){
+  let changed=false
+  for(let i=0;i<count;i++)for(let k=0;k<n;k++){const q=Math.fround(v[n*i+k]),j=at+step*i+k;if(data[j]!==q&&q===q){data[j]=q;changed=true}}
+  return changed
+}
+function floats(data,at,v,count,n,step){
+  let changed=false
+  for(let i=0;i<count;i++)for(let k=0;k<n;k++){const q=v[n*i+k],j=at+step*i+k;if(data[j]!==q&&q===q){data[j]=q;changed=true}}
+  return changed
 }
 function set(data,i,n){n=Math.fround(n);if(data[i]===n||n!==n)return false;data[i]=n;return true}

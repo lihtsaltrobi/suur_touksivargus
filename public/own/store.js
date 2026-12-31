@@ -23,13 +23,15 @@ export function makeStore(device,{context=null}={}){
   let queue=device.queue,life={},ids=0,picture=0
   const info={buffers:0,textures:0,geometries:0,bytes:0,samplers:0,groups:0,
     sent:0, // bytes sent to the card since the start
-    epoch:0} // goes up when anything here is made, replaced or given back: until then no buffer(), texture() or group() has another answer
+    epoch:0, // goes up when anything here is made, replaced or given back: until then no buffer(), texture() or group() has another answer
+    looks:0} // the same of pictures alone: tiles bring new buffers all the time on a drive, and a group of pictures has nothing to do with them (B2350)
   const mine=(table,o)=>{const r=table.get(o);return r!==undefined&&r.life===life?r:undefined}
 
   // ---- giving back ----
   // Commands not yet submitted may still use what goes: it is destroyed at the end of the next picture.
   let leaving=[],left=[]
-  function gone(...things){for(const t of things)if(t){leaving.push(t)}info.epoch++}
+  function gone(...things){for(const t of things)if(t){leaving.push(t)}info.epoch++;info.looks++}
+  function dropped(buffer){if(buffer)leaving.push(buffer);info.epoch++}
   // A thing that is collected without having been given back. (So no record may lead to the thing it is of.)
   const lost=new FinalizationRegistry(r=>{if(r.life===life)r.free()})
 
@@ -134,7 +136,7 @@ export function makeStore(device,{context=null}={}){
   const room=(a,size,index,mappedAtCreation)=>device.createBuffer({label:a.name||'',size,mappedAtCreation,
     usage:B.COPY_SRC|B.COPY_DST|(index?B.INDEX:B.VERTEX)|(a.isInstancedBufferAttribute||a.data?.isInstancedInterleavedBuffer?B.STORAGE:0)})
   function leave(r){
-    for(const gpu of [r.gpu,...r.spare.map(q=>q.gpu)]){info.bytes-=r.size;forget(gpu);gone(gpu)}
+    for(const gpu of [r.gpu,...r.spare.map(q=>q.gpu)]){info.bytes-=r.size;forget(gpu);dropped(gpu)}
     r.spare.length=0
   }
   // An array that was drawn with in this picture has changed: what was drawn keeps its buffer. They take turns, all of one size.
@@ -176,7 +178,7 @@ export function makeStore(device,{context=null}={}){
       if(!this.p)return
       info.textures--;info.bytes-=this.p.bytes;forget(this.p.out.view);gone(this.p.texture);this.p=this.out=null
     }}
-    pictures.set(t,r);info.textures++;info.bytes+=p.bytes;info.epoch++
+    pictures.set(t,r);info.textures++;info.bytes+=p.bytes;info.epoch++;info.looks++
     if(!t.hasEventListener('dispose',onPicture))t.addEventListener('dispose',onPicture)
     lost.register(t,r)
     return r
@@ -442,7 +444,7 @@ struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
     for(const o of left)o.destroy()
     if(back.length){for(const k of back){let l=spare.get(k.size);if(!l)spare.set(k.size,l=[]);l.push(k)}back=[]}
     left=leaving;leaving=[]
-    while(rings.length>1){const r=rings.shift();forget(r.gpu);gone(r.gpu);info.bytes-=r.size}
+    while(rings.length>1){const r=rings.shift();forget(r.gpu);dropped(r.gpu);info.bytes-=r.size}
     if(now)now.at=now.sent=0
     picture++
   }
@@ -472,7 +474,7 @@ struct Out{@builtin(position) at:vec4<f32>,@location(0) uv:vec2<f32>}
   // (What the game keeps no copy of, it has to bring again.)
   function forgetAll(next=null){
     life={};leaving=[];left=[];groups.clear();users.clear();blanks.clear();halves.clear();samplers.clear();rings=[];touched=[];back=[];pages.length=0;spare.clear();now=work=smallest=shown=null
-    Object.assign(info,{buffers:0,textures:0,geometries:0,bytes:0,samplers:0,groups:0});info.epoch++
+    Object.assign(info,{buffers:0,textures:0,geometries:0,bytes:0,samplers:0,groups:0});info.epoch++;info.looks++
     if(next){device=next;queue=next.queue;smooth=mixes()}
   }
   return {prepare,buffer,texture,sampler,target,ring,lease,touch,free,flush,group,forget,part,mips,has,copyOut,info,end,watch,lost:forgetAll,how:t=>howOf(t,smooth)}

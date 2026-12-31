@@ -190,7 +190,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   function stateOf(object,material,kind,part){
     let all=states.get(object);if(!all)states.set(object,all=[])
     for(let i=0;i<all.length;i++){const s=all[i];if(s.material===material&&s.kind===kind&&s.part===part)return s}
-    const s={material,kind,part,program:null,version:-1,geometry:null,attributes:0,tint:null,takes:null,passKey:'',pipes:[null,null],sides:[-1,-1],turned:false,to:'',looks:-1,drawn:false,own:null,things:null,restless:false,count:0,first:0,many:0,seen:[],epoch:-1,corners:[],numbers:{of:null,r:null},old:null}
+    const s={material,kind,part,program:null,version:-1,geometry:null,attributes:0,tint:null,takes:null,passKey:'',pipes:[null,null],sides:[-1,-1],turned:false,to:'',looks:-1,drawn:false,own:null,things:null,dress:null,restless:false,count:0,first:0,many:0,seen:[],epoch:-1,corners:[],numbers:{of:null,r:null},old:null}
     if(all.length>8)all.shift() // one that changes its material all the time
     if(!material.hasEventListener?.('dispose',leaves))material.addEventListener?.('dispose',leaves)
     all.push(s);return s
@@ -207,7 +207,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   // As it was drawn until now: it is drawn so until its new pipeline is there. (A thing whose paint changes while it is looked at must not be gone
   // for some pictures: Firefox makes a program slowly.) Whatever its program, the common numbers lie the same way.
   function hold(s){
-    if(s.drawn&&(s.pipes[0]?.ready||s.pipes[1]?.ready))s.old={...s,pipes:[...s.pipes],own:null,things:null,seen:[],corners:[],numbers:{of:null,r:null},old:null}
+    if(s.drawn&&(s.pipes[0]?.ready||s.pipes[1]?.ready))s.old={...s,pipes:[...s.pipes],own:null,things:null,dress:null,seen:[],corners:[],numbers:{of:null,r:null},old:null}
   }
   function letGo(s){const {own}=s.old;if(own)store.free(own.place);s.old=null}
   // (Its own pipeline there and not used: there was no time in this picture to ask for the new program.)
@@ -354,17 +354,25 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   }
   // Its pictures as a group: the one of the last time while each of them is the same and nothing on the card was made or given back.
   function thingsOf(s,program,material,object){
-    const {textures}=program,{seen:was}=s,epoch=store.info.epoch;let same=api.keeps&&s.things!==null&&s.epoch===epoch&&s.of===program
+    const {textures}=program,{seen:was}=s,epoch=store.info.looks;let same=api.keeps&&s.things!==null&&s.epoch===epoch&&s.of===program
     for(let i=0;i<textures.length;i++){const q=textures[i].read(material,object)??null,n=q?q.version:-1;if(was[i*2]!==q||was[i*2+1]!==n){same=false;was[i*2]=q;was[i*2+1]=n}}
     if(same)return s.things
-    s.things=store.group(program.dress.textures,entriesOf(program,material,object));s.of=program;s.epoch=store.info.epoch;return s.things
+    // B2358: a picture written over (the walls' light, some times a second) is mostly the same one on the card, and things of one material mostly have the
+    // same pictures: the group of before is right then, and no list and no name of it is made to look it up.
+    const n=textures.length*2;while(views.length<n)views.push(null)
+    for(let i=0;i<textures.length;i++){const t=textures[i],q=was[i*2];views[i*2]=store.texture(q).view;views[i*2+1]=t.sampler?store.sampler(q,t.sampler):null}
+    let d=api.keeps&&s.of===program?s.dress:null
+    if(!wears(d,n)){
+      const by=dresses.get(program)??dresses.set(program,new WeakMap()).get(program);d=api.keeps?by.get(material):null
+      if(!wears(d,n)){
+        const entries=[];for(let i=0;i<textures.length;i++){entries.push({binding:textures[i].binding,resource:views[i*2]});if(views[i*2+1])entries.push({binding:textures[i].binding+1,resource:views[i*2+1]})}
+        d={of:views.slice(0,n),group:store.group(program.dress.textures,entries)};by.set(material,d)
+      }
+    }
+    s.dress=d;s.things=d.group;s.of=program;s.epoch=store.info.looks;return s.things
   }
-  const entries=[]
-  function entriesOf(program,material,object){
-    entries.length=0
-    for(const t of program.textures){const q=t.read(material,object)??null;entries.push({binding:t.binding,resource:store.texture(q).view});if(t.sampler)entries.push({binding:t.binding+1,resource:store.sampler(q,t.sampler)})}
-    return entries
-  }
+  const views=[],dresses=new WeakMap() // of a program, by material: the group its last thing had, and the pictures and samplers in it
+  function wears(d,n){if(!d||d.of.length!==n)return false;for(let i=0;i<n;i++)if(d.of[i]!==views[i])return false;return true}
 
   // ---- a pass ----
   const toOf=r=>{

@@ -251,3 +251,9 @@ test('B2299: a buffer asked for from the same place again is not looked up, and 
   const was=store.info.sent;a.needsUpdate=true;store.buffer(a,g,false,place);assert.equal(store.info.sent,was+36)
   g.dispose();assert.notEqual(store.buffer(a,g,false,place),first)
 })
+test('B2350: new buffers do not touch the count that groups of pictures go by; a picture made or given back does',()=>{
+  const d=device(),s=makeStore(d),t=new T.DataTexture(new Uint8Array([1,2,3,4]),1,1);t.needsUpdate=true
+  let was=s.info.looks;s.buffer(floats(1,2,3));assert.equal(s.info.looks,was);assert.ok(s.info.epoch>0)
+  s.texture(t);assert.ok(s.info.looks>was);was=s.info.looks;s.texture(t);assert.equal(s.info.looks,was)
+  t.dispose();assert.ok(s.info.looks>was)
+})
