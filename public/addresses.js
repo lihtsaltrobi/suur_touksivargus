@@ -10,6 +10,7 @@ import {hanger} from './hung.js'
 import {anyAt,thingBy,rowBy} from './shapes.js'
 import {inTheWay,onTrack} from './track-way.js' // B2139
 import {waysBy} from './squares-rules.js'
+import {harbourGround} from './ferry-harbour-rules.js'
 
 // The small map's label widths: measuring them was most of the time its names took.
 const widths=new Map(),offers=[]
@@ -78,7 +79,7 @@ export function* streetSigns(t,inside,distance,streets=null){
   const lights=(t.signals||[]).flatMap(s=>[...(s.arms||[]).map(a=>a.pole).filter(Boolean),...s.walks||[]])
   const byProp=(l,x,z)=>{if(l)for(let i=0;i<l.length;i++)if(Math.abs(l[i].x-x)<1.2&&Math.abs(l[i].z-z)<1.2)return true;return false}
   const onPath=(l,x,z)=>{for(let i=0;i<l.length;i++)if(l[i].width<3&&distance(l[i].line,x,z,3)<l[i].width/2+.25)return true;return false}
-  const busy=(x,z)=>thingBy(lights,x,z,1.2)||byProp(t.props,x,z)||byCrossing(t.crossWalks,x,z)||onPath(waysBy(t.ways,x,z),x,z)
+  const busy=(x,z)=>thingBy(lights,x,z,1.2)||byProp(t.props,x,z)||byCrossing(t.crossWalks,x,z)||onPath(waysBy(t.ways,x,z),x,z)||harbourGround(x,z) // B2320: a post stood in the way to the ferry
   // A post at x, z with its boards.
   const stake=(x,z,boards,top)=>{
     const y=t.height(x,z)

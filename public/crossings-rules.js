@@ -10,6 +10,7 @@ import {flareAt} from './street-edge-rules.js' // B1746
 import {lanesOf,laneOffset} from './traffic.js'
 import {zebra} from './markings-rules.js'
 import {roadClass,hash,unit,CYCLE,GO} from './jams-rules.js'
+import {harbourGround} from './ferry-harbour-rules.js'
 
 // The kinds server/crossings.mjs packs: no paint, a zebra, a zebra with lights, lights over plain asphalt.
 export const KIND={unmarked:0,zebra:1,signals:2,lights:3}
@@ -309,7 +310,7 @@ export function plan(list,lit,own,covered=()=>null){
       yields.push({c,w:walkOf(c),points:waitPoints(c),lit:s})
     }else if(c.paint){
       yields.push({c,w:walkOf(c),points:waitPoints(c),lit:null})
-      signs.push(...signSpots(c,covered))
+      signs.push(...signSpots(c,covered).filter(q=>!harbourGround(q.x,q.z))) /* B2320: not in the way to a ferry */
     }
   }
   return {lights,yields,signs,walks}

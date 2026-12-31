@@ -91,7 +91,7 @@ try{
     say('the skip puts one ashore over there',await until(`Math.hypot(g.p.x-(${over.berth.x}),g.p.z-(${over.berth.z}))<90`,60000));await sleep(6000)
   }
   p=await see();await pic('maal');say('on dry land, free to go',Math.hypot(p.x-over.berth.x,p.z-over.berth.z)<220&&!p.aboard&&p.y>-14.5,p.x.toFixed(0)+','+p.z.toFixed(0)+' '+p.line)
-  if(!o.sail&&!o.foot){const c=await drive([[p.x,p.z],...over.off.slice(-2)],{top:6,ms:40000});say('and drives away',!c,c)}
+  if(!o.sail&&!o.foot){let i=0;over.off.forEach((q,k)=>{const d=q=>Math.hypot(q[0]-p.x,q[1]-p.z);if(d(q)<d(over.off[i]))i=k});const c=await drive(over.off.slice(Math.min(i+1,over.off.length-1)),{top:6,ms:60000});say('and drives away',!c,c)}
   if(o.trace)console.log((await page.evaluate(()=>trail.slice(0,60))).join('\n'))
   say('no errors of the page',!errors.length,errors.slice(0,3).join(' | ').slice(0,300))
 }catch(e){bad++;console.log('VIGA '+e.stack)}finally{await browser.close()}

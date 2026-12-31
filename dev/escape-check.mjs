@@ -64,7 +64,7 @@ try{
         requestAnimationFrame(f)
       };f()
     }
-    window.see=()=>({t:g.G.elapsed,w:g.w.wanted,sight:g.w.sight||'',officers:g.G.officers.length,known:Object.keys(g.net.known||{}),hidden:test.sight.hidden,r:Math.round(test.sight.ring.r),blocks:test.blocks.list.length,heli:!!test.policeHeli.at,tyres:g.p.tyres,cuffed:!!g.G.cuffs||g.stats.health<=0})
+    window.see=()=>({t:g.G.elapsed,w:g.w.wanted,sight:g.w.sight||'',officers:g.G.officers.length,known:Object.keys(g.net.known||{}),hidden:test.sight.hidden,r:Math.round(test.sight.ring.r),blocks:test.blocks.list.length,heli:!!test.policeHeli.at,tyres:g.p.tyres,cuffed:!!g.G.cuffs||g.stats.health<=0||!!g.G.rescue||!!g.down()})
   })
   const see=()=>page.evaluate(()=>see()),pic=n=>o.shots&&page.screenshot({path:o.shots+'/'+n+'.png'})
   const until=async(e,ms=8000)=>{for(const t=Date.now();Date.now()-t<ms;){if(await page.evaluate(e).catch(()=>false))return true;await sleep(80)}return false}
@@ -91,7 +91,7 @@ try{
       await page.evaluate(([x,z])=>{const r=route(60);test.breakables.enter('Car',r[0][0],r[0][1],Math.atan2(r[0][0]-r[1][0],r[0][1]-r[1][1]),'pogen'+Date.now()%1e5)},[X,Z]);await sleep(1500)
       await deed(stars);await page.evaluate(()=>go(route(3000),19));const r=await watch(150,{shot:'auto'});say('by car: away',r.free,tell(r))
     }else if(way==='jalgsi'){
-      await deed(stars);await page.evaluate(()=>slip(5.2,40,200));const r=await watch(200,{shot:'jalgsi'});say('on foot: away',r.free,tell(r))
+      await deed(stars);await page.evaluate(()=>slip(7.6,40,200));const r=await watch(200,{shot:'jalgsi'});say('on foot: away',r.free,tell(r))
     }else if(way==='buss'){
       await deed(stars);await page.evaluate(()=>slip(5.2));await until('!window.going',240000);await page.evaluate(()=>{g.w.wanted=Math.max(g.w.wanted,10)})
       const at=await page.evaluate(()=>{const v=test.busride.waiting(8);if(v)debug.teleport(v.x+2,v.z);return v});await sleep(2500)
