@@ -82,7 +82,7 @@ export function ledger(db,records){
   let week='',weekDay=''
   const said=new Set()
   // B2135: who hears each euro that comes into one purse (the tax, server/tax.mjs): (who, why, d, now), inside the same transaction.
-  const ears=[]
+  const ears=[],eyes=[] // eyes (B2118): every change of a purse, in or out: (who, why, d, now)
   // d euros of who's (null: of a game table) under a reason, inside the transaction that moves them.
   function book(why,d,now,who=null){
     if(!d)return
@@ -95,6 +95,7 @@ export function ledger(db,records){
     const kind=reasons[why].kind
     if(kind!=='move'){if(t!==weekDay)week=mondayOf(weekDay=t);part.run(week,!who||who.startsWith('crew:')?'':who,kind==='in'?d:0,kind==='out'?-d:0)}
     if(kind==='in'&&d>0&&who&&!who.startsWith('crew:'))for(const f of ears)f(who,why,d,now)
+    if(kind!=='move'&&who&&!who.startsWith('crew:'))for(const f of eyes)f(who,why,d,now)
   }
   const rows=(from,to=from)=>sums.all(from,to).map(r=>({...r}))
   // {up, down, net} of the kinds in and out over days, and what went to (put) and came from (got) each store.
@@ -132,7 +133,7 @@ export function ledger(db,records){
     }
     return out
   }
-  return {book,rows,totals,audit,settle,watch,total,held,hear:f=>{ears.push(f)},
+  return {book,rows,totals,audit,settle,watch,total,held,hear:f=>{ears.push(f)},watchAll:f=>{eyes.push(f)},
     days:(from,to)=>span.all(from,to).map(r=>({...r})),
     parts:w=>db.prepare('SELECT who,up,down FROM money_part WHERE week=?').all(w).map(r=>({...r})),
     since:(who,at)=>!!db.prepare('SELECT 1 FROM money WHERE who=? AND made>=?').get(who,at), // first seen after then

@@ -10,6 +10,7 @@ export const taara={
     c.nextTaara=now+1000
     const r=reps.give(p,o.give,now)
     if(r.error)return w.send(s,{taara:{...r.state,error:r.error}})
+    w.fame?.act(p.uid,'taara',now) // B2118
     w.send(s,{taara:{...r.state,d:r.d,n:o.give}})
     for(const [t,q] of w.peers)if(t!==s&&q.uid===p.uid)w.send(t,{taara:r.state})
   }

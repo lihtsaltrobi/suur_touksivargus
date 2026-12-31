@@ -16,6 +16,7 @@ import {crewHello} from './crew.mjs'
 import {explorerHello} from './explorer.mjs'
 import {missionHello} from './mission.mjs'
 import {vilksHello} from './vilks.mjs'
+import {fameHello} from './fame.mjs'
 import {arrive,expel,phoneKind} from './link.mjs'
 
 export const social={
@@ -45,6 +46,7 @@ export const social={
     w.send(s,{who:me,proto:PROTOCOL,...back&&{resume:back},...moved&&{moved:true}}) // B1621: the protocol this server speaks
     w.send(s,{election:w.elect.view(p,w.electNow())});w.send(s,{photos:w.wall.view(now,p)})
     if(w.reps)w.send(s,{taara:w.reps.view(me.id)}) // B1590: this identity's street rep (server/rep.mjs)
+    try{fameHello(w,s,p,now)}catch(e){console.error('fame',e.message)} // B2118: the reputation
     // B1622: this identity's progress (server/progress.mjs); a failed read leaves it out, the page keeps its own copy.
     let kept=null
     try{kept=w.progress?.view(me.id,now)}catch{}

@@ -133,6 +133,7 @@ export function wantedKeeper({mode='shadow',send=()=>{},diffLog=throttle(60000)}
       settle(p,r,now)
       counts.server[k]=(counts.server[k]||0)+1
       if(pair(r.page,k,now)){counts.paired++;return wire(r)}
+      me.heard?.(p,k,now)
       r.seen.push({k,at:now})
       change(p,r,raise(chase(r),k,'seen'),'server-'+k,now,true)
       return wire(r)
@@ -157,6 +158,7 @@ export function wantedKeeper({mode='shadow',send=()=>{},diffLog=throttle(60000)}
       settle(p,r,now)
       counts.page[o.how]=(counts.page[o.how]||0)+1
       if(pair(r.seen,o.k,now)){counts.paired++;return true}
+      me.heard?.(p,o.k,now)
       r.page.push({k:o.k,at:now})
       change(p,r,raise(chase(r),o.k,o.how),'page-'+o.how,now,false)
       return true
