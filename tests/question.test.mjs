@@ -69,7 +69,7 @@ test('docs/choices.md lists every module that asks',async()=>{
 test('B1972: the wares of a shop of the map stand on its counter, clear of the register',async()=>{
   const {types,layout,wareRow,sizes}=await import('../public/shop-room-rules.js'),{wares}=await import('../public/shop-rules.js')
   for(const key in types){
-    const id=types[key].wares||key;if(!wares[id])continue
+    const id=key;if(!wares[id])continue
     for(const size of types[key].sizes||sizes){
       const l=layout(key,size),r=wareRow(l),n=wares[id].menu.length,at=spread(n,r.row.from,r.row.to,r.row.most),c=l.pieces.find(q=>q.x===r.x&&q.z===r.z),wide=Math.max(c.w,c.d)
       assert.ok(at[0]>=-wide/2+.7&&at.at(-1)<=wide/2-.1,key+' on the counter');assert.ok(n<2||at[1]-at[0]>=.18,key+' '+(at[1]-at[0]))

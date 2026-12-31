@@ -18,12 +18,13 @@ export const aside=(m,u,v)=>{const s=m.lift.w/2;return Math.abs(u-s)<.42&&Math.a
 export const leaf=(m,side,open)=>{const a=open*half,b=half+open*(m.lift.d/2-half);return {v:side*(a+b)/2,w:b-a-.012}}
 
 // ---- The panel on the car's back wall, a row for each level, the highest on top; narrow, for an upright phone.
-export const panel=m=>({u:-m.lift.w/2+.08,v:0,y:1.45,w:.94,h:1.56,note:-.7})
+// Higher for more than five levels, so that the buttons keep apart.
+export const panel=m=>{const h=1.56+.2*Math.max(0,m.levels.length-5);return {u:-m.lift.w/2+.08,v:0,y:1.45,w:.94,h,note:.08-h/2}}
 const short={'Toidupood ja teenused':'Toidupood','Laikmaa käik':'Laikmaa uks','Peahall ja toidutänav':'Peahall, uksed','Mood ja vaba aeg':'Mood','Raamatud ja kohvik':'Raamatud'}
 export function buttons(m){
-  const n=m.levels.length,gap=Math.min(.23,.8/Math.max(1,n-1))
-  const out=[...m.levels].reverse().map((l,i)=>({id:String(l.n),to:n-1-i,text:short[l.title]||l.title,title:l.title,v:-.33,y:.56-i*gap}))
-  return [...out,{id:'open',open:true,v:-.33,y:-.5},{id:'bell',bell:true,v:.1,y:-.5}]
+  const n=m.levels.length,h=panel(m).h/2,gap=Math.min(.23,(2*h-.76)/Math.max(1,n-1))
+  const out=[...m.levels].reverse().map((l,i)=>({id:String(l.n),to:n-1-i,text:short[l.title]||l.title,title:l.title,v:-.33,y:h-.22-i*gap}))
+  return [...out,{id:'open',open:true,v:-.33,y:.28-h},{id:'bell',bell:true,v:.1,y:.28-h}]
 }
 export const lookedAt=(m,list,...look)=>lookedOn(panel(m),list,...look)
 // Without a look at one: to the level with the most street doors; from there one up, or down when it is the last.
@@ -32,9 +33,9 @@ export function usual(m,n){
   return n!==main?main:main+1<m.levels.length?main+1:main-1
 }
 export const label=b=>b.to!==undefined?b.id+'. korrus · '+b.title:b.open?'Hoia uksi lahti':'Helista kella'
-// The number key of a level: its own digit, the minus sign for the one below the street.
-export const keyed=(list,code)=>{
-  const n=/^(?:Digit|Numpad)(\d)$/.exec(code)?.[1]??(/^(Minus|NumpadSubtract|Slash)$/.test(code)?'-1':null)
+// The number key of a level: its own digit, the minus sign for the one below the street, and pressed there (at: the level's id) for the next one down.
+export const keyed=(list,code,at)=>{
+  const n=/^(?:Digit|Numpad)(\d)$/.exec(code)?.[1]??(/^(Minus|NumpadSubtract|Slash)$/.test(code)?at==='-1'&&list.some(b=>b.id==='-2')?'-2':'-1':null)
   return n===null?null:list.find(b=>b.id===n)||null
 }
 export const small=['Muusika on täpselt nii pikk kui sõit.','Kõik vaatavad numbrit. Number vaatab vastu.','Keegi lõhnab nagu uus parfüüm. Tasuta näidis.','Klaasist lift. Kõht jääb korra korruse võrra maha.','Kott ütleb: „Aitab küll.“ Rahakott noogutab.']

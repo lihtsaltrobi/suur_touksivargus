@@ -93,15 +93,6 @@ for(const q of found.sort((a,b)=>a.e.id-b.e.id)){
     address:(address?address+', ':'')+q.district.replace(' linnaosa',''),door:[+d.x.toFixed(2),+d.z.toFixed(2),+d.a.toFixed(4)],
     ...d.entrance&&{entrance:1}})
 }
-// The mall: the ground floor gallery of Kristiine keskus behind its walk-in entrance (server/landmarks.json "walkin"), the
-// door in front of the entrance's glass porch (2.4 m deep, public/landmark.js). The layout follows the centre's public
-// description (two shop floors, a grocery hall, entrances from the car park and the streets); its shops are made up.
-{
-  const id='osm:way/26866303',e=parseLandmarks(landmarkJson).find(q=>q.id===id||q.name==='Kristiine keskus'),d=e.entrances.find(q=>q.walkin)
-  const out=2.4+1.1,door=[+(d.x+d.nx*out).toFixed(2),+(d.z+d.nz*out).toFixed(2),+Math.atan2(d.nx,d.nz).toFixed(4)]
-  picked.push({id:-(26866303*4+2),x:+(d.x+d.nx*.3).toFixed(2),z:+(d.z+d.nz*.3).toFixed(2),kind:'pood',shop:'keskus',name:'Kristiine keskus',
-    type:types.keskus.type,address:'Endla 45, Kristiine',door,fixed:1})
-}
 const out={source:'© OpenStreetMap contributors, ODbL 1.0, '+(json.osm3s?.timestamp_osm_base||'').slice(0,10),shops:picked}
 writeFileSync(new URL('../server/shops.json.gz',import.meta.url),gzipSync(JSON.stringify(out)))
 const by={};for(const q of picked)by[q.shop]=(by[q.shop]||0)+1

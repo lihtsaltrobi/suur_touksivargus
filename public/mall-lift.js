@@ -104,7 +104,7 @@ onFrame(478.7,()=>{
 })
 onKey(43.5,e=>{
   if(!now?.riding||ui.modal||down())return false
-  const b=R.keyed(now.buttons,e.code)
+  const b=R.keyed(now.buttons,e.code,now.buttons.find(b=>b.to===now.q.at)?.id)
   if(!b)return false
   if(!now.q.moving)now.press(b)
   return true

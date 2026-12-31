@@ -2,4 +2,6 @@
 // ones (lift-rules.js), so the server knows the list too.
 import viru from './viru-mall-data.js'
 import ylemiste from './ulemiste-mall-data.js'
-export const malls=[viru,ylemiste]
+import kristiine from './kristiine-mall-data.js'
+import solaris from './solaris-mall-data.js'
+export const malls=[viru,ylemiste,kristiine,solaris]

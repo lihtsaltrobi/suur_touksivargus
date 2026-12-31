@@ -17,14 +17,14 @@ for(const data of malls){
     assert.deepEqual(spec.floors.map(f=>f.y),R.heights(m));assert.deepEqual(spec.floors.map(f=>f.id),m.levels.map(l=>String(l.n)))
     assert.deepEqual(list.filter(b=>b.to!==undefined).map(b=>m.levels[b.to].n).sort(),m.levels.map(l=>l.n).sort())
     for(let i=0;i<m.levels.length;i++){assert.equal(numberAt(m,spec.floors[i].y),m.levels[i].n);assert.notEqual(R.usual(m,i),i);assert.ok(spec.floors[R.usual(m,i)])}
-    assert.ok(rideTime(spec,0,spec.floors.length-1)<8000);assert.ok(rideTime(spec,0,1)<4000)
+    assert.ok(rideTime(spec,0,spec.floors.length-1)<2000*Math.max(4,spec.floors.length-1));assert.ok(rideTime(spec,0,1)<4000)
     // On the plate, apart from one another, and each found by looking at it.
     for(const [i,b] of list.entries()){
       assert.ok(Math.abs(b.y)<panel.h/2-.08&&Math.abs(b.v)<panel.w/2-.08,b.id)
       for(const o of list.slice(i+1))assert.ok(Math.hypot(b.v-o.v,b.y-o.y)>.18,b.id+' '+o.id)
       const du=panel.u-.9,dv=panel.v-b.v-.2,dy=panel.y+b.y-1.6,l=Math.hypot(du,dv,dy);assert.equal(R.lookedAt(m,list,.9,.2,1.6,du/l,dv/l,dy/l),b)
     }
-    for(const l of m.levels)assert.equal(R.keyed(list,l.n<0?'Minus':'Digit'+l.n)?.id,String(l.n))
+    for(const l of m.levels)assert.equal(R.keyed(list,l.n<0?'Minus':'Digit'+l.n,l.n===-2?'-1':'0')?.id,String(l.n))
     assert.equal(R.keyed(list,'Digit9'),null);assert.equal(R.keyed(list,'KeyE'),null)
   })
   test(m.name+': one walks in through the open doors on every level, between panes that let nobody past',()=>{

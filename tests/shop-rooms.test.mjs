@@ -1,12 +1,12 @@
 // B1442: the shops of central Tallinn from OSM (tools/pack-shops.mjs, server/shops.json.gz), their doors on the street,
-// their rooms in their houses (shop-room-rules.js, interiors.js) and the mall's gallery in Kristiine keskus.
+// their rooms in their houses (shop-room-rules.js, interiors.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync,inflateRawSync} from 'node:zlib'
 import {inside,distance} from '../public/city.js'
 import {frontageFor} from '../public/places.js'
-import {types,layout,sizes,plan,within,units,anchor} from '../public/shop-room-rules.js'
+import {types,layout,sizes,plan,within} from '../public/shop-room-rules.js'
 import {frameOf,fits,samples,covers,zone,front,facade,door as gap} from '../public/interior-rules.js'
 import {wares,shopOf,buy,giftKinds} from '../public/shop-rules.js'
 import {ingredients} from '../public/bake-rules.js'
@@ -17,7 +17,7 @@ import {bounds,facing,onRoad} from '../tools/shops.mjs'
 
 const read=name=>JSON.parse(gunzipSync(readFileSync(new URL('../server/'+name,import.meta.url))))
 const {shops,source}=read('shops.json.gz')
-const street=shops.filter(q=>!q.fixed),mall=shops.find(q=>q.fixed)
+const street=shops
 // The bundled houses and streets round a point, as the game's tiles have them (server/cities.bin).
 const {index}=JSON.parse(readFileSync(new URL('../server/cities.json',import.meta.url)))
 const bin=readFileSync(new URL('../server/cities.bin',import.meta.url)),cache=new Map()
@@ -92,8 +92,7 @@ test('no real brand on a shop: made-up names of homely words, chains by their pa
     assert.ok(!made.has(q.name),q.name+' twice');made.add(q.name)
   }
   assert.ok(made.size>=800)
-  for(const k of Object.keys(types))if(k!=='keskus')assert.ok(shopWords.nouns[k]?.length>=3,k)
-  for(const [name] of [...units,anchor])assert.ok(!words.test(name),name)
+  for(const k of Object.keys(types))assert.ok(shopWords.nouns[k]?.length>=3,k)
 })
 
 test('the floor plans fit their rooms: goods off the door\'s way, the till, staff and customers clear',()=>{
@@ -125,7 +124,7 @@ test('the floor plans fit their rooms: goods off the door\'s way, the till, staf
 
 test('every kind has staff and a till: goods of the game or the gifts and the talk, food keys that resolve',()=>{
   for(const k of Object.keys(types)){
-    assert.ok(roles[shopRoles[k]]||k==='keskus',k+' role')
+    assert.ok(roles[shopRoles[k]],k+' role')
     assert.ok(roles[placeRole({kind:'pood',shop:k})],k)
   }
   for(const [id,s] of Object.entries(wares)){
@@ -142,7 +141,6 @@ test('every kind has staff and a till: goods of the game or the gifts and the ta
   assert.deepEqual(buy({money:20},wares.toit,'piim').stock,{piim:1})
   assert.ok(!buy({money:0},wares.apteek,'vitamiin').ok)
   for(const k of giftKinds)assert.ok(types[k],k)
-  assert.equal(types.keskus.wares,'kiosk')
 })
 
 // Walks from (x,z) heading (dx,dz) as movement.js does, the houses under the room giving way in its zone (rides.js);
@@ -215,41 +213,11 @@ test('the rooms fit inside their houses; one walks in, about the shop and out of
   assert.ok(walked>=20,'walked '+walked)
 })
 
-test('the mall: the gallery stands in Kristiine keskus behind its walk-in porch, and one leaves by that door',()=>{
-  const src=JSON.parse(readFileSync(new URL('../server/landmarks.json',import.meta.url)))
-  const e=parseLandmarks(src).find(q=>q.name==='Kristiine keskus'),porch=e.entrances.filter(q=>q.walkin)
-  assert.equal(porch.length,1)
-  const p=porch[0],D=2.4,W=p.w,d=doorOf(mall)
-  assert.ok(mall&&mall.shop==='keskus'&&mall.name==='Kristiine keskus'&&keep.includes(mall.name))
-  // The door is in front of the porch's glass, square to it.
-  assert.ok(Math.hypot(d.x-(p.x+p.nx*(D+1.1)),d.z-(p.z+p.nz*(D+1.1)))<.02&&Math.abs(d.a-Math.atan2(p.nx,p.nz))<1e-3)
-  const size=types.keskus.sizes[0],f=frameOf(d,size)
-  const ves=[[-W/2,0],[W/2,0],[W/2,D],[-W/2,D],[-W/2,0]].map(([u,v])=>[p.x+p.tx*u+p.nx*v,p.z+p.tz*u+p.nz*v])
-  const r=fits(f,[{line:e.outline,top:e.h},{line:ves,top:e.h}])
-  assert.ok(r.ok,'the gallery inside the centre and its porch')
-  assert.ok(7.7-size.back>40,'a gallery of 40 m or more')
-  const l=layout('keskus',size)
-  assert.ok(l.pieces.filter(q=>q.t==='unit').length>=8&&l.pieces.some(q=>q.t==='anchor'))
-  // From inside the gallery straight out: through the porch's door, in front of this entrance and not the other.
-  const blocks=[bounds({line:e.outline,h:e.h})],houses=[...blocks],solids=roomSolids(f,'keskus',size,7)
-  // From the food hall's front down the gallery, round the planters, benches and the kiosk, and out.
-  let at=f.world(2,-32)
-  for(const [x,z] of [[2,-32],[2,5],[0,5],[0,12]]){
-    const to=f.world(x,z),k=Math.hypot(to.x-at.x,to.z-at.z)||1
-    at=walk(f,blocks,houses,solids,at.x,at.z,(to.x-at.x)/k,(to.z-at.z)/k,Math.ceil(k/.08)+2).at(-1)
-  }
-  const last=at,o=f.local(last.x,last.z)
-  assert.ok(o.z>facade+gap.strip,'out of the gallery: '+o.z.toFixed(2))
-  const other=e.entrances.find(q=>!q.walkin)
-  assert.ok(Math.hypot(last.x-d.x,last.z-d.z)<Math.hypot(last.x-other.x,last.z-other.z))
-  assert.ok(Math.hypot(last.x-d.x,last.z-d.z)<25)
-})
-
 test('the map lists the shops under Poed: the country list flags them',async()=>{
   const {country}=await import('../server/geo.mjs')
   const list=JSON.parse(gunzipSync(country)).places,flagged=list.filter(q=>q[3]===1)
   assert.ok(flagged.length>=shops.length,flagged.length+' flagged')
-  assert.ok(flagged.some(q=>q[0]==='Kristiine keskus'))
+  for(const name of ['Viru keskus','Ülemiste keskus','Kristiine keskus'])assert.ok(flagged.some(q=>q[0]===name),name)
   const src=readFileSync(new URL('../public/trip.js',import.meta.url),'utf8')
   assert.match(src,/shop\?\{kind:'shop',name,x,z,small:true\}/)
 })

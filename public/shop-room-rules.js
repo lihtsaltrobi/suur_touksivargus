@@ -28,16 +28,7 @@ export const types={
   kalts:{type:'Taaskasutuspood',layout:'racks',dress:true,tone:[0xf0ebe0,0xa48f72,0x5f7a3a],stock:[0x8b6a4a,0x5f7a3a,0xc0504d,0xe0c27a,0x4a6a8a,0xd8d0c0]},
   loom:{type:'Lemmikloomapood',layout:'aisles',tone:[0xf4f1e8,0xb9a88a,0x2f7d8a],stock:[0xd8a03a,0x2f7d8a,0xc8312a,0x6b4a2c,0xffffff]},
   sport:{type:'Spordipood',layout:'racks',dress:true,tone:[0xeef3f6,0x9fb0bd,0x1d6fd8],stock:[0x1d6fd8,0xe23b3b,0x111111,0xf2c230,0xffffff,0x2fae66]},
-  // The ground floor gallery of Kristiine keskus (tools/pack-shops.mjs mall): one size, behind the landmark's own door
-  // (fixed), its kiosk island selling the kiosk's goods (wares).
-  keskus:{type:'Kaubanduskeskus',layout:'gallery',fixed:true,wares:'kiosk',sizes:[{half:6.8,back:-40}],
-    tone:[0xeceeed,0xd9d6cf,0x4f575d],stock:[0xb0263a,0x24508f,0x2f7d4a,0xf2a516,0x1d2a36,0xffffff]},
 }
-// The shop units along the gallery and the food hall at its end: made-up names, as on the landmark's own sign bands.
-export const units=[['KINGAKUUBIK','#ffffff','#24508f'],['KODUKOLLI','#f2a516','#1d2a36'],['KAMPSUNIKAMBER','#ffffff','#b0263a'],
-  ['PRILLIPOOD PRILLE','#1d2a36','#ffd23f'],['VIDINAVABRIK','#2b74d8','#ffffff'],['RAAMATUVÕLV','#6b2f3a','#ffe7b8'],
-  ['MÄNGUKÄKK','#ffd23f','#1d2a36'],['APTEEK SIILIKE','#0b8f6c','#ffffff']]
-export const anchor=['TOIDUTORN','#2f7d4a','#ffffff']
 export const typeOf=place=>types[place?.shop]||null
 
 // The floor plan of a shop of kind key in a room of size s: pieces [{t, x, z, w (along x), d (along z), h, face}] (face:
@@ -110,23 +101,6 @@ export function layout(key,s=(types[key]?.sizes||sizes)[0]){
       put('table',x,z,Math.min(1.6,X-1.6-.5),1,.82)
       spots.push({x,z:z+.95,a:0})
     }
-  }else if(k.layout==='gallery'){
-    // The mall's gallery: shop units behind glass on both sides, 3 m deep, the food hall across the far end, benches
-    // and planters down the middle and a kiosk island half way. The units are shut fronts (kick plates block), the
-    // walk is the gallery itself.
-    const lane=X-3,deep=3
-    let n=0
-    for(let z=zf-3.2;z-7>zb+6;z-=7.6)for(const s of [-1,1]){
-      put('unit',s*(lane+deep/2),z-3.5,deep,7,4.2,[-s,0]);pieces.at(-1).name=n++
-      spots.push({x:s*(lane-.9),z:z-3.5+(s>0?1:-1),a:-s*Math.PI/2})
-    }
-    put('anchor',0,zb+2.5,2*X,5,4.6,[0,1])
-    put('counter',0,-14,2.6,1.2,1.05)
-    till={x0:-1.6,x1:1.6,z0:-13.3,z1:-12.1}
-    staff={x:-.3,z:-14.95,a:Math.PI}
-    for(const z of [-4,-24])put('bench',0,z,2.2,.6,.45)
-    for(const z of [-8,-20,-30])put('planter',0,z,1.2,1.2,.6)
-    spots.push({x:.8,z:-12.6,a:0})
   }else{
     // Flowers: buckets on stepped stands along the walls and a round in the middle, the counter at the back.
     sides(zb+2.2,zf-1.3,1.1,'steps')

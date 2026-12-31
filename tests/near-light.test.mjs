@@ -9,7 +9,7 @@ import {tone} from '../public/light-rules.js'
 
 const up={x:0,y:1,z:0},door={x:100,z:-40,a:.7}
 const make=(size=null,h=7,place={kind:'pood'})=>lightRoom({f:frameOf(door,size||undefined),y0:3,h,place,size})
-const all=[make(),...sizes.map(s=>make(s,5)),make(types.keskus.sizes[0]),make(null,room.low)]
+const all=[make(),...sizes.map(s=>make(s,5)),make({half:6.8,back:-40}),make(null,room.low)]
 const lum=([r,g,b])=>.2126*r+.7152*g+.0722*b
 
 test('the city sun and sky reach no wall of a room, so no strip through a gap between two roofs can',()=>{

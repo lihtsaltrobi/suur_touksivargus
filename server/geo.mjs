@@ -1,3 +1,4 @@
+import {malls} from '../public/malls.js'
 import {readFileSync,existsSync} from 'node:fs'
 import {open} from 'node:fs/promises'
 import {inflateRawSync,gunzipSync,gzipSync} from 'node:zlib'
@@ -107,6 +108,7 @@ for(const real of JSON.parse(gunzipSync(readFileSync(new URL('./town-places.json
   placeTiles.get(key).push(place)
 }
 // B1442: the shops of central Tallinn from OSM with made-up names and their doors on the street (tools/pack-shops.mjs).
+// B2155: with them on the map's list of shops, the centres one can walk into (public/malls.js), each at its first door.
 export const shopSource=JSON.parse(gunzipSync(readFileSync(new URL('./shops.json.gz',import.meta.url))))
 for(const place of shopSource.shops){
   venues.set('place-'+place.id,place)
@@ -325,7 +327,7 @@ network.routes.forEach((x,i)=>{if(x[0]===1||x[0]===2){const runs=busRuns(unpack(
 export const transit=gzipSync(JSON.stringify({date:network.date,stops:network.stops,routes:network.routes,busLanes}))
 // Main roads, towns and outline of the whole country for the map (tools/pack-country.mjs), with the named places.
 const {query,...nation}=JSON.parse(gunzipSync(readFileSync(new URL('./country.json.gz',import.meta.url))))
-export const country=gzipSync(JSON.stringify({...nation,roads:linked(nation.roads,skiBus.routes.filter((r,k)=>k%2===0).map(r=>unpack(r[3]))),places:[...venues.values()].map(listed),
+export const country=gzipSync(JSON.stringify({...nation,roads:linked(nation.roads,skiBus.routes.filter((r,k)=>k%2===0).map(r=>unpack(r[3]))),places:[...[...venues.values()].map(listed),...malls.map(m=>[m.name,...m.doors[0].near.map(Math.round),1])],
   atms:atms.map(q=>[Math.round(q.x),Math.round(q.z),banks.findIndex(b=>b.id===q.bank)])})) // B1909: the big map's cash machines
 // Rural fallback when there is no detailed tile. Index short stretches of
 // the national map in 3 km cells. Keep ferries out of the street network.

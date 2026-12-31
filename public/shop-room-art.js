@@ -6,7 +6,7 @@ import {way} from './room-door.js'
 import {box,cyl,sign,batching,ink} from './art.js'
 import {late,finish} from './build-steps.js'
 import {brandSign} from './brand-sign.js'
-import {layout,sizes,typeOf,units,anchor} from './shop-room-rules.js'
+import {layout,sizes,typeOf} from './shop-room-rules.js'
 import {place,glossy} from './furniture-model.js'
 import {counter,shelves,wares,tone} from './furniture-set.js'
 
@@ -18,12 +18,12 @@ const words={toit:['PIIM','LEIB','PUU- JA KÖÖGIVILI','KÜLMIK'],kiosk:['AJAKIR
   raamat:['UUED RAAMATUD','LASTELE'],alko:['VEINID','KALI JA MAHL'],kalts:['KÕIK €2','VINTAGE'],loom:['KASSIDELE','KOERTELE'],sport:['JOOKS','TALI']}
 
 // B1248: the shops with a tiled floor, which mirrors softly; the others have wood, carpet or concrete.
-const tiled=new Set(['toit','kiosk','apteek','ilu','elektroonika','alko','pagar','keskus'])
+const tiled=new Set(['toit','kiosk','apteek','ilu','elektroonika','alko','pagar'])
 export const shopRoom=(w,shop,how)=>finish(shopRooming(w,shop,how))
 // B1837: the same with pauses, for a room built behind its door in the city (interiors.js).
 export function* shopRooming(w,shop,{open=false,h=7,size}={}){
   const k=typeOf(shop)
-  size??=(k.sizes||sizes)[0]
+  size??=sizes[0]
   const l=layout(shop.shop,size),{X,zb,zf}=l,g=w.root,r=seq(shop.id),pick=list=>list[Math.floor(r()*list.length)%list.length]
   const [wall,floor,trim]=k.tone,half=size.half,back=size.back,depth=7.7-back,mid=(back+7.7)/2
   // The shell: floor to the facade, the side and back walls, the street wall with its opening, the ceiling and its lamps.
@@ -46,7 +46,7 @@ export function* shopRooming(w,shop,{open=false,h=7,size}={}){
   if(late())yield // B1982: every new sign draws its letters and reads them back
   box(g,wall,0,h-.09,mid,2*half,.2,depth)
   for(let z=zb+1.5;z<zf-.5;z+=3)for(const x of X>4?[-X/2,X/2]:[0])box(g,0xfffbe8,x,h-.21,z,1.6,.05,.3)
-  if(k.layout!=='gallery')brandSign(g,shop,0,Math.min(3.55,h-.75),zb+.07,Math.min(2*X-1,shop.sign?5:7),shop.sign?.95:.8,'#'+trim.toString(16).padStart(6,'0'),'#ffffff')
+  brandSign(g,shop,0,Math.min(3.55,h-.75),zb+.07,Math.min(2*X-1,shop.sign?5:7),shop.sign?.95:.8,'#'+trim.toString(16).padStart(6,'0'),'#ffffff')
   if(late())yield
   // A few category boards hung over the floor.
   const said=words[shop.shop]||[]
@@ -124,35 +124,6 @@ export function* shopRooming(w,shop,{open=false,h=7,size}={}){
         else if(r()<.45)place(g,'potted',{x:u,y,z:v,a:r()*6,colours:{pot:c}})
         else place(g,'folded',{x:u,y,z:v,scale:1.1,colours:{cloth:c,cloth2:pick(goods)}})
       }
-    }else if(t==='unit'||t==='anchor'){
-      // A shop unit of the mall (or its food hall): the glass front's frame on a kick plate that stops the walk, the
-      // name over it, the walls between units and goods on show behind the glass.
-      const [fx,fz]=q.face,along=t==='unit'?'z':'x',fa=t==='unit'?x+fx*W/2:z+fz*D/2,len=t==='unit'?D:W,c0=t==='unit'?z:x
-      const [name,bg,fg]=t==='anchor'?anchor:units[q.name%units.length]
-      const at=(u,v)=>along==='z'?[v,u]:[u,v]
-      { const [px,pz]=at(c0,fa);w.wall(px,pz,along==='z'?.12:len,along==='z'?len:.12,.45,trim) }
-      for(let u=c0-len/2;u<=c0+len/2+.01;u+=len/Math.max(2,Math.round(len/1.8))){const [px,pz]=at(u,fa);box(g,trim,px,1.7,pz,.08,3.4,.08)}
-      { const [px,pz]=at(c0,fa);box(g,trim,px,3.45,pz,along==='z'?.14:len,.14,along==='z'?len:.14);box(g,0x2b3136,px,3.95,pz,along==='z'?.2:len,.8,along==='z'?len:.2)
-        const [sx,sz]=at(c0,fa+(along==='z'?fx:fz)*.12),b=sign(g,name,sx,3.95,sz,Math.min(len-.6,6),.62,bg,fg)
-        b.rotation.y=along==='z'?(fx>0?Math.PI/2:-Math.PI/2):(fz>0?0:Math.PI) }
-      if(t==='unit')for(const e of [-1,1])box(g,wall,x,H/2,z+e*D/2,W,H,.12)
-      // Inside: a floor of its own colour, a display table or a rail, and a shelf on the back wall.
-      box(g,pick([0xcfc7b8,0xb9c4c9,0xd8cbb8]),x,.01,z,W-.1,.02,D-.1)
-      const back=t==='unit'?x-fx*(W/2-.3):x,backZ=t==='unit'?z:z-fz*(D/2-.3)
-      if(t==='unit'){
-        box(g,trim,back,1.1,z,.5,2.2,D-1)
-        for(let v=z-D/2+.8;v<z+D/2-.6;v+=.3)box(g,pick(goods),back+fx*.3,.5+Math.floor(r()*3)*.6,v,.2,.28,.22)
-        if(r()<.5){box(g,0xeae3d6,x+fx*.2,.4,z,1,.8,2.4);for(let v=z-1;v<z+1.1;v+=.4)box(g,pick(goods),x+fx*.2,.9,v,.3,.2,.3)}
-        else{box(g,ink,x+fx*.2,1.75,z,.04,.04,2.4);for(let v=z-1.1;v<z+1.1;v+=.13)box(g,pick(goods),x+fx*.2,1.3,v,.45,.8,.04)}
-      }else{
-        // The food hall: rows of shelves behind three checkouts.
-        for(let u=-W/2+1.5;u<W/2-1;u+=3.2){box(g,trim,u,.5,z+.4,.7,.95,1.4);box(g,ink,u,1.1,z+.1,.3,.2,.3)}
-        for(let u=-W/2+1;u<W/2-.5;u+=2.4){box(g,trim,u,.9,backZ+.3,1.8,1.8,.5);for(let v=u-.8;v<u+.8;v+=.2)for(const y of [.5,1.1,1.6])box(g,pick(goods),v,y,backZ+.55,.14,.2,.16)}
-      }
-    }else if(t==='bench'){
-      w.wall(x,z,W,D,H,null);place(g,'bench',{x,z,scale:[W/1.2,H/.5,D/.64],colours:{seat:trim}})
-    }else if(t==='planter'){
-      w.wall(x,z,W,D,H,null);place(g,'bigplant',{x,z,scale:[2.5,1.3,2.5],colours:{pot:trim}})
     }else if(t==='buckets'){
       w.wall(x,z,W,D,.3,trim)
       for(let u=x-W/2+.3;u<x+W/2-.1;u+=.45)for(let v=z-D/2+.3;v<z+D/2-.1;v+=.45){

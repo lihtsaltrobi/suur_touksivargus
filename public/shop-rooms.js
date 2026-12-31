@@ -13,8 +13,7 @@ import {G,p,w,testApi,onSetup} from './game.js'
 
 // The counter of a place: the shop object shops.js menu() and buy() take. Its id is the kind, whose wares hold the goods.
 export function counterOf(place){
-  // The mall's kiosk island sells the kiosk's goods (shop-room-rules.js types.keskus.wares).
-  const k=typeOf(place),id=k.wares||place.shop,sold=Object.hasOwn(wares,id)?wares[id]:null
+  const k=typeOf(place),id=place.shop,sold=Object.hasOwn(wares,id)?wares[id]:null
   return {id,name:place.name,kind:k.type,line:sold?.line||'Tere tulemast! Vaadake ringi.',menu:sold?.menu||[],
     gifts:giftKinds.includes(place.shop),
     // Bought only while still in this shop: in its room in the house, or in its separate room.

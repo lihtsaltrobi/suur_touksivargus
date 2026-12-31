@@ -31,13 +31,12 @@ const eligible=d=>!d.info&&d.places.length===1&&d.places[0].id!==clubId
 // makes new doors, measured again). B1442: a shop tries its sizes from the largest down (shop-room-rules.js).
 const shopOf=d=>!!typeOf(d.places[0])
 // The ground another door's room takes: its own when measured, else the smallest a shop could take, else the plain room.
-const sizesOf=d=>typeOf(d.places[0])?.sizes||sizes
-const claim=o=>o.seam?.ok?o.seam.f:shopOf(o)?o.seam?null:frameOf(o,sizesOf(o).at(-1)):frameOf(o)
+const claim=o=>o.seam?.ok?o.seam.f:shopOf(o)?o.seam?null:frameOf(o,sizes.at(-1)):frameOf(o)
 function measure(d){
   // A shop takes the largest size within one house first (no party wall of the city's showing inside), then the
   // largest across houses that stand together.
   let wide=null
-  for(const size of shopOf(d)?sizesOf(d):[null]){
+  for(const size of shopOf(d)?sizes:[null]){
     const r=measureAt(d,size)
     if(r.ok&&(!size||r.houses.size===1))return r
     if(r.ok)wide??=r
@@ -52,9 +51,6 @@ function measureAt(d,size){
     const g=size||shopOf(o)?claim(o):frameOf(o)
     if(g&&overlaps(f,g))return {ok:false}
   }
-  // B1442: the mall's gallery stands behind the landmark's own door (place.fixed): every solid of the landmark under it
-  // (the walls, the raised parts and the glass porch the door is in) gives way inside, no fitting asked.
-  if(typeOf(d.places[0])?.fixed)return fixed(d,f,street,size)
   const reach=Math.max(12,Math.hypot(f.r.half,f.r.back)+2)
   for(const t of town.tiles.values())for(const b of t.solids)
     if(b.line&&!b.base&&b.maxX>f.x-reach&&b.minX<f.x+reach&&b.maxZ>f.z-reach&&b.minZ<f.z+reach)near.push(b)
@@ -65,14 +61,6 @@ function measureAt(d,size){
   const y0=level(f,(x,z)=>town.height(x,z),street)
   const h=y0==null?0:Math.min(r.h,+(r.h-(y0-street)).toFixed(2))
   return h>=room.low?{ok:true,f,y0,h,street,houses:new Set(houses),size}:{ok:false}
-}
-function fixed(d,f,street,size){
-  const points=samples(f,1.5),houses=new Set()
-  let hi=-Infinity
-  for(const q of points)hi=Math.max(hi,town.height(q.x,q.z))
-  for(const t of town.tiles.values())for(const b of t.solids)if(points.some(q=>inside(b,q.x,q.z,0)))houses.add(b)
-  const y0=+(Math.max(hi,street)+.03).toFixed(3)
-  return y0-street>.6?{ok:false}:{ok:true,f,y0,h:room.tall,street,houses,size}
 }
 // The shut door's parts drawn with the tile (places.js entrances) go while the open one stands (B1160: door-parts.js).
 const shut=(d,away)=>hideParts(d,'room',away)

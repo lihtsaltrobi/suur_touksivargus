@@ -70,8 +70,7 @@ export function* planDoors(town,places,near,inside){
   for(const place of places){
     if(place.id===museum)continue // B1473: Raeapteek's own door (shop-art.js) serves this house
     if(ermServes(place))continue // B1613: Eesti Rahva Muuseum's own doors (erm.js) serve it and its theatre
-    // B1442: the mall's door stands where its landmark's walk-in porch is (tools/pack-shops.mjs).
-    const door=place.fixed?{x:place.door[0],z:place.door[1],a:place.door[2]}:frontageFor(place,null,inside,near)
+    const door=frontageFor(place,null,inside,near)
     const same=door&&plan.find(o=>!o.info&&Math.hypot(o.x-door.x,o.z-door.z)<2.2)
     if(same)same.places.push(place)
     else if(door)plan.push({...door,y:town.height(door.x,door.z),places:[place]})

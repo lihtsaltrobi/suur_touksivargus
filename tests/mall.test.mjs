@@ -15,6 +15,8 @@ import {validBench,heading} from '../public/bench-rules.js'
 const has={
   'keskus-viru':{floors:[-1,0,1,2,3],doors:['estonia','laikmaa','laikmaa-all','narva','tammsaare'],shops:150,file:'viru'},
   'keskus-ylemiste':{floors:[0,1],doors:['ida','laane','louna','pohja'],shops:150,file:'ulemiste'},
+  'keskus-kristiine':{floors:[0,1],doors:['endla','tulika'],shops:100,file:'kristiine'},
+  'keskus-solaris':{floors:[-2,-1,0,1,2,3,4],doors:['estonia-pst','kagu','vabaduse'],shops:75,file:'solaris'},
 }
 for(const data of malls){
 const test=(name,f)=>run(data.name+': '+name,f),own=has[data.id]
@@ -154,7 +156,7 @@ test('shops have names of their own, made up, and a sign lists those of each flo
   assert.deepEqual(plan(data).levels.map(l=>l.units.map(u=>u.name)),m.levels.map(l=>l.units.map(u=>u.name)))
   const {shopWords,mallWords}=await import('../public/parody-names.js'),nouns=new Set([...Object.values(shopWords.nouns),...Object.values(mallWords)].flat())
   for(const n of names)assert.ok(shopWords.stems.some(s=>n.startsWith(s+' ')&&nouns.has(n.slice(s.length+1))),n)
-  for(const l of m.levels){const d=directory(l,11);assert.ok(d.length>=6&&d.length<=11);assert.ok(l.things.some(t=>t.t==='board'),'a sign on '+l.n)}
+  for(const l of m.levels){const d=directory(l,11);assert.ok(d.length>=Math.min(6,l.units.filter(u=>u.name).length)&&d.length<=11);assert.ok(l.things.some(t=>t.t==='board'),'a sign on '+l.n)}
   for(const l of m.levels)for(const t of l.things)if(t.t==='bench')assert.ok(validBench(heading((t.a||0)+Math.PI)))
 })
 test('the server takes the centre as a room, so that others see one there',async()=>{
