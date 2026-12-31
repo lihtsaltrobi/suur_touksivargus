@@ -29,6 +29,10 @@ export const hoof=(hard,d=0,own=false)=>heard(d,(q,k,t)=>hard?(puff(q,t,.06,1500
 export const snort=(d=0,own)=>heard(d,(q,k,t)=>{puff(q,t,.35,900,.8,.16*k);puff(q,t+.12,.3,600,.8,.12*k)},own)
 export const neigh=(d=0,own)=>heard(d,(q,k)=>voice(q,'sawtooth',[[0,620],[.2,1050],[.55,880],[.9,620],[1.25,430]],.13*k,1300,11),own)
 export const moo=d=>heard(d,(q,k)=>voice(q,'sawtooth',[[0,120],[.35,168],[1.1,160],[1.5,105]],.22*k,420))
+// B2206: a cow that was pushed over says so, long and falling; how she breathes in her sleep; and how she comes down.
+export const offended=d=>heard(d,(q,k)=>voice(q,'sawtooth',[[0,130],[.25,215],[.7,190],[1.2,150],[2,84]],.26*k,480,5))
+export const snore=d=>heard(d,(q,k,t)=>{voice(q,'sawtooth',[[0,46],[.7,58],[1.1,50]],.10*k,190,21);puff(q,t+1.35,.9,420,.7,.07*k)})
+export const thump=d=>heard(d,(q,k,t)=>{puff(q,t,.35,90,1.1,.9*k,'lowpass');puff(q,t+.03,.25,240,.8,.3*k)})
 export const baa=d=>heard(d,(q,k)=>voice(q,'sawtooth',[[0,390],[.15,430],[.6,400],[.75,350]],.10*k,1100,9))
 export const creak=d=>heard(d,(q,k)=>voice(q,'square',[[0,240],[.4,330],[.55,290],[1,410]],.07*k,1700,23))
 export const calls={lehm:moo,lammas:baa,hobune:neigh}

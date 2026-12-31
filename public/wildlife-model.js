@@ -45,7 +45,7 @@ const looks={
 const paints=new Map()
 const paint=c=>{if(!paints.has(c))paints.set(c,new T.MeshBasicMaterial({color:c}));return paints.get(c)}
 function put(g,shape,name,coat){
-  for(const [area,geo] of shapes.get(shape).pieces.get(name))g.add(new T.Mesh(geo,paint(coat?.[area]??looks[shape][area]??common[area])))
+  for(const [area,geo] of shapes.get(shape).pieces.get(name)){const m=new T.Mesh(geo,paint(coat?.[area]??looks[shape][area]??common[area]));m.userData.area=area;g.add(m)}
   return g
 }
 // The left one of a pair: the right one mirrored, its triangles turned round so that they still look outwards.

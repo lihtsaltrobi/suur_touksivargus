@@ -9,6 +9,7 @@ import {stride} from './horse-gait.js'
 import {sendUsed} from './effect-view.js'
 import {hash} from './herd-rules.js'
 import {crowds} from './put-away.js'
+import {posed as cowPose} from './cow-model.js'
 
 export const steps=12,runs=10,ready=()=>horses()&&wildlife()
 const poses=['stand','graze','lie',...Array.from({length:steps},(_,i)=>'walk'+i)]
@@ -19,7 +20,10 @@ const builds={
   lammas:{fore:-.22,hind:.42,x:.13,belly:.36,neck:[-.36,.86,2.05,1.32],sink:.30,stride:.72,lift:.08}
 }
 const base=(kind,tag)=>{const root=new T.Group(),g=new T.Group();g.rotation.y=Math.PI;root.add(g);beast(g,kind,tag);return bakedGeometry([root])}
+// B2206: the two sleeps of a cow on her feet, with the joints of the figure that takes her place when one stands by her.
+const asleep={doze:.3,sleep:.8}
 function bent(kind,pose){
+  if(asleep[pose])return cowPose({depth:asleep[pose]})
   const geo=base(kind,0xffd23f),b=builds[kind],a=geo.attributes.position.array,at=pose.startsWith('walk')?+pose.slice(4)/steps:-1
   const [n0,ny,reach,turn]=b.neck
   for(let i=0;i<a.length;i+=3){
@@ -70,7 +74,7 @@ export function pools(max=220,farMax=700){
   }
   return {group,made,
     // All shapes ahead of time, one at a time (a few ms each): next() until it returns false.
-    next(){for(const kind of ['lehm','lammas','hobune'])for(const pose of [...poses,...(kind==='hobune'?Array.from({length:runs},(_,i)=>'run'+i):[]),'far'])if(!made.has(kind+':'+pose)){pool(kind,pose);return true}return false},
+    next(){for(const kind of ['lehm','lammas','hobune'])for(const pose of [...poses,...(kind==='lehm'?Object.keys(asleep):[]),...(kind==='hobune'?Array.from({length:runs},(_,i)=>'run'+i):[]),'far'])if(!made.has(kind+':'+pose)){pool(kind,pose);return true}return false},
     clear(){all.clear();for(const mesh of made.values()){mesh.count=0;mesh.visible=false}},
     add(kind,pose,x,y,z,a,scale,tint){
       const mesh=pool(kind,pose),i=mesh.count
