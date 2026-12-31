@@ -68,7 +68,11 @@ async function page(i){
       else if(held.delete(1))await send(held.size?'touchMove':'touchEnd')
       me.on=on
     }
-    else if(on!==me.on){for(const [k,a,b] of [['KeyW',!!on,!!me.on],['ShiftLeft',on==='run',me.on==='run'],['KeyD',on==='D',me.on==='D'],['KeyA',on==='A',me.on==='A']])if(a!==b)await page.keyboard[a?'down':'up'](k);me.on=on}
+    else if(on||me.on){ // the game lets go of all keys when a mission takes one elsewhere; as a player would, the bot then presses anew
+      const has=await page.evaluate(()=>[...g.G.keys])
+      for(const [k,a,b] of [['KeyW',!!on,!!me.on],['ShiftLeft',on==='run',me.on==='run'],['KeyD',on==='D',me.on==='D'],['KeyA',on==='A',me.on==='A']])if(a!==b||a&&!has.includes(k)){if(a&&b)await page.keyboard.up(k);await page.keyboard[a?'down':'up'](k)}
+      me.on=on
+    }
   }
   me.pick=async n=>{ // the n-th answer on the screen
     if(cdp){const q=await middle('#askMenu:not([hidden]) li:nth-of-type('+(n+1)+') button');if(q)await tapAt(...q)}
