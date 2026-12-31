@@ -10,7 +10,7 @@ import {rules,art,root,parts} from './deep.js'
 import {ships,waterline as sea} from './yacht.js'
 import {afloat} from './ships.js'
 import {boats} from './boat-rules.js'
-import {view as bookOf} from './nature-book.js'
+import {view as bookOf,extend} from './nature-book.js'
 import {toast} from './hud.js'
 import {show} from './screen.js'
 import * as sound from './sound.js'
@@ -251,7 +251,7 @@ function hear(m){
   }
   if(m.up){crew.lit='';if(!seenGot.has(m.up))toast('Haaratsis on '+wrecks[m.up].find.name+' · sul on see juba')}
 }
-onSetup(()=>{net.onWreck=hear})
+onSetup(()=>{net.onWreck=hear;extend('wreck',{busy:()=>!!aboard()})}) // that there is a book is said ashore, not over the grab
 
 onFrame(504.9,dt=>{ // before sub.js puts the camera where this place is
   const m=aboard()

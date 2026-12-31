@@ -84,9 +84,10 @@ await sleep(3000)
 const land=await one.page.evaluate(()=>{const c=document.querySelector('#map canvas,canvas#map,#minimap canvas,canvas#minimap');if(!c)return 'no map';const o=c.getContext('2d'),d=o.getImageData(c.width*.3,c.height*.2,c.width*.4,c.height*.2).data;let n=0,sea=0;for(let i=0;i<d.length;i+=4){n++;if(d[i+2]>d[i]+40)sea++}return Math.round(sea/n*100)});console.log('  sea on the minimap: '+land+' %')
 await A.shot('surface')
 const before=await A.st(),beforeB=B&&await B.st()
-await A.hold('ShiftLeft',6200);await sleep(1500);let s=await A.st()
+await A.said();await A.hold('ShiftLeft',6200);await sleep(1500);let s=await A.st();if(!s.deep)console.log('  not under: '+JSON.stringify([s.depth,await A.said(),s.line,await one.page.evaluate(()=>({floor:test.sub.floor(),pad:document.querySelector('#pad')?.innerText,modal:!!g.ui.modal,still:g.ui.still}))]))
 ok('the first dive makes no new shader program',s.d!==0&&s.deep&&s.programs===before.programs,[before.programs,s.programs,s.depth]);if(B){const t=await B.st();ok('nor for the companion',t.deep&&t.programs===beforeB.programs,[beforeB.programs,t.programs])}
 console.log('  draws below: '+s.calls)
+const heard0=await one.page.evaluate(async()=>{const q=await import('./sound.js');return {ctx:!!q.audio(),at:Math.round(q.drownedAt())}});ok('the world sounds muffled below',heard0.at<700,heard0)
 
 // The sonar: found by ear, told to the captain.
 const S=B||A;await S.press('KeyR');s=await S.st();ok('R: at the sonar',s.post==='sonar',s.line);const heard=await search(S)
@@ -130,6 +131,12 @@ if((await A.st()).post)await A.press('KeyR')
 s=await A.st();await put(one.page,s.x,s.z,s.a,3.2);await sleep(300)
 await one.page.evaluate(async()=>{const l=(await import('./ships.js')).afloat();window.__ship={x:g.p.x,z:g.p.z,a:0,beam:26,length:180};l.push(l[0]?[window.__ship]:[window.__ship])})
 await sleep(400);const roof=await one.page.evaluate(()=>test.sub.roof());await sleep(4500);s=await A.st();console.log('  under a ferry: roof '+roof+', depth '+s.boat.d.toFixed(1))
+if(!alone){
+  // Sunk at the shore: whoever was aboard is in the water at the surface, or on the land beside it.
+  await put(one.page,-288,-1545,2.59,0);await sleep(1500);for(const P of [A,B])await P.page.waitForFunction(()=>!test.loading?.active&&!debug.landing,null,{timeout:60000});await sleep(3500)
+  await one.page.evaluate(()=>{g.G.boat.wear=2.95;g.G.boat.speed=9});void A.hold('KeyW',2500);await until(async()=>!await one.page.evaluate(()=>!!g.G.boat),9000);await sleep(5000)
+  for(const [n,P] of [['the captain',A],['the companion',B]]){const q=await P.page.evaluate(()=>({seat:!!g.p.seat,boat:!!g.G.boat,y:g.p.y,sea:test.sub.level(g.p.x,g.p.z),x:g.p.x,z:g.p.z,room:g.p.room,dead:!!g.p.dead,swims:!!g.p.swimming}));ok(n+' is out of the sunk boat',!q.seat&&!q.boat&&!q.dead&&q.room==='city'&&Math.abs(q.y-q.sea)<4,q)}
+}
 ok('no page errors',!one.errors?.length&&!two?.errors?.length,[one.errors,two?.errors])
 }catch(e){ok('ran to the end',false,(e.stack||e.message).slice(0,600))}
 finally{await browser.close()}
