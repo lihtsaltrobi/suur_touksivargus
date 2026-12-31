@@ -1,7 +1,6 @@
 // B2066: the phone's "Sõidukid" (B2079; "Autod" before): one's own cars, and having them brought to the street (server/msg/autod.mjs); B2343: cars are
-// bought in the salon (plugins/salong) and B2344: helicopters at their yard (heli-yard.js), here are only their prices and the way there; boats and yachts
-// are still bought here. The car is
-// an ordinary ride in the city with an 'own-' id (autod-rules.js); the server keeps who owns it.
+// bought in the salon (plugins/salong), B2344: helicopters at their yard (heli-yard.js) and B2345: boats and yachts at their quay (boat-quay.js); here are only
+// their prices and the way there. Only the submarines, which have no shop yet, are bought here. The car is an ordinary ride in the city with an 'own-' id (autod-rules.js); the server keeps who owns it.
 import {catalogue,crafts,craftBy,kindOf,goods,sellFor,mostCrafts,colors,css,most,delivery,recovery,isOwn,atGate,garages,upgradeCost,square,homeBays,homeGateAt,exitAt} from './autod-rules.js'
 import {byCard,payLabel} from './pay-rules.js'
 import {garage as shared,friends,invitesNow} from './garage-state.js'
@@ -16,14 +15,13 @@ import {unseat} from './rides.js'
 import {enter,exit} from './rooms.js'
 import {homes} from './luxury-rules.js' // B2074
 import {byId} from './plugins/maakler/rules.js'
-import {sales} from './salon-rules.js' // B2343
+import {sales,wareOf} from './salon-rules.js' // B2343
 import {choose,pickCraft} from './salon-state.js'
 
 let box,view=null,tab='mine',busy=false
-// B2069: the shop's shelves, each with what is chosen on it. offer: this page's name for the next purchase, so a button
+// B2092: the submarines and which of them is chosen. offer: this page's name for the next purchase, so a button
 // pressed twice buys once (server/autod.mjs buy).
-const shelf=(goods,icon)=>({goods,icon,type:goods[0].type,color:(goods[0].paints||colors)[0]})
-const shops={boat:shelf(crafts.filter(c=>c.kind==='boat'),'boat'),yacht:shelf(crafts.filter(c=>c.kind==='yacht'),'boat')}
+const subs=crafts.filter(c=>c.sub),pick={type:subs[0].type,color:subs[0].paints[0]}
 const naming=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12)
 let from='' // B2344: which shop the last purchase was asked from (garage-state.js shops)
 let offer=naming(),moving=null,selling=null,lost=null,coming=null
@@ -128,7 +126,7 @@ function mine(){
   const cars=view?.cars||[],others=view?.crafts||[]
   const flock=['yacht','heli','boat'].map(kind=>[kind,others.filter(c=>c.kind===kind&&craftBy[c.type])]).filter(([,l])=>l.length)
     .map(([kind,l])=>card(heading({yacht:'Jaht',heli:'Kopterid',boat:'Paadid'}[kind],String(l.length)),...l.flatMap(own)))
-  if(!cars.length)return [flock.length?null:empty('autod','Sul pole veel oma sõidukit','Auto ostad autosalongist ja kopteri kopteriõuelt: teed näitavad „Autod“ ja „Kopterid“ ülal. Paadi saad osta siit. Mis sa ostad, on sinu: Kapajev ja Jasper seda ei osta.'),...flock,garage()]
+  if(!cars.length)return [flock.length?null:empty('autod','Sul pole veel oma sõidukit','Auto ostad autosalongist, kopteri kopteriõuelt, paadi ja jahi paadikailt: hinnad ja tee näitavad „Autod“, „Kopterid“, „Paadid“ ja „Jahid“ ülal. Mis sa ostad, on sinu: Kapajev ja Jasper seda ei osta.'),...flock,garage()]
   return [heading('Autod',cars.length+' / '+most),list(...cars.map(c=>{
     const k=catalogue.find(x=>x.type===c.type)
     const where=c.bay!=null?chip('Garaažis · koht '+(c.bay+1),'good'):c.place&&byId[c.place]?chip('Kodus garaažis','good'):c.wreck?chip('Romu','bad'):c.out?chip('Linnas'):chip('Ootel')
@@ -155,21 +153,23 @@ function sure(){
 // for whoever gets there.
 const wanted={}
 const telling={car:['Salongis on see juba pöördlaual.','Autosid müüakse kohapeal: istu sisse, vali värv ja rehvid, tee proovisõit ja sõida omaga minema.'],
-  heli:['Räägi õuel müüjaga või astu selle hinnasildi juurde.','Koptereid müüakse kohapeal: istu sisse, vali värv, tee tasuta proovilend ja lenda omaga minema.']}
+  heli:['Räägi õuel müüjaga või astu selle hinnasildi juurde.','Koptereid müüakse kohapeal: istu sisse, vali värv, tee tasuta proovilend ja lenda omaga minema.'],
+  boat:['Räägi kail müüjaga või astu selle hinnasildi juurde.','Paate müüakse kohapeal: astu pardale, vali värv, tee tasuta proovisõit ja sõida omaga minema.'],
+  yacht:['Räägi kail müüjaga või astu selle hinnasildi juurde.','Jahti müüakse kohapeal: käi see otsast lõpuni läbi, vali värv ja sõida omaga minema.']}
 function prices(sale){
-  const goods=tab==='car'?catalogue:crafts.filter(c=>c.kind===tab),near=[...sale.sites].sort((a,b)=>distance(a)-distance(b)),k=goods.find(c=>c.type===wanted[tab])
-  const want=c=>{wanted[tab]=c.type;if(tab==='car')choose({type:c.type});else pickCraft(tab,c.type);draw()}
+  const goods=tab==='car'?catalogue:crafts.filter(c=>wareOf(c.type)===tab),near=[...sale.sites].sort((a,b)=>distance(a)-distance(b)),k=goods.find(c=>c.type===wanted[tab])
+  const want=c=>{wanted[tab]=c.type;if(tab==='car')choose({type:c.type});else pickCraft(sale.sites[0].kind,c.type);draw()}
   return [card(heading(k?k.name:sale.name,k&&euro(k.price)),note(k?k.line+' '+telling[tab][0]:telling[tab][1]),
-    ...near.map((s,i)=>keyed(button('Juhata kohale · '+s.town+' · '+distanceText(distance(s)),()=>show(sale.name,s),i?'':'go'),'tee'+s.id))),
-    list(...goods.map(c=>row({lead:tab==='car'?'autod':tab,title:c.name,sub:c.line,value:c.type===wanted[tab]?chip(euro(c.price),'good'):euro(c.price),fn:()=>want(c)})))]
+    ...near.map((s,i)=>keyed(button('Juhata kohale · '+s.town+' · '+distanceText(distance(s)),()=>show(sale.name,s.way||s),i?'':'go'),'tee'+s.id))),
+    list(...goods.map(c=>row({lead:tab==='car'?'autod':tab==='yacht'?'boat':tab,title:c.name,sub:c.line,value:c.type===wanted[tab]?chip(euro(c.price),'good'):euro(c.price),fn:()=>want(c)})))]
 }
-function shop(){
-  if(sales[tab])return prices(sales[tab])
-  const pick=shops[tab],k=pick.goods.find(c=>c.type===pick.type),paints=k.paints||colors
-  const swatch=swatches(paints.map(c=>({id:c,name:css(c),look:css(c)})),pick.color,c=>{pick.color=c;draw()})
+// B2092: the submarines: they have no place of their own to be bought at.
+function submarines(){
+  const k=subs.find(c=>c.type===pick.type)
+  const swatch=swatches(k.paints.map(c=>({id:c,name:css(c),look:css(c)})),pick.color,c=>{pick.color=c;draw()})
   // One row a thing, the chosen one marked: long made-up names fit on a row, not on a tile.
-  const choose=list(...pick.goods.map(c=>row({lead:pick.icon,title:c.name,sub:c.line,value:c.type===pick.type?chip(euro(c.price),'good'):euro(c.price),fn:()=>{pick.type=c.type;if(c.paints)pick.color=c.paints[0];offer=naming();draw()}})))
-  return [card(heading({boat:'Vali paat või allveelaev',yacht:'Vali jaht'}[tab]),choose),
+  const choose=list(...subs.map(c=>row({lead:'boat',title:c.name,sub:c.line,value:c.type===pick.type?chip(euro(c.price),'good'):euro(c.price),fn:()=>{pick.type=c.type;pick.color=c.paints[0];offer=naming();draw()}})))
+  return [card(heading('Allveelaevad'),note('Allveelaevu kail ei ole: neid saad osta siit.'),choose),
     card(heading(k.name,euro(k.price)),note(k.line),heading('Värv'),swatch,
       facts(['Makseviis',payLabel()],['Toomine',delivery?euro(delivery):'tasuta'],['Romu tagasi',euro(recovery(k))],['Müües saad tagasi',euro(sellFor(k))],['Koptereid, paate ja jahte',(view?.crafts?.length||0)+' / '+mostCrafts]),
       keyed(button('Osta · '+euro(k.price),()=>ask({buy:{type:k.type,color:pick.color,price:k.price,key:offer,card:cardFor(k.price)}}),'go'),'buy'))]
@@ -177,7 +177,7 @@ function shop(){
 function draw(){
   if(!box||!open())return
   if(!view){redraw(box,empty('autod','Laen sõidukeid…'));return}
-  redraw(box,segmented([{id:'mine',text:'Minu'},{id:'car',text:'Autod'},{id:'heli',text:'Kopterid'},{id:'boat',text:'Paadid'},{id:'yacht',text:'Jahid'}],tab,t=>{tab=t;lost=selling=moving=null;draw()},{label:'Vaade'}),...calls(),...(tab==='mine'?mine():shop()),...sure(),...where())
+  redraw(box,segmented([{id:'mine',text:'Minu'},{id:'car',text:'Autod'},{id:'heli',text:'Kopterid'},{id:'boat',text:'Paadid'},{id:'yacht',text:'Jahid'}],tab,t=>{tab=t;lost=selling=moving=null;draw()},{label:'Vaade'}),...calls(),...(tab==='mine'?mine():[...prices(sales[tab]),...tab==='boat'?submarines():[]]),...sure(),...where())
 }
 function got(m){
   // B2144: an invite into a friend's garage, and the garage the garage room shows.

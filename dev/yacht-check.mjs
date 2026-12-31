@@ -3,7 +3,7 @@
 // the ship goes, flown off it and landed on it again, the rubber boat, and all of it there after a reload. (How still the deck is: yacht-deck-check.mjs.)
 //   DEBUG=1 PORT=9110 MONEY_CREDIT_MAX=1000000 MONEY_EARN_BURST=9000000 GRAFFITI_DB=:memory: APARTMENT_DB=:memory: node server.mjs
 //   node dev/yacht-check.mjs http://127.0.0.1:9110 [folder for pictures] [--input keys|touch|pad]
-import {boughtHeli} from './salon-buy.mjs' // B2344
+import {boughtCraft} from './salon-buy.mjs' // B2344, B2345
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 import {parseArgs} from './shots-rules.mjs'
@@ -68,10 +68,11 @@ const copter=(page,id)=>page.evaluate(id=>{const s=test.yacht.ships.get(id)?.pos
 try{
   await a.evaluate(()=>test.bank.purse.change(900000,'test'));await sleep(700)
   const c0=await a.evaluate(()=>test.bank.purse.cash)
-  await autod();await pick(/^Jahid$/);await sleep(400);await shot(a,'pood');await pick(/^Osta · /);await sleep(1000)
-  const c1=await a.evaluate(()=>test.bank.purse.cash);ok('bought in the phone',c0-c1===450000,[c0,c1])
-  await pick(/^Too jaht$/);await sleep(1200);await shot(a,'minu')
-  const id=await a.evaluate(()=>[...test.yacht.ships.keys()][0]),s0=await ship(a,id),s1=await until(()=>ship(b,id))
+  await autod();await pick(/^Jahid$/);await sleep(400);await shot(a,'pood');ok('the phone has its price and the way, and sells none',await a.evaluate(()=>/Juhata kohale/.test(document.querySelector('#autodApp').innerText)&&!/Osta/.test(document.querySelector('#autodApp').innerText)));await phone(false)
+  const buy=await boughtCraft(a,'merineitsi');if(!buy.bought)throw Error('not bought '+buy.error);await sleep(1000)
+  const c1=await a.evaluate(()=>test.bank.purse.cash);ok('bought at the quay',c0-c1===450000,[c0,c1])
+  await autod();await pick(/^Minu$/);await sleep(400);await pick(/^Too siia$/);await sleep(1200);await shot(a,'minu')
+  const id=await a.evaluate(()=>[...test.yacht.ships.keys()].find(k=>k!=='naidisjaht')),s0=await ship(a,id),s1=await until(()=>ship(b,id))
   if(!ok('it lies on the sea, at one place for both',!!s0&&!!s1&&Math.hypot(s0.x-s1.x,s0.z-s1.z)<.05,[s0,await toast(a)]))throw Error('no ship')
   // The friend climbs up uninvited, then comes by invitation.
   await b.evaluate(id=>{const s=test.yacht.ships.get(id).pose;Object.assign(g.p,Y.toWorld(s,{x:0,y:-1,z:28.2,a:0}));g.G.vy=0;g.net.update()},id);await loaded(b)
@@ -92,7 +93,7 @@ try{
   ok('both sit in it',await b.evaluate(()=>!!g.p.bench&&g.net.players.some(q=>q.id!==g.net.id&&q.bench&&q.deck)));await a.evaluate(()=>{g.p.a+=2.3;g.G.pitch=.35});await sleep(500);await shot(a,'mullivann')
   await press(a);await press(b);await sleep(800);ok('and stand up on the deck',await a.evaluate(()=>!g.p.bench&&g.p.deck?.y>6))
   // A helicopter of one's own onto the pad while the ship goes, off it and back onto it.
-  const m=await boughtHeli(a,'saask'),heli=m?.bought;await at(a,id,{x:.75,y:6.4,z:3.4,a:0});await sleep(900)
+  const m=await boughtCraft(a,'saask'),heli=m?.bought;await at(a,id,{x:.75,y:6.4,z:3.4,a:0});await sleep(900)
   const q=await a.evaluate(id=>{const q=test.own.place('saask',g.p,id);return q&&{x:q.x,y:q.y,z:q.z,a:q.a,on:q.on}},heli),r=await send(a,{call:{id:heli,...q}});ok('a helicopter comes onto the pad',!!q?.on&&r?.called===heli,[q,r?.error])
   await sleep(1500);const h0=await Promise.all([copter(a,id),copter(b,id)]);await sleep(3000);const h1=await Promise.all([copter(a,id),copter(b,id)]);ok('and stands still on it in both pages while the ship goes',[...h0,...h1].every(q=>q&&Math.hypot(q[0],q[1]-3.2,q[2]-15.2)<.06),[h0,h1])
   await at(a,id,{x:2.9,y:3.25,z:15.2,a:1.57});await offers(a,/lenda/);await press(a);ok('the owner gets in',await until(()=>a.evaluate(()=>!!g.G.heli)));await sleep(3200);await shot(b,'kopter')

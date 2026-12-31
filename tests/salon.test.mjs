@@ -51,10 +51,10 @@ test('a car is bought in the salon and nowhere else, whatever a page says',()=>{
   for(const s of sites){x.p.room='salong';x.p.spot={x:s.x+5,z:s.z-3};const r=x.buy(q);assert.ok(isOwn(r.bought));assert.equal(r.site,s.id)}
   assert.equal(x.cash(),before-2*byType.Laada.price)
 })
-test('boats and yachts are still bought in the phone until they get a place of their own',()=>{
-  assert.deepEqual(Object.keys(sales),['car','heli'])
+test('B2345: only the submarines, which have no place of their own, are still bought in the phone',()=>{
+  assert.deepEqual(Object.keys(sales),['car','heli','boat','yacht'])
   const x=world(9e6);x.p.room='city'
-  for(const kind of ['boat','yacht']){const c=crafts.find(c=>c.kind===kind);assert.ok(x.buy({type:c.type,color:(c.paints||colors)[0]}).bought,kind)}
+  for(const c of crafts){const r=x.buy({type:c.type,color:c.paints[0]});if(c.sub)assert.ok(r.bought,c.type);else assert.ok(r.error,c.type)}
 })
 test('one price for car and tyres; the car sells for what it was worth, the tyres stay on it',()=>{
   const x=world(),before=x.cash(),sum=total('Car','winter')

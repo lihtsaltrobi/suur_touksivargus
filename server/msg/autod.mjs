@@ -9,7 +9,7 @@ import {validDeck} from '../../public/yacht-rules.js'
 import {validState} from '../state.mjs'
 import {worn} from './tyres.mjs' // B2291
 import {here,homeCars,garaged} from './homelock.mjs' // B2074
-import {sales,placeOf,total} from '../../public/salon-rules.js' // B2343
+import {sold,placeOf,total} from '../../public/salon-rules.js' // B2343
 import {known} from '../../public/tyre-rules.js'
 import {standAt,padAt} from './salon.mjs'
 
@@ -170,7 +170,7 @@ export const autod={
     }
     if(o.buy&&typeof o.buy==='object'){
       // B2343: what has a place of its own (public/salon-rules.js sales) is bought there and nowhere else, whatever a page says.
-      const type=String(o.buy.type||''),no=error=>w.send(s,{autod:{...view(w,p.uid),error}}),sale=sales[kindOf(type)],site=sale&&placeOf(kindOf(type),p)
+      const type=String(o.buy.type||''),no=error=>w.send(s,{autod:{...view(w,p.uid),error}}),sale=sold(type),site=sale&&placeOf(kindOf(type),p)
       if(sale&&!site)return no(sale.say)
       const tyre=site&&known(o.buy.tyre)?o.buy.tyre:'',to=site&&kindOf(type)==='car'&&o.buy.to||'',full=to&&noRoom(w,p.uid,to)
       if(full)return no(full)
@@ -178,9 +178,9 @@ export const autod={
       if(r.error)return no(r.error)
       tell(w,p.uid,r.money)
       if(!site)return w.send(s,{autod:{...view(w,p.uid),bought:r.car.id}})
-      // B2344: a helicopter waits on a pad of the yard; when all are taken it is owned all the same, and brought by the phone.
+      // B2344: a helicopter waits on a pad of the yard, B2345: a boat or a yacht at a berth of the quay; when all are taken it is owned all the same, and brought by the phone.
       if(kindOf(type)!=='car'){
-        const pad=padAt(w,site),own=w.autod.craft(r.car.id),on=pad&&{...pad,y:p.y};if(on&&own&&stand(w,own,on))w.autod.place(own.id,on)
+        const on=padAt(w,site,kindOf(type),p.y),own=w.autod.craft(r.car.id);if(on&&own&&stand(w,own,on))w.autod.place(own.id,on)
         return w.send(s,{autod:{...view(w,p.uid),bought:r.car.id,site:site.id,...w.room('city').values[craftKey(r.car.id)]?{}:{to:'phone'}}})
       }
       // Into the garage that was chosen, else before the hall.

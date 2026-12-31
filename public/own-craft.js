@@ -1,7 +1,7 @@
 // B2069: helicopters and boats of one's own in the city (craft-types.js, server/msg/autod.mjs): where one is brought, the boats
 // that lie at the shore, getting into them, and their marks on the map. Bought, brought and sold in the phone's "Autod"
 // (autod.js). A helicopter standing somewhere and its flight are heli.js, sailing is boats.js: both know these beside their own.
-import {craftBy,isOwn} from './autod-rules.js'
+import {craftBy,isOwn,apart} from './autod-rules.js'
 import {mineOf} from './own-craft-state.js'
 import {landingFor,berthFor,bearing,farText,nearestOf,fromHull} from './own-place-rules.js'
 import {float,isSub} from './sub-rules.js'
@@ -15,6 +15,7 @@ import {onYard} from './fuel-yard-rules.js'
 import {anchorage,toWorld,pad as helipad,size as shipSize} from './yacht-rules.js' // B2079
 import {ships} from './yacht.js'
 import {inLanes} from './yacht-way.js' // B2187
+import {quay as sales,saleDecks,world} from './sale-yard-rules.js' // B2345
 import {boatModel,deckAt,water as sails,embark,shore} from './boats.js'
 import {jettyFloor} from './ships.js'
 import {snelli} from './streets.js'
@@ -47,7 +48,7 @@ const doors=()=>plugins.map(g=>g.manifest?.at).filter(a=>a&&Number.isFinite(a.x+
 export function ground(){
   const hit=solids(),venues=doors()
   // As a hull asks when it sails (boats.js), and no post or yacht in the way; not the park's pond (Šnelli tiik).
-  const water=(x,z)=>sails(x,z)&&!(x>snelli[0]-40&&x<snelli[2]&&z>snelli[1]&&z<snelli[3])&&!hit(x,z,.3),floors=[...quayFloors(town.height),...aegnaFloors(town.height)]
+  const water=(x,z)=>sails(x,z)&&!(x>snelli[0]-40&&x<snelli[2]&&z>snelli[1]&&z<snelli[3])&&!hit(x,z,.3),floors=[...quayFloors(town.height),...aegnaFloors(town.height),...saleDecks(town.height)]
   const known=(x,z)=>!!town.current(x,z)?.ways||openSea(x,z)
   const clear=(x,z,r)=>{
     if(hit(x,z,r))return false
@@ -68,10 +69,12 @@ export function ground(){
     const y=town.height(x,z),level=town.waterAt(x,z)
     return !wade&&level!=null&&level-y>.4?null:y
   }
-  const lying=[...quay.moored,...berths.map(b=>({...b.boat,type:b.type}))].map(b=>({x:b.x,z:b.z,r:boats[b.type].length/2+1}))
-  const busy=[...lying,...['heli','boat','yacht'].flatMap(k=>mineOf(net.state,k)).map(v=>({x:v.x,z:v.z,r:craftBy[v.type].kind==='yacht'?shipSize.length/2+6:craftBy[v.type].size||boats[v.type].length/2+3}))]
+  const lying=[...quay.moored,...berths.map(b=>({...b.boat,type:b.type})),...shown].map(b=>({x:b.x,z:b.z,r:boats[b.type].length/2+1}))
+  const busy=[...lying,...['heli','boat','yacht'].flatMap(k=>mineOf(net.state,k)).map(v=>({x:v.x,z:v.z,r:craftBy[v.type].kind==='yacht'?shipSize.length/2+6:Math.max(craftBy[v.type].size||boats[v.type].length/2+3,apart-2.2)}))] // no nearer than the server lets two of them lie (apart)
   return {known,water,ground:(x,z)=>town.height(x,z),clear,stand,deck:deckAt,busy}
 }
+// B2345: the boats on show at their quay lie there for good.
+const shown=sales.shows.filter(q=>boats[q.type]).map(q=>({...world(sales,q),type:q.type}))
 // B2079: the water as a yacht needs it: the sea, never a lake or a river; no bridge, jetty, quay or ferry's way near.
 function offing(env){
   const sea=(x,z)=>env.water(x,z)&&town.waterAt(x,z)==null,piers=Object.values(jetties).flat()

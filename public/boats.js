@@ -21,6 +21,7 @@ import {sources,thing} from './street-mirror.js'
 import {datum} from './streets.js'
 import {has,put,ready} from './vessel-model.js'
 import {craftBy,craftKey,recovery} from './autod-rules.js' // B2069
+import {isTrial} from './own-id-rules.js' // B2345
 import {boatHull} from './own-craft-art.js'
 import {pilotOf} from './own-craft-state.js'
 import {stepFrom,fromHull} from './own-place-rules.js'
@@ -374,6 +375,17 @@ export function embark(v){
     toast((boats[v.type].sails?'W/S mootor · R purjed üles':'W/S gaas')+' · A/D rool · B kiikar · E kalda ääres maale')
   },()=>toast(net.online?'Paat pole vaba':'Ühendus puudub'))
 }
+// B2345: a test ride from the quay (salon-drive.js), as heli.js trial: the server has put this player into that boat already and takes it back when the ride is over.
+export const trial={
+  start(id){
+    const v=net.state[craftKey(id)];if(!v||b||p.ride||p.seat||G.heli||w.game)return false
+    b=craft(v.type,v);b.from=v;b.own=v;b.wear=0;b.title=[craftBy[v.type].make,'Proovisõit'];G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
+    if(boats[v.type].sails)rigged(b)
+    share();net.update();return true
+  },
+  end(){if(!b||!isTrial(b.own?.id))return;b=null;G.boat=null;Object.assign(p,{boat:undefined,sail:undefined});sailing=null;off=null;keys.clear();Object.assign(G,{vy:0,air:0,grounded:true});net.update()},
+  get on(){return b&&isTrial(b.own?.id)?b.own.id:''},crashed(){}
+}
 // B2079: a yacht's own rubber boat (yacht-play.js), from where it lies at the ship's side; left anywhere, it is back at the ship.
 export function embarkTender(id,at,text){
   if(b||p.ride||p.seat||p.carry||w.game||G.heli)return
@@ -401,6 +413,7 @@ function store(at,sunk){
 export const drop=()=>{if(b){b.own=null;quit()}}
 // Out of it: onto the shore, or into the water. It stays where it is, for everybody.
 function quit(to,sunk){
+  if(isTrial(b?.own?.id)){trial.end();return trial.crashed(!!sunk)}
   const at=b
   b=null;G.boat=null;p.boat=undefined;p.sub=undefined;p.sail=undefined;p.tender=undefined;sailing=null;off=null
   if(at.own)store(at,sunk)

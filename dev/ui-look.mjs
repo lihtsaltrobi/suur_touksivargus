@@ -32,6 +32,7 @@ export const look=[
   [['mang-blackjack'],'Kasiino blackjack','B2081: rulett eeskujuks, summad kaartide juures laual, üks kuldne nupp.'],
   [['salong','salong-auto'],'Autosalongi aken','B2343: ühisosadest; valitud auto on kohe pöördlaval akna kõrval näha.'],
   [['vurr','vurr-kopter'],'Kopteriõue aken','B2344: ühisosadest nagu salongis; valitud kopter ise seisab akna kõrval, ost ja proovilend kohe värvi all.'],
+  [['varvas','varvas-paat','varvas-jaht'],'Paadikai aken','B2345: sama aken mis kopteriõuel; valitud paat või jaht ise on akna kõrval vee peal.'],
   [['kassa'],'Kasiino kassa','B2070: ühisosadest, üks kuldne nupp, žetoonid pildina.'],
   [['seaded','seaded-heli','seaded-kaamera','seaded-juhtimine','seaded-pult','seaded-klahvid'],'Seaded','B2040: kuus sakki, üks rida üks seade. Eeskuju teistele akendele.'],
   [['app-home'],'Telefon käes','Oma nägu ja elus käsi. Ainult ikoonide nimed on 10 px.'],

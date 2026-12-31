@@ -1,4 +1,4 @@
-// B2343: the test drives of the car salon and B2344 of the helicopter yard (public/salon-rules.js): which one each driver has and when it goes back. It is
+// B2343: the test drives of the car salon B2344 of the helicopter yard and B2345 of the boat quay (public/salon-rules.js): which one each driver has and when it goes back. It is
 // an ordinary ride or craft in the city's state, made here with a 'proov-' id and taken away here; no page makes, moves to another or removes one (guard). In memory only: a server that
 // starts again has none, and neither has the city then. The message is server/msg/salon.mjs.
 import {trialOf,trialKey,over,ends,shut,isTrial} from '../public/salon-rules.js'
@@ -17,7 +17,7 @@ export function salonDesk(){
       const t=rest.get(p.uid);return t>now?'Müüja kogub ennast veel. Proovi '+Math.ceil((t-now)/1000)+' sekundi pärast uuesti':''
     },
     start(p,o,site,now){
-      const rule=trialOf(site.kind),t={id:'proov-'+(site.kind==='heli'?'k':'')+p.id+'-'+now%1e6+'-'+serial++,conn:p.id,type:o.type,site:site.id,until:now+rule.ms,seen:now+rule.start-rule.out}
+      const rule=trialOf(site.kind),t={id:'proov-'+(site.kind?'k':'')+p.id+'-'+now%1e6+'-'+serial++,conn:p.id,type:o.type,site:site.id,until:now+rule.ms,seen:now+rule.start-rule.out}
       by.set(p.uid,t);return t
     },
     end(uid,why,now){const t=by.get(uid);if(!t)return null;by.delete(uid);if(why==='wreck'||why==='crime')rest.set(uid,now+trialOf().rest);return t},
@@ -28,7 +28,7 @@ export function salonDesk(){
       for(const [uid,t] of by){
         const p=at(t.conn),v=car(t.id);if(!p){list.push({uid,t,why:'gone'});continue}
         if(!v){list.push({uid,t,why:'left'});continue}
-        const on=v.owner===p.id&&!!(p.ride||p.heli);if(on)t.seen=now
+        const on=v.owner===p.id&&!!(p.ride||p.heli||p.boat);if(on)t.seen=now
         const why=over(t,{x:p.room==='city'?p.x:v.x,z:p.room==='city'?p.z:v.z,wear:Math.max(on?p.wear||0:0,v.wear||0,v.sank?3:0),stars:p.stars||0},now,now-t.seen)
         if(why)list.push({uid,t,why})
       }

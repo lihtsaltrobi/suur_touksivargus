@@ -2,6 +2,7 @@
 // stopping, letting go of the wheel, on a slow machine too. In every picture of both pages the place of everybody drawn on the ship is taken
 // in the ship's own frame. Standing it must not move at all; walking it must follow the walker's own way without a jump.
 //   (server: DEBUG=1 MONEY_CREDIT_MAX=1000000 MONEY_EARN_BURST=9000000)   node dev/yacht-deck-check.mjs http://127.0.0.1:9110 [pictures] [--slow 5]
+import {boughtCraft} from './salon-buy.mjs' // B2345
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 import {parseArgs} from './shots-rules.mjs'
@@ -17,7 +18,7 @@ async function join(name){
     window.log=null
     g.onFrame(520.5,()=>{
       if(!window.log)return
-      const s=[...test.yacht.ships.values()][0];if(!s)return
+      const s=[...test.yacht.ships.values()].find(s=>!s.show);if(!s)return
       const row={t:performance.now(),sx:s.pose.x,sz:s.pose.z,sa:s.pose.a,v:s.v,who:{}}
       for(const [id,o] of g.G.actors){const l=Y.toShip(s.pose,o.position.x,o.position.y,o.position.z,o.rotation.y);row.who[id==='me'?g.net.id:id]=[l.x,l.y,l.z,l.a]}
       const c=g.camera,q=Y.toShip(s.pose,c.position.x,c.position.y,c.position.z,c.rotation.y);row.cam=[q.x,q.y,q.z,q.a];row.p=g.p.deck&&[g.p.deck.x,g.p.deck.y,g.p.deck.z];row.up=g.G.grounded!==false
@@ -32,7 +33,7 @@ async function join(name){
 const [A,B]=await Promise.all([join('kapten'),join('kaaslane')]),a=A.page,b=B.page
 const until=async(f,ms=8000)=>{const t=Date.now();let v;while(!(v=await f())&&Date.now()-t<ms)await sleep(150);return v}
 const send=(page,o)=>page.evaluate(async o=>{await new Promise(r=>setTimeout(r,700));return new Promise(res=>{const was=g.net.onAutod;g.net.onAutod=m=>{g.net.onAutod=was;was?.(m);res(m)};g.net.send({autod:o});setTimeout(()=>res(null),3000)})},o)
-const aboard=(page,q)=>page.evaluate(q=>{test.yacht.put([...test.yacht.ships.keys()][0],q)},q)
+const aboard=(page,q)=>page.evaluate(q=>{test.yacht.put([...test.yacht.ships.keys()].find(k=>k!=='naidisjaht'),q)},q)
 const ids=await Promise.all([a,b].map(p=>p.evaluate(()=>g.net.id)))
 const record=async(ms,during)=>{
   for(const p of [a,b])await p.evaluate(()=>{window.log=[]})
@@ -49,14 +50,14 @@ const still=(name,logs,way=8,who=ids,most=2)=>{
 try{
   await a.evaluate(()=>test.bank.purse.change(900000,'test'));await sleep(700)
   const m=await a.evaluate(async()=>{const c=(await import('./autod-rules.js')).craftBy.merineitsi;return {type:c.type,color:c.paints[0],price:c.price}})
-  const got=await send(a,{buy:{...m,key:'y'+Math.random().toString(36).slice(2,12)}});if(!got?.bought)throw Error('not bought '+JSON.stringify(got)?.slice(0,200))
+  const got=await boughtCraft(a,m.type,m.color);if(!got?.bought)throw Error('not bought '+JSON.stringify(got)?.slice(0,200))
   await a.evaluate(()=>{Object.assign(g.p,{x:-150,z:-1950});g.net.update()});await sleep(900) // near enough to have it out on the bay
   const c=await send(a,{call:{id:got.bought,...bay,y:-14.5}});if(!c?.called)throw Error('not called '+JSON.stringify(c)?.slice(0,300))
-  for(const p of [a,b])if(!await until(()=>p.evaluate(()=>[...test.yacht.ships.values()][0]?.pose)))throw Error('no ship · '+JSON.stringify([A.errors,B.errors]).slice(0,300))
+  for(const p of [a,b])if(!await until(()=>p.evaluate(()=>[...test.yacht.ships.values()].find(s=>!s.show)?.pose)))throw Error('no ship · '+JSON.stringify([A.errors,B.errors]).slice(0,300))
   await aboard(a,{x:0,y:6.2,z:-5,a:0});await aboard(b,{x:2,y:3.3,z:15,a:1});await sleep(1500)
   ok('both are aboard',(await Promise.all([a,b].map(p=>p.evaluate(()=>g.p.deck?.y)))).every(y=>y>3),await Promise.all([a,b].map(p=>p.evaluate(()=>g.p.deck||null))))
   if(out){await a.screenshot({path:out+'/kapten-lebab.jpg',type:'jpeg'});await b.screenshot({path:out+'/kaaslane-lebab.jpg',type:'jpeg'})}
-  await a.evaluate(()=>test.yacht.take([...test.yacht.ships.keys()][0]));ok('the captain has the wheel',await until(()=>a.evaluate(()=>!!test.yacht.own)));await sleep(3000)
+  await a.evaluate(()=>test.yacht.take([...test.yacht.ships.keys()].find(k=>k!=='naidisjaht')));ok('the captain has the wheel',await until(()=>a.evaluate(()=>!!test.yacht.own)));await sleep(3000)
   await a.keyboard.down('KeyW');still('it starts',await record(4000),1);await sleep(9000);await a.keyboard.up('KeyW')
   still('straight ahead',await record(3500))
   await a.keyboard.down('KeyD');await sleep(1500);still('turning',await record(4500));if(out)await b.screenshot({path:out+'/kaaslane-poordel.jpg',type:'jpeg'})
@@ -71,9 +72,9 @@ try{
   await a.evaluate(()=>test.yacht.letGo());await sleep(900);still('nobody at the wheel, it goes on',await record(3000))
   const cdp=await b.context().newCDPSession(b);await cdp.send('Emulation.setCPUThrottlingRate',{rate:slow});await sleep(800)
   still('on a machine '+slow+' times as slow',await record(4000));await cdp.send('Emulation.setCPUThrottlingRate',{rate:1})
-  await a.evaluate(()=>test.yacht.stand([...test.yacht.ships.keys()][0]));await a.evaluate(()=>{test.yacht.own.lever=0});still('it stops',await record(4000));await sleep(9000)
+  await a.evaluate(()=>test.yacht.stand([...test.yacht.ships.keys()].find(k=>k!=='naidisjaht')));await a.evaluate(()=>{test.yacht.own.lever=0});still('it stops',await record(4000));await sleep(9000)
   still('it lies again',await record(5000,()=>a.evaluate(()=>test.yacht.letGo())),0)
-  const at=await Promise.all([a,b].map(p=>p.evaluate(()=>{const s=[...test.yacht.ships.values()][0];return [s.pose.x,s.pose.z,s.from,!!test.yacht.own]})))
+  const at=await Promise.all([a,b].map(p=>p.evaluate(()=>{const s=[...test.yacht.ships.values()].find(s=>!s.show);return [s.pose.x,s.pose.z,s.from,!!test.yacht.own]})))
   ok('at rest it lies at one place for both',Math.hypot(at[0][0]-at[1][0],at[0][1]-at[1][1])<.05&&at.every(q=>q[2]==='lies'),at)
   ok('no page errors',!A.errors.length&&!B.errors.length,[...A.errors,...B.errors].slice(0,4))
 }catch(e){ok('to the end',false,String(e.message).slice(0,400))}finally{await browser.close()}

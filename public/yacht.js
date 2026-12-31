@@ -24,8 +24,17 @@ export const sailing=()=>own
 let high=false
 export const waterline=()=>{if(!high)for(const t of town.tiles.values())if(t.grid){high=true;break}return (high?-datum:0)+surface}
 const captain=id=>w.others.find(q=>q.yacht?.id===id)
-export const near=(r=60)=>{let best=null,d=r;for(const s of ships.values()){const e=Math.hypot(s.pose.x-p.x,s.pose.z-p.z)-size.length/2;if(e<d){d=e;best=s}}return best}
+export const near=(r=60,all=false)=>{let best=null,d=r;for(const s of ships.values()){if(s.show&&!all)continue;const e=Math.hypot(s.pose.x-p.x,s.pose.z-p.z)-size.length/2;if(e<d){d=e;best=s}}return best}
 
+// B2345: a ship on show at the quay that sells it (boat-quay.js): it lies there in this page only, in the paint this player has chosen. One walks about in it
+// as in any house that stands still: nobody is aboard it (p.deck), so nothing of life aboard is there: no wheel, no seats, no bar, no boat, no guests.
+export function display(id,q,color){
+  let s=ships.get(id);if(!s)ships.set(id,s={id,show:true,v:0,bodies:null})
+  if(s.color!==color&&s.g){dispose(s.g);s.g=s.rib=null}
+  s.color=color;s.pose={x:q.x,z:q.z,a:q.a,y:waterline()};return s
+}
+export function unshow(id){const s=ships.get(id);if(s?.g)dispose(s.g);ships.delete(id)}
+const folkOn=s=>{const list=[];for(const q of [p,...w.others])if(q.room===p.room&&Math.hypot(q.x-s.pose.x,q.z-s.pose.z)<size.length/2+2)list.push(toShip(s.pose,q.x,q.y,q.z));return list}
 // ---- Where a ship may go: water that is loaded, no bridge over it, no other ship.
 let ways={t:-9,list:[]}
 function bridges(s){ // the streets and rails over the water round it, looked up once a second
@@ -171,10 +180,10 @@ onFrame(289,dt=>{
   const list=[...mineOf(net.state,'yacht')]
   if(!list.length&&!ships.size){p.deck=undefined;lifted=null;return seldom}
   if(own)sail(dt)
-  for(const id of ships.keys())if(!list.some(v=>v.id===id)&&!waits(id)){const g=ships.get(id).g;if(g)dispose(g);ships.delete(id);if(p.deck?.id===id)p.deck=undefined}
+  for(const id of ships.keys())if(!ships.get(id).show&&!list.some(v=>v.id===id)&&!waits(id)){const g=ships.get(id).g;if(g)dispose(g);ships.delete(id);if(p.deck?.id===id)p.deck=undefined}
   let on=null
   // One whose city was away for a moment (waits) lies on where it was, with everybody on it.
-  for(const s of ships.values())if(s.pose&&!list.some(v=>v.id===s.id))list.push(s.from==='lies'?s.last:{id:s.id,color:s.color,x:s.pose.x,z:s.pose.z,a:s.pose.a})
+  for(const s of ships.values())if(s.pose&&!s.show&&!list.some(v=>v.id===s.id))list.push(s.from==='lies'?s.last:{id:s.id,color:s.color,x:s.pose.x,z:s.pose.z,a:s.pose.a})
   for(const v of list){
     let s=ships.get(v.id);if(!s)ships.set(v.id,s={id:v.id,pose:null,bodies:null})
     s.color=v.color;s.last=v;const old=locate(s,v,dt)
@@ -235,7 +244,7 @@ G.yachtFloor=(x,z,y)=>{
   return null
 }
 // Where a helicopter left at x, y, z stands on a ship, or undefined; and where in the world such a place is now.
-G.yachtPlace=(x,y,z,a)=>{for(const s of ships.values()){if(!s.pose)continue;const l=toShip(s.pose,x,y,z,a);if(over(l.x,l.y,l.z,0)&&l.y>1&&l.y<12){const r=n=>Math.round(n*1000)/1000;return {id:s.id,x:r(l.x),y:r(l.y),z:r(l.z),a:r(l.a)}}}}
+G.yachtPlace=(x,y,z,a)=>{for(const s of ships.values()){if(!s.pose||s.show)continue;const l=toShip(s.pose,x,y,z,a);if(over(l.x,l.y,l.z,0)&&l.y>1&&l.y<12){const r=n=>Math.round(n*1000)/1000;return {id:s.id,x:r(l.x),y:r(l.y),z:r(l.z),a:r(l.a)}}}}
 G.yachtAt=on=>{const s=ships.get(on.id)?.pose;return s?toWorld(s,on):null}
 // Whether a helicopter of radius r at x, y, z would be in the ship's houses.
 G.yachtHit=(x,y,z,r)=>{
@@ -250,7 +259,7 @@ G.yachtHit=(x,y,z,r)=>{
 const nearOnes=[],inWorld=[];let chosen=-9
 G.shipLamps=()=>{
   inWorld.length=0
-  const s=art?.nearestLamps&&litLevel.value>0&&near(12);if(!s?.pose)return inWorld
+  const s=art?.nearestLamps&&litLevel.value>0&&near(12,true);if(!s?.pose)return inWorld
   if(Math.abs(G.elapsed-chosen)>.2){chosen=G.elapsed;art.nearestLamps(toShip(s.pose,p.x,p.y,p.z),nearOnes)}
   for(const l of nearOnes){const q=toWorld(s.pose,l);inWorld.push(Object.assign(q,{foot:q.y-40,r:l.c[0]*l.k,g:l.c[1]*l.k,b:l.c[2]*l.k}))}
   return inWorld
@@ -261,7 +270,7 @@ const seen=1000,within=70
 let art=null
 // B2187: an empty ship rocks a little on the waves. With anybody aboard, or a helicopter on it or coming to it, it is still, so that
 // everyone stands exactly where they are; those aboard see the horizon sway instead (below).
-const still=s=>[p,...w.others].some(q=>q.deck?.id===s.id||q.heli&&Math.hypot(q.x-s.pose.x,q.z-s.pose.z)<90)||mineOf(net.state,'heli').some(v=>v.on?.id===s.id)
+const still=s=>s.show||[p,...w.others].some(q=>q.deck?.id===s.id||q.heli&&Math.hypot(q.x-s.pose.x,q.z-s.pose.z)<90)||mineOf(net.state,'heli').some(v=>v.on?.id===s.id)
 const swell=()=>{const t=net.now()/1000%86400;return [Math.sin(t*.83)*.0062+Math.sin(t*1.31)*.0028,Math.sin(t*.61+1)*.0018]}
 onFrame(483.5,dt=>{
   for(const s of ships.values()){
@@ -276,7 +285,7 @@ onFrame(483.5,dt=>{
     if(close!==s.close)s.g.show(s.close=close)
     if(close){
       s.g.tick(G.elapsed)
-      const folk=w.others.filter(q=>q.deck?.id===s.id).map(q=>q.deck);if(p.deck?.id===s.id)folk.push(p.deck)
+      const folk=s.show?folkOn(s):w.others.filter(q=>q.deck?.id===s.id).map(q=>q.deck);if(p.deck?.id===s.id)folk.push(p.deck)
       s.g.doors(dt,folk)
     }
     s.g.glow(toShip(s.pose,c.x,c.y,c.z),G.elapsed)

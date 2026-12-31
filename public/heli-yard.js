@@ -62,11 +62,11 @@ function cabin(o,type){
 }
 const speed=n=>n+' m/s'
 const vurr=yard(Y,{
-  icon:'H',say,model:heliModel,decor,cabin,body:bodiesOf,seat:1.1,eye:()=>1.43+.42,eyeAt:[1.5,14.5,3.4],
+  icon:'H',say,model:heliModel,decor,cabin,body:bodiesOf,seat:1.1,eye:()=>1.43+.42,eyeAt:()=>[1.5,14.5,3.4],
   keeper:{gear:0,bag:0,model:1,hair:3,hairColor:5,fit:[5,3,1,3,1,2]},
   short:t=>layouts[t].seats.length+1+' kohta · '+craftBy[t].fly.speed+' m/s',
   facts:t=>[['Kohti',String(layouts[t].seats.length+1)],['Kiirus',speed(craftBy[t].fly.speed)],['Lennuluba','pole vaja']],
-  words:{pick:'Vali kopter',all:'Kopterid',yours:'Sinu kopter',show:'Tahan kopterit valida',trial:'Proovilend',
+  words:{place:'Kopteriõu',not:'ei lennata',pick:'Vali kopter',all:'Kopterid',yours:'Sinu kopter',show:'Tahan kopterit valida',trial:'Proovilend',
     police:'Politsei otsib sind: osta ja ära lennata saad, proovilendu nii kaua ei anta.',
     waits:'Ostetud kopter ootab siin platsil. Hiljem tood selle telefonist lähimale lagedale platsile.',
     full:'Platsid on praegu kinni: ostetud kopteri tood telefonist enda juurde.',

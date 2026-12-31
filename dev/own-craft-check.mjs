@@ -7,7 +7,7 @@ import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 import {parseArgs} from './shots-rules.mjs'
 import {hand,plug} from './pad-hand.mjs'
-import {boughtHeli} from './salon-buy.mjs'
+import {boughtCraft} from './salon-buy.mjs'
 
 const argv=process.argv.slice(2),k=argv.indexOf('--input'),inputs=(k<0?'keys,touch,pad':argv.splice(k,2)[1]).split(','),[url='http://127.0.0.1:9110',out='']=argv
 if(out)mkdirSync(out,{recursive:true})
@@ -92,12 +92,12 @@ async function round(input,watch){
   for(const [kind,shelf,thing,price] of [['heli',/^Kopterid$/,/Sääsk S-2/,22000],['boat',/^Paadid$/,/Kummipaat Hüljes/,2200]]){
     await page.evaluate(([x,z])=>debug.teleport(x,z),home);await sleep(1200)
     const c0=await cash();await autod();await pick(shelf);await sleep(300);await pick(thing);await sleep(200);await shot(kind+'-shop')
-    // B2344: a helicopter is bought at its yard (heli-yard-check.mjs); the phone has its price and the way.
-    if(kind==='heli'){const t=await app(page);ok(name('the phone shows the price and the way, and sells none'),/Juhata kohale/.test(t)&&/22/.test(t)&&!/Osta/.test(t),t.slice(0,200));await phone(false);const m=await boughtHeli(page,'saask');if(!m.bought)throw Error('not bought: '+m.error);await autod();await pick(/^Minu$/);await sleep(300)}
-    else{await pick(/^Osta · /);await sleep(900)}
+    // B2344: a helicopter is bought at its yard, B2345: a boat at its quay (heli-yard-check.mjs, boat-quay-check.mjs); the phone has the price and the way.
+    const t=await app(page);ok(name('the phone shows the price and the way, and sells none'),/Juhata kohale/.test(t)&&t.replace(/\D/g,'').includes(String(price))&&!/Osta(?! · €1[0-9]{2})/.test(t),t.slice(0,300));await phone(false)
+    const m=await boughtCraft(page,kind==='heli'?'saask':'rib');if(!m.bought)throw Error('not bought: '+m.error);await autod();await pick(/^Minu$/);await sleep(300)
     ok(name('bought '+thing.source),await cash()===c0-price&&thing.test(await app(page)),[c0,await cash()])
     const id=await page.evaluate(()=>new Promise(res=>{const was=g.net.onAutod;g.net.onAutod=m=>{g.net.onAutod=was;was(m);res(m.crafts.at(-1).id)};setTimeout(()=>g.net.send({autod:{view:true}}),400)}))
-    await sleep(700);await pick(kind==='heli'?/^Too siia/:/^Too paat/);await sleep(900);await shot(kind+'-mine')
+    await sleep(700);await pick(/^Too siia/,input==='keys'&&kind==='boat'?1:0);await sleep(900);await shot(kind+'-mine')
     const v=await both('brought',id);await phone(false)
     ok(name('it was brought for free'),await cash()===c0-price)
     // To its side: a boat's step ashore, a helicopter's door.
@@ -124,7 +124,7 @@ async function round(input,watch){
     await sleep(1300);const left=await both('left there',id);ok(name('got out, and it stays'),!left.flown&&Math.hypot(left.x-v.x,left.z-v.z)>3,[left.x,left.z])
     if(kind==='boat'){await page.evaluate(([x,z])=>debug.teleport(x,z),home);await sleep(1200)}
     await autod();await pick(/^Minu$/);await sleep(500);await pick(/^Too siia/,input==='keys'&&kind==='boat'?1:0);await sleep(900)
-    const again=await both('brought again',id);ok(name('it left where it stood'),Math.hypot(again.x-left.x,again.z-left.z)>2&&(await page.evaluate(id=>Object.keys(g.net.state).filter(k=>k==='craft:'+id).length,id))===1)
+    const again=await both('brought again',id);ok(name('it left where it stood'),Math.hypot(again.x-left.x,again.z-left.z)>2&&(await page.evaluate(id=>Object.keys(g.net.state).filter(k=>k==='craft:'+id).length,id))===1,await page.evaluate(()=>document.querySelector('#toast')?.innerText))
     if(input==='keys'){ // kept for the reload below
       await phone(false);continue
     }

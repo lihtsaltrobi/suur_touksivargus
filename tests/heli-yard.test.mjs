@@ -73,7 +73,7 @@ test('it ends by itself and brings one back to the yard, whole and for nothing, 
 })
 test('no test flight for whom the police look for, from elsewhere, or with a paint it does not have',()=>{
   const x=world(0),q={type:'saask',color:craftBy.saask.paints[0]};x.me.p.stars=1;assert.match(x.me.salon({drive:q}).error,/Politsei/);x.me.p.stars=0
-  assert.match(x.me.salon({drive:{...q,color:5}}).error,/Vali/);assert.match(x.me.salon({drive:{type:'rib',color:craftBy.rib.paints[0]}}).error,/Vali/)
+  assert.match(x.me.salon({drive:{...q,color:5}}).error,/Vali/);assert.match(x.me.salon({drive:{type:'vaatleja',color:craftBy.vaatleja.paints[0]}}).error,/Vali/)
   x.me.p.x=0;assert.match(x.me.salon({drive:q}).error,/kopteriõuelt/);assert.equal(x.w.salon.size,0)
   Object.assign(x.me.p,{x:S.x,z:S.z});for(let i=0;i<mostOut;i++)x.state.values['craft:own-x-'+i]={id:'own-x-'+i,type:'rib',color:craftBy.rib.paints[0],x:i*50,y:0,z:0,a:0}
   assert.match(x.me.salon({drive:q}).error,/rahvast/);assert.equal(x.w.salon.size,0)

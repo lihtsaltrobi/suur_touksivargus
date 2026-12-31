@@ -1,5 +1,5 @@
 // B2069: the helicopters and boats of one's own, one row each, as car-types.js has the cars: made-up makes, no real ones.
-// Pure and without imports: the server reads it too. They are sold in the phone's "Autod" beside the cars (autod-rules.js),
+// Pure and without imports: the server reads it too. They are sold where salon-rules.js sales says (B2344, B2345), the submarines in the phone (autod-rules.js),
 // and their prices stand only here.
 // type   its name in the code and on the wire, never changed later; a boat's is its name in boat-rules.js boats
 // kind   'heli' or 'boat'

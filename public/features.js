@@ -120,6 +120,7 @@ import './repair-street.js' // B2232: the owner's name over its front, the cars 
 import './salon-street.js' // B2343: the two halls of the car salon in the street
 import './salon-drive.js' // B2343: the test drive
 import './heli-yard.js' // B2344: the yard of the helicopters at the airport
+import './boat-quay.js' // B2345: the quay of the boats and the yacht at Lennusadam
 import './plugins/salong/life.js' // B2343: what goes on in the hall: choosing, sitting in, buying
 import './business-people.js' // B2087: who works there and who turns up
 import './business-hall.js' // B2086: its hall by Põhja puiestee and the scooters in the street

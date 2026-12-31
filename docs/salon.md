@@ -1,8 +1,9 @@
-# The car salon (B2343) and the helicopter yard (B2344)
+# The car salon (B2343), the helicopter yard (B2344) and the boat quay (B2345)
 
 Cars are bought in **Autosalong Neli Ratast**, a glass hall one walks into: by Paldiski maantee in Tallinn and, the same hall, by Raatuse tänav in
 Tartu. The phone's "Sõidukid" shows the prices, the way there ("Juhata kohale") and one's own cars, but sells no car. Helicopters
-are bought at **Kopteriõu Vurr** (below). Boats and the yacht are still bought in the phone, until B2345.
+are bought at **Kopteriõu Vurr** (below). Boats and the yacht are bought at
+**Paadikai Märg Varvas** (below). Only the submarines are still bought in the phone: nobody has a shop for them yet.
 
 ## What one does there
 
@@ -67,9 +68,30 @@ unhurt; nobody falls out of a helicopter that is taken away. A crash costs nothi
 | `public/heli-yard.js`, `public/heli-yard-lines.js` | the looks of Vurr, the cabin round one who sits in, its words |
 | `public/heli.js` `trial` | into a test flight and out of it |
 
-**For boats (B2345):** give `public/salon-rules.js` a site and a row `boat` in `sales`, `slots` for its berths and an entry in `trialOf`; lay the quay out in
-`public/sale-yard-rules.js`; call `yard(Y, how)` with the models, the decor, the cabin and the words. In the server `fly()` in `server/msg/salon.mjs` and the
-branch for crafts in `server/msg/autod.mjs` put a helicopter on a pad; a boat needs the berth's own height and `p.boat` beside `p.heli`.
+## The boat quay
+
+**Paadikai Märg Varvas** floats in the bay at Lennusadam, west of the jetties: a pontoon of 76 m with fingers, a bridge from the shore, a hut with a wet
+foot on its roof. It is the yard's engine (`public/sale-yard.js`) with things that float.
+
+- **Look:** the four boats and the yacht lie there, all at once, each with its board and pots of paint. E on a finger steps aboard a boat; F there opens
+  the window. The submarines are not here.
+- **The yacht** lies with its stern to the pontoon: one walks up its stairs and through the saloon, the cabins and the bridge. It is the real one
+  (`display` in `public/yacht.js`: the same model, bodies, doors and lamps), but nobody is ever aboard it (`p.deck`), so it has no wheel, seats, bar, rubber
+  boat or guests. It is in each page only, in that player's paint. At its wheel E asks for the price.
+- **Test ride:** free, 3 minutes, up to 1.5 km, from a berth; E ends it anywhere. It is the test flight's way in the server (`launch` in
+  `server/msg/salon.mjs`) with `p.boat`. Besides the salon's `shut` fields its driver neither fishes nor hunts the sea boss. No test ride for the yacht:
+  a ship with people aboard lives by the ids of owned ones, in the page and the server.
+- **Buy:** a boat waits at one of three berths by the long finger, the yacht at one berth in the west end, stern to the pontoon. When these are taken the
+  window says so before one pays, and the phone brings it.
+- **On its decks** nobody swims, though the sea stands almost as high near the shore, and there is sea under them while the ground is not here yet:
+  `G.onFerry`, as on a ferry. The bridge keeps .7 m over ground that lies in water for the same reason; its rails stop a walker.
+
+| File | What |
+| --- | --- |
+| `public/salon-rules.js` | `boatQuay`, `sales.boat`, `sales.yacht`, the berths (`slots`), `cruise`, `wareOf` (a submarine is no boat of the quay's) |
+| `public/sale-yard-rules.js` | `quay`: what lies where; `decks`, `bridge`, `saleDecks`: the floors one walks on |
+| `public/boat-quay.js`, `public/boat-quay-lines.js` | the looks, the hulls and decks in the way of boats, the way out of the water, the words |
+| `public/boats.js` `trial` | into a test ride and out of it |
 
 ## What it costs to draw
 
@@ -79,10 +101,16 @@ drawn within 130 m. With nobody near, nothing is worked out; the server's look a
 The yard is about 40 draws, five or six for each helicopter. It is built within 260 m, a step each frame, and taken away beyond 300 m; from further off
 one test of the distance twice a second is all that runs.
 
+The quay: about 40 draws with its four boats (two to five a boat), and the yacht 15, 10 from afar, as any yacht. Built within 300 m; the decks to stand on
+are there within 130 m. At night the four lamps nearest to the player light the planks (`G.shipLamps`).
+
 ## Checks
 
 `tests/salon.test.mjs`; `node dev/salon-check.mjs` plays the whole way with keys, on phones, with a controller and with two players. Other checks that
 need a car of one's own take it by `dev/salon-buy.mjs`.
 
 The yard: `tests/heli-yard.test.mjs`; `node dev/heli-yard-check.mjs`, also with the ways a test flight ends and with full pads. Both checks take
-`--renderer webgpu`, which players have by default. `boughtHeli` in `dev/salon-buy.mjs` buys one for another check.
+`--renderer webgpu`, which players have by default.
+
+The quay: `tests/boat-quay.test.mjs` (also that it lies clear of the harbour and every boat gets away from its berth); `node dev/boat-quay-check.mjs`, with the
+yacht walked through. `boughtCraft` in `dev/salon-buy.mjs` buys a helicopter, a boat or the yacht for another check.

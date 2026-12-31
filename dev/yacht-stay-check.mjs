@@ -2,6 +2,7 @@
 // connection at the wheel and a new start of the server leave everybody aboard; guests nobody asked get a word and then the rubber boat once the
 // owner has gone; the ship stops before a small boat; and a yacht that lies in a ferry's way moves aside, in both pages alike.
 //   node dev/yacht-stay-check.mjs [port 9110] [folder for pictures]
+import {boughtCraft} from './salon-buy.mjs' // B2345
 import {spawn} from 'node:child_process'
 import {mkdirSync,mkdtempSync} from 'node:fs'
 import {tmpdir} from 'node:os'
@@ -44,7 +45,7 @@ const at=(page,id,q)=>page.evaluate(([id,q])=>test.yacht.put(id,q),[id,q])
 const far=(p,q)=>p&&q?Math.hypot(p.x-q.x,(p.y||0)-(q.y||0),p.z-q.z):99
 try{
   await a.evaluate(()=>test.bank.purse.change(900000,'test'));await sleep(700)
-  const id=(await send(a,{buy:{type:'merineitsi',price:450000,color:0xf5f5f7,key:'s'+Date.now().toString(36)+'abc'}}))?.bought
+  const id=(await boughtCraft(a,'merineitsi',0xf5f5f7))?.bought
   const q=await a.evaluate(()=>{const q=test.own.place('merineitsi');return q&&{x:q.x,y:q.y,z:q.z,a:q.a}}),c=await send(a,{call:{id,...q}});if(c?.called!==id)throw Error('not brought '+(c?.error||JSON.stringify(q)))
   await until(async()=>await pose(a,id)&&await pose(b,id),20000);await at(a,id,{x:2.2,y:3.25,z:9,a:1});await sleep(900);await at(b,id,{x:-2,y:3.25,z:9,a:0});await sleep(1500);ok('both aboard, the guest uninvited',(await deck(a))?.id===id&&(await deck(b))?.id===id)
   // A reload.
@@ -67,7 +68,7 @@ try{
   // A small boat ahead: the guest's own. The ship stops before it.
   await at(a,id,{x:0,y:6.12,z:-6.7,a:0});await a.evaluate(id=>test.yacht.take(id),id);await until(()=>a.evaluate(()=>!!test.yacht.own))
   await b.evaluate(async id=>{const s=test.yacht.ships.get(id).pose,q=Y.toWorld(s,{x:1,y:0,z:-58,a:1.2});g.p.deck=undefined;(await import('./boats.js')).embarkTender(id,q)},id);await sleep(1500);const bw=await b.evaluate(()=>[g.G.boat?.x,g.G.boat?.z])
-  await a.evaluate(()=>{test.yacht.own.lever=1});await sleep(6000);await until(()=>a.evaluate(()=>!test.yacht.own||Math.abs(test.yacht.own.speed)<.02),40000);const gap=await a.evaluate(([x,z])=>{const s=test.yacht.ships.get(test.yacht.own?.id||[...test.yacht.ships.keys()][0]).pose,l=Y.toShip(s,x,0,z);return [Y.besideHull(l.x,l.z),test.yacht.own?.speed||0]},bw)
+  await a.evaluate(()=>{test.yacht.own.lever=1});await sleep(6000);await until(()=>a.evaluate(()=>!test.yacht.own||Math.abs(test.yacht.own.speed)<.02),40000);const gap=await a.evaluate(([x,z])=>{const s=test.yacht.ships.get(test.yacht.own?.id||[...test.yacht.ships.keys()].find(k=>k!=='naidisjaht')).pose,l=Y.toShip(s,x,0,z);return [Y.besideHull(l.x,l.z),test.yacht.own?.speed||0]},bw)
   ok('the ship stops before a small boat',gap[0]>0&&gap[0]<14&&Math.abs(gap[1])<.1,[gap,await toast(a)]);await shot(a,'paat-ees')
   // The guest comes back aboard; the owner goes ashore; a word, then the rubber boat.
   await a.evaluate(()=>{test.yacht.letGo();test.yacht.moor()});await b.evaluate(id=>{const s=test.yacht.ships.get(id).pose;Object.assign(g.G.boat,Y.toWorld(s,{x:-8.5,y:0,z:21,a:0}),{speed:0})},id);await sleep(400)
