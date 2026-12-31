@@ -29,7 +29,7 @@ export const fresh=()=>({bank:'',balance:0,frac:0,at:0,cheat:false,terms:[],log:
 // look at the account: accrue); until 28.12.2026 one had to fetch it in the phone, and rob waited for his. The statement keeps
 // the last entries: {t: when, k: what, n: euros (+ in, - out)}.
 export const terms=[{hours:1},{hours:6},{hours:24}],mostTerms=3,logSize=20
-const kinds=['in','out','fee','interest','term','back','move','loan','repay','debt','bourse','dividend','card','casino','risk','won','lost'] // B2027: the Börs from and to the account; B2039: a card payment; B2070: the casino's cashier; B2247: a risk deposit made, and back with a gain or a loss
+const kinds=['in','out','fee','interest','term','back','move','loan','repay','debt','bourse','dividend','card','casino','risk','won','lost','deal'] // B2317: a deal's money out and back; B2027: the Börs from and to the account; B2039: a card payment; B2070: the casino's cashier; B2247: a risk deposit made, and back with a gain or a loss
 const validTerm=t=>t&&whole(t.n)&&t.n>0&&Number.isFinite(t.rate)&&t.rate>=0&&t.rate<=10&&Number.isFinite(t.from)&&Number.isFinite(t.to)&&t.to>t.from&&
   (t.use===undefined||validUse(t.use)&&(t.risk?validRisk(t):Number.isFinite(t.gain)&&t.gain>=0&&t.gain<=t.n*.05+1))
 const validRisk=t=>!!riskOf(t.risk)&&Number.isFinite(t.win)&&t.win>=0&&Number.isFinite(t.lose)&&t.lose>=0&&t.lose<=t.n

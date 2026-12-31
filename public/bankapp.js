@@ -10,6 +10,7 @@
 import {banks,bankOf,accrue,before,isNew,balanceDay,promise,riskOffer,lockRisk,lag,terms,ended,mostTerms,logSize,termGain,euro,exact,offer,weekEarned,owe,lending,guestFee,lock,borrow,repay,withdrawable,moveFee} from './bank-rules.js'
 import {steps,places,parts,placeOf,perDay,fill,none as empties,risks,riskOf,riskHours} from './interest-rules.js'
 import {purse} from './purse.js'
+import {dealsPage,dealsLine,onDealsDrawn} from './deal-page.js' // B2317
 import {toast} from './hud.js'
 import {active as scene} from './cutscene.js'
 import * as sound from './sound.js'
@@ -17,8 +18,8 @@ import {el,mount,button,euros,inline,segmented,card,heading,figure,facts,note,ch
 import {onSetup,net,phoneApp} from './game.js'
 
 const words={in:'Sissemakse',out:'Väljamakse',fee:'Tasu',interest:'Intress',term:'Hoiusele',back:'Hoiuselt tagasi',move:'Panga vahetus',
-  loan:'Laen',repay:'Laenu tagasimakse',debt:'Võlakotkas OÜ',bourse:'Börs',dividend:'Dividend',card:'Kaardimakse',casino:'Kasiino',risk:'Riskihoiusele',won:'Riskihoius läks hästi',lost:'Riskihoius läks halvasti'}
-const titles={account:'',terms:'Hoius',risk:'Riskihoius',rates:'Intressid',loan:'Laen',log:'Tehingud'}
+  loan:'Laen',repay:'Laenu tagasimakse',debt:'Võlakotkas OÜ',bourse:'Börs',dividend:'Dividend',card:'Kaardimakse',casino:'Kasiino',risk:'Riskihoiusele',won:'Riskihoius läks hästi',lost:'Riskihoius läks halvasti',deal:'Tehing firmaga'}
+const titles={account:'',terms:'Hoius',risk:'Riskihoius',rates:'Intressid',loan:'Laen',log:'Kontoliikumised',deals:'Tehingud'}
 const form={term:'',hours:24,risk:'',kind:risks[0].id,ask:false,bank:'',borrow:'',repay:''} // what is being written, kept while the view is drawn again
 let box,page='account'
 const open=()=>phoneApp.open&&phoneApp.app==='bankapp'
@@ -58,7 +59,7 @@ function rates(a,now){
 }
 function none(){
   return [empty('bankapp','Sul pole veel pangakontot','Ava konto sularahaautomaadis (lähima leiab suurelt kaardilt). Kontol olev raha jääb alles ka siis, kui sind röövitakse või nokauti lüüakse, ja teenib intressi ka siis, kui sa midagi ei tee.'),
-    heading('Pangad'),list(...banks.map(o=>row({lead:'bankapp',title:o.name,sub:o.where+' · korraga välja '+(o.limit>=1e9?'piiranguta':'kuni '+euro(o.limit)),value:''}))),list(ratesRow())]
+    heading('Pangad'),list(...banks.map(o=>row({lead:'bankapp',title:o.name,sub:o.where+' · korraga välja '+(o.limit>=1e9?'piiranguta':'kuni '+euro(o.limit)),value:''}))),list(keyed(row({lead:'star',title:'Tehingud',sub:dealsLine(),value:'',fn:()=>go('deals')}),'deals'),ratesRow())]
 }
 const ratesRow=()=>keyed(row({lead:'coin',title:'Intressid',sub:'Kõik pangad ja tähtajad',value:'',fn:()=>go('rates')}),'rates')
 function account(a,b,now){
@@ -67,8 +68,8 @@ function account(a,b,now){
   const top=card(figure(b.name,euro(a.balance)),facts(['Sularaha taskus',euro(purse.cash)],['Konto intress päevas','umbes '+exact(balanceDay(a,now))]),
     note((fresh?'':'Praegu intress kuni '+euro(before.cap)+' pealt. ')+'Eemal olles koguneb konto intress kuni '+lag+' h.'))
   top.classList.add('account')
-  return [news(a,now),top,heading('Viimased tehingud'),rows.length?list(...rows,keyed(row({lead:'clock',title:'Kõik tehingud',value:Math.min(logSize,a.log.length),fn:()=>go('log')}),'log')):card(empty('clock','Tehinguid veel pole')),
-    list(...[keyed(row({lead:'clock',title:'Hoius',sub:safe.length?safe.length+(safe.length>1?' hoiust':' hoius')+' käib':'Intress on teada ette',value:euro(sum(safe)),fn:()=>go('terms')}),'terms'),
+  return [news(a,now),top,heading('Viimased liikumised'),rows.length?list(...rows,keyed(row({lead:'clock',title:'Kõik kontoliikumised',value:Math.min(logSize,a.log.length),fn:()=>go('log')}),'log')):card(empty('clock','Liikumisi veel pole')),
+    list(...[keyed(row({lead:'star',title:'Tehingud',sub:dealsLine(),value:'',fn:()=>go('deals')}),'deals'),keyed(row({lead:'clock',title:'Hoius',sub:safe.length?safe.length+(safe.length>1?' hoiust':' hoius')+' käib':'Intress on teada ette',value:euro(sum(safe)),fn:()=>go('terms')}),'terms'),
       fresh&&keyed(row({lead:'coin',title:'Riskihoius',sub:'Toob rohkem, aga osa võib kaduda',value:euro(sum(risk)),fn:()=>go('risk')}),'risk'),ratesRow(),
       keyed(row({lead:'coin',title:'Laen',sub:l?now>=l.due?'Tähtaeg möödas':'Võlgu · veel '+left(l.due-now):'Saad laenata kuni',value:el('b',l&&now>=l.due?'ph-bad':'',euro(l?l.owed:offer(a,now))),fn:()=>go('loan')}),'loan')].filter(Boolean)),
     heading('Sularaha automaadis'),card(facts(['Korraga välja kuni',most(b)],['Praegu saad välja',euro(withdrawable(a))],['Tasu välja võttes',feeText(...b.out)],['Tasu sisse pannes',feeText(0,b.fee)],['Teise panga automaat','+ '+euro(guestFee)+' kord'],
@@ -132,11 +133,13 @@ function loan(a,b,now){
 function draw(){
   if(!box||!open())return
   const a=read(),b=bankOf(a.bank),now=clock()
-  if(!b&&page!=='rates'||page==='risk'&&!isNew(a,now))page='account'
-  redraw(box,...page==='rates'?rates(a,now):!b?none():page==='terms'?deposits(a,b,now):page==='risk'?risky(a,b,now):page==='loan'?loan(a,b,now):page==='log'?[list(...entries(a,logSize)),note('Alles on viimased '+logSize+' tehingut.')]:account(a,b,now))
+  if(!b&&page!=='rates'&&page!=='deals'||page==='risk'&&!isNew(a,now))page='account'
+  redraw(box,...page==='rates'?rates(a,now):page==='deals'?dealsPage(a,()=>go('deals')):!b?none():page==='terms'?deposits(a,b,now):page==='risk'?risky(a,b,now):page==='loan'?loan(a,b,now):page==='log'?[list(...entries(a,logSize)),note('Alles on viimased '+logSize+' liikumist.')]:account(a,b,now))
 }
+// B2317: straight to the deals, from an owner's talk.
+export function openDeals(){if(!phoneApp.open)phoneApp.toggle?.();phoneApp.use('bankapp');go('deals')}
 onSetup(()=>{
-  ({box}=mount('bankapp','Pank','bankApp'))
+  onDealsDrawn(()=>draw());({box}=mount('bankapp','Pank','bankApp'))
   phoneApp.addApp('bankapp',{title:'Pank',page:()=>titles[page],el:box,show:on=>{if(on)draw();else page='account'},
     back(){if(form.ask){form.ask=false;draw();return true}if(page==='account')return false;const from=page;go('account');box.querySelector('[data-key="'+from+'"]')?.focus();return true}})
   // A deposit that ended since the last look, here or while away, is told once, and so are new terms (B2247).

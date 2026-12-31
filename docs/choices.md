@@ -147,6 +147,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | `club-girls` | 5 | girls and the boyfriend in a club | a | done | persons |
 | `secret` | 3 | Vana Villem and Keldri-Kaarel | a | done | persons |
 | `smuggle` | 1 | Tamsalu: goods, quotes and dealers | a | done | dealers speak above their heads; the quote is a table and stays a card |
+| `deals` | 8 | the owners and the people of the bank's deals | a | done | persons (B2317) |
 | `horse-thief` | 1 | Vello, Heino and the police | a | done | persons; the creaking gate is at hand |
 | `turniir` | 4 | the herald before the Viru Gate: whom to fight, or why not now | a | done | person |
 | `vargamae` | 1 | Andres, Pearu and the parish court | a | done | persons; the court's long story stays a card |

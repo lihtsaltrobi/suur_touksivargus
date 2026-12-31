@@ -312,6 +312,7 @@ import './farm-machines.js' // B1563
 import './herds.js' // B1800
 import './riding.js' // B1800
 import './horse-thief.js' // B1800
+import './deals.js' // B2317: the bank's deals: the owners and the people of their hitches
 import './vargamae.js' // B1801: with vargamae-art.js
 import './turniir.js' // B2034: with turniir-art.js
 import './vabaohu.js' // B1802: with vabaohu-art.js

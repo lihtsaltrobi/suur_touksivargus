@@ -54,6 +54,7 @@ export const caps={
   lembitu:{each:30,hour:600},
   mission:{each:600,hour:1200,own:true}, // B2011: a mission of the main story, by the server, once for each run (mission-rules.js payFor)
   tale:{each:600,hour:600,own:true},     // B2249: a long story brought to its end (tale-rules.js, server/tales.mjs); own: a page may not say it
+  deal:{each:300,hour:900,own:true},     // B2317: a good end of a deal of the bank, three a day (deal-rules.js sums, server/deals.mjs)
   parcel:{each:150,hour:1200},
   pickup:{each:30,hour:600},
   police:{each:3,hour:200},

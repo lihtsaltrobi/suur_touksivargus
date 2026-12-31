@@ -78,6 +78,17 @@ B2249; the numbers stand in `public/tale-rules.js`, the server's part in `server
 
 A new long story: a row in `tales` with its places, its way in `dev/tale-times.mjs`, and `begin`, `quit` and `end` of `public/tales.js` in the story.
 
+## Deals of the bank
+
+B2317; `public/deal-rules.js` (firms, people, terms, sums, hitches), `server/deals.mjs`, `public/deals.js` in the city, `public/deal-page.js` in Pank.
+
+- **What it is.** One picks one of the day's three firms in Pank, goes to its owner, agrees the terms, puts 200 to 5000 euros in, solves one hitch and comes back to hear how it went. Each firm once a day.
+- **Said beforehand.** What a good end adds, what a bad one takes and how often it goes badly stand on the row and in the question before the money goes in. More than that cannot be lost.
+- **Playing well counts.** In each hitch two things can be done well. Each lowers the chance of a bad end, and the new chance is told at once. The server draws the luck when the money goes in and never tells it; a restart, a second tab or a new try draws nothing again.
+- **The pay follows the time**, worked out by `dev/tale-times.mjs`. More capital raises the pay and the loss slowly, up to 1.8 times.
+- **The money.** `deal-put` and `deal-back` move the capital out of the account and back; `deal` is the pay, `deal-lost` the loss, `deal-fee` the bank's fee when a deal is given up or its three days are over. Then the capital comes back by itself, whether the player is there or not.
+- **A new firm:** its people in `people`, an entry in `firms`, its numbers in `make`, its steps in `whom`, `talk` and `answer`, its way in `dev/tale-times.mjs`; then `node tools/voice-lines.mjs --add folk`. `node dev/deals-check.mjs --url …` plays all of them in the page.
+
 ## Majandusleht
 
 The second page of the phone's Uudised (`public/news-money.js`), written once a week by `server/economy-page.mjs`: what came in and went out, what got dearer and cheaper, which work many do and which few. **Nobody can be read out of it**, however few play:

@@ -15,7 +15,7 @@ const all=(kind,list,more)=>Object.fromEntries(list.split(' ').map(k=>[k,{kind,.
 // Work that the newspaper may name (server/economy-page.mjs): the words for it.
 const work={parcel:'kulleritöö',taxi:'taksosõit',work:'aknapesu ja voldikud',errand:'poeskäik kontorile',chores:'talutööd',care:'naabriabi',favour:'teened möödujatele',hitch:'küüdi andmine',
   codriver:'sõit Kaardi-Helduriga',fishing:'kalapüük',desk:'kontoripiletid',kapajev:'töö Kapajevi juures',thief:'poevarga püüdmine',mission:'missioonid',mob:'jõugu ohjeldamine',seaboss:'merepiraadi püük',
-  farm:'talupidamine',sniper:'õhupallijaht',race:'autovõidusõit',cider:'siidritegu',vargamae:'Vargamäe tööd',vabaohu:'vabaõhumuuseum',zoo:'loomaaia tööd',sorting:'jäätmejaama töö',island:'saarte tööd',lumi:'lumelükkamine',waste:'prügivedu',haul:'kaugvedu rekkaga',kutse:'metsalaager',tale:'pikad lood',crewjob:'jõugutöö',insurance:'poodide kindlustamine'}
+  farm:'talupidamine',sniper:'õhupallijaht',race:'autovõidusõit',cider:'siidritegu',vargamae:'Vargamäe tööd',vabaohu:'vabaõhumuuseum',zoo:'loomaaia tööd',sorting:'jäätmejaama töö',island:'saarte tööd',lumi:'lumelükkamine',waste:'prügivedu',haul:'kaugvedu rekkaga',kutse:'metsalaager',tale:'pikad lood',deal:'panga tehingud',crewjob:'jõugutöö',insurance:'poodide kindlustamine'}
 export const reasons={
   ...all('in','arena benefit blocks burglary canvass cider clip crewday daam ctf diamond duel event exam finns friends gang glider hobuvaras horse jaakeegel jasper kevadtuli kilekott lembitu laulupidu pickup police '+
     'nature poker casino-won casino-wheel rap santa singalong smuggle standup tunnel turniir varbola varvitehas vosu gift business project'),
@@ -23,7 +23,7 @@ export const reasons={
   ...all('in','start carried interest game server car-sell home-sale furniture-sell crew-sell business-close test explorer'), // game: an earning without a word of its own
   ...all('out','tax'), // B2135: Laksu- ja Molliamet (server/tax.mjs), the fine of a lie found out with it
   ...all('out','spent bank-fee loan-cost respawn knockout arrest fine speeding shop market gear card ticket zoo-ticket ferry food-order power crew-new crew-home car-buy car-fee tyres garage home-buy home-fee furniture-buy flat '+
-    'business-buy climate plot gift-send farm-buy sausage coin-make coin-ad poker-lost bag-lost casino-lost'),
+    'business-buy climate plot gift-send farm-buy sausage coin-make coin-ad poker-lost bag-lost casino-lost deal-lost deal-fee'),
   ...all('move','rob farm-stall crew-put crew-take crew-back crew-end'),
   ...all('move','envelope',{store:'post'}),
   ...all('move','chips casino casino-mates poker-in poker-out poker-won bag-left bag-back bag-loot',{store:'table'}), // casino, casino-mates: won chips changed into money
@@ -32,6 +32,7 @@ export const reasons={
   ...all('in','risk-won'),...all('out','risk-lost'), // B2247: what a risk deposit brought or cost, without the stake
   ...all('move','till-put till-back guest',{store:'till'}), // guest: one player's meal is another's till; it comes out with `business`
   ...all('move','project-put project-back',{store:'project'}), // B2090: into a shared project and one's own money out of it; what it earned comes in as `project`
+  ...all('move','deal-put deal-back',{store:'deal'}), // B2317: into a deal of the bank and the same money out of it
   ...all('in','unseen'), // a change that a server without the ledger made (a release before it): in, or out with a minus
   ...all('in','unsorted')
 }

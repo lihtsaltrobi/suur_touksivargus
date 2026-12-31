@@ -18,6 +18,7 @@ import * as Z from '../public/zurr-place.js'
 import {stand,eyes,jars,beam,grey} from '../public/zurr-rules.js'
 import {byId as island} from '../public/island-work-rules.js'
 import {spot} from '../public/venues.js'
+import {people as dealers,buyers,deciding} from '../public/deal-rules.js'
 
 // foot: a way on foot is a fifth longer than the straight line. town, country: metres a second by car. hand: a press of E and what
 // one looks at before it. load: how much slower somebody goes with a heavy thing.
@@ -70,6 +71,15 @@ const ways={
   kihnu:async()=>{const w=island.kihnu;return U.sit+await drive((U.town+U.country)/2,w.at,...w.points)+w.points.length*U.sit},
   vormsi:async()=>{const w=island.vormsi;let s=U.sit,q=w.at;for(const o of w.points){s+=(await road(q,o)).m/U.bike;q=o}return s}
 }
+// B2317: a deal of the bank, from the first word with the owner to the last. The shortest way counts twice, as people look for it, and
+// each time one reads, compares and decides is half a minute.
+const dealWays={
+  tookoda:async()=>await drive(U.town,dealers.rein,dealers.onne,dealers.rein)+4*U.sit+6*U.hand,
+  async talupood(){const l=buyers.map(b=>dealers[b]);const t=tour(dealers.maie,l.slice(0,3));return t.s+walk(t.at,dealers.maie)+8*U.hand}, // three of the four, then home
+  kohvik:async()=>walk(dealers.lembit,dealers.elle,dealers.valdek,dealers.lembit)+6*U.hand
+}
+export const dealWay=async id=>await dealWays[id]()/60
+export const dealMinutes=async id=>await dealWay(id)*2+deciding[id]*.5
 export const minutesOf=async id=>await ways[id]()/60
 export const ids=Object.keys(ways)
 
