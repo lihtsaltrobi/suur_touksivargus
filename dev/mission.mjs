@@ -6,6 +6,7 @@
 //        [--skip]     everybody skips the shared scenes (B2013); else they are watched to the end, and it is said how far apart the pages are
 //        [--every 6]  a picture of the first page every so many seconds (B2014)
 //        [--renderer webgpu|webgl]
+//        [--hands]    walks, presses and answers with real keys (with --phone: real fingers); only the heading and the driving are the bot's (B2109)
 //        [--look]     every picture looks at who or what the part is about (B2109)
 //        [--pick kapp=peida,raamat=loe]  what is chosen where it is asked (B2109), else the first answer
 //        [--pad]      the first page plays with a made-up Xbox controller (B2140): the stick walks, X does what the hint says, the
@@ -25,7 +26,7 @@ import {client} from './mission-client.mjs'
 import {missionOf} from '../public/missions.js'
 import {cpOf,bandOf} from '../public/mission-rules.js'
 import {plug,hand} from './pad-hand.mjs'
-const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},pad:{type:'boolean'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},every:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'},pick:{type:'string',default:''},look:{type:'boolean'}}})
+const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},pad:{type:'boolean'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},every:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'},pick:{type:'string',default:''},look:{type:'boolean'},hands:{type:'boolean'}}})
 for(const q of o.pick.split(',').filter(Boolean)){const [k,v]=q.split('=');pick[k]=v} // B2109: kapp=peida,raamat=loe
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),tag=Date.now().toString(36).slice(-3),def=missionOf(o.mission),n=+o.players,real=Math.min(n,3,+o.pages)
 if(!def)throw Error('no mission '+o.mission)
@@ -53,7 +54,27 @@ async function page(i){
   const me={name,page,small,bot:false},pad=me.pad=o.pad&&!i?hand(page):null
   if(pad){await page.evaluate(plug);await pad.press('LB',200,300)} // the browser tells of a controller at its first press, which does nothing else
   page.on('console',m=>{if(m.type()==='error'&&!/404|Failed to load/.test(m.text()))errors.push(name+': '+m.text().slice(0,300))});page.on('pageerror',e=>errors.push(name+': '+(e.stack||e.message).split('\n').slice(0,6).join(' | ')))
-  me.setup=()=>page.evaluate(async ([name,PACE,padded])=>{
+  const real=o.hands&&!pad&&!i
+  // B2109: a finger on the stick (1) and one on a button (2).
+  const cdp=real&&small?await page.context().newCDPSession(page):null,held=new Map(),send=type=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[...held.values()]})
+  const tapAt=async(x,y)=>{held.set(2,{x,y,id:2});await send('touchStart');await sleep(110);held.delete(2);await send(held.size?'touchMove':'touchEnd')}
+  const middle=sel=>page.evaluate(sel=>{const b=[...document.querySelectorAll(sel)].find(b=>b.getBoundingClientRect().width);if(!b)return null;const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]},sel)
+  me.walk=async()=>{
+    if(!real)return
+    const on=await page.evaluate(()=>window.wish||'')
+    if(cdp){ // the rim of the stick sprints, halfway walks
+      if(on===(me.on||''))return
+      if(on){if(!held.has(1)){held.set(1,{x:84,y:764,id:1});await send('touchStart')}const [dx,dy]=on==='run'?[0,-64]:on==='D'?[34,0]:on==='A'?[-34,0]:[0,-34];held.set(1,{x:84+dx,y:764+dy,id:1});await send('touchMove')}
+      else if(held.delete(1))await send(held.size?'touchMove':'touchEnd')
+      me.on=on
+    }
+    else if(on!==me.on){for(const [k,a,b] of [['KeyW',!!on,!!me.on],['ShiftLeft',on==='run',me.on==='run'],['KeyD',on==='D',me.on==='D'],['KeyA',on==='A',me.on==='A']])if(a!==b)await page.keyboard[a?'down':'up'](k);me.on=on}
+  }
+  me.pick=async n=>{ // the n-th answer on the screen
+    if(cdp){const q=await middle('#askMenu:not([hidden]) li:nth-of-type('+(n+1)+') button');if(q)await tapAt(...q)}
+    else await page.keyboard.press('Digit'+(n+1))
+  }
+  me.setup=()=>page.evaluate(async ([name,PACE,padded,real])=>{
     window.g=await import('./game.js');const c=await import('./cutscene.js')
     setInterval(()=>{if(c.active()&&!g.G.filming)c.stop('shots');g.p.input=g.net.now();g.p.name=name},300)
     // Walks to window.goal in a straight line, as fast as one runs.
@@ -63,6 +84,12 @@ async function page(i){
       const t=performance.now(),dt=Math.min(.3,(t-last)/1000),q=window.goal;last=t
       if(!q||g.down()||g.ui.modal&&!document.body.classList.contains('asking'))return
       const x=q.x-g.p.x,z=q.z-g.p.z,l=Math.hypot(x,z)
+      window.wish=''
+      if(real&&!q.ride&&!g.p.ride){
+        const far=l>q.near;if(far)g.p.a+=Math.atan2(Math.sin(Math.atan2(-x,-z)-g.p.a),Math.cos(Math.atan2(-x,-z)-g.p.a))*.4
+        const been=window.been??={t,x:g.p.x,z:g.p.z,side:0};if(t-been.t>700){been.side=far&&Math.hypot(g.p.x-been.x,g.p.z-been.z)<.4?(been.side>0?-1:1):0;Object.assign(been,{t,x:g.p.x,z:g.p.z})}
+        window.wish=!far?'':been.side>0?'D':been.side<0?'A':q.slow||l<3?'walk':'run';return
+      }
       if(padded&&!q.ride){ // the stick, as far as it is to go; a wall in the way is gone round by a step aside
         const far=l>q.near;g.p.a+=Math.atan2(Math.sin(Math.atan2(-x,-z)-g.p.a),Math.cos(Math.atan2(-x,-z)-g.p.a))*.4
         const been=window.been??={t,x:g.p.x,z:g.p.z,side:0};if(t-been.t>700){been.side=far&&Math.hypot(g.p.x-been.x,g.p.z-been.z)<.4?(been.side>0?-1:1):0;Object.assign(been,{t,x:g.p.x,z:g.p.z})}
@@ -72,12 +99,13 @@ async function page(i){
       if(l<=q.near)return
       const go=q.ride?q.speed||14:PACE*(q.slow||1);g.p.ride=q.ride===true?'Car':q.ride||'';g.p.speed=q.ride?go:0;const k=Math.min(1,go*dt/l);g.p.x+=x*k;g.p.z+=z*k;g.p.a=Math.atan2(-x,-z)
     },16)
-  },[name,+process.env.PACE||7,!!pad])
+  },[name,+process.env.PACE||7,!!pad,!!real])
   await me.setup()
   me.go=async q=>{await page.evaluate(([x,z])=>debug.teleport(x,z),[q.x,q.z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing&&!test.loading.active,null,{timeout:180000,polling:300});await sleep(500);await page.evaluate(([x,z,a])=>{g.stats.health=100;g.p.dead=0;if(Number.isFinite(a))g.p.a=a},[q.x,q.z,q.a])}
   me.state=()=>page.evaluate(()=>({view:test.mission.view,end:test.mission.end,m:test.party.view?.m||0,stand:test.buswalk.stand,members:test.party.view?.members||[],asks:test.party.asks,x:g.p.x,z:g.p.z,dead:g.p.dead,hp:g.stats.health,now:g.net.now(),line:test.mission.line(),cast:[...test.mission.cast(),...test.mission.companions().map(c=>({...c,i:c.id}))],others:g.w.others.map(q=>[q.id,q.x,q.z]),id:g.net.id,cash:g.stats.money}))
   me.press=async()=>{
     if(pad){const t=await me.offer();await pad.press('X',220,150);return t}
+    if(real){const t=await me.offer();if(t&&!await page.evaluate(()=>!!test.question.open)){if(cdp){const q=await middle('.act[data-key="KeyE"]');if(q)await tapAt(...q)}else{await page.keyboard.down('KeyE');await sleep(110);await page.keyboard.up('KeyE')}await sleep(250)}return t}
     return page.evaluate(()=>{g.G.promptAt=0;g.runPrompt();const t=g.G.action?.label;g.G.action?.fn();return t})
   }
   me.offer=()=>page.evaluate(()=>{g.G.promptAt=0;g.runPrompt();return g.G.action?.label})
@@ -89,12 +117,14 @@ async function page(i){
     // B2014: along the aisle of a tram.
     await page.evaluate(z=>{clearInterval(window.aisle);if(z!==null)window.aisle=setInterval(()=>{const s=test.buswalk.stand;if(s&&Math.abs(z-s.z)>.05)test.buswalk.put(s.z+Math.max(-.025,Math.min(.025,z-s.z)))},16)},t.cabin??null)
     await page.evaluate(q=>{window.goal=q},t.to?{...t.to,near:t.near||.5,ride:t.ride||false,speed:t.speed,slow:t.slow}:null)
+    await me.walk()
     if(!t.act)return s
     if(t.act.do==='hit')await page.evaluate(a=>test.mission.hit(a.i,a.k),t.act)
     else if(pad&&(t.act.do==='choose'||t.act.do==='say')){
       const n=t.act.do==='say'?t.act.i:place(t.act,s.view);if(!await page.evaluate(()=>!!test.question.open))return s
       await sleep(950);for(let k=0;k<9&&![n,undefined].includes((await page.evaluate(()=>test.question.open))?.on);k++)await pad.press('down',60,80)
       await pad.press('X',80,200)
+    }else if(real&&(t.act.do==='choose'||t.act.do==='say')){if(await page.evaluate(()=>!!test.question.open)){await sleep(950);await me.pick(place(t.act,s.view));await sleep(400)}else if(t.act.do==='choose'){await sleep(500);if(!await page.evaluate(()=>!!test.question.open))await me.press()}
     }else if(t.act.do==='choose')await page.evaluate(n=>document.querySelectorAll('#askMenu:not([hidden]) li button')[n]?.click(),place(t.act,s.view))
     else if(t.act.do==='say')await page.evaluate(i=>{const l=document.querySelectorAll('#askMenu:not([hidden]) li button');l[i]?.click()},t.act.i)
     else await me.press()
