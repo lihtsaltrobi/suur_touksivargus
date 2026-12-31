@@ -76,7 +76,7 @@ test('the server knows a taken plane and its pilot',()=>{
   assert.ok(topSpeed({heli:{k:10}})>=fastest(frames.jet)&&topSpeed({heli:{k:18}})===70)
 })
 test('an airliner taken brings four stars at once, on the page and on the server',()=>{
-  assert.equal(escalate(0,crimes.hijack,''),35);assert.equal(response(35).label,'K-KOMANDO');assert.equal(escalate(30,crimes.hijack,crimes.theft),50)
+  assert.equal(escalate(0,crimes.hijack,''),35);assert.equal(response(35).label,'K-KOMANDO');assert.equal(escalate(30,crimes.hijack,crimes.theft),60)
   const s=raise(none(),keyOf(crimes.hijack),'seen');assert.equal(starsOf(s.lv),4);assert.equal(s.armed,false)
   assert.equal(escalate(0,crimes.theft,''),10)
 })

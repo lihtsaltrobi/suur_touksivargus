@@ -41,6 +41,7 @@ const exceptions={
   'nature-room.js':[1,room],
   'parnu.js':[1,'the ice cream seller stands closed in behind the dark window of the kiosk and is never seen'],
   'police-play.js':[3,'officers have their own hits (hitOfficer)'],
+  'police-blocks.js':[1,'the officer at a road block is hit as the others are (police-play.js hitOfficer)'],
   'rap-art.js':[1,'the crowd of the rap battle, which rap.js hands over once it is sewn together'],
   'road-art.js':[1,'the passers-by themselves (weapons-play.js, melee.js, rides.js)'],
   'staff.js':[1,room],

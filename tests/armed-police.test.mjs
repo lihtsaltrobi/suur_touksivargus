@@ -21,5 +21,5 @@ test('B1048 the chase arms on a violent crime and disarms when it ends or with a
   const src=readFileSync(new URL('../public/police-play.js',import.meta.url),'utf8')
   assert.ok(src.includes('if(violent.has(crime)&&!w.armed){w.armed=true;'))
   assert.ok(src.includes('retire();releasePatrol();robbed=null;w.armed=false;return'));assert.ok(src.includes("w.crime='';w.armed=false;"))
-  assert.ok(src.includes('if(w.armed)armed(o,d,seen)'));assert.ok(src.includes('!p.chill&&!cover.on)damage('))
+  assert.ok(src.includes('if(w.armed&&!gave())armed(o,d,seen)'));assert.ok(src.includes('!p.chill&&!cover.on)damage('))
 })
