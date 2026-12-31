@@ -4,6 +4,7 @@ import {bankSections,bankMesh,BANK} from './snow-bank-rules.js'
 import {junctionSteps,around} from './junctions.js'
 import {fillet,gaps as cornersOf} from './corner-rules.js'
 import {surface,byRoad,byHighway,overHighway,shape,graded,carrier,abutment,common,decks,nearest,walks,deckAlong,yards,beds} from './grades.js'
+import {stairsIn,stairAt} from './stairs-rules.js'
 import {deckHeight} from './platform-rules.js'
 import {look,pattern} from './road-surface.js'
 import {kinds as cyclePaths,lanes,lane as cycleLane,laneAt,lineAt,fits,marks,bicycle,red,grey,white} from './cycle-ways-rules.js'
@@ -783,6 +784,9 @@ export function streetSurface(t,{snow=false,triangulate}={}){
     if(last&&cut.total-s1<last.within){if(cut.total-s1<.15)b+=last.extend;stops.push(cut.total-last.within-run)}
     const high=run==null?[]:overs(way)
     for(const s of high)stops.push(s-run)
+    // B2157: none under the steps of a mapped stair: it lay a hand below them and showed through.
+    const stairs=stairsIn(t.grades).length?s=>{const p=point(s,offset);const g=stairAt(t.grades,p[0],p[1],-.4),q=g&&nearest(g.line,p[0],p[1]);return !!q&&q.s>.05&&q.s<g.length-.05}:null
+    if(stairs){let was=stairs(a);for(let s=a+.4;s<b;s+=.4)if(stairs(s)!==was){was=!was;stops.push(s-.2)}}
     prio=way?rankOf(way):0
     const lay=(p,q,planes,up,o0=offset-w/2,o1=offset+w/2)=>{
       const m=(p+q)/2,l=q-p
@@ -792,7 +796,8 @@ export function streetSurface(t,{snow=false,triangulate}={}){
     }
     const at=[a,...stops.filter(s=>s>a+.05&&s<b-.05).sort((p,q)=>p-q),b]
     for(let i=1;i<at.length;i++){
-      const p=at[i-1],q=at[i],s=run+(p+q)/2,up=high.length>0&&above(way,Math.max(0,s))
+      const p=at[i-1],q=at[i],s=run+(p+q)/2;if(stairs?.((p+q)/2))continue
+      const up=high.length>0&&above(way,Math.max(0,s))
       let planes=null
       for(const e of [first&&s<first.within&&first,last&&s>cut.total-last.within&&last])if(e)planes=[...planes||[],...half?e.near:e.planes]
       // On the lift it is cut lengthwise too, where the lift ends within its width: over that the path hung centimetres

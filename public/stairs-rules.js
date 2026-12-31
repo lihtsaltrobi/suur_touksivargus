@@ -72,7 +72,7 @@ export function treadsOf(g){
 }
 // Its handrails: [{side,at:[s…]}], the places of the posts of each run of rail. A rail goes along every flight and .3 m past it, and on over a
 // short landing; free(s,side): whether a post may stand there, open(s0,s1,side): whether nobody has to get through between two.
-export const RAIL={high:.95,in:.08,apart:1.6,past:.3,over:1.7}
+export const RAIL={high:.95,in:[.08,.25,.42,.6,.8],apart:1.6,past:.3,over:1.7}
 export function railsOf(g,free=()=>true,open=()=>true){
   if(!g.rail)return []
   const spans=[];for(const r of runsOf(g))if(r.n){const l=spans.at(-1);if(l&&r.from-l[1]<RAIL.over)l[1]=r.to;else spans.push([r.from,r.to])}

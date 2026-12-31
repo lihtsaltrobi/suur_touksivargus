@@ -122,7 +122,7 @@ export function across(row){
 }
 export const lengths=walls.flatMap(row=>{across(row);return lengthsOf(row)})
 // The parapets of Toompea, in lengths the ground's own corners need; their tops follow the ground.
-export const rims=parapets.lines.flatMap((line,i)=>lengthsOf({id:'parapet'+i,line,wall:[-parapets.half,parapets.half]}))
+export const rims=parapets.lines.flatMap((line,i)=>lengthsOf({id:'parapet'+i,line,...(line[0].length>2&&{top:line.map(p=>p[2])}),wall:[-parapets.half,parapets.half]}))
 
 const byTile=list=>{const m=new Map();for(const v of list){const l=m.get(v.tile);if(l)l.push(v);else m.set(v.tile,[v])}return m}
 const kept={towers:byTile(towers),lengths:byTile(lengths),rims:byTile(rims)},none=[]
@@ -164,7 +164,7 @@ export function* barriers(t,ground){
     const a=part[0].a,b=part.at(-1).b;yield block(a,b,part[0].n,-parapets.half,parapets.half,Math.max(...part.flatMap(q=>[q.a,q.b]).map(p=>rimTop(p,ground)))-datum)
   }
 }
-export const rimTop=(p,ground)=>Math.max(...[-1,0,1].map(k=>ground(...over(p,k*parapets.half))))+parapets.over
+export const rimTop=(p,ground)=>p.top??Math.max(...[-1,0,1].map(k=>ground(...over(p,k*parapets.half))))+parapets.over
 
 // Where the stone ground of the old town ends at them, as the houses' plans (stone-ground-rules.js): lists of closed rings.
 const plans=new Map()

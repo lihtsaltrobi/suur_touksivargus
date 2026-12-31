@@ -8,7 +8,7 @@ import {along,treads,flights,crossings,reach} from './patkuli-rules.js'
 
 const stone=0xa9a294,edge=0x8e877a,iron=0x2d3034,dark=0x15171a,plaster=0xd9d0bd,sett=0x7d7870
 export function* patkuli(t){ // B1982: a flight at a time
-  for(const g of t.grades||[]){if(late())yield;if(g.steps)yield* flight(t,g);else if(g.walk)landing(t,g)}
+  for(const g of t.grades||[]){if(late())yield;if(g.kind==='stair')continue;if(g.steps)yield* flight(t,g);else if(g.walk)landing(t,g)}
   for(const gate of t.gates||[]){if(late())yield;for(const b of t.solids)if(b.gaps?.some(q=>q.gate===gate))passage(t,gate,b)}
 }
 function* flight(t,g){

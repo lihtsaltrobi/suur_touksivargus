@@ -163,9 +163,11 @@ function solve(live,say){
   for(const s of live){
     s.line3=s.laid.map(p=>[...p]);s.reach??=reachOf(s)
     for(const [I,J,k] of byNodes(s.line3,s.half+FULL+s.reach)){
-      const [x,z]=nodeAt(I,J),d=nearestOn(s.line3,x,z).d-s.half,w=s.reach?soft(1-(d-FULL)/s.reach):0;if(s.reach?w<=0:d>FULL+CELL)continue
+      const [x,z]=nodeAt(I,J),near=nearestOn(s.line3,x,z),d=near.d-s.half,w=s.reach?soft(1-(d-FULL)/s.reach):0;if(s.reach?w<=0:d>FULL+CELL)continue
       const q=nodes.get(k)||add(nodes,k,x,z);if(!q)continue
       q.w=max(q.w,w);if(d<1)q.free=1
+      // Right beside it lies the foot of what rises there: the slope of a wall smeared over three metres stood up between the two.
+      if(d<2.2&&q.m>near.h+.3&&!carWays(loaded(x,z)).some(w=>nearestOn(w.line.map(p=>[...p,0]),x,z)?.d<w.width/2+1))q.m=near.h+.3
     }
   }
   const mesh=(x,z)=>{let h=0;for(const [i,j,w] of corners(x,z)){const q=nodes.get(i+','+j);h+=w*(q?q.h:w>1e-6?ground(...nodeAt(i,j)):0)}return h}

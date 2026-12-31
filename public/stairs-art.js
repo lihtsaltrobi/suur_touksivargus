@@ -43,12 +43,14 @@ function* flight(t,g,B){
   yield* rails(t,g,B)
 }
 function* rails(t,g,B){
-  const line=edgesOf(g,RAIL.in),[x0,z0,x1,z1]=g.box,by=t.solids.filter(b=>b.x===undefined&&b.minX===undefined||(b.maxX??b.x+b.w+b.d)>x0-3&&(b.minX??b.x-b.w-b.d)<x1+3&&(b.maxZ??b.z+b.w+b.d)>z0-3&&(b.minZ??b.z-b.w-b.d)<z1+3)
+  const lines=RAIL.in.filter(i=>i<g.half-.5).map(i=>edgesOf(g,i)),lanes=new Map(),[x0,z0,x1,z1]=g.box,by=t.solids.filter(b=>b.x===undefined&&b.minX===undefined||(b.maxX??b.x+b.w+b.d)>x0-3&&(b.minX??b.x-b.w-b.d)<x1+3&&(b.maxZ??b.z+b.w+b.d)>z0-3&&(b.minZ??b.z-b.w-b.d)<z1+3)
   if(late())yield
   const edge=edgesOf(g),own=w=>w.line.every(p=>Math.min(...g.line.map((q,k)=>k?gap(g.line[k-1],q,p):Infinity))<g.half)
   // The paths that come in from the side, and the doors: no rail across them.
   const ways=t.ways.filter(w=>w.line.some((p,k)=>k&&Math.min(p[0],w.line[k-1][0])<x1+3&&Math.max(p[0],w.line[k-1][0])>x0-3&&Math.min(p[1],w.line[k-1][1])<z1+3&&Math.max(p[1],w.line[k-1][1])>z0-3)&&!own(w))
-  const free=(s,side)=>{const [x,z]=line(s,side),y=topAt(g,s);return !by.some(b=>b.h>y+.4&&!(b.base>y+1)&&inside(b,x,z,.03))}
+  // A post stands a hand clear of the walls, with their sills and frames: beside one the rail goes further in over the steps.
+  const lane=(s,side)=>{const k=side*(s+1);let i=lanes.get(k);if(i===undefined){const y=topAt(g,s);lanes.set(k,i=lines.findIndex(l=>{const [x,z]=l(s,side);return !by.some(b=>b.h>y+.4&&!(b.base>y+1)&&inside(b,x,z,.3))}))}return i}
+  const free=(s,side)=>lane(s,side)>=0,line=(s,side)=>side?lines[Math.max(0,lane(s,side))](s,side):lines[0](s,0)
   const open=(a,b,side)=>{const p=line(a,side),q=line(b,side),u=line(a,0),v=line(b,0);return !ways.some(w=>w.line.some((e,k)=>k&&(cross(w.line[k-1],e,p,q)||gap(p,q,e)<.7&&gap(u,v,e)<g.half+.6)))}
   const high=s=>topAt(g,s)
   for(const {side,at} of railsOf(g,free,open)){
