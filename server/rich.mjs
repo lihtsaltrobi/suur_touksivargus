@@ -66,7 +66,7 @@ export function richStore(path=':memory:',i,{ms=4,clock=()=>performance.now(),no
     round.got.set(who,r)
   }
   function finish(round,now){
-    const day=dayOf(now),lead=list[0],over=issue.day!==day
+    const day=dayOf(now),lead=list[0]?.who,over=issue.day!==day
     // The last list becomes the issue one is compared with, before the new sums are in it.
     const before=over&&issue.day?round.last:null
     for(const [who,r] of rows)if(!round.got.has(who)){rows.delete(who);if(r.k)dirty.push({gone:r.k})}
@@ -78,7 +78,7 @@ export function richStore(path=':memory:',i,{ms=4,clock=()=>performance.now(),no
     if(over){issue.day=day;issue.at=now}
     made=now;setIssue.run(day,issue.at,now);set(now)
     for(const r of rows.values()){const c=cells(r).join('\n');if(c!==r.kept){r.kept=c;dirty.push({r})}}
-    const first=list[0];if(lead&&first&&first!==lead&&!first.worth.cheat)i.first?.(first.who,first.name,total(first))
+    const first=list[0];if(lead&&first&&first.who!==lead&&!first.worth.cheat)i.first?.(first.who,first.name,total(first))
   }
   function write(n=40){
     db.exec('BEGIN IMMEDIATE')

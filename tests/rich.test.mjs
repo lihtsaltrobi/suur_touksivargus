@@ -147,6 +147,8 @@ test('a new issue a day: place, change, the one who rose and the one who fell; a
   m.sums[jaan]=15000;m.sums[mari]=11000;s.all(T0+DAY+3600e3);v=s.view(mari)
   assert.deepEqual(v.rows.slice(0,2).map(r=>[r.name,r.n,r.was]),[['Jaan',1,2],['Mari',2,1]]);assert.equal(v.up.name,'Jaan');assert.equal(v.up.d,6500);assert.equal(v.down.name,'Mari');assert.equal(v.down.d,-1000)
   assert.equal(v.grew,6500-1000+400)
+  assert.deepEqual(m.first.map(a=>a[1]),['Mari','Jaan']);s.all(T0+DAY+5400e3);s.all(T0+DAY+6000e3);assert.equal(m.first.length,2,'one who stays the richest is no news')
+  v=s.view(mari)
   s.close();s=m.open(T0+DAY+7200e3);const again=s.view(mari)
   assert.deepEqual(again.rows.map(r=>[r.k,r.name,r.n,r.was,r.had,r.sum,r.story]),v.rows.map(r=>[r.k,r.name,r.n,r.was,r.had,r.sum,r.story]),'at once, before any round');assert.equal(again.up.d,6500);assert.equal(again.at,v.at)
 })

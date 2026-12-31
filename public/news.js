@@ -54,7 +54,7 @@ function draw(force){
     return li
   }))
   if(!items.length)list.append(tag('li','sys','Toimetus magab veel. Uudised tulevad varsti.'))
-  redraw(box,head,el('div','pages',tabs),rich,list)
+  redraw(box,head,el('div','pages',tabs),el('div','pages',rich),list)
 }
 function got(m){
   const item=m?.item

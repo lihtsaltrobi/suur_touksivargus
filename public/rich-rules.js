@@ -10,5 +10,5 @@ export const percent=(n,was)=>{if(!(was>0)||!n)return '';const p=n/was*100;retur
 // How a place has changed since the last issue: ['up'|'down'|'same'|'new', words]
 export function moved(n,was){
   if(!was)return ['new','uus']
-  return n<was?['up','enne '+was+'.']:n>was?['down','enne '+was+'.']:['same','sama koht']
+  return n<was?['up','enne '+was+'.']:n>was?['down','enne '+was+'.']:['same','sama']
 }
