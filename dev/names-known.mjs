@@ -10,7 +10,7 @@ export const language=words(`undefined NaN Infinity globalThis Object Function A
 const everywhere=`console fetch performance setTimeout clearTimeout setInterval clearInterval queueMicrotask structuredClone btoa atob crypto
   URL URLSearchParams AbortController AbortSignal Blob Event EventTarget CustomEvent DOMException Headers Request Response
   ReadableStream DecompressionStream TextDecoder TextEncoder WebSocket navigator`
-export const page=words(everywhere+` window self document location history localStorage sessionStorage indexedDB
+export const page=words(everywhere+` window self document location history localStorage sessionStorage indexedDB IDBKeyRange
   innerWidth innerHeight devicePixelRatio matchMedia getComputedStyle addEventListener removeEventListener dispatchEvent
   requestAnimationFrame cancelAnimationFrame requestIdleCallback cancelIdleCallback
   KeyboardEvent PointerEvent MouseEvent ProgressEvent MutationObserver ResizeObserver Worker DOMParser prompt

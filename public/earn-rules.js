@@ -40,6 +40,7 @@ export const caps={
   hobuvaras:{each:30,hour:60},  // B1800: the neighbour's horse brought (horse-thief-rules.js)
   island:{each:20,hour:80},     // B2031: one of the six works of the islands (island-work-rules.js), each once in ten minutes
   lumi:{each:30,hour:240},      // B2099: a path cleared of snow, by the snow moved (lumi-rules.js payFor, server only)
+  plates:{each:5000,hour:5000},   // B2223: the prizes of the number plate game, 60 to 5000, each once a town (server/plate-hunt.mjs)
   nature:{each:250,hour:600},   // B2100, B2103: a bird or a beast seen for the first time 4-25, each book's prizes 25, 60, 250, each once (server/nature.mjs)
   zoo:{each:175,hour:200,own:true}, // B2104, B2249: the stolen bucket once a city day, all the zoo's boards read, once (zoo-rules.js reward, server/zoo.mjs)
   vabaohu:{each:20,hour:40},    // B1802: the axe brought home 8, the whole museum seen 20, once (vabaohu-rules.js)

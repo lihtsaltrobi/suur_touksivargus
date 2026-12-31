@@ -1,6 +1,7 @@
 // B1881: every paid job, paid game and mission of the game, for the phone's Tööotsad (job-registry.js says what each field
 // means, docs/jobs.md how to add one). Places and pay come from the job's own rules, never typed in again here. The order
 // means nothing: the book sorts by distance.
+import * as plateGame from './plate-hunt-rules.js' // B2223
 import {books as natureBooks} from './nature-rules.js' // B2100
 import {register,range} from './job-registry.js'
 import {byId,posts,payText} from './work-rules.js'
@@ -81,6 +82,8 @@ register({id:'birds',kind:'job',simple:true,title:'Linnuvaatlus',line:'Leia linn
   pay:()=>span(Object.values(natureBooks.bird.rules.kinds).map(k=>k.pay),' uus lind'),earns:['nature'],steps:['Mine Linnusilma Seltsi Tartus ja osta raamat','Küsi vihjet või leia lind ise','Tõsta kiikar ja hoia lindu hetk pildis','Too täis raamat seltsi ja võta auhind']})
 register({id:'beasts',kind:'job',simple:true,title:'Loomavaatlus',line:'Leia metsloomad jälje või hääle järgi, vaata kiikriga ja täida raamat.',at:{...natureBooks.beast.seller,label:natureBooks.beast.seller.name},
   pay:()=>span(Object.values(natureBooks.beast.rules.kinds).map(k=>k.pay),' uus loom'),earns:['nature'],steps:['Mine Käpajälje Putka juurde Tallinna loomaaia väravas ja osta raamat','Küsi vihjet või leia loom jälje ja hääle järgi','Tõsta kiikar ja hoia looma hetk pildis','Too täis raamat putkasse ja võta auhind']})
+register({id:'plates',kind:'job',simple:true,title:'Numbrijaht',line:'Kogu linnas autonumbrid 001 kuni 999 järjekorras.',at:{x:plateGame.hunters[0].x,z:plateGame.hunters[0].z,label:plateGame.hunters[0].name},
+  pay:()=>span(plateGame.prizes.map(q=>q[1]),' auhind'),earns:['plates'],steps:['Alusta telefoni äpis Numbrijaht','Vaata autode numbreid või küsi vihjet teiselt kogujalt','Kui õige number on ees, tee telefoniga pilt','Auhind tuleb 10., 50., 100. ja edasiste numbrite eest']})
 register({id:'chores',kind:'job',simple:true,title:'Abitöö külas',line:'Aita kohalikku mõne väikse asjaga.',at:()=>null,pay:()=>span(Object.values(chores).map(k=>k.pay)),earns:['chores'],
   steps:['Mine hüüumärgiga postini','Räägi abivajajaga','Tee töö ära','Mine tagasi abivajaja juurde']})
 register({id:'codriver',kind:'job',title:'Sõida kaardilugejaga',line:'Vii närviline Kaardi-Heldur tervelt kohale.',needs:'autot',at:drives.map(q=>q.from),near:30,

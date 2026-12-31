@@ -61,6 +61,7 @@
 :is(#phone,#phoneApps *)[data-app=friends]{--app:#ffd36b}
 :is(#phone,#phoneApps *)[data-app=maine]{--app:#e6b8ff}
 :is(#phone,#phoneApps *)[data-app=otsitav]{--app:#ff8f86} /* B2122 */
+:is(#phone,#phoneApps *)[data-app=plates]{--app:#f2f2ee} /* B2223 */
 /* B2120: the five directions as a shape. */
 .ph-shape{display:block;width:100%;height:auto;margin:4px 0}
 .ph-shape .edge{fill:none;stroke:var(--dim);stroke-opacity:.45}

@@ -13,6 +13,8 @@ import {el,button,row,empty} from './phone-ui.js'
 import {G,onSetup,onFrame,onUi,testApi,p,w,net,scene,camera,renderer,outside,phoneApp,town,distance,floor,seldom} from './game.js'
 
 const $=id=>document.getElementById(id)
+// B2223: called with each picture taken.
+export const onSnap=new Set()
 let selfie=false,shot=null,view={list:[],day:null,mine:[]},drawn='',board=null,boardDay=undefined
 const filming=()=>phoneApp.open&&phoneApp.app==='camera'
 
@@ -42,7 +44,7 @@ async function share(){
   return r
 }
 function take(){
-  shot=shoot()
+  shot=shoot();for(const fn of onSnap)fn(shot)
   const img=$('shot');img.src=shot||'';img.hidden=!shot
   $('snapShare').disabled=!shot
   $('snapNote').textContent=shot?'Klõps! Lisa pealkiri ja jaga.':'Foto jäi liiga suureks'

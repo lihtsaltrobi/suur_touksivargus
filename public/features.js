@@ -191,6 +191,8 @@ import './trucks.js' // B1396
 import './parked-real.js' // B1459
 import './car-models.js' // B2127
 import './stickers.js' // B1027: stickers on the back of some cars
+import './plates.js'
+import './plate-hunt.js' // B2223: the number plates
 import './cycle.js'
 import './quad.js' // B1393
 import './pace.js' // B1385

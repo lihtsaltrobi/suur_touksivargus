@@ -17,7 +17,7 @@ export const stood=t=>t.bays&&new Map(t.bays.map(q=>[key(q),q.off]))
 // Whether a car belongs in its bay at this hour. One that is away does not come where somebody has left another.
 function wanted(t){
   const at=now(),left=Object.entries(net?.state||{}).filter(([k,v])=>k.startsWith('ride:')&&v&&!v.owner&&Math.abs(v.x-t.x)<155&&Math.abs(v.z-t.z)<155).map(([,v])=>v)
-  return q=>there(q,at)&&!(q.off!==false&&left.some(v=>Math.hypot(v.x-q.x,v.z-q.z)<2.6))
+  return q=>q.held||there(q,at)&&!(q.off!==false&&left.some(v=>Math.hypot(v.x-q.x,v.z-q.z)<2.6))
 }
 // Marks the cars of a tile being built that are away (off), before they are drawn (parked-cars.js standing()).
 export function settle(t,list){

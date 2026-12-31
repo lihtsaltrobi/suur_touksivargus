@@ -22,7 +22,7 @@ export const things={
   vital:[21,'vital'],     // health and the vest, when they change: before any message
   shots:[22.5,'shots'],   // B2289: the weapon in the hand and its rounds: all the time on foot and in a shooting game, at the wheel when they change
   // One line of what one is doing; the others wait in the menu.
-  mission:[30,'task'],crew:[31,'task'],event:[32,'task'],ride:[33,'task'],goal:[34,'task'],favour:[35,'task'],care:[36,'task'],pet:[37,'task'],
+  mission:[30,'task'],crew:[31,'task'],event:[32,'task'],ride:[33,'task'],goal:[34,'task'],favour:[35,'task'],care:[36,'task'],pet:[37,'task'],plates:[37.5,'task'],
   speed:[21.5],           // while one moves
   kept:[38,'shots'],      // B2289: the same at the wheel or in a seat: under the speed and what one is doing
   purse:[42],             // the money, when it changes or something costs

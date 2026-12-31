@@ -64,7 +64,7 @@ import {seaAt,seas,drySide,noFords} from './shore.mjs' // B2198
 // Ponds, lakes and river areas clipped to tiles (tools/fetch-water.mjs).
 const water=JSON.parse(gunzipSync(readFileSync(new URL('./water.json.gz',import.meta.url)))).tiles
 // B959, B1443: car parks and the places in them per tile (tools/pack-parking.mjs).
-const carParks={...JSON.parse(gunzipSync(readFileSync(new URL('./parking.json.gz',import.meta.url)))),...accessLots} // B1889: and the ski slopes'
+export const carParks={...JSON.parse(gunzipSync(readFileSync(new URL('./parking.json.gz',import.meta.url)))),...accessLots} // B1889: and the ski slopes'
 // Mapped trees and filled parks and woods per tile as flat [dx,dz,...] from its centre (tools/fetch-greenery.mjs).
 const greenery=JSON.parse(gunzipSync(readFileSync(new URL('./greenery.json.gz',import.meta.url)))).tiles
 // B1549: the trees of small towns as the Land Board's nDSM sees them, [dx,dz,size,...] per tile, instead of the park

@@ -132,6 +132,7 @@ What each deed weighs once it is a full habit:
 | jasper | tegid Jasperi tellimusi | 4 | 8 |  | 26 |  | 0.06 | 21 |
 | gang | panid tänavajõugule vastu | 6 | 18 | -10 |  | 6 | 0.1 | 21 |
 | nature | pildistasid loodust |  | 14 |  |  | 12 | 0.05 | 21 |
+| plates | kogusid numbrimärke |  | 8 |  |  | 14 | 0.05 | 21 |
 | chores | aitasid külas talutöid teha | 6 | 28 |  | 8 | 2 | 0.08 | 21 |
 | care | aitasid naabreid | 6 | 34 |  | 3 | 2 | 0.08 | 21 |
 | favour | tegid möödujatele teeneid | 6 | 32 |  | 3 | 2 | 0.08 | 21 |

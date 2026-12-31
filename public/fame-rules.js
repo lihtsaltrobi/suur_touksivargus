@@ -26,6 +26,7 @@ export const acts={
   vargamae:honest('tegid Vargamäel tööd',{folk:16,trade:14}),cider:honest('tegid siidrit',{trade:18}),kapajev:honest('parandasid mootoreid',{under:4}),varvitehas:honest('töötasid värvitehases'),
   vosu:honest('tegid Võsul tööd',{folk:16,trade:14}),varbola:honest('aitasid Varbolas',{folk:14,trade:10}),hobuvaras:honest('ajasid hobusevarga asja',{folk:12,trade:4}),kutse:honest('aitasid metsalaagris',{folk:20,trade:8}),
   jasper:honest('tegid Jasperi tellimusi'),gang:row(6,18,-10,0,6,.1,21,'panid tänavajõugule vastu'),nature:show('pildistasid loodust',{folk:14,fame:12,step:.05,half:21}),
+  plates:show('kogusid numbrimärke',{folk:8,fame:14,step:.05,half:21}),
   // Help
   chores:help('aitasid külas talutöid teha',{trade:8}),care:help('aitasid naabreid',{folk:34}),favour:help('tegid möödujatele teeneid',{folk:32}),hitch:help('võtsid hääletajaid peale',{folk:26}),
   kevadtuli:help('aitasid kevadtuld teha',{fame:6}),canvass:row(0,8,0,4,10,.08,14,'aitasid valimiskampaanias'),event:help('aitasid tänaval juhtunu juures'),finns:help('aitasid Soome turiste',{folk:16,trade:6}),

@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from './server/ws/wrapper.mjs'
 import {send,broadcast} from './server/send.mjs'
 import {PROTOCOL,admits,asked} from './public/protocol.js' // B1621
-import {archiveBlocks,archiveWays,bundledWater,data,bundled,venues,transit,country,useElevationCache,closeCaches,nearLine,drivenLine,streetSearch,shopSource,depots} from './server/geo.mjs'
+import {archiveBlocks,archiveWays,bundledWater,data,bundled,venues,transit,country,useElevationCache,closeCaches,nearLine,drivenLine,streetSearch,shopSource,depots,carParks} from './server/geo.mjs'
 import {search as addressSearch} from './public/address-search.js'
 import {elevationPath} from './server/elevation.mjs'
 import {mediaPath,mediaFile} from './server/media.mjs' // B1522
@@ -176,6 +176,10 @@ import {natureBook,natureDesk} from './server/nature.mjs' // B2100
 import {nature} from './server/msg/nature.mjs' // B2100
 import {cowDesk} from './server/cows.mjs' // B2206
 import {cows,cowTick} from './server/msg/cows.mjs' // B2206
+import {plateBook,plateDesk} from './server/plate-hunt.mjs' // B2223
+import {yardsOf,yardsFrom} from './server/plate-yards.mjs' // B2223
+import {plates as plateField} from './server/msg/plates.mjs' // B2223
+import {hunters} from './public/plate-hunt-rules.js' // B2223
 import {taleBook,taleDesk} from './server/tales.mjs' // B2249
 import {talesField,talesTick,talesGone} from './server/msg/tales.mjs' // B2249
 import {dealStore} from './server/deals.mjs' // B2317
@@ -918,6 +922,10 @@ w.nature=natureDesk({store:sightings,here:now=>nowAt(now,skies.view(now)),money:
 setInterval(()=>w.nature.tick(Date.now()),60000).unref()
 w.cows=cowDesk({farm:plots,open:!!debug||testClock});w.sightings=sightings // B2206
 setInterval(()=>{try{cowTick(w,Date.now())}catch(e){quiet.hit('error','cows',fault(e),'cows')}},250).unref()
+// B2223: the game of number plates; its yards are worked out at the first tip.
+let yards=null
+w.plates=plateDesk({store:plateBook(process.env.GRAFFITI_DB),money:w.money,hunters,yards:(...q)=>(yards??=yardsFrom(yardsOf(carParks,streetSearch().streets)))(...q),rideHome:id=>{const r=w.rides?.record(id);return r&&Number.isFinite(r.x)?{x:r.x,z:r.z}:null},open:!!debug||testClock})
+setInterval(()=>w.plates.tick(Date.now()),30000).unref()
 const taleStore=taleBook(process.env.GRAFFITI_DB);w.tales=taleDesk({book:taleStore,money}) // B2249
 w.deals=dealStore(money) // B2317
 setInterval(()=>{try{dealsTick(w,Date.now())}catch(e){quiet.hit('error','deals',fault(e),'deals')}},30000).unref()
@@ -930,10 +938,10 @@ setInterval(()=>w.favours.tick(Date.now()),60000).unref()
 setInterval(()=>bagsTick(w,Date.now()),1000).unref()
 function bagsBack(){try{for(const b of bagRecover(money,Date.now()))tellPurse(w,b.who,b.state)}catch(e){quiet.hit('error','bag-recover',fault(e),'bag-recover')}}
 setTimeout(bagsBack,0);setInterval(bagsBack,300000).unref()
-const fields={...recordField,...salon,...presence,...tiesField,...talesField,...dealsField,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...explorerField,...daam,...kevadtuli,...lumi,...prygi,...jlugu,...haul,...kohver,...turg,...santa,...standupField,...rapField,...turniirField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,maine:maine.maine,...invest,...autod,...tyres,...laks,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...pind,...rentField,...projectField,...doorField,...homeUseField,...billiardField,...pokerField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...nature,...cows,...zoo,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}
+const fields={...recordField,...salon,...presence,...tiesField,...talesField,...dealsField,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...explorerField,...daam,...kevadtuli,...lumi,...prygi,...jlugu,...haul,...kohver,...turg,...santa,...standupField,...rapField,...turniirField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,maine:maine.maine,...invest,...autod,...tyres,...laks,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...pind,...rentField,...projectField,...doorField,...homeUseField,...billiardField,...pokerField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...nature,plates:plateField,...cows,...zoo,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','jlugu','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','explorer','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','lumi','prygi','vedu','kohver','turg','santa','standup','rap','turniir','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','maine','suhted','toimik','invest','salong','autod','tyres','laks','yacht','pieces','desk','jasper','kilekott','estate','firm','yard','cafe','baar','remont','sahk','pind','jaatmed','veod','rent','project','door','homeuse','billiard','homepoker','showing','haggle','sniper','farm','voice','cars','late','people','favour','fish','nature','cow','zoo','tales','deals','story','progress','bug','rides','casino','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','crew','party','mission','perk','jlugu','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','explorer','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','lumi','prygi','vedu','kohver','turg','santa','standup','rap','turniir','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','maine','suhted','toimik','invest','salong','autod','tyres','laks','yacht','pieces','desk','jasper','kilekott','estate','firm','yard','cafe','baar','remont','sahk','pind','jaatmed','veod','rent','project','door','homeuse','billiard','homepoker','showing','haggle','sniper','farm','voice','cars','late','people','favour','fish','nature','cow','plates','zoo','tales','deals','story','progress','bug','rides','casino','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -962,6 +970,7 @@ sockets.on('connection',(s,req)=>{
   send(s,{builds:builds.view()})
   send(s,{seaboss:{view:sea.view(),next:sea.next()}})
   send(s,{mob:{view:gang.view(),next:gang.next()}}) // B880
+  {const give=w.plates.over(Date.now());if(give.length)send(s,{plates:{give}})} // B2223
   send(s,{thief:thieves.view()})
   send(s,{daam:ladies.view(Date.now())})
   send(s,{kevadtuli:fires.view(Date.now())}) // B883
