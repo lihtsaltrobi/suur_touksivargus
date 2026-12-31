@@ -85,7 +85,8 @@ export function blockers(most=MOST){
         }
       }
       // The largest first: a small thing asks only those (FEW).
-      for(let i=count;i<most;i++)pool[i].share=0
+      for(let i=count;i<most;i++){const q=pool[i];q.share=0;q.e=q.mesh=q.g=null} // (nor does a square that has gone stay for it)
+      spare.e=spare.mesh=spare.g=null
       pool.sort(largest);least=most-1;chosen.length=count
       for(let i=0;i<count;i++){const {e,mesh,g}=pool[i],c=chosen[i]??={e,mesh,g};c.e=e;c.mesh=mesh;c.g=g}
     },

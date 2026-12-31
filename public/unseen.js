@@ -118,7 +118,7 @@ function* actors(){
     if(!any)yield null
   }
 }
-let turnOf=null
+let turnOf=null,turnAt=-1
 // B2322: and once for each make of body what it wears broken and as a wreck (vehicles-art.js brokenSamples()): a car that blew up was see-through
 // until those programs were made.
 const bodies=new Set(),making=[]
@@ -133,6 +133,8 @@ function ruins(o){
   const ready=kinds([[o,o.material,bent],...broken.flatMap(({material:m})=>m===o.material?[]:[[o,m],[o,m,bent],[o,faded(m,EACH),bent]])]);if(ready)making.push(ready)
 }
 function comers(petRange){
+  // The walk stands still while enough waits. Half way through the squares it would hold every one that has gone since: 100 MB a street.
+  if(turnAt!==town.changes){turnAt=town.changes;turnOf=null}
   const early=renderer.bundles?.ahead;if(!early)return
   for(let i=making.length;i--;)if(making[i]())making.splice(i,1) // (forgotten if it is not asked after)
   turnOf??=actors()

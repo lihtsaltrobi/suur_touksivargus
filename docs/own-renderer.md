@@ -81,6 +81,7 @@ core (`tuum`), pipelines (made beside the picture, a thing waits until its own i
 - One program for both draws of a see-through two-sided thing (first its far sides, then its near ones): the text goes by `front_facing`, the renderer sets what is culled.
 - Depth in WGSL's own measure (0..w) at the end of the vertex shader. No stencil, no clipping planes, no wireframe: the game uses none.
 - Points are drawn as squares by `own/points.js`.
+- Memory grew by some 100 MB a street until the Xbox app fell after 25 minutes (B2350). The sun's maps are drawn from within the city's picture, and what readies things early (`own/ahead.js`) took only pictures that were not within another: its list for the maps filled up, `unseen.js` stopped its walk half way, and a walk stopped half way through a Map holds everything that has left the Map since. **A generator that is kept between pictures may not stand inside `town.tiles.values()`**: begin it anew when `town.changes` has changed. `.debug`-style check: go between two places six times, collect, and count which squares' groups are still there through `WeakRef`.
 
 ## What `own/text.js` adds to that (B2298)
 

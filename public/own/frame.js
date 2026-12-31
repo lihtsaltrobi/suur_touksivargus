@@ -432,7 +432,8 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
       }
       if(recordings!==null)api.bundles.play(gpu,at,recordings,next,Infinity,0)
       for(const i of list.transparent)draw(at,i,scene,camera,pass)
-      if(early&&city&&depth===1){if(shadow)readyMap(at,scene,camera,pass);else if(scene===city.scene)readyPicture(at,scene,camera,pass)}
+      // (The sun's maps are drawn from within the city's picture, before it.)
+      if(early&&city&&(shadow||depth===1)){if(shadow)readyMap(at,scene,camera,pass);else if(scene===city.scene)readyPicture(at,scene,camera,pass)}
     }finally{gpu.end()}
   }
 
