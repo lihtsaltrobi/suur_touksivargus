@@ -46,10 +46,11 @@ export function onSteps(grades,x,z,y){
 // The edges of a stair: edge(s,side) is the point at s metres along it on its left (-1) or right (1) edge, `inset` metres in; round a bend
 // the edges meet in its corner, so that the treads lie close.
 export function edgesOf(g,inset=0){
-  const {line}=g,w=g.half-inset,n=line.length,dir=[]
+  const {line}=g,w=g.half-inset,n=line.length,dir=[],climbs=k=>k>0&&k<n&&line[k][2]-line[k-1][2]>.02
   for(let k=1;k<n;k++){const [a,b]=line[k-1],[c,d]=line[k],l=Math.hypot(c-a,d-b)||1;dir.push([(c-a)/l,(d-b)/l])}
   const across=line.map((_,k)=>{
-    const p=dir[Math.max(0,k-1)],q=dir[Math.min(n-2,k)],x=-(p[1]+q[1]),z=p[0]+q[0],l=Math.hypot(x,z)
+    // Square to a flight where it meets a landing.
+    const one=climbs(k)!==climbs(k+1),p=dir[Math.max(0,one&&climbs(k+1)?k:k-1)],q=dir[Math.min(n-2,one&&climbs(k)?k-1:k)],x=-(p[1]+q[1]),z=p[0]+q[0],l=Math.hypot(x,z)
     if(l<.6)return [-p[1]*w,p[0]*w] // it turns back
     const m=w*Math.min(1.6,2/l);return [x/l*m,z/l*m]
   })
