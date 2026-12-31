@@ -150,5 +150,5 @@ export const words={
   has:'Sa oled juba jõugus',full:'Jõuk on täis',gone:'Kutse on aegunud',invited:'Kutse on juba saadetud',refused:'Ta ei taha praegu liituda',
   other:'Ta on juba jõugus',away:'Mängijat ei leitud',busy:'Oota hetk',many:'Tal on liiga palju kutseid',crews:'Praegu ei saa uut jõuku teha',
   home:'Teil on juba peidik',sold:'See peidik on juba võetud',purse:'Rahakott pole veel valmis',self:'Seda ei saa iseendaga teha',locker:'Kapis pole ruumi või asja',
-  allowed:'Juht pole sulle luba andnud'
+  allowed:'Juht pole sulle luba andnud',nocrew:'Seda jõuku ei ole enam',same:'Nii juba on',soon:'Nende jõuguga saab midagi muuta kuue tunni pärast' // B2121
 }

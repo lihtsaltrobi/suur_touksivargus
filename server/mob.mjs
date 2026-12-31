@@ -22,7 +22,7 @@ export function mobRun(now=Date.now()){
     // The identity each share goes to: {uid: euros}.
     payouts(){const out={};for(const [k,n] of Object.entries(s?.rewards||{}))if(k.startsWith('id:')&&n>0)out[k.slice(3)]=n;return out},
     // Twice a second: start on schedule, shoot, end on time or HP, gone after the show.
-    tick(t,players){
+    tick(t,players,friend){
       const out=[]
       if(!s&&t>=next){out.push(start(Math.min(t,next)));next=nextStart(t+1)}
       if(!s)return out
@@ -33,7 +33,7 @@ export function mobRun(now=Date.now()){
         return out
       }
       if(dirty){dirty=false;out.push({view:view(s)})}
-      if(t>=s.fires){s.fires=t+mob.fire.gap;for(const shot of targets(s,players,t))out.push({shot})}
+      if(t>=s.fires){s.fires=t+mob.fire.gap;for(const shot of targets(s,players,t,friend))out.push({shot})}
       return out
     }
   }

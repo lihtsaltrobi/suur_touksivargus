@@ -18,6 +18,7 @@ import {missionHello} from './mission.mjs'
 import {vilksHello} from './vilks.mjs'
 import {fameHello} from './fame.mjs'
 import {arrive,expel,phoneKind} from './link.mjs'
+import {tiesHello} from './ties.mjs' // B2121
 
 export const social={
   // B1368: the player's identity (server/identity.mjs). The first token a connection shows, or a
@@ -46,6 +47,7 @@ export const social={
     w.send(s,{who:me,proto:PROTOCOL,...back&&{resume:back},...moved&&{moved:true}}) // B1621: the protocol this server speaks
     w.send(s,{election:w.elect.view(p,w.electNow())});w.send(s,{photos:w.wall.view(now,p)})
     if(w.reps)w.send(s,{taara:w.reps.view(me.id)}) // B1590: this identity's street rep (server/rep.mjs)
+    try{tiesHello(w,s,p,now)}catch(e){console.error('ties',e.message)} // B2121
     try{fameHello(w,s,p,now)}catch(e){console.error('fame',e.message)} // B2118: the reputation
     // B1622: this identity's progress (server/progress.mjs); a failed read leaves it out, the page keeps its own copy.
     let kept=null

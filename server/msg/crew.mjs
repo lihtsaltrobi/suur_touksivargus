@@ -63,6 +63,7 @@ export function crewDeed(w,p,kind,now,x=p.x,z=p.z){
   if(!r)return
   showCrew(w,r.id,now,{gain:{d,n:r.gain,by:p.id,kind}})
   if(r.turned)everyone(w)
+  if(r.from)showCrew(w,r.from,now)
 }
 // A sum of the crew's store for a tab: the purses that moved.
 const paid=(w,uid,r)=>{if(r?.money)tell(w,uid,r.money)}
@@ -155,6 +156,12 @@ export const crewField={
       if(r.theirs)tell(w,r.who,r.theirs)
       for(const [t,q] of tabs(w,r.who))show(w,t,q,now,{text:'Sind visati jõugust välja'+(r.back?' · said tagasi €'+r.back:''),did:'leave'})
       return showCrew(w,id,now,{text:r.name+' ei ole enam jõugus'+(r.back?' · sai tagasi oma €'+r.back:'')})
+    }
+    // B2121: a pact with another gang.
+    if(o.pact&&typeof o.pact==='object'){
+      const r=crews.pact(uid,o.pact.id,o.pact.how,now);if(!good(r))return
+      const a=crews.get(id).name,b=crews.get(r.other).name,said={soda:' kuulutas sõja jõugule ',lopp:' lõpetas kokkuleppe jõuguga ',jah:' leppis kokku jõuguga ',pakkus:' pakub kokkulepet jõugule ',ei:' ei võtnud vastu pakkumist jõuguga '}[r.did]
+      showCrew(w,id,now,{text:a+said+b});return showCrew(w,r.other,now,{text:a+said+b,did:'pact'})
     }
     if(o.lead!==undefined){const r=crews.lead(uid,o.lead);if(good(r))showCrew(w,id,now,{text:'Uus juht on '+r.name});return}
     if(o.allow&&typeof o.allow==='object'){const r=crews.allow(uid,o.allow.m,o.allow.on===true);if(good(r))showCrew(w,id,now);return}

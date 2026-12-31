@@ -24,6 +24,7 @@ import * as sound from './sound.js'
 import {G,onFrame,onPrompt,testApi,ask,p,w,stats,ui,net,town,outside,floor,down,seldom,inTime} from './game.js'
 import {releaseMouse} from './input.js'
 import {earn} from './earn.js'
+import {peaceBy,bruise} from './ties-rules.js' // B2121
 
 const see=130,call=45
 let clash=null,line='',look=0
@@ -107,11 +108,12 @@ function settle(id){
     return toast('🥊 '+line)
   }
   if(id==='peace'){
-    pay(outcome('peace',dice(c.seed,3),peaceChance(c.sim.mood)))
+    const r=outcome('peace',dice(c.seed,3),Math.min(1,peaceChance(c.sim.mood)+peaceBy(tie('polva'),tie('voru'))));pay(r);if(r.winner)net.send?.({suhted:{kaklus:'peace'}})
     return report(c.k,c,['e'])
   }
   pay(outcome(id));letGo(c.k,c)
 }
+const tie=k=>net.ties?.[k]?.n||0 // B2121
 function pay(r){
   line=r.text
   if(r.money){earn(stats,r.money,'gang');sound.ping()}
@@ -165,7 +167,7 @@ onFrame(324,()=>{
   if(!s.winner&&!s.asked&&G.elapsed>=c.cops){c.cops=G.elapsed+.5;if(d<see&&police(c))report(c.k,c,['p'])}
   if(c.open&&!ui.modal){c.open=false;if(!s.answered)letGo(c.k,c)} // the question was closed
   if(s.winner&&s.winner!==s0&&!s.ended)line=sides[s.winner].name+' jäid peale'
-  if(s.winner&&!c.paid){c.paid=true;if(s.winner===c.mine&&d<copsAt&&!down())pay(outcome(s.winner))}
+  if(s.winner&&!c.paid){c.paid=true;if(s.winner===c.mine&&d<copsAt&&!down()){const r=outcome(s.winner),o=s.winner==='polva'?'voru':'polva';pay({...r,health:bruise(tie(s.winner),tie(o))});net.send?.({suhted:{kaklus:s.winner}})}}
   // Shouting in turn every 3 s; then the winners, or the last words of those who part.
   const turn=Math.floor(now/3000)
   if(!s.winner)say(c,turn%2?'polva':'voru',turn%3===0?(turn%2?sides.polva.shout:sides.voru.shout):s.car&&turn%2===0?carRow[0]:c.reason)

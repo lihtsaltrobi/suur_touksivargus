@@ -90,10 +90,11 @@ export const settle=(s,now)=>s&&!s.result&&now>=s.end?finish(s,now):null
 export const results={won:'Don Kilu on kinni!',escaped:'Don Kilu pääses'}
 // Whom they shoot at now: for each one standing (the lads, or the boss alone), the nearest player in range who is in
 // town, not calm, not protected and not down; at most fire.max shots, one per player.
-export function targets(s,players,now){
+// friend(q): one the gang does not shoot first (B2121); who has hit them is no friend in this fight.
+export function targets(s,players,now,friend=()=>false){
   if(!s||s.result)return []
   const shooters=s.phase==='boss'?[{i:lads.length,f:mob.fire.chief}]:s.lads.map((h,i)=>({i,h,f:mob.fire.lad})).filter(o=>o.h>0)
-  const fair=players.filter(q=>q.room==='city'&&!q.chill&&!(q.safe>now)&&!(q.dead>0)&&q.name)
+  const fair=players.filter(q=>q.room==='city'&&!q.chill&&!(q.safe>now)&&!(q.dead>0)&&q.name&&!(!s.hits?.[hitter(q)]&&friend(q)))
   const out=[],taken=new Set()
   for(const {i,f} of shooters){
     const o=at(s.start,i,now)

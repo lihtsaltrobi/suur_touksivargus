@@ -89,7 +89,5 @@ export function scores(book,now){
 export const reasonsOf=(book,side,now,n=3)=>Object.keys(book).filter(act).map(k=>[k,Math.round(level(book,k,now)*acts[k].to[side]*10)/10]).filter(q=>Math.abs(q[1])>=.5).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,n)
 // The old single score (-100..100) as a memory in the new book.
 export const old=(score,now)=>!Number.isFinite(score)||Math.abs(score)<1?{}:{[score>0?'hero':'villain']:[Math.min(1,Math.abs(score)/100),now]}
-// The single number others' name tags still show (B915's label), until the titles (B2120).
-export const single=s=>Math.round((s.law+s.folk)/2)
 // Forgets what weighs nothing any more; keeps the stored book small.
 export const tidy=(book,now)=>Object.fromEntries(Object.entries(book).filter(([k])=>act(k)&&level(book,k,now)>.004))

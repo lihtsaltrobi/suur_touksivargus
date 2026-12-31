@@ -6,6 +6,7 @@
 import {DatabaseSync} from 'node:sqlite'
 import {migrate} from './migrate.mjs'
 import {R,districts,crewName,nameKey,validColour,validSign,gainOf,grow,shrink,fade,holder,hideoutBy,hideouts,mayTake,whole,hasPerk} from '../public/crew-rules.js'
+import {takes,PACTGAP} from '../public/ties-rules.js' // B2121
 
 export const tillOf=id=>'crew:'+id
 // A real day in Tallinn (the hour's change in summer does not matter here).
@@ -24,7 +25,9 @@ export function crewStore(path,money){
     CREATE TABLE IF NOT EXISTS crew_deeds(crew INTEGER NOT NULL, kind TEXT NOT NULL, day INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY(crew,kind));
     CREATE TABLE IF NOT EXISTS crew_hold(district TEXT PRIMARY KEY, crew INTEGER NOT NULL, since INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS crew_log(id INTEGER PRIMARY KEY AUTOINCREMENT, crew INTEGER NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL, d INTEGER NOT NULL, why TEXT NOT NULL, at INTEGER NOT NULL);
-    CREATE INDEX IF NOT EXISTS crew_log_crew ON crew_log(crew,at)`])
+    CREATE INDEX IF NOT EXISTS crew_log_crew ON crew_log(crew,at)`,
+    // B2121: a < b; ask: which of the two offers what, '' none
+    "CREATE TABLE crew_pact(a INTEGER NOT NULL, b INTEGER NOT NULL, kind TEXT NOT NULL, since INTEGER NOT NULL, why TEXT NOT NULL, asker INTEGER NOT NULL DEFAULT 0, ask TEXT NOT NULL DEFAULT '', PRIMARY KEY(a,b))"])
   const q=s=>db.prepare(s)
   const S={
     crew:q('SELECT * FROM crew WHERE id=?'),all:q('SELECT id,name,colour,sign,hideout,seen FROM crew ORDER BY id'),count:q('SELECT COUNT(*) n FROM crew'),byKey:q('SELECT id FROM crew WHERE key=?'),
@@ -43,6 +46,8 @@ export function crewStore(path,money){
     taken:q("SELECT COALESCE(-SUM(d),0) n FROM crew_log WHERE who=? AND why='take' AND at>?"),own:q("SELECT COALESCE(SUM(d),0) n FROM crew_log WHERE crew=? AND who=? AND why IN ('put','take','back')"),prune:q('DELETE FROM crew_log WHERE at<?'),
     old:q('SELECT id FROM crew WHERE seen<?'),idle:q('SELECT id FROM crew WHERE seen<? AND hideout IS NOT NULL')
   }
+  const P={get:q('SELECT * FROM crew_pact WHERE a=? AND b=?'),of:q('SELECT * FROM crew_pact WHERE a=? OR b=?'),put:q('INSERT INTO crew_pact(a,b,kind,since,why,asker,ask) VALUES (?,?,?,?,?,?,?) ON CONFLICT(a,b) DO UPDATE SET kind=excluded.kind,since=excluded.since,why=excluded.why,asker=excluded.asker,ask=excluded.ask'),out:q('DELETE FROM crew_pact WHERE a=? OR b=?')}
+  const pair=(x,y)=>x<y?[x,y]:[y,x],pactOf=(x,y)=>P.get.get(...pair(x,y))||{kind:'',since:0,why:'',asker:0,ask:''},setPact=(x,y,o)=>P.put.run(...pair(x,y),o.kind,o.since,o.why,o.asker||0,o.ask||'')
   let closed=false
   const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{const r=fn();db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}
   const cash=(id,now)=>money.till(tillOf(id),now)
@@ -59,7 +64,7 @@ export function crewStore(path,money){
   function end(id,heir,now){
     const n=cash(id,now),was=S.holds.all().filter(h=>h.crew===id).map(h=>h.district)
     const paid=n>0&&heir?money.shift(tillOf(id),heir,n,now,'crew-end'):null
-    tx(()=>{for(const t of ['crew_infl','crew_deeds','crew_log','crew_hold','crew_members'])db.prepare('DELETE FROM '+t+' WHERE crew=?').run(id);db.prepare('DELETE FROM crew WHERE id=?').run(id)})
+    tx(()=>{for(const t of ['crew_infl','crew_deeds','crew_log','crew_hold','crew_members'])db.prepare('DELETE FROM '+t+' WHERE crew=?').run(id);P.out.run(id,id);db.prepare('DELETE FROM crew WHERE id=?').run(id)})
     for(const d of was)settle(d,now)
     return paid?.to||null
   }
@@ -211,10 +216,35 @@ export function crewStore(path,money){
       tx(()=>{
         S.did.run(me.crew,kind,day,done+1);S.put.run(me.crew,d,n,day)
         const h=was!==me.crew&&rows.find(r=>r.crew===was)
-        if(h)S.put.run(was,d,shrink(h.n,gain),h.day)
+        const by=h?takes(pactOf(me.crew,was).kind):0 // B2121
+        if(h&&by)S.put.run(was,d,shrink(h.n,gain*by),h.day)
       })
-      return {id:me.crew,gain,n,name:me.name,turned:settle(d,now)}
+      const turned=settle(d,now)
+      // B2121: a district taken from another gang makes rivals of the two, whatever they had agreed on.
+      if(turned&&was&&was!==me.crew&&S.holds.all().find(h=>h.district===d)?.crew===me.crew&&pactOf(me.crew,was).kind!=='soda')setPact(me.crew,was,{kind:'rivaal',since:now,why:districts[d].name+' vahetas omanikku'})
+      return {id:me.crew,gain,n,name:me.name,turned,from:turned&&was&&was!==me.crew?was:0}
     },
+    // B2121: the leader's word to another gang: war and the end of a pact at once, an alliance and a truce once their leader says the same.
+    pact(uid,other,how,now){
+      const me=mine(uid)
+      if(!me)return fail('none')
+      if(!me.lead)return fail('leader')
+      if(other===me.crew)return fail('self')
+      if(!Number.isSafeInteger(other)||!S.crew.get(other))return fail('nocrew')
+      const was=pactOf(me.crew,other),wait=was.why!=='' &&now-was.since<PACTGAP&&!(was.asker===other&&was.ask===how)
+      if(how==='ei'){if(was.asker!==other&&was.asker!==me.crew)return fail('busy');setPact(me.crew,other,{...was,asker:0,ask:''});return {id:me.crew,other,kind:was.kind,did:'ei'}}
+      if(how===was.kind)return fail('same')
+      if(how==='soda'||how==='lopp'&&(was.kind==='liit'||was.kind==='rahu')){
+        if(wait)return fail('soon')
+        setPact(me.crew,other,{kind:how==='soda'?'soda':'',since:now,why:how==='soda'?S.crew.get(me.crew).name+' kuulutas sõja':S.crew.get(me.crew).name+' lõpetas kokkuleppe'})
+        return {id:me.crew,other,kind:how==='soda'?'soda':'',did:how}
+      }
+      if(how!=='liit'&&how!=='rahu')return fail('busy')
+      if(was.asker===other&&was.ask===how){setPact(me.crew,other,{kind:how,since:now,why:'juhid leppisid kokku'});return {id:me.crew,other,kind:how,did:'jah'}}
+      if(wait)return fail('soon')
+      setPact(me.crew,other,{...was,asker:me.crew,ask:how});return {id:me.crew,other,kind:was.kind,did:'pakkus',ask:how}
+    },
+    pacts:id=>P.of.all(id,id).map(o=>({id:o.a===id?o.b:o.a,kind:o.kind,since:o.since,why:o.why,...o.ask&&{ask:o.ask,mine:o.asker===id}})).filter(o=>o.kind||o.ask||o.why),
     // B913: whether this identity's crew holds the district that gives the perk k (crew-rules.js perks).
     perk(uid,k){const me=mine(uid);return !!me&&hasPerk(Object.fromEntries(S.holds.all().map(h=>[h.district,h.crew])),me.crew,k)},
     // The day turned since the crew last played: a day it really played fades what it left alone and pays for what it
@@ -249,7 +279,7 @@ export function crewStore(path,money){
       return {id,name:c.name,colour:c.colour,sign:c.sign,leader:!!me.lead,m:me.m,till,may:mayTake({leader:!!me.lead,allowed:!!me.take,till,past}),
         members:S.list.all(id).map(r=>({m:r.m,name:r.name,lead:!!r.lead||undefined,take:!!r.take||undefined,on:on.get(r.who),seen:r.seen})),
         hideout:c.hideout||0,taken:[...names.values()].map(o=>o.hideout).filter(Boolean),locker:{rounds:c.rounds,grenades:c.grenades},
-        infl,today:Object.fromEntries(S.deeds.all(id,day).map(r=>[r.kind,r.n])),log:S.logs.all(id)}
+        infl,pacts:store.pacts(id),today:Object.fromEntries(S.deeds.all(id,day).map(r=>[r.kind,r.n])),log:S.logs.all(id)}
     },
     // What everybody knows of all crews: names, colours, signs, hideouts, who holds what.
     book(){

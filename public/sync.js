@@ -55,6 +55,7 @@ import {drawWing} from './glider.js'
 import {mates} from './map-view.js'
 import {toward,rateOf} from './frame-rules.js'
 import {newParts,textOnce} from './same-parts.js'
+import {tagOf} from './fame-titles.js' // B2120
 
 const {actors}=G
 // B916: each other player's snapshot track, drawn behind the synced clock. B1634: by as much as that player's
@@ -153,7 +154,7 @@ export function syncActors(dt){
     const label=q===p?'':(q.away&&!w.game?'💤 ':q.chill&&!w.game?'☮ ':'')+(q.name||'P'+id),falling=!!down&&!q.ride&&q.room==='city'
     const crew=q!==p&&!w.game?mates.tag(q):'' // B1740: a player's gang: its colour on the name, a sign before it
     // B915: the reputation label under another player's name tag.
-    const fame=q!==p&&!w.game&&Number.isInteger(q.rep)?rank(q.rep):null
+    const fame=q!==p&&!w.game&&Number.isInteger(q.rep)?tagOf(q.rep)||rank(q.rep):null // B2120: the title
     // B1982: part by part into one list used again: the text of all of it was made for everybody in every picture.
     let i=0;const s=style,look=looks.get(id)||{was:[],text:textOnce()};if(!looks.has(id))looks.set(id,look)
     s[i++]=q.look;s[i++]=look.text(q.profile);s[i++]=q.ride;s[i++]=q.color;s[i++]=q.old;s[i++]=q.cab;s[i++]=q.patrol;s[i++]=q.mupo;s[i++]=q.carry;s[i++]=q.wear||0

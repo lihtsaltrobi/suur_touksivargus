@@ -52,6 +52,7 @@ export function electionBoard(path=':memory:'){
   }
   return {
     close:()=>db.close(),
+    partyOf:p=>{const w=whoOf(p);return w&&member.get(w)?.party||''}, // B2121
     // Each returns an error string or null.
     join(p,party,now){
       const {w,error}=who(p)

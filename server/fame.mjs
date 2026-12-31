@@ -4,8 +4,9 @@
 // queued and written by tick(), outside it. Shares the graffiti database file, so the nightly backup takes it.
 import {DatabaseSync} from 'node:sqlite'
 import {migrate} from './migrate.mjs'
-import {acts,done,scores,single,reasonsOf,tidy,old,keys,said} from '../public/fame-rules.js'
+import {acts,done,scores,reasonsOf,tidy,old,keys,said} from '../public/fame-rules.js'
 import {local,arrived,payBy,paid,twoLives,WARN_EVERY,high,effects} from '../public/fame-effects.js' // B2119
+import {OFFSET,worn,earned} from '../public/fame-titles.js' // B2120
 
 export const gaps={pay:20e3,crime:4e3},keptLog=6
 // Money that goes out and still says something of the one who paid (or was made to).
@@ -14,9 +15,9 @@ const outs=new Set(['arrest','fine','gift-send','business-buy'])
 export function fameStore(path=':memory:',{before=()=>0}={}){
   const db=new DatabaseSync(path)
   db.exec('PRAGMA busy_timeout=2000')
-  migrate(db,'fame',['CREATE TABLE fame(who TEXT PRIMARY KEY, book TEXT NOT NULL, log TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID'])
-  const get=db.prepare('SELECT book,log FROM fame WHERE who=?')
-  const put=db.prepare('INSERT INTO fame(who,book,log,at) VALUES (?,?,?,?) ON CONFLICT(who) DO UPDATE SET book=excluded.book,log=excluded.log,at=excluded.at')
+  migrate(db,'fame',['CREATE TABLE fame(who TEXT PRIMARY KEY, book TEXT NOT NULL, log TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID','ALTER TABLE fame ADD COLUMN title INTEGER NOT NULL DEFAULT -1'])
+  const get=db.prepare('SELECT book,log,title FROM fame WHERE who=?')
+  const put=db.prepare('INSERT INTO fame(who,book,log,at,title) VALUES (?,?,?,?,?) ON CONFLICT(who) DO UPDATE SET book=excluded.book,log=excluded.log,at=excluded.at,title=excluded.title')
   const none=scores({},0),warned=new Map()
   const live=new Map(),queue=[] // live: who → {book, log, s, at, last: act → when, dirty}
   const parse=(t,or)=>{try{const v=JSON.parse(t);return v&&typeof v==='object'?v:or}catch{return or}}
@@ -25,7 +26,7 @@ export function fameStore(path=':memory:',{before=()=>0}={}){
     let r=live.get(who)
     if(r){r.used=now;return r}
     const row=get.get(who),book=row?tidy(parse(row.book,{}),now):old(before(who,now),now),log=row?parse(row.log,[]):[]
-    r={book,log:Array.isArray(log)?log:[],s:scores(book,now),at:now,used:now,last:new Map(),news:[],dirty:!row&&Object.keys(book).length>0}
+    r={book,log:Array.isArray(log)?log:[],s:scores(book,now),at:now,used:now,last:new Map(),news:[],title:row?.title??-1,dirty:!row&&Object.keys(book).length>0}
     live.set(who,r);return r
   }
   // One deed of who's. gap: how soon after the same deed another one counts. Returns whether it counted.
@@ -50,7 +51,7 @@ export function fameStore(path=':memory:',{before=()=>0}={}){
   }
   // The numbers as they are known where q ({uid, x, z}) stands now.
   const near=(q,now)=>{if(!q?.uid)return none;const r=of(q.uid,now);if(r.news.length)r.news=r.news.filter(e=>now-e.at<4*36e5);return local(r.s,r.news,q.x,q.z,now)}
-  const view=(who,now,q)=>{const r=of(who,now),why={},here=q&&r.news.length?near({...q,uid:who},now):r.s;for(const s of keys){const q=reasonsOf(r.book,s,now);if(q.length)why[s]=q}return {s:r.s,log:r.log,why,...here!==r.s&&{near:here}}}
+  const view=(who,now,q)=>{const r=of(who,now),why={},here=q&&r.news.length?near({...q,uid:who},now):r.s;for(const s of keys){const q=reasonsOf(r.book,s,now);if(q.length)why[s]=q}return {s:r.s,log:r.log,why,...r.title>=0&&{title:r.title},...here!==r.s&&{near:here}}}
   return {
     act,view,near,
     // What an employer pays one of good name: a little more for the work in fame-effects.js paid.
@@ -64,15 +65,16 @@ export function fameStore(path=':memory:',{before=()=>0}={}){
     hear:(who,why,d,now)=>{if(d>0||outs.has(why))queue.push([who,why,now,gaps.pay])},
     // A deed the page says by itself: true when it counted.
     say:(who,k,now)=>Object.hasOwn(said,k)&&act(who,k,now,said[k]),
-    // The number under a name tag (the five as one, until the titles of B2120).
-    label:(who,now)=>single(of(who,now).s),
+    // The title under a name tag (B2120, fame-titles.js), as a number of the snapshot; wear chooses one of the earned, -1 none.
+    label:(who,now)=>{const r=of(who,now);return OFFSET+worn(r.s,r.title)},
+    wear(who,i,now){const r=of(who,now);if(i!==-1&&!earned(r.s).includes(i))return false;r.title=i;r.dirty=true;return true},
     // Writes what was heard; returns the identities whose numbers changed.
     tick(now,where=()=>null){
       const changed=new Set()
       for(const [who,k,at,gap,q] of queue.splice(0))if(act(who,k,at,gap,1,q||where(who)))changed.add(who)
       for(const [who,r] of live){
         if(now-r.at>=60e3){const s=scores(r.book,now);r.at=now;if(keys.some(k=>s[k]!==r.s[k])){r.s=s;changed.add(who)}}
-        if(r.dirty){r.book=tidy(r.book,now);put.run(who,JSON.stringify(r.book),JSON.stringify(r.log),now);r.dirty=false}
+        if(r.dirty){r.book=tidy(r.book,now);put.run(who,JSON.stringify(r.book),JSON.stringify(r.log),now,r.title);r.dirty=false}
         else if(now-r.used>36e5)live.delete(who)
       }
       return changed

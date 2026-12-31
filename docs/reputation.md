@@ -61,6 +61,45 @@ Ainult räpp                  1        0      13       0       0      39
                            120        0       0       0       0       1
 ```
 
+## What the directions do (B2119)
+
+Rules: `public/fame-effects.js` (pure, used by the server and the page). At nought every number is 1 and nothing is said. Nothing closes for
+good: the worst name still has a price, the starter loan and the whole pay.
+
+| direction | high | low |
+|---|---|---|
+| law | a word instead of a stop's fine (at most every 30 min), a smaller bail, patrols pause longer between stops, smugglers are stopped less | fines up to 30 % and bail up to 20 % dearer, stops sooner, searched more |
+| people | food up to 15 % cheaper, crimes are called in from nearer by, greetings | food up to 15 % dearer, called in from further off, "Hoia kotist kinni." |
+| underworld | up to 6 % more for goods, robbers and rivals stay away, "Ma ei näinud midagi." | up to 6 % less for goods |
+| trade | the bank lends up to 40 % more, haulage, bins and snow pay up to 8 % more, people ask for work | the bank lends less (never under the starter) |
+| fame | known in the street, news travels faster | (a known face is recognised at a crime from up to 35 % further off) |
+
+- Two lives: trade from 30 and underworld from 25 at once; an arrest then is the deed `paljastus`.
+- News: a crime carries its place. Within 15 km all know at once, beyond that the word goes 2 km a minute, faster for a known face
+  (`local`). Prices, police and people go by what is known where one stands; the panel says so while some news is still on its way.
+- Dark glasses (Alma äri, €9, 10 min, `public/repute.js` hide): nobody in the street knows one, for good or bad. The server's own
+  decisions (fines, bail, loan, pay) see the papers and are not fooled.
+
+## Titles (B2120)
+
+`public/fame-titles.js`: 34 titles, each with what it asks of the directions. The one that asks the most is worn by itself; in the phone (app
+Maine, `public/fame-app.js`) one may wear another earned one. The server keeps the choice (`title` in the table `fame`) and sends the title
+as a number in the snapshot's `rep` (`OFFSET` + place in the list), so a new title goes to the end of the list.
+
+## Ties with groups (B2121)
+
+The reputation is what people think of one; a tie is what one group does. `public/ties-rules.js`, `server/ties.mjs`, page "Suhted" in the app Maine
+(`public/ties.js`). Four made-up parties, the masked gang, Põlva and Võru; −100 to 100, fading by half in 30 days, each change with its reason.
+
+| group | moved by | a friend (from 30) | an enemy (from −30) |
+|---|---|---|---|
+| party | joining, leaflets, a vote; helping its opposite | 10 % more off its cheap things while in power | its discount does not apply |
+| masked gang | the fight in Kopli, smuggled goods sold | they do not shoot first | – |
+| Põlva, Võru | whose side one takes, making peace | they shield one in the brawl, peace is likelier | they hit harder |
+
+Players' gangs make pacts (table `crew_pact`, `{crew:{pact:{id,how}}}`): an alliance or a truce needs both leaders and spares each other's districts;
+war is declared alone and doubles what a deed takes from the holder; taking a district makes the two rivals. Changes at most every 6 hours a pair.
+
 ## The table
 
 What each deed weighs once it is a full habit:
@@ -113,7 +152,7 @@ What each deed weighs once it is a full habit:
 | dividend | investeerisid |  |  |  | 18 | 2 | 0.05 | 28 |
 | bourse | teenisid võlakirjadega |  |  |  | 18 |  | 0.05 | 28 |
 | deal | aitasid panga kaudu väikesi firmasid | 4 | 12 |  | 28 |  | 0.1 | 28 |
-| laksuamet | käisid võlglaste juures laksu viimas | 12 | 2 |  | 18 |  | 0.1 | 28 |
+| laksuamet | käisid võlglaste juures laksu viimas | 12 | 2 |  | 18 |  | 0.06 | 21 |
 | risk-won | võitsid riskihoiusega |  |  | 4 | 14 | 4 | 0.06 | 14 |
 | race | võistlesid autodega |  | 10 |  |  | 34 | 0.1 | 10 |
 | glider | lendasid võistlustel |  | 10 |  |  | 26 | 0.1 | 10 |
@@ -163,6 +202,7 @@ What each deed weighs once it is a full habit:
 | ram | rammisid politseid | -36 | -10 | 18 | -4 | 14 | 0.15 | 28 |
 | hijack | viisid lennuki ära | -40 | -36 | 20 | -14 | 34 | 0.4 | 60 |
 | arrest | istusid kinni | -18 | -6 | 10 | -10 | 6 | 0.12 | 28 |
+| paljastus | sinu kaksikelu tuli välja | -6 | -24 | -10 | -42 | 34 | 0.5 | 28 |
 | fine | said trahvi | -8 | -2 |  | -2 |  | 0.08 | 14 |
 | gift-send | tegid kingitusi |  | 22 |  | 2 | 2 | 0.08 | 21 |
 | business-buy | ostsid firma | 2 | 4 |  | 16 | 4 | 0.3 | 60 |

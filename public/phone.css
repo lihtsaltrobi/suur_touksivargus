@@ -59,6 +59,15 @@
 :is(#phone,#phoneApps *)[data-app=math]{--app:#aca4ff}
 :is(#phone,#phoneApps *)[data-app=kohver]{--app:#f0a35c}
 :is(#phone,#phoneApps *)[data-app=friends]{--app:#ffd36b}
+:is(#phone,#phoneApps *)[data-app=maine]{--app:#e6b8ff}
+/* B2120: the five directions as a shape. */
+.ph-shape{display:block;width:100%;height:auto;margin:4px 0}
+.ph-shape .edge{fill:none;stroke:var(--dim);stroke-opacity:.45}
+.ph-shape .zero{fill:none;stroke:var(--tx);stroke-dasharray:4 4;stroke-opacity:.8}
+.ph-shape polygon.me{fill:var(--app);fill-opacity:.32;stroke:var(--app);stroke-width:3}
+.ph-shape circle.me{fill:var(--app)}
+.ph-shape text{fill:var(--tx);font-size:var(--sm);font-weight:600}
+.ph-shape text.n{fill:var(--dim);font-weight:450}
 :is(#phone,#phoneApps *)[data-app=alerts]{--app:#ff8a7a}
 :is(#phone,#phoneApps *)[data-app=bankapp]{--app:#79b8ff}
 :is(#phone,#phoneApps *)[data-app=bourse]{--app:#5fd8c0}

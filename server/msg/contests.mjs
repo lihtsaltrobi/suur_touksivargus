@@ -86,6 +86,7 @@ export const contests={
     if(el&&typeof el==='object'){
       const t=w.electNow(),acting=typeof el.join==='string'||typeof el.vote==='string'||el.act===true
       let error=null,changed=true
+      const had=acting&&w.ties?elect.partyOf(p):''
       // A plain refresh is never throttled, so it cannot swallow an action.
       if(acting&&now<c.nextVote)error='Too fast'
       else if(typeof el.join==='string')error=elect.join(p,el.join,t)
@@ -95,6 +96,11 @@ export const contests={
       else if(testClock&&el.test==='tally')elect.force(t)
       else changed=false
       if(acting)c.nextVote=now+200
+      // B2121: the parties remember it.
+      if(acting&&!error&&w.ties&&p.uid){
+        if(typeof el.join==='string'){if(had)w.ties.act(p.uid,had,'left',now);w.ties.act(p.uid,el.join,'join',now)}
+        else w.ties.act(p.uid,typeof el.vote==='string'?el.vote:had,typeof el.vote==='string'?'vote':'leaflet',now)
+      }
       if(error||!changed)w.send(s,{election:{...elect.view(p,t),error:error||undefined}})
       else w.showElection({fresh:el.test==='tally'||undefined})
     }

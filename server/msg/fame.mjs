@@ -9,6 +9,7 @@ export const maine={
     if(typeof o.did==='string'){if(p.room==='city'&&!p.dead)w.fame.say(p.uid,o.did,now);return}
     // A DEBUG or test server only: deeds for pictures and checks.
     if(w.testState&&o.test&&typeof o.test==='object'){for(const [k,n] of Object.entries(o.test).slice(0,40))for(let i=0;i<Math.min(200,n);i++)w.fame.act(p.uid,k,now)}
+    if(Number.isInteger(o.title))w.fame.wear(p.uid,o.title,now) // B2120
     w.send(s,{maine:w.fame.view(p.uid,now,p)})
   }
 }
