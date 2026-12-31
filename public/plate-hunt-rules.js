@@ -17,7 +17,7 @@ export const townAt=(x,z)=>{for(const k in towns)if(Math.hypot(x-towns[k].x,z-to
 // Half of the numbers come within 165 cars, nine of ten within 460 (dev/plate-odds.mjs).
 export const chance=k=>k>=sure-1?1:Math.min(1,3/(sure-k))
 // Whether a number read counts: how wide it is on the screen (a share of its width), how squarely it is seen.
-export const sharp={wide:.055,face:.42,middle:.8}
+export const sharp={wide:.03,face:.42,middle:.8}
 export const readable=(q,tan,aspect)=>q.face>=.2&&q.w*q.face/(2*q.d*tan*aspect)>=.012 // seen well enough to say what it is
 export const goodPicture=(q,tan,aspect)=>q.face>=sharp.face&&q.w*q.face/(2*q.d*tan*aspect)>=sharp.wide
 
