@@ -6,6 +6,7 @@ import {clamp} from './plain-math.js'
 import {carry,cycle,dock} from './waste-lorry-rules.js'
 import {LONG,ARM} from './waste-bin-rules.js'
 import {hash,unit} from './jams-rules.js'
+import {headingOf} from './facing.js'
 
 // The rounds go from six in the morning to three in the afternoon, by the city's clock.
 export const hours=[6,15],works=minutes=>{const h=((minutes/60)%24+24)%24;return h>=hours[0]&&h<hours[1]}
@@ -54,7 +55,7 @@ export function helper(plan,k,t,o,l){
   const {v,at}=plan,j=plan.jobs[k],s=plan.steps[k];o.bin??={};o.walks=0;o.holds=false
   if(!j){o.x=s.x;o.z=s.z;o.a=v.a;o.up=1;return o}
   const {b}=j,bin=o.bin;bin.x=b.x;bin.z=b.z;bin.a=b.a;bin.y=0;bin.tilt=0;bin.out=t>=j.up+LIFT/1000
-  const place=(p,q,f)=>{o.x=mix(p.x,q.x,f);o.z=mix(p.z,q.z,f);if(far(p,q)>.05)o.a=Math.atan2(p.x-q.x,p.z-q.z)}
+  const place=(p,q,f)=>{o.x=mix(p.x,q.x,f);o.z=mix(p.z,q.z,f);if(far(p,q)>.05)o.a=headingOf(q.x-p.x,q.z-p.z)}
   let q=t-j.start;o.up=0
   if(q<0||t>=j.end){o.x=s.x;o.z=s.z;o.a=v.a;o.up=1;return o}
   if(q<HOP){place(s,j.off,q/HOP);o.up=1-q/HOP;o.a=v.a;return o}
