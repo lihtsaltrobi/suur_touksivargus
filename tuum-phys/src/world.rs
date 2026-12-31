@@ -191,6 +191,11 @@ impl World {
                     .angular_damping(f(v, 18))
                     .ccd_enabled(flags & 1 != 0)
                     .additional_mass_properties(m);
+                if flags & 32 != 0 {
+                    b = b.additional_solver_iterations(8); // a chain of joints
+                    // An arm caught between the body and the ground is let out gently, not shot out with everything that hangs on it.
+                    self.p.integration_parameters.normalized_max_corrective_velocity = 1.0;
+                }
                 if flags & 2 != 0 {
                     b = b.sleeping(true);
                 }
@@ -291,9 +296,45 @@ impl World {
                 let h = self.p.insert_impulse_joint(a, b, j.build());
                 Some(self.joints.put(h) as f64)
             }
+            // A limb's joint: as 10, but round x it goes from one angle to another (a knee bends one way), and round y and z each its own way out;
+            // last the angle round x it is drawn to.
+            15 => {
+                let (a, b) = (self.bodies.get(v[0] as usize)?.body, self.bodies.get(v[1] as usize)?.body);
+                let (stiff, damp) = (f(v, 12), f(v, 13));
+                let mut locked = JointAxesMask::LOCKED_SPHERICAL_AXES;
+                for (i, x) in [(10, JointAxesMask::ANG_Y), (11, JointAxesMask::ANG_Z)] {
+                    if f(v, i) <= 0.0 {
+                        locked |= x; // a hinge
+                    }
+                }
+                let mut j = GenericJointBuilder::new(locked).local_anchor1(v3(v, 2)).local_anchor2(v3(v, 5)).contacts_enabled(false);
+                for (x, low, high) in [(JointAxis::AngX, f(v, 8), f(v, 9)), (JointAxis::AngY, -f(v, 10), f(v, 10)), (JointAxis::AngZ, -f(v, 11), f(v, 11))] {
+                    if x != JointAxis::AngX && high <= 0.0 {
+                        continue;
+                    }
+                    j = j.limits(x, [low, high]).motor_model(x, MotorModel::AccelerationBased).motor_position(x, if x == JointAxis::AngX { f(v, 14) } else { 0.0 }, stiff, damp);
+                }
+                let h = self.p.insert_impulse_joint(a, b, j.build());
+                Some(self.joints.put(h) as f64)
+            }
             11 => {
                 let h = self.joints.take(v[0] as usize)?;
                 self.p.remove_impulse_joint(h).map(|_| 1.0)
+            }
+            // Other muscles for a joint: which, how stiff, how damped.
+            17 => {
+                let j = self.p.impulse_joints.get_mut(*self.joints.get(v[0] as usize)?, true)?;
+                for x in [JointAxis::AngX, JointAxis::AngY, JointAxis::AngZ] {
+                    j.data.set_motor_position(x, 0.0, f(v, 1), f(v, 2));
+                }
+                Some(1.0)
+            }
+            // Another shape for a body; its weight stays as it was.
+            16 => {
+                let s = self.shapes.get(v[1] as usize)?.clone();
+                let c = *self.p.bodies.get(self.bodies.get(v[0] as usize)?.body)?.colliders().first()?;
+                self.p.colliders.get_mut(c)?.set_shape(s);
+                Some(1.0)
             }
             // How many move, sleep or stand.
             12 => Some(self.p.islands.num_active_bodies() as f64),

@@ -1,3 +1,4 @@
+import {falls,fallOf} from './fall-core.js'
 import {landing} from './cycle-skid-rules.js'
 import {T} from './art.js'
 import {inside,solid} from './city.js'
@@ -260,7 +261,7 @@ const rest=new V(0,.91,0),upright=new T.Quaternion(),center=new V(),way=new V(),
 // height there in the figure's own frame (0 where it stands), so a body lies over a kerb. was: stance().
 // B1809: rolls: how many times the body, once down, rolls over itself towards the figure's front (one who jumped out of
 // a car, lying across its way). soft: the share of the push, for one who goes with it.
-export function tumble(since=0,directed=false,{turn=0,shot=false,ground=null,was=null,rolls=0,soft=1}={}){
+export function tumble(since=0,directed=false,{turn=0,shot=false,ground=null,was=null,rolls=0,soft=1,place=null}={}){
   // The fall timestamp travels in snapshots. Sample only at creation so a
   // spectator joining halfway through reconstructs exactly the same motion.
   let seed=Math.floor(since)>>>0
@@ -268,6 +269,8 @@ export function tumble(since=0,directed=false,{turn=0,shot=false,ground=null,was
     seed=(Math.imul(seed,1664525)+1013904223)>>>0
     return seed/4294967296
   }
+  // B2328: by the compiled physics once that is here; a roll out of a car stays the drawn one.
+  if(falls.phys&&!rolls)return fallOf(falls.phys,draw,directed,{turn,shot,ground,was,soft,place})
   const angle=(draw()-.5)*(directed?.6:2*Math.PI)+turn
   const dx=Math.sin(angle),dz=-Math.cos(angle),force=(3.7+draw()*1.25)*(shot?.42:soft)
   const launch=shot?0:.4+draw()*.9

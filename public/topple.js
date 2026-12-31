@@ -7,6 +7,7 @@ import {tumbles} from './topple-steps.js'
 import {inside} from './city.js'
 import {normalAt} from './crash.js'
 import {load} from './phys.js'
+import {falls} from './fall-core.js'
 import {surfaceAt} from './surface.js'
 import {G,town,onFrame,onUi,testApi,seldom} from './game.js'
 
@@ -48,7 +49,7 @@ export function tumble(moving,not,then,{keys,others=true}={}){
 // of them made one picture up to 17 ms longer), and what is left of them soon after.
 let warm=8,next=8
 onUi(142,()=>{
-  if(!asked&&G.begun&&G.elapsed>6){asked=true;load().then(l=>{if(l){phys=l;warm=3;next=0}})}
+  if(!asked&&G.begun&&G.elapsed>6){asked=true;load().then(l=>{if(l){phys=falls.phys=l;warm=3;next=0}})}
   if(!warm||G.begun&&G.elapsed<next||!town.tiles.size)return
   warm--;next=G.elapsed+.5
   const at=i=>[0,forms.cone.com,-i*.4],cones=[0,1,2,3].map(i=>body({kind:'cone',form:forms.cone,at:at(i)}))

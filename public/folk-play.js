@@ -2,7 +2,7 @@
 // of those without a role.
 import {T,sign,dispose} from './art.js'
 import {locals} from './local-npcs.js'
-import {groundBy,throwTo,throws,awayFrom} from './falls.js'
+import {groundBy,placeBy,throwTo,throws,awayFrom} from './falls.js'
 import {tumble,stance} from './physics.js'
 import {all,shown,played} from './folk.js'
 import {reach,lying,rising,lineOf,downNote,stageOf} from './folk-rules.js'
@@ -41,7 +41,7 @@ function fall(e,{how='shot',from=null,since=net.now(),stay,loud,way=e&&from&&awa
   const joints=[j.body,...j.legs,...j.shins,...j.arms,...j.forearms]
   const f={e,since:flat?since-2000:since,at:since,start,to,yaw,wait:stay??e.back,noted:!e.role,hid:[],held,
     fall:to.y<start.y-.3?Math.sqrt((start.y-to.y)/7):.2,
-    pose:tumble(since,way!=null,{shot:how==='shot',was:stance(model),turn:way==null?0:yaw-way,ground:groundBy(to,yaw,scale)}),
+    pose:tumble(since,way!=null,{shot:how==='shot',was:stance(model),turn:way==null?0:yaw-way,ground:groundBy(to,yaw,scale),place:placeBy(to,yaw,scale)}),
     // What the module had: put back when they are up, and followed meanwhile (home).
     joints:joints.map(o=>[o,o.position.clone(),o.quaternion.clone()]),
     own:model===body?null:[model.position.clone(),model.quaternion.clone()],

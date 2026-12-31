@@ -49,6 +49,16 @@ lies there (`surface.js`): ice .08, snow .3, slush .42, a wet street .45, gravel
 - It is worked out at most 1.5 ms a picture, ahead of what is shown, and the way of each is sent once at the end, as before.
 - What still falls over after 4 s may go on to 6 s. Before, a tall post could freeze half way down.
 
+## People (B2328, `public/fall-core.js`)
+
+- Nine parts: the trunk with the head, thighs, shins, arms, forearms. Knees and elbows are hinges that bend one way, the hips have their limits, the shoulders are free.
+- One who is shot goes slack in the knees while the back still holds; one who is struck tenses. After .8 s every muscle gives up, and it comes to rest within 1.9 s.
+- A figure has no ankle: its shoe would hold it up, so the toe grows out only on the way down.
+- `tumble()` of physics.js hands over to it, with the same draws from the same seed, so every page has the same fall. The place where somebody ends up is still worked out
+  before the fall and sent as before; the body falls round that place, against the walls and on the stairs there.
+- No continuous collision check on parts with several shapes: it threw one body in fifteen into the air.
+- At most 16 falls are open at a time; a new one brings the oldest to its end.
+
 ## What it costs
 
 31 December 2026, the Xbox, a heap thrown on uneven ground between 30 walls, ms a step of 1/60 s:

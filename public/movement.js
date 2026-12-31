@@ -36,7 +36,7 @@ import {aiming,tiltTo} from './weapons-play.js'
 import {carry,dismount,rammedBy,ride,touchdown,vehicleSolids} from './rides.js'
 import {height,probe} from './airborne.js' // B1996
 import {damage} from './wounds.js'
-import {groundBy} from './falls.js' // B1810
+import {groundBy,placeBy} from './falls.js' // B1810
 import {fallDamage,settling} from './fall-rules.js'
 import {now} from './season.js'
 import {bumps,pushOut,support,pose,fare,carried} from './car-bodies.js'
@@ -97,7 +97,7 @@ export function receiveContact(hit){
     const end=slide({...origin},hit.angle,reaction.distance,G.walls)
     // B1810: they fall the way the blow sends them from the way they faced and the step they were in, over a kerb too.
     const heading=actor.rotation.y
-    reactions.set(hit.id,{...reaction,origin,end,heading,pose:hard?tumble(hit.at,true,{turn:heading-hit.angle,was:stance(actor),ground:groundBy(end,heading,actor.scale.x)}):null})
+    reactions.set(hit.id,{...reaction,origin,end,heading,pose:hard?tumble(hit.at,true,{turn:heading-hit.angle,was:stance(actor),ground:groundBy(end,heading,actor.scale.x),place:placeBy(end,heading,actor.scale.x)}):null})
   }
 }
 export function progress(age,duration){
