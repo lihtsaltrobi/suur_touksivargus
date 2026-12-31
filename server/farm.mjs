@@ -17,7 +17,7 @@ import {migrate} from './migrate.mjs'
 import {sets,fieldBeds,freshSet,reviveSet,claim,release,setOf,till,sow,water,harvest,free,minute} from '../public/farm-rules.js'
 import {kinds,buy,count,feed,collect,driveIn} from '../public/farm-animals-rules.js'
 import {balesOf,take,hay} from '../public/farm-machines-rules.js'
-import {dayOf,evening} from '../public/farm-animals-rules.js'
+import {dayOf,evening,inBarn,spot,sleep} from '../public/farm-animals-rules.js'
 import {freshEv,reviveEv,note,step,boarsAt,chase,closeDoor,doorShut,hens,steal,guards,apply,due,work,crewOf,talgud,extra,
   rootable} from '../public/farm-events-rules.js'
 
@@ -184,6 +184,12 @@ export function farmStore(path=':memory:',money=null,{rand=Math.random}={}){
   return {
     close:()=>db.close(),
     view,act,
+    // B2206: cow j of set i as she stands now, {x,z of her spot on the farm, depth of her sleep, who, name}, or null when she is not outside.
+    cow(i,j,at,now){
+      const s=list[i],t=clock(now),a=s&&!free(s,t)?s.animals[j]:null
+      return a?.k==='lehm'&&a.at===at&&!inBarn(a,t)?{...spot(i,j,'lehm',t),depth:sleep(i,j,t),night:evening(t),who:s.who,name:s.name||'Talunik'}:null
+    },
+    tell(i,text,now){const s=list[i];if(s?.who){note(evOf(s),text);save(i,now)}},
     // B1564: who holds set i now (an identity, or '' when it is free), and the set an identity holds (or -1).
     holder:(i,now)=>{const s=list[i],t=clock(now);return s&&!free(s,t)?s.who:''},
     setOf:(who,now)=>setOf(list,who,clock(now)),

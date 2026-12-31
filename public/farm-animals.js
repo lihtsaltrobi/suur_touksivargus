@@ -7,7 +7,7 @@ import {T,group,box,orb,cyl,spire,sign,bake,dispose} from './art.js'
 import {joinSigns} from './prims-art.js'
 import {wildlife,beast} from './wildlife-model.js'
 import {kinds,paddock,barn,stall,stallSpot,troughAt,troughSpot,troughNear,stallAt,near,count,hungry,inBarn,next,label,
-  herdText,gotText,evening,clockOf,dayOf} from './farm-animals-rules.js'
+  herdText,gotText,evening,clockOf,dayOf,spot} from './farm-animals-rules.js'
 import {sets,world,local,middle} from './farm-rules.js'
 import {doorShut} from './farm-events-rules.js'
 import {lapitalu as farm} from './farm.js'
@@ -116,16 +116,9 @@ function build(base){
   return joinSigns(g)
 }
 
-// ---- Wandering: each animal walks towards a spot in the paddock picked from its own seed and the time, so every
-// player sees roughly the same, rests there, then picks another. Fed in the evening (or driven in) it walks to the
-// barn door and on to its place inside; in the morning out again.
-const hash=n=>{n=Math.imul(n^n>>>16,0x45d9f3b);n=Math.imul(n^n>>>16,0x45d9f3b);return ((n^n>>>16)>>>0)/4294967296}
-function spot(i,j,k,t){
-  const span=k==='kana'?6000:9000,b=Math.floor(t/span+hash(i*31+j)*7),r=n=>hash(i*977+j*131+b*7919+n)
-  // Hens stay near the barn end, the bigger animals anywhere; a little away from the fence.
-  const x0=k==='kana'?paddock.x1-7:paddock.x0+1,x1=paddock.x1-1
-  return {x:x0+(x1-x0)*r(1),z:paddock.z0+1.2+(paddock.z1-paddock.z0-2.2)*r(2)}
-}
+// ---- Wandering: each animal walks towards its spot in the paddock (farm-animals-rules.js), so every player sees roughly
+// the same, rests there, then picks another. Fed in the evening (or driven in) it walks to the barn door and on to its
+// place inside; in the morning out again.
 const speed={lehm:.7,lammas:.8,kana:1}
 function animate(dt,t){
   const seen=new Set()
@@ -135,8 +128,9 @@ function animate(dt,t){
     let o=flock.get(id)
     if(!o){
       const home=inBarn(a,t),q=home?stallAt(i,j):spot(i,j,a.k,t)
-      o=model(a.k,i);o.rotation.order='YXZ';o.position.set(q.x,0,q.z);o.userData.gy=0;root.add(o);flock.set(id,o)
+      o=model(a.k,i);o.userData.cow=a.k==='lehm'?{i,j,at:a.at,rests:false}:null;o.rotation.order='YXZ';o.position.set(q.x,0,q.z);o.userData.gy=0;root.add(o);flock.set(id,o)
     }
+    if(o.userData.act)return // B2206: cow-tip.js has her
     const inside=o.position.x>barn.x0,home=inBarn(a,t)
     let q=home?stallAt(i,j):spot(i,j,a.k,t)
     // Through the barn door, not the wall.
@@ -150,7 +144,7 @@ function animate(dt,t){
       turn=Math.atan2(Math.sin(turn),Math.cos(turn));o.rotation.y+=turn*toward(turning,dt) // B1636
       o.rotation.x=0
     }else o.rotation.x=a.k==='kana'?.25*Math.max(0,Math.sin(t/300+j)):0 // a hen pecks while it rests
-    o.position.y=o.userData.gy
+    o.position.y=o.userData.gy;if(o.userData.cow)o.userData.cow.rests=d<=.05&&!home&&!inside
   })
   for(const [id,o] of flock)if(!seen.has(id)){dispose(o);flock.delete(id)}
 }
@@ -208,6 +202,9 @@ function step(){
   else toast(label(herd,t))
 }
 
+// B2206: the cows out in the paddock, for cow-tip.js: {i,j,at,o,rests}.
+export function* cowsOut(){if(root&&farm.root?.visible)for(const o of flock.values())if(o.userData.cow&&o.position.x<barn.x0-.3)yield o}
+export const tagOf=i=>tags[i%tags.length],farmClock=()=>farm.now()
 onFrame(487.7,dt=>{
   const base=farm.root
   if(!base?.visible)return seldom
