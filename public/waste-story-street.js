@@ -75,11 +75,14 @@ function talk(o){
   releaseMouse();const s=story.view,l=memory(s.chose,o.id),t=l.at(-1)||o.q.line,last=l.length>1&&l.at(-2)
   ui.choose(cast[o.id].name,'„'+t+'“',[...last?[['Mis veel?',()=>setTimeout(()=>ui.choose(cast[o.id].name,'„'+last+' '+o.q.line+'“',[['Selge',()=>{}]],{who:o.g}),50)]]:[],['Head päeva',()=>{}]],{who:o.g})
 }
-onPrompt(78.374,()=>{
+const speak=()=>{
   if(!people.size||p.room!=='city'||w.game||down()||p.ride||p.seat||p.carry||busy())return false
   for(const o of people.values())if(!isDown(o.g)&&distance(o.g.position)<(o.q.sit?3.1:2.5))return ask('E','Räägi · '+cast[o.id].name,()=>talk(o))
   return false
-})
+}
+// B2111: whoever stands beside one comes before a mission that can only be done once more there (mission.js), not before the next one.
+onPrompt(75.449,()=>!story.view?.open&&speak())
+onPrompt(78.374,speak)
 onFrame(304.66,()=>{
   if(performance.now()>next){next=performance.now()+500;places();folkHere()}
   if(!people.size)return seldom

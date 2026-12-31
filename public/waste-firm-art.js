@@ -1,7 +1,8 @@
 // B2108: how the yard of a player's waste firm looks: a gravel lot behind a fence, a shed, three bays with what the firm has sorted out
 // and what it has bought. The bins and the lorries are Kolm Kotti's shapes in the firm's own colour (waste-art.js, waste-livery.js). Boxes
 // in plain colours, baked: the yard is one draw, its heaps another. In the yard's own metres u is to the right and v towards the street.
-import {box,cyl,orb,group,bake,sign,vehicle} from './art.js'
+import {box,cyl,orb,lit,group,batch,bake,sign,vehicle} from './art.js'
+import {LAMP} from './lit-rules.js'
 import {paving,fence,works} from './waste-art.js'
 import {paintOf} from './waste-livery.js'
 import {slab} from './props-rules.js'
@@ -73,12 +74,13 @@ export function bronze(g){
 export function crown(g,s=1){
   const gold=0xe0b03a;cyl(g,gold,0,.12*s,0,.9*s,.22*s,.9*s);for(let i=0;i<7;i++){const a=i*PI*2/7,o=box(g,gold,Math.sin(a)*.4*s,.38*s,Math.cos(a)*.4*s,.2*s,.36*s,.05*s);o.rotation.y=a;orb(g,i%2?0xc0392b:0x2f6db3,Math.sin(a)*.41*s,.6*s,Math.cos(a)*.41*s,.11*s,.11*s,.11*s)}
 }
-export const endAt={aukodanik:{u:-10.4,v:12.4},kuningas:{u:-9.4,v:-13,lamp:4.6},labidas:{u:-6.9,v:-10.3}}
+export const endAt={aukodanik:{u:-10.4,v:12.4},kuningas:{u:-4.4,v:-12.2,lamp:5},labidas:{u:-6.9,v:-10.3}}
 export function endSign(parent,lopp,y){
   const q=endAt[lopp];if(!q)return null
   const o=group(parent,q.u,y(q.u,q.v),q.v),m=group(o)
   if(lopp==='aukodanik'){bronze(m);m.rotation.y=Math.PI}
-  else if(lopp==='kuningas'){const g=group(m,0,shed.h+.2,0);cyl(g,dark,0,.06,0,1.9,.12,1.9);crown(g,2.6);cyl(g,0xffe9b0,0,.55,0,.34,.8,.34)}
+  else if(lopp==='kuningas'){const g=group(m,0,shed.h+.2,0);cyl(g,dark,0,.06,0,2.4,.12,2.4);crown(g,3.2)
+    const f=group(o,0,shed.h+.2,0);for(const [x,h,w,a] of [[0,1.5,.5,.4],[.3,1.1,.4,1],[-.3,1.15,.36,.1]])lit(f,0xffc14d,LAMP,x,h/2+.1,x/2,w,h,w).rotation.y=a;for(let i=0;i<7;i++){const t=i*PI*2/7;lit(f,i%2?0xe8604c:0x6fb0ff,LAMP,Math.sin(t)*1.33,1.94,Math.cos(t)*1.33,.2,.2,.2).rotation.set(.8,t,0)}batch(f)}
   else{const g=group(m);g.rotation.x=-.2;cyl(g,wood,0,.85,0,.06,1.3,.06);box(g,wood,0,1.52,0,.3,.06,.06);box(g,0x7d868d,0,.2,0,.28,.4,.04);const c=group(m,.9,0,.1);cyl(c,0x3f6b8c,0,.22,0,.36,.44,.36);box(c,0xf4f1e8,0,.46,0,.26,.03,.2);orb(c,0xc98a45,0,.52,0,.18,.09,.12)}
   bake(m,'waste-firm-end-'+lopp);return o
 }

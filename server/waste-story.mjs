@@ -151,8 +151,8 @@ export function wasteStory(money,firms,{holds=()=>false,luck=Math.random}={}){
       })
     },
     forget(who){cache.delete(who);stirred.delete(who)},
-    // A test server: a story that stands somewhere.
-    set:(who,o,now)=>save(who,{...S.fresh(now),worker:workerFor(f.view(who,now)),...load(who),...o},now)
+    // A test server: a story that stands somewhere, and what its end left in the firm.
+    set:(who,o,now)=>{if(C.ends[o.chose?.ots])f.does(who,(b,note)=>{C.effects['ots:'+o.chose.ots](b,now,note);return {ok:true}},now);return save(who,{...S.fresh(now),worker:workerFor(f.view(who,now)),...load(who),...o},now)}
   }
   return me
 }

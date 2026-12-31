@@ -25,12 +25,12 @@ export const mission={
       {kind:'hold',when:c=>c.pidu==='saast',text:'Oota laulu lõppu. Ära vaata maha',secs:20,r:5,spots:[L(0,13)],
         talk:[{who:i,text:'Kuhu ma topsi panen? Maha? No kui te ütlete.'},{who:h,text:'Mul on neid juba viis. Ma ehitasin torni. Torn kukkus.',wait:.5},{who:t,text:'Ma vaatasin maha. Ma ei oleks pidanud maha vaatama.',wait:.5}]}
     ]},
-    {id:'oo',text:'Rahvas läks koju. Väljak jäi',cp:L(0,28,0),bring:true,hour:22.6,cars:[lorry],stand:away,do:[
+    {id:'oo',text:'Rahvas läks koju. Väljak jäi',cp:L(0,28,0),bring:true,hour:21.4,cars:[lorry],stand:away,do:[
       night(c=>c.pidu==='tops',[30,12],110,.9,[{who:t,text:'See ongi kõik? Kolmkümmend asja. Ja üks king. King on pandita.'}],{tipped,full,half:[{who:h,text:'Ma leidsin pandiraha! Kaks eurot! Pidu tasus ära!'}]}),
       night(c=>c.pidu==='rahvas',[44,16],130,.9,[{who:t,text:'Suurem osa on kottides. Need siin jäid nende alla, kes tantsisid.'}],{tipped,full,half:[{who:i,text:'Meie rida on puhas! Me käisime oma rea ise üle! Kaks korda!'}]}),
       night(c=>c.pidu==='saast',[78,30],165,.8,[{who:t,text:'Oh sa. Väljak on valge. Detsembris oleks see ilus.'},{who:i,text:'Ma panin oma topsi maha. Te ju ütlesite. Nüüd ma aitan. Natuke.',wait:2}],{tipped,full,half:[{who:t,text:'Pool! Ainult pool! Mu selg laulab teist häält!'}]})
     ]},
-    {id:'ots',text:'Kell on hilja ja kaar on pime',cp:L(0,28,0),hour:23.5,cars:[lorry],stand:[...away,{who:k,at:L(-2.6,21,PI)}],do:[
+    {id:'ots',text:'Kell on hilja ja kaar on pime',cp:L(0,28,0),hour:21.4,cars:[lorry],stand:[...away,{who:k,at:L(-2.6,21,PI)}],do:[
       {kind:'hold',text:'Istu hetk Kaja kõrvale',secs:15,r:5,spots:[L(-1.6,24)],
         talk:[{who:k,when:c=>c.pidu==='tops',text:'Ma otsisin ühte topsi, mida pildistada. Ei leidnud. Pildil on nüüd tühi väljak.'},{who:k,when:c=>c.pidu==='rahvas',text:'Pealkiri: „Bassid korjasid kõige rohkem.“ Harri palus seda. Ma ei kontrollinud.'},{who:k,when:c=>c.pidu==='saast',text:'Ma pildistasin kell kümme. Ja kell pool kaksteist. Panen need pildid kõrvuti.'},
           {who:t,when:c=>c.pidu!=='saast',text:'Kuuled? Keegi laulab bussis edasi. Buss laulab ka.',keep:true},{who:t,when:c=>c.pidu==='saast',text:'Me hoidsime kokku nelikümmend eurot. Mu selg küsib, kuhu need läksid.',keep:true},{who:h,text:'Järgmine pidu on viie aasta pärast. Ma jään siia. Siis ma ei pea parkima.',keep:true}]}

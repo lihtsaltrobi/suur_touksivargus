@@ -36,6 +36,7 @@ export const jlugu={jlugu(m,{p,now,c,w}){
     const {done,chose,ring,pere,aus}=o.test,end=chose?endOf(clean(chose)):w.wasteStory.state(p.uid)?.end||''
     w.wasteStory.set(p.uid,{call:null,...Array.isArray(done)&&{done:[...order,...roadOf(end)].filter(id=>done.includes(id)),next:now+36e5},...chose&&{chose:clean(chose)},end:Array.isArray(done)&&done.includes(order.at(-1))?end:'',...pere&&typeof pere==='object'&&{pere:{...freshFamily(now),...w.wasteStory.state(p.uid)?.pere,...pere}},...aus&&typeof aus==='object'&&{aus:{...freshClean(now),...w.wasteStory.state(p.uid)?.aus,...aus}}},now)
     if(ring)w.wasteStory.ring(p.uid,now)
+    if(chose?.ots)w.refresh?.('jaatmed',p.uid,now)
     showStory(w,p.uid,ring?{ring:true}:{})
   }
 }}

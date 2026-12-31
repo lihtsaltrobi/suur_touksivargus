@@ -15,19 +15,19 @@ export const mission={
     {id:'kaja',text:'Kollase mantliga naine istub kollases autos',cp:Q(1,37,PI),hour:21,cars:[car],stand:[by],do:[
       {kind:'reach',text:'Mine ajakirjaniku juurde',at:Q(1.4,39),r:3,talk:[{who:k,text:'Kaja, ajaleht. Mul on hommikuks tühi lehekülg ja üks küsimus: miks on Luige kastid nii valged?'},{who:k,text:'Asta rendib nüüd Kastihoovi. Mind sealt visati välja. Viisakalt. Anti küpsis kaasa.',wait:.4}]}
     ]},
-    {id:'hoov',text:'Luige hoovis on valvurid ja saladus',cp:Q(1,37,0),hour:22,cars:[car],do:[
+    {id:'hoov',text:'Luige hoovis on valvurid ja saladus',cp:Q(1,37,0),hour:21.3,cars:[car],do:[
       {kind:'sneak',text:'Hiili valvuritest mööda konteinerite vahele',name:'Luige valvur',to:{...Q(-4,-4.4),r:3},guards,n:[2,.6],range:14,lines,
         talk:[{who:k,text:'Kaamera on sul käes. Välku ära pane! Välk on see nupp, mis on kohe esimene.'},{who:t,text:'Mina hiilin sinu taga. Kui sa seisma jääd, siis ma ütlen „oi“.',wait:.6}]},
       {kind:'use',text:'Pildista kolm asja, mida Luik ei näita',name:'pilt',thing:'kaamera',verb:'Tee pilt',n:3,secs:4,spots:[Q(-3.4,-4.4),Q(2.6,-6.4),Q(-9.4,-4.2)],
         talk:[{who:t,text:'Tünnid. Valge värv. Nad ei pese kaste. Nad värvivad.',wait:.3}],
         quips:{done0:[{who:t,text:'„Kiirvalge, kuivab enne kui küsitakse.“ See on kirjas tünni peal.'}],done1:[{who:t,text:'Siin on kast kleebistega. „Pestud.“ „Peaaegu pestud.“'}],done2:[{who:t,text:'Raamatus on kaks veergu: „Lubasime“ ja „Heh“.'}]}}
     ]},
-    {id:'valk',text:'Välk läks ikka lahti',cp:Q(1,37,0),hour:22.2,cars:[car],do:[
+    {id:'valk',text:'Välk läks ikka lahti',cp:Q(1,37,0),hour:21.4,cars:[car],do:[
       {kind:'reach',text:'Võta kaamera kott konteineri juurest kaasa',at:Q(-3.4,-3.6),r:3.4,talk:[{who:t,text:'Oi. See oli see esimene nupp. Kõik nägid. Kajakad ka.'}]},
       {kind:'escape',text:'Jookse Kaja auto juurde, Villem tuleb järele',name:'Väike Villem',who:[w],from:Q(5,-3.6),n:1,speed:4.7,to:{...Q(1.4,38),r:4},
         talk:[{who:w,text:'Oota! Palun! Sul kukkus kaamera kork maha!',wait:.3},{who:t,text:'Ära vaata tagasi! Tal on midagi käes! Midagi väikest ja ümmargust!',wait:.3},{who:w,text:'See maksab kaheksa eurot! Ma nägin poes!',wait:2.5}]}
     ]},
-    {id:'jutt',text:'Kajal on veel üks küsimus',cp:Q(1,37,PI),hour:23,cars:[car],stand:[by],do:[
+    {id:'jutt',text:'Kajal on veel üks küsimus',cp:Q(1,37,PI),hour:21.6,cars:[car],stand:[by],do:[
       {kind:'reach',text:'Mine tagasi Kaja juurde',at:Q(1.4,39),r:3,talk:[{who:k,text:'Värv! Nad värvivad prügi valgeks! Sellest tuleb kaks lehekülge ja üks auhind.'}]},
       {kind:'choose',id:'lugu',secs:120,text:'„Ja nüüd sinust,“ ütleb Kaja. „Räägitakse, et sa istusid kunagi Vanahärra lauas.“',options:[{id:'tosi',text:'Räägi kõik ära, kast üheksa ja kotlet ka'},{id:'luik',text:'Räägi ainult Luigest'},{id:'vale',text:'Ütle, et sa ei ole teda kunagi näinud'}],
         talk:[{who:k,text:'Ma küsin kõigilt sama. Kes punastab, see räägib tõtt. Kes ei punasta, see on poliitik.'},{who:t,text:'Ta teab juba midagi. Ajakirjanikud küsivad ainult seda, mida nad teavad.',wait:.5}]},

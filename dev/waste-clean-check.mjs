@@ -27,21 +27,21 @@ const press=t=>page.evaluate(t=>{const b=[...document.querySelectorAll('#askMenu
 const tap=t=>page.evaluate(t=>{const b=[...document.querySelectorAll('button')].find(b=>b.offsetParent&&b.innerText.includes(t));b?.click();return !!b},t)
 const five=['raskekast','kotlet','juubel','kviitung','talgud'],base={kapp:'saasele',raamat:'saasele',peatus:'ise',toost:'vait',koht:'leiavad',virve:'jaab',kasi:'tass'}
 const good={hind:'aus',lubadus:'tosi',linn:'terve',villem:'tee',lugu:'tosi',aeg:'hoiata',streik:'ise',abi:'kool',pidu:'rahvas'},power={...good,hind:'alla',lubadus:'koik',villem:'palka',lugu:'luik',aeg:'koik',streik:'murdjad',abi:'oma',pidu:'saast'}
-const state=async(done,chose,aus)=>{await page.evaluate(q=>test.wasteStory.set(q),{done:[...five,...done],chose:{...base,...chose},aus:{...fresh(Date.now()),next:Date.now()+9e8,...aus}});await sleep(800)}
+const state=async(done,chose,aus,ring)=>{await page.evaluate(q=>test.wasteStory.set(q),{ring,done:[...five,...done],chose:{...base,...chose},aus:{...fresh(Date.now()),next:Date.now()+9e8,...aus}});await sleep(800)}
 const tab=async name=>{await page.evaluate(()=>test.wasteFirm.show('jaam'));await sleep(1300);await shot(name);const t=await page.evaluate(()=>document.body.innerText);if(/\b(false|undefined|NaN)\b/.test(t))ok(name+' has only words',false,t.match(/.{0,40}\b(false|undefined|NaN)\b.{0,40}/)?.[0]);return t}
 const shut=()=>page.evaluate(()=>g.phoneApp.close?.(false)).then(()=>sleep(500)),part=k=>!o.only||o.only===k
 try{
   await page.evaluate(async()=>{window.g=await import('./game.js');const M=await import('./mission.js');setInterval(()=>{M.now.debug=false},50);const {earn}=await import('./earn.js')
     for(let i=0;i<20;i++){earn(g.stats,900,'game');await new Promise(r=>setTimeout(r,110))}g.net.send({prygi:{test:{rounds:2}}})});await sleep(400)
-  const m=inYard(1,11);await go(m,inYard(2,-10))
+  const m=inYard(1,11);await go(m,inYard(2,-10));await page.keyboard.down('Escape');await sleep(1600);await page.keyboard.up('Escape');await sleep(600) // the first scene of the game
   await page.evaluate(()=>test.wasteFirm.load(true));await until(`!!test.wasteFirm.skill`)
   await page.evaluate(p=>test.wasteFirm.send('found',{name:'Puhas Hoov',colour:3,sign:'kass',price:p}),R.R.price);ok('the firm is founded',await until(`!!test.wasteFirm.live()`))
-  await state([],{});ok('the honest road is offered',await page.evaluate(async()=>(await import('./missions.js')).own.open('hange')),await page.evaluate(()=>test.wasteStory.view))
+  await state([],{},{},true);await press('Hiljem');ok('the honest road is offered',await page.evaluate(async()=>(await import('./missions.js')).own.open('hange')),await page.evaluate(()=>test.wasteStory.view))
   await state(['hange'],{hind:'aus',lubadus:'tosi',linn:'pool'},{city:'pool'})
   if(part('tab')){
     let t=await tab('jaam');ok('the tab has the city and the line',/Pool linna/.test(t)&&/1\. Käed/.test(t)&&/Lint käima/.test(t),t.slice(0,600))
     ok('a machine is pressed forward',await tap('2. Õhk')&&await until(`test.wasteClean.line[0]==='ohk'`,3000));await sleep(400);await shot('jaam-rida')
-    ok('the boiler is bought',await tap('Osta katel')&&await until(`!!test.wasteStory.view.aus.sells`),await page.evaluate(()=>[test.wasteClean.waiting,test.wasteFirm.live().till]));await sleep(700);await tab('jaam-katel')
+    ok('no boiler for whose till is empty',await tap('Osta katel')&&await until(`/Kassas ei jätku/.test(document.body.innerText)`,4000)&&await page.evaluate(()=>!test.wasteStory.view.aus.sells));await sleep(700);await tab('jaam-katel')
     await state(['hange','oovalve','ajaleht','plaan'],{...good},{city:'terve',boiler:true});t=await tab('jaam-linnad');ok('other towns are open',/Teised linnad/.test(t)&&/Paide/.test(t),t.slice(-600))
     ok('half and half in Paide',await tap('Tehke kohalikega pooleks')&&await until(`test.wasteStory.view.aus.towns.paide==='koos'`));await sleep(700);await shot('jaam-paide')
     ok('a warning is said first',await tap('Küsi vähem, kuni')&&await until(`/Tee ikka/.test(document.body.innerText)`,3000)&&await page.evaluate(()=>!test.wasteStory.view.aus.towns.rakvere));await shot('jaam-hoiatus');await shut()
@@ -62,9 +62,9 @@ try{
   if(part('ends')){
     for(const [ots,chose,aus,word] of [['aukodanik',good,{},/Aukodanik/i],['kuningas',power,{},/kuningas/i],['labidas',power,{fallen:true},/labida/i]]){
       await state([...order,'viimane'],{...chose,ots},{city:'terve',boiler:true,works:4,...aus});const t=await tab('lopp-'+ots);ok('the end '+ots+' is in the page',word.test(t),t.slice(0,300));await shut()
-      const q=inYard(-1,24);await go(q,inYard(0,8));await sleep(900);await shot('ou-'+ots);const c=inYard(1.5,15.5);await go(c,inYard(-1,8));await shot('ou-lahedalt-'+ots)
+      const q=inYard(-1,24);await go(q,inYard(0,8));await sleep(900);await shot('ou-'+ots);const [c,to]=({aukodanik:[[-9,6.6],[-10.4,12.4]],kuningas:[[-1.4,-1.4],[-4,-12]],labidas:[[-5.4,-6.6],[-6.9,-10.3]]})[ots].map(l=>inYard(...l));await go(c,to);await shot('ou-lahedalt-'+ots)
       await page.evaluate(()=>debug.lock.minutes=23*60);await sleep(2500);await shot('ou-oosel-'+ots);await page.evaluate(()=>debug.lock.minutes=13*60);await sleep(600)
-      for(const who of await page.evaluate(()=>[...test.wasteStoryStreet.people.keys()])){const to=await page.evaluate(w=>test.wasteStoryStreet.spots[w]?.at,who);if(!to)continue;const by={x:to.x+1.5,z:to.z+1};await go(by,to);const e=await prompt();ok(ots+': '+who+' has a word',/^Räägi · /.test(e),e);if(/^Räägi/.test(e)){await use();await press('Mis veel');await sleep(700);await shot(ots+'-'+who);await press('Selge');await sleep(300);await page.evaluate(()=>{document.querySelector('#askMenu:not([hidden]) .x,#askMenu:not([hidden]) [aria-label="Sulge"]')?.click()})}}
+      for(const who of await page.evaluate(()=>[...test.wasteStoryStreet.people.keys()])){const to=await page.evaluate(w=>test.wasteStoryStreet.spots[w]?.at,who);if(!to)continue;const by={x:to.x+1.2,z:to.z+.8};await go(by,to);const e=await prompt();ok(ots+': '+who+' has a word',/^Räägi · /.test(e),e);if(/^Räägi/.test(e)){await use();await press('Mis veel');await sleep(700);await shot(ots+'-'+who);await press('Selge');await sleep(300);await page.evaluate(()=>{document.querySelector('#askMenu:not([hidden]) .x,#askMenu:not([hidden]) [aria-label="Sulge"]')?.click()})}}
     }
   }
 }catch(e){bad.push(e.message);console.log('  VIGA '+e.stack)}
