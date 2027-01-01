@@ -4,12 +4,17 @@
 // B1821: ROOM is the inside of a bus, tram, coach or train seen through its open doors: it glows by its own colour from dusk
 // on, as the lamps in there are lit. LIT is the glass of their windows: by day as any glass, in the evening with that light behind it.
 import {fixed3} from './round.js' // B1982
+import {LEFT,RIGHT,HIGH,BACKING} from './light-kit-rules.js'
 export const PLAIN=0,GLASS=1,HEAD=2,TAIL=3,PAINT=4,ROOM=5,LIT=6
 // B1251: an animal's ear, thin enough for the sun behind it to shine through (back-light-rules.js).
 export const THIN=7
 // B1228: bare metal: bolts, levers, chrome and where the paint is worn off. bare: how much of a metal it is with the sky to
 // mirror and without, and its roughness.
 export const METAL=8,bare={metal:.75,plain:.35,rough:.32}
+// B2410: an indicator's amber glass, or the clear one of a day light, a fog lamp, a reversing lamp: which one and when it is lit is in its
+// corners (lensCorners), as in the head and tail lamps'.
+export const SIGNAL=9
+export const isLens=kind=>kind===HEAD||kind===TAIL||kind===SIGNAL
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v)}
 
 // B1772: how bright the lamps of a car with somebody at the wheel glow by the share of night (1 - clock.js daylightAt).
@@ -21,7 +26,8 @@ export function lensGlow(night){
 }
 // B1772: what the lamps of one car do. OFF: nobody in it (a parked car); the shared levels above are for the others.
 export const OFF=0,RUNNING=1,BRAKING=2
-export const lampState=(engine,braked)=>!engine?OFF:braked?BRAKING:RUNNING
+// B2410: on top of that it says which indicators are lit just now and whether the high beams are, also in a car nobody drives (light-kit-rules.js).
+export const lampState=(engine,braked,{back=false,left=false,right=false,high=false}={})=>(!engine?OFF:braked?BRAKING:back?BACKING:RUNNING)+(left?LEFT:0)+(right?RIGHT:0)+(engine&&high?HIGH:0)
 // An instanced car carries the state in the same number as its share of a cross-fade (fade-art.js standFade, -1..1), so
 // it takes no attribute more: share + 4 × state.
 export const withLamps=(share,state)=>share+4*state
@@ -31,8 +37,10 @@ export const lampsOf=v=>Math.floor((v+2)/4),shareOf=v=>v-4*lampsOf(v)
 // 2 × step, as the kind is in the red. coords and colors: the baked numbers, three a corner; from, to: the lamp's
 // corners. One part may hold several lamps (a pair, the high brake light, a van's upper and lower ones): what hangs
 // together, corner on corner, is one lens.
+// B2410: above its place (0 to 32, so 6 bits) each corner has what the lens is: code([x0,x1,y0,y1,z0,z1,fill]) answers light-kit-rules.js codeOf(), or null for glass
+// that is no lamp. fill: how much of its box it covers. red: what goes to the red of a lamp that had no kind yet (an indicator).
 export const LENS=16
-export function lensCorners(coords,colors,from,to){
+export function lensCorners(coords,colors,from,to,code=null,red=0){
   const first=new Map(),up=[],top=k=>{while(up[k]!==k)k=up[k]=up[up[k]];return k},of=[],boxes=[]
   for(let i=from;i<to;i++){
     // Its place to 2 mm as one number, 17 bits a side (131 m).
@@ -46,10 +54,19 @@ export function lensCorners(coords,colors,from,to){
     const b=boxes[top(of[i-from])]??=[Infinity,-Infinity,Infinity,-Infinity],x=coords[i*3],y=coords[i*3+1]
     b[0]=Math.min(b[0],x);b[1]=Math.max(b[1],x);b[2]=Math.min(b[2],y);b[3]=Math.max(b[3],y)
   }
-  const step=(v,a,b)=>b-a<1e-6?LENS:Math.round((v-a)/(b-a)*2*LENS)
+  const step=(v,a,b)=>b-a<1e-6?LENS:Math.round((v-a)/(b-a)*2*LENS),deep=[],flat=[]
+  if(code){
+    for(let i=from;i<to;i+=3){
+      const k=top(of[i-from]),d=deep[k]??=[Infinity,-Infinity],[a,b,c]=[i*3,i*3+3,i*3+6]
+      for(const q of [a,b,c]){d[0]=Math.min(d[0],coords[q+2]);d[1]=Math.max(d[1],coords[q+2])}
+      flat[k]=(flat[k]||0)+Math.abs((coords[b]-coords[a])*(coords[c+1]-coords[a+1])-(coords[c]-coords[a])*(coords[b+1]-coords[a+1]))/2
+    }
+    boxes.forEach((b,k)=>{b.code=code([...b,...deep[k],flat[k]/((b[1]-b[0])*(b[3]-b[2])||1)])})
+  }
   for(let i=from;i<to;i++){
-    const b=boxes[top(of[i-from])]
-    colors[i*3+1]+=2*step(coords[i*3],b[0],b[1]);colors[i*3+2]+=2*step(coords[i*3+1],b[2],b[3])
+    const b=boxes[top(of[i-from])],[m,n]=b.code||[0,0]
+    if(code&&!b.code&&red)continue
+    colors[i*3]+=red;colors[i*3+1]+=2*(step(coords[i*3],b[0],b[1])+64*m);colors[i*3+2]+=2*(step(coords[i*3+1],b[2],b[3])+64*n)
   }
 }
 // B1245: the inside of a car seen through its glass (car-shine.js cabinFragment). The shader has to know where the windows

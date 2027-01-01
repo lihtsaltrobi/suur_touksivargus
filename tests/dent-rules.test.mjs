@@ -62,7 +62,7 @@ test('the body itself bends: one mesh, the same material, its wheels round, its 
   // Every colour keeps a kind and lens steps the shader can read.
   const kinds=a=>{const s=new Set();for(let i=0;i<a.length;i+=3)s.add(Math.floor(a[i]/2));return [...s].sort()}
   assert.deepEqual(kinds(g.attributes.color.array),kinds(whole.geometry.attributes.color.array))
-  const c=g.attributes.color.array;for(let i=0;i<c.length;i+=3){const k=Math.floor(c[i]/2);if(k===2||k===3)for(const j of [1,2]){const step=Math.floor(c[i+j]/2);assert.ok(step>=0&&step<=32&&c[i+j]-2*step<=1.001)}}
+  const c=g.attributes.color.array;for(let i=0;i<c.length;i+=3){const k=Math.floor(c[i]/2);if(k===2||k===3)for(const j of [1,2]){const step=Math.floor(c[i+j]/2);assert.ok(step>=0&&step%64<=32&&c[i+j]-2*step<=1.001)}}
   // The wheels: the same shapes, one front one crooked.
   const a=split(whole.geometry).pieces.filter(q=>q.kind==='wheel'),b=split(g).pieces.filter(q=>q.kind==='wheel')
   assert.equal(b.length,4);let askew=0

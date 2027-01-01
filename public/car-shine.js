@@ -4,6 +4,7 @@
 // glow by their own colour from dusk on (lamps.js sets the level every frame) and paint with a little gloss.
 import * as T from './kit/shaded.js'
 import {kindOf,lensGlow,skyIn,FIGURE,LENS,OFF,METAL,bare,CABIN,DRIVER} from './car-shine-rules.js'
+import {glassGlsl,LEFT,RIGHT,HIGH,BACKING} from './light-kit-rules.js' // B2410
 import {deep} from './light-rules.js'
 import {ENV_CLASS} from './skylight-rules.js'
 import {cityShader,PANE,BEND} from './mirror-rules.js'
@@ -26,7 +27,7 @@ export function setLight(night,day){
 // 0 0 0 1: the state goes into its first place, so small that no position changes by it (1 + it is 1 in the 32 bits of
 // the graphics card). lamps.js notes the state on the actor each frame, lampRow (a mesh's onBeforeRender, prims-art.js
 // bake) hands it over. An actor lamps.js no longer notes, one nobody drives, is dark.
-const UNIT=2**-30
+const UNIT=2**-32 // B2410: the state goes up to 31
 export const lampClock={tick:0}
 // B1790: shineLamps, not lamps: that is the group of blue lights (patrol.js flash) or hazard lamps (accident.js) on the actor.
 export function noteLamps(actor,state){const q=actor.userData.shineLamps??={state:OFF,tick:0};q.state=state;q.tick=lampClock.tick}
@@ -48,8 +49,8 @@ export function noteWorn(actor,type,n){
 // The kind from the colour of a baked vertex: its own colour back in vColor, the kind in vShine.
 const plain='vShine=floor(color.r*.5);vColor.r-=2.*vShine;'
 const ownLamps=`floor(modelMatrix[0][3]*${1/UNIT}.+.5)`
-// B1772: a lamp's place in its lens (lensCorners) in vLens.xy, its state in vLens.z.
-const lensVertex=state=>`vLens=vec3(0.);if(vShine>1.5&&vShine<3.5){vec2 lensStep=floor(color.gb*.5);vColor.gb=color.gb-2.*lensStep;vLens=vec3(lensStep/${LENS}.-1.,${state});}else if(vShine>.5&&vShine<1.5){vec2 cabStep=floor(color.gb*.5);vColor.gb=color.gb-2.*cabStep;vLens.xy=cabStep;}`
+// B1772: a lamp's place in its lens (lensCorners) in vLens.xy, its state in vLens.z. B2410: what it is in vLamp.
+const lensVertex=state=>`vLens=vec3(0.);vLamp=vec2(0.);if(vShine>1.5&&vShine<3.5||vShine>8.5){vec2 lensStep=floor(color.gb*.5);vColor.gb=color.gb-2.*lensStep;vLamp=floor(lensStep/64.);vLens=vec3((lensStep-64.*vLamp)/${LENS}.-1.,${state});}else if(vShine>.5&&vShine<1.5){vec2 cabStep=floor(color.gb*.5);vColor.gb=color.gb-2.*cabStep;vLens.xy=cabStep;}`
 // B2188: how worn the car is and where its doors and wheels are (car-wear-rules.js rowOf), out of the last row of its place, for its
 // paint in vLens, which is only a lamp's and a window's otherwise. 2 to the POWER in two halves: as one number it has too many digits.
 const wornVertex=`
@@ -75,16 +76,19 @@ const fragment=`
 float carLit=1.-step(.5,abs(vShine-6.)),carRoom=1.-step(.5,abs(vShine-5.)),carGlass=max(carLit,1.-step(.5,abs(vShine-1.))),carPaint=1.-step(.5,abs(vShine-4.));
 vec3 carOwn=vColor.rgb; // its colour as it glows in the deep night (FIGURE)
 float skyEnvPaint=1.-${(1-ENV_CLASS.paint).toFixed(3)}*carPaint;` // B1208: the paint mirrors less of the sky (skylight-rules.js)
-// B1772: a lamp as a lamp: tinted glass (red, or clear over a grey reflector) with the lamp in the middle of it, upright
-// ribs that can be told apart close by only, and a dark edge where it sits in the body. Lit, the middle is hottest.
+// B2410: a lamp as a lamp: the glass is a pane and what one sees is behind it (light-kit-rules.js kitGlass): the reflector, the ball of a
+// projector, cells, the bulb. The view ray goes on behind it in the car's own frame, which comes from how vSpot and the place seen from
+// the eye change from pixel to pixel, so no number more goes from the corners to the pixels.
 const lensFragment=`
-float lensHead=1.-step(.5,abs(vShine-2.)),lensTail=1.-step(.5,abs(vShine-3.)),lensOn=lensHead+lensTail,lensCore=0.,lensEdge=0.;
+vec3 cabX=dFdx(vSpot),cabY=dFdy(vSpot),eyeX=dFdx(vViewPosition),eyeY=dFdy(vViewPosition);
+float lensHead=1.-step(.5,abs(vShine-2.)),lensTail=1.-step(.5,abs(vShine-3.)),lensSign=step(8.5,vShine),lensOn=lensHead+lensTail+lensSign,lensSrc=0.,lensBody=0.,lensRing=0.,lensFace=0.;
+vec2 lensCode=floor(vLamp+.5);
 if(lensOn>.5){
-  vec2 lensFar=vLens.xy*vLens.xy;
-  lensCore=exp(-5.*(lensFar.x+lensFar.y));lensEdge=smoothstep(.45,1.05,lensFar.x*lensFar.x+lensFar.y*lensFar.y);
-  float lensRib=(.5+.5*cos(vSpot.x*157.))*(1.-smoothstep(5.,14.,length(vViewPosition)));
-  vec3 lensGlass=lensHead>.5?mix(vec3(.17,.185,.2),vec3(.62,.66,.7),clamp(.75*lensCore+.3*lensRib,0.,1.)):vColor.rgb*(.3+.35*lensCore+.16*lensRib);
-  diffuseColor.rgb=lensGlass*(1.-.7*lensEdge);
+  vec3 en=cross(eyeX,eyeY),seen=vec3(0.);float det=max(dot(en,en),1e-24),rim=0.;
+  vec3 d=normalize(dot(cross(eyeY,en),vViewPosition)/det*cabX+dot(cross(en,eyeX),vViewPosition)/det*cabY-dot(en,vViewPosition)/det*cross(cabX,cabY));
+  kitGlass(vLens.xy,lensCode.x+512.*lensCode.y,d,max(length(cabX),length(cabY)),vColor.rgb,seen,lensSrc,lensBody,lensRing,rim);
+  lensFace=smoothstep(.2,.97,abs(d.z));
+  diffuseColor.rgb=seen*(1.-.8*rim);lensBody*=1.-.8*rim;
 }`
 // B1245: the inside of a car behind its windows, drawn by the glass itself as the rooms are behind the houses' (room-rules.js):
 // the view ray, bent a little by the pane, goes on through the car in the car's own frame and meets the backs of the seats,
@@ -138,7 +142,7 @@ vec4 cabinDriver(vec3 p,vec3 d,vec3 i,float belt,float front,float back,float fa
 }
 `
 const cabinFragment=`
-vec3 cabX=dFdx(vSpot),cabY=dFdy(vSpot),eyeX=dFdx(vViewPosition),eyeY=dFdy(vViewPosition),cabOut=vec3(0.);float cabShow=0.;
+vec3 cabOut=vec3(0.);float cabShow=0.;
 if(carCabin>0.&&vShine>.5&&vShine<1.5&&vLens.x>.5){
   float cabDriver=step(${DRIVER.flag-.5},vLens.y);
   cabShow=carCabin*(1.-smoothstep(mix(${g1(CABIN.near)},${g1(DRIVER.near)},cabDriver),mix(${g1(CABIN.far)},${g1(DRIVER.far)},cabDriver),length(vViewPosition)));
@@ -202,11 +206,22 @@ if(carPaint>.5&&vLens.x>.5){
   }
   carOwn=diffuseColor.rgb;
 }`
+// B2410: which lamps of the car are lit (light-kit-rules.js litAt) and how much. The source alone is as bright as white, the glass round it well below,
+// so nothing burns to one white spot; both are brighter from straight ahead, where the reflector throws them.
+const on=bit=>`mod(floor(lensState/${bit}.),2.)`
 const lensLight=lampsOff=>`
 if(lensOn>.5&&vLens.z>.5){
-  float lensBody=1.-.75*lensEdge,lensRed=vLens.z>1.5?carLamps.w:carLamps.z;
-  totalEmissiveRadiance+=(lensHead*(vec3(1.,.96,.87)*lensCore*carLamps.x+vColor.rgb*lensBody*carLamps.y)
-    +lensTail*lensRed*(vColor.rgb*(.3+.7*lensCore)*lensBody+vec3(1.,.42,.26)*lensCore*lensCore*.8))${lampsOff};
+  float lensState=floor(vLens.z+.5),lensBase=mod(lensState,4.),lensRun=step(.5,lensBase),lensStop=1.-step(.5,abs(lensBase-2.)),lensRole=mod(floor(lensCode.x/32.),8.),lensLook=floor(lensCode.y/32.);
+  vec2 lensLit=vec2(0.); // of the source, of the glass
+  if(lensRole<.5)lensLit=lensTail>.5?vec2(lensStop>.5?carLamps.w:carLamps.z*lensRun):vec2(carLamps.x,carLamps.y)*lensRun;
+  else if(lensRole<1.5)lensLit=vec2(carLamps.x,carLamps.y)*lensRun*${on(HIGH)};
+  else if(lensRole<2.5)lensLit=vec2(1.-.6*carLamps.y)*lensRun;
+  else if(lensRole>3.5&&lensRole<4.5)lensLit=vec2(1.4*(vSpot.x<0.?${on(LEFT)}:${on(RIGHT)}));
+  else if(lensRole>4.5&&lensRole<5.5)lensLit=vec2(.9*step(${BACKING-.5},lensBase));
+  else if(lensRole>6.5)lensLit=vec2(carLamps.w*lensStop);
+  lensLit*=step(.001,carLamps.x)*(.5+.5*lensFace);
+  bool lensClear=lensLook<7.5&&lensTail<.5;vec3 lensHue=lensClear?kitTint(lensLook):vColor.rgb;
+  totalEmissiveRadiance+=(lensHue*(min(lensBody*lensLit.y*(lensClear?.42:.6),1.)+lensRing*lensLit.x*.55)+(lensClear?lensHue:mix(lensHue,vec3(1.,.55,.3),.28))*lensSrc*lensLit.x*(lensClear?1.:.6))${lampsOff};
 }`
 // light: the numbers it reads; a wreck's are dark for good.
 export const darkLamps={...carLight,carLamps:{value:new T.Vector4()}}
@@ -224,7 +239,7 @@ float webR=length(web),webA=atan(web.y,web.x);
 float webLine=max(1.-smoothstep(.0,.035,abs(fract(webA*1.43+webR*.7)-.5)*webR*2.),1.-smoothstep(.0,.02,abs(fract(webR*3.3)-.5)*.6))*(1.-smoothstep(.4,.9,webR));
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.8,.82),paneCracked*webLine*.85);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.018,.02),paneGone*(1.-cabShow));cabOut*=1.-paneCracked*webLine;
-float lampOut=lensHead*(vSpot.x<0.?lampsBroken.x:lampsBroken.y)+lensTail*(vSpot.x<0.?lampsBroken.z:lampsBroken.w);
+float lampOut=(vSpot.z<0.?vSpot.x<0.?lampsBroken.x:lampsBroken.y:vSpot.x<0.?lampsBroken.z:lampsBroken.w)*min(lensOn,1.)*step(.08,abs(vSpot.x));
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.09,.1),lampOut);`
 // lamps: the vertex shader's words for the state of this car's lamps.
 export function shine(material,decode=plain,key='b1537',light=carLight,broken=null,lamps=ownLamps){
@@ -232,10 +247,10 @@ export function shine(material,decode=plain,key='b1537',light=carLight,broken=nu
     Object.assign(s.uniforms,light,cityMirror)
     if(broken)Object.assign(s.uniforms,{carPanes:{value:broken.panes,still:true},lampsBroken:{value:broken.lamps,still:true}})
     const head=broken?'varying vec3 vSpotN;uniform vec4 carPanes,lampsBroken;':'',lampsOff=broken?'*(1.-lampOut)':'',glassOn=broken?'carGlass>.5&&paneGone<.5':'carGlass>.5'
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens;'+(broken?'varying vec3 vSpotN;':''))
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens;varying vec2 vLamp;'+(broken?'varying vec3 vSpotN;':''))
       .replace('#include <color_vertex>',`#include <color_vertex>\n${decode}${lensVertex(lamps)}${wornVertex}vSpot=position;${broken?brokenVertex:''}`)
-    s.fragmentShader='#define SKY_ENV_PAINT\n'+cityShader+s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens;uniform vec3 carSky;uniform vec4 carFigure,carLamps;'+head)
-      .replace('void main() {',cabinHead+wornHead+'void main() {')
+    s.fragmentShader='#define SKY_ENV_PAINT\n'+cityShader+s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens;varying vec2 vLamp;uniform vec3 carSky;uniform vec4 carFigure,carLamps;'+head)
+      .replace('void main() {',cabinHead+wornHead+glassGlsl+'void main() {')
       .replace('#include <color_fragment>',`#include <color_fragment>${fragment}${lensFragment}${cabinFragment}${wornFragment}${broken?brokenFragment:''}\ndiffuseColor.rgb*=1.-.5*carGlass;`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.22-.1*carLit,max(carGlass,lensOn)),.5,carPaint);'+(broken?'roughnessFactor=mix(roughnessFactor,1.,paneGone);':''))
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n'+bareMetal(`1.-step(.5,abs(vShine-${METAL}.))`))

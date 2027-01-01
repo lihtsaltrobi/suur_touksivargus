@@ -17,6 +17,7 @@ import * as T from './kit/shaded.js'
 import {readGlb} from './kit/glb.js'
 import {cars} from './car-types.js'
 import {PLAIN,GLASS,HEAD,TAIL,PAINT,METAL} from './car-shine-rules.js'
+import {glassOf} from './car-lamps-rules.js'
 import {begin,finish} from './build-steps.js'
 
 // B2127: the cars and their files are rows of car-types.js. The start waits for the two that are everywhere, the ordinary car and the taxi's
@@ -60,7 +61,7 @@ export async function load(file,names=files[file]||Object.keys(some).filter(n=>s
     const parts=plainParts(buffer)||await loaderParts(buffer)
     for(const body of names){
       const own=names.length<2?parts:new Map([...parts].filter(([n])=>n.startsWith(body+'_')||n.startsWith('wheel_')).map(([n,g])=>[n.startsWith('wheel_')?n:n.slice(body.length+1),g]))
-      if(own.has('paint')&&own.has('wheel_tyre'))bodies[body]=own
+      if(own.has('paint')&&own.has('wheel_tyre'))bodies[body]=Object.assign(own,{type:body})
     }
   }catch(e){
     console.warn('A Blender car ('+file+') did not load, the hand-built one stands in:',e?.message||e)
@@ -92,6 +93,7 @@ export function addParts(o,parts,prefix,paint,glass){
     const look=looks[what];if(!look)continue
     const m=new T.Mesh(geo,material(what==='paint'?paint:what==='glass'&&glass!=null?glass:what==='second'?seconds[paint]??look[0]:look[0],look[2]))
     if(look[1]!==null)m.userData.kind=look[1]
+    const lens=parts.type&&glassOf(parts.type,what);if(lens)m.userData.lens=lens // B2410
     o.add(m)
   }
   return o

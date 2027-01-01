@@ -1,6 +1,6 @@
 // B1982: the bent copy of a car's baked body, on plain arrays: a tile worker makes it (tile-worker.js) while the car shows the dents it
 // had, or the page where there is none (dents.js). Its 45 ms and the ten thousand little arrays of the cuts were the page's before.
-import {PLAIN,PAINT,GLASS,HEAD,TAIL} from './car-shine-rules.js'
+import {PLAIN,PAINT,GLASS,HEAD,isLens} from './car-shine-rules.js'
 import {bend,reached,scraped,crooked,folds,proud,zoneOf,flank} from './dent-rules.js'
 import {normalsOf} from './vertex-normals-rules.js'
 import {late} from './build-steps.js'
@@ -12,7 +12,7 @@ class Corners{
   add(a){this.room(a.length);this.v.set(a,this.n);this.n+=a.length}
   one(a){this.room(a.length);const v=this.v;let n=this.n;for(let i=0;i<a.length;i++)v[n++]=a[i];this.n=n}
 }
-const lens=red=>{const kind=Math.floor(red/2);return kind===HEAD||kind===TAIL}
+const lens=red=>isLens(Math.floor(red/2))
 // Cuts the triangles of from..to (corners of v, wide numbers each) that a hit reaches along the folds and then until no
 // edge is longer than size.edge. Whether and where an edge is cut depends on its two ends alone, so the triangles on both
 // sides of it are cut at the same point and nothing tears. red: where in a corner the colour is, or -1.

@@ -4,7 +4,8 @@ import * as T from './kit/shaded.js'
 import {releaseMaterial} from './material-release.js'
 import {speak} from './voice-rules.js'
 import {shine,lampRow} from './car-shine.js'
-import {HEAD,TAIL,GLASS,lensCorners,cabinCorners} from './car-shine-rules.js'
+import {HEAD,TAIL,GLASS,SIGNAL,lensCorners,cabinCorners} from './car-shine-rules.js'
+import {glassOf} from './car-lamps-rules.js'
 import {gain,roomLight,ROOM} from './lit-rules.js'
 import {grimy} from './grime.js'
 import {varied} from './material-variety.js'
@@ -428,7 +429,9 @@ export function* baking(parts){
       }else if(hold)held.push([from+i,parts.indexOf(hold(v.fromArray(coords,k)))]) // B1823, as in weld.js
       colors[k]=r+2*kind;colors[k+1]=g;colors[k+2]=b
     }
-    if(kind===HEAD||kind===TAIL){lensCorners(coords,colors,from,from+count);lamps=true}
+    // B2410: what each lamp is: a car's glass knows it (sport-model.js), another's goes by its size and shape.
+    const glass=m.userData.lens??(kind===HEAD||kind===TAIL?glassOf(null,kind===HEAD?'head':'tail'):null)
+    if(glass){lensCorners(coords,colors,from,from+count,glass,kind?0:2*SIGNAL);lamps=true}
     if(kind===GLASS&&m.userData.cab)for(let i=from;i<from+count;i++){colors[i*3+1]+=2*m.userData.cab[0];colors[i*3+2]+=2*m.userData.cab[1]} // B2006
     else if(kind===GLASS)panes.push([from,from+count])
   }
