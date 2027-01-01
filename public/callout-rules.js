@@ -288,17 +288,20 @@ export function elapsed(c,now){
     s+=(rate+last)/2*r+to*(T-r);rate=r<over?last:to;t=Math.max(t,end)
   }
   if(c.stops)for(const e of c.stops){if(e.at>=now)break;upto(e.at);to=e.go;over=e.over}
-  upto(now);return s
+  upto(now);c.rate=rate;return s
 }
 export const phaseOf=(c,now)=>{
   const s=elapsed(c,now)
   return s<c.come.seconds?'come':s<c.come.seconds+c.stay?'work':'leave'
 }
 // B2388: the way home begins with its turning round in the street (vehicle-trip.js from).
+// out.v: how fast it goes, out.full: how fast it would if nothing held it up. Who stands must not tell the others that it drives: they would reckon it gone.
 export function placeOf(c,now,out={}){
   const s=elapsed(c,now),left=s-c.come.seconds-c.stay
-  if(left<=0||!c.back)return c.come.at(Math.min(s,c.come.seconds),out)
-  return c.back.at(left,out)
+  if(left<=0||!c.back)c.come.at(Math.min(s,c.come.seconds),out)
+  else c.back.at(left,out)
+  out.full=out.v;out.v*=c.rate
+  return out
 }
 // B2388: the rest of a way from `from` m on, `off` m to the right of itself round what stands `at` m along it: [[x, z, pace]].
 export function round(way,from,at,off,long=5){

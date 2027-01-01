@@ -16,7 +16,7 @@ import {joins as joinsGroup,outward as awayFromRoad,company as companyOf,pull as
 import {waterbed} from './sea.js'
 import {flareAt} from './street-edge-rules.js' // B1746
 import {looks,about as roadSight,decide,leave,evade,BESIDE as roadBeside,SOON as roadSoon,lag as roadLag,fresh as roadWatch,AHEAD as roadAhead,MOST as roadMost,PATIENCE as roadPatience} from './step-out-rules.js' // B2136
-import {wheel,place as atWheel,drive,waits,look as lookAbout,roomOn,backFor,meets,met} from './traffic-drive.js' // B2388
+import {wheel,place as atWheel,drive,waits,look as lookAbout,BODIES,roomOn,backFor,meets,met} from './traffic-drive.js' // B2388
 import {wrap,V} from './drive-rules.js'
 import {pullOver} from './transit-yield.js'
 import {beside,CAREFUL,nearbyTraffic,nearbyPeople,talkNear,zebraHolds,clearance,wayOn,sidestep,patience,detour,roomAt,swings,TURNING,ahead} from './spacing.js'
@@ -124,7 +124,8 @@ const toAt={x:.5,z:.5,heading:.5},soonAt={x:.5,z:.5,heading:.5},endAt={x:.5,z:.5
 // B2388: nearer than DRIVEN m, and wherever it is in the picture, a car is driven by its wheels (traffic-drive.js); out of it, further off, it is on its line.
 // SPARE: m more it keeps to what stands there for good, so that it can steer out round it without backing first. TIGHT: m ahead it looks where it steers out.
 const DODGES=[.6,1.2,-.6,1.8,-1.2]
-const squeeze=[.12,-.05,-.3] // m of air it keeps beside what stands there: less after a while, and at last it touches
+const squeeze=[.12,-.05,-.05] // m of air it keeps beside what stands there: less after a while, and at last it touches
+const STOPS=6 // m/s² it brakes with at the most before another body
 const JOIN=9,DRIVEN=60,SPARE=2.6,TIGHT=6,WAITED=7,MADE=3
 const forGood=p=>p.ride&&!p.claim&&p.stop===undefined&&p.sweep===undefined&&(p.rests||p.flow===false||p.speed!==undefined&&!p.flow&&Math.abs(p.speed)<.3)
 const neighbors=[] // who is near the one that moves just now, emptied each time
@@ -506,7 +507,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             car.follows=follows
             if(!walk&&last!==null&&!follows){
               dt=Math.max(0,time-last)
-              const near=nearbyTraffic(obstacles,actor.position,lane||actor.position,neighbors)
+              const near=nearbyTraffic(obstacles,actor.position,lane||actor.position,neighbors),crowd=near.length>1
               // B2136: where its way goes on in a bend; looked up only with something near.
               const yaw=lane?.a??actor.rotation.y
               // B2388: on its way to another line, or aslant: what stands about is met where its wheels take it, not straight ahead.
@@ -613,6 +614,13 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               // Pulling out round something it nearly touches: a crawl while it turns out.
               if(round!==null&&around.on&&Math.abs(to-aside)>.3&&gap>1)due=Math.max(due,.7)
               if(wheels4.back>0)due=0
+              // B2388: and whatever its patience says, no body goes into another: no faster than it can stop before whom its own body comes to on the line
+              // it steers for, or than that one drives on.
+              if(full&&wheels4.on&&!!lane&&crowd&&due>0){
+                const v=Math.max(due,car.speed),reach=v*v/(2*STOPS)+1;lookAbout(obstacles,wheels4,place,actor.position.y,BODIES,false,reach)
+                const m=roomOn(wheels4,path,goal+(car.mv.shift||0),reach,0,.04)
+                if(m<reach){const q=met(),u=q?Math.max(0,(q.v??q.pace??q.speed??0)*Math.cos((q.a??yaw)-yaw)):0;due=Math.min(due,Math.sqrt(2*STOPS*Math.max(0,m-.35)+u*u))}
+              }
               // Shot tyres (B872) hold the car to a limp.
               if(car.tyres)due=Math.min(due,speed*tyreEffect(car.tyres).speed)
               free=gap

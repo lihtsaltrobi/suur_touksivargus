@@ -54,7 +54,8 @@ export function drive(w,path,dt,speed,to,gap,hold,told=false){
 export const waits=w=>w.back>0?1:Math.max(0,Math.min(1,(w.lag-BEHIND)/WAITS))
 // What stands or goes about it, as boxes: for room(). moving: also what drives, or of that only what goes ACROSS its way: a bus that turns.
 // through: without the traffic that faces it or stands across: the last way out of a knot.
-export const ACROSS=2
+// BODIES: everything on wheels, standing or not, and nobody on foot.
+export const ACROSS=2,BODIES=3
 const list=[],bodies=[]
 // Whom the last roomOn() came to, or null.
 export const met=()=>about.hit<0?null:bodies[about.hit]
@@ -64,16 +65,18 @@ export function putBy(s){s.n=about.n;s.b.set(about.b);s.who.length=0;for(let i=0
 export function bringBack(s){about.n=s.n;about.b.set(s.b);bodies.length=0;for(let i=0;i<s.who.length;i++)bodies.push(s.who[i])}
 // What the box n of the last look() is, when it is somebody and no wall.
 export const bodyOf=n=>bodies[n]
-// on: m further ahead it looks, for one that goes fast.
-export function look(obstacles,w,seat,y,moving=true,through=false,on=0){
+// on: m further ahead it looks, for one that goes fast. after: where those that drive will be so many seconds later, as they go now.
+export function look(obstacles,w,seat,y,moving=true,through=false,on=0,after=0){
   about.n=0;bodies.length=0
   nearbyPeople(obstacles,w.b[X]-Math.sin(w.b[A])*on*.5,w.b[Z]-Math.cos(w.b[A])*on*.5,16+on*.5,list)
   for(let i=0;i<list.length;i++){
     const p=list[i]
     if(p.stop!==undefined||p.claim||p.sweep!==undefined||p.seat>=0&&p.seat===seat||Math.abs((p.y??y)-y)>1.65)continue
-    if(moving!==true&&!unmoved(p)&&!(moving===ACROSS&&p.ride&&p.a!==undefined&&Math.abs(Math.cos(p.a-w.b[A]))<.8)||through&&p.flow&&Math.cos(p.a-w.b[A])<.6)continue
+    if(moving===BODIES&&!p.ride)continue
+    if(moving!==true&&moving!==BODIES&&!unmoved(p)&&!(moving===ACROSS&&p.ride&&p.a!==undefined&&Math.abs(Math.cos(p.a-w.b[A]))<.8)||through&&p.flow&&Math.cos(p.a-w.b[A])<.6)continue
     bodies[about.n]=p
-    if(p.ride)box(p.x,p.z,p.a??w.b[A],p.half??(p.type?2.2:2.35),p.half||p.hard&&p.type?1.25:.95)
+    const far=after&&p.ride&&p.a!==undefined?(p.v??p.pace??p.speed??0)*after:0
+    if(p.ride)box(far?p.x-Math.sin(p.a)*far:p.x,far?p.z-Math.cos(p.a)*far:p.z,p.a??w.b[A],p.half??(p.type?2.2:2.35),p.half||p.hard&&p.type?1.25:.95)
     else box(p.x,p.z,w.b[A],MAN,MAN)
   }
   list.length=0

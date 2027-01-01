@@ -25,6 +25,11 @@ async function build(i,j){
     areas:[],ponds:[],rails:[],trams:[],stops:[],decks:[],places:[],signs:d.signs||[],lots:[],details:[],standing:[],addresses:[],names:[],crossings:d.crossings||[],g:new T.Group(),dynamic:new T.Group(),initial:true}
   return t
 }
+// How deep two bodies are in one another, m: 0 when they are not.
+const depth=(p,q)=>{const dx=q.x-p.x,dz=q.z-p.z,cos=Math.abs(p.ux*q.ux+p.uz*q.uz),sin=Math.abs(p.ux*q.uz-p.uz*q.ux);let d=Infinity
+  for(const [a,b] of [[p,q],[q,p]])d=Math.min(d,a.l+b.l*cos+b.w*sin-Math.abs(dx*a.ux+dz*a.uz),a.w+b.l*sin+b.w*cos-Math.abs(dx*a.uz-dz*a.ux))
+  return Math.max(0,d)}
+const DEEP=.15,FEW=5 // --strict: deeper than DEEP m in one another for more than FEW steps is a fault; a blow may press two together for a moment
 const apart=(p,q)=>{const dx=q.x-p.x,dz=q.z-p.z,cos=Math.abs(p.ux*q.ux+p.uz*q.uz),sin=Math.abs(p.ux*q.uz-p.uz*q.ux);for(const [a,b] of [[p,q],[q,p]]){if(Math.abs(dx*a.ux+dz*a.uz)>a.l+b.l*cos+b.w*sin||Math.abs(dx*a.uz-dz*a.ux)>a.w+b.w*cos+b.l*sin)return true}return false}
 const body=(x,z,a,w,l,id,type)=>({x,z,ux:-Math.sin(a),uz:-Math.cos(a),l:l/2-.15,w:w/2-.15,id,type})
 async function run(name,[X,Z],start){
@@ -56,7 +61,7 @@ async function run(name,[X,Z],start){
     const x=b.x+b.ux*b.l*u-b.uz*b.w*v,z=b.z+b.uz*b.l*u+b.ux*b.w*v
     return !streets.some(([[a,c],[d,e],w])=>{const dx=d-a,dz=e-c,f=Math.max(0,Math.min(1,((x-a)*dx+(z-c)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(a+dx*f-x,c+dz*f-z)<w})
   })
-  const S={cars:0,n:0,metres:0,stood:0,queued:0,stands:[],through:0,off:0,tows:0,pairs:new Map(),seen:new Map(),slid:0,leaps:0,worst:0,whose:'',was:new Map(),steps:0,brushed:new Set()}
+  const S={cars:0,n:0,metres:0,stood:0,queued:0,stands:[],through:0,off:0,tows:0,pairs:new Map(),seen:new Map(),slid:0,leaps:0,worst:0,whose:'',was:new Map(),steps:0,brushed:new Set(),met:new Map(),inside:[]}
   for(let k=0;k<(+o.minutes*60+30)/DT;k++){
     time+=DT;obstacles.length=0;trafficObstacles(obstacles,pool,[],tiles.values())
     const boxes=[]
@@ -74,6 +79,13 @@ async function run(name,[X,Z],start){
       }
       if(w){w.x=q.x;w.z=q.z;w.a=a;w.on=here}else S.was.set(c,{x:q.x,z:q.z,a,on:here})
     }
+    if(time-start>30){
+      const here=all.filter(c=>{const q=c.actor.position;return !c.off&&q.y>-50&&Math.hypot(q.x-X,q.z-Z)<+o.radius}).map(c=>{const q=c.actor.position,[w,l]=hulls[c.type]?.size||[1.95,4.5];return Object.assign(body(q.x,q.z,c.actor.rotation.y,w,l,c.id,c.type),{v:c.wheel?.on?c.wheel.b[4]:c.speed||0,y:q.y,held:c.stuckFor||0})})
+      for(let i=0;i<here.length;i++)for(let j=0;j<i;j++){const a=here[i],b=here[j];if(Math.abs(a.x-b.x)>16||Math.abs(a.z-b.z)>16||Math.abs(a.y-b.y)>2)continue
+        const d=depth(a,b);if(d<DEEP)continue
+        const key=a.id+'|'+b.id;let m=S.met.get(key);if(!m||m.last<k-2)S.met.set(key,m={a:a.type+' '+a.id,b:b.type+' '+b.id,x:+a.x.toFixed(1),z:+a.z.toFixed(1),at:+(time-start-30).toFixed(1),va:+a.v.toFixed(1),vb:+b.v.toFixed(1),turned:+Math.acos(Math.max(-1,Math.min(1,a.ux*b.ux+a.uz*b.uz))).toFixed(2),steps:0,deep:0})
+        m.last=k;m.steps++;m.deep=Math.max(m.deep,+d.toFixed(2));if(m.steps===FEW+1)S.inside.push(m)}
+    }
     const secs=time-start-30;if(k%(1/DT)||secs<0)continue
     S.n++
     for(const c of all){const q=c.actor.position,s=S.seen.get(c),here=q.y>-50&&Math.hypot(q.x-X,q.z-Z)<+o.radius
@@ -90,12 +102,14 @@ async function run(name,[X,Z],start){
   return S
 }
 for(const name of /^-?[\d.]+,/.test(o.at)?[o.at]:o.at.split(',')){
-  const at=places[name]||name.split(',').map(Number),sum={cars:0,n:0,metres:0,stood:0,queued:0,through:0,off:0,tows:0,slid:0,leaps:0,steps:0,worst:0,whose:'',stands:[],pairs:[],brushed:[]}
-  for(let k=0;k<+o.starts;k++){const s=await run(name,at,1000+k*777);for(const f of ['cars','n','metres','stood','queued','through','off','tows','slid','leaps','steps'])sum[f]+=s[f];if(s.worst>sum.worst){sum.worst=s.worst;sum.whose=s.whose}sum.stands.push(...s.stands);sum.brushed.push(...s.brushed);sum.pairs.push(...s.pairs.values())}
+  const at=places[name]||name.split(',').map(Number),sum={cars:0,n:0,metres:0,stood:0,queued:0,through:0,off:0,tows:0,slid:0,leaps:0,steps:0,worst:0,whose:'',stands:[],pairs:[],brushed:[],inside:[]}
+  for(let k=0;k<+o.starts;k++){const s=await run(name,at,1000+k*777);for(const f of ['cars','n','metres','stood','queued','through','off','tows','slid','leaps','steps'])sum[f]+=s[f];if(s.worst>sum.worst){sum.worst=s.worst;sum.whose=s.whose}sum.stands.push(...s.stands);sum.brushed.push(...s.brushed);sum.inside.push(...s.inside);sum.pairs.push(...s.pairs.values())}
   const free=sum.stands.filter(s=>s.light<s.for*.5),top=l=>Math.round(Math.max(0,...l.map(s=>s.for)))
   console.log(name.padEnd(10),'cars',(sum.cars/sum.n).toFixed(1).padStart(5),' km/h',(sum.metres/sum.cars*3.6).toFixed(1).padStart(5),' stood %',(100*sum.stood/sum.cars).toFixed(1).padStart(5),' in a queue %',(100*sum.queued/sum.cars).toFixed(1).padStart(5),' longest s',String(top(free)).padStart(4),' in a queue',String(top(sum.stands)).padStart(4),' over 60 s',String(sum.stands.filter(s=>s.for>60).length).padStart(3),' one in another s',sum.through,'pairs',sum.pairs.length,'with a trailer',sum.pairs.filter(q=>/haagis/.test(q.a+q.b)).reduce((n,q)=>n+q.secs,0),' trailer past the kerb %',(100*sum.off/sum.tows).toFixed(1),' sideways %',(100*sum.slid/sum.steps).toFixed(2),'leaps',sum.leaps,'worst m',sum.worst.toFixed(2),sum.whose)
   for(const s of sum.stands.sort((a,b)=>b.for-a.for).slice(0,+o.list))console.log('    ',s.type,s.id,'at',s.x.toFixed(0)+','+s.z.toFixed(0),'from',s.from,'for',s.for.toFixed(0),'queued',s.light,s.end?'at the end of its road':'')
   for(const q of sum.pairs.sort((a,b)=>b.secs-a.secs).slice(0,+o.list))console.log('     in one another',JSON.stringify(q))
+  console.log('     in one another for more than',FEW,'steps:',sum.inside.length,' longest s',(Math.max(0,...sum.inside.map(m=>m.steps))*DT).toFixed(1),' deepest m',Math.max(0,...sum.inside.map(m=>m.deep)))
+  for(const m of sum.inside.sort((a,b)=>b.steps-a.steps).slice(0,+o.list))console.log('      ',JSON.stringify(m))
   if(+o.works)console.log('     into the fences:',sum.brushed.length,sum.brushed.join(' | '))
   if(sum.leaps||100*sum.slid/sum.steps>.02||sum.steps<1000)bad=1
 }

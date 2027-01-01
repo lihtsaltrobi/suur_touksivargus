@@ -13,7 +13,8 @@ import {headingOf} from './facing.js'
 import {chauffeur} from './chauffeur.js'
 import {drivenTrip,wayOf} from './vehicle-trip.js'
 import {wheel,look,ACROSS} from './traffic-drive.js'
-import {about,touches,within,put} from './drive-rules.js'
+import {about,touches,deeper,within,put} from './drive-rules.js'
+import {nearbyPeople} from './spacing.js'
 import * as sound from './sound.js'
 import {inside} from './shapes.js'
 import {sirenClaims} from './signals-rules.js'
@@ -106,11 +107,21 @@ function begin(kind,o,by){
   return c
 }
 const finite=(...n)=>n.every(Number.isFinite)
+// Whether somebody is where it would set out: in a yard just there, on the move some way on too.
+function taken(line,rest){
+  const way=wayOf(line),q={}
+  for(let m=0;m<=(rest?0:15);m+=5){
+    way.on(Math.min(m,way.length),q);nearbyPeople(town.about.obstacles||[],q.x,q.z,rest?3:6,others)
+    if(others.some(o=>o.ride&&!o.claim&&!(Math.abs((o.y??0)-floor(q.x,q.z))>3)))return true
+  }
+  return false
+}
 // A vehicle of this kind to {x,z}: the call, or null when it cannot set out now (ask again a moment later).
 export function send(kind,target){
   if(calls.length>=most)return null
   const home=homeNear(kind,target.x,target.z),c=arrive(kind,target,{home,field:'straight'})
   if(!c)return null
+  if(taken(c.line,c.from==='home'))return null
   const u=units[kind],rest=c.from==='home',v=paced(c.line,u,u.time,rest),end=c.line.at(-1)
   const bay=freeBay(home,c.place,u),go=homeward(streets.g,{from:{x:end[0],z:end[1]},home:home&&{...home,bays:bay?[bay]:[]}}),r1=n=>Math.round(n*10)/10
   const park=go?.bay?bay:null
@@ -129,20 +140,29 @@ onEvent(165,(e,by)=>{
 })
 // ---- B2388: what stands in its way: the page that sent it looks a few times a second where it will be in the next moments. It brakes, waits, and where
 // that does not help drives round it, all told to the others in a word each: {callstop} and {callway}.
-const LOOK=.2,PATIENCE=1.6,seen={}
+const LOOK=.2,PATIENCE=1.6,seen={},others=[]
+// Everybody within r m of x, z but itself.
+function around(c,x,z,r){
+  nearbyPeople(town.about.obstacles||[],x,z,r,others)
+  for(let i=others.length;i--;)if(others[i].call===c)others.splice(i,1)
+}
 const gauge=c=>c.w??=wheel(c.unit.type)
 const idOf=c=>c.by+':'+Math.round(c.id)
 function blocked(c,now,trip,s){
   if(trip.length-c.q.d<5)return 0 // it is there
-  const w=gauge(c),{x,z,a}=c.q,k=w.k;put(w.b,x,z,a);look(town.about.obstacles||[],w,-2,c.g.position.y,ACROSS)
+  const w=gauge(c),{x,z,a}=c.q,k=w.k;put(w.b,x,z,a)
+  // Who drives slowly before it is where it will be then, not where it is now: it once drove into a lorry that crept along in a queue.
+  const on=c.q.full*2,who=after=>look(others,w,-2,c.g.position.y,true,false,on,after)
+  around(c,x-Math.sin(a)*on*.5,z-Math.cos(a)*on*.5,16+on*.5);who(0)
   if(!about.n)return 0
+  // Who is close beside it may be passed closely, but not driven into: only who is in it already does not keep it from getting out.
   const but=within(x,z,a,k.long+.1,k.wide+.1)
-  for(let t=.2;t<1.1+c.q.v/3.4;t+=.2){trip.at(s+t,seen);if(trip.length-seen.d<1)break;if(touches(seen.x-Math.sin(seen.a)*.7,seen.z-Math.cos(seen.a)*.7,seen.a,k.long+.7,k.wide+.15,but))return Math.max(.1,t)}
+  for(let t=.2;t<1.1+c.q.full/3.4;t+=.2){trip.at(s+t,seen);if(trip.length-seen.d<1)break;who(t);if(touches(seen.x-Math.sin(seen.a)*.7,seen.z-Math.cos(seen.a)*.7,seen.a,k.long+.7,k.wide+.15,but)||but&&deeper(seen.x,seen.z,seen.a,k.long+.1,k.wide+.1,but))return Math.max(.1,t)}
   return 0
 }
 const clear=(c,trip)=>{
   const k=gauge(c).k,but=within(c.q.x,c.q.z,c.q.a,k.long+.1,k.wide+.1)
-  for(let t=.2;t<14&&t<trip.seconds;t+=.25){trip.at(t,seen);if(touches(seen.x,seen.z,seen.a,k.long+.1,k.wide+.15,but))return false}
+  for(let t=.2;t<14&&t<trip.seconds;t+=.25){trip.at(t,seen);if(touches(seen.x,seen.z,seen.a,k.long+.1,k.wide+.15,but)||but&&deeper(seen.x,seen.z,seen.a,k.long+.1,k.wide+.1,but))return false}
   return true
 }
 function mind(c,now){
@@ -151,12 +171,13 @@ function mind(c,now){
   const home=c.phase==='leave',trip=home?c.back:c.come;if(!trip||c.phase==='work')return
   const s=elapsed(c,now)-(home?c.come.seconds+c.stay:0),last=c.stops.at(-1),stands=last&&!last.go
   if(s>=trip.seconds)return
-  if(last&&now<last.at+last.over)return
-  const on=blocked(c,now,trip,s),say=o=>{net.emit({callstop:{i:idOf(c),t:Math.round(now*1000),...o}});c.stops.push({at:now,...o})}
-  if(!stands&&on)say({go:0,over:Math.round(Math.max(.25,Math.min(on,c.q.v/4.5))*100)/100})
+  const on=blocked(c,now,trip,s),braking=stands&&now<last.at+last.over,say=o=>{net.emit({callstop:{i:idOf(c),t:Math.round(now*1000),...o}});c.stops.push({at:now,...o})}
+  // Who is before it may brake harder than it reckoned: then it does too.
+  if(braking){if(on&&on<c.rate*(last.at+last.over-now)/2)say({go:0,over:Math.round(Math.max(.1,on/c.rate*1.8)*100)/100})}
+  else if(!stands&&on)say({go:0,over:Math.round(Math.max(.25,Math.min(on,c.q.v/4.5))*100)/100})
   else if(stands&&!on)say({go:1,over:1.5})
   else if(stands&&now-last.at-last.over>PATIENCE&&now>(c.tried||0)){
-    c.tried=now+1.2;const way=wayOf(trip.line),d=c.q.d,at=d+gauge(c).k.long+2.5
+    c.tried=now+1.2;around(c,c.q.x,c.q.z,16);look(others,gauge(c),-2,c.g.position.y,ACROSS);const way=wayOf(trip.line),d=c.q.d,at=d+gauge(c).k.long+2.5
     for(const back of [0,3,6])for(const off of [-2.6,2.6,-3.4,3.4]){
       const p=pack(round(way,Math.min(d,way.length-1),at,off),60),from={x:Math.round(c.q.x*100)/100,z:Math.round(c.q.z*100)/100,a:Math.round(c.q.a*1000)/1000},line=unpack(p)
       if(!line)continue
@@ -239,10 +260,10 @@ onSetup(()=>{bindSight((q,kind)=>unwatched(q,units[kind]||units.squad));town.mov
   const list=[]
   for(const c of calls){
     const {x,y,z}=c.g.position,a=c.q.a
-    list.push({x,y,z,a,ride:true,half:c.unit.half,v:c.q.v})
+    list.push({x,y,z,a,ride:true,half:c.unit.half,v:c.q.v,call:c})
     if(c.phase==='come')list.push(...sirenClaims(x,y,z,a))
   }
   for(const o of sirens){if(!o.parent){sirens.delete(o);continue}const {x,y,z}=o.position,a=o.rotation.y;list.push({x,y,z,a,ride:true},...sirenClaims(x,y,z,a))}
   return list
 })})
-testApi({callout:{log,get live(){return calls.map(c=>({kind:c.kind,by:c.by,phase:c.phase,x:c.g.position.x,y:c.g.position.y,z:c.g.position.z,a:c.q.a,t0:c.t0,seconds:c.come.seconds,bay:c.bay}))},viewers,unwatched,send,graph}})
+testApi({callout:{log,get live(){return calls.map(c=>({kind:c.kind,by:c.by,phase:c.phase,x:c.g.position.x,y:c.g.position.y,z:c.g.position.z,a:c.q.a,v:c.q.v,stops:c.stops.length,t0:c.t0,seconds:c.come.seconds,bay:c.bay}))},viewers,unwatched,send,graph}})

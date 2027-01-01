@@ -126,3 +126,15 @@ test('the patrol car gains speed on a slow piece of its line too, told each mome
   for(let i=0;i<90;i++,G.elapsed+=1/30)c.go(Math.min(14,Math.abs(c.v)+6/30),1/30)
   assert.ok(c.v>7&&c.v<9.5,'it goes '+c.v.toFixed(1)+' m/s after 3 s')
 })
+test('who drives slowly before a siren is looked for where it will be',async()=>{
+  const {wheel,place,look}=await import('../public/traffic-drive.js'),{touches}=await import('../public/drive-rules.js')
+  const w=place(wheel('Van'),0,0,0,14),lorry={x:0,y:0,z:-16,a:0,ride:true,half:4,v:2},at=t=>{look([lorry],w,-2,0,true,false,28,t);return touches(0,-14*t,0,2.5,1)}
+  assert.equal(at(.2),0);assert.equal(at(1.2),1,'into its tail');lorry.v=14;assert.equal(at(1.2),0,'as fast as itself: never')
+  delete lorry.v;lorry.pace=14;assert.equal(at(1.2),0,'a bus says its speed as pace')
+})
+test('a siren that stands says so: whoever crosses its way would reckon it gone by the speed of its line',async()=>{
+  const {placeOf}=await import('../public/callout-rules.js'),{drivenTrip}=await import('../public/vehicle-trip.js')
+  const c={t0:0,stay:3,stops:[{at:4,go:0,over:2}],come:drivenTrip([[0,0],[0,-200]],14,{type:'Van'}),back:null}
+  assert.ok(placeOf(c,3.9).v>12);const mid=placeOf(c,5);assert.ok(mid.v>5&&mid.v<9,mid.v);const q=placeOf(c,7);assert.equal(q.v,0);assert.ok(q.full>12)
+  const far=Math.hypot(placeOf(c,5.02).z-placeOf(c,4.98).z)/.04;assert.ok(Math.abs(far-mid.v)<.5,'the speed it tells is the speed it goes')
+})
