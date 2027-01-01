@@ -110,7 +110,7 @@ function play(v,m,me,mates,now,foes,of){
     if(!me.boat){const o=d.boats[m-1];return gap(me,o)<(me.real?7.5:3)?{boat:'rib',to:o,near:.1,raw:true}:{...go(o,me.real?6.5:1.5)}}
     if(pick.wake)return {boat:'rib'}
     const f=foes.get(0);if(!f)return {boat:'rib'};const q={x:f.x+Math.cos(f.a)*4.5*(m%2?1:-1),z:f.z-Math.sin(f.a)*4.5*(m%2?1:-1)},a=toSea(d,me.x,me.z),[u,v]=roundStones(a,toSea(d,q.x,q.z),d.stones,4)
-    return {...go(ofSea(d,u,v),2),raw:true,boat:'rib',speed:17}
+    return {...go(ofSea(d,u,v),2),raw:true,boat:'rib',speed:17,chase:f}
   }
   if(d.kind==='salvage'){ // B2394: into the boat, to the nearest thing that no mate is nearer to, the hook on the crest, home with it (me.boat: they sit in it)
     if(!me.boat){const o=d.boats[m-1];return gap(me,o)<(me.real?7.5:3)?{boat:'rib',to:o,near:.1,raw:true}:{...go(o,me.real?6.5:1.5)}}

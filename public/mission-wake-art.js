@@ -12,7 +12,7 @@ const none={c:[],need:0,got:0,kand:0,riv:0,hit:{}},FAR=420
 export const wakeArts={wake(o){
   const {d,def}=o,water=seaArts.salvage(o),junk=new Map();let y=null,boat=null,ring=null,last=0,n=-1,bumped=0
   return {
-    cast:()=>boat?[{i:0,x:boat.g.position.x,z:boat.g.position.z}]:[],from:()=>boat?.g.position,
+    cast:()=>boat?[{i:0,x:boat.g.position.x,z:boat.g.position.z,a:boat.g.rotation.y}]:[],from:()=>boat?.g.position,
     draw(s,now,time,v,m,body){
       const dt=Math.min(.1,Math.max(.001,time-last));last=time;water.draw(none,now,time,v,m,body)
       if(y===null){y=seaLevel(d.home.x,d.home.z);if(y===null)return}
@@ -48,6 +48,7 @@ export const wakeDoes=(t,ask)=>{
       return [n,l<K.near?'hoia kõrval '+Math.round(s.grip*100)+'%':'Kand '+l+' m · sõida kõrvale',Math.floor(left/60)+':'+String(left%60).padStart(2,'0')].join(' · ')
     },
     prompt:shore.prompt,
+    afloat:()=>false, // nothing to press at the helm; that it is here lets one who swims climb in (mission.js)
     goal(s,d){if(!G.boat)return d.boats.reduce((a,b)=>distance(b)<distance(a)?b:a);const q=sample(0,net.now(),0);return q?{x:Math.round(q.x/3)*3,z:Math.round(q.z/3)*3}:null}
   }}
 }

@@ -235,6 +235,12 @@ test('cellar: a door that shuts moves whoever stands in it to their own side',()
     assert.ok(to);assert.ok(Math.abs(Math.hypot(to.x-q.x,to.z-q.z)-(.5-Math.abs(off)))<1e-6);assert.equal(clear(dark,k,to),null);assert.equal(roomOf(dark,to),roomOf(dark,q))
   }})
 })
+test('lights: what stands lit is lit when the ferry tries again; the distance is counted down for the players',()=>{
+  const d=missionOf('saar').steps.find(s=>s.id==='tuled').do[0],s=lights.begin(d,{players:1,now:0}),q={m:1,up:true,ride:'Tractor',speed:0,...markOf(d,0)};let t=0,out={},told=0
+  for(let i=0;i<20;i++)lights.tick(s,d,[q],t+=100,.1,{})
+  assert.deepEqual(s.lit,[1,0,0]);for(let i=0;i<9000&&!out.lost;i++){out=lights.tick(s,d,[],t+=100,.1,{});if(out.news)told++}
+  assert.ok(out.lost);assert.ok(told>30,told);assert.deepEqual(lights.begin(d,{players:1,now:t,ease:1,kept:out.keep}).lit,[1,0,0])
+})
 test('cellar: he runs through open doors only, and kicks a shut one open when nobody comes',()=>{
   const s=cellar.begin(dark,{players:1,now:0}),r=s.r[0],walls=[];let t=0
   for(const k of doors.keys())if(doors[k].includes(r.room))s.shut[k]=true

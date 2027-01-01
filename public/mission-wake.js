@@ -5,7 +5,7 @@
 //           what it throws after the first hold, after the second …], holds, secs, name, lost
 import {row} from './mind-rules.js'
 import {toSea,ofSea,edgeAt,roundStones} from './mission-sea.js'
-export const K={run:14,far:11,calm:7.5,fast:20,near:8,stay:4800,burst:4600,turn:1.25,drop:620,junk:5,hit:2.7,bump:2400,keep:45e3}
+export const K={run:14,far:11,calm:7.5,fast:20,near:9,stay:4800,burst:4600,turn:1.25,drop:620,junk:5,hit:2.7,bump:2400,keep:45e3}
 const pairs=(l,n)=>Array.isArray(l)&&l.length>=n&&l.every(q=>q.length>=2&&q.every(Number.isFinite)),turned=a=>Math.atan2(Math.sin(a),Math.cos(a))
 export const wake={
   faults(d){

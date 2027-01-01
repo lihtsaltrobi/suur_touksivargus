@@ -31,25 +31,25 @@ export const mission={
       go('Mine Kaarel Pildi juurde',at.kaarel),
       ask(K,'Tänane etendus jääb ära. Ilm on liiga õudne.','Täna on vaja üht päris tuld. Ainult ühte.','Ainult ühte. Hea küll. Panen bussi kõik tuled, siis on üks suur.',wrong(K,'Ma ostan pileti.','Kakskümmend eurot. Aga etendust ei ole.'),wrong(K,'Kand käskis.','Siis ma kindlasti ei tule.'))
     ]},
-    {id:'tuled',text:'Praam otsib tuld',cp:S(-8,-92,0),bring:true,hour:21.6,cars,stand:[{who:h,at:S(12,-14,2.6)},...crowd,{who:b,at:S(-9,2,0)}],show:[{thing:'kohvilaud',at:S(12,-16,.2)}],do:[
+    {id:'tuled',text:'Praam otsib tuld',cp:S(-8,-92,0),bring:true,hour:21.4,cars,stand:[{who:h,at:S(12,-14,2.6)},...crowd,{who:b,at:S(-9,2,0)}],show:[{thing:'kohvilaud',at:S(12,-16,.2)}],do:[
       {kind:'lights',text:'Sea masinad rannas ühte ritta, nina mere poole',shore,marks:Array.from({length:8},(_,i)=>[-4-i*9,i%2?3.5:-3.5]),rides:['Tractor','Sidecar','Hiiluks','Van','Car'],n:[3,1],secs:330,yard,ship:{from:620,off:210,shoal:190,to:105},
         lost:'Praam jõudis madalale enne tulesid. Ta tagurdab ja proovib uuesti.',
         talk:[{who:h,text:'Masinad on luidete taga, võtmed on ees. Hiiumaal on võtmed alati ees.'},{who:b,text:'Üks tuli valetab. Terve rida ei valeta. Sea nad sirgelt.',wait:.5}],
         quips:{lit1:[{who:A,text:'Üks põleb! Nüüd näeb praam, et keegi on kodus.'}],lit2:[{who:M,text:'Kaks. Ja sirgelt. Pane tähele, Juss, sirgelt.'}],lit3:[{who:J,text:'Praam keerab! Ta keerab meie poole!'}],half:[{who:h,text:'Praam on poolel teel. Kiirusta, aga viisakalt.'}],all:[{who:b,text:'Nüüd. Hoidke nii. Ärge keegi pilgutage.'}]}}
     ]},
-    {id:'paat',text:'Üks paat sõidab vales suunas',cp:S(0,-12,0),hour:22,sky:'vihm',cars,stand:[{who:h,at:S(12,-14,2.6)},...crowd],show:[{thing:'kohvilaud',at:S(12,-16,.2)}],do:[
+    {id:'paat',text:'Üks paat sõidab vales suunas',cp:S(0,-12,0),hour:21.5,sky:'vihm',cars,stand:[{who:h,at:S(12,-14,2.6)},...crowd],show:[{thing:'kohvilaud',at:S(12,-16,.2)}],do:[
       {kind:'wake',text:'Püüa Kandi paat kinni',who:k,name:'Kapten Kand',...water,reach:560,holds:3,secs:240,things:['merepakapikk','vasakkummik'],course:[[50,128],[130,118],[168,190],[90,212],[0,206],[-70,190],[-150,232],[-176,150],[-110,122],[-30,104]],lost:'Kand sõitis ümber neeme, unustas, kuhu läks, ja tuli tagasi.',
         talk:[{who:h,text:'Praam on sadamas. Aga vaata merele: üks paat sõidab teiste eest ära.'},{who:k,text:'Kapten Kand raadios. Ma lihtsalt sõidan. Täiesti süütult. Kiiresti.'},{who:o,text:'Tal on minu lambi võti! Sõida kõrvale ja püsi seal, siis ta närvitseb.',wait:.4}],
         quips:{hold1:[{who:k,text:'Ära tule nii lähedale, paat on värskelt värvitud! Päkapikud üle parda!'}],hold2:[{who:k,text:'Kummikud ka! Kõik vasakud! Nüüd olen ma kerge nagu sulg!'}],hold3:[{who:k,text:'Mootor köhib. Selle mootori müüsin ma iseendale. Sain hea hinna.'}],
           bump:[{who:h,text:'See oli päkapikk. Ta naeratas ikka veel.'},{who:h,text:'Sõida nende vahelt läbi, mitte nende otsa!'}],stone:[{who:h,text:'Kivi! Ta on seal jääajast saadik, tema eest ei lähe.'}]}}
     ]},
-    {id:'kand',text:'Keegi jõudis täna viimasena',cp:S(6,-20,0),hour:22.4,sky:'pilves',cars,stand:[{who:h,at:S(12,-14,2.6)},...crowd,{who:k,at:S(4,-5,2.9)},{who:b,at:S(0,-3,2.6)}],show:[{thing:'kohvilaud',at:S(12,-16,.2)},{thing:'rannapaat',at:S(3,2,.3)}],do:[
+    {id:'kand',text:'Keegi jõudis täna viimasena',cp:S(6,-20,0),hour:21.8,sky:'pilves',cars,stand:[{who:h,at:S(12,-14,2.6)},...crowd,{who:k,at:S(4,-5,2.9)},{who:b,at:S(0,-3,2.6)}],show:[{thing:'kohvilaud',at:S(12,-16,.2)},{thing:'rannapaat',at:S(3,2,.3)}],do:[
       {kind:'hold',text:'Mine Kandi juurde ja kuula',r:7,secs:36,n:1,spots:six(S(4,-9)),
         talk:[{who:o,text:'Võti on käes! Kõpu põleb jälle. Ma ei maga enam kunagi.'},{who:k,text:'Mootor jäi pimedas seisma. Siis nägin rida tulesid ja sõudsin nende järgi.'},{who:k,text:'Ma tahtsin ainult üks kord õigel ajal kohal olla.',wait:.6},{who:b,text:'Ma tean. Mina tahtsin sama. Sellest tehti minu kohta legend.',wait:.8},{who:M,text:'Päästjad tulevad hommikul ja politsei ka. Seniks istud sina siin.',wait:.5}]},
       {kind:'carry',text:'Vii Kandile Hilja kohv',name:'kohvitass',thing:'kohvitass',n:1,up:1.05,ahead:.45,items:six(S(10.6,-14.6)),to:{...S(4,-7),r:3},
         talk:[{who:h,text:'Kaks suhkrut. Ta on ikka meie oma loll.'}]}
     ]},
-    {id:'nimi',text:'Hilja tahab sadamasse uut silti',cp:S(6,-18,0),hour:22.6,sky:'selge',stand:[{who:h,at:S(8,-14,2.6)},...crowd,{who:k,at:S(4,-5,2.9)},{who:b,at:S(0,-8,2.6)}],show:[{thing:'kohvilaud',at:S(12,-16,.2)}],do:[
+    {id:'nimi',text:'Hilja tahab sadamasse uut silti',cp:S(6,-18,0),hour:22.1,sky:'selge',stand:[{who:h,at:S(8,-14,2.6)},...crowd,{who:k,at:S(4,-5,2.9)},{who:b,at:S(0,-8,2.6)}],show:[{thing:'kohvilaud',at:S(12,-16,.2)}],do:[
       {kind:'choose',id:'silt',text:'Mis kirjutada sadamas paruni nime alla?',secs:40,options:[{id:'kolm',text:'„Laevu oli kolm.“'},{id:'vabandust',text:'„Vabandust kahekümne seitsme eest.“'},{id:'tuli',text:'„Ka tema pani tule põlema.“'}],
         talk:[{who:h,text:'Ma lasen teha sildi. Paruni nimi on ees. Mis selle alla tuleb, ütled sina.'}]},
       {kind:'hold',text:'Joo oma kohv ära',r:8,secs:15,n:1,spots:six(S(7,-12)),

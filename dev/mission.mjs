@@ -29,6 +29,7 @@ import {client} from './mission-client.mjs'
 import {missionOf} from '../public/missions.js'
 import {cpOf,bandOf} from '../public/mission-rules.js'
 import {plug,hand} from './pad-hand.mjs'
+import {park} from './mission-drive.mjs'
 import {existsSync,readFileSync} from 'node:fs'
 import {voiceId} from '../public/voice-rules.js'
 import {linesOf} from '../public/scene-rules.js'
@@ -129,6 +130,7 @@ async function page(i){
   me.turn=async()=>{
     const s=await me.state()
     if(!s.view||!me.bot)return s
+    const part=def.steps[s.view.step]?.do[s.view.part];if(part?.kind==='lights'&&(real||pad)&&s.view.s){await park(me,part,{cdp,pad,tapAt,middle});return s}
     const mates=new Map(s.members.map(q=>[q.m,s.others.find(o=>o[0]===q.id)]).filter(q=>q[1]).map(([m,[,x,z]])=>[m,{x,z}])),t=next(s.view,s.m,s,mates,s.now,new Map(s.cast.map(c=>[c.i,c])),me.route??=router(free,refill))
     // B2014: along the aisle of a tram.
     await page.evaluate(z=>{clearInterval(window.aisle);if(z!==null)window.aisle=setInterval(()=>{const s=test.buswalk.stand;if(s&&Math.abs(z-s.z)>.05)test.buswalk.put(s.z+Math.max(-.025,Math.min(.025,z-s.z)))},16)},t.cabin??null)
@@ -148,13 +150,18 @@ async function page(i){
     if(me.lamp){me.lamp=false;held.delete(1);await send('touchEnd')}
     // B2394: a boat: into it with E, and then the wheel and the throttle with the keys, the finger's stick or the pad's.
     if(t.boat&&!s.boat){if((await me.offer())==='Istu kummipaati')await me.press();return s}
-    const rudder=s.boat&&t.to?await page.evaluate(q=>{const b=g.G.boat;if(!b)return null;const l=Math.hypot(q.x-b.x,q.z-b.z),e=Math.atan2(b.x-q.x,b.z-q.z)-b.a,turn=Math.atan2(Math.sin(e),Math.cos(e)),v=b.speed;return [Math.abs(turn)<.12?0:Math.sign(turn),l<=q.near+1?v>3?-1:0:Math.abs(turn)>1.6&&v>5||l<16&&v>5?-1:l>4?1:0]},{...t.to,near:t.near||4}):null
+    // Beside one that flees: full ahead till one is level with it, and towards a point before its bow.
+    const rudder=s.boat&&t.to?await page.evaluate(q=>{const b=g.G.boat;if(!b)return null;
+      if(q.chase){const fx=-Math.sin(q.chase.a),fz=-Math.cos(q.chase.a),l=Math.hypot(q.x-b.x,q.z-b.z),by=Math.min(14,5+l*.4),x=q.x+fx*by,z=q.z+fz*by,e=Math.atan2(b.x-x,b.z-z)-b.a,turn=Math.atan2(Math.sin(e),Math.cos(e)),on=(b.x-q.chase.x)*fx+(b.z-q.chase.z)*fz;return [Math.abs(turn)<.1?0:Math.sign(turn),Math.abs(turn)>1.5&&b.speed>9||on>5&&l<14?-1:on>1&&l<14?0:1]}
+      const l=Math.hypot(q.x-b.x,q.z-b.z),e=Math.atan2(b.x-q.x,b.z-q.z)-b.a,turn=Math.atan2(Math.sin(e),Math.cos(e)),v=b.speed;return [Math.abs(turn)<.12?0:Math.sign(turn),l<=q.near+1?v>3?-1:0:Math.abs(turn)>1.6&&v>5||l<16&&v>5?-1:l>4?1:0]},{...t.to,near:t.near||4,chase:t.chase||null}):null
     if(rudder||me.rudder){
       const [x,y]=rudder||[0,0];me.rudder=!!rudder
       if(pad)await page.evaluate(([x,y])=>{__pad.axes[0]=-x*.8;__pad.axes[1]=-y},[x,y])
       else if(cdp){if(x||y){if(!held.has(1)){held.set(1,{x:84,y:764,id:1});await send('touchStart')}held.set(1,{x:84-x*45,y:764-y*50,id:1});await send('touchMove')}else if(held.delete(1))await send(held.size?'touchMove':'touchEnd')}
-      else for(const [k,on] of [['KeyA',x>0],['KeyD',x<0],['KeyW',y>0],['KeyS',y<0]])if(on!==!!(me.oars??={})[k]){me.oars[k]=on;await page.keyboard[on?'down':'up'](k)}
+      else{const has=await page.evaluate(()=>[...g.G.keys]);for(const [k,on] of [['KeyA',x>0],['KeyD',x<0],['KeyW',y>0],['KeyS',y<0]])if(on!==!!(me.oars??={})[k]||on&&!has.includes(k)){if(on&&me.oars[k])await page.keyboard.up(k);me.oars[k]=on;await page.keyboard[on?'down':'up'](k)}}
     }
+    // B2394: asked about somebody else than the one that was meant: not yet.
+    if(t.act?.do!=='blame'&&def.steps[s.view.step]?.do[s.view.part]?.kind==='mask'&&await page.evaluate(()=>!!test.question.open)){await sleep(700);if(pad){await pad.press('down',60,80);await pad.press('X',80,200)}else if(real)await me.pick(1);else await page.evaluate(()=>document.querySelectorAll('#askMenu:not([hidden]) li button')[1]?.click());await sleep(400);return s}
     if(!t.act)return s
     if(t.act.do==='hit')await page.evaluate(a=>test.mission.hit(a.i,a.k),t.act)
     else if(t.act.do==='blame'&&await page.evaluate(()=>!!test.question.open)){await sleep(950);if(pad)await pad.press('X',80,200);else if(real)await me.pick(0);else await page.evaluate(()=>document.querySelector('#askMenu:not([hidden]) li button')?.click());await sleep(400)} // B2394

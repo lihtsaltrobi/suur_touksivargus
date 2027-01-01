@@ -22,7 +22,8 @@ export function stands(d,i,q){
 export const lights={
   faults:d=>[!(at(d.shore)&&Math.abs(Math.hypot(...d.shore.out||[])-1)<.01)&&'shore',!(d.marks?.length>=count(d.n,6)&&d.marks.every(q=>q.length===2&&q.every(Number.isFinite)))&&'marks for six',!(d.rides?.length)&&'rides',
     !(d.secs>=90&&d.secs<=600)&&'secs',!(d.ship?.from>d.ship?.shoal&&d.ship?.shoal>d.ship?.to)&&'ship'].filter(Boolean),
-  begin:(d,{players,now,ease=0})=>({lit:Array(needs(d,players)).fill(0),by:Array(needs(d,players)).fill(0),t:Array(needs(d,players)).fill(0),u:d.ship.off,v:d.ship.from,h:0,secs:d.secs+M.ease*Math.min(3,ease),half:false}),
+  // A second try: the vehicles stand where they were left, so what was lit is lit.
+  begin:(d,{players,now,ease=0,kept})=>({lit:Array.from({length:needs(d,players)},(_,i)=>kept?.lit?.[i]?1:0),by:Array(needs(d,players)).fill(0),t:Array(needs(d,players)).fill(0),u:d.ship.off,v:d.ship.from,h:0,secs:d.secs+M.ease*Math.min(3,ease),half:false}),
   tick(s,d,list,now,dt,env){
     let news=false
     const n=()=>s.lit.filter(Boolean).length,was=n()
@@ -32,15 +33,16 @@ export const lights={
         if(!q){s.t[i]=0;return}
         s.t[i]||=now;if(now-s.t[i]>=M.calm){s.lit[i]=1;s.by[i]=q.m;news=true}
       }else if(s.by[i]){ // still in it: driven off again, its light is gone from the line; left on foot, it stays
-        const q=list.find(q=>q.m===s.by[i]);if(!q?.ride)s.by[i]=0;else if(gap(q,markOf(d,i))>M.leave){s.lit[i]=0;s.by[i]=0;s.t[i]=0;news=true}
+        const q=list.find(q=>q.m===s.by[i]);if(!q?.ride){s.by[i]=0;news=true}else if(gap(q,markOf(d,i))>M.leave){s.lit[i]=0;s.by[i]=0;s.t[i]=0;news=true}
       }else{const q=list.find(q=>d.rides.includes(q.ride)&&Math.abs(q.speed||0)<M.still&&gap(q,markOf(d,i))<M.near/2);if(q)s.by[i]=q.m} // got into it again; not who drives by
     })
     const k=n(),all=s.lit.length;if(k>was)env?.quip?.('lit'+k);if(k>was&&k===all)env?.quip?.('all',undefined,true)
     // It goes on all the time; to the side only as far as the lights draw it.
     const to=d.ship.off*(1-k/all),pull=k===all?6:2.2,side=Math.max(-pull*dt,Math.min(pull*dt,to-s.u)),fwd=(k===all?M.sail:(d.ship.from-d.ship.shoal)/s.secs)*dt
-    s.u+=side;s.v-=fwd;s.h=Math.atan2(side,fwd||1)*.7
+    const told=Math.round((s.v-d.ship.shoal)/10);s.u+=side;s.v-=fwd;if(Math.round((s.v-d.ship.shoal)/10)!==told)news=true // how far it is, is counted down for all
+    s.h=Math.atan2(side,fwd||1)*.7
     if(!s.half&&s.v<(d.ship.from+d.ship.shoal)/2){s.half=true;if(k<all)env?.quip?.('half',undefined,true)}
-    if(k<all&&s.v<=d.ship.shoal)return {news:true,lost:d.lost||'Praam jõudis madalale enne tulesid.'}
+    if(k<all&&s.v<=d.ship.shoal)return {news:true,lost:d.lost||'Praam jõudis madalale enne tulesid.',keep:{lit:[...s.lit]}}
     return {news,done:k===all&&s.v<=d.ship.to&&Math.abs(s.u)<6}
   },
   places:(s,d)=>s.lit.map((on,i)=>!on&&markOf(d,i)).filter(Boolean).map(({x,z})=>({x,z})),foes:()=>[],
