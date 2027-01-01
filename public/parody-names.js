@@ -10,12 +10,13 @@ export const keep=['Bolt','Meie Toidukaubad','Puhvet 24h','Kristiine keskus','Vi
 export const banks={kalev:'Kalevipoja Pank',toomas:'Vana Toomase Hoius',veski:'Tuuleveski Krediit'}
 // Car makes by vehicle type, shown with the drive prompt (rides.js). B1904: rob chose these, two real words each, as in Põrsas Tšilli; the
 // types and files keep their first names (Aukude, Tosla, Hiiluks …).
-export const cars={...table(c=>c.make),Van:'Pakipunn',Moto:'Pirita Pörr',Bike:'Vändakas',Cargo:'Kastikunn',Quad:'Mättahüppaja',Skate:'Krõbin',Solo:'Üksratas',
+export const cars={...table(c=>c.make),Van:'Pakipunn',Moto:'Pirita Pörr',Sidecar:'Urraal M-66',Bike:'Vändakas',Cargo:'Kastikunn',Quad:'Mättahüppaja',Skate:'Krõbin',Solo:'Üksratas',
   Truck:'Koormakaru',Rig:'Maanteemammut',Timber:'Palgipõder',BinLorry:'Neelaja N3',Dozer:'Mullamutt D6',Tank:'Kilpkonn KK-1',Tractor:'Vagur V-85'}
 // Shops and eateries (shop-rules.js ids).
 export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri',kunn:'Burgerikunn',putka:'Tšeburekiputka',
   kringel:'Kringliklubi',raim:'Räimeraudtee',soorik:'Sõõrikusaar',rita:'Meie Toidukaubad',puhvet:'Puhvet 24h',ootepaus:'Ootepaus',raeapteek:'Raeapteek',saun:'Kalamaja Leililaev',kolde:'Pelgu Poeke',
-  kolu:'Kolu kõrts',lau:'Lau külapood'} // B1802: houses of the Open Air Museum, as they are called there
+  kolu:'Kolu kõrts',lau:'Lau külapood',
+  saaremesi:'Meelise mesi',saaresuits:'Ruudi suitsuahi',saaretalu:'Leida talukorv',saarepaju:'Aino astelpaju'} // B1802: houses of the Open Air Museum, as they are called there
 // B2004: the big buildings with a model of their own (landmark-models.js): the malls under made-up names, the public ones by
 // what they are.
 export const landmarkSigns={t1:'RATAS',ulemiste:'ÜLEÜLDSE',rocca:'ROKAMERI',solaris:'SOLAARIUM',estonia:'OOPER',kumu:'KUNST',airport:'LENNUJAAM',viruhotell:'HOTELL',lennusadam:'VESILENNUKID'}

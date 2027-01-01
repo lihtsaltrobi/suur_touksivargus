@@ -2,6 +2,7 @@
 // retail house at Vabriku 7, the Purksikunn burger bar at Kopli 4 by Balti jaam and
 // the Pardiburger kiosk on the north shore of Šnelli tiik. Pure rules: places, menus, buying.
 import {tills} from './vabaohu-place.js'
+import {stalls as saareTurg} from './island-market-rules.js' // B2276
 import {shops as names,iceTea} from './parody-names.js'
 import {frame} from './venues.js'
 import {frames,world} from './balta.js'
@@ -210,6 +211,27 @@ export const shops=[
       {id:'sigur',name:'Sigurikohv, päris oma maitsega',price:1,boost:14,look:'cup'},
       {id:'jahu',name:'Jahu, naelad täis kaalutud',price:2,stock:{jahu:1}},
     ]},
+  // B2276: the four stalls of Kuressaare's market (island-market.js serves them).
+  ...[['mesi','Mesi',[
+      {id:'leib',name:'Koduleib kadakameega',price:3,heal:16,look:'sandwich'},
+      {id:'komm',name:'Meekomm',price:1,heal:5,look:'sweets'},
+      {id:'kook',name:'Meekook',price:3,heal:14,look:'roll'},
+      {id:'tee',name:'Kadakatee meega',price:2,boost:25,look:'cup'}]],
+    ['suits','Suitsukala',[
+      {id:'lest',name:'Suitsulest paberis',price:5,heal:26,look:'fish'},
+      {id:'räim',name:'Suitsuräim',price:2,heal:13,look:'fish'},
+      {id:'kilusai',name:'Räimevõileib',price:3,heal:15,look:'sandwich'}]],
+    ['talu','Talukaup sahvrisse',[
+      {id:'munad',name:'Leida kanade munad',price:3,stock:{munad:1}},
+      {id:'piim',name:'Saare piim',price:2,stock:{piim:1}},
+      {id:'või',name:'Talu või',price:3,stock:{või:1}},
+      {id:'jahu',name:'Angla veski jahu',price:2,stock:{jahu:1}},
+      {id:'sepik',name:'Karask',price:2,heal:12,look:'pasty'}]],
+    ['paju','Mahl ja marjad',[
+      {id:'mahl',name:'Astelpajumahl',price:2,boost:25,look:'glass'},
+      {id:'kali',name:'Saare koduõlu, alkovaba',price:3,boost:30,look:'glass'},
+      {id:'marjad',name:'Astelpajukommid',price:2,heal:7,look:'sweets'}]]].map(([id,kind,menu])=>{
+    const q=saareTurg.find(q=>q.id===id),[u,v]=q.colours;return {id:'saare'+id,name:names['saare'+id],kind,address:'Kuressaare turg',...q.front,room:false,inside:'kuressaare',wall:u,trim:v,stripes:[u,v],bg:'#2f2a24',fg:'#f6ecd2',line:q.line,menu}}),
 ]
 // B1442: what the shops from the map sell at the till, by their kind (shop-room-rules.js types), with the same kinds of
 // goods as the shops above: food and drink for the hand, groceries for the pantry. Kinds without goods of the game

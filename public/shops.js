@@ -17,6 +17,7 @@ import * as sound from './sound.js'
 import {G,onPrompt,onFrame,testApi,ask,p,w,stats,net,ui,distance,outside,floor,inTime} from './game.js'
 import {group,dispose,box} from './art.js'
 import {tills} from './vabaohu-place.js'
+import {stalls as saareTurg} from './island-market-rules.js' // B2276
 import {TOWEL} from './appearance.js'
 import {counter} from './gifts.js'
 import {releaseMouse} from './input.js'
@@ -123,7 +124,8 @@ onPrompt(165,()=>{
 // in again behind one's back. In the front's own frame: x along it, z towards the street.
 const hatches={part:{y:1.03,z:-.72,from:-1.3,to:1.3},putka:{y:.99,z:-.7,from:-1,to:1},raim:{y:1.265,z:-.66,from:-1.3,to:1.3},soorik:{y:1.28,z:-.7,from:-.75,to:1.75},
   // The two of the open air museum sell from a board on two legs at the wall.
-  kolu:{y:1,z:-.9,from:-1.1,to:1.1,board:0x7a5a3a,at:tills.kolu},lau:{y:1,z:-.85,from:-1.2,to:1.2,board:0x7a5a3a,at:tills.lau}}
+  kolu:{y:1,z:-.9,from:-1.1,to:1.1,board:0x7a5a3a,at:tills.kolu},lau:{y:1,z:-.85,from:-1.2,to:1.2,board:0x7a5a3a,at:tills.lau},
+  ...Object.fromEntries(saareTurg.map(q=>['saare'+q.id,{y:.96,z:-.92,from:-1.1,to:1,at:{...q.front}}]))} // B2276: on the stall's table
 const spotOf=id=>{const h=hatches[id];return h.at?(h.f??=(h.at.y=floor(h.at.x,h.at.z),h.at)):fronts[id]}
 // E at a kiosk: true when it offers something.
 export function kiosk(s){let said=false;const goods=onHatch(s);onCounter(s,(k,t,f)=>{said=ask(k,t,f)},goods);return said}
