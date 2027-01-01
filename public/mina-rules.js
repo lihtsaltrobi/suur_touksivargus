@@ -38,5 +38,7 @@ export const hours=ms=>{const m=Math.floor(Math.max(0,ms||0)/6e4);return m<60?m+
 // Medals: how many boards one leads, is second and third on. all: {game: {mine: {rank}}} of scores.js.
 export const medals=all=>{const n=[0,0,0];for(const a of Object.values(all||{}))if(a?.mine?.rank<=3)n[a.mine.rank-1]++;return n}
 export const foesOf=(book,hot=()=>false)=>[...new Set([...Object.keys(book.lost),...Object.keys(book.beat)])].map(name=>({name,lost:(book.lost[name]||[0,0])[1],beat:(book.beat[name]||[0,0])[1],hot:hot(name)})).sort((a,b)=>b.hot-a.hot||b.lost+b.beat-a.lost-a.beat)
+// One word under each big number of the first page.
+export const under={aeg:'mängus',raha:'rahas',tee:'läbitud',teod:'tööd',kohad:'võidud',kogud:'leitud'}
 export const words=text=>text.split(/\s+/).filter(w=>/\p{L}{2,}/u.test(w)).length
 export const MOST=40 // words on the first page

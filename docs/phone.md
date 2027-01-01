@@ -54,3 +54,12 @@ An app with pages gives `addApp` two more functions: `page()`, the name of the p
 * On a computer the page lies tilted on the glass of a 3D phone (B1799, `public/phone-view.js`), zoomed and with a matrix of its own. An app that works out a place from the pointer must use `getBoundingClientRect` of what was hit, or better a control of the browser. W, A, S, D and the arrows left and right walk while no field has the focus, so do not use them as an app's keys.
 * While the phone is in the hand the player looks through the character's eyes (B1958). An app that needs the player's own view, as Kaamera does, is named in `eyesUp` (`public/phone-view-rules.js`).
 * Vilks (B1798, `public/vilks.js`) fills the whole glass, under the status bar and the header (`#phone[data-app=vilks]` in phone.css), and takes the wheel, the up and down arrows and Space while it is open; W, A, S, D and the left and right arrows walk on.
+
+## Mina (B2412)
+
+Key I, and the app "Mina": what one has done, as pictures. `public/mina-rules.js` says which figure stands where (`figures`, `pages`), `public/mina.js` draws it, `public/stats.js` only keeps the book.
+
+- The first page is one screen without scrolling: oneself in the middle, six numbers with a word each, six pictures. At most `MOST` (40) words; `tests/mina.test.mjs` counts them, `test.mina.words()` counts the real page.
+- A new figure of `stats-rules.js` or `travel-rules.js` needs a row in `figures`, else the test fails.
+- A theme with nothing in it yet shows its own pale icon, never an empty box.
+- Pictures: `node dev/ui-shots.mjs --only statistika,mina-taidetud,mina-tee,…` (`mina-taidetud`: a made-up player who has played).

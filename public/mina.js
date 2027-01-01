@@ -48,12 +48,14 @@ function week(big){
   return el('div','mi-week'+(big?' big':''),...l.map(d=>{const i=el('i','',big&&d.n>0&&el('b','',R.short(d.n)));i.style.height=Math.max(3,d.n/most*100)+'%';if(!d.n)i.className='none';return el('span','',i,big&&el('small','',d.name))}))
 }
 const rings=()=>el('div','mi-rings',...collections().slice(0,4).map(([,,i,n,of])=>ring(n/of,i)))
-const deeds=()=>el('div','mi-deeds',...R.deedsShown.filter(([k])=>book().all[k]).sort((a,b)=>book().all[b[0]]-book().all[a[0]]).slice(0,3).map(([k,,i])=>el('span','',icon(i),el('b','',R.short(book().all[k])))))
+// Nothing yet: the theme's own icon, pale, so that no picture stands empty.
+const yet=i=>el('div','mi-yet',icon(i))
+const deeds=()=>!R.deedsShown.some(([k])=>book().all[k])?yet('check'):el('div','mi-deeds',...R.deedsShown.filter(([k])=>book().all[k]).sort((a,b)=>book().all[b[0]]-book().all[a[0]]).slice(0,2).map(([k,,i])=>el('span','',icon(i),el('b','',R.short(book().all[k])))))
 const places=()=>el('div','mi-medals',...R.medals(boards).map((n,i)=>el('span','p'+(i+1),n)))
-const pictures={tee:road,maine:star,raha:week,kogud:rings,teod:deeds,kohad:places}
+const pictures={tee:()=>R.shares(book().far).length?road():yet('route'),maine:star,raha:()=>R.weekOf(bank().week,net.now()).some(d=>d.n)?week():yet('coin'),kogud:rings,teod:deeds,kohad:places}
 
 // ---- The first page.
-function number(id,iconName,text,name,fn){const b=keyed(press('mi-num',fn,icon(iconName),el('b','',text)),'n-'+id);b.title=name;b.setAttribute('aria-label',name+': '+text);return b}
+function number(id,iconName,text,name,fn){const b=keyed(press('mi-num',fn,icon(iconName),el('b','',text),el('small','',R.under[id])),'n-'+id);b.title=name;b.setAttribute('aria-label',name+': '+text);return b}
 function called(){const m=net.maine;return m?.s?titles[worn(m.s,m.title??-1)].name:rank(book().score)[1]}
 function first(){
   const b=book(),e=collections(),firsts=R.medals(boards)[0]

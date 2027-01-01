@@ -29,6 +29,13 @@ export const views=[
   row('kaart-missioonid','Suur kaart, missioonid',`async()=>{test.mapPanel.show('missions')}`,'#mapSideBody',{wait:3500}),
   row('kaart-alguskaart','Suur kaart, missiooni kaart',`async()=>{${sleep}test.mapPanel.show('missions');await sleep(600);test.trip.start('missiooneksam')}`,'#tripCard',{wait:3500}),
   row('statistika','Mina',`()=>test.mina.show()`,'#phone[open]'),
+  // A player who has done things: made-up figures in the page's own book.
+  row('mina-taidetud','Mina, mängija teel',`async()=>{const b=(await import('./stats.js')).book(),{purse}=await import('./purse.js'),d=Math.floor(g.net.now()/864e5);
+    Object.assign(b.all,{jobs:214,careful:88,taara:640,kevadtuled:3,npc:31,taken:17,crashes:64,wrecks:9,arrests:4});Object.assign(b.far,{jala:84200,auto:1926000,ratas:31000,uhis:126000,paat:18400,ohk:412000,ujudes:900});
+    Object.assign(b.now,{jala:1200,auto:8400});Object.assign(b.beat,{Juku:[1,4],Kati:[1,2]});Object.assign(b.lost,{Juku:[1,2],Peeter:[1,1]});
+    const was=purse.account;purse.account=()=>({...was?.(),balance:18250,week:[120,0,840,310,0,1260,95].map((n,i)=>({d:d-6+i,n}))});
+    g.net.maine={...g.net.maine,s:{law:-20,folk:60,under:35,trade:55,fame:40}};
+    g.net.onScores?.({all:{skate:{mine:{rank:1}},race:{mine:{rank:2}},park:{mine:{rank:1}},golf:{mine:{rank:3}}}});test.mina.show()}`,'#phone[open]'),
   ...['tee','raha','kogud','teod','aeg'].map(k=>row('mina-'+k,'Mina: '+k,`()=>{if(!g.phoneApp.open||g.phoneApp.app!=='mina')test.mina.show();test.mina.go('${k}')}`,'#phone[open]')),
   row('riietus','Riietus',`async()=>{g.w.__fit=g.w.fitting;g.w.fitting=()=>true;g.ui.key('KeyC')}`,'#outfit',{wait:1800,close:`()=>{g.w.fitting=g.w.__fit}`}),
   row('viga','Vea teatamine',`()=>{test.bugs.show(test.bugs.pick(innerWidth/2,innerHeight/2))}`,'#bugForm[open]'),
