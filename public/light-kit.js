@@ -42,6 +42,9 @@ export function beaconAt(q,to=q.at){
   q.idle=0;to.set(0,0,0);for(const m of q.lamps){m.updateWorldMatrix(true,false);to.x+=m.matrixWorld.elements[12];to.y+=m.matrixWorld.elements[13];to.z+=m.matrixWorld.elements[14]}
   to.multiplyScalar(1/q.lamps.length);return true
 }
+// B2394: lights that belong to no vehicle, put here by who carries or lights them and taken away again. A torch: {o: whose hand, at: the lamp in its
+// own frame, it shines along -z, me: one's own, level}. A fire: {x, y, z, foot: the ground's height, r, g, b, power, reach}.
+export const torches=new Set(),fires=new Set()
 export const beamRecord=()=>({x:0,y:0,z:0,sx:0,sy:0,sz:0,dx:0,dy:0,dz:0,cut:0,level:0,colour:null,foot:0,own:false,d:0,far:0,free:1})
 // Fills q with the light of the headlights at [x,y,z] and its mirror on o. broken: bit 0 the left one, bit 1 the right (glass-rules.js): then it
 // comes from the other alone. beam: 'low' or 'high'.

@@ -9,6 +9,8 @@ import {seated} from './venue-people.js'
 import {characters} from './scene-rules.js'
 import {claimOf,placeOf,L,toBay,fromBay,sail,aground} from './mission-isle.js'
 import {bayOf,S} from './mission-bay.js'
+import {handTorches} from './hand-torch.js'
+import {fires} from './light-kit.js'
 import {shut} from './question.js'
 import * as sound from './sound.js'
 import {G,p,net,ui,w,pad,camera,scene,down,outside,distance,floor,onFrame,testApi} from './game.js'
@@ -136,6 +138,20 @@ export function withHeld(art,name){
     const a=o.rotation.y;g.position.set(o.position.x-Math.sin(a)*.42+Math.cos(a)*.3,o.position.y+1.35,o.position.z-Math.cos(a)*.42-Math.sin(a)*.3);g.rotation.set(Math.PI+.08*Math.sin(time*2),a,0)
   },clear(){art.clear();dispose(g)}}
 }
+// Torches in the hands of all who are on foot: `torch` of a part. where: only those it is true of.
+const light=(t,v,m,body,where)=>{for(const c of v.who){const o=c.in&&body(c.m);if(o&&o.visible!==false&&(c.m===m?!p.ride&&!p.seat:!o.glassOf)&&(!where||where(o.position)))t.carry(o,c.m===m)}t.done()}
+export function withTorch(art){const t=handTorches();return {...art,draw(s,now,time,v,m,body){art.draw(s,now,time,v,m,body);light(t,v,m,body)},clear(){t.clear();art.clear()}}}
+// A fire on the ground at night: flames, what they light, and a glow that is seen through the trees from far off.
+function bonfire(into){
+  isleThings.tulease(into);const g=group(into,0,.15,0),tongues=[[0,0,.62,1.5],[.22,.14,.4,1],[-.2,.12,.42,1.1],[.04,-.22,.36,.9]].map(([x,z,w,h],i)=>{const m=spire(g,i?0xff8a2b:0xffc04a,x,h/2,z,w,h,w);m.material=flat(i?0xff7a22:0xffc858);m.castShadow=false;return {m,h}})
+  const near=halo(0xff9a45);near.position.y=.8;g.add(near);const far=halo(0xff8a3a);far.position.y=1.2;far.material.depthTest=false;g.add(far)
+  const lamp={x:0,y:0,z:0,foot:0,r:1,g:.52,b:.2,power:34,reach:16};fires.add(lamp)
+  return {g:into,draw(time){
+    const k=1+.14*Math.sin(time*11)+.1*Math.sin(time*17.3),l=distance(into.position);tongues.forEach((q,i)=>{const h=q.h*(1+.22*Math.sin(time*(9+i*2.3)+i));q.m.scale.y=h;q.m.position.y=h/2;q.m.rotation.z=.1*Math.sin(time*6+i*2)})
+    near.scale.setScalar(4.4*k);far.scale.setScalar(Math.max(7,l*.085)*k);far.material.opacity=Math.min(.6,Math.max(0,(l-9)/40)) // as large in the eye from 300 metres as from 90
+    const on=into.visible;Object.assign(lamp,{x:into.position.x,y:into.position.y+1.3,z:into.position.z,foot:into.position.y,power:on?34*k:0})
+  },clear(){fires.delete(lamp);dispose(into)}}
+}
 export const isleArts={
   doubt(o){
     const {d}=o,crew=crewOf(o);named(crew.of)
@@ -191,7 +207,7 @@ isleArts.beam=({d})=>{
   const seen=[] // the ship, for the hand-bot (dev/mission-bot.mjs)
   let model=null,real=null,shown=null,last=0,src=-1,lost=0
   const fireAt=(s,now)=>d.fire&&now>=s.out?d.fire[s.at]:null
-  const off=()=>{for(const g of [real.ship,real.fire,real.spot,...real.torches])if(g)dispose(g);real=null}
+  const off=()=>{real.fire.clear();real.torches.clear();dispose(real.ship);dispose(real.spot);real=null}
   const end=()=>{if(model){model.clear();model=null}grip.on=false;grip.base=null}
   return {
     cast:()=>seen,
@@ -212,17 +228,13 @@ isleArts.beam=({d})=>{
       }else if(model)end()
       // On the shore: as large as they are.
       const near=Math.hypot(p.x-d.shore.x,p.z-d.shore.z)<700
-      if(near&&!real){real={ship:group(outside),fire:group(outside),spot:null,torches:[]};seaShip(real.ship);real.ship.scale.setScalar(1.7);isleThings.valetuli(real.fire);isleThings.tulease(group(real.fire,0,-1.9,0));real.spot=new T.Mesh(new T.PlaneGeometry(1,1),glow(0xffe7a8,{map:halo().material.map}));real.spot.rotation.x=-Math.PI/2;real.spot.scale.setScalar(L.spot*2.6);outside.add(real.spot)}
+      if(near&&!real){real={ship:group(outside),fire:bonfire(group(outside)),spot:null,torches:handTorches()};seaShip(real.ship);real.ship.scale.setScalar(1.7);real.spot=new T.Mesh(new T.PlaneGeometry(1,1),glow(0xffe7a8,{map:halo().material.map}));real.spot.rotation.x=-Math.PI/2;real.spot.scale.setScalar(L.spot*2.6);outside.add(real.spot)}
       if(!near&&real)off()
       if(real){
         real.ship.visible=!!ship;if(ship){real.ship.position.set(ship.x,.1+.25*Math.sin(time*1.2),ship.z);real.ship.rotation.set(0,ship.a,.05*Math.sin(time))}
-        real.fire.visible=!!f;if(f){const q=fromBay(d,f[0],f[1]);if(shown!==s.at||!(now%1200>60)){shown=s.at;real.fire.position.y=floor(q.x,q.z)+1.9}real.fire.position.x=q.x;real.fire.position.z=q.z}
+        const o=real.fire.g;o.visible=!!f;if(f){const q=fromBay(d,f[0],f[1]);if(shown!==s.at||!(now%1200>60)){shown=s.at;o.position.y=floor(q.x,q.z)}o.position.x=q.x;o.position.z=q.z}real.fire.draw(time)
         const q=s.by?sample(1,net.now(),dt):null;real.spot.visible=!!q;if(q)real.spot.position.set(q.x,Math.max(.5,floor(q.x,q.z)+.3),q.z)
-        v.who.forEach((c,i)=>{ // a torch in the hand of everybody down here
-          const o=c.in&&body(c.m),on=!!o&&Math.hypot(o.position.x-d.shore.x,o.position.z-d.shore.z)<700;if(!on&&!real.torches[i])return
-          let t=real.torches[i];if(!t){t=real.torches[i]=halo(0xfff2cf);outside.add(t)}t.visible=on;if(!on)return
-          t.scale.setScalar(1.1);const a=o.rotation.y;t.position.set(o.position.x-Math.sin(a)*.5+Math.cos(a)*.34,o.position.y+1,o.position.z-Math.cos(a)*.5-Math.sin(a)*.34)
-        })
+        light(real.torches,v,m,body,q=>Math.hypot(q.x-d.shore.x,q.z-d.shore.z)<700)
       }
     },
     clear(){end();if(real)off()}

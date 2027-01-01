@@ -15,7 +15,7 @@ import {wave as waveAt} from './mission-steps.js'
 import {trickArts} from './mission-tricks-art.js' // B2014
 import {firmArts,firmThings} from './mission-firm-art.js' // B2109
 import {cleanArts,cleanThings} from './mission-clean-art.js' // B2111
-import {isleArts,isleThings,withRiders,withHeld} from './mission-isle-art.js' // B2394
+import {isleArts,isleThings,withRiders,withHeld,withTorch} from './mission-isle-art.js' // B2394
 import {personOf} from './mission-people.js'
 import {p,net,outside,distance,floor} from './game.js'
 
@@ -256,3 +256,4 @@ export function car(d,i){
 // B2394: whose truck has people in its back (a part's `riders`), has them while one pushes it or fetches something too.
 for(const k of ['reach','use','carry']){const make=arts[k];arts[k]=o=>o.d.riders?withRiders(make(o),o):make(o)}
 const stay=arts.hold;arts.hold=o=>o.d.held?withHeld(stay(o),o.d.held):stay(o)
+for(const k of Object.keys(arts)){const make=arts[k];arts[k]=o=>o.d.torch?withTorch(make(o)):make(o)}

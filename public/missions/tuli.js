@@ -41,11 +41,11 @@ export const mission={
     ]},
     {id:'jaljed',text:'Tuli on kustus, jäljed on soojad',cp:shore,bring:true,sky:'pilves',hour:4,show:[{thing:'tulease',at:P(-145176,55082)},{thing:'pilet',at:P(-145173.4,55083.4)},{thing:'olipurk',at:P(-145178.6,55081)},{thing:'koiesolm',at:P(-145175.4,55078.6)}],
       stand:[{who:o,at:P(-145179.6,55085,-.9)}],do:[
-      {kind:'use',text:'Uuri, mis tuleaseme kõrval vedeleb',verb:'Tõsta maast üles',thing:'jalg',n:1,secs:4,spots:Array(6).fill(P(-145173.4,55083.9)),
+      {kind:'use',torch:true,text:'Uuri, mis tuleaseme kõrval vedeleb',verb:'Tõsta maast üles',thing:'jalg',n:1,secs:4,spots:Array(6).fill(P(-145173.4,55083.9)),
         talk:[{who:o,text:'Kivid on soojad. Kummitus kive ei soojenda, see on ainus, mis ma neist tean.'}]},
-      {kind:'use',text:'Vaata purki kivide taga',verb:'Nuusuta purki',thing:'jalg',n:1,secs:4,spots:Array(6).fill(P(-145179,55080.6)),
+      {kind:'use',torch:true,text:'Vaata purki kivide taga',verb:'Nuusuta purki',thing:'jalg',n:1,secs:4,spots:Array(6).fill(P(-145179,55080.6)),
         talk:[{who:o,text:'Pilet! „Õudne Hiiumaa, täispilet 15 eurot.“ Õudus tuleb enne ära maksta.'}]},
-      {kind:'use',text:'Vaata, mis kivi all on',verb:'Tõmba kivi alt välja',thing:'jalg',n:1,secs:4,spots:Array(6).fill(P(-145175.2,55078.1)),
+      {kind:'use',torch:true,text:'Vaata, mis kivi all on',verb:'Tõmba kivi alt välja',thing:'jalg',n:1,secs:4,spots:Array(6).fill(P(-145175.2,55078.1)),
         talk:[{who:o,text:'Lambiõli. Minu oma, minu silt peal. All on kiri: palun tagastada.'}]},
       {kind:'hold',text:'Näita köit Õiele',r:6,secs:10,spots:Array(6).fill(P(-145178,55082.5)),n:1,
         talk:[{who:o,text:'Päästjate köis. Ilus sõlm. Aga täna ei olnud siin kedagi päästa.'},{who:o,text:'Eks Kand teab. Kand teab alati, ja alati enne.'}]}

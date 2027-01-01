@@ -15,7 +15,7 @@ import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,floor,playerOf} from './
 import {decal} from './road-layers.js'
 import {lit} from './glass-rules.js'
 import {dentsOf} from './dents.js'
-import {bentTo,placeOn,beamRecord,beamOn} from './light-kit.js' // B2410
+import {bentTo,placeOn,beamRecord,beamOn,torches} from './light-kit.js' // B2410
 import {wet} from './wet.js'
 import {pool as wetPool} from './wet-rules.js'
 import {glint} from './wet-reflect.js'
@@ -346,6 +346,20 @@ function shineFrom(o,f,level,s){
 }
 const shine={front:0,other:0,road:0,rear:0,red:0} // of the one in turn
 const list=[],nearer=(a,b)=>a.d-b.d;let spare=new Map() // B1982: used again
+// B2394: a torch in somebody's hand: its patch on the ground, its cone, and for one's own the real light. Afterwards the nearest come first again.
+const TORCH={long:15,wide:6,level:.85,far:90,angle:.44,reach:42}
+function byHand(){
+  bent=null
+  for(const t of torches){
+    const o=t.o;if(!o?.parent||o.visible===false)continue
+    const d=t.me?0:o.position.distanceTo(camera.position);if(d>TORCH.far)continue
+    o.updateWorldMatrix(true,false);const [x,y,z]=t.at,level=night*TORCH.level*(t.level??1)*fadeTo(d,TORCH.far,20),real=t.me&&beam&&!tired&&!beam.intensity,hue=hues.led
+    puddle(alone,pools*4,o,x,y,z,TORCH.long,TORCH.wide,BEAM.level*level*(real?.7:1),hue,t.keep??=keeper())
+    if(beams.length<ways.length){const b=beamOn(ways[beams.length],o,null,x,y,z,1);b.level=level;b.colour=hue;b.foot=o.position.y;b.own=!!real;b.d=d;b.free=1;b.far=36;beams.push(b)}
+    if(real){beam.angle=TORCH.angle;beam.distance=TORCH.reach;beam.decay=.5;beam.color.copy(hue);beam.position.set(x,y,z).applyMatrix4(o.matrixWorld);beam.target.position.set(x,y-2.6,z-14).applyMatrix4(o.matrixWorld);beam.target.updateMatrixWorld();beam.intensity=3*night}
+  }
+  beams.sort(nearer)
+}
 // After the traffic, the actors and the camera of this frame.
 onFrame(505,dt=>{
   if(!halos)return
@@ -431,6 +445,7 @@ onFrame(505,dt=>{
     }
     states=seen
     for(const ask of lighters)ask(shineFrom)
+    if(torches.size&&night>.05)byHand() // B2394
     // B1223: without a vehicle of one's own the same light hangs under the nearest street lamp.
     const u=G.streetLight
     if(beam&&!tired&&!beam.intensity&&u?.level>0&&!u.looped){ // B1210: with near-light.js at work, under a canopy only

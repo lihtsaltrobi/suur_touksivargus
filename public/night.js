@@ -30,6 +30,7 @@ import {LAMP,SIGNS,SHIP,CAR,carShare,shineOf} from './near-light-rules.js'
 import {stopped,limitOf} from './light-kit-rules.js'
 import {beacons,beaconAt} from './light-kit.js' // B2410
 import {offer,offerCar,lampsStart,lampsDone} from './near-light.js'
+import {fires} from './light-kit.js'
 import {signClock} from './shop-signs.js'
 import {weekday} from './piro-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,net,town,scene,camera,floor} from './game.js'
@@ -96,7 +97,7 @@ function put(d,x,y,z,foot,[r,g,b],power,reach,hood){
 const neon={r:0,g:0,b:0},BLUE={colour:[.1,.32,1],power:7,reach:13}
 let beaconStep=0
 function shineAround(minutes,cam){
-  if(!lampsStart(close.length>0||litLevel.value>0||beams.length>0))return false
+  if(!lampsStart(close.length>0||litLevel.value>0||beams.length>0||fires.size>0))return false
   let n=0
   for(let i=0;i<close.length&&n<12;i++){
     const {l,d,seed}=close[i],level=lampLevel(minutes,seed)
@@ -107,6 +108,7 @@ function shineAround(minutes,cam){
   }
   // B2187: aboard a yacht its own lamps.
   for(const q of G.shipLamps?.()||[])put(Math.hypot(q.x-cam.x,q.z-cam.z),q.x,q.y,q.z,q.foot,[q.r,q.g,q.b],(q.power||SHIP.power)*litLevel.value,q.reach||SHIP.reach,false) // B2278: a hall's high lamps reach further
+  for(const q of fires)put(Math.hypot(q.x-cam.x,q.z-cam.z),q.x,q.y,q.z,q.foot,[q.r,q.g,q.b],q.power*(1-daylightAt(minutes)),q.reach,false) // B2394
   const k=litLevel.value,signs=k*Math.min(1,dark*4) // the signs come in with the dark, as their pools do
   if(k>0){
     for(const s of shining){
