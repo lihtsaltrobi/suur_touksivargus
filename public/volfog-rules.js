@@ -72,7 +72,7 @@ export const active=a=>a.density>least.density&&(a.halos>least.light||a.rays>lea
 // metres, where the sum peaks.
 // B2410: a beam's core is a lens and not a street lamp's globe; keep: what is left of a low beam over its cut-off.
 export const LAMP={power:12,spill:.3,edge:-.25,range:9,reach:90}
-export const BEAM={power:7,spill:.05,edge:.9,range:18,reach:70,droop:.1,core:.22,keep:.12,apart:[14,22]}
+export const BEAM={power:7,spill:.05,edge:.9,range:18,reach:70,droop:.1,core:.22,keep:.12,apart:[14,22],single:.35}
 export const CORE=.4
 // The scattering's forward lean (Henyey-Greenstein g): a lamp's halo is brightest looking into it, the sun's glow
 // round the sun. Normalised so an even scatter is 1.
@@ -199,7 +199,7 @@ float lampSum(int i,vec3 L,vec3 dir,float len,float sigma,int taps){
 }
 vec3 lampLight(int i,vec3 eye,vec3 dir,float len,float sigma){
   vec3 L=lightAt[i].xyz-eye,S=lightSide[i].xyz;float sum=0.;
-  if(dot(S,S)<1e-4)sum=lampSum(i,L,dir,len,sigma,TAPS);
+  if(dot(S,S)<1e-4)sum=lampSum(i,L,dir,len,sigma,lightSide[i].w<5.?TAPS*2:TAPS);
   else{
     vec3 A=L+S,B=L-S;float far=smoothstep(${BEAM.apart[0].toFixed(1)},${BEAM.apart[1].toFixed(1)},length(L));
     if(far<1.)sum=(1.-far)*.5*(lampSum(i,A,dir,len,sigma,TAPS*2)+lampSum(i,B,dir,len,sigma,TAPS*2));
