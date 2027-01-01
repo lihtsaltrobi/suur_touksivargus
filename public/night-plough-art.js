@@ -27,7 +27,7 @@ export function cap(car){
   return {g,set(part){const k=.22+.78*Math.max(0,Math.min(1,part));b.scale.y=k;b.position.y=-.55*(1-k);b.visible=part>.02},drop:()=>dispose(g)}
 }
 
-// ---- The line: where the two ends of the blade go for a good driver, in dashes, seen on both sides of the machine.
+// ---- The line: where the two ends of the blade go for a good driver, in dashes, from beside its hind wheels on, for the machine hides what is before it.
 const MANY=11,GAP=2.8,LONG=1.5,THICK=.09;let paint=null
 export function guide(){
   const at=new Float32Array(MANY*8*3),geo=new T.BufferGeometry(),index=[];for(let i=0;i<MANY*2;i++)for(const q of [0,1,2,2,1,3])index.push(i*4+q)
@@ -38,7 +38,7 @@ export function guide(){
     mesh,
     // The machine is at u and goes dir; g: what lies on the street, so that the dashes lie on top of it.
     show(s,g,u,dir){
-      const first=Math.ceil((u*dir+2.6)/GAP),key=s.id+dir+first;mesh.visible=true;if(key===was)return;was=key
+      const first=Math.ceil((u*dir-3)/GAP),key=s.id+dir+first;mesh.visible=true;if(key===was)return;was=key
       const [x0,z0]=world(s,u,0),y0=floor(x0,z0);mesh.position.set(x0,y0,z0);let k=0
       for(let i=0;i<MANY;i++)for(const e of [-1,1]){
         const w=(first+i)*GAP*dir,out=w<-1||w>s.len+1

@@ -15,7 +15,7 @@ import {setExtras} from './props-rules.js'
 import {looks,person,drop as gone,live} from './vargamae-people.js'
 import {vest} from './business-people.js'
 import {isDown} from './folk.js'
-import {unseat} from './rides.js'
+import {unseat,getIn} from './rides.js'
 import * as sound from './sound.js'
 import {ground} from './plough-art.js'
 import {lent} from './plough-street.js'
@@ -82,7 +82,7 @@ function over(o){
 }
 
 // ---- Near a street: its snow in pieces, its posts, the foreman.
-function open(s){near.set(s.id,{s,field:'tanav',g:R.bare(s),l:0,known:false,rec:null,n:0,line:[],flight:[],pieces:new Map(),tiles:new Map(),stand:new Map(),boss:null,struck:()=>struck(near.get(s.id))});if(net.online)net.send({tanav:{look:s.id}})}
+function open(s){near.set(s.id,{s,field:'tanav',g:R.bare(s),l:0,known:false,rec:null,n:0,line:[],flight:[],pieces:new Map(),tiles:new Map(),stand:new Map(),boss:null,k:'lumi',art:{show:()=>paint(near.get(s.id))},struck:()=>struck(near.get(s.id))});if(net.online)net.send({tanav:{look:s.id}})}
 function shut(q){for(const a of q.pieces.values())a.drop();for(const a of q.stand.values())a.drop();if(q.boss)gone(q.boss);near.delete(q.s.id);solidsDue=true}
 const pieceOf=s=>s.pieces??=Array.from({length:Math.ceil(s.nu/PIECE)},(_,i)=>{const from=i*PIECE,to=Math.min(s.nu,from+PIECE),[x,z]=world(s,((from+to)/2-EDGE)*C,0);return {i,from,to,x,z}})
 function snowy(q,o){const c=q.g.cells;for(let k=o.from*q.s.nv,e=o.to*q.s.nv;k<e;k++)if(c[k])return true;return false}
@@ -96,8 +96,9 @@ function stand(q){
 }
 function look(){
   const on=p.room==='city'&&!w.game
-  if(near.size&&looked!==net.id&&net.online)for(const q of near.values()){q.flight=[];net.send({tanav:{look:q.s.id}})} // a new connection
-  looked=net.id
+  if(!net.online)looked=0 // a server started again counts its connections from 1 again
+  else if(near.size&&looked!==net.id)for(const q of near.values()){q.flight=[];net.send({tanav:{look:q.s.id}})} // a new connection
+  if(net.online)looked=net.id
   for(const s of routes){
     const q=near.get(s.id),d=distance(s)<s.len/2+reach.see+60?far(s,p.x,p.z):Infinity
     if(!q){if(on&&d<reach.see)open(s);continue}
@@ -128,7 +129,7 @@ const fine=[['Selge',()=>{}]]
 function talk(q){
   releaseMouse();const {s}=q
   if(mine&&mine.id!==s.id)return ui.choose(s.who,'„Sul on teine tänav pooleli. Tee see enne valmis.“',fine,{who:q.boss.g})
-  if(mine)return ui.choose(s.who,'„Tänav ootab veel. Või lõpetad siin ja maksan selle eest, mis on lükatud.“',[['Teen lõpuni',()=>{}],['Lõpetan ära',()=>once({quit:true})]],{who:q.boss.g})
+  if(mine)return ui.choose(s.who,share_?.share>=R.enough?'„Tänav on puhas! Too traktor ka siia, siis maksan kõik välja.“':'„Tänav ootab veel. Või lõpetad siin ja maksan selle eest, mis on lükatud.“',[[share_?.share>=R.enough?'Toon ära':'Teen lõpuni',()=>{}],['Lõpetan ära',()=>once({quit:true})]],{who:q.boss.g})
   once({ask:s.id})
 }
 function offer(id,why){
@@ -146,6 +147,8 @@ onPrompt(76.365,()=>{
 })
 onPrompt(77.95,()=>{
   if(!near.size||!onFoot())return false
+  // One's own tractor comes before the traffic that waits beside it: E there would steal a car.
+  const v=mine&&net.state['ride:'+mine.ride];if(v&&!v.owner&&v.wear!==3&&!v.fell&&distance(v)<3.4)return ask('E','Istu traktorisse',()=>getIn(v))
   for(const q of near.values())if(q.boss&&!isDown(q.boss.g)&&distance(q.boss.g.position)<reach.talk)return ask('E','Räägi · '+q.s.who,()=>talk(q))
   return false
 })

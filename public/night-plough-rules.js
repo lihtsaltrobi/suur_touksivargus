@@ -13,10 +13,10 @@ import {digs} from './lumi-rules.js'
 export const NIGHT={from:22*60,last:3*60,to:6*60,snow:20*60,rise:16,thaw:8}
 export const DEPTH=6,WIDE=1.7,LANE=1.72 // layers of a night's snow; half the blade's width, the middle of each way: metres
 export const TOP=4.6,enough=.85
-// far: a driver who goes that many metres from the street has left; idle: nobody at the wheel; gone: no connection (ms).
+// far: a driver who goes that many metres from the street has left; idle: nobody at the wheel; gone: no connection, off: too far away (ms).
 export const reach={see:210,hear:250,talk:3,take:14,back:20,warn:90,far:160}
 // clean: how long a cleared street stays so, layer: between two layers after it.
-export const times={idle:5*60e3,gone:75e3,clean:5*60e3,layer:25e3}
+export const times={idle:5*60e3,gone:75e3,off:8e3,clean:5*60e3,layer:25e3}
 // metre: euros for a metre of street cleared on both sides; past: for each parked car on the way; done: for one that is whole and a tractor that is back; the rest comes off, down to `least` of it.
 export const pay={metre:.06,past:.15,done:5,car:4,post:2,least:.3,most:60}
 

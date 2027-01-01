@@ -742,6 +742,14 @@ export function vehicleSolids(){
   for(const {g:{position:q},q:{a},kind,unit:u} of calls())if(distance(q)<16){if(kind==='fire')boxes.push({...solid(q.x,q.z,u.wide*2,u.half*2,q.y+3,a),base:q.y,stand:true,ref:q,slot:0});else add(q.x,q.y,q.z,'Van',a,undefined,q)} // B1790
   return boxes
 }
+// Into a vehicle that stands free in the room state.
+export function getIn(v){
+  net.change({['ride:'+v.id]:{...v,slid:undefined,fell:undefined,owner:net.id}},()=>{
+    trip=v.type==='Bolt'?carefulTrip():null
+    p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,crush:v.crush,glass:v.glass||0,lamps:v.lamps||0,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi,patrol:!!v.police,mupo:v.mupo||undefined})
+    if(hasBattery(v.type)){p.charge=charged(v,net.now());p.power=power(p.charge)}
+  },()=>toast('Keegi jõudis ette'))
+}
 // Prompts for vehicles, buses and crates, in the order prompts.js describes.
 onPrompt(30,()=>p.ride&&p.wear===3&&ask('E','Välju · auto on romu',()=>getOut(),true))
 onPrompt(40,()=>{
@@ -779,13 +787,7 @@ onPrompt(180,()=>{
   // B2329: one that lies on its side or its roof first has to be on its wheels.
   if(v?.fell&&heavy(v)&&!upright(laid(v).q))return ask('E','Keera auto ratastele',()=>net.change({['ride:'+v.id]:{...v,fell:undefined}},()=>sound.thud(4)))
   // B2224: what the key does; the name comes up once one is in (ride-name.js).
-  if(v)return ask('E',takeLabel(v,{boss:isBoss(v)})+(hasBattery(v.type)?' · '+label(charged(v,net.now())):''),()=>{
-    net.change({['ride:'+v.id]:{...v,slid:undefined,fell:undefined,owner:net.id}},()=>{
-      trip=v.type==='Bolt'?carefulTrip():null
-      p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,crush:v.crush,glass:v.glass||0,lamps:v.lamps||0,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi,patrol:!!v.police,mupo:v.mupo||undefined})
-      if(hasBattery(v.type)){p.charge=charged(v,net.now());p.power=power(p.charge)}
-    },()=>toast('Keegi jõudis ette'))
-  })
+  if(v)return ask('E',takeLabel(v,{boss:isBoss(v)})+(hasBattery(v.type)?' · '+label(charged(v,net.now())):''),()=>getIn(v))
 })
 onPrompt(200,()=>[...blocks.values()].some(o=>distance(o.position)<2.7)&&ask('F','Võta kast',pickup))
 // A crashed vehicle and a car taken out of the traffic, as other clients report them.

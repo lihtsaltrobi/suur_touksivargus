@@ -77,7 +77,7 @@ test('the round ends by itself: summer, morning, gone away, connection gone; wha
   let cold=true;const fresh=()=>{const k=nightKeeper(':memory:',{winter:()=>cold}),p=player('mari',1);k.tick(at(23),[p]);k.take(p,'vasara',at(23));p.ride='Tractor';const now=drive(k,p,at(23),{passes:1});return {k,p,now}}
   let {k,p,now}=fresh();cold=false;let t=k.tick(now+500,[p]);assert.equal(t.over[0].how,'sulas');assert.ok(t.over[0].pay>=10);assert.equal(k.view('vasara').l,0);assert.equal(k.why('vasara',now),'suvi');cold=true
   ;({k,p,now}=fresh());t=k.tick(at(6,1),[p]);assert.equal(t.over[0].how,'hommik');assert.ok(t.over[0].pay>0)
-  ;({k,p,now}=fresh());t=k.tick(now,[{...p,x:0,z:0}]);assert.equal(t.over[0].how,'kaugel')
+  ;({k,p,now}=fresh());const away={...p,x:0,z:0};assert.equal(k.tick(now,[away]).over.length,0,'a new connection is not gone');assert.equal(k.tick(now+3000,[p]).over.length,0);assert.equal(k.tick(now+9000,[away]).over.length,0);t=k.tick(now+18000,[away]);assert.equal(t.over[0].how,'kaugel')
   ;({k,p,now}=fresh());k.gone(1);assert.equal(k.tick(now+1000,[]).over.length,0);t=k.tick(now+R.times.gone+1000,[]);assert.equal(t.over[0].how,'seisis');assert.equal(t.over[0].uid,'mari');assert.ok(t.over[0].pay>0)
   ;({k,p,now}=fresh());assert.equal(k.quit(p,now).over.how,'pooleli');assert.equal(k.quit(p,now),null)
 })
