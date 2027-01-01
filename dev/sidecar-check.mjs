@@ -45,7 +45,7 @@ try{
   // ---- Kihnu Manni: the boat is hers when it is free, the seat behind when a player has it. Both pages see her.
   for(const full of [false,true]){
     await ride(A,ha,full?standing[1]:harbour,'keys');const m=await A.me()
-    if(full){await B.put(m.x+Math.cos(m.a)*1.9,m.z-Math.sin(m.a)*1.9,m.a);await B.until(`!!g.G.action`);await hb.use();say('finger: in the boat before her',await B.until(`g.p.seat?.at===1`))}else await B.put(m.x+Math.cos(m.a)*4,m.z-Math.sin(m.a)*4,m.a+Math.PI/2)
+    if(full){await B.put(m.x+Math.cos(m.a)*1.9,m.z-Math.sin(m.a)*1.9,m.a);await B.until(`!!g.G.action`);await hb.use();say('finger: in the boat before her',await B.until(`g.p.seat?.at===1`));await A.until(`g.w.others.some(q=>q.seat?.at===1)`)}else await B.put(m.x+Math.cos(m.a)*4,m.z-Math.sin(m.a)*4,m.a+Math.PI/2)
     await A.evaluate(()=>test.islands.start(test.islands.works.find(w=>w.id==='kihnu')))
     const at=await A.evaluate(()=>test.islands.target());if(Math.hypot(at.x-m.x,at.z-m.z)>7.5){for(const t=Date.now();Date.now()-t<9000;){const q=await A.me();if(Math.hypot(at.x-q.x,at.z-q.z)<7)break;await ha.drive(q.speed<2?1:0,Math.max(-1,Math.min(1,2*Math.atan2(Math.sin(Math.atan2(q.x-at.x,q.z-at.z)-q.a),Math.cos(Math.atan2(q.x-at.x,q.z-at.z)-q.a)))));await sleep(50)}for(let i=0;i<40&&(await A.me()).speed>.5;i++){await ha.drive(-1,0);await sleep(40)}await ha.rest()}
     const want=full?2:1;say('Manni takes seat '+want,await A.until(`g.p.hitch?.at===${want}`),(await A.me()).hitch);await sleep(1200);const h=await B.sees(m.id);say('the other page sees her there',h?.hitch?.at===want&&h.hitch.look===4,h);await A.shot('manni-'+want+'-juht');await B.shot('manni-'+want+'-teine')
