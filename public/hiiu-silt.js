@@ -11,9 +11,9 @@ let mine='',g=null,n=0
 try{mine=localStorage.getItem(KEY)||''}catch{}
 function make(text){
   g=group(outside,at.x,floor(at.x,at.z),at.z,at.a);const o=group(g)
-  for(const x of [-1.05,1.05])cyl(o,0x5e4632,x,.95,0,.11,1.9,.11)
-  box(o,0x9a7350,0,1.65,0,2.5,1.02,.08);bake(o,'paruni silt')
-  sign(g,'PARUN UNGRU',0,1.92,.045,2.3,.34,'#f4f1e8','#2b2620');sign(g,text,0,1.45,.045,2.3,.4,'#f4f1e8','#2b2620')
+  for(const x of [-1.4,1.4])cyl(o,0x5e4632,x,.95,-.1,.11,1.9,.11) // behind the board
+  box(o,0x9a7350,0,1.65,0,3.5,1.02,.08);bake(o,'paruni silt')
+  sign(g,'PARUN UNGRU',0,1.92,.045,3.3,.34,'#f4f1e8','#2b2620');sign(g,text,0,1.45,.045,3.3,.4,'#f4f1e8','#2b2620')
 }
 const clear=()=>{if(g){dispose(g);g=null}}
 onFrame(493.885,()=>{
