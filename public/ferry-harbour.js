@@ -65,13 +65,15 @@ function* ground(y,mid,y0){
   yield
   // Paint. line(): along points [x, z], wide metres, in dashes when `dash`.
   const line=(points,wide,c,dash=0,gap=dash)=>{
+    // Where two cross, one lies above the other: green undermost, then yellow, then white; at one height they flicker.
+    const up=c===green?.065:c===gold?.08:.095
     let left=0,on=true,was=null,run=dash||Infinity
     for(let k=1;k<points.length;k++){
       const [a,b]=points[k-1],[c2,d]=points[k],l=Math.hypot(c2-a,d-b);if(l<.01)continue
       const nx=-(d-b)/l*wide/2,nz=(c2-a)/l*wide/2;let s=0;was=null
       while(s<l-.001){
         const step=Math.min(1,l-s,run-left)
-        if(on){const p0=[a+(c2-a)*s/l,b+(d-b)*s/l],p1=[a+(c2-a)*(s+step)/l,b+(d-b)*(s+step)/l],i=was??[put(p0[0]+nx,p0[1]+nz,.08,c),put(p0[0]-nx,p0[1]-nz,.08,c)],j=[put(p1[0]+nx,p1[1]+nz,.08,c),put(p1[0]-nx,p1[1]-nz,.08,c)];index.push(i[0],i[1],j[0],j[0],i[1],j[1]);was=j}else was=null
+        if(on){const p0=[a+(c2-a)*s/l,b+(d-b)*s/l],p1=[a+(c2-a)*(s+step)/l,b+(d-b)*(s+step)/l],i=was??[put(p0[0]+nx,p0[1]+nz,up,c),put(p0[0]-nx,p0[1]-nz,up,c)],j=[put(p1[0]+nx,p1[1]+nz,up,c),put(p1[0]-nx,p1[1]-nz,up,c)];index.push(i[0],i[1],j[0],j[0],i[1],j[1]);was=j}else was=null
         s+=step;left+=step
         if(dash&&left>=run-1e-6){left=0;on=!on;run=on?dash:gap;was=null}
       }

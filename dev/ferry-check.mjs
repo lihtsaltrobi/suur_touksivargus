@@ -10,7 +10,7 @@ import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 import {plug,hand as padHand} from './pad-hand.mjs'
 import {along,dense} from './haul-pilot.mjs'
-import {yards,inYard,quayPoint,laneAt,hours} from '../public/ferry-harbour-rules.js'
+import {yards,inYard,quayPoint,laneAt,hours,footway} from '../public/ferry-harbour-rules.js'
 import {smooth} from '../public/ways.js'
 
 const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:3000'},trip:{type:'string',default:'RH'},end:{type:'string',default:'0'},foot:{type:'boolean'},pad:{type:'boolean'},sail:{type:'boolean'},trace:{type:'boolean'},then:{type:'string'},ashore:{type:'boolean'},near:{type:'boolean'},time:{type:'string',default:'14:00'},shots:{type:'string'}}})
@@ -55,6 +55,8 @@ try{
     await h.walk((await see()).a,false);return ''
   }
   // B2387: the ramp's bar goes by the clock for everybody: up from when those on board drive off till the ramp goes up.
+  // Where the others on foot wait: beside the way, or who drives off stops for one standing in it.
+  const wait=footway(y)[2]
   const barUp=()=>page.evaluate(([a,b])=>{const s=test.ferryHarbours.here?.state;return !!s?.ferry&&s.since>a-3&&s.since<b},[hours(y.q).off,hours(y.q).shut])
   // The green path along the way to the ramp, as it is painted (ferry-harbour.js).
   const way=smooth(y.lead),beside=way.map(([x,z],j)=>{const [a,b]=way[Math.max(0,j-1)],[c,d]=way[Math.min(way.length-1,j+1)],k=Math.hypot(c-a,d-b)||1;return [x-(d-b)/k*3.1*y.side,z+(c-a)/k*3.1*y.side]}).filter(([x,z],j)=>j%4===0&&Math.hypot(x-y.tip[0],z-y.tip[1])>6).slice(0,-2)
@@ -72,19 +74,21 @@ try{
     // Back to the window, as anybody would.
     for(let i=0;i<120&&!/Osta pilet/.test((await see()).prompt);i++){await h.drive(-1,0);await sleep(50)}await h.rest();await sleep(500)}
   else{const m=y.machines[1],k=quayPoint(y,18,0),sea=async()=>{const p=await see();return -((p.x-y.berth.x)*y.berth.d[0]+(p.z-y.berth.z)*y.berth.d[1])}
-    await go(k.x,k.z,y.berth.a);await walk([P(quayPoint(y,14,0)),P(quayPoint(y,5,0))],{ms:6000});const u=await sea(),up=await barUp();say('the bar at the ramp holds one while it is down, and lets one by while it is up',up?u<10:u>10,u.toFixed(1)+' m, '+(up?'up':'down'));await sleep(1200);await pic('piletita');await go(start.x,start.z,y.a);await sleep(500)
+    await go(k.x,k.z,y.berth.a);const was=await barUp();await walk([P(quayPoint(y,14,0)),P(quayPoint(y,5,0))],{ms:6000});let u=await sea(),up=await barUp()
+    if(up&&!was){await walk([P(quayPoint(y,5,0))],{ms:6000});u=await sea()} // it rose while one stood at it
+    say('the bar at the ramp holds one while it is down, and lets one by while it is up',up?u<10:u>10,u.toFixed(1)+' m, '+(up?'up':'down'));await sleep(1200);await pic('piletita');await go(start.x,start.z,y.a);await sleep(500)
     const f=[-Math.sin(m.a),-Math.cos(m.a)];say('to the ticket machine',!(await walk([[m.x+f[0]*1.3,m.z+f[1]*1.3]],{near:.7})))}
   p=await see();say('the prompt sells a ticket',/Osta pilet/.test(p.prompt),p.prompt);await pic('kassa');await h.use();await sleep(600);p=await see()
   say('the ticket is bought',p.ticket?.paid===(o.foot?3:10),JSON.stringify(p.ticket));say('the line says where to go',/raja|Pealeminek|Pealesõit|laevale/.test(p.line),p.line);await pic('pilet')
   // ---- To the lane, or by the green path to the quay.
   const w=o.foot?0:laneAt(y,p.ticket.lane)
-  const why=o.foot?await walk([[y.arm-3,y.side*(y.wide+1.1)],[y.long,y.side*(y.half+.4)],[3,y.side*(y.half+.4)]].map(([s,w])=>P(inYard(y,s,w))).concat(beside),{near:1.4}):await drive([P(inYard(y,y.booth,gate)),P(inYard(y,y.arm-1,gate)),P(inYard(y,y.long-4,w)),P(inYard(y,3,w))],{top:6})
+  const why=o.foot?await walk([[y.arm-3,y.side*(y.wide+1.1)],[y.long,y.side*(y.half+.4)],[3,y.side*(y.half+.4)]].map(([s,w])=>P(inYard(y,s,w))).concat(beside,[wait]),{near:1.4}):await drive([P(inYard(y,y.booth,gate)),P(inYard(y,y.arm-1,gate)),P(inYard(y,y.long-4,w)),P(inYard(y,3,w))],{top:6})
   p=await see();say(o.foot?'by the green path to the quay':'into the lane',!why,why||p.line);await pic('ootab')
   if(!o.foot)say('the line says when it starts',/pealesõit algab|sõida laevale/i.test(p.line),p.line)
-  else if(!p.on){const q=quayPoint(y,8,0);await walk([P(quayPoint(y,15,0)),P(q)],{ms:6000});p=await see();const u=-((p.x-y.berth.x)*y.berth.d[0]+(p.z-y.berth.z)*y.berth.d[1]);const up=await barUp();say('before it starts the bar at the ramp holds one while it is down',up||u>10,u.toFixed(1)+' m, '+(up?'up':'down'))}
+  else if(!p.on){const q=quayPoint(y,8,0);await walk([P(quayPoint(y,15,y.foot*3.4)),P(q)],{ms:9000});p=await see();const u=-((p.x-y.berth.x)*y.berth.d[0]+(p.z-y.berth.z)*y.berth.d[1]);const up=await barUp();say('before it starts the bar at the ramp holds one while it is down',up||u>10,u.toFixed(1)+' m, '+(up?'up':'down'));await walk([wait],{ms:20000})}
   // ---- Until they are let on, and on board. Not on one that is about to go.
   const h2=hours(y.q);say('they are let on',await until(`(()=>{const s=test.ferryHarbours.here?.state;return s?.on&&s.since>${o.foot?h2.open:h2.mine}&&s.since<${h2.shut-28}&&/laevale/.test(g.G.objective||'')})()`,(y.q.headway+90)*1000),(await see()).line);await pic('peale')
-  const L=y.q.length,onto=o.foot?[P(quayPoint(y,14,0)),P(quayPoint(y,5,0)),P(quayPoint(y,-5,0)),P(quayPoint(y,-L*.3,0))]:[P(inYard(y,1,w)),...y.out,y.tip,P(quayPoint(y,-3,0)),P(quayPoint(y,-L*.45,0))]
+  const L=y.q.length,onto=o.foot?[...footway(y).slice(0,2).reverse(),P(quayPoint(y,-5,0)),P(quayPoint(y,-L*.3,0))]:[P(inYard(y,1,w)),...y.out,y.tip,P(quayPoint(y,-3,0)),P(quayPoint(y,-L*.45,0))]
   const failed=await move(onto,{top:5,ms:150000,patient:true});p=await see();if(failed)console.log('     near:',await page.evaluate(()=>JSON.stringify((test.ferryHarbours.cars||[]).map(c=>({x:+(c.x??c.g?.position.x).toFixed(1),z:+(c.z??c.g?.position.z).toFixed(1),w:c.waits||c.why||''})).filter(c=>Math.hypot(c.x-g.p.x,c.z-g.p.z)<25)).slice(0,600)).catch(e=>e.message));say('on board',!failed&&!!p.aboard,failed||p.aboard+' '+p.line);await pic('pardal')
   // What becomes of the car while the ferry fills up: every change of a few metres, told.
   if(o.trace)await page.evaluate(()=>{window.trail=[];let q=null;const h=setInterval(()=>{const f=test.ferries,n={t:Math.round(g.G.elapsed),x:g.p.x,y:g.p.y,z:g.p.z,ride:g.p.ride||'',on:f.aboard?.id||'',doing:f.aboard?.doing||'',hp:g.stats.health,room:g.p.room,rescue:!!g.G.rescue,toast:document.querySelector('#toast')?.innerText||''}
