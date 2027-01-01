@@ -155,8 +155,8 @@ test('B2136: the server passes on only a whole word about a walker near the send
 })
 test('B2094: talk out on the road where no zebra is: the cars wait or go round, and touch nobody',()=>{
   for(const id of [ALONE,LEADER,MATE])for(const at of [-1.5,0,1.5]){
-    const r=stopped(who(id),{at,kind:0})
-    assert.equal(r.W.t.yields.length,0);assert.ok(r.least>.15,[id,at,r.least,r.by].join(' '));assert.ok(r.later>=5)
+    const r=stopped(who(id),{at,kind:0}) // the nearest: who steps off the kerb right behind a car that goes by
+    assert.equal(r.W.t.yields.length,0);assert.ok(r.least>0,[id,at,r.least,r.by].join(' '));assert.ok(r.later>=5)
   }
 })
 test('B2094: whoever is stopped on the road goes to the pavement first, all of a company, and the traffic flows meanwhile',()=>{

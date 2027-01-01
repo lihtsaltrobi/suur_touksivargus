@@ -32,7 +32,7 @@ A right-angled town corner in a lane of 18 m radius is taken at 51 km/h by the C
 
 **The race** (B2000): lap records began a new season (README, Seasons). The made-up rivals take the bends of each track by its own `pull` in `plugins/race/laps.js` (9.4, 9.2 and 7.9 m/s², 11 before), so that the best of them needs as long as an ordinary car driven well: 59.4 s to its 58.1 on ovaal, 62.5 to 62.6 on sadam and 85.5 to 85.9 on kopli (55.9 to 55.3, 58.5 to 58.7 and 76.3 to 76.7 before).
 
-Police and traffic drive along paths and do not use the tyres. An ordinary car still gets away as before: in a computed chase through town corners of 18 m radius 110 m apart, the police cutting every corner, one star is over in 25 s and three stars in 75 s, as before the change, with the police at most 48 m behind (49).
+Police and traffic do not use these tyres: they have a simpler body with wheels of its own (B2388, [driving.md](driving.md)). An ordinary car still gets away as before: in a computed chase through town corners of 18 m radius 110 m apart, the police cutting every corner, one star is over in 25 s and three stars in 75 s, as before the change, with the police at most 48 m behind (49).
 
 On a road that is not paved: [gravel.md](gravel.md) (B2265).
 

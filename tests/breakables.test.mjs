@@ -15,8 +15,8 @@ import {moves} from '../public/fists.js'
 import {validState} from '../server/state.mjs'
 
 test('the loose things: a cone, a box, a crate and a café chair, light and free, in the one table',()=>{
-  assert.deepEqual(loose.sort(),['box','chair','cone','crate'])
-  for(const k of loose){
+  assert.deepEqual(loose.sort(),['barrier','box','chair','cone','crate'])
+  for(const k of loose.filter(k=>k!=='barrier')){ // B2388: that one is too heavy for the hands
     assert.ok(things[k].name&&things[k].kg>0&&things[k].kg<=12&&!masses[k].fixed,k)
     assert.ok(liftable(k)&&kickable(k),k)
   }
@@ -33,7 +33,7 @@ test('what breaks at what speed for a car: a bin almost at once, a lamp post onl
   assert.equal(breakSpeed('cone',weight('Bolt')),0);assert.ok(breakSpeed('lamp',weight('Bolt'))>40)
 })
 test('at 15 m/s the light ones cost a car next to nothing, a bin a little, a lamp post all of its speed',()=>{
-  for(const k of loose){const s=slowdown(k,1300,15);assert.ok(s>0&&s<.02,k+' '+s)}
+  for(const k of loose.filter(k=>k!=='barrier')){const s=slowdown(k,1300,15);assert.ok(s>0&&s<.02,k+' '+s)}
   assert.ok(slowdown('bin',1300,15)<.1&&slowdown('bin',1300,15)>slowdown('cone',1300,15))
   assert.equal(slowdown('lamp',1300,15),1)
   assert.ok(slowdown('lamp',1300,25)<1,'a fast car breaks it and drives on')

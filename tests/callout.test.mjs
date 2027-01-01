@@ -3,7 +3,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {graphOf} from '../public/couriers-rules.js'
-import {units,enter,offRoad,homeward,missed,unseen,tripOf,paced,placeOf,phaseOf,pack,unpack,mine,finish,shorter,lengthOf,VIEW,NEAR,TURN,work} from '../public/callout-rules.js'
+import {units,enter,offRoad,homeward,missed,unseen,tripOf,paced,placeOf,phaseOf,elapsed,round,pack,unpack,mine,finish,shorter,lengthOf,VIEW,NEAR,work} from '../public/callout-rules.js'
+import {drivenTrip,wayOf} from '../public/vehicle-trip.js'
+import {specOf,slip,spun} from '../public/drive-rules.js'
 import {homeOf} from '../public/depot-rules.js'
 
 const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8').replaceAll('\r\n','\n')
@@ -71,10 +73,22 @@ test('one call by the clock: it comes, works, turns round and drives off; the wi
   assert.ok(flat.every(Number.isInteger));back.forEach((p,i)=>assert.ok(Math.hypot(p[0]-line[i][0],p[1]-line[i][1])<.08));assert.equal(back[2][2],.4)
   for(const bad of [null,[],[1,2],[1,2,NaN,1,1,1],Array(600).fill(1),'x'])assert.equal(unpack(bad),null)
   const long=Array.from({length:300},(_,i)=>[i*4,Math.sin(i/9)*20]);assert.ok(JSON.stringify({p:pack(long,60),b:pack(long.toReversed(),75)}).length<1800,'under the relay\'s limit')
-  const c={t0:100,stay:work.fire,come:tripOf(line,15),back:tripOf(line.toReversed(),11,{rest:true})},s=c.come.seconds
+  const c={t0:100,stay:work.fire,come:drivenTrip(line,15,{type:'Truck'})},s=c.come.seconds
+  c.back=drivenTrip(line.toReversed(),11,{type:'Truck',rest:true,from:c.come.at(s)})
   assert.equal(phaseOf(c,100+s-.1),'come');assert.equal(phaseOf(c,100+s+.1),'work');assert.equal(phaseOf(c,100+s+work.fire+.1),'leave')
   const at=t=>placeOf(c,100+t,{}),a=at(s+work.fire-.01),b=at(s+work.fire+.01);assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.2&&Math.abs(Math.sin((a.a-b.a)/2))<.02)
-  assert.ok(at(s+work.fire+TURN+3).d>5)
+  const on=at(s+work.fire+40);assert.ok(on.d>5,'on its way home')
+  // B2388: all of it by its wheels: no turning on the spot, no step to the side.
+  const k=specOf('Truck');let was=at(0);for(let t=.1;t<s+work.fire+c.back.seconds;t+=.1){const q=at(t);assert.ok(slip(k,was.x,was.z,was.a,q.x,q.z,q.a)<.03&&spun(k,was.x,was.z,was.a,q.x,q.z,q.a)<.02,'at '+t.toFixed(1));was=q}
+})
+
+test('B2388: a call stands while something is in its way, and goes on from there; it drives round it',()=>{
+  const line=[[0,0],[0,-80]],way=wayOf(line),c={t0:0,stay:3,stops:[],come:drivenTrip(line,13,{type:'Van'}),back:null}
+  c.stops.push({at:2,go:0,over:1},{at:8,go:1,over:1.5})
+  assert.ok(Math.abs(elapsed(c,2)-2)<1e-9&&Math.abs(elapsed(c,3)-2.5)<1e-9&&Math.abs(elapsed(c,8)-2.5)<1e-9&&Math.abs(elapsed(c,9.5)-3.25)<1e-9&&Math.abs(elapsed(c,11)-4.75)<1e-9)
+  let d=-1;for(let t=0;t<14;t+=.05){const q=placeOf(c,t,{});assert.ok(q.d>=d-1e-9&&q.d-d<1.2||d<0);d=q.d}
+  const from=c.come.at(1),beside=drivenTrip(unpack(pack(round(way,from.d,from.d+14,-2.6),60)),13,{type:'Van',rest:true,from,back:3})
+  let far=0;for(let t=0;t<beside.seconds;t+=.1)far=Math.max(far,-beside.at(t,{}).x);assert.ok(far>2&&far<3,'beside it '+far);assert.ok(Math.abs(beside.at(1e9,{}).x)<.3)
 })
 
 test('its pace fits the time a call took before, within bounds; one page of all sends the engine',()=>{

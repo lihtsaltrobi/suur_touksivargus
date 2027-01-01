@@ -180,7 +180,7 @@ test('wired: road-art.js follows, gates and stops at the lights; city.js puts th
   const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   const art=read('road-art.js')
   assert.match(art,/t\.signals=yield\* stopping\(streets/)
-  assert.match(art,/car\.speed=follow\(follower,car\.speed,dt,gap/)
+  assert.match(art,/due=follow\(follower,due,dt,gap/)
   assert.match(art,/need:police\|\|mupo\?null:needOf\(seed,k\)/)
   assert.match(art,/if\(!walk&&car\.on===false\)/)
   assert.match(read('city.js'),/jams\(tiles,time,x,z,obstacles,watched,boxes,here\)/)

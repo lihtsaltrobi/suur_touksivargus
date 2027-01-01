@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {temper,HOT,slowLead,gapOk,needFront,needBack,worth,lateral,lateralRate,yawOf,YAW,blink,inZone,zonesOf,BEFORE,
-  passNeed,BOOST,lanesAt,laneGrid,edgeAt,scanLane,mover,decide,frame,reset,moving,mayRound,sideBlocked} from '../public/overtake-rules.js'
+  passNeed,BOOST,lanesAt,laneGrid,edgeAt,scanLane,mover,decide,frame,reset,moving,crawl,mayRound,sideBlocked} from '../public/overtake-rules.js'
 import {follow,react} from '../public/jams-rules.js'
 import {impatient} from '../public/drivers-rules.js'
 import {clearance,ahead} from '../public/spacing.js'
@@ -159,7 +159,7 @@ function simulate({edge,zones=[],spawnEast,spawnWest=()=>false,slow=[],seconds=2
       }
       c.v=follow(c.follower,c.v,dt,gap,lead&&lead.flow&&lead.v||0,c.v0*c.mv.boost,c.delay)
       const on=moving(c.mv)
-      if(on)c.v=Math.max(c.v,Math.min(1,gap)) // a crawl while it pulls out
+      if(on)c.v=Math.max(c.v,crawl(gap)) // slowly while it pulls out
       if(c.mv.sig&&!on)c.signalledSince??=time
       if(on&&!c.wasMoving){stats.moves++;if(c.signalledSince!=null&&time-c.signalledSince>=.25)stats.signalled++;c.signalledSince=null}
       c.wasMoving=on

@@ -1,6 +1,6 @@
 // B2337: the traffic of nine tiles run by itself in node, with the game's own steps (road-art.js, spacing.js, signals.js) and the trailers of the
 // lorries, some minutes in seconds: how long anybody stands, and how long one body is in another. No buses, no ground, no houses.
-//   node dev/jam-sim.mjs [--root .] [--at muuga,kristiine | x,z] [--minutes 10] [--hour 17] [--starts 2] [--look 0] [--list 4] [--why]
+//   node dev/jam-sim.mjs [--strict] [--works 0] [--root .] [--at muuga,kristiine | x,z] [--minutes 10] [--hour 17] [--starts 2] [--look 0] [--list 4] [--why]
 // --look: the player looks at everything within so many metres of the middle, so nobody goes from the road there (0: nowhere). --why: what holds
 // up each car that has stood for 20 s, other than behind a queue or at a light. --root: another checkout, to measure before and after.
 import {parseArgs} from 'node:util'
@@ -8,8 +8,10 @@ import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {places} from './jam-places.mjs'
 process.env.OFFLINE??='1'
-const {values:o}=parseArgs({options:{root:{type:'string',default:'.'},at:{type:'string',default:'muuga'},minutes:{type:'string',default:'10'},hour:{type:'string',default:'17'},starts:{type:'string',default:'2'},look:{type:'string',default:'0'},why:{type:'boolean'},list:{type:'string',default:'4'},radius:{type:'string',default:'220'}}})
+const {values:o}=parseArgs({options:{root:{type:'string',default:'.'},at:{type:'string',default:'muuga'},minutes:{type:'string',default:'10'},hour:{type:'string',default:'17'},starts:{type:'string',default:'2'},look:{type:'string',default:'0'},why:{type:'boolean'},strict:{type:'boolean'},works:{type:'string',default:'0'},list:{type:'string',default:'4'},radius:{type:'string',default:'220'}}})
 const from=f=>import(pathToFileURL(resolve(o.root,f)).href),{specOf,slip,spun}=await import('../public/drive-rules.js')
+const LEAP=.3 // --strict (B2388): ends with 1 where anybody's rear axle went this many metres sideways in one step: nobody's wheels do that
+let bad=0 // --works: so many holes in the street, fenced off as street-events.js has them, nearest to the middle first; who touches one is counted
 const pen=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='measureText'?()=>({width:9}):k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='getImageData'?(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>{},set:(o,k,v)=>{o[k]=v;return true}})
 const element=()=>({dataset:{},style:{},hidden:false,classList:{toggle(){},add(){},remove(){}},append(){},replaceChildren(){},addEventListener(){},getContext:()=>pen,width:1,height:1})
 const {data}=await from('server/geo.mjs'),{T}=await from('public/art.js'),{joinStreets}=await from('public/tile-prep-rules.js'),{roads}=await from('public/road-art.js'),{finish}=await from('public/build-steps.js')
@@ -37,6 +39,15 @@ async function run(name,[X,Z],start){
     t.traffic=t.traffic.filter(f=>f.seated&&!f.seated.walks&&f.seated.is);t.walkers=[]
   }
   const all=[...tiles.values()].flatMap(t=>t.cars),run=turns((_,e)=>{fails.push(e)}),obstacles=[],pool=[],about={walkers:[],cars:[]},held=new Map()
+  const works=[]
+  if(+o.works){
+    const E=await from('public/street-events-rules.js'),spots=[...tiles].flatMap(([k,t])=>E.streetSpots(t.ways,...k.split(',').map(Number))).filter(q=>E.suits('toru',q)).sort((a,b)=>Math.hypot(a.x-X,a.z-Z)-Math.hypot(b.x-X,b.z-Z))
+    for(const q of spots){
+      if(works.length>=+o.works)break
+      if(works.some(w=>Math.hypot(w.x-q.x,w.z-q.z)<90))continue
+      const ev=E.make('toru',q,0,'proov',works.length%2),b=E.inTheRoad.toru,at=E.toWorld(ev,b.u,b.v,{x:0,z:0});works.push({x:at.x,y:0,z:at.z,a:q.a,ride:true,hard:true,type:'Van',half:b.half,speed:0})
+    }
+  }
   // The cars out at this hour, as jams.js has them.
   for(const c of all)c.on=c.need==null||c.need<density(minutes,c.cls,false)&&(c.need<1||close(Math.hypot(c.home.x-X,c.home.z-Z),false))
   // A corner of the trailer more than a metre past the kerb: nobody's pavement is as near.
@@ -45,11 +56,12 @@ async function run(name,[X,Z],start){
     const x=b.x+b.ux*b.l*u-b.uz*b.w*v,z=b.z+b.uz*b.l*u+b.ux*b.w*v
     return !streets.some(([[a,c],[d,e],w])=>{const dx=d-a,dz=e-c,f=Math.max(0,Math.min(1,((x-a)*dx+(z-c)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(a+dx*f-x,c+dz*f-z)<w})
   })
-  const S={cars:0,n:0,metres:0,stood:0,queued:0,stands:[],through:0,off:0,tows:0,pairs:new Map(),seen:new Map(),slid:0,leaps:0,worst:0,whose:'',was:new Map(),steps:0}
+  const S={cars:0,n:0,metres:0,stood:0,queued:0,stands:[],through:0,off:0,tows:0,pairs:new Map(),seen:new Map(),slid:0,leaps:0,worst:0,whose:'',was:new Map(),steps:0,brushed:new Set()}
   for(let k=0;k<(+o.minutes*60+30)/DT;k++){
     time+=DT;obstacles.length=0;trafficObstacles(obstacles,pool,[],tiles.values())
     const boxes=[]
     for(const c of all)if(tow[c.type]&&!c.off&&c.actor.position.y>-50&&c.actor.position.x<4e5){const q=c.actor.position,s=follow(held.get(c),c.type,q.x,q.z,c.actor.rotation.y);held.set(c,s);obstacles.push(...pieces(c.type,s,q.y));const b=boxOf(c.type,s);boxes.push(body(b.x,b.z,b.a,b.w,b.d,c.id,'haagis '+c.type))}
+    obstacles.push(...works)
     lights(tiles,time,obstacles,[],()=>minutes,false);run.next(0,about,false,time,0,X,Z);for(const t of tiles.values())run.run(t,time,X,Z,obstacles,null,[],[],about)
     if(fails.length)throw fails[0]
     // B2388: whether anybody moves as no wheels would take it: its rear axle sideways, or round on the spot.
@@ -57,7 +69,7 @@ async function run(name,[X,Z],start){
       const q=c.actor.position,a=c.actor.rotation.y,w=S.was.get(c),here=q.y>-50&&Math.hypot(q.x-X,q.z-Z)<+o.radius
       if(here&&w?.on&&Math.hypot(q.x-w.x,q.z-w.z)<8){
         const spec=specOf(c.type),m=Math.max(slip(spec,w.x,w.z,w.a,q.x,q.z,a),spun(spec,w.x,w.z,w.a,q.x,q.z,a)*spec.back)
-        S.steps++;if(m>.4*DT)S.slid++;if(m>.3)S.leaps++
+        S.steps++;if(m>.4*DT)S.slid++;if(m>LEAP)S.leaps++
         if(m>S.worst){S.worst=m;S.whose=c.type+' '+c.id+' at '+q.x.toFixed(0)+','+q.z.toFixed(0)+' after '+(time-start-30).toFixed(1)+' s'}
       }
       if(w){w.x=q.x;w.z=q.z;w.a=a;w.on=here}else S.was.set(c,{x:q.x,z:q.z,a,on:here})
@@ -70,6 +82,7 @@ async function run(name,[X,Z],start){
       if(!s||Math.hypot(q.x-s.x,q.z-s.z)>1){if(s){S.metres+=Math.hypot(q.x-s.x,q.z-s.z);if(s.for>20)S.stands.push(s)}S.seen.set(c,{id:c.id,type:c.type,x:q.x,z:q.z,from:Math.round(secs),for:0,light:0});continue}
       s.for=secs-s.from;if(o.why&&s.for>=20&&!s.told&&!c.queued){s.told=true;const {u}=c.way.now(time),h=c.way.at(u),yaw=h.heading+Math.PI,own=heavy(c.type)?hulls[c.type].size[1]/2+.1:c.type==='Van',fx=-Math.sin(yaw),fz=-Math.cos(yaw),r=v=>+v.toFixed(1);console.log('   ',start,Math.round(secs)+' s',c.type,c.id,'at',r(q.x),r(q.z),'yaw',r(yaw),'aside',r((q.z-h.z)*fx-(q.x-h.x)*fz),'speed',r(c.speed),'\n'+obstacles.map(p=>[p,clearance(q,yaw,own,[p],0,1,c.bend,c.speed)]).filter(([,g])=>g<2).map(([p,g])=>'        '+JSON.stringify({gap:r(g),ahead:r((p.x-q.x)*fx+(p.z-q.z)*fz),right:r((p.z-q.z)*fx-(p.x-q.x)*fz),turned:p.a===undefined?null:r(p.a-yaw),v:r(p.v||0),half:p.half,trailer:p.type,hard:p.hard,stop:p.stop,seat:p.seat,queued:p.queued,bend:p.bend?.on})).join('\n'))}if(c.queued)s.light++;if(s.for>3)c.queued?S.queued++:S.stood++;s.end=c.way.seconds-c.way.now(time).u<6.2&&!!c.way.spot
     }
+    for(const w of works)for(const b of boxes)if(!apart(b,body(w.x,w.z,w.a,1.9,7.4,'aed','aed')))S.brushed.add(b.type+' '+b.id+' at '+w.x.toFixed(0)+','+w.z.toFixed(0))
     for(const b of boxes)if(/^haagis/.test(b.type)&&Math.hypot(b.x-X,b.z-Z)<+o.radius){S.tows++;if(grass(b))S.off++}
     for(let a=0;a<boxes.length;a++)for(let b=0;b<a;b++)if(boxes[a].id!==boxes[b].id&&Math.hypot(boxes[a].x-X,boxes[a].z-Z)<+o.radius&&Math.abs(boxes[a].x-boxes[b].x)<20&&!apart(boxes[a],boxes[b])){S.through++;const key=boxes[a].id+'|'+boxes[b].id;const r=S.pairs.get(key)||{a:boxes[a].type+' '+boxes[a].id,b:boxes[b].type+' '+boxes[b].id,x:Math.round(boxes[a].x),z:Math.round(boxes[a].z),from:Math.round(secs),secs:0};r.secs++;S.pairs.set(key,r)}
   }
@@ -77,11 +90,13 @@ async function run(name,[X,Z],start){
   return S
 }
 for(const name of /^-?[\d.]+,/.test(o.at)?[o.at]:o.at.split(',')){
-  const at=places[name]||name.split(',').map(Number),sum={cars:0,n:0,metres:0,stood:0,queued:0,through:0,off:0,tows:0,slid:0,leaps:0,steps:0,worst:0,whose:'',stands:[],pairs:[]}
-  for(let k=0;k<+o.starts;k++){const s=await run(name,at,1000+k*777);for(const f of ['cars','n','metres','stood','queued','through','off','tows','slid','leaps','steps'])sum[f]+=s[f];if(s.worst>sum.worst){sum.worst=s.worst;sum.whose=s.whose}sum.stands.push(...s.stands);sum.pairs.push(...s.pairs.values())}
+  const at=places[name]||name.split(',').map(Number),sum={cars:0,n:0,metres:0,stood:0,queued:0,through:0,off:0,tows:0,slid:0,leaps:0,steps:0,worst:0,whose:'',stands:[],pairs:[],brushed:[]}
+  for(let k=0;k<+o.starts;k++){const s=await run(name,at,1000+k*777);for(const f of ['cars','n','metres','stood','queued','through','off','tows','slid','leaps','steps'])sum[f]+=s[f];if(s.worst>sum.worst){sum.worst=s.worst;sum.whose=s.whose}sum.stands.push(...s.stands);sum.brushed.push(...s.brushed);sum.pairs.push(...s.pairs.values())}
   const free=sum.stands.filter(s=>s.light<s.for*.5),top=l=>Math.round(Math.max(0,...l.map(s=>s.for)))
   console.log(name.padEnd(10),'cars',(sum.cars/sum.n).toFixed(1).padStart(5),' km/h',(sum.metres/sum.cars*3.6).toFixed(1).padStart(5),' stood %',(100*sum.stood/sum.cars).toFixed(1).padStart(5),' in a queue %',(100*sum.queued/sum.cars).toFixed(1).padStart(5),' longest s',String(top(free)).padStart(4),' in a queue',String(top(sum.stands)).padStart(4),' over 60 s',String(sum.stands.filter(s=>s.for>60).length).padStart(3),' one in another s',sum.through,'pairs',sum.pairs.length,'with a trailer',sum.pairs.filter(q=>/haagis/.test(q.a+q.b)).reduce((n,q)=>n+q.secs,0),' trailer past the kerb %',(100*sum.off/sum.tows).toFixed(1),' sideways %',(100*sum.slid/sum.steps).toFixed(2),'leaps',sum.leaps,'worst m',sum.worst.toFixed(2),sum.whose)
   for(const s of sum.stands.sort((a,b)=>b.for-a.for).slice(0,+o.list))console.log('    ',s.type,s.id,'at',s.x.toFixed(0)+','+s.z.toFixed(0),'from',s.from,'for',s.for.toFixed(0),'queued',s.light,s.end?'at the end of its road':'')
   for(const q of sum.pairs.sort((a,b)=>b.secs-a.secs).slice(0,+o.list))console.log('     in one another',JSON.stringify(q))
+  if(+o.works)console.log('     into the fences:',sum.brushed.length,sum.brushed.join(' | '))
+  if(sum.leaps||100*sum.slid/sum.steps>.02||sum.steps<1000)bad=1
 }
-process.exit(0)
+process.exit(o.strict?bad:0)

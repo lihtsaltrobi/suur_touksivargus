@@ -9,6 +9,7 @@ Rob, 31 December 2026: "the aim is realistic physics, solved optimally", and it 
 - `public/phys.js`: the one face for the game's scripts. `load()` answers null where the part is missing, and then the old rules go on.
 - What touches what, joints and rest come from Rapier's Rust crate, kept behind our own interface (`tuum-phys/src/world.rs`), so that it can be
   exchanged. Tyres, suspension, water, lift and rolling resistance are our own.
+- What drives by itself has a lighter body of its own, in flat numbers and ready to be moved here: [driving.md](driving.md) (B2388).
 - The world counts from an origin near the things (f32 inside, metres of the map in f64 outside), so nothing trembles far from Tallinn's centre (how the picture keeps still there: the end of this page).
 - When everything lies still no step is made at all.
 - The same start gives the same end, bit for bit, in the browser, on Windows and on the Xbox (`tests/phys.test.mjs`).

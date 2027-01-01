@@ -3,6 +3,8 @@
 What is drawn as solid at body height (0.5–1.5 m over the ground) must stop who walks into it. Drawing and stopping are two lists: a mesh alone
 stops nobody.
 
+Traffic steers round or brakes for what stands in the street: [driving.md](driving.md).
+
 ## Making it solid
 
 - **A thing of a tile:** `t.solids.push(solid(x,z,w,d,top,a))` (`public/shapes.js`) for walls and buildings, `t.props.push(post(x,z,r,top))` or `slab(x,z,w,d,top,a)`

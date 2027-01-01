@@ -137,7 +137,7 @@ test('a siren claims the road ahead: cars in it are shoved aside, crossing cars 
   assert.ok(clearance({x:6,y:0,z:-12},Math.PI/2,false,pieces)<3)
   assert.equal(clearance({x:3,y:0,z:-12},0,false,pieces),Infinity)
   // The chase car is not ticked by the traffic (road-art.js returns on car.pursuit), so no stop line holds it.
-  assert.match(readFileSync(new URL('../public/road-art.js',import.meta.url),'utf8'),/if\(car\.pursuit\|\|car\.stolen\)return/)
+  assert.match(readFileSync(new URL('../public/road-art.js',import.meta.url),'utf8'),/if\(car\.pursuit\|\|car\.stolen\)\{if\(wheels4\)wheels4\.on=false;return\}/)
 })
 
 test('the player who crosses a stop line at red in front of police gets the speeding star',()=>{
