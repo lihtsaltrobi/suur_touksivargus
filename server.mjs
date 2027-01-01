@@ -8,7 +8,7 @@ import {fileURLToPath} from 'node:url'
 import {WebSocketServer} from './server/ws/wrapper.mjs'
 import {send,broadcast} from './server/send.mjs'
 import {PROTOCOL,admits,asked} from './public/protocol.js' // B1621
-import {archiveBlocks,archiveWays,bundledWater,data,bundled,venues,transit,country,useElevationCache,closeCaches,nearLine,drivenLine,streetSearch,shopSource,depots,carParks} from './server/geo.mjs'
+import {archiveBlocks,roadWays,bundledWater,data,bundled,venues,transit,country,useElevationCache,closeCaches,nearLine,drivenLine,streetSearch,shopSource,depots,carParks} from './server/geo.mjs'
 import {search as addressSearch} from './public/address-search.js'
 import {elevationPath} from './server/elevation.mjs'
 import {mediaPath,mediaFile} from './server/media.mjs' // B1522
@@ -701,7 +701,7 @@ const sleigh=santaKeeper(process.env.GRAFFITI_DB,santaMode(process.env.SANTA),!!
 // B2011: the parties, the missions and what they leave behind (server/party.mjs, mission.mjs, mission-book.mjs).
 const missionLog=missionBook(process.env.GRAFFITI_DB)
 // B2012: the ground their characters walk on: the bundled map, no network.
-const missionGround=groundKeeper({blocks:archiveBlocks,ways:archiveWays,water:bundledWater,
+const missionGround=groundKeeper({blocks:archiveBlocks,ways:roadWays,water:bundledWater,
   old:async(i,j)=>JSON.parse(gunzipSync(await data('oldtown',i,j))),roads:async(i,j)=>JSON.parse(gunzipSync(await data('roads',i,j)))})
 const quietPerks=new Map(),missions=missionEngine({ground:missionGround,answers:(uid,part,pick,chose)=>w.wasteStory?.answers(uid,part,pick,chose),helpBy:uid=>helpOf(missionLog,quietPerks,uid),keep:(who,id,o,now)=>missionLog.keep(who,id,o,now),batch:missionLog.batch})
 const parties=partyDesk({book:missionLog,pack:o=>missions.pack(o),unpack:(r,o,now)=>missions.unpack(r,o,now)})
@@ -926,7 +926,7 @@ w.homeGames={billiard:billiards(w,{book:billiardBook(process.env.GRAFFITI_DB),fa
   homepoker:homePoker(w,{book:pokerBook(process.env.GRAFFITI_DB),guest:guestIn,fault:e=>quiet.hit('error','home-poker',fault(e),'home-poker')})}
 setInterval(()=>{const now=Date.now();for(const k in w.homeGames)w.homeGames[k].tick(now)},100).unref()
 w.explorer=explorer // B2102
-const steps=follower({ways:archiveWays,map:streetBook,known:explorer.has,found:(p,id,now)=>explorerFound(w,p,id,now)})
+const steps=follower({ways:roadWays,map:streetBook,known:explorer.has,found:(p,id,now)=>explorerFound(w,p,id,now)})
 setInterval(()=>{const now=Date.now();for(const p of peers.values())steps.look(p,now).catch(e=>quiet.hit('error','explorer',fault(e),'explorer'))},1000).unref()
 w.line=drivenLine // B2238
 // B2008: the codes that tie another device to a player. LINK_LIFE shortens them on a test server only.

@@ -11,8 +11,8 @@ import {missionOf} from '../public/missions.js'
 const {values:o}=parseArgs({options:{foes:{type:'string'},kind:{type:'string',default:'fight'},parties:{type:'string',default:'20'},each:{type:'string',default:'6'}}})
 let base={}
 if(o.foes){
-  const {gunzipSync}=await import('node:zlib'),{archiveBlocks,archiveWays,bundledWater,data}=await import('../server/geo.mjs'),{groundKeeper,refill}=await import('../server/mind-ground.mjs')
-  const json=async(k,i,j)=>JSON.parse(gunzipSync(await data(k,i,j))),ground=groundKeeper({blocks:archiveBlocks,ways:archiveWays,water:bundledWater,old:(i,j)=>json('oldtown',i,j),roads:(i,j)=>json('roads',i,j)})
+  const {gunzipSync}=await import('node:zlib'),{archiveBlocks,roadWays,bundledWater,data}=await import('../server/geo.mjs'),{groundKeeper,refill}=await import('../server/mind-ground.mjs')
+  const json=async(k,i,j)=>JSON.parse(gunzipSync(await data(k,i,j))),ground=groundKeeper({blocks:archiveBlocks,ways:roadWays,water:bundledWater,old:(i,j)=>json('oldtown',i,j),roads:(i,j)=>json('roads',i,j)})
   const from=missionOf('proovkaks'),at=(x,z)=>({x:-2590+x,z:-470+z}),n=+o.foes,kind=o.kind
   const part={fight:{at:at(2,-10),n},sneak:{to:{...at(900,900),r:4},n,guards:Array.from({length:n},(_,i)=>({way:[at(-40+i*6,-30),at(-40+i*6,5)]}))},chase:{from:Array.from({length:n},(_,i)=>at(48+i*5,20)),n}}[kind]
   const def={...from,steps:[{id:'a',text:'t',cp:at(12,46),do:[{kind,text:'t',...part}]}]}

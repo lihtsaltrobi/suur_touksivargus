@@ -24,7 +24,7 @@ import {launch,open} from './shots.mjs'
 import {gunzipSync} from 'node:zlib'
 import {next,router,pick} from './mission-bot.mjs'
 import {groundKeeper,refill} from '../server/mind-ground.mjs'
-import {archiveBlocks,archiveWays,bundledWater,data} from '../server/geo.mjs'
+import {archiveBlocks,roadWays,bundledWater,data} from '../server/geo.mjs'
 import {client} from './mission-client.mjs'
 import {missionOf} from '../public/missions.js'
 import {cpOf,bandOf} from '../public/mission-rules.js'
@@ -38,7 +38,7 @@ for(const q of o.pick.split(',').filter(Boolean)){const [k,v]=q.split('=');pick[
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),tag=Date.now().toString(36).slice(-3),def=missionOf(o.mission),n=+o.players,real=Math.min(n,3,+o.pages)
 if(!def)throw Error('no mission '+o.mission)
 // The same ground the server has, for the way of the ones who play.
-const json=async(k,i,j)=>JSON.parse(gunzipSync(await data(k,i,j))),free=groundKeeper({blocks:archiveBlocks,ways:archiveWays,water:bundledWater,old:(i,j)=>json('oldtown',i,j),roads:(i,j)=>json('roads',i,j)})(def.solid,def.bare)
+const json=async(k,i,j)=>JSON.parse(gunzipSync(await data(k,i,j))),free=groundKeeper({blocks:archiveBlocks,ways:roadWays,water:bundledWater,old:(i,j)=>json('oldtown',i,j),roads:(i,j)=>json('roads',i,j)})(def.solid,def.bare)
 for(const t=Date.now();Date.now()-t<15e3&&!free.ready([def.start,...def.steps.map((s,i)=>cpOf(def,i))]);)await sleep(50)
 free.drive(def.start,{x:def.start.x+100,z:def.start.z});await sleep(600)
 if(o.shots)mkdirSync(o.shots,{recursive:true})

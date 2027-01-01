@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib'
 import {world,party} from './mission-world.mjs'
 import {router} from '../dev/mission-bot.mjs'
 import {groundKeeper,refill} from '../server/mind-ground.mjs'
-import {archiveBlocks,archiveWays,bundledWater,data} from '../server/geo.mjs'
+import {archiveBlocks,roadWays,bundledWater,data} from '../server/geo.mjs'
 import {B,newTrail,note,along} from '../server/minds.mjs'
 import {go,sees,unseen,FIRST,states} from '../public/mind-rules.js'
 import {S,C,F} from '../public/mission-foes.js'
@@ -198,9 +198,9 @@ test('somebody who joins midway hears of everybody within two seconds; who is no
   assert.equal(b.cast.size,2);for(const [i,f] of a.cast)assert.ok(gap(f,b.cast.get(i))<1e-9);assert.equal(c.cast.size,0);g.done()
 })
 test('the proof mission by the real map: nobody ever stands in a house, alone and by six',async()=>{
-  const json=async(k,i,j)=>JSON.parse(gunzipSync(await data(k,i,j))),keep=groundKeeper({blocks:archiveBlocks,ways:archiveWays,water:bundledWater,old:(i,j)=>json('oldtown',i,j),roads:(i,j)=>json('roads',i,j)})
+  const json=async(k,i,j)=>JSON.parse(gunzipSync(await data(k,i,j))),keep=groundKeeper({blocks:archiveBlocks,ways:roadWays,water:bundledWater,old:(i,j)=>json('oldtown',i,j),roads:(i,j)=>json('roads',i,j)})
   const s=missionOf('proovkaks').start,free=keep(),l=[];for(let x=-150;x<=300;x+=150)for(let z=-150;z<=300;z+=150)l.push({x:s.x+x,z:s.z+z})
-  await until(free,...l);free.drive(s,{x:s.x+100,z:s.z+50});await new Promise(r=>setTimeout(r,400))
+  await until(free,...l);for(let k=0;k<200&&(refill(),!free.drive(s,{x:s.x+100,z:s.z+50}));k++)await new Promise(r=>setTimeout(r,100)) // B2425: the streets are here when they are
   for(const n of [1,6]){
     const g=world({ground:keep}),all=party(g,n,'proovkaks');let bad=[],most=0
     const routes=all.map(()=>router(free,refill)),route=(a,b)=>routes[Math.max(0,all.findIndex(q=>q.p===a))](a,b)
