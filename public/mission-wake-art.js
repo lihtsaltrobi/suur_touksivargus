@@ -1,12 +1,11 @@
 // B2394: how the kind `wake` (mission-wake.js) looks: the sea, the stones and the lent boats of `salvage`, the boat that flees with its captain, and what it throws overboard; its words.
 import {T,sign,dispose} from './art.js'
 import {thing} from './mission-art.js'
-import {seaArts,seaDoes} from './mission-sea-art.js'
+import {seaArts,seaDoes,seaLevel} from './mission-sea-art.js'
 import {toSea,ofSea,swellOf} from './mission-sea.js'
 import {K} from './mission-wake.js'
 import {rival,sample} from './mission-cast.js'
-import {boatModel,deckAt,shove} from './boats.js'
-import {ride,surface} from './boat-rules.js'
+import {boatModel,shove} from './boats.js'
 import * as sound from './sound.js'
 import {G,p,net,outside,distance} from './game.js'
 const none={c:[],need:0,got:0,kand:0,riv:0,hit:{}},FAR=420
@@ -16,7 +15,7 @@ export const wakeArts={wake(o){
     cast:()=>boat?[{i:0,x:boat.g.position.x,z:boat.g.position.z}]:[],from:()=>boat?.g.position,
     draw(s,now,time,v,m,body){
       const dt=Math.min(.1,Math.max(.001,time-last));last=time;water.draw(none,now,time,v,m,body)
-      if(y===null){const q=deckAt(d.home.x,d.home.z)-ride+surface;if(!Number.isFinite(q))return;y=q}
+      if(y===null){y=seaLevel(d.home.x,d.home.z);if(y===null)return}
       const q=sample(0,now,dt)
       if(q){
         boat??=(()=>{const c=rival(d.name,0,{person:def().folk[d.who]});boatModel(c.g,'kaater',0xe8762c);sign(c.g,'KANDI ABI',0,2.5,.6,2.2,.4,'#e8762c','#fff9e9',true);return c})()
