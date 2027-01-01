@@ -3,12 +3,22 @@
 // dodgy parcel. More of them in Lasnamäe, Kopli and Ida-Virumaa (poll #19448). Pure rules for shady.js
 // and the tests; they notice, chase and give up like the street canvassers (canvass-rules.js step).
 export {step,dodging,notice,lose} from './canvass-rules.js'
+import {lived} from './street-events-rules.js'
 
 // Ida-Virumaa: everything east of about 26.9° E (projection.js), from Kunda's side to Narva.
 export const eastOf=123000
+// rob, 2.1.2027: too many of them, above all beside highways, where nobody would stand. One hangs about where people live: at
+// least HOUSES houses within NEAR m (street-events-rules.js), by a street that is no main road, no ramp and no fast one.
+export const SLOW=50
+// The lists of a tile's houses: as drawn, and as they came, for the Old Town's are taken out of the first (oldtown.js).
+export const housesOf=t=>[t.blocks,t.sources?.tile,t.sources?.houses].filter(l=>l?.length)
+export const loiters=(way,blocks,x,z)=>{
+  if(!way.name||way.link||way.ref||way.oneway&&way.width>7||way.limits?.some(l=>l[2]>SLOW))return false
+  return blocks.some(l=>lived(l,x,z))
+}
 // Seconds this player is left alone after one of them: in hot spots less, in other towns longer, none in the country.
 // B1711: counted from when the last one has gone (andres: Tõnu asking for a smoke came far too often); was 45 and 240.
-export const every={hot:150,town:480}
+export const every={hot:420,town:1200}
 export function rate([,city='',district='',quarter='']=[],x=0){
   if(x>eastOf||district==='Lasnamäe linnaosa'||quarter==='Kopli asum')return every.hot
   return city?every.town:0

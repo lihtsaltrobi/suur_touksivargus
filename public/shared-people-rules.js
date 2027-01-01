@@ -230,7 +230,7 @@ export function allow(s,now){
 
 // ---- What the pages work out by themselves.
 // Whether anybody comes there this time, by its seed: to a place for those who need help four times of five, the shady types by the quarter.
-export const HOT=.9,TOWN=.4,CARE=.8,GANG=.5
+export const HOT=.35,TOWN=.1,CARE=.8,GANG=.5
 export const present=(seed,share)=>dice(seed,3)<share
 // Their time is up: they walk off along the street for OFF s, then they are gone.
 export const OFF=7

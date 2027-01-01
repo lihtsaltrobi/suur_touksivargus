@@ -12,18 +12,15 @@ const tabs=[],folds=new Map(),signs={next:'✦',open:'✦',done:'✓',unknown:'?
 export const tab=o=>{tabs.push(o);return o}
 let box=null,head,title,line,count,row,body,atlas,on='',shape='',drawn='',next=0,sure='',sureTill=0,chosen=''
 const now=()=>tabs.find(t=>t.id===on)||tabs[0]
-const kept=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}return null}
 const low=()=>innerHeight<=560&&innerWidth>=640,upright=()=>innerWidth<=760&&!low()
-// The shape: shut, or open beside the map; upright one of three heights. Each kind of screen remembers its own.
+// The shape: shut, or open beside the map; upright one of three heights. rob, 2.1.2027: the map opens whole, the list only when asked for.
 const key=()=>'kaardipaneel-'+(upright()?'pusti':low()?'kulili':'lai')
 const shapes=()=>upright()?['shut','half','full']:['shut','open']
-function first(){const v=kept(key());return shapes().includes(v)?v:upright()||low()?'shut':'open'}
-function be(s,keep=true){
+function be(s){
   const was=w.map.middle();shape=s
   for(const k of ['shut','open','half','full'])box.classList.toggle(k,k===s)
   atlas.classList.toggle('upright',upright());atlas.classList.toggle('side',s==='open');atlas.classList.toggle('sheet',s==='half'||s==='full')
   head.setAttribute('aria-expanded',s!=='shut');head.title=s==='shut'?'Ava (J)':'Pane kokku'
-  if(keep)kept(key(),s)
   w.map.keep(was);if(s!=='shut')draw(true)
 }
 export const shut=()=>atlas?.close()
@@ -31,7 +28,7 @@ export const shut=()=>atlas?.close()
 export function show(id,start){
   if(id)on=id
   if(!atlas.open)$('openMap').click()
-  if(shape==='shut')be(upright()?'half':'open',false)
+  if(shape==='shut')be(upright()?'half':'open')
   draw(true);if(start)choose(start)
 }
 
@@ -160,9 +157,9 @@ onSetup(()=>{
   let was=''
   w.map.opening=()=>{
     if(w.trip&&!w.trip.toldOf.includes(told))w.trip.toldOf.push(told) // the trip comes later than this
-    was=key();be(tabs.some(t=>t.asks?.())?upright()?'half':'open':first(),false);for(const t of tabs)t.opened?.();draw(true)
+    was=key();be('shut');for(const t of tabs)t.opened?.();draw(true)
   }
-  addEventListener('resize',()=>{if(atlas.open&&key()!==was){was=key();be(first(),false)}})
+  addEventListener('resize',()=>{if(atlas.open&&key()!==was){was=key();be('shut')}})
   atlas.addEventListener('close',()=>{for(const t of tabs)t.seen?.();body.replaceChildren();drawn='';tell()})
 })
 onUi(620.7,()=>{const t=performance.now();if(t<next||!box)return;next=t+1000;if(sure&&t>=sureTill)sure='';draw();if(!atlas.open)tell()})

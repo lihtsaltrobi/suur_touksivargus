@@ -90,18 +90,23 @@ const boxOf=w=>{let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;for(const [x,z
 const crossed=(all,own,x,z)=>all.some(o=>x>o.a&&x<o.c&&z>o.b&&z<o.d&&o.w!==own&&o.w.name!==own.name&&toLine(o.w.line,x,z)<CROSSING)
 // Where a kind may be.
 export const suits=(kind,q)=>kinds[kind].where.includes(q.type)&&!(kind==='toru'&&q.cross)
-export function streetSpots(ways,i,j,out=[],rails=null){
+// rob, 2.1.2027: nobody plays, films or sells ice cream beside a highway. A spot has HOUSES houses within NEAR m and its street is no
+// fast one. blocks: lists of the tile's houses (the same in every browser); without them only the speed counts.
+export const HOUSES=4,NEAR=60
+export const lived=(blocks,x,z)=>{let n=0;for(const b of blocks){const q=b.line?.[0];if(q&&Math.abs(q[0]-x)<NEAR&&Math.abs(q[1]-z)<NEAR&&++n>=HOUSES)return true}return false}
+const quick=w=>!!w.link||!!w.limits?.some(l=>l[2]>50)
+export function streetSpots(ways,i,j,out=[],rails=null,blocks=null){
   const all=(ways||[]).filter(w=>w?.line?.length>1&&w.width>=4&&!w.ferry&&!w.bridge&&!w.passage).map(boxOf)
   for(const way of ways||[]){
     const line=way?.line
-    if(!line||line.length<2||!way.name||way.bridge||way.passage||way.ferry||way.bike||!(way.width>=4))continue
+    if(!line||line.length<2||!way.name||way.bridge||way.passage||way.ferry||way.bike||!(way.width>=4)||quick(way))continue
     const type=way.width>=7?'street':'side'
     let run=0,next=step/2
     for(let k=1;k<line.length&&out.length<400;k++){
       const [x0,z0]=line[k-1],dx=line[k][0]-x0,dz=line[k][1]-z0,len=Math.hypot(dx,dz)
       while(len>0&&next<=run+len){
         const f=(next-run)/len,x=x0+dx*f,z=z0+dz*f
-        if(inside(x,z,i,j)&&!byFixed(x,z)&&!rails?.some(l=>l?.length>1&&toLine(l,x,z)<way.width/2+railGap))out.push({x:Math.round(x*10)/10,z:Math.round(z*10)/10,a:Math.round(Math.atan2(dx,dz)*1000)/1000,w:way.width,type,...crossed(all,way,x,z)&&{cross:true}})
+        if(inside(x,z,i,j)&&!byFixed(x,z)&&(!blocks||blocks.some(l=>lived(l,x,z)))&&!rails?.some(l=>l?.length>1&&toLine(l,x,z)<way.width/2+railGap))out.push({x:Math.round(x*10)/10,z:Math.round(z*10)/10,a:Math.round(Math.atan2(dx,dz)*1000)/1000,w:way.width,type,...crossed(all,way,x,z)&&{cross:true}})
         next+=step
       }
       run+=len
@@ -110,7 +115,7 @@ export function streetSpots(ways,i,j,out=[],rails=null){
   return out
 }
 // All the spots of cell i,j: its fixed ones first, then its streets (null while its tile has not loaded).
-export const spotsIn=(i,j,ways,rails)=>ways?streetSpots(ways,i,j,fixedIn(i,j),rails):null
+export const spotsIn=(i,j,ways,rails,blocks)=>ways?streetSpots(ways,i,j,fixedIn(i,j),rails,blocks):null
 
 // ---- When. Does cell i,j host an event in period n? The block's cells in the hash's order, the first perBlock.
 export function hosts(i,j,n){

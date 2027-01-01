@@ -14,6 +14,7 @@ import {folk,isDown} from './folk.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc} from './npc-motion.js'
 import * as R from './street-events-rules.js'
+import {housesOf} from './shady-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {give} from './snack.js'
@@ -38,7 +39,7 @@ function spotsOf(i,j){
   if(!t?.built)return null
   const had=spotCache.get(t)
   if(had)return had
-  const s=R.spotsIn(i,j,t.ways,[...t.rails,...t.trams||[],...t.driven?.trams||[]]);spotCache.set(t,s);return s
+  const s=R.spotsIn(i,j,t.ways,[...t.rails,...t.trams||[],...t.driven?.trams||[]],housesOf(t));spotCache.set(t,s);return s
 }
 
 // ---- The look of each role.

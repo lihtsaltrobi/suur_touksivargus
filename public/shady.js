@@ -11,7 +11,7 @@ import {stepNpc} from './npc-motion.js'
 import {T,box,orb,group,sign,figureSteps,dispose} from './art.js'
 import {begin,late,finish as whole} from './build-steps.js'
 import {sharer} from './picture-share.js'
-import {rate,every,kindOf,names,calls,answers,outcome,step,parting,parted,shout} from './shady-rules.js'
+import {loiters,housesOf,rate,every,kindOf,names,calls,answers,outcome,step,parting,parted,shout} from './shady-rules.js'
 import {nearest,along,pace} from './canvass-rules.js'
 import {labelsAt} from './areas.js'
 import {walkerWays} from './walker-ways-rules.js' // B1778
@@ -46,7 +46,7 @@ function spot(seed,q,tile){
     const o=along(best.way.line,best.n.s)
     for(const side of seed%2?[1,-1]:[-1,1]){
       const k=(best.way.width/2+1.4)*side,at={x:o.x+Math.cos(o.a)*k,z:o.z-Math.sin(o.a)*k,a:o.a}
-      if(Math.abs(at.x-q.x)<76&&Math.abs(at.z-q.z)<76&&walkerWays(tile).free(best.way,at.x,at.z))return at
+      if(Math.abs(at.x-q.x)<76&&Math.abs(at.z-q.z)<76&&loiters(best.way,housesOf(tile),at.x,at.z)&&walkerWays(tile).free(best.way,at.x,at.z))return at
     }
   }
   return null

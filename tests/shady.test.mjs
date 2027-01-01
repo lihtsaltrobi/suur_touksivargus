@@ -1,9 +1,10 @@
 // B868: shady street types and what MUPO does (tickets, inspections, scooters on the pavement).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {rate,every,eastOf,kinds,kindOf,answers,outcome,fine,calls} from '../public/shady-rules.js'
+import {loiters,rate,every,eastOf,kinds,kindOf,answers,outcome,fine,calls} from '../public/shady-rules.js'
 import {ticket,fare,inspect,checkedIn,check,inspectors,onPavement} from '../public/mupo-rules.js'
 import {distance} from '../public/shapes.js'
+import {HOUSES,NEAR,streetSpots} from '../public/street-events-rules.js'
 
 test('shady types are thicker in Lasnamäe, Kopli and Ida-Virumaa, rare in other towns and absent in the country',()=>{
   assert.equal(rate(['Harju maakond','Tallinn','Lasnamäe linnaosa','Seli asum']),every.hot)
@@ -56,4 +57,17 @@ test('the pavement is beside a street, not on its carriageway or a crossing one'
   assert.equal(onPavement([street],10,12,distance),false)
   assert.equal(onPavement([street,cross],1,5.5,distance),false)
   assert.equal(onPavement([{line:[[-50,0],[50,0]],width:3}],10,2.5,distance),false)
+})
+test('one of them hangs about among houses by a slow street, never by a highway or in the open',()=>{
+  const houses=(n,d=20)=>[Array.from({length:n},(_,i)=>({line:[[d,i*6],[d+8,i*6],[d+8,i*6+5]]}))],street={name:'Pae tänav',line:[[0,-50],[0,50]],width:7}
+  assert.equal(loiters(street,houses(HOUSES),0,0),true)
+  assert.equal(loiters(street,houses(HOUSES-1),0,0),false)
+  assert.equal(loiters(street,houses(9,NEAR+5),0,0),false)
+  for(const o of [{name:''},{ref:'9'},{link:1},{limits:[[0,50,90]]},{oneway:1,width:9}])assert.equal(loiters({...street,...o},houses(9),0,0),false,JSON.stringify(o))
+})
+test('no street scene by a highway: its spots are among houses on slow streets',()=>{
+  const way={name:'Pae tänav',line:[[0,-120],[0,120]],width:7},homes=[Array.from({length:9},(_,i)=>({line:[[20,i*6]]}))]
+  assert.ok(streetSpots([way],0,0,[],null,homes).length)
+  assert.equal(streetSpots([way],0,0,[],null,[[]]).length,0)
+  assert.equal(streetSpots([{...way,limits:[[0,240,90]]}],0,0,[],null,homes).length,0)
 })
