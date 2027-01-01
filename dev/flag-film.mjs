@@ -14,16 +14,16 @@ const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.
 // beside a flag: off: [to the right, up, on] of it in metres; of one that moves, by the way it goes.
 const scenes={
   column:{at:[540,500],eye:[519.5,492,5],look:[510,479.5,9],winds:[0,.45,1.7]},
-  hermann:{find:()=>window.test.cloth.flags.find(f=>f.size[0]>7),off:[-13,3,17],winds:[0,.45,1.7]},
-  kardla:{at:[-113372,47478],find:()=>window.test.cloth.flags.filter(f=>f.size[0]===1.7).sort((a,b)=>Math.hypot(a.own?.x-window.g.p.x,a.own?.z-window.g.p.z)-Math.hypot(b.own?.x-window.g.p.x,b.own?.z-window.g.p.z))[0],off:[8,-1.5,12],winds:[.45,1.7]},
-  bus:{at:[541,594],before:()=>{window.test.motorcade.host('FI')},find:()=>window.fastest(.3),off:[2.1,.35,1.9],winds:[.45]},
+  hermann:{find:()=>globalThis.test.cloth.flags.find(f=>f.size[0]>7),off:[-13,3,17],winds:[0,.45,1.7]},
+  kardla:{at:[-113372,47478],find:()=>globalThis.test.cloth.flags.filter(f=>f.size[0]===1.7).sort((a,b)=>Math.hypot(a.own?.x-globalThis.g.p.x,a.own?.z-globalThis.g.p.z)-Math.hypot(b.own?.x-globalThis.g.p.x,b.own?.z-globalThis.g.p.z))[0],off:[8,-1.5,12],winds:[.45,1.7]},
+  bus:{at:[541,594],before:()=>{globalThis.test.motorcade.host('FI')},find:()=>globalThis.fastest(.3),off:[2.1,.35,1.9],winds:[.45]},
   // The line starts where it will: the player goes there.
-  motorcade:{at:[488,1300],before:()=>{window.test.motorcade.host('FI')},find:()=>{
-    const m=window.test.motorcade,l=window.test.cloth.flags.filter(f=>f.size[0]===.42&&f.own?.fixed&&f.ref.deref()?.visible);if(!m.line){m.host('FI');m.spawn()}
-    const f=l[0];if(f&&f.own.far>70&&!(window.__went>Date.now()-4000)){window.__went=Date.now();window.debug.teleport(f.own.x+6,f.own.z+6)}
-    return window.fastest(.42)},off:[1.9,.5,1.6],winds:[.45]},
+  motorcade:{at:[488,1300],before:()=>{globalThis.test.motorcade.host('FI')},find:()=>{
+    const m=globalThis.test.motorcade,l=globalThis.test.cloth.flags.filter(f=>f.size[0]===.42&&f.own?.fixed&&f.ref.deref()?.visible);if(!m.line){m.host('FI');m.spawn()}
+    const f=l[0];if(f&&f.own.far>70&&!(globalThis.__went>Date.now()-4000)){globalThis.__went=Date.now();globalThis.debug.teleport(f.own.x+6,f.own.z+6)}
+    return globalThis.fastest(.42)},off:[1.9,.5,1.6],winds:[.45]},
   // The yacht of the quay's show, under way at seven metres a second.
-  boat:{at:[-400,-2600],before:async()=>{const y=await import('./yacht.js'),s=y.display('film',{x:-400,z:-2700,a:1.2},0x25406b);window.g.onFrame(483.4,dt=>{s.pose.x-=Math.sin(1.2)*7*dt;s.pose.z-=Math.cos(1.2)*7*dt})},find:()=>window.fastest(1.05),off:[6,1.2,-4],winds:[.45]},
+  boat:{at:[-400,-2600],before:async()=>{const y=await import('/yacht.js'),s=y.display('film',{x:-400,z:-2700,a:1.2},0x25406b);globalThis.g.onFrame(483.4,dt=>{s.pose.x-=Math.sin(1.2)*7*dt;s.pose.z-=Math.cos(1.2)*7*dt})},find:()=>globalThis.fastest(1.05),off:[6,1.2,-4],winds:[.45]},
 }
 if(o.view){scenes.view={at:o.at.split(',').map(Number),view:o.view.split(',').map(Number),name:o.name,winds:[.45]};o.scenes='view'}
 const fps=+o.fps,wait=ms=>new Promise(r=>setTimeout(r,ms)),stills=o.stills?o.stills.split(',').map(Number):[]
