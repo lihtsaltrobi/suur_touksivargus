@@ -18,6 +18,7 @@ The places one drives to on the island (B2378): Ristimägi, Kassari with Sääre
 
 * A new house is a line in `houses` and a function of the same name (or of the name in `draw`). `u` along the front, `v` out of it, `y` up from its floor. `tests/hiiumaa.test.mjs` compares the drawing with the solids.
 * A flag on a pole: `flag({at, size, mast, look, high})` of what the function is given (`docs/cloth.md`).
+* The pasture of Kassari with its junipers (`pasture`, `pastured` in `hiiu-spit.js`) is there for everybody; the sheep, the camp and the guards belong to mission 4 of "Valetuli". Nothing grows on the guards' `rounds`.
 * A board is a line in `boards`. No jokes about the dead: Ristimägi and the chapel are told plainly.
 
 ## Crosses of the players

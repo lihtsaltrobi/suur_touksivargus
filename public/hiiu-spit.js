@@ -32,9 +32,12 @@ export const rocks=(()=>{
 export const treeless=(()=>{const o=[];for(let d=1640;d<length+20;d+=18)for(const e of [-26,0,26]){const [x,z]=beside(Math.min(d,length),e);o.push([x,z,17])}return o})()
 // B2394: an old pasture of Kassari: open grass with junipers round its edge and a few in the middle, [x, z, r] kept clear of trees. Nothing tall where the mission's sheep go.
 export const pasture=[[-109846,72886,72],[-109802,72815,30],[-109778,72780,20]]
+// The rounds of those who keep watch there in the mission (missions/lambad.js): nothing grows on them.
+export const rounds=[[[-109846,72866],[-109886,72872],[-109898,72896]],[[-109868,72926],[-109892,72948],[-109904,72918],[-109880,72904]],[[-109822,72912],[-109846,72950],[-109822,72946]]]
 export const pastured=(()=>{
   const walk=[[-109768,72768],[-109802,72812],[-109830,72848],[-109864,72880],[-109850,72906],[-109843,72926],[-109864,72922],[-109879,72929],[-109864,72902],[-109864,72880]],o=[]
-  const clear=(x,z)=>walk.some(([u,v],i)=>{const [a,b]=walk[Math.max(0,i-1)],l=Math.hypot(u-a,v-b)||1,k=Math.max(0,Math.min(1,((x-a)*(u-a)+(z-b)*(v-b))/l/l));return Math.hypot(x-a-(u-a)*k,z-b-(v-b)*k)<8.5})
+  const gap=(x,z,[a,b],[u,v])=>{const l=Math.hypot(u-a,v-b)||1,k=Math.max(0,Math.min(1,((x-a)*(u-a)+(z-b)*(v-b))/l/l));return Math.hypot(x-a-(u-a)*k,z-b-(v-b)*k)}
+  const clear=(x,z)=>walk.some((q,i)=>gap(x,z,walk[Math.max(0,i-1)],q)<8.5)||rounds.some(l=>l.some((q,i)=>gap(x,z,q,l[(i+1)%l.length])<2.6))
   for(let i=0;i<420;i++){const a=i*2.39996,r=71*Math.sqrt(noise(i,61)),x=-109846+Math.cos(a)*r,z=72886+Math.sin(a)*r;if(noise(i,62)>.12+.75*(r/71)**2.2||clear(x,z))continue;const h=.8+2.3*noise(i,63)**1.4;o.push([+x.toFixed(2),+z.toFixed(2),+h.toFixed(2),+(h*(.32+.3*noise(i,64))).toFixed(2)])}
   return o
 })()

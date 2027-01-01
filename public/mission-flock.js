@@ -23,6 +23,9 @@ export const canSee=(g,q)=>sees(g,q,F.range,F.half)
 export function odd({v,far,going}){return (v>F.tall?F.sus.tall:0)+(far>F.near?F.sus.alone*Math.min(2,far/F.near-.4):0)+(far<=F.near&&v<=F.tall&&v>F.still&&!going?F.sus.odd:0)}
 const step=(f,to,l)=>{const u=to.x-f.x,v=to.z-f.z,k=Math.hypot(u,v);if(k<1e-6)return 0;f.a=headingOf(u,v);const m=Math.min(l,k);f.x+=u/k*m;f.z+=v/k*m;return k-m}
 const round=l=>Array.isArray(l)&&l.length>1&&l.every(q=>q.length>1&&q.every(Number.isFinite))
+// Where somebody who was caught is put: towards the edge, as near to the flock as no guard would see them at once.
+export const BACK=35
+export function backAt(s,d){const l=gap(s.ram,d.edge);for(let k=Math.min(l,BACK);k<l;k+=6){const q={x:s.ram.x+(d.edge.x-s.ram.x)/l*k,z:s.ram.z+(d.edge.z-s.ram.z)/l*k};if(s.men.every(g=>gap(g,q)>F.range+2))return {...q,a:headingOf(s.ram.x-q.x,s.ram.z-q.z)}}return d.edge}
 export const flock={
   faults:d=>some(!at(d.herd)&&'herd',!(d.pens?.length>=3&&d.pens.every(at))&&'three pens',!(d.guards?.length&&d.guards.every(round))&&'guards',!(d.spots?.length&&d.spots.every(q=>at(q)&&q.verb&&q.name))&&'spots',!at(d.edge)&&'edge',!(d.n>=4&&d.n<=16)&&'n',!(d.most>=1)&&'most',
     d.guards?.some(l=>l.some(([x,z])=>d.edge&&Math.hypot(x-d.edge.x,z-d.edge.z)<F.range+2))&&'a guard at the edge'),
@@ -66,7 +69,7 @@ export const flock={
       if(Math.round(was*10)!==Math.round(now_*10))news=true
       if(was<.5&&now_>=.5&&now>s.told){s.told=now+9e3;env?.quip?.('odd')}
       if(now_>=1){
-        s.sus[q.m]=0;delete s.work[q.m];s.caught++;news=true;s.was[q.m]=null;bring.push({m:q.m,to:{...d.edge,x:d.edge.x+(q.m%3-1)*1.3}})
+        s.sus[q.m]=0;delete s.work[q.m];s.caught++;news=true;s.was[q.m]=null;{const b=backAt(s,d);bring.push({m:q.m,to:{...b,x:b.x+(q.m%3-1)*1.3}})}
         if(s.caught>=s.most)return {news:true,bring,lost:d.lost||'Nad tundsid su ära.',keep:{got:s.got}}
         env?.quip?.('caught',undefined,true);continue
       }
@@ -82,7 +85,7 @@ export const flock={
 }
 
 // ---- flood.
-export const W={period:9000,on:2600,warn:2300,back:5,carry:16,rest:2500}
+export const W={period:9000,on:2600,warn:2300,back:5,carry:16,rest:2500,calm:26,pull:.14,top:11}
 // What a wash does now: {on: it runs across, k: 0 to 1 through that; warn: ms until it comes}
 export function washAt(w,now){const t=(now+w.off)%W.period;return t<W.on?{on:true,k:t/W.on,left:0}:{on:false,k:0,left:W.period-t}}
 export const lineOfFlood=d=>lineOf(d.line)
@@ -98,7 +101,8 @@ export const flood={
     for(const q of men){const l=alongWay(d.line,q,s.l[q.m]??s.from);if(l!==null)s.l[q.m]=l}
     const ls=men.map(q=>s.l[q.m]).filter(Number.isFinite),best=Math.max(s.from,...ls)
     if(!s.t&&(best>s.from+4||now>s.born+9000)){s.t=now;news=true;env?.quip?.('starts')}
-    if(s.t)s.f=Math.max(s.f+d.speed/(1+.12*s.ease)*dt,best-120) // it never falls so far back that it is forgotten
+    // It is a little slower than a runner, but comes faster the further the last of them has got away, so that it is always there behind; each loss makes it milder.
+    if(s.t){const last=ls.length?Math.min(...ls):s.from,mild=1+.12*s.ease,away=last-s.f;s.f+=Math.min(W.top,d.speed+Math.max(0,away-W.calm*mild)*W.pull)/mild*dt}
     for(const q of men){
       if(now<(s.rest[q.m]||0)||!Number.isFinite(s.l[q.m]))continue
       const l=s.l[q.m];let to=null

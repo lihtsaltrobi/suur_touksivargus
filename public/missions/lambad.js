@@ -1,6 +1,7 @@
 // B2394: „Valetuli“ 4 „Lambanahas“ (docs/series.md): the crates are in a camp on a meadow of Kassari, and nobody counts sheep. In a fleece among them, past three
 // men, for a look into three places; then out along Sääretirp with the sea coming over it from behind. What the page says was written the evening before.
 import {some} from '../series-hiiumaa.js'
+import {rounds} from '../hiiu-spit.js'
 const P=(x,z,a)=>({x,z,...a!==undefined&&{a}}),h='hilja',j='juss',g='poiss',edge=P(-109768,72768,2.48)
 const camp=[{thing:'laagritelk',at:P(-109893,72926,-1.9)},{thing:'laagrituli',at:P(-109866,72912)},{thing:'kandibuss',at:P(-109836,72934,.5)},{thing:'laternakast',at:P(-109872,72886,.4)},{thing:'rannakast',at:P(-109875.5,72889,-.2)},{thing:'rannakast',at:P(-109869,72882.5,1.1)},{thing:'raamatulaud',at:P(-109884,72937,2.4)}]
 const spit=[[-110335,74469],[-110373,74493],[-110407,74523],[-110440,74553],[-110473,74584],[-110508,74612],[-110545,74637],[-110583,74662],[-110618,74690],[-110650,74721],[-110677,74757],[-110704,74793],[-110730,74829],[-110752,74869],[-110780,74903],[-110817,74929],[-110857,74948],[-110896,74966],[-110938,74979],[-110975,75004],[-111016,75022]]
@@ -15,7 +16,7 @@ export const mission={
     {id:'kari',text:'Kandi laager on keset lambakarja',cp:edge,hour:21.1,stand:[{who:j,at:P(-109762,72757,.9)}],show:camp,do:[
       {kind:'flock',text:'Uuri laagrit nagu lammas',herd:P(-109802,72812),n:11,most:3,edge,lost:'Kolm korda sama lammas. Nad hakkasid lugema.',
         pens:[P(-109830,72848),P(-109864,72880),P(-109850,72906),P(-109843,72926),P(-109864,72922),P(-109879,72929),P(-109864,72902)],
-        guards:[[[-109846,72866],[-109886,72872],[-109898,72896]],[[-109868,72926],[-109892,72948],[-109904,72918],[-109880,72904]],[[-109822,72912],[-109846,72950],[-109822,72946]]],
+        guards:rounds,
         spots:[{...P(-109870.2,72888.4),verb:'Nuusuta lahtist kasti',name:'lahtine kast'},{...P(-109838.6,72931),verb:'Piilu bussi',name:'buss'},{...P(-109882.6,72935.2),verb:'Näri raamatust leht välja',name:'raamat'}],
         talk:[{who:j,text:'Neljakäpukil oled lammas. Kahel jalal oled inimene, ja inimesi nad loevad.'},{who:j,text:'Püsi karja sees. Kui kari sööb, söö ka. Jäär on Leiger, tema kedagi ei kuula.'},{who:j,text:'Heina visates tuleb kari sinna, kuhu vaja. Seda kuulab ta küll.',wait:1}],
         quips:{odd:[{who:j,text:'Ta vaatab sind! Mine teiste juurde ja näri.'},{who:g,text:'Kas see lammas oli enne ka nii suur?'},{who:j,text:'Paigale! Lammas ei mõtle, lammas sööb.'}],
