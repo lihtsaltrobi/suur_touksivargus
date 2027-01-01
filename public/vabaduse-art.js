@@ -315,12 +315,15 @@ export function* openGround(t){
   if(!holds(t))return
   const mesh=t.groundMesh,geo=mesh.geometry,p=geo.attributes.position,index=geo.index.array,left=new index.constructor(index.length),pos=[]
   const span=k=>{const l=R.holes.flat().map(q=>q[k]);return [Math.min(...l)-(k?t.z:t.x),Math.max(...l)-(k?t.z:t.x)]},[x0,x1]=span(0),[z0,z1]=span(1)
+  const boxes=R.holes.map(l=>[Math.min(...l.map(q=>q[0])),Math.max(...l.map(q=>q[0])),Math.min(...l.map(q=>q[1])),Math.max(...l.map(q=>q[1]))])
   let n=0
   // Whether the triangle at i stays as it is; else what is left of it is laid anew.
   const cut=(a,b,c)=>{
     const x=[p.getX(a),p.getX(b),p.getX(c)],z=[p.getZ(a),p.getZ(b),p.getZ(c)]
     let rest=[[0,1,2].map(k=>[x[k]+t.x,z[k]+t.z])],hit=false
-    for(const hole of R.holes)rest=rest.flatMap(ring=>{const {out,inside}=R.without(ring,hole);if(!inside)return [ring];hit=true;return out})
+    // B2423: only the holes the triangle's own box meets: each of the others was cut with it all the same.
+    const west=Math.min(x[0],x[1],x[2])+t.x,east=Math.max(x[0],x[1],x[2])+t.x,north=Math.min(z[0],z[1],z[2])+t.z,south=Math.max(z[0],z[1],z[2])+t.z
+    for(let h=0;h<R.holes.length;h++)if(boxes[h][0]<=east&&boxes[h][1]>=west&&boxes[h][2]<=south&&boxes[h][3]>=north){const hole=R.holes[h];rest=rest.flatMap(ring=>{const {out,inside}=R.without(ring,hole);if(!inside)return [ring];hit=true;return out})}
     if(!hit)return true
     const ay=p.getY(a),by=p.getY(b),cy=p.getY(c),d=(x[1]-x[0])*(z[2]-z[0])-(x[2]-x[0])*(z[1]-z[0])
     const at=q=>{const u=q[0]-t.x-x[0],v=q[1]-t.z-z[0],f=(u*(z[2]-z[0])-(x[2]-x[0])*v)/d,g=((x[1]-x[0])*v-u*(z[1]-z[0]))/d;return [q[0]-t.x,ay+(by-ay)*f+(cy-ay)*g,q[1]-t.z]}
