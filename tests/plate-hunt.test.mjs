@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as R from '../public/plate-hunt-rules.js'
 import {plateOf} from '../public/plates-rules.js'
-import {plateBook,plateDesk,homeOf,busHome} from '../server/plate-hunt.mjs'
+import {plateBook,plateDesk,homeOf,busHome,rideAt} from '../server/plate-hunt.mjs'
 import {drivenLine} from '../server/geo.mjs'
 import {running,point,vehicleId} from '../public/transit.js'
 import {tripAt} from '../public/transit-late.js'
@@ -68,4 +68,8 @@ test('B2362: trailers and buses count too, where they are; trams and departures 
   const p=at(),near=at({x:bus.x,z:bus.z});d.read(p,[trailerId('haul-3'),trailerId(car(1)),trailerId('haul-4')],[],now);assert.equal(k.store.get('u1','tallinn').read,2)
   d.read(near,[bus.id],[],now+1e3);assert.equal(k.store.get('u1','tallinn').read,3)
   assert.match(d.take(near,bus.id,plateOf(bus.id).n,now+2e3).error,/Otsid numbrit 001/)
+})
+test('B2362: a shared ride is where its driver is, else where it was left',()=>{
+  const values={'ride:a':{x:5,z:6},'ride:b':{x:5,z:6,owner:7},'ride:c':{x:5,z:6,owner:8},'ride:d':{}},peers=new Map([[{}, {id:7,room:'city',x:90,z:80}],[{}, {id:8,room:'gym',x:1,z:1}]])
+  assert.deepEqual(['a','b','c','d','e'].map(id=>rideAt(values,peers,id)),[{x:5,z:6},{x:90,z:80},{x:5,z:6},null,null])
 })

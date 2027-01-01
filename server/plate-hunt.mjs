@@ -32,6 +32,12 @@ export function busHome(id,line,now){
   const q=/^bus:/.test(id)?parseId(id.slice(4)):null,r=q&&line(q.index);if(!r||r.mode===4)return null
   const s=tripAt(r,q.k,now/1000),at=s&&point(r,s.d);return at?{x:at.x,z:at.z,r:900}:null
 }
+// Where a shared ride is: with whoever drives it, else where it was left (values: the city's state; its keeper in rides.mjs has no places).
+export function rideAt(values,peers,id){
+  const r=values['ride:'+id];if(!r)return null
+  if(r.owner)for(const q of peers.values())if(q.id===r.owner&&q.room==='city')return {x:q.x,z:q.z}
+  return Number.isFinite(r.x)&&Number.isFinite(r.z)?{x:r.x,z:r.z}:null
+}
 const holds=45e3,freshly=120e3 // ms: how long a gift waits to be read; how long a car's number is one somebody may have in mind
 
 // money: {once(who,key,euros,now,reason)}. yards(x,z,from,to): places of standing cars out of the way, [{x,z,street}]. hunters: [{town,x,z}]. rideHome(id): where a ride of the shared state is, or null. line(i): a line of the timetable, or null.
