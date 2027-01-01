@@ -345,7 +345,7 @@ onFrame(505,dt=>{
       // B1149: a broken lamp (glass-rules.js, bit 0 front left .. 3 rear right; +x is right) has no halo, and the
       // pool on the road and the real beam shrink with the headlights left.
       const sides=f[0]?BOTH:ONE,small=f[0]?1:.75,out=v.lamps||0,ahead=lit(out,0),behind=lit(out,1)
-      if(night>.05&&d<110&&ahead&&f[0])inWay(v,f[0],Math.abs(f[2]-h));else ways2[0]=ways2[1]=Infinity
+      if(night>.05&&d<75&&ahead&&f[0])inWay(v,f[0],Math.abs(f[2]-h));else ways2[0]=ways2[1]=Infinity
       if(night>.05&&ahead&&g.road>0&&beams.length<ways.length){
         // B2410: from each lamp still whole (a cone stood out of the number plate of every car but the player's).
         const b=beamOn(ways[beams.length],v.o,bent,f[0],f[1],f[2]-h,out,high?'high':'low');b.level=g.road*ahead*small;b.colour=hue;b.foot=v.pos.y;b.own=!!(v.me&&beam&&!tired);b.d=d;b.far=Math.min(out&1?Infinity:ways2[0],out&2?Infinity:ways2[1]);beams.push(b)
