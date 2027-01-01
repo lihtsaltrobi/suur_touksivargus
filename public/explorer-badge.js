@@ -1,5 +1,6 @@
 // B2102: the badge: a shield on the back of whoever knows a whole town (q.badge, the town's name, from the server).
 import {T} from './art.js'
+import {badge as lights} from './hiiu-badge-rules.js' // B2417
 import {badgeOf} from './explorer-rules.js'
 const faces=new Map()
 function face(name){
@@ -10,7 +11,9 @@ function face(name){
   g.save();shield(.88);g.clip();g.fillStyle=b.dark;g.fillRect(0,0,128,160);g.fillStyle=b.pale
   if(b.shape===0)g.fillRect(0,0,128,40);else if(b.shape===1)g.fillRect(0,112,128,48);else if(b.shape===2){g.beginPath();g.moveTo(0,0);g.lineTo(64,0);g.lineTo(0,80);g.fill()}
   else if(b.shape===3){for(let k=0;k<3;k++)g.fillRect(0,112+k*14,128,7)}else{g.beginPath();g.moveTo(0,130);g.lineTo(64,100);g.lineTo(128,130);g.lineTo(128,160);g.lineTo(0,160);g.fill()}
-  g.fillStyle='#fff';g.strokeStyle=b.dark;g.lineWidth=10;g.lineJoin='round';g.font='1000 78px DM, Arial';g.textAlign='center';g.textBaseline='middle';g.strokeText(b.letter,64,78);g.fillText(b.letter,64,78);g.restore()
+  if(name===lights){g.fillStyle='#16324a';g.fillRect(0,0,128,160);g.fillStyle='#3f8f7a';g.fillRect(0,104,128,56);for(const [x,h,w,c] of [[34,46,15,'#f4f1e6'],[64,68,13,'#e0564a'],[94,54,12,'#f4f1e6']]){g.fillStyle=c;g.beginPath();g.moveTo(x-w,112);g.lineTo(x-w*.5,112-h);g.lineTo(x+w*.5,112-h);g.lineTo(x+w,112);g.fill();g.fillStyle='#ffca28';g.fillRect(x-5,100-h,10,11)}}
+  else{g.fillStyle='#fff';g.strokeStyle=b.dark;g.lineWidth=10;g.lineJoin='round';g.font='1000 78px DM, Arial';g.textAlign='center';g.textBaseline='middle';g.strokeText(b.letter,64,78);g.fillText(b.letter,64,78)}
+  g.restore()
   t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4
   faces.set(name,t);return t
 }

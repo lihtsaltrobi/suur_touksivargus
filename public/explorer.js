@@ -1,7 +1,7 @@
 // B2102: Avastaja, the explorer: how much of Estonia and of each of its towns one has been to, street by street. The server
 // finds the streets (server/explorer.mjs); here is the phone's app, the switch that colours them on the big map, the
 // words when a mark is reached. The badge of who knows a whole town is explorer-badge.js.
-import {onSetup,onUi,p,w,net,phoneApp,testApi} from './game.js'
+import {G,onSetup,onUi,p,w,net,phoneApp,testApi} from './game.js'
 import {el,mount,card,figure,facts,row,list,empty,heading,note,button,bar,segmented,input,redraw,keyed,select} from './phone-ui.js'
 import {toast} from './hud.js'
 import {mapPaint,mapSwitches} from './map-view.js'
@@ -35,7 +35,7 @@ const town=k=>typeof got.get(k)==='object'?got.get(k):null
 function sets(k){const t=town(k);if(!t)return null;const list=has(k);if(t.n!==list.length){t.n=list.length;t.has=new Set(list);t.seen=t.not=null}return t}
 
 // The page shows one's own badge from what the server said.
-function own(){if(view&&towns)p.badge=towns[view.worn]?.name}
+function own(){if(view&&towns)p.badge=towns[view.worn]?.name||G.hiiuBadge}
 function heard(m){
   if(m.view){
     if(view&&view.v!==m.view.v){towns=null;got.clear()} // a new map since

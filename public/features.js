@@ -346,6 +346,9 @@ import './kardla-art.js' // B2378: with kardla-houses.js
 import './kardla-work.js'
 import './hiiu-art.js' // B2378: with hiiu-things.js
 import './hiiu-work.js'
+import './hiiu-throw.js' // B2417
+import './hiiu-sheep.js'
+import './hiiu-stamps.js'
 import './lighthouse.js' // B2378
 import './birds.js' // B2100: with birds-art.js, nature-book.js and nature-room.js
 import './beasts.js' // B2103: with beasts-art.js and nature-kiosk.js

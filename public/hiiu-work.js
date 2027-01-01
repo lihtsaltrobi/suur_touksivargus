@@ -11,7 +11,7 @@ import {sheetMesh} from './vargamae-art.js'
 import * as F from './old-farm-kit.js'
 import * as P from './hiiu-place.js'
 import * as X from './hiiu-cross-rules.js'
-import {sights} from './hiiu-map-rules.js'
+import {sights,todo} from './hiiu-map-rules.js'
 import {cross,bark} from './hiiu-things.js'
 import {addHerd} from './herds.js'
 
@@ -24,7 +24,7 @@ onPrompt(227.445,()=>{
   for(const b of P.boards)if(near(b,2.6))return ask('E','Loe tahvlit: '+b.title,()=>{releaseMouse();ui.choose(b.title,b.text,[['Selge',()=>{}]])})
   if(near(P.plan,3.4))return ask('E','Vaata Hiiumaa kaarti',()=>{
     releaseMouse();const lead=([x,z,name])=>{w.trip?.load();w.trip?.choose({kind:'place',name,x,z});toast('Tee on kaardil: '+name)}
-    ui.choose('Hiiumaa','Vali koht ja näitan sulle tee kätte.',[...sights.map((q,i)=>[`${i+1}. ${q[2]} · ${q[3]}`,()=>lead(q)]),['Vaatan lihtsalt ringi',()=>{}]])
+    ui.choose('Hiiumaa','Vali koht ja näitan sulle tee kätte.',[...todo.map((q,i)=>[`${'ABC'[i]}. ${q[2]} · ${q[3]}`,()=>lead(q)]),...sights.map((q,i)=>[`${i+1}. ${q[2]} · ${q[3]}`,()=>lead(q)]),['Vaatan lihtsalt ringi',()=>{}]])
   })
   return false
 })

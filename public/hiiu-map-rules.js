@@ -22,6 +22,12 @@ export const sights=[
   [-107889,51814,'Soera talumuuseum','suitsutuba, kelder ja aidad','r'],
   [-102540,63045,'Suuremõisa loss','krahvinna Stenbocki loss ja vana allee','l']
 ]
+// B2417: and what there is to do, by letter: [x, z, name, what it is].
+export const todo=[
+  [-111085,75077,'Kivivise','Sääretirbi otsast Saaremaa poole. Kes täna kõige kaugemale?'],
+  [-110422,74523,'Lambad aeda','kuus lammast läks Sääretirbile merd vaatama'],
+  [-145374,57042,'Kolm majakat','Kõpu, Ristna ja Tahkuna: igal rõdul oma tempel']
+]
 export const here=[-96613,63572]
 // Metres of the island → share of the painted sheet, 0..1 both ways; high: the sheet's height over its width.
 export const high=.73

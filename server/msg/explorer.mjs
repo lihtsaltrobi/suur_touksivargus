@@ -1,10 +1,11 @@
 // B2102: the explorer (server/explorer.mjs). A page asks {explorer:{get:true}}, {explorer:{board:k|-1,week:bool}} or
 // {explorer:{wear:k|-1}} and hears {explorer:{view}}, {explorer:{board}} or, when it has found a street, {explorer:{new}}.
 // The streets themselves are at /explorer/towns and /explorer/<k> (server.mjs).
+import {badge as lights} from '../../public/hiiu-stamp-rules.js' // B2417: who wears no town's badge may wear that of the lighthouses
 import {tell as tellPurse} from './money.mjs'
 
 const tabs=(w,uid)=>[...w.peers].filter(([,q])=>q.uid===uid)
-const badge=(w,uid)=>{const k=w.explorer.worn(uid),name=k>=0?w.explorer.map.towns[k].name:undefined;for(const [,q] of tabs(w,uid))if(name)q.badge=name;else delete q.badge}
+const badge=(w,uid)=>{const k=w.explorer.worn(uid),name=k>=0?w.explorer.map.towns[k].name:w.stamps?.worn(uid)?lights:undefined;for(const [,q] of tabs(w,uid))if(name)q.badge=name;else delete q.badge}
 // A connection has shown who it is: others see the badge it wears.
 export function explorerHello(w,s,p){if(w.explorer)badge(w,p.uid)}
 export function explorerFound(w,p,id,now){

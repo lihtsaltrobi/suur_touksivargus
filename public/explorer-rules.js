@@ -1,5 +1,6 @@
 // B2102: the explorer (Avastaja): which streets of Estonia one has been on. Pure, for the server (server/explorer.mjs), the
 // page (explorer.js) and the tests.
+import {badge as lights,title as keeper} from './hiiu-badge-rules.js' // B2417
 
 export const ON=15        // metres one must go along a street before it counts: crossing one is not a visit
 export const FASTEST=90   // m/s between two looks: more is a teleport, not a way
@@ -26,7 +27,7 @@ export const roundAt=n=>rounds.includes(n)?n:0
 // Villages (many of one or two streets) are only told.
 export const prized=name=>kindOf(name)!=='küla'
 export const prizeOf=(name,of)=>prized(name)?Math.max(20,Math.min(1000,2*of)):0
-export const titleOf=name=>'Avastaja · '+shortOf(name)
+export const titleOf=name=>name===lights?keeper:'Avastaja · '+shortOf(name)
 
 // The badge: a shield of the game's own (no town's real arms): two colours, a division and the first letter, all from the name.
 const paints=['#1d4f91','#b3262e','#1f7a4d','#6b3fa0','#c9581c','#0f7c86','#8a1c4a','#36454f'],pales=['#ffffff','#ffca28','#f3e6c4','#bfe3ff']

@@ -38,6 +38,7 @@ export const lines={
   taxi:{job:1,lose:'Kui sõitja on peal, astub ta välja ega maksa.'},
   work:{title:'Tööring',what:'Tee tööringi punktid läbi, siis saad tasu.',lose:half},
   chores:{job:1,lose:half},saared:{job:1,lose:half},
+  kivivise:{job:1,lose:'Kivi jääb randa. Seal on tal sõpru.'},lambad:{job:1,lose:'Lambad jäävad sinna, kus nad on. Teised võivad edasi ajada.'}, // B2417
   lumi:{job:1,lose:'Annad labida tagasi. Raha saad ainult selle eest, mis on juba tehtud.'},
   nightplough:{job:1,lose:'Viid traktori ära. Raha saad ainult selle eest, mis on juba lükatud.'},
   waste:{job:1,lose:'Selle ringi eest tasu ei tule. Juba tehtud töö läheb kaotsi.'},

@@ -3,6 +3,9 @@
 // means nothing: the book sorts by distance.
 import * as plateGame from './plate-hunt-rules.js' // B2223
 import {books as natureBooks} from './nature-rules.js' // B2100
+import {board as stoneBoard} from './hiiu-throw-rules.js' // B2417
+import {fold,pay as flockPay} from './hiiu-sheep-rules.js'
+import {stamps as lightStamps} from './hiiu-stamp-rules.js'
 import {register,range} from './job-registry.js'
 import {byId,posts,payText} from './work-rules.js'
 import {desks,levels} from './desk-rules.js'
@@ -154,6 +157,13 @@ register({id:'vargamae',kind:'side',title:'Vargamäe',line:'Aita Andrest või Pe
 // B2031: what there is to do on the islands, one entry with a place on each.
 register({id:'saared',kind:'job',title:'Saarte tööd',line:'Igal suuremal saarel vajab keegi abi.',at:islandWorks.map(q=>({...q.at,label:q.island+': '+q.title})),near:6,pay:()=>range(...islandWorks.filter(q=>!taleOf(q.id)).map(q=>q.pay))+', pikem sõit kuni €'+Math.max(...islandWorks.map(q=>taleOf(q.id)?firstPay(taleOf(q.id)):0)),earns:['tale','island'],
   steps:['Sõida praamiga saarele ja räägi abi otsijaga','Tee töö ära']})
+// B2417: what one can do on Hiiumaa: a record, a flock and a badge.
+register({id:'kivivise',kind:'game',title:'Kivivise Saaremaa poole',line:'Viska Sääretirbi otsast nii kaugele, kui jaksad. Hiiud alustasid.',at:{...stoneBoard,label:'Sääretirbi ots'},near:30,pay:'raha ei saa, kuulsus oleneb viskest',
+  steps:['Kõnni Sääretirbi lõppu ja võta kivi','Jookse valge joone poole ja vinnasta käsi','Lase kivi lahti enne joont']})
+register({id:'lambad',kind:'job',title:'Sääretirbi lambad',line:'Kuus lammast läks merd vaatama. Aja nad aeda.',at:{x:fold.x,z:fold.z,label:'Sääretirbi lambaaed'},near:16,pay:'€'+flockPay+' igale aitajale',earns:['island'],
+  steps:['Kõnni Sääretirbil lammaste taha','Aja nad rahulikult aeda. Kõnni, ära jookse']})
+register({id:'majakad',kind:'game',title:'Kolm majakat',line:'Hiiumaal on kolm tuletorni ja igal oma tempel.',at:lightStamps.map(s=>({x:s.w.x,z:s.w.z,label:s.name+' tuletorn'})),near:20,pay:'raha ei saa, märk oleneb jalgadest',
+  steps:['Mine Kõpu, Ristna või Tahkuna tuletorni juurde','Roni üles ja löö rõdul tempel kaardile']})
 // B2113: the dispatcher at Muuga; the app Veod offers the same from anywhere.
 register({id:'vedu',kind:'job',title:'Rekkajuht',line:'Vea haagisega koormaid üle Eesti. Tagurdada tuleb ka.',at:{x:haulPlaces[0].x,z:haulPlaces[0].z,label:haulPlaces[0].name},near:60,pay:()=>span([haulPay('luugid',21000),haulPay('lehmad',356000)],' vedu'),earns:['haul'],
   steps:['Võta '+haulers.name+' Mallelt või telefoni äpist Veod vedu','Tagurda haagise alla','Ühenda voolikud, keri jalad üles, vaata tuled üle','Vii koorem sihtkoha laadimissillale']})

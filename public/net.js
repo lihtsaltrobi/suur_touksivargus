@@ -182,6 +182,9 @@ export function connect(player,event,onContact,notice){
     if(m.glider)net.onGlider?.(m.glider) // B1944: the points flight as the server judges it (glider-course.js)
     if(m.daam){net.daam=m.daam;net.onDaam?.(m.daam)} // B1598: Valge daam in Haapsalu
     if(m.climate){net.climate=m.climate;net.onClimate?.(m.climate)} // B1727: the weather stations' shared season and weather
+    if(m.hiiu)net.onHiiu?.(m.hiiu) // B2417: Kivivise (hiiu-throw.js)
+    if(m.lambad)net.onSheep?.(m.lambad) // (hiiu-sheep.js)
+    if(m.templid)net.onStamps?.(m.templid) // (hiiu-stamps.js)
     if(m.ice){if(m.ice.sheet&&'on' in m.ice)net.ice=m.ice;net.onIce?.(m.ice)} // B2379: the sea ice (ice.js)
     if(m.kilekott)net.onKilekott?.(m.kilekott) // B913
     if(m.jasper)net.onJasper?.(m.jasper) // B1571: Jasper's list and sales

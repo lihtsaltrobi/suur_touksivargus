@@ -17,6 +17,8 @@ import {waysBy} from './squares-rules.js'
 import {nearer} from './shapes.js'
 import {layHouse} from './lot-art.js'
 import * as S from './hiiu-spit.js'
+import {clear as field} from './hiiu-throw-rules.js' // B2417
+import {clear as fold} from './hiiu-sheep-rules.js'
 import * as Houses from './hiiu-houses.js'
 import * as Yards from './hiiu-yards.js'
 import * as Shore from './hiiu-shore.js'
@@ -49,12 +51,13 @@ part([-119330,47150,-119200,47215],function*(t,s,snow){
   for(const [x,z,wood] of X.heaps)if(P.owns(t,x,z))heap(s,x,y(x,z),z,wood,snow)
   const wood=X.pines.filter(([x,z])=>P.owns(t,x,z));if(wood.length)grove(t.g,wood,y,(x,z,top)=>t.props.push(post(x,z,.28,top)))
 })
-// ---- Sääretirp: what grows and lies on the spit.
+// ---- Sääretirp: what grows and lies on the spit, but for the fold and the field of Kivivise (B2417).
+const room=[...field,...fold],open=([x,z])=>!room.some(([a,b,r])=>Math.hypot(a-x,b-z)<r)
 const xs=S.trail.points.map(q=>q[0]),zs=S.trail.points.map(q=>q[1])
 part([Math.min(...xs)-60,Math.min(...zs)-60,Math.max(...xs)+60,Math.max(...zs)+60],function*(t,s,snow){
   const y=(x,z)=>t.height(x,z),on=([x,z])=>P.owns(t,x,z),dry=(x,z)=>!waterbed(t,x,z);let n=0;for(const [x,z,r] of S.treeless)if(Math.abs(x-t.x)<150+r&&Math.abs(z-t.z)<150+r)t.keep.push([x,z,r])
-  for(const q of S.junipers)if(on(q)&&dry(q[0],q[1])&&!onWay(t,q[0],q[1],q[3]+.5)){const [x,z,h,w]=q;S.juniper(s,x,y(x,z),z,h,w,snow);if(h>1)t.props.push(post(x,z,Math.min(.6,w*.55),y(x,z)+h*.8));if(++n%25===0&&late())yield}
-  for(const q of S.rocks)if(on(q)&&!onWay(t,q[0],q[1],q[2]/2+.4)){const [x,z,w]=q;S.rock(s,x,y(x,z),z,w,snow);if(w>.7)t.props.push(post(x,z,w*.4,y(x,z)+w*.5));if(++n%25===0&&late())yield}
+  for(const q of S.junipers)if(on(q)&&open(q)&&dry(q[0],q[1])&&!onWay(t,q[0],q[1],q[3]+.5)){const [x,z,h,w]=q;S.juniper(s,x,y(x,z),z,h,w,snow);if(h>1)t.props.push(post(x,z,Math.min(.6,w*.55),y(x,z)+h*.8));if(++n%25===0&&late())yield}
+  for(const q of S.rocks)if(on(q)&&open(q)&&!onWay(t,q[0],q[1],q[2]/2+.4)){const [x,z,w]=q;S.rock(s,x,y(x,z),z,w,snow);if(w>.7)t.props.push(post(x,z,w*.4,y(x,z)+w*.5));if(++n%25===0&&late())yield}
   if(!snow)for(const [x,z,w] of S.pebbles)if(P.owns(t,x,z)&&dry(x,z)){S.pebble(s,x,y(x,z),z,w);if(++n%60===0&&late())yield}
   for(const [x,z,h] of S.grass)if(P.owns(t,x,z)&&dry(x,z)){S.tuft(s,x,y(x,z),z,h);if(++n%60===0&&late())yield}
   const c=S.cairn;if(P.owns(t,c.x,c.z)){S.pile(s,c.x,y(c.x,c.z),c.z,c,snow);t.props.push(post(c.x,c.z,c.r*.8,y(c.x,c.z)+c.h))}
