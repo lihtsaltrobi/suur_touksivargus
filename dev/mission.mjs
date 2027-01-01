@@ -118,7 +118,7 @@ async function page(i){
   },[name,+process.env.PACE||7,!!pad,!!real])
   await me.setup()
   me.go=async q=>{await page.evaluate(([x,z])=>debug.teleport(x,z),[q.x,q.z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing&&!test.loading.active,null,{timeout:180000,polling:300});await sleep(500);await page.evaluate(([x,z,a])=>{g.stats.health=100;g.p.dead=0;if(Number.isFinite(a))g.p.a=a},[q.x,q.z,q.a])}
-  me.state=()=>page.evaluate(()=>({view:test.mission.view,end:test.mission.end,m:test.party.view?.m||0,stand:test.buswalk.stand,members:test.party.view?.members||[],asks:test.party.asks,x:g.p.x,y:g.p.y,z:g.p.z,real:true,dead:g.p.dead,hp:g.stats.health,now:g.net.now(),line:test.mission.line(),cast:[...test.mission.cast(),...test.mission.companions().map(c=>({...c,i:c.id}))],others:g.w.others.map(q=>[q.id,q.x,q.z]),id:g.net.id,cash:g.stats.money}))
+  me.state=()=>page.evaluate(()=>({view:test.mission.view,end:test.mission.end,m:test.party.view?.m||0,stand:test.buswalk.stand,members:test.party.view?.members||[],asks:test.party.asks,x:g.p.x,y:g.p.y,z:g.p.z,boat:g.G.boat?'rib':undefined,real:true,dead:g.p.dead,hp:g.stats.health,now:g.net.now(),line:test.mission.line(),cast:[...test.mission.cast(),...test.mission.companions().map(c=>({...c,i:c.id}))],others:g.w.others.map(q=>[q.id,q.x,q.z]),id:g.net.id,cash:g.stats.money}))
   me.press=async()=>{
     if(pad){const t=await me.offer();await pad.press('X',220,150);return t}
     if(real){const t=await me.offer();if(t&&!await page.evaluate(()=>!!test.question.open)){if(cdp){const q=await middle('.act[data-key="KeyE"]');if(q)await tapAt(...q)}else{await page.keyboard.down('KeyE');await sleep(110);await page.keyboard.up('KeyE')}await sleep(250)}return t}
@@ -132,7 +132,7 @@ async function page(i){
     const mates=new Map(s.members.map(q=>[q.m,s.others.find(o=>o[0]===q.id)]).filter(q=>q[1]).map(([m,[,x,z]])=>[m,{x,z}])),t=next(s.view,s.m,s,mates,s.now,new Map(s.cast.map(c=>[c.i,c])),me.route??=router(free,refill))
     // B2014: along the aisle of a tram.
     await page.evaluate(z=>{clearInterval(window.aisle);if(z!==null)window.aisle=setInterval(()=>{const s=test.buswalk.stand;if(s&&Math.abs(z-s.z)>.05)test.buswalk.put(s.z+Math.max(-.025,Math.min(.025,z-s.z)))},16)},t.cabin??null)
-    await page.evaluate(q=>{window.goal=q;if(!q)window.wish=''},t.to?{...t.to,near:t.near||.5,ride:t.ride||false,speed:t.speed,slow:t.slow}:null)
+    await page.evaluate(q=>{window.goal=q;if(!q)window.wish=''},t.to&&!t.boat?{...t.to,near:t.near||.5,ride:t.ride||false,speed:t.speed,slow:t.slow}:null)
     await me.walk()
     // B2394: the lamp of a lighthouse: turned with the keys, the finger's stick or the pad's, else straight to where it should point.
     if(t.act?.do==='aim'){
@@ -146,6 +146,15 @@ async function page(i){
     }
     if(me.keys)for(const k in me.keys)if(me.keys[k]){me.keys[k]=false;await page.keyboard.up(k)}
     if(me.lamp){me.lamp=false;held.delete(1);await send('touchEnd')}
+    // B2394: a boat: into it with E, and then the wheel and the throttle with the keys, the finger's stick or the pad's.
+    if(t.boat&&!s.boat){if((await me.offer())==='Istu kummipaati')await me.press();return s}
+    const rudder=s.boat&&t.to?await page.evaluate(q=>{const b=g.G.boat;if(!b)return null;const l=Math.hypot(q.x-b.x,q.z-b.z),e=Math.atan2(b.x-q.x,b.z-q.z)-b.a,turn=Math.atan2(Math.sin(e),Math.cos(e)),v=b.speed;return [Math.abs(turn)<.12?0:Math.sign(turn),l<=q.near+1?v>3?-1:0:Math.abs(turn)>1.6&&v>5||l<16&&v>5?-1:l>4?1:0]},{...t.to,near:t.near||4}):null
+    if(rudder||me.rudder){
+      const [x,y]=rudder||[0,0];me.rudder=!!rudder
+      if(pad)await page.evaluate(([x,y])=>{__pad.axes[0]=-x*.8;__pad.axes[1]=-y},[x,y])
+      else if(cdp){if(x||y){if(!held.has(1)){held.set(1,{x:84,y:764,id:1});await send('touchStart')}held.set(1,{x:84-x*45,y:764-y*50,id:1});await send('touchMove')}else if(held.delete(1))await send(held.size?'touchMove':'touchEnd')}
+      else for(const [k,on] of [['KeyA',x>0],['KeyD',x<0],['KeyW',y>0],['KeyS',y<0]])if(on!==!!(me.oars??={})[k]){me.oars[k]=on;await page.keyboard[on?'down':'up'](k)}
+    }
     if(!t.act)return s
     if(t.act.do==='hit')await page.evaluate(a=>test.mission.hit(a.i,a.k),t.act)
     else if(pad&&(t.act.do==='choose'||t.act.do==='say')){

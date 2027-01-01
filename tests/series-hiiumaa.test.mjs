@@ -7,6 +7,7 @@ import {pick} from '../dev/mission-bot.mjs'
 import {alongWay,claimOf,beam,L,sail,steersBy,coastAt,aground,fromBay} from '../public/mission-isle.js'
 import {lineOf,onLine} from '../public/mission-firm.js'
 import {lineOf as said} from '../public/scene-rules.js'
+import {salvage,B,toSea,ofSea,floats,crest,until,swellOf,roundStones} from '../public/mission-sea.js'
 
 const road=[[0,0],[0,-400],[300,-400],[300,-1500]]
 const q=(who,ok,n)=>({who,ok,text:n+(ok?' on tõsi':' on vale'),end:n+' sai läbi'})
@@ -86,4 +87,37 @@ test('a lamp held wrong: the ship runs aground, and it begins again with that sh
   const g=world(),[a]=party(g,1,null,missionOf('tuli').start);a.ask({mission:{start:'tuli'}},400);pick.beam='wrong'
   try{assert.ok(g.run(600e3,()=>a.view?.try===2&&!a.view.again&&!!a.view.s));assert.ok(a.view.s.ease>0);assert.ok(a.view.s.by,'the lamp stays in the hand')}finally{delete pick.beam}
   assert.ok(g.run(900e3,()=>a.view?.result==='won'));g.done()
+})
+
+const first=missionOf('kaup').steps.find(s=>s.id==='paku').do[0],crates=missionOf('kaup').steps.find(s=>s.id==='kastid').do[0]
+test('at sea: a place goes to metres along and out and back; the crest comes in from the sea',()=>{
+  const q=ofSea(crates,30,70),[u,v]=toSea(crates,q.x,q.z);assert.ok(Math.abs(u-30)<.01&&Math.abs(v-70)<.01)
+  const now=5e6,ms=until(60,now);assert.ok(ms>=0&&ms<=B.period&&crest(60,now+ms)>.99);assert.ok(until(50,now+ms)>until(60,now+ms),'nearer to the sand it is later')
+  assert.ok(swellOf(crates,0,60,now+ms)>.8);assert.equal(swellOf(crates,0,60,now+ms+B.period/2),0)
+  for(const [a,b] of [[[-46,20],[-46,90]],[[24,30],[24,100]]]){const [x,y]=roundStones(a,b,crates.stones);assert.ok(Math.abs(x-a[0])>6,'round the stone');assert.ok(y>a[1])}
+})
+test('the hook holds only on the wave, only from a boat, and one crate at a time; a stone shakes it loose',()=>{
+  const s=salvage.begin(crates,{players:1,now:0}),near=(i,t)=>{const [u,v]=floats(s.c[i],i,t);return {m:1,...ofSea(crates,u+2,v),boat:'rib',up:true,near:true,room:'city'}}
+  let t=60e3;t+=until(s.c[0][3],t);assert.equal(salvage.act(s,crates,{...near(0,t),boat:undefined},{do:'hook',i:0},t),'foot')
+  assert.equal(salvage.act(s,crates,near(0,t+3300),{do:'hook',i:0},t+3300),'none','in the trough');assert.equal(salvage.act(s,crates,near(0,t),{do:'hook',i:0},t),'ok');assert.equal(salvage.act(s,crates,near(1,t),{do:'hook',i:1},t),'none')
+  const [x,y]=crates.stones[1],on={...near(0,t),...ofSea(crates,x+5,y)};salvage.tick(s,{...crates,rivals:0},[on],t,.25,{});assert.equal(s.c[0][0],0);assert.ok(s.hit[1]>t)
+  const [u,v]=floats(s.c[0],0,t);assert.ok(Math.hypot(u-x,v-y)>crates.stones[1][2]+5,'not on the stone')
+})
+test('a fast boat close by shakes their crate loose; who leaves the boat lets go',()=>{
+  const s=salvage.begin(crates,{players:1,now:0}),said=[];s.c[2][0]=-1;Object.assign(s.riv[0],{u:-60,v:80,wait:0});let t=1e3
+  const at=(u,v)=>({m:1,...ofSea(crates,u,v),boat:'rib',up:true,room:'city'}),env={quip:k=>said.push(k)}
+  salvage.tick(s,crates,[at(-70,84)],t,.25,env);salvage.tick(s,crates,[at(-67,84)],t+=250,.25,env);assert.equal(s.c[2][0],0);assert.ok(said.includes('wake'))
+  s.c[1][0]=1;salvage.tick(s,crates,[{...at(0,40),boat:undefined}],t+=250,.25,env);assert.equal(s.c[1][0],0)
+})
+for(const n of [1,3,6])test('„Uppunud kaup“ by '+n,()=>{
+  const g=world();g.pace=4.7;const all=party(g,n,null,missionOf('kaup').start),t=g.now,seen=new Set();for(const q of all)q.hurt=false
+  try{
+    all[0].ask({mission:{start:'kaup'}},400);assert.ok(all[0].view,JSON.stringify(all[0].errors));let last='',log=[]
+    assert.ok(g.run(30*60e3,()=>{const v=all[0].view;if(v){const k=missionOf('kaup').steps[v.step].id+'/'+v.try;if(k!==last){last=k;log.push(k+' '+((g.now-t)/60e3).toFixed(1))}if(v.s?.kand)log.kand=v.s.kand}return !!v?.result}),'stuck '+log+JSON.stringify(all[0].view?.s))
+    const min=(g.now-t)/60e3;if(process.env.SAY)console.log('kaup',n,min.toFixed(1)+' min',log.join(', '),'kand',log.kand);assert.equal(all[0].view.result,'won');assert.ok(min>4&&min<16,min)
+  }finally{g.done()}
+})
+test('whoever hooks beside the wave loses the crates to Kand, and the next try is milder',()=>{
+  const g=world(),[a]=party(g,1,null,missionOf('kaup').start);a.ask({mission:{start:'kaup'}},400)
+  try{a.ask({mission:{test:{step:2}}},500);a.ask({mission:{test:{free:true}}},100);pick.salvage='late';assert.ok(g.run(14*60e3,()=>!!a.view?.again),JSON.stringify(a.view));assert.match(a.view.why,/Kand/);assert.ok(g.run(20e3,()=>a.view.try===1&&!a.view.again&&a.view.s.c.length>0))}finally{delete pick.salvage;g.done()}
 })

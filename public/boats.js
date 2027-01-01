@@ -398,6 +398,16 @@ export function embarkTender(id,at,text){
   b=craft('rib',at);b.from=at;b.tender=id;b.title=['Kummipaat',''];G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.22
   share();net.update();toast(text||'Kummipaat · W/S gaas · A/D rool · E kalda ääres maale, jahi kõrval pardale')
 }
+// B2394: a rubber boat of a mission's (mission-sea-art.js), only for as long as its work lasts: E ashore gives it back. false: one cannot just now.
+export function embarkLent(at){
+  if(b||p.ride||p.seat||p.carry||w.game||G.heli)return false
+  b=craft('rib',at);b.from=at;b.lent=true;b.title=['Kummipaat',''];G.boat=b;keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.3
+  share();net.update();return true
+}
+// The mission puts them ashore itself; to: where, or where they are now.
+export const disembark=to=>{if(b?.lent)quit(to)}
+// A push from outside, a stone or a wave: to x,z when the water goes that far; speed: what is left of its own.
+export function shove(x,z,speed=b?.speed){if(!b)return false;const ok=sea.fits(b.type,x,z,b.a);if(ok){b.x=x;b.z=z}b.speed=speed;return ok}
 // Out of whatever boat onto a ship beside it.
 export const aboardFrom=to=>quit(to)
 // Where one steps off a boat of one's own now: a quay, a jetty or the shore beside it.
@@ -426,7 +436,7 @@ function quit(to,sunk){
   if(to)Object.assign(p,{x:to.x,z:to.z,y:to.y,a:to.a})
   else if(p.room==='city'&&!p.ride&&!p.seat&&!w.game){const s=boats[at.type].beam/2+.9;p.x=at.x+Math.cos(at.a)*s;p.z=at.z-Math.sin(at.a)*s}
   G.vy=0;G.grounded=!!to;net.update()
-  toast(sunk?craftBy[at.type].make+' läks põhja · uju kaldale · Sõidukid toob selle tagasi, remont €'+recovery(at.own):to?.ship?'Pardal':at.tender?(to?'Maal':'Vees')+' · kummipaat läheb jahi juurde tagasi':to?'Maal · paat jääb siia':'Vees · paat jääb siia')
+  toast(sunk?craftBy[at.type].make+' läks põhja · uju kaldale · Sõidukid toob selle tagasi, remont €'+recovery(at.own):to?.ship?'Pardal':at.lent?(to?'Maal':'Vees'):at.tender?(to?'Maal':'Vees')+' · kummipaat läheb jahi juurde tagasi':to?'Maal · paat jääb siia':'Vees · paat jääb siia')
 }
 function choose(l){
   ui.choose(l.name,'Vali paat. Sõida merele; maale saad kai või ranna ääres (E). Aegna on ~15 km põhjas.',[
@@ -455,7 +465,7 @@ function knock(came){
 function steer(dt){
   if(!b)return
   // Anything that moves the player elsewhere (a room, a game, a ride) ends the trip at the nearest landing.
-  if(p.room!=='city'||w.game||p.ride||p.seat)return b.own||b.tender?quit():land()
+  if(p.room!=='city'||w.game||p.ride||p.seat)return b.own||b.tender||b.lent?quit():land()
   const key=k=>!ui.still&&keys.has(k)?1:0,stick=!ui.still&&pad.on
   const input={throttle:stick?pad.forward:key('KeyW')-key('KeyS'),turn:stick?-pad.side:key('KeyA')-key('KeyD')}
   // B1657: the Purjekas under sail or motor (sail-rules.js stepSail), the others as before.
@@ -558,7 +568,7 @@ sources.push(eye=>{
 })
 function view(){
   if(!b||b.dive||G.bino)return
-  const yaw=b.a+G.vehicleLook,d=b.type==='kala'||b.type==='rib'?11:15,dx=Math.sin(yaw),dz=Math.cos(yaw)
+  const yaw=b.a+G.vehicleLook,d=b.back||(b.type==='kala'||b.type==='rib'?11:15),dx=Math.sin(yaw),dz=Math.cos(yaw)
   // B2383: under a bridge it comes down until it looks along under the beam, still at the same spot over the boat.
   const want=3+d*Math.tan(G.pitch),h=eyeUnder(p,dx,dz,d,want)
   camera.position.set(p.x+dx*d,p.y+h,p.z+dz*d)
@@ -633,9 +643,10 @@ onPrompt(3,()=>G.bino?ask('E',b?.dive?'Periskoop alla':'Lõpeta kiikriga vaatami
 onPrompt(6,()=>{
   if(!b)return
   if(b.dive?.depth>.35)return b.dive.rise?true:ask('E','Tõuse pinnale',()=>{if(b?.dive)b.dive.rise=true},true) // B2092
-  if(b.own||b.tender){
+  if(b.own||b.tender||b.lent){
     const to=ashore()
     if(to)return ask('E','Astu maale',()=>quit(to),true)
+    if(b.lent)return true
     return Math.abs(b.speed)<1.5?ask('E',(b.tender?'Hüppa vette · paat läheb jahi juurde':'Hüppa vette · paat jääb siia'),()=>quit(),true):true
   }
   const l=landingNear(b)

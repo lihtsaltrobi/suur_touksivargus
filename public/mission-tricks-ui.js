@@ -9,6 +9,7 @@ import {aisleDoes} from './mission-tram-art.js'
 import {firmDoes} from './mission-firm-art.js' // B2109
 import {cleanDoes} from './mission-clean-art.js' // B2111
 import {isleDoes} from './mission-isle-art.js' // B2394
+import {seaDoes} from './mission-sea-art.js'
 import {p,net,ui,distance,ask} from './game.js'
 const secs=ms=>Math.max(0,Math.ceil(ms/1000))+' s'
 const wide=(s,n)=>s.slice(0,n)
@@ -21,7 +22,7 @@ export function trickDoes(t){
     ui.choose(t.name(a.who),a.text,a.options.map((o,i)=>[o.text,()=>{if(t.here(d))t.act({do:'say',i,k:n})}]),{here:true,sudden,told:true}) // B2352: the talk says it aloud (mission-talk.js), from where they are
   }
   return {
-    aisle:aisleDoes(t,ask),...firmDoes(t,ask),...cleanDoes(t,ask),...isleDoes(t,ask),
+    aisle:aisleDoes(t,ask),...firmDoes(t,ask),...cleanDoes(t,ask),...isleDoes(t,ask),...seaDoes(t,ask),
     swap:{
       line(s,d){
         const left=d.want.slice(0,s.done.length).filter((_,i)=>!s.done[i]),holds=s.held.includes(t.m())

@@ -24,6 +24,7 @@ import {roll,watch} from './mission-snow.js'
 import {ambush,tail} from './mission-firm.js' // B2109
 import {guard,gust,sweep} from './mission-clean.js' // B2111
 import {doubt,beam} from './mission-isle.js' // B2394
+import {salvage} from './mission-sea.js'
 import {swap as change,blink,stray,haul,hide,answer} from './mission-tricks.js' // B2014
 const slack=2.5,r1=n=>Math.round(n*10)/10
 const at=q=>Number.isFinite(q?.x)&&Number.isFinite(q?.z)
@@ -239,4 +240,4 @@ const choose={
   left(s,d,q){if(!(q.m in s.votes))return false;delete s.votes[q.m];return true},
   places:()=>[],view:s=>({votes:s.votes,until:s.until,...s.lead&&{lead:s.lead},...s.no.length&&{no:s.no}})
 }
-export const kinds={reach,carry,hold,wave,escape,use,choose,fight,sneak,chase,swap:change,blink,stray,haul,hide,answer,polite,roll,watch,aisle,ambush,tail,guard,gust,sweep,doubt,beam}
+export const kinds={reach,carry,hold,wave,escape,use,choose,fight,sneak,chase,swap:change,blink,stray,haul,hide,answer,polite,roll,watch,aisle,ambush,tail,guard,gust,sweep,doubt,beam,salvage}

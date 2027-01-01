@@ -13,6 +13,7 @@ import {missionOf,shown,mayBegin} from './missions.js'
 import {perks,things} from './perk-rules.js'
 import {arts} from './mission-art.js'
 import {place} from './resume.js'
+import {disembark} from './boats.js' // B2394
 import {FIRST,turned} from './mind-rules.js' // B2012
 import {helper} from './mission-people.js'
 import {staff} from './voice-rules.js' // B2352
@@ -89,7 +90,7 @@ const does={
     line:s=>s.lead&&s.lead!==m?'otsustab '+nameOf(s.lead):s.until?secs(s.until-net.now()):'',
     prompt:(s,d)=>!(s.lead&&s.lead!==m)&&ask('E',s.votes[m]===undefined?'Vali':'Muuda valikut',()=>vote(d))
   },
-  ...trickDoes({act,m:()=>m,near,here:d=>part()===d,whose:who=>whose(who),face:o=>face(o),name:who=>personIn(def(),who).name,mate:n=>nameOf(n)}) // B2014
+  ...trickDoes({act,say,m:()=>m,near,here:d=>part()===d,whose:who=>whose(who),face:o=>face(o),name:who=>personIn(def(),who).name,mate:n=>nameOf(n)}) // B2014
 }
 function vote(d,sudden=false){
   const v=now.view,here=()=>now.view?.run===v.run&&part()===d
@@ -130,6 +131,7 @@ function up(o){
   if(o.hp){p.dead=p.fall=0;stats.health=o.hp;G.rescue=null}
   if(Number.isFinite(o.x)){
     if(G.passenger){G.passenger.rider=false;G.passenger=null;G.ticket=null} // B2014: out of the tram
+    if(G.boat?.lent)disembark(o) // B2394
     Object.assign(p,{x:o.x,z:o.z,a:o.a||0,y:floor(o.x,o.z)+.1});G.vy=0
     town.update(p.x,p.z,net.now()/1000);place()
   }
@@ -171,6 +173,7 @@ function aim(){
   if(w.game)return
   const l=inside()&&!rec(m).down?(now.view.go||[]).map(([x,z])=>({x,z})):[],mine=w.destination?.mission,s=now.view?.s
   const d=part();if(d?.kind==='carry'&&d.to&&s.items.some(t=>t[2]===m))l.splice(0,l.length,d.to)
+  const own=l.length&&d&&s?does[d.kind].goal?.(s,d):null;if(own)l.splice(0,l.length,own) // B2394: not the same for everybody
   const o=l.sort((a,b)=>distance(a)-distance(b))[0]
   if(!o){if(mine)w.destination=null;return}
   if(mine&&w.destination.x===o.x&&w.destination.z===o.z)return
@@ -252,6 +255,9 @@ onPrompt(48.9,()=>{
   return true
 })
 // Before the gangs' jobs (75.6): a mate who lies there first of all.
+// B2394: at the helm of a mission's boat, before what the boat itself asks (boats.js 6).
+// A swimmer climbs into it too.
+onPrompt(5.9,()=>{const d=(G.boat||p.swimming)&&inside()&&!w.game&&!down()&&!now.view.again?part():null,k=d&&does[d.kind];return !!k?.afloat&&!!(G.boat?k.afloat(now.view.s,d):k.prompt(now.view.s,d))})
 onPrompt(75.4,()=>{
   if(!inside())return false
   const v=now.view

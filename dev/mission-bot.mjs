@@ -5,6 +5,7 @@ import {states,turned} from '../public/mind-rules.js'
 import {headingTo} from '../public/facing.js'
 import {W,litter,has} from '../public/mission-clean.js' // B2111
 import {alongWay,claimOf,toBay,fromBay,lead} from '../public/mission-isle.js' // B2394
+import {B as SEA,toSea,ofSea,floats,crest,roundStones} from '../public/mission-sea.js'
 import {towers,local,at,along,gate,besideLamp,STAIR} from '../public/lighthouse-rules.js'
 import {onLine,lineOf} from '../public/mission-firm.js'
 
@@ -46,6 +47,14 @@ function play(v,m,me,mates,now,foes,of){
     const top=besideLamp(w);if(me.y>=o.up+2.6)return {...go(top,.3),raw:true}
     const [u,v]=local(w,me.x,me.z),r=Math.hypot(u,v);if(r>1.75)return {...go(Math.abs(u)>.5&&v<w.way+2?at(w,Math.sign(u)*(w.way+3),w.way+3):Math.abs(u)>.4?at(w,0,w.way+2.5):at(w,0,1.2),.35),raw:true}
     const q=Math.atan2(u,v)+.5;return {...go(at(w,Math.sin(q)*1.06,Math.cos(q)*1.06),.12),slow:.6,raw:true}
+  }
+  if(d.kind==='salvage'){ // B2394: into the boat, to the nearest thing that no mate is nearer to, the hook on the crest, home with it (me.boat: they sit in it)
+    if(!me.boat){const o=d.boats[m-1];return gap(me,o)<(me.real?7.5:3)?{boat:'rib',to:o,near:.1,raw:true}:{...go(o,me.real?6.5:1.5)}}
+    const a=toSea(d,me.x,me.z),sail=(b,near)=>{const [u,v]=roundStones(a,b,d.stones,5);return {...go(ofSea(d,u,v),near),raw:true,boat:'rib',speed:d.tow&&mine.length?7:12}},mine=s.c.map((c,i)=>i).filter(i=>s.c[i][0]===m)
+    const loose=s.c.map((c,i)=>({c,i,p:floats(c,i,now)})).filter(q=>!q.c[0]&&!q.c[1]).sort((x,y)=>Math.hypot(x.p[0]-a[0],x.p[1]-a[1])-Math.hypot(y.p[0]-a[0],y.p[1]-a[1]))
+    if(mine.length>=(d.tow?1:d.hold)||mine.length&&!loose.length)return sail(toSea(d,d.home.x,d.home.z),3)
+    const t=loose[(m-1)%Math.max(1,loose.length)];if(!t)return {boat:'rib'}
+    const l=Math.hypot(t.p[0]-a[0],t.p[1]-a[1]);return {...sail(t.p,4),...l<SEA.reach&&crest(t.p[1],now)>(pick.salvage==='late'?2:.6)&&{act:say({do:'hook'},t.i)}}
   }
   if(d.kind==='beam'){
     const shore=gap(me,d.shore)<700,f=now>=s.out&&d.fire?d.fire[s.at]:null

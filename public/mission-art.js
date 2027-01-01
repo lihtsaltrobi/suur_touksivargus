@@ -16,6 +16,7 @@ import {trickArts} from './mission-tricks-art.js' // B2014
 import {firmArts,firmThings} from './mission-firm-art.js' // B2109
 import {cleanArts,cleanThings} from './mission-clean-art.js' // B2111
 import {isleArts,isleThings,withRiders,withHeld,withTorch} from './mission-isle-art.js' // B2394
+import {seaArts,seaThings} from './mission-sea-art.js'
 import {personOf} from './mission-people.js'
 import {p,net,outside,distance,floor} from './game.js'
 
@@ -81,7 +82,7 @@ function snowField({x,z,r=9}){
 }
 export function thing(name,parent=outside,at){
   if(name==='lumi')return snowField(at)
-  const g=group(parent);(props[name]||firmThings[name]||cleanThings[name]||isleThings[name]||props.box)(g,at);batch(g);return g}
+  const g=group(parent);(props[name]||firmThings[name]||cleanThings[name]||isleThings[name]||seaThings[name]||props.box)(g,at);batch(g);return g}
 // Somebody of the other side, in a straw hat and a summer shirt unless the part has another `dress`.
 // who: characters of the story instead, by turns (B2014).
 export function foe(name,i,hit,gun,dress,who){
@@ -93,7 +94,7 @@ export function foe(name,i,hit,gun,dress,who){
 const bye=c=>{if(c.local)locals.delete(c.local);dispose(c.g)}
 
 export const arts={
-  ...trickArts,...firmArts,...cleanArts,...isleArts,
+  ...trickArts,...firmArts,...cleanArts,...isleArts,...seaArts,
   reach({d}){const r=ring(d.at,d.r);return {draw:(s,now)=>r.draw(now),clear:r.clear}},
   carry({d,body}){
     const home=d.to&&ring(d.to,d.to.r,0x5fe0c0),list=[]

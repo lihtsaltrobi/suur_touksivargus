@@ -5,15 +5,15 @@ import {T,group,box,cyl,orb,spire,sign,dispose} from './art.js'
 import {treeParts} from './tree-model.js'
 import {coastAt,shoalsOf,L} from './mission-isle.js'
 export const S=.05
-const paint=o=>new T.MeshBasicMaterial({vertexColors:true,fog:false,...o}),over=o=>paint({transparent:true,depthWrite:false,...o}),shine=o=>over({blending:T.AdditiveBlending,side:T.DoubleSide,...o})
+export const paint=o=>new T.MeshBasicMaterial({vertexColors:true,fog:false,...o}),over=o=>paint({transparent:true,depthWrite:false,...o}),shine=o=>over({blending:T.AdditiveBlending,side:T.DoubleSide,...o})
 const rnd=n=>{const v=Math.sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v)},mix=(a,b,t)=>a+(b-a)*t,step=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
 const rgb=hex=>{const c=new T.Color(hex);return [c.r,c.g,c.b]},blend=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t))
 
 // ---- Meshes of plain lists: corners, colours and, for a texture, its places.
-const list=()=>({at:[],tone:[],uv:[]})
-const meshOf=(q,material)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(q.at,3));g.setAttribute('color',new T.Float32BufferAttribute(q.tone,3));if(q.uv.length)g.setAttribute('uv',new T.Float32BufferAttribute(q.uv,2));const m=new T.Mesh(g,material);m.frustumCulled=false;return m}
+export const list=()=>({at:[],tone:[],uv:[]})
+export const meshOf=(q,material)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(q.at,3));g.setAttribute('color',new T.Float32BufferAttribute(q.tone,3));if(q.uv.length)g.setAttribute('uv',new T.Float32BufferAttribute(q.uv,2));const m=new T.Mesh(g,material);m.frustumCulled=false;return m}
 // A sheet of cells: at(i,j) gives a corner's [x,y,z], tone(i,j) its colour, uv(x,z,i,j) its place in the texture.
-function sheet(nx,nz,at,tone,uv=null,q=list()){
+export function sheet(nx,nz,at,tone,uv=null,q=list()){
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++)for(const [a,b] of [[0,0],[0,1],[1,0],[1,0],[0,1],[1,1]]){const p=at(i+a,j+b);q.at.push(...p);q.tone.push(...tone(i+a,j+b,p));if(uv)q.uv.push(...uv(p[0],p[2],i+a,j+b))}
   return q
 }
@@ -52,11 +52,11 @@ const wavelets=()=>texture('bay:waves',256,256,(x,w,h)=>{ // crests: long low ar
 const glitter=()=>texture('bay:glitter',256,256,(x,w,h)=>{ // short flat sparks, as the moon breaks on them
   for(let i=0;i<90;i++){const u=rnd(i+200)*w,v=rnd(i+300)*h,l=3+rnd(i+400)**2*20;wrapped(x,w,h,()=>{x.globalAlpha=.4+.6*rnd(i+500);x.beginPath();x.ellipse(u,v,l,1.1+l*.09,0,0,7);x.fill()})}
 })
-const surf=()=>texture('bay:surf',256,64,(x,w,h)=>{ // foam along a shore: a scalloped line, holes in it, a thin one behind
+export const surf=()=>texture('bay:surf',256,64,(x,w,h)=>{ // foam along a shore: a scalloped line, holes in it, a thin one behind
   for(let i=0;i<9;i++){const u=(i+.5)/9*w,r=15+rnd(i+600)*9,v=20+rnd(i+610)*7;wrapped(x,w,0,()=>{x.globalAlpha=.9;x.lineWidth=5+rnd(i+620)*4;x.beginPath();x.arc(u,v-r*.55,r,.35,Math.PI-.35);x.stroke();x.globalAlpha=.4;x.lineWidth=2;x.beginPath();x.arc(u+5,v+13-r*.5,r*1.1,.5,Math.PI-.6);x.stroke()})}
   x.globalCompositeOperation='destination-out';x.globalAlpha=.8;for(let i=0;i<26;i++){x.beginPath();x.arc(rnd(i+700)*w,18+rnd(i+720)*26,1+rnd(i+740)*2.6,0,7);x.fill()}
 })
-const breakers=k=>texture('bay:break'+k,256,256,(x,w)=>{ // what breaks over a shoal: torn arcs all round, more of them towards the sea
+export const breakers=k=>texture('bay:break'+k,256,256,(x,w)=>{ // what breaks over a shoal: torn arcs all round, more of them towards the sea
   const c=w/2
   for(let i=0;i<46;i++){const a=rnd(i+k*100)*Math.PI*2,r=c*(.34+.56*rnd(i+k*100+50)),l=.12+rnd(i+k*100+70)*.42*(r<c*.6?1.3:.8);x.globalAlpha=(.35+.65*rnd(i+k*100+30))*(r>c*.82?.55:1);x.lineWidth=2+rnd(i+k*100+10)*9*(1-Math.abs(r/c-.62));x.beginPath();x.arc(c,c,r,a,a+l);x.stroke();if(i%3===0){x.beginPath();x.arc(c+Math.cos(a+l)*r,c+Math.sin(a+l)*r,2+rnd(i)*4,0,7);x.fill()}}
 },false)
