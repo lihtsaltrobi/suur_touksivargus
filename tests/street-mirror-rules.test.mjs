@@ -47,7 +47,7 @@ test('B1249: the wet ground and the puddles draw the same street, and a puddle h
   assert.ok(src('wet.js').includes('streetMirror(vWetAt')&&src('puddle.js').includes('streetMirror( vPuddleAt'))
   assert.match(src('skylight-rules.js'),/1\.0 - wetStreet\.a/);assert.ok(mirrorGlsl().includes('if(cityOn>0.){'))
   // Since B1610 its scale stood behind a comment, and every puddle was a point.
-  assert.ok(src('puddle.js').split('\n').some(l=>/scale\.set\(h\.rx/.test(l.split('//')[0])))
+  assert.ok(src('puddle.js').split('\n').some(l=>/w=h\.rx\*s,l=h\.rz\*s/.test(l.split('//')[0])))
 })
 test('B1249: at night the mirrored walls dim and the windows go out with the real ones',()=>{
   assert.equal(walls(1),1);assert.ok(walls(0)<.5&&walls(0)>.2);assert.equal(windows(0),0);assert.ok(windows(.1)<windows(.4)&&windows(.4)===windows(.7))

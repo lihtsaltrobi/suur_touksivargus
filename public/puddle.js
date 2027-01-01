@@ -105,7 +105,7 @@ function around(x,z){
 }
 // B1244: the sky's colour is a display colour, much brighter than the light dark asphalt sends back; scaled to it.
 const SKY=.35
-let wetAt=-1,soakedAt=-1,streets=0,lastX=NaN,lastZ=NaN,lastT=-1,near=[]
+let wetAt=-1,soakedAt=-1,streets=0,lastX=NaN,lastZ=NaN,lastT=-1,tiles=-1,near=[]
 export const puddles={on:true,wet:0,shown:[],blocks}
 onFrame(506,dt=>{
   if(!scene||!camera||!town)return
@@ -125,8 +125,8 @@ onFrame(506,dt=>{
   const off=!puddles.on||!!w.game||puddles.wet<=0
   if(off){mesh.visible=false;puddles.shown.length=0;return}
   const {x:cx,y:cy,z:cz}=camera.position
-  if(Math.abs(cx-lastX)>3||Math.abs(cz-lastZ)>3||t-lastT>.5){
-    around(cx,cz);near=wanted.slice()
+  if(Math.abs(cx-lastX)>3||Math.abs(cz-lastZ)>3||t-lastT>.5||town.changes!==tiles){ // (a tile that has just come has its puddles at once)
+    tiles=town.changes;around(cx,cz);near=wanted.slice()
     lastX=cx;lastZ=cz;lastT=t
     const list=puddles.shown,e=mesh.instanceMatrix.array;list.length=0
     for(const [i,j] of near){
