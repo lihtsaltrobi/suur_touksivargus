@@ -114,8 +114,8 @@ export function make(u,level,quarter=0,skip=[]){
     corner[k]=put(px[k],height(px[k],pz[k])+up[k],pz[k],v(i-1,j)-v(i+1,j),W*.9,v(i,j-1)-v(i,j+1),c,kind)
   }
   const side=(k,l,nx,nz)=>{ // the wall under the lid's edge from k to l
-    const foot=[k,l].map(o=>{const [c,kind]=paint(o,7);return put(px[o],height(px[o],pz[o])-1,pz[o],nx,.1,nz,c.map(v=>v*.45),kind)})
-    const top=[k,l].map(o=>{const [c,kind]=paint(o,7);return put(px[o],height(px[o],pz[o])+up[o],pz[o],nx,.35,nz,c,kind)})
+    const foot=[k,l].map(o=>{const [c,kind]=paint(o,7);return put(px[o],height(px[o],pz[o])-1,pz[o],nx,.35,nz,c.map(v=>v*.62),kind)})
+    const top=[k,l].map(o=>{const [c,kind]=paint(o,7);return put(px[o],height(px[o],pz[o])+up[o],pz[o],nx,.8,nz,c,kind)})
     g.index.push(foot[0],top[0],foot[1],foot[1],top[0],top[1])
   }
   const L=many+1
