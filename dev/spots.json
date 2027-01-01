@@ -236,6 +236,8 @@
     {"name":"hangar-front","town":"Tallinn","cam":[4522,33,2292,-1.57,-0.02],"player":[4600,2284],"shows":"B2278 the airport's hangar from its apron, both doors"},
     {"name":"hangar-inside","town":"Tallinn","cam":[4655.5,33,2240,2.25,0.1],"player":[4600,2284],"shows":"B2278 inside the hangar from its back corner, the planes and the open doors"},
     {"name":"hangar-door","town":"Tallinn","cam":[4603.5,30.5,2283.6,-1.95,0],"player":[4600,2284],"shows":"B2278 inside the hangar from between the doors: lane 2, the gallery, the roof"},
-    {"name":"hangar-mechanic","town":"Tallinn","cam":[4635.5,28.9,2279.6,-2.05,0.02],"player":[4600,2284],"shows":"B2278 Needi-Arvo at his desk in the middle aisle"}
+    {"name":"hangar-mechanic","town":"Tallinn","cam":[4635.5,28.9,2279.6,-2.05,0.02],"player":[4600,2284],"shows":"B2278 Needi-Arvo at his desk in the middle aisle"},
+    {"name":"hangar-night","town":"Tallinn","cam":[4522,33,2292,-1.57,-0.02],"time":"23:30","player":[4600,2284],"shows":"B2278 the same at night, lit from inside"},
+    {"name":"hangar-night-inside","town":"Tallinn","cam":[4655.5,33,2240,2.25,0.1],"time":"23:30","player":[4600,2284],"shows":"B2278 inside at night, under the lamps"}
   ]
 }

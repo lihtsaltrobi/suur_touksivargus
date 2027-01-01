@@ -38,6 +38,10 @@ export const things=[
 ].map(([kind,x,z,a,w,d,h])=>({kind,x,z,a,w,d,h}))
 export const mechanic={x:4641.2,z:2282.6,a:-.6,reach:3.6}
 
+// The posts along the side walls that carry the trusses, and the two under the gallery at the back: [x, z, width, depth, height].
+export const rows=[4606,4614.6,4623.2,4631.8,4640.4,4649,4657]
+export const posts=[...rows.flatMap(x=>[[x,hall.z0+hall.wall+.25,.34,.5,23.7],[x,hall.z1-hall.wall-.25,.34,.5,23.7]]),...[-5.2,5.2].map(d=>[hall.x1-hall.wall-2,hall.mid+d,.24,.24,3.9])]
+
 // ---- The lamps: rows under the roof. Each lights a round of floor below it.
 export const lamps=[]
 for(const z of [2243,2259.85,2276,2292,2308.15,2325])for(const x of [4610,4623,4636,4649])lamps.push([x,roofOver(z)-4.1,z])
@@ -58,6 +62,7 @@ export function walls(floor,base=floor(4630,hall.mid)){
   for(const q of doors)for(const [a,b,h] of [[q.z0,q.mid-q.slot,q.h],[q.mid-q.slot,q.mid+q.slot,q.tail],[q.mid+q.slot,q.z1,q.h]])put(x0,a,x0+1.2,b,24,{base:base+h})
   put(x0,z0,x1,z1,hall.ridge,{base:base+21,roof:true})
   for(const q of things)out.push({x:q.x,z:q.z,w:q.w,d:q.d,h:floor(q.x,q.z)+q.h,a:q.a,low:true})
+  for(const [x,z,w,d,h] of posts)out.push({x,z,w,d,h:base+h,a:0,low:true})
   return out
 }
 // The camera of a plane that is still inside stays inside too (plane.js): through the back wall one saw only the wall. The last number is

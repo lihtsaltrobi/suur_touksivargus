@@ -86,7 +86,7 @@ async function join(browser,url,{size=[1280,720],touch=false,pad=false,name='Pil
 const go=async(page,x,z)=>{await page.evaluate(([x,z])=>debug.teleport(x,z),[x,z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing&&!test.loading?.active,null,{timeout:150000,polling:300})}
 const board=async(page,q,input='keys',air)=>{
   const at=air!==undefined?await page.evaluate(id=>{
-    __fly.q=0;const A=test.airport;if(typeof id==='number'){const at=A.next(q=>q.id===id&&(q.doing==='väravas'||q.doing==='hoolduses'));A.pin(at.t+5);return id>5?[at.q.x,at.q.z+3.9]:[at.q.x+3.6,at.q.z]}
+    __fly.q=0;const A=test.airport;if(typeof id==='number'){const at=A.next(q=>q.id===id&&(q.doing==='väravas'||q.doing==='hoolduses'));A.pin(at.t+5);return id>5?[at.q.x,at.q.z+3]:[at.q.x+3.6,at.q.z]}
     return id==='s2'?[4183.6,2318]:[4500,2364.6]
   },air):await page.evaluate(q=>{__fly.q=q;const {x,z}=test.plane.stands[q];return [x+2.6,z+1.5]},q)
   await go(page,at[0],at[1]);if(air!==undefined)await page.waitForFunction(()=>/ennuk/.test(JSON.stringify(__fly.G.action)||''),null,{timeout:30000})
@@ -159,8 +159,8 @@ async function land(){
             if(phase==='taxi'){
               const [wx,wz]=way[0],err=Math.atan2(Math.sin(Math.atan2(-(wx-h.x),-(wz-h.z))-h.a),Math.cos(Math.atan2(-(wx-h.x),-(wz-h.z))-h.a)),v=Math.abs(err)>.5?5:8
               c={gas:h.speed<v-.5?h.power<.25?1:0:h.speed>v+.5?-1:0,turn:Math.max(-1,Math.min(1,err*3)),rise:0}
-              if(Math.hypot(wx-h.x,wz-h.z)<14){way.shift();F.events.push(['at',Math.round(h.x),Math.round(h.z),Math.round(h.speed*3.6)]);if(!way.length){start=[h.x,h.z];heading=course;mark('run')}}
-            }else if(phase==='run'){c={gas:1,turn:Math.max(-1,Math.min(1,(heading-h.a)*4)),rise:h.speed>spec.lift*.85?1:0};if(!h.landed){F.ran=Math.round(Math.hypot(h.x-start[0],h.z-start[1]));mark('climb')}}
+              if(Math.hypot(wx-h.x,wz-h.z)<14){way.shift();F.events.push(['at',Math.round(h.x),Math.round(h.z),Math.round(h.speed*3.6)]);if(!way.length){start=[h.x,h.z];heading=null;mark('run')}}
+            }else if(phase==='run'){c={gas:1,turn:Math.max(-1,Math.min(1,Math.atan2(Math.sin((heading??line)-h.a),Math.cos((heading??line)-h.a))*4)),rise:h.speed>spec.lift*.85?1:0};if(!h.landed){F.ran=Math.round(Math.hypot(h.x-start[0],h.z-start[1]));mark('climb')}}
             else if(phase==='climb'){c=F.want(h,{a:whole?heading:line,y:g0+(whole?110:45),speed:whole?400:spec.lift*1.7});if(h.y>g0+(whole?60:35))mark(whole?'round':'final')}
             else if(phase==='round'){const [wx,wz]=wps[0];c=F.want(h,{a:Math.atan2(-(wx-h.x),-(wz-h.z)),y:g0+120,speed:F.q?60:400,most:.7});if(Math.hypot(wx-h.x,wz-h.z)<450){wps.shift();if(!wps.length)mark('final')}}
             else if(phase==='final'){

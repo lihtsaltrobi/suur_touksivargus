@@ -112,6 +112,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | `shady` | 1 | the shady man who comes up | a | done | a person asks; came up by himself, so no key is marked |
 | `jasper` | 3 | Jasper: what he wants, where rarities are | a | done | a person |
 | `enn` | 2 | Pudeli-Enn and his bottles | a | done | a person |
+| `hangar` | 1 | Needi-Arvo in the airport's hangar: another line or enough | a | done | a person |
 | `kapajev` | 1 | Kapajev: how his trade goes | a | done | a person |
 | `boats` | 1 | the quay: which boat | b | at hand | the boats lie there; at the Linnahall one already gets into the one beside; the other quays would need all three moored |
 | `flight` | 1 | the plane tickets | a | done | the clerk names the flights; every answer costs, so none is marked |

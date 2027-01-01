@@ -31,7 +31,7 @@ function words(){
   return talk({here,wanted:hot(w.wanted),n:said++,next:next&&{...next,minutes:Math.max(1,Math.round((next.at-time)/60))}})
 }
 function speak(){releaseMouse();ui.choose(person.name,words(),[['Räägi veel',speak],['Selge',()=>{}]])}
-onPrompt(176.5,()=>man&&!p.ride&&!p.heli&&!p.seat&&away()<at.reach&&!isDown(man.g)?ask('E','Räägi mehaanikuga',speak):false)
+onPrompt(176.7,()=>man&&!p.ride&&!p.heli&&!p.seat&&away()<at.reach&&!isDown(man.g)?ask('E','Räägi mehaanikuga',speak):false)
 
 // The four lamps nearest to the camera light whoever and whatever is under them (night.js); what the hall is built of has the light of
 // them all in it already.

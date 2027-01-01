@@ -8,7 +8,7 @@ import {late} from './build-steps.js'
 import {builder} from './vabaduse-art.js'
 import {stoneLooks,uplit} from './viru-gate-art.js'
 import {LAMP,ROOM} from './lit-rules.js'
-import {hall,annexes,doors,frames,lanes,things,lamps,walls,rising,roofOver,firm,trade} from './hangar-rules.js'
+import {hall,annexes,doors,frames,lanes,things,rows,lamps,walls,rising,roofOver,firm,trade} from './hangar-rules.js'
 
 const M=4,rgb=(hex,glow=0)=>[...new T.Color(hex).toArray(),1-glow]
 const sea=rgb(0x2a97b6),sea2=rgb(0x268ba9),cobalt=rgb(0x1f3fae),cobalt2=rgb(0x1b3799),white=rgb(0xe9ecec),trim=rgb(0x2a3a44),roof=rgb(0x6c7176),grey=rgb(0xa9aba8),dark=rgb(0x23282d),glass=rgb(0x2c3a44)
@@ -214,7 +214,6 @@ function* inside(B,y0,lie){
   const F0=K.frame(0,0)
   for(const d of doors)for(const [z,s] of [[d.z0,1],[d.z1,-1]])K.put([[x0,-.2,z],[x0+1.35,-.2,z],[x0+1.35,d.h+1.3,z],[x0,d.h+1.3,z]],[0,0,s],clad,.95)
   // Posts along the walls and the trusses they carry, each across the whole hall.
-  const rows=[4606,4614.6,4623.2,4631.8,4640.4,4649,4657]
   for(const x of rows){
     for(const [z,s] of [[Z0,1],[Z1,-1]])K.box(F0,x,11.8,z+s*.25,.34,23.8,.5,steel)
     const low=20.4,high=z=>roofOver(z)-.75,n=22,at=i=>Z0+.5+(Z1-Z0-1)*i/n
