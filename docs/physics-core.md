@@ -136,9 +136,11 @@ its weight says, tips to its natural side and follows the wind and the current a
   the end is the berth, so it is the same for all. On the way the pages may differ.
 - Between two players the page that met the other says so (`contact.ram`, as with cars), the server works the blow out from how both really went (`judgeBoats`), and the
   page of the one who was hit moves that boat.
-- With nobody near who sails there is no step.
+- With nobody near who sails there is no step. A boat that only drifts gives way to one on its ropes, or the two pages would keep different ends.
+- A bridge is still a wall for a boat, some 8 m before its edge: `town.water` has no water under a way. To sail under one, a boat would need the clearance of its mast,
+  the piers as solids and a floor that is not the deck above (`waterUnder` already knows the water there).
 
-Check with two pages, and a third that comes later: `node dev/water-check.mjs --url …`.
+Check with two pages, and a third that comes later: `node dev/water-check.mjs --url …`. On 1 January 2027 they differed by 0–0.02 m.
 
 ## The picture far from Tallinn (B2357)
 

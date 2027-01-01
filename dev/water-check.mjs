@@ -74,7 +74,7 @@ async function voyage(name,type,x,z,a,keep,secs,look){
   say(name,{lõpp:m&&[r(m.x,2),r(m.z,2)],kiireim:r(fastest,1),vahe:m&&s?r(Math.hypot(m.x-s.x,m.z-s.z)):null,seisjate_vahe:la.map(o=>{const q=lb.find(q=>q.key===o.key);return [o.key,q?r(Math.hypot(o.x-q.x,o.z-q.z)):null,r(o.off)]}),kaugeim:[r(far,2),r(farB,2)]})
   await A.page.screenshot({path:`${out}/${name}.png`});await B.page.screenshot({path:`${out}/${name}-teine.png`})
 }
-const BRIDGE=[118028,114958] // the Emajõgi in Tartu, under Narva maantee
+const BOG=[52127,-4275],BRIDGE=[118028,114958] // the Emajõgi in Tartu, under Narva maantee
 const quayEye=[[1458,-14,-1186],[14,9,12]]
 if(only.includes('kai')){await go(A.page,1452,-1176);await go(B.page,1452,-1166);await voyage('kai','kala',1470,-1170,Math.PI/2,['KeyW'],6,[[1456,-14,-1170],[14,9,12]]);await leave()}
 if(only.includes('seisev')){await go(A.page,1452,-1176);await go(B.page,1452,-1166);await voyage('seisev','kala',1476,-1198,Math.PI/2,['KeyW'],5,quayEye);await leave()}
@@ -104,6 +104,19 @@ if(only.includes('asjad')){
   // The room's state is read once more, now that they stand there.
   await C.page.evaluate(async()=>{const {net}=await import('./game.js');test.things.broken.length=0;net.rooms.city.rev+=.5});await wait(4000)
   await compare('hiljem tulnu',[A.page,C.page]);await eye(C.page,[S[0]+6.5,-14.2,S[1]+2.5],[2.5,3.4,6.5]);await wait(500);await C.page.screenshot({path:`${out}/asjad-hilisem.png`});await C.page.close()
+}
+// A river, a pond and a bog's pool: what is put into the water there rises or sinks, in the same place for both.
+if(only.includes('veed'))for(const [name,x,z] of [['jõgi',118050,114961],['tiik',3080,296],['laugas',...BOG]]){
+  await go(A.page,x,z);const at=await A.page.evaluate(async([x,z])=>{
+    const {town}=await import('./game.js'),ok=(x,z)=>{const w=town.waterUnder(x,z);return w&&w.level-w.bed>.5}
+    for(let r=0;r<140;r+=2)for(let k=0;k<24;k++){const a=k*Math.PI/12,u=x+r*Math.cos(a),v=z+r*Math.sin(a);if(ok(u,v)&&ok(u+1.5,v)&&ok(u-1.5,v)&&ok(u,v+1.5)&&ok(u,v-1.5))return [u,v]}return null
+  },[x,z])
+  if(!at){say(name,'vett ei leidnud');continue}
+  await go(B.page,at[0]+4,at[1]+4);window0=at
+  for(const q of both)await q.evaluate(async([x,z])=>{const {town}=await import('./game.js');for(const [i,k] of ['bin','crate','lamp'].entries())test.breakables.place(k,x-.8+i*.8,z,0,town.waterUnder(x,z).level+.6)},at)
+  await wait(700);await A.page.evaluate(([x,z])=>{for(const q of test.things.all().filter(q=>Math.hypot(q.x-x,q.z-z)<1.2&&!q.was))test.things.fell(q,0,1.5)},at)
+  await wait(1000);for(const q of both){const y=await q.evaluate(async([x,z])=>(await import('./game.js')).town.waterUnder(x,z).level,at);await eye(q,[at[0],y,at[1]-1],[3,2.6,4])}
+  await wait(10000);await compare(name,both);await A.page.screenshot({path:`${out}/vesi-${name}.png`});for(const q of both)await eye(q,null)
 }
 // The same things knocked about in the water itself, for a picture beside that of a server from before (it has no water for them: no numbers asked).
 if(only.includes('pilt')){
