@@ -15,8 +15,11 @@ export function heading(s,a,dt){
 // M047: the camera falls back when the vehicle speeds up and closes in when it brakes, on a spring, and settles
 // without a sway (B2133). long: the push along the vehicle in m/s² (lean-rules.js feel). s.d: metres added to the
 // distance.
-export function surge(s,long,dt){
-  const want=clamp(long>0?long*cam.back:long*cam.front,-cam.near,cam.far)
+// B2430: fast it hardly does: at 120 km/h every turn of the wheel costs some push and gives it back, and a camera that ran up half a metre and fell
+// back made the road go by slower for a moment.
+export const calm=speed=>clamp(1-(Math.abs(speed)-10)/14,.12,1)
+export function surge(s,long,dt,speed=0){
+  const want=calm(speed)*clamp(long>0?long*cam.back:long*cam.front,-cam.near,cam.far)
   for(let left=Math.min(dt,.1);left>0;left-=1/120){
     const h=Math.min(left,1/120)
     s.dv+=((want-s.d)*cam.stiff-s.dv*cam.damp)*h;s.d+=s.dv*h

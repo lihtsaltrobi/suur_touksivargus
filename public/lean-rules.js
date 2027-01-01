@@ -4,6 +4,7 @@ import {table} from './car-types.js'
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 // How soft each body stands: a van sways most, the sports car least.
 export const soft={...table(c=>c.soft),Van:1.5,Truck:.8,Rig:.6,Timber:.7,BinLorry:.7,Dozer:.2,Tank:.12,Tractor:.7,Hatch:1,Touring:1.1,Patrol:1,Mupo:1}
+const GAIN=60
 export const fresh=(x,z,a)=>({x,z,a,v:null,lat:0,long:0,roll:0,pitch:0,dr:0,dp:0,y:null,vy:0,h:0,dh:0})
 const turn=a=>a-2*Math.PI*Math.round(a/(2*Math.PI))
 // The pull on the body in m/s², from where the car was and is: lat to its right, long forwards.
@@ -13,8 +14,11 @@ export function feel(s,x,z,a,dt){
   s.x=x;s.z=z;s.a=a
   // A new place is no acceleration.
   if(Math.hypot(dx,dz)>Math.max(1.5,dt*75)||Math.abs(da)>1){s.v=null;s.lat=s.long=0;return s}
-  const v=(-dx*Math.sin(a)-dz*Math.cos(a))/dt,ease=1-Math.exp(-dt*10)
-  const long=s.v===null?0:clamp((v-s.v)/dt,-14,14)
+  // B2430: how fast it goes over the ground, not how fast along its nose: a car at 120 km/h that turns slides a few degrees, and along the nose that
+  // was a brake and then a throttle: the camera behind it ran up and fell back by half a metre, as if time went slower for a moment.
+  const v=Math.sign(-dx*Math.sin(a)-dz*Math.cos(a))*Math.hypot(dx,dz)/dt,ease=1-Math.exp(-dt*10)
+  // B2430: by GAIN and not by 1/dt: on a screen of 120 pictures a second the push was twice as strong, and it shook with every uneven picture.
+  const long=s.v===null?0:clamp((v-s.v)*GAIN,-14,14)
   // The body is thrown outwards: a left turn (a grows) throws it to the right.
   s.lat+=(clamp(v*da/dt,-12,12)-s.lat)*ease;s.long+=(long-s.long)*ease
   s.v=s.v===null?v:s.v+(v-s.v)*(1-Math.exp(-dt*12))

@@ -361,7 +361,7 @@ function loop(now){
   const sample=window.test?.sample,start=performance.now()
   if(!going)G.now=now // B1982: the frame's time stamp, for view-clock.js
   if((going||G.begun)&&pieceOf(now,start)){if(sample)sample(now,0,performance.now()-start,renderer.info.render);return} // B1982
-  const dt=Math.max(.001,Math.min(.075,(now-last)/1000))*(G.slow||1);pace+=(Math.min(250,now-last)-pace)*.1;last=now;G.elapsed+=dt // B1171: slowmo.js
+  const dt=Math.max(.001,Math.min(.1,(now-last)/1000))*(G.slow||1);pace+=(Math.min(250,now-last)-pace)*.1;last=now;G.elapsed+=dt // B1171: slowmo.js
   G.after=true;begin((G.elapsed>=nextUI?hudTakes:0)+mapCost()+firsts(),pace)
   runFrame(dt)
   net.stamp=net.clock() // B1052: the time of the state the next position message carries (net.js update)

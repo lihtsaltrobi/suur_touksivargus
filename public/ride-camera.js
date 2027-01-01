@@ -15,7 +15,7 @@ onFrame(474,dt=>{
   if(!p.ride||G.passenger||p.seat||calm.matches&&skiing(p.ride)){s=body=null;G.rideCam=null;return}
   if(!s){s=start(p.a);body=fresh(p.x,p.z,p.a)}
   feel(body,p.x,p.z,p.a,dt)
-  heading(s,p.a,dt);surge(s,body.long,dt);s.t+=dt
+  heading(s,p.a,dt);surge(s,body.long,dt,p.speed||0);s.t+=dt
   const k=calm.matches?1/3:1,[x,y,roll]=tremble(strength(G.rough||0,p.speed||0)*shakeAmount(),s.t) // B1133
   G.rideCam={yaw:wrap(s.yaw-p.a)*k,back:s.d*k,x:x*k,y:y*k,roll:roll*k}
 })
