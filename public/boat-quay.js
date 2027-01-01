@@ -4,6 +4,7 @@
 import {box,cyl,orb,group,sign,lit} from './art.js'
 import {LAMP,ROOM} from './lit-rules.js'
 import {litLevel} from './art.js'
+import {flag} from './cloth-flags.js' // B2386
 import {boatModel} from './boats.js'
 import {boats,ride} from './boat-rules.js'
 import {bodiesOf} from './craft-body-rules.js'
@@ -77,7 +78,7 @@ function decor(g,o,Q,{post,block,high}){
   block(-10.6,9.9,1,1.5,.45);cyl(o,cream,-41.5,D+.1,10.2,.9,.2,.9);cyl(o,plank2,-41.5,D+.13,10.2,.5,.2,.5)
   {const u=20.5,h=D+3.07;orb(o,cream,u,h+.24,10.6,.24,.24,.5);orb(o,cream,u,h+.42,10.38,.17,.17,.18);box(o,gold,u,h+.41,10.24,.05,.05,.14);for(const d of [-1,1]){box(o,0x9aa3ab,u+d*.12,h+.27,10.66,.05,.16,.44);box(o,gold,u+d*.05,h+.05,10.6,.03,.14,.03)}}
   // A mast with a row of flags.
-  {const u=-23.2,v=10.5;cyl(o,cream,u,D+4,v,.14,8,.14);post(u,v,.3,8);for(let i=0;i<7;i++){const c=[red,cream,blue,gold,0x2e6b57][i%5],a=group(o,u+.7+i*.72,D+7.6-i*.95,v);box(a,c,0,0,0,.5,.6,.03);a.rotation.z=-.3}const l=group(o,u+2.6,D+4.5,v);box(l,dark,0,0,0,.03,8.4,.03).rotation.z=.66}
+  {const u=-23.2,v=10.5;cyl(o,cream,u,D+4,v,.14,8,.14);post(u,v,.3,8);for(let i=0;i<7;i++){const k=.2+i*1.15;flag({on:g,from:o,at:[u+.03+.613*k,D+7.82-.79*k,v],up:[-.613,.79,0],size:[.62,.5],mast:.015,look:[red,cream,blue,gold,0x2e6b57][i%5],high:6})}const l=group(o,u+2.6,D+4.5,v);box(l,dark,0,0,0,.03,8.4,.03).rotation.z=.66}
 }
 const seatsOf=t=>layouts[t].seats.length+1,kmh=t=>Math.round(boats[t].speed*3.6),knots=Math.round(sail.speed*1.944)
 const varvas=yard(Y,{

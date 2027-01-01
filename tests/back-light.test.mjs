@@ -41,5 +41,5 @@ test('it takes the sun\'s own light and shadow, and only materials that ask comp
 test('crowns, awnings, the flag, loose leaves and ears are thin; wood, snow and metal are not',()=>{
   const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
   assert.match(read('grove.js'),/thin:'vLeaf\*\(1\.-smoothstep/);assert.match(read('grove.js'),/vLeaf=treeCrown/)
-  assert.match(read('facades.js'),/roomRows\(STRIPS\),6\)/);assert.match(read('flag.js'),/thinAll\(/);assert.match(read('leaves.js'),/thinAll\(/);assert.match(read('animal-model.js'),/userData\.shine=THIN/)
+  assert.match(read('facades.js'),/roomRows\(STRIPS\),6\)/);assert.match(read('cloth-look.js'),/thinAll\(/);assert.match(read('leaves.js'),/thinAll\(/);assert.match(read('animal-model.js'),/userData\.shine=THIN/)
 })

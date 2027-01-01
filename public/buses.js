@@ -23,7 +23,7 @@ import {stopPlace,onTrack} from './track-way.js' // B2139
 import {spot,quadOf,materialOf,hold} from './sign-atlas.js'
 import {signPixels} from './sign-atlas-rules.js'
 import {visit} from './flags-rules.js'
-import {dress,wave} from './flags-art.js'
+import {dress} from './flags-art.js'
 import {shelterFeet,FOOT} from './contact-rules.js'
 import {place} from './street-model.js' // B1825
 import {late,offPage} from './build-steps.js'
@@ -308,7 +308,7 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
           if(v.flags)dispose(v.flags.g)
           v.flags=guest?dress(v.parts[0],guest,v.k.length,v.k.flag):null
         }
-        if(v.flags)wave(v.flags,now,v.speed,Math.abs(v.x-px)+Math.abs(v.z-pz)<200)
+        if(v.flags)v.flags.g.visible=Math.abs(v.x-px)+Math.abs(v.z-pz)<200
       }
     }}
 }

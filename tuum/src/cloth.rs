@@ -638,8 +638,6 @@ impl Cloth {
             for (t, got) in got.iter_mut().enumerate() {
                 // (a, b, a+1) or (b, b+1, a+1)
                 let (q, r, s) = if t == 0 { (a, b, a + 1) } else { (b, b + 1, a + 1) };
-                let c = |l: &'_ [f32], o: usize| -> *const f32 { l[o..o + nv].as_ptr() };
-                let _ = c;
                 let (px, py, pz) = (
                     (&p.x[q..q + nv], &p.x[r..r + nv], &p.x[s..s + nv]),
                     (&p.y[q..q + nv], &p.y[r..r + nv], &p.y[s..s + nv]),
@@ -1143,7 +1141,7 @@ impl Loom {
     }
     /// One picture, `dt` seconds of it: rows of ROW numbers in `io`: number, steps (0: only written down), place x3 of its hoist in the picture, up x3 (the mast),
     /// side x3 (where it stands out, for one that does not turn), wind x3 against its carrier, pull x3 (of a carrier that brakes), wet, frost, roughness of
-    /// the wind, where its points go (-1 nowhere). Answers how many points `out` has room for now: places first, normals after them.
+    /// the wind, where its points go (-1 nowhere), its own seconds (0: dt; one that is stepped every other picture). Answers how many points `out` has room for now: places first, normals after them.
     pub fn run(&mut self, rows: usize, points: usize, dt: f32) -> usize {
         if self.out.len() < points * 6 {
             self.out.resize(points * 6, 0.0);
@@ -1156,6 +1154,7 @@ impl Loom {
                 continue;
             };
             let steps = (r[1] as usize).min(24);
+            let dt = if r[21] > 0.0 { r[21].min(0.05) } else { dt };
             if steps > 0 && dt > 0.0 && r[5..20].iter().all(|v| v.is_finite()) {
                 // A pull or a wind beyond all there is comes from a thing that was put elsewhere.
                 let calm = |v: &[f32], most: f32| {

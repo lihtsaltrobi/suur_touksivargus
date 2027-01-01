@@ -1,6 +1,7 @@
 // B2378: Kärdla laid into the tiles: each tile puts all of its own houses and things (kardla-houses.js) into one mesh of the shared painted material; the windows
 // that are lit in the evening, lamps and signs go with the tile's own lit boxes and signs.
 import {group,sign,lit} from './art.js'
+import {flag} from './cloth-flags.js' // B2386
 import {floors} from './clearings.js'
 import {late} from './build-steps.js'
 import {solid} from './shapes.js'
@@ -40,7 +41,7 @@ floors.push(function*(t){
     const feet=h.parts.flatMap(([a,b,c,d])=>[[a,c],[b,c],[b,d],[a,d],[(a+b)/2,c],[(a+b)/2,d]]).map(([u,v])=>{const q=P.at(h,u,v);return t.height(q.x,q.z)});if(!feet.length)feet.push(t.height(h.x,h.z))
     const up=Math.max(...feet),base=up-Math.min(...feet)+.5
     const g=group(t.g,h.x,up,h.z,h.a),panes=s.panes=[],stops=s.stops=[]
-    const env={base,snow,g:(u,v)=>{const q=P.at(h,u,v);return t.height(q.x,q.z)-up},lamp:(u,y,v,W,H,D,c=0xffdca6)=>lit(g,c,LAMP,u,y,v,W,H,D),
+    const env={base,snow,flag:o=>flag({on:g,...o}),g:(u,v)=>{const q=P.at(h,u,v);return t.height(q.x,q.z)-up},lamp:(u,y,v,W,H,D,c=0xffdca6)=>lit(g,c,LAMP,u,y,v,W,H,D),
       sign:(text,u,y,v,w,high,bg,fg,turn=0)=>{sign(g,text,u,y,v,w,high,bg,fg).rotation.y=turn}}
     s.frame(h.x,up,h.z,h.a);if(h.mole)S.mole(...h.mole)(s,env);else draw[h.id](s,env)
     if(late())yield

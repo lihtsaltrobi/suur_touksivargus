@@ -5,6 +5,8 @@
 // trees (B1549: no longer paved over).
 // Walls are one canvas bay a house repeated along each wall, roofs one mesh each: a handful of draws a house.
 import {T,group,box,cyl,orb,sign} from './art.js'
+import {flag} from './cloth-flags.js' // B2386
+import {estonia} from './flags-rules.js'
 import {brandSign} from './brand-sign.js'
 import {grove} from './grove.js'
 import {post,slab} from './props-rules.js'
@@ -101,7 +103,7 @@ function house(t,h){
       // The Estonian flag on a pole by the door.
       const fx=s.x-mx+s.nx*3.5+s.nz*6,fz=s.z-mz+s.nz*3.5-s.nx*6
       cyl(g,0xd8d8d4,fx,4.6,fz,.12,9.2,.12)
-      for(const [i,c] of [0x0072ce,0x121212,0xf4f4f4].entries())box(g,c,fx+s.nz*.85,8.85-i*.36,fz-s.nx*.85,1.6,.36,.03).rotation.y=a+Math.PI/2
+      flag({on:g,at:[fx,9.1,fz],size:[1.6,1.02],mast:.06,look:estonia,high:9})
     }
   }
   t.solids.push({line:h.line,h:yb+h.top,...bounds(h.line)})

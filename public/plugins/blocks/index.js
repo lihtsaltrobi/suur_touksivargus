@@ -1,5 +1,6 @@
 import {way} from '../../room-door.js'
 import {T,box,cyl,sign,group,batch,bake,ink,white,figure,yellow} from '../../art.js'
+import {flag} from '../../cloth-flags.js' // B2386
 import {solid,aside} from '../../city.js'
 import {along,spot} from '../../venues.js'
 import {earned} from '../../earn.js'
@@ -54,7 +55,7 @@ function yard(){
   sand=[0,1,2].map(n=>[-1,1].map(s=>{const o=box(w.root,0xd9c08a,0,-.75,s*(cut-(n+.5)*S),2*ex,1.5,S);o.visible=false;return o}))
 }
 function cloth(team){
-  const g=group(w.root,0,2.75,R.flag(team).z);box(g,tones[team],.62,0,0,1.15,.7,.05);box(g,white,.62,0,.03,.4,.14,.02);box(g,white,.62,0,-.03,.4,.14,.02);return g
+  const g=group(w.root,0,2.75,R.flag(team).z);flag({on:g,at:[0,.35,0],size:[1.15,.7],mast:.05,look:{key:'blocks'+team,paint(x,w,h){x.fillStyle='#'+tones[team].toString(16).padStart(6,'0');x.fillRect(0,0,w,h);x.fillStyle='#fff';x.fillRect(w*.33,h*.4,w*.34,h*.2)}},moves:true,still:true});return g
 }
 function panel(){
   const d=document.createElement('div');d.id='blocks';d.lang='et'

@@ -3,6 +3,7 @@
 // looks to -z when walking in. Everything is boxes and posts that art.js batch() gathers, and pieces of the furniture
 // collection; the lamps are one mesh and the panes another.
 import {T,box,box as plain,cyl,orb,spire,lit,group,sign,batch,ink} from '../../art.js'
+import {flag} from '../../cloth-flags.js' // B2386
 import {place,glossy} from '../../furniture-model.js'
 import {counter} from '../../furniture-set.js'
 import {way} from '../../room-door.js'
@@ -12,6 +13,8 @@ import {hall,seats} from './office-rules.js'
 
 const R=Math.PI/2
 const green=0x1d5f44,moss=0x2f9e6e,stone=0xe6dcc6,pale=0xf2ead8,bronze=0x8a6a3c,gold=0xd9b56a,granite=0x4a4744,wood=0x8a5a36
+// The house's flag: moss with a light band.
+const ours={key:'maakler',paint(x,w,h){x.fillStyle='#2f9e6e';x.fillRect(0,0,w,h);x.fillStyle='#f2efe8';x.fillRect(0,h*.41,w,h*.18)}}
 const GREEN='#1d5f44',GOLD='#f3d48a',PAPER='#fbf7ec'
 
 // A home on a card: a small relief of the kind of house it is under a sky, with its name and price. s: 1 is 1.6 × 1.3 m; glow: a lit
@@ -99,7 +102,7 @@ export function* front(t,at,solid,cards){
   // Two flags on slanted poles, and boxed trees by the door.
   for(const d of [-1,1]){
     const f=group(g,d*2.9,6.3,wall+.7);f.rotation.x=.9
-    cyl(f,bronze,0,.9,0,.06,1.9,.06);orb(f,gold,0,1.9,0,.14,.14,.14);const c=group(f,0,1.15,.02);box(c,moss,.36,0,0,.7,1.15,.03);box(c,0xf2efe8,.36,0,.004,.7,.2,.034)
+    cyl(f,bronze,0,.9,0,.06,1.9,.06);orb(f,gold,0,1.9,0,.14,.14,.14);flag({on:t.g,from:f,at:[0,1.8,0],size:[1.25,.9],mast:.03,look:ours,high:7})
     const u=d*3.1;box(g,granite,u,.32,wall+1.5,.7,.64,.7);box(g,bronze,u,.62,wall+1.5,.76,.06,.76);for(let i=0;i<5;i++)orb(g,i%2?0x5d9c46:0x4f8a3c,u+(i%2?.17:-.17)*(i<4),.74+.1*(i===4)+.03*i,wall+1.5+(i<2?-.16:.16)*(i<4),.36,.44+.05*i,.36);block(u,wall+1.5,.7,.7,.9)
   }
   box(g,granite,0,.02,wall+1.2,3,.1,2.1);box(g,green,0,.08,wall+1.35,1.7,.02,1.5)

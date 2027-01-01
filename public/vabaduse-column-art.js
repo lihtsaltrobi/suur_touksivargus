@@ -5,7 +5,7 @@
 // and the flags; nothing here runs in a frame, and the lamps are the city's own (t.lamps). The column is victory.js.
 import {T,group,lit} from './art.js'
 import {clearGlass} from './clear-glass.js'
-import {flagMaterial} from './flags-art.js'
+import {flag} from './cloth-flags.js' // B2386
 import {estonia} from './flags-rules.js'
 import {terrain} from './streets.js'
 import {seat} from './bench-rules.js'
@@ -226,21 +226,6 @@ function* standing(B,street){
     B.level(i,g+.34,rgb(0x3f3429))
   }
 }
-// Six flags in one mesh, each hanging out in a light wind in its own folds.
-const BLOWS=[-.52,.85] // where to
-export function cloths(){
-  const pos=[],uv=[],index=[],L=1.9,H=1.2,n=12,l=Math.hypot(...BLOWS),d=BLOWS.map(v=>v/l),side=[-d[1],d[0]]
-  C.poles.forEach(([x,z],i)=>{
-    const base=pos.length/3,ph=i*1.7
-    for(let j=0;j<=n;j++)for(let k=0;k<=3;k++){
-      const s=j/n,t=k/3,w=(.05+.16*s)*Math.sin(s*7.5+ph+t*.9),droop=s*s*(.42+.12*noise(i,3))+.05*Math.sin(s*5+ph)*s
-      pos.push(x-560+d[0]*(L*s*.9+.05)+side[0]*w,C.POLE-.12-H*t-droop,z-575+d[1]*(L*s*.9+.05)+side[1]*w);uv.push(s,1-t)
-      if(j<n&&k<3){const a=base+j*4+k;index.push(a,a+4,a+1,a+1,a+4,a+5)}
-    }
-  })
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(pos),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(uv),2));g.setIndex(index);g.computeVertexNormals();return g
-}
-
 // ---- What stands in the way ----
 // {solids, lids}: as vabaduse-art.js obstacles. street(x,z): metres above the sea.
 export function barriers(street){
@@ -284,7 +269,6 @@ export const lamps=street=>[
   ...C.masts.map(([x,z,top])=>[x-C.ARM+.85,top-.4-R.datum,z,true])]
 
 // ---- On the tile ----
-let cloth=null
 export function* columnSide(t){
   if(!holds(t))return
   const street=(x,z)=>terrain(t,x,z)+R.datum,B=builder(4),W=builder(5),G=builder(4)
@@ -298,9 +282,8 @@ export function* columnSide(t){
   const sheets=yield* G.meshing(clearGlass(true),'Võidusamba klaaspiirded');if(late())yield
   for(const m of [stone,walls])m.castShadow=m.receiveShadow=true
   sheets.renderOrder=2
-  cloth??=new T.MeshStandardMaterial({map:flagMaterial(estonia).map,side:T.DoubleSide,roughness:.9});if(late())yield
-  const flags=new T.Mesh(cloths(),cloth);flags.name='Võidusamba lipud';flags.userData.tileGeometry=true;flags.castShadow=true
-  g.add(stone,walls,sheets,flags);if(late())yield
+  for(const [x,z] of C.poles)flag({on:g,at:[x-560,C.POLE-.06,z-575],size:[1.9,1.2],mast:.04,look:estonia,high:C.POLE-street(x,z)})
+  g.add(stone,walls,sheets);if(late())yield
   const {solids,lids}=barriers(street)
   t.solids.push(...solids);(t.lids??=[]).push(...lids);(t.covers??=[]).push(...lids)
   if(late())yield

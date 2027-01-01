@@ -63,8 +63,8 @@ const row=(k,us)=>us.map(u=>[k,u,1.15,1.1,1.1,'pane',{rows:2}])
 // The quay by the basin: seven flagpoles, benches that look to the water, lamps, and the beds of stone.
 export const poles=Array.from({length:7},(_,i)=>[-21+i*2.5,29+i*1.5]),lamps=[[2,13],[1,-10],[-5,-32],[-9,-54],[11,31]]
 export function kaldapark(s,e){
-  const flag=[[0x0072ce,0x1b1b1b,0xf2f2ee],[0xf2c12e,0x2f6b4f,0xf2f2ee],[0x2f5f9a,0xf2f2ee,0x2f5f9a]]
-  for(const [i,[u,v]] of poles.entries()){const y=e.g(u,v);K.stop(s,u,v,.2,.2,y+8,0);s.lathe(0x9a958a,u,v,[[y-.2,.28],[y+.12,.26],[y+.13,.02]],8);s.pole(white,[u,y,v],[u,y+8,v],.055,6);const c=flag[i%3],l=1.7,w=j=>v+.16*Math.sin(j*1.7+i);for(let j=0;j<3;j++)for(let k=0;k<4;k++){const a=u+.05+l*k/4,b=u+.05+l*(k+1)/4,y1=y+7.85-j*.36-.05*k,q=[[a,y1-.36,w(k)],[b,y1-.41,w(k+1)],[b,y1-.05,w(k+1)],[a,y1,w(k)]];s.quad(...q,c[j]);s.quad(...q.slice().reverse(),c[j],.9)}}
+  const looks=[[0x0072ce,0x1b1b1b,0xf2f2ee],[0xf2c12e,0x2f6b4f,0xf2f2ee],[0x2f5f9a,0xf2f2ee,0x2f5f9a]]
+  for(const [i,[u,v]] of poles.entries()){const y=e.g(u,v);K.stop(s,u,v,.2,.2,y+8,0);s.lathe(0x9a958a,u,v,[[y-.2,.28],[y+.12,.26],[y+.13,.02]],8);s.pole(white,[u,y,v],[u,y+8,v],.055,6);e.flag({at:[u,y+7.9,v],size:[1.7,1.08],mast:.055,look:looks[i%3],high:8})}
   for(const [u,v,a] of [[3,-5,1.25],[-4,-27,1.25],[-8,-43,1.25],[-14,-68,1.25]])K.bench(s,u,e.g(u,v),v,a,{l:2})
   for(const [u,v] of lamps){const y=e.g(u,v);K.stop(s,u,v,.16,.16,y+4,0);s.pole(0x4a5054,[u,y-.3,v],[u,y+4.2,v],.06,6);s.pole(0x4a5054,[u,y+4.2,v],[u+.9,y+4.4,v],.045,5);s.box(0x4a5054,u+1,y+4.38,v,.5,.08,.2);e.lamp(u+1,y+4.32,v,.42,.05,.16)}
 }

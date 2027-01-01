@@ -3,6 +3,7 @@
 import {box,cyl,group,sign,ink} from './art.js'
 import {pavement} from './road-mesh.js'
 import {T} from './art.js'
+import {flag} from './cloth-flags.js' // B2386
 import {areas,along,liftAt,seat,station,onSnow,nearestArea,glide,skiing,fresh,surfaceAt} from './ski.js'
 import {pack,unpack,poseAt} from './ski-tricks-rules.js'
 import {kickers,point,back,side as skirt} from './ski-kickers.js'
@@ -192,10 +193,8 @@ export function pistes(t,solid){
         for(const side of [-1,1]){
           const offset=(q.width/2+.35)*side,X=x+Math.cos(yaw)*offset,Z=z-Math.sin(yaw)*offset
           if(!owns(t,X,Z)||a.pistes.some(p=>p!==q&&along(p.line,X,Z).d<p.width/2)||a.lifts.some(l=>along(l.line,X,Z).d<3))continue
-          const flag=group(t.g,X,t.height(X,Z),Z,yaw)
-          cyl(flag,color,0,.924,0,.083,1.878,.083)
-          box(flag,color,side*.4,1.566,0,.84,.638,.055)
-          box(flag,snowCap,side*.4,1.536,0,.509,.102,.069)
+          cyl(group(t.g,X,t.height(X,Z),Z,yaw),color,0,.924,0,.083,1.878,.083)
+          flag({on:t.g,at:[X,t.height(X,Z)+1.85,Z],size:[.84,.6],mast:.042,look:[color,snowCap,color],high:2})
         }
       })
       walk(q.line,8,(x,z)=>{if(owns(t,x,z))t.keep.push([x,z,q.width/2+1])})

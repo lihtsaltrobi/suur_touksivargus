@@ -3,7 +3,8 @@
 // The talk follows the game's sound switch (sound.audio() is null while muted) and is quiet in the rooms.
 import {apart} from './turn-rules.js'
 import {headingOf} from './facing.js'
-import {T,group,box,cyl,walkerSteps,dispose} from './art.js'
+import {T,group,cyl,walkerSteps,dispose} from './art.js'
+import {flag} from './cloth-flags.js' // B2386
 import {begin} from './build-steps.js'
 import {stand} from './bystanders.js' // B1528
 import {folk} from './folk.js'
@@ -29,7 +30,7 @@ function* build(g){
   const people=groups.map(q=>Array.from({length:q.size},(_,k)=>{
     const actor=stand(actors[n++])
     // The guide holds the group's flag up on a pole.
-    if(!k){const pole=group(actor,.34,0,-.08);cyl(pole,0x2d2f36,0,1.35,0,.035,2.3,.035);box(pole,q.flag,.2,2.3,0,.38,.26,.02)}
+    if(!k){const pole=group(actor,.34,0,-.08);cyl(pole,0x2d2f36,0,1.35,0,.035,2.3,.035);flag({on:actor,from:pole,at:[0,2.48,0],size:[.38,.26],mast:.018,look:q.flag,moves:true,high:2.5})}
     actor.visible=false
     return folk(actor,{name:'Turist',lines:['Sorry, no Estonian!','Such a beautiful old town!','Excuse me, where is the KGB museum?']}) // B1920
   }))

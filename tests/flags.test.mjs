@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {dayMs,cityEpoch,cityMinutes} from '../public/clock.js'
-import {estonia,guests,welcome,pick,visit,arrive,leave,cityDay,pinned,mounts,flutter} from '../public/flags-rules.js'
+import {estonia,guests,welcome,pick,visit,arrive,leave,cityDay,pinned,mounts} from '../public/flags-rules.js'
 import {flags,flagOf} from '../public/motorcade-rules.js'
 
 const at=(day,minutes)=>cityEpoch+(day-.5)*dayMs+minutes*dayMs/1440
@@ -52,11 +52,4 @@ test('the Estonian flag is blue, black and white, flown on the driver side oppos
   const ua=guests.find(f=>f[3]==='UA')
   assert.deepEqual(ua[2],['#0057b7','#ffd700'])
   assert.deepEqual(mounts(ua),[{flag:ua,side:1},{flag:estonia,side:-1}])
-})
-test('the flags droop at a stop and stand out and ripple faster at speed',()=>{
-  const out={},still=flutter(0,out)
-  assert.equal(still,out)
-  const {droop,amp,rate}=still,fast=flutter(12)
-  assert.ok(droop>1&&fast.droop<.2)
-  assert.ok(fast.amp>amp&&fast.rate>rate)
 })

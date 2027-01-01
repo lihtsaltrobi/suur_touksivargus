@@ -2,6 +2,7 @@
 // each lane, the terminal with its clock and shelter, the board, lamp masts, flags, a lattice beacon, stones along the shore. Designs and
 // signs are our own; the harbours' sizes and manners follow the real ones as anybody sees them there.
 import {T,box,cyl,orb,group,bake,bakedGeometry} from './art.js'
+import {flag} from './cloth-flags.js' // B2386
 import {slab} from './props-rules.js'
 import {paint} from './weld.js'
 import {harbours,departures,clock,fares,company} from './ferry-rules.js'
@@ -89,7 +90,7 @@ export function* things(o,y,at,kit){
   const mast=(q,a,h=big?9:7)=>{const g=on(q,a);cyl(g,steel,0,h/2,0,.2,h,.2);for(const s of [-1,1]){box(g,steel,s*.6,h-.05,0,1.2,.08,.08);box(g,dark,s*1.2,h-.08,0,.7,.14,.34);glow.push([g.userData.at,s*1.2,h-.16,0,.6,.28,0,1])}hard(g,0,0,.26,.26,h);lamps.push(lampAt(q,h-.2,1))}
   for(let s=6;s<y.end;s+=big?30:22)mast(Y(s,-y.side*(y.wide+1.6)),y.a+Math.PI/2);if(clear(quayPoint(y,bar.u+9,half+1)))mast(quayPoint(y,bar.u+9,half+1),b)
   const H=y.house,hf=[-Math.sin(H.a),-Math.cos(H.a)],hr=[-hf[1],hf[0]],by=(f,r)=>({x:H.x+hf[0]*f+hr[0]*r,z:H.z+hf[1]*f+hr[1]*r})
-  ;[[0x2f74c0,0x15171b,0xf0f0ea],[navy,yellow,navy],[0x2fb6a8,0xf0f0ea,0x2fb6a8]].forEach((c,i)=>{const g=on(by(H.d/2+2.4,H.w/2+1.4+i*1.7),H.a);cyl(g,white,0,3.6,0,.1,7.2,.1);orb(g,yellow,0,7.25,0,.18,.18,.18);c.forEach((h,j)=>{for(let k=0;k<4;k++)box(g,h,.24+k*.42,6.9-j*.34,Math.sin(k*1.4)*.1,.43,.34,.03)});hard(g,0,0,.14,.14,7)})
+  ;[[0x2f74c0,0x15171b,0xf0f0ea],[navy,yellow,navy],[0x2fb6a8,0xf0f0ea,0x2fb6a8]].forEach((c,i)=>{const g=on(by(H.d/2+2.4,H.w/2+1.4+i*1.7),H.a);cyl(g,white,0,3.6,0,.1,7.2,.1);orb(g,yellow,0,7.25,0,.18,.18,.18);flag({on:o,from:g,at:[0,7.08,0],size:[1.7,1.02],mast:.05,look:c,high:7});hard(g,0,0,.14,.14,7)})
   {const g=on(by(H.d/2+1.2,-H.w/2-6.4),H.a);box(g,0x3a4a55,0,2.35,0,4,.14,1.9);for(const [x,z] of [[-1.9,.8],[1.9,.8],[-1.9,-.7],[1.9,-.7]])box(g,steel,x,1.15,z,.09,2.3,.09);box(g,0x8fb0bd,0,1.3,.84,3.7,1.7,.05);box(g,0x8fb0bd,-1.9,1.3,.1,.05,1.7,1.3);box(g,wood,0,.52,.5,3,.08,.42);box(g,dark,0,.26,.5,2.4,.44,.1);hard(g,0,.84,3.8,.12,2.3);hard(g,-1.9,.05,.12,1.6,2.3);hard(g,0,.5,3,.42,.55)}
   for(const q of y.machines){const g=on(q,q.a);box(g,concrete,0,.06,0,1.1,.2,.9);box(g,navy,0,1.05,0,.8,1.9,.55);box(g,yellow,0,2.06,0,.86,.14,.62);box(g,0x9fe0d6,0,1.45,-.28,.52,.4,.03);box(g,dark,.16,1.05,-.28,.22,.18,.04);glow.push([q,0,1.45,-.31,.5,.38,Math.PI]);text.push(['machine',q,0,1.8,-.29,.76,.2,Math.PI]);hard(g,0,0,.85,.6,2.1)}
   yield

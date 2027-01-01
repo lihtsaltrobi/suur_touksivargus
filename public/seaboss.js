@@ -6,6 +6,7 @@
 // for all with "Kinni püütud!" (the pool split among the crew, paid once) or "Pääses minema".
 import {about} from './goal-rules.js'
 import {T,group,box,orb,cyl,spire,sign,dispose,ink,white,bake} from './art.js'
+import {flag} from './cloth-flags.js' // B2386
 import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {damage} from './wounds.js'
@@ -22,6 +23,15 @@ const running=()=>s&&!s.result
 const say=t=>{said.push(t);if(said.length>20)said.shift();toast(t)}
 const pin=(m,on)=>{const i=mapMarks.indexOf(m);if(on&&i<0)mapMarks.push(m);if(!on&&i>=0)mapMarks.splice(i,1)}
 
+// His flag: a white cat's skull over two bones.
+const skull={key:'kapten',paint(x,w,h){
+  x.fillStyle='#16181c';x.fillRect(0,0,w,h);x.fillStyle=x.strokeStyle='#f2f0e8';x.lineWidth=h*.06;x.lineCap='round'
+  for(const d of [-1,1]){x.beginPath();x.moveTo(w*(.5-.25*d),h*.64);x.lineTo(w*(.5+.25*d),h*.84);x.stroke()}
+  x.beginPath();x.ellipse(w*.5,h*.4,w*.15,h*.22,0,0,7);x.fill();x.fillRect(w*.43,h*.55,w*.14,h*.12)
+  for(const d of [-1,1]){x.beginPath();x.moveTo(w*(.5+d*.05),h*.22);x.lineTo(w*(.5+d*.13),h*.08);x.lineTo(w*(.5+d*.14),h*.34);x.fill()}
+  x.fillStyle='#16181c';for(const d of [-1,1]){x.beginPath();x.ellipse(w*(.5+d*.06),h*.39,w*.035,h*.055,0,0,7);x.fill()}
+  for(const d of [-1,0,1])x.fillRect(w*(.5+d*.035)-1,h*.6,2,h*.07)
+}}
 // ---- His speedboat: a black hull with a red stripe, a pirate tomcat in a captain's hat at the wheel.
 function bossModel(){
   const g=group(outside);g.name='Kapten Kõutsi kiirpaat'
@@ -66,13 +76,7 @@ function bossModel(){
   orb(c,gold,0,2.493,-.488,.187,.178,.073)
   cyl(k,0x5b4636,0,2.4,3,.08,4,.08)
   bake(k,'captain-boat')
-  const flag=group(k,0,3.8,3)
-  flag.name='lipp'
-  box(flag,ink,.7,0,0,1.4,.9,.04)
-  for(const d of [-1,1])box(flag,white,.7,-.21,0,.736,.053,.058).rotation.z=d*.29
-  orb(flag,white,.7,.073,0,.42,.403,.094)
-  for(const d of [-1,1])orb(flag,ink,.7+d*.078,.095,0,.086,.092,.115)
-  bake(flag,'captain-flag')
+  flag({on:k,at:[0,4.3,3],size:[2.1,1.35],mast:.06,look:skull,moves:true,high:5})
   sign(k,'KAPTEN KÕUTS',0,.25,4.12,2.4,.45,'#16181c','#f2c94c').rotation.y=Math.PI
   sign(g,boss.short,0,9,0,9,1.4,'#16181c','#f2c94c',true)
   return g
@@ -147,7 +151,6 @@ function draw(dt){
     model??=bossModel()
     const at=bossAt(s.start,net.now())
     model.position.set(at.x,.35+Math.sin(G.elapsed*2.2)*.12,at.z);model.rotation.set(0,at.a,Math.sin(G.elapsed*1.3)*.04)
-    model.getObjectByName('lipp').rotation.y=Math.sin(G.elapsed*5)*.3
   }else if(model){dispose(model);model=null}
   const now=net.now()
   for(const o of shots){

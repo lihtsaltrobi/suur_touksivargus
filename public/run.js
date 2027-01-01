@@ -1,4 +1,5 @@
 import {T,group,box,cyl,sign,figure,dispose} from './art.js'
+import {flag} from './cloth-flags.js' // B2386
 import {owns} from './venues.js'
 import {stand} from './bystanders.js'
 import {SPRINT,BOOSTED} from './boost.js'
@@ -91,12 +92,12 @@ export function running({w,net,toast,ui,sound,release,sprinting,lying=()=>false,
     // The gates ahead: two flags at each place.
     const flags=group(g);let flagged=-1
     return {g,list,cups,boards,
-      flag(next){
+      gate(next){
         if(next===flagged||next>=R.gates)return
         flagged=next;while(flags.children.length)dispose(flags.children[0])
         for(const q of R.spotsOf(next)){
           const from=next?R.spotsOf(next-1)[0]:R.start,o=group(flags,q.x,at(q),q.z,headingTo(from,q))
-          for(const s of [-1,1]){box(o,dark,s*2.4,1.4,0,.1,2.8,.1);box(o,pink,s*2,2.45,0,.8,.55,.05)}
+          for(const s of [-1,1]){box(o,dark,s*2.4,1.4,0,.1,2.8,.1);flag({on:o,at:[s*2.4,2.74,0],size:[.8,.55],mast:.05,look:pink,high:2.8})}
           sign(o,next+1===R.gates?'FINIŠ':next+1+' / '+R.gates,0,3.4,0,1.9,.55,'#ff5fa2','#ffffff',true)
         }
       },
@@ -171,7 +172,7 @@ export function running({w,net,toast,ui,sound,release,sprinting,lying=()=>false,
       // Before the signal the ghost waits beside the line.
       const wait=t<0?1.5:0;g.fig.move(u.x+Math.cos(heading)*wait,y,u.z-Math.sin(heading)*wait,g.face,v,dt,y-floor>.3)
       g.fig.g.visible=t<g.time+4000
-      track.flag(run.next)
+      track.gate(run.next)
       if(t<0){
         const left=Math.ceil(-t/1000)
         if(left<=mine.beeps&&left>0){mine.beeps=left-1;sound.blip()}

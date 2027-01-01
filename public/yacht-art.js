@@ -2,6 +2,8 @@
 // not there, with the hull's skin, the windows, the rooms and what stands in them. Three meshes: the ship from outside, with dark
 // windows from afar; the glass one sees through and the rooms, only from near; the hot tub's water. Loaded when one first comes near a yacht.
 import {T,litLevel,bake,group,box,cyl,orb,sign,piece} from './art.js'
+import {flag} from './cloth-flags.js' // B2386
+import {estonia} from './flags-rules.js'
 import {parts,half,level as L,tub,pad,helm} from './yacht-rules.js'
 import {lamps as lights,paintShip,shipPaint,shiny,waterLight} from './yacht-light.js'
 
@@ -87,7 +89,7 @@ function outside(o,color,far){
   box(o,shiny.strip,0,L.upper-.23,8.38,9.7,.05,.06);box(o,shiny.strip,0,L.roof-.23,-2.22,6.9,.05,.06);box(o,shiny.strip,0,L.platform+.2,20.63,6.2,.05,.05)
   for(let i=0;i<12;i++){const a=(i+.5)*Math.PI/6;box(o,shiny.pad,pad.x+Math.sin(a)*(pad.r-.12),L.main+.05,pad.z+Math.cos(a)*(pad.r-.12),.16,.04,.16)}
   // A flag at the stern.
-  cyl(o,wood,0,L.main+1.1,20.5,.06,2.2,.06);for(const [i,c] of [0x0072ce,black,0xffffff].entries())box(o,c,0,L.main+2-i*.22,21.05,.03,.22,1.05)
+  cyl(o,wood,0,L.main+1.1,20.5,.06,2.2,.06);// (its cloth: yachtModel)
   // The table and the bench under the upper deck, by the aft door.
   return o
 }
@@ -162,6 +164,7 @@ function doors(root){
 // The ship at the root's place. show(near): whether one is near enough to see into it; tick(t): the tub's water and the lights.
 export function yachtModel(root,color){
   const o=group(root);o.name='Jaht Merineitsi'
+  flag({on:o,at:[0,L.main+2.17,20.5],size:[1.05,.66],mast:.03,look:estonia,moves:true,high:6})
   const far=paintShip(bake(outside(group(o),color,true),'yacht-far'+color)),near=paintShip(bake(outside(group(o),color,false),'yacht'+color)),inner=paintShip(bake(rooms(group(o)),'yacht-rooms')),onSea=waterLight(o),leaves=doors(o)
   const glass=group(o),ends=[]
   for(const b of parts)if(b.kind==='house'&&Math.max(b.w,b.d)>1.6)glazed(b,()=>{},(x,y,z,w,h,d)=>ends.push([x,y,z,w,h,d]),b.base>5?.95:.7,b.base>5?2.3:2.1)

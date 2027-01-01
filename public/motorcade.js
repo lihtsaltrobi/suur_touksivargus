@@ -6,13 +6,13 @@
 // was due one, once a visit in each tile, at the same metre on every page by the shared clock. Its note (shared-people.js)
 // has when it set off, stopped and went on, who made the guards angry, who lies, and who took the car.
 import {faceToward} from './facing.js'
-import {T,group,box,vehicle,figure,sign,dispose} from './art.js'
+import {group,box,vehicle,figure,sign,dispose} from './art.js'
 import {patrolCar} from './patrol.js'
 import {inCentre,first,retry,due,speed,stopAt,reach,order,black,flagOf,fight,places,heard,giveUp} from './motorcade-rules.js'
 import {visit,pinned,guests} from './flags-rules.js'
 import {parse,middle,rolled,happened,hows} from './shared-people-rules.js'
 import {noteOf,mine,busy,known,keysHere,tellTaken,whereIs,take as askFor,letGo,report,hitBy,tileAt} from './shared-people.js'
-import {flagMaterial} from './flags-art.js'
+import {flag} from './cloth-flags.js' // B2386
 import {nearest,along} from './canvass-rules.js'
 import {crimes} from './chase.js'
 import {offend} from './police-play.js'
@@ -28,13 +28,12 @@ import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,town,outside,floor,down,seldom
 import {releaseMouse} from './input.js'
 
 let line=null,nextAt=0,seen=null,last=''
-const pennant=new T.PlaneGeometry(.42,.28)
 // A black SUV with a small pole and the flag on each front wing.
-function suv(g,flag){
+function suv(g,look){
   const o=vehicle(g,'SUV',black)
   for(const side of [-1,1]){
     box(o,0xd9d9d9,side*.85,1.25,-1.85,.03,.6,.03)
-    const f=new T.Mesh(pennant,flagMaterial(flag));f.position.set(side*.85+side*.21,1.42,-1.85);f.rotation.y=Math.PI/2;o.add(f)
+    flag({on:o,at:[side*.85,1.54,-1.85],size:[.42,.28],mast:.016,look,moves:true,high:1.5})
   }
   return o
 }

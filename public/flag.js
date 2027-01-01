@@ -1,9 +1,9 @@
-import {T,group,box,orb,cyl,sign} from './art.js'
+import {group,box,orb,cyl,sign} from './art.js'
 import {owns} from './venues.js'
-import {thinAll} from './back-light-rules.js'
 import {audio} from './sound.js'
-import {tower,flag,state,due,loudness,audible} from './flag-rules.js'
-import {air,blow} from './wind-rules.js'
+import {tower,flag as size,state,due,loudness,audible} from './flag-rules.js'
+import {estonia} from './flags-rules.js'
+import {flag} from './cloth-flags.js'
 
 // B895: Pikk Hermann with its flag. The rules are in flag-rules.js.
 
@@ -52,38 +52,19 @@ function brass({ctx,master},when,note,length,level){
 // host: w, town, toast and world, where the flag hangs.
 export function hoisting({w,town,toast,world}){
   const {x,z,h,pole}=tower,{p}=w
-  // Blue, black and white from top to bottom, one pixel each.
-  const map=new T.DataTexture(new Uint8Array([255,255,255,255, 18,18,22,255, 0,114,206,255]),1,3)
-  map.colorSpace=T.SRGBColorSpace;map.needsUpdate=true
-  const geo=new T.PlaneGeometry(flag.w,flag.h,14,3).translate(flag.w/2,0,0),rest=geo.attributes.position.array.slice()
-  const cloth=new T.Mesh(geo,thinAll(new T.MeshStandardMaterial({map,side:T.DoubleSide,roughness:.9}),1)) // B1251
-  cloth.name='Eesti lipp';cloth.castShadow=true;geo.boundingSphere=new T.Sphere(new T.Vector3(),flag.w+flag.h+4);cloth.rotation.y=-.5;cloth.visible=false
-  world.add(cloth)
-  const HALF=200
-  let odd=false
-  let next=0,told='',at=0,rolled=0,full=.5
+  // B2386: a cloth in the wind (cloth-flags.js), hoisted on its rope.
+  const cloth=flag({on:world,at:[x,0,z],size:[size.w,size.h],mast:.13,look:estonia,moves:true,high:h+pole,shown:false})
+  let next=0,told=''
   const status={phase:'',up:0,played:0}
   return {
     status,cloth,
-    update(minutes,time,power=.45){
+    update(minutes){
       const s=state(minutes),d=Math.hypot(p.x-x,p.z-z),tile=town.current(x,z)
       status.phase=s.phase;status.up=s.up
-      cloth.visible=!w.game&&s.phase!=='night'&&!!tile?.built&&d<900
-      // B1982: over HALF metres off it moves in every second picture: a hand's breadth of cloth is a pixel there.
-      if(cloth.visible&&(d<HALF||(odd=!odd))){
-        const low=h+1.6+flag.h/2,high=h+pole-.2-flag.h/2
-        cloth.position.set(x,town.height(x,z)+low+(high-low)*s.up,z)
-        // B1258: it streams the way the city's wind blows and as hard as the gust at the tower; in a calm it hangs. The
-        // cloth is heavier than leaves, so it fills a moment behind the gust.
-        const dt=Math.max(0,Math.min(.1,time-at));at=time
-        full+=(Math.min(1.5,1.5*power*blow(x,z))-full)*(1-Math.exp(-dt*1.2));rolled+=dt*(1.6+3.2*full)
-        cloth.rotation.y=Math.atan2(-air.z,air.x)+.05*Math.sin(rolled*.4)
-        const points=geo.attributes.position,to=points.array,limp=Math.max(0,1-full/.75)
-        for(let i=0;i<points.count;i++){
-          const u=rest[i*3]/flag.w,wave=Math.sin(u*7-rolled+rest[i*3+1]*.25)
-          to[i*3]=rest[i*3]*(.97-.02*wave)*(1-.55*limp*u);to[i*3+1]=rest[i*3+1]-u*u*(.4+3.6*limp);to[i*3+2]=wave*u*(.18+.5*full)
-        }
-        points.needsUpdate=true;geo.computeVertexNormals()
+      cloth.shown=s.phase!=='night'&&!!tile?.built&&d<900
+      if(cloth.shown){
+        const low=h+1.6+size.h,high=h+pole-.2
+        cloth.at[1]=town.height(x,z)+low+(high-low)*s.up
       }
       const near=!w.game&&d<audible
       if(near&&told!==s.phase&&(s.phase==='raising'||s.phase==='lowering'))

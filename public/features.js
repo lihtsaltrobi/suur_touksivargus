@@ -279,6 +279,7 @@ import './leaves.js' // B1267
 import './lean.js' // B1117, B1138, B1139
 import './parts.js' // B1302, B1381
 import './surface.js' // B1294, B1325
+import './cloth-show.js' // B2386
 import './wind.js' // B1259
 import './whoosh.js' // B1326, B1328, B1333
 import './speeding.js' // B1450, B1695: with traffic-stop.js and speed-cameras.js

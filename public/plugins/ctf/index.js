@@ -1,5 +1,6 @@
 import {way} from '../../room-door.js'
 import {T,box,cyl,orb,group,sign,figure,batch,ink,white} from '../../art.js'
+import {flag as waving} from '../../cloth-flags.js' // B2386
 import {solid,inside,aside} from '../../city.js'
 import {GOAL,side,stand,assign,flag,touch,drop,news,teams as NAMES,flags as names,flagOf} from './rules.js'
 import {along,spot} from '../../venues.js'
@@ -67,7 +68,7 @@ function house(){
 function banner(t){
   const o=group(w.root)
   cyl(o,ink,0,1.3,0,.07,2.6,.07)
-  box(o,COLORS[t],.38,2.25,0,.72,.48,.08)
+  waving({on:o,at:[0,2.52,0],size:[.78,.5],mast:.035,look:COLORS[t],moves:true,still:true})
   orb(o,white,0,2.65,0,.16,.16,.16)
   return o
 }
@@ -207,6 +208,6 @@ export function scenery(t){
   const g=aside(t,spot(manifest.at))
   for(const d of [-1,1]){
     cyl(g,ink,d*.6,1.25,0,.07,2.5,.07)
-    box(g,d<0?0x3d6cff:0xe0443a,d*.6+d*.38,2.2,0,.72,.46,.04)
+    waving({on:t.g,from:g,at:[d*.6,2.45,0],size:[.72,.46],mast:.035,look:d<0?0x3d6cff:0xe0443a,high:2.5})
   }
 }

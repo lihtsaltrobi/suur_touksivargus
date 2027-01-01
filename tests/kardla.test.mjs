@@ -11,7 +11,7 @@ import {shopOf} from '../public/shop-rules.js'
 import {yachts} from '../public/ships-rules.js'
 
 const draw={...H,...C,...S}
-const made=(h,snow)=>{const s=new Sheet();s.panes=[];s.stops=[];const env={base:.6,snow,g:()=>0,sign(){},lamp(){}};s.frame(0,0,0,0);h.mole?S.mole(...h.mole)(s,env):draw[h.id](s,env);return s}
+const made=(h,snow)=>{const s=new Sheet();s.panes=[];s.stops=[];const env={base:.6,snow,g:()=>0,sign(){},lamp(){},flag(){}};s.frame(0,0,0,0);h.mole?S.mole(...h.mole)(s,env):draw[h.id](s,env);return s}
 test('B2378 every place of Kärdla is drawn, in summer and under snow, near its own ground',()=>{
   let all=0;for(const h of P.list)for(const snow of [false,true]){
     const s=made(h,snow);if(!snow)all+=s.triangles

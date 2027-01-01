@@ -40,10 +40,3 @@ export function visit(now,epoch=cityEpoch){
 // Estonia on the left. Staff base at the front roof corner, 0.5 m long; the flag 30 x 20 cm.
 export const staff=.5,flagSize=[.3,.2]
 export const mounts=guest=>[{flag:guest,side:1},{flag:estonia,side:-1}]
-// How far the cloth stands out and how fast it ripples: limp and drooping at a stop, flat and quick at speed.
-// out is filled in place, so the frame loop allocates nothing.
-export function flutter(speed,out={}){
-  const wind=Math.min(1,Math.max(0,speed||0)/9)
-  out.droop=1.15*(1-wind)+.08;out.amp=.012+.03*wind;out.rate=2+9*wind
-  return out
-}

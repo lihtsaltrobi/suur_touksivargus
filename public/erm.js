@@ -6,6 +6,8 @@
 // Ermi street the runway runs on as concrete. Walls, roof, floor and texts are a few sheets, the rest boxes the tile
 // batches.
 import {T,group,box,cyl,orb,spire,sign,lit} from './art.js'
+import {flag} from './cloth-flags.js' // B2386
+import {estonia} from './flags-rules.js'
 import {paint,sheet} from './rita-art.js'
 import {furnish} from './verges.js'
 import {seat} from './bench-rules.js'
@@ -313,7 +315,7 @@ function model(t,g,q,F,yb,solidHere){
   }else if(q.model==='lipud'){
     for(const k of [-2,0,2]){
       cyl(g,0xd8d8d0,u+k,y+2.2,v,.06,4.4,.06)
-      for(const [i,c] of [[0,0x0072ce],[1,0x111111],[2,0xffffff]])box(g,c,u+k+.85,y+3.9-i*.36,v,1.6,.36,.02)
+      flag({on:g,at:[u+k,y+4.3,v],size:[1.6,1.08],mast:.03,look:estonia,still:true})
     }
   }else if(q.model==='kooripink'){
     for(let k=0;k<3;k++)box(g,0xcfc8b8,u,y+.25+k*.4,v-1+k*1,w-k,.5+k*.4,.9)
