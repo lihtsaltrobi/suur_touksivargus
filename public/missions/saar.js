@@ -2,6 +2,7 @@
 // their evening, each with what one has learnt of them; then everything that has headlights makes one true line on the beach. Kand, who was always first, comes last.
 import {some,cast} from '../series-hiiumaa.js'
 import {ofShore,aimOf} from '../mission-lights.js'
+import {ofSea} from '../mission-sea.js'
 const P=(x,z,a)=>({x,z,...a!==undefined&&{a}}),six=q=>Array(6).fill(q),h='hilja',A='arved',M='meeta',J='juss',K='kaarel',k='kand',b='parun',o='tornioie'
 const shore={x:-113756.5,z:47594.9,out:[-.578,-.816]},S=(u,v,a)=>{const q=ofShore({shore},u,v);return P(Math.round(q.x*10)/10,Math.round(q.z*10)/10,...a===undefined?[]:[a+aimOf({shore})])} // u along the beach, v towards the sea; a 0 looks out
 // What stands in the yard behind the dunes: [id, vehicle, colour].
@@ -10,6 +11,10 @@ const yard=fleet.map((_,i)=>S(-24.5+i*7,-100,0)),cars=fleet.map(([id,type,color]
 const at={arved:P(-113395,47512),meeta:P(-113560,47700),juss:P(-113842,47738),kaarel:P(-113765,47705)},by=(q,dx,dz)=>P(q.x+dx,q.z+dz)
 const go=(text,q,talk)=>({kind:'reach',text,at:by(q,1,1),r:7,reach:900,...talk&&{talk}}),ask=(who,text,ok,say,...no)=>({kind:'answer',text:'Too ta voodist välja',reach:900,most:2,lost:'Uks läks kinni. Koputa uuesti.',asks:[{who,text,options:[...no.slice(0,1),{text:ok,ok:true,who,say},...no.slice(1)]}]})
 const wrong=(who,text,say)=>({text,who,say})
+// The water off the beach, measured as in mission-sea.js: u along the shore the other way, v out.
+const W=(u,v)=>{const q=ofSea({shore},u,v);return P(Math.round(q.x*10)/10,Math.round(q.z*10)/10)}
+const water={shore,coast:[[-220,5],[-180,8],[-140,8],[-120,24],[-100,15],[-80,18],[-60,15],[-40,8],[-20,8],[0,4],[20,7],[40,16],[60,15],[80,12],[100,16],[120,27],[160,24],[200,31],[220,52]],
+  boats:[[-15,11.5],[15,10],[-25,12],[25,13],[-35,12.5],[35,18]].map(([u,v])=>({...W(u,v),a:aimOf({shore})})),foot:S(0,-9,0),home:{...W(0,20),r:10},stones:[[-70,96,6],[58,84,6],[2,150,7],[-130,170,7],[112,160,7],[40,236,8],[-60,250,7]]}
 const crowd=[{who:A,at:S(-13,-22,-.4)},{who:M,at:S(-15.5,-20,-.4)},{who:J,at:S(-17,-24,-.3)},{who:K,at:S(-12,-26,-.5)}]
 export const mission={
   id:'saar',side:'hiiumaa',needs:['ristid'],title:'Saar paneb tuled põlema',line:'Kõpu lamp on pime, praam on merel ja pardal on kakssada inimest.',
@@ -32,9 +37,15 @@ export const mission={
         talk:[{who:h,text:'Masinad on luidete taga, võtmed on ees. Hiiumaal on võtmed alati ees.'},{who:b,text:'Üks tuli valetab. Terve rida ei valeta. Sea nad sirgelt.',wait:.5}],
         quips:{lit1:[{who:A,text:'Üks põleb! Nüüd näeb praam, et keegi on kodus.'}],lit2:[{who:M,text:'Kaks. Ja sirgelt. Pane tähele, Juss, sirgelt.'}],lit3:[{who:J,text:'Praam keerab! Ta keerab meie poole!'}],half:[{who:h,text:'Praam on poolel teel. Kiirusta, aga viisakalt.'}],all:[{who:b,text:'Nüüd. Hoidke nii. Ärge keegi pilgutage.'}]}}
     ]},
+    {id:'paat',text:'Üks paat sõidab vales suunas',cp:S(0,-12,0),hour:22,sky:'vihm',cars,stand:[{who:h,at:S(12,-14,2.6)},...crowd],show:[{thing:'kohvilaud',at:S(12,-16,.2)}],do:[
+      {kind:'wake',text:'Püüa Kandi paat kinni',who:k,name:'Kapten Kand',...water,reach:560,holds:3,secs:240,things:['merepakapikk','vasakkummik'],course:[[50,128],[130,118],[168,190],[90,212],[0,206],[-70,190],[-150,232],[-176,150],[-110,122],[-30,104]],lost:'Kand sõitis ümber neeme, unustas, kuhu läks, ja tuli tagasi.',
+        talk:[{who:h,text:'Praam on sadamas. Aga vaata merele: üks paat sõidab teiste eest ära.'},{who:k,text:'Kapten Kand raadios. Ma lihtsalt sõidan. Täiesti süütult. Kiiresti.'},{who:o,text:'Tal on minu lambi võti! Sõida kõrvale ja püsi seal, siis ta närvitseb.',wait:.4}],
+        quips:{hold1:[{who:k,text:'Ära tule nii lähedale, paat on värskelt värvitud! Päkapikud üle parda!'}],hold2:[{who:k,text:'Kummikud ka! Kõik vasakud! Nüüd olen ma kerge nagu sulg!'}],hold3:[{who:k,text:'Mootor köhib. Selle mootori müüsin ma iseendale. Sain hea hinna.'}],
+          bump:[{who:h,text:'See oli päkapikk. Ta naeratas ikka veel.'},{who:h,text:'Sõida nende vahelt läbi, mitte nende otsa!'}],stone:[{who:h,text:'Kivi! Ta on seal jääajast saadik, tema eest ei lähe.'}]}}
+    ]},
     {id:'kand',text:'Keegi jõudis täna viimasena',cp:S(6,-20,0),hour:22.4,sky:'pilves',cars,stand:[{who:h,at:S(12,-14,2.6)},...crowd,{who:k,at:S(4,-5,2.9)},{who:b,at:S(0,-3,2.6)}],show:[{thing:'kohvilaud',at:S(12,-16,.2)},{thing:'rannapaat',at:S(3,2,.3)}],do:[
-      {kind:'hold',text:'Mine Kandi juurde ja kuula',r:7,secs:30,n:1,spots:six(S(4,-9)),
-        talk:[{who:k,text:'Ma sõitsin teile vastu. Mootor jäi seisma. Siis nägin rida tulesid ja sõudsin nende järgi.'},{who:k,text:'Ma tahtsin ainult üks kord õigel ajal kohal olla.',wait:.6},{who:b,text:'Ma tean. Mina tahtsin sama. Sellest tehti minu kohta legend.',wait:.8},{who:M,text:'Päästjad tulevad hommikul ja politsei ka. Seniks istud sina siin.',wait:.5}]},
+      {kind:'hold',text:'Mine Kandi juurde ja kuula',r:7,secs:36,n:1,spots:six(S(4,-9)),
+        talk:[{who:o,text:'Võti on käes! Kõpu põleb jälle. Ma ei maga enam kunagi.'},{who:k,text:'Mootor jäi pimedas seisma. Siis nägin rida tulesid ja sõudsin nende järgi.'},{who:k,text:'Ma tahtsin ainult üks kord õigel ajal kohal olla.',wait:.6},{who:b,text:'Ma tean. Mina tahtsin sama. Sellest tehti minu kohta legend.',wait:.8},{who:M,text:'Päästjad tulevad hommikul ja politsei ka. Seniks istud sina siin.',wait:.5}]},
       {kind:'carry',text:'Vii Kandile Hilja kohv',name:'kohvitass',thing:'kohvitass',n:1,up:1.05,ahead:.45,items:six(S(10.6,-14.6)),to:{...S(4,-7),r:3},
         talk:[{who:h,text:'Kaks suhkrut. Ta on ikka meie oma loll.'}]}
     ]},

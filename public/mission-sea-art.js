@@ -33,6 +33,7 @@ export const seaThings={
   lukuskast(g){crate(g,0x6f7f6a);box(g,0x8e979f,0,1.02,-.6,.24,.3,.08);box(g,0x2b2f33,0,.9,-.63,.14,.16,.08);sign(g,'K. K.',-.4,.55,-.585,.5,.3,'#6f7f6a','#f4f1e8').rotation.y=Math.PI},
   kummikast(g){crate(g,wood,false);const l=box(g,0xb08a5a,1.05,.5,.1,.08,1.2,1.1);l.rotation.z=.5;for(let i=0;i<9;i++){const b=group(g,-.5+(i%3)*.5,1+(i%2)*.06,-.32+Math.floor(i/3)*.32,i*1.9);cyl(b,0x2f6b3c,0,.14,0,.17,.34,.17);box(b,0x2f6b3c,0,0,-.08,.15,.12,.3)}},
   linakast(g){crate(g,wood,false);const l=box(g,0xb08a5a,-1.05,.5,.1,.08,1.2,1.1);l.rotation.z=-.5;for(let i=0;i<5;i++)box(g,i%2?0xf4f1e8:0xe4e0d4,-.3+(i%2)*.5,1.02+i*.07,0,.7,.07,.8);const o=group(g,1.15,0,-.5,.5);orb(o,0xf8f6ee,0,.62,0,.7,1.3,.7);for(const x of [-.12,.12])orb(o,0x20242a,x,.95,-.3,.1,.14,.08)},
+  vasakkummik(g){const b=group(g,0,.1,0,0);b.rotation.x=.35;cyl(b,0x2f6b3c,0,.62,0,.42,.95,.42);cyl(b,0x24552f,0,1.06,0,.46,.09,.46);box(b,0x2f6b3c,0,.1,-.24,.4,.3,.85);box(b,0x20242a,0,-.07,-.24,.44,.07,.9)},
   kandilaud:coffee,
   kandibuss(g){box(g,0xe8762c,0,1.1,.2,2,1.5,4.4);box(g,0xfff9e9,0,.75,.2,2.04,.3,4.44);box(g,0xe8762c,0,.75,-2.3,1.9,.8,.9);box(g,0x284363,0,1.45,-1.98,1.75,.6,.1);for(const s of [-1,1]){box(g,0x284363,s*1.01,1.45,-1.1,.03,.55,1);for(const z of [-1.7,1.6]){const w=cyl(g,0x20242a,s*.95,.36,z,.72,.24,.72);w.rotation.z=Math.PI/2}}box(g,0x2c5fc0,0,1.95,-1.2,1,.16,.26);sign(g,'PÄÄSTE',1.03,1.2,.7,1.8,.4,'#e8762c','#fff9e9').rotation.y=Math.PI/2;sign(g,'PÄÄSTE',-1.03,1.2,.7,1.8,.4,'#e8762c','#fff9e9').rotation.y=-Math.PI/2}
 }

@@ -15,6 +15,7 @@ import {maskDoes} from './mission-mask-art.js'
 import {ristDoes} from './mission-rist-art.js'
 import {lightsDoes} from './mission-lights-art.js'
 import {cellarDoes} from './mission-cellar-art.js'
+import {wakeDoes} from './mission-wake-art.js'
 import {p,net,ui,distance,ask} from './game.js'
 const secs=ms=>Math.max(0,Math.ceil(ms/1000))+' s'
 const wide=(s,n)=>s.slice(0,n)
@@ -27,7 +28,7 @@ export function trickDoes(t){
     ui.choose(t.name(a.who),a.text,a.options.map((o,i)=>[o.text,()=>{if(t.here(d))t.act({do:'say',i,k:n})}]),{here:true,sudden,told:true}) // B2352: the talk says it aloud (mission-talk.js), from where they are
   }
   return {
-    aisle:aisleDoes(t,ask),...firmDoes(t,ask),...cleanDoes(t,ask),...isleDoes(t,ask),...seaDoes(t,ask),...flockDoes(t,ask),...maskDoes(t,ask),...ristDoes(t),...lightsDoes(t),...cellarDoes(t,ask),
+    aisle:aisleDoes(t,ask),...firmDoes(t,ask),...cleanDoes(t,ask),...isleDoes(t,ask),...seaDoes(t,ask),...flockDoes(t,ask),...maskDoes(t,ask),...ristDoes(t),...lightsDoes(t),...cellarDoes(t,ask),...wakeDoes(t,ask),
     swap:{
       line(s,d){
         const left=d.want.slice(0,s.done.length).filter((_,i)=>!s.done[i]),holds=s.held.includes(t.m())

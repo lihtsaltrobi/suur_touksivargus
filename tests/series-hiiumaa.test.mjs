@@ -1,4 +1,5 @@
 // B2394: „Valetuli“, the story of Hiiumaa: its kinds of work and its missions played by the server's own words.
+import {wake} from '../public/mission-wake.js'
 import {cellar,doors,doorAt,roomAt,roomOf,flee,place as cellarPlace,steps as roomSteps} from '../public/mission-cellar.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -228,6 +229,20 @@ test('cellar: he runs through open doors only, and kicks a shut one open when no
   const q={m:1,room:'city',up:true,near:true,...cellarPlace(dark,...roomAt(doors.find(d=>d.includes(r.room)).find(i=>i!==r.room)))};let kicks=0
   for(let i=0;i<60;i++){const was=[r.u,r.v],room=r.room;cellar.tick(s,dark,[q],t+=100,.1,{quip:k=>{if(k==='kick')kicks++}});if(r.room!==room)walls.push(doors.some((d,k)=>d.includes(room)&&d.includes(r.room)&&!s.shut[k]));assert.ok(Math.hypot(r.u-was[0],r.v-was[1])<1.2)}
   assert.ok(kicks>0);assert.ok(walls.length>0&&walls.every(Boolean))
+})
+// ---- wake.
+const flight=missionOf('saar').steps.find(s=>s.id==='paat').do[0]
+test('wake: it waits for the first boat; three times beside it and its engine stops, all are put ashore',()=>{
+  assert.deepEqual(wake.faults(flight),[]);const s=wake.begin(flight,{now:0}),u0=s.f.u;let t=0
+  for(let i=0;i<50;i++)wake.tick(s,flight,[],t+=100,.1,{});assert.equal(s.f.u,u0);assert.ok(s.until>flight.secs*1000)
+  const said=[];let out={};for(let i=0;i<1200&&!out.done;i++){const q={m:1,up:true,boat:'rib',...ofSea(flight,s.f.u+4,s.f.v)};out=wake.tick(s,flight,[q],t+=100,.1,{quip:k=>said.push(k)});assert.ok(!out.lost)}
+  assert.ok(out.done);assert.deepEqual(said.filter(k=>k.startsWith('hold')),['hold1','hold2','hold3']);assert.equal(out.bring.length,1)
+})
+test('wake: what it threw stops a boat once; nobody beside it and the time runs out',()=>{
+  const s=wake.begin(flight,{now:0});s.junk.push([1,0,60,0,0]);const q={m:1,up:true,boat:'rib',...ofSea(flight,1,60)},said=[]
+  wake.tick(s,flight,[q],100,.1,{quip:k=>said.push(k)});assert.deepEqual(said,['bump']);assert.equal(s.junk.length,0);assert.ok(s.hit[1]>100)
+  let out={},t=100;while(!out.lost&&t<600e3)out=wake.tick(s,flight,[q],t+=250,.25,{});assert.ok(out.lost);assert.ok(t<flight.secs*1000+1e3)
+  for(const r of flight.stones)assert.ok(flight.course.every(([u,v])=>Math.hypot(u-r[0],v-r[1])>r[2]+8))
 })
 const row5=missionOf('saar').steps.find(s=>s.id==='tuled').do[0]
 test('a vehicle counts when it stands still on its mark with its nose along the line, and stays when left on foot',()=>{

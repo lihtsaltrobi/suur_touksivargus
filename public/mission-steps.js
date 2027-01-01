@@ -26,6 +26,7 @@ import {guard,gust,sweep} from './mission-clean.js' // B2111
 import {doubt,beam} from './mission-isle.js' // B2394
 import {salvage} from './mission-sea.js'
 import {cellar} from './mission-cellar.js'
+import {wake} from './mission-wake.js'
 import {flock,flood} from './mission-flock.js'
 import {mask,sheets} from './mission-mask.js'
 import {rist} from './mission-rist.js'
@@ -245,4 +246,4 @@ const choose={
   left(s,d,q){if(!(q.m in s.votes))return false;delete s.votes[q.m];return true},
   places:()=>[],view:s=>({votes:s.votes,until:s.until,...s.lead&&{lead:s.lead},...s.no.length&&{no:s.no}})
 }
-export const kinds={reach,carry,hold,wave,escape,use,choose,fight,sneak,chase,swap:change,blink,stray,haul,hide,answer,polite,roll,watch,aisle,ambush,tail,guard,gust,sweep,doubt,beam,salvage,flock,flood,mask,sheets,rist,lights,cellar}
+export const kinds={reach,carry,hold,wave,escape,use,choose,fight,sneak,chase,swap:change,blink,stray,haul,hide,answer,polite,roll,watch,aisle,ambush,tail,guard,gust,sweep,doubt,beam,salvage,flock,flood,mask,sheets,rist,lights,cellar,wake}

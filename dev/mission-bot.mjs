@@ -82,7 +82,7 @@ function play(v,m,me,mates,now,foes,of){
   // B2394: a vehicle from the yard to one's own mark, nose to the sea; then out of it and to the next.
   if(d.kind==='lights'){
     const t=turn(s.lit.map((on,i)=>on?null:{...markOf(d,i),i}).filter(Boolean),m);if(!t)return {}
-    const there=d.yard[t.i];if(!me.ride||s.by.includes(m))return gap(me,there)<2?{ride:d.rides[0],to:t,near:.4,speed:9,raw:true}:go(there,1.5)
+    const there=d.yard[t.i];if(!me.ride||s.by.includes(m))return gap(me,there)<(me.real?3.8:2)?{ride:d.rides[0],to:t,near:.4,speed:9,raw:true}:go(there,me.real?3.4:1.5)
     return stands(d,t.i,{...me,a:t.a,up:true})?{to:t,near:3,ride:me.ride,speed:0,face:t.a}:{to:t,near:.4,ride:me.ride,speed:9,raw:true}
   }
   // B2394: twigs from the nearest heap, then the cross at a free place of its own.
@@ -104,6 +104,13 @@ function play(v,m,me,mates,now,foes,of){
   if(d.kind==='flood'){
     const l=alongWay(d.line,me)??0,w=d.washes.find(w=>w.m-w.w/2>l&&w.m-w.w/2-l<14);if(w&&l>w.m-w.w/2-6&&pick.flood!=='blind'){const t=washAt(w,now);if(t.on||t.left<2200)return {}}
     const all=lineOf(d.line).l;return l>all-14?go(d.to,1.5):{...go(onLine(d.line,l+9,{}),.5),raw:true}
+  }
+  // B2394: out in the boat and beside the one that flees.
+  if(d.kind==='wake'){
+    if(!me.boat){const o=d.boats[m-1];return gap(me,o)<(me.real?7.5:3)?{boat:'rib',to:o,near:.1,raw:true}:{...go(o,me.real?6.5:1.5)}}
+    if(pick.wake)return {boat:'rib'}
+    const f=foes.get(0);if(!f)return {boat:'rib'};const q={x:f.x+Math.cos(f.a)*4.5*(m%2?1:-1),z:f.z-Math.sin(f.a)*4.5*(m%2?1:-1)},a=toSea(d,me.x,me.z),[u,v]=roundStones(a,toSea(d,q.x,q.z),d.stones,4)
+    return {...go(ofSea(d,u,v),2),raw:true,boat:'rib',speed:17}
   }
   if(d.kind==='salvage'){ // B2394: into the boat, to the nearest thing that no mate is nearer to, the hook on the crest, home with it (me.boat: they sit in it)
     if(!me.boat){const o=d.boats[m-1];return gap(me,o)<(me.real?7.5:3)?{boat:'rib',to:o,near:.1,raw:true}:{...go(o,me.real?6.5:1.5)}}
