@@ -70,10 +70,10 @@ on.broke=(q,e)=>{
 }
 
 // Checks: a thing of kind at x,z (turned a), drawn on its own in its tile, as the street has them.
-function place(kind,x,z,a=0){
+function place(kind,x,z,a=0,at=null){ // at: how high, on a quay or a bridge
   const t=town.current(x,z)
   if(!t?.things||!t.g)return null
-  const y=t.height?t.height(x,z):town.height(x,z),g=group(t.g,x,y,z,a)
+  const y=at??(t.height?t.height(x,z):town.height(x,z)),g=group(t.g,x,y,z,a)
   let solid
   if(things[kind]?.loose)solid=strew(g,kind,x,y,z,a)
   else if(kind==='bin'){furnish(g,2);solid=post(x,z,.3,y+1)}

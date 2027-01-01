@@ -9,7 +9,7 @@ Rob, 31 December 2026: "the aim is realistic physics, solved optimally", and it 
 - `public/phys.js`: the one face for the game's scripts. `load()` answers null where the part is missing, and then the old rules go on.
 - What touches what, joints and rest come from Rapier's Rust crate, kept behind our own interface (`tuum-phys/src/world.rs`), so that it can be
   exchanged. Tyres, suspension, water, lift and rolling resistance are our own.
-- The world counts from an origin near the things (f32 inside, metres of the map in f64 outside), so nothing trembles far from Tallinn's centre.
+- The world counts from an origin near the things (f32 inside, metres of the map in f64 outside), so nothing trembles far from Tallinn's centre (how the picture keeps still there: the end of this page).
 - When everything lies still no step is made at all.
 - The same start gives the same end, bit for bit, in the browser, on Windows and on the Xbox (`tests/phys.test.mjs`).
 
@@ -112,6 +112,41 @@ only do the same again. What the core sets going is what a walker did not feel, 
 - **A crashed helicopter or plane** (`craft-fall.js`): the pilot's `wreck` event carries `f` (how it went), every page lets the core work out the fall.
   Only the pilot's page moves what stands about. The wreck burns where it lies, can be walked into, and is gone after 45 s when nobody is near.
 - Check with two pages: `node dev/craft-check.mjs --url …`.
+
+## In the water (B2357)
+
+**What falls in** floats or sinks by its density. The force is our own, `swim()` in `tuum-phys/src/world.rs`: a body's box is cut into 4 × 4 × 4 cells, each under the
+surface is pushed up by the water it takes the place of and slowed by it (its square, and a little that is even, so that it comes to rest). So a thing lies as deep as
+its weight says, tips to its natural side and follows the wind and the current a little. What has come to rest sleeps and costs nothing.
+
+- `world.water(id, level, volume, dx, dz)` of `public/phys.js` (order 18) says what water a body is in. A core from before it answers `swims` false and then the
+  surface is the ground, as it was. The body's volume is its weight by its density.
+- Densities: `density` in `public/mass-rules.js` by kind, else `dense` of its material (`stuff` in `topple-rules.js`). They are those of the whole thing with the air
+  in it: a wheelie bin 300 kg/m³. 1000 and over goes to the bottom.
+- Where there is water and how deep: `town.waterUnder(x, z)` → `{level, bed}` (`sea.js`; the open sea from `boats.js`). Ice is ground, and so are causeways and ferry quays.
+- A thing in the water is reckoned up to the 6 s that a way may last. What drifts is led to a stop over its last 3 s, so that the end is an end for everybody.
+- The room state is as before (`moved:…`, `ride:…` with `fell` and `sank`), so one who comes later finds it where it is.
+- For the eye only, and only within 70 m: what floats rides the swell (`ride()` in `things.js`). Its place for everybody is that without the swell.
+- A car, a scooter or a bike that is driven, pushed or knocked in goes to the bottom as it came and lies there (`sinks()` in `rides.js`). Where it can be got back (Autod)
+  nothing has changed.
+
+**A boat against a boat** (`boat-bump-rules.js`, `boat-bump.js`). Hulls are long pills, seen from above. They share the blow by weight (`kg` in `boat-rules.js`).
+
+- One that nobody sails hangs on its ropes: it gives up to 2.4 m, swings and comes back to its berth. Each page works that out from the boats it sees go and sends nothing;
+  the end is the berth, so it is the same for all. On the way the pages may differ.
+- Between two players the page that met the other says so (`contact.ram`, as with cars), the server works the blow out from how both really went (`judgeBoats`), and the
+  page of the one who was hit moves that boat.
+- With nobody near who sails there is no step.
+
+Check with two pages, and a third that comes later: `node dev/water-check.mjs --url …`.
+
+## The picture far from Tallinn (B2357)
+
+The graphics card counts in numbers that step by 1.6 cm at Võru, 200 km from the middle of the map. Our own renderer multiplied camera and place there, and a still thing
+6 m away jumped by up to 4 pixels from one picture to the next. Now each place goes to the card in two parts, the rounded one and what that leaves over (`fine` of the camera
+block, the feet of the normals' columns in a thing's own block), and the difference of the two places is taken before the turn (`viewOf` in `public/own/text.js`).
+Three.js's WebGL takes the difference on the processor and never had it. The joints of people and animals went as places in the world in both: a skeleton now counts from a
+point near it (`origin`, `public/kit/scene.js`). `tests/far-out.test.mjs` does the card's sums. A new shader should take `modelViewMatrix`, never `viewMatrix*modelMatrix`.
 
 ## What it costs
 
