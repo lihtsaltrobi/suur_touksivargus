@@ -91,8 +91,8 @@ B2289, after a vote of the players. An outline of the weapon and the rounds left
 | Mission line, gang job, event, bus line, favour, care, pet | each its own box | one task line; the others in ☰ |
 | Boss or gang fight far away | a bar | ☰ and the map |
 | Mission talk, co-driver, captain | own boxes | stays, one at a time |
-| Snack button | always with a snack in hand | hint for 6 s; ☰ → *Tegevused* |
-| Weapon, grenade, drone, umbrella and other small buttons on a phone | all that could be | three; the others ☰ → *Tegevused* |
+| Snack button | always with a snack in hand | hint for 6 s; behind ⋯ |
+| Weapon, grenade, drone, umbrella and other small buttons on a phone | all that could be | three; the others behind ⋯ |
 | Pedals in a wreck, kick without a foe, *Tulista* without a weapon | always | gone |
 | Breath, legs, turbo | bars | only while they matter, one at a time |
 | Fishing line, rhythm, gym, score, lock, dice, sonar and other instruments | own boxes | stays while the game is on, one at a time |

@@ -10,7 +10,6 @@
 "#loading":{"colour":3,"corner":2},
 "#lockMark":{"colour":2},
 "#menu":{"colour":2,"corner":1},
-"#music":{"colour":1},
 "#nickname":{"colour":2,"corner":1},
 "#padcursor":{"colour":2},
 "#padwheel":{"colour":5,"corner":1},

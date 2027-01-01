@@ -333,8 +333,8 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
 #mapSide:not(.shut) #mapSideHead{padding:10px 14px 4px}
 #mapSide:not(.shut) #mapSideHead b{font-size:24px;line-height:1;letter-spacing:-.03em;transform:rotate(-2.5deg) skewX(-8deg);transform-origin:0 100%}
 #mapSide:not(.shut) #mapSideHead::after{content:"▾"}
-#mapSideTabs{display:flex;flex:none;padding:0 4px}
-#atlas #mapSideTabs button{flex:1;min-width:0}
+#mapSideTabs{display:flex;flex:none;padding:0 4px;overflow-x:auto;scrollbar-width:none}
+#atlas #mapSideTabs button{flex:1 0 46px;width:auto}
 #mapSideBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 4px 14px;scrollbar-color:var(--line) transparent}
 #mapSideBody h3{margin:22px 10px 2px;font-size:24px;font-weight:1000;line-height:1.1;letter-spacing:-.02em}
 #mapSideBody section{margin-top:10px}

@@ -18,7 +18,7 @@ Everything the game can do is within reach of a controller. Both makers' marks a
 
 ## Rules
 
-- **X does what the yellow hint says**, and nothing without a hint. The list Tegevused is in ☰ and on the wheel.
+- **X does what the yellow hint says**, and nothing without a hint. What has no button is on the wheel.
 - **LB held** (0.28 s) opens the wheel of what has no button of its own; the right stick points, letting go does it, B leaves it. RB turns the page. A tap of LB is the next weapon (at a wheel the cruise control). On skis and in mini-games there is no wheel: ☰ → Tegevused has the same list.
 - **B asks first** when it would end a favour, a job, a run or an errand. The keyboard's X ends it at once, as before.
 - **The phone**: the left stick walks on, the D-pad goes over the phone. A hint shows beside the open phone only if X does it there; then the phone goes away. The rule is one for all hints (`handy` in `public/actions.js`); passing hints hide while the phone is open.

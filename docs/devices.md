@@ -1,6 +1,6 @@
 # One player on several devices (B2008)
 
-A player is a random secret token in the browser (B1368), without an account or a password. **Seo teine seade** lets a second browser play as the same player: ☰ menu, or the line "Teine seade" of the welcome screen. A browser with no player yet has **Mul on juba mängija teises seadmes** there.
+A player is a random secret token in the browser (B1368), without an account or a password. **Seo seade** lets a second browser play as the same player: ☰ → Seaded → Mäng, or the line "Teine seade" of the welcome screen. A browser with no player yet has **Mul on juba mängija teises seadmes** there.
 
 ## How it goes
 

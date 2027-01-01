@@ -43,7 +43,9 @@ const buy=(page,item)=>page.evaluate(item=>gearOf.buy('arms',item,()=>false),ite
 const press=(page,text)=>page.locator('#link button',{hasText:text}).first().click()
 const said=(page,re)=>page.waitForFunction(re=>new RegExp(re).test(document.querySelector('#link .say')?.textContent||''),re.source,{timeout:15000}).then(()=>true,()=>false)
 const menu=async page=>{await page.bringToFront();await page.click('#menuButton');await page.waitForSelector('#menu[open]');await sleep(200)}
-const show=async page=>{await menu(page);await page.click('#linkDevice');await press(page,'Näita koodi');await page.waitForSelector('#link .code');return page.textContent('#link .code')}
+// B2436: ☰ → Seaded → Mäng → Seo seade.
+const pair=async page=>{await page.click('#menu #keys');await page.locator('#settings .win-tabs button',{hasText:'Mäng'}).click();await page.locator('#settings button',{hasText:'Seo seade'}).click()}
+const show=async page=>{await menu(page);await pair(page);await press(page,'Näita koodi');await page.waitForSelector('#link .code');return page.textContent('#link .code')}
 const taken=page=>page.waitForSelector('#taken[open]',{timeout:20000}).then(()=>true,()=>false)
 const type=async(page,code)=>{await page.fill('#link input',code);await press(page,'Edasi')}
 
@@ -51,7 +53,7 @@ const pc=await tab(pcs,'pc');await play(pc,'Mari')
 let phone=await tab(phones,'phone');await play(phone,'Jaan')
 await earn(pc,3000);await earn(phone,11);const jaan=await me(phone)
 same((await buy(pc,1)).ok,true,'the computer buys a gun');await sleep(500);const mari=await me(pc)
-await menu(pc);await picture(pc,'menu-arvuti');await pc.click('#linkDevice');await pc.waitForSelector('#link .device');await picture(pc,'aken-arvuti')
+await menu(pc);await picture(pc,'menu-arvuti');await pair(pc);await pc.waitForSelector('#link .device');await picture(pc,'aken-arvuti')
 await press(pc,'Näita koodi');await pc.waitForSelector('#link .code');const code=await pc.textContent('#link .code');await picture(pc,'kood-arvuti')
 const link=o.url+'/#seo='+code.replace('-','')
 if(o.qr){
@@ -90,11 +92,11 @@ await type(pc,'ABC');say(await said(pc,/kaheksa märki/),'too short: said on the
 await type(pc,code);say(await said(pc,/ei kehti/),'the used code of before: no')
 await type(pc,second.toLowerCase());await pc.waitForSelector('#link .who');same(await pc.textContent('#link .who'),'Jaan','typed in small letters: Jaan');await picture(pc,'kinnitus-arvuti')
 await press(pc,'Jah, see on');await pc.waitForFunction(()=>localStorage.playerAside&&!localStorage.playerSwitch,null,{timeout:30000});await play(pc);await sleep(800);same(await me(pc),jaan,'the computer plays Jaan');say(await taken(phone),'the phone is told that Jaan plays elsewhere')
-await menu(pc);await pc.click('#linkDevice');await pc.waitForSelector('#link .device');await picture(pc,'tagasi-arvuti');await press(pc,'Tagasi: Mari');await picture(pc,'tagasi-kindel');await press(pc,'Jah, tagasi')
+await menu(pc);await pair(pc);await pc.waitForSelector('#link .device');await picture(pc,'tagasi-arvuti');await press(pc,'Tagasi: Mari');await picture(pc,'tagasi-kindel');await press(pc,'Jah, tagasi')
 await pc.waitForFunction(()=>!localStorage.playerAside&&!localStorage.playerSwitch,null,{timeout:30000});await play(pc);await sleep(800);same(await me(pc),{...now,cash:now.cash-200},'back to Mari with all of hers')
 // An expired code.
 await phone.click('#taken .go');await play(phone);const third=await show(phone);await sleep(+o.life+1500);say(/aegus/.test(await phone.textContent('#link h2')),'the code runs out where it is shown');await picture(phone,'aegunud')
-await menu(pc);await pc.click('#linkDevice');await press(pc,'Sisesta teise seadme kood');await type(pc,third);say(await said(pc,/ei kehti/),'an expired code: no')
+await menu(pc);await pair(pc);await press(pc,'Sisesta teise seadme kood');await type(pc,third);say(await said(pc,/ei kehti/),'an expired code: no')
 const answers=[];for(let i=0;i<5&&!/Liiga palju/.test(answers.at(-1));i++){
   await type(pc,'3333333'+'23456'[i]);await pc.waitForFunction(()=>!/Vaatan/.test(document.querySelector('#link .say').textContent),null,{timeout:15000}).catch(()=>{});answers.push(await pc.textContent('#link .say'))
 }
@@ -103,6 +105,6 @@ same([answers.length,answers.at(-1).slice(0,11)],[4,'Liiga palju'],'the fifth wr
 await phone.setViewportSize({width:844,height:390});await press(phone,'Näita uut koodi');await phone.waitForSelector('#link .code');await picture(phone,'kood-kulili')
 const blank=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true}),empty=await tab(blank,'empty');await form(empty);await picture(empty,'uus-telefon')
 await empty.locator('#joinWin .win-row',{hasText:'Mul on juba mängija'}).locator('button').click();await empty.waitForSelector('#link input');await picture(empty,'uus-telefon-kood')
-await pc.reload();await ready(pc);await menu(pc);await pc.click('#linkDevice');await press(pc,'Sisesta teise seadme kood');await pc.evaluate(()=>document.body.classList.add('padmenu'));await picture(pc,'puldiga')
+await pc.reload();await ready(pc);await menu(pc);await pair(pc);await press(pc,'Sisesta teise seadme kood');await pc.evaluate(()=>document.body.classList.add('padmenu'));await picture(pc,'puldiga')
 say(!errors.length,'no errors on the pages'+(errors.length?': '+errors.join(' | '):''))
 await browser.close();console.log(bad.length?'BAD '+bad.length:'KORRAS');process.exit(bad.length?1:0)

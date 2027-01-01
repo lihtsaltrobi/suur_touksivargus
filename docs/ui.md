@@ -67,3 +67,9 @@ The lines take `{help, off}` last; `off` is the reason why it cannot be changed 
 `npm test` runs `dev/ui-check.mjs` over `style.css`, `window.css` and the styles inside the modules: letters under 12 px, buttons under 44, foreign colours, round corners, blur, dialogs made without `windowFrame`, and words too wide for a 360 px phone in the windows made of the parts. What was there before is counted for each window in `dev/ui-old.json`. **That list may only get shorter:** more than it allows fails, and so does less, until `node dev/ui-check.mjs --write` has made it shorter. The tool never makes it longer.
 
 What needs a browser (contrast, text over the edge in the old windows, things over each other) is measured by `dev/ui-shots.mjs`, which takes a picture of every window: `--size desk`, `phone` and `pad`, then `--report`. The order of the old windows, worst first, is in `dev/ui-look.mjs`; a new window gets a line in `dev/ui-views.mjs` and there.
+
+## The menu and the map (B2435, B2436)
+
+The ☰ menu has four entries: Kaart, Telefon, Seaded, Lahku. What is done in the world is done there (clothes at a shop's mirror or the wardrobe at home), the chat and *Mina* are tiles of the phone (`public/phone-doors.js`), a fault, another device and the peace mode are on the tab *Mäng* of the settings (`doing({name, word, help, go})` of `settings-list.js`). A phone shows ⋯ only while there is something without a button of its own (`spare()` of `actions.js`).
+
+The big map opens whole: what lies over it covers at most 6 % (8 % on a phone on its side; `dev/stories-check.mjs` measures). A column of signs stands at the left; a sign opens its list beside it and shuts it again. A list is a `tab({id, name, sign, sections, …})` of `public/map-panel.js`; `public/map-kinds.js` has one for every kind of place, the nearest first, and one that says what the map shows. Held upright a phone has one button, *Nimekirjad*, and the signs over the list.

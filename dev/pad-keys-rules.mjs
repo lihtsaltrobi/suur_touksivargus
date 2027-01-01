@@ -56,8 +56,8 @@ export const where={
   'crew.js':'write','cruise.js':'drive','cuffs.js':walk,'cutscene-rules.js':'scene','cutscene.js':'scene','farm-machines.js':'drive','plough-street.js':'drive','waste-firm-street.js':'foot','waste-story-street.js':'foot','waste-plant.js':'foot','mission-isle-art.js':'foot','mission-sea-art.js':'boat','mission-firm-art.js':walk,'mission-clean-art.js':walk,
   'favours-play.js':walk,'favours.js':walk,'island-work.js':walk,'lumi.js':walk,'night-plough.js':{'*':'drive',KeyX:walk},'haul.js':'drive foot','waste.js':'foot drive','waste-bins.js':walk,'waste-stations.js':walk,'ferry.js':'foot drive','first-person.js':'foot drive horse ski seat',
   'flight.js':{'*':'-held back so that nothing happens in the cabin',KeyK:'seat',KeyC:'seat'},'fists.js':'-which way a blow goes: the stick','fps.js':'retro','hud-rules.js':'-words','city-trip.js':'map','glider.js':walk,'heli.js':'heli',
-  'horse-court.js':walk,'hud.js':{'*':any,ArrowUp:'window',ArrowDown:'window'},'input.js':{'*':walk,KeyE:'foot drive',KeyX:any},'insure.js':walk,'jetpack.js':'jet',
-  'join-booth.js':'join','join-tabs.js':'join','keys.js':{'*':walk,Escape:'-lets the mouse go',KeyX:any+' ski',KeyL:'drive',KeyE:any,KeyP:'foot drive'},
+  'horse-court.js':walk,'hud.js':{'*':any,KeyC:'hint',ArrowUp:'window',ArrowDown:'window'},'input.js':{'*':walk,KeyE:'foot drive',KeyX:any},'insure.js':walk,'jetpack.js':'jet',
+  'join-booth.js':'join','join-tabs.js':'join','keys.js':{'*':walk,KeyC:'hint',Escape:'-lets the mouse go',KeyX:any+' ski',KeyL:'drive',KeyE:any,KeyP:'foot drive'},
   'lockon.js':walk,'mall-lift-rules.js':'look','map-view.js':'map','big-map.js':'map',
   'melee.js':walk,'menu.js':any+' ski boat plane heli jet drone rooms','movement.js':{'*':'foot horse',KeyT:'hint',KeyG:walk,KeyQ:'ski',KeyF:'ski',KeyZ:'horse drone',Space:'foot horse ski'},
   'office-core.js':'look','office-errand.js':walk,'pets.js':walk,'phone-view-rules.js':'phone','phone.js':{'*':'window',KeyO:any+' ski boat plane heli jet drone',KeyE:'phone'},
@@ -116,7 +116,9 @@ export function reach(state){
   if(mode==='foot'&&!room||mode==='drive')for(const c of digits(1,4))add(c,'järgmine relv')
   if(mode==='foot'&&!room)add('KeyK','l2 (jalahoop)')
   for(const e of entries)add(e.key,'☰')
-  const rare=wheelIn(mode,room)?'ratas':'☰ → Tegevused'
+  // B2436: what left the menu: its new place behind one of the four entries.
+  for(const [c,at] of [['KeyV','☰ → Seaded → Heli'],['KeyN','☰ → Seaded → Heli'],['F2','☰ → Seaded → Mäng'],['KeyI','☰ → Telefon → Mina'],['KeyP','☰ → Seaded → Mäng']])add(c,at)
+  const rare=wheelIn(mode,room)?'ratas':''
   const what=room?null:{foot:{parcel:null,air:true,pet:'Loom'},drive:{ride:'Car',taxi:true,action:{key:'E',label:'Välju'}},seat:{bus:{dest:null,r:{names:[],stops:[1,2,3],special:false},k:{},next:1,at:0,kind:8,body:'coach'},action:{key:'E',label:'Välju'}}}[mode]
   if(what)for(const r of choices(what))add(r.code,'X → Tegevused')
   const ride=['drive','horse','ski'].includes(mode),more=[]
