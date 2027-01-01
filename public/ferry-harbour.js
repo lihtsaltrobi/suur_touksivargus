@@ -12,7 +12,7 @@ import {hulls} from './thing-rules.js'
 import {smooth} from './ways.js'
 import {daylightAt} from './clock.js'
 import {lines,harbours} from './ferry-rules.js'
-import {yards,harbourGround,inYard,ofYard,laneAt,onGround,quayPoint,quayFrame,quayHalf,quay,bar,gateState,hours,LANE} from './ferry-harbour-rules.js'
+import {yards,harbourGround,inYard,ofYard,laneAt,onGround,quayPoint,quayFrame,quayHalf,quay,bar,gateState,hours,footway,LANE} from './ferry-harbour-rules.js'
 import {terminal,things,lettering,laneBoards,arms,digits} from './ferry-harbour-art.js'
 import {lights} from './ferry-cars-rules.js'
 import {G,p,w,net,town,outside,camera,distance,floor,onFrame,seldom,testApi} from './game.js'
@@ -92,6 +92,9 @@ function* ground(y,mid,y0){
   for(const o of [-3.6,3.6])line(side(o).slice(2),.14,gold,2,1.4)
   for(let j=6;j<way.length-6;j+=9){const [a,b]=way[j],[c,d]=way[j+1],l=Math.hypot(c-a,d-b)||1,f=[(c-a)/l,(d-b)/l],q=(s,o)=>[a+f[0]*s-f[1]*o,b+f[1]*s+f[0]*o];line([q(-1.6,0),q(1,0)],.18,chalk);line([q(.2,-.7),q(1.5,0),q(.2,.7)],.22,chalk)}
   line([Y(y.end+2,y.side*(y.wide+1.1)),Y(y.arm-3,y.side*(y.wide+1.1)),Y(y.long,y.side*(y.half+.4)),Y(1,y.side*(y.half+.4))],1,green);line(side(y.side*3.1).slice(1),.8,green)
+  // B2387: and the one from the ramp to the terminal's door, as far as the asphalt goes.
+  let run=[];for(const [i,b] of footway(y).entries()){const a=footway(y)[i-1];if(!a)continue;const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1]));for(let k=0;k<=n;k++){const q=[a[0]+(b[0]-a[0])*k/n,a[1]+(b[1]-a[1])*k/n];if(onGround(y,...q))run.push(q);else{if(run.length>3)line(run,.8,green);run=[]}}}
+  if(run.length>3)line(run,.8,green)
   // The quay's yellow edge and the stop line before the bar.
   const Q=(u,v)=>{const q=quayPoint(y,u,v);return [q.x,q.z]};line([Q(15,-h+.3),Q(.35,-h+.3),Q(.35,h-.3),Q(15,h-.3)],.3,gold);line([Q(bar.u+1.6,-bar.half),Q(bar.u+1.6,bar.half)],.4,chalk)
   yield

@@ -1,6 +1,7 @@
 // B2387: the cars that cross with the ferries: which, when and where, what becomes of one that is held up, and the word others go by.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {yards,hours,quayFrame,laneOf,gateState} from '../public/ferry-harbour-rules.js'
 import {departures,ferry,layout,raise} from '../public/ferry-rules.js'
 import {atBerth} from '../public/transit-folk-rules.js'
@@ -80,7 +81,7 @@ test('after a push it finds its way on from where it stands; a way round somethi
 })
 test('the word: small, only of a car there can be, and no more of them than there is room for',()=>{
   const y=yards[0],c=R.tripOf(y,next(y)).cars[0],key=R.wordKey(c),t=1.8e9,w={l:2,s:3.5,v:0,t,g:0};assert.ok(R.validWord(key,w))
-  assert.ok(R.validWord(key,{...w,n:1,p:[y.at[0],y.at[1],1],o:[2.6,15,0]})&&R.validWord(key,{...w,e:1}))
+  assert.ok(R.validWord(key,{...w,c:4.2})&&!R.validWord(key,{...w,c:-1})&&R.validWord(key,{...w,n:1,p:[y.at[0],y.at[1],1],o:[2.6,15,0]})&&R.validWord(key,{...w,e:1}))
   for(const bad of [{...w,l:4},{...w,s:-1},{...w,t:'x'},{...w,g:2},{...w,p:[0,0,0]},{...w,zz:1},{...w,n:1.5},null,[1],{...w,p:[y.at[0],y.at[1]]}])assert.ok(!R.validWord(key,bad),JSON.stringify(bad))
   assert.ok(!R.validWord('fc:7',w)&&!R.validWord('fc:x',w));assert.ok(JSON.stringify(w).length<120)
   const state={};for(let k=0;k<R.MOST;k++)state['fc:'+(c.n+k*yards.length*32)]=w;assert.ok(validState('city',state));state['fc:'+(c.n+R.MOST*yards.length*32)]=w;assert.ok(!validState('city',state))
@@ -104,4 +105,8 @@ test('who goes ashore or aboard on foot walks beside the cars, and passes the ba
     }
     const on=[...seen.values()].filter(f=>f.id.includes(':on:'));assert.ok(on.length===8&&on.every(f=>quayFrame(y,f.x,f.z).u<-10),y.name+' aboard')
   }
+})
+test('the keeper writes nothing over what the rules keep on a car',()=>{
+  const code=readFileSync(new URL('../public/ferry-queue.js',import.meta.url),'utf8'),c=R.tripOf(yards[0],next(yards[0])).cars[0],set=new Set([...code.matchAll(/\bc\.(\w+)\s*(?:\?\?)?=(?!=)/g)].map(m=>m[1]))
+  assert.ok(set.size>20);for(const k of [...Object.keys(c),'own'])assert.ok(!set.has(k),k)
 })

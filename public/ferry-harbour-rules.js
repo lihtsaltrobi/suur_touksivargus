@@ -94,6 +94,8 @@ for(const y of yards){
     if(y.wait.length<8)y.wait.push(P(q));else if(y.crosses&&y.hold.length<10)y.hold.push(P(q))
   }
 }
+// The line people on foot keep to, from the ramp to the door of the terminal.
+export const footway=y=>[[.6,2.9],[bar.u+1,3.4],...y.crosses?[[bar.u+5,6]]:[]].map(([u,v])=>P(quayPoint(y,u,y.foot*v))).concat(y.walk)
 // Metres from a point to a line of points.
 export function apartFrom(points,x,z){
   let best=Infinity

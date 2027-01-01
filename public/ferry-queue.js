@@ -32,6 +32,8 @@ const trips=new Map(),gone=new Set()
 let whole=null,plain=null,idle=true,ways=0,hosts=0,words=new Set()
 const trip=(y,time)=>{const key=y.i+'@'+Math.round(time);let q=trips.get(key);if(!q)trips.set(key,q=tripOf(y,time));q.seen=G.elapsed;return q}
 const yardOf=(line,end)=>yards.find(y=>y.berth.line===line&&y.berth.end===end)
+// What is kept of a car here goes on the object the rules made: never under a name of theirs (i n id type color lane slot front back row gate due order u v load
+// leave ways own).
 const clock=()=>net.now()/1000
 
 // ---- How high it stands: on the deck, on the ramp, on the ground.
@@ -102,7 +104,7 @@ function room(o,c,st,q,t,reach){
     if(st.s+m>way.S+.3)break
     way.pose(st.s+m,q2);seen(o,st,t,q2)
     const i=touches(q2.x,q2.z,q2.a,half,wide,but);if(!i)continue
-    hit=who[i-1];const v=(hit.v??hit.speed??0)*Math.cos((hit.a??q.a)-q2.a);return Math.max(0,m-.6)+(v>.3?v*v/6.4:0)
+    hit=who[i-1];const v=(hit.v??hit.speed??0)*Math.cos((hit.a??q.a)-q2.a);return Math.max(0,m-.6-(v>.3?st.v*.45:0))+(v>.3?v*v/6.4:0)
   }
   return Infinity
 }
@@ -126,13 +128,13 @@ function flush(){
   net.change(change,()=>{flying=false},()=>{flying=false;for(const [k,v] of sent)if(!due.has(k))due.set(k,v)})
 }
 function tell(o,c,t){
-  const {st,key}=c,g=c.go,a=c.told
+  const {key}=c,g=c.go,a=c.told,st=c.st&&{...c.st,c:c.cap||0}
   if(st){
     let other=!a
     if(a){onTo(o,c,a.st,t,a.g);other=a.st.l!==st.l||a.st.n!==st.n||a.st.m!==st.m||String(a.st.p)!==String(st.p)||String(a.st.o)!==String(st.o)||Math.abs(a.st.s-st.s)>.7||a.g!==g&&t-c.goAt>.3||t-a.said>KEEP/3}
     if(!other||t<(c.tellAt||0))return
     if(!words.has(key)&&words.size>=MOST-5)return
-    c.tellAt=t+.5;c.told={st:{...st},g,said:t};c.mine=wordOf(st,g);due.set(key,c.mine)
+    c.tellAt=t+.5;c.told={st,g,said:t};c.mine=wordOf(st,g);due.set(key,c.mine)
   }
 }
 function drops(c){c.st=c.told=null;c.go=true;if(words.has(c.key)||due.has(c.key))due.set(c.key,null);c.mine=null}
@@ -147,7 +149,7 @@ function hear(o,c,t){
   c.st=onTo(o,c,stateOf(q),t,!!q.g);c.go=!!q.g;c.goAt=t;c.told={st:{...c.st},g:c.go,said:q.t};c.mine=null;c.loose=false
 }
 // Taken or a wreck: it is somebody's ride now, and no more of this queue.
-function lost(c){gone.add(c.id);c.gone=true;drop(c)}
+function lost(c){gone.add(c.id);c.gone=true;c.is=null;drop(c)}
 const taken=c=>gone.has(c.id)||!!net.state[c.ride]
 onEvent(130.5,e=>{if(typeof e.stolen==='string'&&/,\d{6,}$/.test(e.stolen))gone.add(e.stolen)})
 // The state it has from here on: the plan's, till something holds it up.
@@ -171,12 +173,12 @@ function drive(o,c,t,dt,deck){
     if(car.crash){c.crashed=true;const q=car.actor.position;c.x=q.x;c.z=q.z;c.a=car.actor.rotation.y;c.y=q.y;c.rests=false;if(!st)st=own(o,c,t);st.t=t;st.v=0;c.go=false;if(leading(c,c.x,c.z))tell(o,c,t);put(car.wheel.b,q.x,q.z,c.a);car.wheel.on=true;c.loose=false;return show(c,t,true)}
     if(c.crashed){c.crashed=false;car.joins=null;if(!st)st=own(o,c,t);off(o,c,st,t,{x:c.x,z:c.z,a:c.a})}
     const b=car.wheel.b
-    if(!c.loose&&car.wheel.on&&(sliding(b)||Math.abs(b[V]-c.v)>.02)){c.loose=true;if(!st)st=own(o,c,t);put2(b,c)}
+    if(!c.loose&&car.wheel.on&&(sliding(b)||Math.abs(b[V]-c.pace)>.02)){c.loose=true;if(!st)st=own(o,c,t);put2(b,c)}
     if(c.loose){
       const k=car.wheel.k;for(let left=Math.min(.25,dt);left>0;left-=.05)roll(b,k,Math.min(.05,left),0,0)
       if(c.deck&&c.ship){const s=Math.hypot(b[5],b[6]);if(s>2){b[5]*=2/s;b[6]*=2/s}}
-      st.t=t;st.v=0;c.go=false;c.x=b[X];c.z=b[Z];c.a=b[A];c.v=b[V];leading(c,c.x,c.z)
-      if(!sliding(b)&&Math.abs(b[V])<.02&&!(car.hold>t)){c.loose=false;b[V]=c.v=0;car.hold=0;off(o,c,st,t,{x:b[X],z:b[Z],a:b[A]})}
+      st.t=t;st.v=0;c.go=false;c.x=b[X];c.z=b[Z];c.a=b[A];c.pace=b[V];leading(c,c.x,c.z)
+      if(!sliding(b)&&Math.abs(b[V])<.02&&!(car.hold>t)){c.loose=false;b[V]=c.pace=0;car.hold=0;off(o,c,st,t,{x:b[X],z:b[Z],a:b[A]})}
       c.yard=c.yard||o.y;lay(c,{x:c.x,z:c.z,a:c.a,deck:c.deck,yard:c.yard,near:c.nearRamp},deck,dt)
       if(c.lead)tell(o,c,t);return show(c,t,true)
     }
@@ -188,16 +190,18 @@ function drive(o,c,t,dt,deck){
     if(lead&&!is?.done&&!st?.done&&(sets||v>.05)){
       const reach=v*v/6+v*.5+2.6,free=room(o,c,st||is,q,t,reach)
       if(!st&&free<Infinity&&Math.sqrt(6.4*Math.max(0,free-.35))<Math.max(v-.4,.5)){st=own(o,c,t,is);c.why=hit}
-      if(st)c.free=free
+      if(st){c.free=free;if(free<Infinity)c.why=hit}
       waits(o,c,st,q,t,dt,free)
     }else if(st)c.free=Infinity
   }else if(st)c.free=c.go||lead?Infinity:0
   if(st){
     if(lead){
-      const back=st.l>1&&st.v<.3&&c.car&&near<REAL[0]?behind(c,q):Infinity
+      st.c=0;const back=st.l>1&&st.v<.3&&c.car&&near<REAL[0]?behind(c,q):Infinity
       for(let n=0;st.t+H<=t&&n<40;n++)step(o,c,st,H,c.free??Infinity,back)
       if(st.t+H<=t)onTo(o,c,st,t)
-      const go=!(c.free<1.5+st.v*st.v/6.4);if(go!==c.go){c.go=go;c.goAt=t}
+      // Behind one that drives it keeps to the speed of that; the others are told how fast it is.
+      const by=c.free<Infinity&&c.why?(c.why.v||0):0;c.cap=by>.5?Math.round(by*10)/10:0
+      const go=!!c.cap||!(c.free<1.5+st.v*st.v/6.4);if(go!==c.go){c.go=go;c.goAt=t}
       if(onPlan(o,c,st,t)||st.done&&c.hidden){drops(c);st=null}else tell(o,c,t)
     }else onTo(o,c,st,t,c.go)
     if(st){const ahead=Math.max(0,Math.min(H,t-st.t)),s=st.s;st.s=Math.max(0,st.s+st.v*ahead);poseOf(o,c,st,t,q);st.s=s}
@@ -205,10 +209,10 @@ function drive(o,c,t,dt,deck){
   }
   // Another page's word puts it a little elsewhere: it is there in a moment, not at once.
   if(c.x!==undefined&&!q.ship&&!c.ship){
-    const ex=c.x+(-Math.sin(c.a))*c.v*dt-q.x,ez=c.z+(-Math.cos(c.a))*c.v*dt-q.z,d=Math.hypot(ex,ez)
+    const ex=c.x+(-Math.sin(c.a))*c.pace*dt-q.x,ez=c.z+(-Math.cos(c.a))*c.pace*dt-q.z,d=Math.hypot(ex,ez)
     if(d>.25&&d<9&&st){const f=Math.exp(-3.5*dt);q.x+=ex*f;q.z+=ez*f;const da=c.a-q.a;q.a+=(da-Math.round(da/(2*Math.PI))*2*Math.PI)*f}
   }
-  c.x=q.x;c.z=q.z;c.a=q.a;c.v=Math.max(0,q.v);c.deck=q.deck;c.ship=q.ship;c.yard=q.yard;c.rests=(st||is||plan).s<=0||!!(st||is)?.done;c.late=!!st
+  c.x=q.x;c.z=q.z;c.a=q.a;c.pace=Math.max(0,q.v);c.deck=q.deck;c.ship=q.ship;c.yard=q.yard;c.rests=(st||is||plan).s<=0||!!(st||is)?.done;c.late=!!st
   // On or near a ramp each end of it is as high as what it stands on.
   const u=Math.abs(quayFrame(q.yard,q.x,q.z).u);q.near=c.nearRamp=!q.ship||q.ship.doing==='kai'&&u<c.half+4
   lay(c,q,deck,dt)
@@ -273,8 +277,8 @@ function show(c,t,moves,done=false,begin=false){
   if(car){
     const {actor}=car,b=car.wheel.b
     if(!car.crash){
-      actor.position.set(c.x,c.y,c.z);actor.rotation.set(c.pitch||0,c.a,c.roll||0,'YXZ');car.speed=c.v
-      if(!c.loose)put(b,c.x,c.z,c.a,c.v);car.wheel.on=true
+      actor.position.set(c.x,c.y,c.z);actor.rotation.set(c.pitch||0,c.a,c.roll||0,'YXZ');car.speed=c.pace
+      if(!c.loose)put(b,c.x,c.z,c.a,c.pace);car.wheel.on=true
     }
     actor.visible=is==='real';car.aboard=!!c.deck||Math.abs(quayFrame(c.yard,c.x,c.z).u)<c.half+ramp+1&&Math.abs(quayFrame(c.yard,c.x,c.z).v)<12
     car.queued=!!c.stuck;car.carried=!!c.ship&&c.ship.doing==='merel'
@@ -346,5 +350,5 @@ function passing(y){
   }
   return {gates,over}
 }
-testApi({ferryQueue:{trips,lists,due,tell:()=>words,cars:()=>[...trips.values()].flatMap(o=>o.cars.filter(c=>c.x!==undefined&&c.is).map(c=>({id:c.id,key:c.key,type:c.type,color:c.color,x:c.x,y:c.y,z:c.z,a:c.a,v:c.v,is:c.is,l:(c.st||{}).l,st:c.st&&{...c.st},lead:c.lead,deck:!!c.deck,real:!!c.car,stuck:c.stuck||0,why:c.why&&{...c.why.of?{car:c.why.of.ferry?c.why.of.ferry.i:c.why.of.id}:{},kind:c.why.kind,ride:c.why.ride,x:c.why.x,z:c.why.z,y:c.why.y,keys:Object.keys(c.why).join()},i:c.i,trip:o.key}))),
-  get gone(){return [...gone]},planned,poseOf,meshes:()=>[whole,plain].map(m=>m?.meshes)}})
+testApi({ferryQueue:{trips,lists,due,tell:()=>words,cars:()=>[...trips.values()].flatMap(o=>o.cars.filter(c=>c.x!==undefined&&c.is).map(c=>({id:c.id,key:c.key,type:c.type,color:c.color,x:c.x,y:c.y,z:c.z,a:c.a,v:c.pace,is:c.is,l:(c.st||{}).l,st:c.st&&{...c.st},lead:c.lead,deck:!!c.deck,real:!!c.car,stuck:c.stuck||0,why:c.why&&{...c.why.of?{car:c.why.of.ferry?c.why.of.ferry.i:c.why.of.id}:{},kind:c.why.kind,ride:c.why.ride,x:c.why.x,z:c.why.z,v:c.why.v},i:c.i,trip:o.key,plan:[c.lane,c.slot,c.u,c.v].map(n=>+n.toFixed(1))}))),
+  get gone(){return [...gone]},get at(){return was},planned,poseOf,meshes:()=>[whole,plain].map(m=>m?.meshes)}})

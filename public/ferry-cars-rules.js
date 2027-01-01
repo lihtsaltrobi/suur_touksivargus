@@ -270,7 +270,7 @@ export function step(trip,c,st,h,room=Infinity,back=Infinity){
       }
     }
   }
-  const limit=Math.max(.7,way.speed(st.s)),free=Math.max(0,room-.35),want=Math.min(limit,Math.sqrt(2*BRAKE*free))
+  const limit=Math.min(st.c||99,Math.max(.7,way.speed(st.s))),free=Math.max(0,room-.35),want=Math.min(limit,Math.sqrt(2*BRAKE*free))
   st.v+=Math.max(-DOWN*h,Math.min(UP*h,want-st.v));if(free<=0&&st.v<.4)st.v=0
   if(st.v<0)st.v=0
   st.s+=Math.min(st.v*h,room<Infinity?Math.max(0,room-.05):Infinity)
@@ -299,17 +299,18 @@ export function onPlan(trip,c,st,t,is=planned(trip,c,t)){
   return !!is&&!st.n&&!st.m&&!st.p&&st.l===is.l&&Math.abs(st.s-is.s)<.05&&st.v<.05&&is.v<.05&&is.since<-.5
 }
 
-// ---- The word on a car in the room's state: fc:<its number> → {l, n, m, s, v, t, g: 1 it drives on, 0 it is blocked, p, o, e: 1 it is gone from here (taken or a
+// ---- The word on a car in the room's state: fc:<its number> → {l, n, m, s, v, t, g: 1 it drives on, 0 it is blocked, c: m/s, no faster than who drives
+// ahead of it, p, o, e: 1 it is gone from here (taken or a
 // wreck)}. Small: a busy harbour has a dozen of them.
 export const wordKey=c=>'fc:'+c.n
-export const wordOf=(st,g,more)=>({l:st.l,s:Math.round(st.s*100)/100,v:Math.round(st.v*100)/100,t:Math.round(st.t*10)/10,g:g?1:0,...st.n&&{n:st.n},...st.m&&{m:st.m},...st.p&&{p:st.p},...st.o&&{o:st.o},...more})
-export const stateOf=q=>({l:q.l,n:q.n||0,m:q.m||0,p:q.p||null,o:q.o||null,s:q.s,v:q.v,t:q.t})
+export const wordOf=(st,g,more)=>({l:st.l,s:Math.round(st.s*100)/100,v:Math.round(st.v*100)/100,t:Math.round(st.t*10)/10,g:g?1:0,...st.c&&{c:st.c},...st.n&&{n:st.n},...st.m&&{m:st.m},...st.p&&{p:st.p},...st.o&&{o:st.o},...more})
+export const stateOf=q=>({l:q.l,n:q.n||0,m:q.m||0,p:q.p||null,o:q.o||null,s:q.s,v:q.v,t:q.t,...q.c&&{c:q.c}})
 const num=(v,lo,hi)=>Number.isFinite(v)&&v>=lo&&v<=hi
 export function validWord(key,q){
-  const k=/^fc:(\d{1,13})$/.exec(key);if(!k||!q||typeof q!=='object'||Array.isArray(q)||Object.keys(q).some(k=>!'lnmpostvge'.includes(k)||k.length>1))return false
+  const k=/^fc:(\d{1,13})$/.exec(key);if(!k||!q||typeof q!=='object'||Array.isArray(q)||Object.keys(q).some(k=>!'lnmpostvgec'.includes(k)||k.length>1))return false
   const at=ofNumber(+k[1]);if(!at?.y||at.i>24)return false
   return Number.isInteger(q.l)&&num(q.l,0,3)&&num(q.s,0,2000)&&num(q.v,-3,20)&&num(q.t,1e9,1e10)&&(q.g===0||q.g===1)&&[q.n,q.m].every(n=>n===undefined||Number.isInteger(n)&&num(n,0,99))&&
-    (q.e===undefined||q.e===1)&&(q.p===undefined||Array.isArray(q.p)&&q.p.length===3&&q.p.every(Number.isFinite)&&[at.y,other(at.y)].some(y=>Math.hypot(q.p[0]-y.at[0],q.p[1]-y.at[1])<1500))&&
+    (q.e===undefined||q.e===1)&&(q.c===undefined||num(q.c,.1,20))&&(q.p===undefined||Array.isArray(q.p)&&q.p.length===3&&q.p.every(Number.isFinite)&&[at.y,other(at.y)].some(y=>Math.hypot(q.p[0]-y.at[0],q.p[1]-y.at[1])<1500))&&
     (q.o===undefined||Array.isArray(q.o)&&q.o.length===3&&num(q.o[0],-6,6)&&num(q.o[1],0,60)&&num(q.o[2],0,8))
 }
 // s after which a word that nobody has said again may go; whoever is by says it again in time (ferry-queue.js). Of one that is gone it stays until the
