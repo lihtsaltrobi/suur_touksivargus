@@ -187,11 +187,12 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
 
   // ---- a thing ----
   const states=new WeakMap() // by the thing: its state for each material and kind of pass
+  const STATES=32 // of one thing at most: the triangle of the glow (bloom.js) has ten in every picture, and with fewer places each was made anew each time
   function stateOf(object,material,kind,part){
     let all=states.get(object);if(!all)states.set(object,all=[])
     for(let i=0;i<all.length;i++){const s=all[i];if(s.material===material&&s.kind===kind&&s.part===part)return s}
     const s={material,kind,part,program:null,version:-1,geometry:null,attributes:0,tint:null,takes:null,passKey:'',pipes:[null,null],sides:[-1,-1],turned:false,to:'',looks:-1,drawn:false,own:null,things:null,dress:null,restless:0,changes:0,count:0,first:0,many:0,seen:[],epoch:-1,corners:[],numbers:{of:null,r:null},old:null}
-    if(all.length>8)all.shift() // one that changes its material all the time
+    if(all.length>=STATES)all.shift() // one that changes its material all the time
     if(!material.hasEventListener?.('dispose',leaves))material.addEventListener?.('dispose',leaves)
     all.push(s);return s
   }
@@ -280,7 +281,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     if(p){if(s.old!==null&&!(s.pipes[1-turn]&&!s.pipes[1-turn].ready))letGo(s)}else{
       if(quiet)return null
       tell('held')
-      const old=asItWas(s,object,geometry,turn,pass),was=old??former(object,s,turn,scene,pass);past=old!==null
+      const old=asItWas(s,object,geometry,turn,pass),was=old??(!city||inCity(scene)?former(object,s,turn,scene,pass):null);past=old!==null // (a pass over the picture is no other pass: that one may read what this one draws into)
       if(was){s=was;p=was.pipes[turn];material=was.material;tell('stood')}
       // One that was never drawn, in a look that another stands in for (a wreck: as the car was painted).
       else if(material.like&&pass.kind==='colour'){

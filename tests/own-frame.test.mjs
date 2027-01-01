@@ -116,3 +116,17 @@ test('what casts with less of itself than is drawn, or with more, does so in our
   r.render(scene,camera);done();await settle();log.length=0;r.render(scene,camera)
   assert.deepEqual(log.filter(l=>l[0]==='indexed').map(l=>l[1]),[6]);assert.equal(o.geometry.drawRange.count,Infinity)
 })
+// 01.01.2027: the glow's own passes: behind the loading screen one was drawn with another's material, which read the very picture drawn into.
+test('a pass over the picture waits for its own program: no other pass stands in for it, as a thing of the city has its old looks',async()=>{
+  for(const [inCity,want] of [[false,0],[true,1]]){
+    const {r,log,waits,done}=stage({slow:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100),o=box(-5);scene.add(o)
+    r.city(inCity?scene:new T.Scene(),()=>{},{})
+    r.render(scene,camera);waits.splice(0).forEach(f=>f());await settle();done();r.render(scene,camera);done();log.length=0
+    o.material=new T.MeshLambertMaterial();r.render(scene,camera);assert.equal(log.filter(l=>l[0]==='indexed').length,want,'in the city: '+inCity)
+  }
+})
+test('a triangle that is drawn with ten materials in every picture asks for none of their programs again',async()=>{
+  const {r,asks,done}=stage(),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100),o=box(-5),all=Array.from({length:10},()=>new T.MeshBasicMaterial());scene.add(o)
+  const picture=()=>{for(const m of all){o.material=m;r.render(scene,camera)}done()}
+  picture();await settle();picture();const n=asks.n;picture();picture();assert.equal(asks.n,n)
+})
