@@ -1,16 +1,17 @@
 // B2115: the bar with five lamps on the roof of a lorry of one's own (haul-career-rules.js kits), for everybody who sees it: hung on
 // whatever figure of the lorry is drawn now, the driver's or the one that stands. Two draws, one shape for all of them.
 import {T,box,cyl,group,bake,dispose} from './art.js'
+import {glassLamp} from './light-kit.js'
 import {bars,atWheel,me} from './haul.js'
 import {G,w,net,onFrame,seldom} from './game.js'
 
 const Y=3.98,Z=-2.45
 let lamps=null
+const at=new T.Matrix4()
 function glass(){
-  if(lamps)return new T.Mesh(...lamps)
-  const at=[],index=[];for(let i=0;i<5;i++){const x=-.8+i*.4,b=at.length/3;at.push(x,Y,Z-.075);for(let k=0;k<=12;k++){const a=k/12*Math.PI*2;at.push(x+Math.cos(a)*.125,Y+Math.sin(a)*.125,Z-.075)}for(let k=1;k<=12;k++)index.push(b,b+k+1,b+k)}
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(at,3));geo.setIndex(index);geo.computeBoundingSphere()
-  lamps=[geo,new T.MeshBasicMaterial({color:0xfff1c9,toneMapped:false})];return new T.Mesh(...lamps)
+  const five=()=>{const m=new T.InstancedMesh(...lamps,5);for(let i=0;i<5;i++)m.setMatrixAt(i,at.makeTranslation(-.8+i*.4,Y,Z-.075));return m} // B2410: one draw still, each a glass of its own
+  if(lamps)return five()
+  lamps=[new T.CircleGeometry(.125,16).rotateY(Math.PI),glassLamp(new T.MeshBasicMaterial({color:0xfff1c9,toneMapped:false}),'haul-bar',{round:.125})];return five()
 }
 function hang(on){
   const g=group(on),dark=0x23272d;g.name='tulelatt'
@@ -19,7 +20,7 @@ function hang(on){
   bake(g,'haul-bar');const l=glass();l.userData.shared=true;g.add(l);return g
 }
 const hung=new Map() // k → {g, on: the figure it hangs on}
-const drop=h=>{h.g.children.find(o=>o.userData.shared)?.removeFromParent();dispose(h.g)}
+const drop=h=>{const l=h.g.children.find(o=>o.userData.shared);l?.removeFromParent();l?.dispose();dispose(h.g)}
 const bearer=k=>{
   if(k===me?.k&&atWheel())return G.actors.get('me')
   const v=net.state['ride:haul-'+k];if(!v)return null

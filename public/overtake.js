@@ -6,6 +6,7 @@ import {mover,decide,frame,reset,moving,sideBlocked,lanesAt,edgeAt,gridding,zoni
 import {nearbyPeople} from './spacing.js'
 import {T} from './art.js'
 import {loose} from './lamp-rules.js' // B2267
+import {glassLamp} from './light-kit.js'
 import {town,net,testApi} from './game.js'
 
 export const overtakes={changes:0,passes:0,backs:0,aborts:0,cancels:0,refused:0}
@@ -90,13 +91,13 @@ export function sideFree(car,p,a,half,near,d,all=Math.abs(d)){
 
 // ---- The indicators: two small amber lamps a side, beside its own head and tail lamps (B2267), on the car's own group. Local +x is
 // the car's right, -z its front.
-const amber=new T.MeshBasicMaterial({color:0xffa21a}),lampGeo=new T.BoxGeometry(.09,.07,.2)
+const amber=glassLamp(new T.MeshBasicMaterial({color:0xffa21a}),'beacon'),lampGeo=new T.BoxGeometry(1,1,1) // B2410
 function lampsOf(car){
   let b=car.actor.userData.blinkers
   if(b)return b
   b={left:new T.Group(),right:new T.Group(),on:false}
   for(const [g,s] of [[b.left,-1],[b.right,1]]){
-    for(const [x,y,z] of loose(car.type)){const m=new T.Mesh(lampGeo,amber);m.position.set(s*x,y,z);m.castShadow=false;g.add(m)}
+    for(const [x,y,z] of loose(car.type)){const m=new T.Mesh(lampGeo,amber);m.scale.set(.09,.07,.2);m.position.set(s*x,y,z);m.castShadow=false;g.add(m)}
     g.visible=false;g.name='Suunatuled';car.actor.add(g)
   }
   car.actor.userData.blinkers=b
