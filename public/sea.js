@@ -11,6 +11,7 @@ import {quayAt} from './ferry-harbour-rules.js'
 import {onJetty} from './fish-rules.js'
 import {onDeck} from './hike-ground.js' // B2321
 import {bogAt} from './hike-rules.js'
+import {lies,TOP} from './ice-rules.js' // B2379
 import {waveMap} from './waves.js'
 import {gustGlsl,windUniforms} from './wind-rules.js'
 import {street} from './street-mirror.js'
@@ -46,7 +47,8 @@ export function shoreOf(t){
 }
 // In the water the player sees: under the smooth shore line; off it (past the tile's square), or before the tile's
 // shore has come, the strips themselves.
-export function inBay(tile,x,z){
+export const inBay=(tile,x,z)=>seaAt(tile,x,z)&&!lies(x,z) // B2379: nor where the sea's ice carries
+function seaAt(tile,x,z){
   const field=knownShore(tile)?.field,d=field&&shoreAt(field,x,z)
   const wet=d!=null?d<0:inStrips(tile,x,z)
   return wet&&deck(tile,x,z)==null&&!quayAt(x,z) // B2320
@@ -97,7 +99,7 @@ export function swims(tile,x,z,least=wade+.02){
 // B2357: the water at a point for what floats or sinks there, under a bridge too: {level, bed}, the heights of its surface and of its bottom, or null
 // (dry, or ice that carries). The bottom is the one the water's look shows (water-look-rules.js): off a beach it falls slowly, at a quay it is deep.
 export function waterUnder(tile,x,z){
-  if(!tile||quayAt(x,z))return null
+  if(!tile||quayAt(x,z)||lies(x,z))return null
   const level=waterLevel(tile,x,z),ground=terrain(tile,x,z)
   if(level!==null&&tile.lie.known)return iced(x,z)||ground>=level-.02||causeway(tile,x,z)?null:{level,bed:ground}
   const f=knownShore(tile),d=f&&shoreAt(f.field,x,z)
@@ -115,7 +117,7 @@ function causeway(tile,x,z){
 }
 // B2383: swims(), under a bridge too: the water a boat or a swimmer has there. What of the bridge stands in it is boat-clear-rules.js's.
 export function openUnder(tile,x,z,least=wade+.02){
-  if(!tile?.built||quayAt(x,z))return false
+  if(!tile?.built||quayAt(x,z)||lies(x,z))return false
   const level=waterLevel(tile,x,z)
   if(level!==null&&tile.lie.known)return !iced(x,z)&&terrain(tile,x,z)<level-least&&!causeway(tile,x,z)&&!onJetty(x,z)&&!onDeck(tile,x,z)
   const f=knownShore(tile),d=f&&shoreAt(f.field,x,z)
@@ -124,9 +126,16 @@ export function openUnder(tile,x,z,least=wade+.02){
 export const inPond=(tile,x,z)=>pond(tile,x,z,false)
 export const inWater=(tile,x,z)=>inBay(tile,x,z)||inPond(tile,x,z)
 // B1325: on the ice of a frozen pond.
-export const icy=(tile,x,z)=>pond(tile,x,z,true)&&!pond(tile,x,z,false)
+export const icy=(tile,x,z)=>pond(tile,x,z,true)&&!pond(tile,x,z,false)||!!lies(x,z)&&seaAt(tile,x,z)
+// B2379: the top of the sea's ice there, over ground of height h: as high over the water as TOP says, and pushed up the shore for its last metres.
+export function iceOver(tile,x,z,h){
+  if(!lies(x,z))return h
+  const f=knownShore(tile)?.field,d=f?shoreAt(f,x,z):null
+  if(d==null)return inStrips(tile,x,z)?h+rise+TOP:h
+  return d<=0?h+rise+TOP:d<8?h+(rise+TOP)*(1-d/8):h
+}
 // Where nothing may grow or stand: water in any season, frozen or not.
-export const waterbed=(tile,x,z)=>inBay(tile,x,z)||pond(tile,x,z,true)||!!tile?.lie&&inPonds(tile.ponds,x,z,null,true)&&!onWay(tile,x,z)&&!onJetty(x,z)&&!onDeck(tile,x,z)
+export const waterbed=(tile,x,z)=>seaAt(tile,x,z)||pond(tile,x,z,true)||!!tile?.lie&&inPonds(tile.ponds,x,z,null,true)&&!onWay(tile,x,z)&&!onJetty(x,z)&&!onDeck(tile,x,z)
 
 export const tide={value:0}
 // B1726: shared with ponds and the open sea off Aegna. The tier is uniform across a draw, so

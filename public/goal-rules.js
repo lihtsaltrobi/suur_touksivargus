@@ -11,7 +11,7 @@ export function fit(head,name,tail='',most=MOST){
 // What one can be told to do. A new line begins with one of these; a verb that is missing here is added here.
 export const verbs=new Set(('Aita Aja Alusta Anna Astu Hiili Hoia Istu Jaluta Jookse Joo Juhi Järgne Kaitse Kaeva Keera Keri Kiigu Kleebi Korja Kutsu Kuula Kõnni Küsi Lao Lase Laula Leia Liigu Loe Lükka Löö Lööge '+
   'Mine Müü Näita Oota Osta Otsi Pane Peata Peatu Pese Pista Proovi Puhasta Puista Põgene Põikle Püsi Püüa Raiu Räägi Saada Sihi Sorteeri Sõida Söö Süüta Tagurda Tambi Tantsi Tee Telli Too Tooge Triigi Tule Tulista Tõmba Tõsta Tühjenda '+
-  'Naudi Sörgi Vabasta Uuri Vaata Vali Valmistu Vasta Vii Viige Villi Viska Võitle Võta Väldi Väljuge Välju Väsita Ära Ärge Avage Ava Eralda Korista Kontrolli Otsige Oodake Peida Pöördu Seisa Vajuta Täida Haara Hüppa Jaga Jõua Kogu Mängi Sea Säti Sulge Sisene Toida Varja Veereta Helista Vaheta Keevita Varitse Käi Kata Jää Kogune Kogunege Värvi Seo Võtke Paku Puhka Maksa Koputa Panusta Keeruta Viska Loobu Naudi Seleta Hinga Pange Lõika Vala Pildista Vabanda Suru Hoidke Ütle Võrdle Kauple Kogu Hüüa Lepi Laadi Kirjuta Kanna Tehke Minge').split(' '))
+  'Kiirenda Naudi Sörgi Vabasta Uuri Vaata Vali Valmistu Vasta Vii Viige Villi Viska Võitle Võta Väldi Väljuge Välju Väsita Ära Ärge Avage Ava Eralda Korista Kontrolli Otsige Oodake Peida Pöördu Seisa Vajuta Täida Haara Hüppa Jaga Jõua Kogu Mängi Sea Säti Sulge Sisene Toida Varja Veereta Helista Vaheta Keevita Varitse Käi Kata Jää Kogune Kogunege Värvi Seo Võtke Paku Puhka Maksa Koputa Panusta Keeruta Viska Loobu Naudi Seleta Hinga Pange Lõika Vala Pildista Vabanda Suru Hoidke Ütle Võrdle Kauple Kogu Hüüa Lepi Laadi Kirjuta Kanna Tehke Minge').split(' '))
 const verbFirst=s=>{const w=s.match(/^\p{L}+/u)?.[0]||'';return verbs.has(w)}
 // Of a mission's text, which tells a little story, the sentence that says what to do; a question is answered in its window.
 export function order(text,asks=false){
@@ -51,6 +51,7 @@ export const lines={
   udunefoto:{job:1},loomaaed:{job:1},kevadtuli:{job:1},cider:{job:1,lose:'Korjatud õunad ja käärima pandud siider lähevad kaotsi.'},
   kutse:{job:1,lose:'Laagris tehtu läheb kaotsi. Uus kutse tuleb hiljem.'},
   jasper:{job:1},kapajev:{job:1},varbola:{job:1},vosu:{job:1},codriver:{job:1,lose:'Kaardilugeja läheb solvunult minema ja selle sõidu eest tasu ei saa.'},
+  jaatee:{title:'Jäätee',what:'Talvel läheb Rohukülast Heltermaale tee üle mere jää. Sõida 10–25 või 40–70 km/h, vahepealsel kiirusel hakkab jää lainetama. Hoia eesoleva autoga 250 m vahet ja ära peatu.',gets:'Pääsed üle mere ilma praamita. Raha selle eest ei maksta.'},
   turniir:{job:1,lose:'Kaotad selle võitluse. Raha sult ei võeta.'},fishing:{job:1},
   anthem:{title:'Jaama laulumehed',what:'Mehed jaama ees laulavad sulle, kui tood neile paki suitsu.',gets:'Laulu ja hea sõna.',lose:'Mehed jäävad suitsuta. Ostetud paki raha tagasi ei tule.'},
   deal:{title:'Panga tehing',what:'Panid oma raha tehingusse. Räägi osalistega, siis selgub, kas see läks hästi.',gets:'Raha tagasi ja kasumi, või kaotad kokku lepitud osa.'},

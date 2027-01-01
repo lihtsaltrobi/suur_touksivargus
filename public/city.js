@@ -2,7 +2,7 @@ import {camera,scene,G} from './game.js'
 import {exotics,dealt} from './car-mix-rules.js' // B1884
 import {previewTiles,leadPoint,velocity,airborne,passed,sky,full,comes,aloft} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
-import {baySteps,tide,swims,waterLevel,waterUnder,openUnder,knownShore,seaOf,adoptShore} from './sea.js'
+import {baySteps,tide,swims,waterLevel,waterUnder,openUnder,knownShore,seaOf,adoptShore,iceOver} from './sea.js'
 import {smoothWays} from './smooth-rules.js'
 import {pushApart,streetEdges,splitLevels} from './road-joins.js'
 import {trafficObstacles} from './spacing.js'
@@ -740,6 +740,7 @@ export function city(root,plugins,warm=()=>()=>true){
     const kicks=kickersAt(x,z),harbours=quaysAt(x,z),hikes=hikesAt(x,z),beacons=towersAt(x,z) // B2320, B2321, B2378
     const t={x,z,harbours,hikes,beacons,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y,heading){
       let h=footing(t,X,Z,y,heading);if(harbours&&t.grid)h=quayHeight(harbours,X,Z,h,datum);if(hikes&&t.grid)h=hikeHeight(t,X,Z,y,h);if(beacons&&t.grid)h=towerHeight(t,X,Z,y,h,(u,v)=>terrain(t,u,v))
+      if(t.grid)h=iceOver(t,X,Z,h) // B2379
       return onVabaduse(X,Z,y,onLinnahall(X,Z,y,heading,kicks?h+raised(kicks,X,Z):onViru(X,Z,h,!!t.grid),!!t.grid),!!t.grid) // B1887: a snow kicker is ground too; B2001
     }}
     tiles.set(key,t);changes++;walls.raise(t)
@@ -767,7 +768,7 @@ export function city(root,plugins,warm=()=>()=>true){
   const tramAt=(x,z,y)=>{const t=current(x,z);return t?tramHeight(t,x,z,y)||0:0}
   const transit=fleet(root,heightAt,wires,railAt,tramAt,()=>walls.ground)
   const movers=[]
-  const own={root,tiles,current,get changes(){return changes},transit,movers,about,build(ms,all){if(owed){owed=false;const at=performance.now();construct(playerX,playerZ,undefined,ms,all===undefined?Infinity:roomIn(all,others,pace));builtFor=performance.now()-at;spent.used+=builtFor}},spent,get ground(){return walls.ground},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),waterUnder:(x,z)=>waterUnder(current(x,z),x,z),waterOpen:(x,z,least)=>openUnder(current(x,z),x,z,least),height:lately,
+  const own={root,tiles,current,get changes(){return changes},transit,movers,about,build(ms,all){if(owed){owed=false;const at=performance.now();construct(playerX,playerZ,undefined,ms,all===undefined?Infinity:roomIn(all,others,pace));builtFor=performance.now()-at;spent.used+=builtFor}},spent,get ground(){return walls.ground},reground:t=>{recently.forget();walls.raise(t)},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),waterUnder:(x,z)=>waterUnder(current(x,z),x,z),waterOpen:(x,z,least)=>openUnder(current(x,z),x,z,least),height:lately,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}

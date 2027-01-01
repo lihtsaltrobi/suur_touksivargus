@@ -32,6 +32,8 @@ export const mapAreas=[]
 // B1740: what other modules paint on the big map over its picture, under the roads and names: fn(c,X,Y,scale), X(x,z) and
 // Y(x,z) from metres to pixels; and the colour of a player who belongs with this one (mates.of(q) -> '#…' or '').
 export const mapPaint=[],mates={of:()=>'',tag:()=>''}
+// B2379: and on the ground of the small map: fn(c,x,z,scale) in metres, over the water and under the names.
+export const miniPaint=[]
 // B2102: more switches of the big map by other modules: {id,sign,name,on(),turn()}; before the first one is opened.
 export const mapSwitches=[]
 // toast comes from hud.js, which imports this module.
@@ -120,6 +122,7 @@ export function mapView(w,city,plugins,toast){
       for(const s of t.spans){const on=s.kind==='boards';c.setLineDash(on?[]:[5,5]);c.beginPath();for(let i=0;i<t.points.length;i++)if(t.at[i]>=s.a-.01&&t.at[i]<=s.b+.01)c.lineTo(...t.points[i]);c.stroke()}
       c.setLineDash([])
     }
+    for(const paint of miniPaint)paint(c,x,z,scale) // B2379
     // Pistes in snow white, lifts as dark lines.
     for(const a of skiAreas)if(Math.abs(a.x-x)<3000&&Math.abs(a.z-z)<3000){
       c.lineCap='round'

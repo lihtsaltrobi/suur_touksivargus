@@ -1,3 +1,4 @@
+import {roadGround} from './ice-road-rules.js' // B2379
 import {growing,species,quarter} from './grove.js'
 import {plantings,roadside,classAt,FOREST,PARK} from './landcover-rules.js'
 import {KINDS,CLEAR,ROW,REACH,SHORE,LOT,CAP,sapling,choose,settingOf,placeOf,streetSpot,rowSeed,isFill,parkShare,limit,shrubs} from './tree-rules.js'
@@ -240,7 +241,7 @@ export function* growVerge(t,sites,inside,distance,clearVerge){
   const onWay=(x,z,c,pave)=>{const ways=waysBy(t.ways,x,z);for(let i=0;i<ways.length;i++){const w=ways[i],r=halfAt(w,x,z)+(w.width>=4?(walkOf.get(w)??0)+pave:c.path);if(nearer(w.line,x,z,r))return true}return false}
   // Off every carriageway's pavement (plus `pave`), every path by c.path, a house by c.house, and by c.rail out of the way of
   // trams and trains, a crossing and a stop's platform.
-  const open=(x,z,c=CLEAR.mapped,pave=.5)=>!(Math.hypot(x,z)<29||standing(x,z)||
+  const open=(x,z,c=CLEAR.mapped,pave=.5)=>!(Math.hypot(x,z)<29||standing(x,z)||roadGround(x,z)||
     among(t.keep,x,z)||waterbed(t,x,z)||
     anyAt(solidsBy(t.solids,x,z),x,z,c.house)||onWay(x,z,c,pave)||
     inTheWay(t,x,z,c.rail))

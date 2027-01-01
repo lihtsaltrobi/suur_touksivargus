@@ -186,6 +186,8 @@ import './ferry.js' // B1512
 import './ferry-harbour.js' // B2320
 import './ferry-queue.js'
 import './ferry-crew.js'
+import './ice.js' // B2379
+import './ice-road.js'
 import './airport.js' // B1395
 import './plane.js' // B1395
 import './hangar.js' // B2278
