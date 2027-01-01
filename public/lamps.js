@@ -289,7 +289,10 @@ function inWay(v,x,nose){
     // A motorcycle and its rider let light past on both sides, a bicycle most of it.
     const thin=!q.front.at[0];stops(x,nose,fx,fz,u.pos.x-v.pos.x,u.pos.z-v.pos.z,u.pos.y-v.pos.y,c,s,Math.abs(q.front.at[2])+(u.half||0),thin?.3:q.front.at[0]+.2,thin?.45:1)
   }
-  if(v.d<50)for(const u of still){const c=Math.abs(fx*Math.sin(u.a)+fz*Math.cos(u.a));stops(x,nose,fx,fz,u.x-v.pos.x,u.z-v.pos.z,u.y-v.pos.y,c,Math.sqrt(Math.max(0,1-c*c)),2.1,.85,1)}
+  if(v.d<50)for(const u of still){
+    const dx=u.x-v.pos.x,dz=u.z-v.pos.z,along=dx*fx+dz*fz;if(along<0||along>60||Math.abs(dz*fx-dx*fz)>5)continue
+    const c=Math.abs(fx*Math.sin(u.a)+fz*Math.cos(u.a));stops(x,nose,fx,fz,dx,dz,u.y-v.pos.y,c,Math.sqrt(Math.max(0,1-c*c)),2.1,.85,1)
+  }
 }
 let bent=null // B1783: the dents of the car in turn: its lamps went in with its nose
 // B1982: the place, strength, size and growth of the lamp in turn lie in an array (lamp): given one by one, each was an object.
