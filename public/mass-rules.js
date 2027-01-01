@@ -10,6 +10,9 @@ import {vehicles} from './motion.js'
 // fixed: stands on its foot (posts, benches). A free one (a parked scooter, a person) is pushed out of the way by
 // one at least four times as heavy, and stops a lighter one like a wall.
 // hard: how much of the blow one feels of it when it gives way, 1 for steel and stone, little for a tin bin.
+// density (B2357): kg for each m³ that the thing keeps the water out of. Water is 1000: what has less floats, and lies as deep in it as its share
+// of that. Only what differs from what it is made of (topple-rules.js stuff): a bin holds air under its lid, a board is wood.
+export const density={bin:300,cone:600,Skate:700}
 const free=(kg,hard=.8)=>({kg,strength:0,fixed:false,hard})
 const post=(kg,strength,hard=1)=>({kg,strength,fixed:true,hard})
 export const masses={

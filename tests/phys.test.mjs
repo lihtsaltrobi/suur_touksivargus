@@ -40,3 +40,15 @@ test('nothing falls through the ground or a wall, the blows are told, and what l
   assert.equal(rests,true);assert.equal(w.moving,0);assert.equal(w.step(60,()=>assert.fail('told of again')),0)
   w.free()
 })
+test('B2357: in the water too, and what floats at rest costs no step',()=>{
+  const swim=p=>{
+    const w=p.world(),end=[];w.ground(-16,-16,1,32,32,new Float64Array(33*33).fill(-4))
+    const s=[w.shape([kinds.box,.25,.45,.25]),w.shape([kinds.hull,5,-.2,-.2,-.2,.2,-.2,-.2,-.2,-.2,.2,.2,-.2,.2,0,.5,0]),w.shape([kinds.box,.9,.7,2.2])]
+    for(let i=0;i<9;i++){const kg=[30,4,1300][i%3],id=w.body({shape:s[i%3],kg,at:[(i%3)*3+(i/3|0)*12-12,1,(i%4)-1],v:[1,0,(i%3)-1],calm:.4});w.water(id,0,kg/[300,600,1900][i%3],.1,0)}
+    let n=0;for(;n<2400&&w.step(1,(id,...o)=>{end[id]=o});n++);
+    const idle=w.step(60,()=>assert.fail('told of again'));w.free();return {end,n,idle}
+  }
+  const all=parts.map(swim);for(const o of all)assert.equal(JSON.stringify(o.end),JSON.stringify(all[0].end))
+  assert.ok(all[0].n<2400,'it comes to rest');assert.equal(all[0].idle,0)
+  for(const [i,o] of all[0].end.entries())assert.ok(i%3===2?o[1]<-3:o[1]>-.6,i+' at '+o[1])
+})

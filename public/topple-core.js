@@ -5,7 +5,7 @@ import {kinds,STEP} from './phys.js'
 import {landOf} from './phys-land.js'
 import {limits,note,here,spinFrom,groundOf,sample,matrix} from './topple-rules.js'
 
-const was={p:[0,0,0],q:[0,0,0,1],done:false,hit:0},shapes=new WeakMap(),near=.6
+const was={p:[0,0,0],q:[0,0,0,1],done:false,hit:0},shapes=new WeakMap(),near=.6,still=[0,0]
 // A ride that stands on its stand, and what it takes to tip it over that: the blow's turn against the lift of its weight.
 const onStand=b=>b.stand>0&&!b.flies&&1-2*(b.q[0]**2+b.q[2]**2)>.95
 function gives(b,by,j){
@@ -15,7 +15,7 @@ function gives(b,by,j){
 }
 // One picture's steps: answers how far it is (s) after each step, and at the end {steps, time, ground}.
 // More may join while it goes on (topple-steps.js): what is new in `bodies` has no id yet, its t0 is when it came; what is no longer there is dropped.
-export function* fallen(phys,bodies,{height,walls,rubAt,cache,state={}}){
+export function* fallen(phys,bodies,{height,walls,rubAt,cache,water=null,drift=null,state={}}){
   const world=phys.world(),first=bodies.find(b=>b.moving),ground=groundOf(height,first.p[1]+.5)
   try{
     const land=landOf(world,{height,walls,rubAt,cache}),ids=[],groups=new Map(),hull=b=>{
@@ -29,7 +29,15 @@ export function* fallen(phys,bodies,{height,walls,rubAt,cache,state={}}){
       if(b.id!==undefined){ids[b.id]=undefined;world.drop(b.id)}
       b.led=led
       b.id=world.body({shape:b.shape,kg:b.mass,at:b.p,q:b.q,v:b.v,w:b.w,rub:b.rub,bounce:b.bounce,slow:.02,calm:.4,fast:!led&&!asleep,asleep,led,tells:true,holds:b.mass*60,roll:0,centred:true,group:group(b)})
-      ids[b.id]=b
+      ids[b.id]=b;b.sea=undefined
+      if(!led)wets(b,0)
+    }
+    // B2357: the water under it, if there is any: what lies or swims there asleep has it too, for when something wakes it. The surface drifts with
+    // the wind (drift), less and less, so that all comes to rest.
+    const wets=(b,late)=>{
+      const w=water?.(b.p[0],b.p[2]);if(!w&&!b.sea)return
+      const on=Math.max(0,1-late/3),[dx,dz]=drift||still
+      world.water(b.id,w?.level,b.mass/b.dense,dx*on,dz*on);b.sea=!!w&&b.p[1]-b.r<w.level
     }
     const own=(b,t)=>t-(b.t0||0) // how long since it came
     const wake=(b,t)=>{b.air=false;note(b,own(b,t));b.moving=b.woke=true;b.ended=0;b.still=0}
@@ -74,7 +82,7 @@ export function* fallen(phys,bodies,{height,walls,rubAt,cache,state={}}){
         if(o.led&&other&&!other.led&&(o.flies||gives(o,other,j)))freed.push([o,other,j])
       }
     }
-    while(t-came<limits.time&&t<limits.long||t<limits.long&&bodies.some(b=>b.moving&&b.v[1]<-.15)){ // what still falls over then may lie down
+    while(t-came<limits.time&&t<limits.long||t<limits.long&&bodies.some(b=>b.moving&&(b.v[1]<-.15||b.sea))){ // what still falls over then may lie down
       yield* enter()
       for(const b of bodies){
         if(b.id===undefined)continue
@@ -100,9 +108,10 @@ export function* fallen(phys,bodies,{height,walls,rubAt,cache,state={}}){
       for(const b of bodies){
         if(!b.moving||b.id===undefined)continue
         // On a street it would slide on for long: what lies about brakes it more the farther it has gone, and all ends in time.
-        const gone=Math.hypot(b.p[0]-b.from[0],b.p[2]-b.from[1])/b.reach,late=own(b,t)>limits.calm&&steps%6===0&&stands(b)?own(b,t)-limits.calm:0 // not what still tips over
+        const gone=Math.hypot(b.p[0]-b.from[0],b.p[2]-b.from[1])/b.reach,late=own(b,t)>limits.calm&&steps%6===0&&(b.sea&&b.dense<1000||stands(b))?own(b,t)-limits.calm:0 // not what still tips over or goes to the bottom
+        if(steps%6===0&&water)wets(b,own(b,t))
         if(steps%6===0&&(gone>.3||own(b,t)>limits.calm))world.damp(b.id,.02+Math.max(0,gone-.3)**2*9+late*1.6,.4+late*2+gone)
-        b.still=b.v[0]**2+b.v[1]**2+b.v[2]**2<.012&&b.w[0]**2+b.w[1]**2+b.w[2]**2<.05?b.still+(stands(b)?STEP:STEP/5):0 // on two points it still tips over, slowly
+        b.still=b.v[0]**2+b.v[1]**2+b.v[2]**2<.012&&b.w[0]**2+b.w[1]**2+b.w[2]**2<.05?b.still+(stands(b)?STEP:b.sea?STEP/2:STEP/5):0 // on two points it still tips over, slowly
         if(b.still<.25)any=true
         if(b.still<.3)note(b,own(b,t))
         b.ended=t

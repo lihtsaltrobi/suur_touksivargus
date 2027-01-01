@@ -19,7 +19,24 @@ struct Kept {
     told: bool, // it moved when last told of
     roll: f32,  // rolling resistance: the share of its weight that holds a rolling thing back
     r: f32,     // m, how far its middle is off the ground when it rolls
+    water: Option<Water>,
 }
+/// B2357: the water a body is in or over. Its shape is taken as some dozens of small cells; each is lifted by the water it presses away and held
+/// back by what it moves through, at its own place, so that a thing turns to its natural side by itself.
+struct Water {
+    cells: Vec<Vector>, // their middles, in the body's own frame
+    size: Vector,       // of one cell, m
+    level: f32,         // how high the surface is there, m
+    volume: f32,        // what the whole of it presses away, m³: its weight / its density
+    across: f32,        // m², what of it meets the water it moves through
+    flow: Vector,       // how the surface drifts, m/s
+}
+/// Density of water (kg/m³), the drag of a blunt thing in it, and how soon (1/s) the last small movement dies, which makes waves only.
+const WATER: f32 = 1000.0;
+const DRAG: f32 = 0.6;
+const CALM: f32 = 1.5;
+/// Cells along each side of a body's box.
+const CELLS: usize = 4;
 struct Heard(Mutex<Vec<(ColliderHandle, ColliderHandle, f32, Vector)>>);
 impl EventHandler for Heard {
     fn handle_collision_event(&self, _: &RigidBodySet, _: &ColliderSet, _: CollisionEvent, _: Option<&ContactPair>) {}
@@ -194,7 +211,7 @@ impl World {
     /// The orders of `io`, by number. Each answers a number: an id, or 1 and 0 for done and not done.
     pub fn order(&mut self, what: u32, n: usize) -> f64 {
         let io = std::mem::take(&mut self.io);
-        self.stirred |= !matches!(what, 0 | 1 | 12 | 13 | 14);
+        self.stirred |= !matches!(what, 0 | 1 | 12 | 13 | 14 | 18);
         let a = self.answer(what, &io[..n.min(io.len())]);
         self.io = io;
         a.unwrap_or(-1.0)
@@ -250,7 +267,7 @@ impl World {
                     c = c.active_events(ActiveEvents::CONTACT_FORCE_EVENTS).contact_force_event_threshold(f(v, 21));
                 }
                 let body = self.p.insert_body(b);
-                let id = self.bodies.put(Kept { body, told: flags & 2 == 0, roll: f(v, 22), r });
+                let id = self.bodies.put(Kept { body, told: flags & 2 == 0, roll: f(v, 22), r, water: None });
                 self.p.bodies.get_mut(body)?.user_data = id as u128;
                 self.p.insert_collider(c, Some(body));
                 Some(id as f64)
@@ -386,6 +403,46 @@ impl World {
                 b.set_angular_damping(f(v, 2));
                 Some(1.0)
             }
+            // The water where a body is: body, how high the surface is (below -9000: no water there), the volume the body presses away when it is all
+            // under, the drift of the surface in x and z. Wakes nobody. Without numbers: whether this core knows water at all.
+            18 => {
+                if v.is_empty() {
+                    return Some(1.0);
+                }
+                let k = self.bodies.0.get_mut(v[0] as usize)?.as_mut()?;
+                if v.get(1).is_none_or(|l| *l < -9000.0) {
+                    k.water = None;
+                    return Some(1.0);
+                }
+                let (level, volume, flow) = (f(v, 1), f(v, 2), Vector::new(f(v, 3), 0.0, f(v, 4)));
+                if let Some(w) = k.water.as_mut() {
+                    (w.level, w.volume, w.flow) = (level, volume, flow);
+                    return Some(1.0);
+                }
+                let b = self.p.bodies.get(k.body)?;
+                let c = self.p.colliders.get(*b.colliders().first()?)?;
+                let all = c.shape().compute_local_aabb();
+                let size = all.extents() / CELLS as f32;
+                let mut every = Vec::with_capacity(CELLS * CELLS * CELLS);
+                for i in 0..CELLS {
+                    for j in 0..CELLS {
+                        for l in 0..CELLS {
+                            every.push(all.mins + Vector::new(size.x * (i as f32 + 0.5), size.y * (j as f32 + 0.5), size.z * (l as f32 + 0.5)));
+                        }
+                    }
+                }
+                let within: Vec<Vector> = every.iter().copied().filter(|p| c.shape().contains_local_point(*p)).collect();
+                // A thing of thin rods has no middle in it: its box will do.
+                let cells = if within.len() < 8 { every } else { within };
+                // A frame of tubes (a bicycle) lets most of the water through: no more meets it than a lump of its own stuff three times as wide would.
+                let (side, mut edge) = (all.extents(), 1.0f32);
+                for _ in 0..24 {
+                    edge -= (edge * edge * edge - volume) / (3.0 * edge * edge).max(1e-6); // the cube root, the same on every machine
+                }
+                let across = ((side.x * side.y + side.y * side.z + side.z * side.x) / 3.0).min(3.0 * edge * edge);
+                k.water = Some(Water { cells, size, level, volume, across, flow });
+                Some(1.0)
+            }
             _ => None,
         }
     }
@@ -431,6 +488,42 @@ impl World {
             }
         }
     }
+    /// What is in the water: lifted by the part of it that is under, and slowed.
+    fn swim(&mut self) {
+        for k in self.bodies.0.iter().flatten() {
+            let Some(w) = &k.water else { continue };
+            let Some(b) = self.p.bodies.get_mut(k.body) else { continue };
+            if b.is_sleeping() || !b.is_dynamic() {
+                continue;
+            }
+            let (pose, com, v, spin) = (*b.position(), b.center_of_mass(), b.linvel(), b.angvel());
+            let up = pose.rotation.inverse() * Vector::Y;
+            let high = (up.x * w.size.x).abs() + (up.y * w.size.y).abs() + (up.z * w.size.z).abs(); // of a cell as it is turned
+            let n = w.cells.len() as f32;
+            let share = b.mass() / n;
+            let (lift, drag) = (WATER * 9.81 * w.volume / n * STEP, 0.5 * WATER * DRAG * w.across / b.mass());
+            let (mut push, mut turn) = (Vector::ZERO, Vector::ZERO);
+            for c in &w.cells {
+                let at = pose * *c;
+                let under = ((w.level - at.y) / high.max(1e-3) + 0.5).clamp(0.0, 1.0);
+                if under <= 0.0 {
+                    continue;
+                }
+                let r = at - com;
+                let goes = v + spin.cross(r) - w.flow;
+                let slow = (CALM + drag * goes.length()) * under * STEP;
+                // Never more than stops it, however fast it came.
+                let mut j = goes * (-share * slow / (1.0 + slow));
+                j.y += lift * under;
+                push += j;
+                turn += r.cross(j);
+            }
+            if push != Vector::ZERO {
+                b.apply_impulse(push, false);
+                b.apply_torque_impulse(turn, false);
+            }
+        }
+    }
     /// `n` steps of 1/60 s. Nothing at all is done while everything rests. Answers how many rows `out` has.
     pub fn step(&mut self, n: u32) -> usize {
         self.out.clear();
@@ -440,6 +533,7 @@ impl World {
                 break;
             }
             self.stirred = false;
+            self.swim();
             self.p.step_with_events(&Seams, &self.heard);
             self.hold_back();
         }

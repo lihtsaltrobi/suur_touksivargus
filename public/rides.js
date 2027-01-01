@@ -55,7 +55,7 @@ import {deckWalls} from './hike-ground.js' // B2321
 import {stays,stoodAt} from './parked-rules.js'
 import {fuelBlast} from './weapons-play.js'
 import {knock,tell} from './things.js'
-import {tumble,meetable,ready as compiled} from './topple.js' // B1997
+import {tumble,meetable,drowned,swims,ready as compiled} from './topple.js' // B1997
 import {adopt} from './topple-steps.js'
 import {body as solidBody,strike,rideForm,yawed,rise,encode,decode,sample,pose,limits as fall} from './topple-rules.js'
 import {WRECKED} from './hud-rules.js'
@@ -150,7 +150,8 @@ export function objects(){
     const place=v=>{
       if(v.deck)Object.assign(v,onBoard(v.deck,net.now()/1000)) // B1512: parked on a ferry's deck
       if(distance(v)>parking.range||net.players.some(q=>q.id===v.owner)||G.rideId===v.id||rolling.has(v.id))return
-      const depth=v.sank?Math.max(0,(net.now()-v.sank)/700):0
+      // B2357: it lies on the bottom, for everybody and for good; where that is too shallow to hide it, it goes down into the mud as before.
+      const under=!!v.sank&&(falling.has(v.id)||!!v.fell&&drowned(...laid(v).p)),depth=v.sank&&!under?Math.max(0,(net.now()-Math.max(v.sank,v.fell?v.fell.at+laid(v).way.end*1000:0))/700):0
       if(depth>3)return
       if(!v.sank)G.rides.push(v)
       live.add(v.id)
@@ -173,6 +174,7 @@ export function objects(){
       if(wheelSpots[v.type])mud(o,v.type,v.dirt) // B891: a parked car keeps its slush
       o.rotation.set(depth?depth*.24:roadPitch(v.type,v.x,v.z,v.a,floor),v.a,depth?o.rotation.z:roadRoll(v.type,v.x,v.z,v.a,floor)+(v.wear===3?.103:0),'YXZ') // B1142, a wreck keeps its slump
       if((v.fell||falling.has(v.id))&&!depth)lay(o,v);else o.lies=null // B1997
+      o.drowned=under
     }
     for(const v of ridesNear(tileRides(town.tiles.values()),shared,p.x,p.z,parking.range,G.elapsed))place(v)
     for(const v of shared)place(v)
@@ -235,9 +237,9 @@ function solidRide(v,blow=1.5,more={},thrown=false){
     const now=G.rides.find(o=>o.id===v.id)||v,end=b.way.rows.at(-1),at=f.from+1 // later than the leaning one of dropped()
     const cosine=Math.cos(now.a||0),sine=Math.sin(now.a||0)
     const wear0=now.wear||0,wear=[...f.hard,heavy(v)?b.worst>3?b.worst:0:hard].reduce((n,h)=>h?crashWear(n,h,firm(v.type)):n,wear0)
-    const mine={wear,...heavy(v)&&{slid:undefined,...b.side&&wear>wear0?dents(now,b.side[0]*cosine+b.side[1]*sine,b.side[1]*cosine-b.side[0]*sine,wear0,wear):null},x:round(end[1]),z:round(end[3]),a:round(noseOf(end.slice(4,8),v.a||0)),fell:{at,from,way:b.code}}
+    const mine={wear,...heavy(v)&&{slid:undefined,...b.side&&wear>wear0?dents(now,b.side[0]*cosine+b.side[1]*sine,b.side[1]*cosine-b.side[0]*sine,wear0,wear):null},x:round(end[1]),z:round(end[3]),a:round(noseOf(end.slice(4,8),v.a||0)),fell:{at,from,way:b.code},...!v.sank&&drowned(end[1],end[2],end[3])&&{sank:Math.round(net.now())}}
     if(!thrown&&light(v))knocked.set(v.id,{t:f.at,time:b.way.end+.3})
-    shoving.set(v.id,{fell:mine.fell,mine,due:G.elapsed+wait,tries:3});playing.set(v.id,{at,from:net.now()-(G.elapsed-f.at)*1000});glide(now)
+    shoving.set(v.id,{ride:now,fell:mine.fell,mine,due:G.elapsed+wait,tries:3});playing.set(v.id,{at,from:net.now()-(G.elapsed-f.at)*1000});glide(now)
   }
   return b
 }
@@ -259,6 +261,14 @@ function dropped(v){
   // As it leaned: its heading, rolled by the lean.
   const form=rideForm(v.type),l=(p.lean||0)/2,y=yawed(v.a),q=[y[1]*Math.sin(l),y[1]*Math.cos(l),y[3]*Math.sin(l),y[3]*Math.cos(l)]
   const b=solidRide(v,0,{q,at:[v.x,floor(v.x,v.z)+.09+rise(form.points,q),v.z],moving:true,v:[-Math.sin(a)*speed,.4,-Math.cos(a)*speed],w:[-Math.sin(v.a)*side*-2.2,side*.6,-Math.cos(v.a)*side*-2.2]},true)
+  goesOn(b,v)
+}
+// B2357: driven into the water at so many m/s: it goes on as it came, fills and sinks to the bottom, where everybody finds it.
+function sinks(v,speed){
+  const form=rideForm(v.type)
+  goesOn(solidRide(v,0,{q:yawed(v.a),at:[v.x,floor(v.x,v.z)+.09+form.com,v.z],moving:true,v:[-Math.sin(v.a)*speed,.1,-Math.cos(v.a)*speed],w:[0,0,0]},true),v)
+}
+function goesOn(b,v){
   const d=drop={off:false,end:null},now=Math.round(net.now())
   v.fell={at:now,from:[b.ref.x,b.ref.y,b.ref.z],way:encode([[0,...b.p,...b.q,0,0]],b.ref)};playing.set(v.id,{at:now,from:now})
   tumble([b],b.ref,moved=>{
@@ -277,11 +287,14 @@ function laid(v){
 function lay(o,v){
   const live=falling.get(v.id),r=live?ending(live):laid(v),form=rideForm(v.type),q=playing.get(v.id),t=live?G.elapsed-live.at:q?.at===v.fell.at?(net.now()-q.from)/1000:9
   let at,turn
-  if(heavy(v)&&r.q&&t>=r.way.end&&upright(r.q)){o.lies=null;return} // it stands on its wheels again: drawn as any other
+  // It stands on its wheels again: drawn as any other; not where it stands in the water (B2357: its floor is the surface there).
+  const sunk=!!v.sank||!!r.p&&r.p[1]-(heavy(v)&&upright(r.q)?form.com:0)<floor(v.x,v.z)-.15
+  if(heavy(v)&&r.q&&t>=r.way.end&&upright(r.q)&&!sunk){o.lies=null;return}
   if(t<r.way.end){sample(r.way,t,still);at=still.p;turn=still.q}
   else{turn=r.q;at=r.p;if(Math.hypot(v.x-at[0],v.z-at[2])>.05)at=[v.x,floor(v.x,v.z)+.09+rise(form.points,turn),v.z]}
   o.quaternion.copy(turnedBy.set(turn[0],turn[1],turn[2],turn[3]))
   o.position.set(at[0],at[1],at[2]).sub(middle.set(0,form.com,0).applyQuaternion(turnedBy))
+  if(sunk){o.lies=null;return}
   const l=o.lies??={};l.x=at[0];l.z=at[2];l.y=floor(at[0],at[2]);l.a=noseOf(turn,v.a||0) // its shade on the ground (contact.js)
 }
 // B1147: a parked car, van or lorry the player's vehicle meets is shoved by the share of the blow its weight gives
@@ -362,7 +375,7 @@ function begun(id,at){
 function tellShoved(){
   for(const [id,o] of shoving){
     if(o.asked||G.elapsed<o.due)continue
-    const v=G.rides.find(v=>v.id===id)
+    const v=G.rides.find(v=>v.id===id)||(o.mine.sank||o.ride?.sank)&&o.ride // one on the bottom is no ride any more
     if(!v||!o.tries--){shoving.delete(id);continue}
     o.asked=true;o.sentAt=G.elapsed
     const {owner,...rest}=v
@@ -392,7 +405,7 @@ export function unseat(){
   sinking=false;trip=null
   p.ride='';G.rideId='';p.turbo=p.cab=p.patrol=false;p.mupo=undefined;p.speed=p.wear=p.dirt=p.tyres=p.steer=p.lean=p.drift=p.slip=p.side=p.yaw=p.skid=p.rpm=p.ax=p.shift=p.wobble=p.shimmy=G.vehicleLook=0;delete p.gear;delete p.move;delete p.color;delete p.charge;delete p.power;delete p.crush;delete p.glass;delete p.lamps
 }
-export function dismount(crash=false,water=false){
+export function dismount(crash=false,water=false,came=0){
   if(cab.riding)return cab.leave()
   if(skiing(p.ride))return slope.off(crash)
   if(onHorse(p.ride))return G.horseOff(crash) // B1800
@@ -405,6 +418,7 @@ export function dismount(crash=false,water=false){
   const deck=!water&&deckOf(p.x,p.z,p.a,net.now()/1000)
   if(deck)v.deck=deck
   if(crash&&!water&&!deck&&!w.game&&light(v))dropped(v)
+  if(water&&!w.game&&swims()&&(light(v)||heavy(v)))sinks(v,came)
   const leave=()=>{
     if(drop){drop.off=true;drop.end?.();drop=null}
     if(thanks)deed('careful')

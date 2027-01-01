@@ -9,8 +9,13 @@ import {T,box,dispose,group} from './art.js'
 import {join,paint} from './weld.js'
 import {things,hulls,mended,clear,restore,same,weight,lean,hurt,whole,crashBlow,chance} from './thing-rules.js'
 import {impact,masses} from './mass-rules.js'
-import {body as solidBody,strike,forms,outline,yawed,encode,decode,sample,pose,atRest,endOf,validWay,size as poseSize,limits} from './topple-rules.js'
-import {tumble,meetable} from './topple.js'
+import {body as solidBody,strike,forms,outline,yawed,encode,decode,sample,pose,rise,atRest,endOf,validWay,size as poseSize,limits} from './topple-rules.js'
+import {tumble,meetable,floats} from './topple.js'
+import {seaAt} from './boat-motion-rules.js' // B2357
+import {boats} from './boat-rules.js'
+import {air} from './wind-rules.js'
+import {ring} from './water-rings.js'
+import {sources,thing as mirrored} from './street-mirror.js'
 import {adopt} from './topple-steps.js'
 import {bitsOf,debris,sets,bodies as most,due,MOST,keyOf,validBroke,validToss,resetAfter,validPushed} from './breakables-rules.js'
 import {classOf,holdAt,flight,meets,keyOf as movedKey,entry as movedEntry,validMoved,change as movedChange} from './grab-rules.js'
@@ -182,7 +187,7 @@ const solidOf=(b,moving={})=>{
   s.done=()=>{if(b.way===s.live){b.code=s.code;told.push(b)}else b.code??=s.code}
   return s
 }
-function play(b,way,code,at=G.elapsed){b.way=way;b.code=code;b.since=at;b.seen=Math.max(0,G.elapsed-at);b.rest=false}
+function play(b,way,code,at=G.elapsed){b.sea=undefined;b.wet=false;b.way=way;b.code=code;b.since=at;b.seen=Math.max(0,G.elapsed-at);b.rest=false}
 // Bodies whose ways are not told yet (told), and standing things a tumble knocked over (fresh).
 const told=[],fresh=[],unsaid=new Set() // unsaid: broken things the others have not heard of yet; what is pushed of them waits for that
 // The blow that broke it sends its pieces off: a bumper meets it half a metre up, low things at half their height; whoever
@@ -351,19 +356,39 @@ G.thingSolids=out=>{
     const f=footing(lump);if(f)out.push({...solid(at.x,at.z,f.w,f.d,f.h,f.a),base:f.base,stand:true,ref:b,slot:0})
   }
 }
+// B2357: what has come to rest on the water rides its swell, for the eye and only near; where it lies for everybody stays as it is. Its place is asked
+// for once (b.sea: null on the ground, undefined while the ground there has not come yet).
+const lowOf=b=>rise(b.form.points,b.g.quaternion.toArray()),SWELL=70,tipped=new T.Quaternion(),tip=new T.Euler()
+function ride(b){
+  const g=b.g.position
+  if(b.sea===undefined){if(!town.current(g.x,g.z)?.ways)return;b.sea=floats(g,lowOf(b));if(b.sea!==null)b.calm={y:g.y,q:b.g.quaternion.clone()};return}
+  if(distance(g)>SWELL)return
+  const t=net.now()/1000%86400,power=(G.wind||0)*(town.waterAt(g.x,g.z)==null?1:.3),h=seaAt(g.x,g.z,t,power,air),far=.5
+  g.y=b.calm.y+h;tip.set((seaAt(g.x,g.z+far,t,power,air)-h)/far,0,(h-seaAt(g.x+far,g.z,t,power,air))/far)
+  b.g.quaternion.copy(tipped.setFromEuler(tip)).multiply(b.calm.q)
+}
+// It goes in: a ring, and a splash by its weight.
+function falls(b){
+  const g=b.g.position,w=town.waterUnder(g.x,g.z)
+  if(!w||g.y-b.size.y>w.level)return
+  b.wet=true;const s=Math.min(1,things[b.q.kind].kg/b.count/60);ring(g.x,g.z,.45+.55*s);sound.splash(s,distance(g))
+}
+// The part of them that is under the water is seen through it, as the posts of a jetty are (water-look-rules.js).
+const looks={bin:0x59645f,cone:0xe8652a,box:0xb98d5c,crate:0x9a7146,chair:0xd8d3c4}
+sources.push(()=>{for(const b of bodies)if(b.g.visible&&(b.wet||b.sea!=null)&&distance(b.g.position)<40){const g=b.g.position,h=b.size;mirrored(g.x,g.y-h.y,g.z,h.y*2,yawOf(b.g),h.x,h.z,looks[b.q.kind]??0x6b7075)}})
 const me={x:0,y:0,z:0,a:0,vx:0,vz:0,speed:0,kg:0},lump={p:null,q:[0,0,0,1],half:null};let lastX=0,lastZ=0
 function shoves(dt){
   me.vx=(p.x-lastX)/dt;me.vz=(p.z-lastZ)/dt;lastX=p.x;lastZ=p.z;me.x=p.x;me.y=p.y;me.z=p.z
-  if(p.room!=='city'||p.seat||p.swimming||G.passenger||G.boat||G.heli||Math.hypot(me.vx,me.vz)>90)return
-  const type=p.ride,size=type&&hulls[type]?.size;if(type&&!size||!type&&!G.grounded)return
-  me.a=p.a;me.speed=p.speed||0;me.kg=type?weight(type):0
+  if(p.room!=='city'||p.seat||G.passenger||G.heli||Math.hypot(me.vx,me.vz)>90)return
+  const boat=G.boat&&!G.boat.dive&&boats[G.boat.type],type=p.ride||boat&&G.boat.type,size=boat?[boat.beam,boat.length]:type&&hulls[type]?.size;if(type&&!size||!type&&!G.grounded)return
+  me.a=p.a;me.speed=(boat?G.boat.speed:p.speed)||0;me.kg=boat?boat.kg:type?weight(type):0
   const far=type?size[1]/2+1.5:1.6
   for(const b of bodies){
     const at=b.g.position;if(!b.rest||b.held||Math.abs(at.x-p.x)>far||Math.abs(at.z-p.z)>far)continue
     const g=b.g.quaternion,kg=things[b.q.kind].kg/b.count;lump.p=[at.x,at.y,at.z];lump.q=[g.x,g.y,g.z,g.w];lump.half=b.form.half
     const o=type?bump(lump,kg,me,size[0],size[1]):kick(lump,kg,me)
     if(!o)continue
-    if(o.left)p.speed*=o.left
+    if(o.left)if(boat)G.boat.speed*=o.left;else p.speed*=o.left
     push(b,o.angle,o.speed,type?Math.min(.4,b.form.half[1]*1.4):.12)
   }
 }
@@ -559,11 +584,12 @@ onFrame(206,dt=>{
   for(let i=bodies.length;i--;){
     const b=bodies[i],t=G.elapsed-b.since
     if(b.held)continue
-    if(b.rest){if(distance(b.g.position)>sight*1.3){dispose(b.g);bodies.splice(i,1)}continue}
+    if(b.rest){if(distance(b.g.position)>sight*1.3){dispose(b.g);bodies.splice(i,1)}else if(b.sea!==null&&b.way)ride(b);continue}
     if(!b.way){if(t>2)b.rest=true;continue}
     // B1997: the tumble as it was worked out at the hit; it is heard where it lands hard.
     const {p:q,q:o,hit,done}=sample(b.way,t,b.at,b.seen);b.seen=t
     b.g.position.set(q[0],q[1],q[2]);b.g.quaternion.set(o[0],o[1],o[2],o[3])
+    if(!b.wet&&t<b.way.end+.5)falls(b)
     if(hit>1.6){const d=distance(b.g.position);if(d<30)sound.thud(Math.min(5,hit*.55)*Math.min(1.4,.7+things[b.q.kind].kg/60)-d*.12)}
     if(b.mine&&b.v>.5&&!b.met&&!done&&t<1.5&&hit<.5){aloft.x=q[0];aloft.z=q[2];aloft.up=q[1]-town.height(q[0],q[2]);struck(b,aloft,b.v)}
     if(done){b.rest=true;b.mine=false}

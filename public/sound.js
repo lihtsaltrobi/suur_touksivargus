@@ -500,6 +500,17 @@ export function beep(ok=true){
     osc.connect(gain);gain.connect(master);osc.start(t);osc.stop(t+.16)
   }catch{}
 }
+// B2357: something falls into the water: strength 0 (a cone) to 1 (a car), fainter by the metres.
+export function splash(strength,metres=0){
+  const level=(.3+.7*Math.min(1,strength))*Math.max(0,1-metres/60)**2
+  if(level<.02||!live())return
+  try{
+    const t=ctx.currentTime,last=.35+.6*strength,gain=ctx.createGain(),filter=ctx.createBiquadFilter(),src=ctx.createBufferSource()
+    filter.type='bandpass';filter.Q.value=.6;filter.frequency.setValueAtTime(1900-900*strength,t);filter.frequency.exponentialRampToValueAtTime(420-180*strength,t+last)
+    envelope(gain.gain,t,.5*level,last,.012)
+    src.buffer=noise;src.loop=true;src.connect(filter);filter.connect(gain);gain.connect(street);src.start(t,Math.random()*.7);src.stop(t+last+.05)
+  }catch{}
+}
 // B1753: the note counter: one paper-like hiss chopped into some twenty flicks a second.
 export function rustle(seconds=.6){
   state.rustles++

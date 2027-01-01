@@ -211,7 +211,7 @@ function update(){
     }
     const wide=Math.max(range,REACH)+80 // B1982: the buses and trams of the whole town are not gone through part by part
     for(const v of town.transit?.live||[])if(!(Math.abs(v.x-cx)>wide||Math.abs(v.z-cz)>wide))for(const o of v.parts)if(o.visible!==false&&o.parent){car(v.k.rail?'Tram':'Bus',o,KINDS.body.dark,v.k.length);mirror.vehicle(v.k.rail?'Tram':'Bus',o.position.x,o.position.y,o.position.z,o.rotation.y,v.k.color,v.k.length)}
-    if(tier.parked)for(const [id,o] of G.parked){const v=net.state[o.sharedAs??='ride:'+id];if(v?.type&&o.visible&&o.parent){car(shapeType(v.type,v.taxi,v.color),o);if(!o.lies)mirror.vehicle(v.type,o.position.x,o.position.y,o.position.z,o.rotation.y,v.color)}}
+    if(tier.parked)for(const [id,o] of G.parked){const v=net.state[o.sharedAs??='ride:'+id];if(v?.type&&o.visible&&o.parent){if(!o.drowned)car(shapeType(v.type,v.taxi,v.color),o);if(!o.lies)mirror.vehicle(v.type,o.position.x,o.position.y,o.position.z,o.rotation.y,v.color)}}
   }
   mirror.end()
   mesh.count=n;state.count=n

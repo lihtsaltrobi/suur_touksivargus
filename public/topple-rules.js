@@ -10,14 +10,15 @@
 // The method is the usual one: contact impulses at the corners with restitution and Coulomb friction, solved one after another
 // a few times a step (Erin Catto, "Iterative Dynamics with Temporal Coherence", GDC 2005); own code.
 import {things,hulls} from './thing-rules.js'
-import {masses} from './mass-rules.js'
+import {masses,density} from './mass-rules.js'
 import {finish} from './build-steps.js'
 import {fallen} from './topple-core.js'
 
 const g=9.81
 // rub: friction on the ground, bounce: the share of the speed that comes back off it at walking pace (less at speed, it dents).
-export const stuff={metal:{rub:.5,bounce:.24},tin:{rub:.5,bounce:.34},wood:{rub:.6,bounce:.2},glass:{rub:.5,bounce:.12},
-  plastic:{rub:.6,bounce:.45},card:{rub:.65,bounce:.08},body:{rub:.62,bounce:.18}}
+// dense: kg/m³ of the thing with the air in it (B2357: under 1000 it floats; mass-rules.js density has the kinds that are not as their stuff).
+export const stuff={metal:{rub:.5,bounce:.24,dense:4000},tin:{rub:.5,bounce:.34,dense:2500},wood:{rub:.6,bounce:.2,dense:600},glass:{rub:.5,bounce:.12,dense:2400},
+  plastic:{rub:.6,bounce:.45,dense:850},card:{rub:.65,bounce:.08,dense:250},body:{rub:.62,bounce:.18,dense:1900}}
 export const limits={
   time:4,       // s, the longest tumble
   long:6,       // s, for what still falls over then
@@ -100,9 +101,9 @@ export function rise(points,q){
 // ---- A body. at: [x,y,z] of its middle of weight. free: any push moves it, else only a blow of more than `holds` kJ. way, since: the
 // way it is on and how long (s). group: parts of one thing do not push each other. ref: whatever the caller needs.
 export function body({kind,kg,made,form,at,q=[0,0,0,1],v=[0,0,0],w=[0,0,0],moving=false,free=true,holds=0,way=null,since=0,group=null,reach=limits.reach,ref=null}){
-  const [hx,hy,hz]=form.half,{rub,bounce}=stuff[made||things[kind]?.made||'body'],mass=kg??masses[kind].kg,k=mass/3
+  const [hx,hy,hz]=form.half,{rub,bounce,dense}=stuff[made||things[kind]?.made||'body'],mass=kg??masses[kind].kg,k=mass/3
   const b={kind,mass,im:1/mass,ii:[1/(k*(hy*hy+hz*hz)),1/(k*(hx*hx+hz*hz)),1/(k*(hx*hx+hy*hy))],half:form.half,points:form.points,r:Math.max(...form.points.map(p=>Math.hypot(...p))),core:Math.min(hx,hy,hz),stand:form.stand||0,
-    rub,bounce,p:[...at],q:[...q],v:[...v],w:[...w],m:[],moving,free,holds,way,since,group,reach,ref,from:[at[0],at[2]],still:0,ended:0,woke:moving,trace:[],air:true,hit:0,near:null,nx:0,nz:0}
+    rub,bounce,dense:density[kind]??dense,p:[...at],q:[...q],v:[...v],w:[...w],m:[],moving,free,holds,way,since,group,reach,ref,from:[at[0],at[2]],still:0,ended:0,woke:moving,trace:[],air:true,hit:0,near:null,nx:0,nz:0}
   matrix(b.q,b.m)
   return b
 }
@@ -162,9 +163,9 @@ const pool=[]
 export const settle=(bodies,env)=>finish(settling(bodies,env))
 // B2327: phys: the compiled physics (phys.js); then it works the fall out (topple-core.js) and the rest is the same.
 export function* settling(bodies,env){
-  const {height,walls=[],inside,normalAt,keys=limits.keys,phys=null,rubAt=null,cache=null}=env
+  const {height,walls=[],inside,normalAt,keys=limits.keys,phys=null,rubAt=null,cache=null,water=null,drift=null}=env
   const first=bodies.find(b=>b.moving);if(!first)return {moved:[],steps:0}
-  if(phys){const {steps,time,ground}=yield* fallen(phys,bodies,{height,walls,rubAt,cache,state:env});return yield* told(bodies,ground,keys,steps,time)}
+  if(phys){const {steps,time,ground}=yield* fallen(phys,bodies,{height,walls,rubAt,cache,water,drift,state:env});return yield* told(bodies,ground,keys,steps,time)}
   const ground=groundOf(height,first.p[1]+.5),posts=[],fences=[]
   for(const b of walls)(!b.line&&Math.max(b.w,b.d)<.7?posts:fences).push(b)
   let t=0,active=bodies.filter(b=>b.moving).length,used=0,steps=0
@@ -323,7 +324,7 @@ function* told(bodies,ground,keys,steps,t){
     // It lies on the ground, neither in it nor over it.
     const k=b.trace.length-1,last=b.trace[k];let low=Infinity
     for(const [x,y,z] of b.points){const m=b.m,q=ground(b.p[0]+m[0]*x+m[1]*y+m[2]*z,b.p[2]+m[6]*x+m[7]*y+m[8]*z);low=Math.min(low,b.p[1]+m[3]*x+m[4]*y+m[5]*z-q.h)}
-    if(low>-.2&&low<.12)last[2]-=low
+    if(low>-.2&&low<.12||b.sea&&b.dense>=1000)last[2]-=low // B2357: and what was still going down has come to the bottom
     const few=yield* shortening(b.trace,keys,t)
     b.code=encode(few,home(b));b.way=decode(b.code,home(b));moved.push(b)
   }

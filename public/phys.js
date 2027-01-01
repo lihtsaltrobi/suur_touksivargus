@@ -8,7 +8,10 @@ export const flags={fast:1,asleep:2,led:4,tells:8,centred:16,jointed:32}
 const over=(e,buffer)=>{
   // WebAssembly's memory moves when it grows, so nobody keeps a view of it for longer than one call.
   const f64=(at,n)=>new Float64Array(buffer(at,n*8),buffer.whole?at:0,n)
-  return {kind:buffer.whole?'wasm':'native',world(){
+  let swims=null
+  return {kind:buffer.whole?'wasm':'native',
+    // Whether this build knows water (an app may carry an older one): without it what falls in lies on it as on the ground.
+    get swims(){if(swims===null){const w=e.phys_new();swims=e.phys_order(w,18,0)===1;e.phys_drop(w)}return swims},world(){
     const w=e.phys_new()
     // An order: `what` of world.rs with its numbers. Answers a number, below 0 when it could not be done.
     const order=(what,...parts)=>{
@@ -31,6 +34,9 @@ const over=(e,buffer)=>{
       damp:(id,slow,calm)=>order(14,id,slow,calm),
       push:(id,j,at)=>order(4,id,j,at),
       put:(id,at,q=spun,v=still,spin=still)=>order(5,id,at,q,v,spin),
+      // B2357: the water where a body is: how high its surface is (undefined: none there), the m³ the body presses away when it is all under, and how
+      // the surface drifts (m/s). Wakes nobody.
+      water:(id,level=-1e5,volume=0,dx=0,dz=0)=>order(18,id,level,volume,dx,dz),
       // heights: (nx+1)·(nz+1) of them, row by row of z, from the corner x,z on, d metres apart; below -9000 is a hole.
       ground:(x,z,d,nx,nz,heights,rub=.9,bounce=1)=>order(6,x,z,d,nx,nz,rub,bounce,heights),
       stand:(shape,at,q=spun,rub=.6,bounce=1)=>order(7,at,q,rub,bounce,shape),

@@ -72,6 +72,7 @@ export function learnSprint(){
   toast('Kool läbitud · jooks +10%')
 }
 export function receiveContact(hit){
+  if(hit.ram&&G.boat)return void(!w.game&&G.boatStruck?.(hit.ram)) // B2357
   if(hit.ram)return void(!w.game&&rammedBy(hit.ram)) // B1996: a car against this player's car
   if(w.game||G.filming||net.now()-hit.at>1000)return
   const reaction={...hit,...throwOf(hit.strength)},{hard}=reaction
@@ -197,7 +198,7 @@ export function move(dt){
   if(onHorse(p.ride)&&G.horse?.(dt,{forward,side:arrow-side,sprint:!!(key('ShiftLeft')||key('ShiftRight')||stick&&pad.sprint),walk:!!key('KeyZ')||stick&&pad.amount<.5,jump:!!key('Space'),shut}))return
   const water=(w.game?!!w.game.water?.(p.x,p.z,p.y):town.water(p.x,p.z,p.ride?.5:undefined))&&p.y<floor(p.x,p.z,p.y)+.65&&!(under&&!p.ride)&&!G.onFerry // B2079: nor on a boat's deck
   p.swimming=water&&!p.ride
-  if(water&&p.ride){p.speed=0;dismount(false,true)}
+  if(water&&p.ride){const came=p.speed;p.speed=0;dismount(false,true,came)}
   if(G.glide?.(dt,{forward,side,arrow}))return // B1510 glider.js: the paraglider flies the player
   if(slope.move(dt,{steer:arrow-side,push:Math.max(0,forward),brake:forward<0,jump:!!key('Space'),lean:forward,grab:key('KeyQ')?1:key('KeyF')?2:0},acts.boarding(actors.get('me'),G.elapsed)))return
   if(G.skate?.(dt,{forward,side,arrow}))return // B1474 rink.js: skates on the Harju ice

@@ -14,9 +14,9 @@ import {waveMap} from './waves.js'
 import {gustGlsl,windUniforms} from './wind-rules.js'
 import {street} from './street-mirror.js'
 import {mirrorGlsl} from './street-mirror-rules.js'
-import {shader as lookShader,farShader,hazeShader,FADE,AIR,BED,TAKES,DEPTH,SWAY,WIND,POND} from './water-look-rules.js'
+import {shader as lookShader,farShader,hazeShader,FADE,AIR,BED,TAKES,DEPTH,SWAY,WIND,POND,bedAt} from './water-look-rules.js'
 import {shader as ringShader,ringUniforms,RAIN} from './ring-rules.js'
-import {SHORE,shoreField,shoreAt,softField,strips,encode} from './shore-rules.js'
+import {SHORE,shoreField,shoreAt,softField,softAt,strips,encode} from './shore-rules.js'
 
 // B1728: the smooth shore (shore-rules.js), worked out once for a tile's sea and shared by every copy of the tile
 // that carries the same strips: the distance field and its softness. A tile worker works it out with the tile's ground
@@ -90,6 +90,16 @@ export function swims(tile,x,z,least=wade+.02){
   if(!inWater(tile,x,z))return false
   const level=waterLevel(tile,x,z)
   return level===null||terrain(tile,x,z)<level-least
+}
+// B2357: the water at a point for what floats or sinks there, under a bridge too: {level, bed}, the heights of its surface and of its bottom, or null
+// (dry, or ice that carries). The bottom is the one the water's look shows (water-look-rules.js): off a beach it falls slowly, at a quay it is deep.
+export function waterUnder(tile,x,z){
+  if(!tile||quayAt(x,z))return null
+  const level=waterLevel(tile,x,z),ground=terrain(tile,x,z)
+  if(level!==null&&tile.lie.known)return iced(x,z)||ground>=level-.02||onWay(tile,x,z)&&deck(tile,x,z)==null?null:{level,bed:ground}
+  const f=knownShore(tile),d=f&&shoreAt(f.field,x,z)
+  if(d!=null?d<0:inStrips(tile,x,z))return {level:ground+rise,bed:ground+rise-bedAt(d==null?SHORE.water:-d,softAt(x,z))}
+  return inPonds(tile.ponds,x,z,tile.lie?.known,false)&&(!onWay(tile,x,z)||deck(tile,x,z)!=null)?{level:ground+rise,bed:ground+rise-1.2}:null
 }
 export const inPond=(tile,x,z)=>pond(tile,x,z,false)
 export const inWater=(tile,x,z)=>inBay(tile,x,z)||inPond(tile,x,z)

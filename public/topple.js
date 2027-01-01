@@ -9,14 +9,21 @@ import {normalAt} from './crash.js'
 import {load} from './phys.js'
 import {falls} from './fall-core.js'
 import {surfaceAt} from './surface.js'
+import {air} from './wind-rules.js'
 import {G,town,onFrame,onUi,testApi,seldom} from './game.js'
 
 const sources=[],most=24
 // B2327: the compiled physics works the falls out as soon as it is here (some seconds into the game); ?phys=0 keeps the rules of topple-rules.js.
 let phys=null,asked=new URLSearchParams(location.search).get('phys')==='0'
+// B2357: the ground a thing falls on is the bottom of the water, and the water carries it (the core's own; an older one has none: then the water is ground).
+const floorAt=(x,z,y)=>{const h=town.height(x,z,y),w=town.waterUnder(x,z);return w&&h<w.level+.05?Math.min(h,w.bed):h},waterAt=(x,z)=>town.waterUnder(x,z)
+// Where a thing that lies with its middle at `at`, `low` over its lowest point, floats: the height of the surface there, else null.
+export const floats=(at,low)=>{const w=town.waterUnder(at.x,at.z);return w&&at.y-low>w.bed+.05&&at.y-low<w.level&&at.y+low>w.level-.3?w.level:null}
+// Whether it lies on the bottom, out of reach.
+export const drowned=(x,y,z)=>{const w=town.waterUnder(x,z);return !!w&&y<w.level-.4}
 // How much the ground there holds what slides on it (surface-rules.js under()).
 const holding={ice:.08,snow:.3,slush:.42,wet:.45,gravel:.55,dirt:.6},rubAt=(x,z)=>holding[surfaceAt(x,town.height(x,z),z)]??1
-export const ready=()=>!!phys
+export const ready=()=>!!phys,swims=()=>!!phys?.swims
 // fill(list,x,z,far): puts the bodies within far metres of x,z that can be met into list; each has begin(way,at), done() and ref:
 // whatever its solids among the walls stand for.
 export const meetable=fill=>sources.push(fill)
@@ -38,9 +45,9 @@ export function tumble(moving,not,then,{keys,others=true,far=limits.reach+2}={})
     if(b.h<low||b.thing&&own.has(b.thing))continue
     if(b.line?b.minX<x+far&&b.maxX>x-far&&b.minZ<z+far&&b.maxZ>z-far:Math.abs(b.x-x)<far+b.w+b.d&&Math.abs(b.z-z)<far+b.w+b.d)walls.push(b)
   }
-  last.longest=0
+  last.longest=0;const wind=.25*Math.min(1.5,G.wind||0)
   if(G.elapsed>heightsTill)heights.clear();heightsTill=G.elapsed+15
-  all.start([...moving,...near],{height:(x,z,y)=>town.height(x,z,y),walls,inside,normalAt,keys,phys,rubAt,cache:heights},G.elapsed,{not,
+  all.start([...moving,...near],{height:phys?.swims?floorAt:(x,z,y)=>town.height(x,z,y),water:phys?.swims?waterAt:null,drift:[air.x*wind,air.z*wind],walls,inside,normalAt,keys,phys,rubAt,cache:heights},G.elapsed,{not,
     begin(b,at){if(others||moving.includes(b))b.begin(b.live,at)},
     end(moved,job){Object.assign(last,{ms:job.ms,steps:job.n,moved:moved.length,time:job.t});then(others?moved:moved.filter(b=>moving.includes(b)))}
   })

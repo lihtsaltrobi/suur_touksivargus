@@ -124,3 +124,52 @@ fn what_lies_falls_when_the_ground_goes() {
     let l = rest(&mut w, 200);
     assert!(l.len() == 1 && (l[0][2] - 0.3).abs() < 0.02, "{l:?}");
 }
+/// A bed 6 m under a surface at 10 m, and a body of that density dropped in.
+fn in_water(shape: &[f64], kg: f64, density: f64, x: f64) -> (World, f64) {
+    let mut w = World::default();
+    ground(&mut w, x, 0.0, 4.0);
+    let s = say(&mut w, 0, shape);
+    let b = body(&mut w, s, kg, [x, 11.5, 0.0], [2.0, 0.0, 0.0], 8.0);
+    assert_eq!(say(&mut w, 18, &[b, 10.0, kg / density, 0.0, 0.0]), 1.0);
+    (w, b)
+}
+#[test]
+fn a_light_thing_floats_as_deep_as_its_weight_and_sleeps() {
+    assert_eq!(say(&mut World::default(), 18, &[]), 1.0);
+    for x in [0.0, 130_000.0] {
+        let (mut w, _) = in_water(&[0.0, 0.3, 0.2, 0.3], 30.0, 300.0, x);
+        let (mut over, mut under, mut steps, mut l) = (0, 0, 0, 0.0);
+        loop {
+            if w.step(1) == 0 { break }
+            steps += 1;
+            l = w.out[2];
+            assert!(steps < 1200, "it still bobs: {:?}", &w.out[..ROW]);
+            if steps > 30 { if w.out[2] > 10.085 { over += 1 } else if w.out[2] < 10.075 { under += 1 } }
+        }
+        assert!(over > 5 && under > 5, "it bobs: {over} {under}");
+        assert_eq!(w.step(600), 0);
+        // 0.3 of its 0.4 m is under: its middle 8 cm over the surface.
+        assert!((l - 10.08).abs() < 0.02, "{l}");
+    }
+}
+#[test]
+fn a_heavy_thing_goes_to_the_bottom_slowly_and_lies_there() {
+    let (mut w, _) = in_water(&[0.0, 0.9, 0.7, 2.2], 1300.0, 1900.0, 0.0);
+    let mut fastest = 0.0f64;
+    for i in 0..600 { if w.step(1) > 0 && i > 90 { fastest = fastest.max(-w.out[9]) } }
+    assert!(fastest > 0.8 && fastest < 3.0, "{fastest}");
+    let l = rest(&mut w, 600);
+    assert!(l.is_empty() || (l[0][2] - 4.7).abs() < 0.02, "{l:?}");
+    assert_eq!(w.step(60), 0);
+}
+#[test]
+fn a_tall_thing_tips_onto_its_side_in_the_water_and_a_current_takes_it_along() {
+    let (mut w, b) = in_water(&[0.0, 0.1, 0.8, 0.1], 10.0, 500.0, 0.0);
+    say(&mut w, 4, &[b, 1.0, 0.0, 0.0, 0.0, 12.0, 0.0]);
+    say(&mut w, 18, &[b, 10.0, 0.02, 0.5, 0.0]);
+    for _ in 0..600 { w.step(1); }
+    let r = w.out[..ROW].to_vec();
+    let up = 1.0 - 2.0 * (r[4] * r[4] + r[6] * r[6]);
+    assert!(up.abs() < 0.1, "{up}");
+    assert!((r[8] - 0.5).abs() < 0.05, "{}", r[8]);
+}
