@@ -201,7 +201,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | `run` | 1 | the park run: join | b | at hand | the start line itself |
 | `cemetery` | 1 | the memorial: whose candle | b | at hand | candles on a ledge |
 | `plugins/band` | 1 | the band's name | b | at hand | a board on the wall of the rehearsal room |
-| `pets` | 1 | the shelter's form | c | stays | a form |
+| `pets` | – | the shelter's form | – | a window of the shared parts (B2361) | a form |
 | `employ` | 1 | the job notice at the office | c | stays | a notice, and the office front is B1908's |
 | `kutse` | 2 | the invitation to the camp | c | stays | a letter |
 | `leave` | 2 | leaving the game | c | stays | not of the world |

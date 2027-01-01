@@ -223,27 +223,27 @@ function touchPads(){
 const words={good:'Hea!',short:'Liiga vara',drop:'Liiga kaua, kukkus!',late:'Hiljaks jäi',miss:'Rütmist väljas',hand:'Vale käsi'}
 function picture(c){
   const {width:W,height:H}=c.canvas,{s}=S,q=s.plan,fresh=s.at&&s.n-s.at<25
-  c.clearRect(0,0,W,H);c.fillStyle='#2b3b52';c.beginPath();c.roundRect(0,14,W,H-28,14);c.fill()
+  c.clearRect(0,0,W,H);c.fillStyle='#43506a';c.fillRect(0,14,W,H-28)
   c.textAlign='center';c.textBaseline='middle';c.font='900 40px DM,system-ui,sans-serif'
   if(s.kind==='lift'){
-    c.fillStyle='#3c9a2b';c.fillRect(q.low*W*.94,14,(1-q.low)*W*.94,H-28);c.fillStyle='#d8343a';c.fillRect(W*.94,14,W*.06,H-28)
-    c.fillStyle=s.hold!=null&&fill(s)>=q.low?'#ffffff':'#b6ff4a';c.fillRect(0,34,fill(s)*W*.94,H-68)
+    c.fillStyle='#72f6ad';c.fillRect(q.low*W*.94,14,(1-q.low)*W*.94,H-28);c.fillStyle='#ee5f69';c.fillRect(W*.94,14,W*.06,H-28)
+    c.fillStyle=s.hold!=null&&fill(s)>=q.low?'#ffffff':'#ffca28';c.fillRect(0,34,fill(s)*W*.94,H-68)
   }else if(s.kind==='balance'){
-    const mid=W/2,r=W/2-20;c.fillStyle='#3c9a2b';c.fillRect(mid-q.zone*r,14,2*q.zone*r,H-28)
-    c.fillStyle='#d8343a';c.fillRect(0,14,24,H-28);c.fillRect(W-24,14,24,H-28)
-    c.save();c.translate(mid+s.x*r,H/2);c.rotate(s.x*.5);c.fillStyle='#ffffff';c.fillRect(-62,-5,124,10);c.fillStyle=Math.abs(s.x)<q.zone?'#b6ff4a':'#ffca28'
+    const mid=W/2,r=W/2-20;c.fillStyle='#72f6ad';c.fillRect(mid-q.zone*r,14,2*q.zone*r,H-28)
+    c.fillStyle='#ee5f69';c.fillRect(0,14,24,H-28);c.fillRect(W-24,14,24,H-28)
+    c.save();c.translate(mid+s.x*r,H/2);c.rotate(s.x*.5);c.fillStyle='#ffffff';c.fillRect(-62,-5,124,10);c.fillStyle=Math.abs(s.x)<q.zone?'#172233':'#ffca28'
     for(const d of [-1,1])c.fillRect(d*56-9,-30,18,60);c.restore()
   }else{
     // What is due comes from the right to the line on the left.
     const line=120,speed=s.kind==='beat'?3.4:3.1,wide=q.window*speed
-    c.fillStyle='#3c9a2b';c.fillRect(line-wide,14,2*wide,H-28);c.fillStyle='#ffffff';c.fillRect(line-2,8,4,H-16)
+    c.fillStyle='#72f6ad';c.fillRect(line-wide,14,2*wide,H-28);c.fillStyle='#ffffff';c.fillRect(line-2,8,4,H-16)
     for(let n=s.p;n<q.notes.length;n++){
       const o=q.notes[n],x=line+(o.t-s.n)*speed;if(x>W+40)break
-      c.fillStyle=o.side===1?'#5cf5ff':o.side===2?'#ffca28':'#b6ff4a';c.beginPath();c.arc(x,H/2,30,0,7);c.fill()
+      c.fillStyle=o.side===2?'#ffca28':'#ffffff';c.beginPath();c.arc(x,H/2,30,0,7);c.fill()
       c.fillStyle='#172233';c.fillText(o.side===1?'A':o.side===2?'D':'F',x,H/2+3)
     }
   }
-  if(fresh&&s.last){c.fillStyle=s.last==='good'?'#b6ff4a':'#ff8f9b';c.font='900 34px DM,system-ui,sans-serif';c.textAlign='right';c.fillText(words[s.last]||'',W-34,H/2+2)}
+  if(fresh&&s.last){c.fillStyle=s.last==='good'?'#72f6ad':'#ffffff';c.font='900 34px DM,system-ui,sans-serif';c.textAlign='right';c.fillText(words[s.last]||'',W-34,H/2+2)}
 }
 function draw(){
   const on=!!S&&S.phase!=='ask'||card&&now()<card.until;hud.hidden=!on

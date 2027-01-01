@@ -129,7 +129,7 @@ export function running({w,net,toast,ui,sound,release,sprinting,lying=()=>false,
       (d.best==null?'<p class="good"><span>Sinu esimene aeg</span><b>kirjas</b></p>':diff('Sinu parim '+R.timeText(d.best),d.best))
     if(d.record){const q=document.createElement('p');q.className=d.time<d.record.time?'good':'';const a=document.createElement('span'),b=document.createElement('b');a.textContent='Rekord '+R.timeText(d.record.time)+' · '+d.record.name;b.textContent=R.gapText(d.time-d.record.time);q.append(a,b);el.append(q)}
     const foot=document.createElement('p');foot.innerHTML='<span></span><b></b>';foot.firstChild.textContent=d.of>1?'Selles stardis '+d.place+'. koht '+d.of+'-st':'Edetabelis';foot.lastChild.textContent=d.rank?d.rank+'. koht':'';el.append(foot)
-    if(d.first){const q=document.createElement('p');q.className='top';q.textContent='🏆 Uus rajarekord! Nüüd jooksevad kõik sinu vastu.';el.append(q)}
+    if(d.first){const q=document.createElement('p');q.className='top';q.textContent='Uus rajarekord! Nüüd jooksevad kõik sinu vastu.';el.append(q)}
     el.hidden=false;shown=performance.now()+14000;sound.ping();setTimeout(()=>sound.ping(),180)
     clear()
   }

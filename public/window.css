@@ -502,3 +502,10 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
   .rich-face.next{width:72px;height:72px}
   .first .rich-head{font-size:21px}
 }
+/* B2361: the map reader's mark after a run, and what a load of smuggled goods would bring. */
+#codriverResult .mark{display:grid;place-items:center;width:84px;height:84px;margin-bottom:8px;border:6px solid var(--red);border-radius:50%;color:var(--red);font:1000 54px/1 'DM Phone',DM,Arial}
+#codriverResult :is(.g4,.g5){border-color:var(--mint);color:var(--mint)}
+#codriverResult :is(.about,q,small){display:block;margin-bottom:6px}#codriverResult q{font-size:var(--l);font-weight:900}
+#codriverResult small{color:var(--gold)!important}
+#smuggle table{width:100%;margin:6px 0 10px;border-collapse:collapse}#smuggle :is(th,td){padding:7px 8px 7px 0;border-bottom:1px solid var(--line);text-align:left;font-size:var(--s)}
+#smuggle th{color:var(--dim)}#smuggle td:last-child{white-space:nowrap}#smuggle :is(.ok,.bad) td:nth-child(4){font-weight:900}#smuggle .ok td:nth-child(4){color:var(--mint)}#smuggle .bad td:nth-child(4){color:var(--red)}

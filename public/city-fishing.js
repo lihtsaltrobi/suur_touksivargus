@@ -118,7 +118,7 @@ function land(g){
   const pay=g.kept!==undefined?' · kaubaturule':g.pay?' · +€'+g.pay:g.back?'':' · selle tunni kalaraha on täis'
   if(!g.kg)showCard('Õnge jäi '+g.name,'','Koristustasu'+pay)
   else if(g.back)showCard(cap(g.name),F.weight(g.kg)+' · '+F.long(g.cm),g.back+' · '+(g.kinds?'uus liik, '+g.kinds.join('/'):F.back[Math.floor(Math.random()*F.back.length)]),'back')
-  else showCard(cap(g.name),F.weight(g.kg)+' · '+F.long(g.cm),(g.table?'🏆 Kõigi aegade suurim kala!':g.top?'🏆 Kõige suurem '+g.name+' siin linnas!':g.kinds?'Uus liik! Püütud '+g.kinds.join('/'):g.record?'Sinu rekord!':'Sinu suurim '+F.weight(g.best))+pay,g.first||g.record?'best':'')
+  else showCard(cap(g.name),F.weight(g.kg)+' · '+F.long(g.cm),(g.table?'Kõigi aegade suurim kala!':g.top?'Kõige suurem '+g.name+' siin linnas!':g.kinds?'Uus liik! Püütud '+g.kinds.join('/'):g.record?'Sinu rekord!':'Sinu suurim '+F.weight(g.best))+pay,g.first||g.record?'best':'')
   stop('',false)
 }
 // The fish comes out of the water, hangs beside the angler, and one that is too small jumps back.

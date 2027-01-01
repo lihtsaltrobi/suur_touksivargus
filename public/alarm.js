@@ -9,6 +9,7 @@ import {outside as audio} from './sound.js'
 import {el,mount,card,row,empty,text as words} from './phone-ui.js'
 import {onSetup,onUi,net,phoneApp} from './game.js'
 import {show as onScreen} from './screen.js'
+import {offer as onWheel} from './pad-extras.js'
 
 const storeKey='alerts',seenKey='alerts.seen'
 const tag=(t,cls,text)=>{const e=document.createElement(t);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
@@ -56,7 +57,7 @@ function show(a){
   if(!banner)return
   meta.textContent=agency.name+' · '+clock(a.at)
   text.textContent=a.text
-  mute.hidden=false;mute.disabled=false;mute.textContent='🔇 Vaigista sireen'
+  mute.hidden=false;mute.disabled=false;mute.textContent='Vaigista sireen'
   banner.hidden=false;banner.dataset.kind=a.kind||''
   clearTimeout(hide);hide=setTimeout(close,alarm.show)
   shake()
@@ -85,15 +86,17 @@ function got(a){
 onSetup(()=>{
   banner=tag('section','');banner.id='alert';banner.lang='et';banner.hidden=true
   banner.setAttribute('role','alertdialog');banner.setAttribute('aria-labelledby','alertTitle');banner.setAttribute('aria-describedby','alertText')
-  const head=tag('header'),b=tag('b','','⚠ '+title);b.id='alertTitle'
+  const head=tag('header'),b=tag('b','',title);b.id='alertTitle'
   meta=tag('small','meta');head.append(b,meta)
   text=tag('p');text.id='alertText'
   const buttons=tag('div','row'),ok=tag('button','ok','OK')
   mute=tag('button','mute');ok.type=mute.type='button'
-  mute.onclick=()=>{hush();mute.disabled=true;mute.textContent='🔕 Sireen vaigistatud';mute.blur()}
+  mute.onclick=()=>{hush();mute.disabled=true;mute.textContent='Sireen on vait';mute.blur()}
   ok.onclick=()=>{close();ok.blur()}
   buttons.append(mute,ok);banner.append(head,text,buttons)
   onScreen(banner,'alert')
+  // B2361: for a controller, on the wheel: no pointer gets to the buttons there.
+  onWheel('',()=>!banner.hidden&&'Sulge hädaohuteade',()=>ok.click());onWheel('',()=>!banner.hidden&&!mute.hidden&&!mute.disabled&&'Vaigista sireen',()=>mute.click())
   // The phone's list of alerts.
   ;({box}=mount('alerts','Hoiatused','alertsApp',agency.name))
   list=el('div','app-part');list.setAttribute('role','log')

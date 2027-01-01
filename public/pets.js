@@ -19,6 +19,8 @@ import {toward,rateOf} from './frame-rules.js'
 import {track,alongside} from './interp.js'
 import {tracks} from './sync.js'
 import {task} from './screen.js'
+import {el} from './phone-ui.js'
+import {windowFrame,choice,heading,note,action,actions} from './window-ui.js'
 
 const store='pets'
 let owner=null,pet=null,mine=null,line=null,away=true,stuck=0,cheered='',today=()=>new Date()
@@ -95,34 +97,37 @@ function stop(){
   toast('Jalutuskäik '+pet.n+'ga läbi');return true
 }
 function hide(){if(mine){dispose(mine);mine=null}p.pet=undefined;away=true}
-// The shelter form: kind, breed, name and birth date; with a pet also its walk.
+// The shelter's window: kind, breed, name and birth date; with a pet also its walk.
+let shelf=null,draft=null
+const field=(name,key,more)=>{
+  const i=Object.assign(el('input','win-search'),{value:draft[key],autocomplete:'off',...more});i.setAttribute('aria-label',name)
+  i.oninput=()=>{draft[key]=i.value};return [heading(name),i]
+}
+function shelfLines(){
+  const redraw=()=>queueMicrotask(()=>shelf.win.draw())
+  return [
+    note(pet?pet.n+' · '+breedOf(pet.k,pet.b).name+' · '+ageText(birthday(pet.d,today()).age):'Siin ootavad kassid ja koerad uut kodu. Vali loom ja anna talle nimi.'),
+    choice('Loom',Object.entries(petKinds),draft.k,v=>{draft.k=v;draft.b=0;redraw()}),
+    choice('Tõug',breeds[draft.k].map((r,i)=>[i,r.name]),draft.b,v=>{draft.b=v}),
+    choice('Iseloom',Object.entries(moods).map(([k,v])=>[k,v.label]),draft.m,v=>{draft.m=v}),
+    ...field('Nimi','n',{type:'text',maxLength:nameLength}),
+    ...field('Sünnipäev','d',{type:'date',max:today().toISOString().slice(0,10)}),
+    actions(action(pet?'Salvesta':'Võta koju',()=>keep()&&shelf.win.shut(),'go'),
+      pet?.walk?action('Lõpeta jalutuskäik',()=>{stop();shelf.win.shut()}):action('Jaluta',()=>{if(keep()){shelf.win.shut();start()}}))
+  ]
+}
+function keep(){
+  const next=validPet({...draft,walk:pet?.walk},today())
+  if(!next){toast(!petName(draft.n)?'Pane lemmikule nimi':'Vali sünnipäev');return false}
+  const changed=!pet||next.k!==pet.k||next.b!==pet.b||next.n!==pet.n||next.m!==pet.m
+  if(!pet)toast(next.n+' on nüüd sinu '+petKinds[next.k].toLowerCase()+'! 7 või Jaluta viib jalutama')
+  pet=next;save();if(changed&&mine)hide()
+  return true
+}
 function panel(){
   releaseMouse()
-  const f=document.createElement('form');f.id='petForm';f.lang='et'
-  const day=today().toISOString().slice(0,10)
-  const mood='<label>Iseloom <select name=m>'+Object.entries(moods).map(([k,v])=>'<option value='+k+'>'+v.label+'</option>').join('')+'</select></label>'
-  f.innerHTML='<p></p><label>Loom <select name=k>'+Object.entries(petKinds).map(([k,v])=>'<option value='+k+'>'+v+'</option>').join('')+'</select></label>'+
-    '<label>Tõug <select name=b></select></label><label>Nimi <input name=n maxlength='+nameLength+' autocomplete=off></label>'+
-    '<label>Sünnipäev <input name=d type=date max='+day+'></label>'+mood
-  const el=f.elements
-  const fill=()=>{el.b.innerHTML=breeds[el.k.value].map((r,i)=>'<option value='+i+'>'+r.name+'</option>').join('')}
-  el.k.value=pet?.k||'dog';fill();el.k.onchange=fill
-  el.b.value=pet?.b??0;el.n.value=pet?.n||'';el.d.value=pet?.d||'';el.m.value=pet?.m||'seltsiv'
-  f.firstChild.textContent=pet?pet.n+' · '+breedOf(pet.k,pet.b).name+' · '+ageText(birthday(pet.d,today()).age):'Siin ootavad kassid ja koerad uut kodu. Vali loom, tõug, nimi, sünnipäev ja iseloom.'
-  f.onsubmit=e=>e.preventDefault()
-  const keep=()=>{
-    const next=validPet({k:el.k.value,b:+el.b.value,n:el.n.value,d:el.d.value,m:el.m.value,walk:pet?.walk},today())
-    if(!next){toast(!petName(el.n.value)?'Pane lemmikule nimi':'Vali sünnipäev');return false}
-    const changed=!pet||next.k!==pet.k||next.b!==pet.b||next.n!==pet.n||next.m!==pet.m
-    if(!pet)toast(next.n+' on nüüd sinu '+petKinds[next.k].toLowerCase()+'! 7 või Jaluta viib jalutama')
-    pet=next;save();if(changed&&mine)hide()
-    return true
-  }
-  ui.choose('Varjupaik',f,[
-    [pet?'Salvesta':'Võta koju',keep],
-    pet?.walk?['Lõpeta jalutuskäik',stop]:['Jaluta',()=>keep()&&start()],
-    ['Sulge',()=>{}],
-  ])
+  draft={k:pet?.k||'dog',b:pet?.b??0,n:pet?.n||'',d:pet?.d||'',m:pet?.m||'seltsiv'}
+  shelf??=windowFrame({title:'Varjupaik',id:'shelter',draw:shelfLines});shelf.win.open()
 }
 onSetup(()=>{
   w.petAction=()=>pet&&(pet.walk?'Lõpeta jalutuskäik':'Jaluta · '+pet.n)

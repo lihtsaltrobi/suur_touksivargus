@@ -11,6 +11,8 @@ import * as R from './rules.js'
 import * as L from './talk.js'
 import * as H from './hall.js'
 import {show as onScreen,over as overGame} from '../../screen.js'
+import {pad} from '../../rumble.js'
+import {roomMark} from '../../pad-rules.js'
 // B1928: "Kõik koos ja mööda": the whole hall sings along, the words run on the screen and one taps each syllable in time.
 // The server keeps the evening and judges (server/singalong.mjs); this draws the hall, plays the songs and sends the taps.
 export const manifest={name:R.show,at:along(R.marker.x,R.marker.z),icon:'🎙',color:0xd9366f,peaceful:true}
@@ -164,7 +166,7 @@ function layout(x,line,no,chart,wide){
   if(!own){const l=[];chart.forEach((c,n)=>{if(c.at>=line.from-.01&&c.at<line.to-.01)l.push({at:c.at,n,clap:c.lane===1,hold:c.hold})});taps=l.map((q,i)=>({...q,x:wide*(i+1)/(l.length+1),w:80}))}
   return laid={key,size,parts,taps,own}
 }
-const shade={perfect:'#b6ff4a',good:'#7fe3a0',short:'#ffb03a',miss:'#ff7a7a'}
+const shade={perfect:'#72f6ad',good:'#72f6ad',short:'#ffca28',miss:'#ee5f69'},moodInk=['#ee5f69','#ffca28','#72f6ad','#ffffff'] // how the hall sings
 function clapMark(x,cx,cy,r,colour){
   x.strokeStyle=colour;x.fillStyle=colour;x.lineWidth=5;x.beginPath();x.arc(cx,cy,r,0,7);x.stroke()
   x.font=face(900,r*1.05);x.textAlign='center';x.fillText('J',cx,cy+2)
@@ -174,35 +176,35 @@ function drawPanel(t){
   const wide=W();if(c.width!==wide)c.width=wide
   const x=c.getContext('2d'),mid=wide/2,small=wide<1000;x.clearRect(0,0,wide,290);x.textBaseline='middle';x.textAlign='center'
   if(!round){
-    const q=card,m=q.mine;x.fillStyle='#ffd86b';x.font=face(900,66);x.fillText('Saal laulis '+q.voices+' häälega',mid,58,wide-40)
+    const q=card,m=q.mine;x.fillStyle='#ffca28';x.font=face(900,66);x.fillText('Saal laulis '+q.voices+' häälega',mid,58,wide-40)
     x.fillStyle='#fff';x.font=face(700,46);x.fillText(m?'Sinu osa '+m.percent+' %'+(small?'':' · pikim jada '+m.row)+(m.paid?' · +€'+m.paid:''):'Järgmine kord laula kaasa · F iga silbi peal',mid,134,wide-40)
-    x.fillStyle=q.record?'#b6ff4a':'#c3b3df';x.font=face(700,40);x.fillText(q.record?'🏆 Õhtu parim!'+(m?.own?' · ja sinu enda rekord':''):m?.own?'🏆 Sinu uus rekord':q.best?'Õhtu parim '+q.best.voices+' häält · '+q.best.names.join(', '):'Õhtu parim on veel tegemata',mid,206,wide-40)
-    x.fillStyle='#c3b3df';x.font=face(600,32);x.fillText(songOf(q.song).title+' · laulis '+q.singers+(q.singers===1?' mängija':' mängijat')+' ja kogu saal',mid,260,wide-40);return
+    x.fillStyle=q.record?'#72f6ad':'#c3cede';x.font=face(700,40);x.fillText(q.record?'Õhtu parim!'+(m?.own?' · ja sinu enda rekord':''):m?.own?'Sinu uus rekord':q.best?'Õhtu parim '+q.best.voices+' häält · '+q.best.names.join(', '):'Õhtu parim on veel tegemata',mid,206,wide-40)
+    x.fillStyle='#c3cede';x.font=face(600,32);x.fillText(songOf(q.song).title+' · laulis '+q.singers+(q.singers===1?' mängija':' mängijat')+' ja kogu saal',mid,260,wide-40);return
   }
   if(t<-.05){
-    x.fillStyle='#ffd86b';x.font=face(900,64);x.fillText(song.title,mid,56,wide-40)
+    x.fillStyle='#ffca28';x.font=face(900,64);x.fillText(song.title,mid,56,wide-40)
     x.fillStyle='#fff';x.font=face(600,40);x.fillText(leading()?'Sina juhid keskmist salmi':'Eeslaulja: '+leader(),mid,126,wide-40)
-    x.fillStyle='#c3b3df';x.fillText(document.body.classList.contains('touch')?'LAULA iga silbi peal, pikal noodil hoia':'F iga silbi peal, pikal noodil hoia all · J plaksuta',mid,186,wide-40)
+    x.fillStyle='#c3cede';x.fillText(document.body.classList.contains('touch')?'LAULA iga silbi peal, pikal noodil hoia':'F iga silbi peal, pikal noodil hoia all · J plaksuta',mid,186,wide-40)
     x.fillStyle='#fff';x.font=face(900,62);x.fillText(Math.ceil(-t),mid,250);return
   }
   const no=Math.max(0,song.lines.findIndex(l=>t<l.to-.06)),line=song.lines[no];if(t>=song.seconds)return
   ready??=R.chart(round.song,leading());const chart=mine&&mine.chart.length?mine.chart:ready,q=layout(x,line,no,chart,wide),base=q.own?150:112
   // The band over it: how many sing, and the leader's name in the verse.
-  x.textAlign='left';x.font=face(800,32);x.fillStyle=['#ff7a7a','#ffcf6b','#b6ff4a','#5cf5ff'][R.mood(voices)];x.fillText(voices+' häält',28,30)
-  x.fillStyle='#48326c';x.fillRect(small?190:200,22,small?200:300,16);x.fillStyle=['#ff7a7a','#ffcf6b','#b6ff4a','#5cf5ff'][R.mood(voices)];x.fillRect(small?190:200,22,(small?200:300)*voices/R.seats,16)
-  x.textAlign='right';x.fillStyle='#c3b3df';if(mine)x.fillText('jada '+mine.streak,wide-28,30)
-  x.textAlign='center';if(line.lead){x.fillStyle='#ff9fc8';x.fillText(leading()?(small?'SINU SALM':'SINU SALM · saal kuulab'):(small?'':'laulab ')+leader(),small?wide*.62:mid+60,30,wide*.3)}
+  x.textAlign='left';x.font=face(800,32);x.fillStyle=moodInk[R.mood(voices)];x.fillText(voices+' häält',28,30)
+  x.fillStyle='#43506a';x.fillRect(small?190:200,22,small?200:300,16);x.fillStyle=moodInk[R.mood(voices)];x.fillRect(small?190:200,22,(small?200:300)*voices/R.seats,16)
+  x.textAlign='right';x.fillStyle='#c3cede';if(mine)x.fillText('jada '+mine.streak,wide-28,30)
+  x.textAlign='center';if(line.lead){x.fillStyle='#ffca28';x.fillText(leading()?(small?'SINU SALM':'SINU SALM · saal kuulab'):(small?'':'laulab ')+leader(),small?wide*.62:mid+60,30,wide*.3)}
   x.textAlign='left';x.font=face(800,q.own?q.size:q.size*.7)
   for(const s of q.parts){
     if(s.kind==='clap')continue
     const m=q.own?mine?.marks[s.n]:null,k=Math.max(0,Math.min(1,(t-s.at)/s.len)),px=q.own?s.x:mid+(s.x-mid)*.7,pw=q.own?s.w:s.w*.7,y=q.own?base:92
-    x.fillStyle=m?shade[m]:t>s.at?'#ffd86b':q.own?'#fff':'#cdbfe6';x.fillText(s.text,px,y)
-    if(s.len>=.9){x.fillStyle='#5b4386';x.fillRect(px,y+q.size*.52,pw,9);if(k>0){x.fillStyle=m==='short'||m==='miss'?'#ff7a7a':'#ffd86b';x.fillRect(px,y+q.size*.52,pw*k,9)}}
+    x.fillStyle=m?shade[m]:t>s.at?'#ffca28':q.own?'#fff':'#c3cede';x.fillText(s.text,px,y)
+    if(s.len>=.9){x.fillStyle='#43506a';x.fillRect(px,y+q.size*.52,pw,9);if(k>0){x.fillStyle=m==='short'||m==='miss'?'#ee5f69':'#ffca28';x.fillRect(px,y+q.size*.52,pw*k,9)}}
   }
   for(const s of q.taps){
     const m=mine?.marks[s.n]
     if(s.clap)clapMark(x,s.x,q.own?base:204,32,m?shade[m]:'#fff')
-    else if(!q.own){x.fillStyle=m?shade[m]:'#fff';x.font=face(800,44);x.textAlign='center';x.fillText('mmm',s.x,196);x.fillStyle='#5b4386';x.fillRect(s.x-45,224,90,8);const k=Math.max(0,Math.min(1,(t-s.at)/s.hold));if(k){x.fillStyle='#ffd86b';x.fillRect(s.x-45,224,90*k,8)}}
+    else if(!q.own){x.fillStyle=m?shade[m]:'#fff';x.font=face(800,44);x.textAlign='center';x.fillText('mmm',s.x,196);x.fillStyle='#43506a';x.fillRect(s.x-45,224,90,8);const k=Math.max(0,Math.min(1,(t-s.at)/s.hold));if(k){x.fillStyle='#ffca28';x.fillRect(s.x-45,224,90*k,8)}}
   }
   // The ball.
   const i=q.taps.findLastIndex(s=>s.at<=t),a=q.taps[i],b=q.taps[i+1],next=song.lines[no+1],y0=q.own?base-q.size*.62:160
@@ -210,11 +212,11 @@ function drawPanel(t){
   if(a&&b){const k=(t-a.at)/(b.at-a.at);bx=a.x+(b.x-a.x)*k;by=y0-Math.sin(Math.PI*k)*(q.own?Math.min(38,16+(b.at-a.at)*30):12)}
   else if(b){const k=Math.max(0,1-(b.at-t)/.5);bx=b.x-60*(1-k);by=y0-(q.own?34:12)*(1-k)}
   else if(a)bx=a.x
-  if(bx!=null){x.fillStyle='#ff4fa0';x.beginPath();x.arc(bx,by-8,15,0,7);x.fill();x.fillStyle='#ffd0e6';x.beginPath();x.arc(bx-4,by-13,5,0,7);x.fill()}
+  if(bx!=null){x.fillStyle='#ee5f69';x.beginPath();x.arc(bx,by-8,15,0,7);x.fill();x.fillStyle='#ffffff';x.beginPath();x.arc(bx-4,by-13,5,0,7);x.fill()}
   x.textAlign='center'
-  if(mine&&now()-mine.said<450){x.fillStyle=mine.ok?'#b6ff4a':'#ff8f9b';x.font=face(900,38);x.fillText(mine.word,Math.max(120,Math.min(wide-120,bx??mid)),q.own?base+q.size*.95:264)}
-  else if(!mine&&t<song.seconds-6){x.fillStyle='#ffb0d2';x.font=face(700,34);x.fillText(document.body.classList.contains('touch')?'Puuduta LAULA, kui pall maandub':'Vajuta F, kui pall maandub silbile',mid,q.own?base+q.size*.95:264)}
-  else if(next&&q.own){x.fillStyle='#9d88c4';x.font=face(600,38);x.fillText((next.text||'plaks, plaks, plaks'),mid,258,wide-60)}
+  if(mine&&now()-mine.said<450){x.fillStyle=mine.ok?'#72f6ad':'#ee5f69';x.font=face(900,38);x.fillText(mine.word,Math.max(120,Math.min(wide-120,bx??mid)),q.own?base+q.size*.95:264)}
+  else if(!mine&&t<song.seconds-6){x.fillStyle='#ffca28';x.font=face(700,34);x.fillText(document.body.classList.contains('touch')?'Puuduta LAULA, kui pall maandub':'Vajuta F, kui pall maandub silbile',mid,q.own?base+q.size*.95:264)}
+  else if(next&&q.own){x.fillStyle='#c3cede';x.font=face(600,38);x.fillText((next.text||'plaks, plaks, plaks'),mid,258,wide-60)}
 }
 const leader=()=>!round?'':round.lead.id==null?L.guests[round.lead.npc]?.name||'':w.name(round.lead.id)
 function bigScreen(t){
@@ -230,10 +232,12 @@ function shelfOf(){
   d.append(Object.assign(document.createElement('p'),{textContent:'Vali laul · saal laulab kaasa'}))
   songs.forEach((s,i)=>{
     const b=document.createElement('button'),n=document.createElement('i'),m=document.createElement('small');n.textContent=i+1;m.textContent=s.mood+' · '+R.clock(s.seconds);m.title=s.source
-    b.append(n,s.title,m);b.title=s.source;b.onclick=()=>choose(i);d.append(b)
+    b.type='button';b.append(n,s.title,m);b.title=s.source;b.onclick=()=>choose(i);d.append(b)
   })
   onScreen(d,'window');return d
 }
+// The key before each song: on a controller its own button (B2361).
+const keys=()=>{for(const [i,b] of [...shelf.querySelectorAll('button')].entries()){const to=pad.on&&roomMark('rahvamaja',String(i+1),pad.xbox)||String(i+1);if(b.firstChild.textContent!==to)b.firstChild.textContent=to}}
 function choose(i){if(songs[i]&&!round&&w)send({start:songs[i].id})}
 function touchPads(){
   const d=document.createElement('div');d.id='singPads';d.lang='et';d.hidden=true
@@ -309,7 +313,7 @@ export function tick(dt=.016){
   if(bubble){if(now()>bubble.until){dispose(bubble.o);bubble=null}}
   drawPanel(t);bigScreen(t)
   const touch=document.body.classList.contains('touch'),show=!!round&&t>-2.5&&t<song.seconds;pads.hidden=!(touch&&show);document.body.classList.toggle('sing-on',touch&&show)
-  const evening=R.showAt(now()),ask=!round&&!(card&&now()<card.until)&&!evening&&Math.hypot(w.p.x-H.book.x,w.p.z-H.book.z)<4.8;shelf.hidden=!ask
+  const evening=R.showAt(now()),ask=!round&&!(card&&now()<card.until)&&!evening&&Math.hypot(w.p.x-H.book.x,w.p.z-H.book.z)<4.8;if(ask&&shelf.hidden)keys();shelf.hidden=!ask
   if(!round||t<-1){
     if(lead)w.prompt('E','Jään saali',()=>send({no:1}))
     else w.prompt('E',want?'Võta käsi alla':'Käsi püsti · tahan lavale',()=>send({want:want?0:1}))

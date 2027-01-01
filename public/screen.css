@@ -1,7 +1,7 @@
 /* B2272: the game screen (docs/ui/hud.md). An element comes onto it by show() of screen.js, which gives it data-hud and, while it is
    among the four most important, the class in. What is said once here holds for all of them: letters are in em of --hud, places
    keep to the safe edges --sl --st --sr --sb, colours are those of window.css. */
-:root{--red:#ee5f69;--mint:#72f6ad;--dim:#c3cede;--line:#43506a;--solid:#172233e6;--hud:16px;--sl:clamp(16px,2vw,32px);--sr:var(--sl);--st:clamp(14px,2.2vh,26px);--sb:var(--st);--m:clamp(130px,13vw,190px);--lean:.55em;
+:root{--red:#ee5f69;--mint:#72f6ad;--dim:#c3cede;--line:#43506a;--flag:#249cfd;--solid:#172233e6;--hud:16px;--sl:clamp(16px,2vw,32px);--sr:var(--sl);--st:clamp(14px,2.2vh,26px);--sb:var(--st);--m:clamp(130px,13vw,190px);--lean:.55em;
   --slant:polygon(var(--lean) 0,100% 0,calc(100% - var(--lean)) 100%,0 100%)}
 body.touch{--sl:max(10px,env(safe-area-inset-left));--sr:max(10px,env(safe-area-inset-right));--st:max(8px,env(safe-area-inset-top));--sb:max(8px,env(safe-area-inset-bottom));--m:96px}
 /* A television cuts its edges (5 %) and is looked at from three metres: 30 px letters, 24 the least, at 1920 × 1080. */
@@ -175,11 +175,79 @@ body:not(.touch) #tasks>#jobStep>span{flex:1 0 100%}
 @media(orientation:landscape){
   .touch.no-map #notes{top:calc(var(--st) + 68px)}
   .touch :is([data-hud=panel],[data-hud=card]):not(#favourView,#ski),.touch.no-map :is([data-hud=panel],[data-hud=card]):not(#favourView,#ski){top:var(--st);max-width:44vw}
-  .touch.has-panel #notes{top:calc(var(--st) + 112px)}.touch #singBook{top:calc(var(--st) + 126px)}
+  .touch.has-panel #notes{top:calc(var(--st) + 112px)}
   #pad .chips:has(>:nth-child(4)){display:grid;grid-template-columns:auto auto}
   .touch #tehvandi aside{display:none}
   .touch.has-panel #state{flex-direction:column;align-items:flex-end;max-width:22vw}
 }
+/* ---- Instruments (B2361). A level: the white mark moves over colours that say what is good. */
+#fishing{width:min(62vw,26em)}
+:is(#fishing,#fishCard) :is(b,span){display:block}#fishing b{font-size:1.1em;font-weight:900}#fishing span{font-size:.88em}
+:is(#fishing div,#favourView>.level){position:relative;height:1em;margin:.45em .3em;transform:skewX(-8deg)}
+:is(#fishing i,#favourView>.level i){position:absolute;top:-.4em;bottom:-.4em;width:.5em;margin-left:-.25em;background:#fff;box-shadow:0 0 0 2px var(--ink)}
+#fishing[class^=cast] div{background:linear-gradient(90deg,var(--line),var(--dim))}#fishing.good b{color:var(--mint)}
+#fishing[class^=line] div{background:linear-gradient(90deg,var(--dim),var(--dim) 13%,var(--mint) 20%,var(--mint) 66%,var(--gold) 80%,var(--red) 90%)}#fishing.red b{color:var(--red)}#fishing.loose b{color:var(--dim)}
+#fishing.bite{background:var(--red);color:var(--ink)}#fishing.bite :is(div,span){display:none}#fishing.bite b{font-size:1.4em;font-weight:1000}
+#favourView{z-index:1;display:grid;place-items:center}
+#favourView>.frame{position:relative;width:min(58vw,560px);aspect-ratio:3/2;border:3px solid #ffffff99;box-shadow:0 0 0 200vmax #17223366;transition:border-color .15s}#favourView>.frame.good{border-color:var(--mint)}
+#favourView b{position:absolute;left:50%;transform:translateX(-50%);padding:.35em 1.2em .4em;background:var(--solid);clip-path:var(--slant);font-weight:800;white-space:nowrap}#favourView .frame b{top:2.8em}#favourView .frame.good b{color:var(--mint)}
+#favourView.flash::after{content:'';position:fixed;inset:0;background:#fff;animation:favourFlash .35s forwards}@keyframes favourFlash{to{opacity:0}}
+#favourView>.level{position:absolute;bottom:24%;left:50%;width:min(62vw,24em);height:1.2em;margin:0;translate:-50% 0;background:linear-gradient(90deg,var(--red),var(--gold) 22%,var(--mint) 40%,var(--mint) 60%,var(--gold) 78%,var(--red));box-shadow:0 0 0 2px var(--ink)}
+#favourView>.level b{bottom:2em;transform:translateX(-50%) skewX(8deg)}.touch #favourView>.level{bottom:31%;width:min(44vw,24em)}
+#gliderStrip{display:flex;align-items:center;gap:.75em;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}#gliderStrip i{font-style:normal;color:var(--gold);font-size:1.4em;line-height:1}#gliderStrip b{color:var(--gold)}
+#gliderStrip.now{background:var(--gold);color:var(--ink)}#gliderStrip.now :is(i,b){color:inherit}
+#gliderPop{padding:0;background:none;color:var(--gold);font-weight:1000;font-size:calc(var(--hud)*2.6);white-space:nowrap;paint-order:stroke fill;-webkit-text-stroke:.16em var(--ink)}#gliderPop.hard{color:var(--mint)}#gliderPop.bad{color:#fff}#gliderPop.go{animation:glider-pop 1.1s ease-out both}
+@keyframes glider-pop{0%{opacity:0;margin-top:14px}15%{opacity:1;margin-top:0}70%{opacity:1}100%{opacity:0;margin-top:-26px}}
+/* The score of Klotsisõda: the two colours are the two sides' own. */
+#blocks{display:grid;grid-template-columns:1fr auto 1fr;gap:0 .8em;align-items:center;min-width:min(18em,90vw)}#blocks b{font-size:1.7em;font-weight:1000;line-height:1.15;white-space:nowrap}#blocks small{grid-column:1/-1;font-size:.88em;color:var(--dim)}
+#blocks span{padding:.25em .9em .3em;clip-path:var(--slant);background:var(--flag);color:var(--ink);font-weight:900}#blocks .them,#blocks.red .us{background:var(--red)}#blocks.red .them{background:var(--flag)}
+#blocks.end small{margin-top:.3em;font-size:1.05em;color:var(--gold)}
+#gym{width:min(26em,92vw)}#gym b{float:left;font-weight:900}#gym .kg{float:right;font-weight:900;color:var(--gold)}
+#gym .far{clear:both;position:relative;top:.3em;height:.4em;margin-bottom:.8em;background:var(--line);transform:skewX(-8deg)}#gym .far i{display:block;height:100%;background:var(--mint)}
+#gym canvas{display:block;width:100%}#gym p{margin:.35em 0 0;font:600 .9em/1.35 DM,Arial}
+
+/* A result: what came out as the biggest, under it what it was made of. */
+:is(#runCard,#gliderCard){width:min(22em,86vw)}
+:is(#runCard,#gliderCard) h3{margin:0;font-size:1em;font-weight:900;color:var(--gold)}:is(#runCard,#gliderCard) strong{display:block;font-size:2.6em;font-weight:1000;line-height:1.1;letter-spacing:-.03em}
+:is(#runCard,#gliderCard) :is(p,li){display:flex;justify-content:space-between;gap:.8em;margin:.3em 0 0;font:700 .9em/1.3 DM,Arial;text-align:left}
+:is(#runCard,#gliderCard) .good b{color:var(--mint)}:is(#runCard,#gliderCard) .bad b{color:var(--red)}:is(#runCard,#gliderCard) :is(.top,.you){color:var(--gold)}#runCard .top{justify-content:center;text-align:center}
+#gliderCard ol{list-style:none;margin:.6em 0 0;padding:.3em 0 0;border-top:2px solid var(--line)}#gliderCard li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fishCard{display:grid;gap:.1em}#fishCard b{font-size:1.05em}#fishCard strong{font-size:1.7em;font-weight:1000;line-height:1.2;white-space:nowrap}#fishCard strong:empty{display:none}
+@media(max-height:480px){:is(#runCard,#gliderCard,#fishCard) strong{font-size:1.5em}:is(#runCard,#gliderCard) :is(p,li){margin-top:.1em}}
+
+/* Two big buttons of a phone in a room with a rhythm: the gym and the singing hall. */
+:is(#gymPads,#singPads) button{position:fixed;z-index:5;bottom:calc(var(--sb) + 14px);width:118px;height:118px;border-radius:50%;touch-action:none;user-select:none;-webkit-user-select:none;border:2px solid #ffffff4d;background:#172233a6;color:#fff;font:900 24px/1.1 DM,Arial}
+:is(#gymPads,#singPads) button.on{background:var(--gold);color:var(--ink);border-color:var(--ink)}#gymPads small{display:block;font-size:14px;font-weight:700}
+:is(#gymPads,#singPads) :is([data-key=KeyA],[data-key=KeyJ]){left:calc(var(--sl) + 12px)}:is(#gymPads,#singPads) :is([data-key=KeyD],[data-key=KeyF]){right:calc(var(--sr) + 12px)}
+@media(max-height:480px){:is(#gymPads,#singPads) button{width:104px;height:104px;font-size:22px}}
+
+/* The songs to choose from, beside the stage: a line each, its key before it. */
+#sing{width:min(780px,max(560px,100vw - 690px))}
+#singBook{position:fixed;left:var(--sl);top:160px;z-index:5;display:grid;width:min(23em,92vw);padding:.6em .9em .7em;background:var(--ink);clip-path:var(--slant);color:#fff;font:700 var(--hud)/1.25 DM,Arial}
+#singBook p{margin:.1em 1em .3em;font:900 1em/1.3 DM,Arial;color:var(--gold)}
+#singBook button{display:grid;grid-template-columns:2em 1fr;align-items:center;min-height:44px;padding:.3em 1em;clip-path:var(--slant);text-align:left}
+#singBook button:is(:hover:where(body:not(.touch) *),:focus-visible){background:var(--gold);color:var(--ink)}
+#singBook i{grid-row:span 2;font-style:normal;font-weight:1000;color:var(--gold)}#singBook small{font-size:.82em;font-weight:600;color:var(--dim)}#singBook button:is(:hover:where(body:not(.touch) *),:focus-visible) :is(i,small){color:inherit}
+@media(max-width:760px){#sing{width:94vw}#singBook{top:212px;left:4vw}}
+@media(max-height:480px){#sing{width:min(560px,100vw - 380px)}#singBook{top:calc(var(--st) + 126px);left:50%;transform:translateX(-50%);width:min(36em,60vw);grid-template-columns:1fr 1fr}#singBook p{grid-column:1/-1}}
+
+/* ---- What a player did that the whole city hears of (alarm.js). */
+#alert{position:fixed;z-index:6;left:50%;top:var(--st);transform:translateX(-50%);width:min(35em,94vw);padding:0 1.2em .9em;background:var(--ink);color:#fff;font:700 var(--hud)/1.4 DM,Arial}
+#alert header{position:static;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.1em 1em;margin:0 -1.2em;padding:.4em 1.2em .5em;background:var(--red);color:var(--ink)}
+#alert header b{font-size:1.35em;font-weight:1000;letter-spacing:-.02em}#alert .meta{font-size:.85em}
+#alert p{margin:.7em 0 .8em;font:600 1.05em/1.4 DM,Arial;overflow-wrap:anywhere}
+#alert .row{display:flex;justify-content:flex-end;gap:.6em}
+#alert button{min-height:max(44px,2.4em);padding:.2em 1.5em;background:var(--line);color:#fff;font-weight:900;transform:skewX(-8deg)}#alert button.ok{background:var(--gold);color:var(--ink)}
+#alert button:focus-visible{outline:3px solid #fff;outline-offset:2px}#alert button:disabled{opacity:.6;cursor:default}
+#alert.quake{animation:quakeMid .11s linear 14 alternate}@keyframes quakeMid{from{transform:translateX(calc(-50% - 4px))}to{transform:translateX(calc(-50% + 4px))}}
+
+/* ---- Knocked down, and arrested: one line over a darkened edge. */
+:is(#knockout,#busted){position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse,transparent 48%,#ee5f694d)}#busted{background:radial-gradient(ellipse,transparent 48%,#249cfd4d)}
+:is(#knockout,#busted) div{position:absolute;top:31%;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;padding:.7em 2.6em .95em;background:linear-gradient(0deg,var(--red) 0 .35em,var(--ink) .35em);clip-path:polygon(1.3em 0,100% 0,calc(100% - 1.3em) 100%,0 100%);text-align:center;font:700 var(--hud)/1.3 DM,Arial}
+#busted div{background:linear-gradient(0deg,var(--flag) 0 .35em,var(--ink) .35em)}
+:is(#opponent,#busted b){display:block;font-size:clamp(26px,4vw,44px);font-weight:1000;letter-spacing:-.03em;line-height:1.1;overflow-wrap:anywhere}#opponent{color:var(--gold)}
+@media(prefers-reduced-motion:reduce){#gliderPop.go,#alert.quake{animation:none}}
+
 /* ---- What somebody says stands over the head, and the tip points at it (B2361). The pavement's own talk (chats-bubble.js) is small;
    what is said to the player has the speaker's name over it (talk.js, question.js). */
 :is(#talkBubble,#askSays,.chatsBubble){position:fixed;left:0;top:0;pointer-events:none;width:max-content;margin-top:-10px;padding:.4em 1.1em .5em;color:#fff;font:700 var(--hud)/1.35 DM,Arial}
@@ -234,19 +302,17 @@ body.cutscene #laid,.asking #laid{display:none}
 /* ---- With a question open, a scene or a lift the rest steps back. */
 .touch.asking :is(#pad .side,#notes),.touch.inLift #tasks,.asking #area{visibility:hidden}
 @media(orientation:landscape){.touch:has(#laid:not([hidden])) #tasks{visibility:hidden}}
-#gliderPop{padding:0;background:none;color:var(--gold);font-weight:1000;font-size:calc(var(--hud)*2.6);white-space:nowrap;paint-order:stroke fill;-webkit-text-stroke:.16em var(--ink);clip-path:none}#gliderPop.bad{color:#fff}#gliderPop.go{animation:glider-pop 1.1s ease-out both}
 
 /* Three metres away: the panels that keep their own sizes are drawn larger as a whole (docs/ui/hud.md). */
 body.tv{--z:1.6}
 @media(max-width:1500px),(max-height:800px){body.tv{--z:1.15}}
 @media(min-width:2400px) and (min-height:1300px){body.tv{--z:2.2}}
 @media(min-width:3600px) and (min-height:1900px){body.tv{--z:3.2}}
-body.tv :is(#menu,#singBook,#apt .open,#apt .bar){zoom:var(--z)}
+body.tv :is(#menu,#apt .open,#apt .bar){zoom:var(--z)}
 body.tv #menu :is(small,kbd,h3,#music b span){font-size:15px}
 body.tv #menu{max-height:calc(94dvh / var(--z))}
 body.tv #apt :is(button,.open){font-size:16px}
 body.tv #mapButton{left:calc(var(--sl) + 1.2em);bottom:calc(var(--sb) + .5em)}
-body.tv #blocks *,body.tv #tehvandi *{font-size:max(.8em,calc(var(--hud)*.8))!important}
-body.tv #singBook :is(p,small){font-size:15px}
+body.tv #tehvandi *{font-size:max(.8em,calc(var(--hud)*.8))!important}
 body:has(#phone[open]) [data-hud=card]{visibility:hidden}
 body.tv #tasks{max-width:min(27em,24vw)}
