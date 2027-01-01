@@ -3,6 +3,8 @@
 //   node dev/plane-check.mjs --url http://127.0.0.1:8252 --part fly [--from=-4200,3600 --to=5600,2740] [--kmh 200] [--high 100]
 //        [--plane plane|plane2] [--every 1] [--out dir] [--renderer webgpu]     level over the city: tiles missing in view, frame times, pictures
 //   … --part land [--place ulemiste,amari,small,prop,jet,freighter] [--input keys,touch,pad]       takes off, flies round and lands on the runway
+//   … --part land --place bay6,bay7       B2278: out of the hangar by its own power, along the taxiways to the runway, up and down again
+//   … --part hangar                        in on foot, the mechanic, a wing against the door frame, two players and one plane
 //   … --part hit [--kmh 360]                                                 full speed into a tower and an airliner in the air
 //   … --part two [--kmh 200]                                                another player watches it fly past: is it smooth
 // fly holds speed and height itself (--kmh 0: the plane's own level speed at full power), so two servers fly the same line.
@@ -19,6 +21,8 @@ const places={
   ulemiste:{q:0,runway:[[4099.1,2754.1],[7579.1,2727.9]],round:[[5400,2100],[5200,900],[3000,500],[700,1300],[500,2400]]},
   // B2152: the airport's own planes, from the runway's beginning whatever the input.
   ...Object.fromEntries([['small','s5'],['prop',1],['jet',0],['freighter','s2']].map(([k,air])=>[k,{air,hop:true,runway:[[4099.1,2754.1],[7579.1,2727.9]]}])),
+  // B2278: from the hangar: by the yellow line, down the lane, over taxiway A and straight on to the runway.
+  ...Object.fromEntries([[6,2259.85],[7,2308.15]].map(([air,z])=>['bay'+air,{air,hop:true,taxi:[[4585,z],[4540,2284],[4462,2284],[4434,2304],[4431,2470],[4436,2560],[4436,2690],[4462,2738],[4540,2750.8]],runway:[[4099.1,2754.1],[7579.1,2727.9]]}])),
   amari:{q:1,runway:[[-31042.9,20752.4],[-28526,19374.4]],round:[[-28000,19100],[-27600,17600],[-30200,16700],[-34000,19000],[-34700,21600]]}
 }
 
@@ -67,6 +71,7 @@ const setup=async()=>{
   let last=0
   onFrame(225,dt=>{ // just before plane.js
     const h=api.at,now=performance.now();P.frames?.push(now-last);last=now
+    if(P.walk){const [x,z]=P.walk;G.yaw=p.a=Math.atan2(p.x-x,p.z-z);const d=Math.hypot(p.x-x,p.z-z);down.delete('KeyW');key('KeyW',d>2);if(d<=2){key('KeyW',true);key('KeyW',false);P.walk=null}}
     if(P.pilot){if(!h){P.over??='gone';P.pilot=null;P.release();P.why=[P.last,P.G.walls.filter(b=>Math.hypot((b.x??(b.minX+b.maxX)/2)-P.last.x,(b.z??(b.minZ+b.maxZ)/2)-P.last.z)<25).map(b=>[b.plane||b.kind||b.line&&'line'||'box',b.x,b.z,b.w,b.d,b.h,b.base]),test.airport.list.filter(q=>Math.hypot(q.x-P.last.x,q.z-P.last.z)<200).map(q=>[q.id,q.doing,Math.round(q.x),Math.round(q.z),Math.round(q.alt),q.speed])];return}P.last={...h};P.pilot(h,dt)}
   })
 }
@@ -81,7 +86,7 @@ async function join(browser,url,{size=[1280,720],touch=false,pad=false,name='Pil
 const go=async(page,x,z)=>{await page.evaluate(([x,z])=>debug.teleport(x,z),[x,z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing&&!test.loading?.active,null,{timeout:150000,polling:300})}
 const board=async(page,q,input='keys',air)=>{
   const at=air!==undefined?await page.evaluate(id=>{
-    __fly.q=0;const A=test.airport;if(typeof id==='number'){const at=A.next(q=>q.id===id&&q.doing==='väravas');A.pin(at.t+5);return [at.q.x+3.6,at.q.z]}
+    __fly.q=0;const A=test.airport;if(typeof id==='number'){const at=A.next(q=>q.id===id&&(q.doing==='väravas'||q.doing==='hoolduses'));A.pin(at.t+5);return id>5?[at.q.x,at.q.z+3.9]:[at.q.x+3.6,at.q.z]}
     return id==='s2'?[4183.6,2318]:[4500,2364.6]
   },air):await page.evaluate(q=>{__fly.q=q;const {x,z}=test.plane.stands[q];return [x+2.6,z+1.5]},q)
   await go(page,at[0],at[1]);if(air!==undefined)await page.waitForFunction(()=>/ennuk/.test(JSON.stringify(__fly.G.action)||''),null,{timeout:30000})
@@ -126,32 +131,36 @@ async function land(){
   for(const input of o.input.split(',')){
     const {browser,page,errors}=await player(o.url,{touch:input==='touch',pad:input==='pad',size:input==='touch'?[844,390]:[1280,720]})
     for(const place of o.place.split(',')){
-      const {q,runway,round,air,hop}=places[place],whole=input==='keys'&&!hop,pic=n=>page.screenshot({path:`${o.out}/${place}-${input}-${n}.jpg`,type:'jpeg',quality:88})
+      const {q,runway,round,air,hop,taxi}=places[place],whole=input==='keys'&&!hop,pic=n=>page.screenshot({path:`${o.out}/${place}-${input}-${n}.jpg`,type:'jpeg',quality:88})
       try{
         await board(page,q,input,air);await sleep(700);await pic('gate')
-        if(hop&&input==='keys'&&place!=='small'){
+        if(hop&&!taxi&&input==='keys'&&place!=='small'){
           await sleep(500);const from=await page.evaluate(()=>({...test.plane.at}));await page.keyboard.down('KeyS');await sleep(9000);await pic('back');await page.keyboard.up('KeyS');await sleep(1500)
           const to=await page.evaluate(()=>({...test.plane.at,wanted:__fly.w.wanted,out:!!document.querySelector('#nothing')}))
           say(Math.hypot(to.x-from.x,to.z-from.z)>8,`${place}: pushed back ${Math.hypot(to.x-from.x,to.z-from.z).toFixed(1)} m with S, wanted ${Math.round(to.wanted)}`)
         }
         // The whole round from its own stand; the short hop from the runway's beginning, once that stands.
-        if(!whole){
+        if(!whole&&!taxi){
           await page.evaluate(([[x0,z0],[x1,z1]])=>{const L=Math.hypot(x1-x0,z1-z0),ux=(x1-x0)/L,uz=(z1-z0)/L;__fly.put(x0+ux*60,z0+uz*60,Math.atan2(-ux,-uz))},runway)
           await page.waitForFunction(()=>debug.ready()&&!test.loading?.active,null,{timeout:120000,polling:300});await sleep(1500)
           await page.evaluate(([[x0,z0],[x1,z1]])=>{const h=test.plane.at;__fly.put(h.x,h.z,h.a)},runway)
         }
-        await page.evaluate(([input,[[x0,z0],[x1,z1]],round,whole])=>{
+        await page.evaluate(([input,[[x0,z0],[x1,z1]],round,whole,taxi])=>{
           const F=__fly,h=test.plane.at,spec=test.plane.spec,L=Math.hypot(x1-x0,z1-z0),ux=(x1-x0)/L,uz=(z1-z0)/L,course=Math.atan2(-ux,-uz),hands=F.hands[input]
-          const wps=whole?round.map(w=>[...w]):[];let phase='run',from=null,g0=null,t=0,top=0
+          const wps=whole?round.map(w=>[...w]):[];let phase=taxi?'taxi':'run',from=null,g0=null,t=0,top=0
           Object.assign(F,{over:null,log:[],events:[]})
           
-          const start=[h.x,h.z],heading=h.a
+          let start=[h.x,h.z],heading=h.a;const way=(taxi||[]).map(w=>[...w])
           F.pilot=(h,dt)=>{
             t+=dt;const g=F.floor(h.x,h.z);g0??=g;top=Math.max(top,h.speed)
             const s=(h.x-x0)*ux+(h.z-z0)*uz,off=(h.x-x0)*-uz+(h.z-z0)*ux,line=course+Math.max(-.6,Math.min(.6,off*.006)) // back to the runway's line
             const mark=(what)=>{phase=what;F.events.push([what,+t.toFixed(1),Math.round(h.speed*3.6),Math.round(h.y-g),Math.round(s),Math.round(off),+h.vy.toFixed(1)])}
             let c
-            if(phase==='run'){c={gas:1,turn:Math.max(-1,Math.min(1,(heading-h.a)*4)),rise:h.speed>spec.lift*.85?1:0};if(!h.landed){F.ran=Math.round(Math.hypot(h.x-start[0],h.z-start[1]));mark('climb')}}
+            if(phase==='taxi'){
+              const [wx,wz]=way[0],err=Math.atan2(Math.sin(Math.atan2(-(wx-h.x),-(wz-h.z))-h.a),Math.cos(Math.atan2(-(wx-h.x),-(wz-h.z))-h.a)),v=Math.abs(err)>.5?5:8
+              c={gas:h.speed<v-.5?h.power<.25?1:0:h.speed>v+.5?-1:0,turn:Math.max(-1,Math.min(1,err*3)),rise:0}
+              if(Math.hypot(wx-h.x,wz-h.z)<14){way.shift();F.events.push(['at',Math.round(h.x),Math.round(h.z),Math.round(h.speed*3.6)]);if(!way.length){start=[h.x,h.z];heading=course;mark('run')}}
+            }else if(phase==='run'){c={gas:1,turn:Math.max(-1,Math.min(1,(heading-h.a)*4)),rise:h.speed>spec.lift*.85?1:0};if(!h.landed){F.ran=Math.round(Math.hypot(h.x-start[0],h.z-start[1]));mark('climb')}}
             else if(phase==='climb'){c=F.want(h,{a:whole?heading:line,y:g0+(whole?110:45),speed:whole?400:spec.lift*1.7});if(h.y>g0+(whole?60:35))mark(whole?'round':'final')}
             else if(phase==='round'){const [wx,wz]=wps[0];c=F.want(h,{a:Math.atan2(-(wx-h.x),-(wz-h.z)),y:g0+120,speed:F.q?60:400,most:.7});if(Math.hypot(wx-h.x,wz-h.z)<450){wps.shift();if(!wps.length)mark('final')}}
             else if(phase==='final'){
@@ -162,7 +171,7 @@ async function land(){
             F.phase=phase;hands(c);F.log.push([+t.toFixed(1),Math.round(h.x),Math.round(h.z),Math.round(h.speed*3.6),Math.round(h.y-g),+h.pitch.toFixed(2),+h.roll.toFixed(2),+h.power.toFixed(2)])
             F.top=top;if(t>420){F.over='too long in '+phase;F.pilot=null;F.release()}
           }
-        },[input,runway,round,whole])
+        },[input,runway,round,whole,taxi])
         let was='';const t0=Date.now()
         for(;;){const s=await page.evaluate(()=>({over:__fly.over,phase:__fly.phase}));if(s.phase!==was){was=s.phase;await pic(was)}if(s.over||Date.now()-t0>440000)break;await sleep(150)}
         const r=await page.evaluate(()=>({over:__fly.over,events:__fly.events,ran:__fly.ran,top:Math.round(__fly.top*3.6),missing:__fly.missing,last:__fly.log.slice(-4),why:__fly.why,heal:__fly.p.health}))
@@ -198,6 +207,29 @@ async function two(){
   say(pct(off,.95)<.2,`the other player sees it go evenly at ${o.kmh} km/h`)
   await browser.close()
 }
+// B2278: on foot into the hangar, what the mechanic says, a wing against the door frame, and the plane that two players want.
+async function hangar(){
+  const {browser,page:a,errors}=await player(o.url),pic=(page,n)=>page.screenshot({path:`${o.out}/hangar-${n}.jpg`,type:'jpeg',quality:88}),action=page=>page.evaluate(()=>JSON.stringify(__fly.G.action)||'')
+  await go(a,4588,2283)
+  const t=await a.evaluate(()=>{const A=test.airport;for(let t=A.time;t<A.time+5400;t+=5)if([6,7].every(id=>A.at(t).some(q=>q.id===id&&q.doing==='hoolduses'))){A.pin(t);return t}return null});say(t!==null,'a time when two planes stand there')
+  // In by the north door and round the frame to the aisle, by the keys.
+  const walk=async(x,z)=>{await a.evaluate(to=>{__fly.walk=to},[x,z]);const ok=await a.waitForFunction(()=>!__fly.walk,null,{timeout:25000}).then(()=>true,()=>false);await a.evaluate(()=>{__fly.walk=null;__fly.release()});return ok}
+  await walk(4596,2276);say(await walk(4610,2276)&&await walk(4636,2281)&&await walk(4640.4,2281),'walked in by the door to the mechanic '+await a.evaluate(()=>[__fly.p.x,__fly.p.z].map(Math.round)));await sleep(600);await pic(a,'walk')
+  say(/mehaanik/.test(await action(a)),'he is asked with E '+await a.evaluate(()=>[__fly.p.x,__fly.p.z,__fly.p.dead,__fly.p.fall,__fly.G.keys.size].join()));await a.keyboard.press('KeyE');await sleep(700);await pic(a,'talk');say(/Needi-Arvo/.test(await a.evaluate(()=>document.body.innerText)),'he answers');await a.keyboard.press('Escape');await sleep(300)
+  // The other player, by the same plane. The clock is pinned on both pages.
+  const {page:b}=await join(browser,o.url,{size:[800,500],name:'Vaataja'});await go(b,4639,2263.8);await b.evaluate(t=>test.airport.pin(t),t);await sleep(800)
+  const list=page=>page.evaluate(()=>test.airport.list.filter(q=>q.id===6||q.id===7||/^left[67]/.test(q.id)).map(q=>[q.id,q.look,q.x,q.z,q.a].join()).join(' ')),[u,v]=[await list(a),await list(b)];say(u===v&&u.split(' ').length===2,'both see the same two: '+u)
+  await go(a,4637,2263.8);await sleep(600);say(/ennuk/.test(await action(a))&&/ennuk/.test(await action(b)),'both are asked');await Promise.all([a.keyboard.press('KeyE'),b.keyboard.press('KeyE')]);await sleep(2500)
+  const own=await Promise.all([a,b].map(p=>p.evaluate(()=>!!test.plane.at)));say(own.filter(Boolean).length===1,'one of them has it: '+own);const pilot=own[0]?a:b,other=own[0]?b:a
+  say(await other.evaluate(()=>test.plane.status(6)==='flown'&&!test.airport.list.some(q=>q.id===6)),'for the other it is taken');await pic(pilot,'seat');await pic(other,'other')
+  // Askew: the left wing meets the door frame. Then back and out.
+  await pilot.evaluate(()=>__fly.put(4637,2267,Math.PI/2));await pilot.keyboard.down('KeyW');let low=0;let gas=true;const give=async on=>{if(on!==gas){gas=on;await pilot.keyboard[on?'down':'up']('KeyW');await pilot.keyboard[on?'up':'down']('KeyS')}}
+  for(let k=0;k<160;k++){await sleep(100);const h=await pilot.evaluate(()=>test.plane.at&&{x:test.plane.at.x,v:test.plane.at.speed});if(!h){low=null;break}if(low>2&&h.v<.3)break;low=Math.max(low,h.v);await give(h.v<4.5)}
+  await pilot.keyboard.up('KeyW');await pilot.keyboard.up('KeyS');await sleep(800);await pic(pilot,'frame');const hit=await pilot.evaluate(()=>test.plane.at&&[test.plane.at.x,test.plane.at.z]);say(hit&&hit[0]>4603,`the frame stopped it at ${hit?.map(v=>v.toFixed(1))}, fastest ${low?.toFixed(1)} m/s`)
+  await pilot.keyboard.down('KeyS');await sleep(5000);await pilot.keyboard.up('KeyS');await sleep(1200);const back=await pilot.evaluate(()=>test.plane.at?.x);say(hit&&back>hit[0]+2,'backed off to '+back?.toFixed(1)+(back>hit?.[0]+2?'':' '+await pilot.evaluate(()=>{const h=test.plane.at;return JSON.stringify([h,[...__fly.G.keys],__fly.G.walls.filter(b=>!b.line&&Math.hypot(b.x-h.x-17.6,b.z-h.z)<9).map(b=>[b.x,b.z,b.w,b.d,b.h,b.base,b.plane])])})))
+  await pilot.evaluate(()=>{__fly.put(4560,2259.85,Math.PI/2)});await sleep(1500);await pilot.keyboard.press('KeyE');await sleep(1500);say(await pilot.evaluate(()=>!test.plane.at&&test.plane.status(6)==='left'),'left on the apron');await pic(other,'left')
+  console.log('state '+await other.evaluate(()=>JSON.stringify(__fly.net.state['air:6'])));if(errors.length)say(false,'page errors '+errors.slice(0,3).join(' | '));await browser.close()
+}
 // Full speed at a tower, at an airliner in the air and past it: the first two are crashes, whatever the step.
 async function hit(){
   const {browser,page}=await player(o.url),kmh=+o.kmh
@@ -221,5 +253,5 @@ async function hit(){
   const into=await ram(q.x,y+1,q.z,q.a+1.57,250);say(into[0]==='gone',`into the airliner ${q.id} at ${Math.round(y)} m, ${kmh} km/h: ${into}`)
   await browser.close()
 }
-try{await {fly,land,two,hit}[o.part]()}finally{console.log(bad.length?bad.length+' BAD':'KORRAS')}
+try{await {fly,land,two,hit,hangar}[o.part]()}finally{console.log(bad.length?bad.length+' BAD':'KORRAS')}
 process.exit(bad.length?1:0)

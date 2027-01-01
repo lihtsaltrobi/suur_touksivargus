@@ -232,6 +232,10 @@
     {"name":"zurr-silo","town":"Raplamaa","look":[3440,45978,30,270,12],"player":[3460,45990],"shows":"B1781 Kalju's silo, the barn, the tractor and the bales, one of them a ship"},
     {"name":"zurr-house","town":"Raplamaa","look":[3415,45880,16,200,14],"player":[3425,45870],"shows":"B1781 Ülo's cabin with the dish on its roof and the bench before it"},
     {"name":"zurr-pickles","town":"Raplamaa","look":[3994,47821,12,250,12],"player":[4000,47835],"shows":"B1781 Aino's pickles by Tallinna maantee in Rapla"},
-    {"name":"zurr-cellar","town":"Raplamaa","look":[4030,47998,24,160,14],"player":[4025,47990],"shows":"B1781 Hilve's cellar in the park by the river in Rapla"}
+    {"name":"zurr-cellar","town":"Raplamaa","look":[4030,47998,24,160,14],"player":[4025,47990],"shows":"B1781 Hilve's cellar in the park by the river in Rapla"},
+    {"name":"hangar-front","town":"Tallinn","cam":[4522,33,2292,-1.57,-0.02],"player":[4600,2284],"shows":"B2278 the airport's hangar from its apron, both doors"},
+    {"name":"hangar-inside","town":"Tallinn","cam":[4655.5,33,2240,2.25,0.1],"player":[4600,2284],"shows":"B2278 inside the hangar from its back corner, the planes and the open doors"},
+    {"name":"hangar-door","town":"Tallinn","cam":[4603.5,30.5,2283.6,-1.95,0],"player":[4600,2284],"shows":"B2278 inside the hangar from between the doors: lane 2, the gallery, the roof"},
+    {"name":"hangar-mechanic","town":"Tallinn","cam":[4635.5,28.9,2279.6,-2.05,0.02],"player":[4600,2284],"shows":"B2278 Needi-Arvo at his desk in the middle aisle"}
   ]
 }
