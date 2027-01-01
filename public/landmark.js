@@ -22,6 +22,7 @@ import {landmarkModel} from './landmark-models.js'
 import {jaaniKirik} from './jaani-kirik-art.js'
 import {hangar} from './hangar-art.js'
 import {church as kardlaChurch} from './kardla-place.js'
+import {church as kassariChapel} from './hiiu-place.js'
 
 const px=32,mats=new Map()
 const once=(key,make)=>mats.get(key)||mats.set(key,make()).get(key)
@@ -191,7 +192,7 @@ export function* landmarks(t){
     else if(e.model==='angaar'&&ox===t.x&&oz===t.z)yield* steps(t,e.name,hangar(t)) // B2278
     else if(e.model&&ox===t.x&&oz===t.z)yield* steps(t,e.name,landmarkModel(t,e)) // B2004
     yield* steps(t,'maamärk '+(e.name||e.id||''),(function*(){ // B1979; B1982: in steps
-      if(ox===t.x&&oz===t.z&&!e.model&&e.id!==kardlaChurch)yield* (e.church?church:e.house?townhouse:building)(t,e) // B1456: a church has its own model, B1458: a street house too; B2378: Kärdla's church is in kardla-houses.js
+      if(ox===t.x&&oz===t.z&&!e.model&&e.id!==kardlaChurch&&e.id!==kassariChapel)yield* (e.church?church:e.house?townhouse:building)(t,e) // B1456: a church has its own model, B1458: a street house too; B2378: Kärdla's church is in kardla-houses.js, Kassari's chapel in hiiu-houses.js
       if(ox===t.x&&oz===t.z&&e.fountain)kissFountain(t,e) // B1607
       yield
       yield* parked(t,e)

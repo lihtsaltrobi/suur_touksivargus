@@ -23,7 +23,7 @@ export const pines=(()=>{const o=[];for(let i=0;o.length<30&&i<900;i++){const x=
 export const old=(()=>{
   const o=[],add=(x,z,a,h,lean,look)=>o.push([x,z,+a.toFixed(2),+h.toFixed(2),+lean.toFixed(2),look])
   for(let i=0;o.length<26&&i<2000;i++){const x=cm(hill.x-44+88*noise(i,11)),z=cm(hill.z-17+38*noise(i,12));if(onHill(x,z)&&offPath(x,z)>2&&pines.every(q=>Math.hypot(q[0]-x,q[1]-z)>1.2)&&o.every(q=>Math.hypot(q[0]-x,q[1]-z)>3))add(x,z,(noise(i,13)-.5)*1.2,1.25+1.1*noise(i,14),(noise(i,15)-.5)*.3,3+Math.floor(noise(i,16)*3))}
-  for(let i=0;o.length<640&&i<16000;i++){
+  for(let i=0;o.length<1100&&i<30000;i++){
     const x=cm(hill.x-48+96*noise(i,21)),z=cm(hill.z-20+44*noise(i,22));if(!onHill(x,z))continue
     const tree=pines.reduce((m,q)=>Math.min(m,Math.hypot(q[0]-x,q[1]-z)),9),by=offPath(x,z);if(noise(i,23)>Math.max(tree<1.6?1:0,1.15-by/11))continue
     if(tree<.45||o.some(q=>Math.hypot(q[0]-x,q[1]-z)<(tree<1.6?.24:.4)))continue

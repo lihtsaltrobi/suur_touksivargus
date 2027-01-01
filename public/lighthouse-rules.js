@@ -22,6 +22,10 @@ export const reach=(w,u,v)=>w.square?Math.max(Math.abs(u),Math.abs(v)):Math.hypo
 export const along=(u,v)=>{const t=(Math.atan2(u,v)-S.start)/TURN;return t-Math.floor(t)}
 // The way out to the gallery leaves the middle of the landing.
 export const gate=w=>S.start+TURN*(w.turns+S.land/2)
+// The lamp, over the floor, on the column; and where one stands beside it on the landing, looking out of the gate.
+export const LAMP_UP=2.35
+export const lampOf=(w,base)=>({x:w.x,y:base+w.h+LAMP_UP,z:w.z})
+export const besideLamp=w=>{const q=gate(w)-.5;return {...at(w,Math.sin(q)*1.15,Math.cos(q)*1.15),y:w.h,a:w.a+gate(w)+Math.PI}}
 // What carries one at u,v, lowest first; way(v): the floor of the way in.
 export function heights(w,u,v,out=[]){
   out.length=0;const r=Math.hypot(u,v),R=reach(w,u,v)
@@ -98,7 +102,7 @@ export function towerHeight(t,x,z,y,h,ground){
 // How far the camera may stand back from one at u,v looking back along du,dv (per metre), so that it neither leaves the stair nor enters the lantern's house.
 export function arm(w,u,v,y,du,dv,far=5){
   const top=y>w.h-.7,g=gate(w),s=Math.sin(g),c=Math.cos(g)
-  const free=(a,b)=>{const r=Math.hypot(a,b);if(r<S.column+.12)return false;if(r<1.62)return true;if(!top)return Math.abs(a)<.4&&b>0;return reach(w,a,b)>w.lamp+.2||Math.abs(a*c-b*s)<.4&&a*s+b*c>0}
+  const free=(a,b)=>{const r=Math.hypot(a,b);if(r<S.column+.12)return false;if(r<1.4)return true;if(!top)return Math.abs(a)<.4&&b>0;return reach(w,a,b)>w.lamp+.2||Math.abs(a*c-b*s)<.4&&a*s+b*c>0}
   let d=0;while(d<far&&free(u+du*(d+.1),v+dv*(d+.1)))d+=.1
   return Math.max(.24,d-.05)
 }

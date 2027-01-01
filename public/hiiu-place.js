@@ -20,14 +20,16 @@ export const houses={
   // Ristna: the four gun pits of the coast battery, its tower, the surfers' hut. What stops one in a pit is told as it is drawn.
   kahur1:lot(-154063,55365,1.77,0,[],PIT),kahur2:lot(-154126,55400,1.77,0,[],PIT),kahur3:lot(-154167,55469,1.77,0,[],PIT),kahur4:lot(-154237,55502,1.77,0,[],PIT),
   tulejuht:lot(-154079,55803,1.45,6,[[-2.2,2.2,-2.2,2.2,10.2]]),
-  surf:lot(-154196,55662,-1.1,0,[[-2.1,2.1,-1.5,1.5,2.4]]),
+  surf:lot(-154203,55668,-1.1,0,[[-2.1,2.1,-1.5,1.5,2.4]]),
   // Tahkuna: the memorial to the children lost with the ferry Estonia. Nothing of the game's own stands, calls or is marked near it (docs/hiiumaa.md).
   malestus:lot(-122814,37984,.35,5,[[-1.5,1.5,-1.5,1.5,2]])
 }
+// The chapel of the archive of churches (server/churches.mjs), which church.js would draw in its own manner.
+export const church='osm:way/231746186'
 const mine=lots(houses)
 export const {list,near}=mine
 // Kept clear of trees; a pit with its shelter and the beach before the hut have nothing of their own that stops one yet.
-export const clear=[...mine.clear,...mine.list.filter(h=>h.open).map(h=>[h.x,h.z,h.open]),[-154201,55665,9],[-122814,37984,9]]
+export const clear=[...mine.clear,...mine.list.filter(h=>h.open).map(h=>[h.x,h.z,h.open]),[-154207,55670,9],[-122814,37984,9]]
 // The doors of the map's places that are in these houses: [what its name says, house, u, v, the way out of the door in the house's frame].
 const doors=[[/^kpt/i,'mois',19.8,12.8,-Math.PI/2],[/^suuremõisa haru/i,'mois',-18.8,12.8,Math.PI/2],[/^vaemla villa/i,'vaemla',-6.8,4.6,0],[/^soera talu/i,'rehi',-7.15,4.3,0]]
 export function doorOf(place){
@@ -44,7 +46,13 @@ export const flock={id:'kassarilambad',i:-364,j:241,x:-109318,z:72415,r:14,kind:
 // Ground that is no lawn (bare-ground-rules.js).
 // A point of the manor's court.
 const court=(u,v)=>{const q=houses.mois,c=Math.cos(q.a),s=Math.sin(q.a);return [q.x+u*c+v*s,q.z-u*s+v*c]}
-export const bare=[...spit,{kind:'gravel',half:3.4,soft:1.2,line:[court(-14,12.9),court(16,12.9)]},{kind:'gravel',half:2.6,soft:1,line:[court(1.2,12),court(1.2,34)]},{kind:'needles',half:12,soft:7,line:path.slice(1,3)},{kind:'needles',half:2,soft:2,line:path}]
+export const bare=[...spit,{kind:'gravel',half:3.4,soft:1.2,line:[court(-14,12.9),court(16,12.9)]},{kind:'gravel',half:2.6,soft:1,line:[court(1.2,12),court(1.2,34)]},{kind:'needles',half:12,soft:7,line:path.slice(1,3)},{kind:'needles',half:2,soft:2,line:path},
+  // The sand of Ristna's south beach, the stones of its point, the stony shore of Tahkuna round the memorial.
+  {kind:'sand',half:22,soft:9,line:[[-154322,55552],[-154294,55577],[-154266,55604],[-154244,55630],[-154226,55656],[-154208,55682],[-154194,55715],[-154184,55765]]},
+  {kind:'shingle',half:24,soft:9,line:[[-154640,55512],[-154590,55500],[-154545,55490],[-154500,55478]]},{kind:'shingle',half:9,soft:7,line:[[-122838,37978],[-122814,37984],[-122796,37972]]}]
+
+// Where one goes into the manor, out of the door along a: up the steps into the hall, and from behind down into the cellar. Rooms behind them can be hung on these (B2394).
+export const manor=(()=>{const q=houses.mois,[x,z]=court(1.15,3.7),[u,v]=court(-9.3,-17.8);return {hall:{x,z,a:q.a},cellar:{x:u,z:v,a:q.a+Math.PI}}})()
 
 // Boards to read: {x, z, a, title, text}.
 export const boards=[
@@ -53,7 +61,7 @@ export const boards=[
   {id:'kabel',x:-107303.5,z:69654.5,a:-1.57,title:'Kassari kabel',text:'18. sajandi kivikabel, millel on ainsana Eestis roost katus. Elektrit sees ei ole, jõuluõhtul põlevad küünlad. Kabeliaias puhkavad Kassari kalurid, meremehed ja mõisarahvas.'},
   {id:'mois',x:-102559.5,z:63051.2,a:-1.216,title:'Suuremõisa loss',text:'Krahvinna Ebba Margaretha Stenbock lasi lossi ehitada 1750. aastatel. Hiljem elas siin parun Otto Reinhold Ludwig von Ungern-Sternberg, kes saadeti Siberisse. Rahvajutus meelitas ta valetuledega laevu karile. Kohus mõistis ta süüdi hoopis kapteni tapmises.'},
   {id:'patarei',x:-154149,z:55458.5,a:-1.4,title:'Ristna patarei nr 42',text:'Nõukogude rannakaitse patarei aastast 1941. Neli suurt kahurit valvasid siit mereteed Soome lahte. Kahureid enam ei ole, alles on nende betoonist pesad, varjendid ja mere ääres tulejuhtimistorn.'},
-  {id:'surf',x:-154205,z:55651,a:1.2,title:'Ristna lõunarand',text:'Eesti kõige lainelisem rand. Kui läänest puhub, on siin surfarid vees ka hilissügisel. Ujuja, ole ettevaatlik: hoovus on tugev ja kisub rannast eemale.'},
+  {id:'surf',x:-154199,z:55656,a:1.2,title:'Ristna lõunarand',text:'Eesti kõige lainelisem rand. Kui läänest puhub, on siin surfarid vees ka hilissügisel. Ujuja, ole ettevaatlik: hoovus on tugev ja kisub rannast eemale.'},
   {id:'vaemla',x:-109396.5,z:67240,a:-2.312,title:'Vaemla villavabrik',text:'Mõisa vana ait, kus lambavillast saab lõng. Kraasimis- ja ketrusmasinad on üle saja aasta vanad ja käivad siiani. Vill tuleb saare lammastelt.'},
   {id:'soera',x:-107892,z:51796.5,a:.2,title:'Soera talumuuseum',text:'Vana Hiiumaa talu: pikk rehielamu roostiku all, suveköök, ait, laut ja saun. Rehetoas kuivatati vilja ja elati talvel ise samas soojas.'}
 ]

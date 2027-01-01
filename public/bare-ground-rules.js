@@ -5,7 +5,7 @@ const rgb=hex=>[hex>>16&255,hex>>8&255,hex&255]
 // base and its two other tones; grass: how much of the ground's own green comes through in soft masses.
 export const kinds={
   shingle:{base:rgb(0xb7b3a7),tones:[rgb(0xa39d8f),rgb(0xc8c5bb)],grass:.55,weed:rgb(0x59402f)},
-  needles:{base:rgb(0x7d6549),tones:[rgb(0x68553c),rgb(0x8c7353)],grass:.45},
+  needles:{base:rgb(0x6c5f4c),tones:[rgb(0x574c3c),rgb(0x7f7058)],grass:.45},
   gravel:{base:rgb(0xb5aa95),tones:[rgb(0xa89d88),rgb(0xc2b8a5)],grass:0},
   sand:{base:rgb(0xd2c3a1),tones:[rgb(0xc4b48f),rgb(0xdccfb1)],grass:.3}
 }

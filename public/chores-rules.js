@@ -3,6 +3,7 @@
 // station, street names such as Kiriku or Staadioni, farmsteads). Generation uses
 // only the bundled tile layer and a seed from the tile id, so every client finds the
 // same task at the same spot. Pure rules (no Three.js) so node tests can import them.
+import {still} from './hushed-rules.js' // B2378
 
 // mode: collect = pick up n items near the giver and come back; carry = take
 // something to a house; visit = reach n points (back = then return); goals = kick a ball in.
@@ -80,7 +81,7 @@ export function generate(tile,i,j,stations=[]){
     return {line:b.line,x0:Math.min(...xs)-1,x1:Math.max(...xs)+1,z0:Math.min(...zs)-1,z1:Math.max(...zs)+1}
   })
   if(!ways.length||!blocks.length)return []
-  const clear=(x,z)=>Math.abs(x-X)<=150&&Math.abs(z-Z)<=150&&!blocks.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&(within(b.line,x,z)||b.line.some(([u,v])=>Math.hypot(u-x,v-z)<1)))
+  const clear=(x,z)=>!still(x,z)&&Math.abs(x-X)<=150&&Math.abs(z-Z)<=150&&!blocks.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&(within(b.line,x,z)||b.line.some(([u,v])=>Math.hypot(u-x,v-z)<1)))
   const spots=verges(ways,clear)
   if(spots.length<12)return []
   const r=rng(seed('chore '+i+','+j)),mine=(x,z)=>Math.round(x/300)===i&&Math.round(z/300)===j

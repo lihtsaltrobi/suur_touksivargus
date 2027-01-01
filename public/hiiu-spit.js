@@ -24,10 +24,14 @@ export const junipers=(()=>{
 // Boulders: [x, z, across].
 export const rocks=(()=>{
   const o=[];for(let i=0;i<420;i++){const d=250+(length-262)*noise(i,31),off=(i%2?1:-1)*(3.2+46*noise(i,32)),[x,z]=beside(d,off);if(trail.near(x,z).d<2.6)continue;o.push([+x.toFixed(2),+z.toFixed(2),+(.35+1.5*noise(i,33)**2.2).toFixed(2)])}
+  // Thicker on the bare end, where the waves have washed everything smaller away from among them.
+  for(let i=0;i<620;i++){const d=1680+(length-1690)*noise(i,34),off=(i%2?1:-1)*(3+27*noise(i,35)),[x,z]=beside(d,off);if(trail.near(x,z).d<2.4)continue;o.push([+x.toFixed(2),+z.toFixed(2),+(.3+1.25*noise(i,36)**2.6).toFixed(2)])}
   return o
 })()
+// No tree grows on the bare end: [x, z, r].
+export const treeless=(()=>{const o=[];for(let d=1640;d<length+20;d+=18)for(const e of [-26,0,26]){const [x,z]=beside(Math.min(d,length),e);o.push([x,z,17])}return o})()
 // Loose stones by the path where it is bare.
-export const pebbles=(()=>{const o=[];for(let i=0;i<2600;i++){const d=1500+(length-1500)*Math.sqrt(noise(i,41)),off=(i%2?1:-1)*(.3+11*noise(i,42)**1.4),[x,z]=beside(d,off);o.push([+x.toFixed(2),+z.toFixed(2),+(.07+.2*noise(i,43)**2).toFixed(3)])}return o})()
+export const pebbles=(()=>{const o=[];for(let i=0;i<2600;i++){const d=1500+(length-1500)*Math.sqrt(noise(i,41)),off=(i%2?1:-1)*(.3+11*noise(i,42)**1.4),[x,z]=beside(d,off);o.push([+x.toFixed(2),+z.toFixed(2),+(.09+.24*noise(i,43)**2).toFixed(3)])}return o})()
 // Tufts of lyme grass: [x, z, height].
 export const grass=(()=>{const o=[];for(let i=0;i<2400;i++){const d=900+(length-960)*noise(i,51),off=2+24*noise(i,52)**1.2;if(noise(i,53)>.35+.65*Math.max(0,Math.sin(d/31)*Math.cos(off/7+d/90)))continue;const [x,z]=beside(d,-off);if(trail.near(x,z).d<1.4)continue;o.push([+x.toFixed(2),+z.toFixed(2),+(.5+.5*noise(i,54)).toFixed(2)])}return o})()
 export const cairn=(()=>{const [x,z]=beside(length-46,-3.4);return {x,z,r:1.15,h:1.75}})()
@@ -49,7 +53,7 @@ export function rock(s,x,y,z,w,snow=false){
   for(let j=1;j<3;j++)for(let i=0;i<n;i++){const e=(i+1)%n;s.quad(rings[j-1][i],rings[j][i],rings[j][e],rings[j-1][e],snow&&j>1?colours.snow:c,.78+.3*r())}
   for(let i=0;i<n;i++)s.tri(rings[2][i],top,rings[2][(i+1)%n],snow?colours.snow:c,1+.15*r())
 }
-export function pebble(s,x,y,z,w){s.frame(x,y,z,w*90);const r=s.r,c=r()<.7?0xc4c1b6:0x9b958a,n=5,A=Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n,o=w*(.75+.5*r());return [Math.cos(a)*o,0,Math.sin(a)*o*.8]}),top=[w*.1,w*.55,0];for(let i=0;i<n;i++)s.tri(A[i],top,A[(i+1)%n],c,.8+.35*r())}
+export function pebble(s,x,y,z,w){s.frame(x,y,z,w*90);const r=s.r,c=[0xe9e5da,0xb3aea2,0x86817a,0x9d8a7f][Math.floor(r()*4)],n=5,A=Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n,o=w*(.75+.5*r());return [Math.cos(a)*o,0,Math.sin(a)*o*.8]}),top=[w*.1,w*.55,0];for(let i=0;i<n;i++)s.tri(A[i],top,A[(i+1)%n],c,.8+.35*r())}
 export function tuft(s,x,y,z,h){s.frame(x,y,z,h*9);const r=s.r;for(let i=0;i<7;i++){const a=i*2.4+r(),u=Math.cos(a),v=Math.sin(a),o=.04+.1*r(),l=.1+.22*r(),H=h*(.65+.4*r()),w=.018,A=[u*o-v*w,0,v*o+u*w],B=[u*o+v*w,0,v*o-u*w],t=[u*(o+l)+.1,H,v*(o+l)],c=STRAW[i%3],k=.8+.35*r();s.tri(A,B,t,c,k);s.tri(B,A,t,c,k*.85)}}
 // The cairn: field stones laid into a cone, a pole with a vane in it.
 export function pile(s,x,y,z,{r:R,h},snow=false){

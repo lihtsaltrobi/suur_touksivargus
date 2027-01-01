@@ -24,6 +24,8 @@ import {mapSheet} from './hiiu-map.js'
 import {high} from './hiiu-map-rules.js'
 
 const draw={...Houses,...Yards,...Shore},parts=[]
+// Whether a thing r metres round stands on a road, a street or a mapped path.
+const onWay=(t,x,z,r)=>waysBy(t.ways||[],x,z).some(w=>nearer(w.line,x,z,w.width/2+r))
 // A part of the island: its bounds [x0, z0, x1, z1] and what it puts on a tile.
 const part=(box,build)=>parts.push({box,build})
 floors.push(function*(t){
@@ -43,16 +45,16 @@ floors.push(function*(t){
 part([-119330,47150,-119200,47215],function*(t,s,snow){
   const y=(x,z)=>t.height(x,z)
   for(let x=X.hill.x-44;x<X.hill.x+46;x+=9)for(const d of [-7,0,7])t.keep.push([x,X.hill.z+(x-X.hill.x)*.13+d,7])
-  let n=0;for(const [x,z,a,h,lean,look] of X.old)if(P.owns(t,x,z)){cross(s,x,y(x,z),z,a,h,lean,look,snow);if(h>.85)t.props.push(post(x,z,.09,y(x,z)+h));if(++n%40===0&&late())yield}
+  let n=0;for(const [x,z,a,h,lean,look] of X.old)if(P.owns(t,x,z)&&!onWay(t,x,z,.3)){cross(s,x,y(x,z),z,a,h,lean,look,snow);if(h>.85)t.props.push(post(x,z,.09,y(x,z)+h));if(++n%40===0&&late())yield}
   for(const [x,z,wood] of X.heaps)if(P.owns(t,x,z))heap(s,x,y(x,z),z,wood,snow)
   const wood=X.pines.filter(([x,z])=>P.owns(t,x,z));if(wood.length)grove(t.g,wood,y,(x,z,top)=>t.props.push(post(x,z,.28,top)))
 })
 // ---- Sääretirp: what grows and lies on the spit.
 const xs=S.trail.points.map(q=>q[0]),zs=S.trail.points.map(q=>q[1])
 part([Math.min(...xs)-60,Math.min(...zs)-60,Math.max(...xs)+60,Math.max(...zs)+60],function*(t,s,snow){
-  const y=(x,z)=>t.height(x,z),on=([x,z])=>P.owns(t,x,z),dry=(x,z)=>!waterbed(t,x,z);let n=0
-  for(const q of S.junipers)if(on(q)&&dry(q[0],q[1])){const [x,z,h,w]=q;S.juniper(s,x,y(x,z),z,h,w,snow);if(h>1)t.props.push(post(x,z,Math.min(.6,w*.55),y(x,z)+h*.8));if(++n%25===0&&late())yield}
-  for(const q of S.rocks)if(on(q)){const [x,z,w]=q;S.rock(s,x,y(x,z),z,w,snow);if(w>.7)t.props.push(post(x,z,w*.4,y(x,z)+w*.5));if(++n%25===0&&late())yield}
+  const y=(x,z)=>t.height(x,z),on=([x,z])=>P.owns(t,x,z),dry=(x,z)=>!waterbed(t,x,z);let n=0;for(const [x,z,r] of S.treeless)if(Math.abs(x-t.x)<150+r&&Math.abs(z-t.z)<150+r)t.keep.push([x,z,r])
+  for(const q of S.junipers)if(on(q)&&dry(q[0],q[1])&&!onWay(t,q[0],q[1],q[3]+.5)){const [x,z,h,w]=q;S.juniper(s,x,y(x,z),z,h,w,snow);if(h>1)t.props.push(post(x,z,Math.min(.6,w*.55),y(x,z)+h*.8));if(++n%25===0&&late())yield}
+  for(const q of S.rocks)if(on(q)&&!onWay(t,q[0],q[1],q[2]/2+.4)){const [x,z,w]=q;S.rock(s,x,y(x,z),z,w,snow);if(w>.7)t.props.push(post(x,z,w*.4,y(x,z)+w*.5));if(++n%25===0&&late())yield}
   if(!snow)for(const [x,z,w] of S.pebbles)if(P.owns(t,x,z)&&dry(x,z)){S.pebble(s,x,y(x,z),z,w);if(++n%60===0&&late())yield}
   for(const [x,z,h] of S.grass)if(P.owns(t,x,z)&&dry(x,z)){S.tuft(s,x,y(x,z),z,h);if(++n%60===0&&late())yield}
   const c=S.cairn;if(P.owns(t,c.x,c.z)){S.pile(s,c.x,y(c.x,c.z),c.z,c,snow);t.props.push(post(c.x,c.z,c.r*.8,y(c.x,c.z)+c.h))}
@@ -71,5 +73,5 @@ part([P.plan.x-2,P.plan.z-2,P.plan.x+2,P.plan.z+2],function*(t,s,snow){
 // ---- The avenue of Suuremõisa.
 part([-102560,62800,-102230,62945],function*(t){
   for(const [x,z] of P.avenue)if(Math.abs(x-t.x)<155&&Math.abs(z-t.z)<155)t.keep.push([x,z,3.6])
-  const wood=P.avenue.filter(([x,z])=>P.owns(t,x,z)&&!waysBy(t.ways||[],x,z).some(w=>nearer(w.line,x,z,w.width/2+.9)));if(wood.length)grove(t.g,wood,(x,z)=>t.height(x,z),(x,z,top)=>t.props.push(post(x,z,.45,top)))
+  const wood=P.avenue.filter(([x,z])=>P.owns(t,x,z)&&!onWay(t,x,z,.9));if(wood.length)grove(t.g,wood,(x,z)=>t.height(x,z),(x,z,top)=>t.props.push(post(x,z,.45,top)))
 })

@@ -6,6 +6,7 @@ import * as Yards from '../public/hiiu-yards.js'
 import * as Shore from '../public/hiiu-shore.js'
 import * as M from '../public/hiiu-map-rules.js'
 import {inside} from '../public/shapes.js'
+import {still} from '../public/hushed-rules.js'
 import * as S from '../public/hiiu-spit.js'
 import {bareAt,bareTint,kinds} from '../public/bare-ground-rules.js'
 import {groundPaint,noise} from '../public/ground-paint-rules.js'
@@ -48,7 +49,7 @@ test('B2378 bare ground: only the tiles it reaches are painted so, both sides of
 test('B2378 the map of the harbour: every sight is on the painted land and the sheet, no name over another',()=>{
   const boxes=[];for(const [x,z,name,what,side] of M.sights){
     assert.ok(M.land.some(l=>inside({line:l},x,z,0))||M.land.some(l=>l.some(([u,v])=>Math.hypot(u-x,v-z)<900)),name+' is at sea');assert.ok(what.length>8&&'rltb'.includes(side))
-    const [u,v]=M.on(x,z);assert.ok(u>.02&&u<.98&&v>.04&&v<.96,name);const X=u*1280,Y=v*1280*M.high,wide=name.length*13.5,dx={r:28,l:-28-wide,t:-wide/2,b:-wide/2}[side],dy={r:0,l:0,t:-35,b:36}[side];boxes.push([X+dx,Y+dy-13,X+dx+wide,Y+dy+13,name],[X-19,Y-19,X+19,Y+19,name])
+    const [u,v]=M.on(x,z);assert.ok(u>.02&&u<.98&&v>.04&&v<.96,name);const X=u*1280,Y=v*1280*M.high,wide=name.length*16.5,dx={r:30,l:-30-wide,t:-wide/2,b:-wide/2}[side],dy={r:0,l:0,t:-35,b:36}[side];boxes.push([X+dx,Y+dy-15,X+dx+wide,Y+dy+15,name],[X-19,Y-19,X+19,Y+19,name])
   }
   for(const a of boxes){assert.ok(a[0]>0&&a[2]<1280,a[4]+' off the sheet');for(const b of boxes)assert.ok(a[4]===b[4]||a[2]<=b[0]||b[2]<=a[0]||a[3]<=b[1]||b[3]<=a[1],a[4]+' over '+b[4])}
   const [hx,hz]=M.here;assert.ok(Math.hypot(hx-P.plan.x,hz-P.plan.z)<5)
@@ -56,6 +57,7 @@ test('B2378 the map of the harbour: every sight is on the painted land and the s
 test('B2378 the memorial at Tahkuna: nothing of ours near it, and its bell only in a strong wind',()=>{
   const q=P.houses.malestus,far=(x,z)=>Math.hypot(x-q.x,z-q.z)>100
   assert.ok(P.boards.every(b=>far(b.x,b.z))&&P.list.every(h=>h===q||far(h.x,h.z))&&far(P.flock.x,P.flock.z));assert.ok(P.marks.every(m=>!/estonia|mälestus/i.test(m[4])&&Math.hypot(m[0]-q.x,m[1]-q.z)>40))
+  assert.ok(still(q.x,q.z)&&still(q.x+90,q.z)&&!still(q.x+200,q.z))
   for(let k=0;k<400;k++)assert.equal(Shore.toll(k,.6),null)
   const n=w=>Array.from({length:600},(_,k)=>Shore.toll(k,w)).filter(Boolean).length;assert.ok(n(1)>60&&n(1.6)>n(1)&&n(1.6)<480);for(let k=0;k<300;k++){const t=Shore.toll(k,1.5);if(t)assert.ok(t.after<Shore.SLOT&&t.loud<=1)}
 })

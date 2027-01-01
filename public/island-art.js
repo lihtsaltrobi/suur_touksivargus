@@ -16,7 +16,7 @@ import {castle,lanterns,litPanes} from './castle-art.js' // B2276
 import {bodies,floorOf} from './castle-rules.js'
 import {works,wayIn} from './island-work-rules.js'
 import {beacon} from './lighthouse-art.js' // B2378
-import {towerOf,walls,floorOf as towerFloor,at as inTower} from './lighthouse-rules.js'
+import {towerOf,walls,LAMP_UP,floorOf as towerFloor,at as inTower} from './lighthouse-rules.js'
 import {terrain} from './streets.js'
 
 export const sails=new Map() // mill id -> {mesh, x, z} while its tile stands
@@ -62,7 +62,7 @@ floors.push(function*(t){
       yield* beacon(s.frame(w.x,up,w.z,w.a),w,up-low+.6)
       for(const [u,v,wide,deep,top,q] of walls(w)){const o=inTower(w,u,v);add(o.x,o.z,wide,deep,up+top,w.a+q)}
       const line=Array.from({length:9},(_,i)=>[w.x+Math.sin(i*Math.PI/4)*1.9,w.z+Math.cos(i*Math.PI/4)*1.9]);(t.covers??=[]).push({line,h:up+w.h+3,base:up+2.3,minX:w.x-1.9,maxX:w.x+1.9,minZ:w.z-1.9,maxZ:w.z+1.9})
-      lit(group(t.g,w.x,up,w.z),0xfff0c0,LAMP,0,w.h+2.35,0,.62,1,.62);if(late())yield
+      lit(group(t.g,w.x,up,w.z),0xfff0c0,LAMP,0,w.h+LAMP_UP,0,.62,1,.62);if(late())yield
       continue
     }
     const r=l.r0,up=Math.max(...[[0,0],[r,0],[-r,0],[0,r],[0,-r]].map(([e,f])=>ground(l.x+e,l.z+f))),low=Math.min(...[[0,0],[r,0],[-r,0],[0,r],[0,-r]].map(([e,f])=>ground(l.x+e,l.z+f)))

@@ -9,13 +9,13 @@ const LIME=0xe9e5da,ETERNIT=0x6f7275
 export const wool=[[-17.85,17.85,-4.6,4.6],[-17.85,-11.85,-18.75,-4.6],[6.6,14.2,-12.7,-4.6]]
 export function vaemla(s,{base,snow,lamp}){
   const top=3.5,[M,A,B]=wool,W=ring(...M)
-  for(const k of 'senw')washed(s,W[k],0,W[k].l,-base,top,LIME,0,.07)
+  for(const k of 'senw')washed(s,W[k],0,W[k].l,-base,top,LIME,0,.02)
   const o={trim:0xf2efe6,cols:2,rows:2,sill:true};for(const u of [-15.4,-12.6,-9.2,-4.2,-1.4,1.4,7.6,10.4,13.2,15.9])pane(s,W.s,W.s.at(u),1.05,1.05,1.35,o)
   for(const u of [-6.8,4.4])door(s,W.s,W.s.at(u),.05,1.9,2.4,{trim:0xf2efe6,tone:0x7a4632,leaves:2})
   for(const k of ['e','w'])pane(s,W[k],W[k].l/2,1.1,.95,1.25,o);for(const u of [-8,-4,0,3])pane(s,W.n,W.n.at(u),1.1,1,1.3,o)
   const r=roof(s,{l:35.7,d:9.2,y:top,rise:3.7,ends:[[2.2,.45],[2.2,.45]],kind:'sheet',tone:ETERNIT,edge:0xdcd8cc,snow});for(const [i,k] of ['w','e'].entries())gable(s,W[k],top,3.7,{top:r.cap(i),c:LIME,lay:'up'})
   for(const [q,wide] of [[A,6],[B,7.6]]){
-    const V=ring(...q),l=q[3]-q[2],cu=(q[0]+q[1])/2,cv=(q[2]+q[3])/2;for(const k of 'enw')washed(s,V[k],0,V[k].l,-base,3.2,LIME,0,.07)
+    const V=ring(...q),l=q[3]-q[2],cu=(q[0]+q[1])/2,cv=(q[2]+q[3])/2;for(const k of 'enw')washed(s,V[k],0,V[k].l,-base,3.2,LIME,0,.02)
     for(let v=q[2]+2;v<q[3]-1;v+=3.4)for(const k of ['e','w'])pane(s,V[k],V[k].at(v),1.05,.95,1.2,o)
     roof(s,{cu,cv:cv+1.6,turn:1,l:l+3.2,d:wide,y:3.2,rise:2.9,ends:[[0,0],[0,0]],kind:'sheet',tone:ETERNIT,edge:0xdcd8cc,snow});gable(s,V.n,3.2,2.9,{c:LIME,lay:'up'})
   }

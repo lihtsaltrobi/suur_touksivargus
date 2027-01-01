@@ -95,8 +95,8 @@ export function leiger(s,{base,snow}){
   // The head turned a little to the sea: beard, hair, a flat cap.
   L([.02,3,.05],[.03,3.2,.07],.13,.13);s.lathe(BRONZE,.04,.1,[[y+3.12,.1],[y+3.24,.19],[y+3.42,.21],[y+3.55,.17],[y+3.62,.06]],8,.06);limb(s,[.05,y+3.26,.22],[.06,y+2.95,.3],.15,.05,6,0x564832);s.box(BRONZE,.05,y+3.37,.31,.07,.1,.09);s.lathe(0x4d4230,.03,.08,[[y+3.5,.25],[y+3.56,.27],[y+3.64,.2],[y+3.67,.06]],8)
   // The right arm holds the boulder on the shoulder, the left swings.
-  L([-.5,2.82,.03],[-.86,2.5,.2],.16,.13);L([-.86,2.5,.2],[-.72,3.08,.3],.13,.1);L([.5,2.82,.03],[.72,2.25,-.14],.16,.13);L([.72,2.25,-.14],[.74,1.75,.08],.12,.1);s.lathe(BRONZE,.74,.1,[[y+1.56,.06],[y+1.66,.12],[y+1.78,.09]],6)
-  for(const [a,b,h,r] of [[-.56,0,3.3,.46]]){const n=8,q=[[-.34,.6],[-.08,1],[.18,.86],[.36,.4]].map(([v,k])=>Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n,o=r*k*(.86+.28*s.r());return [a+Math.cos(t)*o,y+h+v,b+Math.sin(t)*o]}));for(let j=1;j<4;j++)for(let i=0;i<n;i++){const e=(i+1)%n;s.quad(q[j-1][i],q[j][i],q[j][e],q[j-1][e],0x6a5c45,.75+.35*s.r())}for(let i=1;i<n-1;i++){s.tri(q[3][0],q[3][i+1],q[3][i],snow?SNOW:0x6a5c45,1.1);s.tri(q[0][0],q[0][i],q[0][i+1],0x54482f,.7)}}
+  L([-.5,2.82,.03],[-.86,2.5,.2],.16,.13);L([-.86,2.5,.2],[-.98,2.96,.34],.13,.1);L([.5,2.82,.03],[.72,2.25,-.14],.16,.13);L([.72,2.25,-.14],[.74,1.75,.08],.12,.1);s.lathe(BRONZE,.74,.1,[[y+1.56,.06],[y+1.66,.12],[y+1.78,.09]],6)
+  for(const [a,b,h,r] of [[-.86,-.03,3.26,.46]]){const n=8,q=[[-.34,.6],[-.08,1],[.18,.86],[.36,.4]].map(([v,k])=>Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n,o=r*k*(.86+.28*s.r());return [a+Math.cos(t)*o,y+h+v,b+Math.sin(t)*o]}));for(let j=1;j<4;j++)for(let i=0;i<n;i++){const e=(i+1)%n;s.quad(q[j-1][i],q[j][i],q[j][e],q[j-1][e],0x6a5c45,.75+.35*s.r())}for(let i=1;i<n-1;i++){s.tri(q[3][0],q[3][i+1],q[3][i],snow?SNOW:0x6a5c45,1.1);s.tri(q[0][0],q[0][i],q[0][i+1],0x54482f,.7)}}
 }
 // ---- Suuremõisa: the manor of the Stenbocks and later Ungern-Sternbergs, white, two floors under a high mansard roof of red tiles, a wing on each side of the court.
 const TILES=0xb0482c,STUCCO=0xeeebe2,FRAME=0x8f8a78
@@ -122,6 +122,9 @@ export function mois(s,{base,snow,g}){
   for(const [i,u] of bays.entries()){const mine=i>4&&i<8,f=mine?M.s:W.s;if(i!==6)pane(s,f,f.at(u),F+.85,1.15,2.05,o);pane(s,f,f.at(u),F+4.95,1.15,1.95,o);if(!mine)flat(s,f,f.at(u)-.55,f.at(u)+.55,.16,.62,0x2c3a42,.8,.09)}
   door(s,M.s,M.s.at(mid),F,1.5,2.75,{tone:0x6e3323,trim:0xa59e8c,kind:'glass'})
   for(const u of bays.filter((_,i)=>i%2===0&&Math.abs(bays[i]-.5)>7))for(const y of [F+.85,F+4.95])pane(s,W.n,W.n.at(u),y,1.15,2,o)
+  // Down to the cellar (hiiu-place.js manor): a low plank door in a stone frame that stands out of the plinth.
+  const K=ring(-10.3,-8.3,-17.25,-16.9);for(const k of 'new')washed(s,K[k],0,K[k].l,-base,2.12,0xa59e8c,.02,.3)
+  s.box(snow?0xe8edf0:0x8f8877,-9.3,2.17,-17.1,2.16,.12,.46);door(s,K.n,K.n.at(-9.3),-.1,1.3,1.95,{tone:0x4c3a2c,trim:0x8f8877})
   for(const [k,l] of [['e',[-14.2,-10.3]],['w',[-14.5,-10.6,-6.7]]])for(const v of l)for(const y of [F+.85,F+4.95])pane(s,W[k],W[k].at(v),y,1.15,2,o)
   for(const v of [-7,-1])pane(s,W.e,W.e.at(v),F+4.95,1.15,1.95,o)
   cornice(s,W,top);mansard(s,B,[[top,-.55],[top+3.1,2],[top+3.25,1.75],[top+6.3,9.75]],{snow})

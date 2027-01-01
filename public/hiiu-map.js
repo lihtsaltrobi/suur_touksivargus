@@ -10,9 +10,9 @@ function paint(canvas){
   const shore=()=>{c.beginPath();for(const r of land){r.forEach((q,i)=>c[i?'lineTo':'moveTo'](...at(...q)));c.closePath()}}
   for(const [w,t] of [[26,'#b7d5dd'],[12,'#c8e0e4']]){shore();c.strokeStyle=t;c.lineWidth=w;c.stroke()}
   shore();c.fillStyle='#dfe3c0';c.fill();c.strokeStyle='#6f7f6a';c.lineWidth=2.5;c.stroke()
-  c.textBaseline='middle';c.fillStyle='#2f4a52';c.textAlign='left';c.font='800 74px DM, Arial, sans-serif';c.fillText('Hiiumaa',46,70);c.font='600 25px DM, Arial, sans-serif';c.fillText('Mida saarel vaadata',50,124)
-  const mark=(x,y,t,colour)=>{c.beginPath();c.arc(x,y,19,0,7);c.fillStyle=colour;c.fill();c.strokeStyle='#fff';c.lineWidth=3;c.stroke();c.fillStyle='#fff';c.textAlign='center';c.font='800 22px DM, Arial, sans-serif';c.fillText(t,x,y+1)}
-  const name=(x,y,t,side,colour='#22343a')=>{const o={r:[28,0,'left'],l:[-28,0,'right'],t:[0,-35,'center'],b:[0,36,'center']}[side];c.textAlign=o[2];c.font='700 25px DM, Arial, sans-serif';c.lineWidth=6;c.strokeStyle='rgba(240,243,226,.92)';c.strokeText(t,x+o[0],y+o[1]);c.fillStyle=colour;c.fillText(t,x+o[0],y+o[1])}
+  c.textBaseline='middle';c.fillStyle='#2f4a52';c.textAlign='left';c.font='800 74px DM, Arial, sans-serif';c.fillText('Hiiumaa',46,70);c.font='600 30px DM, Arial, sans-serif';c.fillText('Mida saarel vaadata',50,126)
+  const mark=(x,y,t,colour)=>{c.beginPath();c.arc(x,y,20,0,7);c.fillStyle=colour;c.fill();c.strokeStyle='#fff';c.lineWidth=3;c.stroke();c.fillStyle='#fff';c.textAlign='center';c.font='800 22px DM, Arial, sans-serif';c.fillText(t,x,y+1)}
+  const name=(x,y,t,side,colour='#22343a')=>{const o={r:[30,0,'left'],l:[-30,0,'right'],t:[0,-35,'center'],b:[0,36,'center']}[side];c.textAlign=o[2];c.font='700 31px DM, Arial, sans-serif';c.lineWidth=6;c.strokeStyle='rgba(240,243,226,.92)';c.strokeText(t,x+o[0],y+o[1]);c.fillStyle=colour;c.fillText(t,x+o[0],y+o[1])}
   sights.forEach(([x,z,t,,side])=>name(...at(x,z),t,side));name(...at(...here),'Oled siin','t','#a3281f')
   sights.forEach(([x,z],i)=>mark(...at(x,z),String(i+1),'#2f6f5a'));mark(...at(...here),'•','#c0392f')
   return canvas

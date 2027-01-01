@@ -38,7 +38,7 @@ export function toll(slot,wind){
 // of its crew under earth. The sea is towards -v.
 export const PIT={r:4.6,wall:.45,bank:8.6,high:1.25}
 export function kahuripesa(s,{snow,g}){
-  const {r,wall,bank,high}=PIT,n=22,open=.62,arc=2*Math.PI-open*2,P=(i,R,y)=>{const a=open+arc*i/n;return [Math.sin(a)*R,y,Math.cos(a)*R]},grass=snow?SNOW:0x76853f
+  const {r,wall,bank,high}=PIT,n=22,open=.62,arc=2*Math.PI-open*2,P=(i,R,y)=>{const a=open+arc*i/n;return [Math.sin(a)*R,y,Math.cos(a)*R]},grass=snow?SNOW:0x7ea04a
   for(let i=0;i<n;i++){
     const k=.86+.18*s.r(),c=s.r()<.3?MOSSY:CONCRETE,out=j=>{const q=P(j,bank,0);return g(q[0],q[2])-.1}
     s.quad(P(i+1,r,-.4),P(i,r,-.4),P(i,r,high),P(i+1,r,high),c,k*.9);s.quad(P(i+1,r,high),P(i,r,high),P(i,r+wall,high),P(i+1,r+wall,high),snow?SNOW:c,k*1.1)

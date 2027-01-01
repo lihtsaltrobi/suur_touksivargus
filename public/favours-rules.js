@@ -4,6 +4,7 @@
 // for follows from the place, the hour and the weather when that one came, so every page has the same. The server
 // (server/favours.mjs) judges each step by its own clock and its own copy of the player and pays. Pure: the pages, the
 // server and the tests run this. Distances in metres, times in seconds.
+import {still} from './hushed-rules.js' // B2378
 import {dice,rolls,seedOf,parse,endOf,bornOf} from './shared-people-rules.js'
 import {placeAt,places,troublesAt,personAt,calm,stray,stay} from './helper-rules.js'
 import {ways as wordsOf,others,lookOf} from './helper-folk.js'
@@ -89,7 +90,7 @@ export function whoAsks(k,kind){
 // ---- Where everything of a favour stands. o: {ways, ok(x,z), doors, labels, water(x,z), height(x,z), x, z (the place),
 // place (its seed)}. Gives {at, a, spots, …} or null when there is no room for it here.
 const line=(ok,a,b,n=5)=>{for(let i=1;i<=n;i++)if(!ok(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n))return false;return true}
-const quiet=q=>Math.hypot(q.x-calm.x,q.z-calm.z)>calm.r
+const quiet=q=>Math.hypot(q.x-calm.x,q.z-calm.z)>calm.r&&!still(q.x,q.z)
 // Somebody on a verge, u along the street and n away from it.
 // B1982: all of it in steps (favouring()): to look through one square took 3 to 7 ms of one picture on a console.
 function* choose(list,r,ok){
