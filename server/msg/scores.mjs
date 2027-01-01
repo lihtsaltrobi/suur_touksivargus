@@ -2,13 +2,16 @@
 // {scores:{firsts:true}} the leaders of all games. A game with seasons also wants the season the page plays: put:{game,value,season}. A new leader is told to everyone, for the doors' labels.
 import {games,seasonOf} from '../../public/scores-rules.js'
 
+const LOOKS=8
 export const scoresField={
   scores(m,{s,p,now,c,w}){
     const o=m.scores,book=w.scores
     if(!o||typeof o!=='object'||!book||!p.uid)return
-    const write=o.put!==undefined,gate=write?'nextScore':'nextScoreLook'
-    if(now<(c[gate]||0))return
-    c[gate]=now+(write?1000:150)
+    const write=o.put!==undefined
+    // B2437: looks come in twos and threes (the doors' labels, the view opened, a game chosen). One dropped for coming within 150 ms of
+    // another was never answered, and the view said "Laen…" for good: so many in a second are answered instead.
+    if(write){if(now<(c.nextScore||0))return;c.nextScore=now+1000}
+    else{if(now>=(c.scoreLooks?.till||0))c.scoreLooks={till:now+1000,n:0};if(++c.scoreLooks.n>LOOKS)return}
     if(write){
       const {game,value,season}=o.put||{}
       if(typeof game!=='string')return
@@ -29,6 +32,7 @@ export const scoresField={
       return
     }
     if(typeof o.get==='string'){const r=book.view(o.get,p.uid);if(r.game)w.send(s,{scores:r});return}
+    if(o.all===true)return void w.send(s,{scores:{all:book.all(p.uid)}})
     if(o.firsts===true)w.send(s,{scores:{firsts:book.firsts()}})
   }
 }

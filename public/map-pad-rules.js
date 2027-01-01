@@ -30,7 +30,7 @@ export const onward=(w,h,dir)=>[ways[dir][0]*w/3,ways[dir][1]*h/3]
 export const glide=dt=>1-Math.exp(-11*dt)
 // What the buttons do, for the line at the bottom: [button, words] in order. where: map, card, list (beside or below it).
 export const help={
-  map:[['cross','vali'],['square','lisa teele'],['triangle','minu juurde'],['l1','missioonid'],['r1','filtrid ja takso'],['circle','sulge']],
+  map:[['cross','vali'],['square','lisa teele'],['triangle','minu juurde'],['l1','nimekirjad'],['r1','takso'],['circle','sulge']],
   card:[['cross','võta'],['circle','tagasi kaardile']],
   list:[['cross','ava'],['circle','tagasi kaardile']]
 }

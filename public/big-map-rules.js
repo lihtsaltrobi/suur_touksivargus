@@ -1,8 +1,14 @@
 // B2162: what of all there is stands on the big map, and with a name. Pure (big-map.js draws it).
-// The switches under the map, each with its sign. `more` holds what one seldom looks for. Towns, players and the way have none.
+// The kinds of places, each with its sign: a list in the column at the left (map-kinds.js) and a switch for showing it. `more` holds what one seldom looks for. Towns, players and the way have none.
 export const groups=[['story','Lugu','?'],['job','Tööd','!'],['game','Mängud','◆'],['shop','Poed','€'],['home','Kodud','⌂'],['station','Jaamad','R'],['sight','Vaated','★'],['more','Muu','+']]
 const own=new Set(groups.map(g=>g[0]))
 export const groupOf=kind=>kind==='town'?'':own.has(kind)?kind:'more'
+// B2435: the nearest places of a group to q: [{s, far}]. Of one name at one spot there is one.
+export function nearestOf(list,group,q,most=24){
+  const seen=new Set()
+  return list.filter(s=>s.name&&s.found!==false&&groupOf(s.kind)===group).map(s=>({s,far:Math.hypot(s.x-q.x,s.z-q.z)})).sort((a,b)=>a.far-b.far)
+    .filter(({s})=>{const k=s.name+Math.round(s.x/40)+','+Math.round(s.z/40);return !seen.has(k)&&seen.add(k)}).slice(0,most)
+}
 export const store='mapKinds'
 // The kinds switched off, as kept in the browser.
 export const readOff=text=>{try{const l=JSON.parse(text);return new Set(Array.isArray(l)?l.filter(k=>own.has(k)):[])}catch{return new Set()}}

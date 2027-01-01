@@ -35,6 +35,18 @@ export const games={
   'rekka-terve':{name:'Rekkajuht · tervet vedu järjest',unit:'n',min:1,max:1e6,server:true},
   kohver:{name:'30 päeva kohvriga',unit:'eur',min:1,max:1e9,server:true} // B2117: played by the server (server/kohver.mjs)
 }
+// B2437: how a game is drawn on the boards' first page: its sign and its short name.
+const signs={tehvandi:['ski','Tehvandi'],'race-ovaal':['car','Ovaal'],'race-sadam':['car','Sadama ring'],'race-kopli':['car','Kopli kiirrada'],tunnel:['car','Tunnel'],arena:['weapon','Depot 62'],
+  skate:['medal','Rulahoov'],varvitehas:['drop','Värvitehas'],raudkoridor:['weapon','Raudkoridor'],'run-park':['run','Hirvepark'],'run-run':['run','Vana jooks'],'run-scooter':['run','Vana tõuks'],
+  'gym-squat':['gym','Kükk'],'gym-bench':['gym','Rinnalt'],'gym-curl':['gym','Biitseps'],'gym-run':['gym','Jooksulint'],'blocks-streak':['medal','Klotsisõda'],eksam:['math','Viimane eksam'],
+  singalong:['medal','Ühislaul'],rap:['medal','Räpilahing'],tiibvari:['heli','Tiibvari'],kala:['fish','Suurim kala'],'rekka-km':['route','Rekka km'],'rekka-terve':['route','Terved veod'],kohver:['work','Kohver']}
+export const signOf=game=>signs[game]||['medal',games[game].name]
+// The order of the first page. all: {game: {n, first, mine}} of the server. Those one has played come first, the best place before the
+// others; then those somebody leads; idle are the games nobody has played yet. Pure.
+export function ranked(all){
+  const ks=Object.keys(games),played=ks.filter(k=>all[k]?.mine).sort((a,b)=>all[a].mine.rank-all[b].mine.rank||all[b].n-all[a].n)
+  return {played,others:ks.filter(k=>all[k]&&!all[k].mine).sort((a,b)=>all[b].n-all[a].n),idle:ks.filter(k=>!all[k])}
+}
 export const board={size:10,gap:1000,name:24}
 // Under which name the server's table keeps a game's rows, this season's or an earlier one's (0: there is none). The first
 // season has the plain name: its rows are where the release before seasons wrote them, and an older release goes on there.

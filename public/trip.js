@@ -471,6 +471,7 @@ export function trips({w,town,plugins,toast,center}){
     panel(){
       later()
       const text=performance.now()<until?word:adding?'Puuduta järgmist kohta · '+points.length+'/'+W.most:goal?summary().replace(goal.name+' · ',''):'Puuduta kohta või otsi'
+      title.hidden=!goal;info.hidden=!goal&&!adding&&performance.now()>=until // B2435: with nothing to say the map is whole
       const name=goal?goal.name:'Kaart';if(title.textContent!==name){title.textContent=name;title.classList.toggle('goal',!!goal);title.classList.toggle('long',name.length>16)}
       if(info.textContent!==text)info.textContent=text
       if(told){const s=starting(told.mission);if(s){told=s;drawCard(card(s))}else tell(null)}

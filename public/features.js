@@ -160,6 +160,7 @@ import './yacht-play.js' // B2079 // B2069: helicopters and boats of one's own
 import './seaboss.js' // B890
 import './mob.js' // B880: the masked gang and Don Kilu
 import './insure.js' // B886: insuring the shops of a street
+import './map-kinds.js' // B2435: the big map's lists of places
 import './phone-doors.js' // B2436: the phone's tiles for the chat and for oneself
 import './scores.js' // B966: the minigames' shared leaderboards
 import './powers.js' // B1042: Treener Välk and his superpowers

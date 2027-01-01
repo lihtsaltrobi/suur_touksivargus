@@ -270,11 +270,11 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
 #mapFind{position:absolute;z-index:2;top:clamp(10px,2.2vh,20px);right:calc(clamp(6px,1.4vw,22px) + 56px);width:min(340px,38vw)}
 #tripSearch{width:100%;height:48px;padding:0 18px;border:0;border-radius:0;background:var(--ink);color:#fff;font:700 17px 'DM Phone',DM,Arial}
 #tripSearch::placeholder{color:var(--dim);opacity:1}
-#tripKinds,#tripResults{background:var(--ink);padding:6px;max-height:calc((100dvh - var(--bar,120px) - 84px)/2);overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--line) transparent}
+#tripKinds,#tripResults{background:var(--ink);padding:6px;max-height:calc((100dvh - var(--bar,50px) - 84px)/2);overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--line) transparent}
 #tripKinds::before{content:"Lähimad";display:block;padding:6px 10px;color:var(--dim)}
 #tripKinds:not([hidden]){display:grid;grid-template-columns:1fr 1fr}
 #tripKinds button{text-align:left;padding:4px 10px}
-:is(#tripKinds,#mapKinds,#tripResults) i{font-style:normal;font-weight:1000}
+:is(#tripKinds,#tripResults) i{font-style:normal;font-weight:1000}
 #tripKinds i{display:inline-block;width:1.4em;color:var(--gold)}
 #tripKinds [aria-pressed=true]{color:var(--gold)}
 #tripResults button{display:grid;grid-template-columns:1.4em minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;padding:6px 10px;text-align:left;overflow-wrap:anywhere}
@@ -299,11 +299,11 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
 #whoAlone{display:none;margin:0;padding:0 18px 12px;color:var(--dim)}
 #who.alone #whoAlone{display:block}
 #who.shut :is(#whoList,#whoAlone){display:none}
-#zoom{position:absolute;z-index:1;right:clamp(6px,1.4vw,22px);bottom:calc(var(--bar,120px) + 14px);display:grid;gap:4px;justify-items:end}
+#zoom{position:absolute;z-index:1;right:clamp(6px,1.4vw,22px);bottom:calc(var(--bar,50px) + 14px);display:grid;gap:4px;justify-items:end}
 #zoom button{width:48px;padding:0;font-size:24px;font-weight:1000}
 #zoom #tripAll{width:auto;padding:0 12px;font-size:16px;font-weight:800}
 /* A story's start tells of itself. */
-#tripCard{position:absolute;z-index:2;left:var(--pad);bottom:calc(var(--bar,120px) + 14px);width:min(460px,calc(100vw - 100px));padding:16px 20px;background:var(--ink);border-left:6px solid var(--gold)}
+#tripCard{position:absolute;z-index:2;left:var(--pad);bottom:calc(var(--bar,50px) + 14px);width:min(460px,calc(100vw - 100px));padding:16px 20px;background:var(--ink);border-left:6px solid var(--gold)}
 #tripCard b{font-size:24px;font-weight:1000;line-height:1.1}
 #tripCard em{margin-left:12px;color:var(--gold);font-style:normal}
 #tripCard p{margin:6px 0}
@@ -314,9 +314,9 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
 #tripCard .why{margin-top:6px;color:#fff}
 #tripCard .acts{flex-wrap:wrap}
 /* B2418: the panel (map-panel.js): beside the map, or upright a sheet from below; shut it is only its name. */
-#atlas.side{--side:clamp(300px,30vw,400px)}
-#mapSide{position:absolute;z-index:1;left:0;top:0;bottom:calc(var(--bar,120px) - 28px);width:var(--side);display:flex;flex-direction:column;background:var(--ink)}
-#mapSide.shut{top:auto;left:var(--pad);bottom:calc(var(--bar,120px) + 14px);width:auto;max-width:calc(100vw - 2*var(--pad) - 80px)}
+#atlas.side{--side:clamp(270px,24vw,330px)}
+#mapSide{position:absolute;z-index:1;left:48px;top:50%;translate:0 -50%;max-height:min(560px,calc(100dvh - 24px));min-height:min(432px,calc(100dvh - 24px));width:var(--side);display:flex;flex-direction:column;background:var(--ink)}
+#mapSide.shut{top:auto;translate:none;min-height:0;left:var(--pad);bottom:calc(var(--bar,50px) + 8px);width:auto}
 #mapSide.shut:not(.pulled) :is(#mapSideBody,#mapSideTabs){display:none}
 #mapSideHead{display:flex;flex:none;align-items:center;gap:12px;padding:0 18px;text-align:left}
 #mapSideHead b{font-size:18px;font-weight:1000}
@@ -324,13 +324,11 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
 #mapSideHead strong{min-width:22px;padding:0 6px;background:var(--red);color:var(--ink);line-height:22px;text-align:center}
 #mapSideHead strong:empty{min-width:12px;height:12px;padding:0}
 #mapSideHead::after{content:"▴"}
-#mapSide:not(.shut) #mapSideHead{padding:14px var(--pad) 8px}
-#mapSide:not(.shut) #mapSideHead b{font-size:30px;line-height:1;letter-spacing:-.03em;transform:rotate(-2.5deg) skewX(-8deg);transform-origin:0 100%}
+#mapSide:not(.shut) #mapSideHead{padding:10px 14px 4px}
+#mapSide:not(.shut) #mapSideHead b{font-size:24px;line-height:1;letter-spacing:-.03em;transform:rotate(-2.5deg) skewX(-8deg);transform-origin:0 100%}
 #mapSide:not(.shut) #mapSideHead::after{content:"▾"}
-#mapSideTabs{display:flex;flex:none;padding:0 calc(var(--pad) - 10px)}
-#mapSideTabs button{padding:0 10px;color:var(--dim)}
-#atlas #mapSideTabs [aria-selected=true]{color:#fff;box-shadow:inset 0 -4px #fff}
-#mapSideBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 calc(var(--pad) - 10px) 44px;scrollbar-color:var(--line) transparent}
+#mapSideTabs{display:flex;flex:none;justify-content:space-between;padding:0 6px}
+#mapSideBody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 4px 14px;scrollbar-color:var(--line) transparent}
 #mapSideBody h3{margin:22px 10px 2px;font-size:24px;font-weight:1000;line-height:1.1;letter-spacing:-.02em}
 #mapSideBody section{margin-top:10px}
 #mapSideBody p{margin:4px 10px}
@@ -363,37 +361,47 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
 #atlas #mapSideBody .row[aria-current] :is(b,em){color:var(--ink)}
 #atlas #mapSideBody .row[aria-current] small{color:var(--line)}
 #mapSideBody button:focus-visible{outline-offset:-4px}
-.side :is(#trip,#tripCard){left:calc(var(--side) + var(--pad))}
-.side #trip{width:min(560px,100vw - var(--side) - 2*var(--pad) - min(340px,38vw) - 90px)}
+.side :is(#trip,#tripCard){left:calc(var(--side) + 48px + 14px)}
+.side #trip{width:min(460px,100vw - var(--side) - 48px - 2*var(--pad) - min(340px,38vw) - 60px)}
 .side #tripCard{width:min(460px,100vw - var(--side) - 120px)}
-#atlas:not(.side,.upright) #tripCard{bottom:calc(var(--bar,120px) + 72px)}
-.upright #mapSide{left:0;width:100%;max-width:none;bottom:calc(var(--bar,120px) - 32px)}
-.upright #mapSideHead{position:relative;min-height:56px;padding:12px var(--pad) 0;touch-action:none}
+#atlas:not(.side,.upright) :is(#trip,#tripCard){left:calc(48px + 14px)}
+.upright #mapSide{translate:none;min-height:0;max-height:none}
+.upright #mapSide:not(.shut){left:0;width:100%}
+.upright #mapSideHead{position:relative;touch-action:none}
 .upright #mapSide:not(.shut) #mapSideHead{padding-top:22px}
-.upright #mapSide.shut{padding-bottom:32px}
-.upright #mapSideHead::before{content:"";position:absolute;left:50%;top:7px;width:52px;height:5px;margin-left:-26px;background:var(--dim);transform:skewX(-8deg)}
+.upright #mapSide:not(.shut) #mapSideHead::before{content:"";position:absolute;left:50%;top:7px;width:52px;height:5px;margin-left:-26px;background:var(--dim);transform:skewX(-8deg)}
 .upright #mapSide:is(.half,.full,.pulled){z-index:2;top:auto;bottom:0;padding-bottom:0}
 .upright #mapSide.half{height:52dvh}
 .upright #mapSide.full{height:calc(100dvh - 64px)}
-.upright :is(#zoom,#who,#who.shut){bottom:calc(var(--bar,120px) + 46px)}
+.upright :is(#zoomIn,#zoomOut,#tripAll){display:none}
 .upright.sheet #zoom{bottom:calc(52dvh + 10px)}
 :is(.upright.sheet,.upright.told) #who,.upright.sheet :is(#trip .acts,#tripPoints,#tripEdit),.upright.told :is(#zoom,#mapSide){display:none}
 #atlas.upright #tripCard{left:0;bottom:0;width:100%;padding-bottom:max(18px,env(safe-area-inset-bottom))}
-/* The bar: what the map shows, and the taxi. */
-#mapBar{position:absolute;z-index:1;left:0;right:0;bottom:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 24px;padding:36px var(--pad) max(8px,env(safe-area-inset-bottom));background:var(--ink);clip-path:polygon(0 28px,100% 0,100% 100%,0 100%)}
-#mapKinds{display:flex;flex-wrap:wrap;gap:0 4px}
-#mapKinds button{display:flex;align-items:center;gap:9px;padding:0 10px;background:none;font-size:17px}
-#mapKinds i{display:grid;place-items:center;width:24px;height:24px;background:#fff;color:var(--ink);font-size:15px;transform:skewX(-8deg)}
-#mapKinds [aria-checked=false]{color:var(--dim);text-decoration:line-through}
-#mapKinds [aria-checked=false] i{background:none;color:var(--dim);box-shadow:inset 0 0 0 2px var(--line)}
-#ride{display:flex;align-items:center;gap:16px}
-#taxiInfo{color:var(--dim);max-width:220px;text-align:right}
-#atlas #taxi{min-height:52px;padding:0 26px;background:var(--gold);color:var(--ink);font-size:19px;font-weight:1000;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
-#atlas #taxi:disabled{opacity:1;background:var(--line);color:#fff}
+/* B2435: the column of signs at the left, as in GTA 6: the map is whole, a sign opens its list. */
+#mapRail{position:absolute;z-index:2;left:0;top:50%;translate:0 -50%;display:grid;max-height:calc(100dvh - 24px);overflow-y:auto;scrollbar-width:none}
+#atlas :is(#mapRail,#mapSideTabs) button{position:relative;display:grid;place-items:center;width:48px;height:48px;padding:0;background:var(--ink);color:#fff}
+:is(#mapRail,#mapSideTabs) i{display:grid;place-items:center;width:26px;height:26px;font-style:normal;font-size:16px;font-weight:1000;background:#fff;color:var(--ink);transform:skewX(-8deg)}
+:is(#mapRail,#mapSideTabs) button:first-child i{background:var(--gold)}
+#atlas :is(#mapRail,#mapSideTabs) button:is(:hover,[aria-selected=true]){background:var(--line)}
+#atlas :is(#mapRail,#mapSideTabs) [aria-selected=true]{box-shadow:inset 4px 0 var(--gold)}
+#atlas #mapSideTabs [aria-selected=true]{box-shadow:inset 0 -4px var(--gold)}
+:is(#mapRail,#mapSideTabs) .dot{position:absolute;right:7px;top:7px;width:10px;height:10px;background:var(--red);transform:skewX(-8deg)}
+#atlas:not(.upright) #mapSide.shut,.upright #mapRail{display:none}
+#mapSideBody :is(.place,.switch)>i{background:#fff}
+#mapSideBody .switch[aria-checked=false] :is(b){color:var(--dim);text-decoration:line-through}
+#mapSideBody .switch[aria-checked=false]>i{background:none;color:var(--dim);box-shadow:inset 0 0 0 2px var(--line)}
+/* The line of a controller's buttons and the taxi: each on a ground of its own size. */
+#mapBar{position:absolute;z-index:1;left:0;right:0;bottom:0;display:flex;align-items:end;justify-content:flex-end;gap:10px;padding:0 var(--pad) max(6px,env(safe-area-inset-bottom));pointer-events:none}
+#mapBar>*{pointer-events:auto}
+#mapKeys{margin-right:auto;padding:6px 12px;background:var(--ink);font-size:14px}
+#ride{display:flex;align-items:center;background:var(--ink)}
+#ride.idle #taxiInfo,#taxiInfo:empty{display:none}
+#taxiInfo{max-width:240px;padding:0 14px;font-size:14px;color:var(--dim)}
+#atlas #taxi{padding:0 16px;background:var(--gold);color:var(--ink);font-weight:1000}
+#atlas #taxi:disabled{opacity:1;background:var(--ink);color:var(--dim)}
 #atlas #taxi.bad{background:var(--red);color:var(--ink)}
-#sources{grid-column:1/-1;font-size:12px;font-weight:600;color:var(--dim)}
-#mapKeys{grid-column:1/-1;font-size:14px;padding:0 10px}
-@media(max-width:1100px){#taxiInfo{max-width:150px}}
+#sources{order:-1;margin-right:auto;font-size:12px;color:#fff;opacity:.75;text-shadow:0 0 3px var(--ink),0 0 3px var(--ink);pointer-events:none}
+#mapKeys:not([hidden])~#sources{display:none}
 @media(max-width:760px){
   #mapFind{left:var(--pad);width:auto;right:64px}
   #trip{top:80px;width:calc(100vw - 2*var(--pad));gap:6px}
@@ -402,13 +410,8 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
   #tripPoints{display:flex;overflow-x:auto;width:100%;max-height:none}
   #tripPoints button{flex:none;max-width:200px}
   #tripEdit b{display:none}
-  #who,#who.shut{top:auto;right:auto;left:var(--pad);bottom:calc(var(--bar,120px) + 14px);width:auto;max-width:calc(100vw - 100px);max-height:40vh}
-  #mapBar{grid-template-columns:minmax(0,1fr);gap:4px;padding-top:32px}
-  #mapKinds{display:grid;grid-template-columns:repeat(5,1fr);gap:2px 0}
-  #mapKinds button{flex-direction:column;justify-content:center;padding:2px 0;gap:3px;min-height:50px;font-size:14px}
-  .idle #taxiInfo{display:none} /* the line under the title says it */
-  #ride{flex-direction:column;align-items:stretch;gap:4px}
-  #taxiInfo{max-width:none;text-align:left}
+  #who,#who.shut{top:auto;right:auto;left:var(--pad);bottom:calc(var(--bar,50px) + 14px);width:auto;max-width:calc(100vw - 100px);max-height:40vh}
+  #sources{max-width:40vw}
   #tripCard{width:calc(100vw - 2*var(--pad));z-index:3}
 }
 @media(max-height:560px) and (min-width:640px){
@@ -416,17 +419,12 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
   #trip{gap:4px;width:38vw}
   #tripPoints{display:flex;max-height:none;overflow-x:auto;width:100%}
   #tripPoints button{flex:none;max-width:200px}
-  #mapBar{padding-top:22px;clip-path:polygon(0 16px,100% 0,100% 100%,0 100%)}
-  #mapKinds{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
-  #mapKinds button{flex:none;font-size:16px}
   #taxiInfo{display:none}
   #zoom{grid-auto-flow:column}
-  #tripCard,#atlas:not(.side,.upright) #tripCard{bottom:8px;max-height:calc(100dvh - 70px);overflow-y:auto}
-  #atlas.side{--side:300px}
+  #tripCard{bottom:8px;max-height:calc(100dvh - 70px);overflow-y:auto}
+  #atlas.side{--side:280px}
   .side #trip{display:none} /* there is no room for it beside the panel and the search */
-  #mapSide{bottom:calc(var(--bar,120px) - 16px)}
   #mapSide:not(.shut) #mapSideHead{padding-top:8px}#mapSide:not(.shut) #mapSideHead b{font-size:24px}
-  .side #tripCard{left:calc(var(--side) + 10px)}
 }
 @media(prefers-reduced-motion:no-preference){
   :is(#mapBar,#mapGoal){transition:translate .2s cubic-bezier(.2,.8,.3,1),opacity .2s}

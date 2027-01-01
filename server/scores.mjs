@@ -24,11 +24,22 @@ export function scoreBook(path=':memory:'){
     const rank=mine?(games[game].low?ahead:behind).get(key,mine.value,mine.value,mine.at).n+1:0
     return {top:top(game,season).map(r=>({name:r.name,value:r.value,...r.who===who&&{you:true}})),mine:mine?{value:mine.value,rank}:null}
   }
+  const above=Object.fromEntries([true,false].map(low=>[low,db.prepare(`SELECT who,name,value FROM scores WHERE game=? AND who<>? AND (value${low?'<':'>'}? OR value=? AND at<?) ORDER BY value ${low?'DESC':'ASC'},at DESC LIMIT 2`)]))
+  const below=Object.fromEntries([true,false].map(low=>[low,db.prepare(`SELECT who,name,value FROM scores WHERE game=? AND who<>? AND (value${low?'>':'<'}? OR value=? AND at>=?) ORDER BY value ${low?'ASC':'DESC'},at ASC LIMIT 1`)]))
+  // B2437: whom one stands between when the top is far: [{rank, name, value, you?}…], the two before and the one after.
+  function near(game,who){
+    const key=keyOf(game),low=!!games[game].low,r=one.get(key,who);if(!r)return null
+    const rank=(low?ahead:behind).get(key,r.value,r.value,r.at).n+1;if(rank<=board.size)return null
+    const of=(q,n)=>({rank:n,name:q.name,value:q.value}),up=above[low].all(key,who,r.value,r.value,r.at).reverse(),down=below[low].all(key,who,r.value,r.value,r.at)
+    return [...up.map((q,i)=>of(q,rank-up.length+i)),{...of(r,rank),you:true},...down.map(q=>of(q,rank+1))]
+  }
+  const many=db.prepare('SELECT COUNT(*) AS n FROM scores WHERE game=?')
   // This season's board, and in past the season's before it.
   function view(game,who){
     if(!Object.hasOwn(games,game))return {}
     const season=seasonOf(game)
-    return {game,...table(game,who,season),...season>1&&{past:table(game,who,season-1)}}
+    const by=who&&near(game,who)
+    return {game,...table(game,who,season),...by&&{near:by},...season>1&&{past:table(game,who,season-1)}}
   }
   const named=db.prepare('SELECT name FROM scores WHERE who=? ORDER BY at DESC LIMIT 1') // B2227: for one whose look is forgotten
   return {
@@ -44,6 +55,14 @@ export function scoreBook(path=':memory:'){
         return {...view(game,who),record,first:lead.who===who&&(was?.who!==who||was.value!==value)}
       }
       return {...view(game,who),record:false,first:false}
+    },
+    // B2437: every game at a glance: {game: {n players, first: {name, value, you?}, mine: {value, rank}}}, those nobody has played left out.
+    all(who){
+      const o={}
+      for(const g of Object.keys(games)){
+        const t=table(g,who,seasonOf(g)),r=t.top[0];if(r)o[g]={n:many.get(keyOf(g)).n,first:r,...t.mine&&{mine:t.mine}}
+      }
+      return o
     },
     // The leader of every game that has one: {game:{name,value}}.
     firsts(){const o={};for(const g of Object.keys(games)){const r=top(g)[0];if(r)o[g]={name:r.name,value:r.value}}return o},

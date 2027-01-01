@@ -35,12 +35,12 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
   // Zooms with the place under the pointer (px from the canvas' corner) kept where it is.
   function zoomAt(f,u,v){const old=zoom,a=fromCentre(u,W),b=fromCentre(v,H);scaleBy(f);x+=wheelShift(a,old,zoom);z+=wheelShift(b,old,zoom)}
   const at=(u,v)=>[x+fromCentre(u,W)/zoom,z+fromCentre(v,H)/zoom],X=u=>W/2+(u-x)*zoom,Y=v=>H/2+(v-z)*zoom
-  const covered=()=>['trip','mapFind','mapBar','tripCard','who','zoom','mapSide'].map(id=>$(id)).filter(e=>e&&!e.hidden).map(e=>{const r=e.getBoundingClientRect();return [r.left-4,r.top-4,r.right+4,r.bottom+4]}).filter(b=>b[2]-b[0]>8)
+  const covered=()=>['trip','mapFind','ride','mapKeys','tripCard','who','zoom','mapSide','mapRail'].map(id=>$(id)).filter(e=>e&&!e.hidden).map(e=>{const r=e.getBoundingClientRect();return [r.left-4,r.top-4,r.right+4,r.bottom+4]}).filter(b=>b[2]-b[0]>8)
   // B2418: px covered at the left and below by the panel, the card of a start and the bar: what is shown goes to the middle of the rest.
   const box=id=>{const e=$(id);return e&&!e.hidden&&e.getClientRects().length?e.getBoundingClientRect():null}
   function room(){
-    const side=box('mapSide'),card=box('tripCard'),bar=box('mapBar')
-    let left=0,bottom=bar?bar.height:0
+    const side=box('mapSide'),card=box('tripCard'),rail=box('mapRail')
+    let left=rail?rail.right:0,bottom=0
     if(side&&atlas.classList.contains('side'))left=side.right
     else if(side)bottom=Math.max(bottom,atlas.classList.contains('upright')?H-side.top:0)
     if(card)bottom=Math.max(bottom,H-card.top)
@@ -97,7 +97,9 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     free(){const a=document.activeElement;return !a||a===big||a===atlas||a===document.body},
     me(){goes=null;home();aim=true},
     // To the switches, the taxi and the search, and back to the map.
-    bar(){if(w.map.free())bar.querySelector('button')?.focus();else big.focus({preventScroll:true})},
+    bar(){if(w.map.free())$('taxi').focus();else big.focus({preventScroll:true})},
+    // B2435: what the map shows: [{id, sign, name, on(), turn()}…] (map-kinds.js), and where the nearest is counted from.
+    layers:()=>layers.filter(l=>!l.shown||l.shown()),center,
     // Debug tools: the metres under a point of the page.
     under(clientX,clientY){const r=big.getBoundingClientRect();return at(clientX-r.left,clientY-r.top)}}
 
@@ -335,13 +337,10 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
   addEventListener('resize',()=>{if(atlas.open)size()})
   $('zoomIn').onclick=()=>scaleBy(1.5);$('zoomOut').onclick=()=>scaleBy(1/1.5);$('mapMe').onclick=()=>{home();aim=false}
   // The switches: which kinds are on the map. Kept in the browser.
-  const bar=$('mapKinds'),switchOf=(id,sign,name,on,turn)=>{
-    const b=document.createElement('button'),i=document.createElement('i');b.type='button';b.dataset.kind=id;i.textContent=sign;b.append(i,name);b.setAttribute('role','switch')
-    const show=()=>b.setAttribute('aria-checked',String(on()));b.onclick=()=>{turn();show();laidAt=0;dirty=true};show();bar.append(b)
-  }
+  const layers=[],switchOf=(id,sign,name,on,turn,shown)=>layers.push({id,sign,name,on,shown,turn(){turn();laidAt=0;dirty=true}})
   for(const [id,name,sign] of groups)switchOf(id,sign,name,()=>!off.has(id),()=>{off.has(id)?off.delete(id):off.add(id);keep(store,writeOff(off))})
   switchOf('photo','▣','Aerofoto',()=>photo,()=>{photo=!photo;if(!photo)photos.clear();keep('mapPhoto',photo?'1':'0')})
-  let switched=0;const more=()=>{for(;switched<switches.length;switched++){const o=switches[switched];switchOf(o.id,o.sign,o.name,o.on,o.turn)}for(const o of switches)bar.querySelector('[data-kind='+o.id+']').setAttribute('aria-checked',String(o.on()))}
+  let switched=0;const more=()=>{for(;switched<switches.length;switched++){const o=switches[switched];switchOf(o.id,o.sign,o.name,o.on,o.turn)}}
   function order(){
     const cab=w.taxi,was=cab?.phase,why=cab?.order();if(why==null)return
     if(was){note='';return}

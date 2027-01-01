@@ -481,3 +481,22 @@ button.ph-row:hover{background:var(--s2)}
 .um-styled{grid-column:1/-1}
 .um-shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
 .um-shots img{display:block;width:100%;aspect-ratio:8/5;object-fit:cover}
+/* B2437: the leader boards: a picture for every game, and the three best on their steps. */
+.sc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.sc-tile{position:relative;display:grid;justify-items:start;gap:2px;min-height:104px;padding:12px;border:0;border-radius:16px;background:var(--s1);color:var(--tx);text-align:left;overflow-wrap:anywhere}
+.sc-tile .ph-i{width:26px;height:26px;color:var(--app)}
+.sc-tile b{font-size:var(--md);line-height:1.15}
+.sc-lead{font-size:var(--sm);color:var(--dim)}
+.sc-tile strong{font-size:var(--md);font-variant-numeric:tabular-nums}
+.sc-place{position:absolute;right:10px;top:10px;min-width:32px;padding:3px 8px;border-radius:10px;background:var(--s2);font-size:var(--md);font-weight:800;text-align:center}
+.sc-place.p1,.sc-step.s1 i{background:#ffca28;color:#172233}.sc-place.p2,.sc-step.s2 i{background:#d5deea;color:#172233}.sc-place.p3,.sc-step.s3 i{background:#e0a070;color:#172233}
+.sc-idle{display:flex;flex-wrap:wrap;gap:6px}
+.sc-free{display:flex;align-items:center;gap:6px;min-height:var(--tap);padding:0 12px;border:0;border-radius:12px;background:var(--s1);color:var(--dim);font-size:var(--sm)}
+.sc-free .ph-i{width:18px;height:18px}
+.sc-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:6px;text-align:center}
+.sc-step{display:grid;gap:2px;overflow-wrap:anywhere}
+.sc-step b{font-size:var(--md);line-height:1.15}.sc-step.you b{color:var(--app)}
+.sc-step span{font-size:var(--sm);color:var(--dim);font-variant-numeric:tabular-nums}
+.sc-step i{display:grid;place-items:center;border-radius:12px 12px 0 0;font-style:normal;font-size:var(--xl);font-weight:900}
+.sc-step.s1 i{height:92px}.sc-step.s2 i{height:66px}.sc-step.s3 i{height:48px}
+.sc-gap{margin-top:10px}

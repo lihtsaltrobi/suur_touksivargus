@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {groups,groupOf,readOff,writeOff,namesAt,opening,fitted,short,laidOut,rankOf,taxiText,FIRST} from '../public/big-map-rules.js'
+import {groups,groupOf,readOff,writeOff,namesAt,opening,fitted,short,laidOut,rankOf,taxiText,FIRST,nearestOf} from '../public/big-map-rules.js'
 import {SIZE,scaleOf,levelOf,wanted,boxOf,plansOf,wayClass,outlines} from '../public/map-ground-rules.js'
 import {woodRows,greenRows} from '../server/map-plan.mjs'
 import {kinds} from '../public/spots.js'
@@ -82,8 +82,21 @@ test('nothing of the older map is lost',()=>{
   has('the aerial photo',map,/'\/atlas\/'/,/'Aerofoto'/)
   has('the sources line',map,/\$\('sources'\)\.textContent=.*OpenStreetMap contributors.*Maa- ja Ruumiamet/)
   has('keys',map,/KeyT/,/KeyL/,/Enter/,/ArrowLeft/,/NumpadAdd/);has('wheel, fingers, pad',map,/onwheel/,/touches\.size>1/,/push\(a,b,zoomBy,dt\)/)
-  for(const id of ['big','trip','mapGoal','tripInfo','tripPoints','tripEdit','tripAdd','tripUndo','tripClear','tripSearch','tripKinds','tripResults','tripCard','zoomIn','zoomOut','mapMe','tripAll','mapKinds','taxi','taxiInfo','mapKeys','sources'])assert.ok(html.includes('id="'+id+'"'),id)
+  for(const id of ['big','trip','mapGoal','tripInfo','tripPoints','tripEdit','tripAdd','tripUndo','tripClear','tripSearch','tripKinds','tripResults','tripCard','zoomIn','zoomOut','mapMe','tripAll','taxi','taxiInfo','mapKeys','sources'])assert.ok(html.includes('id="'+id+'"'),id)
   assert.match(src('players.js'),/box\.id='who'/)
+})
+test('B2435: nothing lies over the map but a column of signs: no bar of switches, every list and the players shut at first',()=>{
+  const panel=src('map-panel.js'),list=src('map-kinds.js'),bar=css.match(/#mapBar\{[^}]*\}/)[0]
+  assert.ok(!html.includes('id="mapKinds"'));assert.doesNotMatch(bar,/background/)
+  assert.match(panel,/w\.map\.opening=[\s\S]{0,260}be\('shut'\)/);assert.match(src('players.js'),/let open=false/)
+  for(const m of list.matchAll(/import .*groups/g))assert.ok(m)
+  assert.match(list,/for\(const \[id,name,sign\] of groups\)if\(id!=='story'\)tab\(/);assert.match(src('story-book.js'),/tab\(\{id:'missions',name:'Missioonid',sign:/)
+  assert.match(list,/w\.map\.layers/)
+})
+test('B2435: a list has the nearest of its kind first, each once, none without a name or not yet found',()=>{
+  const at=(kind,name,x,more)=>({kind,name,x,z:0,...more}),l=[at('shop','Kaugel',900),at('shop','Ligi',10),at('shop','Ligi',12),at('atm','Sularaha',5),at('shop','',1),at('shop','Peidus',2,{found:false}),at('home','Kodu',3)]
+  assert.deepEqual(nearestOf(l,'shop',{x:0,z:0}).map(q=>[q.s.name,q.far]),[['Ligi',10],['Kaugel',900]])
+  assert.deepEqual(nearestOf(l,'more',{x:0,z:0}).map(q=>q.s.name),['Sularaha']);assert.equal(nearestOf(l,'shop',{x:0,z:0},1).length,1)
 })
 test('the window: the whole screen, no round corners or blur, still when motion is not wanted, words of 12 px and up',()=>{
   const own=css.slice(css.indexOf('/* B2162'),css.indexOf('/* B2165')) /* the map's own, not what follows in the file */;assert.match(own,/#atlas\{[^}]*width:100vw;height:100dvh/)

@@ -188,7 +188,7 @@ for(const [x,z,a] of q){for(const [u,v] of [[1.6,0],[-1.6,0],[0,1.4]]){await pag
     await h.press('right',80,700);const on=await page.evaluate(()=>test.bigMap.under);ok('the D-pad comes to rest on a sign',!!on,on)
     await h.press('X',80,500);ok('X sets the goal',await page.evaluate(()=>!!g.w.destination||!!g.w.trip?.points?.length||!document.getElementById('tripCard').hidden))
     await h.press('B',80,400);if((await see()).top!=='atlas')await h.press('View',600,900)
-    await h.press('RB',80,400);ok('RB goes to the switches',await page.evaluate(()=>!!document.activeElement.closest('#mapKinds')));await h.press('B',80,400);ok('B comes back to the map, which stays',await page.evaluate(()=>document.activeElement.id==='big'&&document.getElementById('atlas').open))
+    await h.press('RB',80,400);ok('RB goes to the taxi',await page.evaluate(()=>document.activeElement.id==='taxi'));await h.press('B',80,400);ok('B comes back to the map, which stays',await page.evaluate(()=>document.activeElement.id==='big'&&document.getElementById('atlas').open))
     await shot('map');note('letters: '+(await h.letters()).join(' | '));const l=await h.lost();if(l.length)note('lost: '+l.join(' | '))
     await h.press('LB',80,400);ok('the focus reaches the list',(await h.top()).on>=0);await h.press('B',80,400);await h.press('B',80,400);ok('B twice shuts it',(await see()).top!=='atlas')
   },

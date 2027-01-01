@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {games,fair,beats,shown,ofPlugin,tidyName,board} from '../public/scores-rules.js'
+import {games,fair,beats,shown,ofPlugin,tidyName,board,signOf,ranked} from '../public/scores-rules.js'
 import {scoreBook} from '../server/scores.mjs'
 import {scoresField} from '../server/msg/scores.mjs'
 
@@ -63,4 +63,19 @@ test('B966 every game sends its result with one line, the doors show the leader,
   assert.ok(readFileSync(new URL('../server/msg/fishing.mjs',import.meta.url),'utf8').includes("w.scores.put('kala'")) // B1943: weighed by the server
   const server=readFileSync(new URL('../server.mjs',import.meta.url),'utf8')
   for(const s of ['const scores=scoreBook(process.env.GRAFFITI_DB)','...scoresField,',"'insure','scores',",'scores.put(RUN,p.uid,p.name,ms,now)'])assert.ok(server.includes(s),s)
+})
+
+test('B2437 looks that come together are all answered: the page no longer waits for good; a flood is not',()=>{
+  const sent=[],w={scores:scoreBook(),send:(s,o)=>sent.push(o.scores),all(){}},p={uid:'u1',name:'Mari'},c={},ask=(o,now)=>scoresField.scores({scores:o},{s:1,p,now,c,w})
+  ask({firsts:true},1000);ask({all:true},1000);ask({get:'kala'},1010);ask({get:'skate'},1020)
+  assert.deepEqual(sent.map(m=>m.firsts?'firsts':m.all?'all':m.game),['firsts','all','kala','skate'])
+  for(let i=0;i<50;i++)ask({get:'kala'},1100);assert.equal(sent.length,8);ask({get:'kala'},2100);assert.equal(sent.length,9)
+})
+test('B2437 every game at a glance, and far from the top one sees whom one stands between',()=>{
+  const b=scoreBook();for(let i=0;i<14;i++)b.put('skate','p'+i,'P'+i,300-i,10+i);b.put('tunnel','p12','P12',30,1)
+  const a=b.all('p12');assert.deepEqual(Object.keys(a).sort(),['skate','tunnel']);assert.deepEqual(a.skate,{n:14,first:{name:'P0',value:300},mine:{value:288,rank:13}});assert.equal(a.tunnel.first.you,true)
+  assert.deepEqual(b.view('skate','p12').near.map(r=>[r.rank,r.name,!!r.you]),[[11,'P10',false],[12,'P11',false],[13,'P12',true],[14,'P13',false]])
+  assert.equal(b.view('skate','p3').near,undefined);for(let i=0;i<13;i++)b.put('kala','f'+i,'F',5,i);assert.deepEqual(b.view('kala','f12').near.map(r=>r.rank),[11,12,13],'ties go by time')
+  const {played,others,idle}=ranked(a);assert.deepEqual(played,['tunnel','skate']);assert.deepEqual(others,[]);assert.equal(idle.length,Object.keys(games).length-2)
+  for(const k of Object.keys(games)){const [sign,name]=signOf(k);assert.ok(name.length<=16,name);assert.match(readFileSync(new URL('../public/phone-ui.js',import.meta.url),'utf8'),new RegExp('\\b'+sign+":'M"),sign)}
 })

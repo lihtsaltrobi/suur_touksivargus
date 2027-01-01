@@ -1,7 +1,7 @@
-// B2418: the panel of the big map: lists that belong to places, beside the map on a computer and on a phone on its side, a sheet pulled up
-// from below on a phone held upright. Who has such a list gives it as plain sections (story-rows.js says what is in one), so the next one
+// B2418, B2435: the lists of the big map. As in GTA 6 (rob, 2.1.2027) a narrow column of signs stands at the left and the map is whole; a sign
+// opens its list beside it and shuts it again. On a phone held upright the signs stand over the list, in a sheet pulled up from below. Who has such a list gives it as plain sections (story-rows.js says what is in one), so the next one
 // (B2411, the sights) is one more tab() and needs nothing here:
-//   tab({id, name, sections: () => […], act(what, arg), line(): words beside the name while it is shut, asks(): how many wait for an
+//   tab({id, name, sign, sections: () => […], act(what, arg), line(): words beside the name while it is shut, asks(): how many wait for an
 //        answer, news(): what is new, seen(): they were seen, pulse(): a text that changes when the list must be drawn anew, opened()})
 // A row with a start shows it on the map: choosing one opens its card (trip.js), and a sign chosen on the map marks its row here. With the
 // keys (J) and a controller (LB) one goes to the panel and back; up and down go over its rows and the map goes along.
@@ -10,7 +10,7 @@ import {onSetup,onUi,testApi,w} from './game.js'
 const $=id=>document.getElementById(id),el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids.filter(k=>k!=null&&k!==''));return e}
 const tabs=[],folds=new Map(),signs={next:'✦',open:'✦',done:'✓',unknown:'?'}
 export const tab=o=>{tabs.push(o);return o}
-let box=null,head,title,line,count,row,body,atlas,on='',shape='',drawn='',next=0,sure='',sureTill=0,chosen=''
+let box=null,rail=null,head,title,line,count,row,body,atlas,on='',shape='',drawn='',next=0,sure='',sureTill=0,chosen=''
 const now=()=>tabs.find(t=>t.id===on)||tabs[0]
 const low=()=>innerHeight<=560&&innerWidth>=640,upright=()=>innerWidth<=760&&!low()
 // The shape: shut, or open beside the map; upright one of three heights. rob, 2.1.2027: the map opens whole, the list only when asked for.
@@ -43,6 +43,12 @@ function act(t,r,[text,what,arg,kind],i){
 }
 function one(t,r){
   const words=el('span','words',el('b','',r.name),r.word&&el('em','',r.word),r.sub&&el('small','',r.sub))
+  // B2435: a place the way is set to, and a line that shows or hides something on the map.
+  if(r.at||r.turn){
+    const b=button('',()=>r.turn?r.turn():lead(r.at),'row '+(r.turn?'switch':'place'),r.key);b.append(el('i','',r.sign),words);if(r.at)spots.set(b,r.at)
+    if(r.turn){b.setAttribute('role','switch');b.setAttribute('aria-checked',r.on)}else if(r.at.name===w.trip.goal?.name&&r.at.x===w.trip.goal.x)b.setAttribute('aria-current','true')
+    return b
+  }
   if(r.start){
     const b=button('',()=>choose(r.start,true),'row '+r.mark,'s/'+r.start);b.append(el('i','',signs[r.mark]||'·'),words);b.dataset.start=r.start
     if(r.start===chosen)b.setAttribute('aria-current','true')
@@ -55,7 +61,7 @@ function section(t,s){
   const h=fold?button('',()=>{folds.set(s.key,!open);draw(true)},'name','f/'+s.key):el('div','name');h.append(...name.filter(Boolean))
   if(fold)h.setAttribute('aria-expanded',open)
   const bar=s.part===undefined?null:el('div','part',el('i'));if(bar)bar.firstChild.style.width=s.part*100+'%'
-  return [s.group&&el('h3','',s.group),el('section','',h,...open?[s.line&&el('p','',s.line),bar,...s.rows.map(r=>one(t,r)),s.note&&el('p','note',s.note)]:[])]
+  return [s.group&&el('h3','',s.group),el('section','',s.title?h:null,...open?[s.line&&el('p','',s.line),bar,...s.rows.map(r=>one(t,r)),s.note&&el('p','note',s.note)]:[])]
 }
 function draw(force){
   if(!box||!atlas.open||shape==='shut')return tell()
@@ -65,15 +71,25 @@ function draw(force){
   const a=document.activeElement,had=body.contains(a)?a.dataset.key:null,y=body.scrollTop
   body.replaceChildren(...t.sections().flatMap(s=>section(t,s)).filter(Boolean));body.scrollTop=y
   if(had)([...body.querySelectorAll('button')].find(b=>b.dataset.key===had)||body.querySelector('button'))?.focus({preventScroll:true})
-  row.hidden=tabs.length<2
-  if(!row.hidden)row.replaceChildren(...tabs.map(q=>{const b=button(q.name,()=>{on=q.id;q.opened?.();draw(true)},'','t/'+q.id);b.setAttribute('role','tab');b.setAttribute('aria-selected',q===t);return b}))
+  row.hidden=!upright();if(!row.hidden)signsOf(row)
   tell()
 }
+// The signs of the lists: the column at the left, or the row over the sheet of a phone.
+function signsOf(to){
+  if(to.children.length!==tabs.length)to.replaceChildren(...tabs.map(q=>{
+    const b=button('',()=>turnTo(q.id,to===rail),'','t/'+q.id),d=el('em','dot');d.hidden=true;b.append(el('i','',q.sign||'✦'),d);b.title=q.name;b.setAttribute('aria-label',q.name);b.setAttribute('role','tab');return b}))
+  tabs.forEach((q,i)=>{const b=to.children[i],mine=q===now()&&shape!=='shut';if(b.getAttribute('aria-selected')!==String(mine))b.setAttribute('aria-selected',mine);b.querySelector('.dot').hidden=!(q.asks?.()||q.news?.().length)})
+}
+function turnTo(id,again){
+  if(again&&shape!=='shut'&&now().id===id)return be('shut')
+  on=id;now().opened?.();if(shape==='shut')be(upright()?'half':'open');else{draw(true);be(shape)}
+}
+function lead(s){w.trip.lead(s);if(upright())be('shut');else draw(true)}
 // The name, what is beside it while it is shut, and the marks on the map's buttons outside.
 const put=(e,t)=>{if(e.textContent!==t)e.textContent=t}
 function tell(){
   const asks=tabs.reduce((n,t)=>n+(t.asks?.()||0),0),news=!asks&&tabs.some(t=>t.news?.().length)
-  if(atlas.open){put(title,now().name);put(line,shape==='open'?'':tabs.map(t=>t.line?.()).find(Boolean)||'');put(count,asks?String(asks):'');count.hidden=!asks&&(!news||shape!=='shut')}
+  if(atlas.open){signsOf(rail);put(title,upright()&&shape==='shut'?'Nimekirjad':now().name);put(line,shape==='open'?'':tabs.map(t=>t.line?.()).find(Boolean)||'');put(count,asks?String(asks):'');count.hidden=!asks&&(!news||shape!=='shut')}
   for(const id of ['mapButton','openMap']){const d=$(id).querySelector('.dot');if(d){const text=id==='mapButton'&&asks?String(asks):'';put(d,text);if(d.hidden!==!(asks||news))d.hidden=!(asks||news)}}
 }
 export const changed=()=>draw(true)
@@ -93,13 +109,15 @@ function told(start,focus){
   if(b)b.scrollIntoView({block:'nearest'})
   if(!chosen&&focus)(shape==='shut'||!b?$('big'):b).focus({preventScroll:true})
 }
-const stops=()=>[...row.hidden?[]:row.querySelectorAll('button'),...body.querySelectorAll('button')]
+const stops=()=>[...body.querySelectorAll('button')]
+const column=()=>[...(upright()?row:rail).querySelectorAll('button')]
 function enter(){
   if(shape==='shut')be(upright()?'half':'open')
   const b=body.querySelector('[aria-current]')||body.querySelector('.row.next')||stops()[0]||head;b.focus();b.scrollIntoView({block:'nearest'});follow(b)
 }
-const follow=b=>{if(b.dataset.start)w.trip.peek(b.dataset.start)}
-function side(){const a=document.activeElement;box.contains(a)||$('tripCard').contains(a)?$('big').focus({preventScroll:true}):enter()}
+const spots=new WeakMap()
+const follow=b=>{const s=spots.get(b);if(b.dataset.start)w.trip.peek(b.dataset.start);else if(s)w.map.see(s,Math.max(.6,w.map.at().zoom))}
+function side(){const a=document.activeElement;box.contains(a)||rail.contains(a)||$('tripCard').contains(a)?$('big').focus({preventScroll:true}):enter()}
 // An arrow or the stick, inside the panel or the card: true when it was for them. pad: from the map itself any but down is the way here.
 function step(dir,pad){
   const a=document.activeElement,card=$('tripCard'),up=dir==='up'||dir==='down',go=b=>{if(b){b.focus();b.scrollIntoView({block:'nearest'});follow(b)}return true}
@@ -108,8 +126,16 @@ function step(dir,pad){
     if(up||i<0)return shape==='shut'?false:go(body.querySelector('[aria-current]')||stops()[0])
     l[Math.min(i,l.length-1)].focus();return true
   }
+  // B2435: on the signs: along them the list changes at once; the other way is into it, or to the map.
+  if(rail.contains(a)||row.contains(a)){
+    const l=column(),i=l.indexOf(a),along=upright()?dir==='left'||dir==='right':up,on_=dir==='down'||dir==='right'
+    if(along){const b=l[Math.max(0,Math.min(l.length-1,i+(on_?1:-1)))];b.focus();turnTo(tabs[l.indexOf(b)].id);column()[l.indexOf(b)].focus();return true}
+    if(!on_)return true
+    return go(stops()[0]||head)
+  }
   if(box.contains(a)){
     const l=stops(),i=l.indexOf(a)
+    if(upright()?dir==='up'&&i<=0:dir==='left'&&!a.previousElementSibling?.matches('.acts button')){column()[tabs.indexOf(now())]?.focus();return true}
     if(up)return go(l[Math.max(0,Math.min(l.length-1,i+(dir==='down'?1:-1)))])
     const beside=a.parentElement.matches('.acts')&&a[dir==='right'?'nextElementSibling':'previousElementSibling']
     if(beside)return go(beside)
@@ -148,7 +174,8 @@ onSetup(()=>{
   row=el('div');row.id='mapSideTabs';row.setAttribute('role','tablist');row.hidden=true
   body=el('div');body.id='mapSideBody'
   box=el('div','shut',head,row,body);box.id='mapSide';box.lang='et';box.setAttribute('role','region');box.setAttribute('aria-label','Nimekiri kaardi kõrval')
-  $('big').after(box);pull()
+  rail=el('div');rail.id='mapRail';rail.lang='et';rail.setAttribute('role','tablist');rail.setAttribute('aria-label','Mida kaardil otsida')
+  $('big').after(rail,box);pull()
   w.map.side=side;w.map.step=step;w.map.back=()=>{
     if(chosen){w.trip.untell(true);return true}
     if(!document.body.classList.contains('padmenu')||w.map.free())return false
@@ -157,7 +184,7 @@ onSetup(()=>{
   let was=''
   w.map.opening=()=>{
     if(w.trip&&!w.trip.toldOf.includes(told))w.trip.toldOf.push(told) // the trip comes later than this
-    was=key();be('shut');for(const t of tabs)t.opened?.();draw(true)
+    was=key();be('shut');for(const t of tabs)t.opened?.();draw(true);signsOf(rail)
   }
   addEventListener('resize',()=>{if(atlas.open&&key()!==was){was=key();be('shut')}})
   atlas.addEventListener('close',()=>{for(const t of tabs)t.seen?.();body.replaceChildren();drawn='';tell()})

@@ -54,7 +54,7 @@ const doing={
   goal(){const at=now.view?.go?.[0];if(at)w.trip?.lead({kind:'place',name:def().title,x:at[0],z:at[1]})}
 }
 const env=()=>{const m=known();return {list:m.list,next:m.next,fresh:m.fresh,book:mine.book,debug:now.debug,view:now.view,inside:inside(),running:running(),party:party.view,asks:party.asks,spots:starts(),far,metres:distance,name:n=>n===me()?'sina':nameOf(n)}}
-tab({id:'missions',name:'Missioonid',
+tab({id:'missions',name:'Missioonid',sign:'✦',
   sections:()=>[...rowsOf(env()),...more.flatMap(f=>f())],
   opened(){for(const f of opened)f()},
   act:(what,arg)=>doing[what]?.(arg),
