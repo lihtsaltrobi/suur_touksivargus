@@ -4,4 +4,6 @@ import riisa from './hike-riisa.js'
 import paaskyla from './hike-paaskyla.js'
 import nomme from './hike-nomme.js'
 import kakerdaja from './hike-kakerdaja.js'
-export const files=[viru,riisa,paaskyla,nomme,kakerdaja]
+import saaretirp from './hike-saaretirp.js'
+import orjaku from './hike-orjaku.js'
+export const files=[viru,riisa,paaskyla,nomme,kakerdaja,saaretirp,orjaku]

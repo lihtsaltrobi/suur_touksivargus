@@ -32,6 +32,8 @@ import {quaysAt,quayHeight} from './ferry-harbour-rules.js' // B2320
 import {hikesAt} from './hike-rules.js' // B2321
 import {hikeHeight,hikeWays,hikeCover,bogWaters} from './hike-ground.js'
 import {BOG_PAINT} from './hike-paint-rules.js'
+import {bareAt} from './bare-ground-rules.js' // B2378
+import {bare as hiiuBare,replaced as hiiuLot} from './hiiu-place.js'
 import {snowy} from './winter.js'
 import {varied} from './material-variety.js'
 import {floorAt as onLinnahall} from './linnahall-rules.js'
@@ -155,7 +157,7 @@ export function dropped(tile,b,streets,asPark=false){
   // Replace overlapping footprints with the station, including on adjacent tiles.
   if([stops,second].some(l=>l.some(s=>Math.hypot(s.x-tile.x,s.z-tile.z)<450&&inside({line},s.x,s.z,9))))return 'jaam on peal'
   // Hand-built models stand in for the generic blocks around Balti jaam.
-  if(excluded(line)||replaced(line)||ritaLot(line)||puhvetLot(line)||jogevaLot(line)||kaarealuneLot(line)||stadiumLot(line)||vargamaeLot(line)||vabaohuLot(line)||zooLot(line)||islandLot(line)||kardlaLot(line))return 'käsitsi tehtud mudel on peal' // B1083: and the bus station, B1402: Rita pood, B1403: Puhvet, B1431: Jõgeva, B1488: the kaarealune, B1508: Lilleküla stadium's stands, B1801: Vargamäe
+  if(excluded(line)||replaced(line)||ritaLot(line)||puhvetLot(line)||jogevaLot(line)||kaarealuneLot(line)||stadiumLot(line)||vargamaeLot(line)||vabaohuLot(line)||zooLot(line)||islandLot(line)||kardlaLot(line)||hiiuLot(line))return 'käsitsi tehtud mudel on peal' // B1083: and the bus station, B1402: Rita pood, B1403: Puhvet, B1431: Jõgeva, B1488: the kaarealune, B1508: Lilleküla stadium's stands, B1801: Vargamäe
   if(tile.marks?.length&&replaces(tile.marks,line))return 'landmarks.json joonistab selle' // B1414: landmark.js draws it from landmarks.json
   // A low canopy or kiosk on a mapped forecourt gives way to the drawn petrol station.
   if(h<12&&tile.fuel?.length){
@@ -390,11 +392,12 @@ export function city(root,plugins,warm=()=>()=>true){
     // B1276: an old town's ground is stone between its houses (stone-ground-rules.js).
     const town=townEdges(t.areas,x0,z0),stone=town.length?{town,houses:[...(t.blocks||[]).filter(b=>b.line?.length>3&&!b.base).map(b=>[b.line,...b.holes||[]]),...plansOn(t),...wallPlans(t)]}:null
     const bog=!stone&&t.hikes?.bog&&t.cover?bogWaters(t):null // B2321
-    const size=stone?STONE.size:bog?BOG_PAINT.size:PAINT.size
+    const bare=stone?null:bareAt(hiiuBare,x0,z0) // B2378
+    const size=stone?STONE.size:bog||bare?BOG_PAINT.size:PAINT.size
     const field=t.unraised?{x:t.x,z:t.z,grid:t.grid,grades:t.grades,lie:t.lie,at:pos.array}:null,heights=side>16&&!field?heightsOf(pos):null
     // B1728: the sea's shore for the sand, worked out in the same job unless an earlier build has it.
     const shore=knownShore(t)?.field||null,sea=shore?null:seaOf(t)
-    t.painting=groundWork({cover:t.cover,x0,z0,roads,heights,side,shore,sea,stone,field,bog});t.painting.sea=!!sea;t.painting.stone=!!stone
+    t.painting=groundWork({cover:t.cover,x0,z0,roads,heights,side,shore,sea,stone,field,bog,bare});t.painting.sea=!!sea;t.painting.stone=!!stone
     t.stone=null;t.ground.userData.stone=!!stone
     const map=new T.DataTexture(null,size,size,T.RGBAFormat)
     map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true

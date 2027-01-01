@@ -15,14 +15,14 @@ import {shoreField,softField} from './shore-rules.js'
 // to work it out from ({rects,near}, sea.js seaOf), and then the field and its softness come back with the paint, so
 // the sand and the water go by one shore and neither is worked out on the page's thread.
 // B1276: stone: an old town's outline and houses, for its stone ground (stone-ground-rules.js).
-// bog: the pools of a bog by a trail (B2321).
+// bog: the pools of a bog by a trail (B2321). bare: patches of other ground (B2378).
 // field: the tile {x, z, grid, grades, lie} and at, the corners of its ground mesh (x, y, z each), whose y are filled in: they come back
 // as `at`, with `fine`, the heights terrain() keeps.
-export function groundJob({cover,x0,z0,roads,heights,side,shore=null,sea=null,stone=null,field=null,bog=null}){
+export function groundJob({cover,x0,z0,roads,heights,side,shore=null,sea=null,stone=null,field=null,bog=null,bare=null}){
   const at=field&&{...field}
   if(field){raise(at,at.at);heights=yOf(at.at)}
   const made=!shore&&sea?shoreField(sea.rects,x0,z0,{near:sea.near}):null
-  const {size,data}=groundPaint(cover,x0,z0,roads,shore||made,stone,bog)
+  const {size,data}=groundPaint(cover,x0,z0,roads,shore||made,stone,bog,bare)
   return {size,data,normals:heights?gridNormals(heights,side,300/side):null,shore:made,soft:made&&softField(made),...at&&{at:at.at,fine:at.fine}}
 }
 function raise(t,at){for(let i=0;i<at.length;i+=3)at[i+1]=terrain(t,t.x+at[i],t.z+at[i+2])}

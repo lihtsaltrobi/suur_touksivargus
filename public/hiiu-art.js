@@ -11,13 +11,20 @@ import * as F from './old-farm-kit.js'
 import * as P from './hiiu-place.js'
 import * as X from './hiiu-cross-rules.js'
 import {cross,heap} from './hiiu-things.js'
+import {waterbed} from './sea.js'
+import {layHouse} from './lot-art.js'
+import * as S from './hiiu-spit.js'
+import * as H from './hiiu-houses.js'
 
 const parts=[]
 // A part of the island: its bounds [x0, z0, x1, z1] and what it puts on a tile.
 const part=(box,build)=>parts.push({box,build})
 floors.push(function*(t){
-  const mine=parts.filter(({box:[a,b,c,d]})=>a<t.x+150&&c>t.x-150&&b<t.z+150&&d>t.z-150),boards=P.boards.filter(b=>P.owns(t,b.x,b.z));if(!mine.length&&!boards.length)return
+  const mine=parts.filter(({box:[a,b,c,d]})=>a<t.x+150&&c>t.x-150&&b<t.z+150&&d>t.z-150),boards=P.boards.filter(b=>P.owns(t,b.x,b.z)),homes=P.near(t)||[]
+  for(const [x,z,r] of P.clear)if(Math.abs(x-t.x)<150+r&&Math.abs(z-t.z)<150+r)t.keep.push([x,z,r])
+  if(!mine.length&&!boards.length&&!homes.length)return
   const s=new F.Sheet(),snow=now.season==='winter'
+  for(const h of homes)yield* layHouse(t,s,h,H[h.id],snow)
   for(const q of mine){yield* q.build(t,s,snow);if(late())yield}
   for(const b of boards){
     const y=t.height(b.x,b.z);s.frame(b.x,y,b.z,b.a);stand(s,snow);sign(group(t.g,b.x,y,b.z,b.a),b.title,0,1.235,-.125,1,.085,'#3c5a3e','#ffffff').rotation.x=-.58
@@ -32,4 +39,14 @@ part([-119330,47150,-119200,47215],function*(t,s,snow){
   let n=0;for(const [x,z,a,h,lean,look] of X.old)if(P.owns(t,x,z)){cross(s,x,y(x,z),z,a,h,lean,look,snow);if(h>.85)t.props.push(post(x,z,.09,y(x,z)+h));if(++n%40===0&&late())yield}
   for(const [x,z,wood] of X.heaps)if(P.owns(t,x,z))heap(s,x,y(x,z),z,wood,snow)
   const wood=X.pines.filter(([x,z])=>P.owns(t,x,z));if(wood.length)grove(t.g,wood,y,(x,z,top)=>t.props.push(post(x,z,.28,top)))
+})
+// ---- Sääretirp: what grows and lies on the spit.
+const xs=S.trail.points.map(q=>q[0]),zs=S.trail.points.map(q=>q[1])
+part([Math.min(...xs)-60,Math.min(...zs)-60,Math.max(...xs)+60,Math.max(...zs)+60],function*(t,s,snow){
+  const y=(x,z)=>t.height(x,z),on=([x,z])=>P.owns(t,x,z),dry=(x,z)=>!waterbed(t,x,z);let n=0
+  for(const q of S.junipers)if(on(q)&&dry(q[0],q[1])){const [x,z,h,w]=q;S.juniper(s,x,y(x,z),z,h,w,snow);if(h>1)t.props.push(post(x,z,Math.min(.6,w*.55),y(x,z)+h*.8));if(++n%25===0&&late())yield}
+  for(const q of S.rocks)if(on(q)){const [x,z,w]=q;S.rock(s,x,y(x,z),z,w,snow);if(w>.7)t.props.push(post(x,z,w*.4,y(x,z)+w*.5));if(++n%25===0&&late())yield}
+  if(!snow)for(const [x,z,w] of S.pebbles)if(P.owns(t,x,z)&&dry(x,z)){S.pebble(s,x,y(x,z),z,w);if(++n%60===0&&late())yield}
+  for(const [x,z,h] of S.grass)if(P.owns(t,x,z)&&dry(x,z)){S.tuft(s,x,y(x,z),z,h);if(++n%60===0&&late())yield}
+  const c=S.cairn;if(P.owns(t,c.x,c.z)){S.pile(s,c.x,y(c.x,c.z),c.z,c,snow);t.props.push(post(c.x,c.z,c.r*.8,y(c.x,c.z)+c.h))}
 })

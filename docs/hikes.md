@@ -6,7 +6,7 @@ A trail is a data file: `public/hike-<id>.js`, a line in `public/hike-list.js` a
 
 | Field | What it is |
 |---|---|
-| `id`, `name`, `short`, `where`, `say` | its names, the county or town, one sentence for the board at its head |
+| `id`, `name`, `short`, `where`, `say` | its names, the county or town, one sentence for the board at its head; `rule`: what it asks of a walker, when that is not to keep to the boards |
 | `osm.via` | points `[x, z]` the way goes by, in the game's metres; the tool takes the shortest way on the map's paths between them. The first equal to the last makes a round. `osm.no`: bogs and boardwalks of the map left out, by number (Viru's ring round the tower, which has a deck of its own) |
 | `deck` | `wide` in metres, `lay` of the planks: `across` or `along`; `then`: `[[point, {wide, lay}]]`, from there on otherwise |
 | `mark` | the colour of the band on the posts and how many metres lie between them |

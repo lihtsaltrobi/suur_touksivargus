@@ -190,7 +190,7 @@ floors.push(function* rajad(t){
       s.box(PANEL,0,1.55,0,2.4,1.3,.06);for(const e of [-1,1])s.box(snow?K.colours.snow:0x6b6257,0,2.5,e*.2,2.9,.05,.5,0,0,1,0);s.box(DARK,0,2.44,0,2.8,.08,.12)
       const g=group(t.g,q.x,y,q.z,q.a),w=q=>Math.min(2.25,q.length*.13+.2)
       sign(g,trail.name,0,1.95,.04,w(trail.name),.27,'#3c5a3e','#ffffff');sign(g,km(trail)+(trail.round?' · ring':' · ühe otsa pikkus'),0,1.6,.04,1.9,.19,'#3c5a3e','#f2e3b0')
-      sign(g,'Püsi laudteel. Raba paraneb aeglaselt.',0,1.3,.04,2.2,.16,'#3c5a3e','#ffffff');sign(g,keeper,0,1.03,.04,1.2,.13,'#3c5a3e','#cfd8c4')
+      sign(g,trail.rule||'Püsi laudteel. Raba paraneb aeglaselt.',0,1.3,.04,2.2,.16,'#3c5a3e','#ffffff');sign(g,keeper,0,1.03,.04,1.2,.13,'#3c5a3e','#cfd8c4')
       t.props.push(slab(q.x,q.z,2.6,.2,y+2.4,q.a));t.keep.push([q.x,q.z,2.2])
     }
     if(late())yield

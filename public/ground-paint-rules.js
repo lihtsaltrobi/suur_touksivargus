@@ -6,6 +6,7 @@
 // localStorage.groundPhoto = '1' brings the photo back, for an A/B.
 import {CELL,SIDE,LAWN,WOODLAND,DRY,BOG,ground as coverColor} from './landcover-rules.js'
 import {BOG_PAINT,bogTint} from './hike-paint-rules.js'
+import {bareTint} from './bare-ground-rules.js'
 import {shoreAt,softAt} from './shore-rules.js'
 import {STONE,greens,stoneField,alphaOf,codeOf} from './stone-ground-rules.js'
 
@@ -72,8 +73,9 @@ export function coverAt(grid,x0,z0,x,z,out=[0,0,0],cells=classes(grid)){
 // B1276: stone: a tile of an old town: its outline and houses (stone-ground-rules.js stoneField); its map is finer
 // and says in the alpha where the ground is stone as well, and in the colour of the stone how far a wall is.
 // B2321: bog: the pools of a tile with a bog by a trail (hike-paint-rules.js): {pools, rings: the water's edges [x,z,...]}; its map is finer too.
-export function groundPaint(grid,x0,z0,roads=[],shore=null,stone=null,bog=null){
-  const N=stone?STONE.size:bog?BOG_PAINT.size:PAINT.size,step=300/(N-1),data=new Uint8Array(N*N*4),far=PAINT.reach,span=PAINT.reach+PAINT.inside
+// B2378: bare: the tile's patches of shingle, needles or gravel (bare-ground-rules.js); finer as well.
+export function groundPaint(grid,x0,z0,roads=[],shore=null,stone=null,bog=null,bare=null){
+  const N=stone?STONE.size:bog||bare?BOG_PAINT.size:PAINT.size,step=300/(N-1),data=new Uint8Array(N*N*4),far=PAINT.reach,span=PAINT.reach+PAINT.inside
   const gap=new Float32Array(N*N).fill(far),c=[0,0,0],cells=classes(grid)
   for(const {line,half} of roads)for(let k=1;k<line.length;k++){
     const [ax,az]=line[k-1],[bx,bz]=line[k],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz||1e-9,r=half+far
@@ -104,6 +106,7 @@ export function groundPaint(grid,x0,z0,roads=[],shore=null,stone=null,bog=null){
     coverAt(grid,x0,z0,x0+i*step,z0+j*step,c,cells)
     if(bog){const x=x0+i*step,z=z0+j*step,w=shareAt(moss,x0,z0,x,z);if(w>0){bogTint(x,z,bog.pools,edge[n],noise,c2);for(let k=0;k<3;k++)c[k]+=(c2[k]-c[k])*w}}
     if(shore)sand(shore,x0+i*step,z0+j*step,c)
+    if(bare)bareTint(bare,x0+i*step,z0+j*step,c,noise,shore&&shoreAt(shore,x0+i*step,z0+j*step))
     data[n*4]=Math.round(c[0]);data[n*4+1]=Math.round(c[1]);data[n*4+2]=Math.round(c[2])
     if(!paved)data[n*4+3]=Math.round(255*Math.max(0,Math.min(1,(gap[n]+PAINT.inside)/span)))
   }
