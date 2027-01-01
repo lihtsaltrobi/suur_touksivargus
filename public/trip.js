@@ -301,18 +301,18 @@ export function trips({w,town,plugins,toast,center}){
   // A place far away has no street loaded: the city's own word for that is „Eesti“.
   const streetAt=(x,z)=>{const s=town.street?.(x,z);return s==='Eesti'?'':s}
   // A tap on the map takes the named place under it, or the spot itself.
-  function under(x,z,scale){
+  function under(x,z,scale,name){
     const near=Math.min(20/scale,12000);let best=null,range=near
     const far=scale<.2
     for(const s of [...known(),...nation]){
       if((s.kind==='place'||s.small)&&scale<.02||s.kind==='story'&&!inSight.has(s.mission)||!api.shows(s))continue
       const d=Math.hypot(s.x-x,s.z-z)*(s.kind==='town'&&far?.5:1);if(d<range){range=d;best=s}
     }
-    return best||{kind:'place',name:streetAt(x,z)||'Valitud koht',x,z,reach:25}
+    return best||{kind:'place',name:name||streetAt(x,z)||'Valitud koht',x,z,reach:25}
   }
   // more: one more point (Ctrl, L or R1) also when the button „Lisa punkt“ is not down. A story's start tells of itself first.
-  function tap(x,z,scale,more=adding){
-    const spot=under(x,z,scale);adding_=more;shut()
+  function tap(x,z,scale,more=adding,name=''){ // name: of the sign the pad's cross rests on (B2428)
+    const spot=under(x,z,scale,name);adding_=more;shut()
     if(spot.kind==='story'){tell(spot);return w.map.show(spot,spot.story?known().filter(s=>s.story?.key===spot.story.key):[spot])}
     tell(null);place(spot,more)
   }
@@ -462,7 +462,7 @@ export function trips({w,town,plugins,toast,center}){
     // B2418: the start told of now and who hears of it; one chosen by its id, one only looked at, and a place led to from the panel.
     get told(){return told?.mission||''},toldOf,start,untell(focus){tell(null,focus)},peek(id){const s=starting(id);if(!s||told?.mission===id)return;tell(null);w.map.see(s,Math.max(.6,w.map.at().zoom))},
     lead(spot){tell(null);choose(spot);fit()},
-    load,choose,clear,tap:(x,z,scale,more)=>tap(x,z,scale,adding||!!more),line,badges,stories,roads,way,loaded,
+    load,choose,clear,tap:(x,z,scale,more,name)=>tap(x,z,scale,adding||!!more,name),line,badges,stories,roads,way,loaded,
     // B948: an ordered taxi's ride is the line on the map, followed from where the taxi is.
     show(points){const q=center();track=follow(points);planned={x:q.x,z:q.z,foot:walking()};lost=0;ferry=partial=false},
     status:()=>goal?points.length>1?fitLine('Mine järgmisse punkti: ',goal.name,' · '+farText(center(),goal)+' · 1/'+points.length):fitLine('Mine kaardil valitud kohta: ',goal.name,summary().slice(goal.name.length)):'',

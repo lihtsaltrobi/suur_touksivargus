@@ -72,7 +72,7 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
       const o=room(),u=X(s.x),v=Y(s.z);if(u<o.left+30||v>H-o.bottom-30||u>W-30||v<30)see(s)
     },
     // The point in the middle: the destination, or with more one more at the end of the way.
-    mark(more){if(!w.trip)return;aim=true;note='';const m=middle();w.trip.tap(...at(m.u,m.v),zoom,more);dirty=true},
+    mark(more){if(!w.trip)return;aim=true;note='';const m=middle(),q=on(m),to=goes||q||{};w.trip.tap(...to.x===undefined?at(m.u,m.v):[to.x,to.z],zoom,more,q?.name);dirty=true},
     // The pad: the right stick moves the map, the triggers zoom (gamepad.js, every frame while the map is on top).
     // B2428: both sticks; the map slows down under a sign and comes to rest on it (map-pad-rules.js).
     push(a,b,zoomBy,dt){
@@ -80,7 +80,7 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
       if(far>.01){
         const m=middle(),l=signs(),v=speed(far)*W*grip(l,m.u,m.v)*dt/zoom/far
         aim=true;x+=a*v;z+=b*v;dirty=true;goes=null;pushed=true
-      }else if(pushed){pushed=false;const m=middle(),t=signNear(signs(),m.u,m.v);goes=t&&{x:t.x,z:t.z}}
+      }else if(pushed){pushed=false;const m=middle(),t=signNear(signs(),m.u,m.v);goes=t}
       if(zoomBy){const m=middle();aim=true;zoomAt(Math.exp(zoomBy*FAST*dt),m.u,m.v)}
       if(goes){
         const m=middle(),[u,v]=at(m.u,m.v),f=glide(dt),p=goes.x-u,q=goes.z-v
@@ -91,7 +91,7 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     // B2428: the D-pad: the next sign that way, or a part of the map on.
     hop(dir){
       const m=middle(),o=room(),t=signNext(signs(),m.u,m.v,dir),[a,b]=onward(W-o.left,H-o.bottom,dir),[u,v]=goes?[goes.x,goes.z]:at(m.u,m.v)
-      aim=true;pushed=false;goes=t?{x:t.x,z:t.z}:{x:u+a/zoom,z:v+b/zoom};dirty=true
+      aim=true;pushed=false;goes=t||{x:u+a/zoom,z:v+b/zoom};dirty=true
     },
     // Whether the keys and the pad are on the map itself, not in its panel, on a card or in the bar.
     free(){const a=document.activeElement;return !a||a===big||a===atlas||a===document.body},
@@ -179,7 +179,8 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
   let laid=[],laidAt=0,named=new Set()
   let goes=null,pushed=false // B2428: where the map glides to under the pad's cross, and whether a stick moved it last
   // What can be come to: where each stands now; names of streets and players are none.
-  const signs=()=>laid.filter(q=>!q.t.street&&!q.t.person).map(q=>({u:X(q.t.x),v:Y(q.t.z),x:q.t.x,z:q.t.z}))
+  const signs=()=>laid.filter(q=>!q.t.street&&!q.t.person).map(q=>({u:X(q.t.x),v:Y(q.t.z),x:q.t.x,z:q.t.z,name:q.t.full||q.t.name}))
+  const on=m=>goes?.name!==undefined?goes:signNear(signs(),m.u,m.v,20) // the sign under the cross, or the one it is on its way to
   function things(){
     const me=center(),out=[],country=zoom<COUNTRY,add=(kind,q,name,more)=>{
       const u=X(q.x),v=Y(q.z);if(u<-20||v<-20||u>W+20||v>H+20)return
@@ -280,8 +281,8 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     // The player, on top of everything: a white arrow the way they look; at the edge when out of sight.
     const o=edge(X(me.x),Y(me.z),26);c.save();c.translate(o.u,o.v);c.rotate(o.out?o.turn+Math.PI/2:-(me.a||0));c.fillStyle=WHITE;c.strokeStyle=INK;c.lineWidth=7;c.lineJoin='round';c.beginPath();c.moveTo(0,-19);c.lineTo(13,14);c.lineTo(0,7);c.lineTo(-13,14);c.closePath();c.stroke();c.fill();c.restore()
     // B2428: in the middle of what is free, as that is where the window shows things; round a sign it opens up.
-    const m=aim&&middle(),on=m&&signNear(signs(),m.u,m.v,20)
-    if(m)for(const [col,px] of [[INK,7],[GOLD,3]]){c.strokeStyle=col;c.lineWidth=px;c.lineCap='butt';c.beginPath();const l=on?22:7;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(m.u+a*l,m.v+b*l);c.lineTo(m.u+a*(l+15),m.v+b*(l+15))}c.stroke()}
+    const m=aim&&middle(),round=m&&signNear(signs(),m.u,m.v,20)
+    if(m)for(const [col,px] of [[INK,7],[GOLD,3]]){c.strokeStyle=col;c.lineWidth=px;c.lineCap='butt';c.beginPath();const l=round?22:7;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(m.u+a*l,m.v+b*l);c.lineTo(m.u+a*(l+15),m.v+b*(l+15))}c.stroke()}
     const spot=m?[m.u,m.v]:hover;if(spot)tell(...spot)
     dirty=false
   }

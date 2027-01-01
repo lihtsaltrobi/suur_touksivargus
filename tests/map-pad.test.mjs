@@ -36,6 +36,6 @@ test('the line at the bottom names a button once, in few words, for both makers'
 })
 test('the cross, what it takes and what the triggers zoom about are one place: the middle of what the window leaves free',()=>{
   const map=src('big-map.js'),pad=src('gamepad.js')
-  assert.match(map,/mark\(more\)\{[^}]*const m=middle\(\);w\.trip\.tap\(\.\.\.at\(m\.u,m\.v\)/);assert.match(map,/zoomAt\(Math\.exp\(zoomBy\*FAST\*dt\),m\.u,m\.v\)/);assert.match(map,/const m=aim&&middle\(\)/)
+  assert.match(map,/mark\(more\)\{[^}]*const m=middle\(\),q=on\(m\)[^\n]*at\(m\.u,m\.v\)/);assert.match(map,/zoomAt\(Math\.exp\(zoomBy\*FAST\*dt\),m\.u,m\.v\)/);assert.match(map,/const m=aim&&middle\(\)/)
   assert.match(pad,/w\.map\.hop\(dir\)/);assert.match(pad,/w\.map\.me\(\)/);assert.match(pad,/w\.map\.bar\(\)/)
 })
