@@ -1,5 +1,6 @@
 //! The core: what every platform has in common (docs/tuum.md). It knows no graphics library and no script engine; the host
 //! writes into its memory, calls these functions and reads the answer from its memory. All numbers are little-endian f32 / u32.
+mod cloth;
 mod join;
 #[cfg(not(target_arch = "wasm32"))]
 mod node;
@@ -67,6 +68,47 @@ pub unsafe extern "C" fn scene_lay(s: *mut Scene, rows: usize) {
 #[no_mangle]
 pub unsafe extern "C" fn scene_walk(s: *mut Scene) -> u32 {
     (*s).walk() as u32
+}
+
+/// Cloth in the wind (cloth.rs, public/cloth-flags.js). Not every core has it: a page asks whether the function is there.
+#[no_mangle]
+pub extern "C" fn cloth_new() -> *mut cloth::Loom {
+    Box::into_raw(Box::default())
+}
+/// # Safety
+/// `l` is a living loom.
+#[no_mangle]
+pub unsafe extern "C" fn cloth_drop(l: *mut cloth::Loom) {
+    drop(Box::from_raw(l))
+}
+/// Where the numbers of an order go, with room for at least `n` f32 of them.
+/// # Safety
+/// `l` is a living loom.
+#[no_mangle]
+pub unsafe extern "C" fn cloth_io(l: *mut cloth::Loom, n: usize) -> *mut f32 {
+    if (*l).io.len() < n {
+        (*l).io.resize(n, 0.0);
+    }
+    (*l).io.as_mut_ptr()
+}
+/// # Safety
+/// `l` is a living loom.
+#[no_mangle]
+pub unsafe extern "C" fn cloth_order(l: *mut cloth::Loom, what: u32, n: usize) -> f64 {
+    (*l).order(what, n)
+}
+/// A picture of `dt` seconds for `rows` cloths; answers for how many points `cloth_out` has room: their places, then their normals.
+/// # Safety
+/// `l` is a living loom.
+#[no_mangle]
+pub unsafe extern "C" fn cloth_run(l: *mut cloth::Loom, rows: usize, points: usize, dt: f64) -> usize {
+    (*l).run(rows, points, dt as f32)
+}
+/// # Safety
+/// `l` is a living loom.
+#[no_mangle]
+pub unsafe extern "C" fn cloth_out(l: *mut cloth::Loom) -> *const f32 {
+    (*l).out.as_ptr()
 }
 
 /// The shapes the things of a tile are of, and the jobs that join those things into a few meshes (join.rs, public/tuum-join.js).

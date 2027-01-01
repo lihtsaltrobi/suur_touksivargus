@@ -74,6 +74,12 @@ face! {
     scene_at(a) crate::scene_at(a[0] as usize as *mut _, a[1] as u32) as usize as f64;
     scene_lay(a) { crate::scene_lay(a[0] as usize as *mut _, a[1] as usize); 0.0 };
     scene_walk(a) crate::scene_walk(a[0] as usize as *mut _) as f64;
+    cloth_new(_a) crate::cloth_new() as usize as f64;
+    cloth_drop(a) { crate::cloth_drop(a[0] as usize as *mut _); 0.0 };
+    cloth_io(a) crate::cloth_io(a[0] as usize as *mut _, a[1] as usize) as usize as f64;
+    cloth_order(a) crate::cloth_order(a[0] as usize as *mut _, a[1] as u32, a[2] as usize);
+    cloth_run(a) crate::cloth_run(a[0] as usize as *mut _, a[1] as usize, a[2] as usize, a[3]) as f64;
+    cloth_out(a) crate::cloth_out(a[0] as usize as *mut _) as usize as f64;
     join_new(_a) crate::join_new() as usize as f64;
     join_drop(a) { crate::join_drop(a[0] as usize as *mut _); 0.0 };
     join_shape(a) crate::join_shape(a[0] as usize as *mut _, a[1] as usize as *const u32, a[2] as usize) as f64;
