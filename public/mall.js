@@ -156,7 +156,7 @@ function room(c,door){
       const i=door.inside,root=v.root
       world={m,doors:c.doors,going:false,n:door.level,lift:mallLift(m,root),shop:null,bench:null,good:{x:i.x,z:i.z,y:i.y},levels:new Map(),work:null,steps:escalators(m,root),left:true}
       for(const l of m.levels)world.levels.set(l.n,{l,g:null,base:null,parts:[],people:[],seated:[],shops:[],work:null,
-        text:m.name+' · '+l.n+'. korrus · '+l.title+' · lift, trepp ja eskalaatorid keskel · uksed viivad tänavale'})
+        text:m.name+' · '+l.n+'. korrus · '+l.title+(m.links.some(k=>!k.way)?' · lift, trepp ja':' · lift ja')+' eskalaatorid keskel · uksed viivad tänavale'})
       v.warp(i.x,i.z,i.a);p.y=i.y+.09;v.solids=world.lift.solids(levelOf(m,door.level))
       // The floor's shell and the stretches round the door stand before the first picture.
       const rec=world.levels.get(door.level);rec.work=raise(m,rec.l,root,rec)
@@ -251,7 +251,7 @@ function prompts(m,rec,t){
     if(p.moving||p.jump||Math.hypot(p.x-world.bench.x,p.z-world.bench.z)>.5){world.bench=null;delete p.bench;net.update()}
     else{p.y=yOf(m,world.n)+.505;G.vy=0;G.grounded=true;w.prompt('E','Tõuse pingilt',()=>{const b=world.bench;world.bench=null;delete p.bench;p.x=b.x-Math.sin(p.a)*.75;p.z=b.z-Math.cos(p.a)*.75;p.y=yOf(m,world.n)+.09;net.update()});return 'E tõuse'}
   }
-  if(world.lift.prompt(world.n))return world.lift.moving?m.name+' · lift sõidab':rec.text
+  if(world.lift.prompt(world.n))return m.name+(world.lift.moving?' · lift sõidab':world.lift.riding?' · lift · '+world.n+'. korrus':rec.text.slice(m.name.length)) // short in the car: it hangs over the plate with the buttons
   if(world.shop){
     const s=rec.shops.find(s=>s.u===world.shop)
     if(s){const said=[];for(const o of s.more){const text=o.tick?.(t);if(text)said.push(text)}return [s.place.name,...said].join(' · ')}
