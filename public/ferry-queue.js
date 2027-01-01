@@ -91,7 +91,7 @@ function boxes(x,z,y,r,car,clock=false){
 // m it can go along its way before it touches anything, no further than `reach`; hit: whom. What goes the same way is as much further off as it needs to stop.
 let hit=null
 function room(o,c,st,q,t,reach){
-  const way=wayFor(o,c,st.l,st.p||st.n?st:null),{car}=c,half=c.half+.1,wide=c.side+.16,y=c.y;hit=null
+  const way=wayFor(o,c,st.l,st.p||st.n?st:null),{car}=c,half=c.half+.1,wide=c.side+(st.o?.08:.16),y=c.y;hit=null
   const fx=-Math.sin(q.a),fz=-Math.cos(q.a);boxes(q.x+fx*reach/2,q.z+fz*reach/2,y,reach/2+c.half+4,car,!c.st)
   if(!about.n)return Infinity
   let but=0
@@ -104,7 +104,9 @@ function room(o,c,st,q,t,reach){
     if(st.s+m>way.S+.3)break
     way.pose(st.s+m,q2);seen(o,st,t,q2)
     const i=touches(q2.x,q2.z,q2.a,half,wide,but);if(!i)continue
-    hit=who[i-1];const v=(hit.v??hit.speed??0)*Math.cos((hit.a??q.a)-q2.a);return Math.max(0,m-.6-(v>.3?st.v*.45:0))+(v>.3?v*v/6.4:0)
+    hit=who[i-1];const v=(hit.v??hit.speed??0)*Math.cos((hit.a??q.a)-q2.a);
+    // On the road it stops as far off as one who may have to steer round that, in the lanes and on board close behind.
+    return Math.max(0,m-.6-(st.l%3?0:q.deck?0:1.9)-(v>.3?st.v*.45:0))+(v>.3?v*v/6.4:0)
   }
   return Infinity
 }
@@ -190,7 +192,11 @@ function drive(o,c,t,dt,deck){
     if(lead&&!is?.done&&!st?.done&&(sets||v>.05)){
       const reach=v*v/6+v*.5+2.6,free=room(o,c,st||is,q,t,reach)
       if(!st&&free<Infinity&&Math.sqrt(6.4*Math.max(0,free-.35))<Math.max(v-.4,.5)){st=own(o,c,t,is);c.why=hit}
-      if(st){c.free=free;if(free<Infinity)c.why=hit}
+      if(st){
+        c.free=free;if(free<Infinity)c.why=hit
+        // Something left standing in the road: round it at once if there is room, as anybody would.
+        if(free<Infinity&&left(hit)&&!q.deck&&st.s>0&&!(t<(c.tryAt||0))){c.tryAt=t+4;if(around(o,c,st,q,t))c.free=Infinity}
+      }
       waits(o,c,st,q,t,dt,free)
     }else if(st)c.free=Infinity
   }else if(st)c.free=c.go||lead?Infinity:0
@@ -225,26 +231,25 @@ function off(o,c,st,t,q){
   if(Math.hypot(was.x-q.x,was.z-q.z)<.12&&Math.abs(Math.sin(was.a-q.a))<.03)return
   st.p=kept(o,st,t,q);st.s=0;st.v=0;st.o=null;c.go=false;c.goAt=t-1;c.tellAt=0
 }
+const left=h=>!!h&&!!h.ride&&!(Math.abs(h.v??h.speed??0)>.2)&&!h.of?.ferry&&!(h.of&&!h.of.crash)
 // Blocked: it hoots, now and then, and when what stands there stays, it tries to get past it.
 function waits(o,c,st,q,t,dt,free){
   if(!st||free>1.6||st.v>.2){c.stuck=0;return}
   c.stuck=(c.stuck||0)+dt
   const queued=hit?.of?.ferry&&!hit.of.ferry.stuck||hit?.queued
   if(c.stuck>1.6&&!queued&&t>(c.honkAt||0)){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<70)honk(d,c.car.actor.position);c.honkAt=t+3.5+c.i%4}
-  const stays=hit&&hit.ride&&!(Math.abs(hit.v??hit.speed??0)>.2)&&!hit.of?.ferry&&!(hit.of&&!hit.of.crash)
-  if(stays&&c.stuck>9&&!(t<(c.tryAt||0))&&!q.deck&&st.s>0){c.tryAt=t+5;around(o,c,st,q,t)}
 }
-const tries=[[-2.6,0],[2.6,0],[-3.4,0],[3.4,0],[-3,2.5],[3,2.5],[-4.2,3.5],[4.2,3.5]]
+const tries=[[-2.6,0],[2.6,0],[-3.4,0],[3.4,0],[-4.4,0],[4.4,0],[-3,1.6],[3,1.6],[-4.2,1.6],[4.2,1.6],[-4.2,3.5],[4.2,3.5]]
 function around(o,c,st,q,t){
-  const p0=kept(o,st,t,q),far=Math.max(12,2*(hulls[hit.type]?.size[1]||5)+8)
+  const p0=kept(o,st,t,q);c.tried=[];const far=Math.max(12,2*(hulls[hit.type]?.size[1]||5)+8)
   for(const [by,back] of tries){
     const s2={...st,p:p0,o:[by,far,back],s:0,v:0},way=wayFor(o,c,st.l,s2)
-    boxes(q.x,q.z,c.y,far+8,c.car);let ok=true
+    boxes(q.x,q.z,c.y,far+8,c.car);let ok=true;const now=touches(q.x,q.z,q.a,c.half+.05,c.side+.3),but=now?1<<now-1:0
     for(let m=.5;ok&&m<Math.min(way.S,far+back*2+4);m+=.5){
-      way.pose(m,q2);if(touches(q2.x,q2.z,q2.a,c.half+.05,c.side+.1))ok=false
-      else for(const b of G.walls)if(b.h>c.y+.4&&!((b.base??-1e9)>c.y+1.6)&&Math.abs(b.x-q2.x)<9&&Math.abs(b.z-q2.z)<9&&against(b,q2,c)){ok=false;break}
+      way.pose(m,q2);const i=touches(q2.x,q2.z,q2.a,c.half+.05,c.side+.25,but);if(i){ok=false;c.tried.push([by,back,m,who[i-1].type||'person'])}
+      else for(const b of G.walls)if(b.h>c.y+.4&&!((b.base??-1e9)>c.y+1.6)&&Math.abs(b.x-q2.x)<9&&Math.abs(b.z-q2.z)<9&&against(b,q2,c)){ok=false;c.tried.push([by,back,m,'wall',b.w,b.d,b.h-c.y]);break}
     }
-    if(ok){Object.assign(st,{p:s2.p,o:s2.o,s:0,v:0});c.go=true;c.goAt=t-1;c.tellAt=0;c.stuck=0;return true}
+    if(ok){Object.assign(st,{p:s2.p,o:s2.o,s:0,v:Math.min(st.v,3)});c.go=true;c.goAt=t-1;c.tellAt=0;c.stuck=0;return true}
   }
 }
 // Whether one of its corners or the middle of a side is in the box b (shapes.js solid).
@@ -350,5 +355,5 @@ function passing(y){
   }
   return {gates,over}
 }
-testApi({ferryQueue:{trips,lists,due,tell:()=>words,cars:()=>[...trips.values()].flatMap(o=>o.cars.filter(c=>c.x!==undefined&&c.is).map(c=>({id:c.id,key:c.key,type:c.type,color:c.color,x:c.x,y:c.y,z:c.z,a:c.a,v:c.pace,is:c.is,l:(c.st||{}).l,st:c.st&&{...c.st},lead:c.lead,deck:!!c.deck,real:!!c.car,stuck:c.stuck||0,why:c.why&&{...c.why.of?{car:c.why.of.ferry?c.why.of.ferry.i:c.why.of.id}:{},kind:c.why.kind,ride:c.why.ride,x:c.why.x,z:c.why.z,v:c.why.v},i:c.i,trip:o.key,plan:[c.lane,c.slot,c.u,c.v].map(n=>+n.toFixed(1))}))),
+testApi({ferryQueue:{trips,lists,due,tell:()=>words,cars:()=>[...trips.values()].flatMap(o=>o.cars.filter(c=>c.x!==undefined&&c.is).map(c=>({id:c.id,key:c.key,type:c.type,color:c.color,x:c.x,y:c.y,z:c.z,a:c.a,v:c.pace,is:c.is,l:(c.st||{}).l,st:c.st&&{...c.st},lead:c.lead,deck:!!c.deck,real:!!c.car,stuck:c.stuck||0,tried:c.tried,why:c.why&&{...c.why.of?{car:c.why.of.ferry?c.why.of.ferry.i:c.why.of.id}:{},kind:c.why.kind,ride:c.why.ride,x:c.why.x,z:c.why.z,v:c.why.v},i:c.i,trip:o.key,plan:[c.lane,c.slot,c.u,c.v].map(n=>+n.toFixed(1))}))),
   get gone(){return [...gone]},get at(){return was},planned,poseOf,meshes:()=>[whole,plain].map(m=>m?.meshes)}})

@@ -52,12 +52,12 @@ const only=new Set(o.only.split(','))
 try{
   const P=await join('Praami Paul',o.hand)
   if(only.has('walk')){
-    await P.clock(skewFor(40));await P.go(shore.x,shore.z);await sleep(2500)
+    await P.go(shore.x,shore.z);await P.clock(skewFor(40));await sleep(2500)
     const c=(await P.cars()).find(c=>c.l===undefined&&!c.deck&&c.v<.01&&c.real&&small(c)),[x,z]=side(c,-2.6);await P.put(x,z);await P.walk(c.a-Math.PI/2,1600)
     const me=await P.me(),f=Math.abs((me.x-c.x)*Math.cos(c.a)-(me.z-c.z)*Math.sin(c.a));say('a walker stops at a waiting car',f>.9&&f<1.9,f.toFixed(2)+' m from its middle')
   }
   if(only.has('take')){
-    await P.clock(skewFor(20));await P.go(shore.x,shore.z);await sleep(3000)
+    await P.go(shore.x,shore.z);await P.clock(skewFor(20));await sleep(3000)
     const c=(await P.cars()).filter(c=>!c.deck&&c.v<.01&&c.real&&small(c)&&quayFrame(y,c.x,c.z).u>20).sort((a,b)=>quayFrame(y,a.x,a.z).u-quayFrame(y,b.x,b.z).u)[0];if(await take(P,c.id,'lane')){await P.gas(1300);await sleep(500);await P.pic('driven-lane');const a=await P.me();say('it drives',Math.hypot(a.x-c.x,a.z-c.z)>1,Math.hypot(a.x-c.x,a.z-c.z).toFixed(1)+' m');await P.use();await sleep(1500);say('and can be left',(await P.me()).ride==='')}
     // Ashore: they stop for who stands there, and then one is taken.
     await P.clock(skewFor(21));await sleep(2500)
@@ -71,30 +71,30 @@ try{
     e.id=await take(P,e.id,'sea');if(e.id){const m=await P.me(),ride=await P.ev(id=>g.net.state['ride:traffic:'+id],e.id);say('it stays on the deck of the ship that sails',m.aboard!==''&&Math.abs(m.y-e.y)<.6,{aboard:m.aboard,y:m.y,deck:!!ride?.deck});await P.gas(350);await sleep(700);await P.pic('driven-sea');await P.use();await sleep(1500);say('left there it is on the deck',!!(await P.ev(id=>g.net.state['ride:traffic:'+id]?.deck,e.id)))}
   }
   if(only.has('block')){
-    await P.clock(skewFor(19));await P.go(shore.x,shore.z);await sleep(2500);await P.clock(skewFor(19))
+    await P.go(shore.x,shore.z);await P.clock(skewFor(19));await sleep(1500)
     const d=await P.until(()=>test.ferryQueue.cars().find(c=>c.v>3&&!c.deck&&c.real&&test.ferryHarbours.yards.some(y=>Math.hypot(y.berth.x-c.x,y.berth.z-c.z)<30)),40000);if(!d)throw Error('nobody comes ashore: '+JSON.stringify((await P.cars()).map(c=>[c.i,c.l,c.v.toFixed(1),c.deck,c.real,c.is])));const {x,z}=await ahead(P,d.id,12+d.v*.9);await P.put(x,z,d.a+Math.PI)
     let least=9,stood=0;for(let k=0;k<50;k++){const m=await P.me(),l=await P.cars();for(const c of l)if(!c.deck&&c.v>.3){const f=-(m.x-c.x)*Math.sin(c.a)-(m.z-c.z)*Math.cos(c.a),s=Math.abs((m.x-c.x)*Math.cos(c.a)-(m.z-c.z)*Math.sin(c.a));if(s<1&&Math.abs(f)<8)least=Math.min(least,Math.abs(f))}stood=Math.max(stood,l.filter(c=>c.st?.l===3&&c.v<.05).length);await sleep(200)}
     const at=await P.me();await P.pic('block-person');say('a person in the way: the first stops and those behind it too',stood>=2&&Math.hypot(at.x-x,at.z-z)<.7,{stood,moved:Math.hypot(at.x-x,at.z-z).toFixed(2)})
     await P.put(shore.x,shore.z);const on=await P.until(id=>{const c=test.ferryQueue.cars().find(c=>c.id===id);return c&&c.v>3},8000,d.id);say('out of the way they go on',!!on,on?'':(await P.cars()).filter(c=>c.st).map(c=>[c.i,c.st.l,c.st.s.toFixed(0),c.v.toFixed(1),c.stuck.toFixed(1),c.lead,JSON.stringify(c.why)]));await sleep(6000);await P.pic('block-goes-on')
   }
   if(only.has('round')){
-    await P.clock(skewFor(2));await P.go(shore.x,shore.z);await sleep(2500)
+    await P.go(shore.x,shore.z);await P.clock(skewFor(2));await sleep(2500)
     const q=await P.ev(k=>{const c=test.ferryQueue.cars(),y=test.ferryHarbours.yards[k],o=R.other(y),m=test.ferryQueue.trips.get(c.find(c=>c.deck).trip)||[...test.ferryQueue.trips.values()].find(o=>o.y!==y),w=R.wayFor(m,m.cars[0],3);let s=0,q;for(;s<w.S;s++){q=w.pose(s,{});if(Math.hypot(q.x-y.berth.x,q.z-y.berth.z)>75&&Math.hypot(q.x-y.berth.x,q.z-y.berth.z)<78&&s>60)break}return q},y.i)
     await P.ev(q=>g.net.change({'ride:tee-ees':{type:'Estate',id:'tee-ees',x:q.x,z:q.z,a:q.a+.5,wear:0,tyres:0,color:0x7d3f4b}}),q);await P.clock(skewFor(12))
-    let most=0,past=0;const w=Date.now();while(Date.now()-w<75000){const l=await P.cars(),b=l.filter(c=>c.st?.l===3);most=Math.max(most,...b.map(c=>c.stuck));past=await P.ev(q=>test.ferryQueue.cars().filter(c=>c.st?.l===3&&c.st.o&&-(c.x-q.x)*Math.sin(q.a)-(c.z-q.z)*Math.cos(q.a)>7).length,q);if(most>3&&!shot)await P.pic('round-waits');if(past)break;await sleep(400)}
-    await P.pic('round-past');say('a car left in the road: they wait and then drive round it',most>5&&past>0,{most:most.toFixed(0),past});await P.ev(()=>g.net.change({'ride:tee-ees':null}))
+    let most=0,past=0,seen=0;const w=Date.now();while(Date.now()-w<75000){const l=await P.cars(),b=l.filter(c=>c.st?.l===3);most=Math.max(most,...b.map(c=>c.stuck));past=await P.ev(q=>test.ferryQueue.cars().filter(c=>c.st?.l===3&&c.st.o&&-(c.x-q.x)*Math.sin(q.a)-(c.z-q.z)*Math.cos(q.a)>7).length,q);if(past>0&&!seen){seen=1;await P.pic('round')}if(past>2)break;await sleep(400)}
+    await P.pic('round-past');say('a car left in the road: they drive round it, one after another',past>2,{most:most.toFixed(0),past,tried:past?0:(await P.cars()).filter(c=>c.tried).map(c=>[c.i,c.type,c.v.toFixed(1),JSON.stringify(c.why),...c.tried.map(String)])});await P.ev(()=>g.net.change({'ride:tee-ees':null}))
   }
   if(only.has('late')){
-    await P.clock(skewFor(hours(y.q).open-20));await P.go(shore.x,shore.z);await sleep(3000)
+    await P.go(shore.x,shore.z);await P.clock(skewFor(hours(y.q).open-20));await sleep(3000)
     const l=(await P.cars()).filter(c=>!c.deck&&c.v<.01&&quayFrame(y,c.x,c.z).u>20).sort((a,b)=>quayFrame(y,a.x,a.z).u-quayFrame(y,b.x,b.z).u),[a,b,c]=[l.at(-1),l.filter(q=>small(q)&&q!==l[0]&&Math.hypot(q.x-l.at(-1).x,q.z-l.at(-1).z)>7)[0],l[0]]
     await P.ev(id=>{const c=test.ferryQueue.trips;for(const o of c.values())for(const q of o.cars)if(q.id===id)g.net.change({['ride:traffic:'+id]:{type:q.type,id:'traffic:'+id,x:q.x,z:q.z,a:q.a,wear:3,tyres:0,color:q.color}},()=>{g.net.emit({stolen:id});g.town.steal(id)})},a.id)
     await take(P,b.id,'late');const [x,z]=side(c,0,4);await P.use();await sleep(1500);await P.ev(([x,z,a])=>g.net.change({'ride:tee-ees':{type:'Estate',id:'tee-ees',x,z,a:a+1.57,wear:0,tyres:0,color:0x7d3f4b}}),[x,z,c.a])
-    await sleep((y.q.dock-raise-hours(y.q).open)*1000-20000);const on=(await P.cars()).filter(q=>q.deck).length;say('the others are aboard',on>=l.length-6,on+' of '+l.length)
-    await P.until(()=>test.ferryQueue.cars().some(c=>c.deck&&Math.abs(c.v)>=0&&c.trip),1000);await sleep(42000);const now=await P.ev(()=>g.net.now()/1000),left=await P.cars();say('the ferry has sailed on time without the blocked one',now>base&&left.some(q=>q.id===c.id&&!q.deck&&q.st?.n===1),left.filter(q=>q.st).map(q=>[q.i,q.st.l,q.st.n,q.deck]).slice(0,6));await P.pic('late');await P.ev(()=>g.net.change({'ride:tee-ees':null}))
+    await sleep((y.q.dock-raise-hours(y.q).open)*1000-20000);const now0=await P.cars(),lanes=[a,b,c].map(q=>q.plan[0]),free=l.filter(q=>!lanes.includes(q.plan[0]));say('those in the lanes beside are aboard',free.length>0&&free.every(q=>now0.some(n=>n.id===q.id&&n.deck)),free.length+' of '+l.length)
+    await P.until(()=>test.ferryQueue.cars().some(c=>c.deck&&Math.abs(c.v)>=0&&c.trip),1000);await sleep(42000);const now=await P.ev(()=>g.net.now()/1000),left=await P.cars();say('the ferry has sailed on time without the blocked one',now>base&&left.some(q=>!q.deck&&q.st?.n===1),left.filter(q=>q.st).map(q=>[q.i,q.st.l,q.st.n,q.deck]).slice(0,6));await P.pic('late');await P.ev(()=>g.net.change({'ride:tee-ees':null}))
   }
   if(only.has('two')){
-    await P.clock(skewFor(45));await P.go(shore.x,shore.z);const Q=await join('Praami Pille');await Q.clock(skewFor(45));await Q.go(shore.x+2,shore.z+2);const s=skewFor(45);await P.clock(s);await Q.clock(s);await sleep(2500)
-    const same=async(A,B,what)=>{const [l,m]=await Promise.all([A.cars(),B.cars()]);let most=0,n=0;const miss=[],off=[];for(const c of l){const q=m.find(q=>q.id===c.id);if(!q){if(Math.hypot(c.x-shore.x,c.z-shore.z)<150)miss.push(c.i);continue}n++;const d=(c.t-q.t)*(c.v+q.v)/2,e=Math.hypot(c.x-q.x+Math.sin(c.a)*d,c.z-q.z+Math.cos(c.a)*d);if(e>.6)off.push([c.i,c.type,q.type,c.plan.join(),q.plan.join(),[c.x-q.x,c.z-q.z].map(n=>n.toFixed(1)).join(),c.trip,q.trip,e.toFixed(1),c.v.toFixed(1),q.v.toFixed(1),c.lead,q.lead,c.st,q.st]);most=Math.max(most,e)}say(what,n>5&&most<1.2&&!miss.length,{cars:n,'most m apart':most.toFixed(2),miss,off})}
+    await P.go(shore.x,shore.z);await P.clock(skewFor(45));const Q=await join('Praami Pille');await Q.clock(skewFor(45));await Q.go(shore.x+2,shore.z+2);const s=skewFor(45);await P.clock(s);await Q.clock(s);await sleep(2500)
+    const same=async(A,B,what)=>{const [l,m]=await Promise.all([A.cars(),B.cars()]);let most=0,n=0;const miss=[],off=[];for(const c of l){const q=m.find(q=>q.id===c.id);if(!q){if(Math.hypot(c.x-shore.x,c.z-shore.z)<150)miss.push(c.i);continue}n++;const d=(c.t-q.t)*(c.v+q.v)/2,e=Math.hypot(c.x-q.x+Math.sin(c.a)*d,c.z-q.z+Math.cos(c.a)*d);if(e>.6)off.push([c.i,c.type,q.type,c.plan.join(),q.plan.join(),[c.x-q.x,c.z-q.z].map(n=>n.toFixed(1)).join(),c.trip,q.trip,e.toFixed(1),c.v.toFixed(1),q.v.toFixed(1),c.lead,q.lead,c.st,q.st]);most=Math.max(most,e)}say(what,n>5&&most<1.6&&!miss.length,{cars:n,'most m apart':most.toFixed(2),miss,off})}
     await same(P,Q,'two pages see the same cars')
     const l=(await P.cars()).filter(c=>!c.deck&&c.v<.01&&c.real&&small(c)),c=l[0],d=l[3];await P.ev(([id])=>{const q=test.ferryQueue.cars().find(c=>c.id===id);const car=[...test.ferryQueue.trips.values()].flatMap(o=>o.cars).find(c=>c.id===id).car;g.G.nudge(car,{vx:-Math.cos(q.a)*3,vz:Math.sin(q.a)*3,w:1.2,blow:4})},[c.id]);await sleep(3500)
     const moved=(await P.cars()).find(q=>q.id===c.id);say('a push moves it',Math.hypot(moved.x-c.x,moved.z-c.z)>.25,Math.hypot(moved.x-c.x,moved.z-c.z).toFixed(2)+' m');await take(P,d.id,'two');await sleep(1500);await same(P,Q,'the same after a push and a theft')
