@@ -86,7 +86,7 @@ test('nothing of the older map is lost',()=>{
   assert.match(src('players.js'),/box\.id='who'/)
 })
 test('the window: the whole screen, no round corners or blur, still when motion is not wanted, words of 12 px and up',()=>{
-  const own=css.slice(css.indexOf('/* B2162'));assert.match(own,/#atlas\{[^}]*width:100vw;height:100dvh/)
+  const own=css.slice(css.indexOf('/* B2162'),css.indexOf('/* B2165')) /* the map's own, not what follows in the file */;assert.match(own,/#atlas\{[^}]*width:100vw;height:100dvh/)
   assert.doesNotMatch(own,/border-radius:[1-9]|blur\(|text-overflow/);assert.match(own,/prefers-reduced-motion:no-preference/)
   for(const m of own.matchAll(/font(?:-size)?:[^;}]*?(\d+)px/g))assert.ok(+m[1]>=12,m[0])
   for(const m of map.matchAll(/'(\d+)px '\+FONT|(\d+)px '\+FONT/g))assert.ok(+(m[1]||m[2])>=13,m[0])
