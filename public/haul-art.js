@@ -1,7 +1,7 @@
 // B2113: how the trailers of the long-haul drivers look (haul-rules.js loads), in the trailer's own frame: the pin at z 0, its nose at −1.25,
 // its back at 12.3, the ground at y 0. Each is one baked body, three axles that turn, its legs, the hoses and the lamps: nine draws at most.
 // All firms on them are made up.
-import {T,box,cyl,orb,spire,group,bake,sign,dispose} from './art.js'
+import {T,box,cyl,orb,spire,group,bake,sign,dispose,white} from './art.js'
 import {lift} from './road-layers.js'
 import {T as M,yard,toWorld,headOut} from './haul-rules.js'
 import {outside,floor} from './game.js'
@@ -14,7 +14,7 @@ function chassis(o,skirt=true){
   box(o,ink,0,1.1,M.from+.5,2.4,.16,1);cyl(o,steel,0,.98,0,.12,.2,.12)
   if(skirt)for(const d of [-1,1]){box(o,steel,d*1.17,.62,4.2,.05,.1,3.4);box(o,steel,d*1.17,.92,4.2,.05,.1,3.4);for(const z of [2.7,5.7])box(o,steel,d*1.17,.8,z,.06,.5,.07)}
   // The back: bumper, dark lamps, the plate.
-  box(o,ink,0,.62,M.to-.12,2.36,.16,.14);box(o,dark,0,.95,M.to-.06,2.44,.24,.1);box(o,0xf2f3f4,0,.95,M.to+.001,.52,.12,.02)
+  box(o,ink,0,.62,M.to-.12,2.36,.16,.14);box(o,dark,0,.95,M.to-.06,2.44,.24,.1);box(o,white,0,.95,M.to+.001,.52,.113,.02)
   for(const d of [-1,1]){box(o,red,d*.98,.95,M.to,.42,.15,.03);box(o,signal,d*.66,.95,M.to,.18,.15,.03);box(o,ink,d*1.12,.42,9.9,.04,.55,.03)}
   for(const d of [-1,1])for(const z of [1.2,4,7,10.4])box(o,signal,d*1.252,1.16,z,.02,.07,.16)
 }

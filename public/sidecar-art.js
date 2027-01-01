@@ -8,7 +8,7 @@ import {PAINT,PLAIN,GLASS,HEAD,TAIL,METAL} from './car-shine-rules.js'
 import {steering} from './hand-place-rules.js'
 import {AT,wheels,boat} from './sidecar-rules.js'
 
-const looks={black:[0x202838,PLAIN],tyre:[0x202228,PLAIN],iron:[0x4a4f58,PLAIN],alloy:[0xa9b2ba,METAL],chrome:[0xdce9f6,METAL],seat:[0x2a2422,PLAIN],lining:[0x5a3a2a,PLAIN],well:[0x16171a,PLAIN],white:[0xf1ece0,PLAIN],glass:[0x214065,GLASS],head:[0xfff9e9,HEAD],tail:[0xff3638,TAIL],amber:[0xffad29,PLAIN]}
+const looks={black:[0x202838,PLAIN],tyre:[0x202228,PLAIN],iron:[0x4a4f58,PLAIN],alloy:[0xa9b2ba,METAL],chrome:[0xdce9f6,METAL],seat:[0x2a2422,PLAIN],lining:[0x5a3a2a,PLAIN],well:[0x16171a,PLAIN],white:[0xf1ece0,PLAIN],plate:[0xfff9e9,PLAIN],glass:[0x214065,GLASS],head:[0xfff9e9,HEAD],tail:[0xff3638,TAIL],amber:[0xffad29,PLAIN]}
 const mats=new Map(),sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],unit=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
 // A pen that gathers triangles by material and lays them on a group as one mesh a material.
 function pen(){
@@ -122,7 +122,7 @@ function bike(q){
   pad(.2,.75);pad(.6,.76,.95);for(const e of [-1,1])for(const z of [.29,.68])for(let i=0;i<4;i++)tube('chrome',[[e*.09,.645+i*.02,z],[e*.09,.655+i*.02,z]],[.028,.028],7);tube('black',[[0,.72,.0],[0,.69,.25],[0,.69,.66]],.018,5)
   tube('chrome',[[-.09,.82,.43],[-.09,.87,.42],[.09,.87,.42],[.09,.82,.43]],.011,5) // the grip of the one behind
   const [,z,r]=wheels[1];q.guard('paint',X,r,z,r+.05,.19,-.95,1.9,11,.08);q.box('black',X,.62,z+.36,.12,.12,.05);q.box('tail',X,.62,z+.395,.085,.075,.03)
-  q.hull('white',[0,.008].map(e=>[[X-.1,.56,z+.392+e],[X+.1,.56,z+.392+e],[X+.1,.45,z+.415+e],[X-.1,.45,z+.415+e]]))
+  q.hull('plate',[0,.008].map(e=>[[X-.1,.56,z+.392+e],[X+.1,.56,z+.392+e],[X+.1,.45,z+.415+e],[X-.1,.45,z+.415+e]]))
   // The boxes for tools on both sides.
   for(const e of [-1,1]){q.box('paint',X+e*.145,.5,.42,.07,.2,.22);q.box('black',X+e*.183,.56,.42,.008,.02,.04)}
 }

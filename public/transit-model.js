@@ -9,6 +9,7 @@ import {group,wheel,box,bake,models as baked,bakedGeometry} from './art.js'
 import {shapes} from './transit-kinds-rules.js'
 import {PLAIN,GLASS,HEAD,TAIL,PAINT,LIT} from './car-shine-rules.js'
 import {tramCabs} from './tram-cab-rules.js'
+import {platesIn} from './plates-rules.js'
 
 const files={bus:'bus.glb',tram:'tram.glb',coach:'coach.glb',train:'train.glb'},parts={}
 // The colours of the city's lines; trim: the belt under the windows.
@@ -91,7 +92,13 @@ export function built(g,kind,i=0,own=null,key=''){
   const q=bodies[kind];if(!q||!models.has(kind))return null
   const c=paints[kind]||paints[1]
   own??={paint:c.color,trim:c.trim}
-  return shaped(g,'transit-'+kind+'-'+i+key,(o,lod)=>assemble(o,q.file,q.sections[i],own,lod,shapes[kind].axles?.[i],q.wheel,i?null:wipes[kind]))
+  return shaped(g,'transit-'+kind+'-'+i+key,(o,lod)=>{assemble(o,q.file,q.sections[i],own,lod,shapes[kind].axles?.[i],q.wheel,i?null:wipes[kind]);if(lod===1&&kind!==4&&kind!=='old')sheets(o,baked.get('transit-'+kind+'-'+i+key))})
+}
+// B2362: the plainer shape has the near one's empty number plates too, a little proud, so that none goes out as it takes over.
+function sheets(o,near){
+  const {position,color}=near.attributes
+  for(const q of platesIn(position.array,color.array,near.index?.array))box(o,looks.white[0],q.x,q.y,q.z+q.way*.012,q.w,q.h,.02).rotation.x=Math.atan(q.lean)
+  return o
 }
 // A train car (trains-art.js): the parts of name as a baked shape and its lenses as another, turned so that the cab looks
 // to +x, length long (base in the file; what lies beyond 5.2 m moves out or in, where train.py lets nothing span it).

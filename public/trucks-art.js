@@ -41,8 +41,13 @@ const lorries={
   Rig:(o,color,lod)=>made(o,color,[-3.04,['high'],high],[['tractor']],[[-2,true],[1.75,false,true]],1,lod),
   Timber:(o,color,lod)=>made(o,color,[-4.64,['high'],high],[['timber'],['load']],[[-3.5,true],[1.75,false,true],[3.05,false,true]],1,lod)
 }
+// B2362: the empty number plates, which the plainer ones have not of themselves: [the front's z, the rear's height and z].
+const sheets={Truck:[-4.12,.86,4.085],TruckTeal:[-4.12,.86,4.085],Rig:[-3.06,.86,3.025],Timber:[-4.66,.95,4.585]}
 // The plainer one for afar (car-lite.js): TruckTeal is the box lorry with the teal box (trucks-rules.js firm).
-export const liteLorry=(o,type,color)=>(type==='TruckTeal'?made(o,color,[-4.1,['low','dam'],low],[['box',0x2f9d8f],['boxedge',0xf1f2ee]],[[-2.95,true],[2.35,false,true]],wheelSpots.Truck[3],'lod1'):lorries[type](o,color,'lod1'),o)
+export const liteLorry=(o,type,color)=>{
+  const [front,y,rear]=sheets[type];box(o,white,0,.555,front,.52,.11,.02);box(o,white,0,y,rear,.52,.11,.02)
+  return type==='TruckTeal'?made(o,color,[-4.1,['low','dam'],low],[['box',0x2f9d8f],['boxedge',0xf1f2ee]],[[-2.95,true],[2.35,false,true]],wheelSpots.Truck[3],'lod1'):lorries[type](o,color,'lod1'),o
+}
 // A cab over the engine with its front at z; tall: with a sleeping cabin and an air dam.
 function cab(o,color,z,tall){
   const l=tall?2.25:1.95,m=z+l/2,top=tall?3.55:2.72
@@ -125,7 +130,7 @@ bodies.BinLorry=(o,color)=>{
   }
   // The hopper: its floor and back, open behind; the lip the bins come up to.
   box(o,0x3a4046,0,1.02,3.4,2.1,.08,1.6);box(o,0x3a4046,0,1.9,2.64,2.1,1.7,.08);const lip=box(o,color,0,1.17,4.12,2.1,.36,.12);lip.rotation.x=.3;box(o,ink,0,1.37,4.13,2.04,.05,.1)
-  box(o,color,0,3.24,3.1,2.1,.3,.86);box(o,body,0,.72,4.44,.46,.12,.02);box(o,dark,0,.6,4.34,1.3,.1,.1)
+  box(o,color,0,3.24,3.1,2.1,.3,.86);box(o,white,0,.72,4.44,.52,.113,.02);box(o,dark,0,.6,4.34,1.3,.1,.1)
   for(const z of [-2.95,2.35])for(const d of [-1,1]){
     const s=.96,hub=wheel(o,d*1.06,s/2,z,s/2,Math.PI/5,z<0),dual=z>0
     if(blender.Lorry){addParts(hub,blender.Lorry,dual?'dual_':'wheel_');for(const m of hub.children){m.scale.setScalar(s);if(d<0)m.rotation.y=Math.PI}}

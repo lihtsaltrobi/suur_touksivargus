@@ -50,7 +50,7 @@ def rear(s, surf, g, n, c):
     y = n.TAIL; across(surf, g, -1, [(.600, 1.200), (.600, .640), (0, .640)], .013)
     for m in (1, -1): x = .325 * m; face(surf, g, -1, [(x - .288, 1.390), (x + .288, 1.390), (x + .284, 1.710), (x - .284, 1.710)], 'black', .006, both=False); face(surf, g, -1, [(x - .270, 1.408), (x + .270, 1.408), (x + .266, 1.692), (x - .266, 1.692)], 'glass', .012, both=False)     # wide enough for a sticker each
     disc_at(g, .735, y - .018, .980, .046, -1, 'tail', 8, .012, (.058, 'black'), deep=.05); disc_at(g, .735, y - .018, .860, .042, -1, 'amber', 8, .012, (.054, 'black'), deep=.05)
-    box(g, -.560, -.180, y - .035, y + .02, .700, .820, 'black'); g.face([g.add(v) for v in ((-.545, y - .038, .712), (-.195, y - .038, .712), (-.195, y - .038, .812), (-.545, y - .038, .812))], 'white', out=(0, -1, 0))
+    box(g, -.660, -.126, y - .035, y + .02, .700, .820, 'black'); g.face([g.add(v) for v in ((-.648, y - .038, .710), (-.138, y - .038, .710), (-.138, y - .038, .810), (-.648, y - .038, .810))], 'white', out=(0, -1, 0))     # the plate, left of the spare wheel
     for m in (1, -1): kit.slab(g, [[(m * x, v, z) for x, z in ((.660, .560), (.860, .560), (.860, .660), (.660, .660))] for v in (y + .02, y - .070)], 'black')
     w = Geo(); R = n.TYRE_R * .97; q = disc(R, .54, .82, 'seam', 'hub', False, (.17, 'hub', .010), (6, .37, .040, 'black'), seg=16)
     for v in q.verts: w.verts.append(Vector((.200 + v.y, y - .125 - v.x, .975 + v.z)))
@@ -63,6 +63,7 @@ def far(f, lod, n):
     f.put(-1, pts, 'black', False, y=t); P = [(x, z) for x, z in pts]
     for (a, b), (c_, d) in zip(P, P[1:] + P[:1]) if lod == 1 else (): f.g.face([f.g.add(v) for v in ((a, t, b), (c_, t, d), (c_, t + .19, d), (a, t + .19, b))], 'black', away=(.200, t + .1, .975))
     if lod == 1:
+        for way, x, z, v in ((1, 0, .555, n.NOSE + .112), (-1, -.393, .710, n.TAIL - .038)): f.put(way, [(x - .255, z), (x + .255, z), (x + .255, z + .100), (x - .255, z + .100)], 'white', False, y=v)     # the plates
         f.round(-1, .735, .860, .045, 'amber', 5); f.put(-1, [(.200 + .19 * math.cos(math.pi * i / 3), .975 + .19 * math.sin(math.pi * i / 3)) for i in range(6)], 'seam', False, y=t - .008)
         f.round(1, .775, .985, .050, 'amber', 5); f.quad(-1, .055, .595, 1.405, 1.695, 'glass'); kit.pane(f.g, [(.9, -1.12, 1.34), (.9, -1.62, 1.34), (.86, -1.59, 1.65), (.86, -1.13, 1.65)], 'glass', (1, 0, .1), f.surf, .008)
 
