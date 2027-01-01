@@ -28,6 +28,7 @@ import {glint} from './wet-reflect.js'
 import {slotOf,screenAd,ads,tall} from './ads-rules.js'
 import {LAMP,SIGNS,SHIP,CAR,carShare,shineOf} from './near-light-rules.js'
 import {stopped,limitOf} from './light-kit-rules.js'
+import {beacons,beaconAt} from './light-kit.js' // B2410
 import {offer,offerCar,lampsStart,lampsDone} from './near-light.js'
 import {signClock} from './shop-signs.js'
 import {weekday} from './piro-rules.js'
@@ -92,7 +93,8 @@ function put(d,x,y,z,foot,[r,g,b],power,reach,hood){
   return q
 }
 // B1210: the lamps first (lit and laid by street(), nearest first), then the signs and the adverts.
-const neon={r:0,g:0,b:0}
+const neon={r:0,g:0,b:0},BLUE={colour:[.1,.32,1],power:7,reach:13}
+let beaconStep=0
 function shineAround(minutes,cam){
   if(!lampsStart(close.length>0||litLevel.value>0||beams.length>0))return false
   let n=0
@@ -121,6 +123,15 @@ function shineAround(minutes,cam){
         put(d,b.x,b.y,b.z,b.foot,b.s?b.shine[(adClock.value+b.s.phase)%b.shine.length]:b.shine,b.K.power*k,b.K.reach,false)
       }
     }
+  }
+  // B2410: the blue lights, each from where it turns: on the road, the walls and the cars round it, rising and falling within a few pictures.
+  for(const q of beacons){
+    if(!beaconAt(q)){q.level=0;continue}
+    const on=q.lamps.reduce((n,m)=>n+(m.visible?1:0),0)/q.lamps.length,x=q.at.x-cam.x,z=q.at.z-cam.z,d=Math.sqrt(x*x+z*z)
+    q.level+=(on-q.level)*Math.min(1,beaconStep*14)
+    if(q.level<.02||d>=LAMP.far||k<=0)continue
+    put(d,q.at.x,q.at.y+.3,q.at.z,-1e3,BLUE.colour,BLUE.power*q.level*k,BLUE.reach,false)
+    neon.r=BLUE.colour[0];neon.g=BLUE.colour[1];neon.b=BLUE.colour[2];glint(q.at.x,q.at.y,q.at.z,NaN,neon,.8*q.level*k)
   }
   return true // B2410: the cars' follow (carLights)
 }
@@ -324,7 +335,8 @@ function glow(night){
   }
   color.needsUpdate=true
 }
-onFrame(504,()=>{
+onFrame(504,dt=>{
+  beaconStep=dt
   if(!sky)return
   count=lit=0;laying.clear();glowing.clear()
   const city=!w.game&&p.room==='city',night=city?1-daylightAt(G.minutes):0

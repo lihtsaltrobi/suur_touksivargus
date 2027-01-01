@@ -5,6 +5,8 @@
 // B1825: with the models of Blender the poles and heads are part of the tile's street furniture (street-model.js).
 import {T,group} from './art.js'
 import {modelled,place} from './street-model.js'
+import {glassLamp} from './light-kit.js'
+import {GLASSES} from './light-kit-rules.js'
 
 const poleGeo=new T.CylinderGeometry(.07,.08,3.3,6).translate(0,1.65,0)
 const headGeo=new T.BoxGeometry(.34,1.02,.26).translate(0,3.05,0)
@@ -12,7 +14,7 @@ const lampGeo=new T.BoxGeometry() // each lamp has its size in its matrix
 // B1825: a round lens on the front of the same box, a little wider, which leaves the housing's rim round it.
 const lensGeo=new T.CircleGeometry(.6,10).translate(0,0,.5)
 const dark=new T.MeshStandardMaterial({color:0x22252a,roughness:.7})
-const glow=new T.MeshBasicMaterial({color:0xffffff})
+const glow=modelled()?glassLamp(new T.MeshBasicMaterial({color:0xffffff}),'signal',{look:GLASSES.dots,round:.6}):new T.MeshBasicMaterial({color:0xffffff}) // B2410: light diodes behind a lens
 // Top to bottom: red, amber, green, as [lit, unlit].
 const colours=[[0xff2a1a,0x3a0c08],[0xffb31a,0x3a2a08],[0x2aff6a,0x08361a]].map(p=>p.map(c=>new T.Color(c)))
 const lit={red:[1,0,0],amber:[0,1,0],green:[0,0,1],flash:[0,1,0],dark:[0,0,0]} // B1190: flash is the lit half of the night's amber

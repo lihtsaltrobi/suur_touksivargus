@@ -3,11 +3,11 @@
 // Elron Škoda and FLIRT units: 2+2 seats facing in bays with window tables, an aisle, vestibules with wide sliding
 // doors, luggage racks, poles, light strips, screens with the next stop, a WC and a bike and wheelchair corner.
 import {T,box,cyl,group,batch,sign,painted} from './art.js'
-import {coach,farther} from './trains-art.js'
+import {coach,farther,lampMesh} from './trains-art.js'
 import {trainSets,car,flip,opens,floor as F,ceil,half,aisle} from './trainride-rules.js'
 import {lookOf} from './train-inside-rules.js'
 
-const glow=new T.MeshBasicMaterial({color:0xffd996}),white=new T.MeshBasicMaterial({color:0xfff6dc}),red=new T.MeshBasicMaterial({color:0xe8202a})
+const glow=new T.MeshBasicMaterial({color:0xffd996})
 const lamp=new T.MeshBasicMaterial({color:0xfffbf0}),ceilingPaint=new T.MeshBasicMaterial({color:0xcfd0cc,side:T.DoubleSide}),plane=new T.PlaneGeometry()
 const trim=0x9aa3ab,pole=0xf2b705,orange=0xf07c1e
 // B1556: the 1st class glass partitions and the round ceiling lights.
@@ -21,7 +21,7 @@ function outside(mode){
     const add=(geo,m)=>{const q=new T.Mesh(geo,m);q.userData.tileGeometry=false;body.add(q);return q}
     const s=add(skin,painted);s.castShadow=s.receiveShadow=true
     const panes=lit?add(lit,glow):{};panes.visible=false
-    if(lamps)add(lamps,i===0?white:red)
+    if(lamps)lampMesh(body,lamps,i===0)
     // B1815: the doors open on the platform side while the train stands at a station (doorway.js): the car's own mesh takes
     // that shape. side: +1 right of travel, which is the shape's larger z once turned to the front, and its smaller at the back.
     // B1840: which(n): whether the car's door n opens; the others stay shut.

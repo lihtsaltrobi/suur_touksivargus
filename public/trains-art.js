@@ -1,12 +1,13 @@
 // B1391: the coaches of the trains at Balti jaam. Each shape is built once of small pieces and joined into one mesh,
 // so a coach costs the graphics card one drawing. x runs along the coach, the cab looks to +x. Names, numbers and
 // logos of the real trains are left out on purpose.
-import {T,box,cyl,group} from './art.js'
+import {T,box,cyl,group,painted} from './art.js'
 import {join} from './weld.js'
 import {kinds} from './trains-rules.js'
 import {opened,foresee,steps} from './doorway.js'
 import {trainDoors} from './doorway-rules.js'
-import {models,trainShape} from './transit-model.js'
+import {models,trainShape,trainLamps} from './transit-model.js'
+import {lampClock,lampRow} from './car-shine.js'
 
 const dark=0x1c2026,pane=0x3d4c59,under=0x2a2e35,steel=0x8d949c,W=1.41
 const flat=(c,at)=>{
@@ -98,12 +99,17 @@ function build(kind,length,cab){
       box(g,0xf4f1e8,e-.02,1.3,0,.1,.12,1.5)
     }
     box(g,steel,e+.05,.62,0,.5,.22,.3)
-    for(const s of [-1,1])box(lamps,0xffffff,e-.1,kind==='skoda'?1.24:1.1,s*(k.tip-.12),.2,.16,.26)
+    for(const s of [-1,1])box(lamps,0xffffff,s*(k.tip-.12),kind==='skoda'?1.24:1.1,.1-e,.26,.16,.2)
   }
   // B1815: the same car with its doors open on side s (+1: larger z), all or those at places, and the inside behind them (doorway.js).
   const skin=meshes(g),open=(s,places=doors,make=opened)=>make(['train',kind,length,cab,s,...places.toSorted((a,b)=>a-b)].join(),skin,()=>trainDoors(doors.filter(x=>places.includes(x)),length,b,s))
   for(const s of [1,-1])open(s,doors,foresee)
-  return {skin,open,lit:meshes(lit),lamps:cab?meshes(lamps):null}
+  return {skin,open,lit:meshes(lit),lamps:cab?trainLamps(lamps,kind):null}
+}
+// B2410: the lamps of a cab as a mesh of the vehicles' own material in g, whose cab looks to +x; lead: white ones, else red. They are never off.
+const running={state:1,get tick(){return lampClock.tick}}
+export function lampMesh(g,lamps,lead){
+  const m=new T.Mesh(lamps[lead?'white':'red'],painted);m.userData.tileGeometry=false;m.userData.shineLamps=running;m.onBeforeRender=lampRow;m.rotation.y=-Math.PI/2;g.add(m);return m
 }
 function meshes(g){
   const list=[];g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh)list.push({m:o,matrix:o.matrixWorld})})

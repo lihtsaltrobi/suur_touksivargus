@@ -15,10 +15,17 @@ export const styles={
   halo:{front:['projector','clear'],ring:true,day:['ledstrip','frosted'],tail:'ledstrip',turn:'led',stop:'led'},
   cells:{front:['led','clear'],day:['ledstrip','frosted'],tail:'ledstrip',turn:'led',stop:'led'},
   blade:{front:['projector','clear'],day:['ledstrip','frosted'],tail:'led',turn:'led',stop:'led'},
+  // Of what is no car: a small lamp of light diodes, a bar of them.
+  small:{front:['led','clear'],day:['led','clear'],tail:'led',turn:'led',stop:'led'},
+  bar:{front:['ledstrip','frosted'],day:['ledstrip','frosted'],tail:'ledstrip',turn:'led',stop:'led'},
 }
+// Every other vehicle that has lamps, by lamp-rules.js' name: an old tram shines with bulbs behind fluted glass, a new one with light diodes.
+export const otherStyles={Truck:'clear',TruckTeal:'projector',Rig:'projector',Timber:'clear',BinLorry:'ribbed',FireEngine:'cells',Dozer:'ribbed',Tank:'sealed',Tractor:'sealed',
+  Moto:'halo',Sidecar:'sealed',Quad:'ribbed',Bike:'small',Cargo:'small',Bolt:'small',Kick:'small',Solo:'bar',
+  bus:'projector',long:'clear',tram:'cells',old:'sealed',coach:'halo',flirt:'cells',skoda:'projector'}
 // Bodies that are no row of car-types.js, and those that wear another's body.
 const others={Hatch:'clear',Touring:'projector',Van:'clear',Patrol:'projector'},wears={PatrolVan:'Van',Mupo:'Patrol'}
-export const styleOf=Object.assign(Object.fromEntries(cars.map(c=>[c.type,c.light||'clear'])),others)
+export const styleOf=Object.assign(Object.fromEntries(cars.map(c=>[c.type,c.light||'clear'])),others,otherStyles)
 function fixture(type,[part,role,x,y,z,w,h,more]){
   const s=styles[styleOf[type]],round=more.startsWith('o'),ring=more.includes('ring')
   const made=(source,glass,beam,shape=round?'round':'rect')=>({role,part,at:[x,y,z],lens:{shape,w,h,glass},source,beam})
@@ -84,6 +91,8 @@ export function glassOf(type,part,far=false){
   }
   codes.set(key,pick);return pick
 }
+// The source in front and behind of a kind without places of its own (lamp-rules.js faceAt).
+export const sourcesOf=kind=>{const s=styles[styleOf[kind]??'clear'];return {front:s.front[0],rear:s.tail,turn:s.turn}}
 // A body without places: a hand-built one, a lorry, a motorcycle.
 function plainGlass(type,part){
   const s=styles[styleOf[type]??'clear']

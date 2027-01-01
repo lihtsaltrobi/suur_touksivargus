@@ -106,7 +106,7 @@ test('the paints of benches and bins, and what glows, are in the corners\' colou
   const same=(c,hex)=>{const d=new T.Color(hex);assert.ok(Math.abs(c.r-d.r)+Math.abs(c.g-d.g)+Math.abs(c.b-d.b)<.02,c.getHexString()+' '+d.getHexString())}
   same(rgb('bench','seat',{seat:benchLooks[2][0]})[0],benchLooks[2][0]);same(rgb('binround','shell',{shell:binLooks[1][0]})[0],binLooks[1][0])
   same(rgb('signal','black')[0],looks.black)
-  assert.equal(rgb('lamp','glow')[1],0);assert.equal(rgb('lamp','steel')[1],1)
+  assert.ok(rgb('lamp','glow')[1]*255<1.5);assert.equal(rgb('lamp','steel')[1],1)
   for(const name of names())for(const {name:area} of model(name).area)assert.equal(area==='glow',['lamp','parklamp'].includes(name)&&area==='glow')
   // The material: the root taken back, the alpha used for the glow only.
   const s={uniforms:{},vertexShader:T.ShaderLib.standard.vertexShader,fragmentShader:T.ShaderLib.standard.fragmentShader};paint.onBeforeCompile(s)

@@ -6,6 +6,7 @@ import {plates as vanPlates,bar as vanBar} from './van-rules.js'
 import {blenderBody,blenderVan} from './vehicles-art.js'
 import {blender,addParts} from './sport-model.js'
 import {dentTrim} from './dents.js'
+import {glassLamp,beacon} from './light-kit.js'
 import {T,vehicle,bodies,wheels,wipers,form,box,group,bake,sign,flats,ink} from './art.js'
 
 export const patrolPaint=0xf2f4f8,patrolBlue=0x1a5fb4
@@ -124,8 +125,9 @@ export function radarUnit(o,type){
   bake(g,'b1695-radar');return g
 }
 // The lamps on the roof flash left and right in a chase; t null turns them off.
-const glow=new T.MeshBasicMaterial({color:0x9fd0ff}),bulb=new T.BoxGeometry(.4,.13,.28)
-export const bulbs=(g,x,y=0,z=0)=>[-1,1].map(d=>{const m=new T.Mesh(bulb,glow);m.position.set(d*x,y,z);g.add(m);return m}) // B1820: the fire engine's too
+// B2410: of the light kit: a glass with its lamp behind it, and its light on what stands round it (night.js).
+const glow=glassLamp(new T.MeshBasicMaterial({color:0x5aa2ff}),'beacon'),bulb=new T.BoxGeometry(1,1,1)
+export const bulbs=(g,x,y=0,z=0)=>{const two=[-1,1].map(d=>{const m=new T.Mesh(bulb,glow);m.scale.set(.4,.13,.28);m.position.set(d*x,y,z);g.add(m);return m});beacon(two);return two} // B1820: the fire engine's too
 export function flash(o,type,t){
   let lamps=o.userData.lamps
   if(t==null){if(lamps){lamps.removeFromParent();o.userData.lamps=null}return}

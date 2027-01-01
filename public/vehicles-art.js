@@ -318,8 +318,8 @@ export function blenderCycle(o,type,color){
 // One baked model a paint, the plain one for afar with it (thin()).
 function cycleModel(o,type,color,key){
   if(!models.has(key)){
-    blenderCycle(o,type,color);lenses(o,color,true)
-    const far=addParts(new T.Group(),blender.Cycle,'lod1'+cycleParts[type].pack+'_',color);lenses(far,color,true)
+    blenderCycle(o,type,color);lenses(o,color,true,type)
+    const far=addParts(new T.Group(),blender.Cycle,'lod1'+cycleParts[type].pack+'_',color);lenses(far,color,true,type)
     bake(o,key);models.get(key).userData.lite=bakedGeometry([far]);return o
   }
   return bake(o,key)
@@ -339,7 +339,7 @@ export function thin(o,d){
 }
 // B1537: before a model is baked its glass, lamps and paint are sorted out, if the vehicle has lamps (lamp-rules.js).
 function baked(o,key,kind,paint){
-  if(raw||!models.has(key)){const lit=spots[kind];if(lit&&!lit.dark)lenses(o,paint,!lit.front[0])}
+  if(raw||!models.has(key)){const lit=spots[kind];if(lit&&!lit.dark)lenses(o,paint,!lit.front[0],kind)}
   return raw?o:bake(o,key)
 }
 // B1819: the ordinary car is a compact five-door hatchback made in Blender (sport-model.js, tools/blender/car.py); this

@@ -49,10 +49,10 @@ test('a train car of any length is one body with its lenses, open on its platfor
 })
 test('the glow of a train sits on its lenses at both ends',()=>{
   for(const [kind,length] of [['skoda',26.4],['flirt',18.6]]){
-    const {lamps}=coach(kind,length,true),[x,y,z]=spots[kind].front,q=lamps.attributes.position;let best=9
-    lamps.computeBoundingBox();const nose=lamps.boundingBox.max.x // the cab looks along +x here
-    for(let i=0;i<q.count;i++)best=Math.min(best,Math.hypot(Math.abs(q.getZ(i))-x,q.getY(i)-y,q.getX(i)+z))
-    assert.ok(best<.45&&Math.abs(nose+z)<.12,kind+' '+best+' '+nose);assert.deepEqual(spots[kind].rear,[x,y,-z])
+    const {lamps}=coach(kind,length,true),[x,y,z]=spots[kind].front,q=lamps.white.attributes.position;let best=9
+    lamps.white.computeBoundingBox();const nose=lamps.white.boundingBox.min.z // B2410: as every vehicle looks, along -z
+    for(let i=0;i<q.count;i++)best=Math.min(best,Math.hypot(Math.abs(q.getX(i))-x,q.getY(i)-y,q.getZ(i)-z))
+    assert.ok(best<.45&&Math.abs(nose-z)<.12,kind+' '+best+' '+nose);assert.deepEqual(spots[kind].rear,[x,y,-z])
   }
 })
 test('the cabin, its windows and the people outside use the same doors',()=>{

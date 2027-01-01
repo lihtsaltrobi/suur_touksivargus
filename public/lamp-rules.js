@@ -1,7 +1,7 @@
 // B1225: the lamps of everything that drives. Pure rules and places for lamps.js, so node tests check them.
 // front and rear: [x, y, z] of the lamp on the right side of a body that faces -z; x 0 is a single lamp.
 import {table} from './car-types.js'
-import {carSpots,faceFor} from './car-lamps-rules.js'
+import {carSpots,faceFor,sourcesOf} from './car-lamps-rules.js'
 import {beamPatch,BEAMS} from './light-kit-rules.js' // B2410
 export const spots={
   ...table(c=>c.lamps),...carSpots,PatrolVan:carSpots.Van, // B2410: the cars, where the glass of their models is (car-lamps-rules.js); car-types.js for one not yet measured
@@ -14,7 +14,7 @@ export const spots={
   Tank:{front:[1.05,1.25,-3.45],rear:[1.2,1.3,3.45]}, // B1572
   Tractor:{front:[.17,1.13,-2.03],rear:[.9,1.34,1.76]}, // B1563, B1820
   Moto:{front:[0,1.012,-.82],rear:[0,.831,.86]},
-  Sidecar:{front:[.42,.88,-.76],rear:[.42,.62,1.03]}, // B2276: the bike's on the left, the boat's own on the right
+  Sidecar:{front:[.42,.88,-.73],rear:[.42,.62,.97]}, // B2276: the bike's on the left, the boat's own on the right
   // A bicycle has lamps, a one-wheeled board light bars; dark: a skateboard has none.
   Bike:{front:[0,.9,-.5],rear:[0,.72,.77]},
   Cargo:{front:[0,.62,-.9],rear:[0,.72,1.19]},
@@ -22,11 +22,11 @@ export const spots={
   Solo:{front:[0,.19,-.47],rear:[0,.19,.47]},
   Skate:{front:[0,.13,-.42],rear:[0,.13,.42],dark:true},
   Bolt:{front:[0,1.373,-.53],rear:[0,.3,.76]},
-  Kick:{front:[0,1.075,-.49],rear:[0,.2,.58]}, // B1822: a courier's own
+  Kick:{front:[0,1.075,-.44],rear:[0,.2,.58]}, // B1822: a courier's own
   // Buses, trams and the coach, whose ends are separate sections.
-  bus:{front:[.96,.68,-6.02],rear:[1.14,.8,6.04]},long:{front:[.96,.68,-4.42],rear:[1.14,.8,4.44]},
-  tram:{front:[.86,.83,-4.74],rear:[.89,.95,4.74]},old:{front:[.62,.835,-4.49],rear:[.69,1.04,4.49]},
-  coach:{front:[.92,.91,-.02],rear:[1.1,1.4,.04]},
+  bus:{front:[1.07,.73,-5.83],rear:[1.15,.8,5.96]},long:{front:[1.07,.73,-4.23],rear:[1.15,.8,4.36]}, // B2410: on the glass of their models (tests/lamp-lens.test.mjs)
+  tram:{front:[.85,.85,-4.62],rear:[.89,.95,4.6]},old:{front:[.745,.83,-4.41],rear:[.69,1.04,4.45]},
+  coach:{front:[.8,.855,.1],rear:[1.1,1.4,-.15]}, // from its ends: 6.8 m before and behind its middle (lamps.js half)
   flirt:{front:[.86,1.47,-9.1],rear:[.86,1.47,9.1]},skoda:{front:[.8,1.2,-12.98],rear:[.8,1.2,12.98]}, // B1821
 }
 const clamp=v=>Math.max(0,Math.min(1,v))
@@ -145,8 +145,8 @@ const made=new Map()
 export function faceAt(kind){
   let q=faceFor(kind)??made.get(kind)
   if(!q){
-    const {front,rear}=spots[kind],[a,b]=winkers(kind),as=(at,source)=>({at,source,lens:{w:.15,h:.12}})
-    made.set(kind,q={front:as(front,'halogen'),rear:as(rear,'halogen'),turnFront:as(a,'halogen'),turnRear:as(b,'halogen'),back:as([rear[0]-.14,rear[1]-.04,rear[2]],'halogen')})
+    const {front,rear}=spots[kind],[a,b]=winkers(kind),s=sourcesOf(kind),as=(at,source)=>({at,source,lens:{w:.15,h:.12}})
+    made.set(kind,q={front:as(front,s.front),rear:as(rear,s.rear),turnFront:as(a,s.turn),turnRear:as(b,s.turn),back:as([rear[0]-.14,rear[1]-.04,rear[2]],'halogen')})
   }
   return q
 }

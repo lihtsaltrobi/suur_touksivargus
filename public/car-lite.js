@@ -70,7 +70,7 @@ const lorryOf={Truck:'Truck',TruckTeal:'Truck',Rig:'Rig',Timber:'Timber'},made=n
 export const forgetLite=type=>made.delete(type) // B2127
 export function liteShape(type){
   if(!made.has(type)){
-    const o=type in lorryOf&&blender.Lorry?lenses(liteLorry(new T.Group(),type,paint)):blender[type]?plainer(type,type==='Patrol'?'police':''):type==='PatrolVan'&&blender.Van?plainer('Van','police'):type==='Mupo'&&blender.Patrol?plainer('Patrol','mupo'):thin(rawModel(lorryOf[type]||type,paint)) // B1820
+    const o=type in lorryOf&&blender.Lorry?lenses(liteLorry(new T.Group(),type,paint),null,false,type):blender[type]?plainer(type,type==='Patrol'?'police':''):type==='PatrolVan'&&blender.Van?plainer('Van','police'):type==='Mupo'&&blender.Patrol?plainer('Patrol','mupo'):thin(rawModel(lorryOf[type]||type,paint)) // B1820
     const geo=markPaint(bakedGeometry([o]))
     delete geo.userData.pieces
     geo.computeBoundingBox();geo.computeBoundingSphere()

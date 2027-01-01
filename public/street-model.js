@@ -13,6 +13,7 @@ import {THINGS} from './grime-rules.js'
 import {bareMetal} from './car-shine.js'
 import {late,finish,offPage} from './build-steps.js'
 import {clearGlass,ORDER} from './clear-glass.js'
+import {lampGlsl,GLASSES} from './light-kit-rules.js'
 
 // The colour of each area of the models; a builder may give its own (place() colours): the paints of the benches and bins.
 export const looks={
@@ -42,6 +43,17 @@ async function load(){
   })
   models=new Map([...found].map(([name,areas])=>[name,shape(areas)]))
 }
+// B2410: the glass of a lamp: each corner says where in it it lies (its colour is always the same) instead of a colour: red and green, blue: whose
+// glass it is, and alpha 1 for it. Seen from below a street lamp is a bowl, a path's lantern has its panes all round.
+function inGlass(pos,name,from,count){
+  const b=[9,-9,9,-9,9,-9];for(let i=from;i<from+count;i++)for(let a=0;a<3;a++){const v=pos[i*3+a];b[a*2]=Math.min(b[a*2],v);b[a*2+1]=Math.max(b[a*2+1],v)}
+  const out=new Uint8Array(count*4),street=b[3]-b[2]<.1
+  for(let i=0;i<count;i++){
+    const [x,y,z]=pos.subarray((from+i)*3,(from+i)*3+3),at=(v,a)=>(v-b[a*2])/(b[a*2+1]-b[a*2]||1)
+    out.set([Math.round((street?at(x,0):.5)*255),Math.round((street?at(z,2):at(y,1))*255),street?GLASSES.street*40:GLASSES.lantern*40,1],i*4)
+  }
+  return out
+}
 // One thing as plain lists: what casts a shadow first, then the glass, which casts none.
 function shape(areas){
   areas.sort(([a],[b])=>(a==='glass')-(b==='glass'))
@@ -51,9 +63,10 @@ function shape(areas){
     g.computeVertexNormals()
     pos.set(g.attributes.position.array,at*3);way.set(g.attributes.normal.array,at*3)
     for(let i=0;i<g.index.count;i++)index.push(at+g.index.getX(i))
-    const count=g.attributes.position.count;area.push({name,from:at,count});at+=count
+    const count=g.attributes.position.count;area.push({name,from:at,count,...name==='glow'&&{glass:null}});at+=count
     if(name!=='glass'){cast=at;castFaces=index.length}
   }
+  for(const q of area)if('glass' in q)q.glass=inGlass(pos,q.name,q.from,q.count)
   const feet=[];for(let i=0;i<n;i++)if(pos[i*3+1]<1e-4)feet.push(i)
   return {n,pos,way,area,index,cast,castFaces,feet}
 }
@@ -80,12 +93,20 @@ export const paint=varied(grimy(new T.MeshStandardMaterial({vertexColors:true,fl
   paint.onBeforeCompile=function(s,renderer){
     before.call(this,s,renderer)
     s.uniforms.litLevel=litLevel
-    s.vertexShader=s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvColor=vec4(vColor.rgb*vColor.rgb,vColor.a);')
-    s.fragmentShader='uniform float litLevel;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.a=opacity;')
-      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance+=litLevel*${GLOW.toFixed(2)}*step(vColor.a,.25)*vColor.rgb;`)
+    s.vertexShader=s.vertexShader.replace('#include <color_vertex>','#include <color_vertex>\nvColor=vec4(vColor.a>.002&&vColor.a<.01?vColor.rgb:vColor.rgb*vColor.rgb,vColor.a);')
+    s.fragmentShader='uniform float litLevel;\n'+lampGlsl+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+diffuseColor.a=opacity;
+vec3 glassOwn=vColor.rgb;float glassShare=1.;
+if(vColor.a>.002&&vColor.a<.01){ // inGlass
+  vec2 glassAt=vColor.rg*2.-1.,glassSize=vColor.b>.4?vec2(.13,.26):vec2(.18,.24);float glassSrc,glassBody,glassRim;
+  kitLamp(glassAt,glassSize,max(length(dFdx(glassAt*glassSize)),length(dFdy(glassAt*glassSize))),floor(vColor.b*6.375+.5),glassSrc,glassBody,glassRim);
+  glassOwn=vec3(${new T.Color(looks.glow).toArray().map(v=>v.toFixed(4)).join(',')});glassShare=(.95*glassBody+.8*glassSrc)*(1.-glassRim);
+  diffuseColor.rgb=glassOwn*(.35+.5*glassBody)*(1.-.8*glassRim);
+}`)
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>\ntotalEmissiveRadiance+=litLevel*${GLOW.toFixed(2)}*step(vColor.a,.25)*glassShare*glassOwn;`)
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n'+bareMetal('step(.25,vColor.a)*step(vColor.a,.75)'))
   }
-  paint.customProgramCacheKey=()=>'b1825'+key
+  paint.customProgramCacheKey=()=>'b2410'+key
 }
 
 // The name of a model, and how far the ground lies below each of its feet: what is told of a thing sent to a worker (street-side.js).
@@ -124,7 +145,7 @@ function lay(q,into){
     dirt[at*2]=q.ground;dirt[at*2+1]=q.grime;seeds[at]=q.seed
   }
   into.at=from+n
-  if(m)for(const {name,from:f,count} of m.area)fill(into.whole,bytes(q.colours?.[name]??looks[name],name==='glow'?0:name==='bolt'?128:255),from+f,from+f+count)
+  if(m)for(const {name,from:f,count,glass} of m.area)if(glass&&!q.colours?.[name])new Uint8Array(into.whole.buffer,into.whole.byteOffset+(from+f)*4,count*4).set(glass);else fill(into.whole,bytes(q.colours?.[name]??looks[name],name==='glow'?0:name==='bolt'?128:255),from+f,from+f+count)
   else fill(into.whole,bytes(q.colour),from,from+n)
   // The faces: what casts first in the shape, the rest behind it, B1245: the glass last.
   const see=!!m||q.glass,list=m?m.index:g.index?.array,k=m?list.length:list?.length??n,solid=m?m.castFaces:q.casts&&!q.glass?k:0,a=into.next,b=see?into.pane:into.last

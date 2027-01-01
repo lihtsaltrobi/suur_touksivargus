@@ -7,6 +7,7 @@ import {readGlb} from './kit/glb.js'
 import {bytes} from './sport-model.js'
 import {group,wheel,box,bake,models as baked,bakedGeometry} from './art.js'
 import {shapes} from './transit-kinds-rules.js'
+import {glassOf} from './car-lamps-rules.js' // B2410
 import {PLAIN,GLASS,HEAD,TAIL,PAINT,LIT} from './car-shine-rules.js'
 import {tramCabs} from './tram-cab-rules.js'
 import {platesIn} from './plates-rules.js'
@@ -55,13 +56,17 @@ const came=new Map()
 export const models={count:0,fresh:(body,was)=>(came.get(bodies[body]?.file)||0)>was,has:body=>came.has(bodies[body]?.file),drop(file){came.delete(file);delete parts[file]}}
 const materials=new Map()
 const material=hex=>{if(!materials.has(hex))materials.set(hex,new T.MeshStandardMaterial({color:hex}));return materials.get(hex)}
+// B2410: whose lamps a section has (car-lamps-rules.js otherStyles).
+const lampKinds={Bus:'bus',Long:'long',New:'tram',Old:'old',Coach:'coach'}
 // Adds to o the parts named prefix + what. own: colours of this one's own by what, {paint, trim …}.
 export function add(o,file,prefix,own){
   for(const [name,geo] of parts[file]){
     if(!name.startsWith(prefix))continue
     const what=name.slice(prefix.length);if(what.includes('_'))continue
     const [colour,kind]=looks[what]||[0,PLAIN],m=new T.Mesh(geo,material(own?.[what]??colour))
-    m.userData.kind=what==='paint'?PAINT:kind;m.userData.shine=m.userData.kind;if(what==='cabscreen'||what==='cabside')m.userData.cab=tramCabs[prefix.split('_')[0]].box;o.add(m)
+    m.userData.kind=what==='paint'?PAINT:kind;m.userData.shine=m.userData.kind;if(what==='cabscreen'||what==='cabside')m.userData.cab=tramCabs[prefix.split('_')[0]].box
+    if(kind===HEAD||kind===TAIL)m.userData.lens=glassOf(lampKinds[/^[A-Za-z]+/.exec(prefix)[0]]??null,kind===HEAD?'head':'tail')
+    o.add(m)
   }
   return o
 }
@@ -100,7 +105,13 @@ function sheets(o,near){
   for(const q of platesIn(position.array,color.array,near.index?.array))box(o,looks.white[0],q.x,q.y,q.z+q.way*.012,q.w,q.h,.02).rotation.x=Math.atan(q.lean)
   return o
 }
-// A train car (trains-art.js): the parts of name as a baked shape and its lenses as another, turned so that the cab looks
+// B2410: the lamps of a train's cab as glass with a lamp behind: white for the end that leads, red for the other. They look along -z as
+// every vehicle does (trains-art.js turns them), since the drawing in the glass goes by that.
+export function trainLamps(o,kind){
+  const as=(hex,shine,part)=>{o.traverse(m=>{if(m.isMesh){m.material=material(hex);m.userData.kind=m.userData.shine=shine;m.userData.lens=glassOf(kind,part)}});return bakedGeometry([o])}
+  return {white:as(0xfff9e9,HEAD,'head'),red:as(0xff3638,TAIL,'tail')}
+}
+// A train car (trains-art.js): the parts of name as a baked shape, turned so that the cab looks
 // to +x, length long (base in the file; what lies beyond 5.2 m moves out or in, where train.py lets nothing span it).
 export function trainShape(name,packs,own,lod,length,base){
   const at=name+'_'+(lod?'lod'+lod+'_':''),shape=(...prefixes)=>{
@@ -110,7 +121,9 @@ export function trainShape(name,packs,own,lod,length,base){
     if(d)for(let i=0;i<p.count;i++){const x=p.getX(i);if(Math.abs(x)>5.2)p.setX(i,x+Math.sign(x)*d)}
     g.computeBoundingSphere();return g
   }
-  return {skin:shape(at,...packs.map(q=>at+q+'_')),lamps:shape(at+'lamp_')}
+  const glass=add(new T.Group(),'train',at+'lamp_',own),lamps=glass.children.length?trainLamps(glass,name.startsWith('Skoda')?'skoda':'flirt'):null,d=(length-base)/2
+  if(d)for(const g of Object.values(lamps||{})){const p=g.attributes.position;for(let i=0;i<p.count;i++){const z=p.getZ(i);if(Math.abs(z)>5.2)p.setZ(i,z+Math.sign(z)*d)}g.computeBoundingSphere()}
+  return {skin:shape(at,...packs.map(q=>at+q+'_')),lamps}
 }
 const loading=Promise.all(Object.keys(files).map(load))
 if(new URL(import.meta.url).protocol==='file:')await loading // the node tests want them all

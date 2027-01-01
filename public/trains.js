@@ -2,13 +2,17 @@
 // minute one runs in or out. The timetable is in trains-rules.js, the coaches are in trains-art.js.
 import {T,group,painted} from './art.js'
 import {MARGIN} from './rest-rules.js'
-import {coach,farther} from './trains-art.js'
+import {coach,farther,lampMesh} from './trains-art.js'
 import {models} from './transit-model.js'
 import {trains,cars,closed,away} from './trains-rules.js'
 import {opened,doors} from './train-folk-rules.js'
 import {frames} from './balta.js'
 import {railHeight,terrain} from './streets.js'
 import {daylightAt} from './clock.js'
+import {lightsOf} from './lamps.js'
+import {spots} from './lamp-rules.js'
+import {sourcesOf} from './car-lamps-rules.js'
+import {SOURCES} from './light-kit-rules.js'
 import {damage} from './wounds.js'
 import {batter} from './blows.js'
 import {enclosed} from './physics.js'
@@ -16,7 +20,7 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,p,w,net,town,outside,distance,onFrame,onSetup,testApi,seldom,afar} from './game.js'
 
-const glow=new T.MeshBasicMaterial({color:0xffd996}),white=new T.MeshBasicMaterial({color:0xfff6dc}),red=new T.MeshBasicMaterial({color:0xe8202a})
+const glow=new T.MeshBasicMaterial({color:0xffd996})
 const drawn=new Map(),sight=300
 // B1674: a train's cars by its id, worked out anew only when it has moved: most of them stand at a platform for minutes.
 const placed=new Map()
@@ -38,7 +42,7 @@ function draw(key,train,c,lit,d){
     const {skin,open,lit:panes,lamps,far}=coach(train.kind,c.length,c.cab),g=group(outside);g.name='balti-train';g.rotation.order='YZX'
     const add=(geo,m)=>{const q=new T.Mesh(geo,m);q.userData.tileGeometry=false;g.add(q);return q}
     const body=add(skin,painted);body.castShadow=body.receiveShadow=true
-    o={g,body,skin,open,far,lod:0,count:models.count,wide:false,panes:panes?add(panes,glow):{},lamps:lamps&&add(lamps,red)};drawn.set(key,o)
+    o={g,body,skin,open,far,lod:0,count:models.count,wide:false,panes:panes?add(panes,glow):{},lights:lamps,lamps:lamps&&lampMesh(g,lamps,false)};drawn.set(key,o)
   }
   const back=c.cab<0,[y0,y1]=c.y,pitch=Math.atan2(y1-y0,c.length*.68)
   o.g.position.set(c.x,(y0+y1)/2+.06,c.z);o.g.rotation.set(0,c.a+(back?Math.PI:0),back?-pitch:pitch)
@@ -47,7 +51,7 @@ function draw(key,train,c,lit,d){
   const wide=opened(train),lod=o.far?farther(d,o.lod):0
   if(wide!==o.wide||lod!==o.lod){o.wide=wide;o.lod=lod;const side=wide&&(doors(train)[0]?.side||0)*(Math.cos(o.g.rotation.y-frames.jaam.a)<0?-1:1);o.body.geometry=lod?o.far[lod-1]:side?o.open(side):o.skin}
   // White lamps lead, red ones follow. A train about to leave has already changed ends.
-  if(o.lamps)o.lamps.material=(train.way==='in'?c.cab<0:c.cab>0)?white:red
+  o.lead=train.way==='in'?c.cab<0:c.cab>0;if(o.lamps)o.lamps.geometry=o.lights[o.lead?'white':'red'];o.look=train.kind==='skoda'?'skoda':'flirt';o.long=c.length
   o.seen=G.elapsed
 }
 onFrame(202,()=>{
@@ -72,6 +76,14 @@ onFrame(202,()=>{
   for(const [key,o] of drawn)if(o.seen!==G.elapsed){o.g.removeFromParent();drawn.delete(key)}
   return afar(least,sight)
 })
+// B2410: what its lamps throw out begins at their glass: the same fixtures as those of a train one rides (lamp-rules.js spots).
+const fixtures=new Map()
+function fixtureOf(look,long,lead){
+  const key=look+long+lead;let f=fixtures.get(key)
+  if(!f){const [x,y,z]=spots[look].front;fixtures.set(key,f={at:[x,y,z+((look==='skoda'?26.4:18.6)-long)/2],beam:lead?'low':'red',...lead?{source:sourcesOf(look).front}:{colour:new T.Color(1,.05,.04)}})}
+  return f
+}
+lightsOf(shine=>{for(const o of drawn.values())if(o.lamps)shine(o.lamps,fixtureOf(o.look,o.long,o.lead),1,o.keep??={})})
 function clear(){for(const o of drawn.values())o.g.removeFromParent();drawn.clear()}
 // Whoever stands on the track is thrown off it to the nearer side. At speed it hurts.
 onFrame(203,()=>{

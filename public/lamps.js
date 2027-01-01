@@ -5,7 +5,7 @@ import {T} from './art.js'
 import {registerEffects,poolsLater,glowsLater} from './effect-view.js'
 import {setLight,noteLamps,lampClock} from './car-shine.js'
 import {lampState} from './car-shine-rules.js'
-import {SOURCES,warm,past,hide,hides,stopsAt,fadeTo,turnOver,limitOf} from './light-kit-rules.js' // B2410
+import {SOURCES,BEAMS,warm,past,hide,hides,stopsAt,fadeTo,turnOver,limitOf} from './light-kit-rules.js' // B2410
 import {daylightAt} from './clock.js'
 import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,darkSpot,BEAM,beamLevel,beamGain,headGlow,HEAD,nearGlow,glare,tailSize,FRONT_GLOW,GRID,COVER,samples,overGround,groundNear,memory,RELAY,split,FAR,LONE,lone,stub,reach,twin,WINK,faceAt} from './lamp-rules.js'
 import {cabBody} from './cab-body.js'
@@ -21,6 +21,7 @@ import {pool as wetPool} from './wet-rules.js'
 import {glint} from './wet-reflect.js'
 import {billboards} from './billboard-rules.js'
 import {known} from './light-list.js'
+import {parkedRow} from './parked-table.js'
 import {raises} from './standing.js'
 
 const facers=billboards()
@@ -261,18 +262,34 @@ export function latelyNear(){
 // B2410: what stands in the way of the headlights of v, at [±x,y,-nose]: [1] of the right one, [0] of the left (light-kit-rules.js hides). Without it
 // a car behind one's own shone through it and burnt the road before its bonnet white.
 const before=[past({}),past({})]
+// The cars parked near by, gathered now and then: they stand still, and far off nobody sees what a beam meets.
+const still=[];let stillAt=-9
+function gather(){
+  if(G.elapsed>=stillAt&&G.elapsed<stillAt+.5)return
+  stillAt=G.elapsed;still.length=0;const c=camera.position
+  for(const t of town.tiles.values())if(t.standing?.length&&Math.abs(t.x-c.x)<230&&Math.abs(t.z-c.z)<230){
+    const row=parkedRow(t)
+    for(let i=0;i<row.ground&&still.length<160;i++)if(Math.abs(row.x[i]-c.x)<70&&Math.abs(row.z[i]-c.z)<70&&row.cars[i].is!=='taken')still.push(row.cars[i])
+  }
+}
+// One thing in the way: at (dx, dz) from the lamps' car, along (c) and across (s) its way, half as long and half as wide as said.
+function stops(x,nose,fx,fz,dx,dz,above,c,s,long,wide,most){
+  const along=dx*fx+dz*fz;if(along<0||along>60||Math.abs(above)>3.5)return
+  const gap=along-nose-c*long-s*wide,aside=dz*fx-dx*fz,half=c*wide+s*long
+  if(Math.abs(aside)>half+2.5)return
+  for(const side of BOTH){const share=most*hides(gap,aside-side*x,half,above);if(share)hide(before[side>0?1:0],share,gap)}
+}
 function inWay(v,x,nose){
   past(before[0]);past(before[1]);if(v.d>75||!x)return
+  gather()
   const e=v.o.matrixWorld.elements,k=1/(Math.hypot(e[8],e[10])||1),fx=-e[8]*k,fz=-e[10]*k
   for(const u of list){
     if(u===v)continue
-    const dx=u.pos.x-v.pos.x,dz=u.pos.z-v.pos.z,along=dx*fx+dz*fz,above=u.pos.y-v.pos.y
-    if(along<0||along>60||Math.abs(above)>3.5)continue
-    const q=faceAt(u.kind);if(!q.front.at[0])continue // a bicycle or a motorcycle stops little of it
-    const g=u.o.matrixWorld.elements,m=1/(Math.hypot(g[8],g[10])||1),c=Math.abs(fx*g[8]+fz*g[10])*m,s=Math.abs(fx*g[10]-fz*g[8])*m
-    const long=Math.abs(q.front.at[2])+(u.half||0),wide=q.front.at[0]+.2,gap=along-nose-c*long-s*wide,aside=dz*fx-dx*fz,half=c*wide+s*long
-    for(const side of BOTH){const share=hides(gap,aside-side*x,half,above);if(share)hide(before[side>0?1:0],share,gap)}
+    const q=faceAt(u.kind),g=u.o.matrixWorld.elements,m=1/(Math.hypot(g[8],g[10])||1),c=Math.abs(fx*g[8]+fz*g[10])*m,s=Math.abs(fx*g[10]-fz*g[8])*m
+    // A motorcycle and its rider let light past on both sides, a bicycle most of it.
+    const thin=!q.front.at[0];stops(x,nose,fx,fz,u.pos.x-v.pos.x,u.pos.z-v.pos.z,u.pos.y-v.pos.y,c,s,Math.abs(q.front.at[2])+(u.half||0),thin?.3:q.front.at[0]+.2,thin?.45:1)
   }
+  if(v.d<50)for(const u of still){const c=Math.abs(fx*Math.sin(u.a)+fz*Math.cos(u.a));stops(x,nose,fx,fz,u.x-v.pos.x,u.z-v.pos.z,u.y-v.pos.y,c,Math.sqrt(Math.max(0,1-c*c)),2.1,.85,1)}
 }
 let bent=null // B1783: the dents of the car in turn: its lamps went in with its nose
 // B1982: the place, strength, size and growth of the lamp in turn lie in an array (lamp): given one by one, each was an object.
@@ -307,6 +324,22 @@ function puddle(to,most,o,x,y,z,long,wide,level,color,keep){
   // B1244: brighter on a wet road (wet-rules.js pool).
   const g=wet.gloss.value
   to.put(m.elements,rise(m,undefined,keep),.13/m.elements[9],paint.copy(color).multiplyScalar(level*wetPool(wet.state.value.x*Math.min(g.x,g.y)).boost));puddles++
+}
+// B2410: the lights of what is no road vehicle (a train at its platform, a boat): its module gives a function that is asked for every picture, after the cars,
+// with shine(o,f,level,s): o the thing, f its fixture: {at:[x,y,z] (x 0: one lamp, else one a side), colour or source, size, beam: null, 'low'
+// or 'red'}, s: an object of its own, which keeps what its patch lay on. All of it comes from that one record and begins at its glass.
+const lighters=[]
+export const lightsOf=fn=>{lighters.push(fn)}
+function shineFrom(o,f,level,s){
+  if(!(level>0))return
+  o.updateWorldMatrix(true,false);const e=o.matrixWorld.elements,d=Math.hypot(e[12]-camera.position.x,e[13]-camera.position.y,e[14]-camera.position.z);if(d>=far)return
+  const [x,y,z]=f.at,hue=f.colour??hues[f.source],ahead=f.beam&&f.beam!=='red';road=e[13];bent=null
+  for(const side of x?BOTH:ONE){put(side*x,y,z,(.12+.88*night)*level*(ahead?nose.level:.52),ahead?nose.size*FRONT_GLOW:f.size??tailSize(false,night),ahead?nose.grow:HEAD.grow);halo(o,hue)}
+  if(!f.beam||night<=.05)return
+  const B=BEAMS[f.beam],strong=level*night*B.level*fadeTo(d,110,17)
+  if(!ahead){for(const side of x?BOTH:ONE)puddle(rears,pools*4,o,side*x,y,z,B.long,B.wide,strong*.18*BEAM.rear,hue,side>0?s.right??=keeper():s.left??=keeper());return}
+  puddle(laid,pools*2,o,0,y,z,x?B.long:BEAM.smallLong,x?BEAM.wide:BEAM.smallWide,strong*BEAM.level,hue,s.front??=keeper())
+  if(beams.length<ways.length){const b=beamOn(ways[beams.length],o,null,x,y,z,0,f.beam);b.level=strong;b.colour=hue;b.foot=e[13];b.own=false;b.d=d;b.free=1;b.far=0;beams.push(b)}
 }
 const shine={front:0,other:0,road:0,rear:0,red:0} // of the one in turn
 const list=[],nearer=(a,b)=>a.d-b.d;let spare=new Map() // B1982: used again
@@ -394,6 +427,7 @@ onFrame(505,dt=>{
       }
     }
     states=seen
+    for(const ask of lighters)ask(shineFrom)
     // B1223: without a vehicle of one's own the same light hangs under the nearest street lamp.
     const u=G.streetLight
     if(beam&&!tired&&!beam.intensity&&u?.level>0&&!u.looped){ // B1210: with near-light.js at work, under a canopy only

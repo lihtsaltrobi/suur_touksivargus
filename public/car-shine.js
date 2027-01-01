@@ -3,7 +3,8 @@
 // bakedGeometry) and shine() teaches a material to read it: dark glossy glass with a streak of the sky, lamps that
 // glow by their own colour from dusk on (lamps.js sets the level every frame) and paint with a little gloss.
 import * as T from './kit/shaded.js'
-import {kindOf,lensGlow,skyIn,FIGURE,LENS,OFF,METAL,bare,CABIN,DRIVER} from './car-shine-rules.js'
+import {HEAD,TAIL,kindOf,lensGlow,skyIn,FIGURE,LENS,OFF,METAL,bare,CABIN,DRIVER} from './car-shine-rules.js'
+import {glassOf} from './car-lamps-rules.js'
 import {glassGlsl,LEFT,RIGHT,HIGH,BACKING} from './light-kit-rules.js' // B2410
 import {deep} from './light-rules.js'
 import {ENV_CLASS} from './skylight-rules.js'
@@ -278,8 +279,9 @@ totalEmissiveRadiance+=cabOut*(1.-pow(1.-clamp(abs(dot(normal,normalize(vViewPos
 }
 const inv=new T.Matrix4(),m4=new T.Matrix4(),centre=new T.Vector3(),size=new T.Vector3()
 // Marks each part of the model o (facing -z) with its kind for bakedGeometry. paint: the body colour, which gets the
-// gloss; single: one lamp in the middle at each end (a motorbike).
-export function lenses(o,paint=null,single=false){
+// gloss; single: one lamp in the middle at each end (a motorbike). type: whose lamps they are
+// (car-lamps-rules.js otherStyles), for what does not say so itself.
+export function lenses(o,paint=null,single=false,type=null){
   o.updateWorldMatrix(true,true);inv.copy(o.matrixWorld).invert()
   const parts=[],all=new T.Box3()
   o.traverse(m=>{
@@ -292,6 +294,7 @@ export function lenses(o,paint=null,single=false){
     // B1619: a part that knows what it is (the Blender models, sport-model.js) says so itself.
     const k=m.userData.kind??kindOf(m.material.color.getHex(),b.getCenter(centre),b.getSize(size),all.min,all.max,paint,single)
     if(k)m.userData.shine=k;else delete m.userData.shine
+    if(type&&!m.userData.lens&&(k===HEAD||k===TAIL))m.userData.lens=glassOf(type,k===HEAD?'head':'tail')
   }
   return o
 }

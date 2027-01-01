@@ -174,7 +174,7 @@ test('the islands are batched with the tile, a burnt one takes its instances out
     show(fresh,false);mesh.getMatrixAt(i,m);assert.notEqual(m.elements[0],0)
     // The lit boxes share one mesh whose colours carry their kind: fascias, downlights and the warm glass.
     const kinds=new Set(),color=new T.Color()
-    t.g.traverse(o=>{if(o.isInstancedMesh&&o.material.customProgramCacheKey()==='b1542')for(let k=0;k<o.count;k++){o.getColorAt(k,color);kinds.add(decode(color.toArray()).kind)}})
+    t.g.traverse(o=>{if(o.isInstancedMesh&&o.material.customProgramCacheKey()==='b2410-lit')for(let k=0;k<o.count;k++){o.getColorAt(k,color);kinds.add(decode(color.toArray()).kind)}})
     assert.deepEqual([...kinds].sort(),[SIGN,ROOM,LAMP].sort())
     // A pool of light on the forecourt and one at the shop's glass front.
     assert.equal(t.forecourts.length,2);assert.ok(t.forecourts[0].roof&&t.forecourts[0].l>20)

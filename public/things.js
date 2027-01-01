@@ -65,7 +65,7 @@ function pieces(q){
       geometry.setAttribute(name,new T.BufferAttribute(was?was.slice():a.array.slice(from*a.itemSize,(from+count)*a.itemSize),a.itemSize,a.normalized))
     }
     // B1825: the lamp of a knocked over post is out (street-model.js: alpha 0 glows).
-    if(plate.faces&&geometry.attributes.color?.itemSize===4)for(let i=3;i<count*4;i+=4)geometry.attributes.color.array[i]=255
+    if(plate.faces&&geometry.attributes.color?.itemSize===4){const c=geometry.attributes.color.array;for(let i=3;i<count*4;i+=4){if(c[i]===1)c.fill(170,i-3,i);c[i]=255}}
     // Quads, or the faces it names (B1808: a traffic light's post and head, jams-art.js planted()).
     geometry.setIndex(plate.faces?Array.from(mesh.geometry.index.array.subarray(plate.faces[0],plate.faces[0]+plate.faces[1]),n=>n-from)
       :Array.from({length:count/4},(_,k)=>[0,1,2,2,1,3].map(n=>n+k*4)).flat())

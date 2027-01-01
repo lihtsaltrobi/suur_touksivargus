@@ -6,7 +6,8 @@ import {speak} from './voice-rules.js'
 import {shine,lampRow} from './car-shine.js'
 import {HEAD,TAIL,GLASS,SIGNAL,lensCorners,cabinCorners} from './car-shine-rules.js'
 import {glassOf} from './car-lamps-rules.js'
-import {gain,roomLight,ROOM} from './lit-rules.js'
+import {gain,roomLight,ROOM,LAMP} from './lit-rules.js'
+import {lampGlsl} from './light-kit-rules.js' // B2410
 import {grimy} from './grime.js'
 import {varied} from './material-variety.js'
 import {seedOf} from './material-variety-rules.js'
@@ -43,15 +44,30 @@ const f=v=>v.toFixed(3)
 const litMat=new T.MeshStandardMaterial({flatShading:true,roughness:.92})
 litMat.onBeforeCompile=s=>{
   s.uniforms.litLevel=litLevel
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float litLevel;')
+  // B2410: a lamp is a glass with a tube or a bulb behind it, off by day, and no flat bright box.
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLitAt,vLitSize;').replace('#include <begin_vertex>',`#include <begin_vertex>
+#ifdef USE_INSTANCING
+mat4 litM=modelMatrix*instanceMatrix;
+#else
+mat4 litM=modelMatrix;
+#endif
+vLitAt=position*2.;vLitSize=vec3(length(litM[0].xyz),length(litM[1].xyz),length(litM[2].xyz))*.5;`)
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float litLevel;varying vec3 vLitAt,vLitSize;'+lampGlsl)
     .replace('#include <color_fragment>',`float litKind=floor(vColor.r*.5),litRoom=1.-step(.5,abs(litKind-${ROOM}.));
-vec3 litOwn=vec3(vColor.r-2.*litKind,vColor.gb);diffuseColor.rgb*=litOwn;`)
+vec3 litOwn=vec3(vColor.r-2.*litKind,vColor.gb);diffuseColor.rgb*=litOwn;
+float litShare=1.;
+if(litKind>${LAMP-.5}){
+  vec3 litA=abs(vLitAt),litP=vLitAt*vLitSize;vec2 litUv=vLitAt.xy,litS=vLitSize.xy;float litSrc,litBody,litRim;
+  if(litA.x>litA.y&&litA.x>litA.z){litUv=vLitAt.zy;litS=vLitSize.zy;}else if(litA.y>litA.z){litUv=vLitAt.xz;litS=vLitSize.xz;}
+  kitLamp(litUv,litS,max(length(dFdx(litP)),length(dFdy(litP))),0.,litSrc,litBody,litRim);
+  litShare=(.9*litBody+.65*litSrc)*(1.-litRim);diffuseColor.rgb*=(.55+.5*litBody)*(1.-litRim);
+}`)
     .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.3,litRoom);')
     .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
 float litGain=litKind<.5?${f(gain[0])}:litKind<1.5?${f(gain[1])}:${f(gain[2])};
-totalEmissiveRadiance+=litLevel*litGain*mix(litOwn,vec3(${roomLight.map(f).join(',')}),litRoom);`)
+totalEmissiveRadiance+=litLevel*litGain*litShare*mix(litOwn,vec3(${roomLight.map(f).join(',')}),litRoom);`)
 }
-litMat.customProgramCacheKey=()=>'b1542'
+litMat.customProgramCacheKey=()=>'b2410-lit'
 export function lit(g,c,kind,...args){
   const o=part(g,litGeo,c,...args);o.userData.lit=kind;return o
 }

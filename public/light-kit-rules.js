@@ -200,3 +200,25 @@ void kitGlass(vec2 at,float code,vec3 ray,float px,vec3 tint,out vec3 seen,out f
   float away=smoothstep(.012,.05,px);src=mix(src,.5,away);body=mix(body,.5,away);
 }
 `
+
+// The glass of a lamp that is no vehicle's (light-kit.js glassLamp, the lit boxes, the street lamps): at: the place in it, -1..1; size: half its size in
+// metres; px: metres a pixel covers; look: GLASSES. src: how much of the source is seen there, body: how much the glass round it shines, rim: its dark frame.
+export const GLASSES={frosted:0,dots:1,lantern:2,street:3}
+export const lampGlsl=`
+void kitLamp(vec2 at,vec2 size,float px,float look,out float src,out float body,out float rim){
+  vec2 m=at*size;float R=max(min(size.x,size.y),1e-4),L=max(size.x,size.y)/R,e=max(abs(at.x),abs(at.y));
+  rim=smoothstep(1.-min(.3,.012/R),1.,e)*.8;
+  if(look<.5){ // milky glass over a tube as long as it, or over a bulb
+    vec2 s=size.x>size.y?m.xy:m.yx;
+    src=L>2.2?exp(-s.y*s.y/(R*R*.11))*(1.-smoothstep(.93,.99,abs(s.x)/(R*L))):exp(-dot(m,m)/(R*R*.2));body=.62-.2*clamp(dot(m,m)/(R*R*max(1.,L*L*.6)),0.,1.);
+  }else if(look<1.5){ // rows of light diodes behind a round lens
+    float r=length(at);vec2 c=fract(m/.026+.5)-.5;float fine=1.-smoothstep(.005,.014,px);
+    src=mix(.55,exp(-dot(c,c)*15.),fine)*(1.-smoothstep(.84,.9,r));body=.5-.16*r;rim=smoothstep(.86,.98,r);
+  }else if(look<2.5){ // a path's lantern: a bulb that stands in clear panes
+    src=exp(-(at.x*at.x*9.+at.y*at.y*3.2));body=.3+.25*exp(-dot(at,at));rim=smoothstep(.88,1.,abs(at.y))*.7;
+  }else{ // a street lamp seen from below: the lamp along its bowl, which mirrors it
+    src=exp(-at.x*at.x*14.)*(1.-smoothstep(.45,.72,abs(at.y)));body=.34+.3*exp(-dot(at,at)*1.4)+.1*cos(at.x*19.)*exp(-at.x*at.x*3.);rim=smoothstep(.8,1.,e)*.75;
+  }
+  float away=smoothstep(.15,.6,px/R);src=mix(src,.45,away);rim*=1.-away;
+}
+`

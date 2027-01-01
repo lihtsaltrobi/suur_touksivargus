@@ -6,7 +6,7 @@ import {T,vehicle,bodies} from '../public/art.js'
 import '../public/patrol.js'
 import '../public/trucks-art.js'
 import {vehicles} from '../public/motion.js'
-import {spots,lone,stub,pool,LONE,BEAM,reach,halfOf,twin,winkers,WINK} from '../public/lamp-rules.js'
+import {spots,lone,stub,pool,LONE,BEAM,reach,halfOf,twin,winkers,WINK,faceAt} from '../public/lamp-rules.js'
 import {HEAD,TAIL} from '../public/car-shine-rules.js'
 import {carTypes} from '../public/car-types.js'
 
@@ -41,6 +41,18 @@ test('B2267: every lamp\'s light comes from its own lens, 5 cm at most beside it
     }
   }
   assert.ok(seen>=130,'lamps measured: '+seen);assert.deepEqual(wrong,[])
+})
+test('B2410: nor does that of a bus, a tram, a train, a motorcycle or a bicycle come from beside its glass',async()=>{
+  const [{ready,built},{coach}]=await Promise.all([import('../public/transit-model.js'),import('../public/trains-art.js'),import('../public/camps-art.js'),import('../public/cycle-art.js'),import('../public/farm-machines-art.js'),import('../public/sidecar-art.js')]);await ready
+  const wrong=[],look=(name,o,end,half=0)=>{
+    const [x,y,z]=spots[name][end],L=lenses(o,end==='front'?HEAD:TAIL),d=Math.min(99,...L.map(b=>off([x,y,z+(end==='front'?-half:half)],b)));if(d>.05)wrong.push(name+' '+end+' '+d.toFixed(2)+' m')
+  }
+  for(const [kind,name,n,half] of [[1,'bus',1],['long','long',2],[4,'tram',3],['old','old',2],[8,'coach',1,6.8]])for(const end of ['front','rear']){const g=new T.Group();built(g,kind,end==='front'?0:n-1);look(name,g,end,half)}
+  for(const [kind,long] of [['skoda',26.4],['flirt',18.6]]){const {lamps}=coach(kind,long,true),g=new T.Group(),m=new T.Mesh(lamps.red);m.rotation.y=Math.PI;g.add(m);look(kind,new T.Mesh(lamps.white),'front');look(kind,g,'rear')}
+  for(const kind of ['Moto','Sidecar','Quad','Bike','Cargo','Bolt','Kick','Solo','Tank','Tractor'])for(const end of ['front','rear'])look(kind,vehicle(new T.Group(),kind,0x1f5fd6,0,0,kind),end)
+  assert.deepEqual(wrong,[])
+  // And its light has the colour of what shines in the glass.
+  for(const [kind,source] of [['old','bulb'],['tram','led'],['bus','projector'],['Solo','ledstrip'],['Sidecar','bulb']])assert.equal(faceAt(kind).front.source,source)
 })
 test('B2267: a lamp\'s patch starts at that lamp; two of them are about as bright as the pair\'s one patch',()=>{
   const g=spots.Car.front[0],sum=(x,z)=>[-g,g].reduce((n,q)=>n+lone((x-q)/(LONE.wide/2),z/BEAM.long),0),pair=(x,z)=>pool(x/(BEAM.wide/2),z/BEAM.long)

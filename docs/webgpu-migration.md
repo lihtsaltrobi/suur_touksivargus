@@ -217,6 +217,7 @@ translates, but nobody has compared it.
 | `ski-model.js` | skiers of the slopes in one instanced draw, each with the colours of their own | ported |
 | `grove.js` | one instanced draw per tree species, its sway and fade (`treeFade` Int8 attribute) | ported |
 | `car-shine.js` | car windows, lamps and paint without extra draw calls | ported, with its reflections; the glass of the lamps (`light-kit-rules.js` glassGlsl, B2410) is part of the same material |
+| `light-kit.js` | `glassLamp`: a plain glowing material as a lamp's glass (traffic lights, blue lights, hazard lamps; B2410) | ported |
 | `lamps.js` | head/tail/brake lamps and their pool of light | ported; halos by bloom (B1676) |
 | `contact.js` | contact shadows of what moves | ported |
 | `contact-pads.js` | contact pads of a tile's street things | ported |
