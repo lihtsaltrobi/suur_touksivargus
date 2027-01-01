@@ -5,6 +5,12 @@ const tab=i=>async page=>{await page.locator('#join [role=tab]').nth(i).click()}
 const app=(name,title)=>({id:'app-'+name,name:'Telefon · '+title,open:`async()=>{${sleep}if(!g.phoneApp.open)g.phoneApp.toggle();await sleep(500);g.phoneApp.use('${name}')}`,wait:1500,needs:'#phone[open]'})
 const game=(id,title)=>({id:'mang-'+id,name:'Mäng · '+title,open:`async()=>{test.enter(test.plugins.find(q=>q.id==='${id}'))}`,wait:2600,pad:false})
 const row=(id,name,open,needs,more)=>({id,name,open,needs,...more})
+// B2361: an instrument of a game as it looks in the middle of it, without playing so far: a copy of its element with these words
+// in it takes its place. what: its name in screen-rules.js, '' for what stands over a head.
+const posed=(id,name,el,what,fill,more)=>({id,name,needs:'#'+el,open:`()=>{const was=document.getElementById('${el}'),c=was?was.cloneNode(true):document.createElement('div');if(was)was.id='';c.id='${el}';c.hidden=false;(${fill})(c);if(${!!what})test.screen.show(c,'${what}');else test.screen.over(c);window.__posed=()=>{c.remove();if(was)was.id='${el}'}}`,close:`()=>window.__posed?.()`,...more})
+const walk=(x,then)=>`async()=>{${sleep}const at=${x};debug.teleport(at.x,at.z);await sleep(700);for(let i=0;i<200&&!(debug.ready()&&!debug.landing&&!test.loading.active);i++)await sleep(100);await sleep(1200);for(let i=0;i<40&&!g.G.action;i++)await sleep(100);g.runKey(new KeyboardEvent('keydown',{code:'KeyE'}));await sleep(500);${then||''}}`
+const song=`async()=>{test.enter(test.plugins.find(q=>q.id==='rahvamaja'));${sleep}for(let i=0;i<60&&!document.querySelector('#singBook button');i++)await sleep(100);await sleep(1200);document.querySelectorAll('#singBook button')[1].click();await sleep(1500)}`
+const over3=`(say,far)=>({visible:true,parent:{},position:{x:g.p.x-Math.sin(g.p.a+say)*far,y:g.p.y,z:g.p.z-Math.cos(g.p.a+say)*far},userData:{}})`
 export const views=[
   {id:'login',name:'Sisselogimine · nägu',before:async()=>{},open:null},
   {id:'login-2',name:'Sisselogimine · teine vaheleht',before:tab(1),open:null},
@@ -26,6 +32,23 @@ export const views=[
   row('seade','Teise seadme sidumine',click('linkDevice'),'dialog[open]',{wait:1800}),
   row('lahku','Mängust lahkumine',`()=>test.leave.ask()`,'#panel[open]'),
   row('kusimus','Küsimus linnas',`()=>{const f={x:g.p.x-Math.sin(g.p.a)*3,y:g.p.y,z:g.p.z-Math.cos(g.p.a)*3};g.ui.choose('Pudeli-Enn · pudelikuningas','Kuule, vennas, kas sul mõni tühi pudel on? Ma maksan ausalt.',[['Müü 6 pudelit · +€3',()=>{}],['Mis sa nendega teed?',()=>{}],['Head aega',()=>{}]],{who:f})}`,'#askMenu'),
+  posed('jutt','Möödujaga jutt','talkMenu','window',`c=>{c.innerHTML='<ol><li><button><kbd>1</kbd>Kus siin süüa saab?</button></li><li><button class=on><kbd>2</kbd>Milline ilm homme tuleb?</button></li><li><button><kbd>3</kbd>Head aega</button></li></ol><small>1–3 vastab · mine eemale, kui aitab</small>';const b=document.getElementById('talkBubble').cloneNode(true);b.id='talkBubble';b.hidden=false;b.innerHTML='<b>Aino</b>Tere! Sa pole vist siit kandist.<br>Kas otsid midagi?';b.style.transform='translate('+innerWidth/2+'px,'+innerHeight*.45+'px) translate(-50%,-100%)';test.screen.over(b);c.talk=b;setTimeout(()=>{const off=()=>c.isConnected?setTimeout(off,100):b.remove();off()})}`),
+  row('mullid','Möödujate jutt',`async()=>{const {bubble,placeBubbles}=await import('./chats-bubble.js'),f=${over3};bubble(f(-.35,7),'Kas sa nägid, mis hinnaga nad seda kohvi müüvad?',60,'a',false,true);bubble(f(.05,10),'Ma ei joo enam kohvi.',60,'b',false,true);bubble(f(.4,8),'Kaks rida on lühikesed,\\nkolmas ei mahu siia üldse.',60,'c',false,true);window.__place=setInterval(()=>placeBubbles(40),30)}`,'.chatsBubble:not([hidden])',{close:`async()=>{clearInterval(window.__place);const m=await import('./chats-bubble.js');for(const k of 'abc')m.clearBubbles(k)}`}),
+  posed('ong-viska','Õngega sihtimine','fishing','panel',`c=>{c.className='cast good';c.innerHTML='<b>14 m</b><div><i style=left:62%></i></div><span>Mullid · lase!</span>'}`),
+  posed('ong','Kala otsas','fishing','panel',`c=>{c.className='line red';c.innerHTML='<b>LASE E LAHTI!</b><div><i style=left:91%></i></div><span>12 m · vasakul pilliroog (A ja D)</span>'}`),
+  posed('ong-naks','Kala näkkab','fishing','panel',`c=>{c.className='bite';c.innerHTML='<b>Kork läks põhja!</b><div><i></i></div><span></span>'}`),
+  posed('kala','Kala käes','fishCard','card',`c=>{c.innerHTML='<b>Haug</b><strong>4,2 kg · 78 cm</strong><span>Sinu rekord! · +€12</span>'}`),
+  posed('teene-pilt','Teene · pildi raam','favourView','panel',`c=>{c.innerHTML='<div class="frame good"><b>2/3 · Nüüd!</b></div>'}`),
+  posed('teene-redel','Teene · redel','favourView','panel',`c=>{c.innerHTML='<div class=level><b>Hoia otse · A / D · 62%</b><i style=left:58%></i></div>'}`),
+  posed('punktilend','Punktilennu riba','gliderStrip','panel',`c=>{c.innerHTML='<i style=transform:rotate(-60deg)>➤</i><span>Rõngas 4/9 · 86 m</span><b>130 p</b>'}`),
+  row('punktilend-kaart','Punktilennu tulemus',`()=>g.net.onGlider({done:{kind:'mark',score:312,rings:8,ringPoints:180,clean:0,d:2.4,near:92,feel:'pehme',soft:40,best:280,record:true,rank:3,paid:24,top:[{name:'Juku',value:402},{name:'Mari',value:312,you:true},{name:'Kalle Kaugelthüüdja',value:251}]}})`,'#gliderCard',{close:`()=>{document.getElementById('gliderCard').hidden=true}`}),
+  row('linnajooks-kaart','Linnajooksu tulemus',`()=>g.net.onCityRun({done:{time:183400,round:1,best:190200,record:{time:176100,name:'Juku'},of:3,place:2,rank:4,first:false}})`,'#runCard',{close:`()=>{document.getElementById('runCard').hidden=true}`}),
+  row('hadaohuteade','Hädaohuteade',`()=>g.net.onAlert({id:Date.now(),at:Date.now(),kind:'rob',secs:5,text:'Linnas tegutseb suurröövel Juku: Kalle jäi just ilma summast 620 €. Ärge kandke sularaha. Kandke kartuleid, neid ta ei taha. Jääge rahulikuks ja peitke oma tõuksid.'})`,'#alert',{close:`()=>document.querySelector('#alert .ok').click()`}),
+  row('heldur','Kaardilugeja hinne',`async()=>{${sleep}test.codriver.begin(test.codriver.runs[0].id);await sleep(600);test.codriver.finish()}`,'#codriverResult'),
+  row('salavedu','Salakauba pakkumine',walk('test.smuggle.market',`document.querySelector('#askMenu li button,#choose>button').click()`),'#smuggle',{wait:900}),
+  row('varjupaik','Lemmiku varjupaik',walk(`(await import('./service-places.js')).shelters[0]`),'dialog[open]',{wait:900}),
+  {id:'mang-laul',name:'Mäng · lauluõhtu laul',open:song,wait:7000,pad:false},
+  {id:'mang-trenn',name:'Mäng · trenni sari',open:`async()=>{${sleep}test.enter(test.plugins.find(q=>q.id==='gym'));await sleep(1500);const t=await import('./plugins/gym/train.js'),m=t.machines[4];test.w.warp(m.at[0],m.at[1],m.a);await sleep(500);g.runKey(new KeyboardEvent('keydown',{code:'KeyE'}));await sleep(3500)}`,wait:600,pad:false},
   row('kaart-valik','Küsimus aknas',`()=>{g.ui.choose('Tallinna bussijaam','Pilet maksab bussi uksel. Vali reis ja mine otse perroonile.',[['14:10 · Tartu · perroon 3',()=>{}],['14:30 · Pärnu · perroon 5',()=>{}],['14:45 · Rapla · perroon 1',()=>{}],['Sulge',()=>{}]],{card:true})}`,'#choose'),
   row('pood','Poelett',`async()=>{${sleep}test.shops.visit('kribu');await sleep(2500);Object.assign(g.p,{x:-1.2,z:-2,a:0})}`,'#laid',{wait:1600}),
   row('relvapood','Relvapood',`()=>g.ui.arms(()=>false)`,'#arms'),

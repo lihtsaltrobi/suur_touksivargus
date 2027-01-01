@@ -1,7 +1,7 @@
 // B2050: a picture and a measurement of every window and view of the game, to repeat after each change of the look.
-//   node dev/ui-shots.mjs --url http://127.0.0.1:8940 --size desk|phone|pad [--only menu,atlas] [--out .debug/ui] [--list]
+//   node dev/ui-shots.mjs --url http://127.0.0.1:8940 --size desk|phone|land|pad [--only menu,atlas] [--out .debug/ui] [--list]
 //   node dev/ui-shots.mjs --report [--out .debug/ui]     the table (ui.json) and one sheet a size from what was taken
-// desk: 1440x900; phone: 390x844 by touch; pad: 1440x900 with a made-up gamepad, its focus moved once (docs/ui.md).
+// desk: 1440x900; phone: 390x844 by touch; land: the same phone on its side; pad: 1440x900 with a made-up gamepad, its focus moved once (docs/ui.md).
 // One browser a run; the server needs DEBUG=1. What is drawn on a canvas is not measured, but for the size of the big map's letters.
 import {parseArgs} from 'node:util'
 import {mkdirSync,readFileSync,writeFileSync,existsSync,readdirSync} from 'node:fs'
@@ -11,7 +11,7 @@ import {judge,rank} from './ui-rules.mjs'
 import {views} from './ui-views.mjs'
 import {look,LARGE} from './ui-look.mjs'
 const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:8940'},size:{type:'string',default:'desk'},only:{type:'string'},out:{type:'string',default:'.debug/ui'},list:{type:'boolean'},report:{type:'boolean'}}})
-const out=resolve(o.out),sleep=ms=>new Promise(r=>setTimeout(r,ms)),dims={desk:[1440,900],pad:[1440,900],phone:[390,844]}
+const out=resolve(o.out),sleep=ms=>new Promise(r=>setTimeout(r,ms)),dims={desk:[1440,900],pad:[1440,900],phone:[390,844],land:[844,390]}
 if(o.list){for(const v of views)console.log(v.id.padEnd(16),v.name);process.exit()}
 mkdirSync(out,{recursive:true})
 
@@ -60,8 +60,8 @@ async function grounds(tool,png,texts){
 const bare='*{color:transparent!important;-webkit-text-stroke-color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important}::placeholder{color:transparent!important}'
 
 async function take(){
-  const {browser,renderer}=await launch(),phone=o.size==='phone',size=dims[o.size],file=join(out,o.size+'.json')
-  if(!size)throw Error('--size desk, phone or pad')
+  const {browser,renderer}=await launch(),phone=o.size==='phone'||o.size==='land',size=dims[o.size],file=join(out,o.size+'.json')
+  if(!size)throw Error('--size desk, phone, land or pad')
   const rows=existsSync(file)?JSON.parse(readFileSync(file,'utf8')):{},tool=await browser.newPage(),list=views.filter(v=>(!o.only||o.only.split(',').includes(v.id))&&(o.size!=='pad'||v.pad!==false)&&!(v.size&&v.size!==o.size))
   const wrap={newPage:async a=>(await browser.newContext(phone?{...a,hasTouch:true,isMobile:true}:a)).newPage()}
   const shoot=async(page,v)=>{
