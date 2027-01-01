@@ -27,15 +27,15 @@ export const mission={
           {who:o,text:'Torn on viissada aastat vana ja trepp on järsk. Ohkida võib, ta on kõiki kuulnud.',wait:5}]}
     ]},
     {id:'laev',text:'Laev tuleb pimedas kivide vahele',cp:P(-145375.5,57063,-.1),do:[
-      beam({text:'Juhi laev lambi valgusega karidest mööda',ships:1,talk:[{who:o,text:'Võta lambist kinni ja keera. Laev sõidab sinna, kuhu sa valgust näitad.'},{who:o,text:'Valgus käigu tal ees. Täpid näitavad, kuhu ta läheb. Punased täpid on kivid.'}],
+      beam({text:'Juhi laev kividest mööda',ships:1,talk:[{who:o,text:'Võta lambist kinni ja keera. Laev sõidab sinna, kuhu sa valgust näitad.'},{who:o,text:'Valgus käigu tal ees. Täpid näitavad, kuhu ta läheb. Punased täpid on kivid.'}],
         quips:{...quips,takes:[{who:o,text:'Nägi! Nüüd ta tuleb sinu järel. Laev on raske, ta pöörab aeglaselt.'}]},lost:'Laev istub kivil. Meeskond on terve ja pahane. Uuesti!'})
     ]},
     {id:'vale',text:'Rannal põleb teine tuli',cp:P(-145375.5,57063,-.1),do:[
-      beam({text:'Juhi laevad läbi, rannas põleb vale tuli',ships:2,first:1,fire,quips,lost:'Laev uskus valet tuld. Kapten ka. Alustame sellest laevast uuesti.',
+      beam({text:'Juhi laevad läbi',ships:2,first:1,fire,quips,lost:'Laev uskus valet tuld. Kapten ka. Alustame sellest laevast uuesti.',
         talk:[{who:o,text:'Rannas on tuli! Seda ei ole seal kunagi olnud. Ma lähen vaatan järele.'},{who:o,text:'Kui saad, näita lambiga tema peale. Kes valetab, see valgust ei kannata.'}]})
     ]},
     {id:'vihm',text:'Viimane laev tuleb vihma ja tuulega',cp:P(-145375.5,57063,-.1),sky:'vihm',hour:0.4,do:[
-      beam({text:'Juhi praam läbi, tuul lükkab ranna poole',ships:1,first:3,wind:2.4,fire,lost:'Tuul viis ta kividele. Kand jõudis juba kohale. Uuesti!',
+      beam({text:'Juhi praam läbi tormi',ships:1,first:3,wind:2.4,fire,lost:'Tuul viis ta kividele. Kand jõudis juba kohale. Uuesti!',
         quips:{...quips,comes:[{who:k,text:'Kapten Kand raadios. Olen juba rannas, köis kaasas. Igaks juhuks.'}],through:[{who:k,text:'Ah et läks läbi? No tore. Väga tore. Ma siis lähen koju.'}]},
         talk:[{who:o,text:'Praam, viiskümmend inimest ja üks tort. Tuul lükkab neid ranna poole.'}]})
     ]},

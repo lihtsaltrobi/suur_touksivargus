@@ -7,7 +7,8 @@ import {ring,thing} from './mission-art.js'
 import {named,sample} from './mission-cast.js'
 import {seated} from './venue-people.js'
 import {characters} from './scene-rules.js'
-import {claimOf,placeOf,L,toBay,fromBay,coastAt,shoalsOf,sail,aground} from './mission-isle.js'
+import {claimOf,placeOf,L,toBay,fromBay,sail,aground} from './mission-isle.js'
+import {bayOf,S} from './mission-bay.js'
 import {shut} from './question.js'
 import * as sound from './sound.js'
 import {G,p,net,ui,w,pad,camera,scene,down,outside,distance,floor,onFrame,testApi} from './game.js'
@@ -158,15 +159,14 @@ export const isleArts={
   }
 }
 
-// ---- beam. Who has the lamp sees the whole bay from above, small: a model of it over the clouds, where nothing else is; the others see ship and fire where they are.
-const S=.05,UP=420
+// ---- beam. Who has the lamp sees the whole bay from above, small (mission-bay.js); the others see ship and fire where they are.
 const flat=(color,o)=>new T.MeshBasicMaterial({color,fog:false,...o}),glow=(color,o)=>flat(color,{transparent:true,depthWrite:false,blending:T.AdditiveBlending,...o})
 function seaShip(into){ // one draw and its three lamps
   const g=group(into);hull(g,0xc9d2d6,13,4.2);const o=group(g,0,.6,2.2);box(o,0xf4f1e8,0,1,0,2.8,2,3.6);box(o,0xffdf8a,0,1.4,-1.82,2.3,.6,.05);cyl(o,0xb23a2f,0,2.6,.7,.8,1.5,.8);cyl(g,0x5e4632,0,2.6,-3.4,.16,4.4,.16);bake(g,'isle:ship')
   for(const [c,x,y,z,s] of [[0xfff2cf,0,5.2,-3.4,4.2],[0xff5a4d,-2.1,1.7,-1.4,2.2],[0x58e08a,2.1,1.7,-1.4,2.2]]){const q=halo(c);q.position.set(x,y,z);q.scale.setScalar(s);into.add(q)} // red to port, green to starboard, as it must be
 }
 // What the hand on the lamp does: here for the page that has it (isleDoes sends it), moved by draw() of the art, looked through by the camera.
-const grip={on:false,u:0,v:0,du:0,dv:0,a:0,tilt:0,sent:0,go:null,send:null,base:null,x:0}
+const grip={on:false,u:0,v:0,du:0,dv:0,a:0,tilt:0,sent:0,go:null,send:null,base:null,eye:null,x:0}
 const key=k=>!ui.modal&&!ui.still&&G.keys.has(k)?1:0
 function steer(dt){ // the lamp weighs: it starts slowly and runs on a little
   const a=turned(p.a-grip.a),t=G.pitch-grip.tilt;p.a=grip.a;G.pitch=grip.tilt
@@ -182,40 +182,17 @@ onFrame(512.7,()=>{
   if(!grip.on||!grip.base||w.game)return
   undo={near:scene.fog?.near,far:scene.fog?.far,cnear:camera.near,cfar:camera.far}
   if(scene.fog){scene.fog.near=900;scene.fog.far=2000}
-  const b=grip.base,x=b.x+grip.x*S
-  camera.near=.3;camera.far=900;camera.position.set(x,b.y+19,b.z+14);camera.rotation.set(-.6,-grip.u*.00035,0,'YXZ');camera.fov=camera.aspect<1?74:50;camera.updateProjectionMatrix()
+  const b=grip.base,e=grip.eye(grip.x*S,camera.aspect<1)
+  camera.near=.3;camera.far=170;camera.position.set(b.x+e.x,b.y+e.y,b.z+e.z);camera.rotation.set(e.pitch,-grip.u*.00035,0,'YXZ');camera.fov=e.fov;camera.updateProjectionMatrix() // no further: the town under the clouds is not drawn
 })
 onFrame(95.3,()=>{if(!undo)return;if(scene.fog){scene.fog.near=undo.near;scene.fog.far=undo.far}camera.near=undo.cnear;camera.far=undo.cfar;undo=null;camera.updateProjectionMatrix()})
-testApi({isle:{get grip(){return {...grip,go:undefined,send:undefined}},aim(q){grip.go=q}}})
+testApi({isle:{get grip(){return {...grip,go:undefined,send:undefined,eye:undefined}},aim(q){grip.go=q}}})
 isleArts.beam=({d})=>{
   const seen=[] // the ship, for the hand-bot (dev/mission-bot.mjs)
   let model=null,real=null,shown=null,last=0,src=-1,lost=0
   const fireAt=(s,now)=>d.fire&&now>=s.out?d.fire[s.at]:null
-  function build(s){
-    const g=group(outside,d.lamp.x,UP,d.lamp.z),put=(o,u,v,y=0)=>o.position.set(u*S,y,-v*S)
-    const sea=new T.Mesh(new T.CircleGeometry(420,48),flat(0x16384f));sea.rotation.x=-Math.PI/2;g.add(sea)
-    const land=new T.Shape();land.moveTo(-5000*S,-2400*S);for(const [u,v] of [[-5000,d.coast[0][1]],...d.coast,[5000,d.coast.at(-1)[1]]])land.lineTo(u*S,v*S);land.lineTo(5000*S,-2400*S)
-    for(const [c,y,dz] of [[0x8a7d5c,.05,0],[0x1d3b2a,.12,.7]]){const m=new T.Mesh(new T.ShapeGeometry(land),flat(c));m.rotation.x=-Math.PI/2;m.position.set(0,y,dz);g.add(m)}
-    const still=group(g),green=[0x24503a,0x2d5f45,0x1f4633]
-    for(let i=0;i<150;i++){const u=-760+(i*97)%1520,v=coastAt(d,u)-26-(i*53)%150;const t=spire(still,green[i%3],u*S,.75,-v*S,.8,1.5+(i%4)*.25,.8);t.rotation.y=i}
-    for(const [u,v,r] of shoalsOf(d,s.ease)){ // rocks that break the water, and round them how near is too near
-      for(let i=0;i<9;i++){const a=i*2.4,k=r*.62*Math.sqrt((i+.5)/9);orb(still,i%2?0x8f9496:0x767b7e,(u+Math.sin(a)*k)*S,.08,-(v+Math.cos(a)*k)*S,1.1,.9,.9)}
-      const m=new T.Mesh(new T.RingGeometry(r*S-.16,r*S,40),flat(0xffffff,{transparent:true,opacity:.7,depthWrite:false}));m.rotation.x=-Math.PI/2;put(m,u,v,.1);g.add(m)
-      const q=new T.Mesh(new T.CircleGeometry(r*S,40),flat(0xff6a4d,{transparent:true,opacity:.16,depthWrite:false}));q.rotation.x=-Math.PI/2;put(q,u,v,.08);g.add(q)
-    }
-    batch(still)
-    const ship=group(g);seaShip(ship);ship.scale.setScalar(.27);ship.traverse(o=>{if(o.isMesh){o.material=flat(0xffffff,{vertexColors:true});o.castShadow=false}}) // lit by its own lamps, or nobody would see it at night
-    for(const [u,v] of [[d.gate,coastAt({coast:d.way},d.gate)-75],[d.gate,coastAt({coast:d.way},d.gate)+75]]){const m=halo(0x58e08a);put(m,u,v,1.1);m.scale.setScalar(2.6);g.add(m);const b=group(g);put(b,u,v);cyl(b,0x2f9a5c,0,.5,0,.3,1,.3)}
-    sign(g,'LAHTINE VESI',d.gate*S,2.2,-coastAt({coast:d.way},d.gate)*S,4.4,.8,'#123322','#9ff0bd',true)
-    const dots=[];for(let i=0;i<9;i++){const m=new T.Mesh(new T.CircleGeometry(.25,12),flat(0x9ff0bd,{transparent:true,opacity:.9-i*.06,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.14;g.add(m);dots.push(m)}
-    halo();const spot=new T.Mesh(new T.PlaneGeometry(1,1),glow(0xffe7a8,{map:soft}));spot.rotation.x=-Math.PI/2;spot.scale.setScalar(L.spot*2.9*S);g.add(spot)
-    const ring=new T.Mesh(new T.RingGeometry(L.spot*S-.1,L.spot*S,36),flat(0xfff2cf,{transparent:true,opacity:.85,depthWrite:false}));ring.rotation.x=-Math.PI/2;g.add(ring)
-    const ray=new T.Mesh(new T.CylinderGeometry(.02,1,1,20,1,true).translate(0,-.5,0).rotateX(-Math.PI/2),glow(0xffe7a8,{opacity:.1,side:T.DoubleSide}));g.add(ray)
-    const fire=halo(0xff8a3a),name=sign(g,'VALE TULI',0,0,0,2.9,.62,'#3a1608','#ffb27a',true),torch=halo(0xbfe6ff),who=sign(g,'ÕIE',0,0,0,1.3,.56,'#122c43','#ffd34d',true);fire.scale.setScalar(4);torch.scale.setScalar(1.7);g.add(fire,torch)
-    return {g,ship,dots,spot,ring,ray,fire,name,torch,who,put}
-  }
   const off=()=>{for(const g of [real.ship,real.fire,real.spot,...real.torches])if(g)dispose(g);real=null}
-  const end=()=>{if(model){dispose(model.g);model=null}grip.on=false;grip.base=null}
+  const end=()=>{if(model){model.clear();model=null}grip.on=false;grip.base=null}
   return {
     cast:()=>seen,
     draw(s,now,time,v,m,body){
@@ -226,16 +203,12 @@ isleArts.beam=({d})=>{
       if(v.again&&lost!==v.again){lost=v.again;sound.foghorn(200);sound.thud(9)}
       const f=fireAt(s,now)
       if(mine){
-        if(!model){model=build(s);const q=sample(1,net.now(),dt),[u,o]=q?toBay(d,q.x,q.z):[-420,430];Object.assign(grip,{on:true,u,v:o,du:0,dv:0,a:p.a,tilt:G.pitch,base:model.g.position,x:here?here.u*.55:-250})}
+        if(!model){model=bayOf(d,s,outside,halo);const q=sample(1,net.now(),dt),[u,o]=q?toBay(d,q.x,q.z):[-420,430];Object.assign(grip,{on:true,u,v:o,du:0,dv:0,a:p.a,tilt:G.pitch,base:model.g.position,eye:model.eye,x:here?here.u*.55:-250})}
         steer(dt)
         const want=here?here.u*.55+grip.u*.2:-250;grip.x+=(Math.max(-330,Math.min(330,want))-grip.x)*Math.min(1,dt*1.6)
-        const q=model,c=s.src===1?0xcfffe0:0xffe7a8
-        q.spot.position.set(grip.u*S,.16,-grip.v*S);q.ring.position.set(grip.u*S,.17,-grip.v*S);q.spot.material.color.setHex(c);q.ring.material.color.setHex(c)
-        q.ray.position.set(grip.x*S*.9,16,15);const e=q.spot.getWorldPosition(new T.Vector3());q.ray.lookAt(e);q.ray.scale.set(L.spot*S*.62,L.spot*S*.62,e.distanceTo(q.ray.getWorldPosition(new T.Vector3())))
-        q.ship.visible=!!here;if(here){q.put(q.ship,here.u,here.v,.05+.04*Math.sin(time*1.4));q.ship.rotation.set(0,ship.a,.05*Math.sin(time*1.1))}
-        const o=here&&{...here};let bad=false;for(const k of q.dots){if(!o){k.visible=false;continue}for(let i=0;i<4;i++)sail(o,{u:grip.u+(o.u-here.u),v:grip.v+(o.v-here.v)},f,.5,s.ease,d.wind);bad||=aground(d,o,s.ease);k.visible=true;k.position.x=o.u*S;k.position.z=-o.v*S;k.material.color.setHex(bad?0xff5a4d:0x9ff0bd)}
-        q.fire.visible=q.name.visible=!!f;if(f){q.put(q.fire,f[0],f[1],.9);q.fire.scale.setScalar(3.6+.5*Math.sin(time*11));q.put(q.name,f[0],f[1],2.3)}
-        const h=d.fire&&!s.away?sample(2,net.now(),dt):null;q.torch.visible=q.who.visible=!!h;if(h){const [u,o]=toBay(d,h.x,h.z);q.put(q.torch,u,o,.6);q.put(q.who,u,o-22,1)}
+        const way=[],o=here&&{...here};let bad=false;if(o)for(let k=0;k<9;k++){for(let i=0;i<4;i++)sail(o,{u:grip.u+(o.u-here.u),v:grip.v+(o.v-here.v)},f,.5,s.ease,d.wind);bad||=aground(d,o,s.ease);way.push([o.u,o.v,bad])}
+        const h=d.fire&&!s.away?sample(2,net.now(),dt):null
+        model.look({ship:here,aim:{u:grip.u,v:grip.v},src:s.src,fire:f,keeper:h&&toBay(d,h.x,h.z),way,at:grip.x*S,time,dt})
       }else if(model)end()
       // On the shore: as large as they are.
       const near=Math.hypot(p.x-d.shore.x,p.z-d.shore.z)<700
@@ -281,9 +254,9 @@ export const isleDoes=(t,ask)=>{
     beam:{
       load:(s,m)=>s.by===m?.001:1, // both hands on the lamp
       line(s,d){
-        const n=d.ships>1?'laev '+Math.min(d.ships,s.n+1)+'/'+d.ships:'',at=Math.hypot(p.x-d.shore.x,p.z-d.shore.z)<700
+        const n=d.ships>1?Math.min(d.ships,s.n+1)+'/'+d.ships:'',at=Math.hypot(p.x-d.shore.x,p.z-d.shore.z)<700
         if(at){const f=d.fire?.[s.at];return net.now()<s.out?'kustus, süttib mujal':f?'vale tuli '+Math.round(distance(fromBay(d,f[0],f[1])))+' m':''}
-        if(s.by===t.m())return [n,!s.ship?'laev tuleb lännest':s.src===1?'laev järgib sind':s.src===2?'laev läheb vale tule poole':'valgusta vett laeva ees'].filter(Boolean).join(' · ')
+        if(s.by===t.m())return [n,!s.ship?'oota laeva':s.src===1?'hoia valgus tema ees':s.src===2?'vale tuli tõmbab, näita mere poole':'valgusta vett laeva ees'].filter(Boolean).join(' · ')
         return s.by?[n,'lambi juures on '+t.mate(s.by)].filter(Boolean).join(' · '):'mine üles lambi juurde'
       },
       prompt(s,d){

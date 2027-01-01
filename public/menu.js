@@ -10,6 +10,7 @@ import {weapons} from './weapons.js'
 import {line as say,plain} from './hud.js'
 import {tell as tellGoal,ask} from './goal-lines.js'
 import {shown} from './screen.js'
+import {running} from './mission.js'
 
 let menu,button,moved=false,played=0,saved=0,told=null
 const others=()=>[...document.querySelectorAll('dialog[open]')].some(d=>d!==menu)
@@ -102,8 +103,9 @@ onUi(460,()=>{
   const key=button.querySelector('kbd'),mark=glyph('Tab');if(key&&key.textContent!==mark)key.textContent=mark // B1982
   const now=G.elapsed,dt=Math.min(1,Math.max(0,now-last));last=now
   const touch=document.body.classList.contains('touch')
-  const line=w.game||ui.modal||w.wanted>0||G.aimHeld||shown('speech')?null:tutorialLine(touch,played,pad.on?pad.xbox?'xbox':'ps':null)
-  if(played<TUTORIAL.seconds&&!document.hidden&&!(w.wanted>0||G.aimHeld||shown('speech')))played+=dt
+  const busy=w.game||ui.modal||w.wanted>0||G.aimHeld||shown('speech')||running() // B2394: in a mission only what the mission says; the hints wait and go on after it
+  const line=busy?null:tutorialLine(touch,played,pad.on?pad.xbox?'xbox':'ps':null)
+  if(played<TUTORIAL.seconds&&!document.hidden&&!(w.wanted>0||G.aimHeld||shown('speech')||running()))played+=dt
   if(played-saved>=5||played>=TUTORIAL.seconds&&saved<TUTORIAL.seconds){saved=played;try{localStorage.setItem('tutorial',String(Math.round(played)))}catch{}}
   // B2272: said once, among the other messages (hud.js).
   if(line!==told){told=line;if(line)say('tip',line,TUTORIAL.shown)}
