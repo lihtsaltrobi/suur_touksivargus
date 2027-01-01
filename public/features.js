@@ -188,6 +188,7 @@ import './ferry-queue.js'
 import './ferry-crew.js'
 import './airport.js' // B1395
 import './plane.js' // B1395
+import './hangar.js' // B2278
 import './jetpack.js' // B1653
 import './trucks.js' // B1396
 import './parked-real.js' // B1459

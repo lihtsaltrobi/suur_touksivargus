@@ -102,7 +102,7 @@ function shineAround(minutes,cam){
     n++;put(d,l[0],l[1],l[2],lay.m.elements[13]-.14,LAMP.colour,level*LAMP.power*(l[3]?LAMP.wide:1),LAMP.reach,true)
   }
   // B2187: aboard a yacht its own lamps.
-  for(const q of G.shipLamps?.()||[])put(Math.hypot(q.x-cam.x,q.z-cam.z),q.x,q.y,q.z,q.foot,[q.r,q.g,q.b],SHIP.power*litLevel.value,SHIP.reach,false)
+  for(const q of G.shipLamps?.()||[])put(Math.hypot(q.x-cam.x,q.z-cam.z),q.x,q.y,q.z,q.foot,[q.r,q.g,q.b],(q.power||SHIP.power)*litLevel.value,q.reach||SHIP.reach,false) // B2278: a hall's high lamps reach further
   const k=litLevel.value,signs=k*Math.min(1,dark*4) // the signs come in with the dark, as their pools do
   if(k>0){
     for(const s of shining){
