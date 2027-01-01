@@ -1,6 +1,7 @@
 import {DatabaseSync} from 'node:sqlite'
 import {migrate} from './migrate.mjs'
 import {dayMs} from '../public/clock.js'
+import {still} from '../public/hushed-rules.js'
 
 export function graffiti(path=':memory:'){
   const db=new DatabaseSync(path)
@@ -27,6 +28,7 @@ export function graffiti(path=':memory:'){
         ![x,y,z,a].every(Number.isFinite)||Math.abs(a)>Math.PI||
         Math.hypot(x-p.x,z-p.z)>2.7||Math.abs(y-p.y-1.35)>.1||
         (p.x-x)*Math.sin(a)+(p.z-z)*Math.cos(a)<.1)return 'Face a nearby wall'
+      if(still(x,z))return 'Here nobody paints' // B2378: by a memorial
       prune.run(now)
       if(occupied.get(y,x,x,z,z))return 'Already painted'
       if(count.get().n>=256)return 'No spray slots available'

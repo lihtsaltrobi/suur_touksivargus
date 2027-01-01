@@ -12,6 +12,7 @@ import {visit,doorway} from './places.js'
 import {choose} from './door-plates.js'
 import {openNow,openText} from './daypart.js' // B1197
 import {wallSpot} from './graffiti.js'
+import {still} from './hushed-rules.js' // B2378
 import {toast} from './hud.js'
 import {salon,haircut,upstairs} from './office-rules.js'
 import {G,ask,onPrompt,onEvent,p,stats,w,net,town,plugins,ui,comments,cab,help,seats,slope,acts,talk,distance,down} from './game.js'
@@ -102,7 +103,7 @@ onPrompt(170,()=>G.venueDoor&&!G.venueDoor.live&&distance(G.venueDoor)<2.4&&ask(
   ui.place(door.places)
 }))
 onPrompt(220,()=>{
-  const spot=G.grounded&&net.online&&!G.indoor&&wallSpot(p,wallsBy(G.walls,p.x,p.z,3.1)) // B1529: not on a room's walls inside a house
+  const spot=G.grounded&&net.online&&!G.indoor&&!G.tower&&!still(p.x,p.z)&&wallSpot(p,wallsBy(G.walls,p.x,p.z,3.1)) // B1529: not on a room's walls inside a house
   if(spot)return ask('T',G.wall?'Graffiti · hoia Space, et ronida':'Graffiti',()=>{
     releaseMouse()
     ui.graffiti((text,color)=>{

@@ -32,6 +32,7 @@ test('tag survives reopening and expires after seven city days',()=>{
   let store=graffiti(path)
   try{
     assert.ok(store.spray({...p,room:'home'},tag,0))
+    assert.match(store.spray({...p,x:p.x-122814,z:p.z+37984},{...tag,x:tag.x-122814,z:tag.z+37984},0),/nobody paints/,'B2378: not by the memorial')
     assert.ok(store.spray(p,{...tag,z:15},0))
     assert.ok(store.spray(p,{...tag,x:NaN},0))
     assert.ok(store.spray(p,{...tag,text:'   '},0))
