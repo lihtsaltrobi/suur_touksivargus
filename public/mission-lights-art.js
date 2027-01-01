@@ -34,6 +34,11 @@ function beam(parent){
 function ferry(into){
   const m=new T.Mesh(hull('small',4).skin,painted);m.name='lights:ferry';into.add(m);const g=group(into),pane=0xffd98c,o=layout('small'),top=o.deck+4.2
   for(const e of [-1,1])for(let i=0;i<9;i++)box(g,pane,e*(sizes.small.beam/2+.04),top-.6,-14+i*3.5,.06,.9,1.9);bake(g,'lights:panes')
+  // So that it is a ship and not three lamps in the dark: lit windows, over the bow too, and a string of bulbs from the bow over the mast to the stern.
+  const q=list(),sheet=(x,y,z,u,v,t)=>{const [ux,uz]=u;q.at.push(x-ux,y-v,z-uz,x+ux,y-v,z+uz,x+ux,y+v,z+uz,x-ux,y-v,z-uz,x+ux,y+v,z+uz,x-ux,y+v,z-uz);for(let i=0;i<6;i++)q.tone.push(...t)},warm=[1,.74,.4],long=sizes.small.length/2-1
+  for(const y of [top-.6,top+1.9]){for(const e of [-1,1])for(let i=0;i<9;i++)sheet(e*(sizes.small.beam/2+.12),y,-14+i*3.5,[0,1],.5,warm);for(const e of [-1,1])for(let i=0;i<6;i++)sheet(-4.5+i*1.8,y,e*(o.casing?.u+.3||13.3),[.7,0],.5,warm)}
+  for(const e of [-1,1])for(let i=0;i<=13;i++){const k=i/13,y=o.deck+4+(top+8.5-o.deck-4)*k-2.2*Math.sin(Math.PI*k),z=e*long*(1-k);sheet(0,y,z,[.28,0],.28,[1,.86,.6]);sheet(0,y,z,[0,.28],.28,[1,.86,.6])}
+  into.add(meshOf(q,shine()))
   for(const [c,x,y,z,k] of [[0xfff2cf,0,top+9,0,7],[0xff5a4d,-6.4,top+3,-9,4],[0x58e08a,6.4,top+3,-9,4],[0xffcf80,-7,top,0,15],[0xffcf80,7,top,0,15]]){const h=halo(c);h.position.set(x,y,z);h.scale.setScalar(k);if(k>10)h.material.opacity=.3;into.add(h)}
 }
 export const lightsArts={lights({d}){

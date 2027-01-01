@@ -32,7 +32,7 @@ export const mission={
       ask(K,'Tänane etendus jääb ära. Ilm on liiga õudne.','Täna on vaja üht päris tuld. Ainult ühte.','Ainult ühte. Hea küll. Panen bussi kõik tuled, siis on üks suur.',wrong(K,'Ma ostan pileti.','Kakskümmend eurot. Aga etendust ei ole.'),wrong(K,'Kand käskis.','Siis ma kindlasti ei tule.'))
     ]},
     {id:'tuled',text:'Praam otsib tuld',cp:S(-8,-92,0),bring:true,hour:21.4,cars,stand:[{who:h,at:S(12,-14,2.6)},...crowd,{who:b,at:S(-9,2,0)}],show:[{thing:'kohvilaud',at:S(12,-16,.2)}],do:[
-      {kind:'lights',text:'Sea masinad rannas ühte ritta, nina mere poole',shore,marks:Array.from({length:8},(_,i)=>[-4-i*9,i%2?3.5:-3.5]),rides:['Tractor','Sidecar','Hiiluks','Van','Car'],n:[3,1],secs:330,yard,ship:{from:620,off:210,shoal:190,to:105},
+      {kind:'lights',text:'Sea masinad rannas ühte ritta, nina mere poole',shore,marks:Array.from({length:8},(_,i)=>[-4-i*9,i%2?3.5:-3.5]),rides:['Tractor','Sidecar','Hiiluks','Van','Car'],n:[3,1],secs:330,yard,ship:{from:620,off:210,shoal:190,to:75},
         lost:'Praam jõudis madalale enne tulesid. Ta tagurdab ja proovib uuesti.',
         talk:[{who:h,text:'Masinad on luidete taga, võtmed on ees. Hiiumaal on võtmed alati ees.'},{who:b,text:'Üks tuli valetab. Terve rida ei valeta. Sea nad sirgelt.',wait:.5}],
         quips:{lit1:[{who:A,text:'Üks põleb! Nüüd näeb praam, et keegi on kodus.'}],lit2:[{who:M,text:'Kaks. Ja sirgelt. Pane tähele, Juss, sirgelt.'}],lit3:[{who:J,text:'Praam keerab! Ta keerab meie poole!'}],half:[{who:h,text:'Praam on poolel teel. Kiirusta, aga viisakalt.'}],all:[{who:b,text:'Nüüd. Hoidke nii. Ärge keegi pilgutage.'}]}}

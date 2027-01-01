@@ -7,7 +7,7 @@ import {gap} from './crew-job-common.js'
 import {count} from './mission-foes.js'
 import {row,turned} from './mind-rules.js'
 import {headingOf} from './facing.js'
-export const M={near:3.4,turn:.3,still:1.2,calm:700,leave:6.5,sail:9,ease:45}
+export const M={near:3.4,turn:.4,still:1.2,calm:700,leave:6.5,sail:15,ease:45}
 const at=q=>Number.isFinite(q?.x)&&Number.isFinite(q?.z)
 // Out to sea is v, to the right of who looks there u.
 export const ofShore=(d,u,v)=>{const [a,b]=d.shore.out;return {x:d.shore.x-b*u+a*v,z:d.shore.z+a*u+b*v}}

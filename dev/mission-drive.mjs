@@ -30,7 +30,10 @@ export async function park(me,d,{cdp,pad,tapAt,middle}){
       await page.evaluate(()=>{window.goal=null;window.wish=''})
       if(!left.length)return hold(0,0)
       if(o.s.by.includes(o.m)){await tap();return}
-      const [steer,gas]=wheel(d,i,o);await hold(steer,gas);await sleep(60);continue
+      // Askew on the mark and still: back, and once more.
+      const l=Math.hypot(markOf(d,i).x-o.x,markOf(d,i).z-o.z);if(me.back>0){me.back--;await hold(0,me.back>3?-1:0);await sleep(60);continue}
+      const [steer,gas]=wheel(d,i,o);if(!gas&&Math.abs(o.speed)<.5&&l<5&&stands(d,i,{...o,up:true})!==2){me.askew=(me.askew||0)+1;if(me.askew>6){me.askew=0;me.back=34}}else me.askew=0
+      await hold(steer,gas);await sleep(60);continue
     }
     await hold(0,0);if(!left.length){await page.evaluate(()=>{window.goal=null;window.wish=''});return}
     const c=d.yard[i];if(Math.hypot(c.x-o.x,c.z-o.z)<OUT&&/^(Istu|Võta)/.test(o.label)){await page.evaluate(()=>{window.goal=null;window.wish=''});await me.walk();await tap();return}
