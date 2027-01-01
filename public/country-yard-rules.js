@@ -13,7 +13,8 @@ export const YARD={
   front:{[OPEN]:.15,[VILLAGE]:.5,[SMALL]:.85,3:.85},sides:{[OPEN]:.05,[VILLAGE]:.3,[SMALL]:.6,3:.6},
   garden:{[OPEN]:.75,[VILLAGE]:.7,[SMALL]:.6,3:.5},glass:{[OPEN]:.35,[VILLAGE]:.45,[SMALL]:.45,3:.35},
   apples:{[OPEN]:[3,8],[VILLAGE]:[2,6],[SMALL]:[1,4],3:[1,3]},wide:2.7,rut:.65,piece:4.5}
-const COLORS={spruce:0x2f5230,leafy:0x3f7034,fence:[0x7d7263,0x8a4a34,0x5b6f58,0xb9ae98,0x6b4a32],post:0x6a6257,glass:0xb4c8c4,frame:0x9db3ae,snow:0xe9edf1,wood:0xa07a4e,lid:0x6e6a63,stone:0xa3a099,rows:[0x4f7a35,0x5d8a3a,0x476e33]}
+const SHELTER=[.16,.24] // B2434: the share of homes with a garage and with a roof on posts, where there is room
+const COLORS={roof:[0x4c4f54,0x6b3f36,0x5a5046,0x3f4a44],spruce:0x2f5230,leafy:0x3f7034,fence:[0x7d7263,0x8a4a34,0x5b6f58,0xb9ae98,0x6b4a32],post:0x6a6257,glass:0xb4c8c4,frame:0x9db3ae,snow:0xe9edf1,wood:0xa07a4e,lid:0x6e6a63,stone:0xa3a099,rows:[0x4f7a35,0x5d8a3a,0x476e33]}
 
 // The box round a plan along its longest wall: middle, u along it, half its length and width.
 export function boxOf(line){
@@ -39,8 +40,12 @@ export function nearestWay(ways,x,z,most){
 // streets(way): whether the way has a pavement (its houses get their front gardens with it, streets.js garden()); free(x,z,r,walls): nothing stands
 // or runs there, with `walls` metres to a house. season: no beans in winter.
 // {fields:[{ring, kind}], blocks:[{x, z, up, w, h, d, a, color, taper, solid}], trees:[[x, z, kind, size]], keep:[[x, z, r]]}
-export function yardOf({line,place,ways,others=[],paved=()=>false,free,season='summer'}){
+// only: nothing but the drive and what stands on it (B2434: a one-family house in a big city, whose garden the map's trees and the street's
+// front gardens make). cars: where a car can stand, [x, z, heading], the first beside the house; garage: '' none, 'open' posts and a roof,
+// 'walls' a garage whose door is up.
+export function yardOf({line,place,ways,others=[],paved=()=>false,free,season='summer',only=false}){
   const box=boxOf(line),{x,z}=box,r=n=>hash(x,z,n),out={fields:[],blocks:[],trees:[],keep:[],drive:null}
+  out.cars=[]
   const mine=[],clear=(X,Z,R,walls=.6)=>!mine.some(m=>Math.hypot(m[0]-X,m[1]-Z)<m[2]+R)&&free(X,Z,R,walls)
   const take=(X,Z,R)=>mine.push([X,Z,R])
   const road=nearestWay(ways,x,z,YARD.reach[place]+box.half[0])
@@ -55,6 +60,13 @@ export function yardOf({line,place,ways,others=[],paved=()=>false,free,season='s
   const white=season==='winter',lid=c=>white?COLORS.snow:c // the lids and the hedges carry snow
   const block=(X,Z,up,W,h,d,a,color,taper=1,solid=false)=>out.blocks.push({x:X,z:Z,up,w:W,h,d,a,color,taper,solid})
 
+  // B2434: a roof over the car, open towards the road. p(d, o): from the car's middle towards the road and across.
+  const under=(kind,p,a)=>{
+    const paint=COLORS.fence[Math.floor(r(32)*COLORS.fence.length)],roof=lid(COLORS.roof[Math.floor(r(33)*COLORS.roof.length)])
+    if(kind==='open')for(const d of [-2.75,2.6])for(const o of [-1.7,1.7])block(...p(d,o),-.05,.14,2.35,.14,a,COLORS.post,1,true)
+    else{for(const o of [-1.75,1.75])block(...p(0,o),-.05,.16,2.35,5.7,a,paint,1,true);block(...p(-2.8,0),-.05,3.5,2.35,.16,a,paint,1,true);block(...p(2.72,0),2.02,3.36,.28,.14,a,paint)}
+    block(...p(0,0),2.28,4,.16,6.3,a,roof)
+  }
   // ---- The drive: to a place beside the house, the side that is nearer to the road first; none where a way reaches the house already.
   let side=r(1)<.5?-1:1
   if(road){
@@ -74,14 +86,24 @@ export function yardOf({line,place,ways,others=[],paved=()=>false,free,season='s
       const kind=place===OPEN&&r(2)<.6?'dirt':'gravel'
       if(kind==='dirt')for(const o of [-.75,.75])out.fields.push({ring:band(2.4,len,o,YARD.rut),kind})
       else out.fields.push({ring:band(2.4,len,0,YARD.wide),kind})
-      out.fields.push({ring:band(-2.8,2.5,0,4.6),kind})
-      take(X,Z,2.8);out.keep.push([X,Z,3.2])
+      // B2434: a second car stands beside the first where there is room, else behind it on a long drive.
+      const nose=Math.atan2(ux,uz)+(r(31)<.75?0:Math.PI),beside=[2.75,-2.75].find(o=>clear(...p(0,o),2.3,.5)),behind=l-half>9.5&&[4.4,5.9,7.4].every(d=>clear(...p(d,0),2,.2))
+      const stand=o=>{for(const d of [-1.3,1.3]){take(...p(d,o),1.7);out.keep.push([...p(d,o),2])}}
+      out.cars.push([X,Z,nose])
+      const shelter=[-2.4,0,2.4].every(d=>[-1,1].every(o=>clear(...p(d,o),1.05,.15)))?r(30)<SHELTER[0]?'walls':r(30)<SHELTER[0]+SHELTER[1]?'open':'':''
+      if(beside!==undefined&&!shelter)out.cars.push([...p(0,beside),nose]);else if(behind)out.cars.push([...p(5.9,0),Math.atan2(ux,uz)])
+      if(beside!==undefined&&!shelter){out.fields.push({ring:band(-2.8,2.5,beside/2,7.3),kind});take(...p(0,beside),2.5);out.keep.push([...p(0,beside),2.9]);stand(beside)}
+      else out.fields.push({ring:band(-2.8,2.5,0,4.6),kind})
+      if(shelter)under(shelter,p,Math.atan2(ux,uz))
+      out.garage=shelter
+      take(X,Z,2.8);out.keep.push([X,Z,shelter?3.6:3.2]);stand(0)
       for(let d=3.5;d<l-half;d+=3){const [u,v]=p(d,0);take(u,v,1.7);out.keep.push([u,v,2])}
       out.drive={x:X,z:Z,to:[q.x,q.z],len:l-half,kind}
       if(Math.abs(a)>1)side=Math.sign(a)
       break
     }
   }
+  if(only)return out
   // ---- Hedges and fences: pieces of at most YARD.piece metres, left out where the drive, a path or a tree needs the ground.
   const hedge=place===OPEN?r(3)<.8:r(3)<.5,board=COLORS.fence[Math.floor(r(4)*COLORS.fence.length)],high=hedge?1.25+.5*r(5):1.05,green=r(6)<.7?COLORS.spruce:COLORS.leafy
   const run=(A,B)=>{
@@ -92,7 +114,7 @@ export function yardOf({line,place,ways,others=[],paved=()=>false,free,season='s
       const top=high+.14*(hash(X,Z,10)-.5)
       if(hedge){block(X,Z,-.05,.95,top,l*1.05,a,green,.95,true);if(white)block(X,Z,top-.1,.97,.13,l*1.03,a,COLORS.snow,.94)}
       else{block(X,Z,.12,.045,high-.12,l,a,board,1,true);block(X-ux*l/2,Z-uz*l/2,-.05,.11,high+.12,.11,a,COLORS.post)}
-      out.keep.push([X,Z,.9])
+      for(const k of [-.33,0,.33])out.keep.push([X+ux*l*k,Z+uz*l*k,.9]) // all along, for the next yard's drive
     }
   }
   const ends=[]

@@ -953,6 +953,8 @@ export function streetSurface(t,{snow=false,triangulate}={}){
   const ownTile=([x,z])=>Math.round(x/300)*300===t.x&&Math.round(z/300)*300===t.z
   const lotAt=(x,z)=>(t.lots||[]).some(l=>l.ring&&inRing(l.ring,x,z))
   const trackNear=(x,z,r)=>[...t.rails||[],...t.trams||[]].some(l=>lineGap(l,x,z)<r)
+  // B2434: a drive to a yard (country-yard-job.js) goes through a front garden's fence.
+  const driveNear=(x,z,r)=>!!t.drives?.some(([a,b,c,d])=>{const u=c-a,v=d-b,s=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v||1)));return Math.hypot(a+u*s-x,b+v*s-z)<r})
   const wayNear=(x,z,r)=>[...t.ways||[]].some(w=>w.line&&lineGap(w.line,x,z)<w.width/2+r)
   // B1618: a street's pavement on one side of a piece (from-to metres along it): as wide as its class (kerb-rules.js
   // walkWidth) but never into a house, with its kerb and the kerb's face; and what lies between it and a house's wall
@@ -1064,7 +1066,7 @@ export function streetSurface(t,{snow=false,triangulate}={}){
     const n=Math.max(1,Math.round((s1-s0)/1.8)),step=(s1-s0)/n
     for(let i=0;i<n;i++){
       const c=s0+step*(i+.5),[x,z]=point(c,side*(o+.06)),[hx,hz]=point(c,side*(o+.45))
-      if(wayNear(x,z,.9)||wayNear(hx,hz,.9))continue
+      if(wayNear(x,z,.9)||wayNear(hx,hz,.9)||driveNear(hx,hz,2.3))continue
       const y=terrain(t,x,z)
       block(x,z,y-.02,.08,.12,step+.01,a,0xa8a7a2)
       if(edge==='hedge'){block(hx,hz,y-.02,.6,.78,step+.02,a,0x3b7031,.88);t.props?.push(slab(hx,hz,.6,step,y+.8,a))}

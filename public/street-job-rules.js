@@ -18,7 +18,7 @@ import {look} from './road-surface.js'
 // way, a crossing's). A house only by its outline: the rest of it has functions.
 // B2262: the drives and patches of the yards have four convex sides (country-yard-rules.js): laid in one piece.
 const WHOLE=[[0,1,2,3]]
-const plan=b=>({line:b.line,minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ,kind:b.kind})
+const plan=b=>({line:b.line,minX:b.minX,maxX:b.maxX,minZ:b.minZ,maxZ:b.maxZ,kind:b.kind,...b.one&&{one:true}})
 export function* streetData(t,{rails=t.rails||[],free,triangulate,snow,season,padded=false}){
   const data={snow,season,tracks:rails}
   if(padded)data.padded=true // B2302: the worker keeps all of it, for the shadows under what will stand there
@@ -60,7 +60,7 @@ export function* layStreets(data){
   for(const line of t.trams||[]){yield;yield* surface.tram(line)}
   // B2262: the yards of the homes outside the cities, planned here and laid like the car parks.
   const yards=t.yard?yield* layYards(t):null
-  if(yards){t.props.push(...yards.props);t.lots=[...t.lots,...yards.lots]}
+  if(yards){t.props.push(...yards.props);t.lots=[...t.lots,...yards.lots];t.drives=yards.drives}
   // B959; B1538: and the kerbs and hedge strips of the car parks, as blocks of the surface.
   for(const {ring,triangles,blocks,lines,nose,fields} of t.lots){yield;if(fields){for(const f of fields){if(late())yield;surface.field(f.ring,.044,look({surface:f.kind}).path,f.kind,WHOLE)}}else if(ring)surface.lot(ring,triangles);else if(lines)surface.bays(lines,nose);else for(const b of blocks)surface.block(...b)}
   yield
@@ -104,7 +104,7 @@ export function* layStreets(data){
   yield
   let water=null
   try{water=yield* waterLaid(t)}catch{} // the page tries it, and tells what is wrong with it
-  return {surface:laid,props:t.props,water,...yards&&{yards:{trees:yards.trees,keep:yards.keep,count:yards.count}}}
+  return {surface:laid,props:t.props,water,...yards&&{yards:{trees:yards.trees,keep:yards.keep,count:yards.count,cars:yards.cars}}}
 }
 // The buffers of what a job gives, to be handed over instead of copied.
 export const buffersOf=({surface,water})=>[...surface?[...surface.attributes.map(a=>a[2].buffer),surface.index.buffer,surface.normals.buffer]:[],

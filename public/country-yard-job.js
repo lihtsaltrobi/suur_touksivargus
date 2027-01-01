@@ -5,7 +5,7 @@
 import {yardOf,blockTrees,boxOf,YARD} from './country-yard-rules.js'
 import {homes,flats} from './country-house-rules.js'
 import {placeOf} from './housing.js'
-import {SMALL,streetAt} from './place-rules.js'
+import {SMALL,TOWN,streetAt} from './place-rules.js'
 import {onYard} from './fuel-yard-rules.js'
 import {anyAt,nearer} from './shapes.js'
 import {within} from './roadway.js'
@@ -15,14 +15,32 @@ import {terrain,waterLevel} from './streets.js'
 import {late} from './build-steps.js'
 
 // A drive is at most this long, a plot at most this wide (country-yard-rules.js YARD).
+export const HOMES=[...homes]
 const REACH=80,CELL=6,N=51 // country-yard.js MASK
 const boundsOf=l=>{const q=[Infinity,-Infinity,Infinity,-Infinity];for(const [x,z] of l){if(x<q[0])q[0]=x;if(x>q[1])q[1]=x;if(z<q[2])q[2]=z;if(z>q[3])q[3]=z}return q}
+// B2434: the places for cars without those whose corner reaches into a fence or a glasshouse of a neighbour: the yards keep apart by circles.
+const CAR=[2.15,5.3]
+// Whether two rectangles {x, z, w, d, c, s} meet: no side of either has the other wholly beyond it.
+function meet(p,q){
+  const X=q.x-p.x,Z=q.z-p.z,cc=Math.abs(p.c*q.c+p.s*q.s),cs=Math.abs(p.c*q.s-p.s*q.c)
+  return Math.abs(X*p.c-Z*p.s)<(p.w+q.w*cc+q.d*cs)/2&&Math.abs(X*p.s+Z*p.c)<(p.d+q.w*cs+q.d*cc)/2&&
+    Math.abs(X*q.c-Z*q.s)<(q.w+p.w*cc+p.d*cs)/2&&Math.abs(X*q.s+Z*q.c)<(q.d+p.w*cs+p.d*cc)/2
+}
+function roomy(cars,props){
+  const out=[]
+  for(let i=0;i<cars.length;i+=5){
+    const a=cars[i+2],car={x:cars[i],z:cars[i+1],w:CAR[0],d:CAR[1],c:Math.cos(a),s:Math.sin(a)}
+    if(!props.some(b=>meet(car,b)))for(let k=0;k<5;k++)out.push(cars[i+k])
+  }
+  return out
+}
 // t: the streets' data with yard (country-yard.js yardData()). {lots, props, trees, keep (x, z, r, x, z, r …: one row
 // of numbers, since five hundred small arrays took 6 ms to hand over), count} or null.
 export function* layYards(t){
   const {season,doors,rides,mask,yards}=t.yard,homely=[],blocky=[],props=[],trees=[],kept=[]
   const place=(x,z)=>placeOf({x:t.x,z:t.z,settled:t.yard.settled},x,z)
-  for(const b of t.solids)(homes.has(b.kind)?homely:flats.has(b.kind)?blocky:null)?.push(b)
+  // B2434: in a big city only the one-family houses, and of their yards only the drive (country-yard.js one).
+  for(const b of t.solids)(homes.has(b.kind)||b.one?homely:flats.has(b.kind)?blocky:null)?.push(b)
   if(!homely.length&&!blocky.length)return null
   const all=[...t.solids,...t.yard.beyond,...t.yard.boxes],tracks=[...t.rails||[],...t.trams||[]]
   const ways=t.ways.filter(w=>w.line?.length>1),drivable=ways.filter(w=>w.width>=2.2&&!w.bridge&&!w.tunnel&&!w.passage)
@@ -50,15 +68,16 @@ export function* layYards(t){
   }
   const keep=c=>{kept.push(c);rings.push(c)}
   const middles=homely.map(b=>{const q=boxOf(b.line);return [q.x,q.z]}),fields=[],blocks=[]
-  const count={homes:0,drives:0},lots=[]
+  const count={homes:0,drives:0},lots=[],cars=[],drives=[]
   for(let i=0;i<homely.length;i++){
     if(late())yield
-    const b=homely[i],[x,z]=middles[i],kind=place(x,z);if(kind===null)continue
+    const b=homely[i],[x,z]=middles[i],country=place(x,z),only=country===null,kind=only&&b.one?TOWN:country;if(kind===null)continue
     const area=b.line.reduce((s,p,k)=>k?s+b.line[k-1][0]*p[1]-p[0]*b.line[k-1][1]:0,0)/2
     if(Math.abs(area)<28)continue // the porch of another, or a cabin
-    const y=yardOf({line:b.line,place:kind,season,free:around(x,z),ways:drivable.filter(w=>nearer(w.line,x,z,YARD.reach[kind]+30)),
+    const y=yardOf({line:b.line,place:kind,season,only,free:around(x,z),ways:drivable.filter(w=>nearer(w.line,x,z,YARD.reach[kind]+30)),
       others:middles.filter((m,k)=>k!==i&&Math.abs(m[0]-x)<60&&Math.abs(m[1]-z)<60),paved:w=>kind>=SMALL&&w.width>=6&&streetAt(w,0)})
-    count.homes++;if(y.drive)count.drives++
+    count.homes++;if(y.drive){count.drives++;drives.push([y.drive.x,y.drive.z,...y.drive.to])}
+    y.cars.forEach((q,k)=>cars.push(...q,k,HOMES.indexOf(b.kind)))
     // At once, so that the next yard keeps off this one.
     for(const c of y.keep)keep(c);fields.push(...y.fields);trees.push(...y.trees)
     for(const q of y.trees)keep([q[0],q[1],1.2])
@@ -71,5 +90,5 @@ export function* layYards(t){
   for(const b of blocky){if(late())yield;const m=boxOf(b.line);for(const q of blockTrees({line:b.line,free:around(m.x,m.z)})){trees.push(q);keep([q[0],q[1],1.2])}}
   if(fields.length)lots.push({fields})
   if(blocks.length)lots.push({blocks})
-  return {lots,props,trees,keep:Float32Array.from(kept.flat()),count}
+  return {lots,props,trees,keep:Float32Array.from(kept.flat()),count,drives,cars:Float64Array.from(roomy(cars,[...props,...trees.map(([x,z])=>({x,z,w:1,d:1,c:1,s:0}))]))}
 }

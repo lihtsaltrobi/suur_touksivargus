@@ -12,11 +12,11 @@ test('a shop fills by day, a block of flats at night, a workplace in office hour
   assert.ok(share('home',2)>.5&&share('home',13)<.4&&share('home',13,true)>share('home',13))
   assert.ok(share('work',10)>.5&&share('work',22)<.12&&share('work',10,true)<.15)
   for(const use in shares)for(const free of [false,true]){
-    for(const h of [...hours,24])assert.ok(share(use,h,free)>0&&share(use,h,free)<=fullest,use+' '+h)
+    for(const h of [...hours,24])assert.ok(share(use,h,free)>0&&share(use,h,free)<=(use==='yard'?1:fullest),use+' '+h)
     assert.equal(share(use,0,free),share(use,24,free),'no jump at midnight')
   }
   // By day the car parks of the town together are about half full.
-  const day=mean(hours.slice(9,18).map(h=>mean(Object.keys(shares).map(use=>share(use,h+.5)))))
+  const day=mean(hours.slice(9,18).map(h=>mean(Object.keys(shares).filter(use=>use!=='yard').map(use=>share(use,h+.5)))))
   assert.ok(day>.38&&day<.52,String(day))
 })
 test('the bays taken are the share of the hour, spread over the car park, and only ever ones parkedIn() has a car for',()=>{

@@ -44,7 +44,7 @@ export function* laid(t,work){
   const {surface,props,water,yards}=work.data||(yield* layStreets(work.job))
   work.job=work.data=null // the traffic's functions keep `work` as long as the tile stands
   t.props?.push(...props)
-  if(yards){t.yardTrees=yards.trees;t.yardKeep=yards.keep;t.yardCount=yards.count}delete t.yard // B2262: for verges.js
+  if(yards){t.yardTrees=yards.trees;t.yardKeep=yards.keep;t.yardCount=yards.count;t.yardCars=yards.cars}delete t.yard // B2262: for verges.js
   yield
   put(t,surface)
   return water
