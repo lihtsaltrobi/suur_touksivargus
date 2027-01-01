@@ -11,8 +11,9 @@ import {body,collide,own} from './collide-rules.js'
 import * as sound from './sound.js'
 import {G,town,testApi} from './game.js'
 
+// TOP: m/s the paces of a line are shares of: not of the speed it is given, which grows with its own (police-care.js) and never would on a slow piece.
 // BEND: m/s² in a bend. LOOK: s between two looks round. ASIDE: m beside its line it tries. SEES: m round it that it reckons with, and FURTHER: m more for each m/s. STUCK: s it stands before it backs off.
-const BEND=3.2,LOOK=.14,ASIDE=[0,.9,-.9,1.8,-1.8,2.7,-2.7,3.7,-3.7],SEES=15,FURTHER=1.1,STUCK=.7,BRAKE=5.5,LIGHT=70
+const BEND=3.2,LOOK=.14,ASIDE=[0,.9,-.9,1.8,-1.8,2.7,-2.7,3.7,-3.7],SEES=15,FURTHER=1.1,STUCK=.7,TOP=20,BRAKE=5.5,LIGHT=70
 // A house wall as its outline's pieces, each a thin box.
 let sees=SEES
 function walls(b,x,z){
@@ -42,7 +43,7 @@ const mid={x:0,z:0,dx:0,dz:-1,pace:1}
 export function chauffeur(q,a=0,type='Car'){
   const k=specOf(type),w=wheel(type);place(w,q.x,q.z,a)
   let way=null,d=0,gap=Infinity,at=-1,stood=0,to=0,want=0,hits=0
-  const path={on(m,out){return way.on(d+m,out)}}
+  const path={on(m,out){way.on(d+m,out);out.pace=1;return out}} // go() has reckoned with the line's pace already
   const seat=-2,seen=sights()
   function plan(free){
     const v=Math.abs(w.b[V]),reach=Math.min(44,7+v*1.9),on=v*FURTHER;sees=SEES+on*.5
@@ -105,7 +106,7 @@ export function chauffeur(q,a=0,type='Car'){
       let most=speed
       for(let m=2;m<34;m+=4){
         way.on(d+m-2.5,mid);const u=mid.dx,v=mid.dz,slow=mid.pace;way.on(d+m+2.5,mid)
-        const bend=Math.acos(Math.max(-1,Math.min(1,u*mid.dx+v*mid.dz)))/5,cap=Math.min(speed*Math.min(slow,mid.pace),bend>.02?Math.max(3,Math.sqrt(BEND/Math.min(bend,1/k.tight))):Infinity)
+        const bend=Math.acos(Math.max(-1,Math.min(1,u*mid.dx+v*mid.dz)))/5,cap=Math.min(TOP*Math.min(slow,mid.pace),bend>.02?Math.max(3,Math.sqrt(BEND/Math.min(bend,1/k.tight))):Infinity)
         most=Math.min(most,Math.sqrt(cap*cap+2*BRAKE*Math.max(0,m-2.5)))
       }
       most=Math.min(most,Math.sqrt(2*BRAKE*Math.max(0,way.length-d-before)))

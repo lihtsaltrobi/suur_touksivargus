@@ -125,7 +125,7 @@ const toAt={x:.5,z:.5,heading:.5},soonAt={x:.5,z:.5,heading:.5},endAt={x:.5,z:.5
 // SPARE: m more it keeps to what stands there for good, so that it can steer out round it without backing first. TIGHT: m ahead it looks where it steers out.
 const DODGES=[.6,1.2,-.6,1.8,-1.2]
 const squeeze=[.12,-.05,-.3] // m of air it keeps beside what stands there: less after a while, and at last it touches
-const JOIN=9,DRIVEN=60,SPARE=2.6,TIGHT=6,WAITED=7
+const JOIN=9,DRIVEN=60,SPARE=2.6,TIGHT=6,WAITED=7,MADE=3
 const forGood=p=>p.ride&&!p.claim&&p.stop===undefined&&p.sweep===undefined&&(p.rests||p.flow===false||p.speed!==undefined&&!p.flow&&Math.abs(p.speed)<.3)
 const neighbors=[] // who is near the one that moves just now, emptied each time
 // B1982: what a walker is to the rules of the cars below: one for all, for nothing of it is ever true.
@@ -402,7 +402,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           if(walk)actor.visible=false
           const place=seat(walk?'walker':'car') // B1982: its turn among those who rest
           if(!walk)car.seat=bend.seat=place
-          let backAt=0,backs=0,knots=0,forced=false,dodge=0,plain=0,dodgeAt=0,meetAt=0,meetTo=0,dodgeTill=0,skipped=0,afar=false // afar: over RESTFAR and a little more from the player when it last moved on (B1982)
+          let backAt=0,backs=0,knots=0,forced=false,dodge=0,plain=0,dodgeAt=0,made=0,meetAt=0,meetTo=0,dodgeTill=0,skipped=0,afar=false // afar: over RESTFAR and a little more from the player when it last moved on (B1982)
           // B1921: for shared-cars.js: where the car is on its own route, in seconds along it, how far beside its lane, and
           // how fast; now(t) what this page's own simulation has, spot(t) the place of one that is off the road.
           const clockAt=time=>time-held+offset/speed
@@ -581,9 +581,10 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               const siren=boxes?.length&&lane&&!changing?pullOver(boxes,actor.position.x,actor.position.z,yaw,reach):0
               if(siren){
                 const edge=Math.max(-PARKS,Math.min(PARKS,aside+siren))
-                if(walls.free(lane,yaw,edge,6)){to=edge;if(!wheels4.on||Math.abs(to-aside)<.5)gap=Math.min(gap,2.2)}
+                if(car.speed<.5)made+=dt
+                if(walls.free(lane,yaw,edge,6)){to=edge;if(made<MADE&&(!wheels4.on||Math.abs(to-aside)<.5))gap=Math.min(gap,2.2)}
                 blinkAs(car,siren>0?1:-1,time)
-              }
+              }else made=0
               // B2136: nor sideways into who stands beside it.
               const over=to-aside;wish=+to||0 // what it would do, if somebody beside it did not keep it from that
               const home=wheels4.on&&to*aside>=0&&Math.abs(to)<Math.abs(aside) // B2388: back into its own lane it goes as its wheels find room (roomOn)

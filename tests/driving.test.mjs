@@ -116,3 +116,13 @@ test('an ambulance sees the bus that turns across its way, and not who drives on
   const seen=moving=>{look([bus,on,stands,man],w,-2,0,moving);return Array.from({length:about.n},(_,i)=>bodyOf(i))}
   assert.deepEqual(seen(ACROSS),[bus,stands,man]);assert.deepEqual(seen(false),[stands,man]);assert.deepEqual(seen(true),[bus,on,stands,man])
 })
+test('who stands with its nose in the way of a siren drives on out of it, who stands before it waits',async()=>{
+  const {clearance}=await import('../public/spacing.js'),claims=sirenClaims(-14,0,0,-Math.PI/2) // from the west, across the car's way
+  assert.ok(clearance({x:0,y:0,z:4.5},0,false,claims)<1.5,'before it');assert.equal(clearance({x:0,y:0,z:1.8},0,false,claims),Infinity,'in it')
+})
+test('the patrol car gains speed on a slow piece of its line too, told each moment only a little more than it goes',()=>{
+  share({town:{tiles:new Map(),height:()=>0,street:()=>'',seen:()=>true,current:()=>null,about:{walkers:[],cars:[],obstacles:[]}}})
+  const q={x:X0,y:0,z:Z0},c=chauffeur(q,-Math.PI/2);c.follow([[X0,Z0,.45],[X0+200,Z0,.45]])
+  for(let i=0;i<90;i++,G.elapsed+=1/30)c.go(Math.min(14,Math.abs(c.v)+6/30),1/30)
+  assert.ok(c.v>7&&c.v<9.5,'it goes '+c.v.toFixed(1)+' m/s after 3 s')
+})

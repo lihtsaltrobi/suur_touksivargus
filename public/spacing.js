@@ -218,16 +218,25 @@ export function beside(near,p,yaw){
 // B2388: what does not move now: a car of the traffic, a piece of a bus, a player's vehicle.
 export const unmoved=p=>!(Math.abs(p.v??p.pace??p.speed??0)>GOING)
 const still=p=>!(Math.abs(p.flow?p.v||0:p.speed||0)>GOING)
+// B2388: whether its nose is a metre or more into the road that a bus or a siren is about to cover: then it drives on out of it. It stood there, and the ambulance before it.
+function inClaim(list,origin,dx,dz,own){
+  for(let i=0;i<list.length;i++){
+    const p=list[i];if(!p.claim||Math.abs(p.y-origin.y)>1.65)continue
+    const x=p.x-origin.x,z=p.z-origin.z,cos=Math.abs(Math.sin(p.a)*dx+Math.cos(p.a)*dz);if(cos>.7)continue
+    const on=x*dx+z*dz;if(on<own+.27&&on>-own-1.27&&Math.abs(x*dz-z*dx)<1.9)return true
+  }
+  return false
+}
 export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1,bend=null,speed=0,skip=false){
   const dx=-Math.sin(yaw),dz=-Math.cos(yaw),own=typeof van==='number'?van:van?2.55:2.22
   let gap=Infinity
-  ahead.p=null;let into=null,off=null
+  ahead.p=null;let into=null,off=null,passes=null
   for(const p of obstacles){
     const x=p.x-origin.x,z=p.z-origin.z
     if(Math.abs(x)>14||Math.abs(z)>14||Math.abs(p.y-origin.y)>1.65)continue
     // B1001: the road a bus or tram is about to cover only stops a car crossing it; one alongside
     // or behind keeps its gap to the body itself.
-    if(p.claim&&Math.abs(Math.cos(p.a-yaw))>.7)continue
+    if(p.claim&&(Math.abs(Math.cos(p.a-yaw))>.7||(passes??=inClaim(obstacles,origin,dx,dz,own))))continue
     if(skip&&p.ride&&!p.claim&&p.stop===undefined&&p.sweep===undefined&&unmoved(p))continue // B2388: met by room() of drive-rules.js
     let near
     if(p.sweep!==undefined){
