@@ -14,19 +14,19 @@ function stones(s,f,d0,d1,y0,y1,{k=1,every=5,free=()=>true}={}){
   const n=Math.round((d1-d0)*(y1-y0)/every),tones=[pale,grey,warm,pale]
   for(let i=0;i<n;i++){const w=.6+s.r()*.8,d=d0+.1+s.r()*Math.max(0,d1-d0-w-.2),y=y0+Math.floor(s.r()*((y1-y0)/.5-1))*.5;if(d+w>d1||!free(d,y)||!free(d+w,y+.45))continue;flat(s,f,d+.03,d+w,y+.03,y+.46,tones[Math.floor(s.r()*4)],k*(.93+.1*s.r()),.012+.02*s.r())}
 }
-function window_(s,f,d,y,w,h,o=.02){flat(s,f,d-w/2-.16,d+w/2+.16,y-.16,y+h+.18,pale,1.06,o+.02);flat(s,f,d-w/2,d+w/2,y,y+h,dark,1,o+.045);if(w>.5){flat(s,f,d-.03,d+.03,y,y+h,pale,.9,o+.06);flat(s,f,d-w/2,d+w/2,y+h*.5-.03,y+h*.5+.03,pale,.9,o+.06)}}
+function window_(s,f,d,y,w,h,o=.02){flat(s,f,d-w/2-.16,d+w/2+.16,y-.16,y+h+.18,pale,1.06,o+.02);flat(s,f,d-w/2,d+w/2,y,y+h,dark,1,o+.045);if(w>.5){flat(s,f,d-.03,d+.03,y,y+h,pale,.9,o+.11);flat(s,f,d-w/2,d+w/2,y+h*.5-.03,y+h*.5+.03,pale,.9,o+.11)}}
 // A pointed window with a mullion and two small lights under its point, as the three of the yard.
 function gothic(s,f,d,y,w,h){
   const top=y+h,sp=y+h*.66,half=(r,o,c,k)=>{const q=[];for(let i=0;i<=5;i++){const t=i/5*Math.PI/3;q.push([r*(2*Math.cos(t)-1),sp+(top-sp)*(r/(w/2))*Math.sin(t)/.866])}
     flat(s,f,d-r,d+r,y-(r>w/2?.16:0),sp,c,k,o);for(let i=0;i<5;i++)s.quad(f.P(d-q[i][0],q[i][1],o),f.P(d+q[i][0],q[i][1],o),f.P(d+q[i+1][0],q[i+1][1],o),f.P(d-q[i+1][0],q[i+1][1],o),c,k)}
   half(w/2+.18,.03,pale,1.06);half(w/2,.05,dark,1)
-  flat(s,f,d-.05,d+.05,y,sp+.25,pale,.95,.07);for(const e of [-1,1]){const u=d+e*w*.25;s.quad(f.P(u-w*.22,sp,.07),f.P(u-w*.15,sp-.06,.07),f.P(u+.02,sp+.34,.07),f.P(u-.04,sp+.42,.07),pale,.95);s.quad(f.P(u+w*.15,sp-.06,.07),f.P(u+w*.22,sp,.07),f.P(u+.04,sp+.42,.07),f.P(u-.02,sp+.34,.07),pale,.95)}
-  flat(s,f,d-.16,d+.16,top-.62,top-.34,pale,.95,.07)
+  flat(s,f,d-.05,d+.05,y,sp+.25,pale,.95,.12);for(const e of [-1,1]){const u=d+e*w*.25;s.quad(f.P(u-w*.22,sp,.12),f.P(u-w*.15,sp-.06,.12),f.P(u+.02,sp+.34,.12),f.P(u-.04,sp+.42,.12),pale,.95);s.quad(f.P(u+w*.15,sp-.06,.12),f.P(u+w*.22,sp,.12),f.P(u+.04,sp+.42,.12),f.P(u-.02,sp+.34,.12),pale,.95)}
+  flat(s,f,d-.16,d+.16,top-.62,top-.34,pale,.95,.12)
 }
 const arch=(n=8)=>Array.from({length:n+1},(_,i)=>{const t=Math.PI*i/n,m=(G.u1-G.u0)/2;return [gateU-Math.cos(t)*m,Math.sin(t)]}) // [u, 0..1 of the way from the spring to the top]
 function lantern(s,u,y,v,e){s.box(iron,u,y+.1,v-e*.18,.05,.05,.36);s.box(iron,u,y+.42,v,.3,.06,.3);s.box(iron,u,y-.02,v,.2,.05,.2);for(const a of [-.1,.1])for(const b of [-.1,.1])s.box(iron,u+a,y+.2,v+b,.025,.4,.025)}
 // The windows with light behind them in the evening: [u, y, v, along u, high, along v], between the dark glass and its bars (window_, gothic above).
-export const litPanes=[...[5.4,13.6,-11].map(u=>[u,11.15,-D-.062,.73,1.48,.02]),...[2.1,4.6,7.1].map(d=>[Y.u0+.05,7.28,Y.v0+d,.02,2.1,1.1])]
+export const litPanes=[...[5.4,13.6,-11].map(u=>[u,11.15,-D-.085,.73,1.48,.02]),...[2.1,4.6,7.1].map(d=>[Y.u0+.075,7.28,Y.v1-d,.02,2.1,1.1])]
 export const lanterns=[[G.u0-.95,2.7,-D-.34,-1],[G.u1+.95,2.7,-D-.34,-1],[Y.u0+.9,2.9,Y.v0+.34,1],[Y.u1-.9,2.9,Y.v1-.34,-1]] // u, y over the passage's floor, v, out
 
 export function castle(s,ground,up,base,snow){
