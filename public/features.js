@@ -348,6 +348,7 @@ import './hiiu-art.js' // B2378: with hiiu-things.js
 import './hiiu-work.js'
 import './lighthouse.js' // B2378
 import './series-hint.js' // B2394
+import './hiiu-silt.js'
 import './birds.js' // B2100: with birds-art.js, nature-book.js and nature-room.js
 import './beasts.js' // B2103: with beasts-art.js and nature-kiosk.js
 import './hike.js' // B2321: with hike-art.js and hike-plants.js
