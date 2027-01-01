@@ -7,7 +7,7 @@ import {hulls} from '../public/thing-rules.js'
 import {capacity,layouts,choose,seatPose} from '../public/seats.js'
 import {spots} from '../public/lamp-rules.js'
 import {onBar,spot} from '../public/hand-place-rules.js'
-import {pose} from '../public/cycle-rules.js'
+import {pose,seatedIn} from '../public/cycle-rules.js'
 import {settle} from '../public/cycle-pose.js'
 import {AT,wheels,paints,boat} from '../public/sidecar-rules.js'
 import {T,vehicle,person} from '../public/art.js'
@@ -46,4 +46,7 @@ test('B2276 two ride along: the first in the boat, the second behind the rider',
   assert.equal(choose([{id:1,ride:'Sidecar',hitch:{at:1,look:0}}],2,1,'Sidecar'),2,'the story person keeps the boat')
   const s=seatPose({x:0,y:0,z:0,a:0},'Sidecar',1);assert.ok(s.x>0&&s.x<wheels[2][0]);assert.ok(Math.abs(layouts.Sidecar.seats[1][0]-AT)<1e-9)
   assert.ok(validState('city',{'ride:a':{id:'a',type:'Sidecar',x:0,z:0,a:0,color:paints[1]}}))
+})
+test('B2276 another player in the boat is known by their driver, for the wire has no type',()=>{
+  const all={5:{ride:'Sidecar'}},of=id=>all[id];assert.equal(seatedIn({seat:{with:5,at:1}},of),'Sidecar');assert.equal(seatedIn({seat:{with:5,at:1,type:'Cargo'}},of),'Cargo');assert.equal(seatedIn({seat:{with:9,at:1}},of),'');assert.equal(seatedIn({},of),'')
 })

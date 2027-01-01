@@ -4,7 +4,7 @@
 // bicycle before the time is up. island-work.js plays them. Progress and rest are this player's own.
 import {isCar} from './crew-move-rules.js'
 import {angla,tail,castle,inCastle} from './island-place.js'
-export const reason='island',rest=600,reach=2.6,boarding=8 // seconds until the same work is there again; metres
+export const reason='island',rest=600,reach=2.6,boarding=8,side=2.6 // seconds until the same work is there again; metres
 const torch=(u,v)=>inCastle(u,v)
 export const works=[
   {id:'linnus',island:'Saaremaa',who:'Linnusevaht Villu',title:'Linnuse tõrvikud',ask:'„Õhtul tuleb rahvas linnust vaatama. Süüta seitse tõrvikut ümber müüri, siis nad näevad, kuhu kukkuda."',
@@ -44,7 +44,9 @@ export function step(run,dt,q,ride,speed=0,seat=1){
   const {w}=run;if(run.phase!=='on'||!['drive','cycle'].includes(w.mode))return ''
   if(w.time){run.left-=dt;if(run.left<=0){run.phase='late';return 'late'}}
   if(w.mode==='drive'){
-    if(run.aboard&&!fits(w,ride)){run.aboard=false;run.at={x:q.x,z:q.z};return 'off'}
+    // She gets out on the vehicle's right, by the roadside.
+    if(run.aboard&&!fits(w,ride)){const o=run.last||q,a=o.a||0;run.aboard=false;run.at={x:o.x+Math.cos(a)*side,z:o.z-Math.sin(a)*side};return 'off'}
+    if(run.aboard)run.last={x:q.x,z:q.z,a:q.a}
     if(!run.aboard){if(!seat||!fits(w,ride)||Math.abs(speed)>2||d(run.at,q)>boarding)return '';run.aboard=true;return 'aboard'}
   }
   const o=w.points[run.n];if(!fits(w,ride)||d(o,q)>o.r||w.mode==='drive'&&Math.abs(speed)>2)return ''

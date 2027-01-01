@@ -30,7 +30,7 @@ test('B2276 Kihnu Manni gets into a free seat, rides along, and waits where the 
   assert.equal(R.step(k,.1,q,'Sidecar',0),'','not without her');assert.deepEqual(R.target(k,q),home);assert.ok(/peale/.test(R.status(k)))
   assert.equal(R.step(k,.1,home,'',0),'');assert.equal(R.step(k,.1,home,'Sidecar',9),'');assert.equal(R.step(k,.1,home,'Sidecar',0,0),'','no seat free');assert.equal(R.step(k,.1,home,'Bike',0),'');assert.equal(R.step(k,.1,home,'Sidecar',0,1),'aboard')
   assert.equal(R.target(k,home),q);assert.equal(R.step(k,.1,q,'Sidecar',9),'');assert.equal(R.step(k,.1,q,'Sidecar',0),'point')
-  const mid={x:q.x+300,z:q.z};assert.equal(R.step(k,.1,mid,'',0),'off');assert.deepEqual(R.target(k,home),mid);assert.equal(R.step(k,.1,home,'Wagon',0),'');assert.equal(R.step(k,.1,mid,'Wagon',0),'aboard')
+  const mid={x:q.x+300,z:q.z,a:0};R.step(k,.1,mid,'Sidecar',5);assert.equal(R.step(k,.1,{x:mid.x-1.5,z:mid.z},'',0),'off');const wait=R.target(k,home);assert.ok(Math.abs(wait.x-mid.x-R.side)<1e-9&&wait.z===mid.z,'on its right');assert.equal(R.step(k,.1,home,'Wagon',0),'');assert.equal(R.step(k,.1,mid,'Wagon',0),'aboard')
   for(const o of k.w.points.slice(1))assert.equal(R.step(k,.1,o,'Wagon',0),'point');assert.equal(k.phase,'done')
 })
 test('B2276 the sidecars of Kihnu stand apart, on the island, one beside Manni',()=>{

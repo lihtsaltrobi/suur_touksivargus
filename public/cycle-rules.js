@@ -52,3 +52,5 @@ export function pose(type,{turn=0,push=null,time=0,speed=0,bend:into=0}={}){
   if(kick)legs[1]=[bend-.2*kick,-bend*1.9+.5*kick,out+.3*kick]
   return {body:[-.16-.1*kick,-1.3,sway],up:deck[type]+high-hip+.005,back:0,legs,arms:[.28,.2,.72+sway*3]}
 }
+// B2276: what a passenger sits in. Another player's seat comes without the type (server/msg/position.mjs), so their driver tells it.
+export const seatedIn=(q,playerOf)=>q.seat?q.seat.type||playerOf(q.seat.with)?.ride||'':''

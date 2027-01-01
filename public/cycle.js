@@ -3,7 +3,7 @@
 import './cycle-art.js'
 import './sidecar-art.js' // B2276
 import {AT} from './sidecar-rules.js'
-import {cycles,pose} from './cycle-rules.js'
+import {cycles,pose,seatedIn} from './cycle-rules.js'
 import {roll,settle} from './cycle-pose.js'
 import {G,p,w,town,onFrame,testApi,playerOf} from './game.js'
 
@@ -11,11 +11,11 @@ import {G,p,w,town,onFrame,testApi,playerOf} from './game.js'
 onFrame(471,()=>{
   if(w.game)return
   for(const [id,o] of G.actors){
-    const q=playerOf(id)
+    const q=playerOf(id),inside=q?.seat&&o.body&&!o.pose?seatedIn(q,playerOf):''
     // B1448: the rider of a quad bike, and whoever sits in the box of a cargo bike.
-    if(q&&o.body&&!o.pose&&q.seat?.type==='Cargo')settle(o.body.userData.joints,pose('Box'))
+    if(inside==='Cargo')settle(o.body.userData.joints,pose('Box'))
     // B2276: the rider of a sidecar motorcycle sits beside the vehicle's middle, whoever is in the boat low in it.
-    if(q&&o.body&&!o.pose&&q.seat?.type==='Sidecar'&&q.seat.at===1)settle(o.body.userData.joints,pose('Boat'))
+    if(inside==='Sidecar'&&q.seat.at===1)settle(o.body.userData.joints,pose('Boat'))
     if(q&&o.body&&!o.pose&&q.ride==='Sidecar'){o.body.position.set(AT,0,0);settle(o.body.userData.joints,pose('Sidecar'))}
     if(q&&o.body&&!o.pose&&(q.ride==='Quad'||cycles.includes(q.ride))){o.body.position.set(0,0,0);roll(o.body,o.bike||o,q.ride,Math.abs(q.speed||0),G.elapsed)}
   }

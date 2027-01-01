@@ -85,7 +85,7 @@ onFrame(493.7,dt=>{
   // Who asks is there while one is near; the mills turn in the wind, those of Angla once they are turned into it.
   if((check+=dt)>.5){
     check=0
-    for(const q of R.works){const my=run?.w===q&&run.at?run:null,at=my?my.at:q.at,d=my?.aboard?Infinity:distance(at);let o=here.get(q.id);if(o&&my&&!my.aboard&&Math.hypot(o.g.position.x-at.x,o.g.position.z-at.z)>3){drop(o);here.delete(q.id);o=null}if(!o&&d<near&&p.room==='city')here.set(q.id,person('saar'+q.id,{...at,...my&&at!==q.at&&{x:at.x+1.9},a:0},{role:true,talk:false}));else if(o&&(d>far||p.room!=='city')){drop(o);here.delete(q.id)}}
+    for(const q of R.works){const my=run?.w===q&&run.at?run:null,at=my?my.at:q.at,d=my?.aboard?Infinity:distance(at);let o=here.get(q.id);if(o&&my&&!my.aboard&&Math.hypot(o.g.position.x-at.x,o.g.position.z-at.z)>3){drop(o);here.delete(q.id);o=null}if(!o&&d<near&&p.room==='city')here.set(q.id,person('saar'+q.id,{...at,a:0},{role:true,talk:false}));else if(o&&(d>far||p.room!=='city')){drop(o);here.delete(q.id)}}
     for(let i=burning.length;i--;)if(burning[i].until<G.elapsed||distance(burning[i].props[0].position)>600){for(const o of burning[i].props)dispose(o);burning.splice(i,1)}
   }
   for(const [id,o] of here){if(isDown(o.g))continue;plan.see=distance(o.g.position)<14?p:null;plan.talk=distance(o.g.position)<4;live(o,dt,plan)}
