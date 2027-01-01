@@ -17,8 +17,8 @@ export const works=[
     mode:'carry',verb:'Võta sületäis puid',put:'Pane puud vinna',thing:'sületäis',icon:'!',at:{x:-145378,z:57063},from:{x:-145352,z:57082},to:{x:-145374,z:57057},n:4,pay:10,done:'„Põleb! Laevad näevad, naaber näeb ka. Naaber juba helistas."'},
   {id:'kihnu',island:'Kihnu',who:'Kihnu Manni',title:'Memme sõit',ask:'„Kirikusse on vaja jõuda ja siis tuletorni juurde, seal on sõbranna. Külgkorviga ratas on siin. Mina istun korvi, sina sõidad."',
     mode:'drive',go:'Vii Kihnu Manni: ',fetch:'Võta Kihnu Manni peale · peatu tema juures',thing:'peatus',icon:'!',at:{x:-40908,z:144556},points:[{x:-42645,z:145624,name:'Kihnu kirik',r:50},{x:-43342,z:149638,name:'Kihnu tuletorn',r:45},{x:-40902,z:144559,name:'sadam',r:25}],pay:18,done:'„Kolm ratast ja tuul juustes, nii peabki. Aitäh, laps!"'},
-  {id:'vormsi',island:'Vormsi',who:'Postiljon Siiri',title:'Vormsi postiring',ask:'„Neli kirja, üks jalgratas ja kaheksa minutit. Mina jõudsin kuuega, aga mul oli taganttuul."',
-    mode:'cycle',go:'Vii kiri rattaga: ',thing:'kiri',icon:'!',at:{x:-85018,z:50300},points:[{x:-85176,z:49828,name:'Hullo talu',r:10},{x:-85728,z:48894,name:'Vormsi kirik',r:40},{x:-84911,z:50514,name:'Hullo põhjaots',r:12},{x:-85012,z:50300,name:'postimaja',r:10}],time:480,pay:12,done:'„Kõik kohal ja ainult üks kiri märg. Uus rekord."'}
+  {id:'vormsi',island:'Vormsi',who:'Postiljon Siiri',title:'Vormsi postiring',ask:'„Neli kirja, üks jalgratas ja kaksteist minutit. Mina jõudsin kümnega, aga mul oli taganttuul."',
+    mode:'cycle',go:'Vii kiri rattaga: ',thing:'kiri',icon:'!',at:{x:-85018,z:50300},points:[{x:-85176,z:49828,name:'Hullo talu',r:10},{x:-85728,z:48894,name:'Vormsi kirik',r:40},{x:-84911,z:50514,name:'Hullo põhjaots',r:12},{x:-85012,z:50300,name:'postimaja',r:10}],time:720,pay:12,done:'„Kõik kohal ja ainult üks kiri märg. Uus rekord."'}
 ]
 export const byId=Object.fromEntries(works.map(w=>[w.id,w]))
 export const total=w=>w.mode==='carry'?w.n:w.points.length

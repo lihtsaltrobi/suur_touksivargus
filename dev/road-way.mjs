@@ -1,6 +1,7 @@
 // B2276: the way along the roads from one point to another, for the pilots of dev/island-check.mjs: the same road lines the page gets
 // (server/geo.mjs), joined where they share a point, the quickest of them. Gives [[x, z], …] down the middle of the road.
 process.env.OFFLINE??='1'
+import {wayIn} from '../public/island-work-rules.js'
 const {data}=await import('../server/geo.mjs')
 const kept=new Map(),key=([x,z])=>x.toFixed(1)+','+z.toFixed(1)
 async function tile(i,j){
@@ -34,6 +35,8 @@ export async function way(from,to,most=Infinity){ // most: crossings looked at b
   }
   return last&&close<300?lineTo(last):null // no road goes all the way (a castle in a park): as near as one comes
 }
+// On foot from the road to who asks, by the ground kept free for it (island-work-rules.js wayIn): [{x, z}, …].
+export const entry=async at=>wayIn(at,(await data('tile',Math.round(at.x/300),Math.round(at.z/300)).catch(()=>null))?.ways||[]).map(([x,z])=>({x,z})).reverse()
 export const long=line=>line.reduce((s,q,i)=>i?s+Math.hypot(q[0]-line[i-1][0],q[1]-line[i-1][1]):0,0)
 // The same line moved to the right of who goes along it, as one drives.
 export const rightOf=(line,m=1.6)=>line.map((q,i)=>{const a=line[Math.max(0,i-1)],b=line[Math.min(line.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [q[0]-(b[1]-a[1])/l*m,q[1]+(b[0]-a[0])/l*m]})
