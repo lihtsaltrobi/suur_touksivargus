@@ -14,6 +14,9 @@ import {T,vehicle,person} from '../public/art.js'
 import '../public/cycle-art.js'
 import '../public/sidecar-art.js'
 import {split} from '../public/pieces.js'
+import {body,strike,settle as toRest,rideForm,yawed} from '../public/topple-rules.js'
+import {inside} from '../public/shapes.js'
+import {normalAt} from '../public/crash.js'
 import {validState} from '../server/state.mjs'
 
 const mesh=o=>{let m=null;o.traverse(q=>{if(q.isMesh&&!m)m=q});return m},make=(c=paints[0])=>vehicle(new T.Group(),'Sidecar',c)
@@ -49,4 +52,13 @@ test('B2276 two ride along: the first in the boat, the second behind the rider',
 })
 test('B2276 another player in the boat is known by their driver, for the wire has no type',()=>{
   const all={5:{ride:'Sidecar'}},of=id=>all[id];assert.equal(seatedIn({seat:{with:5,at:1}},of),'Sidecar');assert.equal(seatedIn({seat:{with:5,at:1,type:'Cargo'}},of),'Cargo');assert.equal(seatedIn({seat:{with:9,at:1}},of),'');assert.equal(seatedIn({},of),'')
+})
+test('B2276 knocked over it comes to rest on its wheels or lying, never balanced half way, and what is drawn is not in the ground',()=>{
+  const p=mesh(make()).geometry.attributes.position,f=rideForm('Sidecar'),v=new T.Vector3();let half=0
+  for(let i=0;i<40;i++){
+    const b=body({kind:'Sidecar',kg:330,form:f,at:[0,f.com,0],q:yawed(i)});strike(b,i*.77,[3,6,9,14][i%4],.5,0,(i*.37)%1);toRest([b],{height:()=>0,walls:[],inside,normalAt})
+    const e=b.way.rows.at(-1),q=new T.Quaternion(...e.slice(4,8));let low=9;for(let k=0;k<p.count;k++){v.fromBufferAttribute(p,k);v.y-=f.com;low=Math.min(low,v.applyQuaternion(q).y+e[2])}
+    assert.ok(low>-.09&&low<.05,i+' drawn lowest '+low);const up=v.set(0,1,0).applyQuaternion(q).y;if(up>.55&&up<.97)half++
+  }
+  assert.ok(half<=2,half+' balance half way')
 })
