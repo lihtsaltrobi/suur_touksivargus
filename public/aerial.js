@@ -7,7 +7,7 @@ import {T} from './art.js'
 import {airAt,stretch,AIR,chunks,patchFog} from './aerial-rules.js'
 import {skyAt,overcastAt} from './sky-rules.js'
 import {sunDisc,moonDisc} from './clock.js'
-import {today,visibility} from './weather.js'
+import {today,visibility,thinner} from './weather.js'
 import {lightNow} from './view.js'
 import {mist} from './mist.js'
 import {now} from './season.js'
@@ -52,7 +52,7 @@ onFrame(598,()=>{
   const {x,z}=camera.position
   if(mist.base!=null)aerial.base=mist.base
   else if(town?.current(x,z))aerial.base=town.height(x,z)
-  Object.assign(aerial.air,{x:a.density*stretch(weatherFog.far,scene.fog.far),y:AIR.start,z:AIR.scale,w:aerial.base})
+  Object.assign(aerial.air,{x:a.density*thinner(today.rain,AIR.start)*stretch(weatherFog.far,scene.fog.far),y:AIR.start,z:AIR.scale,w:aerial.base})
   Object.assign(aerial.tone,{x:a.most,y:a.desat,z:AIR.gain,w:a.tint})
 },{turn:true})
 testApi({aerial})

@@ -1,12 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {visibility,forecast,weatherPeriod} from '../public/weather.js'
+import {visibility,forecast,weatherPeriod,clearFar,sight,thinner,MORE} from '../public/weather.js'
 
 test('B1437: a clear city stays sharp past flying height and fades before distant culling',()=>{
   const fog={}
   visibility(fog,false,0)
   assert.ok(fog.near>170) // B2151: the planes fly higher than this now (plane-rules.js ceiling)
-  assert.deepEqual(fog,{near:300,far:365})
+  assert.deepEqual(fog,{near:330,far:clearFar})
   visibility(fog,true,1)
   assert.deepEqual(fog,{near:58,far:365})
   visibility(fog,false,1)
@@ -15,9 +15,17 @@ test('B1437: a clear city stays sharp past flying height and fades before distan
     for(let t=0;t<weatherPeriod;t++){
       const {rain}=forecast(t,season)
       visibility(fog,false,rain)
-      assert.equal(fog.far,365-205*rain)
-      assert.equal(fog.near,300-245*rain)
+      // B2422: only the first drops differ from what it was
+      if(rain>=MORE.gone){assert.equal(fog.far,365-205*rain);assert.equal(fog.near,300-245*rain)}
+      else assert.ok(fog.far>=365-205*rain&&fog.far<=clearFar&&fog.near>=300-245*rain)
       assert.ok(fog.near>=55&&fog.near<fog.far)
     }
   }
+})
+
+test('B2422: further out in clear weather, less on a slow tier, and the haze thinner by as much',()=>{
+  const at=rain=>{const f={};visibility(f,false,rain);return f};let last=at(0)
+  for(let r=.01;r<=1;r+=.01){const f=at(r);assert.ok(f.far<last.far&&last.far-f.far<16&&f.near<last.near,'by and by at '+r);last=f}
+  assert.ok(Math.abs(thinner(0)*(clearFar-40)-325)<1e-9);assert.equal(thinner(.5),1)
+  sight.more=0;assert.deepEqual(at(0),{near:300,far:365});assert.equal(thinner(0),1);sight.more=1
 })

@@ -100,8 +100,8 @@ onFrame(204,()=>{
     if(own<s.length/2+60){near.push(s);G.walls.push(...solids(s));if(!s.standing)nudge(s)}
   }
   for(const [key,o] of drawn)if(o.seen!==G.elapsed){o.g.removeFromParent();drawn.delete(key)}
-  // B1982: at rest while nothing of it is to be seen or heard (the horn, 420 m); the key for the binoculars wakes it (game.js).
-  return afar(Math.min(least,harbours()),G.bino?clearFar*binoculars.fog:420)
+  // B1982: at rest while nothing of it is to be seen or heard (the horn 420 m); the key for the binoculars wakes it (game.js).
+  return afar(Math.min(least,harbours()),G.bino?clearFar*binoculars.fog:clearFar+55)
 })
 
 // ---- Yacht harbours. Built when the player first comes near and the ground there is known.

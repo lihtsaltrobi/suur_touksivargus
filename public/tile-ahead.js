@@ -53,9 +53,12 @@ export function previewTiles(){
 // B1669: where the city is loaded round as well as round the player: a point ahead by the speed, lead seconds of
 // travel and at most most metres, nothing below slow m/s. The 3 × 3 tiles round it are loaded and built early, so a
 // fast drive meets built streets instead of houses popping up; the tiles round the player always stay.
-export const lead={seconds:4,most:240,slow:8}
+// B2422: on the open road a longer one, `long` seconds from `open` m/s on (from `slow` in town evenly more): what comes up there is seen from
+// much further off. Never over a tile's length, so there are no more tiles at a time than there were at the most.
+export const lead={seconds:4,most:290,slow:8,town:14,open:24,long:11}
+export const leadSeconds=v=>lead.seconds+(lead.long-lead.seconds)*Math.min(1,Math.max(0,(v-lead.town)/(lead.open-lead.town)))
 export function leadPoint(x,z,vx,vz,air=false){
-  const speed=Math.hypot(vx,vz),{seconds,most}=air?sky:lead
+  const speed=Math.hypot(vx,vz),{most}=air?sky:lead,seconds=air?sky.seconds:leadSeconds(speed)
   if(!(speed>=lead.slow)||speed>120)return null
   const d=Math.min(most,speed*seconds)/speed
   return [x+vx*d,z+vz*d]

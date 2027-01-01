@@ -6,7 +6,9 @@ import {leadPoint,velocity,lead,sky,airborne,passed} from '../public/tile-ahead.
 
 test('B1669: the lead point lies some seconds of travel ahead, at most lead.most, none when slow', () => {
   assert.equal(leadPoint(0,0,3,0),null,'walking: no lead')
-  assert.deepEqual(leadPoint(0,0,20,0),[80,0],'72 km/h: four seconds, 80 m')
+  assert.deepEqual(leadPoint(0,0,14,0),[56,0],'50 km/h in town: four seconds, 56 m')
+  assert.ok(leadPoint(0,0,25,0)[0]>270&&lead.most<300,'B2422: 90 km/h on the open road: nearly a tile')
+  for(let v=8;v<80;v++)assert.ok(leadPoint(0,0,v+1,0)[0]>=leadPoint(0,0,v,0)[0])
   const [x,z]=leadPoint(100,50,0,-80);assert.equal(x,100);assert.equal(z,50-lead.most,'fast: capped')
   assert.equal(leadPoint(0,0,500,0),null,'a teleport is no speed')
 })

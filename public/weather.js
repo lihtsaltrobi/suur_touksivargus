@@ -7,13 +7,21 @@ import {forecast,cloudPeriod} from './weather-rules.js'
 
 export * from './weather-rules.js'
 
-// B1437: 300 clear metres, then 65 m to hide distant geometry. Keep
-// the same storm limits and let ships and aircraft use the full range.
-export const clearFar=365
+// B1437: 300 clear metres, then 65 m to hide distant geometry; in a storm the fog begins at 55 m and ends at 160.
+// B2422: on a clear day it lies further out (MORE: near, far) and comes in with the first drops: from `gone` of full rain on it is as it was.
+// sight.more: how much of that, by the graphics tier (view.js): the far fog shows more of the town, which costs something.
+const DRY={near:300,far:365}
+export const MORE={near:30,far:275,gone:.33,tiers:[1,1,.5,0,0]}
+export const sight={more:1}
+export const clearFar=DRY.far+MORE.far
+export const further=rain=>{const k=Math.max(0,1-rain/MORE.gone);return sight.more*k*k*(3-2*k)}
 export function visibility(fog,indoors,rain){
-  fog.far=indoors?365:clearFar-(clearFar-160)*rain
-  fog.near=indoors?58:300-245*rain
+  const more=indoors?0:further(rain)
+  fog.far=indoors?365:DRY.far-(DRY.far-160)*rain+MORE.far*more
+  fog.near=indoors?58:DRY.near-245*rain+MORE.near*more
 }
+// The haze before the fog (aerial.js) is summed up to the fog's end: thinner by as much as that lies further out, so that what is near keeps its colours.
+export const thinner=(rain,clear=40)=>{const was=DRY.far-(DRY.far-160)*rain-clear;return was/(was+MORE.far*further(rain))}
 
 // What the sky does now, for features that react to it (B891: rain rinses cars).
 // B1541: and how cloudy it is and the lightning's flash, which grey the sky, the fog and the clouds (view.js, sky-rules.js).

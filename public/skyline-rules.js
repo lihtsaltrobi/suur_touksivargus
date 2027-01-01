@@ -296,7 +296,7 @@ export const stands=(mask,x,z)=>{
 // Seen from above, the coarse far ground does not meet a built tile's edge: it lies up to some metres higher or lower.
 // So high up it dips under that edge by `sink` metres and goes on `under` it for some metres, and no sky shows between
 // the two. None of it down on the street. up: the camera's height above the ground.
-export const SEAM={sink:3,under:20,from:30,to:60,near:300,far:370}
+export const SEAM={sink:3,under:20,from:30,to:60,near:420,far:540}
 export const seam=up=>{const k=smooth(SEAM.from,SEAM.to,up);return [SEAM.sink*k,SEAM.under*k]}
 // The far ground's triangles round x, z: the cells of each region grid whose middle is within r, as indexes into the
 // mesh skyline.js builds (the regions' points one after the other, rows from the north). Writes into out, returns

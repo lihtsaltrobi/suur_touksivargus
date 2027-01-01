@@ -8,7 +8,7 @@ import {enclosed} from './physics.js'
 import {bulk} from './trucks-rules.js'
 import {frameShoulder,measureRoom,nearby} from './shoulder.js'
 import {zoomed,pull} from './aim.js'
-import {weather,today} from './weather.js'
+import {weather,today,sight,MORE} from './weather.js'
 import {now as year} from './season.js'
 import {level} from './quality.js'
 import {walled} from './shelter-rules.js'
@@ -203,6 +203,7 @@ export function view(minutes,dt){
   // B1465: under a roof, canopy or upper storey only the drops below it go, so it still rains past the edge.
   const c=camera.position,sheltered=!!G.cabin||!!w.game?.under?.(c)||walled(nearby(G.solids||G.walls,c.x,c.z,1),c.x,c.y,c.z,inside)
   if(!apart)refresh(roofs,[G.solids||G.walls,G.covers],c.x,c.z,time/1000)
+  const tier=MORE.tiers[Math.min(G.quality||0,MORE.tiers.length-1)];sight.more+=Math.max(-dt/3,Math.min(dt/3,tier-sight.more)) // B2422: another tier: in some seconds, not at once
   w.weather=updateWeather(seconds,p,apart,sheltered,dt,c,G.cab?.on?G.cab.roof:roofAt) // B2114: nor into the cab one sits in
   // Shadows fall where the camera is, and on the ground below a flying drone.
   const low=copter.flying?floor(eye.x,eye.z):p.y
