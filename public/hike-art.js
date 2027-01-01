@@ -85,6 +85,8 @@ function stops(t,w,base){
     if(f!==end)level(u0,V,u1,V,f.y1);else if(w.lanes>1){const [c,d]=w.laneAt(1-f.lane);level(f.dir*r,c,f.dir*r,d,f.y1)}
   }
   const F=w.floor,V=w.size/2,[o0,o1]=end.dir>0?[-w.half,r]:[-r,w.half]
+  // The lowest braces, as far as they are at the height of a body.
+  if(F>1.4)for(const e of [-1,1]){const u=e*(w.half-.1),B=w.back+.1;bar(u,B,u,B+.6*(V-B),0,1.8);bar(u,B,u*.4,B,0,1.8)}
   level(-w.half,w.back,w.half,w.back,F);for(const e of [-1,1])level(e*w.half,w.back,e*w.half,V,F);level(o0,V,o1,V,F)
   for(const u of [-w.half+.1,0,w.half-.1])for(const v of [w.back+.1,V-.02]){const [x,z]=w.to(u,v);t.props.push(post(x,z,.13,base+(u?F:F-.3)))}
   for(const u of [-w.half+.06,w.half-.06]){const [x,z]=w.to(u,w.front-.06);t.props.push(post(x,z,.1,base+STAIR.rail))}
@@ -115,10 +117,11 @@ function* pines(t,s,ground,snow){
     if(+t.cover?.[j*30+i]!==BOG)continue
     const X=t.x-150+i*10,Z=t.z-150+j*10,r=K.random((X*7919^Z*104729)>>>0||1);r();r()
     const close=nearTrail(t,X+5,Z+5,75),thick=belt(X,Z),n=Math.floor((close?2.6:1.5)*thick+r())
-    // Moss in patches, red, green and straw, flat on the ground: what one sees of a bog from its tower.
-    if(!snow&&r()<.8){
-      const x=X+10*r(),z=Z+10*r(),R=1.4+3.4*r(),c=MOSS[Math.floor(r()*MOSS.length)],a0=r()*6,P=Array.from({length:7},(_,q)=>{const a=a0-q*.8976,o=R*(.7+.5*r()),u=x+Math.cos(a)*o,v=z+Math.sin(a)*o*.75;return [u,ground(u,v)+.05,v]})
-      if(!waterbed(t,x,z)&&P.every(([u,,v])=>!waterbed(t,u,v)&&!waysBy(t.ways,u,v).some(w=>nearer(w.line,u,v,w.width/2+.3)))){s.frame();const m=[x,ground(x,z)+.06,z];for(let q=0;q<7;q++)s.tri(P[q],P[(q+1)%7],m,c,.9+.2*r())}
+    // By numbers of its own, so that the pines stand where they stand in winter too. Moss in patches, red, green and straw, flat on the ground: what one sees of a bog from its tower.
+    const e=K.random((Z*7919^X*104729)>>>0||1);e();e()
+    if(!snow&&e()<.8){
+      const x=X+10*e(),z=Z+10*e(),R=1.4+3.4*e(),c=MOSS[Math.floor(e()*MOSS.length)],a0=e()*6,P=Array.from({length:7},(_,q)=>{const a=a0-q*.8976,o=R*(.7+.5*e()),u=x+Math.cos(a)*o,v=z+Math.sin(a)*o*.75;return [u,ground(u,v)+.05,v]})
+      if(!waterbed(t,x,z)&&P.every(([u,,v])=>!waterbed(t,u,v)&&!waysBy(t.ways,u,v).some(w=>nearer(w.line,u,v,w.width/2+.3)))){s.frame();const m=[x,ground(x,z)+.06,z];for(let q=0;q<7;q++)s.tri(P[q],P[(q+1)%7],m,c,.9+.2*e())}
     }
     for(let k=0;k<n;k++){
       const x=X+.5+9*r(),z=Z+.5+9*r(),tall=.7+(.8+2.1*thick)*r()

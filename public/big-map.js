@@ -146,7 +146,7 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
       if(shows(s.kind)&&zoom>=(s.kind==='atm'?near.atm:country?.02:.35))add(s.kind,s,country?'':short(s.name),{full:s.name,small:true,dot:zoom<1.6})
     }
     if(shows('hall')&&zoom>=near.hall)for(const h of halls){const o=city.current(h.x,h.z)?.mayor||h;add('hall',o,'Linnapea '+o.name)}
-    for(const m of mapMarks)if(shows('job'))add('mark',m,zoom>=.5?short(m.label||''):'',{full:m.label||'',mark:m,rank:3,icon:m.icon})
+    for(const m of mapMarks)if(shows(m.kind||'job'))add('mark',m,zoom>=.5?short(m.label||''):'',{full:m.label||'',mark:m,rank:3,icon:m.icon})
     if(shows('station')&&zoom>=near.stop){const r=W/2/zoom+20,q=H/2/zoom+20;for(const s of city.transit.network.stops)if(Math.abs(s[0]-x)<r&&Math.abs(s[1]-z)<q)add('stop',{x:s[0],z:s[1]},zoom>=3?s[2]:'',{full:s[2],dot:zoom<2.2})}
     if(shows('more'))for(const t of city.tiles.values()){
       if(zoom>=near.school)for(const q of t.schools)add('school',q,'Kool')
