@@ -433,6 +433,16 @@ const spare=[]
 const scratch=n=>{const i=spare.findIndex(l=>l.length>=n);return i<0?new Float64Array(Math.max(n,60000)):spare.splice(i,1)[0]}
 export const bakedGeometry=parts=>finish(baking(parts))
 // B1982: in steps (build-steps.js) for a figure that is not needed at once (person-art.js walkerSteps). The parts stay as they are meanwhile.
+// B2423: the corners of one mesh moved into the figure's place and painted. By itself and with one kind of list each: as a loop among the
+// other cases it stayed in the engine's slow kind of code, where every number is an object, some hundred kilobytes a picture on a drive.
+function movedCorners(p,ix,count,e,k,coords,colors,r,g,b){
+  const e0=e[0],e1=e[1],e2=e[2],e4=e[4],e5=e[5],e6=e[6],e8=e[8],e9=e[9],e10=e[10],e12=e[12],e13=e[13],e14=e[14]
+  for(let i=0;i<count;i++,k+=3){
+    const c=(ix?ix[i]:i)*3,x=p[c],y=p[c+1],z=p[c+2]
+    coords[k]=e0*x+e4*y+e8*z+e12;coords[k+1]=e1*x+e5*y+e9*z+e13;coords[k+2]=e2*x+e6*y+e10*z+e14
+    colors[k]=r;colors[k+1]=g;colors[k+2]=b
+  }
+}
 export function* baking(parts){
   // B1837: counted first and written straight into arrays: a walker's ten thousand numbers went one by one through
   // vectors and growing lists, a good part of the frame it came in.
@@ -458,7 +468,9 @@ export function* baking(parts){
   const lay=q=>{
     const {m,mat:e,from,count}=q,{index,attributes:{position}}=m.geometry,{r,g,b}=m.material.color,kind=m.userData.shine||0,{hold,moves,matrixOf}=m.userData
     const p=position.isInterleavedBufferAttribute||position.normalized||position.itemSize!==3?null:position.array,ix=index?.array
-    for(let i=0,k=from*3;i<count;i++,k+=3){
+    // Nearly all: numbers straight from the lists.
+    if(!hold&&p)movedCorners(p,ix,count,Float64Array.from(e),from*3,coords,colors,r+2*kind,g,b)
+    else for(let i=0,k=from*3;i<count;i++,k+=3){
       const c=ix?ix[i]:i,x=p?p[c*3]:position.getX(c),y=p?p[c*3+1]:position.getY(c),z=p?p[c*3+2]:position.getZ(c)
       coords[k]=e[0]*x+e[4]*y+e[8]*z+e[12];coords[k+1]=e[1]*x+e[5]*y+e[9]*z+e[13];coords[k+2]=e[2]*x+e[6]*y+e[10]*z+e[14]
       if(moves){ // B1962 (shoulders.js): the corner goes into the space of the limb it hangs on; in a figure baked whole, where that limb has it now
