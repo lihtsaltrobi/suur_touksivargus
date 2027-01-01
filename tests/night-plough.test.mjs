@@ -55,8 +55,8 @@ test('one way clears one side, both ways the whole street, and the banks lie at 
 test('a scraped car and a struck post are seen once and cost',()=>{
   const g=R.laid(s,R.DEPTH),i=s.things.findIndex(t=>t.kind==='auto'&&t.v<0),c=s.things[i],go=v=>{let last=null;for(let u=c.u+8;u>c.u-8;u-=.6){const q=[Math.round(u*100),Math.round(v*100),128];if(last)G.sweep(s,g,last,q,R.WIDE);last=q}}
   go(-.6);assert.equal(g.hit[i],0);go(-2.2);assert.equal(g.hit[i],1);const n=g.hit.reduce((a,b)=>a+b);go(-2.2);assert.equal(g.hit.reduce((a,b)=>a+b),n)
-  const r={start:0,best:1,cars:0,posts:0},all=R.payFor(s,r,true);assert.equal(all,R.fullPay(s)+R.pay.done);assert.equal(R.payFor(s,{...r,cars:1,posts:1},true),all-R.pay.car-R.pay.post);assert.equal(R.payFor(s,{...r,cars:99},true),Math.floor(all*R.pay.least))
-  assert.ok(R.payFor(s,{...r,best:.45})<all*.6);assert.equal(R.payFor(s,{...r,best:0}),0)
+  const r={start:0,best:1,cars:0,posts:0},all=R.payFor(s,r,true);assert.equal(all,R.fullPay(s));assert.ok(Math.abs(all-R.payFor(s,{...r,cars:2,posts:1},true)-2*R.pay.car-R.pay.post)<=1);assert.ok(Math.abs(R.payFor(s,{...r,cars:99},true)-all*R.pay.least)<=1);assert.equal(R.costText('auto'),'€1,50');assert.equal(R.costText('post'),'€1')
+  assert.ok(R.payFor(s,{...r,best:.5},true)<all*.3);assert.ok(R.payFor(s,r)<=all*.4);assert.equal(R.payFor(s,{...r,best:0}),0)
 })
 test('a round: taken at night, driven, paid; why there is no work at other times',()=>{
   const k=nightKeeper(':memory:',{}),p=player('mari',1)
@@ -65,7 +65,7 @@ test('a round: taken at night, driven, paid; why there is no work at other times
   assert.equal(k.why('vasara',at(4)),'hiline');const r=k.take(p,'vasara',at(23));assert.equal(r.did,'take');assert.match(r.ride,/^oosahk-vasara-/)
   assert.ok(k.take(p,'kungla',at(23)).error);assert.equal(k.why('vasara',at(23)),'kinni');assert.ok(k.take(player('juss',2),'vasara',at(23)).error.includes('sahka'))
   drive.ok=drive.no=0;p.ride='Tractor';const now=drive(k,p,at(23));assert.equal(drive.no,0);assert.ok(k.you(p).best>.95)
-  assert.ok(k.back({...p,x:p.x+300},now).error);const o=k.back({...p,x:boss.x+3,z:boss.z},now).over;assert.equal(o.how,'valmis');assert.equal(o.pay,R.fullPay(s)+R.pay.done);assert.equal(k.you(p),null)
+  assert.ok(k.back({...p,x:p.x+300},now).error);const o=k.back({...p,x:boss.x+3,z:boss.z},now).over;assert.equal(o.how,'valmis');assert.equal(o.pay,R.fullPay(s));assert.equal(k.you(p),null)
   assert.equal(k.why('vasara',now),'puhas')
 })
 test('a push from elsewhere, too fast or of nonsense does nothing',()=>{
@@ -75,8 +75,8 @@ test('a push from elsewhere, too fast or of nonsense does nothing',()=>{
 })
 test('the round ends by itself: summer, morning, gone away, connection gone; what is done is paid',()=>{
   let cold=true;const fresh=()=>{const k=nightKeeper(':memory:',{winter:()=>cold}),p=player('mari',1);k.tick(at(23),[p]);k.take(p,'vasara',at(23));p.ride='Tractor';const now=drive(k,p,at(23),{passes:1});return {k,p,now}}
-  let {k,p,now}=fresh();cold=false;let t=k.tick(now+500,[p]);assert.equal(t.over[0].how,'sulas');assert.ok(t.over[0].pay>=10);assert.equal(k.view('vasara').l,0);assert.equal(k.why('vasara',now),'suvi');cold=true
-  ;({k,p,now}=fresh());t=k.tick(at(6,1),[p]);assert.equal(t.over[0].how,'hommik');assert.ok(t.over[0].pay>0)
+  let {k,p,now}=fresh();cold=false;let t=k.tick(now+500,[p]);assert.equal(t.over[0].how,'sulas');assert.ok(t.over[0].pay>=6&&t.over[0].pay<R.fullPay(s)*.3,'the melting itself clears nothing for the driver');assert.equal(k.view('vasara').l,0);assert.equal(k.why('vasara',now),'suvi');cold=true
+  ;({k,p,now}=fresh());t=k.tick(at(6,1),[p]);assert.equal(t.over[0].how,'hommik');assert.ok(t.over[0].pay>0);k=nightKeeper(':memory:',{});p=player('mari',1);k.tick(at(23),[p]);k.take(p,'vasara',at(23));p.ride='Tractor';drive(k,p,at(23));t=k.tick(at(6,1),[p]);assert.equal(t.over[0].pay,R.fullPay(s),'clean, only the morning came first')
   ;({k,p,now}=fresh());const away={...p,x:0,z:0};assert.equal(k.tick(now,[away]).over.length,0,'a new connection is not gone');assert.equal(k.tick(now+3000,[p]).over.length,0);assert.equal(k.tick(now+9000,[away]).over.length,0);t=k.tick(now+18000,[away]);assert.equal(t.over[0].how,'kaugel')
   ;({k,p,now}=fresh());k.gone(1);assert.equal(k.tick(now+1000,[]).over.length,0);t=k.tick(now+R.times.gone+1000,[]);assert.equal(t.over[0].how,'seisis');assert.equal(t.over[0].uid,'mari');assert.ok(t.over[0].pay>0)
   ;({k,p,now}=fresh());assert.equal(k.quit(p,now).over.how,'pooleli');assert.equal(k.quit(p,now),null)
@@ -104,7 +104,7 @@ test('the messages: the tractor comes, others see the strokes, the pay goes to t
   sent.length=0;const [x,z]=G.world(s,2,R.LANE);Object.assign(p,{x,z,ride:'Tractor'});say({push:[[0,172,0],[200,172,0]],n:1},at(23)+900);assert.ok(!sent.some(([to])=>to===b),'not driving it yet')
   rooms.city.values[key].owner=1;const now=at(23)+2000;say({push:[[0,172,0],[200,172,0]],n:2},now);assert.ok(sent.some(([to,o])=>to===b&&o.tanav.s));assert.equal(sent.at(-1)[1].tanav.you.id,'vasara')
   let t=now;for(let u=200;u<30000;u+=800){t+=1700;const [x,z]=G.world(s,(u+800)/100,R.LANE);Object.assign(p,{x,z});say({push:[[u,172,0],[u+400,172,0],[u+800,172,0]],n:3},t)}
-  sent.length=0;say({quit:true},t);const o=sent.map(([,o])=>o.tanav).find(o=>o?.over).over;assert.ok(o.pay>=5&&o.pay<20,'pay '+o.pay);assert.deepEqual(rooms.city.values,{});assert.ok(sent.some(([to,o])=>to===a&&o.money))
+  sent.length=0;say({quit:true},t);const o=sent.map(([,o])=>o.tanav).find(o=>o?.over).over;assert.ok(o.pay>=3&&o.pay<20,'pay '+o.pay);assert.deepEqual(rooms.city.values,{});assert.ok(sent.some(([to,o])=>to===a&&o.money))
   sent.length=0;say({quit:true},t+500);assert.ok(!sent.some(([,o])=>o.tanav?.over))
   say({look:'vasara'},t+900);assert.ok(sent.some(([,o])=>o.tanav?.c&&o.tanav.why==='')||true);nightTick(w,t+1000)
 })
@@ -114,7 +114,12 @@ test('a car to dig out belongs to the shoveller, pays a little and teaches no fi
   const q=L.run(d,'mari',0),units=L.cells(d)*(L.FRESH-.35);Object.assign(q,{snow:units,good:units,thrown:units});const pay=L.payFor(q,true,true);assert.ok(pay>=5&&pay<=12,'pay '+pay)
 })
 test('the work pays clearly more than the shovel by the hour and never more than its cap',()=>{
-  const sh=Math.min(240,shovel().hour);for(const s of R.routes){const a=round(s,drivers.osav),b=round(s,drivers.tavaline,3);assert.ok(a.time>230&&a.time<480,s.id+' '+a.time);assert.ok(a.hour>sh*1.5&&a.hour<520,s.id+' '+a.hour);assert.ok(a.pay>=b.pay);assert.ok(a.share>.95)}
+  const sh=Math.min(240,shovel().hour);for(const s of R.routes){const a=round(s,drivers.osav),b=round(s,drivers.tavaline,3);assert.ok(a.time>230&&a.time<480,s.id+' '+a.time);assert.ok(a.hour>sh*1.5&&a.hour>395&&a.hour<455,s.id+' '+a.hour);assert.ok(b.hour>sh*1.05,s.id+' ordinary '+b.hour);assert.ok(a.pay>=b.pay);assert.ok(a.share>.95)}
+})
+test('whoever drives a round to its end earns clearly more by the hour than by stopping half way',()=>{
+  const mean=(s,how)=>{const l=[1,2,3,4].map(i=>round(s,how,i));return l.reduce((a,q)=>a+q.pay,0)/l.reduce((a,q)=>a+q.time,0)*3600}
+  for(const s of R.routes)for(const how of [drivers.osav,drivers.tavaline]){const full=mean(s,how),half=mean(s,{...how,passes:1});assert.ok(full>half*1.3,s.id+' '+full+' '+half)}
+  for(const s of R.routes)for(let b=.05;b<.85;b+=.05)assert.ok(R.payFor(s,{start:0,best:b,cars:0,posts:0})/b<=R.fullPay(s)*.42,s.id+' '+b)
 })
 test('what to do next is one short line that begins with a verb',()=>{
   for(const s of R.routes)for(const d of [{share:0,up:0,back:0},{share:.5,up:1,back:0},{share:.7,up:1,back:.4},{share:1,up:1,back:1}])for(const down of [false,true]){const t=R.next(s,d,100,down).text;assert.ok(t.length<=72,t);assert.match(t,/^(Lase|Lükka|Keera|Vii) /)}

@@ -116,7 +116,7 @@ export function nightKeeper(path=':memory:',{winter=()=>true,falling=()=>0,test=
         // A new connection stands at 0, 0 until its page has said where it is, so once far off is not gone yet.
         const off=p&&(p.room!=='city'||G.far(R.byId[r.site],p.x,p.z)>R.reach.far);r.off=off?r.off||now:0
         const how=!cold?'sulas':!R.isNight(m)?'hommik':off&&now-r.off>=R.times.off?'kaugel':now-r.seen>R.times.gone||now-r.at>R.times.idle?'seisis':''
-        if(how)over.push(end(r,how,now))
+        if(how)over.push(end(r,how,now,how==='hommik'||how==='sulas')) // a street that is clean by then is paid as a whole one
       }
       for(const q of streets.values()){
         if(cold){const t=sky(q,now,dt);if(t)told.push(t)}

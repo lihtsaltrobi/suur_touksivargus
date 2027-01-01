@@ -129,17 +129,17 @@ const fine=[['Selge',()=>{}]]
 function talk(q){
   releaseMouse();const {s}=q
   if(mine&&mine.id!==s.id)return ui.choose(s.who,'„Sul on teine tänav pooleli. Tee see enne valmis.“',fine,{who:q.boss.g})
-  if(mine)return ui.choose(s.who,share_?.share>=R.enough?'„Tänav on puhas! Too traktor ka siia, siis maksan kõik välja.“':'„Tänav ootab veel. Või lõpetad siin ja maksan selle eest, mis on lükatud.“',[[share_?.share>=R.enough?'Toon ära':'Teen lõpuni',()=>{}],['Lõpetan ära',()=>once({quit:true})]],{who:q.boss.g})
+  if(mine)return ui.choose(s.who,share_?.share>=R.enough?'„Tänav on puhas! Too traktor ka siia, siis maksan kõik välja.“':'„Tänav ootab veel. Või lõpetad siin ja maksan lükatud meetrite eest. Lõpuraha saab ainult puhta tänavaga.“',[[share_?.share>=R.enough?'Toon ära':'Teen lõpuni',()=>{}],['Lõpetan ära',()=>once({quit:true})]],{who:q.boss.g})
   once({ask:s.id})
 }
 function offer(id,why){
   const q=near.get(id),s=byId[id];if(!q?.boss||mine)return
   const how={who:q.boss.g};last=why||'offer'
   if(why)return ui.choose(s.who,'„'+R.refusals[why]+'“',fine,how)
-  ui.choose(s.who,'„'+s.ask+'“ Lükka mõlemad pooled puhtaks. Lumi läheb paremale. Riivatud auto ja post lähevad tasust maha. Tasu kuni €'+(R.fullPay(s)+R.pay.done)+'.',[['Võtan traktori',()=>once({take:id})],['Teine kord',()=>{}]],how)
+  ui.choose(s.who,'„'+s.ask+'“ Lükka mõlemad pooled puhtaks. Lumi läheb paremale. Riivatud auto ja post lähevad tasust maha. Terve tänav maksab €'+R.fullPay(s)+', üle poole sellest siis, kui traktor on tagasi.',[['Võtan traktori',()=>once({take:id})],['Teine kord',()=>{}]],how)
 }
 quits(()=>mine&&!w.game?'Töö: Öine lumesahk':'')
-onKey(50.535,e=>{if(e.code==='KeyX'&&mine&&!w.game&&onFoot()){ui.choose('Öine lumesahk','Kas jätad tänava pooleli? Tasu saad selle eest, mis on lükatud.',[['Teen lõpuni',()=>{}],['Jätan pooleli',()=>once({quit:true})]]);return true}})
+onKey(50.535,e=>{if(e.code==='KeyX'&&mine&&!w.game&&onFoot()){ui.choose('Öine lumesahk','Kas jätad tänava pooleli? Saad lükatud meetrite raha, lõpuraha jääb saamata.',[['Teen lõpuni',()=>{}],['Jätan pooleli',()=>once({quit:true})]]);return true}})
 onPrompt(76.365,()=>{
   if(!atWheel()||w.game||Math.abs(p.speed||0)>2||!share_||share_.share<R.enough)return false
   if(distance(R.bossAt(site()))>reach.take)return false
@@ -156,7 +156,7 @@ onPrompt(77.95,()=>{
 // ---- At the wheel: plough-street.js moves the blade, this says on which street.
 function struck(q){
   const t=q.s.things,was=q.marked||[],i=q.g.hit.findIndex((h,i)=>h&&!was[i]);q.marked=q.g.hit.slice();if(i<0)return
-  toast(pick(R.scraped[t[i].kind])+' · −€'+(t[i].kind==='auto'?R.pay.car:R.pay.post));if(t[i].kind==='post')stand(q)
+  toast(pick(R.scraped[t[i].kind])+' · −'+R.costText(t[i].kind));if(t[i].kind==='post')stand(q)
 }
 lent.own=()=>atWheel()?{ride:mine.ride,type:'traktor',wide:R.WIDE,lent:true}:null
 lent.place=()=>{const q=spot();return q?.known&&atWheel()&&far(q.s,p.x,p.z)<7?q:null}

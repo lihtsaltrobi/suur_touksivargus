@@ -161,7 +161,7 @@ register({id:'vedu',kind:'job',title:'Rekkajuht',line:'Vea haagisega koormaid ü
 register({id:'lumi',kind:'job',simple:true,title:'Lumelükkaja',line:'Lükka kõnnitee lumest puhtaks. Lumi kaob päriselt, vähemalt siit.',near:snowReach.talk+3,pay:snowPay,earns:['lumi'],
   at:()=>today.season==='winter'?snowPaths.map(s=>({...askAt(s),label:s.name})):null,steps:['Mine lumise kõnnitee juurde ja küsi labidas','Lükka lumi ära, raiu jää ja puista liiv','Vii labidas tagasi']})
 // B2280: in winter, by night.
-register({id:'nightplough',kind:'job',title:'Öine lumesahk',line:'Lükka öösel linna traktoriga tänav puhtaks. Autod tänaval magavad.',near:8,pay:ploughPay,earns:['nightplough'],
+register({id:'nightplough',kind:'job',title:'Öine lumesahk',line:'Lükka öösel tänav puhtaks. Suurem osa tasust ootab lõpus.',near:8,pay:ploughPay,earns:['nightplough'],
   at:()=>today.season==='winter'?snowStreets.map(s=>({...snowBoss(s),label:s.title})):null,steps:['Mine kella 22 ja 3 vahel teemeistri juurde','Lase sahk alla ja lükka tänav mõlemalt poolt puhtaks','Vii traktor teemeistrile tagasi']})
 // B2107: one drives, one rolls the bins, or one does both.
 register({id:'waste',kind:'job',title:'Prügivedaja',line:'Tühjenda hoovide kastid enne, kui linn ärkab.',near:6,pay:'€35–€'+wastePay.most,earns:['waste'],at:{...wasteBoss,label:wasteFirm},

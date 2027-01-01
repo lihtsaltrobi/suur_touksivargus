@@ -17,8 +17,9 @@ export const TOP=4.6,enough=.85
 export const reach={see:210,hear:250,talk:3,take:14,back:20,warn:90,far:160}
 // clean: how long a cleared street stays so, layer: between two layers after it.
 export const times={idle:5*60e3,gone:75e3,off:8e3,clean:5*60e3,layer:25e3}
-// metre: euros for a metre of street cleared on both sides; past: for each parked car on the way; done: for one that is whole and a tractor that is back; the rest comes off, down to `least` of it.
-export const pay={metre:.06,past:.15,done:5,car:4,post:2,least:.3,most:60}
+// metre: euros for a metre of street cleared on both sides; past: for each parked car on the way; done: as many times that again for a street
+// that is whole with the tractor back, so that stopping half way never pays as well; the rest comes off, down to `least` of it.
+export const pay={metre:.0256,past:.04,done:1.5,car:1.5,post:1,least:.3,most:60}
 
 const texts={
   vasara:{who:'Teemeister Uno',ask:'Lumi tuli tööle varem kui mina. Traktor on soe, tänav mitte.',thanks:'Nii sirge vall. Peaaegu kahju, et hommikul keegi sinna pargib.'},
@@ -88,14 +89,16 @@ export function thaw(s,g){let any=false;const c=g.cells;for(let k=0;k<c.length;k
 // The same on the page, by the word the server sends.
 export const sky={fall,thaw}
 
-// ---- The pay: for the part that was not clear before; a scraped car or post takes from it.
+// ---- The pay: for the part that was not clear before; a scraped car or post takes from it. whole: the round was driven to its end.
 const gross=s=>s.len*pay.metre+s.things.filter(t=>t.kind==='auto').length*pay.past
-export const fullPay=s=>Math.floor(gross(s)+1e-9)
+export const fullPay=s=>Math.floor(gross(s)*(1+pay.done)+1e-9)
 export function payFor(s,r,whole=false){
-  const part=Math.min(1,Math.max(0,r.best-r.start)/(enough-Math.min(enough-.01,r.start))),all=Math.min(pay.most,Math.floor(gross(s)*part*(1-r.start)+1e-9)+(whole&&r.best>=enough?pay.done:0))
-  return Math.max(Math.floor(all*pay.least),all-r.cars*pay.car-r.posts*pay.post)
+  const all=Math.min(pay.most,gross(s)*(whole&&r.best>=enough?(1-Math.min(1,r.start))*(1+pay.done):Math.max(0,r.best-r.start)))
+  return Math.floor(Math.max(all*pay.least,all-r.cars*pay.car-r.posts*pay.post)+1e-9)
 }
-export const payText=()=>{const l=routes.map(s=>fullPay(s)+pay.done);return '€'+Math.min(...l)+'–€'+Math.max(...l)}
+export const payText=()=>{const l=routes.map(fullPay);return '€'+Math.min(...l)+'–€'+Math.max(...l)}
+
+export const costText=kind=>'€'+(pay[kind==='auto'?'car':'post']).toFixed(2).replace('.00','').replace('.',',')
 
 // ---- What to do next, for the line of the task. d: done(); u: metres up the street; down: whether the blade is.
 export function next(s,d,u,down){
