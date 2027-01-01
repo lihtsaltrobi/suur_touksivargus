@@ -57,7 +57,7 @@ export function door(s,f,d,y,w,h,{trim=white,tone=0x7a6a52,kind='panel',leaves=w
     flat(s,f,i?a+.03:b-.08,i?a+.08:b-.03,y+1,y+1.14,0x3a3936,1,.13)
   }
 }
-export function steps(s,f,d,y,w,n,{tone=0x9a958a,deep=.32,rise=.16}={}){for(let i=0;i<n;i++){const q=f.P(d,0,deep*(n-i)/2);s.box(tone,q[0],y-rise*(i+.5)-.5,q[2],w,rise+1,deep*(n-i),f.a,0,.94+.05*(i%2))}}
+export function steps(s,f,d,y,w,n,{tone=0x9a958a,deep=.32,rise=.16}={}){for(let i=0;i<n;i++){const q=f.P(d,0,deep*(n-i)/2);stop(s,q[0],q[2],w,deep*(n-i),y-rise*i,f.a);s.box(tone,q[0],y-rise*(i+.5)-.5,q[2],w,rise+1,deep*(n-i),f.a,0,.94+.05*(i%2))}}
 // A striped or plain awning over a shop's door: a quarter of a barrel.
 export function awning(s,f,d,y,w,{tone=0xe7b62c,r=.75}={}){
   const n=4,q=i=>{const a=Math.PI/2*i/n;return [y+Math.sin(a)*r,Math.cos(a)*r]}

@@ -16,7 +16,7 @@ export function rannapaargu(s,e){
     // Glass under the ridge behind white bars.
     const m=f.l/2;for(let i=0;i<6;i++){const a=-2.7+i*.9,b=a+.82,h=x=>y+.5+(rise-1)*(1-Math.abs(x)/5.1);s.quad(f.P(m+a,y+.9,.07),f.P(m+b,y+.9,.07),f.P(m+b,h(b),.07),f.P(m+a,h(a),.07),GLASS,1.3)}K.plate(s,f,m-3.3,m+3.3,y+.55,y+.85,white,.3)}
   {const f=A.w;K.door(s,f,f.at(1.6),.25,1.7,2.15,{kind:'glass',tone:0x6b4a30});for(const v of [4.2,6.2,-1.6])K.pane(s,f,f.at(v),1.2,1.1,1.1,{rows:1});e.sign('RANNAPAARGU',-13.42,y+.72,0,5.8,.62,'#a8794c','#fbf6ea',-Math.PI/2)}
-  for(const g of [-1,1])for(const u of g<0?[-12.2,-10.6,-9]:[-12.2])s.pole(white,[u,-base*.4,g*12.9],[u,y-.1,g*10],.14,4)
+  for(const g of [-1,1])for(const u of g<0?[-12.2,-10.6,-9]:[-12.2]){s.pole(white,[u,-base*.4,g*12.9],[u,y-.1,g*10],.14,4);K.stop(s,u,g*11.6,.3,2.6,y-.3,0)}
   // Towards the sea: two bands of glass, the upper one set back into the roof.
   const L=K.ring(-8.3,14.2,-15.8,-9);for(const k of ['n','e','w'])glazed(s,L[k],0,2.95,k==='n'?13:3);for(const k of ['n','e','w'])K.flat(s,L[k],0,L[k].l,-base,0,0x8f8a80);band(s,K.ring(-9,14.9,-16.6,-8.2),2.9,3.85,top)
   const U=K.ring(-2.5,14,-11.6,-3.6);for(const k of ['n','e','w'])glazed(s,U[k],3.8,5.75,k==='n'?9:3,{low:.25});band(s,K.ring(-3.2,14.8,-12.4,-3),5.7,6.35,top)
@@ -25,7 +25,7 @@ export function rannapaargu(s,e){
   {const w=K.ring(0,9,4.5,8);K.flat(s,w.s,0,9,4.5,5.8,GLASS,1.3);for(let i=0;i<=6;i++)K.plate(s,w.s,Math.max(0,i*1.5-.07),Math.min(9,i*1.5+.07),4.5,5.8,wood,.06);K.boarded(s,w.e,0,3.5,4.5,5.8,wood);K.boarded(s,w.w,0,3.5,4.5,5.8,wood);band(s,K.ring(-.5,9.5,3.5,8.6),5.75,6.2,top)}
   for(const [u,v] of [[3,-1.6],[11.5,.9]]){s.box(white,u,8.9,v,1.1,2.6,1.1);s.box(0x77716a,u,10.25,v,1.25,.1,1.25)}
   // The terrace between them on its wall of boulders, with a railing of crosses, tables and steps.
-  const T=K.ring(-13,-3.5,9.9,15.9);for(const k of ['s','w'])rubble(s,T[k],-base-.3,-.02);s.quad([-13,.0,15.9],[-3.5,.0,15.9],[-3.5,.0,9.9],[-13,.0,9.9],snow?SNOW:0x9a8266)
+  const T=K.ring(-13,-3.5,9.9,15.9);K.stop(s,-8.25,12.9,9.5,6,0,0);for(const k of ['s','w'])rubble(s,T[k],-base-.3,-.02);s.quad([-13,.0,15.9],[-3.5,.0,15.9],[-3.5,.0,9.9],[-13,.0,9.9],snow?SNOW:0x9a8266)
   const rail=(f,a,b)=>{const n=Math.max(1,Math.round((b-a)/1.5)),w=(b-a)/n;for(let i=0;i<=n;i++)s.box(grey,...f.P(a+i*w,.5,-.1),.1,1,.1,f.a);for(let i=0;i<n;i++){const p=a+i*w,q=p+w;s.pole(grey,f.P(p,.98,-.1),f.P(q,.98,-.1),.05,4);s.pole(grey,f.P(p,.08,-.1),f.P(q,.95,-.1),.035,4);s.pole(grey,f.P(p,.95,-.1),f.P(q,.08,-.1),.035,4)}}
   rail(T.s,0,T.s.l);rail(T.w,2.2,T.w.l);K.steps(s,T.w,1.1,0,2,6,{deep:.34,rise:.17})
   for(const [u,v] of [[-10.8,13.6],[-7.9,13.8],[-5.4,13.4],[-8.8,11.2]]){K.stop(s,u,v,2,.7,.74,0);s.lathe(0x4a4540,u,v,[[0,.25],[.04,.05],[.7,.04]],6);s.lathe(snow?SNOW:0xc9b28c,u,v,[[.7,.45],[.74,.45]],8);for(const g of [-1,1]){s.box(0x5a4a3a,u+g*.75,.44,v,.42,.05,.42);s.box(0x5a4a3a,u+g*.95,.7,v,.05,.5,.42);for(const q of [-.17,.17])s.box(0x5a4a3a,u+g*.75,.21,v+q,.38,.42,.04)}}
@@ -43,7 +43,7 @@ export const beachStones=[[-7,-2,1.1],[4,-5,.8],[9,3,.9],[-12,5,.7],[14,-2,.6],[
 export function rand(s,e){
   const {snow}=e,at=(u,v)=>e.g(u,v);for(const [u,v,a] of [[-7,2,Math.PI],[4,8,Math.PI],[9,-6,Math.PI]])K.bench(s,u,at(u,v),v,a,{l:2.2})
   for(const [u,v] of [[-24,22],[-20,26]]){const y=at(u,v);for(const [x,z,w,d] of [[0,-.9,2,.06],[0,.9,1.2,.06],[-1,0,.06,1.8],[1,0,.06,1.8]])s.box(0xd9b32f,u+x,y+1.15,v+z,w,1.5,d);for(const x of [-1,1])for(const z of [-.9,.9])s.pole(0x6d6a64,[u+x,y-.2,v+z],[u+x,y+2,v+z],.045,5)}
-  {const [u,v]=[-21,15],y=at(u,v);for(const g of [-.9,.9])s.pole(0xd8d8d2,[u+g,y-.2,v],[u+g,y+2.2,v],.05,5);s.box(0xe9e7df,u,y+1.5,v,1.9,1.2,.06);e.sign('KÄRDLA RAND',u,y+1.85,v+.05,1.7,.36,'#2f5f86','#ffffff');e.sign('Vesi on täpselt nii soe, kui julged.',u,y+1.3,v+.05,1.7,.28,'#e9e7df','#2b3a44')}
+  {const [u,v]=[-21,15],y=at(u,v);K.stop(s,u,v,1.9,.12,y+2.1,0);for(const g of [-.9,.9])s.pole(0xd8d8d2,[u+g,y-.2,v],[u+g,y+2.2,v],.05,5);s.box(0xe9e7df,u,y+1.5,v,1.9,1.2,.06);e.sign('KÄRDLA RAND',u,y+1.85,v+.05,1.7,.36,'#2f5f86','#ffffff');e.sign('Vesi on täpselt nii soe, kui julged.',u,y+1.3,v+.05,1.7,.28,'#e9e7df','#2b3a44')}
   {const [u,v]=[22,18],y=at(u,v);s.box(0x6a5a48,u,y+.2,v,6,.8,4);s.box(0x3f6f9a,u,y+2,v+2,6,2.9,.1);for(const g of [-3,3])s.box(0x3f6f9a,u+g,y+2,v+.9,.1,2.9,2.2);const C=snow?SNOW:0xd9d9d4;s.quad([u-3.3,y+3.3,v+2.4],[u+3.3,y+3.3,v+2.4],[u+3.3,y+3.9,v-2.2],[u-3.3,y+3.9,v-2.2],C);s.quad([u+3.3,y+3.24,v+2.4],[u-3.3,y+3.24,v+2.4],[u-3.3,y+3.84,v-2.2],[u+3.3,y+3.84,v-2.2],0xa98a62,.8);for(const g of [-2.9,2.9])s.pole(0xa98a62,[u+g,y+.5,v-1.9],[u+g,y+3.8,v-1.9],.07,5)}
 }
 // Titekivi: the great erratic boulder in the water off the beach, where the storks are said to leave the children.
@@ -69,7 +69,7 @@ export function kaldapark(s,e){
   for(const [u,v] of lamps){const y=e.g(u,v);K.stop(s,u,v,.16,.16,y+4,0);s.pole(0x4a5054,[u,y-.3,v],[u,y+4.2,v],.06,6);s.pole(0x4a5054,[u,y+4.2,v],[u+.9,y+4.4,v],.045,5);s.box(0x4a5054,u+1,y+4.38,v,.5,.08,.2);e.lamp(u+1,y+4.32,v,.42,.05,.16)}
 }
 // A quay of concrete along the water, [u0,u1] of its own line, with bollards and ladders.
-export const kai=(l,w)=>(s,e)=>{const n=Math.round(l/8);for(let i=0;i<n;i++){const a=-l/2+l*i/n,b=a+l/n,y=Math.max(e.g((a+b)/2,0),e.g(a,-w),e.g(b,-w))+.1;s.box(0x9b9a95,(a+b)/2,y-1,0,l/n-.03,2,w,0,0,.95+.08*s.r());s.box(0x6a5a48,(a+b)/2,y-.25,w/2+.05,l/n-.03,.22,.12);if(i%2)s.lathe(0x3a3f42,(a+b)/2,w/2-.35,[[y,.13],[y+.3,.11],[y+.36,.19],[y+.44,.17]],7)}}
+export const kai=(l,w)=>(s,e)=>{const n=Math.round(l/8);for(let i=0;i<n;i++){const a=-l/2+l*i/n,b=a+l/n,y=Math.max(e.g((a+b)/2,0),e.g(a,-w),e.g(b,-w))+.1;K.stop(s,(a+b)/2,0,l/n,w,y,0);if(i%2)K.stop(s,(a+b)/2,w/2-.35,.38,.38,y+.44,0);s.box(0x9b9a95,(a+b)/2,y-1,0,l/n-.03,2,w,0,0,.95+.08*s.r());s.box(0x6a5a48,(a+b)/2,y-.25,w/2+.05,l/n-.03,.22,.12);if(i%2)s.lathe(0x3a3f42,(a+b)/2,w/2-.35,[[y,.13],[y+.3,.11],[y+.36,.19],[y+.44,.17]],7)}}
 export const lounakai=kai(57.6,3),pohjakai=kai(77,2.4)
 // Orange hut of the fuel pump, and the green crane beside it.
 export function kytus(s,e){const {base,snow}=e;K.house(s,{l:4,d:2.5,h:2.4,foot:.2,rise:.5,ends:[[0,0],[0,0]],paint:0xd9742b,lay:'up',kind:'tin',tone:0x54585c,open:[['s',0,1,1.6,1.05,'pane',{rows:1}],['w',0,.2,.85,1.95,'door',{tone:0xe9e6dc}]]},base,snow);e.sign('PAADIKÜTUS',0,2.45,1.34,2.3,.3,'#f2f1ec','#c2561c');for(const u of [3,3.9]){const y=e.g(u,.6);K.stop(s,u,.6,.55,.4,y+1.5,0);s.box(0xc9372f,u,y+.75,.6,.55,1.5,.4);s.box(0x22282c,u,y+1.15,.81,.4,.3,.02);s.box(0xe9e6dc,u,y+.55,.81,.4,.3,.02)}}

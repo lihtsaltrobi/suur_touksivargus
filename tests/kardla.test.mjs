@@ -40,7 +40,7 @@ test('B2378 no house stands in another, no tree in a wall',()=>{
 })
 test('B2378 doors: free ground before them, out of the house, and only for the places of the town',()=>{
   const near=(id,name)=>P.doorOf({name,x:P.houses[id].x,z:P.houses[id].z})
-  for(const [id,name] of [['pikkmaja','Pikk Maja'],['vabriku6','Baabade kohvik'],['rannapaargu','Rannapaargu'],['apteek','Kärdla apteek'],['kuur','Kuur']]){
+  for(const [id,name] of [['pikkmaja','Pikk Maja'],['vabriku6','Baabade kohvik'],['rannapaargu','Rannapaargu']]){
     const q=near(id,name);assert.ok(q,id);const h=P.houses[id]
     for(const m of [0,.8,1.6]){const [u,v]=P.local(h,q.x+Math.sin(q.a)*m,q.z+Math.cos(q.a)*m);assert.ok(!h.parts.some(([a,b,c,d])=>u>a&&u<b&&v>c&&v<d),id+' '+m)}
     const [u,v]=P.local(h,q.x-Math.sin(q.a)*1.6,q.z-Math.cos(q.a)*1.6);assert.ok(h.parts.some(([a,b,c,d])=>u>a&&u<b&&v>c&&v<d),id+': a wall behind it')

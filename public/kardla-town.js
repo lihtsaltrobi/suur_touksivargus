@@ -34,7 +34,7 @@ export function apteek(s,e){
   {const b=K.ring(-1.7,1.7,1.2,5.5);for(const k of ['e','w','n'])K.boarded(s,b[k],0,b[k].l,5.9,H,c,'up')}
   const f=B.s,m=1.7;K.door(s,f,m,.45,1.9,2.2,{trim:t,tone:0xa77f68});for(const q of [-.5,.5]){K.pane(s,f,m+q,3.75,.62,1.7,{trim:t,cols:1,rows:2});K.pane(s,f,m+q,6,.62,1.55,{trim:t,cols:2,rows:3})}
   K.roof(s,{cv:3.8,turn:1,l:5.2,d:3.4,y:H,rise:.55,ends:[[0,0],[0,0]],over:.45,out:.4,kind:'tin',tone:tin,snow,edge:0xe2dccb});K.gable(s,f,H,.55,{c})
-  K.steps(s,f,m,.45,5,3,{tone:0xa8a398,deep:.36,rise:.15});for(const q of [-1.45,1.45]){const d=m+q;s.pole(0x45484b,f.P(d,1.35,.15),f.P(d,.9,1.25),.03,4);s.pole(0x45484b,f.P(d,.9,1.25),f.P(d,-.1,1.25),.03,4)}
+  K.steps(s,f,m,.45,5,3,{tone:0xa8a398,deep:.36,rise:.15});for(const q of [-1.45,1.45]){const d=m+q,r=f.P(d,0,.7);K.stop(s,r[0],r[2],.1,1.15,1.35,f.a);s.pole(0x45484b,f.P(d,1.35,.15),f.P(d,.9,1.25),.03,4);s.pole(0x45484b,f.P(d,.9,1.25),f.P(d,-.1,1.25),.03,4)}
   e.sign('ROHUPOISI APTEEK',0,3.16,6.46,3.1,.42,'#8a2f2a','#fdf6e6')
 }
 // The shop on the corner of the square: a long front of glass under a white band, a tower of stairs at its end.
@@ -74,6 +74,7 @@ const pavilion=(c,tone,l,d,{kind='sheet',sides=['s'],h=2.5}={})=>(s,e)=>{
   const {base,snow}=e,hip=Math.min(l,d)/2,W=K.house(s,{l,d,h,foot:.18,rise:1.25,ends:[[hip,0],[hip,0]],paint:c,lay:'up',kind,tone,edge:0x6d5b45,over:.65,out:.65,corners:0xd9d2c0,
     open:[['n',l*.2,.18,.95,2,'door',{tone:0x77664c}],['n',-l*.22,1.15,1,1],['w',0,1.15,1.1,1],['e',0,1.15,1.1,1]]},base,snow)
   for(const k of sides){const f=W[k],m=f.l/2,w=f.l*.62;K.flat(s,f,m-w/2,m+w/2,1.05,2.2,0x3b342c,1,.05);K.plate(s,f,m-w/2-.1,m+w/2+.1,.95,1.05,0x9a7b55,.5);for(const q of [-.5,0,.5])K.plate(s,f,m+w*q-.05,m+w*q+.05,1.05,2.2,0xd9d2c0,.07)
+    {const q=f.P(m,0,.25);K.stop(s,q[0],q[2],w+.2,.5,1.05,f.a)}
     for(let i=0;i<Math.round(w/.42);i++){const q=f.P(m-w/2+.25+i*.42,1.13,.28);s.box([0xc7452f,0xe0a02e,0x6f9a3c,0x8d5a37,0xe9e2cf][(i*3+(l*10|0))%5],q[0],q[1],q[2],.3,.16,.26,f.a)}
     const u=f.P(m,2.33,.45);s.quad(f.P(m-w/2-.1,2.25,.9),f.P(m+w/2+.1,2.25,.9),f.P(m+w/2+.1,2.5,0),f.P(m-w/2-.1,2.5,0),snow?SNOW:0xb9472f,1);s.quad(f.P(m+w/2+.1,2.22,.9),f.P(m-w/2-.1,2.22,.9),f.P(m-w/2-.1,2.47,0),f.P(m+w/2+.1,2.47,0),0x8d6a50,.8)}
 }
@@ -90,7 +91,7 @@ export function laululava(s,e){
   const {base,snow}=e,wood=0x4b423b,blue=0x4fa8a4,n=20;s.lathe(wood,0,0,[[-base,8.6],[.24,8.6],[.25,8],[.48,8],[.49,7.4],[.72,7.4],[.73,.02]],n)
   for(let i=0;i<14;i++){const u=-6.5+i,l=Math.sqrt(Math.max(.5,7.1**2-u*u));s.box(snow?SNOW:0x5c524a,u,.74,0,.94,.05,l*2,0,0,.9+.15*s.r())}
   for(const g of [-1,1]){const A=g<0?[-7.9,-1]:[2.6,-4.9],B=g<0?[-2.6,-4.9]:[7.9,-1];for(const f of [K.face(A,B),K.face(B,A)]){const front=f.P(0,0,1)[2]>f.P(0,0,0)[2],hi=d=>{const t=front?d/f.l:1-d/f.l,q=g<0?t:1-t;return 3.1+.5*q+(q>.8?1:0)},m=22;for(let i=0;i<m;i++){const a=f.l*i/m,b=f.l*(i+1)/m,y=hi((a+b)/2);s.quad(f.P(a,.6,.06),f.P(b,.6,.06),f.P(b,y,.06),f.P(a,y,.06),blue,i%2?.9:1)}}
-    for(let i=0;i<4;i++){const u=A[0]+(B[0]-A[0])*(i+.5)/4,v=A[1]+(B[1]-A[1])*(i+.5)/4;s.pole(0x5a4a3a,[u,.7,v-.15],[u+.1*g,.7,v-1.7],.07,4);s.pole(0x5a4a3a,[u,2.7,v-.15],[u+.1*g,.5,v-1.7],.06,4)}}
+    K.stop(s,(A[0]+B[0])/2,(A[1]+B[1])/2,6.6,.3,4,Math.atan2(A[1]-B[1],B[0]-A[0]));for(let i=0;i<4;i++){const u=A[0]+(B[0]-A[0])*(i+.5)/4,v=A[1]+(B[1]-A[1])*(i+.5)/4;s.pole(0x5a4a3a,[u,.7,v-.15],[u+.1*g,.7,v-1.7],.07,4);s.pole(0x5a4a3a,[u,2.7,v-.15],[u+.1*g,.5,v-1.7],.06,4)}}
   for(const [a,b,v] of rows){K.stop(s,(a+b)/2,v,b-a,.5,e.g((a+b)/2,v)+.5,0);const k=Math.max(2,Math.round((b-a)/2.6));for(let i=0;i<k;i++){const u=a+(b-a)*(i+.5)/k;s.lathe(0x6d5842,u,v,[[e.g(u,v)-.3,.17],[e.g(u,v)+.42,.16],[e.g(u,v)+.43,.01]],6)}
     const m=Math.max(1,Math.round((b-a)/4));for(let i=0;i<m;i++){const p=a+(b-a)*i/m,q=a+(b-a)*(i+1)/m,yp=e.g(p,v)+.45,yq=e.g(q,v)+.45;for(const z of [-.13,.13])for(const [t,w] of [[.05,.11]]){const P=(u,y,o)=>[u,y,v+z+o];s.quad(P(p,yp+t,w),P(q,yq+t,w),P(q,yq+t,-w),P(p,yp+t,-w),snow?SNOW:blue,.95+.1*s.r());s.quad(P(p,yp,w),P(q,yq,w),P(q,yq+t,w),P(p,yp+t,w),blue,.82);s.quad(P(q,yq,-w),P(p,yp,-w),P(p,yp+t,-w),P(q,yq+t,-w),blue,.75)}}}
   for(const u of [-5.2,5.2])e.lamp(u,2.9,-2.75,.5,.2,.12)

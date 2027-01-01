@@ -30,7 +30,7 @@ export function pikkmaja(s,e){
     for(let i=0;i<n;i++)for(let j=0;j<2;j++)for(const m of [0,1]){const a=i*w+.05,b=(i+1)*w-.05,y=1.15+j*.8,q=m?[[a,y],[b,y+.8]]:[[a,y+.8],[b,y]],h=.05;s.quad(f.P(q[0][0],q[0][1]-h,.035),f.P(q[1][0],q[1][1]-h,.035),f.P(q[1][0],q[1][1]+h,.035),f.P(q[0][0],q[0][1]+h,.035),white,.97)}
     K.flat(s,f,0,f.l,1.92,1.98,white,1,.045)
   }
-  K.door(s,P.w,1.1,.4,.95,2.15,{tone:white,kind:'glass',trim:0xd8d5ca});K.steps(s,P.w,1.1,.4,1.5,2)
+  K.door(s,P.w,1.1,.4,.95,2.15,{tone:white,kind:'glass',trim:0xd8d5ca});// the map's own door (places.js) stands before it, from the ground
   lean(s,-7.5,-2.9,6.4,9.05,3.62,3.05,tiles,{snow})
   // The annexe of the yard side.
   K.house(s,{cu:.35,cv:-7.35,l:9.3,d:3.1,h:2.3,foot:.4,paint:green,open:[...row('n',[-3,-1,3.4],1.3,.95,1.2,{rows:2}),['n',1.2,.4,1,2.05,'door',{tone:0x4b7763}]]},base,snow);lean(s,-4.6,5.3,-5.7,-9.25,3.55,2.72,tiles,{snow})
@@ -41,7 +41,7 @@ export function pikkmaja(s,e){
 export function vabriku6(s,e){
   const {base,snow}=e,c=0xb5b797;K.house(s,{cv:1.4,l:22.8,d:9.4,h:2.7,rise:4.9,ends:[[4.2,0],[4.2,0]],paint:c,tone:0x93482f,corners:0x8f917a,
     open:[...row('s',[-9.2,-6,1.4,4.2,7,9.6],1.05,.95,1.55),...row('w',[0,3.4],1.05,.95,1.5),...row('e',[0,3.4],1.05,.95,1.5),...row('n',[-9,-6,-3,9.6],1.1,.9,1.3)],stacks:[[-3.4,1.2,.5],[4.6,1.2,.35]]},base,snow)
-  K.house(s,{cu:-1.9,cv:6.72,l:2.4,d:1.4,h:2.2,paint:c,corners:0x8f917a,open:[['s',-1.9,.35,1.35,2.05,'door',{kind:'glass',tone:white}]]},base,snow);lean(s,-3.4,-.4,6,7.75,3.05,2.6,0x6d7477,{snow,edge:0x8f917a});K.steps(s,K.face([-3.1,7.42],[-.7,7.42]),1.2,.35,1.8,2)
+  K.house(s,{cu:-1.9,cv:6.72,l:2.4,d:1.4,h:2.55,paint:c,corners:0x8f917a,open:[['s',-1.9,.35,1.35,2.05,'door',{kind:'glass',tone:white}]]},base,snow);lean(s,-3.4,-.4,6,7.75,3.4,2.97,0x6d7477,{snow,edge:0x8f917a})
   K.house(s,{cu:3.65,cv:-4.65,l:7.9,d:2.7,h:2.1,paint:c,open:[['n',5,.35,.95,1.95,'door',{}],...row('n',[2],1.15,.9,1.1,{rows:2})]},base,snow);lean(s,-.55,7.85,-3.2,-6.35,3.05,2.45,0x8b4a36,{snow})
   // The garden behind, its pickets open at the corner.
   K.pickets(s,[[-11.5,-3.4],[-11.5,-11.5],[6,-11.5]],e.g,{snow,step:.21});K.pickets(s,[[8.4,-11.5],[11.5,-11.5],[11.5,-3.4]],e.g,{snow,step:.21})

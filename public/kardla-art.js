@@ -24,7 +24,7 @@ function* quay(t,s,snow){
   const line=P.apron,step=3,y=(x,z)=>t.height(x,z)+.045,wet=(x,z)=>inBay(t,x,z);s.frame(0,0,0,0)
   for(let x=-113400;x<-113223;x+=step)for(let z=47286;z<47502;z+=step){
     const u=x+step/2,v=z+step/2;if(!P.owns(t,u,v)||!inside({line},u,v,0)||wet(u,v))continue
-    const q=[[x,z+step],[x+step,z+step],[x+step,z],[x,z]].map(([a,b])=>[a,y(a,b),b]);s.quad(...q,snow?0xe3e7eb:0xa09e97,.9+.14*s.r())
+    const q=[[x,z+step],[x+step,z+step],[x+step,z],[x,z]].map(([a,b])=>[a,y(a,b),b]);s.quad(...q,snow?0xe3e7eb:0x8b8983,.95+.07*s.r())
     for(const [i,a,b] of [[0,0,step],[1,step,0],[2,0,-step],[3,-step,0]])if(wet(u+a,v+b)){const e=q[i],f=q[(i+1)%4];s.quad([e[0],e[1]-1.2,e[2]],[f[0],f[1]-1.2,f[2]],f,e,0x86847e)}
     if(late())yield
   }
@@ -49,7 +49,7 @@ floors.push(function*(t){
     for(const [a,b,c,d,top] of h.thin||[])stops.push([(a+b)/2,(c+d)/2,b-a,d-c,env.g((a+b)/2,(c+d)/2)+top,0])
     for(const [u,v,w,d,top,a] of stops){const q=P.at(h,u,v);t.props.push(slab(q.x,q.z,w,d,up+top,h.a+a))}
     // The stage is a step, a step and a floor; under the roof of the waiting porch no rain falls.
-    if(h.deck)for(const k of [0,1,2])t.props.push(slab(h.x,h.z,(h.deck[0]+.5-k*.6)*1.7,(h.deck[0]+.5-k*.6)*1.7,up+[.25,.49,h.deck[1]][k],h.a))
+    for(const [r,top] of h.deck||[])for(let i=0;i<7;i++){const v=r*((i+.5)*2/7-1),q=P.at(h,0,v);t.props.push(slab(q.x,q.z,2*Math.sqrt(r*r-v*v),r*2/7,up+top,h.a))}
     if(h.roof){const [a,b,c,d,top]=h.roof,q=P.at(h,(a+b)/2,(c+d)/2);(t.covers??=[]).push(solid(q.x,q.z,b-a,d-c,up+top,h.a))}
     if(late())yield
   }

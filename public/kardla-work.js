@@ -28,15 +28,16 @@ floors.push(function*(t){
 })
 // The hands stand in the tile's group of the fire station and are turned once a minute.
 let hands=null
+function turn(){const m=Math.floor(cityMinutes(net.now()));if(m===hands.at)return;hands.at=m;hands.minute.rotation.z=-m*Math.PI/30;hands.hour.rotation.z=-m*Math.PI/360}
 const home=houses.pritsumaja,tower=at(home,clock.u,clock.v)
 floors.push(function(t){
   if(!owns(t,home.x,home.z))return
   const floor=Math.max(...home.parts.flatMap(([a,b,c,d])=>[[a,c],[b,c],[b,d],[a,d],[(a+b)/2,c],[(a+b)/2,d]]).map(([u,v])=>{const q=at(home,u,v);return t.height(q.x,q.z)}))
   const g=group(t.g,tower.x,floor+clock.y,tower.z,home.a+Math.PI/2),hand=(l,wide,z)=>{const h=group(g,0,0,z);box(h,0x1e2225,0,l/2-.06,0,wide,l,.02);return h}
-  hands={hour:hand(.44,.07,.125),minute:hand(.64,.045,.145),at:-1}
+  hands={hour:hand(.44,.07,.125),minute:hand(.64,.045,.145),at:-1};turn()
 })
 const here=new Map(),plan={see:null,pose:'hips',talk:false}
-let check=0
+let check=-9
 const trading=()=>M.open(cityMinutes(net.now()))
 onPrompt(165.21,()=>{
   if(w.game||p.ride||p.seat||p.carry||p.room!=='city'||!M.near(p.x,p.z,30))return false
@@ -44,8 +45,9 @@ onPrompt(165.21,()=>{
   return kiosk(shopOf(key(q)))
 })
 onFrame(493.81,dt=>{
-  if((check+=dt)>.5){check=0;const on=p.room==='city'&&trading(),d=distance(M.square)
-    if(hands&&d<400){const m=Math.floor(cityMinutes(net.now()));if(m!==hands.at){hands.at=m;hands.minute.rotation.z=-m*Math.PI/30;hands.hour.rotation.z=-m*Math.PI/360}}
+  // By the clock and not by adding up dt: at rest this is called once in many pictures.
+  if(G.elapsed-check>.5){check=G.elapsed;const on=p.room==='city'&&trading(),d=distance(M.square)
+    if(hands&&d<400)turn()
     for(const q of M.stalls){const o=here.get(q.id);if(!o&&on&&d<90)here.set(q.id,person(key(q),q.seller,{lines:[q.line]}));else if(o&&(!on||d>130)){drop(o);here.delete(q.id)}}}
   if(!here.size)return seldom
   for(const [id,o] of here){if(isDown(o.g))continue;const d=distance(o.g.position);plan.see=d<9?p:null;plan.talk=d<3.5;plan.pose=id==='lest'?'fold':'hips';live(o,dt,plan)}
