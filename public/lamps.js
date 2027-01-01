@@ -347,7 +347,7 @@ function shineFrom(o,f,level,s){
 const shine={front:0,other:0,road:0,rear:0,red:0} // of the one in turn
 const list=[],nearer=(a,b)=>a.d-b.d;let spare=new Map() // B1982: used again
 // B2394: a torch in somebody's hand: its patch on the ground, its cone, and for one's own the real light. Afterwards the nearest come first again.
-const TORCH={long:15,wide:6,level:.85,far:90,angle:.44,reach:42}
+const TORCH={long:20,wide:8.5,level:1.25,far:90,angle:.46,reach:46}
 function byHand(){
   bent=null
   for(const t of torches){
@@ -356,7 +356,7 @@ function byHand(){
     o.updateWorldMatrix(true,false);const [x,y,z]=t.at,level=night*TORCH.level*(t.level??1)*fadeTo(d,TORCH.far,20),real=t.me&&beam&&!tired&&!beam.intensity,hue=hues.led
     puddle(alone,pools*4,o,x,y,z,TORCH.long,TORCH.wide,BEAM.level*level*(real?.7:1),hue,t.keep??=keeper())
     if(beams.length<ways.length){const b=beamOn(ways[beams.length],o,null,x,y,z,1);b.level=level;b.colour=hue;b.foot=o.position.y;b.own=!!real;b.d=d;b.free=1;b.far=36;beams.push(b)}
-    if(real){beam.angle=TORCH.angle;beam.distance=TORCH.reach;beam.decay=.5;beam.color.copy(hue);beam.position.set(x,y,z).applyMatrix4(o.matrixWorld);beam.target.position.set(x,y-2.6,z-14).applyMatrix4(o.matrixWorld);beam.target.updateMatrixWorld();beam.intensity=3*night}
+    if(real){beam.angle=TORCH.angle;beam.distance=TORCH.reach;beam.decay=.5;beam.color.copy(hue);beam.position.set(x,y,z).applyMatrix4(o.matrixWorld);beam.target.position.set(x,y-2.4,z-19).applyMatrix4(o.matrixWorld);beam.target.updateMatrixWorld();beam.intensity=5.5*night}
   }
   beams.sort(nearer)
 }

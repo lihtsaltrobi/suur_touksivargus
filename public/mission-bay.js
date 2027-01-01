@@ -70,15 +70,15 @@ function plant(q,kind,base,x,z,h,turn){
   for(const name in p){const {at,tone}=p[name];for(let i=0;i<at.length;i+=9){const v=n=>[x+at[i+n]*c+at[i+n+2]*s,at[i+n+1]*k,z-at[i+n]*s+at[i+n+2]*c];facet(q,v(0),v(3),v(6),name==='wood'?[tone[i],tone[i+1],tone[i+2]]:base.map(b=>b*Math.min(1.3,tone[i]*2)))}}
 }
 function farm(g,x,z,a,w,wall,lit){ // a low house, its roof and the windows somebody is up behind
-  const o=group(g,x,.12,z,a);box(o,wall,0,.16,0,w,.34,.44)
-  for(const s of [-1,1]){const r=box(o,0x5a3430,0,.43,s*.13,w+.1,.045,.4);r.rotation.x=s*.72;for(let i=0;i<lit;i++)box(o,0xffdf8a,(i-(lit-1)/2)*w*.34,.18,s*.225,.1,.12,.01)}
+  const o=group(g,x,.12,z,a);box(o,new T.Color(wall).multiplyScalar(1.9).getHex(),0,.16,0,w,.34,.44)
+  for(const s of [-1,1]){const r=box(o,0xa8705c,0,.43,s*.13,w+.1,.045,.4);r.rotation.x=s*.72;for(let i=0;i<lit;i++)box(o,0xffdf8a,(i-(lit-1)/2)*w*.34,.18,s*.225,.1,.12,.01)}
   box(o,0x6d5148,w*.22,.58,0,.09,.2,.09)
 }
 function standing(d,ease){
   const q=list(),g=new T.Group(),z=(u,more=0)=>-(coastAt(d,u)+more)*S,lights=[]
   // The ground: the wet edge, the sand, the heath, and the forest's floor rising a little.
-  const bands=[[9,-.05,0x3e3a30],[2,.03,0x8f8262],[-9,.09,0xa3946d],[-20,.13,0x59663d],[-60,.16,0x2f4a33],[-620,.3,0x22382b]].map(([v,y,c])=>[v,y,rgb(c)]),U=i=>(-1800+i*40)
-  for(let j=0;j<bands.length-1;j++)for(let i=0;i<90;i++){const at=(a,b)=>{const [v,y]=bands[j+b],u=U(i+a);return [u*S,y,z(u,v+(b||j?Math.sin((i+a)*1.7+j)*2.4:0))]},a=at(0,0),b=at(0,1),c=at(1,0),e=at(1,1),t=blend(bands[j][2],bands[j+1][2],.4+.2*rnd(i*7+j));facet(q,a,c,b,t);facet(q,b,c,e,t)}
+  const bands=[[9,-.05,0x3e3a30],[2,.03,0x8f8262],[-9,.09,0xa3946d],[-20,.13,0x6a7a48],[-60,.16,0x3e6044],[-620,.3,0x2e4b39]].map(([v,y,c])=>[v,y,rgb(c)]),U=i=>(-1800+i*40)
+  for(let j=0;j<bands.length-1;j++)for(let i=0;i<90;i++){const at=(a,b)=>{const [v,y]=bands[j+b],u=U(i+a);return [u*S,y,z(u,v+(b||j?Math.sin((i+a)*1.7+j+b)*2.4:0))]},a=at(0,0),b=at(0,1),c=at(1,0),e=at(1,1),t=blend(bands[j][2],bands[j+1][2],.4+.2*rnd(i*7+j));facet(q,a,b,c,t);facet(q,b,e,c,t)}
   const homes=[[-470,64,.3,1.15,0x8f8a78,2],[-418,82,-.5,.8,0x7a3b32,1],[-150,74,.1,1.2,0xa79f8c,2],[-96,98,.7,.75,0x6f6a5c,1],[205,70,-.25,1.1,0x7a3b32,2],[262,92,.4,.9,0xa79f8c,1],[470,66,.15,1.2,0x8f8a78,2]]
   for(const [u,v,a,w,c,n] of homes){farm(g,u*S,z(u,-v),a,w,c,n);lights.push([u*S,z(u,-v)])}
   for(let i=0;i<300;i++){
@@ -116,7 +116,7 @@ export function bayOf(d,s,parent,halo){
   add(water(d,wild));add(meshOf(land,paint()))
   const pool=(c,w,h,opacity)=>{const m=flat(new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:c,map:halo().material.map,transparent:true,opacity,depthWrite:false,fog:false,blending:T.AdditiveBlending})));m.scale.set(w,h,1);return add(m)}
   // The warm light before the farms: one mesh.
-  const glows=list();for(const [x,z] of lights)sheet(6,6,(i,j)=>[x+(i-3)*.42,.2,z+(j-3)*.42],(i,j)=>{const k=.34*Math.max(0,1-Math.hypot(i-3,j-3)/3)**2;return [k,k*.66,k*.3]},null,glows)
+  const glows=list();for(const [x,z] of lights)sheet(10,10,(i,j)=>[x+(i-5)*.26,.2,z+.25+(j-5)*.26],(i,j)=>{const k=.34*Math.max(0,1-Math.hypot(i-5,j-5)/5)**1.6;return [k,k*.66,k*.3]},null,glows)
   add(meshOf(glows,shine()))
   // The sky at the edge: a dark slope with a light foot, stars, and the moon, who comes along with the eye as the real one does.
   const sky=group(g),foot=rgb(wild>1?0x34424e:0x3d5b80),high=rgb(wild>1?0x141c24:0x101b36)
@@ -131,8 +131,8 @@ export function bayOf(d,s,parent,halo){
   // Foam: along the whole shore, and twice over the shoals, one fading as the other comes.
   const strand=(off,wide,k)=>{const map=sliding(surf());return add(meshOf(sheet(90,1,(i,j)=>{const u=-1800+i*40;return [u*S,.045,-(coastAt(d,u)+off+j*wide)*S]},()=>[k*.8,k*.92,k],(x,z,i,j)=>[i*.23,j]),shine({map})))}
   const foam=[strand(-1,13,.75),strand(9,16,.34)]
-  const rocks=shoalsOf(d,s.ease),over=(k,wide)=>add(meshOf(rocks.reduce((q,[u,v,r],n)=>sheet(1,1,(i,j)=>[(u+(i-.5)*2*r*wide)*S,.06,-(v+(j-.5)*2*r*wide)*S],()=>[.8,.92,1],(x,z,i,j)=>n%2?[1-i,j]:[i,j],q),list()),shine({map:breakers(k)})))
-  const broken=[over(1,1),over(2,1.12)]
+  const rocks=shoalsOf(d,s.ease),torn=(k,wide)=>add(meshOf(rocks.reduce((q,[u,v,r],n)=>sheet(1,1,(i,j)=>[(u+(i-.5)*2*r*wide)*S,.06,-(v+(j-.5)*2*r*wide)*S],()=>[.8,.92,1],(x,z,i,j)=>n%2?[1-i,j]:[i,j],q),list()),shine({map:breakers(k)})))
+  const broken=[torn(1,1),torn(2,1.12)]
   const rings=rocks.map(([u,v,r])=>{const m=flat(new T.Mesh(new T.RingGeometry(r*S-.045,r*S+.045,56),new T.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false,fog:false})));put(m,u,v,.1);m.visible=false;return add(m)})
   // The ship: one mesh with its windows lit, its lamps, their light on the water, and the wake.
   const ship=group(g),hull=new T.Group();vessel(hull);ship.add(meshOf(gather(hull,list()),paint()));dispose(hull);ship.scale.setScalar(.36)
@@ -146,9 +146,9 @@ export function bayOf(d,s,parent,halo){
   const N=9,course=meshOf({at:new Array(N*18).fill(0),tone:new Array(N*18).fill(0),uv:[]},over({opacity:.95,side:T.DoubleSide}))
   add(course)
   // The light: its pool, the sparks it finds on the water, a thin edge to aim by, and the beam itself, soft at its sides with the haze going through it.
-  const spot=pool(0xffe7a8,L.spot*3.1*S,L.spot*3.1*S,.8),found=sliding(glitter()),R=L.spot*1.25*S,sparks=add(meshOf(sheet(10,10,(i,j)=>[(i-5)/5*R,.07,(j-5)/5*R],(i,j)=>{const k=1.1*Math.max(0,1-Math.hypot(i-5,j-5)/5)**.7;return [k,k*.95,k*.78]},(x,z)=>[x/5,-z/5*1.5]),shine({map:found})))
+  const spot=pool(0xffe7a8,L.spot*3.1*S,L.spot*3.1*S,.8),found=sliding(glitter()),R=L.spot*1.25*S,sparks=add(meshOf(sheet(10,10,(i,j)=>[(i-5)/5*R,.07,(j-5)/5*R],(i,j)=>{const k=1.1*Math.max(0,1-Math.hypot(i-5,j-5)/5)**.7;return [k,k*.9,k*.6]},(x,z)=>[x/5,-z/5*1.5]),shine({map:found})))
   const edge=add(flat(new T.Mesh(new T.RingGeometry(L.spot*S-.05,L.spot*S+.03,48),new T.MeshBasicMaterial({color:0xfff2cf,transparent:true,opacity:.5,depthWrite:false,fog:false}))))
-  const drift=sliding(haze()),shaft=(wide,k,map)=>{const m=meshOf(sheet(10,8,(i,j)=>[(i-5)/5*mix(.05,wide,j/8),0,-j/8],(i,j)=>{const a=Math.cos((i-5)/5*Math.PI/2)**2*k*mix(.8,.5,j/8)*(1-step(6.4,8,j)*.75);return [a,a*.93,a*.72]},map?(x,z,i,j)=>[(i-5)*.11*mix(.4,1,j/8),j*.28]:null),shine(map?{map}:{}));m.frustumCulled=false;return add(m)}
+  const drift=sliding(haze()),shaft=(wide,k,map)=>{const m=meshOf(sheet(10,8,(i,j)=>[(i-5)/5*mix(.05,wide,j/8),0,-j/8],(i,j)=>{const a=Math.cos((i-5)/5*Math.PI/2)**2*k*mix(.8,.5,j/8)*(1-step(6.4,8,j)*.75);return [a,a*.82,a*.42]},map?(x,z,i,j)=>[(i-5)*.11*mix(.4,1,j/8),j*.28]:null),shine(map?{map}:{}));m.frustumCulled=false;return add(m)}
   const ray=[shaft(1,.34,null),shaft(1.25,.42,drift)]
   // The false light and the keeper with her torch.
   const fire=group(g),flame=meshOf((()=>{const q=list();for(const [c,w,h] of [[[1,.42,.1],.34,.62],[[1,.8,.36],.2,.42]])for(let i=0;i<5;i++){const a=i*1.257,b=a+1.257;facet(q,[Math.sin(a)*w/2,0,Math.cos(a)*w/2],[Math.sin(b)*w/2,0,Math.cos(b)*w/2],[0,h,0],c,true)}return q})(),paint({side:T.DoubleSide}));fire.add(flame)
@@ -173,7 +173,7 @@ export function bayOf(d,s,parent,halo){
         const x=q[0]*S,y=-q[1]*S;let a=z[0]*S-x,b=-z[1]*S-y;const l=Math.hypot(a,b)||1;a/=l;b/=l;const e=.19,w=.055+.012*(N-i)/N,t=(q[2]?[1,.35,.28]:[.62,.94,.74]).map(k=>k*(1-i*.05))
         for(const [s,r] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]]){p.setXYZ(n,x+a*e*s-b*w*r,.14,y+b*e*s+a*w*r);c.setXYZ(n,...t);n++}}
       p.needsUpdate=c.needsUpdate=true
-      const tint=src===1?0xcfffe0:0xffe7a8;put(spot,aim.u,aim.v,.055);put(edge,aim.u,aim.v,.11);put(sparks,aim.u,aim.v);spot.material.color.setHex(tint);edge.material.color.setHex(tint);edge.material.opacity=src===1?.8:.5
+      const tint=src===1?0xe9ffc4:0xffdf9a;put(spot,aim.u,aim.v,.055);put(edge,aim.u,aim.v,.11);put(sparks,aim.u,aim.v);spot.material.color.setHex(tint);edge.material.color.setHex(tint);edge.material.opacity=src===1?.8:.5
       found.offset.set(aim.u*S/5+time*.02,aim.v*S/5*1.5+time*.012)
       from.set(cx*.92+1.6,13.5,13.5);dir.set(aim.u*S,.05,-aim.v*S).sub(from);const l=dir.length();dir.multiplyScalar(1/l);back.copy(dir).negate();eye.set(cx,18.5,14.5).sub(from);side3.crossVectors(dir,eye).normalize();up3.crossVectors(side3,dir)
       for(const m of ray){basis.makeBasis(side3,up3,back);m.quaternion.setFromRotationMatrix(basis);m.position.copy(from);m.scale.set(L.spot*S*.95,1,l)}

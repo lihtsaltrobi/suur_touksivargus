@@ -148,8 +148,8 @@ function bonfire(into){
   const lamp={x:0,y:0,z:0,foot:0,r:1,g:.52,b:.2,power:34,reach:16};fires.add(lamp)
   return {g:into,draw(time){
     const k=1+.14*Math.sin(time*11)+.1*Math.sin(time*17.3),l=distance(into.position);tongues.forEach((q,i)=>{const h=q.h*(1+.22*Math.sin(time*(9+i*2.3)+i));q.m.scale.y=h;q.m.position.y=h/2;q.m.rotation.z=.1*Math.sin(time*6+i*2)})
-    near.scale.setScalar(4.4*k);far.scale.setScalar(Math.max(7,l*.085)*k);far.material.opacity=Math.min(.6,Math.max(0,(l-9)/40)) // as large in the eye from 300 metres as from 90
-    const on=into.visible;Object.assign(lamp,{x:into.position.x,y:into.position.y+1.3,z:into.position.z,foot:into.position.y,power:on?34*k:0})
+    near.scale.setScalar(4.4*k);far.scale.setScalar(Math.max(7,l*.1)*k);far.material.opacity=Math.min(.85,Math.max(0,(l-9)/40)) // as large in the eye from 300 metres as from 90
+    const on=into.visible;Object.assign(lamp,{x:into.position.x,y:into.position.y+1.3,z:into.position.z,foot:into.position.y,power:on?85*k:0})
   },clear(){fires.delete(lamp);dispose(into)}}
 }
 export const isleArts={
@@ -199,7 +199,7 @@ onFrame(512.7,()=>{
   undo={near:scene.fog?.near,far:scene.fog?.far,cnear:camera.near,cfar:camera.far}
   if(scene.fog){scene.fog.near=900;scene.fog.far=2000}
   const b=grip.base,e=grip.eye(grip.x*S,camera.aspect<1)
-  camera.near=.3;camera.far=170;camera.position.set(b.x+e.x,b.y+e.y,b.z+e.z);camera.rotation.set(e.pitch,-grip.u*.00035,0,'YXZ');camera.fov=e.fov;camera.updateProjectionMatrix() // no further: the town under the clouds is not drawn
+  camera.near=.3;camera.far=170;camera.position.set(b.x+e.x,b.y+e.y,b.z+e.z);camera.rotation.set(e.pitch,0,0,'YXZ');camera.fov=e.fov;camera.updateProjectionMatrix() // no further: the town under the clouds is not drawn
 })
 onFrame(95.3,()=>{if(!undo)return;if(scene.fog){scene.fog.near=undo.near;scene.fog.far=undo.far}camera.near=undo.cnear;camera.far=undo.cfar;undo=null;camera.updateProjectionMatrix()})
 testApi({isle:{get grip(){return {...grip,go:undefined,send:undefined,eye:undefined}},aim(q){grip.go=q}}})
@@ -221,7 +221,7 @@ isleArts.beam=({d})=>{
       if(mine){
         if(!model){model=bayOf(d,s,outside,halo);const q=sample(1,net.now(),dt),[u,o]=q?toBay(d,q.x,q.z):[-420,430];Object.assign(grip,{on:true,u,v:o,du:0,dv:0,a:p.a,tilt:G.pitch,base:model.g.position,eye:model.eye,x:here?here.u*.55:-250})}
         steer(dt)
-        const want=here?here.u*.55+grip.u*.2:-250;grip.x+=(Math.max(-330,Math.min(330,want))-grip.x)*Math.min(1,dt*1.6)
+        const want=here?here.u*.55+grip.u*.3:-250;grip.x+=(Math.max(-360,Math.min(360,want))-grip.x)*Math.min(1,dt*1.6)
         const way=[],o=here&&{...here};let bad=false;if(o)for(let k=0;k<9;k++){for(let i=0;i<4;i++)sail(o,{u:grip.u+(o.u-here.u),v:grip.v+(o.v-here.v)},f,.5,s.ease,d.wind);bad||=aground(d,o,s.ease);way.push([o.u,o.v,bad])}
         const h=d.fire&&!s.away?sample(2,net.now(),dt):null
         model.look({ship:here,aim:{u:grip.u,v:grip.v},src:s.src,fire:f,keeper:h&&toBay(d,h.x,h.z),way,at:grip.x*S,time,dt})
