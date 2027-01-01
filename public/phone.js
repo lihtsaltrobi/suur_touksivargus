@@ -139,7 +139,7 @@ export function phone(w){
       return el('li','',row({lead:avatar(c.name),title:c.name,sub:c.last?preview(c.last,60):c.online?(c.room==='city'?'Linnas':'Mängib · '+c.room):'Pole mängus',
         value:c.unread?el('span','ph-count',c.unread):null,cls:c.online?'':'off',fn:()=>select(c.id)}))
     }))
-    if(!people.length)list.append(el('li','',empty('messages','Keegi teine pole praegu mängus','Siia tulevad kõik, kes linnas on: vajuta nimele ja kirjuta. Seni vaata, mida teised on pildistanud.',button('Ava fotosein',()=>use('wall'),'go','wall'))))
+    if(!people.length)list.append(el('li','',empty('messages','Keegi teine pole praegu mängus','Siia tulevad kõik, kes linnas on: vajuta nimele ja kirjuta. Seni vaata, mida teised on pildistanud.',button('Ava Pildisein',()=>use('wall'),'go','wall'))))
   }
   function select(id){
     current=id;if(unread.delete(id))net.send({phone:{read:id}})
