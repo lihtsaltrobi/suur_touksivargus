@@ -1,4 +1,4 @@
-// B1670: the tile workers (tile-worker.js), two to four, fed in turn. layer(name,i,j,signal) answers like a fetch
+// B1670: the tile workers (tile-worker.js), up to two, fed in turn. layer(name,i,j,signal) answers like a fetch
 // followed by json(): {ok,status,data}. Without module workers (Node, an old browser) or once a worker fails to
 // start, the page fetches and parses as before, and city.js does the street work itself.
 import {groundJob} from './ground-job-rules.js'
@@ -7,9 +7,9 @@ import {finish} from './build-steps.js'
 import {thin} from './quick-lists.js'
 import {read} from './tape.js'
 import {bits} from './bit-by-bit.js'
-// B2423: four where there are cores for them (a computer, the Xbox): several tiles are in hand at once at the loading screen. A phone keeps two, for its memory.
-const cores=globalThis.navigator?.hardwareConcurrency||2,small=!!globalThis.matchMedia?.('(pointer:coarse)')?.matches
-const most=Math.max(1,Math.min(cores>=6&&!small?4:2,cores-1))
+// B2423: four of them were no faster on the Xbox, which ran out of memory with them.
+export const cores=globalThis.navigator?.hardwareConcurrency||2,small=!!globalThis.matchMedia?.('(pointer:coarse)')?.matches
+const most=Math.max(1,Math.min(2,cores-1))
 let workers=null,broken=typeof Worker==='undefined',ids=0,again=0
 const waiting=new Map()
 // What the workers' jobs take: name -> [ms at work, ms from asking to the whole answer, jobs]. To be read and emptied by whoever measures.

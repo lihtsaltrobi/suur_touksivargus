@@ -50,7 +50,7 @@ import {groundLook,PAINT} from './ground-paint-rules.js'
 import {STONE,townEdges} from './stone-ground-rules.js'
 import {wetted} from './wet.js'
 import {stands as withStandIn} from './stand-in.js'
-import {ground as groundWork,houses as houseWork,working} from './tile-pool.js'
+import {ground as groundWork,houses as houseWork,working,cores,small} from './tile-pool.js'
 import {now as today} from './season.js'
 import {citySeconds} from './clock.js'
 import {hold as gripOf,wetness,underfoot} from './grip-rules.js'
@@ -702,7 +702,7 @@ export function city(root,plugins,warm=()=>()=>true){
   // B2423: behind the loading screen several tiles are in hand at once. One alone spent nine tenths of its time waiting for its workers, and the
   // others waited behind it: on the Xbox nine tiles took half a minute of which the builder itself worked one second. In play it is one at a time as before
   // (two half-built ones would cost memory); those still in hand as the screen lifts are finished one after another.
-  let crew=4,crews=[],inHand=[]
+  let crew=cores>=6&&!small?4:2,crews=[],inHand=[]
   function construct(...how){
     if(!rushing&&!crews.length)return one(...how)
     const hands=building?[building,...crews]:crews,left=hands.length&&!rushing?hands.slice(1):[];building=null;crews=[]

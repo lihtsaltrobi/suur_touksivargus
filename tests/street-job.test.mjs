@@ -169,7 +169,7 @@ test('B1982 a job whose first part got lost is answered as failed, so that the p
     await import('../public/tile-worker.js?lost')
     const {solids,lots,...rest}=data(tile())
     await self.onmessage({data:structuredClone({id:1,part:{solids,lots}})})
-    for(const id of [9,8,7,6,5,4,3,2])await self.onmessage({data:structuredClone({id,part:{solids,lots}})}) // eight other builds begun: the first one's part goes, and all theirs stay (B2423)
+    for(const id of [13,12,11,10,9,8,7,6,5,4,3,2])await self.onmessage({data:structuredClone({id,part:{solids,lots}})}) // twelve other builds begun: the first one's part goes, and all theirs stay (B2423)
     await self.onmessage({data:structuredClone({id:1,streets:rest})})
     assert.ok(sent[0].error);assert.equal(sent[0].data,undefined)
     await self.onmessage({data:structuredClone({id:2,streets:rest})})
