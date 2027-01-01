@@ -122,6 +122,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | `codriver` | 3 | Kaardi-Heldur the navigator | a | done | a person |
 | `plate-hunt` | 1 | in each town one who collects number plates too: to begin, or whether they have seen the next number | a | done | a person asks (B2223) |
 | `hike` | 1 | a board by a hiking trail: what it says, and a way to the book of birds or animals (B2321) | a | done | a board |
+| `hiiu-work` | 1 | a board at a place of Hiiumaa: what it says (B2378) | a | done | a board |
 | `gangs` | 1 | between two gangs of lads | a | done | a lad asks; came by itself |
 | `tookassa` | 5 | the Töötukassa adviser | a | done | a person at a counter |
 | `tv` | 2 | the reporter's questions | a | done | a person |

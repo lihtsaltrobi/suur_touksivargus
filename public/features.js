@@ -342,6 +342,8 @@ import './island-work.js' // B2031: with island-art.js
 import './island-market.js' // B2276
 import './kardla-art.js' // B2378: with kardla-houses.js
 import './kardla-work.js'
+import './hiiu-art.js' // B2378: with hiiu-things.js
+import './hiiu-work.js'
 import './birds.js' // B2100: with birds-art.js, nature-book.js and nature-room.js
 import './beasts.js' // B2103: with beasts-art.js and nature-kiosk.js
 import './hike.js' // B2321: with hike-art.js and hike-plants.js

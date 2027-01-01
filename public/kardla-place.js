@@ -2,12 +2,10 @@
 // place of the mapped block; chimney, memorials, piers, lamps and benches are OpenStreetMap's (© OpenStreetMap contributors, ODbL). What they look
 // like is from photographs on Wikimedia Commons (docs/kardla.md names them). Pure: kardla-houses.js and kardla-shore.js draw, kardla-art.js lays them in the tiles.
 // Metres of the game: x east, z south; a turns a house as rotation.y does; its front looks to +v.
-import {inside} from './shapes.js'
-export const TILE=300
-export const owns=(t,x,z)=>Math.round(x/TILE)*TILE===t.x&&Math.round(z/TILE)*TILE===t.z
+import {lot as H,lots,at} from './place-lots.js'
+export {TILE,owns,at,local} from './place-lots.js'
 
 // id: {x, z, a, r: how near the middle of a mapped house must be to give way, parts: what stops one, [u0,u1,v0,v1,height over the floor]…, keep: [u,v,r]… clear of trees and street things}
-const H=(x,z,a,r,parts,more={})=>({x,z,a,r,parts,...more})
 export const houses={
   // ---- Vabrikuväljak: the square of the broadcloth mill.
   pikkmaja:H(-113704.23,47940.32,.9647,12,[[-26,29.8,-5.8,6.5,6],[-29.8,-26,.9,6.8,7],[-7.2,-3.2,6.5,8.7,3.2],[-4.3,5,-8.9,-5.8,3]]),
@@ -59,22 +57,7 @@ export const apron=[[-113362,47286],[-113398,47296],[-113396,47330],[-113384,473
 const long=[9.4,7.6,8,5.6]
 export const berths=[[0,-1,8,46],[0,1,8,46],[2,-1,12,48],[2,1,12,48],[4,-1,8,44],[4,1,8,44],[7,-1,12,112]].flatMap(([i,g,from,to],k)=>{
   const [x,z,u,v,w]=piers[i],l=Math.hypot(u-x,v-z),c=(u-x)/l,s=(v-z)/l,o=[];for(let d=from,n=k;d<=to;d+=5.4,n+=3){const t=(n*5+k)%4,r=w/2+long[t]/2+.5;o.push([+(x+c*d-g*s*r).toFixed(1),+(z+s*d+g*c*r).toFixed(1),Math.round(Math.atan2(g*s,-g*c)*100),t])}return o})
-export const list=Object.entries(houses).map(([id,h])=>Object.assign(h,{id}))
-export const at=(h,u,v)=>{const c=Math.cos(h.a),s=Math.sin(h.a);return {x:h.x+u*c+v*s,z:h.z-u*s+v*c}}
-export const local=(h,x,z)=>{const c=Math.cos(h.a),s=Math.sin(h.a),e=x-h.x,f=z-h.z;return [e*c-f*s,e*s+f*c]}
-
-const cell=v=>Math.round(v/TILE),byCell=new Map()
-for(const h of list){const k=cell(h.x)+','+cell(h.z);(byCell.get(k)||byCell.set(k,[]).get(k)).push(h)}
-export const near=t=>byCell.get(cell(t.x)+','+cell(t.z))
-for(const h of list)h.cores=h.parts.map(([a,b,c,d])=>at(h,(a+b)/2,(c+d)/2))
-// A mapped house gives way when its middle lies on one of ours.
-export function replaced(line){
-  const i=cell(line[0][0]),j=cell(line[0][1]);if(i<-381||i>-376||j<156||j>165)return false
-  let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity
-  for(const [x,z] of line){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,z);d=Math.max(d,z)}
-  // The building model cuts some houses in two: what stands over the middle of one of our parts goes as well.
-  const x=(a+b)/2,z=(c+d)/2;return list.some(h=>h.r&&(Math.hypot(x-h.x,z-h.z)<h.r||h.cores.some(q=>inside({line},q.x,q.z,0))))
-}
+export const {list,near,replaced,clear}=lots(houses)
 // The church of the archive of churches (server/churches.mjs), which church.js would draw in its own manner.
 export const church='osm:way/215929451'
 // The town's big trees: [x, z, kind, size], round the mill's square, by the church, behind the stage and on the meadow by the beach.
@@ -82,9 +65,6 @@ export const trees=[[-113684,47965,'linden',1.15],[-113668,47971,'maple',1.1],[-
   [-113728,48012,'broadleaf',1.1],[-113694,48012,'broadleaf',1.15],[-113362,48072,'spruce',1.4],[-113340,48112,'linden',1.2],[-113370,48114,'maple',1.15],[-113328,48083,'oak',1.1],[-113384,48112,'linden',1.1],[-113385,48076,'birch',1.1],
   [-113454,48338,'broadleaf',1.35],[-113456,48345,'maple',1.25],[-113455,48352,'broadleaf',1.3],[-113460,48330,'oak',1.2],[-113450,48361,'linden',1.3],[-113462,48359,'broadleaf',1.25],[-113443,48328,'maple',1.2],[-113436,48322,'linden',1.15],[-113440,48368,'broadleaf',1.2],[-113466,48346,'spruce',1.3],
   [-113812,47668,'broadleaf',1.25],[-113823,47684,'maple',1.15],[-113752,47656,'broadleaf',1.15],[-113744,47662,'linden',1.1],[-113834,47712,'oak',1.1],[-113860,47725,'broadleaf',1.2],[-113432.9,48528.2,'linden',1.25],[-113422.5,48520.4,'linden',1.25]]
-// Ground kept clear of trees and street things.
-export const clear=list.flatMap(h=>h.parts.flatMap(([u0,u1,v0,v1])=>{const n=Math.max(1,Math.round((u1-u0)/9)),r=Math.max((u1-u0)/n,v1-v0)/2+1.4;return Array.from({length:n},(_,i)=>{const q=at(h,u0+(u1-u0)*(i+.5)/n,(v0+v1)/2);return [q.x,q.z,r]})}))
-
 // The middle of the clock's face on the fire station's tower, in the station's frame (kardla-houses.js draws the face, kardla-work.js its hands).
 export const clock={u:-2.15,v:-3.8,y:10.2}
 

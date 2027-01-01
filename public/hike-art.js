@@ -24,7 +24,7 @@ const km=t=>(t.length/1000).toFixed(1).replace('.',',')+' km'
 // One post with a painted band: the trail goes here.
 function mark(s,q,y,colour,snow){s.frame(q.x,y,q.z,q.a);s.box(DARK,0,.5,0,.1,1.15,.1);s.box(colour,0,.92,0,.115,.16,.115);if(snow)s.box(K.colours.snow,0,1.1,0,.13,.06,.13)}
 // A learning board: a slanted panel on two posts, low enough for a child. +z is the side one reads it from.
-function stand(s,snow){
+export function stand(s,snow){
   for(const e of [-1,1])s.box(DARK,e*.42,.36,-.14,.09,1.3,.09)
   const P=(u,v)=>[u*.56,1.02+v*.26,-.02-v*.17],o=.035
   s.quad(P(-1,-1),P(1,-1),P(1,1),P(-1,1),PANEL);s.quad(P(1,-1),P(-1,-1),P(-1,1),P(1,1),DARK,.8)
