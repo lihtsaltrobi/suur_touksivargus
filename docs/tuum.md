@@ -66,6 +66,7 @@ Each step is of use by itself and goes live behind a switch. After step 2 we loo
 - **The sun's maps without three.js's `_renderScene`** (gone with it: our own renderer draws them, `own/shadows.js`). The first drawing of a map goes three.js's way and tells what the pass needs, after that only what is needed is done.
   6.83 ms with it, 6.88 without: nothing that can be told from chance.
 - **Joining a tile's things**: docs/tuum-maailm.md.
+- **The flags' cloth** (B2386): `tuum/src/cloth.rs`, docs/cloth.md. Its own data from the start: the scripts hand over a mast and a wind and get the points back.
 
 What follows from it: **a thing by itself costs little, whoever draws it, for there are only some hundred things left in a picture.** The time goes to what the scripts do round them: going through the
 scene, asking what has changed, writing down and sending what moves. Moving one of these jobs at a time gives nothing, since each still needs the three.js objects to be asked. It pays only when a whole pass has its

@@ -9,7 +9,7 @@ export const SLEEVE=.9
 // The grids: across and down, steps a picture, and from how many pixels of its length on.
 export const LEVELS=[{nu:24,nv:16,steps:5,from:260,cost:10},{nu:12,nv:8,steps:5,from:56,cost:3},{nu:6,nv:4,steps:4,from:2.5,cost:1}]
 // At most so many of the finest two at once (the nearest), so many in all, and what may be stepped in one picture (in the smallest's cost).
-export const MOST=[1,12,64],BUDGET=26
+export const MOST=[1,12,64],BUDGET=20
 export const pointsOf=({nu,nv})=>(nu+1)*(nv+1)
 export const ROOM=LEVELS.reduce((n,l,i)=>n+pointsOf(l)*MOST[i],0)
 // The grid for a flag `px` pixels long that has grid `was` (-1: none, out of sight): a grid is left a sixth later than it was taken, or one at the
