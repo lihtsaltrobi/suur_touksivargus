@@ -4,7 +4,7 @@ import {T,box,orb,group,bake,dispose} from './art.js'
 import {slab} from './props-rules.js'
 import {outside,floor} from './game.js'
 import {world,angleAt,C,UNIT,EDGE} from './plough-ground-rules.js'
-import {lane,WIDE} from './night-plough-rules.js'
+import {lane,WIDE,DEPTH} from './night-plough-rules.js'
 
 // The posts of a stretch of the street, one mesh; list: [{u, v, hit}]. A whole one stops a walker.
 export function posts(s,key,list){
@@ -36,14 +36,15 @@ export function guide(){
   const mesh=new T.Mesh(geo,paint);mesh.name='Lükkaja joon';mesh.frustumCulled=false;mesh.renderOrder=3;outside.add(mesh);let was=''
   return {
     mesh,
-    // The machine is at u and goes dir; g: what lies on the street, so that the dashes lie on top of it.
+    // The machine is at u and goes dir; g: what lies on the street, so that the dashes lie on top of it: both edges of one as high, and no
+    // higher than the night's snow, for on the slope of a bank it would stand up like a sail. A bank hides it.
     show(s,g,u,dir){
       const first=Math.ceil((u*dir-3)/GAP),key=s.id+dir+first;mesh.visible=true;if(key===was)return;was=key
       const [x0,z0]=world(s,u,0),y0=floor(x0,z0);mesh.position.set(x0,y0,z0);let k=0
       for(let i=0;i<MANY;i++)for(const e of [-1,1]){
         const w=(first+i)*GAP*dir,out=w<-1||w>s.len+1
         for(const f of [0,LONG*dir])for(const l of [-THICK,THICK]){
-          const v=lane(s,w+f,dir)+e*(WIDE+.12)+l,[x,z]=world(s,w+f,v),row=Math.floor((w+f)/C)+EDGE,col=Math.floor((v+s.wide/2)/C)+EDGE,deep=Math.max(0,...[-1,0,1].map(k=>g.cells[row*s.nv+col+k]||0))
+          const c=lane(s,w+f,dir)+e*(WIDE+.12),[x,z]=world(s,w+f,c+l),at0=(Math.floor((w+f)/C)+EDGE)*s.nv+Math.floor((c+s.wide/2)/C)+EDGE,deep=Math.min(DEPTH,Math.max(g.cells[at0-1]||0,g.cells[at0]||0,g.cells[at0+1]||0))
           at[k++]=out?0:x-x0;at[k++]=out?-9:floor(x,z)-y0+.08+deep*UNIT*1.35;at[k++]=out?0:z-z0
         }
       }
