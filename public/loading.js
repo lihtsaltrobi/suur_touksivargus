@@ -6,7 +6,7 @@
 // Under ?test only joining shows it, unless a page opts in with sessionStorage 'loading-test' (check.mjs warps a lot).
 import {hurry} from './bit-by-bit.js'
 import {onSetup,onFrame,onUi,onKey,testApi,G,p,w,town} from './game.js'
-import {cityReady,progress,start,step,advance,spent,shown,caption,jumped,relaxed,pictureWait} from './loading-rules.js'
+import {cityReady,progress,start,step,advance,spent,shown,caption,jumped,relaxed,pictureWait,again} from './loading-rules.js'
 import {made as pipes} from './gpu-patient.js'
 import {full} from './tile-ahead.js'
 import {ahead,current,elsewhere,kindsLater} from './precompile.js'
@@ -57,12 +57,13 @@ onSetup(()=>begin('join'))
 // After town.update (100) has the tiles round where the player is now.
 onFrame(101,()=>{
   if(w.game){if(state)end();last=null;return}
-  if(!state&&jumped(last,p)&&optIn())begin('jump')
+  if(jumped(last,p)&&optIn()){if(state){again(state,performance.now());okAt=state.okAt=0}else begin('jump')}
   last={x:p.x,z:p.z}
   if(!state)return
   // B1523: past soft only the map tile and the ground are awaited; slow outside services fill in during play.
   const now=performance.now(),ok=cityReady(town.tiles.values(),relaxed(state,now),full.least)
-  advance(state,progress(town.tiles.values(),full.least).share*1e4+pipes.count-pipes.waiting,now)
+  const under=town.current(p.x,p.z);state.bare=!under||!under.built&&!under.failed
+  advance(state,progress(town.tiles.values(),full.least).share*1e4+pipes.count-pipes.waiting+town.steps,now)
   let draws=false // B1674: this frame draws although the city is not all there yet (precompile.js)
   // B1837: the programs of the first picture, made as the tiles come in; the picture is held back for them.
   if(state.reason==='join'){

@@ -697,6 +697,7 @@ export function city(root,plugins,warm=()=>()=>true){
   const rest=()=>building?Math.max(usual*.15,usual-building.ms):0
   // B1982: the ms the tiles have had of this picture, in all its parts, and what the last one was given and why (for measuring).
   const spent={used:0,budget:0,rushing:false,settled:false,slow:false,on:false}
+  let steps=0 // B2423: how many steps the builder has made, for the loading screen to see that it goes on
   let owed=false,past=0 // B1982: this frame's share of the building is still to come (build()); past: the pictures it had no room in
   function construct(x,z,slack,cap,room=Infinity){
     const at=performance.now()
@@ -730,7 +731,7 @@ export function city(root,plugins,warm=()=>()=>true){
         if(over){const took=building.t.buildMs=building.ms+performance.now()-start;usual+=(Math.min(6000,Math.max(100,took))-usual)*.4;building=null;return}
         // B1356: an urgent tile may finish geometry in one frame, but GPU
         // compilation needs the browser back. Never spin on an unready program.
-        building.waiting=value==='wait'
+        building.waiting=value==='wait';if(!building.waiting)steps++
         if(building.waiting||performance.now()-start>budget)break
       }
       building.ms+=performance.now()-start
@@ -771,7 +772,7 @@ export function city(root,plugins,warm=()=>()=>true){
   const tramAt=(x,z,y)=>{const t=current(x,z);return t?tramHeight(t,x,z,y)||0:0}
   const transit=fleet(root,heightAt,wires,railAt,tramAt,()=>walls.ground)
   const movers=[]
-  const own={root,tiles,current,get changes(){return changes},transit,movers,about,build(ms,all){if(owed){owed=false;const at=performance.now();construct(playerX,playerZ,undefined,ms,all===undefined?Infinity:roomIn(all,others,pace));builtFor=performance.now()-at;spent.used+=builtFor}},spent,get ground(){return walls.ground},reground:t=>{recently.forget();walls.raise(t)},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),waterUnder:(x,z)=>waterUnder(current(x,z),x,z),waterOpen:(x,z,least)=>openUnder(current(x,z),x,z,least),height:lately,
+  const own={root,tiles,current,get changes(){return changes},get steps(){return steps},transit,movers,about,build(ms,all){if(owed){owed=false;const at=performance.now();construct(playerX,playerZ,undefined,ms,all===undefined?Infinity:roomIn(all,others,pace));builtFor=performance.now()-at;spent.used+=builtFor}},spent,get ground(){return walls.ground},reground:t=>{recently.forget();walls.raise(t)},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),waterUnder:(x,z)=>waterUnder(current(x,z),x,z),waterOpen:(x,z,least)=>openUnder(current(x,z),x,z,least),height:lately,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}

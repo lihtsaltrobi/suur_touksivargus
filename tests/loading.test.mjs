@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {tileReady,cityReady,progress,start,step,advance,spent,longest,stuck,shown,caption,jumped,limit,hold,relaxed,soft,core} from '../public/loading-rules.js'
+import {tileReady,cityReady,progress,start,step,advance,spent,longest,stuck,shown,caption,jumped,limit,hold,relaxed,soft,core,again} from '../public/loading-rules.js'
 
 const LAYERS=['tile','terrain','cover','photo','streets','houses']
 const tile=(arrived=LAYERS,built=1,dirty=false)=>({layers:LAYERS,arrived:new Set(arrived),built,dirty})
@@ -71,4 +71,15 @@ test('past the limit the screen stays only while more keeps coming, and never fo
   advance(s,last,last+stuck);assert.equal(step(s,false,last+stuck),false,'nothing new for a while')
   for(let t=0;t<longest;t+=1000){advance(s,-t,t);assert.equal(spent(s,t),false)}
   advance(s,1,longest);assert.equal(step(s,false,longest),false)
+})
+test('B2423: the screen stays while the player would stand on bare ground, but never past the longest',()=>{
+  const s=start(0);s.bare=true
+  assert.equal(step(s,false,limit+stuck+1),true)
+  s.bare=false;assert.equal(step(s,false,limit+stuck+1),false)
+  s.bare=true;assert.equal(step(s,false,longest),false)
+})
+test('B2423: taken elsewhere while the screen is up, the new place has the whole time again',()=>{
+  const s=start(0);shown(s,.8);step(s,true,100);again(s,limit-1)
+  assert.equal(step(s,false,limit+stuck+1),true);assert.equal(shown(s,.1),.1)
+  assert.equal(step(s,false,2*limit),false)
 })

@@ -9,6 +9,8 @@
 export const words={tile:'kaart',terrain:'maapind',cover:'maakate',water:'veekogud',photo:'aerofotod',streets:'teed',houses:'majad',oldtown:'vanalinn',build:'mudelid'}
 // How long the screen holds the player whatever happens: a slow network never keeps them out of the game.
 export const limit=20000
+// B2423: on a slow computer the builder's own threads may be quiet for longer than `stuck` while the other processors make programs: lifted then, the
+// player stood on bare grass with no road or house at all. So never before the tile under the player is built (`bare`), but for `longest`.
 // B2322: past it only as long as the city goes on coming, a tile's layer or a shader program at least every `stuck` ms, and never past `longest`:
 // lifted at the limit, it showed a slow computer, or one that made its programs for the first time, streets and houses that came one by one.
 export const longest=45000,stuck=4000
@@ -60,7 +62,9 @@ export function progress(tiles,least=9){
 // come: any number that is another one once something more has come (loading.js).
 export const start=now=>({since:now,ready:0,shown:0,come:null,moved:now})
 export function advance(s,come,now){if(come!==s.come){s.come=come;s.moved=now}}
-export const spent=(s,now,most=limit,from=s.since)=>now-s.since>=longest||now-from>=most&&now-s.moved>=stuck
+export const spent=(s,now,most=limit,from=s.since)=>now-s.since>=longest||!s.bare&&now-from>=most&&now-s.moved>=stuck
+// The player was taken elsewhere while the screen is up: the new place has the whole time again.
+export const again=(s,now)=>{s.since=s.moved=now;s.ready=0;s.shown=0}
 export function step(s,ok,now){
   if(!ok)s.ready=0
   else s.ready||=now
