@@ -44,7 +44,7 @@ function built(d){
   y+=.05
   const g=group(outside,d.at.x,y,d.at.z,d.at.a),walls=[],names=[],H=C.high,W=C.wall,ca=d.at.a
   const wall=(u,v,w,t,h=H)=>{const q=place(d,u,v);walls.push(solid(q.x,q.z,w,t,y+h,ca))}
-  const face=(u,v,w,t)=>{box(g,brick,u,H/2,v,w,H,t);box(g,lime,u,.45,v,w+(w>t?0:.05),.9,t+(w>t?.05:0));wall(u,v,w,t)}
+  const face=(u,v,w,t)=>{box(g,brick,u,H/2+.15,v,w,H+.3,t);box(g,lime,u,.45,v,w+.05,.9,t+.05);wall(u,v,w,t)}
   box(g,flag,0,-.2,0,L+W,.4,D+W)
   for(let i=0;i<60;i++){const u=((i*37)%100/100-.5)*(L-1),v=((i*61)%100/100-.5)*(D-1);box(g,i%2?0x7a756d:0x625e58,u,.006,v,1+.5*(i%3),.02,.7+.3*(i%2))}
   for(const s of [-1,1]){face(0,s*D/2,L+W,W);face(s*L/2,0,W,D+W)}

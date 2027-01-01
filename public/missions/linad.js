@@ -28,7 +28,7 @@ const stand=guests.map(({who,x,z,a})=>({who,at:{x,z,a}})),show=[...tables.map(([
 const hang=[[-26,14],[-14,10],[-3,16],[9,11],[22,15],[-20,24],[-8,27],[4,24],[16,27],[28,25],[-27,35],[-14,38],[-1,35],[11,39],[23,36],[-20,48],[-6,50],[8,49],[20,49]].map(([u,v])=>K(u,v))
 export const mission={
   id:'linad',side:'hiiumaa',needs:['lambad'],title:'Õhtusöök Suuremõisas',line:'Kaksteist külalist, kaksteist maski. Kaks neist olid koidikul rannas, kui laev kivile läks.',
-  start:{...C(1.2,36,0),label:'Suuremõisa loss'},minutes:5,people:[1,6],pay:230,gentle:true,hour:22.3,sky:'selge',
+  start:{...C(1.2,36,0),label:'Suuremõisa loss'},minutes:6,people:[1,6],pay:230,gentle:true,hour:22.3,sky:'selge',
   solid:[...tables.map(([u,v])=>[C(u,v).x,C(u,v).z,1.4,1.4,0]),...[[-15,27.5,27.2,1],[17.3,27.5,27.2,1],[-8.3,10.2,10.6,.6],[10.6,10.2,10.6,.6]].map(([u,v,w,d])=>[C(u,v).x,C(u,v).z,w,d,-1.216])], // the tables, the hedge and the low wall of the court
   folk:{...some(p,h,k),parun:{...cast.parun,name:'Parun Ungru'},...masks},
   steps:[
@@ -46,13 +46,13 @@ export const mission={
           right1:[{who:b,text:'Õige. Ta jäi vait. Aus inimene oleks karjunud. Üks on veel.'}],right2:[{who:k,text:'Kand ütles, et keegi ei küsi! Kustuta tuli!'}]}}
     ]},
     {id:'kelder',text:'Poiss jooksis mõisa keldrisse',cp:place(under,...roomAt(10)),bring:true,hour:22.6,sky:'selge',do:[
-      {kind:'cellar',text:'Püüa poiss kinni',...under,torch:true,n:[1,.34],secs:210,from:[4,8],names:['Kandi poiss','Kandi poiss'],lost:'Poiss jõudis luugist välja. Raamat ununes maha ja ta tuli tagasi.',
+      {kind:'cellar',text:'Püüa poiss kinni',...under,torch:true,n:[1,1],secs:210,from:[4,8,2],names:['Kandi poiss','Kandi poiss','Kandi poiss'],lost:'Poiss jõudis luugist välja. Raamat ununes maha ja ta tuli tagasi.',
         rooms:['õunte juures','moosi juures','veini juures','portreede juures','suuskade juures','kapsa juures','sibulate juures','kompoti juures','puude juures','klaveri juures','kartulite juures','seebi juures','laternate juures','lumekelgu juures','nõude juures'],
         talk:[{who:b,text:'Poiss jooksis keldrisse. Tal on Kandi raamat, kus on kirjas laevad ja kellaajad.'},{who:b,text:'Ta teab siin iga nurka. Pane uksi kinni, siis saavad nurgad otsa. Mina vaatan läbi seina.',wait:.4}],
         quips:{corner:[{who:b,text:'Tupik. Nüüd ütle viisakalt tere ja võta kraest.'},{who:k,text:'Siin oli enne uks! Ma tean, et siin oli uks!'}],
           kick:[{who:b,text:'Ta lõi ukse lahti. See uks oli minust vanem.'},{who:b,text:'Jälle uks. Ma kirjutan Kandile arve.'}],
           slip1:[{who:k,text:'See oli minu kampsun! Hoia endale, seal on külm!'}],slip2:[{who:k,text:'Nüüd müts ka! Varsti jooksen ma paljajalu!'}],
-          held0:[{who:k,text:'Hea küll, võta raamat! Seal on kõik laevad. Ka need, mis alles tulevad.'}],held1:[{who:k,text:'Mina ei jooksnudki. Mina otsisin kompotti.'}]}}
+          held0:[{who:k,text:'Hea küll, võta raamat! Seal on kõik laevad. Ka need, mis alles tulevad.'}],held1:[{who:k,text:'Mina ei jooksnudki. Mina otsisin kompotti.'}],held2:[{who:k,text:'Mina olen praktikant. Mulle ei ole midagi seletatud.'}]}}
     ]},
     {id:'park',text:'Valgus kustus ja pargis on palju linu',cp:K(0,1,0),bring:true,hour:23,sky:'selge',do:[
       {kind:'sheets',text:'Otsi pargist kolm lina, millel on jalad',torch:true,from:[K(-14,25),K(15,22),K(3,27)],sheets:hang,gate:{...K(0,64),r:4},names:['Kandi poiss','Kandi poiss','Kaarel Pilt'],lost:'Üks lina jõudis väravani ja sõitis autoga minema.',

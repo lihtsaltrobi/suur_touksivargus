@@ -9,7 +9,7 @@ import {count} from './mission-foes.js'
 import {row} from './mind-rules.js'
 import {headingOf} from './facing.js'
 // The cellar: 5 by 3 rooms, metres. u runs along it, v across; room c+5r. door: the openings, as pairs of rooms.
-export const C={cols:5,rows:3,w:7,h:5.1,high:2.75,wall:.36,gate:1.7,reach:2.3,grip:2.2,fast:7.5,slow:5.3,tire:.016,burst:10.5,slip:2600,grips:3,kick:2300,fear:11,sight:9.5,look:3500,led:4000,in:10,leaf:.5}
+export const C={cols:5,rows:3,w:7,h:5.1,high:2.75,wall:.36,gate:1.7,reach:2.3,grip:2.2,fast:7.5,slow:5.3,tire:.016,burst:10.5,slip:2600,grips:3,kick:2300,fear:11,sight:9.5,look:3500,led:4000,in:10,leaf:.5,most:3}
 export const doors=[[0,1],[1,2],[2,3],[3,4],[5,6],[6,7],[7,8],[8,9],[10,11],[11,12],[12,13],[13,14],[0,5],[2,7],[4,9],[1,6],[5,10],[7,12],[8,13],[9,14]]
 const N=C.cols*C.rows,beside=Array.from({length:N},(_,i)=>doors.map((q,k)=>q[0]===i?{to:q[1],k}:q[1]===i?{to:q[0],k}:null).filter(Boolean))
 export const roomAt=(i)=>[(i%C.cols-(C.cols-1)/2)*C.w,(Math.floor(i/C.cols)-(C.rows-1)/2)*C.h]
@@ -38,10 +38,11 @@ export function clear(d,k,q){
   const [u,v]=inCellar(d,q),[a,b]=doorAt(k),long=across(k),off=long?u-a:v-b,along=long?v-b:u-a;if(Math.abs(off)>=C.leaf-.01||Math.abs(along)>C.gate/2+.1)return null
   const o=off<0?-C.leaf:C.leaf;return long?place(d,a+o,v):place(d,u,b+o)
 }
+const many=(d,players)=>Math.min(C.most,count(d.n,players))
 const goal=(f,to,k)=>{f.to=to;f.k=k;f.by=false}
 export const cellar={
-  faults:d=>[!(Number.isFinite(d.at?.x)&&Number.isFinite(d.at?.z)&&Number.isFinite(d.at?.a))&&'at',!(d.secs>=90&&d.secs<=600)&&'secs',!(d.from?.length>=count(d.n,6)&&d.from.every(i=>Number.isInteger(i)&&i>=0&&i<N))&&'from',!(d.names?.length>=count(d.n,6))&&'names',d.rooms?.length!==N&&'a word for each room'].filter(Boolean),
-  begin:(d,{players,now,ease=0})=>({ease,t:now,until:now+(d.secs+45*Math.min(3,ease))*1000,shut:doors.map(()=>false),told:0,out:{},r:d.from.slice(0,count(d.n,players)).map(i=>{const [u,v]=roomAt(i);return {u,v,a:0,st:'stand',room:i,to:-1,k:-1,by:false,got:0,slip:0,hit:0,door:-1,seen:-1}})}),
+  faults:d=>[!(Number.isFinite(d.at?.x)&&Number.isFinite(d.at?.z)&&Number.isFinite(d.at?.a))&&'at',!(d.secs>=90&&d.secs<=600)&&'secs',!(d.from?.length>=many(d,6)&&d.from.every(i=>Number.isInteger(i)&&i>=0&&i<N))&&'from',!(d.names?.length>=many(d,6))&&'names',d.rooms?.length!==N&&'a word for each room'].filter(Boolean),
+  begin:(d,{players,now,ease=0})=>({ease,t:now,until:now+(d.secs+45*Math.min(3,ease))*1000,shut:doors.map(()=>false),told:0,out:{},r:d.from.slice(0,many(d,players)).map(i=>{const [u,v]=roomAt(i);return {u,v,a:0,st:'stand',room:i,to:-1,k:-1,by:false,got:0,slip:0,hit:0,door:-1,seen:-1}})}),
   act(s,d,q,o,now,env){
     if(!onFoot(q)||!q.near)return 'foot'
     if(o.do==='door'){

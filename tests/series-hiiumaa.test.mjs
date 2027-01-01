@@ -215,7 +215,7 @@ test('cellar: every room has a way to every other, and a corner or two when the 
 })
 test('cellar: a grip only from near by, two he gets out of and the doors fly open, the third holds; the time runs out',()=>{
   const s=cellar.begin(dark,{players:1,now:0}),r=s.r[0],q={m:1,room:'city',up:true,near:true,...cellarPlace(dark,r.u,r.v)}
-  assert.equal(s.r.length,1);assert.equal(cellar.begin(dark,{players:6,now:0}).r.length,2)
+  assert.equal(s.r.length,1);assert.deepEqual([2,3,6].map(players=>cellar.begin(dark,{players,now:0}).r.length),[2,3,3])
   const k=doors.findIndex(d=>d.includes(r.room)),by={...q,...cellarPlace(dark,...doorAt(k))};assert.equal(cellar.act(s,dark,by,{do:'door',i:k},1),'ok');assert.ok(s.shut[k]);assert.equal(cellar.act(s,dark,{...q,x:q.x+30},{do:'door',i:k},1),'far')
   assert.equal(cellar.act(s,dark,{...q,x:q.x+9},{do:'grab',i:0},10),'far');assert.equal(cellar.act(s,dark,q,{do:'grab',i:0},10),'ok');assert.ok(!s.shut.some(Boolean));assert.equal(cellar.act(s,dark,q,{do:'grab',i:0},20),'none')
   let t=10;const on=()=>{Object.assign(q,cellarPlace(dark,r.u,r.v))};for(let i=0;i<40;i++)cellar.tick(s,dark,[],t+=100,.1,{})
