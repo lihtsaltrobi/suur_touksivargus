@@ -28,8 +28,8 @@ test('patrol.glb holds the body, the police colours, a wheel and a plainer body,
   assert.ok(max.z-min.z>l-.1&&max.z-min.z<l+.2,String(max.z-min.z))
   const glass=boxOf(parts.get('police_blue'));assert.ok(glass.max.x*2<w&&glass.max.x*2>1.78)
   const head=boxOf(parts.get('head')),tail=boxOf(parts.get('tail')),{front,rear}=spots.Patrol
-  assert.ok(front[0]<head.max.x&&front[1]>head.min.y&&front[1]<head.max.y&&front[2]>=head.min.z-.03&&front[2]<head.min.z+.15)
-  assert.ok(rear[0]<tail.max.x&&rear[1]>tail.min.y&&rear[1]<tail.max.y&&Math.abs(rear[2]-tail.max.z)<.1)
+  assert.ok(front[0]<head.max.x&&front[1]>head.min.y&&front[1]<head.max.y&&front[2]>=head.min.z-.03&&front[2]<=head.max.z)
+  assert.ok(rear[0]<tail.max.x&&rear[1]>tail.min.y&&rear[1]<tail.max.y&&rear[2]>=tail.min.z&&rear[2]<=tail.max.z+.03)
   const [track,z0,z1,size]=wheelSpots.Patrol,tyre=boxOf(parts.get('wheel_tyre'))
   assert.ok(Math.abs(z1-z0-vehicles.Car.wheelbase)<.05);assert.ok(Math.abs(tyre.max.y-size/2)<.006)
   assert.ok(track+tyre.max.x<=officialSizes.Patrol[0]/2+.01,'the tyres stay under the arches')

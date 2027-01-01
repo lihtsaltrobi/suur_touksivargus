@@ -29,12 +29,20 @@ function fixture(type,[part,role,x,y,z,w,h,more]){
   if(role==='none')return made('halogen','clear','none')
   return made(...s.front,role==='high'?'high':'low',s.ring&&role==='main'?'outline':round?'round':'rect')
 }
+const area=f=>f.lens.w*f.lens.h
 // {type: its fixtures, those of the right side and of the middle}.
-export const carFixtures=Object.fromEntries(Object.entries(places).map(([type,list])=>[type,list.map(q=>fixture(type,q))]))
+export const carFixtures=Object.fromEntries(Object.entries(places).map(([type,list])=>[type,winking(list.map(q=>fixture(type,q)))]))
+// A car without amber glass blinks with a lamp it has: wink: the day light or the high beam all of it, the headlight and the tail lamp with
+// the outer part of their glass (car-shine.js).
+function winking(list){
+  const f=faceOf(list)
+  if(!f.turnFront)(f.day??f.high??f.front).wink=true
+  if(!f.turnRear)f.rear.wink=true
+  return list
+}
 export const fixturesOf=type=>carFixtures[type]??carFixtures[wears[type]]
 
 // The places the light of a kind comes from (lamps.js): the one of each sort that shines furthest out, or null where it has no glass of its own.
-const area=f=>f.lens.w*f.lens.h
 function best(list,ok,score){let b=null;for(const f of list)if(ok(f)&&(!b||score(f)>score(b)))b=f;return b}
 export function faceOf(list){
   const ahead=f=>f.at[2]<0,end=f=>Math.abs(f.at[2])
@@ -46,8 +54,8 @@ export function faceOf(list){
     rear:best(list,f=>f.part==='tail'&&f.role==='main',area),
     back:best(list,f=>f.role==='back',area),
     // Not the repeaters on the wings and mirrors.
-    turnFront:best(list,f=>f.role==='turn'&&ahead(f)&&f.at[2]<nose+.75,f=>area(f)+.02*end(f)),
-    turnRear:best(list,f=>f.role==='turn'&&!ahead(f)&&f.at[2]>tail-.75,f=>area(f)+.02*end(f)),
+    turnFront:list.find(f=>f.wink&&ahead(f))??best(list,f=>f.role==='turn'&&ahead(f)&&f.at[2]<nose+.75,f=>area(f)+.02*end(f)),
+    turnRear:list.find(f=>f.wink&&!ahead(f))??best(list,f=>f.role==='turn'&&!ahead(f)&&f.at[2]>tail-.75,f=>area(f)+.02*end(f)),
   }
 }
 export const faces=Object.fromEntries(Object.entries(carFixtures).map(([type,list])=>[type,faceOf(list)]))

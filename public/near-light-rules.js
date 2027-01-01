@@ -216,6 +216,10 @@ export const LAMP={
   // It has the pool already, so it takes only this share: enough for the kerbs and a dull patch on dry asphalt.
   flat:[.55,.8],rise:[.12,.5],slope:.05,ground:.2,
 }
+// B2410: the headlights of the nearest cars: one place in the list for the two lamps of a car. Its light is counted from the one nearer
+// to the surface, ahead only (the cone's cosines) and, over the cut-off of a low beam (so many metres of sine soft), no more than keep.
+// power: a metre off; rank: they count as further off than a street lamp; near: metres from the camera, for how many cars at most.
+export const CAR={power:30,reach:24,cone:[.84,.975],soft:.035,keep:.12,rank:1.9,near:36,most:3}
 // Signs and adverts: their light a metre off, metres they reach, metres out from the wall. Dimmer than lamps, and they
 // give way to them (near-light.js offer: rank makes them count as further off).
 export const SIGNS={letters:{power:3.2,reach:8},box:{power:4.5,reach:9},neon:{power:5,reach:9},light:{power:4,reach:7},shelter:{power:3,reach:6},
@@ -231,7 +235,7 @@ export function shineOf(c){
 // The nearest `most` of the lights offered, kept sorted in a list whose records are used again: offer(d) gives the record
 // to fill, or null when it is too far. cut: the distance at which a light counts nothing.
 export function nearest(){
-  const list=Array.from({length:LAMPS+1},()=>({d:0,x:0,y:0,z:0,r:0,g:0,b:0,reach:0,foot:0,hood:true}))
+  const list=Array.from({length:LAMPS+1},()=>({d:0,x:0,y:0,z:0,r:0,g:0,b:0,reach:0,foot:0,hood:true,dx:0,dy:0,dz:0,half:0,cut:0}))
   let n=0,most=LAMPS
   return {list,
     start(m){n=0;most=Math.min(m,LAMPS)},
@@ -249,20 +253,30 @@ export function nearest(){
   }
 }
 export const shareAt=(d,cut)=>1-smooth(cut*(1-LAMP.fade),cut,d)
-// The numbers of light q at the i-th vec4: place and reach (below zero: no hood), colour × power × share, its foot.
+// The numbers of light q at the i-th vec4: place and reach (below zero: no hood), colour × power × share, its foot, and the way a headlight
+// shines (none: 0), with how far from the middle each of its two lamps stands (whole centimetres) and the sine of its cut-off in one number.
+export const PER_LAMP=3
+const pair=(half,cut)=>Math.round(half*100)+Math.min(.99,Math.max(0,.5+cut/2))
 export function packLamp(out,i,q,share){
   const o=i*4
   out[o]=q.x;out[o+1]=q.y;out[o+2]=q.z;out[o+3]=q.hood?q.reach:-q.reach
   out[o+4]=q.r*share;out[o+5]=q.g*share;out[o+6]=q.b*share;out[o+7]=q.foot
+  out[o+8]=q.dx;out[o+9]=q.dy;out[o+10]=q.dz;out[o+11]=q.dx||q.dz?pair(q.half,q.cut):0
 }
 // The light (irradiance over the light's colour × power) of q on a face at `at` looking along n.
 export function lampOn(q,at,n){
-  const v={x:q.x-at.x,y:q.y-at.y,z:q.z-at.z},r=v.x*v.x+v.y*v.y+v.z*v.z,d=Math.sqrt(r)
+  const v={x:q.x-at.x,y:q.y-at.y,z:q.z-at.z}
+  let beam=1
+  if(q.dx||q.dz){
+    const s=q.half*(v.x*-q.dz+v.z*q.dx>0?-1:1);v.x+=-q.dz*s;v.z+=q.dx*s
+    const l=Math.hypot(v.x,v.y,v.z);beam=smooth(...CAR.cone,-(v.x*q.dx+v.y*q.dy+v.z*q.dz)/l)*(1-(1-CAR.keep)*smooth(q.cut,q.cut+CAR.soft,-v.y/l))
+  }
+  const r=v.x*v.x+v.y*v.y+v.z*v.z,d=Math.sqrt(r)
   if(d>=q.reach||!d)return 0
   const k=(n.x*v.x+n.y*v.y+n.z*v.z)/d,w=1-(r/(q.reach*q.reach))**2,[a,b]=LAMP.flat
   if(k<=0)return 0
   const ground=1-smooth(a,b,n.y)*(1-smooth(...LAMP.rise,at.y-q.foot-LAMP.slope*d))*(1-LAMP.ground)
-  return k*w*w/(r+LAMP.soft)*(q.hood?smooth(...LAMP.hood,v.y/d):1)*ground
+  return k*w*w/(r+LAMP.soft)*(q.hood?smooth(...LAMP.hood,v.y/d):1)*ground*beam
 }
 // B1249: the plain surfaces (NEAR_PLAIN: no clear coat, sheen or the like) take three.js's own answer to a light
 // (BRDF_GGX_Multiscatter) written out here: what does not change from lamp to lamp is worked out once before the loop, in the
@@ -283,12 +297,14 @@ if ( nearLights[ 0 ].x > 0.0 && roomIn < 1.0 ) {
 	#endif
 	for ( int i = 0; i < ${LAMPS}; i ++ ) {
 		if ( float( i ) >= nearLights[ 0 ].x ) break;
-		vec4 a = nearLights[ ${first} + i * 2 ], b = nearLights[ ${first+1} + i * 2 ];
+		vec4 a = nearLights[ ${first} + i * ${PER_LAMP} ], b = nearLights[ ${first+1} + i * ${PER_LAMP} ], c = nearLights[ ${first+2} + i * ${PER_LAMP} ];
 		vec3 v = a.xyz - cameraPosition - nearAt;
+		if ( c.w > 0.0 ) { float s = dot( v.xz, vec2( - c.z, c.x ) ); v.xz -= vec2( - c.z, c.x ) * ( sign( s ) * floor( c.w ) * 0.01 ); }
 		float r = dot( v, v ), w = 1.0 - r * r / ( a.w * a.w * a.w * a.w ), d = sqrt( r ), k = dot( v, nearNormal ) / d;
 		if ( w > 0.0 && k > 0.0 ) {
 			v /= d;
 			w *= w / ( r + ${F(LAMP.soft)} ) * ( 1.0 - roomIn ) * ( 1.0 - nearFlat * ( 1.0 - smoothstep( ${F(LAMP.rise[0])}, ${F(LAMP.rise[1])}, cameraPosition.y + nearAt.y - b.w - ${F(LAMP.slope)} * d ) ) );
+			if ( c.w > 0.0 ) { float up = fract( c.w ) * 2.0 - 1.0; w *= smoothstep( ${F(CAR.cone[0])}, ${F(CAR.cone[1])}, - dot( v, c.xyz ) ) * ( 1.0 - ${F(1-CAR.keep)} * smoothstep( up, up + ${F(CAR.soft)}, - v.y ) ); }
 			if ( a.w > 0.0 ) w *= smoothstep( ${F(LAMP.hood[0])}, ${F(LAMP.hood[1])}, v.y );
 			#ifdef NEAR_PLAIN
 			w *= k;

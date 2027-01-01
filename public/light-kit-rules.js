@@ -10,6 +10,7 @@
 // lens    shape 'round' | 'rect' | 'strip' | 'outline' (a ring that shines round the lamp in its middle); w, h metres; glass 'clear' | 'ribbed' | 'frosted' | 'red' | 'amber'
 // source  what shines in it (SOURCES)
 // beam    what comes out of it (BEAMS)
+// wink    it is its side's indicator too (WINKS)
 const clamp=v=>Math.max(0,Math.min(1,v)),smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)}
 
 // colour: linear, its brightest part 1. size: metres across, of what shines itself. rise, fall: seconds until it is lit and dark. flare: a lit gas
@@ -61,15 +62,16 @@ export function lookOf(f){
   return LOOKS.clear
 }
 // Sizes go in steps of a seventh, from 3 cm to 2.2 m.
+export const WINKS=16 // on top of the look: this lamp is the indicator too
 const sizeStep=v=>Math.max(0,Math.min(31,Math.round(Math.log2(Math.max(v,.03)/.03)*5)))
 export const sizeOf=n=>.03*2**(n/5)
 // A fixture as the two whole numbers a baked corner carries beside its place in the lens (car-shine-rules.js lensCorners).
 export function codeOf(f){
   const {w,h,shape}=f.lens
-  return [sizeStep(w)+32*ROLES.indexOf(f.role)+256*(shape==='round'||shape==='outline'?1:0),sizeStep(h)+32*lookOf(f)]
+  return [sizeStep(w)+32*ROLES.indexOf(f.role)+256*(shape==='round'||shape==='outline'?1:0),sizeStep(h)+32*(lookOf(f)+(f.wink?WINKS:0))]
 }
 // And back, for the tests: what the shader reads.
-export const readCode=([a,b])=>({w:sizeOf(a%32),role:ROLES[Math.floor(a/32)%8],round:Math.floor(a/256)%2===1,h:sizeOf(b%32),look:Math.floor(b/32)})
+export const readCode=([a,b])=>({w:sizeOf(a%32),role:ROLES[Math.floor(a/32)%8],round:Math.floor(a/256)%2===1,h:sizeOf(b%32),look:Math.floor(b/32)%WINKS,wink:b>=32*WINKS})
 // How strongly a fixture of a car shines in a state by the share of night, as the shader has it: 0 dark.
 // levels: lensGlow's {core, head, tail, brake}. side: -1 left, 1 right. tail: it is a tail lamp.
 export function litAt(role,state,levels,{side=1,tail=false}={}){
@@ -109,7 +111,7 @@ float kitBand(float v,float half_,float px){return clamp((half_-abs(v))/px+.5,0.
 // fine: 1 near by, 0 where a pixel covers the small things.
 void kitGlass(vec2 at,float code,vec3 ray,float px,vec3 tint,out vec3 seen,out float src,out float body,out float ring,out float rim){
   vec2 size=.015*exp2(vec2(mod(code,32.),mod(floor(code/512.),32.))*.2);
-  float round_=mod(floor(code/256.),2.),look=floor(code/16384.),R=min(size.x,size.y),fine=1.-smoothstep(.0025,.009,px),mid=1.-smoothstep(.008,.03,px);
+  float round_=mod(floor(code/256.),2.),look=mod(floor(code/16384.),16.),R=min(size.x,size.y),fine=1.-smoothstep(.0025,.009,px),mid=1.-smoothstep(.008,.03,px);
   vec2 m=at*size,in_=ray.xy/max(abs(ray.z),.45);
   float e=round_>.5?length(at):max(abs(at.x),abs(at.y));
   rim=smoothstep(.84,1.,e)*mid;ring=0.;

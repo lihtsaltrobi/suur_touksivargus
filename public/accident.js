@@ -12,7 +12,7 @@ import {wheelSpots} from './tyres.js'
 import {wardrobe} from './crowd.js'
 import {stepNpc} from './npc-motion.js'
 import {hulls} from './thing-rules.js'
-import {winkers} from './lamp-rules.js'
+import {loose} from './lamp-rules.js'
 import {lastHit,sliding} from './physics.js'
 import {course,along,lasts} from './shoved-rules.js' // B1996
 import {able,send,guess,told,draw as tumbling,righted,upright,wrecksMet} from './accident-tumble.js' // B2329
@@ -68,7 +68,7 @@ function bind(rec){
   a.position.set(rec.x,town.height(rec.x,rec.z,a.position.y)+.08,rec.z);a.rotation.y=rec.a
   if(!a.userData.lamps){
     const g=new T.Group();g.userData.amber=true // B2267: its light is drawn by lamps.js
-    for(const s of [-1,1])for(const [x,y,z] of winkers(rec.type)){const m=new T.Mesh(lampGeo,lampMat);m.position.set(s*x,y,z);g.add(m)}
+    for(const s of [-1,1])for(const [x,y,z] of loose(rec.type)){const m=new T.Mesh(lampGeo,lampMat);m.position.set(s*x,y,z);g.add(m)}
     a.add(g);a.userData.lamps=g
   }
   // B1783: dented where it was hit until it is back in the traffic.

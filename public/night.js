@@ -12,7 +12,7 @@ import {windows,rooms} from './lit-windows.js'
 import {roomsOn} from './room-rules.js'
 import {carLight} from './car-shine.js'
 import {cabinOn} from './car-shine-rules.js'
-import {layer,texture,glowTexture,simple,rise as rest,keeper} from './lamps.js'
+import {layer,texture,glowTexture,simple,rise as rest,keeper,beams} from './lamps.js'
 import {poolsLater,glowsLater} from './effect-view.js'
 import {forecast} from './weather.js'
 import {now} from './season.js'
@@ -26,7 +26,7 @@ import {wet} from './wet.js'
 import {pool,drawnOut} from './wet-rules.js'
 import {glint} from './wet-reflect.js'
 import {slotOf,screenAd,ads,tall} from './ads-rules.js'
-import {LAMP,SIGNS,SHIP,shineOf} from './near-light-rules.js'
+import {LAMP,SIGNS,SHIP,CAR,shineOf} from './near-light-rules.js'
 import {offer,lampsStart,lampsDone} from './near-light.js'
 import {signClock} from './shop-signs.js'
 import {weekday} from './piro-rules.js'
@@ -87,12 +87,13 @@ function boards(t){
 }
 function put(d,x,y,z,foot,[r,g,b],power,reach,hood){
   const q=offer(d);if(!q)return
-  q.x=x;q.y=y;q.z=z;q.foot=foot;q.r=r*power;q.g=g*power;q.b=b*power;q.reach=reach;q.hood=hood
+  q.x=x;q.y=y;q.z=z;q.foot=foot;q.r=r*power;q.g=g*power;q.b=b*power;q.reach=reach;q.hood=hood;q.dx=q.dy=q.dz=q.half=q.cut=0
+  return q
 }
 // B1210: the lamps first (lit and laid by street(), nearest first), then the signs and the adverts.
 const neon={r:0,g:0,b:0}
 function shineAround(minutes,cam){
-  if(!lampsStart(close.length>0||litLevel.value>0)){lampsDone();return false}
+  if(!lampsStart(close.length>0||litLevel.value>0||beams.length>0)){lampsDone();return false}
   let n=0
   for(let i=0;i<close.length&&n<12;i++){
     const {l,d,seed}=close[i],level=lampLevel(minutes,seed)
@@ -119,6 +120,12 @@ function shineAround(minutes,cam){
         put(d,b.x,b.y,b.z,b.foot,b.s?b.shine[(adClock.value+b.s.phase)%b.shine.length]:b.shine,b.K.power*k,b.K.reach,false)
       }
     }
+  }
+  // B2410: what stands in a car's headlights. They are of the picture before (lamps.js comes after), which nobody sees on a wall.
+  let cars=0
+  for(const b of beams)if(!b.own&&b.d<CAR.near&&cars<CAR.most){
+    const c=b.colour,q=put(b.d*CAR.rank,b.x,b.y,b.z,b.foot,[c.r,c.g,c.b],b.level*CAR.power*(1-b.d/CAR.near),CAR.reach,false)
+    if(q){cars++;q.dx=b.dx;q.dy=b.dy;q.dz=b.dz;q.half=Math.hypot(b.sx,b.sz);q.cut=b.cut}
   }
   lampsDone();return true
 }

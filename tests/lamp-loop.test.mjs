@@ -54,7 +54,7 @@ test('driving down a street no lamp pops: each comes in and goes out at nothing 
   }
 })
 test('a lamp near the camera lights a wall the same wherever the camera stands',()=>{
-  const out=new Float32Array(8),read=x=>{const near=seen(x);for(let i=0;i<near.count;i++){const q=near.list[i];if(q.x===56){packLamp(out,0,q,shareAt(q.d,near.cut));return [...out]}}}
+  const out=new Float32Array(12),read=x=>{const near=seen(x);for(let i=0;i<near.count;i++){const q=near.list[i];if(q.x===56){packLamp(out,0,q,shareAt(q.d,near.cut));return [...out]}}}
   assert.deepEqual(read(56),read(50));assert.deepEqual(read(56),read(63))
 })
 test('the nearest are taken in whatever order they are offered, and the list makes no new records',()=>{
@@ -83,6 +83,6 @@ test('a sign lights the wall beside it with its own colour, not a farther one, a
 })
 test('no number of a light left out reaches the shader, whose loop stops at the count and passes over the rooms',()=>{
   const c=patchChunks(ShaderChunk,'',13),all=Object.values(c).join('\n')
-  assert.match(all,/>= nearLights\[ 0 \]\.x \) break/);assert.match(all,/roomIn < 1\.0/);assert.match(all,/nearLights\[ 14 \+ i \* 2 \]/)
+  assert.match(all,/>= nearLights\[ 0 \]\.x \) break/);assert.match(all,/roomIn < 1\.0/);assert.match(all,/nearLights\[ 14 \+ i \* 3 \]/)
   assert.ok(!/undefined|NaN/.test(all))
 })

@@ -5,7 +5,7 @@
 import {mover,decide,frame,reset,moving,sideBlocked,lanesAt,edgeAt,gridding,zoning,inZone,mayRound,clearPass,blink,passNeed,BOOST} from './overtake-rules.js'
 import {nearbyPeople} from './spacing.js'
 import {T} from './art.js'
-import {winkers} from './lamp-rules.js' // B2267
+import {loose} from './lamp-rules.js' // B2267
 import {town,net,testApi} from './game.js'
 
 export const overtakes={changes:0,passes:0,backs:0,aborts:0,cancels:0,refused:0}
@@ -96,7 +96,7 @@ function lampsOf(car){
   if(b)return b
   b={left:new T.Group(),right:new T.Group(),on:false}
   for(const [g,s] of [[b.left,-1],[b.right,1]]){
-    for(const [x,y,z] of winkers(car.type)){const m=new T.Mesh(lampGeo,amber);m.position.set(s*x,y,z);m.castShadow=false;g.add(m)}
+    for(const [x,y,z] of loose(car.type)){const m=new T.Mesh(lampGeo,amber);m.position.set(s*x,y,z);m.castShadow=false;g.add(m)}
     g.visible=false;g.name='Suunatuled';car.actor.add(g)
   }
   car.actor.userData.blinkers=b

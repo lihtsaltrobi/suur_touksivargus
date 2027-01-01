@@ -75,11 +75,26 @@ const fallOff=`fn lightFade(far:f32,reach:f32,power:f32)->f32{
   let edge=clamp(1.-part*part*part*part,0.,1.);
   return fade*edge*edge;
 }`
+// B2410: a lamp with a cone; with a fraction in its reach it is the player's two headlights (lamp-rules.js twin, the same sums).
+const coneText=`fn lightCone(to:vec3<f32>,axis:vec3<f32>,wide:f32,full:f32,reach:f32)->f32{
+  let plain=smoothstep(wide,full,dot(normalize(to),axis));
+  let half_=fract(reach);
+  if(half_<=.01){return plain;}
+  let up=(camera.view*vec4<f32>(0.,1.,0.,0.)).xyz;
+  let right=normalize(cross(up,axis));
+  let u=normalize(to+right*half_);
+  let v=normalize(to-right*half_);
+  let a=dot(u,axis);
+  let b=dot(v,axis);
+  let lit=.5*(smoothstep(wide,full,a)+smoothstep(wide,full,b))+.45*(smoothstep(.982,.9995,a)+smoothstep(.982,.9995,b));
+  if(reach>=100.){return lit;}
+  return lit*(1.-.75*smoothstep(0.,.025,dot(axis-.5*(u+v),up)-.055-.04*smoothstep(0.,.12,-dot(u,right))));
+}`
 // kinds: a letter for each light in the order of the common buffer: D a sun, with S if text.js's shade_0() has worked out its
 // shadow, with C under the clouds; H a hemisphere, K one whose part the sky's own text does (near-light.js), A an even light, P a lamp, T a lamp with a cone.
 // near: whether the rooms' text stands before (n_roomIn: how far inside a lit room; the sun does not get there).
 export function lightsText(kinds,{near}){
-  const all=kinds.match(/[DHKAPT][SC]*/g)??[],lines=[],indirect=[];let far=false,cloud=false
+  const all=kinds.match(/[DHKAPT][SC]*/g)??[],lines=[],indirect=[];let far=false,cloud=false,cones=false
   all.forEach((k,i)=>{
     const c=at(i,0),way=at(i,1),place=at(i,2),low=at(i,3)
     if(k[0]==='D'){
@@ -88,12 +103,13 @@ export function lightsText(kinds,{near}){
       lines.push(`  lightFrom(${way}.xyz,${parts.join('*')});`)
     }else if(k==='P'||k==='T'){
       far=true
-      const cone=k==='T'?`*smoothstep(${place}.w,${low}.w,dot(way,${way}.xyz))`:''
+      if(k==='T')cones=true
+      const cone=k==='T'?`*lightCone(to,${way}.xyz,${place}.w,${low}.w,${c}.w)`:''
       lines.push(`  {let to=${place}.xyz-viewAt;let long=length(to);let way=to/long;lightFrom(way,${c}.xyz${cone}*lightFade(long,${c}.w,${way}.w));}`)
     }else if(k==='A')indirect.push(`  irradiance+=${c}.xyz;`)
     else if(k==='H')indirect.push(`  irradiance+=mix(${low}.xyz,${c}.xyz,dot(normalize((vec4<f32>(lightNormal,0.)*camera.view).xyz),${way}.xyz)*.5+.5);`)
   })
-  return {head:(far?fallOff+'\n':'')+(cloud?cloudText:''),direct:lines.join('\n'),indirect:indirect.join('\n')}
+  return {head:(far?fallOff+'\n':'')+(cones?coneText+'\n':'')+(cloud?cloudText:''),direct:lines.join('\n'),indirect:indirect.join('\n')}
 }
 // The clouds' shadows on the sun's light (cloudshade.js): nothing above the clouds is in them.
 const cloudText=`fn cloudLit()->f32{

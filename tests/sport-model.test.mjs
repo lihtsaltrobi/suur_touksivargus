@@ -45,10 +45,8 @@ test('a driven sports car is one baked mesh with glass, lamps, paint and four wh
   }
 })
 test('the lamps light up where the model has them',()=>{
-  const g=blender.Sport.get('head').toNonIndexed().attributes.position,s=[0,0,0];let n=0
-  for(let i=0;i<g.count;i++)if(g.getY(i)>.55&&g.getX(i)>0){s[0]+=g.getX(i);s[1]+=g.getY(i);s[2]+=g.getZ(i);n++}
-  const lens=s.map(v=>v/n),{front,rear}=spots.Sport
-  assert.ok(Math.abs(lens[0]-front[0])<.05&&Math.abs(lens[1]-front[1])<.05&&front[2]<lens[2]&&front[2]>lens[2]-.1,lens.join(' '))
+  const {front,rear}=spots.Sport,h=box(blender.Sport.get('head')) // (to the centimetre: light-kit.test.mjs)
+  assert.ok(front[0]>.5&&front[0]<h.max.x&&front[1]>h.min.y&&front[1]<h.max.y&&front[2]>=h.min.z&&front[2]<h.max.z)
   const t=box(blender.Sport.get('tail'))
-  assert.ok(rear[0]<t.max.x&&rear[1]>t.min.y&&rear[1]<t.max.y&&rear[2]>=t.max.z)
+  assert.ok(rear[0]<t.max.x&&rear[1]>t.min.y&&rear[1]<t.max.y&&rear[2]>t.min.z&&rear[2]<=t.max.z)
 })

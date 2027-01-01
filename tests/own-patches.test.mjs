@@ -222,7 +222,7 @@ test('B1879: the far skyline\'s own lines are WGSL too',async()=>{
 })
 test('B2002: the rooms and lamps of near-light.js are WGSL too, from the text WebGL has',async()=>{
   const {nearGlsl,roomGlsl,patchChunks}=await import('../public/near-light-rules.js'),{nearWgsl}=await import('../public/own/patches.js')
-  const head='uniform vec4 nearLights[29];\n'+roomGlsl(1),text=nearGlsl(head,13,'SECTION_SPLIT')
+  const head='uniform vec4 nearLights[37];\n'+roomGlsl(1),text=nearGlsl(head,13,'SECTION_SPLIT')
   for(const defines of [{RE_Direct:'',STANDARD:'on'},{RE_Direct:''},{RE_Direct:'',STANDARD:'on',NEAR_OUTSIDE:''}]){
     const t=nearWgsl(text,defines),all=t.code+t.parts.join('')
     assert.equal(t.parts.length,2);assert.match(t.parts[0],/n_nearRooms\(/);assert.match(t.parts[1],/n_nearLit/)

@@ -40,10 +40,10 @@ test('a lamp is seen from its own side and fades out far away; the pool fades at
 
 // B1641: the pools of light on the ground light what they fall on and lie on it; the headlights' a patch of beam.
 test('B1641 a car\'s headlight pool is a patch of beam in front of it, never a white sheet down the road',async()=>{
-  const {BEAM,beamLevel,GRID,corner,FALL}=await import('../public/lamp-rules.js')
+  const {BEAM,beamLevel,GRID,corner}=await import('../public/lamp-rules.js')
   assert.ok(BEAM.long<30&&BEAM.wide<17&&BEAM.smallLong<16&&BEAM.smallWide<8,'shorter and narrower than B1225')
   assert.ok(BEAM.level<.55&&BEAM.rear<.5)
-  assert.ok(FALL>1.7,'falls off sooner towards its far end')
+  assert.ok(pool(.12,.9)<.06*pool(.12,.25),'falls off towards its far end')
   assert.ok(pool(0,.9)<pool(0,.5)*.35)
   assert.equal(beamLevel(1,0),1)
   assert.ok(Math.abs(beamLevel(1,1)-BEAM.snow)<1e-12&&BEAM.snow<1)

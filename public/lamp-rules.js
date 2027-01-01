@@ -1,12 +1,10 @@
 // B1225: the lamps of everything that drives. Pure rules and places for lamps.js, so node tests check them.
 // front and rear: [x, y, z] of the lamp on the right side of a body that faces -z; x 0 is a single lamp.
 import {table} from './car-types.js'
+import {carSpots,faceFor} from './car-lamps-rules.js'
+import {beamPatch,BEAMS} from './light-kit-rules.js' // B2410
 export const spots={
-  ...table(c=>c.lamps), // B2127: the cars, car-types.js; each lamp's point lies on the lens of its model
-  Hatch:{front:[.62,.74,-2.1],rear:[.72,.9,2.06]},Touring:{front:[.62,.74,-2.1],rear:[.72,.91,2.32]}, // B1616: hatch.glb
-  Van:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},
-  Patrol:{front:[.66,.71,-2.17],rear:[.76,.87,2.2]},
-  PatrolVan:{front:[.72,.86,-2.32],rear:[.92,1.2,2.33]},
+  ...table(c=>c.lamps),...carSpots,PatrolVan:carSpots.Van, // B2410: the cars, where the glass of their models is (car-lamps-rules.js); car-types.js for one not yet measured
   Truck:{front:[.93,.84,-4.09],rear:[1.03,.86,4.12]},
   Rig:{front:[.93,.9,-3.03],rear:[.95,.86,3.04]},
   Timber:{front:[.93,.9,-4.63],rear:[1.02,.86,4.62]},
@@ -89,14 +87,10 @@ export const tailSize=(braked,night)=>(braked?TAIL.brakeSize:TAIL.size)*(1+TAIL.
 // player's own car is seen from 4-8 m) and burnt them white. From HEAD_NEAR[1] metres on it is as large as ever.
 export const HEAD_NEAR=[8,35],headLeast=.42
 export const nearGlow=d=>{const t=clamp((d-HEAD_NEAR[0])/(HEAD_NEAR[1]-HEAD_NEAR[0]));return headLeast+(1-headLeast)*t*t*(3-2*t)}
-// The pool of the two front lamps on the road: across -1..1, along 0..1. B1641: it falls off sooner towards its far
-// end (end^2.4, was 1.7), a patch of beam in front of the car rather than a sheet of light down the road.
-export const FALL=2.4
-export function pool(across,along){
-  const w=.17+.36*along,lobe=x=>Math.exp(-(((across-x*w)/w)**2)*2.4)
-  const start=clamp(along/.14),end=clamp((1-along)/.85)
-  return clamp((lobe(-.42)+lobe(.42))*.62*start*start*(3-2*start)*end**FALL*clamp((1-Math.abs(across))*3))
-}
+// The pool of the two front lamps on the road: across -1..1, along 0..1.
+// B2410: two of the patches below side by side, so a car looks the same as it comes within NEAR.
+const ASIDE=.63 // metres from a car's middle to its lamp, about
+export const pool=(across,along)=>{const x=across*BEAM.wide/2,w=LONE.wide/2;return clamp(lone((x-ASIDE)/w,along)+lone((x+ASIDE)/w,along))}
 // B1641: the pools of light on the ground (the headlights' here, the street lamps' in night.js) light what they fall
 // on instead of being added to it: the picture there is multiplied by 1 + the pool (lamps.js layer), so dark asphalt
 // gains little, a red lane stays red and snow, which sends back most of the light, gains most, and a pool can at most
@@ -107,11 +101,8 @@ export const BEAM={long:20,wide:10,smallLong:11,smallWide:5.5,level:.32,rearLong
 // B2267: one lamp's own patch, for the vehicles within NEAR metres of the camera: it starts as wide as the lens, right in front
 // of that lamp, and opens towards the far end, so the road shows two patches that melt into one some metres on. across -1..1
 // over LONE.wide metres, along 0..1; two of them side by side are as bright as the pair's one patch (pool) is there.
-export const NEAR=42,LONE={wide:7,rearWide:2.4,rearLong:3}
-export function lone(across,along){
-  const w=.075+.56*along,start=clamp(along/.05),end=clamp((1-along)/.85)
-  return clamp(Math.exp(-((across/w)**2)*1.5)*(1-.5*along)*start*start*(3-2*start)*end**FALL*clamp((1-Math.abs(across))*4))
-}
+export const NEAR=42,LONE={wide:7,rearWide:2.4,rearLong:3,far:BEAMS.high.long} // far: with the high beams
+export const lone=beamPatch // B2410: light-kit-rules.js
 // The patch of a tail lamp or an indicator: from the lens outwards, soft all round.
 export function stub(across,along){
   const w=.16+.5*along,start=clamp(along/.08)
@@ -130,18 +121,33 @@ export function twin(chunk){
 		float lampHalf = fract( spotLight.distance );
 		if ( lampHalf > .01 ) {
 			vec3 lampSide = normalize( cross( ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz, spotLight.direction ) ) * lampHalf;
-			float lampA = dot( normalize( lVector + lampSide ), spotLight.direction ), lampB = dot( normalize( lVector - lampSide ), spotLight.direction );
+			vec3 lampUp = ( viewMatrix * vec4( 0., 1., 0., 0. ) ).xyz, lampU = normalize( lVector + lampSide ), lampV = normalize( lVector - lampSide );
+		float lampA = dot( lampU, spotLight.direction ), lampB = dot( lampV, spotLight.direction );
 			spotAttenuation = .5 * ( getSpotAttenuation( spotLight.coneCos, spotLight.penumbraCos, lampA ) + getSpotAttenuation( spotLight.coneCos, spotLight.penumbraCos, lampB ) )
 				+ .45 * ( smoothstep( .982, .9995, lampA ) + smoothstep( .982, .9995, lampB ) );
+			// B2410: a low beam ends sharply above, a little higher on the right.
+			if ( spotLight.distance < 100. ) spotAttenuation *= 1. - .75 * smoothstep( 0., .025, dot( spotLight.direction - .5 * ( lampU + lampV ), lampUp ) - .055 - .04 * smoothstep( 0., .12, - dot( lampU, normalize( lampSide ) ) ) );
 		}`)
 }
 // B2267: an indicator's lamp stands this far outside the headlight's or tail lamp's point; its glow and its patch's strength.
 export const WINK={out:.1,size:.42,pool:.34}
-// Where the amber lamp itself is drawn on the right side of a kind (overtake.js, accident.js), front and rear: beside the
-// lens and as deep in the body's corner as it reaches back there.
+// Where the indicators of a kind are on its right side, front and rear. B2410: the glass of its model, or, where it has none of its own,
+// beside the lens and as deep in the body's corner as it reaches back there (overtake.js and accident.js hang an amber lamp there: loose).
 export function winkers(kind){
+  const face=faceFor(kind);if(face)return [face.turnFront.at,face.turnRear.at]
   const {front:f,rear:r}=spots[kind]||spots.Car
   return [[f[0]+WINK.out,f[1],f[2]+.07],[r[0]+WINK.out,r[1],r[2]-.07]]
+}
+export const loose=kind=>faceFor(kind)?[]:winkers(kind)
+// B2410: the lamps of a kind the light comes from, as car-lamps-rules.js faceOf has them for the cars.
+const made=new Map()
+export function faceAt(kind){
+  let q=faceFor(kind)??made.get(kind)
+  if(!q){
+    const {front,rear}=spots[kind],[a,b]=winkers(kind),as=(at,source)=>({at,source,lens:{w:.15,h:.12}})
+    made.set(kind,q={front:as(front,'halogen'),rear:as(rear,'halogen'),turnFront:as(a,'halogen'),turnRear:as(b,'halogen'),back:as([rear[0]-.14,rear[1]-.04,rear[2]],'halogen')})
+  }
+  return q
 }
 // B1716: in the deep night (0-1, light-rules.js deep) the road is nearly black, so the pools are this much stronger.
 export const beamGain=(deep=0,snow=0)=>1+(BEAM.night-1)*clamp(deep)*(1-.6*clamp(snow))

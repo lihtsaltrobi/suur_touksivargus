@@ -38,9 +38,9 @@ for(const m of [seaMaterial,pondMaterial])Object.assign(m.uniforms,fogUniforms)
 
 const able=()=>drawsFloats(renderer)
 export const volfog={on:true,tier:0,want:null,now:{halos:0,rays:0,density:0,patches:0,clear:0},drift:[0,0],lights:0,drawn:false,ms:0,view:false}
-const lamp=new T.Color(0xffc37a),white=new T.Color(0xfff1cf),c=new T.Color()
-const N=MAX_LIGHTS,at=[],way=[],colour=[]
-for(let i=0;i<N;i++){at.push(new T.Vector4());way.push(new T.Vector4());colour.push(new T.Vector4())}
+const lamp=new T.Color(0xffc37a),c=new T.Color()
+const N=MAX_LIGHTS,at=[],way=[],side=[],colour=[]
+for(let i=0;i<N;i++){at.push(new T.Vector4());way.push(new T.Vector4());side.push(new T.Vector4(0,0,0,9));colour.push(new T.Vector4())}
 const even=new T.Vector3()
 let count=0,sun=null
 
@@ -59,13 +59,13 @@ onFrame(612,dt=>{
   if(!plan||n.density<=least.density||n.halos<=least.light)return
   // The nearest lit street lamps and the cars with their headlights on, each fading out before it drops from the list.
   for(const l of pick(nearLamps,plan.lamps,LAMP.reach)){
-    at[count].set(l.x,l.y,l.z,1/LAMP.range);way[count].set(0,-1,0,LAMP.edge)
+    at[count].set(l.x,l.y,l.z,1/LAMP.range);way[count].set(0,-1,0,LAMP.edge);side[count].set(0,0,0,9)
     c.copy(lamp).multiplyScalar(l.level*l.w*LAMP.power*n.halos);colour[count++].set(c.r,c.g,c.b,LAMP.spill)
   }
   for(const b of pick(beams,plan.cars,BEAM.reach)){
     const y=b.dy-BEAM.droop,k=1/Math.hypot(b.dx,y,b.dz)
-    at[count].set(b.x,b.y,b.z,1/BEAM.range);way[count].set(b.dx*k,y*k,b.dz*k,BEAM.edge)
-    c.copy(white).multiplyScalar(b.level*b.w*BEAM.power*n.halos);colour[count++].set(c.r,c.g,c.b,BEAM.spill)
+    at[count].set(b.x,b.y,b.z,1/BEAM.range);way[count].set(b.dx*k,y*k,b.dz*k,BEAM.edge);side[count].set(b.sx,b.sy,b.sz,b.cut)
+    c.copy(b.colour).multiplyScalar(b.level*b.w*BEAM.power*n.halos);colour[count++].set(c.r,c.g,c.b,BEAM.spill)
   }
 })
 export const wanted=()=>volfog.on&&!G.deep&&able()&&!!planFor(volfog.tier)&&active({density:volfog.now.density,halos:count?volfog.now.halos:0,rays:volfog.now.rays})
@@ -76,7 +76,7 @@ const shared={depthMap:{value:null},clip:{value:new T.Vector2()}}
 const programs={}
 const program=plan=>programs[plan.steps+'/'+plan.taps]||=pass(passGlsl({lights:N,taps:plan.taps,steps:plan.steps}),{...shared,
   full:{value:new T.Vector2()},proj:{value:new T.Vector4()},camWorld:{value:camera.matrixWorld},
-  lightAt:{value:at},lightWay:{value:way},lightColor:{value:colour},lightCount:{value:0},
+  lightAt:{value:at},lightWay:{value:way},lightSide:{value:side},lightColor:{value:colour},lightCount:{value:0},
   medium:{value:new T.Vector4()},sunPatch:{value:new T.Vector4()},sunDrift:{value:new T.Vector2()},
   shadowMatrix:{value:new T.Matrix4()},sunShadow:{value:null},sunWay:{value:new T.Vector3(0,1,0)},sunColor:{value:new T.Vector3()},rayLow:{value:new T.Vector2(0,1)},
   shadowBias:{value:0},rayLength:{value:MEDIUM.march},lamp_g:{value:PHASE.lamp},sun_g:{value:PHASE.sun}})
@@ -149,4 +149,4 @@ export function scatter(city,width,height){
 Object.assign(fogLight,{wanted,scatter,passes})
 onSetup(()=>{canvas?.addEventListener('webglcontextrestored',()=>{raw=soft=null})})
 testApi({volfog:{state:volfog,wanted,get targets(){return raw?[[raw.width,raw.height]]:[]},get count(){return count},
-  get lights(){return Array.from({length:count},(_,i)=>({at:at[i].toArray(),way:way[i].toArray(),colour:colour[i].toArray()}))}}})
+  get lights(){return Array.from({length:count},(_,i)=>({at:at[i].toArray(),way:way[i].toArray(),side:side[i].toArray(),colour:colour[i].toArray()}))}}})

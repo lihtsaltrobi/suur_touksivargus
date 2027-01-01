@@ -56,5 +56,6 @@ test('B2267: the player\'s one light shines as from both lamps, and an indicator
   assert.ok(Math.abs(halfOf(reach(70,.6))-.6)<1e-9);assert.equal(halfOf(16),0);assert.ok(halfOf(reach(70,1.05))<1)
   const {ShaderChunk}=await import('../public/vendor/three.shaders.min.js'),s=twin(ShaderChunk.lights_pars_begin)
   assert.match(s,/fract\( spotLight\.distance \)/);assert.throws(()=>twin('void main(){}'))
-  const [f,r]=winkers('Car');assert.ok(Math.abs(f[0]-spots.Car.front[0]-WINK.out)<1e-9&&f[2]<-1.5&&r[2]>1.5)
+  const [f,r]=winkers('Car');assert.ok(f[0]>.3&&f[2]<-1.5&&r[0]>.3&&r[2]>1.5)
+  const [bus]=winkers('bus');assert.ok(Math.abs(bus[0]-spots.bus.front[0]-WINK.out)<1e-9)
 })

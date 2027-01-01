@@ -211,7 +211,7 @@ if(carPaint>.5&&vLens.x>.5){
 const on=bit=>`mod(floor(lensState/${bit}.),2.)`
 const lensLight=lampsOff=>`
 if(lensOn>.5&&vLens.z>.5){
-  float lensState=floor(vLens.z+.5),lensBase=mod(lensState,4.),lensRun=step(.5,lensBase),lensStop=1.-step(.5,abs(lensBase-2.)),lensRole=mod(floor(lensCode.x/32.),8.),lensLook=floor(lensCode.y/32.);
+  float lensState=floor(vLens.z+.5),lensBase=mod(lensState,4.),lensRun=step(.5,lensBase),lensStop=1.-step(.5,abs(lensBase-2.)),lensRole=mod(floor(lensCode.x/32.),8.),lensLook=floor(lensCode.y/32.),lensWink=step(15.5,lensLook)*(vSpot.x<0.?${on(LEFT)}:${on(RIGHT)});lensLook=mod(lensLook,16.);
   vec2 lensLit=vec2(0.); // of the source, of the glass
   if(lensRole<.5)lensLit=lensTail>.5?vec2(lensStop>.5?carLamps.w:carLamps.z*lensRun):vec2(carLamps.x,carLamps.y)*lensRun;
   else if(lensRole<1.5)lensLit=vec2(carLamps.x,carLamps.y)*lensRun*${on(HIGH)};
@@ -219,8 +219,11 @@ if(lensOn>.5&&vLens.z>.5){
   else if(lensRole>3.5&&lensRole<4.5)lensLit=vec2(1.4*(vSpot.x<0.?${on(LEFT)}:${on(RIGHT)}));
   else if(lensRole>4.5&&lensRole<5.5)lensLit=vec2(.9*step(${BACKING-.5},lensBase));
   else if(lensRole>6.5)lensLit=vec2(carLamps.w*lensStop);
+  // An indicator within another lamp: its outer part, or all of a small one.
+  if(lensRole<.5)lensWink*=step(.3,vLens.x*sign(vSpot.x));
+  if(lensWink>.5)lensLit=vec2(1.4);
   lensLit*=step(.001,carLamps.x)*(.5+.5*lensFace);
-  bool lensClear=lensLook<7.5&&lensTail<.5;vec3 lensHue=lensClear?kitTint(lensLook):vColor.rgb;
+  bool lensClear=lensLook<7.5&&lensTail<.5&&lensWink<.5;vec3 lensHue=lensWink>.5?vec3(1.,.33,.02):lensClear?kitTint(lensLook):vColor.rgb;
   totalEmissiveRadiance+=(lensHue*(min(lensBody*lensLit.y*(lensClear?.42:.6),1.)+lensRing*lensLit.x*.55)+(lensClear?lensHue:mix(lensHue,vec3(1.,.55,.3),.28))*lensSrc*lensLit.x*(lensClear?1.:.6))${lampsOff};
 }`
 // light: the numbers it reads; a wreck's are dark for good.

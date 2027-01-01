@@ -35,8 +35,8 @@ test('car.glb holds the body, a wheel and two plainer bodies in the proportions 
   // The front faces -z, and each lamp's glow (lamps.js) sits on its lens.
   const head=boxOf(parts.get('head')),tail=boxOf(parts.get('tail')),{front:f,rear:r}=spots.Car
   assert.ok(head.max.z<-1.5&&tail.min.z>1.3)
-  assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<head.min.z+.15,f+' '+head.min.z)
-  assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&Math.abs(r[2]-tail.max.z)<.08,r+' '+tail.max.z)
+  assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<=head.max.z,f+' '+head.min.z)
+  assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&r[2]>=tail.min.z&&r[2]<=tail.max.z+.03,r+' '+tail.max.z)
 })
 test('a driven car is one baked mesh with its glass, lamps, paint, four wheels and two wipers, no heavier than the taxi hatch',()=>{
   const o=vehicle(new T.Group(),'Car',0x1f5fd6),list=meshesOf(o);assert.equal(list.length,1);assert.equal(list[0].material,painted)
@@ -121,8 +121,8 @@ test('saloon.glb and wagon.glb hold a body, a wheel and two plainer bodies each,
     const [track,front,rear,size]=wheelSpots[type],tyre=boxOf(parts.get('wheel_tyre'))
     assert.ok(Math.abs(tyre.max.y-size/2)<.006);assert.ok(track+tyre.max.x<flank/2+.01);assert.ok(-front===rear)
     const head=boxOf(parts.get('head')),tail=boxOf(parts.get('tail')),{front:f,rear:r}=spots[type]
-    assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<head.min.z+.15,type+' '+f+' '+head.min.z)
-    assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&Math.abs(r[2]-tail.max.z)<.08,type+' '+r+' '+tail.max.z)
+    assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<=head.max.z,type+' '+f+' '+head.min.z)
+    assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&r[2]>=tail.min.z&&r[2]<=tail.max.z+.03,type+' '+r+' '+tail.max.z)
   }
   // Told apart by the back: behind the rear axle the saloon has a low boot, the estate its roof.
   const over=(type,z)=>new T.Raycaster(new T.Vector3(.2,3,z),new T.Vector3(0,-1,0)).intersectObject(new T.Mesh(blender[type].get('paint'),new T.MeshBasicMaterial({side:T.DoubleSide})))[0].point.y
@@ -144,8 +144,8 @@ test('estate.glb and suv.glb hold a body, a wheel and two plainer bodies each, i
     const [track,front,rear,size,roof]=wheelSpots[type],tyre=boxOf(parts.get('wheel_tyre'))
     assert.ok(Math.abs(tyre.max.y-size/2)<.007);assert.ok(track+tyre.max.x<flank/2+.01);assert.ok(-front===rear);assert.ok(roof>=max.y)
     const head=boxOf(parts.get('head')),tail=boxOf(parts.get('tail')),{front:f,rear:r}=spots[type]
-    assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<head.min.z+.15,type+' '+f+' '+head.min.z)
-    assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&Math.abs(r[2]-tail.max.z)<.08,type+' '+r+' '+tail.max.z)
+    assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<=head.max.z,type+' '+f+' '+head.min.z)
+    assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&r[2]>=tail.min.z&&r[2]<=tail.max.z+.03,type+' '+r+' '+tail.max.z)
     // Their mark: the tail lamps run up the rear pillars beside the window.
     const glass=boxOf(parts.get('glass'));assert.ok(tail.max.y>glass.max.y-.08&&tail.min.y<glass.min.y-.15,type+' '+tail.max.y)
   }
@@ -166,8 +166,8 @@ test('crossover.glb and coupe.glb hold a body, a wheel and two plainer bodies ea
     const [track,front,rear,size,roof]=wheelSpots[type],tyre=boxOf(parts.get('wheel_tyre'))
     assert.ok(Math.abs(tyre.max.y-size/2)<.007);assert.ok(track+tyre.max.x<flank/2+.01);assert.ok(-front===rear);assert.ok(roof>=max.y)
     const head=boxOf(parts.get('head')),tail=boxOf(parts.get('tail')),{front:f,rear:r}=spots[type]
-    assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<head.min.z+.15,type+' '+f+' '+head.min.z)
-    assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&Math.abs(r[2]-tail.max.z)<.08,type+' '+r+' '+tail.max.z)
+    assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<=head.max.z,type+' '+f+' '+head.min.z)
+    assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&r[2]>=tail.min.z&&r[2]<=tail.max.z+.03,type+' '+r+' '+tail.max.z)
   }
   // Told apart from the others: the crossover is lower and shorter than the SUV, the coupe the lowest but the Sport.
   assert.ok(hulls.SUV.high-hulls.Crossover.high>.08&&hulls.SUV.size[1]-hulls.Crossover.size[1]>.12)
@@ -204,8 +204,8 @@ test('pemm.glb, laada.glb, aiksamm.glb, aukude.glb, toidujota.glb, tosla.glb, hi
     const [track,ahead,rear,size,roof]=wheelSpots[type],tyre=boxOf(parts.get('wheel_tyre'))
     assert.ok(Math.abs(tyre.max.y-size/2)<.007);assert.ok(track+tyre.max.x<flank/2+.01,type);assert.ok(-ahead===rear&&Math.abs(rear*2-vehicles[type].wheelbase)<.01);assert.ok(roof>=max.y)
     const head=boxOf(parts.get('head')),tail=boxOf(parts.get('tail')),{front:f,rear:r}=spots[type]
-    assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<head.min.z+.15,type+' '+f+' '+head.min.z)
-    assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&Math.abs(r[2]-tail.max.z)<.08,type+' '+r+' '+tail.max.z)
+    assert.ok(f[0]<head.max.x&&f[1]>head.min.y&&f[1]<head.max.y&&f[2]>=head.min.z-.04&&f[2]<=head.max.z,type+' '+f+' '+head.min.z)
+    assert.ok(r[0]<tail.max.x&&r[1]>tail.min.y&&r[1]<tail.max.y&&r[2]>=tail.min.z&&r[2]<=tail.max.z+.03,type+' '+r+' '+tail.max.z)
     assert.ok(tris(meshesOf(vehicle(new T.Group(),type,0x1f5fd6))[0].geometry)<most,type)
   }
   // Told apart by their size: the moped car is the shortest and yet as tall as the ordinary one.

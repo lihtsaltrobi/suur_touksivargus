@@ -138,8 +138,8 @@ test('hatch.glb holds both bodies with a wheel and two plainer bodies each, in t
     // The front faces -z, and each lamp's glow (lamps.js) sits on its lens.
     const head=boxOf(parts.get('head')),tail=boxOf(parts.get('tail')),{front,rear}=spots[body]
     assert.ok(head.max.z<-1.5&&tail.min.z>1.3)
-    assert.ok(front[0]<head.max.x&&front[1]>head.min.y&&front[1]<head.max.y&&front[2]>=head.min.z-.03&&front[2]<head.min.z+.15,String(front))
-    assert.ok(rear[0]<tail.max.x&&rear[1]>tail.min.y&&rear[1]<tail.max.y&&Math.abs(rear[2]-tail.max.z)<.06,rear+' '+tail.max.z)
+    assert.ok(front[0]<head.max.x&&front[1]>head.min.y&&front[1]<head.max.y&&front[2]>=head.min.z-.03&&front[2]<=head.max.z,String(front))
+    assert.ok(rear[0]<tail.max.x&&rear[1]>tail.min.y&&rear[1]<tail.max.y&&rear[2]>=tail.min.z&&rear[2]<=tail.max.z+.03,rear+' '+tail.max.z)
     const tyre=boxOf(parts.get('wheel_tyre'));assert.ok(Math.abs(tyre.max.y-wheelSpots[body][3]/2)<.006)
   }
 })
