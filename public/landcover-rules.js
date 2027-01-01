@@ -3,12 +3,12 @@ import {parkShare,understory} from './tree-rules.js'
 // B1401: land cover per 300 m tile as a 30×30 grid of 10 m cells, one digit a cell (server/landcover.mjs).
 // Row r runs along +x from the tile's west edge, rows from its north (−z) edge.
 export const CELL=10,SIDE=30
-export const NONE=0,FOREST=1,SCRUB=2,MEADOW=3,OPEN=4,FIELD=5,YARD=6,WETLAND=7,PARK=8
+export const NONE=0,FOREST=1,SCRUB=2,MEADOW=3,OPEN=4,FIELD=5,YARD=6,WETLAND=7,PARK=8,BOG=9 // BOG (B2321): the open bog by a trail (hike-rules.js bogCover), no class of the server's
 // The painted ground's colours (B1714, ground-paint-rules.js) and, faded, a tint over the aerial photo. B1712: the palette's grass (docs/art-direction.md,
 // at most 45 % saturated; the light gives the shade): lawn, the woodland floor under a forest and scrub, dry grass on a
 // field and a wetland.
-export const LAWN=0x7c9e58,WOODLAND=0x56794a,DRY=0xa5a46c
-export const ground=[LAWN,WOODLAND,WOODLAND,LAWN,LAWN,DRY,LAWN,DRY,LAWN]
+export const LAWN=0x7c9e58,WOODLAND=0x56794a,DRY=0xa5a46c,HEATH=0x67663f // B2321: the heather and brown moss of a bog
+export const ground=[LAWN,WOODLAND,WOODLAND,LAWN,LAWN,DRY,LAWN,DRY,LAWN,HEATH]
 // Per cell: chance of a tree, chance of a bush, the share of spruce among the trees and how tall they grow.
 const growth=[
   [0,0,0,1],
@@ -20,6 +20,7 @@ const growth=[
   [.03,.03,.2,1.1], // yard
   [.12,.12,.4,.9], // wetland: low and sparse
   [.1,.05,.15,1.3], // park
+  [0,0,0,1], // bog: its stunted pines are hike-art.js's
 ]
 export const classAt=(grid,x0,z0,x,z)=>{
   const c=Math.floor((x-x0)/CELL),r=Math.floor((z-z0)/CELL)

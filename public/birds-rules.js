@@ -1,7 +1,8 @@
 // B2100: the birds one watches: what lives where, in which season and at what hour, how shy it is and how it spends its minutes. A new
 // kind is a line in kinds, its places in places, its shape in tools/blender/birds.py and its colours in birds-art.js. The same on
 // every page and on the server: where a bird is follows from its place and the town's clock alone. Pure; birds.js draws and plays it.
-import {all,warm,mild,placed,isAbout,noise,many,between,look,inGlass,reach,fright as shies} from './watch-rules.js'
+import {all,warm,mild,placed,onTrails,isAbout,noise,many,between,look,inGlass,reach,fright as shies} from './watch-rules.js'
+import {files as hikes} from './hike-list.js' // B2321
 export {look,inGlass,reach}
 
 // mode: walk (steps about on the ground), swim, perch (sits on the seat of its place) soar (circles high up) or dart (a swallow's). shy: metres at which it
@@ -106,7 +107,7 @@ const at=[
   // B2198: with the sea all round the coast, the sea birds where most of them are.
   ['laululuik',23.51909,58.95906,14],['laululuik',23.68077,58.74993,14],['aul',22.05139,57.90742,14],['aul',24.03982,59.35425,14]
 ]
-export const places=placed(at)
+export const places=[...placed(at),...onTrails(hikes,'birds')] // B2321
 export const placeOf=id=>places.find(q=>q.id===id)||null
 export const about=(kind,now)=>isAbout(kinds[kind],now)
 export const count=q=>many(kinds[q.kind],q)

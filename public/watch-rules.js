@@ -5,6 +5,8 @@ import {project} from './projection.js'
 export const all=['spring','summer','autumn','winter'],warm=['spring','summer'],mild=['spring','summer','autumn']
 // at: [kind, longitude, latitude, how far round it they move].
 export const placed=at=>at.map(([kind,lon,lat,r],i)=>{const [x,z]=project([lon,lat]);return {id:kind+i,i,kind,x,z,r}})
+// B2321: the birds or beasts of the trails (hike-list.js), each at a number of its own that no new place before it moves: the sightings are kept by id.
+export const onTrails=(files,what)=>files.flatMap((f,k)=>placed(f[what]||[]).map((q,n)=>{const i=1000+20*k+n,from=f[what][n][4];return {...q,i,id:q.kind+i,trail:f.id,...from!=null&&{from:from*Math.PI/180}}}))
 // Whether a kind with these hours and seasons is about at now {h, season} (nowAt of fish-rules.js).
 export function isAbout(k,now){
   const [a,b]=k.hours

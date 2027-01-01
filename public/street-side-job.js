@@ -10,6 +10,7 @@ import {dress} from './house-job-rules.js'
 import {netOf} from './round-job-rules.js'
 import {crossingsAt,footing,terrain} from './streets.js'
 import {clearings} from './clearings.js'
+import {hikesAt} from './hike-rules.js'
 import {floorAt} from './linnahall-rules.js'
 import {onFault} from './tile-guard.js'
 import {now as season} from './season.js'
@@ -26,7 +27,7 @@ function copyOf(data){
   t.height=(x,z,y,heading)=>floorAt(x,z,y,heading,footing(t,x,z,y,heading),!!t.grid)
   for(const k of ['traffic','cars','walkers','animals','pumps','decked','bays','berths'])t[k]=[] // the lists tile-guard.js counts
   t.g=new T.Group();if(data.trunks)t.g.userData.trunks=data.trunks
-  t.dynamic=new T.Group()
+  t.dynamic=new T.Group();t.hikes=hikesAt(data.x,data.z) // B2321
   t.kits=partsOf();t.kits.take({cells:[],count:data.kits.count,house:[0,0,0],counts:[0,0],wall:data.kits.wall,entrances:data.kits.entrances});dress(t.kits,t)
   return t
 }

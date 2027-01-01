@@ -233,10 +233,23 @@ export function bank(s,line,top,ground,snow=false,wide=.6){
   const at=P.map(p=>[-wide-1.1,-wide/2,wide/2,wide+1.1].map((o,k)=>{const x=p.x-p.dz*o,z=p.z+p.dx*o;return [x,k===0||k===3?ground(x,z)-.04:Math.max(top(x,z),ground(x,z))+.06*s.r(),z]}))
   for(let i=1;i<at.length;i++)for(let k=0;k<3;k++)s.quad(at[i-1][k],at[i-1][k+1],at[i][k+1],at[i][k],snow?colours.snow:k===1?0x83974f:colours.sod,.82+.3*s.r())
 }
-export function boardwalk(s,line,ground,up=.22){
-  s.frame()
-  for(const p of along(line,.42)){const y=ground(p.x,p.z)+up;s.box(colours.board,p.x,y,p.z,.36,.05,1.15,Math.atan2(-p.dz,p.dx),0,.74+.4*s.r())}
-  for(const p of along(line,3))for(const e of [-1,1]){const x=p.x-p.dz*e*.45,z=p.z+p.dx*e*.45;s.pole(colours.oldLog,[x,ground(x,z)-.4,z],[x,ground(x,z)+up,z],.06,4)}
+// B2321: wide: metres across; lay: its planks across the way or along it; top(x,z): the height of its upper side, else up over the ground; snow: under
+// snow, but for a trodden strip.
+export function boardwalk(s,line,ground,up=.22,{wide=1.15,lay='across',top=null,snow=false,tone=colours.board}={}){
+  s.frame();const high=top||((x,z)=>ground(x,z)+up+.025)
+  if(lay==='along'){
+    const P=[...along(line,2.4)],tail=line.at(-1),n=Math.max(2,Math.round(wide/.3)),w=wide/n;P.push({...P.at(-1),x:tail[0],z:tail[1]})
+    for(let i=1;i<P.length;i++){
+      const p=P[i-1],q=P[i],l=Math.hypot(q.x-p.x,q.z-p.z);if(l<.02)continue
+      const dx=(q.x-p.x)/l,dz=(q.z-p.z)/l,a=Math.atan2(-dz,dx),y0=high(p.x,p.z),y1=high(q.x,q.z),x=(p.x+q.x)/2,z=(p.z+q.z)/2,tilt=Math.atan2(y1-y0,l)
+      for(let k=0;k<n;k++){const o=(k+.5)*w-wide/2;s.box(tone,x-dz*o,(y0+y1)/2-.025,z+dx*o,l-.02,.05,w-.035,a,tilt,.74+.4*s.r());if(snow&&(k===0||k===n-1))s.box(colours.snow,x-dz*o,(y0+y1)/2+.02,z+dx*o,l,.06,w-.03,a,tilt,.97)}
+      s.box(colours.oldLog,p.x,y0-.1,p.z,.12,.1,wide+.1,a,0,.8)
+    }
+  }else for(const p of along(line,.42)){
+    const y=high(p.x,p.z),a=Math.atan2(-p.dz,p.dx);s.box(tone,p.x,y-.025,p.z,.36,.05,wide,a,0,.74+.4*s.r())
+    if(snow)for(const e of [-1,1]){const o=e*wide*.37;s.box(colours.snow,p.x-p.dz*o,y+.02,p.z+p.dx*o,.44,.06,wide*.26,a,0,.97)}
+  }
+  for(const p of along(line,3))for(const e of [-1,1]){const o=e*(wide/2-.125),x=p.x-p.dz*o,z=p.z+p.dx*o;s.pole(colours.oldLog,[x,ground(x,z)-.4,z],[x,high(p.x,p.z)-.03,z],.06,4)}
 }
 // A trodden path: a little over the grass, its edges worn.
 export function path(s,line,ground,wide=.7,snow=false,tone=0x7d7055){

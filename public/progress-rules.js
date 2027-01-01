@@ -19,6 +19,7 @@ import {revive as curios} from './raeapteek-rules.js'
 import {revive as smuggle} from './smuggle-rules.js'
 import {revive as horseThief} from './horse-thief-rules.js'
 import {revive as vargamae} from './vargamae-rules.js'
+import {clean as hikes} from './hike-rules.js'
 import {revive as vabaohu} from './vabaohu-rules.js'
 import {revive as zurr} from './zurr-rules.js'
 import {revive as varbola} from './varbola-court-rules.js'
@@ -58,6 +59,7 @@ export const progressKeys={
   hobusevaras:entry(v=>horseThief(v)), // B1800
   vargamae:entry(v=>vargamae(v)), // B1801
   vabaohu:entry(v=>vabaohu(v)), // B1802
+  rajad:entry(v=>hikes(v)), // B2321
   zurr:entry(v=>zurr(v)), // B1781
   varbola:entry(v=>varbola(v)),
   vosu:entry(v=>vosu(v)),

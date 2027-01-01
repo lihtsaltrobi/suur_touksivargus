@@ -29,6 +29,8 @@ import {pistes,trails} from './slopes.js'
 import {scenery as hills,wants as byHills,ready as hillsReady} from './ski-hills.js'
 import {kickersAt,raised} from './ski-kickers.js'
 import {quaysAt,quayHeight} from './ferry-harbour-rules.js' // B2320
+import {hikesAt} from './hike-rules.js' // B2321
+import {hikeHeight,hikeWays,hikeCover} from './hike-ground.js'
 import {snowy} from './winter.js'
 import {varied} from './material-variety.js'
 import {floorAt as onLinnahall} from './linnahall-rules.js'
@@ -479,7 +481,7 @@ export function city(root,plugins,warm=()=>()=>true){
     if(houses){t.sources.houses=houses;t.lod=true}
     if(grid)t.grid=grid
     t.decks=decksOf(t.platformPlans,t.grid?datum:null) // B1813: the railway platforms on or by the tile
-    if(cover)t.cover=cover.grid
+    if(cover)t.cover=hikeCover(t,cover.grid)
     // B1491: the bundled ponds and the lakes and rivers fetched for a tile past the cities, whichever came first.
     if(tile)t.sources.ponds=tile.ponds||[]
     if(water){
@@ -516,6 +518,7 @@ export function city(root,plugins,warm=()=>()=>true){
     // B1734: their junctions and kerbs are worked out before the tile gets them: a car or a walker on it asks for a
     // height every frame, and would have them made at once.
     const onStreets=o=>{ // B1927: at once, before a height or a kerb is asked for
+      if(t.hikes)hikeWays(t,o) // B2321
       const all=[...o.ways||[],...o.reach||[]],cuts=(t.grades||[]).filter(g=>g.broad)
       if(t.grades?.length)followStreets(t.grades,all)
       if(!cuts.length||!t.grid)return
@@ -727,9 +730,9 @@ export function city(root,plugins,warm=()=>()=>true){
   let leadKept=null
   function load(i,j,initial){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const kicks=kickersAt(x,z),harbours=quaysAt(x,z) // B2320
-    const t={x,z,harbours,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y,heading){
-      let h=footing(t,X,Z,y,heading);if(harbours&&t.grid)h=quayHeight(harbours,X,Z,h,datum)
+    const kicks=kickersAt(x,z),harbours=quaysAt(x,z),hikes=hikesAt(x,z) // B2320, B2321
+    const t={x,z,harbours,hikes,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y,heading){
+      let h=footing(t,X,Z,y,heading);if(harbours&&t.grid)h=quayHeight(harbours,X,Z,h,datum);if(hikes&&t.grid)h=hikeHeight(t,X,Z,y,h)
       return onVabaduse(X,Z,y,onLinnahall(X,Z,y,heading,kicks?h+raised(kicks,X,Z):onViru(X,Z,h,!!t.grid),!!t.grid),!!t.grid) // B1887: a snow kicker is ground too; B2001
     }}
     tiles.set(key,t);changes++;walls.raise(t)

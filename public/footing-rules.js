@@ -9,6 +9,7 @@ import {toward as share,linearRate} from './frame-rules.js'
 export const ways={
   ice:{pace:.72,stride:.55,lift:0,arms:.5,hunch:.08},
   snow:{pace:.85,stride:1.15,lift:.45,arms:.12,hunch:.06},
+  bog:{pace:.52,stride:.7,lift:.6,arms:.22,hunch:.05}, // B2321
   slush:{pace:.93,stride:1,lift:.15,arms:0,hunch:.03},
   wet:{pace:1,stride:1,lift:0,arms:0,hunch:.1}}
 export const footing=kind=>ways[kind]||null

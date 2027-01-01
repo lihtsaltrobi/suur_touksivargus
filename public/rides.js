@@ -51,6 +51,7 @@ import {mendCost} from './costs-rules.js'
 import {isOwn} from './own-id-rules.js'
 import {goods} from './autod-rules.js'
 import {nearby} from './shoulder.js'
+import {deckWalls} from './hike-ground.js' // B2321
 import {stays,stoodAt} from './parked-rules.js'
 import {fuelBlast} from './weapons-play.js'
 import {knock,tell} from './things.js'
@@ -612,9 +613,11 @@ function solids(){
   // B1982: by the walls' grid only those round the vehicle: a step went through the thousand of nine tiles (physics.js sweepWalls).
   // WALLS metres: the longest step, the longest ride and its width are some 23 m together.
   const walls=nearby(G.walls,p.x,p.z,WALLS)
-  if(!G.props.length)return walls
+  const here=town.current?.(p.x,p.z),hike=!w.game&&here?.hikes // B2321: no wheel on a boardwalk
+  if(!G.props.length&&!hike)return walls
   let n=0
   for(const b of walls)stops[n++]=b
+  if(hike)n=deckWalls(here,p.x,p.z,p.y,WALLS,stops,n)
   for(const b of G.props)stops[n++]=b
   stops.length=n
   return stops

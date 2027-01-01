@@ -1,0 +1,162 @@
+// B2321: the trails drawn. Each tile puts its decks, its tower, its boards' stands and the marks into one sheet (old-farm-kit.js), a draw call a tile;
+// the words on a board are signs of the shared atlas. Where things stand is hike-rules.js, what carries one hike-ground.js.
+import {group,sign} from './art.js'
+import {floors} from './clearings.js'
+import {post,railing,slab} from './props-rules.js'
+import {terrain} from './streets.js'
+import {waterbed} from './sea.js'
+import {classAt,BOG} from './landcover-rules.js'
+import {waysBy} from './squares-rules.js'
+import {nearer} from './shapes.js'
+import {among} from './roadway.js'
+import {late} from './build-steps.js'
+import {now} from './season.js'
+import {sheetMesh} from './vargamae-art.js'
+import * as K from './old-farm-kit.js'
+import {STAIR,carries} from './hike-rules.js'
+import {decks} from './hike-ground.js'
+
+const W=0x9a8a70,DARK=0x6f6250,PANEL=0x3c5a3e
+// The keeper of the trails is made up, as every firm of the town.
+export const keeper='Metsaradade Amet'
+const km=t=>(t.length/1000).toFixed(1).replace('.',',')+' km'
+
+// One post with a painted band: the trail goes here.
+function mark(s,q,y,colour,snow){s.frame(q.x,y,q.z,q.a);s.box(DARK,0,.5,0,.1,1.15,.1);s.box(colour,0,.92,0,.115,.16,.115);if(snow)s.box(K.colours.snow,0,1.1,0,.13,.06,.13)}
+// A learning board: a slanted panel on two posts, low enough for a child. +z is the side one reads it from.
+function stand(s,snow){
+  for(const e of [-1,1])s.box(DARK,e*.42,.48,-.06,.09,1.3,.09)
+  const P=(u,v)=>[u*.56,1.02+v*.26,-.02-v*.17],o=.035
+  s.quad(P(-1,-1),P(1,-1),P(1,1),P(-1,1),PANEL);s.quad(P(1,-1),P(-1,-1),P(-1,1),P(1,1),DARK,.8)
+  const T=(u0,u1,v0,v1,c,k=1)=>{const q=(u,v)=>{const [x,y,z]=P(u,v);return [x,y+o*.54,z+o*.84]};s.quad(q(u0,v0),q(u1,v0),q(u1,v1),q(u0,v1),c,k)}
+  // A drawn corner and lines of words, too small to read from afar: E reads them.
+  T(-.92,-.2,-.86,.3,0xd8cfae);T(-.8,-.55,-.7,-.1,0x6f8d46);T(-.5,-.3,-.7,.1,0x8a6a4a)
+  for(let i=0;i<5;i++)T(-.1,.9-(i===4?.4:0),.22-i*.22,.3-i*.22,0xd9dccb)
+  if(snow)s.box(K.colours.snow,0,1.31,-.2,1.16,.05,.1)
+}
+function tower(s,t,w,base,ground,snow){
+  s.frame(w.x,base,w.z,w.a)
+  const r=STAIR.run/2,lanes=w.lanes*STAIR.wide,end=w.flights.at(-1),foot=(u,v)=>{const [x,z]=w.to(u,v);return ground(x,z)-base-.4}
+  const rail=(u0,v0,y0,u1,v1,y1)=>{
+    const l=Math.hypot(u1-u0,v1-v0),n=Math.max(1,Math.round(l/1.5)),at=(f,h)=>[u0+(u1-u0)*f,y0+(y1-y0)*f+h,v0+(v1-v0)*f]
+    for(const [h,q] of [[STAIR.rail,.05],[.68,.03],[.36,.03]])s.pole(W,at(0,h),at(1,h),q,4,1)
+    for(let i=0;i<=n;i++)s.pole(DARK,at(i/n,-.05),at(i/n,STAIR.rail),.045,4)
+  }
+  const floor=(u0,u1,v0,v1,y)=>{const n=Math.round((u1-u0)/.3),d=(u1-u0)/n;for(let i=0;i<n;i++)s.box(W,u0+(i+.5)*d,y-.03,(v0+v1)/2,d-.03,.06,v1-v0,0,0,.76+.36*s.r());for(const v of [v0+.08,v1-.08])s.box(DARK,(u0+u1)/2,y-.16,v,u1-u0,.2,.12);if(snow)s.box(K.colours.snow,(u0+u1)/2,y+.02,v0+.3,u1-u0,.06,.6)}
+  floor(-w.half,w.half,w.back,w.front,0)
+  // The posts that carry it, from the ground to the roof or the rail.
+  const top=w.top?w.floor+w.eaves:w.floor+STAIR.rail
+  for(const u of [-w.half+.1,0,w.half-.1])for(const v of [w.back+.1,w.size/2-.02])s.pole(DARK,[u,foot(u,v),v],[u,u||!w.top?u?top:w.floor:top,v],.11,6)
+  for(const u of [-w.half+.06,w.half-.06])s.pole(DARK,[u,foot(u,w.front),w.front-.06],[u,(w.n>1||u>0?Math.max(...w.flights.filter(f=>f.dir*u>0).map(f=>f.y1),0):0)+STAIR.rail,w.front-.06],.1,6)
+  // Crossed braces under the platform.
+  for(let y=.2;y<w.floor-1.2;y+=2.45)for(const e of [-1,1]){const h=Math.min(w.floor-.2,y+2.3);s.pole(W,[e*(w.half-.1),y,w.back+.1],[-e*.05,h,w.back+.1],.05,4);s.pole(W,[w.half*e-.1*e,y,w.back+.1],[w.half*e-.1*e,h,w.size/2-.05],.05,4)}
+  floor(-w.half,w.half,w.back,w.size/2,w.floor)
+  for(const f of w.flights){
+    const [a,b]=w.laneAt(f.lane),n=Math.round(w.rise/.19),x0=-r*f.dir
+    for(let i=0;i<n;i++)s.box(W,x0+f.dir*(i+.5)*STAIR.run/n,f.y0+(i+1)*w.rise/n-.03,(a+b)/2,STAIR.run/n+.04,.05,b-a-.08,0,0,.78+.34*s.r())
+    for(const v of [a+.05,b-.05])for(const h of [-.16])s.pole(DARK,[x0,f.y0+h,v],[-x0,f.y1+h,v],.08,4)
+    rail(x0,b-.04,f.y0,-x0,b-.04,f.y1);rail(x0,a+.04,f.y0,-x0,a+.04,f.y1)
+    const u0=f.dir>0?r:-w.half,u1=f.dir>0?w.half:-r,V=w.size/2;floor(u0,u1,V,w.front,f.y1)
+    const e=f.dir*(w.half-.04);rail(e,V,f.y1,e,w.front-.04,f.y1);rail(u0,w.front-.04,f.y1,u1,w.front-.04,f.y1)
+    if(f!==end)rail(u0,V+.02,f.y1,u1,V+.02,f.y1);else if(w.lanes>1){const [c,d]=w.laneAt(1-f.lane);rail(f.dir*r,c,f.y1,f.dir*r,d,f.y1)}
+  }
+  const F=w.floor,B=w.back+.04,V=w.size/2-.02,[o0,o1]=end.dir>0?[-w.half,r]:[-r,w.half]
+  rail(-w.half,B,F,w.half,B,F);for(const e of [-1,1])rail(e*(w.half-.04),B,F,e*(w.half-.04),V,F);rail(o0,V,F,o1,V,F)
+  s.box(DARK,0,F+.45,w.back+.5,2.6,.08,.36);for(const e of [-1,1])s.box(DARK,e*1.05,F+.2,w.back+.5,.1,.42,.3)
+  if(!w.top)return
+  // The roof: four slopes of board with a wide edge.
+  const y=F+w.eaves,h=w.top-y,U=w.half+.45,V0=w.back-.45,V1=w.size/2+.45,m=(V0+V1)/2,R=Math.max(.3,U-(V1-V0)/2),c=snow?K.colours.snow:0x6b6257,lift=snow?.08:0
+  const p=[[-U,y+lift,V1],[U,y+lift,V1],[U,y+lift,V0],[-U,y+lift,V0]],q=[[-R,y+h,m],[R,y+h,m]]
+  s.quad(p[0],p[1],q[1],q[0],c,1);s.tri(p[1],p[2],q[1],c,.84);s.quad(p[2],p[3],q[0],q[1],c,.94);s.tri(p[3],p[0],q[0],c,.88)
+  s.quad(p[3],p[2],p[1],p[0],W,.6);for(const v of [w.back+.1,w.size/2-.02])s.box(DARK,0,y-.08,v,w.half*2+.3,.16,.16)
+}
+// What stops a walker in the tower: rails along every open side, a boarded side under the lowest flight, and the posts.
+function stops(t,w,base){
+  const r=STAIR.run/2,end=w.flights.at(-1),bar=(u0,v0,u1,v1,low,top)=>{const a=w.to(u0,v0),b=w.to(u1,v1);t.railings.push(railing(...a,...b,.08,base+top,base+low))}
+  const level=(u0,v0,u1,v1,y)=>bar(u0,v0,u1,v1,y,y+STAIR.rail)
+  for(const f of w.flights){
+    const [a,b]=w.laneAt(f.lane),x0=-r*f.dir,V=w.size/2
+    for(let i=0;i<4;i++)for(const v of [a+.02,b-.02]){const y=f.y0+i*w.rise/4;bar(x0+f.dir*i*STAIR.run/4,v,x0+f.dir*(i+1)*STAIR.run/4,v,f.k?y:0,y+w.rise/4+STAIR.rail)}
+    // Nobody walks in under the lowest flight from its high end.
+    if(!f.k)bar(f.dir*(r-.05),a,f.dir*(r-.05),b,0,f.y1-.5)
+    const u0=f.dir>0?r:-w.half,u1=f.dir>0?w.half:-r,e=f.dir*w.half
+    level(e,V,e,w.front,f.y1);level(u0,w.front,u1,w.front,f.y1)
+    if(f!==end)level(u0,V,u1,V,f.y1);else if(w.lanes>1){const [c,d]=w.laneAt(1-f.lane);level(f.dir*r,c,f.dir*r,d,f.y1)}
+  }
+  const F=w.floor,V=w.size/2,[o0,o1]=end.dir>0?[-w.half,r]:[-r,w.half]
+  level(-w.half,w.back,w.half,w.back,F);for(const e of [-1,1])level(e*w.half,w.back,e*w.half,V,F);level(o0,V,o1,V,F)
+  for(const u of [-w.half+.1,0,w.half-.1])for(const v of [w.back+.1,V-.02]){const [x,z]=w.to(u,v);t.props.push(post(x,z,.13,base+(u?F:F-.3)))}
+}
+// Contiguous pieces as lines, so that the planks run on over their seams.
+function runs(list){const out=[];for(const p of list){const l=out.at(-1),e=l?.line.at(-1);if(l&&l.half===p.half&&l.lay===p.lay&&Math.hypot(e[0]-p.x,e[1]-p.z)<.02)l.line.push([p.u,p.v]);else out.push({half:p.half,lay:p.lay,line:[[p.x,p.z],[p.u,p.v]]})}return out}
+
+// A pine of the bog: a hundred years old and no taller than a door. Crooked, its needles in tufts at the ends.
+const NEEDLE=[0x4c6239,0x586b3c,0x435a38],BARK=0x7b5a41
+export function bogPine(s,x,y,z,tall,r,snow){
+  s.frame(x,y,z,r()*6.3);const lean=(r()-.5)*.5,m=[lean*.6*tall,tall*.45,(r()-.5)*.25*tall],e=[lean*tall*.5,tall*.9,m[2]*.4],w=.022+.028*tall
+  s.pole(BARK,[0,-.15,0],m,w,4,.85);s.pole(BARK,m,e,w*.7,3)
+  const n=tall>1.3?5:3
+  for(let i=0;i<n;i++){
+    const last=i===n-1,f=.42+.5*i/n,a=i*2.4+r(),R=last?0:tall*(.34-.05*i)*(.7+.5*r()),q=tall*(last?.24:.2)*(.8+.4*r()),c=[last?e[0]:m[0]+Math.cos(a)*R,last?e[1]:tall*f+.1,last?e[2]:m[2]+Math.sin(a)*R],C=NEEDLE[Math.floor(r()*3)]
+    if(!last)s.pole(BARK,[m[0]*(f/.5),tall*(f-.08),m[2]*(f/.5)],c,.016,3,.8)
+    // A tuft: a flat eight-sided bun of two cones.
+    const P=Array.from({length:5},(_,k)=>{const b=k*1.257+a;return [c[0]+Math.cos(b)*q*(.8+.4*r()),c[1]-.02,c[2]+Math.sin(b)*q*(.8+.4*r())]}),top=[c[0],c[1]+q*.75,c[2]],low=[c[0],c[1]-q*.35,c[2]]
+    for(let k=0;k<5;k++){const o=P[(k+1)%5];s.tri(P[k],top,o,snow?K.colours.snow:C,.86+.3*r());s.tri(P[k],o,low,C,.66)}
+  }
+}
+// The pines of the bog's cells on this tile, fewer far from the trail, in its sheet: no draw call of their own.
+function* pines(t,s,ground,snow){
+  for(let j=0;j<30;j++)for(let i=0;i<30;i++){
+    if(+t.cover?.[j*30+i]!==BOG)continue
+    const X=t.x-150+i*10,Z=t.z-150+j*10,r=K.random((X*7919^Z*104729)>>>0||1);r();r()
+    if(r()>(nearTrail(t,X+5,Z+5,90)?.42:.2))continue
+    const x=X+1+8*r(),z=Z+1+8*r(),tall=.7+1.5*r()*r()+.5*r()
+    if(waterbed(t,x,z)||waterbed(t,x+1.2,z)||waterbed(t,x-1.2,z)||among(t.keep,x,z)||waysBy(t.ways,x,z).some(w=>nearer(w.line,x,z,w.width/2+1)))continue
+    bogPine(s,x,ground(x,z),z,tall,r,snow);if(tall>1.4)t.props.push(post(x,z,.12,ground(x,z)+tall*.8))
+    if(late())yield
+  }
+}
+const nearTrail=(t,x,z,d)=>t.hikes.trails.some(q=>q.near(x,z).d<d)
+
+floors.push(function* rajad(t){
+  const h=t.hikes;if(!h)return
+  const s=new K.Sheet(),ground=(x,z)=>terrain(t,x,z),snow=now.season==='winter',d=decks(t),owns=(x,z)=>x>=t.x-150&&x<t.x+150&&z>=t.z-150&&z<t.z+150
+  // What the map has there as scrub is heather and pines of ours.
+  if(h.bog)t.details=t.details.filter(q=>q[0]!=='shrub'&&q[0]!=='tree'||classAt(t.cover,t.x-150,t.z-150,q[1],q[2])!==BOG)
+  const top=(x,z)=>(d&&carries(d,x,z))??ground(x,z),foot=q=>top(q.x,q.z)
+  if(d){
+    for(const p of d.list)for(let a=0;a<p.l;a+=1.6)t.keep.push([p.x+p.dx*a,p.z+p.dz*a,p.half+.9])
+    const mine=d.list.filter(p=>owns((p.x+p.u)/2,(p.z+p.v)/2))
+    for(const l of runs(mine)){
+      // In lengths, so that one long deck is not one long step of the build.
+      for(let i=0;i<l.line.length-1;i+=8){K.boardwalk(s,l.line.slice(i,i+9),ground,0,{wide:l.half*2,lay:l.lay,top,snow,tone:W});if(late())yield}
+    }
+    for(const {w,y} of d.bases){
+      for(let u=-w.half;u<=w.half;u+=2)for(let v=w.back;v<=w.front;v+=2)t.keep.push([...w.to(u,v),2.4])
+      if(owns(w.x,w.z)){s.frame();tower(s,t,w,y,ground,snow);stops(t,w,y);if(late())yield}
+    }
+  }
+  for(const trail of h.trails){
+    for(const q of trail.marks)if(owns(q.x,q.z)){const y=ground(q.x,q.z);mark(s,q,y,trail.mark.colour,snow);t.props.push(post(q.x,q.z,.07,y+1.1));t.keep.push([q.x,q.z,.8])}
+    for(const b of trail.boards)if(owns(b.x,b.z)){
+      // On a deck the board stands at the deck's height, its posts reach down.
+      const deck=trail.kindAt(b.on)==='boards',y=deck?top(trail.place(b.on).x,trail.place(b.on).z):ground(b.x,b.z)
+      s.frame(b.x,y,b.z,b.a);stand(s,snow);if(deck)for(const e of [-1,1])s.box(DARK,e*.42,-.45,-.06,.09,.9,.09)
+      const g=group(t.g,b.x,y,b.z,b.a),m=sign(g,b.title,0,1.235,-.125,1,.085,'#3c5a3e','#ffffff');m.rotation.x=-.58
+      t.props.push(slab(b.x,b.z,1,.2,y+1.3,b.a));t.keep.push([b.x,b.z,1.5])
+    }
+    const q=trail.head
+    if(owns(q.x,q.z)){
+      const y=ground(q.x,q.z);s.frame(q.x,y,q.z,q.a)
+      for(const e of [-1,1])s.pole(DARK,[e*1.25,-.3,0],[e*1.25,2.45,0],.08,6)
+      s.box(PANEL,0,1.55,0,2.4,1.3,.06);for(const e of [-1,1])s.box(snow?K.colours.snow:0x6b6257,0,2.5,e*.2,2.9,.05,.5,0,0,1,0);s.box(DARK,0,2.44,0,2.8,.08,.12)
+      const g=group(t.g,q.x,y,q.z,q.a),w=q=>Math.min(2.25,q.length*.13+.2)
+      sign(g,trail.name,0,1.95,.04,w(trail.name),.27,'#3c5a3e','#ffffff');sign(g,km(trail)+(trail.round?' · ring':' · ühe otsa pikkus'),0,1.6,.04,1.9,.19,'#3c5a3e','#f2e3b0')
+      sign(g,'Püsi laudteel. Raba paraneb aeglaselt.',0,1.3,.04,2.2,.16,'#3c5a3e','#ffffff');sign(g,keeper,0,1.03,.04,1.2,.13,'#3c5a3e','#cfd8c4')
+      t.props.push(slab(q.x,q.z,2.6,.2,y+2.4,q.a));t.keep.push([q.x,q.z,2.2])
+    }
+    if(late())yield
+  }
+  if(h.bog)yield* pines(t,s,ground,snow)
+  if(s.at.length)sheetMesh(s,t.g,'Matkarada')
+})

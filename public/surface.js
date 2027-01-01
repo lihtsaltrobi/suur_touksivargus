@@ -8,6 +8,7 @@ import {trackAt,washAt} from './gravel-rules.js'
 import {onYard} from './fuel-yard-rules.js'
 import {stoneAt} from './stone-ground-rules.js'
 import {icy} from './sea.js'
+import {hikeUnder} from './hike-ground.js'
 import {texture} from './lamps.js'
 import {now} from './season.js'
 import {below,look,found} from './vabaduse-rules.js' // B2067
@@ -38,7 +39,7 @@ export function looseAt(x,z,out={}){
 }
 export function surfaceAt(x,y,z){
   if(w.game||p.room!=='city')return under({city:false})
-  const land=town.height(x,z)
+  const land=town.height(x,z),hike=hikeUnder(tileAt(x,z),x,y,z);if(hike)return hike // B2321
   return under({raised:y>land+.45||below(x,z,y),ice:now.season==='winter'&&icy(tileAt(x,z),x,z),road:paving(x,z)||false,snow:now.season==='winter',rain:today.snow?0:today.rain})
 }
 onSetup(()=>{

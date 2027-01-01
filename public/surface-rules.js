@@ -20,6 +20,8 @@ export const steps={
   // Snow creaks: a crunch and a lower one as the foot sinks in. B1586: the bright parts of every surface
   // stay under about 2.5 kHz, where a step stops sounding like hiss.
   snow:[[0,1700,400,.9,.16,.1],[.055,1050,250,1.4,.22,.12]],
+  // B2321: wet moss gives way and sucks at the boot.
+  bog:[[0,300,110,.8,.3,.12],[.07,900,320,1.1,.16,.13]],
   grass:[[0,430,160,.7,.26,.09],[.03,1600,400,.7,.05,.07]],
   slush:[[0,820,260,.7,.19,.1],[.04,1900,400,.8,.08,.1]],
   wet:[[0,900,300,1,.22,.07],[.035,2200,500,.8,.09,.09]],

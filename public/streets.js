@@ -28,6 +28,7 @@ import {onDeck} from './deck-ribbon.js'
 import {fielding as kerbField,walkWidth,KERB,frontage,wallAhead} from './kerb-rules.js'
 import {prewar,tallinnWood} from './housing-rules.js'
 import {onCanal} from './anne-beach-rules.js'
+import {bogAt} from './hike-rules.js' // B2321
 import {oldTownAt,cobbled,pavementKind,footwayKind,pavementCode,bikeWidth,COBBLES,PAVING} from './ground-detail-rules.js'
 import {slab} from './props-rules.js'
 import {openingAhead} from './vabaduse-rules.js' // B2067
@@ -69,7 +70,7 @@ export function waterLevel(tile,x,z){
 export const surfaceOf=(tile,x,z)=>waterLevel(tile,x,z)??terrain(tile,x,z)+rise
 // Šnelli tiik and the Anne canal in Tartu (B1785) are ice in winter (sea.js frozen): it carries. Elsewhere one floats, the feet `wade` under the surface.
 export const snelli=[5,-80,310,240]
-export const freezes=(x,z)=>x>snelli[0]&&x<snelli[2]&&z>snelli[1]&&z<snelli[3]||onCanal(x,z)
+export const freezes=(x,z)=>x>snelli[0]&&x<snelli[2]&&z>snelli[1]&&z<snelli[3]||onCanal(x,z)||bogAt(x,z) // B2321: and the pools of a bog with a trail
 export const iced=(x,z)=>season.season==='winter'&&freezes(x,z)
 function afloat(tile,x,z,ground){
   const level=waterLevel(tile,x,z)

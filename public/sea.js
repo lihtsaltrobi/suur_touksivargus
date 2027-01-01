@@ -8,6 +8,8 @@ import {late,finish} from './build-steps.js'
 import {now} from './season.js'
 import {quayAt} from './ferry-harbour-rules.js'
 import {onJetty} from './fish-rules.js'
+import {onDeck} from './hike-ground.js' // B2321
+import {bogAt} from './hike-rules.js'
 import {waveMap} from './waves.js'
 import {gustGlsl,windUniforms} from './wind-rules.js'
 import {street} from './street-mirror.js'
@@ -79,7 +81,7 @@ export {frozen}
 const pond=(tile,x,z,ice)=>{
   const level=waterLevel(tile,x,z),known=level!==null&&tile.lie.known
   const wet=known&&(ice||!iced(x,z))&&terrain(tile,x,z)<level-.02||inPonds(tile?.ponds,x,z,known,ice)
-  return wet&&!onWay(tile,x,z)&&!onJetty(x,z)
+  return wet&&!onWay(tile,x,z)&&!onJetty(x,z)&&!onDeck(tile,x,z)
 }
 export {waterLevel}
 // Where one swims (or, with `least`, where it is at least that deep: a car drowns before a man): off the wading depth of
@@ -94,7 +96,7 @@ export const inWater=(tile,x,z)=>inBay(tile,x,z)||inPond(tile,x,z)
 // B1325: on the ice of a frozen pond.
 export const icy=(tile,x,z)=>pond(tile,x,z,true)&&!pond(tile,x,z,false)
 // Where nothing may grow or stand: water in any season, frozen or not.
-export const waterbed=(tile,x,z)=>inBay(tile,x,z)||pond(tile,x,z,true)||!!tile?.lie&&inPonds(tile.ponds,x,z,null,true)&&!onWay(tile,x,z)&&!onJetty(x,z)
+export const waterbed=(tile,x,z)=>inBay(tile,x,z)||pond(tile,x,z,true)||!!tile?.lie&&inPonds(tile.ponds,x,z,null,true)&&!onWay(tile,x,z)&&!onJetty(x,z)&&!onDeck(tile,x,z)
 
 export const tide={value:0}
 // B1726: shared with ponds and the open sea off Aegna. The tier is uniform across a draw, so
@@ -169,6 +171,7 @@ const water=calm=>new T.ShaderMaterial({
       }
       float far=smoothstep(250.,1600.,length(cameraPosition-world));
       vec2 slope=w.xy*(${calm?'.19':'.73'}+wet*.13)*blown*mix(.45,1.4,gust)*(1.-.5*shallow)*(1.-.4*far);
+      if(shoreBox.w>2.5)slope*=.4; // B2321: it lies low between its banks and mirrors
       // B1264: the rings and wakes of what moves in it, and the rain's (ring-rules.js), over the waves.
       vec2 rung=vec2(0.);
       if(ringCount+wakeCount>.5&&tier<2.5)rung=ringSlope(world.xz,time);
@@ -193,12 +196,14 @@ const water=calm=>new T.ShaderMaterial({
       vec3 body=mix(vec3(.005,.035,.057),vec3(.015,.117,.13),crest*crest)*mix(1.3,.8,gust);
       // B1728: over sand the shallows turn a light green.
       body=mix(body,vec3(.07,.16,.13),shallow*.8);
+      // B2321: a bog's pool: clear brown over black peat, its bed never seen (pondFor).
+      if(shoreBox.w>2.5)body=mix(vec3(.05,.026,.009),vec3(.011,.007,.004),smoothstep(0.,.7,bed))*mix(1.2,.85,gust);
       // One flank of a ring is lighter than the other also where one looks straight down into the water.
       body*=1.+clamp(dot(rung,vec2(.9,1.2)),-.45,.9);
       float lit=.025+day*(.98-.43*wet);
       body*=lit;
       // The bed, where the eye's ray, bent at the surface, comes to it, through as much water as lies between.
-      if(bed<${F(BED.show)}&&tier<2.5){
+      if(bed<${F(BED.show)}&&tier<2.5&&shoreBox.w<2.5){
         vec3 down=refract(-eye,normal,${AIR.toFixed(4)});
         float path=bed/max(-down.y,.2);
         vec3 ground=waterFloor(waves,world.xz+down.xz*path,bed,time,waterLight.w,step(tier,1.5)*(1.-smoothstep(20.,60.,length(cameraPosition-world))))*lit${calm?`*vec3(${POND.mud.map(F).join(',')})`:''};
@@ -266,12 +271,13 @@ function seaFor(field,soft){
   return m
 }
 // B1265: a tile's own copy of the ponds' material: how deep its water of known level is (water-mesh-rules.js depths()).
+const boggy=t=>{let n=0;for(const p of t.ponds)if(bogAt(p[0][0],p[0][1],t.hikes.trails))n++;return 2*n>t.ponds.length} // B2321
 function pondFor(t,data){
   const N=DEPTH.size,step=300/(N-1),map=new T.DataTexture(data,N,N,T.RedFormat)
   map.unpackAlignment=1;map.magFilter=map.minFilter=T.LinearFilter;map.generateMipmaps=false;map.needsUpdate=true
   const m=new T.ShaderMaterial({vertexShader:pondMaterial.vertexShader,fragmentShader:pondMaterial.fragmentShader,fog:true,side:T.DoubleSide})
   m.uniforms=Object.create(pondMaterial.uniforms)
-  m.uniforms.shore={value:map};m.uniforms.shoreBox={value:new T.Vector4(t.x-150-step/2,t.z-150-step/2,1/(N*step),2)}
+  m.uniforms.shore={value:map};m.uniforms.shoreBox={value:new T.Vector4(t.x-150-step/2,t.z-150-step/2,1/(N*step),t.hikes?.bog&&boggy(t)?3:2)}
   m.addEventListener('dispose',()=>map.dispose())
   return m
 }

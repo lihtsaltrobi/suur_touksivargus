@@ -2,7 +2,8 @@
 // As the birds (birds-rules.js), with what they share in watch-rules.js: where an animal is follows from its place and the town's clock
 // alone. A new kind is a line in kinds, its places in at, its shape in tools/blender/beasts.py, its colours in beasts-art.js and its voice in
 // beast-voices.js. Pure; beasts.js draws and plays it.
-import {all,mild,placed,isAbout,noise,many,between,look,inGlass,reach,fright as shies} from './watch-rules.js'
+import {all,mild,placed,onTrails,isAbout,noise,many,between,look,inGlass,reach,fright as shies} from './watch-rules.js'
+import {files as hikes} from './hike-list.js' // B2321
 export {look,inGlass,reach}
 
 // mode: walk (goes about on the ground), swim (in the water, the first of them mostly on the seat), perch (on the seat's trunk) or flit (a
@@ -94,6 +95,7 @@ const at=[
   ['lendlane',24.78752,59.43466,10],['lendlane',26.73664,58.37896,10],['lendlane',25.59263,58.36197,10]
 ]
 export const places=placed(at);places.forEach((q,i)=>{if(at[i][4]!=null)q.from=at[i][4]*Math.PI/180})
+places.push(...onTrails(hikes,'beasts')) // B2321
 export const placeOf=id=>places.find(q=>q.id===id)||null
 export const about=(kind,now)=>isAbout(kinds[kind],now)
 export const count=q=>many(kinds[q.kind],q)

@@ -13,6 +13,9 @@ const views=new Map(),boxes=new Map()
 // busy() while the question whether one knows of the book has to wait.
 const extras=new Map();export const extend=(book,o)=>{extras.set(book,o)}
 export const redraw=book=>draw(book)
+// B2321: what lies under every book alike (the trails): {title, sub(), value(), page(): its elements, of(book, kind): a list for a kind's page}.
+const shelf=[];export const shelve=o=>{shelf.push(o)}
+const turn=(book,o)=>boxes.get(book).replaceChildren(...o.page(book),button('Tagasi raamatusse',()=>draw(book)))
 export const view=book=>views.get(book)||null
 export const has=(book,kind)=>!!views.get(book)?.seen[kind]
 export const askBook=book=>net.send({nature:{o:'book',book}})
@@ -46,7 +49,7 @@ function picture(book,kind,seen,big){const i=el('img','nb-pic'+(seen?'':' dark')
 function draw(book){
   const box=boxes.get(book),b=N.books[book],v=views.get(book);if(!box||!(phoneApp.open&&phoneApp.app===book))return
   if(!v)return box.replaceChildren(empty('star','Laen…'))
-  const r=b.rules,W=N.words(book),more=extras.get(book),foot=more?.foot?.()||[],n=count(book,v),all=N.total(book),next=N.nextStep(book,n),due=N.steps(book).filter(([m])=>n>=m&&!v.steps.includes(m)).length
+  const r=b.rules,W=N.words(book),more=extras.get(book),foot=[...more?.foot?.()||[],...shelf.length&&(book==='bird'||book==='beast')?[list(...shelf.map(o=>row({lead:'star',title:o.title,sub:o.sub(),value:o.value(),fn:()=>turn(book,o)})))]:[]],n=count(book,v),all=N.total(book),next=N.nextStep(book,n),due=N.steps(book).filter(([m])=>n>=m&&!v.steps.includes(m)).length
   const top=card(row({lead:'star',title:n===all?W.all:W.seen+' '+n+' '+(n===1?b.one:b.of),sub:due?'Auhind ootab: '+b.seller.name:next?'Järgmine auhind, kui '+W.seen.toLowerCase()+' on '+next[0]:b.prize+' on sinu',value:n+'/'+all}),bar(n/all))
   if(!v.own)return box.replaceChildren(top,card(note('Raamatut sul veel pole. '+W.no),note(b.title+' · €'+b.price+' · '+b.seller.name+', '+b.seller.town)),button('Juhata mind',()=>lead(book),'go','route'),...foot)
   const told=r.names.filter(k=>v.hints.includes(k)&&!v.seen[k])
@@ -56,7 +59,7 @@ function draw(book){
 }
 function tell(book,kind){
   const k=N.books[book].rules.kinds[kind],s=views.get(book)?.seen[kind],W=N.words(book)
-  boxes.get(book).replaceChildren(heading(N.cap(k.name),k.latin),picture(book,kind,true,true),card(note(k.say),note(W.moves+' '+k.when+'.'),...extras.get(book)?.page?.(kind)||[],note(W.seen+' '+(s?.n||1)+' korda, esimest korda '+new Date(s?.at||Date.now()).toLocaleDateString('et-EE')+'.')),button('Tagasi raamatusse',()=>draw(book)))
+  boxes.get(book).replaceChildren(heading(N.cap(k.name),k.latin),picture(book,kind,true,true),card(note(k.say),note(W.moves+' '+k.when+'.'),...extras.get(book)?.page?.(kind)||[],...shelf.flatMap(o=>o.of(book,kind)),note(W.seen+' '+(s?.n||1)+' korda, esimest korda '+new Date(s?.at||Date.now()).toLocaleDateString('et-EE')+'.')),button('Tagasi raamatusse',()=>draw(book)))
 }
 onSetup(()=>{
   net.onNature=hear
