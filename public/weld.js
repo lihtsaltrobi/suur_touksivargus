@@ -89,7 +89,9 @@ export class Limbs extends T.Skeleton{
   update(){
     const {bones,boneMatrices,boneTexture}=this
     for(const e of this.extras)e.place()
-    for(let i=0;i<bones.length;i++)bones[i].matrixWorld.toArray(boneMatrices,i*16)
+    for(let i=0;i<bones.length;i++){
+      const e=bones[i].matrixWorld.elements,k=i*16;bones[i].matrixWorld.toArray(boneMatrices,k);boneMatrices[k+12]=e[12]-this.origin.x;boneMatrices[k+14]=e[14]-this.origin.z
+    }
     if(boneTexture)boneTexture.needsUpdate=true
   }
 }

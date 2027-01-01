@@ -5,7 +5,7 @@
 // All passes of one picture go into one list of commands, sent when the page's work for the picture is done (flush). What changes between two of them (the camera, the
 // patches' shared values) gets a new place in the ring for each pass, so none of them reads another's.
 import * as T from '../kit/three.js'
-import {CAMERA,HEAD,ROOM,fillCamera,fillHead,fillOwn,refit,sourceOf,squares} from './text.js'
+import {CAMERA,HEAD,ROOM,fillCamera,fillHead,fillOwn,standsSo,refit,sourceOf,squares} from './text.js'
 import {layoutOf,indexFormat} from './store-rules.js'
 import {castSide,farFirst,fixedOf,lightsOf,partOf,solidFirst,stateKey} from './rules.js'
 import {FIRST,firstRoom} from '../gpu-patient.js'
@@ -341,8 +341,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
       const v=k.place.view;fillHead(v,0,object.matrixWorld);if(fields.length>HEADS)fillOwn(program,v,0,object,material,eye)
       store.touch(k.place);k.used=flushes;return k.place
     }
-    const v=k.place.view;let same=true
-    for(let i=0;i<16;i++)if(v[i]!==Math.fround(e[i])){same=false;break}
+    const v=k.place.view;let same=standsSo(v,e)
     if(k.live){
       if(trial.length<size)trial=new Float32Array(size*2)
       // (The fields leave holes between them, which are as they were.)

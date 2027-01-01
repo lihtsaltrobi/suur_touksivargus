@@ -499,9 +499,19 @@ export class SkinnedMesh extends Mesh{
   pose(){this.skeleton.pose()}
   updateMatrixWorld(force){
     super.updateMatrixWorld(force)
-    if(this.bindMode===AttachedBindMode)this.bindMatrixInverse.copy(this.matrixWorld).invert()
+    if(this.bindMode===AttachedBindMode)this.unbind()
     else if(this.bindMode===DetachedBindMode)this.bindMatrixInverse.copy(this.bindMatrix).invert()
     else console.warn('SkinnedMesh: no such bindMode: '+this.bindMode)
+  }
+  // B2357: the bones go to the graphics card as places in the world, in numbers that step by 1.6 cm 200 km from the middle of the map: there people and
+  // animals trembled. So far out the skeleton counts from a point near it, and the way back from the world to the mesh counts from there too.
+  unbind(){
+    const m=this.bindMatrixInverse.copy(this.matrixWorld),e=m.elements,o=this.skeleton?.origin
+    if(o){
+      if(Math.abs(e[12]-o.x)>NEAR||Math.abs(e[14]-o.z)>NEAR){o.x=Math.round(e[12]/NEAR)*NEAR||0;o.z=Math.round(e[14]/NEAR)*NEAR||0}
+      e[12]-=o.x;e[14]-=o.z
+    }
+    m.invert()
   }
   applyBoneTransform(i,to){
     const s=this.skeleton,a=this.geometry.attributes
@@ -516,9 +526,11 @@ export class SkinnedMesh extends Mesh{
       pull.multiplyMatrices(s.bones[b].matrixWorld,s.boneInverses[b])
       to.addScaledVector(pulled.copy(atRest).applyMatrix4(pull),w)
     }
+    to.x-=s.origin.x;to.z-=s.origin.z
     return to.applyMatrix4(this.bindMatrixInverse)
   }
 }
+const NEAR=4096
 export class Skeleton{
   constructor(bones=[],inverses=[]){
     this.uuid=MathUtils.generateUUID()
@@ -527,6 +539,7 @@ export class Skeleton{
     this.boneMatrices=null
     this.previousBoneMatrices=null
     this.boneTexture=null
+    this.origin={x:0,z:0} // what update() takes off the bones' places
     this.init()
   }
   init(){
@@ -559,6 +572,7 @@ export class Skeleton{
     const bones=this.bones,inverses=this.boneInverses,to=this.boneMatrices
     for(let i=0,n=bones.length;i<n;i++){
       pull.multiplyMatrices(bones[i]?bones[i].matrixWorld:identity,inverses[i])
+      pull.elements[12]-=this.origin.x;pull.elements[14]-=this.origin.z
       pull.toArray(to,i*16)
     }
     if(this.boneTexture!==null)this.boneTexture.needsUpdate=true

@@ -134,7 +134,7 @@ export function walk(step,dozes=()=>false){
   }
   if(!laid){core.calls.scene_lay(at,n);laid=true}
   stats.moved=core.calls.scene_walk(at)
-  for(const o of skins)if(state[o.row]&&o.bindMode==='attached')o.bindMatrixInverse.copy(o.matrixWorld).invert()
+  for(const o of skins)if(state[o.row]&&o.bindMode==='attached')o.unbind()
   for(const [o,r] of others)step(o,state[r]!==0)
   stats.others=others.size
 }

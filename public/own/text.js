@@ -28,30 +28,40 @@ export {squares} from './points.js' // a cloud of points is drawn as small squar
 export {refit,ROOM}
 
 // ---- the camera block ----
-// In floats. viewport: x, y, width and height in pixels of the whole picture drawn into; eye: w 1 for a perspective; range: near, far.
-export const CAMERA={size:60,view:0,projection:16,viewProjection:32,eye:48,viewport:52,range:56}
-const both=new T.Matrix4(),eye=new T.Vector3()
+// In floats. fine: what eye leaves over when it is rounded (B2357: 200 km from the middle of the map the card's numbers step by 1.6 cm, and everything
+// trembled as the camera went). viewport: x, y, width and height in pixels of the whole picture drawn into; eye: w 1 for a perspective; range: near, far.
+export const CAMERA={size:64,view:0,projection:16,viewProjection:32,eye:48,viewport:52,range:56,fine:60}
+const both=new T.Matrix4(),round=Math.fround,eye=new T.Vector3()
 export function fillCamera(data,camera,width,height){
   const {matrixWorldInverse:v,projectionMatrix:p}=camera
   data.set(v.elements,CAMERA.view);data.set(p.elements,CAMERA.projection);data.set(both.multiplyMatrices(p,v).elements,CAMERA.viewProjection)
   eye.setFromMatrixPosition(camera.matrixWorld)
   data[CAMERA.eye]=eye.x;data[CAMERA.eye+1]=eye.y;data[CAMERA.eye+2]=eye.z;data[CAMERA.eye+3]=p.elements[11]===-1?1:0
+  data[CAMERA.fine]=eye.x-round(eye.x);data[CAMERA.fine+1]=eye.y-round(eye.y);data[CAMERA.fine+2]=eye.z-round(eye.z);data[CAMERA.fine+3]=0
   data[CAMERA.viewport]=data[CAMERA.viewport+1]=0;data[CAMERA.viewport+2]=width;data[CAMERA.viewport+3]=height
   data[CAMERA.range]=camera.near;data[CAMERA.range+1]=camera.far
   return data
 }
-const cameraText=`struct Camera{view:mat4x4<f32>,projection:mat4x4<f32>,viewProjection:mat4x4<f32>,eye:vec4<f32>,viewport:vec4<f32>,range:vec4<f32>}
+const cameraText=`struct Camera{view:mat4x4<f32>,projection:mat4x4<f32>,viewProjection:mat4x4<f32>,eye:vec4<f32>,viewport:vec4<f32>,range:vec4<f32>,fine:vec4<f32>}
 @group(0) @binding(0) var<uniform> camera:Camera;
 @group(0) @binding(1) var<uniform> commons:array<vec4<f32>,${ROOM}>;`
 
 // ---- the draw's own block ----
-// In floats: the model matrix, the normals' matrix (three columns of four), then the material's.
+// In floats: the model matrix, the normals' matrix (three columns of four, at the foot of each what the thing's place leaves over when it is rounded:
+// x, y, z), then the material's.
 export const MODEL=0,NORMAL=16,HEAD=28
 const turn=new T.Matrix3()
 export function fillHead(data,at,matrixWorld){
   data.set(matrixWorld.elements,at)
   const e=turn.getNormalMatrix(matrixWorld).elements
-  for(let c=0;c<3;c++)for(let r=0;r<3;r++)data[at+NORMAL+4*c+r]=e[3*c+r]
+  const m=matrixWorld.elements
+  for(let c=0;c<3;c++){for(let r=0;r<3;r++)data[at+NORMAL+4*c+r]=e[3*c+r];data[at+NORMAL+4*c+3]=m[12+c]-round(m[12+c])}
+}
+// Whether the block v is of a thing that stands so.
+export function standsSo(v,e){
+  for(let i=0;i<16;i++)if(v[i]!==round(e[i]))return false
+  for(let c=0;c<3;c++)if(v[NORMAL+4*c+3]!==round(e[12+c]-round(e[12+c])))return false
+  return true
 }
 // The rest of it, for this thing in this material.
 export function fillOwn(program,data,at,object,material,eye){
@@ -368,7 +378,7 @@ export function makeText({kept=null}={}){
         const v=io.corner(n,wide(type));if(v)lines.push(`g_${n}=${v};`)
       }
       const globals={position:()=>io.corner('position','vec3<f32>'),normal:()=>has('normal')?io.corner('normal','vec3<f32>'):null,instanceMatrix:()=>instanced?'instance':null,instanceColor:()=>object.instanceColor?io.tint():null,
-        modelMatrix:()=>modelText,modelViewMatrix:()=>`camera.view*${modelText}`,viewMatrix:()=>'camera.view',projectionMatrix:()=>'glDepth*camera.projection',
+        modelMatrix:()=>modelText,modelViewMatrix:()=>viewOfModel,viewMatrix:()=>'camera.view',projectionMatrix:()=>'glDepth*camera.projection',
         normalMatrix:()=>`mat3x3<f32>(camera.view[0].xyz,camera.view[1].xyz,camera.view[2].xyz)*${normalText}`,cameraPosition:()=>'camera.eye.xyz'}
       // The patches count in GLSL's depth, -w to w, so their projection has to as well: z' = 2z - w.
       if(t.used.has('projectionMatrix'))head.push('const glDepth=mat4x4<f32>(1.,0.,0.,0.,0.,1.,0.,0.,0.,0.,2.,0.,0.,0.,-1.,1.);')
@@ -378,7 +388,7 @@ export function makeText({kept=null}={}){
     if(whole)lines.push('g_gl_Position.z=(g_gl_Position.z+g_gl_Position.w)*.5;','out.place=g_gl_Position;')
     else if(kind==='sprite'){
       // It faces the camera: its corners are set round its middle there.
-      lines.push(`let middle=camera.view*${modelText}*vec4<f32>(0.,0.,0.,1.);`,`var size=vec2<f32>(length(${modelText}[0].xyz),length(${modelText}[1].xyz));`)
+      lines.push(`let middle=vec4<f32>(${viewOf('vec3<f32>(0.)')},1.);`,`var size=vec2<f32>(length(${modelText}[0].xyz),length(${modelText}[1].xyz));`)
       if(m.sizeAttenuation===false)lines.push('if(camera.eye.w==1.){size*=-middle.z;}')
       lines.push('let turnBy=@m{rotation};',`let corner=(${io.corner('position','vec3<f32>')}.xy-(@m{center}-vec2<f32>(.5)))*size;`,
         'let viewAt=vec4<f32>(middle.xy+mat2x2<f32>(cos(turnBy),sin(turnBy),-sin(turnBy),cos(turnBy))*corner,middle.zw);','out.place=camera.projection*viewAt;')
@@ -395,7 +405,7 @@ export function makeText({kept=null}={}){
         lines.push('at=(instance*vec4<f32>(at,1.)).xyz;')
         if(wantsNormal)lines.push('let around=mat3x3<f32>(instance[0].xyz,instance[1].xyz,instance[2].xyz);','normal=around*(normal/vec3<f32>(dot(around[0],around[0]),dot(around[1],around[1]),dot(around[2],around[2])));')
       }
-      lines.push(`let viewAt=(camera.view*${modelText}*vec4<f32>(at,1.)).xyz;`,'var place=camera.projection*vec4<f32>(viewAt,1.);')
+      lines.push(`let viewAt=${viewOf('at')};`,'var place=camera.projection*vec4<f32>(viewAt,1.);')
       if(part?.[1]){
         if(t.used.has('mvPosition'))lines.push('g_mvPosition=vec4<f32>(viewAt,1.);')
         // What a patch adds to the depth is GLSL's, and counts half.
@@ -410,6 +420,11 @@ export function makeText({kept=null}={}){
     return {head,lines}
   }
   const modelText='mat4x4<f32>(own[0],own[1],own[2],own[3])',normalText='mat3x3<f32>(own[4].xyz,own[5].xyz,own[6].xyz)'
+  // B2357: seen from the eye: first how far apart the two are, which is a small number and exact, then the turn. The order matters: the rounded places
+  // first, a thing whose corners are told from the middle of the map among them, and what they left over last.
+  const turned='mat3x3<f32>(camera.view[0].xyz,camera.view[1].xyz,camera.view[2].xyz)',apart='(vec3<f32>(own[4].w,own[5].w,own[6].w)-camera.fine.xyz)'
+  const viewOf=at=>`${turned}*((mat3x3<f32>(own[0].xyz,own[1].xyz,own[2].xyz)*${at}+(own[3].xyz-camera.eye.xyz))+${apart})`
+  const viewOfModel=`mat4x4<f32>(vec4<f32>(${turned}*own[0].xyz,0.),vec4<f32>(${turned}*own[1].xyz,0.),vec4<f32>(${turned}*own[2].xyz,0.),vec4<f32>(${turned}*((own[3].xyz-camera.eye.xyz)+${apart}),1.))`
   const wide=type=>({float:'f32',vec2:'vec2<f32>',vec3:'vec3<f32>',vec4:'vec4<f32>'})[type]??(()=>{throw new Error('own/text: an attribute of type '+type)})()
 
   // ---- the pixels ----
