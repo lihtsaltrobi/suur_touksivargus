@@ -1,10 +1,28 @@
 // B1261: puddles on streets and pavements (puddle.js). They fill while it rains, the deepest hollows first, and dry
 // slowly after. Both where they lie and how wet it is follow from the shared weather and the place alone, so every
 // player sees the same puddles. Pure, no three.js.
-export const cell=5,reach=40,most=200
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
+// B2422: they used to be there only within 40 m, all at full strength, so on the road they sprang up before one. Now each is
+// seen as far as it is more than a line of pixels high (seenTo), the big ones farthest, and comes in by and by (shows).
+export const cell=5,most=600
+// pixels: how many a metre spans at one metre (1080 lines, 59 degrees); least: lines high where it is gone; eye: the least and the most
+// height of the eye that counts, or from a helicopter there would be thousands; whole: up to this share of the way at full strength.
+export const SEEN={pixels:950,least:.8,eye:[1.5,4],whole:.55}
+export const seenTo=(r,up)=>Math.sqrt(2*SEEN.pixels/SEEN.least*r*Math.min(SEEN.eye[1],Math.max(SEEN.eye[0],up)))
+export const reach=Math.ceil(seenTo(2.2,SEEN.eye[1]))
+export const shows=(d,r,up)=>{const t=clamp((d/seenTo(r,up)-SEEN.whole)/(1-SEEN.whole));return 1-t*t*(3-2*t)}
+// The hollows are looked for a block of ground at a time. A block lies wholly in one tile (300 m, its edges at 150 m).
+export const BLOCK=50
+// The blocks that come within reach of x, z, the nearest first: [[i, j]].
+export function blocksAt(x,z,r=reach){
+  const out=[],gap=(v,i)=>Math.max(0,i*BLOCK-v,v-(i+1)*BLOCK)
+  for(let i=Math.floor((x-r)/BLOCK);i*BLOCK<=x+r;i++)for(let j=Math.floor((z-r)/BLOCK);j*BLOCK<=z+r;j++){
+    const d=Math.hypot(gap(x,i),gap(z,j));if(d<=r)out.push([d,i,j])
+  }
+  return out.sort((a,b)=>a[0]-b[0]).map(q=>[q[1],q[2]])
+}
 // Seconds of full rain to fill every hollow, and to dry a full puddle.
 export const fill=100,dry=420
-const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 
 // How wet the ground is now, 0 to 1: the last fifteen minutes of the shared weather (forecast(seconds, season)).
 // Snow freezes it over.

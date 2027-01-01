@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {forecast} from '../public/weather.js'
-import {wetness,hollow,hash,size,fits,mirror,cell,fill,dry} from '../public/puddle-rules.js'
+import {wetness,hollow,hash,size,fits,mirror,cell,fill,dry,reach,seenTo,shows,blocksAt,BLOCK,SEEN} from '../public/puddle-rules.js'
 
 // A made-up sky: rain from 100 s to 220 s, then dry.
 const shower=(t,season)=>({rain:t>=100&&t<220?1:0,snow:season==='winter'})
@@ -33,6 +33,20 @@ test('deep hollows fill first and every puddle grows with the wet', () => {
   const deep={from:.2},shallow={from:.6}
   assert.equal(size(shallow,.4),0);assert.ok(size(deep,.4)>0);assert.equal(size(deep,1),1);assert.equal(size(null,1),0)
   assert.ok(size(deep,.5)<size(deep,.8))
+})
+
+test('B2422: seen as far as it is more than a line high, the big ones farthest, and never at full strength at once', () => {
+  assert.ok(seenTo(2.2,2.5)>100&&seenTo(.7,2.5)<80&&seenTo(2.2,100)<=reach&&reach<200)
+  for(const r of [.3,.7,1.5,2.2])for(const up of [0,1.7,4,60]){
+    const to=seenTo(r,up);assert.equal(shows(to,r,up),0);assert.equal(shows(to*SEEN.whole*.99,r,up),1)
+    for(let d=0;d<200;d+=3)assert.ok(shows(d,r,up)-shows(d+3,r,up)>=0&&shows(d,r,up)-shows(d+3,r,up)<.36,'3 m nearer is a small step')
+  }
+})
+test('B2422: the blocks within reach, the nearest first, each in one tile', () => {
+  const list=blocksAt(1234,-777),gap=([i,j])=>Math.hypot(Math.max(0,i*BLOCK-1234,1234-(i+1)*BLOCK),Math.max(0,j*BLOCK+777,-777-(j+1)*BLOCK))
+  for(let k=1;k<list.length;k++)assert.ok(gap(list[k])>=gap(list[k-1]))
+  assert.ok(gap(list[0])===0&&gap(list.at(-1))<=reach);assert.equal(BLOCK%cell,0);assert.equal(150%BLOCK,0)
+  for(let a=0;a<6.3;a+=.1)for(const d of [0,60,reach-1]){const i=Math.floor((1234+Math.cos(a)*d)/BLOCK),j=Math.floor((-777+Math.sin(a)*d)/BLOCK);assert.ok(list.some(q=>q[0]===i&&q[1]===j))}
 })
 
 test('only on flat paved ground in the open; the flatter the look, the more sky', () => {
