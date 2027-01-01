@@ -9,7 +9,7 @@ import {pathToFileURL} from 'node:url'
 import {places} from './jam-places.mjs'
 process.env.OFFLINE??='1'
 const {values:o}=parseArgs({options:{root:{type:'string',default:'.'},at:{type:'string',default:'muuga'},minutes:{type:'string',default:'10'},hour:{type:'string',default:'17'},starts:{type:'string',default:'2'},look:{type:'string',default:'0'},why:{type:'boolean'},list:{type:'string',default:'4'},radius:{type:'string',default:'220'}}})
-const from=f=>import(pathToFileURL(resolve(o.root,f)).href)
+const from=f=>import(pathToFileURL(resolve(o.root,f)).href),{specOf,slip,spun}=await import('../public/drive-rules.js')
 const pen=new Proxy({},{get:(o,k)=>k in o?o[k]:k==='measureText'?()=>({width:9}):k==='createLinearGradient'||k==='createRadialGradient'?()=>({addColorStop(){}}):k==='getImageData'?(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4)}):()=>{},set:(o,k,v)=>{o[k]=v;return true}})
 const element=()=>({dataset:{},style:{},hidden:false,classList:{toggle(){},add(){},remove(){}},append(){},replaceChildren(){},addEventListener(){},getContext:()=>pen,width:1,height:1})
 const {data}=await from('server/geo.mjs'),{T}=await from('public/art.js'),{joinStreets}=await from('public/tile-prep-rules.js'),{roads}=await from('public/road-art.js'),{finish}=await from('public/build-steps.js')
@@ -45,13 +45,23 @@ async function run(name,[X,Z],start){
     const x=b.x+b.ux*b.l*u-b.uz*b.w*v,z=b.z+b.uz*b.l*u+b.ux*b.w*v
     return !streets.some(([[a,c],[d,e],w])=>{const dx=d-a,dz=e-c,f=Math.max(0,Math.min(1,((x-a)*dx+(z-c)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(a+dx*f-x,c+dz*f-z)<w})
   })
-  const S={cars:0,n:0,metres:0,stood:0,queued:0,stands:[],through:0,off:0,tows:0,pairs:new Map(),seen:new Map()}
+  const S={cars:0,n:0,metres:0,stood:0,queued:0,stands:[],through:0,off:0,tows:0,pairs:new Map(),seen:new Map(),slid:0,leaps:0,worst:0,whose:'',was:new Map(),steps:0}
   for(let k=0;k<(+o.minutes*60+30)/DT;k++){
     time+=DT;obstacles.length=0;trafficObstacles(obstacles,pool,[],tiles.values())
     const boxes=[]
     for(const c of all)if(tow[c.type]&&!c.off&&c.actor.position.y>-50&&c.actor.position.x<4e5){const q=c.actor.position,s=follow(held.get(c),c.type,q.x,q.z,c.actor.rotation.y);held.set(c,s);obstacles.push(...pieces(c.type,s,q.y));const b=boxOf(c.type,s);boxes.push(body(b.x,b.z,b.a,b.w,b.d,c.id,'haagis '+c.type))}
     lights(tiles,time,obstacles,[],()=>minutes,false);run.next(0,about,false,time,0,X,Z);for(const t of tiles.values())run.run(t,time,X,Z,obstacles,null,[],[],about)
     if(fails.length)throw fails[0]
+    // B2388: whether anybody moves as no wheels would take it: its rear axle sideways, or round on the spot.
+    if(time-start>30)for(const c of all){
+      const q=c.actor.position,a=c.actor.rotation.y,w=S.was.get(c),here=q.y>-50&&Math.hypot(q.x-X,q.z-Z)<+o.radius
+      if(here&&w?.on&&Math.hypot(q.x-w.x,q.z-w.z)<8){
+        const spec=specOf(c.type),m=Math.max(slip(spec,w.x,w.z,w.a,q.x,q.z,a),spun(spec,w.x,w.z,w.a,q.x,q.z,a)*spec.back)
+        S.steps++;if(m>.4*DT)S.slid++;if(m>.3)S.leaps++
+        if(m>S.worst){S.worst=m;S.whose=c.type+' '+c.id+' at '+q.x.toFixed(0)+','+q.z.toFixed(0)+' after '+(time-start-30).toFixed(1)+' s'}
+      }
+      if(w){w.x=q.x;w.z=q.z;w.a=a;w.on=here}else S.was.set(c,{x:q.x,z:q.z,a,on:here})
+    }
     const secs=time-start-30;if(k%(1/DT)||secs<0)continue
     S.n++
     for(const c of all){const q=c.actor.position,s=S.seen.get(c),here=q.y>-50&&Math.hypot(q.x-X,q.z-Z)<+o.radius
@@ -67,10 +77,10 @@ async function run(name,[X,Z],start){
   return S
 }
 for(const name of /^-?[\d.]+,/.test(o.at)?[o.at]:o.at.split(',')){
-  const at=places[name]||name.split(',').map(Number),sum={cars:0,n:0,metres:0,stood:0,queued:0,through:0,off:0,tows:0,stands:[],pairs:[]}
-  for(let k=0;k<+o.starts;k++){const s=await run(name,at,1000+k*777);for(const f of ['cars','n','metres','stood','queued','through','off','tows'])sum[f]+=s[f];sum.stands.push(...s.stands);sum.pairs.push(...s.pairs.values())}
+  const at=places[name]||name.split(',').map(Number),sum={cars:0,n:0,metres:0,stood:0,queued:0,through:0,off:0,tows:0,slid:0,leaps:0,steps:0,worst:0,whose:'',stands:[],pairs:[]}
+  for(let k=0;k<+o.starts;k++){const s=await run(name,at,1000+k*777);for(const f of ['cars','n','metres','stood','queued','through','off','tows','slid','leaps','steps'])sum[f]+=s[f];if(s.worst>sum.worst){sum.worst=s.worst;sum.whose=s.whose}sum.stands.push(...s.stands);sum.pairs.push(...s.pairs.values())}
   const free=sum.stands.filter(s=>s.light<s.for*.5),top=l=>Math.round(Math.max(0,...l.map(s=>s.for)))
-  console.log(name.padEnd(10),'cars',(sum.cars/sum.n).toFixed(1).padStart(5),' km/h',(sum.metres/sum.cars*3.6).toFixed(1).padStart(5),' stood %',(100*sum.stood/sum.cars).toFixed(1).padStart(5),' in a queue %',(100*sum.queued/sum.cars).toFixed(1).padStart(5),' longest s',String(top(free)).padStart(4),' in a queue',String(top(sum.stands)).padStart(4),' over 60 s',String(sum.stands.filter(s=>s.for>60).length).padStart(3),' one in another s',sum.through,'pairs',sum.pairs.length,'with a trailer',sum.pairs.filter(q=>/haagis/.test(q.a+q.b)).reduce((n,q)=>n+q.secs,0),' trailer past the kerb %',(100*sum.off/sum.tows).toFixed(1))
+  console.log(name.padEnd(10),'cars',(sum.cars/sum.n).toFixed(1).padStart(5),' km/h',(sum.metres/sum.cars*3.6).toFixed(1).padStart(5),' stood %',(100*sum.stood/sum.cars).toFixed(1).padStart(5),' in a queue %',(100*sum.queued/sum.cars).toFixed(1).padStart(5),' longest s',String(top(free)).padStart(4),' in a queue',String(top(sum.stands)).padStart(4),' over 60 s',String(sum.stands.filter(s=>s.for>60).length).padStart(3),' one in another s',sum.through,'pairs',sum.pairs.length,'with a trailer',sum.pairs.filter(q=>/haagis/.test(q.a+q.b)).reduce((n,q)=>n+q.secs,0),' trailer past the kerb %',(100*sum.off/sum.tows).toFixed(1),' sideways %',(100*sum.slid/sum.steps).toFixed(2),'leaps',sum.leaps,'worst m',sum.worst.toFixed(2),sum.whose)
   for(const s of sum.stands.sort((a,b)=>b.for-a.for).slice(0,+o.list))console.log('    ',s.type,s.id,'at',s.x.toFixed(0)+','+s.z.toFixed(0),'from',s.from,'for',s.for.toFixed(0),'queued',s.light,s.end?'at the end of its road':'')
   for(const q of sum.pairs.sort((a,b)=>b.secs-a.secs).slice(0,+o.list))console.log('     in one another',JSON.stringify(q))
 }

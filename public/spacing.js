@@ -129,12 +129,13 @@ const FACING=-.85 // the cosine under which two cars meet head on and make room 
 const OWN=.99,WIDE=1,INNER=.25,PUSHED=.5,LEAST=.25
 // The way of a car on along its path (traffic.js), its lane at x, z going a; off: metres it keeps to the right of it.
 const LOOKS=[5,10],STRAIGHT=.35
-export function wayOn(bend,path,speed,lane,off){
+// keep: B2388: tell it also where its way is straight (it steers for another line of it).
+export function wayOn(bend,path,speed,lane,off,keep=false){
   bend.on=false
   const u=path.phase,q=path.peek(u+LOOKS[1]/speed)
   if(q.gone)return
   const x=q.x-lane.x,z=q.z-lane.z
-  if(Math.abs(x*Math.cos(lane.a)-z*Math.sin(lane.a))<STRAIGHT)return
+  if(!keep&&Math.abs(x*Math.cos(lane.a)-z*Math.sin(lane.a))<STRAIGHT)return
   const m=path.peek(u+LOOKS[0]/speed)
   bend.x1=m.x-Math.cos(m.heading)*off;bend.z1=m.z+Math.sin(m.heading)*off
   bend.x2=q.x-Math.cos(q.heading)*off;bend.z2=q.z+Math.sin(q.heading)*off;bend.on=true
@@ -200,8 +201,10 @@ function crossing(origin,dx,dz,bend,own,v,p,half){
   }else if((crossed.his+half+wide)/Math.max(p.v,2)+.4<mine/Math.max(v,2))return Infinity
   return mine
 }
+// B2388: what does not move now: a car of the traffic, a piece of a bus, a player's vehicle.
+export const unmoved=p=>!(Math.abs(p.v??p.pace??p.speed??0)>GOING)
 const still=p=>!(Math.abs(p.flow?p.v||0:p.speed||0)>GOING)
-export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1,bend=null,speed=0){
+export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1,bend=null,speed=0,skip=false){
   const dx=-Math.sin(yaw),dz=-Math.cos(yaw),own=typeof van==='number'?van:van?2.55:2.22
   let gap=Infinity
   ahead.p=null;let into=null,off=null
@@ -211,6 +214,7 @@ export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1,bend=nul
     // B1001: the road a bus or tram is about to cover only stops a car crossing it; one alongside
     // or behind keeps its gap to the body itself.
     if(p.claim&&Math.abs(Math.cos(p.a-yaw))>.7)continue
+    if(skip&&p.ride&&!p.claim&&p.stop===undefined&&p.sweep===undefined&&unmoved(p))continue // B2388: met by room() of drive-rules.js
     let near
     if(p.sweep!==undefined){
       // B2369: ground a long lorry needs for its turn: whoever is on it already goes on.

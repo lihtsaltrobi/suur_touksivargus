@@ -70,6 +70,21 @@ export function shove(boxes,x,z,yaw,L=2.3,W=1,from=null){
   }
   return {x:ox,z:oz}
 }
+// B2388: how far to the right a car (x, z, yaw, L half its length) has to keep for a siren that comes along its street (boxes: signals-rules.js sirenBoxes), or to
+// the left where that one passes on its right; 0 when it is in nobody's way. Who crosses its way waits before it (clearance() in spacing.js).
+const ASIDE=2.75
+export function pullOver(boxes,x,z,yaw,L=2.3){
+  const s=Math.sin(yaw),c=Math.cos(yaw);let most=0
+  for(let i=0;i<boxes.length;i++){
+    const b=boxes[i],dx=b.x-x,dz=b.z-z
+    if(Math.abs(dx)>14||Math.abs(dz)>14||Math.abs(Math.cos(b.a-yaw))<.6||Math.abs(dx*s+dz*c)>b.hl+L+6)continue
+    const right=dx*c-dz*s
+    if(Math.abs(right)>=ASIDE)continue
+    const by=right>1.2?right-ASIDE:right+ASIDE
+    if(Math.abs(by)>Math.abs(most))most=by
+  }
+  return most
+}
 // Eases an offset toward the target at rate metres per second: quick out of the way, slow back.
 export function ease(off,target,dt,out=8,back=1.2){
   const tx=target?.x||0,tz=target?.z||0,dx=tx-off.x,dz=tz-off.z,d=Math.hypot(dx,dz)

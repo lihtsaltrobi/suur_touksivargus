@@ -220,7 +220,7 @@ export function onWay({line,closed,free=0},speed){
   const place=time=>{const u=wrap(time,turn);return u<soft?u:all+u-soft}
   // B1921: phase: where on the trip it is; peek: where it would be at a time, without going there. now(…,how): 'told': the time is the
   // place itself, by another page's word; 'new': it begins where the clock has it.
-  return {seconds,ends:all,end,place,get phase(){return phase},peek(time){const u=wrap(time,seconds);return u<all?trip.at(u):{...start,gone:true}},spot(time,out){const u=wrap(time,seconds);return trip.spot(u<all?u:0,out)},at(time,watched){return {...this.now(time,watched)}},now(time,watched,how){
+  return {seconds,ends:all,end,place,get phase(){return phase},on:(m,out)=>trip.on(m,out,true),peek(time){const u=wrap(time,seconds);return u<all?trip.at(u):{...start,gone:true}},spot(time,out){const u=wrap(time,seconds);return trip.spot(u<all?u:0,out)},at(time,watched){return {...this.now(time,watched)}},now(time,watched,how){
     if(how==='told'){phase=wrap(time,seconds);previous=time;return phase<all?trip.now(phase):none}
     if(!watched||previous===undefined||time<previous||how==='new')phase=place(time)
     else{
@@ -398,6 +398,16 @@ export function sampler(points,speed){
   return {seconds:total,ends:Infinity,place:time=>time,after(m){for(let k=0;k<WAY*count;k+=WAY){if(m<E[k+2])return E[k+6]+E[k+5]*m/E[k+2];m-=E[k+2]}return total},get phase(){return E[last]},peek(time){const was=E[last],on=i,q=find(time,{x:0,z:0,heading:0});E[last]=was;i=on;return q},spot(time,out){const was=E[last],on=i;find(time,out);E[last]=was;i=on;return out}, // B2385: spot: peek into a place of the caller's own
    
     at:time=>find(time,{x:0,z:0,heading:0}),now:time=>find(time,here),
+    // B2388: the place m metres further on than where it was last asked about (back below 0), which way it goes there (dx, dz) and the share of full
+    // speed. stop: the way ends at its ends and goes on straight past them, else it goes round.
+    on(m,out,stop=false){
+      let j=i,d=(E[last]-E[WAY*i+6])/E[WAY*i+5]*E[WAY*i+2]+m,turns=count+1
+      while(d<0&&!(stop&&!j)&&turns--){j=j?j-1:count-1;d+=E[WAY*j+2]}
+      while(d>E[WAY*j+2]&&!(stop&&j===count-1)&&turns--){d-=E[WAY*j+2];j=j+1<count?j+1:0}
+      const k=WAY*j,dx=E[k+3],dz=E[k+4]
+      out.x=E[k]+dx*d;out.z=E[k+1]+dz*d;out.dx=dx;out.dz=dz;out.pace=E[k+2]/E[k+5]/speed
+      return out
+    },
     // B2173: seconds from there till it turns by more than some 14 degrees, `within` at the most: nobody goes on longer without deciding, and who has rested longer
     // (out of the picture) may have turned meanwhile.
     straight(within=.5){
