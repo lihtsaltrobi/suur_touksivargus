@@ -8,9 +8,10 @@ import {alongWay,claimOf,beam,L,sail,steersBy,coastAt,aground,fromBay} from '../
 import {lineOf,onLine} from '../public/mission-firm.js'
 import {lineOf as said} from '../public/scene-rules.js'
 import {mask,sheets,pickOf} from '../public/mission-mask.js'
-import {flock,flood,odd,sheepAt,washAt,W} from '../public/mission-flock.js'
+import {flock,flood,odd,sheepAt,washAt,W,F,BACK,backAt} from '../public/mission-flock.js'
 import {gap} from '../public/crew-job-common.js'
 import {rist,beds} from '../public/mission-rist.js'
+import {lights,markOf,ofShore,stands} from '../public/mission-lights.js'
 import {salvage,B,toSea,ofSea,floats,crest,until,swellOf,roundStones} from '../public/mission-sea.js'
 
 const road=[[0,0],[0,-400],[300,-400],[300,-1500]]
@@ -195,5 +196,31 @@ for(const n of [1,3,6])test('„Ristimägi“ by '+n,()=>{
     all[0].ask({mission:{start:'ristid'}},400);assert.ok(all[0].view,JSON.stringify(all[0].errors));let last=''
     assert.ok(g.run(30*60e3,()=>{const v=all[0].view;if(v){const k=missionOf('ristid').steps[v.step].id+'/'+v.try;if(k!==last){last=k;log.push(k+' '+((g.now-t)/60e3).toFixed(1))}}return !!v?.result}),'stuck '+log+JSON.stringify(all[0].view?.s))
     const min=(g.now-t)/60e3;if(process.env.SAY)console.log('ristid',n,min.toFixed(1)+' min',log.join(', '));assert.equal(all[0].view.result,'won');assert.ok(min>1&&min<12,min)
+  }finally{g.done()}
+})
+test('who is caught is put down near the flock, where no guard sees them; else at the edge',()=>{
+  const s=flock.begin(herd,{now:0}),far=q=>s.men.every(g=>gap(g,q)>F.range);for(const [x,z] of herd.pens.map(q=>[q.x,q.z])){Object.assign(s.ram,{x,z});const q=backAt(s,herd);assert.ok(far(q),x+' '+z);assert.ok(gap(q,s.ram)>=Math.min(BACK,gap(herd.edge,s.ram))-.01);assert.ok(gap(q,herd.edge)<=gap(herd.edge,s.ram))}
+  for(const g of s.men)Object.assign(g,{x:s.ram.x,z:s.ram.z});const q=backAt(s,herd);assert.ok(far(q)||gap(q,herd.edge)<.01)
+})
+
+const row5=missionOf('saar').steps.find(s=>s.id==='tuled').do[0]
+test('a vehicle counts when it stands still on its mark with its nose along the line, and stays when left on foot',()=>{
+  const s=lights.begin(row5,{players:1,now:0}),k=markOf(row5,0),me={m:1,...k,ride:'Van',speed:0,up:true};assert.equal(s.lit.length,3);assert.ok(Math.abs(-Math.sin(k.a)-row5.shore.out[0])<.01&&Math.abs(-Math.cos(k.a)-row5.shore.out[1])<.01,'out to sea')
+  assert.equal(stands(row5,0,me),2);assert.equal(stands(row5,0,{...me,a:k.a+1}),1);assert.equal(stands(row5,0,{...me,speed:5}),1);assert.equal(stands(row5,0,{...me,ride:''}),0);assert.equal(stands(row5,0,{...me,ride:'Bike'}),0)
+  let t=0;const go=(ms,l=[me])=>{let r={};for(const e=t+ms;t<e;)r=lights.tick(s,row5,l,t+=250,.25,{});return r};go(500);assert.equal(s.lit[0],0);go(750);assert.equal(s.lit[0],1)
+  Object.assign(me,ofShore(row5,60,-40));go(250);assert.equal(s.lit[0],0,'driven off again');Object.assign(me,k);go(1500);me.ride='';go(250);Object.assign(me,ofShore(row5,60,-40));go(500);assert.equal(s.lit[0],1,'left there');const by={...me,m:2,...markOf(row5,0),ride:'Van',speed:7};go(250,[by]);Object.assign(by,ofShore(row5,60,-40));go(250,[by]);assert.equal(s.lit[0],1,'somebody drove by')
+})
+test('the ship comes to the line as it grows; too few lamps and it is at the shoal',()=>{
+  const s=lights.begin(row5,{players:1,now:0});let t=0,r={};for(;t<120e3;)r=lights.tick(s,row5,[],t+=250,.25,{});assert.ok(Math.abs(s.u-row5.ship.off)<1);s.lit[0]=1;for(;t<200e3;)lights.tick(s,row5,[],t+=250,.25,{});assert.ok(s.u<row5.ship.off*.7+1)
+  while(!r.lost&&t<9e5)r=lights.tick(s,row5,[],t+=250,.25,{});assert.match(r.lost,/madalale/);assert.ok(t>row5.secs*1e3-2e3)
+  const o=lights.begin(row5,{players:1,now:0});o.lit.fill(1);r={};for(t=0;!r.done&&t<2e5;)r=lights.tick(o,row5,[],t+=250,.25,{});assert.ok(r.done,'in '+t);assert.ok(t<9e4,String(t))
+  assert.equal(lights.begin(row5,{players:6,now:0}).lit.length,8)
+})
+for(const n of [1,3,6])test('„Saar paneb tuled põlema“ by '+n,()=>{
+  const g=world(),all=party(g,n,null,missionOf('saar').start),t=g.now,log=[]
+  try{
+    all[0].ask({mission:{start:'saar'}},400);assert.ok(all[0].view,JSON.stringify(all[0].errors));let last=''
+    assert.ok(g.run(40*60e3,()=>{const v=all[0].view;if(v){const k=missionOf('saar').steps[v.step].id+'/'+v.try;if(k!==last){last=k;log.push(k+' '+((g.now-t)/60e3).toFixed(1))}}return !!v?.result}),'stuck '+log+JSON.stringify(all[0].view?.s)+all[0].view?.part)
+    const min=(g.now-t)/60e3;if(process.env.SAY)console.log('saar',n,min.toFixed(1)+' min',log.join(', '));assert.equal(all[0].view.result,'won');assert.ok(min>2&&min<20,min)
   }finally{g.done()}
 })

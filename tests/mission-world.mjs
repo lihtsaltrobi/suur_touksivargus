@@ -54,7 +54,7 @@ export function world({path,now=T0,missionOf:of=missionOf,testState=true,ground}
       // B2014: aboard the mission's own tram.
       if(q.view.tram&&!q.view.result){q.p.bus=q.view.tram;q.p.stand??={x:0,z:16.6-q.party.m*.85,a:0}}else if(q.p.bus){q.p.bus=q.p.stand=undefined}
       const n=next(q.view,q.party.m,q.p,mates,g.now,q.cast,route,of);q.p.y=n.y??0;q.p.boat=n.boat;q.p.ride=n.ride===true?'Car':n.ride?n.ride:q.p.ride&&n.to?'':q.p.ride
-      if(n.to){const d=Math.hypot(n.to.x-q.p.x,n.to.z-q.p.z),k=Math.min(1,(n.ride||n.boat?(n.speed||16)/4:g.pace*(n.slow||1)/4)/d);q.p.speed=n.ride?n.speed||16:0;if(d>(n.near||.5)){q.p.x+=(n.to.x-q.p.x)*k;q.p.z+=(n.to.z-q.p.z)*k;q.p.active=g.now}}
+      if(n.to){const d=Math.hypot(n.to.x-q.p.x,n.to.z-q.p.z),k=Math.min(1,(n.ride||n.boat?(n.speed??16)/4:g.pace*(n.slow||1)/4)/d);q.p.speed=n.ride?n.speed??16:0;if(n.face!==undefined)q.p.a=n.face;if(d>(n.near||.5)){q.p.x+=(n.to.x-q.p.x)*k;q.p.z+=(n.to.z-q.p.z)*k;q.p.active=g.now}}
       if(n.cabin!==undefined&&q.p.stand)q.p.stand.z+=Math.max(-.4,Math.min(.4,n.cabin-q.p.stand.z))
       if(n.act)q.ask({mission:{act:n.act}})
     }

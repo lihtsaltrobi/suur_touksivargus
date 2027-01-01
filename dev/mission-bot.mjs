@@ -7,6 +7,7 @@ import {W,litter,has} from '../public/mission-clean.js' // B2111
 import {alongWay,claimOf,toBay,fromBay,lead} from '../public/mission-isle.js' // B2394
 import {B as SEA,toSea,ofSea,floats,crest,roundStones} from '../public/mission-sea.js'
 import {sheepAt,canSee,washAt,F as FLOCK,W as FLOOD} from '../public/mission-flock.js'
+import {markOf,stands} from '../public/mission-lights.js'
 import {heapNear,beds} from '../public/mission-rist.js'
 import {towers,local,at,along,gate,besideLamp,STAIR} from '../public/lighthouse-rules.js'
 import {onLine,lineOf} from '../public/mission-firm.js'
@@ -61,7 +62,7 @@ function play(v,m,me,mates,now,foes,of){
     if(gap(c,t)<(looked?7:13)&&!hot)return gap(me,t)<2?{act:say({do:'peek'},t.i)}:{...go(t,1),slow}
     if(s.hay>0&&!s.bale&&m===1&&gap(c,t)>6&&gap(me,c)<7){const k=Math.min(1,11/gap(me,t)),h={x:me.x+(t.x-me.x)*k,z:me.z+(t.z-me.z)*k};if(gap(h,t)<gap(ram,t)-4)return {act:say({do:'hay',k:h.z},h.x)}}
     if(!s.going&&gap(me,own)<3.6)return {}
-    return {...go(own,1),slow}
+    return {...go(own,1),slow,raw:true}
   }
   // B2394: hears one after another out, lifts the lantern at each, and says who it is when what it heard is a `slips`; the wrong one (pick.mask) blames the first it meets.
   if(d.kind==='mask'){
@@ -76,6 +77,12 @@ function play(v,m,me,mates,now,foes,of){
     if(pick.sheets)return {}
     const t=turn(s.r.map((r,i)=>r[1]?null:{...foes.get(i),i}).filter(q=>q&&Number.isFinite(q.x)).sort((a,b)=>gap(a,d.gate)-gap(b,d.gate)),m);if(!t)return {}
     return gap(me,t)<2?{act:say({do:'pull'},t.i)}:{...go(t,1),raw:true}
+  }
+  // B2394: a vehicle from the yard to one's own mark, nose to the sea; then out of it and to the next.
+  if(d.kind==='lights'){
+    const t=turn(s.lit.map((on,i)=>on?null:{...markOf(d,i),i}).filter(Boolean),m);if(!t)return {}
+    const there=d.yard[t.i];if(!me.ride||s.by.includes(m))return gap(me,there)<2?{ride:d.rides[0],to:t,near:.4,speed:9,raw:true}:go(there,1.5)
+    return stands(d,t.i,{...me,a:t.a,up:true})?{to:t,near:3,ride:me.ride,speed:0,face:t.a}:{to:t,near:.4,ride:me.ride,speed:9,raw:true}
   }
   // B2394: twigs from the nearest heap, then the cross at a free place of its own.
   if(d.kind==='rist'){
