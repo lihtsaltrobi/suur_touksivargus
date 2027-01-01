@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {airborne,aloft,comes,leadPoint,passed,sky} from '../public/tile-ahead.js'
-import {AHEAD,CELL,FAR,FILE,GONE,LEVELS,PARTS,REACH,SHARES,TILE,aims,awake,cellOf,decode,gridCorners,gridCount,indexes,encode,fade,fileOf,fullReach,fullWanted,middleOf,nameOf,slot,spare,wanted} from '../public/middle-rules.js'
+import {AHEAD,CELL,FAR,FILE,GONE,LEVELS,PARTS,REACH,SHARES,TILE,RAYS,aims,awake,freeWay,rayOf,cellOf,decode,gridCorners,gridCount,indexes,encode,fade,fileOf,fullReach,fullWanted,middleOf,nameOf,slot,spare,wanted} from '../public/middle-rules.js'
 import {fill,pavement,plainWalls,square,stacked,thin} from '../tools/middle-reduce.mjs'
 import {PAVEMENT,PAVING} from '../public/ground-detail-rules.js'
 
@@ -83,6 +83,16 @@ test('B2154: it wakes in the air and not in the street; full tiles are left out 
   const level=s=>({x:s,y:0,z:0})
   assert.ok(fullWanted(80,level(55),false));assert.ok(!fullWanted(600,level(55)));assert.ok(!fullWanted(200,level(222)))
   assert.ok(fullWanted(400,{x:60,y:-30,z:0},false),'coming down');assert.ok(fullWanted(60,level(80),false),'landing')
+})
+test('B2422: on the ground it wakes where the view is open, and not in a street',()=>{
+  const house=(x,z,w,d,h,a=0)=>({x,z,w,d,h,a,c:Math.cos(a),s:Math.sin(a)}),open=(list,y=1.7)=>Array.from({length:RAYS},(_,k)=>+freeWay(list,0,y,0,...rayOf(k))).reduce((a,b)=>a+b)
+  assert.equal(new Set(Array.from({length:RAYS},(_,k)=>rayOf(k).map(v=>v.toFixed(6)).join())).size,RAYS,'every way once')
+  const row=(x,h=12)=>Array.from({length:30},(_,i)=>house(x,-300+i*20,10,18,h))
+  assert.equal(open([]),RAYS);assert.ok(!awake(2,5,false,open([...row(-12),...row(12)])),'a street');assert.ok(!awake(2,5,true,open([...row(-12),...row(12)])))
+  assert.ok(awake(2,5,false,open(row(-12))),'a shore road: houses on one side');assert.ok(awake(2,5,false,open([...row(-12,1),...row(12,1)])),'over fences')
+  for(const a of [0,.4,1.3]){const b=house(0,-50,10,10,9,a);assert.ok(!freeWay([b],0,2,0,0,-1));assert.ok(freeWay([b],0,2,0,0,1));assert.ok(freeWay([b],0,2,0,1,0));assert.ok(freeWay([b],0,2,0,0,-1,30))}
+  const ring={line:[[-5,-60],[5,-60],[5,-50],[-5,-50],[-5,-60]],minX:-5,maxX:5,minZ:-60,maxZ:-50,h:9}
+  assert.ok(!freeWay([ring],0,2,0,0,-1));assert.ok(freeWay([ring],0,2,0,0,1))
 })
 test('B2154: a line keeps the points that matter, its height too',()=>{
   assert.equal(thin([[0,0,0],[10,0,0],[20,.1,0]],.5).length,2)

@@ -103,9 +103,27 @@ export const FAR=[[1300,4000],[1300,4000],[1000,3000],[800,2400]]
 export const farOf=(quality=0)=>FAR[Math.max(0,Math.min(FAR.length-1,quality))]
 // Asked for so many seconds before one gets there; let go so many metres past where it is not seen any more; so many files at once.
 export const AHEAD=7,GONE=900,ATONCE=4
-// Not for one who walks or drives: from there the houses across the street hide all of it. Once up it stays till one is well down.
-export const AWAKE={up:25,speed:40}
-export const awake=(up,speed,was=false)=>{const k=was?.5:1;return up>=AWAKE.up*k||speed>=AWAKE.speed*k}
+// Not in a street with houses on both sides: from there they hide all of it. Once up it stays till one is well down.
+// B2422: but on the ground too where the view is open (open: of RAYS ways round one, how many run `sight` metres past no house).
+export const AWAKE={up:25,speed:40,open:5,shut:2}
+export const awake=(up,speed,was=false,open=0)=>{const k=was?.5:1;return up>=AWAKE.up*k||speed>=AWAKE.speed*k||open>=(was?AWAKE.shut+1:AWAKE.open)}
+// Two ways are looked along each time, so that all have been in some two seconds, each time in another part of the round. solids: the houses (shapes.js);
+// y: the eye. One whose top is seen under `over` metres higher for each metre of distance hides nothing worth it.
+export const RAYS=24,OPEN={sight:220,over:.012,stride:7}
+export const rayOf=k=>{const a=k*OPEN.stride%RAYS/RAYS*Math.PI*2;return [Math.sin(a),Math.cos(a)]}
+export function freeWay(solids,x,y,z,dx,dz,most=OPEN.sight){
+  for(let i=0;i<solids.length;i++){
+    const b=solids[i];if(!(b.h>y))continue
+    let u0,u1,v0,v1,du=dx,dv=dz // the box, and the way, as seen from the eye along the box's own sides
+    if(b.line){u0=b.minX-x;u1=b.maxX-x;v0=b.minZ-z;v1=b.maxZ-z}
+    else{const ox=b.x-x,oz=b.z-z,u=ox*b.c-oz*b.s,v=oz*b.c+ox*b.s;u0=u-b.w/2;u1=u+b.w/2;v0=v-b.d/2;v1=v+b.d/2;du=dx*b.c-dz*b.s;dv=dz*b.c+dx*b.s}
+    let from=0,to=most
+    if(Math.abs(du)<1e-9){if(u0>0||u1<0)continue}else{const a=u0/du,c=u1/du;from=Math.max(from,Math.min(a,c));to=Math.min(to,Math.max(a,c))}
+    if(Math.abs(dv)<1e-9){if(v0>0||v1<0)continue}else{const a=v0/dv,c=v1/dv;from=Math.max(from,Math.min(a,c));to=Math.min(to,Math.max(a,c))}
+    if(from<=to&&b.h>y+from*OPEN.over)return false
+  }
+  return true
+}
 // Metres from x, z to the square of `size` metres whose middle is a, b; 0 in it.
 export const gapTo=(x,z,a,b,size)=>Math.hypot(Math.max(0,Math.abs(x-a)-size/2),Math.max(0,Math.abs(z-b)-size/2))
 const SIDE=FILE*TILE,fileMiddle=a=>(a*FILE+(FILE-1)/2)*TILE

@@ -15,7 +15,7 @@ import {windows} from './lit-windows.js'
 import {facadeRows} from './night-rules.js'
 import {velocity,full} from './tile-ahead.js'
 import {panes,glsl,HAZE,SQUEEZE,BLUE,BLUE_OVER,GLASS,GLASS_SHARE,WINDOW} from './skyline-rules.js'
-import {decode,indexes,wanted,spare,awake,aims,fade,fullReach,sharesGLSL,cellOf,slot,nameOf,readable,LEVELS,TILE,REACH,TURNS,ROOMS,STOREYS,KINDS,WIDE,SHARES,ATONCE} from './middle-rules.js'
+import {decode,indexes,wanted,spare,awake,RAYS,rayOf,freeWay,aims,fade,fullReach,sharesGLSL,cellOf,slot,nameOf,readable,LEVELS,TILE,REACH,TURNS,ROOMS,STOREYS,KINDS,WIDE,SHARES,ATONCE} from './middle-rules.js'
 
 const F=v=>(+v).toFixed(4),V=l=>`vec3(${l.map(F).join(',')})`
 const stands=new Float32Array(SHARES*SHARES*2),goal=new Float32Array(SHARES*SHARES*2)
@@ -292,6 +292,12 @@ const keyOf=(level,s)=>{const n=LEVELS[level].tiles*TILE;return level+'/'+Math.f
 const ready=(level,a,b)=>!!squares.get(level+'/'+a+'_'+b)?.there
 function clear(){for(const key of [...files.keys()])drop(key);coming.length=0;stands.fill(0);goal.fill(0);if(shares.value)shares.value.needsUpdate=true}
 
+// B2422: how open the view is round one on the ground, on the two sharpest tiers; on the others it sleeps there as before.
+const ways=new Uint8Array(RAYS);let way=0,open=0
+function lookRound(c){
+  if((G.quality||0)>1){open=0;return}
+  for(let n=0;n<2;n++,way=(way+1)%RAYS){const free=+freeWay(G.solids||[],c.x,c.y,c.z,...rayOf(way));open+=free-ways[way];ways[way]=free}
+}
 // What is asked for, let go and aimed at: five times a second.
 function choose(now,quality){
   if(on)for(const [level,a,b] of wanted(at,speed,quality,has)){
@@ -333,7 +339,8 @@ if(middleOn)onFrame(507,()=>{
   speed.x=vx;speed.z=vz
   if(now-looked>200){under=squares.get('0/'+cellOf(c.x)+'_'+cellOf(c.z));anew=true}
   if(town.current(c.x,c.z)?.built)up=c.y-town.height(c.x,c.z);else if(under)up=c.y-under.y
-  at.x=c.x;at.z=c.z;at.up=Math.max(0,up);on=awake(up,Math.hypot(vx,vz),on)
+  if(now-looked>200)lookRound(c)
+  at.x=c.x;at.z=c.z;at.up=Math.max(0,up);on=awake(up,Math.hypot(vx,vz),on,open)
   if(now-looked>200){looked=now;choose(now,G.quality||0)}
   further()
   if(fade(stands,goal,dt))shares.value.needsUpdate=anew=true
@@ -343,6 +350,6 @@ if(middleOn)onFrame(507,()=>{
   full.reach=on&&under?.there?fullReach(up,speed,full.reach):Infinity
 })
 if(middleOn)onSetup(()=>renderer.domElement.addEventListener('webglcontextrestored',clear))
-testApi({middle:{get on(){return on},get up(){return up},get speed(){return speed},get reach(){return full.reach},files,squares,sent,stands,get index(){return index},clear,
+testApi({middle:{get on(){return on},get up(){return up},get open(){return open},get speed(){return speed},get reach(){return full.reach},files,squares,sent,stands,get index(){return index},clear,
   get pending(){return count+[...files.values()].reduce((n,f)=>n+(f.squares||[]).filter(s=>!squares.get(keyOf(f.level,s))?.there).length,0)},
   get drawn(){const out={draws:0,triangles:0};for(const q of squares.values())for(const o of q.meshes)if(o.visible){out.draws++;out.triangles+=o.geometry.index.count/3*(o.geometry.instanceCount<1e9?o.geometry.instanceCount:1)}return out}}})
