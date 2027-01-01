@@ -21,7 +21,7 @@ import {write as letters,writes,quick} from './pad-write.js'
 import {asking,key as answerKey,move as move1} from './question.js'
 import {pad as connected,rumble} from './rumble.js'
 import {active as scene} from './cutscene.js' // B2013: a question left open under a scene does not take its ✕
-import {onFrame,onSetup,testApi,pad,p,w,ui,G,cab,copter,phoneApp,talk} from './game.js'
+import {onFrame,onSetup,testApi,pad,p,w,ui,G,cab,copter,phoneApp,talk,net} from './game.js'
 
 const held=new Map() // button index -> key code held for it
 let viewAt=null // B1982: since when View (Create) is down, until it has opened something
@@ -199,6 +199,7 @@ onFrame(165,dt=>{
   read(g,down,value);late(down,was);readAt=performance.now()
   const lx=g.axes[0],ly=g.axes[1],rx=g.axes[2],ry=g.axes[3]
   let any=false;for(let i=0;i<down.length;i++)if(edge(i))any=true
+  if(any||Math.abs(lx)+Math.abs(ly)+Math.abs(rx)+Math.abs(ry)>.6)p.press=Math.round(net.clock()) // B2346: a sign of the player, for the time played
   if(catcher.take&&any){ // B2140: the settings wait for a button (pad-panel.js): this press is its answer, not the game's
     for(let i=0;i<down.length;i++)if(edge(i)){end();for(let j=0;j<down.length;j++)down[j]=false;catcher.take(moved[i]);swallow=true;return}
   }

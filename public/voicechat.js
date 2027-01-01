@@ -66,7 +66,7 @@ function release(){
   for(const line of outs.values())carry(line,null)
   if(fed.size)net.sendVoice?.(pack([...fed],LAST,st.number))
   ways.clear();fed.clear();st.ids=[];st.got=[]
-  if(spoke){p.talk=undefined;net.update?.()}
+  if(spoke){p.press=Math.round(net.clock());p.talk=undefined;net.update?.()}
   show()
 }
 beforeTest(release)

@@ -10,6 +10,8 @@ import {releaseMouse} from './input.js'
 import * as named from './name-store.js'
 import {ways,far} from './travel-rules.js'
 import {effects} from './fame-effects.js' // B2119
+import {words,validTime,dateOf} from './playtime-rules.js' // B2346
+import {toggle} from './window-ui.js'
 import {sides,acts,said} from './fame-rules.js' // B2118: what the server says of the reputation (net.maine)
 
 const store='tulemused'
@@ -61,13 +63,22 @@ function draw(){
   }).join('')
   const log=book.log.map(e=>'<li class='+(e.d<0?'bad':'ok')+'>'+signed(e.d)+' · '+esc(e.why)+(e.n>1?' ×'+e.n:'')+'</li>').join('')||'<li>Muutusi veel pole</li>'
   panel().win.title(p.name||'Mängija')
-  panel().querySelector('section').innerHTML='<div id=tulemused>'+
+  panel().querySelector('section').innerHTML='<div id=tulemused>'+time()+
     (net.maine?five(net.maine)+moves(net.maine):'<p class=rank><b style="color:'+color+'">'+label+'</b> <span>maine '+signed(book.score)+'</span></p>')+
     (cover.on?'<p>'+esc(cover.status())+'</p>':'')+street()+
     '<h3>Mis mainet muutis</h3><ul class=log>'+(net.maine?changes(net.maine):log)+'</ul>'+
     '<table><tr><th></th><th>Seanss</th><th>Kokku</th></tr>'+rows+'</table>'+distances()+
     (foes?'<h3>Vastased</h3><table class=foes><tr><th></th><th>Lõi sind</th><th>Lõid teda</th></tr>'+foes+'</table>':'')+
     '<p class=hint>Töö ja abi tõstavad mainet, kuriteod langetavad seda ühes suunas ja võivad tõsta teises. Sama tegu annab iga korraga vähem ja vana ununeb. Kui sama mängija lööb sind '+fame.repeat+' korda '+fame.window/60000+' minuti jooksul pikali, saad pikema kaitse.</p></div>'
+  if(aeg?.mode==='choice')panel().querySelector('#tulemused .time+.hint')?.after(toggle('Teised näevad minu aega',!!aeg.open,on=>net.send({aeg:{show:on}})))
+}
+// B2346: how long one has played, as the server counts it (playtime-rules.js); asked for when the panel opens.
+let aeg=null
+function time(){
+  if(!net.online&&!aeg)return ''
+  const row=(name,ms)=>'<tr><td>'+name+'</td><td>'+(aeg?words(ms):'…')+'</td></tr>'
+  return '<table class=time>'+row('Mängitud täna',aeg?.today)+row('Mängitud sel nädalal',aeg?.week)+row('Mängitud kokku',aeg?.all)+'</table>'+
+    '<p class=hint>'+(aeg?'Loetud alates '+dateOf(aeg.from)+'. ':'')+'Aeg seisab, kui sa kolm minutit midagi ei tee.</p>'
 }
 // B2118: the five directions: a bar from the middle to either side, the number, who sees one so and what made it.
 function five({s={},why={}}){
@@ -105,8 +116,10 @@ export function open(){
   document.getElementById('atlas')?.close()
   if(d.open)d.close()
   draw();d.showModal();releaseMouse()
+  net.send?.({aeg:{view:true}})
 }
 onSetup(()=>{
+  net.onTime=o=>{if(!validTime(o))return;aeg=o;if(panelOpen())draw()}
   const was=net.onMaine;net.onMaine=m=>{was?.(m);if(panelOpen())draw()} // the app Maine and the prices listen too (repute.js)
   w.events.addEventListener('deed',e=>{const {kind,...o}=e.detail;note(kind,o)})
   document.getElementById('statsButton').onclick=open

@@ -252,6 +252,8 @@ import {outlines} from './server/areas.mjs'
 import {tookassaField,tookassaTick,tookassaGone} from './server/msg/tookassa.mjs'
 import {costStore} from './server/costs.mjs' // B2254: what owning things costs
 import {costsField,costsTick,costsGone} from './server/msg/costs.mjs'
+import {playStore} from './server/playtime.mjs' // B2346: how long one has played
+import {playtimeField,present} from './server/msg/playtime.mjs'
 import {rideKeeper,modeOf as rideMode} from './server/rides.mjs'
 import {ridesField} from './server/msg/rides.mjs'
 import {chipStore} from './server/casino-chips.mjs' // B2070
@@ -659,7 +661,12 @@ const rents=firms&&rentStore(money,homes,pieces) // B2089: homes let out
 const projects=firms&&projectStore(money) // B2090: the big shared projects
 const costs=costStore(money,{cars:ownCars,homes,rents})
 function keepCosts(fn){try{fn()}catch(e){quiet.hit('error','costs',fault(e),'costs')}}
-setInterval(()=>keepCosts(()=>costsTick(w,Date.now(),5000)),5000).unref()
+const playtime=playStore(money.db,{batch:money.batch}) // B2346
+// Who is there is asked once for both: what one's things cost and how long one has played.
+setInterval(()=>{
+  const now=Date.now();let who;try{who=present(w,now)}catch(e){return quiet.hit('error','playtime',fault(e),'playtime')}
+  keepCosts(()=>costsTick(w,now,5000,who.here));try{playtime.play(who.plays,5000,now)}catch(e){quiet.hit('error','playtime',fault(e),'playtime')}
+},5000).unref()
 const market=firms&&goodsStore(money,{firms}) // B2255: the market of goods
 function keepFirm(fn){try{fn()}catch(e){quiet.hit('error','business',fault(e),'business')}}
 if(firms){
@@ -694,7 +701,7 @@ const parties=partyDesk({book:missionLog,pack:o=>missions.pack(o),unpack:(r,o,no
 function keepMission(fn){try{fn()}catch(e){quiet.hit('error','mission',fault(e),'mission')}}
 missionLog.prune(Date.now());setInterval(()=>keepMission(()=>missionLog.prune(Date.now())),3600000).unref()
 setInterval(()=>keepMission(()=>missionTick(w,Date.now())),250).unref()
-const stores=[costs,ties,missionLog,catches,sightings,tookassa,crews,skies,fires,snowPaths,nightStreets,hauls,suitcases,smugglers,...ploughed?[ploughed]:[],rubbish,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,faults,money,desk,work,reps,garage,benchTale,insured,scores,plots,tales,trade,homes,pieces,ownCars,locks,pals,vilks] // B1374: closed on shutdown
+const stores=[costs,playtime,ties,missionLog,catches,sightings,tookassa,crews,skies,fires,snowPaths,nightStreets,hauls,suitcases,smugglers,...ploughed?[ploughed]:[],rubbish,sleigh,kept,progress,gearSaved,paint,wall,contest,board,builds,elect,flats,ids,texts,gifts,paces,bugs,faults,money,desk,work,reps,garage,benchTale,insured,scores,plots,tales,trade,homes,pieces,ownCars,locks,pals,vilks] // B1374: closed on shutdown
 texts.prune(Date.now());setInterval(()=>texts.prune(Date.now()),3600000).unref()
 gifts.prune(Date.now());setInterval(()=>gifts.prune(Date.now()),3600000).unref()
 const loot=pickupLedger() // B906
@@ -890,7 +897,7 @@ function room(key){
 }
 // B989: the field handlers by domain (server/msg). One packet's fields run in this fixed order,
 // whatever order they arrive in; a handler returning true ends the packet, and '|' ends it for a visit.
-const w={peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
+const w={playtime,peers,send,all,inRoom,some:broadcast,room,sendTags,venues,plugins,contest,awayAfter,testClock,loot,leaps,paint,wealth,memorial,board,sea,gang,insured,scores,elect,electNow,
   setShift:v=>{shift=v},showElection,builds,wall,showWall,robs,texts,gifts,flats,ids,paces,bugs,money,keeper,progress,gear,thieves,ladies,fires,sleigh,parcels,gliders,runs,gym,klotsid,singing,studio,reps,fame,news,alarm,bourse,work,garage,farm:plots,story:tales,trade,homes,firms,rents,projects,projectRev:0,pieces,autod:ownCars,tax,costs,locks,pals,vilks,shots,health,wanted,arrests,fines:fineKeeper({money}),rides,casino,laps,games,climate:skies,folk:crowd(),tookassa,crews,crewJobs:crewJobs(),crewMade:new Map(),parties,missions,missionLog,quietPerks,testState:!!debug||testClock,
   bags:process.env.BAGS==='off'?null:bagKeeper({money,gear}),connOf:p=>conns.get(p)}
 setInterval(()=>peopleTick(w,Date.now()),1000).unref() // B1922
@@ -965,13 +972,13 @@ const rich=w.rich=richStore(process.env.GRAFFITI_DB,{everybody:money.everybody,
   facts:doings({money,cars:ownCars,hauls,catches,streets:explorer,missions:missionLog,fame}),
   known:known({ids,players:kept,scores},who=>{for(const q of peers.values())if(q.uid===who&&!q.stale&&q.name)return q}),
   first:(who,name,sum)=>{if(sum>=newsRules.rich)news('rich',{key:who,by:name})},
-  fault:e=>quiet.hit('error','rich',fault(e),'rich')},{vip:uid=>casino.isVip(uid)}) // B2234
+  fault:e=>quiet.hit('error','rich',fault(e),'rich')},{vip:uid=>casino.isVip(uid),played:uid=>playtime.of(uid,Date.now())}) // B2234
 stores.push(rich)
 setTimeout(()=>setInterval(()=>{try{rich.step(Date.now())}catch(e){quiet.hit('error','rich',fault(e),'rich')}},250).unref(),3000).unref()
-const fields={...recordField,...salon,...presence,...tiesField,...talesField,...dealsField,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...explorerField,...daam,...kevadtuli,...lumi,...tanav,...prygi,...jlugu,...haul,...kohver,...turg,...goodsField,...santa,...standupField,...rapField,...turniirField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,maine:maine.maine,...invest,...autod,...tyres,...laks,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...pind,...rentField,...projectField,...doorField,...homeUseField,...billiardField,...pokerField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...nature,plates:plateField,...cows,...wrecksField,...richField,...zoo,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...costsField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}
+const fields={...recordField,...salon,...presence,...tiesField,...talesField,...dealsField,...world,...contests,...hits,...social,...pace,...bug,...purse,...thief,...mobField,...insureField,...scoresField,...explorerField,...daam,...kevadtuli,...lumi,...tanav,...prygi,...jlugu,...haul,...kohver,...turg,...goodsField,...santa,...standupField,...rapField,...turniirField,...houseLiftField,...courier,...glider,...cityrun,...gymField,...blocksField,...singField,...tv,...taara,maine:maine.maine,...invest,...autod,...tyres,...laks,...yacht,...piecesField,...deskField,...jasper,...kilekott,...estateField,...businessField,...pind,...rentField,...projectField,...doorField,...homeUseField,...billiardField,...pokerField,...showingField,...haggleField,...sniper,...farmField,...voicechat,...cars,...late,...people,...favours,...fishing,...nature,plates:plateField,...cows,...wrecksField,...richField,...zoo,...storyField,...friendsField,...vilksField,...progressField,...gearField,...healthField,...wantedField,...arrestField,...fineField,...tookassaField,...playtimeField,...costsField,...crewField,...missionField,...ridesField,...casinoField,...gamesField,...climateField,...bagField}
 // B1629: arrest before gear, money and crime, so a page's arrest is checked against the record, purse and chase from
 // before its own changes in the same packet.
-const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','kulud','crew','party','mission','perk','jlugu','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','explorer','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','lumi','tanav','prygi','vedu','kohver','turg','kaup','santa','standup','rap','turniir','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','maine','suhted','toimik','invest','salong','autod','tyres','laks','yacht','pieces','desk','jasper','kilekott','estate','firm','yard','cafe','baar','remont','sahk','pind','jaatmed','veod','rent','project','door','homeuse','billiard','homepoker','showing','haggle','sniper','farm','voice','cars','late','people','favour','fish','nature','cow','plates','wreck','rikkad','zoo','tales','deals','story','progress','bug','rides','casino','games','climate','|',
+const fieldOrder=['ping','who','toggleChill','pos','air','arrest','fine','gear','pickup','bag','money','tookassa','kulud','aeg','crew','party','mission','perk','jlugu','crime','wealth','fallen','candle','math','gather','seaboss','mob','insure','scores','explorer','election','friends','vilks','build','like','pop','rob','thief','daam','kevadtuli','lumi','tanav','prygi','vedu','kohver','turg','kaup','santa','standup','rap','turniir','houseLift','courier','glider','cityrun','gym','blocks','sing','tv','taara','maine','suhted','toimik','invest','salong','autod','tyres','laks','yacht','pieces','desk','jasper','kilekott','estate','firm','yard','cafe','baar','remont','sahk','pind','jaatmed','veod','rent','project','door','homeuse','billiard','homepoker','showing','haggle','sniper','farm','voice','cars','late','people','favour','fish','nature','cow','plates','wreck','rikkad','zoo','tales','deals','story','progress','bug','rides','casino','games','climate','|',
   'spray','contact','strike','change','phone','dm','gift','giftOpen','chat','apartment','event','ward','shots','health','pace']
 // B1365: a test server can make a handler throw, to check the error path and its log line.
 if(testClock){fields.fail=()=>{throw Error('forced by test')};fieldOrder.unshift('fail')}
@@ -987,7 +994,8 @@ sockets.on('connection',(s,req)=>{
   const id=++serial,opened=Date.now()
   const p={id,room:'city',x:0,y:0,z:0,a:0,look:0,name:''}
   // B1081: when the player last did something themselves; kept off the wire.
-  Object.defineProperty(p,'active',{value:Date.now(),writable:true})
+  Object.defineProperty(p,'active',{value:opened,writable:true})
+  Object.defineProperties(p,{press:{value:0,writable:true},since:{value:opened}}) // B2346: the same for the time played, and when they came
   Object.defineProperty(p,'spot',{value:null,writable:true}) // B1620: the last plain spot on foot (server/players.mjs)
   peers.set(s,p)
   send(s,{id,proto:PROTOCOL,slot:peers.size-1,epoch:cityEpoch,time:Date.now(),rooms:{city:room('city')},...debug&&{debug:true}})

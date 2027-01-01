@@ -6,6 +6,7 @@ import {el} from './phone-ui.js'
 import {paper,parts,euro,gain,percent,moved,away,long,page as many} from './rich-rules.js'
 import {mirror} from './hair.js'
 import {onSetup,onFrame,net,renderer,testApi} from './game.js'
+import {words as playedWords} from './playtime-rules.js' // B2346
 import {releaseMouse} from './input.js'
 
 const SIZE=224,kept=200
@@ -56,7 +57,7 @@ function line(r){
     el('span','rich-sum',el('b','',euro(r.sum)),change(r)&&el('small','',change(r)),el('small','','sularaha '+euro(r.cash))))
   b.type='button';b.onclick=()=>show(r);return b
 }
-const sums=r=>[fact('Vara kokku',euro(r.sum)),r.had!==undefined&&fact('Muutus',change(r)||'sama'),...parts.filter(([k])=>r.v[k]||k==='cash').map(([k,name])=>fact(name,k==='loan'?'−'+euro(r.v[k]):euro(r.v[k])))]
+const sums=r=>[r.played!==undefined&&fact('Mängitud kokku',playedWords(r.played)),fact('Vara kokku',euro(r.sum)),r.had!==undefined&&fact('Muutus',change(r)||'sama'),...parts.filter(([k])=>r.v[k]||k==='cash').map(([k,name])=>fact(name,k==='loan'?'−'+euro(r.v[k]):euro(r.v[k])))]
 const who=r=>el('div','rich-top',face(r,'first'),el('div','rich-text',el('b','rich-name',r.name),el('span','rich-who',r.away?'Üle '+away+' päeva eemal':r.n+'. koht · '+moved(r.n,r.was)[1]),
   el('small','rich-field',capital(r.field)+'.'+(tags(r)?' '+capital(tags(r))+'.':''))))
 function person(r){

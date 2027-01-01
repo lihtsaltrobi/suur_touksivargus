@@ -4,7 +4,7 @@
 // Nothing a page says makes a thing whole: its owner's wear is written here, from what the city's state and the driver's position say.
 import {tell} from './money.mjs'
 import {put} from './autod.mjs'
-import {isAway} from '../../public/away-rules.js'
+import {present} from './playtime.mjs'
 import {isOwn,kindOf,recovery,delivery,goods,craftKey} from '../../public/autod-rules.js'
 import {mendCost,laidUp} from '../../public/costs-rules.js'
 
@@ -74,16 +74,13 @@ export function costsDrove(w,p,now){
 // B913's repair of any wreck for a few euros is not for the things of players once these cost their own.
 export const costsMend=(w,values,change,now)=>on(w,now)&&Object.entries(change).some(([k,v])=>k.startsWith('ride:')&&v&&values[k]?.wear>=3&&isOwn(values[k].id)&&!(v.wear>=3))
 
-// Every few seconds: the time of everyone who is really there, once for all the tabs of a player.
-export function costsTick(w,now,ms){
-  const seen=new Set()
-  for(const p of w.peers.values()){
-    if(!p.uid||seen.has(p.uid)||isAway(p.active,now,w.awayAfter))continue
-    seen.add(p.uid)
-    const r=w.costs.play(p.uid,ms,now);if(!r)continue
-    tell(w,p.uid,r.state)
-    const v=view(w,p.uid,now,{bill:{home:r.home,car:r.car,missed:r.missed}})
-    for(const [t,q] of w.peers)if(q.uid===p.uid)w.send(t,{kulud:v})
+// Every few seconds: the time of everyone who is really there, once for all the tabs of a player (who: playtime.mjs).
+export function costsTick(w,now,ms,who=present(w,now).here){
+  for(const uid of who){
+    const r=w.costs.play(uid,ms,now);if(!r)continue
+    tell(w,uid,r.state)
+    const v=view(w,uid,now,{bill:{home:r.home,car:r.car,missed:r.missed}})
+    for(const [t,q] of w.peers)if(q.uid===uid)w.send(t,{kulud:v})
   }
 }
 export function costsGone(w,p,now){
