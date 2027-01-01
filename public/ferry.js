@@ -18,7 +18,7 @@ import {shipSolids} from './ferry-solids.js'
 import {seaMaterial} from './sea.js'
 import {datum} from './streets.js'
 import {finish} from './build-steps.js'
-import {clearFar} from './weather.js'
+import {clearFar,clearNow} from './weather.js'
 import {binoculars} from './boat-rules.js'
 import {mapMarks,toast} from './hud.js'
 import * as sound from './sound.js'
@@ -238,7 +238,7 @@ onFrame(206,()=>{
       if(s===aboard||onDeck(s,p.x,p.z,-1.5,p.y-sea-s.deck))G.onFerry=true
       blow(s)
       const d=Math.hypot(cx-s.x,cz-s.z)-s.length/2
-      if(d<(G.bino?clearFar*binoculars.fog:clearFar+10))draw(s)
+      if(d<(G.bino?clearFar*binoculars.fog:clearNow()+10))draw(s)
       if(distance(s)<s.length/2+60){
         const lids=[]
         G.walls.push(...solids(s,lids))

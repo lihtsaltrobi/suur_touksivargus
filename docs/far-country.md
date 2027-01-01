@@ -15,12 +15,12 @@ A kilometre on the road brings some three new blocks: under 10 KB.
 
 ## What is in a square
 * Ground: a grid of 50 m (level 1: 100 m), painted by the near tiles' own `coverAt()`. Under a full tile's edge it dips 1.2 m (3 m from the air) and goes on for 20 m, for the two are not of the same height to the decimetre.
-* A wood is a lid over its crowns with a wall where it ends, in the ground's mesh, and single crowns out of it: nearly all at the edge, one in eight inside. They stand where the near tile plants them (`landcover-rules.js` plantings). Cells with a road through them
+* A wood is a lid over its crowns with a wall where it ends, in the ground's mesh, and single crowns out of it: nearly all at the edge, one in eight inside. They stand where the near tile plants them (`landcover-rules.js` plantings). Crowns some 7 m wide are drawn into the lid by the shader (`middle.js`, `midFine`); where one is smaller than a pixel, their mean. Under a full tile's edge it comes down to the ground. Cells with a road through them
   have no lid, only trees clear of the road.
 * Roads are bands on the ground; at level 1 the narrow ones are in the ground's picture. Houses are boxes with a gable or a flat roof, with windows at night at level 0; at level 1 they are in the ground's mesh.
 * The last number of a corner's colour says what it is: 255 the ground's picture, 0 a road, 64 to 128 a thing of its own colour, from one that sheds its leaves to one that never changes (autumn and snow in the shader).
 
-In the country the clear weather fog lies at 360 to 1000 m (`weather.js` LAND) instead of 330 to 640; with the first drops it comes in as in town.
+In the country the clear weather fog lies at 360 to 1000 m (`weather.js` LAND) instead of 330 to 640; with the first drops it comes in as in town. Ships and ferries are drawn to the same distance (`clearNow()`).
 
 Phones: off, as the middle level is (`middle-switch.js`). Slower tiers of a computer: a shorter reach.
 

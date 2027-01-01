@@ -9,7 +9,7 @@ import {paint} from './weld.js'
 import {datum} from './streets.js'
 import {now} from './season.js'
 import {daylightAt} from './clock.js'
-import {clearFar} from './weather.js'
+import {clearFar,clearNow,clearMost} from './weather.js'
 import {binoculars} from './boat-rules.js'
 import {mapMarks} from './hud.js'
 import * as sound from './sound.js'
@@ -35,7 +35,7 @@ function build(s){
   return {g,panes:add(panes,glow)}
 }
 // A ship is drawn as long as its nearest end is this side of the thick fog.
-const sight=s=>(G.bino?clearFar*binoculars.fog:clearFar+10)+s.length/2
+const sight=s=>(G.bino?clearFar*binoculars.fog:clearNow()+10)+s.length/2
 // Solid boxes, as high as the decks, so that one can also climb about on them.
 const shapes={
   ferry:[[0,1,1,11],[.05,.72,.96,20],[.06,.6,.86,26]],express:[[0,1,1,11],[.05,.72,.96,20],[.06,.6,.86,26]],
@@ -101,7 +101,7 @@ onFrame(204,()=>{
   }
   for(const [key,o] of drawn)if(o.seen!==G.elapsed){o.g.removeFromParent();drawn.delete(key)}
   // B1982: at rest while nothing of it is to be seen or heard (the horn 420 m); the key for the binoculars wakes it (game.js).
-  return afar(Math.min(least,harbours()),G.bino?clearFar*binoculars.fog:clearFar+55)
+  return afar(Math.min(least,harbours()),G.bino?clearFar*binoculars.fog:clearMost+55)
 })
 
 // ---- Yacht harbours. Built when the player first comes near and the ground there is known.

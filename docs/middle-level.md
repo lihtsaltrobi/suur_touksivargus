@@ -3,6 +3,7 @@
 Seen from the air, and on the ground where the view is open (B2422: a shore, a wide road, the edge of a town; `awake()` and `freeWay()` in `public/middle-rules.js`; there only to 2 km, and on the two sharpest tiers), the full 3 x 3 tiles round the player are followed by the **middle level** (B2154): the same houses, roofs, streets, water and trees made simpler, from ready-made files. Beyond it, and wherever there is no file, stands the skyline (`public/skyline.js`). It is on everywhere but on phones, where it has not been tried yet (`public/middle-switch.js`): `?middle=0` or `?middle=1` turns it off or on, localStorage `middle` 0 or 1 for good.
 
 * `public/middle-rules.js`: the file format, which files are fetched, who draws which pixel. `public/middle.js`: the drawing.
+* Outside the city the squares come from `server/far.bin` by a worker instead of from files, and are twice as wide: [far-country.md](far-country.md). `middle.js` keeps them apart by the key (`c0/…`, `c1/…`); where a file is, the country has nothing. Their ground is drawn from both sides and carries woods and, at level 1, houses, so there the last number of a corner's colour says what it is.
 * `tools/pack-middle.mjs`: makes the files with the game's own `city()`; `tools/middle-reduce.mjs` makes a tile simpler.
 * `server/middle.mjs`: sends the files. `server/middle-pack.mjs`: the archive, and how the server brings it.
 

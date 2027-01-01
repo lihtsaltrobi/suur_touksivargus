@@ -16,6 +16,8 @@ export const MORE={near:30,far:275,gone:.33,tiers:[1,1,.5,0,0]}
 export const LAND={near:30,far:360}
 export const sight={more:1,land:0}
 export const clearFar=DRY.far+MORE.far
+// Where the clear day's fog ends here and now, and the furthest it ever does: how far off a ship is drawn, and from where on it is looked at.
+export const clearNow=()=>clearFar+LAND.far*sight.land,clearMost=clearFar+LAND.far
 export const further=rain=>{const k=Math.max(0,1-rain/MORE.gone);return sight.more*k*k*(3-2*k)}
 export function visibility(fog,indoors,rain){
   const more=indoors?0:further(rain)
