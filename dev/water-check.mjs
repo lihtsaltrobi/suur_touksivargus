@@ -88,7 +88,8 @@ if(only.includes('sild')){
     }
     return best
   })
-  say('sild: koht',at??'ei leidnud');if(at){await go(B.page,at.x-at.nz*3,at.z+at.nx*3);await voyage('sild','kala',at.x+at.nx*26,at.z+at.nz*26,Math.atan2(at.nx,at.nz),['KeyW'],7,[[at.x+at.nx*12,at.level,at.z+at.nz*12],[at.nx*16+6,7,at.nz*16+6]]);await leave()}
+  say('sild: koht',at??'ei leidnud');if(at){await go(B.page,at.x-at.nz*3,at.z+at.nx*3);const far=await A.page.evaluate(async([x,z,nx,nz])=>{const {town}=await import('./game.js');let v=26;while(v<62&&[-3,0,3].every(s=>town.water(x+nx*(v+5)-nz*s,z+nz*(v+5)+nx*s)))v+=1;return v},[at.x,at.z,at.nx,at.nz])
+    await voyage('sild','kala',at.x+at.nx*far,at.z+at.nz*far,Math.atan2(at.nx,at.nz),['KeyW'],7,[[at.x+at.nx*12,at.level,at.z+at.nz*12],[at.nx*16+6,7,at.nz*16+6]]);await leave()}
 }
 if(only.includes('kaks')){
   await go(A.page,1452,-1176);await go(B.page,1452,-1166);const X=1560,Z=-1300
@@ -103,6 +104,12 @@ if(only.includes('asjad')){
   // The room's state is read once more, now that they stand there.
   await C.page.evaluate(async()=>{const {net}=await import('./game.js');test.things.broken.length=0;net.rooms.city.rev+=.5});await wait(4000)
   await compare('hiljem tulnu',[A.page,C.page]);await eye(C.page,[S[0]+6.5,-14.2,S[1]+2.5],[2.5,3.4,6.5]);await wait(500);await C.page.screenshot({path:`${out}/asjad-hilisem.png`});await C.page.close()
+}
+// The same things knocked about in the water itself, for a picture beside that of a server from before (it has no water for them: no numbers asked).
+if(only.includes('pilt')){
+  await go(A.page,1452,-1182);await A.page.evaluate(()=>{for(const [i,k] of ['bin','cone','crate','box','chair','lamp'].entries())test.breakables.place(k,1459,-1177.5+i*1.1,0)})
+  await wait(600);await eye(A.page,[1460.5,-14.2,-1174.8],[3.2,3,6]);await A.page.evaluate(()=>{for(const q of test.things.all().filter(q=>q.x===1459&&!q.was))test.things.fell(q,-Math.PI/2,3)})
+  await wait(9000);await A.page.screenshot({path:`${out}/pilt.png`})
 }
 // ---- how still a thing stands in the picture ----
 if(only.includes('lend')){
@@ -123,17 +130,33 @@ if(only.includes('lend')){
       to.dispose();scene.remove(o);return {pilte:n,hüpe_keskm_px:+(most/n).toFixed(3),hüpe_suurim_px:+jump.toFixed(3),ekraanil_1080p_60:+(jump*(540/Math.tan(Math.PI/6))/(128/Math.tan(Math.PI/45))).toFixed(3)}
     },[x,z]).catch(e=>e.message.slice(0,300)))
   }
-  // And the game's own flight: a helicopter low over the fields by Võru: from picture to picture the camera against its machine, and against the ground.
+  // And the game's own flight, low over the land from Tallinn to Võru: on each leg the still things nearest to the camera, where the card's sums
+  // (own/text.js) put them in the picture against where they are, and how even the camera and the machine go.
   say('lend kopteriga',await A.page.evaluate(async()=>{
-    const {camera,G,p}=await import('./game.js'),T=await import('./vendor/three.js'),{floor}=await import('./game.js')
-    const h0=test.heli.helipad;debug.teleport(h0.x+3,h0.z);await new Promise(r=>setTimeout(r,2500));test.heli.board();for(let i=0;i<60&&!test.heli.at;i++)await new Promise(r=>setTimeout(r,100))
-    const h=test.heli.at;if(!h)return 'kopterit ei ole';const out={}
-    for(const [name,x,z] of [['Tallinn',2000,2500],['Võru',136991,172000]]){
-      Object.assign(h,{landed:false,spin:1,x,z,y:floor(x,z)+45,vx:0,vy:0,vz:0,a:0});p.x=x;p.z=z;await new Promise(r=>setTimeout(r,12000));G.keys.clear();G.keys.add('KeyW');h.y=floor(h.x,h.z)+45;await new Promise(r=>setTimeout(r,3000))
-      const rows=[];for(let i=0;i<240&&test.heli.at;i++){await new Promise(requestAnimationFrame);const m=G.actors.get('me')??null,at=new T.Vector3(h.x,h.y,h.z).applyMatrix4(camera.matrixWorldInverse);rows.push([G.elapsed*1000,at.x,at.y,at.z,camera.position.x,camera.position.y,camera.position.z,m?.position.x,m?.position.y,m?.position.z])}
-      // How much each goes off its own even way: the second difference, as a shake shows in it and an even flight does not.
-      const shake=k=>{let w=0;for(let i=2;i<rows.length;i++){const a=rows[i][0]-rows[i-1][0],b=rows[i-1][0]-rows[i-2][0];if(a<1||b<1)continue;w=Math.max(w,Math.abs((rows[i][k]-rows[i-1][k])/a-(rows[i-1][k]-rows[i-2][k])/b)*16.7)}return +w.toFixed(4)}
-      out[name]={pilte:rows.length,kopter_pildis_m:[1,2,3].map(shake),kaamera_m:[4,5,6].map(shake),kiirus:+Math.hypot(h.vx,h.vz).toFixed(1)}
+    const {camera,G,p,floor,town}=await import('./game.js'),T=await import('./vendor/three.js'),O=await import('./own/text.js'),f=Math.fround,wait=n=>new Promise(r=>setTimeout(r,n))
+    const h0=test.heli.helipad;debug.teleport(h0.x+3,h0.z);await wait(2500);test.heli.board();for(let i=0;i<60&&!test.heli.at;i++)await wait(100)
+    const h=test.heli.at;if(!h)return 'kopterit ei ole'
+    const cam=new Float32Array(O.CAMERA.size),own=new Float32Array(O.HEAD),v=new T.Vector3(),row=(m,r,q)=>f(f(f(f(m[r]*q[0])+f(m[4+r]*q[1]))+f(m[8+r]*q[2]))+f((q[3]??1)*m[12+r])),turn=(m,q)=>[0,1,2].map(r=>row(m,r,[...q,0]))
+    const split=O.CAMERA.fine!==undefined,mul=(a,b)=>{const o=[];for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=row(a,r,[b[c*4],b[c*4+1],b[c*4+2],b[c*4+3]]);return o}
+    const card=()=>{const q=split?turn(cam,[0,1,2].map(i=>f(f(0+f(own[12+i]-cam[O.CAMERA.eye+i]))+f(own[O.NORMAL+4*i+3]-cam[O.CAMERA.fine+i])))):mul(cam,own).slice(12,15);return q}
+    const out={arvutus:split?'kahes osas':'ühes osas'},from=[2000,2500],to=[136991,172000]
+    for(let leg=0;leg<=5;leg++){
+      const x=from[0]+(to[0]-from[0])*leg/5,z=from[1]+(to[1]-from[1])*leg/5
+      Object.assign(h,{landed:false,spin:1,x,z,y:600,vx:0,vy:0,vz:0,a:-2.4});p.x=x;p.z=z;G.keys.clear()
+      for(let i=0;i<150&&!(town.current(h.x,h.z)?.built&&debug.ready());i++){h.y=600;h.vy=0;await wait(200)}
+      h.y=floor(h.x,h.z)+40;h.landed=false;G.keys.add('KeyW');await wait(3500)
+      const things=[];for(const t of town.tiles.values())t.g?.traverse(o=>{if(o.isMesh&&!o.isSkinnedMesh&&things.length<4000){v.setFromMatrixPosition(o.matrixWorld);const d=v.distanceTo(camera.position);if(d<250)things.push([d,o])}})
+      things.sort((a,b)=>a[0]-b[0]);const few=things.slice(0,20).map(q=>q[1]),last=new Map(),rows=[];let most=0,off=0
+      for(let i=0;i<150&&test.heli.at;i++){
+        await new Promise(requestAnimationFrame);O.fillCamera(cam,camera,1920,1080);const k=540/Math.tan(camera.fov*Math.PI/360)
+        for(const o of few){
+          O.fillHead(own,0,o.matrixWorld);v.setFromMatrixPosition(o.matrixWorld).applyMatrix4(camera.matrixWorldInverse);if(v.z>-2)continue
+          const c=card(),e=[(c[0]/-c[2]-v.x/-v.z)*k,(c[1]/-c[2]-v.y/-v.z)*k],w=last.get(o);off=Math.max(off,Math.hypot(...e));if(w)most=Math.max(most,Math.hypot(e[0]-w[0],e[1]-w[1]));last.set(o,e)
+        }
+        v.set(h.x,h.y,h.z).applyMatrix4(camera.matrixWorldInverse);rows.push([G.elapsed*1000,v.x,v.y,v.z])
+      }
+      const shake=c=>{let w=0;for(let i=2;i<rows.length;i++){const a=rows[i][0]-rows[i-1][0],b=rows[i-1][0]-rows[i-2][0];if(a>1&&b>1)w=Math.max(w,Math.abs((rows[i][c]-rows[i-1][c])/a-(rows[i-1][c]-rows[i-2][c])/b)*16.7)}return +w.toFixed(4)}
+      out['etapp '+leg]={km:Math.round(Math.hypot(h.x,h.z)/1000),kiirus:+Math.hypot(h.vx,h.vz).toFixed(0),asju:few.length,lähim_m:things[0]&&Math.round(things[0][0]),nihe_px:+off.toFixed(3),hüpe_px:+most.toFixed(3),masin_pildis_m:[1,2,3].map(shake)}
     }
     G.keys.clear();return out
   }).catch(e=>e.message.slice(0,300)))
