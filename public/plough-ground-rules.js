@@ -6,6 +6,9 @@
 // UNIT metres; nothing is ever lost, it only goes elsewhere. A pose is [u, v, h] in whole numbers, so that every browser and the server
 // come to the same: u centimetres along the place from its start, v across it from its middle, h the heading in 1/256 of a turn, 0 along
 // +u and growing towards +v. The blade is askew and throws everything to its right.
+//
+// B2280: a street of the night round (night-plough-rules.js) is a place too, hundreds of metres long: its u runs along a bent line (bent()),
+// nothing lies beside it at first, its banks are lower and wider, and it has more to hit than the bits of a number hold.
 import {headingOf} from './facing.js'
 
 export const C=.5,UNIT=.02,EDGE=4,FRESH=[0,3,5,7],FULL=60,enough=.9
@@ -36,18 +39,43 @@ export const places=[
   place({id:'kiili',kind:'tanav',x:-2080.8,z:3267.65,a:-1.109,wide:6}),
   place({id:'kooli',kind:'tanav',x:-2029.3,z:3824.1,a:-2.288})
 ]
+// A place along a line of points [x, z]. things: as above, and `slim`: too thin to keep snow off its cell; `soft`: snow stops there, but
+// nothing is hit. The stretch beside a car at the kerb, where no blade gets, does not count.
+const beside=.35,room=2.2
+export function bent(q){
+  const line=[];let o=0
+  for(let i=1;i<q.line.length;i++){const [x,z]=q.line[i-1],dx=q.line[i][0]-x,dz=q.line[i][1]-z,l=Math.hypot(dx,dz);line.push({x,z,a:Math.atan2(dz,dx),o,l});o+=l}
+  const s={zones:[],things:[],...q,line,full:34},m=line.find(k=>k.o+k.l>=q.len/2)||line.at(-1)
+  s.nu=Math.round(s.len/C)+2*EDGE;s.nv=Math.round(s.wide/C)+2*EDGE;s.a=m.a;s.x=m.x+Math.cos(m.a)*(q.len/2-m.o);s.z=m.z+Math.sin(m.a)*(q.len/2-m.o);return s
+}
 export const byId=Object.fromEntries(places.map(s=>[s.id,s])),isPlace=k=>typeof k==='string'&&Object.hasOwn(byId,k)
 export const cells=s=>s.nu*s.nv
 
 // ---- Between the world and a place, in metres.
-export function local(s,x,z){const dx=x-s.x,dz=z-s.z,c=Math.cos(s.a),n=Math.sin(s.a);return [dx*c+dz*n+s.len/2,dz*c-dx*n]}
-export function world(s,u,v){const c=Math.cos(s.a),n=Math.sin(s.a),l=u-s.len/2;return [s.x+l*c-v*n,s.z+l*n+v*c]}
+// The straight piece of a bent place at u: a point of its middle, its angle and the u there.
+const pieceAt=(s,u)=>{const l=s.line;let i=l.length-1;while(i>0&&l[i].o>u)i--;return l[i]}
+export const angleAt=(s,u)=>s.line?pieceAt(s,u).a:s.a
+export function local(s,x,z){
+  if(s.line){
+    let best=Infinity,u=0,v=0
+    for(let i=0;i<s.line.length;i++){
+      const k=s.line[i],c=Math.cos(k.a),n=Math.sin(k.a),dx=x-k.x,dz=z-k.z,l=dx*c+dz*n,w=dz*c-dx*n,past=l<0?i?-l:0:l>k.l?i<s.line.length-1?l-k.l:0:0,d=past*past+w*w
+      if(d<best){best=d;u=k.o+l;v=w}
+    }
+    return [u,v]
+  }
+  const dx=x-s.x,dz=z-s.z,c=Math.cos(s.a),n=Math.sin(s.a);return [dx*c+dz*n+s.len/2,dz*c-dx*n]
+}
+export function world(s,u,v){
+  if(s.line){const k=pieceAt(s,u),c=Math.cos(k.a),n=Math.sin(k.a),l=u-k.o;return [k.x+l*c-v*n,k.z+l*n+v*c]}
+  const c=Math.cos(s.a),n=Math.sin(s.a),l=u-s.len/2;return [s.x+l*c-v*n,s.z+l*n+v*c]
+}
 export const far=(s,x,z)=>{const [u,v]=local(s,x,z);return Math.hypot(Math.max(0,-u,u-s.len),Math.max(0,Math.abs(v)-s.wide/2))}
 export const onGround=(x,z,more=0)=>places.some(s=>Math.abs(x-s.x)<50&&Math.abs(z-s.z)<50&&far(s,x,z)<=EDGE*C+more)
 const TURN=256,cos=Array.from({length:TURN},(_,k)=>Math.round(Math.cos(k*2*Math.PI/TURN)*4096)/4096),sin=Array.from({length:TURN},(_,k)=>Math.round(Math.sin(k*2*Math.PI/TURN)*4096)/4096)
 // A vehicle at (x,z) whose nose points along (dx,dz), as a pose; and a pose back as a place and a heading of facing.js.
-export function poseOf(s,x,z,dx,dz){const [u,v]=local(s,x,z),h=Math.atan2(dz,dx)-s.a;return [Math.round(u*100),Math.round(v*100),((Math.round(h/(2*Math.PI)*TURN)%TURN)+TURN)%TURN]}
-export function placed(s,[u,v,h]){const [x,z]=world(s,u/100,v/100),a=h/TURN*2*Math.PI+s.a;return {x,z,a:headingOf(Math.cos(a),Math.sin(a)),dx:Math.cos(a),dz:Math.sin(a)}}
+export function poseOf(s,x,z,dx,dz){const [u,v]=local(s,x,z),h=Math.atan2(dz,dx)-angleAt(s,u);return [Math.round(u*100),Math.round(v*100),((Math.round(h/(2*Math.PI)*TURN)%TURN)+TURN)%TURN]}
+export function placed(s,[u,v,h]){const [x,z]=world(s,u/100,v/100),a=h/TURN*2*Math.PI+angleAt(s,u/100);return {x,z,a:headingOf(Math.cos(a),Math.sin(a)),dx:Math.cos(a),dz:Math.sin(a)}}
 export const validPose=(s,q)=>Array.isArray(q)&&q.length===3&&q.every(Number.isInteger)&&Math.abs(q[0]-s.len*50)<=s.len*50+1500&&Math.abs(q[1])<=s.wide*50+1500&&q[2]>=0&&q[2]<TURN
 
 // ---- What lies on a place: {cells, hit: a bit for each thing the blade has struck; neat: the staff throw past a thing}.
@@ -55,25 +83,37 @@ const cellAt=(s,u,v)=>{const i=Math.floor(u/C)+EDGE,j=Math.floor((v+s.wide/2)/C)
 export const middleOf=(s,k)=>[(Math.floor(k/s.nv)-EDGE+.5)*C,(k%s.nv-EDGE+.5)*C-s.wide/2]
 const within=(q,u,v,more=0)=>Math.abs(u-q.u)<=q.w/2+more&&Math.abs(v-q.v)<=q.d/2+more
 const shapes=new Map()
-// 0: the margin, 1: to be cleared, 2: under a thing.
+// 0: the margin, 1: to be cleared, 2: under a thing, 3: out of the blade's reach on a street: snow lies there and does not count.
 export function shapeOf(s){
   let q=shapes.get(s.id);if(q)return q
   q=new Uint8Array(cells(s))
-  for(let k=0;k<q.length;k++){const i=Math.floor(k/s.nv),j=k%s.nv,[u,v]=middleOf(s,k);if(s.things.some(t=>within(t,u,v)))q[k]=2;else if(i>=EDGE&&i<s.nu-EDGE&&j>=EDGE&&j<s.nv-EDGE)q[k]=1}
+  if(s.line)streetShape(s,q)
+  else for(let k=0;k<q.length;k++){const i=Math.floor(k/s.nv),j=k%s.nv,[u,v]=middleOf(s,k);if(s.things.some(t=>within(t,u,v)))q[k]=2;else if(i>=EDGE&&i<s.nu-EDGE&&j>=EDGE&&j<s.nv-EDGE)q[k]=1}
   shapes.set(s.id,q);return q
 }
-export function covered(s,amount){const kind=shapeOf(s),n=FRESH[amount]||0,g={cells:new Uint8Array(cells(s)),hit:0};for(let k=0;k<kind.length;k++)if(kind[k]!==2)g.cells[k]=kind[k]?n:Math.max(0,n-1);return g}
+function streetShape(s,q){
+  for(let i=EDGE;i<s.nu-EDGE;i++)q.fill(1,i*s.nv+EDGE,(i+1)*s.nv-EDGE)
+  const mark=(u0,u1,v0,v1,to)=>{for(let i=Math.max(0,Math.floor(u0/C)+EDGE);i<=Math.min(s.nu-1,Math.floor(u1/C)+EDGE);i++)for(let j=0;j<s.nv;j++){const k=i*s.nv+j,[u,v]=middleOf(s,k);if(u>=u0&&u<=u1&&v>=v0&&v<=v1&&(to===2||q[k]===1))q[k]=to}}
+  const wide=s.things.filter(t=>!t.slim),out=s.counts||s.wide/2 // counts: a street wider than two ways of the blade is done so far from its middle
+  mark(0,s.len,out,s.wide/2,3);mark(0,s.len,-s.wide/2,-out,3)
+  for(const t of wide){const in_=Math.abs(t.v)-t.d/2-beside,far=s.wide/2+EDGE*C;mark(t.u-t.w/2-room,t.u+t.w/2+room,t.v>0?in_:-far,t.v>0?far:-in_,3)}
+  for(const t of wide)mark(t.u-t.w/2,t.u+t.w/2,t.v-t.d/2,t.v+t.d/2,2)
+}
+// What a street with nothing struck has for `hit`; the other places have the bits of a number.
+export const whole=s=>s.line?s.things.map(()=>0):0
+const isStruck=(g,t)=>typeof g.hit==='number'?g.hit>>t&1:g.hit[t],strike=(g,t)=>{if(typeof g.hit==='number')g.hit|=1<<t;else g.hit[t]=1}
+export function covered(s,amount){const kind=shapeOf(s),n=FRESH[amount]||0,g={cells:new Uint8Array(cells(s)),hit:whole(s)};for(let k=0;k<kind.length;k++)if(kind[k]!==2)g.cells[k]=kind[k]?n:s.line?0:Math.max(0,n-1);return g}
 export const amountOf=g=>g.cells.reduce((a,b)=>a+b,g.load||0)
 
 // What the blade carries off goes past its right end; a full cell lets it slide on outwards, at the border of it all it piles up. A thing
 // stops it: there it stays before the thing. The staff know better and carry it along until they are past (neat: gives back what is left).
 function heap(s,g,u,v,ru,rv,n){
-  const kind=shapeOf(s);let last=-1
+  const kind=shapeOf(s),full=s.full||FULL;let last=-1
   for(let k=0;n&&k<40;k++){
     const c=cellAt(s,u+ru*k*blade.step,v+rv*k*blade.step);if(c<0)break
     if(c===last)continue
     if(kind[c]===2){if(g.neat)return n;break}
-    last=c;const m=Math.min(Math.max(0,FULL-g.cells[c]),n);g.cells[c]+=m;n-=m
+    last=c;const m=Math.min(Math.max(0,full-g.cells[c]),n);g.cells[c]+=m;n-=m
   }
   if(!n)return 0
   // Nowhere to go on that side: back towards the blade.
@@ -85,12 +125,13 @@ function heap(s,g,u,v,ru,rv,n){
 export function sweep(s,g,from,to,wide){
   const kind=shapeOf(s),h=to[2],c=cos[h],n=sin[h],du=(to[0]-from[0])/100,dv=(to[1]-from[1])/100,len=Math.sqrt(du*du+dv*dv),steps=Math.max(1,Math.min(80,Math.ceil(len/blade.step)))
   if(du*c+dv*n<=0||len>12)return 0 // backwards it only drags
-  const half=Math.round(wide/blade.step);let moved=0,load=g.load||0
+  const half=Math.round(wide/blade.step),near=[];let moved=0,load=g.load||0
+  for(let t=0;t<s.things.length;t++)if(!s.things[t].soft&&!isStruck(g,t)&&(!s.line||Math.abs(s.things[t].u-to[0]/100)<20))near.push(t)
   for(let i=1;i<=steps;i++){
     const U=from[0]/100+du*i/steps,V=from[1]/100+dv*i/steps
     for(let k=-half;k<=half;k++){
       const l=k*blade.step,f=blade.ahead-l*blade.slant,u=U+c*f-n*l,v=V+n*f+c*l,q=cellAt(s,u,v)
-      for(let t=0;t<s.things.length;t++)if(!(g.hit>>t&1)&&within(s.things[t],u,v,.05))g.hit|=1<<t
+      for(const t of near)if(within(s.things[t],u,v,.05))strike(g,t)
       if(q<0||kind[q]===2)continue
       load+=g.cells[q];g.cells[q]=0
     }
@@ -104,7 +145,7 @@ export function result(s,g){
   const kind=shapeOf(s);let all=0,clear=0
   for(let k=0;k<kind.length;k++)if(kind[k]===1){all++;if(g.cells[k]<=blade.left)clear++}
   const blocked=s.zones.filter(z=>zoneFull(s,g,z)).map(z=>s.zones.indexOf(z))
-  let hits=0;for(let b=g.hit;b;b>>=1)hits+=b&1
+  let hits=0;for(let t=0;t<s.things.length;t++)if(isStruck(g,t))hits++
   return {share:clear/all,blocked,hits,ready:clear/all>=enough}
 }
 export function zoneFull(s,g,z){
@@ -150,4 +191,8 @@ export function unpack(text,n){
   for(let k=0;k+1<t.length;k+=2)for(let m=t.charCodeAt(k);m>0;m--){if(i>=n)return null;out[i++]=t.charCodeAt(k+1)}
   return i===n?out:null
 }
-export function sumOf(g){let h=g.hit;for(let i=0;i<g.cells.length;i++)h=(Math.imul(h,31)+g.cells[i])|0;return h}
+// A street is told column by column: along it the same number goes on and on.
+function turned(s,a,back){const out=new Uint8Array(a.length);for(let i=0,k=0;i<s.nu;i++)for(let j=0;j<s.nv;j++,k++)if(back)out[k]=a[j*s.nu+i];else out[j*s.nu+i]=a[k];return out}
+export const packed=(s,a)=>pack(s.line?turned(s,a):a)
+export function opened(s,text){const a=unpack(text,cells(s));return a&&s.line?turned(s,a,true):a}
+export function sumOf(g){let h=typeof g.hit==='number'?g.hit:g.hit.reduce((a,b)=>Math.imul(a,3)+b|0,7);for(let i=0;i<g.cells.length;i++)h=(Math.imul(h,31)+g.cells[i])|0;return h}

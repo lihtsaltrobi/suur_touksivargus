@@ -8,6 +8,7 @@
 // sand is spread at the end.
 import {rng} from './chores-rules.js'
 import {headingOf} from './facing.js'
+import {streets} from './night-plough-places.js'
 
 export const C=.4,UNIT=.02,FRESH=8,HITS=2,MOST=70 // MOST: units a bin of a bank holds
 export const reach={see:190,hear:240,talk:3,serverTalk:7,leave:70}
@@ -43,7 +44,19 @@ export const sites=[
     ask:'Kolmkümmend talve olen seda teed lükanud. Selg ütles täna, et kolmkümmend üks on sinu number.',
     thanks:'Käib küll. Mina oleks alustanud teisest otsast, aga mina olen alati alustanud teisest otsast.',melted:'Sulas ära. Nii lõpevad kõik minu suured tööd.'})
 ]
-export const byId=Object.fromEntries(sites.map(s=>[s.id,s]))
+// B2280: a car on a street of the night round that the plough has walled in (night-plough-places.js): the strip before it is cleared with the
+// shovel, the snow goes to the pavement and not back onto the street (the side `house`). The owner asks and watches; no ice, no sand.
+const owners=[
+  {who:'Autoomanik Kaupo',ask:'Öösel läks siit sahk mööda. Minu auto on see valge küngas. Ja see kõrval ka natuke.',thanks:'Näe, punane! Ma olin juba unustanud.'},
+  {who:'Autoomanik Triin',ask:'Kell kaheksa on hambaarst. Kui autot ei ole, siis pean minema. Ei, oota, aita ikka.',thanks:'Aitäh. Hambaarst tänab ka.'},
+  {who:'Autoomanik Mihkel',ask:'Navigatsioon ütleb, et auto on siin. Silm ütleb, et siin on hang.',thanks:'Navigatsioonil oli õigus. Ära talle ütle.'},
+  {who:'Autoomanik Leelo',ask:'Ma ainult korraks parkisin. Novembris.',thanks:'Nüüd jätan ta koju. Kui ma teaks, kus kodu ees ruumi on.'},
+  {who:'Autoomanik Priit',ask:'Mul on talverehvid, neljavedu ja kaks meetrit lund ees. Kaks esimest ei aita.',thanks:'Sõidab! Noh, varsti sõidab.'},
+  {who:'Autoomanik Galina',ask:'Ära kaapa värvi. See on ainus asi, mis autot koos hoiab.',thanks:'Värv on alles. Auto ka. Ime!'},
+  {who:'Autoomanik Rasmus',ask:'Kaevasin ise ka. Vale auto välja. Naaber oli rõõmus.',thanks:'See on päriselt minu oma! Number klapib.'}
+]
+export const digs=streets.flatMap(q=>q.digs.map((d,i)=>({street:q.id,title:q.title,i,d}))).map(({street,title,i,d},n)=>({...site({id:'auto-'+street+'-'+i,name:title,len:4.4,wide:1.6,x:d.x,z:d.z,a:d.a,house:d.house,melted:'Lumi sulas ise ära. Auto on alles.',...owners[n%owners.length]}),street,u:d.u,car:d.car}))
+export const all=[...sites,...digs],byId=Object.fromEntries(all.map(s=>[s.id,s]))
 export const cells=s=>s.nu*s.nv
 
 // ---- Between the world and a path: u metres along it from its start, v across it from its middle.
@@ -59,6 +72,7 @@ export const byAt=s=>{const v=(s.house?1:-1)*.2,[x,z]=world(s,s.len+1.7,v),[tx,t
 export const empty=s=>({cells:new Uint8Array(cells(s)),ice:new Uint8Array(cells(s)),sand:new Uint8Array(cells(s)),bank:[new Uint8Array(s.nu),new Uint8Array(s.nu)],gritty:false,wish:false,seed:0})
 // What this round has besides snow: ice in two of three, a wish in two of three; at least one of them always.
 export function deal(s,st,seed){
+  if(s.car)return Object.assign(st,{seed,wish:true,gritty:false,ice:st.ice.fill(0),sand:st.sand.fill(0)})
   const r=rng(seed*7919+13);r();const kind=seed%3
   st.seed=seed;st.ice.fill(0);st.sand.fill(0);st.wish=kind!==1;st.gritty=kind!==2
   if(st.gritty)for(let n=2+Math.floor(r()*2),k=0;k<n;k++){
@@ -169,9 +183,10 @@ export const sink=st=>{for(const b of st.bank)for(let i=0;i<b.length;i++)b[i]=Ma
 // ---- What a worker has done: units off the path, those thrown to the right side, cells of ice, cells sanded.
 export const run=(s,uid,now)=>({site:s,who:uid,id:0,load:0,snow:0,good:0,thrown:0,ice:0,sand:0,at:now})
 export const wished=q=>q.thrown>=150&&q.good/q.thrown>=.7
+const extras=s=>s?.car?{done:1,wish:1}:pay // a dig is a third of a path
 export function payFor(q,done=false,wish=false){
   const n=q.snow/pay.snow+q.ice*pay.ice+q.sand*pay.sand,own=q.snow>=150
-  return Math.min(pay.most,Math.floor(n+1e-9)+(done&&own?pay.done:0)+(done&&wish&&wished(q)?pay.wish:0))
+  return Math.min(pay.most,Math.floor(n+1e-9)+(done&&own?extras(q.site).done:0)+(done&&wish&&wished(q)?extras(q.site).wish:0))
 }
 export const payText=()=>{const n=14/C*2/C*(FRESH-.35)/pay.snow;return 'kuni €'+Math.min(pay.most,Math.round(n+pay.done+pay.wish+4))}
 
@@ -191,6 +206,12 @@ export const tips={ // what the neighbour says on the way
   bad:['See oli minu aken.','Enne lund ma nägin siit kõike.','Teisele poole, kullake. See teine.'],
   good:['Näe, oskab küll!','Vanasti oli lund rohkem. Ja labidaid.','Põlvedest! Labidas ei ole kohvitass.'],
   happy:'Aken jäi puhtaks! Siin on 2 eurot piruka jaoks.'
+}
+export const digTips={ // what the car's owner says on the way
+  begin:'Viska kõnniteele! Tänav lükati just puhtaks.',
+  bad:['Mitte tänavale! Sahk tuleb tagasi ja lükkab selle mulle.','Teisele poole, palun. Seal ei sõida keegi.'],
+  good:['Ma näen juba numbrimärki!','Jätka. Kuskil seal on ka aknad.','Ettevaatust, peegel! Või oli see oks?'],
+  happy:'Ja tänav jäi puhtaks! Siin on 1 euro kakao jaoks.'
 }
 export const chat={snowing:'Taevas saatis teise vahetuse.',ice:'All on jää. Kangiga, mitte kannaga.',sand:'Nüüd liiva! Kevadel küsin selle tagasi.',half:'Pool on puhas. Teine pool teab juba.'}
 export const phases={lumi:'Lükka lumi ära',jaa:'Raiu jää lahti',liiv:'Puista liiva',valmis:'Anna labidas tagasi'}
