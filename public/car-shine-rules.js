@@ -80,9 +80,10 @@ export function lensCorners(coords,colors,from,to,code=null,red=0){
 // B2427: streak: what is left of the drawn streak of sky when one sees in; driver: who sits behind the wheel of a car that is driven (metres from
 // the seat's middle and the belt line, half sizes).
 export const CABIN={step:.05,along:.1,ahead:6.3,wide:.5,near:16,far:30,through:.8,glass:.1,flat:.2,streak:.12,
-  driver:{head:[.1,.13,.115],at:[.2,-.07],body:[.23,.34,.15],low:.44,arm:[.06,.07,.2],wheel:[.18,.18,.025]},
+  driver:{head:[.1,.13,.115],at:[.2,-.07],body:[.23,.34,.15],low:.44,arm:[.06,.07,.2],wheel:[.18,.18,.025],hair:[.13,.19,.12]}, // B2426: hair: long hair, round the head
   seat:{high:.08,wide:.25,thick:.08,out:.37},head:{high:.26,wide:.12,thick:.05},rows:[.43,.74],short:2.1,cab:.66,
-  colour:{coat:[.06,.085,.13],seat:[.075,.075,.085],trim:[.03,.03,.034],roof:[.16,.155,.15]}}
+  shade:.55, // B2426: of people's own colours, as light as it is in a car
+  colour:{seat:[.075,.075,.085],trim:[.03,.03,.034],roof:[.16,.155,.15]}}
 // B2006: a tram's cab in the same two numbers: driver (one flag more) says that what stands in it is not seats but a driver
 // at a desk with the saloon's wall and its glass door behind (car-shine.js cabinDriver). near, far: seen from further than a car's inside,
 // as its screen is as big as a car. Metres: at.head over the belt and at.back before the wall, r the half sizes of what is round.

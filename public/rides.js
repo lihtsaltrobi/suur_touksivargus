@@ -18,7 +18,7 @@ import {drive,enclosed,vehicles,crashWear,fling,slide,lastHit,sliding} from './p
 import {course,along} from './shoved-rules.js' // B1996
 import {ram,struckBy,foresee,braced} from './ramming.js'
 import {landed} from './airborne-rules.js' // B1996
-import {shove as shoveTraffic} from './accident.js'
+import {shove as shoveTraffic,release} from './accident.js'
 import {crushSide,crushAdd} from './crush-rules.js'
 import {crashed,gone,crack,pane} from './glass-rules.js'
 import {shards} from './glass-shards.js'
@@ -499,7 +499,8 @@ export function steal(car){
   const ride={type:car.type,id,x,z,a,wear:0,tyres:car.tyres||0,...car.glass&&{glass:car.glass},...car.lamps&&{lamps:car.lamps},color:car.taxi?cabPaint(car.color):car.color,owner:net.id,...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true}}
   net.change({['ride:'+id]:ride},()=>{
     dropPatrol(car)
-    town.steal(car.id);net.emit({stolen:car.id});acts.theft(net.id,car.id,G.elapsed)
+    const out=release(car)
+    town.steal(car.id);net.emit({stolen:car.id});acts.theft(net.id,car.id,G.elapsed,car.type,out)
     p.ride=car.type;G.rideId=id;Object.assign(p,{x,z,a,wear:0,tyres:ride.tyres,glass:ride.glass||0,lamps:ride.lamps||0,speed:0,turbo:false,color:ride.color,cab:!!car.taxi,patrol:!!car.police,mupo:car.mupo||undefined})
     if(car.police)robPatrol(x-Math.cos(a)*2.1,z+Math.sin(a)*2.1)
     else offend(crimes.theft)
@@ -825,6 +826,10 @@ onEvent(109,e=>{
   const f=falling.get(v.id);if(f)f.was=v.fell?.at
 })
 onEvent(110,e=>{if(!w.game&&e.wreck)wreck.burst(e.wreck,p,G.elapsed)})
-onEvent(130,(e,by)=>{if(typeof e.stolen==='string'){town.steal(e.stolen);if(!w.game)acts.theft(by,e.stolen,G.elapsed)}})
+onEvent(130,(e,by)=>{if(typeof e.stolen==='string'){
+  let car=null;for(const t of town.tiles.values())for(const c of t.cars)if(c.id===e.stolen&&!c.stolen)car=c
+  const out=car&&release(car);town.steal(e.stolen)
+  if(!w.game)acts.theft(by,e.stolen,G.elapsed,car?.type,out);else if(out)dispose(out)
+}})
 testApi({station:{open:travel}})
 onFrame(200,()=>objects())

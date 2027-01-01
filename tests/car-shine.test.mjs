@@ -35,7 +35,7 @@ test('B1772: a car nobody drives is dark; the state goes with each car, on its o
   }
   assert.equal(withLamps(.25,OFF),.25)
   // On its own: noted on the actor each frame, handed over in the last row of the matrix, dark once no longer noted.
-  const actor=new T.Group(),o=vehicle(actor,'Car',0x1f5fd6),mesh=o.children[0],told=()=>{mesh.onBeforeRender();return mesh.matrixWorld.elements[3]*2**32}
+  const actor=new T.Group(),o=vehicle(actor,'Car',0x1f5fd6),mesh=o.children[0],told=()=>{mesh.onBeforeRender();return Math.floor(mesh.matrixWorld.elements[3]*2**32)}
   actor.updateMatrixWorld(true);assert.equal(told(),OFF)
   lampClock.tick++;noteLamps(actor,BRAKING);assert.equal(told(),BRAKING);assert.equal(lampsNow(actor),BRAKING)
   assert.equal(Math.fround(1+mesh.matrixWorld.elements[3]*3),1,'no position moves by it')

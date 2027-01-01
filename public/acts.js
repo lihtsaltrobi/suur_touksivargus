@@ -13,6 +13,7 @@ import {dentLeaf} from './dents.js'
 import {crushShown} from './crush-rules.js'
 import {doorTone} from './car-wear-rules.js'
 import {doorSide} from './exit-rules.js'
+import {peopleOf,personOf} from './car-people-rules.js' // B2426
 
 // Short acted scenes: getting in and out, throwing a driver out, lifting a
 // crate, spraying, climbing and stepping into a marker. Every client works most
@@ -112,8 +113,10 @@ export function acting(world,free=()=>true){
   // The driver lands beside the car and stays down for a moment.
   // B1002: out of a patrol car it is an officer in uniform.
   // B1463: out of a MUPO car, a MUPO officer.
-  function throwDriver(car,side,seat,look,now,officer,mupo){
-    const o=figure(world,officer||mupo?3:look),fall=tumble()
+  // B2426: the one who sat in it; out: the driver stands outside already, after a crash, and is the only one.
+  function throwDriver(car,side,seat,{id,type,out},now,officer,mupo){
+    if(out)return extra(out,now,now+8,()=>{})
+    const {look,profile}=personOf(peopleOf({id,type,police:officer,mupo})[0].n),o=figure(world,look,profile),fall=tumble()
     if(officer)dress(o,'POLITSEI');else if(mupo)uniform(o)
     extra(o,now,now+5,age=>{
       const out=smooth(age,.5,1),at=toWorld(car,{x:side*mix(.4,2.1,out),z:seat+.55*out})
@@ -145,7 +148,7 @@ export function acting(world,free=()=>true){
       Object.assign(act,{from,side,seat:seatOf(q.ride),props:group(o),heading:Number.isFinite(before.a)?before.a-q.a:undefined})
       act.door=door(act.props,q.ride,paintOf(q),side,coachOf(q),crushShown(q.crush,q.wear),q.old)
       act.figure=person(act.props,q.look,q.profile);act.figure.userData.outline()
-      if(kind==='steal'&&!resumed)throwDriver({x:q.x,y:q.y,z:q.z,a:q.a},side,act.seat,thefts.get(o.who).look,now,q.patrol,q.mupo)
+      if(kind==='steal'&&!resumed)throwDriver({x:q.x,y:q.y,z:q.z,a:q.a},side,act.seat,thefts.get(o.who),now,q.patrol,q.mupo)
     }else if(kind==='mount')act.from=toLocal(q,before)
     else if(kind==='exit'||kind==='dismount'){
       act.from=toLocal(q,before)
@@ -226,7 +229,7 @@ export function acting(world,free=()=>true){
   }
   return {
     // A traffic car was taken by a player: the next time they get in, its driver goes out.
-    theft(who,car,now){thefts.set(who,{look:String(car).length%4,at:now})},
+    theft(who,car,now,type,out=null){thefts.set(who,{id:car,type,out,at:now})},
     // Call when an actor has been rebuilt. before is what it looked like until now.
     change(o,q,who,previous,now){
       o.who=who

@@ -29,7 +29,8 @@ import {now as today} from './season.js'
 import {edgeBetween,walk as route,sampler,onWay,bodywork,country} from './traffic.js'
 import {exotics} from './car-mix-rules.js' // B1884
 import {wornOf} from './car-wear-rules.js'
-import {noteWorn} from './car-shine.js'
+import {noteWorn,seatPeople} from './car-shine.js'
+import {glassOf} from './car-people-rules.js' // B2426
 import {netOf,nearNetOf,ask,roundOf,waysOf,WALK} from './round-job-rules.js'
 import {rounds} from './tile-pool.js'
 import {tyreEffect} from './tyres.js'
@@ -352,6 +353,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           if(police&&hasRadar(id)){car.radar=true;radarUnit(actor,type)} // B1695
           // A car stolen earlier stays off the streets when the tile is rebuilt.
           if(!walk&&stolen.has(id)){car.stolen=true;actor.visible=false}
+          if(!walk)seatPeople(actor,glassOf(car)) // B2426
           if(!walk)car.mv=mover(seed) // B1191: its lane changes and temper (overtake-rules.js)
           if(walk){
             // B1197: at, the stretch's middle, for the walker's role by the hour (daypart.js).

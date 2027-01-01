@@ -227,6 +227,12 @@ export function faceOf(look,profile={}){
   let h=17;for(const v of [look,skin,hair,hairColor,...fitOf(profile)])h=(h*31+(v??0)+7)%9973
   return h%n
 }
+// B2426: the colours one knows a figure by from afar.
+export function coloursOf(look=0,profile={}){
+  const kit=kits[profile.kit]?.[1]!=null?kits[profile.kit]:null,coat=kit?kit[1]:profile.coat??colors[look%colors.length]
+  return {coat:kit?coat:shades[fitOf(profile)[1]]?.[1]??coat,hair:(dyes[profile.hairColor??profile.skin??look]??dyes[0])[1],skin:skinTones[profile.skin??look%4],woman:profile.model===1}
+}
+const skinTones=[0xffad73,0x9c5e40,0xffc28d,0xc58254]
 export const person=(g,look,profile,ankles,face)=>finish(personSteps(g,look,profile,ankles,face))
 // shaped: only the joints and what hangs on them, for a figure whose baked shape is there (walkerSteps).
 export function* personSteps(g,look=0,profile={},ankles=false,face=0,shaped=false){
@@ -235,7 +241,7 @@ export function* personSteps(g,look=0,profile={},ankles=false,face=0,shaped=fals
   const kit=kits[profile.kit]?.[1]!=null?kits[profile.kit]:null,tank=!!kit?.[3],bulk=brawn(profile.gym)
   const bagType=profile.bag??0,jewel=profile.jewel??jewelFor(profile.model),hat=hats.includes(gear)
   // People stand about 1.8 m tall, in scale with the real building heights and 4.4 m cars.
-  const o=group(g),coat=kit?kit[1]:profile.coat??colors[look%colors.length],skin=[0xffad73,0x9c5e40,0xffc28d,0xc58254][profile.skin??(look%4)]
+  const o=group(g),coat=kit?kit[1]:profile.coat??colors[look%colors.length],skin=skinTones[profile.skin??(look%4)]
   // B1074: the height a player chose scales the figure whole; a woman's default is shorter than a man's.
   const frame=frameOf(profile),[sx,sy,sz]=baseScale[woman?1:0]
   o.scale.set(sx*frame.h,sy*frame.h,sz*frame.h)

@@ -9,7 +9,8 @@ import {headingOf,faceToward} from './facing.js'
 import {T,figure,sign,dispose,box,hinge} from './art.js'
 import {dent,dentTrim,undent} from './dents.js'
 import {wheelSpots} from './tyres.js'
-import {wardrobe} from './crowd.js'
+import {peopleOf,personOf,glassOf} from './car-people-rules.js' // B2426
+import {seatPeople} from './car-shine.js'
 import {stepNpc} from './npc-motion.js'
 import {hulls} from './thing-rules.js'
 import {loose} from './lamp-rules.js'
@@ -86,9 +87,21 @@ function unbind(rec){
     if(a.userData.lamps){dispose(a.userData.lamps);delete a.userData.lamps}
     if(a.userData.accident){delete a.userData.accident;undent(a)}
     if(car.crash===rec)car.crash=null
+    if(!car.stolen)seatPeople(a,glassOf(car))
   }
   if(rec.driver){dispose(rec.driver);rec.driver=null}
   if(rec.bubble){dispose(rec.bubble);rec.bubble=null}
+}
+// B2426: whoever takes the car (carjack.js) has the say over who is in it and who stands beside it. hold: nobody gets out by themselves meanwhile.
+export const wreckOf=car=>car?.crash&&wrecks.get(car.crash.id)===car.crash?car.crash:null
+export const hold=(car,on)=>{const rec=wreckOf(car);if(rec)rec.held=on}
+// The accident is over, its car gone or free: the figure of its driver when they stand outside (theirs to keep), else null.
+export function release(car){
+  const rec=wreckOf(car);if(!rec)return null
+  const o=rec.driver;rec.driver=null;unbind(rec)
+  wrecks.delete(rec.id);done.add(rec.id+'@'+rec.at)
+  if(net.state['crash:'+rec.id])net.change({['crash:'+rec.id]:null},null,()=>{})
+  return o||null
 }
 function finish(rec){
   unbind(rec)
@@ -239,12 +252,13 @@ const words=(rec,kind,n=0)=>official(rec.car)?copSays(kind,seedOf(rec.id)+n):lin
 function driver(rec,t,dt,s){
   const {rx,rz,wide,long}=frame(rec),door=at(rec,.3,-(wide/2+.7)),front=at(rec,long/2+.9,-wide/2+.1),kerb=at(rec,long/2+1.4,wide/2+.6)
   const away=Math.hypot(rec.x-p.x,rec.z-p.z)>150
+  if(rec.held){if(rec.driver)stepNpc(rec.driver,t);return}
   if(rec.phase==='leave'&&(!rec.driver||away))return start(rec)
-  if(rec.phase==='stand'&&(s<OUT||away)){if(rec.driver){dispose(rec.driver);rec.driver=null}return}
+  if(rec.phase==='stand'&&(s<OUT||away)){if(rec.driver){dispose(rec.driver);rec.driver=null;seatPeople(rec.car.actor,glassOf(rec.car))}return}
   if(!rec.driver){
-    const seed=seedOf(rec.id)
-    const cop=official(rec.car) // B1807
-    rec.driver=stand(cop?officer(town.root,rec.car.mupo):figure(town.root,seed%4,wardrobe(seed+3)))
+    const cop=official(rec.car),[who,...rest]=peopleOf(rec.car),{look,profile}=personOf(who.n) // B1807, B2426: the one who sat at the wheel
+    rec.driver=stand(cop?officer(town.root,rec.car):figure(town.root,look,profile))
+    seatPeople(rec.car.actor,glassOf(rec.car,rest))
     folk(rec.driver,{name:cop?'Politseinik':'Autojuht',lines:['Kas sa nägid, mis juhtus?']}) // B1920
     rec.driver.position.set(door.x,town.height(door.x,door.z)+.08,door.z);rec.driver.rotation.y=rec.a+Math.PI/2
   }
@@ -284,6 +298,7 @@ function start(rec){
   const {fx,fz}=frame(rec)
   rec.phase='drive';rec.keep=offset(lines(rec.x,rec.z),rec.x,rec.z,fx,fz)
   if(rec.driver){dispose(rec.driver);rec.driver=null}
+  if(rec.car)seatPeople(rec.car.actor,glassOf(rec.car))
   if(rec.bubble){dispose(rec.bubble);rec.bubble=null}
 }
 const lines=(x,z)=>(town.current(x,z)?.ways||[]).filter(w=>w.width>=3).map(w=>w.line)
@@ -345,6 +360,7 @@ onFrame(105,()=>{
   if(!city())return
   for(const rec of [...wrecks.values()]){
     const s=t-rec.at/1000
+    if(rec.car?.stolen){const o=release(rec.car);if(o)dispose(o);continue} // B2426: taken: its driver is carjack.js's by now
     // Long past its time with nobody's car to hold: forgotten.
     if(s>(rec.until-rec.at)/1000+90&&rec.phase!=='drive'||s<-5){finish(rec);continue}
     const car=bind(rec)

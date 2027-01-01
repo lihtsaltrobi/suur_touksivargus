@@ -12,13 +12,14 @@ import {dress} from './patrol.js'
 import {uniform} from './mupo.js'
 import {offend,officerAt,stall} from './police-play.js'
 import {verdict,counts,minds,say} from './police-ram-rules.js'
+import {peopleOf,personOf} from './car-people-rules.js' // B2426
 import * as sound from './sound.js'
 import {G,p,w,outside,distance,floor,onFrame,testApi,seldom} from './game.js'
 
 const last=new Map() // car → the last blow it minded
 let bubble=null,guard=null,said=0
-// Dresses the officer of such a car.
-export const officer=(root,mupo)=>{const o=figure(root,3);if(mupo)uniform(o);else dress(o,'POLITSEI');return o}
+// The officer of such a car, the one who sits in it (B2426), dressed.
+export function officer(root,car){const {look,profile}=personOf(peopleOf(car)[0].n),o=figure(root,look,profile);if(car.mupo)uniform(o);else dress(o,'POLITSEI');return o}
 function shout(text,at,high,seconds=2.6){
   if(bubble)dispose(bubble.o)
   bubble={o:sign(outside,text,0,0,0,Math.min(4.2,.17*text.length+.6),.42,'#ffffff','#1851a9',true),at,high,until:G.elapsed+seconds}
@@ -38,9 +39,9 @@ export function react(met,mine,theirs){
   if(car?.pursuit){if(kind!=='shout')stall(car)}
   else if(!car&&kind!=='shout'){
     const a=met.a||0,out=(hulls[met.type]?.size[0]||1.9)/2+.8,x=met.x-Math.cos(a)*out,z=met.z+Math.sin(a)*out // the driver's door, on the left
-    if(kind==='ram')officerAt(x,z,1.5,met.mupo?'MUPO':undefined)
+    if(kind==='ram')officerAt(x,z,1.5,met.mupo?'MUPO':undefined,peopleOf(met)[0].n)
     else if(!guard){
-      const o=officer(outside,met.mupo)
+      const o=officer(outside,met)
       o.position.set(x,floor(x,z)+.1,z);faceToward(o,p.x,p.z)
       folk(o,{name:'Politseinik',lines:['Vaata, kuhu sõidad!']}) // B1920
       guard={o,home:{x,z},until:G.elapsed+12,next:G.elapsed+2.8}

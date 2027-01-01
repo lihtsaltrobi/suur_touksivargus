@@ -1,6 +1,8 @@
 // The actors drawn for every player in the room, from their snapshots.
 import {T,group,person,hinge,vehicle,breakage,crate,sign,dispose,figureSamples} from './art.js'
-import {noteWorn} from './car-shine.js'
+import {noteWorn,seatPeople} from './car-shine.js'
+import {codeOf,likest,SEATS} from './car-people-rules.js' // B2426
+import {coloursOf} from './person-art.js'
 import {enclosed,tumble} from './physics.js'
 import {outOf,wallsBy} from './fall-wall-rules.js'
 import {spill} from './rollaway-rules.js'
@@ -170,6 +172,7 @@ export function syncActors(dt){
       else if(q.ride)breakage(q.cab?taxiCar(o,q.wear,q.tyres,q.crush,q.color):q.patrol?patrolCar(o,q.wear,q.tyres,q.ride,q.crush):q.mupo?mupoCar(o,q.wear,q.tyres,q.crush):vehicle(o.bike||o,q.ride,q.color,q.wear,q.tyres,undefined,q.crush),
         q.glass,q.lamps) // B1148: crush, B1149: glass and lamps
       if(q.old)noteWorn(o,q.ride,q.old) // B2188
+      if(enclosed(q.ride))seatPeople(o,codeOf(likest(coloursOf(q.look,q.profile||{})),SEATS.driver)) // B2426
       // B1149: another player's pane that went since flies in shards here too (the driver's own client throws its own).
       o.glass=q.glass||0
       if(q!==p&&q.ride===before?.glassOf&&before?.glass!==undefined)for(const i of gone(before.glass,o.glass))shards({type:q.ride,x:q.x,y:q.y,z:q.z,a:q.a},i)
