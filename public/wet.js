@@ -6,6 +6,7 @@ import {T} from './art.js'
 import {glsl,gates,GROUPS} from './wet-rules.js'
 import {now} from './season.js'
 import {STREET} from './wet-reflect-rules.js'
+import {change} from './material-variety-rules.js'
 import {street} from './street-mirror.js'
 import {mirrorGlsl,DIM,FILM} from './street-mirror-rules.js'
 
@@ -61,7 +62,7 @@ const WALL=n(STREET.wall),BRIGHTER=n(STREET.brighter)
 const MIRROR={
   road:{
     // In the shader's uniform flow, where the screen-space changes are known.
-    before:`vec2 wetPx=dFdx(vWetAt.xz),wetPy=dFdy(vWetAt.xz);float wetSx=dFdx(vSlush),wetSy=dFdy(vSlush),wetDet=wetPx.x*wetPy.y-wetPx.y*wetPy.x;
+    before:`vec2 wetPx=${change('x')}.xz,wetPy=${change('y')}.xz;float wetSx=dFdx(vSlush),wetSy=dFdy(vSlush),wetDet=wetPx.x*wetPy.y-wetPx.y*wetPy.x;
       vec2 wetAcross=abs(wetDet)>1e-8?vec2(wetSx*wetPy.y-wetPx.y*wetSy,wetPx.x*wetSy-wetPy.x*wetSx)/wetDet:vec2(0.);`,
     wall:`float wetG=length(wetAcross),wetL=length(wetR.xz);
         if(abs(vSlush)<1.2&&wetG>.02&&wetG<3.){

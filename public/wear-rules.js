@@ -10,6 +10,7 @@
 //   arris worn lighter.
 // Kept subtle and stable: the fine detail fades to its mean where a pixel grows too big to show it. Pure, for tests.
 import {STRIP_WINDOWS,OLD_WINDOWS,BAY} from './facade-kits-rules.js'
+import {change} from './material-variety-rules.js'
 
 // How each kind of wall wears, 0..1 of the most (below): streak the rain streaks, chalk faded paint, moss the band
 // under the eaves, foot moss at the foot, corner the worn corners. The index is what the shader gets (kind 0: none).
@@ -179,7 +180,7 @@ function wallFragment(rows){
   float wC=floor(vWear.y+.5),wK=mod(wC,32.),wF=mod(floor(wC/32.),4.),wBays=floor(wC/128.)/100.,wUp=vWear.z;
   if(wK>.5&&wUp>.01){
     int wI=int(wK+.5);vec4 wP=wearKind[wI];
-    vec3 wPx=dFdx(vVarAt),wPy=dFdy(vVarAt);vec2 wUx=dFdx(vMapUv),wUy=dFdy(vMapUv);
+    vec3 wPx=${change('x')},wPy=${change('y')};vec2 wUx=dFdx(vMapUv),wUy=dFdy(vMapUv);
     float wPix=max(length(wPx),length(wPy)),wDet=wUx.x*wUy.y-wUx.y*wUy.x;
     // Faded chalky paint in patches of a few metres: paler, greyer, rougher.
     float wCh=wP.y*${n(CHALK.most)}*smoothstep(.38,.72,varMacro(vVarAt.xz+vVarAt.y*vec2(.31,.17),vec2(9.,2.7)))*wUp;

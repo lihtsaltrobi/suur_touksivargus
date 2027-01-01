@@ -10,6 +10,7 @@
 // than their joints. The wall's own colours stay; only a joint lies in a little shade of its own (CAVITY).
 // No picture file, mesh or draw of its own. Pure, for the tests.
 import {STRIP,METAL} from './housing-rules.js'
+import {change} from './material-variety-rules.js'
 import {row} from './oldtown-rules.js'
 import {noise} from './ground-detail-rules.js'
 
@@ -100,7 +101,7 @@ const vec4 reliefB[${rows}]=vec4[](${t.b.map(vec).join(',')});`
 // variety's vVarAt the grime's snow (grime.js grimeSnow)
 // and the panes' picture (lit-windows.js paneAt: blue where something is painted over the wall).
 export const fragment=rows=>`{
-  vec2 rPx=dFdx(vMapUv),rPy=dFdy(vMapUv);vec3 rWx=dFdx(vVarAt),rWy=dFdy(vVarAt);
+  vec2 rPx=dFdx(vMapUv),rPy=dFdy(vMapUv);vec3 rWx=${change('x')},rWy=${change('y')};
   // A quad that shows a whole storey goes by the atlas; a blank end or a plinth, stretched over it, by metres.
   float rOwn=mod(floor(floor(vWear.y+.5)/32.),2.),rS=(1.-vMapUv.y)*${n(rows)};
   vec2 rM=vec2(vWear.w,vWear.x-vVarAt.y),rP=rOwn>.5?vec2(fract(vMapUv.x)*${n(PX.wide)},fract(rS)*${n(PX.storey)}):rM*${n(1/PX.metre)};

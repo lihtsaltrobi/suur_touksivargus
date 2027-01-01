@@ -56,3 +56,8 @@ test('the wall with its relief is WGSL too, and the relief goes on last',async()
   const t=patchText(m),w=wgslOf(t,definesOf(m,new T.Mesh(g,m),{fog:{}}))
   assert.equal(t.uniforms.uRelief,reliefOn);assert.ok(w.fragment.uniforms.uGrain);assert.ok(!/undefined|NaN/.test(w.fragment.code+w.fragment.parts))
 })
+test('B2423: no wall, thing or road takes its slope from its place on the map (known to 8 mm only, 68 km from the middle)',async()=>{
+  const {readFileSync}=await import('node:fs')
+  for(const f of ['relief-rules','wear-rules','wet','material-variety-rules'])
+    assert.doesNotMatch(readFileSync(new URL(`../public/${f}.js`,import.meta.url),'utf8').replace(/\/\/.*$/gm,''),/dFd[xy]\((vVarAt|vWetAt)/,f)
+})

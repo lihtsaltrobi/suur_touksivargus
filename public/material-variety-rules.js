@@ -74,6 +74,10 @@ export const noise=`float varNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-
 // Two octaves on turned axes, so no patch lines up with the world's grid; 0..1 round .5.
 float varMacro(vec2 p,vec2 s){return .65*varNoise(mat2(.8,.6,-.6,.8)*p/s.x)+.35*varNoise(mat2(.6,-.8,.8,.6)*p/s.y+19.7);}`
 
+// B2423: how the world place changes from a pixel to the next one. Not dFdx(vVarAt): a place 68 km from the map's middle
+// (Haapsalu, Hiiumaa, Tartu, Narva) is known to 8 mm only, and the walls' relief, which divides by the change, drew rings.
+// The place from the camera is small and exact, and is the same surface's.
+export const change=way=>`(-(vec4(dFd${way}(vViewPosition),0.)*viewMatrix).xyz)`
 // The vertex shader's head and the lines after project_vertex: the world place and, with own, the seed (the
 // attribute's, else from the place of the instance or mesh, to a decimetre).
 export function vertex(kind){
