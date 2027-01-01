@@ -84,6 +84,6 @@ for(const n of [1,2,6])test('„Tuli vales kohas“ by '+n,()=>{
 })
 test('a lamp held wrong: the ship runs aground, and it begins again with that ship, milder',()=>{
   const g=world(),[a]=party(g,1,null,missionOf('tuli').start);a.ask({mission:{start:'tuli'}},400);pick.beam='wrong'
-  try{assert.ok(g.run(600e3,()=>a.view?.try===2&&!a.view.again&&!!a.view.s));assert.ok(a.view.s.ease>0)}finally{delete pick.beam}
+  try{assert.ok(g.run(600e3,()=>a.view?.try===2&&!a.view.again&&!!a.view.s));assert.ok(a.view.s.ease>0);assert.ok(a.view.s.by,'the lamp stays in the hand')}finally{delete pick.beam}
   assert.ok(g.run(900e3,()=>a.view?.result==='won'));g.done()
 })

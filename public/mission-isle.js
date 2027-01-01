@@ -88,8 +88,8 @@ const pairsOk=l=>Array.isArray(l)&&l.length>0&&l.every(q=>q.length>=2&&q.every(N
 export const beam={
   faults:d=>some(!(at(d.lamp)&&d.lamp.r>=1&&d.lamp.up)&&'lamp',!at(d.bay)&&'bay',!at(d.foot)&&'foot',!at(d.shore)&&'shore',!pairsOk(d.coast)&&'coast',!pairsOk(d.shoals)&&'shoals',!(d.ships>=1)&&'ships',!(d.gate>0)&&'gate',!pairsOk(d.way)&&'way',d.fire&&!(pairsOk(d.fire)&&d.fire.length>=3)&&'three places for the fire',
     pairsOk(d.coast)&&pairsOk(d.shoals)&&L.start.some(([u,v])=>aground(d,{u,v}))&&'a ship begins aground'),
-  // kept: how many ships are through.
-  begin:(d,{now,ease=0,kept=0})=>({by:0,aim:{u:-420,v:430},n:kept||0,ship:null,t:0,ease,at:d.fire?(kept||0)%d.fire.length:0,out:0,found:0,why:'',help:{u:d.shore.x-d.bay.x,v:d.bay.z-d.shore.z},told:0,src:0,go:[],shown:0,lit:now}),
+  // kept: how many ships are through, and who held the lamp when one was lost: it stays in their hands.
+  begin:(d,{now,ease=0,kept:{n=0,by=0}={}})=>({by,aim:{u:-420,v:430},n,ship:null,t:by?now+2500:0,ease,at:d.fire?n%d.fire.length:0,out:0,found:0,why:'',help:{u:d.shore.x-d.bay.x,v:d.bay.z-d.shore.z},told:0,src:0,go:[],shown:0,lit:now}),
   act(s,d,q,o,now,env){
     if(o.do==='aim'){ // not an answer to anybody: the others see it with the ships
       if(s.by!==q.m||!Number.isFinite(o.i)||!Number.isFinite(o.k))return 'none'
@@ -134,14 +134,14 @@ export const beam={
       return {news,bring}
     }
     const o=s.ship,was=s.src;o.t=(o.t||0)+dt
-    if(o.t>L.age)return {news:true,bring,lost:'Laev tiirutas kaua ja sõitis tagasi. Näita talle üks tee.',keep:s.n}
+    if(o.t>L.age)return {news:true,bring,lost:'Laev tiirutas kaua ja sõitis tagasi. Näita talle üks tee.',keep:{n:s.n,by:s.by}}
     s.src=sail(o,aim,fire,dt,s.ease,d.wind)
     if(s.src!==was){
       news=true
       if(s.src===1&&!s.shown){s.shown=1;env?.quip?.('takes')}
       if(s.src===2&&now>s.told){s.told=now+11e3;env?.quip?.(fire[0]<o.u-60?'left':fire[0]>o.u+60?'right':'pulls',undefined,true)}
     }
-    if(aground(d,o,s.ease))return {news:true,bring,lost:d.lost||'Laev jooksis madalale.',keep:s.n}
+    if(aground(d,o,s.ease))return {news:true,bring,lost:d.lost||'Laev jooksis madalale.',keep:{n:s.n,by:s.by}}
     if(o.u>=d.gate){s.n++;s.ship=null;s.src=0;s.t=now+(s.n>=all?3500:L.gap);env?.quip?.('through');return {news:true,bring}}
     return {news,bring}
   },
