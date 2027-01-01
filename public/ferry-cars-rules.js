@@ -312,11 +312,12 @@ export function validWord(key,q){
     (q.e===undefined||q.e===1)&&(q.p===undefined||Array.isArray(q.p)&&q.p.length===3&&q.p.every(Number.isFinite)&&[at.y,other(at.y)].some(y=>Math.hypot(q.p[0]-y.at[0],q.p[1]-y.at[1])<1500))&&
     (q.o===undefined||Array.isArray(q.o)&&q.o.length===3&&num(q.o[0],-6,6)&&num(q.o[1],0,60)&&num(q.o[2],0,8))
 }
-// Long after its last crossing nobody needs a word any more: s after which it may go.
+// s after which a word that nobody has said again may go; whoever is by says it again in time (ferry-queue.js). Of one that is gone it stays until the
+// clock has that car away from the harbour over there.
 export const KEEP=1500
 // So many words at most, for all the harbours together.
 export const MOST=40
-export const wordOver=(q,t)=>!(t-q.t<KEEP)
+export const wordOver=(q,t,of=null,time=0)=>q.e&&of&&time?t>time+of.y.q.sail+600:!(t-q.t<KEEP)
 // When the light over each lane is green for the cars of a trip: lane -> [from, to].
 export function lights(y,time){
   const out={};for(const c of tripOf(y,time).cars){const l=out[c.lane]??=[Infinity,0];l[0]=Math.min(l[0],c.load-2);l[1]=Math.max(l[1],c.load+4)}

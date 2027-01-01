@@ -1,0 +1,103 @@
+// B2387: plays with the cars that wait for, ride on and leave the ferries, on one's own DEBUG=1 server with what a player has: the keys, a phone's buttons or a
+// made-up controller. The pages' clock is set to the minute of the timetable that is wanted, the same for all of them.
+//   node dev/ferry-cars-check.mjs --url http://127.0.0.1:8688 [--only take,block,round,two,late,walk] [--hand keys|touch|pad] [--yard kuivastu:VK] [--shots dir]
+//   take: a car from the lane, one from the deck at sea, one that is coming ashore; block: a person, then a parked car, before those that come ashore;
+//   round: a car parked before one for good; two: two pages and a third that comes later see the same after a push and a theft;
+//   late: one car wrecked, one taken, one blocked: the ferry sails on time; walk: whoever walks up against a waiting car and the bar stops
+import {parseArgs} from 'node:util'
+import {mkdirSync} from 'node:fs'
+import {launch,open} from './shots.mjs'
+import {plug,hand as padHand} from './pad-hand.mjs'
+import {yards,inYard,quayPoint,quayFrame,hours,bar} from '../public/ferry-harbour-rules.js'
+import {departures,raise} from '../public/ferry-rules.js'
+
+const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:8688'},only:{type:'string',default:'take,block,round,two,late,walk'},hand:{type:'string',default:'keys'},yard:{type:'string',default:'kuivastu:VK'},shots:{type:'string'}}})
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),t0=Date.now();let bad=0,shot=0
+const say=(what,ok,more='')=>{if(!ok)bad++;console.log((ok?'ok   ':'VIGA ')+((Date.now()-t0)/1000).toFixed(0).padStart(4)+' s  '+what+(more!==''?'  · '+(typeof more==='string'?more:JSON.stringify(more)):''))}
+const [harbour,line]=o.yard.split(':'),y=yards.find(y=>y.berth.harbour===harbour&&y.line===line),{browser}=await launch()
+if(o.shots)mkdirSync(o.shots,{recursive:true})
+// The skew of the clock with which it is `since` s after a ferry came in to the yard.
+let base=0
+const skewFor=since=>{const now=Date.now()/1000;base=departures(y.q,y.berth.end,now+3600,1)[0].time;return Math.round((base-y.q.dock+since-now)*1000)}
+const pages=[]
+async function join(name,how='keys'){
+  const phone=how==='touch',wrap={newPage:async a=>(await browser.newContext(phone?{...a,hasTouch:true,isMobile:true}:a)).newPage()}
+  const {page,errors}=await open(wrap,o.url,{size:phone?[844,390]:[1120,630],season:'summer',time:'13:00',weather:'clear','no-freeze':true,hud:true,...how==='pad'&&{init:plug}},name);page.setDefaultTimeout(30000)
+  await page.evaluate(async()=>{window.g=await import('./game.js');window.R=await import('./ferry-cars-rules.js');const c=await import('./cutscene.js');window.at0=g.net.clock()-Date.now();setInterval(()=>{if(c.active())c.stop('s');g.stats.health=100;g.p.input=g.net.now()},200)})
+  const pad=how==='pad'&&padHand(page)
+  const P={page,errors,name,ev:(f,a)=>page.evaluate(f,a),cars:()=>page.evaluate(()=>test.ferryQueue.cars()),
+    clock:skew=>page.evaluate(skew=>{g.net.now=()=>Date.now()+at0+skew},skew),
+    async put(x,z,a,yy){await page.evaluate(([x,z,a,yy])=>{g.p.x=x;g.p.z=z;if(a!=null)g.p.a=a;if(yy!=null)g.p.y=yy},[x,z,a,yy])},
+    async go(x,z,a=0){await page.evaluate(([x,z,a])=>debug.teleport(x,z,a),[x,z,a]);await sleep(500);await P.until(()=>debug.ready()&&!debug.landing&&document.querySelector('#loading')?.hidden!==false,90000);await sleep(1200);await P.put(x,z,a)},
+    async until(f,ms=8000,a){for(const t=Date.now();Date.now()-t<ms;){const v=await page.evaluate(f,a).catch(()=>false);if(v)return v;await sleep(60)}return false},
+    me:()=>page.evaluate(()=>({x:g.p.x,y:g.p.y,z:g.p.z,a:g.p.a,ride:g.p.ride||'',id:g.G.rideId||'',aboard:test.ferries.aboard?.id||'',doing:test.ferries.aboard?.doing||'',prompt:document.querySelector('#prompt')?.innerText||''})),
+    async use(){if(phone){const at=await page.locator('#pad .act,.act[data-key="KeyE"]').first().boundingBox();if(at)await page.touchscreen.tap(at.x+at.width/2,at.y+at.height/2);return !!at}if(pad)return pad.press('X',90,200);await page.keyboard.press('KeyE',{delay:70})},
+    async gas(ms){if(phone)return page.evaluate(async ms=>{const k=t=>dispatchEvent(new KeyboardEvent(t,{code:'KeyW'}));k('keydown');await new Promise(r=>setTimeout(r,ms));k('keyup')},ms);if(pad){await pad.set('RT',1);await sleep(ms);return pad.set('RT',0)}await page.keyboard.down('KeyW');await sleep(ms);await page.keyboard.up('KeyW')},
+    async walk(a,ms){await page.evaluate(a=>{g.p.a=a},a);if(pad){await pad.axes([0,-1]);await sleep(ms);return pad.axes([0,0])}await page.keyboard.down('KeyW');await sleep(ms);await page.keyboard.up('KeyW')},
+    async pic(n){if(o.shots)await page.screenshot({path:o.shots+'/'+String(++shot).padStart(2,'0')+'-'+how+'-'+n+'.png'})}}
+  pages.push(P);return P
+}
+const side=(c,m,f=0)=>[c.x+Math.cos(c.a)*m-Math.sin(c.a)*f,c.z-Math.sin(c.a)*m-Math.cos(c.a)*f],small=c=>!['Van','Truck','Rig'].includes(c.type),shore=quayPoint(y,24,y.foot*9.2)
+// Beside the left door of the car with this id, and then into it.
+async function take(P,id,what){
+  const c=(await P.cars()).find(c=>c.id===id),[x,z]=side(c,-1.9);await P.put(x,z,c.a-Math.PI/2,c.deck?c.y:undefined)
+  const asks=await P.until(()=>/Varasta auto/.test(document.body.innerText),5000);await P.pic('before-'+what);await P.use()
+  const ok=await P.until(id=>g.G.rideId==='traffic:'+id,6000,id),me=await P.me(),left=(await P.cars()).some(c=>c.id===id)
+  say(what+': '+c.type+' is the player\'s, and no more in the queue',!!asks&&!!ok&&!left,{asks:!!asks,ride:me.ride,left});return ok
+}
+const only=new Set(o.only.split(','))
+try{
+  const P=await join('Praami Paul',o.hand)
+  if(only.has('walk')){
+    await P.clock(skewFor(40));await P.go(shore.x,shore.z);await sleep(2500)
+    const c=(await P.cars()).find(c=>c.l===undefined&&!c.deck&&c.v<.01&&c.real&&small(c)),[x,z]=side(c,-2.6);await P.put(x,z);await P.walk(c.a-Math.PI/2,1600)
+    const me=await P.me(),f=Math.abs((me.x-c.x)*Math.cos(c.a)-(me.z-c.z)*Math.sin(c.a));say('a walker stops at a waiting car',f>.9&&f<1.9,f.toFixed(2)+' m from its middle')
+  }
+  if(only.has('take')){
+    await P.clock(skewFor(20));await P.go(shore.x,shore.z);await sleep(3000)
+    const c=(await P.cars()).find(c=>!c.deck&&c.v<.01&&c.real&&small(c)&&quayFrame(y,c.x,c.z).u>20);if(await take(P,c.id,'lane')){await P.gas(900);await sleep(500);await P.pic('driven-lane');const a=await P.me();say('it drives',Math.hypot(a.x-c.x,a.z-c.z)>1,Math.hypot(a.x-c.x,a.z-c.z).toFixed(1)+' m');await P.use();await sleep(1200)}
+    // Ashore: they stop for who stands there, and then one is taken.
+    await P.clock(skewFor(21));await sleep(2500)
+    const d=await P.until(()=>test.ferryQueue.cars().find(c=>c.v>3&&!c.deck&&!['Van','Truck','Rig'].includes(c.type)&&c.real&&test.ferryHarbours.yards.some(y=>Math.hypot(y.berth.x-c.x,y.berth.z-c.z)<34)),40000)
+    if(d){const [x,z]=side(d,0,11+d.v*.9);await P.put(x,z,d.a+Math.PI);const s=await P.until(id=>{const c=test.ferryQueue.cars().find(c=>c.id===id);return c&&c.v<.05&&c},9000,d.id);say('one that comes ashore stops for a person',!!s,s&&{v:s.v,stuck:s.stuck});await P.pic('ashore-stops');if(s)await take(P,d.id,'ashore')}else say('one comes ashore',false)
+    await sleep(800);await P.use();await sleep(1500)
+    // At sea: aboard before the ramp goes up, and away with her.
+    await P.clock(skewFor(y.q.dock-raise-6));await P.put(shore.x,shore.z);await sleep(3000)
+    const e=(await P.cars()).find(c=>c.deck&&c.v<.01&&small(c)&&quayFrame(y,c.x,c.z).u<-15),[x,z]=side(e,-1.9);await P.put(x,z,0,e.y);await sleep(600)
+    const sea=await P.until(()=>test.ferries.aboard?.doing==='merel',40000);await sleep(7000);say('at sea with the cars',!!sea,(await P.cars()).filter(c=>c.deck).length+' on deck')
+    if(await take(P,e.id,'sea')){await sleep(1500);const m=await P.me(),ride=await P.ev(id=>g.net.state['ride:traffic:'+id],e.id);say('it stays on the deck of the ship that sails',m.aboard!==''&&Math.abs(m.y-e.y)<.6,{aboard:m.aboard,y:m.y,deck:!!ride?.deck});await P.gas(350);await sleep(700);await P.pic('driven-sea');await P.use();await sleep(1500);say('left there it is on the deck',!!(await P.ev(id=>g.net.state['ride:traffic:'+id]?.deck,e.id)))}
+  }
+  if(only.has('block')){
+    await P.clock(skewFor(19));await P.go(shore.x,shore.z);await sleep(2500);await P.clock(skewFor(19))
+    const d=await P.until(()=>test.ferryQueue.cars().find(c=>c.v>3&&!c.deck&&c.real&&test.ferryHarbours.yards.some(y=>Math.hypot(y.berth.x-c.x,y.berth.z-c.z)<30)),40000),[x,z]=side(d,0,12+d.v*.9);await P.put(x,z,d.a+Math.PI)
+    let least=9,stood=0;for(let k=0;k<50;k++){const m=await P.me(),l=await P.cars();for(const c of l)if(!c.deck&&c.v>.3){const f=-(m.x-c.x)*Math.sin(c.a)-(m.z-c.z)*Math.cos(c.a),s=Math.abs((m.x-c.x)*Math.cos(c.a)-(m.z-c.z)*Math.sin(c.a));if(s<1&&Math.abs(f)<8)least=Math.min(least,Math.abs(f))}stood=Math.max(stood,l.filter(c=>c.st?.l===3&&c.v<.05).length);await sleep(200)}
+    const at=await P.me();await P.pic('block-person');say('a person in the way: the first stops and those behind it too',stood>=2&&Math.hypot(at.x-x,at.z-z)<.7,{stood,moved:Math.hypot(at.x-x,at.z-z).toFixed(2)})
+    await P.put(shore.x,shore.z);const on=await P.until(id=>{const c=test.ferryQueue.cars().find(c=>c.id===id);return c&&c.v>3},8000,d.id);say('out of the way they go on',!!on);await sleep(6000);await P.pic('block-goes-on')
+  }
+  if(only.has('round')){
+    await P.clock(skewFor(2));await P.go(shore.x,shore.z);await sleep(2500)
+    const q=await P.ev(k=>{const c=test.ferryQueue.cars(),y=test.ferryHarbours.yards[k],o=R.other(y),m=test.ferryQueue.trips.get(c.find(c=>c.deck).trip)||[...test.ferryQueue.trips.values()].find(o=>o.y!==y),w=R.wayFor(m,m.cars[0],3);let s=0,q;for(;s<w.S;s++){q=w.pose(s,{});if(Math.hypot(q.x-y.berth.x,q.z-y.berth.z)>75&&Math.hypot(q.x-y.berth.x,q.z-y.berth.z)<78&&s>60)break}return q},y.i)
+    await P.ev(q=>g.net.change({'ride:tee-ees':{type:'Estate',id:'tee-ees',x:q.x,z:q.z,a:q.a+.5,wear:0,tyres:0,color:0x7d3f4b}}),q);await P.clock(skewFor(12))
+    let most=0,past=0;const w=Date.now();while(Date.now()-w<75000){const l=await P.cars(),b=l.filter(c=>c.st?.l===3);most=Math.max(most,...b.map(c=>c.stuck));past=await P.ev(q=>test.ferryQueue.cars().filter(c=>c.st?.l===3&&c.st.o&&-(c.x-q.x)*Math.sin(q.a)-(c.z-q.z)*Math.cos(q.a)>7).length,q);if(most>3&&!shot)await P.pic('round-waits');if(past)break;await sleep(400)}
+    await P.pic('round-past');say('a car left in the road: they wait and then drive round it',most>5&&past>0,{most:most.toFixed(0),past});await P.ev(()=>g.net.change({'ride:tee-ees':null}))
+  }
+  if(only.has('late')){
+    await P.clock(skewFor(hours(y.q).open-20));await P.go(shore.x,shore.z);await sleep(3000)
+    const l=(await P.cars()).filter(c=>!c.deck&&c.v<.01&&quayFrame(y,c.x,c.z).u>20).sort((a,b)=>quayFrame(y,a.x,a.z).u-quayFrame(y,b.x,b.z).u),[a,b,c]=[l.at(-1),l.filter(small).at(-2)||l[1],l[0]]
+    await P.ev(id=>{const c=test.ferryQueue.trips;for(const o of c.values())for(const q of o.cars)if(q.id===id)g.net.change({['ride:traffic:'+id]:{type:q.type,id:'traffic:'+id,x:q.x,z:q.z,a:q.a,wear:3,tyres:0,color:q.color}},()=>{g.net.emit({stolen:id});g.town.steal(id)})},a.id)
+    await take(P,b.id,'late');const [x,z]=side(c,0,4);await P.use();await sleep(1500);await P.ev(([x,z,a])=>g.net.change({'ride:tee-ees':{type:'Estate',id:'tee-ees',x,z,a:a+1.57,wear:0,tyres:0,color:0x7d3f4b}}),[x,z,c.a])
+    await sleep((y.q.dock-raise-hours(y.q).open)*1000-20000);const on=(await P.cars()).filter(q=>q.deck).length;say('the others are aboard',on>=l.length-6,on+' of '+l.length)
+    await P.until(()=>test.ferryQueue.cars().some(c=>c.deck&&Math.abs(c.v)>=0&&c.trip),1000);await sleep(42000);const now=await P.ev(()=>g.net.now()/1000),left=await P.cars();say('the ferry has sailed on time without the blocked one',now>base&&left.some(q=>q.id===c.id&&!q.deck&&q.st?.n===1),left.filter(q=>q.st).map(q=>[q.i,q.st.l,q.st.n,q.deck]).slice(0,6));await P.pic('late');await P.ev(()=>g.net.change({'ride:tee-ees':null}))
+  }
+  if(only.has('two')){
+    const s=skewFor(45);await P.clock(s);await P.go(shore.x,shore.z);const Q=await join('Praami Pille');await Q.clock(s);await Q.go(shore.x+2,shore.z+2);await sleep(2500)
+    const same=async(A,B,what)=>{const [l,m]=await Promise.all([A.cars(),B.cars()]);let most=0,n=0,miss=[];for(const c of l){const q=m.find(q=>q.id===c.id);if(!q){if(Math.hypot(c.x-shore.x,c.z-shore.z)<150)miss.push(c.i);continue}n++;most=Math.max(most,Math.hypot(c.x-q.x,c.z-q.z)-Math.max(c.v,q.v)*.35)}say(what,n>5&&most<1.2&&!miss.length,{cars:n,'most m apart':most.toFixed(2),miss})}
+    await same(P,Q,'two pages see the same cars')
+    const l=(await P.cars()).filter(c=>!c.deck&&c.v<.01&&c.real&&small(c)),c=l[0],d=l[3];await P.ev(([id])=>{const q=test.ferryQueue.cars().find(c=>c.id===id);const car=[...test.ferryQueue.trips.values()].flatMap(o=>o.cars).find(c=>c.id===id).car;g.G.nudge(car,{vx:-Math.cos(q.a)*3,vz:Math.sin(q.a)*3,w:1.2,blow:4})},[c.id]);await sleep(3500)
+    const moved=(await P.cars()).find(q=>q.id===c.id);say('a push moves it',Math.hypot(moved.x-c.x,moved.z-c.z)>.25,Math.hypot(moved.x-c.x,moved.z-c.z).toFixed(2)+' m');await take(P,d.id,'two');await sleep(1500);await same(P,Q,'the same after a push and a theft')
+    say('the stolen one is a ride for the other',await Q.ev(id=>!!g.net.state['ride:traffic:'+id]&&!test.ferryQueue.cars().some(c=>c.id===id),d.id))
+    const L=await join('Hiline Helmi');await L.clock(s);await L.go(shore.x-2,shore.z-2);await sleep(3500);await same(P,L,'who comes later sees the same');await L.pic('two-late');await sleep(45000);await same(P,L,'and still while they drive aboard');await P.pic('two')
+  }
+  for(const q of pages)say(q.name+': no errors on the page',!q.errors.length,q.errors.slice(0,3))
+}catch(e){say('the check itself: '+(e.stack||e).slice(0,400),false)}finally{await browser.close()}
+console.log(bad?bad+' wrong':'all well');process.exit(bad?1:0)

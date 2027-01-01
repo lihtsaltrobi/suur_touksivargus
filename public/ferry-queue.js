@@ -3,13 +3,13 @@
 // ways of ferry-cars-rules.js. Left alone it is where the clock has it and nobody says a word. Blocked, struck or late it goes on from where it is, and the
 // page of whoever is nearest tells the room (fc:<number>), so that all see the same, who comes later too. Those further off that stand are one mesh a body.
 import {closeUps,wholeShape,styles} from './parked-cars.js'
-import {need,isIn} from './sport-model.js'
+import {need} from './sport-model.js'
 import {vehicle,dispose} from './art.js'
 import {hulls} from './thing-rules.js'
 import {heavy} from './trucks-rules.js'
 import {wornOf,rowOf} from './car-wear-rules.js'
 import {noteWorn} from './car-shine.js'
-import {swapShare,SWAP} from './lod-rules.js'
+import {swapShare} from './lod-rules.js'
 import {mover} from './overtake-rules.js'
 import {wheel} from './traffic-drive.js'
 import {put,roll,sliding,about,box,touches,MAN,X,Z,A,V} from './drive-rules.js'
@@ -20,7 +20,7 @@ import {settle} from './ground-contact-rules.js'
 import {honk} from './animal-fear.js'
 import {yards,quayFrame} from './ferry-harbour-rules.js'
 import {lines,ramp} from './ferry-rules.js'
-import {tripOf,tripTimes,planned,poseOf,seen,kept,step,onTo,onPlan,wayFor,madeWay,begins,wordOf,wordOver,stateOf,ofNumber,timeOf,startsAt,H,MOST} from './ferry-cars-rules.js'
+import {tripOf,tripTimes,planned,poseOf,seen,kept,step,onTo,onPlan,wayFor,madeWay,begins,wordOf,wordOver,stateOf,ofNumber,timeOf,startsAt,H,MOST,KEEP} from './ferry-cars-rules.js'
 import {ships,seaLevel} from './ferry.js'
 import {raised,queueOf} from './ferry-harbour.js'
 import {G,p,w,net,town,outside,camera,floor,onFrame,onEvent,seldom,testApi} from './game.js'
@@ -28,8 +28,8 @@ import {G,p,w,net,town,outside,camera,floor,onFrame,onEvent,seldom,testApi} from
 // SEE: m from the camera within which they are there at all, REAL: [nearer, further] m from the player within which each is a car of the traffic, BARE: m from
 // the camera from which one that stands is drawn with the others of its body. WAYS: how many ways are worked out in one picture.
 const SEE=380,REAL=[170,200],BARE=[22,28],WHOLE=[60,70],WAYS=3
-const trips=new Map(),shown=[],gone=new Set()
-let whole=null,plain=null,idle=true,still=false,lookedAt=0,ways=0,hosts=0,words=null,wordsAt=0
+const trips=new Map(),gone=new Set()
+let whole=null,plain=null,idle=true,ways=0,hosts=0,words=new Set()
 const trip=(y,time)=>{const key=y.i+'@'+Math.round(time);let q=trips.get(key);if(!q)trips.set(key,q=tripOf(y,time));q.seen=G.elapsed;return q}
 const yardOf=(line,end)=>yards.find(y=>y.berth.line===line&&y.berth.end===end)
 const clock=()=>net.now()/1000
@@ -129,10 +129,10 @@ function tell(o,c,t){
   const {st,key}=c,g=c.go,a=c.told
   if(st){
     let other=!a
-    if(a){onTo(o,c,a.st,t,a.g);other=a.st.l!==st.l||a.st.n!==st.n||a.st.m!==st.m||String(a.st.p)!==String(st.p)||String(a.st.o)!==String(st.o)||Math.abs(a.st.s-st.s)>.7||a.g!==g&&t-c.goAt>.3}
+    if(a){onTo(o,c,a.st,t,a.g);other=a.st.l!==st.l||a.st.n!==st.n||a.st.m!==st.m||String(a.st.p)!==String(st.p)||String(a.st.o)!==String(st.o)||Math.abs(a.st.s-st.s)>.7||a.g!==g&&t-c.goAt>.3||t-a.said>KEEP/3}
     if(!other||t<(c.tellAt||0))return
     if(!words.has(key)&&words.size>=MOST-5)return
-    c.tellAt=t+.5;c.told={st:{...st},g};c.mine=wordOf(st,g);due.set(key,c.mine)
+    c.tellAt=t+.5;c.told={st:{...st},g,said:t};c.mine=wordOf(st,g);due.set(key,c.mine)
   }
 }
 function drops(c){c.st=c.told=null;c.go=true;if(words.has(c.key)||due.has(c.key))due.set(c.key,null);c.mine=null}
@@ -144,7 +144,7 @@ function hear(o,c,t){
   if(q.e){lost(c);return}
   if(c.mine&&q.t===c.mine.t&&q.s===c.mine.s&&q.l===c.mine.l)return // one's own, come back
   if(c.lead&&c.st&&c.mine&&q.t<c.st.t-1.5)return
-  c.st=onTo(o,c,stateOf(q),t,!!q.g);c.go=!!q.g;c.goAt=t;c.told={st:{...c.st},g:c.go};c.mine=null;c.loose=false
+  c.st=onTo(o,c,stateOf(q),t,!!q.g);c.go=!!q.g;c.goAt=t;c.told={st:{...c.st},g:c.go,said:q.t};c.mine=null;c.loose=false
 }
 // Taken or a wreck: it is somebody's ride now, and no more of this queue.
 function lost(c){gone.add(c.id);c.gone=true;drop(c)}
@@ -253,7 +253,7 @@ function against(b,q,c){
   return false
 }
 
-// ---- What is drawn. hold: it moves (or is held by something): then it is a body of its own where that is near.
+// ---- What is drawn. moves: it moves, or is held by something: then it is a body of its own where that is near.
 function show(c,t,moves,done=false,begin=false){
   const d=Math.hypot(c.x-camera.position.x,c.z-camera.position.z),near=Math.hypot(c.x-p.x,c.z-p.z)
   // It comes onto the road where nobody looks, and leaves it so.
@@ -282,7 +282,7 @@ function show(c,t,moves,done=false,begin=false){
   if(is==='real'||!is)return
   const m=c.draw??={type:c.type,color:c.color,worn:rowOf(c.type,wornOf(c.id,c.type,c.color)),tilt:0,roll:0}
   m.x=c.x;m.y=c.y;m.z=c.z;m.a=c.a;m.tilt=c.pitch||0;m.roll=c.roll||0
-  need(c.type);if(moves||c.was)still=false
+  need(c.type)
   const f=c.was?swapShare(G.elapsed-c.since):1;if(f>=1)c.was=null
   lists[is].push(m);m[is]=f<1?-f:0
   if(c.was){lists[c.was].push(m);m[c.was]=f}
@@ -290,10 +290,10 @@ function show(c,t,moves,done=false,begin=false){
 let made=0
 const lists={whole:[],plain:[]}
 
-// ---- All of them.
-function gather(t,dt){
-  const cx=camera.position.x,cz=camera.position.z,sea=seaLevel(),afloat=ships(),todo=new Set()
-  const add=(y,time)=>todo.add(trip(y,time))
+// ---- All of them. Which departures there is anything to see of is made up twice a second.
+const known=new Map(),todo=new Set();let todoAt=-9
+function sort(t){
+  const cx=camera.position.x,cz=camera.position.z,afloat=ships(),add=(y,time)=>todo.add(trip(y,time));todo.clear()
   // Of a harbour those who will sail from it, and those who have just come.
   for(const {y} of raised()){
     for(const time of tripTimes(y,t))if(time>=t)add(y,time)
@@ -306,18 +306,17 @@ function gather(t,dt){
     else{add(yardOf(s.line,s.at),s.departs);add(yardOf(s.line,1-s.at),s.departs-l.dock-l.sail)}
   }
   // And those that missed theirs, or are late: whoever there is a word of.
-  if(G.elapsed-wordsAt>.5||G.elapsed<wordsAt||!words){
-    wordsAt=G.elapsed;words=new Set()
-    for(const k in net.state)if(k.startsWith('fc:')){
-      const v=net.state[k],of=v&&ofNumber(+k.slice(3));if(!of?.y)continue
-      words.add(k)
-      if(wordOver(v,t)){if(!due.has(k)&&Math.random()<.3)due.set(k,null);continue}
-      of.time=timeOf(of);if(of.time)known.set(k,of);else known.delete(k)
-    }
-    for(const k of known.keys())if(!words.has(k))known.delete(k)
+  words=new Set();for(const k in net.state)if(k.startsWith('fc:')){
+    const v=net.state[k],of=v&&ofNumber(+k.slice(3));if(!of?.y)continue
+    words.add(k);of.time=timeOf(of)
+    if(wordOver(v,t,of,of.time)){if(!due.has(k)&&Math.random()<.3)due.set(k,null);known.delete(k)}else if(of.time)known.set(k,of);else known.delete(k)
   }
+  for(const k of known.keys())if(!words.has(k))known.delete(k)
   for(const {y,time} of known.values())if([y,yardOf(y.berth.line,1-y.berth.end)].some(y=>Math.hypot(y.at[0]-cx,y.at[1]-cz)<900)||afloat.some(s=>s.line===y.berth.line&&Math.hypot(s.x-cx,s.z-cz)<SEE+s.length))add(y,time)
-  still=true;lists.whole.length=lists.plain.length=0;ways=WAYS;made=1
+}
+function gather(t,dt){
+  if(G.elapsed-todoAt>.5||G.elapsed<todoAt){todoAt=G.elapsed;sort(t)}
+  const sea=seaLevel();lists.whole.length=lists.plain.length=0;ways=WAYS;made=1
   if(hosts!==town.changes){hosts=town.changes;const all=new Set(town.tiles.values());for(const o of trips.values())for(const c of o.cars)if(c.car?.tile&&!all.has(c.car.tile))c.car.tile=null}
   for(const o of todo){
     if(o.soon===undefined){if(ways<=0)continue;ways--;o.soon=Math.min(...o.cars.map(c=>begins(o,c)))}
@@ -326,11 +325,10 @@ function gather(t,dt){
   for(const [k,o] of trips)if(G.elapsed-o.seen>5||G.elapsed<o.seen){for(const c of o.cars)drop(c);trips.delete(k)}
   for(const o of trips.values())if(!todo.has(o))for(const c of o.cars){drop(c);c.is=null}
 }
-const known=new Map()
 let was=0
 onFrame(206.3,()=>{
   const on=p.room==='city'&&!w.game&&town&&(raised().length||ships().some(s=>Math.hypot(s.x-camera.position.x,s.z-camera.position.z)<SEE+s.length))
-  if(!on){if(!idle){idle=true;whole?.fill([]);plain?.fill([]);for(const o of trips.values())for(const c of o.cars)drop(c);trips.clear()}flush();return seldom}
+  if(!on){if(!idle){idle=true;whole?.fill([]);plain?.fill([]);for(const o of trips.values())for(const c of o.cars)drop(c);trips.clear();todo.clear();todoAt=-9}flush();return seldom}
   whole??=closeUps(outside,40,wholeShape,'Praami autod');plain??=closeUps(outside,40,undefined,'Praami autod kaugel')
   const t=clock(),dt=idle?0:Math.max(0,Math.min(.5,t-was));was=t;idle=false
   gather(t,dt)

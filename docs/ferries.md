@@ -16,3 +16,16 @@ $blender = 'C:/Program Files/Blender Foundation/Blender 4.3/blender.exe'
 ```
 
 The first file contains the distant silhouette. The second supplies the hull, two instanced pairs of hinges, furnishings and lamps. `public/ferry-art.js` bakes the paint and names. The furnishings and lamps appear within 60 m of the ship. Run the ferry, ferry-harbour, ferry-decks, ferry-shell, transit-folk and vessel-model tests after changing the plan. Check both ends from inside and out with the ramp up and down.
+
+## The cars that cross (B2387)
+
+Each is one car from the road on one shore to the road on the other. `public/ferry-cars-rules.js` holds the pure rules, `public/ferry-queue.js` keeps the cars of the departures near the camera and `public/ferry-roads-data.js` the 600 to 750 m of road before and behind each harbour. Run `node dev/ferry-roads.mjs` with `ELEVATION_DB` set after a change of the map or of a harbour's place (`--dry` only prints).
+
+- **The plan.** `tripOf(y, time)` gives the cars of a departure: kind, paint, lane, place on the deck and turn. It follows from the clock, so every page has the same ones and says nothing. `planned` answers where a car is: leg 0 comes by the road, 1 goes from the booth to the lane, 2 goes on board, 3 goes ashore and away. The ways are driven by the wheels (`drivenTrip`) and the plan keeps them clear of each other.
+- **Off the plan.** A car that is blocked, struck or late has a state that `step` moves on. It is late, never put elsewhere. It starts over the ramp only if all of it gets across before the ramp goes up, and backs off if it is stuck on it. Who misses a ferry takes the next one from the middle deck lane. The ship never waits.
+- **The word.** `fc:<number>` in the room's state is `{l, n, m, p, o, s, v, t, g, e}` (see `wordKey`). The page of the nearest player sends it when the state is no longer what the last word leads to, and takes it back when the car is on the plan again. `validWord` checks it on the server, which takes at most `MOST` of them. `e` marks a car that was taken or wrecked.
+- **Near and far.** Within `REAL` metres of the player each is a car in its tile's list, with plate, lamps, driver, blows and theft from the same code as the town's traffic (`kept: true`, so that a tile that goes does not take it along). One that stands further off is drawn with the others of its body, and beyond `REAL` all are. Lorries have no such body and are always real.
+- **On the deck.** `car.aboard` turns an accident into a push: no driver gets out there. `car.carried` keeps a trailer straight behind its lorry while the ship turns. A car taken or wrecked there has `deck` in its `ride:` state.
+- **On foot.** `feet` in `ferry-harbour-rules.js` has the way from each ramp to the terminal's door. Where it crosses the cars' way they stand aside (`hold`) until the last car is aboard. The ramp's bar follows the clock for everybody and is solid while it is down.
+
+Run the ferry-cars, ferry-harbour and transit-folk tests. `node dev/ferry-cars-check.mjs --url URL` plays it in a browser.

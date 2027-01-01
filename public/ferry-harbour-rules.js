@@ -87,7 +87,8 @@ const feet={
 // B2320: who goes on foot (transit-folk-rules.js): their side of the quay (as v goes), the green path inland from the ramp, and where they
 // wait: by the edge, out of the way of the cars.
 for(const y of yards){
-  const q=feet[y.berth.harbour+':'+y.line];y.foot=q.side;y.walk=q.way;y.crosses=!!q.crosses;y.wait=[];y.hold=[]
+  const q=feet[y.berth.harbour+':'+y.line],h=y.house,l=-h.d/2-.2,m=h.w/2-1.3;y.foot=q.side;y.walk=[...q.way,[h.x+m*Math.cos(h.a)+l*Math.sin(h.a),h.z-m*Math.sin(h.a)+l*Math.cos(h.a)]]; // and in at the door
+  y.crosses=!!q.crosses;y.wait=[];y.hold=[]
   for(const s of [y.foot,-y.foot])for(let u=bar.u+2;u<bar.u+12;u+=1.2)for(const e of [.9,2,3.1]){
     const q=quayPoint(y,u,s*(quayHalf(y)-e));if(Math.min(...[y.lead,y.come,y.leave].map(l=>apartFrom(l,q.x,q.z)))<3.6)continue
     if(y.wait.length<8)y.wait.push(P(q));else if(y.crosses&&y.hold.length<10)y.hold.push(P(q))

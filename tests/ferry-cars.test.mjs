@@ -98,5 +98,10 @@ test('who goes ashore or aboard on foot walks beside the cars, and passes the ba
       }
     }
     assert.ok(n<=4,y.name+' '+n)
+    // None is there all at once but at the two doors, and each of those who wait gets aboard.
+    const seen=new Map();for(let t=time-y.q.dock+.25;t<time-raise;t+=.25){
+      const folk=atBerth(ferry(y.q,k,t),t);for(const f of folk){const b=seen.get(f.id),{u}=quayFrame(y,f.x,f.z);if(b)assert.ok(Math.hypot(f.x-b.x,f.z-b.z)<1,y.name+' '+f.id+' jumps');else assert.ok(f.id.includes(':on:')?Math.hypot(f.x-y.walk.at(-1)[0],f.z-y.walk.at(-1)[1])<1.2:u<-10,y.name+' '+f.id+' appears');seen.set(f.id,{...f,t})}
+    }
+    const on=[...seen.values()].filter(f=>f.id.includes(':on:'));assert.ok(on.length===8&&on.every(f=>quayFrame(y,f.x,f.z).u<-10),y.name+' aboard')
   }
 })

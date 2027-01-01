@@ -491,12 +491,14 @@ export function pickup(){
     net.change({[b[0]]:{...b[1].position,owner:net.id}},()=>{held=b[0];p.carry=true})
   }
 }
+// B2387: taken on a ferry's deck it is on that deck for the others.
+const aboardOf=(x,z,a)=>{const deck=deckOf(x,z,a,net.now()/1000);return deck?{deck}:{}}
 // Taking a car out of the traffic, once its driver is out of it (carjack.js): the car becomes a shared ride the
 // player sits in, every client drops it from the traffic, and the police take notice, twice over for a patrol car.
 // claim: the key in the city's state that held it for the player until now.
 export function steal(car,claim,done,fail){
   const {x,z}=car.actor.position,a=car.actor.rotation.y,id='traffic:'+car.id
-  const ride={type:car.type,id,x,z,a,wear:0,tyres:car.tyres||0,...car.glass&&{glass:car.glass},...car.lamps&&{lamps:car.lamps},color:car.taxi?cabPaint(car.color):car.color,owner:net.id,...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true}}
+  const ride={type:car.type,id,x,z,a,wear:0,tyres:car.tyres||0,...car.glass&&{glass:car.glass},...car.lamps&&{lamps:car.lamps},color:car.taxi?cabPaint(car.color):car.color,owner:net.id,...car.aboard&&aboardOf(x,z,a),...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true}}
   net.change({['ride:'+id]:ride,[claim]:null},()=>{
     dropPatrol(car)
     done()

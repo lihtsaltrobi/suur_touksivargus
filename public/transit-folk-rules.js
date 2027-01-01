@@ -133,15 +133,21 @@ export function atBerth(s,t){
     if(t0<0||s1>lineOf(pts))continue
     out.push(walker(id,seed,'off',pts,s1,false))
   }
+  // B2387: who goes aboard comes out of the terminal when the ferry is in and waits by the quay's edge; who has to cross the cars' way comes when the last
+  // car is aboard, and walks straight on. Nobody is there all at once.
+  const door=y.walk.at(-1),from=y.walk.slice(0,-1).reverse(),gap=at(bar.u+1,3.4,0),q0=quayFrame(y,...y.walk[0]),k=Math.min(1,Math.max(0,(24-bar.u-1)/(q0.u-bar.u-1||1)))
+  const turn=[gap[0]+(y.walk[0][0]-gap[0])*k,gap[1]+(y.walk[0][1]-gap[1])*k]
   for(let n=0;n<y.wait.length;n++){
-    const seed=mix(base,n,2),r1=hash(seed),spot=y.wait[n]
-    const pts=[[...spot,0],...deck(r1*.8).reverse()]
-    const len=lineOf(pts),arrive=q.dock-raise-3-n*2-r1*8,go=arrive-len/pace
-    // They wait on the quay from when the ferry comes in until they walk aboard (after the others are off).
-    const t=since-Math.max(go,hours(q).open+n)
+    const seed=mix(base,n,2),r1=hash(seed),spot=y.wait[n],id=`f${s.line}:${s.k}:${Math.round(s.departs)}:on:${n}`
+    const come=[[...door,0],...from.map(([x,z])=>[x+(r1-.5)*.8,z+(r1-.5)*.8,0]),...y.crosses?[]:[[...turn,0]],[...spot,0]],there=(since-(y.crosses?hours(q).mine+5:1)-n*1.7-r1)*pace
+    if(there<0)continue
+    if(there<lineOf(come)){out.push(walker(id,seed,'on',come,there,false));continue}
+    const pts=[[...spot,0],...deck(r1*.8).reverse()],len=lineOf(pts),arrive=q.dock-raise-3-n*2-r1*8,go=Math.max(arrive-len/pace,hours(q).open+n)
+    // They walk aboard after the others are off.
+    const t=since-go
     if(t>len/pace)continue
-    if(t<=0)out.push({...still(`f${s.line}:${s.k}:${Math.round(s.departs)}:on:${n}`,seed,'on',spot,y.berth.a+(r1-.5)),deck:0})
-    else out.push(walker(`f${s.line}:${s.k}:${Math.round(s.departs)}:on:${n}`,seed,'on',pts,t*pace,false))
+    if(t<=0)out.push({...still(id,seed,'on',spot,y.berth.a+(r1-.5)),deck:0})
+    else out.push(walker(id,seed,'on',pts,t*pace,false))
   }
   return out
 }
