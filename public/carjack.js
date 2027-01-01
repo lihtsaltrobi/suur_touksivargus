@@ -422,7 +422,7 @@ const arms=onFrame(472.5,()=>{
     if(!j||o.act||playerOf(s.o.by===net.id?'me':s.o.by)?.ride)continue
     const q=R.taker(age(s),s.T,s.way,s.o.side),mine=s.o.side>0?1:0;if(age(s)>s.T.end+.3)continue
     if(q.reach>0){j.arms[mine].rotation.x=1.25*q.reach+.15*q.jerk;j.forearms[mine].rotation.x=.2*q.reach}
-    if(q.hold>0)for(const i of [0,1]){j.arms[i].rotation.x=1.4*q.hold;j.forearms[i].rotation.x=.15+.9*q.pull}
+    if(q.hold>0)for(const i of [0,1]){j.arms[i].rotation.x=1.02*q.hold;j.forearms[i].rotation.x=.3+.35*q.pull}
     if(q.pull||q.reel){j.body.rotation.x=.3*q.pull+.35*q.reel;hinge(j.body);if(q.reel)for(const i of [0,1])j.arms[i].rotation.set(.9*q.reel,0,(i?1:-1)*1.1*q.reel)}
     o.body.userData.outline?.()
   }

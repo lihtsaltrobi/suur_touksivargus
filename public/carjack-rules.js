@@ -66,7 +66,7 @@ export function taker(t,T,way,side){
   const back=T.shove?smooth(t,T.shove,T.shove+.3):0
   x+=side*.9*back;z+=.35*back
   return {x,z,a,walking,reach:smooth(t,T.walk-.1,T.walk+.05)*(1-smooth(t,T.opened,T.grip+.05)),jerk:T.tug&&t>T.walk&&t<T.open?Math.sin((t-T.walk)/T.tug*Math.PI*4):0,
-    hold:Math.max(pull,grip),pull,reel:back*(1-smooth(t,T.shove+.3,T.shove+.8))}
+    hold:Math.max(pull,grip),pull,reel:back&&back*(1-smooth(t,T.shove+.3,T.shove+.8))}
 }
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 // How far the player's door is open at second t: a crack at each tug while it is held shut.

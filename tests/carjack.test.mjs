@@ -39,6 +39,7 @@ test('whoever takes the car walks round it, stands clear of its door, and nobody
     for(let s=0;s<=end+.01;s+=.05){
       const me=s<=T.end+.05?R.taker(s,T,way,side):null,open=R.doorNow(Math.min(s,T.end),T)
       if(me){
+        for(const k in me)assert.ok(typeof me[k]==='boolean'||Number.isFinite(me[k]),what+': '+k)
         assert.ok(Math.abs(me.x)>w/2+.18||Math.abs(me.z)>l/2+.18,`${what}: through the car at ${s.toFixed(2)} s: ${me.x.toFixed(2)}, ${me.z.toFixed(2)}`)
         if(open>.02)assert.ok(seg(me,R.leaf(d,side,open))>.2,`${what}: in the door at ${s.toFixed(2)} s, ${seg(me,R.leaf(d,side,open)).toFixed(2)} m`)
       }
