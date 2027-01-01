@@ -4,7 +4,8 @@
 // Pure rules; airport.js draws them.
 import {runway,taxiways,aprons} from './airport-data.js'
 import {smooth,measured,along,runs,reached} from './ways.js'
-import {fleet,bearing,board,cityDay,weekdayOf,midnight,perMinute} from './flights-rules.js'
+import {fleet,bearing,board,minute,cityDay,weekdayOf,midnight,perMinute,daySeconds} from './flights-rules.js'
+import {lanes,indoors} from './hangar-rules.js' // B2278
 export {runway,taxiways,aprons}
 
 export const width=45
@@ -29,10 +30,10 @@ function within(ring,x,z){
 export function airside(x,z,more=0){
   if(x<box[0]||x>box[2]||z<box[1]||z>box[3])return false
   if(gap(x,z,...runway)<width/2+(more||60))return true
-  if(aprons.some(r=>within(r,x,z)))return true
+  if(indoors(x,z,2)||aprons.some(r=>within(r,x,z)))return true
   return taxiways.some(([w,...q])=>{for(let i=2;i<q.length;i+=2)if(gap(x,z,q[i-2],q[i-1],q[i],q[i+1])<w/2+(more||12))return true;return false})
 }
-export const paved=(x,z)=>x>box[0]&&x<box[2]&&z>box[1]&&z<box[3]&&(gap(x,z,...runway)<width/2||aprons.some(r=>within(r,x,z))||
+export const paved=(x,z)=>x>box[0]&&x<box[2]&&z>box[1]&&z<box[3]&&(gap(x,z,...runway)<width/2||indoors(x,z,2)||aprons.some(r=>within(r,x,z))||
   taxiways.some(([w,...q])=>{for(let i=2;i<q.length;i+=2)if(gap(x,z,q[i-2],q[i-1],q[i],q[i+1])<w/2)return true;return false}))
 
 // ---- Stands along the pier: the north side nose south, the south side nose north.
@@ -136,6 +137,31 @@ const ground=flights.map((f,i)=>{
   const home=measured(smooth([[4899,2553.9],...(side==='N'?inNorth:toSouth).filter(q=>q[0]>s.x+38||q[0]>3965),[s.x+30,lane],[s.x+10,lane-k*3.5],[s.x+1,lane-k*16],[s.x,s.z+k*9],[s.x,s.z]]))
   return {...f,...kinds[f.kind],i,stand:s,back,from,out,home}
 })
+// B2278: the two planes in the maintenance hangar (hangar-rules.js) stand on stands 6 and 7, nose to the door. On each working day one of
+// them, by turns, leaves in the morning for a flight to try it out, and in the evening another one comes in for its turn, so that one always
+// stands there and mostly two; at the weekend nobody works. days: whose weekdays; looks: which planes, one after another. They are in no
+// timetable of the terminal and sell no tickets; the tower lets them in between its flights, which fly as if these were not there.
+const garage={
+  6:{days:[1,3,5],looks:[0,4,7,2,3],places:['Riia','Stockholm','Oslo']},
+  7:{days:[2,4],looks:[1,5,1,6],places:['Stockholm','Riia','Kopenhaagen']}
+}
+const morning='08:10',evening='14:30',turns=70 // after so many days it all begins again
+// The n-th plane to come in on a stand, and how many had come before a day: the same for every player.
+const lookOf=(q,n)=>q.looks[(n%q.looks.length+q.looks.length)%q.looks.length]
+const came=(q,day)=>{const week=Math.floor((day+3)/7),w=weekdayOf(day);return week*q.days.length+q.days.filter(d=>d<w).length}
+const kindOf=look=>parked.find(q=>q.look===look)?.kind||fleet.find(f=>f.look===look).kind,nameOf=look=>fleet.find(f=>f.look===look)?.name||parked.find(q=>q.look===look).name
+// Straight out of the door, along the yellow line past the small hangars and down the lane to taxiway A, which leads to runway 26; back the same
+// way, round the line's bend before the door, and pushed in with the tail first.
+const bays=new Map()
+function bay(i,look){
+  const key=i+'.'+look;if(bays.has(key))return bays.get(key)
+  const s=lanes[i],kind=kindOf(look),lane=[[4528,2284.2],[4460,2284.2],[4441,2291],[4430.5,2310]]
+  const g={i,name:nameOf(look),kind,look,...kinds[kind],stand:{x:s.x,z:s.z,a:s.a},
+    out:{'26':[measured(smooth([[s.x,s.z],[4620,s.z],[4592,s.z],[4562,(s.z+2284.2*2)/3],...lane,[4430.8,2440],across[4]])),measured(smooth(across.slice(4)))]},
+    home:measured(smooth([[4899,2553.9],[4520,2557],[4462,2551],[4436,2527],[4431,2470],[4430.5,2310],[4441,2291],[4460,2284.2],[4528,2284.2],[4541,2286.6],[4551.5,2294.5],[4557,2307],[4557.5,2322],[4557.5,2336],[4557.5,2352]])),
+    tug:measured(smooth([[4557.5,2352],[4557.5,s.z+24],[4563,s.z+7],[4580,s.z],[4600,s.z],[s.x,s.z]]))}
+  bays.set(key,g);return g
+}
 const at=(g,doing,o,speed,alt=0,pitch=0,bank=0)=>({id:g.i,name:g.name,kind:g.kind,look:g.look,length:g.length,span:g.span,high:g.high,...o,speed,doing,alt,pitch,bank})
 // A run of a plane over its ways: the parts one after another, each {time, at(t)}, and where it is every second.
 // k: when it stops at a point where it may wait for the way ahead to clear.
@@ -151,16 +177,16 @@ function joined(parts,lead,k=Infinity){
 // Where a run is t seconds after its start, when it waits w seconds at its holding point.
 const held=(run,w,t)=>t<run.k?t:t<run.k+w?run.k:t-w
 const made=new Map()
-// Out: pushed back, engines started, taxied out, lined up, and off along the runway into the air.
-function leaving(i,place){
-  const key=i+'>'+place;if(made.has(key))return made.get(key)
-  const g=ground[i],rw=runwayFor(place,'out'),b=runwayBearing(rw),[first,out=first]=g.out[rw],[x,z]=along(out,out.length)
+// Out: pushed back, engines started, taxied out, lined up, and off along the runway into the air. B2278: out of the hangar straight ahead.
+function leaving(g,place){
+  const key=g.i+'.'+g.look+'>'+place;if(made.has(key))return made.get(key)
+  const rw=runwayFor(place,'out'),b=runwayBearing(rw),[first,out=first]=g.out[rw],[x,z]=along(out,out.length)
   const fly=airway(x,z,b,bearing(place)*deg,up+1300,3500),taxi=way=>runs(way,gently(way,limited([[way.length-420,way.length>2000?13:8],[way.length-60,9],[1e9,6]])),{up:.5,down:.6})
-  const g0=runs({length:g.back.length-g.from},()=>1.6,{up:.25}),g1=out===first?taxi(out):runs(first,gently(first,()=>9),{up:.5,down:.6}),g12=out===first?null:taxi(out)
+  const g0=g.back?runs({length:g.back.length-g.from},()=>1.6,{up:.25}):{time:0},g1=out===first?taxi(out):runs(first,gently(first,()=>9),{up:.5,down:.6}),g12=out===first?null:taxi(out)
   const g2=runs(fly,d=>d<up+steep?off:cruise,{up:push,to:cruise})
-  const pushed=t=>{const o=roll(g.back,g.from+reached(g0,t).s,g.kind);return {...o,a:o.a+Math.PI}}
+  const pushed=t=>{if(!g.back)return g.stand;const o=roll(g.back,g.from+reached(g0,t).s,g.kind);return {...o,a:o.a+Math.PI}}
   const parts=[
-    {time:g0.time,at:t=>at(g,'lükatakse välja',pushed(t),reached(g0,t).speed)},
+    ...g.back?[{time:g0.time,at:t=>at(g,'lükatakse välja',pushed(t),reached(g0,t).speed)}]:[],
     {time:hold,at:()=>at(g,'käivitab mootorid',pushed(g0.time),0)},
     {time:g1.time,at:t=>{const c=reached(g1,t);return at(g,'ruleerib rajale',roll(first,c.s,g.kind),c.speed)}},
     ...g12?[{time:g12.time,at:t=>{const c=reached(g12,t);return at(g,'ruleerib rajale',roll(out,c.s,g.kind),c.speed)}}]:[],
@@ -174,9 +200,9 @@ function leaving(i,place){
   const q=joined(parts,g0.time+hold+g1.time+(g12?.time??0)+hold,g12?g0.time+hold+g1.time:Infinity);q.runway=rw;made.set(key,q);return q
 }
 // In: from the destination's side onto the runway's line, down and along it, off and home to the stand.
-function coming(i,place){
-  const key=i+'<'+place;if(made.has(key))return made.get(key)
-  const g=ground[i],rw=runwayFor(place,'in'),e=ends[rw],b=runwayBearing(rw),[x,z]=centre(e.down)
+function coming(g,place){
+  const key=g.i+'.'+g.look+'<'+place;if(made.has(key))return made.get(key)
+  const rw=runwayFor(place,'in'),e=ends[rw],b=runwayBearing(rw),[x,z]=centre(e.down)
   // Those from behind the runway's far end fly past the airport first, on a leg 3.6 km to one side of it.
   const to=bearing(place)*deg,sky=airway(x,z,b+Math.PI,to,4500,4000+7000*Math.max(0,-Math.cos(to-b-Math.PI))),n=sky.line.length,bends=sky.bends.map((v,j)=>-sky.bends[n-1-j])
   const exit=smooth(rw==='08'?turnOff:fastOff),[u,v]=exit[0],steps=Math.ceil(Math.hypot(u-x,v-z)/10)
@@ -184,13 +210,16 @@ function coming(i,place){
   const touch=sky.length,leave=touch+Math.hypot(u-x,v-z)
   const g3=runs(land,gently(land,d=>d<touch-6000?cruise:d<touch?fast:d<leave?Math.sqrt(400+2*(fast*fast-400)/(leave-touch)/2*(leave-d)):d<leave+300?20:13),{up:.5,down:1.5,from:cruise,to:10})
   const g4=runs(g.home,gently(g.home,d=>g.home.length-d<45?3:g.home.length-d<500?7:11),{up:.5,down:.7,from:10})
+  const g5=g.tug&&runs(g.tug,()=>1.6,{up:.25})
   const parts=[
     {time:g3.time,at:t=>{
       const c=reached(g3,t),o=roll(land,c.s,g.kind),left=touch-c.s,air=left>0
       return at(g,air?'maandub':'ruleerib väravasse',o,c.speed,air?Math.min(high,rise(left,glide,260)):0,
         air?.05+.04*Math.max(0,1-left/260):c.s<touch+160?.09*(1-(c.s-touch)/160):0,air?banked(bends,c.s,c.speed):0)
     }},
-    {time:g4.time,at:t=>{const c=reached(g4,t);return at(g,'ruleerib väravasse',roll(g.home,c.s,g.kind),c.speed)}}]
+    {time:g4.time,at:t=>{const c=reached(g4,t);return at(g,g5?'ruleerib angaari':'ruleerib väravasse',roll(g.home,c.s,g.kind),c.speed)}},
+    ...g5?[{time:hold,at:()=>at(g,'ootab puksiiri',roll(g.home,g.home.length,g.kind),0)},
+      {time:g5.time,at:t=>{const c=reached(g5,t),o=roll(g.tug,c.s,g.kind);return at(g,'lükatakse angaari',{...o,a:o.a+Math.PI},c.speed)}}]:[]]
   const q=joined(parts,timeAt(g3,touch));q.runway=rw;made.set(key,q);return q
 }
 // Seconds from the start of a run until it is s metres along.
@@ -222,7 +251,7 @@ export function plan(weekday){
   if(days.has(weekday))return days.get(weekday)
   const trips=new Map(),moves=[]
   for(const e of board(weekday)){
-    const run=e.way==='out'?leaving(e.stand,e.place):coming(e.stand,e.place),key=e.stand+'.'+e.trip
+    const g=ground[e.stand],run=e.way==='out'?leaving(g,e.place):coming(g,e.place),key=e.stand+'.'+e.trip
     if(!trips.has(key))trips.set(key,{stand:e.stand,place:e.place})
     const trip=trips.get(key);trip[e.way]={run,wish:e.minute*perMinute-run.lead}
     moves.push(trip[e.way])
@@ -239,6 +268,43 @@ export function plan(weekday){
   const out=[...trips.values()].sort((a,b)=>a.out.start-b.out.start)
   days.set(weekday,out);return out
 }
+// B2278: the same for the hangar's two planes: placed after the day's flights, so that none of those waits for them. out and in are
+// two planes: `look` of the one that leaves, `next` of the one that comes.
+const served=new Map()
+export function service(day){
+  const key=(day%turns+turns)%turns,weekday=weekdayOf(day);if(served.has(key))return served.get(key)
+  if(!Object.values(garage).some(q=>q.days.includes(weekday)))return []
+  const placed=plan(weekday).flatMap(q=>[q.out,q.in]),out=[]
+  const put=(run,wish)=>{
+    let s=wish,w=-1
+    for(;s<wish+1800&&(w=fit(run,s,placed))<0;s+=4);
+    const m={run,wish,start:s,wait:Math.max(0,w)};placed.push(m);return m
+  }
+  for(const [id,q] of Object.entries(garage)){
+    if(!q.days.includes(weekday))continue
+    const stand=+id,n=came(q,key),look=lookOf(q,n),next=lookOf(q,n+1),place=q.places[n%q.places.length]
+    const go=put(leaving(bay(stand,look),place),minute(morning)*perMinute)
+    out.push({stand,place,look,next,out:go,in:put(coming(bay(stand,next),place),Math.max(minute(evening)*perMinute,go.start+go.run.time+go.wait+20))})
+  }
+  served.set(key,out);return out
+}
+export const hangarStands=Object.keys(garage).map(Number)
+const trips=day=>[...plan(weekdayOf(day)),...service(day)]
+// Which plane stands in the hangar on a stand, or stood there last, at a time (one taken from there says when, airport.js).
+export function serviced(stand,time){
+  const day=cityDay(time),q=service(day).find(o=>o.stand===stand),key=(day%turns+turns)%turns
+  return bay(stand,q?time>=midnight(day)+q.in.start?q.next:q.look:lookOf(garage[stand],came(garage[stand],key)))
+}
+// What stands in the hangar at a time of the city clock: {id, name, kind, look, …}, and what goes on there next the same day: {way, name, kind, at}.
+export const inHangar=(time,taken={})=>traffic(time,taken).filter(q=>hangarStands.includes(q.id)&&indoors(q.x,q.z))
+export function nextService(time){
+  const d=cityDay(time);let best=null
+  for(const q of service(d))for(const [way,m,look] of [['out',q.out,q.look],['in',q.in,q.next]]){
+    const at=midnight(d)+(way==='out'?m.start:m.start+m.run.time+m.wait)
+    if(at>time&&(!best||at<best.at))best={way,at,stand:q.stand,name:nameOf(look),kind:kindOf(look)}
+  }
+  return best
+}
 // B1581: one departure of a city day, for the passenger who rides it (flight.js): seconds of the city clock when it is
 // pushed back (start), when its take-off run begins (roll) and when its run is over, turned onto its course (end), and
 // where it is at a time in between. null if that plane does not fly there that day.
@@ -251,12 +317,12 @@ export function departure(day,stand,place){
     at:time=>({...run.place(Math.min(run.time,held(run,wait,Math.max(0,time-start)))),place,way:'out'})}
 }
 // B2152: a plane of the timetable taken from its gate at `at` (plane.js): the trip it misses, and when the next plane comes in
-// for that stand: until then there is none. Kept for the last ask of each stand.
+// for that stand: until then there is none (in the hangar a day at the most: its next one may be days away). Kept for the last ask of each stand.
 const missing=new Map()
 export function missed(stand,at){
   const was=missing.get(stand);if(was?.at===at)return was
-  for(let d=cityDay(at)-1;d<cityDay(at)+9;d++)for(const q of plan(weekdayOf(d)))if(q.stand===stand&&midnight(d)+q.out.start>at){
-    const o={at,place:q.place,start:midnight(d)+q.out.start,till:midnight(d)+q.in.start};missing.set(stand,o);return o
+  for(let d=cityDay(at)-1;d<cityDay(at)+9;d++)for(const q of trips(d))if(q.stand===stand&&midnight(d)+q.out.start>at){
+    const o={at,place:q.place,start:midnight(d)+q.out.start,till:stand in garage?Math.min(at+daySeconds,midnight(d)+q.in.start):midnight(d)+q.in.start};missing.set(stand,o);return o
   }
   return {at,place:'',start:at,till:at+2700}
 }
@@ -268,7 +334,7 @@ export function traffic(time,taken={}){
   const today=cityDay(time),list=[],busy=new Set()
   for(const d of [today-1,today]){
     const base=midnight(d)
-    for(const q of plan(weekdayOf(d))){
+    for(const q of trips(d)){
       const t0=base+q.out.start,t1=base+q.in.start,{run,wait}=q.out
       if(time<t0||time>=t1+q.in.run.time||away(q.stand,taken[q.stand],time))continue
       busy.add(q.stand)
@@ -277,6 +343,7 @@ export function traffic(time,taken={}){
     }
   }
   for(const g of ground)if(!busy.has(g.i)&&!away(g.i,taken[g.i],time))list.push(at(g,'väravas',g.stand,0))
+  for(const i of hangarStands)if(!busy.has(i)&&!away(i,taken[i],time)){const g=serviced(i,time);list.push(at(g,'hoolduses',g.stand,0))} // B2278
   return list
 }
 // The points that stick out furthest: nose, tail and wing tips.
