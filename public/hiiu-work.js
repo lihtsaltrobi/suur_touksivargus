@@ -4,12 +4,14 @@ import {T,painted,group,dispose} from './art.js'
 import {G,w,p,net,town,down,outside,ui,onFrame,onPrompt,onSetup,ask,testApi,seldom} from './game.js'
 import {toast,mapMarks} from './hud.js'
 import {releaseMouse} from './input.js'
-import {rustle,thud} from './sound.js'
+import {rustle,thud,windBell} from './sound.js'
+import {toll,SLOT,BELL} from './hiiu-shore.js'
 import {now} from './season.js'
 import {sheetMesh} from './vargamae-art.js'
 import * as F from './old-farm-kit.js'
 import * as P from './hiiu-place.js'
 import * as X from './hiiu-cross-rules.js'
+import {sights} from './hiiu-map-rules.js'
 import {cross,bark} from './hiiu-things.js'
 import {addHerd} from './herds.js'
 
@@ -20,7 +22,19 @@ const near=(q,r)=>Math.abs(q.x-p.x)<r&&Math.abs(q.z-p.z)<r&&Math.hypot(q.x-p.x,q
 onPrompt(227.445,()=>{
   if(!free())return false
   for(const b of P.boards)if(near(b,2.6))return ask('E','Loe tahvlit: '+b.title,()=>{releaseMouse();ui.choose(b.title,b.text,[['Selge',()=>{}]])})
+  if(near(P.plan,3.4))return ask('E','Vaata Hiiumaa kaarti',()=>{
+    releaseMouse();const lead=([x,z,name])=>{w.trip?.load();w.trip?.choose({kind:'place',name,x,z});toast('Tee on kaardil: '+name)}
+    ui.choose('Hiiumaa','Vali koht ja näitan sulle tee kätte.',[...sights.map((q,i)=>[`${i+1}. ${q[2]} · ${q[3]}`,()=>lead(q)]),['Vaatan lihtsalt ringi',()=>{}]])
+  })
   return false
+})
+
+// ---- The bell of the memorial at Tahkuna moves in a strong wind. That is all the game does there.
+const memorial=P.houses.malestus;let slot=0
+onFrame(493.87,()=>{
+  const d=p.room==='city'&&!w.game?Math.hypot(p.x-memorial.x,p.z-memorial.z):Infinity,s=net.now()/1000,k=Math.floor(s/SLOT);if(d>150||k===slot)return seldom
+  const t=toll(k,G.wind||0);if(t&&s-k*SLOT<t.after)return seldom
+  slot=k;if(t)windBell(d,{x:memorial.x,y:town.height(memorial.x,memorial.z)+BELL.y,z:memorial.z},t.loud);return seldom
 })
 
 // ---- The crosses.

@@ -270,6 +270,17 @@ export function tramBell(distance,at){
     osc.connect(gain);gain.connect(dest);osc.start(t+after);osc.stop(t+after+.75)
   }
 }
+// B2378: a bronze bell moved by the wind: one soft stroke that dies away slowly.
+export function windBell(metres,at,loud=1){
+  if(!live())return
+  const go=send('horn',at,metres,4);if(!go)return
+  const {t,dest}=go,level=Math.max(0,1-metres/150)*loud
+  for(const [hz,part,long] of [[392,.05,3.6],[784,.07,3],[938,.035,2.2],[1176,.03,1.6],[1568,.02,1]]){
+    const gain=ctx.createGain(),osc=ctx.createOscillator()
+    osc.frequency.value=hz;envelope(gain.gain,t,part*level,long,.008)
+    osc.connect(gain);gain.connect(dest);osc.start(t);osc.stop(t+long+.05)
+  }
+}
 // B1807: a policeman's whistle: two shrill tones close together, trilled, twice.
 export function whistle(metres){
   if(!live())return

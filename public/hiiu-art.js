@@ -1,5 +1,6 @@
 // B2378: Hiiumaa's places laid into the tiles (hiiu-place.js: where; hiiu-things.js: the small things). What a tile has of them is one mesh of the shared painted material.
-import {group,sign} from './art.js'
+import {group,sign,lit} from './art.js'
+import {LAMP} from './lit-rules.js'
 import {floors} from './clearings.js'
 import {late} from './build-steps.js'
 import {now} from './season.js'
@@ -16,9 +17,13 @@ import {waysBy} from './squares-rules.js'
 import {nearer} from './shapes.js'
 import {layHouse} from './lot-art.js'
 import * as S from './hiiu-spit.js'
-import * as H from './hiiu-houses.js'
+import * as Houses from './hiiu-houses.js'
+import * as Yards from './hiiu-yards.js'
+import * as Shore from './hiiu-shore.js'
+import {mapSheet} from './hiiu-map.js'
+import {high} from './hiiu-map-rules.js'
 
-const parts=[]
+const draw={...Houses,...Yards,...Shore},parts=[]
 // A part of the island: its bounds [x0, z0, x1, z1] and what it puts on a tile.
 const part=(box,build)=>parts.push({box,build})
 floors.push(function*(t){
@@ -26,7 +31,7 @@ floors.push(function*(t){
   for(const [x,z,r] of P.clear)if(Math.abs(x-t.x)<150+r&&Math.abs(z-t.z)<150+r)t.keep.push([x,z,r])
   if(!mine.length&&!boards.length&&!homes.length)return
   const s=new F.Sheet(),snow=now.season==='winter'
-  for(const h of homes)yield* layHouse(t,s,h,H[h.id],snow)
+  for(const h of homes)yield* layHouse(t,s,h,draw[h.draw||h.id],snow)
   for(const q of mine){yield* q.build(t,s,snow);if(late())yield}
   for(const b of boards){
     const y=t.height(b.x,b.z);s.frame(b.x,y,b.z,b.a);stand(s,snow);sign(group(t.g,b.x,y,b.z,b.a),b.title,0,1.235,-.125,1,.085,'#3c5a3e','#ffffff').rotation.x=-.58
@@ -51,6 +56,17 @@ part([Math.min(...xs)-60,Math.min(...zs)-60,Math.max(...xs)+60,Math.max(...zs)+6
   if(!snow)for(const [x,z,w] of S.pebbles)if(P.owns(t,x,z)&&dry(x,z)){S.pebble(s,x,y(x,z),z,w);if(++n%60===0&&late())yield}
   for(const [x,z,h] of S.grass)if(P.owns(t,x,z)&&dry(x,z)){S.tuft(s,x,y(x,z),z,h);if(++n%60===0&&late())yield}
   const c=S.cairn;if(P.owns(t,c.x,c.z)){S.pile(s,c.x,y(c.x,c.z),c.z,c,snow);t.props.push(post(c.x,c.z,c.r*.8,y(c.x,c.z)+c.h))}
+})
+// ---- The map at Heltermaa: a board on two posts under a small roof.
+part([P.plan.x-2,P.plan.z-2,P.plan.x+2,P.plan.z+2],function*(t,s,snow){
+  const q=P.plan;if(!P.owns(t,q.x,q.z))return
+  const y=t.height(q.x,q.z),h=q.w*high,m=.75+h/2;s.frame(q.x,y,q.z,q.a)
+  for(const e of [-1,1])s.box(0x6b5138,e*(q.w/2+.12),(h+1.15)/2-.2,0,.16,h+1.55,.16)
+  s.box(0x4f5a3c,0,m,-.02,q.w+.1,h+.1,.06);for(const e of [-1,1])s.box(0x6b5138,0,m+e*(h/2+.05),.02,q.w+.1,.09,.1)
+  const top=h+1.05;for(const e of [-1,1])s.quad(...(e>0?[[-q.w/2-.4,top,.5],[q.w/2+.4,top,.5],[q.w/2+.4,top+.32,0],[-q.w/2-.4,top+.32,0]]:[[q.w/2+.4,top,-.5],[-q.w/2-.4,top,-.5],[-q.w/2-.4,top+.32,0],[q.w/2+.4,top+.32,0]]),snow?0xf2f5f8:0x8f8674,1)
+  s.quad([-q.w/2-.4,top-.02,-.5],[q.w/2+.4,top-.02,-.5],[q.w/2+.4,top-.02,.5],[-q.w/2-.4,top-.02,.5],0x5b4a36,.8)
+  const g=group(t.g,q.x,y,q.z,q.a);mapSheet(g,q.w).position.set(0,m,.022);lit(g,0xffe2b0,LAMP,0,top-.1,.42,q.w*.7,.05,.06)
+  t.props.push(slab(q.x,q.z,q.w+.4,.3,y+top,q.a));t.keep.push([q.x,q.z,4.5])
 })
 // ---- The avenue of Suuremõisa.
 part([-102560,62800,-102230,62945],function*(t){

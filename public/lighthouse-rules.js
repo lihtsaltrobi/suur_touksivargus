@@ -4,7 +4,7 @@
 import {lights} from './island-place.js'
 import {TILE,at,local} from './place-lots.js'
 
-export const STAIR={rise:4.4,column:.36,wall:1.78,near:.74,far:1.44,treads:24,start:.62,land:.42,half:.46}
+export const STAIR={rise:4.4,column:.36,wall:1.78,near:.74,far:1.38,treads:24,start:.62,land:.42,half:.46}
 const S=STAIR,TURN=2*Math.PI
 // stairs: steps before the door; hull: how far the wall reaches at the foot; way: the length of the way in from the middle; lamp: the half width of the lantern's house; rim: that of the gallery; square: both as of a square.
 const more={
@@ -74,7 +74,9 @@ export function walls(w){
     o.push([0,-(b+1.85)/2,b*2,b-1.85,w.h,0],[0,-(e[0]+b)/2,e[1]*2,e[0]-b,6,0]);return o
   }
   const n=14,m=(w.hull+1.85)/2
-  for(let i=1;i<n;i++){const q=i*TURN/n,wide=2*w.hull*Math.tan(Math.PI/n)+.05;o.push([Math.sin(q)*m,Math.cos(q)*m,wide*(i===1||i===n-1?.8:1),w.hull-1.85,w.h,q])}
+  for(let i=2;i<n-1;i++){const q=i*TURN/n;o.push([Math.sin(q)*m,Math.cos(q)*m,2*w.hull*Math.tan(Math.PI/n)+.05,w.hull-1.85,w.h,q])}
+  // The jambs beside the door stand square to it: turned with the wall their corners would reach into the way.
+  for(const s of [-1,1])o.push([s*1.3,(w.hull+1.72)/2,1.1,w.hull-1.72,w.h,0])
   return o
 }
 export {at,local}

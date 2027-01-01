@@ -29,7 +29,7 @@ function* stair(s,w,look){
   band(s,IN,0,1.82,0,1.82,2.3,look.wall,.9,true,open)
   for(let y=2.3;y<w.h-.01;y+=4)band(s,IN,0,1.82,y,1.82,Math.min(w.h,y+4),look.wall,.92,true)
   ring(s,IN,0,0,1.85,0,look.floor,.9);band(s,8,0,S.column-.06,0,S.column-.06,w.h+1.3,look.column,1)
-  const n=Math.round(w.turns*S.treads),step=TURN/S.treads,h=S.rise/S.treads,hold=(k,r=1.66)=>P(S.start+k*step,r,Math.min(w.h,k*h)+.95)
+  const n=Math.round(w.turns*S.treads),step=TURN/S.treads,h=S.rise/S.treads,hold=(k,r=1.7)=>P(S.start+k*step,r,Math.min(w.h,k*h)+.95)
   for(let k=0;k<n;k++){
     const a=S.start+k*step,b=a+step+.02,y=Math.min(w.h,(k+.75)*h),r0=.28,r1=1.8
     s.quad(P(a,r0,y),P(a,r1,y),P(b,r1,y),P(b,r0,y),look.tread,.95+.1*(k%2))
