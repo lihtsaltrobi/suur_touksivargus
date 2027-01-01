@@ -80,6 +80,8 @@ function hold(wood){
   sticks=wood;if(held){dispose(held);held=null}if(wood===null)return
   const s=new F.Sheet();s.frame(0,0,0,0);s.pole(bark[wood][0],[-.34,.02,0],[.36,.06,.05],.017,5);s.pole(bark[wood][1],[-.22,.07,-.05],[.26,.03,.04],.014,5);held=group(outside);sheetMesh(s,held)
 }
+// For a mission there (mission-rist-art.js): what is in the hand, one's own cross, and whether the hill has answered.
+export const twigs=()=>({sticks,mine,ready:!!list})
 const ahead=()=>X.spot(p,p.a||0,others())
 onPrompt(227.435,()=>{
   if(!free()||hillAt()>75||p.swimming)return false

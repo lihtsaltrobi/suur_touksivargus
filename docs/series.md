@@ -24,6 +24,8 @@ A region's story is a few missions one after another, told where they happen ("V
 
 The baron is the figure of the legend of Hiiumaa's false lights. The game claims nothing about the real family: the legend itself has no papers behind it. What the papers have is in the National Archives' blog (<https://blog.ra.ee/how-the-manorial-lords-wrecked-ships/>): Otto Reinhold Ludwig von Ungern-Sternberg of Hiiu-Suuremõisa was convicted in 1804 for deceit in salvaging ships and for the killing of a captain, and sent to Siberia. False lights are not in it.
 
+The ships he names at Ristimägi (mission 6), the sailor Toomas and the boy are made up; no real ship or person is meant.
+
 What the islanders say in mission 1 and is true:
 
 | what | where from |

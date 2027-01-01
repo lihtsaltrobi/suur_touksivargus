@@ -10,6 +10,7 @@ import {lineOf as said} from '../public/scene-rules.js'
 import {mask,sheets,pickOf} from '../public/mission-mask.js'
 import {flock,flood,odd,sheepAt,washAt,W} from '../public/mission-flock.js'
 import {gap} from '../public/crew-job-common.js'
+import {rist,beds} from '../public/mission-rist.js'
 import {salvage,B,toSea,ofSea,floats,crest,until,swellOf,roundStones} from '../public/mission-sea.js'
 
 const road=[[0,0],[0,-400],[300,-400],[300,-1500]]
@@ -180,4 +181,19 @@ for(const [step,k,why] of [[1,{mask:'first'},/Kolm külalist/],[2,{sheets:'idle'
   const g=world(),[a]=party(g,1,null,missionOf('linad').start);a.ask({mission:{start:'linad'}},400)
   try{a.ask({mission:{test:{step}}},500);a.ask({mission:{test:{free:true}}},100);const cp=missionOf('linad').steps[step].cp;Object.assign(a.p,{x:cp.x,z:cp.z});Object.assign(pick,k)
     assert.ok(g.run(12*60e3,()=>!!a.view?.again),JSON.stringify(a.view?.s));assert.match(a.view.why,why);assert.ok(g.run(20e3,()=>a.view.try===1&&!a.view.again&&!!a.view.s))}finally{for(const i in k)delete pick[i];g.done()}
+})
+
+test('a cross of one\'s own each; who does not want to holds nobody up for long',()=>{
+  assert.equal(beds.length,6);const d={kind:'rist',text:'t'},at=m=>({m,...beds[m-1],near:true,up:true,room:'city'}),all=[at(1),at(2)]
+  let s=rist.begin(d,{});assert.equal(rist.act(s,d,{...all[0],x:0},{do:'set'},0),'far');assert.equal(rist.act(s,d,all[0],{do:'take'},0),'ok');assert.equal(rist.act(s,d,all[0],{do:'take'},0),'none')
+  assert.equal(rist.act(s,d,all[0],{do:'set'},1e3),'ok');assert.deepEqual(rist.view(s),{took:[],set:[1]});assert.ok(!rist.tick(s,d,all,2e3,.25,{}).done);assert.ok(rist.tick(s,d,all,92e3,.25,{}).done)
+  assert.equal(rist.act(s,d,all[1],{do:'set'},3e3),'ok');assert.ok(rist.tick(s,d,all,4e3,.25,{}).done);assert.ok(rist.left(s,d,all[1]));s=rist.begin(d,{});assert.ok(!rist.tick(s,d,all,9e5,.25,{}).done,'no clock')
+})
+for(const n of [1,3,6])test('„Ristimägi“ by '+n,()=>{
+  const g=world(),all=party(g,n,null,missionOf('ristid').start),t=g.now,log=[]
+  try{
+    all[0].ask({mission:{start:'ristid'}},400);assert.ok(all[0].view,JSON.stringify(all[0].errors));let last=''
+    assert.ok(g.run(30*60e3,()=>{const v=all[0].view;if(v){const k=missionOf('ristid').steps[v.step].id+'/'+v.try;if(k!==last){last=k;log.push(k+' '+((g.now-t)/60e3).toFixed(1))}}return !!v?.result}),'stuck '+log+JSON.stringify(all[0].view?.s))
+    const min=(g.now-t)/60e3;if(process.env.SAY)console.log('ristid',n,min.toFixed(1)+' min',log.join(', '));assert.equal(all[0].view.result,'won');assert.ok(min>1&&min<12,min)
+  }finally{g.done()}
 })

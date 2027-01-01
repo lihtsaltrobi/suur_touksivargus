@@ -7,6 +7,7 @@ import {W,litter,has} from '../public/mission-clean.js' // B2111
 import {alongWay,claimOf,toBay,fromBay,lead} from '../public/mission-isle.js' // B2394
 import {B as SEA,toSea,ofSea,floats,crest,roundStones} from '../public/mission-sea.js'
 import {sheepAt,canSee,washAt,F as FLOCK,W as FLOOD} from '../public/mission-flock.js'
+import {heapNear,beds} from '../public/mission-rist.js'
 import {towers,local,at,along,gate,besideLamp,STAIR} from '../public/lighthouse-rules.js'
 import {onLine,lineOf} from '../public/mission-firm.js'
 
@@ -75,6 +76,11 @@ function play(v,m,me,mates,now,foes,of){
     if(pick.sheets)return {}
     const t=turn(s.r.map((r,i)=>r[1]?null:{...foes.get(i),i}).filter(q=>q&&Number.isFinite(q.x)).sort((a,b)=>gap(a,d.gate)-gap(b,d.gate)),m);if(!t)return {}
     return gap(me,t)<2?{act:say({do:'pull'},t.i)}:{...go(t,1),raw:true}
+  }
+  // B2394: twigs from the nearest heap, then the cross at a free place of its own.
+  if(d.kind==='rist'){
+    if(s.set.includes(m))return {}
+    const has=s.took.includes(m),t=has?beds[(m-1)%beds.length]:heapNear(me);return gap(me,t)<1.1?{act:say({do:has?'set':'take'})}:go(t,.7)
   }
   if(d.kind==='flood'){
     const l=alongWay(d.line,me)??0,w=d.washes.find(w=>w.m-w.w/2>l&&w.m-w.w/2-l<14);if(w&&l>w.m-w.w/2-6&&pick.flood!=='blind'){const t=washAt(w,now);if(t.on||t.left<2200)return {}}

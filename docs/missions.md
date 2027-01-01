@@ -65,7 +65,7 @@ Text is short, plain Estonian: what to do now, not what it is for. The numbers (
 
 **A new kind** is an entry in `mission-steps.js` (the rules, for the server), one in `mission-art.js` (how it looks), one in `does` of `mission.js` (its words and what E does) and one in `dev/mission-bot.mjs`. `thing` is a small model in `props` of `mission-art.js`.
 
-Any part may have `torch: true`: everybody on foot carries a torch that lights the ground (`hand-torch.js`, light kit). The words of a kind may also have `afloat(s,d)` (what E does in a boat) and `goal(s,d)` (where the arrow points for this player) (B2394).
+Somebody of `folk` with `ghost: true` stands there pale and seen through (`ghostly` in `mission-rist-art.js`) (B2394). Any part may have `torch: true`: everybody on foot carries a torch that lights the ground (`hand-torch.js`, light kit). The words of a kind may also have `afloat(s,d)` (what E does in a boat) and `goal(s,d)` (where the arrow points for this player) (B2394).
 
 ## Companions and opponents (B2012)
 
@@ -189,6 +189,7 @@ More kinds of work, all plain data, usable in any mission. `most` is how many mi
 | `flood` | `line`, `speed`, `lead`, `washes` (`m`, `w`, `off`), `to`, `most` | all are at `to` at the end of a spit, with the sea over it `lead` metres behind. At each of `washes` a wave runs right across every 9 s; whoever is in it is set back (B2394) |
 | `mask` | `guests` (`who`, `x`, `z`, `tale`, `fits`, `slips`), `seer`, `n`, `most` | the `n` guilty of the guests are blamed, others in every game. E hears the tale, then lifts the lantern: the `seer` says what is seen, `fits` or `slips`, never who it is. `most` wrong words and it begins again with others. Somebody of `folk` with `mask` wears that mask (`mission-mask-art.js`) (B2394) |
 | `sheets` | `from`, `sheets`, `gate`, `names` | those under the sheets at `from` are held: the first pull takes the sheet and they run to another, the second holds them. They go to `gate` while nobody's torch is on them (`lit`); one there and it is lost (B2394) |
+| `rist` | `wait` | everybody here has set up a cross of their own on Ristimägi, with the hill's own E (`hiiu-work.js`): the real one, which stays. After the first the others have `wait` s (90) (B2394) |
 
 `chase` also has `through` (they push traffic aside), `ride` (one of them has to bring this vehicle, B2110), `crates: [a, b]` (boxes to throw from the car), and `most` (how often they may ask you to stop).
 

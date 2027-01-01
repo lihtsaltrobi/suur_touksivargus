@@ -90,7 +90,7 @@ const does={
     line:s=>s.lead&&s.lead!==m?'otsustab '+nameOf(s.lead):s.until?secs(s.until-net.now()):'',
     prompt:(s,d)=>!(s.lead&&s.lead!==m)&&ask('E',s.votes[m]===undefined?'Vali':'Muuda valikut',()=>vote(d))
   },
-  ...trickDoes({act,say,m:()=>m,near,here:d=>part()===d,whose:who=>whose(who),face:o=>face(o),name:who=>personIn(def(),who).name,mate:n=>nameOf(n)}) // B2014
+  ...trickDoes({act,say,m:()=>m,run:()=>now.view?.run,near,here:d=>part()===d,whose:who=>whose(who),face:o=>face(o),name:who=>personIn(def(),who).name,mate:n=>nameOf(n)}) // B2014
 }
 function vote(d,sudden=false){
   const v=now.view,here=()=>now.view?.run===v.run&&part()===d

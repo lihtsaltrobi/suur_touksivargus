@@ -15,6 +15,7 @@ import {now,told,def,inside,setWhose} from './mission.js'
 import {bodyOf,figureOf} from './mission-cast.js'
 import {thing} from './mission-art.js' // B2014
 import {wearMask} from './mission-mask-art.js' // B2394
+import {ghostly} from './mission-rist-art.js'
 import {G,p,w,net,camera,outside,floor,distance,seldom,onFrame,onUi,onSetup,testApi} from './game.js'
 import {show} from './screen.js'
 
@@ -65,9 +66,9 @@ function stand(d,i){
   for(const o of d.steps[i].show||[])if(!o.when||o.when(now.view.chose)){const g=thing(o.thing,undefined,o.at);g.position.set(o.at.x,floor(o.at.x,o.at.z)+(o.at.up||0),o.at.z);g.rotation.y=o.at.a||0;stood.push({show:true,n:0,up:o.at.up||0,far:o.at.far,g})} // B2014
   for(const {who,at,when,sit} of d.steps[i].stand||[]){
     if(when&&!when(now.view.chose))continue // B2109; sit: on a chair
-    const g=group(outside,at.x,floor(at.x,at.z)+(at.up||0),at.z,at.a),{look,name,mask}=cast[who]
+    const g=group(outside,at.x,floor(at.x,at.z)+(at.up||0),at.z,at.a),{look,name,mask,ghost}=cast[who]
     g.name=name;g.tag=sign(g,name,0,2.45,0,.5+name.length*.13,.27,'#122c43','#ffd34d',true)
-    const model=figure(g,look.index,look.profile);folk(g,{name,model,role:true,talk:false});if(mask)wearMask(model,mask)
+    const model=figure(g,look.index,look.profile);folk(g,{name,model,role:true,talk:false});if(mask)wearMask(model,mask);if(ghost)ghostly(model)
     if(at.up)balcony(g) // B2014
     stood.push({up:sit?-.34:at.up||0,sit,who,g,body:model,head:{yaw:0,pitch:0},to:null,n:0})
   }
