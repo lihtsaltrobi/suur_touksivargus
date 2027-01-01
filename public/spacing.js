@@ -85,7 +85,7 @@ const within=new Float64Array(4)
 function between(obstacles,out){
   const left=within[0],right=within[1],top=within[2],bottom=within[3]
   out.length=0
-  if(obstacles.length<64){
+  if(obstacles.length<64||!(right-left<800&&bottom-top<800)){ // one whose place went astray: no walk over millions of squares
     for(const p of obstacles)if(p.x>=left&&p.x<=right&&p.z>=top&&p.z<=bottom)out.push(p)
     return out
   }

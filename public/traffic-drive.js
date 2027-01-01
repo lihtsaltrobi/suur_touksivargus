@@ -32,7 +32,8 @@ function measure(w,path){
 // One picture: dt s; told: it goes after another page's word: speed is then what that one's body goes, its corners in it, and it makes up more quickly.
 // speed: what it may go now on a straight way; to: m to the right of its lane it wants to be; gap: m free before it; hold: the grip.
 export function drive(w,path,dt,speed,to,gap,hold,told=false){
-  const b=w.b,k=told?w.quick??={...w.k,up:w.k.up*1.7}:w.k,steps=Math.min(40,Math.ceil(dt/.05)),h=dt/Math.max(1,steps)
+  const b=w.b,k=told?w.quick??={...w.k,up:w.k.up*1.7}:w.k,steps=Math.min(40,Math.ceil(dt/.05));dt=Math.min(dt,2)
+  const h=dt/Math.max(1,steps)
   way=path
   for(let n=0;n<steps;n++){
     if(n===0)measure(w,path)

@@ -12,7 +12,8 @@ export function hand(page){
   const n=b=>typeof b==='number'?b:B[b]
   const h={
     set:(b,v)=>set(n(b),v),
-    async press(b,ms=90,after=150){await set(n(b),1);await sleep(ms);await set(n(b),0);await sleep(after)},
+    // at least three pictures each way: on a busy computer 90 ms may pass between two of them, and the game never sees the button
+    async press(b,ms=90,after=150){const seen=()=>page.evaluate(async()=>{for(let k=0;k<3;k++)await new Promise(requestAnimationFrame)});await set(n(b),1);await sleep(ms);await seen();await set(n(b),0);await seen();await sleep(after)},
     async axes(list){await page.evaluate(l=>{for(const [i,v] of l.entries())if(v!=null)__pad.axes[i]=v},list)},
     async stick(x,y,ms){await h.axes([x,y]);if(ms){await sleep(ms);await h.axes([0,0])}},
     async look(x,y,ms){await h.axes([null,null,x,y]);if(ms){await sleep(ms);await h.axes([null,null,0,0])}},

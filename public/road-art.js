@@ -126,7 +126,7 @@ const toAt={x:.5,z:.5,heading:.5},soonAt={x:.5,z:.5,heading:.5},endAt={x:.5,z:.5
 const WAYS_OUT=[.6,1.2,-.6,1.8,-1.2,-2.4,-3.4],LINES=WAYS_OUT.length+2,DODGES=[.6,1.2,-.6,1.8,-1.2] // m beside where it wants to be; then the line it is on, and a little further out
 const squeeze=[.12,-.05,-.05] // m of air it keeps beside what stands there: less after a while, and at last it touches
 const STOPS=6,GOES=.3 // m/s² it brakes with at the most before another body; m/s from which on that one drives away by itself
-const JOIN=9,DRIVEN=60,SPARE=2.6,TIGHT=6,WAITED=7,MADE=3
+const JUMP=30,JOIN=9,DRIVEN=60,SPARE=2.6,TIGHT=6,WAITED=7,MADE=3
 const forGood=p=>p.ride&&!p.claim&&p.stop===undefined&&p.sweep===undefined&&(p.rests||p.flow===false||p.speed!==undefined&&!p.flow&&Math.abs(p.speed)<.3)
 const neighbors=[] // who is near the one that moves just now, emptied each time
 // B1982: what a walker is to the rules of the cars below: one for all, for nothing of it is ever true.
@@ -444,6 +444,9 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             // B2094: held back by a talk (talk.js), or beside one who is: it stands where its way has it at `still`, a moment of the
             // shared clock that stands too, until it has caught up. Here, so that the cars after it in this picture see it there.
             const still=walk&&rec.still!==null,T=still?rec.still:time
+            // The shared clock jumped (the page had none before the server answered, or it slept): it is put where the clock has it now. One that
+            // drove the jump as one picture went 1.8e9 s further, and the search round it never ended: the page stood still (01.01.2027).
+            if(last!==null&&Math.abs(time-last)>JUMP){last=null;if(!walk)wheels4.on=false}
             // B1475: indoors at this hour (throng.js): off the map, its route and its clock run on.
             if(walk&&rec.on===false&&!rec.talking&&!still){if(!away){away=rec.hid=true;actor.visible=false;actor.position.set(5e5,-60,0)}return OFF}
             if(away){away=rec.hid=false;actor.visible=!!path}
