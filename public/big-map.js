@@ -14,7 +14,7 @@ import {pad as connected} from './rumble.js'
 import {B,mark} from './pad-buttons.js'
 import {SIZE,COUNTRY,levelOf,scaleOf,wanted} from './map-ground-rules.js'
 import {scaled,fromCentre,panStep,wheelShift,edgeOf} from './map-rules.js'
-import {groups,groupOf,store,readOff,writeOff,namesAt,opening,fitted,short,laidOut,rankOf,from as near,taxiText} from './big-map-rules.js'
+import {groups,groupOf,store,readOff,writeOff,namesAt,opening,fitted,short,laidOut,rankOf,from as near,taxiText,GATHER,gathered} from './big-map-rules.js'
 const $=id=>document.getElementById(id)
 const INK='#172233',GOLD='#ffca28',WHITE='#ffffff',MINT='#72f6ad',FONT="'DM Phone',DM,Arial,sans-serif"
 const css=c=>'#'+c.toString(16).padStart(6,'0')
@@ -34,10 +34,24 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
   // Zooms with the place under the pointer (px from the canvas' corner) kept where it is.
   function zoomAt(f,u,v){const old=zoom,a=fromCentre(u,W),b=fromCentre(v,H);scaleBy(f);x+=wheelShift(a,old,zoom);z+=wheelShift(b,old,zoom)}
   const at=(u,v)=>[x+fromCentre(u,W)/zoom,z+fromCentre(v,H)/zoom],X=u=>W/2+(u-x)*zoom,Y=v=>H/2+(v-z)*zoom
-  const covered=()=>['trip','mapFind','mapBar','tripCard','who','zoom'].map(id=>$(id)).filter(e=>e&&!e.hidden).map(e=>{const r=e.getBoundingClientRect();return [r.left-4,r.top-4,r.right+4,r.bottom+4]}).filter(b=>b[2]-b[0]>8)
-  function fit(points){
-    const bar=$('mapBar').getBoundingClientRect().height,q=fitted([center(),...points],W,H,{top:Math.min(200,H*.27),bottom:bar+30,side:Math.min(90,W*.14)});view(q.x,q.z,q.scale)
+  const covered=()=>['trip','mapFind','mapBar','tripCard','who','zoom','mapSide'].map(id=>$(id)).filter(e=>e&&!e.hidden).map(e=>{const r=e.getBoundingClientRect();return [r.left-4,r.top-4,r.right+4,r.bottom+4]}).filter(b=>b[2]-b[0]>8)
+  // B2418: px covered at the left and below by the panel, the card of a start and the bar: what is shown goes to the middle of the rest.
+  function room(){
+    const box=id=>{const e=$(id);return e&&!e.hidden&&e.getClientRects().length?e.getBoundingClientRect():null},side=box('mapSide'),card=box('tripCard'),bar=box('mapBar')
+    let left=0,bottom=bar?bar.height:0
+    if(side&&atlas.classList.contains('side'))left=side.right
+    else if(side)bottom=Math.max(bottom,atlas.classList.contains('upright')?H-side.top:0)
+    if(card)bottom=Math.max(bottom,H-card.top)
+    return {left,bottom:Math.min(bottom,H*.72)}
   }
+  const middle=()=>{const q=room(),top=Math.min(120,H*.2);return {u:(q.left+W)/2,v:(top+H-q.bottom)/2}}
+  // The place q in the middle of what is free; keep: what was in the middle of it (was) stays there when the window has changed.
+  const see=(q,scale=zoom)=>{const m=middle();view(q.x-(m.u-W/2)/scale,q.z-(m.v-H/2)/scale,scale)}
+  const keepAt=was=>{const m=middle();x-=(m.u-was.u)/zoom;z-=(m.v-was.v)/zoom;dirty=true;laidAt=0}
+  function frame(points,most=1.6){
+    const o=room(),q=fitted(points,W,H,{top:Math.min(200,H*.27),bottom:Math.min(o.bottom+30,H*.7),left:o.left,side:Math.min(90,(W-o.left)*.14),most});view(q.x,q.z,q.scale)
+  }
+  const fit=points=>frame([center(),...points])
   function size(){
     const r=big.getBoundingClientRect();W=Math.max(1,Math.round(r.width));H=Math.max(1,Math.round(r.height));ratio=Math.min(2,Math.max(1,devicePixelRatio||1))
     const a=Math.round(W*ratio),b=Math.round(H*ratio);if(big.width!==a||big.height!==b){big.width=a;big.height=b}
@@ -45,7 +59,12 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
   }
   // The bar grows with its lines; what stands over it follows.
   if(typeof ResizeObserver==='function')new ResizeObserver(()=>atlas.open&&size()).observe($('mapBar'))
-  w.map={view,fit,at:()=>({x,z,zoom}),
+  w.map={view,fit,see,middle,keep:keepAt,at:()=>({x,z,zoom}),
+    // A start chosen on the map itself: from far off its story's missions come apart, near by the map only moves when something lies over it.
+    show(s,group){
+      if(zoom<GATHER){if(group.length<2)return see(s,.6);frame(group,.6);return zoom<GATHER?see(s,GATHER*1.1):undefined}
+      const o=room(),u=X(s.x),v=Y(s.z);if(u<o.left+30||v>H-o.bottom-30||u>W-30||v<30)see(s)
+    },
     // The point in the middle: the destination, or with more one more at the end of the way.
     mark(more){if(!w.trip)return;aim=true;note='';w.trip.tap(x,z,zoom,more);dirty=true},
     // The pad: the right stick moves the map, the triggers zoom (gamepad.js, every frame while the map is on top).
@@ -138,8 +157,10 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
       out.push({key:kind+Math.round(q.x)+','+Math.round(q.z),x:q.x,z:q.z,u,v,kind,name,full:name,rank:rankOf(kind,Math.hypot(q.x-me.x,q.z-me.z)*zoom,q),s:q,...more})
     }
     const sight=w.trip?.sight;sight?.clear()
-    for(const s of w.trip?.known()||[])if(shows(s.kind)&&zoom>=(near[s.kind]||0)){
-      sight?.add(s.mission);add(s.kind,s,s.found===false?'':short(s.name),{full:s.found===false?'':s.name,done:s.done})
+    const all=w.trip?.known()||[],told=w.trip?.told
+    for(const s of zoom<GATHER?gathered(all):all){
+      const on=!!told&&(s.mission===told||!!s.group?.some(q=>q.mission===told));if(!on&&!(shows(s.kind)&&zoom>=(near[s.kind]||0)))continue
+      sight?.add(s.mission);add(s.kind,s,s.found===false?'':s.badge?s.name:short(s.name),{full:s.found===false?'':s.name,done:s.done,on,...on&&{rank:-2},...(on||s.badge)&&{top:true},...(on||s.next||s.badge)&&{gap:4}})
     }
     for(const s of w.trip?.nation||[]){
       if(s.kind==='town'){if(country||zoom<.6)add('town',s,s.name,{rank:country?2-Math.log10((s.people||100)/100)*.6:9,top:country&&s.people>40000,gap:Math.hypot(s.x-me.x,s.z-me.z)*zoom<14?10:0});continue}
@@ -159,6 +180,7 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     return out
   }
   function lay(){
+    free=room()
     const me=center(),keepOut=covered(),spot=(q,r)=>{const u=X(q.x),v=Y(q.z);keepOut.push([u-r,v-r,u+r,v+r])}
     const far=zoom<COUNTRY;spot(me,far?11:20);for(const q of w.trip?.points||[])spot(q,far?11:18)
     const people=others().map(q=>({key:'p'+q.id,x:q.x,z:q.z,u:X(q.x),v:Y(q.z),name:q.name,full:q.name,rank:-1,top:true,person:q}))
@@ -179,9 +201,9 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     c.font=weight+' '+size+'px '+FONT;c.textAlign=align;c.textBaseline='middle';c.lineJoin='round';c.strokeStyle=INK;c.lineWidth=5;c.fillStyle=fill;c.strokeText(s,u,v+1);c.fillText(s,u,v+1);c.textAlign='left';c.textBaseline='alphabetic'
   }
   // A sign: a leaning tile with the kind's letter. White; gold for a story's start, which is a goal in waiting.
-  function tile(u,v,icon,{fill=WHITE,ink=INK,r=13,pale=false}={}){
+  function tile(u,v,icon,{fill=WHITE,ink=INK,r=13,pale=false,ring=false}={}){
     c.save();c.translate(u,v);if(pale)c.globalAlpha=.55
-    c.beginPath();c.moveTo(-r+3,-r);c.lineTo(r+3,-r);c.lineTo(r-3,r);c.lineTo(-r-3,r);c.closePath();c.strokeStyle=INK;c.lineWidth=4;c.lineJoin='miter';c.stroke();c.fillStyle=fill;c.fill()
+    c.beginPath();c.moveTo(-r+3,-r);c.lineTo(r+3,-r);c.lineTo(r-3,r);c.lineTo(-r-3,r);c.closePath();c.lineJoin='miter';if(ring){c.strokeStyle=INK;c.lineWidth=11;c.stroke();c.strokeStyle=WHITE;c.lineWidth=7;c.stroke()}c.strokeStyle=INK;c.lineWidth=ring?2:4;c.stroke();c.fillStyle=fill;c.fill()
     c.fillStyle=ink;c.font='900 '+Math.round(r*1.35)+'px '+FONT;c.textAlign='center';c.textBaseline='middle';c.fillText(icon,0,1.5);c.textAlign='left';c.textBaseline='alphabetic';c.restore()
   }
   const letters={hall:'L',school:'K',door:'·',stop:'B',mark:'!',place:'·'}
@@ -191,11 +213,11 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     if(q.dot){c.fillStyle='#c3cede';c.strokeStyle=INK;c.lineWidth=2;c.beginPath();c.arc(u,v,3.2,0,Math.PI*2);c.stroke();c.fill();return}
     if(t.person){c.fillStyle=t.person.fill;c.strokeStyle=INK;c.lineWidth=6;c.beginPath();c.arc(u,v,9,0,Math.PI*2);c.stroke();c.strokeStyle=WHITE;c.lineWidth=3;c.stroke();c.fill()}
     else if(t.kind==='town'){c.fillStyle=WHITE;c.strokeStyle=INK;c.lineWidth=4;const r=t.s.people>40000?6:4;c.beginPath();c.rect(u-r,v-r,2*r,2*r);c.stroke();c.fill()}
-    else if(t.kind==='story')tile(u,v,t.s.found===false?'?':t.s.part==='crew'?'2':'✦',{fill:GOLD,r:t.s.part==='main'?15:13,pale:t.done})
+    else if(t.kind==='story')tile(u,v,t.s.found===false?'?':t.s.part==='crew'?'2':t.done?'✓':'✦',{fill:GOLD,r:t.s.next||t.s.badge||t.on?16:13,pale:t.done&&!t.on,ring:t.on||t.s.next&&!t.done}) // B2418: the one to do now stands out, one done is pale
     else if(t.kind==='hospital')tile(u,v,'+',{ink:'#ee5f69'})
     else if(t.small||t.kind==='stop'||t.kind==='door'||t.kind==='school')tile(u,v,letters[t.kind]||kinds[t.kind]?.[0]||'·',{r:9,fill:'#c3cede'})
     else tile(u,v,t.icon||letters[t.kind]||kinds[t.kind]?.[0]||'·')
-    if(q.named)text(t.name,t.kind==='town'?u+(q.left?-1:1)*(13+(t.gap||0)):u+(q.left?-19:19),v,t.kind==='town'&&t.s.people>40000?18:16,WHITE,q.left?'right':'left')
+    if(q.named)text(t.name,u+(q.left?-1:1)*((t.kind==='town'?13:19)+(t.gap||0)),v,t.kind==='town'&&t.s.people>40000?18:16,WHITE,q.left?'right':'left')
   }
   const diamond=(u,v,r,fill,n=0,on=false)=>{
     c.save();c.translate(u,v);c.rotate(Math.PI/4);c.fillStyle=INK;c.fillRect(-r-6,-r-6,2*r+12,2*r+12);c.fillStyle=on?WHITE:fill;c.fillRect(-r-3,-r-3,2*r+6,2*r+6);c.fillStyle=INK;c.fillRect(-r,-r,2*r,2*r)
@@ -227,11 +249,14 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     for(let i=laid.length-1;i>=0;i--)if(!laid[i].dot)sign(laid[i])
     goals(me)
     // The player, on top of everything: a white arrow the way they look; at the edge when out of sight.
-    const o=edgeOf(X(me.x),Y(me.z),W,H,26);c.save();c.translate(o.u,o.v);c.rotate(o.out?o.turn+Math.PI/2:-(me.a||0));c.fillStyle=WHITE;c.strokeStyle=INK;c.lineWidth=7;c.lineJoin='round';c.beginPath();c.moveTo(0,-19);c.lineTo(13,14);c.lineTo(0,7);c.lineTo(-13,14);c.closePath();c.stroke();c.fill();c.restore()
+    const o=edge(X(me.x),Y(me.z),26);c.save();c.translate(o.u,o.v);c.rotate(o.out?o.turn+Math.PI/2:-(me.a||0));c.fillStyle=WHITE;c.strokeStyle=INK;c.lineWidth=7;c.lineJoin='round';c.beginPath();c.moveTo(0,-19);c.lineTo(13,14);c.lineTo(0,7);c.lineTo(-13,14);c.closePath();c.stroke();c.fill();c.restore()
     if(aim)for(const [col,px] of [[INK,7],[GOLD,3]]){c.strokeStyle=col;c.lineWidth=px;c.lineCap='butt';c.beginPath();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(W/2+a*7,H/2+b*7);c.lineTo(W/2+a*22,H/2+b*22)}c.stroke()}
     const spot=aim?[W/2,H/2]:hover;if(spot)tell(...spot)
     dirty=false
   }
+  // Where a mark stands that is out of sight: on the edge of what is free, not under the panel (B2418).
+  let free={left:0,bottom:0}
+  const edge=(u,v,r)=>{const o=edgeOf(u-free.left,v,W-free.left,H-free.bottom,r);o.u+=free.left;return o}
   // The whole name of what is under the pointer or the cross.
   function tell(u,v){
     let best=null,d=20;for(const q of laid)if(!q.t.street&&q.t.full){const e=Math.hypot(X(q.t.x)-u,Y(q.t.z)-v);if(e<d){d=e;best=q.t}}
@@ -249,9 +274,9 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
       if(guides.target)pins.push([guides.target,GOLD,guides.target.name])
     }
     if(w.taxi?.phase&&w.taxi.pin)pins.push([w.taxi.pin,MINT])
-    for(const [q,fill,name] of pins){const o=edgeOf(X(q.x),Y(q.z),W,H,24);diamond(o.u,o.v,9,fill);if(name&&!o.out)text(name,o.u+22,o.v)}
+    for(const [q,fill,name] of pins){const o=edge(X(q.x),Y(q.z),24);diamond(o.u,o.v,9,fill);if(name&&!o.out)text(name,o.u+22,o.v)}
     for(let i=list.length-1;i>=0;i--){
-      const q=held?.i===i?held:list[i],many=list.length>1,o=i?{u:X(q.x),v:Y(q.z)}:edgeOf(X(q.x),Y(q.z),W,H,28)
+      const q=held?.i===i?held:list[i],many=list.length>1,o=i?{u:X(q.x),v:Y(q.z)}:edge(X(q.x),Y(q.z),28)
       diamond(o.u,o.v,i?10:11,GOLD,many?i+1:0,list[i]===w.trip.chosen)
     }
   }
@@ -268,12 +293,12 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
   function open(){
     if(atlas.open)return atlas.close()
     $('panel').close();note='';aim=document.body.classList.contains('padmenu');hover=null;laid=[];w.trip?.open();begin()
-    more();atlas.showModal();said=performance.now();size();big.focus({preventScroll:true})
+    more();atlas.showModal();said=performance.now();size();w.map.opening?.();big.focus({preventScroll:true})
     if(w.trip){w.trip.shows=s=>shows(s.kind)}
     const list=w.trip?.points||[];if(list.length&&!w.game)fit(list);else home()
     if(!running){running=true;requestAnimationFrame(loop)}
   }
-  function home(){const q=center(),s=opening(W,H),bar=$('mapBar').getBoundingClientRect().height;view(q.x,q.z+(bar-60)/2/s,s)}
+  function home(){see(center(),opening(W,H))}
   atlas.addEventListener('close',()=>{G.covered=false;touches.clear();w.trip?.unhold();clearTimeout(ending);ending=setTimeout(forget,45000)})
   addEventListener('resize',()=>{if(atlas.open)size()})
   $('zoomIn').onclick=()=>scaleBy(1.5);$('zoomOut').onclick=()=>scaleBy(1/1.5);$('mapMe').onclick=()=>{home();aim=false}
@@ -342,6 +367,10 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     const step=W/8,zoomKey={'+':1.5,'=':1.5,'-':1/1.5,'_':1/1.5}[e.key]||{NumpadAdd:1.5,NumpadSubtract:1/1.5}[e.code]
     const arrow={ArrowLeft:[step,0],ArrowRight:[-step,0],ArrowUp:[0,step],ArrowDown:[0,-step]}[e.code]
     if(e.code==='KeyT'){e.preventDefault();e.stopPropagation();return order()}
+    // B2418: J goes to the panel and back; in it and on the card the arrows go over what can be chosen, and Esc shuts the card first.
+    if(e.code==='KeyJ'){e.preventDefault();e.stopPropagation();if(!e.repeat)w.map.side?.();return}
+    if(e.code==='Escape'&&w.map.back?.()){e.preventDefault();e.stopPropagation();return}
+    if(arrow&&w.map.step?.(e.code.slice(5).toLowerCase())){e.preventDefault();e.stopPropagation();return}
     const free=!(document.activeElement instanceof HTMLButtonElement)
     if(e.code==='KeyL'||free&&(e.code==='Enter'||e.code==='NumpadEnter')){
       e.preventDefault();e.stopPropagation();if(!e.repeat)w.map.mark(e.code==='KeyL')
@@ -357,7 +386,7 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     if(!atlas.open)return
     w.trip?.panel()
     const pad=document.body.classList.contains('padmenu'),box=connected.xbox
-    const keys=pad?mark(B.triangle,box)+' paneb punkti ristile · '+mark(B.r1,box)+' lisab järgmise · parem pulk liigutab · '+mark(B.l2,box)+' ja '+mark(B.r2,box)+' suumivad':!aim?'':'Enter paneb punkti ristile · L lisab järgmise · nooled liigutavad'
+    const keys=pad?mark(B.triangle,box)+' paneb punkti ristile · '+mark(B.r1,box)+' lisab järgmise · parem pulk liigutab · '+mark(B.l2,box)+' ja '+mark(B.r2,box)+' suumivad · '+mark(B.l1,box)+' avab nimekirja':!aim?'':'Enter paneb punkti ristile · L lisab järgmise · nooled liigutavad · J avab nimekirja'
     set($('mapKeys'),keys);$('mapKeys').hidden=!keys
     const [label,can,line]=taxiText(w.taxi,w.trip?w.trip.goal:w.taxi?.pin,note)
     set($('taxi'),label);$('taxi').disabled=!can;$('taxi').classList.toggle('bad',!!w.taxi?.phase&&!w.taxi.riding);set($('taxiInfo'),line);$('ride').classList.toggle('idle',!w.taxi?.phase&&!(w.trip?w.trip.goal:w.taxi?.pin)&&!note)

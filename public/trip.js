@@ -1,6 +1,6 @@
 // B904: pick a destination anywhere in Estonia and follow the way there on both maps.
 // The search is in trip-rules.js, the known places in spots.js, the hooks in city-trip.js.
-import {fit} from './goal-rules.js'
+import {fit as fitLine} from './goal-rules.js' // the map's own fit() is below
 import {networking,wayTo,waying,walks,joining,follow,find,goalText,stepScale,stepped,unpack} from './trip-rules.js'
 import {straight,farText,distanceText} from './distance-rules.js'
 import {kinds,spots} from './spots.js'
@@ -313,7 +313,7 @@ export function trips({w,town,plugins,toast,center}){
   // more: one more point (Ctrl, L or R1) also when the button „Lisa punkt“ is not down. A story's start tells of itself first.
   function tap(x,z,scale,more=adding){
     const spot=under(x,z,scale);adding_=more;shut()
-    if(spot.kind==='story')return tell(spot)
+    if(spot.kind==='story'){tell(spot);return w.map.show(spot,spot.story?known().filter(s=>s.story?.key===spot.story.key):[spot])}
     tell(null);place(spot,more)
   }
 
@@ -323,7 +323,7 @@ export function trips({w,town,plugins,toast,center}){
   const input=$('tripSearch'),results=$('tripResults'),chips=$('tripKinds'),info=$('tripInfo'),remove=$('tripClear')
   const add=$('tripAdd'),back=$('tripUndo'),row=$('tripPoints'),edit=$('tripEdit'),about=$('tripCard'),title=$('mapGoal')
   const find_=$('mapFind'),shut=()=>{find_.classList.remove('open');chips.hidden=true;offer([])}
-  let adding=false,adding_=false,chosen=null,told=null,word='',until=0
+  let adding=false,adding_=false,chosen=null,told=null,asIs='',word='',until=0
   const say=text=>{word=text;until=performance.now()+3000}
   const button=(text,fn,title)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;if(title){b.title=title;b.setAttribute('aria-label',title)}return b}
   // B2024: two points or more stand in a row under the map. A tap on one (here or on the map) opens what can be done with it.
@@ -354,15 +354,31 @@ export function trips({w,town,plugins,toast,center}){
     change(W.remove(points,points.indexOf(chosen)));(row.hidden?add:row.firstChild).focus()},'Eemalda punkt'),document.createElement('b'))
   add.onclick=()=>{adding=!adding;strip()}
   back.onclick=()=>{const l=undo;undo=null;put(l)}
-  // A story's start: what it is, how long, for how many and what one gets, and the way there.
-  function tell(spot){
-    told=spot;const t=spot&&card(spot);about.hidden=!t
-    if(!t)return about.replaceChildren()
+  // A story's start: what it is, which part of its story, how long, for how many and what one gets, what can be done with it from here
+  // (B2418) and the way there. The same card for one chosen on the map and in the panel beside it (map-panel.js), which hears of it.
+  const toldOf=[],starting=id=>known().find(s=>s.kind==='story'&&s.mission===id)
+  function tell(spot,focus=false){
+    const was=told?.mission,had=about.contains(document.activeElement)
+    told=spot;const t=spot&&card(spot);about.hidden=!t;asIs=''
+    if(t)drawCard(t);else about.replaceChildren()
+    if(was!==spot?.mission)for(const fn of toldOf)fn(spot?.mission||'',had||focus)
+    if(t&&(focus||document.body.classList.contains('padmenu')))about.querySelector('.acts button').focus()
+  }
+  // Drawn anew while it is open only when something of it has changed: being near by now, a mission begun by a mate.
+  function drawCard(t){
+    const more=adding_&&points.length,is=JSON.stringify([t,t.acts.map(a=>a[0]),more]);if(is===asIs)return
+    asIs=is;const at=[...about.querySelectorAll('.acts button')].indexOf(document.activeElement)
     const el=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e},acts=el('div','','acts')
-    if(t.go)acts.append(button(adding_&&points.length?'Lisa teele':'Näita teed',()=>{place(told,adding_);tell(null);fit()}))
-    acts.append(button('Sulge',()=>tell(null)))
-    about.replaceChildren(...[el('b',t.name),t.state&&el('em',t.state),el('p',t.line),el('small',t.facts.join(' · ')),el('small','Saad: '+t.gets),acts].filter(Boolean))
-    if(document.body.classList.contains('padmenu'))acts.firstChild.focus()
+    for(const [text,fn] of t.acts)acts.append(button(text,()=>{tell(null);fn()}))
+    if(t.go)acts.append(button(more?'Lisa teele':'Näita teed',()=>{place(told,adding_);tell(null);fit()}))
+    acts.append(button('Sulge',()=>tell(null,true)))
+    about.replaceChildren(...[el('b',t.name),t.state&&el('em',t.state),t.of&&el('small',t.of),el('p',t.line),el('small',t.facts.join(' · ')),el('small','Saad: '+t.gets),t.why&&el('small',t.why,'why'),acts].filter(Boolean))
+    if(at>=0)acts.children[Math.min(at,acts.children.length-1)].focus()
+  }
+  // One chosen by its id: the map goes there.
+  function start(id,focus=false){
+    const s=starting(id);if(!s)return false
+    adding_=adding;shut();tell(s,focus);w.map.see(s,Math.max(.6,w.map.at().zoom));return true
   }
   let shown=null
   function offer(list){
@@ -371,7 +387,7 @@ export function trips({w,town,plugins,toast,center}){
       const b=document.createElement('button'),mark=document.createElement('i'),far=document.createElement('small')
       mark.textContent=s.kind==='story'&&s.found?'✦':kinds[s.kind][0];far.textContent=farText(q,s)
       b.spot=s;b.append(mark,s.rumour||s.name,far);b.onclick=()=>{
-        if(s.kind==='story'){adding_=adding;w.map.view(s.x,s.z,Math.max(.6,w.map.at().zoom));tell(s)}else{tell(null);place(s,adding);fit()}
+        if(s.kind==='story')start(s.mission);else{tell(null);place(s,adding);fit()}
         input.value='';shown=null;mark_();shut();$('big').focus({preventScroll:true})}
       if(s.done)b.className='done'
       results.append(b)
@@ -443,10 +459,13 @@ export function trips({w,town,plugins,toast,center}){
     },
     // B2162: all there is to show on the big map; it says which kinds are switched on (shows) and which stories stand there (sight).
     known,get nation(){return nation},sight:inSight,shows:()=>true,shut,
+    // B2418: the start told of now and who hears of it; one chosen by its id, one only looked at, and a place led to from the panel.
+    get told(){return told?.mission||''},toldOf,start,untell(focus){tell(null,focus)},peek(id){const s=starting(id);if(!s||told?.mission===id)return;tell(null);w.map.see(s,Math.max(.6,w.map.at().zoom))},
+    lead(spot){tell(null);choose(spot);fit()},
     load,choose,clear,tap:(x,z,scale,more)=>tap(x,z,scale,adding||!!more),line,badges,stories,roads,way,loaded,
     // B948: an ordered taxi's ride is the line on the map, followed from where the taxi is.
     show(points){const q=center();track=follow(points);planned={x:q.x,z:q.z,foot:walking()};lost=0;ferry=partial=false},
-    status:()=>goal?points.length>1?fit('Mine järgmisse punkti: ',goal.name,' · '+farText(center(),goal)+' · 1/'+points.length):fit('Mine kaardil valitud kohta: ',goal.name,summary().slice(goal.name.length)):'',
+    status:()=>goal?points.length>1?fitLine('Mine järgmisse punkti: ',goal.name,' · '+farText(center(),goal)+' · 1/'+points.length):fitLine('Mine kaardil valitud kohta: ',goal.name,summary().slice(goal.name.length)):'',
     open(){load();adding=false;chosen=null;held=null;word='';tell(null);strip();offer([]);input.value='';shown=null;mark_();shut()},
     // Every frame while the big map is open: the list's distances follow the player, who may be riding.
     panel(){
@@ -454,6 +473,7 @@ export function trips({w,town,plugins,toast,center}){
       const text=performance.now()<until?word:adding?'Puuduta järgmist kohta · '+points.length+'/'+W.most:goal?summary().replace(goal.name+' · ',''):'Puuduta kohta või otsi'
       const name=goal?goal.name:'Kaart';if(title.textContent!==name){title.textContent=name;title.classList.toggle('goal',!!goal);title.classList.toggle('long',name.length>16)}
       if(info.textContent!==text)info.textContent=text
+      if(told){const s=starting(told.mission);if(s){told=s;drawCard(card(s))}else tell(null)}
       remove.hidden=!goal;add.hidden=!goal;add.disabled=!adding&&points.length>=W.most;back.hidden=!undo||adding
       if(results.hidden)return
       const q=center()

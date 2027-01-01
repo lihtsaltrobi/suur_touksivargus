@@ -30,7 +30,7 @@ const more={
   heli:{[B.r2]:'üles',[B.l2]:'alla',[B.l1]:'hoides valikuratas'},
   drone:{[B.r2]:'üles',[B.l2]:'alla',[B.l1]:'hoides valikuratas'},
   window:{[B.cross]:'vali',[B.square]:'vali, telefonis vihje',[B.circle]:'tagasi, sulge',[B.up]:'üles',[B.down]:'alla',[B.left]:'vasakule',[B.right]:'paremale',[B.l1]:'eelmine või vähem',[B.r1]:'järgmine või rohkem',[B.options]:'sulge või saada',[B.create]:'telefon kinni'},
-  map:{[B.cross]:'vali',[B.square]:'vali',[B.circle]:'sulge',[B.up]:'üles',[B.down]:'alla',[B.left]:'vasakule',[B.right]:'paremale',[B.triangle]:'siht kaardi keskele',[B.r1]:'lisa vahepeatus',[B.r2]:'suurenda',[B.l2]:'vähenda',[B.create]:'telefon'}
+  map:{[B.cross]:'vali',[B.square]:'vali',[B.circle]:'sulge',[B.up]:'üles',[B.down]:'alla',[B.left]:'vasakule',[B.right]:'paremale',[B.triangle]:'siht kaardi keskele',[B.r1]:'lisa vahepeatus',[B.l1]:'nimekiri ja tagasi',[B.r2]:'suurenda',[B.l2]:'vähenda',[B.create]:'telefon'}
 }
 const stick={
   foot:['kõnni','vaata ringi'],drive:['rool','vaata ringi'],horse:['suund ja kiirus','vaata ringi'],ski:['kurv','vaata ringi'],seat:['','vaata ringi'],boat:['tüür','vaata ringi'],sub:['gaas ja tüür','vaata ringi'],

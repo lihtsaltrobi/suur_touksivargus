@@ -92,6 +92,7 @@ function move(dir){
     if((dir==='up'||dir==='down')&&d.win.row(dir==='down'?1:-1))return document.body.classList.add('padmenu')
   }
   const list=choices(d),box=e=>{const r=e.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}},at=list.indexOf(a)
+  if(d.id==='atlas'&&w.map.step?.(dir,true))return document.body.classList.add('padmenu') // B2418: the panel beside the map
   // B2024: from the map itself down to the points of the way, or to the kinds of places.
   if(at<0&&d.id==='atlas'){const one=list.find(e=>e.closest('#tripPoints'))||list.find(e=>e.closest('#mapKinds'));if(one)return show(one)}
   const i=nearest(at>=0?box(a):null,list.map(box),dir)
@@ -109,6 +110,7 @@ function back(){
   if(!d.open)return layerNow()?.back?.()
   // The phone goes back a level on Esc itself (phone.js); any other window shuts the way its × shuts it.
   if(d.id==='phone'){send('Escape','keydown');send('Escape','keyup');return}
+  if(d.id==='atlas'&&w.map.back?.())return // B2418: the card of a start first
   const x=[...d.querySelectorAll(':scope>.close,[aria-label="Sulge"]')].find(b=>!b.disabled&&b.getClientRects().length)
   if(x)return x.click()
   if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close()
@@ -281,10 +283,11 @@ onFrame(165,dt=>{
     const clips=phoneApp?.open&&phoneApp.app==='vilks'&&top()?.id==='phone'&&!document.activeElement?.matches('select,input')
     if(clips){if(edge(B.l1))tap('ArrowUp');if(edge(B.r1))tap('ArrowDown');if(edge(B.triangle))tap('Space')}
     menu(g,dt,walks)
-    // B2024: on the big map the right stick moves it, the triggers zoom, △ puts the destination in the middle and R1 adds a point.
+    // B2024: on the big map the right stick moves it, the triggers zoom, △ puts the destination in the middle, R1 adds a point.
     if(onMap){
       const s=stick(rx||0,ry||0,zone);w.map.push(s.side,-s.forward,value[B.r2]-value[B.l2],dt)
       if(edge(B.triangle))w.map.mark(false);if(edge(B.r1))w.map.mark(true)
+      if(edge(B.l1)){document.body.classList.add('padmenu');w.map.side?.()} // B2418: to the panel beside it and back
     }
     else if(panel){if(rx||ry)over.turn?.(stick(rx||0,ry||0,zone).side,stick(rx||0,ry||0,zone).forward,dt);if(edge(B.options))tap(layers[over.name][B.options])}
     else{const s=stick(rx||0,ry||0,zone),d=(s.forward||s.side)&&top();if(d)scroller(d)?.scrollBy(s.side*900*dt,-s.forward*900*dt)}

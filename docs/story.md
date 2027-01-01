@@ -170,7 +170,7 @@ Robi soov (#23492).
 | Vaja | Olemas | Puudub |
 |---|---|---|
 | Missioonid serveris | jõugu tööd: 1–4 inimest, sammud, liitumine, tasu | 6 inimest, mitu sammu ja kontrollpunktid, liitumine poole pealt |
-| Lugu, vahestseenid | `story-rules.js`, `cutscene.js`, telefoni „Lugu“ | mitu inimest vaatab korraga, enamuse vahelejätmine |
+| Lugu, vahestseenid | `story-rules.js`, `cutscene.js`, suure kaardi „Missioonid“ | mitu inimest vaatab korraga, enamuse vahelejätmine |
 | Kaaslased ja vastased | jõud Don Kilu ja jõugu valvurid, tänavainimesed, politsei nägemine | kaaslane, kes sõidab kaasa ja aitab |
 | Isesõitvad tõuksid | tõuksid | vool, read, doomino, magavad read |
 | Merejää | jää järvedel detsembrist veebruarini | jää merel missiooni ajal, jää häälte reegel, praod |

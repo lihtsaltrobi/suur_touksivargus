@@ -16,7 +16,7 @@ Nothing else is touched, so several missions can be written at the same time. A 
 export const mission={
   id:'akud',                                         // a-z0-9, also the key in the database: never changed later
   title:'Kõik akud ajaga',
-  line:'Vii tühjad akud laokasti enne, kui valve tagasi tuleb.',   // one line for the phone
+  line:'Vii tühjad akud laokasti enne, kui valve tagasi tuleb.',   // one line for its card on the map
   start:{x:1611,z:1214,a:.5,label:'Staadioni tänav'},              // E begins it here
   minutes:8,people:[1,6],
   pay:120,                                           // euros to each, the first time
@@ -111,7 +111,7 @@ What the pages hear is a row for each that changed, `cast` in `server/msg/missio
 
 `server/mission.mjs` runs one mission a party, four rounds a second. A page sends wishes (`server/msg/mission.mjs` lists them) with the run, step and part they are for; an old one is refused. Place, time, reach and rate come from the server's own copy of the player. A jump costs the time the way would have taken before the place counts, and what was carried stays behind.
 
-- **Joining midway**: a member who is not in it sees one line and *Mine juurde* (E, the line's button, or the phone). It brings them to the checkpoint. Not with stars, in a vehicle or while opponents are within 25 m of it, and once in two minutes. Who then goes away without having finished a step is put back where they came from.
+- **Joining midway**: a member who is not in it sees one line and *Mine juurde* (E, the line's button, or the map). It brings them to the checkpoint. Not with stars, in a vehicle or while opponents are within 25 m of it, and once in two minutes. Who then goes away without having finished a step is put back where they came from.
 - **A lost connection**: the place is kept five minutes, for any device of the same player. What they carried lies where they were.
 - **Down** within 300 m of the mission: no ambulance, fee or bag. A mate helps up in 3 s (50 health); after 20 s one is back at the checkpoint (80 health); when all lie, the step begins again. Everywhere else dying is as before.
 - **A restart of the server**: the party and the step are on disk (each step, each change, once a minute and at the stop). Who comes back within ten minutes is in the same party, and the step begins again at its checkpoint.
@@ -147,13 +147,16 @@ steps:[{id:'supp',text:'…',cp:{x,z,a},
 * **Late, back or after a restart**: `told` of the last scene is shown as text. A scene is never played twice in a run; a restarted server goes straight to the step.
 * **Talk** never stops anybody: a subtitle, and a bubble over the speaker if they are near. The server queues it: one line at a time, `wait` between, the rest of a part's lines dropped when the part is over, and any line 15 s late. Each part is said once a run.
 * **Voices**: without a clip there is only text. `node tools/voice-lines.mjs --add mission` puts all new lines of the missions in `voice/lines.json` in their speakers' voices; those of `debug` missions are left out.
-* **The phone's „Lugu“** is the one app of the story: what is on, who is along, the acts, the side missions and *Kuldne Tõuks*. The party's page *Brigaad* opens from it and has no tile of its own. A real mission needs `act` (1–5) or `side` (whose it is); until the first one, players see only *Kuldne Tõuks*. Places come from `mission-starts.js`, so the map and the phone have one list.
+* **The map's „Missioonid“** (B2418; key M) is the one place of the stories: the invitations, what is on, who is along, the acts, the regions' stories, what was found in town and *Kuldne Tõuks*. Choosing a row moves the map there and opens the start's card, the same as pressing its sign: *Näita teed*, and near by *Alusta*, *Jätka* or *Algusest*. The party's page *Brigaad* is in the phone and opens from there too. A real mission needs `act` (1–5) or `side` (whose it is).
+  * `story-rows.js` says what there is, as plain rows, and knows nothing of where it is drawn; `story-book.js` gathers what it needs and does what its buttons say; `map-panel.js` draws it. Another list that belongs to places (the sights, B2411) is one more `tab({…})` of `map-panel.js`.
+  * From far off a story is one badge with how many are done („Hiiumaa · 2/7“, `gathered` in `big-map-rules.js`); nearer its missions stand apart, those done pale, the one to do now larger with a white edge.
+  * An invitation, or a story one has not seen in the list, puts a dot on the small map and on *Kaart* in the menu, never on the phone.
 
-Files: rules `public/scene-rules.js`, server `server/mission-film.mjs`, page `mission-scenes.js` (over `cutscene.js`), `mission-talk.js`, `story-acts.js`, `story-book.js`. `node dev/scenes.mjs --url …` checks them on three pages and three socket players.
+Files: rules `public/scene-rules.js`, server `server/mission-film.mjs`, page `mission-scenes.js` (over `cutscene.js`), `mission-talk.js`, `story-acts.js`, `story-rows.js`, `story-book.js`, `map-panel.js`. `node dev/scenes.mjs --url …` checks them on three pages and three socket players.
 
 ## Act I and what it brought (B2014)
 
-**The switch**: `RELEASED` in `public/missions.js` says how many missions of the main story, in their order, are open to players. `0`: nothing of it is seen anywhere, neither on the map nor in the phone, and the server refuses to begin one. A DEBUG server shows them all.
+**The switch**: `RELEASED` in `public/missions.js` says how many missions of the main story, in their order, are open to players. `0`: nothing of it is seen anywhere, not on the map, and the server refuses to begin one. A DEBUG server shows them all.
 
 More kinds of work, all plain data, usable in any mission. `most` is how many mistakes are allowed; each lost try makes the next one a little milder.
 
@@ -240,4 +243,4 @@ node dev/mission-ways.mjs --url …                                             
 
 `--every 8` takes a picture every 8 s, and `PACE=4.7` walks as fast as a person jogs (7 m/s without it), so the times are those of play.
 
-On a DEBUG server the phone's *Lugu* begins any mission from anywhere.
+On a DEBUG server the map's *Missioonid* begins any mission from anywhere. `node dev/stories-check.mjs` plays the panel with a mouse, keys, a controller, a finger and two players.

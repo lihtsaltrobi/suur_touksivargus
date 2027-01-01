@@ -8,7 +8,7 @@ B2272. A player on a phone counted more than fifteen things on the screen at onc
 2. **A number comes when it changes or matters, then goes.** Health after a blow (and always under 36), the vest and the money for 4–5 s; the money also while the yellow hint has a price in it. **One number stays** (the players' vote, B2289): with a weapon in the hand its outline and the rounds left, below.
 3. **One place for messages, one at a time.** What must be done at once first, then answers, the task, the line of a ride, the chat, a place, a tip. Each leaves by itself; the same words do not come again within a minute. A message waits while more important things fill the screen.
 4. **One line for what one is doing**, top left: mission, gang job, event, ride, goal, favour, care, pet, offer of work, in this order. The others stand in ☰. It says the next step in words that need no knowledge of what went before, and a press on it tells the rest (B2290, below).
-5. **A letter is told once.** After that a red dot on ☰ and on the phone.
+5. **A letter is told once.** After that a red dot on ☰ and on the phone; for an invitation to a party or a new story on the small map and on *Kaart* in ☰ (B2418), as that is where they are.
 6. **The clock, the date, the place, the mode, who is online, all of one's money and gear: in ☰**, first thing, and on the phone. A mission that runs against time shows its own seconds.
 7. **Buttons follow the situation.** What cannot be done now has no button. Fingers get at least 44 px, letters at least 12.
 8. **In Estonian**, without emoji.

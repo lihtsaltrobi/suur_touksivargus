@@ -11,7 +11,7 @@
 // the player stands. Each chapter has a start scene (played the first time the player comes near its contact on foot)
 // and an end scene (right after the job). The intro plays once per identity, at the first join.
 // Pure rules: the cutscene scripts (cutscene-rules.js), the anchors, the state machine. The server keeps the state per
-// identity (server/story.mjs); story.js plays it and shows it in the phone (📖 Lugu).
+// identity (server/story.mjs); story.js plays it and shows it in the map's panel.
 import {heading,toLocal,validate} from './cutscene-rules.js'
 import {spot as jasperSpot,apron} from './jasper-rules.js'
 import {world as kapajevWorld,kapajev,box,door as kapajevDoor,middle as kapajevMiddle} from './kapajev-rules.js'

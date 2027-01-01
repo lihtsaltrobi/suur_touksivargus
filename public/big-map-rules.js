@@ -13,10 +13,11 @@ export const namesAt=scale=>scale<.006?FIRST:scale<.25?FIRST+6:scale<=1.3?FIRST:
 // What the map opens at: about a kilometre over the shorter side.
 export const opening=(w,h)=>Math.max(.45,Math.min(1,Math.min(w,h)/1000))
 // The view that holds all the points, with room (px) at the edges: {x,z,scale}. The nearest it goes is `most`.
-export function fitted(points,w,h,{top=0,bottom=0,side=0,most=1.6}={}){
+// left, right: px covered at the sides besides (the panel).
+export function fitted(points,w,h,{top=0,bottom=0,side=0,left=0,right=0,most=1.6}={}){
   const xs=points.map(q=>q.x),zs=points.map(q=>q.z),a=Math.min(...xs),b=Math.max(...xs),c=Math.min(...zs),d=Math.max(...zs)
-  const scale=Math.max(.0007,Math.min(most,(w-2*side)/(b-a||1),Math.max(80,h-top-bottom)/(d-c||1)))
-  return {x:(a+b)/2,z:(c+d)/2+(bottom-top)/2/scale,scale}
+  const scale=Math.max(.0007,Math.min(most,Math.max(80,w-2*side-left-right)/(b-a||1),Math.max(80,h-top-bottom)/(d-c||1)))
+  return {x:(a+b)/2+(right-left)/2/scale,z:(c+d)/2+(bottom-top)/2/scale,scale}
 }
 // The part of a name that fits a map: "Kalapüük · Harku järv" is told in full under the pointer.
 export const short=name=>name.split(' · ')[0]
@@ -52,9 +53,17 @@ export function laidOut(things,{w,h,n,signs=n*2.2,measure,taken=[],kept=new Set(
   }
   return out
 }
+// B2418: from far off the missions of a story are one badge, "Hiiumaa · 2/7", where the one to do now begins: {...that start, name, badge,
+// group: all its starts}. GATHER: CSS pixels a metre; nearer than that each stands by itself.
+export const GATHER=.012
+export function gathered(spots){
+  const by=new Map(),out=[]
+  for(const s of spots){if(!s.story){out.push(s);continue}const l=by.get(s.story.key);l?l.push(s):by.set(s.story.key,[s])}
+  return [...[...by.values()].map(l=>{const s=l.find(s=>s.next)||l.find(s=>!s.done)||l.at(-1),g=s.story;return {...s,name:g.name+' · '+g.done+'/'+g.all,badge:true,done:g.done===g.all,group:l}}),...out]
+}
 // How much a kind matters (lower: sooner), with the way to the player in screen pixels: what is near comes first.
 const matter={story:1,game:3,job:2.5,home:3,station:3.5,sight:4,shop:4.5,place:7,hospital:5,health:6,atm:8,hall:6,school:7.5,door:8.5,stop:9}
-export const rankOf=(kind,far,s={})=>(matter[kind]??6)+(s.part==='main'?-1:0)+(s.always?-.5:0)+(s.done?2:0)+Math.min(3,far/320)
+export const rankOf=(kind,far,s={})=>(matter[kind]??6)+(s.part==='main'?-1:0)+(s.next||s.badge?-1.5:0)+(s.always?-.5:0)+(s.done?2:0)+Math.min(3,far/320)
 // From what scale on (CSS pixels a metre) the small things are there at all: a street has dozens.
 export const from={atm:.7,school:.7,hall:.7,stop:1.5,door:2.5}
 // The main button: [its text, whether it can be pressed, a line beside it].

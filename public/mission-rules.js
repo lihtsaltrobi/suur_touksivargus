@@ -2,7 +2,7 @@
 // and the tests. A mission is one file in missions/ (docs/missions.md), listed in missions.js:
 //   id, title, line, start {x,z,label}, minutes, people [from,to], pay (euros, the first time), perk?, thing?, needs? [ids], debug?
 //   steps: [{id, text, cp {x,z,a}, scene?, stand?, do: [part, …]}]; folk {id: …} (scene-rules.js, B2013)
-//   act (1 to 5 of story-acts.js) or side (whose side mission it is), for the phone's „Lugu“
+//   act (1 to 5 of story-acts.js) or side (whose side mission it is), for the map's „Missioonid“
 //   owner?: a mission of the starter's own story: they alone decide, it is kept for them alone; friend: euros for who helps (B2109)
 //   bring? of a step: whoever is on foot is at its checkpoint at once, as at another hour (B2109)
 //   hour? of a mission or a step: 0-24, the hour its players see (B2014, mission-hour.js)
@@ -83,7 +83,7 @@ export function payFor({pay,seen,of,done,today}){
   const again=today<M.repeats?Math.round(pay*M.share*(whole?1:part)):0
   return {euros:again,done:whole,first:false}
 }
-// B2249: the same in words: for the map and the phone before, and for the end screen after a run (had: mission-book.mjs).
+// B2249: the same in words: for the map before, and for the end screen after a run (had: mission-book.mjs).
 export const againPay=def=>Math.round(def.pay*M.share)
 export const payWords=def=>def.owner?'omanikule €'+def.pay+', abilisele €'+def.friend:'esimesel korral igaühele €'+def.pay+', edaspidi €'+againPay(def)
 export function nextWords(def,had){

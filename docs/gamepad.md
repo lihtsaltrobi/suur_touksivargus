@@ -23,7 +23,7 @@ Everything the game can do is within reach of a controller. Both makers' marks a
 - **B asks first** when it would end a favour, a job, a run or an errand. The keyboard's X ends it at once, as before.
 - **The phone**: the left stick walks on, the D-pad goes over the phone. A hint shows beside the open phone only if X does it there; then the phone goes away. The rule is one for all hints (`handy` in `public/actions.js`); passing hints hide while the phone is open.
 - **In windows** the D-pad or the stick moves, A or X takes, B goes back, the right stick scrolls, LB and RB change a list, a colour, a date or a slider by more. Sliders also take ◀ ▶. In a window made of the shared parts (`window-ui.js`, [docs/ui.md](ui.md)) ◀ ▶ change the line in focus and LB and RB turn the tab. A field for text opens the letters.
-- **On the map** the right stick moves, LT and RT zoom, Y sets the goal in the middle, RB adds a point.
+- **On the map** the right stick moves, LT and RT zoom, Y sets the goal in the middle, RB adds a point. LB goes to the panel beside it (*Missioonid*) and back: there the left stick goes over the rows and the map goes along, A opens the card of a start, B shuts the card first and then the map.
 
 ## A new action
 

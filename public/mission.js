@@ -1,6 +1,6 @@
 // B2011: a mission on the page: the line of what is to be done now, the marks on the map, what E does, being down and helped
 // up, the result. The server runs it (server/mission.mjs); this asks {mission:{…}} and shows what it hears. How a kind of
-// work looks in the street is mission-art.js; the party itself and the list of missions are party.js. For what comes later:
+// work looks in the street is mission-art.js; the party itself is party.js, the list of missions story-book.js. For what comes later:
 // told (fn(view, was)) hears of every change: the shared scenes, a step's `scene`, hang on it.
 import {about,fit,order} from './goal-rules.js'
 import {toast,mapMarks} from './hud.js'

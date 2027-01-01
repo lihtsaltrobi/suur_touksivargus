@@ -26,7 +26,7 @@ Every window works with the mouse, a finger, the keyboard (arrows, Enter, Q and 
 9. **Big words, few boxes.** One ground in a window and space between the lines; no card in a card, no emoji as icons. At most 6 text sizes, titles in weight 1000.
 10. **The city is the picture.** It stays sharp and moving beside the window, on a computer at least a third of the screen. No blur.
 11. **Edges lean, corners are sharp.** 7–8°, as the logo leans. Colours have a job, and there are no others: ink `#172233` ground, white text, gold `#ffca28` focus and the main button, mint `#72f6ad` money and "on", red `#ee5f69` danger, blue only in the flag's stripes.
-12. **The map is a map.** It fills the screen. Strongest first: the route, me, the goal, big streets, houses. At most 12 names at first sight (`laidOut` in `public/big-map-rules.js`); the rest are signs and dots till one zooms in.
+12. **The map is a map.** It fills the screen. Strongest first: the route, me, the goal, big streets, houses. At most 12 names at first sight (`laidOut` in `public/big-map-rules.js`); the rest are signs and dots till one zooms in. A list that belongs to places is a tab of its panel (`public/map-panel.js`, B2418): at the side, upright on a phone a sheet from below; what is shown goes to the middle of what the panel, the card and the bar leave free (`w.map.see`, `w.map.fit`).
 
 **Movement** is 120–250 ms, once, only `transform` and `opacity`; none with `prefers-reduced-motion`. An open window may not make a frame longer than the game alone, on weak devices too.
 

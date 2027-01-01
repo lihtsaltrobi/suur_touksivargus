@@ -1,6 +1,6 @@
 # Stories of the regions
 
-A region's story is a few missions one after another, told where they happen ("Valetuli" on Hiiumaa is the first). In the phone they are in „Lugu“ under „Eestimaa lood“: a card each, and behind it a page with the missions in order. On the map they are side missions like any other.
+A region's story is a few missions one after another, told where they happen ("Valetuli" on Hiiumaa is the first). On the big map (M) they are in the panel „Missioonid“ under „Eestimaa lood“, each with its missions in order, and from far off one badge a story („Hiiumaa · 0/2“, with `place`).
 
 ## To add one
 
@@ -9,7 +9,7 @@ A region's story is a few missions one after another, told where they happen ("V
 3. **The thing** in `things` of `public/perk-rules.js`: to look at, never of use.
 4. `node --test tests/series.test.mjs tests/mission.test.mjs`.
 
-**The switch.** A mission that is not in `missions` of its entry is closed to the players, wherever else it is listed, and a DEBUG server plays it all the same. An entry without missions is seen nowhere. `whole: false` means that more parts are to come: the phone says so and the pay of the whole waits.
+**The switch.** A mission that is not in `missions` of its entry is closed to the players, wherever else it is listed, and a DEBUG server plays it all the same. An entry without missions is seen nowhere. `whole: false` means that more parts are to come: the map says so and the pay of the whole waits.
 
 **The pay of the whole** is paid once to a player, when the last one missing is done and `whole` is true (`award` in `server/msg/mission.mjs`, key `series:<id>` in `money_once`); who had done them all before it became whole gets it the next time they finish one of them.
 

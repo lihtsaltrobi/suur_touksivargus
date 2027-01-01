@@ -2,9 +2,9 @@
 // server/story.mjs). It asks for this identity's story, plays the scene that is due when the player is free to watch
 // (the intro at the first join, a chapter's start near its contact, its end right after the job) and tells the
 // server each scene played or skipped, so none plays twice. Kapajev's work is in this browser only, so its chapter is
-// claimed from here (kapajev.js fires a 'story' event on w.events). The phone's 📖 Lugu shows the chapters.
+// claimed from here (kapajev.js fires a 'story' event on w.events). Its chapters are in the map's panel (B2418).
 import {follow} from './mission-starts.js'
-import {el,icon,mount,card,figure,bar,note,heading,row,list as rows,empty} from './phone-ui.js'
+import {changed} from './map-panel.js'
 import {cutscenes,characters,chapters,anchors,title,tidy,see,due,current,finished,started,summary,anchorOf,chapter} from './story-rules.js'
 import {play,active,situation} from './cutscene.js'
 import {canPlay} from './cutscene-rules.js'
@@ -12,12 +12,9 @@ import {toast} from './hud.js'
 import {track} from './job-registry.js'
 import * as sound from './sound.js'
 import * as book from './story-book.js' // B2013
-import {told} from './mission.js'
-import {mine as perks} from './perks.js'
-import {party} from './party.js'
-import {onSetup,onUi,testApi,p,w,net,phoneApp,distance,floor} from './game.js'
+import {onSetup,onUi,testApi,p,w,net,distance,floor} from './game.js'
 
-let mine=tidy(null),got=false,asked=0,box=null,readyAt=-1,next=0,last=''
+let mine=tidy(null),got=false,asked=0,readyAt=-1,next=0,last=''
 // Under ?test the scenes start by themselves only for a page that opts in (sessionStorage 'story-test'), so the other
 // browser checks are not held by an intro; test.story.play() works on any.
 const auto=()=>{try{return location.search!=='?test'||sessionStorage.getItem('story-test')==='1'}catch{return false}}
@@ -27,7 +24,7 @@ function receive(m){
   mine=tidy(m);got=true
   const c=m.done&&chapter(m.done)
   if(c){sound.ping();toast('📖 '+title+' · „'+c.title+'“ tehtud')}
-  phoneDraw()
+  changed()
 }
 // Close enough to a chapter's scene: its anchor, or anywhere for a scene that stands where the player is.
 function near(c,kind){
@@ -51,7 +48,7 @@ function start(id){
     if(reason==='cut')return // knocked down or put in a car: it plays again later
     mine=see(mine,id);if(net.online)net.send({story:{seen:id}})
     if(id==='intro'||id.endsWith('-end'))hint()
-    phoneDraw()
+    changed()
   })
 }
 onUi(395,()=>{
@@ -81,33 +78,20 @@ follow('story',{
   line(){const c=current(mine);return c?'Peatükk „'+c.title+'“ · '+c.goal:'Kuldne Tõuks on leitud (umbes).'},
   open:()=>got&&started(mine),done:()=>finished(mine)
 })
-// ---- The phone.
-const open=()=>phoneApp?.open&&phoneApp.app==='story'
-function phoneDraw(){
-  if(!box||!open())return
-  const y=box.scrollTop
-  if(book.pageOf()){box.replaceChildren(...book.sections());drawn=book.pulse();return} // B2394: a region's story
-  box.replaceChildren(...golden());if(book.any()){box.prepend(...book.sections(),heading(title));drawn=book.pulse();box.scrollTop=y}
-}
-let drawn='',look=0
-const fresh=()=>{if(open()&&book.any()&&book.pulse()!==drawn)phoneDraw()}
-onUi(620.7,()=>{const t=performance.now();if(t<look)return;look=t+1000;fresh()})
-function golden(){
-  if(!got||!started(mine))return [empty('story',title,got?'Lugu algab varsti. Keegi tahab sinuga rääkida.':'Laen lugu…')]
-  const steps=summary(mine),done=steps.filter(c=>c.state==='done').length
-  return [card(figure(title,done+'/'+steps.length,'peatükki läbi'),bar(done/steps.length),note('Rämpsu-Raivo otsib Kuldset Tõuksi, mille ta kunagi kaardimängus ära kaotas. Ajalugu viib neljani, kellel see on käinud.')),
-    heading('Peatükid'),rows(...steps.map((c,i)=>row({lead:el('span','ph-step '+c.state,c.state==='done'?icon('check'):i+1),title:c.title,sub:c.state==='now'&&c.goal,cls:c.state==='now'?'on':'off'}))),
-    finished(mine)&&note('Lugu on läbi. Kuldne Tõuks leitud (umbes).')||'']
-}
+// ---- In the map's panel, under the missions: its chapters, the one it is at with its place.
+book.more.push(()=>{
+  if(!got||!started(mine))return [{key:'golden',group:title,title:got?'Algab varsti':'Laen lugu…',rows:[],line:got?'Keegi tahab sinuga rääkida.':''}]
+  const steps=summary(mine),done=steps.filter(c=>c.state==='done').length,over=finished(mine)
+  return [{key:'golden',group:title,title:'Peatükid',extra:done+'/'+steps.length,part:done/steps.length,done:over,
+    line:'Rämpsu-Raivo otsib Kuldset Tõuksi, mille ta kunagi kaardimängus ära kaotas. Ajalugu viib neljani, kellel see on käinud.',
+    rows:steps.map((c,i)=>c.state==='now'?{key:'golden'+i,start:'story',name:c.title,sub:c.goal,mark:'next',word:'Järgmine'}:{key:'golden'+i,name:c.title,mark:c.state==='done'?'done':'',word:c.state==='done'?'Tehtud':'',sub:c.state==='done'?'':'Ootab oma korda'}),
+    note:over?'Lugu on läbi. Kuldne Tõuks leitud (umbes).':''}]
+})
+book.opened.push(()=>{asked=0;ask_()})
 onSetup(()=>{
   net.onStory=receive
   if(net.story)receive({...net.story,done:undefined})
   w.events.addEventListener('story',e=>{const id=e.detail?.did;if(id&&net.online)net.send({story:{did:id}})})
-  if(!phoneApp)return
-  ;({box}=mount('story','Lugu','storyApp',title))
-  book.onRedraw(()=>{box.scrollTop=0;phoneDraw();phoneApp.refresh?.()})
-  phoneApp.addApp('story',{title:'Lugu',el:box,page:book.pageOf,back:book.back,show:on=>{if(on){phoneApp.mark('story',0);asked=0;ask_();phoneDraw()}}})
-  told.push(fresh);for(const l of [perks.changed,party.changed])l.push(phoneDraw)
 })
 testApi({story:{
   get mine(){return {...mine}},get got(){return got},get last(){return last},get auto(){return auto()},get waits(){return readyAt<0?-1:Math.max(0,readyAt-performance.now()/1000)},chapters,

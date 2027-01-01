@@ -1,6 +1,6 @@
 // B2011: the party ("brigaad", party-rules.js, kept by server/party.mjs) and its page in the phone: who is in it, whom to
-// invite, the perks to carry. Not the players' gang (crew.js). B2013: the page opens from „Lugu“ (story-book.js), which has
-// the missions and the invitations; it has no tile of its own.
+// invite, the perks to carry. Not the players' gang (crew.js). B2418: the missions and the
+// invitations are in the map's panel (story-book.js), which opens this page too, and its back arrow then goes to the map again.
 import {P,colourOf} from './party-rules.js'
 import {perks,things,roles,most} from './perk-rules.js'
 import {told,team} from './mission.js'
@@ -8,17 +8,19 @@ import {mine,toggle} from './perks.js'
 import {el,mount,button,actions,card,heading,text,note,avatar,row,list} from './phone-ui.js'
 import {toast} from './hud.js'
 import {mates} from './map-view.js'
+import {show,shut} from './map-panel.js'
 import {distanceText} from './distance-rules.js'
 import * as sound from './sound.js'
 import {onSetup,onUi,testApi,w,net,phoneApp,distance} from './game.js'
 
 export let view=null
-// For „Lugu“: the party, the invitations, and what is called when either changes.
-export const party={get view(){return view},get asks(){return asks},changed:[]}
+// For the map's panel: the party, the invitations, what is called when either changes, and this page opened from there.
+export const party={get view(){return view},get asks(){return asks},changed:[],open(){shut();if(!phoneApp.open)phoneApp.toggle();phoneApp.use('brigaad');fromMap=true}}
+let fromMap=false
 let box=null,asks=[],drawn='',sure=0
 const asked=new Map(),said=[],say=t=>{said.push(t);if(said.length>20)said.shift();toast(t)}
 export const send=o=>net.online?net.send({party:o}):toast('Pole ühendust')
-const open=()=>phoneApp?.open&&(phoneApp.app==='brigaad'||phoneApp.app==='story')
+const open=()=>phoneApp?.open&&phoneApp.app==='brigaad'
 const byConn=id=>view?.members.find(q=>q.id===id)
 // On the map a mate has the colour of their place in the party, before that of a gang.
 const before=mates.of
@@ -26,8 +28,8 @@ mates.of=q=>{const o=view&&byConn(q.id);return o?colourOf(o.m):before(q)}
 
 function got(m){
   if('view' in m){view=m.view;team(view?.m||0,view?.members||[])}
-  if(m.asks){asks=m.asks;if(!open())phoneApp?.mark('story',asks.length)}
-  if(m.asked){sound.ping();say(m.asked.by+' kutsub sind brigaadi. Vasta telefonis, äpp Lugu.')}
+  if(m.asks)asks=m.asks
+  if(m.asked){sound.ping();say(m.asked.by+' kutsub sind brigaadi. Vasta kaardil (M)')}
   if(m.error)say(m.error)
   if(m.text)say(m.text)
   draw(true);for(const fn of party.changed)fn()
@@ -67,12 +69,12 @@ function draw(force){
   box.scrollTop=y
 }
 onSetup(()=>{
-  const m=mount('brigaad','Brigaad');box=m.box;m.tile.hidden=true
-  phoneApp.addApp('brigaad',{title:'Brigaad',el:box,up:'story',show:on=>{if(on)draw(true)}})
+  box=mount('brigaad','Brigaad').box
+  phoneApp.addApp('brigaad',{title:'Brigaad',el:box,show:on=>{fromMap=false;if(on)draw(true)},back(){if(!fromMap)return false;phoneApp.close(false);show('missions');return true}})
   net.onParty=got;for(const m of net.partyEarly||[])got(m);net.partyEarly=null
   told.push(()=>draw(true));mine.changed.push(()=>draw(true))
 })
 let next=0
 onUi(620.6,()=>{const t=performance.now();if(t<next)return;next=t+1000
   draw(false)})
-testApi({party:{get view(){return view},get asks(){return asks},send,said:()=>[...said],app:()=>box?.innerText||'',show(app='story'){if(!phoneApp.open)phoneApp.toggle?.();phoneApp.use(app)}}})
+testApi({party:{get view(){return view},get asks(){return asks},send,said:()=>[...said],app:()=>box?.innerText||'',show(app){app==='brigaad'?party.open():show('missions')},hide(){shut();if(phoneApp.open)phoneApp.toggle()}}})

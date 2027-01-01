@@ -1,10 +1,10 @@
 // B2394: the story series of the regions: a few missions one after another, told where they happen (docs/series.md). Adding a region is
-// one entry here and its mission files (public/missions/, docs/missions.md). Pure: the phone, the map, the server and the tests read it.
+// one entry here and its mission files (public/missions/, docs/missions.md). Pure: the map, the server and the tests read it.
 //
 // id: the missions' `side`. {
 //   title, place     what it is called and where it is; line: one sentence of what it is about
 //   missions         their ids in order. One that is not in the list is closed to the players, so an unfinished one waits outside it
-//   whole            false while more parts are to come: the phone says so and the pay of the whole waits
+//   whole            false while more parts are to come: the map says so and the pay of the whole waits
 //   start {x,z,label}, area [west, north, east, south]: who gets there is told once, quietly (series-hint.js), in the words of `hint`
 //   pay, thing       once, when all of them are done: euros, and a thing of perk-rules.js
 //   folk             the ids of its people, who are of this series alone

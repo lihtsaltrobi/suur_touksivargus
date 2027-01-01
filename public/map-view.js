@@ -14,7 +14,7 @@ import {boats,openSea,openArea} from './boat-rules.js'
 import {camera,testApi} from './game.js'
 import {short,bearing,beside,fit,viewHeading,projection} from './minimap.js'
 import {distanceText as metres} from './distance-rules.js'
-import {badge} from './trip.js'
+import {badge as signOf} from './trip.js'
 import {guides,seen} from './map-guides.js'
 import {bigMap} from './big-map.js'
 import {northBadge} from './map-rules.js'
@@ -470,7 +470,7 @@ export function mapView(w,city,plugins,toast){
     const next=list[0]
     // A story's start one is led to waits on the small map's edge as its own mark with an arrow.
     const start=next?.kind==='story'
-    if(start)edge(next,'#2f8bff',()=>badge(c,0,0,'story',14,next))
+    if(start)edge(next,'#2f8bff',()=>signOf(c,0,0,'story',14,next))
     for(const [pin,fill] of [[w.taxi?.phase&&w.taxi.pin,'#27c46f'],[!start&&next,'#2f8bff'],[!w.game&&w.fares?.pin,'#ffcf21'],[!w.game&&w.run?.pin,'#ff5fa2'],[!w.game&&w.errand?.pin,'#3ddc97'],[!w.game&&w.prangli?.pin,'#c8402e']])if(pin){
       // Off the minimap the pin waits on its rim, in the direction to go.
       let u=X(pin.x,pin.z),v=Y(pin.x,pin.z)

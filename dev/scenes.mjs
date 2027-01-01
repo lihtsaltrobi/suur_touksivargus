@@ -43,21 +43,21 @@ try{
   const gone=what=>until(what,async()=>{const l=await Promise.all(pages.map(q=>q.film()));return l.every(s=>!s.act&&!s.film)&&!l[0].view.film&&!!l[0].view.s},6000)
   const ids=[];for(const q of pages.slice(1))ids.push(await q.page.evaluate(()=>g.net.id))
   if(want.has('phone')){
-    await lead.page.evaluate(()=>test.party.show());await sleep(900);await picture('telefon-lugu',lead)
-    say(await lead.page.evaluate(()=>!document.querySelector('#phoneApps button[data-app=brigaad]:not([hidden])')),'one app in the phone: no tile for Brigaad')
-    await lead.page.locator('#storyApp button',{hasText:'Brigaad'}).first().click();await sleep(400);await picture('telefon-brigaad',lead)
-    await lead.page.locator('#phoneBack').click();say(await lead.page.evaluate(()=>g.phoneApp.app)==='story','back leads from Brigaad to Lugu')
+    await lead.page.evaluate(()=>test.party.show());await sleep(900);await picture('kaart-missioonid',lead)
+    say(await lead.page.evaluate(()=>!document.querySelector('#phoneApps button[data-app=story]')&&!!document.querySelector('#phoneApps button[data-app=brigaad]')),'the phone has Brigaad and no Lugu')
+    await lead.page.locator('#mapSideBody button',{hasText:'Brigaad'}).first().click();await sleep(400);await picture('telefon-brigaad',lead)
+    await lead.page.locator('#phoneBack').click();say(await lead.page.evaluate(()=>document.getElementById('atlas').open&&!g.phoneApp.open),'back leads from Brigaad to the map')
   }
   for(const [i,id] of ids.entries()){
     await lead.page.evaluate(id=>test.party.send({invite:id}),id);const q=pages[i+1];await until(q.name+' is asked',()=>q.page.evaluate(()=>test.party.asks.length>0))
-    if(!i&&want.has('phone')){await q.page.evaluate(()=>test.party.show());await sleep(700);await picture('telefon-kutse',q)}
+    if(!i&&want.has('phone')){await q.page.evaluate(()=>test.party.show());await sleep(700);await picture('kaart-kutse',q)}
     await q.page.evaluate(()=>test.party.send({yes:test.party.asks[0].id}));await sleep(1700)
   }
   for(const b of bots){await lead.page.evaluate(id=>test.party.send({invite:id}),b.id);await until(b.name+' is asked',()=>b.asks.length>0);b.send({party:{yes:b.asks[0].id}});await sleep(1700)}
   if(want.has('phone')){
-    for(const q of pages)await q.page.evaluate(()=>{if(g.phoneApp.open)g.phoneApp.toggle()})
-    if(pages[1]){const q=pages[1];await q.page.evaluate(()=>test.party.show());await sleep(700);await picture('telefon-koos',q);await q.page.evaluate(()=>g.phoneApp.toggle())}
-  }else for(const q of pages)await q.page.evaluate(()=>{if(g.phoneApp.open)g.phoneApp.toggle()})
+    for(const q of pages)await q.page.evaluate(()=>test.party.hide())
+    if(pages[1]){const q=pages[1];await q.page.evaluate(()=>test.party.show());await sleep(700);await picture('kaart-koos',q);await q.page.evaluate(()=>test.party.hide())}
+  }else for(const q of pages)await q.page.evaluate(()=>test.party.hide())
   await lead.page.evaluate(()=>test.mission.start('proov'));await until('the mission is on',async()=>!!(await lead.film()).view)
   await lead.page.evaluate(()=>test.mission.send({test:{free:true}}));await sleep(600)
   if(want.has('talk')){
@@ -102,7 +102,7 @@ try{
     await until('back, it is told two sentences and sees no scene',()=>q.page.evaluate(()=>/^Lugu seni/.test(test.missionTalk.said.told)&&!test.cutscene.active&&!test.loading.active),60000);await picture('hiljem',q);await q.setup()
     await until('the scene is over for the others',async()=>!(await lead.film()).view.film,30000)
   }
-  if(want.has('phone')){await lead.page.bringToFront();await lead.page.evaluate(()=>test.party.show());await sleep(700);await picture('telefon-praegu',lead);await lead.page.evaluate(()=>g.phoneApp.toggle())}
+  if(want.has('phone')){await lead.page.bringToFront();await lead.page.evaluate(()=>test.party.show());await sleep(700);await picture('kaart-praegu',lead);await lead.page.evaluate(()=>test.party.hide())}
   if(want.has('old')){
     const q=lead;await q.page.bringToFront();await q.page.evaluate(()=>test.mission.leave());await sleep(600)
     say(await q.page.evaluate(()=>{window.single=true;return test.story.play('intro')}),'a scene of one\'s own still starts');await sleep(3500);await picture('vana',q)

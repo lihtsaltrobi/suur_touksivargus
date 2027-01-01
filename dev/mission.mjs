@@ -171,7 +171,7 @@ try{
   const y=pages[0]?await pages[0].page.evaluate(()=>g.p.y):0 // connections know nothing of the ground
   for(let i=real;i<n;i++){const q=await client(o.url,names[i]+tag,{x:at.x+(i%3),z:at.z+1+(i>>1),y});q.route=router(free,refill);bots.push(q)}
   const lead=pages[0]||null,first=lead?await lead.state():null
-  // The party: asked from the phone of the first, answered on the phone of the second.
+  // The party: asked by the first, answered by the second in the panel of the map.
   if(lead){
     for(const q of pages.slice(1)){
       await lead.page.evaluate(()=>test.party.show());await sleep(1300)
@@ -183,7 +183,7 @@ try{
     for(const q of bots){await lead.page.evaluate(id=>test.party.send({invite:id}),q.id);await until(q.name+' is asked',()=>q.asks.length>0);q.send({party:{yes:q.asks[0].id}});await until(q.name+' is in the party',()=>!!q.party);await sleep(1400)}
     if(n>2)await picture('brigaad',lead)
     if(late&&pages[1])await pages[1].go({x:at.x+3000,z:at.z+2600})
-    for(const q of pages)await q.page.evaluate(()=>{if(g.phoneApp.open)g.phoneApp.toggle?.()})
+    for(const q of pages)await q.page.evaluate(()=>test.party.hide())
     await sleep(500);say(/^Alusta: /.test(await lead.offer()||''),'at its place E says: '+await lead.offer())
     // B2109: two of an owner's missions begin in the same yard; only one is open there but on a test server.
     if((await lead.offer())==='Alusta: '+def.title)await lead.press();else await lead.page.evaluate(id=>test.mission.start(id),def.id)

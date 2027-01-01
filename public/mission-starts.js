@@ -14,6 +14,10 @@
 //   found()  whether the player has come upon it; until then the map shows only a „?“ and no name (default: yes)
 //   done()   whether the player has done it: pale on the map
 //   hint     what is said of one not found yet
+//   next()   whether it is the one to do now in its story: it stands out on the map (B2418)
+//   story()  the story it is a part of, {key, name, done, all}: from far off all of a story are one badge
+//   of(), state(), why()   for its card: which part of the story it is, how far it is, why it cannot be begun from here
+//   acts()   what can be done with it from here, before the way there: [[text, fn], …]
 // The map goes by distance only: never sort or mark a mission by what it brings.
 export const kinds={main:'Põhimissioon',side:'Kõrvalmissioon',crew:'Jõugu töö'}
 const all=new Map(),live=new Map()
@@ -32,7 +36,7 @@ export function starts(){
     if(!ask(def,'open',true))return []
     const at=ask(def,'at',null);if(!at||!Number.isFinite(at.x)||!Number.isFinite(at.z))return []
     const done=!!ask(def,'done',false),found=done||!!ask(def,'found',true)
-    return [{kind:'story',mission:def.id,part:def.kind,x:at.x,z:at.z,reach:12,done,found,name:found?def.name:'Keegi ootab abi',rumour:found?'':ask(def,'hint','')||''}]
+    return [{kind:'story',mission:def.id,part:def.kind,x:at.x,z:at.z,reach:12,done,found,name:found?def.name:'Keegi ootab abi',rumour:found?'':ask(def,'hint','')||'',next:!done&&!!ask(def,'next',false),story:ask(def,'story',null)}]
   }).sort((a,b)=>order.indexOf(a.part)-order.indexOf(b.part))
 }
 const people=([a,b])=>a===b?a+(a===1?' mängija':' mängijat'):a+'–'+b+' mängijat'
@@ -41,7 +45,7 @@ export const lasts=m=>'umbes '+(m<60?m+' min':String(Math.round(m/30)/2).replace
 export function card(spot){
   const def=all.get(spot.mission);if(!def)return null
   const facts=[kinds[def.kind],lasts(def.minutes),people(def.players)]
-  if(!spot.found)return {name:spot.name,line:ask(def,'hint','')||'Mine kohale ja uuri, mis lahti on.',facts,gets:'selgub kohapeal',state:'',go:true}
+  if(!spot.found)return {name:spot.name,line:ask(def,'hint','')||'Mine kohale ja uuri, mis lahti on.',facts,gets:'selgub kohapeal',state:'',of:'',why:'',acts:[],go:true}
   const again=!!ask(def,'again',false)
-  return {name:def.name,line:ask(def,'line',''),facts,gets:ask(def,'gets',''),state:spot.done?again?'Tehtud · saab uuesti':'Tehtud':'',go:!spot.done||again}
+  return {name:def.name,line:ask(def,'line',''),facts,gets:ask(def,'gets',''),state:ask(def,'state','')||(spot.done?again?'Tehtud · saab uuesti':'Tehtud':''),of:ask(def,'of',''),why:ask(def,'why',''),acts:ask(def,'acts',[]),go:!spot.done||again}
 }

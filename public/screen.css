@@ -65,6 +65,9 @@ footer:has(#mouseHint:empty){padding-left:.6em}#mouseHint:empty{display:none}
 
 /* ---- The map. */
 #mapButton{left:var(--sl);bottom:var(--sb);width:var(--m);height:var(--m);padding:0;border:4px solid var(--ink);border-radius:50%;background:var(--ink)}
+/* B2418: somebody asks one along, or a new story is on the map. */
+#mapButton .dot{position:absolute;top:5%;right:5%;min-width:20px;padding:0 4px;border-radius:50%;background:var(--red);color:var(--ink);font-size:14px;font-style:normal;font-weight:900;line-height:20px;text-align:center}
+#mapButton .dot:empty{min-width:14px;height:14px;padding:0}
 #mapButton span{position:absolute;top:2%;left:50%;transform:translate(-50%,-50%);border-radius:50%;background:var(--ink);font-size:max(12px,.8em);width:1.8em;line-height:1.8em}
 #mini{display:block;width:100%;height:100%;border-radius:50%}#miniZoom{display:none}
 

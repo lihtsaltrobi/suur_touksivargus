@@ -24,7 +24,7 @@ function where(q,x,z){
 function row(id){
   const li=document.createElement('li'),b=document.createElement('button')
   b.type='button';b.innerHTML='<i></i><b></b><span></span><small></small>'
-  b.onclick=()=>{const r=rows.get(id);if(r?.x!=null)w.map.view(r.x,r.z,Math.max(+$('big').dataset.zoom||4,.2))}
+  b.onclick=()=>{const r=rows.get(id);if(r?.x!=null)w.map.see({x:r.x,z:r.z},Math.max(+$('big').dataset.zoom||4,.2))}
   li.append(b);return {li,b,dot:b.children[0],name:b.children[1],far:b.children[2],what:b.children[3]}
 }
 const set=(el,text)=>{if(el.textContent!==text)el.textContent=text}
