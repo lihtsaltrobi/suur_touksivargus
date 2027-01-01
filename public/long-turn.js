@@ -54,6 +54,12 @@ function busy(me,turn,obstacles,{x,y,z},yaw){
   }
   return false
 }
+// Whether the junction has lights that are on: whoever has red there has a stop line among the obstacles.
+const LIT=25
+function lit({ground:[g]},obstacles){
+  for(const p of obstacles)if(p.stop>0&&!p.zebra&&Math.abs(p.x-g.x)<LIT&&Math.abs(p.z-g.z)<LIT)return true
+  return false
+}
 // Called for each such lorry as it drives, u: its second of the way. How many metres it may go on: Infinity when nothing keeps it. red: a light before it.
 export function goLong(me,u,time,obstacles,at,yaw,red){
   const l=me.list;me.u=u;me.seen=time
@@ -72,6 +78,7 @@ export function goLong(me,u,time,obstacles,at,yaw,red){
   me.asked||=time
   if(time-me.checked>.25){
     me.checked=time
+    if(lit(t,obstacles)){me.passed=true;return Infinity} // others wait enough there as it is
     if(!busy(me,t,obstacles,at,yaw)){me.on=t;me.was=u;me.moved=time;held.add(me);return Infinity}
   }
   // It does not wait for ever: then it goes like any other. (Keeping the others away while it waited made the queues of the town longer.)
