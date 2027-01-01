@@ -7,10 +7,10 @@ import {sweep} from '../public/plough-ground-rules.js'
 import {rng} from '../public/chores-rules.js'
 import * as L from '../public/lumi-rules.js'
 
-// speed: metres a second; sway: how far off the line, metres; blind: how often a car or a post is not seen in time; passes: 1 only goes up.
-export const drivers={osav:{speed:4.5,sway:.08,blind:0,passes:2},tavaline:{speed:4,sway:.22,blind:.06,passes:2},hoolimatu:{speed:4.6,sway:.5,blind:.5,passes:2},pooleli:{speed:4,sway:.22,blind:.06,passes:1}}
+// speed: metres a second, as measured with the real keys and stick (4.35 with the stops for others, night-plough-check.mjs --only wheel); sway: how far off the line, metres; blind: how often a car or a post is not seen in time; passes: 1 only goes up.
+export const drivers={osav:{speed:4.35,sway:.08,blind:0,passes:2},tavaline:{speed:4,sway:.22,blind:.06,passes:2},hoolimatu:{speed:4.5,sway:.5,blind:.5,passes:2},pooleli:{speed:4,sway:.22,blind:.06,passes:1}}
 // Besides the driving: the talk, the way to the tractor and back to the foreman, and turning round at the end, seconds.
-const TALK=25,TURN=18
+const TALK=25,TURN=8
 export function round(s,how,seed=1){
   const r=rng(seed),g=laid(s,DEPTH);r();let time=TALK,last=null,v=LANE
   for(let pass=0;pass<how.passes;pass++){

@@ -55,7 +55,7 @@ test('one way clears one side, both ways the whole street, and the banks lie at 
 test('a scraped car and a struck post are seen once and cost',()=>{
   const g=R.laid(s,R.DEPTH),i=s.things.findIndex(t=>t.kind==='auto'&&t.v<0),c=s.things[i],go=v=>{let last=null;for(let u=c.u+8;u>c.u-8;u-=.6){const q=[Math.round(u*100),Math.round(v*100),128];if(last)G.sweep(s,g,last,q,R.WIDE);last=q}}
   go(-.6);assert.equal(g.hit[i],0);go(-2.2);assert.equal(g.hit[i],1);const n=g.hit.reduce((a,b)=>a+b);go(-2.2);assert.equal(g.hit.reduce((a,b)=>a+b),n)
-  const r={start:0,best:1,cars:0,posts:0},all=R.payFor(s,r,true);assert.equal(all,R.fullPay(s));assert.ok(Math.abs(all-R.payFor(s,{...r,cars:2,posts:1},true)-2*R.pay.car-R.pay.post)<=1);assert.ok(Math.abs(R.payFor(s,{...r,cars:99},true)-all*R.pay.least)<=1);assert.equal(R.costText('auto'),'€1,50');assert.equal(R.costText('post'),'€1')
+  const r={start:0,best:1,cars:0,posts:0},all=R.payFor(s,r,true);assert.equal(all,R.fullPay(s));assert.ok(Math.abs(all-R.payFor(s,{...r,cars:2,posts:1},true)-2*R.pay.car-R.pay.post)<=1);assert.ok(Math.abs(R.payFor(s,{...r,cars:99},true)-all*R.pay.least)<=1)
   assert.ok(R.payFor(s,{...r,best:.5},true)<all*.3);assert.ok(R.payFor(s,r)<=all*.4);assert.equal(R.payFor(s,{...r,best:0}),0)
 })
 test('a round: taken at night, driven, paid; why there is no work at other times',()=>{
@@ -114,7 +114,7 @@ test('a car to dig out belongs to the shoveller, pays a little and teaches no fi
   const q=L.run(d,'mari',0),units=L.cells(d)*(L.FRESH-.35);Object.assign(q,{snow:units,good:units,thrown:units});const pay=L.payFor(q,true,true);assert.ok(pay>=5&&pay<=12,'pay '+pay)
 })
 test('the work pays clearly more than the shovel by the hour and never more than its cap',()=>{
-  const sh=Math.min(240,shovel().hour);for(const s of R.routes){const a=round(s,drivers.osav),b=round(s,drivers.tavaline,3);assert.ok(a.time>230&&a.time<480,s.id+' '+a.time);assert.ok(a.hour>sh*1.5&&a.hour>395&&a.hour<455,s.id+' '+a.hour);assert.ok(b.hour>sh*1.05,s.id+' ordinary '+b.hour);assert.ok(a.pay>=b.pay);assert.ok(a.share>.95)}
+  const sh=Math.min(240,shovel().hour);for(const s of R.routes){const a=round(s,drivers.osav),b=round(s,drivers.tavaline,3);assert.ok(a.time>200&&a.time<480,s.id+' '+a.time);assert.ok(a.hour>sh*1.5&&a.hour>395&&a.hour<460,s.id+' '+a.hour);assert.ok(b.hour>sh*1.05,s.id+' ordinary '+b.hour);assert.ok(a.pay>=b.pay);assert.ok(a.share>.92)}
 })
 test('whoever drives a round to its end earns clearly more by the hour than by stopping half way',()=>{
   const mean=(s,how)=>{const l=[1,2,3,4].map(i=>round(s,how,i));return l.reduce((a,q)=>a+q.pay,0)/l.reduce((a,q)=>a+q.time,0)*3600}

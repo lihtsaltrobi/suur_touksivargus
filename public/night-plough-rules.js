@@ -19,7 +19,7 @@ export const reach={see:210,hear:250,talk:3,take:14,back:20,warn:90,far:160}
 export const times={idle:5*60e3,gone:75e3,off:8e3,clean:5*60e3,layer:25e3}
 // metre: euros for a metre of street cleared on both sides; past: for each parked car on the way; done: as many times that again for a street
 // that is whole with the tractor back, so that stopping half way never pays as well; the rest comes off, down to `least` of it.
-export const pay={metre:.0256,past:.04,done:1.5,car:1.5,post:1,least:.3,most:60}
+export const pay={metre:.0248,past:.02,done:1.5,car:1,post:1,least:.3,most:60}
 
 const texts={
   vasara:{who:'Teemeister Uno',ask:'Lumi tuli tööle varem kui mina. Traktor on soe, tänav mitte.',thanks:'Nii sirge vall. Peaaegu kahju, et hommikul keegi sinna pargib.'},
@@ -54,12 +54,14 @@ export const START=-7
 export function tractorAt(s){const [x,z]=world(s,START,LANE),a=angleAt(s,0);return {x,z,a:headingOf(Math.cos(a),Math.sin(a))}}
 export function bossAt(s){const [x,z]=world(s,...s.boss),t=tractorAt(s);return {x,z,a:headingOf(t.x-x,t.z-z)}}
 
-// The way of a good driver: the middle of one's own half, nearer to the middle of the street past a car. dir: 1 up, -1 back; gives v.
+// The way of a good driver: the middle of one's own half, nearer to the middle of the street past a car: ROOM metres are left to it, since a
+// tractor at full speed strays up to half a metre from the line (dev/night-plough-check.mjs --only wheel). dir: 1 up, -1 back; gives v.
+const ROOM=.65
 const ways=new Map()
 export function lane(s,u,dir){
   const key=s.id+dir;let l=ways.get(key)
   if(!l){
-    l=Float32Array.from({length:Math.ceil(s.len)+41},(_,i)=>{let v=LANE;for(const t of s.things)if(!t.soft&&t.v*dir>0){const past=Math.abs(i-20-dir*1.2-t.u)-t.w/2;if(past<12)v=Math.min(v,Math.abs(t.v)-t.d/2-WIDE-.5+Math.max(0,past-3)*.22)}return v*dir})
+    l=Float32Array.from({length:Math.ceil(s.len)+41},(_,i)=>{let v=LANE;for(const t of s.things)if(!t.soft&&t.v*dir>0){const past=Math.abs(i-20-dir*1.2-t.u)-t.w/2;if(past<13)v=Math.min(v,Math.abs(t.v)-t.d/2-WIDE-ROOM+Math.max(0,past-3)*.18)}return v*dir})
     ways.set(key,l)
   }
   const i=Math.max(0,Math.min(l.length-1.001,u+20)),k=Math.floor(i);return l[k]+(l[k+1]-l[k])*(i-k)
@@ -98,7 +100,6 @@ export function payFor(s,r,whole=false){
 }
 export const payText=()=>{const l=routes.map(fullPay);return '€'+Math.min(...l)+'–€'+Math.max(...l)}
 
-export const costText=kind=>'€'+(pay[kind==='auto'?'car':'post']).toFixed(2).replace('.00','').replace('.',',')
 
 // ---- What to do next, for the line of the task. d: done(); u: metres up the street; down: whether the blade is.
 export function next(s,d,u,down){

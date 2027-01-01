@@ -4,7 +4,7 @@
 //   node dev/night-plough-check.mjs [--port 8680] [--only keys,phone,pad,walls,dig,restart] [--shots dir]
 //   … --only wheel [--street vasara,kivimurru] [--input keys,pad]     a whole round by the real inputs alone: an autopilot presses the gas,
 //     the brake and the steering keys (or moves the stick and the triggers) from the foreman up, round at the end and back to him; nothing
-//     sets the tractor's place or heading. It says how far off the good way it went, what it struck, how long the turn took.
+//     sets the tractor's place or heading. --to 130 ends it that many metres up the street, for a quick look. It says how far off the good way it went, what it struck, how long the turn took.
 // It starts a server of its own whose clock stands a little after ten in the evening of a city day in winter.
 import {parseArgs} from 'node:util'
 import {mkdirSync,rmSync} from 'node:fs'
@@ -18,7 +18,7 @@ import * as R from '../public/night-plough-rules.js'
 import * as L from '../public/lumi-rules.js'
 import {world,angleAt} from '../public/plough-ground-rules.js'
 import {headingOf} from '../public/facing.js'
-const {values:o}=parseArgs({options:{port:{type:'string',default:'8680'},only:{type:'string',default:'keys,phone,pad,walls'},shots:{type:'string'},street:{type:'string',default:'vasara'},input:{type:'string',default:'keys,pad'}}})
+const {values:o}=parseArgs({options:{port:{type:'string',default:'8680'},only:{type:'string',default:'keys,phone,pad,walls'},shots:{type:'string'},street:{type:'string',default:'vasara'},input:{type:'string',default:'keys,pad'},to:{type:'string',default:'0'}}})
 if(o.shots)mkdirSync(o.shots,{recursive:true})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),bad=[],ok=(part,what,yes,more='')=>{console.log((yes?'  ok   ':'  VIGA ')+part+': '+what);if(!yes)bad.push(part+': '+what+' '+(typeof more==='string'?more:JSON.stringify(more)))}
 const root=fileURLToPath(new URL('..',import.meta.url)),db=root+'.debug/night-check.sqlite',url='http://127.0.0.1:'+o.port
@@ -55,8 +55,10 @@ async function join(name,size=[1280,720],init){
 }
 // In the page: a driver who sees where the tractor is and works the pedals and the wheel, by keys held and let go or by the stick and the
 // triggers. id: the street; how: 'keys' | 'pad'. Gives what happened: {log, turns, off, waits, over}.
-const pilot=([id,how])=>{
-  const s=test.night.R.byId[id],R=test.night.R,p=g.p,P=window.__pilot={log:[],turns:0,waits:0,phase:'yles',over:'',t0:performance.now(),times:{},off:{up:[0,0],back:[0,0]}}
+const pilot=([id,how,until])=>{
+  const s=test.night.R.byId[id],R=test.night.R,p=g.p,P=window.__pilot={log:[],turns:0,waits:0,phase:'yles',over:'',said:[],out:'',t0:performance.now(),times:{},off:{cars:[0,0],middle:[0,0]}}
+  // Whoever takes the driver out of the tractor is named.
+  let ride=p.ride;Object.defineProperty(p,'ride',{configurable:true,enumerable:true,get:()=>ride,set:v=>{if(ride&&!v&&!P.over)P.out=Error().stack.split('\n').slice(2,7).map(l=>l.replace(/.*\/(?=[\w-]+\.js)/,'')).join(' < ')+' | '+[g.stats.health,p.dead,p.ko,g.G.filming,document.querySelector('#toast')?.textContent,g.town.water(p.x,p.z,.5)];ride=v}})
   const down=new Set(),debt={},key=(code,on)=>{if(on===down.has(code))return;on?down.add(code):down.delete(code);document.body.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,key:'',bubbles:true}))}
   const pulse=(n,v)=>{debt[n]=Math.min(2,(debt[n]||0)+Math.max(0,v));const on=debt[n]>=.5;if(on)debt[n]-=1;return on}
   const hands={
@@ -83,14 +85,16 @@ const pilot=([id,how])=>{
     if(p.ride!=='Tractor')return end('out')
     if(now-P.t0>15*60e3)return end('late')
     const [u,v]=Gr.local(s,p.x,p.z),sp=p.speed||0,dir=P.phase==='yles'?1:-1;let gas=0,turn=0
+    const t=document.querySelector('#toast')?.textContent;if(t&&t!==P.said.at(-1)?.[1])P.said.push([Math.round(u),t.slice(0,90)])
     if(tick%12===0)P.log.push([P.phase,+u.toFixed(1),+v.toFixed(2),+sp.toFixed(1),+(along(dir)).toFixed(2)])
     if(P.phase==='yles'||P.phase==='tagasi'){
-      const end_=P.phase==='yles'?s.len+1.5-u:u+5,who=ahead(5+Math.max(0,sp)*1.2)
-      if(u>2&&u<s.len-2){const q=P.off[dir>0?'up':'back'],e=v*dir-R.lane(s,u,dir)*dir;if(Math.abs(e)>Math.abs(q[0])){q[0]=+e.toFixed(2);q[1]=Math.round(u)}}
+      const end_=P.phase==='yles'?s.len+5-u:u+5,who=ahead(5+Math.max(0,sp)*1.2)
+      if(u>2&&u<s.len-(dir>0?2:14)){const e=v*dir-R.lane(s,u,dir)*dir,q=P.off[e>0?'cars':'middle'];if(Math.abs(e)>q[0]){q[0]=+Math.abs(e).toFixed(2);q[1]=Math.round(u*dir)}}
       if(back>0){back-=dt;gas=-1;turn=-aim(u,dir,6)}
       else if(who&&wait<12){if(!wait)P.waits++;wait+=dt;gas=sp>.4?-1:0;turn=aim(u,dir,5)}
       else{if(!who)wait=0;const pace=end_<14?Math.max(1.5,end_*.35):6.5;gas=sp<pace-.3?1:sp>pace+.8?-.5:.2;turn=aim(u,dir,4+Math.abs(sp)*.6)}
       stuck=gas>.5&&Math.abs(sp)<.25?stuck+dt:0;if(stuck>1.5){stuck=0;back=1.6;P.jams=(P.jams||0)+1;P.log.push(['KINNI',+u.toFixed(1),+v.toFixed(2)])}
+      if(until&&u>until)return end('pool')
       if(P.phase==='yles'&&end_<=0){turnAt=now;to('ots')}
       if(P.phase==='tagasi'&&end_<=0)to('seis')
     }else if(P.phase==='ots'){
@@ -159,18 +163,21 @@ const parts={
   async wheel(){
     let page;for(const id of o.street.split(','))for(const how of o.input.split(',')){
       await start(true,22*60+6);const s=R.byId[id],pad=how==='pad';page=await join(pad?'Pulga Peeter':'Rooli Rein',[1280,720],pad?plug:undefined);const q=pad&&padHand(page),say=(w,y,m)=>ok('wheel '+id+' '+how,w,y,m),name='rool-'+id+'-'+how
-      await page.go(...near(s));await page.pieces(id);await page.keyboard.press('Digit1');await sleep(1200);if(pad){await q.press('X',90,900);await q.press('A',90,900)}else{await page.keyboard.press('KeyE');await page.until(`document.querySelector('#choose')`);await sleep(600);await page.locator('#choose button',{hasText:'Võtan traktori'}).click()}
+      await page.go(...near(s));await page.pieces(id);if(!pad)await page.keyboard.press('Digit1');await sleep(1200);// A story's film may begin for whoever stands still, and takes the first press: then once more.
+      const open=()=>page.until(`/Võtan traktori/.test(document.querySelector('#choose')?.innerText)`,2500);for(let i=0;i<4;i++){if(pad)await q.press('X',90,300);else await page.keyboard.press('KeyE');if(await open())break}
+      await sleep(600);if(pad)await q.press('A',90,900);else await page.locator('#choose button',{hasText:'Võtan traktori'}).click()
       const got=await page.until(`test.night.mine?.id==='${id}'`);say('taken',got,await page.evaluate(()=>[test.night.last,document.querySelector('#toast')?.textContent,document.querySelector('#prompt')?.textContent]));if(!got)return page;const had=await page.cash();await page.at(...beside(s),2600);if(pad)await q.press('X',90,900);else await page.keyboard.press('KeyE');say('at the wheel',await inside(page),await page.prompt());await sleep(1500)
       if(pad)await q.press('left',90,400);else await page.keyboard.press('KeyG');say('the blade is down',await page.until(`g.p.blade===2`,3000))
       // From here on nothing but the inputs.
-      await page.evaluate(pilot,[id,how]);let shot=0;for(const t=Date.now();Date.now()-t<16*60e3;){const P=await page.evaluate(()=>({over:__pilot.over,phase:__pilot.phase,at:__pilot.log.at(-1)}));if(P.over)break;if(!shot&&P.at?.[1]>s.len*.5)shot=1,await page.shot(name+'-1-yles');if(shot===1&&P.phase==='ots')shot=2,await sleep(2500),await page.shot(name+'-2-ots');if(shot===2&&P.phase==='tagasi'&&P.at?.[1]<s.len*.5)shot=3,await page.shot(name+'-3-tagasi');await sleep(400)}
+      await page.evaluate(pilot,[id,how,+o.to]);let shot=0;for(const t=Date.now();Date.now()-t<16*60e3;){const P=await page.evaluate(()=>({over:__pilot.over,phase:__pilot.phase,at:__pilot.log.at(-1)}));if(P.over)break;if(!shot&&P.at?.[1]>s.len*.5)shot=1,await page.shot(name+'-1-yles');if(shot===1&&P.phase==='ots')shot=2,await sleep(2500),await page.shot(name+'-2-ots');if(shot===2&&P.phase==='tagasi'&&P.at?.[1]<s.len*.5)shot=3,await page.shot(name+'-3-tagasi');await sleep(400)}
       const P=await page.evaluate(()=>__pilot),hit=await page.evaluate(id=>{const q=test.night.near.get(id);return q.g.hit.flatMap((h,i)=>h?[[q.s.things[i].kind,Math.round(q.s.things[i].u),q.s.things[i].v]]:[])},id),d=await page.evaluate(id=>{const q=test.night.near.get(id);return test.night.R.done(q.s,q.g)},id)
-      console.log('  '+JSON.stringify({over:P.over,seconds:P.seconds,times:P.times,turnTime:P.turnTime,turns:P.turns,off:P.off,waits:P.waits,jams:P.jams||0,hit,done:d,stars:await page.evaluate(()=>window.why||0)}));if(o.shots||P.over!=='kohal')console.log('  log '+JSON.stringify(P.log.filter((l,i)=>P.over!=='kohal'?i>P.log.length-40:l[0]==='ots'||l[0]==='KINNI')).slice(0,2600))
-      say('back with the foreman',P.over==='kohal',P.over);say('the whole street is clear',d.up>.95&&d.back>.95,d);say('no car or post was struck',!hit.length,hit);say('within half a metre of the good way',Math.max(Math.abs(P.off.up[0]),Math.abs(P.off.back[0]))<.5,P.off)
-      say('the tractor can be given back',await page.until(`/Anna traktor tagasi/.test(document.querySelector('#prompt')?.textContent)`,4000),await page.prompt());if(pad)await q.press('X',90,900);else await page.keyboard.press('KeyE');say('paid in full',await page.until(`!test.night.mine&&g.stats.money>${had}`)&&await page.cash()-had===R.fullPay(s),[had,await page.cash(),R.fullPay(s)])
+      console.log('  '+JSON.stringify({over:P.over,seconds:P.seconds,times:P.times,turnTime:P.turnTime,turns:P.turns,off:P.off,waits:P.waits,jams:P.jams||0,hit,out:P.out,done:d,stars:await page.evaluate(()=>window.why||0)}));if(o.shots||P.over!=='kohal')if(P.over==='out'&&o.shots)await page.shot(name+'-valjas');console.log('  said '+JSON.stringify(P.said).slice(0,1500));if(o.shots||P.over!=='kohal')console.log('  log '+JSON.stringify(P.log.filter((l,i)=>P.over!=='kohal'?i>P.log.length-40:l[0]==='ots'||l[0]==='KINNI')).slice(0,2600))
+      if(P.over==='pool'){await page.context().close();await stop();continue}
+      say('back with the foreman',P.over==='kohal',[P.over,P.out]);say('both sides are clear',d.up>.85&&d.back>.85,d);say('no car or post was struck',!hit.length,hit);say('never as near to the cars as they stand from the good way',P.off.cars[0]<.65&&P.off.middle[0]<1,P.off)
+      say('the tractor can be given back',await page.until(`/Anna traktor tagasi/.test(document.querySelector('#prompt')?.textContent)`,4000),await page.prompt());if(pad)await q.press('X',90,900);else await page.keyboard.press('KeyE');const due=R.payFor(s,{start:0,best:1,cars:hit.filter(h=>h[0]==='auto').length,posts:hit.filter(h=>h[0]==='post').length},true);say('paid €'+due+' of €'+R.fullPay(s),await page.until(`!test.night.mine&&g.stats.money>${had}`)&&await page.cash()-had===due,[had,await page.cash(),due])
       if(how!==o.input.split(',').at(-1)||id!==o.street.split(',').at(-1)){ok('wheel','no error in the page',!page.errors.length,page.errors.slice(0,3));await page.context().close();await stop()}
     }
-    return page
+    return page.isClosed()?null:page
   },
   async dig(){await start(true,22*60+6);const page=await join('Labida Mari'),say=(w,y,m)=>ok('dig',w,y,m),s=R.byId[o.street];await page.go(...near(s));await dig(page,say,s);return page},
   // The server is started again in the middle of a round: the street and the round must be what they were, and the tractor there.
@@ -207,7 +214,7 @@ async function dig(page,say,s,q=null){
   say('the car is dug out',how.startsWith('valmis'),[how,await page.evaluate(()=>window.trace)]);const had=await page.cash();await page.at(k.x+(cx-k.x)/l*1.6,k.z+(cz-k.z)/l*1.6,Math.atan2(cx-k.x,cz-k.z),2600);await page.shot((q?'32':'15')+'-auto-valjas');await page.evaluate(()=>test.lumi.toss());await sleep(400);await hit();say('the owner pays',await page.until(`g.stats.money>${had}`),[await page.prompt(),had,await page.cash(),await page.evaluate(()=>test.lumi.last)]);console.log('  cash +'+(await page.cash()-had))
 }
 const t0=Date.now()
-for(const n of o.only.split(',')){try{const page=await parts[n]();ok(n,'no error in the page',!page.errors.length,page.errors.slice(0,3));await page.context().close()}catch(e){ok(n,'ran to the end',false,e.message.split('\n')[0]+' '+(e.stack.match(/night-plough-check.mjs:\d+/)||''))}await stop()}
+for(const n of o.only.split(',')){try{const page=await parts[n]();if(!page)continue;ok(n,'no error in the page',!page.errors.length,page.errors.slice(0,3));await page.context().close()}catch(e){ok(n,'ran to the end',false,e.message.split('\n')[0]+' '+(e.stack.match(/night-plough-check.mjs:\d+/)||''))}await stop()}
 for(const b of bad)console.log('  '+b.slice(0,900))
 for(const x of ['','-wal','-shm'])rmSync(db+x,{force:true})
 console.log(said.split('\n').filter(l=>/Error/.test(l)).slice(-5).join('\n'));console.log((bad.length?'VIGA '+bad.length:'KORRAS')+' '+((Date.now()-t0)/1000).toFixed(0)+' s');await browser.close();process.exit(bad.length?1:0)

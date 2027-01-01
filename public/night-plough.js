@@ -148,7 +148,7 @@ onPrompt(76.365,()=>{
 onPrompt(77.95,()=>{
   if(!near.size||!onFoot())return false
   // One's own tractor comes before the traffic that waits beside it: E there would steal a car.
-  const v=mine&&net.state['ride:'+mine.ride];if(v&&!v.owner&&v.wear!==3&&!v.fell&&distance(v)<3.4)return ask('E','Istu traktorisse',()=>getIn(v))
+  const v=mine&&net.state['ride:'+mine.ride];if(v&&!v.owner&&v.wear!==3&&!v.fell&&!v.sank&&distance(v)<3.4)return ask('E','Istu traktorisse',()=>getIn(v))
   for(const q of near.values())if(q.boss&&!isDown(q.boss.g)&&distance(q.boss.g.position)<reach.talk)return ask('E','Räägi · '+q.s.who,()=>talk(q))
   return false
 })
@@ -156,7 +156,7 @@ onPrompt(77.95,()=>{
 // ---- At the wheel: plough-street.js moves the blade, this says on which street.
 function struck(q){
   const t=q.s.things,was=q.marked||[],i=q.g.hit.findIndex((h,i)=>h&&!was[i]);q.marked=q.g.hit.slice();if(i<0)return
-  toast(pick(R.scraped[t[i].kind])+' · −'+R.costText(t[i].kind));if(t[i].kind==='post')stand(q)
+  toast(pick(R.scraped[t[i].kind])+' · −€'+(t[i].kind==='auto'?R.pay.car:R.pay.post));if(t[i].kind==='post')stand(q)
 }
 lent.own=()=>atWheel()?{ride:mine.ride,type:'traktor',wide:R.WIDE,lent:true}:null
 lent.place=()=>{const q=spot();return q?.known&&atWheel()&&far(q.s,p.x,p.z)<7?q:null}
