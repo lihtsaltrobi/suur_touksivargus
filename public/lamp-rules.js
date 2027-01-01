@@ -97,7 +97,7 @@ export const pool=(across,along)=>{const x=across*BEAM.wide/2,w=LONE.wide/2;retu
 // double what is there; added, a car facing the camera washed the road white. Their size in metres (long down the
 // road, wide across; a single front lamp's smaller) and level against the lamp's colour, less on snow (winter.js
 // cover). B1225 had 30 × 17 m (16 × 8) at .55, the rear lamps' 3.4 × 3.2 at .5.
-export const BEAM={long:20,wide:10,smallLong:11,smallWide:5.5,level:.32,rearLong:3.4,rearWide:3.2,rear:.3,snow:.6,night:2.6}
+export const BEAM={long:20,wide:10,smallLong:11,smallWide:5.5,level:.32,rearLong:3.4,rearWide:3.2,rear:.3,snow:.6,night:3.1}
 // B2267: one lamp's own patch, for the vehicles within NEAR metres of the camera: it starts as wide as the lens, right in front
 // of that lamp, and opens towards the far end, so the road shows two patches that melt into one some metres on. across -1..1
 // over LONE.wide metres, along 0..1; two of them side by side are as bright as the pair's one patch (pool) is there.

@@ -19,8 +19,8 @@ export const SOURCES={
   bulb:{colour:[1,.68,.36],size:.02,rise:.16,fall:.22,level:.72},
   halogen:{colour:[1,.84,.6],size:.014,rise:.09,fall:.14,level:1},
   xenon:{colour:[.82,.92,1],size:.012,rise:.03,fall:.05,flare:.45,settle:3.2,level:1.18},
-  projector:{colour:[.92,.97,1],size:.05,rise:.03,fall:.05,flare:.5,settle:2.4,level:1.15}, // a small bright lens with the lamp behind it
-  led:{colour:[.9,.96,1],size:.018,rise:0,fall:0,level:1.15},
+  projector:{colour:[1,.98,.93],size:.05,rise:.03,fall:.05,flare:.5,settle:2.4,level:1.15}, // a small bright lens with the lamp behind it
+  led:{colour:[.95,.98,1],size:.018,rise:0,fall:0,level:1.15},
   ledstrip:{colour:[.93,.98,1],size:.03,rise:0,fall:0,level:.3},
   sodium:{colour:[1,.55,.2],size:.12,rise:4,fall:.3,level:1},
   neon:{colour:[1,.2,.12],size:.02,rise:.05,fall:.05,level:.3},

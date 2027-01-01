@@ -72,7 +72,7 @@ export const active=a=>a.density>least.density&&(a.halos>least.light||a.rays>lea
 // metres, where the sum peaks.
 // B2410: a beam's core is a lens and not a street lamp's globe; keep: what is left of a low beam over its cut-off.
 export const LAMP={power:12,spill:.3,edge:-.25,range:9,reach:90}
-export const BEAM={power:7,spill:.05,edge:.9,range:18,reach:70,droop:.1,core:.22,keep:.12}
+export const BEAM={power:7,spill:.05,edge:.9,range:18,reach:70,droop:.1,core:.22,keep:.12,apart:[14,22]}
 export const CORE=.4
 // The scattering's forward lean (Henyey-Greenstein g): a lamp's halo is brightest looking into it, the sun's glow
 // round the sun. Normalised so an even scatter is 1.
@@ -181,27 +181,34 @@ const int B[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
 float bayer(ivec2 p){p&=3;return (float(B[p.y*4+p.x])+.5)/16.;}
 // lightAt: the position (world) and 1/range; lightWay: the cone's axis and its edge's cosine; lightColor: the colour ×
 // level × power × weight and the spill (cone above). B2410: lightSide: from there to the right one of a car's two lamps (0: a lamp by itself) and the
-// sine of the way up over which nothing shines. The light of the pair is summed for the lamp nearer to the ray and the other's put on
-// top by its distance, so a car is one light in the list and yet has two cones, each from its own glass.
-vec3 lampLight(int i,vec3 eye,vec3 dir,float len,float sigma){
-  vec3 L=lightAt[i].xyz-eye;float t0=dot(L,dir),fall=lightAt[i].w;
-  vec3 S=lightSide[i].xyz;float core=${(CORE*CORE).toFixed(4)},both=1.;
-  if(lightSide[i].w<5.)core=${(BEAM.core**2).toFixed(4)};
-  if(dot(S,S)>1e-4){
-    vec3 M=L-S;L+=S;t0=dot(L,dir);float t1=dot(M,dir),h0=max(dot(L,L)-t0*t0,0.)+core,h1=max(dot(M,M)-t1*t1,0.)+core;
-    both=.5+.5*sqrt(min(h0,h1)/max(h0,h1));if(h1<h0){L=M;t0=t1;}
-  }
-  float h=sqrt(max(dot(L,L)-t0*t0,0.)+core),a=atan(-t0/h),b=atan((len-t0)/h);
-  if(b<=a)return vec3(0.);
+// sine of the way up over which nothing shines. A car is one light in the list and has two cones all the same, each from its
+// own glass: close by (BEAM.apart, metres) both are summed, further off the one nearer to the ray, and the other put on top by its distance.
+float lampSum(int i,vec3 L,vec3 dir,float len,float sigma,int taps){
+  float t0=dot(L,dir),fall=lightAt[i].w;
+  float core=lightSide[i].w<5.?${(BEAM.core**2).toFixed(4)}:${(CORE*CORE).toFixed(4)},h=sqrt(max(dot(L,L)-t0*t0,0.)+core),a=atan(-t0/h),b=atan((len-t0)/h);
+  if(b<=a)return 0.;
   vec3 axis=lightWay[i].xyz;float edge=lightWay[i].w,spill=lightColor[i].w,sum=0.;
-  for(int k=0;k<TAPS;k++){
-    float t=t0+h*tan(a+(b-a)*(float(k)+.5)/float(TAPS));
+  for(int k=0;k<taps;k++){
+    float t=t0+h*tan(a+(b-a)*(float(k)+.5)/float(taps));
     vec3 p=dir*t-L;float r=max(length(p),1e-4);vec3 u=p/r;
     float lobe=spill+(1.-spill)*smoothstep(edge,(edge+1.)*.5,dot(u,axis));
     lobe*=1.-${(1-BEAM.keep).toFixed(2)}*smoothstep(0.,.05,u.y-lightSide[i].w);
     sum+=lobe*hg(-dot(u,dir),lamp_g)*exp(-sigma*(t+r)-r*fall);
   }
-  return lightColor[i].rgb*both*sigma*(b-a)/h*sum/float(TAPS);
+  return (b-a)/h*sum/float(taps);
+}
+vec3 lampLight(int i,vec3 eye,vec3 dir,float len,float sigma){
+  vec3 L=lightAt[i].xyz-eye,S=lightSide[i].xyz;float sum=0.;
+  if(dot(S,S)<1e-4)sum=lampSum(i,L,dir,len,sigma,TAPS);
+  else{
+    vec3 A=L+S,B=L-S;float far=smoothstep(${BEAM.apart[0].toFixed(1)},${BEAM.apart[1].toFixed(1)},length(L));
+    if(far<1.)sum=(1.-far)*.5*(lampSum(i,A,dir,len,sigma,TAPS*2)+lampSum(i,B,dir,len,sigma,TAPS*2));
+    if(far>0.){
+      float ta=dot(A,dir),tb=dot(B,dir),ha=max(dot(A,A)-ta*ta,0.)+${(BEAM.core**2).toFixed(4)},hb=max(dot(B,B)-tb*tb,0.)+${(BEAM.core**2).toFixed(4)};
+      sum+=far*(.5+.5*sqrt(min(ha,hb)/max(ha,hb)))*lampSum(i,ha<hb?A:B,dir,len,sigma,TAPS);
+    }
+  }
+  return lightColor[i].rgb*sigma*sum;
 }
 void main(){
   ivec2 q=clamp(ivec2(gl_FragCoord.xy)*2,ivec2(0),ivec2(full)-1);

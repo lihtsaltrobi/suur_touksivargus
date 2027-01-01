@@ -218,8 +218,9 @@ export const LAMP={
 }
 // B2410: the headlights of the nearest cars: one place in the list for the two lamps of a car. Its light is counted from the one nearer
 // to the surface, ahead only (the cone's cosines) and, over the cut-off of a low beam (so many metres of sine soft), no more than keep.
-// power: a metre off; rank: they count as further off than a street lamp; near: metres from the camera, for how many cars at most.
-export const CAR={power:30,reach:24,cone:[.84,.975],soft:.035,keep:.12,rank:1.9,near:36,most:3}
+// road: a headlight sends the less down the steeper it goes, so the road is lit evenly and not
+// burnt out under the bumper: this share of it on the ground, times the metres squared. power: a metre off; rank: they count as further off than a street lamp; near: metres from the camera, for how many cars at most.
+export const CAR={power:30,reach:24,cone:[.84,.975],soft:.035,keep:.12,road:.022,rank:1.9,near:36,most:3}
 // Signs and adverts: their light a metre off, metres they reach, metres out from the wall. Dimmer than lamps, and they
 // give way to them (near-light.js offer: rank makes them count as further off).
 export const SIGNS={letters:{power:3.2,reach:8},box:{power:4.5,reach:9},neon:{power:5,reach:9},light:{power:4,reach:7},shelter:{power:3,reach:6},
@@ -275,7 +276,7 @@ export function lampOn(q,at,n){
   if(d>=q.reach||!d)return 0
   const k=(n.x*v.x+n.y*v.y+n.z*v.z)/d,w=1-(r/(q.reach*q.reach))**2,[a,b]=LAMP.flat
   if(k<=0)return 0
-  const ground=1-smooth(a,b,n.y)*(1-smooth(...LAMP.rise,at.y-q.foot-LAMP.slope*d))*(1-LAMP.ground)
+  const low=smooth(a,b,n.y)*(1-smooth(...LAMP.rise,at.y-q.foot-LAMP.slope*d)),ground=q.dx||q.dz?1-low*(1-Math.min(1,r*CAR.road)):1-low*(1-LAMP.ground)
   return k*w*w/(r+LAMP.soft)*(q.hood?smooth(...LAMP.hood,v.y/d):1)*ground*beam
 }
 // B1249: the plain surfaces (NEAR_PLAIN: no clear coat, sheen or the like) take three.js's own answer to a light
@@ -303,8 +304,9 @@ if ( nearLights[ 0 ].x > 0.0 && roomIn < 1.0 ) {
 		float r = dot( v, v ), w = 1.0 - r * r / ( a.w * a.w * a.w * a.w ), d = sqrt( r ), k = dot( v, nearNormal ) / d;
 		if ( w > 0.0 && k > 0.0 ) {
 			v /= d;
-			w *= w / ( r + ${F(LAMP.soft)} ) * ( 1.0 - roomIn ) * ( 1.0 - nearFlat * ( 1.0 - smoothstep( ${F(LAMP.rise[0])}, ${F(LAMP.rise[1])}, cameraPosition.y + nearAt.y - b.w - ${F(LAMP.slope)} * d ) ) );
-			if ( c.w > 0.0 ) { float up = fract( c.w ) * 2.0 - 1.0; w *= smoothstep( ${F(CAR.cone[0])}, ${F(CAR.cone[1])}, - dot( v, c.xyz ) ) * ( 1.0 - ${F(1-CAR.keep)} * smoothstep( up, up + ${F(CAR.soft)}, - v.y ) ); }
+			float low = nearFlat * ( 1.0 - smoothstep( ${F(LAMP.rise[0])}, ${F(LAMP.rise[1])}, cameraPosition.y + nearAt.y - b.w - ${F(LAMP.slope)} * d ) );
+			w *= w / ( r + ${F(LAMP.soft)} ) * ( 1.0 - roomIn ) * ( 1.0 - low );
+			if ( c.w > 0.0 ) { float up = fract( c.w ) * 2.0 - 1.0; w *= mix( 1.0, min( r * ${F(CAR.road)}, 1.0 ), low * ${F(1/(1-LAMP.ground))} ) / ( 1.0 - low ) * smoothstep( ${F(CAR.cone[0])}, ${F(CAR.cone[1])}, - dot( v, c.xyz ) ) * ( 1.0 - ${F(1-CAR.keep)} * smoothstep( up, up + ${F(CAR.soft)}, - v.y ) ); }
 			if ( a.w > 0.0 ) w *= smoothstep( ${F(LAMP.hood[0])}, ${F(LAMP.hood[1])}, v.y );
 			#ifdef NEAR_PLAIN
 			w *= k;
