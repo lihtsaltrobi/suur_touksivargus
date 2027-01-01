@@ -239,6 +239,8 @@ function waits(o,c,st,q,t,dt,free){
   c.stuck=(c.stuck||0)+dt
   const queued=hit?.of?.ferry&&!hit.of.ferry.stuck||hit?.queued
   if(c.stuck>1.6&&!queued&&t>(c.honkAt||0)){const d=Math.hypot(q.x-p.x,q.z-p.z);if(d<70)honk(d,c.car.actor.position);c.honkAt=t+3.5+c.i%4}
+  // One of the town's that stands on and on may be waiting for this very car: past it then, where there is room.
+  if(c.stuck>12&&hit?.ride&&!hit.of?.ferry&&!q.deck&&st.s>0&&!(t<(c.tryAt||0))){c.tryAt=t+5;around(o,c,st,q,t)}
 }
 const tries=[[-2.6,0],[2.6,0],[-3.4,0],[3.4,0],[-4.4,0],[4.4,0],[-3,1.6],[3,1.6],[-4.2,1.6],[4.2,1.6],[-4.2,3.5],[4.2,3.5]]
 function around(o,c,st,q,t){
