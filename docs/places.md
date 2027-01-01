@@ -46,6 +46,12 @@ The roofs are in `public/country-roof-rules.js`: two slopes of corrugated sheet 
 
 `node dev/houses-check.mjs` draws ten farms and five small towns by a fixed seed (`--places`), counts the types per kind of place (`--count`), compares every house of Tallinn, Tartu and Pärnu with another checkout (`--cities`) and measures the building time (`--build`). `tests/country-houses.test.mjs` holds the rules.
 
+### Cars in the yards (B2434)
+
+`yardOf()` gives the places for cars with the drive (`cars`: x, z, heading): one beside the house, a second beside it or behind it on a long drive. Where there is room some homes have a roof on posts or a garage with its door up. In the big cities only the one-family houses (`yard-cars-rules.js family()`) get a drive and a car, nothing else of a yard; a front garden's fence has a gap there (`streets.js driveNear`).
+
+`public/yard-cars-rules.js` says which home has a car and what kind: as mixed as the traffic of the place, and by an old farmhouse every other one is a countryside car, one kind to a tile. `public/yard-cars.js` puts them on the tile as parked cars (`parked-cars.js`): they turn real beside the player, and come and go with the hour (`parked-hours-rules.js`, use `yard`). `tests/yard-cars.test.mjs` walks real squares of nine towns: no car in a wall, on a street, in a tree, a fence or another car.
+
 ## Checking
 
 `node dev/country-check.mjs --url http://127.0.0.1:PORT` counts people, adverts, furniture and zebras in the running game at places drawn by a fixed seed. Give `--url` twice to compare two versions; `--places` only lists them. `tests/country.test.mjs` holds the rules.
