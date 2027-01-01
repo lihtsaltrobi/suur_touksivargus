@@ -1,7 +1,7 @@
 // B2394: how the kind `cellar` (mission-cellar.js) looks: a cellar of brick vaults that stands there for those who are in the chase only, its doors, what is kept in each room,
 // the runner with his lantern, and the baron's green light where he saw him last, seen through the walls; its words and what E does.
 import {T,group,box,cyl,orb,sign,bake,dispose} from './art.js'
-import {C,doors,doorAt,across,roomAt,roomOf,place} from './mission-cellar.js'
+import {C,doors,doorAt,across,roomAt,roomOf,place,clear} from './mission-cellar.js'
 import {rival,sample} from './mission-cast.js'
 import {stepNpc} from './npc-motion.js'
 import {fires} from './light-kit.js'
@@ -12,7 +12,21 @@ import {G,p,net,outside,distance,floor,onFrame,testApi} from './game.js'
 const brick=0x9c6450,mortar=0x7d5142,lime=0xd9d0bd,flag=0x6e6a64,wood=0x7a5636,dark=0x4b3524,iron=0x33363a,L=C.cols*C.w,D=C.rows*C.h
 let here=null // the cellar one is in: its walls, its ceiling
 // After rides.js has gathered the walls (200): these are there for its guests alone.
-onFrame(201.4,()=>{if(!here||distance(here.d.at)>60)return;G.walls.push(...here.walls);for(const q of here.doors)if(q.shut)G.walls.push(q.wall);G.lids=(G.lids||[]).concat(here.lid)})
+onFrame(201.4,()=>{
+  const inside=!!here&&roomOf(here.d,p)>=0;G.cellar=inside;if(here)here.g.visible=inside // from above there is only the court (prompts.js: nothing is sprayed on these walls)
+  if(!inside)return
+  G.quick=G.elapsed
+  // The step puts one on the court's ground, and that is lower here and there than the cellar's floor: up onto it, or the floor holds one as a wall does.
+  if(p.y<here.y)p.y=here.y
+  G.walls.push(...here.walls)
+  here.doors.forEach((q,k)=>{
+    if(!q.shut)return
+    // One who stands in the door as it shuts is moved to the side one is on, or the leaf would hold one fast.
+    const to=clear(here.d,k,p);if(to)Object.assign(p,to)
+    G.walls.push(q.wall)
+  })
+  G.lids=(G.lids||[]).concat(here.lid)
+})
 
 // ---- What is kept in a room, by its number; u, v: its corner, sx, sz: which way the room lies from there.
 const shelf=(g,w,rows,put)=>{for(const x of [-w/2,w/2])box(g,dark,x,.95,0,.07,1.9,.42);for(let r=0;r<rows;r++){const y=.3+r*.52;box(g,wood,0,y,0,w,.05,.42);put(r,y+.025)}}
@@ -28,7 +42,7 @@ function built(d){
   // The floor is level, over the highest of the ground there.
   let y=-1e9;for(let i=0;i<=6;i++)for(let j=0;j<=4;j++){const q=place(d,(i/6-.5)*L,(j/4-.5)*D),h=floor(q.x,q.z);if(h>y&&h<p.y+3)y=h}
   y+=.05
-  const g=group(outside,d.at.x,y,d.at.z,d.at.a),walls=[],H=C.high,W=C.wall,ca=d.at.a
+  const g=group(outside,d.at.x,y,d.at.z,d.at.a),walls=[],names=[],H=C.high,W=C.wall,ca=d.at.a
   const wall=(u,v,w,t,h=H)=>{const q=place(d,u,v);walls.push(solid(q.x,q.z,w,t,y+h,ca))}
   const face=(u,v,w,t)=>{box(g,brick,u,H/2,v,w,H,t);box(g,lime,u,.45,v,w+(w>t?0:.05),.9,t+(w>t?.05:0));wall(u,v,w,t)}
   box(g,flag,0,-.2,0,L+W,.4,D+W)
@@ -44,12 +58,13 @@ function built(d){
     for(const s of [-1,1]){const a=box(g,lime,u+s*C.w*.34,H-.05,v,C.w*.4,.1,C.h);a.rotation.z=s*-.32;const b=box(g,mortar,u,H-.1,v+s*C.h*.36,C.w*.5,.1,C.h*.3);b.rotation.x=s*.3}
     // What is kept there stands in the corner, where no way goes; its name on the wall above.
     const [name,make]=kept[i],cu=u+(c%2?-1:1)*(C.w/2-1.35),up=r<2?-1:1,cv=v+up*(C.h/2-.6),o=group(g,cu,0,cv,up>0?Math.PI:0);make(o);wall(cu,cv,1.9,.8,1.1)
-    sign(o,name,0,2.12,-.36,1.5,.34,'#e9e2cf','#3b2c22')
+    names.push([name,cu,cv,up>0?Math.PI:0])
   }
   box(g,0x3a302a,0,H+.3,0,L+W,.3,D+W) // over it all: no sky
   const lid=(()=>{const q=solid(d.at.x,d.at.z,L+W,D+W,y+H+.4,ca);q.base=y+H-.05;const r=Math.hypot(L,D)/2;return Object.assign(q,{minX:q.x-r,maxX:q.x+r,minZ:q.z-r,maxZ:q.z+r})})()
   const ground=solid(d.at.x,d.at.z,L+W,D+W,y,ca);walls.push(ground)
   bake(g,'cellar')
+  for(const [name,u,v,a] of names){const o=group(g,u,0,v,a);sign(o,name,0,2.12,-.36,1.5,.34,'#e9e2cf','#3b2c22')} // after it: what is baked has no writing
   // The doors: their hinge at the side of the gate; open they lie along the wall.
   const leaf=doors.map((q,k)=>{
     const [u,v]=doorAt(k),long=across(k),w=C.gate,h=group(g,u+(long?0:-w/2),0,v+(long?-w/2:0),long?-Math.PI/2:0),o=group(h)
@@ -69,19 +84,19 @@ export const cellarArts={cellar({d}){
       const y=own.y
       s.shut.forEach((on,i)=>{const q=own.doors[i];if(q.shut!==!!on){q.shut=!!on;if(distance(q.at)<30)sound.thud(on?1.6:.8)}q.k+=((on?0:1)-q.k)*Math.min(1,dt*11);q.o.rotation.y=-1.62*q.k})
       // A candle burns in the three rooms nearest to one; the others are dark.
-      const near=Array.from({length:C.cols*C.rows},(_,i)=>place(d,...roomAt(i))).sort((a,b)=>distance(a)-distance(b));candles.forEach((q,i)=>Object.assign(q,{x:near[i].x,y:y+2,z:near[i].z,foot:y,power:(i?5:8)*(1+.08*Math.sin(time*9+i*2))}))
+      const near=Array.from({length:C.cols*C.rows},(_,i)=>place(d,...roomAt(i))).sort((a,b)=>distance(a)-distance(b));candles.forEach((q,i)=>Object.assign(q,{x:near[i].x,y:y+2,z:near[i].z,foot:y,power:(i?26:42)*(1+.08*Math.sin(time*9+i*2))}))
       s.r.forEach(([n,room,slip],i)=>{
         const q=sample(i,now,dt);if(!q)return
-        const c=runs[i]??=(()=>{const c=rival(d.names[i],i,{dress:'suvi'});c.coat=box(c.actor,0xe8762c,0,1.1,0,.56,.56,.36);c.hat=box(c.actor,0x2b3a55,0,1.78,0,.34,.16,.36);c.light=lamp();c.ghost=halo(0x6ff0b4);c.ghost.material.depthTest=false;c.ghost.renderOrder=9;outside.add(c.ghost);return c})()
+        const c=runs[i]??=(()=>{const c=rival(d.names[i],i,{dress:'suvi'});c.coat=box(c.actor,0xe8762c,0,1.1,0,.56,.56,.36);c.hat=box(c.actor,0x2b3a55,0,1.78,0,.34,.16,.36);c.light=lamp();c.ghost=halo(0x1fe07c);c.ghost.material.depthTest=false;c.ghost.renderOrder=9;outside.add(c.ghost);return c})()
         c.g.position.set(q.x,y,q.z);c.g.rotation.y=q.a;stepNpc(c.pose,time,i);c.coat.visible=n<1;c.hat.visible=n<2
         const j=c.actor.userData.joints;if(n>=C.grips)for(const k of [0,1]){j.arms[k].rotation.set(2.7,0,k?.25:-.25);j.forearms[k].rotation.set(.2,0,0)}else if(q.st==='work'){j.legs[1].rotation.x=.9+.7*Math.sin(time*9);j.arms[0].rotation.set(.9,0,-.3)}
-        Object.assign(c.light,{x:q.x,y:y+1.1,z:q.z,foot:y,power:n>=C.grips?6:12*(1+.1*Math.sin(time*13))})
+        Object.assign(c.light,{x:q.x,y:y+1.1,z:q.z,foot:y,power:n>=C.grips?24:48*(1+.1*Math.sin(time*13))})
         // Where the baron saw him last: a green light that no wall hides.
-        const seen=room>=0&&n<C.grips;c.ghost.visible=seen;if(seen){const at=place(d,...roomAt(room));c.ghost.position.set(at.x,y+1.5+.12*Math.sin(time*2),at.z);c.ghost.scale.setScalar(1.1+.12*Math.sin(time*3));c.ghost.material.opacity=roomOf(d,p)===room?.15:.7}
+        const seen=room>=0&&n<C.grips;c.ghost.visible=seen;if(seen){const at=place(d,...roomAt(room));c.ghost.position.set(at.x,y+1.5+.12*Math.sin(time*2),at.z);c.ghost.scale.setScalar(3.4+.3*Math.sin(time*3));c.ghost.material.opacity=roomOf(d,p)===room?.15:.7}
       })
       const all=s.r.reduce((a,q)=>a+q[0],0);if(got>=0&&all>got){sound.ping();sound.thud(1)}got=all
     },
-    clear(){if(here===own)here=null;for(const q of candles)fires.delete(q);for(const c of runs)if(c){fires.delete(c.light);c.ghost.removeFromParent();c.ghost.material.dispose();dispose(c.g)}if(own)dispose(own.g)}
+    clear(){if(here===own){here=null;G.cellar=false}for(const q of candles)fires.delete(q);for(const c of runs)if(c){fires.delete(c.light);c.ghost.removeFromParent();c.ghost.material.dispose();dispose(c.g)}if(own)dispose(own.g)}
   }
 }}
 

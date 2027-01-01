@@ -138,6 +138,7 @@ export function showSpare(){const rows=spare();if(rows.length)open(rows)}
 onFrame(309,()=>{if(!menu?.open)return seldom;if(!valid())menu.close()})
 onKey(33,e=>{
   if(e.code!=='KeyE')return
+  if(!G.action&&G.elapsed-G.quick<.5)return true // B2394: a grab a moment too early, in a chase, opens no list over it; ☰ has it
   const rows=plain(current())
   if(!rows.length||bare())return // B2436: with nothing here E does nothing; the map, the phone and the rest have their own keys
   e.preventDefault()

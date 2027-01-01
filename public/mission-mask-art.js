@@ -95,6 +95,7 @@ export const maskArts={
     return {
       cast:()=>runs.filter(Boolean).map((c,i)=>({i,x:c.g.position.x,z:c.g.position.z})),from:i=>runs[i]?.g.position,
       draw(s,now,time,v,m,body){
+        G.quick=G.elapsed
         const dt=Math.min(.1,Math.max(.001,time-last));last=time;gate.draw(now)
         d.sheets.forEach((q,i)=>{
           const o=hung[i]??=(()=>{const g=group(outside,q.x,0,q.z,i*1.9),c=group(g),b=group(g);sheet(c);bake(c,'sheets:hung');pole(b);bake(b,'sheets:pole');b.visible=false;return {g,c,b,k:0}})()

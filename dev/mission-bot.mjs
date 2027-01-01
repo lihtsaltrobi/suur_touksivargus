@@ -95,9 +95,9 @@ function play(v,m,me,mates,now,foes,of){
     if(pick.cellar)return {}
     const i=s.r.findIndex((r,i)=>r[0]<CELLAR.grips&&(s.r.length<2||i===(m-1)%s.r.length||s.r[(m-1)%s.r.length][0]>=CELLAR.grips)),f=foes.get(i),shut=s.shut;if(!f)return {}
     const here=roomOf(d,me),there=roomOf(d,f);if(gap(me,f)<2&&now>s.r[i][2])return {act:say({do:'grab'},i)}
-    if(here<0||here===there)return {...go(f,1),raw:true}
+    if(here<0)return {};if(here===there)return {...go(f,1),raw:true}
     const l=steps([there],shut,2),k=doors.reduce((b,q,k)=>{if(!q.includes(here))return b;const v=l[q[0]===here?q[1]:q[0]]+(shut[k]?2:0);return v<b.v?{v,k}:b},{v:1e9,k:-1}).k,p=place(d,...doorAt(k)),n=doors[k][0]===here?doors[k][1]:doors[k][0]
-    const back=doors.findIndex((q,j)=>j!==k&&!shut[j]&&q.includes(here)&&gap(me,place(d,...doorAt(j)))<2.4&&gap(me,place(d,...doorAt(j)))>.9);if(back>=0&&m===1&&mates.size<2)return {act:say({do:'door'},back)}
+    const back=doors.findIndex((q,j)=>j!==k&&!shut[j]&&q.includes(here)&&gap(me,place(d,...doorAt(j)))<2.1&&gap(me,place(d,...doorAt(j)))>.9);if(back>=0&&m===1&&mates.size<2)return {act:say({do:'door'},back)}
     if(shut[k])return gap(me,p)<2?{act:say({do:'door'},k)}:{...go(p,1.4),raw:true}
     return {...go(gap(me,p)<.5?place(d,...roomAt(n)):p,.3),raw:true}
   }

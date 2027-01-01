@@ -1,6 +1,6 @@
 // B2394: „Valetuli“, the story of Hiiumaa: its kinds of work and its missions played by the server's own words.
 import {wake} from '../public/mission-wake.js'
-import {cellar,doors,doorAt,roomAt,roomOf,flee,place as cellarPlace,steps as roomSteps} from '../public/mission-cellar.js'
+import {cellar,clear,doors,doorAt,roomAt,roomOf,flee,place as cellarPlace,steps as roomSteps} from '../public/mission-cellar.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {world,party} from './mission-world.mjs'
@@ -222,6 +222,18 @@ test('cellar: a grip only from near by, two he gets out of and the doors fly ope
   for(let n=2;n<4;n++){t=Math.max(t,r.slip+1);on();assert.equal(cellar.act(s,dark,q,{do:'grab',i:0},t),'ok')}
   assert.ok(cellar.tick(s,dark,[q],t+100,.1,{}).done)
   const late=cellar.begin(dark,{players:1,now:0});assert.ok(cellar.tick(late,dark,[],dark.secs*1000+1,.1,{}).lost)
+})
+test('cellar: whoever stands above it in the court is led down to where one begins, and only then',()=>{
+  const s=cellar.begin(dark,{players:1,now:0}),out={m:1,room:'city',up:true,near:true,...cellarPlace(dark,0,30)};let t=0,led=null
+  for(let i=0;i<60&&!led;i++)led=cellar.tick(s,dark,[out],t+=100,.1,{}).bring?.[0]
+  assert.ok(t>3000);assert.equal(led.m,1);assert.equal(roomOf(dark,led.to),10)
+  for(let i=0;i<60;i++)assert.ok(!cellar.tick(s,dark,[{...out,...led.to}],t+=100,.1,{}).bring?.length)
+})
+test('cellar: a door that shuts moves whoever stands in it to their own side',()=>{
+  doors.forEach((_,k)=>{for(const off of [-.2,.1]){
+    const [u,v]=doorAt(k),x=doors[k][1]-doors[k][0]===1,q=cellarPlace(dark,u+(x?off:.3),v+(x?.3:off)),to=clear(dark,k,q)
+    assert.ok(to);assert.ok(Math.abs(Math.hypot(to.x-q.x,to.z-q.z)-(.5-Math.abs(off)))<1e-6);assert.equal(clear(dark,k,to),null);assert.equal(roomOf(dark,to),roomOf(dark,q))
+  }})
 })
 test('cellar: he runs through open doors only, and kicks a shut one open when nobody comes',()=>{
   const s=cellar.begin(dark,{players:1,now:0}),r=s.r[0],walls=[];let t=0

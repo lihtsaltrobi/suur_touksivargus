@@ -26,7 +26,7 @@ export const G={
   pitch:.126,vehicleLook:0,aimSide:0,shake:0,
   // Weapon: chosen slot, trigger and aim buttons, zoom 0…1, heat, recoil still to settle, sight line.
   selected:0,fireHeld:false,aimHeld:false,zoom:0,heat:0,kicked:0,lastShot:-1,sight:{y:0,drop:0},
-  elapsed:0,action:undefined,indoor:null,trained:false,leader:undefined,venueDoor:undefined,objective:undefined,minutes:0,
+  elapsed:0,quick:-9,action:undefined,indoor:null,trained:false,leader:undefined,venueDoor:undefined,objective:undefined,minutes:0,
   // B2290: the line of the task (goal-lines.js). id: what it is about, a key of `about` in goal-rules.js; every module says its line
   // through this, so that a press on it can tell what it is. What a nearer matter takes the place of waits as `under` in ☰.
   goalId:'',under:'',underId:'',

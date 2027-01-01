@@ -103,7 +103,7 @@ onPrompt(170,()=>G.venueDoor&&!G.venueDoor.live&&distance(G.venueDoor)<2.4&&ask(
   ui.place(door.places)
 }))
 onPrompt(220,()=>{
-  const spot=G.grounded&&net.online&&!G.indoor&&!G.tower&&!still(p.x,p.z)&&wallSpot(p,wallsBy(G.walls,p.x,p.z,3.1)) // B1529: not on a room's walls inside a house
+  const spot=G.grounded&&net.online&&!G.indoor&&!G.tower&&!G.cellar&&!still(p.x,p.z)&&wallSpot(p,wallsBy(G.walls,p.x,p.z,3.1)) // B1529: not on a room's walls inside a house
   if(spot)return ask('T',G.wall?'Graffiti · hoia Space, et ronida':'Graffiti',()=>{
     releaseMouse()
     ui.graffiti((text,color)=>{
