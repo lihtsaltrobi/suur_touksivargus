@@ -12,6 +12,8 @@ import * as P from './hiiu-place.js'
 import * as X from './hiiu-cross-rules.js'
 import {cross,heap} from './hiiu-things.js'
 import {waterbed} from './sea.js'
+import {waysBy} from './squares-rules.js'
+import {nearer} from './shapes.js'
 import {layHouse} from './lot-art.js'
 import * as S from './hiiu-spit.js'
 import * as H from './hiiu-houses.js'
@@ -49,4 +51,9 @@ part([Math.min(...xs)-60,Math.min(...zs)-60,Math.max(...xs)+60,Math.max(...zs)+6
   if(!snow)for(const [x,z,w] of S.pebbles)if(P.owns(t,x,z)&&dry(x,z)){S.pebble(s,x,y(x,z),z,w);if(++n%60===0&&late())yield}
   for(const [x,z,h] of S.grass)if(P.owns(t,x,z)&&dry(x,z)){S.tuft(s,x,y(x,z),z,h);if(++n%60===0&&late())yield}
   const c=S.cairn;if(P.owns(t,c.x,c.z)){S.pile(s,c.x,y(c.x,c.z),c.z,c,snow);t.props.push(post(c.x,c.z,c.r*.8,y(c.x,c.z)+c.h))}
+})
+// ---- The avenue of Suuremõisa.
+part([-102560,62800,-102230,62945],function*(t){
+  for(const [x,z] of P.avenue)if(Math.abs(x-t.x)<155&&Math.abs(z-t.z)<155)t.keep.push([x,z,3.6])
+  const wood=P.avenue.filter(([x,z])=>P.owns(t,x,z)&&!waysBy(t.ways||[],x,z).some(w=>nearer(w.line,x,z,w.width/2+.9)));if(wood.length)grove(t.g,wood,(x,z)=>t.height(x,z),(x,z,top)=>t.props.push(post(x,z,.45,top)))
 })

@@ -1,7 +1,7 @@
 // B2378: the houses of Hiiumaa outside Kärdla, each in its own frame (hiiu-place.js lots: u along its front, v out of it, y up from its floor). Drawn from the parts of
 // town-kit.js. env: {base: how deep the foot goes, snow, g(u,v): the ground there, sign, lamp}. Pure geometry: no three.js; tests/hiiumaa.test.mjs.
 import {thatch,stoneFence,colours} from './old-farm-kit.js'
-import {SNOW,ring,flat,plate,pane,arched,door,steps,stop} from './town-kit.js'
+import {SNOW,ring,flat,plate,pane,arched,door,steps,stop,chimney,spread,tub} from './town-kit.js'
 import {cross} from './hiiu-things.js'
 
 const LIME=0xe6e2d6,STAIN=0xcdc6b4,SHINGLE=0x85817a
@@ -97,4 +97,69 @@ export function leiger(s,{base,snow}){
   // The right arm holds the boulder on the shoulder, the left swings.
   L([-.5,2.82,.03],[-.86,2.5,.2],.16,.13);L([-.86,2.5,.2],[-.72,3.08,.3],.13,.1);L([.5,2.82,.03],[.72,2.25,-.14],.16,.13);L([.72,2.25,-.14],[.74,1.75,.08],.12,.1);s.lathe(BRONZE,.74,.1,[[y+1.56,.06],[y+1.66,.12],[y+1.78,.09]],6)
   for(const [a,b,h,r] of [[-.56,0,3.3,.46]]){const n=8,q=[[-.34,.6],[-.08,1],[.18,.86],[.36,.4]].map(([v,k])=>Array.from({length:n},(_,i)=>{const t=i*2*Math.PI/n,o=r*k*(.86+.28*s.r());return [a+Math.cos(t)*o,y+h+v,b+Math.sin(t)*o]}));for(let j=1;j<4;j++)for(let i=0;i<n;i++){const e=(i+1)%n;s.quad(q[j-1][i],q[j][i],q[j][e],q[j-1][e],0x6a5c45,.75+.35*s.r())}for(let i=1;i<n-1;i++){s.tri(q[3][0],q[3][i+1],q[3][i],snow?SNOW:0x6a5c45,1.1);s.tri(q[0][0],q[0][i],q[0][i+1],0x54482f,.7)}}
+}
+// ---- Suuremõisa: the manor of the Stenbocks and later Ungern-Sternbergs, white, two floors under a high mansard roof of red tiles, a wing on each side of the court.
+const TILES=0xb0482c,STUCCO=0xeeebe2,FRAME=0x8f8a78
+// A roof of four slopes over [u0,u1,v0,v1] through [y, how far in from the walls]…, in rows of tiles.
+export function mansard(s,[u0,u1,v0,v1],rings,{tone=TILES,snow=false,row=.72,col=1.5}={}){
+  const P=(y,i)=>[[u0+i,y,v1-i],[u1-i,y,v1-i],[u1-i,y,v0+i],[u0+i,y,v0+i]],mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t)
+  for(let j=1;j<rings.length;j++){
+    const [ya,ia]=rings[j-1],[yb,ib]=rings[j],n=Math.max(1,Math.round(Math.hypot(yb-ya,ib-ia)/row)),A=P(ya,ia),B=P(yb,ib)
+    for(let r=0;r<n;r++)for(let k=0;k<4;k++){
+      const e=(k+1)%4,a=mix(A[k],B[k],r/n),b=mix(A[e],B[e],r/n),c=mix(A[e],B[e],(r+1)/n),d=mix(A[k],B[k],(r+1)/n),l=Math.hypot(b[0]-a[0],b[2]-a[2]),m=Math.max(1,Math.round(l/col));a[1]+=.05;b[1]+=.05
+      for(let i=0;i<m;i++)s.quad(mix(a,b,i/m),mix(a,b,(i+1)/m),mix(d,c,(i+1)/m),mix(d,c,i/m),snow&&(j>1||k===2)?SNOW:tone,(r%2?.95:1.02)*(.9+.2*s.r()))
+    }
+  }
+  const [y,i]=rings[0],U=P(y-.03,i);s.quad(U[3],U[2],U[1],U[0],0x9a9382,.72)
+}
+const cornice=(s,W,y)=>{for(const k of 'senw'){const f=W[k];plate(s,f,-.18,f.l+.18,y-.42,y-.2,STUCCO,.18,.96);plate(s,f,-.32,f.l+.32,y-.2,y,STUCCO,.34,1)}}
+export function mois(s,{base,snow,g}){
+  const B=[-21.6,23.9,-17,2.7],W=ring(...B),F=.9,top=F+8.1,mid=1.15,o={trim:FRAME,rim:.12,cols:2,rows:3}
+  for(const k of 'senw'){const f=W[k];washed(s,f,0,f.l,-base,F,0xd2ccbd,.07,.3);washed(s,f,0,f.l,F,top,STUCCO,0,.03)}
+  // Thirteen bays, the middle three stand a little forward under the pediment.
+  const M=ring(mid-5.1,mid+5.1,2.7,2.95);for(const k of 'sew')washed(s,M[k],0,M[k].l,-base,top,STUCCO,0,.03)
+  const bays=[...spread(5,-20,mid-6.9),...spread(3,mid-3.2,mid+3.2),...spread(5,mid+6.9,22.3)]
+  for(const [i,u] of bays.entries()){const mine=i>4&&i<8,f=mine?M.s:W.s;if(i!==6)pane(s,f,f.at(u),F+.85,1.15,2.05,o);pane(s,f,f.at(u),F+4.95,1.15,1.95,o);if(!mine)flat(s,f,f.at(u)-.55,f.at(u)+.55,.16,.62,0x2c3a42,.8,.09)}
+  door(s,M.s,M.s.at(mid),F,1.5,2.75,{tone:0x6e3323,trim:0xa59e8c,kind:'glass'})
+  for(const u of bays.filter((_,i)=>i%2===0&&Math.abs(bays[i]-.5)>7))for(const y of [F+.85,F+4.95])pane(s,W.n,W.n.at(u),y,1.15,2,o)
+  for(const [k,l] of [['e',[-14.2,-10.3]],['w',[-14.5,-10.6,-6.7]]])for(const v of l)for(const y of [F+.85,F+4.95])pane(s,W[k],W[k].at(v),y,1.15,2,o)
+  for(const v of [-7,-1])pane(s,W.e,W.e.at(v),F+4.95,1.15,1.95,o)
+  cornice(s,W,top);mansard(s,B,[[top,-.55],[top+3.1,2],[top+3.25,1.75],[top+6.3,9.75]],{snow})
+  // The pediment with its oval window, and its own small roof back into the big one.
+  const y0=top+.02,h=2.35,R=5.55,v=3.3,tri=(r,hh,y,vv,c,k)=>s.tri([mid-r,y,vv],[mid+r,y,vv],[mid,y+hh,vv],c,k);tri(R,h,y0,v,0xd8d3c6,1);tri(R-.95,h-.55,y0+.2,v+.02,STUCCO,1)
+  for(const e of [-1,1]){const a=[mid+e*(R+.1),y0-.02,v+.12],b=[mid,y0+h+.05,v+.12],c=[mid,y0+h+.05,-.1],d=[mid+e*(R+.1),y0-.02,2.2],q=e>0?[a,d,c,b]:[a,b,c,d];s.quad(...q,snow?SNOW:TILES,.95);const u=e>0?[[mid,y0+h-.18,v+.12],[mid+R+.1,y0-.25,v+.12],a,b]:[[mid-R-.1,y0-.25,v+.12],[mid,y0+h-.18,v+.12],b,a];s.quad(...u,0xd8d3c6,1)}
+  s.box(0xd8d3c6,mid,y0-.13,v-.12,R*2+.3,.24,.5)
+  for(const [r,c,z] of [[1.25,FRAME,.05],[1,0x232a30,.07]]){const n=12;for(let i=0;i<n;i++){const a=i*2*Math.PI/n,b=(i+1)*2*Math.PI/n;s.tri([mid,y0+.95,v+z],[mid+Math.cos(a)*.62*r,y0+.95+Math.sin(a)*.44*r,v+z],[mid+Math.cos(b)*.62*r,y0+.95+Math.sin(b)*.44*r,v+z],c)}}
+  for(const u of [-9.4,-3,5.2,11.6])chimney(s,u,-7.15,top+5,top+8.2,{w:1.5,d:1.1,tone:0xe9e6dc})
+  // The stair tower behind.
+  const Q=[-.6,5.2,-21.7,-17],T=ring(...Q);for(const k of 'enw')washed(s,T[k],0,T[k].l,-base,14.6,0xd9d6cd,0,.2);for(const y of [1.4,5.2,8.6])pane(s,T.n,T.n.l/2,y,1.1,1.6,{...o,trim:0x3c3a34});pane(s,T.n,T.n.l/2,11.5,2.1,2.3,{...o,trim:0x3c3a34,cols:3})
+  {const m=2.3,r=3.3,y=14.6,H=1.9,c=snow?SNOW:0x4a4d4f;for(const e of [-1,1]){const a=[m+e*r,y-.2,-22.1],b=[m,y+H,-22.1],p=[m,y+H,-12],q=[m+e*r,y-.2,-12];s.quad(...e>0?[a,b,p,q]:[a,q,p,b],c,.9);s.quad(...e>0?[a,q,p,b]:[a,b,p,q],0x3a3a38,.6)}s.tri([m+2.9,y,-21.72],[m-2.9,y,-21.72],[m,y+H-.25,-21.72],0xd9d6cd)
+    for(const e of [-1,1]){const f=e>0?[[5.2,top,-17],[5.2,top,-12],[5.2,14.6,-12],[5.2,14.6,-17]]:[[-.6,top,-12],[-.6,top,-17],[-.6,14.6,-17],[-.6,14.6,-12]];if(e>0)f.reverse();else f.reverse();s.quad(...f,0xd9d6cd,.95)}}
+  const Z=ring(-5.4,-.6,-21,-17),z=ring(23.9,28.7,-11.3,-5.4);for(const k of 'nw')washed(s,Z[k],0,Z[k].l,-base,3.2,STUCCO,0,.2);for(const k of 'sen')washed(s,z[k],0,z[k].l,-base,3.4,STUCCO,0,.15)
+  s.quad([-5.7,3.1,-21.3],[-5.7,4.1,-16.9],[-.6,4.1,-16.9],[-.6,3.1,-21.3],snow?SNOW:0x4a4d4f,.9);s.quad([23.9,4.4,-5.1],[29,3.3,-5.1],[29,3.3,-11.6],[23.9,4.4,-11.6],snow?SNOW:TILES,.95)
+  // The wings, one floor under the same roof; the left one has a life under its tiles.
+  for(const [i,w] of [[0,[-33,-18.8,-3.4,21.8]],[1,[19.8,33,-2.6,20.3]]].entries()){
+    const [id,q]=w,X=ring(...q),e=4.3,len=q[3]-q[2],wide=q[1]-q[0];for(const k of 'senw'){const f=X[k];washed(s,f,0,f.l,-base,.5,0xd2ccbd,.06,.3);washed(s,f,0,f.l,.5,e,STUCCO,0,.03)}
+    for(const u of spread(3,q[0]+2.6,q[1]-2.6))pane(s,X.s,X.s.at(u),1.3,1.15,1.85,o)
+    for(const k of 'ew')for(const vv of spread(6,q[2]+(k===(i?'w':'e')?7.4:2.2),q[3]-2)){if(k===(i?'w':'e')&&Math.abs(vv-12.8)<1.3){door(s,X[k],X[k].at(vv),.45,1.2,2.3,{tone:0x6e3323,trim:0xa59e8c});continue}pane(s,X[k],X[k].at(vv),1.3,1.1,1.85,o)}
+    for(const u of spread(3,q[0]+3,q[1]-3))pane(s,X.n,X.n.at(u),1.3,1.1,1.85,o)
+    cornice(s,X,e);mansard(s,q,[[e,-.45],[e+2.5,1.5],[e+2.62,1.3],[e+5,wide/2-.1]],{snow})
+    chimney(s,(q[0]+q[1])/2,(q[2]+q[3])/2+(i?4:-2),e+4.2,e+6.5,{w:1.1,d:.9,tone:0xe9e6dc})
+    if(!i)for(const [k,l] of [['e',[4,10,16]],['s',[-29.4,-25.9,-22.4]]])for(const c of l)luke(s,q,k,c,e+.5,snow)
+  }
+  // The terrace: broad steps between walls of limestone with pillars on them.
+  const H=F-.06;s.box(0xa8a294,mid,H/2-base/2,4.6,9.4,H+base,3.2);stop(s,mid,4.6,9.4,3.2,H,0)
+  for(let i=0;i<5;i++){const y=H-(i+1)*.17,d=6.2+.36*i;s.box(0xb4aea0,mid,(y-base)/2,d+.18,6.4,y+base,.36,0,0,.92+.06*(i%2));stop(s,mid,d+.18,6.4,.36,y,0)}
+  for(const e of [-1,1]){s.box(0x9c9686,mid+e*3.95,.28,7.1,1.5,1.35+base*.4,1.8);stop(s,mid+e*3.95,7.1,1.5,1.8,.95,0);s.box(0x8f897a,mid+e*4.3,1.25,7.6,.8,.9,.8);s.box(0xa8a294,mid+e*4.3,1.75,7.6,1,.14,1);if(!snow)tub(s,mid+e*3.1,H,5.6,{r:.34})
+    // A low wall round the lawn in the court.
+    const V=10.2;for(let j=0;j<4;j++){const u=mid+e*(5.6+j*2.6),y=g(u,V);s.box(0x9c9686,u,y+.2,V,2.6,.95,.55,0,0,.9+.12*s.r());stop(s,u,V,2.6,.55,y+.65,0)}const u=mid+e*4.3,y=g(u,V);s.box(0x8f897a,u,y+.5,V,.85,1.5,.85);s.box(0xa8a294,u,y+1.3,V,1.05,.16,1.05);stop(s,u,V,.85,.85,y+1.35,0)}
+  // The clipped hedge before the court, a gap for the way in; the pole for the flag.
+  for(const e of [-1,1])for(let j=0;j<9;j++){const u=mid+e*(4.2+j*3),V=27.5,y=g(u,V);s.box(snow?0xdfe6e6:0x3f5f33,u,y+.55,V,3.04,1.5,1,0,0,.85+.25*s.r(),.06);stop(s,u,V,3,.9,y+1.2,0)}
+  {const u=mid-8,V=16,y=g(u,V);s.pole(0xe9e7e0,[u,y-.3,V],[u,y+11,V],.06,6);stop(s,u,V,.2,.2,y+10,0)}
+}
+// A dormer in the steep part of a mansard: a small window under an arched tin roof.
+function luke(s,[u0,u1,v0,v1],k,c,y,snow){
+  const f={e:ring(u0,u1-.25,v0,v1).e,s:ring(u0,u1,v0,v1-.25).s}[k],d=f.at(c);for(const e of [-1,1])s.quad(...(q=>e>0?q:q.reverse())([f.P(d+e*.62,y,0),f.P(d+e*.62,y,-1.4),f.P(d+e*.62,y+1.35,-1.4),f.P(d+e*.62,y+1.35,0)]),STUCCO,.85)
+  flat(s,f,d-.62,d+.62,y,y+1.35,STUCCO);pane(s,f,d,y+.25,.8,.9,{trim:FRAME,cols:2,rows:2,sill:false});const q=i=>{const a=Math.PI*i/4;return [d-Math.cos(a)*.75,y+1.3+Math.sin(a)*.32]}
+  for(let i=0;i<4;i++){const [a,ya]=q(i),[b,yb]=q(i+1);s.quad(f.P(a,ya,.12),f.P(b,yb,.12),f.P(b,yb,-1.9),f.P(a,ya,-1.9),snow?SNOW:0x8a4a36,.9);if(i)s.tri(f.P(d,y+1.3,.1),f.P(a,ya,.1),f.P(b,yb,.1),STUCCO,.9)}
 }
