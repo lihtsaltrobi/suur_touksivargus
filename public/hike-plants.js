@@ -24,9 +24,9 @@ const tuft=(s,x,y,z,R,h,c,lean=.5)=>{const r=s.r,n=4,a=r()*6,A=Array.from({lengt
 const shapes={
   // A hummock: a low cushion in the ground's own tones, grown over with short sedge and sprigs so that its outline is never clean.
   matas:(s,t)=>{
-    const w=t==='winter',f=t==='autumn',c=w?[K.colours.snow,0xe3e9ee]:f?[0x7d6c42,0x86673f]:[0x6f7d43,0x626f3b]
+    const w=t==='winter',f=t==='autumn',c=w?[K.colours.snow,0xe3e9ee]:f?[0x6f6842,0x7a6a42]:[0x6f7d43,0x626f3b]
     for(const [u,v,R,h] of [[0,0,.4,.14],[.3,.16,.26,.1],[-.2,.27,.24,.08]]){const r=s.r,A=Array.from({length:8},(_,i)=>{const a=i*Math.PI/4,q=R*(.8+.45*r());return [u+Math.cos(a)*q,-.05,v+Math.sin(a)*q]}),B=A.map(([x,,z])=>[u+(x-u)*.62,h*(.62+.25*r()),v+(z-v)*.62]);for(let i=0;i<8;i++){const j=(i+1)%8,k=.94+.12*r();s.quad(A[j],A[i],B[i],B[j],c[1],k*.94);s.tri(B[j],B[i],[u,h,v],c[0],k)}}
-    const C=w?[0x8a7a52,0x6d5a4a]:f?[0xa08c52,0x8a5a3c,0x7d7442]:[0x8a9a50,0x6f8442,0x9ca45e,0x7c6a4c];for(let i=0;i<(w?12:30);i++){const a=i*2.4,q=.5*Math.sqrt((i+.5)/30);leaf(s,Math.cos(a)*q,.1-.2*q,Math.sin(a)*q,a+s.r()-.5,.04+.07*s.r(),.016,.08+.1*s.r(),C[i%C.length],.85+.3*s.r())}
+    const C=w?[0x8a7a52,0x6d5a4a]:f?[0xa08c52,0x86603f,0x7d7442]:[0x8a9a50,0x6f8442,0x9ca45e,0x7c6a4c];for(let i=0;i<(w?12:30);i++){const a=i*2.4,q=.5*Math.sqrt((i+.5)/30);leaf(s,Math.cos(a)*q,.1-.2*q,Math.sin(a)*q,a+s.r()-.5,.04+.07*s.r(),.016,.08+.1*s.r(),C[i%C.length],.85+.3*s.r())}
   },
   kanarbik:(s,t)=>bush(s,19,.5,t==='winter'?.15:.23,t==='winter'?[0x6d5a4a,0x7c6a5a]:t==='summer'||t==='autumn'?[0x8d6484,0x5a6a3e,0x7c5874,0x66703f]:[0x5d6a3c,0x6b5a40,0x66703f],1,.045),
   villpea:(s,t)=>{if(t==='winter')return;for(let i=0;i<9;i++){const a=i*2.4,d=.3*Math.sqrt(i/9),x=Math.cos(a)*d,z=Math.sin(a)*d,h=.26+.16*s.r();leaf(s,x,0,z,.4+.5*s.r(),.08,.011,h,0x7c8a4a);if(t!=='autumn'&&i%3!==2)tuft(s,x+.08,h-.02,z+.03,.017+.008*s.r(),.05,0xefede2,.5)}},
@@ -98,12 +98,21 @@ function* gather(x,z,most){
   for(const [kind,m] of meshes)if(m&&!lists.has(kind)){m.count=0;m.visible=false}
   if(cells.size>9000)cells.clear()
 }
+// A tile built anew can have another ground (the water's own heights come later): what stood on the old one hung in the air or sank. Asked only when
+// some tile was built.
+let changes=-1,stood=''
+const moved=()=>{
+  if(changes===town.changes)return false
+  changes=town.changes;const now=[-45,45].flatMap(a=>[-45,45].map(b=>town.current(p.x+a,p.z+b)?.built||0)).join();if(now===stood)return false
+  stood=now;return true
+}
 const bare=()=>{for(const m of meshes.values())if(m)m.visible=false;at=job=null;drawn=0}
 onFrame(493.84,()=>{
   const t=!w.game&&p.room==='city'&&town.current?.(p.x,p.z)
   if(!t?.hikes){if(at||job)bare();return seldom}
   if(season!==now.season){clear();season=now.season}
   if(job){if(job.next().done)job=null;return}
+  if(moved()){cells.clear();at=null}
   const most=far[Math.min(3,G.quality||0)]
   // Flying or driving past, nobody sees a cranberry.
   if(p.y>t.height(p.x,p.z)+25){if(at)bare();return seldom}
