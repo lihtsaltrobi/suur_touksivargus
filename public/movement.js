@@ -47,6 +47,7 @@ import {press,pedals} from './pedal-rules.js'
 import {pivot} from './turn-about-rules.js'
 import {ahead as aheadOf,motion,decide,landingAt,keptRun,vaultAt,keep} from './vault-rules.js'
 import {stepUp,stepTime,stepAt} from './step-rules.js'
+import {wet} from './boat-bridges.js' // B2383
 import {hang,catches,hangY,hold,safeDrop} from './hang-rules.js'
 const {keys,actors,chases,reactions}=G
 // B1527: the vehicle the player stands on, followed from frame to frame ({ref,slot,pose,t,vx,vz}); the speed he flies
@@ -196,7 +197,7 @@ export function move(dt){
   G.pitch=tiltTo(G.pitch+tilt*dt*(G.bino?.35:1))
   // B1800 riding.js: the horse refuses deep water, so it comes before the rides that sink.
   if(onHorse(p.ride)&&G.horse?.(dt,{forward,side:arrow-side,sprint:!!(key('ShiftLeft')||key('ShiftRight')||stick&&pad.sprint),walk:!!key('KeyZ')||stick&&pad.amount<.5,jump:!!key('Space'),shut}))return
-  const water=(w.game?!!w.game.water?.(p.x,p.z,p.y):town.water(p.x,p.z,p.ride?.5:undefined))&&p.y<floor(p.x,p.z,p.y)+.65&&!(under&&!p.ride)&&!G.onFerry // B2079: nor on a boat's deck
+  const water=(w.game?!!w.game.water?.(p.x,p.z,p.y):wet(p.x,p.z,p.y,p.ride?.5:undefined))&&p.y<floor(p.x,p.z,p.y)+.65&&!(under&&!p.ride)&&!G.onFerry // B2079: nor on a boat's deck
   p.swimming=water&&!p.ride
   if(water&&p.ride){const came=p.speed;p.speed=0;dismount(false,true,came)}
   if(G.glide?.(dt,{forward,side,arrow}))return // B1510 glider.js: the paraglider flies the player
@@ -243,7 +244,7 @@ export function move(dt){
   for(let i=0;i<count;i++){
     if(walking&&i===count-1)feet.before(p)
     if(walking)p.a+=arrow*step*2
-    if(i)p.swimming=(w.game?!!w.game.water?.(p.x,p.z,p.y):town.water(p.x,p.z))&&p.y<floor(p.x,p.z,p.y)+.65&&!under&&!G.onFerry
+    if(i)p.swimming=(w.game?!!w.game.water?.(p.x,p.z,p.y):wet(p.x,p.z,p.y))&&p.y<floor(p.x,p.z,p.y)+.65&&!under&&!G.onFerry
     p.climb=false
     const speed=(p.swimming?2.7:pace)*amount
     // B1086-B1088: on foot the velocity eases towards what is asked and carries on a little (foot-momentum-rules.js).
@@ -373,8 +374,8 @@ function advance(dt,ahead,across,speed,jump,walls,cars,water,v){
     const dropped=G.letGo!=null&&safeDrop(G.letGo-y);G.letGo=null // B1104: a let-go from hanging lands softly
     // B1782: a long fall comes down so fast that no step may see the feet between the air and the water: whoever lands in it,
     // and not on a deck over it, has not hit the ground.
-    const wet=G.vy< -12&&(water||!w.game&&town.water(p.x,p.z)&&y<=floor(p.x,p.z,-1e6)+.1)
-    if(G.vy< -12&&!wet&&!w.game&&!p.ride&&!p.carry&&!dropped){
+    const soft=G.vy< -12&&(water||!w.game&&wet(p.x,p.z,y)&&y<=floor(p.x,p.z,-1e6)+.1)
+    if(G.vy< -12&&!soft&&!w.game&&!p.ride&&!p.carry&&!dropped){
       p.fall=net.now()
       // B1009: a hard landing costs health; snow on open ground (not a roof) softens it.
       const ground=now.season==='winter'&&y<=floor(p.x,p.z,p.y)+.1?'snow':'hard'

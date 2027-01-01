@@ -107,7 +107,8 @@ export function hull(type,x,z,a){
   const {length,beam}=boats[type],fx=-Math.sin(a),fz=-Math.cos(a)
   return [[x+fx*length/2,z+fz*length/2],[x-fx*length/2,z-fz*length/2],[x-fz*beam/2,z+fx*beam/2],[x+fz*beam/2,z-fx*beam/2]]
 }
-export const afloat=(type,x,z,a,water)=>hull(type,x,z,a).every(([u,v])=>water(u,v))
+// water.fits (boat-bridges.js, B2383): whether the whole boat has room there, under a bridge.
+export const afloat=(type,x,z,a,water)=>hull(type,x,z,a).every(([u,v])=>water(u,v))&&(!water.fits||water.fits(type,x,z,a))
 export const craft=(type,at)=>({type,x:at.x,z:at.z,a:at.a??0,speed:0})
 
 // One step. input {throttle,turn} in -1…1; water(x,z) says whether a point is water.

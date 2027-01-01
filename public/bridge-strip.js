@@ -8,6 +8,7 @@ import {THINGS} from './grime-rules.js'
 import {seedOf} from './material-variety-rules.js'
 import {railed} from './deck-ribbon.js'
 import {railing,pier} from './props-rules.js'
+import {span} from './boat-clear-rules.js'
 
 export const TONES={concrete:0x9c9a92,edge:0x8b8982,soffit:0x86847d,pier:0x918f87,slope:0x8f8c80,steel:0x6f7378,wood:0x8a6a48,plank:0x9b7b55,yellow:0xf2b01e,dark:0x24302c,white:0xd3d5d5}
 const tone=Object.fromEntries(Object.entries(TONES).map(([k,c])=>[k,new T.Color(c).toArray()]))
@@ -21,7 +22,7 @@ export function strips(t,ground){
   // The thin bars and posts, last in the mesh: they cast no shadow. Each is about as wide as a texel of the sun's map, so its
   // shadow broke into dashes and the edge of a viaduct's shadow looked hairy.
   const thin=[];let fine=false
-  const seed=seedOf(t.x,t.z),rails=t.railings??=[] // B2273: what stops people and cars, laid as it is drawn
+  const seed=seedOf(t.x,t.z),rails=t.railings??=[],spans=t.spans??=[] // B2273: what stops people and cars, laid as it is drawn; B2383: and boats
   let low=0 // the ground's height under what is laid now
   // A quad a,b,c,d (going round) facing the way (nx,ny,nz) points, or nb at b and c.
   function quad(a,b,c,d,na,nb,tint,shade=1){
@@ -50,15 +51,19 @@ export function strips(t,ground){
   const edge=(p,k)=>p.sides[k].e
   return {
     box,quad,
+    span(a,b,o){spans.push(span(a,b,o))}, // B2383: a piece drawn by hand of quads
     low(y){low=y}, // B1782: the ground's height under what comes next
     thin(on){fine=on}, // and whether that is a thin thing, which casts no shadow
     // The beam from a to b: d0, d1 its depth at each end; a wall down to the ground instead (wall), a face across it at
-    // each end that stands free (caps). square: a box girder, its sides straight down (B1890).
-    beam(a,b,{d0,d1,wall=false,caps=[false,false],tint='concrete',lip=.45,low:foot0=null,square=false}){
+    // each end that stands free (caps). square: a box girder, its sides straight down (B1890). under: how deep it is for a boat, where the city
+    // model hangs girders of its own under this slab (B2383).
+    beam(a,b,{d0,d1,wall=false,caps=[false,false],tint='concrete',lip=.45,low:foot0=null,square=false,under=null}){
       low=foot0??ground((a.x+b.x)/2,(a.z+b.z)/2)
       const top=(p,k)=>p.sides[k].y-TOP,flat=[a,b].every(p=>p.sides.every(q=>Math.abs(q.y-p.y)+Math.abs(q.ky-p.y)<.02))
-      if(flat)face(a,b,[edge(a,0),a.y-TOP],[-edge(a,1),a.y-TOP],[edge(b,0),b.y-TOP],[-edge(b,1),b.y-TOP],up,up,tint)
       const inset=(p,k)=>{const e=edge(p,k);return wall?e-RIM:square?e:e-Math.min(1.1,e*.3)}
+      spans.push(span(a,b,{wall,e:[edge(a,0),edge(a,1),edge(b,0),edge(b,1)],i:[inset(a,0),inset(a,1),inset(b,0),inset(b,1)],
+        y:[top(a,0)-(under??d0),top(a,1)-(under??d0),top(b,0)-(under??d1),top(b,1)-(under??d1)],lip:[a,a,b,b].map((p,k)=>top(p,k&1)-(under??(square?k<2?d0:d1:Math.min(lip,(k<2?d0:d1)*.8))))}))
+      if(flat)face(a,b,[edge(a,0),a.y-TOP],[-edge(a,1),a.y-TOP],[edge(b,0),b.y-TOP],[-edge(b,1),b.y-TOP],up,up,tint)
       const deep=(p,k,d)=>wall?Math.min(top(p,k)-lip,ground(...((q)=>[q[0],q[2]])(at(p,(k?-1:1)*edge(p,k),0)))-.5):top(p,k)-d
       for(const k of [0,1]){
         const s=k?-1:1,l0=square?d0:Math.min(lip,d0*.8),l1=square?d1:Math.min(lip,d1*.8),A=top(a,k),B=top(b,k)

@@ -16,6 +16,8 @@ import {windOf,stepSail,rigged,packSail,unpackSail,heelOf,offBow,windWords,rig} 
 import {jettyFloor} from './ships.js'
 import {float,hulls,afloat as onWater} from './boat-motion-rules.js' // B2332
 import {meets,berthed,offBerth,on as bumping} from './boat-bump.js' // B2357
+import {openWater,eyeUnder,tiltUnder,round} from './boat-bridges.js' // B2383
+import {told} from './boat-clear-rules.js'
 import {air} from './wind-rules.js'
 import {citySeconds} from './clock.js'
 import {sources,thing} from './street-mirror.js'
@@ -34,6 +36,9 @@ let b=null,bumped=0,scraped=0,isle=null,marina=null,overlay=null
 const moored=new Map() // B1657: berth → its moored model
 const wood=0xb88a5c,concrete=0xb9b4a8,steel=0x3d434b
 export const water=(x,z,least)=>town.water(x,z,least)&&!town.hulls?.(x,z)&&!underPier(x,z,.2)&&!G.yachtIn?.(x,z)&&!G.subIn?.(x,z)&&!G.projectIn?.(x,z) // B1394: ships and jetties stop a boat
+
+// B2383: and for whoever sails a boat (not a yacht or a submarine, nor where one is brought) the water under the bridges, as far as the boat has room.
+const sea=openWater(water,(x,z)=>!town.hulls?.(x,z)&&!underPier(x,z,.2)&&!G.yachtIn?.(x,z)&&!G.subIn?.(x,z)&&!G.projectIn?.(x,z))
 
 // ---- Boat models: deck at y=0, hull below, nose at local -Z like the vehicles.
 function sail(g,pts,color){
@@ -345,7 +350,7 @@ const ground=(x,z)=>town.height(x,z)
 // B2069: how high a boat rides at x, z: over the known level of a lake or a river, elsewhere over the sea bed as before.
 export function deckAt(x,z){
   const level=town.waterAt(x,z)
-  return level==null?groundOr(x,z,bed())+ride:level+ride-surface
+  return level==null?(town.current(x,z)?town.height(x,z,-1e6):bed())+ride:level+ride-surface // B2383: -1e6: the ground, never a bridge over it
 }
 function share(){
   // B1657: a Purjekas also sends its sails (sail-rules.js packSail: how far up, the boom's side and angle).
@@ -440,6 +445,13 @@ function land(l=nearest()){
   Object.assign(p,{x:l.step.x,z:l.step.z,a:l.step.a,y})
   G.vy=0;G.grounded=true;net.update();toast(l.name)
 }
+// B2383: the mast, the cabin or the hull against a bridge. Whoever holds the throttle on leans against it: that is quiet.
+let knocked=-9
+function knock(came){
+  const {part,free}=sea.why
+  if(came>.6&&G.elapsed-bumped>.4){bumped=G.elapsed;G.shake=Math.max(G.shake||0,Math.min(.4,.1+came*.05));sound.thud(Math.min(3,.8+came*.3));if(b.own)hurt(came)}
+  if(b&&G.elapsed-knocked>6){knocked=G.elapsed;toast(told(part,free))}
+}
 function steer(dt){
   if(!b)return
   // Anything that moves the player elsewhere (a room, a game, a ride) ends the trip at the nearest landing.
@@ -448,11 +460,14 @@ function steer(dt){
   const input={throttle:stick?pad.forward:key('KeyW')-key('KeyS'),turn:stick?-pad.side:key('KeyA')-key('KeyD')}
   // B1657: the Purjekas under sail or motor (sail-rules.js stepSail), the others as before.
   const came=Math.abs(b.speed)
-  sailing=boats[b.type].sails?stepSail(b,input,Math.min(dt,.1),water,windNow()):null
+  round(b.x,b.z)
+  const way=sea.fits(b.type,b.x,b.z,b.a)?sea:sea.out;sea.why.part=''
+  sailing=boats[b.type].sails?stepSail(b,input,Math.min(dt,.1),way,windNow()):null
   if(boats[b.type].sub){if(G.sub.steer(b,input,Math.min(dt,.1)))return quit(null,true);if(b){meets(b,Math.min(dt,.1),hurt);share()}return} // B2092
-  const met=sailing?sailing.out:stepBoat(b,input,Math.min(dt,.1),water)
+  const met=sailing?sailing.out:stepBoat(b,input,Math.min(dt,.1),way)
   if(met==='scrape'&&came>3&&G.elapsed-scraped>.45){scraped=G.elapsed;G.shake=Math.max(G.shake||0,.12);sound.thud(.7+Math.min(1.3,came*b.into*.12));if(b.own)b.wear=Math.min(2.9,b.wear+harm(b.type,came*b.into)*.5)} // B2332
-  if(met==='bump'&&G.elapsed-bumped>1.5){
+  if(met==='bump'&&sea.why.part)knock(came)
+  else if(met==='bump'&&G.elapsed-bumped>1.5){
     bumped=G.elapsed;G.shake=.4;sound.thud(2)
     // B2069: a boat of one's own takes harm from a hard run at the shore, and in the end it sinks.
     if(b.own){b.wear=Math.min(3,b.wear+harm(b.type,came));if(b.wear>=3)return quit(null,true)}
@@ -463,7 +478,7 @@ function steer(dt){
 }
 // B2357: a blow of another boat: harm to one's own, as from the shore at that speed.
 function hurt(blow){if(b?.own){b.wear=Math.min(2.9,b.wear+harm(b.type,blow))}}
-bumping(water)
+bumping(sea)
 // Those that lie at the quay and in the harbours; not the one this player took there.
 berthed.push(()=>[...distance(quay.pier)<300?quay.moored.filter(m=>b?.from!==m||distance(m)>60).map(m=>({key:'kai:'+m.type,type:m.type,x:m.x,z:m.z,a:m.a})):[],
   ...berths.filter(r=>distance(r.boat)<300&&(b?.from!==r.boat||distance(r.boat)>60)).map(r=>({key:'sadam:'+r.id,type:r.type,...r.boat}))])
@@ -544,8 +559,10 @@ sources.push(eye=>{
 function view(){
   if(!b||b.dive||G.bino)return
   const yaw=b.a+G.vehicleLook,d=b.type==='kala'||b.type==='rib'?11:15,dx=Math.sin(yaw),dz=Math.cos(yaw)
-  camera.position.set(p.x+dx*d,p.y+3+d*Math.tan(G.pitch),p.z+dz*d)
-  camera.rotation.set(-G.pitch,yaw,0,'YXZ')
+  // B2383: under a bridge it comes down until it looks along under the beam, still at the same spot over the boat.
+  const want=3+d*Math.tan(G.pitch),h=eyeUnder(p,dx,dz,d,want)
+  camera.position.set(p.x+dx*d,p.y+h,p.z+dz*d)
+  camera.rotation.set(h<want?tiltUnder(h,want,d):-G.pitch,yaw,0,'YXZ')
 }
 
 // ---- Binoculars: an eye-level view six times narrower, fog pushed out, a twin-lens vignette.
@@ -662,7 +679,7 @@ onFrame(483,dt=>{if(!w.game&&p.room==='city')draw(dt)})
 onFrame(505,()=>b?view():seldom)
 onFrame(512,()=>lens())
 onUi(459,()=>{for(const m of marks)if(!mapMarks.includes(m))mapMarks.push(m)})
-testApi({boats:{get at(){return b},sink:()=>b?.own&&quit(null,true),hoist,berths,wind:()=>windNow(),get sailing(){return sailing},quay,floors:()=>quayFloors(ground),board:(type,id)=>board(type,landings.find(l=>l.id===id)),land,choose:id=>choose(landings.find(l=>l.id===id)),
+testApi({boats:{get at(){return b},why:sea.why,open:sea,sink:()=>b?.own&&quit(null,true),hoist,berths,wind:()=>windNow(),get sailing(){return sailing},quay,floors:()=>quayFloors(ground),board:(type,id)=>board(type,landings.find(l=>l.id===id)),land,choose:id=>choose(landings.find(l=>l.id===id)),
   binocular,get bino(){return !!G.bino},landings,prison,aegna,water:(x,z)=>town.water(x,z),solids:()=>solids.length,
   marks:()=>mapMarks.map(m=>({label:m.label,color:m.color,icon:m.icon})),
   named:re=>{const n=[];outside.traverse(o=>{if(o.name&&new RegExp(re).test(o.name))n.push(o.name)});return n}}})

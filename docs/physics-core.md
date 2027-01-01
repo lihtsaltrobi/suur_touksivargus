@@ -137,8 +137,21 @@ its weight says, tips to its natural side and follows the wind and the current a
 - Between two players the page that met the other says so (`contact.ram`, as with cars), the server works the blow out from how both really went (`judgeBoats`), and the
   page of the one who was hit moves that boat.
 - With nobody near who sails there is no step. A boat that only drifts gives way to one on its ropes, or the two pages would keep different ends.
-- A bridge is still a wall for a boat, some 8 m before its edge: `town.water` has no water under a way. To sail under one, a boat would need the clearance of its mast,
-  the piers as solids and a floor that is not the deck above (`waterUnder` already knows the water there).
+
+**A boat under a bridge** (B2383, `boat-clear-rules.js`, `boat-bridges.js`). `town.water` still has no water under a way: it is the answer for who walks, grows or parks there.
+`town.waterOpen` is the same question under a bridge too; only a road that lies across the water on the ground closes it.
+
+- What a bridge lays it tells its tile, as it is drawn: `t.spans`, pieces of its underside between two stations (`span()`, from `beam()` in `bridge-strip.js`,
+  `kaarsild-art.js` and `rail-bridge.js`), a wall down to the ground as one without an underside; its piers are among `t.railings` already. Whoever draws a new kind of bridge over water does the same.
+- What of a boat is how high stands in one table, `shapes`: masts, stays, lamps, cabin, rail, and the head of whoever stands at the helm of an open boat. A test measures the
+  three from `ships.glb` again. A part that is higher over the water than the underside over it is where the boat stops. Sails and boom are not in it: the mast and its stays come first.
+- `openWater()` gives a hull its water and, as `fits`, the question for the whole boat; `afloat()` asks both, so steering, shoves, ropes and blows all keep to it. A boat that has
+  no room where it is already (the tile came after it) may leave. Yachts, submarines and the places where a boat is brought keep the old `water`.
+- On the water the height never comes from the deck: `deckAt()` of `boats.js` asks the ground, `wet()` is the water for a swimmer and a car under a bridge.
+- The camera behind a boat comes down so far that it looks under the beam (`lens()`), from before it gets there, so it makes no jump.
+- Near no bridge it costs one look at a list that is gathered again after every 12 m.
+
+`node dev/water-check.mjs --only sillad,jogi,mast,ujuja` drives it: each bridge both ways and which boats have room, all of Tartu in one go, where a mast stops, a swimmer and a crate.
 
 Check with two pages, and a third that comes later: `node dev/water-check.mjs --url …`. On 1 January 2027 they differed by 0–0.02 m.
 

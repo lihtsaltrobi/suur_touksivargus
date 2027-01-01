@@ -40,7 +40,7 @@ export function* roadDecks(t,fitted){
       if(g.foot&&[a,b].every(q=>q.sides.every(s=>s.on)))continue // B1892: a path on a road's deck: that one carries it
       // B1534: keep a continuous slab over the model's girders.
       const girders=fitted?.has(p.a0),thin=girders?.34:foot?.4:1
-      mesh.beam(a,b,{d0:depth(p,before)*thin,d1:depth(p,after)*thin,wall:p.wall,low:p.top-p.gap,caps:[!before||before.wall!==p.wall,!after||after.wall!==p.wall]})
+      mesh.beam(a,b,{d0:depth(p,before)*thin,d1:depth(p,after)*thin,wall:p.wall,under:girders?p.slab:null,low:p.top-p.gap,caps:[!before||before.wall!==p.wall,!after||after.wall!==p.wall]})
       // B1539: the parapet with a steel rail on posts along its top, as on Tallinn's viaducts; not on a ramp's foot.
       if(p.gap>.4)mesh.rails(a,b,foot?'steel':'parapet',fitted,p.wall?p.top-p.gap-1:undefined)
       if(p.wall)for(const [q,at,dir] of [[before,a,-1],[after,b,1]])if(q&&!q.wall){

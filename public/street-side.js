@@ -81,7 +81,7 @@ export function* sides(t,q){
 // worker, and the page does the job, instead of building something else there without a word.
 const KEYS=['x','z','ways','reach','beyond','bans','forks','areas','grades','grid','lie','ponds','decks','crossings','stops','rails','trams','driven','fine','fineOf','fineFor','fineBy',
   'sea','seaNear','stone','cover','details','places','names','addresses','kinds','fronts','signs','cameras','crossWalks','keep','marks','lotTrees','yardTrees','yardKeep','lots','plaza','floors','utilityPads','benches','lamps','station','plates','gates','forecourts','fuel']
-const OWN=new Set(['g','dynamic','kits','faces','old','height','solids','props','railings','things','rides','standing','signals','medians','blocks','lids','covers','cash'])
+const OWN=new Set(['g','dynamic','kits','faces','old','height','solids','props','railings','spans','things','rides','standing','signals','medians','blocks','lids','covers','cash'])
 const bare=o=>{const q={};for(const k in o){const v=o[k];if(typeof v!=='function'&&k!=='thing'&&k!=='mesh'&&k!=='old')q[k]=v}return q}
 const at=({x,z})=>({x,z})
 const REACH=250,seen=new Map()

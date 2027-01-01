@@ -9,6 +9,7 @@ import {bodiesOf} from './craft-body-rules.js'
 import {mineOf} from './own-craft-state.js'
 import {ground as shoreEnv} from './own-craft.js'
 import {deckAt} from './boats.js'
+import {eyeUnder,tiltUnder} from './boat-bridges.js' // B2383
 import {parkedAt} from './heli.js'
 import {G,onFrame,p,w,net,town,camera,floor,roof,distance,seldom} from './game.js'
 
@@ -44,6 +45,7 @@ onFrame(505.5,()=>{
   if(boats[type]?.sub)return G.sub.mate(type,p.seat.with) // B2092
   const o=p.seat.with&&G.actors.get(p.seat.with)?.position||p,yaw=p.a+G.vehicleLook,d=kind==='heli'?craftBy[type]?.eye||17:boats[type].length>7?15:11
   const dx=Math.sin(yaw),dz=Math.cos(yaw),x=o.x+dx*d,z=o.z+dz*d
+  if(kind==='boat'){const want=3+d*Math.tan(G.pitch),h=eyeUnder(o,dx,dz,d,want);camera.position.set(x,Math.max(floor(x,z,o.y)+1.2,o.y+h),z);camera.rotation.set(h<want?tiltUnder(h,want,d):-G.pitch,yaw,0,'YXZ');return}
   camera.position.set(x,Math.max(floor(x,z)+1.2,o.y+3+d*Math.tan(G.pitch)),z);camera.rotation.set(-G.pitch,yaw,0,'YXZ')
 })
 

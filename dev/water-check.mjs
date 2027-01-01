@@ -1,9 +1,11 @@
 // B2357: what falls into the water and boats that meet, in two real pages on one server, and a third that comes later: where each has every thing
 // in the end, in metres; and how still a thing stands in the picture far from the middle of the map (docs/physics-core.md).
-//   node dev/water-check.mjs --url http://127.0.0.1:8684 [--out dir] [--only asjad,auto,kai,sild,seisev,kaks,lend] [--renderer own]
-import {mkdirSync} from 'node:fs'
+//   node dev/water-check.mjs --url http://127.0.0.1:8684 [--out dir] [--only asjad,auto,kai,sild,seisev,kaks,lend,sillad,jogi,mast,ujuja] [--renderer own]
+import {mkdirSync,readFileSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 import {sit} from './test-street.mjs'
+import {plug} from './pad-hand.mjs'
+import {E,N} from '../public/projection.js'
 const arg=(k,or)=>{const i=process.argv.indexOf('--'+k);return i<0?or:process.argv[i+1]}
 const url=arg('url','http://127.0.0.1:8684'),out=arg('out','.debug/water'),only=arg('only','asjad,auto,kai,sild,seisev,kaks,lend').split(','),renderer=arg('renderer','own');mkdirSync(out,{recursive:true})
 const {browser}=await launch({webgpu:true}),say=(n,v)=>console.log(n.padEnd(24),typeof v==='string'?v:JSON.stringify(v))
@@ -90,6 +92,105 @@ if(only.includes('sild')){
   })
   say('sild: koht',at??'ei leidnud');if(at){await go(B.page,at.x-at.nz*3,at.z+at.nx*3);const far=await A.page.evaluate(async([x,z,nx,nz])=>{const {town}=await import('./game.js');let v=26;while(v<62&&[-3,0,3].every(s=>town.water(x+nx*(v+5)-nz*s,z+nz*(v+5)+nx*s)))v+=1;return v},[at.x,at.z,at.nx,at.nz])
     await voyage('sild','kala',at.x+at.nx*far,at.z+at.nz*far,Math.atan2(at.nx,at.nz),['KeyW'],7,[[at.x+at.nx*12,at.level,at.z+at.nz*12],[at.nx*16+6,7,at.nz*16+6]]);await leave()}
+}
+// B2383: boats under bridges. --bridges name,name of server/bridge-decks.json (or x:z), --type rib, --input keys|touch|pad for the part sillad.
+//   sillad: from 45 m before each bridge through it and back: where the boat was stopped, whether it, its people or the camera left the water for the deck.
+//   jogi:   the whole row of Tartu in one go, Kroonuaia sild to Ihaste sild and back.  mast: what is too tall stops where it meets the beam, and how near.
+//   ujuja:  a swimmer and a thing that floats under a bridge.
+const ROW=['Kroonuaia sild','Vabadussild','Kaarsild','Rahu sild','Turusild','Sõpruse sild','Ihaste sild'],fixes=JSON.parse(readFileSync(new URL('../server/bridge-decks.json',import.meta.url))).fixes
+const lineOf=n=>{if(/^-?[\d.]+:-?[\d.]+/.test(n)){const [x,z,u,v]=n.split(':').map(Number);return [[x,z],[u,v]]}return fixes.filter(f=>f.name===n).sort((a,b)=>b.lines[0].width-a.lines[0].width)[0].lines[0].line.map(([e,n])=>[e-E,N-n])}
+// The middle of the water under a line, and the way along the river there. Without town.waterOpen (an older game): waterUnder.
+const river=(page,line)=>page.evaluate(async line=>{
+  const {town}=await import('./game.js'),open=(x,z)=>!!town.waterUnder(x,z);let run=[],best=[]
+  for(let i=1;i<line.length;i++){const [a,b]=line[i-1],[c,d]=line[i],L=Math.hypot(c-a,d-b);for(let u=0;u<L;u++){const x=a+(c-a)*u/L,z=b+(d-b)*u/L;if(open(x,z))run.push([x,z]);else{if(run.length>best.length)best=run;run=[]}}}
+  if(run.length>best.length)best=run;if(best.length<5)return null
+  const [x,z]=best[best.length>>1],[a,b]=best[0],[c,d]=best.at(-1),line0=Math.atan2(-(d-b),c-a);let most=-1,way=line0,free=0
+  // Along the river: the way from there on which the water goes on furthest to both sides, rather straight under the bridge than at a slant.
+  for(let o=-1.1;o<1.11;o+=.1){const s=Math.sin(line0+o),q=Math.cos(line0+o),go=k=>{let r=0;while(r<60&&[-3,0,3].every(v=>open(x+k*s*(r+3)+q*v,z+k*q*(r+3)-s*v)))r+=3;return r},f=Math.min(go(1),go(-1)),v=f-Math.abs(o)*6;if(v>most){most=v;way=line0+o;free=f}}
+  return {x,z,nx:Math.sin(way),nz:Math.cos(way),wide:best.length,free}
+},line)
+// The hand at the helm: towards the goal where the water is open ahead. It only says which way; the keys, the stick or the controller do it.
+const helm=(page,goals,secs,how='keys',retry=true)=>page.evaluate(async([goals,secs,how,retry])=>{
+  const {G,town,p,w,camera}=await import('./game.js'),T=window.test.boatBridges,stick=document.querySelector('#pad .stick'),box=stick?.getBoundingClientRect(),open=window.test.boats.open||((x,z)=>town.water(x,z)||!!town.waterUnder(x,z))
+  let back=0;const out={läbitud:[],seisis:[],tagurdas:0,kaamera_tekil:0,kaadreid:0,all:0,kõrgus:0,madalaim:9};let k=0,still=0,t0=performance.now(),last=t0,down=false
+  const touch=(x,y,type)=>stick.dispatchEvent(new PointerEvent(type,{pointerId:7,pointerType:'touch',bubbles:true,cancelable:true,clientX:box.x+box.width/2+x*52,clientY:box.y+box.height/2+y*52}))
+  const say=(gas,turn)=>{
+    if(how==='keys'){for(const [c,on] of [['KeyW',gas>0],['KeyS',gas<0],['KeyA',turn>.15],['KeyD',turn<-.15]])if(on)G.keys.add(c);else G.keys.delete(c)}
+    else if(how==='touch'){if(!down&&gas){touch(0,0,'pointerdown');down=true}if(down)touch(-turn*.8,-gas,'pointermove');if(!gas&&down){touch(0,0,'pointerup');down=false}}
+    else{const b=window.__pad.buttons[7],c=window.__pad.buttons[6];b.value=Math.max(0,gas);b.pressed=b.touched=gas>0;c.value=Math.max(0,-gas);c.pressed=c.touched=gas<0;window.__pad.axes[0]=-turn}
+  }
+  if(how==='touch')window.Element.prototype.setPointerCapture=()=>{}
+  while(k<goals.length&&performance.now()-t0<secs*1000){
+    await new Promise(requestAnimationFrame);const b=window.test.boats.at;if(!b){out.viga='paati ei ole';break}
+    const [gx,gz]=goals[k],dx=gx-b.x,dz=gz-b.z,d=Math.hypot(dx,dz);if(d<(k<goals.length-1?14:6)){out.läbitud.push(k);k++;continue}
+    const want=Math.atan2(-dx,-dz),far=d>160,turned=a=>Math.abs(Math.atan2(Math.sin(a),Math.cos(a)));let best=0,score=-1e9
+    // Far from the goal it follows the river, whichever way that bends.
+    for(let o=-1.5;o<=1.51;o+=.1){const a=(far?b.a:want)+o,s=Math.sin(a),c=Math.cos(a);let free=0;for(let r=2;r<=Math.min(60,d);r++){if(![-2.5,-1.2,0,1.2,2.5].every(q=>open(b.x-s*r+c*q,b.z-c*r-s*q)))break;free=r}const v=far?free-Math.abs(o)*9-turned(a-want)*5:Math.min(free,50)-Math.abs(o)*14;if(v>score){score=v;best=a}}
+    const e=Math.atan2(Math.sin(best-b.a),Math.cos(best-b.a));const now=performance.now(),dt=now-last;last=now;out.kaadreid++
+    if(now<back)say(-1,e>0?-1:1);else say(Math.abs(e)>1?.5:1,Math.max(-1,Math.min(1,e*2.5)))
+    // Held fast: back off and try beside it, as anybody would; for the one who measures where it stops it stays there.
+    if(Math.abs(b.speed)<.5)still+=dt;else if(now>back)still=0
+    if(still>1200&&retry&&now>back&&out.tagurdas<6){back=now+2200;out.tagurdas++;still=-2500}
+    if(still>3500){out.seisis.push([+b.x.toFixed(1),+b.z.toFixed(1),window.test.boats.why?.part||'']);break}
+    if(T){
+      const over=T.lowest(b.x,b.z),level=T.levelAt(b.x,b.z),cam=T.lowest(camera.position.x,camera.position.z)
+      if(over<1e6){out.all++;out.madalaim=Math.min(out.madalaim,+(over-level).toFixed(2))}
+      out.kõrgus=Math.max(out.kõrgus,+Math.abs(p.y-level-.12).toFixed(3))
+      if(over<1e6&&cam<1e6&&camera.position.y>cam-.2){out.kaamera_tekil++;out.kaamera??=[b.x,b.z,...camera.position.toArray(),cam].map(v=>+v.toFixed(1))}
+    }
+  }
+  say(0,0);out.sekundeid=Math.round((performance.now()-t0)/1000);return out
+},[goals,secs,how,retry])
+const board=(page,type,x,z,a)=>sail(page,type,x,z,a)
+const names=arg('bridges',ROW.join()).split(','),type=arg('type','rib'),how=arg('input','keys')
+// Which boats have room somewhere under the bridge at m, in some lane 1 m from the next, all the way along the river; and the least and most room there is.
+const room=(page,m)=>page.evaluate(async m=>{
+  const R=await import('./boat-clear-rules.js').catch(()=>null),T=window.test.boatBridges,o=window.test.boats.open;if(!R)return null
+  const at=T.round(m.x,m.z),level=T.levelAt(m.x,m.z),out={ruumi:[99,0]},a=Math.atan2(m.nx,m.nz),spot=(v,s)=>[m.x+m.nx*s+m.nz*v,m.z+m.nz*s-m.nx*v]
+  for(let v=-m.wide/2;v<m.wide/2;v++)for(let s=-15;s<15;s++){const [x,z]=spot(v,s);if(!o(x,z))continue;const u=T.lowest(x,z)-level;if(u<1e6)out.ruumi=[Math.min(out.ruumi[0],u),Math.max(out.ruumi[1],u)].map(v=>+v.toFixed(2))}
+  for(const t in R.shapes){let lanes=0;for(let v=-m.wide/2;v<m.wide/2;v++){let free=true;for(let s=-24;s<=24&&free;s+=.5){const [x,z]=spot(v,s);free=o(x,z)&&!R.stopped(t,x,z,a,level,at)}if(free)lanes++}out[t]=lanes}
+  return out
+},m)
+if(only.includes('sillad')){
+  let P=A.page
+  if(how!=='keys'){const wrap={newPage:async a=>(await browser.newContext(how==='touch'?{...a,hasTouch:true,isMobile:true}:a)).newPage()};P=(await open(wrap,url,{size:how==='touch'?[844,390]:[1000,600],time:'13:00',season:'summer',weather:'clear',renderer,hud:true,'no-freeze':true,init:how==='pad'?plug:undefined},'Roolis')).page;await P.evaluate(()=>window.__cut?.stop?.('shots'))}
+  for(const n of names){
+    const line=lineOf(n),m0=line[line.length>>1];await go(P,m0[0],m0[1]);const m=await river(P,line);if(!m){say(n,'vett ei ole');continue}
+    const D=Math.max(14,Math.min(45,m.free-7));await go(P,m.x+m.nx*D,m.z+m.nz*D);const q=s=>[m.x+m.nx*s,m.z+m.nz*s],got=await board(P,type,...q(D),Math.atan2(m.nx,m.nz))
+    const there=await helm(P,[q(3-D)],25,how);await P.screenshot({path:`${out}/${n.replace(/\W/g,'')}-${how}.png`});await board(P,type,...q(-D),Math.atan2(-m.nx,-m.nz));const back=await helm(P,[q(D-3)],25,how)
+    say(n+' ruum',await room(P,m));say(n+' '+type+' '+how,{paadis:got,lai:m.wide,sinna:there,tagasi:back})
+    await P.evaluate(()=>window.test.boats.at&&window.test.boats.land?.())
+  }
+}
+if(only.includes('jogi')){
+  const mid=[];for(const n of names){const line=lineOf(n);await go(A.page,...line[line.length>>1]);const m=await river(A.page,line);mid.push(m);say(n,m??'vett ei ole')}
+  const P=A.page,m=mid[0],to=[...mid.slice(0,-1).map(q=>[q.x,q.z]),[mid.at(-1).x,mid.at(-1).z]];await go(P,m.x,m.z);const s=[1,-1].find(s=>(mid[1].x-m.x)*m.nx*s+(mid[1].z-m.z)*m.nz*s<0)
+  say('jogi: paadis',await board(P,type,m.x+m.nx*s*40,m.z+m.nz*s*40,Math.atan2(m.nx*s,m.nz*s)));say('jogi: alla',await helm(P,to,420));const e=await mine(P);if(e){await board(P,type,e.x,e.z,e.a+Math.PI);say('jogi: üles',await helm(P,[...to].reverse().slice(1),420))}
+}
+if(only.includes('mast')){
+  for(const [n,t] of names.flatMap(n=>arg('types','kala,purje,jaht').split(',').map(t=>[n,t]))){
+    const line=lineOf(n);await go(A.page,...line[line.length>>1]);const m=await river(A.page,line),q=s=>[m.x+m.nx*s,m.z+m.nz*s];await go(A.page,...q(40));await board(A.page,t,...q(40),Math.atan2(m.nx,m.nz))
+    const got=await helm(A.page,[q(-42)],30,'keys',false)
+    say(n+' '+t,{...got,kuhu:await A.page.evaluate(async([m])=>{const b=test.boats.at,T=test.boatBridges;if(!b||!T)return b&&{x:b.x,z:b.z};const R=await import('./boat-clear-rules.js'),level=T.levelAt(b.x,b.z),s=Math.sin(b.a),c=Math.cos(b.a);let gap=99,part=''
+      // How far the nearest part that is too tall still is from the beam, straight ahead.
+      for(const o of R.parts(b.type))for(let f=0;f<20;f+=.02){const X=b.x+o.x*c+o.z*s-s*f,Z=b.z-o.x*s+o.z*c-c*f;if(T.lowest(X,Z)<level+R.over(o.y)){if(f<gap){gap=f;part=o.part}break}}
+      return {kõrgus:+R.height(b.type).toFixed(2),osa:part,vahe_m:+gap.toFixed(2),teade:document.querySelector('#toast')?.textContent}},[m])})
+    await A.page.screenshot({path:`${out}/mast-${t}.png`});await A.page.evaluate(()=>test.boats.at&&test.boats.land?.())
+  }
+}
+if(only.includes('ujuja')){
+  const line=lineOf(names[0]);await go(A.page,...line[line.length>>1]);const m=await river(A.page,line);await go(B.page,m.x+m.nx*20,m.z+m.nz*20)
+  // Twelve metres beside the middle, where a pier may stand.
+  await go(A.page,m.x+m.nx*18+m.nz*12,m.z+m.nz*18-m.nx*12,Math.atan2(m.nx,m.nz));await wait(2000)
+  await A.page.evaluate(()=>window.__cut?.stop?.('shots'));await wait(1500);await A.page.bringToFront();await A.page.keyboard.down('KeyW')
+  say('ujuja',await A.page.evaluate(async m=>{
+    const {G,p,town,camera}=await import('./game.js'),T=test.boatBridges,out={ujub:0,kaadreid:0,tekil:0,kaamera_tekil:0,kõrgus:[9e9,-9e9]};p.a=Math.atan2(m.nx,m.nz)
+    for(const t0=performance.now();performance.now()-t0<14000;){await new Promise(requestAnimationFrame);const l=town.waterUnder(p.x,p.z)?.level,u=T?T.lowest(p.x,p.z):9e9;out.kaadreid++;if(p.swimming)out.ujub++;if(p.y>l)out.tekil++;out.kõrgus=[Math.min(out.kõrgus[0],p.y-l),Math.max(out.kõrgus[1],p.y-l)].map(v=>+v.toFixed(2));if(u<1e6&&camera.position.y>u)out.kaamera_tekil++}
+    G.keys.clear();out.läbis=Math.round(18-((p.x-m.x)*m.nx+(p.z-m.z)*m.nz));return out
+  },m));await A.page.keyboard.up('KeyW');await A.page.screenshot({path:`${out}/ujuja.png`})
+  // A crate let go on the water before the bridge, pushed under it.
+  const put=q=>q.evaluate(m=>{test.breakables.place('crate',m.x+m.nx*2+m.nz*12,m.z+m.nz*2-m.nx*12,0,test.boatBridges?.levelAt(m.x,m.z)??0)},m);for(const q of both)await put(q)
+  await wait(800);await A.page.evaluate(m=>{const q=test.things.all().filter(q=>Math.hypot(q.x-m.x-m.nx*2-m.nz*12,q.z-m.z-m.nz*2+m.nx*12)<.1)[0];test.things.fell(q,Math.atan2(m.nx,m.nz),7)},m).catch(e=>say('kast',e.message));window0=[m.x,m.z];await wait(9000);await compare('kast silla all',both)
 }
 if(only.includes('kaks')){
   await go(A.page,1452,-1176);await go(B.page,1452,-1166);const X=1560,Z=-1300

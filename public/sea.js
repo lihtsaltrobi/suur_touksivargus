@@ -3,6 +3,7 @@ import {waterLaid,frozen,bridgeCuts} from './water-mesh-rules.js'
 export {bridgeCuts}
 import {terrain,deck,waterLevel,fineGround,iced} from './streets.js'
 import {crosses,rise} from './water-rules.js'
+import {carrier} from './grades.js'
 import {wade} from './water-level-rules.js'
 import {late,finish} from './build-steps.js'
 import {now} from './season.js'
@@ -65,13 +66,15 @@ function inPonds(list,x,z,known,ice){
 // Paths and bridges over or along a pond stay walkable within their mapped width.
 function onWay(tile,x,z){
   const ways=tile.ways
-  if(ways)for(let k=0;k<ways.length;k++){
-    const line=ways[k].line,reach=ways[k].width/2+.6
-    for(let i=1;i<line.length;i++){
-      const p=line[i-1],q=line[i],ax=p[0],az=p[1],dx=q[0]-ax,dz=q[1]-az,len2=dx*dx+dz*dz
-      const f=len2<.01?0:Math.min(1,Math.max(0,((x-ax)*dx+(z-az)*dz)/len2)),u=x-ax-dx*f,v=z-az-dz*f
-      if(u*u+v*v<reach*reach)return true
-    }
+  if(ways)for(let k=0;k<ways.length;k++)if(covers(ways[k],x,z))return true
+  return false
+}
+function covers({line,width},x,z){
+  const reach=width/2+.6
+  for(let i=1;i<line.length;i++){
+    const p=line[i-1],q=line[i],ax=p[0],az=p[1],dx=q[0]-ax,dz=q[1]-az,len2=dx*dx+dz*dz
+    const f=len2<.01?0:Math.min(1,Math.max(0,((x-ax)*dx+(z-az)*dz)/len2)),u=x-ax-dx*f,v=z-az-dz*f
+    if(u*u+v*v<reach*reach)return true
   }
   return false
 }
@@ -96,10 +99,27 @@ export function swims(tile,x,z,least=wade+.02){
 export function waterUnder(tile,x,z){
   if(!tile||quayAt(x,z))return null
   const level=waterLevel(tile,x,z),ground=terrain(tile,x,z)
-  if(level!==null&&tile.lie.known)return iced(x,z)||ground>=level-.02||onWay(tile,x,z)&&deck(tile,x,z)==null?null:{level,bed:ground}
+  if(level!==null&&tile.lie.known)return iced(x,z)||ground>=level-.02||causeway(tile,x,z)?null:{level,bed:ground}
   const f=knownShore(tile),d=f&&shoreAt(f.field,x,z)
   if(d!=null?d<0:inStrips(tile,x,z))return {level:ground+rise,bed:ground+rise-bedAt(d==null?SHORE.water:-d,softAt(x,z))}
-  return inPonds(tile.ponds,x,z,tile.lie?.known,false)&&(!onWay(tile,x,z)||deck(tile,x,z)!=null)?{level:ground+rise,bed:ground+rise-1.2}:null
+  return inPonds(tile.ponds,x,z,tile.lie?.known,false)&&!causeway(tile,x,z)?{level:ground+rise,bed:ground+rise-1.2}:null
+}
+// B2383: on a way that lies on the ground across the water: not a bridge, nor beside one within the margin onWay() has, where the water is open.
+function causeway(tile,x,z){
+  const ways=tile.ways
+  if(ways)for(let k=0;k<ways.length;k++){
+    const w=ways[k];if(w.bridge||tile.grades?.length&&carrier(tile.grades,w)||!covers(w,x,z))continue
+    return deck(tile,x,z)==null
+  }
+  return false
+}
+// B2383: swims(), under a bridge too: the water a boat or a swimmer has there. What of the bridge stands in it is boat-clear-rules.js's.
+export function openUnder(tile,x,z,least=wade+.02){
+  if(!tile?.built||quayAt(x,z))return false
+  const level=waterLevel(tile,x,z)
+  if(level!==null&&tile.lie.known)return !iced(x,z)&&terrain(tile,x,z)<level-least&&!causeway(tile,x,z)&&!onJetty(x,z)&&!onDeck(tile,x,z)
+  const f=knownShore(tile),d=f&&shoreAt(f.field,x,z)
+  return (d!=null?d<0:inStrips(tile,x,z)||inPonds(tile.ponds,x,z,tile.lie?.known,false))&&!causeway(tile,x,z)&&!onJetty(x,z)&&!onDeck(tile,x,z)
 }
 export const inPond=(tile,x,z)=>pond(tile,x,z,false)
 export const inWater=(tile,x,z)=>inBay(tile,x,z)||inPond(tile,x,z)

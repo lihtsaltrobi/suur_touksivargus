@@ -5,6 +5,7 @@ import {group,box} from './art.js'
 import {bridges} from './grades.js'
 import {abutmentShift} from './piers.js'
 import {railing} from './props-rules.js'
+import {span} from './boat-clear-rules.js'
 
 const concrete=0x9c9a92,edge=0x7f7d77
 export function railBridges(t,solid,fitted){
@@ -26,6 +27,9 @@ export function railBridges(t,solid,fitted){
       const n=Math.ceil(length/8),at=k=>{const u=side*(width/2-.15),v=length*(k/n-.5);return [cx+u*Math.cos(a)+v*Math.sin(a),cz-u*Math.sin(a)+v*Math.cos(a)]}
       for(let k=0;k<n;k++)(t.railings??=[]).push(railing(...at(k),...at(k+1),.3,y+1.05,y-.05))
     }
+    // B2383: for a boat its slab and the abutments at its ends.
+    const on=v=>({x:cx+v*Math.sin(a),z:cz+v*Math.cos(a),nx:Math.cos(a),nz:-Math.sin(a)}),piece=(v0,v1,w,wall)=>(t.spans??=[]).push(span(on(v0),on(v1),{e:[w,w,w,w],y:Array(4).fill(y-1.42),wall}))
+    piece(-length/2,length/2,width/2,false);for(const s of [-1,1])piece(s*length/2+.6*s-.6,s*length/2+.6*s+.6,(width+1)/2,true)
     t.solids.push({...solid(cx,cz,width,length,y,a),base:y-1.4})
   }
 }
