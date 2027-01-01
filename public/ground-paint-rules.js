@@ -4,7 +4,8 @@
 // every carriageway with a hard, clean edge (a pavement covers its first metres), drawn by the ground shader (winter.js) from a distance
 // field in the map's alpha. Pure, a function of the tile's data alone (a tile worker makes it, B1672: ground-job-rules.js).
 // localStorage.groundPhoto = '1' brings the photo back, for an A/B.
-import {CELL,SIDE,LAWN,WOODLAND,DRY,ground as coverColor} from './landcover-rules.js'
+import {CELL,SIDE,LAWN,WOODLAND,DRY,BOG,ground as coverColor} from './landcover-rules.js'
+import {BOG_PAINT,bogTint} from './hike-paint-rules.js'
 import {shoreAt,softAt} from './shore-rules.js'
 import {STONE,greens,stoneField,alphaOf,codeOf} from './stone-ground-rules.js'
 
@@ -70,8 +71,9 @@ export function coverAt(grid,x0,z0,x,z,out=[0,0,0],cells=classes(grid)){
 // the middle line to the carriageway's edge. shore: the tile's sea shore (shore-rules.js shoreField), for the sand.
 // B1276: stone: a tile of an old town: its outline and houses (stone-ground-rules.js stoneField); its map is finer
 // and says in the alpha where the ground is stone as well, and in the colour of the stone how far a wall is.
-export function groundPaint(grid,x0,z0,roads=[],shore=null,stone=null){
-  const N=stone?STONE.size:PAINT.size,step=300/(N-1),data=new Uint8Array(N*N*4),far=PAINT.reach,span=PAINT.reach+PAINT.inside
+// B2321: bog: the pools of a tile with a bog by a trail (hike-paint-rules.js): {pools, rings: the water's edges [x,z,...]}; its map is finer too.
+export function groundPaint(grid,x0,z0,roads=[],shore=null,stone=null,bog=null){
+  const N=stone?STONE.size:bog?BOG_PAINT.size:PAINT.size,step=300/(N-1),data=new Uint8Array(N*N*4),far=PAINT.reach,span=PAINT.reach+PAINT.inside
   const gap=new Float32Array(N*N).fill(far),c=[0,0,0],cells=classes(grid)
   for(const {line,half} of roads)for(let k=1;k<line.length;k++){
     const [ax,az]=line[k-1],[bx,bz]=line[k],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz||1e-9,r=half+far
@@ -91,6 +93,7 @@ export function groundPaint(grid,x0,z0,roads=[],shore=null,stone=null){
     const known=typeof grid==='string',green=known?greens(cells,x0,z0,stone.houses):null
     paved=stoneField(stone,x0,z0,(x,z)=>shareAt(green,x0,z0,x,z),known,N)
   }
+  const moss=bog&&cells.map(c=>c===BOG?1:0),edge=bog&&edges(bog.rings,x0,z0,N,step),c2=[0,0,0]
   for(let j=0;j<N;j++)for(let i=0;i<N;i++){
     const n=j*N+i
     if(paved){
@@ -99,11 +102,26 @@ export function groundPaint(grid,x0,z0,roads=[],shore=null,stone=null){
       if(paved.deep[n]>1.7){data.set(codeOf(paved.wall[n],paved.way[n]),n*4);continue}
     }
     coverAt(grid,x0,z0,x0+i*step,z0+j*step,c,cells)
+    if(bog){const x=x0+i*step,z=z0+j*step,w=shareAt(moss,x0,z0,x,z);if(w>0){bogTint(x,z,bog.pools,edge[n],noise,c2);for(let k=0;k<3;k++)c[k]+=(c2[k]-c[k])*w}}
     if(shore)sand(shore,x0+i*step,z0+j*step,c)
     data[n*4]=Math.round(c[0]);data[n*4+1]=Math.round(c[1]);data[n*4+2]=Math.round(c[2])
     if(!paved)data[n*4+3]=Math.round(255*Math.max(0,Math.min(1,(gap[n]+PAINT.inside)/span)))
   }
   return {size:N,data}
+}
+// B2321: metres from the nearest edge of a pool for each texel, 8 where none is near. The server cuts water 2 m past the tile's border
+// (water.mjs cut): an edge along that line is a cut, no shore.
+function edges(rings,x0,z0,N,step){
+  const out=new Float32Array(N*N).fill(8),past=(a,b,o)=>a<o-1.8&&b<o-1.8||a>o+301.8&&b>o+301.8
+  for(const ring of rings)for(let k=0;k<ring.length;k+=2){
+    const ax=ring[k],az=ring[k+1],m=(k+2)%ring.length,bx=ring[m],bz=ring[m+1],dx=bx-ax,dz=bz-az,len2=dx*dx+dz*dz||1e-9
+    if(past(ax,bx,x0)||past(az,bz,z0))continue
+    const i0=Math.max(0,Math.ceil((Math.min(ax,bx)-8-x0)/step)),i1=Math.min(N-1,Math.floor((Math.max(ax,bx)+8-x0)/step)),j0=Math.max(0,Math.ceil((Math.min(az,bz)-8-z0)/step)),j1=Math.min(N-1,Math.floor((Math.max(az,bz)+8-z0)/step))
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
+      const x=x0+i*step,z=z0+j*step,f=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/len2)),d=Math.hypot(x-ax-dx*f,z-az-dz*f),n=j*N+i;if(d<out[n])out[n]=d
+    }
+  }
+  return out
 }
 // B1276: the share (0..1) of the marked cells at world x,z, blended and waved like the colours of coverAt().
 function shareAt(marks,x0,z0,x,z){

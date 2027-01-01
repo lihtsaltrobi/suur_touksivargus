@@ -16,16 +16,23 @@ import {onDeck} from './hike-ground.js'
 export const CELL=1.35,far=[40,34,24,15],MOST=560,WOOD=15
 const leaf=(s,x,y,z,a,l,w,up,c,k=1)=>{const u=Math.cos(a),v=Math.sin(a);s.tri([x-v*w,y,z+u*w],[x+v*w,y,z-u*w],[x+u*l,y+up,z+v*l],c,k);s.tri([x+v*w,y,z-u*w],[x-v*w,y,z+u*w],[x+u*l,y+up,z+v*l],c,k*.8)}
 const dome=(s,R,h,c,c2,n=7)=>{const r=s.r,A=Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n,q=R*(.8+.4*r());return [Math.cos(a)*q,-.06,Math.sin(a)*q]}),B=A.map(([x,,z])=>[x*.7,h*(.6+.2*r()),z*.7]);for(let i=0;i<n;i++){const j=(i+1)%n;s.quad(A[j],A[i],B[i],B[j],i%3?c:c2,.8+.3*r());s.tri(B[j],B[i],[0,h*1.08,0],i%2?c:c2,.95+.2*r())}}
-const bush=(s,n,R,h,c,k=1)=>{for(let i=0;i<n;i++){const a=i*2.4,d=R*Math.sqrt((i+.3)/n),x=Math.cos(a)*d,z=Math.sin(a)*d,y=h*(.55+.5*s.r())*(1-.35*d/R);for(let j=0;j<3;j++)leaf(s,x,y*.35,z,a+j*2.1+s.r(),.13+.05*s.r(),.055,y*.65,Array.isArray(c)?c[(i+j)%c.length]:c,k*(.8+.4*s.r()))}}
+const bush=(s,n,R,h,c,k=1,w=.055)=>{for(let i=0;i<n;i++){const a=i*2.4,d=R*Math.sqrt((i+.3)/n),x=Math.cos(a)*d,z=Math.sin(a)*d,y=h*(.55+.5*s.r())*(1-.35*d/R);for(let j=0;j<3;j++)leaf(s,x,y*.35,z,a+j*2.1+s.r(),.13+.05*s.r(),w,y*.65,Array.isArray(c)?c[(i+j)%c.length]:c,k*(.8+.4*s.r()))}}
 const dots=(s,n,R,y,c,d=.035)=>{for(let i=0;i<n;i++){const a=i*2.4+1,q=R*Math.sqrt((i+.5)/n);s.box(c,Math.cos(a)*q,y*(.8+.4*s.r()),Math.sin(a)*q,d,d,d,a)}}
+// A soft head of cotton or flowers, rounder below and blown out to one side: eight small faces, no two alike.
+const tuft=(s,x,y,z,R,h,c,lean=.5)=>{const r=s.r,n=4,a=r()*6,A=Array.from({length:n},(_,i)=>{const b=a-i*2*Math.PI/n,q=R*(.7+.6*r());return [x+Math.cos(b)*q+lean*h*.3,y+h*(.3+.25*r()),z+Math.sin(b)*q]}),top=[x+lean*h,y+h*(.85+.3*r()),z+lean*h*.4],low=[x,y,z];for(let i=0;i<n;i++){const j=(i+1)%n;s.tri(A[i],A[j],top,c,.94+.12*r());s.tri(A[j],A[i],low,c,.8+.1*r())}}
 // What each looks like by the season; null: under the snow.
 const shapes={
-  matas:(s,t)=>dome(s,.42,.24,t==='winter'?K.colours.snow:t==='autumn'?0x8c4a34:0x8a7a3c,t==='winter'?0xe3e9ee:0x6d7a38),
-  kanarbik:(s,t)=>bush(s,11,.42,t==='winter'?.2:.34,t==='winter'?[0x6d5a4a,0x7c6a5a]:t==='summer'||t==='autumn'?[0x9a5f8e,0x54663a,0x87507c]:[0x5d6a3c,0x6b5a40]),
-  villpea:(s,t)=>{if(t==='winter')return;for(let i=0;i<9;i++){const a=i*2.4,d=.3*Math.sqrt(i/9),x=Math.cos(a)*d,z=Math.sin(a)*d,h=.3+.16*s.r();leaf(s,x,0,z,a,.1,.014,h,0x7c8a4a);if(t!=='autumn'&&i%3!==2){s.box(0xf4f2ea,x*1.3+.03,h+.03,z*1.3,.042,.055,.042,a,.2)}}},
-  sookail:(s,t)=>{bush(s,9,.34,.46,t==='winter'?[0x4b5334,0x6a4f38]:[0x3f5a34,0x4d6a3a,0x7a5636]);if(t==='spring'||t==='summer')dots(s,6,.26,.47,0xf1efe4,.07)},
-  johvikas:(s,t)=>{if(t==='winter')return;dome(s,.42,.1,0x7f8d42,0x9a5a3c,6);dots(s,t==='autumn'?13:6,.34,.11,t==='spring'?0xe2a3b4:0xb3202c,.036)},
-  huulhein:(s,t)=>{if(t==='winter'||t==='autumn')return;dome(s,.26,.05,0xa9a24e,0x8f9a44,6);for(let i=0;i<4;i++){const a=i*1.6,x=Math.cos(a)*.13,z=Math.sin(a)*.13;for(let j=0;j<5;j++)leaf(s,x,.055,z,j*1.257+i,.07,.016,.03,j%2?0xc43a2c:0xd9683a);s.box(0xe9e2d4,x,.2,z,.014,.28,.014)}},
+  // A hummock: a low cushion in the ground's own tones, grown over with short sedge and sprigs so that its outline is never clean.
+  matas:(s,t)=>{
+    const w=t==='winter',f=t==='autumn',c=w?[K.colours.snow,0xe3e9ee]:f?[0x7d6c42,0x86673f]:[0x6f7d43,0x626f3b]
+    for(const [u,v,R,h] of [[0,0,.4,.14],[.3,.16,.26,.1],[-.2,.27,.24,.08]]){const r=s.r,A=Array.from({length:8},(_,i)=>{const a=i*Math.PI/4,q=R*(.8+.45*r());return [u+Math.cos(a)*q,-.05,v+Math.sin(a)*q]}),B=A.map(([x,,z])=>[u+(x-u)*.62,h*(.62+.25*r()),v+(z-v)*.62]);for(let i=0;i<8;i++){const j=(i+1)%8,k=.94+.12*r();s.quad(A[j],A[i],B[i],B[j],c[1],k*.94);s.tri(B[j],B[i],[u,h,v],c[0],k)}}
+    const C=w?[0x8a7a52,0x6d5a4a]:f?[0xa08c52,0x8a5a3c,0x7d7442]:[0x8a9a50,0x6f8442,0x9ca45e,0x7c6a4c];for(let i=0;i<(w?12:30);i++){const a=i*2.4,q=.5*Math.sqrt((i+.5)/30);leaf(s,Math.cos(a)*q,.1-.2*q,Math.sin(a)*q,a+s.r()-.5,.04+.07*s.r(),.016,.08+.1*s.r(),C[i%C.length],.85+.3*s.r())}
+  },
+  kanarbik:(s,t)=>bush(s,19,.5,t==='winter'?.15:.23,t==='winter'?[0x6d5a4a,0x7c6a5a]:t==='summer'||t==='autumn'?[0x8d6484,0x5a6a3e,0x7c5874,0x66703f]:[0x5d6a3c,0x6b5a40,0x66703f],1,.045),
+  villpea:(s,t)=>{if(t==='winter')return;for(let i=0;i<9;i++){const a=i*2.4,d=.3*Math.sqrt(i/9),x=Math.cos(a)*d,z=Math.sin(a)*d,h=.26+.16*s.r();leaf(s,x,0,z,.4+.5*s.r(),.08,.011,h,0x7c8a4a);if(t!=='autumn'&&i%3!==2)tuft(s,x+.08,h-.02,z+.03,.017+.008*s.r(),.05,0xefede2,.5)}},
+  sookail:(s,t)=>{bush(s,9,.34,.46,t==='winter'?[0x4b5334,0x6a4f38]:[0x3f5a34,0x4d6a3a,0x7a5636]);if(t==='spring'||t==='summer')for(let i=0;i<7;i++){const a=i*2.4+1,q=.26*Math.sqrt((i+.5)/7);tuft(s,Math.cos(a)*q,.4+.06*s.r(),Math.sin(a)*q,.03,.04,0xe9e7da,.1)}},
+  johvikas:(s,t)=>{if(t==='winter')return;bush(s,16,.42,.1,t==='autumn'?[0x8a5a3c,0x7d7442]:[0x6f8442,0x8a7648,0x7c8949],1,.03);dots(s,t==='autumn'?13:7,.36,.07,t==='spring'?0xe2a3b4:0xa8262c,.024)},
+  huulhein:(s,t)=>{if(t==='winter'||t==='autumn')return;for(let i=0;i<4;i++){const a=i*1.6,x=Math.cos(a)*.13,z=Math.sin(a)*.13;for(let j=0;j<5;j++)leaf(s,x,.055,z,j*1.257+i,.07,.016,.03,j%2?0xc43a2c:0xd9683a);leaf(s,x,.05,z,i,.03,.007,.2,0x9a7a52);tuft(s,x+.03,.24,z,.012,.03,0xe9e2d4,.2)}},
   mustikas:(s,t)=>{if(t==='winter')return bush(s,6,.4,.16,[0x5a6b3a,0x6b5a40]);bush(s,13,.5,.25,t==='autumn'?[0xa8432c,0x8a5a30,0x6e7a34]:[0x6f9a45,0x5f8a3e,0x7da84e]);if(t==='summer')dots(s,8,.4,.2,0x2f3a66,.04)},
   pohl:(s,t)=>{if(t==='winter')return;bush(s,11,.42,.15,[0x35592f,0x41683a]);dots(s,t==='spring'?0:7,.34,.15,0xc2282c,.04)},
   sonajalg:(s,t)=>{if(t==='winter')return;for(let i=0;i<7;i++){const a=i*.9,c=t==='autumn'?0xa8823c:i%2?0x5c8f40:0x6ea04a,u=Math.cos(a),v=Math.sin(a);leaf(s,u*.04,.05,v*.04,a,.34,.05,.4,c);leaf(s,u*.3,.38,v*.3,a,.36,.11,-.06,c,1.05)}},

@@ -12,7 +12,7 @@ const simplify=(line,m)=>{const a=line[0],b=line.at(-1);if(line.length<4||Math.h
 const HOST='https://overpass.private.coffee/api/interpreter'
 const foot=new Set(['path','footway','steps','track','service','cycleway','pedestrian','unclassified','residential','living_street','tertiary'])
 const boxOf=(via,m)=>{const q=via.map(([x,z])=>[x,z]),a=inverse(Math.min(...q.map(p=>p[0]))-m,Math.max(...q.map(p=>p[1]))+m),b=inverse(Math.max(...q.map(p=>p[0]))+m,Math.min(...q.map(p=>p[1]))-m);return [a[1],a[0],b[1],b[0]].map(v=>+v.toFixed(4)).join(',')}
-const ask=(t)=>{const b=boxOf(t.osm.via,500);return `[out:json][timeout:120];(way(${b})[highway];way(${b})[natural=wetland];relation(${b})[natural=wetland];);out body geom;`}
+const ask=(t)=>{const b=boxOf(t.osm.via,500);return `[out:json][timeout:120];(way(${b})[highway];way(${b})[natural=wetland];relation(${b})[natural=wetland];way(${b})[natural=water];);out body geom;`}
 async function fetched(t){
   const dir=new URL('../.debug/osm/',import.meta.url),file=new URL('hike-'+t.id+'.json',dir);mkdirSync(dir,{recursive:true})
   const q=ask(t),known=existsSync(file)&&JSON.parse(readFileSync(file,'utf8'));if(known?.asked===q)return known
@@ -72,6 +72,20 @@ function bogs(json,t,line){
   }
   return out
 }
+// The pools of those bogs, each an ellipse of its own length, width and turn in the game's metres: the ground is painted in bands round them.
+function pools(json,rings){
+  const out=[],bog=rings.map(r=>r.map(project))
+  for(const w of json.elements){
+    if(w.type!=='way'||w.tags?.natural!=='water'||!w.geometry)continue
+    const g=w.geometry.map(q=>project([q.lon,q.lat])),P=[];let l=0
+    for(let i=1;i<g.length;i++){const [a,b]=g[i-1],[u,v]=g[i],n=Math.max(1,Math.round(Math.hypot(u-a,v-b)));for(let k=0;k<n;k++)P.push([a+(u-a)*k/n,b+(v-b)*k/n])}
+    const x=P.reduce((s,p)=>s+p[0],0)/P.length,z=P.reduce((s,p)=>s+p[1],0)/P.length;if(P.length<14||!bog.some(r=>inRing(r,[x,z])))continue
+    let xx=0,zz=0,xz=0;for(const [u,v] of P){xx+=(u-x)**2;zz+=(v-z)**2;xz+=(u-x)*(v-z)}
+    const n=P.length,mid=(xx+zz)/2/n,half=Math.hypot((xx-zz)/2/n,xz/n),turn=Math.atan2(2*xz,xx-zz)/2
+    out.push([Math.round(x),Math.round(z),+Math.sqrt(2*(mid+half)).toFixed(1),+Math.max(1.5,Math.sqrt(2*Math.max(0,mid-half))).toFixed(1),+turn.toFixed(2)])
+  }
+  return out
+}
 // The other boardwalks within reach of the way: spurs, short cuts. Ours too, so that there is one kind of boardwalk on the spot.
 function spurs(json,t,way){
   const on=([x,z])=>way.some(([u,v],i)=>{if(!i)return false;const [a,b]=way[i-1],dx=u-a,dz=v-b,l=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l));return Math.hypot(x-a-dx*f,z-b-dz*f)<1.5}),out=[]
@@ -100,9 +114,9 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const {files}=await import('../public/hike-list.js'),only=process.argv.slice(2),out={...(await import('../public/hike-lines.js').catch(()=>({default:{}}))).default};delete out.source
   for(const t of files){
     if(only.length&&!only.includes(t.id))continue
-    const json=await fetched(t),way=route(json,t.osm.via),p=packed(way);out[t.id]={...p,more:spurs(json,t,way.points),bogs:bogs(json,t,way.points)}
+    const json=await fetched(t),way=route(json,t.osm.via),p=packed(way);const b=bogs(json,t,way.points);out[t.id]={...p,more:spurs(json,t,way.points),bogs:b,pools:pools(json,b)}
     const l=way.points.reduce((s,q,i)=>i?s+Math.hypot(q[0]-way.points[i-1][0],q[1]-way.points[i-1][1]):0,0)
-    console.log(t.id,Math.round(l)+' m,',p.line.length,'points,',p.kinds.map(([i,k])=>i+' '+k).join(', '),'· spurs',out[t.id].more.length,'· bogs',out[t.id].bogs.map(b=>b.length).join(' '))
+    console.log(t.id,Math.round(l)+' m,',p.line.length,'points,',p.kinds.map(([i,k])=>i+' '+k).join(', '),'· spurs',out[t.id].more.length,'· bogs',out[t.id].bogs.map(b=>b.length).join(' '),'· pools',out[t.id].pools.length)
   }
   writeFileSync(new URL('../public/hike-lines.js',import.meta.url),'// Made by tools/fetch-hikes.mjs: © OpenStreetMap contributors, ODbL 1.0, via the Overpass API. Do not write it by hand.\nexport default {\n'+Object.entries(out).map(([k,v])=>k+':'+JSON.stringify(v)).join(',\n')+'\n}\n')
 }

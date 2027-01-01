@@ -30,7 +30,8 @@ import {scenery as hills,wants as byHills,ready as hillsReady} from './ski-hills
 import {kickersAt,raised} from './ski-kickers.js'
 import {quaysAt,quayHeight} from './ferry-harbour-rules.js' // B2320
 import {hikesAt} from './hike-rules.js' // B2321
-import {hikeHeight,hikeWays,hikeCover} from './hike-ground.js'
+import {hikeHeight,hikeWays,hikeCover,bogWaters} from './hike-ground.js'
+import {BOG_PAINT} from './hike-paint-rules.js'
 import {snowy} from './winter.js'
 import {varied} from './material-variety.js'
 import {floorAt as onLinnahall} from './linnahall-rules.js'
@@ -387,11 +388,12 @@ export function city(root,plugins,warm=()=>()=>true){
     const pos=geo.attributes.position,uv=geo.attributes.uv,side=Math.sqrt(pos.count)-1
     // B1276: an old town's ground is stone between its houses (stone-ground-rules.js).
     const town=townEdges(t.areas,x0,z0),stone=town.length?{town,houses:[...(t.blocks||[]).filter(b=>b.line?.length>3&&!b.base).map(b=>[b.line,...b.holes||[]]),...plansOn(t),...wallPlans(t)]}:null
-    const size=stone?STONE.size:PAINT.size
+    const bog=!stone&&t.hikes?.bog&&t.cover?bogWaters(t):null // B2321
+    const size=stone?STONE.size:bog?BOG_PAINT.size:PAINT.size
     const field=t.unraised?{x:t.x,z:t.z,grid:t.grid,grades:t.grades,lie:t.lie,at:pos.array}:null,heights=side>16&&!field?heightsOf(pos):null
     // B1728: the sea's shore for the sand, worked out in the same job unless an earlier build has it.
     const shore=knownShore(t)?.field||null,sea=shore?null:seaOf(t)
-    t.painting=groundWork({cover:t.cover,x0,z0,roads,heights,side,shore,sea,stone,field});t.painting.sea=!!sea;t.painting.stone=!!stone
+    t.painting=groundWork({cover:t.cover,x0,z0,roads,heights,side,shore,sea,stone,field,bog});t.painting.sea=!!sea;t.painting.stone=!!stone
     t.stone=null;t.ground.userData.stone=!!stone
     const map=new T.DataTexture(null,size,size,T.RGBAFormat)
     map.colorSpace=T.SRGBColorSpace;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter;map.generateMipmaps=true

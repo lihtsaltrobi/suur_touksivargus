@@ -1,7 +1,7 @@
 // B2321: the trails' part of a tile's ground: what carries a foot on a deck or a stair, the bog that gives way beside it, the map's ways the deck stands
 // for, and the walls a vehicle meets at the edge of a deck. The numbers are hike-rules.js; no three.js here.
 import {terrain,waterLevel} from './streets.js'
-import {raise,carries,ours,bogCover,SINK} from './hike-rules.js'
+import {raise,carries,ours,bogCover,bogAt,SINK} from './hike-rules.js'
 import {classAt,BOG,FOREST} from './landcover-rules.js'
 import {waysBy} from './squares-rules.js'
 import {nearer} from './shapes.js'
@@ -31,6 +31,8 @@ export function hikeWays(t,o){
   if(!t.hikes.pieces.length)return
   for(const k of ['ways','reach']){const l=o[k];if(l?.some(w=>ours(w,t.hikes)))o[k]=l.filter(w=>!ours(w,t.hikes))}
 }
+// The pools near a tile for its painted ground (hike-paint-rules.js).
+export const bogWaters=t=>({pools:t.hikes.trails.flatMap(h=>h.pools).filter(q=>Math.abs(q[0]-t.x)<220+q[2]&&Math.abs(q[1]-t.z)<220+q[2]),rings:(t.ponds||[]).filter(p=>bogAt(p[0][0],p[0][1],t.hikes.trails)).flat()})
 export const hikeCover=(t,grid)=>t.hikes?.bog?bogCover(grid,t.hikes,t.x-150,t.z-150,BOG,[FOREST]):grid
 // Walls for whatever drives: each piece of deck within `far` metres, as rides.js gathers its walls. Nothing is made anew while one drives on.
 export function deckWalls(t,x,z,y,far,out,n){

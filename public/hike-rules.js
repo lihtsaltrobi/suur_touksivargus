@@ -30,6 +30,7 @@ function build(f){
   t.spans=raw.kinds.map(([i,kind],k)=>({kind,a:at[i],b:k+1<raw.kinds.length?at[raw.kinds[k+1][0]]:t.length}))
   t.kindAt=d=>(t.spans.find(s=>d<=s.b)||t.spans.at(-1)).kind
   t.bogs=raw.bogs.map(r=>{const ring=r.map(project);return {ring,box:boxOf(ring)}})
+  t.pools=raw.pools||[]
   // The way the deck is laid changes where the data file says so.
   const changes=(f.deck.then||[]).map(([p,o])=>[near(...p).at,o]);t.deckAt=d=>changes.reduce((o,[from,n])=>d>=from?{...o,...n}:o,{wide:f.deck.wide,lay:f.deck.lay})
   t.sideOf=(q,x,z)=>(x-q.x)*-q.dz+(z-q.z)*q.dx>=0?1:-1

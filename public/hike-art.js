@@ -3,7 +3,7 @@
 import {group,sign} from './art.js'
 import {floors} from './clearings.js'
 import {post,railing,slab} from './props-rules.js'
-import {terrain} from './streets.js'
+import {terrain,waterLevel} from './streets.js'
 import {waterbed} from './sea.js'
 import {classAt,BOG} from './landcover-rules.js'
 import {waysBy} from './squares-rules.js'
@@ -14,7 +14,7 @@ import {now} from './season.js'
 import {sheetMesh} from './vargamae-art.js'
 import * as K from './old-farm-kit.js'
 import {STAIR,carries} from './hike-rules.js'
-import {decks} from './hike-ground.js'
+import {decks,onDeck} from './hike-ground.js'
 
 const W=0x9a8a70,DARK=0x6f6250,PANEL=0x3c5a3e
 // The keeper of the trails is made up, as every firm of the town.
@@ -108,7 +108,6 @@ export function bogPine(s,x,y,z,tall,r,snow,far=false){
     for(let k=0;k<sides;k++){const o=P[(k+1)%sides];s.tri(P[k],top,o,snow&&k%3?K.colours.snow:C,.86+.34*r());s.tri(P[k],o,low,C,.66)}
   }
 }
-const MOSS=[0x6e5338,0x73653a,0x5f6a3a,0x6c743f,0x596036,0x7b7447]
 // Pines stand in belts with open moss between them: a slow wave over the bog, 0 open to 1 thick.
 const belt=(x,z)=>{const v=.5+.28*Math.sin(x/37+Math.sin(z/53)*1.7)+.28*Math.sin(z/29+Math.sin(x/61)*2.1);return Math.max(0,Math.min(1,v))}
 // The pines of the bog's cells on this tile, fewer and plainer far from the trail, in its sheet: no draw call of their own.
@@ -117,18 +116,42 @@ function* pines(t,s,ground,snow){
     if(+t.cover?.[j*30+i]!==BOG)continue
     const X=t.x-150+i*10,Z=t.z-150+j*10,r=K.random((X*7919^Z*104729)>>>0||1);r();r()
     const close=nearTrail(t,X+5,Z+5,75),thick=belt(X,Z),n=Math.floor((close?2.6:1.5)*thick+r())
-    // By numbers of its own, so that the pines stand where they stand in winter too. Moss in patches, red, green and straw, flat on the ground: what one sees of a bog from its tower.
-    const e=K.random((Z*7919^X*104729)>>>0||1);e();e()
-    if(!snow&&e()<.8){
-      const x=X+10*e(),z=Z+10*e(),R=1.4+3.4*e(),c=MOSS[Math.floor(e()*MOSS.length)],a0=e()*6,P=Array.from({length:7},(_,q)=>{const a=a0-q*.8976,o=R*(.7+.5*e()),u=x+Math.cos(a)*o,v=z+Math.sin(a)*o*.75;return [u,ground(u,v)+.05,v]})
-      if(!waterbed(t,x,z)&&P.every(([u,,v])=>!waterbed(t,u,v)&&!waysBy(t.ways,u,v).some(w=>nearer(w.line,u,v,w.width/2+.3)))){s.frame();const m=[x,ground(x,z)+.06,z];for(let q=0;q<7;q++)s.tri(P[q],P[(q+1)%7],m,c,.9+.2*e())}
-    }
     for(let k=0;k<n;k++){
       const x=X+.5+9*r(),z=Z+.5+9*r(),tall=.7+(.8+2.1*thick)*r()
       if(waterbed(t,x,z)||waterbed(t,x+.9,z)||waterbed(t,x-.9,z)||among(t.keep,x,z)||waysBy(t.ways,x,z).some(w=>nearer(w.line,x,z,w.width/2+1)))continue
       bogPine(s,x,ground(x,z),z,tall,r,snow,!close);if(tall>1.5)t.props.push(post(x,z,.12,ground(x,z)+tall*.8))
     }
     if(late())yield
+  }
+}
+// Sedge along the edge of a pool near the trail, in clumps, leaning over the water. The dark wet rim under it is painted (hike-paint-rules.js).
+const SEDGE=[0x74884a,0x8a9455,0x66783f],STRAW=[0xa3955c,0x8f8250,0xb0a268]
+function* banks(t,s,ground,snow){
+  const tones=snow||now.season==='autumn'?STRAW:SEDGE
+  for(const ring of (t.ponds||[]).flat()){
+    const r=K.random((Math.round(ring[0])*7919^Math.round(ring[1])*104729)>>>0||1);r();r()
+    for(let k=0;k<ring.length;k+=2){
+      const x0=ring[k],z0=ring[k+1],m=(k+2)%ring.length,dx=ring[m]-x0,dz=ring[m+1]-z0,l=Math.hypot(dx,dz)
+      if(l<.05||!nearTrail(t,x0+dx/2,z0+dz/2,55+l/2))continue
+      // Out of the water, whichever way the ring runs.
+      let nx=dz/l,nz=-dx/l;if(waterbed(t,x0+dx/2+nx,z0+dz/2+nz)){nx=-nx;nz=-nz}
+      for(let i=0,n=Math.max(1,Math.round(l/.55));i<n;i++){
+        // Thick here, open there.
+        if(r()>.25+.75*belt(x0*6,z0*6))continue
+        const f=(i+r())/n,u=x0+dx*f,v=z0+dz*f,level=waterLevel(t,u-nx,v-nz)??waterLevel(t,u-nx*2.5,v-nz*2.5)??-Infinity
+        // The water is cut 2 m past the tile's border: that edge is no shore.
+        if(Math.abs(u-t.x)>150||Math.abs(v-t.z)>150||onDeck(t,u,v)||waysBy(t.ways||[],u,v).some(w=>nearer(w.line,u,v,w.width/2+.5)))continue
+        // Where the ground comes up through the water.
+        let a=-2.4,b=2.4;if(ground(u+nx*b,v+nz*b)<level||ground(u+nx*a,v+nz*a)>level)a=b=0
+        for(let q=0;q<5&&b>a;q++){const c=(a+b)/2;if(ground(u+nx*c,v+nz*c)<level)a=c;else b=c}
+        const c=(a+b)/2-.1+.6*r(),X=u+nx*c,Z=v+nz*c,y=Math.max(ground(X,Z),level-.1)-.03,lean=Math.atan2(-nz,-nx);s.frame()
+        for(let q=0,m=5+Math.floor(r()*4);q<m;q++){
+          const g=lean+(r()-.5)*3.6,h=(snow?.22:.3)+.34*r(),L=.08+.24*r(),U=Math.cos(g),V=Math.sin(g),e=X+(r()-.5)*.3,o=Z+(r()-.5)*.3,w=.014,A=[e-V*w,y,o+U*w],B=[e+V*w,y,o-U*w],D=[e+U*L,y+h,o+V*L],C=tones[q%3],kk=.8+.4*r()
+          s.tri(A,B,D,C,kk);s.tri(B,A,D,C,kk*.85)
+        }
+      }
+      if(late())yield
+    }
   }
 }
 const nearTrail=(t,x,z,d)=>t.hikes.trails.some(q=>q.near(x,z).d<d)
@@ -172,6 +195,6 @@ floors.push(function* rajad(t){
     }
     if(late())yield
   }
-  if(h.bog)yield* pines(t,s,ground,snow)
+  if(h.bog){yield* banks(t,s,ground,snow);yield* pines(t,s,ground,snow)}
   if(s.at.length)sheetMesh(s,t.g,'Matkarada')
 })

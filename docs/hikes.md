@@ -22,8 +22,8 @@ What one walks on (`boards`, `steps`, `gravel`, `ground`) comes from the map's t
 - `hike-rules.js`: everything as plain numbers; `hikesAt(x, z)` is what a tile has of trails, null nearly everywhere, and everything else asks only where it is not null.
 - `hike-ground.js`: the height of decks, stairs and platforms in `t.height` (by the feet's own height, so that one walks under a platform too), the bog that gives way (`soft`: 17 cm, half the pace, none of it in winter), and the walls a vehicle meets at a deck's edge.
 - The map's bridges that our deck stands for are taken out of the tile's ways (`ours`), or there would be two.
-- The open bog is a class of land cover of its own, `BOG`, on the page only.
-- `hike-art.js`: one sheet a tile, so one draw: decks, tower, boards, marks and the stunted pines. `hike-plants.js`: one instanced draw for each kind of low plant round the player, thinned with distance and by the quality level, at most ten of them.
+- The open bog is a class of land cover of its own, `BOG`, on the page only. Its look is `hike-paint-rules.js`, painted into the ground's own map in the worker (`groundPaint`'s `bog`), so no material or draw of its own: ridges and hollows in bands round the pools (`pools` in `hike-lines.js`, an ellipse each), red and brown sphagnum, black peat at the water. Autumn browns it and the snow covers it by the ground's own rules. `HEATH` is its mean, for the far ground. A bog tile's map has 257 texels a side, others 129.
+- `hike-art.js`: one sheet a tile, so one draw: decks, tower, boards, marks, the stunted pines, and the lip of wet peat and sedge at a pool's edge within 55 m of the trail. `hike-plants.js`: one instanced draw for each kind of low plant round the player, thinned with distance and by the quality level, at most ten of them.
 - The pools are the ponds of the map with the pond's own shader (`shoreBox.w` 3: brown and still). In winter they freeze with `freezes()`.
 - `hike.js`: reading, walking, the page *Rajad* under the books of birds and animals. A trail is walked when each 60 m of it has been walked, in any order, on foot.
 
