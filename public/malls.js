@@ -6,4 +6,5 @@ import kristiine from './kristiine-mall-data.js'
 import solaris from './solaris-mall-data.js'
 import nautica from './nautica-mall-data.js'
 import magistrali from './magistrali-mall-data.js'
-export const malls=[viru,ylemiste,kristiine,solaris,nautica,magistrali]
+import rocca from './rocca-mall-data.js'
+export const malls=[viru,ylemiste,kristiine,solaris,nautica,magistrali,rocca]

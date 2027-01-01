@@ -47,7 +47,7 @@ const hall=(half,deep,h,o={})=>({...neutral,half,deep,h,warm:[1,.95,.88],level:1
 // The shopping centres with floors (mall-art.js) are lined alike.
 const centre=hall(12,12,GRID.h,{wall:0xeceae5,floor:0xd9d6cf,ceiling:0xb9b6b0,goods:[0x1f5f73,0x7a2f5a,0x3a4046],band:[0,3,2.6,.85],storey:5,level:1.5,lamp:LOOK.lamp})
 export const HALLS={
-  'keskus-viru':centre,'keskus-ylemiste':centre,'keskus-kristiine':centre,'keskus-solaris':centre,'keskus-nautica':centre,'keskus-magistrali':centre,
+  'keskus-viru':centre,'keskus-ylemiste':centre,'keskus-kristiine':centre,'keskus-solaris':centre,'keskus-nautica':centre,'keskus-magistrali':centre,'keskus-rocca':centre,
   'busstation-hall':hall(22,8,5,{wall:0xeceae4,floor:0x9a958d,ceiling:0xf1f0ec,goods:[0xf2601b,0x2a2f35,0xf2601b],band:[.3,1,1.2,.5]}),
   'tartu-jaam':hall(4.5,10,5.5,{wall:0xf1ead8,floor:0xb68a5a,ceiling:0xf6f3ea,goods:[0x8a6440,0x8a6440,0x9fb7c4],band:[0,1.2,1.5,.96],warm:[1,.88,.7]}),
   erm:hall(16,30,9,{wall:0xe8e8e6,floor:0x8f8f8c,ceiling:0xe8e8e6}),
