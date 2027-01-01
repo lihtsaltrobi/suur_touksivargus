@@ -49,6 +49,7 @@ import './favours.js' // B1795
 import './fish-book.js' // B1943
 import './fish-room.js' // B2105
 import './stats.js'
+import './mina.js' // B2412
 import './city-trip.js'
 import './way-chip.js' // B2429
 import './taxi-road.js'

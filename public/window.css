@@ -507,17 +507,7 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
 .exam-table{display:grid;gap:6px;margin:14px 0;font-size:var(--s)}.exam-table>div{display:grid;grid-template-columns:minmax(0,38%) 1fr 64px;gap:10px;align-items:center}
 .exam-track{height:10px;background:var(--line)}.exam-track div{height:100%;background:var(--dim)}.exam-table .you{font-weight:900}.exam-table .you .exam-track div{background:var(--gold)}.exam-table b{text-align:right}
 /* What the player has done. */
-#tulemused .win-row{padding:0;font-size:inherit}
-#tulemused .maine{display:grid;gap:10px;margin:6px 0 14px}
-#tulemused .side{display:grid;grid-template-columns:auto 1fr auto;gap:2px 8px;align-items:baseline}#tulemused .side>b{font-size:var(--l)}
-#tulemused .n,#tulemused td{font-variant-numeric:tabular-nums}
-#tulemused .bar{grid-column:1/-1;position:relative;height:10px;background:var(--line)}
-#tulemused .bar:not(.one)::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:#fff}
-#tulemused .bar u{position:absolute;top:0;bottom:0;background:var(--mint)}#tulemused .bar u.bad{background:var(--red)}
-#tulemused .side p{grid-column:1/-1;margin:3px 0 0;font-size:var(--s)}
 #panel .rank{font-size:var(--l)}
-#tulemused table{width:100%;border-collapse:collapse}#tulemused :is(td,th){padding:5px 8px 5px 0;text-align:right;border-bottom:1px solid var(--line)}#tulemused :is(td,th):first-child{text-align:left}
-#tulemused .hot td{color:var(--gold)}#tulemused .sum td{font-weight:900}
 /* The mirrors: the figure above, the choices as lines under it. */
 #panel :is(#outfit,#salon) canvas{display:block;width:100%;height:auto;max-height:34dvh;object-fit:contain}
 #panel :is(#outfit,#salon) .appearance{display:block;margin:6px -22px 0 calc(-1*var(--side))}

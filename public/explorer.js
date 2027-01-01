@@ -17,7 +17,8 @@ try{painted=localStorage.getItem(stored)==='1'}catch{}
 // ---- What the server keeps: the settlements once, the streets of each when they are looked at.
 const got=new Map() // k -> {streets, has:Set, seen: Path2D, not: Path2D} or 'asked'
 const read=async path=>{const r=await fetch(path);if(!r.ok)throw Error(path+' '+r.status);return r.json()}
-function ask(){net.send({explorer:{get:true}})}
+export function ask(){net.send({explorer:{get:true}})}
+export const state=()=>view
 async function loadTowns(){
   if(towns||asking)return
   asking=read('explorer/towns'+(view?'?v='+view.v:''))

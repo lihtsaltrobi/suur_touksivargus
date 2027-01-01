@@ -47,7 +47,7 @@ test('X keeps today\'s order: drone, skis or courier, chores, city run, work, of
 })
 test('a helicopter still eats Enter before the chat opens',()=>{
   assert.ok(where('key','heli.js')<where('key','chat.js'))
-  assert.ok(where('key','stats.js')<where('key','coach.js'))
+  assert.ok(where('key','mina.js')<where('key','coach.js'))
 })
 test('E prompts that were tied keep the one shown first',()=>{
   // [shown, hidden] where both can answer at the same spot.

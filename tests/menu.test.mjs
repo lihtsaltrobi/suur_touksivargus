@@ -29,7 +29,7 @@ test('every menu entry is a button in #menu with its key written on it, and no b
 test('B2436: four entries, and what left the menu has its place: the phone, the settings, the world',()=>{
   assert.deepEqual(entries.map(e=>e.label),['Kaart','Telefon','Seaded','Lahku'])
   const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
-  for(const app of ['chat','mina'])assert.match(src('phone-doors.js'),new RegExp("addApp\\('"+app+"'"))
+  for(const [app,f] of [['chat','phone-doors.js'],['mina','mina.js']])assert.match(src(f),new RegExp("addApp\\('"+app+"'"))
   for(const f of ['bugs.js','link.js'])assert.match(src(f),/doing\(\{name:/)
   for(const f of ['sound.js','music.js'])assert.match(src(f),/tab:'heli'/)
   for(const f of ['shop-rooms.js','plugins/boutique/index.js'])assert.match(src(f),/Proovi riideid/)

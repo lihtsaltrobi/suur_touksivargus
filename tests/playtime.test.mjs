@@ -67,7 +67,7 @@ test('a page asks for its own and can name no time and no other player',()=>{
 test('the words, and nothing that pays reads the time',()=>{
   assert.deepEqual([0,59e3,min,20*min,60*min,80*min,25*60*min].map(R.words),['alla minuti','alla minuti','1 min','20 min','1 h','1 h 20 min','25 h'])
   const readers=[];for(const d of ['public','server','server/msg'])for(const f of readdirSync(new URL('../'+d+'/',import.meta.url)))if(/\.m?js$/.test(f)&&/playtime(-rules)?\.m?js'/.test(readFileSync(new URL('../'+d+'/'+f,import.meta.url),'utf8')))readers.push(f)
-  assert.deepEqual([...new Set(readers)].sort(),['costs.mjs','playtime.mjs','rich-list.js','stats.js'],'costs.mjs only shares who is there')
+  assert.deepEqual([...new Set(readers)].sort(),['costs.mjs','mina.js','playtime.mjs','rich-list.js'],'costs.mjs only shares who is there')
 })
 test('on a real server: two pages count once, an idle one not at all, a lying one no faster than the clock, and a restart forgets nothing',{timeout:120000},async t=>{
   const dir=mkdtempSync(join(tmpdir(),'playtime-')),env={...process.env,GRAFFITI_DB:join(dir,'g.sqlite'),APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1',AWAY_MS:''};let server,port

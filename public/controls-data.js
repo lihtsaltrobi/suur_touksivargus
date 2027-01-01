@@ -98,7 +98,7 @@ export const bindings=[
   {keys:['Equal','Minus'],short:['suumi','suumi'],group:K,where:'väike kaart',text:'Suumi väikest kaarti kõndides või sõites.'},
   {keys:['KeyO'],short:'telefon',group:K,where:'kõikjal',text:'Telefon: tasuta sõnumid, Kaamera ja Pildisein. Esc läheb tagasi, O sulgeb. Arvutis saab telefon käes W A S D-ga edasi kõndida.'},
   {keys:digits(1,9),group:K,where:'telefoni avalehel',text:'Ava rakendus numbriga.'},
-  {keys:['KeyI'],short:'näitajad',group:K,where:'kõikjal',text:'Statistika ja maine: mis aitas, mis kahjustas ja kes sind pikali lööb.'},
+  {keys:['KeyI'],short:'näitajad',group:K,where:'kõikjal',text:'Mina: aeg, raha, teekond, maine, kogud ja teod piltidena.'},
   {keys:['KeyH'],short:'seaded',group:K,where:'kõikjal',text:'Seaded: pilt, heli, kaamera, juhtimine, pult ja klahvid.'},
   {keys:['F2'],short:'viga',group:K,where:'kõikjal',text:'Teata veast: vali klõpsu või puudutusega asi või koht ja kirjelda, mis on valesti. Enne saatmist näed kõike, mis läheb; nime ega pilti ei saadeta.'},
   {keys:['KeyC'],short:'riided',group:K,where:'kodus või Riidepoes',text:'Vaheta riideid. Kinnita salvestab, Loobu jätab vanad.'},

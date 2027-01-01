@@ -22,6 +22,7 @@ const kept='plateHunt',home=()=>p.room==='city'&&!w.game
 let on=false,book={},known=false,tip=null,box=null,line=null,said=''
 try{on=localStorage.getItem(kept)==='1'}catch{}
 const here=()=>home()?R.townAt(p.x,p.z):null,next=k=>(book[k]||0)+1
+export const found=()=>({n:Object.values(book).reduce((n,k)=>n+(k||0),0),of:R.last}) // B2412
 const set=v=>{on=v;try{localStorage.setItem(kept,v?'1':'0')}catch{};if(v)net.send({plates:{o:'book'}});draw()}
 
 // ---- Numbers the server gave to cars, and the yards whose car has one: the one of its bays that is taken most hours, kept there while the tip holds.

@@ -49,12 +49,12 @@ export const gymLook=name=>{const r=gymRecord(name);return gymFields({gym:r.n,ki
 
 // Draw the two views only when the selection changes. The world renders
 // immediately afterwards using the same WebGL context.
-// alone (B2087): one face, half turned, as on a card.
+// alone (B2087): one face, half turned, as on a card; with full the whole figure by itself (B2412).
 export function mirror(canvas,look,profile,renderer,full=false,alone=false){
-  const x=alone?.42:full?1.2*canvas.width/canvas.height:1.12,y=alone?.42:full?1.2:.64
+  const x=full?(alone?1.08:1.2)*canvas.width/canvas.height:alone?.42:1.12,y=full?alone?1.08:1.2:alone?.42:.64
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-x,x,y,-y,.1,10)
-  camera.position.set(0,full?1.02:alone?1.6:1.63,3)
-  scene.background=new T.Color(0x82c4c7)
+  camera.position.set(0,full?alone?.94:1.02:alone?1.6:1.63,3)
+  scene.background=new T.Color(full&&alone?0x273245:0x82c4c7)
   const key=new T.DirectionalLight(0xffefd6,2.1)
   key.position.set(3,5,4)
   scene.add(key,new T.HemisphereLight(0xffffff,0xb6bfe6,2))

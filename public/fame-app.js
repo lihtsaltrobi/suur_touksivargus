@@ -32,6 +32,7 @@ function mine(m){
   return [card(el('b','ph-big',titles[w].name),shape(s),last?text(sentence(acts[last.k]?.why)+' ('+ago(last.at)+'): '+sides.filter(([k])=>last.d?.[k]).map(([k,n])=>n+' '+signed(last.d[k])).join(', ')):text('Tee midagi ja linn hakkab sinust rääkima.')),
     m.near&&note('Siin ei teata sinu viimastest tegudest veel. Uudis on teel.'),
     heading('Mida see muudab'),...((l)=>l.length?[list(...l.map(([k,t,good])=>keyed(row({lead:good?'check':'alerts',title:sentence(t),sub:sides.find(e=>e[0]===k)[1]+(good?' · kasuks':' · kahjuks')}),'m'+k+t.slice(0,9))))]:[note('Praegu veel mitte midagi.')])(effects(m.near||s)),
+    ...m.log?.length>1?[heading('Viimased teod'),list(...m.log.slice(0,5).map((e,i)=>keyed(row({lead:sides.reduce((n,[k])=>n+(e.d?.[k]||0),0)<0?'alerts':'check',title:sentence(acts[e.k]?.why),sub:sides.filter(([k])=>e.d?.[k]).map(([k,n])=>n+' '+signed(e.d[k])).join(' · ')}),'l'+i)))]:[],
     heading('Järgmine samm'),list(...sides.map(([k,name])=>{const n=nextStep(s,k);return keyed(row({title:name+' '+signed(s[k]||0),sub:n?sentence(n[1]):'Kõik on avatud',value:n?signed(n[0]):'✓'}),'s'+k)}))]
 }
 function names(m){
