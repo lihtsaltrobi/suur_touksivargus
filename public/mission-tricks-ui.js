@@ -8,7 +8,6 @@ import {R} from './mission-snow.js'
 import {aisleDoes} from './mission-tram-art.js'
 import {firmDoes} from './mission-firm-art.js' // B2109
 import {cleanDoes} from './mission-clean-art.js' // B2111
-import {lineMs} from './scene-rules.js'
 import {p,net,ui,distance,ask} from './game.js'
 const secs=ms=>Math.max(0,Math.ceil(ms/1000))+' s'
 const wide=(s,n)=>s.slice(0,n)
@@ -18,7 +17,7 @@ export function trickDoes(t){
   function question(d,s,sudden){
     const n=s.n,a=d.asks[n];open=true
     if(sudden){const o=t.whose(a.who);if(o)t.face(o.position)}
-    ui.choose(t.name(a.who),a.text,a.options.map((o,i)=>[o.text,()=>{if(t.here(d))t.act({do:'say',i,k:n})}]),{here:true,sudden})
+    ui.choose(t.name(a.who),a.text,a.options.map((o,i)=>[o.text,()=>{if(t.here(d))t.act({do:'say',i,k:n})}]),{here:true,sudden,told:true}) // B2352: the talk says it aloud (mission-talk.js), from where they are
   }
   return {
     aisle:aisleDoes(t,ask),...firmDoes(t,ask),...cleanDoes(t,ask),
@@ -102,7 +101,7 @@ export function trickDoes(t){
       }
     },
     answer:{
-      line:(s,d)=>(s.n+1)+'. küsimus'+(s.bad?' · kahtlus '+s.bad+'/'+s.most:'')+(s.until&&!s.wait?' · '+secs(s.until-net.now()):d.secs&&s.open&&!s.wait?' · '+secs(s.open+d.secs*1000+lineMs(d.asks[s.n].text)-net.now()):''),
+      line:(s,d)=>(s.n+1)+'. küsimus'+(s.bad?' · kahtlus '+s.bad+'/'+s.most:'')+(s.until&&!s.wait?' · '+secs(s.until-net.now()):s.till&&!s.wait?' · '+secs(s.till-net.now()):''),
       left(){if(open){open=false;shut()}},
       prompt:(s,d)=>!s.wait&&!!d.asks[s.n]&&ask('E','Vasta',()=>question(d,s,false)),
       // The question comes up by itself once; key: which one it is.

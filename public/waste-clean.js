@@ -4,7 +4,7 @@
 // waste-clean-calls.js.
 import {C,cities,machines,loads,sells,energyWord,towns,hows,visits,riskWords,jobs,ends} from './waste-clean-rules.js'
 import {again} from './waste-clean-calls.js'
-import {story,free,guide} from './waste-story.js'
+import {story,free,guide,ours} from './waste-story.js'
 import {missionOf} from './missions.js'
 import {firm} from './waste-firm.js'
 import {redraw,way} from './business.js'
@@ -32,7 +32,7 @@ story.heard.push(o=>{
 // What somebody warns of is said before it is done, and asked once more.
 const ways=(e,then)=>e.ways.map(q=>[q.text,()=>q.warn?setTimeout(()=>warned(q),50):then(q.id)])
 const meet=way=>send('meet',{way})
-function warned(q){ui.choose('Hoiatus',q.warn,[['Tee ikka',()=>meet(q.id)],['Mõtlen veel',()=>setTimeout(door,50)]],{here:true})}
+function warned(q){ours();ui.choose('Hoiatus',q.warn,[['Tee ikka',()=>meet(q.id)],['Mõtlen veel',()=>setTimeout(door,50)]],{here:true})}
 function door(){
   const e=aus()?.event,v=visits[e?.id];if(!v)return
   sound.ping();ui.choose(v.title,v.text,ways(e,meet),{here:true,sudden:true})

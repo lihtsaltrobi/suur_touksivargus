@@ -45,11 +45,14 @@ export const voiceSink=f=>{sink=f}
 let mouth=null
 export const lineSink=f=>{mouth=f}
 let failed=false
-export function speak(text,where){
+// who: B2352: whose turn it is, if that is not the one who stands there: the talk of a mission is one voice at a time, whoever speaks.
+export function speak(text,where,who){
   if(typeof text!=='string')return
-  if(sink)try{sink(text,where)}catch(e){if(!failed){failed=true;console.error('voice:',e)}} // told once: a silent failure here went unseen (B2308)
+  if(sink)try{sink(text,where,who)}catch(e){if(!failed){failed=true;console.error('voice:',e)}} // told once: a silent failure here went unseen (B2308)
   if(mouth&&where)try{mouth(text,where)}catch{}
 }
+// B2352: the worker of one's waste firm may be a man or a woman: the same words are recorded twice, hers under the id with a w behind it.
+export const staff={woman:false}
 // The player, without the browser: ids is the Set of voiced lines (null: try any), load(id) → Promise of a decoded
 // buffer or null, audio() → {ctx,master} or null while muted, play(buffer,gain,at,a,wait) → {stop(),done()}; wait: seconds until it begins.
 // A missing or broken clip is remembered and never asked for again; at most `most` play at once, a speaker's new
@@ -71,10 +74,10 @@ export function voicePlayer({ids=null,load,audio,play,ears=()=>({x:0,y:0,z:0}),m
     return buffer
   }
   const hush=who=>{for(let i=playing.length;i--;)if(playing[i].who===who){playing[i].stop();playing.splice(i,1)}}
-  async function say(text,at,who=at){
+  async function say(text,at,who=at,of=null){
     stats.asked++
-    const there=i=>(!ids||ids.has(i))&&!missing.has(i),whole=voiceIds(text).find(there)
-    const list=whole?[whole]:quotes(text).map(voiceId).filter(there)
+    const there=i=>(!ids||ids.has(i))&&!missing.has(i),her=i=>staff.woman&&ids?.has(i+'w')?i+'w':i,whole=voiceIds(text).map(her).find(there)
+    const list=whole?[whole]:quotes(text).map(t=>her(voiceId(t))).filter(there)
     if(!list.length)return false
     who??='ears'
     if(!audio()){stats.muted++;return false}
@@ -92,7 +95,7 @@ export function voicePlayer({ids=null,load,audio,play,ears=()=>({x:0,y:0,z:0}),m
     if(!buffers.length||!a||playing.length>=most)return false
     let wait=0
     const run=buffers.map(b=>{const p=play(b,gain,at,a,wait);wait+=(b.duration||0)+between;return p})
-    playing.push({who,key,stop(){for(const p of run)p.stop()},done:()=>run.every(p=>p.done())});stats.played++
+    playing.push({who,key,of,run,stop(){for(const p of run)p.stop()},done:()=>run.every(p=>p.done())});stats.played++
     return true
   }
   return {say,stats,missing,playing}

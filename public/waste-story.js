@@ -3,6 +3,7 @@
 // remember. The missions are missions/raskekast.js …; the rules waste-story-rules.js; the places and the people waste-story-street.js.
 import {order,openOf,memory,mood,names,sentence,after} from './waste-story-rules.js'
 import {mayAgain} from './waste-family-rules.js' // B2110
+import {calls as ownCalls} from './waste-story-voices.js'
 import {calls as familyCalls} from './waste-family-calls.js'
 import {mayAgain as cleanAgain} from './waste-clean-rules.js' // B2111
 import {calls as cleanCalls} from './waste-clean-calls.js'
@@ -12,6 +13,7 @@ import {way} from './business.js'
 import {firm} from './waste-firm.js'
 import {el,card,heading,text,note,row,list,button,actions} from './phone-ui.js'
 import {toast} from './hud.js'
+import {staff} from './voice-rules.js'
 import * as sound from './sound.js'
 import {G,w,p,net,ui,phoneApp,down,onSetup,onUi,testApi} from './game.js'
 
@@ -19,16 +21,10 @@ import {G,w,p,net,ui,phoneApp,down,onSetup,onUi,testApi} from './game.js'
 export const story={view:null,heard:[],family:()=>[],clean:()=>[]}
 own.open=id=>!!story.view&&(story.view.open===id||!!story.view.pere&&mayAgain(story.view.pere,id,story.view.done,net.now())||story.view.end==='aus'&&cleanAgain(story.view.aus,id,story.view.done,net.now()))
 own.done=id=>!!story.view?.done.includes(id)
-// Who calls before which mission, and what they say when one answers. T: the worker's name.
-export const calls={
-  raskekast:{who:null,text:'„Tule õuele. Kast number üheksa on natuke raske. Ja see tiksub.“'},
-  kotlet:{who:'Kenno',text:'„Onu kutsub lõunale. Söökla taha. Ära süüa enne. Ja ära küsi, miks ma sosistan.“'},
-  juubel:{who:'Leida',text:'„Mina olen Leida, Kenno ema. Saan täna seitsekümmend. Tule sööma, kartulisalatit on palju.“'},
-  kviitung:{who:null,text:'„Kontoris heliseb kolm telefoni korraga. Üks on Vanahärra, üks on Sääsk ja üks nutab. Tule ruttu.“'},
-  talgud:{who:null,text:'„Metsas on talgud. Terve linn otsib prügi. Vanahärra tuli ka. Oma labidaga.“'},
-  ...familyCalls,...cleanCalls
-}
+// Who calls before which mission: the first part's in waste-story-voices.js (B2352).
+export const calls={...ownCalls,...familyCalls,...cleanCalls}
 const worker=()=>story.view?.worker?.name||'Töötaja'
+export const ours=()=>{staff.woman=story.view?.worker?.profile?.model===1} // B2352: whose voice the worker's words have
 export const free=()=>p.room==='city'&&!w.game&&!down()&&!ui.modal&&!G.heli&&!G.boat&&!G.passenger&&!running()&&!w.menu&&!phoneApp?.open
 let ringing=0,rung=''
 export {start as guide}
@@ -36,7 +32,7 @@ function start(id){const d=missionOf(id);if(d){way(d.title,d.start);toast('Kaard
 export function answer(){
   const id=story.view?.open,c=calls[id];if(!c)return
   phoneApp?.mark('firma',0);if(!story.view.call?.heard&&net.online)net.send({jlugu:{heard:true}})
-  ui.choose(c.who||worker(),c.text,[['Tulen',()=>start(id)],['Kohe ei saa',()=>toast('Lugu ootab · telefon, Äri')]],{here:true})
+  ours();ui.choose(c.who||worker(),c.text,[['Tulen',()=>start(id)],['Kohe ei saa',()=>toast('Lugu ootab · telefon, Äri')]],{here:true})
 }
 function ring(){
   const id=story.view?.open;if(!id)return

@@ -9,7 +9,9 @@
 //        [--hands]    walks, presses and answers with real keys (with --phone: real fingers); the heading, the driving and any way over 25 m are the bot's (B2109)
 //        [--look]     every picture looks at who or what the part is about (B2109)
 //        [--pick kapp=peida,raamat=loe]  what is chosen where it is asked (B2109), else the first answer
-//        [--tale json]  the state of the waste firm's story the first page begins with: {done, chose, pere} (B2110)
+//        [--tale json]  the state of the waste firm's story the first page begins with: {done, chose, pere, worker: {name, look, profile}} (B2110)
+//        [--voices]   listens (B2352): every line on the first page whose clip there is: whether it began with the words, was heard to its end, and nobody
+//                     of the talk spoke at once
 //        [--pad]      the first page plays with a made-up Xbox controller (B2140): the stick walks, X does what the hint says, the
 //                     D-pad and X answer; only the head is turned for it, and rides are moved as before
 // PACE=4.7: how fast they go on foot, m/s (7 unless said).
@@ -27,7 +29,11 @@ import {client} from './mission-client.mjs'
 import {missionOf} from '../public/missions.js'
 import {cpOf,bandOf} from '../public/mission-rules.js'
 import {plug,hand} from './pad-hand.mjs'
-const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},pad:{type:'boolean'},tale:{type:'string'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},every:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'},pick:{type:'string',default:''},look:{type:'boolean'},hands:{type:'boolean'}}})
+import {existsSync,readFileSync} from 'node:fs'
+import {voiceId} from '../public/voice-rules.js'
+import {linesOf} from '../public/scene-rules.js'
+import {oggMs} from '../tools/voice-times.mjs'
+const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},pad:{type:'boolean'},tale:{type:'string'},voices:{type:'boolean'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},every:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'},pick:{type:'string',default:''},look:{type:'boolean'},hands:{type:'boolean'}}})
 for(const q of o.pick.split(',').filter(Boolean)){const [k,v]=q.split('=');pick[k]=v} // B2109: kapp=peida,raamat=loe
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),tag=Date.now().toString(36).slice(-3),def=missionOf(o.mission),n=+o.players,real=Math.min(n,3,+o.pages)
 if(!def)throw Error('no mission '+o.mission)
@@ -233,6 +239,13 @@ try{
     for(const [,,,,w] of all[0].l){seenBy++;if(w)stuck.set(w,(stuck.get(w)||0)+1)}
     if(all[1])for(const [i,x,z,st] of all[0].l){const q=all[1].l.find(q=>q[0]===i);if(q)apart.push([Math.hypot(q[1]-x,q[2]-z),Math.abs(all[1].t-all[0].t),i,st])}
   }
+  if(o.voices&&lead)await lead.page.evaluate(()=>{ // each 30 ms: which words are up and which clips sound
+    const said=window.saidAt=[],clips=window.clipAt=[];setInterval(()=>{
+      const t=performance.now(),text=test.missionTalk.said.talk||'',on=test.clips.playing()
+      if(said.at(-1)?.text===text)said.at(-1).to=t;else said.push({text,from:t,to:t})
+      for(const key of on){const c=clips.findLast(c=>c.key===key);if(c&&t-c.to<400)c.to=t;else clips.push({key,from:t,to:t})}
+    },30)
+  })
   // On to the end.
   for(const q of pages)q.bot=true
   let seen='',result='',spoken='';const t0=Date.now()
@@ -255,6 +268,20 @@ try{
   await sleep(1300);for(const q of pages)await picture('tulemus',q)
   for(const [i,q] of pages.entries()){const s=await q.state();say(s.end?.done&&s.end.euros===paid(i),q.name+': '+JSON.stringify(s.end)+' · '+s.line)}
   for(const [i,q] of bots.entries())say(q.ends.length===1&&q.ends[0].euros===paid(i+pages.length),q.name+': '+JSON.stringify(q.ends))
+  if(o.voices&&lead){
+    await sleep(6500) // the last one may speak on
+    const asks=new Set(def.steps.flatMap(s=>s.do.flatMap(d=>(d.asks||[]).map(a=>a.text)))) // the bot answers at once, and who answers cuts the question
+    const [said,clips]=await lead.page.evaluate(()=>[window.saidAt,window.clipAt]),all=def.steps.flatMap(s=>s.do.flatMap(linesOf)),f=i=>'public/voice/'+i+'.ogg',l=[]
+    for(const q of said.slice(1)){ // the first was on its way already
+      const t=q.text&&all.filter(a=>q.text.endsWith(a.text)).sort((a,b)=>b.text.length-a.text.length)[0]?.text;if(!t)continue
+      const id=voiceId(t),c=clips.find(c=>c.key.split(/[^\w]/).some(k=>k===id||k===id+'w')&&c.from>q.from-500&&c.from<q.to);if(!existsSync(f(id)))continue
+      const key=c?.key===id+'w'?id+'w':id,ms=oggMs(readFileSync(f(key)));l.push({t,hers:key!==id,late:c?c.from-q.from:null,cut:c?ms-(c.to-c.from):null,after:c?c.to-q.to:null})
+    }
+    const no=l.filter(q=>q.late===null),cut=l.filter(q=>q.cut>350&&!asks.has(q.t)),late=l.filter(q=>q.late>700),keys=new Set(all.map(a=>voiceId(a.text)).flatMap(i=>[i,i+'w'])),talk=clips.filter(c=>keys.has(c.key)),both=talk.flatMap((a,i)=>talk.slice(i+1).filter(b=>Math.min(a.to,b.to)-Math.max(a.from,b.from)>150).map(b=>a.key+' + '+b.key))
+    say(l.length>0&&!no.length&&!cut.length,l.length+' lines with a voice, '+(l.length-no.length)+' heard ('+l.filter(q=>q.hers).length+' by a woman who works for one), '+cut.length+' cut, '+late.length+' late; the voice ends at most '+Math.round(Math.max(0,...l.map(q=>q.after||0)))+' ms after the words')
+    if(both.length||no.length||cut.length)for(const q of [...said.filter(q=>q.text).map(q=>[q.from,q.to,'words',q.text.slice(0,60)]),...clips.map(c=>[c.from,c.to,'  clip',c.key])].sort((a,b)=>a[0]-b[0]))console.log('       '+q.map((v,i)=>i<2?(v/1000).toFixed(1):v).join(' '))
+    for(const q of [...no,...cut])console.log('       '+(q.late===null?'not heard':'cut by '+Math.round(q.cut)+' ms')+': '+q.t);say(!both.length,'nobody of the talk speaks at the same time'+(both.length?': '+both.join(', '):''))
+  }
   for(const q of pages)console.log('     '+q.name+' lost health: '+((await q.page.evaluate(()=>window.lost)).join(' | ')||'none'));console.log('     earned: '+(await pages[0]?.page.evaluate(()=>window.earned.join(', '))))
   if(lead){say((await lead.state()).cash-first.cash===def.pay,'in the purse €'+((await lead.state()).cash-first.cash));await lead.page.evaluate(()=>test.party.show('brigaad'));await sleep(900);await lead.page.evaluate(()=>{const b=document.getElementById('brigaadApp');b.scrollTop=b.scrollHeight});await sleep(300);await picture('oskus',lead);const f=await lead.page.evaluate(()=>test.perks.factor('regen'));if(def.perk==='soup')say(f===1.15,'Salme supp works: ×'+f)}
 }catch(e){console.log('BAD  '+e.stack);failed=true}

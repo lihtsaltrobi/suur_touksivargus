@@ -27,5 +27,5 @@ people.virve={...cast.virve,lines:{hello:['Tere. Kohver on raske, küsimused jä
 export const helper=({name,look,profile})=>{Object.assign(people.tootaja,{name,look:look||0,profile,voice:profile?.model===1?'w':'m'})}
 export const personOf=id=>typeof id==='string'&&Object.hasOwn(people,id)?people[id]:null
 // B2308: who says what in which of the four voices (m, w, m2, w2), for tools/voice-lines.mjs.
-// B2109: a worker may be a man or a woman, so theirs have no clips; Virve's come with those of her mission.
+// B2352: those of the waste firm's story (the worker, Virve) come with its own lines, waste-story-voices.js.
 export const voiced=Object.entries(people).filter(([id])=>id!=='tootaja'&&id!=='virve').map(q=>q[1]).flatMap(q=>Object.values(q.lines).flat().map(text=>({who:q.name,voice:q.voice,text})))

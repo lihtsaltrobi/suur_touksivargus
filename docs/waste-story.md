@@ -129,6 +129,7 @@ Lugu kuulub sellele, kelle firma see on. Sõber tuleb kaasa töötajana: tõstab
 
 - **Olemas:** prügiauto tõstuki ja kastidega, firma töötajad, vahestseenid, jutuvalikud, tagaajamised, õuekoer, saun, suvilad, politsei.
 - **Teha:** seitse tegelast oma näo ja häälega, söökla tagumine laud, suvila juubelilaud, talgumets, kaal ja mälu serveris, viis missiooni.
+- **B2352:** esimese osa (viis missiooni, kõned, tänavarepliigid, mälestused) repliikidel on hääled, igal tegelasel oma; töötajal mehe- ja naisehääl. B2110 ja B2111 repliigid on veel ainult tekstina, tegelaste hääled on neile valmis valitud (`waste-story-people.js`). Missiooni `kaitse` öine kaklus ja `kaovad` valvurid on leebemad ja hoiatavad enne esimest lööki.
 
 ## Piirid
 

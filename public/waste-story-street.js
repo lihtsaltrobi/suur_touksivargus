@@ -2,6 +2,7 @@
 // owner whose story has begun: Vanahärra at his back table, Leida at her summer house, Sääsk with her cup by the firm's gate, Virve on the
 // yard's steps when she stayed. What they say is what they remember (waste-story-rules.js). In a mission they stand where it wants them
 // (mission-talk.js), and nobody stands twice.
+import {street} from './waste-story-voices.js'
 import {dispose,figure,group} from './art.js'
 import {folk,isDown} from './folk.js'
 import {pose} from './cutscene.js'
@@ -43,12 +44,12 @@ function places(){
 // ---- Who is where now.
 const gate=(u,v,a)=>{const q=inYard(u,v);return {x:q.x,z:q.z,a:1.91+a}}
 const spots={
-  vanahaerra:{at:at('terrass',-1.9,-2.35,Math.PI),sit:true,up:.08,after:'raskekast',when:c=>!c.lopp&&!c.aeg,line:'Kotlet on täna hea. Istu, kui aega on.'},
+  vanahaerra:{at:at('terrass',-1.9,-2.35,Math.PI),sit:true,up:.08,after:'raskekast',when:c=>!c.lopp&&!c.aeg,line:street.vanahaerra},
   // B2110: he bakes at the hatch once there is sugar, unless he was the one who talked and is gone.
   kenno:{at:at('terrass',3.2,-1.7,Math.PI/2),after:'pohi',when:(c,s)=>!(s.pere?.named?.true==='kenno'&&s.pere.named.fate!=='andeks'),line:'Ahi on kuum. Ära ütle onule, et ma naeratan.'},
-  leida:{at:at('suvila',2.6,-1.6,Math.PI-.4),after:'juubel',when:c=>!c.aeg,line:'Kartulisalatit on veel. Viis kaussi.'},
-  saask:{at:gate(4,17.2,0),after:'kotlet',line:'Ma lihtsalt joon siin kohvi. Avalik tänav.'},
-  virve:{at:gate(.9,-8.6,Math.PI),after:'kviitung',when:c=>c.virve==='jaab',line:'Raamat klapib. Esimest korda elus on see ainult üks raamat.'},
+  leida:{at:at('suvila',2.6,-1.6,Math.PI-.4),after:'juubel',when:c=>!c.aeg,line:street.leida},
+  saask:{at:gate(4,17.2,0),after:'kotlet',line:street.saask},
+  virve:{at:gate(.9,-8.6,Math.PI),after:'kviitung',when:c=>c.virve==='jaab',line:street.virve},
   // B2111: the Swan in her rented yard, and by the gate whoever the last evening left there.
   asta:{at:at('sadam',4.6,1.4,Math.PI),after:'oovalve',line:'Minu kastid on nüüd puhtad. Päriselt. See võtab kole palju aega.'},
   villem:{at:gate(-5.6,14.4,Math.PI),after:'oovalve',when:c=>c.villem==='palka'||c.ots==='kuningas',line:'Mina valvan väravat. Kellel värav on lahti, selle lasen läbi.'},
@@ -73,7 +74,7 @@ function folkHere(){
 }
 function talk(o){
   releaseMouse();const s=story.view,l=memory(s.chose,o.id),t=l.at(-1)||o.q.line,last=l.length>1&&l.at(-2)
-  ui.choose(cast[o.id].name,'„'+t+'“',[...last?[['Mis veel?',()=>setTimeout(()=>ui.choose(cast[o.id].name,'„'+last+' '+o.q.line+'“',[['Selge',()=>{}]],{who:o.g}),50)]]:[],['Head päeva',()=>{}]],{who:o.g})
+  ui.choose(cast[o.id].name,'„'+t+'“',[...last?[['Mis veel?',()=>setTimeout(()=>ui.choose(cast[o.id].name,'„'+last+'“ „'+o.q.line+'“',[['Selge',()=>{}]],{who:o.g}),50)]]:[],['Head päeva',()=>{}]],{who:o.g})
 }
 const speak=()=>{
   if(!people.size||p.room!=='city'||w.game||down()||p.ride||p.seat||p.carry||busy())return false

@@ -49,7 +49,8 @@ onUi(461.8,()=>{
   const line=q&&lineOf(def(),q)
   if(!line)return caption('talk','')
   talking=line.who;words=line.text;caption('talk',line.text,personIn(def(),line.who).name)
-  speak(line.text,body(line.who)||undefined)
+  // B2352: too far to be heard, and yet their words are on the screen: as over a telephone.
+  const o=body(line.who);speak(line.text,o&&distance(o.position)<30?o:undefined,'mission')
   head(q,t)
 })
 

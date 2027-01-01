@@ -7,6 +7,8 @@
 // who: a character of the mission's own `folk` {id: {name, voice, look, profile}}.
 import {validate,length,sample} from './cutscene-rules.js'
 import {people,personOf} from './mission-people.js'
+import {codes} from './waste-story-people.js'
+import {voiceId} from './voice-rules.js'
 
 export const F={
   lead:1200,           // ms from the server's word to the first picture, so that every page has it in time
@@ -18,7 +20,7 @@ export const F={
   near:150             // metres from the step's checkpoint or the last goal to the scene
 }
 export const T={first:1200,gap:350,late:15e3,most:8}
-export const voices=['m','w','m2','w2']
+export const voices=['m','w','m2','w2',...codes]
 // The six places when a scene names none: a shallow arc, filled from the middle.
 export const places=[[-.55,-1.6],[.55,-1.6],[-1.65,-1.35],[1.65,-1.35],[-2.7,-.9],[2.7,-.9]]
 
@@ -44,7 +46,10 @@ export const need=watching=>watching?Math.floor(watching/2)+1:0
 
 // ---- Talk. The server keeps one row of lines a run, each with its time; every page shows by the clock what is on now.
 // rows: [{i, k, n, at, to, keep}]. A new part's lines wait for the one in the air and for those kept; the rest of the old part is dropped.
-export const lineMs=text=>Math.round(Math.max(2.4,Math.min(7,1.3+text.length*.065))*1000)
+// B2352: times: {id of a clip: ms} for those that take longer than that; the server puts them in (server/mission-film.mjs), so that nobody's voice
+// is cut by the next line and the words stay as long as it lasts.
+export const times=new Map(),readMs=text=>Math.round(Math.max(2.4,Math.min(7,1.3+text.length*.065))*1000)
+export const lineMs=text=>times.size?Math.max(readMs(text),times.get(voiceId(text))||0):readMs(text)
 // B2014: besides the talk's own by number: 'quip:key:n' of the part's quips and 'asks:n[:option]' of an `answer`.
 export function lineOf(def,q){
   const d=def?.steps[q.i]?.do[q.k];if(!d)return null

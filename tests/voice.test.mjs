@@ -14,7 +14,7 @@ test('ids are short, stable hashes of the tidied text, the same on every run',()
   assert.equal(voiceId('„Mida?!“'),voiceId('Mida?!'),'quotes round a whole line are not words')
   assert.notEqual(voiceId('Hei!'),voiceId('Hei?'))
   assert.equal(new Set(all.map(r=>r.id)).size,all.length,'no two lines share an id')
-  for(const r of all){assert.equal(r.id,voiceId(r.text));assert.match(r.id,/^[0-9a-z]{6,12}$/);assert.ok(r.speaker&&r.file)}
+  for(const r of all){assert.equal(r.id,voiceId(r.text)+(r.speaker==='prygi:tootaja'&&r.voice==='w'?'w':''));assert.match(r.id,/^[0-9a-z]{6,12}$/);assert.ok(r.speaker&&r.file)}
   assert.deepEqual(collect().map(r=>r.id),all.map(r=>r.id),'a second run gives the same list in the same order')
   assert.ok(['public/lines.js','public/chats-talk.js','public/office-talk-rules.js'].includes(all[0].file.split(':')[0]),'the street talks and lines are voiced first')
 })
@@ -124,4 +124,30 @@ test('B2308: a line is heard from where a figure, a bubble over it or a plain pl
   const {placeOf}=await import('../public/voice.js'),{T}=await import('../public/art.js'),o=new T.Group(),head=new T.Object3D()
   o.position.set(3,1,4);head.position.y=2;o.add(head)
   assert.deepEqual(placeOf(head),{x:3,y:3,z:4});assert.deepEqual(placeOf({x:1,z:2}),{x:1,y:undefined,z:2});assert.equal(placeOf(null),null);assert.equal(placeOf({}),null)
+})
+
+test("B2352: the first part of the waste firm's story is heard: each of its people in one voice of their own, the worker as a man and as a woman",async()=>{
+  const {voiced,part,calls,street}=await import('../public/waste-story-voices.js'),{missions}=await import('../public/missions.js'),{linesOf}=await import('../public/scene-rules.js'),{cast}=await import('../public/waste-story-people.js')
+  const rows=new Map(JSON.parse(readFileSync('voice/lines.json','utf8')).map(r=>[r.id,r])),l=voiced(missions),by=new Map()
+  for(const q of l){const r=rows.get(q.id);assert.ok(r,q.text);assert.equal(r.voice,q.voice,q.text);assert.ok(existsSync('public/voice/'+q.id+'.ogg'),'no clip: '+q.text);assert.ok(!/\d/.test(q.text),q.text);(by.get(q.who)||by.set(q.who,new Set()).get(q.who)).add(q.voice)}
+  assert.deepEqual([...by.get('tootaja')].sort(),['m','w']);for(const [who,v] of by)if(who!=='tootaja')assert.equal(v.size,1,who)
+  const own=Object.values(cast).map(c=>c.voice);assert.equal(new Set(own).size,own.length,'nobody shares a voice');assert.ok(own.every(v=>!['m','w','m2','w2'].includes(v)))
+  const has=new Set(l.map(q=>q.id));for(const id of part)for(const s of missions[id].steps)for(const q of s.do.flatMap(linesOf))assert.ok(has.has(voiceId(q.text)),q.text)
+  assert.deepEqual(Object.keys(calls),part);assert.equal(Object.keys(street).length,4)
+})
+
+test('B2352: the next line waits for the voice of the one before, and the words stay as long',async()=>{
+  const {times,lineMs,readMs,queue}=await import('../public/scene-rules.js'),{times:measured,oggMs}=await import('../tools/voice-times.mjs'),{missionOf}=await import('../public/missions.js')
+  await import('../server/mission-film.mjs')
+  assert.deepEqual(Object.fromEntries(times),measured(),'run tools/voice-times.mjs');assert.ok(times.size>20)
+  const d=missionOf('kotlet');let i=0,k=-1;for(const [a,s] of d.steps.entries())for(const [b,o] of s.do.entries())if(k<0&&o.talk?.filter(l=>!l.when).length>1){i=a;k=b}
+  const q=queue([],d,i,k,{},1e6),talk=d.steps[i].do[k].talk
+  for(const [n,o] of q.entries()){const t=talk[o.n].text,ms=oggMs(readFileSync('public/voice/'+voiceId(t)+'.ogg')),her='public/voice/'+voiceId(t)+'w.ogg';assert.ok(o.to-o.at>=ms,t);if(existsSync(her))assert.ok(o.to-o.at>=oggMs(readFileSync(her)),t);if(n)assert.ok(o.at>=q[n-1].to)}
+  assert.equal(lineMs('Seda lauset ei ole keegi lugenud.'),readMs('Seda lauset ei ole keegi lugenud.'))
+})
+
+test('B2352: a woman who works for one says the same words in her own voice',async()=>{
+  const {staff}=await import('../public/voice-rules.js'),have=[voiceId('Üks!'),voiceId('Üks!')+'w',voiceId('Kaks!')],q=fake({have,ids:new Set(have)})
+  try{staff.woman=true;await q.p.say('Üks!',{x:0,y:0,z:0},'a');await q.p.say('Kaks!',{x:0,y:0,z:0},'b')}finally{staff.woman=false}
+  await q.p.say('Üks!',{x:0,y:0,z:0},'c');assert.deepEqual(q.plays.map(o=>o.b.id),[voiceId('Üks!')+'w',voiceId('Kaks!'),voiceId('Üks!')])
 })

@@ -297,8 +297,8 @@ export const answer={
       if(s.bad>=s.most)return {news:true,lost:d.lost||'Nad tulid sisse vaatama.'}
       if(s.n>=d.asks.length)return {news:true,done:true}
     }
-    // B2109: listen: the first question waits until what the part has to say has been said.
-    if(s.said<0&&d.listen){s.first??=now+1200+(d.talk||[]).reduce((n,l)=>n+lineMs(l.text)+(l.wait||0)*1000+350,0);if(now<s.first)return {}}
+    // B2109: listen: the first question waits until what the part has to say has been said, B2352: and what was in the air before it.
+    if(s.said<0&&d.listen){s.first??=now+1200+(d.talk||[]).reduce((n,l)=>n+lineMs(l.text)+(l.wait||0)*1000+350,0);if(now<s.first||env?.rest?.()>0)return {}}
     if(s.said<s.n){s.said=s.n;s.open=now;env?.line?.('asks:'+s.n,d.asks[s.n]);return {news:true}}
     const here=list.filter(q=>q.near&&!q.ai).map(q=>String(q.m)),said=Object.keys(s.votes)
     const mute=!said.length&&d.secs&&now-s.open>d.secs*1000+lineMs(d.asks[s.n].text)
@@ -309,5 +309,5 @@ export const answer={
     return {news:true}
   },
   left(s,d,q){if(!(q.m in s.votes))return false;delete s.votes[q.m];return true},
-  places:()=>[],view:s=>({n:s.n,votes:s.votes,until:s.until,bad:s.bad,most:s.most,wait:s.wait||(s.first&&s.said<0?1:0),...s.open&&{open:s.open}})
+  places:()=>[],view:(s,d)=>({n:s.n,votes:s.votes,until:s.until,bad:s.bad,most:s.most,wait:s.wait||(d.listen&&s.said<0?1:0),...s.open&&{open:s.open,...d.secs&&{till:s.open+d.secs*1000+lineMs(d.asks[Math.min(s.n,d.asks.length-1)].text)}}})
 }

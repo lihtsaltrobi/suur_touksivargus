@@ -150,11 +150,12 @@ export const speakers=fn=>{speaks=fn}
 let called=()=>null
 export const named=fn=>{called=fn},figureOf=who=>called(who)
 // A line over the head; inside a car, where no bubble is drawn, at the edge of the screen.
-export function say(def,[id,text]){
+// busy (B2352): somebody of the story is speaking: a companion's own word stands over their head and is not heard over it.
+export function say(def,[id,text],busy=false){
   const c=crew.find(c=>c.id===id),o=c?.g||speaks(id)
-  if(!o||!o.visible){if(c)toast(personOf(c.who).name+': '+text);return}
-  if(p.ride||p.seat||p.bus){if(c)toast(personOf(c.who).name+': '+text);return}
-  if(Math.hypot(o.position.x-p.x,o.position.z-p.z)<45)bubble(o,text,Math.min(5,1.6+text.length*.06),o,true)
+  if(!o||!o.visible){if(c&&!busy)toast(personOf(c.who).name+': '+text);return}
+  if(p.ride||p.seat||p.bus){if(c&&!busy)toast(personOf(c.who).name+': '+text);return}
+  if(Math.hypot(o.position.x-p.x,o.position.z-p.z)<45)bubble(o,text,Math.min(5,1.6+text.length*.06),o,!busy)
 }
 export const companions=()=>crew.map(c=>({id:c.id,who:c.who,st:c.st,x:c.g.position.x,y:c.g.position.y,z:c.g.position.z,seen:c.g.visible}))
 

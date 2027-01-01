@@ -1,7 +1,11 @@
 // B2013: the shared scenes and the talk of a mission by the server's clock (rules: public/scene-rules.js), for
 // server/mission.mjs. run.film = {i, at, end, cast: who stands in it, who: who still counts, skip, seen: m -> {t, words}}.
 // The scene ends by the clock whatever the pages say; they are only asked who watches and who wants to skip.
-import {F,lasts,need,queue} from '../public/scene-rules.js'
+import {readFileSync} from 'node:fs'
+import {F,lasts,need,queue,times} from '../public/scene-rules.js'
+
+// B2352: how long the longer clips take (tools/voice-times.mjs).
+try{for(const [id,ms] of Object.entries(JSON.parse(readFileSync(new URL('../public/voice/times.json',import.meta.url),'utf8'))))times.set(id,ms)}catch{}
 
 // Step i is about to begin: true when its scene comes first. Once a step: not when it is begun again, nor after a restart.
 export function open(run,def,list,now){

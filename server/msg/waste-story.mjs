@@ -2,7 +2,7 @@
 // {jlugu:{view: server/waste-story.mjs view() | null, ring?: true (the phone rings now)}}. The missions themselves are {mission:{…}}.
 // B2110: {jlugu:{pere:{op, …, key}}}: something on the family's road (server/waste-story.mjs act()), heard back as did: {key, ok?, said?, error?}.
 // B2111: {jlugu:{aus:{op, …, key}}}: the same on the honest road (deed()).
-// On a test server only: {jlugu:{test:{done, chose, ring, pere, aus}}}.
+// On a test server only: {jlugu:{test:{done, chose, ring, pere, aus, worker}}}.
 import {order,roadOf,clean,endOf} from '../../public/waste-story-rules.js'
 import {fresh as freshFamily} from '../../public/waste-family-rules.js'
 import {fresh as freshClean} from '../../public/waste-clean-rules.js'
@@ -33,8 +33,8 @@ export const jlugu={jlugu(m,{p,now,c,w}){
     return void w.refresh?.('jaatmed',p.uid,now)
   }
   if(o.test&&typeof o.test==='object'&&w.testState){
-    const {done,chose,ring,pere,aus}=o.test,end=chose?endOf(clean(chose)):w.wasteStory.state(p.uid)?.end||''
-    w.wasteStory.set(p.uid,{call:null,...Array.isArray(done)&&{done:[...order,...roadOf(end)].filter(id=>done.includes(id)),next:now+36e5},...chose&&{chose:clean(chose)},end:Array.isArray(done)&&done.includes(order.at(-1))?end:'',...pere&&typeof pere==='object'&&{pere:{...freshFamily(now),...w.wasteStory.state(p.uid)?.pere,...pere}},...aus&&typeof aus==='object'&&{aus:{...freshClean(now),...w.wasteStory.state(p.uid)?.aus,...aus}}},now)
+    const {done,chose,ring,pere,aus,worker}=o.test,end=chose?endOf(clean(chose)):w.wasteStory.state(p.uid)?.end||''
+    w.wasteStory.set(p.uid,{call:null,...worker?.profile&&{worker},...Array.isArray(done)&&{done:[...order,...roadOf(end)].filter(id=>done.includes(id)),next:now+36e5},...chose&&{chose:clean(chose)},end:Array.isArray(done)&&done.includes(order.at(-1))?end:'',...pere&&typeof pere==='object'&&{pere:{...freshFamily(now),...w.wasteStory.state(p.uid)?.pere,...pere}},...aus&&typeof aus==='object'&&{aus:{...freshClean(now),...w.wasteStory.state(p.uid)?.aus,...aus}}},now)
     if(ring)w.wasteStory.ring(p.uid,now)
     if(chose?.ots)w.refresh?.('jaatmed',p.uid,now)
     showStory(w,p.uid,ring?{ring:true}:{})

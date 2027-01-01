@@ -15,6 +15,7 @@ import {arts} from './mission-art.js'
 import {place} from './resume.js'
 import {FIRST,turned} from './mind-rules.js' // B2012
 import {helper} from './mission-people.js'
+import {staff} from './voice-rules.js' // B2352
 import {hear,drawCompanions,companions,bodyOf,nameOf as called,say as spoken,shut,sample} from './mission-cast.js'
 import {guarded,guard} from './fists.js'
 import {batter} from './blows.js'
@@ -102,12 +103,12 @@ function got(o){
   if(o.error)say(o.error)
   if(o.shot)shot(o.shot)
   if(o.cast)hear(o.cast)
-  if(o.say&&def())spoken(def(),o.say)
+  if(o.say&&def())spoken(def(),o.say,!!now.view?.talk?.some(q=>q.at<=net.now()&&net.now()<q.to))
   if(o.end){now.end=o.end;sound.ping()}
 }
 function changed(v){
   const was=now.view;now.view=v
-  if(v?.worker)helper(v.worker) // B2109
+  if(v?.worker){helper(v.worker);staff.woman=v.worker.profile?.model===1} // B2109
   if(v&&v.run!==was?.run)now.end=null
   if(running()&&!rec(m)?.in&&(!was||was.run!==v.run||was.who.find(q=>q.m===m)?.in))joinAt=performance.now()
   const key=v&&!v.result?v.run+'/'+v.step+'/'+v.part+'/'+v.try:''

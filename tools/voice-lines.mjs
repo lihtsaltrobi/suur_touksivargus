@@ -55,6 +55,7 @@ import {voiced as neighbour} from '../public/office-core-rules.js'
 import {voiced as snow} from '../public/lumi-rules.js'
 import {voiced as deals} from '../public/deal-rules.js' // B2317
 import {voicedOf} from '../public/scene-rules.js'
+import {voiced as prygi} from '../public/waste-story-voices.js' // B2352
 
 import {voiced as homePoker} from '../public/home-poker/folk.js' // B2184
 export const folk={salong:[salon,'plugins/salong/lines'],vurr:[heliYard,'heli-yard-lines'],varvas:[boatQuay,'boat-quay-lines'],kodupokker:[homePoker,'home-poker/folk'],vabaohu:[museum,'vabaohu-talk'],vargamae:[[...farms,...quarrels],'vargamae-talk'],kasiino:[casino,'plugins/kasiino/lines'],kaaslased:[companions,'mission-people'],
@@ -182,6 +183,8 @@ export function collect(dir=join(root,'public'),played=Object.values(missions)){
   for(const [name,[lines,file]] of Object.entries(folk))for(const {who,voice,text} of lines)for(const part of spokenParts(text)){const id=voiceId(part);if(!seen.has(id))seen.set(id,{id,text:part,speaker:name+':'+who,voice,file:'public/'+file+'.js'})}
   // B1585: the story's cutscenes (story-rules.js), each line in its speaker's voice.
   for(const {who,voice,text} of story){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'story:'+who,voice,file:'public/story-rules.js'})}
+  // B2352: the first part of the waste firm's story, before the other missions: its worker is there as a man and as a woman. tight: pauses are cut short.
+  if(played.length)for(const {id,who,voice,text,file} of prygi(missions))if(!seen.has(id))seen.set(id,{id,text,speaker:'prygi:'+who,voice,file,tight:true})
   // B2013: the scenes and the talk of the main story's missions, each line in its speaker's voice.
   for(const {who,voice,text,file} of voicedOf(played)){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'mission:'+who,voice,file})}
   for(const [k,t] of talks.entries())for(const [g,text] of t.lines){const id=voiceId(text);if(!seen.has(id))seen.set(id,{id,text:voiceText(text),speaker:'chats:'+g,voice:g,file:'public/chats-talk.js:'+t.about})}
@@ -195,7 +198,7 @@ if(process.argv[1]===fileURLToPath(import.meta.url)){
   const only=process.argv.includes('--add')&&process.argv[process.argv.indexOf('--add')+1]
   if(only){
     const old=JSON.parse(readFileSync(join(root,'voice','lines.json'),'utf8')),have=new Set(old.map(r=>r.id))
-    const known=r=>only==='folk'?r.voice&&Object.hasOwn(folk,r.speaker.split(':')[0]):only==='clips'?existsSync(join(root,'public','voice',r.id+'.ogg')):r.speaker.startsWith(only+':')&&(['mission','broker','business','favours'].includes(only)||['-talk.js:','-lines.js'].some(end=>r.file.startsWith('public/'+only+end)))
+    const known=r=>only==='folk'?r.voice&&Object.hasOwn(folk,r.speaker.split(':')[0]):only==='clips'?existsSync(join(root,'public','voice',r.id+'.ogg')):r.speaker.startsWith(only+':')&&(['mission','prygi','broker','business','favours'].includes(only)||['-talk.js:','-lines.js'].some(end=>r.file.startsWith('public/'+only+end)))
     const add=all.filter(r=>known(r)&&!have.has(r.id))
     console.log(add.length+' new lines, '+add.reduce((n,r)=>n+r.text.length,0)+' letters');all=[...old,...add]
   }

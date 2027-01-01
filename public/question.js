@@ -69,7 +69,7 @@ export function shut(){
 }
 // Returns the buttons, as ui.choose does.
 // here: nobody asks, it is something at hand (a ticket, a counter): the answers alone, and one step away is a no.
-export function ask(title,text,answers,{who,tale=false,sudden=false,here:mine=false}={}){
+export function ask(title,text,answers,{who,tale=false,sudden=false,here:mine=false,told=false}={}){
   shut();begun=false
   if(mine){const x=p.x,z=p.z;who=()=>G.passenger||p.seat||p.ride||G.boat||G.heli?p:{x,y:p.y,z};tale=true}
   const here=at(who),name=nameOf(title),long=formOf(text,{tale})==='long',said=words(text,name)
@@ -98,7 +98,7 @@ export function ask(title,text,answers,{who,tale=false,sudden=false,here:mine=fa
   q={who,title,text,buttons,s:begin(rows,clock(),{sudden}),far:mine?4.5:leash(d),room:p.room,game:w.game,fig:who?.isObject3D?who:null,box:null}
   watching();mark(q.s.on);keepMouse()
   document.documentElement.style.setProperty('--asked',menu.offsetHeight+'px') // the toast stands over the answers
-  speak(text,q.fig?entryOf.get(q.fig)?.model||q.fig:here||undefined)
+  if(!told)speak(text,q.fig?entryOf.get(q.fig)?.model||q.fig:here||undefined)
   return buttons
 }
 // A key while a question is open; true: it stops here.
