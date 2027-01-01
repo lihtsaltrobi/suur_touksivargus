@@ -1,6 +1,10 @@
 // B2357: a boat against a boat (public/boat-bump-rules.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
+import {once} from 'node:events'
+import WebSocket from '../server/ws/wrapper.mjs'
+import {serverPort} from './helpers/inbox.mjs'
 import {boats,craft,stepBoat} from '../public/boat-rules.js'
 import {touch,body,velocity,meet,thrown,drifts,sway,swing,apart,judgeBoats,went,sails,bump} from '../public/boat-bump-rules.js'
 
@@ -43,4 +47,23 @@ test('the server works out the blow from how both really went',()=>{
   assert.equal(judgeBoats(a,q,va,[0,0],{x:40,z:0,a:0}).why,'elsewhere');assert.equal(judgeBoats(a,q,[0,0],[0,0],{x:0,z:0,a:Math.PI/2}).why,'slow')
   assert.equal(judgeBoats({...a,z:30},q,va,[0,0],{x:0,z:0,a:0}).why,'touch');assert.equal(judgeBoats(a,q,va,[0,0],null).why,'shape')
   assert.equal(sails(a,{...q,sub:{d:5}}),false);assert.equal(sails({...a,chill:true},q),false)
+})
+
+const sleep=ms=>new Promise(r=>setTimeout(r,ms))
+test('on the server: whose boat was hit hears it once, with the blow the server worked out',async()=>{
+  const server=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),windowsHide:true,env:{...process.env,GRAFFITI_DB:':memory:',APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1'}})
+  try{
+    const port=await serverPort(server)
+    const join=async()=>{const s=new WebSocket('ws://127.0.0.1:'+port),got=[];s.on('message',d=>got.push(JSON.parse(d)));await once(s,'open');const o={rams:()=>got.filter(m=>m.contact?.ram).map(m=>m.contact.ram),send:m=>s.send(JSON.stringify(m)),end:()=>s.terminate()}
+      for(let i=0;i<200&&!got.some(m=>m.id&&m.slot!==undefined);i++)await sleep(10);o.id=got.find(m=>m.id&&m.slot!==undefined).id;return o}
+    const a=await join(),b=await join(),X=1560,Z=-1300,pos=(z,boat,a=0)=>({room:'city',x:X,y:-14,z,a,look:1,name:'Tester',boat})
+    b.send({pos:pos(Z,'rib',Math.PI/2)})
+    for(let i=20;i>=0;i--){a.send({pos:pos(Z+4.3+i*.5,'kala')});await sleep(60)}
+    const hit={id:b.id,ram:{x:X,z:Z,a:Math.PI/2}}
+    a.send({pos:pos(Z+4.3,'kala'),contact:hit});await sleep(200)
+    assert.equal(b.rams().length,1,JSON.stringify(a.rams()));const r=b.rams()[0];assert.equal(r.by,a.id);assert.ok(r.boat&&r.dz<-3&&r.dz>-12.1,JSON.stringify(r))
+    a.send({pos:pos(Z+4.3,'kala'),contact:hit});await sleep(200);assert.equal(b.rams().length,1,'the same blow again')
+    await sleep(450);a.send({pos:pos(Z+4.3,'kala'),contact:{id:b.id,ram:{x:X+90,z:Z,a:0}}});await sleep(200)
+    assert.equal(a.rams().at(-1)?.no,'elsewhere');assert.equal(b.rams().length,1);a.end();b.end()
+  }finally{server.kill()}
 })
