@@ -30,11 +30,12 @@ async function compare(name,pages){
   for(const k in all[0]){const o=all[0][k],d=all.slice(1).map(l=>l[k]?r(apart(o.at,l[k].at)):'puudub');say(name+' '+k,{at:o.at.map(v=>r(v,2)),pind:o.level===undefined?null:r(o.at[1]-o.level,2),põhi:o.bed===undefined?null:r(o.at[1]-o.bed,2),vahe:d})}
   return all
 }
+// These stand on no map: each page puts them on the quay itself, as the tile would.
+const S=[1452,-1178],kinds=['bin','cone','crate','box','chair','lamp']
+const lay=page=>page.evaluate(async([kinds,x,z])=>{const {p}=await import('./game.js'),deck=test.boats.floors()[0].roofAt(x,z);p.y=deck+.1;for(const [i,k] of kinds.entries())test.breakables.place(k,x+1.2,z+i*1.1,0,deck)},[kinds,S[0],S[1]])
 if(only.includes('asjad')){
-  const S=[1452,-1178];window0=S;await go(A.page,S[0],S[1]-4);await go(B.page,S[0],S[1]+5)
-  const kinds=['bin','cone','crate','box','chair','hydrant']
-  for(const page of both)await page.evaluate(async([kinds,x,z])=>{const {floor}=await import('./game.js');for(const [i,k] of kinds.entries())test.breakables.place(k,x+1.2,z+i*1.1,0,floor(x+1.2,z+i*1.1,0))},[kinds,...S])
-  await wait(600);for(const q of both)await eye(q,[S[0]+5,-14.3,S[1]+2.5],[-7,5,7])
+  window0=S;await go(A.page,S[0],S[1]-4);await go(B.page,S[0],S[1]+5);for(const page of both)await lay(page)
+  await wait(600);for(const q of both)await eye(q,[S[0]+6.5,-14.2,S[1]+2.5],[2.5,3.4,6.5])
   await A.page.screenshot({path:`${out}/asjad-0.png`})
   say('lükatud',await A.page.evaluate(([kinds,x])=>{const all=test.things.all().filter(q=>Math.abs(q.x-x-1.2)<.01&&!q.was);for(const q of all)test.things.fell(q,-Math.PI/2,5.5);return all.map(q=>q.kind)},[kinds,...S]))
   for(let i=1;i<9;i++){await wait(i<5?450:1500);await A.page.screenshot({path:`${out}/asjad-${i}.png`})}
@@ -42,10 +43,10 @@ if(only.includes('asjad')){
 }
 if(only.includes('auto')){
   const S=await A.page.evaluate(async()=>{const {quay}=test.boats;return [quay.pier.x,quay.pier.z]});window0=S
-  const at=[1456.5,-1215];await go(A.page,...at);await go(B.page,at[0],at[1]+30)
-  const id='vesi'+Date.now().toString(36);await A.page.evaluate(sit,['Car',...at,-Math.PI/2,id]).then(()=>say('autos','jah'),e=>say('autos',e.message))
-  for(const q of both)await eye(q,[at[0]+5,-14.4,at[1]],[-8,6,9])
-  await A.page.evaluate(async()=>{const {p}=await import('./game.js');p.speed=9})
+  const at=[1451.2,-1172];await go(A.page,...at);await go(B.page,1452,-1150)
+  const id='vesi'+Date.now().toString(36);await A.page.evaluate(sit,['Car',1432,-1172,-Math.PI/2,id]).then(()=>say('autos','jah'),e=>say('autos',e.message))
+  for(const q of both)await eye(q,[at[0]+8,-14.4,at[1]],[5,5,9])
+  await A.page.evaluate(async()=>{const {p,G}=await import('./game.js');Object.assign(p,{x:1451.2,z:-1172,a:-Math.PI/2});p.y=test.boats.floors()[0].roofAt(p.x,p.z)+.09;p.speed=10;G.keys.add('KeyW');setTimeout(()=>G.keys.clear(),1200)})
   for(let i=0;i<6;i++){await wait(700);await A.page.screenshot({path:`${out}/auto-${i}.png`})}
   await wait(5000)
   const cars=q=>q.evaluate(async()=>{const {G,net,town}=await import('./game.js'),m=[];for(const [id,o] of G.parked){const s=net.state['ride:'+id];if(s?.fell&&o.visible){const g=o.position,w=town.waterUnder(g.x,g.z);m.push({id,at:g.toArray(),sank:!!s.sank,bed:w?.bed,level:w?.level})}}return m})
@@ -56,7 +57,7 @@ if(only.includes('auto')){
 // ---- boats ----
 const sail=(page,type,x,z,a,speed=0)=>page.evaluate(async([type,x,z,a,speed])=>{
   const {p}=await import('./game.js');test.boats.land?.();if(test.boats.at)test.boats.sink?.()
-  for(let i=0;i<30&&!test.boats.at;i++){test.boats.board(type,'linnahall');await new Promise(r=>setTimeout(r,150))}
+  for(let i=0;i<30&&!test.boats.at;i++){test.boats.board(type,'aegna');await new Promise(r=>setTimeout(r,150))}
   const b=test.boats.at;if(!b)return 'ei saanud paati';Object.assign(b,{x,z,a,speed,slip:0,shove:null,from:null});p.x=x;p.z=z;await new Promise(r=>setTimeout(r,1500));Object.assign(b,{x,z,a,speed});return 'jah'
 },[type,x,z,a,speed])
 const keys=(page,l)=>page.evaluate(async l=>{const {G}=await import('./game.js');G.keys.clear();for(const k of l)G.keys.add(k)},l)
@@ -68,37 +69,40 @@ async function voyage(name,type,x,z,a,keep,secs,look){
   say(name+': paadis',await sail(A.page,type,x,z,a));if(look)for(const q of both)await eye(q,...look)
   await keys(A.page,keep);let fastest=0,far=0,farB=0
   for(let i=0;i<secs*4;i++){await wait(250);const m=await mine(A.page);fastest=Math.max(fastest,Math.abs(m?.speed||0));for(const o of await moored(A.page))far=Math.max(far,o.off);for(const o of await moored(B.page))farB=Math.max(farB,o.off);if(i===secs*2)await A.page.screenshot({path:`${out}/${name}-poolel.png`})}
-  await keys(A.page,[]);await wait(9000)
+  await keys(A.page,[]);await wait(16000)
   const m=await mine(A.page),s=await seenBy(B.page),[la,lb]=[await moored(A.page),await moored(B.page)]
   say(name,{lõpp:m&&[r(m.x,2),r(m.z,2)],kiireim:r(fastest,1),vahe:m&&s?r(Math.hypot(m.x-s.x,m.z-s.z)):null,seisjate_vahe:la.map(o=>{const q=lb.find(q=>q.key===o.key);return [o.key,q?r(Math.hypot(o.x-q.x,o.z-q.z)):null,r(o.off)]}),kaugeim:[r(far,2),r(farB,2)]})
   await A.page.screenshot({path:`${out}/${name}.png`});await B.page.screenshot({path:`${out}/${name}-teine.png`})
 }
+const BRIDGE=[118028,114958] // the Emajõgi in Tartu, under Narva maantee
 const quayEye=[[1458,-14,-1186],[14,9,12]]
 if(only.includes('kai')){await go(A.page,1452,-1176);await go(B.page,1452,-1166);await voyage('kai','kala',1470,-1170,Math.PI/2,['KeyW'],6,[[1456,-14,-1170],[14,9,12]]);await leave()}
 if(only.includes('seisev')){await go(A.page,1452,-1176);await go(B.page,1452,-1166);await voyage('seisev','kala',1476,-1198,Math.PI/2,['KeyW'],5,quayEye);await leave()}
 if(only.includes('sild')){
   // The nearest bridge over water a boat can come to: water on both sides of a way, none of it under the way.
-  await go(A.page,4640,-5260);const at=await A.page.evaluate(async()=>{
+  await go(A.page,...BRIDGE);const at=await A.page.evaluate(async()=>{
     const {town,p}=await import('./game.js');let best=null
     for(const t of town.tiles.values())for(const w of t.ways||[])for(let i=1;i<w.line.length;i++){
       const [a,b]=w.line[i-1],[c,d]=w.line[i],L=Math.hypot(c-a,d-b);if(L<4)continue
-      for(let u=2;u<L;u+=3){const x=a+(c-a)*u/L,z=b+(d-b)*u/L,nx=-(d-b)/L,nz=(c-a)/L;if(!town.waterUnder(x,z))continue;let ok=true;for(let v=10;v<34&&ok;v+=3)ok=town.water(x+nx*v,z+nz*v,3);if(!ok)continue;const e=Math.hypot(x-p.x,z-p.z);if(!best||e<best.e)best={e,x,z,nx,nz,name:w.name}}
+      for(let u=2;u<L;u+=3){const x=a+(c-a)*u/L,z=b+(d-b)*u/L,nx=-(d-b)/L,nz=(c-a)/L;if(!town.waterUnder(x,z))continue;let ok=true;for(let v=12;v<30&&ok;v+=3)ok=town.water(x+nx*v,z+nz*v);if(!ok)continue;const e=Math.hypot(x-p.x,z-p.z);if(!best||e<best.e)best={e,x,z,nx,nz,name:w.name,level:town.waterUnder(x,z).level}}
     }
     return best
   })
-  say('sild: koht',at??'ei leidnud');if(at){await go(B.page,at.x+20,at.z+20);await voyage('sild','kala',at.x+at.nx*30,at.z+at.nz*30,Math.atan2(at.nx,at.nz),['KeyW'],7,[[at.x+at.nx*6,-14,at.z+at.nz*6],[10,10,14]]);await leave()}
+  say('sild: koht',at??'ei leidnud');if(at){await go(B.page,at.x-at.nz*3,at.z+at.nx*3);await voyage('sild','kala',at.x+at.nx*26,at.z+at.nz*26,Math.atan2(at.nx,at.nz),['KeyW'],7,[[at.x+at.nx*12,at.level,at.z+at.nz*12],[at.nx*16+6,7,at.nz*16+6]]);await leave()}
 }
 if(only.includes('kaks')){
   await go(A.page,1452,-1176);await go(B.page,1452,-1166);const X=1560,Z=-1300
   say('kaks: B',await sail(B.page,'rib',X,Z,Math.PI/2));say('kaks: A',await sail(A.page,'kala',X,Z+26,0))
-  for(const q of both)await eye(q,[X,-14,Z],[16,10,14]);const before=await mine(B.page);await keys(A.page,['KeyW']);await wait(4200);await A.page.screenshot({path:`${out}/kaks-poolel.png`});await wait(1500);await keys(A.page,[]);await wait(9000)
+  for(const q of both)await eye(q,[X,-14,Z],[16,10,14]);const before=await mine(B.page);await keys(A.page,['KeyW']);await wait(4200);await A.page.screenshot({path:`${out}/kaks-poolel.png`});await wait(1500);await keys(A.page,[]);await wait(16000)
   const [a,b,aB,bA]=[await mine(A.page),await mine(B.page),await seenBy(B.page),await seenBy(A.page)],counts=await Promise.all(both.map(q=>q.evaluate(()=>test.boatBump.counts)))
   say('kaks',{B_liikus:r(Math.hypot(b.x-before.x,b.z-before.z),2),vahe_A:r(Math.hypot(a.x-aB.x,a.z-aB.z)),vahe_B:r(Math.hypot(b.x-bA.x,b.z-bA.z)),nende_vahel:r(Math.hypot(a.x-b.x,a.z-b.z),2),counts})
   await A.page.screenshot({path:`${out}/kaks.png`});await leave()
 }
 if(only.includes('asjad')){
-  const C=await come('Hilisem');window0=[1452,-1178];await go(C.page,1452,-1174);await go(A.page,1452,-1182);await wait(3000)
-  await compare('hiljem tulnu',[A.page,C.page]);await eye(C.page,[1457,-14.3,-1175.5],[-7,5,7]);await wait(500);await C.page.screenshot({path:`${out}/asjad-hilisem.png`});await C.page.close()
+  const C=await come('Hilisem');window0=[1452,-1178];await go(C.page,1452,-1174);await go(A.page,1452,-1182);await lay(C.page)
+  // The room's state is read once more, now that they stand there.
+  await C.page.evaluate(async()=>{const {net}=await import('./game.js');test.things.broken.length=0;net.rooms.city.rev+=.5});await wait(4000)
+  await compare('hiljem tulnu',[A.page,C.page]);await eye(C.page,[S[0]+6.5,-14.2,S[1]+2.5],[2.5,3.4,6.5]);await wait(500);await C.page.screenshot({path:`${out}/asjad-hilisem.png`});await C.page.close()
 }
 // ---- how still a thing stands in the picture ----
 if(only.includes('lend')){
@@ -108,11 +112,11 @@ if(only.includes('lend')){
     say('lend '+name,await A.page.evaluate(async([x,z])=>{
       const {G,camera,scene,onFrame}=await import('./game.js'),T=await import('./vendor/three.js'),{renderer}=test,y=(await import('./game.js')).floor(x,z)+60
       const o=new T.Mesh(new T.BoxGeometry(.3,.3,.3),new T.MeshBasicMaterial({color:0xff00ff,fog:false,toneMapped:false}));o.position.set(x+.123,y,z+.456);scene.add(o)
-      const to=new T.WebGLRenderTarget(256,256,{colorSpace:T.SRGBColorSpace}),cam=new T.PerspectiveCamera(8,1,.1,50),px=new Uint8Array(256*256*4),v=new T.Vector3(),only=new T.Scene();only.add(o);let last=null,most=0,jump=0,n=0
+      const to=new T.WebGLRenderTarget(256,256,{colorSpace:T.SRGBColorSpace}),cam=new T.PerspectiveCamera(8,1,.1,50),v=new T.Vector3(),only=new T.Scene();only.add(o);let last=null,most=0,jump=0,n=0
       for(let i=0;i<60;i++){
         cam.position.set(x+6*Math.sin(i*.002),y+.4,z+6*Math.cos(i*.002)+i*.003);cam.lookAt(x+.1,y,z+.4);cam.updateMatrixWorld()
         renderer.setRenderTarget(to);renderer.clear();renderer.render(only,cam);renderer.setRenderTarget(null)
-        const got=await renderer.readRenderTargetPixelsAsync(to,0,0,256,256,px)||px;let sx=0,sy=0,k=0;for(let j=0;j<65536;j++)if(got[j*4]>120&&got[j*4+1]<80){sx+=j%256;sy+=j>>8;k++}
+        renderer.flush();const got=await renderer.store.copyOut(to,0,0,256,256);let sx=0,sy=0,k=0;for(let j=0;j<65536;j++)if(got[j*4]>120&&got[j*4+1]<80){sx+=j%256;sy+=j>>8;k++}
         if(!k)continue
         v.copy(o.position).project(cam);const e=[sx/k+.5-(v.x+1)*128,sy/k+.5-(v.y+1)*128];if(last){const d=Math.min(Math.hypot(e[0]-last[0],e[1]-last[1]),Math.hypot(e[0]-last[0],-e[1]-last[1]));jump=Math.max(jump,d);most+=d;n++}last=e
       }
@@ -125,8 +129,8 @@ if(only.includes('lend')){
     const h0=test.heli.helipad;debug.teleport(h0.x+3,h0.z);await new Promise(r=>setTimeout(r,2500));test.heli.board();for(let i=0;i<60&&!test.heli.at;i++)await new Promise(r=>setTimeout(r,100))
     const h=test.heli.at;if(!h)return 'kopterit ei ole';const out={}
     for(const [name,x,z] of [['Tallinn',2000,2500],['Võru',136991,172000]]){
-      Object.assign(h,{landed:false,spin:1,x,z,y:floor(x,z)+25,vx:0,vy:0,vz:0,a:0});p.x=x;p.z=z;await new Promise(r=>setTimeout(r,12000));G.keys.clear();G.keys.add('KeyW');h.y=floor(h.x,h.z)+25;await new Promise(r=>setTimeout(r,3000))
-      const rows=[];for(let i=0;i<240&&test.heli.at;i++){await new Promise(requestAnimationFrame);const m=G.actors.get('me')??null,at=new T.Vector3(h.x,h.y,h.z).applyMatrix4(camera.matrixWorldInverse);rows.push([performance.now(),at.x,at.y,at.z,camera.position.x,camera.position.y,camera.position.z,m?.position.x,m?.position.y,m?.position.z])}
+      Object.assign(h,{landed:false,spin:1,x,z,y:floor(x,z)+45,vx:0,vy:0,vz:0,a:0});p.x=x;p.z=z;await new Promise(r=>setTimeout(r,12000));G.keys.clear();G.keys.add('KeyW');h.y=floor(h.x,h.z)+45;await new Promise(r=>setTimeout(r,3000))
+      const rows=[];for(let i=0;i<240&&test.heli.at;i++){await new Promise(requestAnimationFrame);const m=G.actors.get('me')??null,at=new T.Vector3(h.x,h.y,h.z).applyMatrix4(camera.matrixWorldInverse);rows.push([G.elapsed*1000,at.x,at.y,at.z,camera.position.x,camera.position.y,camera.position.z,m?.position.x,m?.position.y,m?.position.z])}
       // How much each goes off its own even way: the second difference, as a shake shows in it and an even flight does not.
       const shake=k=>{let w=0;for(let i=2;i<rows.length;i++){const a=rows[i][0]-rows[i-1][0],b=rows[i-1][0]-rows[i-2][0];if(a<1||b<1)continue;w=Math.max(w,Math.abs((rows[i][k]-rows[i-1][k])/a-(rows[i-1][k]-rows[i-2][k])/b)*16.7)}return +w.toFixed(4)}
       out[name]={pilte:rows.length,kopter_pildis_m:[1,2,3].map(shake),kaamera_m:[4,5,6].map(shake),kiirus:+Math.hypot(h.vx,h.vz).toFixed(1)}

@@ -8,6 +8,7 @@ import {ram} from './shoved-rules.js'
 
 export const bump={bounce:.25,rub:.12, // wood and rubber fenders on a wet hull
   side:1.3,spin:1.6,     // 1/s: how soon the water stops what slides sideways and what turns
+  yields:.7,            // m/s: one that only drifts gives way to the ropes, so the moored one comes home on every page
   rope:{pull:.5,calm:.9,long:2.4}} // a moored one: 1/s² back to its berth, 1/s how soon it is calm, metres its ropes let it go
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
 // A hull from above is a long pill: its middle line and half its beam round it.
@@ -65,10 +66,12 @@ function place(s,at,x,z,a,water){
   s.held=!ok(x,z,a)
   if(!s.held){s.x=x;s.z=z;s.a=a}else{s.vx=s.vz=s.w=0}
 }
-// Out of each other: how much of the depth each gives, by weight. b: one that swings on its ropes (s, at), or null for what another page moves.
-export function apart(a,kgA,c,b,water){
-  const share=b?b.s.held?1:b.kg/(kgA+b.kg):.5,out=c.depth*share,x=a.x+c.nx*out,z=a.z+c.nz*out
-  if(afloat(a.type,x,z,a.a,water)){a.x=x;a.z=z}
+// Out of each other: how much of the depth each gives, by weight; all of it a when it only drifts (slow). b: one that swings on its ropes (s, at), or
+// null for what another page moves.
+export function apart(a,kgA,c,b,water,slow=false){
+  let share=b?b.s.held||slow?1:b.kg/(kgA+b.kg):.5;const x=a.x+c.nx*c.depth*share,z=a.z+c.nz*c.depth*share
+  if(afloat(a.type,x,z,a.a,water)){a.x=x;a.z=z}else share=0
+  const out=c.depth*share
   if(b&&share<1){const d=c.depth-out;place(b.s,b.at,b.s.x-c.nx*d,b.s.z-c.nz*d,b.s.a,water)}
 }
 

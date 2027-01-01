@@ -21,7 +21,7 @@ function strike(type,moored,speed,water=sea,seconds=25){
   for(let i=0;i<seconds*60;i++){
     stepBoat(b,{throttle:after?0:speed/boats[type].speed},1/60,water);drifts(b,1/60,water)
     const o=at(moored,berth.x+s.x,berth.z+s.z,berth.a+s.a),c=touch(b,o)
-    if(c){const B=body(o,s.vx,s.vz,s.w);if(s.held){B.kg*=1e4;B.inertia*=1e4}const hit=meet(body(b,...velocity(b)),B,c);if(hit.closing>.05){thrown(b,hit.a.vx,hit.a.vz,hit.a.w);Object.assign(s,{vx:hit.b.vx,vz:hit.b.vz,w:hit.b.w});hard=Math.max(hard,hit.a.blow);after??=velocity(b)}apart(b,boats[type].kg,c,{kg:boats[moored].kg,s,at:berth},water)}
+    if(c){const B=body(o,s.vx,s.vz,s.w);const yields=Math.hypot(...velocity(b).slice(0,2))<bump.yields;if(s.held||yields){B.kg*=1e4;B.inertia*=1e4}const hit=meet(body(b,...velocity(b)),B,c);if(hit.closing>.05){thrown(b,hit.a.vx,hit.a.vz,hit.a.w);if(!yields)Object.assign(s,{vx:hit.b.vx,vz:hit.b.vz,w:hit.b.w});hard=Math.max(hard,hit.a.blow);after??=velocity(b)}apart(b,boats[type].kg,c,{kg:boats[moored].kg,s,at:berth},water,yields)}
     const on=swing(s,berth,1/60,water);far=Math.max(far,Math.hypot(s.x,s.z));if(after&&!on&&i>600)break
   }
   const c=touch(b,at(moored,berth.x+s.x,berth.z+s.z,berth.a+s.a))
@@ -31,7 +31,8 @@ test('a moored boat gives by weight, no farther than its ropes, and comes back t
   const light=strike('rib','kala',8),heavy=strike('kala','rib',8),two=strike('kaater','kala',5)
   assert.ok(light.after[1]>-1,'the rubber boat is stopped: '+light.after);assert.ok(heavy.after[1]<-5,'the fishing boat goes on: '+heavy.after)
   assert.ok(light.hard>heavy.hard*3);assert.ok(heavy.far>light.far&&heavy.far<bump.rope.long+1.2,heavy.far+' '+light.far)
-  for(const r of [light,two])assert.ok(Math.hypot(r.s.x,r.s.z)<1.6&&r.in<.12,JSON.stringify([r.s,r.in]))
+  // One that stays where it struck and only drifts is pushed off: the moored one is home, on every page.
+  for(const r of [light,two,heavy])assert.ok(Math.hypot(r.s.x,r.s.z)<.05&&r.in<.05,JSON.stringify([r.s,r.in]))
   // Nobody at it: back where it lay.
   const s={...sway(),vx:3,w:.5};let n=0;while(swing(s,at('kala',0,0),1/60,sea)&&n<3600)n++
   assert.ok(n<1500&&Math.hypot(s.x,s.z)<.02,n+' '+s.x)

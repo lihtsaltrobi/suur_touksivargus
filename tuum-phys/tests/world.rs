@@ -134,6 +134,16 @@ fn in_water(shape: &[f64], kg: f64, density: f64, x: f64) -> (World, f64) {
     (w, b)
 }
 #[test]
+fn what_begins_in_the_water_goes_on_as_it_came() {
+    let mut w = World::default();
+    ground(&mut w, 0.0, 0.0, 4.0);
+    let s = say(&mut w, 0, &[0.0, 0.9, 0.5, 2.2]);
+    let b = body(&mut w, s, 1300.0, [0.0, 9.8, 0.0], [5.0, 0.0, 0.0], 8.0);
+    say(&mut w, 18, &[b, 10.0, 1300.0 / 1900.0, 0.0, 0.0]);
+    w.step(1);
+    assert!(w.out[8] > 4.0 && w.out[8] < 5.0, "{:?}", &w.out[..ROW]);
+}
+#[test]
 fn a_light_thing_floats_as_deep_as_its_weight_and_sleeps() {
     assert_eq!(say(&mut World::default(), 18, &[]), 1.0);
     for x in [0.0, 130_000.0] {

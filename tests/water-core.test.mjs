@@ -32,6 +32,12 @@ test('a bin of tin that fills would sink; the bin of the street has its lid; pos
     assert.ok(end(b)[3]<0,kind+' is in');assert.ok(Math.abs(low(b)+deep)<.06,kind+' lies on the bottom: '+low(b).toFixed(2)+' of '+deep)
   }
 })
+test('what begins in the water goes on as it came',()=>{
+  for(const [kind,o] of [['Car',{kg:masses.Car.kg}],['bin',{}]]){
+    const form=forms[kind]||rideForm(kind),b=body({kind,...o.kg?{made:'body'}:{},form,at:[0,form.com-.3,-3],moving:true,v:[0,.1,-7.5],...o});settle([b],quay(1.6))
+    assert.ok(end(b)[3]<-4.5,kind+' stopped at once: '+end(b)[3]);assert.ok(kind==='bin'?low(b)>-1:Math.abs(low(b)+1.6)<.06,kind+' '+low(b))
+  }
+})
 test('the same blow ends in the same place, and the drift takes it a little along',()=>{
   const a=into('bin',3),b=into('bin',3),c=into('bin',3,quay(6,{drift:[.25,0]}))
   assert.equal(a.code,b.code);const far=end(c)[1]-end(a)[1];assert.ok(far>.1&&far<1.5,String(far))

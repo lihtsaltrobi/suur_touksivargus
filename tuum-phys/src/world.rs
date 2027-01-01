@@ -496,6 +496,10 @@ impl World {
             if b.is_sleeping() || !b.is_dynamic() {
                 continue;
             }
+            // Before its first step a body has no mass yet: the drag of one put into the world in the water was without end, and it stood still.
+            if b.mass() <= 0.0 {
+                b.recompute_mass_properties_from_colliders(&self.p.colliders);
+            }
             let (pose, com, v, spin) = (*b.position(), b.center_of_mass(), b.linvel(), b.angvel());
             let up = pose.rotation.inverse() * Vector::Y;
             let high = (up.x * w.size.x).abs() + (up.y * w.size.y).abs() + (up.z * w.size.z).abs(); // of a cell as it is turned
