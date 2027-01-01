@@ -23,15 +23,15 @@ function made(file,names,give){
   const s=read(file),from=s.search(/^const (vertexShader|many)=/m),to=s.indexOf('\nconst tri=');assert.ok(from>0&&to>from,file)
   return Function(...Object.keys(names),s.slice(from,to).replace(/^export /gm,'')+'\nreturn '+give)(...Object.values(names))
 }
-const moved={movers:{value:0},toLocal:{value:[new T.Matrix4()]},toPrev:{value:[new T.Matrix4()]},hull:{value:[new T.Vector4()]},signs:{value:new T.Vector2()},farthest:{value:1}}
+const moved={movers:{value:0},toLocal:{value:[new T.Matrix4()]},toPrev:{value:[new T.Matrix4()]},hull:{value:[new T.Vector4()]},signs:{value:new T.Vector2()},farthest:{value:1},lit:{value:0}}
 const camera=new T.PerspectiveCamera()
 function passes(){
-  const {MOVERS}=movers,FIRST=1,count=FIRST+ROOMS*PER_ROOM+(LAMPS+CARS)*3,roomBox=`uniform vec4 nearLights[${count}];\n`+boxGlsl(FIRST)
+  const {MOVERS,LIGHT}=movers,FIRST=1,count=FIRST+ROOMS*PER_ROOM+(LAMPS+CARS)*3,roomBox=`uniform vec4 nearLights[${count}];\n`+boxGlsl(FIRST)
   const aoMade=made('ao.js',{T,camera,...ao,roomBox,nearLights:{value:new Float32Array(4*count)}},"{moderate:program('moderate'),strong:program('strong'),blur,uniforms,glsl}")
   const fogLight={uniforms:{volMap:{value:null},volOn:{value:0},volSize:{value:new T.Vector2(1,1)}}}
   const v=made('volfog.js',{T,camera,...vol,N:vol.MAX_LIGHTS,at:[],way:[],side:[],colour:[],fogLight},'{rays:program(planFor(0)),halos:program({...planFor(0),steps:0}),blur}')
   const b=made('bloom.js',{T,...bloom,aoGlsl:aoMade.glsl,aoUniforms:aoMade.uniforms,volGlsl:vol.joinGlsl,fogLight},'{bright,down,up,join}')
-  const t=made('taa.js',{T,...taa,MOVERS,movers:moved},'{resolver,output}')
+  const t=made('taa.js',{T,...taa,MOVERS,LIGHT,movers:moved},'{resolver,output}')
   const f=made('focus.js',{T,...focus},'{ring,half,disc,join}')
   const s=made('speed-blur.js',{T,...speed},'{material}')
   const {uniforms:_,glsl:__,...a}=aoMade,all={}

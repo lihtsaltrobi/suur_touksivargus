@@ -1,8 +1,8 @@
 // B1792: the near vehicles and players of this frame with where they were in the last (taa-movers-rules.js), as the
 // matrices taa.js's resolve reads: from this picture into the thing's own frame, and from there into the last picture.
 import {T} from './art.js'
-import {driven} from './lamps.js'
-import {MOVERS,SIGNS,boxOf,nearest,leapt} from './taa-movers-rules.js'
+import {driven,nightNow} from './lamps.js'
+import {MOVERS,SIGNS,LIGHT,boxOf,nearest,leapt,moved} from './taa-movers-rules.js'
 import {G,p,w,town,camera} from './game.js'
 
 const most=MOVERS.most
@@ -12,6 +12,7 @@ export const uniforms={
   toPrev:{value:Array.from({length:most},()=>new T.Matrix4())},
   hull:{value:Array.from({length:most},()=>new T.Vector4())}, // half width, floor, half length, top
   signs:{value:new T.Vector2(SIGNS.half,SIGNS.top)},
+  lit:{value:0}, // B2410: a bit for each that moves with its lamps on
   farthest:{value:1} // the depth past which no box reaches
 }
 const was=new WeakMap(),records=[],list=[],box={},v=new T.Vector3()
@@ -46,9 +47,9 @@ export function movers(){
 // fresh: no history to read, only remember where everything is.
 export function track(vp,inverse,last,fresh){
   frame++;list.length=0
-  uniforms.movers.value=0
+  uniforms.movers.value=uniforms.lit.value=0
   if(p.room!=='city'||w.game)return
-  const own=G.actors.get('me');let n=0,reach=0
+  const own=G.actors.get('me');let n=0,reach=0,lit=0
   for(const q of gather()){
     const now=q.o.matrixWorld,old=was.get(q.o)
     if(old&&old.frame===frame-1&&!fresh){
@@ -59,12 +60,13 @@ export function track(vp,inverse,last,fresh){
         uniforms.toLocal.value[n].copy(now).invert().multiply(inverse)
         uniforms.toPrev.value[n].multiplyMatrices(last,old.m)
         uniforms.hull.value[n].set(box.x,box.floor,box.z,box.high)
-        reach=Math.max(reach,q.d||Math.hypot(a[12]-camera.position.x,a[13]-camera.position.y,a[14]-camera.position.z));n++
+        const shines=q.kind&&nightNow()>.05&&moved(a,b);if(shines)lit|=1<<n
+        reach=Math.max(reach,(q.d||Math.hypot(a[12]-camera.position.x,a[13]-camera.position.y,a[14]-camera.position.z))+(shines?LIGHT.front:0));n++
       }
     }
     if(old){old.m.copy(now);old.frame=frame}else was.set(q.o,{m:now.clone(),frame})
   }
-  uniforms.movers.value=n
+  uniforms.movers.value=n;uniforms.lit.value=lit
   // The furthest box's end as a depth of the picture.
   if(n){camera.getWorldDirection(v).multiplyScalar(reach+8).add(camera.position).applyMatrix4(vp);uniforms.farthest.value=v.z*.5+.5}
   for(const q of records)q.o=null

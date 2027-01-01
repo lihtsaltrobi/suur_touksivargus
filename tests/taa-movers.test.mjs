@@ -3,7 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Matrix4,Vector3,Vector4,PerspectiveCamera} from '../public/kit/shaded.js'
-import {MOVERS,SIGNS,boxOf,within,nearest,leapt} from '../public/taa-movers-rules.js'
+import {MOVERS,SIGNS,LIGHT,boxOf,within,nearest,leapt,inLight,moved} from '../public/taa-movers-rules.js'
+import {BEAMS} from '../public/light-kit-rules.js'
 const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
 
 test('the box holds the car and the signs over it, not the road under it or the car beside it', () => {
@@ -40,6 +41,14 @@ test('a car the camera drives along with comes from its own place on the screen,
   assert.ok(Math.hypot(q.x-uv.x,q.y-uv.y)<1e-3,'the lamp stood still on the screen')
   const world=uv.clone().applyMatrix4(new Matrix4().multiplyMatrices(last.vp,inverse));world.divideScalar(world.w)
   assert.ok(Math.hypot(world.x-uv.x,world.y-uv.y)>.02,'read as part of the road it was somewhere else')
+})
+test('B2410: the light of a moving car leaves nothing behind, and a standing street stays at rest', () => {
+  assert.ok(inLight(0,0,-20),'its patch on the road');assert.ok(inLight(3,1,-9),'whom it lights');assert.ok(inLight(0,0,5),'the red behind')
+  assert.ok(!inLight(8,0,-5));assert.ok(!inLight(0,5,-5),'the wires over the street');assert.ok(LIGHT.front>=BEAMS.low.long+3)
+  const a=new Matrix4().makeRotationY(.4).setPosition(20000,5,-30000),at=(x,y,z,t)=>new Matrix4().makeRotationY(.4+t).setPosition(20000+x,5+y,z-30000)
+  assert.ok(!moved(a.elements,a.elements));assert.ok(!moved(at(.0005,.01,0,.0001).elements,a.elements),'the engine trembles')
+  assert.ok(moved(at(.01,0,0,0).elements,a.elements));assert.ok(moved(at(0,0,0,.002).elements,a.elements),'it turns')
+  assert.match(src('taa.js'),/>=\$\{steady\.trust\}u&&!beam\)h=old/)
 })
 test('wired: the resolve tracks after the city is drawn; whoever rides along does not fade the car', () => {
   const taa=src('taa.js'),see=src('see-through.js')

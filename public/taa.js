@@ -19,7 +19,7 @@ import {modes,labels,known,active,storeKey,temporal,samplesFor,jitter,ndc,dither
 import {setting} from './settings-list.js' // B2040
 import {T} from './art.js'
 import {drawsFloats,isWebGPU} from './renderer-rules.js'
-import {MOVERS} from './taa-movers-rules.js'
+import {MOVERS,LIGHT} from './taa-movers-rules.js'
 import {uniforms as movers,track} from './taa-movers.js'
 import {level} from './quality.js'
 import {dither} from './fade-art.js'
@@ -41,7 +41,7 @@ export function choose(m){
 
 const vertexShader='varying vec2 vUv;\nvoid main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}'
 const pass=(fragmentShader,uniforms)=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false})
-const resolver=pass(`uniform sampler2D cur,hist,depthMap;uniform mat4 reproj,toLocal[${MOVERS.most}],toPrev[${MOVERS.most}];uniform vec4 hull[${MOVERS.most}];uniform int movers;uniform float farthest;uniform vec2 size,signs;uniform float fresh,perPixel,most,still,moving,gamma,keep;uniform vec4 shares;uniform uint turn,third;uniform int frame;
+const resolver=pass(`uniform sampler2D cur,hist,depthMap;uniform mat4 reproj,toLocal[${MOVERS.most}],toPrev[${MOVERS.most}];uniform vec4 hull[${MOVERS.most}];uniform int movers;uniform float farthest;uniform vec2 size,signs;uniform float fresh,perPixel,most,still,moving,gamma,keep;uniform vec4 shares;uniform uint turn,third,lit;uniform int frame;
 vec3 ycc(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25)));}
 vec3 rgb(vec3 c){return vec3(c.x+c.y-c.z,c.x+c.z,c.x-c.y-c.z);}
 // Catmull-Rom from five bilinear taps (the corners' weights are small and left out), so the history is not blurred
@@ -68,11 +68,12 @@ void main(){
     // B1319: of all nine, as the colours: with the corners left out, the sky a wire had just left kept a dot of it.
     near=min(near,texelFetch(depthMap,q,0).x);
   }
-  vec2 uv=(vec2(p)+.5)/size;float calmest=still;
+  vec2 uv=(vec2(p)+.5)/size;float calmest=still;bool beam=false;
   vec4 at=vec4(uv*2.-1.,near*2.-1.,1.),q=reproj*at;
   // B1792: a point of a near vehicle or player, or of the signs over it, comes from where that was (taa-movers.js).
   if(near<farthest)for(int i=0;i<movers;i++){
     vec4 l=toLocal[i]*at;l/=l.w;vec4 b=hull[i];vec2 off=abs(l.xz);
+    if((lit>>uint(i)&1u)==1u&&off.x<=${LIGHT.half.toFixed(1)}&&l.y>=${LIGHT.low.toFixed(1)}&&l.y<=${LIGHT.high.toFixed(1)}&&l.z>=${(-LIGHT.front).toFixed(1)}&&l.z<=${LIGHT.back.toFixed(1)})beam=true; // B2410: taa-movers-rules.js inLight
     if(l.y>=b.y&&(l.y<=b.w?off.x<=b.x&&off.y<=b.z:l.y<=signs.y&&max(off.x,off.y)<=signs.x)){q=toPrev[i]*l;calmest=${blend.shaking};break;}
   }
   vec2 prev=q.xy/q.w*.5+.5;
@@ -89,7 +90,7 @@ void main(){
     seen=seen+side*third-was*third;
     bool one=side>0u&&seen==side*${(steady.seen-1)/2}u,known=side>0u&&side==was&&!one,surprise=one||abs(d)>${steady.surprise}&&side!=was;
     bool cut=!known&&distance(h,old)>${steady.surprise};
-    if(known&&calm>=${steady.trust}u)h=old;
+    if(known&&calm>=${steady.trust}u&&!beam)h=old;
     if(cut||surprise&&abs(d)>${steady.large})calm=0u;else if(surprise)calm=max(calm,1u)-1u;else if((uint(int(64.*fract(52.982*fract(dot(vec2(p),vec2(.06711056,.00583715)))))+frame)&(${SAMPLES}u<<calm)-1u)==0u)calm=min(calm+1u,${steady.calm}u);
     a=max(surprise?shares.x:shares[calm],moving*min(1.,moved/still));
   }

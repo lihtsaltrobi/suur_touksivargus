@@ -222,6 +222,7 @@ function engine(id,type,o,pos,kind,speed,wear,lamps,me,player,back,half){
   v.id=id;v.type=type;v.o=o;v.pos=pos;v.kind=kind;v.speed=speed;v.wear=wear;v.lamps=lamps;v.me=me;v.player=player;v.back=back;v.half=half
   running.push(v)
 }
+export const nightNow=()=>night
 export function driven(){
   if(madeAt===G.elapsed)return running
   madeAt=G.elapsed

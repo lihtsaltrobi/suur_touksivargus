@@ -11,6 +11,13 @@ export const MOVERS={most:6,reach:60,leap:8}
 // The box round a hull, in the thing's own frame: half its width and length with room for mirrors, bumpers and a
 // turned wheel; from just over the road (which stays the road's) to the roof.
 const ROOM=.22,FLOOR=.06,ROOF=.25
+// B2410: where a vehicle's lamps may light something, in its own frame (its nose at -z): there a resting pixel's memory of a wire is not trusted
+// over the clamp while the vehicle moves (taa.js). Light that withdraws little by little looked like such a wire and stayed behind on the road as
+// dots. way, turn: from so many metres or so much turned in a frame on it moves (an engine's trembling is less).
+export const LIGHT={half:6,low:-2,high:3,front:28,back:7,way:.002,turn:.0005}
+export const inLight=(x,y,z,l=LIGHT)=>Math.abs(x)<=l.half&&y>=l.low&&y<=l.high&&z>=-l.front&&z<=l.back
+// now, old: the elements of its matrix in this picture and the last.
+export const moved=(now,old,l=LIGHT)=>Math.hypot(now[12]-old[12],now[14]-old[14])>l.way||Math.hypot(now[8]-old[8],now[10]-old[10])>l.turn
 // Over it the name, health, title and stars of who rides (sync.js), turned to the camera: a column this wide each way.
 export const SIGNS={half:1.8,top:4.4}
 const walker={size:[.9,.9],high:1.85}
