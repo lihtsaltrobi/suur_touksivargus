@@ -76,7 +76,7 @@ async function go(list,ms=90000){
 const press=async()=>{
   if(pad)return h.press('X')
   if(!finger)return page.keyboard.press('KeyE')
-  const b=page.locator('.act[data-key=KeyE]').first();await b.waitFor({timeout:6000});await b.tap()
+  const b=page.locator('.act[data-key=KeyE]').first();await b.waitFor({timeout:6000}).then(()=>b.tap(),()=>say(false,'no button to tap'))
 }
 const until=(f,arg,ms=20000)=>page.waitForFunction(f,arg,{timeout:ms,polling:50}).then(()=>true,()=>false)
 const at=()=>page.evaluate(()=>({x:g.p.x,y:g.p.y,z:g.p.z,n:test.mall.state?.n}))
@@ -119,7 +119,8 @@ async function play(data){
     if(first){await page.evaluate(q=>{debug.teleport(q.x+Math.sin(q.a)*6,q.z+Math.cos(q.a)*6);g.p.a=q.a},q);await until(()=>debug.ready()&&!debug.landing&&!test.loading.active,null,60000);await page.evaluate(q=>{g.p.a=q.a},q);await sleep(700);await picture(name+'-street-'+d.id)}
     const came=await go([[q.x+Math.sin(q.a)*1.2,q.z+Math.cos(q.a)*1.2,.6]],15000),t=await text();await press()
     const ok=await until(id=>g.w.game?.id===id,m.id,12000);await until(n=>test.mall.state?.built.length===n,m.levels.length,60000);await sleep(300)
-    say(came&&ok,'in from the street by '+d.id+' ('+off.toFixed(1)+' m from the real door): '+t);return ok
+    const s=ok?'':await page.evaluate(q=>{const {p}=g;return ', stands '+Math.hypot(p.x-q.x,p.z-q.z).toFixed(1)+' m from it at '+[p.x,p.y,p.z].map(v=>v.toFixed(1))+', '+JSON.stringify({room:p.room,ride:!!p.ride,seat:!!p.seat,carry:!!p.carry,down:p.down||p.fall||0,health:p.health})},q)
+    say(came&&ok,'in from the street by '+d.id+' ('+off.toFixed(1)+' m from the real door): '+t+(came?'':', the way there stopped')+s);return ok
   }
   const leave=async d=>{
     if((await at()).n!==d.level)await lift(d.level) // a door on another floor
