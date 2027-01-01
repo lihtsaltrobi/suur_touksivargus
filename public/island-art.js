@@ -15,35 +15,21 @@ import * as P from './island-place.js'
 import {castle,lanterns,litPanes} from './castle-art.js' // B2276
 import {bodies,floorOf} from './castle-rules.js'
 import {works,wayIn} from './island-work-rules.js'
+import {beacon} from './lighthouse-art.js' // B2378
+import {towerOf,walls,floorOf as towerFloor,at as inTower} from './lighthouse-rules.js'
+import {terrain} from './streets.js'
 
 export const sails=new Map() // mill id -> {mesh, x, z} while its tile stands
-const pale=0xe4dec6,dark=0x2b2a2c
-// The four sides of a box round (u,v), l along u and d along w: [corner, corner] with the outside to the right.
-const sides=(u,v,l,d)=>{const c=F.corners(l,d);return ['s','e','n','w'].map(k=>c[k].map(([x,z])=>[x+u,z+v]))}
-function plain(s,[u0,w0],[u1,w1],y0,y1,colour,k=1,out=0){
-  const l=Math.hypot(u1-u0,w1-w0),nx=-(w1-w0)/l*out,nz=(u1-u0)/l*out
-  s.quad([u0+nx,y0,w0+nz],[u1+nx,y0,w1+nz],[u1+nx,y1,w1+nz],[u0+nx,y1,w0+nz],colour,k)
-}
-function slit(s,a,b,d,y,w,h){
-  const l=Math.hypot(b[0]-a[0],b[1]-a[1]),at=q=>[a[0]+(b[0]-a[0])*q/l,a[1]+(b[1]-a[1])*q/l]
-  plain(s,at(d-w/2-.18),at(d+w/2+.18),y-.18,y+h+.2,pale,1.05,.03);plain(s,at(d-w/2),at(d+w/2),y,y+h,dark,1,.05)
-}
+const dark=0x2b2a2c
 export function lighthouse(s,l,base){
-  const round=l.kind==='kopu'?4:14,at=t=>l.r0+(l.r1-l.r0)*t
-  if(l.kind==='kopu'){
-    // A square tower of limestone held by four great buttresses, a white lantern house over it.
-    const lean=(u,w,y0,y1,r0,r1,c,k)=>{const q=(r,y)=>[[u-r*w[0],y,r*w[1]],[u+r*w[0],y,r*w[1]],[u+r*w[0],y,-r*w[1]],[u-r*w[0],y,-r*w[1]]],A=q(r0,y0),B=q(r1,y1);for(let i=0;i<4;i++){const j=(i+1)%4;s.quad(A[i],A[j],B[j],B[i],c,k*(.86+.14*(i%2)))}}
-    lean(0,[1,1],-base,l.h,l.r0,l.r1,l.colour,1);lean(0,[1,.27],-base,l.h*.8,11.4,l.r1,l.colour,.94);lean(0,[.27,1],-base,l.h*.8,11.4,l.r1,l.colour,.94)
-    for(const y of [8,15,21])for(const [a,b] of sides(0,0,2*at(y/l.h)+.16,2*at(y/l.h)+.16))slit(s,a,b,Math.hypot(b[0]-a[0],b[1]-a[1])*.5,y,.5,1)
-  }else{
-    const cuts=[...new Set([0,1,...(l.bands||[]).flatMap(b=>b.slice(0,2))])].sort((a,b)=>a-b)
-    s.lathe(0xb9b2a0,0,0,[[-base,l.r0+.7],[.6,l.r0+.6]],round)
-    for(let i=1;i<cuts.length;i++){const c=(l.bands||[]).find(b=>cuts[i-1]>=b[0]&&cuts[i]<=b[1])?.[2]||l.colour,n=Math.max(1,Math.round((cuts[i]-cuts[i-1])*4));s.lathe(c,0,0,Array.from({length:n+1},(_,k)=>{const t=cuts[i-1]+(cuts[i]-cuts[i-1])*k/n;return [t*l.h,at(t)]}),round)}
-    for(let y=4,k=0;y<l.h-2;y+=4.5,k++)s.box(dark,Math.sin(k*1.2)*at(y/l.h),y,Math.cos(k*1.2)*at(y/l.h),.5,.9,.16,k*1.2)
-    s.box(0x4d3826,0,1.2,at(0)+.02,1.1,2.3,.2)
-  }
+  const round=14,at=t=>l.r0+(l.r1-l.r0)*t
+  const cuts=[...new Set([0,1,...(l.bands||[]).flatMap(b=>b.slice(0,2))])].sort((a,b)=>a-b)
+  s.lathe(0xb9b2a0,0,0,[[-base,l.r0+.7],[.6,l.r0+.6]],round)
+  for(let i=1;i<cuts.length;i++){const c=(l.bands||[]).find(b=>cuts[i-1]>=b[0]&&cuts[i]<=b[1])?.[2]||l.colour,n=Math.max(1,Math.round((cuts[i]-cuts[i-1])*4));s.lathe(c,0,0,Array.from({length:n+1},(_,k)=>{const t=cuts[i-1]+(cuts[i]-cuts[i-1])*k/n;return [t*l.h,at(t)]}),round)}
+  for(let y=4,k=0;y<l.h-2;y+=4.5,k++)s.box(dark,Math.sin(k*1.2)*at(y/l.h),y,Math.cos(k*1.2)*at(y/l.h),.5,.9,.16,k*1.2)
+  s.box(0x4d3826,0,1.2,at(0)+.02,1.1,2.3,.2)
   // The gallery, the glass and the red cap.
-  const r=l.r1;s.lathe(0x3b3e42,0,0,[[l.h-.05,r+.75],[l.h+.2,r+.75]],round===4?4:round);for(let i=0;i<14;i++){const a=i*Math.PI/7,b=a+Math.PI/7,R=r+.65;s.pole(0x3b3e42,[Math.cos(a)*R,l.h+.2,Math.sin(a)*R],[Math.cos(a)*R,l.h+1.2,Math.sin(a)*R],.03,3);s.pole(0x3b3e42,[Math.cos(a)*R,l.h+1.2,Math.sin(a)*R],[Math.cos(b)*R,l.h+1.2,Math.sin(b)*R],.03,3)}
+  const r=l.r1;s.lathe(0x3b3e42,0,0,[[l.h-.05,r+.75],[l.h+.2,r+.75]],round);for(let i=0;i<14;i++){const a=i*Math.PI/7,b=a+Math.PI/7,R=r+.65;s.pole(0x3b3e42,[Math.cos(a)*R,l.h+.2,Math.sin(a)*R],[Math.cos(a)*R,l.h+1.2,Math.sin(a)*R],.03,3);s.pole(0x3b3e42,[Math.cos(a)*R,l.h+1.2,Math.sin(a)*R],[Math.cos(b)*R,l.h+1.2,Math.sin(b)*R],.03,3)}
   s.lathe(0xf0ede6,0,0,[[l.h+.2,r*.62],[l.h+1.1,r*.62]],10);s.lathe(0x5e7a88,0,0,[[l.h+1.1,r*.58],[l.h+2.7,r*.58]],10);s.lathe(0xa32f28,0,0,[[l.h+2.7,r*.78],[l.h+3.5,r*.45],[l.h+4,.1]],10)
   s.pole(F.colours.iron,[0,l.h+3.9,0],[0,l.h+5.2,0],.05,4)
 }
@@ -69,9 +55,18 @@ floors.push(function*(t){
     mesh.geometry.translate(mesh.position.x,mesh.position.y,mesh.position.z);mesh.position.set(0,0,0);mesh.rotation.z=.5+Math.abs(m.x)%1;sails.set(m.id,{mesh,x:m.x,z:m.z});if(late())yield
   }
   for(const l of P.lights)if(own(l.x,l.z)){
-    const r=l.kind==='kopu'?11:l.r0,y=[[0,0],[r,0],[-r,0],[0,r],[0,-r]].map(([e,f])=>ground(l.x+e,l.z+f)),up=l.kind==='kopu'?ground(l.x,l.z):Math.max(...y)
-    lighthouse(s.frame(l.x,up,l.z,l.a||0),l,up-Math.min(...y)+.8);add(l.x,l.z,l.r0*1.85,l.r0*1.85,up+l.h,l.a||0)
-    if(l.kind==='kopu')for(const [w,d] of [[20,3.6],[3.6,20]])add(l.x,l.z,w,d,up+6,l.a)
+    const w=towerOf(l.id)
+    // B2378: those of Hiiumaa are gone up (lighthouse-rules.js): walls with a way in between, and a roof over the stair.
+    if(w){
+      const up=towerFloor(w,(x,z)=>terrain(t,x,z));let low=up;for(let i=0;i<8;i++){const q=i*Math.PI/4,r=w.id==='kopu'?11.5:w.hull+.2;low=Math.min(low,ground(w.x+Math.sin(q)*r,w.z+Math.cos(q)*r))}
+      yield* beacon(s.frame(w.x,up,w.z,w.a),w,up-low+.6)
+      for(const [u,v,wide,deep,top,q] of walls(w)){const o=inTower(w,u,v);add(o.x,o.z,wide,deep,up+top,w.a+q)}
+      const line=Array.from({length:9},(_,i)=>[w.x+Math.sin(i*Math.PI/4)*1.9,w.z+Math.cos(i*Math.PI/4)*1.9]);(t.covers??=[]).push({line,h:up+w.h+3,base:up+2.3,minX:w.x-1.9,maxX:w.x+1.9,minZ:w.z-1.9,maxZ:w.z+1.9})
+      lit(group(t.g,w.x,up,w.z),0xfff0c0,LAMP,0,w.h+2.35,0,.62,1,.62);if(late())yield
+      continue
+    }
+    const r=l.r0,up=Math.max(...[[0,0],[r,0],[-r,0],[0,r],[0,-r]].map(([e,f])=>ground(l.x+e,l.z+f))),low=Math.min(...[[0,0],[r,0],[-r,0],[0,r],[0,-r]].map(([e,f])=>ground(l.x+e,l.z+f)))
+    lighthouse(s.frame(l.x,up,l.z,l.a||0),l,up-low+.8);add(l.x,l.z,l.r0*1.85,l.r0*1.85,up+l.h,l.a||0)
     lit(group(t.g,l.x,up,l.z),0xfff0c0,LAMP,0,l.h+1.9,0,l.r1*1.1,1.2,l.r1*1.1);if(late())yield
   }
   if(village){

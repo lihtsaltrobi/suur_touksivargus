@@ -30,6 +30,7 @@ import {scenery as hills,wants as byHills,ready as hillsReady} from './ski-hills
 import {kickersAt,raised} from './ski-kickers.js'
 import {quaysAt,quayHeight} from './ferry-harbour-rules.js' // B2320
 import {hikesAt} from './hike-rules.js' // B2321
+import {towersAt,towerHeight} from './lighthouse-rules.js' // B2378
 import {hikeHeight,hikeWays,hikeCover,bogWaters} from './hike-ground.js'
 import {BOG_PAINT} from './hike-paint-rules.js'
 import {bareAt} from './bare-ground-rules.js' // B2378
@@ -736,9 +737,9 @@ export function city(root,plugins,warm=()=>()=>true){
   let leadKept=null
   function load(i,j,initial){
     const key=[i,j].join(','),x=i*300,z=j*300
-    const kicks=kickersAt(x,z),harbours=quaysAt(x,z),hikes=hikesAt(x,z) // B2320, B2321
-    const t={x,z,harbours,hikes,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y,heading){
-      let h=footing(t,X,Z,y,heading);if(harbours&&t.grid)h=quayHeight(harbours,X,Z,h,datum);if(hikes&&t.grid)h=hikeHeight(t,X,Z,y,h)
+    const kicks=kickersAt(x,z),harbours=quaysAt(x,z),hikes=hikesAt(x,z),beacons=towersAt(x,z) // B2320, B2321, B2378
+    const t={x,z,harbours,hikes,beacons,initial,requested:performance.now(),ways:[],rails:[],trams:[],stops:[],platforms:[],fuel:[],pumps:[],labels:[],names:[],places:[],sea:[],ponds:[],details:[],schools:[],traffic:[],cars:[],walkers:[],animals:[],solids:[],rides:[],sources:{},pending:{},controller:new AbortController(),height(X,Z,y,heading){
+      let h=footing(t,X,Z,y,heading);if(harbours&&t.grid)h=quayHeight(harbours,X,Z,h,datum);if(hikes&&t.grid)h=hikeHeight(t,X,Z,y,h);if(beacons&&t.grid)h=towerHeight(t,X,Z,y,h,(u,v)=>terrain(t,u,v))
       return onVabaduse(X,Z,y,onLinnahall(X,Z,y,heading,kicks?h+raised(kicks,X,Z):onViru(X,Z,h,!!t.grid),!!t.grid),!!t.grid) // B1887: a snow kicker is ground too; B2001
     }}
     tiles.set(key,t);changes++;walls.raise(t)

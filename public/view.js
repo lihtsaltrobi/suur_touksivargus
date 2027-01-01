@@ -278,7 +278,7 @@ export function view(minutes,dt){
   }
   // B1115: pulled in at once by a wall, slid back out once clear (not while aiming, which has its own ease).
   d=arm.d=G.zoom>.01||riding?d:reach(arm.d,d,blocked,dt)
-  const liftOf=G.indoor||w.game
+  const liftOf=G.indoor||w.game||G.tower // B2378: or on a lighthouse's stair
   if(liftOf?.arm)d=arm.d=Math.min(d,liftOf.arm(at,vx,vz)) // B1968: inside the lift with the player
   let y=Math.max(at.y+.44,height+d*Math.tan(G.pitch))
   // A passenger looking up from a hillside street keeps the camera above the ground.
