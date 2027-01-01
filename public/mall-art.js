@@ -182,6 +182,7 @@ function thing(g,t,m,level,s){
   else if(t.t==='plant'){cyl(o,0x4a4f52,0,.3,0,1.05,.6,1.05);place(o,'bigplant',{y:.42,scale:[1.9,1.25,1.9],colours:{}})}
   else if(t.t==='table'){place(o,'cafetable',{scale:[.75,1,.85],colours:{edge:0x8a6040,iron:steel}});for(const d of [-1,1])place(o,'shellchair',{x:d*.85,a:-d*Math.PI/2,colours:{seat:0xd97a2b,metal:steel}})}
   else if(t.t==='ship')ship(o,t,s,yOf(m,level.n))
+  else if(t.t==='wheel')bigWheel(o)
   else if(t.t==='buoy'){
     // B2336: a navigation buoy from the fairway, red or green, on a grey stand.
     const c=t.red?0xc8322b:0x1f8a4c,top=t.red?2.72:2.62
@@ -199,6 +200,18 @@ function thing(g,t,m,level,s){
       sign(f,'E · KÕIK KORRUSED',0,.17,.09,1,.11,'#1d2a36','#ffd23f')
     }
   }
+}
+// B2336: a model of T1's big wheel on a plinth, its rim across x: two hoops, spokes, a cabin at every joint and the legs.
+function bigWheel(o){
+  const N=14,R=1.2,y=2.35,white=0xf4f6f6,long=2*R*Math.sin(Math.PI/N)+.03
+  box(o,0x3a4046,0,.05,0,1,.1,3.1);box(o,0xe4ddd0,0,.37,0,1.1,.54,3.2);box(o,0xff5a4d,0,.67,0,1.14,.06,3.24)
+  for(const x of [-.14,.14]){
+    for(let i=0;i<N;i++){const a=(i+.5)*2*Math.PI/N;box(o,white,x,y+Math.sin(a)*R*Math.cos(Math.PI/N),Math.cos(a)*R*Math.cos(Math.PI/N),.05,.05,long).rotation.x=Math.PI/2-a}
+    for(let i=0;i<N/2;i++)box(o,brushed,x,y,0,.02,.02,2*R).rotation.x=i*2*Math.PI/N
+    for(const d of [-1,1])box(o,white,x*2.1,(y+.7)/2,d*.36,.09,y-.66,.09).rotation.x=-d*.42
+  }
+  for(let i=0;i<N;i++){const a=i*2*Math.PI/N;box(o,[0xff5a4d,0xf4f6f6,0x2b74d8][i%3],0,y+Math.sin(a)*(R+.02)-.07,Math.cos(a)*(R+.02),.2,.17,.16)}
+  cyl(o,brushed,0,y,0,.16,.74,.16).rotation.z=Math.PI/2
 }
 // B2336: a model of a ferry under glass on a plinth, its bow to -z: no line's colours, no name.
 function ship(o,t,s,y){

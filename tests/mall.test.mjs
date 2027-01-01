@@ -20,6 +20,7 @@ const has={
   'keskus-nautica':{floors:[0,1],doors:['ahtri','sadam'],shops:45,file:'nautica'},
   'keskus-magistrali':{floors:[-1,0,1],doors:['mag-all','mag-laas','mag-louna'],shops:50,file:'magistrali'},
   'keskus-rocca':{floors:[1,2],doors:['rocca-ida','rocca-laas','rocca-pea'],shops:120,file:'rocca'},
+  'keskus-t1':{floors:[1,2,3,4],doors:['t1-ida','t1-laas','t1-louna','t1-pea'],shops:150,file:'t1'},
 }
 run('no two doors of the centres have one id',()=>{const ids=malls.flatMap(m=>m.doors.map(d=>d.id));assert.equal(new Set(ids).size,ids.length)})
 for(const data of malls){
