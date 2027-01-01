@@ -18,6 +18,15 @@ const SWING=.5,LEAST=8
 // What the line does at an end: it goes on into `before`/`after`; nothing says how it runs there (FREE); or it leaves along its chord (STRAIGHT).
 export const FREE=0,STRAIGHT=1
 
+// Whether the line bends on through node k, one of a curve's many, rather than turns or ends there: what is counted along a street by its
+// straight pieces (where its cars start, its boards stand) goes on over such a node.
+const LEFT=Math.cos(3.5*RAD),EVEN=Math.cos(.05*RAD)
+export function bendsOn(line,k){
+  if(k<1||k>line.length-2)return false
+  const p=line[k-1],q=line[k],r=line[k+1],a=q[0]-p[0],b=q[1]-p[1],c=r[0]-q[0],d=r[1]-q[1],cos=(a*c+b*d)/Math.sqrt((a*a+b*b)*(c*c+d*d))
+  return cos>LEFT&&cos<EVEN
+}
+
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
 // The turn at each node, and which of them are corners. Lists as long as the line.
 export function turns(line){

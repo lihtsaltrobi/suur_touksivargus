@@ -14,6 +14,7 @@ import {anyAt,thingBy,rowBy,inOther} from './shapes.js'
 import {waysBy} from './squares-rules.js'
 import {inTheWay,onTrack} from './track-way.js' // B2139
 import {streetAt,gravel,byGravel,advertsAt} from './place-rules.js' // B2264
+import {bendsOn} from './curve-rules.js'
 
 // Sizes in metres. w, h: the picture; y: its bottom above the ground (a gable's over the house's foot); glow: how
 // much it shines by day and at night (ads.js); most: how many a tile; apart: metres from the next one of its kind.
@@ -42,7 +43,7 @@ export const central=(tags,x,z)=>tags.some(q=>centre.includes(q))||tags.includes
 const big=new Set(['main','arterial'])
 const kerb=w=>w/2+(w>=6?2:0)
 
-// Points along the tile's streets every `step` metres, not at a bend or a crossing: {x, z, dx, dz, width}.
+// Points along the tile's streets every `step` metres, not at a corner or a crossing: {x, z, dx, dz, width}.
 function* along(t,step){
   for(const way of t.ways){
     if(way.width<5||way.bridge||way.passage)continue
@@ -52,7 +53,7 @@ function* along(t,step){
       const [x0,z0]=line[k-1],[x1,z1]=line[k],len=Math.hypot(x1-x0,z1-z0)
       if(len<.1)continue
       const dx=(x1-x0)/len,dz=(z1-z0)/len
-      for(;next<run+len;next+=step){const d=next-run;if(Math.min(d,len-d)>=2&&advertsAt(way,next)===1)yield {x:x0+dx*d,z:z0+dz*d,dx,dz,width,way}}
+      for(;next<run+len;next+=step){const d=next-run;if((d>=2||bendsOn(line,k-1))&&(len-d>=2||bendsOn(line,k))&&advertsAt(way,next)===1)yield {x:x0+dx*d,z:z0+dz*d,dx,dz,width,way}}
       run+=len
     }
   }

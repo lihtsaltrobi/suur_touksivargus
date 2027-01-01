@@ -20,6 +20,7 @@ import {weekday} from './piro-rules.js'
 import * as sound from './sound.js'
 import {isOpen,roleFor,contextAt,roles,chairs,music,taxis,delivery,daypart,hoursText,slotOf,nightGroup} from './daypart-rules.js'
 import {distance,anyAt} from './shapes.js'
+import {bendsOn} from './curve-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,net,town,outside,camera,seldom,inTime} from './game.js'
 
 // The test hook pins the weekday; with ?test the opening hours hold only once pinned, so other checks can still walk
@@ -210,8 +211,9 @@ function kerb(t,door){
     const line=q.line
     for(let i=1;i<line.length;i++){
       const [x,z]=line[i-1],[u,v]=line[i],dx=u-x,dz=v-z,len=Math.hypot(dx,dz)
-      if(len<6)continue
-      const f=Math.max(3/len,Math.min(1-3/len,((door.x-x)*dx+(door.z-z)*dz)/(len*len))),X=x+dx*f,Z=z+dz*f,d=Math.hypot(door.x-X,door.z-Z)
+      const from=bendsOn(line,i-1)?0:3,to=bendsOn(line,i)?0:3 // B2425
+      if(len<.1||len<from+to)continue
+      const f=Math.max(from/len,Math.min(1-to/len,((door.x-x)*dx+(door.z-z)*dz)/(len*len))),X=x+dx*f,Z=z+dz*f,d=Math.hypot(door.x-X,door.z-Z)
       if(d>=best||d<1)continue
       best=d;const nx=(door.x-X)/d,nz=(door.z-Z)/d,off=q.width/2-1.05
       // Facing along the lane on the door's side (right-hand traffic: the kerb on its right).

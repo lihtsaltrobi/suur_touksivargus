@@ -44,10 +44,10 @@ function* dashes(surface,t,way,marks,run,from,to){
   for(let i=0,k=0;i<count;i++){
     const s=start+L/count*(i+.5);if(s-half<from||s+half>to)continue
     while(k<run.length-1&&run[k].to<s)k++
-    const at=run[k],p=at.point(s-at.from);if(Math.max(Math.abs(p[0]-t.x),Math.abs(p[1]-t.z))>165)continue
+    const at=run[k],p=at.point(s);if(Math.max(Math.abs(p[0]-t.x),Math.abs(p[1]-t.z))>165)continue
     if(late())yield
-    const parts=run.filter(r=>r.to>s-half+.01&&r.from<s+half-.01).map(r=>[r.point,Math.max(s-half,r.from)-r.from,Math.min(s+half,r.to)-r.from])
-    surface.dash(parts,at.point,s-at.from,half,way,marks,edges(way,s))
+    const parts=run.filter(r=>r.to>s-half+.01&&r.from<s+half-.01).map(r=>[r.point,Math.max(s-half,r.from),Math.min(s+half,r.to)])
+    surface.dash(parts,at.point,s,half,way,marks,edges(way,s))
   }
 }
 // {surface: streets.js build(), props: what the gardens put up, water: water-mesh-rules.js waterLaid()}
@@ -65,7 +65,7 @@ export function* layStreets(data){
   for(const {ring,triangles,blocks,lines,nose,fields} of t.lots){yield;if(fields){for(const f of fields){if(late())yield;surface.field(f.ring,.044,look({surface:f.kind}).path,f.kind,WHOLE)}}else if(ring)surface.lot(ring,triangles);else if(lines)surface.bays(lines,nose);else for(const b of blocks)surface.block(...b)}
   yield
   yield* surface.forks() // B1837: which streets run into which, before the first is laid
-  const cut=new Map();for(const way of t.ways){const m=way.width>3&&mitres(way.line,way.width/2+8);if(m)cut.set(way,m)} // B2425
+  const cut=new Map();for(const way of t.ways){const m=way.width>3&&mitres(way.line,way.width/2+5);if(m)cut.set(way,m)} // B2425
   const trims=yield* bends(t,surface,cut)
   for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165){if(late())yield;surface.fork(f)}
   yield* surface.islands(t.medians?.islands) // B1746
@@ -81,15 +81,16 @@ export function* layStreets(data){
       const [x,z]=line[k-1],[u,v]=line[k],len=Math.hypot(u-x,v-z)
       if(len<.1)continue
       const dx=(u-x)/len,dz=(v-z)/len,count=Math.ceil(len/10)
-      // B2425: a piece between two nodes it is cut to: what lies aside of the line starts and ends further on or back.
-      const t0=met?-met[k-1]:0,t1=met?(met[k]-t0)/len:0
-      const point=t0||t1?(d,side=0)=>{const e=d+side*(t0+t1*d);return [x+dx*e+dz*side,z+dz*e-dx*side]}:(d,side=0)=>[x+dx*d+dz*side,z+dz*d-dx*side]
+      // B2425: d is metres along the whole way, so that the asphalt's patches and cracks do not begin anew at each piece of a bend.
+      // Of a piece between two nodes it is cut to, what lies aside of the line starts and ends further on or back.
+      const t0=met?-met[k-1]:0,t1=met?(met[k]-t0)/len:0,start=along
+      const point=t0||t1?(d,side=0)=>{const e=d-start+side*(t0+t1*(d-start));return [x+dx*e+dz*side,z+dz*e-dx*side]}:(d,side=0)=>[x+dx*(d-start)+dz*side,z+dz*(d-start)-dx*side]
       for(let j=0;j<count;j++){
-        const d=len/count*(j+.5),p=point(d)
+        const d=along+len/count*(j+.5),p=point(d)
         if(Math.max(Math.abs(p[0]-t.x),Math.abs(p[1]-t.z))>165)continue
         if(late())yield // B1730: a long street with its pavements took 10 ms in one go
-        surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along,way,met?[]:marks,edges(way,along+d),along)
-        surface.cycle(point,d,len/count,way,along+d,trimStart-along,total-trimEnd-along,edges(way,along+d)) // B1447
+        surface.add(point,d,len/count,width,trimStart,total-trimEnd,way,met?[]:marks,edges(way,d),0)
+        surface.cycle(point,d,len/count,way,d,trimStart,total-trimEnd,edges(way,d)) // B1447
       }
       if(met){
         run.push({point,from:along,to:along+len})

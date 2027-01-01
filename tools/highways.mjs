@@ -2,7 +2,7 @@
 // as one network of the game's own streets: the archived ways that run along those roads of server/country.json.gz.
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {archiveWays} from '../server/geo.mjs'
+import {archiveWays,roadWays} from '../server/geo.mjs'
 
 const size=300,near=14,cell=60
 const {roads}=JSON.parse(gunzipSync(readFileSync(new URL('../server/country.json.gz',import.meta.url))))
@@ -45,9 +45,10 @@ function classOf(line){
 // The speed on a road without a sign: 90; on one without a name too, which is a link between two highways, 60, as such are built.
 export const usual=name=>name?90:60
 // Every such way once: {line, width, name, bridge, cls}; only(i,j): of these tiles.
-export async function highways(only=()=>true){
+// drawn: as the game draws it, bent (B2425), for who drives on it; else the map's own lines, which the height lines are made along.
+export async function highways(only=()=>true,drawn=false){
   const out=[],had=new Set()
-  for(const [i,j] of highwayTiles)if(only(i,j))for(const w of await archiveWays(i,j)){
+  for(const [i,j] of highwayTiles)if(only(i,j))for(const w of await (drawn?roadWays:archiveWays)(i,j)){
     if(w.width<5.5||w.line.length<2)continue
     const a=key(w.line[0]),b=key(w.line.at(-1)),id=(a<b?a+b:b+a)+w.line.length
     if(had.has(id))continue

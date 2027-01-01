@@ -18,7 +18,7 @@ const sides=[...opt('before')?[['before',opt('before')]]:[],['after',opt('url','
 async function lane([x,z]){
   const I=Math.round(x/300),J=Math.round(z/300),R=Math.ceil(km*1000/300)+3
   let best=null
-  for(const d of drives(network(await highways((i,j)=>Math.abs(i-I)<=R&&Math.abs(j-J)<=R)))){
+  for(const d of drives(network(await highways((i,j)=>Math.abs(i-I)<=R&&Math.abs(j-J)<=R,true)))){
     if(name&&!d.parts.some(p=>p.e.name.includes(name)))continue
     const pts=[];let s=0,p=0
     for(let k=1;k<d.line.length;k++){const [a,b]=d.line[k-1],[c,e]=d.line[k],l=Math.hypot(c-a,e-b);if(l<1e-6)continue;for(;p<=s+l;p++){const f=(p-s)/l;pts.push([a+(c-a)*f,b+(e-b)*f])}s+=l}

@@ -79,6 +79,7 @@ import {signArt} from './crossing-signs.js'
 import {streetAt,scootersAt,peopleAt} from './place-rules.js' // B2264
 import {junctionSigning} from './signs-rules.js'
 import {hasRadar} from './speed-checks-rules.js'
+import {bendsOn} from './curve-rules.js'
 import {roadClass,rushCars,need as needOf,extraFor as rushFor,roomFor,STRETCH,allot,follow,react,stuck as stuckAt,halted,IMPATIENT,impatientGap,stopping} from './jams-rules.js'
 import {driver,phone,wander} from './drivers-rules.js'
 import {laneIndex,steer,settle,mayGoRound,sideFree,mover,moving,crawl,blinkAs} from './overtake.js'
@@ -260,14 +261,16 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
     yield
     const {line,width}=way,cls=roadClass(way) // B1192
     // Scooters stand every 45 m or so along a street, however its line is cut up.
-    let along=0,nextBolt=20,run=0
+    let along=0,nextBolt=20,run=0,bent=0,sited=-9
     for(let k=1;k<line.length;k++){
       if(late())yield
       const p=line[k-1],q=line[k],x=p[0],z=p[1],u=q[0],v=q[1],len=Math.hypot(u-x,v-z)
       if(len<.1)continue
-      const count=Math.ceil(len/10)
+      const count=Math.ceil(len/10),on=bendsOn(line,k-1) // B2425: on: a further piece of the same bend
       for(let j=0;j<count;j++){
         const d=len/count*(j+.5)
+        if(on&&along+d-sited<7)continue
+        sited=along+d
         if(!ownSpot(t,p,q,len,d))continue
         if(late())yield
         if(sideSpot(t,way,p,q,len,d,along+d,along+d>=nextBolt,sites,loops))nextBolt=along+d+45
@@ -278,9 +281,10 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
       // B1475: past the tile's old traffic a busy place (throng-rules.js) still starts its new walkers.
       // B1543: a main or arterial road drawn as a curve of many short pieces (Paldiski mnt by Haabersti, 1–2 m each)
       // starts its traffic every STRETCH m along it as well, not only on its pieces longer than 18 m.
-      run+=len
-      const due=len>18||cls!=='street'&&width>=5&&run>=STRETCH,piece=run
-      if(due)run=0
+      // B2425: so does any street, along a bend.
+      run+=len;bent=on?bent+len:len
+      const due=len>18||bent>=STRETCH*1.5||cls!=='street'&&width>=5&&run>=STRETCH,piece=run
+      if(due)run=bent=0
       // B2302: a piece where nothing starts (most of them) goes no further: its middle and its rest were made for nothing.
       if(!due||!ownSpot(t,p,q,len,len/2)){t.jams??=0;continue}
       const mid=[x+(u-x)/len*(len/2),z+(v-z)/len*(len/2)],open=begun()<tileBusy(...mid,today.season),parnu=inParnu(...mid)

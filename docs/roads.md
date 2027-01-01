@@ -28,6 +28,8 @@ Anything new that needs a street as it is drawn asks `roadWays(i,j)`; `archiveWa
 
 On the page nothing knows of curves but the pavement: at a turn of up to 12 degrees the pieces are cut to one another (`mitres()` in `public/road-bends.js`), so asphalt, lines, kerbs and shoulders run on without a joint, and the dashes are counted along the whole stretch (`dashes()` in `public/street-job-rules.js`).
 
+A bend is now many pieces of 3 to 10 m, so nothing may count along a street by its straight pieces alone. `bendsOn(line,k)` tells whether the line only bends on at a node; the cars' starts, the places beside the street and the boards go by it.
+
 Not bent: the coaches' and buses' own lines (`coach.json`, `transit.json.gz`, to the metre), the big map, the middle level's files of Tallinn (made anew they will be), national roads past the archives only by their own nodes.
 
 `node --test tests/curve-rules.test.mjs tests/road-curves.test.mjs`: the rule, and the tiles of fifteen places all over Estonia.

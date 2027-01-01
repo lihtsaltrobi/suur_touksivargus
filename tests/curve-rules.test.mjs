@@ -1,7 +1,7 @@
 // B2425: public/curve-rules.js, and the pieces of a road cut to one another across its bends (road-bends.js mitres()).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {curve,turns,FREE,STRAIGHT} from '../public/curve-rules.js'
+import {curve,turns,bendsOn,FREE,STRAIGHT} from '../public/curve-rules.js'
 import {mitres} from '../public/road-bends.js'
 import {layStreets} from '../public/street-job-rules.js'
 
@@ -67,4 +67,9 @@ test('the asphalt of a bend has no gap and its dashes come every ten metres',()=
     else if(Math.abs(slush[s.index[k]])<=1)road+=a
   }
   assert.ok(Math.abs(road/(length*7)-1)<.01,'asphalt '+road/(length*7));assert.ok(Math.abs(dashes/(length*.4*.15)-1)<.08,'dashes '+dashes/(length*.4*.15));assert.ok(rank.length)
+})
+test('a street bends on over the nodes of a curve, not over a corner, a straight node or an end',()=>{
+  const {line}=curve([[0,0],[60,0],[118,10],[172,30]],{}),on=line.map((_,k)=>bendsOn(line,k))
+  assert.ok(line.length>6);assert.equal(on[0],false);assert.equal(on.at(-1),false);assert.ok(on.filter(Boolean).length>4,on.join())
+  assert.equal(bendsOn([[0,0],[50,0],[100,0]],1),false);assert.equal(bendsOn([[0,0],[50,0],[90,30]],1),false);assert.equal(bendsOn([[0,0],[5,0],[5,0]],1),false)
 })

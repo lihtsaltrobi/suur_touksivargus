@@ -22,6 +22,7 @@ import {quadsOf,heat,density,shelterShare,panel,formats as posterFormats} from '
 import {paper,brief,lettered} from './paper.js'
 import {hanger} from './hung.js'
 import {late} from './build-steps.js'
+import {bendsOn} from './curve-rules.js'
 import {nearer,thingBy,rowBy} from './shapes.js'
 import {inTheWay,onTrack} from './track-way.js' // B2139
 import {waysBy} from './squares-rules.js'
@@ -135,7 +136,7 @@ export function* sites(t,clearVerge,distance){
       const dx=(x1-x0)/len,dz=(z1-z0)/len
       for(;next<along+len&&boards.length<most;next+=step){
         const d=next-along
-        if(Math.min(d,len-d)<2)continue // not right at a bend or a crossing
+        if(d<2&&!bendsOn(line,k-1)||len-d<2&&!bendsOn(line,k))continue // not right at a corner or a crossing
         const rate=advertsAt(way,next)
         if(rate)place(x0+dx*d,z0+dz*d,dx,dz,width,busy||rate<1,rate)
       }

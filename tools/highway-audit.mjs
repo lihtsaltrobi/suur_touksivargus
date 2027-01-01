@@ -75,7 +75,7 @@ function streetAt(t,x,z,ux,uz){
   return found&&{way:found,aside:best>.75,width:found.width<4?found.width:widthAt(found,at),mouth:mouths(t,x,z),kmh:found.limits?.find(([a,b])=>at>=a-1&&at<=b+1)?.[2]??null,bridge:!!found.bridge}
 }
 const seconds=t0=>Math.round((Date.now()-t0)/1000)
-const net=network(await highways(box?(i,j)=>i>=box[0]&&i<=box[2]&&j>=box[1]&&j<=box[3]:undefined))
+const net=network(await highways(box?(i,j)=>i>=box[0]&&i<=box[2]&&j>=box[1]&&j<=box[3]:undefined,true))
 const list=drives(net).filter(d=>d.length>30&&d.parts.some(p=>classes.includes(p.e.cls)&&(!name||p.e.name.includes(name))))
 const found=[],sum={km:0,left:0},t0=Date.now();let done=0
 const profile=opt('profile',null)?[]:null
