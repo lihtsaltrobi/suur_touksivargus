@@ -12,43 +12,20 @@ import {within} from './roadway.js'
 import * as F from './old-farm-kit.js'
 import * as K from './old-village-kit.js'
 import * as P from './island-place.js'
+import {castle,lanterns} from './castle-art.js' // B2276
+import {bodies,floorOf} from './castle-rules.js'
 
 export const sails=new Map() // mill id -> {mesh, x, z} while its tile stands
-const lime=0xd6cfbd,pale=0xe4deCf,tile=0xa5503a,dark=0x2b2a2c
+const pale=0xe4dec6,dark=0x2b2a2c
 // The four sides of a box round (u,v), l along u and d along w: [corner, corner] with the outside to the right.
 const sides=(u,v,l,d)=>{const c=F.corners(l,d);return ['s','e','n','w'].map(k=>c[k].map(([x,z])=>[x+u,z+v]))}
 function plain(s,[u0,w0],[u1,w1],y0,y1,colour,k=1,out=0){
   const l=Math.hypot(u1-u0,w1-w0),nx=-(w1-w0)/l*out,nz=(u1-u0)/l*out
   s.quad([u0+nx,y0,w0+nz],[u1+nx,y0,w1+nz],[u1+nx,y1,w1+nz],[u0+nx,y1,w0+nz],colour,k)
 }
-// A wall of big limestone blocks: flat, with a paler stone here and there.
-function ashlar(s,a,b,y0,y1){
-  plain(s,a,b,y0,y1,lime,1);const l=Math.hypot(b[0]-a[0],b[1]-a[1]),at=d=>[a[0]+(b[0]-a[0])*d/l,a[1]+(b[1]-a[1])*d/l]
-  for(let k=0;k<l*(y1-y0)/9;k++){const d=s.r()*(l-1.4),y=y0+Math.floor(s.r()*((y1-y0)/.6-1))*.6;plain(s,at(d),at(d+.7+s.r()*.6),y,y+.55,s.r()<.5?pale:0xc2baa6,1,.015)}
-}
 function slit(s,a,b,d,y,w,h){
   const l=Math.hypot(b[0]-a[0],b[1]-a[1]),at=q=>[a[0]+(b[0]-a[0])*q/l,a[1]+(b[1]-a[1])*q/l]
   plain(s,at(d-w/2-.18),at(d+w/2+.18),y-.18,y+h+.2,pale,1.05,.03);plain(s,at(d-w/2),at(d+w/2),y,y+h,dark,1,.05)
-}
-const spire=(s,u,v,r,y,h,c)=>{const q=[[u-r,v+r],[u+r,v+r],[u+r,v-r],[u-r,v-r]];for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];s.tri([a[0],y,a[1]],[b[0],y,b[1]],[u,y+h,v],c,.88+.12*(i%2))}}
-export function castle(s,c,base,snow){
-  const roof=snow?F.colours.snow:tile,L=c.l,D=c.d,r=c.ring,out=sides(0,0,L,D),yard=sides(0,0,L-2*r,D-2*r)
-  for(const [a,b] of out){
-    plain(s,a,b,-base,1.1,0xb7af9c,.95,.3);ashlar(s,a,b,0,c.h);plain(s,a,b,c.h-.5,c.h,pale,1.05,.18)
-    const l=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let d=4;d<l-3;d+=4.4){slit(s,a,b,d,11.6,.75,1.7);if(Math.round(d)%2)slit(s,a,b,d,5.6,.6,1.3)}
-    for(let d=1;d<l-.6;d+=1.5)slit(s,a,b,d,14.6,.3,.5)
-  }
-  for(const [a,b] of yard){plain(s,b,a,-.5,c.h,lime,.8);const l=Math.hypot(b[0]-a[0],b[1]-a[1]);for(let d=2.5;d<l-1;d+=3.4)slit(s,b,a,d,2,1.5,3)}
-  // The gate in the south-west side, with its steps.
-  const [a,b]=out[0],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];plain(s,[m[0]-1.9,m[1]],[m[0]+1.9,m[1]],0,5.4,pale,1.05,.34);plain(s,[m[0]-1.3,m[1]],[m[0]+1.3,m[1]],0,4.2,0x4d3826,1,.38)
-  for(let i=0;i<4;i++)s.box(0xbdb5a3,m[0],-.2-i*.2,m[1]+.9+i*.5,4.6,.4,.7)
-  // A hipped roof over each wing, down to the yard on the inside.
-  const o=.5,H=c.h,top=H+c.rise,ring=(k,y)=>{const u=L/2+o-k,w=D/2+o-k;return [[-u,y,w],[u,y,w],[u,y,-w],[-u,y,-w]]},eave=ring(0,H-.1),ridge=ring(r/2+o,top),inner=ring(r+o*2,H-.1)
-  for(let i=0;i<4;i++){const j=(i+1)%4;s.quad(eave[i],eave[j],ridge[j],ridge[i],roof,.9+.1*(i%2));s.quad(ridge[i],ridge[j],inner[j],inner[i],roof,.8+.1*(i%2))}
-  for(const t of c.towers){
-    for(const [a,b] of sides(t.u,t.v,t.w,t.w)){plain(s,a,b,-base,1.1,0xb7af9c,.95,.3);ashlar(s,a,b,0,t.h);plain(s,a,b,t.h-2.6,t.h,pale,1,.22);for(const d of [t.w*.3,t.w*.7]){slit(s,a,b,d,t.h-1.7,.8,1);slit(s,a,b,d,20.5,.7,1.6)}slit(s,a,b,t.w/2,9,.5,1.5)}
-    spire(s,t.u,t.v,t.w/2+.55,t.h,t.spire,roof);s.pole(F.colours.iron,[t.u,t.h+t.spire-.3,t.v],[t.u,t.h+t.spire+1.8,t.v],.05,4);s.box(0xb08a3a,t.u+.45,t.h+t.spire+1.4,t.v,.9,.4,.04)
-  }
 }
 export function lighthouse(s,l,base){
   const round=l.kind==='kopu'?4:14,at=t=>l.r0+(l.r1-l.r0)*t
@@ -77,10 +54,12 @@ floors.push(function*(t){
   const add=(x,z,w,d,top,a=0)=>t.solids.push(Object.assign(solid(x,z,w,d,top,a),{free:true}))
   const C=P.castle
   if(own(C.x,C.z)){
-    const y=[[-1,-1],[1,-1],[1,1],[-1,1],[0,1]].map(([e,f])=>{const q=P.inCastle(e*C.l/2,f*C.d/2);return ground(q.x,q.z)}),up=Math.max(...y)+.1
-    castle(s.frame(C.x,up,C.z,C.a),C,up-Math.min(...y)+.6,snow);add(C.x,C.z,C.l,C.d,up+C.h+C.rise*.5,C.a)
-    for(const q of C.towers){const m=P.inCastle(q.u,q.v);add(m.x,m.z,q.w,q.w,up+q.h,C.a)}
-    const g=group(t.g,C.x,up,C.z,C.a);for(const u of [-12.6,-8.2,8.2,12.6])lit(g,0x3b3428,ROOM,u,12.4,C.d/2+.08,.5,1.3,.04)
+    // Its walls stand on the highest ground round it; what hangs over the passage also keeps the rain and the camera off.
+    const y=[[-1,-1],[1,-1],[1,1],[-1,1],[0,1],[0,-1]].map(([e,f])=>{const q=P.inCastle(e*C.l/2,f*C.d/2);return ground(q.x,q.z)}),up=Math.max(...y)+.05
+    castle(s.frame(C.x,up,C.z,C.a),ground,up,up-Math.min(...y)+1,snow);if(late())yield
+    const has=bodies(ground,up);t.solids.push(...has.solids,...has.lids);(t.lids??=[]).push(...has.lids);(t.covers??=[]).push(...has.lids);t.props.push(...has.props)
+    const g=group(t.g,C.x,up,C.z,C.a),low=floorOf(ground)-up;for(const [u,h,v] of lanterns)lit(g,0xffd9a0,LAMP,u,low+h+.2,v,.17,.34,.17)
+    for(const u of [-12.6,8.2,12.6])lit(g,0x3b3428,ROOM,u,11.15,-C.d/2-.05,.5,1.2,.04);for(const v of [-2.4,.1,2.6])lit(g,0x3b3428,ROOM,C.yard.u0+.06,7.5,v,.04,1.5,.8)
     if(late())yield
   }
   for(const m of P.mills)if(own(m.x,m.z)){

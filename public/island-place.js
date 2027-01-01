@@ -2,13 +2,12 @@
 // lighthouses, the stone fences of Koguva. Where each stands. The mills' and lighthouses' places are OpenStreetMap's (© OpenStreetMap
 // contributors, ODbL), the castle stands on the outline of the Land Board's building model; heights are estimates where the map has
 // none. Metres of the game: x east, z south. Pure: island-art.js draws it, island-work.js is what one can do there.
+import {castle,inCastle} from './castle-rules.js'
 export const TILE=300
 export const owns=(t,x,z)=>Math.round(x/TILE)*TILE===t.x&&Math.round(z/TILE)*TILE===t.z
 
-// ---- The castle: a square house round a yard, two towers on its north-east side. a: rotation.y; l, d: outer sides, ring: how thick.
-export const castle={id:'linnus',name:'Kuressaare linnus',x:-130960,z:131943,a:-.579,l:43,d:41,ring:11.5,h:16.5,rise:5.2,
-  towers:[{u:-15.7,v:-14.7,w:11.6,h:28.5,spire:8.5},{u:16.6,v:-15.7,w:9.4,h:27,spire:9.5}]}
-export const inCastle=(u,v)=>{const c=Math.cos(castle.a),s=Math.sin(castle.a);return {x:castle.x+u*c+v*s,z:castle.z-u*s+v*c}}
+// ---- The castle: castle-rules.js (B2276).
+export {castle,inCastle}
 
 // ---- Windmills. kind 'post' (pukktuulik) or 'dutch'; the sails look to -w of the frame turned by a.
 const post=(id,x,z,a,more={})=>({id,x,z,a,kind:'post',foot:'cone',tone:0x8d8a84,w:3.5,d:4.1,h:4.7,up:2.3,sail:6.6,...more})
@@ -43,7 +42,7 @@ export const lights=[
   {id:'panga',name:'Panga tulepaak',x:-141290,z:95750,h:9,r0:1.6,r1:1.2,colour:red}]
 
 // ---- Everything that stands for a mapped house: [x, z, metres].
-const lots=[[castle.x,castle.z,27],...mills.map(m=>[m.x,m.z,7]),...lights.map(l=>[l.x,l.z,l.kind==='kopu'?14:7])]
+const lots=[[castle.x,castle.z,30],...mills.map(m=>[m.x,m.z,7]),...lights.map(l=>[l.x,l.z,l.kind==='kopu'?14:7])]
 const cell=v=>Math.round(v/TILE),byCell=new Map()
 for(const q of lots)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const k=(cell(q[0])+i)+','+(cell(q[1])+j);(byCell.get(k)||byCell.set(k,[]).get(k)).push(q)}
 export const near=t=>byCell.has(cell(t.x)+','+cell(t.z))
