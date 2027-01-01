@@ -34,4 +34,6 @@ What they look like, by eye, from photographs on Wikimedia Commons (none of them
 * Rannapaargu and the beach: "Rannapaargu-037" (MasDom), "Rannapaargu 2013" (Hiiumaamudeliklubi), "Rannapaargu kohvik Kärdla", "Kärdla Rannapaargu", "Kärdla avalik rand" (Kärt Urman), "Kärdla-rand-1-OlariPilnik" to 4 (Olari Pilnik)
 * The harbour: "Kärdla sadam 2013", "Kärdla sadama ehitus - juuni 2013", "Muhu Väina Regatt 2014 Kärdla sadamas" (Hiiumaamudeliklubi), "Kärdla sadam", "Kärdla sadam 2010" (Ivo Kruusamägi)
 
-Not from a photograph: Kuur, the wreck, the white house, the fountain and the harbour's small things.
+* Kuur: seen from the air in the regatta's photograph; its walls to the quay are a guess
+
+Not from a photograph: the wreck, the white house, the fountain and the harbour's small things.

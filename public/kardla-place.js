@@ -54,6 +54,8 @@ export const stretches=[]
 for(const [k,line] of moles.entries())for(let i=1;i<line.length;i++){const [a,b]=line[i-1],[c,d]=line[i],l=Math.hypot(c-a,d-b),n=Math.max(1,Math.round(l/26));for(let j=0;j<n;j++){const t=(j+.5)/n,id='mole'+stretches.length;houses[id]=H(a+(c-a)*t,b+(d-b)*t,Math.atan2(-(d-b),c-a),0,[],{mole:[l/n,k?7.5:0],thin:k?[[-l/n/2,l/n/2,-5.8,-3.2,.75],[-l/n/2,l/n/2,3.2,5.8,.75]]:[[-l/n/2,l/n/2,-2.4,1.6,.75]]});stretches.push(id)}}
 // The floating piers and their yachts, for ships-rules.js: [x, z, u, v, width]; [x, z, heading in hundredths, type].
 export const piers=[[-113361,47344.3,-113307,47330.7,2.6],[-113312.5,47311.5,-113302.5,47347,2.8],[-113346.5,47398.4,-113291.5,47385.2,2.6],[-113296.5,47366.5,-113287.5,47401.5,2.8],[-113314.5,47447.5,-113267.5,47434.5,2.6],[-113303,47502.6,-113290.5,47499.5,2.6],[-113224.3,47462,-113225.8,47457,1.4],[-113225.8,47457,-113247.5,47339,2.6]]
+// The paved quay round the basin, on the ground as it lies, up to the water's edge.
+export const apron=[[-113362,47286],[-113398,47296],[-113396,47330],[-113384,47380],[-113378,47425],[-113362,47462],[-113335,47497],[-113325,47500],[-113229,47476],[-113224,47458],[-113283,47474],[-113300,47466],[-113305,47450],[-113335,47400],[-113345,47345]]
 const long=[9.4,7.6,8,5.6]
 export const berths=[[0,-1,8,46],[0,1,8,46],[2,-1,12,48],[2,1,12,48],[4,-1,8,44],[4,1,8,44],[7,-1,12,112]].flatMap(([i,g,from,to],k)=>{
   const [x,z,u,v,w]=piers[i],l=Math.hypot(u-x,v-z),c=(u-x)/l,s=(v-z)/l,o=[];for(let d=from,n=k;d<=to;d+=5.4,n+=3){const t=(n*5+k)%4,r=w/2+long[t]/2+.5;o.push([+(x+c*d-g*s*r).toFixed(1),+(z+s*d+g*c*r).toFixed(1),Math.round(Math.atan2(g*s,-g*c)*100),t])}return o})

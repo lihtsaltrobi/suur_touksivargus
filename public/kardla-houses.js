@@ -43,12 +43,15 @@ export function vabriku6(s,e){
     open:[...row('s',[-9.2,-6,1.4,4.2,7,9.6],1.05,.95,1.55),...row('w',[0,3.4],1.05,.95,1.5),...row('e',[0,3.4],1.05,.95,1.5),...row('n',[-9,-6,-3,9.6],1.1,.9,1.3)],stacks:[[-3.4,1.2,.5],[4.6,1.2,.35]]},base,snow)
   K.house(s,{cu:-1.9,cv:6.72,l:2.4,d:1.4,h:2.2,paint:c,corners:0x8f917a,open:[['s',-1.9,.35,1.35,2.05,'door',{kind:'glass',tone:white}]]},base,snow);lean(s,-3.4,-.4,6,7.75,3.05,2.6,0x6d7477,{snow,edge:0x8f917a});K.steps(s,K.face([-3.1,7.42],[-.7,7.42]),1.2,.35,1.8,2)
   K.house(s,{cu:3.65,cv:-4.65,l:7.9,d:2.7,h:2.1,paint:c,open:[['n',5,.35,.95,1.95,'door',{}],...row('n',[2],1.15,.9,1.1,{rows:2})]},base,snow);lean(s,-.55,7.85,-3.2,-6.35,3.05,2.45,0x8b4a36,{snow})
+  // The garden behind, its pickets open at the corner.
+  K.pickets(s,[[-11.5,-3.4],[-11.5,-11.5],[6,-11.5]],e.g,{snow,step:.21});K.pickets(s,[[8.4,-11.5],[11.5,-11.5],[11.5,-3.4]],e.g,{snow,step:.21})
 }
 export function vabriku4(s,e){
   const {base,snow}=e,c=0xb5a04a,o=0x9a8a45;K.house(s,{cv:2.1,l:17.3,d:10.2,h:2.7,rise:5.1,ends:[[4.4,0],[4.4,0]],paint:c,tone:0x94493a,corners:o,
     open:[...row('s',[-6.6,-3.6,-.6],1.05,.95,1.5),...row('w',[0,4],1.05,.95,1.5),...row('e',[0,4],1.05,.95,1.5)],stacks:[[-2.4,2,.45],[3.4,2,.3]]},base,snow)
   K.house(s,{cu:5.75,cv:7.85,l:5.5,d:1.35,h:2.15,paint:c,corners:o,open:[['s',4.3,.35,.95,2,'door',{tone:0xdfe3e0}],['s',7.1,1.05,.95,1.3]]},base,snow);lean(s,2.7,8.8,7.1,8.9,3.1,2.52,0x8c4535,{snow,edge:o});K.steps(s,K.face([3,8.53],[8.5,8.53]),1.3,.35,1.4,2)
   K.house(s,{cu:-6.65,cv:-5.1,l:3.9,d:4.2,h:2.2,paint:c,corners:o,rise:1.3,turn:1,tone:0x94493a,ends:[[0,0],[0,0]],open:[['n',-6.65,1.1,.9,1.1,'pane',{rows:2}]]},base,snow)
+  K.pickets(s,[[-4.5,-7.4],[3,-7.4]],e.g,{snow,step:.21});K.pickets(s,[[5.4,-7.4],[8.7,-7.4],[8.7,-3.2]],e.g,{snow,step:.21})
 }
 export function vabriku2(s,e){
   const {base,snow}=e,c=0xbd9a2e;K.house(s,{cv:1.25,l:20.8,d:8.9,h:2.7,rise:4.9,ends:[[4,0],[4,0]],paint:c,tone:0x8a452f,corners:0xa98a2c,
