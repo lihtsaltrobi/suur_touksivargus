@@ -25,15 +25,34 @@ const scenes={
       return {x:q.x,z:q.z,a:Math.atan2(q.dx,q.dz)+Math.PI,turn:1.1}
     }
     return null},near:({town}=globalThis)=>town.transit.live.filter(v=>!v.k.rail)},
-  kiirabi:{at:[541,594],set:async({p,test}=globalThis)=>{const c=await import('./callout.js');c.send('ambulance',{x:p.x,y:p.y,z:p.z,id:'proov'});return {who:()=>{const l=test.callout.live[0];return l&&{x:l.x,z:l.z,a:l.a}},far:14,up:30,late:40}}},
-  hoop:{at:[-1990,1290],set:({moving,test,g,later}=globalThis)=>{const c=moving()[0];if(!c)return null;const a=c.actor.rotation.y;later(1,()=>{if(g.G.nudge)g.G.nudge(c,{vx:Math.cos(a)*3.2-Math.sin(a)*c.speed*.6,vz:-Math.sin(a)*3.2-Math.cos(a)*c.speed*.6,w:1.6,blow:3.2});else test.accident.blow(c.id,[Math.cos(a)*3.2,-Math.sin(a)*3.2,1.6])});return {who:()=>({x:c.actor.position.x,z:c.actor.position.z,a}),far:9,up:14}}},
-  haagis:{at:[12852,-5730],set:({moving,far,g}=globalThis)=>{const c=moving().filter(c=>c.turns&&far({x:c.actor.position.x,z:c.actor.position.z})<105).find(c=>{const t=(window.viewNow?.()??g.net.now())/1000,u=c.way.now(t).u,a=c.way.at(u+1).heading,b=c.way.at(u+10);return !b.gone&&!c.way.at(u+17).gone&&Math.cos(a-b.heading)<.5});return c&&{who:()=>({x:c.actor.position.x,z:c.actor.position.z,a:.6}),far:16,up:34}}},
-  politsei:{at:[541,594],set:async({p,test,g,town,onFrame}=globalThis)=>{
-    const e=window.__event=test.streetEvents.force('toru',{at:Date.now()-60e3}),[u,v]=[Math.sin(e.a),Math.cos(e.a)];window.__hunt=true
-    const stand=s=>{Object.assign(p,{x:e.x+u*s*38,z:e.z+v*s*38,fall:0});p.y=g.floor(p.x,p.z)+.1}
-    stand(1);const car=()=>[...town.tiles.values()].flatMap(t=>t.cars).find(c=>c.pursuit);let side=0
-    onFrame(150,()=>{if(!window.__hunt)return;g.w.wanted=40;g.w.crime||='chase';const c=car()?.actor.position;if(c&&!side){const s=(c.x-e.x)*u+(c.z-e.z)*v;if(Math.abs(s)>12){side=-Math.sign(s);stand(side)}}})
-    return {who:()=>{const c=car();return c?{x:c.actor.position.x,z:c.actor.position.z,a:c.actor.rotation.y}:{x:e.x,z:e.z,a:e.a}},by:.3,far:12,up:26}}},
+  // Filmed from the moment a car is before it that has to let it by.
+  kiirabi:{at:[541,594],set:async({p,test,town}=globalThis)=>{
+    const c=await import('./callout.js'),l=test.callout.live.find(l=>l.kind==='ambulance'&&l.phase==='come');window.__tries=(window.__tries||0)+1
+    if(!l){c.send('ambulance',{x:p.x,y:p.y,z:p.z,id:'proov'+window.__tries});return null}
+    const before=[...town.tiles.values()].flatMap(t=>t.cars).some(c=>{const q=c.actor.position,x=q.x-l.x,z=q.z-l.z,on=-x*Math.sin(l.a)-z*Math.cos(l.a);return !c.off&&c.wheel?.on!==false&&on>9&&on<26&&Math.abs(x*Math.cos(l.a)-z*Math.sin(l.a))<2.6&&Math.cos(c.actor.rotation.y-l.a)>.8})
+    if(!before&&window.__tries<120||Math.hypot(l.x-p.x,l.z-p.z)>90)return null
+    const {t0}=l;return {who:()=>{const q=test.callout.live.find(q=>q.t0===t0);return q&&{x:q.x,z:q.z,a:q.a}},far:14,up:30,late:40}}},
+  hoop:{at:[-1990,1290],fast:5,set:({moving,test,g,later}=globalThis)=>{const c=moving()[0];if(!c)return null;const a=c.actor.rotation.y;later(1,()=>{if(g.G.nudge)g.G.nudge(c,{vx:Math.cos(a)*3.2-Math.sin(a)*c.speed*.6,vz:-Math.sin(a)*3.2-Math.cos(a)*c.speed*.6,w:1.6,blow:3.2});else test.accident.blow(c.id,[Math.cos(a)*3.2,-Math.sin(a)*3.2,1.6])});return {who:()=>({x:c.actor.position.x,z:c.actor.position.z,a}),far:9,up:14}}},
+  // The next lorry with a trailer that comes to a corner anywhere on the map's loaded part: the player goes to the corner.
+  haagis:{at:[12852,-5730],set:({town,p,g}=globalThis)=>{
+    const t=(window.viewNow?.()??g.net.now())/1000
+    for(const c of [...town.tiles.values()].flatMap(t=>t.cars)){
+      if(!c.turns||c.off||c.stolen||c.crash||c.actor.position.y<-50||c.actor.position.x>4e5)continue
+      const u=c.way.now(t).u,q=m=>({...c.way.at(u+m)}),a=q(1),at=[16,20,24].find(m=>!q(m+18).gone&&Math.cos(q(m).heading-a.heading)>.9&&Math.cos(q(m+12).heading-a.heading)<.5);if(!at)continue
+      const o=q(at+6);Object.assign(p,{x:o.x+Math.cos(a.heading)*14,z:o.z-Math.sin(a.heading)*14,fall:0});p.y=g.floor(p.x,p.z)+.1
+      return {who:()=>({x:c.actor.position.x,z:c.actor.position.z,a:.6}),far:16,up:34}
+    }
+    return null}},
+  // The patrol car is put before the fence, the player stands behind it.
+  politsei:{at:[-1990,1290],fast:1.5,set:async({p,test,g,town,onFrame}=globalThis)=>{
+    const e=window.__fence||=test.streetEvents.force('toru',{at:Date.now()-60e3}),cars=[...town.tiles.values()].flatMap(t=>t.cars)
+    if(!window.__chase){window.__chase=true;Object.assign(p,{x:e.x+Math.sin(e.a)*30,z:e.z+Math.cos(e.a)*30,fall:0});p.y=g.floor(p.x,p.z)+.1;onFrame(150,()=>{if(window.__hunt){g.w.wanted=28;g.w.crime||='chase'}})}
+    const [a,b]=[...town.tiles.values()].flatMap(t=>t.things||[]).filter(q=>q.kind==='barrier'&&Math.hypot(q.x-e.x,q.z-e.z)<12),c=cars.filter(c=>c.police&&!c.off&&!c.crash&&c.actor.parent&&c.actor.position.y>-50&&c.actor.position.x<4e5)[0];if(!b||!c)return null
+    const l=Math.hypot(a.x-b.x,a.z-b.z),u=(a.x-b.x)/l,v=(a.z-b.z)/l,q=c.actor.position
+    Object.assign(p,{x:b.x-u*26,z:b.z-v*26,fall:0});p.y=g.floor(p.x,p.z)+.1
+    window.__hunt=true;g.w.wanted=28;g.w.crime||='chase';q.x=a.x+u*13;q.z=a.z+v*13;q.y=g.floor(q.x,q.z)+.08;c.actor.rotation.y=Math.atan2(u,v)
+    if(!(await import('./police-play.js')).takeUp(c))return null
+    return {x:(a.x+b.x)/2,z:(a.z+b.z)/2,a:Math.atan2(u,v)+.4,far:12,up:30}}},
   // ride: where the player gets into a car before the clock is held; then it drives straight on.
   piire:{at:[541,594],ride:async({test,town}=globalThis)=>{
     window.__event||=test.streetEvents.force('toru',{at:Date.now()-60e3});await new Promise(r=>setTimeout(r,4000))
@@ -100,7 +119,7 @@ try{
     await two.page.close()
   }else for(const name of o.scenes.split(',')){
     const s=scenes[name];await page.evaluate(()=>{window.__hunt=false;window.g.w.wanted=0});await go(page,s.at)
-    let view=null
+    let view=null;await page.evaluate(()=>{window.__n=0;window.__laters.length=0})
     if(s.ride){const q=await page.evaluate(f=>(0,eval)('('+f+')')(),s.ride.toString());if(!q){console.log(name,'has nothing to drive into');continue}const [x,z,a]=q;await page.evaluate(sit,['Car',x,z,a,'piire']);await wait(800)}
     if(s.park){
       let q=null;for(let i=0;i<80&&!q;i++){q=await page.evaluate(f=>(0,eval)('('+f+')')(),s.park.toString());if(!q)await wait(500)}
@@ -118,14 +137,14 @@ try{
     const steps=n=>page.evaluate(async n=>{for(let i=0;i<n;i++){window.__pc.step(1000/30);if(i%10===9)await new Promise(r=>setTimeout(r,5))}},n)
     for(let i=0;i<150&&!view;i++){view=await page.evaluate(async f=>{const v=await (0,eval)('('+f+')')();window.__view=v;return v&&{...v,who:!!v.who}},s.set.toString());if(!view)await steps(30)}
     if(!view){console.log(name,'found nobody to film');bad=1;await page.evaluate(()=>window.__pc.hold(false));continue}
-    await wait(1200);await page.evaluate(()=>{const W=window.__worst;W.slid=W.steps=0;W.most={};window.__n=0})
+    await steps(12);await wait(1200);await page.evaluate(()=>{const W=window.__worst;W.slid=W.steps=0;W.most={}})
     const file=o.out+'/'+name+'-'+o.name,ff=o.nofilm?null:spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-framerate','15','-c:v','mjpeg','-i','-','-c:v','libx264','-pix_fmt','yuv420p','-crf','24','-movflags','+faststart',file+'.mp4'])
     for(let n=0;n<+o.seconds*fps;n++){
       const seen=await page.evaluate(ms=>{const q=window.__aim();window.__pc.step(ms);return q},1000/fps)
       if(!seen&&n>90&&view.who&&!view.late)break
       if(ff&&n%2===0){const shot=await page.screenshot({type:'jpeg',quality:85});if(!ff.stdin.write(shot))await new Promise(r=>ff.stdin.once('drain',r))}
     }
-    if(ff){ff.stdin.end();await new Promise(r=>ff.on('close',r));spawnSync('ffmpeg',['-v','error','-y','-i',file+'.mp4','-vf','fps=1,scale=480:-1,tile=4x4','-frames:v','1',file+'.jpg'])}
+    if(ff){ff.stdin.end();await new Promise(r=>ff.on('close',r));spawnSync('ffmpeg',['-v','error','-y','-i',file+'.mp4','-vf','fps='+(s.fast||1)+',scale=480:-1,tile=4x4','-frames:v','1',file+'.jpg'])}
     const w=await page.evaluate(()=>window.__worst);console.log(name,JSON.stringify(w));if(w.slid)bad=1
     await page.evaluate(()=>{window.__view=null;window.__pc.hold(false)})
   }
