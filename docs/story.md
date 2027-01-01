@@ -205,7 +205,7 @@ Robi soov (#23484): missioonide eest saab raha ja mõnel harval juhul püsiva li
 | | Diivanikandja | raskete asjadega kõnnid kiiremini | Pukkide pooltööd |
 | | Talgud | brigaadiga koos töötades lähevad ühised tööd kiiremini | 23. Kett, esimese katsega |
 
-- **Teine tee on grind** (Robi täpsustus #23486): samad lisavõimed saab ka ilma vastava missioonita, aga pika tööga pärast lugu, näiteks Salme supi 40 öövahetusega. Missioon on alati palju kiirem. Telefonis on näha, kui palju on tehtud.
+- **Teine tee on grind** (Robi täpsustus #23486): samad lisavõimed saab ka ilma vastava missioonita, aga pika tööga pärast lugu, näiteks Salme supi 40 öövahetusega. Missioon on alati palju kiirem. Kaardi „Missioonid“ näitab, kui palju on tehtud.
 - Mängijate omavahelises kakluses lisavõimed ei loe, et uued tulijad ei jääks alla.
 - **Tasakaal** (Robi soov #23488): kaasas on kuni neli. Iga lisavõime muudab üht asja ja kuni umbes 15%. Sama asja mõjutavad lisavõimed ei liitu (loeb suurem, ka Treener Välgu joogiga koos). Ükski ei tee raha juurde ega löö kõvemini. Arvud on ühes reeglifailis. Enne mängu viimist mõõdetakse sama missioon iga rolli nelja lisavõimega ja ilma: vahe kestuses ja kukkumistes peab jääma alla 15%, muidu vähendatakse arvu.
 - **Asjad**: brigaadi vest, number 0417, Helve trammikell, Liisi punane mantel.
@@ -214,7 +214,7 @@ Robi soov (#23484): missioonide eest saab raha ja mõnel harval juhul püsiva li
 
 1. Brigaad ja missioonimootor
 2. Kaaslased ja vastased
-3. Ühised vahestseenid ja telefoni „Lugu“
+3. Ühised vahestseenid ja kaardi „Missioonid“
 4. I vaatus, ja siis mängime selle Robi, Andrese ja Karliga läbi. Ajad ja naljad paneme paika enne, kui edasi läheb
 5. Isesõitvad tõuksid, merejää
 6. Salme talu, trammi salong, ERM

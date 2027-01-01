@@ -2,7 +2,7 @@
 // [windows (the first one is the picture on the sheet), name, one reason]. The first LARGE stand on the sheet for both screens.
 export const LARGE=5
 export const look=[
-  [['kaart','kaart-siht'],'Suur kaart','26 mängu loend katab kolmandiku kaardist. Telefonis on kaardi kiri 6 px. „Order taxi“ on inglise keeles.'],
+  [['kaart','kaart-siht','kaart-missioonid','kaart-alguskaart'],'Suur kaart','26 mängu loend katab kolmandiku kaardist. Telefonis on kaardi kiri 6 px. „Order taxi“ on inglise keeles.'],
   [['login-3','login','login-2','login-koht'],'Sisselogimine','Kõik valikud korraga ees: telefonis 30 nuppu 56-st on näpule liiga väikesed ja vorm katab tegelase.'],
   [['hud-jaht','hud-jalgsi','hud-auto','missioon','busted','ko'],'Mänguvaade','Kaheksa kasti korraga, väikseim kiri 9 px, eesti ja inglise keel segamini („Free roam“, „in sight“, „Ride Bolt“).'],
   [['menu'],'Menüü','Emotikonid ühesugustes kastides hägusa pildi ees. Miski ei ütle, mis on tähtis, ja mäng kaob ära.'],

@@ -23,7 +23,7 @@ const desk=[
   'Klõpsa mängu, et hiir püüda · WASD liigu · Shift jookse · Space hüppa',
   'Klõps lööb või tulistab · parem klõps sihib · 1–4 relv · 0 rusikad',
   'Vajuta kollase vihje klahvi: näiteks E istub autosse',
-  'Tab avab menüü: kaart, telefon, riietus, heli, juhtimine',
+  'M avab kaardi ja missioonid · Tab menüü: telefon, riietus, heli, juhtimine',
   'Oma auto ostad autosalongist Neli Ratast · teed näitab telefoni äpp Sõidukid'
 ]
 // B1982: with a game controller, by gamepad-rules.js; the marks are an Xbox's or a PlayStation's.
@@ -31,14 +31,14 @@ const pads=(xbox,n=i=>mark(i,xbox))=>[
   `Vasak pulk liigub · parem pulk vaatab · ${n(B.cross)} hüppa · ${n(B.l3)} jookse`,
   `${n(B.r2)} lööb või tulistab · ${n(B.l2)} sihib · ${n(B.l1)} vahetab relva, hoides avab valikuratta`,
   `Vajuta kollase vihje nuppu: näiteks ${n(B.square)} istub autosse`,
-  `${n(B.options)} avab menüü: kaart, telefon, riietus, heli, juhtimine`,
+  `${n(B.options)} avab menüü: kaart ja missioonid, telefon, riietus, heli`,
   'Oma auto ostad autosalongist Neli Ratast · teed näitab telefoni äpp Sõidukid'
 ]
 const thumbs=[
   'Vasak pöial liigub · paremal lohista, et ringi vaadata',
   'Paremal Löö ja Hüppa · relva nupp vahetab relva',
   'Kollane nupp ilmub, kui lähedal saab midagi teha',
-  '☰ avab menüü · kaardi puudutus avab suure kaardi',
+  '☰ avab menüü · kaardi puudutus avab suure kaardi ja missioonid',
   'Oma auto ostad autosalongist Neli Ratast · teed näitab telefoni äpp Sõidukid'
 ]
 // seconds: how long this browser has played with the hint on; null once it is done. B2272: each line goes after a moment,

@@ -90,7 +90,6 @@
 :is(#phone,#phoneApps *)[data-app=news]{--app:#f1ebd9}
 :is(#phone,#phoneApps *)[data-app=scores]{--app:#ffca28}
 :is(#phone,#phoneApps *)[data-app=fish]{--app:#4fc3d9}
-:is(#phone,#phoneApps *)[data-app=story]{--app:#cbaaff}
 :is(#phone,#phoneApps *)[data-app=taxi]{--app:#ffd94f}
 :is(#phone,#phoneApps *)[data-app=towns]{--app:#98dd80}
 :is(#phone,#phoneApps *)[data-app=explorer]{--app:#72f6ad}
