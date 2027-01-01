@@ -98,9 +98,9 @@ try{
   }
   if(has('party')){
     const a=await player('Mari',[1280,800]),b=await player('Jaan',[390,844],true)
-    await a.map(true);await a.press('#mapSideBody button',{hasText:'Brigaad'});await a.wait(1500);await a.press(a.page.locator('#brigaadApp .ph-row',{hasText:'Jaan'}).locator('button'));ok('invited from Brigaad, opened from the map',await b.until(()=>test.party.asks.length>0))
+    const phone=()=>b.ev(()=>[document.getElementById('unread').hidden,document.getElementById('unread').textContent].join()),before=await phone();await a.map(true);await a.press('#mapSideBody button',{hasText:'Brigaad'});await a.wait(1500);await a.press(a.page.locator('#brigaadApp .ph-row',{hasText:'Jaan'}).locator('button'));ok('invited from Brigaad, opened from the map',await b.until(()=>test.party.asks.length>0))
     await b.wait(700);ok('the map’s button says one waits',await b.ev(()=>document.querySelector('#mapButton .dot').textContent)==='1',await b.ev(()=>test.party.said()));await b.shot('party-1-asked')
-    ok('nothing on the phone’s',await b.ev(()=>document.getElementById('unread').hidden))
+    ok('and the phone’s own count is as it was',await phone()===before,[before,await phone()])
     await b.map(true);await b.wait(800);ok('the sheet is up with the invitation on top',await b.ev(()=>test.mapPanel.shape)==='half');await b.shot('party-2-sheet');await b.press('#mapSideBody button',{hasText:'Tulen'});ok('and is taken there',await b.until(()=>test.party.view?.members.length===2));await b.wait(800);await b.shot('party-3-in')
     await a.press('#phoneShut');await a.ev(()=>{ms.now.debug=true});await a.wait(1200);await a.map(true);await a.press(named(a,'Öövahetus'));await a.wait(400);await b.press(named(b,'Öövahetus'));await b.wait(500);const c=await b.card();ok('who does not lead is told who begins',/Alustab brigaadi vanem/.test(c?.text||''),c?.text);await b.press('#tripCard button',{hasText:'Sulge'});await b.map(false)
     await b.ev(()=>debug.teleport(900,900));await a.press('#tripCard button',{hasText:'Alusta'});ok('begun for both',await b.until(()=>!!test.mission.view)&&await a.until(()=>!!test.mission.view))

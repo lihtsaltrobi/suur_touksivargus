@@ -36,8 +36,9 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
   const at=(u,v)=>[x+fromCentre(u,W)/zoom,z+fromCentre(v,H)/zoom],X=u=>W/2+(u-x)*zoom,Y=v=>H/2+(v-z)*zoom
   const covered=()=>['trip','mapFind','mapBar','tripCard','who','zoom','mapSide'].map(id=>$(id)).filter(e=>e&&!e.hidden).map(e=>{const r=e.getBoundingClientRect();return [r.left-4,r.top-4,r.right+4,r.bottom+4]}).filter(b=>b[2]-b[0]>8)
   // B2418: px covered at the left and below by the panel, the card of a start and the bar: what is shown goes to the middle of the rest.
+  const box=id=>{const e=$(id);return e&&!e.hidden&&e.getClientRects().length?e.getBoundingClientRect():null}
   function room(){
-    const box=id=>{const e=$(id);return e&&!e.hidden&&e.getClientRects().length?e.getBoundingClientRect():null},side=box('mapSide'),card=box('tripCard'),bar=box('mapBar')
+    const side=box('mapSide'),card=box('tripCard'),bar=box('mapBar')
     let left=0,bottom=bar?bar.height:0
     if(side&&atlas.classList.contains('side'))left=side.right
     else if(side)bottom=Math.max(bottom,atlas.classList.contains('upright')?H-side.top:0)
@@ -49,7 +50,11 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
   const see=(q,scale=zoom)=>{const m=middle();view(q.x-(m.u-W/2)/scale,q.z-(m.v-H/2)/scale,scale)}
   const keepAt=was=>{const m=middle();x-=(m.u-was.u)/zoom;z-=(m.v-was.v)/zoom;dirty=true;laidAt=0}
   function frame(points,most=1.6){
-    const o=room(),q=fitted(points,W,H,{top:Math.min(200,H*.27),bottom:Math.min(o.bottom+30,H*.7),left:o.left,side:Math.min(90,(W-o.left)*.14),most});view(q.x,q.z,q.scale)
+    const o=room(),who=box('who'),zooms=box('zoom'),side=Math.min(90,(W-o.left)*.14);let top=Math.min(200,H*.27),bottom=o.bottom+30,right=0
+    // Neither end of the way lies under the list of players or the zoom buttons: on a phone these are a good part of the map.
+    if(who&&who.top<H/2)top=Math.max(top,Math.min(who.bottom+16,H*.45));else if(who)bottom=Math.max(bottom,H-who.top+16)
+    if(zooms&&zooms.width>zooms.height)bottom=Math.max(bottom,H-zooms.top+16);else if(zooms)right=Math.max(0,W-zooms.left+12-side)
+    const q=fitted(points,W,H,{top,bottom:Math.min(bottom,H*.7),left:o.left,right,side,most});view(q.x,q.z,q.scale)
   }
   const fit=points=>frame([center(),...points])
   function size(){
