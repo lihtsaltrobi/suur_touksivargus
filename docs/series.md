@@ -35,3 +35,5 @@ What the islanders say in mission 1 and is true:
 | Kõpu lighthouse has burned since 1531, at first an open fire | the board at Kõpu (`public/hiiu-place.js`) |
 | there is a school in the manor house of Suuremõisa, built 1755 to 1760 by countess Ebba Margaretha Stenbock | visitestonia.com, err.ee/1609365488 |
 | the crater of Kärdla is 4 km across and about 455 million years old | visitestonia.com, Model field of Kärdla meteorite crater |
+| Kärdla had a broadcloth mill (1829 or 1830) long before it became a town (1938) | hiiumaa.ee, history of Hiiumaa |
+| the tower of Kõpu is about five hundred years old; its stair is younger, so nobody says how old that is | the board at Kõpu |

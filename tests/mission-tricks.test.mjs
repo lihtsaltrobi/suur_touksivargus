@@ -21,7 +21,7 @@ const story=Object.values(missions).filter(m=>m.act===1)
 
 test('the missions of act I can be played, need the one before, and stay shut until they are let out',()=>{
   story.forEach((m,i)=>{assert.deepEqual(faults(m),[]);assert.deepEqual(m.needs||[],i?[story[i-1].id]:[]);assert.equal(closed(m),i>=RELEASED)})
-  assert.deepEqual(shown(false),story.slice(0,RELEASED));assert.equal(shown(true).length,Object.keys(missions).length)
+  assert.deepEqual(shown(false).filter(m=>!m.side),story.slice(0,RELEASED));assert.equal(shown(true).length,Object.keys(missions).length)
   const g=world({testState:false}),a=g.join('A',missionOf('oovahetus').start);a.ask({mission:{start:'oovahetus'}},400)
   if(!RELEASED){assert.equal(a.view,null);assert.equal(a.errors.at(-1),'none')}
   g.done()

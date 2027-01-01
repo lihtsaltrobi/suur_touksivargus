@@ -19,7 +19,7 @@ test('the switch: a story mission is seen when it is among the released ones, an
   const story=Object.values(missions).filter(m=>!m.debug&&!m.side)
   assert.equal(story.length,5)
   story.forEach((m,i)=>assert.equal(closed(m),i>=RELEASED))
-  assert.equal(shown(false).length,RELEASED);assert.equal(shown(true).length,Object.keys(missions).length)
+  assert.equal(shown(false).filter(m=>!m.side).length,RELEASED);assert.equal(shown(true).length,Object.keys(missions).length)
   story.forEach((m,i)=>assert.deepEqual(m.needs,i?[story[i-1].id]:undefined))
 })
 

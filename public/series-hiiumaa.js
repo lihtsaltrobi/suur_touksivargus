@@ -5,15 +5,15 @@ export const cast={
   // Seventy-eight, a grey knot of hair and a cardigan: she pours the coffee at Heltermaa and decides who has earned it.
   hilja:{name:'Hilja',voice:'w2',look:1,profile:me(1,{hair:3,hairColor:6,fit:[7,8,4,2,1,2],tall:2,mass:6})},
   // An old fisherman; what he does not remember he makes up on the way.
-  arved:{name:'Arved',voice:'m2',look:3,profile:me(0,{hair:0,hairColor:6,gear:3,fit:[7,9,1,2,2,2],tall:4,mass:10})},
+  arved:{name:'Arved',voice:'m2',look:3,profile:me(0,{hair:0,hairColor:6,gear:3,fit:[7,7,1,2,2,2],tall:4,mass:10})},
   // A schoolteacher of sixty: she marks everything, also the weather.
   meeta:{name:'Meeta',voice:'w',look:1,profile:me(1,{hair:1,hairColor:4,fit:[9,3,1,5,1,2],jewel:1,tall:4,mass:5})},
   // Twenty-five, knows a short cut to everywhere.
   juss:{name:'Juss',voice:'m',look:2,profile:me(0,{skin:1,hair:5,hairColor:3,fit:[0,10,0,1,0,6],tall:6,mass:5})},
   // The keeper at Kõpu: practical; believes in lamp oil, not in ghosts.
-  tornioie:{name:'Õie',voice:'w2',look:1,profile:me(1,{hair:2,hairColor:4,gear:0,fit:[10,9,1,3,2,2],tall:5,mass:7})},
+  tornioie:{name:'Õie',voice:'w2',look:1,profile:me(1,{hair:2,hairColor:4,gear:0,fit:[10,3,1,3,2,2],tall:5,mass:7})},
   // The head of the volunteer rescuers: loved by everybody, first at every wreck.
-  kand:{name:'Kapten Kand',voice:'m2',look:0,profile:me(0,{hair:0,hairColor:6,gear:4,fit:[10,10,1,3,2,2],tall:7,mass:12})},
+  kand:{name:'Kapten Kand',voice:'m2',look:0,profile:me(0,{hair:0,hairColor:6,gear:4,fit:[10,6,1,3,2,2],tall:7,mass:12})},
   // The man of „Õudne Hiiumaa“, sights after dark for money.
   kaarel:{name:'Kaarel Pilt',voice:'m',look:2,profile:me(0,{hair:3,hairColor:1,fit:[5,7,1,2,1,2],bag:1,tall:5,mass:11})},
   // The baron of the legend; until he is seen he is a voice.

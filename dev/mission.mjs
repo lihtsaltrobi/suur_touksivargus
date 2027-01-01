@@ -4,7 +4,7 @@
 //        [--story]    also: join midway, helped up, everybody down, a reload in the middle (two players or more)
 //        [--step 2]   begins at a later step, to look at that one only
 //        [--skip]     everybody skips the shared scenes (B2013); else they are watched to the end, and it is said how far apart the pages are
-//        [--every 6]  a picture of the first page every so many seconds (B2014)
+//        [--every 6]  a picture every so many seconds, of each page in turn (B2014)
 //        [--renderer webgpu|webgl]
 //        [--hands]    walks, presses and answers with real keys (with --phone: real fingers); the heading, the driving and any way over 25 m are the bot's (B2109)
 //        [--look]     every picture looks at who or what the part is about (B2109)
@@ -118,7 +118,7 @@ async function page(i){
   },[name,+process.env.PACE||7,!!pad,!!real])
   await me.setup()
   me.go=async q=>{await page.evaluate(([x,z])=>debug.teleport(x,z),[q.x,q.z]);await page.waitForFunction(()=>debug.ready()&&!debug.landing&&!test.loading.active,null,{timeout:180000,polling:300});await sleep(500);await page.evaluate(([x,z,a])=>{g.stats.health=100;g.p.dead=0;if(Number.isFinite(a))g.p.a=a},[q.x,q.z,q.a])}
-  me.state=()=>page.evaluate(()=>({view:test.mission.view,end:test.mission.end,m:test.party.view?.m||0,stand:test.buswalk.stand,members:test.party.view?.members||[],asks:test.party.asks,x:g.p.x,z:g.p.z,dead:g.p.dead,hp:g.stats.health,now:g.net.now(),line:test.mission.line(),cast:[...test.mission.cast(),...test.mission.companions().map(c=>({...c,i:c.id}))],others:g.w.others.map(q=>[q.id,q.x,q.z]),id:g.net.id,cash:g.stats.money}))
+  me.state=()=>page.evaluate(()=>({view:test.mission.view,end:test.mission.end,m:test.party.view?.m||0,stand:test.buswalk.stand,members:test.party.view?.members||[],asks:test.party.asks,x:g.p.x,y:g.p.y,z:g.p.z,real:true,dead:g.p.dead,hp:g.stats.health,now:g.net.now(),line:test.mission.line(),cast:[...test.mission.cast(),...test.mission.companions().map(c=>({...c,i:c.id}))],others:g.w.others.map(q=>[q.id,q.x,q.z]),id:g.net.id,cash:g.stats.money}))
   me.press=async()=>{
     if(pad){const t=await me.offer();await pad.press('X',220,150);return t}
     if(real){const t=await me.offer();if(t&&!await page.evaluate(()=>!!test.question.open)){if(cdp){const q=await middle('.act[data-key="KeyE"]');if(q)await tapAt(...q)}else{await page.keyboard.down('KeyE');await sleep(110);await page.keyboard.up('KeyE')}await sleep(250)}return t}
@@ -134,13 +134,25 @@ async function page(i){
     await page.evaluate(z=>{clearInterval(window.aisle);if(z!==null)window.aisle=setInterval(()=>{const s=test.buswalk.stand;if(s&&Math.abs(z-s.z)>.05)test.buswalk.put(s.z+Math.max(-.025,Math.min(.025,z-s.z)))},16)},t.cabin??null)
     await page.evaluate(q=>{window.goal=q;if(!q)window.wish=''},t.to?{...t.to,near:t.near||.5,ride:t.ride||false,speed:t.speed,slow:t.slow}:null)
     await me.walk()
+    // B2394: the lamp of a lighthouse: turned with the keys, the finger's stick or the pad's, else straight to where it should point.
+    if(t.act?.do==='aim'){
+      const q=await page.evaluate(()=>test.isle.grip);if(!q.on)return s
+      const u=t.act.i-q.u,v=t.act.k-q.v,x=Math.abs(u)<14?0:Math.sign(u),y=Math.abs(v)<14?0:Math.sign(v)
+      if(pad)await page.evaluate(([x,y])=>{__pad.axes[0]=x;__pad.axes[1]=-y},[x,y])
+      else if(cdp){if(x||y){held.set(1,{x:84,y:764,id:1});if(!me.lamp)await send('touchStart');held.set(1,{x:84+x*50,y:764-y*50,id:1});await send('touchMove');me.lamp=true}else if(me.lamp){held.delete(1);await send('touchEnd');me.lamp=false}}
+      else if(real)for(const [k,on] of [['KeyD',x>0],['KeyA',x<0],['KeyW',y>0],['KeyS',y<0]]){if(on!==!!(me.keys??={})[k]){me.keys[k]=on;await page.keyboard[on?'down':'up'](k)}}
+      else await page.evaluate(q=>test.isle.aim(q),[t.act.i,t.act.k])
+      return s
+    }
+    if(me.keys)for(const k in me.keys)if(me.keys[k]){me.keys[k]=false;await page.keyboard.up(k)}
+    if(me.lamp){me.lamp=false;held.delete(1);await send('touchEnd')}
     if(!t.act)return s
     if(t.act.do==='hit')await page.evaluate(a=>test.mission.hit(a.i,a.k),t.act)
     else if(pad&&(t.act.do==='choose'||t.act.do==='say')){
       const n=t.act.do==='say'?t.act.i:place(t.act,s.view);if(!await page.evaluate(()=>!!test.question.open))return s
       await sleep(950);for(let k=0;k<9&&![n,undefined].includes((await page.evaluate(()=>test.question.open))?.on);k++)await pad.press('down',60,80)
       await pad.press('X',80,200)
-    }else if(real&&(t.act.do==='choose'||t.act.do==='say')){if(await page.evaluate(()=>!!test.question.open)){await sleep(950);await me.pick(place(t.act,s.view));await sleep(400)}else if(t.act.do==='choose'){await sleep(500);if(!await page.evaluate(()=>!!test.question.open))await me.press()}
+    }else if(real&&(t.act.do==='choose'||t.act.do==='say')){if(await page.evaluate(()=>!!test.question.open)){await sleep(950);await me.pick(t.act.do==='say'?t.act.i:place(t.act,s.view));await sleep(400)}else if(t.act.do==='choose'){await sleep(500);if(!await page.evaluate(()=>!!test.question.open))await me.press()}
     }else if(t.act.do==='choose')await page.evaluate(n=>document.querySelectorAll('#askMenu:not([hidden]) li button')[n]?.click(),place(t.act,s.view))
     else if(t.act.do==='say')await page.evaluate(i=>{const l=document.querySelectorAll('#askMenu:not([hidden]) li button');l[i]?.click()},t.act.i)
     else await me.press()
@@ -251,7 +263,7 @@ try{
   let seen='',result='',spoken='';const t0=Date.now()
   let next0=Date.now()+(+o.every||1e9)*1000
   while(Date.now()-t0<900e3){
-    if(Date.now()>next0&&pages.length){next0=Date.now()+o.every*1000;await picture('hetk',pages[0])}
+    if(Date.now()>next0&&pages.length){next0=Date.now()+o.every*1000;await picture('hetk',pages[shot%pages.length])}
     if(pages.length&&!o.phone)await compare()
     const s=(await Promise.all(pages.map(q=>q.turn())))[0]||{view:bots[0].view,line:''},v=s.view
     if(!v)break

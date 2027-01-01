@@ -88,7 +88,7 @@ const does={
     line:s=>s.lead&&s.lead!==m?'otsustab '+nameOf(s.lead):s.until?secs(s.until-net.now()):'',
     prompt:(s,d)=>!(s.lead&&s.lead!==m)&&ask('E',s.votes[m]===undefined?'Vali':'Muuda valikut',()=>vote(d))
   },
-  ...trickDoes({act,m:()=>m,near,here:d=>part()===d,whose:who=>whose(who),face:o=>face(o),name:who=>personIn(def(),who).name}) // B2014
+  ...trickDoes({act,m:()=>m,near,here:d=>part()===d,whose:who=>whose(who),face:o=>face(o),name:who=>personIn(def(),who).name,mate:n=>nameOf(n)}) // B2014
 }
 function vote(d,sudden=false){
   const v=now.view,here=()=>now.view?.run===v.run&&part()===d
@@ -113,7 +113,7 @@ function changed(v){
   if(running()&&!rec(m)?.in&&(!was||was.run!==v.run||was.who.find(q=>q.m===m)?.in))joinAt=performance.now()
   const key=v&&!v.result?v.run+'/'+v.step+'/'+v.part+'/'+v.try:''
   if(key!==sceneOf){
-    scene?.clear();scene=null;sceneOf=key;since=performance.now();does.answer.left();does.doubt.left() // a mate answered: the question goes
+    scene?.clear();scene=null;sceneOf=key;since=performance.now();does.answer.left();does.doubt.left();if(part()?.see)face(part().see) // see (B2394): what one should have before one's eyes; a mate answered: the question goes
     if(inside()&&was){if(v.run===was.run&&v.try>was.try)say(was.why?'Uuesti! Seekord läheb paremini.':'Kõik said pikali. Sama samm uuesti.');sound.blip()}
   }
   const me=rec(m)

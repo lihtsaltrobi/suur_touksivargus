@@ -30,7 +30,7 @@ export function router(g,refill){
 export const pick={}
 export function next(v,m,me,mates,now,foes=new Map(),route=(a,b)=>b,of=missionOf){
   const n=play(v,m,me,mates,now,foes,of)
-  if(n.to&&gap(n.to,me)>(n.near||.5)){const c=route(me,n.to);if(c&&gap(c,n.to)>.3)return {...n,to:c,near:.3}}
+  if(n.to&&!n.raw&&gap(n.to,me)>(n.near||.5)){const c=route(me,n.to);if(c&&gap(c,n.to)>.3)return {...n,to:c,near:.3}}
   return n
 }
 function play(v,m,me,mates,now,foes,of){
@@ -43,9 +43,9 @@ function play(v,m,me,mates,now,foes,of){
   // B2394: up a lighthouse. A page (real) climbs the stair, turn by turn; the others are simply said to be up there.
   const climb=o=>{
     const w=towers.find(w=>gap(w,o)<6);if(!w||!me.real)return {...go(o,1),y:o.up+5}
-    const top=besideLamp(w);if(me.y>=o.up+w.h*.2)return go(top,.3)
-    const [u,v]=local(w,me.x,me.z),r=Math.hypot(u,v);if(r>1.75)return go(Math.abs(u)>.5&&v<w.way+2?at(w,Math.sign(u)*(w.way+3),w.way+3):Math.abs(u)>.4?at(w,0,w.way+2.5):at(w,0,1.2),.35)
-    const q=Math.atan2(u,v)+.5;return {...go(at(w,Math.sin(q)*1.06,Math.cos(q)*1.06),.12),slow:.6}
+    const top=besideLamp(w);if(me.y>=o.up+2.6)return {...go(top,.3),raw:true}
+    const [u,v]=local(w,me.x,me.z),r=Math.hypot(u,v);if(r>1.75)return {...go(Math.abs(u)>.5&&v<w.way+2?at(w,Math.sign(u)*(w.way+3),w.way+3):Math.abs(u)>.4?at(w,0,w.way+2.5):at(w,0,1.2),.35),raw:true}
+    const q=Math.atan2(u,v)+.5;return {...go(at(w,Math.sin(q)*1.06,Math.cos(q)*1.06),.12),slow:.6,raw:true}
   }
   if(d.kind==='beam'){
     const shore=gap(me,d.shore)<700,f=now>=s.out&&d.fire?d.fire[s.at]:null
@@ -112,13 +112,16 @@ function play(v,m,me,mates,now,foes,of){
   if(d.kind==='doubt'){
     const say_=s.open&&s.votes[m]===undefined?{act:say({do:'say',k:s.k},claimOf(d,s).ok===!(pick.doubt||d.id&&pick[d.id]==='usun')?0:1)}:{}
     if(m>1)return say_
-    const l=alongWay(d.way,me,me.l||0)??0,all=lineOf(d.way).l;me.l=l
-    return {...go(l>all-25?d.to:onLine(d.way,Math.min(all,l+18),{}),1),ride:d.ride,speed:Math.max(4,Math.min(19,gap(me,d.to)*.4)),...say_}
+    const all=lineOf(d.way).l;let l=0,seen=false;for(let k=0;k<30;k++){const q=alongWay(d.way,me,l);if(q===null){if(seen||l>all)break;l+=700}else{const on=Math.abs(q-l)<1;seen=true;l=q;if(on)break}}if(!seen)l=0
+    return {...go(l>all-25?d.to:onLine(d.way,Math.min(all,l+(me.real?48:18)),{}),1),ride:d.ride,speed:Math.max(4,Math.min(19,gap(me,d.to)*.4)),...say_}
   }
   if(d.kind==='tail'){const f=foes.get(0);return m>1||!f?{}:{...go(f,9),ride:d.ride,speed:gap(f,me)>26?17:12}}
   if(d.kind==='carry'){
+    if(s.items.some(t=>t[2]===m)){const w=me.real&&!d.to.up&&towers.find(w=>gap(w,me)<w.way-.2);if(w)return {...go(at(w,0,w.way+2.5),.3),raw:true}}
     if(s.items.some(t=>t[2]===m))return d.to.up?{...climb(d.to),...d.load&&!me.real&&{slow:d.load}}:{...go(d.to,1),...(d.gentle||d.load)&&{slow:d.gentle?.42:d.load}}
     const t=turn(s.items.map(([x,z,by,home],i)=>by||home?null:{x,z,i}).filter(Boolean),m)
+    const w=me.real&&t&&towers.find(w=>gap(w,t)<w.way) // B2394: in a tower: through its door
+    if(w&&gap(me,t)>2.3){const [u,v]=local(w,me.x,me.z);return {...go(Math.abs(u)>.35&&v>w.way-.5?at(w,0,w.way+2.5):t,.3),raw:true}}
     return t?{...go(t),...gap(me,t)<2.5&&{act:say({do:'take'},t.i)}}:{}
   }
   if(d.kind==='use'){

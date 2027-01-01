@@ -6,7 +6,7 @@ const P=(x,z,a)=>({x,z,...a!==undefined&&{a}}),h='hilja',A='arved',M='meeta',J='
 const yes=(who,thing,text,end)=>({who,thing,text,end,ok:true}),no=(who,thing,text,end)=>({...yes(who,thing,text,end),ok:false})
 const truck=(id,x,z,a)=>({id,type:'Hiiluks',...P(x,z,a),color:0x3f6f8f}),riders=[A,M,J],by=P(-96664,63570,-2.2)
 const table={thing:'kohvilaud',at:P(-96662.6,63571,-2.2)},lost='Liiga palju jäi valesti. Eksam läheb siitsamast edasi, uute juttudega.'
-const cups=[-1.2,-.7,-.2,.3,.8,1.3].map(d=>P(Math.round((-96662.6-d*.59)*10)/10,Math.round((63571+d*.81)*10)/10))
+const cups=[-1.2,-.7,-.2,.3,.8,1.3].map(d=>P(Math.round((-96662.6-d*.59)*10)/10,Math.round((63571+d*.81)*10)/10)).map(c=>({...c,up:.79}))
 const drive=(way,to,claims,o)=>({kind:'doubt',ride:'Hiiluks',riders,way,to,claims,most:3,lost,reach:900,...o})
 export const mission={
   id:'eksam',side:'hiiumaa',title:'Hiidlase eksam',line:'Kolm hiidlast kastis räägivad juttu. Sina ütled, mis on tõsi.',
@@ -40,8 +40,8 @@ export const mission={
       ],{id:'tee',text:'Sõida edasi ja otsusta, kas uskuda Jussi otseteed',most:2})
     ]},
     {id:'raba',text:'Otsetee ei ole kuiv tee',when:c=>c.tee==='usun',cp:P(-100826,63400,.75),cars:[truck('kast',-100824,63405,.75)],show:[{thing:'raba',at:P(-100962,63256,.75)}],do:[
-      {kind:'reach',text:'Keera paremale ja sõida metsateed mööda',at:P(-100955,63262),r:9,ride:'Hiiluks',talk:[{who:J,text:'Näed! Ühtegi autot ees. Siin ei ole kunagi järjekorda.'},{who:M,text:'Siin ei ole kunagi järjekorda, Juss, sest siin ei ole teed.',wait:1}]},
-      {kind:'use',text:'Auto vajub. Tule välja ja lükka lauad rataste alla',verb:'Lükka laud ratta alla',thing:'laud',n:[2,.5],secs:5,
+      {kind:'reach',text:'Keera paremale ja sõida metsateed mööda',at:P(-100955,63262),r:9,ride:'Hiiluks',riders,talk:[{who:J,text:'Näed! Ühtegi autot ees. Siin ei ole kunagi järjekorda.'},{who:M,text:'Siin ei ole kunagi järjekorda, Juss, sest siin ei ole teed.',wait:1}]},
+      {kind:'use',text:'Auto vajub. Tule välja ja lükka lauad rataste alla',verb:'Lükka laud ratta alla',thing:'laud',riders,n:[2,.5],secs:5,
         spots:[P(-100953.2,63258.4),P(-100958.6,63263.8),P(-100950.4,63261.4),P(-100955.8,63266.8),P(-100957,63257.5),P(-100951.5,63266)],
         talk:[{who:A,text:'Soo. Ma teadsin seda. Ma ootasin, kas sina ka tead.'}],
         quips:{done0:[{who:J,text:'Vanaisa vanker on ka siin kuskil all.'}],done1:[{who:M,text:'Hinne on kaks. Aga lauad olid viis.'}]}}
@@ -55,7 +55,7 @@ export const mission={
         {m:1850,pool:[yes(M,'krahvinna','Selle lossi lasi ehitada naine. Krahvinna Ebba Margaretha, 1750. aastatel.','Tõsi. Mehed tõid kive ja ütlesid, et idee oli nende.'),
           no(A,'allee','Allee puud istutas Leiger tagurpidi. Juured on üleval, sellepärast kohiseb.','Vale. Kohiseb tuul. Leiger norskab.')]}
       ],{text:'Sõida lossi juurde. Kes nina sügab, see mõtleb välja'}),
-      {kind:'carry',text:'Too lossi trepilt kringel auto juurde',name:'kringel',thing:'kringel',n:1,load:.85,up:.98,ahead:.5,items:[P(-102537.5,63049.5)],to:{...P(-102567,63004),r:4},
+      {kind:'carry',text:'Too lossi trepilt kringel auto juurde',name:'kringel',thing:'kringel',riders,n:1,load:.85,up:.98,ahead:.5,items:[P(-102537.5,63049.5)],to:{...P(-102567,63004),r:4},
         talk:[{who:M,text:'Kool küpsetas kringli. Kärdlas on täna inimesi, kes õhtusöögile ei jõua.'},{who:A,text:'Mina valvan autot. Seestpoolt, silmad kinni.'}]}
     ]},
     {id:'linna',text:'Kakskümmend kilomeetrit hiljem paistab Kärdla',cp:P(-111229,48616,1.3),bring:true,hour:20,cars:[truck('linn',-111236,48617.5,1.3)],do:[
@@ -78,7 +78,7 @@ export const mission={
     {id:'tuli',text:'Kuskil rannal põleb tuli',cp:P(-113398,47330,0),hour:21.6,show:[{thing:'vabapaat',at:P(-113447,47380,.9)},{thing:'valetuli',at:{...P(-113655,47506),up:2.2,far:900}}],
       stand:[{who:h,at:P(-113396.5,47308,2.6)},{who:k,at:P(-113401,47311,-2.2)}],do:[
       {kind:'reach',text:'Mine muuli nurgale ja vaata, mis paadi eksitas',at:P(-113399,47313),r:6,talk:[{who:k,text:'Poisid sõitsid tule järgi. Ütlesid, et tuletorn näitas teed.'},{who:h,text:'Tuletorn on Kõpus. Kõpu on teisel pool saart.',wait:.6}]},
-      {kind:'hold',text:'Joo kohv ära ja vaata tuld',r:6,secs:17,spots:Array(6).fill(P(-113399,47313)),n:1,
+      {kind:'hold',text:'Joo kohv ära ja vaata tuld',see:P(-113655,47506),r:6,secs:17,spots:Array(6).fill(P(-113399,47313)),n:1,
         talk:[{who:h,text:'Palun, sinu tass. Eksam on tehtud. Suhkrut hiidlane ei küsi.'},{who:k,text:'Näete? Seal, puude all. Seda tuld ei ole ühelgi kaardil.'},{who:h,text:'Mine Kõppu Õie juurde. Tema teab tuledest kõike. Kummitustest ei taha teada.'}]}
     ]}
   ]

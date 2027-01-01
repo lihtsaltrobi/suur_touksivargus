@@ -87,46 +87,73 @@ export function halo(color=0xffc457){
 }
 
 // ---- The three in the back of the truck.
-const seats=[[-.44,1.62,-Math.PI/2],[.44,1.5,Math.PI/2],[0,2.2,0]] // in the bed: one on each side and one at the tailgate, who looks ahead
+const seats=[[-.5,2.05,-Math.PI/2],[.5,1.95,Math.PI/2],[0,1.28,Math.PI]],SIT=.26 // in the bed: one on each side and one against the cab, whose face the driver's camera sees
 const nose=(j,t)=>{j.arms[1].rotation.set(1.62,0,-.42);j.forearms[1].rotation.set(1.75+.16*Math.sin(t*9),0,0)}
 function truckOf(v,s,body){
   if(s.in)return body(s.in)
   const c=v.cars?.[0];return c?G.parked.get('m'+v.run.slice(0,8)+c)||null:null
 }
+// The riders of a part, in the back of the driver's truck or of the step's own while it stands; on: who speaks just now, mood: 'glad', 'laugh' or ''.
+function crewOf({d,def}){
+  const folk=characters(def()),bed=group(outside),men=d.riders.map((who,i)=>{
+    const [x,z,a]=seats[i],g=group(bed,x,SIT,z,a),o=figure(g,folk[who].look.index,folk[who].look.profile)
+    return {who,g,o,tag:sign(g,folk[who].name,0,2.05,0,.5+folk[who].name.length*.13,.27,'#122c43','#ffd34d',true)}
+  })
+  bed.userData.aboard=true;bed.visible=false // see-through.js: they belong to the truck one drives
+  let cars=null
+  return {
+    bed,men,of:who=>bed.visible&&men.find(c=>c.who===who)?.g||null,
+    draw(time,v,body,driver,on=null,lies=false,mood='',k=0){
+      cars??=def().steps[v.step].cars?.map(c=>c.id)
+      const car=truckOf({run:v.run,cars},{in:driver},body);bed.visible=!!car&&car.visible!==false&&distance(car.position)<FAR
+      if(!bed.visible)return
+      bed.position.copy(car.position);bed.quaternion.copy(car.quaternion)
+      for(let i=0;i<men.length;i++){
+        const q=men[i],j=q.o.userData.joints
+        seated(j,i+3,time);j.arms[1].rotation.set(.38,0,.1);j.forearms[1].rotation.set(.85,0,0) // nobody here eats: a hand at the face means something
+        q.g.position.y=SIT;q.tag.visible=on===q.who
+        if(on===q.who&&lies)nose(j,time)
+        if(mood==='glad'){j.arms[0].rotation.set(2.7,0,-.25);j.forearms[0].rotation.set(.25,0,0);j.head.rotation.x=.18*Math.sin(time*9)*k} // a hand up: right you are
+        else if(mood==='laugh'){q.g.position.y+=.05*Math.abs(Math.sin(time*15+i))*k;j.body.rotation.x=-.16*k+.06*Math.sin(time*15+i)*k;j.head.rotation.x=.35*k} // they laugh, all of them
+        else j.head.rotation.x=0
+      }
+    },
+    clear(){dispose(bed)}
+  }
+}
+// Any other part with riders has them along too (mission-art.js puts it round the art of its kind).
+export function withRiders(art,o){
+  const crew=crewOf(o),told=who=>crew.of(who)
+  named(told)
+  return {...art,draw(s,now,time,v,m,body){art.draw(s,now,time,v,m,body);const q=v.who.find(q=>q.in&&(q.m===m?p.ride:body(q.m)?.glassOf)==='Hiiluks');crew.draw(time,v,body,q?.m||0)},clear(){art.clear();named(()=>null);crew.clear()}}
+}
+// Something in the hand of the first of the party during a part, upside down: `held` of a hold.
+export function withHeld(art,name){
+  const g=thing(name);g.rotation.order='YXZ'
+  return {...art,draw(s,now,time,v,m,body){
+    art.draw(s,now,time,v,m,body);const o=body(v.who.find(q=>q.in)?.m);g.visible=!!o&&distance(o.position)<FAR;if(!g.visible)return
+    const a=o.rotation.y;g.position.set(o.position.x-Math.sin(a)*.42+Math.cos(a)*.3,o.position.y+1.35,o.position.z-Math.cos(a)*.42-Math.sin(a)*.3);g.rotation.set(Math.PI+.08*Math.sin(time*2),a,0)
+  },clear(){art.clear();dispose(g)}}
+}
 export const isleArts={
-  doubt({d,def}){
-    const folk=characters(def()),bed=group(outside),men=d.riders.map((who,i)=>{
-      const [x,z,a]=seats[i],g=group(bed,x,.52,z,a),o=figure(g,folk[who].look.index,folk[who].look.profile)
-      return {who,g,o,tag:sign(g,folk[who].name,0,2.05,0,.5+folk[who].name.length*.13,.27,'#122c43','#ffd34d',true)}
-    })
-    bed.visible=false;named(who=>{const c=bed.visible&&men.find(c=>c.who===who);return c?c.g:null})
-    const home=ring(d.to,d.to.r,0x5fe0c0),props=[];let react=0,right=false,was=null,cars=null
+  doubt(o){
+    const {d}=o,crew=crewOf(o);named(crew.of)
+    const home=ring(d.to,d.to.r,0x5fe0c0),props=[];let react=0,right=false,was=null
     const place=(k,c)=>{ // on the right, clear of the road
-      const o=placeOf(d,k),g=thing(c.thing);g.position.set(o.x+Math.cos(o.a)*6.6,0,o.z-Math.sin(o.a)*6.6);g.rotation.y=o.a;return {g,k,y:-1e9}
+      const o=placeOf(d,k),g=thing(c.thing);g.position.set(o.x+Math.cos(o.a)*6.6,0,o.z-Math.sin(o.a)*6.6);g.rotation.y=o.a;g.scale.setScalar(1.45);return {g,k}
     }
     return {
-      cast:()=>men.map((c,i)=>({i,who:c.who,x:bed.position.x,z:bed.position.z})),
+      cast:()=>crew.men.map((c,i)=>({i,who:c.who,x:crew.bed.position.x,z:crew.bed.position.z})),
       draw(s,now,time,v,m,body){
-        home.draw(now);cars??=def().steps[v.step].cars?.map(c=>c.id)
-        const car=truckOf({run:v.run,cars},s,body);bed.visible=!!car&&car.visible!==false&&distance(car.position)<FAR
-        if(bed.visible){bed.position.copy(car.position);bed.quaternion.copy(car.quaternion)}
+        home.draw(now)
         if(s.was&&s.was.k!==was){if(was!==null||time>0){react=time+2.8;right=s.was.right;if(s.in===m||p.seat||p.ride)sound.beep(right)}was=s.was.k}
         const c=s.open?claimOf(d,s):null
-        for(let i=0;i<men.length;i++){
-          const q=men[i],j=q.o.userData.joints,on=c&&c.who===q.who;if(!bed.visible)break
-          seated(j,i+3,time);q.g.position.y=.52;q.tag.visible=!!on
-          if(on&&!c.ok)nose(j,time)
-          if(time<react){
-            const k=(react-time)/2.8
-            if(right){j.arms[0].rotation.set(2.7,0,-.25);j.forearms[0].rotation.set(.25,0,0);j.head.rotation.x=.18*Math.sin(time*9)*k} // a hand up: right you are
-            else{q.g.position.y+=.05*Math.abs(Math.sin(time*15+i))*k;j.body.rotation.x=-.16*k+.06*Math.sin(time*15+i)*k;j.head.rotation.x=.35*k} // they laugh, all of them
-          }
-        }
+        crew.draw(time,v,body,s.in,c?.who,c&&!c.ok,time<react?right?'glad':'laugh':'',Math.max(0,react-time)/2.8)
         // What the next two claims are about stands by the road already.
-        for(let k=props.length+(s.l?0:0);k<Math.min(d.claims.length,s.k+2);k++)if(!props[k])props[k]=d.claims[k].pool[s.n[k]].thing&&distance(placeOf(d,k))<FAR*3?place(k,d.claims[k].pool[s.n[k]]):undefined
+        for(let k=0;k<Math.min(d.claims.length,s.k+2);k++)if(!props[k]&&k>=s.k-1)props[k]=d.claims[k].pool[s.n[k]].thing&&distance(placeOf(d,k))<FAR*3?place(k,d.claims[k].pool[s.n[k]]):undefined
         for(const q of props)if(q){const l=distance(q.g.position);q.g.visible=l<FAR*1.5;if(q.g.visible&&(q.n=(q.n||0)+1)%20===1)q.g.position.y=floor(q.g.position.x,q.g.position.z)-.04}
       },
-      clear(){named(()=>null);home.clear();dispose(bed);for(const q of props)if(q)dispose(q.g);props.length=0}
+      clear(){named(()=>null);home.clear();crew.clear();for(const q of props)if(q)dispose(q.g);props.length=0}
     }
   }
 }
@@ -156,11 +183,12 @@ onFrame(512.7,()=>{
   undo={near:scene.fog?.near,far:scene.fog?.far,cnear:camera.near,cfar:camera.far}
   if(scene.fog){scene.fog.near=900;scene.fog.far=2000}
   const b=grip.base,x=b.x+grip.x*S
-  camera.near=.3;camera.far=900;camera.position.set(x,b.y+17,b.z+11);camera.rotation.set(-.62,-grip.u*.00035,0,'YXZ');camera.fov=camera.aspect<1?74:50;camera.updateProjectionMatrix()
+  camera.near=.3;camera.far=900;camera.position.set(x,b.y+19,b.z+14);camera.rotation.set(-.6,-grip.u*.00035,0,'YXZ');camera.fov=camera.aspect<1?74:50;camera.updateProjectionMatrix()
 })
 onFrame(95.3,()=>{if(!undo)return;if(scene.fog){scene.fog.near=undo.near;scene.fog.far=undo.far}camera.near=undo.cnear;camera.far=undo.cfar;undo=null;camera.updateProjectionMatrix()})
 testApi({isle:{get grip(){return {...grip,go:undefined,send:undefined}},aim(q){grip.go=q}}})
 isleArts.beam=({d})=>{
+  const seen=[] // the ship, for the hand-bot (dev/mission-bot.mjs)
   let model=null,real=null,shown=null,last=0,src=-1,lost=0
   const fireAt=(s,now)=>d.fire&&now>=s.out?d.fire[s.at]:null
   function build(s){
@@ -176,21 +204,23 @@ isleArts.beam=({d})=>{
       const q=new T.Mesh(new T.CircleGeometry(r*S,40),flat(0xff6a4d,{transparent:true,opacity:.16,depthWrite:false}));q.rotation.x=-Math.PI/2;put(q,u,v,.08);g.add(q)
     }
     batch(still)
-    const ship=group(g);seaShip(ship);ship.scale.setScalar(.17)
+    const ship=group(g);seaShip(ship);ship.scale.setScalar(.27);ship.traverse(o=>{if(o.isMesh)o.material=flat(o.material.color)}) // lit by its own lamps, or nobody would see it at night
     for(const [u,v] of [[d.gate,coastAt({coast:d.way},d.gate)-75],[d.gate,coastAt({coast:d.way},d.gate)+75]]){const m=halo(0x58e08a);put(m,u,v,1.1);m.scale.setScalar(2.6);g.add(m);const b=group(g);put(b,u,v);cyl(b,0x2f9a5c,0,.5,0,.3,1,.3)}
     sign(g,'LAHTINE VESI',d.gate*S,2.2,-coastAt({coast:d.way},d.gate)*S,4.4,.8,'#123322','#9ff0bd',true)
-    const dots=[];for(let i=0;i<9;i++){const m=new T.Mesh(new T.CircleGeometry(.17,10),flat(0x9ff0bd,{transparent:true,opacity:.9-i*.06,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.14;g.add(m);dots.push(m)}
+    const dots=[];for(let i=0;i<9;i++){const m=new T.Mesh(new T.CircleGeometry(.25,12),flat(0x9ff0bd,{transparent:true,opacity:.9-i*.06,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.14;g.add(m);dots.push(m)}
     halo();const spot=new T.Mesh(new T.PlaneGeometry(1,1),glow(0xffe7a8,{map:soft}));spot.rotation.x=-Math.PI/2;spot.scale.setScalar(L.spot*2.9*S);g.add(spot)
     const ring=new T.Mesh(new T.RingGeometry(L.spot*S-.1,L.spot*S,36),flat(0xfff2cf,{transparent:true,opacity:.85,depthWrite:false}));ring.rotation.x=-Math.PI/2;g.add(ring)
-    const ray=new T.Mesh(new T.CylinderGeometry(.02,1,1,20,1,true).translate(0,-.5,0).rotateX(-Math.PI/2),glow(0xffe7a8,{opacity:.13,side:T.DoubleSide}));g.add(ray)
+    const ray=new T.Mesh(new T.CylinderGeometry(.02,1,1,20,1,true).translate(0,-.5,0).rotateX(-Math.PI/2),glow(0xffe7a8,{opacity:.1,side:T.DoubleSide}));g.add(ray)
     const fire=halo(0xff8a3a),name=sign(g,'VALE TULI',0,0,0,2.9,.62,'#3a1608','#ffb27a',true),torch=halo(0xbfe6ff),who=sign(g,'ÕIE',0,0,0,1.3,.56,'#122c43','#ffd34d',true);fire.scale.setScalar(4);torch.scale.setScalar(1.7);g.add(fire,torch)
     return {g,ship,dots,spot,ring,ray,fire,name,torch,who,put}
   }
   const end=()=>{if(model){dispose(model.g);model=null}grip.on=false;grip.base=null}
   return {
+    cast:()=>seen,
     draw(s,now,time,v,m){
       const dt=Math.min(.1,Math.max(.001,time-last)),mine=s.by===m&&!down()&&!v.again;last=time
       const ship=s.ship?sample(0,net.now(),dt):null,here=ship&&{u:toBay(d,ship.x,ship.z)[0],v:toBay(d,ship.x,ship.z)[1],h:-ship.a};if(here)here.w=0
+      seen.length=0;if(ship)seen.push({i:0,x:ship.x,z:ship.z,a:ship.a,st:ship.st})
       if(s.src!==src){if(mine&&src>=0){if(s.src===1)sound.ping();else if(s.src===2)sound.foghorn(300)}src=s.src}
       if(v.again&&lost!==v.again){lost=v.again;sound.foghorn(200);sound.thud(9)}
       const f=fireAt(s,now)
@@ -200,7 +230,7 @@ isleArts.beam=({d})=>{
         const want=here?here.u*.55+grip.u*.2:-250;grip.x+=(Math.max(-330,Math.min(330,want))-grip.x)*Math.min(1,dt*1.6)
         const q=model,c=s.src===1?0xcfffe0:0xffe7a8
         q.spot.position.set(grip.u*S,.16,-grip.v*S);q.ring.position.set(grip.u*S,.17,-grip.v*S);q.spot.material.color.setHex(c);q.ring.material.color.setHex(c)
-        q.ray.position.set(grip.x*S*.9,15,12);const e=q.spot.getWorldPosition(new T.Vector3());q.ray.lookAt(e);q.ray.scale.set(L.spot*S,L.spot*S,e.distanceTo(q.ray.getWorldPosition(new T.Vector3())))
+        q.ray.position.set(grip.x*S*.9,16,15);const e=q.spot.getWorldPosition(new T.Vector3());q.ray.lookAt(e);q.ray.scale.set(L.spot*S*.62,L.spot*S*.62,e.distanceTo(q.ray.getWorldPosition(new T.Vector3())))
         q.ship.visible=!!here;if(here){q.put(q.ship,here.u,here.v,.05+.04*Math.sin(time*1.4));q.ship.rotation.set(0,ship.a,.05*Math.sin(time*1.1))}
         const o=here&&{...here};let bad=false;for(const k of q.dots){if(!o){k.visible=false;continue}for(let i=0;i<4;i++)sail(o,{u:grip.u+(o.u-here.u),v:grip.v+(o.v-here.v)},f,.5,s.ease,d.wind);bad||=aground(d,o,s.ease);k.visible=true;k.position.x=o.u*S;k.position.z=-o.v*S;k.material.color.setHex(bad?0xff5a4d:0x9ff0bd)}
         q.fire.visible=q.name.visible=!!f;if(f){q.put(q.fire,f[0],f[1],.9);q.fire.scale.setScalar(3.6+.5*Math.sin(time*11));q.put(q.name,f[0],f[1],2.3)}
@@ -224,13 +254,13 @@ isleArts.beam=({d})=>{
 export const isleDoes=(t,ask)=>{
   let asked='',open=false
   const aboard=()=>(p.ride||p.seat)&&!down()
-  const put=(d,s)=>{const c=claimOf(d,s),k=s.k;open=true;ui.choose(t.name(c.who),c.text,[['Usun!',()=>t.here(d)&&t.act({do:'say',i:0,k})],['Ei usu!',()=>t.here(d)&&t.act({do:'say',i:1,k})]],{here:true,sudden:true,told:true})}
+  const put=(d,s)=>{const c=claimOf(d,s),k=s.k;open=true;ui.choose(t.name(c.who),'Kas usud seda juttu?',[['Usun!',()=>t.here(d)&&t.act({do:'say',i:0,k})],['Ei usu!',()=>t.here(d)&&t.act({do:'say',i:1,k})]],{here:true,sudden:true,told:true})}
   return {
     doubt:{
       line(s,d){
         const score=d.claims.length>1?'õigeid '+s.good+' · mööda '+s.bad+'/'+s.most:''
         if(s.open){const v=s.votes[t.m()];return v===undefined?'kas usud?':v===0?'ütlesid: usun':'ütlesid: ei usu'}
-        return [!s.in&&!p.seat?'istu kastiga autosse':'',score].filter(Boolean).join(' · ')
+        return [!s.in&&!p.seat&&!p.ride?'istu kastiga autosse':'',score].filter(Boolean).join(' · ')
       },
       cab:(s,d)=>s.open&&s.votes[t.m()]===undefined&&ask('E','Kas usud?',()=>put(d,s)),
       // The two answers come up by themselves, once for each claim; they go when the place is passed.
@@ -248,7 +278,7 @@ export const isleDoes=(t,ask)=>{
         const n=d.ships>1?'laev '+Math.min(d.ships,s.n+1)+'/'+d.ships:'',at=Math.hypot(p.x-d.shore.x,p.z-d.shore.z)<700
         if(at){const f=d.fire?.[s.at];return net.now()<s.out?'kustus, süttib mujal':f?'vale tuli '+Math.round(distance(fromBay(d,f[0],f[1])))+' m':''}
         if(s.by===t.m())return [n,!s.ship?'laev tuleb lännest':s.src===1?'laev järgib sind':s.src===2?'laev läheb vale tule poole':'valgusta vett laeva ees'].filter(Boolean).join(' · ')
-        return s.by?[n,'lambi juures '+t.name(s.by)].filter(Boolean).join(' · '):'mine üles lambi juurde'
+        return s.by?[n,'lambi juures on '+t.mate(s.by)].filter(Boolean).join(' · '):'mine üles lambi juurde'
       },
       prompt(s,d){
         grip.send=t.act

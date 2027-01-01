@@ -15,7 +15,7 @@ import {wave as waveAt} from './mission-steps.js'
 import {trickArts} from './mission-tricks-art.js' // B2014
 import {firmArts,firmThings} from './mission-firm-art.js' // B2109
 import {cleanArts,cleanThings} from './mission-clean-art.js' // B2111
-import {isleArts,isleThings} from './mission-isle-art.js' // B2394
+import {isleArts,isleThings,withRiders,withHeld} from './mission-isle-art.js' // B2394
 import {personOf} from './mission-people.js'
 import {p,net,outside,distance,floor} from './game.js'
 
@@ -105,7 +105,7 @@ export const arts={
           g.visible=!in_&&(!by||!!a)&&Math.hypot(x-p.x,z-p.z)<FAR
           if(!g.visible)return
           if(a)g.position.set(a.position.x-Math.sin(a.rotation.y)*(d.ahead||.5),a.position.y+(d.up??.85),a.position.z-Math.cos(a.rotation.y)*(d.ahead||.5)),g.rotation.y=a.rotation.y // up, ahead (B2109): something big is held lower and further off
-          else g.position.set(x,floor(x,z),z)
+          else g.position.set(x,floor(x,z)+(d.items[i].up&&x===d.items[i].x&&z===d.items[i].z?d.items[i].up:0),z) // up (B2394): it waits on a table
         })
       },
       clear(){home?.clear();for(const g of list)dispose(g);list.length=0}
@@ -253,3 +253,6 @@ export function car(d,i){
   vehicle(g,d.car||'Van',d.color??0x2a2d33);sign(g,d.name||'Jälitaja',0,2.75,0,1.5,.3,'#241414','#ffd0c0',true)
   return {i,g,y:null}
 }
+// B2394: whose truck has people in its back (a part's `riders`), has them while one pushes it or fetches something too.
+for(const k of ['reach','use','carry']){const make=arts[k];arts[k]=o=>o.d.riders?withRiders(make(o),o):make(o)}
+const stay=arts.hold;arts.hold=o=>o.d.held?withHeld(stay(o),o.d.held):stay(o)
