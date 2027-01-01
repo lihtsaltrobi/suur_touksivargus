@@ -21,12 +21,12 @@ export function specOf(type){
   specs.set(type,k=make(v.wheelbase,v.wheelbase/2,Math.max(lockAngle(v),big?.73:.6),big?.75:.95,big?1.6:2.6,big?5:7.5,long,wide))
   return k
 }
-// Buses of transit-kinds-rules.js shapes: their axles are said there. hitch, tail: of a second section, from the first one's middle back to the joint and from there to its axle.
+// Buses of transit-kinds-rules.js shapes: their axles are said there. hitch, tail: of a second section, from the first one's middle back to the joint, and from there to its axle.
 export function busSpec({length,sections,axles}){
   const key='bus'+length+sections;let k=specs.get(key);if(k)return k
   const a=axles[0],front=a[0][0],rear=a.slice(1).reduce((n,q)=>n+q[0],0)/(a.length-1)
   specs.set(key,k=make(rear-front,rear,.82,.7,1.6,5,length,2.54))
-  if(sections>1){k.hitch=length/2+.2;k.tail=length/2+.2+axles[1][0][0];k.half=length/2+.2}
+  if(sections>1){k.hitch=length/2+.2;k.tail=length/2+.2+axles[1][0][0]}
   return k
 }
 export function put(b,x,z,a,v=0){b[X]=x;b[Z]=z;b[A]=a;b[S]=0;b[V]=v;b[SX]=b[SZ]=b[W]=0;return b}

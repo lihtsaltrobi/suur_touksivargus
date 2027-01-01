@@ -1,6 +1,6 @@
 // Pure route following for buses, trolleybuses and trams, so node tests can import it.
 // A route is a polyline in world metres with stops as distances along it.
-import {lateOf,ownTime,stopTimes,CAP} from './transit-late.js' // B2238: stopped for somebody on the road
+import {lateOf,ownTime,stopTimes,LONG} from './transit-late.js' // B2238: stopped for somebody on the road
 export const modes={1:'bus',2:'trolleybus',4:'tram',8:'coach',16:'train',32:'train'}
 export function unpack(flat){
   const line=[];let x=0,z=0
@@ -262,7 +262,7 @@ export function parseId(id){const m=/^(\d{1,4}):(\d{1,10})$/.exec(id||'');return
 // Departures on the road at server time now (seconds).
 export function running(r,now){
   const {gone}=timetable(r),list=[]
-  for(let k=Math.ceil((now-gone-CAP-(r.offset||0))/every(r));start(r,k)<=now;k++)if(ownTime(r,k,now)<=gone)list.push(k)
+  for(let k=Math.ceil((now-gone-LONG-(r.offset||0))/every(r));start(r,k)<=now;k++)if(ownTime(r,k,now)<=gone)list.push(k)
   return list
 }
 // The next n arrivals at stop i of line r after now (a vehicle standing there counts): server
@@ -271,7 +271,7 @@ export function arrivals(r,i,now,n=3){
   const {arrive}=timetable(r),out=[]
   if(!(i>=0&&i<r.stops.length))return out
   const stay=wait(r,i)
-  for(let k=Math.ceil((now-stay-CAP-arrive[i]-(r.offset||0))/every(r));out.length<n;k++){
+  for(let k=Math.ceil((now-stay-LONG-arrive[i]-(r.offset||0))/every(r));out.length<n;k++){
     const late=lateOf(r,k)&&stopTimes(r,k,i),at=late?late.came:start(r,k)+arrive[i],leaves=late?late.leaves:at+stay
     if(leaves>now)out.push({id:vehicleId(r,k),at,leaves})
   }

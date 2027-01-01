@@ -8,6 +8,7 @@ import {lates,next,put,wire,tidy,ownTime,KEEP} from '../../public/transit-late.j
 export const NEAR=260,LAG=1500 // m from the sender to the vehicle at most; ms its word may be old
 const RATE=6,BURST=12 // words a second from one page
 const allow=(s,now)=>{s.left=Math.min(BURST,(s.left??BURST)+(now-(s.at??now))/1000*RATE);s.at=now;if(s.left<1)return false;s.left--;return true}
+const share=v=>Number.isFinite(v)&&v>0?Math.min(.9,Math.round(v*10)/10):0 // B2388: behind a car that drives
 const told=(id,e)=>[id,wire(e)]
 export const late={
   late(m,{s,p,now,c,w}){
@@ -22,7 +23,7 @@ export const late={
     const at=point(r,q.d);if(Math.hypot(at.x-p.x,at.z-p.z)>NEAR)return
     // Who is still seen before it by one page keeps it there, whatever another says.
     if(!o.on&&was?.by!==p.id)return
-    const rec=next(r,id.k,was||null,{t,on:!!o.on,until:o.on?t+KEEP*1000:t,hard:!!o.hard})
+    const rec=next(r,id.k,was||null,{t,on:!!o.on,until:o.on?t+KEEP*1000:t,hard:!!o.hard,to:share(o.to),car:o.car?1:0})
     if(!rec)return void(was&&w.send(s,{late:[told(o.id,was)]}))
     const e=put(r,id.k,rec);e.by=o.on?p.id:was.by
     w.some([...w.peers].filter(([,q])=>q.room==='city').map(([o])=>o),{late:[told(o.id,e)]})

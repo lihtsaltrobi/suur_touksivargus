@@ -8,6 +8,8 @@ import {seat} from './bench-rules.js'
 import {standing,slackAt} from './standing.js'
 import {lineAt} from './special-tram.js' // B2014
 import {gap,shapes,bodyOf} from './transit-kinds-rules.js'
+import {driven} from './driven-line.js' // B2388
+import {busSpec} from './drive-rules.js'
 import {bays} from './bus-cabin-rules.js'
 import {cabins} from './buswalk-rules.js'
 import {models,built,paints} from './transit-model.js'
@@ -218,12 +220,23 @@ export function fleet(root,heightAt,wires,railAt=heightAt,tramAt=heightAt,ground
       if(!keep.has(v.id)&&!v.rider&&!(now-v.wanted<3)&&Math.hypot(v.x-px,v.z-pz)>420){dispose(v.g);live.splice(i,1)}
     }
   }
+  // B2388: a bus is driven along its line by its wheels; the line alone has corners and lanes that begin from one metre to the next.
+  const wayOf=(r,k,body)=>driven(busSpec(shapes[body]||shapes[1]),(m,o)=>{
+    const on=Math.max(0,Math.min(r.length,m)),q=point(r,on,laneSide(r,on,k.side)),past=m-on
+    o.x=q.x+q.dx*past;o.z=q.z+q.dz*past
+  }),driveAt={x:0,z:0,a:0,a2:0}
+  function bodyAt(v,i){
+    const {k}=v;(v.way??=wayOf(v.r,k,v.body)).pose(v.d-k.length/2,driveAt)
+    if(!i)return {x:driveAt.x,z:driveAt.z,a:driveAt.a}
+    const h=k.length/2+gap/2,{a,a2}=driveAt
+    return {x:driveAt.x+(Math.sin(a)+Math.sin(a2))*h,z:driveAt.z+(Math.cos(a)+Math.cos(a2))*h,a:a2}
+  }
   function place(v){
     const {r,k}=v
     v.pieces.length=0;v.boxes=[];const placed=v.placed,lane=k.rail?0:laneSide(r,v.d,k.side),along=k.length>10?long3:short2;v.placed=true
     for(let i=0;i<k.sections;i++){
       // A train car stands on its two bogies, a road vehicle on axles 7 m apart.
-      const front=v.d-i*(k.length+gap),c=k.rail?pose(r,front-k.length*.16,k.length*.68):pose(r,front-k.length/2+3.5,7,lane),o=v.parts[i]
+      const front=v.d-i*(k.length+gap),c=k.rail?pose(r,front-k.length*.16,k.length*.68):r.mode===4?pose(r,front-k.length/2+3.5,7,lane):bodyAt(v,i),o=v.parts[i]
       // B1982: one far off stands on one answer for a metre or so, as the cars do (standing.js slackAt).
       const slack=placed&&meX!==undefined?slackAt(Math.hypot(meX-c.x,meZ-c.z)):0,at=(v.stood??=[])[i]??={y:0,ask:standing(k.rail?railAt:r.mode===4?tramAt:heightAt)}
       at.y=at.ask(ground(),c.x,c.z,placed?at.y:undefined,undefined,slack)

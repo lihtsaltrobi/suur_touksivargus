@@ -8,20 +8,23 @@ import {trip,start,timetable,wait,vehicleId} from './transit.js'
 // BRAKE, HARD, GO: m/s²: it brakes for somebody ahead, brakes in an emergency, pulls away. CAP: s late at most; after it the
 // vehicle rings its bell and goes. RESTED: s late below which it stops for people again after that. KEEP: s a stop lasts without
 // further word. FAST: how much faster it drives while late; SHORT: s it waits at a stop then at the least, at most TWICE as fast.
-export const BRAKE=2.4,HARD=4.5,GO=1.2,CAP=75,RESTED=40,KEEP=8,FAST=1.1,SHORT=4,TWICE=2
+// B2388: for a vehicle in its way it waits up to LONG s (a queue at the lights, a car across the lane), and behind one that drives it drives as fast as that
+// one. A tram brakes on rails: RAILS of what tyres do.
+export const BRAKE=2.4,HARD=4.5,GO=1.2,CAP=75,RESTED=40,KEEP=8,FAST=1.15,SHORT=4,TWICE=2,LONG=240,RAILS=.6
+const grip=r=>r.mode===4?RAILS:1,capOf=s=>s.car?LONG:CAP
 const EVEN=.1
 
 // A record: {t: ms when it was made, lag: ms it was behind then, rate: how fast its own clock ran then, stop: whether it brakes
-// from there, until: ms when it goes on, hard, past: [[stop, ms it came there], …]}.
+// from there, until: ms when it goes on, hard, to: the share of its own speed it slows to (none: to a stand), car: for a vehicle, past: [[stop, ms it came there], …]}.
 // What follows from it: pieces of its own clock {x: s after t, own, rate, a}, one after another.
 export function follow(r,k,s){
   const {arrive}=timetable(r),n=r.stops.length,base=s.t/1000-start(r,k),pieces=[]
   let x=0,own=base-s.lag/1000,rate=s.rate,capped=false,goes=0
   const go=(dx,a=0)=>{if(!(dx>0))return;pieces.push({x,own,rate,a});x+=dx;own+=rate*dx+a*dx*dx/2;rate+=a*dx},late=()=>base+x-own,speed=()=>trip(r,own)?.speed||0
   if(s.stop){
-    const end=(s.until-s.t)/1000,v=speed()*rate,T=v>.05?v/(s.hard?HARD:BRAKE):0
-    if(T){go(Math.min(T,end),-rate/T);if(end>=T)rate=0}else rate=0
-    if(rate===0){const left=Math.max(0,CAP-late());capped=end-x>left;go(Math.min(end-x,left))}
+    const end=(s.until-s.t)/1000,v=speed(),to=s.to||0,by=v*Math.abs(rate-to),T=by>.05?by/(rate<to?GO:(s.hard?HARD:BRAKE)*grip(r)):0
+    if(T){go(Math.min(T,end),(to-rate)/T);if(end>=T)rate=to}else rate=to
+    if(rate===to){const left=Math.max(0,capOf(s)-late())/(1-to);capped=end-x>left;go(Math.min(end-x,left))}
     goes=s.t+x*1000
   }
   let i=0;while(i<n&&arrive[i]+wait(r,i)<=own+1e-9)i++ // the stop it stands at or is coming to
@@ -66,19 +69,20 @@ const came=(e,i)=>{const {arrive}=timetable(e.r),p=e.past?.find(q=>q[0]===i);ret
 
 // The record after a word about vehicle k of line r at t ms: on: somebody is before it until `until` ms, else the road is clear.
 // e: what follows from the last one, or null. null: nothing to change (it has been held to the cap lately, or it is on no trip).
-export function next(r,k,e,{t,on,until=t,hard=0}){
+export function next(r,k,e,{t,on,until=t,hard=0,to=0,car=0}){
   if(e&&t<e.t)t=e.t
   const held=!!e?.stop&&t<e.goes,s=e&&wire(e)
   if(!on)return held?{...s,until:t}:null
-  if(held&&!(hard&&!e.hard))return e.capped?null:until>e.until?{...s,until}:null
-  const own=e?ownAt(e,t/1000):t/1000-start(r,k),lag=t-(start(r,k)+own)*1000,worn=!!e?.capped&&lag>RESTED*1000
-  if(worn||lag>=(CAP-1)*1000||!trip(r,own)||own>=timetable(r).arrive[r.stops.length])return null
+  const other=held&&(Math.abs((e.to||0)-to)>.01||!car&&!!e.car) // it may go faster now, or has to go slower; or a person is there too
+  if(held&&!other&&!(hard&&!e.hard))return e.capped?null:until>e.until?{...s,until}:null
+  const own=e?ownAt(e,t/1000):t/1000-start(r,k),lag=t-(start(r,k)+own)*1000,worn=!!e?.capped&&lag>RESTED*1000&&!car
+  if(worn||lag>=((car?LONG:CAP)-1)*1000||!trip(r,own)||own>=timetable(r).arrive[r.stops.length])return null
   const {arrive}=timetable(r),past=[]
   for(let i=r.stops.length-1;i>=0&&past.length<2;i--)if(arrive[i]<=own)past.push([i,Math.round(e?came(e,i)*1000:(start(r,k)+arrive[i])*1000)])
-  return {t,lag:Math.max(0,Math.round(lag)),rate:Math.round((e?rateAt(e,t/1000):1)*1000)/1000,stop:1,until,hard:hard?1:0,past}
+  return {t,lag:Math.max(0,Math.round(lag)),rate:Math.round((e?rateAt(e,t/1000):1)*1000)/1000,stop:1,until,hard:hard?1:0,...to&&{to},...car&&{car:1},past}
 }
 // The record alone, as it is sent.
-export const wire=({t,lag,rate,stop,until,hard,past})=>({t,lag,rate,stop,until,hard,past})
+export const wire=({t,lag,rate,stop,until,hard,past,to,car})=>({t,lag,rate,stop,until,hard,past,...to&&{to},...car&&{car}})
 
 // ---- Which vehicles are late now, by id. Empty nearly always, so whoever asks for a vehicle on time pays nothing.
 export const lates=new Map()
@@ -106,6 +110,7 @@ export function tripAt(r,k,now){
   return s
 }
 // Whether it still rolls towards somebody and could brake harder.
+export const speedShare=(r,k,now)=>{const e=lateOf(r,k);return e?rateAt(e,now):1}
 export const softly=(r,k,now)=>{const e=lateOf(r,k);return !!e&&!e.hard&&rateAt(e,now)>.05}
 export const holding=(r,k,now)=>{const e=lateOf(r,k);return !!e?.stop&&now<e.goes/1000}
 // When departure k comes to stop i and leaves it (server seconds); i may be the end of the line.

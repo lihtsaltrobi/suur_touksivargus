@@ -885,12 +885,12 @@ export function city(root,plugins,warm=()=>()=>true){
       looked=gap>=0&&gap<SEEN;lookedAt=time;rests=0
       trafficObstacles(obstacles,carPool,players,here) // B1982: who was on the map after the last frame's moves, not all of the tiles' again
       // Buses and trams first, so traffic makes room for where they are this frame (B1001).
+      for(const f of movers)obstacles.push(...f()) // B1391: what features want the traffic to wait for
       transit.heed?.(obstacles,transit.live) // B2238: who is on the road before one
       transit.update(x,z,time,true)
       for(const v of transit.live)v.g.visible=!!v.rider||!!current(v.x,v.z)?.built // B1879: no bus before its street
       transit.block(obstacles)
-      for(const f of movers)obstacles.push(...f()) // B1391: what features want the traffic to wait for
-      const boxes=transit.boxes()
+      const boxes=[] // B2388: the sirens' alone: nobody is pushed aside for a bus, it waits
       throngs(tiles.values(),time,x,z) // B1475: which street walkers are out now
       jams(tiles,time,x,z,obstacles,watched,boxes,here) // B1192: the red lights' stop lines, and which cars are out now; B1190: a siren's claim in boxes
       traffic.next(pace,about,true,time,looked?LOOKING:ALL,x,z);for(const t of tiles.values())traffic.run(t,time,x,z,obstacles,horn,boxes,players,about)

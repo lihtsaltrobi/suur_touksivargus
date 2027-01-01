@@ -21,6 +21,33 @@ export function layBy(put,far){
   way.n=Math.min(way.x.length,Math.ceil(far/STEP)+1)
   for(let i=0;i<way.n;i++){put(i*STEP,at);way.x[i]=at.x;way.z[i]=at.z}
 }
+// B2388: a vehicle in the way: m from the front to the nearest of its body (x, z its middle, a its yaw, half its length), Infinity beside the way. WIDE: m from the
+// middle of the way within which the middle line of another body is met.
+export const WIDE=2.05
+export function vehicleAhead(x,z,a,half=2.4){
+  const s=Math.sin(a)*(half-.6),c=Math.cos(a)*(half-.6);let best=Infinity
+  for(let k=-1;k<=1;k++){const m=ahead(x+s*k,z+c*k,WIDE);if(m<best)best=m}
+  return best===Infinity?best:Math.max(0,best-.6)
+}
+// The share of its timetable's speed a bus may drive at, which goes v m/s now at the share `now` of it, with a vehicle m metres before it that drives on at u m/s:
+// 1 when it need not brake. In tenths: a word is sent for each change.
+export const BACKOFF=2
+export function share(m,v,u,now,a=BRAKE){
+  const free=m-BACKOFF-v*SLOW
+  if(u>=v&&free>-1||free>0&&Math.sqrt(u*u+2*a*.8*free)>=v)return 1
+  const full=v/Math.max(.05,now);if(u<.6||m<1||full<.5)return 0
+  return Math.max(0,Math.min(.9,Math.floor(u*.95/full*10)/10))
+}
+// The same once it is held: standing, it goes on when there is room again; rolling, it takes the speed of the one before it.
+export function onward(m,v,u,now,a=BRAKE){
+  if(m===Infinity)return 1
+  if(v>=.3){
+    // Close behind one as fast as itself it stays so, or it would be faster and slower by turns.
+    const to=share(m,v,u,now,a),even=Math.round(u/(v/Math.max(.05,now))*10)/10
+    return to===1&&m<6+v*1.5&&even<1?Math.max(.1,even):to
+  }
+  return m>(u>.8?BACKOFF+.2:BACKOFF+2)?u>.8?Math.max(.3,Math.min(1,Math.round(u/.8)/10)):1:0
+}
 // Metres from the front to who stands at x, z on that way, Infinity for one beside it; a little behind the front counts: 0.
 export function ahead(x,z,w=SIDE){
   for(let i=1;i<way.n;i++){
