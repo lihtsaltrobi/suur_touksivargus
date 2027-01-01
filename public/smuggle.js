@@ -91,7 +91,7 @@ function quotePanel(good){
   const table=document.createElement('table')
   const row=(cells,tag='td')=>{const tr=table.insertRow();for(const c of cells){const e=document.createElement(tag);e.textContent=c;tr.append(e)}return tr}
   row(['Sihtkoht','Ost','Müük','Võimalik kasum','Aeg'],'th')
-  for(const q of qs)row([q.town+' · '+q.dealer,'€'+q.cost,'€'+q.sale,euro(q.profit),q.limit+' min']).className=q.profit>0?'ok':'bad'
+  for(const q of qs)row([q.town+' · '+q.dealer,'€'+q.cost,'€'+q.sale,euro(q.profit),q.limit+'\u00a0min']).className=q.profit>0?'ok':'bad'
   const p2=document.createElement('p')
   p2.textContent='Aeg on linnakella minutites. Hilinedes maksab diiler 40%, tagaotsituna veel 25% vähem. '+toll.warn
   body.append(p1,table,p2)

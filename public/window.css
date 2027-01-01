@@ -116,7 +116,7 @@
 .win .padReset{min-height:44px;margin:0 8px;padding:4px 20px;border:0;border-radius:0;background:var(--line);color:#fff;font:900 var(--m)/1.2 'DM Phone',DM,Arial;transform:skewX(-8deg)}
 /* B2068: a search, a row of words and pictures with names (window-ui.js search, words, tiles). */
 .win .win-search{display:block;width:min(420px,calc(100% - var(--side) - 22px));height:48px;margin-block:4px 6px;padding:0 18px;border:0;border-radius:0;background:var(--line);color:#fff;font:700 var(--m) 'DM Phone',DM,Arial}
-.win .win-search::placeholder{color:var(--dim);opacity:1}
+.win .win-search{color-scheme:dark}.win .win-search::placeholder{color:var(--dim);opacity:1}
 .win-words{display:flex;flex-wrap:wrap;gap:0 20px;margin:0 22px 8px 0}
 .win-words button{min-width:44px;min-height:44px;margin:0;padding:0;border:0;border-bottom:4px solid transparent;border-radius:0;background:none;color:var(--dim);font:800 var(--m)/1.2 'DM Phone',DM,Arial}
 .win-words [aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
@@ -508,4 +508,4 @@ body.padmenu :is(#none,.win) :is(.win-tabs button,.win-btn,.win-close,.win-tile,
 #codriverResult :is(.about,q,small){display:block;margin-bottom:6px}#codriverResult q{font-size:var(--l);font-weight:900}
 #codriverResult small{color:var(--gold)!important}
 #smuggle table{width:100%;margin:6px 0 10px;border-collapse:collapse}#smuggle :is(th,td){padding:7px 8px 7px 0;border-bottom:1px solid var(--line);text-align:left;font-size:var(--s)}
-#smuggle th{color:var(--dim)}#smuggle td:last-child{white-space:nowrap}#smuggle :is(.ok,.bad) td:nth-child(4){font-weight:900}#smuggle .ok td:nth-child(4){color:var(--mint)}#smuggle .bad td:nth-child(4){color:var(--red)}
+#smuggle th{color:var(--dim)}#smuggle :is(.ok,.bad) td:nth-child(4){font-weight:900}#smuggle .ok td:nth-child(4){color:var(--mint)}#smuggle .bad td:nth-child(4){color:var(--red)}

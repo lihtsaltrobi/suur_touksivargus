@@ -37,4 +37,7 @@ export const look=[
   [['kassa'],'Kasiino kassa','B2070: ühisosadest, üks kuldne nupp, žetoonid pildina.'],
   [['seaded','seaded-heli','seaded-kaamera','seaded-juhtimine','seaded-pult','seaded-klahvid'],'Seaded','B2040: kuus sakki, üks rida üks seade. Eeskuju teistele akendele.'],
   [['app-home'],'Telefon käes','Oma nägu ja elus käsi. Ainult ikoonide nimed on 10 px.'],
+  [['heldur','salavedu','varjupaik'],'Hinne, salakaup, varjupaik','B2361: read ja nupud ühisosadest.'],
+  [['ong-viska','ong','ong-naks','kala','teene-pilt','teene-redel','punktilend','punktilend-kaart','linnajooks-kaart','hadaohuteade','mang-laul','mang-trenn'],'Mängu mõõdikud ja tulemused','B2361: üks kaldus pind, üks suur sõna, värv ütleb, mis on hea.'],
+  [['jutt','mullid'],'Jutt möödujaga','B2361: sama jutumull ja samad valikud mis küsimusel.'],
   [['kusimus'],'Küsimus linnas','Parim: jutumull inimese kohal, valikud all, linn jääb nähtavale.']]

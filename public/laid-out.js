@@ -14,6 +14,7 @@ import {T} from './art.js'
 import {G,w,p,ui,camera,canvas,onDrawn,testApi} from './game.js'
 import {meant,press,rowsOf,settings,under,slides} from './laid-out-rules.js'
 import {over} from './screen.js'
+import {bare} from './hud-rules.js'
 
 const v=new T.Vector3(),look=new T.Vector3(),clock=()=>performance.now()
 const box=document.createElement('div');box.id='laid';box.lang='et';box.hidden=true
@@ -44,7 +45,7 @@ function read(now){
       const b=document.createElement('button'),name=document.createElement('b'),line=document.createElement('span');b.type='button';b.append(name,line);b.tabIndex=-1
       b.onclick=()=>{b.blur();if(done)done=false;else tap(o.id)};box.append(b);t={b,name,line,text:''};set.tags.set(o.id,t)
     }
-    if(t.text!==o.name+'\n'+o.line){t.text=o.name+'\n'+o.line;t.name.textContent=o.name;t.line.textContent=o.line||'';t.w=0;t.wide=0}
+    if(t.text!==o.name+'\n'+o.line){t.text=o.name+'\n'+o.line;t.name.textContent=bare(o.name);t.line.textContent=o.line||'';t.w=0;t.wide=0}
     t.b.classList.toggle('no',!!o.off)
   }
   if(set.head&&!set.top){set.top=document.createElement('p');box.append(set.top)}

@@ -181,7 +181,7 @@ body:not(.touch) #tasks>#jobStep>span{flex:1 0 100%}
   .touch.has-panel #state{flex-direction:column;align-items:flex-end;max-width:22vw}
 }
 /* ---- Instruments (B2361). A level: the white mark moves over colours that say what is good. */
-#fishing{width:min(62vw,26em)}
+#fishing{width:min(62vw,26em)}:is(#fishing,#fishCard,#gliderStrip,#gliderCard,#runCard,#blocks,#gym){clip-path:var(--slant)}
 :is(#fishing,#fishCard) :is(b,span){display:block}#fishing b{font-size:1.1em;font-weight:900}#fishing span{font-size:.88em}
 :is(#fishing div,#favourView>.level){position:relative;height:1em;margin:.45em .3em;transform:skewX(-8deg)}
 :is(#fishing i,#favourView>.level i){position:absolute;top:-.4em;bottom:-.4em;width:.5em;margin-left:-.25em;background:#fff;box-shadow:0 0 0 2px var(--ink)}
@@ -229,7 +229,7 @@ body:not(.touch) #tasks>#jobStep>span{flex:1 0 100%}
 #singBook button:is(:hover:where(body:not(.touch) *),:focus-visible){background:var(--gold);color:var(--ink)}
 #singBook i{grid-row:span 2;font-style:normal;font-weight:1000;color:var(--gold)}#singBook small{font-size:.82em;font-weight:600;color:var(--dim)}#singBook button:is(:hover:where(body:not(.touch) *),:focus-visible) :is(i,small){color:inherit}
 @media(max-width:760px){#sing{width:94vw}#singBook{top:212px;left:4vw}}
-@media(max-height:480px){#sing{width:min(560px,100vw - 380px)}#singBook{top:calc(var(--st) + 126px);left:50%;transform:translateX(-50%);width:min(36em,60vw);grid-template-columns:1fr 1fr}#singBook p{grid-column:1/-1}}
+@media(max-height:480px){#sing{width:min(560px,100vw - 380px)}#singBook{top:calc(var(--st) + 126px);left:calc(50% - 30px);transform:translateX(-50%);width:min(36em,60vw);grid-template-columns:1fr 1fr}#singBook p{grid-column:1/-1}}
 
 /* ---- What a player did that the whole city hears of (alarm.js). */
 #alert{position:fixed;z-index:6;left:50%;top:var(--st);transform:translateX(-50%);width:min(35em,94vw);padding:0 1.2em .9em;background:var(--ink);color:#fff;font:700 var(--hud)/1.4 DM,Arial}
@@ -237,7 +237,7 @@ body:not(.touch) #tasks>#jobStep>span{flex:1 0 100%}
 #alert header b{font-size:1.35em;font-weight:1000;letter-spacing:-.02em}#alert .meta{font-size:.85em}
 #alert p{margin:.7em 0 .8em;font:600 1.05em/1.4 DM,Arial;overflow-wrap:anywhere}
 #alert .row{display:flex;justify-content:flex-end;gap:.6em}
-#alert button{min-height:max(44px,2.4em);padding:.2em 1.5em;background:var(--line);color:#fff;font-weight:900;transform:skewX(-8deg)}#alert button.ok{background:var(--gold);color:var(--ink)}
+#alert button{min-height:max(44px,2.4em);margin:0;padding:.2em 1.5em;border-radius:0;background:var(--line);color:#fff;font-weight:900;transform:skewX(-8deg)}#alert button.ok{background:var(--gold);color:var(--ink)}
 #alert button:focus-visible{outline:3px solid #fff;outline-offset:2px}#alert button:disabled{opacity:.6;cursor:default}
 #alert.quake{animation:quakeMid .11s linear 14 alternate}@keyframes quakeMid{from{transform:translateX(calc(-50% - 4px))}to{transform:translateX(calc(-50% + 4px))}}
 
