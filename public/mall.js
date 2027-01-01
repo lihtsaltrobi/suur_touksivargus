@@ -242,7 +242,7 @@ function show(m){
     let d=1/0
     if(Math.abs(k-i)===1)for(const v of m.levels[Math.max(i,k)].voids||[])d=Math.min(d,Math.hypot(Math.max(v[0]-p.x,0,p.x-v[2]),Math.max(v[1]-p.z,0,p.z-v[3])))
     q.near=d<18;q.g.visible=d<50
-    for(const o of q.parts)o.g.visible=q.near&&o.near
+    for(const o of q.parts)o.g.visible=q.near&&o.near&&near(o,FAR) // not those by another well, a hall further on
   }
 }
 function prompts(m,rec,t){
