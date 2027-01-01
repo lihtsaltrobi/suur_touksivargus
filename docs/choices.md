@@ -113,7 +113,6 @@ the last line of each names the answers that were not given. On a phone six or m
 | `jasper` | 3 | Jasper: what he wants, where rarities are | a | done | a person |
 | `enn` | 2 | Pudeli-Enn and his bottles | a | done | a person |
 | `hangar` | 1 | Needi-Arvo in the airport's hangar: another line or enough | a | done | a person |
-| `plate-hunt` | 1 | the collectors of number plates: begin, ask for a hint, bye (B2223) | a | done | a person |
 | `kapajev` | 1 | Kapajev: how his trade goes | a | done | a person |
 | `boats` | 1 | the quay: which boat | b | at hand | the boats lie there; at the Linnahall one already gets into the one beside; the other quays would need all three moored |
 | `flight` | 1 | the plane tickets | a | done | the clerk names the flights; every answer costs, so none is marked |
@@ -162,6 +161,7 @@ the last line of each names the answers that were not given. On a phone six or m
 | `island-work` | 1 | the people of the islands ask for help | a | done | persons |
 | `lumi` | 4 | the janitor hands out a shovel, says what is left, takes it back; says once that one may found a firm (B2106) | a | done | persons |
 | `plough-street` | 7 | the clearing firm: a customer offers a contract or says what is wrong, one of the staff in the yard, whoever has turned up | a | done | persons (B2106) |
+| `night-plough` | 5 | the foreman of the plough's night round: hands out the tractor, says why there is no work now, what is left; whether to leave a street half done (B2280) | a | done | a person |
 | `waste` | 6 | Ülo Kolk hands out a round, says how it goes, takes it back, asks again over the radio; what to do with an odd find | a, b | done | a person; the find and giving up are at hand |
 | `waste-stations` | 3 | the attendant of a waste station: a trailer to sort, where rubbish lies in the woods, how it goes, giving up | a | done | persons (B2323) |
 | `waste-firm` | 1 | Ülo Kolk hears that one founds a firm of one's own | a | done | at hand (B2108) |
