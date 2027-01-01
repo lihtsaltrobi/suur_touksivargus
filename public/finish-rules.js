@@ -4,6 +4,12 @@
 let on=false
 export const finishing=()=>on
 export const begin=()=>{on=true}
+// The picture turned left for right (haul-view.js: a lorry's mirror and its camera at the back).
+export const turned={on:false}
+// How far a round patch of flare.js goes: a CSS circle reaches to the corner of its square.
+export const reach=Math.SQRT1_2
+// How strong one patch is at distance d from its middle, as a share of its size (flare.js's gradient: 1, .35 at 35 %, 0 at 70 %).
+export const patch=d=>{const q=d/reach;return q<.35?1-.65*q/.35:Math.max(0,.35*(.7-q)/.35)}
 // G.slowLook (slowmo-rules.js look()) in numbers: [saturation, contrast].
 export const slowed=look=>{const m=/saturate\(([\d.]+)\) contrast\(([\d.]+)\)/.exec(look||'');return m?[+m[1],+m[2]]:[1,1]}
 // The same arithmetic as the shader's, for the tests: CSS's filters and its soft light (Filter Effects 1, Compositing 1).

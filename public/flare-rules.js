@@ -27,9 +27,10 @@ export function strength(sun,seen,day){
 // The share of the patch in the middle of the sun that is the sun itself (B1206: the disc in the sky, white by day and
 // orange low down, its red always full). What stands before it, a wall, a tree or a cloud, is seen from its shaded side
 // and stays under that.
-export function seenIn(bytes){
+// dim: how much darker the picture read is than the sky was drawn (B2431: the dark corners are in it under our own renderer).
+export function seenIn(bytes,dim=1){
   let n=0,open=0
-  for(let i=0;i+2<bytes.length;i+=4){n++;if(bytes[i]>=250&&bytes[i+1]>=130)open++}
+  for(let i=0;i+2<bytes.length;i+=4){n++;if(bytes[i]>=250*dim&&bytes[i+1]>=130*dim)open++}
   return n?open/n:0
 }
 // The flare eases in and out over about a fifth of a second, so a passing branch does not make it blink.

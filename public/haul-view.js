@@ -5,12 +5,13 @@ import * as H from './haul-rules.js'
 import {guide} from './haul-art.js'
 import {view,job,t,atWheel} from './haul.js'
 import {nearby} from './shoulder.js'
+import {finishing,turned} from './finish-rules.js' // B2431
 import {inside} from './city.js'
 import {firstPerson} from './first-person.js'
 import {onFrame,G,seldom,p,w,camera,renderer,outside,floor} from './game.js'
 
 let flipped=false,arm=17
-function mirror(on){if(on===flipped)return;flipped=on;renderer.domElement.style.transform=on?'scaleX(-1)':''}
+function mirror(on){if(on===flipped)return;flipped=on;if(finishing()){turned.on=on;return}renderer.domElement.style.transform=on?'scaleX(-1)':''}
 view.on=n=>{if(!n){mirror(false);guide().visible=false}}
 function high(dt){
   if(firstPerson()||G.zoom>.02||w.game)return

@@ -6,17 +6,19 @@ import {T} from './art.js'
 import {pieces,at,inView,strength,seenIn,ease} from './flare-rules.js'
 import {sunDisc,daylightAt} from './clock.js'
 import {readback,surface} from './readback.js'
+import {finishing,corner} from './finish-rules.js' // B2431: our own renderer adds the pieces itself (finish.js)
+import {v as edge} from './vignette.js'
 import {onFrame,onDrawn,onSetup,testApi,G,p,camera,renderer,seldom} from './game.js'
 
 const layer=typeof document!=='undefined'?document.getElementById('flare'):null
-const v={sun:null,seen:0,shown:0,reads:0,off:''}
+export const v={sun:null,seen:0,shown:0,reads:0,off:''}
 const way=new T.Vector3(),eye=new T.Vector3()
 const pixels=readback(),patch=[[0,0,6,6]]
 let spots=[],gl=null,last=-1
 if(layer)spots=pieces.map(q=>{const i=document.createElement('i');i.style.background=`radial-gradient(circle,rgba(${q.color},1) 0%,rgba(${q.color},.35) 35%,rgba(${q.color},0) 70%)`;layer.append(i);return i})
 onFrame(1,()=>{ // B1982: before the drawing, as exposure.js
   const bytes=pixels.busy&&pixels.take()
-  if(bytes){v.seen=seenIn(bytes);v.reads++}
+  if(bytes){v.seen=seenIn(bytes,finishing()&&v.sun?.97-corner((v.sun.x+1)/2,(v.sun.y+1)/2,edge.now||0):1);v.reads++}
 })
 onFrame(522,dt=>{
   if(!layer)return
@@ -26,6 +28,7 @@ onFrame(522,dt=>{
   if(!inView(v.sun))v.seen=0
   const want=strength(v.sun,v.seen,day)
   v.shown=ease(v.shown,want,dt)
+  if(finishing()){if(layer.style.display!=='none')layer.style.display='none';return v.sun||v.shown>.01?undefined:seldom}
   if(v.shown<.01){if(layer.style.display!=='none')layer.style.display='none';return v.sun?undefined:seldom} // B1982: at night, indoors
   if(layer.style.display!=='block')layer.style.display='block' // the style sheet hides it until then
   const W=innerWidth,H=innerHeight

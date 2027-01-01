@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {slowed,saturate,contrast,soft,corner} from '../public/finish-rules.js'
+import {slowed,saturate,contrast,soft,corner,patch,turned} from '../public/finish-rules.js'
 import {look} from '../public/slowmo-rules.js'
 const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8'),near=(a,b)=>Math.abs(a-b)<1e-6
 test('the numbers of the slow moment are read from its look',()=>{
@@ -17,6 +17,11 @@ test('a grade of nothing changes nothing, and the corners alone are dark',()=>{
 test('the page lays nothing over the picture where the last pass does it',()=>{
   assert.match(read('grading.js'),/if\(finishing\(\)\)/);assert.match(read('vignette.js'),/if\(finishing\(\)\)/)
   assert.match(read('finish.js'),/if\(!isWebGPU\(renderer\)\)return\n  begin\(\)/)
+})
+test('the flare\'s round patches fade as the page\'s gradient does, and a lorry\'s mirror is turned in the pass',()=>{
+  const r=Math.SQRT1_2;assert.ok(near(patch(0),1)&&near(patch(.35*r),.35)&&near(patch(.7*r),0)&&patch(1)===0)
+  assert.match(read('flare.js'),/,1\) 0%[^`]*\.35\) 35%[^`]*,0\) 70%/);assert.equal(turned.on,false)
+  assert.match(read('haul-view.js'),/if\(finishing\(\)\)\{turned\.on=on/)
 })
 test('the style sheet and the pass have the same corners',()=>{
   assert.match(read('style.css'),/#vignette\{[^}]*ellipse 80% 78% at 50% 50%,transparent 55%/);assert.match(read('finish.js'),/vec2\(\.8,\.78\)/)
