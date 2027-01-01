@@ -72,6 +72,18 @@ function bogs(json,t,line){
   }
   return out
 }
+// The other boardwalks within reach of the way: spurs, short cuts. Ours too, so that there is one kind of boardwalk on the spot.
+function spurs(json,t,way){
+  const on=([x,z])=>way.some(([u,v],i)=>{if(!i)return false;const [a,b]=way[i-1],dx=u-a,dz=v-b,l=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/l));return Math.hypot(x-a-dx*f,z-b-dz*f)<1.5}),out=[]
+  for(const w of json.elements){
+    if(w.type!=='way'||t.osm.no?.includes(w.id)||!foot.has(w.tags?.highway)||w.tags.highway==='steps'||kindOf(w.tags)!=='boards'||!/boardwalk|yes/.test(w.tags.bridge||'boardwalk'))continue
+    const g=w.geometry.map(q=>project([q.lon,q.lat]));if(!g.some(([x,z])=>way.some(([u,v])=>Math.hypot(u-x,v-z)<400)))continue
+    let run=[];const end=()=>{if(run.length>1)out.push(simplify(run.map(p=>inverse(...p).map(v=>+v.toFixed(6))),.25));run=[]}
+    for(let i=1;i<g.length;i++){const m=[(g[i][0]+g[i-1][0])/2,(g[i][1]+g[i-1][1])/2];if(on(g[i-1])&&on(m)&&on(g[i])){end();continue}if(!run.length)run.push(g[i-1]);run.push(g[i])}
+    end()
+  }
+  return out
+}
 const inRing=(ring,[x,z])=>{let c=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const [a,b]=ring[i],[u,v]=ring[j];if(b>z!==v>z&&x<(u-a)*(z-b)/(v-b)+a)c=!c}return c}
 // The way in stretches of one kind each, every one simplified by itself: {line: [[lon,lat]…], kinds: [[index of its first point, kind]…]}.
 function packed({points,kinds}){
@@ -88,9 +100,9 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const {files}=await import('../public/hike-list.js'),only=process.argv.slice(2),out={...(await import('../public/hike-lines.js').catch(()=>({default:{}}))).default};delete out.source
   for(const t of files){
     if(only.length&&!only.includes(t.id))continue
-    const json=await fetched(t),way=route(json,t.osm.via),p=packed(way);out[t.id]={...p,bogs:bogs(json,t,way.points)}
+    const json=await fetched(t),way=route(json,t.osm.via),p=packed(way);out[t.id]={...p,more:spurs(json,t,way.points),bogs:bogs(json,t,way.points)}
     const l=way.points.reduce((s,q,i)=>i?s+Math.hypot(q[0]-way.points[i-1][0],q[1]-way.points[i-1][1]):0,0)
-    console.log(t.id,Math.round(l)+' m,',p.line.length,'points,',p.kinds.map(([i,k])=>i+' '+k).join(', '),'· bogs',out[t.id].bogs.map(b=>b.length).join(' '))
+    console.log(t.id,Math.round(l)+' m,',p.line.length,'points,',p.kinds.map(([i,k])=>i+' '+k).join(', '),'· spurs',out[t.id].more.length,'· bogs',out[t.id].bogs.map(b=>b.length).join(' '))
   }
   writeFileSync(new URL('../public/hike-lines.js',import.meta.url),'// Made by tools/fetch-hikes.mjs: © OpenStreetMap contributors, ODbL 1.0, via the Overpass API. Do not write it by hand.\nexport default {\n'+Object.entries(out).map(([k,v])=>k+':'+JSON.stringify(v)).join(',\n')+'\n}\n')
 }

@@ -15,14 +15,14 @@ import {onDeck} from './hike-ground.js'
 
 export const CELL=1.35,far=[40,34,24,15],MOST=560,WOOD=15
 const leaf=(s,x,y,z,a,l,w,up,c,k=1)=>{const u=Math.cos(a),v=Math.sin(a);s.tri([x-v*w,y,z+u*w],[x+v*w,y,z-u*w],[x+u*l,y+up,z+v*l],c,k);s.tri([x+v*w,y,z-u*w],[x-v*w,y,z+u*w],[x+u*l,y+up,z+v*l],c,k*.8)}
-const dome=(s,R,h,c,c2,n=7)=>{const r=s.r,A=Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n,q=R*(.8+.4*r());return [Math.cos(a)*q,-.06,Math.sin(a)*q]}),B=A.map(([x,,z])=>[x*.62,h*(.75+.3*r()),z*.62]);for(let i=0;i<n;i++){const j=(i+1)%n;s.quad(A[j],A[i],B[i],B[j],i%3?c:c2,.8+.3*r());s.tri(B[j],B[i],[0,h*1.08,0],i%2?c:c2,.95+.2*r())}}
+const dome=(s,R,h,c,c2,n=7)=>{const r=s.r,A=Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n,q=R*(.8+.4*r());return [Math.cos(a)*q,-.06,Math.sin(a)*q]}),B=A.map(([x,,z])=>[x*.7,h*(.6+.2*r()),z*.7]);for(let i=0;i<n;i++){const j=(i+1)%n;s.quad(A[j],A[i],B[i],B[j],i%3?c:c2,.8+.3*r());s.tri(B[j],B[i],[0,h*1.08,0],i%2?c:c2,.95+.2*r())}}
 const bush=(s,n,R,h,c,k=1)=>{for(let i=0;i<n;i++){const a=i*2.4,d=R*Math.sqrt((i+.3)/n),x=Math.cos(a)*d,z=Math.sin(a)*d,y=h*(.55+.5*s.r())*(1-.35*d/R);for(let j=0;j<3;j++)leaf(s,x,y*.35,z,a+j*2.1+s.r(),.13+.05*s.r(),.055,y*.65,Array.isArray(c)?c[(i+j)%c.length]:c,k*(.8+.4*s.r()))}}
 const dots=(s,n,R,y,c,d=.035)=>{for(let i=0;i<n;i++){const a=i*2.4+1,q=R*Math.sqrt((i+.5)/n);s.box(c,Math.cos(a)*q,y*(.8+.4*s.r()),Math.sin(a)*q,d,d,d,a)}}
 // What each looks like by the season; null: under the snow.
 const shapes={
-  matas:(s,t)=>dome(s,.55,.3,t==='winter'?K.colours.snow:t==='autumn'?0x8c4a34:0x8a7a3c,t==='winter'?0xe3e9ee:0x6d7a38),
+  matas:(s,t)=>dome(s,.42,.24,t==='winter'?K.colours.snow:t==='autumn'?0x8c4a34:0x8a7a3c,t==='winter'?0xe3e9ee:0x6d7a38),
   kanarbik:(s,t)=>bush(s,11,.42,t==='winter'?.2:.34,t==='winter'?[0x6d5a4a,0x7c6a5a]:t==='summer'||t==='autumn'?[0x9a5f8e,0x54663a,0x87507c]:[0x5d6a3c,0x6b5a40]),
-  villpea:(s,t)=>{if(t==='winter')return;for(let i=0;i<9;i++){const a=i*2.4,d=.3*Math.sqrt(i/9),x=Math.cos(a)*d,z=Math.sin(a)*d,h=.3+.16*s.r();leaf(s,x,0,z,a,.1,.014,h,0x7c8a4a);if(t!=='autumn'&&i%3!==2){s.box(0xf4f2ea,x*1.3+.03,h+.03,z*1.3,.055,.07,.055,a,.2)}}},
+  villpea:(s,t)=>{if(t==='winter')return;for(let i=0;i<9;i++){const a=i*2.4,d=.3*Math.sqrt(i/9),x=Math.cos(a)*d,z=Math.sin(a)*d,h=.3+.16*s.r();leaf(s,x,0,z,a,.1,.014,h,0x7c8a4a);if(t!=='autumn'&&i%3!==2){s.box(0xf4f2ea,x*1.3+.03,h+.03,z*1.3,.042,.055,.042,a,.2)}}},
   sookail:(s,t)=>{bush(s,9,.34,.46,t==='winter'?[0x4b5334,0x6a4f38]:[0x3f5a34,0x4d6a3a,0x7a5636]);if(t==='spring'||t==='summer')dots(s,6,.26,.47,0xf1efe4,.07)},
   johvikas:(s,t)=>{if(t==='winter')return;dome(s,.42,.1,0x7f8d42,0x9a5a3c,6);dots(s,t==='autumn'?13:6,.34,.11,t==='spring'?0xe2a3b4:0xb3202c,.036)},
   huulhein:(s,t)=>{if(t==='winter'||t==='autumn')return;dome(s,.26,.05,0xa9a24e,0x8f9a44,6);for(let i=0;i<4;i++){const a=i*1.6,x=Math.cos(a)*.13,z=Math.sin(a)*.13;for(let j=0;j<5;j++)leaf(s,x,.055,z,j*1.257+i,.07,.016,.03,j%2?0xc43a2c:0xd9683a);s.box(0xe9e2d4,x,.2,z,.014,.28,.014)}},
@@ -44,7 +44,7 @@ export function pick(mix,i,j){
 // Of the cells at d metres, those with a lot under this are shown; 1 close by.
 export const shown=(d,most)=>d<most*.4?1:Math.max(0,1-(d-most*.4)/(most*.6))**1.3
 
-const meshes=new Map(),cells=new Map();let season='',at=null,job=null,drawn=0
+const meshes=new Map(),cells=new Map();let season='',at=null,job=null,drawn=0,missing=false
 function meshOf(kind){
   if(meshes.has(kind))return meshes.get(kind)
   const s=new K.Sheet();s.frame(0,0,0,0);shapes[kind](s,now.season);let m=null
@@ -70,21 +70,22 @@ function cellAt(i,j){
 const m4=new T.Matrix4(),q4=new T.Quaternion(),up=new T.Vector3(0,1,0),v=new T.Vector3(),size=new T.Vector3()
 // The rows of cells round x,z, a few in each frame; then all of it is written at once.
 function* gather(x,z,most){
+  missing=false
   const r=Math.ceil(most/CELL),I=Math.floor(x/CELL),J=Math.floor(z/CELL),lists=new Map()
   for(let j=J-r;j<=J+r;j++){
     for(let i=I-r;i<=I+r;i++){
       const d=Math.hypot((i+.5)*CELL-x,(j+.5)*CELL-z);if(d>most)continue
-      const key=i*4194304+j;let c=cells.get(key);if(c===undefined){c=cellAt(i,j);if(c!==undefined)cells.set(key,c)}
+      const key=i*4194304+j;let c=cells.get(key);if(c===undefined){c=cellAt(i,j);if(c!==undefined)cells.set(key,c);else missing=true}
       if(!c)continue
       const part=shown(d,most);if(c.lot>=part)continue
-      let l=lists.get(c.kind);if(!l)lists.set(c.kind,l=[]);if(l.length<MOST)l.push(c,Math.min(1,(part-c.lot)*6+.25))
+      let l=lists.get(c.kind);if(!l)lists.set(c.kind,l=[]);if(l.length<MOST*2)l.push(c,Math.min(1,(part-c.lot)*6+.25))
     }
     if((j-J+r)%3===2)yield
   }
   drawn=0
   for(const [kind,l] of lists){
     const m=meshOf(kind);if(!m)continue
-    let n=0;for(let i=0;i<l.length&&n<MOST;i+=2){const c=l[i],k=c.k*l[i+1];m.setMatrixAt(n++,m4.compose(v.set(c.x,c.y,c.z),q4.setFromAxisAngle(up,c.a),size.set(k,k,k)))}
+    let n=0;for(let i=0;i<l.length;i+=2){const c=l[i],k=c.k*l[i+1];m.setMatrixAt(n++,m4.compose(v.set(c.x,c.y,c.z),q4.setFromAxisAngle(up,c.a),size.set(k,k,k)))}
     m.count=n;m.visible=n>0;m.instanceMatrix.needsUpdate=true;if(n)drawn++
   }
   for(const [kind,m] of meshes)if(m&&!lists.has(kind)){m.count=0;m.visible=false}
@@ -99,8 +100,8 @@ onFrame(493.84,()=>{
   const most=far[Math.min(3,G.quality||0)]
   // Flying or driving past, nobody sees a cranberry.
   if(p.y>t.height(p.x,p.z)+25){if(at)bare();return seldom}
-  // Cells whose tile was not built yet are asked for again after a while.
-  if(at&&at.most===most&&Math.hypot(at.x-p.x,at.z-p.z)<4&&(at.again===0||G.elapsed<at.again))return
-  at={x:p.x,z:p.z,most,again:at?.built===town.changes?0:G.elapsed+1.5,built:town.changes};job=gather(p.x,p.z,most)
+  if(at&&at.most===most&&Math.hypot(at.x-p.x,at.z-p.z)<4&&(!missing||--at.again>0))return
+  // Cells whose tile was not built yet are asked for again twenty frames later.
+  at={x:p.x,z:p.z,most,again:20};job=gather(p.x,p.z,most)
 })
 testApi({hikePlants:{get shown(){return Object.fromEntries([...meshes].filter(([,m])=>m?.visible).map(([k,m])=>[k,m.count]))},get draws(){return drawn},get triangles(){return Object.fromEntries([...meshes].filter(([,m])=>m).map(([k,m])=>[k,m.geometry.attributes.position.count/3]))}}})

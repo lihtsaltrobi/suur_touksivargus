@@ -2,7 +2,7 @@
 export default {
   id:'viru',name:'Viru raba õpperada',short:'Viru raba',where:'Lahemaa, Kolga lähedal',
   say:'Üle raba laudteel. Poolel teel on vaatetorn, kaugemas otsas vana turbavõtu serv.',
-  osm:{via:[[51272,-3827],[51427,-3826],[51572,-3982],[51627,-3985],[52123,-4283],[52593,-4718],[52524,-5615]]},
+  osm:{no:[1210413697],via:[[51272,-3827],[51427,-3826],[51572,-3982],[51627,-3985],[52123,-4283],[52593,-4718],[52524,-5615]]},
   // From the tower on the boardwalk is narrow and laid lengthwise.
   deck:{wide:1.7,lay:'across',then:[[[52145,-4281],{wide:1.05,lay:'along'}]]},
   mark:{colour:0x2f8f4e,every:150},

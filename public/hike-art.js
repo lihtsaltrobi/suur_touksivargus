@@ -25,12 +25,13 @@ const km=t=>(t.length/1000).toFixed(1).replace('.',',')+' km'
 function mark(s,q,y,colour,snow){s.frame(q.x,y,q.z,q.a);s.box(DARK,0,.5,0,.1,1.15,.1);s.box(colour,0,.92,0,.115,.16,.115);if(snow)s.box(K.colours.snow,0,1.1,0,.13,.06,.13)}
 // A learning board: a slanted panel on two posts, low enough for a child. +z is the side one reads it from.
 function stand(s,snow){
-  for(const e of [-1,1])s.box(DARK,e*.42,.48,-.06,.09,1.3,.09)
+  for(const e of [-1,1])s.box(DARK,e*.42,.36,-.14,.09,1.3,.09)
   const P=(u,v)=>[u*.56,1.02+v*.26,-.02-v*.17],o=.035
   s.quad(P(-1,-1),P(1,-1),P(1,1),P(-1,1),PANEL);s.quad(P(1,-1),P(-1,-1),P(-1,1),P(1,1),DARK,.8)
-  const T=(u0,u1,v0,v1,c,k=1)=>{const q=(u,v)=>{const [x,y,z]=P(u,v);return [x,y+o*.54,z+o*.84]};s.quad(q(u0,v0),q(u1,v0),q(u1,v1),q(u0,v1),c,k)}
+  const on=(e,u,v)=>{const [x,y,z]=P(u,v);return [x,y+e*.54,z+e*.84]},T=(u0,u1,v0,v1,c,e=o)=>s.quad(on(e,u0,v0),on(e,u1,v0),on(e,u1,v1),on(e,u0,v1),c)
   // A drawn corner and lines of words, too small to read from afar: E reads them.
-  T(-.92,-.2,-.86,.3,0xd8cfae);T(-.8,-.55,-.7,-.1,0x6f8d46);T(-.5,-.3,-.7,.1,0x8a6a4a)
+  T(-.92,-.2,-.86,.3,0xd8cfae);T(-.59,-.53,-.74,-.45,0x8a6a4a,.045)
+  for(const v of [-.55,-.3,-.05])s.tri(on(.05,-.78+(v+.55)*.16,v),on(.05,-.34-(v+.55)*.16,v),on(.05,-.56,v+.32),0x6f8d46)
   for(let i=0;i<5;i++)T(-.1,.9-(i===4?.4:0),.22-i*.22,.3-i*.22,0xd9dccb)
   if(snow)s.box(K.colours.snow,0,1.31,-.2,1.16,.05,.1)
 }
@@ -105,6 +106,7 @@ export function bogPine(s,x,y,z,tall,r,snow,far=false){
     for(let k=0;k<sides;k++){const o=P[(k+1)%sides];s.tri(P[k],top,o,snow&&k%3?K.colours.snow:C,.86+.34*r());s.tri(P[k],o,low,C,.66)}
   }
 }
+const MOSS=[0x6e5338,0x73653a,0x5f6a3a,0x6c743f,0x596036,0x7b7447]
 // Pines stand in belts with open moss between them: a slow wave over the bog, 0 open to 1 thick.
 const belt=(x,z)=>{const v=.5+.28*Math.sin(x/37+Math.sin(z/53)*1.7)+.28*Math.sin(z/29+Math.sin(x/61)*2.1);return Math.max(0,Math.min(1,v))}
 // The pines of the bog's cells on this tile, fewer and plainer far from the trail, in its sheet: no draw call of their own.
@@ -112,7 +114,12 @@ function* pines(t,s,ground,snow){
   for(let j=0;j<30;j++)for(let i=0;i<30;i++){
     if(+t.cover?.[j*30+i]!==BOG)continue
     const X=t.x-150+i*10,Z=t.z-150+j*10,r=K.random((X*7919^Z*104729)>>>0||1);r();r()
-    const close=nearTrail(t,X+5,Z+5,75),thick=belt(X,Z),n=Math.floor((close?2.6:1)*thick+r())
+    const close=nearTrail(t,X+5,Z+5,75),thick=belt(X,Z),n=Math.floor((close?2.6:1.5)*thick+r())
+    // Moss in patches, red, green and straw, flat on the ground: what one sees of a bog from its tower.
+    if(!snow&&r()<.8){
+      const x=X+10*r(),z=Z+10*r(),R=1.4+3.4*r(),c=MOSS[Math.floor(r()*MOSS.length)],a0=r()*6,P=Array.from({length:7},(_,q)=>{const a=a0-q*.8976,o=R*(.7+.5*r()),u=x+Math.cos(a)*o,v=z+Math.sin(a)*o*.75;return [u,ground(u,v)+.05,v]})
+      if(!waterbed(t,x,z)&&P.every(([u,,v])=>!waterbed(t,u,v)&&!waysBy(t.ways,u,v).some(w=>nearer(w.line,u,v,w.width/2+.3)))){s.frame();const m=[x,ground(x,z)+.06,z];for(let q=0;q<7;q++)s.tri(P[q],P[(q+1)%7],m,c,.9+.2*r())}
+    }
     for(let k=0;k<n;k++){
       const x=X+.5+9*r(),z=Z+.5+9*r(),tall=.7+(.8+2.1*thick)*r()
       if(waterbed(t,x,z)||waterbed(t,x+.9,z)||waterbed(t,x-.9,z)||among(t.keep,x,z)||waysBy(t.ways,x,z).some(w=>nearer(w.line,x,z,w.width/2+1)))continue
@@ -146,7 +153,7 @@ floors.push(function* rajad(t){
     for(const b of trail.boards)if(owns(b.x,b.z)){
       // On a deck the board stands at the deck's height, its posts reach down.
       const deck=trail.kindAt(b.on)==='boards',y=deck?top(trail.place(b.on).x,trail.place(b.on).z):ground(b.x,b.z)
-      s.frame(b.x,y,b.z,b.a);stand(s,snow);if(deck)for(const e of [-1,1])s.box(DARK,e*.42,-.45,-.06,.09,.9,.09)
+      s.frame(b.x,y,b.z,b.a);stand(s,snow);if(deck)for(const e of [-1,1])s.box(DARK,e*.42,-.55,-.14,.09,.9,.09)
       const g=group(t.g,b.x,y,b.z,b.a),m=sign(g,b.title,0,1.235,-.125,1,.085,'#3c5a3e','#ffffff');m.rotation.x=-.58
       t.props.push(slab(b.x,b.z,1,.2,y+1.3,b.a));t.keep.push([b.x,b.z,1.5])
     }

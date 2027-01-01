@@ -43,6 +43,8 @@ function build(f){
   {const q=t.place(4);t.head={x:q.x-q.dz*2.1,z:q.z+q.dx*2.1,a:Math.atan2(q.dz,-q.dx)}}
   // What carries one: pieces no longer than STEP, the same from whichever tile one asks.
   t.pieces=[];for(const s of t.spans)if(s.kind==='boards'||s.kind==='steps')for(const [a,b] of cuts(t,s.a,s.b))t.pieces.push(pieceOf(t.place(a),t.place(b),t.deckAt((a+b)/2),t.id))
+  // The map's other boardwalks beside it (fetch-hikes.mjs spurs).
+  for(const l of raw.more||[]){const P=l.map(project);for(let i=1;i<P.length;i++){const [a,b]=P[i-1],[u,v]=P[i],n=Math.max(1,Math.ceil(Math.hypot(u-a,v-b)/STEP)),at=f=>({x:a+(u-a)*f,z:b+(v-b)*f});for(let k=0;k<n;k++)t.pieces.push(pieceOf(at(k/n),at((k+1)/n),{wide:Math.min(1.2,f.deck.wide),lay:f.deck.lay},t.id))}}
   if(t.tower)for(const l of t.tower.link)t.pieces.push(l)
   return t
 }
@@ -165,7 +167,8 @@ export function clean(v){
 export function ours(way,h){
   if(!(way.width<4)||!way.line?.length)return false
   if(way.bridge!==true&&!/laudtee/i.test(way.name||''))return false
-  return h.trails.some(t=>way.line.every(([x,z])=>{const q=t.near(x,z);return q.d<2.5&&t.kindAt(q.at)==='boards'||t.tower&&Math.hypot(x-t.tower.x,z-t.tower.z)<t.tower.reach+6}))
+  return h.trails.some(t=>way.line.every(([x,z])=>{if(t.tower&&Math.hypot(x-t.tower.x,z-t.tower.z)<t.tower.reach+6)return true
+    return t.pieces.some(p=>{const a=(x-p.x)*p.dx+(z-p.z)*p.dz;return a>-2&&a<p.l+2&&Math.abs((z-p.z)*p.dx-(x-p.x)*p.dz)<2})}))
 }
 // The bog's own class of land cover on a tile's grid (landcover-rules.js): its open ground, not the woods in it.
 export function bogCover(grid,h,x0,z0,cls,keep){
