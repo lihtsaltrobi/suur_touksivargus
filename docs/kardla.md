@@ -14,7 +14,7 @@ The best known places of Hiiumaa's town (B2378), each on its own outline and in 
 
 * A house is drawn in its own frame: `u` along its front, `v` out of the front, `y` up from its floor. `parts` in `kardla-place.js` are its solids in the same frame; a test compares the two, so change both.
 * A new place is a line in `houses` and a function of the same name.
-* The church is an entry of the archive of churches (`server/churches.mjs`); `landmark.js` leaves that one to `kardla-houses.js`. In the far skyline it is still the general one.
+* The church is an entry of the archive of churches (`server/churches.mjs`); `landmark.js` leaves that one to `kardla-houses.js`. There is no far figure of it: `public/skyline.bin` holds Tallinn and Tartu only.
 * The floating piers and the yachts are the game's own (`ships-rules.js`), so one can walk on them and lie beside them.
 * Shop names on signs are made up. `tests/kardla.test.mjs` checks it all.
 
