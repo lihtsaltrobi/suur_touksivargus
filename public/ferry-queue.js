@@ -71,12 +71,14 @@ function drop(c){
 
 // ---- What stands in its way. Everybody and everything the traffic heeds, where it is now, as boxes; who touches it from behind or beside is let be.
 const list=[],who=[],q1={},q2={}
-function boxes(x,z,y,r,car){
+// clock: for one that goes by the plan those that do too are no matter: the plan has them clear of each other.
+const byPlan=o=>{const c=o.of?.ferry;return !!c&&!c.st&&!c.loose&&!o.of.crash}
+function boxes(x,z,y,r,car,clock=false){
   about.n=0;who.length=0
   const add=(o,x,z,a,long,wide)=>{if(about.n<48){who[about.n]=o;box(x,z,a,long,wide)}}
   nearbyPeople(town.about.obstacles||[],x,z,r,list)
   for(const o of list){
-    if(o.stop!==undefined||o.claim||o.sweep!==undefined||o.of===car||Math.abs((o.y??y)-y)>1.9)continue
+    if(o.stop!==undefined||o.claim||o.sweep!==undefined||o.of===car||Math.abs((o.y??y)-y)>1.9||clock&&byPlan(o))continue
     if(!o.ride){add(o,o.x,o.z,0,MAN,MAN);continue}
     const size=hulls[typeof o.ride==='string'?o.ride:o.of?.type||o.type]?.size;add(o,o.x,o.z,o.a??0,size?size[1]/2+.05:o.half??2.35,size?size[0]/2+.05:.95)
   }
@@ -88,7 +90,7 @@ function boxes(x,z,y,r,car){
 let hit=null
 function room(o,c,st,q,t,reach){
   const way=wayFor(o,c,st.l,st.p||st.n?st:null),{car}=c,half=c.half+.1,wide=c.side+.16,y=c.y;hit=null
-  const fx=-Math.sin(q.a),fz=-Math.cos(q.a);boxes(q.x+fx*reach/2,q.z+fz*reach/2,y,reach/2+c.half+4,car)
+  const fx=-Math.sin(q.a),fz=-Math.cos(q.a);boxes(q.x+fx*reach/2,q.z+fz*reach/2,y,reach/2+c.half+4,car,!c.st)
   if(!about.n)return Infinity
   let but=0
   for(;;){
@@ -179,13 +181,13 @@ function drive(o,c,t,dt,deck){
       if(c.lead)tell(o,c,t);return show(c,t,true)
     }
   }
-  const q=poseOf(o,c,st||is,t,q1),near=Math.hypot(q.x-p.x,q.z-p.z),lead=near<REAL[1]&&leading(c,q.x,q.z)
+  const q=poseOf(o,c,st||is,t,q1),near=Math.hypot(q.x-p.x,q.z-p.z),lead=(near<REAL[1]||!!st?.done)&&leading(c,q.x,q.z)
   if(car&&near<REAL[0]){
     // It looks ahead as far as it needs to stop, and before it sets off.
     const v=(st||is).v,sets=st?st.s>0||t>=startsAt(o,c,st):is.v>.05||is.since>-.3&&is.since<1
     if(lead&&!is?.done&&!st?.done&&(sets||v>.05)){
       const reach=v*v/6+v*.5+2.6,free=room(o,c,st||is,q,t,reach)
-      if(!st&&free<Infinity&&Math.sqrt(6.4*Math.max(0,free-.35))<Math.max(v-.4,.5))st=own(o,c,t,is)
+      if(!st&&free<Infinity&&Math.sqrt(6.4*Math.max(0,free-.35))<Math.max(v-.4,.5)){st=own(o,c,t,is);c.why=hit}
       if(st)c.free=free
       waits(o,c,st,q,t,dt,free)
     }else if(st)c.free=Infinity
@@ -196,7 +198,7 @@ function drive(o,c,t,dt,deck){
       for(let n=0;st.t+H<=t&&n<40;n++)step(o,c,st,H,c.free??Infinity,back)
       if(st.t+H<=t)onTo(o,c,st,t)
       const go=!(c.free<1.5+st.v*st.v/6.4);if(go!==c.go){c.go=go;c.goAt=t}
-      if(onPlan(o,c,st,t)){drops(c);st=null}else tell(o,c,t)
+      if(onPlan(o,c,st,t)||st.done&&c.hidden){drops(c);st=null}else tell(o,c,t)
     }else onTo(o,c,st,t,c.go)
     if(st){const ahead=Math.max(0,Math.min(H,t-st.t)),s=st.s;st.s=Math.max(0,st.s+st.v*ahead);poseOf(o,c,st,t,q);st.s=s}
     else poseOf(o,c,planned(o,c,t,plan),t,q)
@@ -346,5 +348,5 @@ function passing(y){
   }
   return {gates,over}
 }
-testApi({ferryQueue:{trips,lists,due,tell:()=>words,cars:()=>[...trips.values()].flatMap(o=>o.cars.filter(c=>c.x!==undefined&&c.is).map(c=>({id:c.id,key:c.key,type:c.type,color:c.color,x:c.x,y:c.y,z:c.z,a:c.a,v:c.v,is:c.is,l:(c.st||{}).l,st:c.st&&{...c.st},lead:c.lead,deck:!!c.deck,real:!!c.car,stuck:c.stuck||0,i:c.i,trip:o.key}))),
+testApi({ferryQueue:{trips,lists,due,tell:()=>words,cars:()=>[...trips.values()].flatMap(o=>o.cars.filter(c=>c.x!==undefined&&c.is).map(c=>({id:c.id,key:c.key,type:c.type,color:c.color,x:c.x,y:c.y,z:c.z,a:c.a,v:c.v,is:c.is,l:(c.st||{}).l,st:c.st&&{...c.st},lead:c.lead,deck:!!c.deck,real:!!c.car,stuck:c.stuck||0,why:c.why&&{...c.why.of?{car:c.why.of.ferry?c.why.of.ferry.i:c.why.of.id}:{},kind:c.why.kind,ride:c.why.ride,x:c.why.x,z:c.why.z,y:c.why.y,keys:Object.keys(c.why).join()},i:c.i,trip:o.key}))),
   get gone(){return [...gone]},planned,poseOf,meshes:()=>[whole,plain].map(m=>m?.meshes)}})
