@@ -46,7 +46,8 @@ export const nameOf=n=>n>=FIRST?called(def(),n):n===m?'sina':mates.find(q=>q.m==
 const body=n=>n>=FIRST?bodyOf(n):n===m?G.actors.get('me'):G.actors.get(mates.find(q=>q.m===n)?.id)
 const mate=n=>{const id=mates.find(q=>q.m===n)?.id;return id?w.others.find(q=>q.id===id):null}
 const aboard=()=>!!G.passenger?.r.special // B2014
-const cab=()=>!!def()?.owner&&!!p.ride&&!p.seat&&Math.abs(p.speed||0)<1.5&&!w.game&&!down() // B2109: in the cab of a lorry that stands
+const parked=()=>!!p.ride&&!p.seat&&Math.abs(p.speed||0)<1.5&&!w.game&&!down()
+const cab=()=>!!def()?.owner&&parked() // B2109: in the cab of a lorry that stands
 const free=()=>!w.game&&(onFoot(p)||aboard())&&!G.heli&&!G.boat&&!down()
 export const join=()=>send({join:true}),leave=()=>send({out:true})
 export const start=id=>send({start:id})
@@ -198,7 +199,7 @@ function line(){
   if(v.film)return v.film.end-net.now()<700?'':'Oota, teised vaatavad stseeni · '+secs(v.film.end-net.now()) // B2013
   const d=part()
   if(!d)return def().title
-  const more=cab()&&(d.kind==='carry'||d.kind==='use'||d.kind==='hold'&&!d.ride)?'tule autost välja':does[d.kind].line(v.s,d)
+  const more=(cab()||def().side&&parked())&&(d.kind==='carry'||d.kind==='use'||d.kind==='hold'&&!d.ride)?'tule autost välja':does[d.kind].line(v.s,d)
   return order(d.text,d.kind==='choose')+(more?' · '+more:'')
 }
 function hud(){

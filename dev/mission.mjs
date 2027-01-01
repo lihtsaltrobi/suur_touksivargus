@@ -5,7 +5,7 @@
 //        [--step 2]   begins at a later step, to look at that one only
 //        [--skip]     everybody skips the shared scenes (B2013); else they are watched to the end, and it is said how far apart the pages are
 //        [--every 6]  a picture every so many seconds, of each page in turn (B2014)
-//        [--renderer webgpu|webgl]
+//        [--renderer webgpu|webgl|own]
 //        [--hands]    walks, presses and answers with real keys (with --phone: real fingers); the heading, the driving and any way over 25 m are the bot's (B2109)
 //        [--look]     every picture looks at who or what the part is about (B2109)
 //        [--pick kapp=peida,raamat=loe]  what is chosen where it is asked (B2109), else the first answer
@@ -42,7 +42,7 @@ const json=async(k,i,j)=>JSON.parse(gunzipSync(await data(k,i,j))),free=groundKe
 for(const t=Date.now();Date.now()-t<15e3&&!free.ready([def.start,...def.steps.map((s,i)=>cpOf(def,i))]);)await sleep(50)
 free.drive(def.start,{x:def.start.x+100,z:def.start.z});await sleep(600)
 if(o.shots)mkdirSync(o.shots,{recursive:true})
-const {browser}=real?await launch({webgpu:o.renderer==='webgpu'}):{},errors=[],bad=[],names=['Mari','Jaan','Liis','Peeter','Kati','Uku']
+const {browser}=real?await launch({webgpu:o.renderer!=='webgl'}):{},errors=[],bad=[],names=['Mari','Jaan','Liis','Peeter','Kati','Uku']
 const say=(ok,text)=>{console.log((ok?'ok   ':'BAD  ')+text);if(!ok)bad.push(text);return ok}
 let shot=0
 // Which of the answers on the screen it is: what is not offered is not there. Without --pick the first one.
@@ -106,7 +106,7 @@ async function page(i){
           Object.assign(been,{t,x:g.p.x,z:g.p.z})}
         window.wish=!far?'':been.side>0?'D':been.side<0?'A':q.slow||l<3?'walk':'run';return
       }
-      if(padded&&!q.ride){ // the stick, as far as it is to go; a wall in the way is gone round by a step aside
+      if(padded&&!q.ride){g.p.ride='' // the stick, as far as it is to go; a wall in the way is gone round by a step aside
         const far=l>q.near;g.p.a+=Math.atan2(Math.sin(Math.atan2(-x,-z)-g.p.a),Math.cos(Math.atan2(-x,-z)-g.p.a))*.4
         const been=window.been??={t,x:g.p.x,z:g.p.z,side:0};if(t-been.t>700){been.side=far&&Math.hypot(g.p.x-been.x,g.p.z-been.z)<.4?(been.side>0?-1:1):0;Object.assign(been,{t,x:g.p.x,z:g.p.z})}
         __pad.axes[0]=far?been.side*.8:0;__pad.axes[1]=far?q.slow||l<3?-.6:been.side?-.5:-1:0;return
