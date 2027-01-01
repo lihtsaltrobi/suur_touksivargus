@@ -12,8 +12,9 @@ import {beamOn,beamRecord,bentTo,beacon,beaconAt,beacons} from '../public/light-
 import {model,toneOf} from '../public/street-model.js'
 import {cars} from '../public/car-types.js'
 import {faceAt,FAR,groundNear} from '../public/lamp-rules.js'
+import {roll} from '../public/light-rules.js'
 import {scatterFrom} from '../public/volfog-rules.js'
-import {lampOn,CAR,carShare,nearest} from '../public/near-light-rules.js'
+import {lampOn,CAR,LAMP,SIGNS,carShare,nearest} from '../public/near-light-rules.js'
 import '../public/patrol.js'
 import '../public/hatch-art.js'
 
@@ -169,5 +170,24 @@ test('B2410: the glass of a street lamp tells where in it each corner lies, its 
     assert.ok(areas.length>1)
     for(const a of areas){assert.equal(toneOf(a)[3],1);assert.equal(Math.round(toneOf(a)[2]/40),look)}
     assert.deepEqual([...new Set(areas.map(a=>a.tone[1]))].sort((x,y)=>x-y).filter(v=>v===0||v===255),[0,255])
+  }
+})
+test('B2410: no lamp burns a wall white, however near it stands, and from three metres on its light is as it was',()=>{
+  const sources={street:[LAMP.colour,LAMP.power],wide:[LAMP.colour,LAMP.power*LAMP.wide],car:[[1,.95,.88],CAR.power],screen:[[1,1,1],SIGNS.screen.power],blue:[[.1,.32,1],7]}
+  for(const [name,[c,power]] of Object.entries(sources)){
+    const [r,g,b]=c.map(v=>v*power),q={r,g,b,x:0,y:2,z:0,reach:19,foot:0,hood:false,dx:0,dy:0,dz:0,half:0,cut:0}
+    const wall=(d,side=0,albedo=.6)=>{const k=lampOn(q,{x:side,y:2,z:-d},{x:0,y:0,z:1},albedo);return [r,g,b].map(v=>v*k*albedo/Math.PI)}
+    let was=9
+    for(let d=.05;d<12;d+=.05){
+      const seen=roll(wall(d)),top=Math.max(...seen)
+      assert.ok(top<=.9,`${name} ${d.toFixed(2)} m: ${top}`)
+      // It keeps its colour: the weakest part of it stays as far under the strongest as the lamp's own.
+      assert.ok(Math.min(...seen)/top<Math.min(...c)+.06,name+' pales at '+d)
+      assert.ok(d>=3||Math.max(...roll(wall(d,0,.9)))<=.95,name+': a white wall at '+d)
+      if(d>=3){const plain=(1-(d*d/361)**2)**2/(d*d+LAMP.soft)*Math.max(r,g,b)*.6/Math.PI;assert.ok(Math.abs(Math.max(...wall(d))-plain)<1e-9);assert.ok(top<=was)}
+      was=top
+    }
+    // A bright spot with an edge that fades, not a flat plate.
+    if(name==='street'){const at=s=>Math.max(...wall(1,s));assert.ok(at(0)>.7&&at(0)<.85);assert.ok(at(1.5)<.65*at(0)&&at(2.5)<.4*at(0))}
   }
 })

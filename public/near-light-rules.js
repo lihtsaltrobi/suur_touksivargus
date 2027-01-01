@@ -211,6 +211,10 @@ export const LAMP={
   power:34,wide:1.35,reach:19,colour:[1,.66,.36],
   // Close to a lamp the square is softened (m²), so its post does not burn out.
   soft:.7,
+  // B2410: within glare metres a lamp is as large as its glass and the eye gives way to it: what comes back from a face square to it goes softly
+  // towards bright (linear, before the screen's roll-off; a dull face counts as one of albedo pale) and not without end, so a wall keeps its
+  // colour. How it leans still tells in full: its plaster stays to be seen. Further off nothing changes.
+  glare:3,bright:.8,pale:.6,
   // The hood: full below the lamp, nothing left steeply above it (the sine of the way up to the lamp).
   hood:[-.75,.1],
   // The ground: a face looking up (its normal's y) this near (m) over the lamp's foot, and so much more a metre away.
@@ -272,7 +276,8 @@ export function packLamp(out,i,q,share){
   out[o+8]=q.dx;out[o+9]=q.dy;out[o+10]=q.dz;out[o+11]=q.dx||q.dz?pair(q.half,q.cut):0
 }
 // The light (irradiance over the light's colour × power) of q on a face at `at` looking along n.
-export function lampOn(q,at,n){
+// albedo: of the face, its strongest part.
+export function lampOn(q,at,n,albedo=0){
   const v={x:q.x-at.x,y:q.y-at.y,z:q.z-at.z}
   let beam=1
   if(q.dx||q.dz){
@@ -284,7 +289,8 @@ export function lampOn(q,at,n){
   const k=(n.x*v.x+n.y*v.y+n.z*v.z)/d,w=1-(r/(q.reach*q.reach))**2,[a,b]=LAMP.flat
   if(k<=0)return 0
   const low=smooth(a,b,n.y)*(1-smooth(...LAMP.rise,at.y-q.foot-LAMP.slope*d)),ground=q.dx||q.dz?1-low*(1-Math.min(1,r*CAR.road)):1-low*(1-LAMP.ground)
-  return k*w*w/(r+LAMP.soft)*(q.hood?smooth(...LAMP.hood,v.y/d):1)*ground*beam
+  const light=w*w/(r+LAMP.soft)*(q.hood?smooth(...LAMP.hood,v.y/d):1)*ground*beam,e=light*Math.max(q.r||0,q.g||0,q.b||0)*Math.max(LAMP.pale,albedo)/Math.PI/LAMP.bright
+  return k*light/Math.sqrt(1+Math.max(0,1-r/LAMP.glare**2)*e*e)
 }
 // B1249: the plain surfaces (NEAR_PLAIN: no clear coat, sheen or the like) take three.js's own answer to a light
 // (BRDF_GGX_Multiscatter) written out here: what does not change from lamp to lamp is worked out once before the loop, in the
@@ -297,6 +303,12 @@ const lampGlsl=first=>`#if defined( RE_Direct ) && ! defined( NO_NEAR_LAMPS )
 #endif
 if ( nearLights[ 0 ].x > 0.0 && roomIn < 1.0 ) {
 	float nearFlat = ${F(1-LAMP.ground)} * smoothstep( ${F(LAMP.flat[0])}, ${F(LAMP.flat[1])}, nearNormal.y );
+	#ifdef STANDARD
+	vec3 nearOwn = material.diffuseContribution;
+	#else
+	vec3 nearOwn = material.diffuseColor;
+	#endif
+	float nearGlare = max( ${F(LAMP.pale)}, max( nearOwn.r, max( nearOwn.g, nearOwn.b ) ) ) * ${F(1/Math.PI/LAMP.bright)};
 	#ifdef NEAR_PLAIN
 	vec3 nearView = ( vec4( geometryViewDir, 0.0 ) * viewMatrix ).xyz, nearDiffuse = vec3( 0.0 ), nearGlint = vec3( 0.0 );
 	float nearNV = saturate( dot( nearNormal, nearView ) ), nearA = pow2( pow2( material.roughness ) ), nearGV = sqrt( nearA + ( 1.0 - nearA ) * nearNV * nearNV );
@@ -315,6 +327,8 @@ if ( nearLights[ 0 ].x > 0.0 && roomIn < 1.0 ) {
 			w *= w / ( r + ${F(LAMP.soft)} ) * ( 1.0 - roomIn ) * ( 1.0 - low );
 			if ( c.w > 0.0 ) { float up = fract( c.w ) * 2.0 - 1.0; w *= mix( 1.0, min( r * ${F(CAR.road)}, 1.0 ), low * ${F(1/(1-LAMP.ground))} ) / ( 1.0 - low ) * smoothstep( ${F(CAR.cone[0])}, ${F(CAR.cone[1])}, - dot( v, c.xyz ) ) * ( 1.0 - ${F(1-CAR.keep)} * smoothstep( up, up + ${F(CAR.soft)}, - v.y ) ); }
 			if ( a.w > 0.0 ) w *= smoothstep( ${F(LAMP.hood[0])}, ${F(LAMP.hood[1])}, v.y );
+			float e = w * nearGlare * max( b.r, max( b.g, b.b ) );
+			w /= sqrt( 1.0 + max( 0.0, 1.0 - r * ${F(1/LAMP.glare**2)} ) * e * e );
 			#ifdef NEAR_PLAIN
 			w *= k;
 			vec3 h = normalize( v + nearView );
@@ -333,6 +347,7 @@ if ( nearLights[ 0 ].x > 0.0 && roomIn < 1.0 ) {
 		}
 	}
 	#ifdef NEAR_PLAIN
+	nearDiffuse /= max( 1.0, max( nearDiffuse.r, max( nearDiffuse.g, nearDiffuse.b ) ) * nearGlare * 0.8 ); // two lamps at once
 	reflectedLight.directDiffuse += nearDiffuse * BRDF_Lambert( material.diffuseContribution );
 	reflectedLight.directSpecular += nearGlint;
 	#endif
@@ -401,7 +416,7 @@ export function nearGlsl(glsl,lamps,split){
   put(s.slice(s.indexOf('directLight.color'),s.indexOf('\n\t\t\t#endif',s.indexOf('RE_Direct( directLight'))),'nearLit += b.rgb * w * k * RECIPROCAL_PI * nearColour;')
   put('reflectedLight.directDiffuse','nearLit');put('reflectedLight.directSpecular','nearShine')
   put('BRDF_Lambert( material.diffuseContribution )','RECIPROCAL_PI * nearColour')
-  put('material.roughness','nearRough');put('material.specularColorBlended','nearSpecular');put('material.specularF90','nearF90')
+  put('material.diffuseContribution','nearColour');put('material.diffuseColor','nearColour');put('material.roughness','nearRough');put('material.specularColorBlended','nearSpecular');put('material.specularF90','nearF90')
   return `${glsl}uniform sampler2D dfgLUT;\nvec3 nearLit=vec3(0.),nearShine=vec3(0.);\nvoid main(){${roomAt}\n${split};\n${s}}`
 }
 // three.js's light chunks with the rooms' and the lamps' light in them. lamps: where the lamps begin in the list. Each place must be there: a newer three.js says so at once.
