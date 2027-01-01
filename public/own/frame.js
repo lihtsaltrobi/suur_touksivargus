@@ -275,7 +275,10 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
   // Answers its state if it was drawn with its own program out of its kept place: it can be recorded so.
   function one(at,item,object,geometry,material,scene,camera,pass,side,turn){
     if(!bare&&!partOf(object,geometry,item.group,drawn)){there=true;return null} // (none of it now: nothing to wait for)
-    let s=item.state?.material===material&&item.state.kind===pass.kind?item.state:stateOf(object,material,pass.kind,item.group?item.group.start:-1),p=readyPipe(s,object,geometry,material,scene,pass,side,turn)
+    let s=item.state?.material===material&&item.state.kind===pass.kind?item.state:stateOf(object,material,pass.kind,item.group?item.group.start:-1)
+    // B2423: what stands in for it is asked for first, in this thing's own shape: behind all the large programs it came too late on an Xbox, and the houses had no walls.
+    if(!s.drawn&&s.pipes[turn]===null&&!bare&&pass.kind==='colour'&&inCity(scene)&&city.hasStandIn?.(material)){const q=city.standIn(material,info.frame);if(q)readyPipe(stateOf(object,q,pass.kind,-1),object,geometry,q,scene,pass,q.side,turn)}
+    let p=readyPipe(s,object,geometry,material,scene,pass,side,turn)
     if(bare){there=p!==null||!!s.pipes[turn];return null} // (asked for: the driver makes it by itself)
     let past=false
     if(p){if(s.old!==null&&!(s.pipes[1-turn]&&!s.pipes[1-turn].ready))letGo(s)}else{

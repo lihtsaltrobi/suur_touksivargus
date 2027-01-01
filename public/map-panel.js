@@ -103,7 +103,7 @@ function enter(){
 }
 const follow=b=>{if(b.dataset.start)w.trip.peek(b.dataset.start)}
 function side(){const a=document.activeElement;box.contains(a)||$('tripCard').contains(a)?$('big').focus({preventScroll:true}):enter()}
-// An arrow or the stick, inside the panel or the card: true when it was for them. pad: from the map itself left is the way here.
+// An arrow or the stick, inside the panel or the card: true when it was for them. pad: from the map itself any but down is the way here.
 function step(dir,pad){
   const a=document.activeElement,card=$('tripCard'),up=dir==='up'||dir==='down',go=b=>{if(b){b.focus();b.scrollIntoView({block:'nearest'});follow(b)}return true}
   if(card.contains(a)){
@@ -119,7 +119,8 @@ function step(dir,pad){
     if(dir==='right')(card.hidden?$('big'):card.querySelector('button')).focus({preventScroll:true})
     return true
   }
-  if(pad&&dir==='left'&&shape!=='shut'&&(a===$('big')||a===document.body||a===atlas)){enter();return true}
+  // B2423: up and right too: only down goes to the filters, which lie below. They were met first, and a mission was ten presses away.
+  if(pad&&dir!=='down'&&shape!=='shut'&&(a===$('big')||a===document.body||a===atlas)){enter();return true}
   return false
 }
 

@@ -130,3 +130,13 @@ test('a triangle that is drawn with ten materials in every picture asks for none
   const picture=()=>{for(const m of all){o.material=m;r.render(scene,camera)}done()}
   picture();await settle();picture();const n=asks.n;picture();picture();assert.equal(asks.n,n)
 })
+test('B2423: what stands in for a thing is asked for before the thing itself, in its own shape, and drawn till that is there',async()=>{
+  const {r,log,waits,patience,done}=stage({slow:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100)
+  const wall=new T.MeshStandardMaterial({name:'wall'}),plain=new T.MeshBasicMaterial({name:'plain'}),o=box(-5,wall);scene.add(o)
+  r.city(scene,()=>{},{},{hasStandIn:m=>m===wall,standIn:m=>m===wall?plain:null})
+  const drawn=()=>{log.length=0;r.render(scene,camera);done();return log.filter(l=>l[0]==='indexed').length}
+  // Behind the loading screen already: two asked for, the small one first.
+  assert.equal(drawn(),0);assert.equal(waits.length,2);waits[0]();await settle()
+  patience.on=true;assert.equal(drawn(),1);assert.match(log.find(l=>l[0]==='pipeline')[1],/^plain/)
+  waits[1]();await settle();assert.equal(drawn(),1);assert.match(log.find(l=>l[0]==='pipeline')[1],/^wall/);assert.equal(waits.length,2)
+})
