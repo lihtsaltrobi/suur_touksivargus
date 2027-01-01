@@ -5,13 +5,15 @@ import './sidecar-art.js' // B2276
 import {AT} from './sidecar-rules.js'
 import {cycles,pose,seatedIn} from './cycle-rules.js'
 import {roll,settle} from './cycle-pose.js'
-import {G,p,w,town,onFrame,testApi,playerOf} from './game.js'
+import {G,p,w,net,town,onFrame,testApi,playerOf} from './game.js'
+
+const driver=id=>id===net.id?p:playerOf(id) // the actors know one's own player as 'me'
 
 // After sync.js (470) has placed and posed the players.
 onFrame(471,()=>{
   if(w.game)return
   for(const [id,o] of G.actors){
-    const q=playerOf(id),inside=q?.seat&&o.body&&!o.pose?seatedIn(q,playerOf):''
+    const q=playerOf(id),inside=q?.seat&&o.body&&!o.pose?seatedIn(q,driver):''
     // B1448: the rider of a quad bike, and whoever sits in the box of a cargo bike.
     if(inside==='Cargo')settle(o.body.userData.joints,pose('Box'))
     // B2276: the rider of a sidecar motorcycle sits beside the vehicle's middle, whoever is in the boat low in it.
