@@ -3,6 +3,7 @@
 // the Pardiburger kiosk on the north shore of Šnelli tiik. Pure rules: places, menus, buying.
 import {tills} from './vabaohu-place.js'
 import {stalls as saareTurg} from './island-market-rules.js' // B2276
+import {stalls as kardlaTurg} from './kardla-market-rules.js' // B2378
 import {shops as names,iceTea} from './parody-names.js'
 import {frame} from './venues.js'
 import {frames,world} from './balta.js'
@@ -232,6 +233,21 @@ export const shops=[
       {id:'kali',name:'Saare koduõlu, alkovaba',price:3,boost:30,look:'glass'},
       {id:'marjad',name:'Astelpajukommid',price:2,heal:7,look:'sweets'}]]].map(([id,kind,menu])=>{
     const q=saareTurg.find(q=>q.id===id),[u,v]=q.colours;return {id:'saare'+id,name:names['saare'+id],kind,address:'Kuressaare turg',...q.front,room:false,inside:'kuressaare',wall:u,trim:v,stripes:[u,v],bg:'#2f2a24',fg:'#f6ecd2',line:q.line,menu}}),
+  // B2378: the three stalls of Kärdla's market (kardla-work.js serves them).
+  ...[['lest','Suitsukala',[
+      {id:'suitsulest',name:'Hiiu suitsulest',price:5,heal:26,look:'fish'},
+      {id:'kilusai',name:'Soolaräim rukkileival',price:3,heal:15,look:'sandwich'},
+      {id:'räim',name:'Marineeritud räim',price:2,heal:12,look:'fish'}]],
+    ['leib','Leib ja sai',[
+      {id:'leib',name:'Hiiu leiva käär võiga',price:2,heal:13,look:'sandwich'},
+      {id:'sepik',name:'Kohupiimakorp',price:2,heal:12,look:'pasty'},
+      {id:'jahu',name:'Rukkijahu kott',price:2,stock:{jahu:1}},
+      {id:'munad',name:'Külakanade munad',price:3,stock:{munad:1}}]],
+    ['moos','Mahl ja moos',[
+      {id:'mahl',name:'Õunamahl klaasist',price:2,boost:22,look:'glass'},
+      {id:'kook',name:'Rabarberikook',price:3,heal:14,look:'roll'},
+      {id:'tee',name:'Vaarikavarretee',price:1,boost:15,look:'cup'}]]].map(([id,kind,menu])=>{
+    const q=kardlaTurg.find(q=>q.id===id),[u,v]=q.colours;return {id:'kardla'+id,name:names['kardla'+id],kind,address:'Kärdla turg',...q.front,room:false,inside:'kardla',wall:u,trim:v,stripes:[u,v],bg:'#2f2a24',fg:'#f6ecd2',line:q.line,menu}}),
 ]
 // B1442: what the shops from the map sell at the till, by their kind (shop-room-rules.js types), with the same kinds of
 // goods as the shops above: food and drink for the hand, groceries for the pantry. Kinds without goods of the game

@@ -35,14 +35,25 @@ function stall(s,q,snow){
     s.quad([x2,top(1)-.2,1],[x,top(1)-.2,1],[x,top(1),1],[x2,top(1),1],k,.7)}
   // What stands round the table: crates and a barrel, by what is sold.
   const crate=(x,z,tone,many)=>{s.box(wood,x,.16,z,.62,.32,.42);for(let i=0;i<many;i++)s.lathe(tone[i%tone.length],x-.2+(i%3)*.2,z-.1+Math.floor(i/3)*.2,[[.3,.05],[.36,.1],[.43,.09],[.47,.02]],6)}
-  if(q.id==='talu'){crate(1.85,.35,[0xc7a24e,0xb98d45],6);crate(1.85,-.25,[0xcf4b2f,0xe07b2e],6)}
-  if(q.id==='paju'){crate(-1.85,.3,[0xe98a24,0xf0a02e],6);s.lathe(0x7a5a3a,barrel[0],barrel[1],[[0,.24],[.35,.31],[barrel[3],.24]],10)}
-  if(q.id==='suits'){s.lathe(0x6a6d70,1.85,-.3,[[0,.3],[.9,.3],[1,.2],[1.05,.06]],10);s.pole(0x54575a,[1.85,1,-.3],[1.85,2.1,-.3],.06,6)}
-  if(q.id==='mesi')for(let i=0;i<2;i++){s.box(i?0xe8dcae:0x8fb3c4,-1.85,.25+i*.34,-.1,.5,.32,.46);if(i)s.box(0x9ca0a4,-1.85,.8,-.1,.56,.05,.52)}
+  const id=q.like||q.id // B2378
+  if(id==='talu'){crate(1.85,.35,[0xc7a24e,0xb98d45],6);crate(1.85,-.25,[0xcf4b2f,0xe07b2e],6)}
+  if(id==='paju'){crate(-1.85,.3,[0xe98a24,0xf0a02e],6);s.lathe(0x7a5a3a,barrel[0],barrel[1],[[0,.24],[.35,.31],[barrel[3],.24]],10)}
+  if(id==='suits'){s.lathe(0x6a6d70,1.85,-.3,[[0,.3],[.9,.3],[1,.2],[1.05,.06]],10);s.pole(0x54575a,[1.85,1,-.3],[1.85,2.1,-.3],.06,6)}
+  if(id==='mesi')for(let i=0;i<2;i++){s.box(i?0xe8dcae:0x8fb3c4,-1.85,.25+i*.34,-.1,.5,.32,.46);if(i)s.box(0x9ca0a4,-1.85,.8,-.1,.56,.05,.52)}
 }
 // Solid beside the table: [x, z, wide, deep, high] of the crates, and the juice stall's barrel on its other side.
 const barrel=[1.8,0,.3,.7]
 const beside={talu:[1.85,.05,.66,1.1,.5],paju:[-1.85,.3,.66,.46,.5],suits:[1.85,-.3,.62,.62,1.05],mesi:[-1.85,-.1,.56,.52,.85]}
+// A stall in the tile's sheet: what is solid of it, no rain under it, its sign and lamps (key: the shop's id).
+export function putUp(t,s,q,key,snow){
+  const g=t.height(q.x,q.z)+.05,like=q.like||q.id;stall(s.frame(q.x,g,q.z,q.a),q,snow)
+  const put=(x,z)=>({x:q.x+x*Math.cos(q.a)+z*Math.sin(q.a),z:q.z-x*Math.sin(q.a)+z*Math.cos(q.a)})
+  t.props.push(slab(q.x,q.z,...M.size.table,g+M.size.high,q.a));for(const x of [-1.42,1.42])for(const z of [-1.2,.62]){const o=put(x,z);t.props.push(post(o.x,o.z,.05,g+2.2))}
+  const [x,z,wide,deep,high]=beside[like],o=put(x,z);t.props.push(slab(o.x,o.z,wide,deep,g+high,q.a));if(like==='paju'){const b=put(barrel[0],barrel[1]);t.props.push(post(b.x,b.z,barrel[2],g+barrel[3]))}
+  const r=put(0,-.15),lid=solid(r.x,r.z,3.1,2.4,g+2.3,q.a);(t.covers??=[]).push(lid) // no rain under it
+  const f=group(t.g,q.x,g,q.z,q.a);sign(f,shopOf(key).name,0,1.98,1.05,2.3,.3,'#2f2a24','#f6ecd2')
+  for(const e of [-.8,.8])lit(f,0xffe0a8,LAMP,e,2.08,.5,.1,.14,.1)
+}
 floors.push(function*(t){
   const S=M.square;if(Math.round(S.x/300)*300!==t.x||Math.round(S.z/300)*300!==t.z)return
   for(let v=S.v0;v<=S.v1;v+=4)for(const u of [-5,-1,3]){const q=M.at(u,v);t.keep.push([q.x,q.z,3])}
@@ -52,13 +63,7 @@ floors.push(function*(t){
   for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=U(i),b=U(i+1),c=V(j),d=V(j+1);s.quad([a,h(a,d),d],[b,h(b,d),d],[b,h(b,c),c],[a,h(a,c),c],snow?0xe6eaee:0xb0aa9d,.9+.16*s.r())}
   if(late())yield
   for(const q of M.stalls){
-    const g=t.height(q.x,q.z)+.05;stall(s.frame(q.x,g,q.z,q.a),q,snow)
-    const put=(x,z)=>({x:q.x+x*Math.cos(q.a)+z*Math.sin(q.a),z:q.z-x*Math.sin(q.a)+z*Math.cos(q.a)})
-    t.props.push(slab(q.x,q.z,...M.size.table,g+M.size.high,q.a));for(const x of [-1.42,1.42])for(const z of [-1.2,.62]){const o=put(x,z);t.props.push(post(o.x,o.z,.05,g+2.2))}
-    const [x,z,wide,deep,high]=beside[q.id],o=put(x,z);t.props.push(slab(o.x,o.z,wide,deep,g+high,q.a));if(q.id==='paju'){const b=put(barrel[0],barrel[1]);t.props.push(post(b.x,b.z,barrel[2],g+barrel[3]))}
-    const r=put(0,-.15),lid=solid(r.x,r.z,3.1,2.4,g+2.3,q.a);(t.covers??=[]).push(lid) // no rain under it
-    const f=group(t.g,q.x,g,q.z,q.a);sign(f,shopOf('saare'+q.id).name,0,1.98,1.05,2.3,.3,'#2f2a24','#f6ecd2')
-    for(const e of [-.8,.8])lit(f,0xffe0a8,LAMP,e,2.08,.5,.1,.14,.1)
+    putUp(t,s,q,'saare'+q.id,snow)
     if(late())yield
   }
   // The gate to the street and a bench.

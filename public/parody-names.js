@@ -16,7 +16,8 @@ export const cars={...table(c=>c.make),Van:'Pakipunn',Moto:'Pirita Pörr',Sideca
 export const shops={kribu:'Kalamaja Kribu-Krabu',purks:'Purksikunn',part:'Pardiburger',alma:'Alma äri',kunn:'Burgerikunn',putka:'Tšeburekiputka',
   kringel:'Kringliklubi',raim:'Räimeraudtee',soorik:'Sõõrikusaar',rita:'Meie Toidukaubad',puhvet:'Puhvet 24h',ootepaus:'Ootepaus',raeapteek:'Raeapteek',saun:'Kalamaja Leililaev',kolde:'Pelgu Poeke',
   kolu:'Kolu kõrts',lau:'Lau külapood',
-  saaremesi:'Meelise mesi',saaresuits:'Ruudi suitsuahi',saaretalu:'Leida talukorv',saarepaju:'Aino astelpaju'} // B1802: houses of the Open Air Museum, as they are called there
+  saaremesi:'Meelise mesi',saaresuits:'Ruudi suitsuahi',saaretalu:'Leida talukorv',saarepaju:'Aino astelpaju',
+  kardlalest:'Peedu lestaahi',kardlaleib:'Ella leivalaud',kardlamoos:'Helgi hoidised'} // B1802: houses of the Open Air Museum, as they are called there
 // B2004: the big buildings with a model of their own (landmark-models.js): the malls under made-up names, the public ones by
 // what they are.
 export const landmarkSigns={t1:'RATAS',ulemiste:'ÜLEÜLDSE',rocca:'ROKAMERI',solaris:'SOLAARIUM',nautica:'NAUTLEJA',magistrali:'MAGISTER',estonia:'OOPER',kumu:'KUNST',airport:'LENNUJAAM',viruhotell:'HOTELL',lennusadam:'VESILENNUKID'}
