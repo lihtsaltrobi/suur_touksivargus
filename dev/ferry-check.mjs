@@ -55,7 +55,7 @@ try{
   }
   const move=o.foot?walk:drive
   trip:{
-  if(o.ashore||o.near){let l=over.off.slice(-2);if(o.near){const {way}=await import('./road-way.mjs'),{byId}=await import('../public/island-work-rules.js'),q=byId[o.then.split(',')[0]].at;l=null;for(let k=0;k<16&&!l;k++){const r=await way({x:q.x+Math.cos(k*2.4)*(160+k*12),z:q.z+Math.sin(k*2.4)*(160+k*12)},q,900);if(r?.length>3)l=r.slice(0,2)}if(!l)throw Error('no road near '+o.then)}const [x,z]=l.at(-1),[u,v]=l.at(-2),a=Math.atan2(u-x,v-z);await go(x,z,a);await page.evaluate(([x,z,a])=>test.breakables.enter('Car',x,z,a,'praam'+Date.now()%1e5),[x,z,a]);await sleep(1500);break trip}
+  if(o.ashore||o.near){let l=over.off.slice(-2);if(o.near){const {way}=await import('./road-way.mjs'),{byId}=await import('../public/island-work-rules.js'),q=byId[o.then.split(',')[0]].at;l=null;for(let k=0;k<16&&!l;k++){const r=await way({x:q.x+Math.cos(k*2.4)*(160+k*12),z:q.z+Math.sin(k*2.4)*(160+k*12)},q,900);if(r?.length>3){let i=r.length-1,m=0;while(i>1&&m<220)m+=Math.hypot(r[i][0]-r[i-1][0],r[i][1]-r[--i][1]);l=r.slice(i-1,i+1)}}if(!l)throw Error('no road near '+o.then)}const [x,z]=l.at(-1),[u,v]=l.at(-2),a=Math.atan2(u-x,v-z);await go(x,z,a);await page.evaluate(([x,z,a])=>test.breakables.enter('Car',x,z,a,'praam'+Date.now()%1e5),[x,z,a]);await sleep(1500);break trip}
   // ---- To the harbour.
   const start=inYard(y,y.end+(o.foot?3:12),o.foot?y.side*(y.wide-1):y.gates.at(-1)*.6)
   await go(start.x,start.z,y.a);if(!o.foot){await page.evaluate(([x,z,a])=>test.breakables.enter('Car',x,z,a,'praam'+Date.now()%1e5),[start.x,start.z,y.a]);await sleep(1500)}

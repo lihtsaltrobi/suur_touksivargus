@@ -43,16 +43,19 @@ export async function play(c,id){
   }
   // On foot straight there, round what stands in the way.
   async function foot(to,near=1.6,ms=90000){
+    ms=Math.max(ms,far(await see(),to)*700)
     let was=null,still=0,turn=0,side=1
     for(const t=Date.now();Date.now()-t<ms;){
       const p=await see();if(far(p,to)<near){await h.walk(p.a,false);return ''}
-      still=was&&far(p,was)<.04?still+1:0;was=p;if(still>6){turn=16;side=-side;still=0}
+      still=was&&far(p,was)<.04?still+1:0;was=p;if(still>6){turn=16;side=-side;still=0
+        // Somebody on the street wants to talk: no, thanks.
+        if(await page.evaluate(()=>/kõnni eemale/.test(document.body.innerText))){await h.walk(p.a,false);if(pad)await pad.press('B',90,300);else await page.keyboard.press('x',{delay:60});await sleep(500);turn=0}}
       await h.walk(Math.atan2(p.x-to.x,p.z-to.z)+(turn-->0?side*1.35:0),true);await sleep(70)
     }
     const p=await see();await h.walk(p.a,false);return 'stands at '+p.x.toFixed(1)+','+p.z.toFixed(1)
   }
   const prompted=(re,ms=4000)=>until(`${re}.test(document.querySelector('#prompt')?.textContent||'')`,ms)
-  const pick=async()=>{await sleep(700);await pic(id+'-jutt');if(pad)await pad.press('A',90,300);else await page.keyboard.press('Enter');await sleep(600)}
+  const pick=async()=>{await sleep(700);await pic(id+'-jutt');if(pad)await pad.press('A',90,300);else await page.keyboard.press('1',{delay:60});await sleep(600)}
   const off=async()=>{c.parked=await see();for(let i=0;i<4&&(await see()).ride;i++){await h.use();await sleep(1300)}return !(await see()).ride}
   const on=async(type,q)=>{const why=await foot(q,1.5);await prompted(/Istu/.toString(),3000);await pic(id+'-'+type);if(/ratastele/.test((await see()).prompt)){await h.use();await sleep(900)}await h.use();return (await until(`g.p.ride==='${type}'`,5000))?'':why||'no '+type+' · '+(await see()).prompt}
 
