@@ -1,4 +1,5 @@
 // B2394: „Valetuli“, the story of Hiiumaa: its kinds of work and its missions played by the server's own words.
+import {cellar,doors,doorAt,roomAt,roomOf,flee,place as cellarPlace,steps as roomSteps} from '../public/mission-cellar.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {world,party} from './mission-world.mjs'
@@ -203,6 +204,31 @@ test('who is caught is put down near the flock, where no guard sees them; else a
   for(const g of s.men)Object.assign(g,{x:s.ram.x,z:s.ram.z});const q=backAt(s,herd);assert.ok(far(q)||gap(q,herd.edge)<.01)
 })
 
+// ---- cellar.
+const dark=missionOf('linad').steps.find(s=>s.id==='kelder').do[0]
+test('cellar: every room has a way to every other, and a corner or two when the doors are shut',()=>{
+  assert.deepEqual(cellar.faults(dark),[]);const open=doors.map(()=>false)
+  for(let i=0;i<15;i++){assert.ok(roomSteps([i],open).every(Number.isFinite),i);assert.equal(roomOf(dark,cellarPlace(dark,...roomAt(i))),i)}
+  assert.equal(roomOf(dark,{x:dark.at.x+60,z:dark.at.z}),-1)
+  const shut=doors.map(q=>q.includes(14));assert.equal(flee(14,[13],shut),-1);assert.notEqual(flee(14,[13],open),13)
+})
+test('cellar: a grip only from near by, two he gets out of and the doors fly open, the third holds; the time runs out',()=>{
+  const s=cellar.begin(dark,{players:1,now:0}),r=s.r[0],q={m:1,room:'city',up:true,near:true,...cellarPlace(dark,r.u,r.v)}
+  assert.equal(s.r.length,1);assert.equal(cellar.begin(dark,{players:6,now:0}).r.length,2)
+  const k=doors.findIndex(d=>d.includes(r.room)),by={...q,...cellarPlace(dark,...doorAt(k))};assert.equal(cellar.act(s,dark,by,{do:'door',i:k},1),'ok');assert.ok(s.shut[k]);assert.equal(cellar.act(s,dark,{...q,x:q.x+30},{do:'door',i:k},1),'far')
+  assert.equal(cellar.act(s,dark,{...q,x:q.x+9},{do:'grab',i:0},10),'far');assert.equal(cellar.act(s,dark,q,{do:'grab',i:0},10),'ok');assert.ok(!s.shut.some(Boolean));assert.equal(cellar.act(s,dark,q,{do:'grab',i:0},20),'none')
+  let t=10;const on=()=>{Object.assign(q,cellarPlace(dark,r.u,r.v))};for(let i=0;i<40;i++)cellar.tick(s,dark,[],t+=100,.1,{})
+  for(let n=2;n<4;n++){t=Math.max(t,r.slip+1);on();assert.equal(cellar.act(s,dark,q,{do:'grab',i:0},t),'ok')}
+  assert.ok(cellar.tick(s,dark,[q],t+100,.1,{}).done)
+  const late=cellar.begin(dark,{players:1,now:0});assert.ok(cellar.tick(late,dark,[],dark.secs*1000+1,.1,{}).lost)
+})
+test('cellar: he runs through open doors only, and kicks a shut one open when nobody comes',()=>{
+  const s=cellar.begin(dark,{players:1,now:0}),r=s.r[0],walls=[];let t=0
+  for(const k of doors.keys())if(doors[k].includes(r.room))s.shut[k]=true
+  const q={m:1,room:'city',up:true,near:true,...cellarPlace(dark,...roomAt(doors.find(d=>d.includes(r.room)).find(i=>i!==r.room)))};let kicks=0
+  for(let i=0;i<60;i++){const was=[r.u,r.v],room=r.room;cellar.tick(s,dark,[q],t+=100,.1,{quip:k=>{if(k==='kick')kicks++}});if(r.room!==room)walls.push(doors.some((d,k)=>d.includes(room)&&d.includes(r.room)&&!s.shut[k]));assert.ok(Math.hypot(r.u-was[0],r.v-was[1])<1.2)}
+  assert.ok(kicks>0);assert.ok(walls.length>0&&walls.every(Boolean))
+})
 const row5=missionOf('saar').steps.find(s=>s.id==='tuled').do[0]
 test('a vehicle counts when it stands still on its mark with its nose along the line, and stays when left on foot',()=>{
   const s=lights.begin(row5,{players:1,now:0}),k=markOf(row5,0),me={m:1,...k,ride:'Van',speed:0,up:true};assert.equal(s.lit.length,3);assert.ok(Math.abs(-Math.sin(k.a)-row5.shore.out[0])<.01&&Math.abs(-Math.cos(k.a)-row5.shore.out[1])<.01,'out to sea')

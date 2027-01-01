@@ -8,6 +8,7 @@ import {alongWay,claimOf,toBay,fromBay,lead} from '../public/mission-isle.js' //
 import {B as SEA,toSea,ofSea,floats,crest,roundStones} from '../public/mission-sea.js'
 import {sheepAt,canSee,washAt,F as FLOCK,W as FLOOD} from '../public/mission-flock.js'
 import {markOf,stands} from '../public/mission-lights.js'
+import {C as CELLAR,doors,doorAt,roomAt,roomOf,place,steps} from '../public/mission-cellar.js'
 import {heapNear,beds} from '../public/mission-rist.js'
 import {towers,local,at,along,gate,besideLamp,STAIR} from '../public/lighthouse-rules.js'
 import {onLine,lineOf} from '../public/mission-firm.js'
@@ -88,6 +89,17 @@ function play(v,m,me,mates,now,foes,of){
   if(d.kind==='rist'){
     if(s.set.includes(m))return {}
     const has=s.took.includes(m),t=has?beds[(m-1)%beds.length]:heapNear(me);return gap(me,t)<1.1?{act:say({do:has?'set':'take'})}:go(t,.7)
+  }
+  // B2394: after him through the cellar, room by room, and every door that one came through is shut behind one: soon he has no ring left.
+  if(d.kind==='cellar'){
+    if(pick.cellar)return {}
+    const i=s.r.findIndex((r,i)=>r[0]<CELLAR.grips&&(s.r.length<2||i===(m-1)%s.r.length||s.r[(m-1)%s.r.length][0]>=CELLAR.grips)),f=foes.get(i),shut=s.shut;if(!f)return {}
+    const here=roomOf(d,me),there=roomOf(d,f);if(gap(me,f)<2&&now>s.r[i][2])return {act:say({do:'grab'},i)}
+    if(here<0||here===there)return {...go(f,1),raw:true}
+    const l=steps([there],shut,2),k=doors.reduce((b,q,k)=>{if(!q.includes(here))return b;const v=l[q[0]===here?q[1]:q[0]]+(shut[k]?2:0);return v<b.v?{v,k}:b},{v:1e9,k:-1}).k,p=place(d,...doorAt(k)),n=doors[k][0]===here?doors[k][1]:doors[k][0]
+    const back=doors.findIndex((q,j)=>j!==k&&!shut[j]&&q.includes(here)&&gap(me,place(d,...doorAt(j)))<2.4&&gap(me,place(d,...doorAt(j)))>.9);if(back>=0&&m===1&&mates.size<2)return {act:say({do:'door'},back)}
+    if(shut[k])return gap(me,p)<2?{act:say({do:'door'},k)}:{...go(p,1.4),raw:true}
+    return {...go(gap(me,p)<.5?place(d,...roomAt(n)):p,.3),raw:true}
   }
   if(d.kind==='flood'){
     const l=alongWay(d.line,me)??0,w=d.washes.find(w=>w.m-w.w/2>l&&w.m-w.w/2-l<14);if(w&&l>w.m-w.w/2-6&&pick.flood!=='blind'){const t=washAt(w,now);if(t.on||t.left<2200)return {}}

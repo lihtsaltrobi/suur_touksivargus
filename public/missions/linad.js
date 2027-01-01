@@ -2,8 +2,10 @@
 // is exact about everybody. Two of them were at the wreck; then the light goes out and the park behind the house is full of sheets.
 import {some,cast,masks} from '../series-hiiumaa.js'
 import {headingTo} from '../facing.js'
+import {place,roomAt} from '../mission-cellar.js'
 const C=(u,v,a)=>({x:Math.round((-102526.71+u*.347-v*.938)*10)/10,z:Math.round((63050.17+u*.938+v*.347)*10)/10,...a!==undefined&&{a:a-1.216}}) // the court: u along the house, v out from it
 const K=(u,v,a)=>({x:Math.round((-102500+v*.938-u*.347)*10)/10,z:Math.round((63040-v*.347-u*.938)*10)/10,...a!==undefined&&{a:a-1.216}}) // the park behind it
+const under={at:C(1,18.7,0)} // the cellar, under the court: it stands there only while somebody is chased in it
 const b='parun',p='kaarel',h='hilja',k='poiss'
 // Four tables, three at each, their backs to it, so that whoever comes sees the mask: [whose mask, table, side], what they say, what is seen in the lantern's light when they are honest and when they are not.
 const tables=[[-10.5,22],[9,22],[14,15],[-13,14.5]],tale=(who,text)=>({who,text}),seen=text=>({who:b,text})
@@ -42,6 +44,15 @@ export const mission={
         talk:[{who:b,text:'Ristna, kell viis hommikul, torm. Kaks siinset olid seal. Kuula juttu, siis tõsta latern.'},{who:b,text:'Mina ütlen ainult, mida ma näen. Süüdistama pead sina. Mind on juba süüdistatud.',wait:.5}],
         quips:{wrong:[{who:p,text:'Kallis külaline solvus! Palun mitte solvata neid, kes on maksnud.'},{who:b,text:'Ei. Ma tean, mis tunne tal on. Kakssada aastat tean.'}],
           right1:[{who:b,text:'Õige. Ta jäi vait. Aus inimene oleks karjunud. Üks on veel.'}],right2:[{who:k,text:'Kand ütles, et keegi ei küsi! Kustuta tuli!'}]}}
+    ]},
+    {id:'kelder',text:'Poiss jooksis mõisa keldrisse',cp:place(under,...roomAt(10)),bring:true,hour:22.6,sky:'selge',do:[
+      {kind:'cellar',text:'Püüa poiss kinni',...under,torch:true,n:[1,.34],secs:210,from:[4,8],names:['Kandi poiss','Kandi poiss'],lost:'Poiss jõudis luugist välja. Raamat ununes maha ja ta tuli tagasi.',
+        rooms:['õunte juures','moosi juures','veini juures','portreede juures','suuskade juures','kapsa juures','sibulate juures','kompoti juures','puude juures','klaveri juures','kartulite juures','seebi juures','laternate juures','lumekelgu juures','nõude juures'],
+        talk:[{who:b,text:'Poiss jooksis keldrisse. Tal on Kandi raamat, kus on kirjas laevad ja kellaajad.'},{who:b,text:'Ta teab siin iga nurka. Pane uksi kinni, siis saavad nurgad otsa. Mina vaatan läbi seina.',wait:.4}],
+        quips:{corner:[{who:b,text:'Tupik. Nüüd ütle viisakalt tere ja võta kraest.'},{who:k,text:'Siin oli enne uks! Ma tean, et siin oli uks!'}],
+          kick:[{who:b,text:'Ta lõi ukse lahti. See uks oli minust vanem.'},{who:b,text:'Jälle uks. Ma kirjutan Kandile arve.'}],
+          slip1:[{who:k,text:'See oli minu kampsun! Hoia endale, seal on külm!'}],slip2:[{who:k,text:'Nüüd müts ka! Varsti jooksen ma paljajalu!'}],
+          held0:[{who:k,text:'Hea küll, võta raamat! Seal on kõik laevad. Ka need, mis alles tulevad.'}],held1:[{who:k,text:'Mina ei jooksnudki. Mina otsisin kompotti.'}]}}
     ]},
     {id:'park',text:'Valgus kustus ja pargis on palju linu',cp:K(0,1,0),bring:true,hour:23,sky:'selge',do:[
       {kind:'sheets',text:'Otsi pargist kolm lina, millel on jalad',torch:true,from:[K(-14,25),K(15,22),K(3,27)],sheets:hang,gate:{...K(0,64),r:4},names:['Kandi poiss','Kandi poiss','Kaarel Pilt'],lost:'Üks lina jõudis väravani ja sõitis autoga minema.',

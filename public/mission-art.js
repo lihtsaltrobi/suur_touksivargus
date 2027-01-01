@@ -21,6 +21,7 @@ import {flockArts,flockThings} from './mission-flock-art.js'
 import {maskArts,maskThings} from './mission-mask-art.js'
 import {ristThings} from './mission-rist-art.js'
 import {lightsArts} from './mission-lights-art.js'
+import {cellarArts} from './mission-cellar-art.js'
 import {personOf} from './mission-people.js'
 import {p,net,outside,distance,floor} from './game.js'
 import {sayOver} from './chats-bubble.js'
@@ -99,7 +100,7 @@ export function foe(name,i,hit,gun,dress,who){
 const bye=c=>{if(c.local)locals.delete(c.local);dispose(c.g)}
 
 export const arts={
-  ...trickArts,...firmArts,...cleanArts,...isleArts,...seaArts,...flockArts,...maskArts,...lightsArts,rist:()=>({draw(){},clear(){}}), // the hill draws its own
+  ...trickArts,...firmArts,...cleanArts,...isleArts,...seaArts,...flockArts,...maskArts,...lightsArts,...cellarArts,rist:()=>({draw(){},clear(){}}), // the hill draws its own
  
   reach({d}){const r=ring(d.at,d.r);return {draw:(s,now)=>r.draw(now),clear:r.clear}},
   carry({d,body}){
