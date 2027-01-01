@@ -31,7 +31,7 @@ try{for(const t of trails.filter(t=>!only||only.includes(t.id))){
     for(let k=1;k<route.length;){
       const [x,z,near,top]=route[k],d=Math.hypot(x-p.x,z-p.z)
       try{window.__cut?.stop?.()}catch{}
-      if(d<near){if(top){out.top=+(p.y-town.height(t.tower.x,t.tower.z)).toFixed(2);if(window.snap)await snap(id+'-top')}k++;continue}
+      if(d<near){if(top){out.top=+(p.y-town.height(t.tower.x,t.tower.z)).toFixed(2);if(window.snap)await window.snap(id+'-top')}k++;continue}
       p.a=Math.atan2(p.x-x,p.z-z)
       const q=t.near(p.x,p.z);out.off=Math.max(out.off,+q.d.toFixed(1));if(t.kindAt(q.at)==='boards'&&q.d<.4&&p.y<town.height(p.x,p.z)-.12)out.low++
       if(Math.hypot(p.x-last[0],p.z-last[1])>.25){last=[p.x,p.z];moved=performance.now()}
