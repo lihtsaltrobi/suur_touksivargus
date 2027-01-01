@@ -298,6 +298,7 @@ export function fell(q,angle,speed,h=false,quiet=false){
   else tell(e,q)
   if(!quiet)on.broke?.(q,e)
 }
+G.fell=fell // B2388: for chauffeur.js, which the tests of the traffic take without this page's things
 const waysOf=q=>{const l=q.made;return l?.length&&l.every(b=>b.code)?l.map(b=>b.code):null}
 // B1997: one tumble to the others: the thing that was hit, the standing ones it knocked over and the lying ones it pushed.
 export function tell(e,q){
@@ -552,6 +553,8 @@ function comeUpon(){
     made.forEach((b,i)=>{play(b,atRest(ways[i],q),ways[i]);b.since=-1e9});q.made=made
   }
 }
+// B2388: things were put onto this tile after it was built (street-events.js): what is broken of them stays broken.
+export const again=t=>seen.delete(t)
 onFrame(206,dt=>{
   if(w.game)return
   if(owed.size)settleUp()

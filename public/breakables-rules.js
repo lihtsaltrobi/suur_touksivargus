@@ -37,7 +37,7 @@ export function debris(kind,speed){
 }
 
 // Public property: the town's posts, shelters, benches, bins, boards and its traffic cones, not somebody's box.
-export const property=kind=>!!things[kind]&&(!things[kind].loose||kind==='cone')
+export const property=kind=>!!things[kind]&&(!things[kind].loose||kind==='cone'||kind==='barrier')
 // Breaking it where the police see it (within reach metres, in sight) is a little crime: a short first star, or a
 // few seconds more on a chase that is on already. Far less than shooting (escalate() in chase.js: 10 and 7).
 export const policeReach=40

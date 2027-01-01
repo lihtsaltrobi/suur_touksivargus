@@ -84,7 +84,14 @@ function toLine(line,x,z){
   }
   return best
 }
+// B2388: whether another street than this way comes within CROSSING m of x, z: no hole is fenced off in the middle of a junction.
+const CROSSING=17
+const boxOf=w=>{let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;for(const [x,z] of w.line){a=Math.min(a,x);b=Math.min(b,z);c=Math.max(c,x);d=Math.max(d,z)}return {w,a:a-CROSSING,b:b-CROSSING,c:c+CROSSING,d:d+CROSSING}}
+const crossed=(all,own,x,z)=>all.some(o=>x>o.a&&x<o.c&&z>o.b&&z<o.d&&o.w!==own&&o.w.name!==own.name&&toLine(o.w.line,x,z)<CROSSING)
+// Where a kind may be.
+export const suits=(kind,q)=>kinds[kind].where.includes(q.type)&&!(kind==='toru'&&q.cross)
 export function streetSpots(ways,i,j,out=[],rails=null){
+  const all=(ways||[]).filter(w=>w?.line?.length>1&&w.width>=4&&!w.ferry&&!w.bridge&&!w.passage).map(boxOf)
   for(const way of ways||[]){
     const line=way?.line
     if(!line||line.length<2||!way.name||way.bridge||way.passage||way.ferry||way.bike||!(way.width>=4))continue
@@ -94,7 +101,7 @@ export function streetSpots(ways,i,j,out=[],rails=null){
       const [x0,z0]=line[k-1],dx=line[k][0]-x0,dz=line[k][1]-z0,len=Math.hypot(dx,dz)
       while(len>0&&next<=run+len){
         const f=(next-run)/len,x=x0+dx*f,z=z0+dz*f
-        if(inside(x,z,i,j)&&!byFixed(x,z)&&!rails?.some(l=>l?.length>1&&toLine(l,x,z)<way.width/2+railGap))out.push({x:Math.round(x*10)/10,z:Math.round(z*10)/10,a:Math.round(Math.atan2(dx,dz)*1000)/1000,w:way.width,type})
+        if(inside(x,z,i,j)&&!byFixed(x,z)&&!rails?.some(l=>l?.length>1&&toLine(l,x,z)<way.width/2+railGap))out.push({x:Math.round(x*10)/10,z:Math.round(z*10)/10,a:Math.round(Math.atan2(dx,dz)*1000)/1000,w:way.width,type,...crossed(all,way,x,z)&&{cross:true}})
         next+=step
       }
       run+=len
@@ -128,7 +135,7 @@ const startOf=(kind,n,u)=>(n*period+Math.floor(u*(period-total(kind)-tail)))*100
 export function eventIn(i,j,n,spots,{epoch=cityEpoch,busy=null}={}){
   if(!spots?.length||!hosts(i,j,n))return null
   const u=unit(i,j,n,19)
-  const fit=kindIds.filter(k=>open(k,hourOf(startOf(k,n,u),epoch))&&spots.some(q=>kinds[k].where.includes(q.type)))
+  const fit=kindIds.filter(k=>open(k,hourOf(startOf(k,n,u),epoch))&&spots.some(q=>suits(k,q)))
   if(!fit.length)return null
   let r=unit(i,j,n,13)*fit.reduce((s,k)=>s+kinds[k].weight,0),kind=fit.at(-1)
   for(const k of fit)if((r-=kinds[k].weight)<0){kind=k;break}
@@ -138,7 +145,7 @@ export function eventIn(i,j,n,spots,{epoch=cityEpoch,busy=null}={}){
 }
 // One of the spots that suit kind, by u (0..1).
 export function pick(kind,spots,u){
-  const list=spots.filter(q=>kinds[kind].where.includes(q.type))
+  const list=spots.filter(q=>suits(kind,q))
   return list.length?list[Math.min(list.length-1,Math.floor(u*list.length))]:null
 }
 // An event record. side: which side of the street it keeps to (+1 right of the direction, -1 left).
@@ -201,7 +208,7 @@ export const casts={
     P('diivan',-3.6,-.1,0,null,null,{kind:'prop',with:'kolija'}),P('kastid',-1.5,3.4,0,null,null,{kind:'prop',grow:true})],
   koer:[P('koer',0,1.6,0,[-walkIn,1.6],[walkIn,1.6],{kind:'dog',run:true}),P('peremees',-4,1.8,0,[-walkIn-4,1.8],[walkIn-2,1.8],{run:true})],
   toru:[P('lomp',0,-1.5,0,null,null,{kind:'prop',puddle:true}),P('purse',0,-1.5,0,null,null,{kind:'prop',spray:true}),
-    P('tööline',-1.6,-3,Math.PI/2,[-walkIn,1.5]),P('tööline',2,-2.6,-Math.PI/2,[walkIn,1.5]),
+    P('tööline',-1.7,-2,Math.PI/2.4,[-walkIn,1.5]),P('tööline',1.9,-1.8,-Math.PI/2.4,[walkIn,1.5]),
     P('koonused',0,-1.5,0,null,null,{kind:'prop',cones:true})],
   film:[P('kaamera',0,3,Math.PI/2,null,null,{kind:'prop',with:'operaator'}),P('operaator',0,2.4,Math.PI/2,[-walkIn,3]),
     P('režissöör',1.8,2.2,Math.PI/2.4,[walkIn,3]),P('näitleja',-1,6.6,0,[-walkIn,6],[walkIn,6],{acts:true}),
@@ -209,9 +216,16 @@ export const casts={
 }
 // Where the kerb is: half the street out from the middle line on the event's side (a square has none).
 export const kerbOf=ev=>ev.w?ev.w/2:0
+// B2388: round the hole in the street stand two barriers, one towards each way the cars come, and a row of cones along the carriageway: [kind, u, v]. They take
+// WIDE m of it; where less than PASS m of the street would be left for the cars, all of it lies so much nearer to the pavement.
+export const fence=[['barrier',-3.7,-1.45],['barrier',3.7,-1.45],['cone',-2.5,-2.75],['cone',-.85,-2.75],['cone',.85,-2.75],['cone',2.5,-2.75]]
+const WIDE=2.9,PASS=3.4
+export const aside=ev=>ev.kind==='toru'&&ev.w?Math.max(0,WIDE-Math.max(0,ev.w-PASS)):0
+// What of an event the traffic has to go round, from the kerb: [u, v, half long, heading 0 along the street] of a vehicle's box, or a person.
+export const inTheRoad={toru:{u:0,v:-1.4,half:3.95}}
 // Local (u,v) to the world. out is reused.
 export function toWorld(ev,u,v,out){
-  const s=Math.sin(ev.a),c=Math.cos(ev.a),vv=(kerbOf(ev)+v)*ev.side
+  const s=Math.sin(ev.a),c=Math.cos(ev.a),vv=(kerbOf(ev)+v+aside(ev))*ev.side
   out.x=ev.x+s*u+c*vv;out.z=ev.z+c*u-s*vv
   return out
 }

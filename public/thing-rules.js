@@ -26,7 +26,8 @@ export const things={
   cone:{name:'Liikluskoonus',holds:2,made:'plastic',loose:true},
   box:{name:'Papkast',holds:1,made:'card',litter:true,loose:true},
   crate:{name:'Puukast',holds:3,made:'wood',loose:true},
-  chair:{name:'Kohvikutool',holds:2,made:'plastic',loose:true}
+  chair:{name:'Kohvikutool',holds:2,made:'plastic',loose:true},
+  barrier:{name:'Tõkkeaed',holds:3,made:'plastic',loose:true} // B2388: round a hole in the street (street-events.js)
 }
 for(const [kind,q] of Object.entries(things))q.kg=masses[kind].kg
 // B1398: the vehicles in the same terms. Their weight is in mass-rules.js, size is width by length in metres. holds is

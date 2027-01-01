@@ -6,7 +6,7 @@
 // while its people are still walking in from afar or out of the player's sight, and they walk and drive off at the end.
 // The frame step allocates nothing: the schedule is looked at once a second, the figures are built when one begins.
 import {headingOf} from './facing.js'
-import {group,box,cyl,orb,spire,sign,vehicle,pedestrian,figure,dispose} from './art.js'
+import {group,box,cyl,orb,sign,vehicle,pedestrian,figure,dispose} from './art.js'
 import {animal} from './animals.js'
 import {blender} from './sport-model.js'
 import {stand} from './bystanders.js'
@@ -18,8 +18,13 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {give} from './snack.js'
 import {sharer} from './picture-share.js'
-import {G,onFrame,onPrompt,testApi,ask,p,w,net,town,outside,stats,ui,floor,down} from './game.js'
+import {G,onFrame,onSetup,onPrompt,testApi,ask,p,w,net,town,outside,stats,ui,floor,down} from './game.js'
 import {earn} from './earn.js'
+import {strew} from './verges.js'
+import {slab} from './props-rules.js'
+import {thing,stand as stand_,clear} from './thing-rules.js'
+import {again,fell} from './things.js'
+import {specOf} from './drive-rules.js'
 
 let root=null,skew=0,pinned=null,lastLook=-1e9,last=''
 const drawn=[],found=[],forced=[],done=new Set(),seen=new Set(),spotCache=new WeakMap()
@@ -56,12 +61,11 @@ function prop(g,role,ev){
   if(role.role==='kast'){box(o,0x4a2c1c,0,.06,0,.95,.1,.38);box(o,0x9c1d2a,0,.11,0,.85,.02,.3);for(const x of [-.2,.1,.25])orb(o,0xf2c94c,x,.13,0,.05,.02,.05)}
   else if(role.role==='diivan'){box(o,0x3d6b4f,0,0,0,2,.42,.85);box(o,0x3d6b4f,0,.35,.33,2,.4,.2);for(const x of [-.95,.95])box(o,0x335a43,x,.2,0,.16,.5,.85)}
   else if(role.role==='kastid'){for(const [x,y,z] of [[0,.22,0],[.55,.22,.1],[.25,.62,.05]])box(o,0xc49a62,x,y,z,.5,.42,.45)}
-  else if(role.role==='lomp'){const s=cyl(o,0x4d6c8a,0,.02,0,6.4,.03,4.2);s.receiveShadow=true}
+  else if(role.role==='lomp'){const s=cyl(o,0x4d6c8a,0,.02,0,3.6,.03,6.2);s.receiveShadow=true}
   else if(role.role==='purse'){for(let k=0;k<5;k++)orb(o,0xcfe6f5,Math.sin(k*1.3)*.15,.3+k*.28,Math.cos(k*1.3)*.15,.18,.3,.18)}
   else if(role.role==='koonused'){
-    for(const [u,v] of [[-3.6,-1.6],[3.6,-1.6],[-3.6,1.6],[3.6,1.6]]){spire(o,0xff5a1a,u,.36,v,.32,.72,.32);cyl(o,0xffffff,u,.42,v,.22,.08,.22)}
-    const b=group(o,0,0,-2.2);box(b,0xffffff,0,.8,0,2.2,.3,.06);for(const x of [-1,1])cyl(b,0x333333,x,.4,0,.05,.8,.05)
-    for(const turn of [0,Math.PI])sign(b,'REMONT',0,.8,turn?-.04:.04,2.1,.28,'#d42a1e','#ffffff').rotation.y=turn
+    // As they are carried in and away; while the work goes on they are things of the street (below).
+    for(const [kind,u,v] of R.fence){const g=group(o,-(v+1.5)*ev.side,0,-u);strew(g,kind,0,0,0,0)}
   }else if(role.role==='kaamera'){
     for(let k=0;k<3;k++){const l=cyl(o,0x222226,Math.sin(k*2.1)*.25,.7,Math.cos(k*2.1)*.25,.03,1.45,.03);l.rotation.z=Math.sin(k*2.1)*.17;l.rotation.x=-Math.cos(k*2.1)*.17}
     box(o,0x1b1b1f,0,1.5,0,.32,.3,.55);cyl(o,0x111111,0,1.52,-.36,.13,.2,.13).rotation.x=Math.PI/2
@@ -104,7 +108,7 @@ function* building(ev){
     film:['Kaamera! Võtame!',objs[2]],kolimine:['Üks, kaks, tõsta!',objs[1]],toru:['Kus see kraan on?',objs[2]],
   }[ev.kind]
   const cue=sign(lines[1],lines[0],0,2.35,0,Math.min(3.6,.15*lines[0].length+.6),.32,'#ffffff','#172537',true);cue.visible=false
-  return {ev,g,objs,main,cue,feet:objs.map(()=>({x:NaN,z:NaN,y:0,built:-1})),odd:false,bubble:null,quiet:0,upset:0,near:0,caught:-1,shouted:0}
+  return {ev,g,objs,main,cue,feet:objs.map(()=>({x:NaN,z:NaN,y:0,built:-1})),odd:false,hard:[],bubble:null,quiet:0,upset:0,near:0,caught:-1,shouted:0}
 }
 let making=null // {ev,work}: the one being built
 function further(){
@@ -170,7 +174,7 @@ function step(v,t,secs,dt){
   for(let n=0;n<cast.length;n++){
     const role=cast[n],o=v.objs[n]
     R.poseAt(ev,role,v.caught>=0&&on&&ev.kind==='koer'?v.caught:t,pose)
-    o.visible=pose.shown
+    o.visible=pose.shown&&!(role.cones&&placed.has(ev.id))
     if(!pose.shown)continue
     if(role.with==='kolija'&&(isDown(v.objs[1])||isDown(v.objs[2]))){o.position.y=floor(o.position.x,o.position.z)+.21;continue} // B1920: put down
     let x=pose.x,z=pose.z
@@ -191,6 +195,71 @@ function step(v,t,secs,dt){
   }
   if(on&&ev.kind==='koer'&&metres<40&&Math.floor(secs/4)!==Math.floor((secs-dt)/4)&&v.caught<0)sound.bark(false,metres)
 }
+// ---- B2388: what of it is hard. The barriers and cones round the hole are things of the street like its bins (things.js): a blow knocks them over, for
+// everybody the same. The vans, the sofa, the boxes, the camera and the board stand in the walls of the frame while one is near. And the traffic knows what is in
+// its lane, wherever it drives here, drawn or not: it goes round it, or waits.
+const placed=new Map(),roadworks=[],spot={x:0,z:0},SOLID={kast:null,lomp:null,purse:null,koonused:null,auto:[1,2.45,2.1],diivan:[1,.45,.85],kastid:[.6,.35,.8],kaamera:[.32,.32,1.6],silt:[.1,.1,1.7]}
+function put(ev){
+  const list=[]
+  for(const [kind,u,v] of R.fence){
+    R.toWorld(ev,u,v,spot);const x=Math.round(spot.x*100)/100,z=Math.round(spot.z*100)/100,t=town.current(x,z)
+    if(!t?.built||!t.things||!t.g){take(list);return null}
+    const y=floor(x,z),g=group(t.g,x,y,z,ev.a),q=thing(kind,x,y,z);stand_(t,q,[g],strew(g,kind,x,y,z,ev.a));list.push({t,g,q,built:t.built});if(t.props)t.props.version=(t.props.version||0)+1
+    again(t)
+  }
+  return list
+}
+function take(list){
+  for(const {t,g,q} of list){const i=t.things?.indexOf(q);if(i>=0)t.things.splice(i,1);if(!q.was)clear(q);if(t.props)t.props.version=(t.props.version||0)+1;dispose(g)}
+}
+function settle(t){
+  roadworks.length=0
+  for(const ev of found){
+    const s=R.stageAt(ev,t,st),on=s.stage==='on'||s.stage==='arrive'&&s.f>.93||s.stage==='leave'&&s.f<.04,near=Math.hypot(ev.x-p.x,ev.z-p.z)
+    if(ev.kind==='toru'){
+      const had=placed.get(ev.id),lost=had?.some(o=>!town.tiles.has(keyOf(o.t))||town.tiles.get(keyOf(o.t))!==o.t||o.t.built!==o.built)
+      if(had&&(!on||lost)){take(had);placed.delete(ev.id)}
+      if(on&&!placed.has(ev.id)&&near<300){const l=put(ev);if(l)placed.set(ev.id,l)}
+    }
+    for(const role of R.casts[ev.kind]){
+      const inWay=role.kind==='van'||role.cones||role.carry
+      if(!inWay)continue
+      R.poseAt(ev,role,t,pose);if(!pose.shown||role.cones&&!on)continue
+      const y=floor(pose.x,pose.z)
+      if(role.cones){const b=R.inTheRoad.toru;R.toWorld(ev,b.u,b.v,spot);roadworks.push({x:spot.x,y,z:spot.z,a:ev.a,ride:true,hard:true,type:'Van',half:b.half,speed:0})}
+      else if(role.kind==='van')roadworks.push({x:pose.x,y,z:pose.z,a:pose.a+Math.PI,ride:true,hard:true,type:'Van',flow:pose.moving||undefined,v:pose.moving?6:0,speed:pose.moving?6:0})
+      else if(!ev.w||Math.abs(-Math.sin(ev.a)*(pose.z-ev.z)+Math.cos(ev.a)*(pose.x-ev.x))<ev.w/2)roadworks.push({x:pose.x,y,z:pose.z})
+    }
+  }
+  for(const [id,l] of placed)if(!found.some(e=>e.id===id)){take(l);placed.delete(id)}
+}
+let settled=0
+const keyOf=t=>Math.round(t.x/300)+','+Math.round(t.z/300)
+onSetup(()=>town.movers.push(()=>roadworks))
+// A car of the traffic, or one that drives by somebody's word, that touches a barrier or a cone after all knocks it over.
+function brush(){
+  for(const l of placed.values())for(const {q} of l){
+    if(q.was)continue
+    for(const c of town.about.cars){
+      const o=c.actor?.position;if(!o||o.x-q.x>5||o.x-q.x<-5||o.z-q.z>5||o.z-q.z<-5||!(Math.abs(c.speed)>.4))continue
+      const a=c.actor.rotation.y,k=specOf(c.type),s=Math.sin(a),n=Math.cos(a),x=q.x-o.x,z=q.z-o.z
+      if(Math.abs(x*s+z*n)<k.long+.1&&Math.abs(x*n-z*s)<k.wide+(q.kind==='barrier'?.35:.1)){fell(q,a,Math.abs(c.speed),false,true);break}
+    }
+  }
+}
+// Before the player moves (movement.js 220), after the walls of this frame are there (rides.js 200).
+onFrame(201.5,()=>{
+  if(!drawn.length||p.room!=='city'||w.game)return
+  for(const v of drawn){
+    if(Math.hypot(v.ev.x-p.x,v.ev.z-p.z)>70)continue
+    const cast=R.casts[v.ev.kind]
+    for(let n=0;n<cast.length;n++){
+      const o=v.objs[n],s=SOLID[cast[n].role];if(!s||!o.visible)continue
+      const b=v.hard[n]??=slab(0,0,s[0]*2,s[1]*2,0,0),a=o.rotation.y,q=o.position
+      b.x=q.x;b.z=q.z;b.h=q.y+s[2];b.a=a;b.c=Math.cos(a);b.s=Math.sin(a);G.walls.push(b)
+    }
+  }
+})
 const APART=45,AWAY=120
 let tick=0
 const turn=sharer(1) // B1982
@@ -202,6 +271,8 @@ onFrame(327,()=>{
   if(!city)return
   const t=now()
   if(ms-lastLook>1000){lastLook=ms;look(t)}
+  if(ms-settled>180&&(found.length||placed.size||roadworks.length)){settled=ms;settle(t)}
+  if(placed.size)brush()
   if(making&&turn.may()){further();turn.done(performance.now()-ms)}
   for(let k=0;k<drawn.length;k++)step(drawn[k],t,ms/1000,dt)
 })
@@ -237,7 +308,7 @@ onPrompt(226.85,()=>{
 function nearSpot(kind,x,z){
   let best=null
   for(let i=R.cellOf(x)-1;i<=R.cellOf(x)+1;i++)for(let j=R.cellOf(z)-1;j<=R.cellOf(z)+1;j++)for(const q of spotsOf(i,j)||[]){
-    if(R.kinds[kind].where.includes(q.type)&&(!best||Math.hypot(q.x-x,q.z-z)<Math.hypot(best.x-x,best.z-z)))best=q
+    if(R.suits(kind,q)&&(!best||Math.hypot(q.x-x,q.z-z)<Math.hypot(best.x-x,best.z-z)))best=q
   }
   return best&&Math.hypot(best.x-x,best.z-z)<120?best:{x:Math.round(x),z:Math.round(z)+8,a:0,w:0,type:'square'}
 }
