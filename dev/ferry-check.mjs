@@ -46,8 +46,10 @@ try{
     await h.rest();return 'time'
   }
   async function walk(points,{near=1,ms=60000,stop=()=>false}={}){
-    let still=0,was=null
+    let still=0,was=null,aside=0
     for(const [x,z] of points)for(const t=Date.now();;){
+      // Against something for a while, such as the nose of a waiting car: a few steps aside, as anybody would.
+      if(still>8){still=0;await h.walk(Math.atan2(was.x-x,was.z-z)+(aside++%4<2?1:-1)*1.3,true);await sleep(900)}
       const p=await see(),d=Math.hypot(x-p.x,z-p.z);if(stop(p)){await h.walk(p.a,false);return ''}if(d<near)break
       still=was&&Math.hypot(p.x-was.x,p.z-was.z)<.03?still+1:0;was=p;if(still>25||Date.now()-t>ms){await h.walk(p.a,false);return 'stands at '+p.x.toFixed(1)+','+p.z.toFixed(1)}
       await h.walk(Math.atan2(p.x-x,p.z-z),true);await sleep(60)
@@ -79,7 +81,7 @@ try{
     say('the bar at the ramp holds one while it is down, and lets one by while it is up',up?u<10:u>10,u.toFixed(1)+' m, '+(up?'up':'down'));await sleep(1200);await pic('piletita');await go(start.x,start.z,y.a);await sleep(500)
     const f=[-Math.sin(m.a),-Math.cos(m.a)];say('to the ticket machine',!(await walk([[m.x+f[0]*1.3,m.z+f[1]*1.3]],{near:.7})))}
   p=await see();say('the prompt sells a ticket',/Osta pilet/.test(p.prompt),p.prompt);await pic('kassa');await h.use();await sleep(600);p=await see()
-  say('the ticket is bought',p.ticket?.paid===(o.foot?3:10),JSON.stringify(p.ticket));say('the line says where to go',/raja|Pealeminek|Pealesõit|laevale/.test(p.line),p.line);await pic('pilet')
+  say('the ticket is bought',p.ticket?.paid===(o.foot?3:10),JSON.stringify(p.ticket));say('the line says where to go',/raja|pealeminek|pealesõit|laevale/i.test(p.line),p.line);await pic('pilet')
   // ---- To the lane, or by the green path to the quay.
   const w=o.foot?0:laneAt(y,p.ticket.lane)
   const why=o.foot?await walk([[y.arm-3,y.side*(y.wide+1.1)],[y.long,y.side*(y.half+.4)],[3,y.side*(y.half+.4)]].map(([s,w])=>P(inYard(y,s,w))).concat(beside,[wait]),{near:1.4}):await drive([P(inYard(y,y.booth,gate)),P(inYard(y,y.arm-1,gate)),P(inYard(y,y.long-4,w)),P(inYard(y,3,w))],{top:6})

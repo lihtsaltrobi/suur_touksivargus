@@ -1,17 +1,18 @@
 // B2387: plays with the cars that wait for, ride on and leave the ferries, on one's own DEBUG=1 server with what a player has: the keys, a phone's buttons or a
 // made-up controller. The pages' clock is set to the minute of the timetable that is wanted, the same for all of them.
-//   node dev/ferry-cars-check.mjs --url http://127.0.0.1:8688 [--only take,block,round,two,late,walk] [--hand keys|touch|pad] [--yard kuivastu:VK] [--shots dir]
+//   node dev/ferry-cars-check.mjs --url http://127.0.0.1:8688 [--only take,block,round,two,late,walk,fences] [--hand keys|touch|pad] [--yard kuivastu:VK] [--shots dir]
 //   take: a car from the lane, one from the deck at sea, one that is coming ashore; block: a person, then a parked car, before those that come ashore;
 //   round: a car parked before one for good; two: two pages and a third that comes later see the same after a push and a theft;
-//   late: one car wrecked, one taken, one blocked: the ferry sails on time; walk: whoever walks up against a waiting car and the bar stops
+//   fences: at every harbour the walkers of a whole stay against all that is solid there; late: one car wrecked, one taken, one blocked: the ferry sails on time; walk: whoever walks up against a waiting car and the bar stops
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
 import {plug,hand as padHand} from './pad-hand.mjs'
 import {yards,inYard,quayPoint,quayFrame,hours,bar} from '../public/ferry-harbour-rules.js'
-import {departures,raise,clock} from '../public/ferry-rules.js'
+import {departures,raise,clock,ferry} from '../public/ferry-rules.js'
+import {atBerth} from '../public/transit-folk-rules.js'
 
-const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:8688'},only:{type:'string',default:'take,block,round,two,late,walk'},hand:{type:'string',default:'keys'},yard:{type:'string',default:'kuivastu:VK'},shots:{type:'string'}}})
+const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:8688'},only:{type:'string',default:'take,block,round,two,late,walk,fences'},hand:{type:'string',default:'keys'},yard:{type:'string',default:'kuivastu:VK'},shots:{type:'string'}}})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),t0=Date.now();let bad=0,shot=0
 const say=(what,ok,more='')=>{if(!ok)bad++;console.log((ok?'ok   ':'VIGA ')+((Date.now()-t0)/1000).toFixed(0).padStart(4)+' s  '+what+(more!==''?'  · '+(typeof more==='string'?more:JSON.stringify(more)):''))}
 const [harbour,line]=o.yard.split(':'),y=yards.find(y=>y.berth.harbour===harbour&&y.line===line),{browser}=await launch()
@@ -55,6 +56,15 @@ try{
     await P.go(shore.x,shore.z);await P.clock(skewFor(40));await sleep(2500)
     const c=(await P.cars()).find(c=>c.l===undefined&&!c.deck&&c.v<.01&&c.real&&small(c)),[x,z]=side(c,-2.6);await P.put(x,z);await P.walk(c.a-Math.PI/2,1600)
     const me=await P.me(),f=Math.abs((me.x-c.x)*Math.cos(c.a)-(me.z-c.z)*Math.sin(c.a));say('a walker stops at a waiting car',f>.9&&f<1.9,f.toFixed(2)+' m from its middle')
+  }
+  if(only.has('fences'))for(const y of yards)if(!process.argv.includes('--yard')||o.yard===y.berth.harbour+':'+y.line){
+    const at=quayPoint(y,24,y.foot*9.2);await P.go(at.x,at.z);await P.until(()=>test.ferryHarbours.here?.state,30000);await sleep(2500)
+    const dep=departures(y.q,y.berth.end,Date.now()/1000+7200,1)[0].time,steps=[]
+    for(let s=1;s<y.q.dock;s+=.4){const t=dep-y.q.dock+s,f=Array.from({length:y.q.ships.length},(_,k)=>ferry(y.q,k,t)).find(f=>f.doing==='kai'&&f.at===y.berth.end);if(f)for(const w of atBerth(f,t)){const u=quayFrame(y,w.x,w.z).u;if(u>6&&u<60)steps.push([w.x,w.z,w.id])}}
+    const hits=await P.ev(async steps=>{const all=[],{extras}=await import('./props-rules.js');for(const t of g.town.tiles.values())for(const k of ['solids','railings'])if(t[k])all.push(...t[k].map(b=>({...b,of:k})));for(const [k,l] of extras.lists)if(k!=='ferry-bars')all.push(...l.map(b=>({...b,of:k})))
+      const near=all.filter(b=>b&&b.w!=null&&b.d!=null&&b.w*b.d<900),out={};for(const [x,z,id] of steps)for(const b of near){if(Math.abs(b.x-x)>40||Math.abs(b.z-z)>40)continue;const c=Math.cos(b.a||0),s=Math.sin(b.a||0),dx=x-b.x,dz=z-b.z;if(Math.abs(dx*c-dz*s)<b.w/2&&Math.abs(dx*s+dz*c)<b.d/2&&(b.h==null||b.h>g.town.height(x,z)+.25)&&(b.base==null||b.base<g.town.height(x,z)+1.5)){const k=b.of+'_'+[b.w,b.d,b.h-g.town.height(b.x,b.z)].map(n=>n.toFixed(1)).join('x')+' '+b.x.toFixed(1)+','+b.z.toFixed(1);(out[k]??=new Set()).add(id)}}
+      return {n:near.length,out:Object.entries(out).map(([k,v])=>[k,v.size])}},steps)
+    say(y.name+' '+y.line+': the walkers go through nothing solid',steps.length>50&&hits.n>5&&!hits.out.length,{places:steps.length,solids:hits.n,through:hits.out.slice(0,6).map(([k,n])=>{const [x,z]=k.split(' ')[1].split(',').map(Number),q=quayFrame(y,x,z);return k+' u'+q.u.toFixed(1)+' v'+q.v.toFixed(1)+' by '+n})})
   }
   if(only.has('take')){
     await P.go(shore.x,shore.z);await P.clock(skewFor(20));await sleep(3000)

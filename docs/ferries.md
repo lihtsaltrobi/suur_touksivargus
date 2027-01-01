@@ -17,6 +17,10 @@ $blender = 'C:/Program Files/Blender Foundation/Blender 4.3/blender.exe'
 
 The first file contains the distant silhouette. The second supplies the hull, two instanced pairs of hinges, furnishings and lamps. `public/ferry-art.js` bakes the paint and names. The furnishings and lamps appear within 60 m of the ship. Run the ferry, ferry-harbour, ferry-decks, ferry-shell, transit-folk and vessel-model tests after changing the plan. Check both ends from inside and out with the ramp up and down.
 
+## The people on foot (B2387)
+
+`footway(y)` is their line from the ramp to the terminal's door; `passage(x,z)` is where the road's own railing stays open for them at the quay (`public/deck-ribbon.js`). After moving a path, a rail or a bollard run `node dev/ferry-cars-check.mjs --only fences [--yard kihnu:MK]`: it compares everybody's way of a whole stay with everything solid, at every harbour.
+
 ## The cars that cross (B2387)
 
 Each is one car from the road on one shore to the road on the other. `public/ferry-cars-rules.js` holds the pure rules, `public/ferry-queue.js` keeps the cars of the departures near the camera and `public/ferry-roads-data.js` the 600 to 750 m of road before and behind each harbour. Run `node dev/ferry-roads.mjs` with `ELEVATION_DB` set after a change of the map or of a harbour's place (`--dry` only prints).

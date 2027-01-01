@@ -53,6 +53,12 @@ export function quayHeight(list,x,z,ground,datum){
 export function quayAt(x,z){for(const y of yards)if(Math.abs(y.berth.x-x)<360&&Math.abs(y.berth.z-z)<360&&onQuay(y,x,z))return true;return false}
 // Where the bar across the way to the ramp is, metres inland from the ferry's end, and how wide it opens.
 export const bar={u:ramp+4,half:4}
+// B2387: where people on foot go between the quay's edge and the ramp. The road to the ramp is a bridge on the map and would have its railing along
+// the quay too, with those who wait behind it (deck-ribbon.js asks by the place alone, as a tile in a worker has to).
+export function passage(x,z){
+  for(const y of yards)if(Math.abs(y.berth.x-x)<60&&Math.abs(y.berth.z-z)<60){const {u,v}=quayOf(y.berth,x,z),w=y.crosses?Math.abs(v):v*y.foot;if(u>bar.u-1&&u<bar.u+9.5&&w>bar.half-1&&w<quayHalf(y)+1)return true}
+  return false
+}
 
 // ---- The ways the cars take, each smoothed once.
 const P=({x,z})=>[x,z]
@@ -80,9 +86,9 @@ const feet={
   'rohukyla:RH':{side:1,crosses:true,way:[[-74903,59354],[-74868.1,59337.2]]},
   'heltermaa:RH':{side:1,way:[[-96621.1,63578.5]]},
   'rohukyla:RS':{side:-1,way:[[-74792,59523],[-74763,59503.3]]},
-  'sviby:RS':{side:-1,crosses:true,way:[[-81207,52148],[-81209,52144],[-81212,52121],[-81209,52109],[-81198,52110],[-81190.2,52133.7]]},
+  'sviby:RS':{side:-1,crosses:true,way:[[-81207,52148],[-81209,52144],[-81212,52121],[-81209.9,52110.4],[-81197.3,52110.9],[-81190.2,52133.7]]},
   'munalaid:MK':{side:1,way:[[-34757,134906],[-34753,134876.1]]},
-  'kihnu:MK':{side:-1,crosses:true,way:[[-40502,144755],[-40501,144756],[-40509,144760],[-40548,144772],[-40550,144766],[-40548,144763],[-40514.2,144748]]}
+  'kihnu:MK':{side:-1,crosses:true,way:[[-40502,144755],[-40501,144756],[-40509,144760],[-40546.1,144772.1],[-40549.9,144763],[-40513.1,144748.4]]}
 }
 // B2320: who goes on foot (transit-folk-rules.js): their side of the quay (as v goes), the green path inland from the ramp, and where they
 // wait: by the edge, out of the way of the cars.

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {smooth} from '../public/ways.js'
 import {readFileSync} from 'node:fs'
 import {berths,lines,departures,ferry,fares} from '../public/ferry-rules.js'
-import {yards,inYard,ofYard,laneAt,laneOf,onGround,quay,quayPoint,quayFrame,quayTop,quayHeight,quaysAt,quayAt,quayHalf,gateState,hours,validFor,laneFor,inMinutes,nextStep,bar,apartFrom} from '../public/ferry-harbour-rules.js'
+import {yards,inYard,ofYard,laneAt,laneOf,onGround,quay,quayPoint,quayFrame,quayTop,quayHeight,quaysAt,quayAt,quayHalf,gateState,hours,validFor,laneFor,inMinutes,nextStep,bar,apartFrom,footway,passage} from '../public/ferry-harbour-rules.js'
 
 const day=Date.UTC(2026,11,18)/1000,near=(a,b,d=.01)=>Math.abs(a-b)<=d
 const next=(y,t=day+7000)=>departures(y.q,y.berth.end,t,1)[0].time
@@ -67,6 +67,13 @@ test('who comes ashore drives past the waiting cars, not among them',()=>{
 })
 test('the way on board goes through the bar, under the middle of the ramp',()=>{
   for(const y of yards){const l=smooth(y.lead);for(let i=1;i<l.length;i++)for(let f=0;f<1;f+=.1)for(const e of [-1,1]){const r=quayPoint(y,bar.u,e*(bar.half+.7));assert.ok(Math.hypot(r.x-l[i-1][0]-(l[i][0]-l[i-1][0])*f,r.z-l[i-1][1]-(l[i][1]-l[i-1][1])*f)>1.6,y.name+' '+y.line)}}
+})
+test('B2387: the railing of the road to the ramp is open where the walkers go',()=>{
+  for(const y of yards)for(const spot of [...y.wait,footway(y).at(y.crosses?2:2)]){
+    const q=quayPoint(y,bar.u+1,y.foot*3.4)
+    for(let f=0;f<=1;f+=.02){const x=spot[0]+(q.x-spot[0])*f,z=spot[1]+(q.z-spot[1])*f,v=Math.abs(quayFrame(y,x,z).v),u=quayFrame(y,x,z).u;if(v>bar.half&&v<bar.half+1.2)assert.ok(passage(x,z),y.name+' '+y.line+' u '+u.toFixed(1)+' v '+v.toFixed(1))}
+  }
+  const y=yards[0],far=quayPoint(y,quay.long-2,y.foot*5);assert.ok(!passage(far.x,far.z))
 })
 test('what the harbour needs is wired in',()=>{
   const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8'),features=read('features.js')

@@ -73,7 +73,8 @@ export function* things(o,y,at,kit){
   {const g=on(Y(-1.4,0),y.a),W=y.half+.7;for(const s of [-1,1]){box(g,steel,s*W,3,0,.34,6,.34);box(g,yellow,s*W,.6,0,.4,1.2,.4);hard(g,s*W,0,.4,.4,6)}
     for(const [h,z] of [[5.1,-.3],[5.9,-.3],[5.1,.3],[5.9,.3]])box(g,steel,0,h,z,2*W,.1,.1);for(let x=-W;x<W;x+=1.4)for(const z of [-.3,.3]){const q=group(g,x+.7,5.5,z);q.rotation.z=.52*(Math.round((x+W)/1.4)%2?1:-1);box(q,steel,0,0,0,1.6,.06,.06)}}
   // The rail between the lanes and the traffic that comes ashore, on the side where nobody walks.
-  for(let s=3;s<y.long-4;s+=6){const g=on(Y(s+3,-y.side*(y.half+.7)),y.a);for(const z of [-3,0])box(g,steel,0,.45,z,.1,.9,.1);box(g,0xa9b1b6,0,.72,0,.07,.3,6);hard(g,0,0,.16,6,.9)}
+  // B2387: and shorter where they cross at the end of the lanes.
+  for(let s=3;s<y.long-4-(y.crosses?6:0);s+=6){const g=on(Y(s+3,-y.side*(y.half+.7)),y.a);for(const z of [-3,0])box(g,steel,0,.45,z,.1,.9,.1);box(g,0xa9b1b6,0,.72,0,.07,.3,6);hard(g,0,0,.16,6,.9)}
   yield
   // ---- The quay: the bar's rails, the posts of the ramp, bollards and the stones on its shoulders.
   const clear=q=>apartFrom(y.lead,q.x,q.z)>4.4&&apartFrom(y.come,q.x,q.z)>4.4&&!laneOf(y,q.x,q.z)
@@ -81,7 +82,8 @@ export function* things(o,y,at,kit){
   for(const s of [-1,1]){
     const l=half-bar.half-.9,g=on(quayPoint(y,bar.u,s*(bar.half+.7+l/2)),b);box(g,white,0,.95,0,l,.12,.08);box(g,red,0,.55,0,l,.12,.08);for(let i=0;i<=2;i++)box(g,steel,(i/2-.5)*l,.5,0,.1,1.05,.1);hard(g,0,0,l,.16,1.05)
     const k=on(quayPoint(y,1.4,s*(big?7.7:5.4)),b);box(k,yellow,0,1.6,0,.7,3.2,.7);for(let i=0;i<3;i++)box(k,dark,0,.5+i*1.05,0,.74,.32,.74);cyl(k,steel,0,3.6,0,.3,1.2,.3);hard(k,0,0,.75,.75,3.4)
-    for(const u of [4.2,15,24])if(u<quay.long-8&&clear(quayPoint(y,u,s*(half-.55)))){const m=on(quayPoint(y,u,s*(half-.55)),b);cyl(m,dark,0,.25,0,.42,.5,.42);cyl(m,dark,0,.55,0,.62,.18,.62);hard(m,0,0,.5,.5,.6)}
+    for(const u of [4.2,15,24])if(u<quay.long-8&&(u<20||s!==y.foot)&&clear(quayPoint(y,u,s*(half-.55)))){ // B2387: the furthest not where the walkers come along the edge
+     const m=on(quayPoint(y,u,s*(half-.55)),b);cyl(m,dark,0,.25,0,.42,.5,.42);cyl(m,dark,0,.55,0,.62,.18,.62);hard(m,0,0,.5,.5,.6)}
     for(let i=0;i<(big?12:8);i++){const u=1.5+i*2.4,r=k2=>((Math.sin((i+1)*12.99*k2+y.i*4.1+s)*43758.5)%1+1)%1,m=on(quayPoint(y,u+r(1),s*(half+1+r(2)*1.2)),b);if(floor(m.userData.at.x,m.userData.at.z)>-12.75)continue;const z=1+r(3)*.9,q=orb(m,[0x7e7c76,0x928e86,0x6b6a68][i%3],0,.1,0,z*1.3,z,z*1.1);q.rotation.set(r(4)*3,r(5)*3,0);hard(m,0,0,z,z,z*.45)}
   }
   {const g=on(quayPoint(y,bar.u+.5,-half+1.3),y.berth.a);cyl(g,steel,0,2,0,.14,4,.14);box(g,navy,0,3.6,.0,2.3,1.5,.2);text.push(['quay',g.userData.at,0,3.6,.115,2.2,1.4,0],['quay',g.userData.at,0,3.6,-.115,2.2,1.4,Math.PI]);hard(g,0,0,.2,.2,4)}

@@ -11,6 +11,7 @@ import {edges as edgesAt} from './road-joins.js'
 import {look} from './road-surface.js'
 import {deckSteps,PIECE} from './piers.js'
 import {late,finish} from './build-steps.js'
+import {passage} from './ferry-harbour-rules.js'
 import {deck,deckAt,laidAt,terrain,kerbs} from './streets.js'
 
 // B2284: apart (a deck of server/grades.json that says so): the streets beside its ramp keep to the ground behind its parapet until they
@@ -235,6 +236,7 @@ export function* stationing(t,r,piece){
           return m?level(o,...m):[e,f].some(v=>beside(o.w.line,...v)?.d<BODY&&level(o,...v)&&Math.abs(terrain(t,...v)-y)<LEVEL)
         }))p.cut='path'
       }
+      if(!p.cut&&[0,.25,.5,.75,1].some(f=>passage(a.x+a.nx*s*p.e+(b.x+b.nx*s*q.e-a.x-a.nx*s*p.e)*f,a.z+a.nz*s*p.e+(b.z+b.nz*s*q.e-a.z-a.nz*s*p.e)*f)))p.cut='path' // B2387
       q.past=p.cut // the same of the piece before
     }
   }
