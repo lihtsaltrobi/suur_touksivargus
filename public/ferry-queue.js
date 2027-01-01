@@ -25,9 +25,10 @@ import {ships,seaLevel} from './ferry.js'
 import {raised,queueOf} from './ferry-harbour.js'
 import {G,p,w,net,town,outside,camera,floor,onFrame,onEvent,seldom,testApi} from './game.js'
 
-// SEE: m from the camera within which they are there at all, REAL: [nearer, further] m from the player within which each is a car of the traffic, BARE: m from
-// the camera from which one that stands is drawn with the others of its body. WAYS: how many ways are worked out in one picture.
-const SEE=380,REAL=[170,200],BARE=[22,28],WHOLE=[60,70],WAYS=3
+// SEE: m from the camera within which they are there at all, REAL: [nearer, further] m from the player within which each is a car of the traffic (as far as
+// one sees them: else they drive through the town's own cars, who would not know of them), BARE: m from
+// the camera from which one that stands is drawn with the others of its body, BODY: one that drives. WAYS: how many ways are worked out in one picture.
+const SEE=380,REAL=[330,360],BARE=[22,28],BODY=[95,105],WHOLE=[60,70],WAYS=3
 const trips=new Map(),gone=new Set()
 let whole=null,plain=null,idle=true,ways=0,hosts=0,words=new Set()
 const trip=(y,time)=>{const key=y.i+'@'+Math.round(time);let q=trips.get(key);if(!q)trips.set(key,q=tripOf(y,time));q.seen=G.elapsed;return q}
@@ -118,7 +119,7 @@ const behind=(c,q)=>{
 // ---- Who tells of a car: the page of whoever is nearest, a driver 40 m nearer; who has it keeps it over a few metres.
 function leading(c,x,z){
   let mine=claim(p,x,z)-(c.lead?10:0),lead=!p.seat
-  if(lead)for(const q of w.others)if(q.room==='city'&&!seatOf(q)&&Math.abs(q.x-x)<260&&Math.abs(q.z-z)<260){const d=claim(q,x,z);if(d<mine||d===mine&&q.id<net.id){lead=false;break}}
+  if(lead)for(const q of w.others)if(q.room==='city'&&!seatOf(q)&&Math.abs(q.x-x)<400&&Math.abs(q.z-z)<400){const d=claim(q,x,z);if(d<mine||d===mine&&q.id<net.id){lead=false;break}}
   return c.lead=lead
 }
 // Words to send: a change of the room's state at a time, twice a second at most, and again when somebody else's came between.
@@ -276,7 +277,7 @@ function show(c,t,moves,done=false,begin=false){
   if(real&&!c.car&&made>0){made--;need(c.type);make(c)}else if(!real&&c.car)drop(c)
   const {car}=c
   if(car&&!car.tile)host(car)
-  const body=car&&(big||moves||near<BARE[c.is==='real'?1:0]||d<BARE[c.is==='real'?1:0]||c.late&&near<60)
+  const body=car&&(big||moves&&(d<BODY[c.is==='real'?1:0]||!!car.crash)||near<BARE[c.is==='real'?1:0]||d<BARE[c.is==='real'?1:0]||c.late&&near<60)
   const is=body?'real':big?null:d<WHOLE[c.is==='whole'||c.is==='real'?1:0]?'whole':'plain'
   if(is!==c.is){c.was=c.is==='real'||is==='real'?null:c.is;c.since=G.elapsed;c.is=is}
   if(car){
