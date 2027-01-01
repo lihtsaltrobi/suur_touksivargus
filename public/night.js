@@ -220,8 +220,9 @@ function head(o,minutes,cam){
   const l=o.l,d=o.d,x=l[0],y=l[1],z=l[2],level=o.level=lampLevel(minutes,o.seed)
   if(level<=0)return false
   const fade=Math.min(1,(far-d)/60),s=HALO.size*(1+d*HALO.grow)
-  const out=(l[4]||0)/Math.max(1,d) // B1736: a path's lantern glows through its glass, before it
-  glowing.put(x+(cam.x-x)*out,y-.02,z+(cam.z-z)*out,s,paint.copy(warm).multiplyScalar(level*fade*HALO.level));count++
+  // B1736: a path's lantern glows through its glass, before it. B2410: a street lamp's too, along the line to the eye, or its glass cuts the glow in half.
+  const up=cam.y-y,out=l[4]?l[4]/Math.max(1,d):.35/Math.max(1,Math.sqrt(d*d+up*up))
+  glowing.put(x+(cam.x-x)*out,y-.02+(l[4]?0:up*out),z+(cam.z-z)*out,s,paint.copy(warm).multiplyScalar(level*fade*HALO.level));count++
   if(nearLamps.length<glows.length){const g=glows[nearLamps.length];g.x=x;g.y=y;g.z=z;g.level=level;g.d=d;nearLamps.push(g)}
   glint(x,y,z,undefined,warm,level) // B1262: its streak on a wet road
   return true
