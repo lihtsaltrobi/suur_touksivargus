@@ -10,7 +10,7 @@ const glides={Ski:[.42,false],Board:[.55,false]}
 // What the tyres do on each surface (surface-rules.js): pitch of the rumble in Hz, its loudness, and the hiss over it.
 export const roads={
   asphalt:[230,1,0,0],wet:[250,.9,2900,.55],slush:[360,.95,1900,.6],snow:[300,1.15,1200,.34],
-  ice:[520,.5,3400,.12],grass:[150,1.35,700,.16],floor:[260,.9,0,0],
+  ice:[520,.5,3400,.12],grass:[150,1.35,700,.16],bog:[120,1.2,900,.45],floor:[260,.9,0,0],
   // B1411: cobbles drum low and loud, gravel crunches with a rattle of grit, dirt rolls dull.
   cobbles:[120,1.6,900,.2],gravel:[280,1.3,2400,.5],dirt:[170,1.2,800,.14],
 }
