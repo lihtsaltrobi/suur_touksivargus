@@ -21,6 +21,7 @@ import {level} from './quality.js'
 import {uniforms as aoUniforms} from './ao.js'
 import {nearLamps} from './night.js'
 import {beams} from './lamps.js'
+import {stopped} from './light-kit-rules.js'
 import {seaMaterial,pondMaterial} from './sea.js'
 import {G,onFrame,onSetup,testApi,p,w,renderer,scene,camera,canvas} from './game.js'
 
@@ -64,7 +65,7 @@ onFrame(612,dt=>{
   }
   for(const b of pick(beams,plan.cars,BEAM.reach)){
     const y=b.dy-BEAM.droop,k=1/Math.hypot(b.dx,y,b.dz)
-    at[count].set(b.x,b.y,b.z,1/BEAM.range);way[count].set(b.dx*k,y*k,b.dz*k,BEAM.edge);side[count].set(b.sx,b.sy,b.sz,b.cut)
+    at[count].set(b.x,b.y,b.z,1/stopped(BEAM.range,b.far));way[count].set(b.dx*k,y*k,b.dz*k,BEAM.edge);side[count].set(b.sx,b.sy,b.sz,b.cut)
     c.copy(b.colour).multiplyScalar(b.level*b.w*BEAM.power*n.halos);colour[count++].set(c.r,c.g,c.b,BEAM.spill)
   }
 })

@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url'
 import {T,vehicle} from '../public/art.js'
 import {dentsOf,atOnce} from '../public/dents.js'
 import {HEAD,TAIL,SIGNAL,lampState} from '../public/car-shine-rules.js'
-import {SOURCES,BEAMS,ROLES,LOOKS,codeOf,readCode,lookOf,warm,beamPatch,litAt,placesOf,LEFT,RIGHT,HIGH} from '../public/light-kit-rules.js'
+import {SOURCES,BEAMS,ROLES,LOOKS,codeOf,readCode,lookOf,warm,beamPatch,litAt,placesOf,stopAt,stopped,LEFT,RIGHT,HIGH} from '../public/light-kit-rules.js'
 import {carFixtures,faces,styles,styleOf,fixturesOf} from '../public/car-lamps-rules.js'
 import {beamOn,beamRecord,bentTo} from '../public/light-kit.js'
 import {cars} from '../public/car-types.js'
@@ -107,6 +107,13 @@ test('on a wall the light lies before each lamp, ends above the cut-off and ther
   assert.ok(on(.65,.6,-1.2)>1.5*on(0,.6,-1.2)&&Math.abs(on(.65,.6,-1.2)-on(-.65,.6,-1.2))<1e-9,'two spots, not one from the number plate')
   assert.ok(on(0,.5,-8)>4*on(0,1.6,-8));assert.equal(on(0,.6,3,{x:0,y:0,z:-1}),0)
   const one={...q,half:0,x:.65};assert.ok(lampOn(one,{x:.65,y:.6,z:-2},{x:0,y:0,z:1})>3*lampOn(one,{x:-.65,y:.6,z:-2},{x:0,y:0,z:1}))
+})
+test('a car behind does not light the road before one\'s own bonnet',()=>{
+  assert.equal(stopAt(4,.5,.85),4);assert.equal(stopAt(-3,0,.85),Infinity,'what is behind the lamp');assert.ok(stopAt(4,3.3,.85)>40,'the next lane')
+  let last=stopAt(4,0,.85);for(let x=0;x<1.5;x+=.01){const now=stopAt(4,x,.85);assert.ok(now>=last&&now-last<2);last=now}
+  const q={x:0,y:.7,z:0,reach:stopped(CAR.reach,stopAt(3,0,.85)),foot:0,hood:false,dx:0,dy:0,dz:-1,half:.65,cut:BEAMS.low.cut},up={x:0,y:1,z:0}
+  assert.ok(lampOn(q,{x:.6,y:.6,z:-3},{x:0,y:0,z:1})>.5*lampOn({...q,reach:CAR.reach},{x:.6,y:.6,z:-3},{x:0,y:0,z:1}),'its tail is lit')
+  assert.equal(lampOn(q,{x:.6,y:0,z:-8},up),0);assert.ok(lampOn({...q,reach:CAR.reach},{x:.6,y:0,z:-8},up)>0)
 })
 test('the haze lit by the nearer lamp of a pair, and the other put on top, is about the sum of both',()=>{
   // As volfog-rules.js lampLight has it.

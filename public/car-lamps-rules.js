@@ -67,10 +67,11 @@ export const carSpots=Object.fromEntries(Object.entries(faces).map(([type,f])=>[
 // box [x0,x1,y0,y1,z0,z1,fill]. The plainer bodies for afar have their lamps a little elsewhere and in other sizes, so the nearest one counts; what is white is mostly no
 // lamp (a number plate, a strip), so there only the very piece. Answers codeOf() of it, or null.
 const codes=new Map()
-export function glassOf(type,part){
+// far: of a plainer body, whose one pane a side stands for all the lamps there: it is the headlight, the tail lamp.
+export function glassOf(type,part,far=false){
   if(part!=='head'&&part!=='tail'&&part!=='amber'&&part!=='white')return null
-  const key=type+part;if(codes.has(key))return codes.get(key)
-  const list=fixturesOf(type)?.filter(f=>f.part===part)
+  const key=type+part+far;if(codes.has(key))return codes.get(key)
+  const list=fixturesOf(type)?.filter(f=>f.part===part&&(!far||part!=='head'&&part!=='tail'||f.role==='main'))
   if(!list?.length){const plain=part==='head'||part==='tail'?plainGlass(type,part):null;codes.set(key,plain);return plain}
   const all=list.map(codeOf)
   const pick=box=>{
@@ -79,7 +80,7 @@ export function glassOf(type,part){
     list.forEach((f,i)=>{const off=Math.hypot(Math.max(0,Math.abs(f.at[0]-x)-(part==='white'?.05:0)),f.at[1]-y,.5*(f.at[2]-z))+Math.abs(f.lens.w-w)+Math.abs(f.lens.h-h);if(off<d){d=off;k=i}})
     if(k<0)return null
     // Its own size, which the drawing in it goes by.
-    const f=list[k];return Math.abs(f.lens.w-w)+Math.abs(f.lens.h-h)<.02?all[k]:codeOf({...f,lens:{...f.lens,w,h}})
+    const f=list[k];return Math.abs(f.lens.w-w)+Math.abs(f.lens.h-h)<.02?all[k]:codeOf({...f,lens:{...f.lens,w,h},source:far&&f.source==='led'&&area(f)<.5*w*h?'projector':f.source}) // one point in a pane that stands for more than the lamp
   }
   codes.set(key,pick);return pick
 }

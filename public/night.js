@@ -27,6 +27,7 @@ import {pool,drawnOut} from './wet-rules.js'
 import {glint} from './wet-reflect.js'
 import {slotOf,screenAd,ads,tall} from './ads-rules.js'
 import {LAMP,SIGNS,SHIP,CAR,shineOf} from './near-light-rules.js'
+import {stopped} from './light-kit-rules.js'
 import {offer,lampsStart,lampsDone} from './near-light.js'
 import {signClock} from './shop-signs.js'
 import {weekday} from './piro-rules.js'
@@ -124,7 +125,7 @@ function shineAround(minutes,cam){
   // B2410: what stands in a car's headlights. They are of the picture before (lamps.js comes after), which nobody sees on a wall.
   let cars=0
   for(const b of beams)if(!b.own&&b.d<CAR.near&&cars<CAR.most){
-    const c=b.colour,q=put(b.d*CAR.rank,b.x,b.y,b.z,b.foot,[c.r,c.g,c.b],b.level*CAR.power*(1-b.d/CAR.near),CAR.reach,false)
+    const c=b.colour,q=put(b.d*CAR.rank,b.x,b.y,b.z,b.foot,[c.r,c.g,c.b],b.level*CAR.power*(1-b.d/CAR.near),stopped(CAR.reach,b.far),false)
     if(q){cars++;q.dx=b.dx;q.dy=b.dy;q.dz=b.dz;q.half=Math.hypot(b.sx,b.sz);q.cut=b.cut}
   }
   lampsDone();return true

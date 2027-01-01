@@ -93,7 +93,7 @@ export function addParts(o,parts,prefix,paint,glass){
     const look=looks[what];if(!look)continue
     const m=new T.Mesh(geo,material(what==='paint'?paint:what==='glass'&&glass!=null?glass:what==='second'?seconds[paint]??look[0]:look[0],look[2]))
     if(look[1]!==null)m.userData.kind=look[1]
-    const lens=parts.type&&glassOf(parts.type,what);if(lens)m.userData.lens=lens // B2410
+    const lens=parts.type&&glassOf(parts.type,what,prefix.startsWith('lod'));if(lens)m.userData.lens=lens // B2410
     o.add(m)
   }
   return o

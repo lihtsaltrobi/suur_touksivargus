@@ -9,7 +9,7 @@ const pushed=[0,0,0],spot=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3()
 export const bentTo=(bent,x,y,z)=>bent?spot.fromArray(bend(x,y,z,bent.size,bent.crush,pushed)):spot.set(x,y,z)
 // That point in the world.
 export const placeOn=(o,bent,x,y,z,to)=>to.copy(bentTo(bent,x,y,z)).applyMatrix4(o.matrixWorld)
-export const beamRecord=()=>({x:0,y:0,z:0,sx:0,sy:0,sz:0,dx:0,dy:0,dz:0,cut:0,level:0,colour:null,foot:0,own:false,d:0})
+export const beamRecord=()=>({x:0,y:0,z:0,sx:0,sy:0,sz:0,dx:0,dy:0,dz:0,cut:0,level:0,colour:null,foot:0,own:false,d:0,far:Infinity})
 // Fills q with the light of the headlights at [x,y,z] and its mirror on o. broken: bit 0 the left one, bit 1 the right (glass-rules.js): then it
 // comes from the other alone. beam: 'low' or 'high'.
 export function beamOn(q,o,bent,x,y,z,broken=0,beam='low'){

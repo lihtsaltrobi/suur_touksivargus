@@ -224,7 +224,7 @@ if(lensOn>.5&&vLens.z>.5){
   if(lensWink>.5)lensLit=vec2(1.4);
   lensLit*=step(.001,carLamps.x)*(.5+.5*lensFace);
   bool lensClear=lensLook<7.5&&lensTail<.5&&lensWink<.5;vec3 lensHue=lensWink>.5?vec3(1.,.33,.02):lensClear?kitTint(lensLook):vColor.rgb;
-  totalEmissiveRadiance+=(lensHue*(min(lensBody*lensLit.y*(lensClear?.42:.6),1.)+lensRing*lensLit.x*.55)+(lensClear?lensHue:mix(lensHue,vec3(1.,.55,.3),.28))*lensSrc*lensLit.x*(lensClear?1.:.6))${lampsOff};
+  totalEmissiveRadiance+=(lensHue*(min(lensBody*lensLit.y*(lensClear?.42:.44),1.)+lensRing*lensLit.x*.55)+(lensClear?lensHue:mix(lensHue,vec3(1.,.55,.3),.2))*lensSrc*lensLit.x*(lensClear?1.:.42))${lampsOff};
 }`
 // light: the numbers it reads; a wreck's are dark for good.
 export const darkLamps={...carLight,carLamps:{value:new T.Vector4()}}

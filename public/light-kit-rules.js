@@ -90,6 +90,12 @@ export function litAt(role,state,levels,{side=1,tail=false}={}){
 // (the same where there is one). Whatever draws their light begins at mid + side or mid - side, never between.
 export const placesOf=b=>b.sx||b.sy||b.sz?[[b.x+b.sx,b.y+b.sy,b.z+b.sz],[b.x-b.sx,b.y-b.sy,b.z-b.sz]]:[[b.x,b.y,b.z]]
 
+// How far (m) the light of a lamp gets before a vehicle that stands in its way: gap to its near end, aside from the middle of it to the
+// lamp's line, half: half its width there. Past its side the light goes on, little by little, so nothing jumps as they move.
+export const stopAt=(gap,aside,half)=>gap<-1?Infinity:Math.max(.5,gap)+40*smooth(half-.3,half+.25,Math.abs(aside))
+// The reach of a light of `reach` metres that is stopped so far away: full on what stops it, gone a little behind.
+export const stopped=(reach,far)=>Math.min(reach,far*1.15+1.5)
+
 // The patch of one low beam on the road, across -1..1 over BEAMS.low.wide, along 0..1 from the glass outwards: as narrow as the lens at
 // first, faint under the bumper, brightest a few metres on, and cut off at the far end, a little further out on the right.
 export function beamPatch(across,along){
