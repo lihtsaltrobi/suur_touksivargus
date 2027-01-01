@@ -45,13 +45,17 @@ export const untilNext=()=>next-G.elapsed
 
 // The baked body of a vehicle model (prims-art.js bake): the mesh whose shape is one of the models. Close by, parts.js
 // cuts the wheels and wipers out of it and keeps the whole shape in userData.whole.
-let known=new WeakSet(),size=0
+let known=new WeakSet(),size=0,learnt=0
+const learn=()=>{size=models.size;learnt=G.elapsed;known=new WeakSet(models.values())}
 export function bodyOf(o){
   const had=o.userData.b1027body
   if(had)return had
-  if(models.size!==size){size=models.size;known=new WeakSet(models.values())}
+  if(models.size!==size)learn()
   let found=null
-  o.traverse(m=>{if(!found&&m.isMesh&&(known.has(m.geometry)||known.has(m.userData.whole)||known.has(m.userData.dent?.base)))found=m})
+  const look=m=>{if(!found&&m.isMesh&&(known.has(m.geometry)||known.has(m.userData.whole)||known.has(m.userData.dent?.base)))found=m}
+  o.traverse(look)
+  // B2362: as many shapes as before may be others: one let go as another came.
+  if(!found&&Math.abs(G.elapsed-learnt)>1){learn();o.traverse(look)}
   if(found)o.userData.b1027body=found
   return found
 }
