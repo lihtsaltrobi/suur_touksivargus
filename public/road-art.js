@@ -15,8 +15,8 @@ import {habit as walkerHabit,shown as habitShown,pose as habitPose,into as restI
 import {joins as joinsGroup,outward as awayFromRoad,company as companyOf,pull as companyPull,side as companySide} from './company-rules.js'
 import {waterbed} from './sea.js'
 import {flareAt} from './street-edge-rules.js' // B1746
-import {looks,about as roadSight,decide,leave,BESIDE as roadBeside,SOON as roadSoon,lag as roadLag,fresh as roadWatch,AHEAD as roadAhead,MOST as roadMost,PATIENCE as roadPatience} from './step-out-rules.js' // B2136
-import {nearbyTraffic,nearbyPeople,talkNear,zebraHolds,clearance,wayOn,sidestep,patience,detour,roomAt,ahead} from './spacing.js'
+import {looks,about as roadSight,decide,leave,evade,BESIDE as roadBeside,SOON as roadSoon,lag as roadLag,fresh as roadWatch,AHEAD as roadAhead,MOST as roadMost,PATIENCE as roadPatience} from './step-out-rules.js' // B2136
+import {nearbyTraffic,nearbyPeople,talkNear,zebraHolds,clearance,wayOn,sidestep,patience,detour,roomAt,swings,TURNING,ahead} from './spacing.js'
 import {nearby} from './rail.js'
 import {terrain,crossingsAt} from './streets.js'
 import {laying,laid} from './road-mesh.js' // B1982
@@ -120,6 +120,7 @@ function stationStreet(t,streets){
 // B2337: s before the end of its road from which a car draws up at the side, and how far: m to the right of its lane.
 const WAITS={stop:0} // B2369: what a long lorry waits behind before its turn, as at a light
 const KERB=8,PARKS=3.4
+const toAt={x:.5,z:.5,heading:.5},soonAt={x:.5,z:.5,heading:.5},endAt={x:.5,z:.5,heading:.5} // B2385: where a walker will be, looked up without an object each time
 const neighbors=[] // who is near the one that moves just now, emptied each time
 // B1982: what a walker is to the rules of the cars below: one for all, for nothing of it is ever true.
 const onFoot={pursuit:false,stolen:false,crash:null,on:true,off:false,entering:false,follows:false}
@@ -352,7 +353,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           let path=null,planned=-1,planning=null,wallNext=null,blockedNext=null // planning: its way on the way (walk-plans.js)
           // B1184: a walker's offset from its way to pass one in it (offX, offZ, eased to stepTo m to the right), and where it may not step.
           const road=walk?roadWatch():null,bides=roadPatience[0]+Math.abs(seed*7)%roadPatience[1] // B2136
-          let offX=0,offZ=0,stepTo=0,stepAt=0,blockedAt=null,wallAt=null
+          let offX=0,offZ=0,stepTo=0,stepAt=0,blockedAt=null,wallAt=null,waited=false
           let held=0,last=null,honkAt=0,aside=0,turn=0,lane=null,dt=0,up,away=false,fresh=true
           const bump=walk?null:car.bump={x:0,z:0},footing=standing(heightAt),lies=walk?null:lying(groundLie),wheelAt=walk?null:(x,z)=>heightAt(x,z,up+1.5) // B1735
           const calm=walk?null:patience(5+Math.abs(seed)%7),around=walk?null:detour(4+Math.abs(seed)%3)
@@ -438,9 +439,9 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               const {x:ax,z:az}=actor.position,r=actor.rotation.y
               if(inWay(ax,az,-Math.sin(r),-Math.cos(r),px,pz)){held+=time-last-restLeft;restLeft=0} // B1184: not for one it passes beside
             }
-            if(walk&&rec.kerb&&!rec.talking&&!still&&last!==null){held+=time-last-restLeft;restLeft=0} // B1190: at the kerb for the green walker (signals.js)
+            if(walk&&!road.back&&rec.kerb&&!rec.talking&&!still&&last!==null){held+=time-last-restLeft;restLeft=0} // B1190: at the kerb for the green walker (signals.js)
             // B2136: at the kerb for the cars, or before one's lane out on the road (step-out-rules.js).
-            else if(walk&&!rec.talking&&!still&&last!==null&&(road.wait||road.haste||road.late)){
+            else if(walk&&!rec.talking&&!still&&last!==null&&(road.wait||road.haste||road.back||road.late)){
               const d=roadLag(road,time-last,!road.asks&&!rec.mate)
               held+=d>0?Math.max(0,d-restLeft):d;if(d>0)restLeft=0
             }
@@ -513,12 +514,15 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               if(ending&&lane&&!changing&&round===null&&walls.free(lane,yaw,PARKS,6))to=Math.max(to,PARKS)
               // B2136: nor sideways into who stands beside it.
               let drift=Math.max(-1.8*dt,Math.min(1.8*dt,to-aside))
-              if(drift&&near.length>1&&!sideFree(car,actor.position,yaw,reach,near,Math.abs(to-aside)<.3?to-aside:drift<0?-.3:.3))drift=0
+              if(drift&&near.length>1&&!sideFree(car,actor.position,yaw,reach,near,Math.abs(to-aside)<.3?to-aside:drift<0?-.3:.3,Math.abs(to-aside)))drift=0
+              const past=heavy(type)&&swings(actor.position,yaw,hulls[type].size[1]/2,near,bend)
               neighbors.length=0
               aside+=drift
               // B1192: it keeps its gap, reacts a moment late and sets off gently (jams-rules.js follow); every fourth van
               // stops in its lane for a delivery now and then, but only from free driving, never in a queue.
+              const went=car.speed
               car.speed=follow(follower,car.speed,dt,gap,by&&by.flow&&by.v||0,mv.boost*speed*mood.pace,delay*mood.delay*(looking?3:1),mood)
+              if(past&&car.speed>TURNING)car.speed=Math.max(TURNING,went-5*dt)
               if(ending)car.speed=Math.min(car.speed,Math.max(1,Math.sqrt(3*left*speed)))
               if(moving(mv))car.speed=Math.max(car.speed,Math.min(1,gap)) // B1191: a crawl while it pulls out
               const halt=type==='Van'&&!police&&halted(seed,time)
@@ -572,20 +576,23 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
                 const fits=off=>off!=null&&!!blockedAt&&!blockedAt(X-hz*off,Z+hx*off)&&!blockedAt(X-hz*off/2,Z+hx*off/2)
                 stepTo=!pass?0:fits(pass[0])?pass[0]:fits(pass[1])?pass[1]:0
                 // B2136: by the road or on it: whether it waits, goes, or hurries.
-                const on=rec.onRoad(X,Z),u=path.phase,to=on?null:path.peek(u+roadAhead),soon=path.peek(u+roadSoon),sx=soon.x+offX-X,sz=soon.z+offZ-Z,run=Math.sqrt(sx*sx+sz*sz)||1,pace=run/roadSoon
+                const on=rec.onRoad(X,Z),u=path.phase,to=on?null:path.spot(u+roadAhead,toAt),soon=path.spot(u+roadSoon,soonAt),sx=soon.x+offX-X,sz=soon.z+offZ-Z,run=Math.sqrt(sx*sx+sz*sz)||1,pace=run/roadSoon
+                let near=neighbors
                 if(rec.kerb||rec.fright)leave(road)
                 else if(!(on||rec.onRoad(to.x,to.z)))decide(road,time,0,false,0,looks(neighbors,X,up,Z,sx/run,sz/run,pace))
                 else{
                   // Where its way leaves the road again, looked for once.
                   if(!(road.end>u&&road.end<u+roadMost)){
                     let k=on?.5:roadAhead+.5
-                    for(;k<roadMost;k+=.5){const q=path.peek(u+k);if(!rec.onRoad(q.x,q.z))break}
+                    for(;k<roadMost;k+=.5){const q=path.spot(u+k,endAt);if(!rec.onRoad(q.x,q.z))break}
                     road.end=u+k
                   }
-                  const secs=road.end-u,q=path.peek(road.end),dx=q.x-X,dz=q.z-Z,far=Math.sqrt(dx*dx+dz*dz)
+                  const secs=road.end-u,q=path.spot(road.end,endAt),dx=q.x-X,dz=q.z-Z,far=Math.sqrt(dx*dx+dz*dz)
                   if(secs>=roadMost-.5||far<.3)leave(road)
-                  else decide(road,time,on?2:1,zebraAt(t.crossWalks,X,Z),bides,looks(roadSight(obstacles,X,Z),X,up,Z,sx/run,sz/run,pace,dx/far,dz/far,secs+.3,far/secs))
+                  else decide(road,time,on?2:1,zebraAt(t.crossWalks,X,Z),bides,looks(near=roadSight(obstacles,X,Z),X,up,Z,sx/run,sz/run,pace,dx/far,dz/far,secs+.3,far/secs))
                 }
+                // B2385: and whether its next steps, or standing there, bring it and a body together.
+                if(!rec.fright){const away=evade(road,near,X,up,Z,path,u,offX,offZ,hx,hz,rec.kerb?1:on?2:0,fits);if(away)stepTo=away;if(road.soon)stepAt=time+.1}
                 neighbors.length=0
                 rec.asks=road.asks
               }
@@ -601,6 +608,8 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             // B1183: beside its leader where the pavement is wide enough for it, else behind.
             // B2173: it goes on as it went between two decisions (traffic-turns.js) only as far as its way is straight and it steps round nobody.
             if(by){X+=by.x;Z+=by.z;tick.seated.till=swerving?time:time+path.straight()}
+            // B2385: nor does one alone go on past its turn, or as before when it has just stopped or set off.
+            else if(walk){tick.seated.till=road.wait!==waited?time:time+path.straight();waited=road.wait}
             if(!walk){
               if(stopped)car.speed=0
               // A new tile can arrive with a car already on the road in

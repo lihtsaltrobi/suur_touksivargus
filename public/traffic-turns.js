@@ -43,6 +43,8 @@ export function note(o,time,moved=true){
     if(x*x+z*z<FAST){
       g.known=!turned
       g.vx=x;g.vz=z;if(y*y<9)g.vy=y
+      // B2385: who has just turned goes on the way it faces now: one who turned back went on over the kerb at a run, into a car, till it was asked again.
+      if(turned){const v=Math.sqrt(x*x+z*z);g.vx=-Math.sin(a)*v;g.vz=-Math.cos(a)*v}
       let turn=a-g.a;turn=(turn-Math.round(turn/TAU)*TAU)/dt;if(turn*turn<9)g.va=turn
     }
   }

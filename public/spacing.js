@@ -325,12 +325,16 @@ export function separate(p,q,blocked,sign=1){
 
 // B2136: whether a car may come onto the road at x, z: no vehicle within ROOM m, nor one that came there a moment ago, which
 // the others do not see yet.
-const ROOM=7,came=Array.from({length:8},()=>({x:.5,z:.5,t:-1.5}));let turn=0
+const ROOM=7,FEET=3.5,came=Array.from({length:8},()=>({x:.5,z:.5,t:-1.5}));let turn=0
 // way: the heading of a lorry with a trailer (B2369), which needs room behind it too.
 export function roomAt(obstacles,x,z,time,way=null){
   if(way&&!(free(obstacles,x-way[0]*6,z-way[1]*6)&&free(obstacles,x-way[0]*13,z-way[1]*13)))return false
   for(const q of came)if(Math.abs(time-q.t)<.5&&Math.abs(q.x-x)<ROOM&&Math.abs(q.z-z)<ROOM)return false
   if(!free(obstacles,x,z))return false
+  // B2385: nor onto somebody who walks there.
+  nearbyPeople(obstacles,x,z,FEET,wide);let walked=false
+  for(let i=0;i<wide.length;i++)if(!wide[i].ride&&wide[i].stop===undefined)walked=true
+  wide.length=0;if(walked)return false
   const q=came[turn=(turn+1)%came.length];q.x=x;q.z=z;q.t=time
   return true
 }
@@ -339,6 +343,21 @@ function free(obstacles,x,z){
   for(let i=0;i<wide.length;i++)if(wide[i].ride){yes=false;break}
   wide.length=0
   return yes
+}
+// B2385: whether somebody on foot is where a long body swings as it turns: its tail comes round to the outside, over the kerb. Past them it goes at a
+// walking pace (TURNING m/s), and they have the time to step aside.
+export const TURNING=1.5
+export function swings(p,yaw,half,near,bend){
+  if(!bend.on)return false
+  const fx=-Math.sin(yaw),fz=-Math.cos(yaw),dx=bend.x2-bend.x1,dz=bend.z2-bend.z1,l=Math.sqrt(dx*dx+dz*dz)||1
+  if((dx*fx+dz*fz)/l>.94)return false
+  const r=half+2
+  for(let i=0;i<near.length;i++){
+    const q=near[i];if(q.ride||q.stop!==undefined||Math.abs((q.y??p.y)-p.y)>1.65)continue
+    const x=q.x-p.x,z=q.z-p.z,u=q.x-bend.x1,v=q.z-bend.z1
+    if(x*x+z*z<r*r||u*u+v*v<r*r)return true
+  }
+  return false
 }
 // What stands within 32 m of a car's lane, on its level (by the grid: B1730).
 const wide=[]

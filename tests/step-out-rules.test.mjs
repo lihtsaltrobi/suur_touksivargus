@@ -2,9 +2,11 @@
 // (spacing.js, overtake.js, lane-path.js); step-out.test.mjs runs them all together.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {looks,decide,fresh,leave,lag,ASKED,BLOCKED,STUCK} from '../public/step-out-rules.js'
-import {clearance,sidestep,patience,roomAt,MOST} from '../public/spacing.js'
+import {looks,decide,fresh,leave,lag,evade,ASKED,BLOCKED,STUCK} from '../public/step-out-rules.js'
+import {clearance,sidestep,patience,roomAt,swings,MOST} from '../public/spacing.js'
 import {sideFree} from '../public/overtake.js'
+import {sampler} from '../public/traffic.js'
+import {note,carry} from '../public/traffic-turns.js'
 import {lanePath} from '../public/lane-path.js'
 import {zebraAt} from '../public/crossings-rules.js'
 
@@ -36,6 +38,34 @@ test('out on the road it stops before a lane, hurries out of one, and nothing ho
   const l=fresh();l.wait=true;let held=0;for(let i=0;i<60;i++)held+=lag(l,.1,true)
   assert.ok(Math.abs(held-6)<1e-9);l.wait=false;for(let i=0;i<600;i++)held+=lag(l,.1,true)
   assert.ok(Math.abs(held)<1e-9)
+})
+test('B2385 a walker does not walk into the side of a car that creeps over its way, nor wait where a lorry comes round over the kerb',()=>{
+  // Along x at 1.4 m/s, at x 0 now.
+  const way=sampler([[-20,0],[20,0]],1.4),u=20/1.4,all=()=>true,none=()=>false;way.at(u)
+  const does=(near,at=0,fits=all,st=fresh(),oz=0)=>{const side=evade(st,near,0,0,oz,way,u,0,oz,1,0,at,fits);return {side,wait:st.wait,haste:st.haste,back:st.back}},goes={side:0,wait:false,haste:false,back:false}
+  assert.deepEqual(does([]),goes);assert.deepEqual(does([car(2.5,-9,Math.PI,0)]),goes,'one that stands is for looks() to see')
+  assert.deepEqual(does([car(2.5,8,Math.PI,2)]),goes,'it drives away')
+  assert.ok(does([car(2.5,-3,Math.PI,1)]).wait,'a creeping car comes over its way');assert.ok(does([car(2.5,-3,Math.PI,1)],2).wait,'out on the road too')
+  assert.deepEqual(does([car(2.5,-3,Math.PI,1,{y:6})]),goes,'on the bridge above')
+  // One heads straight for it: aside where there is room, else back, or on.
+  const at=car(0,-6,Math.PI,3),away=does([at]);assert.ok(away.side||away.back||away.haste,JSON.stringify(away));assert.equal(does([at],0,none).side,0);assert.ok(does([at],0,none).back||does([at],0,none).haste)
+  // Held at the kerb for the green one it does not step out, but aside or back.
+  const held=does([at],1);assert.ok((held.side||held.back)&&!held.haste)
+  // It stays aside till the lorry is by.
+  const st=fresh(),lorry=car(-4,-2.6,EAST,3,{half:4.1,bend:{on:true,x1:0,z1:-1.9,x2:2.2,z2:-.9}}),aside=does([lorry],0,all,st)
+  assert.ok(aside.side,JSON.stringify(aside));assert.equal(does([lorry],0,all,st,aside.side).side,aside.side);assert.equal(does([car(20,0,EAST,3)],0,all,st,aside.side).side,0)
+  // Stepping back is seen in its clock, and made up for.
+  const b=fresh();b.back=true;assert.ok(lag(b,.1,true)>.1)
+})
+test('B2385 a long body turns at a walking pace where somebody stands, and no car begins its trip on one who walks there',()=>{
+  const p={x:0,y:0,z:0},turn={on:true,x1:0,z1:-4,x2:2,z2:-5.5},straight={on:true,x1:0,z1:-5,x2:0,z2:-7.5},man={x:-2.5,y:0,z:3}
+  assert.ok(swings(p,0,4.1,[man],turn));assert.ok(!swings(p,0,4.1,[man],straight));assert.ok(!swings(p,0,4.1,[{...man,z:14}],turn));assert.ok(!swings(p,0,4.1,[car(-2.5,3,0,3)],turn));assert.ok(!swings(p,0,4.1,[{...man,y:6}],turn))
+  assert.ok(!roomAt([{x:702,y:0,z:700}],700,700,50));assert.ok(roomAt([{x:706,y:0,z:700}],700,700,60))
+})
+test('B2385 who has turned back goes on the way it faces, not on into the road',()=>{
+  const actor={position:{x:0,y:0,z:0},rotation:{y:-Math.PI/2}},o={actor,till:.2};note(o,0);actor.position.x=.8;note(o,.2)
+  // At .3 it turned; at .4 it is asked, a step back from there, and faces west.
+  actor.position.x=1;actor.rotation.y=Math.PI/2;o.till=.9;note(o,.4);carry(o,.1);assert.ok(actor.position.x<1,String(actor.position.x))
 })
 test('two cars whose ways cross do not wait for each other, and one that has stood for long goes on',()=>{
   const a={x:0,y:0,z:5},b={x:-5.5,y:0,z:0}
