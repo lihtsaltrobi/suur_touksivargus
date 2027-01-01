@@ -26,7 +26,20 @@ SEED = int(os.environ.get("VOICE_SEED", "0"))  # B2308: another take of a clip t
 # grown-up played fast. Only our own licensed samples; nobody's own voice is imitated.
 AGES = {"cg": ("mari_nr", 1.32, 1.17, 1.0), "cb": ("vesta_nr", 1.45, 1.2, 1.02),
         "tm": ("albert_nr", 1.45, 1.09, 1.08), "tm2": ("kalev_nr", 1.25, 1.12, 1.05), "tw": ("mari_nr", 1.1, 1.06, 1.1), "tw2": ("vesta_nr", 1.22, 1.08, 1.06),
-        "ow": ("vesta_nr", 0.88, 0.96, 0.88), "om": ("kalev_nr", 1.12, 0.94, 0.86), "om2": ("albert_nr", 1.0, 0.92, 0.88)}
+        "ow": ("vesta_nr", 0.88, 0.96, 0.88), "om": ("kalev_nr", 1.12, 0.94, 0.86), "om2": ("albert_nr", 1.0, 0.92, 0.88),
+        # B2365: two grown-ups more, for the casino's VIP floor: a big slow man and a low warm woman.
+        "m3": ("kalev_nr", 0.92, 0.88, 0.95), "w3": ("vesta_nr", 0.92, 0.94, 0.95)}
+
+# B2365: as loud as the others for all their hard consonants: full gain and a limiter, where the rest are turned down till the highest peak fits.
+LEVELLED = {"m3", "w3"}
+
+
+def levelled(w, code=None):
+    import numpy as np
+    gain = 10 ** (-18 / 20) / (float(np.sqrt(np.mean(w ** 2))) + 1e-9)
+    if code in LEVELLED:
+        return w * gain
+    return np.clip(w * min(gain, 0.9 / (float(np.max(np.abs(w))) + 1e-9)), -1, 1)
 
 
 def aged(code, rate=24000):
@@ -34,7 +47,7 @@ def aged(code, rate=24000):
     if code not in AGES:
         return []
     _, pitch, size, tempo = AGES[code]
-    f = f"asetrate={round(rate * size)},aresample={rate},rubberband=pitch={pitch / size:.4f}:tempo={tempo / size:.4f}:formant=preserved:pitchq=quality"
+    f = ("alimiter=limit=0.85:level=false:attack=2:release=60," if code in LEVELLED else "") + f"asetrate={round(rate * size)},aresample={rate},rubberband=pitch={pitch / size:.4f}:tempo={tempo / size:.4f}:formant=preserved:pitchq=quality"
     return ["-af", f + (",vibrato=f=5.2:d=0.06" if code[0] == "o" else "")]
 
 
@@ -117,11 +130,10 @@ def main():
                     w = x
                 if len(w) / sr <= 1.5 + 0.13 * len(row["text"]) + 0.6 * sum(c in ".,!?…:" for c in row["text"]):
                     break
-            rms = float(np.sqrt(np.mean(w ** 2)) + 1e-9)
-            w = np.clip(w * min(10 ** (-18 / 20) / rms, 0.9 / (float(np.max(np.abs(w))) + 1e-9)), -1, 1)
+            w = levelled(w, row.get("voice"))
             with tempfile.TemporaryDirectory() as tmp:
                 src = os.path.join(tmp, "a.wav")
-                sf.write(src, w, sr, subtype="PCM_16")
+                sf.write(src, w, sr, subtype="FLOAT" if row.get("voice") in LEVELLED else "PCM_16")
                 part = os.path.join(out, "." + row["id"] + ".ogg.part")
                 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", src, *aged(row.get("voice"), sr), "-ac", "1", "-ar", "24000", "-c:a", "libopus",
                                 "-b:a", "28k", "-application", "voip", "-f", "ogg", part], check=True)

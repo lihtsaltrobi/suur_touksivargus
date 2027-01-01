@@ -113,3 +113,13 @@ test('the doors wait for who is in the car, also when the players come as the se
   assert.ok(d.press(p,{id,call:1},t));run(30000);assert.deepEqual([leg().to,leg().shut],[1,null])
   p.x+=5;p.z+=5;run(8000);assert.notEqual(leg().shut,null,'and shut behind the last one')
 })
+test('B2365: the porter and the hostess: every word of theirs has a clip, in two voices of their own; names and sums are never in what is heard',async()=>{
+  const {voices,voiced,said,vip,missing,vipHello,seaHello,friendHello,porterVip}=await import('../public/plugins/kasiino/lines.js'),{spokenParts,voiceId}=await import('../public/voice-rules.js'),{existsSync}=await import('node:fs')
+  assert.equal(Object.values(voices).filter(v=>v===voices.portjee||v===voices.teener).length,2);assert.notEqual(voices.portjee,voices.teener)
+  const mine=who=>new Set(voiced.filter(q=>q.who===who).map(q=>q.text)),porter=mine('portjee'),sea=mine('teener'),heard=new Set()
+  for(const text of [missing(1200),missing(24999,1),vipHello('Mari 7'),friendHello('Mari 7','Bert 8'),porterVip(),porterVip('Bert 8'),vip.alone,vip.whom])for(const q of spokenParts(text)){assert.ok(porter.has(q),q);assert.doesNotMatch(q,/\d|Mari|Bert/);heard.add(q)}
+  for(const text of [seaHello('Mari 7'),...said.teener])for(const q of spokenParts(text)){assert.ok(sea.has(q),q);heard.add(q)}
+  assert.deepEqual([...heard].sort(),[...porter,...sea].sort(),'nothing is recorded that is never said')
+  for(const q of heard)assert.ok(existsSync(new URL('../public/voice/'+voiceId(q)+'.ogg',import.meta.url)),q)
+  assert.match(missing(1200),/puudu veel 23 800 €/);assert.match(vipHello('Mari 7'),/Mari 7/)
+})

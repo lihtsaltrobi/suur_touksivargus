@@ -1,6 +1,6 @@
 // B2234: the casino's VIP floor played in the page: to the lift as nobody, as a VIP, the ride, every table, the bar, the friend one brings, back up; the same with a
 // finger on a phone and with a controller alone. Who the players are the server is told in its own file, for 25 000 chips are weeks of play:
-//   node dev/casino-vip-check.mjs --url http://127.0.0.1:8671 --db .debug/g.sqlite [--part look,play,two,phone,pad,stall,pocket] [--shots dir] [--renderer own|webgpu|webgl]
+//   node dev/casino-vip-check.mjs --url http://127.0.0.1:8671 --db .debug/g.sqlite [--part look,play,voices,two,phone,pad,stall,pocket] [--shots dir] [--renderer own|webgpu|webgl]
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
@@ -11,6 +11,8 @@ import {L,M,V,sea,vipCar} from '../public/plugins/kasiino/plan.js'
 import {places} from '../public/plugins/kasiino/places.js'
 import {spot,entrance} from '../public/plugins/kasiino/front-rules.js'
 import {limits} from '../public/casino-rules.js'
+import {voiced} from '../public/plugins/kasiino/lines.js'
+import {voiceId} from '../public/voice-rules.js'
 
 const {values:o}=parseArgs({options:{url:{type:'string'},db:{type:'string'},part:{type:'string',default:'play,two,phone,pad'},shots:{type:'string'},renderer:{type:'string',default:'own'}}})
 if(o.shots)mkdirSync(o.shots,{recursive:true})
@@ -107,6 +109,29 @@ const parts={
     }
     const b=sea.stools[7];T(await page.to(M.x+(b.x-M.x)*1.12,M.z+(b.z-M.z)*1.12,false,.6),'to the bar',await page.at());await page.look(M.x,M.z);T(await page.offers(/Osta juua/),'the bar sells',await page.prompt());await page.keyboard.press('KeyE');await sleep(600);await page.shot('23-baar');await page.shut()
     T(await page.to(0,-109.6,false,.4),'back to the lift',await page.at());if(!/Astu/.test(await page.prompt()))await page.keyboard.press('KeyE');T(await page.dive(),'it stands open');T(await page.walk([{x:vipCar[0].x,z:vipCar[0].z}],.35,6000),'in');T(await page.offers(/Üles saali/),'E goes up',await page.prompt());await page.keyboard.press('KeyE');T(await until(page,()=>test.vipLift.car.at===1&&test.vipLift.car.open===1&&g.p.y>4,null,20000),'up in the hall',await page.at());await page.look(vipCar[1].x,0);await sleep(400);await page.shot('24-ules')
+  },
+  // B2365: the porter and the hostess are heard, from where they stand, and never both at once. Each clip that begins: whose voice, when, from how far.
+  async voices(page){
+    const T=(y,t,m)=>say('voices',y,t,m),mine=new Map(voiced.filter(q=>q.who==='portjee'||q.who==='teener').map(q=>[voiceId(q.text),q]))
+    await page.evaluate(()=>{window.L_={heard:[],both:0,on:new Set()};setInterval(()=>{const now=(test.clips.playing()||[]);for(const k of now)if(!L_.on.has(k))L_.heard.push(k);L_.on=new Set(now);L_.most=Math.max(L_.most||0,now.length)},30)})
+    const hears=async(who,n,what,ms=7000)=>{let got=[];for(const end=Date.now()+ms;Date.now()<end;await sleep(100)){got=(await page.evaluate(()=>L_.heard)).flatMap(k=>k.split(',')).map(k=>mine.get(k)).filter(q=>q?.who===who);if(got.length>=n)break}
+      T(got.length>=n,what+': '+got.map(q=>q.text).join(' | '),await page.evaluate(()=>[L_.heard,test.clips.stats()]));await page.evaluate(()=>{L_.heard=[]});return got}
+    const quiet=()=>until(page,()=>!test.clips.playing().length,null,16000),spoken=()=>page.evaluate(()=>[...document.querySelectorAll('#askSays p,#askMenu p')].map(e=>e.textContent).join(' '))
+    T(await page.inside(),'inside');const who=await rich(page,1200);await page.put(door.x-.6,door.z+1,L.deck+.09);await page.look(L.vip.x-1.75,-L.Z+.7,.02);await sleep(1800)
+    for(const n of [1,2]){await page.keyboard.press('KeyE');const got=await hears('portjee',1,'who may not go down yet, '+n);const t=await spoken();T(got.every(q=>t.includes(q.text))&&/puudu veel/.test(t),'text and voice are the same',t);await page.shot('70-portjee-'+n);await page.shut();await sleep(600)}
+    await quiet();await page.put(0,12,.09);db.prepare('UPDATE casino_accounts SET staked=? WHERE who=?').run(limits.vip.from,who);await money(page);await buy(page,10);T(await until(page,()=>test.casino.till.vip==='vip',null,5000),'a VIP')
+    await page.put(door.x+.3,door.z+2,L.deck+.09);await page.look(L.vip.x-1.75,-L.Z+.7,.02);await hears('portjee',1,'greeted at the lift');await page.shot('71-tere');await quiet()
+    await page.put(door.x-.9,door.z+.7,L.deck+.09);await page.look(L.vip.x-1.75,-L.Z+.7,.02);await sleep(500);await page.keyboard.press('KeyE');await hears('portjee',2,'about the lift and the friend',16000);await quiet();await page.shot('72-jutt')
+    await page.evaluate(()=>{[...document.querySelectorAll('#choose button')].find(b=>/Kutsu/.test(b.textContent))?.click()});await hears('portjee',1,'nobody else is here');await page.shut();await quiet()
+    // Off at once: whatever the porter still says is cut by the hostess. The lift is as quick as it goes.
+    await page.put(door.x-.6,door.z+.8,L.deck+.09);await sleep(900);await ride(page,T);await page.walk([{x:0,z:-108}],.5,6000);await hears('teener',1,'greeted below');await page.shot('73-perenaine')
+    await quiet();const at=await page.evaluate(()=>{const f=test.casino.below.list.find(f=>f.q.role==='teener');return {x:f.x,z:f.z}}),b=await page.evaluate(()=>({x:g.p.x,z:g.p.z})),d=Math.hypot(b.x-at.x,b.z-at.z)||1;await page.put(at.x+(b.x-at.x)/d*1.4,at.z+(b.z-at.z)/d*1.4);await page.look(at.x,at.z,.02);await sleep(700)
+    for(const n of [1,2,3]){T(await page.offers(/perenaine/),'she may be spoken to',await page.prompt());await page.keyboard.press('KeyE');const got=await hears('teener',1,'talk '+n),t=await spoken();T(got.every(q=>t.includes(q.text)),'text and voice are the same',t);if(n===1)await page.shot('74-perenaine-jutt');await quiet();await page.shut();await sleep(300)}
+    // Both asked in one moment: one is heard, the later.
+    const both=await page.evaluate(async()=>{const {speak}=await import('./voice-rules.js'),{vip}=await import('./plugins/kasiino/lines.js');const a=test.casino.folk.list.find(f=>f.q.role==='portjee').o,b=test.casino.below.list.find(f=>f.q.role==='teener').o,at=b.getWorldPosition(b.position.clone());const near={isObject3D:true,userData:a.userData,parent:null,getWorldPosition:v=>v.copy(at)};speak(vip.bring,near);await new Promise(r=>setTimeout(r,900));const one=test.clips.playing();speak(vip.sea,b);let most=0;for(let i=0;i<15;i++){await new Promise(r=>setTimeout(r,80));most=Math.max(most,test.clips.playing().length)}return {one,most,last:test.clips.playing()}})
+    T(both.one.length===1&&both.most===1&&both.last[0]!==both.one[0],'the one cuts the other',both)
+    // The sound switched off: words, no clip.
+    await quiet();await page.evaluate(()=>{L_.heard=[]});await page.evaluate(async()=>{const s=await import('./sound.js');window.was_=s.audio();s.toggle()});const off=await page.evaluate(async()=>(await import('./sound.js')).audio());await page.evaluate(()=>test.casino.say('teener',test.casino.below.list.find(f=>f.q.role==='teener').o));await sleep(1500);T(!off&&!(await page.evaluate(()=>L_.heard.length)),'silent when the sound is off',[!!off])
   },
   // The friend: two pages, one lift, one table.
   async two(a){

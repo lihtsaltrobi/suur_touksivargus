@@ -5076,5 +5076,17 @@
 {"id":"lm5vww2mp0","text":"Aeg sai täis. Tõmbasin teid nööriga tagasi, pikk nöör on mul alati käepärast.","speaker":"varvas:Müüja Priidik","voice":"m","file":"public/boat-quay-lines.js"},
 {"id":"928d3kevj9","text":"Sealt edasi algab juba Soome. Tulime koju.","speaker":"varvas:Müüja Priidik","voice":"m","file":"public/boat-quay-lines.js"},
 {"id":"20aobln4z3o","text":"Ujuda oskate, see on hea. Paadi tõstan ise üles, see pole esimene kord.","speaker":"varvas:Müüja Priidik","voice":"m","file":"public/boat-quay-lines.js"},
-{"id":"2f470vk3ma4","text":"Paati merele üksi ei jäeta. Ta hakkab kajakatega sõbrustama.","speaker":"varvas:Müüja Priidik","voice":"m","file":"public/boat-quay-lines.js"}
+{"id":"2f470vk3ma4","text":"Paati merele üksi ei jäeta. Ta hakkab kajakatega sõbrustama.","speaker":"varvas:Müüja Priidik","voice":"m","file":"public/boat-quay-lines.js"},
+{"id":"1eei7saayus","text":"Lift sõidab otse mere põhja. Kindad jäävad kuivaks, luban.","speaker":"kasiino:portjee","voice":"m3","file":"public/plugins/kasiino/lines.js"},
+{"id":"1fyokzuprua","text":"Alla pääseb see, kes on siin palju mänginud. Rahakotti ma ei vaata.","speaker":"kasiino:portjee","voice":"m3","file":"public/plugins/kasiino/lines.js"},
+{"id":"zwspfowpup","text":"Tere tulemast Süvamerre! Kilud on omad, vesi on ehtne, panused on suuremad.","speaker":"kasiino:teener","voice":"w3","file":"public/plugins/kasiino/lines.js"},
+{"id":"wjpjsplyl9","text":"Klaas peab. Olen seda iga päev kontrollinud, alati seestpoolt.","speaker":"kasiino:teener","voice":"w3","file":"public/plugins/kasiino/lines.js"},
+{"id":"224vrsa29ml","text":"Kui mõni kilu sulle silma teeb, ära tee vastu. Ta teeb seda kõigile.","speaker":"kasiino:teener","voice":"w3","file":"public/plugins/kasiino/lines.js"},
+{"id":"1mjyucpicey","text":"Tere õhtust! Sinu lift ootab.","speaker":"kasiino:portjee","voice":"m3","file":"public/plugins/kasiino/lines.js"},
+{"id":"63fi6bblrm","text":"Ühe kaaslase võid kaasa võtta. Kaaslane vaatab, sina panustad.","speaker":"kasiino:portjee","voice":"m3","file":"public/plugins/kasiino/lines.js"},
+{"id":"278kfkryo4g","text":"Sina oled siin kutsega. Vaata julgelt, panustab sinu kutsuja.","speaker":"kasiino:portjee","voice":"m3","file":"public/plugins/kasiino/lines.js"},
+{"id":"28kduuvkv94","text":"Süvameri avaneb sellele, kes on siin laudades ja masinatel küllalt panustanud. Arvesse läheb iga lõpuni mängitud panus, võit või kaotus ükskõik.","speaker":"kasiino:portjee","voice":"m3","file":"public/plugins/kasiino/lines.js"},
+{"id":"1ygsxkmalrw","text":"Kasiinos ei ole praegu kedagi teist. Too kaaslane siia ja ütle mulle tema nimi.","speaker":"kasiino:portjee","voice":"m3","file":"public/plugins/kasiino/lines.js"},
+{"id":"157vtglfzku","text":"Kelle sa kaasa võtad?","speaker":"kasiino:portjee","voice":"m3","file":"public/plugins/kasiino/lines.js"},
+{"id":"ldxlhvsecd","text":"Tere tulemast Süvamerre!","speaker":"kasiino:teener","voice":"w3","file":"public/plugins/kasiino/lines.js"}
 ]

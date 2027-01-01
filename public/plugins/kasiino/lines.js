@@ -8,7 +8,7 @@ export const drinks=[
   {id:'tramm',name:'Viimane Tramm',price:5,heal:12,boost:12,look:'cup',drink:true}
 ]
 export const shop={id:'kasiino',name:'Kuldne Tamm',menu:drinks}
-export const roles={valvur:'Valvur',garderoob:'Garderoob',kassa:'Kassapidaja',rulett:'Krupjee',blackjack:'Diiler',pokker:'Diiler',baar:'Baarmen',laulja:'Laulja',pianist:'Pianist',portjee:'Portjee',teener:'Süvamere peremees'}
+export const roles={valvur:'Valvur',garderoob:'Garderoob',kassa:'Kassapidaja',rulett:'Krupjee',blackjack:'Diiler',pokker:'Diiler',baar:'Baarmen',laulja:'Laulja',pianist:'Pianist',portjee:'Portjee',teener:'Süvamere perenaine'}
 // By role, taken in turn; choose() shows them.
 export const said={
   valvur:['Tere tulemast Kuldsesse Tamme! Siia saavad ainult täiskasvanud. Saal on otse, kassa paremal, garderoob vasakul.','Rahulikult ja viisakalt, nagu tamm. Siis saame kõik läbi.','Tõuksi jäta õue. Garderoob on proovinud, nagi ei pidanud vastu.'],
@@ -28,14 +28,20 @@ export const cashierLines={
   buy:['Palun, žetoonid. Õnne juurde ei pane, see on omast käest.','Loetud ja laotud. Kaduma ei lähe, need on ainult sinu nimel.','Siin nad on. Värv näitab väärtust, mitte iseloomu.','Head mängu! Ja homme on ka päev.'],
   sell:['Raha tagasi, kõik klapib.','Tark lõpetab siis, kui veel naeratab.','Žetoonid lähevad puhkama, raha tuleb sulle.','Aitäh! Seif ütles ka aitäh.']
 }
-// B2308: the voice of each role (m, w, m2, w2); folk-rules.js gives a role only men or only women.
-export const voices={valvur:'m',garderoob:'w',kassa:'w2',rulett:'w',blackjack:'m2',pokker:'w2',baar:'m',laulja:'w',pianist:'m2',portjee:'m2',teener:'w'}
-// B2234: what the two at the VIP lift say to this one player: by name, so these have no voice.
+// B2308: the voice of each role (m, w, m2, w2; B2365: m3 and w3, which nobody else in the house has); folk-rules.js gives a role only men or only women.
+export const voices={valvur:'m',garderoob:'w',kassa:'w2',rulett:'w',blackjack:'m2',pokker:'w2',baar:'m',laulja:'w',pianist:'m2',portjee:'m3',teener:'w3'}
+// B2234, B2365: what the two of the VIP floor say to this one player. What is heard stands in „…“; the name, the sums and the friend are told beside
+// it, as they are different for everybody, so text and voice say the same (voice-rules.js quotes).
 const eur=n=>String(Math.floor(n)).replace(/\B(?=(\d{3})+$)/g,' ')+' €'
-export const missing=staked=>'Süvameri avaneb, kui oled siin laudades ja masinatel kokku panustanud '+eur(limits.vip.from)+'. Sul on koos '+eur(staked)+', puudu veel '+eur(Math.max(0,limits.vip.from-staked))+'. Loeb iga lõpuni mängitud panus, võit või kaotus ükskõik.'
-export const vipHello=name=>'Tere õhtust, '+name+'! Sinu lift ootab.',seaHello=name=>'Tere tulemast Süvamerre, '+name+'!',friendHello=(name,host)=>name+', oled siin kutsega: '+host+' võttis su kaasa. Vaata julgelt, panustab tema.'
+export const vip={hello:'Tere õhtust! Sinu lift ootab.',bring:'Ühe kaaslase võid kaasa võtta. Kaaslane vaatab, sina panustad.',friend:'Sina oled siin kutsega. Vaata julgelt, panustab sinu kutsuja.',
+  missing:'Süvameri avaneb sellele, kes on siin laudades ja masinatel küllalt panustanud. Arvesse läheb iga lõpuni mängitud panus, võit või kaotus ükskõik.',
+  alone:'Kasiinos ei ole praegu kedagi teist. Too kaaslane siia ja ütle mulle tema nimi.',whom:'Kelle sa kaasa võtad?',sea:'Tere tulemast Süvamerre!'}
+export const missing=(staked,turn=0)=>'„'+[vip.missing,said.portjee[1]][turn%2]+'“ Vaja on '+eur(limits.vip.from)+'. Sul on koos '+eur(staked)+', puudu veel '+eur(Math.max(0,limits.vip.from-staked))+'.'
+export const vipHello=name=>'Portjee noogutab sulle, '+name+': „'+vip.hello+'“',seaHello=name=>'Perenaine naeratab sulle, '+name+': „'+vip.sea+'“'
+export const porterVip=friend=>'„'+said.portjee[0]+'“ '+(friend?'Sinuga võib tulla '+friend+'.':'„'+vip.bring+'“')
+export const friendHello=(name,host)=>'Portjee noogutab sulle, '+name+': „'+vip.friend+'“ Sind kutsus '+host+'.'
 export const welcome='Valvur: „Tere tulemast! Kuldne Tamm on täiskasvanutele.“'
-// B2234: those of the VIP floor are not recorded yet; take them out of `silent` when their clips are made (tools/voice-lines.mjs --add kasiino).
-const silent=['portjee','teener']
-export const voiced=[...Object.entries(said).filter(([who])=>!silent.includes(who)).flatMap(([who,l])=>l.map(text=>({who,voice:voices[who],text}))),{who:'valvur',voice:voices.valvur,text:welcome},
+const {sea:seaLine,...door}=vip
+export const voiced=[...Object.entries(said).flatMap(([who,l])=>l.map(text=>({who,voice:voices[who],text}))),{who:'valvur',voice:voices.valvur,text:welcome},
+  ...Object.values(door).map(text=>({who:'portjee',voice:voices.portjee,text})),{who:'teener',voice:voices.teener,text:seaLine},
   ...[...Object.values(cashierLines).flat(),words('cap')].map(text=>({who:'kassa',voice:voices.kassa,text}))]

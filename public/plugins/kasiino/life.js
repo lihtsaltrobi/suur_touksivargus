@@ -25,7 +25,8 @@ import {L,M,house,low,deep,hallDoor,floorAt,lidOver,zoneOf,isUp,inShaft,onDeck,V
 import {vipLift,allowed} from './vip-lift.js'
 import {setNow,nextSet,sets} from './folk-rules.js'
 import {reach,games,places} from './places.js'
-import {shop,drinks,roles,said,soon,welcome,missing,vipHello,seaHello,friendHello} from './lines.js'
+import {shop,drinks,roles,said,soon,welcome,missing,vipHello,seaHello,friendHello,porterVip,vip as vipWords} from './lines.js'
+import {speak} from '../../voice-rules.js'
 import {words,limits} from '../../casino-rules.js'
 import {marker} from './front-rules.js'
 import {openTill,shutTill,tickTill,till,request} from './till.js'
@@ -131,7 +132,10 @@ function show(camera){
   if(A.doors.saal){const v=shown.fuajee||shown.saal;for(const g of A.doors.saal.leaves)g.visible=v&&!(A.doors.saal.open>.6&&Math.hypot(c.x-g.position.x*.9,c.z-L.Z+.8)<1.9)}if(A.doors.pokker){const v=shown.saal||shown.pokker;for(const g of A.doors.pokker.leaves)g.visible=v}
 }
 // ---- What one may do: talk, drink, look at the tables.
-const say=(role,who)=>{const l=said[role];releaseMouse();ui.choose(roles[role],l[turns++%l.length],[['Selge',()=>{}]],who?{who}:{here:true})}
+// B2365: the porter and the hostess: heard from where they stand, also when a toast or the lift's door shows the words; never both at once.
+let asked=0
+const vipVoice={},figureOf=role=>{const f=crew().list.find(f=>f.q.role===role&&f.on);if(f)f.o.userData.voice=vipVoice;return f}
+const say=(role,who)=>{const l=said[role];if(role==='portjee'||role==='teener')figureOf(role);releaseMouse();ui.choose(roles[role],l[turns++%l.length],[['Selge',()=>{}]],who?{who}:{here:true})}
 const menu=who=>{releaseMouse();ui.choose(roles.baar,said.baar[0],[...drinks.map(d=>[d.name+' · €'+priceOf(d)+' · '+effect(d),()=>{
   if(stats.snack)return toast('Joo enne ära, mis käes on · F')
   const r=buy(stats,shop,d.id);toast(r.ok?r.text.replace('söö F-iga','joo F-iga'):r.text);if(!r.ok)return;sound.pour(1);give(r.food)
@@ -142,16 +146,19 @@ const dealerOf=q=>{for(const f of crew().list)if(f.kind==='staff'&&f.on&&q.deale
 const by=(x,z,r)=>Math.hypot(p.x-x,p.z-z)<r
 // ---- B2234: the lift to the VIP floor: the porter, the friend one brings, the buttons.
 const ask=o=>request(o).then(r=>{if(!r.ok&&w)toast(words(r.why,till));return r})
+function porterSays(who,text,answers){
+  const from=figureOf('portjee')?.o;releaseMouse();if(!who&&from)speak(text,from);ui.choose(roles.portjee,text,answers,who?{who}:{here:true})
+}
 function invite(who){
-  const near=w.others.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)).slice(0,8);releaseMouse()
-  if(!near.length)return ui.choose(roles.portjee,'Kasiinos ei ole praegu kedagi teist. Too kaaslane siia ja ütle mulle tema nimi.',[['Selge',()=>{}]],who?{who}:{here:true})
-  ui.choose(roles.portjee,'Kelle võtad kaasa? Tema vaatab, panustad sina.',[...near.map(o=>[o.name,()=>ask({friend:o.id}).then(r=>{if(r.ok&&w)toast(o.name+' võib nüüd sinuga Süvamerre tulla')})]),['Ei kedagi',()=>{}]],who?{who}:{here:true})
+  const near=w.others.slice().sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)).slice(0,8)
+  if(!near.length)return porterSays(who,vipWords.alone,[['Selge',()=>{}]])
+  porterSays(who,vipWords.whom,[...near.map(o=>[o.name,()=>ask({friend:o.id}).then(r=>{if(r.ok&&w)toast(o.name+' võib nüüd sinuga Süvamerre tulla')})]),['Ei kedagi',()=>{}]])
 }
 function porter(who){
-  releaseMouse();const how=who?{who}:{here:true}
-  if(till.vip==='friend')return ui.choose(roles.portjee,friendHello(p.name||'Tere',till.host),[['Selge',()=>{}]],how)
-  if(till.vip!=='vip')return ui.choose(roles.portjee,missing(till.staked),[['Selge',()=>{}]],how)
-  const {friend}=till;ui.choose(roles.portjee,vipHello(p.name||'külaline')+(friend?' Sinuga võib tulla '+friend.name+'.':' Ühe kaaslase võid kaasa võtta, tema vaatab.'),[[friend?'Kutsu keegi teine':'Kutsu kaaslane',()=>invite(who)],...friend?[[friend.name+' ei tule',()=>ask({friend:0})]]:[],['Aitäh',()=>{}]],how)
+  const choose=(text,answers)=>porterSays(who,text,answers)
+  if(till.vip==='friend')return choose(friendHello(p.name||'külaline',till.host),[['Selge',()=>{}]])
+  if(till.vip!=='vip')return choose(missing(till.staked,asked++),[['Selge',()=>{}]])
+  const {friend}=till;choose(porterVip(friend?.name),[[friend?'Kutsu keegi teine':'Kutsu kaaslane',()=>invite(who)],...friend?[[friend.name+' ei tule',()=>ask({friend:0})]]:[],['Aitäh',()=>{}]])
 }
 function vipPrompt(up){
   const {q}=vip
@@ -169,8 +176,8 @@ function greet(){
   if(!till.known)return
   if(was!==null&&till.vip!==was){if(till.vip==='vip')toast('Süvameri on sulle avatud! Kuldne lift ootab rõdul.');else if(till.vip==='friend')toast(till.host+' kutsus sind Süvamerre. Kuldne lift on rõdul, mine koos temaga.');else if(was==='friend')toast('Kutse Süvamerre sai läbi')}
   was=till.vip;const here=zone==='meri'&&!vip?.riding?'meri':isUp(p.y)&&till.vip&&by(L.vip.x,-L.Z+1.5,4.5)?'uks':'';if(!here||met.includes(here))return
-  met+=here;for(const f of crew().list)if(f.how===(here==='meri'?'teener':'portjee'))f.hi=net.now()/1000
-  const name=p.name||'külaline';toast(till.vip==='friend'?friendHello(name,till.host):here==='meri'?seaHello(name):vipHello(name))
+  met+=here;const f=figureOf(here==='meri'?'teener':'portjee');if(f)f.hi=net.now()/1000
+  const name=p.name||'külaline',text=here==='meri'?seaHello(name):till.vip==='friend'?friendHello(name,till.host):vipHello(name);if(f)speak(text,f.o);toast(text)
 }
 function prompts(minutes){
   const up=isUp(p.y),deep=zone==='meri';if(vip?.made&&vipPrompt(up))return

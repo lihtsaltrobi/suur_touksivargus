@@ -12,6 +12,7 @@ const browser=typeof window!=='undefined'&&typeof fetch==='function'
 let player=null
 // Who says it: a bubble's speaker is what it floats over, and somebody of folk.js is one, whichever part of the figure is named.
 function speaker(o){
+  if(o?.userData?.voice)return o.userData.voice // B2365: figures with one voice object never speak at once: the later line cuts the other's
   if(o?.isSprite)o=o.parent
   for(let q=o;q?.isObject3D;q=q.parent){const e=entryOf.get(q);if(e)return e}
   return o||null
