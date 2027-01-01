@@ -6,7 +6,7 @@ import {T,group,sign} from './art.js'
 import {plane,shaping,propeller,props,nameplate,looks} from './airport-art.js'
 import {ready} from './vessel-model.js'
 import {warm} from './bit-by-bit.js'
-import {traffic,parked,runway,width,tips,level,stands,away,kinds,flights} from './airport-rules.js'
+import {traffic,parked,runway,width,tips,level,stands,away,kinds,flights,hangarStands,serviced} from './airport-rules.js'
 import {paint} from './weld.js'
 import {datum} from './streets.js'
 import {daylightAt,cityEpoch} from './clock.js'
@@ -27,19 +27,22 @@ let list=[],near=[],lit=false,hit=-9
 export const engine={level:0}
 const online=id=>id===net.id?!!G.heli?.air:net.players.some(o=>o.id===id)
 const homes=new Map([...parked.map(q=>[q.id,q]),...flights.map((f,i)=>[i,{...kinds[f.kind],id:i,name:f.name,kind:f.kind,look:f.look,x:f.at[0],z:f.at[1]==='N'?2370-kinds[f.kind].length/2:2460+kinds[f.kind].length/2}])])
+// B2278: the hangar's two stands hold another plane on another day: the one that stood there when it was taken.
+export const homeOf=id=>homes.get(id)??(hangarStands.includes(id)?bayOf(id):undefined)
+const bayOf=id=>{const g=serviced(id,net.state['air:'+id]?.at??clockNow());return {...kinds[g.kind],id,name:g.name,kind:g.kind,look:g.look,...g.stand}}
+const all=[...homes.keys(),...hangarStands]
 export function status(id,s=net.state['air:'+id]){
   if(!s)return 'home'
   if(s.owner!=null)return online(s.owner)?'flown':'home'
   if(s.gone)return typeof id==='number'&&away(id,s.at,clockNow())?'gone':'home'
-  return distance(s,homes.get(id))<1?'home':'left'
+  return distance(s,homeOf(id))<1?'home':'left'
 }
-export const homeOf=id=>homes.get(id)
 export function takenNow(){
-  const t={};for(let i=0;i<stands.length;i++)if(status(i)!=='home')t[i]=net.state['air:'+i].at
+  const t={};for(const i of all)if(typeof i==='number'&&status(i)!=='home')t[i]=net.state['air:'+i].at
   return t
 }
 // Those left standing somewhere, drawn and solid like the others.
-const leftOnes=()=>[...homes.values()].filter(q=>status(q.id)==='left').map(q=>{const s=net.state['air:'+q.id];return {...q,id:'left'+q.id,of:q.id,at:s.at,x:s.x,z:s.z,a:s.a,alt:0,pitch:0,bank:0,speed:0,doing:'seisab',standing:true}})
+const leftOnes=()=>all.filter(id=>status(id)==='left').map(homeOf).map(q=>{const s=net.state['air:'+q.id];return {...q,id:'left'+q.id,of:q.id,at:s.at,x:s.x,z:s.z,a:s.a,alt:0,pitch:0,bank:0,speed:0,doing:'seisab',standing:true}})
 export const nearby=()=>near
 export function build(q,to=outside){
   const g=group(to),o={g},{skin,gear,lit:lamps}=plane(q.kind,q.look)
@@ -83,7 +86,7 @@ function draw(q,dt){
     if(!warm('plane'+q.kind+q.look,()=>shaping(q.kind,q.look)))return // B1982
     o=build(q);drawn.set(q.id,o)
   }
-  const on=q.doing!=='väravas'&&!q.standing
+  const on=q.doing!=='väravas'&&q.doing!=='hoolduses'&&!q.standing
   o.g.position.set(q.x,q.y,q.z);o.g.rotation.set(q.tilt,q.a,q.bank);o.lamps.visible=lit||on&&q.alt>0;o.gear.visible=q.alt<55;o.seen=G.elapsed
   if(o.props&&on)for(const h of o.props)h.rotation.z+=dt*(q.alt||q.speed>20?34:19)
 }
@@ -97,7 +100,7 @@ function strike(q){
   if(!p.ride){p.fall=net.now();G.vy=0}
   toast('Lennuväljal on lennukitel eesõigus')
 }
-const noise={'tõuseb õhku':1,maandub:.6,rajal:.5,'käivitab mootorid':.35,'lükatakse välja':.12}
+const noise={'tõuseb õhku':1,maandub:.6,rajal:.5,'käivitab mootorid':.35,'lükatakse välja':.12,'lükatakse angaari':.05}
 // Seconds of the city clock, the same for everyone; a test may hold it still.
 let pinned=null
 export const clockNow=()=>pinned??(net.now()-(net.epoch??cityEpoch))/1000
@@ -107,7 +110,7 @@ onFrame(205,dt=>{
     if(drawn.size)clear();lamps(false);if(list.length)sound.roar(0);list=[];return
   }
   const field=p.x>-500&&p.x<10200&&Math.abs(p.z-2700)<1700
-  const out=[...homes.keys()].some(id=>{const s=status(id);return s==='flown'||s==='left'})
+  const out=all.some(id=>{const s=status(id);return s==='flown'||s==='left'})
   lit=daylightAt(G.minutes)<.6;list=[...traffic(clockNow(),takenNow()).filter(q=>q.id!==ride.q?.id),...ride.q?[ride.q]:[],...field?parked.filter(q=>status(q.id)==='home'):[],...out?leftOnes():[]];let loud=engine.level,least=ride.q?0:toRunway()
   for(const q of list){
     const d=Math.hypot(camera.position.x-q.x,camera.position.z-q.z),own=distance(q)
@@ -153,6 +156,6 @@ onSetup(()=>{town.movers.push(()=>near.filter(q=>q.alt<3).flatMap(q=>[-.42,-.2,0
 const mark={x:4250,z:2400,color:0x1fa37a,icon:'✈',label:'Lennuväli · seisva lennuki saab ära viia'}
 onUi(465,()=>{if(!mapMarks.includes(mark))mapMarks.push(mark)})
 testApi({airport:{get list(){return list},get near(){return near},get drawn(){return [...drawn.keys()]},solids,
-  get time(){return clockNow()},pin(t){pinned=t},look(pitch){G.pitch=pitch},
+  get time(){return clockNow()},at:t=>traffic(t,takenNow()),pin(t){pinned=t},look(pitch){G.pitch=pitch},
   // The first moment from `from` on when a plane passes the test, and that plane.
   next(test,from=clockNow(),span=2700){for(let t=from;t<from+span;t+=1){const q=traffic(t).find(test);if(q)return {t,q}}return null}}})

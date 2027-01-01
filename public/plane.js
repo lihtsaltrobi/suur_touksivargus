@@ -16,6 +16,7 @@ import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {hangar,hangars,craft,stepPlane,stepAt,canLeave,frames,airMark,airLook} from './plane-rules.js'
 import {build,nearby,status,homeOf,engine,clockNow} from './airport.js'
+import {keepIn} from './hangar-rules.js' // B2278
 import {shaping} from './airport-art.js'
 import {warm} from './bit-by-bit.js'
 import {offend} from './police-play.js'
@@ -60,6 +61,8 @@ function ground(x,z){
 }
 // The body and both wings must fit. The wings are narrower here than drawn, so that one can also taxi between lamps.
 const solid=(x,y,z,r)=>close.some(b=>!(b.base>y+2.2)&&b.h>y+.7&&inside(b,x,z,r)&&roof(b,x,z)>y+.7)
+// B2278: a door frame or a wall of the hangar stops the whole wing, also on the ground.
+const jamb=(x,y,z)=>close.some(b=>b.wings&&!(b.base>y+.7)&&b.h>y&&inside(b,x,z,.3))
 const blocked=(x,y,z,back)=>{
   const c=Math.cos(h.a),s=-Math.sin(h.a),wing=own.spec.wing,{long,half,wingY}=own.spec
   // B2152: a big one also has a nose and a tail. Backing out, only the tail must fit, so that one is never stuck.
@@ -67,7 +70,7 @@ const blocked=(x,y,z,back)=>{
     const lift=h.landed?0:Math.sin(h.pitch)*long,end=d=>solid(x+s*long*d,y+lift*d,z-c*long*d,half)
     if(back)return end(-1)
     const wide=h.landed?wing*.6:wing*Math.cos(h.roll)
-    return end(1)||solid(x,y,z,half)||!h.landed&&end(-1)||[-1,-.6,.6,1].some(d=>solid(x+c*d*wide,y+wingY+(h.landed?0:d*Math.sin(h.roll)*wing),z+s*d*wide,.5))
+    return end(1)||solid(x,y,z,half)||h.landed&&[-1,1].some(d=>jamb(x+c*d*wing,y+wingY,z+s*d*wing))||!h.landed&&end(-1)||[-1,-.6,.6,1].some(d=>solid(x+c*d*wide,y+wingY+(h.landed?0:d*Math.sin(h.roll)*wing),z+s*d*wide,.5))
   }
   const reach=h.landed?wing*.6:wing*Math.cos(h.roll)
   return solid(x,y,z,.9)||[-1,1].some(d=>solid(x+c*d*reach,y+(h.landed?.7:d*Math.sin(h.roll)*reach),z+s*d*reach,.4))
@@ -94,7 +97,7 @@ function take(q){
     copter.stop();own={key,id,air:true,at,name,spec:frames[q.kind],k:airMark(q.look)};h=craft(s);h.air=true;h.title=[name,small?'Väikelennuk':q.kind==='freighter'?'Kaubalennuk':'Reisilennuk'];G.heli=h
     keys.clear();G.aimHeld=G.fireHeld=false;G.vehicleLook=0;G.pitch=.16;look=p.a=h.a
     share();net.update()
-    toast((small?'':'Väravast välja tagurdab pidur · ')+'W gaas, '+Math.round(own.spec.lift*.9*3.6)+' km/h juures Space tõstab nina · mida suurem lennuk, seda varem alusta kurvi ja maandumist')
+    toast((q.doing==='hoolduses'?'Uks on otse ees · ':small?'':'Väravast välja tagurdab pidur · ')+'W gaas, '+Math.round(own.spec.lift*.9*3.6)+' km/h juures Space tõstab nina · mida suurem lennuk, seda varem alusta kurvi ja maandumist')
     if(!small)offend(crimes.hijack,true)
   },()=>toast(net.online?'Lennuk pole vaba':'Ühendus puudub'))
 }
@@ -128,10 +131,10 @@ onFrame(226,dt=>{
   if(Math.hypot(p.x-h.x,p.z-h.z)>60)return leave(false,true)
   const key=k=>!ui.still&&keys.has(k)?1:0,stick=!ui.still&&pad.on
   const input={gas:stick?pad.forward:key('KeyW')-key('KeyS'),turn:stick?-pad.side:key('KeyA')-key('KeyD'),rise:riseOf(key,pad,ui.still)}
-  const time=Math.min(dt,.1);gather(time)
+  const time=Math.min(dt,.1),rolling=h.landed;gather(time)
   let event='';for(let left=time,step;left>1e-4&&event!=='crash';left-=step)event=stepPlane(h,input,step=Math.min(left,stepAt(h)),ground,blocked,(x,z)=>town.water(x,z)&&h.y<floor(x,z)+.6,own.spec)||event
   if(event==='crash')return leave(true)
-  if((event==='bump'||event==='land')&&G.elapsed-bumped>1){bumped=G.elapsed;G.shake=event==='land'?.2:.5;sound.thud(event==='land'?2:4);if(event==='bump')toast('Liiga järsk · lasku laugemalt')}
+  if((event==='bump'||event==='land')&&G.elapsed-bumped>1){bumped=G.elapsed;G.shake=event==='land'?.2:.5;sound.thud(event==='land'?2:4);if(event==='bump')toast(!rolling?'Liiga järsk · lasku laugemalt':own.spec.reverse?'Lennuk puutus vastu · tagurda (S)':'Lennuk puutus vastu')}
   share()
 })
 // A plane somebody left far from its stand is brought back once nobody is near it and someone comes for it.
@@ -145,7 +148,7 @@ let towed=0
 function tow(){
   if(G.elapsed<towed||distance({x:4100,z:2420})>1500)return
   towed=G.elapsed+3
-  for(const id of [...ids,'s4','s5','s6']){
+  for(const id of [...ids,6,7,'s4','s5','s6']){
     const key='air:'+id,s=net.state[key]
     if(status(id)!=='left'||distance(s)<150||w.others.some(o=>distance(o,s)<150))continue
     return void net.change({[key]:typeof id==='number'?{x:s.x,y:s.y,z:s.z,a:s.a,at:s.at,gone:true}:null},null,()=>{})
@@ -190,7 +193,8 @@ onFrame(506,dt=>{
   if(!h)return seldom
   look+=Math.atan2(Math.sin(p.a-look),Math.cos(p.a-look))*(1-Math.exp(-dt*(own.spec.view?2.5:5)))
   const yaw=look+G.vehicleLook,big=own.spec.view||0,d=(big||12)+Math.abs(h.speed)*.07,dx=Math.sin(yaw),dz=Math.cos(yaw)
-  camera.position.set(p.x+dx*d,Math.max(floor(p.x+dx*d,p.z+dz*d)+1.2,p.y+2.6+big*.1+d*Math.tan(G.pitch)),p.z+dz*d)
+  const [cx,cz,top]=keepIn(h,p.x+dx*d,p.z+dz*d)||[p.x+dx*d,p.z+dz*d,1e9] // B2278
+  camera.position.set(cx,Math.max(floor(cx,cz)+1.2,p.y+Math.min(top,2.6+big*.1+d*Math.tan(G.pitch))),cz)
   camera.rotation.set(-G.pitch,yaw,0,'YXZ')
 })
 onKey(27,e=>{
@@ -207,7 +211,7 @@ onPrompt(7,()=>{
 onPrompt(177,()=>{
   if(p.ride||p.seat||p.carry||h||G.heli||G.passenger)return
   for(const q of nearby()){
-    if(q.speed||q.alt||!(q.standing||q.doing==='väravas'))continue
+    if(q.speed||q.alt||!(q.standing||q.doing==='väravas'||q.doing==='hoolduses'))continue
     const c=Math.cos(q.a),s=-Math.sin(q.a),dx=p.x-q.x,dz=p.z-q.z,{half}=frames[q.kind]
     if(Math.abs(dx*c+dz*s)>half+2.4||Math.abs(dx*s-dz*c)>q.length/2+1.5||Math.abs(p.y-q.y)>2.5)continue
     return ask('E',q.kind==='small'?'Istu lennukisse · '+club:'Vii lennuk ära · '+q.name+' · politsei tuleb järele',()=>take(q))
