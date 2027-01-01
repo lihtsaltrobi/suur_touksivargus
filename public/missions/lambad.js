@@ -7,7 +7,7 @@ const camp=[{thing:'laagritelk',at:P(-109893,72926,-1.9)},{thing:'laagrituli',at
 const spit=[[-110335,74469],[-110373,74493],[-110407,74523],[-110440,74553],[-110473,74584],[-110508,74612],[-110545,74637],[-110583,74662],[-110618,74690],[-110650,74721],[-110677,74757],[-110704,74793],[-110730,74829],[-110752,74869],[-110780,74903],[-110817,74929],[-110857,74948],[-110896,74966],[-110938,74979],[-110975,75004],[-111016,75022]]
 export const mission={
   id:'lambad',side:'hiiumaa',needs:['kaup'],title:'Lambanahas',line:'Kandi laagris ei loe keegi lambaid. Ühe võrra rohkem ei pane keegi tähele.',
-  start:{...P(-109752,72742,2.48),label:'Kassari karjamaa'},minutes:11,people:[1,6],pay:220,gentle:true,hour:20.9,sky:'pilves',folk:some(h,j,g),
+  start:{...P(-109752,72742,2.48),label:'Kassari karjamaa'},minutes:10,people:[1,6],pay:220,gentle:true,hour:20.9,sky:'pilves',folk:some(h,j,g),
   steps:[
     {id:'nahk',text:'Kassari karjamaal on üks lammas puudu',cp:P(-109752,72742,2.48),stand:[{who:j,at:P(-109749.5,72746.5,1.1)}],show:camp,do:[
       {kind:'use',text:'Otsi kotist lambanahk ja pane selga',verb:'Tõmba lambanahk selga',thing:'nahakott',n:1,secs:4,spots:Array(6).fill(P(-109756,72746)),

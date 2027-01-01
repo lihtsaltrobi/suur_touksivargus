@@ -8,7 +8,7 @@ const sea={kind:'salvage',shore,foot:S(0,-9,2.13),home:{...S(0,19),r:10},boats:[
   stones:[[-46,58,5],[24,74,6],[74,52,5],[-10,122,7],[-96,104,7],[78,128,7],[36,178,7],[-58,186,8],[120,196,8],[-126,176,7]]}
 export const mission={
   id:'kaup',side:'hiiumaa',needs:['tuli'],title:'Uppunud kaup',line:'Laev istub Ristnas kivil ja tema kaup ujub. Mõni kast ujub vales suunas.',
-  start:{...S(10,-34,1.2),label:'Ristna lõunarand'},minutes:12,people:[1,6],pay:200,gentle:true,hour:6.7,sky:'vihm',folk:some(h,k),
+  start:{...S(10,-34,1.2),label:'Ristna lõunarand'},minutes:8,people:[1,6],pay:200,gentle:true,hour:6.7,sky:'vihm',folk:some(h,k),
   steps:[
     {id:'haak',text:'Ristna rannas ujub laeva kaup',cp:S(10,-30,1.2),sky:'vihm',stand:[{who:h,at:S(5.5,-27,-1.4)}],show:[{thing:'kandilaud',at:S(-26,-20,2.4)}],do:[
       {kind:'carry',text:'Vii pootshaak vee äärde',name:'pootshaak',thing:'pootshaak',n:1,up:1.05,ahead:.3,items:[S(19,-34)],to:{...S(0,-5),r:4},

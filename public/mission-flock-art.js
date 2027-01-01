@@ -8,8 +8,8 @@ import {surf,paint} from './mission-bay.js'
 import {pools,step,ready} from './herds-art.js'
 import {wildlife,beast} from './wildlife-model.js'
 import {seaMaterial} from './sea.js'
-import {boatModel,deckAt} from './boats.js'
-import {ride,surface} from './boat-rules.js'
+import {boatModel} from './boats.js'
+import {seaLevel} from './mission-sea-art.js'
 import {F,W,sheepAt,washAt,canSee,lineOfFlood} from './mission-flock.js'
 import {onLine} from './mission-firm.js'
 import {alongWay} from './mission-isle.js'
@@ -17,7 +17,7 @@ import {turned} from './mind-rules.js'
 import {headingOf} from './facing.js'
 import {daylightAt} from './clock.js'
 import * as sound from './sound.js'
-import {G,p,net,ui,outside,distance,floor,testApi} from './game.js'
+import {G,p,net,ui,town,outside,distance,floor,testApi} from './game.js'
 const wood=0x9a7350,dark=0x5e4632,wool=0xf1ece0,wool2=0xe2dbc9,orange=0xe8762c,FAR=240
 
 // ---- Things.
@@ -120,29 +120,37 @@ export const flockArts={
     }
   },
   flood({d,def}){
-    const all=lineOfFlood(d).l,STEP=5,rows=Math.ceil((all+30)/STEP),across=[-58,-34,-17,-7,0,7,17,34,58],w=across.length,hs=new Float32Array(rows*w).fill(NaN),to=ring(d.to,d.to.r,0x5fe0c0)
+    const all=lineOfFlood(d).l,STEP=5,rows=Math.ceil((all+30)/STEP),across=[-58,-34,-17,-7,0,7,17,34,58],w=across.length,to=ring(d.to,d.to.r,0x5fe0c0)
     const place=(l,o)=>{const q=onLine(d.line,Math.max(0,Math.min(all,l)),{}),e=l>all?l-all:l<0?l:0;return {x:q.x-Math.sin(q.a)*e+Math.cos(q.a)*o,z:q.z-Math.cos(q.a)*e-Math.sin(q.a)*o}}
-    let y=null,made=0,sheet=null,foam=null,wet=null,waves=[],last=0,soaked=-1,f=null
+    const done=new Uint8Array(rows),soil=[];let y=null,made=0,sheet=null,foam=null,wet=null,waves=[],last=0,soaked=-1,f=null
     const geo=(n,index,uv)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));if(uv){g.setAttribute('color',new T.BufferAttribute(new Float32Array(n*4),4));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(n*2),2))}g.setIndex(index);return g}
     const grid=(a,b)=>{const ix=[];for(let i=0;i<a-1;i++)for(let k=0;k<b-1;k++){const q=i*b+k;ix.push(q,q+1,q+b,q+b,q+1,q+b+1)}return ix}
     const map=surf().clone();map.needsUpdate=true;const white=()=>paint({map,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4})
     const add=(g,m,o)=>{const q=new T.Mesh(g,m);q.frustumCulled=false;q.renderOrder=o;outside.add(q);return q}
     // Height of the water over the ground at row i: the spit under a hand's breadth of sea, level with it at the sides.
     const level=(x,z,deep)=>Math.max(y+.06,floor(x,z)+deep)
+    // The spit is longer than what is loaded, and ground that is not there yet is said to be at 0, high over this sea: each row is measured when its own ground is there.
+    const there=(x,z)=>{const t=town.current(x,z);return !!(t?.grid||t?.built)}
     return {
       cast:()=>[],
       draw(s,now,time,v,m,body){
         const dt=Math.min(.1,Math.max(.001,time-last));last=time;to.draw(now)
-        if(y===null){const q=deckAt(d.to.x+60,d.to.z+60)-ride+surface;if(!Number.isFinite(q))return;y=q}
-        if(made<rows){ // the ground under it, a few rows in each picture
-          sheet??=add(geo(rows*w,grid(rows,w)),seaMaterial,0);sheet.visible=false
-          const at=sheet.geometry.attributes.position
-          for(let n=0;n<8&&made<rows;n++,made++)for(let k=0;k<w;k++){const q=place(made*STEP-15,across[k]);at.setXYZ(made*w+k,q.x,level(q.x,q.z,Math.abs(across[k])<20?.2:.1),q.z)}
-          if(made<rows)return;at.needsUpdate=true
-          const base=at.array.slice(),wet_=[];void base;void wet_;foam=add(geo(4*w,grid(4,w),true),white(),2)
-          wet=new T.Group();outside.add(wet);for(const q of d.washes){const g=geo(5*w,grid(5,w),true),a=g.attributes;for(let i=0;i<5;i++)for(let k=0;k<w;k++){const n=i*w+k,o=place(q.m+(i/4-.5)*q.w*1.25,across[k]*.6),e=i===0||i===4||k===0||k===w-1?0:.42;a.position.setXYZ(n,o.x,Math.max(y+.05,floor(o.x,o.z)+.05),o.z);a.color.setXYZW(n,.1,.12,.12,e);a.uv.setXY(n,0,0)}const mat=paint({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});const o=new T.Mesh(g,mat);o.renderOrder=1;wet.add(o)}
+        if(y===null){y=seaLevel(d.to.x+60,d.to.z+60);if(y===null)return}
+        if(!sheet){
+          sheet=add(geo(rows*w,grid(rows,w)),seaMaterial,0);const at=sheet.geometry.attributes.position
+          for(let i=0;i<rows;i++)for(let k=0;k<w;k++){const q=place(i*STEP-15,across[k]);at.setXYZ(i*w+k,q.x,y-4,q.z)} // under the ground until it is known
+          foam=add(geo(4*w,grid(4,w),true),white(),2);wet=new T.Group();outside.add(wet)
           for(let i=0;i<2;i++)waves.push(add(geo(7*5,grid(7,5),true),white(),3),add(geo(7*5,grid(7,5)),seaMaterial,0))
         }
+        for(let i=0,n=0;made<rows&&i<rows&&n<8;i++){
+          if(done[i])continue;const l=across.map(o=>place(i*STEP-15,o));if(!l.every(q=>there(q.x,q.z)))continue
+          const at=sheet.geometry.attributes.position;l.forEach((q,k)=>at.setXYZ(i*w+k,q.x,level(q.x,q.z,Math.abs(across[k])<20?.2:.1),q.z));at.needsUpdate=true;done[i]=1;made++;n++
+        }
+        d.washes.forEach((q,n)=>{ // the dark ground where it goes over
+          if(soil[n]||![-q.w,0,q.w].every(o=>{const c=place(q.m+o,0);return there(c.x,c.z)}))return
+          const g=geo(5*w,grid(5,w),true),a=g.attributes;for(let i=0;i<5;i++)for(let k=0;k<w;k++){const n=i*w+k,o=place(q.m+(i/4-.5)*q.w*1.25,across[k]*.6),e=i===0||i===4||k===0||k===w-1?0:.42;a.position.setXYZ(n,o.x,Math.max(y+.05,floor(o.x,o.z)+.05),o.z);a.color.setXYZW(n,.1,.12,.12,e);a.uv.setXY(n,0,0)}
+          const o=soil[n]=new T.Mesh(g,paint({transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));o.renderOrder=1;wet.add(o)
+        })
         const light=.55+.45*daylightAt(G.minutes),q=sample(0,now,dt);if(!q)return
         f=f===null||Math.abs(q.x-f)>30?q.x:f+(q.x-f)*Math.min(1,dt*6);map.offset.x=(now/9000)%1
         // All behind the edge is sea.
@@ -151,7 +159,7 @@ export const flockArts={
         // The two washes nearest to oneself: a hump of water that comes in from one side, over and out at the other.
         const me=body(m)?.position||p,l=alongWay(d.line,me,s.l)??0,near=d.washes.map((q,i)=>i).sort((a,b)=>Math.abs(d.washes[a].m-l)-Math.abs(d.washes[b].m-l))
         for(let n=0;n<2;n++){
-          const white_=waves[n*2],blue=waves[n*2+1],q=d.washes[near[n]];white_.visible=blue.visible=false;if(!q)continue
+          const white_=waves[n*2],blue=waves[n*2+1],q=d.washes[near[n]];white_.visible=blue.visible=false;if(!soil[near[n]])continue
           const t=washAt(q,now),ms=t.on?t.k*W.on:-t.left;if(ms<-W.warn||q.m<f-4)continue
           white_.visible=blue.visible=true;const X=-34+(ms+W.warn)*.013,end=Math.min(1,Math.max(0,(W.on-ms)/700)),start=Math.min(1,(ms+W.warn)/500),a=white_.geometry.attributes,b=blue.geometry.attributes.position,top=.62*end*start
           for(let i=0;i<7;i++)for(let k=0;k<5;k++){const j=i*5+k,x=X-[24,13,4,0,-2.6][k]+.9*Math.sin(i*1.7),o=place(q.m+(i/6-.5)*q.w,x),h=[.04,.28,.7,1,.02][k]*(i===0||i===6?.1:1)*top,g=Math.max(y+.05,floor(o.x,o.z)+.06);a.position.setXYZ(j,o.x,g+h+.03,o.z);b.setXYZ(j,o.x,g+h-(i===0||i===6?.1:0),o.z);a.color.setXYZW(j,.92*light,.97*light,light,[0,.45,.8,1,.9][k]*end*start*(i===0||i===6?.4:1));a.uv.setXY(j,i*.3+k*.1,[1.6,1.2,.8,.5,0][k])}
@@ -159,7 +167,6 @@ export const flockArts={
           if(n===0&&t.on&&white_.at!==Math.floor((now+q.off)/W.period)&&Math.abs(q.m-l)<40){white_.at=Math.floor((now+q.off)/W.period);sound.splash(.6)}
         }
         if(soaked>=0&&s.wet>soaked){sound.splash(1);G.shake=.3}soaked=s.wet
-        for(const o of wet.children)o.visible=true
         tide={d,f,l}
       },
       clear(){to.clear();for(const o of [sheet,foam,...waves])if(o){o.removeFromParent();o.geometry.dispose();if(o.material!==seaMaterial)o.material.dispose()}if(wet){wet.removeFromParent();for(const o of wet.children){o.geometry.dispose();o.material.dispose()}}map.dispose();if(tide?.d===d)tide=null}

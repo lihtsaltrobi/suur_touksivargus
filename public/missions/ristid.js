@@ -8,7 +8,7 @@ const twigs=[...heaps.slice(0,3),...heaps.slice(0,3)].map(([x,z],i)=>P(x+(i>2?.7
 const sailor={thing:'oksarist',at:first}
 export const mission={
   id:'ristid',side:'hiiumaa',needs:['linad'],title:'Ristimägi',line:'Enne koitu on metsas vaikne. Üks meremees ei tulnud sügisel tagasi.',
-  start:{...P(-119325.5,47166,-2.3),label:'Ristimägi'},minutes:6,people:[1,6],pay:150,gentle:true,hour:4,sky:'selge',
+  start:{...P(-119325.5,47166,-2.3),label:'Ristimägi'},minutes:3,people:[1,6],pay:150,gentle:true,hour:4,sky:'selge',
   folk:{...some(h),parun:{...cast.parun,name:'Parun Ungru',ghost:true}},
   steps:[
     {id:'oksad',text:'Tee meremehele rist',cp:P(-119325.5,47166,-2.3),stand:[{who:b,at:P(-119315.5,47184.6,-2.3)}],show:[{thing:'kand',at:stump}],do:[

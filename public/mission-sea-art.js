@@ -10,7 +10,9 @@ import {ride,surface} from './boat-rules.js'
 import {seaMaterial} from './sea.js'
 import {daylightAt} from './clock.js'
 import * as sound from './sound.js'
-import {G,p,net,ui,outside,distance,floor,down,seldom,onFrame,testApi} from './game.js'
+import {G,p,net,ui,town,outside,distance,floor,down,seldom,onFrame,testApi} from './game.js'
+// The level of the sea at x,z, or null while the ground under oneself is not loaded: until then the game says 0, which here is fifteen metres up.
+export const seaLevel=(x,z)=>{const t=town.current(p.x,p.z);if(!t?.grid&&!t?.built)return null;const y=deckAt(x,z)-ride+surface;return Number.isFinite(y)?y:null}
 const FAR=420,key=k=>!ui.modal&&!ui.still&&G.keys.has(k)
 
 // ---- Things.
@@ -102,7 +104,7 @@ export const seaArts={
       cast:()=>crew.map((c,i)=>({i,x:c.g.position.x,z:c.g.position.z})),
       draw(s,now,time,v,m,body){
         const dt=Math.min(.1,Math.max(.001,time-last));last=time
-        if(y===null){const q=deckAt(d.home.x,d.home.z)-ride+surface;if(!Number.isFinite(q))return;y=q;helm=d}
+        if(y===null){y=seaLevel(d.home.x,d.home.z);if(y===null)return;helm=d}
         if(distance(d.home)>FAR*1.5){if(sea){sea.clear();sea=null}return}
         if(!sea){sea=breaking(d);stones=rocks(d,y)}
         sea.draw(now,y,.55+.45*daylightAt(G.minutes));stones.draw(time)

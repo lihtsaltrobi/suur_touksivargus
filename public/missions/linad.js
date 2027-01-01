@@ -26,7 +26,7 @@ const stand=guests.map(({who,x,z,a})=>({who,at:{x,z,a}})),show=[...tables.map(([
 const hang=[[-26,14],[-14,10],[-3,16],[9,11],[22,15],[-20,24],[-8,27],[4,24],[16,27],[28,25],[-27,35],[-14,38],[-1,35],[11,39],[23,36],[-20,48],[-6,50],[8,49],[20,49]].map(([u,v])=>K(u,v))
 export const mission={
   id:'linad',side:'hiiumaa',needs:['lambad'],title:'Õhtusöök Suuremõisas',line:'Kaksteist külalist, kaksteist maski. Kaks neist olid koidikul rannas, kui laev kivile läks.',
-  start:{...C(1.2,36,0),label:'Suuremõisa loss'},minutes:11,people:[1,6],pay:230,gentle:true,hour:22.3,sky:'selge',
+  start:{...C(1.2,36,0),label:'Suuremõisa loss'},minutes:5,people:[1,6],pay:230,gentle:true,hour:22.3,sky:'selge',
   solid:[...tables.map(([u,v])=>[C(u,v).x,C(u,v).z,1.4,1.4,0]),...[[-15,27.5,27.2,1],[17.3,27.5,27.2,1],[-8.3,10.2,10.6,.6],[10.6,10.2,10.6,.6]].map(([u,v,w,d])=>[C(u,v).x,C(u,v).z,w,d,-1.216])], // the tables, the hedge and the low wall of the court
   folk:{...some(p,h,k),parun:{...cast.parun,name:'Parun Ungru'},...masks},
   steps:[
