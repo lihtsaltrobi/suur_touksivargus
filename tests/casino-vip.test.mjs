@@ -70,7 +70,8 @@ test('a page that lies gets nothing: no seat, no word of the tables, no place on
   const desk=liftDesk((id,p)=>id!=='kasiino-vip'||!!r.k.may(p)),press=(q,at,n)=>{q.go(at);return desk.press(q.p,{id:'kasiino-vip',call:n},T0)}
   assert.equal(press(x,{x:L.vip.x,y:L.deck,z:-L.Z+1},1),false);assert.equal(press(x,upCar,0),false);assert.equal(press(v,{x:0,z:0},1),false,'not from afar');assert.equal(press(v,{x:L.vip.x,y:L.deck,z:-L.Z+1},1),true);assert.equal(press(x,{x:L.lift.x+2,z:L.lift.z},1)||true,true)
 })
-test('one friend: only with the VIP, only watching; gone when the VIP is',()=>{
+test('one friend: only with the VIP, only watching; gone when the VIP is',t=>{
+  let clock=T0;t.mock.method(Date,'now',()=>clock)
   const r=rig(),v=r.join('vip',50000),f=r.join('friend',50000),g=r.join('other',50000),w=r.join('vip2');r.staked('vip',FROM);r.staked('vip2',FROM)
   assert.equal(f.op({friend:g.p.id}).why,'vip');assert.equal(v.op({friend:999}).why,'away');assert.equal(v.op({friend:v.p.id}).why,'away');assert.equal(v.op({friend:w.p.id}).why,'host');g.p.room='city';assert.equal(v.op({friend:g.p.id}).why,'away');g.p.room=ROOM
   const yes=v.op({friend:f.p.id});assert.equal(yes.ok,true);assert.deepEqual(yes.me.friend,{id:f.p.id,name:f.p.name});assert.equal(yes.told,undefined);assert.equal(JSON.stringify(yes).includes('"friend"')&&!JSON.stringify(yes).includes('uid'),true);assert.deepEqual([f.heard().at(-1).me.vip,f.heard().at(-1).me.host],['friend',v.p.name])
@@ -80,7 +81,7 @@ test('one friend: only with the VIP, only watching; gone when the VIP is',()=>{
   f.op({buy:200});f.go(placeOf('blackjack-5'));assert.equal(f.op({sit:'blackjack-5'}).why,'watch');assert.equal(r.k.tables.get('blackjack-5').seats.size,1)
   // Another one instead: the first is a stranger again. There is never a second.
   v.op({friend:g.p.id});assert.deepEqual([r.k.may(f.p),r.k.may(g.p)],['','friend']);assert.equal(f.heard().at(-1).me.vip,undefined)
-  v.go({x:0,z:12});r.k.tick(T0+1000);assert.equal(r.k.may(g.p),'friend','a moment to follow');const real=Date.now;Date.now=()=>T0+limits.vip.stay+2000;try{assert.equal(r.k.may(g.p),'');assert.ok(r.k.bar(g.p,{room:ROOM,...below}));assert.equal(r.k.bar(v.p,{room:ROOM,...below}),null)}finally{Date.now=real}
+  v.go({x:0,z:12});r.k.tick(T0+1000);assert.equal(r.k.may(g.p),'friend','a moment to follow');clock=T0+limits.vip.stay+2000;assert.equal(r.k.may(g.p),'');assert.ok(r.k.bar(g.p,{room:ROOM,...below}));assert.equal(r.k.bar(v.p,{room:ROOM,...below}),null);clock=T0
   v.drop();r.k.tick(T0+2000);r.k.tick(T0+90000);assert.equal(g.heard().filter(o=>o.me).at(-1).me.vip,undefined,'the VIP left the casino: the invitation is over')
 })
 test('the stakes are the floor\'s own and only there; a table tells them by its place',()=>{
