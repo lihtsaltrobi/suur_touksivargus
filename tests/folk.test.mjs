@@ -39,6 +39,7 @@ const exceptions={
   'mob.js':[1,'the boss and his men go through one enlist()'],
   'nature-kiosk.js':[1,'the seller of the animal book stands closed in behind the counter and glass of his kiosk (B2103)'],
   'nature-room.js':[1,room],
+  'vargamae-people.js':[1,'Kihnu Manni in the boat of a moving sidecar, a seat like the hitchhiker\'s (B2276)'],
   'parnu.js':[1,'the ice cream seller stands closed in behind the dark window of the kiosk and is never seen'],
   'police-play.js':[3,'officers have their own hits (hitOfficer)'],
   'police-blocks.js':[1,'the officer at a road block is hit as the others are (police-play.js hitOfficer)'],
