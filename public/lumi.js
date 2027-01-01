@@ -19,6 +19,7 @@ import {G,w,p,net,town,outside,down,onSetup,onFrame,onKey,onPrompt,ask,testApi,d
 import {looks,person,drop as gone,live,say} from './vargamae-people.js'
 import * as L from './lumi-rules.js'
 import {patch,make,hands,drop} from './lumi-art.js'
+import {cap} from './night-plough-art.js'
 import {firm as plough} from './plough.js'
 import {skillWord} from './plough-rules.js'
 
@@ -31,7 +32,11 @@ L.sites.forEach((s,i)=>{
     dress({head}){const c=[0xb84a4a,0x4f7a8c,0xc9a24a,0x6a8a4f][i%4];orb(head,c,0,1.815,.045,.4,.37,.4);box(head,c,0,1.55,-.12,.14,.1,.05);return {}}}
 })
 
-const near=new Map() // path's id -> {s, st, known, art, tile, who, by, p: ids of who works there, half, ice}
+// B2280: the owners of the cars that the night plough walled in (L.digs): they stand by, and it is they who watch where the snow goes.
+L.digs.forEach((s,i)=>{const she=/Triin|Leelo|Galina/.test(s.who);looks['lumi'+s.id]={look:i%4,name:s.who,at:she?{model:1,hair:[2,7,3][i%3],hairColor:i%6,skin:0,gear:1,bag:3,jewel:0,fit:[9,[8,3,10,5][i%4],4,2,2,10]}:{model:0,hair:i%3,hairColor:(i+2)%5,skin:0,gear:i%2,bag:3,tall:3+i%5,mass:4+i,fit:[4+i%3,5,1,2,2,10]},dress(){return {}}}})
+const watcher=q=>q.s.car?q.who:q.by,tipsOf=q=>q.s.car?L.digTips:L.tips
+
+const near=new Map() // path's id -> {s, st, known, art, tile, who, by, p: ids of who works there, half, ice, cap: the snow on a car}
 let mine=null,load=0,sentAt=0,asked=0,looked=0,said=0,scan=9,sent='',told='',goods=0,wasSnowing=false,last=''
 const pending=new Set(),acts=new Map(),tools=new Map()
 const winter=()=>today.season==='winter'
@@ -63,7 +68,7 @@ function receive(m){
   }
   if(m.did==='take'){
     last='take';told='';goods=0;sound.thud(.5);toast('Labidas käes · lükka lund kõndides, E viskab kõrvale')
-    const o=near.get(m.id);if(o?.st.wish&&o.by)say(o.by,L.tips.begin,6)
+    const o=near.get(m.id);if(o?.st.wish&&watcher(o))say(watcher(o),tipsOf(o).begin,6)
   }
   if(m.over)over(m.over)
 }
@@ -73,7 +78,7 @@ function over(o){
   if(words&&q?.who)speak(words,q.who.g) // B2308: from where they stand; the toast shows the same words
   toast((words?s.who+': „'+words+'“':'Labidas jäi maha')+(o.pay?' · +€'+o.pay:''))
   if(o.pay){earned(o.pay,'lumi');sound.ping();deed('good')}
-  if(o.happy&&q?.by)say(q.by,L.tips.happy,7)
+  if(o.happy&&q&&watcher(q))say(watcher(q),tipsOf(q).happy,7)
   // B2106: how far one is from a firm of one's own, and once, that it is time.
   if(o.skill){
     plough.receive({skill:o.skill})
@@ -119,9 +124,9 @@ function toss(side=L.sideOf(site(),p.x,p.z,p.a)){
   const q=spot();if(!q||!load)return
   sentAt=0;flush();L.heap(q.st,side,L.rowOf(q.s,p.x,p.z,p.a),load);for(let i=0;i<q.s.nu;i++)if(q.st.bank[side][i])q.art?.touch(i)
   load=0;told='';send({toss:side});sentAt=performance.now();show(q,net.id,'toss',side)
-  if(q.st.wish&&q.by){
-    if(side===q.s.house){if(G.elapsed>(q.scold||0)){q.scold=G.elapsed+9;say(q.by,pick(L.tips.bad),4)}}
-    else if(++goods%6===3)say(q.by,pick(L.tips.good),5)
+  const by=watcher(q);if(q.st.wish&&by){
+    if(side===q.s.house){if(G.elapsed>(q.scold||0)){q.scold=G.elapsed+9;say(by,pick(tipsOf(q).bad),4)}}
+    else if(++goods%(q.s.car?3:6)===(q.s.car?2:3))say(by,pick(tipsOf(q).good),5)
   }
 }
 let struck=0
@@ -139,23 +144,24 @@ function strew(){
 
 // ---- Near a path: its snow, who asks and the neighbour come; far from it they go.
 function open(s){const q={s,st:L.empty(s),known:false,art:null,tile:null,who:null,by:null,p:[]};near.set(s.id,q);if(net.online)net.send({lumi:{look:s.id}})}
-function shut(q){q.art?.drop();if(q.who)gone(q.who);if(q.by)gone(q.by);near.delete(q.s.id)}
+function shut(q){q.art?.drop();q.cap?.drop();if(q.who)gone(q.who);if(q.by)gone(q.by);near.delete(q.s.id)}
 function look(){
   const on=winter()&&p.room==='city'&&!w.game
   if(near.size&&looked!==net.id&&net.online)for(const q of near.values())net.send({lumi:{look:q.s.id}}) // a new connection
   looked=net.id
-  for(const s of L.sites){
+  for(const s of L.all){
     const q=near.get(s.id),d=distance(s)
     if(!q){if(on&&d<L.reach.see)open(s);continue}
     if(!on||d>L.reach.see+30){shut(q);continue}
     // The tile it lies on may be built again (another season, another sharpness).
     const t=town.current?.(s.x,s.z)
-    if(q.tile&&q.tile!==t){q.art?.drop();q.art=null;q.tile=null}
-    if(!q.art&&q.known&&t?.built){q.tile=t;q.art=patch(s,q.st)}
+    if(q.tile&&q.tile!==t){q.art?.drop();q.art=null;q.cap?.drop();q.cap=null;q.tile=null}
+    if(!q.art&&q.known&&t?.built){q.tile=t;q.art=patch(s,q.st);if(s.car)q.cap=cap(s.car)}
+    if(q.cap)q.cap.set(1-L.progress(q.st))
     const people=d<70&&q.art
     if(people&&!q.who){const o=L.askAt(s);q.who=person('lumi'+s.id,o,{role:true,talk:false});q.who.a=o.a}
     if(!people&&q.who){gone(q.who);q.who=null}
-    if(people&&q.st.wish&&!q.by){const o=L.byAt(s);q.by=person('muti'+s.id,o,{role:true,talk:false});q.by.a=o.a}
+    if(people&&q.st.wish&&!s.car&&!q.by){const o=L.byAt(s);q.by=person('muti'+s.id,o,{role:true,talk:false});q.by.a=o.a}
     if(q.by&&(!people||!q.st.wish)){gone(q.by);q.by=null}
   }
 }
@@ -175,7 +181,7 @@ function talk(q){
     return ui.choose(s.who,'„Veel on teha: '+L.phases[f].toLowerCase()+'. Või annad labida tagasi ja maksan selle eest, mis tehtud.“',[['Teen lõpuni',()=>{}],['Annan labida tagasi',()=>once({back:true})]],{who:q.who.g})
   }
   if(!L.offered(q.st)&&!q.p.length)return ui.choose(s.who,'„Siin on praegu puhas. Aga vaata taevasse: uus töö on juba teel.“',[['Selge',()=>{}]],{who:q.who.g})
-  ui.choose(s.who,'„'+s.ask+'“ Tasu käib lükatud lume järgi, '+L.payText()+'.',[['Anna labidas',()=>once({take:s.id})],['Teine kord',()=>{}]],{who:q.who.g})
+  ui.choose(s.who,'„'+s.ask+'“ Tasu käib lükatud lume järgi, '+L.payText(s)+'.',[['Anna labidas',()=>once({take:s.id})],['Teine kord',()=>{}]],{who:q.who.g})
 }
 quits(()=>mine&&!w.game?'Töö: Lumelükkaja':'')
 onKey(50.53,e=>{if(e.code==='KeyX'&&mine&&!w.game&&!p.ride){once({quit:true});return true}})
@@ -221,9 +227,9 @@ function advise(){
   if(!q.half&&l.snow<.5&&q.who){q.half=true;say(q.who,L.chat.half,5)}
 }
 const status=()=>{
-  const q=spot(),s=site();if(!q?.known)return 'Lükka kõnnitee puhtaks: '+s.name
+  const q=spot(),s=site();if(!q?.known)return (s.car?'Kaeva auto lumest välja: ':'Lükka kõnnitee puhtaks: ')+s.name
   const l=L.left(q.st),f=L.phase(q.st,l),part=Math.floor(100*L.progress(q.st,l))
-  return L.phases[f]+(f==='lumi'?' · puhas '+part+'% · labidas täis '+Math.round(100*load/L.blade.load)+'%':f==='jaa'?' · jääd veel '+l.ice:f==='liiv'?' · '+part+'%':', '+s.who+' ootab')+(q.st.wish&&f==='lumi'?' · ära lükka akna alla':'')
+  return (s.car&&f==='lumi'?'Kaeva auto lumest välja':L.phases[f])+(f==='lumi'?' · puhas '+part+'% · labidas täis '+Math.round(100*load/L.blade.load)+'%':f==='jaa'?' · jääd veel '+l.ice:f==='liiv'?' · '+part+'%':', '+s.who+' ootab')+(q.st.wish&&f==='lumi'?s.car?' · viska kõnniteele':' · ära lükka akna alla':'')
 }
 // Before the letter that waits in the phone (kutse.js 303).
 onFrame(302.9,()=>{if(!mine)return seldom;if(!w.game&&!G.objective)G.goal('lumi',status())})

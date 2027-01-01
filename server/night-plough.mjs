@@ -107,7 +107,9 @@ export function nightKeeper(path=':memory:',{winter=()=>true,falling=()=>0,test=
     quit(p,now){const r=p.uid&&runs.get(p.uid);return r?{over:end(r,'pooleli',now)}:null},
     // Once a second: {over: rounds that ended by themselves, told: what each changed street's neighbours hear}.
     tick(now,players){
-      const dt=forced.at?Math.min(5000,Math.max(0,now-forced.at)):0,cold=isWinter(now),m=minutes(now),over=[],told=[],here=new Map();forced.at=now
+      const dt=forced.at?Math.min(5000,Math.max(0,now-forced.at)):0,cold=isWinter(now),m=minutes(now),over=[],told=[],here=new Map()
+      if(!forced.at)for(const r of runs.values())r.seen=r.at=now // after an update of the server nobody is blamed for the time it took
+      forced.at=now
       for(const p of players)if(p.uid)here.set(p.uid,p)
       for(const r of [...runs.values()]){
         const p=here.get(r.who);if(p)r.seen=now

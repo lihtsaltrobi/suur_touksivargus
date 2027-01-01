@@ -188,7 +188,7 @@ export function payFor(q,done=false,wish=false){
   const n=q.snow/pay.snow+q.ice*pay.ice+q.sand*pay.sand,own=q.snow>=150
   return Math.min(pay.most,Math.floor(n+1e-9)+(done&&own?extras(q.site).done:0)+(done&&wish&&wished(q)?extras(q.site).wish:0))
 }
-export const payText=()=>{const n=14/C*2/C*(FRESH-.35)/pay.snow;return 'kuni €'+Math.min(pay.most,Math.round(n+pay.done+pay.wish+4))}
+export const payText=s=>{const n=(s?.car?s.len*s.wide:28)/C/C*(FRESH-.35)/pay.snow,q=extras(s);return 'kuni €'+Math.min(pay.most,Math.round(n+q.done+q.wish+(s?.car?0:4)))}
 
 // ---- Short text for the net: a character a cell.
 export const pack=a=>{let s='';for(const v of a)s+=String.fromCharCode(48+v);return s}

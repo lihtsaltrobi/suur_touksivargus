@@ -7,7 +7,7 @@ import {hashAt,noiseAt} from './snow-bank-rules.js'
 import {lift,decal} from './road-layers.js'
 import {slab,toWorld} from './props-rules.js'
 import {outside,floor} from './game.js'
-import {C,UNIT,EDGE,blade,cells,shapeOf,world} from './plough-ground-rules.js'
+import {C,UNIT,EDGE,blade,world,angleAt} from './plough-ground-rules.js'
 
 const LIFT=lift.surface+.004,UNDER=.05,ROWS=14,BUILD=4,STEP=C/2
 let paint=null
@@ -17,35 +17,39 @@ const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)},mix=(o,b,k)=>{f
 const looks={lumi:{a:[.72,.81,.84],b:[.5,.55,.6],tall:1},liiv:{a:[.42,.32,.19],b:[.3,.22,.12],tall:.3},leht:{a:[.5,.2,.04],b:[.42,.31,.05],c:[.24,.06,.02],tall:.55}}
 const tar=[.105,.11,.12],gravel=[.21,.19,.165],white=[.55,.56,.54],yellow=[.62,.4,.04]
 
-export function ground(s){
-  const nc=s.nv*2+1,nr=s.nu*2+1,n=nr*nc,at=new Float32Array(n*3),normal=new Float32Array(n*3),color=new Float32Array(n*3),under=new Float32Array(n),index=new Uint32Array((nr-1)*(nc-1)*6)
-  for(let r=0,k=0;r<nr-1;r++)for(let c=0;c<nc-1;c++){const a=r*nc+c,b=a+nc;index[k++]=a;index[k++]=a+1;index[k++]=b;index[k++]=b;index[k++]=a+1;index[k++]=b+1}
+// B2280: a street of the night round is drawn in pieces (part: {from, to}, rows of cells), coarser along it. Towards the next piece a row
+// more is reckoned than drawn, so that the light does not break between them.
+export function ground(s,part){
+  const along=part?1:2,UP=C/along,from=part?part.from:0,to=part?part.to:s.nu,g0=from>0?1:0,g1=to<s.nu?1:0,lo=Math.max(0,from-5),hi=Math.min(s.nu,to+5),far=part?3:1 // far: how far off the floor is looked for
+  const nc=s.nv*2+1,nr=(to-from)*along+1+g0+g1,n=nr*nc,at=new Float32Array(n*3),normal=new Float32Array(n*3),color=new Float32Array(n*3),under=new Float32Array(n),index=new Uint32Array((nr-1-g0-g1)*(nc-1)*6)
+  for(let r=g0,k=0;r<nr-1-g1;r++)for(let c=0;c<nc-1;c++){const a=r*nc+c,b=a+nc;index[k++]=a;index[k++]=a+1;index[k++]=b;index[k++]=b;index[k++]=a+1;index[k++]=b+1}
   // The corners are kept from the place's middle: far from the world's origin a float is not fine enough.
-  const base=floor(s.x,s.z),kind=shapeOf(s),shown=new Uint8Array(cells(s)),due=new Set(),rgb=[0,0,0],uOf=r=>r*STEP-EDGE*C,vOf=c=>c*STEP-EDGE*C-s.wide/2
+  const middle=((from+to)/2-EDGE)*C,[cx,cz]=part?world(s,middle,0):[s.x,s.z],turn=part?angleAt(s,middle):s.a
+  const base=floor(cx,cz),shown=new Uint8Array((hi-lo)*s.nv),due=new Set(),rgb=[0,0,0],uOf=r=>(r-g0)*UP+(from-EDGE)*C,vOf=c=>c*STEP-EDGE*C-s.wide/2
   let row=0,mesh=null,geo=null,look=looks.lumi
   function deep(r,c){
-    const a=Math.max(0,Math.min(s.nu-1,r/2-.5)),b=Math.max(0,Math.min(s.nv-1,c/2-.5)),i=Math.floor(a),j=Math.floor(b),p=a-i,q=b-j,i1=Math.min(s.nu-1,i+1),j1=Math.min(s.nv-1,j+1)
+    const a=Math.max(0,Math.min(hi-lo-1,(r-g0)/along+from-lo-.5)),b=Math.max(0,Math.min(s.nv-1,c/2-.5)),i=Math.floor(a),j=Math.floor(b),p=a-i,q=b-j,i1=Math.min(hi-lo-1,i+1),j1=Math.min(s.nv-1,j+1)
     return (shown[i*s.nv+j]*(1-p)+shown[i1*s.nv+j]*p)*(1-q)+(shown[i*s.nv+j1]*(1-p)+shown[i1*s.nv+j1]*p)*q
   }
   // A bank is a long heap: where it is high its tops are taken from their surroundings.
   function high(r,c){
     const d=deep(r,c);if(d<9)return d
-    let sum=2*d,n=2;for(const [i,j] of [[2,0],[-2,0],[0,2],[0,-2],[4,0],[-4,0]]){const a=r+i,b=c+j;if(a>=0&&b>=0&&a<nr&&b<nc){sum+=deep(a,b);n++}}
+    let sum=2*d,n=2;for(const [i,j] of [[1,0],[-1,0],[0,2],[0,-2],[2,0],[-2,0]]){const a=r+i*along,b=c+j;if((g0||a>=0)&&b>=0&&(g1||a<nr)&&b<nc){sum+=deep(a,b);n++}}
     return Math.min(d,sum/n+3)*(1-.25*smooth((d-30)/30))
   }
   // The paving under it: its colour, or false where the ground of the city shows.
   function paved(u,v,x,z){
     const zone=s.zones.find(q=>u>=q.u0-.01&&u<=q.u1+.01&&v>=q.v0-.01&&v<=q.v1+.01),inside=u>=0&&u<=s.len&&Math.abs(v)<=s.wide/2
-    if(s.kind==='tanav'?!zone:!inside&&!zone)return false
+    if(s.kind==='tanav'||s.line?!zone:!inside&&!zone)return false
     const t=1+.16*(noiseAt(x,z,2.2,4)-.5)+.14*(hashAt(x,z,9)-.5),from=s.kind==='oue'?gravel:tar;for(let i=0;i<3;i++)rgb[i]=from[i]*t
     if(zone&&Math.abs((((u+v)%1.5)+1.5)%1.5-.25)<.3)mix(rgb,yellow,.8)
     else if(s.kind==='parkla'&&Math.abs(v)>4&&Math.abs((u+1.25)%2.5-1.25)<.13)mix(rgb,white,.8)
     return true
   }
   function shape(r){
-    const u=uOf(r),edge=r===0||r===nr-1
+    const u=uOf(r),edge=!g0&&r===0||!g1&&r===nr-1
     for(let c=0;c<nc;c++){
-      const k=r*nc+c,v=vOf(c),x=s.x+at[k*3],z=s.z+at[k*3+2],d=high(r,c),cover=smooth((d-.25)/1.6),j=hashAt(x,z,21)-.5,big=noiseAt(x,z,1.1,5)-.5
+      const k=r*nc+c,v=vOf(c),x=cx+at[k*3],z=cz+at[k*3+2],d=high(r,c),cover=smooth((d-.25)/1.6),j=hashAt(x,z,21)-.5,big=noiseAt(x,z,1.1,5)-.5
       const own=paved(u,v,x,z);let h=own?.012:-UNDER*(1-cover);if(!own){rgb[0]=.3;rgb[1]=.32;rgb[2]=.35}
       if(cover){
         const {a,b,c:deepest,tall}=look,m=noiseAt(x,z,.6,8),heap=smooth((d-9)/22) // heaped stuff is a little darker
@@ -58,15 +62,15 @@ export function ground(s){
     }
   }
   function light(r){
-    const a=Math.max(0,r-1),b=Math.min(nr-1,r+1),cs=Math.cos(s.a),sn=Math.sin(s.a)
+    const a=Math.max(0,r-1),b=Math.min(nr-1,r+1),cs=Math.cos(turn),sn=Math.sin(turn)
     for(let c=0;c<nc;c++){
-      const k=r*nc+c,l=Math.max(0,c-1),m=Math.min(nc-1,c+1),du=(at[(b*nc+c)*3+1]-at[(a*nc+c)*3+1])/((b-a)*STEP),dv=(at[(r*nc+m)*3+1]-at[(r*nc+l)*3+1])/((m-l)*STEP)
+      const k=r*nc+c,l=Math.max(0,c-1),m=Math.min(nc-1,c+1),du=(at[(b*nc+c)*3+1]-at[(a*nc+c)*3+1])/((b-a)*UP),dv=(at[(r*nc+m)*3+1]-at[(r*nc+l)*3+1])/((m-l)*STEP)
       const nx=-(du*cs-dv*sn),nz=-(du*sn+dv*cs),q=1/Math.hypot(nx,1,nz);normal[k*3]=nx*q;normal[k*3+1]=q;normal[k*3+2]=nz*q
     }
   }
   // The ground of the city under row r; between two points that were asked for, the middle.
   function measure(r){
-    for(let c=0;c<nc;c++){const k=r*nc+c,[x,z]=world(s,uOf(r),vOf(c));at[k*3]=x-s.x;at[k*3+2]=z-s.z;if(!(c&1))under[k]=floor(x,z,base+.6)-base}
+    for(let c=0;c<nc;c++){const k=r*nc+c,[x,z]=world(s,uOf(r),vOf(c));at[k*3]=x-cx;at[k*3+2]=z-cz;if(!(c&1))under[k]=floor(x,z,base+.6*far)-base}
     for(let c=1;c<nc;c+=2){const k=r*nc+c;under[k]=(under[k-1]+under[k+1])/2}
   }
   return {
@@ -74,7 +78,7 @@ export function ground(s){
     // What lies there now: only the rows that differ are made anew.
     show(g,k){
       if(looks[k]&&looks[k]!==look){look=looks[k];for(let r=0;r<nr;r++)due.add(r)}
-      for(let i=0,q=0;i<s.nu;i++){let differs=false;for(let j=0;j<s.nv;j++,q++)if(shown[q]!==g.cells[q]){shown[q]=g.cells[q];differs=true}if(differs)for(let r=Math.max(0,i*2-5);r<=Math.min(nr-1,i*2+7);r++)due.add(r)}
+      for(let i=lo,q=0,o=lo*s.nv;i<hi;i++){let differs=false;for(let j=0;j<s.nv;j++,q++,o++)if(shown[q]!==g.cells[o]){shown[q]=g.cells[o];differs=true}if(differs){const m=(i-from)*along+g0;for(let r=Math.max(0,m-2*along-1);r<=Math.min(nr-1,m+3*along+1);r++)due.add(r)}}
     },
     // One picture's share of the work: the ground under a few rows, then the shape of those that changed.
     step(){
@@ -87,8 +91,8 @@ export function ground(s){
       if(!mesh){
         if(due.size)return
         geo=new T.BufferGeometry();for(const [name,a] of [['position',at],['normal',normal],['color',color]])geo.setAttribute(name,new T.BufferAttribute(a,3).setUsage(T.DynamicDrawUsage))
-        geo.setIndex(new T.BufferAttribute(index,1));geo.boundingSphere=new T.Sphere(new T.Vector3(0,.3,0),Math.hypot(s.len/2+EDGE*C,s.wide/2+EDGE*C)+1)
-        mesh=new T.Mesh(geo,material());mesh.name='Lükatav koht';mesh.position.set(s.x,base,s.z);mesh.receiveShadow=true;mesh.userData.tileGeometry=true;mesh.userData.soft=true;outside.add(mesh)
+        geo.setIndex(new T.BufferAttribute(index,1));geo.boundingSphere=new T.Sphere(new T.Vector3(0,.3,0),Math.hypot((to-from)*C/2,s.wide/2+EDGE*C)+1+(part?1.5:0))
+        mesh=new T.Mesh(geo,material());mesh.name='Lükatav koht';mesh.position.set(cx,base,cz);mesh.receiveShadow=true;mesh.userData.tileGeometry=true;mesh.userData.soft=true;outside.add(mesh)
         return
       }
       // Only what changed goes to the graphics card.

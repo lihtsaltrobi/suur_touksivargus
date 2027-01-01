@@ -46,6 +46,7 @@ import {works as islandWorks} from './island-work-rules.js'
 import {firm as haulers,base as haulPay} from './haul-rules.js'
 import {places as haulPlaces} from './haul-places.js'
 import {sites as snowPaths,askAt,payText as snowPay,reach as snowReach} from './lumi-rules.js'
+import {routes as snowStreets,bossAt as snowBoss,payText as ploughPay} from './night-plough-rules.js'
 import {now as today} from './season.js'
 import {nearest as nearStation,at as inStation,plan as stationPlan,pay as sortPay} from './waste-station-rules.js'
 import {bossAt as wasteBoss,firm as wasteFirm,pay as wastePay} from './waste-rules.js'
@@ -159,6 +160,9 @@ register({id:'vedu',kind:'job',title:'Rekkajuht',line:'Vea haagisega koormaid ü
 // B2099: there only while snow lies: with no place now it is left out of the list.
 register({id:'lumi',kind:'job',simple:true,title:'Lumelükkaja',line:'Lükka kõnnitee lumest puhtaks. Lumi kaob päriselt, vähemalt siit.',near:snowReach.talk+3,pay:snowPay,earns:['lumi'],
   at:()=>today.season==='winter'?snowPaths.map(s=>({...askAt(s),label:s.name})):null,steps:['Mine lumise kõnnitee juurde ja küsi labidas','Lükka lumi ära, raiu jää ja puista liiv','Vii labidas tagasi']})
+// B2280: in winter, by night.
+register({id:'nightplough',kind:'job',title:'Öine lumesahk',line:'Lükka öösel linna traktoriga tänav puhtaks. Autod tänaval magavad.',near:8,pay:ploughPay,earns:['nightplough'],
+  at:()=>today.season==='winter'?snowStreets.map(s=>({...snowBoss(s),label:s.title})):null,steps:['Mine kella 22 ja 3 vahel teemeistri juurde','Lase sahk alla ja lükka tänav mõlemalt poolt puhtaks','Vii traktor teemeistrile tagasi']})
 // B2107: one drives, one rolls the bins, or one does both.
 register({id:'waste',kind:'job',title:'Prügivedaja',line:'Tühjenda hoovide kastid enne, kui linn ärkab.',near:6,pay:'€35–€'+wastePay.most,earns:['waste'],at:{...wasteBoss,label:wasteFirm},
   steps:['Võta Betooni tänaval Ülo Kolgilt ring','Vii kastid auto taha ja tühjenda need','Sõida jäätmejaama kaalule','Tagurda punkri ette ja tühjenda koorem']})

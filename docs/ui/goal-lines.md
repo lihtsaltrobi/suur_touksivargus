@@ -22,6 +22,7 @@ B2290. The rule is in [hud.md](hud.md), "The line of the task". N, M and names s
 | | Tartu 184 km · koorem 98% | Vii koorem: Tartu · 184 km · terve 98% | |
 | | Rekka on külili · kutsu kraana | Kutsu kraana, rekka on külili | |
 | Snow shovel | Lumelükkaja · Koht | Lükka kõnnitee puhtaks: Koht | paid only for what is done |
+| Night plough (B2280) | – | Istu linna traktorisse: Koht; Lase sahk alla ja lükka: Koht · puhas 0%; Lükka lumi paremale: Koht · puhas 40% · 210 m; Lükka teine pool puhtaks: Koht · puhas 60%; Vii traktor tagasi: N | paid only for what is done |
 | Snow firm | N · puhas 40% · aega … | Puhasta õu: N · puhas 40% · aega … | – |
 | Garbage firm and *Pere* | aega 3:10 · 3/8 kasti · Kopli 12 | Tühjenda kastid: Kopli 12 · 3/8 · aega 3:10 | no pay for this round |
 | | Sõida kaalule · Jäätmejaam · … | Sõida jäätmejaama kaalule · … | the same |

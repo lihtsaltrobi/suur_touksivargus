@@ -39,6 +39,7 @@ export const lines={
   work:{title:'Tööring',what:'Tee tööringi punktid läbi, siis saad tasu.',lose:half},
   chores:{job:1,lose:half},saared:{job:1,lose:half},
   lumi:{job:1,lose:'Annad labida tagasi. Raha saad ainult selle eest, mis on juba tehtud.'},
+  nightplough:{job:1,lose:'Viid traktori ära. Raha saad ainult selle eest, mis on juba lükatud.'},
   waste:{job:1,lose:'Selle ringi eest tasu ei tule. Juba tehtud töö läheb kaotsi.'},
   sorting:{job:1},errand:{job:1,lose:'Tasu ei saa. Juba ostetud kauba raha tagasi ei tule.'},
   vedu:{job:1,lose:'Koorem jääb maha ja selle veo eest tasu ei saa.'},

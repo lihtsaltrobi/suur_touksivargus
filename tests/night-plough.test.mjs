@@ -84,7 +84,7 @@ test('the round ends by itself: summer, morning, gone away, connection gone; wha
 test('a cleared street stays for who comes later and over a restart, then snows over, and by day it is bare',()=>{
   const dir=mkdtempSync(join(tmpdir(),'oosahk-')),file=join(dir,'g.sqlite');let k=nightKeeper(file,{}),p=player('mari',1);k.tick(at(22),[p]);k.take(p,'vasara',at(22));p.ride='Tractor';let now=drive(k,p,at(22))
   const was=k.view('vasara').c,you=k.you(p);k.close();k=nightKeeper(file,{});assert.equal(k.view('vasara').c,was);assert.deepEqual({...k.you(p)},{...you})
-  const again=k.look({...p,id:7},now);assert.equal(again.ride,you.ride);assert.ok(Math.hypot(again.at.x-p.x,again.at.z-p.z)<4);assert.ok(k.quit(p,now).over.pay>0)
+  const again=k.look({...p,id:7},now);assert.equal(again.ride,you.ride);assert.ok(Math.hypot(again.at.x-p.x,again.at.z-p.z)<4);now+=10*60e3;assert.deepEqual(k.tick(now,[]).over,[]);assert.ok(k.quit(p,now).over.pay>0);now-=10*60e3
   let told=[];for(let t=now;t<now+R.times.clean+R.times.layer*9;t+=1000)if(R.isNight(cityMinutes(t)))told.push(...k.tick(t,[p]).told.filter(o=>o.id==='vasara'))
   now=at(6)-9000;const q=nightKeeper(':memory:',{}),b=player('m',1);q.tick(at(22),[b]);q.take(b,'vasara',at(22));drive(q,b,at(22));q.quit(b,at(23));const falls=[];for(let i=0;i<9;i++)for(let t=0;t<R.times.layer+1000;t+=1000)falls.push(...q.tick(at(22)+R.times.clean+60e3+i*(R.times.layer+1000)+t,[b]).told.filter(o=>o.id==='vasara'))
   assert.ok(falls.some(o=>o.fall===1));assert.equal(falls.at(-1).c,undefined,'whole again')

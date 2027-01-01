@@ -116,9 +116,14 @@ const drop=q=>{q.line=[];q.flight=[]}
 
 // ---- The owner at the wheel. at: the machine of one's own firm that one drives.
 let own=null,told='',spoke=0,dustAt=0,line=''
-const wide=()=>own?rates.sahk.machines[own.type].wide+(firm.view?.kit.includes('lai')?rates.lai.wide:0):1.35
+const wide=()=>own?own.wide||rates.sahk.machines[own.type].wide+(firm.view?.kit.includes('lai')?rates.lai.wide:0):1.35
+// B2280: the city's tractor of the night round (night-plough.js) has the same blade, keys and snow: own() gives {ride, type, wide} when one
+// drives it, place() the street under it, all() those near; wide(id): half the blade of another player who does.
+export const lent={own:()=>null,place:()=>null,all:()=>[],wide:()=>0}
 const ridden=()=>{
-  if(!p.ride||w.game||p.room!=='city'||!G.rideId?.startsWith('sahk-')||!firm.view?.mine)return null
+  if(!p.ride||w.game||p.room!=='city')return null
+  if(G.rideId?.startsWith('oosahk-'))return own?.ride===G.rideId?own:lent.own()
+  if(!G.rideId?.startsWith('sahk-')||!firm.view?.mine)return null
   if(own?.ride===G.rideId)return own
   const m=firm.view.machines.find(m=>m.i===firm.view.mine.m);return m&&G.rideId.endsWith('-'+m.i)?{ride:G.rideId,i:m.i,type:m.type}:null
 }
@@ -138,25 +143,28 @@ function bringIn(){send('park',{},()=>{unseat();const [x,z]=R.inYard(0,yard.wide
 drives({fn:i=>{phoneApp.close?.(false);takeOut(i)},home:()=>!!own})
 function lower(to){
   if(!own)return;p.blade=to;const w_=stuff[kindNow()];sound.thud(.4);line='';toast(to===2?w_.down:w_.up)
-  if(to!==2)for(const q of near.values())lift(q)
+  if(to!==2)liftAll()
 }
+const liftAll=but=>{for(const q of near.values())if(q!==but&&q.last)lift(q);for(const q of lent.all())if(q!==but&&q.last)lift(q)}
 function lift(q){flush(q,true);q.last=null;q.line=[]}
 function flush(q,all){
   if(q.line.length<2||!all&&performance.now()-sentAt<220)return
-  sentAt=performance.now();const l=q.line;net.send({pind:{id:q.s.id,push:l,n:++q.n,sum:sumOf(q.g)}});q.flight.push({n:q.n,line:l});if(q.flight.length>12)q.flight.shift();q.line=[l.at(-1)]
+  sentAt=performance.now();const l=q.line,o={push:l,n:++q.n,sum:sumOf(q.g)};net.send(q.field?{[q.field]:o}:{pind:{id:q.s.id,...o}});q.flight.push({n:q.n,line:l});if(q.flight.length>12)q.flight.shift();q.line=[l.at(-1)]
 }
+const struck=g=>typeof g.hit==='number'?g.hit:g.hit.reduce((a,b)=>a+b,0)
 // The blade goes over the ground: at once here, a few times a second to the server.
 function plough(q){
   const s=q.s,pose=poseOf(s,p.x,p.z,-Math.sin(p.a),-Math.cos(p.a))
   if(!q.last){q.last=pose;q.line=[pose];return}
   if(Math.hypot(pose[0]-q.last[0],pose[1]-q.last[1])<18)return flush(q)
   if(!q.rec?.mine){
+    if(q.field){q.last=pose;q.line=[pose];return}
     const j=B&&jobAt(B,s.id);if(q.rec&&!q.rec.done||!j){q.last=pose;q.line=[pose];if(told!==s.id){told=s.id;toast(q.rec&&!q.rec.done?'Siin lükkab praegu keegi teine':'Siin sind keegi ei oota · vali leping')}return}
     if(q.rec){q.last=pose;q.line=[pose];return}
     const g=partly(s,j.a,doneOf(j));q.rec={mine:true,done:false,by:net.id};q.k=j.k;q.g={cells:g.cells,hit:0};q.key=''
   }
-  const hit=q.g.hit,moved=sweep(s,q.g,q.last,pose,wide());q.last=pose;q.line.push(pose);if(q.line.length>30)flush(q,true)
-  if(q.g.hit!==hit){sound.clang(2);toast('Riivasid '+(s.kind==='parkla'?'asju':'autot')+' · kahju '+euro(rates.sahk.own.hit))}
+  const hit=struck(q.g),moved=sweep(s,q.g,q.last,pose,wide());q.last=pose;q.line.push(pose);if(q.line.length>30)flush(q,true)
+  if(struck(q.g)!==hit){sound.clang(2);if(q.struck)q.struck();else toast('Riivasid '+(s.kind==='parkla'?'asju':'autot')+' · kahju '+euro(rates.sahk.own.hit))}
   if(moved){
     q.art?.show(q.g,q.k);const t=performance.now()
     if(t>dustAt){
@@ -170,11 +178,11 @@ function plough(q){
 const nearest=most=>{let best=null,d=most;for(const q of near.values()){const l=far(q.s,p.x,p.z);if(l<d){d=l;best=q}}return best}
 onFrame(221.6,()=>{
   own=ridden()
-  if(!own){if(p.blade!==undefined){delete p.blade;for(const q of near.values())lift(q)}if(G.tool)G.tool='';return p.ride?undefined:seldom}
+  if(!own){if(p.blade!==undefined){delete p.blade;liftAll()}if(G.tool)G.tool='';return p.ride?undefined:seldom}
   p.blade??=1;const k=stuff[kindNow()];G.tool=p.blade===2?k.tool+' üles':k.tool+' alla'
   if(p.blade!==2)return
   const top=own.type==='traktor'?4.6:5.6;if(p.speed>top)p.speed=top;if(p.speed<-top)p.speed=-top
-  const q=nearest(7);for(const o of near.values())if(o!==q&&o.last)lift(o)
+  const q=own.lent?lent.place():nearest(7);liftAll(q)
   if(q?.g)plough(q)
 })
 offer('KeyG',()=>!!own&&!w.game&&G.tool)
@@ -192,10 +200,10 @@ function status(){
   else{const o=B&&[...B.jobs].filter(j=>!j.who||j.who===MINE).sort((x,y)=>x.due-y.due)[0];line=o?'Sõida järgmist õue puhastama: '+customers[o.p].name+' · '+Math.round(distance(byId[o.p]))+' m':'Vii masin tagasi firma õue, tööd praegu ei ole'}
   return line
 }
-onFrame(302.95,()=>{if(!own)return seldom;const l=status();if(!w.game&&!G.objective)G.goal('plough',l)})
+onFrame(302.95,()=>{if(!own||own.lent)return seldom;const l=status();if(!w.game&&!G.objective)G.goal('plough',l)})
 const hand=id=>{const q=near.get(id);if(q){lift(q);net.send({pind:{hand:id}})}}
 onPrompt(76.35,()=>{
-  if(!own||w.game||p.seat||Math.abs(p.speed||0)>2)return false
+  if(!own||own.lent||w.game||p.seat||Math.abs(p.speed||0)>2)return false
   if(state?.ready){const q=near.get(state.id);if(q?.rec?.mine&&far(q.s,p.x,p.z)<reach.hand)return ask('E','Anna üle · puhas '+Math.floor(state.share*100)+'%',()=>hand(state.id))}
   if(inYard(p.x,p.z))return ask('E','Jäta masin õue',bringIn)
   return false
@@ -233,16 +241,16 @@ function machines(dt){
 }
 const headingYard=headingTo({x:0,z:0},{x:-Math.sin(yard.a),z:Math.cos(yard.a)})
 // The plough on a machine that a player drives, one's own or another's.
-function front(id,o,type,down_,color,run,dt){
-  let f=fronts.get(id);const k=kindNow(),is=type+k+color;if(f?.is!==is){if(f)dispose(f.g);const t=type==='Tractor'?'traktor':'kastiauto';f={is,down:0,g:implement(outside,type,k,rates.sahk.machines[t].wide,color||0xe2852a)};fronts.set(id,f)}
+function front(id,o,type,down_,color,run,dt,broad){
+  let f=fronts.get(id);const k=broad?'lumi':kindNow(),is=type+k+color+!!broad;if(f?.is!==is){if(f)dispose(f.g);const t=type==='Tractor'?'traktor':'kastiauto';f={is,down:0,g:implement(outside,type,k,broad||rates.sahk.machines[t].wide,color||0xe2852a)};fronts.set(id,f)}
   f.seen=G.elapsed;f.g.position.copy(o.position);f.g.rotation.y=o.rotation.y;f.down+=((down_?1:0)-f.down)*Math.min(1,dt*6);f.g.userData.set(f.down,run?1:0)
 }
 onFrame(475.3,dt=>{
   const out=p.room!=='city'||w.game
   if(!out){
     machines(dt)
-    if(own){const o=G.actors.get('me');if(o)front('me',o,p.ride,p.blade===2,p.color,true,dt)}
-    for(const q of w.others)if(q.blade&&(q.ride==='Tractor'||q.ride==='Hiiluks')){const o=G.actors.get(q.id);if(o&&distance(o.position)<200)front(q.id,o,q.ride,q.blade===2,q.color,q.blade===2,dt)}
+    if(own){const o=G.actors.get('me');if(o)front('me',o,p.ride,p.blade===2,p.color,true,dt,own.wide)}
+    for(const q of w.others)if(q.blade&&(q.ride==='Tractor'||q.ride==='Hiiluks')){const o=G.actors.get(q.id);if(o&&distance(o.position)<200)front(q.id,o,q.ride,q.blade===2,q.color,q.blade===2,dt,lent.wide(q.id))}
   }else movers.length=0
   for(const [k,o] of cars)if(o.seen!==G.elapsed){dispose(o.g);cars.delete(k)}
   for(const [k,o] of fronts)if(o.seen!==G.elapsed){dispose(o.g);fronts.delete(k)}

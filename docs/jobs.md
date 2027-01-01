@@ -48,6 +48,7 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 | Mõõgaturniir (B2034): a bout with sword and shield against a knight or another player | the rope ring before the Viru Gate | `turniir-rules.js`, `earn-rules.js` | not while the knights' own show is on or near (11, 15 and 19 o'clock) | steps |
 | Rekkajuht (B2113): couple a trailer, take it over Estonia, back it onto a dock | Muuga, then from wherever the last haul ended | `haul-rules.js` | | steps |
 | Lumelükkaja (B2099): push the snow off a footpath, chop the ice, spread sand | Kalamaja, Telliskivi, Kadriorg, Laagna, Mustamäe | `lumi-rules.js` | snow on the ground (winter) | steps |
+| Öine lumesahk (B2280): clear a real street with the city's tractor and plough, up one side and down the other | a foreman at one end of Vasara, Kungla, Videviku and Kivimurru tänav | `night-plough-rules.js` | winter, 22 to 3 by the city's clock | steps |
 | Jäätmejaama abiline (B2323): a neighbour's trailer sorted into ten kinds of container, or a pile from the woods brought in one's own car | the nearest of the real waste stations (`waste-station-data.js`) | `waste-station-rules.js` | none; a car for the piles | steps |
 | Laksuametnik (B2135): find a debtor round Liivalaia, give the laks as the mark passes the middle, bring the receipt back | counter 4 of Laksu- ja Molliamet on Liivalaia | `laks-job-rules.js` | | steps |
 | Prügivedaja (B2107): roll the bins of a district to the lorry, tip them, weigh the load, empty it; alone or two together | Kolm Kotti on Betooni tänav | `waste-rules.js` | none | steps |
@@ -83,6 +84,18 @@ The snow of a path is one for everybody and the server's: `public/lumi-rules.js`
 * **Pay** is for the units thrown, the ice and the sand, with a little more for a whole path and a wish kept, at most €30 a path; the cap is €240 an hour.
 * **A new place:** an entry in `sites`: the middle of a straight footpath two metres wide with 17 m free of other ways, 2.6 m or more from the wall; `house` is the side of the wall. Look at it from above in a winter page before it goes live.
 * **Tests.** `tests/lumi.test.mjs`. A `DEBUG=1` server takes `{lumi: {test: {winter, snow, fast, skip, seed: {site, n}}}}`: the season and the snowfall of the paths alone, faster growth, the clean time moved on, a certain round.
+
+## The snow plough's night round (B2280)
+
+A job for anybody: the city's contractor lends the tractor. `public/night-plough-rules.js` (the night, the pay, the line), `night-plough-places.js` (the streets, made by `tools/night-plough-places.mjs`), `server/night-plough.mjs` and `server/msg/night-plough.mjs` (`{tanav: …}`), `public/night-plough.js` and `night-plough-art.js`.
+
+* **One kit with the clearing firm.** A street is a place of `plough-ground-rules.js` like the firm's yards; only its `u` runs along a bent line (`bent()`), so a whole street is one grid without seams. `sweep()` is the same blade, `ground()` in `plough-art.js` draws it in pieces of 32 m, and `plough-street.js` has the keys, the blade and its snow for both: `lent` tells it when somebody drives the city's tractor and on which street.
+* **The snow** falls from 20 to 22 by the city's clock, a layer at a time, lies through the night and is thawed off from 6. A street nobody touched is told as its number of layers; one that was cleared is packed whole. Clear for 5 minutes after the last stroke, then a layer every 25 s, three times as soon in a snowfall. Cells beside a parked car hold snow but are not counted, for the blade cannot reach them.
+* **A round** belongs to an identity and is kept in the graffiti database with its street. It ends with pay for what is done at 6, when the snow melts, 160 m from the street, after 75 s without a connection or 5 minutes without a stroke.
+* **Pay** is by the metre and the parked cars passed, less €4 for each car scraped and €2 for each post, never under three tenths of it. `node dev/night-plough-sim.mjs` drives the streets with four kinds of driver: €37 to €50 a whole round of 4 to 6 minutes, about €450 an hour; the cap is €480, the shovel's €240.
+* **Cars walled in** are places of the shoveller (`digs` in `lumi-rules.js`): a strip of 4.4 × 1.6 m before a real parked car, its owner in place of the neighbour, about €9. They are not on the map, teach no firm and give no ice.
+* **A new street:** its name in `tools/night-plough-places.mjs`, run it against a server, look at the street in a winter night, give the foreman words in `night-plough-rules.js`. The tests say whether the blade gets through.
+* **Tests.** `tests/night-plough.test.mjs`; `node dev/night-plough-check.mjs` plays it with keys, a finger and a controller on a server of its own. A `DEBUG=1` server takes `{tanav: {test: {winter, minutes, clear}}}`.
 
 ## The bin lorry's crew (B2107)
 

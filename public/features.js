@@ -364,6 +364,7 @@ import './cab-mirror.js' // its two mirrors
 import './cab-radio.js' // and its radio
 import './wheel-device.js' // B2114: a steering wheel on the table
 import './lumi.js' // B2099: the snow-shoveller's work, with lumi-art.js
+import './night-plough.js' // B2280: the snow plough's night round, with night-plough-art.js
 import './waste.js' // B2107: the bin lorry's crew, with waste-bins.js, waste-lorry.js and waste-art.js
 import './bin-lorries.js' // B2112: the bin lorries of the street traffic at work
 import './waste-stations.js' // B2323: the waste stations where the real ones are, sorting by kind
