@@ -1,6 +1,7 @@
 // B1982: the rounds of a tile's cars found by the tile worker that laid its streets (round-job-rules.js): the same ways as the
 // page finds itself, handed over as numbers, and the page's own when there is no worker.
 import {read} from '../public/tape.js'
+import {tow} from '../public/trucks-rules.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {netOf,ask,roundOf,layRounds,waysOf,LENGTH} from '../public/round-job-rules.js'
@@ -44,7 +45,7 @@ test('B1982 the worker finds each car the way the page would',async()=>{
   const found=[...waysOf(data)],kinds=new Set()
   assert.equal(found.length,60)
   found.forEach((got,i)=>{
-    const [first,from,seed,type]=list[i],here=onWay(finish(roundOf(nodes,asks[i])),7),there=onWay(got,7),old=drive(nodes,first,from,seed,least(type),LENGTH,7)
+    const [first,from,seed,type]=list[i],here=onWay(finish(roundOf(nodes,asks[i])),7),there=onWay(got,7),old=drive(nodes,first,from,seed,least(type),LENGTH,7,tow[type]?type:null)
     kinds.add(got.closed)
     assert.equal(there.seconds,old.seconds)
     for(let s=0;s<old.seconds;s+=old.seconds/50){assert.deepEqual(there.peek(s),old.peek(s));assert.deepEqual(here.peek(s),old.peek(s))}

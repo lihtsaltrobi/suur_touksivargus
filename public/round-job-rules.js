@@ -5,7 +5,7 @@
 import {networking,plotting} from './traffic.js'
 import {waysBelow} from './vabaduse-rules.js'
 import {surveying} from './rounds.js'
-import {least} from './trucks-rules.js'
+import {least,tow} from './trucks-rules.js'
 import {finish} from './build-steps.js'
 
 export const LENGTH=320 // metres of a car's trip out, before its share (traffic.js plotting)
@@ -38,7 +38,7 @@ export const ask=(nodes,first,from,seed,type)=>[first.ka,nodes.get(first.ka).ind
 export function* roundOf(nodes,[k,n,x,z,seed,type]){
   const fit=least(type)
   yield* surveying(nodes,fit)
-  return yield* plotting(nodes,nodes.get(k)[n],[x,z],seed,fit,LENGTH)
+  return yield* plotting(nodes,nodes.get(k)[n],[x,z],seed,fit,LENGTH,tow[type]?type:null)
 }
 // All of them in one array of numbers, three to a point: x, z and the share of the speed there (0: none given). counts: points of
 // each car, 0 for one that failed, which the page does itself. free: the metres after which each may go from the road (traffic.js onWay).

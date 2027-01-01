@@ -39,7 +39,13 @@ async function run(name,[X,Z],start){
   const all=[...tiles.values()].flatMap(t=>t.cars),run=turns((_,e)=>{fails.push(e)}),obstacles=[],pool=[],about={walkers:[],cars:[]},held=new Map()
   // The cars out at this hour, as jams.js has them.
   for(const c of all)c.on=c.need==null||c.need<density(minutes,c.cls,false)&&(c.need<1||close(Math.hypot(c.home.x-X,c.home.z-Z),false))
-  const S={cars:0,n:0,metres:0,stood:0,queued:0,stands:[],through:0,pairs:new Map(),seen:new Map()}
+  // A corner of the trailer more than a metre past the kerb: nobody's pavement is as near.
+  const streets=[...tiles.values()].flatMap(t=>t.ways.filter(w=>w.width>=4).flatMap(w=>w.line.slice(1).map((q,i)=>[w.line[i],q,w.width/2+1])))
+  const grass=b=>[[1,1],[1,-1],[-1,1],[-1,-1]].some(([u,v])=>{
+    const x=b.x+b.ux*b.l*u-b.uz*b.w*v,z=b.z+b.uz*b.l*u+b.ux*b.w*v
+    return !streets.some(([[a,c],[d,e],w])=>{const dx=d-a,dz=e-c,f=Math.max(0,Math.min(1,((x-a)*dx+(z-c)*dz)/(dx*dx+dz*dz||1)));return Math.hypot(a+dx*f-x,c+dz*f-z)<w})
+  })
+  const S={cars:0,n:0,metres:0,stood:0,queued:0,stands:[],through:0,off:0,tows:0,pairs:new Map(),seen:new Map()}
   for(let k=0;k<(+o.minutes*60+30)/DT;k++){
     time+=DT;obstacles.length=0;trafficObstacles(obstacles,pool,[],tiles.values())
     const boxes=[]
@@ -54,16 +60,17 @@ async function run(name,[X,Z],start){
       if(!s||Math.hypot(q.x-s.x,q.z-s.z)>1){if(s){S.metres+=Math.hypot(q.x-s.x,q.z-s.z);if(s.for>20)S.stands.push(s)}S.seen.set(c,{id:c.id,type:c.type,x:q.x,z:q.z,from:Math.round(secs),for:0,light:0});continue}
       s.for=secs-s.from;if(o.why&&s.for>=20&&!s.told&&!c.queued){s.told=true;const {u}=c.way.now(time),h=c.way.at(u),yaw=h.heading+Math.PI,own=heavy(c.type)?hulls[c.type].size[1]/2+.1:c.type==='Van',fx=-Math.sin(yaw),fz=-Math.cos(yaw),r=v=>+v.toFixed(1);console.log('   ',start,Math.round(secs)+' s',c.type,c.id,'at',r(q.x),r(q.z),'yaw',r(yaw),'aside',r((q.z-h.z)*fx-(q.x-h.x)*fz),'speed',r(c.speed),'\n'+obstacles.map(p=>[p,clearance(q,yaw,own,[p],0,1,c.bend,c.speed)]).filter(([,g])=>g<2).map(([p,g])=>'        '+JSON.stringify({gap:r(g),ahead:r((p.x-q.x)*fx+(p.z-q.z)*fz),right:r((p.z-q.z)*fx-(p.x-q.x)*fz),turned:p.a===undefined?null:r(p.a-yaw),v:r(p.v||0),half:p.half,trailer:p.type,hard:p.hard,stop:p.stop,seat:p.seat,queued:p.queued,bend:p.bend?.on})).join('\n'))}if(c.queued)s.light++;if(s.for>3)c.queued?S.queued++:S.stood++;s.end=c.way.seconds-c.way.now(time).u<6.2&&!!c.way.spot
     }
+    for(const b of boxes)if(/^haagis/.test(b.type)&&Math.hypot(b.x-X,b.z-Z)<+o.radius){S.tows++;if(grass(b))S.off++}
     for(let a=0;a<boxes.length;a++)for(let b=0;b<a;b++)if(boxes[a].id!==boxes[b].id&&Math.hypot(boxes[a].x-X,boxes[a].z-Z)<+o.radius&&Math.abs(boxes[a].x-boxes[b].x)<20&&!apart(boxes[a],boxes[b])){S.through++;const key=boxes[a].id+'|'+boxes[b].id;const r=S.pairs.get(key)||{a:boxes[a].type+' '+boxes[a].id,b:boxes[b].type+' '+boxes[b].id,x:Math.round(boxes[a].x),z:Math.round(boxes[a].z),from:Math.round(secs),secs:0};r.secs++;S.pairs.set(key,r)}
   }
   for(const s of S.seen.values())if(s.for>20)S.stands.push(s)
   return S
 }
 for(const name of /^-?[\d.]+,/.test(o.at)?[o.at]:o.at.split(',')){
-  const at=places[name]||name.split(',').map(Number),sum={cars:0,n:0,metres:0,stood:0,queued:0,through:0,stands:[],pairs:[]}
-  for(let k=0;k<+o.starts;k++){const s=await run(name,at,1000+k*777);for(const f of ['cars','n','metres','stood','queued','through'])sum[f]+=s[f];sum.stands.push(...s.stands);sum.pairs.push(...s.pairs.values())}
+  const at=places[name]||name.split(',').map(Number),sum={cars:0,n:0,metres:0,stood:0,queued:0,through:0,off:0,tows:0,stands:[],pairs:[]}
+  for(let k=0;k<+o.starts;k++){const s=await run(name,at,1000+k*777);for(const f of ['cars','n','metres','stood','queued','through','off','tows'])sum[f]+=s[f];sum.stands.push(...s.stands);sum.pairs.push(...s.pairs.values())}
   const free=sum.stands.filter(s=>s.light<s.for*.5),top=l=>Math.round(Math.max(0,...l.map(s=>s.for)))
-  console.log(name.padEnd(10),'cars',(sum.cars/sum.n).toFixed(1).padStart(5),' km/h',(sum.metres/sum.cars*3.6).toFixed(1).padStart(5),' stood %',(100*sum.stood/sum.cars).toFixed(1).padStart(5),' in a queue %',(100*sum.queued/sum.cars).toFixed(1).padStart(5),' longest s',String(top(free)).padStart(4),' in a queue',String(top(sum.stands)).padStart(4),' over 60 s',String(sum.stands.filter(s=>s.for>60).length).padStart(3),' one in another s',sum.through,'pairs',sum.pairs.length,'with a trailer',sum.pairs.filter(q=>/haagis/.test(q.a+q.b)).reduce((n,q)=>n+q.secs,0))
+  console.log(name.padEnd(10),'cars',(sum.cars/sum.n).toFixed(1).padStart(5),' km/h',(sum.metres/sum.cars*3.6).toFixed(1).padStart(5),' stood %',(100*sum.stood/sum.cars).toFixed(1).padStart(5),' in a queue %',(100*sum.queued/sum.cars).toFixed(1).padStart(5),' longest s',String(top(free)).padStart(4),' in a queue',String(top(sum.stands)).padStart(4),' over 60 s',String(sum.stands.filter(s=>s.for>60).length).padStart(3),' one in another s',sum.through,'pairs',sum.pairs.length,'with a trailer',sum.pairs.filter(q=>/haagis/.test(q.a+q.b)).reduce((n,q)=>n+q.secs,0),' trailer past the kerb %',(100*sum.off/sum.tows).toFixed(1))
   for(const s of sum.stands.sort((a,b)=>b.for-a.for).slice(0,+o.list))console.log('    ',s.type,s.id,'at',s.x.toFixed(0)+','+s.z.toFixed(0),'from',s.from,'for',s.for.toFixed(0),'queued',s.light,s.end?'at the end of its road':'')
   for(const q of sum.pairs.sort((a,b)=>b.secs-a.secs).slice(0,+o.list))console.log('     in one another',JSON.stringify(q))
 }

@@ -1,4 +1,5 @@
 import {hulls} from './thing-rules.js'
+import {claims,onGround} from './long-turn.js'
 import {heavy} from './trucks-rules.js'
 
 // B1352: each car sees the same start-of-frame positions, even after its
@@ -34,7 +35,8 @@ export function trafficObstacles(out,pool,players,tiles){
       if(w.still!=null&&w.onRoad(q.x,q.z)){const o=talks[talking++]??={x:.5,z:.5};o.x=q.x;o.z=q.z}
     }
     for(let i=0;i<t.cars.length;i++)if(!t.cars[i].stolen&&!t.cars[i].off){
-      const {actor,type,crash,speed,queued,stuckFor,bend,halt,hold,mv}=t.cars[i],{x,y,z}=actor.position
+      const {actor,type,crash,speed,queued,stuckFor,bend,halt,hold,mv,turns}=t.cars[i],{x,y,z}=actor.position
+      if(turns&&!crash)claims(turns,y,out)
       const car=pool[n++]??={ride:true,flow:true,x:.5,y:.5,z:.5,a:.5,v:.5,queued:false,rests:false,bend:null,tx:undefined,tz:undefined,hard:undefined,half:undefined,seat:-1}
       car.x=x;car.y=y;car.z=z;car.a=actor.rotation.y
       car.seat=t.cars[i].seat??-1 // B1982: whose this is: a car that looks a picture or two later has moved on from here itself
@@ -202,7 +204,7 @@ const still=p=>!(Math.abs(p.flow?p.v||0:p.speed||0)>GOING)
 export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1,bend=null,speed=0){
   const dx=-Math.sin(yaw),dz=-Math.cos(yaw),own=typeof van==='number'?van:van?2.55:2.22
   let gap=Infinity
-  ahead.p=null
+  ahead.p=null;let into=null,off=null
   for(const p of obstacles){
     const x=p.x-origin.x,z=p.z-origin.z
     if(Math.abs(x)>14||Math.abs(z)>14||Math.abs(p.y-origin.y)>1.65)continue
@@ -210,7 +212,12 @@ export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1,bend=nul
     // or behind keeps its gap to the body itself.
     if(p.claim&&Math.abs(Math.cos(p.a-yaw))>.7)continue
     let near
-    if(p.stop!==undefined&&!p.step){
+    if(p.sweep!==undefined){
+      // B2369: ground a long lorry needs for its turn: whoever is on it already goes on.
+      if(!bend||p.sweep===bend.seat||p.ground===into)continue
+      if(p.ground!==off){if(onGround(p.ground,origin.x,origin.z,yaw,own-1.5)){into=p.ground;continue}off=p.ground}
+      near=along(origin.x,origin.z,dx,dz,bend,p.x,p.z,yaw,1.3,1.1,.9)
+    }else if(p.stop!==undefined&&!p.step){
       if(p.hx!==undefined&&p.hx*dx+p.hz*dz<.3)continue // the line of another street into the junction
       const on=x*dx+z*dz
       if(on<=0||Math.abs(x*dz-z*dx)>(van?1.6:1.43)||on<p.stop*(p.stop>5?bold:1))continue // B1189: bold scales the amber reach (11 m), not the red one (2.6 m, jams-rules GO)
@@ -319,13 +326,19 @@ export function separate(p,q,blocked,sign=1){
 // B2136: whether a car may come onto the road at x, z: no vehicle within ROOM m, nor one that came there a moment ago, which
 // the others do not see yet.
 const ROOM=7,came=Array.from({length:8},()=>({x:.5,z:.5,t:-1.5}));let turn=0
-export function roomAt(obstacles,x,z,time){
+// way: the heading of a lorry with a trailer (B2369), which needs room behind it too.
+export function roomAt(obstacles,x,z,time,way=null){
+  if(way&&!(free(obstacles,x-way[0]*6,z-way[1]*6)&&free(obstacles,x-way[0]*13,z-way[1]*13)))return false
   for(const q of came)if(Math.abs(time-q.t)<.5&&Math.abs(q.x-x)<ROOM&&Math.abs(q.z-z)<ROOM)return false
-  nearbyPeople(obstacles,x,z,ROOM,wide);let free=true
-  for(let i=0;i<wide.length;i++)if(wide[i].ride){free=false;break}
+  if(!free(obstacles,x,z))return false
+  const q=came[turn=(turn+1)%came.length];q.x=x;q.z=z;q.t=time
+  return true
+}
+function free(obstacles,x,z){
+  nearbyPeople(obstacles,x,z,ROOM,wide);let yes=true
+  for(let i=0;i<wide.length;i++)if(wide[i].ride){yes=false;break}
   wide.length=0
-  if(free){const q=came[turn=(turn+1)%came.length];q.x=x;q.z=z;q.t=time}
-  return free
+  return yes
 }
 // What stands within 32 m of a car's lane, on its level (by the grid: B1730).
 const wide=[]

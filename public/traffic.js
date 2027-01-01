@@ -178,19 +178,19 @@ export function lanePlan(nodes,legs,pick,closed=false){
 // of sight (gone), the car starts over. fit: the least width it needs, or a function of the street.
 export const drive=(...a)=>finish(driving(...a))
 // B1982: the same in steps, for a tile being built: the round searched for, its lanes and its line took up to 20 ms together.
-export function* driving(nodes,first,from,seed,fit,maxLength,speed){
-  const way=yield* plotting(nodes,first,from,seed,fit,maxLength)
+export function* driving(nodes,first,from,seed,fit,maxLength,speed,tows=null){
+  const way=yield* plotting(nodes,first,from,seed,fit,maxLength,tows)
   if(late())yield
   return onWay(way,speed)
 }
 // Its line {line, closed}, plain data: a tile worker finds those of a tile's cars (round-job-rules.js).
-export function* plotting(nodes,first,from,seed,fit,maxLength){
+export function* plotting(nodes,first,from,seed,fit,maxLength,tows=null){
   // B1418: each leg in the lane its next turn needs, else in the car's own.
   const pick=seed*7+3>>2,path=function*(legs,closed){
     if(late())yield
     const ks=lanePlan(nodes,legs,pick,closed)
     if(late())yield
-    const line=lanePath(legs,l=>laneOffset(l,ks.get(l)??pick),closed)
+    const line=lanePath(legs,l=>laneOffset(l,ks.get(l)??pick),closed,tows)
     return {line,closed,free:!closed&&legs.free<legs.length?along(line,legs[legs.free-1].to):0}
   }
   const legs=yield* rounding(nodes,first,from,seed,fit,maxLength*(1+Math.abs(seed)%3/2))

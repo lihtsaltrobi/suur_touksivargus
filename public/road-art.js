@@ -57,6 +57,7 @@ import {rings,parkable} from './parking.js'
 import {fillers} from './roadway.js'
 import {hulls} from './thing-rules.js'
 import {load,heavy,tow} from './trucks-rules.js'
+import {turnsOf,goLong,letGo,clearOfTurn} from './long-turn.js'
 import {mount,parkedAs} from './cycle-rules.js'
 import {roll} from './cycle-pose.js'
 import {solid,inside,distance,anyAt,anyNear} from './shapes.js'
@@ -117,6 +118,7 @@ function stationStreet(t,streets){
   return best
 }
 // B2337: s before the end of its road from which a car draws up at the side, and how far: m to the right of its lane.
+const WAITS={stop:0} // B2369: what a long lorry waits behind before its turn, as at a light
 const KERB=8,PARKS=3.4
 const neighbors=[] // who is near the one that moves just now, emptied each time
 // B1982: what a walker is to the rules of the cars below: one for all, for nothing of it is ever true.
@@ -406,7 +408,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             if(car.crash){last=null;return}
             // B1192: off the road at this hour (jams.js): off the map while its route's clock runs on; it comes back
             // only where its route has it out of sight.
-            if(!walk&&car.on===false){if(!car.off){car.off=true;car.speed=0;car.queued=false;settle(car);actor.position.set(5e5,-60,0)}last=null;return OFF} // B1674: nothing to do till it is sent out (traffic-turns.js)
+            if(!walk&&car.on===false){if(!car.off){car.off=true;if(car.turns)letGo(car.turns);car.speed=0;car.queued=false;settle(car);actor.position.set(5e5,-60,0)}last=null;return OFF} // B1674: nothing to do till it is sent out (traffic-turns.js)
             if(car.off){car.off=false;car.entering=!car.led?.show}
             // A shot walker lies as a body for a while and is hidden here meanwhile.
             if(walk&&fallen.size&&fallen.has(id)){
@@ -480,9 +482,14 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               const near=nearbyTraffic(obstacles,actor.position,lane||actor.position,neighbors)
               // B2136: where its way goes on in a bend; looked up only with something near.
               if(near.length>1&&lane)wayOn(bend,path,speed,lane,aside+(car.mv.shift||0));else bend.on=false
-              const yaw=lane?.a??actor.rotation.y,gap=clearance(actor.position,yaw,heavy(type)?hulls[type].size[1]/2+.1:type==='Van',near,calm.pushing(time),mood.amber,bend,car.speed)
+              const yaw=lane?.a??actor.rotation.y;let gap=clearance(actor.position,yaw,heavy(type)?hulls[type].size[1]/2+.1:type==='Van',near,calm.pushing(time),mood.amber,bend,car.speed)
               // B1192: what it found ahead; stuck behind it, the car waits like it did at no gap at all. In a queue at a
               // light (or behind one that is) it neither pushes on nor goes round.
+              // B2369: a lorry with a trailer stands before the turn till all of it is free.
+              if(car.turns&&lane){
+                const left=goLong(car.turns,path.phase,time,obstacles,actor.position,yaw,ahead.p?.stop>0&&!ahead.p.zebra)
+                if(left<gap){gap=left;ahead.p=WAITS}
+              }
               const by=ahead.p,jammed=stuckAt(gap,car.speed)
               car.queued=jammed&&!!by&&(by.stop!==undefined||!!by.queued)
               car.stuckFor=jammed?(car.stuckFor||0)+dt:0
@@ -601,7 +608,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               if(car.entering&&!gone)car.entering=gone=watched({x:X,z:Z})
               // B2136: nor onto another: neither one sent out nor one that starts its trip over.
               if(gone)fresh=true
-              else if(fresh&&!follows)fresh=gone=!roomAt(obstacles,X,Z,time)
+              else if(fresh&&!follows)fresh=gone=car.turns&&!clearOfTurn(car.turns,path.phase)||!roomAt(obstacles,X,Z,time,tow[type]?[Math.sin(heading),Math.cos(heading)]:null)
               lane=gone?null:{x:X,y:actor.position.y,z:Z,a:heading+Math.PI}
               // Pulled over to the right of the heading for oncoming traffic, and over into the lane it changed to (B1191).
               const off=aside+(car.mv.shift||0)
@@ -618,7 +625,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             // does not start again in front of the player.
             const metres=px===undefined?0:Math.hypot(px-X,pz-Z) // B1982: from the player, once for all below
             afar=!rec.talking&&!still&&(gone||metres>RESTFAR+5)
-            if(gone){up=-Infinity;if(!walk){settle(car);aside=0}actor.position.set(X+5e5,-60,Z);return afar?metres>DEEP?DEEPLY:AFAR:undefined}
+            if(gone){up=-Infinity;if(!walk){settle(car);aside=0;if(car.turns)letGo(car.turns)}actor.position.set(X+5e5,-60,Z);return afar?metres>DEEP?DEEPLY:AFAR:undefined}
             // B1419: from the height it stood at, so traffic under a bridge stays on the road below. B958: starting out (or
             // back from a trip) on the deck it heads along, else on the ground, so none pops onto a viaduct it passes under.
             // B1982: out of the picture there it stands on one answer as long as one far off.
@@ -657,7 +664,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             actor.position.set(5e5,-60,0) // also between an idle build and the next update
             // B1982: on the road once a worker has found its way.
             left++;asks.push(ask(streets,base?.e||home,base?.from||[x,z],seed,type))
-            coming.push([way=>{path=way;car.way=wayOf(path);car.tick=tick;car.entering=!t.initial||!!t.built;t.cars.push(car);t.traffic.push(tick)},{x:mid[0],z:mid[1]}])
+            coming.push([way=>{path=way;car.way=wayOf(path);if(tow[type])car.turns=turnsOf(path,type,speed,car.seat);car.tick=tick;car.entering=!t.initial||!!t.built;t.cars.push(car);t.traffic.push(tick)},{x:mid[0],z:mid[1]}])
           }
           // Every other walker shares its pavement with an animal closer to the walls (not the crowd's extra ones, B1594).
           if(walk&&seed%2===0&&!wheels&&!extra){
