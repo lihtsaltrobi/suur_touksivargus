@@ -178,7 +178,7 @@ for(const [x,z,a] of q){for(const [u,v] of [[1.6,0],[-1.6,0],[0,1.4]]){await pag
     }
   },
   async map({h,ok,page,shot,note,see}){
-    await h.press('View',600,900);ok('View held opens the map',(await h.top())?.id==='atlas')
+    await h.press('View',1600,900);ok('View held opens the map',(await h.top())?.id==='atlas')
     const at=()=>page.evaluate(()=>({...g.w.map.at(),zoom:document.querySelector('#big').dataset.zoom})),a=await at();await h.look(1,0,500);const b=await at();ok('the right stick moves it',Math.abs(a.x-b.x)>20)
     await h.set('RT',1);await sleep(500);await h.set('RT',0);const c=await at();ok('RT zooms',+c.zoom!==+b.zoom,[b.zoom,c.zoom])
     await h.stick(1,0,500);const d=await at();ok('the left stick moves it too',Math.abs(d.x-c.x)>5);await sleep(700)
