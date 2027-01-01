@@ -2,7 +2,7 @@
 // streets (laneIndex: a grid of its car streets and the no-change zones round its junctions and stop lines) and asks
 // steer() every frame where a car is in its lane change; the car blinks small amber lamps on the side it goes. Nothing
 // is made per frame: the lamps once per car, the first time it blinks. `overtakes` counts for the tests.
-import {mover,decide,frame,reset,moving,sideBlocked,lanesAt,edgeAt,gridding,zoning,inZone,mayRound,clearPass,blink,passNeed,BOOST} from './overtake-rules.js'
+import {mover,decide,frame,reset,moving,crawl,sideBlocked,lanesAt,edgeAt,gridding,zoning,inZone,mayRound,clearPass,blink,passNeed,BOOST} from './overtake-rules.js'
 import {nearbyPeople} from './spacing.js'
 import {T} from './art.js'
 import {loose} from './lamp-rules.js' // B2267
@@ -10,7 +10,7 @@ import {glassLamp} from './light-kit.js'
 import {town,net,testApi} from './game.js'
 
 export const overtakes={changes:0,passes:0,backs:0,aborts:0,cancels:0,refused:0}
-export {mover,moving}
+export {mover,moving,crawl}
 
 // A tile's index, after its lights (t.signals) are known. Zones a little past the tile, for cars looking ahead.
 export function* laneIndex(t,streets){
@@ -79,11 +79,11 @@ export function mayGoRound(car,lane,to,half,by,obstacles,v0){
 // to a person than ROOM m from its middle line.
 const ROOM=2.1
 export function sideFree(car,p,a,half,near,d,all=Math.abs(d)){
-  const c=Math.cos(a),s=Math.sin(a)
+  const c=Math.cos(a),s=Math.sin(a),on=(car.speed||0)*(all/1.8+.8) // B2388: nor to who stands where its wheels bring it over by then
   for(let i=0;i<near.length;i++){
     const q=near[i];if(q.ride||q.stop!==undefined)continue
-    const x=q.x-p.x,z=q.z-p.z,right=x*c-z*s
-    if(right*d>0&&Math.abs(right)<ROOM+all&&Math.abs(x*s+z*c)<half+.8&&Math.abs((q.y??p.y)-p.y)<1.65)return false
+    const x=q.x-p.x,z=q.z-p.z,right=x*c-z*s,ahead=-x*s-z*c
+    if(right*d>0&&Math.abs(right)<ROOM+all&&ahead>-half-.8&&ahead<half+.8+on&&Math.abs((q.y??p.y)-p.y)<1.65)return false
   }
   look(p,a,half,car.speed||0,0,0,null,null);cur.seat=car.seat??-1
   return !sideBlocked(near,cur,d)
@@ -123,7 +123,7 @@ function lamps(car,time){
 // For the browser check: the cars within r of a point that are changing lanes or out of their own, and where a car is.
 function laneOf(car){
   const a=car.actor,m=car.mv
-  const t=tileAt(a.position.x,a.position.z),yaw=a.rotation.y+(m?.yaw||0),fx=-Math.sin(yaw),fz=-Math.cos(yaw)
+  const t=tileAt(a.position.x,a.position.z),yaw=a.rotation.y,fx=-Math.sin(yaw),fz=-Math.cos(yaw)
   const e=t&&edgeAt(t.laneGrid,a.position.x,a.position.z,fx,fz),r=e&&lanesAt(e,a.position.x,a.position.z,fx,fz,{})
   return {id:car.id,x:+a.position.x.toFixed(2),z:+a.position.z.toFixed(2),lane:r?r.k:null,lanes:r?r.info.n:null,oneway:r?r.info.oneway:null,
     a:+a.rotation.y.toFixed(3),shift:m?+m.shift.toFixed(2):0,kind:m?.kind||'',sig:m?.sig||0,moving:!!m&&moving(m),lit:!!car.actor.userData.blinkers?.on,speed:+(car.speed||0).toFixed(2),type:car.type}

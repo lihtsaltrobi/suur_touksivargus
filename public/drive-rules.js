@@ -13,12 +13,12 @@ const G=9.81,clamp=(v,a,b)=>v<a?a:v>b?b:v
 export const wrap=a=>a-Math.round(a/(2*Math.PI))*2*Math.PI
 // What of a vehicle counts here. base: m between its axles, back: from its middle to the rear one (the driven way of it), lock: rad, rate: rad/s the wheels turn,
 // up, brake: m/s², near: m from the rear axle to the nearest place it steers for, long, wide: half its body. An own wheelbase for what has no row in motion.js.
-const make=(base,back,lock,rate,up,brake,long,wide)=>({base,back,lock,rate,up,brake,near:base*1.1+.7,long:long/2,wide:wide/2,tight:base/Math.tan(lock)})
+const make=(base,back,lock,rate,up,brake,long,wide)=>({base,back,lock,rate,up,brake,near:base*.8+.4,long:long/2,wide:wide/2,tight:base/Math.tan(lock)})
 const specs=new Map()
 export function specOf(type){
   let k=specs.get(type);if(k)return k
   const v=vehicles[type]||vehicles.Car,[wide,long]=(hulls[type]||hulls.Car).size,big=long>5.5
-  specs.set(type,k=make(v.wheelbase,v.wheelbase/2,Math.max(lockAngle(v),big?.73:.6),big?.75:.95,big?1.6:2.6,big?5:7.5,long,wide))
+  specs.set(type,k=make(v.wheelbase,v.wheelbase/2,Math.max(lockAngle(v),big?.73:.6),big?.75:.95,big?2:3.4,big?5:7.5,long,wide))
   return k
 }
 // Buses of transit-kinds-rules.js shapes: their axles are said there. hitch, tail: of a second section, from the first one's middle back to the joint, and from there to its axle.
@@ -37,11 +37,12 @@ export function steerFor(b,k,x,z){
   return clamp(Math.atan(2*k.base*left/(dx*dx+dz*dz)),-k.lock,k.lock)
 }
 // m before the rear axle the place to steer for lies, at its speed.
-export const sight=(k,v)=>k.near+.5*Math.abs(v)
+export const sight=(k,v)=>k.near+.42*Math.abs(v)
 // dt s further: the wheels towards steer, the speed towards v, and the body by them. hold: the grip of the road (1 a dry street).
+let road=1 // the grip of the last roll(), for coast()
 export function roll(b,k,dt,steer,v,hold=1){
   if(!(dt>0))return b
-  const grip=.85*hold*G,turn=k.rate*dt
+  const grip=.85*hold*G,turn=k.rate*dt;road=hold
   b[S]+=clamp(steer-b[S],-turn,turn)
   const was=b[V],slow=Math.min(k.brake,grip)*dt,fast=Math.min(k.up,grip)*dt
   let now=was>=0&&v>=was||was<=0&&v<=was?was+clamp(v-was,-fast,fast):was+clamp(v-was,-slow,slow)
@@ -60,6 +61,12 @@ export function roll(b,k,dt,steer,v,hold=1){
     b[SX]=sx*left;b[SZ]=sz*left;b[W]=Math.abs(w)<grip*.6*dt?0:w-Math.sign(w)*grip*.6*dt
   }
   return b
+}
+// The same for a picture in which nothing is asked of it: q (x, z) and the heading a carried dt s on along the arc its wheels are turned for. Answers the heading.
+export function coast(b,k,q,a,dt){
+  const v=b[V],most=v*v>.01?.85*road*G/(v*v):Infinity,on=v*dt,by=clamp(Math.tan(b[S])/k.base,-most,most)*on,mid=a+by/2,to=a+by
+  q.x+=Math.sin(a)*k.back-Math.sin(mid)*on-Math.sin(to)*k.back+b[SX]*dt;q.z+=Math.cos(a)*k.back-Math.cos(mid)*on-Math.cos(to)*k.back+b[SZ]*dt
+  return to+b[W]*dt
 }
 // Struck: what the blow gave it, over the ground. Along the nose it rolls on with it, across it slides.
 export function push(b,vx,vz,w=0){
@@ -80,18 +87,23 @@ export function spun(k,x,z,a,x1,z1,a1){
 
 // ---- What stands about a car, and how far it gets before it touches it: bodies as boxes [x, z, sin, cos of the yaw, half long, half wide].
 const BOX=6,most=48
-export const about={n:0,b:new Float64Array(most*BOX)}
+// hit: which of them room() came to, -1 none.
+export const about={n:0,hit:-1,b:new Float64Array(most*BOX)}
 export function box(x,z,a,long,wide){
   if(about.n>=most)return
   const o=about.n++*BOX,l=about.b;l[o]=x;l[o+1]=z;l[o+2]=Math.sin(a);l[o+3]=Math.cos(a);l[o+4]=long;l[o+5]=wide
 }
-// Whether a body there, half long and half wide, is in one of them; those of `but` (bits) are let be.
-export function touches(x,z,a,long,wide,but=0){
+// Whether a body there, half long and half wide, is in one of them; those of `but` (bits) are let be, but for somebody on foot (a box of MAN) as long
+// as he is `less` m further off than he was asked to be.
+export const MAN=.55
+export function touches(x,z,a,long,wide,but=0,less=Infinity){
   const s=Math.sin(a),c=Math.cos(a),l=about.b
   for(let i=0;i<about.n;i++){
     const o=i*BOX,dx=l[o]-x,dz=l[o+1]-z,far=long+l[o+4]+wide+l[o+5]
-    if(dx>far||dx<-far||dz>far||dz<-far||i<31&&but>>i&1)continue
-    const u=l[o+2],v=l[o+3],p=l[o+4],q=l[o+5],cos=Math.abs(s*u+c*v),sin=Math.abs(s*v-c*u)
+    if(dx>far||dx<-far||dz>far||dz<-far)continue
+    let p=l[o+4],q=l[o+5]
+    if(i<31&&but>>i&1){if(p!==MAN||less>=MAN)continue;p-=less;q-=less}
+    const u=l[o+2],v=l[o+3],cos=Math.abs(s*u+c*v),sin=Math.abs(s*v-c*u)
     if(Math.abs(dx*s+dz*c)>long+p*cos+q*sin||Math.abs(dx*c-dz*s)>wide+p*sin+q*cos||Math.abs(dx*u+dz*v)>p+long*cos+wide*sin||Math.abs(dx*v-dz*u)>q+long*sin+wide*cos)continue
     return i+1
   }
@@ -99,7 +111,8 @@ export function touches(x,z,a,long,wide,but=0){
 }
 // Those it is in already: they do not stop it from getting out again.
 export function within(x,z,a,long,wide){let bits=0;for(;;){const i=touches(x,z,a,long,wide,bits);if(!i||i>31)return bits;bits|=1<<i-1}}
-const try_=new Float64Array(SIZE),aim={x:0,z:0}
+// LESS: m nearer than asked for it may pass somebody it stands too near already.
+const LESS=.2,try_=new Float64Array(SIZE),aim={x:0,z:0}
 // The metres b can drive for the line before it touches anything, reach at the most. line(m, out): the place m metres on from its middle's place on
 // the line. after: m it first goes straight back (Infinity as answer 0 when it cannot).
 export function room(b,k,line,reach,after=0,air=.2){
@@ -110,12 +123,13 @@ export function room(b,k,line,reach,after=0,air=.2){
     t[S]=0
   }
   let run=-after
+  about.hit=-1
   for(let m=0;m<reach;m+=STEP){
     const s=sight(k,1.5);line(run-k.back+s,aim)
     const was=steerFor(t,k,aim.x,aim.z),x=t[X],z=t[Z];t[V]=1.5
     roll(t,k,STEP/1.5,was,1.5)
     run+=STEP*Math.max(.3,Math.cos(Math.min(1.2,Math.abs(t[S]))))
-    if(touches(t[X],t[Z],t[A],long,wide,but))return m
+    const met=touches(t[X],t[Z],t[A],long,wide,but,air>-.1?LESS:Infinity);if(met){about.hit=met-1;return m}
   }
   return reach
 }

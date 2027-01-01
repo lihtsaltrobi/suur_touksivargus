@@ -37,10 +37,11 @@ export function trafficObstacles(out,pool,players,tiles){
     for(let i=0;i<t.cars.length;i++)if(!t.cars[i].stolen&&!t.cars[i].off){
       const {actor,type,crash,speed,queued,stuckFor,bend,halt,hold,mv,turns}=t.cars[i],{x,y,z}=actor.position
       if(turns&&!crash)claims(turns,y,out)
-      const car=pool[n++]??={ride:true,flow:true,x:.5,y:.5,z:.5,a:.5,v:.5,queued:false,rests:false,bend:null,tx:undefined,tz:undefined,hard:undefined,half:undefined,seat:-1}
+      const car=pool[n++]??={ride:true,flow:true,x:.5,y:.5,z:.5,a:.5,v:.5,queued:false,rests:false,bend:null,tx:undefined,tz:undefined,hard:undefined,half:undefined,seat:-1,of:null}
       car.x=x;car.y=y;car.z=z;car.a=actor.rotation.y
-      car.seat=t.cars[i].seat??-1 // B1982: whose this is: a car that looks a picture or two later has moved on from here itself
-      car.v=speed||0;car.bend=bend||null
+      car.of=t.cars[i];car.seat=car.of.seat??-1 // B1982: whose this is: a car that looks a picture or two later has moved on from here itself
+      // B2388: how fast its body goes (back below 0), not how fast it means to: walkers and the others reckon with it.
+      const w=t.cars[i].wheel;car.v=w?.on&&!crash?w.b[4]:speed||0;car.bend=bend||null
       // B2136: whoever stands behind something is in a queue too, whatever its head waits for: nobody goes round that, only the first
       // behind what stands there for good (a van that delivers, a wreck, a player).
       car.queued=!!queued||stuckFor>0;car.rests=!!halt||hold>0 // B1192: its speed for the car behind (jams-rules.js follow), and whether it waits in a queue
@@ -130,15 +131,17 @@ const OWN=.99,WIDE=1,INNER=.25,PUSHED=.5,LEAST=.25
 // The way of a car on along its path (traffic.js), its lane at x, z going a; off: metres it keeps to the right of it.
 const LOOKS=[5,10],STRAIGHT=.35
 // keep: B2388: tell it also where its way is straight (it steers for another line of it).
-export function wayOn(bend,path,speed,lane,off,keep=false){
+// behind: m its body is behind its place by the clock.
+const soon={x:0,z:0,dx:0,dz:0,pace:1},later={x:0,z:0,dx:0,dz:0,pace:1}
+export function wayOn(bend,path,speed,lane,off,keep=false,behind=0){
   bend.on=false
-  const u=path.phase,q=path.peek(u+LOOKS[1]/speed)
-  if(q.gone)return
+  if(path.phase+(LOOKS[1]-behind)/speed>path.ends)return
+  const q=path.on(LOOKS[1]-behind,later)
   const x=q.x-lane.x,z=q.z-lane.z
   if(!keep&&Math.abs(x*Math.cos(lane.a)-z*Math.sin(lane.a))<STRAIGHT)return
-  const m=path.peek(u+LOOKS[0]/speed)
-  bend.x1=m.x-Math.cos(m.heading)*off;bend.z1=m.z+Math.sin(m.heading)*off
-  bend.x2=q.x-Math.cos(q.heading)*off;bend.z2=q.z+Math.sin(q.heading)*off;bend.on=true
+  const m=path.on(LOOKS[0]-behind,soon)
+  bend.x1=m.x-m.dz*off;bend.z1=m.z+m.dx*off
+  bend.x2=q.x-q.dz*off;bend.z2=q.z+q.dx*off;bend.on=true
 }
 // How far a body (x, z, a its yaw, half its length, w its half width) lies ahead along a way, to its near side: from ox, oz going dx, dz and by the
 // bend's two places; Infinity when it is not on it. side: how far beside the way still counts, on top of what it reaches.
@@ -201,6 +204,17 @@ function crossing(origin,dx,dz,bend,own,v,p,half){
   }else if((crossed.his+half+wide)/Math.max(p.v,2)+.4<mine/Math.max(v,2))return Infinity
   return mine
 }
+// B2388: whether somebody is on foot in the street a few metres ahead, beside the way of a car at p: it goes by him slowly, for he may set off any moment.
+export const CAREFUL=4
+export function beside(near,p,yaw){
+  const s=Math.sin(yaw),c=Math.cos(yaw)
+  for(let i=0;i<near.length;i++){
+    const o=near[i];if(o.ride||o.claim||o.stop!==undefined||o.sweep!==undefined||o===p)continue
+    const dx=o.x-p.x,dz=o.z-p.z,on=-dx*s-dz*c,right=dx*c-dz*s
+    if(on>1&&on<13&&right>-3.3&&right<1.7&&Math.abs((o.y??p.y)-p.y)<1.65)return true
+  }
+  return false
+}
 // B2388: what does not move now: a car of the traffic, a piece of a bus, a player's vehicle.
 export const unmoved=p=>!(Math.abs(p.v??p.pace??p.speed??0)>GOING)
 const still=p=>!(Math.abs(p.flow?p.v||0:p.speed||0)>GOING)
@@ -224,7 +238,7 @@ export function clearance(origin,yaw,van,obstacles,pushing=false,bold=1,bend=nul
     }else if(p.stop!==undefined&&!p.step){
       if(p.hx!==undefined&&p.hx*dx+p.hz*dz<.3)continue // the line of another street into the junction
       const on=x*dx+z*dz
-      if(on<=0||Math.abs(x*dz-z*dx)>(van?1.6:1.43)||on<p.stop*(p.stop>5?bold:1))continue // B1189: bold scales the amber reach (11 m), not the red one (2.6 m, jams-rules GO)
+      if(on<=0||Math.abs(x*dz-z*dx)>(van?1.6:1.43)||on<(p.stop>5?p.stop*bold:p.zebra?Math.max(p.stop,own+.6,own+speed*speed/11-1.2):p.stop))continue // B2388: who cannot stop before it any more goes on and clears the zebra, a long one too. B1189: bold scales the amber reach (11 m), not the red one (2.6 m, jams-rules GO)
       near=on-.38
     }else if(p.ride&&p.a!==undefined&&!p.claim){
       if(bend&&p.seat===bend.seat)continue // itself

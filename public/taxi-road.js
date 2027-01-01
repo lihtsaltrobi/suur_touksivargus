@@ -3,11 +3,13 @@
 import {G,w,p,town,cab,onSetup,floor} from './game.js'
 import {carTypes} from './car-types.js'
 import {inside} from './city.js'
+import {chauffeur} from './chauffeur.js'
 
 const cars=new Set([...carTypes,'Van'])
 // A scooter or a bike is passed like a person, a car by its box.
 const shape=(q,type,a)=>cars.has(type)?{x:q.x,y:q.y,z:q.z,a,type,ride:true}:{x:q.x,y:q.y,z:q.z}
 onSetup(()=>{
+  cab.drives=(q,a)=>chauffeur(q,a,'Car') // B2388
   cab.walled=(x,z)=>{const y=floor(x,z);return G.walls.some(b=>b.h>y+.6&&!(b.base>y+2)&&inside(b,x,z,1))}
   cab.around=()=>{
     const list=[]

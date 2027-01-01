@@ -5,6 +5,7 @@
 // answers true; it is asked again every RESTS-th frame only. It moves by the shared clock, so coming out a few frames
 // later it is where it would have been.
 import {restTurns,SLOWREST} from './lod-rules.js'
+import {coast} from './drive-rules.js'
 export const RESTS=4
 // B1982: what a step answers that has just moved somebody far from the player: out of the picture it may be left till its turn.
 export const AFAR=2
@@ -52,7 +53,8 @@ export function note(o,time,moved=true){
 }
 export function carry(o,dt){
   const g=o.go;if(!g)return
-  const q=o.actor.position
+  const q=o.actor.position,w=o.is?.wheel
+  if(w?.on&&g.known&&(g.vx||g.vz)){q.y+=g.vy*dt;o.actor.rotation.y=coast(w.b,w.k,q,o.actor.rotation.y,dt);return} // B2388: a car at the wheel goes on along its arc
   if(g.vx||g.vz){q.x+=g.vx*dt;q.y+=g.vy*dt;q.z+=g.vz*dt}
   if(g.va>.01||g.va<-.01)o.actor.rotation.y+=g.va*dt
 }

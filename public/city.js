@@ -1,4 +1,4 @@
-import {camera,scene,G} from './game.js'
+import {camera,scene,G,net} from './game.js'
 import {exotics,dealt} from './car-mix-rules.js' // B1884
 import {previewTiles,leadPoint,velocity,airborne,passed,sky,full,comes,aloft} from './tile-ahead.js'
 import {streamTile} from './tile-stream.js'
@@ -52,6 +52,9 @@ import {wetted} from './wet.js'
 import {stands as withStandIn} from './stand-in.js'
 import {ground as groundWork,houses as houseWork,working} from './tile-pool.js'
 import {now as today} from './season.js'
+import {citySeconds} from './clock.js'
+import {hold as gripOf,wetness,underfoot} from './grip-rules.js'
+import {grip} from './traffic-drive.js'
 import {houseSigns} from './house-signs.js'
 import {facades} from './facades.js'
 import {unpack as unpackWater} from './water-level-rules.js'
@@ -757,8 +760,8 @@ export function city(root,plugins,warm=()=>()=>true){
   // Burned pump islands, by id, with the time they are back in service.
   const burned=new Map()
   let clock=0,forgot=NaN
-  const none=[];const SEEN=.055;let drove=NaN,looked=false,lookedAt=0,rests=0,seenBoxes=none // B1982: when the traffic last moved, whether some of it is left for this picture, since when, how many have had theirs, and the buses' boxes then
-  const traffic=turns((t,e)=>fault(t,'liikleja',e)),about={walkers:[],cars:[]},here=[about] // B1674
+  const none=[];const SEEN=.055;let drove=NaN,wetAt=NaN,looked=false,lookedAt=0,rests=0,seenBoxes=none // B1982: when the traffic last moved, whether some of it is left for this picture, since when, how many have had theirs, and the buses' boxes then
+  const traffic=turns((t,e)=>fault(t,'liikleja',e)),about={walkers:[],cars:[],obstacles},here=[about] // B1674
   const pumps=id=>[...tiles.values()].flatMap(t=>t.pumps).filter(q=>q.id===id)
   // Whether a trolley wire runs within r metres of a point.
   const wires=(x,z,r)=>(current(x,z)?.details||[]).some(([kind,a,b,u,v])=>kind==='wire'&&distance([[a,b],[u,v]],x,z)<r)
@@ -879,10 +882,11 @@ export function city(root,plugins,warm=()=>()=>true){
         if(++rests>=traffic.share-1)looked=false
         transit.update(x,z,time,true)
         traffic.next(pace,about,true,time,REST,x,z);for(const t of tiles.values())traffic.run(t,time,x,z,obstacles,horn,seenBoxes,players,about)
-        if(!looked){obstacles.length=0;seenBoxes=none}
+        if(!looked)seenBoxes=none
         return
       }
       looked=gap>=0&&gap<SEEN;lookedAt=time;rests=0
+      if(!(Math.abs(time-wetAt)<1)){wetAt=time;grip.now=gripOf(wetness(citySeconds(time*1000,net?.epoch),today.season))*underfoot(today.season==='winter'?'slush':'')} // B2388: how the streets hold for all that drives by itself
       trafficObstacles(obstacles,carPool,players,here) // B1982: who was on the map after the last frame's moves, not all of the tiles' again
       // Buses and trams first, so traffic makes room for where they are this frame (B1001).
       for(const f of movers)obstacles.push(...f()) // B1391: what features want the traffic to wait for
@@ -894,7 +898,7 @@ export function city(root,plugins,warm=()=>()=>true){
       throngs(tiles.values(),time,x,z) // B1475: which street walkers are out now
       jams(tiles,time,x,z,obstacles,watched,boxes,here) // B1192: the red lights' stop lines, and which cars are out now; B1190: a siren's claim in boxes
       traffic.next(pace,about,true,time,looked?LOOKING:ALL,x,z);for(const t of tiles.values())traffic.run(t,time,x,z,obstacles,horn,boxes,players,about)
-      if(looked)seenBoxes=boxes;else obstacles.length=0
+      if(looked)seenBoxes=boxes // B2388: the obstacles stay till the next look: chauffeur.js sees them too
     }}
   return own
 }

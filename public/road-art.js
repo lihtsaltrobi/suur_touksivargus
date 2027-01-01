@@ -16,10 +16,10 @@ import {joins as joinsGroup,outward as awayFromRoad,company as companyOf,pull as
 import {waterbed} from './sea.js'
 import {flareAt} from './street-edge-rules.js' // B1746
 import {looks,about as roadSight,decide,leave,evade,BESIDE as roadBeside,SOON as roadSoon,lag as roadLag,fresh as roadWatch,AHEAD as roadAhead,MOST as roadMost,PATIENCE as roadPatience} from './step-out-rules.js' // B2136
-import {wheel,place as atWheel,drive,waits,look as lookAbout,roomOn,backFor} from './traffic-drive.js' // B2388
-import {wrap} from './drive-rules.js'
+import {wheel,place as atWheel,drive,waits,look as lookAbout,roomOn,backFor,meets,met} from './traffic-drive.js' // B2388
+import {wrap,V} from './drive-rules.js'
 import {pullOver} from './transit-yield.js'
-import {nearbyTraffic,nearbyPeople,talkNear,zebraHolds,clearance,wayOn,sidestep,patience,detour,roomAt,swings,TURNING,ahead} from './spacing.js'
+import {beside,CAREFUL,nearbyTraffic,nearbyPeople,talkNear,zebraHolds,clearance,wayOn,sidestep,patience,detour,roomAt,swings,TURNING,ahead} from './spacing.js'
 import {nearby} from './rail.js'
 import {terrain,crossingsAt} from './streets.js'
 import {laying,laid} from './road-mesh.js' // B1982
@@ -81,7 +81,7 @@ import {junctionSigning} from './signs-rules.js'
 import {hasRadar} from './speed-checks-rules.js'
 import {roadClass,rushCars,need as needOf,extraFor as rushFor,roomFor,STRETCH,allot,follow,react,stuck as stuckAt,halted,IMPATIENT,impatientGap,stopping} from './jams-rules.js'
 import {driver,phone,wander} from './drivers-rules.js'
-import {laneIndex,steer,settle,mayGoRound,sideFree,mover,moving,blinkAs} from './overtake.js'
+import {laneIndex,steer,settle,mayGoRound,sideFree,mover,moving,crawl,blinkAs} from './overtake.js'
 import {grip} from './traffic-drive.js'
 import {between,phaseAt,approach,close as closeIn,HID,LEFT,RIGHT} from './shared-cars-rules.js' // B1921
 import {harbourNear,harbourWay} from './ferry-harbour-data.js' // B2320
@@ -123,10 +123,17 @@ const KERB=8,PARKS=3.4
 const toAt={x:.5,z:.5,heading:.5},soonAt={x:.5,z:.5,heading:.5},endAt={x:.5,z:.5,heading:.5} // B2385: where a walker will be, looked up without an object each time
 // B2388: nearer than DRIVEN m, and wherever it is in the picture, a car is driven by its wheels (traffic-drive.js); out of it, further off, it is on its line.
 // SPARE: m more it keeps to what stands there for good, so that it can steer out round it without backing first. TIGHT: m ahead it looks where it steers out.
-const DRIVEN=60,SPARE=2.6,TIGHT=6,WAITED=7
+const DODGES=[.6,1.2,-.6,1.8,-1.2]
+const squeeze=[.12,-.05,-.3] // m of air it keeps beside what stands there: less after a while, and at last it touches
+const JOIN=9,DRIVEN=60,SPARE=2.6,TIGHT=6,WAITED=7
 const forGood=p=>p.ride&&!p.claim&&p.stop===undefined&&p.sweep===undefined&&(p.rests||p.flow===false||p.speed!==undefined&&!p.flow&&Math.abs(p.speed)<.3)
 const neighbors=[] // who is near the one that moves just now, emptied each time
 // B1982: what a walker is to the rules of the cars below: one for all, for nothing of it is ever true.
+// B2388: how fast a car another page leads goes now: where that one brakes it brakes on till the next word, or it would stop too far on.
+function slowing(led,row,time){
+  if(led.last!==row){const q=led.last,s=q?row.t-q.t:0;led.falls=s>.05&&s<1.5?Math.max(-8,Math.min(0,(row.v-q.v)/s)):0;led.last=row}
+  return Math.max(0,row.v+led.falls*Math.min(.5,Math.max(0,time-row.t)))
+}
 const onFoot={pursuit:false,stolen:false,crash:null,on:true,off:false,entering:false,follows:false}
 export function* roads(t,...rest){
   const street={work:null}
@@ -358,7 +365,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           // B1184: a walker's offset from its way to pass one in it (offX, offZ, eased to stepTo m to the right), and where it may not step.
           const road=walk?roadWatch():null,bides=roadPatience[0]+Math.abs(seed*7)%roadPatience[1] // B2136
           let offX=0,offZ=0,stepTo=0,stepAt=0,blockedAt=null,wallAt=null,waited=false
-          let held=0,last=null,honkAt=0,aside=0,goal=0,lane=null,dt=0,up,away=false,fresh=true
+          let held=0,last=null,honkAt=0,aside=0,goal=0,wish=0,due=0,lane=null,dt=0,up,away=false,fresh=true
           const wheels4=walk?null:car.wheel=wheel(type),footing=standing(heightAt),lies=walk?null:lying(groundLie),wheelAt=walk?null:(x,z)=>heightAt(x,z,up+1.5) // B1735
           const calm=walk?null:patience(5+Math.abs(seed)%7),around=walk?null:detour(4+Math.abs(seed)%3)
           const follower=walk?null:{wait:0},delay=walk?0:react(seed) // B1192: how it follows the one ahead (jams-rules.js)
@@ -395,22 +402,35 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           if(walk)actor.visible=false
           const place=seat(walk?'walker':'car') // B1982: its turn among those who rest
           if(!walk)car.seat=bend.seat=place
-          let backAt=0,skipped=0,afar=false // afar: over RESTFAR and a little more from the player when it last moved on (B1982)
+          let backAt=0,backs=0,knots=0,forced=false,dodge=0,plain=0,dodgeAt=0,meetAt=0,meetTo=0,dodgeTill=0,skipped=0,afar=false // afar: over RESTFAR and a little more from the player when it last moved on (B1982)
           // B1921: for shared-cars.js: where the car is on its own route, in seconds along it, how far beside its lane, and
           // how fast; now(t) what this page's own simulation has, spot(t) the place of one that is off the road.
           const clockAt=time=>time-held+offset/speed
           const wayOf=walk?null:path=>({seconds:path.seconds,pace:speed,at:path.peek,spot:time=>path.peek(path.place(clockAt(time))),
             now(time){
-              const off=car.on===false||last===null||up===undefined||up===-Infinity,v=off?0:car.speed,u=off?path.place(clockAt(time)):path.phase+Math.max(0,time-last)*v/speed
-              return {t:time,u:((u%path.seconds)+path.seconds)%path.seconds,v,l:aside+(car.mv.shift||0),f:(off?HID:0)|(car.mv.sig<0?LEFT:car.mv.sig>0?RIGHT:0)}
+              const off=car.on===false||last===null||up===undefined||up===-Infinity,v=off?0:car.speed,u=off?path.place(clockAt(time)):path.phase+(Math.max(0,time-last)*v-(wheels4.on?wheels4.lag:0))/speed // B2388: where its body is
+              return {t:time,u:((u%path.seconds)+path.seconds)%path.seconds,v,l:wheels4.on?wheels4.lat:aside+(car.mv.shift||0),f:(off?HID:0)|(car.mv.sig<0?LEFT:car.mv.sig>0?RIGHT:0)}
             }})
+          // B2388: the time of its trip at which it passes nearest to where it stands now, facing this way, or -1: too far from its way (accident.js).
+          if(!walk){car.joins=-1;car.nearest=()=>{
+            const q=actor.position,fx=-Math.sin(actor.rotation.y),fz=-Math.cos(actor.rotation.y);let best=-1,far=JOIN
+            if(path)for(let s=0;s<path.seconds;s+=.4){const o=path.peek(path.place(s));if(o.gone)continue;const d=Math.hypot(o.x-q.x,o.z-q.z)+(1-Math.sin(o.heading)*fx-Math.cos(o.heading)*fz)*3;if(d<far){far=d;best=s}}
+            return best
+          }}
           const tick=(time,px,pz,obstacles,horn,boxes,players)=>{
             // B1982: most of the traffic is out of the picture and rests: asked first, of nothing but itself.
             if(afar&&last!==null&&actor.userData.unseen===true&&rests(G.quality,true,Infinity,time-last,skipped,G.halved,myTurn(place))){skipped++;return}
-            if(car.pursuit||car.stolen)return
+            if(car.pursuit||car.stolen){if(wheels4)wheels4.on=false;return} // another one drives it
             // B1193: a car in an accident stands where accident.js puts it, and comes back into the traffic out of view.
             if(car.crash&&(car.mv.sig||car.mv.shift))settle(car) // B1191: no blinking, back in its lane
-            if(car.crash){last=null;return}
+            if(car.crash){last=null;wheels4.on=false;return}
+            // B2388: cleared, it drives on along its own way from where the blow left it.
+            let joins=false
+            if(!walk&&car.joins>=0){
+              const q=actor.position,a=actor.rotation.y;joins=true
+              held=time+offset/speed-car.joins;car.joins=-1;last=time-1/60;car.entering=fresh=false;lane={x:q.x,y:q.y,z:q.z,a};up=q.y-.08;aside=goal=0;calm.stand?.(time,0,1,false)
+              atWheel(wheels4,q.x,q.z,a)
+            }
             // B1192: off the road at this hour (jams.js): off the map while its route's clock runs on; it comes back
             // only where its route has it out of sight.
             if(!walk&&car.on===false){if(!car.off){car.off=true;if(car.turns)letGo(car.turns);car.speed=0;car.queued=false;settle(car);actor.position.set(5e5,-60,0)}last=null;return OFF} // B1674: nothing to do till it is sent out (traffic-turns.js)
@@ -474,7 +494,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
                 goal=row.l
                 if(how==='jump'){aside=row.l;wheels4.on=false}
                 else if(!wheels4.on)aside+=Math.max(-2.5*dt,Math.min(2.5*dt,row.l-aside))
-                car.speed=row.v;car.queued=row.v<.3;car.halt=false;car.stuckFor=0;honkAt=0
+                due=car.speed=slowing(led,row,time);car.queued=row.v<.3;car.halt=false;car.stuckFor=0;honkAt=0
                 blinkAs(car,row.f&LEFT?-1:row.f&RIGHT?1:0,time)
                 follows=true
               }
@@ -490,14 +510,31 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               // B2136: where its way goes on in a bend; looked up only with something near.
               const yaw=lane?.a??actor.rotation.y
               // B2388: on its way to another line, or aslant: what stands about is met where its wheels take it, not straight ahead.
-              const out=full&&wheels4.on&&!!lane&&car.speed<4.5&&(around.on||wheels4.back>0||Math.abs(goal-aside)>.35||Math.abs(wrap(actor.rotation.y-yaw))>.12)
-              if(near.length>1&&lane)wayOn(bend,path,speed,lane,(out?goal:aside)+(car.mv.shift||0),out);else bend.on=false
+              const out=full&&wheels4.on&&!!lane&&car.speed<4.5&&(around.on||wheels4.back>0||Math.abs(wish-aside)>.35||Math.abs(wrap(actor.rotation.y-yaw))>.12)
+              if(near.length>1&&lane)wayOn(bend,path,speed,lane,(out?goal:aside)+(car.mv.shift||0),out,wheels4.on?wheels4.lag:0);else bend.on=false
               let gap=clearance(actor.position,yaw,heavy(type)?hulls[type].size[1]/2+.1:type==='Van',near,calm.pushing(time),mood.amber,bend,car.speed,out)
               if(out&&near.length>1){
-                lookAbout(obstacles,wheels4,place,actor.position.y,false)
-                const m=roomOn(wheels4,path,goal+(car.mv.shift||0),TIGHT)
-                if(m<TIGHT&&m+.9<gap){gap=m+.9;ahead.p=null}
+                const push=calm.pushing(time),air=squeeze[push],off=goal+(car.mv.shift||0);lookAbout(obstacles,wheels4,place,actor.position.y,false,push===2)
+                let m=roomOn(wheels4,path,off,TIGHT,0,air);const who=met(),queue=!!who&&!!who.ride&&who.a!==undefined&&Math.cos(who.a-yaw)>.5&&!forGood(who)
+                // No way on along that line: another beside it, if there is one that leads past. Never past one that only waits before it.
+                if(m<TIGHT&&!queue&&!car.mv.shift&&time>=dodgeAt){
+                  dodgeAt=time+.5
+                  for(let n=0;n<DODGES.length;n++){
+                    const t=plain+DODGES[n];if(t>PARKS||t<-2.4||!walls.free(lane,yaw,t,6))continue
+                    const far=roomOn(wheels4,path,t,TIGHT,0,air)
+                    if(far>=TIGHT-.4||far>m+2.5){dodge=t;dodgeTill=time+2.5;m=far;break}
+                  }
+                }
+                if(m<TIGHT){const g=push===2?m<.35?0:m+1.5:Math.max(0,m-.4);if(g<gap){gap=g;ahead.p=who}}
               }else if(gap<12&&ahead.p&&forGood(ahead.p)&&!around.on)gap=Math.max(0,gap-SPARE)
+              // B2388: going over to another line at speed it looks where that takes it too: somebody may stand in the lane it comes back to.
+              if(full&&wheels4.on&&!!lane&&!out&&near.length>1&&car.speed>=4.5){
+                const shift=car.mv.shift||0,end=car.mv.to||0,off=goal+(Math.abs(end)<Math.abs(shift)?end:shift)
+                if(Math.abs(off-wheels4.off)>.35){
+                  const reach=car.speed*(1+car.speed/9)+2;lookAbout(obstacles,wheels4,place,actor.position.y,false,false,reach)
+                  const m=roomOn(wheels4,path,off,reach);if(m<reach&&m-.4<gap){gap=Math.max(0,m-.4);ahead.p=met()}
+                }
+              }
               // B1192: what it found ahead; stuck behind it, the car waits like it did at no gap at all. In a queue at a
               // light (or behind one that is) it neither pushes on nor goes round.
               // B2369: a lorry with a trailer stands before the turn till all of it is free.
@@ -506,7 +543,11 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
                 if(left<gap){gap=left;ahead.p=WAITS}
               }
               const by=ahead.p,jammed=stuckAt(gap,car.speed)
-              car.queued=jammed&&!!by&&(by.stop!==undefined||!!by.queued)
+              if(car.speed>3)backs=knots=0 // tries to get out of a knot
+              if(calm.pushing(time)===2){if(!forced)knots++;forced=true}else forced=false
+              // B2388: one that faces it or stands across is no queue: neither would ever give way.
+              const faces=!!by&&!!by.ride&&by.a!==undefined&&Math.cos(by.a-yaw)<.3
+              car.queued=jammed&&!!by&&(by.stop!==undefined||!!by.queued&&!faces)
               car.stuckFor=jammed?(car.stuckFor||0)+dt:0
               calm.stand(time,dt,jammed?0:1,by?.stop!==undefined)
               // B1191: held up behind a slower or standing vehicle it may blink, change lanes or overtake and come back
@@ -516,7 +557,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               else if(!lane)settle(car)
               const changing=mv.sig||mv.shift
               // Round something standing: over the centre line of a two-way road only with the opposing lane clear.
-              const round=!changing&&lane&&(around.on||by?.stop===undefined&&!zebraHolds(near))&&around.aim(dt,lane,yaw,aside,jammed?0:gap,obstacles,(side,ahead)=>{
+              const round=(wheels4.on&&(!!changing||!around.on&&(by?.stop!==undefined||zebraHolds(near)))?null:!changing&&lane&&(around.on||by?.stop===undefined&&!zebraHolds(near)))&&around.aim(dt,lane,yaw,aside,jammed?0:gap,obstacles,(side,ahead)=>{
                 if(!walls.free(lane,yaw,side,ahead)||!mayGoRound(car,lane,side,reach,by,obstacles,speed))return false
                 if(!wheels4.on||!full)return true
                 // B2388: only where its wheels get it round, backing first if need be.
@@ -526,11 +567,13 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
                 return m>=0
               },reach)
               const looking=mood.dreamy&&phone(seed,time) // B1189: a dreamy driver on the phone reacts late and wanders
-              let to=round??(lane&&!changing?sidestep(lane,yaw,near,bend,aside)+(looking&&!near.length?wander(seed,time):0):0)
+              let to=round??(lane&&!changing?(wheels4.on?time>=meetAt||time<meetAt-1?(meetAt=time+.15,meetTo=meets(wheels4,path,obstacles,actor.position.y)):meetTo:sidestep(lane,yaw,near,bend,aside))+(looking&&!near.length?wander(seed,time):0):0)
+              plain=+to||0;if(round===null&&!changing&&time<dodgeTill)to=dodge
               // B2136: back towards its lane only once it rolls: two who made room for each other swayed to and fro so for minutes,
               // now in each other's way and now not, and neither set off. In a queue it stays in its lane: on the kerb it left the
               // place for the next one, and they stood in one another when it came back.
-              if(round===null&&car.speed<.3&&(to*aside>=0&&Math.abs(to)<Math.abs(aside)||by&&!((by.flow||by.ride&&by.speed!==undefined)&&Math.cos(by.a-yaw)<-.6)))to=aside
+              // B2388: at the wheel it turns only as it rolls, so it may want what it likes.
+              if(!wheels4.on&&round===null&&car.speed<.3&&(to*aside>=0&&Math.abs(to)<Math.abs(aside)||by&&!((by.flow||by.ride&&by.speed!==undefined)&&Math.cos(by.a-yaw)<-.6)))to=aside
               // B2337: seen near the end of its road it draws up at the side, for it stands there till nobody looks (traffic.js onWay).
               const left=path.ends-path.phase,ending=left>=0&&left<KERB&&watched(path.end)
               if(ending&&lane&&!changing&&round===null&&walls.free(lane,yaw,PARKS,6))to=Math.max(to,PARKS)
@@ -542,35 +585,37 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
                 blinkAs(car,siren>0?1:-1,time)
               }
               // B2136: nor sideways into who stands beside it.
-              const over=to-aside
-              if(Math.abs(over)>.05&&near.length>1&&!sideFree(car,actor.position,yaw,reach,near,Math.abs(over)<.3?over:over<0?-.3:.3,Math.abs(over)))to=aside
-              const past=heavy(type)&&swings(actor.position,yaw,hulls[type].size[1]/2,near,bend)
+              const over=to-aside;wish=+to||0 // what it would do, if somebody beside it did not keep it from that
+              const home=wheels4.on&&to*aside>=0&&Math.abs(to)<Math.abs(aside) // B2388: back into its own lane it goes as its wheels find room (roomOn)
+              if(!home&&!(time<dodgeTill&&to===dodge)&&Math.abs(over)>.05&&near.length>1&&!sideFree(car,actor.position,yaw,reach,near,Math.abs(over)<.3?over:over<0?-.3:.3,Math.abs(over)))to=aside
+              const past=heavy(type)&&swings(actor.position,yaw,hulls[type].size[1]/2,near,bend),people=!!lane&&near.length>1&&beside(near,actor.position,yaw)
               neighbors.length=0
               // B2388: in each other's way with no room to steer out: one of the two goes back a little, the one of the higher seat after a while longer.
-              if(jammed&&out&&!changing&&!around.on&&!wheels4.back&&!car.queued&&Math.abs(over)>.35&&time>=backAt&&car.stuckFor>WAITED+(by?.seat>=0&&by.seat<place?6:0)){
+              if(jammed&&wheels4.on&&full&&!changing&&!around.on&&!wheels4.back&&!car.queued&&(out||faces)&&time>=backAt&&backs<6&&car.stuckFor>WAITED+(by?.seat>=0&&by.seat<place?6:0)){
                 backAt=time+1.5;lookAbout(obstacles,wheels4,place,actor.position.y,false)
-                const m=backFor(wheels4,path,to,8);if(m>0)wheels4.back=m
+                const m=backFor(wheels4,path,goal=+to||0,8,true);if(m>0){wheels4.back=m;backs++}
               }
-              goal=to
+              goal=+to||0
               if(!wheels4.on)aside+=Math.max(-1.8*dt,Math.min(1.8*dt,to-aside))
               // B1192: it keeps its gap, reacts a moment late and sets off gently (jams-rules.js follow); every fourth van
               // stops in its lane for a delivery now and then, but only from free driving, never in a queue.
-              const went=car.speed
-              car.speed=follow(follower,car.speed,dt,gap,by&&by.flow&&by.v||0,mv.boost*speed*mood.pace,delay*mood.delay*(looking?3:1),mood)
-              if(past&&car.speed>TURNING)car.speed=Math.max(TURNING,went-5*dt)
-              if(ending)car.speed=Math.min(car.speed,Math.max(1,Math.sqrt(3*left*speed)))
-              if(moving(mv))car.speed=Math.max(car.speed,Math.min(1,gap)) // B1191: a crawl while it pulls out
+              const went=due
+              due=follow(follower,due,dt,gap,by&&by.flow&&by.v||0,mv.boost*speed*mood.pace,delay*mood.delay*(looking?3:1),mood)
+              if(past&&due>TURNING)due=Math.max(TURNING,went-5*dt)
+              if(ending)due=Math.min(due,Math.max(1,Math.sqrt(3*left*speed)))
+              if(moving(mv))due=Math.max(due,crawl(gap)) // B1191: slowly while it pulls out
               const halt=type==='Van'&&!police&&halted(seed,time)
-              car.halt=halt&&(car.halt||car.speed>4)
-              if(car.halt||car.hold>time)car.speed=0 // B1191: or stopped by the test hook (overtake.js)
-              if(car.slow)car.speed=Math.min(car.speed,car.slow) // B1193: past an accident slowly (accident.js)
+              car.halt=halt&&(car.halt||due>4)
+              if(car.halt||car.hold>time)due=0 // B1191: or stopped by the test hook (overtake.js)
+              if(people&&due>CAREFUL)due=Math.max(CAREFUL,went-5*dt)
+              if(car.slow)due=Math.min(due,car.slow) // B1193: past an accident slowly (accident.js)
               // Pulling out round something it nearly touches: a crawl while it turns out.
-              if(round!==null&&around.on&&Math.abs(to-aside)>.3&&gap>1)car.speed=Math.max(car.speed,.7)
-              if(wheels4.back>0)car.speed=0
+              if(round!==null&&around.on&&Math.abs(to-aside)>.3&&gap>1)due=Math.max(due,.7)
+              if(wheels4.back>0)due=0
               // Shot tyres (B872) hold the car to a limp.
-              if(car.tyres)car.speed=Math.min(car.speed,speed*tyreEffect(car.tyres).speed)
+              if(car.tyres)due=Math.min(due,speed*tyreEffect(car.tyres).speed)
               free=gap
-              held+=dt*(1-car.speed/speed*(wheels4.on?1-waits(wheels4):1)) // B2388: its place by the clock waits for the body
+              held+=dt*(1-due/speed*(wheels4.on?1-waits(wheels4):1)) // B2388: its place by the clock waits for the body
               // B1192: not at the head of a queue at a red light; in the queue only after a long wait, then often.
               if(jammed&&!(by&&by.stop!==undefined)&&(!car.queued||car.stuckFor>IMPATIENT)){
                 if(!honkAt)honkAt=time+1.6*mood.horn
@@ -602,7 +647,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             if(rec.mate&&!fright&&!rec.talking&&!still&&held===heldWas&&prev!==null)held=companyPull(held,rec.mate.lag(),Math.min(.1,Math.max(0,time-prev)))
             const clock=T-held-restedFor(T,habit)+hurry*outside.shift
             const by=besideAt?.(clock+offset/speed)
-            let {x:X,z:Z,heading,gone,stopped}=path.now(clock+offset/speed-(by?by.back:0),walk||car.entering||follows?undefined:watched,follows?'told':prev===null?'new':undefined)
+            let {x:X,z:Z,heading,gone,stopped}=path.now(clock+offset/speed-(by?by.back:0),walk||car.entering||follows?undefined:watched,follows?'told':prev===null||joins?'new':undefined)
             // B1184: round one standing or coming in its way, where there is room (give-way-rules.js).
             let swerving=false
             if(walk&&!gone){
@@ -647,7 +692,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
             // B2385: nor does one alone go on past its turn, or as before when it has just stopped or set off.
             else if(walk){tick.seated.till=road.wait!==waited?time:time+path.straight();waited=road.wait}
             if(!walk){
-              if(stopped)car.speed=0
+              if(stopped)due=car.speed=0
               // A new tile can arrive with a car already on the road in
               // front of the player. Run its route offstage until clear.
               if(car.entering&&!gone)car.entering=gone=watched({x:X,z:Z})
@@ -659,11 +704,12 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               // B2388: to the right of its lane for oncoming traffic, round something, or in the lane it changes to: another line it steers for.
               if(gone||!full)wheels4.on=false
               if(!gone&&wheels4.on&&was&&prev!==null){
-                drive(wheels4,path,dt,car.speed,goal+(car.mv.shift||0),free,grip.now)
-                const f=wheels4.foot;lane.x=f[0];lane.z=f[1];lane.a=f[2];X=wheels4.b[0];Z=wheels4.b[1];aside=wheels4.off-(car.mv.shift||0)
+                drive(wheels4,path,dt,follows?Math.max(due,Math.min(2,(wheels4.lag-.08)*1.5)):due,goal+(car.mv.shift||0),free,grip.now,follows) // one that follows another page's word rolls on to where that has it
+                const f=wheels4.foot;lane.x=f[0];lane.z=f[1];lane.a=f[2];X=wheels4.b[0];Z=wheels4.b[1];aside=wheels4.off-(car.mv.shift||0);car.speed=Math.max(0,wheels4.b[V])
               }else{
+                if(!gone&&last!==null)car.speed=stopped?0:due
                 X-=Math.cos(heading)*off;Z+=Math.sin(heading)*off
-                if(!gone&&full)atWheel(wheels4,X,Z,heading+Math.PI,car.speed||0,off)
+                if(!gone&&full)atWheel(wheels4,X,Z,heading+Math.PI,due,off)
               }
             }
             // A car between two trips waits far off the map, where nobody can meet or steal it, and

@@ -14,6 +14,9 @@ import {parse,middle,rolled,happened,hows} from './shared-people-rules.js'
 import {noteOf,mine,busy,known,keysHere,tellTaken,whereIs,take as askFor,letGo,report,hitBy,tileAt} from './shared-people.js'
 import {flag} from './cloth-flags.js' // B2386
 import {nearest,along} from './canvass-rules.js'
+import {wayOf} from './vehicle-trip.js'
+import {driven} from './driven-line.js'
+import {specOf} from './drive-rules.js'
 import {crimes} from './chase.js'
 import {offend} from './police-play.js'
 import {damage} from './wounds.js'
@@ -24,10 +27,11 @@ import {holdGun,raiseArms} from './guns.js'
 import {shotLine} from './shot-line.js'
 import {lineOfSight} from './police.js'
 import {fireEvery,hitChance,shotDamage} from './varbola-court-rules.js'
-import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,town,outside,floor,down,seldom,inTime} from './game.js'
+import {G,onFrame,onPrompt,onSetup,testApi,ask,p,w,ui,net,town,outside,floor,down,seldom,inTime} from './game.js'
 import {releaseMouse} from './input.js'
 
 let line=null,nextAt=0,seen=null,last=''
+const SIDE=2.2,at={}
 // A black SUV with a small pole and the flag on each front wing.
 function suv(g,look){
   const o=vehicle(g,'SUV',black)
@@ -51,7 +55,9 @@ function road(tile){
 // B1535: the guest is the state visit's (flags-rules.js), whose flags the buses and trams fly meanwhile.
 function build(k,r,flag){
   const g=group(outside);g.name='Korteež · '+flag[0]
-  const cars=order.map(kind=>{const o=group(g);if(kind==='police')patrolCar(o);else suv(o,flag);return {kind,o}})
+  // B2388: each is driven along the right of the street by its wheels (driven-line.js), the same on every page.
+  const way=wayOf(r.way.line),q={},side=(m,out)=>{way.on(m,q);out.x=q.x-q.dz*SIDE;out.z=q.z+q.dx*SIDE}
+  const cars=order.map(kind=>{const o=group(g);if(kind==='police')patrolCar(o);else suv(o,flag);return {kind,o,way:driven(specOf(kind==='police'?'Car':'SUV'),side)}})
   return {k,g,cars,line:r.way.line,length:r.length,flag,head:0,stopped:false,guards:null,beaten:false,angry:0,go:0,calm:0,told:0,met:false}
 }
 function drop(){if(line){if(mine(line.k))letGo(line.k,suvAt(line));dispose(line.g);line=null}}
@@ -172,8 +178,7 @@ onFrame(325,()=>{
     const s=places(c.head)[i].s
     k.o.visible=s>=0&&!k.taken
     if(s<0)continue
-    const q=along(c.line,s),x=q.x+Math.cos(q.a)*2.2,z=q.z-Math.sin(q.a)*2.2 // keep to one side of the street
-    k.o.position.set(x,floor(x,z),z);k.o.rotation.y=q.a+Math.PI
+    k.way.pose(s,at);k.o.position.set(at.x,floor(at.x,at.z),at.z);k.o.rotation.y=at.a
   }
   const out=q=>Math.min(...c.cars.filter(k=>k.kind==='suv'&&!k.taken).map(k=>Math.hypot(k.o.position.x-q.x,k.o.position.z-q.z))),far=out(p)
   if(!c.met&&far<250){c.met=true;seen=parse(c.k).n;toast('🚓 Välisvisiit · '+c.flag[0]+' külaline sõidab läbi linna')}
@@ -217,3 +222,6 @@ testApi({motorcade:{get line(){return line&&{k:line.k,flag:line.flag[0],stopped:
 // B1918: the motorcade's cars on the street now, {o, type, speed}, so one on foot or at the wheel meets them as any
 // traffic (rides.js vehicleSolids and around); a taken SUV is a stolen car of its own by then.
 export const motorcadeCars=()=>line?.g.visible?line.cars.filter(k=>k.o.visible&&!k.taken).map(k=>({o:k.o,type:k.kind==='suv'?'SUV':'Car',speed:line.stopped?0:speed})):[]
+// B2388: and the town's traffic keeps its room behind them.
+const none=[]
+onSetup(()=>town.movers.push(()=>line?.g.visible?motorcadeCars().map(k=>({x:k.o.position.x,y:k.o.position.y,z:k.o.position.z,a:k.o.rotation.y,v:k.speed,ride:true,flow:!line.stopped})):none))

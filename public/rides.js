@@ -577,6 +577,15 @@ export function around(p,peace){
   return {traffic,walkers}
 }
 // The parked vehicles in its way: not the ones the bulldozer pushes nor the light ones flying.
+// B2388: what players have left on the streets, for the traffic: it goes round them or waits. Those at the kerb that belong to the town its lanes know of.
+const leftNow=[];let leftAt=0
+function leftOnes(){
+  if(G.elapsed<leftAt&&G.elapsed>leftAt-1)return leftNow
+  leftAt=G.elapsed+.4;leftNow.length=0
+  if(!w.game)for(const v of G.rides)if(hulls[v.type]&&net.state['ride:'+v.id]&&!v.deck&&Math.abs(v.x-p.x)<260&&Math.abs(v.z-p.z)<260){const big=hulls[v.type].size[1]>5.5;leftNow.push({x:v.x,y:floor(v.x,v.z),z:v.z,a:v.a,ride:v.type,type:v.type,speed:0,hard:big||undefined,half:big?hulls[v.type].size[1]/2:undefined})}
+  return leftNow
+}
+onSetup(()=>town.movers.push(leftOnes))
 export const standingRides=()=>G.pushed.size||knocked.size?G.rides.filter(v=>!G.pushed.has(v.id)&&!knocked.has(v.id)):G.rides
 export const reporting=()=>G.elapsed>=nextReport
 // Somebody met the front of the vehicle p (drive() onContact); rolled: it has no driver any more.

@@ -103,6 +103,13 @@ export function strew(g,kind,x,y,z,a){
     for(const h of [.1,.24,.38])box(g,0x6a4424,0,h,0,.615,.035,.415)
     return slab(x,z,.6,.4,y+.55,a)
   }
+  if(kind==='barrier'){ // B2388: two boards on two feet, across its own z
+    for(const u of [-.95,.95]){box(g,0x2b2b2e,u,.04,0,.09,.08,.5);box(g,0x3a3a3e,u,.5,0,.05,.92,.05)}
+    box(g,0xffffff,0,.86,0,2.1,.24,.045);box(g,0xffffff,0,.42,0,2.1,.14,.045)
+    for(const u of [-.84,-.42,0,.42,.84])box(g,0xd42a1e,u,.42,0,.2,.142,.05)
+    for(const turn of [0,Math.PI])sign(g,'REMONT',0,.86,turn?-.026:.026,2.04,.22,'#d42a1e','#ffffff').rotation.y=turn
+    return slab(x,z,2.1,.3,y+.98,a)
+  }
   // A white plastic café chair, its back at +z.
   const white=0xe9e5da
   for(const u of [-.18,.18])for(const v of [-.18,.18])cyl(g,white,u,.22,v,.04,.44,.04)

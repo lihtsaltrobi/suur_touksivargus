@@ -41,7 +41,7 @@ import {arrests,bindNet as bindArrest} from './arrest.js'
 import * as cuffs from './cuffs.js' // B1666: the arrest as a struggle
 import {gentle,fair,pick,drive,alight,mayPin} from './pursuit-rules.js' // B1696: a calm start
 import {STUN} from './police-ram-rules.js' // B1807
-import {chaser,careful,lineUp,shift} from './police-care.js' // B2238
+import {chaser,careful} from './police-care.js' // B2238
 import {runPace} from './cuffs-rules.js' // B1689: a head start after struggling free
 import {noticeBy,seekBy} from './fame-effects.js' // B2119
 import {repute} from './repute.js'
@@ -283,12 +283,12 @@ export function walkHome(dt){
     if(gone)dispose(o)
     return !gone
   })
-  driveHome()
+  driveHome(dt)
 }
 // B1790: a police car leaves for its station, once its officers are in: into its yard when it came from there or nobody
 // sees the place empty, else towards it as far as the streets here go.
 function part(l){siren(l.o,false);Object.assign(l,{since:G.elapsed,look:0,ask:0,trip:null});flash(l.o,l.car?.type||'Van',null);if(l.car)l.car.homing=true;parting.push(l)}
-function driveHome(){
+function driveHome(dt){
   if(!parting.length)return
   parting=parting.filter(l=>{
     const {o,car}=l,q=o.position
@@ -297,10 +297,9 @@ function driveHome(){
       if(G.elapsed-l.since<BOARD&&leaving.some(k=>k.ride===o)||G.elapsed<l.ask)return true
       l.ask=G.elapsed+.5
       const trip=away('police',{x:q.x,z:q.z,a:o.rotation.y},car?l.bay:null,!!car)
-      if(trip){l.trip=trip;l.at=G.elapsed;if(trip.bay)l.bay=trip.bay}
+      if(trip){l.trip=trip;if(trip.bay)l.bay=trip.bay;l.drive=driver(q,trip.line,o.rotation.y,car?.type||'Van')}
     }else{
-      const at=l.trip.at(G.elapsed-l.at)
-      q.x=at.x;q.z=at.z;q.y=floor(at.x,at.z,q.y)+.08;o.rotation.y=at.a
+      o.rotation.y=l.drive.along(11,dt);q.y=floor(q.x,q.z,q.y)+.08;if(car)car.speed=Math.abs(l.drive.v)
     }
     if(G.elapsed-l.since<2||leaving.some(k=>k.ride===o)||!mayGo(l,{x:q.x,y:q.y,z:q.z,a:o.rotation.y},units.patrol))return true
     done(l);return false
@@ -350,7 +349,7 @@ function sendPatrol(){
   const car={actor,type,police:true,mupo:false,speed:0,color:patrolPaint,pursuit:true,stolen:false,id,need:null,cls:'',home:{x,z},mv:mover(sentSerial),tick(){},sent:true,bay:c.place||null}
   if(c.place)takeOut(c.place)
   tile.cars.push(car);tile.traffic.push(car.tick)
-  return {car,since:G.elapsed,pace:paced(c.line,units.patrol,units.patrol.time,!!c.place),drive:driver(actor.position,c.line,actor.rotation.y)}
+  return {car,since:G.elapsed,pace:paced(c.line,units.patrol,units.patrol.time,!!c.place),drive:driver(actor.position,c.line,actor.rotation.y,type)}
 }
 // Every officer, police van and patrol car that could see the player,
 // including those chasing other players.
@@ -425,7 +424,7 @@ export function takeUp(car){
 }
 function takeCar(car){
   parting=parting.filter(l=>l.car!==car) // on its way home from the last chase: it turns round
-  car.homing=false;car.pursuit=true;patrol={car,since:G.elapsed,drive:driver(car.actor.position,null,car.actor.rotation.y)}
+  car.homing=false;car.pursuit=true;patrol={car,since:G.elapsed,drive:driver(car.actor.position,null,car.actor.rotation.y,car.type)}
 }
 // B1695: a traffic stop (traffic-stop.js) has a car of the traffic and its officer without a chase: roadside, told to those
 // near and hit like the officers of a chase. It ends as they go home like after a chase, or as the chase begins with them.
@@ -513,10 +512,14 @@ export function stepOut(){
   w.warp(x,z,a);p.y=floor(x,z)+.1;G.vy=0;release.out=true;net.update()
 }
 // B2238: one step of a chasing car (o: patrol or squadVan) at q, facing a, towards `to`, with an eye on the people before it.
-function among(o,q,a,half,to,metres,dt){
-  const s=o.care??=chaser(),step=careful(s,q,a,half,metres,dt,o.drive,to)
-  lineUp(s,q,a,-1);const b=step>0?o.drive.step(to,step,dt):a
-  shift(s,dt);lineUp(s,q,b,1);return b
+// B2388: and it is driven there: no faster than it can still stop KEEP m before who stands, with the speed of who drives away on top.
+const KEEP=6.5
+function among(o,q,a,half,to,metres,dt,keep=KEEP){
+  const s=o.care??=chaser();s.off=o.drive.off;s.v=Math.abs(o.drive.v)
+  const step=careful(s,q,a,half,metres,dt,o.drive,to),off=to.x-q.x,z=to.z-q.z,d=Math.hypot(off,z)||1
+  const flees=Math.max(0,(-Math.sin(p.a)*off-Math.cos(p.a)*z)/d*(p.speed||0))
+  const b=o.drive.step(to,Math.min(step,dt*(flees+Math.sqrt(2*5.5*Math.max(0,d-keep)))),dt,{aside:s.to,on:20})
+  s.v=Math.abs(o.drive.v);return b
 }
 // B2123: where they go: to the player in sight, else to the middle of the ring they search.
 const CHASE=75 // seconds a car follows one who drives on before its officers get out anyway
@@ -557,7 +560,7 @@ export function police(dt){
     if(unit.van){
       if(!squadVan){
         const back=parting.find(l=>!l.car&&l.label===unit.label) // on its way home from the last chase
-        if(back){parting=parting.filter(l=>l!==back);siren(back.o,true);squadVan={van:back.o,id:back.id,label:back.label,since:G.elapsed,pace:units.squad.v,drive:driver(back.o.position,null,back.o.rotation.y)}}
+        if(back){parting=parting.filter(l=>l!==back);siren(back.o,true);squadVan={van:back.o,id:back.id,label:back.label,since:G.elapsed,pace:units.squad.v,drive:driver(back.o.position,null,back.o.rotation.y,'Van')}}
         else{
           if(G.elapsed<asked)return
           asked=G.elapsed+.35
@@ -566,14 +569,14 @@ export function police(dt){
           if(!c)return
           const [x,z]=c.line[0],[u,v]=c.line[1]||[p.x,p.z],van=squadCar(unit.label)
           van.position.set(x,floor(x,z)+.08,z);van.rotation.y=headingOf(u-x,v-z)
-          squadVan={van,id:'van:'+ ++sentSerial,label:unit.label,since:G.elapsed,pace:paced(c.line,units.squad),drive:driver(van.position,c.line,van.rotation.y)}
+          squadVan={van,id:'van:'+ ++sentSerial,label:unit.label,since:G.elapsed,pace:paced(c.line,units.squad),drive:driver(van.position,c.line,van.rotation.y,'Van')}
           siren(van,true)
         }
       }
       const c=squadVan.van.position,d=apart(c,goal)
       const a=squadVan.van.rotation.y=among(squadVan,c,squadVan.van.rotation.y,2.45,goal,d>9?Math.min(d-8.5,dt*squadVan.pace):0,dt)
       flash(squadVan.van,'Van',G.elapsed);c.y=floor(c.x,c.z,c.y)+.08
-      if(apart(c,goal)>9&&(G.elapsed-squadVan.since<10||goal===p&&fast()&&G.elapsed-squadVan.since<CHASE))return
+      if((apart(c,goal)>9||Math.abs(squadVan.drive.v)>1)&&(G.elapsed-squadVan.since<10||goal===p&&fast()&&G.elapsed-squadVan.since<CHASE))return
       spawnSquad(c.x+Math.cos(a)*2.2,c.z-Math.sin(a)*2.2)
     }else{
       if(patrol&&!patrol.car.actor.parent)releasePatrol()
@@ -582,9 +585,10 @@ export function police(dt){
         const cars=[...town.tiles.values()].flatMap(t=>t.cars).filter(c=>c.actor.position.y>-50),car=gentle(w.wanted)?pick(cars.filter(c=>c.police&&c.actor.parent&&!c.crash&&(!c.pursuit||c.homing&&parting.some(l=>l.car===c))),c=>c.actor.position,me(),w.wanted):nearestPatrol(cars,p)
         if(car)takeCar(car);else patrol=sendPatrol()
       }
-      if(patrol?.car.crash){patrol.since=G.elapsed;return} // B1807: rammed, still stunned (accident.js)
-      if(patrol?.stall>G.elapsed)return
+      if(patrol?.car.crash){patrol.since=G.elapsed;patrol.hit=true;return} // B1807: rammed, still stunned (accident.js)
+      if(patrol?.stall>G.elapsed){patrol.hit=true;return}
       if(patrol){
+        if(patrol.hit){patrol.hit=false;patrol.drive.c.at(patrol.car.actor.rotation.y)}
         // B1696: gently at first: behind the player, speeding up, waiting rather than meeting them head-on.
         const c=patrol.car.actor.position,age=G.elapsed-patrol.since,go=drive(c,aim(goal),w.wanted,age,dt)
         // B1807: one that is there already (rammed) lets its officer out where it stands, it does not turn round first.
@@ -594,11 +598,11 @@ export function police(dt){
         else if(patrol.pace&&go.step>0&&!(gentle(w.wanted)&&goal===p&&Math.abs(me().speed)>2))go.step=Math.min(Math.max(0,apart(c,goal)-8.5),dt*patrol.pace)
         // One of the traffic goes round by the streets, where it once went straight through everything: a little faster, to be there as soon.
         else if(!patrol.pace&&distance(c)>30)go.step*=ROUND
-        const a=go.step>0?among(patrol,c,patrol.car.actor.rotation.y,2.3,go,go.step,dt):patrol.car.actor.rotation.y
+        const a=among(patrol,c,patrol.car.actor.rotation.y,2.3,go,go.step,dt,gentle(w.wanted)&&goal===p&&Math.abs(me().speed)>2?0:KEEP)
         patrol.car.actor.rotation.y=a;flash(patrol.car.actor,patrol.car.type,G.elapsed)
-        if(go.step>0)patrol.car.speed=patrol.care.v
+        patrol.car.speed=Math.abs(patrol.drive.v)
         c.y=floor(c.x,c.z,c.y)+.08
-        if(!there)return
+        if(!there||Math.abs(patrol.drive.v)>1)return
         spawnSquad(c.x+Math.cos(a)*1.7,c.z-Math.sin(a)*1.7,0,patrol.car.mupo?'MUPO':'')
       }else return // everywhere it could come from somebody looks: asked again a moment later
     }

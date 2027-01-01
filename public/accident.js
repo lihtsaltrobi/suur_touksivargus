@@ -28,7 +28,8 @@ import {official,verdict,say as copSays,STUN} from './police-ram-rules.js'
 import {takeUp} from './police-play.js'
 import {accident,clearTime,clearing,stage,blink,smoke as smokeOf,dents,calls,report,passSpeed,relative,queued,past,hornGap,
   onlooker,line,follow,offset,leaveSpeed,OUT,CALL,MOST} from './accident-rules.js'
-import {G,p,w,net,town,talk,deed,onFrame,onUi,testApi,seldom,everybody,inTime} from './game.js'
+import {push as pushOn} from './drive-rules.js'
+import {G,p,w,net,town,talk,deed,onFrame,onEvent,onUi,testApi,seldom,everybody,inTime} from './game.js'
 import {seatLag} from './view-clock.js'
 
 const wrecks=new Map(),lookers=new Map(),flagged=new Set(),done=new Set()
@@ -120,6 +121,8 @@ export function shove(car,hit,B,c){
   if(cop&&(verdict(hit.closing-theirs,theirs)||'shout')==='shout')return false
   const h=accident(hit.b.blow)
   let rec=car.crash
+  // B2388: too little for an accident: the car is pushed by that much all the same, its tyres hold it, its driver stands a moment and then drives on.
+  if(!rec&&!h&&!cop&&car.wheel?.on){nudged(car,hit.b.vx,hit.b.vz,hit.b.w,hit.b.blow);return true}
   if(rec?(!rec.mine||rec.phase!=='stand'||!rec.o):!h)return false
   const q=car.actor.position,a=car.actor.rotation.y
   // B2329: worked out in full; how it was struck goes to the others at once, where it ends when that is known.
@@ -139,6 +142,19 @@ export function shove(car,hit,B,c){
   share(rec,o,3)
   return true
 }
+const pushed=new Map() // car → when the others were told last
+function nudged(car,vx,vz,w,blow,tell=true){
+  const b=car.wheel.b;b[4]=b[5]=b[6]=b[7]=0;pushOn(b,vx,vz,w)
+  if(blow>1)car.hold=Math.max(car.hold||0,now()/1000+(blow>4?6:1.4))
+  if(!tell||G.elapsed<(pushed.get(car.id)||0))return
+  if(pushed.size>40)pushed.clear()
+  pushed.set(car.id,G.elapsed+.2);net.emit({nudge:{i:car.id,v:[vx,vz,w,blow].map(n=>Math.round(n*100)/100)}})
+}
+G.nudge=(car,o)=>{if(!car.crash&&!car.stolen&&!car.pursuit&&car.wheel?.on)nudged(car,o.vx,o.vz,o.w,o.blow)} // a patrol car of a chase drove into it (chauffeur.js)
+onEvent(122.5,e=>{
+  const o=e.nudge,v=o?.v;if(!o||!city()||!Array.isArray(v)||v.length!==4||!v.every(n=>Number.isFinite(n)&&Math.abs(n)<15))return
+  const car=find(o.i);if(car&&!car.crash&&car.wheel?.on)nudged(car,...v,false)
+})
 // B2329: where one ended that tumbled, for everybody.
 function ended(rec,move){
   if(wrecks.get(rec.id)!==rec||rec.phase!=='stand')return
@@ -274,6 +290,9 @@ const lines=(x,z)=>(town.current(x,z)?.ways||[]).filter(w=>w.width>=3).map(w=>w.
 // Cleared: slowly along the street, waiting for whoever stands in the way, until out of sight.
 function drive(rec,dt){
   if(rec.live&&!righted(rec,dt,town.height(rec.x,rec.z,rec.car.actor.position.y)+.08))return
+  // B2388: near its own way it goes on along that, by its wheels (road-art.js); else along the street here till nobody sees it.
+  const joins=rec.car.nearest?.()??-1
+  if(joins>=0&&!rec.car.pursuit){const {car}=rec;unbind(rec);car.joins=joins;wrecks.delete(rec.id);done.add(rec.id+'@'+rec.at);return}
   const a=rec.car.actor,fx=-Math.sin(a.rotation.y),fz=-Math.cos(a.rotation.y),q=a.position
   let blocked=false
   const ahead=o=>{const r=relative(q,a.rotation.y,o);return r.ahead>0&&r.ahead<7&&r.side<1.9}
@@ -284,7 +303,7 @@ function drive(rec,dt){
   rec.speed=leaveSpeed(rec.speed,dt,blocked||!way)
   if(way&&rec.speed>0){
     const want=Math.atan2(-way.dx,-way.dz),turn=Math.atan2(Math.sin(want-a.rotation.y),Math.cos(want-a.rotation.y))
-    a.rotation.y+=Math.max(-dt,Math.min(dt,turn))
+    const most=rec.speed*dt/5.5;a.rotation.y+=Math.max(-most,Math.min(most,turn))
     q.x+=-Math.sin(a.rotation.y)*rec.speed*dt;q.z+=-Math.cos(a.rotation.y)*rec.speed*dt
     q.y=town.height(q.x,q.z,q.y)+.08;rec.driven+=rec.speed*dt
   }

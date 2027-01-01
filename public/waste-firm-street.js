@@ -24,6 +24,7 @@ import {pedestrian,dispose} from './art.js'
 import {folk,isDown} from './folk.js'
 import {stepNpc} from './npc-motion.js'
 import {headingTo} from './facing.js'
+import {leash} from './vehicle-trip.js'
 import {swing} from './venue-people.js'
 import {clearings,grounds} from './clearings.js'
 import {setExtras,slab,toWorld} from './props-rules.js'
@@ -120,8 +121,10 @@ function drive(dt){
     if(!c.place){if((c.asks=(c.asks||0)-dt)<=0){c.asks=.2;c.stop=c.lag<60e3&&blocked(c)}}else c.stop=false
     if(c.stop)c.lag+=dt*1000;else c.lag=Math.max(0,c.lag-dt*250)
     const o=whereOf(c,net.now()-c.lag);if(!o)continue
-    c.place=o.still?o.place:'';c.back=!!o.back;c.a+=Math.atan2(Math.sin(o.a-c.a),Math.cos(o.a-c.a))*Math.min(1,dt*(o.still?6:2.2))
-    const h=o.back?c.a+Math.PI:c.a,x=o.x+Math.cos(h)*o.right,z=o.z-Math.sin(h)*o.right,v=Math.hypot(x-c.x,z-c.z)/Math.max(dt,.001);c.v=v<20?v:0;c.x=x;c.z=z
+    c.place=o.still?o.place:'';c.back=!!o.back;c.a+=Math.atan2(Math.sin(o.a-c.a),Math.cos(o.a-c.a))*Math.min(1,dt*2.2) // the way of its lane, for the side it keeps to
+    const h=o.back?c.a+Math.PI:c.a,u=o.x+Math.cos(h)*o.right,w_=o.z-Math.sin(h)*o.right
+    // B2388: it drives after that place by its wheels (vehicle-trip.js leash).
+    const b=(c.on??=leash('BinLorry')).go(u,w_,o.a,!!o.back,dt),x=b[0],z=b[1];c.v=Math.abs(b[4]);c.a=b[2];c.x=x;c.z=z
     const y=floor(x,z);c.g.position.set(x,y,z);c.g.rotation.y=c.a;tilt(c,dt)
     // At a customer the lift goes up and down with a bin on it, and the press works after it.
     const work=c.place&&byId[c.place],s=(net.now()+c.r.i*3100)%15000,up=!work?0:s<2600?s/2600:s<3600?1:Math.max(0,1-(s-3600)/1900),pr=work?L.press(s-2600):0

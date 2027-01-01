@@ -63,7 +63,4 @@ function strike(s,q,a,x,y,z,id){
   hitAt=G.elapsed;care.hits++;s.met.delete(id)
   sound.thud(s.v);net.send({pos:p,contact:{id,x,y,z,police:{x:q.x,y:q.y,z:q.z,a,v:Math.round(s.v*10)/10}}})
 }
-// Off its line by s.off metres to the right for the time of a look: taken away before the car takes its step, put back after.
-export function lineUp(s,q,a,way){q.x+=Math.cos(a)*s.off*way;q.z-=Math.sin(a)*s.off*way}
-export function shift(s,dt){s.off+=Math.max(-2.2*dt,Math.min(2.2*dt,s.to-s.off))}
 testApi({policeCare:care})

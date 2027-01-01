@@ -37,7 +37,7 @@ export function measured(car,kmh,limit){
 const usable=car=>!!car.actor.parent&&!car.stolen&&!car.crash
 function signal(){
   const {car,kmh,limit}=stop
-  pullOver(car);stop.s=begin();stop.drive=driver(car.actor.position,null,car.actor.rotation.y)
+  pullOver(car);stop.s=begin();stop.drive=driver(car.actor.position,null,car.actor.rotation.y,car.type)
   sound.whistle(distance(car.actor.position));toast(words.signal(kmh,limit))
 }
 // The place the officer walks to: the driver's window (on the left), or a step from a player on foot.
@@ -57,9 +57,9 @@ function drive(dt){
   if(s.phase==='follow'?!(Math.abs(speed)>2&&ahead(p,q.x,q.z)&&gap<40):!stop.officer&&gap>FOLLOW.stop){
     const spot=behind(s.phase==='follow'?p:stop.car0,s.phase==='follow'?FOLLOW.gap:FOLLOW.stop),d=Math.hypot(spot.x-q.x,spot.z-q.z)
     step=Math.min(d,dt*(gap<FOLLOW.stop?Math.max(0,Math.abs(speed)-3):followPace(d,speed,s.t)))
-    if(step>0)a=stop.drive.step(spot,step,dt)
   }
-  car.actor.rotation.y=a;q.y=floor(q.x,q.z,q.y)+.08;car.speed=step/Math.max(dt,.001)
+  a=stop.drive.step(s.phase==='follow'?p:stop.car0,step,dt,{before:s.phase==='follow'?FOLLOW.gap:FOLLOW.stop,on:s.phase==='follow'&&Math.abs(speed)>2?20:0})
+  car.actor.rotation.y=a;q.y=floor(q.x,q.z,q.y)+.08;car.speed=Math.abs(stop.drive.v)
   flash(car.actor,car.type,G.elapsed)
   return gap
 }

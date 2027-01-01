@@ -40,7 +40,7 @@ export const masses={
   adSmall:post(40,15,.5),
   // B1200: what stands loose on the street: a traffic cone, a cardboard box, a wooden crate, a plastic café chair. A
   // car knocks them out of the way and hardly slows down; a kick or a throw moves them too (breakables-rules.js).
-  cone:free(4,.1),box:free(3,.05),crate:free(9,.35),chair:free(4,.15),
+  cone:free(4,.1),box:free(3,.05),crate:free(9,.35),chair:free(4,.15),barrier:free(16,.2),
   tree:post(800,Infinity),
   wall:post(Infinity,Infinity),
   house:post(Infinity,Infinity)

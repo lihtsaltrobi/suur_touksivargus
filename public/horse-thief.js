@@ -146,7 +146,7 @@ function chase(dt,now){
     set.heino.visible=true
     if(!ui.modal){
       const turn=headingTo(q,p)-o.rotation.y,want=Math.min(R.tractorPace(d),d>2.5?99:0)*R.turnPace(d,turn);set.v=(set.v||0)+(want-(set.v||0))*toward(want<(set.v||0)?3:1.2,dt)
-      o.rotation.y+=Math.max(-1.1*dt,Math.min(1.1*dt,Math.atan2(Math.sin(turn),Math.cos(turn))))
+      const most=Math.min(1.1,Math.abs(set.v)/3.2)*dt;o.rotation.y+=Math.max(-most,Math.min(most,Math.atan2(Math.sin(turn),Math.cos(turn)))) // B2388: no turning on the spot
       q.x-=Math.sin(o.rotation.y)*set.v*dt;q.z-=Math.cos(o.rotation.y)*set.v*dt;q.y=floor(q.x,q.z)+.04
       if(now>(set.shout||0)){set.shout=now+7;bubble(o,'„'+R.words.shouts[Math.floor(now/7)%R.words.shouts.length]+'"',3.4);sound.horn(d,q)}
       set.close=d<R.catches.near?(set.close||0)+dt:0

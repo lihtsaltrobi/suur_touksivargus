@@ -20,6 +20,7 @@ import {puff} from './puffs.js'
 import {folk,isDown} from './folk.js'
 import {stepNpc} from './npc-motion.js'
 import {headingTo} from './facing.js'
+import {leash} from './vehicle-trip.js'
 import {swing} from './venue-people.js'
 import {grounds,floors} from './clearings.js'
 import {setExtras,slab} from './props-rules.js'
@@ -227,7 +228,8 @@ function machines(dt){
   for(const c of l){
     let o=drives_(c,near.get(c.p));const dir=o.back?-1:1,ahead={x:o.x-Math.sin(o.a)*3.4*dir,z:o.z-Math.cos(o.a)*3.4*dir}
     if(distance(ahead)<2.9){c.lag=(c.lag||0)+dt;o=drives_(c,near.get(c.p));c.stopped=true}else c.stopped=false // they wait for whoever stands in the way
-    const a=c.now??=o.a;c.now+=Math.atan2(Math.sin(o.a-a),Math.cos(o.a-a))*Math.min(1,dt*3);o.a=c.now
+    // B2388: it drives after that place by its wheels (vehicle-trip.js leash), back again in reverse.
+    const b=(c.on??=leash(rideTypes[c.type])).go(o.x,o.z,o.a,o.back,dt);o.x=b[0];o.z=b[1];o.a=b[2]
     c.x=o.x;c.z=o.z;car('c'+c.p,c.type,c.colour,c.k,o,o.down,!c.stopped,dt)
     movers.push({x:o.x,y:floor(o.x,o.z),z:o.z,a:o.a,ride:true,flow:true,hard:true,half:2.3});if(distance(o)<14&&!first)first=o
   }

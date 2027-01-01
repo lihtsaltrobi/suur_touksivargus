@@ -18,6 +18,7 @@ import {pedestrian,dispose} from './art.js'
 import {folk,isDown} from './folk.js'
 import {stepNpc} from './npc-motion.js'
 import {headingTo} from './facing.js'
+import {chauffeur} from './chauffeur.js'
 import {freeSeat} from './hitch-rules.js'
 import {setExtras,slab} from './props-rules.js'
 import {releaseMouse} from './input.js'
@@ -158,11 +159,12 @@ function lead(dt){
   if(!on){if(car){dispose(car.g);car=null;goal=null}return}
   if(G.elapsed>carAt){carAt=G.elapsed+.35;const q=ahead(roadsNear(),p.x,p.z,p.a,26+Math.abs(p.speed||0)*1.1);if(q)goal={...aside(q,q.width>5?q.width*.22:0)}}
   if(!goal)return
-  if(!car){car=escort(scene);car.x=goal.x;car.z=goal.z;car.a=goal.a}
-  if(Math.hypot(goal.x-car.x,goal.z-car.z)>90){car.x=goal.x;car.z=goal.z;car.a=goal.a}
-  const k=1-Math.exp(-dt*1.8),dx=goal.x-car.x,dz=goal.z-car.z;car.x+=dx*k;car.z+=dz*k
-  if(Math.hypot(dx,dz)>.8)car.a+=Math.atan2(Math.sin(goal.a-car.a),Math.cos(goal.a-car.a))*Math.min(1,dt*2.4)
-  car.g.position.set(car.x,floor(car.x,car.z),car.z);car.g.rotation.y=car.a;car.blink(G.elapsed)
+  // B2388: it is driven there, and goes round what stands on its way (chauffeur.js).
+  if(!car||Math.hypot(goal.x-car.x,goal.z-car.z)>90){car??=escort(scene);car.x=goal.x;car.z=goal.z;car.a=goal.a;car.y=floor(goal.x,goal.z);car.by=chauffeur(car,goal.a,'Van');car.to=null}
+  if(car.to!==goal){car.to=goal;const on=18;car.by.follow([[car.x,car.z],[goal.x,goal.z],[goal.x-Math.sin(goal.a)*on,goal.z-Math.cos(goal.a)*on]])}
+  const left=-((goal.x-car.x)*Math.sin(goal.a)+(goal.z-car.z)*Math.cos(goal.a))
+  car.a=car.by.go(Math.max(0,Math.min(27,Math.abs(p.speed||0)+left*.7)),dt)
+  car.g.position.set(car.x,car.y=floor(car.x,car.z,car.y),car.z);car.g.rotation.y=car.a;car.blink(G.elapsed)
 }
 
 // ---- The rest stops: a driver before the shop of a real station, a board with the café's name.

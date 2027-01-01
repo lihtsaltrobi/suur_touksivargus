@@ -1,5 +1,5 @@
-// B1001: a bus, trolleybus or tram keeps the shared timetable, so it never stops for a player's car;
-// it shoves the car out of its way with a bump instead of driving through it.
+// B1001: a bus, trolleybus or tram that touches a player's car shoves it out of its way with a bump instead of driving through it. B2388: it brakes for
+// the car first and waits (transit-halt.js); only what it cannot stop for in time, or creeps against after a long wait, is pushed.
 import {G,onFrame,testApi,p,w,town,seldom} from './game.js'
 import {inside} from './city.js'
 import {shove} from './transit-yield.js'

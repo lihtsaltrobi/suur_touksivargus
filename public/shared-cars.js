@@ -41,7 +41,7 @@ function hear(m){
     }
     car.leads=false;car.sent=null
     any=true
-    const led=car.led??={by:0,rows:[],row:null,on:false,since:row.t,show:false}
+    const led=car.led??={by:0,rows:[],row:null,on:false,since:row.t,show:false,last:null,falls:0}
     if(led.hush){led.hush=false;led.row=null}
     led.by=m.by
     const end=led.rows.at(-1)||led.row

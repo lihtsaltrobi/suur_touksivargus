@@ -297,19 +297,31 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
   function drive(from,to,show){
     const r=way(from,to)
     if(!r?.points||r.points.length<2||r.ferry)return false
-    route=r;path=follower(offset(r.points));done=0
+    route=r;path=follower(r.line=offset(r.points));done=0
     if(show)api.router?.show(r.points)
     return true
   }
   function clear(){
     if(car)dispose(car)
-    car=null;phase='';path=route=null;done=v=aside=out=held=0;passing=by=null;ghostTo=-1;pal=null
+    car=null;phase='';wheels=body=null;path=route=null;done=v=aside=out=held=0;passing=by=null;ghostTo=-1;pal=null
   }
   // The taxi's place at distance d, moved aside to pass.
   const at=d=>{const q=path.at(d);return {...q,x:q.x+q.dz*aside,z:q.z-q.dx*aside}}
   // B976: moves along the path like traffic: keeps its gap, waits for people, passes or at last
   // drives through a vehicle that does not move. around() comes from taxi-road.js.
+  // B2388: on the page its wheels carry it along the way (api.drives: chauffeur.js, set by taxi-road.js); `body` is where it is, `wheels` who drives it.
+  let wheels=null,body=null
+  const spot=()=>body&&wheels?{x:body.x,z:body.z,dx:-Math.sin(wheels.a),dz:-Math.cos(wheels.a)}:at(done)
+  function roll(dt){
+    if(!wheels){const q=at(Math.min(done,path.length));body={x:q.x,y:floor(q.x,q.z),z:q.z};wheels=api.drives(body,Math.atan2(-q.dx,-q.dz));wheels.follow(route.line)}
+    else if(wheels.line!==route){wheels.follow(route.line)}
+    wheels.line=route;body.y=floor(body.x,body.z)
+    wheels.go(cruise,dt);v=Math.abs(wheels.v);done=Math.max(0,path.length-wheels.left)
+    if(wheels.left<1.2&&v<.3)done=path.length
+    held=v<.3?held+dt:0
+  }
   function step(dt){
+    if(api.drives&&route)return roll(dt)
     const list=api.around?.()||[],q=path.at(done),y=floor(q.x,q.z),ghost=done<ghostTo
     const look=(o,l=list,reach)=>room(path,done,l,{aside:o,y,ghost,reach})
     let r=look(aside,passing?list.filter(o=>o!==passing):list)
@@ -331,7 +343,7 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
     if(act==='pass'){passing=by;out=way}
     if(act==='ghost'){ghostTo=done+2.3+r.gap+9;held=0}
   }
-  function getOut(note,full,q=path?at(done):{x:p.x,z:p.z,dx:0,dz:-1}){
+  function getOut(note,full,q=path?spot():{x:p.x,z:p.z,dx:0,dz:-1}){
     // B2039: the fare by card when it covers it, else what cash there is.
     const friend=pal,due=friend?0:full?quote:charge(quote,driven()),by=due>0?pay(stats,due,'taxi'):''
     const price=by?due:Math.min(stats.money,due)
@@ -360,6 +372,7 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
     // B976: the coming or waiting taxi as traffic sees it (town.update in main.js).
     get solid(){return car?[{x:car.position.x,y:car.position.y,z:car.position.z,a:car.rotation.y,ride:true,flow:true}]:[]},
     around:null,
+    drives:null,
     // B1016: whether a car's side would touch a wall at (x,z), from taxi-road.js.
     walled:null,
     // For the browser check: speed, held seconds, passing, driving through, what is ahead.
@@ -398,7 +411,7 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
       if(phase!=='wait')return
       const busy=ready()
       if(busy)return toast(busy)
-      const q=at(done)
+      const q=spot()
       if(!drive({x:q.x,z:q.z},pin,true)){clear();return toast('Takso ei leia sinna teed')}
       phase='ride';tries=base=next=v=0;timer=0
       dispose(car);car=null
@@ -431,7 +444,7 @@ export function taxis({p,stats,town,floor,root,toast,ready}){
       if(hold&&phase==='ride'){p.moving=false;p.speed=0;return true}
       timer+=dt
       if(phase==='come'||phase==='ride')step(dt)
-      const q=at(done)
+      const q=spot()
       if(phase==='ride'){
         Object.assign(p,{x:q.x,z:q.z,a:Math.atan2(-q.dx,-q.dz),moving:v>.1,speed:v});p.y=floor(q.x,q.z)+.09
         // The way's last bit past the main roads: once the pin's streets are in, the rest

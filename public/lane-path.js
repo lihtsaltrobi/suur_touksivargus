@@ -1,6 +1,8 @@
 // B1441: the line a car drives along the streets of its trip: in its own lane, over to another lane gradually where
 // the street grows wider or narrower, and round the corners in a curve at a slower speed.
 import {longTurn} from './long-turn-rules.js'
+import {tow} from './trucks-rules.js'
+import {specOf} from './drive-rules.js'
 const dir=(a,b)=>{const x=b[0]-a[0],z=b[1]-a[1],l=Math.hypot(x,z)||1;return [x/l,z/l]}
 const gap=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1])
 const dot=(u,v)=>u[0]*v[0]+u[1]*v[1]
@@ -17,9 +19,10 @@ export function thin(line,keep=()=>false,off=.15){
   return line.filter((p,k)=>stay.has(k))
 }
 const SHARP=.8,EASE=10
-// offset(leg): metres to the right of the street's centre line. closed: the last leg leads into the first. tows: B2369: a lorry with
-// that trailer takes the corners as long-turn-rules.js says.
-export function lanePath(legs,offset,closed=false,tows=null){
+// offset(leg): metres to the right of the street's centre line. closed: the last leg leads into the first. type: what drives there: its corners are as wide as
+// its wheels need them (B2388), and B2369: a lorry with a trailer takes them as long-turn-rules.js says.
+export function lanePath(legs,offset,closed=false,type='Car'){
+  const tows=tow[type]?type:null
   // Long legs in three, so that a change of lanes happens near the joints only.
   const parts=[]
   for(const l of legs){
@@ -76,7 +79,7 @@ export function lanePath(legs,offset,closed=false,tows=null){
   if(closed&&out.length>2){const p=join(out.at(-1),out[0]);if(Array.isArray(p)){out.at(-1).b=p;out[0].a=p}}
   const line=[];for(const l of out)for(const p of [l.a,l.b])if(!line.length||gap(line.at(-1),p)>.05)line.push(p)
   if(closed&&gap(line[0],line.at(-1))<.05)line.pop()
-  return eased(closed?thin([...line,line[0]]).slice(0,-1):thin(line),closed,tows&&((p,u,v,before,after)=>wide(tows,parts,p,u,v,before,after)))
+  return eased(closed?thin([...line,line[0]]).slice(0,-1):thin(line),closed,tows&&((p,u,v,before,after)=>wide(tows,parts,p,u,v,before,after)),specOf(type).tight*EASY)
 }
 // The street of the part that runs along d by p, as long-turn-rules.js wants it: from the line of the lane to its kerbs and its middle.
 function street(parts,p,d){
@@ -93,8 +96,10 @@ function wide(type,parts,p,u,v,before,after){
   const way=longTurn(type,{t:Math.atan2(u[0]*v[1]-u[1]*v[0],dot(u,v)),before,after,in:I,out:O})
   return way&&way.map(([x,y,f])=>f<1?[p[0]+u[0]*x-u[1]*y,p[1]+u[1]*x+u[0]*y,f]:[p[0]+u[0]*x-u[1]*y,p[1]+u[1]*x+u[0]*y])
 }
+// EASY: how much wider than with the wheels at their lock. FAR: m before and behind a corner at the most that it begins and ends.
+const EASY=1.08,FAR=9
 // The corners rounded off and driven slower: the third number of a point is the share of full speed.
-function eased(line,closed,wide=null){
+function eased(line,closed,wide=null,R=4.1){
   const out=[],n=line.length,at=i=>line[i]||closed&&line[(i+n)%n]
   // Most of a piece where the next corner is hardly one, else half of it.
   const room=(j,l)=>{const a=at(j-1),p=at(j),b=at(j+1);return Math.min(30,l*(!a||!b||dot(dir(a,p),dir(p,b))>.94?.9:.5))}
@@ -105,10 +110,11 @@ function eased(line,closed,wide=null){
     if(c>.94){out.push(p);continue}
     const far=wide&&wide(p,u,v,room(i-1,lu),room(i+1,lv))
     if(far){out.push(...far);continue}
-    const pace=c>.6?.75:.5,on=(d,w)=>[p[0]+w[0]*d,p[1]+w[1]*d],s=on(-Math.min(4.5,lu*.45),u),e=on(Math.min(4.5,lv*.45),v)
-    if(lu>22)out.push([...on(-11,u),.95])
+    // The narrowest place of this curve has the radius R.
+    const pace=c>.6?.75:.5,half=Math.acos(Math.max(-.99,c))/2,d=Math.min(FAR,Math.max(4.5,R*Math.sin(half)/Math.cos(half)**2)),on=(d,w)=>[p[0]+w[0]*d,p[1]+w[1]*d],s=on(-Math.min(d,lu*.45),u),e=on(Math.min(d,lv*.45),v)
+    if(lu>2*d+13)out.push([...on(-d-6.5,u),.95])
     for(let k=0;k<=4;k++){const f=k/4,g=1-f;out.push([g*g*s[0]+2*f*g*p[0]+f*f*e[0],g*g*s[1]+2*f*g*p[1]+f*f*e[1],pace])}
-    if(lv>22)out.push([...on(11,v),.95])
+    if(lv>2*d+13)out.push([...on(d+6.5,v),.95])
   }
   if(closed)out.push(out[0])
   return out

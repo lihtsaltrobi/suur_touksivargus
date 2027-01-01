@@ -51,6 +51,9 @@ export const DUR=[1.5,3],YAW=.12
 export const lateral=(from,to,u)=>from+(to-from)*(1-Math.cos(Math.PI*clamp(u)))/2
 export const lateralRate=(from,to,u,dur)=>u<=0||u>=1?0:(to-from)*Math.PI/2*Math.sin(Math.PI*u)/dur
 export const yawOf=(rate,v)=>clamp(Math.atan2(rate,Math.max(v,3)),-YAW,YAW)
+// m of road a move of d m over takes, steering gently (BEND: how much the way bends, 1/m).
+const BEND=.25
+export const roadFor=d=>Math.PI*Math.sqrt(Math.abs(d)/2/BEND)
 // The indicator: 1.5 blinks a second, as the hazard lights (accident-rules.js).
 export const blink=t=>((t*1.5)%1+1)%1<.5
 
@@ -225,6 +228,8 @@ export function frame(m,now,v,blocked){
   const dt=m.last<0?0:clamp(now-m.last,0,.8) // B1982: one far off is asked every half second or so (traffic-turns.js)
   m.last=now
   if(!m.sig||!m.checked){m.yaw=0;return m.shift}
+  // B2388: wheels need road to get over: as far as it has rolled, not as long as it has wanted to.
+  const road=roadFor(m.to-m.from),go=Math.max(1.5,v)*m.dur;if(now>m.start&&go<road)m.start+=dt*(1-go/road)
   m.u=clamp((now-m.start)/m.dur)
   const next=lateral(m.from,m.to,m.u)
   if(m.u<1&&blocked&&blocked(next-m.shift)){m.start+=dt;m.yaw=0;return m.shift}
@@ -236,6 +241,8 @@ export function frame(m,now,v,blocked){
 }
 // Whether the move has begun (past the blinking).
 export const moving=m=>!!m.sig&&m.checked
+// B2388: m/s at which one that stood behind something pulls out, with `gap` m before it.
+export const crawl=gap=>Math.max(0,Math.min(2.2,gap))
 // The car back in its own lane at once (between trips, held by the game).
 export function reset(m){m.shift=m.from=m.to=m.u=0;m.sig=0;m.kind=m.was='';m.slowFor=0;m.boost=1;m.yaw=0;m.checked=false}
 // c: {x, y, z, a, half, v, v0, gap, lead} the car now, its free gap and what is ahead (spacing.js clearance, ahead.p).

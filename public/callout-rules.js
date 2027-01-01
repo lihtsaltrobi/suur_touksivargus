@@ -14,10 +14,10 @@ import {crossing} from './police.js'
 // v: m/s on a straight street; time: seconds the drive should take, so that a call lasts what it did before B1790
 // (dev/callout-check.mjs compares); half: half its length, high: its top; stop: metres before the target it stands.
 export const units={
-  fire:{v:15,time:6.6,half:4.15,wide:1.25,high:3.1,stop:8},
-  ambulance:{v:20,time:3.1,half:2.45,wide:1,high:2.7,stop:3.5},
-  squad:{v:21,time:3,half:2.45,wide:1,high:2.7,stop:9},
-  patrol:{v:14,time:6.4,half:2.3,wide:.95,high:1.8,stop:9},
+  fire:{type:'Truck',v:15,time:6.6,half:4.15,wide:1.25,high:3.1,stop:8},
+  ambulance:{type:'Van',v:20,time:3.1,half:2.45,wide:1,high:2.7,stop:3.5},
+  squad:{type:'Van',v:21,time:3,half:2.45,wide:1,high:2.7,stop:9},
+  patrol:{type:'Car',v:14,time:6.4,half:2.3,wide:.95,high:1.8,stop:9},
 }
 export const VIEW=365 // metres past which the haze hides everything (main.js scene.fog)
 export const NEAR=30 // and nothing comes in nearer to a player than this
@@ -278,17 +278,36 @@ export function tripOf(line,v,{rest=false,half=2.4}={}){
 }
 // ---- One call as everybody plays it by the shared clock (seconds): coming, at work, and the way home.
 export const work={fire:9,ambulance:3} // seconds it stays there
-export const TURN=2.2 // seconds it takes to turn round before it drives off
+export const TURN=2.2 // seconds after it has set out for home from when on it may be gone once nobody looks
+// B2388: how long it has driven and worked by now: it stands while something is in its way. c.stops: [{at, go, over}] from then on it slows down to a stand
+// (go 0) or drives on (1), evenly over `over` seconds. The page that sent it says so to all (callout.js).
+export function elapsed(c,now){
+  let s=0,t=c.t0,rate=1,to=1,over=1
+  const upto=end=>{
+    const T=Math.max(0,end-t),r=Math.min(T,over),last=over>0?rate+(to-rate)*r/over:to
+    s+=(rate+last)/2*r+to*(T-r);rate=r<over?last:to;t=Math.max(t,end)
+  }
+  if(c.stops)for(const e of c.stops){if(e.at>=now)break;upto(e.at);to=e.go;over=e.over}
+  upto(now);return s
+}
 export const phaseOf=(c,now)=>{
-  const s=now-c.t0
+  const s=elapsed(c,now)
   return s<c.come.seconds?'come':s<c.come.seconds+c.stay?'work':'leave'
 }
-const swing=(a,b,f)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*f
+// B2388: the way home begins with its turning round in the street (vehicle-trip.js from).
 export function placeOf(c,now,out={}){
-  const s=now-c.t0,left=s-c.come.seconds-c.stay
+  const s=elapsed(c,now),left=s-c.come.seconds-c.stay
   if(left<=0||!c.back)return c.come.at(Math.min(s,c.come.seconds),out)
-  c.back.at(left-TURN,out)
-  if(left<TURN){const f=left/TURN;out.a=swing(c.come.at(c.come.seconds,{}).a,out.a,f*f*(3-2*f))}
+  return c.back.at(left,out)
+}
+// B2388: the rest of a way from `from` m on, `off` m to the right of itself round what stands `at` m along it: [[x, z, pace]].
+export function round(way,from,at,off,long=5){
+  const out=[],p={},steps=Math.max(2,Math.ceil((way.length-from)/1.5))
+  for(let i=0;i<=steps;i++){
+    const m=from+(way.length-from)*i/steps;way.on(m,p)
+    const near=m-at,f=near<-long-4?0:near<-long+2?(near+long+4)/6:near<long+1?1:near<long+8?1-(near-long-1)/7:0,o=off*f*f*(3-2*f)
+    out.push([p.x-p.dz*o,p.z+p.dx*o,f>0?Math.min(.45,p.pace):p.pace])
+  }
   return out
 }
 // A line as whole numbers for the wire: tenths of a metre, each from the one before, the pace in twentieths.
