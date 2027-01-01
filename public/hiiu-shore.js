@@ -62,7 +62,7 @@ export function tulejuht(s,{base,snow}){
 }
 // ---- The surfers' beach: a small hut of driftwood boards, the boards on their rack, a line of flags and the bench round the fire.
 const DECKS=[0xe9e3d2,0xd9573c,0x3f8fa8,0xf0b93a,0xe9e3d2,0x5aa469]
-export function surf(s,{base,snow,g}){
+export function surf(s,{base,snow,g,flag}){
   const W=ring(-2.1,2.1,-1.5,1.5),c=snow?SNOW:0x8a8f93;for(const k of 'senw'){const f=W[k],n=Math.round(f.l/.2);for(let i=0;i<n;i++)flat(s,f,i*f.l/n,(i+1)*f.l/n,-base,2.35+(k==='e'||k==='w'?.3:0),[0x9b9182,0xa89e8d,0x8b8274][Math.floor(s.r()*3)],.86+.24*s.r())}
   for(const [e,y0,y1] of [[1,2.3,2.85],[-1,2.85,2.3]]){if(e<0)continue;s.quad([-2.5,y0,2.2],[2.5,y0,2.2],[2.5,y1,-1.9],[-2.5,y1,-1.9],c,1);s.quad([-2.5,y1-.08,-1.9],[2.5,y1-.08,-1.9],[2.5,y0-.08,2.2],[-2.5,y0-.08,2.2],0x6b5f4e,.7)}
   door(s,W.s,1,0,.9,1.9,{trim:0x6b5f4e,tone:0x3f8fa8});flat(s,W.s,2.2,3.7,.95,1.9,0x2c3a42,1,.03);s.box(0x9b9182,.85,.9,1.72,1.7,.07,.4)
@@ -70,7 +70,7 @@ export function surf(s,{base,snow,g}){
   for(const u of [3.4,6.6]){const y=g(u,.6);s.pole(0x8b8472,[u,y-.3,.6],[u,y+1.55,.6],.06,5)}{const y=Math.max(g(3.4,.6),g(6.6,.6));s.pole(0x8b8472,[3.2,y+1.4,.6],[6.8,y+1.4,.6],.05,5);stop(s,5,.75,3.6,.7,y+1.9,0)
     DECKS.forEach((t,i)=>{const u=3.65+i*.52,n=8,l=2.15+.25*(i%3),P=(k,o)=>{const h=k/n,w=.27*Math.sin(Math.PI*Math.min(1,.12+h*.95))**.6;return [u+o*w,y-.02+h*l*.97,1.12-h*.42-l*.02]};for(let k=0;k<n;k++){s.quad(P(k,-1),P(k,1),P(k+1,1),P(k+1,-1),t,1.02);const B=q=>[q[0],q[1],q[2]-.06];s.quad(B(P(k,1)),B(P(k,-1)),B(P(k+1,-1)),B(P(k+1,1)),t,.7)}s.pole(0x4a4038,[u,y+.1,1.1],[u,y+l*.9,.73],.018,3)})}
   // Two flags that say where the current runs.
-  for(const [u,t] of [[-5.5,0xd03a2c],[9.5,0xd03a2c]]){const y=g(u,3);s.pole(0xd8d4c8,[u,y-.4,3],[u,y+4.2,3],.035,5);for(const f of [0,1]){const q=[[u,y+3.5,3],[u+1.05,y+3.6,3.12],[u+1.05,y+4.15,3.1],[u,y+4.15,3]];if(f)q.reverse();s.quad(...q,t,1)}stop(s,u,3,.14,.14,y+4,0)}
+  for(const [u,t] of [[-5.5,0xd03a2c],[9.5,0xd03a2c]]){const y=g(u,3);s.pole(0xd8d4c8,[u,y-.4,3],[u,y+4.2,3],.035,5);flag({at:[u,y+4.15,3],size:[1.05,.65],mast:.035,look:t,high:4});stop(s,u,3,.14,.14,y+4,0)}
   // The fire and the logs round it.
   {const u=-4.6,v=5.5,y=g(u,v);for(let i=0;i<9;i++){const a=i*.698;boulder(s,u+Math.cos(a)*.62,g(u+Math.cos(a)*.62,v+Math.sin(a)*.62)-.03,v+Math.sin(a)*.62,.28,snow)}for(let i=0;i<4;i++){const a=i*.8;s.pole(0x2b241e,[u-Math.cos(a)*.35,y+.06,v-Math.sin(a)*.35],[u+Math.cos(a)*.35,y+.14,v+Math.sin(a)*.35],.05,5)}
     for(const a of [.4,2.4,4.6]){const x=u+Math.cos(a)*1.9,w=v+Math.sin(a)*1.9,h=g(x,w)+.24,l=.95,p=-Math.sin(a)*l,q=Math.cos(a)*l;s.pole(snow?SNOW:0xa79f90,[x-p,h,w-q],[x+p,h,w+q],.22,7,1,true);s.pole(0xa79f90,[x+p,h,w+q],[x-p,h,w-q],.215,7,1,true);stop(s,x,w,1.9,.44,h+.22,Math.atan2(-q,p))}}

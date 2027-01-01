@@ -13,7 +13,7 @@ import {groundPaint,noise} from '../public/ground-paint-rules.js'
 import {Sheet} from '../public/old-farm-kit.js'
 
 const H={...Houses,...Yards,...Shore}
-const made=(h,snow)=>{const s=new Sheet();s.panes=[];s.stops=[];s.frame(0,0,0,0);H[h.draw||h.id](s,{base:.6,snow,g:()=>0,sign(){},lamp(){}});return s}
+const made=(h,snow)=>{const s=new Sheet();s.panes=[];s.stops=[];s.frame(0,0,0,0);H[h.draw||h.id](s,{base:.6,snow,g:()=>0,sign(){},lamp(){},flag(){}});return s}
 test('B2378 every house of Hiiumaa is drawn in summer and under snow, and is solid where it looks it',()=>{
   for(const h of P.list)for(const snow of [false,true]){
     const s=made(h,snow);assert.ok(s.triangles>140&&s.triangles<60000,h.id+' '+s.triangles);assert.ok(s.at.every(Number.isFinite)&&s.colours.every(Number.isFinite),h.id)

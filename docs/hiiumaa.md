@@ -17,6 +17,7 @@ The places one drives to on the island (B2378): Ristimägi, Kassari with Sääre
 | `public/lighthouse-rules.js`, `public/lighthouse-art.js`, `public/lighthouse.js` | the three lighthouses one goes up |
 
 * A new house is a line in `houses` and a function of the same name (or of the name in `draw`). `u` along the front, `v` out of it, `y` up from its floor. `tests/hiiumaa.test.mjs` compares the drawing with the solids.
+* A flag on a pole: `flag({at, size, mast, look, high})` of what the function is given (`docs/cloth.md`).
 * A board is a line in `boards`. No jokes about the dead: Ristimägi and the chapel are told plainly.
 
 ## Crosses of the players
@@ -29,7 +30,7 @@ Ristimägi has some 1100 crosses of its own. A player takes two sticks from a he
 
 ## Tahkuna
 
-By the lighthouse stands the memorial to the children who were lost with the ferry Estonia. Nothing else of the game belongs there: no work, no mission, no joke, no points, no board and no mark on the map within 100 m; a test holds the boards, houses and marks to it. Its bell sounds now and then in a strong wind, as it does.
+By the lighthouse stands the memorial to the children who were lost with the ferry Estonia. Nothing else of the game belongs there: no work, no mission, no joke, no points, no board and no mark on the map within 100 m; a test holds the boards, houses and marks to it. `public/hushed-rules.js` names the place: within 120 m nobody asks for a favour, no small job begins and nobody paints on a wall (the server refuses it too). Another quiet place is a line there. Its bell sounds now and then in a strong wind, as it does.
 
 ## For missions
 

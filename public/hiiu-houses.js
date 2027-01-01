@@ -1,5 +1,6 @@
 // B2378: the houses of Hiiumaa outside Kärdla, each in its own frame (hiiu-place.js lots: u along its front, v out of it, y up from its floor). Drawn from the parts of
 // town-kit.js. env: {base: how deep the foot goes, snow, g(u,v): the ground there, sign, lamp}. Pure geometry: no three.js; tests/hiiumaa.test.mjs.
+import {estonia} from './flags-rules.js'
 import {thatch,stoneFence,colours} from './old-farm-kit.js'
 import {SNOW,ring,flat,plate,pane,arched,door,steps,stop,chimney,spread,tub} from './town-kit.js'
 import {cross} from './hiiu-things.js'
@@ -113,7 +114,7 @@ export function mansard(s,[u0,u1,v0,v1],rings,{tone=TILES,snow=false,row=.72,col
   const [y,i]=rings[0],U=P(y-.03,i);s.quad(U[3],U[2],U[1],U[0],0x9a9382,.72)
 }
 const cornice=(s,W,y)=>{for(const k of 'senw'){const f=W[k];plate(s,f,-.18,f.l+.18,y-.42,y-.2,STUCCO,.18,.96);plate(s,f,-.32,f.l+.32,y-.2,y,STUCCO,.34,1)}}
-export function mois(s,{base,snow,g}){
+export function mois(s,{base,snow,g,flag}){
   const B=[-21.6,23.9,-17,2.7],W=ring(...B),F=.9,top=F+8.1,mid=1.15,o={trim:FRAME,rim:.12,cols:2,rows:3}
   for(const k of 'senw'){const f=W[k];washed(s,f,0,f.l,-base,F,0xd2ccbd,.07,.3);washed(s,f,0,f.l,F,top,STUCCO,0,.03)}
   // Thirteen bays, the middle three stand a little forward under the pediment.
@@ -158,7 +159,7 @@ export function mois(s,{base,snow,g}){
     const V=10.2;for(let j=0;j<4;j++){const u=mid+e*(5.6+j*2.6),y=g(u,V);s.box(0x9c9686,u,y+.2,V,2.6,.95,.55,0,0,.9+.12*s.r());stop(s,u,V,2.6,.55,y+.65,0)}const u=mid+e*4.3,y=g(u,V);s.box(0x8f897a,u,y+.5,V,.85,1.5,.85);s.box(0xa8a294,u,y+1.3,V,1.05,.16,1.05);stop(s,u,V,.85,.85,y+1.35,0)}
   // The clipped hedge before the court, a gap for the way in; the pole for the flag.
   for(const e of [-1,1])for(let j=0;j<9;j++){const u=mid+e*(4.2+j*3),V=27.5,y=g(u,V);s.box(snow?0xdfe6e6:0x3f5f33,u,y+.55,V,3.04,1.5,1,0,0,.85+.25*s.r(),.06);stop(s,u,V,3,.9,y+1.2,0)}
-  {const u=mid-8,V=16,y=g(u,V);s.pole(0xe9e7e0,[u,y-.3,V],[u,y+11,V],.06,6);stop(s,u,V,.2,.2,y+10,0)}
+  {const u=mid-8,V=16,y=g(u,V);s.pole(0xe9e7e0,[u,y-.3,V],[u,y+11,V],.06,6);flag({at:[u,y+10.9,V],size:[2.2,1.4],mast:.06,look:estonia,high:11});stop(s,u,V,.2,.2,y+10,0)}
 }
 // A dormer in the steep part of a mansard: a small window under an arched tin roof.
 function luke(s,[u0,u1,v0,v1],k,c,y,snow){

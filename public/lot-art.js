@@ -16,7 +16,7 @@ export function* layHouse(t,s,h,draw,snow){
   const feet=h.parts.flatMap(([a,b,c,d])=>[[a,c],[b,c],[b,d],[a,d],[(a+b)/2,c],[(a+b)/2,d]]).map(([u,v])=>{const q=at(h,u,v);return t.height(q.x,q.z)});if(!feet.length)feet.push(t.height(h.x,h.z))
   const up=Math.max(...feet),base=up-Math.min(...feet)+.5
   const g=group(t.g,h.x,up,h.z,h.a),panes=s.panes=[],stops=s.stops=[]
-  const env={base,snow,flag:o=>flag({on:g,...o}),g:(u,v)=>{const q=at(h,u,v);return t.height(q.x,q.z)-up},lamp:(u,y,v,W,H,D,c=0xffdca6)=>lit(g,c,LAMP,u,y,v,W,H,D),
+  const env={base,snow,flag:o=>flag({on:t.g,from:g,...o}),g:(u,v)=>{const q=at(h,u,v);return t.height(q.x,q.z)-up},lamp:(u,y,v,W,H,D,c=0xffdca6)=>lit(g,c,LAMP,u,y,v,W,H,D),
     sign:(text,u,y,v,w,high,bg,fg,turn=0)=>{sign(g,text,u,y,v,w,high,bg,fg).rotation.y=turn}}
   s.frame(h.x,up,h.z,h.a);draw(s,env)
   if(late())yield
