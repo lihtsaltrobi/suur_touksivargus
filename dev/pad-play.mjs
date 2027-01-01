@@ -20,6 +20,8 @@ export async function join(page,url,h=hand(page)){
   await step('place');await sleep(300);await h.press('Menu',90,500)
   await page.waitForFunction(async()=>{const g=window.g??=await import('./game.js');return g.net?.online&&!document.body.classList.contains('joining')&&g.G.elapsed>3},null,{timeout:120000,polling:300})
   await page.evaluate(async()=>{window.test=g.testObject();window.cut=await import('./cutscene.js');setInterval(()=>{g.p.input=g.net.now();g.stats.health=100;if(cut.active()&&!window.watching)cut.stop('pad')},300)})
+  // B2423: the loading screen stays till the ground about the player is built
+  await page.waitForFunction(()=>![...document.querySelectorAll('body *')].some(e=>!e.children.length&&/ruutu valmis/.test(e.textContent)&&e.getClientRects().length),null,{timeout:120000,polling:500});await sleep(700)
   return name
 }
 
