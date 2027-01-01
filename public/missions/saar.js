@@ -3,7 +3,7 @@
 import {some,cast} from '../series-hiiumaa.js'
 import {ofShore,aimOf} from '../mission-lights.js'
 const P=(x,z,a)=>({x,z,...a!==undefined&&{a}}),six=q=>Array(6).fill(q),h='hilja',A='arved',M='meeta',J='juss',K='kaarel',k='kand',b='parun',o='tornioie'
-const shore={x:-113640,z:47545,out:[-.578,-.816]},S=(u,v,a)=>{const q=ofShore({shore},u,v);return P(Math.round(q.x*10)/10,Math.round(q.z*10)/10,...a===undefined?[]:[a+aimOf({shore})])} // u along the beach, v towards the sea; a 0 looks out
+const shore={x:-113756.5,z:47594.9,out:[-.578,-.816]},S=(u,v,a)=>{const q=ofShore({shore},u,v);return P(Math.round(q.x*10)/10,Math.round(q.z*10)/10,...a===undefined?[]:[a+aimOf({shore})])} // u along the beach, v towards the sea; a 0 looks out
 // What stands in the yard behind the dunes: [id, vehicle, colour].
 const fleet=[['karu','Tractor',0x3f7d4a],['rattur','Sidecar',0x5a6a58],['kast','Hiiluks',0x3f6f8f],['buss','Van',0xf2c94c],['auto','Car',0xb23a2f],['traks','Tractor',0xb8862f],['kaubik','Van',0xe8e8e8],['teine','Car',0x4a6f9a]]
 const yard=fleet.map((_,i)=>S(-24.5+i*7,-100,0)),cars=fleet.map(([id,type,color],i)=>({id,type,color,...yard[i]})),rider={id:'algus',type:'Sidecar',color:0x5a6a58,...P(-113694,47629,-1)}

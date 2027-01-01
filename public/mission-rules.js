@@ -116,7 +116,7 @@ export function faults(def){
     if(s.cp&&!at(s.cp))no('step '+s.id+' cp')
     for(const d of s.do||[])if(d.reach!==undefined&&!(d.reach>=M.reach&&d.reach<=1500))no('step '+s.id+' reach')
     if((s.hour??def.hour)!==undefined&&!((s.hour??def.hour)>=0&&(s.hour??def.hour)<24))no('step '+s.id+' hour')
-    if(s.sky!==undefined&&!Object.hasOwn(weathers,s.sky))no('step '+s.id+' sky')
+    if((s.sky??def.sky)!==undefined&&!Object.hasOwn(weathers,s.sky??def.sky))no('step '+s.id+' sky')
     for(const c of s.cars||[])if(!/^[a-z]{1,8}$/.test(c.id||'')||!c.type||!at(c)||!Number.isFinite(c.a))no('step '+s.id+' car '+c.id)
     for(const k of ['tram','parked'])if(s[k]!==undefined&&!isSpecial(s[k]))no('step '+s.id+' '+k)
     if((s.do||[]).some(d=>d.kind==='aisle')&&!s.tram)no('step '+s.id+' aisle without a tram')

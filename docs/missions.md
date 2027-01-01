@@ -207,7 +207,7 @@ More fields, of a mission, a step or a part:
 - `answer`: `secs` (then the option with `wait` counts: silence), `listen: true` (the first question waits for the part's `talk`).
 - `stray`: `look: 'koer'` with `name`, `power`, `flat`, `verb` runs as a dog.
 
-- `hour`: the time of day for those who are in the mission, on their own pages only. Buses, shops and jobs keep the city's clock (`G.clock`).
+- `hour`: the time of day for those who are in the mission, on their own pages only. Buses, shops and jobs keep the city's clock (`G.clock`). `sky` does the same for the weather; a step's own goes before the mission's.
 - `cars: [{id, type, x, z, a, color}]`: a car that stands ready during the step (`server/mission-cars.mjs`). A wrecked or lost one comes again.
 - `show: [{thing, at, when?}]`: things that only stand there. `lumi` is a patch of snow lying on the slope, so there is snow in any season.
 - `up` of somebody in `stand`: metres above the ground, for a balcony.
