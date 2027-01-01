@@ -14,6 +14,7 @@ import * as K from './old-village-kit.js'
 import * as P from './island-place.js'
 import {castle,lanterns,litPanes} from './castle-art.js' // B2276
 import {bodies,floorOf} from './castle-rules.js'
+import {works,wayIn} from './island-work-rules.js'
 
 export const sails=new Map() // mill id -> {mesh, x, z} while its tile stands
 const pale=0xe4dec6,dark=0x2b2a2c
@@ -76,7 +77,8 @@ floors.push(function*(t){
   if(village){
     // The stone fences stand two metres off a way, with gaps where another way or a house is and every so often for a gate.
     const ways=t.ways.filter(w=>w.width<9&&w.line.some(([x,z])=>P.fenced(x,z))),houses=(t.blocks||[]).map(b=>b.line)
-    const free=(x,z,me)=>own(x,z)&&P.fenced(x,z)&&!ways.some(w=>{const r=w.width/2+(w===me?1.6:2.4);for(let i=1;i<w.line.length;i++){const [a,b]=w.line[i-1],[c,d]=w.line[i],l=(c-a)**2+(d-b)**2||1,k=Math.max(0,Math.min(1,((x-a)*(c-a)+(z-b)*(d-b))/l));if(Math.hypot(x-a-(c-a)*k,z-b-(d-b)*k)<r)return true}return false})&&!houses.some(l=>within(l,x,z)||l.some(([u,v])=>Math.hypot(u-x,v-z)<1.6))
+    const gates=works.filter(q=>P.fenced(q.at.x,q.at.z)).flatMap(q=>wayIn(q.at,t.ways)) // B2276: open towards who asks for help behind it
+    const free=(x,z,me)=>own(x,z)&&!gates.some(([u,v,r])=>Math.hypot(x-u,z-v)<r)&&P.fenced(x,z)&&!ways.some(w=>{const r=w.width/2+(w===me?1.6:2.4);for(let i=1;i<w.line.length;i++){const [a,b]=w.line[i-1],[c,d]=w.line[i],l=(c-a)**2+(d-b)**2||1,k=Math.max(0,Math.min(1,((x-a)*(c-a)+(z-b)*(d-b))/l));if(Math.hypot(x-a-(c-a)*k,z-b-(d-b)*k)<r)return true}return false})&&!houses.some(l=>within(l,x,z)||l.some(([u,v])=>Math.hypot(u-x,v-z)<1.6))
     for(const w of ways)for(const e of [-1,1]){
       let run=[],n=0
       const flush=()=>{if(run.length>3){K.dryWall(s,run,ground,1.05,snow);for(let i=0;i+1<run.length;i+=2){const [a,b]=run[i],[c,d]=run[Math.min(run.length-1,i+2)];add((a+c)/2,(b+d)/2,Math.hypot(c-a,d-b),.75,ground((a+c)/2,(b+d)/2)+1,Math.atan2(b-d,c-a))}}run=[]}

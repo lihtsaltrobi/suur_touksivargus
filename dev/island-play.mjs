@@ -12,14 +12,15 @@ export async function play(c,id){
   const islands=()=>page.evaluate(()=>{const i=test.islands,r=i.run;return {id:r?.w.id||'',n:r?.n||0,held:!!r?.held,aboard:!!r?.aboard,left:r?.left||0,to:r&&{x:i.target().x,z:i.target().z},money:g.stats.money,hitch:g.p.hitch||null,at:Object.fromEntries([...i.here].map(([k,o])=>[k,{x:o.g.position.x,z:o.g.position.z}]))}})
   // What is on the road ahead, in metres, and how fast it goes: cars, people and animals of the page.
   const ahead=()=>page.evaluate(()=>{const was=window.__was||=new Map(),now=performance.now();let best=99,v=0,on=false,free=true;const q=g.p,s=Math.sin(q.a),k=Math.cos(q.a);for(const t of g.town.tiles.values())for(const c of t.cars||[]){const o=c.actor?.position;if(!o||c.stolen||Math.hypot(o.x-q.x,o.z-q.z)>80)continue;const w=was.get(c)||was.set(c,{x:o.x,z:o.z,t:now,v:0}).get(c);if(now-w.t>250){w.v=Math.hypot(o.x-w.x,o.z-w.z)/(now-w.t)*1000;w.x=o.x;w.z=o.z;w.t=now}const dx=o.x-q.x,dz=o.z-q.z,f=-dx*s-dz*k,r=dx*k-dz*s;const meets=Math.cos(c.actor.rotation.y-q.a)<-.3;if(f>-4&&f<55&&r<-1.2&&r>-6&&Math.abs(o.y-q.y)<3&&(meets||f<16))free=false;if(f>0&&f<70&&Math.abs(r)<(meets?f<25?2.4:1.5:2)&&Math.abs(o.y-q.y)<3&&f-4.5<best){best=f-4.5;v=w.v;on=meets}}return {d:best,v,on,free}})
-  async function ride(to,{top=21,near=12,stop=()=>false}={}){
+  async function ride(to,{top=16,near=12,stop=()=>false}={}){
     let p=await see();const road=await way(p,to,Math.max(1500,far(p,to)*2));if(!road)return 'no road'
-    const line=rounded(dense(rightOf(road,1.9))),s={i:0};let still=0,back=0,wait=0,past=0,moved=Date.now(),tries=0,tried={x:0,z:0},n=0,a={d:99,v:0},t=Date.now(),told=t;const most=long(road)/6*1000+120000
+    const line=rounded(dense(rightOf(road,1.6))),s={i:0};let still=0,back=0,wait=0,past=0,moved=Date.now(),tries=0,tried={x:0,z:0},n=0,a={d:99,v:0},t=Date.now(),told=t;const most=long(road)/6*1000+120000
     console.log('     '+(long(road)/1000).toFixed(1)+' km to '+(to.name||id))
     // Onto the line where it is nearest.
     {let b=Infinity;for(let i=0;i<Math.min(line.length,40);i++){const d=Math.hypot(line[i][0]-p.x,line[i][1]-p.z);if(d<b){b=d;s.i=i}}}
     while(Date.now()-t<most){
       p=await see();if(!p.ride){await pic('kukkus');await h.rest();return 'fell off at '+p.x.toFixed(0)+','+p.z.toFixed(0)}
+      if(/romu/.test(p.prompt)){await pic('romu');await h.rest();return 'a wreck at '+p.x.toFixed(0)+','+p.z.toFixed(0)}
       if(far(p,to)<near||stop(p)){await h.rest();for(let i=0,v;i<90&&Math.abs(v=(await see()).speed)>.4;i++){await h.drive(v>0?-1:1,0);await sleep(35)}await h.rest();return ''}
       if(n++%4===0)a=await ahead()
       // Behind something that stands: round it on the left once nobody comes there, and the next time by the verge; for one that comes, a little back.
@@ -29,7 +30,7 @@ export async function play(c,id){
       if(Math.abs(p.speed)>=.5)moved=Date.now();const long=Date.now()-moved>25000;if(long){moved=Date.now();console.log('     stands long: '+JSON.stringify(a));await pic('seisab');await h.drive(-1,0);await sleep(1700);await h.rest();await sleep(400)}
       if(long||wait>45&&a.free){if(far(p,tried)>40){tries=0;back=0;tried={x:p.x,z:p.z}}const aside=[3.5,5.5,-4,7,-6][tries++%5];wait=0;past=Date.now()+9000;console.log('     round what stands on the road at '+p.x.toFixed(0)+','+p.z.toFixed(0)+' · '+a.d.toFixed(1)+' m ahead');await pic('ees');for(let i=s.i+1;i<Math.min(line.length-2,s.i+14);i++){const [x,z]=line[i],[u,v]=line[i+1],l=Math.hypot(u-x,v-z)||1,m=aside*Math.min(1,(i-s.i)/3,(s.i+14-i)/4);line[i]=[x+(v-z)/l*m,z-(u-x)/l*m]}}
       const clear=past>Date.now()?4:a.on?Math.max(0,(a.d-5)*.5):Math.max(0,a.v+(a.d-9)*.5)
-      const d=along(line,p,s,{top:Math.min(top,clear),ahead:3.5,grip:2.6})
+      const d=along(line,p,s,{top:Math.min(top,clear),ahead:3.5,grip:2})
       if(d.left<2&&far(p,to)<250){await h.rest();for(let i=0,v;i<90&&Math.abs(v=(await see()).speed)>.4;i++){await h.drive(v>0?-1:1,0);await sleep(35)}await h.rest();return ''}
       // Against something: back a little and on.
       still=Math.abs(p.speed)<.25&&(a.d>14||past>Date.now())?still+1:0
