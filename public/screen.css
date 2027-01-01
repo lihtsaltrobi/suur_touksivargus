@@ -183,7 +183,7 @@ body:not(.touch) #tasks>#jobStep>span{flex:1 0 100%}
 /* ---- What somebody says stands over the head, and the tip points at it (B2361). The pavement's own talk (chats-bubble.js) is small;
    what is said to the player has the speaker's name over it (talk.js, question.js). */
 :is(#talkBubble,#askSays,.chatsBubble){position:fixed;left:0;top:0;pointer-events:none;width:max-content;margin-top:-10px;padding:.4em 1.1em .5em;color:#fff;font:700 var(--hud)/1.35 DM,Arial}
-:is(#talkBubble,#askSays,.chatsBubble)::before{content:"";position:absolute;z-index:-1;inset:0;background:var(--solid);clip-path:var(--slant)}
+:is(#talkBubble,#askSays,.chatsBubble,#laid button,#laid p)::before{content:"";position:absolute;z-index:-1;inset:0;background:var(--solid);clip-path:var(--slant)}
 :is(#talkBubble,#askSays,.chatsBubble)::after{content:"";position:absolute;left:calc(50% + var(--tip,0px));top:100%;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top:10px solid var(--solid)}
 :is(#talkBubble,#askSays) b{display:block;color:var(--gold);font-size:.85em}
 #talkBubble{z-index:1;white-space:nowrap}
@@ -214,6 +214,22 @@ body.cutscene .chatsBubble{visibility:hidden}
   .touch #askMenu,.touch #askMenu.many{bottom:8px;max-width:46vw;max-height:calc(100vh - 110px)}
   .touch #talkMenu{bottom:72px;max-width:44vw}
 }
+
+/* ---- The names of what lies on a counter (laid-out.js): a stem down to the thing, a dot where a name has no room. Gold: the one
+   meant. Mint: the next press pays. */
+#laid{position:fixed;inset:0;z-index:2;pointer-events:none;font:700 calc(var(--hud)*.85)/1.25 DM,Arial}
+:is(#laid button,#laid p){position:absolute;left:0;top:0;width:max-content;max-width:min(20em,72vw);margin:0;padding:.3em 1em .35em;text-align:center}
+#laid button{pointer-events:auto;touch-action:none;--on:var(--solid)}#laid button::before{background:var(--on)}#laid button:hover{color:#fff}
+#laid button b,#laid button span{display:block}#laid button span{display:none;font-size:.88em}
+#laid button.no{color:var(--dim)}
+#laid button.on,#laid button.on:hover{--on:var(--gold);padding:.4em 1.2em .45em;font-size:1.2em;color:var(--ink)}#laid button.on span{display:block}#laid button.sure{--on:var(--mint)}
+#laid button.on.no,#laid button.on.no:hover{--on:var(--line);color:#fff}
+#laid button::after{content:"";position:absolute;left:50%;top:100%;height:var(--stem,0);margin-left:-1px;border-left:2px solid var(--on)}
+#laid button.dot{width:44px;height:44px;padding:0}#laid button.dot>*,#laid button.dot::after{display:none}
+#laid button.dot::before{inset:14px;border:2px solid var(--ink);border-radius:50%;background:var(--gold);clip-path:none}.touch #laid button.dot::before{inset:12px}
+#laid p{max-width:min(30em,90vw);padding:.35em 1.2em .45em;font-weight:600;line-height:1.35;text-wrap:balance}#laid p b{display:block;font-weight:800;color:var(--gold)}
+#laid p.slide::after{content:"Libista sõrm üle kauba";display:block;color:var(--gold)}
+body.cutscene #laid,.asking #laid{display:none}
 
 /* ---- With a question open, a scene or a lift the rest steps back. */
 .touch.asking :is(#pad .side,#notes),.touch.inLift #tasks,.asking #area{visibility:hidden}

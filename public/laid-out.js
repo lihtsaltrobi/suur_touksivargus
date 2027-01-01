@@ -109,7 +109,7 @@ onDrawn(21,()=>{
     if(t.on!==on){t.on=on;t.b.classList.toggle('on',on);t.b.classList.remove('dot');t.dot=false;t.w=0}
     if(on&&t.armed!==armed(now)){t.armed=armed(now);t.b.classList.toggle('sure',!!t.armed);t.line.textContent=t.armed?'E veel kord · maksan':o.line;t.w=0}
     if(!on&&t.armed){t.armed=false;t.b.classList.remove('sure');t.line.textContent=o.line;t.w=0}
-    if(!t.w){t.w=t.b.offsetWidth;t.h=t.b.offsetHeight;if(!t.dot)t.wide=t.w}
+    if(!t.w){t.w=t.b.offsetWidth;t.h=t.b.offsetHeight;if(!t.dot){t.wide=t.w;if(!on&&t.h)set.step=t.h+2}}
     if(o.at.isObject3D&&!o.at.userData.still){ // it rises a little; put back when it is let go
       const had=set.up.get(o.at)||0,to=had+((on?.06:0)-had)*.25
       if(Math.abs(to-had)>1e-4){o.at.position.y+=to-had;set.up.set(o.at,to)}
@@ -125,13 +125,13 @@ onDrawn(21,()=>{
   }
   // The names stand in up to three rows with a stem down to their thing, the one meant over them all.
   const me=boxes.find(b=>b.on),keep=rowsOf(boxes.filter(b=>!b.on),me?.x??set.state.id,H<500?2:3),up=me?Math.max(-1,...[...keep].map(([id,r])=>{const b=boxes.find(b=>b.id===id);return Math.abs(b.x-me.x)<(b.w+me.w)/2+4?r:-1})):-1
-  let top=H
+  let top=H;const step=set.step||27 // a row is as high as the letters make it (a television's are larger)
   for(const b of boxes){
-    const row=b.on?up+1:keep.get(b.id),dot=row===undefined,lift=b.on?34+up*27+(up>=0?27:0)-(up>=0?14:0):dot?0:row*27
+    const row=b.on?up+1:keep.get(b.id),dot=row===undefined,lift=b.on?up<0?7:20+(up+1)*step:dot?0:row*step
     if(b.t.row!==lift){b.t.row=lift;b.t.b.style.setProperty('--stem',Math.max(0,lift-8)+'px');b.t.b.style.zIndex=b.on?5:dot?4:3-row}
     if(b.t.dot!==dot){b.t.dot=dot;b.t.b.classList.toggle('dot',dot)}
-    b.t.b.style.transform='translate('+b.x.toFixed(1)+'px,'+(b.y=Math.max(b.t.h+8,b.y+(dot?26:-lift))).toFixed(1)+'px) translate(-50%,-100%)'
-    top=Math.min(top,b.y-b.t.h)
+    b.t.b.style.transform='translate('+b.x.toFixed(1)+'px,'+(b.y=Math.max(b.t.h+8,b.y+(dot?38:-lift))).toFixed(1)+'px) translate(-50%,-100%)'
+    top=Math.min(top,b.y-(dot?30:b.t.h))
   }
   // Said until a finger has done it once.
   const hint=!knows&&keep.size<boxes.length-(me?1:0)&&document.body.classList.contains('touch')
