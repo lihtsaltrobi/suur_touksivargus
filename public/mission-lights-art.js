@@ -10,6 +10,8 @@ import {sample} from './mission-cast.js'
 import {fires} from './light-kit.js'
 import {markOf,stands} from './mission-lights.js'
 import * as sound from './sound.js'
+import {deckAt} from './boats.js'
+import {ride,surface} from './boat-rules.js'
 import {p,outside,distance,floor} from './game.js'
 
 const idle=0xffd34d,near=0xffffff,right=0x5ef08a
@@ -36,7 +38,7 @@ function ferry(into){
   for(const [c,x,y,z,k] of [[0xfff2cf,0,top+9,0,7],[0xff5a4d,-6.4,top+3,-9,4],[0x58e08a,6.4,top+3,-9,4],[0xffcf80,-7,top,0,15],[0xffcf80,7,top,0,15]]){const h=halo(c);h.position.set(x,y,z);h.scale.setScalar(k);if(k>10)h.material.opacity=.3;into.add(h)}
 }
 export const lightsArts={lights({d}){
-  const marks=[],ship=group(outside);let was=-1,next=0,made=false
+  const marks=[],ship=group(outside);let was=-1,next=0,made=false,sea=null
   const clear=()=>{for(const k of marks)if(k){fires.delete(k.fire);dispose(k.g);dispose(k.b)}dispose(ship)}
   return {
     cast:()=>[{i:0,x:ship.position.x,z:ship.position.z}],from:()=>ship.position,
@@ -51,7 +53,7 @@ export const lightsArts={lights({d}){
       })
       const n=s.lit.filter(Boolean).length;if(was>=0&&n>was)sound.ping();was=n
       if(!made&&ready('ships')){made=true;ferry(ship)} // its model comes the first time it is asked for
-      const o=sample(0,now,0);ship.visible=!!o;if(o){ship.position.set(o.x,.1+.35*Math.sin(time*.8),o.z);ship.rotation.set(.012*Math.sin(time*.7),o.a,.035*Math.sin(time*.9))}
+      const o=sample(0,now,0);if(o&&sea===null){const q=deckAt(o.x,o.z)-ride+surface;if(Number.isFinite(q))sea=q}ship.visible=!!o&&sea!==null;if(ship.visible){ship.position.set(o.x,sea+.1+.35*Math.sin(time*.8),o.z);ship.rotation.set(.012*Math.sin(time*.7),o.a,.035*Math.sin(time*.9))}
     },clear
   }
 }}
