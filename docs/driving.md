@@ -77,6 +77,9 @@ is in its lane. No hole is dug in a junction (`suits`).
 - `tests/driving-places.test.mjs`: two minutes of the traffic in the centre, Lasnamäe, on the Muuga road and in Rakvere, round fences too.
 - `node dev/jam-sim.mjs --at kristiine --minutes 5 --starts 4 [--works 3] [--strict]`: how long anybody stands, who moved as no wheels could, and who was in another.
 - `node dev/driving-check.mjs --url …`: the same measure in a real page with films; `--pair` compares two pages.
+  `--scenes koik` watches the whole traffic with sirens sent all the time and fails when two bodies are in one another for more than 5 pictures.
+
+Still open: where a bus's line runs about 2.1 m beside the lane of the cars (centre, 584,617) a bus rubs along a car that stands there, and `koik` fails for it.
 
 ## What it costs
 
@@ -86,6 +89,8 @@ One picture of a street with 25 cars (road-art.js ticks, clearing, lights; old a
 | --- | --- |
 | free traffic | 1.4–1.5 times the old one's time |
 | a car left across the lane, queues on both sides | about twice |
+
+Measured before every car also looked whom its own body comes to; that look has not been measured.
 
 Rolling a body on for one picture (`drive`) costs a few path lookups; a look round with a trial drive (`look` and `roomOn`) is the dear part, so only a car that is hindered, or
 goes over to another line, does it, and the next try of a line waits half a second. Cars out of the picture and over 60 m away stay points on their line, as before.
