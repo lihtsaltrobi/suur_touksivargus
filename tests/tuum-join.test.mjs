@@ -149,6 +149,13 @@ test('B2302 a core that fails leaves the tile to the page, which makes the same 
   }
   assert.equal(said.length,1,said.join('\n'));assert.match(said[0],/left a tile to the page/)
 })
+// 01.01.2027: in the browser a shape told in the middle of it made WebAssembly's memory grow: the list was gone, and the core was asked no more until the page was loaded again.
+test('a new shape that makes the core\'s memory grow harms no list',{skip:skip||!existsSync(at('public/tuum/tuum.wasm'))},async()=>{
+  const core=usable(await fromWasm(readFileSync(at('public/tuum/tuum.wasm')))),cells=new Map([['0,0',[{length:27,a:new Float64Array(27)}]]])
+  const before=core.calls.join_new&&core.floats(0,1).buffer.byteLength,big=new T.SphereGeometry(1,900,900)
+  const [lists,said]=await told2(()=>done(wallLists(core,cells,[big,new T.BoxGeometry()])))
+  assert.ok(core.floats(0,1).buffer.byteLength>before,'it did grow');assert.deepEqual(said,[]);assert.equal(lists.length,1);assert.equal(lists[0].count,1)
+})
 // A real tile as the server sends it (without the network, which only heights and live streets need), with its verge furniture every 25 m of a street.
 async function realTile(i,j){
   const X=i*300,Z=j*300,got=structuredClone(await data('tile',i,j)),{ways,reach,beyond}=got,blocks=(got.blocks||[]).map(b=>({...b,h:b.h||9}))

@@ -234,7 +234,9 @@ function* wallParts(core,cells,shapes,keep,{apart=core.kind==='native'}={}){
   if(!lists.length)return []
   let size=0;for(const {l} of lists)size+=l.length
   const job=new Job(core,1,size,lists.length*2,keep.length*3)
-  job.list(1).set(lists.flatMap(({kind,l})=>[plainOf(core,shapes[kind],0),l.length/KIT]))
+  // The shapes first: a new one may make the core's memory grow, and the window on the job's list would be empty before it is written.
+  const marks=lists.flatMap(({kind,l})=>[plainOf(core,shapes[kind],0),l.length/KIT])
+  job.list(1).set(marks)
   job.list(2).set(keep.flatMap(k=>[k[0],k[1],k[2]===undefined?0:k[2]]))
   let at=0
   for(const {l} of lists){if(late())yield;job.list(0).set(l.a.subarray(0,l.length),at);at+=l.length}
