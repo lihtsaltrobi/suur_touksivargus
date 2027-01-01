@@ -152,7 +152,11 @@ onSetup(()=>{
   body=el('div');body.id='mapSideBody'
   box=el('div','shut',head,row,body);box.id='mapSide';box.lang='et';box.setAttribute('role','region');box.setAttribute('aria-label','Nimekiri kaardi kõrval')
   $('big').after(box);pull()
-  w.map.side=side;w.map.step=step;w.map.back=()=>!!chosen&&(w.trip.untell(true),true)
+  w.map.side=side;w.map.step=step;w.map.back=()=>{
+    if(chosen){w.trip.untell(true);return true}
+    if(!document.body.classList.contains('padmenu')||w.map.free())return false
+    $('big').focus({preventScroll:true});return true // B2428: ○ from the panel, the bar or the search is back to the map
+  }
   let was=''
   w.map.opening=()=>{
     if(w.trip&&!w.trip.toldOf.includes(told))w.trip.toldOf.push(told) // the trip comes later than this

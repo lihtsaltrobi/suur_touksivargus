@@ -14,6 +14,7 @@ import {pad as connected} from './rumble.js'
 import {B,mark} from './pad-buttons.js'
 import {SIZE,COUNTRY,levelOf,scaleOf,wanted} from './map-ground-rules.js'
 import {scaled,fromCentre,panStep,wheelShift,edgeOf} from './map-rules.js'
+import {speed,grip,nearest as signNear,next as signNext,onward,glide,help,ZOOM as FAST} from './map-pad-rules.js'
 import {groups,groupOf,store,readOff,writeOff,namesAt,opening,fitted,short,laidOut,rankOf,from as near,taxiText,GATHER,gathered} from './big-map-rules.js'
 const $=id=>document.getElementById(id)
 const INK='#172233',GOLD='#ffca28',WHITE='#ffffff',MINT='#72f6ad',FONT="'DM Phone',DM,Arial,sans-serif"
@@ -71,12 +72,32 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
       const o=room(),u=X(s.x),v=Y(s.z);if(u<o.left+30||v>H-o.bottom-30||u>W-30||v<30)see(s)
     },
     // The point in the middle: the destination, or with more one more at the end of the way.
-    mark(more){if(!w.trip)return;aim=true;note='';w.trip.tap(x,z,zoom,more);dirty=true},
+    mark(more){if(!w.trip)return;aim=true;note='';const m=middle();w.trip.tap(...at(m.u,m.v),zoom,more);dirty=true},
     // The pad: the right stick moves the map, the triggers zoom (gamepad.js, every frame while the map is on top).
+    // B2428: both sticks; the map slows down under a sign and comes to rest on it (map-pad-rules.js).
     push(a,b,zoomBy,dt){
-      if(a||b){aim=true;x+=a*W*.9*dt/zoom;z+=b*W*.9*dt/zoom;dirty=true}
-      if(zoomBy){aim=true;scaleBy(Math.exp(zoomBy*1.6*dt))}
+      const far=Math.hypot(a,b)
+      if(far>.01){
+        const m=middle(),l=signs(),v=speed(far)*W*grip(l,m.u,m.v)*dt/zoom/far
+        aim=true;x+=a*v;z+=b*v;dirty=true;goes=null;pushed=true
+      }else if(pushed){pushed=false;const m=middle(),t=signNear(signs(),m.u,m.v);goes=t&&{x:t.x,z:t.z}}
+      if(zoomBy){const m=middle();aim=true;zoomAt(Math.exp(zoomBy*FAST*dt),m.u,m.v)}
+      if(goes){
+        const m=middle(),[u,v]=at(m.u,m.v),f=glide(dt),p=goes.x-u,q=goes.z-v
+        if(Math.hypot(p,q)*zoom<.6){x+=p;z+=q;goes=null}else{x+=p*f;z+=q*f}
+        dirty=true
+      }
     },
+    // B2428: the D-pad: the next sign that way, or a part of the map on.
+    hop(dir){
+      const m=middle(),o=room(),t=signNext(signs(),m.u,m.v,dir),[a,b]=onward(W-o.left,H-o.bottom,dir),[u,v]=goes?[goes.x,goes.z]:at(m.u,m.v)
+      aim=true;pushed=false;goes=t?{x:t.x,z:t.z}:{x:u+a/zoom,z:v+b/zoom};dirty=true
+    },
+    // Whether the keys and the pad are on the map itself, not in its panel, on a card or in the bar.
+    free(){const a=document.activeElement;return !a||a===big||a===atlas||a===document.body},
+    me(){goes=null;home();aim=true},
+    // To the switches, the taxi and the search, and back to the map.
+    bar(){if(w.map.free())bar.querySelector('button')?.focus();else big.focus({preventScroll:true})},
     // Debug tools: the metres under a point of the page.
     under(clientX,clientY){const r=big.getBoundingClientRect();return at(clientX-r.left,clientY-r.top)}}
 
@@ -156,6 +177,9 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     return v
   }
   let laid=[],laidAt=0,named=new Set()
+  let goes=null,pushed=false // B2428: where the map glides to under the pad's cross, and whether a stick moved it last
+  // What can be come to: where each stands now; names of streets and players are none.
+  const signs=()=>laid.filter(q=>!q.t.street&&!q.t.person).map(q=>({u:X(q.t.x),v:Y(q.t.z),x:q.t.x,z:q.t.z}))
   function things(){
     const me=center(),out=[],country=zoom<COUNTRY,add=(kind,q,name,more)=>{
       const u=X(q.x),v=Y(q.z);if(u<-20||v<-20||u>W+20||v>H+20)return
@@ -255,8 +279,10 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     goals(me)
     // The player, on top of everything: a white arrow the way they look; at the edge when out of sight.
     const o=edge(X(me.x),Y(me.z),26);c.save();c.translate(o.u,o.v);c.rotate(o.out?o.turn+Math.PI/2:-(me.a||0));c.fillStyle=WHITE;c.strokeStyle=INK;c.lineWidth=7;c.lineJoin='round';c.beginPath();c.moveTo(0,-19);c.lineTo(13,14);c.lineTo(0,7);c.lineTo(-13,14);c.closePath();c.stroke();c.fill();c.restore()
-    if(aim)for(const [col,px] of [[INK,7],[GOLD,3]]){c.strokeStyle=col;c.lineWidth=px;c.lineCap='butt';c.beginPath();for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(W/2+a*7,H/2+b*7);c.lineTo(W/2+a*22,H/2+b*22)}c.stroke()}
-    const spot=aim?[W/2,H/2]:hover;if(spot)tell(...spot)
+    // B2428: in the middle of what is free, as that is where the window shows things; round a sign it opens up.
+    const m=aim&&middle(),on=m&&signNear(signs(),m.u,m.v,20)
+    if(m)for(const [col,px] of [[INK,7],[GOLD,3]]){c.strokeStyle=col;c.lineWidth=px;c.lineCap='butt';c.beginPath();const l=on?22:7;for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){c.moveTo(m.u+a*l,m.v+b*l);c.lineTo(m.u+a*(l+15),m.v+b*(l+15))}c.stroke()}
+    const spot=m?[m.u,m.v]:hover;if(spot)tell(...spot)
     dirty=false
   }
   // Where a mark stands that is out of sight: on the edge of what is free, not under the panel (B2418).
@@ -297,7 +323,7 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
   }
   function open(){
     if(atlas.open)return atlas.close()
-    $('panel').close();note='';aim=document.body.classList.contains('padmenu');hover=null;laid=[];w.trip?.open();begin()
+    $('panel').close();note='';goes=null;pushed=false;aim=document.body.classList.contains('padmenu');hover=null;laid=[];w.trip?.open();begin()
     more();atlas.showModal();said=performance.now();size();w.map.opening?.();big.focus({preventScroll:true})
     if(w.trip){w.trip.shows=s=>shows(s.kind)}
     const list=w.trip?.points||[];if(list.length&&!w.game)fit(list);else home()
@@ -383,7 +409,7 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     }
     if(!zoomKey&&!arrow)return
     e.preventDefault();e.stopPropagation()
-    aim=true;if(zoomKey)scaleBy(zoomKey);else pan(...arrow)
+    aim=true;goes=null;if(zoomKey){const m=middle();zoomAt(zoomKey,m.u,m.v)}else pan(...arrow)
   })
   // The words of the window, with the HUD's tick.
   const set=(e,t)=>{if(e.textContent!==t)e.textContent=t}
@@ -391,12 +417,12 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     if(!atlas.open)return
     w.trip?.panel()
     const pad=document.body.classList.contains('padmenu'),box=connected.xbox
-    const keys=pad?mark(B.triangle,box)+' paneb punkti ristile · '+mark(B.r1,box)+' lisab järgmise · parem pulk liigutab · '+mark(B.l2,box)+' ja '+mark(B.r2,box)+' suumivad · '+mark(B.l1,box)+' avab nimekirja':!aim?'':'Enter paneb punkti ristile · L lisab järgmise · nooled liigutavad · J avab nimekirja'
+    const keys=pad?help[w.map.free()?'map':$('tripCard').contains(document.activeElement)?'card':'list'].map(([b,t])=>mark(B[b],box)+' '+t).join(' · ')+(w.map.free()?' · '+mark(B.l2,box)+' ja '+mark(B.r2,box)+' suumivad':''):!aim?'':'Enter paneb punkti ristile · L lisab järgmise · nooled liigutavad · J avab nimekirja'
     set($('mapKeys'),keys);$('mapKeys').hidden=!keys
     const [label,can,line]=taxiText(w.taxi,w.trip?w.trip.goal:w.taxi?.pin,note)
     set($('taxi'),label);$('taxi').disabled=!can;$('taxi').classList.toggle('bad',!!w.taxi?.phase&&!w.taxi.riding);set($('taxiInfo'),line);$('ride').classList.toggle('idle',!w.taxi?.phase&&!(w.trip?w.trip.goal:w.taxi?.pin)&&!note)
     $('sources').textContent='© OpenStreetMap contributors · Maa- ja Ruumiamet '+new Date().getFullYear()+' · Tallinna linn HHHIS · '+(photo&&zoom>=.08?'aerofoto':zoom<COUNTRY?'riigiteed':tile?.osm?'värsked tänavad':'mängu tänavad')+' · '+(tile?.grid?'kõrgusmudel DTM':'tasane maa')+' · '+(tile?.lod?'majad LoD2':'majad OSM')
   }
-  testApi({bigMap:{get laid(){return laid},get off(){return off},get pictures(){return pictures.size},get ready(){return !!worker&&!asked.endsWith('?')&&wanted(x,z,zoom*ratio,W*ratio,H*ratio).every(t=>pictures.has(t.key))}}})
+  testApi({bigMap:{get laid(){return laid},get under(){const m=middle(),t=signNear(signs(),m.u,m.v,4);return t?laid.find(q=>q.t.x===t.x&&q.t.z===t.z)?.t.full||'nimeta':''},get off(){return off},get pictures(){return pictures.size},get ready(){return !!worker&&!asked.endsWith('?')&&wanted(x,z,zoom*ratio,W*ratio,H*ratio).every(t=>pictures.has(t.key))}}})
   return {open,panel}
 }

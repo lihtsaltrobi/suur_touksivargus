@@ -93,8 +93,6 @@ function move(dir){
   }
   const list=choices(d),box=e=>{const r=e.getBoundingClientRect();return {x:r.left,y:r.top,w:r.width,h:r.height}},at=list.indexOf(a)
   if(d.id==='atlas'&&w.map.step?.(dir,true))return document.body.classList.add('padmenu') // B2418: the panel beside the map
-  // B2024: from the map itself down to the points of the way, or to the kinds of places.
-  if(at<0&&d.id==='atlas'){const one=list.find(e=>e.closest('#tripPoints'))||list.find(e=>e.closest('#mapKinds'));if(one)return show(one)}
   const i=nearest(at>=0?box(a):null,list.map(box),dir)
   if(i>=0)show(list[i])
 }
@@ -282,16 +280,28 @@ onFrame(165,dt=>{
     // B2140: the clips: LB and RB are the one before and the next, △ stops and goes on.
     const clips=phoneApp?.open&&phoneApp.app==='vilks'&&top()?.id==='phone'&&!document.activeElement?.matches('select,input')
     if(clips){if(edge(B.l1))tap('ArrowUp');if(edge(B.r1))tap('ArrowDown');if(edge(B.triangle))tap('Space')}
-    menu(g,dt,walks)
-    // B2024: on the big map the right stick moves it, the triggers zoom, △ puts the destination in the middle, R1 adds a point.
+    // B2428: on the map itself both sticks move it under the cross and the D-pad goes from sign to sign; in its panel, on a card and in
+    // the bar the left stick and the D-pad go over the choices as in every window, and ○ leads back to the map.
+    const free=onMap&&w.map.free()
+    if(free){
+      shown=top();const dir=down[B.up]?'up':down[B.down]?'down':down[B.left]?'left':down[B.right]?'right':null
+      if(dir!==way.dir){way.dir=dir;way.t=0;if(dir)w.map.hop(dir)}
+      else if(dir){const n=steps(way.t);way.t+=dt;if(steps(way.t)>n)w.map.hop(dir)}
+    }else menu(g,dt,walks)
+    // B2024: the triggers zoom; ✕ takes what is under the cross, □ adds it to the way, △ goes to the player.
     if(onMap){
-      const s=stick(rx||0,ry||0,zone);w.map.push(s.side,-s.forward,value[B.r2]-value[B.l2],dt)
-      if(edge(B.triangle))w.map.mark(false);if(edge(B.r1))w.map.mark(true)
-      if(edge(B.l1)){document.body.classList.add('padmenu');w.map.side?.()} // B2418: to the panel beside it and back
+      const s=stick(rx||0,ry||0,zone),l=free?stick(lx||0,ly||0,zone):null
+      w.map.push(Math.max(-1,Math.min(1,s.side+(l?.side||0))),Math.max(-1,Math.min(1,-s.forward-(l?.forward||0))),value[B.r2]-value[B.l2],dt)
+      if(free||edge(B.l1)||edge(B.r1)||edge(B.triangle))document.body.classList.add('padmenu')
+      if(edge(B.triangle))w.map.me()
+      if(edge(B.l1))w.map.side?.();else if(edge(B.r1))w.map.bar() // B2418: to the panel beside it, to the bar below it, and back
     }
     else if(panel){if(rx||ry)over.turn?.(stick(rx||0,ry||0,zone).side,stick(rx||0,ry||0,zone).forward,dt);if(edge(B.options))tap(layers[over.name][B.options])}
     else{const s=stick(rx||0,ry||0,zone),d=(s.forward||s.side)&&top();if(d)scroller(d)?.scrollBy(s.side*900*dt,-s.forward*900*dt)}
-    for(const i of [B.cross,B.square,B.circle])if(edge(i))menuPress(i)==='take'?take():back()
+    for(const i of [B.cross,B.square,B.circle])if(edge(i)){
+      if(free&&menuPress(i)==='take')w.map.mark(i===B.square)
+      else menuPress(i)==='take'?take():back()
+    }
     if(panel){for(let i=0;i<down.length;i++)if(up(i))drop(i);end();return}
   }else{
     way.dir=null;shown=null

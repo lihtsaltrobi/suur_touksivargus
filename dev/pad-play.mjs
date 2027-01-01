@@ -181,9 +181,14 @@ for(const [x,z,a] of q){for(const [u,v] of [[1.6,0],[-1.6,0],[0,1.4]]){await pag
     await h.press('View',600,900);ok('View held opens the map',(await h.top())?.id==='atlas')
     const at=()=>page.evaluate(()=>({...g.w.map.at(),zoom:document.querySelector('#big').dataset.zoom})),a=await at();await h.look(1,0,500);const b=await at();ok('the right stick moves it',Math.abs(a.x-b.x)>20)
     await h.set('RT',1);await sleep(500);await h.set('RT',0);const c=await at();ok('RT zooms',+c.zoom!==+b.zoom,[b.zoom,c.zoom])
-    await h.press('Y',80,500);ok('Y sets the goal',await page.evaluate(()=>!!g.w.destination||!!g.w.trip?.points?.length));await h.press('RB',80,400)
+    await h.stick(1,0,500);const d=await at();ok('the left stick moves it too',Math.abs(d.x-c.x)>5);await sleep(700)
+    await h.press('Y',80,700);const me=await page.evaluate(()=>{const q=g.w.map.at();return Math.hypot(q.x-g.p.x,q.z-g.p.z)*q.zoom});ok('Y comes back to the player',me<700,Math.round(me))
+    await h.press('right',80,700);const on=await page.evaluate(()=>test.bigMap.under);ok('the D-pad comes to rest on a sign',!!on,on)
+    await h.press('X',80,500);ok('X sets the goal',await page.evaluate(()=>!!g.w.destination||!!g.w.trip?.points?.length||!document.getElementById('tripCard').hidden))
+    await h.press('B',80,400);if((await see()).top!=='atlas')await h.press('View',600,900)
+    await h.press('RB',80,400);ok('RB goes to the switches',await page.evaluate(()=>!!document.activeElement.closest('#mapKinds')));await h.press('B',80,400);ok('B comes back to the map, which stays',await page.evaluate(()=>document.activeElement.id==='big'&&document.getElementById('atlas').open))
     await shot('map');note('letters: '+(await h.letters()).join(' | '));const l=await h.lost();if(l.length)note('lost: '+l.join(' | '))
-    await h.press('down');ok('the focus reaches the list',(await h.top()).on>=0);await h.press('B',80,400);ok('B shuts it',(await see()).top!=='atlas')
+    await h.press('LB',80,400);ok('the focus reaches the list',(await h.top()).on>=0);await h.press('B',80,400);await h.press('B',80,400);ok('B twice shuts it',(await see()).top!=='atlas')
   },
   async menu({h,ok,page,shot,note,see}){
     await h.press('Menu',80,500);const t=await h.top();ok('☰ opens the menu',t?.id==='menu',t?.choices.length)

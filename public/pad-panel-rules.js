@@ -30,11 +30,11 @@ const more={
   heli:{[B.r2]:'üles',[B.l2]:'alla',[B.l1]:'hoides valikuratas'},
   drone:{[B.r2]:'üles',[B.l2]:'alla',[B.l1]:'hoides valikuratas'},
   window:{[B.cross]:'vali',[B.square]:'vali, telefonis vihje',[B.circle]:'tagasi, sulge',[B.up]:'üles',[B.down]:'alla',[B.left]:'vasakule',[B.right]:'paremale',[B.l1]:'eelmine või vähem',[B.r1]:'järgmine või rohkem',[B.options]:'sulge või saada',[B.create]:'telefon kinni'},
-  map:{[B.cross]:'vali',[B.square]:'vali',[B.circle]:'sulge',[B.up]:'üles',[B.down]:'alla',[B.left]:'vasakule',[B.right]:'paremale',[B.triangle]:'siht kaardi keskele',[B.r1]:'lisa vahepeatus',[B.l1]:'nimekiri ja tagasi',[B.r2]:'suurenda',[B.l2]:'vähenda',[B.create]:'telefon'}
+  map:{[B.cross]:'vali see, mis ristil',[B.square]:'lisa teele',[B.circle]:'tagasi, sulge',[B.up]:'järgmine koht üleval',[B.down]:'järgmine koht all',[B.left]:'järgmine koht vasakul',[B.right]:'järgmine koht paremal',[B.triangle]:'minu juurde',[B.l1]:'missioonide nimekiri',[B.r1]:'filtrid, otsing ja takso',[B.l2]:'kaugemale',[B.r2]:'lähemale'},
 }
 const stick={
   foot:['kõnni','vaata ringi'],drive:['rool','vaata ringi'],horse:['suund ja kiirus','vaata ringi'],ski:['kurv','vaata ringi'],seat:['','vaata ringi'],boat:['tüür','vaata ringi'],sub:['gaas ja tüür','vaata ringi'],
-  plane:['kallutab ja tõstab nina','vaata ringi'],heli:['edasi ja pööre','vaata ringi'],drone:['edasi ja pööre','vaata ringi'],window:['liigu valikutel, telefoniga kõnni','keri'],map:['liigu valikutel','liiguta kaarti']
+  plane:['kallutab ja tõstab nina','vaata ringi'],heli:['edasi ja pööre','vaata ringi'],drone:['edasi ja pööre','vaata ringi'],window:['liigu valikutel, telefoniga kõnni','keri'],map:['liiguta kaarti','liiguta kaarti']
 }
 // What the action i (its usual place on the pad) does in a state: '' nothing.
 export function does(state,i){
