@@ -802,7 +802,7 @@ impl Cloth {
         let push = if self.nu < 10 {
             0.0
         } else if self.nu < 20 {
-            0.3
+            0.1
         } else {
             0.4
         };
