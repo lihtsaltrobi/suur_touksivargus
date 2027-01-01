@@ -261,5 +261,5 @@ export function car(d,i){
 }
 // B2394: whose truck has people in its back (a part's `riders`), has them while one pushes it or fetches something too.
 for(const k of ['reach','use','carry']){const make=arts[k];arts[k]=o=>o.d.riders?withRiders(make(o),o):make(o)}
-const stay=arts.hold;arts.hold=o=>o.d.held?withHeld(stay(o),o.d.held):stay(o)
+const stay=arts.hold;arts.hold=o=>o.d.held?withHeld(stay(o),o.d.held,o.d.over):stay(o)
 for(const k of Object.keys(arts)){const make=arts[k];arts[k]=o=>o.d.torch?withTorch(make(o)):make(o)}

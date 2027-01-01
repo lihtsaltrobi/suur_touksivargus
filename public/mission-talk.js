@@ -33,7 +33,7 @@ export function recall(text){if(text){caption('told',text,'Lugu seni');long=4000
 // ---- Whose body says it: those standing here, and whoever else registers (who) => Object3D or null.
 export const bodies=[bodyOf,figureOf]
 let stood=[],standing=''
-const body=who=>{for(const c of stood)if(c.who===who)return c.g;for(const f of bodies){const o=f(who);if(o)return o}return null}
+const body=who=>{for(const c of stood)if(c.who===who&&(c.part===undefined||c.part===now.view?.part))return c.g;for(const f of bodies){const o=f(who);if(o)return o}return null}
 setWhose(body) // B2014
 let last=0,talking='',words='',over=false // over: the bubble hangs there
 // Tried for as long as the line lasts: the speaker may not stand there yet, or one comes nearer.
@@ -64,13 +64,13 @@ function stand(d,i){
   clear();standing=now.view.run+'/'+i
   const cast=characters(d)
   for(const o of d.steps[i].show||[])if(!o.when||o.when(now.view.chose)){const g=thing(o.thing,undefined,o.at);g.position.set(o.at.x,floor(o.at.x,o.at.z)+(o.at.up||0),o.at.z);g.rotation.y=o.at.a||0;stood.push({show:true,n:0,up:o.at.up||0,far:o.at.far,g})} // B2014
-  for(const {who,at,when,sit} of d.steps[i].stand||[]){
+  for(const {who,at,when,sit,part} of d.steps[i].stand||[]){
     if(when&&!when(now.view.chose))continue // B2109; sit: on a chair
     const g=group(outside,at.x,floor(at.x,at.z)+(at.up||0),at.z,at.a),{look,name,mask,ghost}=cast[who]
     g.name=name;g.tag=sign(g,name,0,2.45,0,.5+name.length*.13,.27,'#122c43','#ffd34d',true)
     const model=figure(g,look.index,look.profile);folk(g,{name,model,role:true,talk:false});if(mask)wearMask(model,mask);if(ghost)ghostly(model)
     if(at.up)balcony(g) // B2014
-    stood.push({up:sit?-.34:at.up||0,sit,who,g,body:model,head:{yaw:0,pitch:0},to:null,n:0})
+    stood.push({up:sit?-.34:at.up||0,sit,who,part,g,body:model,head:{yaw:0,pitch:0},to:null,n:0})
   }
 }
 const wake=onFrame(485.6,dt=>{
@@ -81,6 +81,7 @@ const wake=onFrame(485.6,dt=>{
   for(let i=0;i<stood.length;i++){
     const c=stood[i],q=c.g.position,d=distance(q)
     let see=d<(c.far||FAR);if(cast)for(let k=0;k<cast.length;k++)if(cast[k].who===c.who)see=false
+    if(c.part!==undefined&&c.part!==v.part)see=false // B2394: only during that part of the step
     c.g.visible=see;if(!see)continue
     if(c.show){if(c.n++%30===0)q.y=floor(q.x,q.z,q.y-c.up+.5)+c.up;continue}
     if(c.g.tag)tagAt(c.g.tag,Math.hypot(q.x-camera.position.x,q.y+1.6-camera.position.y,q.z-camera.position.z))

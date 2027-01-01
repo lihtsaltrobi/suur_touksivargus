@@ -131,11 +131,11 @@ export function withRiders(art,o){
   return {...art,draw(s,now,time,v,m,body){art.draw(s,now,time,v,m,body);const q=v.who.find(q=>q.in&&(q.m===m?p.ride:body(q.m)?.glassOf)==='Hiiluks');crew.draw(time,v,body,q?.m||0)},clear(){art.clear();named(()=>null);crew.clear()}}
 }
 // Something in the hand of the first of the party during a part, upside down: `held` of a hold.
-export function withHeld(art,name){
+export function withHeld(art,name,over=false){ // over: wrong way up, its foot in the air
   const g=thing(name);g.rotation.order='YXZ'
   return {...art,draw(s,now,time,v,m,body){
     art.draw(s,now,time,v,m,body);const o=body(v.who.find(q=>q.in)?.m);g.visible=!!o&&distance(o.position)<FAR;if(!g.visible)return
-    const a=o.rotation.y;g.position.set(o.position.x-Math.sin(a)*.42+Math.cos(a)*.3,o.position.y+1.35,o.position.z-Math.cos(a)*.42-Math.sin(a)*.3);g.rotation.set(Math.PI+.08*Math.sin(time*2),a,0)
+    const a=o.rotation.y;g.position.set(o.position.x-Math.sin(a)*.42+Math.cos(a)*.3,o.position.y+(over?1.35:.74),o.position.z-Math.cos(a)*.42-Math.sin(a)*.3);g.rotation.set((over?Math.PI:0)+.08*Math.sin(time*2),a,0)
   },clear(){art.clear();dispose(g)}}
 }
 // Torches in the hands of all who are on foot: `torch` of a part. where: only those it is true of.

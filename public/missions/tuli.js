@@ -53,7 +53,7 @@ export const mission={
     {id:'latern',text:'Torni trepi all on vana latern',cp:P(-145376,57063,-.1),bring:true,sky:'selge',hour:4.5,stand:[{who:o,at:P(-145367.6,57060.6,2.4)}],do:[
       {kind:'carry',text:'Too trepi alt vana latern Õie kätte',name:'vana latern',thing:'vanalatern',n:1,up:.72,ahead:.45,items:[P(-145373.98,57045.2)],to:{...P(-145369.5,57063),r:3},
         talk:[{who:o,text:'Elekter tuli tagasi. Muidugi nüüd. Trepi all on üks vana latern, too välja.'},{who:o,text:'Mu vanaema ütles, et see oli paruni oma. Mina ütlen, et see võtab ruumi.'}]},
-      {kind:'hold',text:'Hoia laternat ja kuula',held:'vanalatern',r:5,secs:20,spots:Array(6).fill(P(-145369.5,57063)),n:1,
+      {kind:'hold',text:'Hoia laternat ja kuula',held:'vanalatern',over:true,r:5,secs:20,spots:Array(6).fill(P(-145369.5,57063)),n:1,
         talk:[{who:B,text:'Te hoiate seda valet pidi.'},{who:o,text:'Mida sa ütlesid?',wait:.8},{who:B,text:'Sang käib üles, tahm käib alla. Kakssada aastat, ja ikka valet pidi.'},{who:o,text:'Mina ei kuulnud midagi. Ja homme ma ka ei kuule. Lähme magama, varsti on hommik.'}]}
     ]}
   ]

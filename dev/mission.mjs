@@ -112,7 +112,7 @@ async function page(i){
         __pad.axes[0]=far?been.side*.8:0;__pad.axes[1]=far?q.slow||l<3?-.6:been.side?-.5:-1:0;return
       }
       if(padded)__pad.axes[0]=__pad.axes[1]=0
-      if(l<=q.near)return
+      if(l<=q.near){if(q.ride&&q.speed!==undefined)g.p.speed=0;if(q.face!==undefined)g.p.a=q.face;return} // B2394: parked
       const go=q.ride?q.speed||14:PACE*(q.slow||1);g.p.ride=q.ride===true?'Car':q.ride||'';g.p.speed=q.ride?go:0;const k=Math.min(1,go*dt/l);g.p.x+=x*k;g.p.z+=z*k;g.p.a=Math.atan2(-x,-z)
     },16)
   },[name,+process.env.PACE||7,!!pad,!!real])
@@ -132,7 +132,7 @@ async function page(i){
     const mates=new Map(s.members.map(q=>[q.m,s.others.find(o=>o[0]===q.id)]).filter(q=>q[1]).map(([m,[,x,z]])=>[m,{x,z}])),t=next(s.view,s.m,s,mates,s.now,new Map(s.cast.map(c=>[c.i,c])),me.route??=router(free,refill))
     // B2014: along the aisle of a tram.
     await page.evaluate(z=>{clearInterval(window.aisle);if(z!==null)window.aisle=setInterval(()=>{const s=test.buswalk.stand;if(s&&Math.abs(z-s.z)>.05)test.buswalk.put(s.z+Math.max(-.025,Math.min(.025,z-s.z)))},16)},t.cabin??null)
-    await page.evaluate(q=>{window.goal=q;if(!q)window.wish=''},t.to&&!t.boat?{...t.to,near:t.near||.5,ride:t.ride||false,speed:t.speed,slow:t.slow}:null)
+    await page.evaluate(q=>{window.goal=q;if(!q)window.wish=''},t.to&&!t.boat?{...t.to,near:t.near||.5,ride:t.ride||false,speed:t.speed,slow:t.slow,face:t.face}:null)
     await me.walk()
     // B2394: the lamp of a lighthouse: turned with the keys, the finger's stick or the pad's, else straight to where it should point.
     if(t.act?.do==='aim'){

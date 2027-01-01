@@ -65,7 +65,7 @@ Text is short, plain Estonian: what to do now, not what it is for. The numbers (
 
 **A new kind** is an entry in `mission-steps.js` (the rules, for the server), one in `mission-art.js` (how it looks), one in `does` of `mission.js` (its words and what E does) and one in `dev/mission-bot.mjs`. `thing` is a small model in `props` of `mission-art.js`.
 
-Somebody of `folk` with `ghost: true` stands there pale and seen through (`ghostly` in `mission-rist-art.js`) (B2394). Any part may have `torch: true`: everybody on foot carries a torch that lights the ground (`hand-torch.js`, light kit). The words of a kind may also have `afloat(s,d)` (what E does in a boat) and `goal(s,d)` (where the arrow points for this player) (B2394).
+One of `stand` with `part: 1` is there during that part of the step only. What is `held` hangs the right way up, with `over: true` upside down. Somebody of `folk` with `ghost: true` stands there pale and seen through (`ghostly` in `mission-rist-art.js`) (B2394). Any part may have `torch: true`: everybody on foot carries a torch that lights the ground (`hand-torch.js`, light kit). The words of a kind may also have `afloat(s,d)` (what E does in a boat) and `goal(s,d)` (where the arrow points for this player) (B2394).
 
 ## Companions and opponents (B2012)
 
