@@ -34,7 +34,7 @@ export const places=[
   {id:'rapla',town:'Rapla',name:'Rapla',x:3997.7,z:48273.3,a:2.74,text:'Kultuurikeskuse ees Tallinna maanteel'},
   {id:'varbola',town:'Varbola',name:'Varbola · korvpalliväljak',x:-15648.5,z:43886,a:-.65,text:'Kooli väljak, pingil Kaarel ja Andrus'},
   {id:'paldiski',town:'Paldiski',name:'Paldiski',x:-38299.8,z:10119.9,a:-1.9,text:'Rae tänav, sadam ja linnak lähedal'},
-  {id:'haapsalu',town:'Haapsalu',name:'Haapsalu · Lossiplats',x:-68204,z:54739.8,a:2.99,text:'Piiskopilinnuse värava ees'},
+  {id:'haapsalu',town:'Haapsalu',name:'Haapsalu · Lossiplats',x:-68202.5,z:54739.8,a:2.99,text:'Piiskopilinnuse värava ees'},
   {id:'kuressaare',town:'Kuressaare',name:'Kuressaare',x:-130645.5,z:131445.7,a:2.59,text:'Lossi tänava kandis, nägu piiskopilinnuse poole'},
   {id:'kardla',town:'Kärdla',name:'Kärdla',x:-113701.9,z:48630,a:1.4,text:'Keskväljaku lähedal Hiiumaal'},
   {id:'paide',town:'Paide',name:'Paide',x:48400,z:60700.9,a:1.85,text:'Muusika- ja teatrimaja juures'},

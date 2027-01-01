@@ -17,4 +17,10 @@ for(const s of stairs){
     const k=i+','+j;if(!tiles.has(k))tiles.set(k,[]);tiles.get(k).push(g)
   }
 }
+// B2425: the squares of ground that a tile's stairs give their own height, which a street's edge keeps out of.
+export const stairGround=(i,j)=>stairPatches(patches,i,j).flatMap(p=>p.h.flatMap((h,k)=>{
+  if(h===null)return []
+  const x=p.x+k%p.cols*CELL,z=p.z+Math.floor(k/p.cols)*CELL,r=CELL*.97
+  return [[[x-r,z-r],[x+r,z-r],[x+r,z+r],[x-r,z+r]]]
+}))
 export const stairGrades=(i,j)=>[...stairPatches(patches,i,j),...tiles.get(i+','+j)||[]]

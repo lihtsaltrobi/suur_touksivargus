@@ -10,7 +10,7 @@ OpenStreetMap draws a highway's bend as straight pieces of 20 to 100 m with a co
 4. **Real corners stay.** A turn over 35 degrees is a corner, unless the road turns on alike on both sides of it, as in a roundabout. `rounded()` in `public/smooth-rules.js` still takes the edge off those.
 5. **Over a way's end** the road goes on into the way that runs on most nearly straight (`pairs()` in `server/curves.mjs`, as `bends()` in `public/road-bends.js` pairs them). Where a road forks neither branch does, unless one runs straight on or is the same road by name and width; a slip road leaves as it is mapped.
 6. **Bridges, passages and tunnels** stay as mapped, for decks and portals stand there; the road beside them bends up to them. So does the middle of Tallinn (1.1 km), which is measured place by place.
-7. Where the curve's edge would run into a house that the map's line passes, the road keeps closer to the map's line.
+7. Where the curve's edge would run into a house, or ground shaped for a stair, that the map's line passes, the road keeps closer to the map's line (`give`).
 
 ## Who uses it
 

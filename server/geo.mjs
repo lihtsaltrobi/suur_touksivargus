@@ -7,7 +7,7 @@ import {useLod2Cache,closeLod2Cache} from './lod2.mjs'
 import {patkuliGrades,patkuliGates} from './patkuli.mjs'
 import {vabaduseGrades,vabadusePlaza,vabaduseStreets,vabaduseSquare,vabaduseStops} from './vabaduse.mjs'
 import {viruGrades,viruStreets} from './viru-gate.mjs' // B2142
-import {stairGrades} from './stairs.mjs' // B2157
+import {stairGrades,stairGround} from './stairs.mjs' // B2157
 import {wallStreets} from './town-wall.mjs' // B2193
 import {elevationCache} from './elevation.mjs'
 import {areasAt} from './areas.mjs'
@@ -451,7 +451,7 @@ export async function archiveWays(i,j){
 }
 // B2425: and the same ways as they are drawn: the roads smooth curves through their nodes, not straight pieces with corners (curves.mjs).
 // For reading only, as all of these are kept.
-const roadCurves=curves(latest(600,archiveWays),latest,{houses:async(i,j)=>(await archiveBlocks(i,j)).filter(b=>b.h>0&&b.line.length>3).map(b=>b.line)})
+const roadCurves=curves(latest(600,archiveWays),latest,{houses:async(i,j)=>[...(await archiveBlocks(i,j)).filter(b=>b.h>0&&b.line.length>3).map(b=>b.line),...stairGround(i,j)]})
 export const roadWays=roadCurves.drawn
 // B2012: the bundled water of a tile, for the ways of the missions' characters (mind-ground.mjs): the sea's strips
 // [x0,x1 from the tile's middle, z0,z1 in the world] and the ponds' rings.

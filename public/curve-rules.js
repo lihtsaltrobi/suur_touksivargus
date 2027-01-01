@@ -42,7 +42,7 @@ export function turns(line){
 }
 // The nodes moved by up to NUDGE so that the line turns more evenly: the least sum of turn² / length, a turn of one node being shared
 // with its neighbours. fixed[k]: this one stays.
-function even(line,fixed){
+function even(line,fixed,most=NUDGE){
   const n=line.length,{len,dir,turn,corner}=turns(line),d=new Float64Array(n),t=turn.slice(),own=new Float64Array(n),inv=k=>1/Math.max(2,len[k])
   let any=false
   for(let k=1;k<n-1;k++){own[k]=corner[k]?0:2/Math.max(4,len[k-1]+len[k]);if(!fixed[k]&&!corner[k])any=true}
@@ -53,7 +53,7 @@ function even(line,fixed){
     const k=round&1?n-1-j:j;if(fixed[k]||corner[k])continue
     const m=inv(k-1)+inv(k),p=k>1?inv(k-1):0,q=k<n-2?inv(k):0
     const up=own[k]*t[k]*m-(p?own[k-1]*t[k-1]*p:0)-(q?own[k+1]*t[k+1]*q:0)-STIFF*d[k],down=own[k]*m*m+(p?own[k-1]*p*p:0)+(q?own[k+1]*q*q:0)+STIFF
-    move(k,Math.max(-NUDGE,Math.min(NUDGE,d[k]+up/down)))
+    move(k,Math.max(-most,Math.min(most,d[k]+up/down)))
   }
   return line.map((p,k)=>{
     if(Math.abs(d[k])<.005)return p
@@ -132,7 +132,7 @@ function between(from,to,b,a,give,out){
 // before and after: up to PAST nodes [x, z, fixed] of the roads the line goes on as, in its own direction, or FREE or STRAIGHT.
 // fixed(k): whether the line's node k stays where it is (its ends always do).
 // straight: the ends' chords that stay as they are, a bridge's (1 before the line, 2 after it).
-// give: how much of BULGE and SWING it may take, less where something stands close by.
+// give: how much of BULGE, SWING and NUDGE it may take, less where something stands close by.
 // {line, at}: the curve, and where in it each node of the line is. The very same line when there is nothing to bend.
 export const PAST=3
 export function curve(line,{before=FREE,after=FREE,straight=0,fixed=()=>false,give=1}={}){
@@ -142,7 +142,7 @@ export function curve(line,{before=FREE,after=FREE,straight=0,fixed=()=>false,gi
   let t=turns(all),some=false
   for(let k=1;k<all.length-1;k++)if(!t.corner[k]&&Math.abs(t.turn[k])>.5*RAD){some=true;break}
   if(!some)return {line,at:null}
-  all=even(all,all.map((p,k)=>k===0||k===all.length-1||(k>=off&&k<off+n?k===off||k===off+n-1||fixed(k-off):!!p[2])));t=turns(all)
+  all=even(all,all.map((p,k)=>k===0||k===all.length-1||(k>=off&&k<off+n?k===off||k===off+n-1||fixed(k-off):!!p[2])),NUDGE*give);t=turns(all)
   const pinned=new Uint8Array(all.length)
   if(straight&1&&off)pinned[off]=1
   if(straight&2&&B.length)pinned[off+n-1]=2

@@ -38,20 +38,28 @@ export function pairs(ends,arms=[]){
 }
 
 const within=(l,x,z)=>{let h=false;for(let i=0,j=l.length-1;i<l.length;j=i++){const a=l[i],b=l[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])h=!h}return h}
-// ways(i,j): the archived ways of a tile, houses(i,j): the outlines of its houses; keep(size, make): a cache of the latest (far-streets.mjs
+// ways(i,j): the archived ways of a tile, houses(i,j): the outlines of its houses and whatever else a road keeps off; keep(size, make): a cache of the latest (far-streets.mjs
 // latest()).
 export function curves(ways,keep,{tiles=600,houses=async()=>[]}={}){
   const walls=keep(100,async(i,j)=>(await houses(i,j)).map(l=>({l,x0:Math.min(...l.map(p=>p[0])),x1:Math.max(...l.map(p=>p[0])),z0:Math.min(...l.map(p=>p[1])),z1:Math.max(...l.map(p=>p[1]))})))
-  // Whether a road's edge runs into a house somewhere.
-  async function hits(line,half){
+  // The houses about a road's lines, the map's and the curve: gathered once for both, so that the same ones are looked at.
+  async function about(lines,half){
+    const all=lines.flat(),xs=all.map(p=>p[0]),zs=all.map(p=>p[1]),x0=Math.min(...xs)-half,x1=Math.max(...xs)+half,z0=Math.min(...zs)-half,z1=Math.max(...zs)+half
+    const [i0,j0]=home([x0,z0]),[i1,j1]=home([x1,z1]),out=[]
+    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)for(const b of await walls(i,j))if(b.x1>x0&&b.x0<x1&&b.z1>z0&&b.z0<z1)out.push(b)
+    return out
+  }
+  // Those of them that a road's edge runs into somewhere.
+  function hits(line,half,near){
+    const met=new Set()
     for(let k=1;k<line.length;k++){
       const [x,z]=line[k-1],dx=line[k][0]-x,dz=line[k][1]-z,l=Math.hypot(dx,dz)
       for(let s=0;s<l;s+=3)for(const o of [half,-half]){
         const X=x+(dx*s-dz*o)/l,Z=z+(dz*s+dx*o)/l
-        for(const b of await walls(...home([X,Z])))if(X>b.x0&&X<b.x1&&Z>b.z0&&Z<b.z1&&within(b.l,X,Z))return true
+        for(const b of near)if(X>b.x0&&X<b.x1&&Z>b.z0&&Z<b.z1&&!met.has(b)&&within(b.l,X,Z))met.add(b)
       }
     }
-    return false
+    return met
   }
   const nodesOf=keep(tiles,async(i,j)=>{
     const nodes=new Map()
@@ -92,7 +100,9 @@ export function curves(ways,keep,{tiles=600,houses=async()=>[]}={}){
     const how={before:Array.isArray(a.out)?a.out.reverse():a.out,after:b.out,straight:(a.on?0:1)|(b.on?0:2),fixed:k=>fixed[k]},c=curve(way.line,how)
     if(!c.at)return null
     // Nothing of a road comes onto a house that the map has beside it: there it keeps closer to the map's line.
-    return await hits(c.line,way.width/2+.5)&&!await hits(way.line,way.width/2+.5)?curve(way.line,{...how,give:.15}):c
+    const half=way.width/2+.5,near=await about([way.line,c.line],half),met=hits(c.line,half,near);if(!met.size)return c
+    const had=hits(way.line,half,near)
+    return [...met].some(b=>!had.has(b))?curve(way.line,{...how,give:.15}):c
   }
   // {line, at} of each way of a tile in its order, null for one that stays.
   const at=keep(tiles,async(i,j)=>{const out=[];for(const w of await ways(i,j))out.push(await bent(w));return out})
