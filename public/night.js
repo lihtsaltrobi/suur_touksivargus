@@ -346,7 +346,7 @@ onFrame(504,dt=>{
   const share=city?windowsLit(G.minutes):{home:0,shop:0,office:0}
   windows.home.value=share.home;windows.shop.value=share.shop;windows.office.value=share.office
   rooms.on.value=+(roomForce??roomsOn(G.quality)) // B1282: the rooms behind the glass, off on the low graphics setting
-  carLight.carCabin.value=+cabinOn(G.quality) // B1245: into the cars, on the sharpest setting only
+  carLight.carCabin.value=cabinOn(G.quality) // B1245, B2427: how far into the cars one sees
   litLevel.value=city?litAt(G.minutes):0
   adClock.value=slotOf(citySeconds(net.now(),net.epoch)) // B1617: the screens' advert of the moment
   if(city)signClock(G.minutes,weekday(net.now(),net.epoch)) // B1280: the shops' AVATUD and SULETUD stickers

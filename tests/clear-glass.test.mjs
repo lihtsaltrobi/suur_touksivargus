@@ -7,6 +7,7 @@ import {bendShift,roomOf,oldTownRooms,windowPixels,HOME,SHOP,NO_ROOM} from '../p
 import {BEND} from '../public/mirror-rules.js'
 import {row} from '../public/oldtown-rules.js'
 import {HOME as HOMES,SHOP as SHOPS} from '../public/night-rules.js'
+import {smoothPanes} from '../public/prims-art.js'
 import {CABIN,GLASS,cabinBox,cabinCorners,cabinOn} from '../public/car-shine-rules.js'
 import {shine,carLight} from '../public/car-shine.js'
 import {place,model,paint} from '../public/street-model.js'
@@ -76,7 +77,7 @@ test('a car\'s glass carries the box of its windows, a lorry\'s cab is shut behi
   assert.equal(boxOf('Truck').open,false);assert.equal(boxOf('Bolt'),null)
   assert.equal(cabinBox([.1,1,0,.1,1.4,.2],[[0,2]]),null,'too narrow for a cabin')
   const colors=new Array(9).fill(.2);assert.equal(cabinCorners([0,1,0,0,1,0,0,1,0],colors,[]),false);assert.ok(colors.every(c=>c===.2))
-  assert.ok(cabinOn(0)&&!cabinOn(1)&&!cabinOn(4));assert.equal(carLight.carCabin.value,0,'off till night.js turns it on')
+  assert.deepEqual([0,1,2,3,4].map(cabinOn),[1,.5,.5,0,0]);assert.equal(carLight.carCabin.value,0,'off till night.js turns it on')
 })
 test('the inside of the cars and the clear panes go over the WebGPU bridge',()=>{
   const run=m=>{const s={uniforms:{},vertexShader:T.ShaderLib.physical.vertexShader,fragmentShader:T.ShaderLib.physical.fragmentShader};m.onBeforeCompile(s);return s.fragmentShader}
@@ -84,4 +85,15 @@ test('the inside of the cars and the clear panes go over the WebGPU bridge',()=>
   assert.match(run(car),/cabinSeats/);
   const flat=new T.BoxGeometry();flat.setAttribute('color',new T.BufferAttribute(new Float32Array(72),3))
   for(const m of [car,clearGlass(),clearGlass(true)]){const o=new T.Mesh(flat,m),w=wgslOf(patchText(m),definesOf(m,o));assert.ok(!/undefined|NaN/.test(w.fragment.code+w.fragment.parts),m.name)}
+})
+test('B2427: the facets of a bent pane share their normals, a windscreen and a side window do not',()=>{
+  // Two faces 10° apart along an edge, and one at a right angle to them on the same corners.
+  const a=Math.tan(10*Math.PI/180),at=new Float32Array([0,0,0,1,0,0,0,1,0, 1,0,0,1,1,-a*1,0,1,0, 0,0,0,0,1,0,0,0,-1])
+  const n=new Float32Array(27),face=k=>{const p=[0,1,2].map(i=>at.slice((k*3+i)*3,(k*3+i)*3+3)),u=p[1].map((v,i)=>v-p[0][i]),v=p[2].map((w,i)=>w-p[0][i]),c=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...c);for(let i=0;i<3;i++)n.set(c.map(x=>x/l),(k*3+i)*3)}
+  for(let k=0;k<3;k++)face(k)
+  const was=n.slice();smoothPanes(at,n,[[0,9]])
+  const corner=i=>[...n.slice(i*3,i*3+3)]
+  assert.deepEqual(corner(1),corner(3),'the shared corner has one normal');assert.notDeepEqual(corner(1),[...was.slice(3,6)])
+  assert.deepEqual(corner(6),[...was.slice(18,21)],'the side window keeps its own')
+  for(let i=0;i<9;i++)assert.ok(Math.abs(Math.hypot(...corner(i))-1)<1e-5)
 })

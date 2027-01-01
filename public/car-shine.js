@@ -51,7 +51,7 @@ export function noteWorn(actor,type,n){
 const plain='vShine=floor(color.r*.5);vColor.r-=2.*vShine;'
 const ownLamps=`floor(modelMatrix[0][3]*${1/UNIT}.+.5)`
 // B1772: a lamp's place in its lens (lensCorners) in vLens.xy, its state in vLens.z. B2410: what it is in vLamp.
-const lensVertex=state=>`vLens=vec3(0.);vLamp=vec2(0.);if(vShine>1.5&&vShine<3.5||vShine>8.5){vec2 lensStep=floor(color.gb*.5);vColor.gb=color.gb-2.*lensStep;vLamp=floor(lensStep/64.);vLens=vec3((lensStep-64.*vLamp)/${LENS}.-1.,${state});}else if(vShine>.5&&vShine<1.5){vec2 cabStep=floor(color.gb*.5);vColor.gb=color.gb-2.*cabStep;vLens.xy=cabStep;}`
+const lensVertex=state=>`vLens=vec3(0.);vLamp=vec2(0.);if(vShine>1.5&&vShine<3.5||vShine>8.5){vec2 lensStep=floor(color.gb*.5);vColor.gb=color.gb-2.*lensStep;vLamp=floor(lensStep/64.);vLens=vec3((lensStep-64.*vLamp)/${LENS}.-1.,${state});}else if(vShine>.5&&vShine<1.5){vec2 cabStep=floor(color.gb*.5);vColor.gb=color.gb-2.*cabStep;vLens=vec3(cabStep,step(.5,mod(${state},4.)));}`
 // B2188: how worn the car is and where its doors and wheels are (car-wear-rules.js rowOf), out of the last row of its place, for its
 // paint in vLens, which is only a lamp's and a window's otherwise. 2 to the POWER in two halves: as one number it has too many digits.
 const wornVertex=`
@@ -130,6 +130,16 @@ vec2 cabinRound(vec3 p,vec3 d,vec3 m,vec3 r){
   if(h<0.)return vec2(0.,99.);
   float t=(-b-sqrt(h))/a;return t<0.?vec2(0.,99.):vec2(normalize((o+e*t)/r).y,t);
 }
+// B2427: who drives a car, in the seat on the left (x below 0), by the wheel: as cabinDriver.
+vec4 cabinPilot(vec3 p,vec3 d,float belt,float top,float z,float far){
+  vec4 seen=vec4(0.,0.,0.,far);float x=${g1(-seat.out)},y=min(belt+${g1(CABIN.driver.at[0])},top-.17);z+=${g1(CABIN.driver.at[1])};
+  vec2 q=cabinRound(p,d,vec3(x,y-${g1(CABIN.driver.low)},z+.02),${g3(CABIN.driver.body)});if(q.y<seen.w)seen=vec4(${g3(CABIN.colour.coat)}*(.7+.5*q.x),q.y);
+  for(float s=-1.;s<2.;s+=2.){q=cabinRound(p,d,vec3(x+s*.19,y-.36,z-.24),${g3(CABIN.driver.arm)});if(q.y<seen.w)seen=vec4(${g3(CABIN.colour.coat)}*(.75+.5*q.x),q.y);}
+  q=cabinRound(p,d,vec3(x,y-.34,z-.42),${g3(CABIN.driver.wheel)});if(q.y<seen.w)seen=vec4(${g3(CABIN.colour.trim)},q.y);
+  q=cabinRound(p,d,vec3(x,y,z),${g3(CABIN.driver.head)});
+  if(q.y<seen.w)seen=vec4((q.x>.35||p.z+d.z*q.y>z+.045?${g3(DRIVER.colour.hair)}:${g3(DRIVER.colour.skin)})*(.8+.35*q.x),q.y);
+  return seen;
+}
 // The driver of a tram and what stands round them, before the walls at a distance of far: the colour, and how far away it is.
 vec4 cabinDriver(vec3 p,vec3 d,vec3 i,float belt,float front,float back,float far){
   vec4 seen=vec4(0.,0.,0.,far);float z=back-${g1(DRIVER.at.back)},y=mix(belt+${g1(DRIVER.at.belt)},${g1(DRIVER.at.high)},.5);
@@ -146,10 +156,11 @@ const cabinFragment=`
 vec3 cabOut=vec3(0.);float cabShow=0.;
 if(carCabin>0.&&vShine>.5&&vShine<1.5&&vLens.x>.5){
   float cabDriver=step(${DRIVER.flag-.5},vLens.y);
-  cabShow=carCabin*(1.-smoothstep(mix(${g1(CABIN.near)},${g1(DRIVER.near)},cabDriver),mix(${g1(CABIN.far)},${g1(DRIVER.far)},cabDriver),length(vViewPosition)));
+  cabShow=1.-smoothstep(mix(${g1(CABIN.near)},${g1(DRIVER.near)},cabDriver),mix(${g1(CABIN.far)},${g1(DRIVER.far)},cabDriver),length(vViewPosition)/carCabin);
   if(cabShow>0.){
     vec3 en=cross(eyeX,eyeY),cn=normalize(cross(cabX,cabY));float det=max(dot(en,en),1e-24);
     vec3 d=normalize(dot(cross(eyeY,en),vViewPosition)/det*cabX+dot(cross(en,eyeX),vViewPosition)/det*cabY-dot(en,vViewPosition)/det*cross(cabX,cabY));
+    vec3 pn=normalize(vPane);pn=dot(cross(eyeY,en),pn)/det*cabX+dot(cross(en,eyeX),pn)/det*cabY+dot(en,pn)/det*cross(cabX,cabY);cn=normalize(dot(pn,cn)<0.?-pn:pn); // B2427: the bent pane's own normal
     vec3 slant=(d-cn*dot(d,cn))*${g1(1/BEND)};d=slant+cn*sign(dot(d,cn))*sqrt(max(1.-dot(slant,slant),0.));
     vec2 box=floor(vLens.xy+.5);
     float belt=mod(box.x,64.)*${CABIN.step},top=floor(box.x/64.)*${CABIN.step},front=mod(box.y,128.)*${CABIN.along}-${CABIN.ahead},back=mod(floor(box.y/128.),128.)*${CABIN.along}-${CABIN.ahead},len=back-front;
@@ -169,7 +180,8 @@ if(carCabin>0.&&vShine>.5&&vShine<1.5&&vLens.x>.5){
     }else{
     if(way.z>0.&&t.z<=far)open*=step(16383.5,box.y);
     float sit=len<${g1(CABIN.short)}?cabinSeats(p,i,belt,front+${g1(CABIN.cab)}*len):min(cabinSeats(p,i,belt,front+${g1(CABIN.rows[0])}*len),cabinSeats(p,i,belt,front+${g1(CABIN.rows[1])}*len));
-    if(sit<far){seen=${g3(colour.seat)};open=0.;}
+    if(sit<far){seen=${g3(colour.seat)};open=0.;far=sit;}
+    if(vLens.z>.5){vec4 who=cabinPilot(p,d,belt,top,front+(len<${g1(CABIN.short)}?${g1(CABIN.cab)}:${g1(CABIN.rows[0])})*len,far);if(who.w<far){seen=who.rgb;open=0.;}}
     }
     cabOut+=cabinOutside(normalize((vec4(-vViewPosition,0.)*viewMatrix).xyz))*open*${g1(CABIN.through)}*cabShow;
     diffuseColor.rgb=mix(diffuseColor.rgb,seen*(2.+1.4*cabDriver),cabShow); // B2006: a cab has glass all round, so more daylight in it
@@ -233,6 +245,14 @@ export const darkLamps={...carLight,carLamps:{value:new T.Vector4()}}
 // to comes from its normal in the model (windscreen -z, rear +z, left -x, right +x); a cracked one gets a pale web of
 // cracks, one that is gone is a dark hole without the sky in it; a broken lamp (left of the middle or right, front or
 // back) is a dark lens that never glows. Without it the program is exactly the one before.
+// B2427: the normal of a bent pane (prims-art.js smoothPanes) as the eye sees it; the paint itself is drawn in flat faces.
+const paneVertex=`
+#ifdef USE_INSTANCING
+vPane=normalMatrix*(mat3(instanceMatrix)*normal);
+#else
+vPane=normalMatrix*normal;
+#endif
+`
 const brokenVertex='vSpotN=normal;'
 const brokenFragment=`
 vec3 nAbs=abs(vSpotN);
@@ -251,11 +271,12 @@ export function shine(material,decode=plain,key='b1537',light=carLight,broken=nu
     Object.assign(s.uniforms,light,cityMirror)
     if(broken)Object.assign(s.uniforms,{carPanes:{value:broken.panes,still:true},lampsBroken:{value:broken.lamps,still:true}})
     const head=broken?'varying vec3 vSpotN;uniform vec4 carPanes,lampsBroken;':'',lampsOff=broken?'*(1.-lampOut)':'',glassOn=broken?'carGlass>.5&&paneGone<.5':'carGlass>.5'
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens;varying vec2 vLamp;'+(broken?'varying vec3 vSpotN;':''))
-      .replace('#include <color_vertex>',`#include <color_vertex>\n${decode}${lensVertex(lamps)}${wornVertex}vSpot=position;${broken?brokenVertex:''}`)
-    s.fragmentShader='#define SKY_ENV_PAINT\n'+cityShader+s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens;varying vec2 vLamp;uniform vec3 carSky;uniform vec4 carFigure,carLamps;'+head)
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens,vPane;varying vec2 vLamp;'+(broken?'varying vec3 vSpotN;':''))
+      .replace('#include <color_vertex>',`#include <color_vertex>\n${decode}${lensVertex(lamps)}${wornVertex}vSpot=position;${paneVertex}${broken?brokenVertex:''}`)
+    s.fragmentShader='#define SKY_ENV_PAINT\n'+cityShader+s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens,vPane;varying vec2 vLamp;uniform vec3 carSky;uniform vec4 carFigure,carLamps;'+head)
       .replace('void main() {',cabinHead+wornHead+glassGlsl+'void main() {')
       .replace('#include <color_fragment>',`#include <color_fragment>${fragment}${lensFragment}${cabinFragment}${wornFragment}${broken?brokenFragment:''}\ndiffuseColor.rgb*=1.-.5*carGlass;`)
+      .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(carGlass>.5){vec3 pane=normalize(vPane);normal=dot(pane,normal)<0.?-pane:pane;}')
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.22-.1*carLit,max(carGlass,lensOn)),.5,carPaint);'+(broken?'roughnessFactor=mix(roughnessFactor,1.,paneGone);':''))
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n'+bareMetal(`1.-step(.5,abs(vShine-${METAL}.))`))
       // B1814: the windows mirror the houses and the sky round them, more than plain glass would, as they are dark inside.
@@ -268,7 +289,7 @@ totalEmissiveRadiance+=carLamps.y*(carRoom*.85*vColor.rgb+carLit*vec3(.5,.39,.23
 totalEmissiveRadiance+=carOwn*carFigure.w+carFigure.rgb*pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),${FIGURE.soft.toFixed(1)}+${(FIGURE.paint-FIGURE.soft).toFixed(1)}*carPaint);
 if(${glassOn}){
   float fres=pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),2.),s=fract(vSpot.x*.21+vSpot.y*.85+vSpot.z*.55);
-  totalEmissiveRadiance+=carSky*(.15*(1.-${(1-CABIN.flat).toFixed(2)}*cabShow)+.7*fres+1.1*smoothstep(0.,.05,s)*(1.-smoothstep(.13,.2,s)));
+  totalEmissiveRadiance+=carSky*(.15*(1.-${(1-CABIN.flat).toFixed(2)}*cabShow)+.7*fres+1.1*(1.-${(1-CABIN.streak).toFixed(2)}*cabShow)*smoothstep(0.,.05,s)*(1.-smoothstep(.13,.2,s)));
 }
 totalEmissiveRadiance+=cabOut*(1.-pow(1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.),3.));`)
     // B1220: the edge towards a sun that stands behind it; B1251: through an animal's ear.

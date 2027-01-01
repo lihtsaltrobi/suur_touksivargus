@@ -394,6 +394,29 @@ function flat(p){
   }
   return out
 }
+// B2427: the panes of a car as one bent sheet: the corners that lie together of faces that turn less than `most` from one another share
+// their normal, so that what a pane mirrors does not break at every facet. Between a windscreen and a side window the edge stays.
+const bend=Math.cos(38*Math.PI/180)
+export function smoothPanes(at,out,panes,most=bend){
+  const spots=new Map()
+  for(const [from,to] of panes)for(let i=from;i<to;i++){
+    const k=i*3,key=Math.round(at[k]*500)+'|'+Math.round(at[k+1]*500)+'|'+Math.round(at[k+2]*500),l=spots.get(key);if(l)l.push(i);else spots.set(key,[i])
+  }
+  const was=out.slice()
+  for(const l of spots.values())if(l.length>1)for(const i of l){
+    const x=was[i*3],y=was[i*3+1],z=was[i*3+2];let u=0,v=0,w=0
+    for(const j of l){
+      const a=was[j*3],b=was[j*3+1],c=was[j*3+2];if(a*x+b*y+c*z<most)continue
+      // By the corner's angle in its face, or a long thin triangle counts for as much as a broad one.
+      const f=j-j%3,p=f+(j+1)%3,q=f+(j+2)%3
+      const ax=at[p*3]-at[j*3],ay=at[p*3+1]-at[j*3+1],az=at[p*3+2]-at[j*3+2],bx=at[q*3]-at[j*3],by=at[q*3+1]-at[j*3+1],bz=at[q*3+2]-at[j*3+2]
+      const s=Math.acos(Math.max(-1,Math.min(1,(ax*bx+ay*by+az*bz)/(Math.hypot(ax,ay,az)*Math.hypot(bx,by,bz)||1))))
+      u+=a*s;v+=b*s;w+=c*s
+    }
+    const n=Math.hypot(u,v,w);if(n>1e-9){out[i*3]=u/n;out[i*3+1]=v/n;out[i*3+2]=w/n}
+  }
+  return out
+}
 // Merge rigid parts and reuse their geometry across the city.
 // B1537: a part marked by car-shine.js lenses() keeps its kind in the red of its colour, which painted reads back.
 export const models=new Map(),painted=shine(new T.MeshStandardMaterial({vertexColors:true,flatShading:true}))
@@ -460,6 +483,7 @@ export function* baking(parts){
   if(late())yield
   geo.setAttribute('position',new T.BufferAttribute(at,3))
   const out=flat(at);if(late())yield
+  if(panes.length&&parts.length<2){smoothPanes(at,out,panes);if(late())yield}
   geo.setAttribute('color',new T.BufferAttribute(tints,3));geo.setAttribute('normal',new T.BufferAttribute(out,3))
   if(lamps)geo.userData.lamps=true
   if(pieces.length)geo.userData.pieces=pieces.map(({group,...piece})=>piece)

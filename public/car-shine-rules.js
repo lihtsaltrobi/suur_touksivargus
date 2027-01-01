@@ -77,9 +77,12 @@ export function lensCorners(coords,colors,from,to,code=null,red=0){
 // glass: what the pane mirrors straight on once one sees into it (mirror-rules.js PANE.car: when not); flat: what is left
 // of the even blue shine then; seat: the backs, high over the belt line, half as wide and thick as this, the middles of a pair this far
 // from the car's middle; rows: where they stand along the glass, and short: a cab shorter than this has one row, at cab.
-export const CABIN={step:.05,along:.1,ahead:6.3,wide:.5,near:16,far:30,through:.42,glass:.1,flat:.25,
+// B2427: streak: what is left of the drawn streak of sky when one sees in; driver: who sits behind the wheel of a car that is driven (metres from
+// the seat's middle and the belt line, half sizes).
+export const CABIN={step:.05,along:.1,ahead:6.3,wide:.5,near:16,far:30,through:.8,glass:.1,flat:.2,streak:.12,
+  driver:{head:[.1,.13,.115],at:[.2,-.07],body:[.23,.34,.15],low:.44,arm:[.06,.07,.2],wheel:[.18,.18,.025]},
   seat:{high:.08,wide:.25,thick:.08,out:.37},head:{high:.26,wide:.12,thick:.05},rows:[.43,.74],short:2.1,cab:.66,
-  colour:{seat:[.075,.075,.085],trim:[.03,.03,.034],roof:[.16,.155,.15]}}
+  colour:{coat:[.06,.085,.13],seat:[.075,.075,.085],trim:[.03,.03,.034],roof:[.16,.155,.15]}}
 // B2006: a tram's cab in the same two numbers: driver (one flag more) says that what stands in it is not seats but a driver
 // at a desk with the saloon's wall and its glass door behind (car-shine.js cabinDriver). near, far: seen from further than a car's inside,
 // as its screen is as big as a car. Metres: at.head over the belt and at.back before the wall, r the half sizes of what is round.
@@ -90,7 +93,8 @@ export const cabBox=({belt,top,front,back})=>{
   const [low,high]=[belt,top].map(v=>Math.round(v/CABIN.step)),[from,to]=[front,back].map(v=>Math.round((v+CABIN.ahead)/CABIN.along))
   return [low+64*high,from+128*to+DRIVER.flag]
 }
-export const cabinOn=level=>(level??0)<1 // the sharpest tier only (quality-rules.js: Kõrge)
+// How far one sees into the cars, as a share of near and far: all of it on the sharpest tier, half on the next two (a phone's), not at all below.
+export const cabinOn=level=>[1,.5,.5][level??0]??0
 export function cabinBox(coords,ranges){
   const b=[Infinity,-Infinity,Infinity,-Infinity];let wide=0
   for(const [from,to] of ranges)for(let i=from;i<to;i++){
