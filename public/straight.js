@@ -49,14 +49,15 @@ export function straight(renderer){
     if(object.isInstancedMesh){cell.matrix=object.instanceMatrix;cell.colour=object.instanceColor}
     const kept=root===null?shade:lit
     let q=kept.get(object)
-    if(!q)kept.set(object,q={material:null,program:null,u:null,geometry:null,stamp:0,index:null,type:0,bytes:0,cell:null})
+    if(!q)kept.set(object,q={material:null,program:null,u:null,geometry:null,stamp:0,index:null,order:0,type:0,bytes:0,cell:null})
     q.material=material;q.program=program;q.u=now.u;q.geometry=geometry;q.stamp=geometry.stamp;q.index=index;q.cell=cell
-    if(index){q.bytes=index.array.BYTES_PER_ELEMENT;q.type=q.bytes===2?gl.UNSIGNED_SHORT:q.bytes===4?gl.UNSIGNED_INT:gl.UNSIGNED_BYTE}
+    // (Lists of points are sent with the shape; the order of its corners only on three.js's own way: written anew it goes that way once.)
+    if(index){q.order=index.version;q.bytes=index.array.BYTES_PER_ELEMENT;q.type=q.bytes===2?gl.UNSIGNED_SHORT:q.bytes===4?gl.UNSIGNED_INT:gl.UNSIGNED_BYTE}
   }
   function short(camera,root,geometry,material,object){
     if(camera!==now.camera||root!==now.root||material.version!==now.version||material.side!==now.side)return false
     const q=(root===null?shade:lit).get(object)
-    if(!q||q.program!==now.program||q.geometry!==geometry||q.stamp!==geometry.stamp||q.index!==geometry.index)return false
+    if(!q||q.program!==now.program||q.geometry!==geometry||q.stamp!==geometry.stamp||q.index!==geometry.index||q.index!==null&&q.order!==q.index.version)return false
     const {cell}=q,many=object.isInstancedMesh===true,{u,own}=now
     if(many&&(cell.matrix!==object.instanceMatrix||cell.colour!==object.instanceColor))return false
     if(mirrors(object.matrixWorld.elements)!==now.flip)return false
@@ -91,7 +92,7 @@ export function straight(renderer){
   // Another paint than the one in place, which three.js has drawn this thing with before.
   function next(camera,root,geometry,material,object){
     const q=(root===null?shade:lit).get(object)
-    if(!q||q.material!==material||q.geometry!==geometry||q.stamp!==geometry.stamp||q.index!==geometry.index)return false
+    if(!q||q.material!==material||q.geometry!==geometry||q.stamp!==geometry.stamp||q.index!==geometry.index||q.index!==null&&q.order!==q.index.version)return false
     const {cell}=q
     if(object.isInstancedMesh===true&&(cell.matrix!==object.instanceMatrix||cell.colour!==object.instanceColor))return false
     const own=properties.get(material),{program,u}=q

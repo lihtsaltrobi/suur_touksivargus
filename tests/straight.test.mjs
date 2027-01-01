@@ -59,6 +59,8 @@ test('what three.js has drawn once goes the short way after another of its mater
   b.geometry.setIndex([0,1,2]);b.geometry.setDrawRange(0,3)
   assert.equal(draw(a,b,c),'shape A, three a, shape B, three b, shape C, three c')
   assert.equal(draw(a,b,c),`shape A, three a, ${place}, shape B, elements 3 5123 0, shape A, shape C, three c`)
+  // (B2386) The order of its corners written anew in the same list: only three.js's own way sends that to the card.
+  b.geometry.index.needsUpdate=true;assert.match(draw(a,b),/three b$/);assert.match(draw(a,b),/elements 3 5123 0$/)
   // Its shape gets other numbers: three.js looks at it once more.
   b.geometry.setAttribute('color',new T.Float32BufferAttribute(new Array(27).fill(0),3))
   assert.match(draw(a,b),/three b$/);assert.match(draw(a,b),/elements 3 5123 0/)
