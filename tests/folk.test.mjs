@@ -30,6 +30,7 @@ const exceptions={
   'horse-rider.js':[1,'the players on horseback, as in sync.js'],
   'mission-cast.js':[3,'the opponents, whom mission-art.js enters in local-npcs.js itself, and the companions, whom nobody can hurt (B2012)'],
   'mission-isle-art.js':[1,'the three in the back of a mission\'s truck, who ride with it (B2394)'],
+  'mission-mask-art.js':[1,'the baron of a story, a light in a lantern, whom nobody can touch (B2394)'],
   'mission-tram.js':[1,'the passengers of a mission\'s tram, inside it, where no weapon works (B2014)'],
   'horse-thief.js':[1,'the neighbour sits on his moving tractor'],
   'join.js':[1,'the figure on the start screen'],

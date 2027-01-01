@@ -12,10 +12,10 @@
 export const series={
   hiiumaa:{
     title:'Valetuli',place:'Hiiumaa',line:'Kivisel rannal põleb öösiti tuli, mida seal olla ei tohiks.',
-    missions:['eksam','tuli','kaup'],whole:false,
+    missions:['eksam','tuli','kaup','lambad','linad'],whole:false,
     start:{x:-96660,z:63575,label:'Heltermaa sadam'},area:[-156000,36000,-96610,84000],
     hint:'Heltermaal valab Hilja kohvi. Tema käest saab kõike, aga enne tuleb teha hiidlase eksam.',
-    pay:600,thing:'latern',folk:['hilja','tornioie','parun','kaarel','kand','arved','meeta','juss']
+    pay:600,thing:'latern',folk:['hilja','tornioie','parun','kaarel','kand','arved','meeta','juss','poiss','rebane','hunt','kits','karu','janes','kurg','okull','ilves','poder','hyljes','siil','kukk']
   }
 }
 export const seriesOf=(side,all=series)=>typeof side==='string'&&Object.hasOwn(all,side)?all[side]:null

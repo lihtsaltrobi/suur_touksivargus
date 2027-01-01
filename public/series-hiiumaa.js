@@ -14,11 +14,16 @@ export const cast={
   tornioie:{name:'Õie',voice:'w2',look:1,profile:me(1,{hair:2,hairColor:4,gear:0,fit:[10,3,1,3,2,2],tall:5,mass:7})},
   // The head of the volunteer rescuers: loved by everybody, first at every wreck.
   kand:{name:'Kapten Kand',voice:'m2',look:0,profile:me(0,{hair:0,hairColor:6,gear:4,fit:[10,6,1,3,2,2],tall:7,mass:12})},
+  // One of his men: orange jacket, new boots, tells the time by lunch.
+  poiss:{name:'Kandi poiss',voice:'m',look:2,profile:me(0,{skin:1,hair:2,hairColor:2,gear:4,fit:[10,6,1,3,2,2],tall:5,mass:8})},
   // The man of „Õudne Hiiumaa“, sights after dark for money.
   kaarel:{name:'Kaarel Pilt',voice:'m',look:2,profile:me(0,{hair:3,hairColor:1,fit:[5,7,1,2,1,2],bag:1,tall:5,mass:11})},
   // The baron of the legend; until he is seen he is a voice.
   parun:{name:'Hääl trepi alt',voice:'m2',look:0,profile:me(0,{hair:3,hairColor:6,fit:[9,2,1,2,2,2],tall:7,mass:4})}
 }
+// Those who come to Kaarel's dinner: everybody is called by the mask they wear (mission-mask-art.js).
+export const masks=Object.fromEntries([['rebane','Rebane','m',0],['hunt','Hunt','m2',0],['kits','Kits','w2',1],['karu','Karu','m2',0],['janes','Jänes','w',1],['kurg','Kurg','w2',1],['okull','Öökull','m2',0],['ilves','Ilves','w',1],['poder','Põder','m',0],['hyljes','Hüljes','m2',0],['siil','Siil','w',1],['kukk','Kukk','m',0]]
+  .map(([id,name,voice,model],i)=>[id,{name,voice,look:i%4,mask:id,profile:me(model,{skin:i%3,hair:model?1+i%3:i%4,hairColor:(i*3)%7,fit:[[9,7,10,5][i%4],[2,7,10,9][(i>>1)%4],1,i%6,1,2],tall:3+i%4,mass:5+(i*5)%7})}]))
 export const some=(...ids)=>Object.fromEntries(ids.map(id=>[id,cast[id]]))
 
 // From the quay of Heltermaa to the manor of Suuremõisa, the track that leaves it for the bog, and the last of the road to Kärdla harbour:

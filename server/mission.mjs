@@ -66,7 +66,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
   }
   // The player as the kinds see them.
   const seen=(run,r,p,now)=>{
-    const q={m:r.m,uid:r.uid,id:p.id,x:r.x,y:p.y,z:r.z,room:p.room,ride:p.ride,seat:p.seat,bus:p.bus,stand:p.stand,heli:p.heli,boat:p.boat,glide:p.glide,swimming:p.swimming,speed:p.speed,carry:p.carry,chill:p.chill,safe:p.safe,away:p.away,r}
+    const q={m:r.m,uid:r.uid,id:p.id,x:r.x,y:p.y,z:r.z,a:p.a,room:p.room,ride:p.ride,seat:p.seat,bus:p.bus,stand:p.stand,heli:p.heli,boat:p.boat,glide:p.glide,swimming:p.swimming,speed:p.speed,carry:p.carry,chill:p.chill,safe:p.safe,away:p.away,r}
     q.up=!r.down&&p.room==='city'&&now>=r.late&&!(p.dead>r.upAt)
     q.near=p.room==='city'&&now>=r.late&&isNear(run,q,now)
     return q

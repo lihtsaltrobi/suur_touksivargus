@@ -27,7 +27,7 @@ export const places=[[-.55,-1.6],[.55,-1.6],[-1.65,-1.35],[1.65,-1.35],[-2.7,-.9
 export const peopleOf=def=>def?.folk||{}
 export const personIn=(def,who)=>Object.hasOwn(peopleOf(def),who)?peopleOf(def)[who]:personOf(who) // or a companion of the whole story (B2012)
 // The characters as cutscene.js wants them.
-export const characters=def=>Object.fromEntries(Object.entries({...people,...peopleOf(def)}).map(([id,q])=>[id,{name:q.name,voice:q.voice,...q.profile&&{look:{index:q.look||0,profile:q.profile}}}]))
+export const characters=def=>Object.fromEntries(Object.entries({...people,...peopleOf(def)}).map(([id,q])=>[id,{name:q.name,voice:q.voice,...q.mask&&{mask:q.mask},...q.profile&&{look:{index:q.look||0,profile:q.profile}}}]))
 export const scriptOf=(def,i)=>{
   const s=def.steps[i]?.scene
   return s?{id:def.id+'/'+def.steps[i].id,anchor:'place',fixed:s.fixed,actors:(s.cast||[]).map(a=>({...a,face:a.face||'anchor'})),shots:s.shots,lines:s.lines}:null
@@ -57,11 +57,12 @@ export function lineOf(def,q){
   const [what,a,b,end]=q.n.split(':')
   if(what==='quip')return d.quips?.[a]?.[+b]||null
   if(what==='claims'){const c=d.claims?.[+a]?.pool[+b];return c?end?{who:c.who,text:c.end}:c:null} // B2394
+  if(what==='guests'){const g=d.guests?.[+a];return g?.[b]||null} // B2394
   const ask=what==='asks'&&d.asks?.[+a];if(!ask)return null
   const o=b===undefined?ask:ask.options[+b];return o?b===undefined?ask:{who:o.who,text:o.say}:null
 }
 // Every line of a part, however it comes to be said.
-export const linesOf=d=>[...d.talk||[],...(d.claims||[]).flatMap(c=>c.pool.flatMap(q=>[{who:q.who,text:q.text},{who:q.who,text:q.end}])),...Object.values(d.quips||{}).flat(),...(d.asks||[]).flatMap(a=>[{who:a.who,text:a.text},...a.options.filter(o=>o.say).map(o=>({who:o.who,text:o.say}))])]
+export const linesOf=d=>[...d.talk||[],...(d.guests||[]).flatMap(g=>[g.tale,g.fits,g.slips]),...(d.claims||[]).flatMap(c=>c.pool.flatMap(q=>[{who:q.who,text:q.text},{who:q.who,text:q.end}])),...Object.values(d.quips||{}).flat(),...(d.asks||[]).flatMap(a=>[{who:a.who,text:a.text},...a.options.filter(o=>o.say).map(o=>({who:o.who,text:o.say}))])]
 export function queue(rows,def,i,k,chose,now){
   const out=[];let t=now+T.first
   const put=(q,line,wait=0)=>{const at=t+wait*1000,to=at+lineMs(line.text);out.push({...q,at,to});t=to+T.gap}

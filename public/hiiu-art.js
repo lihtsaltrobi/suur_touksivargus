@@ -59,6 +59,11 @@ part([Math.min(...xs)-60,Math.min(...zs)-60,Math.max(...xs)+60,Math.max(...zs)+6
   for(const [x,z,h] of S.grass)if(P.owns(t,x,z)&&dry(x,z)){S.tuft(s,x,y(x,z),z,h);if(++n%60===0&&late())yield}
   const c=S.cairn;if(P.owns(t,c.x,c.z)){S.pile(s,c.x,y(c.x,c.z),c.z,c,snow);t.props.push(post(c.x,c.z,c.r*.8,y(c.x,c.z)+c.h))}
 })
+// ---- The pasture of Kassari.
+part([-109922,72760,-109758,72962],function*(t,s,snow){
+  const y=(x,z)=>t.height(x,z);let n=0;for(const [x,z,r] of S.pasture)if(Math.abs(x-t.x)<150+r&&Math.abs(z-t.z)<150+r)t.keep.push([x,z,r])
+  for(const [x,z,h,w] of S.pastured)if(P.owns(t,x,z)&&!onWay(t,x,z,w+.5)){S.juniper(s,x,y(x,z),z,h,w,snow);if(h>1)t.props.push(post(x,z,Math.min(.6,w*.55),y(x,z)+h*.8));if(++n%25===0&&late())yield}
+})
 // ---- The map at Heltermaa: a board on two posts under a small roof.
 part([P.plan.x-2,P.plan.z-2,P.plan.x+2,P.plan.z+2],function*(t,s,snow){
   const q=P.plan;if(!P.owns(t,q.x,q.z))return

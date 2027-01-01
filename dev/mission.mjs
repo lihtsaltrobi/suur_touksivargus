@@ -157,6 +157,7 @@ async function page(i){
     }
     if(!t.act)return s
     if(t.act.do==='hit')await page.evaluate(a=>test.mission.hit(a.i,a.k),t.act)
+    else if(t.act.do==='blame'&&await page.evaluate(()=>!!test.question.open)){await sleep(950);if(pad)await pad.press('X',80,200);else if(real)await me.pick(0);else await page.evaluate(()=>document.querySelector('#askMenu:not([hidden]) li button')?.click());await sleep(400)} // B2394
     else if(pad&&(t.act.do==='choose'||t.act.do==='say')){
       const n=t.act.do==='say'?t.act.i:place(t.act,s.view);if(!await page.evaluate(()=>!!test.question.open))return s
       await sleep(950);for(let k=0;k<9&&![n,undefined].includes((await page.evaluate(()=>test.question.open))?.on);k++)await pad.press('down',60,80)
@@ -164,7 +165,7 @@ async function page(i){
     }else if(real&&(t.act.do==='choose'||t.act.do==='say')){if(await page.evaluate(()=>!!test.question.open)){await sleep(950);await me.pick(t.act.do==='say'?t.act.i:place(t.act,s.view));await sleep(400)}else if(t.act.do==='choose'){await sleep(500);if(!await page.evaluate(()=>!!test.question.open))await me.press()}
     }else if(t.act.do==='choose')await page.evaluate(n=>document.querySelectorAll('#askMenu:not([hidden]) li button')[n]?.click(),place(t.act,s.view))
     else if(t.act.do==='say')await page.evaluate(i=>{const l=document.querySelectorAll('#askMenu:not([hidden]) li button');l[i]?.click()},t.act.i)
-    else await me.press()
+    else{if(t.act.do==='hay')await page.evaluate(([x,z])=>{g.p.a=Math.atan2(g.p.x-x,g.p.z-z)},[t.act.i,t.act.k]);await me.press()} // B2394: thrown the way one looks
     return s
   }
   return me

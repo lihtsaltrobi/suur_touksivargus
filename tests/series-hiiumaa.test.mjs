@@ -7,6 +7,9 @@ import {pick} from '../dev/mission-bot.mjs'
 import {alongWay,claimOf,beam,L,sail,steersBy,coastAt,aground,fromBay} from '../public/mission-isle.js'
 import {lineOf,onLine} from '../public/mission-firm.js'
 import {lineOf as said} from '../public/scene-rules.js'
+import {mask,sheets,pickOf} from '../public/mission-mask.js'
+import {flock,flood,odd,sheepAt,washAt,W} from '../public/mission-flock.js'
+import {gap} from '../public/crew-job-common.js'
 import {salvage,B,toSea,ofSea,floats,crest,until,swellOf,roundStones} from '../public/mission-sea.js'
 
 const road=[[0,0],[0,-400],[300,-400],[300,-1500]]
@@ -120,4 +123,61 @@ for(const n of [1,3,6])test('„Uppunud kaup“ by '+n,()=>{
 test('whoever hooks beside the wave loses the crates to Kand, and the next try is milder',()=>{
   const g=world(),[a]=party(g,1,null,missionOf('kaup').start);a.ask({mission:{start:'kaup'}},400)
   try{a.ask({mission:{test:{step:2}}},500);a.ask({mission:{test:{free:true}}},100);pick.salvage='late';assert.ok(g.run(14*60e3,()=>!!a.view?.again),JSON.stringify(a.view));assert.match(a.view.why,/Kand/);assert.ok(g.run(20e3,()=>a.view.try===1&&!a.view.again&&a.view.s.c.length>0))}finally{delete pick.salvage;g.done()}
+})
+
+const herd=missionOf('lambad').steps.find(s=>s.id==='kari').do[0],tide=missionOf('lambad').steps.find(s=>s.id==='vesi').do[0]
+test('a sheep among sheep is nobody; two legs, alone or restless are seen',()=>{
+  assert.equal(odd({v:0,far:2,going:false}),0);assert.equal(odd({v:2.2,far:2,going:true}),0,'it goes when they go');assert.ok(odd({v:2.2,far:2,going:false})>0);assert.ok(odd({v:0,far:12,going:false})>.5);assert.ok(odd({v:6,far:2,going:true})>1)
+  for(const now of [0,5e6,9e7])for(let i=0;i<herd.n;i++)assert.ok(gap(sheepAt({x:0,z:0},i,now),{x:0,z:0})<7)
+})
+test('the ram goes to hay, and the flock after him; otherwise where he likes',()=>{
+  const s=flock.begin(herd,{players:1,now:0}),me={m:1,x:herd.herd.x+3,z:herd.herd.z,y:0,near:true,up:true,room:'city'};let t=0
+  assert.equal(flock.act(s,herd,me,{do:'hay',i:me.x+9,k:me.z},t,{}),'ok');assert.equal(flock.act(s,herd,me,{do:'hay'},t,{}),'none','one at a time');assert.equal(flock.act(s,herd,me,{do:'hay',i:1,k:1},t+1e5,{}),'none')
+  for(;t<8e3;t+=250)flock.tick(s,herd,[me],t,.25,{});assert.ok(gap(s.ram,{x:me.x+9,z:me.z})<2.5);assert.ok(gap(s.mid,s.ram)<5);for(;t<60e3;t+=250)flock.tick(s,herd,[me],t,.25,{});assert.ok(gap(s.ram,{x:me.x+9,z:me.z})>4)
+})
+test('a wash is announced, runs and goes; the sea behind is slower than a runner',()=>{
+  const w=tide.washes[0];let on=0;for(let t=0;t<W.period;t+=100)if(washAt(w,t).on)on+=100;assert.ok(Math.abs(on-W.on)<=100);assert.ok(tide.speed<6.5)
+  for(const w of tide.washes)assert.ok(w.m+w.w/2+10<lineOf(tide.line).l)
+})
+for(const n of [1,3,6])test('„Lambanahas“ by '+n,()=>{
+  const g=world();const all=party(g,n,null,missionOf('lambad').start),t=g.now,log=[];for(const q of all)q.hurt=false
+  try{
+    all[0].ask({mission:{start:'lambad'}},400);assert.ok(all[0].view,JSON.stringify(all[0].errors));let last='',caught=0,wet=0
+    assert.ok(g.run(30*60e3,()=>{const v=all[0].view;if(v){const k=missionOf('lambad').steps[v.step].id+'/'+v.try;if(k!==last){last=k;log.push(k+' '+((g.now-t)/60e3).toFixed(1))}caught=Math.max(caught,v.s?.caught||0);wet=Math.max(wet,v.s?.wet||0)}return !!v?.result}),'stuck '+log+JSON.stringify(all[0].view?.s)+JSON.stringify([...all[0].cast]))
+    const min=(g.now-t)/60e3;if(process.env.SAY)console.log('lambad',n,min.toFixed(1)+' min',log.join(', '),'caught',caught,'wet',wet);assert.equal(all[0].view.result,'won');assert.ok(min>4&&min<16,min)
+  }finally{g.done()}
+})
+for(const [step,k,why] of [[1,{flock:'run'},/Kolm korda/],[2,{flood:'blind'},/Meri/]])test('lost: '+Object.values(k),()=>{
+  const g=world(),[a]=party(g,1,null,missionOf('lambad').start);g.pace=4.7;a.ask({mission:{start:'lambad'}},400)
+  try{a.ask({mission:{test:{step}}},500);a.ask({mission:{test:{free:true}}},100);const cp=missionOf('lambad').steps[step].cp;Object.assign(a.p,{x:cp.x,z:cp.z});Object.assign(pick,k);if(step===2)g.pace=5
+    assert.ok(g.run(12*60e3,()=>!!a.view?.again),JSON.stringify(a.view?.s));assert.match(a.view.why,why);assert.ok(g.run(20e3,()=>a.view.try===1&&!a.view.again&&!!a.view.s))}finally{for(const i in k)delete pick[i];g.done()}
+})
+
+const dinner=missionOf('linad').steps.find(s=>s.id==='laud').do[0],park=missionOf('linad').steps.find(s=>s.id==='park').do[0]
+test('another two in every game; what the lantern shows is told, never who it is',()=>{
+  const all=new Set();for(let i=0;i<400;i++){const l=pickOf(12,2,i*7919);assert.equal(new Set(l).size,2);for(const k of l)all.add(k)}assert.equal(all.size,12)
+  const s=mask.begin(dinner,{now:5e6}),i=s.two[0],g=dinner.guests[i],me={m:1,x:g.x,z:g.z,near:true,up:true,room:'city'},said=[],env={line:n=>said.push(n),quip:n=>said.push(n)}
+  assert.ok(!JSON.stringify(mask.view(s)).includes('two'));assert.equal(mask.act(s,dinner,me,{do:'lift',i},0),'none','first the tale');assert.equal(mask.act(s,dinner,me,{do:'blame',i},0),'none')
+  assert.equal(mask.act(s,dinner,me,{do:'talk',i},0),'ok');mask.tick(s,dinner,[me],0,.25,env);assert.equal(mask.act(s,dinner,me,{do:'lift',i},100),'taken');assert.equal(mask.act(s,dinner,me,{do:'lift',i},9e3),'ok');mask.tick(s,dinner,[me],9e3,.25,env)
+  assert.deepEqual(said,['guests:'+i+':tale','guests:'+i+':slips']);mask.act(s,dinner,me,{do:'blame',i},2e4);mask.tick(s,dinner,[me],2e4,.25,env);assert.equal(s.out[i],2);assert.equal(s.bad,0)
+  for(const g of dinner.guests)for(const k of ['tale','fits','slips'])assert.ok(g[k].text.length<=110,g[k].text)
+})
+test('a sheet under a light hangs still, and goes when nobody looks; it takes two pulls',()=>{
+  const s=sheets.begin(park,{now:0}),r=s.r[0],me={m:1,x:r.x,z:r.z+10,a:0,near:true,up:true,room:'city'};let t=0
+  for(;t<8e3;t+=250)sheets.tick(s,park,[me],t,.25,{});assert.ok(gap(r,park.from[0])<.01);assert.ok(gap(s.r[1],park.from[1])>3)
+  me.x=r.x;me.z=r.z+2;assert.equal(sheets.act(s,park,me,{do:'pull',i:0},t,{}),'ok');assert.equal(sheets.act(s,park,me,{do:'pull',i:0},t,{}),'none');for(let n=0;n<60&&r.to;n++)sheets.tick(s,park,[me],t+=250,.25,{})
+  assert.ok(!r.to);Object.assign(me,{x:r.x,z:r.z+2});assert.equal(sheets.act(s,park,me,{do:'pull',i:0},t,{}),'ok');assert.ok(r.held)
+})
+for(const n of [1,3,6])test('„Õhtusöök“ by '+n,()=>{
+  const g=world(),all=party(g,n,null,missionOf('linad').start),t=g.now,log=[];for(const q of all)q.hurt=false
+  try{
+    all[0].ask({mission:{start:'linad'}},400);assert.ok(all[0].view,JSON.stringify(all[0].errors));let last=''
+    assert.ok(g.run(30*60e3,()=>{const v=all[0].view;if(v){const k=missionOf('linad').steps[v.step].id+'/'+v.try;if(k!==last){last=k;log.push(k+' '+((g.now-t)/60e3).toFixed(1))}}return !!v?.result}),'stuck '+log+JSON.stringify(all[0].view?.s)+JSON.stringify([...all[0].cast]))
+    const min=(g.now-t)/60e3;if(process.env.SAY)console.log('linad',n,min.toFixed(1)+' min',log.join(', '));assert.equal(all[0].view.result,'won');assert.ok(min>1.2&&min<16,min)
+  }finally{g.done()}
+})
+for(const [step,k,why] of [[1,{mask:'first'},/Kolm külalist/],[2,{sheets:'idle'},/väravani/]])test('lost: '+Object.keys(k)+' '+Object.values(k),()=>{
+  const g=world(),[a]=party(g,1,null,missionOf('linad').start);a.ask({mission:{start:'linad'}},400)
+  try{a.ask({mission:{test:{step}}},500);a.ask({mission:{test:{free:true}}},100);const cp=missionOf('linad').steps[step].cp;Object.assign(a.p,{x:cp.x,z:cp.z});Object.assign(pick,k)
+    assert.ok(g.run(12*60e3,()=>!!a.view?.again),JSON.stringify(a.view?.s));assert.match(a.view.why,why);assert.ok(g.run(20e3,()=>a.view.try===1&&!a.view.again&&!!a.view.s))}finally{for(const i in k)delete pick[i];g.done()}
 })

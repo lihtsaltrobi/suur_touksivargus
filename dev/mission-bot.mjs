@@ -6,6 +6,7 @@ import {headingTo} from '../public/facing.js'
 import {W,litter,has} from '../public/mission-clean.js' // B2111
 import {alongWay,claimOf,toBay,fromBay,lead} from '../public/mission-isle.js' // B2394
 import {B as SEA,toSea,ofSea,floats,crest,roundStones} from '../public/mission-sea.js'
+import {sheepAt,canSee,washAt,F as FLOCK,W as FLOOD} from '../public/mission-flock.js'
 import {towers,local,at,along,gate,besideLamp,STAIR} from '../public/lighthouse-rules.js'
 import {onLine,lineOf} from '../public/mission-firm.js'
 
@@ -29,6 +30,7 @@ export function router(g,refill){
   }
 }
 export const pick={}
+const clues={key:'',bad:new Set()}
 export function next(v,m,me,mates,now,foes=new Map(),route=(a,b)=>b,of=missionOf){
   const n=play(v,m,me,mates,now,foes,of)
   if(n.to&&!n.raw&&gap(n.to,me)>(n.near||.5)){const c=route(me,n.to);if(c&&gap(c,n.to)>.3)return {...n,to:c,near:.3}}
@@ -47,6 +49,36 @@ function play(v,m,me,mates,now,foes,of){
     const top=besideLamp(w);if(me.y>=o.up+2.6)return {...go(top,.3),raw:true}
     const [u,v]=local(w,me.x,me.z),r=Math.hypot(u,v);if(r>1.75)return {...go(Math.abs(u)>.5&&v<w.way+2?at(w,Math.sign(u)*(w.way+3),w.way+3):Math.abs(u)>.4?at(w,0,w.way+2.5):at(w,0,1.2),.35),raw:true}
     const q=Math.atan2(u,v)+.5;return {...go(at(w,Math.sin(q)*1.06,Math.cos(q)*1.06),.12),slow:.6,raw:true}
+  }
+  // B2394: on all fours with the sheep, hay towards what is still to be looked into, and there when nobody looks; the second and the third do the same.
+  if(d.kind==='flock'){
+    if(pick.flock==='run'){const i=s.got.findIndex(q=>!q),t=d.spots[i];return gap(me,t)<2?{act:say({do:'peek'},i)}:go(t,1)}
+    if(s.work[m])return {}
+    const c=foes.get(1),ram=foes.get(0);if(!c||!ram)return {}
+    const men=[...foes].filter(([i])=>i>1&&i<20).map(([,f])=>f),t=turn(d.spots.map((q,i)=>s.got[i]?null:{...q,i}).filter(Boolean).sort((a,b)=>gap(a,c)-gap(b,c)),m),looked=men.some(f=>canSee(f,me)),hot=(s.sus[m]||0)>.35,own=sheepAt(c,(m*5)%d.n,now),slow=.47
+    if(!t)return {}
+    if(gap(c,t)<(looked?7:13)&&!hot)return gap(me,t)<2?{act:say({do:'peek'},t.i)}:{...go(t,1),slow}
+    if(s.hay>0&&!s.bale&&m===1&&gap(c,t)>6&&gap(me,c)<7){const k=Math.min(1,11/gap(me,t)),h={x:me.x+(t.x-me.x)*k,z:me.z+(t.z-me.z)*k};if(gap(h,t)<gap(ram,t)-4)return {act:say({do:'hay',k:h.z},h.x)}}
+    if(!s.going&&gap(me,own)<3.6)return {}
+    return {...go(own,1),slow}
+  }
+  // B2394: hears one after another out, lifts the lantern at each, and says who it is when what it heard is a `slips`; the wrong one (pick.mask) blames the first it meets.
+  if(d.kind==='mask'){
+    const key=v.run+'/'+v.try;if(clues.key!==key){clues.key=key;clues.bad=new Set()}
+    for(const q of v.talk||[]){const w=String(q.n).split(':');if(w[0]==='guests'&&w[2]==='slips')clues.bad.add(+w[1])}
+    const open=d.guests.map((g,i)=>({...g,i})).filter(g=>!s.out[g.i]),sure=open.find(g=>clues.bad.has(g.i)),t=pick.mask?open[0]:sure||open.filter(g=>!s.seen[g.i]).sort((a,b)=>gap(a,me)-gap(b,me))[0];if(!t)return {}
+    if(gap(me,t)>1.9)return go(t,1.5)
+    return pick.mask&&s.heard[t.i]||sure?{act:say({do:'blame'},t.i)}:now<s.busy?{}:{act:say({do:s.heard[t.i]?'lift':'talk'},t.i)}
+  }
+  // The nearest one that stands, straight at it; the others go meanwhile.
+  if(d.kind==='sheets'){
+    if(pick.sheets)return {}
+    const t=turn(s.r.map((r,i)=>r[1]?null:{...foes.get(i),i}).filter(q=>q&&Number.isFinite(q.x)).sort((a,b)=>gap(a,d.gate)-gap(b,d.gate)),m);if(!t)return {}
+    return gap(me,t)<2?{act:say({do:'pull'},t.i)}:{...go(t,1),raw:true}
+  }
+  if(d.kind==='flood'){
+    const l=alongWay(d.line,me)??0,w=d.washes.find(w=>w.m-w.w/2>l&&w.m-w.w/2-l<14);if(w&&l>w.m-w.w/2-6&&pick.flood!=='blind'){const t=washAt(w,now);if(t.on||t.left<2200)return {}}
+    const all=lineOf(d.line).l;return l>all-14?go(d.to,1.5):{...go(onLine(d.line,l+9,{}),.5),raw:true}
   }
   if(d.kind==='salvage'){ // B2394: into the boat, to the nearest thing that no mate is nearer to, the hook on the crest, home with it (me.boat: they sit in it)
     if(!me.boat){const o=d.boats[m-1];return gap(me,o)<(me.real?7.5:3)?{boat:'rib',to:o,near:.1,raw:true}:{...go(o,me.real?6.5:1.5)}}
