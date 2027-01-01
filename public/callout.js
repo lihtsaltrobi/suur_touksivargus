@@ -157,12 +157,12 @@ function blocked(c,now,trip,s){
   if(!about.n)return 0
   // Who is close beside it may be passed closely, but not driven into: only who is in it already does not keep it from getting out.
   const but=within(x,z,a,k.long+.1,k.wide+.1)
-  for(let t=.2;t<1.1+c.q.full/3.4;t+=.2){trip.at(s+t,seen);if(trip.length-seen.d<1)break;who(t);if(touches(seen.x-Math.sin(seen.a)*.7,seen.z-Math.cos(seen.a)*.7,seen.a,k.long+.7,k.wide+.15,but)||but&&deeper(seen.x,seen.z,seen.a,k.long+.1,k.wide+.1,but))return Math.max(.1,t)}
+  for(let t=.2;t<1.1+c.q.full/3.4;t+=.2){trip.at(s+t,seen);if(trip.length-seen.d<1)break;who(t);if(touches(seen.x-Math.sin(seen.a)*.7,seen.z-Math.cos(seen.a)*.7,seen.a,k.long+.7,k.wide+.15,but)||but&&deeper(seen.x,seen.z,seen.a,k.long+.1,k.wide+.1,but,.1))return Math.max(.1,t)}
   return 0
 }
 const clear=(c,trip)=>{
   const k=gauge(c).k,but=within(c.q.x,c.q.z,c.q.a,k.long+.1,k.wide+.1)
-  for(let t=.2;t<14&&t<trip.seconds;t+=.25){trip.at(t,seen);if(touches(seen.x,seen.z,seen.a,k.long+.1,k.wide+.15,but)||but&&deeper(seen.x,seen.z,seen.a,k.long+.1,k.wide+.1,but))return false}
+  for(let t=.2;t<14&&t<trip.seconds;t+=.25){trip.at(t,seen);if(touches(seen.x,seen.z,seen.a,k.long+.1,k.wide+.15,but)||but&&deeper(seen.x,seen.z,seen.a,k.long+.1,k.wide+.1,but,.1))return false}
   return true
 }
 function mind(c,now){

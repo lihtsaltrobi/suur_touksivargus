@@ -97,9 +97,14 @@ test('the patrol car of a chase steers, goes round a car across its lane and thr
 test('ten minutes of the traffic round a car left in the lane: everybody by the wheels, nobody through it, and it flows',()=>{
   const left={x:X0-30,z:Z0+1.7,a:-Math.PI/2+.1,...half('Car')},seen=new Map(),out=[]
   const W=world({mover:(W,obstacles)=>obstacles.push({x:left.x,y:.08,z:left.z,a:left.a,ride:true,speed:0})})
-  W.step(200);let moved=0,n=0,through=0
+  W.step(200);let moved=0,n=0,through=0;const met=new Map(),inside=[]
   for(let k=0;k<600/DT;k++){
     W.step()
+    // No two of them in one another for more than some pictures, whoever they are.
+    const on=W.t.cars.filter(c=>c.actor.position.y>-50).map(c=>({id:c.type+' '+c.id,x:c.actor.position.x,z:c.actor.position.z,a:c.actor.rotation.y,...half(c.type)}))
+    for(let i=0;i<on.length;i++)for(let j=0;j<i;j++)if(Math.abs(on[i].x-on[j].x)<12&&inOne(on[i],on[j],.15)){
+      const key=on[i].id+' in '+on[j].id,m=met.get(key),run=m&&m.k===k-1?m.run+1:1;met.set(key,{k,run});if(run===6)inside.push(key+' at '+W.time.toFixed(1))
+    }
     for(const c of W.t.cars){
       const p=c.actor.position,a=c.actor.rotation.y,s=specOf(c.type),was=seen.get(c)
       if(p.y<-50){seen.delete(c);continue}
@@ -108,7 +113,7 @@ test('ten minutes of the traffic round a car left in the lane: everybody by the 
       if(inOne({x:p.x,z:p.z,a,...half(c.type)},left,.1))through++
     }
   }
-  assert.deepEqual(out.slice(0,5),[]);assert.ok(moved/n>3,'it flows: '+moved/n);assert.ok(through<60,'it brushes past for less than 3 s in all: '+through)
+  assert.deepEqual(out.slice(0,5),[]);assert.deepEqual(inside.slice(0,5),[]);assert.ok(moved/n>3,'it flows: '+moved/n);assert.ok(through<60,'it brushes past for less than 3 s in all: '+through)
 })
 test('an ambulance sees the bus that turns across its way, and not who drives on before it',async()=>{
   const {wheel,place,look,bodyOf,ACROSS}=await import('../public/traffic-drive.js'),{about}=await import('../public/drive-rules.js')

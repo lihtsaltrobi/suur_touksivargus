@@ -16,8 +16,8 @@ import {joins as joinsGroup,outward as awayFromRoad,company as companyOf,pull as
 import {waterbed} from './sea.js'
 import {flareAt} from './street-edge-rules.js' // B1746
 import {looks,about as roadSight,decide,leave,evade,BESIDE as roadBeside,SOON as roadSoon,lag as roadLag,fresh as roadWatch,AHEAD as roadAhead,MOST as roadMost,PATIENCE as roadPatience} from './step-out-rules.js' // B2136
-import {wheel,place as atWheel,drive,waits,look as lookAbout,BODIES,roomOn,backFor,meets,met} from './traffic-drive.js' // B2388
-import {wrap,V} from './drive-rules.js'
+import {wheel,place as atWheel,drive,waits,look as lookAbout,ahead as ahead4,abreast,BODIES,roomOn,backFor,meets,met} from './traffic-drive.js' // B2388
+import {wrap,free as canBack,V} from './drive-rules.js'
 import {pullOver} from './transit-yield.js'
 import {beside,CAREFUL,nearbyTraffic,nearbyPeople,talkNear,zebraHolds,clearance,wayOn,sidestep,patience,detour,roomAt,swings,TURNING,ahead} from './spacing.js'
 import {nearby} from './rail.js'
@@ -123,9 +123,9 @@ const KERB=8,PARKS=3.4
 const toAt={x:.5,z:.5,heading:.5},soonAt={x:.5,z:.5,heading:.5},endAt={x:.5,z:.5,heading:.5} // B2385: where a walker will be, looked up without an object each time
 // B2388: nearer than DRIVEN m, and wherever it is in the picture, a car is driven by its wheels (traffic-drive.js); out of it, further off, it is on its line.
 // SPARE: m more it keeps to what stands there for good, so that it can steer out round it without backing first. TIGHT: m ahead it looks where it steers out.
-const DODGES=[.6,1.2,-.6,1.8,-1.2]
+const WAYS_OUT=[.6,1.2,-.6,1.8,-1.2,-2.4,-3.4],LINES=WAYS_OUT.length+2,DODGES=[.6,1.2,-.6,1.8,-1.2] // m beside where it wants to be; then the line it is on, and a little further out
 const squeeze=[.12,-.05,-.05] // m of air it keeps beside what stands there: less after a while, and at last it touches
-const STOPS=6 // m/s² it brakes with at the most before another body
+const STOPS=6,GOES=.3 // m/s² it brakes with at the most before another body; m/s from which on that one drives away by itself
 const JOIN=9,DRIVEN=60,SPARE=2.6,TIGHT=6,WAITED=7,MADE=3
 const forGood=p=>p.ride&&!p.claim&&p.stop===undefined&&p.sweep===undefined&&(p.rests||p.flow===false||p.speed!==undefined&&!p.flow&&Math.abs(p.speed)<.3)
 const neighbors=[] // who is near the one that moves just now, emptied each time
@@ -403,7 +403,7 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
           if(walk)actor.visible=false
           const place=seat(walk?'walker':'car') // B1982: its turn among those who rest
           if(!walk)car.seat=bend.seat=place
-          let backAt=0,backs=0,knots=0,forced=false,dodge=0,plain=0,dodgeAt=0,made=0,meetAt=0,meetTo=0,dodgeTill=0,skipped=0,afar=false // afar: over RESTFAR and a little more from the player when it last moved on (B1982)
+          let backAt=0,tries=0,knots=0,forced=false,dodge=0,plain=0,dodgeAt=0,made=0,meetAt=0,meetTo=0,dodgeTill=0,skipped=0,afar=false // afar: over RESTFAR and a little more from the player when it last moved on (B1982)
           // B1921: for shared-cars.js: where the car is on its own route, in seconds along it, how far beside its lane, and
           // how fast; now(t) what this page's own simulation has, spot(t) the place of one that is off the road.
           const clockAt=time=>time-held+offset/speed
@@ -516,17 +516,17 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               let gap=clearance(actor.position,yaw,heavy(type)?hulls[type].size[1]/2+.1:type==='Van',near,calm.pushing(time),mood.amber,bend,car.speed,out)
               if(out&&near.length>1){
                 const push=calm.pushing(time),air=squeeze[push],off=goal+(car.mv.shift||0);lookAbout(obstacles,wheels4,place,actor.position.y,false,push===2)
-                let m=roomOn(wheels4,path,off,TIGHT,0,air);const who=met(),queue=!!who&&!!who.ride&&who.a!==undefined&&Math.cos(who.a-yaw)>.5&&!forGood(who)
+                let m=roomOn(wheels4,path,off,TIGHT,0,air);const who=met(),queue=!!who&&!!who.ride&&who.a!==undefined&&Math.cos(who.a-yaw)>.5&&!forGood(who)&&!abreast(wheels4,who)
                 // No way on along that line: another beside it, if there is one that leads past. Never past one that only waits before it.
                 if(m<TIGHT&&!queue&&!car.mv.shift&&time>=dodgeAt){
                   dodgeAt=time+.5
-                  for(let n=0;n<DODGES.length;n++){
-                    const t=plain+DODGES[n];if(t>PARKS||t<-2.4||!walls.free(lane,yaw,t,6))continue
+                  for(let n=0;n<DODGES.length+2;n++){
+                    const t=n<DODGES.length?plain+DODGES[n]:aside+(n-DODGES.length)*.7;if(t>PARKS||t<-2.4||!walls.free(lane,yaw,t,6))continue
                     const far=roomOn(wheels4,path,t,TIGHT,0,air)
                     if(far>=TIGHT-.4||far>m+2.5){dodge=t;dodgeTill=time+2.5;m=far;break}
                   }
                 }
-                if(m<TIGHT){const g=push===2?m<.35?0:m+1.5:Math.max(0,m-.4);if(g<gap){gap=g;ahead.p=who}}
+                if(m<TIGHT){const g=push===2||time<dodgeTill?m<.35?0:m+1.5:Math.max(0,m-.4);if(g<gap){gap=g;ahead.p=who}}
               }else if(gap<12&&ahead.p&&forGood(ahead.p)&&!around.on)gap=Math.max(0,gap-SPARE)
               // B2388: going over to another line at speed it looks where that takes it too: somebody may stand in the lane it comes back to.
               if(full&&wheels4.on&&!!lane&&!out&&near.length>1&&car.speed>=4.5){
@@ -536,6 +536,12 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
                   const m=roomOn(wheels4,path,off,reach);if(m<reach&&m-.4<gap){gap=Math.max(0,m-.4);ahead.p=met()}
                 }
               }
+              // B2388: what its body would come to at once, whatever it thought of it: it is held up by that and gets out of it as by anything else.
+              let pinned=false
+              if(full&&wheels4.on&&!!lane&&crowd&&car.speed<1&&gap>.5&&!(wheels4.back>0)){
+                lookAbout(obstacles,wheels4,place,actor.position.y,BODIES)
+                const m=roomOn(wheels4,path,goal+(car.mv.shift||0),1.1,0,.04),who=met();if(m<.7&&!((who?.v??0)>GOES)){gap=Math.max(0,m-.35);ahead.p=who;pinned=true}
+              }
               // B1192: what it found ahead; stuck behind it, the car waits like it did at no gap at all. In a queue at a
               // light (or behind one that is) it neither pushes on nor goes round.
               // B2369: a lorry with a trailer stands before the turn till all of it is free.
@@ -544,11 +550,11 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
                 if(left<gap){gap=left;ahead.p=WAITS}
               }
               const by=ahead.p,jammed=stuckAt(gap,car.speed)
-              if(car.speed>3)backs=knots=0 // tries to get out of a knot
+              if(car.speed>3)tries=knots=0 // tries to get out of a knot
               if(calm.pushing(time)===2){if(!forced)knots++;forced=true}else forced=false
               // B2388: one that faces it or stands across is no queue: neither would ever give way.
               const faces=!!by&&!!by.ride&&by.a!==undefined&&Math.cos(by.a-yaw)<.3
-              car.queued=jammed&&!!by&&(by.stop!==undefined||!!by.queued&&!faces)
+              car.queued=jammed&&!!by&&(by.stop!==undefined||!!by.queued&&!faces&&!(pinned&&Math.cos((by.a??yaw)-yaw)<.9)&&!(by.ride&&abreast(wheels4,by)))
               car.stuckFor=jammed?(car.stuckFor||0)+dt:0
               calm.stand(time,dt,jammed?0:1,by?.stop!==undefined)
               // B1191: held up behind a slower or standing vehicle it may blink, change lanes or overtake and come back
@@ -593,9 +599,25 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               const past=heavy(type)&&swings(actor.position,yaw,hulls[type].size[1]/2,near,bend),people=!!lane&&near.length>1&&beside(near,actor.position,yaw)
               neighbors.length=0
               // B2388: in each other's way with no room to steer out: one of the two goes back a little, the one of the higher seat after a while longer.
-              if(jammed&&wheels4.on&&full&&!changing&&!around.on&&!wheels4.back&&!car.queued&&(out||faces)&&time>=backAt&&backs<6&&car.stuckFor>WAITED+(by?.seat>=0&&by.seat<place?6:0)){
-                backAt=time+1.5;lookAbout(obstacles,wheels4,place,actor.position.y,false)
-                const m=backFor(wheels4,path,goal=+to||0,8,true);if(m>0){wheels4.back=m;backs++}
+              if(jammed&&wheels4.on&&full&&!wheels4.back&&!car.queued&&(out||faces||pinned)&&time>=backAt&&car.stuckFor>WAITED+(by?.seat>=0&&by.seat<place?6:0)){
+                backAt=time+(++tries%6?1.5:12);lookAbout(obstacles,wheels4,place,actor.position.y,false)
+                const over=mv.shift||0;let m=backFor(wheels4,path,(goal=+to||0)+over,8) // over: on its way to another lane it keeps to that
+                // Wedged beside what it was going round: back, and then on a line that leads past it.
+                let found=m>0
+                for(let k=0;!found&&k<LINES*2;k++){
+                  const n=k%LINES;if(k===LINES||changing){m=backFor(wheels4,path,goal+over,8,true);if(m>0||changing)break} // no way past: a little further on then
+                  const t=n<WAYS_OUT.length?plain+WAYS_OUT[n]:aside+(n-WAYS_OUT.length)*.7;if(t>PARKS||t<-PARKS||!walls.free(lane,yaw,t,6))continue
+                  m=backFor(wheels4,path,t,8,k>=LINES);if(m>=0){found=true;dodge=goal=to=t;dodgeTill=time+6;around.drop()} // 0: free as it stands
+                }
+                // None, and no way back: over to where it gets furthest, out of the other one's way.
+                if(!found&&!changing&&m<0){
+                  let far=roomOn(wheels4,path,goal,TIGHT,0,.04)+.6
+                  for(let n=0;n<LINES;n++){
+                    const t=n<WAYS_OUT.length?plain+WAYS_OUT[n]:aside+(n-WAYS_OUT.length)*.7;if(t>PARKS||t<-PARKS||!walls.free(lane,yaw,t,6))continue
+                    const on=roomOn(wheels4,path,t,TIGHT,0,.04);if(on>far){far=on;dodge=goal=to=t;dodgeTill=time+6;around.drop()}
+                  }
+                }
+                if(m>0)wheels4.back=m
               }
               goal=+to||0
               if(!wheels4.on)aside+=Math.max(-1.8*dt,Math.min(1.8*dt,to-aside))
@@ -613,13 +635,19 @@ function* along(t,street,heightAt,stolen,fallen,walls,watched){
               if(car.slow)due=Math.min(due,car.slow) // B1193: past an accident slowly (accident.js)
               // Pulling out round something it nearly touches: a crawl while it turns out.
               if(round!==null&&around.on&&Math.abs(to-aside)>.3&&gap>1)due=Math.max(due,.7)
-              if(wheels4.back>0)due=0
+              if(wheels4.back>0){due=0;lookAbout(obstacles,wheels4,place,actor.position.y,BODIES);if(!canBack(wheels4.b,wheels4.k,.45))wheels4.back=0} // B2388: somebody has come up behind it
               // B2388: and whatever its patience says, no body goes into another: no faster than it can stop before whom its own body comes to on the line
               // it steers for, or than that one drives on.
-              if(full&&wheels4.on&&!!lane&&crowd&&due>0){
-                const v=Math.max(due,car.speed),reach=v*v/(2*STOPS)+1;lookAbout(obstacles,wheels4,place,actor.position.y,BODIES,false,reach)
+              if(full&&wheels4.on&&!!lane&&crowd&&(due>0||car.speed>.3)){
+                const v=Math.max(due,car.speed),reach=v*v/STOPS+1;lookAbout(obstacles,wheels4,place,actor.position.y,BODIES,false,reach)
                 const m=roomOn(wheels4,path,goal+(car.mv.shift||0),reach,0,.04)
-                if(m<reach){const q=met(),u=q?Math.max(0,(q.v??q.pace??q.speed??0)*Math.cos((q.a??yaw)-yaw)):0;due=Math.min(due,Math.sqrt(2*STOPS*Math.max(0,m-.35)+u*u))}
+                if(m<reach){
+                  const q=met()
+                  let u=q?(q.v??q.pace??q.speed??0)*Math.cos((q.a??yaw)-yaw):0;const on=q?ahead4(wheels4,q):0
+                  // Who comes towards it needs his share of the road between them. Beside each other, where two lanes run together, the one further back lets the other in.
+                  if(u>0&&abreast(wheels4,q))u=on>.2||on>-.2&&!(q.seat>place)?u*.6:v
+                  due=Math.min(due,Math.sqrt(Math.max(0,2*STOPS*(m-.35)+u*Math.abs(u))));if(!m)wheels4.b[4]=Math.min(wheels4.b[4],Math.max(.6,u)) // it has hit him: that stops it
+                }
               }
               // Shot tyres (B872) hold the car to a limp.
               if(car.tyres)due=Math.min(due,speed*tyreEffect(car.tyres).speed)

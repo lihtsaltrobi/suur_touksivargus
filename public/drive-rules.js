@@ -121,9 +121,15 @@ function depth(i,x,z,a,long,wide){
   const s=Math.sin(a),c=Math.cos(a),l=about.b,o=i*BOX,dx=l[o]-x,dz=l[o+1]-z,p=l[o+4],q=l[o+5],u=l[o+2],v=l[o+3],cos=Math.abs(s*u+c*v),sin=Math.abs(s*v-c*u)
   return Math.min(long+p*cos+q*sin-Math.abs(dx*s+dz*c),wide+p*sin+q*cos-Math.abs(dx*c-dz*s),p+long*cos+wide*sin-Math.abs(dx*u+dz*v),q+long*sin+wide*cos-Math.abs(dx*v-dz*u))
 }
-export function deeper(x,z,a,long,wide,but){
-  for(let i=0;but>>i;i++)if(but>>i&1&&about.b[i*BOX+4]!==MAN&&depth(i,x,z,a,long,wide)>sunk[i]+DEEPER)return i+1
+// air: m of the asked size that is no body: that much of it may be used up.
+export function deeper(x,z,a,long,wide,but,air=0){
+  for(let i=0;but>>i;i++)if(but>>i&1&&about.b[i*BOX+4]!==MAN&&depth(i,x,z,a,long,wide)>Math.max(sunk[i],air)+DEEPER)return i+1
   return 0
+}
+// Whether it can go m straight back.
+export function free(b,k,m,air=.04){
+  const s=Math.sin(b[A])*m,c=Math.cos(b[A])*m,long=k.long+air,wide=k.wide+air,but=within(b[X],b[Z],b[A],long,wide)
+  return !touches(b[X]+s,b[Z]+c,b[A],long,wide,but)&&!(but&&deeper(b[X]+s,b[Z]+c,b[A],long,wide,but,air))
 }
 // LESS: m nearer than asked for it may pass somebody it stands too near already.
 const LESS=.2,try_=new Float64Array(SIZE),aim={x:0,z:0}
@@ -133,7 +139,7 @@ export function room(b,k,line,reach,after=0,air=.2){
   const t=try_;t.set(b);t[V]=1.5;t[SX]=t[SZ]=t[W]=0
   const long=k.long+air*.5,wide=k.wide+air,but=within(t[X],t[Z],t[A],long,wide),STEP=.35
   if(after>0){
-    for(let m=0;m<after;m+=STEP){t[X]+=Math.sin(t[A])*STEP;t[Z]+=Math.cos(t[A])*STEP;if(touches(t[X],t[Z],t[A],long,wide,but)||but&&deeper(t[X],t[Z],t[A],long,wide,but))return 0}
+    for(let m=0;m<after;m+=STEP){t[X]+=Math.sin(t[A])*STEP;t[Z]+=Math.cos(t[A])*STEP;if(touches(t[X],t[Z],t[A],long,wide,but)||but&&deeper(t[X],t[Z],t[A],long,wide,but,air))return 0}
     t[S]=0
   }
   let run=-after
@@ -143,7 +149,7 @@ export function room(b,k,line,reach,after=0,air=.2){
     const was=steerFor(t,k,aim.x,aim.z),x=t[X],z=t[Z];t[V]=1.5
     roll(t,k,STEP/1.5,was,1.5)
     run+=STEP*Math.max(.3,Math.cos(Math.min(1.2,Math.abs(t[S]))))
-    const met=touches(t[X],t[Z],t[A],long,wide,but,air>-.1?LESS:Infinity)||(but?deeper(t[X],t[Z],t[A],long,wide,but):0);if(met){about.hit=met-1;return m}
+    const met=touches(t[X],t[Z],t[A],long,wide,but,air>-.1?LESS:Infinity)||(but?deeper(t[X],t[Z],t[A],long,wide,but,air):0);if(met){about.hit=met-1;return m}
   }
   return reach
 }

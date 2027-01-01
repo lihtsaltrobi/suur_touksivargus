@@ -48,6 +48,10 @@ A person on foot in the street beside its way is passed at walking-pace speed (`
 One that goes back to its lane at speed looks at where that takes it, not only straight ahead.
 A bus brakes, waits and hoots, then drives a little faster and stops shorter until it is on time again (`transit-halt.js`, `transit-late.js`).
 
+No body goes into another. Who touches somebody already may go on only where it gets no deeper into him (`deeper()` in `drive-rules.js`), and whatever a driver's patience
+says, he goes no faster than lets him stop before whom his own body comes to on the line he steers for. Out of a knot he backs, takes another line, or goes over to where
+he gets furthest. Everybody tells the speed he really goes: an ambulance that stands and said 14 m/s was reckoned gone.
+
 ## Blows
 
 The physics core works out the blow as before (weights from `mass-rules.js`). Below an accident the struck car is pushed (`push`), slides, and drives back to its line by itself.
@@ -71,7 +75,7 @@ is in its lane. No hole is dug in a junction (`suits`).
 
 - `tests/driving.test.mjs`: the model, a bus on corners, a chase through the traffic, ten minutes round a car left in the lane.
 - `tests/driving-places.test.mjs`: two minutes of the traffic in the centre, Lasnamäe, on the Muuga road and in Rakvere, round fences too.
-- `node dev/jam-sim.mjs --at kristiine --minutes 5 --starts 4 [--works 3] [--strict]`: how long anybody stands, and who moved as no wheels could.
+- `node dev/jam-sim.mjs --at kristiine --minutes 5 --starts 4 [--works 3] [--strict]`: how long anybody stands, who moved as no wheels could, and who was in another.
 - `node dev/driving-check.mjs --url …`: the same measure in a real page with films; `--pair` compares two pages.
 
 ## What it costs

@@ -400,6 +400,7 @@ export function detour(wait){
   let past=null,side=0,stood=0,since=0,tries=0
   return {
     get on(){return past},
+    drop(){past=null;stood=0}, // B2388: that way round it does not get by
     // lane: where the car would be in its lane; aside: how far it is from there; gap: clearance().
     // Returns the offset to steer for, or null when the lane is fine.
     // own: half of its own length. B2108: behind a bin lorry a truck stopped so far off that it never saw what it had to go round.

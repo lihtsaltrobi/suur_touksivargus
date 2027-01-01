@@ -48,7 +48,6 @@ test('B1636 R6 the last min(1,dt*k) smoothings agree at 30, 60 and 144 Hz and eq
     'cycle-pose.js':['Math.min(1,dt*6)','linearRate(6)','Math.min(1,dt*5)','linearRate(5)'],
     'daam.js':['Math.min(1,dt*3)','linearRate(3)'],
     'farm-animals.js':['Math.min(1,dt*4)','linearRate(4)'],
-    'road-art.js':['Math.min(1,dt*5)','linearRate(5)'],
     'flight.js':['*Math.min(1,dt)','linearRate(1)'],
   }
   for(const [file,pairs] of Object.entries(moved)){

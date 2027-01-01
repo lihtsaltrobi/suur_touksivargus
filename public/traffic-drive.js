@@ -73,6 +73,8 @@ export function look(obstacles,w,seat,y,moving=true,through=false,on=0,after=0){
     const p=list[i]
     if(p.stop!==undefined||p.claim||p.sweep!==undefined||p.seat>=0&&p.seat===seat||Math.abs((p.y??y)-y)>1.65)continue
     if(moving===BODIES&&!p.ride)continue
+    // Who drives by a line of its own has no seat: itself, as the list has it from the last picture.
+    if(seat===-2&&p.ride&&!(p.seat>=0)&&p.a!==undefined&&(p.x-w.b[X])*(p.x-w.b[X])+(p.z-w.b[Z])*(p.z-w.b[Z])<1.5&&Math.cos(p.a-w.b[A])>.9)continue
     if(moving!==true&&moving!==BODIES&&!unmoved(p)&&!(moving===ACROSS&&p.ride&&p.a!==undefined&&Math.abs(Math.cos(p.a-w.b[A]))<.8)||through&&p.flow&&Math.cos(p.a-w.b[A])<.6)continue
     bodies[about.n]=p
     const far=after&&p.ride&&p.a!==undefined?(p.v??p.pace??p.speed??0)*after:0
@@ -81,6 +83,9 @@ export function look(obstacles,w,seat,y,moving=true,through=false,on=0,after=0){
   }
   list.length=0
 }
+// How far ahead of its middle the middle of p is; and whether the two are side by side: that is no queue, whoever of them waits.
+export const ahead=(w,p)=>-(p.x-w.b[X])*Math.sin(w.b[A])-(p.z-w.b[Z])*Math.cos(w.b[A])
+export const abreast=(w,p)=>Math.abs(ahead(w,p))<w.k.long+(p.half??2.3)-.3
 // m it can drive for the line `to` m right of its lane before it touches anything that stands there now; after: m it first backs.
 export function roomOn(w,path,to,reach,after=0,air=.12){way=path;side=to;lag=w.lag;return room(w.b,w.k,line,reach,after,air)}
 // How far back it has to go to get past on the line `to`, 0 when not at all, or -1 when that does not help either. some: also where it only gets GAIN m further.

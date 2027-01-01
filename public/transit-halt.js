@@ -5,7 +5,7 @@ import {G,p,w,net,town,onSetup,testApi} from './game.js'
 import {nearbyPeople} from './spacing.js'
 import {laneSide,parseId,start} from './transit.js'
 import {lates,lateOf,next,put,tidy,holding,softly,ownTime,speedShare,KEEP,BRAKE,RAILS} from './transit-late.js'
-import {lay,ahead,onFoot,closing,urgent,looks,need,vehicleAhead,share,onward,BODY,SPACE,FAR} from './transit-halt-rules.js'
+import {lay,ahead,onFoot,closing,urgent,looks,need,vehicleAhead,share,onward,WIDE,BROAD,ASLANT,BODY,SPACE,FAR} from './transit-halt-rules.js'
 import {claim} from './shared-cars-rules.js'
 import {seatOf} from './seats.js'
 import * as sound from './sound.js'
@@ -54,7 +54,7 @@ function vehicles(v,obstacles){
   nearbyPeople(obstacles,v.x+fx*v.k.length/2,v.z+fz*v.k.length/2,far+5,near)
   for(let i=0;i<near.length;i++){
     const o=near[i];if(!o.ride||o.claim||o.stop!==undefined||o.sweep!==undefined||o.a===undefined||Math.abs(o.y-v.y)>2.2)continue
-    const m=vehicleAhead(o.x,o.z,o.a,o.half);if(m>=lead.m)continue
+    const m=vehicleAhead(o.x,o.z,o.a,o.half,(o.half>3||o.hard&&o.type?BROAD:WIDE)+ASLANT*Math.abs(Math.sin(o.a-v.a)));if(m>=lead.m)continue
     lead.m=m;lead.u=Math.max(0,(o.v??o.pace??o.speed??0)*Math.cos(o.a-v.a));lead.waits=!!o.queued
   }
   near.length=0

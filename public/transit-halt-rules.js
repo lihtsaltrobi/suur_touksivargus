@@ -22,11 +22,11 @@ export function layBy(put,far){
   for(let i=0;i<way.n;i++){put(i*STEP,at);way.x[i]=at.x;way.z[i]=at.z}
 }
 // B2388: a vehicle in the way: m from the front to the nearest of its body (x, z its middle, a its yaw, half its length), Infinity beside the way. WIDE: m from the
-// middle of the way within which the middle line of another body is met.
-export const WIDE=2.05
-export function vehicleAhead(x,z,a,half=2.4){
+// middle of the way within which the middle line of another body is met: more for a BROAD one (a lorry, another bus), and for one ASLANT of it: its corners.
+export const WIDE=2.05,BROAD=2.35,ASLANT=.35
+export function vehicleAhead(x,z,a,half=2.4,wide=WIDE){
   const s=Math.sin(a)*(half-.6),c=Math.cos(a)*(half-.6);let best=Infinity
-  for(let k=-1;k<=1;k++){const m=ahead(x+s*k,z+c*k,WIDE);if(m<best)best=m}
+  for(let k=-1;k<=1;k++){const m=ahead(x+s*k,z+c*k,wide);if(m<best)best=m}
   return best===Infinity?best:Math.max(0,best-.6)
 }
 // The share of its timetable's speed a bus may drive at, which goes v m/s now at the share `now` of it, with a vehicle m metres before it that drives on at u m/s:

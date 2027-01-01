@@ -111,6 +111,6 @@ for(const name of /^-?[\d.]+,/.test(o.at)?[o.at]:o.at.split(',')){
   console.log('     in one another for more than',FEW,'steps:',sum.inside.length,' longest s',(Math.max(0,...sum.inside.map(m=>m.steps))*DT).toFixed(1),' deepest m',Math.max(0,...sum.inside.map(m=>m.deep)))
   for(const m of sum.inside.sort((a,b)=>b.steps-a.steps).slice(0,+o.list))console.log('      ',JSON.stringify(m))
   if(+o.works)console.log('     into the fences:',sum.brushed.length,sum.brushed.join(' | '))
-  if(sum.leaps||100*sum.slid/sum.steps>.02||sum.steps<1000)bad=1
+  if(sum.leaps||sum.inside.length||100*sum.slid/sum.steps>.02||sum.steps<1000)bad=1
 }
 process.exit(o.strict?bad:0)

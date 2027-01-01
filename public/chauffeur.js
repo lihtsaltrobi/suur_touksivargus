@@ -42,7 +42,7 @@ const mid={x:0,z:0,dx:0,dz:-1,pace:1}
 // q: its place (x, y, z), which it moves; a: its heading (rotation.y).
 export function chauffeur(q,a=0,type='Car'){
   const k=specOf(type),w=wheel(type);place(w,q.x,q.z,a)
-  let way=null,d=0,gap=Infinity,at=-1,stood=0,to=0,want=0,hits=0
+  let way=null,d=0,gap=Infinity,at=-1,turnTo=0,turnTill=-1,lead=0,stood=0,to=0,want=0,hits=0
   const path={on(m,out){way.on(d+m,out);out.pace=1;return out}} // go() has reckoned with the line's pace already
   const seat=-2,seen=sights()
   function plan(free){
@@ -50,14 +50,19 @@ export function chauffeur(q,a=0,type='Car'){
     look(town.about.obstacles||[],w,seat,q.y,true,false,on*2);solids(q.x-Math.sin(w.b[A])*on*.5,q.z-Math.cos(w.b[A])*on*.5,q.y);putBy(seen)
     let best=-Infinity,room=0,side=want
     for(const s of ASIDE){
-      const off=want+s,m=roomOn(w,path,off,reach),note=m-.7*Math.abs(s)-.35*Math.abs(off-to)
-      if(m>=reach-.01&&s===0){best=Infinity;room=m;side=off;break}
-      if(note>best){best=note;room=m;side=off}
+      const off=want+s,m=roomOn(w,path,off,reach),note=m-.7*Math.abs(s)-.35*Math.abs(off-to)+(G.elapsed<turnTill&&Math.abs(off-turnTo)<.5?6:0) // what it backed for
+      if(m>=reach-.01&&s===0){best=Infinity;room=m;side=off;lead=0;break}
+      if(note>best){
+        best=note;room=m;side=off
+        const p=m<reach?bodyOf(about.hit):null;lead=p?.ride&&p.a!==undefined?Math.max(0,(p.v??p.pace??p.speed??0)*Math.cos(p.a-w.b[A])):0
+      }
     }
     to=side;gap=room
     if(room<.8&&Math.abs(w.b[V])<.3&&stood>STUCK&&free){
       let back=-1
-      for(const s of [to,want,want+1.8,want-1.8]){back=backFor(w,path,s,7,true);if(back>0){to=s;break}}
+      // First a line that gets it all the way past, then one that gets it on a little.
+      const ways=[to,want,want+1.8,want-1.8,want-3.4,want+3.4]
+      for(let n=0;n<ways.length*2&&back<=0;n++){const s=ways[n%ways.length];back=backFor(w,path,s,7,n>=ways.length);if(back>0){to=s;turnTo=s;turnTill=G.elapsed+5}}
       if(back>0)w.back=back
       stood=0
     }
@@ -110,7 +115,8 @@ export function chauffeur(q,a=0,type='Car'){
         most=Math.min(most,Math.sqrt(cap*cap+2*BRAKE*Math.max(0,m-2.5)))
       }
       most=Math.min(most,Math.sqrt(2*BRAKE*Math.max(0,way.length-d-before)))
-      const x=w.b[X],z=w.b[Z],b=w.b
+      if(gap<40)most=Math.min(most,Math.sqrt(2*BRAKE*Math.max(0,gap-1)+lead*lead)+.3) // so that it can stop behind who is before it, or drive on behind him
+      const x=w.b[X],z=w.b[Z],turned=w.b[A],b=w.b
       w.lag=0;steer(w,path,dt,most,to,gap,grip.now)
       const on=Math.max(-d,-w.lag);d+=on;w.lag+=on
       if(d>way.length)d=way.length
@@ -118,7 +124,7 @@ export function chauffeur(q,a=0,type='Car'){
       // Against what stands it gets no further than that, and it stands.
       if(seen.n)bringBack(seen);else about.n=0
       const against=about.n?touches(b[X],b[Z],b[A],k.long,k.wide,within(x,z,b[A],k.long,k.wide)):0
-      if(against){if(Math.abs(b[V])>2)sound.thud(Math.min(6,Math.abs(b[V])*.6));b[X]=x;b[Z]=z;if(!share(bodyOf(against-1)))b[V]*=-.12;hits++}
+      if(against){if(Math.abs(b[V])>2)sound.thud(Math.min(6,Math.abs(b[V])*.6));b[X]=x;b[Z]=z;b[A]=turned;if(!share(bodyOf(against-1)))b[V]*=-.12;hits++}
       q.x=b[X];q.z=b[Z];return b[A]
     },
     // Where it stands after a blow: from there it drives on.
