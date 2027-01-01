@@ -4,6 +4,8 @@ import {missionOf} from '../public/missions.js'
 import {states,turned} from '../public/mind-rules.js'
 import {headingTo} from '../public/facing.js'
 import {W,litter,has} from '../public/mission-clean.js' // B2111
+import {alongWay,claimOf} from '../public/mission-isle.js' // B2394
+import {onLine,lineOf} from '../public/mission-firm.js'
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 const turn=(l,m)=>l.length?l[(m-1)%l.length]:null
@@ -87,6 +89,13 @@ function play(v,m,me,mates,now,foes,of){
   if(d.kind==='sweep'){
     const n=s.load[m]||0,l=litter(d),t=n>=s.hold?null:l.slice(0,s.n).filter((o,i)=>!has(s.got,i)).sort((a,b)=>gap(a,me)-gap(b,me))[(m-1)*2]||null
     return t?go(t,.7):n?go([...d.to].sort((a,b)=>gap(a,me)-gap(b,me))[0],1):{}
+  }
+  // B2394: the first one drives, down the road; each says what is true (pick.doubt: the other way round).
+  if(d.kind==='doubt'){
+    const say_=s.open&&s.votes[m]===undefined?{act:say({do:'say',k:s.k},claimOf(d,s).ok===!(pick.doubt||d.id&&pick[d.id]==='usun')?0:1)}:{}
+    if(m>1)return say_
+    const l=alongWay(d.way,me,me.l||0)??0,all=lineOf(d.way).l;me.l=l
+    return {...go(l>all-25?d.to:onLine(d.way,Math.min(all,l+18),{}),1),ride:d.ride,speed:Math.max(4,Math.min(19,gap(me,d.to)*.4)),...say_}
   }
   if(d.kind==='tail'){const f=foes.get(0);return m>1||!f?{}:{...go(f,9),ride:d.ride,speed:gap(f,me)>26?17:12}}
   if(d.kind==='carry'){

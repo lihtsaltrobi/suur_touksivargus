@@ -12,8 +12,8 @@
 export const series={
   hiiumaa:{
     title:'Valetuli',place:'Hiiumaa',line:'Kivisel rannal põleb öösiti tuli, mida seal olla ei tohiks.',
-    missions:[],whole:false,
-    start:{x:-96652,z:63561,label:'Heltermaa sadam'},area:[-156000,36000,-96610,84000],
+    missions:['eksam'],whole:false,
+    start:{x:-96660,z:63575,label:'Heltermaa sadam'},area:[-156000,36000,-96610,84000],
     hint:'Heltermaal valab Hilja kohvi. Tema käest saab kõike, aga enne tuleb teha hiidlase eksam.',
     pay:600,thing:'latern',folk:['hilja','tornioie','parun','kaarel','kand','arved','meeta','juss']
   }

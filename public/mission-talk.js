@@ -61,7 +61,7 @@ function clear(){for(const c of stood){clearBubbles(c.g);dispose(c.g)}stood=[];s
 function stand(d,i){
   clear();standing=now.view.run+'/'+i
   const cast=characters(d)
-  for(const o of d.steps[i].show||[])if(!o.when||o.when(now.view.chose)){const g=thing(o.thing,undefined,o.at);g.position.set(o.at.x,floor(o.at.x,o.at.z)+(o.at.up||0),o.at.z);g.rotation.y=o.at.a||0;stood.push({show:true,n:0,up:o.at.up||0,g})} // B2014
+  for(const o of d.steps[i].show||[])if(!o.when||o.when(now.view.chose)){const g=thing(o.thing,undefined,o.at);g.position.set(o.at.x,floor(o.at.x,o.at.z)+(o.at.up||0),o.at.z);g.rotation.y=o.at.a||0;stood.push({show:true,n:0,up:o.at.up||0,far:o.at.far,g})} // B2014
   for(const {who,at,when,sit} of d.steps[i].stand||[]){
     if(when&&!when(now.view.chose))continue // B2109; sit: on a chair
     const g=group(outside,at.x,floor(at.x,at.z)+(at.up||0),at.z,at.a),{look,name}=cast[who]
@@ -78,7 +78,7 @@ const wake=onFrame(485.6,dt=>{
   const cast=G.filming?def().steps[v.step].scene?.cast:null
   for(let i=0;i<stood.length;i++){
     const c=stood[i],q=c.g.position,d=distance(q)
-    let see=d<FAR;if(cast)for(let k=0;k<cast.length;k++)if(cast[k].who===c.who)see=false
+    let see=d<(c.far||FAR);if(cast)for(let k=0;k<cast.length;k++)if(cast[k].who===c.who)see=false
     c.g.visible=see;if(!see)continue
     if(c.show){if(c.n++%30===0)q.y=floor(q.x,q.z,q.y-c.up+.5)+c.up;continue}
     if(c.g.tag)tagAt(c.g.tag,Math.hypot(q.x-camera.position.x,q.y+1.6-camera.position.y,q.z-camera.position.z))

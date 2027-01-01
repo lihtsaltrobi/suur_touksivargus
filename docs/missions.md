@@ -177,6 +177,7 @@ More kinds of work, all plain data, usable in any mission. `most` is how many mi
 | `guard` | `targets`, `from`, `n`, `secs`, `most`, `name`, `verb` | the time is over and fewer than `most` targets were spoilt; whoever fiddles with one runs when lit in the face with E (B2111) |
 | `gust` | `items`, `n`, `to`, `mid` (`r` 6 or more), `blow`, `load` | `n` loose things are tied down at `to`; in a blast only what is held with E stays in the hand (B2111) |
 | `sweep` | `field` (`x`, `z`, `a`, `w`, `d`), `n`, `to`, `hold`, `secs`, `need` | `need` of the litter was gathered by walking over it and emptied at `to` (B2111) |
+| `doubt` | `way`, `to`, `ride`, `riders`, `claims` (`m`, `pool`: `who`, `text`, `ok`, `end`, `thing`), `most`, `id` | the truck came to `to` past every claim; the riders in its bed say something 230 m and more before each place, and what most believed when it is passed counts. `most` wrong ones and it begins again from there. Whoever lies holds their nose. With `id` the last answer is chosen: `usun` or `ei` (B2394) |
 
 `chase` also has `through` (they push traffic aside), `ride` (one of them has to bring this vehicle, B2110), `crates: [a, b]` (boxes to throw from the car), and `most` (how often they may ask you to stop).
 

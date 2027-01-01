@@ -8,6 +8,7 @@ import {faults,cpOf} from '../public/mission-rules.js'
 import {F,T,need,lasts,toldAt,queue,speaking,lineMs,voicedOf,sceneFaults,placeOf,scriptOf,characters} from '../public/scene-rules.js'
 import {canWatch,torn,canPlay,broken} from '../public/cutscene-rules.js'
 import {chapters,acts} from '../public/story-acts.js'
+import {seriesOf} from '../public/series-rules.js'
 import {missions as listed,starts} from '../public/mission-starts.js'
 import {startOf} from '../public/mission-list.js'
 import {collect} from '../tools/voice-lines.mjs'
@@ -125,7 +126,7 @@ test('who can watch: in a car too, not in the air',()=>{
 })
 test('the phone and the map: nothing of the unfinished story for an ordinary player',()=>{
   const book={done:{},kept:{}};assert.equal(acts.length,5)
-  const real=Object.values(missions).filter(d=>!d.debug);assert.equal(chapters(real,book,false).reduce((n,a)=>n+a.all,0),real.length)
+  const real=Object.values(missions).filter(d=>!d.debug);assert.equal(chapters(real,book,false).reduce((n,a)=>n+a.all,0),real.filter(d=>!seriesOf(d.side)).length,'the regions have a page of their own (B2394)')
   for(const d of Object.values(missions)){assert.ok(listed().some(m=>m.id===startOf(d.id)));assert.ok(!starts().some(s=>s.mission===startOf(d.id)),'closed until the page opens it')}
   const list=[{id:'a',act:1},{id:'b',act:1,needs:['a']},{id:'c',side:'Salme'}],l=chapters(list,{done:{b:{}}},false)
   assert.deepEqual(l.map(a=>[a.done,a.all,a.later]),[[1,2,1],[0,1,1]],'one that is not listed is not open')

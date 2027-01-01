@@ -54,13 +54,14 @@ export const lineMs=text=>times.size?Math.max(readMs(text),times.get(voiceId(tex
 export function lineOf(def,q){
   const d=def?.steps[q.i]?.do[q.k];if(!d)return null
   if(typeof q.n!=='string')return d.talk?.[q.n]||null
-  const [what,a,b]=q.n.split(':')
+  const [what,a,b,end]=q.n.split(':')
   if(what==='quip')return d.quips?.[a]?.[+b]||null
+  if(what==='claims'){const c=d.claims?.[+a]?.pool[+b];return c?end?{who:c.who,text:c.end}:c:null} // B2394
   const ask=what==='asks'&&d.asks?.[+a];if(!ask)return null
   const o=b===undefined?ask:ask.options[+b];return o?b===undefined?ask:{who:o.who,text:o.say}:null
 }
 // Every line of a part, however it comes to be said.
-export const linesOf=d=>[...d.talk||[],...Object.values(d.quips||{}).flat(),...(d.asks||[]).flatMap(a=>[{who:a.who,text:a.text},...a.options.filter(o=>o.say).map(o=>({who:o.who,text:o.say}))])]
+export const linesOf=d=>[...d.talk||[],...(d.claims||[]).flatMap(c=>c.pool.flatMap(q=>[{who:q.who,text:q.text},{who:q.who,text:q.end}])),...Object.values(d.quips||{}).flat(),...(d.asks||[]).flatMap(a=>[{who:a.who,text:a.text},...a.options.filter(o=>o.say).map(o=>({who:o.who,text:o.say}))])]
 export function queue(rows,def,i,k,chose,now){
   const out=[];let t=now+T.first
   const put=(q,line,wait=0)=>{const at=t+wait*1000,to=at+lineMs(line.text);out.push({...q,at,to});t=to+T.gap}

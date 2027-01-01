@@ -27,8 +27,9 @@ import {mission as streik} from './missions/streik.js'
 import {mission as torm} from './missions/torm.js'
 import {mission as laulupidu} from './missions/laulupidu.js'
 import {mission as viimane} from './missions/viimane.js'
+import {mission as eksam} from './missions/eksam.js' // B2394: „Valetuli“, the story of Hiiumaa
 import {waits} from './series-rules.js' // B2394
-export const missions=Object.fromEntries([oovahetus,kakskymmend,poollinna,lumememm,viimanereisija,raskekast,kotlet,juubel,kviitung,talgud,istung1,kaovad,pohi,istung2,kaitse,lepe,istung3,reetur,hange,oovalve,ajaleht,plaan,streik,torm,laulupidu,viimane,proov,proovkaks].map(m=>[m.id,m]))
+export const missions=Object.fromEntries([oovahetus,kakskymmend,poollinna,lumememm,viimanereisija,raskekast,kotlet,juubel,kviitung,talgud,istung1,kaovad,pohi,istung2,kaitse,lepe,istung3,reetur,hange,oovalve,ajaleht,plaan,streik,torm,laulupidu,viimane,eksam,proov,proovkaks].map(m=>[m.id,m]))
 export const missionOf=id=>typeof id==='string'&&Object.hasOwn(missions,id)?missions[id]:null
 // B2014: THE SWITCH of the main story: so many of its missions, in their order, are open to the players. 0: closed, nothing of
 // it is seen anywhere; 4: the first four; 5: the whole act I. A DEBUG server shows them all.

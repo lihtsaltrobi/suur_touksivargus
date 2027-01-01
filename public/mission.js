@@ -113,7 +113,7 @@ function changed(v){
   if(running()&&!rec(m)?.in&&(!was||was.run!==v.run||was.who.find(q=>q.m===m)?.in))joinAt=performance.now()
   const key=v&&!v.result?v.run+'/'+v.step+'/'+v.part+'/'+v.try:''
   if(key!==sceneOf){
-    scene?.clear();scene=null;sceneOf=key;since=performance.now();does.answer.left() // a mate answered: the question goes
+    scene?.clear();scene=null;sceneOf=key;since=performance.now();does.answer.left();does.doubt.left() // a mate answered: the question goes
     if(inside()&&was){if(v.run===was.run&&v.try>was.try)say(was.why?'Uuesti! Seekord läheb paremini.':'Kõik said pikali. Sama samm uuesti.');sound.blip()}
   }
   const me=rec(m)
@@ -254,7 +254,7 @@ onPrompt(48.9,()=>{
 onPrompt(75.4,()=>{
   if(!inside())return false
   const v=now.view
-  if(!free()){const d=part();if(d?.kind==='choose'&&cab()&&!v.again)return does.choose.prompt(v.s,d);return d?.kind==='chase'&&!!d.crates&&!v.again&&!w.game&&!down()&&(p.ride||p.seat)?does.chase.prompt(v.s):false}
+  if(!free()){const d=part();if(d?.kind==='choose'&&cab()&&!v.again)return does.choose.prompt(v.s,d);if(d&&does[d.kind].cab&&!v.again&&!w.game&&!down()&&(p.ride||p.seat))return does[d.kind].cab(v.s,d);return d?.kind==='chase'&&!!d.crates&&!v.again&&!w.game&&!down()&&(p.ride||p.seat)?does.chase.prompt(v.s):false}
   if(raiseMate(v))return true
   const d=part();return !!d&&!v.again&&(does[d.kind].prompt?.(v.s,d)||false)
 })
