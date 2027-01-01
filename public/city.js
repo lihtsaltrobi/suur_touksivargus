@@ -697,11 +697,30 @@ export function city(root,plugins,warm=()=>()=>true){
   const rest=()=>building?Math.max(usual*.15,usual-building.ms):0
   // B1982: the ms the tiles have had of this picture, in all its parts, and what the last one was given and why (for measuring).
   const spent={used:0,budget:0,rushing:false,settled:false,slow:false,on:false}
-  let steps=0 // B2423: how many steps the builder has made, for the loading screen to see that it goes on
+  let went=0 // B2423: how many steps the builder has made, for the loading screen to see that it goes on
   let owed=false,past=0 // B1982: this frame's share of the building is still to come (build()); past: the pictures it had no room in
-  function construct(x,z,slack,cap,room=Infinity){
+  // B2423: behind the loading screen several tiles are in hand at once. One alone spent nine tenths of its time waiting for its workers, and the
+  // others waited behind it: on the Xbox nine tiles took half a minute of which the builder itself worked one second. In play it is one at a time as before
+  // (two half-built ones would cost memory); those still in hand as the screen lifts are finished one after another.
+  let crew=4,crews=[],inHand=[]
+  function construct(...how){
+    if(!rushing&&!crews.length)return one(...how)
+    const hands=building?[building,...crews]:crews,left=hands.length&&!rushing?hands.slice(1):[];building=null;crews=[]
+    const go=b=>{building=b;inHand=[...crews,...left].map(q=>q.t);one(...how);const on=building;building=null;if(on)crews.push(on);return on}
+    try{
+      if(!rushing)go(hands[0])
+      else{
+        for(const b of hands){const k=hands.indexOf(b);left.splice(0,Infinity,...hands.slice(k+1));go(b)}
+        const until=performance.now()+40;while(crews.length<crew&&performance.now()<until){const n=went;if(!go(null)&&went===n)break}
+      }
+    }finally{
+      if(!rushing)crews.push(...left)
+      building=crews.shift()||null;inHand=[]
+    }
+  }
+  function one(x,z,slack,cap,room=Infinity){
     const at=performance.now()
-    const all=[...tiles.values()],s=air?Math.min(AHEAD,sky.aim/Math.hypot(vx,vz)):AHEAD,soon=high?t=>comes(t,x,z,vx,vz,full.reach):undefined,missing=air?[]:all.filter(t=>!t.built&&!t.failed).map(t=>({t,eta:soon?soon(t):arrival(t,x,z,vx,vz)})).filter(q=>q.eta>0&&q.eta<=REACH).sort((a,b)=>a.eta-b.eta)
+    const all=[...tiles.values()].filter(t=>!inHand.includes(t)),s=air?Math.min(AHEAD,sky.aim/Math.hypot(vx,vz)):AHEAD,soon=high?t=>comes(t,x,z,vx,vz,full.reach):undefined,missing=air?[]:all.filter(t=>!t.built&&!t.failed).map(t=>({t,eta:soon?soon(t):arrival(t,x,z,vx,vz)})).filter(q=>q.eta>0&&q.eta<=REACH).sort((a,b)=>a.eta-b.eta)
     // What there is to do until the first missing tile on the way stands: the one in hand, then that one.
     const eta=missing[0]?.eta??Infinity,left=rest()+(missing[0]&&missing[0].t!==building?.t?usual:0)
     const {next,drop:giveUp}=choose(all.filter(t=>t===building?.t||t.built&&!t.dirty||begun(t,lacks,at)),building?.t,x,z,x+vx*s,z+vz*s,air||high,{comes:soon,vx,vz,done:building?building.ms/usual:1,late:left>eta*400})
@@ -731,7 +750,7 @@ export function city(root,plugins,warm=()=>()=>true){
         if(over){const took=building.t.buildMs=building.ms+performance.now()-start;usual+=(Math.min(6000,Math.max(100,took))-usual)*.4;building=null;return}
         // B1356: an urgent tile may finish geometry in one frame, but GPU
         // compilation needs the browser back. Never spin on an unready program.
-        building.waiting=value==='wait';if(!building.waiting)steps++
+        building.waiting=value==='wait';if(!building.waiting)went++
         if(building.waiting||performance.now()-start>budget)break
       }
       building.ms+=performance.now()-start
@@ -772,7 +791,7 @@ export function city(root,plugins,warm=()=>()=>true){
   const tramAt=(x,z,y)=>{const t=current(x,z);return t?tramHeight(t,x,z,y)||0:0}
   const transit=fleet(root,heightAt,wires,railAt,tramAt,()=>walls.ground)
   const movers=[]
-  const own={root,tiles,current,get changes(){return changes},get steps(){return steps},transit,movers,about,build(ms,all){if(owed){owed=false;const at=performance.now();construct(playerX,playerZ,undefined,ms,all===undefined?Infinity:roomIn(all,others,pace));builtFor=performance.now()-at;spent.used+=builtFor}},spent,get ground(){return walls.ground},reground:t=>{recently.forget();walls.raise(t)},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),waterUnder:(x,z)=>waterUnder(current(x,z),x,z),waterOpen:(x,z,least)=>openUnder(current(x,z),x,z,least),height:lately,
+  const own={root,tiles,current,get changes(){return changes},get went(){return went},set crew(n){crew=n},transit,movers,about,build(ms,all){if(owed){owed=false;const at=performance.now();construct(playerX,playerZ,undefined,ms,all===undefined?Infinity:roomIn(all,others,pace));builtFor=performance.now()-at;spent.used+=builtFor}},spent,get ground(){return walls.ground},reground:t=>{recently.forget();walls.raise(t)},seen:watched,rush(on){rushing=!!on},sharing(on){sharing=on;return !!building&&!building.waiting},water:(x,z,least)=>swims(current(x,z),x,z,least),waterAt:(x,z)=>waterLevel(current(x,z),x,z),waterUnder:(x,z)=>waterUnder(current(x,z),x,z),waterOpen:(x,z,least)=>openUnder(current(x,z),x,z,least),height:lately,
     steal(id){
       stolen.add(id)
       for(const t of tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen){car.stolen=true;dispose(car.actor)}

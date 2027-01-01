@@ -35,11 +35,12 @@ export function part(t,name,fn,where){
 }
 // The same for a job that comes in steps (build-steps.js): yield* steps(t,'turg',market(t,solid)). keep: what it has made
 // so far stays (a merging that stopped half way has only drawn less together).
-// To measure what the parts of a build take: clocks.of={} fills with name -> [ms, steps, longest, times].
+// To measure what the parts of a build take: clocks.of={} fills with name -> [ms, steps, longest, times, ms it waited for
+// somebody else, ms it lay there between two steps].
 export const clocks={of:null}
 function* timed(name,job){
-  const c=clocks.of[name]||=[0,0,0,0];c[3]++
-  for(let back;;){const s=performance.now(),q=job.next(back),ms=performance.now()-s;c[0]+=ms;c[1]++;c[2]=Math.max(c[2],ms);if(q.done)return q.value;back=yield q.value}
+  const c=clocks.of[name]||=[0,0,0,0,0,0];c[3]++
+  for(let back;;){const s=performance.now(),q=job.next(back),ms=performance.now()-s;c[0]+=ms;c[1]++;c[2]=Math.max(c[2],ms);if(q.done)return q.value;const left=performance.now();back=yield q.value;c[q.value==='wait'?4:5]+=performance.now()-left}
 }
 export function* steps(t,name,job,{keep=false,where}={}){
   const m=mark(t);if(clocks.of&&job?.next)job=timed(name,job)

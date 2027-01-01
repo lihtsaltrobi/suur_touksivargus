@@ -21,9 +21,11 @@ import {finish,whole} from './build-steps.js'
 import {thick} from './quick-lists.js'
 import {write,buffers} from './tape.js'
 
-const running=new Map(),parts=new Map(),laid=new Map(),KEPT=2 // laid: the streets of the last tiles, for their cars; with all the rest of the job where the pads are to come too (B2302)
+const running=new Map(),parts=new Map(),laid=new Map(),KEPT=5 // laid: the streets of the last tiles, for their cars; with all the rest of the job where the pads are to come too (B2302)
 // B1982: it goes as one row of numbers (tape.js); the buffers of what was built are handed over as before.
+let began=0 // when the job in hand came; an answer says what it took, for measuring (tile-pool.js took)
 function answer(m,over=[]){
+  m.ms=performance.now()-began
   if(m.data===null||typeof m.data!=='object')return self.postMessage(m,over)
   const tape=write(m.data)
   if(!tape)return self.postMessage(m,over)
@@ -33,6 +35,7 @@ async function joinsHere(){
   try{const {joiner,joining}=await import('./tuum-join.js'),core=await joiner();return core&&{core,joining}}catch(e){console.warn('tuum-join:',e);return null}
 }
 self.onmessage=async({data:m})=>{
+  began=performance.now()
   if(m.abort!==undefined){running.get(m.abort)?.abort();running.delete(m.abort);return}
   if(m.lines)thick(m.lines)
   if(m.ground){
@@ -41,8 +44,8 @@ self.onmessage=async({data:m})=>{
     answer({id:m.id,data,error},data?[data.data.buffer,...data.normals?[data.normals.buffer]:[],...data.shore?[data.shore.data.buffer,data.soft.buffer]:[],...data.at?[data.at.buffer,data.fine.buffer]:[]]:[])
     return
   }
-  // One tile is built at a time: the parts of another are of a build given up.
-  if(m.part){const had=parts.get(m.id);parts.clear();parts.set(m.id,{...had,...m.part});return}
+  // Behind the loading screen some tiles are in hand at once (city.js crew, B2423): the parts of more jobs than that are of a build given up.
+  if(m.part){const had=parts.get(m.id);parts.delete(m.id);parts.set(m.id,{...had,...m.part});while(parts.size>8)parts.delete(parts.keys().next().value);return}
   if(m.streets){
     let data,error
     const job={...parts.get(m.id),...m.streets};parts.delete(m.id)

@@ -211,7 +211,7 @@ function after(dt){
   ax+=((p.speed-v)/dt-ax)*Math.min(1,dt*6);if(p.speed>1&&lost<1.2)harm('brake',H.brakeHarm(j.load,ax,dt))
   if(loads[j.load].slosh&&Math.abs(p.speed)>1.2){const g=ax/9.81;surge[1]+=dt*(-6*(surge[0]-g)-.8*surge[1]);surge[0]+=dt*surge[1];p.speed+=clamp((g-surge[0])*2.2,-1,1)*dt} // the milk runs to and fro and pushes the lorry
   const ache=o.ache;H.sway(o,j.load,p.speed,wrap(p.a-old.a)/dt,dt);harm('lean',o.ache-ache)
-  if(o.lift>.25&&G.elapsed-creakAt>2.4){creakAt=G.elapsed;sound.rustle(.5);sound.clang(6);toast('Haagis tõuseb · aeglasemalt!')}
+  if(o.lift>.25&&G.elapsed-creakAt>2.4){creakAt=G.elapsed;sound.rustle(.5);sound.clang(6)}
   if(o.fell){fallAt=G.elapsed;p.speed=0;delete p.move;sound.boom(8);sound.clang(0);j.step='over';j.lie=o.fell;look(0);harmed={bump:0,lean:0,brake:0};send({over:o.fell});toast('Läks külili · kutsu kraana')}
   tellHarm(j)
 }

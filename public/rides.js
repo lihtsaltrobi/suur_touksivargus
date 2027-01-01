@@ -515,13 +515,11 @@ function use(metres){
   if(before>LOW&&p.charge<=LOW)toast((car?'Auto':'Tõuksi')+' aku on tühjenemas · '+label(p.charge))
   if(before>0&&p.charge<=0)toast(car?'Auto aku on tühi · sõidab vaevu. Jäta seisma, siis laeb':'Tõuksi aku on tühi · tõuka jalaga või jäta laadima')
 }
-// B1146: the road is as wet as the shared weather has made it. The driver is told once when it gets slippery.
-let wet=0,wetAt=-9,warned=false
+// B1146: the road is as wet as the shared weather has made it. Nobody tells the driver: it is seen and felt (rob, 01.01.2027).
+let wet=0,wetAt=-9
 export function wetHold(){
   if(Math.abs(G.elapsed-wetAt)>.5){
     wetAt=G.elapsed;wet=wetness(net.now()/1000,today.season)
-    if(wet>.7&&!warned&&enclosed(p.ride)&&p.speed>8){warned=true;toast('Tee on libe · pidurda varem')}
-    if(wet<.4)warned=false
   }
   return hold(wet)
 }

@@ -1,4 +1,4 @@
-// B1670: the tile workers (tile-worker.js), up to two, fed in turn. layer(name,i,j,signal) answers like a fetch
+// B1670: the tile workers (tile-worker.js), two to four, fed in turn. layer(name,i,j,signal) answers like a fetch
 // followed by json(): {ok,status,data}. Without module workers (Node, an old browser) or once a worker fails to
 // start, the page fetches and parses as before, and city.js does the street work itself.
 import {groundJob} from './ground-job-rules.js'
@@ -7,11 +7,17 @@ import {finish} from './build-steps.js'
 import {thin} from './quick-lists.js'
 import {read} from './tape.js'
 import {bits} from './bit-by-bit.js'
-const most=Math.max(1,Math.min(2,(globalThis.navigator?.hardwareConcurrency||2)-1))
+// B2423: four where there are cores for them (a computer, the Xbox): several tiles are in hand at once at the loading screen. A phone keeps two, for its memory.
+const cores=globalThis.navigator?.hardwareConcurrency||2,small=!!globalThis.matchMedia?.('(pointer:coarse)')?.matches
+const most=Math.max(1,Math.min(cores>=6&&!small?4:2,cores-1))
 let workers=null,broken=typeof Worker==='undefined',ids=0,again=0
 const waiting=new Map()
+// What the workers' jobs take: name -> [ms at work, ms from asking to the whole answer, jobs]. To be read and emptied by whoever measures.
+export const took={}
 // B1982: a tile's streets take a worker some tenths of a second, so the next request goes to the one with the least to do.
-const pick=()=>workers.reduce((a,b)=>b.jobs<a.jobs?b:a)
+// Of two with as little the one asked longest ago: a big job counts only once all its parts are sent (B2423).
+let turn=0
+const pick=()=>{const w=workers.reduce((a,b)=>b.jobs<a.jobs||b.jobs===a.jobs&&(b.turn||0)<(a.turn||0)?b:a);w.turn=++turn;return w}
 // B1985: fault-report.js hears an Error in the console; a worker's own says where only beside itself.
 const told=e=>console.warn('a tile worker stopped, the page does its work:',Object.assign(Error(e.message||'worker did not start'),e.filename&&{stack:e.filename+':'+e.lineno+':'+e.colno}))
 function start(){
@@ -76,8 +82,9 @@ function* asking(name,job,ms,parts=[],to){
   const id=++ids,w=to||pick(),rest={...job},got={resolve:m=>{
     if(m?.error)console.warn('a tile worker could not do its '+name+', the page does:',m.error)
     if(m?.data)out.data??=m.data
-    out.done=true
+    out.done=true;const c=took[name]||=[0,0,0];c[0]+=m?.ms||0;c[1]+=performance.now()-asked;c[2]++
   }}
+  let asked=performance.now()
   // A build may be given up between the parts: only the last one counts. What cannot be copied (a function got into it) is
   // the page's to do.
   try{
@@ -87,7 +94,7 @@ function* asking(name,job,ms,parts=[],to){
       send(w,{id,part},part);yield
     }
     if(broken||!workers.includes(w)){out.done=true;return out}
-    send(w,{id,[name]:rest},rest);got.w=w;waiting.set(id,got);w.jobs++;out.w=w;out.id=id
+    send(w,{id,[name]:rest},rest);got.w=w;asked=performance.now();waiting.set(id,got);w.jobs++;out.w=w;out.id=id
   }catch(e){out.done=true;console.warn('a tile worker cannot take '+name+':',e)}
   return out
 }

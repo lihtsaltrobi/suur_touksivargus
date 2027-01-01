@@ -99,7 +99,7 @@ onFrame(203,()=>{
     if(enclosed(p.ride))batter(train.speed/4)
     else{p.fall=net.now();p.fallAngle=Math.atan2(-side*b.s,-side*b.c)}
     if(!p.chill)damage(Math.round(Math.min(100,train.speed*9)),null,'Rong')
-    if(!(p.dead>0))toast('Rong! Hoia rööbastelt eemale')
+    if(!(p.dead>0))toast('Rong!')
     net.update();return
   }
 })

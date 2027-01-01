@@ -144,7 +144,7 @@ function fly(dt){
     rise:riseOf(key,pad,ui.still)}
   const event=stepHeli(h,input,Math.min(dt,.1),ground,blocked)
   if(event==='crash')return leave(true)
-  if(event==='bump'&&G.elapsed-bumped>1){bumped=G.elapsed;G.shake=.5;sound.thud(4);toast('Liiga järsk · lasku aeglasemalt')}
+  if(event==='bump'&&G.elapsed-bumped>1){bumped=G.elapsed;G.shake=.5;sound.thud(4)}
   share()
 }
 function stand(q,dt){

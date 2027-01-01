@@ -63,7 +63,7 @@ onFrame(101,()=>{
   // B1523: past soft only the map tile and the ground are awaited; slow outside services fill in during play.
   const now=performance.now(),ok=cityReady(town.tiles.values(),relaxed(state,now),full.least)
   const under=town.current(p.x,p.z);state.bare=!under||!under.built&&!under.failed
-  advance(state,progress(town.tiles.values(),full.least).share*1e4+pipes.count-pipes.waiting+town.steps,now)
+  advance(state,progress(town.tiles.values(),full.least).share*1e4+pipes.count-pipes.waiting+town.went,now)
   let draws=false // B1674: this frame draws although the city is not all there yet (precompile.js)
   // B1837: the programs of the first picture, made as the tiles come in; the picture is held back for them.
   if(state.reason==='join'){
