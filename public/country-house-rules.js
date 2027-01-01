@@ -77,6 +77,7 @@ const ownLook=/^(church|cathedral|chapel|retail|supermarket|train_station|transp
 export function countryType({place=VILLAGE,h,eaves,levels=0,year=0,material='',kind='',etak=0,area:size,length=0,width=0,shop=false,use=''}){
   if(ownLook.test(kind)||shop&&size<=1200&&h>=2.6)return ''
   if(!(size>=6)||!(h>=1.6))return ''
+  if(h>=16&&size<140)return etak===ETAK.HOME?'krohvmaja':'kivikuur' // B2276: a water tower, a silo or a hotel's tower is masonry, not an office of glass
   const out=outTag.test(kind)||!kindIsHome(kind)&&(etak===ETAK.OUT||etak===ETAK.BASE||etak===ETAK.RUIN||use==='works'),die=dieOf(size,length)
   const wall=eaves||h,floors=levels||Math.max(1,Math.round(wall/2.9)),town=place>=SMALL
   if(out||size<28&&!levels)return outbuilding({h,wall,size,length,width,material,place,etak,die})

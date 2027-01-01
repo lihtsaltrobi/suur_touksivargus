@@ -6,6 +6,8 @@
 // is and its low eaves (land.mjs indexBuildings()); Tallinn's houses are as they were, so its rows are taken over from v3, and a
 // municipality that cannot be fetched again keeps showing what v3 has.
 import {withoutStations} from './ski-stations.mjs'
+import {believable} from './village-houses.mjs' // B2276
+import {countryside,placeAt} from './settled.mjs'
 import {readFileSync} from 'node:fs'
 import {Worker} from 'node:worker_threads'
 import {DatabaseSync} from 'node:sqlite'
@@ -121,7 +123,7 @@ export async function lod2Elsewhere(i,j,E,N,get){
   if(!ok.some(Boolean))return null
   const lists=zips.map((z,n)=>ok[n]?rowOf(z,i,j)||[]:[])
   const blocks=withoutStations(i,j,mergeAreas(lists)) // B1888: no lift house where the game's ski lift stands
-  return blocks.length?blocks.map(tidy):null
+  return blocks.length?believable(blocks.map(tidy),(x,z)=>countryside(x,z)?placeAt(x,z).kind:null):null
 }
 // B2005: one tile of one municipality as it was indexed, or null.
 export async function lod2Tile(zip,i,j,E,N,get){
