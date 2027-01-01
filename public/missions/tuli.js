@@ -9,7 +9,7 @@ const bay={lamp,bay:P(-145200,55050),foot,shore,gate:520,reach:900,
   shoals:[[-210,390,90],[190,500,100]],way:[[-560,390],[-330,420],[-215,560],[-60,560],[70,400],[190,330],[330,360],[540,400]]}
 const fire=[[-130,45],[-40,5],[50,-12],[140,-14]],beam=more=>({kind:'beam',...bay,...more})
 const through={who:o,text:'Läbi! Kapten ütles raadios aitäh. Ja siis veel midagi, aga seda ma ei korda.'}
-const pull=[{who:o,text:'Ta keerab vale tule poole! Näita talle valgust teiselt poolt.'},{who:o,text:'Vale tuli tõmbab! Kalluta rohkem mere poole.'}]
+const pull=[{who:o,text:'Ta keerab vale tule poole! Näita talle valgust teiselt poolt.'},{who:o,text:'Vale tuli tõmbab! Hoia valgus rohkem mere pool.'}]
 const quips={
   comes:[{who:o,text:'Laev paistab läänest. Hoia valgust natuke tema ees.'},{who:o,text:'Järgmine tuleb. Hiiumaal ei ole kunagi nii palju külalisi olnud.'}],
   seen:[{who:o,text:'Nägin! Keegi kustutas tule ja jooksis. Jookseb nagu inimene, mitte nagu kummitus.'},{who:o,text:'Jälle plehku! Kummitused kingapaelte otsa ei komista.'}],
@@ -46,7 +46,7 @@ export const mission={
       {kind:'use',text:'Vaata purki kivide taga',verb:'Nuusuta purki',thing:'jalg',n:1,secs:4,spots:Array(6).fill(P(-145179,55080.6)),
         talk:[{who:o,text:'Pilet! „Õudne Hiiumaa, täispilet 15 eurot.“ Õudus tuleb enne ära maksta.'}]},
       {kind:'use',text:'Vaata, mis kivi all on',verb:'Tõmba kivi alt välja',thing:'jalg',n:1,secs:4,spots:Array(6).fill(P(-145175.2,55078.1)),
-        talk:[{who:o,text:'Lambiõli. Minu oma, minu silt peal. Alt on kiri: palun tagastada.'}]},
+        talk:[{who:o,text:'Lambiõli. Minu oma, minu silt peal. All on kiri: palun tagastada.'}]},
       {kind:'hold',text:'Näita köit Õiele',r:6,secs:10,spots:Array(6).fill(P(-145178,55082.5)),n:1,
         talk:[{who:o,text:'Päästjate köis. Ilus sõlm. Aga täna ei olnud siin kedagi päästa.'},{who:o,text:'Eks Kand teab. Kand teab alati, ja alati enne.'}]}
     ]},

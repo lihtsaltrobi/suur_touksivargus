@@ -15,7 +15,7 @@ export const mission={
   steps:[
     {id:'kohv',text:'Hilja ei aita kedagi enne eksamit',cp:P(-96659,63577,-2.6),cars:[truck('kast',-96652,63594,-2.64)],show:[table],
       stand:[{who:h,at:by},{who:A,at:P(-96656.6,63588.2,.5)},{who:M,at:P(-96655,63587.2,.3)},{who:J,at:P(-96658,63589.6,.8)}],do:[
-      {kind:'carry',text:'Vii kohv kolmele hiidlasele auto juurde',name:'kohvitass',thing:'kohvitass',n:[3,.6],gentle:5.2,up:1.02,ahead:.42,items:cups,to:{...P(-96655.6,63586.2),r:3},
+      {kind:'carry',text:'Vii kohv kolmele hiidlasele auto juurde',name:'kohvitass',thing:'kohvitass',n:3,gentle:5.2,up:1.02,ahead:.42,items:cups,to:{...P(-96655.6,63586.2),r:3},
         talk:[{who:h,text:'Kohvi? Sulle? Enne tee hiidlase eksam ära. Siis räägime.'},{who:h,text:'Vii tassid nende kolme kätte. Kõnni. Kohv ei ole kiirabi.'}],
         quips:{drop:[{who:h,text:'See oli tass. Nüüd on mälestus. Võta uus.'},{who:h,text:'Maa on juba ärkvel. Anna kohvi inimestele.'}]}}
     ]},

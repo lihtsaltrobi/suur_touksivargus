@@ -1,6 +1,6 @@
 // B2394: how the kinds of work of mission-isle.js look, their words and what E does in them, and the small things of the island's missions. What an art is:
 // mission-art.js; what the words are: mission-tricks-ui.js.
-import {T,group,box,cyl,orb,spire,sign,figure,batch,dispose} from './art.js'
+import {T,bake,group,box,cyl,orb,spire,sign,figure,batch,dispose} from './art.js'
 import {animal} from './animals.js'
 import {breedOf} from './pet-rules.js'
 import {ring,thing} from './mission-art.js'
@@ -161,9 +161,9 @@ export const isleArts={
 // ---- beam. Who has the lamp sees the whole bay from above, small: a model of it over the clouds, where nothing else is; the others see ship and fire where they are.
 const S=.05,UP=420
 const flat=(color,o)=>new T.MeshBasicMaterial({color,fog:false,...o}),glow=(color,o)=>flat(color,{transparent:true,depthWrite:false,blending:T.AdditiveBlending,...o})
-function seaShip(g){
-  hull(g,0xc9d2d6,13,4.2);const o=group(g,0,.6,2.2);box(o,0xf4f1e8,0,1,0,2.8,2,3.6);box(o,0xffdf8a,0,1.4,-1.82,2.3,.6,.05);cyl(o,0xb23a2f,0,2.6,.7,.8,1.5,.8);cyl(g,0x5e4632,0,2.6,-3.4,.16,4.4,.16)
-  for(const [c,x,y,z,s] of [[0xfff2cf,0,5.2,-3.4,4.2],[0xff5a4d,-2.1,1.7,-1.4,2.2],[0x58e08a,2.1,1.7,-1.4,2.2]]){const q=halo(c);q.position.set(x,y,z);q.scale.setScalar(s);g.add(q)} // red to port, green to starboard, as it must be
+function seaShip(into){ // one draw and its three lamps
+  const g=group(into);hull(g,0xc9d2d6,13,4.2);const o=group(g,0,.6,2.2);box(o,0xf4f1e8,0,1,0,2.8,2,3.6);box(o,0xffdf8a,0,1.4,-1.82,2.3,.6,.05);cyl(o,0xb23a2f,0,2.6,.7,.8,1.5,.8);cyl(g,0x5e4632,0,2.6,-3.4,.16,4.4,.16);bake(g,'isle:ship')
+  for(const [c,x,y,z,s] of [[0xfff2cf,0,5.2,-3.4,4.2],[0xff5a4d,-2.1,1.7,-1.4,2.2],[0x58e08a,2.1,1.7,-1.4,2.2]]){const q=halo(c);q.position.set(x,y,z);q.scale.setScalar(s);into.add(q)} // red to port, green to starboard, as it must be
 }
 // What the hand on the lamp does: here for the page that has it (isleDoes sends it), moved by draw() of the art, looked through by the camera.
 const grip={on:false,u:0,v:0,du:0,dv:0,a:0,tilt:0,sent:0,go:null,send:null,base:null,x:0}
@@ -204,7 +204,7 @@ isleArts.beam=({d})=>{
       const q=new T.Mesh(new T.CircleGeometry(r*S,40),flat(0xff6a4d,{transparent:true,opacity:.16,depthWrite:false}));q.rotation.x=-Math.PI/2;put(q,u,v,.08);g.add(q)
     }
     batch(still)
-    const ship=group(g);seaShip(ship);ship.scale.setScalar(.27);ship.traverse(o=>{if(o.isMesh)o.material=flat(o.material.color)}) // lit by its own lamps, or nobody would see it at night
+    const ship=group(g);seaShip(ship);ship.scale.setScalar(.27);ship.traverse(o=>{if(o.isMesh){o.material=flat(0xffffff,{vertexColors:true});o.castShadow=false}}) // lit by its own lamps, or nobody would see it at night
     for(const [u,v] of [[d.gate,coastAt({coast:d.way},d.gate)-75],[d.gate,coastAt({coast:d.way},d.gate)+75]]){const m=halo(0x58e08a);put(m,u,v,1.1);m.scale.setScalar(2.6);g.add(m);const b=group(g);put(b,u,v);cyl(b,0x2f9a5c,0,.5,0,.3,1,.3)}
     sign(g,'LAHTINE VESI',d.gate*S,2.2,-coastAt({coast:d.way},d.gate)*S,4.4,.8,'#123322','#9ff0bd',true)
     const dots=[];for(let i=0;i<9;i++){const m=new T.Mesh(new T.CircleGeometry(.25,12),flat(0x9ff0bd,{transparent:true,opacity:.9-i*.06,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.14;g.add(m);dots.push(m)}
@@ -214,10 +214,11 @@ isleArts.beam=({d})=>{
     const fire=halo(0xff8a3a),name=sign(g,'VALE TULI',0,0,0,2.9,.62,'#3a1608','#ffb27a',true),torch=halo(0xbfe6ff),who=sign(g,'ÕIE',0,0,0,1.3,.56,'#122c43','#ffd34d',true);fire.scale.setScalar(4);torch.scale.setScalar(1.7);g.add(fire,torch)
     return {g,ship,dots,spot,ring,ray,fire,name,torch,who,put}
   }
+  const off=()=>{for(const g of [real.ship,real.fire,real.spot,...real.torches])if(g)dispose(g);real=null}
   const end=()=>{if(model){dispose(model.g);model=null}grip.on=false;grip.base=null}
   return {
     cast:()=>seen,
-    draw(s,now,time,v,m){
+    draw(s,now,time,v,m,body){
       const dt=Math.min(.1,Math.max(.001,time-last)),mine=s.by===m&&!down()&&!v.again;last=time
       const ship=s.ship?sample(0,net.now(),dt):null,here=ship&&{u:toBay(d,ship.x,ship.z)[0],v:toBay(d,ship.x,ship.z)[1],h:-ship.a};if(here)here.w=0
       seen.length=0;if(ship)seen.push({i:0,x:ship.x,z:ship.z,a:ship.a,st:ship.st})
@@ -238,15 +239,20 @@ isleArts.beam=({d})=>{
       }else if(model)end()
       // On the shore: as large as they are.
       const near=Math.hypot(p.x-d.shore.x,p.z-d.shore.z)<700
-      if(near&&!real){real={ship:group(outside),fire:group(outside),spot:null};seaShip(real.ship);real.ship.scale.setScalar(1.7);isleThings.valetuli(real.fire);isleThings.tulease(group(real.fire,0,-1.9,0));real.spot=new T.Mesh(new T.PlaneGeometry(1,1),glow(0xffe7a8,{map:halo().material.map}));real.spot.rotation.x=-Math.PI/2;real.spot.scale.setScalar(L.spot*2.6);outside.add(real.spot)}
-      if(!near&&real){dispose(real.ship);dispose(real.fire);dispose(real.spot);real=null}
+      if(near&&!real){real={ship:group(outside),fire:group(outside),spot:null,torches:[]};seaShip(real.ship);real.ship.scale.setScalar(1.7);isleThings.valetuli(real.fire);isleThings.tulease(group(real.fire,0,-1.9,0));real.spot=new T.Mesh(new T.PlaneGeometry(1,1),glow(0xffe7a8,{map:halo().material.map}));real.spot.rotation.x=-Math.PI/2;real.spot.scale.setScalar(L.spot*2.6);outside.add(real.spot)}
+      if(!near&&real)off()
       if(real){
         real.ship.visible=!!ship;if(ship){real.ship.position.set(ship.x,.1+.25*Math.sin(time*1.2),ship.z);real.ship.rotation.set(0,ship.a,.05*Math.sin(time))}
         real.fire.visible=!!f;if(f){const q=fromBay(d,f[0],f[1]);if(shown!==s.at||!(now%1200>60)){shown=s.at;real.fire.position.y=floor(q.x,q.z)+1.9}real.fire.position.x=q.x;real.fire.position.z=q.z}
         const q=s.by?sample(1,net.now(),dt):null;real.spot.visible=!!q;if(q)real.spot.position.set(q.x,Math.max(.5,floor(q.x,q.z)+.3),q.z)
+        v.who.forEach((c,i)=>{ // a torch in the hand of everybody down here
+          const o=c.in&&body(c.m),on=!!o&&Math.hypot(o.position.x-d.shore.x,o.position.z-d.shore.z)<700;if(!on&&!real.torches[i])return
+          let t=real.torches[i];if(!t){t=real.torches[i]=halo(0xfff2cf);outside.add(t)}t.visible=on;if(!on)return
+          t.scale.setScalar(1.1);const a=o.rotation.y;t.position.set(o.position.x-Math.sin(a)*.5+Math.cos(a)*.34,o.position.y+1,o.position.z-Math.cos(a)*.5-Math.sin(a)*.34)
+        })
       }
     },
-    clear(){end();if(real){dispose(real.ship);dispose(real.fire);dispose(real.spot);real=null}}
+    clear(){end();if(real)off()}
   }
 }
 

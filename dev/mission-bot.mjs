@@ -111,7 +111,7 @@ function play(v,m,me,mates,now,foes,of){
   // B2394: the first one drives, down the road; each says what is true (pick.doubt: the other way round).
   if(d.kind==='doubt'){
     const say_=s.open&&s.votes[m]===undefined?{act:say({do:'say',k:s.k},claimOf(d,s).ok===!(pick.doubt||d.id&&pick[d.id]==='usun')?0:1)}:{}
-    if(m>1)return say_
+    if(m>1){const o=mates.get(1);return o&&gap(o,me)>9?{...go(o,7),ride:d.ride,speed:Math.min(28,gap(o,me)),raw:true,...say_}:say_} // the others drive behind
     const all=lineOf(d.way).l;let l=0,seen=false;for(let k=0;k<30;k++){const q=alongWay(d.way,me,l);if(q===null){if(seen||l>all)break;l+=700}else{const on=Math.abs(q-l)<1;seen=true;l=q;if(on)break}}if(!seen)l=0
     return {...go(l>all-25?d.to:onLine(d.way,Math.min(all,l+(me.real?48:18)),{}),1),ride:d.ride,speed:Math.max(4,Math.min(19,gap(me,d.to)*.4)),...say_}
   }
