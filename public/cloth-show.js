@@ -74,7 +74,9 @@ function make(f,q){
   q.put=2;q.level=-1;stats.made++
 }
 function drop(q){if(q&&q.id>=0){loom.drop(q.id);q.id=-1;q.put=-1;dirty=true}}
-function rank(a,b){return b.own.size-a.own.size}
+// (Of two nearly alike the one that has the finest grid keeps it.)
+const weigh=q=>q.size*(q.put===0?1.2:1)
+function rank(a,b){return weigh(b.own)-weigh(a.own)}
 
 // The points of all shown, one flag behind the other: which corner has which place in the picture, and the triangles.
 function layOut(){
@@ -121,7 +123,7 @@ onFrame(991,dt=>{
       }
     }
     q.level=level
-    if(level<0){q.owed=0;if(q.id>=0&&(q.away+=dt)>GONE)drop(q)}
+    if(level<0){q.owed=0;if(q.id>=0&&(q.away+=q.fixed?dt:dt*16)>GONE)drop(q)}
     else{
       q.away=0
       if(q.id<0&&(q.inside||q.far<BEHIND)&&(!best||q.size>best.own.size))best=f
