@@ -94,7 +94,8 @@ function unbind(rec){
 }
 // B2426: whoever takes the car (carjack.js) has the say over who is in it and who stands beside it. hold: nobody gets out by themselves meanwhile.
 export const wreckOf=car=>car?.crash&&wrecks.get(car.crash.id)===car.crash?car.crash:null
-export const hold=(car,on)=>{const rec=wreckOf(car);if(rec)rec.held=on}
+// out: whether its driver stands beside it for everybody; else they sit in it here too.
+export const hold=(car,on,out=true)=>{const rec=wreckOf(car);if(!rec)return;rec.held=on;if(on&&!out&&rec.driver){dispose(rec.driver);rec.driver=null}}
 // The accident is over, its car gone or free: the figure of its driver when they stand outside (theirs to keep), else null.
 export function release(car){
   const rec=wreckOf(car);if(!rec)return null

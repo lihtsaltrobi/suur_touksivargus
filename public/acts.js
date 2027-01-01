@@ -1,10 +1,9 @@
 import {T,person,group,box,orb,cyl,dispose,ink,mint,defaultPaint,limitPaint,figure} from './art.js'
 import {table} from './car-types.js'
-import {enclosed,tumble} from './physics.js'
+import {enclosed} from './physics.js'
 import {vanPaint} from './van-rules.js'
 import {officialBody} from './patrol-rules.js'
-import {dress,patrolBlue} from './patrol.js'
-import {uniform} from './mupo.js'
+import {patrolBlue} from './patrol.js'
 import * as stroke from './stroke-rules.js'
 import {cabPaint,doorDecal,hailed} from './bolt-rules.js'
 import {cabBody} from './cab-body.js'
@@ -13,13 +12,12 @@ import {dentLeaf} from './dents.js'
 import {crushShown} from './crush-rules.js'
 import {doorTone} from './car-wear-rules.js'
 import {doorSide} from './exit-rules.js'
-import {peopleOf,personOf} from './car-people-rules.js' // B2426
 
-// Short acted scenes: getting in and out, throwing a driver out, lifting a
+// Short acted scenes: getting in and out, lifting a
 // crate, spraying, climbing and stepping into a marker. Every client works most
 // of them out from the usual player snapshots, so they need no extra traffic.
 // Times are in seconds, distances in metres.
-export const lengths={enter:.95,steal:1.75,exit:.65,mount:.42,dismount:.38,lift:.5,drop:.42,spray:1.4,pet:stroke.length}
+export const lengths={enter:.95,steal:.95,exit:.65,mount:.42,dismount:.38,lift:.5,drop:.42,spray:1.4,pet:stroke.length}
 const clamp=u=>Math.max(0,Math.min(1,u))
 const smooth=(t,a,b)=>{const u=clamp((t-a)/(b-a));return u*u*(3-2*u)}
 const mix=(a,b,u)=>a+(b-a)*u
@@ -43,17 +41,15 @@ export function toWorld(car,{x,z}){
   return {x:car.x+x*c+z*s,z:car.z-x*s+z*c}
 }
 // Where the player is while getting in, in the car's frame: walk to the door,
-// open it, with a theft drag the driver out, climb in and shut it. B1153: heading (the player's, in the car's frame)
+// open it, climb in and shut it. B2426: with a theft the door is open already and nobody sits there any more (carjack.js). B1153: heading (the player's, in the car's frame)
 // turns to the door over the first steps instead of at once.
 const turned=a=>a-2*Math.PI*Math.round(a/(2*Math.PI))
 export function boarding(kind,age,start,side,seat,heading){
-  const wait=kind==='steal'?.8:0
-  const walk=smooth(age,0,.3),inside=smooth(age,.45+wait,.8+wait)
+  const walk=smooth(age,0,.3),inside=smooth(age,.4,.8)
   return {
     x:mix(mix(start.x,side*1.5,walk),side*.45,inside),z:mix(start.z,seat,walk),y:-.3*inside,
-    turn:mix(side*Math.PI/2+(Number.isFinite(heading)?turned(heading-side*Math.PI/2)*(1-smooth(age,0,.22)):0),0,inside),walking:age<.3,visible:age<.8+wait,
-    door:smooth(age,.18,.45)*(1-smooth(age,.75+wait,.95+wait)),
-    pull:wait?smooth(age,.4,.6)*(1-smooth(age,1,1.2)):0
+    turn:mix(side*Math.PI/2+(Number.isFinite(heading)?turned(heading-side*Math.PI/2)*(1-smooth(age,0,.22)):0),0,inside),walking:age<.3,visible:age<.8,
+    door:(kind==='steal'?1:smooth(age,.18,.4))*(1-smooth(age,.75,.95))
   }
 }
 
@@ -79,14 +75,17 @@ const doorOf=type=>doors[type]||doors.Car
 // A taxi (B744) is a green Car whatever its paint; B1616: a ride-hailing one keeps its own (bolt-rules.js).
 const paintOf=q=>q.cab?cabPaint(q.color):q.patrol?patrolBlue:q.color
 export const doorsOf=type=>doorOf(type) // B2343
+// B2426: of a vehicle as it rides, {ride, cab, patrol, mupo, color}: its body's own door, and its leaf on that side; d: other than the front one.
+export const doorFor=q=>doorOf(coachOf(q)||q.ride)
+export const carDoor=(parent,q,side,d)=>door(parent,q.ride,paintOf(q),side,coachOf(q),crushShown(q.crush,q.wear),q.old,d)
 export const seatOf=type=>doorOf(type).hinge+doorOf(type).length*.62
 // B1616: bolt, the body of a ride-hailing taxi (B1820: or a police one, without a wordmark): its wordmark swings with the leaf and the opening covers the body's.
 // B1819: the opening of a classic taxi's covers its checks too.
 // B1783: crush, the car's dents (crush-rules.js crushShown): over a caved side the leaf is bent like it.
 // B2188: old, how worn the car is (car-wear-rules.js): its door may be of another paint.
-export function door(parent,type,color,side,bolt=null,crush=null,old=0){
-  const d=doorOf(bolt||type),g=group(parent),decal=hailed.includes(bolt)&&doorDecal(d,side)
-  const paint=doorTone(old,side)??(type==='Van'?vanPaint(limitPaint(type,color??defaultPaint)):limitPaint(type,color??defaultPaint)),z=d.hinge+d.length/2
+export function door(parent,type,color,side,bolt=null,crush=null,old=0,rear=null){
+  const d=rear||doorOf(bolt||type),g=group(parent),decal=!rear&&hailed.includes(bolt)&&doorDecal(d,side)
+  const paint=(rear?null:doorTone(old,side))??(type==='Van'?vanPaint(limitPaint(type,color??defaultPaint)):limitPaint(type,color??defaultPaint)),z=d.hinge+d.length/2
   if(decal)box(g,0x17151f,...decal.opening)
   else box(g,0x17151f,side*(d.half+(bolt==='Saloon'?.014:.004)),(d.sill+d.waist)/2,z,bolt==='Saloon'?.04:.02,d.waist-d.sill,d.length)
   const leaf=group(g,side*(d.half+.02),0,d.hinge)
@@ -97,7 +96,7 @@ export function door(parent,type,color,side,bolt=null,crush=null,old=0){
   frame.rotation.z=side*Math.atan(d.inset/height)
   for(const end of [-1,1])box(frame,paint,0,height/2,end*(d.length/2-.04),.05,height,.07)
   box(frame,paint,0,height,0,.05,.06,d.length)
-  if(crush)dentLeaf(g,bolt||type,crush)
+  if(crush&&!rear)dentLeaf(g,bolt||type,crush)
   return {g,swing(u){leaf.rotation.y=side*1.15*u}}
 }
 // Tilt the torso around the hips, forward when negative. The torso's origin is on the ground.
@@ -108,24 +107,8 @@ function bend(o,lean){
 
 // free(x,z,y): nothing stands there (B1152: one gets in by a door that has room).
 export function acting(world,free=()=>true){
-  const extras=[],thefts=new Map()
+  const extras=[],thefts=new Map();let wait=0
   const extra=(o,at,until,run)=>extras.push({o,at,until,run})
-  // The driver lands beside the car and stays down for a moment.
-  // B1002: out of a patrol car it is an officer in uniform.
-  // B1463: out of a MUPO car, a MUPO officer.
-  // B2426: the one who sat in it; out: the driver stands outside already, after a crash, and is the only one.
-  function throwDriver(car,side,seat,{id,type,out},now,officer,mupo){
-    if(out)return extra(out,now,now+8,()=>{})
-    const {look,profile}=personOf(peopleOf({id,type,police:officer,mupo})[0].n),o=figure(world,look,profile),fall=tumble()
-    if(officer)dress(o,'POLITSEI');else if(mupo)uniform(o)
-    extra(o,now,now+5,age=>{
-      const out=smooth(age,.5,1),at=toWorld(car,{x:side*mix(.4,2.1,out),z:seat+.55*out})
-      o.visible=age>.45
-      o.position.set(at.x,car.y+.22*(1-out),at.z);o.rotation.y=car.a-side*Math.PI/2
-      if(age<1){o.userData.animate(age,false);bend(o,-.5*(1-out))}
-      else fall(o,Math.min(1.1,age-1))
-    })
-  }
   // The shut door of a car that someone has just left.
   function closeDoor(car,side,now){
     const g=group(world,car.x,car.y,car.z,car.a),leaf=door(g,car.ride,paintOf(car),side,coachOf(car),crushShown(car.crush,car.wear),car.old)
@@ -148,7 +131,6 @@ export function acting(world,free=()=>true){
       Object.assign(act,{from,side,seat:seatOf(q.ride),props:group(o),heading:Number.isFinite(before.a)?before.a-q.a:undefined})
       act.door=door(act.props,q.ride,paintOf(q),side,coachOf(q),crushShown(q.crush,q.wear),q.old)
       act.figure=person(act.props,q.look,q.profile);act.figure.userData.outline()
-      if(kind==='steal'&&!resumed)throwDriver({x:q.x,y:q.y,z:q.z,a:q.a},side,act.seat,thefts.get(o.who),now,q.patrol,q.mupo)
     }else if(kind==='mount')act.from=toLocal(q,before)
     else if(kind==='exit'||kind==='dismount'){
       act.from=toLocal(q,before)
@@ -167,10 +149,9 @@ export function acting(world,free=()=>true){
       figure.position.set(b.x,b.y,b.z);figure.rotation.y=b.turn
       figure.userData.animate(age*1.3,b.walking)
       const {arms}=figure.userData.joints
-      // Reach for the handle, then both hands on the driver.
+      // Reach for the handle.
       if(!b.walking)arms[side>0?1:0].rotation.x=1.2*(1-smooth(age,.45,.7))
-      if(b.pull)for(const arm of arms)arm.rotation.x=1.35*b.pull
-      bend(figure,b.pull?.22*b.pull:-.45*smooth(age,lengths[kind]-.5,lengths[kind]-.15))
+      bend(figure,-.45*smooth(age,lengths[kind]-.5,lengths[kind]-.15))
       return
     }
     if(!o.body)return
@@ -228,8 +209,8 @@ export function acting(world,free=()=>true){
     }
   }
   return {
-    // A traffic car was taken by a player: the next time they get in, its driver goes out.
-    theft(who,car,now,type,out=null){thefts.set(who,{id:car,type,out,at:now})},
+    // A traffic car was taken by a player out of somebody's hands (carjack.js): the next time they get in, its door stands open.
+    theft(who,now){thefts.set(who,{at:now})},
     // Call when an actor has been rebuilt. before is what it looked like until now.
     change(o,q,who,previous,now){
       o.who=who
@@ -247,7 +228,9 @@ export function acting(world,free=()=>true){
     pet(o,strip,back,now){if(o?.body&&!o.pose&&!o.act){start(o,null,'pet',now);Object.assign(o.act,{strip,back})}},
     stop(o,kind){if(o?.act?.kind===kind)finish(o)},
     // True while the player is still getting in, when the vehicle cannot move yet.
-    boarding:(o,now)=>!!o?.act&&['enter','steal','mount'].includes(o.act.kind)&&now-o.act.at<lengths[o.act.kind],
+    // wait: B2426: others are still getting out of it.
+    wait(until){wait=until},
+    boarding:(o,now)=>now<wait&&now>wait-5||!!o?.act&&['enter','steal','mount'].includes(o.act.kind)&&now-o.act.at<lengths[o.act.kind],
     // Every frame, after the walking animation.
     play(o,q,now){
       o.snap={x:q.x,y:q.y,z:q.z,a:q.a,ride:q.ride,color:q.color,old:q.old,cab:q.cab,carry:q.carry,room:q.room}

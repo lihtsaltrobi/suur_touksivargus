@@ -14,6 +14,7 @@ A shot, a blow, a vehicle or a blast then puts them on the ground, they get up a
 | Who | Shot, struck, run over | Spoken to | While they lie there |
 | --- | --- | --- | --- |
 | Passers-by, officers | their own system | yes / – | |
+| Who was pulled out of a car and who rode in it (B2426) | yes; the one who fights back goes down at the third blow | yes, about the car | their story stops, up again they run |
 | Schoolchildren, the child on the sledge, children at street events, Geiro | never (minors) | yes | |
 | Motorcade guards | yes, stay down, shoot back | yes | both down is a won fight |
 | Those who need help at a place (B2258: to cross a road, the way home, bags, a cat) | yes | yes | the help pauses, ask again |
@@ -35,6 +36,13 @@ A shot, a blow, a vehicle or a blast then puts them on the ground, they get up a
 | Kaardi-Heldur with his map: at his two places, by the road when he comes back, walking off (B1953) | yes | his own lines in `codriver.js` | in the car's seat he is no target |
 | Ice cream seller in Pärnu | no: closed in behind a dark window | the kiosk | |
 | Conductor and passengers in the player's train | no: weapons do not work aboard | their own | |
+
+## Who sits in a car
+
+`public/car-people-rules.js` (B2426) makes the people of a vehicle from its id: `peopleOf(car)` gives their seats and numbers, `personOf(n)` the figure, `glassOf(car)` what the
+glass shows (`seatPeople` of `public/car-shine.js`), `temper(id,who)` how they take it. Whoever draws somebody out of a vehicle asks it, and takes them from behind the glass in the
+same step: there is never a second driver. When a car is taken, `public/carjack-rules.js` has the times, the ways and what they do afterwards, `public/carjack.js` plays it from the
+record `jack:<id>` in the city's state, and `tests/carjack-play.test.mjs` counts the people of the car at every step.
 
 ## The same person on every page
 

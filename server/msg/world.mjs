@@ -21,10 +21,10 @@ export function leaveDiamond(w,p){
 }
 
 // B1568: a city ride set to null is gone for good (a car taken apart at Kapajev's); a parked car of the map stands
-// at its own place again. B1193: an accident set to null is cleared. B2152: a plane of the airport back at its stand. Other null values stay invalid, as before.
+// at its own place again. B1193: an accident set to null is cleared. B2426: so is a car nobody is being pulled out of any more. B2152: a plane of the airport back at its stand. Other null values stay invalid, as before.
 function gone(values,room){
   if(room!=='city')return values
-  for(const [key,v] of Object.entries(values))if(v===null&&(key.startsWith('ride:')||key.startsWith('crash:')||key.startsWith('air:')))delete values[key]
+  for(const [key,v] of Object.entries(values))if(v===null&&(key.startsWith('ride:')||key.startsWith('crash:')||key.startsWith('jack:')||key.startsWith('air:')))delete values[key]
   return values
 }
 

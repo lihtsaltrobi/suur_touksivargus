@@ -18,7 +18,7 @@ import {drive,enclosed,vehicles,crashWear,fling,slide,lastHit,sliding} from './p
 import {course,along} from './shoved-rules.js' // B1996
 import {ram,struckBy,foresee,braced} from './ramming.js'
 import {landed} from './airborne-rules.js' // B1996
-import {shove as shoveTraffic,release} from './accident.js'
+import {shove as shoveTraffic} from './accident.js'
 import {crushSide,crushAdd} from './crush-rules.js'
 import {crashed,gone,crack,pane} from './glass-rules.js'
 import {shards} from './glass-shards.js'
@@ -67,7 +67,7 @@ import {treadHold} from './tyre-rules.js' // B2291
 import {grip,rumble,loose,surfaces} from './road-surface.js'
 import {holdOn,looseOn,paceOn,waver,roughOn,holesUnder,follows,chip} from './gravel-rules.js'
 import {now as today} from './season.js'
-import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,robPatrol,vans} from './police-play.js'
+import {dropPatrol,allOfficers,hitOfficer,retire,releasePatrol,offend,vans} from './police-play.js'
 import {releaseMouse} from './pointer.js'
 import {at as turboBay} from './turbo-rules.js'
 import {isBoss} from './bosscar-rules.js'
@@ -491,21 +491,20 @@ export function pickup(){
     net.change({[b[0]]:{...b[1].position,owner:net.id}},()=>{held=b[0];p.carry=true})
   }
 }
-// Taking a car out of the traffic: the driver is thrown out, the car becomes a
-// shared ride the player sits in, every client drops it from the traffic, and
-// the police take notice, twice over for a patrol car.
-export function steal(car){
+// Taking a car out of the traffic, once its driver is out of it (carjack.js): the car becomes a shared ride the
+// player sits in, every client drops it from the traffic, and the police take notice, twice over for a patrol car.
+// claim: the key in the city's state that held it for the player until now.
+export function steal(car,claim,done,fail){
   const {x,z}=car.actor.position,a=car.actor.rotation.y,id='traffic:'+car.id
   const ride={type:car.type,id,x,z,a,wear:0,tyres:car.tyres||0,...car.glass&&{glass:car.glass},...car.lamps&&{lamps:car.lamps},color:car.taxi?cabPaint(car.color):car.color,owner:net.id,...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true}}
-  net.change({['ride:'+id]:ride},()=>{
+  net.change({['ride:'+id]:ride,[claim]:null},()=>{
     dropPatrol(car)
-    const out=release(car)
-    town.steal(car.id);net.emit({stolen:car.id});acts.theft(net.id,car.id,G.elapsed,car.type,out)
+    done()
+    town.steal(car.id);net.emit({stolen:car.id})
     p.ride=car.type;G.rideId=id;Object.assign(p,{x,z,a,wear:0,tyres:ride.tyres,glass:ride.glass||0,lamps:ride.lamps||0,speed:0,turbo:false,color:ride.color,cab:!!car.taxi,patrol:!!car.police,mupo:car.mupo||undefined})
-    if(car.police)robPatrol(x-Math.cos(a)*2.1,z+Math.sin(a)*2.1)
-    else offend(crimes.theft)
-    toast(car.taxi?(isBolt(true,car.color)?brand.name+'i juht':'Taksojuht')+' visati välja · L alustab taksotööd':car.police?'Politseinik visati välja · politsei ajab sind taga':car.mupo?'MUPO ametnik visati välja':'Juht visati välja')
-  },()=>toast('Autot ei saanud võtta'))
+    offend(crimes.theft,!!car.police)
+    toast(car.taxi?(isBolt(true,car.color)?brand.name+'i auto':'Takso')+' on sinu käes · L alustab taksotööd':car.police?'Politseiauto on sinu käes · politsei ajab sind taga':'Auto on sinu käes')
+  },fail)
 }
 let nextReport=0,seenHit=0 // B1148: the physics hit last turned into a dent
 // B1028: the scooter's battery runs down with the distance ridden; empty, it only crawls.
@@ -801,7 +800,7 @@ onPrompt(180,()=>{
   const gap=c=>distance(c.actor.position)
   near=Infinity
   for(const t of town.tiles.values())for(const c of t.cars)if(!c.stolen&&Math.abs(c.actor.position.x-p.x)<reach(c.type)&&Math.abs(c.actor.position.y-p.y)<3){const d=gap(c);if(d<near&&d<reach(c.type)){near=d;passing=c}}
-  if(passing&&(!v||gap(passing)<distance(v)))return ask('E','Varasta auto',()=>steal(passing))
+  if(passing&&(!v||gap(passing)<distance(v)))return ask('E','Varasta auto',()=>G.carjack(passing))
   // B2254: a wreck of one's own costs its own repair, and another player's is for them to repair.
   if(v?.wear===3&&isOwn(v.id)&&costs.on()){const cost=mendCost(goods(v.type)?.price||0,3);return costs.owns(v.id)&&cost>0&&ask('E','Paranda · €'+cost,()=>costs.mend(v.id,cost))}
   if(v?.wear===3)return ask('E','Paranda · €'+price('repair',15),()=>{
@@ -827,9 +826,8 @@ onEvent(109,e=>{
 })
 onEvent(110,e=>{if(!w.game&&e.wreck)wreck.burst(e.wreck,p,G.elapsed)})
 onEvent(130,(e,by)=>{if(typeof e.stolen==='string'){
-  let car=null;for(const t of town.tiles.values())for(const c of t.cars)if(c.id===e.stolen&&!c.stolen)car=c
-  const out=car&&release(car);town.steal(e.stolen)
-  if(!w.game)acts.theft(by,e.stolen,G.elapsed,car?.type,out);else if(out)dispose(out)
+  G.carjacked?.(e.stolen) // B2426: whoever was in it is out on the road first
+  town.steal(e.stolen)
 }})
 testApi({station:{open:travel}})
 onFrame(200,()=>objects())

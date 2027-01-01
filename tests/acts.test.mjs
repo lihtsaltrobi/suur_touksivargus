@@ -40,7 +40,7 @@ test('getting in starts where the player stood and ends inside with the door shu
   for(const kind of ['enter','steal'])for(const side of [-1,1]){
     const start={x:side*2.4,z:1.8},seat=seatOf('Car')
     const first=boarding(kind,0,start,side,seat),last=boarding(kind,lengths[kind],start,side,seat)
-    assert.deepEqual([first.x,first.z,first.door,first.visible],[start.x,start.z,0,true])
+    assert.deepEqual([first.x,first.z,first.door,first.visible],[start.x,start.z,kind==='steal'?1:0,true])
     assert.ok(Math.abs(last.x)<.5&&last.door<1e-9&&!last.visible&&last.turn===0)
     let opened=0
     for(let t=0;t<lengths[kind];t+=.02){
@@ -51,7 +51,4 @@ test('getting in starts where the player stood and ends inside with the door shu
       assert.ok(b.x*side>0)
     }
   }
-  // Only a theft has somebody to pull out.
-  assert.equal(boarding('enter',.7,{x:-2,z:0},-1,0).pull,0)
-  assert.ok(boarding('steal',.8,{x:-2,z:0},-1,0).pull>.9)
 })

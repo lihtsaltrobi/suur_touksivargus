@@ -14,7 +14,7 @@ const room='inside a room (w.game): shots and blows look for no local people the
 // file: [figures built that are not handed over, why]
 const exceptions={
   'accident.js':[1,'one driver, an officer or a civilian: two builders, one folk()'],
-  'acts.js':[2,'the act itself draws them: the driver thrown out is on the ground already, the other is the player'],
+  'acts.js':[1,'the act itself draws them: it is the player'],
   'busstation-hall.js':[4,room],
   'care-art.js':[1,'builds the resident that care.js hands over'],
   'club-girls.js':[2,room],
@@ -43,7 +43,7 @@ const exceptions={
   'nature-room.js':[1,room],
   'vargamae-people.js':[1,'Kihnu Manni in the boat of a moving sidecar, a seat like the hitchhiker\'s (B2276)'],
   'parnu.js':[1,'the ice cream seller stands closed in behind the dark window of the kiosk and is never seen'],
-  'police-play.js':[3,'officers have their own hits (hitOfficer)'],
+  'police-play.js':[2,'officers have their own hits (hitOfficer)'],
   'police-blocks.js':[1,'the officer at a road block is hit as the others are (police-play.js hitOfficer)'],
   'rap-art.js':[1,'the crowd of the rap battle, which rap.js hands over once it is sewn together'],
   'road-art.js':[1,'the passers-by themselves (weapons-play.js, melee.js, rides.js)'],

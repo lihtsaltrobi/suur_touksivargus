@@ -268,6 +268,7 @@ import './busstation.js' // B1083
 import './busstation-hall.js' // B1407
 import './mall.js' // B1409
 import './petting.js' // B1082
+import './carjack.js' // B2426
 import './uphill.js' // B1071
 import './lamps.js' // B1225
 import './eyes.js' // B1292
