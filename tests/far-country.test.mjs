@@ -6,7 +6,7 @@ import {pack,unpack,marks,blockOf,westOf,quarterOf,reachOf,CELLS,POINTS,SIZE,LIF
 import {make,heightOf,buffersOf,MAKE,WOOD,PICTURE,BAND} from '../public/far-make-rules.js'
 import {FOREST,FIELD} from '../public/landcover-rules.js'
 import {DATUM} from '../public/skyline-rules.js'
-import {FILE,TILE,SHARES,CELL,indexes,wanted,spare,aims,slot,PARTS} from '../public/middle-rules.js'
+import {FILE,TILE,SHARES,CELL,REACH,indexes,wanted,spare,aims,slot,PARTS} from '../public/middle-rules.js'
 import {STRIP} from '../public/far-make-rules.js'
 import {WALLS} from '../tools/middle-reduce.mjs'
 import {farCountry} from '../server/far-country.mjs'
@@ -38,6 +38,7 @@ test('a square is whole: no corner out of reach, no index past the last, as many
   const u=block()
   for(const [level,quarter] of [[0,0],[0,1],[0,2],[0,3],[1,0]]){
     const s=make(u,level,quarter)
+    assert.ok(Math.abs(s.stretch/REACH*[600,1200][level]-MAKE[level].size)<1e-9,'the picture lies over all of it once (middle.js vMidUv)')
     assert.equal(s.picture.length,s.size**2*4)
     for(const [part,list] of Object.entries(PARTS))for(const [name,c,Type] of list){assert.ok(s[part][name] instanceof Type,part+name);assert.equal(s[part][name].length,s[part].count*c,part+' '+name)}
     for(const part of ['ground','houses'])for(const i of indexes(s,part))assert.ok(i<s[part].count)

@@ -11,19 +11,20 @@ import {TILE,REACH,WIDE,ROOMS,KINDS,TURNS,FLAT,PLAIN} from './middle-rules.js'
 import {CELL,CELLS,POINTS,SIZE,STEP,TREES,WATER,TILES,ROOF} from './far-rules.js'
 
 // size: a square, in metres; ground: metres between its points of height; wood: a cell of the woods' lid; picture: points along the ground's picture;
-// road: the narrowest that is a band of its own (at level 1 the others are in the picture); house: the smallest, m2; stretch: metres to a packed 1.
+// road: the narrowest that is a band of its own (at level 1 the others are in the picture); house: the smallest, m2; stretch: metres to a packed 1; twice
+// the city's at both levels, by which middle.js knows a square of the country: it is twice as wide as the city's of that level.
 export const MAKE=[
-  {size:SIZE/2,ground:50,wood:20,picture:120,road:0,house:0,stretch:REACH},
+  {size:SIZE/2,ground:50,wood:20,picture:120,road:0,house:0,stretch:REACH*2},
   {size:SIZE,ground:100,wood:40,picture:120,road:7,house:90,stretch:REACH*2},
 ]
 // The wood: metres its lid is high, where it ends and inside, and by how much it goes up and down; the crowns over it.
-export const WOOD={high:10.5,edge:.42,rough:.38,ever:.55}
+export const WOOD={high:10.5,edge:.38,rough:.38,ever:.55}
 const linear=Float32Array.from({length:256},(_,v)=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4})
 const srgb=v=>{v=Math.max(0,Math.min(1,v));return 255*(v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055)}
 const hex=h=>[linear[h>>16],linear[h>>8&255],linear[h&255]]
 // The mean colours (light, not sRGB) of the near trees' crowns, read from the city's middle files: one that sheds its leaves, one that keeps its needles.
 export const LEAFY=[.19,.36,.047],NEEDLE=[.02,.086,.035]
-const SEA=[0x6f,0x9d,0xb0],ROAD=classes.map(k=>hex(surfaces[k].worn??surfaces[k].color)),TAR=ROAD.map(c=>c.map(srgb))
+const SEA=[0x6f,0x9d,0xb0],ROAD=classes.map(k=>hex(surfaces[k].color).map((v,i)=>(v+hex(surfaces[k].worn??surfaces[k].color)[i])/2)),TAR=ROAD.map(c=>c.map(srgb))
 const LIES={water:0,road:70,ground:255} // tools/middle-reduce.mjs
 // What the last number of a corner's colour says in the ground's mesh (middle.js): its picture, a road, or a thing of its own colour that stands on it, from
 // one that sheds its leaves (LEAVES) to one that never changes (STAYS).
@@ -143,14 +144,15 @@ export function make(u,level,quarter=0,skip=[]){
       const u1=a+4+12*hash(a,b,13),v1=b+4+12*hash(a,b,14);if(free(u1,v1,3))plant(u1,v1,1.1+.7*hash(a,b,15),r<.1,level?1.5:1.15)
     }
     for(const [wx,wz,kind,grown,layer] of plantings(grid,tx,tz)){
-      if(layer||kind==='bush')continue
+      if(layer)continue
+      if(kind==='bush'){if(!level&&hash(wx*10,wz*10,18)<.5&&free(wx,wz,2.5)&&!inWood(wx,wz))plant(wx,wz,.32*grown+.12,false,1.6);continue}
       const r=hash(wx*10,wz*10,16);let more=1
       const in0=inWood(wx,wz)
       if(grid[Math.floor((wz-tz)/FINE)*SIDE+Math.floor((wx-tx)/FINE)]===FOREST){
         // At the edge of the wood all of them (level 1: each fourth), inside each so many-th, wider: what stands out of the lid.
         const e=level?24:10,edge=in0===2||!(inWood(wx-e,wz)===1&&inWood(wx+e,wz)===1&&inWood(wx,wz-e)===1&&inWood(wx,wz+e)===1)
         if(r>(level?edge?.3:.03:edge?.9:.12))continue
-        more=level?1.7:edge?1.15:1.5
+        more=level?1.7:edge?1.35:1.5
       }else{if(level&&r>.3)continue;more=level?1.5:1.1}
       if(free(wx,wz,2+grown))plant(wx,wz,grown,kind==='spruce'||hash(wx*10,wz*10,17)<.25,more)
     }

@@ -15,7 +15,7 @@ import {STRIPS} from './facade-walls.js'
 import {windows} from './lit-windows.js'
 import {facadeRows} from './night-rules.js'
 import {velocity,full} from './tile-ahead.js'
-import {panes,glsl,HAZE,SQUEEZE,BLUE,BLUE_OVER,SEAM,GLASS,GLASS_SHARE,WINDOW} from './skyline-rules.js'
+import {panes,glsl,HAZE,SQUEEZE,BLUE,BLUE_OVER,GLASS,GLASS_SHARE,WINDOW} from './skyline-rules.js'
 import {far as farSquare} from './tile-pool.js'
 import {FORMAT as COUNTRY,marks,quarterOf,reachOf} from './far-rules.js'
 import {decode,indexes,wanted,spare,awake,RAYS,rayOf,freeWay,aims,fade,fullReach,sharesGLSL,cellOf,slot,nameOf,readable,LEVELS,FILE,TILE,REACH,TURNS,ROOMS,STOREYS,KINDS,WIDE,SHARES,ATONCE,farOf} from './middle-rules.js'
@@ -49,9 +49,12 @@ ${glsl}`).replace('#include <beginnormal_vertex>',trees?`
   float midAcross=mix(normal.y,normal.x,midEver),midRise=mix(position.y,normal.z,midEver);
   vec3 transformed=midTree.xyz+vec3(position.x*midAcross*midWide,midRise*midTree.w,position.z*midAcross*midWide);`:'#include <begin_vertex>').replace('#include <project_vertex>',`${ground?`
   // B2422: a square of the country is a little higher or lower than the full tile it meets: it dips under that one's edge, as the skyline's ground does.
+  // And a wood comes down there from the height of its lid, or one would look in under it.
   float midLand=step(${F(REACH*1.5)},modelMatrix[0][0]);
-  if(midLand>.5&&midTint.w>.9){vec2 midAt0=(modelMatrix*vec4(transformed,1.)).xz;float midBy=max(max(skyStands(midAt0+vec2(1.,1.)),skyStands(midAt0+vec2(-1.,1.))),max(skyStands(midAt0+vec2(1.,-1.)),skyStands(midAt0-vec2(1.,1.))));
-    transformed.y-=max(skySeam.x,1.2)*midBy*(1.-smoothstep(${F(SEAM.near)},${F(SEAM.far)},distance(midAt0,cameraPosition.xz)))/modelMatrix[1][1];}`:''}#include <project_vertex>
+  float midTall=step(.1,midTint.w)*step(midTint.w,.49);
+  if(midLand>.5&&midTint.w+midTall>.9){vec2 midAt0=(modelMatrix*vec4(transformed,1.)).xz,midTo=vec2(mix(1.,8.,midTall),0.);float midBy=max(max(skyStands(midAt0+midTo.xx),skyStands(midAt0-midTo.xx)),max(skyStands(midAt0+vec2(midTo.x,-midTo.x)),skyStands(midAt0+vec2(-midTo.x,midTo.x))));
+    transformed.y-=mix(max(skySeam.x,1.2),7.5,midTall)*midBy*(1.-smoothstep(skyZone.x,skyZone.y,distance(midAt0,cameraPosition.xz)))/modelMatrix[1][1];}
+`:''}#include <project_vertex>
   vSkyDepth=-mvPosition.z;
 #ifdef MID_GROUND
   float skyNear=skySqueeze(vSkyDepth*(midTint.w<.1?.985:1.),fogFar); // a road lies over its ground: nearer by more than the depth's step there
@@ -75,7 +78,7 @@ ${glsl}`).replace('#include <beginnormal_vertex>',trees?`
 #else
   vMidLand=midLand*step(.9,midTint.w);vMidUp=1.;vMidColour=midTint.rgb;vMidUv=vec3((position.xz*${F(REACH)}/mix(${F(LEVELS[0].tiles*TILE)},${F(LEVELS[1].tiles*TILE)},midLevel))+.5,step(.9,midTint.w));
   if(midTint.w>.1&&midTint.w<.9){ // B2422: what stands on it in its own colour (far-make-rules.js): the lid of a wood, a house far off; coloured as the crowns are
-    float midBare=1.-clamp((midTint.w-.251)/.251,0.,1.);vMidUp=0.;
+    float midBare=1.-clamp((midTint.w-.251)/.251,0.,1.);vMidUp=midTint.w<.49?-1.:0.; // below 0: a wood
     vMidColour=mix(vMidColour,vec3(.36,.145,.025)*(.5+length(vMidColour)),uAutumn*midBare*.8);
     vMidColour=mix(vMidColour,vec3(.1,.085,.075),uSnow*midBare*.8);
     vMidColour=mix(vMidColour,vec3(.8,.84,.9),uSnow*(1.-.6*midBare)*.5*smoothstep(.3,.9,objectNormal.y));
@@ -119,11 +122,17 @@ ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_plan
   // Bare in winter: a haze of twigs. By another pattern than the shares', or the two would meet in the same pixels.
   if(vMidBare>0.&&fract(midNoise*7.31+.37)<vMidBare*.45)discard;
 #endif`).replace('#include <color_fragment>',ground?`#include <color_fragment>
-  vec4 midGround=texture2D(midPicture,vMidUv.xy);
+  vec4 midGround=texture2D(midPicture,vMidUv.xy);vec3 midPaint=vMidColour;
+  if(vMidUp<-.5){ // crowns some 7 m wide, each rounded and of a colour of its own with the shade between them; where they are smaller than a pixel, their mean
+    vec2 midCrowns=vSkyAt/7.,midBase=floor(midCrowns-.5);float midNear=9.,midWhich=0.;vec2 midOff=vec2(0.);
+    for(int i=0;i<4;i++){vec2 cell=midBase+vec2(float(i%2),float(i/2)),own=vec2(skyHash(vec3(cell,3.)),skyHash(vec3(cell,7.))),off=midCrowns-cell-.1-own*.8;float far2=dot(off,off);if(far2<midNear){midNear=far2;midOff=off;midWhich=own.x;}}
+    float midFine=1.-smoothstep(.35,1.1,max(fwidth(midCrowns.x),fwidth(midCrowns.y))),midLit=max(.45,1.2-1.25*midNear+.4*dot(midOff,vec2(.5,-.6)));
+    midPaint=vMidColour*mix(vec3(1.),midLit*mix(vec3(.5,.66,.95),vec3(1.34,1.24,1.1),step(.5,midWhich)),midFine);
+  }
   float midSea=vMidUv.z*(1.-smoothstep(.03,.085,midGround.a)),midLies=mix(.27,midGround.a,vMidUv.z);
-  diffuseColor.rgb=mix(vMidColour,midGround.rgb,vMidUv.z);
+  diffuseColor.rgb=mix(midPaint,midGround.rgb,vMidUv.z);
   diffuseColor.rgb+=uAutumn*vMidUv.z*max(diffuseColor.g-max(diffuseColor.r,diffuseColor.b),0.)*vec3(1.6,.25,-.2); // winter.js ground
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9)*(.86+.3*dot(diffuseColor.rgb,vec3(.3,.59,.11))),uSnow*vMidUp*min(midLies*1.65,.4+midLies*.46)*(1.-midSea));`:houses?`#include <color_fragment>
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9)*(.86+.3*dot(diffuseColor.rgb,vec3(.3,.59,.11))),uSnow*max(vMidUp,0.)*min(midLies*1.65,.4+midLies*.46)*(1.-midSea));`:houses?`#include <color_fragment>
   float midKind=floor(vMidWall.w*${F(KINDS)}+.5),midPane=0.,midSoft=1.;vec2 midWallAt=vMidWall.xy*${F(TURNS)};
   float midStorey=max(0.,midWallAt.y-1e-3);
   vec2 midTexel=vec2(512.,${F(.96*128)}),midX=dFdx(midWallAt)*midTexel,midY=dFdy(midWallAt)*midTexel;
