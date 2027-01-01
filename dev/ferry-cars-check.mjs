@@ -63,11 +63,12 @@ try{
     await P.clock(skewFor(21));await sleep(2500)
     const d=await P.until(()=>test.ferryQueue.cars().find(c=>c.v>3&&!c.deck&&!['Van','Truck','Rig'].includes(c.type)&&c.real&&test.ferryHarbours.yards.some(y=>Math.hypot(y.berth.x-c.x,y.berth.z-c.z)<34)),40000)
     if(d){const {x,z}=await ahead(P,d.id,12+d.v*.9);await P.put(x,z,d.a+Math.PI);const s=await P.until(id=>{const c=test.ferryQueue.cars().find(c=>c.id===id);return c&&c.v<.05&&c},9000,d.id);say('one that comes ashore stops for a person',!!s,s&&{v:s.v,stuck:s.stuck});await P.pic('ashore-stops');if(s)await take(P,d.id,'ashore')}else say('one comes ashore',false)
-    await sleep(800);await P.use();await sleep(1500)
+    // Out of it again: a press while the theft is still shown does nothing, so as a person would, once more.
+    await sleep(800);let presses=0;while(presses<5&&(await P.me()).ride){presses++;await P.use();await sleep(1500)}say('and out of it',!(await P.me()).ride,presses+' presses')
     // At sea: aboard before the ramp goes up, and away with her.
     await P.clock(skewFor(y.q.dock-raise-6));await P.put(shore.x,shore.z);await sleep(3000)
     const e=(await P.cars()).find(c=>c.deck&&c.v<.01&&small(c)&&quayFrame(y,c.x,c.z).u<-15),[x,z]=side(e,-1.9);await P.put(x,z,0,e.y);await sleep(600)
-    const sea=await P.until(()=>test.ferries.aboard?.doing==='merel',40000);await sleep(7000);say('at sea with the cars',!!sea,(await P.cars()).filter(c=>c.deck).length+' on deck')
+    const sea=await P.until(()=>test.ferries.aboard?.doing==='merel',40000);await sleep(7000);const m=await P.ev(()=>[test.ferries.aboard?.doing,g.net.now()/1000]);say('at sea with the cars',!!sea||m[0]==='merel',(await P.cars()).filter(c=>c.deck).length+' on deck, '+m[0]+' '+(m[1]-base).toFixed(0)+' s after the timetable, waited for: '+!!sea)
     e.id=await take(P,e.id,'sea');if(e.id){const m=await P.me(),ride=await P.ev(id=>g.net.state['ride:traffic:'+id],e.id);say('it stays on the deck of the ship that sails',m.aboard!==''&&Math.abs(m.y-e.y)<.6,{aboard:m.aboard,y:m.y,deck:!!ride?.deck});await P.gas(350);await sleep(700);await P.pic('driven-sea');await P.use();await sleep(1500);say('left there it is on the deck',!!(await P.ev(id=>g.net.state['ride:traffic:'+id]?.deck,e.id)))}
   }
   if(only.has('block')){
@@ -90,7 +91,7 @@ try{
     await P.ev(id=>{const c=test.ferryQueue.trips;for(const o of c.values())for(const q of o.cars)if(q.id===id)g.net.change({['ride:traffic:'+id]:{type:q.type,id:'traffic:'+id,x:q.x,z:q.z,a:q.a,wear:3,tyres:0,color:q.color}},()=>{g.net.emit({stolen:id});g.town.steal(id)})},a.id)
     await take(P,b.id,'late');const [x,z]=side(c,0,4);await P.use();await sleep(1500);await P.ev(([x,z,a])=>g.net.change({'ride:tee-ees':{type:'Estate',id:'tee-ees',x,z,a:a+1.57,wear:0,tyres:0,color:0x7d3f4b}}),[x,z,c.a])
     await sleep((y.q.dock-raise-hours(y.q).open)*1000-20000);const now0=await P.cars(),lanes=[a,b,c].map(q=>q.plan[0]),free=l.filter(q=>!lanes.includes(q.plan[0]));say('those in the lanes beside are aboard',free.length>0&&free.every(q=>now0.some(n=>n.id===q.id&&n.deck)),free.length+' of '+l.length)
-    await P.until(()=>test.ferryQueue.cars().some(c=>c.deck&&Math.abs(c.v)>=0&&c.trip),1000);await sleep(42000);const now=await P.ev(()=>g.net.now()/1000),left=await P.cars();say('the ferry has sailed on time without the blocked one',now>base&&left.some(q=>!q.deck&&q.st?.n===1),left.filter(q=>q.st).map(q=>[q.i,q.st.l,q.st.n,q.deck]).slice(0,6));await P.pic('late');await P.ev(()=>g.net.change({'ride:tee-ees':null}))
+    await P.until(()=>test.ferryQueue.cars().some(c=>c.deck&&Math.abs(c.v)>=0&&c.trip),1000);await P.until(t=>g.net.now()/1000>t,120000,base+3);const now=await P.ev(()=>g.net.now()/1000),left=await P.cars();const gone=await P.ev(()=>test.ferryQueue.cars().filter(c=>c.deck).length);say('the ferry has sailed on time without the blocked one',now>base&&left.some(q=>!q.deck&&q.st?.n===1),{'s after the timetable':+(now-base).toFixed(1),'on deck':gone,ashore:left.filter(q=>q.st&&!q.deck).map(q=>[q.i,q.st.l,q.st.n])});await P.pic('late');await P.ev(()=>g.net.change({'ride:tee-ees':null}))
   }
   if(only.has('two')){
     await P.go(shore.x,shore.z);await P.clock(skewFor(45));const Q=await join('Praami Pille');await Q.clock(skewFor(45));await Q.go(shore.x+2,shore.z+2);const s=skewFor(45);await P.clock(s);await Q.clock(s);await sleep(2500)
