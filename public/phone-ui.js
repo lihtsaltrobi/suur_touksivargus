@@ -182,7 +182,8 @@ export function row({lead:l,title,sub,value,under,fn,cls=''}){
   return r
 }
 export const list=(...rows)=>el('div','ph-list',...rows)
-export const empty=(iconName,title,sub)=>el('div','ph-empty',lead(iconName),el('b','',title),sub&&el('p','',sub))
+// B2361: says what will be here and how it gets here; do is the button that gets it here, where there is one.
+export const empty=(iconName,title,sub,act)=>el('div','ph-empty',lead(iconName),el('b','',title),sub&&el('p','',sub),act)
 
 // The app's tile on the home screen and its screen, hidden until it is opened. {tile,box}; then phoneApp.addApp(name,{title,el:box,show}).
 export function mount(name,text,id=name+'App',title=text){

@@ -173,7 +173,7 @@ function draw(force){
   if(k==='letter')out.push(card(row({lead:'post',title:'Kutse vabatahtlikule metsalaagrile',sub:'Saatja: '+sender}),text(body),
     actions(button('Loobun',()=>{decline();draw(true)}),go('Nõustun',accept))))
   else if(state.on)out.push(card(row({lead:'route',title:'Metsalaager käib',sub:K.text(state,now())}),!atCamp()&&go('Sõida laagrisse',toCamp)))
-  else out.push(empty('post','Postkast on tühi','Patarei merevaate postkastis võib kiri oodata.'))
+  else out.push(empty('post','Postkast on tühi','Siia tulevad sulle saadetud kirjad. Patarei merevaate postkastis võib üks juba oodata.',button('Juhata sinna',()=>{w.trip?.choose({kind:'place',name:K.view.name,x:K.view.x,z:K.view.z});toast('Tee on kaardil · '+K.view.name);phoneApp.close(false)},'go','route')))
   if(state.badge)out.push(card(row({lead:'star',title:K.badgeName,sub:'Laagreid '+state.done})))
   el.replaceChildren(...out)
 }

@@ -150,7 +150,7 @@ function draw(force){
   const had=document.activeElement?.dataset?.key,top=box.scrollTop,group=(name,l)=>l.length?[heading(name),...blocks(l,q)]:[]
   box.replaceChildren(...[
     on&&card(row({lead:'route',title:on.def.title,sub:on.text,value:on.of>1?(on.i+1)+'/'+on.of:null}),actions(key(button('Lõpeta',()=>cancel(),'bad'),'stop'))),
-    ...(work.length?group('Lähedal',short):[empty('jobs','Lähedal pole praegu tööd')]),
+    ...(work.length?group('Lähedal',short):[empty('jobs','Lähedal pole praegu tööd','Töö tuleb siia ise, kui selle alguskoht jääb lähedale. Kaardilt leiad kohad, kuhu minna.',button('Ava kaart',()=>{phoneApp.close(false);document.getElementById('mapButton').click()},'go','route'))]),
     !more&&work.length>short.length&&key(button('Näita kõiki',()=>{more=true;draw(true)}),'more'),
     ...group('Peamissioonid',main),...group('Leitud',side),
     word&&note('Kuuldus: '+word)

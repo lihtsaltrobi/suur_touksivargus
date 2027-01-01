@@ -15,7 +15,7 @@ import {toast} from './hud.js'
 import {active as scene} from './cutscene.js'
 import * as sound from './sound.js'
 import {el,mount,button,euros,inline,segmented,card,heading,figure,facts,note,chip,row,list,bar,empty,limit,total,table,sheet,keyed,redraw} from './phone-ui.js'
-import {onSetup,net,phoneApp} from './game.js'
+import {onSetup,net,phoneApp,w,distance} from './game.js'
 import {loanBy} from './fame-effects.js'
 const trust=()=>loanBy(net?.maine?.s) // B2119: the bank asks for one's name in business
 
@@ -59,8 +59,14 @@ function rates(a,now){
       note('Kokku loevad konto ja kõik hoiused. Iga rida kehtib ainult oma vahemiku eurodele: esimesed '+euro(steps[0][0])+' teenivad esimese rea järgi, järgmised teise järgi.')),
     card(heading('Kui kõik on 24 h hoiusel'),facts(...[1000,10000,100000,1000000].map(n=>[euro(n),exact(day(n))+' päevas'])),note('Panga tasud: sisse '+feeText(0,b.fee)+', välja '+feeText(...b.out)+', üleviimine '+pct(b.move)+'.'))].filter(Boolean)
 }
+async function toMachine(){
+  await w.trip?.load()
+  const a=(w.trip?.nation||[]).filter(s=>s.kind==='atm').sort((a,b)=>distance(a)-distance(b))[0]
+  if(!a)return toast('Kaart alles laeb · proovi kohe uuesti')
+  w.trip.choose(a);toast('Tee on kaardil · '+a.name);phoneApp.close(false)
+}
 function none(){
-  return [empty('bankapp','Sul pole veel pangakontot','Ava konto sularahaautomaadis (lähima leiab suurelt kaardilt). Kontol olev raha jääb alles ka siis, kui sind röövitakse või nokauti lüüakse, ja teenib intressi ka siis, kui sa midagi ei tee.'),
+  return [empty('bankapp','Sul pole veel pangakontot','Ava konto sularahaautomaadis. Kontol olev raha jääb alles ka siis, kui sind röövitakse või nokauti lüüakse, ja teenib intressi ka siis, kui sa midagi ei tee.',button('Juhata lähima automaadini',toMachine,'go','route')),
     heading('Pangad'),list(...banks.map(o=>row({lead:'bankapp',title:o.name,sub:o.where+' · korraga välja '+(o.limit>=1e9?'piiranguta':'kuni '+euro(o.limit)),value:''}))),list(keyed(row({lead:'star',title:'Tehingud',sub:dealsLine(),value:'',fn:()=>go('deals')}),'deals'),ratesRow())]
 }
 const ratesRow=()=>keyed(row({lead:'coin',title:'Intressid',sub:'Kõik pangad ja tähtajad',value:'',fn:()=>go('rates')}),'rates')

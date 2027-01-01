@@ -38,7 +38,8 @@ Then add an icon named `minu` to `icons` (24 px grid, one path, drawn as a line)
 | `table(names,rows)` | short texts in columns, numbers at the right (B2035) |
 | `total` | the last line of a sum, before the button that moves the money |
 | `sheet(title,shut,…)`, `redraw(box,…)`, `keyed(e,key)` | a sheet over the bottom of the view; `redraw` puts it there, keeps what is under it out of reach, keeps the focus on the element of the same key when a view is drawn again, and a sheet of the same title where it was scrolled to (B2037) |
-| `chip`, `bar`, `note`, `text`, `empty` | a state, a share, small print, body text, nothing here yet |
+| `chip`, `bar`, `note`, `text` | a state, a share, small print, body text |
+| `empty(icon,title,sub,button)` | nothing here yet: `sub` says what comes here and how, `button` (B2361) takes the player there when there is a place to go |
 
 An app with pages gives `addApp` two more functions: `page()`, the name of the page for the header (`phoneApp.refresh()` shows it at once), and `back()`, which goes one step back inside the app (shuts the sheet, then leaves the page) and returns true, or false when the phone should go home. Bank (`bankapp.js`) and Börs (`bourse.js`) use both.
 

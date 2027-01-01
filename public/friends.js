@@ -39,7 +39,7 @@ function draw(force){
   const key=JSON.stringify(o)+to+note+Math.floor(net.now()/60000)+cab.phase
   if(!force&&key===drawn)return
   drawn=key
-  if(!me){box.replaceChildren(empty('friends','Sõbrad on ainult riigikogulastel ja ministritel','Võida valimised (Valimised).'));return}
+  if(!me){box.replaceChildren(empty('friends','Sõbrad on ainult riigikogulastel ja ministritel','Kandideeri ja võida valimised: siis tulevad sõbrad siia ise.',button('Ava Valimised',()=>phoneApp.use('election'),'go','election')));return}
   const now=net.now(),turn=o.turn||0,h=o.house,side=yes=>yes?'poolt':'vastu'
   const head=card(row({lead:'work',title:officeTitle(me),sub:partyOf(me.party)?.name}),small('Mõjukad sõbrad helistavad ise. Sina ainult hääleta õigesti.'),now<turn&&small('Uus kord algab: '+dayAt(turn)+'. Siis tänab sõber ainult siis, kui tema pool võidab: '+rules.bonus+' või '+rules.behind+' €. Ümbrikus on siis '+rules.cash+' €.','warn'))
   // The day's bill and what the friends wish.

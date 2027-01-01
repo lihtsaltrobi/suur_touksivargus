@@ -62,7 +62,7 @@ function draw(force){
   $('mathHolder').replaceChildren(row({lead:'house',title:'Prangli maja',sub:h?(mine()?'Sinu kuni '+h.until+'! Paat Pirita sadamast.':'Omanik: '+h.name+' kuni '+h.until):'Vaba. Nädala võitja saab selle järgmiseks nädalaks.'}))
   $('mathWeek').textContent=v.week?v.week.replace(/^.*-W/,'nädal ')+' · kuni '+v.until:''
   $('mathBoard').replaceChildren(...v.board.map((r,i)=>row({lead:el('span','ph-rank',i+1),title:r.name,value:r.score,cls:r.name===p.name?'on':''})))
-  if(!v.board.length)$('mathBoard').append(empty('scores','Sel nädalal pole veel keegi mänginud'))
+  if(!v.board.length)$('mathBoard').append(empty('scores','Sel nädalal pole veel keegi mänginud','Esimene tulemus tuleb siia kohe, kui mängu lõpetad.'))
 }
 onSetup(()=>{
   phoneApp.addApp('math',{title:'Peastarvutus',el:$('mathApp'),show:on=>{if(on){draw(true);if(round)$('mathInput').focus()}}})

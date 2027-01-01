@@ -1,7 +1,7 @@
 // In-game phone: direct text messages to other players, free of charge.
 // Pure rules come first so the server and tests can use them without a browser.
 import {ping} from './sound.js'
-import {el,icon,icons,row,avatar,empty} from './phone-ui.js'
+import {el,icon,icons,row,avatar,empty,button} from './phone-ui.js'
 
 export const messageLength=200,threadLength=50
 // Other clients draw the text: drop control and format characters (bidi, zero-width), collapse spaces, keep 200 code points.
@@ -139,7 +139,7 @@ export function phone(w){
       return el('li','',row({lead:avatar(c.name),title:c.name,sub:c.last?preview(c.last,60):c.online?(c.room==='city'?'Linnas':'Mängib · '+c.room):'Pole mängus',
         value:c.unread?el('span','ph-count',c.unread):null,cls:c.online?'':'off',fn:()=>select(c.id)}))
     }))
-    if(!people.length)list.append(el('li','',empty('messages','Keegi teine pole praegu mängus','Sõnumid on tasuta, kui sõbrad liituvad.')))
+    if(!people.length)list.append(el('li','',empty('messages','Keegi teine pole praegu mängus','Siia tulevad kõik, kes linnas on: vajuta nimele ja kirjuta. Seni vaata, mida teised on pildistanud.',button('Ava fotosein',()=>use('wall'),'go','wall'))))
   }
   function select(id){
     current=id;if(unread.delete(id))net.send({phone:{read:id}})

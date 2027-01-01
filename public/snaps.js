@@ -75,7 +75,7 @@ function drawWall(force){
     like.disabled=mine||q.author===p.name;like.title=mine?'Meeldib':'Meeldib?'
     li.append(img,row({title:q.author,sub:q.caption,value:like}));return li
   }))
-  if(!list.length)$('photoWall').append(el('li','',empty('wall','Sein on tühi','Tee Kaameraga esimene foto!')))
+  if(!list.length)$('photoWall').append(el('li','',empty('wall','Sein on tühi','Siia tulevad kõigi mängijate fotod. Tee esimene!',button('Ava kaamera',()=>phoneApp.use('camera'),'go','camera'))))
 }
 onSetup(()=>{
   $('snapParty').append(el('option','','Tavaline foto'),...parties.map(q=>Object.assign(el('option','','Valimisreklaam · '+q.name),{value:q.id})))

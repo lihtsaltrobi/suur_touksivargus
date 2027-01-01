@@ -104,11 +104,11 @@ function drawSheet(){
   const head=(text,extra)=>{const h=heading(text,extra);h.append(iconButton('close','Sulge',closeSheet));return h}
   if(sheet==='talk'){
     const theirs=talk.id===wanted?talk.list:[],all=[...theirs,...a.house?first(keyOf(wanted).id):[]]
-    ui.sheet.replaceChildren(head('Kommentaarid',String(all.length)),all.length?list(...all.map(c=>row({lead:avatar(c.name.replace(/_/g,' ')),title:c.name,sub:validSay(c.say)?says[c.say]:''}))):empty('messages','Veel vaikus','Ole esimene.'),
+    ui.sheet.replaceChildren(head('Kommentaarid',String(all.length)),all.length?list(...all.map(c=>row({lead:avatar(c.name.replace(/_/g,' ')),title:c.name,sub:validSay(c.say)?says[c.say]:''}))):empty('messages','Veel vaikus','Vajuta allpool mõnda lauset, siis on see siin.'),
       heading('Vali kommentaar'),el('div','tk-says',...choices(wanted).map(n=>button(says[n],()=>send({say:{id:wanted,n}}),'sm'))))
   }else if(sheet==='send'){
     const online=net.players.filter(q=>q.id!==net.id&&q.name)
-    ui.sheet.replaceChildren(head('Saada sõbrale'),online.length?list(...online.map(q=>row({lead:avatar(q.name),title:q.name,value:button('Saada',()=>send({send:{id:wanted,to:q.id}}),'sm','send')}))):empty('friends','Kedagi teist pole praegu mängus','Saata saab mängijale, kes on mängus.'))
+    ui.sheet.replaceChildren(head('Saada sõbrale'),online.length?list(...online.map(q=>row({lead:avatar(q.name),title:q.name,value:button('Saada',()=>send({send:{id:wanted,to:q.id}}),'sm','send')}))):empty('friends','Kedagi teist pole praegu mängus','Siia tulevad mängijad, kes on linnas. Siis vajuta nime taga „Saada“.'))
   }
   ui.sheet.scrollTop=0
 }
