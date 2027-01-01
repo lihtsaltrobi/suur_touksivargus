@@ -86,6 +86,7 @@ const open=()=>phoneApp?.open&&phoneApp.app==='story'
 function phoneDraw(){
   if(!box||!open())return
   const y=box.scrollTop
+  if(book.pageOf()){box.replaceChildren(...book.sections());drawn=book.pulse();return} // B2394: a region's story
   box.replaceChildren(...golden());if(book.any()){box.prepend(...book.sections(),heading(title));drawn=book.pulse();box.scrollTop=y}
 }
 let drawn='',look=0
@@ -104,7 +105,8 @@ onSetup(()=>{
   w.events.addEventListener('story',e=>{const id=e.detail?.did;if(id&&net.online)net.send({story:{did:id}})})
   if(!phoneApp)return
   ;({box}=mount('story','Lugu','storyApp',title))
-  phoneApp.addApp('story',{title:'Lugu',el:box,show:on=>{if(on){phoneApp.mark('story',0);asked=0;ask_();phoneDraw()}}})
+  book.onRedraw(()=>{box.scrollTop=0;phoneDraw();phoneApp.refresh?.()})
+  phoneApp.addApp('story',{title:'Lugu',el:box,page:book.pageOf,back:book.back,show:on=>{if(on){phoneApp.mark('story',0);asked=0;ask_();phoneDraw()}}})
   told.push(fresh);for(const l of [perks.changed,party.changed])l.push(phoneDraw)
 })
 testApi({story:{

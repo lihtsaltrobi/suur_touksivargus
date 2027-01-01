@@ -27,13 +27,14 @@ import {mission as streik} from './missions/streik.js'
 import {mission as torm} from './missions/torm.js'
 import {mission as laulupidu} from './missions/laulupidu.js'
 import {mission as viimane} from './missions/viimane.js'
+import {waits} from './series-rules.js' // B2394
 export const missions=Object.fromEntries([oovahetus,kakskymmend,poollinna,lumememm,viimanereisija,raskekast,kotlet,juubel,kviitung,talgud,istung1,kaovad,pohi,istung2,kaitse,lepe,istung3,reetur,hange,oovalve,ajaleht,plaan,streik,torm,laulupidu,viimane,proov,proovkaks].map(m=>[m.id,m]))
 export const missionOf=id=>typeof id==='string'&&Object.hasOwn(missions,id)?missions[id]:null
 // B2014: THE SWITCH of the main story: so many of its missions, in their order, are open to the players. 0: closed, nothing of
 // it is seen anywhere; 4: the first four; 5: the whole act I. A DEBUG server shows them all.
 export const RELEASED=5
 const story=Object.values(missions).filter(m=>!m.debug&&!m.side)
-export const closed=m=>!!m.debug||story.includes(m)&&story.indexOf(m)>=RELEASED
+export const closed=m=>!!m.debug||waits(m)||story.includes(m)&&story.indexOf(m)>=RELEASED
 // B2109: a mission with `owner` is one of somebody's own story: whether it is open to this player, or done, waste-story.js says on the page and
 // server/waste-story.mjs on the server.
 export const own={open:()=>false,done:()=>false}

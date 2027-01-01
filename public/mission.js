@@ -185,7 +185,7 @@ function line(){
     const e=now.end
     if(v.result!=='won')return def().title+' · jäi pooleli'
     if(!e)return def().title+' · tehtud'
-    return def().title+(e.done?' · tehtud':' · osaliselt tehtud')+(e.euros?' · €'+e.euros:'')+(e.next?' · '+e.next:'')+(e.ahead?' · sinul ette tehtud':'')+(e.perk?' · uus oskus: '+perks[e.perk].name:'')+(e.thing?' · said: '+things[e.thing]?.name:'')
+    return def().title+(e.done?' · tehtud':' · osaliselt tehtud')+(e.euros?' · €'+e.euros:'')+(e.whole?' · „'+e.whole.title+'“ läbi: €'+e.whole.euros:'')+(e.next?' · '+e.next:'')+(e.ahead?' · sinul ette tehtud':'')+(e.perk?' · uus oskus: '+perks[e.perk].name:'')+(e.thing?' · said: '+things[e.thing]?.name:'')
   }
   const me=rec(m)
   if(!me?.in)return fit('Aita brigaadi · ',def().steps[v.step].text)

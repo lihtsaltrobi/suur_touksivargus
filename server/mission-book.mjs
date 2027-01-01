@@ -85,6 +85,7 @@ export function missionBook(path=':memory:'){
         return out
       })
     },
+    give:(who,what,now)=>s.give.run(who,'thing:'+what,now).changes>0, // B2394: a thing that is of no single mission; true when it is new
     // The checkpoint of a mission left unfinished: where this player may go on from, and what they were there for.
     kept(who,id){const r=s.kept.all(who).find(r=>r.mission===id);return r?{step:r.step,seen:json(r.seen,[]),chose:json(r.chose,{})}:null},
     keep(who,id,{step,seen,chose},now){s.keep.run(who,id,step,JSON.stringify(seen),JSON.stringify(chose),now)},

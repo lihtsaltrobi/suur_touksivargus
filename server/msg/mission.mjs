@@ -15,6 +15,7 @@ import {P,words as partyWords} from '../../public/party-rules.js'
 import {words,nextWords} from '../../public/mission-rules.js'
 import {factor,QUIET} from '../../public/perk-rules.js'
 import {closed} from '../../public/missions.js' // B2014
+import {wholeOf} from '../../public/series-rules.js' // B2394
 import {missionCars} from '../mission-cars.mjs'
 import {showStory} from './waste-story.mjs' // B2109
 import {crewDeed} from './crew.mjs' // B2110
@@ -114,7 +115,10 @@ function award(w,o,run,now){
   w.missionLog.batch(()=>{for(const q of due)q.got=w.missionLog.finish(q.uid,run.run,q.def,q.worth,q.ahead,now)})
   for(const {uid,def,worth,ahead,paid,got} of due){
     if(paid?.state)tell(w,uid,paid.state)
-    for(const [s] of tabs(w,uid))w.send(s,{mission:{end:{id:run.id,euros:paid?.n||0,done:worth.done,first:worth.first,...ahead&&worth.done&&{ahead:true},...def.pay&&!def.owner&&{next:nextWords(def,w.missionLog.had(uid,run.id,now))},...got}}})
+    // B2394: the last of a region's story: the whole of it is paid and given once, in whatever order they were done.
+    const all=worth.done&&wholeOf(def,id=>w.missionLog.done(uid,[id])),extra=all&&w.money.once(uid,'series:'+all.id,all.pay,now,'mission'),gift=all&&w.missionLog.give(uid,all.thing,now)
+    if(extra?.state)tell(w,uid,extra.state)
+    for(const [s] of tabs(w,uid))w.send(s,{mission:{end:{id:run.id,euros:paid?.n||0,done:worth.done,first:worth.first,...ahead&&worth.done&&{ahead:true},...def.pay&&!def.owner&&{next:nextWords(def,w.missionLog.had(uid,run.id,now))},...got,...extra?.state&&{whole:{title:all.title,euros:extra.n}},...gift&&{thing:all.thing}}}})
     showBook(w,uid)
   }
 }

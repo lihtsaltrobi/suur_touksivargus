@@ -15,7 +15,8 @@ export const perks={
 }
 // What else a mission may leave one with, once: to look at, never of use.
 export const things={
-  proov:{name:'Proovimissiooni märk',text:'Selle saab ainult see, kes proovis'}
+  proov:{name:'Proovimissiooni märk',text:'Selle saab ainult see, kes proovis'},
+  latern:{name:'Paruni latern',text:'Põleb ka siis, kui keegi ei vaata. Hoia seda õiget pidi.'} // B2394: the whole of „Valetuli“ (series-rules.js)
 }
 export const wearable=(id,table=perks)=>typeof id==='string'&&Object.hasOwn(table,id)
 // What a page asks to carry: known, owned, none twice, four at most. Null when it may not.
