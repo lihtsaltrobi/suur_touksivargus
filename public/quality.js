@@ -20,8 +20,9 @@ let choice=(()=>{try{return readPreset(localStorage.getItem('graphics'))}catch{r
 export const level=()=>tierOf(choice,state.level)
 const sharp=strong(location.search,globalThis.navigator?.userAgent)
 // B2350: a strong card under WebGPU, which idles for the most part (quality-rules.js fullest).
+// B2420: never more than the screen's own: the app lays the picture on the screen pixel by pixel, so a larger one was cut to its left upper part.
 export const roomy=()=>sharp&&isWebGPU(renderer)
-export const pixels=()=>roomy()&&!presets[choice]?Math.max(ratio(0,device(),floor()),fullest(innerWidth,innerHeight,area)):sharp&&presets[choice]==null?ratio(0,device(),floor()):presets[choice]==null?fit(state,device(),floor()):ratio(pixelTier(choice,state.level,device(),floor()),device(),floor())
+export const pixels=()=>roomy()&&!presets[choice]?Math.max(ratio(0,device(),floor()),fullest(innerWidth,innerHeight,area,device())):sharp&&presets[choice]==null?ratio(0,device(),floor()):presets[choice]==null?fit(state,device(),floor()):ratio(pixelTier(choice,state.level,device(),floor()),device(),floor())
 export function choose(c){
   choice=readPreset(c)
   try{localStorage.setItem('graphics',choice)}catch{}

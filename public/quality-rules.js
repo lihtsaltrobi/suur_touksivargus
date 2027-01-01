@@ -37,8 +37,9 @@ export function recall(text,now){
 // graphics card idles, so the picture stays sharp whatever the tier; the budget above still holds.
 export const strong=(query,agent)=>/(^|[?&])few(&|=|$)/.test(query||'')||/\bXbox\b/.test(agent||'')
 // B2350: the app for the Xbox draws with WebGPU, and there the card was at work 18 % of the time at 60 pictures a second (1920×1080), 25 % at
-// 2560×1440: it gets as many pixels as the budget holds, up to two for each of the page's, and the picture is scaled down to the television's.
-export const fullest=(w,h,area=budget)=>Math.min(2,room(w,h,area))
+// 2560×1440: it gets as many pixels as the budget holds, up to two for each of the page's. own: how many the screen shows of each: never more than
+// those (B2420), since the app lays the picture on the screen pixel by pixel and a larger one was cut to its left upper part.
+export const fullest=(w,h,area=budget,own=2)=>Math.min(2,own,room(w,h,area))
 export const slow=23,quick=17.6,frames=40
 // B1669: the graphics setting in the settings (H). Automaatne finds the tier from the frame times as before;
 // the others fix it: Kõrge the sharpest tier with every effect, Keskmine the middle one, Madal the lowest (fewer
