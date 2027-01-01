@@ -67,3 +67,14 @@ export function status(run){
   if(w.mode==='drive'&&!run.aboard&&run.phase==='on')return w.fetch
   return w.go+w.points[Math.min(run.n,w.points.length-1)].name+clock
 }
+// B2276: the ground kept free from who asks to the nearest road ({line, width}) within 40 m, so that no garden's fence shuts them in (on
+// Vormsi one stood between the road and the postwoman with her bicycle): [[x, z, r], …].
+export function wayIn(at,ways,most=40){
+  let best=most,to=null
+  for(const w of ways)if(w.width>=3.5)for(let i=1;i<w.line.length;i++){
+    const [x,z]=w.line[i-1],dx=w.line[i][0]-x,dz=w.line[i][1]-z,f=Math.max(0,Math.min(1,((at.x-x)*dx+(at.z-z)*dz)/(dx*dx+dz*dz||1))),q=[x+dx*f,z+dz*f],m=Math.hypot(q[0]-at.x,q[1]-at.z)
+    if(m<best){best=m;to=q}
+  }
+  if(!to)return []
+  const n=Math.ceil(best/1.5),out=[];for(let i=0;i<=n;i++)out.push([at.x+(to[0]-at.x)*i/n,at.z+(to[1]-at.z)*i/n,1.8]);return out
+}

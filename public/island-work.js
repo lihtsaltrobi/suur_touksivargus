@@ -30,6 +30,7 @@ special[MANNI]=o=>dressedOn(o,'saarkihnu')
 // What a work needs stands ready beside who asks: a bicycle on Vormsi, and B2276 the sidecar motorcycles of Kihnu for anybody.
 const ready=[...sidecars.map(([id,x,z,a,k])=>({type:'Sidecar',color:paints[k],x,z,a,id})),{type:'Bike',color:0x2f6f9a,x:-85015,z:50303.5,a:.4,id:'saar:vormsi'}]
 floors.push(t=>{for(const q of ready)if(P.owns(t,q.x,q.z)){t.rides.push({x:q.x,z:q.z,a:q.a,type:q.type,color:q.color,id:q.id});t.keep.push([q.x,q.z,q.type==='Sidecar'?2.2:1.4])}
+  for(const q of R.works)if(P.owns(t,q.at.x,q.at.z))t.keep.push(...R.wayIn(q.at,t.ways||[]))
   for(const q of R.works){for(const o of [q.at,q.from,q.to,...(q.mode==='visit'?q.points:[])])if(o&&P.owns(t,o.x,o.z))t.keep.push([o.x,o.z,2])}})
 const near=160,far=210
 let run=null,props=[],check=0,goal=null,beacon=0

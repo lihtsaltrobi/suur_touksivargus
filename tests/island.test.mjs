@@ -56,6 +56,10 @@ test('B2276 the market: stalls that do not stand in each other, each with a shop
   }
   assert.ok(M.open(12*60)&&!M.open(3*60)&&!M.open(22*60));assert.equal(M.nearest({x:0,z:0}),null)
 })
+test('B2276 from who asks to the road the ground is kept free, and nothing where no road is near',()=>{
+  const k=R.wayIn({x:0,z:10},[{line:[[-50,0],[50,0]],width:7},{line:[[-5,8],[5,8]],width:2}]);assert.ok(k.length>6&&k.every(([x,z,r])=>Math.abs(x)<1e-9&&z>=0&&z<=10&&r>1));assert.deepEqual(k.at(-1).slice(0,2),[0,0])
+  for(let i=1;i<k.length;i++)assert.ok(Math.hypot(k[i][0]-k[i-1][0],k[i][1]-k[i-1][1])<k[i][2]);assert.deepEqual(R.wayIn({x:0,z:90},[{line:[[-50,0],[50,0]],width:7}]),[])
+})
 test('B2031 the letters want a bicycle and time',()=>{
   const v=R.begin(R.byId.vormsi);for(const o of v.w.points)assert.equal(R.step(v,1,o,'Bike',5),'point');assert.equal(v.phase,'done')
   const l=R.begin(R.byId.vormsi);assert.equal(R.step(l,l.w.time+1,{x:0,z:0},'Bike',5),'late')
