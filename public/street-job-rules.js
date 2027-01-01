@@ -4,7 +4,7 @@
 // the page does the same, in steps (road-mesh.js laid()).
 import {streetSurface,cornerFans,footing} from './streets.js'
 import {waterLaid} from './water-mesh-rules.js'
-import {bends} from './road-bends.js'
+import {bends,mitres} from './road-bends.js'
 import {edges} from './road-joins.js'
 import {laneMarks} from './traffic.js'
 import {linesOf} from './car-parks-rules.js'
@@ -37,6 +37,19 @@ export function* streetData(t,{rails=t.rails||[],free,triangulate,snow,season,pa
 }
 // The tile of such a job, with the height one stands at. B2001: Linnahall is ground too, under a tram. No snow kicker lies on a track.
 export const standing=data=>({...data,props:[],height(x,z,y,heading){return floorAt(x,z,y,heading,footing(this,x,z,y,heading),!!this.grid)}})
+// B2425: the dashes between the lanes of a stretch of pieces cut to one another, 4 m in each 10 or so, as streets.js add() lays one on a
+// straight piece: counted along the whole stretch, for its pieces are as short as its bend is tight.
+function* dashes(surface,t,way,marks,run,from,to){
+  const start=run[0].from,L=run.at(-1).to-start,count=Math.ceil(L/10),half=Math.min(4,L/count*.6)/2
+  for(let i=0,k=0;i<count;i++){
+    const s=start+L/count*(i+.5);if(s-half<from||s+half>to)continue
+    while(k<run.length-1&&run[k].to<s)k++
+    const at=run[k],p=at.point(s-at.from);if(Math.max(Math.abs(p[0]-t.x),Math.abs(p[1]-t.z))>165)continue
+    if(late())yield
+    const parts=run.filter(r=>r.to>s-half+.01&&r.from<s+half-.01).map(r=>[r.point,Math.max(s-half,r.from)-r.from,Math.min(s+half,r.to)-r.from])
+    surface.dash(parts,at.point,s-at.from,half,way,marks,edges(way,s))
+  }
+}
 // {surface: streets.js build(), props: what the gardens put up, water: water-mesh-rules.js waterLaid()}
 export function* layStreets(data){
   // A worker has no season of its own.
@@ -52,7 +65,8 @@ export function* layStreets(data){
   for(const {ring,triangles,blocks,lines,nose,fields} of t.lots){yield;if(fields){for(const f of fields){if(late())yield;surface.field(f.ring,.044,look({surface:f.kind}).path,f.kind,WHOLE)}}else if(ring)surface.lot(ring,triangles);else if(lines)surface.bays(lines,nose);else for(const b of blocks)surface.block(...b)}
   yield
   yield* surface.forks() // B1837: which streets run into which, before the first is laid
-  const trims=yield* bends(t,surface)
+  const cut=new Map();for(const way of t.ways){const m=way.width>3&&mitres(way.line,way.width/2+8);if(m)cut.set(way,m)} // B2425
+  const trims=yield* bends(t,surface,cut)
   for(const f of t.forks||[])if(Math.max(Math.abs(f.at[0]-t.x),Math.abs(f.at[1]-t.z))<165){if(late())yield;surface.fork(f)}
   yield* surface.islands(t.medians?.islands) // B1746
   yield* surface.corners((x,z,k)=>data.free[k]) // B1964
@@ -61,17 +75,25 @@ export function* layStreets(data){
     yield
     const {line,width}=way,marks=laneMarks(way),[trimStart,trimEnd]=trims.get(way)||[0,0],total=line.reduce((s,p,k)=>k?s+Math.hypot(p[0]-line[k-1][0],p[1]-line[k-1][1]):0,0)
     surface.arrows(way,trimStart,total-trimEnd) // B1418
+    const met=cut.get(way),run=[] // run: the pieces of a stretch without a joint, for its dashes
     let along=0
     for(let k=1;k<line.length;k++){
       const [x,z]=line[k-1],[u,v]=line[k],len=Math.hypot(u-x,v-z)
       if(len<.1)continue
-      const dx=(u-x)/len,dz=(v-z)/len,point=(d,side=0)=>[x+dx*d+dz*side,z+dz*d-dx*side],count=Math.ceil(len/10)
+      const dx=(u-x)/len,dz=(v-z)/len,count=Math.ceil(len/10)
+      // B2425: a piece between two nodes it is cut to: what lies aside of the line starts and ends further on or back.
+      const t0=met?-met[k-1]:0,t1=met?(met[k]-t0)/len:0
+      const point=t0||t1?(d,side=0)=>{const e=d+side*(t0+t1*d);return [x+dx*e+dz*side,z+dz*e-dx*side]}:(d,side=0)=>[x+dx*d+dz*side,z+dz*d-dx*side]
       for(let j=0;j<count;j++){
         const d=len/count*(j+.5),p=point(d)
         if(Math.max(Math.abs(p[0]-t.x),Math.abs(p[1]-t.z))>165)continue
         if(late())yield // B1730: a long street with its pavements took 10 ms in one go
-        surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along,way,marks,edges(way,along+d),along)
+        surface.add(point,d,len/count,width,trimStart-along,total-trimEnd-along,way,met?[]:marks,edges(way,along+d),along)
         surface.cycle(point,d,len/count,way,along+d,trimStart-along,total-trimEnd-along,edges(way,along+d)) // B1447
+      }
+      if(met){
+        run.push({point,from:along,to:along+len})
+        if(!met[k]){yield* dashes(surface,t,way,marks,run,trimStart,total-trimEnd);run.length=0}
       }
       along+=len
     }

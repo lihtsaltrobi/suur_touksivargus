@@ -1359,6 +1359,17 @@ export function streetSurface(t,{snow=false,triangulate}={}){
         }
       }
     },
+    // B2425: a dash of each of the lanes' lines on pieces that are cut to one another: parts [point, from, to] of it; point and d: its middle.
+    dash(parts,point,d,half,way,marks,edges){
+      const made=lookOf(way),{width}=way
+      if(width<6||!made.paved||!made.lined||!(edges&16))return
+      const next=onward(way),partners=partnersOf(way),double=!way.oneway&&lanesOf(way)>1,ground=on(way),touch=patches(around(near(),way,...point(d),half+width/2))
+      for(const m of marks){
+        if(double&&m===0||under(...point(d,m),way,.3,next)||onZebra(way,...point(d,m),half))continue
+        if(partners&&parts.some(([at,a,b])=>[a,(a+b)/2,b].some(s=>{const [x,z]=at(s,m);return [...partners].some(w=>inside(w,x,z))})))continue
+        for(const [at,a,b] of parts)strip(at,(a+b)/2,b-a+(parts.length>1?.01:0),m,.15,layer.line,paint,ground,marking,touch)
+      }
+    },
     // B1837: the forks found ahead, in steps; else the first street laid finds them in one go.
     *forks(){pairs??=yield* pairAll()},
     // B1746: the islands between the tile's carriageways (street-edge-rules.js islands): their kerbs, and the asphalt over

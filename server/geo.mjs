@@ -49,6 +49,7 @@ import {churchesNear} from './churches.mjs'
 import {crossingsAt} from './crossings.mjs'
 import {signsAt,lay as layLimits} from './signs.mjs'
 import {camerasAt} from './cameras.mjs' // B1695
+import {curves} from './curves.mjs' // B2425
 import {settle,highwaysOf,kindsOf} from './settled.mjs' // B2264
 import {greenTiles} from './green-bridges.mjs' // B2284
 import {guessHouses} from './house-guess.mjs' // B2262
@@ -220,7 +221,7 @@ export const railDefaults=candidates(rails,measured,project)
 const viaducts=JSON.parse(gunzipSync(readFileSync(new URL('./viaducts.json.gz',import.meta.url))))
 const defaultsAt=defaultTiles(railDefaults,(i,j)=>data('terrain',i,j).catch(()=>null),300,30,async(c,ground)=>{ // B2060: with the streets under them
   const [i,j]=c.under[0].slice(0,2).map(v=>Math.round(v/300)),seen=new Map()
-  for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const w of await archiveWays(u,v))seen.set(w.line.length+'|'+w.line[0]+'|'+w.line.at(-1),w)
+  for(let u=i-1;u<=i+1;u++)for(let v=j-1;v<=j+1;v++)for(const w of await roadWays(u,v))seen.set(w.line.length+'|'+w.line[0]+'|'+w.line.at(-1),w)
   return underRails(c.bridge,[...seen.values()],ground,viaducts.streets)
 })
 // B1425: default decks, ramps and cuts at OSM road bridges over roads and rails that grades.json does not measure.
@@ -229,7 +230,7 @@ export const tracksAt=(i,j)=>tracks.get(i+','+j)||[],measuredLines=[...new Set([
 const pondsAt=async(i,j)=>ownWater(i,j,index,water)?water[i+','+j]||[]:(await data('water',i,j).catch(()=>null))?.ponds??null
 // B1927: drawn: the width the page gives a street (laidWays()), where that is more: its deck and its ramps are that wide.
 const deckWays=async(i,j)=>{
-  const ways=await archiveWays(i,j)
+  const ways=await roadWays(i,j)
   if(!ways.length)return ways
   const laid=await laidWays(i,j)
   return ways.map((w,k)=>w.width>=4&&laid[k].width>w.width?{...w,drawn:laid[k].width}:w)
@@ -237,9 +238,9 @@ const deckWays=async(i,j)=>{
 // B2097: as high as the surface model has them, and the streets by them as low as the laser ground (tools/pack-viaducts.mjs).
 const bridgesAt=roadDefaults({...viaducts,tops:evenTops(viaducts.tops),ways:deckWays,rails:tracksAt,grid:(i,j)=>data('terrain',i,j).catch(()=>null),measured:measuredLines,water:pondsAt})
 // The grade lines of a tile before the smoothed road profiles (tools/smooth-roads.mjs fits those around them).
-export const gradedAt=async(i,j)=>[...grades.get(i+','+j)||[],...await defaultsAt(i,j),...await bridgesAt(i,j),...patkuliGrades(i,j),...vabaduseGrades(i,j),...viruGrades(i,j),...stairGrades(i,j)]
+export const gradedAt=async(i,j)=>[...await roadCurves.bend(grades.get(i+','+j)||[],i,j),...await defaultsAt(i,j),...await bridgesAt(i,j),...patkuliGrades(i,j),...vabaduseGrades(i,j),...viruGrades(i,j),...stairGrades(i,j)]
 // B1813: the railway platforms and the even ground and tracks beside them (server/platforms.mjs).
-const platformsAt=platformTiles({grid:(i,j)=>data('terrain',i,j).catch(()=>null),rails:tracksAt,ways:archiveWays,graded:async(i,j)=>[...railBed.get(i+','+j)||[],...await gradedAt(i,j)],
+const platformsAt=platformTiles({grid:(i,j)=>data('terrain',i,j).catch(()=>null),rails:tracksAt,ways:(i,j)=>roadWays(i,j),graded:async(i,j)=>[...railBed.get(i+','+j)||[],...await gradedAt(i,j)],
   blocks:async(i,j)=>{const entry=archived(i,j);return [...entry?(await cityTile(...entry)).blocks||[]:[],...stationBlocks[i+','+j]||[]]},mapped:name=>stationData.stations[name]})
 // B1505: smooth profiles along the out-of-town car roads the elevation model lays in steps, worked out once
 // (tools/smooth-roads.mjs), so a tile only looks them up.
@@ -251,10 +252,11 @@ export const bedsAt=(i,j)=>railBed.get(i+','+j)||[]
 const highwayFile=new URL('./highways.json.gz',import.meta.url)
 const highway=highwayTiles(existsSync(highwayFile)?unpackHighways(JSON.parse(gunzipSync(readFileSync(highwayFile)))):[])
 // All the measured lines of a tile, as it goes out.
-const linesAt=async(i,j)=>[...greenDecks.get(i+','+j)||[],...railBed.get(i+','+j)||[],...await gradedAt(i,j),...smoothed.get(i+','+j)||[],...highway.get(i+','+j)||[],...(await platformsAt(i,j)).yards]
+// B2425: those laid on the map's streets bend with them (curves.mjs).
+const linesAt=async(i,j)=>[...greenDecks.get(i+','+j)||[],...railBed.get(i+','+j)||[],...await gradedAt(i,j),...await roadCurves.bend([...smoothed.get(i+','+j)||[],...highway.get(i+','+j)||[]],i,j),...(await platformsAt(i,j)).yards]
 // B1890: the heights of the bridges one tile alone gets wrong (server/bridge-levels.mjs).
 // B1906: with the paths as wide as the page draws them (cycle()): a ramp made for 2 m lay half as wide as its cycle path.
-const drawnWays=async(i,j)=>{const ways=await archiveWays(i,j);cycle(ways.filter(w=>w.width<=3));return ways}
+const drawnWays=async(i,j)=>{const ways=(await roadWays(i,j)).map(w=>({...w}));cycle(ways.filter(w=>w.width<=3));return ways}
 const levelOf=bridgeLevels({ways:drawnWays,grid:(i,j)=>data('terrain',i,j).catch(()=>null),grades:linesAt,water:pondsAt,surface:surfaceAt})
 // B1743: the water's surface in a tile as (x,z) → metres above sea or null, B1901 with the ground round it (bed); null
 // where no water with a level is, undefined when that takes too long.
@@ -443,6 +445,10 @@ export async function archiveWays(i,j){
   const entry=archived(i,j)
   return entry?(await cityTile(...entry)).ways:[]
 }
+// B2425: and the same ways as they are drawn: the roads smooth curves through their nodes, not straight pieces with corners (curves.mjs).
+// For reading only, as all of these are kept.
+const roadCurves=curves(latest(600,archiveWays),latest)
+export const roadWays=roadCurves.drawn
 // B2012: the bundled water of a tile, for the ways of the missions' characters (mind-ground.mjs): the sea's strips
 // [x0,x1 from the tile's middle, z0,z1 in the world] and the ponds' rings.
 export const bundledWater=(i,j)=>({sea:seaAt(i,j),ponds:water[i+','+j]||[]})
@@ -544,13 +550,16 @@ const within=(x,z)=>({line,width})=>line.some(([u,v],k)=>{
   return Math.max(u,s)>=x-r&&Math.min(u,s)<=x+r&&Math.max(v,t)>=z-r&&Math.min(v,t)<=z+r
 })
 // The streets of one tile: the archived ones (mapped), else those of the first bundled map.
-function waysOf(i,j,mapped){
+function waysOf(i,j,mapped,bent=[]){
   const x=i*300,z=j*300,near=within(x,z),ways=mapped??roads.filter(near).map(r=>({...r}))
   // B1039: the national roads fill an empty tile, and where the archives stop short (the edge of
   // the belt past Jüri on Tallinn–Tartu mnt) the stretches no mapped street runs along.
   const cell=(highways.get(Math.round(i/10)+','+Math.round(j/10))||[]).filter(near)
   const free=ways.length?cell.filter(w=>uncovered(w.line,ways,x,z)):cell
+  const from=ways.map(w=>w.line[0])
   if(ways.length)light(cycle(direct(widen(ways)))) // B1447, B1736
+  // B2425: bent once the map's own tables have found them where they are mapped; direct() may have turned one round.
+  bent.forEach((c,k)=>{if(c)ways[k].line=ways[k].line[0]===from[k]?c.line.map(p=>p.slice()):c.line.map(p=>p.slice()).reverse()})
   return settle(layLimits(noisy([...ways,...free.map(w=>({...w,line:w.line.slice()}))])),highwayAt) // B1445, B977: the mapped limits and parking bans; B2264: town or country
 }
 // B1939: worked out once for all that ask (the tile, the traffic past it, the decks, the water's shores and the petrol
@@ -558,7 +567,7 @@ function waysOf(i,j,mapped){
 // copies that may be changed.
 const laidWays=latest(600,async(i,j)=>{
   const entry=archived(i,j)
-  return waysOf(i,j,entry?(await cityTile(...entry)).ways:undefined)
+  return waysOf(i,j,entry?(await cityTile(...entry)).ways:undefined,entry?await roadCurves.at(i,j):undefined)
 })
 const ownWays=async(i,j)=>(await laidWays(i,j)).map(w=>({...w,line:w.line.map(p=>p.slice())}))
 const farther=farStreets(laidWays)
@@ -748,8 +757,11 @@ export async function data(type,i,j){
   if(type==='roads'||type==='walks')return once(type+[i,j],async()=>{
     const found=new Map()
     for(let u=i-3;u<=i+3;u++)for(let v=j-3;v<=j+3;v++){
-      const entry=archived(u,v)
-      if(entry)for(const w of direct((await cityTile(...entry)).ways.filter(w=>w.width>=(type==='roads'?4:.5))))found.set(w.line.length+'|'+w.line[0]+'|'+w.line.at(-1),[w.width,w.oneway?1:0,...w.line.flat()])
+      // B2425: direct() goes by where a street is mapped, a hand's breadth on either side; only then does it take its curve.
+      const all=archived(u,v)?await archiveWays(u,v):[],from=new Map(all.map(w=>[w,w.line[0]])),bent=all.length?await roadCurves.at(u,v):[]
+      const list=direct(all.filter(w=>w.width>=(type==='roads'?4:.5)))
+      all.forEach((w,k)=>{if(bent[k])w.line=w.line[0]===from.get(w)?bent[k].line:[...bent[k].line].reverse()})
+      for(const w of list)found.set(w.line.length+'|'+w.line[0]+'|'+w.line.at(-1),[w.width,w.oneway?1:0,...w.line.flat()])
     }
     return gzipSync(JSON.stringify([...found.values()]))
   })
