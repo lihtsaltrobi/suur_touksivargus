@@ -44,7 +44,7 @@ floors.push(function*(t){
       sign:(text,u,y,v,w,high,bg,fg,turn=0)=>{sign(g,text,u,y,v,w,high,bg,fg).rotation.y=turn}}
     s.frame(h.x,up,h.z,h.a);if(h.mole)S.mole(...h.mole)(s,env);else draw[h.id](s,env)
     if(late())yield
-    for(const [q,w,high,a] of panes){const o=P.at(h,q[0],q[2]);if(bright(o.x,o.z+q[1]))lit(g,GLASS,ROOM,...q,w,high,.02).rotation.y=a}
+    for(const [q,w,high,a,open] of panes){const o=P.at(h,q[0],q[2]);if(open||bright(o.x,o.z+q[1]))lit(g,GLASS,ROOM,...q,w,high,.02).rotation.y=a}
     for(const [a,b,c,d,top] of h.parts){const q=P.at(h,(a+b)/2,(c+d)/2);t.solids.push(Object.assign(solid(q.x,q.z,b-a,d-c,up+top,h.a),{free:true}))}
     for(const [a,b,c,d,top] of h.thin||[])stops.push([(a+b)/2,(c+d)/2,b-a,d-c,env.g((a+b)/2,(c+d)/2)+top,0])
     for(const [u,v,w,d,top,a] of stops){const q=P.at(h,u,v);t.props.push(slab(q.x,q.z,w,d,up+top,h.a+a))}
