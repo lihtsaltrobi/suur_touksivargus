@@ -93,7 +93,7 @@ export function laululava(s,e){
     for(let i=0;i<4;i++){const u=A[0]+(B[0]-A[0])*(i+.5)/4,v=A[1]+(B[1]-A[1])*(i+.5)/4;s.pole(0x5a4a3a,[u,.7,v-.15],[u+.1*g,.7,v-1.7],.07,4);s.pole(0x5a4a3a,[u,2.7,v-.15],[u+.1*g,.5,v-1.7],.06,4)}}
   for(const [a,b,v] of rows){K.stop(s,(a+b)/2,v,b-a,.5,e.g((a+b)/2,v)+.5,0);const k=Math.max(2,Math.round((b-a)/2.6));for(let i=0;i<k;i++){const u=a+(b-a)*(i+.5)/k;s.lathe(0x6d5842,u,v,[[e.g(u,v)-.3,.17],[e.g(u,v)+.42,.16],[e.g(u,v)+.43,.01]],6)}
     const m=Math.max(1,Math.round((b-a)/4));for(let i=0;i<m;i++){const p=a+(b-a)*i/m,q=a+(b-a)*(i+1)/m,yp=e.g(p,v)+.45,yq=e.g(q,v)+.45;for(const z of [-.13,.13])for(const [t,w] of [[.05,.11]]){const P=(u,y,o)=>[u,y,v+z+o];s.quad(P(p,yp+t,w),P(q,yq+t,w),P(q,yq+t,-w),P(p,yp+t,-w),snow?SNOW:blue,.95+.1*s.r());s.quad(P(p,yp,w),P(q,yq,w),P(q,yq+t,w),P(p,yp+t,w),blue,.82);s.quad(P(q,yq,-w),P(p,yp,-w),P(p,yp+t,-w),P(q,yq+t,-w),blue,.75)}}}
-  for(const u of [-6.5,6.5])e.lamp(u,3.9,-1.2,.3,.3,.2)
+  for(const u of [-5.2,5.2])e.lamp(u,2.9,-2.75,.5,.2,.12)
 }
 // The tourist information of the square: a low pavilion of pale boards with a deep eave.
 export function info(s,e){
