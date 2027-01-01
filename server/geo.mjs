@@ -50,6 +50,7 @@ import {crossingsAt} from './crossings.mjs'
 import {signsAt,lay as layLimits} from './signs.mjs'
 import {camerasAt} from './cameras.mjs' // B1695
 import {curves} from './curves.mjs' // B2425
+import {curve} from '../public/curve-rules.js'
 import {settle,highwaysOf,kindsOf} from './settled.mjs' // B2264
 import {greenTiles} from './green-bridges.mjs' // B2284
 import {guessHouses} from './house-guess.mjs' // B2262
@@ -254,6 +255,8 @@ const highway=highwayTiles(existsSync(highwayFile)?unpackHighways(JSON.parse(gun
 // All the measured lines of a tile, as it goes out.
 // B2425: those laid on the map's streets bend with them (curves.mjs).
 const linesAt=async(i,j)=>[...greenDecks.get(i+','+j)||[],...railBed.get(i+','+j)||[],...await gradedAt(i,j),...await roadCurves.bend([...smoothed.get(i+','+j)||[],...highway.get(i+','+j)||[]],i,j),...(await platformsAt(i,j)).yards]
+// The same lines of a tile as they lie on the map (was) and as they go out (now), for the tests.
+export const roadHeights=async(i,j)=>{const was=[...smoothed.get(i+','+j)||[],...highway.get(i+','+j)||[]];return {was,now:await roadCurves.bend(was,i,j)}}
 // B1890: the heights of the bridges one tile alone gets wrong (server/bridge-levels.mjs).
 // B1906: with the paths as wide as the page draws them (cycle()): a ramp made for 2 m lay half as wide as its cycle path.
 const drawnWays=async(i,j)=>{const ways=(await roadWays(i,j)).map(w=>({...w}));cycle(ways.filter(w=>w.width<=3));return ways}
@@ -560,7 +563,7 @@ function waysOf(i,j,mapped,bent=[]){
   if(ways.length)light(cycle(direct(widen(ways)))) // B1447, B1736
   // B2425: bent once the map's own tables have found them where they are mapped; direct() may have turned one round.
   bent.forEach((c,k)=>{if(c)ways[k].line=ways[k].line[0]===from[k]?c.line.map(p=>p.slice()):c.line.map(p=>p.slice()).reverse()})
-  return settle(layLimits(noisy([...ways,...free.map(w=>({...w,line:w.line.slice()}))])),highwayAt) // B1445, B977: the mapped limits and parking bans; B2264: town or country
+  return settle(layLimits(noisy([...ways,...free.map(w=>({...w,line:curve(w.line,{fixed:()=>true}).line.slice()}))])),highwayAt) // B1445, B977: the mapped limits and parking bans; B2264: town or country
 }
 // B1939: worked out once for all that ask (the tile, the traffic past it, the decks, the water's shores and the petrol
 // stations): it was half of a tile's time. The archived ways come first, in their order. For reading only; ownWays() gives

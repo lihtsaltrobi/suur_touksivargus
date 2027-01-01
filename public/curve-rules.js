@@ -3,7 +3,7 @@
 // each and turns as evenly between them as they allow, in pieces so short that no two turn more than STEP. A node that other ways share
 // stays where it is, so junctions, tiles and ways go on meeting there; any other may give way by NUDGE, which the map is no truer than. Pure: the server bends the streets and their height lines by it (server/curves.mjs). docs/roads.md.
 const RAD=Math.PI/180
-export const STEP=1.9*RAD,FLAT=.015 // in a tight bend more a piece, as long as it leaves the curve by no more than FLAT metres
+export const STEP=1.9*RAD,FLAT=.01 // in a tight bend more a piece, as long as it leaves the curve by no more than FLAT metres
 const MOST=10*RAD
 // A node that turns more is a real corner, unless its neighbours turn on with it, as round a roundabout.
 const CORNER=35*RAD,ROUND=80*RAD
@@ -110,7 +110,8 @@ function between(from,to,b,a,out){
     need[k]=need[k-1]+bend*h/Math.min(MOST,Math.max(STEP,Math.sqrt(8*FLAT*bend)))
     was=now
   }
-  const pieces=Math.min(Math.ceil(need[n]-.05),Math.floor(L/.8));if(pieces<2)return
+  // A chord whose turn is all at one end is cut once at least: that node has its neighbour's half a piece to turn as well.
+  const pieces=Math.min(Math.max(Math.ceil(need[n]-.05),Math.max(Math.abs(a),Math.abs(b))>STEP*.6?2:1),Math.floor(L/.8));if(pieces<2)return
   // Turned and stretched by the trace that is left, so that it ends at the node itself.
   const e=X[n]*X[n]+Z[n]*Z[n],c=(dx*X[n]+dz*Z[n])/e,s=(dz*X[n]-dx*Z[n])/e
   for(let i=1,k=1;i<pieces;i++){
