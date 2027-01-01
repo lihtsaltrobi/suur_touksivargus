@@ -203,7 +203,7 @@ translates, but nobody has compared it.
 | `victory.js` | the Victory Column's glass blocks glow from inside with the city's lamps (B2078) | ported |
 | `viru-gate-art.js` | the stone of the Viru Gate lit from below in the evening, by its corners' fourth colour number (B2142) | ported |
 | `jaani-kirik-art.js` | Jaani kirik, floodlit in the evening the same way, its glass from within (B2201) | ported |
-| `hangar-art.js` | the inside of the airport's hangar, its lamps' light in its corners' fourth colour number, `NO_NEAR_LAMPS` (B2278) | with `uplit()` of `viru-gate-art.js` |
+| `hangar-art.js` | the inside of the airport's hangar, its lamps' light in its corners' fourth colour number, `NO_NEAR_LAMPS` (B2278) | ported with `uplit()` of `viru-gate-art.js`; same picture in both |
 | `yacht-light.js` | the lamps aboard worked into the ship's paint, windows and strips that shine | ported |
 | `plates.js` | the number plates of the cars (B2223): each letter's place in one small picture, and the fade far off | ported |
 | `deep-art.js` | under water (B2092): floor, plants, animals, the surface from below, motes and lamps, each a small `ShaderMaterial` with its own light and haze | ported |
