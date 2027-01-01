@@ -17,6 +17,7 @@ import {ships} from './yacht.js'
 import {inLanes} from './yacht-way.js' // B2187
 import {quay as sales,saleDecks,world} from './sale-yard-rules.js' // B2345
 import {boatModel,deckAt,water as sails,embark,shore} from './boats.js'
+import {berthed,offBerth} from './boat-bump.js' // B2357
 import {jettyFloor} from './ships.js'
 import {snelli} from './streets.js'
 import {ready} from './vessel-model.js'
@@ -125,11 +126,14 @@ function draw(){
     if(!o){if(!show||!ready('ships'))continue;lying.set(v.id,o={g:boatModel(outside,v.type,v.color),type:v.type})}
     o.g.visible=show
     if(!show)continue
-    o.g.position.set(v.x,deckAt(v.x,v.z)+(boats[v.type].sub?float(v.type)-ride+surface:0)+Math.sin(G.elapsed*1.3+v.z)*.04,v.z);o.g.rotation.set(0,v.a,Math.sin(G.elapsed*.9+v.x)*.02)
+    const s=offBerth('oma:'+v.id)
+    o.g.position.set(v.x+s.x,deckAt(v.x,v.z)+(boats[v.type].sub?float(v.type)-ride+surface:0)+Math.sin(G.elapsed*1.3+v.z)*.04,v.z+s.z);o.g.rotation.set(0,v.a+s.a,Math.sin(G.elapsed*.9+v.x)*.02)
   }
 }
 const sailed=v=>v.owner!=null&&(v.owner===net.id?G.boat?.own?.id===v.id:net.players.some(q=>q.id===v.owner))
 onFrame(484,draw)
+berthed.push(()=>[...mineOf(net.state,'boat').filter(v=>distance(v)<300&&!(v.wear>=3)&&!sailed(v)).map(v=>({key:'oma:'+v.id,type:v.type,x:v.x,z:v.z,a:v.a})),
+  ...shown.filter(q=>distance(q)<300).map(q=>({key:'müük:'+q.x,type:q.type,x:q.x,z:q.z,a:q.a,fixed:true}))])
 sources.push(()=>{for(const [id,o] of lying)if(o.g.visible){const b=boats[o.type],q=o.g.position;thing(q.x,q.y-.2,q.z,o.type==='kala'?1.5:.9,o.g.rotation.y,b.beam*.45,b.length*.45,net.state['craft:'+id]?.color||0xffffff)}})
 // E beside one, from the shore or out of the water.
 onPrompt(171,()=>{

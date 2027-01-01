@@ -15,6 +15,7 @@ import {boats,craft,stepBoat,harm,landings,landingNear,openSea,onIsland,island,a
 import {windOf,stepSail,rigged,packSail,unpackSail,heelOf,offBow,windWords,rig} from './sail-rules.js'
 import {jettyFloor} from './ships.js'
 import {float,hulls,afloat as onWater} from './boat-motion-rules.js' // B2332
+import {meets,berthed,offBerth,on as bumping} from './boat-bump.js' // B2357
 import {air} from './wind-rules.js'
 import {citySeconds} from './clock.js'
 import {sources,thing} from './street-mirror.js'
@@ -333,7 +334,7 @@ function buildMarina(){
     const deck=ground(P.x,P.z)+P.top,shore=ground(W.x0,W.z)+.05,rise=deck-shore
     pier.position.y=ground(P.x,P.z);way.position.y=shore
     for(const [o,up] of [[plank,-.05],...rails.map(r=>[r,.95])]){o.position.y=rise/2+up;o.scale.x=Math.hypot(run,rise);o.rotation.z=Math.atan2(rise,run)}
-    for(const {m,o} of boats){o.position.y=ground(m.x,m.z)+ride+Math.sin(G.elapsed*1.3+m.z)*.04;o.visible=b?.from!==m||distance(m)>60}
+    for(const {m,o} of boats){const s=offBerth('kai:'+m.type);o.position.x=m.x+s.x;o.position.z=m.z+s.z;o.rotation.y=m.a+s.a;o.position.y=ground(m.x,m.z)+ride+Math.sin(G.elapsed*1.3+m.z)*.04;o.visible=b?.from!==m||distance(m)>60}
     s.position.y=ground(1444,-1168);scope.position.y=ground(l.scope.x,l.scope.z)
   }
   return g
@@ -448,7 +449,7 @@ function steer(dt){
   // B1657: the Purjekas under sail or motor (sail-rules.js stepSail), the others as before.
   const came=Math.abs(b.speed)
   sailing=boats[b.type].sails?stepSail(b,input,Math.min(dt,.1),water,windNow()):null
-  if(boats[b.type].sub){if(G.sub.steer(b,input,Math.min(dt,.1)))return quit(null,true);if(b)share();return} // B2092
+  if(boats[b.type].sub){if(G.sub.steer(b,input,Math.min(dt,.1)))return quit(null,true);if(b){meets(b,Math.min(dt,.1),hurt);share()}return} // B2092
   const met=sailing?sailing.out:stepBoat(b,input,Math.min(dt,.1),water)
   if(met==='scrape'&&came>3&&G.elapsed-scraped>.45){scraped=G.elapsed;G.shake=Math.max(G.shake||0,.12);sound.thud(.7+Math.min(1.3,came*b.into*.12));if(b.own)b.wear=Math.min(2.9,b.wear+harm(b.type,came*b.into)*.5)} // B2332
   if(met==='bump'&&G.elapsed-bumped>1.5){
@@ -457,8 +458,15 @@ function steer(dt){
     if(b.own){b.wear=Math.min(3,b.wear+harm(b.type,came));if(b.wear>=3)return quit(null,true)}
     toast(boats[b.type].sturdy?(b.own?craftBy[b.type].make:'Kalapaat')+' põrkas kaldalt tagasi':boats[b.type].sails?'Purjekas jooksis madalikule · purjed alla (R) ja tagurda S-iga':(b.own?craftBy[b.type].make:'Jaht')+' jooksis madalikule · tagurda S-iga')
   }
-  share()
+  meets(b,Math.min(dt,.1),hurt)
+  if(b)share()
 }
+// B2357: a blow of another boat: harm to one's own, as from the shore at that speed.
+function hurt(blow){if(b?.own){b.wear=Math.min(2.9,b.wear+harm(b.type,blow))}}
+bumping(water)
+// Those that lie at the quay and in the harbours; not the one this player took there.
+berthed.push(()=>[...distance(quay.pier)<300?quay.moored.filter(m=>b?.from!==m||distance(m)>60).map(m=>({key:'kai:'+m.type,type:m.type,x:m.x,z:m.z,a:m.a})):[],
+  ...berths.filter(r=>distance(r.boat)<300&&(b?.from!==r.boat||distance(r.boat)>60)).map(r=>({key:'sadam:'+r.id,type:r.type,...r.boat}))])
 // B1657: R hoists or lowers the sails; they go up and down over a few seconds (sail-rules.js rig.hoist).
 function hoist(){
   if(b?.hoist===undefined)return
@@ -496,7 +504,7 @@ function draw(dt){
     if(near&&!o&&ready('ships')){o=group(outside,r.boat.x,0,r.boat.z,r.boat.a);boatModel(o,r.type);o.name='Jahisadamas seotud '+boats[r.type].name;moored.set(r,o)}
     if(!o)continue
     o.visible=near&&(b?.from!==r.boat||distance(r.boat)>60)
-    if(o.visible)o.position.y=ground(r.boat.x,r.boat.z)+ride+Math.sin(G.elapsed*1.3)*.04
+    if(o.visible){const s=offBerth('sadam:'+r.id);o.position.set(r.boat.x+s.x,ground(r.boat.x,r.boat.z)+ride+Math.sin(G.elapsed*1.3)*.04,r.boat.z+s.z);o.rotation.y=r.boat.a+s.a}
   }
   if(isle?.visible)for(const [i,l] of isle.getObjectByName('Aegna saarevangla').lights.entries())l.rotation.y=G.elapsed*.6+i*1.6
   for(const q of everybody()){
@@ -589,6 +597,7 @@ const marks=[
 onSetup(()=>{
   // Open sea north of the coast data counts as water for swimming and sailing.
   const base=town.water;town.water=(x,z,least)=>base(x,z,least)||openSea(x,z)
+  const under=town.waterUnder;town.waterUnder=(x,z)=>under(x,z)||(openSea(x,z)?{level:bed()+.14,bed:bed()-6}:null) // B2357
   overlay=document.createElement('div');overlay.id='binoculars';overlay.hidden=true
   overlay.style.cssText='position:fixed;inset:0;pointer-events:none;background:#03060a'
   mask(false)

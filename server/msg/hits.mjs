@@ -3,6 +3,7 @@ import {thingsFair} from '../thing-check.mjs'
 import {moves,judge,reach,lagSlack,parry,special,judgeSpecial,charge,knock,judgeKnockout} from '../../public/fists.js'
 import {contact,vehicles,pressed} from '../../public/motion.js'
 import {ram,judge as judgeRam,believed,ledger} from '../../public/shoved-rules.js'
+import {judgeBoats,went,sails} from '../../public/boat-bump-rules.js' // B2357
 import {bounded,validShots,allowGrenade,validParry} from '../state.mjs'
 import {weapons} from '../../public/weapons.js'
 import {tell} from './money.mjs'
@@ -53,7 +54,9 @@ export const hits={
       const [to,q]=[...w.peers].find(([,q])=>q.id===m.contact.id&&q!==p&&q.room==='city')||[]
       if(!q)return
       const old=w.connOf?.(q)?.leap
-      const a={...p,speed:believed(p.speed||0,c.marked||c.mark,p,now)},hit=old&&w.leaps.calm(old,now)?{why:'calm'}:judgeRam(a,q,m.contact.ram)
+      const a={...p,speed:believed(p.speed||0,c.marked||c.mark,p,now)},sea=p.boat&&q.boat,wentOf=(c,p)=>went(c?.marked||c?.mark,p,now)
+      // B2357: two boats: how each went is read from its own two last places.
+      const hit=old&&w.leaps.calm(old,now)?{why:'calm'}:sea?sails(p,q)?judgeBoats(p,q,wentOf(c,p),wentOf(w.connOf?.(q),q),m.contact.ram):{why:'closed'}:judgeRam(a,q,m.contact.ram)
       const may=hit.why||(w.rams??=ledger()).may(p.id,q.id,now)
       if(may==='soon')return
       if(may!=='ok')return void w.send(s,{contact:{ram:{by:q.id,no:may}}})

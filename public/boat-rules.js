@@ -5,17 +5,18 @@ import {project} from './projection.js'
 import {subs} from './sub-rules.js' // B2092
 
 // keel: how soon it stops sliding sideways, 1/s (B2332).
+// kg: what it weighs with all that is in it, for when two of them meet (boat-bump-rules.js, B2357).
 // Kalapaat is slow and sturdy (a bump only slows it), the jaht is fast under sail.
 export const boats={
-  kala:{name:'Kalapaat',speed:16,back:4,accel:2.6,brake:5,turn:.8,length:7,beam:2.6,bounce:.5,sturdy:true,keel:4},
-  jaht:{name:'Jaht',speed:30,back:3,accel:3.4,brake:4,turn:.55,length:9,beam:2.4,bounce:0,sturdy:false,keel:4.5},
+  kala:{name:'Kalapaat',speed:16,back:4,accel:2.6,brake:5,turn:.8,length:7,beam:2.6,bounce:.5,sturdy:true,keel:4,kg:4200},
+  jaht:{name:'Jaht',speed:30,back:3,accel:3.4,brake:4,turn:.55,length:9,beam:2.4,bounce:0,sturdy:false,keel:4.5,kg:3600},
   // B1657: the Purjekas: a slow motor with the sails down (speed), the wind drives it with them up (sail-rules.js).
-  purje:{name:'Purjekas',speed:5,back:2,accel:1.6,brake:1.4,turn:.7,length:8,beam:2.6,bounce:.2,sturdy:false,sails:true},
+  purje:{name:'Purjekas',speed:5,back:2,accel:1.6,brake:1.4,turn:.7,length:8,beam:2.6,bounce:.2,sturdy:false,sails:true,kg:2800},
   // B2069: two that are only sold (craft-types.js): the rubber boat, light and quick to turn, and the fast motor boat.
-  rib:{name:'Kummipaat',speed:18,back:5,accel:5,brake:6,turn:1.15,length:4.6,beam:2.1,bounce:.45,sturdy:true,keel:2.2},
-  kaater:{name:'Kaater',speed:36,back:5,accel:6,brake:5,turn:.75,length:7.4,beam:2.4,bounce:.1,sturdy:false,keel:3},
+  rib:{name:'Kummipaat',speed:18,back:5,accel:5,brake:6,turn:1.15,length:4.6,beam:2.1,bounce:.45,sturdy:true,keel:2.2,kg:450},
+  kaater:{name:'Kaater',speed:36,back:5,accel:6,brake:5,turn:.75,length:7.4,beam:2.4,bounce:.1,sturdy:false,keel:3,kg:2200},
   // B2092: the submarines, on the water boats like the others; under it sub-rules.js has the say.
-  ...Object.fromEntries(Object.entries({vaatleja:'Vaatleja',aknalaev:'Aknalaev',kuldkala:'Kuldkala'}).map(([k,name])=>{const {speed,back,accel,brake,turn,long,round}=subs[k];return [k,{name,speed,back,accel,brake,turn,length:long,beam:round*2,bounce:.1,sturdy:true,sub:true}]})),
+  ...Object.fromEntries(Object.entries({vaatleja:'Vaatleja',aknalaev:'Aknalaev',kuldkala:'Kuldkala'}).map(([k,name])=>{const {speed,back,accel,brake,turn,long,round}=subs[k];return [k,{name,speed,back,accel,brake,turn,length:long,beam:round*2,bounce:.1,sturdy:true,sub:true,kg:Math.round(2200*round*round*long/1000)*1000}]})),
 }
 export const validBoat=v=>typeof v==='string'&&Object.hasOwn(boats,v)?v:undefined
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
