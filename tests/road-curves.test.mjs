@@ -36,7 +36,7 @@ test('no two pieces of a highway in open country turn more than 3 degrees, on no
   }
   assert.ok(pieces>1500&&joints>60,pieces+' pieces, '+joints+' joints')
 })
-test('two tiles give the same way the same curve, every shared node stays, and no road goes three metres from the map',async()=>{
+test('two tiles give the same way the same curve, every shared node stays, and no road goes four metres from the map',async()=>{
   const seen=new Map();let twice=0
   for(const place of Object.keys(places))for(const [i,j] of tilesOf(place,1)){
     const raw=await archiveWays(i,j),drawn=await roadWays(i,j),count=new Map()
@@ -46,7 +46,7 @@ test('two tiles give the same way the same curve, every shared node stays, and n
       if(w.bridge||w.passage||w.width<5)assert.deepEqual(drawn[k].line,w.line)
       const on=new Set(drawn[k].line.map(key))
       for(const p of w.line)if(count.get(key(p))>1&&Math.round(p[0]/size)===i&&Math.round(p[1]/size)===j)assert.ok(on.has(key(p)),'node '+p)
-      const flat=w.line.map(p=>[...p,0,0]);for(const [x,z] of drawn[k].line)assert.ok(nearest(flat,x,z).d<3,w.name+' '+[x,z])
+      const flat=w.line.map(p=>[...p,0,0]);for(const [x,z] of drawn[k].line)assert.ok(nearest(flat,x,z).d<4,w.name+' '+[x,z])
     })
   }
   assert.ok(twice>500,'twice '+twice)

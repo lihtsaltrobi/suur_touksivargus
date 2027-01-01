@@ -7,6 +7,8 @@
 import {CELL as FINE,SIDE,FOREST,PARK,MEADOW,WOODLAND,plantings} from './landcover-rules.js'
 import {coverAt,noise} from './ground-paint-rules.js'
 import {surfaces,classes} from './road-surface.js'
+import {curve} from './curve-rules.js'
+import {thin} from './lane-path.js'
 import {TILE,REACH,WIDE,ROOMS,KINDS,TURNS,FLAT,PLAIN} from './middle-rules.js'
 import {CELL,CELLS,POINTS,SIZE,STEP,TREES,WATER,TILES,ROOF} from './far-rules.js'
 
@@ -72,8 +74,14 @@ function tileCover(u,p,q){
   return out
 }
 
+// B2425: the block's roads as the near tiles draw them: the curve through their nodes (curve-rules.js), to a hand's breadth or two. Once a block.
+const bent=u=>{
+  if(!u.bent){u.bent=true;u.roads=u.roads.map(r=>{const at=r.bridge||r.width<5?null:curve(r.line,{fixed:()=>true});return at?.at?{...r,line:thin(at.line,()=>false,.3)}:r})}
+  return u
+}
 // level, which quarter of the block (level 0: 0 to 3, row by row), u: unpack(); skip: quarters that are not this level's (the city's files have them).
 export function make(u,level,quarter=0,skip=[]){
+  bent(u)
   const M=MAKE[level],{size}=M,half=size/2,x0=u.x0+(level?0:quarter%2*size),z0=u.z0+(level?0:(quarter>>1)*size),x=x0+half,z=z0+half
   const gone=(px,pz)=>skip.length>0&&skip.includes(Math.min(1,Math.max(0,Math.floor((px-u.x0)/(SIZE/2))))+2*Math.min(1,Math.max(0,Math.floor((pz-u.z0)/(SIZE/2)))))
   const height=heightOf(u,M.ground),n=size/M.ground,line=n+1,h=new Float32Array(line*line);let y=0

@@ -12,7 +12,7 @@ const KEEP=1e-4
 // The archives left out the nodes that lay half a metre beside their chord (tools/pack-cities.mjs): none is truer than that.
 const NUDGE=.5,STIFF=4e-5
 // An even arc leaves its chord by BULGE metres at most; what is left to turn lies near the nodes.
-const BULGE=2
+const BULGE=3
 // Where only one end of a chord has to turn, it does so near that end, and swings out of the chord no further than SWING metres.
 const SWING=.5,LEAST=8
 // What the line does at an end: it goes on into `before`/`after`; nothing says how it runs there (FREE); or it leaves along its chord (STRAIGHT).
@@ -90,12 +90,12 @@ function solve({len,turn,corner},ends,pinned){
   return {a,b}
 }
 // The points between the ends of one chord, which leave it by b (at its start) and come back by a (at its end), radians.
-function between(from,to,b,a,out){
+function between(from,to,b,a,give,out){
   const dx=to[0]-from[0],dz=to[1]-from[1],L=Math.hypot(dx,dz)
   if(L<1||Math.abs(a)+Math.abs(b)<.25*RAD)return
   // An even arc for what both ends turn alike, and a swing near the end for what one of them turns more.
-  const both=a*b>0?Math.sign(a)*Math.min(Math.abs(a),Math.abs(b),4*BULGE/L):0,f=b-both,g=a-both
-  const reach=v=>Math.min(L,Math.max(LEAST,SWING/(.148*Math.max(1e-6,Math.abs(v))))),F=reach(f),G=reach(g)
+  const both=a*b>0?Math.sign(a)*Math.min(Math.abs(a),Math.abs(b),4*BULGE*give/L):0,f=b-both,g=a-both
+  const reach=v=>Math.min(L,Math.max(LEAST,SWING*give/(.148*Math.max(1e-6,Math.abs(v))))),F=reach(f),G=reach(g)
   const heading=s=>{
     let h=both*(2*s/L-1)
     if(f&&s<F){const v=s/F;h-=f*(1-4*v+3*v*v)}
@@ -123,9 +123,10 @@ function between(from,to,b,a,out){
 // before and after: up to PAST nodes [x, z, fixed] of the roads the line goes on as, in its own direction, or FREE or STRAIGHT.
 // fixed(k): whether the line's node k stays where it is (its ends always do).
 // straight: the ends' chords that stay as they are, a bridge's (1 before the line, 2 after it).
+// give: how much of BULGE and SWING it may take, less where something stands close by.
 // {line, at}: the curve, and where in it each node of the line is. The very same line when there is nothing to bend.
 export const PAST=3
-export function curve(line,{before=FREE,after=FREE,straight=0,fixed=()=>false}={}){
+export function curve(line,{before=FREE,after=FREE,straight=0,fixed=()=>false,give=1}={}){
   const n=line.length,A=Array.isArray(before)?before:[],B=Array.isArray(after)?after:[],off=A.length
   let all=A.length||B.length?[...A,...line,...B]:line
   if(all.length<3)return {line,at:null}
@@ -138,6 +139,6 @@ export function curve(line,{before=FREE,after=FREE,straight=0,fixed=()=>false}={
   if(straight&2&&B.length)pinned[off+n-1]=2
   const {a,b}=solve(t,[Array.isArray(before)?FREE:before,Array.isArray(after)?FREE:after],pinned)
   const out=[line[0]],at=[0]
-  for(let k=1;k<n;k++){between(all[off+k-1],all[off+k],b[off+k-1],a[off+k],out);at.push(out.length);out.push(k<n-1?all[off+k]:line[k])}
+  for(let k=1;k<n;k++){between(all[off+k-1],all[off+k],b[off+k-1],a[off+k],give,out);at.push(out.length);out.push(k<n-1?all[off+k]:line[k])}
   return {line:out,at}
 }

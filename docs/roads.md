@@ -1,0 +1,33 @@
+# How the roads bend (B2425)
+
+OpenStreetMap draws a highway's bend as straight pieces of 20 to 100 m with a corner of 3 to 12 degrees at each node; a real one turns evenly. Every car road of 5 m or more is therefore drawn as the smooth curve through its map nodes. One rule, without a list of places, in one pure file: `curve()` in `public/curve-rules.js`.
+
+## The rule
+
+1. **One direction at each node.** The turn of a node is shared between the pieces before and after it so that the whole line bends the least. Between two nodes runs an even arc; where only one end has to turn, it does so near that end. A long straight stays one.
+2. **Shared nodes stay.** Where another way (a street, a path, the next piece of the same road) has the node too, it does not move: junctions, tiles and ways meet where they did. Any other node may give way by half a metre, for the archives are no truer than that.
+3. **Short pieces.** No two pieces turn more than 2 degrees; in bends tighter than about 75 m more, as long as a piece leaves the curve by no more than 1 cm.
+4. **Real corners stay.** A turn over 35 degrees is a corner, unless the road turns on alike on both sides of it, as in a roundabout. `rounded()` in `public/smooth-rules.js` still takes the edge off those.
+5. **Over a way's end** the road goes on into the way that runs on most nearly straight (`pairs()` in `server/curves.mjs`, as `bends()` in `public/road-bends.js` pairs them). Where a road forks neither branch does, unless one runs straight on or is the same road by name and width; a slip road leaves as it is mapped.
+6. **Bridges, passages and tunnels** stay as mapped, for decks and portals stand there; the road beside them bends up to them. So does the middle of Tallinn (1.1 km), which is measured place by place.
+7. Where the curve's edge would run into a house that the map's line passes, the road keeps closer to the map's line.
+
+## Who uses it
+
+`server/curves.mjs` bends on the server, when a tile is asked for; no file holds curves. What a way does depends on the map round it alone, not on the tile that asks, so two tiles send the same numbers.
+
+| what | how |
+| --- | --- |
+| a tile's streets (`laidWays()` in `server/geo.mjs`), those past it (`reach`, `beyond`) | bent after the map's own tables (one way, lanes, widths) have found them where they are mapped |
+| the height lines of `highways.json.gz`, `road-smooth.json.gz`, `grades.json` | `bend()`: each point goes with the place of the road it lies on and keeps its height |
+| default decks, ramps and cuts, platforms, bridge levels | made from `roadWays()`, the bent ways |
+| the ways for a trip (`/roads`, `/walks`) | bent, thinned to 15 cm |
+| the far country (`public/far-make-rules.js`) | bends the lines of `far.bin` itself, to 30 cm |
+
+Anything new that needs a street as it is drawn asks `roadWays(i,j)`; `archiveWays(i,j)` is the map's own line, for tools and for looking things up by their nodes.
+
+On the page nothing knows of curves but the pavement: at a turn of up to 12 degrees the pieces are cut to one another (`mitres()` in `public/road-bends.js`), so asphalt, lines, kerbs and shoulders run on without a joint, and the dashes are counted along the whole stretch (`dashes()` in `public/street-job-rules.js`).
+
+Not bent: the coaches' and buses' own lines (`coach.json`, `transit.json.gz`, to the metre), the big map, the middle level's files of Tallinn (made anew they will be), national roads past the archives only by their own nodes.
+
+`node --test tests/curve-rules.test.mjs tests/road-curves.test.mjs`: the rule, and the tiles of fifteen places all over Estonia.

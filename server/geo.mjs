@@ -51,6 +51,7 @@ import {signsAt,lay as layLimits} from './signs.mjs'
 import {camerasAt} from './cameras.mjs' // B1695
 import {curves} from './curves.mjs' // B2425
 import {curve} from '../public/curve-rules.js'
+import {thin} from '../public/lane-path.js'
 import {settle,highwaysOf,kindsOf} from './settled.mjs' // B2264
 import {greenTiles} from './green-bridges.mjs' // B2284
 import {guessHouses} from './house-guess.mjs' // B2262
@@ -450,7 +451,7 @@ export async function archiveWays(i,j){
 }
 // B2425: and the same ways as they are drawn: the roads smooth curves through their nodes, not straight pieces with corners (curves.mjs).
 // For reading only, as all of these are kept.
-const roadCurves=curves(latest(600,archiveWays),latest)
+const roadCurves=curves(latest(600,archiveWays),latest,{houses:async(i,j)=>(await archiveBlocks(i,j)).filter(b=>b.h>0&&b.line.length>3).map(b=>b.line)})
 export const roadWays=roadCurves.drawn
 // B2012: the bundled water of a tile, for the ways of the missions' characters (mind-ground.mjs): the sea's strips
 // [x0,x1 from the tile's middle, z0,z1 in the world] and the ponds' rings.
@@ -763,7 +764,8 @@ export async function data(type,i,j){
       // B2425: direct() goes by where a street is mapped, a hand's breadth on either side; only then does it take its curve.
       const all=archived(u,v)?await archiveWays(u,v):[],from=new Map(all.map(w=>[w,w.line[0]])),bent=all.length?await roadCurves.at(u,v):[]
       const list=direct(all.filter(w=>w.width>=(type==='roads'?4:.5)))
-      all.forEach((w,k)=>{if(bent[k])w.line=w.line[0]===from.get(w)?bent[k].line:[...bent[k].line].reverse()})
+      // Within a hand's breadth of it, for a way is looked for over all of this.
+      all.forEach((w,k)=>{const c=bent[k];if(!c)return;const nodes=new Set(c.at.map(m=>c.line[m])),line=thin(c.line,p=>nodes.has(p));w.line=w.line[0]===from.get(w)?line:line.reverse()})
       for(const w of list)found.set(w.line.length+'|'+w.line[0]+'|'+w.line.at(-1),[w.width,w.oneway?1:0,...w.line.flat()])
     }
     return gzipSync(JSON.stringify([...found.values()]))
