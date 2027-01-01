@@ -3,7 +3,7 @@
 import * as H from '../public/haul-rules.js'
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lock=Math.tan(40*Math.PI/180)/3.8
 // Forwards along a line of [x, z], no faster than top. s: {i}: how far along it is. Gives {gas, wheel, left: metres to its end}.
-export function along(line,p,s,{top=8,ahead=6.5}={}){
+export function along(line,p,s,{top=8,ahead=6.5,grip=1.6}={}){
   s.i??=0;const far=i=>Math.hypot(line[i][0]-p.x,line[i][1]-p.z)
   // The nearest point within the next metres, never back.
   let best=far(s.i),at=s.i;for(let i=s.i+1,l=0;i<line.length&&l<14;i++){l+=Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]);const d=far(i);if(d<=best){best=d;at=i}}s.i=at
@@ -12,7 +12,7 @@ export function along(line,p,s,{top=8,ahead=6.5}={}){
   const dx=line[j][0]-p.x,dz=line[j][1]-p.z,side=-(dx*Math.cos(p.a)-dz*Math.sin(p.a)),d2=dx*dx+dz*dz,c=2*side/(d2||1)
   // Slower where the way bends within the next metres.
   let bend=0,k=s.i,m=0;while(k<line.length-2&&m<12+(p.speed||0)*2.2){const a=Math.atan2(line[k+1][0]-line[k][0],line[k+1][1]-line[k][1]),b=Math.atan2(line[k+2][0]-line[k+1][0],line[k+2][1]-line[k+1][1]);bend=Math.max(bend,Math.abs(H.wrap(b-a))/Math.max(1.5,Math.hypot(line[k+2][0]-line[k+1][0],line[k+2][1]-line[k+1][1])));m+=Math.hypot(line[k+1][0]-line[k][0],line[k+1][1]-line[k][1]);k++}
-  const v=Math.min(top,Math.sqrt(1.6/Math.max(.004,bend)),Math.max(1.2,Math.sqrt(2*1.3*left)))
+  const v=Math.min(top,Math.sqrt(grip/Math.max(.004,bend)),Math.max(1.2,Math.sqrt(2*1.3*left)))
   return {gas:(p.speed||0)<v-.3?1:(p.speed||0)>v+.8?-1:0,wheel:clamp(c/lock,-1,1),left}
 }
 // The same line with a point every two metres.

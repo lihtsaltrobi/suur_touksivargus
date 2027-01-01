@@ -2,7 +2,8 @@
 // goes on board when the lanes are let on, crosses and goes ashore. The server is one's own, started with DEBUG=1. Takes up to 15 minutes a
 // trip, for the timetable is the clock's.
 //   node dev/ferry-check.mjs --url http://127.0.0.1:8633 [--trip RH|RS|VK|MK] [--end 0|1] [--foot] [--pad] [--sail] [--shots dir]
-//   --sail: rides the whole way over instead of K
+//   --sail: rides the whole way over instead of K; --then koguva,angla: then those works of the island (island-work-rules.js) as well;
+//   --ashore: begins over there, without the ferry; --near: some hundred metres from the first work
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
@@ -10,7 +11,7 @@ import {plug,hand as padHand} from './pad-hand.mjs'
 import {along,dense} from './haul-pilot.mjs'
 import {yards,inYard,quayPoint,laneAt,hours} from '../public/ferry-harbour-rules.js'
 
-const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:3000'},trip:{type:'string',default:'RH'},end:{type:'string',default:'0'},foot:{type:'boolean'},pad:{type:'boolean'},sail:{type:'boolean'},trace:{type:'boolean'},shots:{type:'string'}}})
+const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:3000'},trip:{type:'string',default:'RH'},end:{type:'string',default:'0'},foot:{type:'boolean'},pad:{type:'boolean'},sail:{type:'boolean'},trace:{type:'boolean'},then:{type:'string'},ashore:{type:'boolean'},near:{type:'boolean'},shots:{type:'string'}}})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),t0=Date.now();let bad=0
 const say=(what,ok,more='')=>{if(!ok)bad++;console.log((ok?'ok   ':'VIGA ')+((Date.now()-t0)/1000).toFixed(0).padStart(4)+' s  '+what+(more?'  · '+more:''))}
 const y=yards.find(y=>y.line===o.trip&&y.berth.end===+o.end),over=yards.find(q=>q.line===o.trip&&q.berth.end!==+o.end),P=q=>[q.x,q.z]
@@ -52,6 +53,8 @@ try{
     await h.walk((await see()).a,false);return ''
   }
   const move=o.foot?walk:drive
+  trip:{
+  if(o.ashore||o.near){let l=over.off.slice(-2);if(o.near){const {way}=await import('./road-way.mjs'),{byId}=await import('../public/island-work-rules.js'),q=byId[o.then.split(',')[0]].at;l=(await way({x:q.x+220,z:q.z+220},q)).slice(0,2)}const [x,z]=l.at(-1),[u,v]=l.at(-2),a=Math.atan2(u-x,v-z);await go(x,z,a);await page.evaluate(([x,z,a])=>test.breakables.enter('Car',x,z,a,'praam'+Date.now()%1e5),[x,z,a]);await sleep(1500);break trip}
   // ---- To the harbour.
   const start=inYard(y,y.end+(o.foot?3:12),o.foot?y.side*(y.wide-1):y.gates.at(-1)*.6)
   await go(start.x,start.z,y.a);if(!o.foot){await page.evaluate(([x,z,a])=>test.breakables.enter('Car',x,z,a,'praam'+Date.now()%1e5),[start.x,start.z,y.a]);await sleep(1500)}
@@ -71,7 +74,7 @@ try{
   const w=o.foot?0:laneAt(y,p.ticket.lane)
   const why=o.foot?await walk([[y.arm-3,y.side*(y.wide+1.1)],[y.long,y.side*(y.half+.4)],[3,y.side*(y.half+.4)]].map(([s,w])=>P(inYard(y,s,w))).concat(y.walk.slice(0,-2).reverse().slice(0,-2)),{near:1.4}):await drive([P(inYard(y,y.booth,gate)),P(inYard(y,y.arm-1,gate)),P(inYard(y,y.long-4,w)),P(inYard(y,3,w))],{top:6})
   p=await see();say(o.foot?'by the green path to the quay':'into the lane',!why,why||p.line);await pic('ootab')
-  if(!o.foot)say('the line says when it starts',/Pealesõit algab|Sõida laevale/.test(p.line),p.line)
+  if(!o.foot)say('the line says when it starts',/pealesõit algab|sõida laevale/i.test(p.line),p.line)
   else if(!p.on){const q=quayPoint(y,8,0);await walk([P(quayPoint(y,15,0)),P(q)],{ms:6000});p=await see();const u=-((p.x-y.berth.x)*y.berth.d[0]+(p.z-y.berth.z)*y.berth.d[1]);say('before it starts the bar at the ramp holds one',u>10,u.toFixed(1)+' m')}
   // ---- Until they are let on, and on board. Not on one that is about to go.
   const h2=hours(y.q);say('they are let on',await until(`(()=>{const s=test.ferryHarbours.here?.state;return s?.on&&s.since>${o.foot?h2.open:h2.mine}&&s.since<${h2.shut-28}&&/laevale/.test(g.G.objective||'')})()`,(y.q.headway+90)*1000),(await see()).line);await pic('peale')
@@ -92,6 +95,8 @@ try{
   }
   p=await see();await pic('maal');say('on dry land, free to go',Math.hypot(p.x-over.berth.x,p.z-over.berth.z)<220&&!p.aboard&&p.y>-14.5,p.x.toFixed(0)+','+p.z.toFixed(0)+' '+p.line)
   if(!o.sail&&!o.foot){let i=0;over.off.forEach((q,k)=>{const d=q=>Math.hypot(q[0]-p.x,q[1]-p.z);if(d(q)<d(over.off[i]))i=k});const c=await drive(over.off.slice(Math.min(i+1,over.off.length-1)),{top:6,ms:60000});say('and drives away',!c,c)}
+  }
+  if(o.then){const {play}=await import('./island-play.mjs');const c={page,h,see,until,say,pic,pad};for(const id of o.then.split(','))await play(c,id)}
   if(o.trace)console.log((await page.evaluate(()=>trail.slice(0,60))).join('\n'))
   say('no errors of the page',!errors.length,errors.slice(0,3).join(' | ').slice(0,300))
 }catch(e){bad++;console.log('VIGA '+e.stack)}finally{await browser.close()}
