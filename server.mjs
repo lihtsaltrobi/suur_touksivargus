@@ -281,8 +281,10 @@ import {newsEdition} from './server/news-talk.mjs' // B1834
 import {moduleList,few} from './server/module-list.mjs'
 import {existsSync} from 'node:fs'
 import {middle,middlePath} from './server/middle.mjs'
+import {farCountry} from './server/far-country.mjs'
 import {packOf,keep as keepMiddle,wants as wantsMiddle,nameOf as middleName} from './server/middle-pack.mjs'
 const middleRoot=middlePath(process.env,existsSync),middlePack=await packOf(),sendMiddle=middle(middleRoot,middleName(middlePack)) // B2154
+const sendFar=farCountry(new URL('./server/far.bin',import.meta.url)) // B2422
 useElevationCache(elevationPath(process.env))
 let activeTiles=0
 const origin=process.env.PUBLIC_ORIGIN
@@ -399,6 +401,7 @@ const server=http.createServer(async(req,res)=>{
     if(path==='/here'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','no-store');return res.end(JSON.stringify(crowds(peers.values())))}
     if(path==='/depots'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(depots))} // B1790
     if(await sendMiddle(path,req,res))return // B2154
+    if(await sendFar(path,req,res))return // B2422
     if(path==='/stations'){res.setHeader('Content-Type','application/json');res.setHeader('Cache-Control','public,max-age=86400');return res.end(JSON.stringify(stations))}
     if(path==='/favicon.ico')return res.writeHead(204).end()
     const versioned=assets&&path.startsWith(assets)&&/\.(js|css|ttf|json|glb)$/.test(path)
