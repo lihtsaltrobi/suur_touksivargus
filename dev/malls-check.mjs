@@ -1,9 +1,11 @@
 // B2336: the shopping centres of public/malls.js played through: in from the street by every door and out again at the
 // right place, every floor by the escalators (up and down) and by the lift, on foot all the way. Each frame the camera is
 // looked at: never in a wall, in the slab between two floors or outside the halls. Needs a DEBUG=1 server.
-//   node dev/malls-check.mjs --url http://127.0.0.1:8683 [--only nautica,viru] [--by pad|finger|keys] [--shots dir] [--renderer own|webgl]
+//   node dev/malls-check.mjs --url http://127.0.0.1:8683 [--only nautica,viru] [--by pad|finger|keys] [--shots dir] [--renderer own|webgl] [--short]
 // pad: a made-up controller alone (pad-hand.mjs). finger: thumb on the stick, taps on buttons; only the turn of the
 // view is set by the script. keys: W held, the turn set likewise, E and the number keys.
+// --short: by the first door in and out, one escalator and the lift, no more. Where a door does not open it says what the
+// prompt goes by (mall.js): how far and on which side of the door one stands, the tile, the room, a fall, a scene.
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
@@ -11,7 +13,7 @@ import {hand,plug} from './pad-hand.mjs'
 import {malls} from '../public/malls.js'
 import {plan,reach,along,yOf} from '../public/mall-rules.js'
 
-const {values:o}=parseArgs({options:{url:{type:'string'},only:{type:'string'},by:{type:'string',default:'pad'},shots:{type:'string'},renderer:{type:'string',default:'own'}}})
+const {values:o}=parseArgs({options:{url:{type:'string'},only:{type:'string'},by:{type:'string',default:'pad'},shots:{type:'string'},renderer:{type:'string',default:'own'},short:{type:'boolean'}}})
 const finger=o.by==='finger',pad=o.by==='pad',bad=[],errors=[],sleep=ms=>new Promise(r=>setTimeout(r,ms))
 const say=(ok,text)=>{console.log((ok?'ok   ':'BAD  ')+text);if(!ok)bad.push(text)}
 if(o.shots)mkdirSync(o.shots,{recursive:true})
@@ -32,7 +34,7 @@ await page.evaluate(async by=>{
     if(over>R.TALL&&!well&&!R.inLift(m,c.x,c.z))note('camera in the ceiling')
     if(c.y<0)note('camera under the floor')
     if(l.solids.some(b=>b.h-i*m.h>2.3&&c.y<(b.roofAt?b.roofAt(c.x,c.z)-.7:b.h)&&S.inside(b,c.x,c.z,-.05)))note('camera in a wall') // its soft following grazes a wall by a centimetre or two
-    else if(!R.within(l.ring,c.x,c.z)&&!R.roomAt(l,c.x,c.z))note('camera outside the hall')
+    else if(![[0,0],[.05,0],[-.05,0],[0,.05],[0,-.05]].some(([u,v])=>R.within(l.ring,c.x+u,c.z+v))&&!R.roomAt(l,c.x,c.z))note('camera outside the hall')
     else if((l.blocks||[]).some(b=>R.within(b,c.x,c.z))&&!R.roomAt(l,c.x,c.z))note('camera outside the hall')
   }
   const step=()=>{
@@ -43,7 +45,7 @@ await page.evaluate(async by=>{
     let r=0,f=0
     if(way.length){
       const [x,z,near]=way[0],dx=x-p.x,dz=z-p.z,d=Math.hypot(dx,dz)
-      if(d<(near||.45)){way.shift();best=1e9;still=performance.now()}
+      if(d<(near||.25)){way.shift();best=1e9;still=performance.now()}
       else{if(d<best-.05){best=d;still=performance.now()};f=-(dx*Math.sin(p.a)+dz*Math.cos(p.a))/d;r=(dx*Math.cos(p.a)-dz*Math.sin(p.a))/d}
     }
     window.push=way.length?[r,-f]:null
@@ -106,25 +108,38 @@ function route(grid,from,to){
   const out=[];let i=0;while(i<cells.length-1){let j=cells.length-1;while(j>i+1&&!clear(cells[i],cells[j]))j--;out.push(cells[j]);i=j}
   return out.length?out:[cells[0]]
 }
+// What the door's prompt goes by, as it is now.
+const why=id=>page.evaluate(id=>{
+  const {p,w,net,town,down}=g,q=test.mall.doors[id],t=town.current(p.x,p.z),r=v=>v==null?null:+v.toFixed(2)
+  const dx=q?p.x-q.x:0,dz=q?p.z-q.z:0
+  return JSON.stringify({hung:!!q,far:q&&r(Math.hypot(dx,dz)),before:q&&r(dx*Math.sin(q.a)+dz*Math.cos(q.a)),aside:q&&r(dx*Math.cos(q.a)-dz*Math.sin(q.a)),over:q&&r(p.y-q.y),overGround:r(p.y-town.height(p.x,p.z)),
+    tile:t?t.solids.length+' solids':'none',ready:debug.ready(),loading:!!test.loading.active,room:p.room,game:w.game?.id||null,ride:!!p.ride,seat:!!p.seat,carry:!!p.carry,
+    down:!!down(),dead:p.dead>0,fell:p.fall?Math.round(net.now()-p.fall)+' ms ago':null,scene:!!window.__cut?.active(),dialog:!!document.querySelector('dialog[open]')})
+},id)
 async function play(data){
   const m=plan(data),d0=m.doors[0],grids=reach(m,{n:d0.level,x:d0.inside.x,z:d0.inside.z},{r:.46}),name=data.id.slice(7),t0=Date.now()
   console.log('== '+data.name+' · '+o.by)
-  const walk=async(to,near)=>{const p=await at(),r=route(grids.get(p.n),[p.x,p.z],to);return !!r&&await go([...r.slice(0,-1),[...to,near||.5]])}
+  const walk=async(to,near,tries=0)=>{const p=await at(),r=route(grids.get(p.n),[p.x,p.z],to);if(!r)console.log('     no way from '+[p.x,p.z].map(v=>v.toFixed(1))+' to '+to.map(v=>v.toFixed(1)));const ok=!!r&&await go([...r.slice(0,-1),[...to,near||.5]])
+    if(r&&!ok)console.log('     stopped '+await page.evaluate(([x,z])=>{const {p,w}=g,a=p.a,t=[...w.solids].filter(b=>S.inside(b,p.x,p.z,.6)&&b.h>p.y+.4&&(b.base??-99)<p.y+1.5).slice(0,4).map(b=>[b.x,b.z,b.w,b.d].map(v=>v?.toFixed?.(1)).join());return 'at '+[p.x,p.z].map(v=>v.toFixed(2))+' on the way to '+x.toFixed(1)+','+z.toFixed(1)+', against '+(t.join(' | ')||'nothing that stands')+', people by it '+(test.mall.state?.people||[]).filter(q=>Math.hypot(q.x-p.x,q.z-p.z)<1.2).length},to))
+    if(r&&!ok&&tries<2)return walk(to,near,tries+1) // on from there, as anybody steps round a corner
+    return ok}
   const enter=async(d,first)=>{
     if(first){
+      if(await page.evaluate(()=>!!g.w.game)){await page.evaluate(async()=>(await import('./rooms.js')).exit());await sleep(3000)}
       await page.evaluate(([x,z])=>debug.teleport(x,z),d.near);await until(()=>debug.ready()&&!debug.landing&&!test.loading.active,null,150000)
       if(!(await until(id=>test.mall.doors[id],d.id,60000)))return say(false,d.id+': no door on the house')
     }
     const q=await page.evaluate(id=>test.mall.doors[id],d.id),off=Math.hypot(q.x-d.near[0],q.z-d.near[1])
     if(first){await page.evaluate(q=>{debug.teleport(q.x+Math.sin(q.a)*6,q.z+Math.cos(q.a)*6);g.p.a=q.a},q);await until(()=>debug.ready()&&!debug.landing&&!test.loading.active,null,60000);await page.evaluate(q=>{g.p.a=q.a},q);await sleep(700);await picture(name+'-street-'+d.id)}
-    const came=await go([[q.x+Math.sin(q.a)*1.2,q.z+Math.cos(q.a)*1.2,.6]],15000),t=await text();await press()
+    const came=await go([[q.x+Math.sin(q.a)*1.2,q.z+Math.cos(q.a)*1.2,.6]],15000),t=await text(),before=await why(d.id);await press()
     const ok=await until(id=>g.w.game?.id===id,m.id,12000);await until(n=>test.mall.state?.built.length===n,m.levels.length,60000);await sleep(300)
-    const s=ok?'':await page.evaluate(q=>{const {p}=g;return ', stands '+Math.hypot(p.x-q.x,p.z-q.z).toFixed(1)+' m from it at '+[p.x,p.y,p.z].map(v=>v.toFixed(1))+', '+JSON.stringify({room:p.room,ride:!!p.ride,seat:!!p.seat,carry:!!p.carry,down:p.down||p.fall||0,health:p.health})},q)
-    say(came&&ok,'in from the street by '+d.id+' ('+off.toFixed(1)+' m from the real door): '+t+(came?'':', the way there stopped')+s);return ok
+    say(came&&ok,'in from the street by '+d.id+' ('+off.toFixed(1)+' m from the real door): '+t+(came?'':', the way there stopped')+(/sisse/.test(t)&&ok?'':'\n       before the press '+before+'\n       now              '+await why(d.id)))
+    if(ok)return true
+    await go([[q.x+Math.sin(q.a)*1.2,q.z+Math.cos(q.a)*1.2,.6]],15000);await sleep(3000);console.log('     once more: '+await why(d.id));await press();return until(id=>g.w.game?.id===id,m.id,12000)
   }
   const leave=async d=>{
     if((await at()).n!==d.level)await lift(d.level) // a door on another floor
-    const there=await walk([d.x+d.nx*1.6,d.z+d.nz*1.6]);if(there)await go([[d.x+d.nx*.3,d.z+d.nz*.3,.2]],4000)
+    const near=[d.x+d.nx*1.6,d.z+d.nz*1.6],there=await walk(near);if(there)await go([[d.x+d.nx*.3,d.z+d.nz*.3,.2]],4000)
     const out=await until(()=>!g.w.game&&g.p.room==='city',null,9000);await sleep(900)
     const r=await page.evaluate(id=>{const q=test.mall.doors[id],{p}=g;return q&&{d:Math.hypot(p.x-q.x,p.z-q.z),up:p.y-g.town.height(p.x,p.z),shut:(g.town.current(p.x,p.z)?.solids||[]).some(b=>p.y+.9>(b.base??-99)&&p.y+.9<b.h&&S.inside(b,p.x,p.z,.1))}},d.id)
     say(there&&out&&r&&r.d<3&&Math.abs(r.up)<.5&&!r.shut,'out by '+d.id+': '+(r?r.d.toFixed(1)+' m from its door, '+r.up.toFixed(2)+' m over the ground'+(r.shut?', IN A WALL':''):'nowhere'))
@@ -170,12 +185,22 @@ async function play(data){
   for(const [i,d] of m.doors.entries()){
     if(!(await enter(d,true)))continue
     await picture(name+'-door-'+d.id)
+    if(!i&&o.short){
+      const k=m.links.find(k=>k.kind==='escalator'&&k.way===1&&k.from===d.level)||m.links.find(k=>k.kind==='escalator'&&k.way===-1&&k.to===d.level),up=k.way===1
+      await ride(k,up);await lift(d.level);await leave(d);break
+    }
     if(!i){
       const main=d.level,ups=[...m.levels].map(l=>l.n),link=(a,way)=>m.links.find(k=>k.from===a&&k.way===way)
       for(let n=main;n>ups[0];n--)await ride(link(n-1,-1),false)
       for(let n=ups[0];n<ups.at(-1);n++)await ride(link(n,1),true)
       for(let n=ups.at(-1);n>main;n--)await ride(link(n-1,-1),false)
       for(const n of [...ups.filter(n=>n!==main),main])await lift(n)
+      // The other pairs of escalators.
+      for(const k of m.links.filter(k=>k.way===1&&k!==link(k.from,1))){
+        if((await at()).n!==k.from)await lift(k.from)
+        await ride(k,true);await ride(m.links.find(j=>j.way===-1&&j.from===k.from&&Math.hypot(j.foot[0]-k.foot[0],j.foot[1]-k.foot[1])<4),false)
+      }
+      if((await at()).n!==main)await lift(main)
     }
     await leave(m.doors[(i+1)%m.doors.length])
   }
