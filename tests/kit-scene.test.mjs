@@ -150,6 +150,7 @@ test('figures: bones pull the skin the same way',()=>{
     const m=new L.SkinnedMesh(g,new L.MeshBasicMaterial({side:L.DoubleSide}));m.add(bones[0]);m.position.set(1,2,3);m.bind(new L.Skeleton(bones))
     bones[1].rotation.z=.5;bones[2].rotation.x=-.7;m.updateMatrixWorld(true);m.skeleton.update();const early=[...m.skeleton.boneMatrices];m.computeBoundingBox();m.computeBoundingSphere();m.skeleton.computeBoneTexture()
     const hits=rays(L,seed).map(c=>{c.ray.origin.add(m.position);return told(c.intersectObject(m,false))}),c=m.clone();m.pose()
+    if(L===K){assert.deepEqual(m.skeleton.origin,{x:0,z:0});delete m.skeleton.origin} // B2357: a field of ours, the other library has none
     return [m,early,hits,m.skeleton.getBoneByName(''),c.skeleton===m.skeleton,m.boundingBox,m.boundingSphere]
   },'seed '+seed)
 })
