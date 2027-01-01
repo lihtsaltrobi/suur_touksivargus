@@ -1,6 +1,9 @@
 // B2394: how the kind `lights` (mission-lights.js) looks and its words: the marks on the shore with the way the nose goes, a beam out over the water from each vehicle that stands
 // right, and the ferry, which turns towards the line as it grows. Nothing to press: the beam itself says that one stands right.
-import {T,group,box,cyl,bake,dispose} from './art.js'
+import {T,group,box,bake,dispose,painted} from './art.js'
+import {hull} from './ferry-art.js'
+import {layout,sizes} from './ferry-rules.js'
+import {ready} from './vessel-model.js'
 import {halo} from './mission-isle-art.js'
 import {meshOf,list,shine} from './mission-bay.js'
 import {sample} from './mission-cast.js'
@@ -26,16 +29,14 @@ function beam(parent){
   const g=group(parent);g.add(meshOf(q,shine()));for(const s of [-1,1]){const h=halo(0xffe9b8);h.position.set(s*.62,.9,-2);h.scale.setScalar(1.7);g.add(h)}
   return g
 }
-// Two hundred people on their way home: two rows of warm windows, the bow shut, its lamps lit.
+// Two hundred people on their way home: the small island ferry as it is seen from afar (ferry-art.js), behind it a warm light from its windows, its lamps lit.
 function ferry(into){
-  const g=group(into),white=0xe9eef0,blue=0x24506f,pane=0xffd98c
-  box(g,blue,0,1.6,0,13,3.4,48);for(let i=0;i<4;i++)box(g,blue,0,1.9+i*.25,-25-i*1.5,11-i*2.6,2.9-i*.3,3);box(g,white,0,5.2,1,12.6,4,44);box(g,white,0,8.6,3,10.6,2.9,31);box(g,white,0,11.3,-9,9.4,2.5,7);cyl(g,blue,0,12.6,13,3,5,3);box(g,0xf2c94c,0,13.4,13,3.1,1,3.1)
-  for(const s of [-1,1])for(let i=0;i<13;i++){box(g,pane,s*6.33,5.7,-18+i*3,.06,1.1,1.7);if(i<9)box(g,pane,s*5.33,8.9,-10+i*3,.06,1,1.6)}
-  for(let i=0;i<5;i++)box(g,pane,-3.6+i*1.8,11.6,-12.53,1.4,1.1,.06);cyl(g,0x5e6a70,0,15,-9,.25,6,.25);bake(g,'lights:ferry')
-  for(const [c,x,y,z,k] of [[0xfff2cf,0,18,-9,7],[0xff5a4d,-6.4,10,-11,4],[0x58e08a,6.4,10,-11,4],[0xffcf80,-7,6,2,15],[0xffcf80,7,6,2,15]]){const h=halo(c);h.position.set(x,y,z);h.scale.setScalar(k);if(k>10)h.material.opacity=.3;into.add(h)}
+  const m=new T.Mesh(hull('small',4).skin,painted);m.name='lights:ferry';into.add(m);const g=group(into),pane=0xffd98c,o=layout('small'),top=o.deck+4.2
+  for(const e of [-1,1])for(let i=0;i<9;i++)box(g,pane,e*(sizes.small.beam/2+.04),top-.6,-14+i*3.5,.06,.9,1.9);bake(g,'lights:panes')
+  for(const [c,x,y,z,k] of [[0xfff2cf,0,top+9,0,7],[0xff5a4d,-6.4,top+3,-9,4],[0x58e08a,6.4,top+3,-9,4],[0xffcf80,-7,top,0,15],[0xffcf80,7,top,0,15]]){const h=halo(c);h.position.set(x,y,z);h.scale.setScalar(k);if(k>10)h.material.opacity=.3;into.add(h)}
 }
 export const lightsArts={lights({d}){
-  const marks=[],ship=group(outside);ferry(ship);let was=-1,next=0
+  const marks=[],ship=group(outside);let was=-1,next=0,made=false
   const clear=()=>{for(const k of marks)if(k){fires.delete(k.fire);dispose(k.g);dispose(k.b)}dispose(ship)}
   return {
     cast:()=>[{i:0,x:ship.position.x,z:ship.position.z}],from:()=>ship.position,
@@ -49,6 +50,7 @@ export const lightsArts={lights({d}){
         k.g.visible=!on&&distance(q)<220;k.g.mat.color.setHex(mine===2?right:mine===1?near:idle);k.g.arrow.position.z=-3.6-.35*(.5+.5*Math.sin(time*4))
       })
       const n=s.lit.filter(Boolean).length;if(was>=0&&n>was)sound.ping();was=n
+      if(!made&&ready('ships')){made=true;ferry(ship)} // its model comes the first time it is asked for
       const o=sample(0,now,0);ship.visible=!!o;if(o){ship.position.set(o.x,.1+.35*Math.sin(time*.8),o.z);ship.rotation.set(.012*Math.sin(time*.7),o.a,.035*Math.sin(time*.9))}
     },clear
   }
