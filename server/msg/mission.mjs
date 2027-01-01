@@ -56,7 +56,7 @@ function up(w,u,now){
 }
 // Out of the party for good, with what that means for its mission. p: their page, if any.
 function gone(w,o,uid,p,now){
-  up(w,w.missions.out(o,uid,p,now),now);noMission(w,uid)
+  up(w,w.missions.out(o,uid,p,now),now);noMission(w,uid);if(o.run)showBook(w,uid)
   if(w.parties.parties.has(o.id)){showParty(w,o,now);showMission(w,o)}
 }
 
@@ -236,7 +236,7 @@ export const missionField={
       d.save(party,now);return showMission(w,party)
     }
     if(o.out===true){
-      up(w,e.out(party,uid,p,now),now)
+      up(w,e.out(party,uid,p,now),now);showBook(w,uid) // B2418: the map's card says at once that it can be gone on with
       // Nobody is in it any more: it is over for the party, and each may go on from their own checkpoint.
       if(![...party.run.who.values()].some(r=>r.in))e.end(party,now)
       d.save(party,now);return showMission(w,party)

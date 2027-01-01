@@ -1,6 +1,6 @@
 // B2418: the missions in the map's panel for real: with a mouse, keys, a made-up controller and a finger, and an invitation between two pages.
 //   DEBUG=1 PORT=8900 GRAFFITI_DB=:memory: APARTMENT_DB=:memory: node server.mjs
-//   node dev/stories-check.mjs http://127.0.0.1:8900 [folder for pictures] [mouse,keys,pad,port,land,party] [renderer]
+//   node dev/stories-check.mjs http://127.0.0.1:8900 [folder for pictures] [mouse,keys,pad,again,port,land,party] [renderer]
 // The list is that of an ordinary player (the page is told that its server is no test server); the server itself begins a mission from anywhere.
 import {mkdirSync} from 'node:fs'
 import {join} from 'node:path'
@@ -35,7 +35,7 @@ async function player(name,size,touch=false){
 const shut=async m=>{ok('no errors on the page',!m.errors.length,m.errors.slice(0,3));await m.page.context().close();pages.splice(pages.indexOf(m),1)}
 const named=(m,name)=>m.page.locator('#mapSideBody button.row',{hasText:name}).first()
 try{
-  if(['mouse','keys','pad'].some(has)){
+  if(['mouse','keys','pad','again'].some(has)){
     const m=await player('Mari',[1280,800])
     if(has('mouse')){
       ok('a new story puts its mark on the map’s button',await m.ev(()=>!document.querySelector('#mapButton .dot').hidden));await m.shot('1-hud')
@@ -81,6 +81,19 @@ try{
       await stick([1,0]);ok('the stick goes over its buttons',await m.focus()==='Sulge',await m.focus());await hit(1);ok('B shuts the card first',!await m.card()&&await m.focus()==='missiooneksam')
       await hit(0);await hit(0);ok('A again: the way',await m.ev(()=>test.trip.goal?.name)==='Hiidlase eksam');await hit(4);ok('LB: to the map or the panel and back',['big','missiooneksam'].includes(await m.focus()),await m.focus())
       await hit(1);ok('B shuts the map',!await m.ev(()=>document.getElementById('atlas').open));ok('no key slipped through',await m.ev(()=>test.gamepad.held.length)===0);await m.ev(()=>{__pad.connected=false;document.body.classList.remove('padmenu')})
+    }
+    // What is kept needs a step that was really done: the second trial mission, which only a test server has, begins with a walk and a wait.
+    if(has('again')){
+      await m.ev(()=>{ms.now.debug=true});const near={x:-2578,z:-424},card=async()=>{await m.map(true);await m.press(named(m,'Proovipäev kaks'));await m.wait(600);return m.card()},put=async q=>{await m.ev(q=>debug.teleport(q.x,q.z),q);await m.until(()=>debug.ready()&&!debug.landing&&!test.loading.active,null,60000)}
+      const begin=async t=>{await m.press('#tripCard button',{hasText:t});await m.until(()=>!!test.mission.view);await m.wait(1200);await m.ev(()=>__cut.stop());return m.ev(()=>test.mission.view?.step)}
+      const leave=async()=>{await m.map(true);await m.press('#mapSideBody button',{hasText:'Lahku missioonilt'});await m.press('#mapSideBody button',{hasText:'Vajuta uuesti'});await m.until(()=>!test.mission.view);await m.map(false);await put(near)}
+      await m.map(false);await put(near)
+      let c=await card();if(c.acts[0]==='Jätka')await begin('Algusest');else await begin('Alusta')
+      await put({x:-2518,z:-484});await m.until(()=>test.mission.view?.part===1,null,20000);await put({x:-2516,z:-490});ok('a step is really done',await m.until(()=>test.mission.view?.step===1,null,60000),await m.ev(()=>[test.mission.view?.step,test.mission.view?.part,test.mission.view?.s]));await m.wait(800);await leave()
+      c=await card();ok('left half way: the card goes on or from the beginning, and says what is lost',c.acts[0]==='Jätka'&&c.acts[1]==='Algusest'&&/läheb senine koht kaduma/.test(c.text),c);await m.shot('12-again');ok('Jätka: at the step it was',await begin('Jätka')===1);await m.wait(500);await leave()
+      await card();ok('Algusest: from the first step',await begin('Algusest')===0);await leave()
+      await m.map(true);const g=m.page.locator('#mapSideBody button.row[data-start=story]').first();ok('Kuldne Tõuks has its chapters in the panel',await g.count()===1,await m.ev(()=>test.mapPanel.text().split('Kuldne Tõuks').pop().split('\n').slice(0,9)))
+      if(await g.count()){await g.scrollIntoViewIfNeeded();await m.press(g);await m.wait(900);c=await m.card();ok('and its next place opens as a card',c?.acts.includes('Näita teed'),c);await m.shot('13-golden');await m.press('#tripCard button',{hasText:'Näita teed'});ok('with the way there',await m.ev(()=>!!test.trip.goal))}
     }
     await shut(m)
   }

@@ -165,7 +165,7 @@ test('a restart: the same step at its checkpoint, what was done stays done, no p
   assert.ok(h.run(300e3,()=>!!x.view?.result));for(const q of [x,y]){assert.equal(q.ends.length,1);assert.equal(q.ends[0].euros,120)};h.close();g.done()
 })
 test('left unfinished, one goes on from one\'s own checkpoint later',()=>{
-  const g=world(),[a]=party(g,1);assert.ok(g.run(200e3,()=>a.view.step===2));a.ask({mission:{out:true}},400);assert.equal(a.view.result,'left');g.run(M.show+500)
+  const g=world(),[a]=party(g,1);assert.ok(g.run(200e3,()=>a.view.step===2));a.ask({mission:{out:true}},400);assert.equal(a.view.result,'left');assert.equal(a.book.kept.proov,2,'B2418: told at once, not after a reload');g.run(M.show+500)
   put(a,missionOf('proov').start.x,missionOf('proov').start.z);a.ask({mission:{start:'proov'}},60e3);assert.equal(a.view.step,2);assert.ok(g.run(300e3,()=>!!a.view?.result));assert.equal(a.ends[0].euros,120);assert.deepEqual(a.book.kept,{});g.done()
 })
 test('nobody near for long: it stops, unpaid',()=>{
