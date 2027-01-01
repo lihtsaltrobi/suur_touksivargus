@@ -4,6 +4,7 @@ import './hike-art.js'
 import './hike-plants.js'
 import {G,onFrame,onPrompt,testApi,ask,p,w,ui,town,down,seldom,phoneApp} from './game.js'
 import {toast,mapMarks} from './hud.js'
+import {mapPaint} from './map-view.js'
 import {ping} from './sound.js'
 import {puff} from './puffs.js'
 import {releaseMouse} from './input.js'
@@ -15,13 +16,20 @@ import {shelve,has} from './nature-book.js'
 import {books,cap} from './nature-rules.js'
 
 const KEY='rajad'
-let state={},owner,was=null,told=false,warned=-99,sunk=0
+let state={},owner,was=null,told=false,warned=-99,sunk=0,rolled=0
 function load(){const name=p.name||'';if(owner===name&&!named.stale(KEY))return;owner=name;state=named.load(KEY,name,v=>R.clean(v),()=>({}))}
 const save=()=>named.save(KEY,owner,state)
 const of=t=>state[t.id]??={been:'0'.repeat(R.legs(t)),done:false,read:[]}
 const have=t=>state[t.id]||{been:'',done:false,read:[]}
 for(const t of R.trails)mapMarks.push({x:t.head.x,z:t.head.z,color:0x3c8a4a,icon:'R',label:t.name})
 
+// On the big map the way itself, from where a metre is not lost in the line.
+mapPaint.push((c,X,Y,scale)=>{
+  if(scale<.05)return
+  c.save();c.strokeStyle='#d9b27a';c.lineWidth=Math.max(2,Math.min(5,2*scale));c.lineJoin='round'
+  for(const t of R.trails){if(X(t.box[2],0)<0||X(t.box[0],0)>c.canvas.width||Math.max(Y(0,t.box[1]),Y(0,t.box[3]))<0||Math.min(Y(0,t.box[1]),Y(0,t.box[3]))>c.canvas.height)continue;c.beginPath();for(const [x,z] of t.points)c.lineTo(X(x,z),Y(x,z));c.stroke()}
+  c.restore()
+})
 const free=()=>p.room==='city'&&!w.game&&!p.seat&&!p.ride&&!down()&&!G.passenger
 const percent=t=>Math.floor(R.share(t,have(t).been)*100)
 const km=m=>(m/1000).toFixed(1).replace('.',',')+' km'
@@ -31,7 +39,8 @@ onFrame(493.85,dt=>{
   if(p.ride){
     was=null
     // Driven against the edge of the boardwalk.
-    if(G.elapsed>warned+20&&!G.flying&&Math.abs(p.speed||0)<2.5&&(G.keys?.forward||p.moving)&&h.pieces.some(q=>{const a=Math.max(0,Math.min(q.l,(p.x-q.x)*q.dx+(p.z-q.z)*q.dz));return Math.hypot(p.x-q.x-q.dx*a,p.z-q.z-q.dz*a)<q.half+3})){warned=G.elapsed;toast('Laudtee on jalakäijatele. Jäta sõiduk siia.')}
+    const pace=Math.abs(p.speed||0),stopped=rolled>1.2&&pace<rolled*.6;rolled=pace
+    if(stopped&&G.elapsed>warned+20&&h.pieces.some(q=>{const a=Math.max(0,Math.min(q.l,(p.x-q.x)*q.dx+(p.z-q.z)*q.dz));return Math.hypot(p.x-q.x-q.dx*a,p.z-q.z-q.dz*a)<q.half+3})){warned=G.elapsed;toast('Laudtee on jalakäijatele. Jäta sõiduk siia.')}
     return
   }
   if(!free()){was=null;return}

@@ -5,6 +5,7 @@ import {halls} from './mayors.js'
 import {mapNames} from './addresses.js'
 import {nearby} from './rail.js'
 import {areas as skiAreas} from './ski.js'
+import {trails} from './hike-rules.js'
 import {draft as airfield} from './airfield.js'
 import {local} from './city.js'
 import {frozen} from './sea.js'
@@ -111,6 +112,13 @@ export function mapView(w,city,plugins,toast){
       c.lineWidth=Math.max(2.4,2.4/scale);c.strokeStyle='#262437';c.stroke()
       c.setLineDash([4,3]);c.lineWidth=Math.max(1.05,1.1/scale);c.strokeStyle='#fff4db';c.stroke()
       c.restore()
+    }
+    // B2321: the trails: their boardwalk in the colour of the boards, the rest of the way thin and dotted.
+    for(const t of trails){
+      if(x<t.box[0]-3000||x>t.box[2]+3000||z<t.box[1]-3000||z>t.box[3]+3000)continue
+      c.strokeStyle='#d9b27a';c.lineWidth=Math.max(2,2/scale)
+      for(const s of t.spans){const on=s.kind==='boards';c.setLineDash(on?[]:[5,5]);c.beginPath();for(let i=0;i<t.points.length;i++)if(t.at[i]>=s.a-.01&&t.at[i]<=s.b+.01)c.lineTo(...t.points[i]);c.stroke()}
+      c.setLineDash([])
     }
     // Pistes in snow white, lifts as dark lines.
     for(const a of skiAreas)if(Math.abs(a.x-x)<3000&&Math.abs(a.z-z)<3000){

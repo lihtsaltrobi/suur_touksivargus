@@ -7,7 +7,7 @@ import {project} from './projection.js'
 // Deck: how far its top lies over the ground and over water, the step between two heights along it, and how far past its edge it still carries a foot.
 export const UP=.3,OVER=.26,STEP=3,LIP=.12
 export const SINK=.17 // how deep a foot goes into the bog
-export const STAIR={wide:1.15,run:3.4,rise:2.45,land:1.15,tread:.3,rail:1.02}
+export const STAIR={wide:1.3,run:3.4,rise:2.45,land:1.55,tread:.3,rail:1.02}
 export const REACH=30,READ=2.7
 const nearest=(points,at,x,z)=>{
   let best=null,d=Infinity
@@ -24,7 +24,7 @@ const turnOf=(dx,dz)=>Math.atan2(-dz,dx) // rotation.y that lays +x along dx,dz
 function build(f){
   const raw=lines[f.id];if(!raw)throw Error('no line for '+f.id+': node tools/fetch-hikes.mjs '+f.id)
   const points=raw.line.map(project),at=[0];for(let i=1;i<points.length;i++)at.push(at[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]))
-  const t={...f,points,at,length:at.at(-1)},near=(x,z)=>nearest(points,at,x,z)
+  const t={...f,points,at,box:boxOf(points),length:at.at(-1)},near=(x,z)=>nearest(points,at,x,z)
   t.near=near;t.round=Math.hypot(points[0][0]-points.at(-1)[0],points[0][1]-points.at(-1)[1])<25
   t.place=d=>{d=Math.max(0,Math.min(t.length,d));let i=1;while(i<points.length-1&&at[i]<d)i++;const [a,b]=points[i-1],l=at[i]-at[i-1]||1,f=(d-at[i-1])/l,dx=points[i][0]-a,dz=points[i][1]-b;return {x:a+dx*f,z:b+dz*f,dx:dx/l,dz:dz/l,at:d}}
   t.spans=raw.kinds.map(([i,kind],k)=>({kind,a:at[i],b:k+1<raw.kinds.length?at[raw.kinds[k+1][0]]:t.length}))
@@ -67,8 +67,9 @@ function towerOf(t,o){
   // Flight k: the lane it lies in and which way it climbs. The last one ends at the platform's own end.
   w.flights=Array.from({length:n},(_,k)=>({k,lane:lanes>1?k%2?0:1:0,dir:k%2?-1:1,y0:k*w.rise,y1:(k+1)*w.rise}))
   w.laneAt=i=>[o.size/2+i*STAIR.wide,o.size/2+(i+1)*STAIR.wide]
-  const a=t.near(w.x,w.z),[ex,ez]=w.to(0,front+.1),wide=t.deckAt(q.at).wide
-  w.link=[pieceOf({x:a.x,z:a.z},{x:ex,z:ez},{wide:Math.max(wide,1.5),lay:'across'},t.id)]
+  // The way in: to the foot of the stairs, past the open end of the lowest flight.
+  const [ex,ez]=w.to(-(STAIR.run+STAIR.land)/2,front+.1),a=t.near(ex,ez),wide=t.deckAt(q.at).wide
+  w.link=[pieceOf({x:a.x,z:a.z},{x:ex,z:ez},{wide:Math.max(Math.min(wide,1.5),1.1),lay:'across'},t.id)]
   w.reach=Math.hypot(half,Math.max(front,-w.back))+.5
   return w
 }
@@ -158,13 +159,6 @@ export function clean(v){
     const been=typeof o.been==='string'&&/^[01]*$/.test(o.been)?o.been.padEnd(legs(t),'0').slice(0,legs(t)):'0'.repeat(legs(t))
     out[t.id]={been,done:o.done===true,read:Array.isArray(o.read)?[...new Set(o.read.filter(i=>Number.isInteger(i)&&i>=0&&i<t.boards.length))]:[]}
   }
-  return out
-}
-// Two keepings of one player into one.
-export function merge(a,b){
-  const A=clean(a),B=clean(b),out={}
-  for(const t of trails){const p=A[t.id],q=B[t.id];if(!p&&!q)continue;if(!p||!q){out[t.id]=p||q;continue}
-    out[t.id]={been:[...p.been].map((c,i)=>c==='1'||q.been[i]==='1'?'1':'0').join(''),done:p.done||q.done,read:[...new Set([...p.read,...q.read])]}}
   return out
 }
 // An OSM way of the tile that our deck stands for: it is not drawn as a paved bridge.

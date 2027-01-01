@@ -86,33 +86,38 @@ function stops(t,w,base){
   const F=w.floor,V=w.size/2,[o0,o1]=end.dir>0?[-w.half,r]:[-r,w.half]
   level(-w.half,w.back,w.half,w.back,F);for(const e of [-1,1])level(e*w.half,w.back,e*w.half,V,F);level(o0,V,o1,V,F)
   for(const u of [-w.half+.1,0,w.half-.1])for(const v of [w.back+.1,V-.02]){const [x,z]=w.to(u,v);t.props.push(post(x,z,.13,base+(u?F:F-.3)))}
+  for(const u of [-w.half+.06,w.half-.06]){const [x,z]=w.to(u,w.front-.06);t.props.push(post(x,z,.1,base+STAIR.rail))}
 }
 // Contiguous pieces as lines, so that the planks run on over their seams.
 function runs(list){const out=[];for(const p of list){const l=out.at(-1),e=l?.line.at(-1);if(l&&l.half===p.half&&l.lay===p.lay&&Math.hypot(e[0]-p.x,e[1]-p.z)<.02)l.line.push([p.u,p.v]);else out.push({half:p.half,lay:p.lay,line:[[p.x,p.z],[p.u,p.v]]})}return out}
 
-// A pine of the bog: a hundred years old and no taller than a door. Crooked, its needles in tufts at the ends.
-const NEEDLE=[0x4c6239,0x586b3c,0x435a38],BARK=0x7b5a41
-export function bogPine(s,x,y,z,tall,r,snow){
-  s.frame(x,y,z,r()*6.3);const lean=(r()-.5)*.5,m=[lean*.6*tall,tall*.45,(r()-.5)*.25*tall],e=[lean*tall*.5,tall*.9,m[2]*.4],w=.022+.028*tall
-  s.pole(BARK,[0,-.15,0],m,w,4,.85);s.pole(BARK,m,e,w*.7,3)
-  const n=tall>1.3?5:3
+// A pine of the bog: a hundred years old and not much taller than a door. A bent stem, and needles in round tufts all the way up. far: fewer corners.
+const NEEDLE=[0x5a6f3a,0x6a7a3c,0x4c6236,0x75803e],BARK=0x6e5644
+export function bogPine(s,x,y,z,tall,r,snow,far=false){
+  s.frame(x,y,z,r()*6.3);const lean=(r()-.5)*.4,m=[lean*.5*tall,tall*.5,(r()-.5)*.2*tall],e=[lean*tall*.4,tall*.92,m[2]*.3],w=.02+.022*tall
+  s.pole(BARK,[0,-.15,0],m,w,far?3:4,.85);if(!far)s.pole(BARK,m,e,w*.65,3)
+  const n=far?3:Math.round(4+Math.min(4,tall*1.3)),sides=far?4:5,wide=tall*(.2+.08*r())
   for(let i=0;i<n;i++){
-    const last=i===n-1,f=.42+.5*i/n,a=i*2.4+r(),R=last?0:tall*(.34-.05*i)*(.7+.5*r()),q=tall*(last?.24:.2)*(.8+.4*r()),c=[last?e[0]:m[0]+Math.cos(a)*R,last?e[1]:tall*f+.1,last?e[2]:m[2]+Math.sin(a)*R],C=NEEDLE[Math.floor(r()*3)]
-    if(!last)s.pole(BARK,[m[0]*(f/.5),tall*(f-.08),m[2]*(f/.5)],c,.016,3,.8)
-    // A tuft: a flat eight-sided bun of two cones.
-    const P=Array.from({length:5},(_,k)=>{const b=k*1.257+a;return [c[0]+Math.cos(b)*q*(.8+.4*r()),c[1]-.02,c[2]+Math.sin(b)*q*(.8+.4*r())]}),top=[c[0],c[1]+q*.75,c[2]],low=[c[0],c[1]-q*.35,c[2]]
-    for(let k=0;k<5;k++){const o=P[(k+1)%5];s.tri(P[k],top,o,snow?K.colours.snow:C,.86+.3*r());s.tri(P[k],o,low,C,.66)}
+    // From a third of the way up to the top, narrower above; each tuft a little off the stem.
+    const f=i/(n-1),h=tall*(.34+.6*f),a=i*2.4+r(),R=i===n-1?0:wide*(1.15-.75*f)*(.7+.5*r()),q=tall*(far?.27:.2)*(1.1-.35*f)*(.8+.4*r()),sx=f<.6?m[0]*f/.6:e[0],sz=f<.6?m[2]*f/.6:e[2],c=[sx+Math.cos(a)*R,h,sz+Math.sin(a)*R],C=NEEDLE[Math.floor(r()*4)]
+    if(!far&&R>.12)s.pole(BARK,[sx,h-.12*tall,sz],c,.014,3,.8)
+    const P=Array.from({length:sides},(_,k)=>{const b=k*2*Math.PI/sides+a,o=q*(.8+.4*r());return [c[0]+Math.cos(b)*o,c[1]+(r()-.5)*q*.3,c[2]+Math.sin(b)*o]}),top=[c[0]+(r()-.5)*q*.4,c[1]+q*.8,c[2]],low=[c[0],c[1]-q*.45,c[2]]
+    for(let k=0;k<sides;k++){const o=P[(k+1)%sides];s.tri(P[k],top,o,snow&&k%3?K.colours.snow:C,.86+.34*r());s.tri(P[k],o,low,C,.66)}
   }
 }
-// The pines of the bog's cells on this tile, fewer far from the trail, in its sheet: no draw call of their own.
+// Pines stand in belts with open moss between them: a slow wave over the bog, 0 open to 1 thick.
+const belt=(x,z)=>{const v=.5+.28*Math.sin(x/37+Math.sin(z/53)*1.7)+.28*Math.sin(z/29+Math.sin(x/61)*2.1);return Math.max(0,Math.min(1,v))}
+// The pines of the bog's cells on this tile, fewer and plainer far from the trail, in its sheet: no draw call of their own.
 function* pines(t,s,ground,snow){
   for(let j=0;j<30;j++)for(let i=0;i<30;i++){
     if(+t.cover?.[j*30+i]!==BOG)continue
     const X=t.x-150+i*10,Z=t.z-150+j*10,r=K.random((X*7919^Z*104729)>>>0||1);r();r()
-    if(r()>(nearTrail(t,X+5,Z+5,90)?.42:.2))continue
-    const x=X+1+8*r(),z=Z+1+8*r(),tall=.7+1.5*r()*r()+.5*r()
-    if(waterbed(t,x,z)||waterbed(t,x+1.2,z)||waterbed(t,x-1.2,z)||among(t.keep,x,z)||waysBy(t.ways,x,z).some(w=>nearer(w.line,x,z,w.width/2+1)))continue
-    bogPine(s,x,ground(x,z),z,tall,r,snow);if(tall>1.4)t.props.push(post(x,z,.12,ground(x,z)+tall*.8))
+    const close=nearTrail(t,X+5,Z+5,75),thick=belt(X,Z),n=Math.floor((close?2.6:1)*thick+r())
+    for(let k=0;k<n;k++){
+      const x=X+.5+9*r(),z=Z+.5+9*r(),tall=.7+(.8+2.1*thick)*r()
+      if(waterbed(t,x,z)||waterbed(t,x+.9,z)||waterbed(t,x-.9,z)||among(t.keep,x,z)||waysBy(t.ways,x,z).some(w=>nearer(w.line,x,z,w.width/2+1)))continue
+      bogPine(s,x,ground(x,z),z,tall,r,snow,!close);if(tall>1.5)t.props.push(post(x,z,.12,ground(x,z)+tall*.8))
+    }
     if(late())yield
   }
 }

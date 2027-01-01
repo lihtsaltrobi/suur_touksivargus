@@ -13,7 +13,7 @@ import * as K from './old-farm-kit.js'
 import {sheetMesh} from './vargamae-art.js'
 import {onDeck} from './hike-ground.js'
 
-export const CELL=1.5,far=[34,30,22,14],MOST=420,WOOD=15
+export const CELL=1.35,far=[40,34,24,15],MOST=560,WOOD=15
 const leaf=(s,x,y,z,a,l,w,up,c,k=1)=>{const u=Math.cos(a),v=Math.sin(a);s.tri([x-v*w,y,z+u*w],[x+v*w,y,z-u*w],[x+u*l,y+up,z+v*l],c,k);s.tri([x+v*w,y,z-u*w],[x-v*w,y,z+u*w],[x+u*l,y+up,z+v*l],c,k*.8)}
 const dome=(s,R,h,c,c2,n=7)=>{const r=s.r,A=Array.from({length:n},(_,i)=>{const a=i*2*Math.PI/n,q=R*(.8+.4*r());return [Math.cos(a)*q,-.06,Math.sin(a)*q]}),B=A.map(([x,,z])=>[x*.62,h*(.75+.3*r()),z*.62]);for(let i=0;i<n;i++){const j=(i+1)%n;s.quad(A[j],A[i],B[i],B[j],i%3?c:c2,.8+.3*r());s.tri(B[j],B[i],[0,h*1.08,0],i%2?c:c2,.95+.2*r())}}
 const bush=(s,n,R,h,c,k=1)=>{for(let i=0;i<n;i++){const a=i*2.4,d=R*Math.sqrt((i+.3)/n),x=Math.cos(a)*d,z=Math.sin(a)*d,y=h*(.55+.5*s.r())*(1-.35*d/R);for(let j=0;j<3;j++)leaf(s,x,y*.35,z,a+j*2.1+s.r(),.13+.05*s.r(),.055,y*.65,Array.isArray(c)?c[(i+j)%c.length]:c,k*(.8+.4*s.r()))}}
@@ -42,7 +42,7 @@ export function pick(mix,i,j){
   return null
 }
 // Of the cells at d metres, those with a lot under this are shown; 1 close by.
-export const shown=(d,most)=>d<most*.35?1:Math.max(0,1-(d-most*.35)/(most*.65))**1.5
+export const shown=(d,most)=>d<most*.4?1:Math.max(0,1-(d-most*.4)/(most*.6))**1.3
 
 const meshes=new Map(),cells=new Map();let season='',at=null,job=null,drawn=0
 function meshOf(kind){

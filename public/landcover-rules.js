@@ -7,7 +7,7 @@ export const NONE=0,FOREST=1,SCRUB=2,MEADOW=3,OPEN=4,FIELD=5,YARD=6,WETLAND=7,PA
 // The painted ground's colours (B1714, ground-paint-rules.js) and, faded, a tint over the aerial photo. B1712: the palette's grass (docs/art-direction.md,
 // at most 45 % saturated; the light gives the shade): lawn, the woodland floor under a forest and scrub, dry grass on a
 // field and a wetland.
-export const LAWN=0x7c9e58,WOODLAND=0x56794a,DRY=0xa5a46c,HEATH=0x67663f // B2321: the heather and brown moss of a bog
+export const LAWN=0x7c9e58,WOODLAND=0x56794a,DRY=0xa5a46c,HEATH=0x6e6440 // B2321: the heather and brown moss of a bog
 export const ground=[LAWN,WOODLAND,WOODLAND,LAWN,LAWN,DRY,LAWN,DRY,LAWN,HEATH]
 // Per cell: chance of a tree, chance of a bush, the share of spruce among the trees and how tall they grow.
 const growth=[
