@@ -23,10 +23,10 @@ const FAR=220
 const cone=(g,r,h,y,z=0)=>spire(g,0x2f6b3c,0,y+h/2-.1,z,r*2,h,r*2)
 // A flat ring on the ground round a place; full: how much of it is bright (0 to 1).
 export function ring(o,r,color=0xffd34d){
-  const g=group(outside,o.x,floor(o.x,o.z)+.06,o.z),mat=new T.MeshBasicMaterial({color,transparent:true,opacity:.75,depthWrite:false,side:T.DoubleSide})
+  const g=group(outside,o.x,floor(o.x,o.z,o.up&&o.up+12)+.06,o.z),mat=new T.MeshBasicMaterial({color,transparent:true,opacity:.75,depthWrite:false,side:T.DoubleSide})
   const m=new T.Mesh(new T.RingGeometry(r-.16,r,48),mat);m.rotation.x=-Math.PI/2;g.add(m)
   let next=0
-  return {g,mat,draw(now){g.visible=distance(o)<FAR;if(now>next){next=now+700;g.position.y=floor(o.x,o.z)+.06}},clear(){dispose(g)}} // the ground may come later than the ring
+  return {g,mat,draw(now){g.visible=distance(o)<FAR;if(now>next){next=now+700;g.position.y=floor(o.x,o.z,o.up&&o.up+12)+.06}},clear(){dispose(g)}} // the ground may come later than the ring
 }
 const rings=(list,r,color)=>{const l=list.map(o=>ring(o,o.r||r,color));return {l,draw:now=>l.forEach(q=>q.draw(now)),clear:()=>l.forEach(q=>q.clear())}}
 // Small things by name (a part's `thing`); a new one is a line here.

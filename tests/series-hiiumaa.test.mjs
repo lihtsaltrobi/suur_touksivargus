@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {world,party} from './mission-world.mjs'
 import {missionOf} from '../public/missions.js'
 import {pick} from '../dev/mission-bot.mjs'
-import {alongWay,claimOf} from '../public/mission-isle.js'
+import {alongWay,claimOf,beam,L,sail,steersBy,coastAt,aground,fromBay} from '../public/mission-isle.js'
 import {lineOf,onLine} from '../public/mission-firm.js'
 import {lineOf as said} from '../public/scene-rules.js'
 
@@ -47,4 +47,43 @@ for(const [name,n,tee] of [['alone, by the road',1,'ei'],['alone, by the short c
     assert.equal(all[0].view.result,'won');assert.equal(seen.has('raba'),tee==='usun');assert.equal(all[0].view.chose.tee,tee)
     const min=(g.now-t)/60e3;if(process.env.SAY)console.log('eksam',name,min.toFixed(1)+' min');assert.ok(min>5&&min<16,min)
   }finally{delete pick.tee;g.done()}
+})
+
+const sea=missionOf('tuli').steps.find(s=>s.id==='vale').do[0],here={m:1,x:sea.lamp.x,z:sea.lamp.z,y:88,near:true,up:true,room:'city'}
+test('a ship follows the light ahead of it, slowly; without one it goes its own way, and a false one draws it in',()=>{
+  const run=(aim,fire,secs=20)=>{const o={u:-400,v:420,h:Math.PI/2};for(let t=0;t<secs;t+=.25)sail(o,aim&&{u:o.u+aim[0],v:o.v+aim[1]},fire,.25);return o}
+  assert.ok(run([90,90]).v>run(null).v+60);assert.ok(run([90,-90]).v<run(null).v-60);assert.ok(run(null,[-40,5]).v<run(null).v-60)
+  assert.ok(run([90,60],[-40,5]).v<run([90,60]).v-20,'the false light pulls also at who follows the true one')
+  const o={u:0,v:0,h:0,w:0};sail(o,{u:100,v:0},null,.25);assert.ok(Math.abs(o.h)<.05,'a ship has weight')
+  assert.equal(steersBy({u:0,v:0,h:0},{u:0,v:-200},null),0,'behind it nobody sees the light');assert.equal(steersBy({u:0,v:0,h:0},{u:0,v:500},[1,1]),2,'too far')
+})
+test('the lamp is taken at the top only, turns no faster than it can, and is let go of by who climbs down',()=>{
+  const s=beam.begin(sea,{now:0});assert.equal(beam.act(s,sea,{...here,y:61},{do:'take'},0),'far');assert.equal(beam.act(s,sea,here,{do:'take'},0),'ok');assert.equal(beam.act(s,sea,{...here,m:2},{do:'take'},0),'taken')
+  const was={...s.aim};beam.act(s,sea,here,{do:'aim',i:600,k:400},500);assert.ok(Math.hypot(s.aim.u-was.u,s.aim.v-was.v)<=L.fast*.5+1);beam.act(s,sea,{...here,m:2},{do:'aim',i:0,k:0},900);for(const i of [NaN,'1',null])beam.act(s,sea,here,{do:'aim',i,k:0},900);assert.ok(Number.isFinite(s.aim.u)&&s.aim.u<was.u+L.fast)
+  beam.tick(s,sea,[{...here,y:70}],1000,.25);assert.equal(s.by,0)
+})
+test('the light on the false one chases it off; on the shore it is put out by hand; two can part and come back',()=>{
+  const s=beam.begin(sea,{now:0}),two={...here,m:2,x:sea.foot.x,z:sea.foot.z,y:60};beam.act(s,sea,here,{do:'take'},0)
+  const f=s.at;s.aim={u:sea.fire[f][0],v:sea.fire[f][1]};let t=100;for(;t<2500&&s.out<=t;t+=250)beam.tick(s,sea,[here],t,.25);assert.ok(s.out>t&&s.at!==f)
+  assert.equal(beam.act(s,sea,two,{do:'down'},t),'none','alone nobody leaves the lamp');beam.tick(s,sea,[here,two],t,.25);assert.equal(beam.act(s,sea,two,{do:'down'},t),'ok')
+  assert.deepEqual(beam.tick(s,sea,[here,two],t,.25).bring,[{m:2,to:sea.shore}]);const now=s.out+1,p=fromBay(sea,...sea.fire[s.at]);assert.equal(beam.act(s,sea,{...two,...sea.lamp},{do:'douse'},now),'far')
+  assert.equal(beam.act(s,sea,{...two,...p},{do:'douse'},now),'ok');assert.ok(s.out>=now+L.doused);assert.equal(beam.act(s,sea,{...two,...p},{do:'up'},now),'ok')
+})
+test('every place of the false light is on dry land within reach, and every ship begins in deep water',()=>{
+  for(const [u,v] of sea.fire)assert.ok(v<coastAt(sea,u)-4,u+' '+v);for(const [u,v] of L.start)assert.equal(aground(sea,{u,v}),false)
+  for(const [u,v] of sea.way)assert.equal(aground(sea,{u,v}),false,'the safe way '+u)
+})
+for(const n of [1,2,6])test('„Tuli vales kohas“ by '+n,()=>{
+  const g=world();g.pace=4.7;const all=party(g,n,null,missionOf('tuli').start)
+  try{
+    all[0].ask({mission:{start:'tuli'}},400);assert.ok(all[0].view,JSON.stringify(all[0].errors))
+    const seen=new Set(),t=g.now;let down=0,out=0
+    assert.ok(g.run(30*60e3,()=>{const v=all[0].view;if(v)seen.add(missionOf('tuli').steps[v.step].id+'/'+v.try);if(v?.s?.away)down++;out=Math.max(out,v?.s?.out||0);return !!v?.result}),'stuck at '+[...seen]+' '+JSON.stringify(all[0].view?.s))
+    const min=(g.now-t)/60e3;if(process.env.SAY)console.log('tuli',n,min.toFixed(1)+' min',[...seen].join(' '));assert.equal(all[0].view.result,'won');assert.ok(min>5&&min<16,min);assert.equal(down>0,n>1,'somebody was on the shore')
+  }finally{g.done()}
+})
+test('a lamp held wrong: the ship runs aground, and it begins again with that ship, milder',()=>{
+  const g=world(),[a]=party(g,1,null,missionOf('tuli').start);a.ask({mission:{start:'tuli'}},400);pick.beam='wrong'
+  try{assert.ok(g.run(600e3,()=>a.view?.try===2&&!a.view.again&&!!a.view.s));assert.ok(a.view.s.ease>0)}finally{delete pick.beam}
+  assert.ok(g.run(900e3,()=>a.view?.result==='won'));g.done()
 })

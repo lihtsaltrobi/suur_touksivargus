@@ -23,7 +23,7 @@ import {polite} from './mission-polite.js'
 import {roll,watch} from './mission-snow.js'
 import {ambush,tail} from './mission-firm.js' // B2109
 import {guard,gust,sweep} from './mission-clean.js' // B2111
-import {doubt} from './mission-isle.js' // B2394
+import {doubt,beam} from './mission-isle.js' // B2394
 import {swap as change,blink,stray,haul,hide,answer} from './mission-tricks.js' // B2014
 const slack=2.5,r1=n=>Math.round(n*10)/10
 const at=q=>Number.isFinite(q?.x)&&Number.isFinite(q?.z)
@@ -31,12 +31,12 @@ const spotsBad=(list,n)=>!Array.isArray(list)||!list.every(at)?'places':list.len
 const some=(...l)=>l.filter(Boolean)
 const swap=(s,k,v)=>s[k]===v||JSON.stringify(s[k])===JSON.stringify(v)?false:(s[k]=v,true)
 
-// Somebody (or with all: everybody at the mission) gets to a place. {at:{x,z}, r, all?, ride?: in this vehicle (B2014)}
+// Somebody (or with all: everybody at the mission) gets to a place. B2394: `up` of `at` here and of `to` of a carry: no lower than that (a tower). {at:{x,z}, r, all?, ride?: in this vehicle (B2014)}
 const reach={
   faults:d=>some(!at(d.at)&&'at',!(d.r>=3)&&'r'),
   begin:()=>({in:[]}),
   tick(s,d,list){
-    const up=list.filter(q=>q.up&&!q.ai),there=up.filter(q=>gap(q,d.at)<=d.r&&(!d.ride||q.ride===d.ride)).map(q=>q.m),news=swap(s,'in',there)
+    const up=list.filter(q=>q.up&&!q.ai),there=up.filter(q=>gap(q,d.at)<=d.r&&(!d.at.up||q.y>=d.at.up)&&(!d.ride||q.ride===d.ride)).map(q=>q.m),news=swap(s,'in',there)
     return {news,done:there.length>0&&(!d.all||up.filter(q=>q.near&&!q.away).every(q=>there.includes(q.m)))}
   },
   places:(s,d)=>[{...d.at,r:d.r}],view:s=>({in:s.in})
@@ -68,7 +68,7 @@ const carry={
       if(!q.near){lay(t,d.items[i]);news=true;return}
       if(d.gentle&&dt){t.v=(t.v||0)*.7+Math.min(12,gap(q,t)/dt)*.3;if(t.v>d.gentle){lay(t,d.items[i]);t.v=0;s.bad=(s.bad||0)+1;news=true;env?.quip?.('drop');return}}
       t.x=q.x;t.z=q.z
-      if(gap(q,d.to)<=d.to.r){t.by=0;t.home=true;news=true}
+      if(gap(q,d.to)<=d.to.r&&(!d.to.up||q.y>=d.to.up)){t.by=0;t.home=true;news=true}
     })
     return {news,done:s.items.every(t=>t.home)}
   },
@@ -239,4 +239,4 @@ const choose={
   left(s,d,q){if(!(q.m in s.votes))return false;delete s.votes[q.m];return true},
   places:()=>[],view:s=>({votes:s.votes,until:s.until,...s.lead&&{lead:s.lead},...s.no.length&&{no:s.no}})
 }
-export const kinds={reach,carry,hold,wave,escape,use,choose,fight,sneak,chase,swap:change,blink,stray,haul,hide,answer,polite,roll,watch,aisle,ambush,tail,guard,gust,sweep,doubt}
+export const kinds={reach,carry,hold,wave,escape,use,choose,fight,sneak,chase,swap:change,blink,stray,haul,hide,answer,polite,roll,watch,aisle,ambush,tail,guard,gust,sweep,doubt,beam}

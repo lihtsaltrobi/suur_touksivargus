@@ -4,7 +4,8 @@ import {missionOf} from '../public/missions.js'
 import {states,turned} from '../public/mind-rules.js'
 import {headingTo} from '../public/facing.js'
 import {W,litter,has} from '../public/mission-clean.js' // B2111
-import {alongWay,claimOf} from '../public/mission-isle.js' // B2394
+import {alongWay,claimOf,toBay,fromBay,lead} from '../public/mission-isle.js' // B2394
+import {towers,local,at,along,gate,besideLamp,STAIR} from '../public/lighthouse-rules.js'
 import {onLine,lineOf} from '../public/mission-firm.js'
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
@@ -39,6 +40,23 @@ function play(v,m,me,mates,now,foes,of){
   const lies=v.who.find(q=>q.down&&(!q.help||q.help.by===m)&&mates.get(q.m))
   if(lies&&d.kind!=='escape'&&d.kind!=='chase'){const o=mates.get(lies.m);return {to:o,near:1.5,...gap(me,o)<2&&!lies.help&&{act:say({help:lies.m})}}}
   const go=(o,near=.5)=>({to:o,near})
+  // B2394: up a lighthouse. A page (real) climbs the stair, turn by turn; the others are simply said to be up there.
+  const climb=o=>{
+    const w=towers.find(w=>gap(w,o)<6);if(!w||!me.real)return {...go(o,1),y:o.up+5}
+    const top=besideLamp(w);if(me.y>=o.up+w.h*.2)return go(top,.3)
+    const [u,v]=local(w,me.x,me.z),r=Math.hypot(u,v);if(r>1.75)return go(Math.abs(u)>.5&&v<w.way+2?at(w,Math.sign(u)*(w.way+3),w.way+3):Math.abs(u)>.4?at(w,0,w.way+2.5):at(w,0,1.2),.35)
+    const q=Math.atan2(u,v)+.5;return {...go(at(w,Math.sin(q)*1.06,Math.cos(q)*1.06),.12),slow:.6}
+  }
+  if(d.kind==='beam'){
+    const shore=gap(me,d.shore)<700,f=now>=s.out&&d.fire?d.fire[s.at]:null
+    if(s.by===m){
+      const q=foes.get(0);if(!s.ship||!q)return {act:say({do:'aim',k:430},-420),y:d.lamp.up+5}
+      const [u,v]=toBay(d,q.x,q.z),l=pick.beam?{u:-500,v:700}:lead(d,{u,v,h:-q.a,w:0},f,s.ease);return {act:say({do:'aim',k:Math.round(l.v)},Math.round(l.u)),y:d.lamp.up+5}
+    }
+    if(shore){if(!s.by&&!s.two)return {act:say({do:'up'})};const o=d.fire&&fromBay(d,...d.fire[s.at]);return o?{...go(o,1.2),...f&&gap(me,o)<2.5&&{act:say({do:'douse'})}}:{}}
+    if(!s.by&&m===1||s.by===0&&!mates.size)return {...climb(d.lamp),...gap(me,d.lamp)<2&&(me.real?me.y>=d.lamp.up:true)&&{act:say({do:'take'})}}
+    return m===2&&s.by&&s.two&&d.fire?gap(me,d.foot)<20||gap(me,d.lamp)<20?{act:say({do:'down'})}:go(d.foot,3):{}
+  }
   if(d.kind==='reach')return {...go(d.at,d.r*.5),...d.ride&&{ride:d.ride}}
   // B2014: mission-tricks.js.
   if(d.kind==='swap'){
@@ -99,7 +117,7 @@ function play(v,m,me,mates,now,foes,of){
   }
   if(d.kind==='tail'){const f=foes.get(0);return m>1||!f?{}:{...go(f,9),ride:d.ride,speed:gap(f,me)>26?17:12}}
   if(d.kind==='carry'){
-    if(s.items.some(t=>t[2]===m))return {...go(d.to,1),...(d.gentle||d.load)&&{slow:d.gentle?.42:d.load}}
+    if(s.items.some(t=>t[2]===m))return d.to.up?{...climb(d.to),...d.load&&!me.real&&{slow:d.load}}:{...go(d.to,1),...(d.gentle||d.load)&&{slow:d.gentle?.42:d.load}}
     const t=turn(s.items.map(([x,z,by,home],i)=>by||home?null:{x,z,i}).filter(Boolean),m)
     return t?{...go(t),...gap(me,t)<2.5&&{act:say({do:'take'},t.i)}}:{}
   }

@@ -10,6 +10,8 @@ export const cast={
   meeta:{name:'Meeta',voice:'w',look:1,profile:me(1,{hair:1,hairColor:4,fit:[9,3,1,5,1,2],jewel:1,tall:4,mass:5})},
   // Twenty-five, knows a short cut to everywhere.
   juss:{name:'Juss',voice:'m',look:2,profile:me(0,{skin:1,hair:5,hairColor:3,fit:[0,10,0,1,0,6],tall:6,mass:5})},
+  // The keeper at Kõpu: practical; believes in lamp oil, not in ghosts.
+  tornioie:{name:'Õie',voice:'w2',look:1,profile:me(1,{hair:2,hairColor:4,gear:0,fit:[10,9,1,3,2,2],tall:5,mass:7})},
   // The head of the volunteer rescuers: loved by everybody, first at every wreck.
   kand:{name:'Kapten Kand',voice:'m2',look:0,profile:me(0,{hair:0,hairColor:6,gear:4,fit:[10,10,1,3,2,2],tall:7,mass:12})},
   // The man of „Õudne Hiiumaa“, sights after dark for money.

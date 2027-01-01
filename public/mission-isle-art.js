@@ -4,13 +4,14 @@ import {T,group,box,cyl,orb,spire,sign,figure,batch,dispose} from './art.js'
 import {animal} from './animals.js'
 import {breedOf} from './pet-rules.js'
 import {ring,thing} from './mission-art.js'
-import {named} from './mission-cast.js'
+import {named,sample} from './mission-cast.js'
 import {seated} from './venue-people.js'
 import {characters} from './scene-rules.js'
-import {claimOf,placeOf} from './mission-isle.js'
+import {claimOf,placeOf,L,toBay,fromBay,coastAt,shoalsOf,sail,aground} from './mission-isle.js'
 import {shut} from './question.js'
 import * as sound from './sound.js'
-import {G,p,net,ui,down,outside,distance,floor} from './game.js'
+import {G,p,net,ui,w,pad,camera,scene,down,outside,distance,floor,onFrame,testApi} from './game.js'
+import {turned} from './mind-rules.js'
 const FAR=220
 
 // ---- Things, a line each.
@@ -42,6 +43,15 @@ export const isleThings={
   },
   rannapaat(g){const o=group(g);o.rotation.set(.1,0,.3);o.position.y=.12;hull(o,0xd7dde0);for(const [x,z,s] of [[-1.2,-1.4,.9],[1.1,.4,1.1],[-.8,1.9,.8],[1.5,-2,.7]])orb(g,0x7d7f80,x,.14,z,s,s*.62,s*.9)},
   vabapaat(g){hull(g,0xd7dde0)},
+  olikann(g){cyl(g,0xb23a2f,0,.24,0,.34,.46,.34);cyl(g,0x8c2c24,0,.5,0,.2,.08,.2);const t=cyl(g,0x8c2c24,.26,.42,0,.06,.44,.06);t.rotation.z=-.75;const h=cyl(g,0x2b2f33,0,.62,0,.3,.03,.05);h.rotation.z=0;for(const x of [-.14,.14])box(g,0x2b2f33,x,.57,0,.03,.12,.03)},
+  // The baron's lantern: old brass, cold for two hundred years.
+  vanalatern(g){cyl(g,0x8a6a2f,0,.05,0,.36,.1,.36);for(let i=0;i<4;i++)cyl(g,0x8a6a2f,Math.sin(i*1.57+.78)*.14,.28,Math.cos(i*1.57+.78)*.14,.03,.4,.03);cyl(g,0xb7c7bd,0,.28,0,.2,.34,.2);cyl(g,0x8a6a2f,0,.51,0,.36,.08,.36);spire(g,0x8a6a2f,0,.62,0,.28,.18,.28);const h=new T.Mesh(new T.TorusGeometry(.13,.016,6,16),new T.MeshStandardMaterial({color:0x8a6a2f}));h.position.y=.78;g.add(h)},
+  // Where the false light stood: a ring of stones, soot, a tripod.
+  tulease(g){for(let i=0;i<9;i++)orb(g,i%2?0x7d7f80:0x66686a,Math.sin(i*.7)*.75,.12,Math.cos(i*.7)*.75,.36,.3,.34);cyl(g,0x1d1a18,0,.04,0,1.2,.05,1.2);for(let i=0;i<3;i++){const b=cyl(g,wood,Math.sin(i*2.1)*.34,.95,Math.cos(i*2.1)*.34,.07,1.95,.07);b.rotation.set(-Math.cos(i*2.1)*.35,0,Math.sin(i*2.1)*.35)}},
+  pilet(g){const b=box(g,0xf2c94c,0,.06,0,.5,.02,.26);b.rotation.y=.4;sign(g,'ÕUDNE HIIUMAA',0,.42,0,1,.2,'#20242b','#f2c94c',true)},
+  olipurk(g){cyl(g,0xb23a2f,0,.14,0,.26,.28,.26);cyl(g,0xd7dde0,0,.3,0,.1,.06,.1)},
+  jalg(){}, // a trace is what is shown there; it needs no mark of its own
+  koiesolm(g){for(let i=0;i<3;i++)cyl(g,0xe8762c,0,.04+i*.06,0,.5-i*.1,.06,.5-i*.1)},
   koiejupp(g){for(let i=0;i<3;i++)cyl(g,0xd0b27a,0,.05+i*.07,0,.5-i*.09,.07,.5-i*.09);const r=cyl(g,0xd0b27a,0,.09,-1.1,.07,2,.07);r.rotation.x=Math.PI/2},
   // The light where none should be: a lantern among the trees, to be seen from far away.
   valetuli(g){orb(g,0xffe7a8,0,0,0,.5,.6,.5);const s=halo();s.scale.setScalar(13);g.add(s);const q=halo();q.scale.setScalar(5);g.add(q)},
@@ -121,6 +131,95 @@ export const isleArts={
   }
 }
 
+// ---- beam. Who has the lamp sees the whole bay from above, small: a model of it over the clouds, where nothing else is; the others see ship and fire where they are.
+const S=.05,UP=420
+const flat=(color,o)=>new T.MeshBasicMaterial({color,fog:false,...o}),glow=(color,o)=>flat(color,{transparent:true,depthWrite:false,blending:T.AdditiveBlending,...o})
+function seaShip(g){
+  hull(g,0xc9d2d6,13,4.2);const o=group(g,0,.6,2.2);box(o,0xf4f1e8,0,1,0,2.8,2,3.6);box(o,0xffdf8a,0,1.4,-1.82,2.3,.6,.05);cyl(o,0xb23a2f,0,2.6,.7,.8,1.5,.8);cyl(g,0x5e4632,0,2.6,-3.4,.16,4.4,.16)
+  for(const [c,x,y,z,s] of [[0xfff2cf,0,5.2,-3.4,4.2],[0xff5a4d,-2.1,1.7,-1.4,2.2],[0x58e08a,2.1,1.7,-1.4,2.2]]){const q=halo(c);q.position.set(x,y,z);q.scale.setScalar(s);g.add(q)} // red to port, green to starboard, as it must be
+}
+// What the hand on the lamp does: here for the page that has it (isleDoes sends it), moved by draw() of the art, looked through by the camera.
+const grip={on:false,u:0,v:0,du:0,dv:0,a:0,tilt:0,sent:0,go:null,send:null,base:null,x:0}
+const key=k=>!ui.modal&&!ui.still&&G.keys.has(k)?1:0
+function steer(dt){ // the lamp weighs: it starts slowly and runs on a little
+  const a=turned(p.a-grip.a),t=G.pitch-grip.tilt;p.a=grip.a;G.pitch=grip.tilt
+  const side=Math.max(-1,Math.min(1,key('KeyD')+key('ArrowRight')-key('KeyA')-key('ArrowLeft')+(pad.on?pad.side:0))),up=Math.max(-1,Math.min(1,key('KeyW')+key('ArrowUp')-key('KeyS')-key('ArrowDown')+(pad.on?pad.forward:0)))
+  let wu=side*150-a*260/dt*.5,wv=up*150-t*260/dt*.5;if(grip.go){wu=(grip.go[0]-grip.u)*2;wv=(grip.go[1]-grip.v)*2}
+  const l=Math.hypot(wu,wv),f=l>170?170/l:1,k=Math.min(1,dt*5)
+  grip.du+=(wu*f-grip.du)*k;grip.dv+=(wv*f-grip.dv)*k
+  grip.u=Math.max(-L.width,Math.min(L.width,grip.u+grip.du*dt));grip.v=Math.max(-60,Math.min(L.depth,grip.v+grip.dv*dt))
+  const t0=performance.now();if(t0-grip.sent>230&&grip.send){grip.sent=t0;grip.send({do:'aim',i:Math.round(grip.u),k:Math.round(grip.v)})}
+}
+let undo=null
+onFrame(512.7,()=>{
+  if(!grip.on||!grip.base||w.game)return
+  undo={near:scene.fog?.near,far:scene.fog?.far,cnear:camera.near,cfar:camera.far}
+  if(scene.fog){scene.fog.near=900;scene.fog.far=2000}
+  const b=grip.base,x=b.x+grip.x*S
+  camera.near=.3;camera.far=900;camera.position.set(x,b.y+17,b.z+11);camera.rotation.set(-.62,-grip.u*.00035,0,'YXZ');camera.fov=camera.aspect<1?74:50;camera.updateProjectionMatrix()
+})
+onFrame(95.3,()=>{if(!undo)return;if(scene.fog){scene.fog.near=undo.near;scene.fog.far=undo.far}camera.near=undo.cnear;camera.far=undo.cfar;undo=null;camera.updateProjectionMatrix()})
+testApi({isle:{get grip(){return {...grip,go:undefined,send:undefined}},aim(q){grip.go=q}}})
+isleArts.beam=({d})=>{
+  let model=null,real=null,shown=null,last=0,src=-1,lost=0
+  const fireAt=(s,now)=>d.fire&&now>=s.out?d.fire[s.at]:null
+  function build(s){
+    const g=group(outside,d.lamp.x,UP,d.lamp.z),put=(o,u,v,y=0)=>o.position.set(u*S,y,-v*S)
+    const sea=new T.Mesh(new T.CircleGeometry(420,48),flat(0x16384f));sea.rotation.x=-Math.PI/2;g.add(sea)
+    const land=new T.Shape();land.moveTo(-5000*S,-2400*S);for(const [u,v] of [[-5000,d.coast[0][1]],...d.coast,[5000,d.coast.at(-1)[1]]])land.lineTo(u*S,v*S);land.lineTo(5000*S,-2400*S)
+    for(const [c,y,dz] of [[0x8a7d5c,.05,0],[0x1d3b2a,.12,.7]]){const m=new T.Mesh(new T.ShapeGeometry(land),flat(c));m.rotation.x=-Math.PI/2;m.position.set(0,y,dz);g.add(m)}
+    const still=group(g),green=[0x24503a,0x2d5f45,0x1f4633]
+    for(let i=0;i<150;i++){const u=-760+(i*97)%1520,v=coastAt(d,u)-26-(i*53)%150;const t=spire(still,green[i%3],u*S,.75,-v*S,.8,1.5+(i%4)*.25,.8);t.rotation.y=i}
+    for(const [u,v,r] of shoalsOf(d,s.ease)){ // rocks that break the water, and round them how near is too near
+      for(let i=0;i<9;i++){const a=i*2.4,k=r*.62*Math.sqrt((i+.5)/9);orb(still,i%2?0x8f9496:0x767b7e,(u+Math.sin(a)*k)*S,.08,-(v+Math.cos(a)*k)*S,1.1,.9,.9)}
+      const m=new T.Mesh(new T.RingGeometry(r*S-.16,r*S,40),flat(0xffffff,{transparent:true,opacity:.7,depthWrite:false}));m.rotation.x=-Math.PI/2;put(m,u,v,.1);g.add(m)
+      const q=new T.Mesh(new T.CircleGeometry(r*S,40),flat(0xff6a4d,{transparent:true,opacity:.16,depthWrite:false}));q.rotation.x=-Math.PI/2;put(q,u,v,.08);g.add(q)
+    }
+    batch(still)
+    const ship=group(g);seaShip(ship);ship.scale.setScalar(.17)
+    for(const [u,v] of [[d.gate,coastAt({coast:d.way},d.gate)-75],[d.gate,coastAt({coast:d.way},d.gate)+75]]){const m=halo(0x58e08a);put(m,u,v,1.1);m.scale.setScalar(2.6);g.add(m);const b=group(g);put(b,u,v);cyl(b,0x2f9a5c,0,.5,0,.3,1,.3)}
+    sign(g,'LAHTINE VESI',d.gate*S,2.2,-coastAt({coast:d.way},d.gate)*S,4.4,.8,'#123322','#9ff0bd',true)
+    const dots=[];for(let i=0;i<9;i++){const m=new T.Mesh(new T.CircleGeometry(.17,10),flat(0x9ff0bd,{transparent:true,opacity:.9-i*.06,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.14;g.add(m);dots.push(m)}
+    halo();const spot=new T.Mesh(new T.PlaneGeometry(1,1),glow(0xffe7a8,{map:soft}));spot.rotation.x=-Math.PI/2;spot.scale.setScalar(L.spot*2.9*S);g.add(spot)
+    const ring=new T.Mesh(new T.RingGeometry(L.spot*S-.1,L.spot*S,36),flat(0xfff2cf,{transparent:true,opacity:.85,depthWrite:false}));ring.rotation.x=-Math.PI/2;g.add(ring)
+    const ray=new T.Mesh(new T.CylinderGeometry(.02,1,1,20,1,true).translate(0,-.5,0).rotateX(-Math.PI/2),glow(0xffe7a8,{opacity:.13,side:T.DoubleSide}));g.add(ray)
+    const fire=halo(0xff8a3a),name=sign(g,'VALE TULI',0,0,0,2.9,.62,'#3a1608','#ffb27a',true),torch=halo(0xbfe6ff),who=sign(g,'ÕIE',0,0,0,1.3,.56,'#122c43','#ffd34d',true);fire.scale.setScalar(4);torch.scale.setScalar(1.7);g.add(fire,torch)
+    return {g,ship,dots,spot,ring,ray,fire,name,torch,who,put}
+  }
+  const end=()=>{if(model){dispose(model.g);model=null}grip.on=false;grip.base=null}
+  return {
+    draw(s,now,time,v,m){
+      const dt=Math.min(.1,Math.max(.001,time-last)),mine=s.by===m&&!down()&&!v.again;last=time
+      const ship=s.ship?sample(0,net.now(),dt):null,here=ship&&{u:toBay(d,ship.x,ship.z)[0],v:toBay(d,ship.x,ship.z)[1],h:-ship.a};if(here)here.w=0
+      if(s.src!==src){if(mine&&src>=0){if(s.src===1)sound.ping();else if(s.src===2)sound.foghorn(300)}src=s.src}
+      if(v.again&&lost!==v.again){lost=v.again;sound.foghorn(200);sound.thud(9)}
+      const f=fireAt(s,now)
+      if(mine){
+        if(!model){model=build(s);const q=sample(1,net.now(),dt),[u,o]=q?toBay(d,q.x,q.z):[-420,430];Object.assign(grip,{on:true,u,v:o,du:0,dv:0,a:p.a,tilt:G.pitch,base:model.g.position,x:here?here.u*.55:-250})}
+        steer(dt)
+        const want=here?here.u*.55+grip.u*.2:-250;grip.x+=(Math.max(-330,Math.min(330,want))-grip.x)*Math.min(1,dt*1.6)
+        const q=model,c=s.src===1?0xcfffe0:0xffe7a8
+        q.spot.position.set(grip.u*S,.16,-grip.v*S);q.ring.position.set(grip.u*S,.17,-grip.v*S);q.spot.material.color.setHex(c);q.ring.material.color.setHex(c)
+        q.ray.position.set(grip.x*S*.9,15,12);const e=q.spot.getWorldPosition(new T.Vector3());q.ray.lookAt(e);q.ray.scale.set(L.spot*S,L.spot*S,e.distanceTo(q.ray.getWorldPosition(new T.Vector3())))
+        q.ship.visible=!!here;if(here){q.put(q.ship,here.u,here.v,.05+.04*Math.sin(time*1.4));q.ship.rotation.set(0,ship.a,.05*Math.sin(time*1.1))}
+        const o=here&&{...here};let bad=false;for(const k of q.dots){if(!o){k.visible=false;continue}for(let i=0;i<4;i++)sail(o,{u:grip.u+(o.u-here.u),v:grip.v+(o.v-here.v)},f,.5,s.ease,d.wind);bad||=aground(d,o,s.ease);k.visible=true;k.position.x=o.u*S;k.position.z=-o.v*S;k.material.color.setHex(bad?0xff5a4d:0x9ff0bd)}
+        q.fire.visible=q.name.visible=!!f;if(f){q.put(q.fire,f[0],f[1],.9);q.fire.scale.setScalar(3.6+.5*Math.sin(time*11));q.put(q.name,f[0],f[1],2.3)}
+        const h=d.fire&&!s.away?sample(2,net.now(),dt):null;q.torch.visible=q.who.visible=!!h;if(h){const [u,o]=toBay(d,h.x,h.z);q.put(q.torch,u,o,.6);q.put(q.who,u,o-22,1)}
+      }else if(model)end()
+      // On the shore: as large as they are.
+      const near=Math.hypot(p.x-d.shore.x,p.z-d.shore.z)<700
+      if(near&&!real){real={ship:group(outside),fire:group(outside),spot:null};seaShip(real.ship);real.ship.scale.setScalar(1.7);isleThings.valetuli(real.fire);isleThings.tulease(group(real.fire,0,-1.9,0));real.spot=new T.Mesh(new T.PlaneGeometry(1,1),glow(0xffe7a8,{map:halo().material.map}));real.spot.rotation.x=-Math.PI/2;real.spot.scale.setScalar(L.spot*2.6);outside.add(real.spot)}
+      if(!near&&real){dispose(real.ship);dispose(real.fire);dispose(real.spot);real=null}
+      if(real){
+        real.ship.visible=!!ship;if(ship){real.ship.position.set(ship.x,.1+.25*Math.sin(time*1.2),ship.z);real.ship.rotation.set(0,ship.a,.05*Math.sin(time))}
+        real.fire.visible=!!f;if(f){const q=fromBay(d,f[0],f[1]);if(shown!==s.at||!(now%1200>60)){shown=s.at;real.fire.position.y=floor(q.x,q.z)+1.9}real.fire.position.x=q.x;real.fire.position.z=q.z}
+        const q=s.by?sample(1,net.now(),dt):null;real.spot.visible=!!q;if(q)real.spot.position.set(q.x,Math.max(.5,floor(q.x,q.z)+.3),q.z)
+      }
+    },
+    clear(){end();if(real){dispose(real.ship);dispose(real.fire);dispose(real.spot);real=null}}
+  }
+}
+
 // ---- The words.
 export const isleDoes=(t,ask)=>{
   let asked='',open=false
@@ -142,6 +241,26 @@ export const isleDoes=(t,ask)=>{
         asked=id;put(d,s)
       },
       left(){if(open){open=false;shut()}}
+    },
+    beam:{
+      load:(s,m)=>s.by===m?.001:1, // both hands on the lamp
+      line(s,d){
+        const n=d.ships>1?'laev '+Math.min(d.ships,s.n+1)+'/'+d.ships:'',at=Math.hypot(p.x-d.shore.x,p.z-d.shore.z)<700
+        if(at){const f=d.fire?.[s.at];return net.now()<s.out?'kustus, süttib mujal':f?'vale tuli '+Math.round(distance(fromBay(d,f[0],f[1])))+' m':''}
+        if(s.by===t.m())return [n,!s.ship?'laev tuleb lännest':s.src===1?'laev järgib sind':s.src===2?'laev läheb vale tule poole':'valgusta vett laeva ees'].filter(Boolean).join(' · ')
+        return s.by?[n,'lambi juures '+t.name(s.by)].filter(Boolean).join(' · '):'mine üles lambi juurde'
+      },
+      prompt(s,d){
+        grip.send=t.act
+        const me=t.m(),top=Math.hypot(p.x-d.lamp.x,p.z-d.lamp.z)<d.lamp.r+1.5&&p.y>=d.lamp.up
+        if(s.by===me)return ask('E','Lase lamp lahti',()=>t.act({do:'let'}))
+        if(Math.hypot(p.x-d.shore.x,p.z-d.shore.z)<700){
+          const f=net.now()>=s.out&&d.fire?d.fire[s.at]:null;if(f&&distance(fromBay(d,f[0],f[1]))<L.reach)return ask('E','Kustuta vale tuli',()=>t.act({do:'douse'}))
+          return !s.by&&!s.two&&ask('E','Mine tagasi torni juurde',()=>t.act({do:'up'}))
+        }
+        if(top&&!s.by)return ask('E','Võta lamp enda kätte',()=>t.act({do:'take'}))
+        return !!(s.by&&s.two&&d.fire)&&ask('E','Mine randa tuld kustutama',()=>t.act({do:'down'}))
+      }
     }
   }
 }

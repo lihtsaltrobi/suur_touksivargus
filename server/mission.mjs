@@ -282,6 +282,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       const d=partOf(run),t=kindOf(run).tick(run.s,d,[...list,...ai],now,dt,env)||{}
       for(const s of t.shots||[])out.push({shot:{i:s.i,dmg:s.dmg,...s.how&&{how:s.how},to:list.find(q=>q.m===s.to)?.id}})
       if(t.news)run.rev++
+      for(const b of t.bring||[]){const q=list.find(q=>q.m===b.m&&!q.r.down);if(q)out.push(raise(run,q.r,peers.get(q.uid),0,now,b.to))} // B2394
       if(t.lost){run.again=now+M.lie+1500;run.why=t.lost;run.keep=t.keep;run.rev++;return out} // B2014
       if(!t.done)return out
       if(t.pick){run.chose[d.id]=t.pick;if(run.own)Object.assign(run.chose,answers(run.own,d.id,t.pick,run.chose))}
