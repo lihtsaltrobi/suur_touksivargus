@@ -49,6 +49,7 @@ B2290. The rule is in [hud.md](hud.md), "The line of the task". N, M and names s
 | What | Old | New | *Loobu* |
 |---|---|---|---|
 | Mission | the text of the step, up to 120 letters | its sentence with the verb; a question: Vali: … | out of the mission, no pay |
+| … fight | Aja mehed minema · püsti 3/3 | Aja mehed minema · löövad 4 s pärast · püsti 3/3 (only where they warn first, B2352) | |
 | … not aboard | Brigaad: … | Aita brigaadi · … | |
 | … down | Oled maas · 20 s; N on maas · aita 20 s | Oota abi, oled maas · 20 s; Aita N püsti · 20 s | |
 | Gang job | N kannab kasti. Hoia teda. | Kaitse kandjat, kast on tema käes: N | – |

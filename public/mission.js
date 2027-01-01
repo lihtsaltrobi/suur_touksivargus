@@ -68,7 +68,7 @@ const does={
   wave:{line:s=>'püsti '+s.hp.filter(h=>h>0).length+'/'+s.hp.length},
   escape:{line:s=>s.free?'veel '+secs(s.secs*1000-(net.now()-s.free)):''},
   // B2012: opponents with minds of their own (mission-foes.js).
-  fight:{line:s=>'püsti '+s.hp.filter(h=>h>0).length+'/'+s.hp.length},
+  fight:{line:s=>[s.blows>net.now()&&s.hp.some(h=>h>0)?'löövad '+secs(s.blows-net.now())+' pärast':'','püsti '+s.hp.filter(h=>h>0).length+'/'+s.hp.length].filter(Boolean).join(' · ')}, // B2352: blows
   sneak:{line:s=>s.hot?'valvur on kannul, raputa ta maha':''},
   chase:{
     line:(s,d)=>[s.free&&!d.to?'veel '+secs(s.secs*1000-(net.now()-s.free)):'',s.left?'kaste '+s.left:'',s.asked?'paluti peatuda '+s.asked+'/'+s.most:''].filter(Boolean).join(' · '),

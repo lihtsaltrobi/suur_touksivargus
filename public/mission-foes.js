@@ -27,12 +27,15 @@ function struck(s,q,o,now){
   return 'ok'
 }
 
-// ---- fight: {at:{x,z}, n, name, gun?, r?: metres round `at` they come from, lines?}
+// ---- fight: {at:{x,z}, n, name, gun?, r?: metres round `at` they come from, lines?, hit?}
+// B2352: hit: {dmg, wind, rest, most, warn, help: ms between a companion's blows, shy: ms before the next goes in
+// when a player has struck one of them: who fights back is hit less than who stands still}: what differs from F for this one. warn: so many ms after they have seen somebody nobody strikes: they
+// come and stand round, the part's quip 'seen' is said and the line on the screen counts down.
 const hey='Hei! Teie seal!'
-export const F={see:30,far:55,run:5.6,walk:1.9,ring:5,near:1.35,reach:2.2,wind:480,dmg:9,rest:2300,most:2,flee:9,weak:20,
+export const F={see:30,far:55,run:5.6,walk:1.9,ring:5,near:1.35,reach:2.2,wind:480,dmg:9,rest:2300,most:2,flee:9,weak:20,warn:0,
   gun:{ring:12,range:19,gap:2600,dmg:5,most:2}}
 export const fight={
-  faults:d=>some(!at(d.at)&&'at',!(count(d.n,6)<=14)&&'n'),
+  faults:d=>some(!at(d.at)&&'at',!(count(d.n,6)<=14)&&'n',d.hit&&!Object.entries(d.hit).every(([k,v])=>['dmg','wind','rest','most','warn','help','shy'].includes(k)&&(v>=0||k==='most'&&count(v,1)>=1))&&'hit'),
   danger:d=>[d.at],
   begin(d,{players,now,ground=free}){
     const n=count(d.n,players)
@@ -41,14 +44,15 @@ export const fight={
       return {x:o.x,z:o.z,a:q.a,st:'stand',m:0,t:0,rest:now+i*350,look:0}
     })}
   },
-  act(s,d,q,o,now){
+  act(s,d,q,o,now,env){
     const why=struck(s,q,o,now)
     if(why!=='ok')return why
-    s.up||=now
+    if(!s.up)wake(s,d,now,env)
     const f=s.foes[o.i];if(!q.ai)f.m=q.m
     if(s.hp[o.i]<=0)f.st='down'
     else if(s.hp[o.i]<=F.weak&&!f.fled){f.fled=true;f.mode='back';f.off=F.flee;f.t=now+3200} // badly hurt: out of it for a while, once
     else if(o.k==='blow'&&f.mode==='swing'){f.mode='back';f.t=now+700}
+    if(d.hit?.shy&&!q.ai)for(const f of s.foes)if(f.rest<now+d.hit.shy)f.rest=now+d.hit.shy
     return 'ok'
   },
   tick(s,d,list,now,dt,env){
@@ -56,7 +60,8 @@ export const fight={
     const e={...env,now,dt},g=e.ground||free
     if(!g.ready([d.at]))return {}
     const alive=s.foes.filter((f,i)=>s.hp[i]>0),prey=list.filter(q=>aimed(q,now)&&q.near),shots=[]
-    if(!s.up&&prey.some(q=>alive.some(f=>gap(f,q)<F.see&&g.clear(f.x,f.z,q.x,q.z)))){s.up=now;e.say?.(s.foes.indexOf(alive[0]),(d.lines||[hey])[0])}
+    if(!s.up&&prey.some(q=>alive.some(f=>gap(f,q)<F.see&&g.clear(f.x,f.z,q.x,q.z)))){wake(s,d,now,e);e.say?.(s.foes.indexOf(alive[0]),(d.lines||[hey])[0])}
+    const K=d.hit?{...F,...d.hit}:F,most=count(K.most,list.filter(q=>!q.ai&&q.near).length)
     const gun=!!d.gun,ring=gun?F.gun.ring:F.ring
     // Whom each is after: the nearest, but not all the same one.
     const after=new Map(prey.map(q=>[q.m,[]]))
@@ -75,8 +80,8 @@ export const fight={
         if(f.mode==='swing'){
           f.a=face
           if(now>=f.t){
-            if(l<=F.reach&&!shots.some(x=>x.to===q.m))shots.push({to:q.m,i,dmg:F.dmg,how:'blow'})
-            f.mode='back';f.off=ring+1;f.t=now+900;f.rest=now+F.rest+(i*379)%1400
+            if(l<=F.reach&&!shots.some(x=>x.to===q.m))shots.push({to:q.m,i,dmg:K.dmg,how:'blow'})
+            f.mode='back';f.off=ring+1;f.t=now+900;f.rest=now+K.rest+(i*379)%1400
           }
           f.st=f.mode==='swing'?'swing':'back';continue
         }
@@ -85,10 +90,10 @@ export const fight={
           if(g.clear(f.x,f.z,to.x,to.z))go(f,to,f.off>ring+1?F.run:3,dt,e,.2)
           f.a=face;f.st='back';if(now>=f.t)f.mode='';continue
         }
-        if(!gun&&f.mode!=='in'&&now>=f.rest&&l<ring+4&&mates.filter(o=>o.mode==='in'||o.mode==='swing').length<F.most){f.mode='in';f.t=now+4000}
+        if(!gun&&f.mode!=='in'&&now>=f.rest&&now>=s.up+K.warn&&l<ring+4&&mates.filter(o=>o.mode==='in'||o.mode==='swing').length<most){f.mode='in';f.t=now+4000}
         if(f.mode==='in'){
           go(f,q,F.run,dt,e,F.near);f.st='run'
-          if(gap(f,q)<=F.near+.25&&g.clear(f.x,f.z,q.x,q.z)){f.mode='swing';f.t=now+F.wind;f.a=headingTo(f,q);f.st='swing'}
+          if(gap(f,q)<=F.near+.25&&g.clear(f.x,f.z,q.x,q.z)){f.mode='swing';f.t=now+K.wind;f.a=headingTo(f,q);f.st='swing'}
           else if(now>=f.t){f.mode='';f.rest=now+800}
           continue
         }
@@ -122,20 +127,23 @@ export const fight={
     if(s.up){ // the second companion takes the second nearest
       const l=s.foes.map((f,i)=>i).filter(i=>s.hp[i]>0&&gap(s.foes[i],q)<40).sort((a,b)=>gap(s.foes[a],q)-gap(s.foes[b],q));best=l[Math.min(q.k||0,l.length-1)]??-1
     }
-    return best<0?null:{to:s.foes[best],near:1.5,every:3600,act:{do:'hit',k:'blow',i:best}}
+    return best<0?null:{to:s.foes[best],near:1.5,every:d.hit?.help||3600,act:{do:'hit',k:'blow',i:best}}
   },
   places:(s,d)=>[{x:d.at.x,z:d.at.z}],
   foes:s=>s.foes.filter((f,i)=>s.hp[i]>0).map(({x,z})=>({x,z})),
   cast:s=>s.foes.map((f,i)=>row(i,s.hp[i]>0?f:{...f,st:'down'})),
-  view:s=>({hp:s.hp})
+  view:(s,d)=>({hp:s.hp,...d.hit?.warn&&s.up&&{blows:s.up+d.hit.warn}})
 }
+// The time of grace runs from when the warning is said: it may have to wait for somebody to finish.
+function wake(s,d,now,env){const at=env?.quip?.('seen','',true);s.up=d.hit?.warn?Math.max(now,at||0):now}
 
-// ---- sneak: {guards:[{way:[{x,z,a?},…]}], n?, to:{x,z,r}, all?, name, range?, lines?}: get to `to` with nobody after you.
+// ---- sneak: {guards:[{way:[{x,z,a?},…]}], n?, to:{x,z,r}, all?, name, range?, lines?, hit?}: get to `to` with nobody after you.
+// B2352: hit: {dmg, every, warn}: what differs from S; warn: so many ms from the shout to the first blow, time to run.
 export const S={range:17,half:.85,walk:1.5,run:5.9,look:3,rest:1800,hear:{run:9,walk:3,ride:16},give:2600,search:13e3,touch:1.7,dmg:14,every:1500,call:22,
   lines:{look:['Kes seal on?','Kas seal oli keegi?'],chase:['Stopp! Seisa!','Hei, sina!'],lost:['Küllap oli kass.','Mulle vist tundus.']}}
 const line=(d,k,i)=>{const l=d.lines?.[k]||S.lines[k];return l[i%l.length]}
 export const sneak={
-  faults:d=>some(!(at(d.to)&&d.to.r>=3)&&'to',!(d.guards?.length>=count(d.n??d.guards?.length,6)&&d.guards.every(g=>g.way?.length&&g.way.every(at)))&&'guards for six',!(count(d.n??d.guards?.length,6)<=10)&&'n'),
+  faults:d=>some(!(at(d.to)&&d.to.r>=3)&&'to',!(d.guards?.length>=count(d.n??d.guards?.length,6)&&d.guards.every(g=>g.way?.length&&g.way.every(at)))&&'guards for six',!(count(d.n??d.guards?.length,6)<=10)&&'n',d.hit&&!Object.entries(d.hit).every(([k,v])=>['dmg','every','warn'].includes(k)&&v>=0)&&'hit'),
   danger:d=>(d.guards||[]).flatMap(g=>g.way||[]),
   begin:(d,{players})=>({in:[],was:{},hp:[],foes:d.guards.slice(0,count(d.n??d.guards.length,players)).map(({way:[q,w]},i)=>
     ({x:q.x,z:q.z,a:q.a??(w?headingTo(q,w):0),st:'stand',mode:'round',k:0,t:0,m:0,sure:0,last:null,hit:0,n:i}))}),
@@ -161,7 +169,7 @@ export const sneak={
       if(q&&(f.mode!=='chase'||q.m===f.m||!prey.some(o=>o.m===f.m)))f.last={x:q.x,z:q.z},f.m=q.m,f.saw=now
       if(f.mode==='chase'&&!prey.some(q=>q.m===f.m)){f.mode='search';f.t=now+S.search/2;f.m=0}
       if(f.mode!=='chase'&&seen&&f.sure>=(f.mode==='search'?.6:1)){
-        f.mode='chase';e.say?.(f.n,line(d,'chase',f.n))
+        f.mode='chase';f.cry=now;e.say?.(f.n,line(d,'chase',f.n))
         for(const o of s.foes)if(o!==f&&o.mode==='round'&&gap(o,f)<S.call){o.mode='search';o.t=now+S.search;o.last={...f.last};o.pick=0;o.spot=null}
       }else if(f.mode==='round'&&f.sure>.35&&f.last){f.mode='look';f.t=now+S.look*1000;if(!(now-f.told<9000)){f.told=now;e.say?.(f.n,line(d,'look',f.n))}}
       else if(f.mode==='chase'&&now-f.saw>S.give){f.mode='search';f.t=now+S.search;f.pick=0;f.spot=null;f.sure=.5}
@@ -185,9 +193,10 @@ export const sneak={
       }
       apart(s.foes,.95,e)
     })
+    const K=d.hit?{...S,...d.hit}:S
     for(const f of s.foes){
       const q=f.mode==='chase'&&prey.find(q=>q.m===f.m)
-      if(q&&gap(f,q)<=S.touch+.4&&now-f.hit>=S.every){f.hit=now;f.st='swing';shots.push({to:q.m,i:f.n,dmg:S.dmg,how:'blow'})}
+      if(q&&gap(f,q)<=S.touch+.4&&now-f.hit>=K.every&&now-f.cry>=(K.warn||0)){f.hit=now;f.st='swing';shots.push({to:q.m,i:f.n,dmg:K.dmg,how:'blow'})}
     }
     const up=list.filter(q=>q.up&&!q.ai&&q.near),there=up.filter(q=>gap(q,d.to)<=d.to.r).map(q=>q.m),hunted=m=>s.foes.some(f=>f.mode==='chase'&&f.m===m)
     const news=JSON.stringify(there)!==JSON.stringify(s.in)||s.hot!==s.foes.some(f=>f.mode==='chase');s.in=there;s.hot=s.foes.some(f=>f.mode==='chase')

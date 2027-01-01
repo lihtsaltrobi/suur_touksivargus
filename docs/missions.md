@@ -197,6 +197,7 @@ More fields, of a mission, a step or a part:
 - `show: [{thing, at, when?}]`: things that only stand there. `lumi` is a patch of snow lying on the slope, so there is snow in any season.
 - `up` of somebody in `stand`: metres above the ground, for a balcony.
 - `lost`: what is said when the step begins again.
+- `hit` (B2352) makes one fight or one watch milder than the rest. `fight`: `{dmg, wind, rest, most, warn, help, shy}`; for `warn` ms after they have seen somebody nobody strikes, the quip `seen` is said (it waits for the line in the air and goes before the others) and the line on the screen counts down; `shy`: ms before the next goes in once a player has struck one; `help`: ms between a companion's blows. `sneak`: `{dmg, every, warn}`, `warn` ms from the shout to the first blow. Without `hit` the numbers are `F` and `S` of `mission-foes.js`. Standing still must still lose (`tests/waste-family-missions.test.mjs`).
 - `quips: {key: [{who, text}]}`: what the characters say when something happens; one of the list, never two at once.
 
 - `gentle: true` of a mission: its chasers hurt nobody, so one may join beside them (else the party's checkpoint has to be clear first).

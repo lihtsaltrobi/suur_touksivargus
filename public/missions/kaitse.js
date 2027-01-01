@@ -17,7 +17,8 @@ export const mission={
         talk:[{who:t,text:'Pane tähele, mida sa kellele ütled. Pärast kuulame, mis tagasi tuleb.'}]}
     ]},
     {id:'oo',text:'Öösel tulevad valges mehed',cp:P(7124,232,-1.7),bring:true,hour:1,cars:[lorry],stand:[{who:w,at:P(7160,220,1.1)}],do:[
-      {kind:'fight',text:'Aja Luige mehed kohvrite juurest minema',at:P(7151,214),n:[3,1],name:'Luige mees',dress:'tuhin',lines:['Vaata, valvur! Veeretame tema ka!'],
+      {kind:'fight',text:'Aja Luige mehed kohvrite juurest minema',at:P(7151,214),n:[3,1],name:'Luige mees',dress:'tuhin',lines:['Vaata, valvur! Veeretame tema ka!'],hit:{dmg:5,wind:700,rest:1800,warn:5000,help:7000,shy:1600},
+        quips:{seen:[{who:t,text:'Nad nägid meid! Käed ette, nad tulevad kohe kallale!'}]},
         talk:[{who:t,text:'Seal nad on. Üks sõidab kohvriga. Ta tundub õnnelik, natuke kahju on.'},{who:w,text:'Mina ainult seisan siin. Proua ütles, et ma ei tohi lüüa. Ma lähen alati katki.',wait:3}]},
       {kind:'carry',text:'Too kohvrid poe ette tagasi',name:'kohver',thing:'kohver',n:[3,.6],load:.8,up:.45,items:[P(7148,216),P(7152,220),P(7145,211),P(7156,216),P(7142,218),P(7150,209)],to:{...P(7135.4,231),r:3},
         talk:[{who:t,text:'Rattad all. Ma ütlesin ju, et sellel poel on tulevikku.'},{who:t,text:'See kohver on raske. Loodame, et seal on kohver.',wait:4}]}

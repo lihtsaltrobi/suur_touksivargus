@@ -11,7 +11,7 @@ import {kinds} from '../public/mission-steps.js'
 import {gap,onFoot} from '../public/crew-job-common.js'
 import {missionOf as known} from '../public/missions.js'
 import * as film from './mission-film.mjs' // B2013
-import {lineOf,lineMs} from '../public/scene-rules.js' // B2014
+import {lineOf,lineMs,T} from '../public/scene-rules.js' // B2014
 import {specialLine} from './geo.mjs' // B2014
 import {idOf} from '../public/special-tram.js'
 import {start as startOf,parseId} from '../public/transit.js'
@@ -86,12 +86,18 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
     run.spoken=[...(run.spoken||[]).filter(l=>l.at<=now&&l.to>now).map(l=>({...l,to:now})),{i:run.i,k:run.k,n,at:now+100,to:now+100+ms}];run.rev++
     return ms+500
   }
+  // B2352: a warning waits for the line in the air to end and goes before those that wait, which keep their turn. When it is said, is what comes back.
+  function warn(run,n,q,now){
+    const air=(run.spoken||[]).filter(l=>l.to>now),on=air.filter(l=>l.at<=now),at=Math.max(now,...on.map(l=>l.to+T.gap-100))+100,to=at+lineMs(q.text)
+    const late=Math.max(0,to+T.gap-Math.min(...air.filter(l=>l.at>now).map(l=>l.at)))
+    run.spoken=[...on,{i:run.i,k:run.k,n,at,to},...air.filter(l=>l.at>now).map(l=>({...l,at:l.at+late,to:l.to+late}))];run.rev++;return at
+  }
   // who: one of theirs, when they have any.
-  function quip(run,key,now,who){
-    const l=partOf(run).quips?.[key];if(!l?.length||run.spoken?.some(q=>q.to>now-900))return
+  function quip(run,key,now,who,first=false){
+    const l=partOf(run).quips?.[key];if(!l?.length||!first&&run.spoken?.some(q=>q.to>now-900))return
     const was=(run.quips??={}),may=l.map((q,n)=>!q.when||q.when(run.chose)?n:-1).filter(n=>n>=0),mine=who?may.filter(n=>l[n].who===who):[],of=mine.length?mine:may,id=run.i+'/'+run.k+'/'+key+'/'+(mine.length?who:''),n=of[(was[id]=(was[id]??-1)+1)%of.length]
     if(n===undefined)return // B2111: none for what was decided
-    line(run,'quip:'+key+':'+n,l[n],now)
+    return (first?warn:line)(run,'quip:'+key+':'+n,l[n],now)
   }
   // The part that is on, from its beginning.
   function opened(run,now){
@@ -157,7 +163,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
         return 'ok'
       }
       if(!q.up)return 'down'
-      const why=kindOf(run).act?.(run.s,partOf(run),q,o,now,{quip:(key,who)=>quip(run,key,now,who)})||'none'
+      const why=kindOf(run).act?.(run.s,partOf(run),q,o,now,{quip:(key,who,first)=>quip(run,key,now,who,first)})||'none'
       if(why==='ok')run.rev++
       return why
     },
@@ -235,7 +241,7 @@ export function missionEngine({missionOf=known,keep=()=>{},batch=fn=>fn(),helpBy
       }
       const def=defOf(run),cp=cpOf(def,run.i),list=team(party,run,peers,now)
       // The characters: what they may use, whom they are with (the one who began, else whoever is there), who could see them.
-      const env={now,dt,...run.tram&&{tram:tramOf(run,now)},ground:run.ground,say:(id,text)=>out.push({say:[id,text]}),quip:(key,who)=>quip(run,key,now,who),line:(n,q)=>line(run,n,q,now)}
+      const env={now,dt,...run.tram&&{tram:tramOf(run,now)},ground:run.ground,say:(id,text)=>out.push({say:[id,text]}),quip:(key,who,first)=>quip(run,key,now,who,first),line:(n,q)=>line(run,n,q,now),rest:()=>Math.max(0,...(run.spoken||[]).map(q=>q.to-now))}
       const lead=(q=>q&&peers.get(q.uid))(list.find(q=>q.m===run.lead)||list.find(q=>q.near)||list[0])||null
       const eyes=list.map(q=>peers.get(q.uid)).filter(Boolean),ctx={run,now,dt,env,eyes,lead,peers,list,kind:kindOf(run),s:run.s,d:partOf(run)}
       if(bandOf(def).length&&lead){

@@ -2,6 +2,7 @@
 // and with a friend; what one told comes back, and nobody stands in a wall. The ground is open here: over the real map it is dev/mission.mjs.
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
+import {fight,sneak} from '../public/mission-foes.js'
 import {missionOf,shown,mayBegin} from '../public/missions.js'
 import {linesOf} from '../public/scene-rules.js'
 import * as S from '../public/waste-story-rules.js'
@@ -64,4 +65,43 @@ for(const [name,[want,traitor,right]] of Object.entries(ways))for(const n of nam
   assert.equal(leaks.filter(l=>l==='jah').length,{tark:1,eksib:0,oma:3}[name])
   assert.equal(a.cash()-cash[0],all.reduce((n,m)=>n+m.pay,0));if(b)assert.equal(b.cash()-cash[1],all.reduce((n,m)=>n+m.friend,0))
   g.done()
+})
+
+// B2352: the night at the suitcase shop: a warning before the first blow, mild for who fights back, lost by who stands still.
+test('the night fight warns first, is milder than an ordinary one and is still lost by standing still',()=>{
+  const d=missionOf('kaitse').steps.find(s=>s.id==='oo').do[0],worker={m:90,ai:true,up:true,near:true}
+  const play=(d,n,fights)=>{
+    const T=1e6,s=fight.begin(d,{players:n,now:T}),all=Array.from({length:n},(_,i)=>({m:i+1,x:d.at.x-9+i,z:d.at.z,up:true,near:true,hp:100})),said=[],env={quip:(k,w,first)=>said.push([k,first]),say(){}},h={...worker,x:d.at.x-10,z:d.at.z};let now=T,first=0,next=0
+    for(let k=0;k<400&&all.some(q=>q.up)&&s.hp.some(h=>h>0);k++){
+      now+=250
+      const near=q=>s.foes.map((f,i)=>({f,i,l:Math.hypot(f.x-q.x,f.z-q.z)})).filter(o=>s.hp[o.i]>0).sort((a,b)=>a.l-b.l)[0]
+      if(fights)for(const q of all){const o=near(q);if(!o||!q.up)continue;if(o.l>1.6){q.x+=(o.f.x-q.x)/o.l*1.2;q.z+=(o.f.z-q.z)/o.l*1.2}else if(k%4===0)fight.act(s,d,q,{do:'hit',k:'blow',i:o.i},now,env)}
+      const a=fight.help(s,d,{...h,k:0},now);if(a){const l=Math.hypot(a.to.x-h.x,a.to.z-h.z);if(l>a.near){h.x+=(a.to.x-h.x)/l*1.2;h.z+=(a.to.z-h.z)/l*1.2}else if(now>=next){next=now+a.every;fight.act(s,d,h,a.act,now,env)}}
+      for(const o of fight.tick(s,d,all,now,.25,env).shots||[]){first||=now;const q=all[o.to-1];q.hp-=o.dmg;if(q.hp<=0)q.up=false}
+    }
+    return {lost:100-Math.min(...all.map(q=>q.hp)),first:first&&first-s.up,said,won:s.hp.every(h=>h<=0),view:fight.view(s,d),up:s.up}
+  }
+  const plain={...d,hit:undefined};assert.ok(!('blows' in play(plain,1,true).view))
+  for(const n of [1,2]){
+    const still=play(d,n,false);assert.ok(!still.won&&still.lost>=100,n+' standing still '+JSON.stringify(still));assert.ok(still.first>=d.hit.warn&&still.first>play(plain,n,false).first+3000,'time to get ready');assert.deepEqual(still.said,[['seen',true]]);assert.equal(still.view.blows,still.up+d.hit.warn)
+    const on=play(d,n,true);assert.ok(on.won&&on.lost<=45,n+' fighting back: '+on.lost);assert.ok(on.lost<=play(plain,n,true).lost)
+  }
+  assert.ok(fight.faults({...d,hit:{dmg:-1}}).includes('hit'));assert.ok(fight.faults({...d,hit:{power:3}}).includes('hit'))
+  // The warning on the server: after the line in the air, before those that wait.
+  const def={id:'tiny',title:'t',line:'l',start:{x:0,z:0,label:'s'},pay:100,steps:[{id:'a',text:'t',do:[{kind:'reach',text:'t',at:{x:20,z:0},r:4}]},{id:'b',text:'t',cp:{x:20,z:0},do:[{...d,at:{x:45,z:0},talk:[{who:'tootaja',text:'Seal nad on.'},{who:'tootaja',text:'Kolm meest ja kolm kohvrit.'}]}]}]}
+  const g=world({missionOf:id=>id==='tiny'?def:null}),[a]=party(g,1,'tiny',def.start);a.bot=false;Object.assign(a.p,{x:20,z:0});g.run(3000);let rows=[];g.run(9000,()=>{const t=a.view?.talk;if(t?.some(q=>q.n==='quip:seen:0'))rows=t;return rows.length>0})
+  const at=rows.findIndex(q=>q.n==='quip:seen:0');assert.ok(at>=0,'it is said');for(let i=1;i<rows.length;i++)assert.ok(rows[i].at>=rows[i-1].to,'nobody is cut off');assert.ok(rows.slice(at+1).some(q=>q.n===1)||at===1,'the rest keep their turn');g.done()
+})
+
+test('the guards shout before they strike, and it takes a while to lose to them',()=>{
+  const d=missionOf('kaovad').steps[0].do.find(d=>d.kind==='sneak'),T=1e6
+  const play=d=>{const s=sneak.begin(d,{players:1,now:T}),q={m:1,x:7345,z:588,up:true,near:true};let now=T,cry=0,first=0,hp=100;for(;now<T+60e3&&hp>0;){now+=250;for(const o of sneak.tick(s,d,[q],now,.25,{say:(i,t)=>{if(d.lines.chase.includes(t))cry||=now}}).shots||[]){first||=now;hp-=o.dmg}}return {wait:first-cry,secs:(now-T)/1000,hp}}
+  const mild=play(d),was=play({...d,hit:undefined});assert.ok(mild.wait>=2500&&was.wait<2000,mild.wait+' '+was.wait);assert.ok(mild.hp<=0,'who stays is beaten');assert.ok(mild.secs>was.secs*1.4)
+  assert.ok(sneak.faults({...d,hit:{rest:3}}).includes('hit'))
+})
+
+test('the time of grace begins with the warning, also when that has to wait for somebody to finish speaking',()=>{
+  const d=missionOf('kaitse').steps.flatMap(s=>s.do).find(d=>d.kind==='fight'),T=1e6,s=fight.begin(d,{players:1,now:T}),f=s.foes[0]
+  fight.tick(s,d,[{m:1,x:f.x,z:f.z+6,up:true,near:true}],T,.25,{quip:()=>T+4000})
+  assert.equal(s.up,T+4000);assert.equal(fight.view(s,d).blows,T+4000+d.hit.warn)
 })

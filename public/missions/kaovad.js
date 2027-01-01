@@ -10,7 +10,7 @@ const lorry={id:'auto',type:'BinLorry',...P(7363,573,-1.2),color:0x3b7f4a},lock=
 const row=[P(7338,599),P(7341,599.4),P(7344,599),P(7347,599.4),P(7350,599),P(7353,599.4)],bins=when=>row.map(q=>({thing:'luigekast',at:{...q,a:PI+(q.x%2?.12:-.1)},...when&&{when}}))
 const guards=[{way:[P(7350,593),P(7331,593)]},{way:[P(7318,602),P(7318,578)]},{way:[P(7343,577),P(7343,594)]},{way:[P(7328,606),P(7328,590)]},{way:[P(7312,586),P(7330,578)]},{way:[P(7336,586),P(7346,586)]}]
 const lines={look:['Kes seal on? Kas see on võileib?','Kas kast liikus? Kastid ei liigu.'],chase:['Hei! Need on proua kastid!','Seis! Proua saab kurjaks!'],lost:['Küllap oli siil. Suur siil.','Mulle makstakse ainult seismise eest.']}
-const watch=(when,o)=>({kind:'sneak',when,text:'Hiili valvuritest mööda kastide lukuni',name:'Luige valvur',to:lock,guards,lines,...o})
+const watch=(when,o)=>({kind:'sneak',when,text:'Hiili valvuritest mööda kastide lukuni',name:'Luige valvur',to:lock,guards,lines,hit:{dmg:6,every:2400,warn:2500},...o})
 export const mission={
   id:'kaovad',side:'prygi',owner:true,friend:70,title:'Kastid kaovad',line:'Proua Asta valged kastid seisavad vales tänavas. Hommikuks ei seisa.',
   start:{...at('terrass',-.4,4.6,0),label:'Söökla Kolmas Kotlet, Peterburi tee'},minutes:8,people:[1,4],pay:115,with:[t],hour:23,
