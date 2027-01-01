@@ -1,7 +1,7 @@
 /* B2272: the game screen (docs/ui/hud.md). An element comes onto it by show() of screen.js, which gives it data-hud and, while it is
    among the four most important, the class in. What is said once here holds for all of them: letters are in em of --hud, places
    keep to the safe edges --sl --st --sr --sb, colours are those of window.css. */
-:root{--red:#ee5f69;--mint:#72f6ad;--solid:#172233e6;--hud:16px;--sl:clamp(16px,2vw,32px);--sr:var(--sl);--st:clamp(14px,2.2vh,26px);--sb:var(--st);--m:clamp(130px,13vw,190px);--lean:.55em;
+:root{--red:#ee5f69;--mint:#72f6ad;--dim:#c3cede;--line:#43506a;--solid:#172233e6;--hud:16px;--sl:clamp(16px,2vw,32px);--sr:var(--sl);--st:clamp(14px,2.2vh,26px);--sb:var(--st);--m:clamp(130px,13vw,190px);--lean:.55em;
   --slant:polygon(var(--lean) 0,100% 0,calc(100% - var(--lean)) 100%,0 100%)}
 body.touch{--sl:max(10px,env(safe-area-inset-left));--sr:max(10px,env(safe-area-inset-right));--st:max(8px,env(safe-area-inset-top));--sb:max(8px,env(safe-area-inset-bottom));--m:96px}
 /* A television cuts its edges (5 %) and is looked at from three metres: 30 px letters, 24 the least, at 1920 × 1080. */
@@ -180,6 +180,41 @@ body:not(.touch) #tasks>#jobStep>span{flex:1 0 100%}
   .touch #tehvandi aside{display:none}
   .touch.has-panel #state{flex-direction:column;align-items:flex-end;max-width:22vw}
 }
+/* ---- What somebody says stands over the head, and the tip points at it (B2361). The pavement's own talk (chats-bubble.js) is small;
+   what is said to the player has the speaker's name over it (talk.js, question.js). */
+:is(#talkBubble,#askSays,.chatsBubble){position:fixed;left:0;top:0;pointer-events:none;width:max-content;margin-top:-10px;padding:.4em 1.1em .5em;color:#fff;font:700 var(--hud)/1.35 DM,Arial}
+:is(#talkBubble,#askSays,.chatsBubble)::before{content:"";position:absolute;z-index:-1;inset:0;background:var(--solid);clip-path:var(--slant)}
+:is(#talkBubble,#askSays,.chatsBubble)::after{content:"";position:absolute;left:calc(50% + var(--tip,0px));top:100%;margin-left:-8px;border:8px solid transparent;border-bottom:0;border-top:10px solid var(--solid)}
+:is(#talkBubble,#askSays) b{display:block;color:var(--gold);font-size:.85em}
+#talkBubble{z-index:1;white-space:nowrap}
+#askSays{z-index:3;max-width:min(24em,84vw)}#askSays::before{background:var(--ink)}#askSays::after{border-top-color:var(--ink)}#askSays.off::after{display:none}
+#askSays p{margin:0;font:inherit;white-space:pre-line;text-wrap:pretty}
+.chatsBubble{z-index:0;max-width:min(17em,62vw);padding:.3em 1em .4em;font-size:calc(var(--hud)*.94);line-height:1.3;text-align:center;white-space:pre-line;text-wrap:balance}.chatsBubble.rows{max-width:min(30em,94vw)}
+body.cutscene .chatsBubble{visibility:hidden}
+
+/* ---- The answers, low on the screen: a line each, the one meant on a gold band, its number before it. */
+:is(#askMenu,#talkMenu){position:fixed;z-index:3;left:50%;bottom:7%;transform:translateX(-50%);width:max-content;min-width:min(17em,94vw);max-width:min(36em,94vw);max-height:46vh;overflow-y:auto;overscroll-behavior:contain;padding:.6em .9em;background:var(--ink);clip-path:var(--slant);color:#fff;font:700 var(--hud)/1.25 DM,Arial;scrollbar-color:var(--line) transparent}
+:is(#askMenu,#talkMenu) ol{display:grid;list-style:none;margin:0;padding:0}
+#askMenu.many{max-width:min(48em,94vw,max(34em,100vw - 33em))}#askMenu.many ol{grid-template-columns:1fr 1fr;gap:0 .4em}
+:is(#askMenu,#talkMenu) li{display:flex}
+:is(#askMenu,#talkMenu) li button{display:flex;align-items:center;gap:.6em;width:100%;min-height:max(44px,2.5em);padding:.3em 1.2em .35em 1em;clip-path:var(--slant);font-weight:800;text-align:left}
+:is(#askMenu,#talkMenu) li button:hover{color:#fff}:is(#askMenu,#talkMenu) li button:hover:enabled{background:#ffffff1f}
+:is(#askMenu,#talkMenu) li button.on{background:var(--gold)!important;color:var(--ink)!important}
+:is(#askMenu,#talkMenu) li button:disabled{opacity:.5;cursor:default}
+:is(#askMenu,#talkMenu) kbd{flex:none;margin:0;font-size:.9em}:is(#askMenu,#talkMenu) .on kbd{background:var(--ink);color:#fff}
+:is(#askMenu,#talkMenu)>small{display:block;margin:.4em 1.2em 0;font-size:.8em;font-weight:600;color:var(--dim)}
+#askMenu>p{margin:.2em 1em .6em;font:600 1em/1.4 DM,Arial;white-space:pre-line}#askMenu h3{margin:.4em 1em .5em;font:900 .95em/1.3 DM,Arial;color:var(--gold)}
+#askMenu .no{float:right;position:sticky;z-index:1;top:0;width:max(44px,1.6em);height:max(44px,1.6em);margin:0 0 0 .2em;padding:0 0 .1em;background:var(--ink);font:1000 1.7em/1 DM,Arial}
+#askMenu .no:is(:hover,:focus-visible){color:var(--gold)}
+.asking :is(#prompt,#mouseHint,#cross,#pad .act),body.cutscene :is(#askSays,#askMenu){display:none!important}
+:is(.padmenu,.touch) :is(#askMenu,#talkMenu) kbd,.touch :is(#askMenu,#talkMenu)>small{display:none}
+.touch #askMenu{bottom:190px;max-height:34vh}.touch #talkMenu{bottom:330px}
+.touch #askMenu.many{width:94vw;max-height:46vh}.touch #askMenu.many li button{padding:.3em .8em;font-size:14px;line-height:1.2}
+@media(orientation:landscape){
+  .touch #askMenu,.touch #askMenu.many{bottom:8px;max-width:46vw;max-height:calc(100vh - 110px)}
+  .touch #talkMenu{bottom:72px;max-width:44vw}
+}
+
 /* ---- With a question open, a scene or a lift the rest steps back. */
 .touch.asking :is(#pad .side,#notes),.touch.inLift #tasks,.asking #area{visibility:hidden}
 @media(orientation:landscape){.touch:has(#laid:not([hidden])) #tasks{visibility:hidden}}
@@ -190,10 +225,9 @@ body.tv{--z:1.6}
 @media(max-width:1500px),(max-height:800px){body.tv{--z:1.15}}
 @media(min-width:2400px) and (min-height:1300px){body.tv{--z:2.2}}
 @media(min-width:3600px) and (min-height:1900px){body.tv{--z:3.2}}
-body.tv :is(#menu,#askMenu,#talkMenu,#askSays,#singBook,#apt .open,#apt .bar){zoom:var(--z)}
-body.tv :is(#menu,#askMenu,#talkMenu) :is(small,kbd,h3,#music b span){font-size:15px}
+body.tv :is(#menu,#singBook,#apt .open,#apt .bar){zoom:var(--z)}
+body.tv #menu :is(small,kbd,h3,#music b span){font-size:15px}
 body.tv #menu{max-height:calc(94dvh / var(--z))}
-body.tv #askMenu{max-height:calc(46vh / var(--z));max-width:calc(90vw / var(--z))}
 body.tv #apt :is(button,.open){font-size:16px}
 body.tv #mapButton{left:calc(var(--sl) + 1.2em);bottom:calc(var(--sb) + .5em)}
 body.tv #blocks *,body.tv #tehvandi *{font-size:max(.8em,calc(var(--hud)*.8))!important}
