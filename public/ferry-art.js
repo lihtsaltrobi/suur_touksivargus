@@ -1,15 +1,14 @@
 // B1512: the double-ended island ferries of Praamipraam AS. B2320: high coloured hulls drawn in to the ramps, a white house over the car
 // deck and the bridge on top in the middle, as the real ones have them, in liveries, patterns and names of our own.
 // Model space: y=0 is the sea, the island end points to -z (u = -z), the right side is +x (v = x).
-// B1827: made in Blender (tools/blender/ships.py praam() and visor(), which follow layout() of ferry-rules.js); the solids of hull() are
-// what is drawn when that file cannot be had.
-import {T,box,cyl} from './art.js'
-import {joining,paint} from './weld.js'
+// B2421: tools/blender/ferries.py consumes the same plan as the walking code.
+import {T,box} from './art.js'
+import {joining} from './weld.js'
 import {finish} from './build-steps.js'
-import {sizes,layout} from './ferry-rules.js'
-import {has,put,lights} from './vessel-model.js'
+import {company,layout} from './ferry-rules.js'
+import {has,put} from './vessel-model.js'
 
-const white=0xf2f3ef,pane=0x24323f,steel=0x8d949c,rust=0x8a2d27,asphalt=0x51565c,yellow=0xf2c230,dark=0x1c2430,inner=0xb9c0c4,grey=0x9aa3a6
+const white=0xf2f3ef,steel=0x8d949c,asphalt=0x51565c,inner=0xb9c0c4,grey=0x9aa3a6
 // hull; band: the pattern on the white side; funnel; roof: of the bridge. The first four are the big ferries', the others the small ones'.
 export const liveries=[
   {hull:0x1c62ad,band:0xf2c230,funnel:0x16305c,roof:0x16305c},
@@ -20,97 +19,114 @@ export const liveries=[
   {hull:0x1f7f78,band:0xe07a25,funnel:0xe07a25,roof:0x18534f},
   {hull:0x8c1c2c,band:0xc9342f,funnel:0xf2c230,roof:0x2c2230}
 ]
-// The hull seen from above, [v, u]: straight sides and both ends drawn in to the ramp.
-export function outline(L,B,taper,open,grow=0){
-  const b=B/2+grow,e=L/2+grow,n=open/2+.5+grow
-  return [[b,-e+taper],[b,e-taper],[n,e],[-n,e],[-b,e-taper],[-b,-e+taper],[-n,-e],[n,-e]]
+// Hull lettering in the same vertex paint as the hull. Paths on a 3 by 5 grid.
+const glyphs={
+  A:'618 35',B:'602586 35',D:'601576',E:'2068 34',G:'206854',
+  H:'06 28 35',I:'02 17 68',K:'06 238',L:'068',M:'60428',N:'6082',
+  O:'02860',P:'60253',R:'60253 48',S:'203586',T:'02 17',U:'0682',V:'072'
 }
-function prism(g,c,pts,y0,y1){
-  const shape=new T.Shape(pts.map(([v,u])=>new T.Vector2(v,u)))
-  const geo=new T.ExtrudeGeometry(shape,{depth:y1-y0,bevelEnabled:false}).rotateX(-Math.PI/2).translate(0,y0,0)
-  const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c}));g.add(m);return m
-}
-// A row of windows along u on both sides of a level.
-function windows(g,lit,x,y,to,step,w=1.6,h=1.1){
-  for(const s of [-1,1])for(let z=-to;z<=to+.01;z+=step){box(g,pane,s*x,y,z,.1,h,w);if((Math.round(z*3+y*7)%4+4)%4)box(lit,0xffffff,s*(x+.04),y,z,.1,h*.8,w*.85)}
-}
-function meshes(g){
-  const list=[];g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh)list.push({m:o,matrix:o.matrixWorld})})
-  return joining(list)
-}
-const made=new Map()
-// The ship's body and its lit windows, one mesh each, shared by every ferry of that size and livery.
-export const hull=(size,look)=>finish(shaping(size,look))
-export function* shaping(size,look){ // B1982: in steps
-  const name='praam'+size,key=size+look+has(name)
-  if(made.has(key))return made.get(key)
-  const g=new T.Group(),lit=new T.Group(),k=liveries[look],{length:L,beam:B,deck:D}=sizes[size],o=layout(size),e=L/2,b=B/2
-  if(has(name)){
-    put(g,name,{...k,asphalt,rust,pane,yellow,inner,grey});lights(lit,name,{out:.04})
-    yield;const out={skin:yield* meshes(g),lit:yield* meshes(lit)};made.set(key,out);return out
-  }
-  prism(g,rust,outline(L,B,o.taper,o.open,.04),-2.6,.35)
-  prism(g,k.hull,outline(L,B,o.taper,o.open),.35,D)
-  box(g,asphalt,0,D+.04,0,B-1.1,.08,L-1.2)
-  // Bulwarks along the sides and the drawn-in ends, open across the ramp.
+function letters(g,o,name){
+  const pos=[]
   for(const s of [-1,1]){
-    box(g,k.hull,s*(b-.2),D+o.wall/2,0,.4,o.wall,L-2*o.taper)
-    for(const end of [-1,1]){
-      const x0=s*(b-.25),z0=end*(e-o.taper),x1=s*(o.open/2+.25),z1=end*(e-.3),l=Math.hypot(x1-x0,z1-z0),m=box(g,k.hull,(x0+x1)/2,D+o.bow/2,(z0+z1)/2,.4,o.bow,l)
-      m.rotation.y=Math.atan2(x1-x0,z1-z0)
+    const x=s*(o.beam/2+.055)
+    function word(text,z,y,h,span){
+      const step=Math.min(h*.89,span/text.length)
+      for(let i=0;i<text.length;i++){
+        const c=text[i],mid=z-s*(i-(text.length-1)/2)*step
+        function stroke(a,b,u,v){
+          const p=mid-s*(a-1)*step*.31,q=o.deck+y+(1-b)*h/2
+          const dx=-s*(u-a)*step*.31,dy=-(v-b)*h/2,t=.073*h/Math.hypot(dx,dy)
+          const corner=(k,j)=>[x,q+k*dy+t*(k*2-1)*dy+j*t*dx,p+k*dx+t*(k*2-1)*dx-j*t*dy]
+          const A=corner(0,-1),B=corner(0,1),C=corner(1,1),D=corner(1,-1)
+          pos.push(...(s>0?[A,B,C,A,C,D]:[A,C,B,A,D,C]).flat())
+        }
+        const path=glyphs[c==='Õ'||c==='Ö'?'O':c]||''
+        for(const part of path.split(' '))for(let j=1;j<part.length;j++){
+          const a=+part[j-1],b=+part[j]
+          stroke(a%3,Math.floor(a/3),b%3,Math.floor(b/3))
+        }
+        if(c==='Ö'||c==='Õ')for(const a of [.35,1.42])stroke(a,-.52,a+.26,c==='Õ'?-.38:-.52)
+      }
     }
-    // The casing that holds the house up.
-    box(g,white,s*(o.casing.v0+o.casing.v1)/2,D+o.casing.h/2,0,o.casing.v1-o.casing.v0,o.casing.h,2*o.casing.u)
+    const big=o.length>60
+    word(company.toUpperCase(),0,-.96,big?.92:.6,big?20:11)
+    for(const f of [-1,1])word(name,f*(big?38:16),big?1.12:.7,big?1.14:.52,big?13:5.7)
   }
-  const r=o.roof,q=o.bridge,by=(q.base+q.top)/2+D,bh=q.top-q.base,W=b*.66
-  box(g,white,0,D+(r.base+r.top)/2,0,B-.1,r.top-r.base,2*r.u-2)
-  if(r.top-r.base>2)windows(g,lit,b,D+r.base+1.6,r.u-3,3.3,2.6,1.3)
-  box(g,white,0,by,0,2*W,bh,2*q.u)
-  windows(g,lit,W,by+.3,q.u-1.4,2.2,1.9)
-  for(const s of [-1,1]){box(g,pane,0,by+.3,s*(q.u+.05),2*W-.6,1.1,.1);box(lit,0xffffff,0,by+.3,s*(q.u+.1),W,.8,.1)
-    for(const z of [-1,1]){cyl(g,k.funnel,s*W*.7,D+r.top+1.6,z*(q.u+4),1.6,3.2,1.6);cyl(g,dark,s*W*.7,D+r.top+3.4,z*(q.u+4),1.65,.4,1.65)}}
-  box(g,k.roof,0,D+q.top+.12,0,2*W+1.4,.24,2*q.u+1.4)
-  box(g,k.band,0,D+r.base+.3,r.u-1,B*.8,.5,.1);box(g,k.band,0,D+r.base+.3,1-r.u,B*.8,.5,.1)
-  cyl(g,steel,0,D+q.top+2.4,0,.3,4.6,.3)
-  yield;const out={skin:yield* meshes(g),lit:yield* meshes(lit)}
-  made.set(key,out);return out
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  geo.computeVertexNormals()
+  g.add(new T.Mesh(geo,new T.MeshStandardMaterial({color:white})))
 }
-// The ramp of one end, hinged at the deck's edge: a steel plate as long as the ramp, reaching out along +z.
-export function plate(size){
-  const g=new T.Group(),o=layout(size)
-  box(g,steel,0,-.15,o.ramp/2,o.open-1.6,.3,o.ramp)
-  for(let z=.8;z<o.ramp;z+=.9)box(g,0x6d747b,0,.02,z,o.open-2,.05,.12)
-  for(const s of [-1,1])box(g,yellow,s*(o.open/2-.95),.08,o.ramp/2,.3,.22,o.ramp)
-  return finish(meshes(g))
+
+function* meshes(g){
+  const list=[]
+  g.updateMatrixWorld(true)
+  g.traverse(o=>{if(o.isMesh)list.push({m:o,matrix:o.matrixWorld})})
+  return yield* joining(list)
 }
-// The hood over one end, hinged at the top of the bulwark and closing the end below it, out along +z.
-export function hood(size,look){
-  const name='praam'+size+'visor',g=new T.Group(),k=liveries[look]
-  if(!put(g,name,{...k,white:0xa9afb2})){const o=layout(size);box(g,k.hull,0,-o.bow*.4,.8,o.open+1.6,o.bow*.8,.5)}
-  return finish(meshes(g))
+const cabin={sand:0xd9c298,cream:0xffedce,berry:0xad3940,teal:0x238888,plum:0x824162,ochre:0xf39b28,roof:0x193b60}
+const made=new Map()
+function* piece(key,model,colours,extra){
+  if(made.has(key))return made.get(key)
+  const g=new T.Group()
+  const found=put(g,model,colours)
+  extra?.(g,found)
+  const geo=yield* meshes(g)
+  made.set(key,geo)
+  return geo
 }
-export const visorAt=size=>({up:layout(size).bow+.05,back:size==='big'?.6:.5}) // its hinge: over the deck, and in from the deck's end
-// The words on a ship, all on one mesh with a picture of its own: the company amidships, the ferry's name and its home port by each end.
-const ports={VK:'VIRTSU',RH:'ROHUKÜLA',RS:'SVIBY',MK:'MUNALAID'}
-export function letters(s,company){
-  const {length:L,beam:B,deck:D}=sizes[s.size],o=layout(s.size),big=s.size==='big',k=liveries[s.look],c=document.createElement('canvas');c.width=1024;c.height=384
-  const x=c.getContext('2d'),hex='#'+k.hull.toString(16).padStart(6,'0')
-  x.fillStyle=hex;x.fillRect(0,0,1024,384);x.fillStyle='#ffffff';x.textBaseline='middle';x.textAlign='center'
-  x.font='900 118px DM, Arial';x.fillText(s.name,512,66,990)
-  x.font='700 78px DM, Arial';x.fillText(ports[s.id.slice(0,2)],512,190,990)
-  x.font='900 104px DM, Arial';x.fillText(company.toUpperCase(),512,318,990)
-  const pos=[],uv=[],idx=[]
-  // One line of the picture (its top and bottom, 0…1 from above) on a plate w x h at x, y, z that looks along +x, -x (side) or an end (dir).
-  const put=(v0,v1,px,py,pz,w,h,dx,dz)=>{const n=pos.length/3;for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]]){pos.push(px+dz*a*w/2,py+b*h/2,pz-dx*a*w/2);uv.push((a+1)/2,1-(b>0?v0:v1))}idx.push(n,n+1,n+2,n,n+2,n+3)}
-  const w=big?12:7,z=big?26:13.6,y=big?D+1.2:D+.5
-  for(const e of [-1,1]){
-    put(.66,1,e*(B/2+.05),big?D-.75:D+.35,0,big?26:12,big?1.7:.75,e,0)
-    for(const f of [-1,1]){put(.02,.33,e*(B/2+.05),y,f*(z+(big?8:0)),w,big?1.35:.75,e,0);if(big)put(.36,.64,e*(B/2+.05),y-1.25,f*(z+8),w*.75,.8,e,0)}
-    // Over the mouth of the car deck.
-    put(.02,.33,0,D+o.casing.h+(big?-.12:.42),e*(o.roof.u+(big?.1:.05)),big?13:8,big?1.1:.8,0,e)
+// The distant silhouette travels with ships.glb. Only a nearby ferry asks for ferries.glb.
+export const hull=(size,look)=>finish(shaping(size,look))
+export function* shaping(size,look){
+  const model='praam'+size,ink=liveries[look]
+  const skin=yield* piece(model+look+has(model),model,{...ink,asphalt,inner},(g,found)=>{
+    if(!found)fallback(g,layout(size),ink)
+  })
+  return {skin}
+}
+
+export function* fitting(s){
+  const {size,name,look}=s,o=layout(size),ink=liveries[look],key=size+has(size+'body')
+  const skin=yield* piece(key+look+name,size+'body',{...cabin,...ink,asphalt,inner},(g,found)=>{
+    if(!found)fallback(g,o,ink)
+    letters(g,o,name)
+  })
+  const ramp=yield* piece(key+'ramp',size+'ramp',{},(g,found)=>{
+    if(!found)box(g,steel,0,-.1,o.ramp/2,o.open,.2,o.ramp)
+  })
+  const visor=yield* piece(key+'visor'+look,size+'visor',ink,(g,found)=>{
+    if(!found)box(g,ink.hull,0,-o.bow/2,.35,o.open+.72,o.bow,.4)
+  })
+  const inside=has(size+'inside')?yield* piece(key+'inside',size+'inside',cabin):null
+  const lamps=has(size+'lamps')?yield* piece(key+'lamps',size+'lamps',{}):null
+  return {skin,ramp,visor,inside,lamps}
+}
+// Even without a download the openings and stairs must still be usable.
+function fallback(g,o,ink){
+  const D=o.deck
+  for(const f of o.floors)box(g,f.y?grey:asphalt,f.v,D+f.y-.15,-f.u,f.w,.3,f.l)
+  for(const q of o.walls){
+    const h=q.kind==='windows'?.95:q.h
+    box(g,q.y?white:ink.hull,q.v,D+q.y+h/2,-q.u,q.w,h,q.l).rotation.y=-(q.angle||0)
   }
-  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals()
-  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  const m=new T.Mesh(geo,new T.MeshStandardMaterial({map,roughness:.9}));m.userData.own=true;m.name='Laeva nimi';return m
+  for(const q of o.stairs){
+    box(g,steel,q.v,D+q.y+q.h/2-.05,-q.u,q.w,.1,Math.hypot(q.l,q.h)).rotation.x=q.dir*Math.atan2(q.h,q.l)
+  }
 }
-export {paint}
+
+// A pair of independently moving ends costs one instanced draw per hinge type.
+const hinge=new T.Object3D()
+export function hinges(mesh,s,visor,downAt){
+  const o=layout(s.size)
+  for(let i=0;i<2;i++){
+    const r=s.ramps[i]
+    hinge.position.set(0,s.deck+(visor?o.bow:0),(i?-1:1)*o.hinge)
+    hinge.rotation.set(visor?-Math.PI/2*s.hoods[i]:-Math.PI/2*(1-r)+downAt*r,i?Math.PI:0,0,'YXZ')
+    // The telescopic ramp retracts inside the visor as it rises.
+    hinge.scale.z=visor?1:(1-r)*o.bow/o.ramp+r/Math.cos(downAt)
+    hinge.updateMatrix()
+    mesh.setMatrixAt(i,hinge.matrix)
+  }
+  mesh.instanceMatrix.needsUpdate=true
+  mesh.computeBoundingSphere()
+}

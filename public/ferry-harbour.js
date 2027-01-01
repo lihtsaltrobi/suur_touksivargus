@@ -56,9 +56,9 @@ function* ground(y,mid,y0){
   yield* strip(y.come,4,.026);yield* strip(y.lead,4,.029);if(y.pave)yield* strip(y.leave,3.5,.023)
   yield* yard(-4,y.long-1,y.half+1,.032);yield* yard(y.long-1,y.end+4,y.wide+1.8,.032)
   // The quay is concrete by the water and asphalt further in, where the lanes of a small harbour begin already.
-  const h=quayHalf(y)-.02,berth=(x,z)=>{const f=Math.max(0,Math.min(1,(quayFrame(y,x,z).u-13)/3)),a=stone(x,z),b=tar(x,z);return a.map((c,i)=>c+(b[i]-c)*f)};yield* field(quay.long/2+1,Math.ceil(h)+1,(j,i)=>{const q=quayPoint(y,Math.max(.02,Math.min(quay.long-.02,j*2)),(i/Math.ceil(h)*2-1)*h);return [q.x,q.z]},.036,berth)
+  const h=quayHalf(y)-.02,berth=(x,z)=>{const f=Math.max(0,Math.min(1,(quayFrame(y,x,z).u-13)/3)),a=stone(x,z),b=tar(x,z);return a.map((c,i)=>c+(b[i]-c)*f)};yield* field(quay.long/2+1,Math.ceil(h)+1,(j,i)=>{const q=quayPoint(y,Math.max(.02,Math.min(quay.long-.02,j*2)),(i/Math.ceil(h)*2-1)*h);return [q.x,q.z]},quay.paving,berth)
   // The faces of the quay down into the sea.
-  const wall=(a,b)=>{const c=[.2,.2,.19],i=put(...a,.036,c),k=put(...b,.036,c);for(const o of [i,k]){at.push(at[o*3],at[o*3+1]-3.4,at[o*3+2]);rgb.push(.09,.1,.085)}walls.push([i,k,k+1,k+2])}
+  const wall=(a,b)=>{const c=[.2,.2,.19],i=put(...a,quay.paving,c),k=put(...b,quay.paving,c);for(const o of [i,k]){at.push(at[o*3],at[o*3+1]-3.4,at[o*3+2]);rgb.push(.09,.1,.085)}walls.push([i,k,k+1,k+2])}
   const walls=[],edge=[[quay.long-.02,-h],[.02,-h],[.02,h],[quay.long-.02,h]]
   for(let e=1;e<5;e++){const [u0,v0]=edge[e-1],[u1,v1]=edge[e%4],n=Math.ceil(Math.hypot(u1-u0,v1-v0)/2),q=f=>{const o=quayPoint(y,u0+(u1-u0)*f,v0+(v1-v0)*f);return [o.x,o.z]};for(let i=0;i<n;i++)wall(q(i/n),q((i+1)/n))}
   yield

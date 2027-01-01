@@ -33,7 +33,7 @@ export function harbourGround(x,z){
 
 // ---- The quay. The game's ground slopes into the sea over some 25 m, so at each berth a concrete quay stands on it, as high as the
 // ferry's deck but for a hand's breadth, and runs out inland at 1:20 (level: true: not at all, where the sea is on both sides). The water stays outside its edge.
-export const quay={long:40,flat:10,fall:.05,lip:.12}
+export const quay={long:40,flat:10,fall:.05,lip:.12,paving:.036}
 const quayOf=(b,x,z)=>{const dx=x-b.x,dz=z-b.z;return {u:-(dx*b.d[0]+dz*b.d[1]),v:dx*b.d[1]-dz*b.d[0]}}
 export const quayHalf=y=>lines[y.berth.line].beam/2+1.5
 const onQuay=(y,x,z)=>{const {u,v}=quayOf(y.berth,x,z);return u>=0&&u<=quay.long&&Math.abs(v)<=quayHalf(y)}
@@ -126,7 +126,8 @@ export function tripOf(y,time){
 // Where the n-th car let on stands on the deck, [u, v] with u towards the end it came from: the furthest first, the middle lane left free.
 export function deckSpot(q,n){
   const v=layout(q.size).lanes.filter(v=>v),k=n%v.length,row=Math.floor(n/v.length)
-  return [-(q.length/2-(q.size==='big'?15:9.5))+row*CAR,v[k===0?0:k===1?v.length-1:k===2?1:2]]
+  // Stagger the inner pair to give the narrower five-lane deck door clearance.
+  return [-(q.length/2-(q.size==='big'?15:9.5))+row*CAR+(k>=2?1.8:0),v[k===0?0:k===1?v.length-1:k===2?1:2]]
 }
 // s metres of L driven t seconds after starting from rest and stopping at the end; and how long the whole takes.
 export const driveTime=L=>L>SPEED*SPEED/PULL?L/SPEED+SPEED/PULL:2*Math.sqrt(L/PULL)

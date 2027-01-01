@@ -1,4 +1,4 @@
-// B1827: the ships, boats and aircraft made in Blender (tools/blender/ships.py and planes.py; models/ships.glb and
+// B1827: the ships, boats and aircraft made in Blender (tools/blender/ships.py, ferries.py and planes.py; models/ships.glb, ferries.glb and
 // planes.glb). ships-art.js, ferry-art.js, airport-art.js and boats.js put a thing together from here with put(), in the
 // colours they have for it, and join it into one mesh as they did with their own boxes.
 // Nobody waits for the files at the start: ready() asks for one when the first of its things is to be drawn, and until it
@@ -8,7 +8,7 @@ import {readGlb} from './kit/glb.js'
 import {bytes} from './sport-model.js'
 import {bits} from './bit-by-bit.js'
 
-const files={ships:'ships.glb',planes:'planes.glb'},asked={},settled=new Set(),things=new Map(),limit=20000
+const files={ships:'ships.glb',ferries:'ferries.glb',planes:'planes.glb'},asked={},settled=new Set(),things=new Map(),limit=20000
 // The colour of what is the same on all of them; the rest (hull, side, mark, funnel …) the builder gives.
 export const looks={
   pane:0x2f4354,screen:0x24323f,dark:0x1c2430,black:0x15171b,white:0xf2f3ef,steel:0x8d949c,rust:0x7c2f26,orange:0xff6a1f,

@@ -5,17 +5,19 @@
 import {offer} from './pad-extras.js'
 import {T,group,dispose} from './art.js'
 import {pay,paid as receipt} from './pay-rules.js'
-import {hull,shaping,plate,hood,letters,visorAt} from './ferry-art.js'
+import {hull,shaping,fitting,hinges} from './ferry-art.js'
 import {ready} from './vessel-model.js'
 import {warm} from './bit-by-bit.js'
 import {lines,berths,ferry,layout,toLocal,toWorld,onDeck,boarding,fare,company,harbours,clock,landing,tripKey,ramp as rampLength} from './ferry-rules.js'
-import {yards,ofYard,laneOf,laneFor,validFor,nextStep,startsAt,quayFrame,onGround,when} from './ferry-harbour-rules.js'
+import {lift} from './road-layers.js'
+import {quay,yards,ofYard,laneOf,laneFor,validFor,nextStep,startsAt,quayFrame,onGround,when} from './ferry-harbour-rules.js'
 import {harbourHere,passes} from './ferry-harbour.js'
 import {paint} from './weld.js'
-import {solid} from './shapes.js'
+import {inside} from './shapes.js'
+import {shipSolids} from './ferry-solids.js'
 import {seaMaterial} from './sea.js'
 import {datum} from './streets.js'
-import {daylightAt} from './clock.js'
+import {finish} from './build-steps.js'
 import {clearFar} from './weather.js'
 import {binoculars} from './boat-rules.js'
 import {mapMarks,toast} from './hud.js'
@@ -57,62 +59,67 @@ const at=(q,s)=>{const {line,at:marks}=q.way;s=Math.max(0,Math.min(q.way.length,
 
 // ---- Ferries.
 function build(s){
-  const g=group(outside),{skin,lit}=hull(s.size,s.look),add=(geo,m)=>{const q=new T.Mesh(geo,m);q.userData.tileGeometry=false;g.add(q);return q}
+  const g=group(outside),far=new T.Mesh(hull(s.size,s.look).skin,paint)
   g.name='praam '+s.name
-  const body=add(skin,paint);body.castShadow=body.receiveShadow=true
-  g.add(letters(s,company))
-  // The two ramps, hinged at the deck's ends: the mainland end at +z, the island end at -z. Over each the hood that closes it at sea.
-  const v=visorAt(s.size),plates=cache('plate'+s.size,()=>plate(s.size)),cover=cache('hood'+s.size+s.look,()=>hood(s.size,s.look))
-  const hung=(end,y,back,geo)=>{const r=group(g,0,y,(end?-1:1)*(s.length/2-back),end?Math.PI:0);r.rotation.order='YXZ';const m=new T.Mesh(geo,paint);m.userData.tileGeometry=false;m.castShadow=true;r.add(m);return r}
-  const ramps=[0,1].map(end=>hung(end,s.deck,0,plates)),hoods=[0,1].map(end=>hung(end,s.deck+v.up,v.back,cover))
-  return {g,panes:add(lit,glow),ramps,hoods}
+  g.add(far)
+  return {g,far}
 }
-const kept=new Map(),cache=(key,make)=>{if(!kept.has(key))kept.set(key,make());return kept.get(key)}
-// The tip of an end's ramp on the quay, and how high the ground is there.
-function tip(s,end){const {x,z}=toWorld(s,(end?1:-1)*(s.length/2+rampLength),0);return {x,z,y:floor(x,z)+.05}}
-function draw(s,lit){
-  if(!ready('ships'))return // B1827: its shapes are on the way
+function fit(o,s){
+  const shapes=finish(fitting(s))
+  function add(geo,pair=false,material=paint){
+    const m=pair?new T.InstancedMesh(geo,material,2):new T.Mesh(geo,material)
+    m.castShadow=m.receiveShadow=material===paint
+    o.g.add(m)
+    return m
+  }
+  o.body=add(shapes.skin)
+  o.ramps=add(shapes.ramp,true)
+  o.hoods=add(shapes.visor,true)
+  if(shapes.inside)o.inside=add(shapes.inside)
+  if(shapes.lamps)o.lamps=add(shapes.lamps,false,glow)
+}
+// A distant quay tile can still be missing. The tip always rests on its flat apron.
+function tip(s,end){const {x,z}=toWorld(s,(end?1:-1)*(s.length/2+rampLength),0);return {x,z,y:sea+s.deck-quay.lip+lift.surface+quay.paving+.035}}
+function draw(s){
+  if(!ready('ships'))return
   let o=drawn.get(s.id)
   if(!o){
-    if(!warm('praam'+s.size+s.look,()=>shaping(s.size,s.look)))return // B1982
-    o=build(s);drawn.set(s.id,o)
+    if(!warm('praam'+s.size+s.look,()=>shaping(s.size,s.look)))return
+    o=build(s)
+    drawn.set(s.id,o)
   }
-  o.g.position.set(s.x,sea,s.z);o.g.rotation.y=s.a;o.panes.visible=lit;o.seen=G.elapsed
-  const deck=sea+s.deck
-  for(const end of [0,1]){
-    const r=s.ramps[end],t=r>0?tip(s,end):null,downAt=t?Math.atan2(deck-t.y,rampLength):0
-    // Up it stands nearly upright as the end's gate; down it lies on the quay.
-    o.ramps[end].rotation.x=-1.35+(downAt+1.35)*r
-    o.hoods[end].rotation.x=-1.62*s.hoods[end]
+  o.g.position.set(s.x,sea,s.z)
+  o.g.rotation.y=s.a
+  o.seen=G.elapsed
+  const {x,y,z}=camera.position,{u,v}=toLocal(s,x,z)
+  const d=Math.hypot(Math.max(0,Math.abs(u)-s.length/2),Math.max(0,Math.abs(v)-s.beam/2),
+    Math.max(0,y-sea-s.deck-layout(s.size).bridge.top,sea-y))
+  if(d<320&&!o.body&&ready('ferries')&&warm('fitting'+s.id,()=>fitting(s)))fit(o,s)
+  if(!o.body)return
+  o.far.visible=d>=320
+  o.body.visible=o.ramps.visible=o.hoods.visible=!o.far.visible
+  if(o.inside)o.inside.visible=o.lamps.visible=d<=60
+  if(o.far.visible)return
+  const downAt=s.at!=null&&s.ramps[s.at]?Math.atan2(sea+s.deck-tip(s,s.at).y,layout(s.size).ramp):0
+  if(o.r0!==s.ramps[0]||o.r1!==s.ramps[1]||o.angle!==downAt){
+    hinges(o.ramps,s,false,downAt)
+    o.r0=s.ramps[0]
+    o.r1=s.ramps[1]
+    o.angle=downAt
+  }
+  if(o.h0!==s.hoods[0]||o.h1!==s.hoods[1]){
+    hinges(o.hoods,s,true,0)
+    o.h0=s.hoods[0]
+    o.h1=s.hoods[1]
   }
 }
-// Solid parts, as high as they stand: the deck one walks and parks on, the bulwarks, the casings that hold the house up,
-// a gate at each end whose ramp is not down, and the ramp itself, which rises from the quay to the deck.
-function solids(s){
-  const o=layout(s.size),L=s.length,B=s.beam,deck=sea+s.deck,a=s.a+Math.PI/2,out=[]
-  const box=(u0,u1,v0,v1,h)=>{const c=toWorld(s,(u0+u1)/2,(v0+v1)/2);return {...solid(c.x,c.z,u1-u0,v1-v0,h,a),ferry:s.id}}
-  const seg=(p0,p1,h)=>{const P=toWorld(s,...p0),Q=toWorld(s,...p1);return {...solid((P.x+Q.x)/2,(P.z+Q.z)/2,.4,Math.hypot(Q.x-P.x,Q.z-P.z),h,Math.atan2(Q.x-P.x,Q.z-P.z)),ferry:s.id}}
-  // Low, so that no car runs into it, but one stands and drives on its top.
-  const floorBox=box(-L/2,L/2,-B/2,B/2,sea-.5);floorBox.roofAt=()=>deck;out.push(floorBox)
-  for(const side of [-1,1]){
-    const across=(v0,v1)=>side>0?[v0,v1]:[-v1,-v0]
-    out.push(box(-L/2+o.taper,L/2-o.taper,...across(B/2-.4,B/2),deck+o.wall),box(-o.casing.u,o.casing.u,...across(o.casing.v0,o.casing.v1),deck+o.casing.h))
-    for(const end of [-1,1])out.push(seg([end*(L/2-o.taper),side*(B/2-.2)],[end*(L/2-.2),side*(o.open/2+.3)],deck+(o.wall+o.bow)/2))
-  }
-  for(const end of [0,1]){
-    const u=(end?1:-1)*(L/2-.3)
-    if(s.ramps[end]<1){out.push(box(u-.3,u+.3,-o.open/2-.3,o.open/2+.3,deck+2));continue}
-    const t=tip(s,end),k=end?1:-1,e=toWorld(s,k*L/2,0),dx=(t.x-e.x)/rampLength,dz=(t.z-e.z)/rampLength
-    const r=box(k>0?L/2-.5:-L/2-rampLength,k>0?L/2+rampLength:-L/2+.5,-o.open/2,o.open/2,Math.min(t.y,deck))
-    r.roofAt=(x,z)=>{const f=Math.max(0,Math.min(1,((x-e.x)*dx+(z-e.z)*dz)/rampLength));return deck+(t.y-deck)*f}
-    out.push(r)
-  }
-  return out
+function solids(s,lids){
+  return shipSolids(s,sea,p.y,tip,lids)
 }
 // Whoever stands or drives on a deck goes with it, and turns with it.
 function carry(s,old){
   if(!old||old.x===s.x&&old.z===s.z&&old.a===s.a||p.seat||p.heli||p.boat||G.passenger||down())return false
-  if(p.y<sea+s.deck-1.2||!onDeck(old,p.x,p.z,0))return false
+  if(!onDeck(old,p.x,p.z,0,p.y-sea-old.deck))return false
   if(s.departs-old.departs>1&&old.doing==='merel'&&s.doing==='merel')return false // B2320: another crossing: the page slept through a whole one
   const {u,v}=toLocal(old,p.x,p.z),q=toWorld(s,u,v)
   p.x=q.x;p.z=q.z;p.a+=s.a-old.a
@@ -213,9 +220,10 @@ onPrompt(78.5,()=>{
 
 onFrame(206,()=>{
   aboard=near=null;G.sailing=G.onFerry=false
+  G.ferryCeiling=Infinity
   if(w.game||!town||p.room!=='city'){if(drawn.size)clear();for(const o of seas.values())dispose(o.m);seas.clear();return}
   tideline();settled()
-  const t=net.now()/1000,lit=daylightAt(G.minutes)<.6,cx=camera.position.x,cz=camera.position.z
+  const t=net.now()/1000,cx=camera.position.x,cz=camera.position.z
   list=[]
   for(const q of lines){
     const far=Math.min(off(boxes[q.i],cx,cz),off(boxes[q.i],p.x,p.z))
@@ -225,13 +233,20 @@ onFrame(206,()=>{
     for(let k=0;k<q.ships.length;k++){
       const s=ferry(q,k,t),old=last.get(s.id);s.seen=t;last.set(s.id,s);list.push(s)
       if(carry(s,old))aboard=s
-      else if(!aboard&&p.y>sea+s.deck-1.2&&onDeck(s,p.x,p.z,0))aboard=s
+      else if(!aboard&&onDeck(s,p.x,p.z,0,p.y-sea-s.deck))aboard=s
       // The sea is almost as high as a small ferry's deck in places: nobody on it swims (movement.js).
-      if(p.y>sea+s.deck-1.2&&onDeck(s,p.x,p.z,-1.5))G.onFerry=true
+      if(s===aboard||onDeck(s,p.x,p.z,-1.5,p.y-sea-s.deck))G.onFerry=true
       blow(s)
       const d=Math.hypot(cx-s.x,cz-s.z)-s.length/2
-      if(d<(G.bino?clearFar*binoculars.fog:clearFar+10))draw(s,lit)
-      if(distance(s)<s.length/2+60)G.walls.push(...solids(s))
+      if(d<(G.bino?clearFar*binoculars.fog:clearFar+10))draw(s)
+      if(distance(s)<s.length/2+60){
+        const lids=[]
+        G.walls.push(...solids(s,lids))
+        if(lids.length){
+          G.lids=G.lids.concat(lids)
+          for(const b of lids)if(inside(b,p.x,p.z,.01))G.ferryCeiling=Math.min(G.ferryCeiling,b.base)
+        }
+      }
     }
   }
   for(const [id,o] of drawn)if(o.seen!==G.elapsed){dispose(o.g);drawn.delete(id)}
@@ -244,7 +259,7 @@ onFrame(206,()=>{
     else if(aboard.doing==='merel'){charge(aboard);G.sailing=true;const q=lines[aboard.line];came={id:aboard.id,until:aboard.departs+q.sail+q.dock-1}}
   }else{
     // On the ramp of a ferry that takes people on.
-    for(const s of list)if(s.doing==='kai'&&boarding(s,s.at)){const t2=tip(s,s.at),e=toWorld(s,(s.at?1:-1)*s.length/2,0);if(Math.hypot(p.x-(t2.x+e.x)/2,p.z-(t2.z+e.z)/2)<rampLength/2+2)near=s}
+    for(const s of list)if(s.doing==='kai'&&boarding(s,s.at)){const t2=tip(s,s.at),e=toWorld(s,(s.at?1:-1)*layout(s.size).hinge,0);if(Math.hypot(p.x-(t2.x+e.x)/2,p.z-(t2.z+e.z)/2)<rampLength/2+2)near=s}
   }
   for(const id of mine)if(!net.state['ride:'+id]?.deck)mine.delete(id)
 })

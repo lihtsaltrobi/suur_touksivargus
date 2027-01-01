@@ -13,17 +13,148 @@ export const company=names.company
 export const fares={foot:3,car:10}
 export const fare=vehicle=>vehicle?fares.car:fares.foot
 // Metres. The car deck stands this high over the sea; the ramp at each end reaches this far onto the quay.
-export const sizes={big:{length:100,beam:20,deck:2.45},small:{length:52,beam:13,deck:2.2}}
+export const sizes={big:{length:114,beam:19.7,deck:2.45},small:{length:52,beam:13,deck:2.2}}
 export const ramp=7
-// B2320: what stands on the deck, in its own frame (u to the island end, v to the right; heights over the deck). The car deck runs from
-// end to end under the white house: a casing along each side holds that up (u: half its length, v0..v1 from the middle), the house's floor
-// is at roof.base and its bridge on top. The bulwarks are `wall` high and rise to `bow` at the drawn-in ends (taper), which are open over
-// the ramp. lanes: the middles of the lanes painted on the deck. ferry-art.js draws it and ferry.js makes it solid.
+// B2421. Ship coordinates in metres, u towards the island, v starboard, y above the car deck.
+// The Blender build reads these very rows. Make them once, including the holes in the slabs.
+const plans=Object.create(null)
 export function layout(size){
-  return size==='big'?{open:12,taper:8,ramp,wall:2.4,bow:3.6,lanes:[-6.4,-3.2,0,3.2,6.4],
-    casing:{u:29,v0:8.4,v1:10,h:5.2},roof:{u:31,base:5.2,top:10.6},bridge:{u:4.5,base:10.6,top:13.4}}
-    :{open:8,taper:5,ramp,wall:1.3,bow:2.2,lanes:[-3.4,0,3.4],
-    casing:{u:9,v0:5.1,v1:6.5,h:4.6},roof:{u:10,base:4.6,top:5.2},bridge:{u:3.4,base:5.2,top:7.8}}
+  return plans[size]??=plan(size)
+}
+function plan(size){
+  const big=size==='big',{length,beam,deck}=sizes[size],b=beam/2
+  const overhang=1.2,e=length/2-overhang
+  const open=big?12:8,taper=big?10:6,wall=big?2.45:1.55,bow=big?4.95:4.65
+  const lanes=big?[-5.3,-2.65,0,2.65,5.3]:[-2.4,0,2.4]
+  const casing={u:big?30:13,v0:big?7.9:4.62,v1:b,h:big?4.8:4.5}
+  const roof={u:big?34:14,base:casing.h+.3,top:big?8.55:4.8}
+  const bridge={u:big?5:3.4,v:big?6.6:2.9,base:big?11.65:roof.top,top:big?14.85:7.8}
+  const decks=big?{car:0,lounge:roof.base,sun:roof.top,bridge:bridge.base}:{car:0,sun:roof.top}
+  const floors=[],walls=[],stairs=[],places=[],sides=[-1,1]
+  function block(kind,u,v,l,w,y,h,dir=1){
+    walls.push({kind,u,v,l,w,y,h,dir})
+  }
+  function place(kind,deck,u,v,du,dv){
+    places.push({kind,deck,u,v,y:decks[deck],facing:Math.atan2(-dv,du)})
+  }
+  const rail=(u,v,l,w,y)=>block('rail',u,v,l,w,y,1.15)
+  const slab=(u,v,l,w,y)=>floors.push({u,v,l,w,y})
+  const c=casing.v0,a=c+.15,d=b-.15,m=(a+d)/2,W=d-a
+  const H=roof.base,S=roof.top,B=bridge.base
+  const first=big?[28,20.5]:[11,4],second=[18,12.8]
+  // Across the width except the two stair wells. The side strips meet the jambs exactly.
+  function pierced(end,y,[start,finish]){
+    slab(0,0,2*end,2*a,y)
+    for(const s of sides){
+      slab(0,s*m,2*finish,W,y)
+      slab(0,s*(b+d)/2,2*end,b-d,y)
+      for(const f of sides){
+        slab(f*(end+start)/2,s*m,end-start,W,y)
+        rail(f*(start+.06),s*m,.12,W,y)
+        for(const v of [a-.06,d+.06])rail(f*(start+finish)/2,s*v,start-finish,.12,y)
+      }
+    }
+  }
+  function flight(f,v,w,[start,end],from,to){
+    const y=decks[from],h=decks[to]-y
+    stairs.push({u:f*(start+end)/2,v,l:start-end,w,y,h,dir:-f,from,to})
+  }
+  slab(0,0,2*e,beam,0)
+  pierced(roof.u,H,first)
+  if(big){
+    pierced(casing.u,S,second)
+    slab(0,0,14,2*bridge.v,B)
+    block('plinth',0,0,14,2*bridge.v,S,B-S-.3)
+  }
+  slab(0,0,2*bridge.u,2*bridge.v,bridge.top)
+  // The straight middle and the two raked cheeks share their end stations with the hull.
+  const nose=open/2+.36
+  for(const s of sides){
+    block('outer',0,s*(b-.075),2*casing.u,.15,0,H)
+    block('inner',0,s*(c+.075),2*casing.u,.15,0,casing.h)
+    block('core',0,s*m,2*first[1],W,0,casing.h)
+    for(const f of sides){
+      const l=e-taper-casing.u
+      block('bulwark',f*(casing.u+l/2),s*(b-.18),l,.36,0,wall)
+      const dv=nose-b,len=Math.hypot(taper,dv)
+      walls.push({kind:'cheek',u:f*(e-taper/2),v:s*(b+nose-.36)/2,l:len,w:.36*taper/len,
+        angle:Math.atan2(f*s*dv,taper),dir:f,y:0,h:bow})
+      block('lintel',f*(casing.u-.1),s*m,.2,W,2.65,casing.h-2.65)
+      flight(f,s*m,W,first,'car',big?'lounge':'sun')
+      if(big){
+        flight(f,s*m,W,second,'lounge','sun')
+        flight(f,s*4,1.8,[12,7],'sun','bridge')
+        rail(f*6,s*bridge.v,2,.12,B)
+        for(const [v,w] of [[0,6.2],[-5.75,1.7],[5.75,1.7]])if(s===1)rail(f*6.94,v,.12,w,B)
+        rail(f*32,s*(b-.06),4,.12,H)
+        block('winch',f*43,s*8.6,2,1.65,0,1.4)
+        block('binoculars',f*28,s*4,.5,.5,S,1.55,f)
+        place('binoculars','sun',f*27,s*4,f,0)
+        block('bench',f*16,s*4,3,.75,S,1,s)
+        block('bench',f*23,s*4,3,.75,S,1,s)
+        block('rafts',f*7,s*8.7,4,1.4,S,1.35)
+      }
+    }
+    const end=big?casing.u:roof.u
+    rail(0,s*(b-.06),2*end,.12,S)
+    rail(s*(end-.06),0,.12,beam,S)
+    place('rail','sun',s*(end-1),2,s,0)
+    if(big){
+      rail(s*(roof.u-.06),0,.12,beam,H)
+      place('rail','lounge',s*(roof.u-1),2,s,0)
+      block('mast',s*26,0,1.1,1.1,S,10)
+      block('funnel',s*22,s*8.35,3.8,2.6,S,5.8,s)
+      block('boat',s*22,-s*8.35,6.4,2.2,S,1.9)
+    }else{
+      block('bench',s*8,s*2,3,.7,S,1,s)
+      block('funnel',s*1.1,s*4.85,1.6,1.4,S,3.9,s)
+      block('rafts',s*8,-s*2,3,1.2,S,1.35)
+    }
+  }
+  // Sills, glazing and mullions fill the same span. A doorway interrupts each end wall.
+  function room(u,v,y,top,doors,half=1){
+    for(const s of sides){
+      block('windows',0,s*(v-.075),2*u,.15,y,top-y-.3,s)
+      let left=-v+.15
+      for(const mid of [...doors,v-.15+half]){
+        const right=mid-half
+        block('windows',s*(u-.075),(left+right)/2,.15,right-left,y,top-y-.3,s)
+        if(mid<v)block('lintel',s*(u-.075),mid,.15,2*half,y+2.55,top-y-2.85,s)
+        left=mid+half
+      }
+    }
+  }
+  room(bridge.u,bridge.v,B,bridge.top,big?[-4,4]:[1.82],big?1:.75)
+  for(const s of sides){
+    block('console',s*(bridge.u-1.1),0,.85,big?4:2,B,1.22,s)
+    block('helm',s*(bridge.u-2.35),0,.75,.75,B,1.35,s)
+  }
+  place('captain',big?'bridge':'sun',bridge.u-2.35,1.15,1,0)
+  if(big){
+    room(casing.u,b,H,S,[0])
+    block('cafe',7,0,6,3,H,2.95)
+    block('shop',-4,0,5,3,H,2.95)
+    block('wc',-16,0,4,3,H,S-H-.3)
+    block('ballpit',-23,-3.9,4,3.6,H,.7)
+    place('cafe','lounge',7,2.4,0,-1)
+    place('shop','lounge',-4,2.4,0,-1)
+    place('ballpit','lounge',-23,-1.3,0,-1)
+    for(const s of sides){
+      for(const u of [-12,-7,-2,3,8,13,18,23]){
+        if(u<0){
+          block('sofa',u,s*6.9,4.6,.85,H,1.16,-s)
+          block('table',u,s*4.75,1.9,.85,H,.78)
+        }else{
+          block('table',u,s*5.25,1.3,.85,H,.78)
+          for(const f of sides){
+            block('seat',u+f*1.25,s*5.25,.72,.72,H,.94,-f)
+            place('seat','lounge',u+f*1.25,s*4.23,0,s)
+          }
+        }
+      }
+    }
+  }
+  return {length,beam,deck,open,taper,nose,hinge:e,overhang,ramp:ramp+overhang,wall,bow,lanes,casing,roof,bridge,decks,floors,walls,stairs,places}
 }
 // Seconds: the ramp goes down this long after the ferry is in, and comes up this long before it leaves.
 export const lower=12,raise=17
@@ -131,8 +262,35 @@ export function toWorld(s,u,v){
   const fx=-Math.sin(s.a),fz=-Math.cos(s.a)
   return {x:s.x+fx*u-fz*v,z:s.z+fz*u+fx*v}
 }
-// Whether a point lies over the deck, inside the bulwarks.
-export const onDeck=(s,x,z,margin=.4)=>{const {u,v}=toLocal(s,x,z);return Math.abs(u)<s.length/2-margin&&Math.abs(v)<s.beam/2-margin}
+// The inside edge of a cheek slopes in to the exact width of the gate.
+export function halfBeam(o,u){
+  const t=Math.max(0,(Math.abs(u)-o.hinge+o.taper)/o.taper)
+  return o.beam/2+(o.nose-o.beam/2)*t
+}
+export function rise(q,u){
+  return q.y+q.h*Math.min(1,Math.max(0,.5+q.dir*(u-q.u)/q.l))
+}
+// A walkable surface under the feet, never a slab several metres overhead.
+export function floorAt(o,u,v,y,margin=0){
+  let top=-Infinity
+  for(const f of o.floors){
+    if(f.y>y+.32||Math.abs(u-f.u)>f.l/2+margin||Math.abs(v-f.v)>f.w/2+margin)continue
+    if(f.y||Math.abs(v)<=halfBeam(o,u)+margin)top=Math.max(top,f.y)
+  }
+  for(const q of o.stairs)if(Math.abs(u-q.u)<=q.l/2+margin&&Math.abs(v-q.v)<=q.w/2+margin){
+    const h=rise(q,u)
+    if(h<=y+.32)top=Math.max(top,h)
+  }
+  return top
+}
+// With no height this is the footprint used by parked cars. For a passenger y is relative to the car deck.
+export function onDeck(s,x,z,margin=.4,y){
+  if(Math.abs(x-s.x)>s.length/2+4||Math.abs(z-s.z)>s.length/2+4)return false
+  const {u,v}=toLocal(s,x,z),o=layout(s.size)
+  if(Math.abs(u)>=o.hinge-margin||Math.abs(v)>=halfBeam(o,u)-margin)return false
+  if(y==null)return true
+  return y>=-1.2&&y-floorAt(o,u,v,Math.max(0,y),.04)<2.35
+}
 // A vehicle left at (x, z) heading a at time t: its place on a deck, or null when it is on no ferry.
 export function deckOf(x,z,a,t){
   for(const q of lines)for(let k=0;k<q.ships.length;k++){
