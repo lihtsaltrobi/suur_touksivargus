@@ -2,7 +2,7 @@
 // snow-shoveller's paths (server/lumi.mjs, public/lumi-rules.js). What changes goes to everybody near the path; the sender
 // also hears of their own work (you). The pay is the server's.
 import {tell} from './money.mjs'
-import {reach,sites} from '../../public/lumi-rules.js'
+import {reach,all} from '../../public/lumi-rules.js'
 import {mayFound} from '../../public/plough-rules.js'
 
 function show(w,id,o){
@@ -15,7 +15,7 @@ function settle(w,o,now,happy){
   const state=o.pay?w.money.earn(o.uid,o.pay,now,'lumi'):null
   if(state)tell(w,o.uid,state)
   // B2106: enough of it, and one may have a firm; opens: with this very path.
-  const skill=o.how==='done'&&w.firms?w.lumi.skill(o.uid):null,own=skill&&w.firms.sahk.has(o.uid)
+  const skill=o.how==='done'&&w.firms&&!w.lumi.site(o.site).car?w.lumi.skill(o.uid):null,own=skill&&w.firms.sahk.has(o.uid)
   const opens=skill&&!own&&mayFound(skill)&&!w.lumi.told(o.uid)
   for(const [t,q] of w.peers)if(q.uid===o.uid)mine(w,t,q,{over:{...skill&&!own&&{skill,...opens&&{opens:true}},site:o.site,how:o.how,pay:state?o.pay:0,...happy&&{happy:true}}})
 }
@@ -23,7 +23,7 @@ export const lumi={
   lumi(m,{s,p,now,c,w}){
     const o=m.lumi,d=w.lumi
     if(!o||typeof o!=='object'||!d||!p.uid)return
-    if(w.testState&&o.test&&typeof o.test==='object'){d.set(o.test,now,p.uid);for(const {id} of sites)show(w,id,d.view(id));return}
+    if(w.testState&&o.test&&typeof o.test==='object'){d.set(o.test,now,p.uid);for(const {id} of all)show(w,id,d.view(id));return}
     // A bucket of its own: the shovel speaks some five times a second.
     c.lumi=Math.min(12,(c.lumi??12)+(now-(c.lumiAt||now))/90);c.lumiAt=now
     if(c.lumi<1)return

@@ -19,7 +19,7 @@ export function lumiKeeper(path=':memory:',{winter=()=>true,falling=()=>0,random
   let ticked=0,saved=0,forced={}
   const isWinter=now=>forced.winter??winter(now),snowing=now=>forced.snow??falling(now)
   const seed=()=>Math.floor(random()*1e6)
-  for(const s of L.sites)paths.set(s.id,{s,st:L.fresh(s,seed()),last:0,due:0})
+  for(const s of L.all)paths.set(s.id,{s,st:L.fresh(s,seed()),last:0,due:0})
   const rows=db.prepare('SELECT id,data FROM lumi').all()
   for(const r of rows)try{
     const o=JSON.parse(r.data),[kind,id]=[r.id.slice(0,2),r.id.slice(2)]
@@ -106,7 +106,7 @@ export function lumiKeeper(path=':memory:',{winter=()=>true,falling=()=>0,random
       const r=p.uid&&runs.get(p.uid);if(!r)return null
       if(p.ride||!near(p,L.askAt(r.site),L.reach.serverTalk))return {error:'Vii labidas tagasi'}
       const st=paths.get(r.site.id).st,done=L.phase(st)==='valmis'
-      if(done)learn.run(r.who,r.site.id)
+      if(done&&!r.site.car)learn.run(r.who,r.site.id) // B2280: a car dug out is no customer of a firm
       r.id=0;return {over:end(r,L.payFor(r,done,st.wish),done?'done':'part'),happy:done&&st.wish&&L.wished(r)}
     },
     quit(p){const r=p.uid&&runs.get(p.uid);if(!r)return null;r.id=0;return {over:end(r,L.payFor(r),'quit')}},

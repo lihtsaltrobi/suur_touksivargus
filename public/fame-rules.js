@@ -21,7 +21,7 @@ export const acts={
   // Work for somebody
   parcel:honest('viisid pakke kohale'),taxi:honest('sõidutasid inimesi taksoga',{folk:14}),work:honest('pesid aknaid ja jagasid voldikuid'),errand:honest('käisid kontorile poes'),
   desk:honest('tegid kontoritööd',{folk:2,trade:30}),codriver:honest('sõitsid Kaardi-Helduriga',{fame:6}),kaup:honest('müüsid linnale kaupa',{trade:16}),fishing:honest('müüsid kala',{trade:16}),farm:honest('pidasid talu',{folk:12,trade:28}),
-  haul:honest('vedasid koormaid rekkaga',{trade:32}),waste:honest('vedasid prügi',{folk:18}),sorting:honest('sorteerisid jäätmeid',{folk:14,trade:12}),lumi:honest('lükkasid lund',{folk:20,trade:18}),
+  haul:honest('vedasid koormaid rekkaga',{trade:32}),waste:honest('vedasid prügi',{folk:18}),sorting:honest('sorteerisid jäätmeid',{folk:14,trade:12}),lumi:honest('lükkasid lund',{folk:20,trade:18}),nightplough:honest('lükkasid öösel tänavaid puhtaks',{folk:22,trade:20}),
   zoo:honest('hoolitsesid loomaaia loomade eest',{folk:20,trade:16}),vabaohu:honest('aitasid vabaõhumuuseumis',{folk:18,trade:14}),island:honest('tegid saartel tööd',{folk:20,trade:16}),
   vargamae:honest('tegid Vargamäel tööd',{folk:16,trade:14}),cider:honest('tegid siidrit',{trade:18}),kapajev:honest('parandasid mootoreid',{under:4}),varvitehas:honest('töötasid värvitehases'),
   vosu:honest('tegid Võsul tööd',{folk:16,trade:14}),varbola:honest('aitasid Varbolas',{folk:14,trade:10}),hobuvaras:honest('ajasid hobusevarga asja',{folk:12,trade:4}),kutse:honest('aitasid metsalaagris',{folk:20,trade:8}),

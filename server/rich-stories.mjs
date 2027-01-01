@@ -9,7 +9,7 @@ const few=(n,one,many)=>n===1?'üks '+one:n+' '+many
 const homes=f=>few(f.homes,'kodu','kodu'),num=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'\xa0'),kilo=n=>n.toLocaleString('et-EE',{maximumFractionDigits:1})
 const groups={
   'transport':'taxi parcel hitch codriver haul','põllumajandus':'farm chores vargamae cider farm-stall','merendus':'fishing seaboss','kontoritöö':'desk laksuamet kapajev kutse',
-  'õnnemängud':'casino casino-won casino-wheel poker bag-loot','jõugutöö':'mob crewday crewjob gang','korrakaitse':'thief police','autosport':'race','jäätmevedu':'waste sorting','lumetõrje':'lumi clip',
+  'õnnemängud':'casino casino-won casino-wheel poker bag-loot','jõugutöö':'mob crewday crewjob gang','korrakaitse':'thief police','autosport':'race','jäätmevedu':'waste sorting','lumetõrje':'lumi nightplough clip',
   'seiklused':'mission tale explorer island jasper kilekott kevadtuli','meelelahutus':'rap singalong standup laulupidu turniir duel arena ctf blocks glider','teenindus':'care favour errand work canvass','loodus ja loomad':'zoo vabaohu nature',
   'kaubandus':'smuggle salakaup car-sell furniture-sell','pangandus':'deal','kindlustus':'insurance','poliitika':'friends','börs':'dividend bourse'
 }

@@ -20,7 +20,7 @@ export const robBy=s=>1-Math.max(0,lim(s?.under,60))*.6 // robbers and rivals le
 // ---- Trade
 export const loanBy=s=>1+lim(s?.trade,60)*.4
 export const payBy=s=>1+Math.max(0,lim(s?.trade,60))*.08 // employers add a little; nobody is paid less than the job says
-export const paid=new Set(['haul','waste','lumi']) // the work it holds for
+export const paid=new Set(['haul','waste','lumi','nightplough']) // the work it holds for
 // ---- Fame
 export const known=s=>(s?.fame||0)>=HIGH
 export const seekBy=s=>1+lim(s?.fame,80)*.35 // a known face is known from further off, by whoever calls the police too
