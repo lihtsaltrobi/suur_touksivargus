@@ -7,8 +7,8 @@ export default {
   mark:{colour:0xe0a21c,every:170},
   plants:{bog:{matas:5,kanarbik:3,villpea:5,johvikas:3,huulhein:2,sookail:2},wood:{sonajalg:4,mustikas:3,sammal:3,tarn:3}},
   tower:{at:[17131,104745],floor:2.7,low:0,size:3.6,eaves:0,top:0},
-  birds:[['kurg',25.0062,58.4755,24],['hallhaigur',24.9843,58.4815,8]],
-  beasts:[['poder',24.9905,58.4826,16,200],['kobras',24.9795,58.4797,7]],
+  birds:[['kurg',25.00062,58.49728,14],['teder',25.00738,58.49817,10],['kaljukotkas',25.00629,58.49670,60]],
+  beasts:[['poder',24.99316,58.49040,12,200]],
   boards:[
     {at:[15700,105230],title:'Viies aastaaeg',text:'Soomaal on neid viis: kevad, suvi, sügis, talv ja suurvesi. Siis tõusevad jõed üle kallaste ja naabri juurde saab ainult paadiga. Poolteist meetrit vett ei sega siin kedagi.'},
     {at:[15860,104860],title:'Haabjas',text:'Siinkandis tehakse ühest haavapuust paati. Tüvi õõnestatakse, pannakse tule kohale ja küljed painutatakse laiali. Paat tuleb kerge ja õhuke. Mõõdulint jääb taskusse, silm otsustab.'},

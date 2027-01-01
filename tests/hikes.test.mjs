@@ -16,8 +16,9 @@ test('five trails, each from a data file with words a player can read',()=>{
       assert.ok(b.title.length<=28,b.title);assert.ok(b.text.length>60&&b.text.length<=230,t.id+' '+b.title+' '+b.text.length);assert.doesNotMatch(b.title+b.text,/[–—:]{2}|—/)
       assert.ok(t.near(b.x,b.z).d<3.2,'a board stands by the trail');if(b.book)assert.ok(books[b.book[0]].rules.kinds[b.book[1]],b.book.join())
     }
+    for(const u of [-1.3,0,1.3])assert.ok(t.near(t.head.x+Math.cos(t.head.a)*u,t.head.z-Math.sin(t.head.a)*u).d>1.3,t.id+': the board at the head leaves the way free')
     assert.ok(t.marks.length>=8);assert.equal(new Set(t.boards.map(b=>b.title)).size,t.boards.length)
-    for(const [what,book] of [['birds','bird'],['beasts','beast']])for(const [kind] of t[what]||[]){assert.ok(books[book].rules.kinds[kind],kind);assert.ok(books[book].rules.places.some(q=>q.kind===kind&&q.trail===t.id))}
+    for(const [what,book] of [['birds','bird'],['beasts','beast']])for(const [kind] of t[what]||[]){assert.ok(books[book].rules.kinds[kind],kind);const q=books[book].rules.places.find(q=>q.kind===kind&&q.trail===t.id);assert.ok(q);assert.ok(t.near(q.x,q.z).d<125,t.id+' '+kind+' is seen from the trail, '+Math.round(t.near(q.x,q.z).d)+' m')}
   }
 })
 test('no step of a trail is longer than its map allows, its stretches cover all of it',()=>{

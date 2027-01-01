@@ -40,7 +40,12 @@ function build(f){
     return {...b,i,id:f.id+'.'+i,x:q.x-q.dz*s*off,z:q.z+q.dx*s*off,a:Math.atan2(q.dz*s,-q.dx*s),on:q.at}
   })
   t.marks=[];for(let d=f.mark.every/2;d<t.length-20;d+=f.mark.every){const s=t.marks.length%2?1:-1,q=t.place(d),o=(t.kindAt(d)==='boards'?t.deckAt(d).wide/2:1.1)+.35;if(!t.boards.some(b=>Math.hypot(b.x-q.x,b.z-q.z)<6)&&!(t.tower&&Math.hypot(t.tower.x-q.x,t.tower.z-q.z)<12))t.marks.push({x:q.x-q.dz*s*o,z:q.z+q.dx*s*o,a:turnOf(q.dx,q.dz)})}
-  {const q=t.place(4);t.head={x:q.x-q.dz*2.1,z:q.z+q.dx*2.1,a:Math.atan2(q.dz,-q.dx)}}
+  // The board at the head, along the way and clear of every bend of it.
+  find:for(let d=4;;d+=1)for(const s of [1,-1]){
+    const q=t.place(d),x=q.x-q.dz*2.1*s,z=q.z+q.dx*2.1*s
+    if(d<30&&[-1.4,-.7,0,.7,1.4].some(u=>near(x+q.dx*u,z+q.dz*u).d<1.7))continue
+    t.head={x,z,a:Math.atan2(q.dz*s,-q.dx*s)};break find
+  }
   // What carries one: pieces no longer than STEP, the same from whichever tile one asks.
   t.pieces=[];for(const s of t.spans)if(s.kind==='boards'||s.kind==='steps')for(const [a,b] of cuts(t,s.a,s.b))t.pieces.push(pieceOf(t.place(a),t.place(b),t.deckAt((a+b)/2),t.id))
   // The map's other boardwalks beside it (fetch-hikes.mjs spurs).

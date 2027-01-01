@@ -8,8 +8,8 @@ export default {
   mark:{colour:0x2f8f4e,every:150},
   plants:{bog:{matas:5,kanarbik:4,villpea:4,sookail:3,johvikas:3,huulhein:2},wood:{mustikas:5,pohl:3,sammal:3,sookail:2}},
   tower:{at:[52127,-4275],floor:7.2,low:.75,size:4.2,eaves:2.35,top:11.4},
-  birds:[['kurg',25.6640,59.4655,24],['teder',25.6690,59.4598,16],['kirjurahn',25.6475,59.4704,1]],
-  beasts:[['metskits',25.6480,59.4672,15,40]],
+  birds:[['kurg',25.65993,59.47039,14],['teder',25.66139,59.46959,10],['kirjurahn',25.64222,59.46453,1]],
+  beasts:[['metskits',25.64828,59.46731,12,40],['valgejanes',25.66388,59.47232,8,250]],
   boards:[
     {at:[51449,-3864],title:'Mets enne raba',text:'Siin kasvab mänd kuival liival ja saab kõrgeks. Paarsada meetrit edasi seisab sama liik turbas, jalad märjad, ja jääb põlvekõrguseks. Puu ei ole haige. Koht on.',book:['bird','kirjurahn']},
     {at:[51790,-4099],title:'Maa, mis on vesi',text:'Turbasammal hoiab kinni kuni kakskümmend korda rohkem vett, kui ta ise kaalub. Raba kasvab umbes millimeetri aastas. Jalajälg laudtee kõrval kaob aeglasemalt kui mälestus sellest, kes ta jättis.'},

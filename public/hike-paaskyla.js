@@ -7,8 +7,8 @@ export default {
   mark:{colour:0x2e6fc4,every:170},
   plants:{bog:{matas:4,kanarbik:4,sookail:4,johvikas:2,villpea:2},wood:{mustikas:4,sonajalg:3,pohl:3,sammal:3,sookail:2}},
   tower:{at:[-1946,8540],floor:9,low:0,size:3.8,eaves:2.3,top:12.6},
-  birds:[['rasvatihane',24.6898,59.3689,1],['kirjurahn',24.6866,59.3646,1],['oobik',24.6998,59.3665,1]],
-  beasts:[['metskits',24.6935,59.3612,15,120],['rebane',24.6985,59.3626,11,300]],
+  birds:[['rasvatihane',24.68451,59.36373,1],['kirjurahn',24.68368,59.36558,1],['oobik',24.69847,59.36152,1]],
+  beasts:[['metskits',24.69359,59.35873,10,120],['rebane',24.6985,59.3626,11,300]],
   boards:[
     {at:[-2787,7860],title:'Raba keset linna',text:'Kunagi oli siin lage raba. Linn kasvas ümber ja jäi pidama seal, kus maja vajus. Praegu on see Tallinna viimane suur raba.'},
     {at:[-2780,8150],title:'Miks siin kased on',text:'Vesi lasti kraavidega minema ja turvas kuivas. Kask ootas seda ammu. Pärisrabas oleks ta kidur oksaraag, siin on temast saanud mets.'},

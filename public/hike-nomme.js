@@ -6,7 +6,7 @@ export default {
   deck:{wide:1.5,lay:'across'},
   mark:{colour:0xc8342b,every:130},
   plants:{bog:{},wood:{mustikas:5,pohl:4,kanarbik:3,sammal:3,kabi:3}},
-  birds:[['rasvatihane',24.6830,59.3915,1],['mustrastas',24.6700,59.3925,8]],
+  birds:[['rasvatihane',24.68184,59.39096,1],['mustrastas',24.6700,59.3925,8]],
   beasts:[['orav',24.6760,59.3917,6,90]],
   boards:[
     {at:[-2450,5350],title:'Liivane Nõmme',text:'See liiv on pärit mere põhjast. Kui vesi taandus, kuhjas tuul selle luideteks ja mänd hoiab neid paigal. Kui mändi ei oleks, oleks sul praegu liiv silmas.'},

@@ -12,7 +12,7 @@ A trail is a data file: `public/hike-<id>.js`, a line in `public/hike-list.js` a
 | `mark` | the colour of the band on the posts and how many metres lie between them |
 | `plants` | `bog` and `wood`: how much of each kind of `hike-plants.js` grows there, as shares |
 | `tower` | `at`, `floor` (metres over its deck), `size`, `eaves` and `top` (0: no roof). It always stands beside the trail, its stairs towards it |
-| `birds`, `beasts` | `[kind, lon, lat, how far they move, from where one looks]` as in `birds-rules.js`; kinds are those of the books |
+| `birds`, `beasts` | `[kind, lon, lat, how far they move, from where one looks]` as in `birds-rules.js`; kinds are those of the books, and within 125 m of the trail |
 | `boards` | `at`, `title` (28 letters), `text` (230), and `book: ['bird' or 'beast', kind]` for a way into that book. Put `at` on the side of the trail where the board shall stand |
 
 What one walks on (`boards`, `steps`, `gravel`, `ground`) comes from the map's tags (`kindOf` in the tool). Only `boards` and `steps` get a deck of ours; the paths of the other kinds are the map's own.
