@@ -2,7 +2,7 @@
 // where it can. The page only writes down where each part is; the numbers that come back are those batching() of prims-art.js makes, to the last
 // bit, and so are the meshes, their order and what each thing knows of its parts. city.js and facade-kits.js use it where the core is on.
 import {T,batching,shapeOf,gathered,seedIn,mergeSigns,street} from './prims-art.js'
-import {bytes,looks,dropsOf,furniture,joined} from './street-model.js'
+import {bytes,toneOf,dropsOf,furniture,joined} from './street-model.js'
 import {THINGS} from './grime-rules.js'
 import {most as usual} from './batch-rules.js'
 import {late} from './build-steps.js'
@@ -63,7 +63,7 @@ const tones=new WeakMap() // of a model in its own colours
 const tonesOf=({m,colours})=>{
   const had=!colours&&tones.get(m)
   if(had)return had
-  const l=m.area.map(({name})=>word(bytes(colours?.[name]??looks[name],name==='glow'?0:name==='bolt'?128:255)))
+  const l=m.area.map(a=>word(toneOf(a,colours)))
   if(!colours)tones.set(m,l)
   return l
 }

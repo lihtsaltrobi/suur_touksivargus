@@ -6,9 +6,10 @@ import {fileURLToPath} from 'node:url'
 import {T,vehicle} from '../public/art.js'
 import {dentsOf,atOnce} from '../public/dents.js'
 import {HEAD,TAIL,SIGNAL,lampState} from '../public/car-shine-rules.js'
-import {SOURCES,BEAMS,ROLES,LOOKS,codeOf,readCode,lookOf,warm,beamPatch,litAt,placesOf,hides,past,hide,stopsAt,stopped,fadeTo,turnOver,limitOf,LEFT,RIGHT,HIGH} from '../public/light-kit-rules.js'
+import {SOURCES,BEAMS,ROLES,GLASSES,LOOKS,codeOf,readCode,lookOf,warm,beamPatch,litAt,placesOf,hides,past,hide,stopsAt,stopped,fadeTo,turnOver,limitOf,LEFT,RIGHT,HIGH} from '../public/light-kit-rules.js'
 import {carFixtures,faces,styles,styleOf,fixturesOf} from '../public/car-lamps-rules.js'
-import {beamOn,beamRecord,bentTo} from '../public/light-kit.js'
+import {beamOn,beamRecord,bentTo,beacon,beaconAt,beacons} from '../public/light-kit.js'
+import {model,toneOf} from '../public/street-model.js'
 import {cars} from '../public/car-types.js'
 import {faceAt,FAR,groundNear} from '../public/lamp-rules.js'
 import {scatterFrom} from '../public/volfog-rules.js'
@@ -152,4 +153,21 @@ test('the haze lit by the nearer lamp of a pair, and the other put on top, is ab
     worst=Math.max(worst,Math.abs(one/both-1))
   }
   assert.ok(worst<.12,String(worst))
+})
+test('B2410: a flashing light shines from the middle of its lamps, not when it is hidden, and is forgotten once it is gone',()=>{
+  const world=new T.Scene(),car=new T.Group(),bar=new T.Group(),lamps=[-.5,.5].map(x=>{const m=new T.Object3D();m.position.x=x;bar.add(m);return m})
+  car.position.set(10,0,4);bar.position.y=2;car.add(bar);world.add(car)
+  const q=beacon(lamps)
+  assert.ok(beaconAt(q));assert.ok(q.at.distanceTo(new T.Vector3(10,2,4))<1e-9)
+  car.visible=false;assert.equal(beaconAt(q),false);car.visible=true
+  world.remove(car);for(let i=0;i<=901;i++)beaconAt(q)
+  assert.ok(!beacons.has(q))
+})
+test('B2410: the glass of a street lamp tells where in it each corner lies, its bowl and its lantern apart',()=>{
+  for(const [name,look] of [['lamp',GLASSES.street],['parklamp',GLASSES.lantern]]){
+    const areas=model(name).area.filter(a=>a.name==='glow')
+    assert.ok(areas.length>1)
+    for(const a of areas){assert.equal(toneOf(a)[3],1);assert.equal(Math.round(toneOf(a)[2]/40),look)}
+    assert.deepEqual([...new Set(areas.map(a=>a.tone[1]))].sort((x,y)=>x-y).filter(v=>v===0||v===255),[0,255])
+  }
 })

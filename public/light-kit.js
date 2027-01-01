@@ -26,7 +26,7 @@ vec3 kitA=abs(vKitAt),kitP=vKitAt*vKitSize;vec2 kitUv=vKitAt.xy,kitS=vKitSize.xy
 ${round?'':'if(kitA.x>kitA.y&&kitA.x>kitA.z){kitUv=vKitAt.zy;kitS=vKitSize.zy;}else if(kitA.y>kitA.z){kitUv=vKitAt.xz;kitS=vKitSize.xz;}'}
 float kitSrc,kitBody,kitRim,kitOn=step(.5,max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)));
 kitLamp(kitUv,kitS,max(length(dFdx(kitP)),length(dFdy(kitP))),${look.toFixed(1)},kitSrc,kitBody,kitRim);
-diffuseColor.rgb=mix(diffuseColor.rgb*(.7+.9*kitBody)+.02*(1.+kitUv.y),diffuseColor.rgb*(.25+.75*kitBody)+(diffuseColor.rgb*.55+.25)*kitSrc,kitOn)*(1.-.85*kitRim);`)
+diffuseColor.rgb=mix(diffuseColor.rgb*(.45+.7*kitBody)+.006*(1.+kitUv.y),diffuseColor.rgb*(.25+.75*kitBody)+(diffuseColor.rgb*.55+.25)*kitSrc,kitOn)*(1.-.85*kitRim);`)
   }
   material.customProgramCacheKey=()=>'b2410-'+key
   return material

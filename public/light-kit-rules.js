@@ -215,7 +215,7 @@ void kitLamp(vec2 at,vec2 size,float px,float look,out float src,out float body,
     float r=length(at);vec2 c=fract(m/.026+.5)-.5;float fine=1.-smoothstep(.005,.014,px);
     src=mix(.55,exp(-dot(c,c)*15.),fine)*(1.-smoothstep(.84,.9,r));body=.5-.16*r;rim=smoothstep(.86,.98,r);
   }else if(look<2.5){ // a path's lantern: a bulb that stands in clear panes
-    src=exp(-(at.x*at.x*9.+at.y*at.y*3.2));body=.3+.25*exp(-dot(at,at));rim=smoothstep(.88,1.,abs(at.y))*.7;
+    src=exp(-(at.x*at.x*5.+at.y*at.y*7.));body=.18+.2*exp(-dot(at,at)*1.5);rim=smoothstep(.88,1.,abs(at.y))*.7;
   }else{ // a street lamp seen from below: the lamp along its bowl, which mirrors it
     src=exp(-at.x*at.x*14.)*(1.-smoothstep(.45,.72,abs(at.y)));body=.34+.3*exp(-dot(at,at)*1.4)+.1*cos(at.x*19.)*exp(-at.x*at.x*3.);rim=smoothstep(.8,1.,e)*.75;
   }

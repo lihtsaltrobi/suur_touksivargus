@@ -44,13 +44,15 @@ async function load(){
   models=new Map([...found].map(([name,areas])=>[name,shape(areas)]))
 }
 // B2410: the glass of a lamp: each corner says where in it it lies (its colour is always the same) instead of a colour: red and green, blue: whose
-// glass it is, and alpha 1 for it. Seen from below a street lamp is a bowl, a path's lantern has its panes all round.
+// glass it is, and alpha 1 for it. An area for each such run of corners, as the core (tuum-join.js) knows one colour an area. Seen from below a street lamp is a bowl, a path's lantern has its panes all round.
 function inGlass(pos,name,from,count){
   const b=[9,-9,9,-9,9,-9];for(let i=from;i<from+count;i++)for(let a=0;a<3;a++){const v=pos[i*3+a];b[a*2]=Math.min(b[a*2],v);b[a*2+1]=Math.max(b[a*2+1],v)}
-  const out=new Uint8Array(count*4),street=b[3]-b[2]<.1
+  const out=[],street=b[3]-b[2]<.1
   for(let i=0;i<count;i++){
     const [x,y,z]=pos.subarray((from+i)*3,(from+i)*3+3),at=(v,a)=>(v-b[a*2])/(b[a*2+1]-b[a*2]||1)
-    out.set([Math.round((street?at(x,0):.5)*255),Math.round((street?at(z,2):at(y,1))*255),street?GLASSES.street*40:GLASSES.lantern*40,1],i*4)
+    const tone=[Math.round((street?at(x,0):.5)*255),Math.round((street?at(z,2):at(y,1))*255),(street?GLASSES.street:GLASSES.lantern)*40,1],last=out.at(-1)
+    if(last&&String(last.tone)===String(tone))last.count++
+    else out.push({name,from:from+i,count:1,tone})
   }
   return out
 }
@@ -63,10 +65,9 @@ function shape(areas){
     g.computeVertexNormals()
     pos.set(g.attributes.position.array,at*3);way.set(g.attributes.normal.array,at*3)
     for(let i=0;i<g.index.count;i++)index.push(at+g.index.getX(i))
-    const count=g.attributes.position.count;area.push({name,from:at,count,...name==='glow'&&{glass:null}});at+=count
+    const count=g.attributes.position.count;area.push(...name==='glow'?inGlass(pos,name,at,count):[{name,from:at,count}]);at+=count
     if(name!=='glass'){cast=at;castFaces=index.length}
   }
-  for(const q of area)if('glass' in q)q.glass=inGlass(pos,q.name,q.from,q.count)
   const feet=[];for(let i=0;i<n;i++)if(pos[i*3+1]<1e-4)feet.push(i)
   return {n,pos,way,area,index,cast,castFaces,feet}
 }
@@ -87,6 +88,8 @@ export function bytes(hex,alpha=255){
   if(!known.has(key)){colour.setHex(hex);known.set(key,[colour.r,colour.g,colour.b].map(v=>Math.round(Math.sqrt(v)*255)).concat(alpha))}
   return known.get(key)
 }
+// The colour of an area of a model, with the paints a thing was given.
+export const toneOf=({name,tone},colours)=>tone||bytes(colours?.[name]??looks[name],name==='bolt'?128:255)
 export const paint=varied(grimy(new T.MeshStandardMaterial({vertexColors:true,flatShading:true})),'thing');paint.name='street'
 {
   const before=paint.onBeforeCompile,key=paint.customProgramCacheKey()
@@ -98,7 +101,9 @@ export const paint=varied(grimy(new T.MeshStandardMaterial({vertexColors:true,fl
 diffuseColor.a=opacity;
 vec3 glassOwn=vColor.rgb;float glassShare=1.;
 if(vColor.a>.002&&vColor.a<.01){ // inGlass
-  vec2 glassAt=vColor.rg*2.-1.,glassSize=vColor.b>.4?vec2(.13,.26):vec2(.18,.24);float glassSrc,glassBody,glassRim;
+  vec3 glassUp=viewMatrix[1].xyz,glassN=cross(dFdx(vViewPosition),dFdy(vViewPosition)),glassV=vViewPosition;
+  glassN-=glassUp*dot(glassN,glassUp);glassV-=glassUp*dot(glassV,glassUp);float glassTurn=dot(glassN,glassV)/max(1e-9,length(glassN)*length(glassV)); // how far round its lantern a pane stands
+  vec2 glassAt=vColor.b>.4?vColor.rg*2.-1.:vec2(sqrt(max(0.,1.-glassTurn*glassTurn)),vColor.g*2.-1.),glassSize=vColor.b>.4?vec2(.13,.26):vec2(.18,.24);float glassSrc,glassBody,glassRim;
   kitLamp(glassAt,glassSize,max(length(dFdx(glassAt*glassSize)),length(dFdy(glassAt*glassSize))),floor(vColor.b*6.375+.5),glassSrc,glassBody,glassRim);
   glassOwn=vec3(${new T.Color(looks.glow).toArray().map(v=>v.toFixed(4)).join(',')});glassShare=(.95*glassBody+.8*glassSrc)*(1.-glassRim);
   diffuseColor.rgb=glassOwn*(.35+.5*glassBody)*(1.-.8*glassRim);
@@ -145,7 +150,7 @@ function lay(q,into){
     dirt[at*2]=q.ground;dirt[at*2+1]=q.grime;seeds[at]=q.seed
   }
   into.at=from+n
-  if(m)for(const {name,from:f,count,glass} of m.area)if(glass&&!q.colours?.[name])new Uint8Array(into.whole.buffer,into.whole.byteOffset+(from+f)*4,count*4).set(glass);else fill(into.whole,bytes(q.colours?.[name]??looks[name],name==='glow'?0:name==='bolt'?128:255),from+f,from+f+count)
+  if(m)for(const a of m.area)fill(into.whole,toneOf(a,q.colours),from+a.from,from+a.from+a.count)
   else fill(into.whole,bytes(q.colour),from,from+n)
   // The faces: what casts first in the shape, the rest behind it, B1245: the glass last.
   const see=!!m||q.glass,list=m?m.index:g.index?.array,k=m?list.length:list?.length??n,solid=m?m.castFaces:q.casts&&!q.glass?k:0,a=into.next,b=see?into.pane:into.last
