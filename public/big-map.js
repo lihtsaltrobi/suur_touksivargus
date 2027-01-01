@@ -97,7 +97,7 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     free(){const a=document.activeElement;return !a||a===big||a===atlas||a===document.body},
     me(){goes=null;home();aim=true},
     // To the switches, the taxi and the search, and back to the map.
-    bar(){if(w.map.free())$('taxi').focus();else big.focus({preventScroll:true})},
+    bar(){if(w.map.free()&&!$('ride').classList.contains('idle'))$('taxi').focus();else big.focus({preventScroll:true})},
     // B2435: what the map shows: [{id, sign, name, on(), turn()}…] (map-kinds.js), and where the nearest is counted from.
     layers:()=>layers.filter(l=>!l.shown||l.shown()),center,
     // Debug tools: the metres under a point of the page.
@@ -421,7 +421,7 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     set($('mapKeys'),keys);$('mapKeys').hidden=!keys
     const [label,can,line]=taxiText(w.taxi,w.trip?w.trip.goal:w.taxi?.pin,note)
     set($('taxi'),label);$('taxi').disabled=!can;$('taxi').classList.toggle('bad',!!w.taxi?.phase&&!w.taxi.riding);set($('taxiInfo'),line);$('ride').classList.toggle('idle',!w.taxi?.phase&&!(w.trip?w.trip.goal:w.taxi?.pin)&&!note)
-    $('sources').textContent='© OpenStreetMap contributors · Maa- ja Ruumiamet '+new Date().getFullYear()+' · Tallinna linn HHHIS · '+(photo&&zoom>=.08?'aerofoto':zoom<COUNTRY?'riigiteed':tile?.osm?'värsked tänavad':'mängu tänavad')+' · '+(tile?.grid?'kõrgusmudel DTM':'tasane maa')+' · '+(tile?.lod?'majad LoD2':'majad OSM')
+    $('sources').textContent='© OpenStreetMap contributors · Maa- ja Ruumiamet '+new Date().getFullYear()+(W<1000?'':' · Tallinna linn HHHIS · '+(photo&&zoom>=.08?'aerofoto':zoom<COUNTRY?'riigiteed':tile?.osm?'värsked tänavad':'mängu tänavad')+' · '+(tile?.grid?'kõrgusmudel DTM':'tasane maa')+' · '+(tile?.lod?'majad LoD2':'majad OSM'))
   }
   testApi({bigMap:{get laid(){return laid},get under(){const m=middle(),t=signNear(signs(),m.u,m.v,4);return t?laid.find(q=>q.t.x===t.x&&q.t.z===t.z)?.t.full||'nimeta':''},get off(){return off},get pictures(){return pictures.size},get ready(){return !!worker&&!asked.endsWith('?')&&wanted(x,z,zoom*ratio,W*ratio,H*ratio).every(t=>pictures.has(t.key))}}})
   return {open,panel}

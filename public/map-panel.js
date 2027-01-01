@@ -9,7 +9,7 @@ import {onSetup,onUi,testApi,w} from './game.js'
 
 const $=id=>document.getElementById(id),el=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids.filter(k=>k!=null&&k!==''));return e}
 const tabs=[],folds=new Map(),signs={next:'✦',open:'✦',done:'✓',unknown:'?'}
-export const tab=o=>{tabs.push(o);return o}
+export const tab=o=>{o.first?tabs.unshift(o):tabs.push(o);return o}
 let box=null,rail=null,head,title,line,count,row,body,atlas,on='',shape='',drawn='',next=0,sure='',sureTill=0,chosen=''
 const now=()=>tabs.find(t=>t.id===on)||tabs[0]
 const low=()=>innerHeight<=560&&innerWidth>=640,upright=()=>innerWidth<=760&&!low()
@@ -89,7 +89,7 @@ function lead(s){w.trip.lead(s);if(upright())be('shut');else draw(true)}
 const put=(e,t)=>{if(e.textContent!==t)e.textContent=t}
 function tell(){
   const asks=tabs.reduce((n,t)=>n+(t.asks?.()||0),0),news=!asks&&tabs.some(t=>t.news?.().length)
-  if(atlas.open){signsOf(rail);put(title,upright()&&shape==='shut'?'Nimekirjad':now().name);put(line,shape==='open'?'':tabs.map(t=>t.line?.()).find(Boolean)||'');put(count,asks?String(asks):'');count.hidden=!asks&&(!news||shape!=='shut')}
+  if(atlas.open){signsOf(rail);put(title,upright()&&shape==='shut'?'Nimekirjad':now().name);put(line,shape!=='shut'||upright()?'':tabs.map(t=>t.line?.()).find(Boolean)||'');put(count,asks?String(asks):'');count.hidden=!asks&&(!news||shape!=='shut')}
   for(const id of ['mapButton','openMap']){const d=$(id).querySelector('.dot');if(d){const text=id==='mapButton'&&asks?String(asks):'';put(d,text);if(d.hidden!==!(asks||news))d.hidden=!(asks||news)}}
 }
 export const changed=()=>draw(true)

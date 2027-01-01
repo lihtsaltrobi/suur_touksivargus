@@ -186,7 +186,7 @@ button:hover{color:var(--gold)}
 /* B1574: one ☰ button (Tab) opens the menu that replaced the bottom bar; the phone's dot sits on it. */
 #menu{width:min(580px,94vw);padding:20px;max-height:96dvh;overflow:auto}
 #menu h2{margin:0 44px 14px 4px;font-size:22px}
-#menu .entries{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+#menu .entries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #menu .entries button{position:relative;display:flex;align-items:center;gap:10px;min-height:56px;padding:9px 12px;border-radius:14px;background:#ffffff10;text-align:left}
 #menu .entries button:is(:hover,:focus-visible){background:var(--gold);color:var(--ink);outline:none}
 #menu i{font-style:normal;font-size:24px;width:30px;flex:none;display:grid;place-items:center}
@@ -227,7 +227,8 @@ section i{display:block;width:58px;height:56px;border-radius:8px}
 html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .touch #menu kbd,.touch #menu small{display:none}.padmenu #menu kbd{display:none}
 .touch #menu .entries button{min-height:60px}
-@media(max-height:500px){#menu{padding:14px}#menu h2{margin-bottom:8px;font-size:18px}#menu .entries{grid-template-columns:repeat(4,1fr);gap:6px}#menu .entries button,.touch #menu .entries button{min-height:50px;padding:6px 10px}}
+@media(max-width:480px){#menu kbd{display:none}}
+@media(max-height:500px){#menu{padding:14px}#menu h2{margin-bottom:8px;font-size:18px}#menu .entries{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}#menu kbd{display:none}#menu .entries button,.touch #menu .entries button{min-height:50px;padding:6px 10px}}
 /* B902: the account line under the cash, and the bank panel */
 /* B1753: the cash machine (atm.js): steel, the screen with keys at its sides, the number pad under its hood, the slots */
 /* The cash machine is a thing, not a window: it stands by itself, without the slab. */

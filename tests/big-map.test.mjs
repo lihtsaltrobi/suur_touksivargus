@@ -90,7 +90,7 @@ test('B2435: nothing lies over the map but a column of signs: no bar of switches
   assert.ok(!html.includes('id="mapKinds"'));assert.doesNotMatch(bar,/background/)
   assert.match(panel,/w\.map\.opening=[\s\S]{0,260}be\('shut'\)/);assert.match(src('players.js'),/let open=false/)
   for(const m of list.matchAll(/import .*groups/g))assert.ok(m)
-  assert.match(list,/for\(const \[id,name,sign\] of groups\)if\(id!=='story'\)tab\(/);assert.match(src('story-book.js'),/tab\(\{id:'missions',name:'Missioonid',sign:/)
+  assert.match(list,/for\(const \[id,name,sign\] of groups\)if\(id!=='story'\)tab\(/);assert.match(src('story-book.js'),/tab\(\{id:'missions',name:'Missioonid',sign:'✦',first:true/)
   assert.match(list,/w\.map\.layers/)
 })
 test('B2435: a list has the nearest of its kind first, each once, none without a name or not yet found',()=>{
