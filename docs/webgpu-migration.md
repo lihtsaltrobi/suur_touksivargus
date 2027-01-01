@@ -216,7 +216,7 @@ translates, but nobody has compared it.
 | `throng-art.js` | far street walkers in one instanced draw, their look in the shader | ported |
 | `ski-model.js` | skiers of the slopes in one instanced draw, each with the colours of their own | ported |
 | `grove.js` | one instanced draw per tree species, its sway and fade (`treeFade` Int8 attribute) | ported |
-| `car-shine.js` | car windows, lamps and paint without extra draw calls | ported, with its reflections |
+| `car-shine.js` | car windows, lamps and paint without extra draw calls | ported, with its reflections; the glass of the lamps (`light-kit-rules.js` glassGlsl, B2410) is part of the same material |
 | `lamps.js` | head/tail/brake lamps and their pool of light | ported; halos by bloom (B1676) |
 | `contact.js` | contact shadows of what moves | ported |
 | `contact-pads.js` | contact pads of a tile's street things | ported |
@@ -323,7 +323,7 @@ are not in the vendored module and would give another picture and a second copy 
 | `hair.js`, `snaps.js` | hair preview, phone camera photos (`drawImage` of the canvas) | work; since B2002 they call `renderer.oneSubmit?.send()` first |
 | `between.js`, `slices.js` | halved frames | left off: they cut a frame's draw calls in two through WebGLRenderer's inner lists; the pass itself translates by the same rules |
 | `skylight.js` | environment map, light probe | ported another way (`sky-mirror-rules.js`) |
-| `near-light.js` | rooms' lamps and near street lamps | ported (B2002, below) |
+| `near-light.js` | rooms' lamps, near street lamps and, since B2410, the headlights of up to three near cars | ported (B2002, below) |
 | `unseen.js`, `precompile.js` | waiting for programs | left: made in the frame behind the loading screen; in play `gpu-patient.js` keeps the frame from waiting. `compileAsync()` no longer throws when it races the frame (a thing without a pipeline is not drawn), so it can be tried again |
 | `material-release.js` | waits for programs before disposing | disposes at once: right, since nothing is waited for |
 | `main.js` | the lost graphics card (B1383, B1582) | WebGPU's `device.lost`: `renderer-guard.js` (B2007) |
