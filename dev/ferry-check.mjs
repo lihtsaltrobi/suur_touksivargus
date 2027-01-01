@@ -95,6 +95,7 @@ try{
     say('the skip puts one ashore over there',await until(`Math.hypot(g.p.x-(${over.berth.x}),g.p.z-(${over.berth.z}))<90`,60000));await sleep(6000)
   }
   p=await see();await pic('maal');say('on dry land, free to go',Math.hypot(p.x-over.berth.x,p.z-over.berth.z)<220&&!p.aboard&&p.y>-14.5,p.x.toFixed(0)+','+p.z.toFixed(0)+' '+p.line)
+  await until(`debug.ready()&&!debug.landing&&document.querySelector('#loading')?.hidden!==false`,60000) // not before the loading screen of the other harbour is gone
   if(!o.sail&&!o.foot){let i=0;over.off.forEach((q,k)=>{const d=q=>Math.hypot(q[0]-p.x,q[1]-p.z);if(d(q)<d(over.off[i]))i=k});const c=await drive(over.off.slice(Math.min(i+1,over.off.length-1)),{top:6,ms:60000});say('and drives away',!c,c)}
   }
   if(o.then){const {play}=await import('./island-play.mjs');const c={page,h,see,until,say,pic,pad};for(const id of o.then.split(','))await play(c,id)}
