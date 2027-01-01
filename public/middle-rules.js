@@ -102,7 +102,7 @@ export function decode(buffer){
 export const FAR=[[1300,4000],[1300,4000],[1000,3000],[800,2400]]
 // B2422: 'ground' for one who is awake on the ground only: what is further off is a line of roofs there, and the boxes do.
 export const LOW=[800,2000]
-export const farOf=(quality=0)=>quality==='ground'?LOW:FAR[Math.max(0,Math.min(FAR.length-1,quality))]
+export const farOf=(quality=0)=>Array.isArray(quality)?quality:quality==='ground'?LOW:FAR[Math.max(0,Math.min(FAR.length-1,quality))]
 // Asked for so many seconds before one gets there; let go so many metres past where it is not seen any more; so many files at once.
 export const AHEAD=7,GONE=900,ATONCE=4
 // Not in a street with houses on both sides: from there they hide all of it. Once up it stays till one is well down.
@@ -128,25 +128,26 @@ export function freeWay(solids,x,y,z,dx,dz,most=OPEN.sight){
 }
 // Metres from x, z to the square of `size` metres whose middle is a, b; 0 in it.
 export const gapTo=(x,z,a,b,size)=>Math.hypot(Math.max(0,Math.abs(x-a)-size/2),Math.max(0,Math.abs(z-b)-size/2))
-const SIDE=FILE*TILE,fileMiddle=a=>(a*FILE+(FILE-1)/2)*TILE
+const SIDE=FILE*TILE,fileMiddle=(a,n=1)=>(a*FILE*n+(FILE*n-1)/2)*TILE // n: of so many files along (B2422: a block of the far country level has two)
 // In how many seconds a file comes within `most` metres, 0 now; and how far off it is then. null: not in the next AHEAD.
-function meets(at,v,a,b,most){
+function meets(at,v,a,b,most,n=1){
   const steps=Math.hypot(v.x,v.z)>5||v.y<-2?4:0
   for(let s=0;s<=steps;s++){
-    const t=AHEAD*s/(steps||1),up=Math.max(0,at.up+v.y*t),gap=gapTo(at.x+v.x*t,at.z+v.z*t,fileMiddle(a),fileMiddle(b),SIDE)
+    const t=AHEAD*s/(steps||1),up=Math.max(0,at.up+v.y*t),gap=gapTo(at.x+v.x*t,at.z+v.z*t,fileMiddle(a,n),fileMiddle(b,n),SIDE*n)
     if(Math.hypot(gap,up)<most)return [t,gap]
   }
   return null
 }
 // The files wanted now or soon, the most pressing first: [[level, a, b, seconds until it is seen (0: now)]]. at: the camera {x, z, up}; v: its velocity
 // {x, y, z}: on the way down the squares below come within reach, and with them the finer level. has(level, a, b): whether there is such a file.
-export function wanted(at,v,quality,has=()=>true){
+// quality: the tier, or the reach of each level itself; wide: how many files' width one is at each level.
+export function wanted(at,v,quality,has=()=>true,wide=[1,1]){
   const far=farOf(quality),out=[]
   for(let level=0;level<LEVELS.length;level++){
-    const most=far[level],[i0,j0]=[0,1].map(k=>Math.floor(((k?Math.min(at.z,at.z+v.z*AHEAD):Math.min(at.x,at.x+v.x*AHEAD))-most)/SIDE)-1),[i1,j1]=[0,1].map(k=>Math.floor(((k?Math.max(at.z,at.z+v.z*AHEAD):Math.max(at.x,at.x+v.x*AHEAD))+most)/SIDE)+1)
+    const most=far[level],n=wide[level],[i0,j0]=[0,1].map(k=>Math.floor(((k?Math.min(at.z,at.z+v.z*AHEAD):Math.min(at.x,at.x+v.x*AHEAD))-most)/SIDE/n)-1),[i1,j1]=[0,1].map(k=>Math.floor(((k?Math.max(at.z,at.z+v.z*AHEAD):Math.max(at.x,at.x+v.x*AHEAD))+most)/SIDE/n)+1)
     for(let b=j0;b<=j1;b++)for(let a=i0;a<=i1;a++){
       if(!has(level,a,b))continue
-      const when=meets(at,v,a,b,most)
+      const when=meets(at,v,a,b,most,n)
       if(when)out.push([level,a,b,...when])
     }
   }
@@ -154,7 +155,7 @@ export function wanted(at,v,quality,has=()=>true){
   return out.sort((p,q)=>p[3]-q[3]||q[0]-p[0]||p[4]-q[4]).map(([level,a,b,t])=>[level,a,b,t])
 }
 // Whether a file that is there may go again: not one that was fetched ahead, or it would be fetched over and over.
-export const spare=(at,v,quality,level,a,b)=>!meets(at,v,a,b,farOf(quality)[level]+GONE)
+export const spare=(at,v,quality,level,a,b,wide=1)=>!meets(at,v,a,b,farOf(quality)[level]+GONE,wide)
 
 // ---- Who draws what ----
 // For each 600 m of ground two shares of the pixels: x that level 0 has, y that level 0 or 1 has; the skyline has the rest. All three go by the same number of
@@ -170,13 +171,13 @@ export function fade(now,to,dt){
   return moved
 }
 // What the shares go to: ready(level, a, b) says whether the square is there and on the card. A square may stand a tenth further off than one comes, so
-// it does not flicker at the edge.
-export function aims(at,quality,ready,to){
-  const far=farOf(quality),ca=cellOf(at.x),cb=cellOf(at.z),r=Math.min(SHARES/2-1,Math.ceil(far.at(-1)*1.1/CELL)+1),n=LEVELS[1].tiles/LEVELS[0].tiles
+// it does not flicker at the edge. reach(a, b): the reach of each level at that 600 m, where it is not all of one kind (B2422).
+export function aims(at,quality,ready,to,reach=null){
+  let far=farOf(quality);const ca=cellOf(at.x),cb=cellOf(at.z),r=Math.min(SHARES/2-1,Math.ceil((reach?4000:far.at(-1))*1.1/CELL)+1),n=LEVELS[1].tiles/LEVELS[0].tiles
   const was=Float32Array.from(to)
   to.fill(0)
   for(let b=cb-r;b<=cb+r;b++)for(let a=ca-r;a<=ca+r;a++){
-    const [mx,mz]=middleOf(0,a,b),d=Math.hypot(gapTo(at.x,at.z,mx,mz,CELL),at.up),k=slot(a,b)
+    const [mx,mz]=middleOf(0,a,b),d=Math.hypot(gapTo(at.x,at.z,mx,mz,CELL),at.up),k=slot(a,b);if(reach)far=reach(a,b)
     const near=d<far[0]*(was[k]?1.1:1)&&ready(0,a,b),mid=d<far[1]*(was[k+1]?1.1:1)&&ready(1,Math.floor(a/n),Math.floor(b/n))
     to[k]=near?1:0;to[k+1]=near||mid?1:0
   }

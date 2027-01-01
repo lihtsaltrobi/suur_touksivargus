@@ -128,5 +128,12 @@ export const sideJobs={on:!/xbox/i.test(globalThis.navigator?.userAgent||'')}
 export const sides=job=>asking('sides',job,20000,[['solids','blocks','around','details','stone'],['loose','models','props','held','addresses','plates','cover']])
 // B1982: the mesh of a big building with a model of its own (landmark-mesh-rules.js), its lists handed over uncopied.
 export const landmark=job=>asking('landmark',job,20000)
+// B2422: a square of the far country level (far-make-rules.js), its numbers as they are, handed over uncopied. null: there is no worker, or it failed.
+export function far(job){
+  if(!broken&&!workers)start()
+  if(broken)return Promise.resolve(null)
+  const id=++ids,w=pick();w.jobs++
+  return new Promise(resolve=>{waiting.set(id,{w,resolve:m=>{if(m?.error)console.warn('a tile worker could not make a far square:',m.error);resolve(m?.data||null)}});w.postMessage({id,far:job})})
+}
 // B1982: a car's body with its dents (dent-shape-rules.js).
 export const dents=job=>asking('dents',job,8000)

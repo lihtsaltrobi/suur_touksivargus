@@ -12,16 +12,18 @@ export * from './weather-rules.js'
 // sight.more: how much of that, by the graphics tier (view.js): the far fog shows more of the town, which costs something.
 const DRY={near:300,far:365}
 export const MORE={near:30,far:275,gone:.33,tiers:[1,1,.5,0,0]}
-export const sight={more:1}
+// LAND: still further out in the country, where the far level (middle.js) stands to some kilometres; sight.land: how much of that, 0 to 1.
+export const LAND={near:30,far:360}
+export const sight={more:1,land:0}
 export const clearFar=DRY.far+MORE.far
 export const further=rain=>{const k=Math.max(0,1-rain/MORE.gone);return sight.more*k*k*(3-2*k)}
 export function visibility(fog,indoors,rain){
   const more=indoors?0:further(rain)
-  fog.far=indoors?365:DRY.far-(DRY.far-160)*rain+MORE.far*more
-  fog.near=indoors?58:DRY.near-245*rain+MORE.near*more
+  fog.far=indoors?365:DRY.far-(DRY.far-160)*rain+(MORE.far+LAND.far*sight.land)*more
+  fog.near=indoors?58:DRY.near-245*rain+(MORE.near+LAND.near*sight.land)*more
 }
 // The haze before the fog (aerial.js) is summed up to the fog's end: thinner by as much as that lies further out, so that what is near keeps its colours.
-export const thinner=(rain,clear=40)=>{const was=DRY.far-(DRY.far-160)*rain-clear;return was/(was+MORE.far*further(rain))}
+export const thinner=(rain,clear=40)=>{const was=DRY.far-(DRY.far-160)*rain-clear;return was/(was+(MORE.far+LAND.far*sight.land)*further(rain))}
 
 // What the sky does now, for features that react to it (B891: rain rinses cars).
 // B1541: and how cloudy it is and the lightning's flash, which grey the sky, the fog and the clouds (view.js, sky-rules.js).

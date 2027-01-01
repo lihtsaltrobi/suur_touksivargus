@@ -7,6 +7,7 @@
 // {id,sides} makes the side of its streets (street-side-job.js, loaded when it is first asked for),
 // {id,landmark} makes a big building's mesh (landmark-mesh-rules.js, loaded when it is first asked for),
 // {id,houses} builds its houses (house-job-rules.js), {id,market} joins the Christmas market (market-mesh-rules.js), {id,dents} bends a car's body (dent-shape-rules.js).
+// {id,far} makes a square of the far country level from its block, which it fetches (far-make-rules.js, loaded when it is first asked for).
 // tile-pool.js is its other side.
 import './quick-hypot.js'
 import {prepLayer,layerUrl} from './tile-prep-rules.js'
@@ -30,6 +31,16 @@ function answer(m,over=[]){
   const tape=write(m.data)
   if(!tape)return self.postMessage(m,over)
   self.postMessage({...m,data:undefined,tape},[...over,...buffers(tape)])
+}
+// B2422: the blocks of the packed country that were asked for last: of each several squares are made.
+const country=new Map()
+async function blockAt(url,a,b,unpack){
+  let u=country.get(url)
+  if(!u){
+    u=fetch(url).then(async r=>{if(!r.ok)throw Error('far '+r.status);return unpack(new Uint8Array(await r.arrayBuffer()),a,b)})
+    country.set(url,u);u.catch(()=>country.delete(url));if(country.size>12)country.delete(country.keys().next().value)
+  }
+  return u
 }
 async function joinsHere(){
   try{const {joiner,joining}=await import('./tuum-join.js'),core=await joiner();return core&&{core,joining}}catch(e){console.warn('tuum-join:',e);return null}
@@ -69,6 +80,13 @@ self.onmessage=async({data:m})=>{
       const joins=cored?await joinsHere():null // B2302: a worker has a core of its own, asked for with its first job that wants one
       whole();const data=laySides(job,joins);answer({id:m.id,data},sideBuffers(data))
     }catch(e){answer({id:m.id,error:e.message})}
+    return
+  }
+  if(m.far){
+    try{
+      const [{make,buffersOf:farBuffers},{unpack}]=await Promise.all([import('./far-make-rules.js'),import('./far-rules.js')]),{url,a,b,level,quarter,skip}=m.far
+      const data=make(await blockAt(url,a,b,unpack),level,quarter,skip);self.postMessage({id:m.id,data},farBuffers(data))
+    }catch(e){self.postMessage({id:m.id,error:e.message})}
     return
   }
   if(m.landmark){
