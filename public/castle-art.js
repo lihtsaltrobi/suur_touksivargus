@@ -25,6 +25,8 @@ function gothic(s,f,d,y,w,h){
 }
 const arch=(n=8)=>Array.from({length:n+1},(_,i)=>{const t=Math.PI*i/n,m=(G.u1-G.u0)/2;return [gateU-Math.cos(t)*m,Math.sin(t)]}) // [u, 0..1 of the way from the spring to the top]
 function lantern(s,u,y,v,e){s.box(iron,u,y+.1,v-e*.18,.05,.05,.36);s.box(iron,u,y+.42,v,.3,.06,.3);s.box(iron,u,y-.02,v,.2,.05,.2);for(const a of [-.1,.1])for(const b of [-.1,.1])s.box(iron,u+a,y+.2,v+b,.025,.4,.025)}
+// The windows with light behind them in the evening: [u, y, v, along u, high, along v], between the dark glass and its bars (window_, gothic above).
+export const litPanes=[...[5.4,13.6,-11].map(u=>[u,11.15,-D-.062,.73,1.48,.02]),...[2.1,4.6,7.1].map(d=>[Y.u0+.05,7.28,Y.v0+d,.02,2.1,1.1])]
 export const lanterns=[[G.u0-.95,2.7,-D-.34,-1],[G.u1+.95,2.7,-D-.34,-1],[Y.u0+.9,2.9,Y.v0+.34,1],[Y.u1-.9,2.9,Y.v1-.34,-1]] // u, y over the passage's floor, v, out
 
 export function castle(s,ground,up,base,snow){

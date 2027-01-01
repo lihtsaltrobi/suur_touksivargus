@@ -12,7 +12,7 @@ import {within} from './roadway.js'
 import * as F from './old-farm-kit.js'
 import * as K from './old-village-kit.js'
 import * as P from './island-place.js'
-import {castle,lanterns} from './castle-art.js' // B2276
+import {castle,lanterns,litPanes} from './castle-art.js' // B2276
 import {bodies,floorOf} from './castle-rules.js'
 
 export const sails=new Map() // mill id -> {mesh, x, z} while its tile stands
@@ -59,7 +59,7 @@ floors.push(function*(t){
     castle(s.frame(C.x,up,C.z,C.a),ground,up,up-Math.min(...y)+1,snow);if(late())yield
     const has=bodies(ground,up);t.solids.push(...has.solids,...has.lids);(t.lids??=[]).push(...has.lids);(t.covers??=[]).push(...has.lids);t.props.push(...has.props)
     const g=group(t.g,C.x,up,C.z,C.a),low=floorOf(ground)-up;for(const [u,h,v] of lanterns)lit(g,0xffd9a0,LAMP,u,low+h+.2,v,.17,.34,.17)
-    for(const u of [-12.6,8.2,12.6])lit(g,0x3b3428,ROOM,u,11.15,-C.d/2-.05,.5,1.2,.04);for(const v of [-2.4,.1,2.6])lit(g,0x3b3428,ROOM,C.yard.u0+.06,7.5,v,.04,1.5,.8)
+    for(const q of litPanes)lit(g,0x3b3428,ROOM,...q)
     if(late())yield
   }
   for(const m of P.mills)if(own(m.x,m.z)){
