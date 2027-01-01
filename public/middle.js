@@ -123,12 +123,12 @@ ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_plan
   if(vMidBare>0.&&fract(midNoise*7.31+.37)<vMidBare*.45)discard;
 #endif`).replace('#include <color_fragment>',ground?`#include <color_fragment>
   vec4 midGround=texture2D(midPicture,vMidUv.xy);vec3 midPaint=vMidColour;
-  if(vMidUp<-.5){ // crowns some 7 m wide, each rounded and of a colour of its own with the shade between them; where they are smaller than a pixel, their mean
+  if(vMidUp<-.5){ // crowns some 7 m wide, each rounded and of a colour of its own with the shade between them; where they are smaller than a pixel, their mean; under snow only their shade is left
     vec2 midCrowns=vSkyAt/7.,midBase=floor(midCrowns-.5);float midNear=9.,midWhich=0.;vec2 midOff=vec2(0.);
     for(int i=0;i<4;i++){vec2 cell=midBase+vec2(float(i%2),float(i/2)),own=vec2(skyHash(vec3(cell,3.)),skyHash(vec3(cell,7.))),off=midCrowns-cell-.1-own*.8;float far2=dot(off,off);if(far2<midNear){midNear=far2;midOff=off;midWhich=own.x;}}
     // Not fwidth(midCrowns): a world place far from the map's middle is known to 8 mm only (B2423); the place from the camera is exact.
     float midFine=1.-smoothstep(.35,1.1,max(length((vec4(dFdx(vViewPosition),0.)*viewMatrix).xz),length((vec4(dFdy(vViewPosition),0.)*viewMatrix).xz))/7.),midLit=max(.45,1.2-1.25*midNear+.4*dot(midOff,vec2(.5,-.6)));
-    midPaint=vMidColour*mix(vec3(1.),midLit*mix(vec3(.5,.66,.95),vec3(1.34,1.24,1.1),step(.5,midWhich)),midFine);
+    midPaint=vMidColour*mix(vec3(1.),mix(midLit,.55+.45*midLit,uSnow)*mix(mix(vec3(.5,.66,.95),vec3(1.34,1.24,1.1),step(.5,midWhich)),vec3(.84+.2*midWhich),uSnow*.9),midFine);
   }
   float midSea=vMidUv.z*(1.-smoothstep(.03,.085,midGround.a)),midLies=mix(.27,midGround.a,vMidUv.z);
   diffuseColor.rgb=mix(midPaint,midGround.rgb,vMidUv.z);

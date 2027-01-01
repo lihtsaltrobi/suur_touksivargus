@@ -82,3 +82,14 @@ test('the far town is drawn past the farthest the camera sees: only the sides te
   const far=town(0,-900);assert.equal(boxOutside(far,planes),true);far.userData.byBox='sides';assert.equal(boxOutside(far,planes),false)
   const beside=town(900,-100);beside.userData.byBox='sides';assert.equal(boxOutside(beside,planes),true)
 })
+test("B2422: a far square ('sides') is kept past the farthest the camera sees, and left out behind one's back",()=>{
+  const square=new T.BoxGeometry(2400,20,2400),o=new T.Mesh(square);o.userData.byBox='sides'
+  const at=(x,z)=>{o.position.set(x,0,z);o.updateMatrixWorld();return boxOutside(o,planes)}
+  for(let i=0;i<200;i++){
+    const a=near(6.28);camera.position.set(0,2,0);camera.rotation.set(0,a,0);aim()
+    const ahead=[-Math.sin(a),-Math.cos(a)],far=1750+rnd()*2000
+    assert.equal(at(ahead[0]*far,ahead[1]*far),false,'ahead, farther than the far plane')
+    assert.equal(at(-ahead[0]*far,-ahead[1]*far),true,'behind')
+    assert.equal(at(near(2000),near(2000)),false,'the one the camera stands in')
+  }
+})

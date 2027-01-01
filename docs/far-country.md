@@ -24,6 +24,9 @@ In the country the clear weather fog lies at 360 to 1000 m (`weather.js` LAND) i
 
 Phones: off, as the middle level is (`middle-switch.js`). Slower tiers of a computer: a shorter reach.
 
+## Cost
+Counted in the page over 60 pictures, the far squares shown and hidden, before squares behind the camera were left out (`boxes.js` skip): the road at Otepää 25 draws and 315 000 triangles, 120 m over it 28 and 342 000, 450 m over the Haapsalu road 23 and 217 000. Two thirds are crowns. Without those behind (reckoned in Node, not yet counted in the page): at most 20 draws and 200 000. One place takes some 5 to 6.5 MB on the card. To make it cheaper: the shares of crowns in `far-make-rules.js`, then REACH.
+
 ## Making far.bin anew
 When the archives of streets and houses (`rural.bin`, `belt.bin`, `cities.bin`) are made anew, or for newer land cover. From geoportaal.maaruum.ee, no account: `DTM_25m_eesti.tif` (343 MB) as `dtm25.tif`, and of `ETAK_EESTI_SHP.zip` (1.2 GB) the `.shp` and
 `.dbf` of the layers that the tool names, in `etak/`. Then, some two minutes:
