@@ -14,7 +14,7 @@ import * as ao from '../public/ao-rules.js'
 import * as vol from '../public/volfog-rules.js'
 import * as focus from '../public/focus-rules.js'
 import * as speed from '../public/speed-blur-rules.js'
-import {ROOMS,PER_ROOM,LAMPS,boxGlsl} from '../public/near-light-rules.js'
+import {ROOMS,PER_ROOM,LAMPS,CARS,boxGlsl} from '../public/near-light-rules.js'
 import * as bloom from '../public/bloom-rules.js'
 
 const read=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
@@ -26,7 +26,7 @@ function made(file,names,give){
 const moved={movers:{value:0},toLocal:{value:[new T.Matrix4()]},toPrev:{value:[new T.Matrix4()]},hull:{value:[new T.Vector4()]},signs:{value:new T.Vector2()},farthest:{value:1}}
 const camera=new T.PerspectiveCamera()
 function passes(){
-  const {MOVERS}=movers,FIRST=1,count=FIRST+ROOMS*PER_ROOM+LAMPS*3,roomBox=`uniform vec4 nearLights[${count}];\n`+boxGlsl(FIRST)
+  const {MOVERS}=movers,FIRST=1,count=FIRST+ROOMS*PER_ROOM+(LAMPS+CARS)*3,roomBox=`uniform vec4 nearLights[${count}];\n`+boxGlsl(FIRST)
   const aoMade=made('ao.js',{T,camera,...ao,roomBox,nearLights:{value:new Float32Array(4*count)}},"{moderate:program('moderate'),strong:program('strong'),blur,uniforms,glsl}")
   const fogLight={uniforms:{volMap:{value:null},volOn:{value:0},volSize:{value:new T.Vector2(1,1)}}}
   const v=made('volfog.js',{T,camera,...vol,N:vol.MAX_LIGHTS,at:[],way:[],side:[],colour:[],fogLight},'{rays:program(planFor(0)),halos:program({...planFor(0),steps:0}),blur}')

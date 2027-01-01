@@ -88,7 +88,7 @@ export const tailSize=(braked,night)=>(braked?TAIL.brakeSize:TAIL.size)*(1+TAIL.
 export const HEAD_NEAR=[8,35],headLeast=.42
 export const nearGlow=d=>{const t=clamp((d-HEAD_NEAR[0])/(HEAD_NEAR[1]-HEAD_NEAR[0]));return headLeast+(1-headLeast)*t*t*(3-2*t)}
 // The pool of the two front lamps on the road: across -1..1, along 0..1.
-// B2410: two of the patches below side by side, so a car looks the same as it comes within NEAR.
+// B2410: two of the patches below side by side, so a car looks the same as it comes closer (FAR.front).
 const ASIDE=.63 // metres from a car's middle to its lamp, about
 export const pool=(across,along)=>{const x=across*BEAM.wide/2,w=LONE.wide/2;return clamp(lone((x-ASIDE)/w,along)+lone((x+ASIDE)/w,along))}
 // B1641: the pools of light on the ground (the headlights' here, the street lamps' in night.js) light what they fall
@@ -98,10 +98,11 @@ export const pool=(across,along)=>{const x=across*BEAM.wide/2,w=LONE.wide/2;retu
 // road, wide across; a single front lamp's smaller) and level against the lamp's colour, less on snow (winter.js
 // cover). B1225 had 30 × 17 m (16 × 8) at .55, the rear lamps' 3.4 × 3.2 at .5.
 export const BEAM={long:20,wide:10,smallLong:11,smallWide:5.5,level:.32,rearLong:3.4,rearWide:3.2,rear:.3,snow:.6,night:3.1}
-// B2267: one lamp's own patch, for the vehicles within NEAR metres of the camera: it starts as wide as the lens, right in front
+// B2410: FAR: over these metres from the camera the one patch of a pair far off turns into one of each lamp (lamps.js draws both there).
+// B2267: one lamp's own patch, for the vehicles near the camera: it starts as wide as the lens, right in front
 // of that lamp, and opens towards the far end, so the road shows two patches that melt into one some metres on. across -1..1
 // over LONE.wide metres, along 0..1; two of them side by side are as bright as the pair's one patch (pool) is there.
-export const NEAR=42,LONE={wide:7,rearWide:2.4,rearLong:3,far:BEAMS.high.long} // far: with the high beams
+export const FAR={front:[36,46],rear:[24,32]},LONE={wide:7,rearWide:2.4,rearLong:3,far:BEAMS.high.long} // far: with the high beams
 export const lone=beamPatch // B2410: light-kit-rules.js
 // The patch of a tail lamp or an indicator: from the lens outwards, soft all round.
 export function stub(across,along){
@@ -208,6 +209,12 @@ const spotStep=/(getSpotLightInfo\( spotLight, geometryPosition, directLight \);
 export function darkSpot(chunk){
   if(!spotStep.test(chunk))throw new Error('lamps: three.js has another spot light chunk')
   return chunk.replace(spotStep,'$1if ( directLight.visible ) $2')
+}
+// B2410: for what moves: the height between the four whole metres round a place. By the nearest one alone the patch of a car on a slope jumped
+// each time one of its corners came over the next metre.
+export function groundNear(height,x,z){
+  const i=Math.floor(x),j=Math.floor(z),u=x-i,v=z-j
+  return (height(i,j)*(1-u)+height(i+1,j)*u)*(1-v)+(height(i,j+1)*(1-u)+height(i+1,j+1)*u)*v
 }
 // A device that draws slower than this many seconds a frame on average gets the simple lamps.
 export const sluggish=.045

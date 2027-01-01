@@ -65,7 +65,7 @@ onFrame(612,dt=>{
   }
   for(const b of pick(beams,plan.cars,BEAM.reach)){
     const y=b.dy-BEAM.droop,k=1/Math.hypot(b.dx,y,b.dz)
-    at[count].set(b.x,b.y,b.z,1/stopped(BEAM.range,b.far));way[count].set(b.dx*k,y*k,b.dz*k,BEAM.edge);side[count].set(b.sx,b.sy,b.sz,b.cut)
+    at[count].set(b.x,b.y,b.z,1/(BEAM.range*b.free+stopped(BEAM.range,b.far)*(1-b.free)));way[count].set(b.dx*k,y*k,b.dz*k,BEAM.edge);side[count].set(b.sx,b.sy,b.sz,b.cut)
     c.copy(b.colour).multiplyScalar(b.level*b.w*BEAM.power*n.halos);colour[count++].set(c.r,c.g,c.b,BEAM.spill)
   }
 })

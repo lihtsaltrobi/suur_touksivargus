@@ -6,13 +6,13 @@ import {fileURLToPath} from 'node:url'
 import {T,vehicle} from '../public/art.js'
 import {dentsOf,atOnce} from '../public/dents.js'
 import {HEAD,TAIL,SIGNAL,lampState} from '../public/car-shine-rules.js'
-import {SOURCES,BEAMS,ROLES,LOOKS,codeOf,readCode,lookOf,warm,beamPatch,litAt,placesOf,stopAt,stopped,LEFT,RIGHT,HIGH} from '../public/light-kit-rules.js'
+import {SOURCES,BEAMS,ROLES,LOOKS,codeOf,readCode,lookOf,warm,beamPatch,litAt,placesOf,hides,past,hide,stopsAt,stopped,fadeTo,turnOver,limitOf,LEFT,RIGHT,HIGH} from '../public/light-kit-rules.js'
 import {carFixtures,faces,styles,styleOf,fixturesOf} from '../public/car-lamps-rules.js'
 import {beamOn,beamRecord,bentTo} from '../public/light-kit.js'
 import {cars} from '../public/car-types.js'
-import {faceAt} from '../public/lamp-rules.js'
+import {faceAt,FAR,groundNear} from '../public/lamp-rules.js'
 import {scatterFrom} from '../public/volfog-rules.js'
-import {lampOn,CAR} from '../public/near-light-rules.js'
+import {lampOn,CAR,carShare,nearest} from '../public/near-light-rules.js'
 import '../public/patrol.js'
 import '../public/hatch-art.js'
 
@@ -109,11 +109,38 @@ test('on a wall the light lies before each lamp, ends above the cut-off and ther
   const one={...q,half:0,x:.65};assert.ok(lampOn(one,{x:.65,y:.6,z:-2},{x:0,y:0,z:1})>3*lampOn(one,{x:-.65,y:.6,z:-2},{x:0,y:0,z:1}))
 })
 test('a car behind does not light the road before one\'s own bonnet',()=>{
-  assert.equal(stopAt(4,.5,.85),4);assert.equal(stopAt(-3,0,.85),Infinity,'what is behind the lamp');assert.ok(stopAt(4,3.3,.85)>40,'the next lane')
-  let last=stopAt(4,0,.85);for(let x=0;x<1.5;x+=.01){const now=stopAt(4,x,.85);assert.ok(now>=last&&now-last<2);last=now}
-  const q={x:0,y:.7,z:0,reach:stopped(CAR.reach,stopAt(3,0,.85)),foot:0,hood:false,dx:0,dy:0,dz:-1,half:.65,cut:BEAMS.low.cut},up={x:0,y:1,z:0}
+  assert.equal(hides(4,.5,.85),1);assert.equal(hides(-3,0,.85),0,'what is behind the lamp');assert.equal(hides(4,3,.85),0,'the next lane');assert.equal(hides(4,0,.85,4),0,'on the bridge above')
+  const way=past({});assert.equal(way.free,1);hide(way,1,3);assert.equal(way.free,0);assert.equal(stopsAt(way),3)
+  hide(past(way),.5,4);hide(way,.5,8);assert.equal(way.free,.25);assert.equal(stopsAt(way),6)
+  const q={x:0,y:.7,z:0,reach:stopped(CAR.reach,3),foot:0,hood:false,dx:0,dy:0,dz:-1,half:.65,cut:BEAMS.low.cut},up={x:0,y:1,z:0}
   assert.ok(lampOn(q,{x:.6,y:.6,z:-3},{x:0,y:0,z:1})>.5*lampOn({...q,reach:CAR.reach},{x:.6,y:.6,z:-3},{x:0,y:0,z:1}),'its tail is lit')
   assert.equal(lampOn(q,{x:.6,y:0,z:-8},up),0);assert.ok(lampOn({...q,reach:CAR.reach},{x:.6,y:0,z:-8},up)>0)
+})
+test('nothing comes or goes at a limit: every share changes little by little with the distance',()=>{
+  const smoothly=(f,from,to,most,what,by=.15)=>{for(let d=from,was=f(from);d<=to;d+=by){const now=f(d);assert.ok(Math.abs(now-was)<=most,what+' at '+d.toFixed(2)+': '+was+' '+now);was=now}}
+  // .15 m: a car meeting one's own at 65 km/h, in one picture of 120 a second; 30 steps of a fade are four tenths of a second there.
+  for(const [n,at] of Object.entries(FAR))smoothly(d=>turnOver(d,at),0,80,.035,n)
+  smoothly(d=>fadeTo(d,110,16.5),60,130,.02,'patch')
+  smoothly(d=>carShare(d,CAR.near),0,50,.03,'near light');assert.equal(carShare(CAR.near,CAR.near),0)
+  for(const aside of [0,.6,1,1.6])smoothly(g=>hides(g,aside,.85),-5,45,.12,'hidden at the gap, aside '+aside)
+  smoothly(x=>hides(5,x,.85),-4,4,.06,'hidden sideways',.05);smoothly(h=>hides(5,0,.85,h),0,5,.04,'hidden from below',.03) // up a slope of one in five
+  // The lamps' places as cars take them, a part at a time.
+  const near=nearest();near.start(8);[3,8,12,14,21,33,40,55,60].forEach(d=>near.offer(d));assert.equal(near.cutWith(0),near.cut)
+  smoothly(n=>near.cutWith(n),0,1.5,.16,'the lamps',.01);assert.equal(near.cutWith(1),55)
+})
+test('the ground under a moving patch goes up and down with it, not a metre at a time',()=>{
+  const hill=(x,z)=>.15*x-.08*z;let was=groundNear(hill,-3,2)
+  for(let x=-3;x<3;x+=.05){const now=groundNear(hill,x,2+(x+3)*.3);assert.ok(Math.abs(now-was)<.02&&Math.abs(now-hill(x,2+(x+3)*.3))<1e-9);was=now}
+})
+test('who is among the nearest three changes in the dark',()=>{
+  const sum=new Map(),step=(t,ds)=>{
+    const list=ds.map((d,id)=>({id,d})).sort((a,b)=>a.d-b.d),limit=limitOf(list,CAR.most,CAR.near),seen=list.filter(q=>carShare(q.d,limit)>0)
+    assert.ok(seen.length<=CAR.most);let worst=0
+    for(let id=0;id<ds.length;id++){const now=seen.some(q=>q.id===id)?carShare(ds[id],limit):0;if(t)worst=Math.max(worst,Math.abs(now-sum.get(id)));sum.set(id,now)}
+    return worst
+  }
+  let worst=0;for(let t=0;t<4000;t++)worst=Math.max(worst,step(t,[0,1,2,3,4].map(k=>14+k*.7+1.6*Math.sin(t*.09+k*1.7))))
+  assert.ok(worst<.16,String(worst))
 })
 test('the haze lit by the nearer lamp of a pair, and the other put on top, is about the sum of both',()=>{
   // As volfog-rules.js lampLight has it.

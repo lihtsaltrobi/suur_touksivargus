@@ -198,7 +198,8 @@ export const boxGlsl=first=>`float roomAt(vec3 at){
 // that stands in their reach, by the inverse square of the distance, in the shared shader: no light of three.js (a new
 // one would build every program again) and no draw call. The ground keeps its pools and takes only a share here. Through the
 // material's own answer to a light comes the glint on car paint and glass.
-export const LAMPS=8
+// CARS: the places of the cars' headlights after those of the lamps (B2410): three cars, each with what goes on past another and what does not.
+export const LAMPS=8,CARS=6
 export const LAMP={
   // How many by the quality tier (quality.js); none from tier 3 down.
   most:[8,8,5],
@@ -220,7 +221,10 @@ export const LAMP={
 // to the surface, ahead only (the cone's cosines) and, over the cut-off of a low beam (so many metres of sine soft), no more than keep.
 // road: a headlight sends the less down the steeper it goes, so the road is lit evenly and not
 // burnt out under the bumper: this share of it on the ground, times the metres squared. power: a metre off; rank: they count as further off than a street lamp; near: metres from the camera, for how many cars at most.
-export const CAR={power:30,reach:24,cone:[.84,.975],soft:.035,keep:.12,road:.022,rank:1.9,near:36,most:3}
+export const CAR={power:30,reach:24,cone:[.84,.975],soft:.035,keep:.12,road:.022,near:36,most:3,take:.5}
+// How much of the light of a car d metres away counts, where the first car left out stands at `limit` (light-kit-rules.js limitOf): it goes down
+// with the distance and is none at the limit, so two that change places there do it in the dark.
+export const carShare=(d,limit)=>d>=limit?0:(1-d/CAR.near)*(1-smooth(limit-Math.max(3,limit*.25),limit,d))
 // Signs and adverts: their light a metre off, metres they reach, metres out from the wall. Dimmer than lamps, and they
 // give way to them (near-light.js offer: rank makes them count as further off).
 export const SIGNS={letters:{power:3.2,reach:8},box:{power:4.5,reach:9},neon:{power:5,reach:9},light:{power:4,reach:7},shelter:{power:3,reach:6},
@@ -250,6 +254,9 @@ export function nearest(){
       return q
     },
     get count(){return Math.min(n,most)},
+    // B2410: where the lamps end when cars have taken so many of their places, which may be a part of one: with whole places a lamp went out
+    // in one picture as a car came.
+    cutWith(taken){const a=Math.max(0,most-taken),i=Math.floor(a),at=k=>n>k?list[k].d:LAMP.far;return at(i)+(at(i+1)-at(i))*(a-i)},
     get cut(){return n>most?list[most].d:LAMP.far},
   }
 }
@@ -296,7 +303,7 @@ if ( nearLights[ 0 ].x > 0.0 && roomIn < 1.0 ) {
 	vec2 nearLutV = textureLod( dfgLUT, vec2( material.roughness, nearNV ), 0.0 ).rg;
 	vec3 nearF0 = material.specularColorBlended, nearFavg = nearF0 + ( 1.0 - nearF0 ) * 0.047619, nearMany = ( nearF0 * nearLutV.x + material.specularF90 * nearLutV.y ) * nearFavg * ( 1.0 - nearLutV.x - nearLutV.y );
 	#endif
-	for ( int i = 0; i < ${LAMPS}; i ++ ) {
+	for ( int i = 0; i < ${LAMPS+CARS}; i ++ ) {
 		if ( float( i ) >= nearLights[ 0 ].x ) break;
 		vec4 a = nearLights[ ${first} + i * ${PER_LAMP} ], b = nearLights[ ${first+1} + i * ${PER_LAMP} ], c = nearLights[ ${first+2} + i * ${PER_LAMP} ];
 		vec3 v = a.xyz - cameraPosition - nearAt;

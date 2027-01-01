@@ -26,9 +26,9 @@ import {wet} from './wet.js'
 import {pool,drawnOut} from './wet-rules.js'
 import {glint} from './wet-reflect.js'
 import {slotOf,screenAd,ads,tall} from './ads-rules.js'
-import {LAMP,SIGNS,SHIP,CAR,shineOf} from './near-light-rules.js'
-import {stopped} from './light-kit-rules.js'
-import {offer,lampsStart,lampsDone} from './near-light.js'
+import {LAMP,SIGNS,SHIP,CAR,carShare,shineOf} from './near-light-rules.js'
+import {stopped,limitOf} from './light-kit-rules.js'
+import {offer,offerCar,lampsStart,lampsDone} from './near-light.js'
 import {signClock} from './shop-signs.js'
 import {weekday} from './piro-rules.js'
 import {G,onFrame,onSetup,testApi,p,w,net,town,scene,camera,floor} from './game.js'
@@ -94,7 +94,7 @@ function put(d,x,y,z,foot,[r,g,b],power,reach,hood){
 // B1210: the lamps first (lit and laid by street(), nearest first), then the signs and the adverts.
 const neon={r:0,g:0,b:0}
 function shineAround(minutes,cam){
-  if(!lampsStart(close.length>0||litLevel.value>0||beams.length>0)){lampsDone();return false}
+  if(!lampsStart(close.length>0||litLevel.value>0||beams.length>0))return false
   let n=0
   for(let i=0;i<close.length&&n<12;i++){
     const {l,d,seed}=close[i],level=lampLevel(minutes,seed)
@@ -122,14 +122,25 @@ function shineAround(minutes,cam){
       }
     }
   }
-  // B2410: what stands in a car's headlights. They are of the picture before (lamps.js comes after), which nobody sees on a wall.
-  let cars=0
-  for(const b of beams)if(!b.own&&b.d<CAR.near&&cars<CAR.most){
-    const c=b.colour,q=put(b.d*CAR.rank,b.x,b.y,b.z,b.foot,[c.r,c.g,c.b],b.level*CAR.power*(1-b.d/CAR.near),stopped(CAR.reach,b.far),false)
-    if(q){cars++;q.dx=b.dx;q.dy=b.dy;q.dz=b.dz;q.half=Math.hypot(b.sx,b.sz);q.cut=b.cut}
-  }
-  lampsDone();return true
+  return true // B2410: the cars' follow (carLights)
 }
+// B2410: what stands in a car's headlights, once lamps.js has them for this picture (505).
+const coming=[]
+function shineOn(b,power,reach,share){
+  const q=offerCar(share);if(!q)return
+  q.x=b.x;q.y=b.y;q.z=b.z;q.foot=b.foot;q.r=b.colour.r*power;q.g=b.colour.g*power;q.b=b.colour.b*power;q.reach=reach
+  q.dx=b.dx;q.dy=b.dy;q.dz=b.dz;q.half=Math.hypot(b.sx,b.sz);q.cut=b.cut
+}
+onFrame(505.5,()=>{
+  coming.length=0;for(const b of beams)if(!b.own)coming.push(b) // nearest first, as lamps.js has them
+  const limit=limitOf(coming,CAR.most,CAR.near)
+  for(const b of coming){
+    const share=carShare(b.d,limit);if(!share)break
+    if(b.free>0)shineOn(b,b.level*CAR.power*share*b.free,CAR.reach,share)
+    if(b.free<1)shineOn(b,b.level*CAR.power*share*(1-b.free),stopped(CAR.reach,b.far),0)
+  }
+  lampsDone()
+})
 function shopFronts(cam){
   const now=performance.now()
   if(now>=shineAt){

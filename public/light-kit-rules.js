@@ -90,11 +90,24 @@ export function litAt(role,state,levels,{side=1,tail=false}={}){
 // (the same where there is one). Whatever draws their light begins at mid + side or mid - side, never between.
 export const placesOf=b=>b.sx||b.sy||b.sz?[[b.x+b.sx,b.y+b.sy,b.z+b.sz],[b.x-b.sx,b.y-b.sy,b.z-b.sz]]:[[b.x,b.y,b.z]]
 
-// How far (m) the light of a lamp gets before a vehicle that stands in its way: gap to its near end, aside from the middle of it to the
-// lamp's line, half: half its width there. Past its side the light goes on, little by little, so nothing jumps as they move.
-export const stopAt=(gap,aside,half)=>gap<-1?Infinity:Math.max(.5,gap)+40*smooth(half-.3,half+.25,Math.abs(aside))
+// What share of a lamp's light a vehicle in its way keeps back: gap: metres to its near end, aside from the middle of it to the lamp's
+// line, half: half its width there, above: how much higher it stands. A lamp half hidden gives the one part up to what hides it and the
+// other freely (lamps.js draws both), so nothing jumps and no edge sweeps over the road as they move. OPEN: further than a headlight is drawn.
+export const OPEN=36
+export const hides=(gap,aside,half,above=0)=>(1-smooth(half-.25,half+1.3,Math.abs(aside)))*(1-smooth(0,2,-gap))*(1-smooth(2,3.5,Math.abs(above)))*(1-smooth(OPEN-10,OPEN,gap))
+// Of several in the way: free: the share that goes on past them all, far: how far the rest goes.
+export function past(way){way.free=1;way.far=0;way.sum=0;return way}
+export function hide(way,share,gap){way.free*=1-share;way.sum+=share;way.far+=share*Math.max(.5,gap)}
+export const stopsAt=way=>way.sum?way.far/way.sum:OPEN
 // The reach of a light of `reach` metres that is stopped so far away: full on what stops it, gone a little behind.
 export const stopped=(reach,far)=>Math.min(reach,far*1.15+1.5)
+
+// Shares that go to nothing over some metres, so nothing that a limit leaves out was still seen there (B2410: no light may come or go
+// in one picture). fadeTo: 1 up to band metres short of the limit, 0 at it. turnOver: from 0 to 1 across a change of one way of drawing to another.
+export const fadeTo=(d,limit,band)=>1-smooth(limit-band,limit,d)
+export const turnOver=(d,[a,b])=>smooth(a,b,d)
+// The limit for the nearest `most` of a list sorted by d: the first left out is where the others have faded, or `far` where there are fewer.
+export const limitOf=(list,most,far)=>Math.min(far,list[most]?.d??far)
 
 // The patch of one low beam on the road, across -1..1 over BEAMS.low.wide, along 0..1 from the glass outwards: as narrow as the lens at
 // first, faint under the bumper, brightest a few metres on, and cut off at the far end, a little further out on the right.
