@@ -44,6 +44,8 @@ export const fogLight={wanted:()=>false,scatter:()=>false,passes:()=>[],uniforms
 export const lensBlur={wanted:()=>false,target:()=>null,apply:()=>{}}
 // B1311: the same for the motion blur at speed (speed-blur.js). Never both: the one is for standing still.
 export const speedBlur={wanted:()=>false,target:()=>null,apply:()=>{}}
+// B2431: the very last one, of the picture on the screen alone (finish.js): its colours, sharpness and dark corners.
+export const finish={wanted:()=>false,target:()=>null,apply:()=>{}}
 
 let choice=null
 try{choice=known(localStorage.getItem(storeKey))}catch{}
@@ -178,7 +180,8 @@ function drawAll(){
   renderer.getDrawingBufferSize(size)
   fit(size.x,size.y,!!s,ao!=='off'||aa||fog||halved||!!soft,aa?aaSamples():4)
   if(halved)deepOf(city.depthTexture)
-  const before=renderer.getRenderTarget(),clear=renderer.autoClear,to=soft?soft.target(size.x,size.y):before
+  const before=renderer.getRenderTarget(),clear=renderer.autoClear,ends=before===null&&finish.wanted(),end=ends?finish.target(size.x,size.y):before,to=soft?soft.target(size.x,size.y):end
+  const last=()=>{if(soft)soft.apply(city.depthTexture,end,city.texture);if(ends)finish.apply(before)}
   if(!aa)idle()
   const jittered=aa&&(going?again():begin(size.x,size.y))
   try{
@@ -195,7 +198,7 @@ function drawAll(){
     const lit=fogLight.scatter(city,size.x,size.y)
     unjitter()
     // B1315: with bloom, occlusion and the light in the mist off the TAA takes the city's picture as it is.
-    if(jittered&&!s&&ao==='off'&&!lit){resolve(city.texture,city.depthTexture,to);if(soft)soft.apply(city.depthTexture,before,city.texture);return}
+    if(jittered&&!s&&ao==='off'&&!lit){resolve(city.texture,city.depthTexture,to);last();return}
     if(s){
       bright.uniforms.src.value=city.texture;bright.uniforms.texel.value.set(1/size.x,1/size.y)
       bright.uniforms.threshold.value=s.threshold;bright.uniforms.knee.value=s.knee;bright.uniforms.colour.value=s.colour
@@ -214,9 +217,9 @@ function drawAll(){
     }
     join.uniforms.src.value=city.texture;join.uniforms.glow.value=s?(ups[0]||downs[0]).texture:null
     join.uniforms.strength.value=s?s.strength/Math.max(1,downs.length):0
-    if(jittered){const end=composite(size.x,size.y);run(join,end);resolve(end.texture,city.depthTexture,to)}
+    if(jittered){const whole=composite(size.x,size.y);run(join,whole);resolve(whole.texture,city.depthTexture,to)}
     else run(join,to)
-    if(soft)soft.apply(city.depthTexture,before,city.texture)
+    last()
   }finally{
     unjitter()
     renderer.autoClear=clear;renderer.autoClearColor=renderer.autoClearDepth=renderer.autoClearStencil=true

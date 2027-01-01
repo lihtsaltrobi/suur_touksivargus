@@ -247,6 +247,7 @@ import './vignette.js' // B1313
 import './exposure.js' // B1307 B1308
 import './flare.js' // B1314
 import './grading.js' // B1305
+import './finish.js' // B2431
 import './blaze.js' // B1300
 import './sharpen.js' // B1317
 import './tone.js' // B1303, B1304

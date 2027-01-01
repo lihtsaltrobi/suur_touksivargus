@@ -28,7 +28,7 @@ test('B1171 the speed goes down quickly, holds and comes back smoothly',()=>{
 test('B1171 the colours drain with the speed, and the frame time, grading and hooks are wired',()=>{
   assert.equal(look(1),'');assert.equal(look(.25),'saturate(0.50) contrast(1.080)');assert.match(look(.6),/^saturate\(0\.7/)
   const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
-  assert.ok(src('main.js').includes('const dt=Math.max(.001,Math.min(.075,(now-last)/1000))*(G.slow||1)'))
+  assert.ok(src('main.js').includes('const dt=Math.max(.001,Math.min(.1,(now-last)/1000))*(G.slow||1)'))
   assert.ok(src('grading.js').includes('filter(v.now)].concat(G.slowLook||[]).filter(Boolean)'))
   assert.ok(src('rides.js').includes("w.slowmo?.('crash',impact) // B1171"))
   assert.ok(src('weapons-play.js').includes("w.slowmo?.('blast',Math.hypot(p.x-x,p.y-y,p.z-z)) // B1171"))
