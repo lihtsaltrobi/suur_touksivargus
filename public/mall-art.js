@@ -2,7 +2,7 @@
 // with all its walls, frames, lamps and signs, and the goods of ten or so shop fronts at a time (a mesh of furniture-model.js
 // each), so what is behind the camera is not drawn. The walls and the insides of the shops carry their own light in
 // their colours, as in a lit hall without a sun. All materials are plain ones shared by every floor; no shader of its own.
-import {T,group,box,cyl,sign,batch} from './art.js'
+import {T,group,box,cyl,spire,sign,batch} from './art.js'
 import {paint} from './rita-art.js'
 import {paint as tinted,place,glossy as polished} from './furniture-model.js'
 import {counter,tone} from './furniture-set.js'
@@ -181,6 +181,14 @@ function thing(g,t,m,level,s){
   if(t.t==='bench'){place(o,'bench',{scale:[t.w/1.22,1,1.05],colours:{seat:0x7a4a2b}})}
   else if(t.t==='plant'){cyl(o,0x4a4f52,0,.3,0,1.05,.6,1.05);place(o,'bigplant',{y:.42,scale:[1.9,1.25,1.9],colours:{}})}
   else if(t.t==='table'){place(o,'cafetable',{scale:[.75,1,.85],colours:{edge:0x8a6040,iron:steel}});for(const d of [-1,1])place(o,'shellchair',{x:d*.85,a:-d*Math.PI/2,colours:{seat:0xd97a2b,metal:steel}})}
+  else if(t.t==='ship')ship(o,t,s,yOf(m,level.n))
+  else if(t.t==='buoy'){
+    // B2336: a navigation buoy from the fairway, red or green, on a grey stand.
+    const c=t.red?0xc8322b:0x1f8a4c,top=t.red?2.72:2.62
+    cyl(o,0x8f8a80,0,.06,0,1.1,.12,1.1);cyl(o,c,0,.5,0,.98,.76,.98);cyl(o,0xf4f1ea,0,.9,0,.9,.08,.9);cyl(o,c,0,1.55,0,.34,1.3,.34);cyl(o,0xf4f1ea,0,1.5,0,.37,.24,.37)
+    for(const d of [-1,1]){box(o,c,d*.27,1.3,0,.05,.95,.05).rotation.z=d*.36;box(o,c,0,1.3,d*.27,.05,.95,.05).rotation.x=-d*.36}
+    cyl(o,0x2a2f35,0,2.24,0,.3,.1,.3);cyl(o,0xffe9a8,0,2.38,0,.17,.2,.17);if(t.red)box(o,c,0,top,0,.34,.36,.34);else spire(o,c,0,top,0,.42,.44,.42)
+  }
   else if(t.t==='board'){
     box(o,0x1d2a36,0,1.1,0,t.w,2.2,.16)
     const rows=directory(level,11)
@@ -191,6 +199,22 @@ function thing(g,t,m,level,s){
       sign(f,'E · KÕIK KORRUSED',0,.17,.09,1,.11,'#1d2a36','#ffd23f')
     }
   }
+}
+// B2336: a model of a ferry under glass on a plinth, its bow to -z: no line's colours, no name.
+function ship(o,t,s,y){
+  const {w,d,h}=t,deck=.95,white=0xf4f6f6,blue=0x1f5f86
+  box(o,0x3a4046,0,.05,0,w-.1,.1,d-.1);box(o,0xe4ddd0,0,.47,0,w,.74,d);box(o,0x7a4a2b,0,.87,0,w+.06,.06,d+.06);box(o,0x2f7d9a,0,.915,0,w-.14,.03,d-.14)
+  // The hull narrows to the bow in steps, its boot top red; decks with rows of windows, the bridge, two funnels, the boats.
+  const long=d-.9;for(const [k,z,l] of [[1,.1,long*.72],[.82,-long*.31,.3],[.58,-long*.41,.24],[.3,-long*.48,.18]]){box(o,0xa8322b,0,deck+.03,z,.5*k,.06,l);box(o,blue,0,deck+.15,z,.54*k,.18,l);box(o,white,0,deck+.27,z,.56*k,.06,l)}
+  for(let i=0;i<3;i++){const l=long*(.66-i*.07);box(o,white,0,deck+.36+i*.12,.14,.52-i*.03,.1,l);box(o,0x24343f,0,deck+.37+i*.12,.14,.53-i*.03,.035,l-.08)}
+  box(o,white,0,deck+.7,-.5,.56,.1,.24);box(o,0x24343f,0,deck+.71,-.51,.57,.045,.235)
+  for(const x of [-.12,.12]){box(o,blue,x,deck+.78,.62,.12,.26,.22);box(o,0x2a2f35,x,deck+.92,.62,.1,.03,.18)}
+  for(const x of [-1,1])for(let i=0;i<4;i++)box(o,0xf08a24,x*.285,deck+.47,-.3+i*.34,.06,.06,.2)
+  box(o,0xc9ced1,0,deck+.84,-.42,.02,.24,.02)
+  const q=(x,v,z)=>[t.x+x*Math.cos(t.a||0)+z*Math.sin(t.a||0),y+v,t.z-x*Math.sin(t.a||0)+z*Math.cos(t.a||0)],a=w/2-.05,b=d/2-.05
+  for(const [x0,z0,x1,z1] of [[-a,-b,a,-b],[a,-b,a,b],[a,b,-a,b],[-a,b,-a,-b]])s.glass.quad(q(x0,.9,z0),q(x1,.9,z1),q(x1,h,z1),q(x0,h,z0))
+  s.glass.quad(q(-a,h,-b),q(a,h,-b),q(a,h,b),q(-a,h,b))
+  for(const x of [-a,a])for(const z of [-b,b])bar(o,x,(h+.9)/2,z,.03,h-.9,.03)
 }
 // The fronts of a level in stretches: neighbours together, those by a void apart from the rest (they are seen from other floors).
 export function stretches(m,level,most=9){

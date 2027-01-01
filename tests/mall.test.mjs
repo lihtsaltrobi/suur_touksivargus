@@ -17,6 +17,7 @@ const has={
   'keskus-ylemiste':{floors:[0,1],doors:['ida','laane','louna','pohja'],shops:150,file:'ulemiste'},
   'keskus-kristiine':{floors:[0,1],doors:['endla','tulika'],shops:100,file:'kristiine'},
   'keskus-solaris':{floors:[-2,-1,0,1,2,3,4],doors:['estonia-pst','kagu','vabaduse'],shops:75,file:'solaris'},
+  'keskus-nautica':{floors:[0,1],doors:['ahtri','sadam'],shops:45,file:'nautica'},
 }
 for(const data of malls){
 const test=(name,f)=>run(data.name+': '+name,f),own=has[data.id]
