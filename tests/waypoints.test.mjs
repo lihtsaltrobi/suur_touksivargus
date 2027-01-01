@@ -77,3 +77,8 @@ test('the hooks for a party and a mission take only what is a place',()=>{
   share('m1',{name:'Mari',color:'#f00',points:[{x:1,z:1},{x:'a'},null,...Array(20).fill({x:2,z:2})]});assert.equal(seen()[0].points.length,8)
   hide('m1');assert.equal(seen().length,0);hide('m1',false);assert.equal(seen().length,1);share('m1',{points:[]});assert.equal(guides.shared.size,0);share('m2',{points:null});assert.equal(guides.shared.size,0)
 })
+test('B2423: a place chosen without a name still gets one',()=>{
+  assert.equal(W.point({kind:'place',x:1,z:2}).name,'Koht kaardil')
+  assert.equal(W.point({kind:'place',x:1,z:2,label:'Sadam'}).name,'Sadam')
+  assert.equal(W.point({kind:'place',x:1,z:2,name:'Turg',label:'Sadam'}).name,'Turg')
+})

@@ -3,7 +3,8 @@
 // gives a new list and leaves the old one alone, so a point keeps its identity until it is moved.
 export const most=8
 export const reachOf=kind=>kind==='town'?120:kind==='place'?45:22
-export const point=spot=>({...spot,reach:spot.reach??reachOf(spot.kind)})
+// B2423: every point has a name: one without stopped the map's step for good (trip.js status reads its length).
+export const point=spot=>({...spot,name:String(spot.name||spot.label||'Koht kaardil'),reach:spot.reach??reachOf(spot.kind)})
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 // Why a spot cannot be added at the end, or ''. The same place twice in a row is a finger that slipped.
 export function refuse(list,spot){
