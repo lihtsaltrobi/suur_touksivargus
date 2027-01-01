@@ -1,7 +1,7 @@
 // B2040: the window "Seaded" (docs/ui.md): every setting of settings-list.js on its tab, in the game (H, the menu) and on the
 // welcome screen (join.js). It knows no setting by name; the modules bring them.
-import {tabs,settingsOf,itemsOf,resetTab,tabKey,knownTab} from './settings-list.js'
-import {windowFrame,choice,toggle,slider,heading,actions,action} from './window-ui.js'
+import {tabs,doings,settingsOf,itemsOf,resetTab,tabKey,knownTab} from './settings-list.js'
+import {windowFrame,entry,choice,toggle,slider,heading,actions,action} from './window-ui.js'
 import './settings-renderer.js'
 import {testApi} from './game.js'
 
@@ -14,7 +14,9 @@ function line(s){
 }
 function draw(tab){
   const list=settingsOf(tab);leave();shown=[]
+  const deeds=()=>doings.map(o=>entry(o.name,o.word,()=>{d.win.shut();o.go()},{help:o.help}))
   return [...list.flatMap(s=>[s.title&&heading(s.title),...s.lines?s.lines(d.win):[line(s)]]),
+    ...tab==='mang'?deeds():[],
     list.some(s=>s.reset)&&actions(action('Taasta vaikimisi',()=>{const said=resetTab(tab);d.win.draw();d.win.help(said)}))]
 }
 const leave=()=>{for(const [t] of tabs)for(const s of settingsOf(t))s.leave?.()}

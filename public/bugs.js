@@ -12,6 +12,7 @@ import {pad} from './rumble.js'
 import {mark,B} from './pad-buttons.js'
 import {G,p,net,town,scene,camera,canvas,onSetup,onKey,testApi} from './game.js'
 import {over} from './screen.js'
+import {doing} from './settings-list.js'
 import {windowFrame,writing,heading,note,fact,actions,action} from './window-ui.js'
 
 let veil=null,form=null,words=null,seen=null,sender=null,draft=null,waiting=false
@@ -77,7 +78,6 @@ onSetup(()=>{
     heading('Saadetakse'),note('Ainult see, mis on siin näha. Nime ega pilti ei saadeta. Teateid näevad kõik aadressil /bugs.'),seen]})
   form.addEventListener('close',()=>{if(veil.hidden)draft=null})
   over(veil)
-  document.getElementById('bugButton')?.addEventListener('click',choose)
   net.onBugged=a=>{
     waiting=false
     if(a.ok){close();toast('Aitäh! Veateade nr '+a.n+' on saadetud.')}
@@ -90,5 +90,6 @@ onKey(5,e=>{
   if(form?.open)return true
   if(e.code==='F2'){e.preventDefault?.();choose();return true}
 })
+doing({name:'Midagi on valesti?',word:'Teata veast',help:'Näitad mängus kohale ja kirjutad, mis viga on. Sama teeb F2.',go:choose})
 testApi({bugs:{pick,choose,show,send,get draft(){return draft},get picking(){return !!veil&&!veil.hidden},get open(){return !!form?.open},
   write:text=>{words.value=text;fill()},get preview(){return [...seen.children].map(e=>[...e.children].map(q=>q.textContent))}}})

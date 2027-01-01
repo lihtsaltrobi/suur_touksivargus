@@ -1,4 +1,4 @@
-// B1051: the chat box. Enter opens a line above the minimap, Enter sends, Esc closes; ☰ → Vestlus opens it too.
+// B1051: the chat box. Enter opens a line above the minimap, Enter sends, Esc closes; the phone's Vestlus opens it too.
 // B2272: a line that comes is a message like any other (hud.js line); the box is there only while one writes. Typed keys stay in the box: keys.js already ignores keys
 // from inputs, and the form stops them before the hud's and talk's own listeners see them.
 // The server signs and scopes each line (server/chat.mjs); every line is drawn with
@@ -19,7 +19,7 @@ let box,log,form,input,lines=[],drawn=''
 const bubbles=new Map() // player id → {text,until,mesh}
 
 const opened=()=>!form.hidden
-function open(){input.placeholder=pad.on?'Kirjuta · '+mark(B.options,pad.xbox)+' saadab · '+mark(B.circle,pad.xbox)+' sulgeb':usual;
+export function open(){input.placeholder=pad.on?'Kirjuta · '+mark(B.options,pad.xbox)+' saadab · '+mark(B.circle,pad.xbox)+' sulgeb':usual;
   if(opened())return
   G.keys.clear() // a key held while opening would keep walking
   form.hidden=false;box.hidden=false;box.classList.add('open');input.focus();draw()
@@ -67,7 +67,6 @@ onSetup(()=>{
   input.setAttribute('aria-label','Vestlus')
   form.append(input);box.append(log,form)
   box.hidden=true;show(box,'window')
-  const button=document.getElementById('chatOpen');if(button)button.onclick=()=>open()
   form.onkeydown=e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();close()}}
   form.onkeyup=e=>e.stopPropagation()
   form.onsubmit=e=>{

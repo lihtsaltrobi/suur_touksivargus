@@ -11,8 +11,9 @@ const sheet=html.slice(html.indexOf('<dialog id="menu"'),html.indexOf('</dialog>
 
 test('every menu entry is a button in #menu with its key written on it, and no bottom bar is left',()=>{
   const buttons=[...sheet.matchAll(/<button id="(\w+)" data-key="(\w+)"[^>]*>(.*?)<\/button>/g)].map(m=>({id:m[1],key:m[2],body:m[3]}))
-  assert.deepEqual(buttons.map(b=>b.id),entries.map(e=>e.id))
-  for(const e of entries){
+  assert.deepEqual(buttons.map(b=>b.id),entries.filter(e=>e.key).map(e=>e.id))
+  assert.equal([...sheet.matchAll(/<button id=/g)].length,entries.length,'B2436: nothing but the entries')
+  for(const e of entries.filter(e=>e.key)){
     const b=buttons.find(b=>b.id===e.id)
     assert.equal(b.key,e.key,e.id)
     assert.ok(b.body.includes('<kbd>'+e.cap+'</kbd>')&&b.body.includes(e.label),e.id)
@@ -25,9 +26,14 @@ test('every menu entry is a button in #menu with its key written on it, and no b
   assert.ok(sheet.includes('class="dot"'),'and on the Telefon entry')
   assert.ok(bindings.some(x=>x.keys.includes('Tab')),'Tab is in the controls list')
 })
-test('the entries are the old bar plus Tegevused; only Heli and Muusika keep the menu open',()=>{
-  assert.deepEqual(entries.map(e=>e.key).sort(),['Enter','F2','KeyC','KeyE','KeyH','KeyI','KeyM','KeyN','KeyO','KeyV'])
-  assert.deepEqual(entries.filter(e=>e.stay).map(e=>e.id),['sound','music'])
+test('B2436: four entries, and what left the menu has its place: the phone, the settings, the world',()=>{
+  assert.deepEqual(entries.map(e=>e.label),['Kaart','Telefon','Seaded','Lahku'])
+  const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
+  for(const app of ['chat','mina'])assert.match(src('phone-doors.js'),new RegExp("addApp\\('"+app+"'"))
+  for(const f of ['bugs.js','link.js'])assert.match(src(f),/doing\(\{name:/)
+  for(const f of ['sound.js','music.js'])assert.match(src(f),/tab:'heli'/)
+  for(const f of ['shop-rooms.js','plugins/boutique/index.js'])assert.match(src(f),/Proovi riideid/)
+  for(const k of ['KeyC','KeyI','KeyV','KeyN','F2','Enter'])assert.ok(bindings.some(x=>x.keys.includes(k)),k+' still works')
   assert.equal(entryFor('KeyM').id,'openMap');assert.equal(entryFor('KeyW'),null);assert.equal(entryFor('Tab'),null)
 })
 test('the hint line steps through for the first minutes and then is gone',()=>{

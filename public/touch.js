@@ -3,7 +3,7 @@
 // the same key codes as the keyboard, so every action runs through pressKey.
 // B1574: which buttons show comes from touch-rules.js: a stick on the left, two or three
 // big buttons on the right, small chips above them, the yellow action button only when
-// something is near, and the rest in the ☰ menu (menu.js).
+// something is near, and ⋯ for the rest of what one has (B2436).
 import {layout,keyCode,steerVector,roomKeys} from './touch-rules.js'
 import {forTouch,bare} from './hud-rules.js'
 import {over} from './screen.js'
@@ -42,7 +42,7 @@ function draw(b,i){
   return '<button class="'+cls+'"'+data+(b.title?' aria-label="'+esc(b.title)+'"':'')+'>'+esc(b.label)+(b.count?'<b class=count></b>':'')+'</button>'
 }
 
-export function touchControls({pad,fire,aim,next}){
+export function touchControls({pad,fire,aim,next,rest}){
   let root=null,stick=null,last='',extra=[],said='',left=null
   const press=(code,type='keydown')=>document.body.dispatchEvent(new KeyboardEvent(type,{code,key:'',bubbles:true}))
   const held=new Map();let pressed=false
@@ -53,7 +53,7 @@ export function touchControls({pad,fire,aim,next}){
     // under the finger. Complete a city interaction on the click instead.
     // ⏩ may open the stop list too (B1490).
     // B1943: an action that is held (a cast) goes down with the finger.
-    if(!root.dataset.game&&b.matches('.act[data-key="KeyE"]:not([data-press])')||b.matches('.skip'))return
+    if(!root.dataset.game&&b.matches('.act[data-key="KeyE"]:not([data-press])')||b.matches('.skip,.rest'))return
     e.preventDefault();b.setPointerCapture?.(e.pointerId)
     const code=b.dataset.key,hold=b.dataset.hold,entry={b,code,hold,guard:null}
     b.classList.add('on')
@@ -119,6 +119,7 @@ export function touchControls({pad,fire,aim,next}){
     root.querySelector('.chips').addEventListener('click',e=>{
       const b=e.target.closest('.skip');if(b){press(b.dataset.key);press(b.dataset.key,'keyup')}
     })
+    root.querySelector('.util').addEventListener('click',e=>{if(e.target.closest('.rest'))rest()})
     root.addEventListener('pointerdown',down)
     addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)
     const z=zone()
@@ -133,7 +134,7 @@ export function touchControls({pad,fire,aim,next}){
   else addEventListener('touchstart',enable,{once:true,passive:true})
   return {
     get on(){return !!root},
-    // What one has that has no button now, for ☰ → Tegevused.
+    // What one has that has no button now, for ⋯ (actions.js).
     get more(){return root?extra:[]},
     // s comes from the game each HUD tick (input.js touchState). Only changed parts touch the DOM.
     update(s){
@@ -154,7 +155,7 @@ export function touchControls({pad,fire,aim,next}){
           if(rest.length){const small=document.createElement('small');small.textContent=rest.join(' · ');button.append(small)}
         }
       }
-      const state=JSON.stringify([s.mode,s.room,s.fists,main,chips,exit])
+      const state=JSON.stringify([s.mode,s.room,s.fists,main,chips,exit,s.spare||more.length>0])
       if(state!==last){
         // B1639: getting in with a thumb on the stick: it stops driving forward and only steers from its next move.
         if(stick&&s.mode==='drive'&&!pad.steer)Object.assign(pad,{forward:0,sprint:false})
@@ -163,7 +164,7 @@ export function touchControls({pad,fire,aim,next}){
         root.classList.toggle('fists',!!s.fists)
         root.querySelector('.cluster').innerHTML=main.map(draw).join('')
         root.querySelector('.chips').innerHTML=chips.map(b=>draw(b)).join('')
-        root.querySelector('.util').innerHTML=exit?draw({id:'exit',label:exit.label,key:exit.key}):''
+        root.querySelector('.util').innerHTML=(exit?draw({id:'exit',label:exit.label,key:exit.key}):'')+(s.spare||more.length?draw({id:'rest',label:'⋯',title:'Veel',key:''}):'')
         left=null
       }
       // B2289: by itself, so that a shot does not make the buttons anew under the fingers.

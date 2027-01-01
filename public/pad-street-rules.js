@@ -48,7 +48,7 @@ export function streetKey(i,mode='foot',{act='',cruise=false,tank=false,tool=fal
 export const riseOf=(key,pad,still)=>Math.max(-1,Math.min(1,key('Space')-(key('ShiftLeft')||key('ShiftRight'))+(!still&&pad.on&&pad.rise||0)))
 
 // B2140: held this long LB opens the wheel of what has no button (pad-wheel.js); let go sooner it does its own thing. Not on
-// skis, where it is a grab, and not in a mini-game: there ☰ → Tegevused has the same list.
+// skis, where it is a grab, and not in a mini-game: there is none.
 export const WHEEL_HOLD=.28
 export const wheelIn=(mode,room)=>!room&&mode!=='ski'
 const wheel={W:B.r2,S:B.l2},lift={Space:B.r2,Shift:B.l2}

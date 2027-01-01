@@ -1,9 +1,9 @@
 // B2140: what modules tell the game controller, without it knowing them.
 // offer(code, label): a key of theirs that has no button of its own; label() gives its words while it does something here,
-// else nothing. It stands in the wheel (pad-wheel.js) and in ☰ → Tegevused. code: the key, as a plain string (dev/pad-keys-rules.mjs reads it).
+// else nothing. It stands in the wheel (pad-wheel.js) and behind ⋯ on a phone. code: the key, as a plain string (dev/pad-keys-rules.mjs reads it).
 export const offers=[]
 // run: instead of a key, for a button of the page that only a pointer reaches (code '').
-// touch: a phone has no other way to it either, so it stands in ☰ → Tegevused there too (B2248).
+// touch: a phone has no other way to it either, so it stands behind ⋯ there (B2248).
 export const offer=(code,label,run,touch=false)=>{offers.push({code:code||'run'+offers.length,label,run,touch})}
 // quits(name): ○ (B) would end what name() says; asked first, so that a slip of the thumb loses nothing.
 const ends=[]

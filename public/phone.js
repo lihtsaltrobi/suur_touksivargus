@@ -149,6 +149,7 @@ export function phone(w){
   }
   function use(name){
     if(name!=='messages'&&name!=='home'&&!apps.has(name))return
+    if(apps.get(name)?.go){close();return apps.get(name).go()} // B2436: a window of its own in place of a screen
     app=name;shown=''
     if(name==='home')tiles()
     for(const [k,a] of apps){a.el.hidden=k!==name;a.show?.(k===name&&box.open)}

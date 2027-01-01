@@ -1,10 +1,9 @@
 // B1574: the ☰ menu (Tab on a keyboard) in place of the bottom bar and the phone's button column,
 // and a short hint line for a new player's first minutes. The entries are the old buttons with
 // their old ids, so the map, phone, stats, sound, music, bug report and controls wire up as before.
-import {entries,entryFor,tutorialLine,TUTORIAL} from './menu-rules.js'
+import {entryFor,tutorialLine,TUTORIAL} from './menu-rules.js'
 import {G,onSetup,onKey,onUi,testApi,ui,w} from './game.js'
 import {releaseMouse} from './pointer.js'
-import {showActions} from './actions.js'
 import {pad,glyph} from './rumble.js'
 import {weapons} from './weapons.js'
 import {line as say,plain} from './hud.js'
@@ -12,7 +11,7 @@ import {tell as tellGoal,ask} from './goal-lines.js'
 import {shown} from './screen.js'
 import {running} from './mission.js'
 
-let menu,button,moved=false,played=0,saved=0,told=null
+let menu,button,played=0,saved=0,told=null
 const others=()=>[...document.querySelectorAll('dialog[open]')].some(d=>d!==menu)
 export function openMenu(){
   if(!menu||menu.open)return
@@ -20,7 +19,7 @@ export function openMenu(){
   // The phone's dot shows on the ☰ and on its entry.
   menu.querySelector('#phoneButton .dot').hidden=document.getElementById('unread').hidden
   tell();menu.showModal()
-  menu.querySelector('.entries button').focus();moved=false
+  menu.querySelector('.entries button').focus()
 }
 // B2272: what the game screen does not say all the time: the time, the place, the money, how one is, the city, and every task
 // that waits behind the one in the corner, with its buttons.
@@ -70,21 +69,19 @@ onSetup(()=>{
   menu=document.getElementById('menu');button=document.getElementById('menuButton')
   if(!menu)return
   button.onclick=e=>{e.currentTarget.blur();toggleMenu()}
-  document.getElementById('actionsButton').onclick=()=>showActions()
   // An entry that opens something closes the menu first, so its own window comes up alone.
   menu.addEventListener('click',e=>{
     const b=e.target.closest('.entries button')
-    if(b&&!entries.find(x=>x.id===b.id)?.stay)menu.close()
+    if(b)menu.close()
   },true)
   // A tap beside the sheet closes it.
   menu.addEventListener('pointerdown',e=>{if(e.target===menu){const r=menu.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close()}})
   menu.addEventListener('keydown',e=>{
     if(e.code==='Tab'){e.preventDefault();e.stopPropagation();menu.close();return}
     if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
-    // B2290: Enter is the chat until the arrows have chosen something: then it is that.
-    const entry=e.code==='Enter'&&moved?null:entryFor(e.code)
+    const entry=entryFor(e.code)
     if(entry){e.preventDefault();e.stopPropagation();document.getElementById(entry.id).click();return}
-    if(grid(e)){moved=true;e.preventDefault();e.stopPropagation()}
+    if(grid(e)){e.preventDefault();e.stopPropagation()}
   })
   try{played=+localStorage.getItem('tutorial')||0}catch{played=TUTORIAL.seconds}
   saved=played

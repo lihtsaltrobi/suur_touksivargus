@@ -58,6 +58,8 @@
 :is(#phone,#phoneApps *)[data-app=wall]{--app:#ffb45e}
 :is(#phone,#phoneApps *)[data-app=math]{--app:#aca4ff}
 :is(#phone,#phoneApps *)[data-app=kohver]{--app:#f0a35c}
+:is(#phone,#phoneApps *)[data-app=chat]{--app:#7ee0c2}
+:is(#phone,#phoneApps *)[data-app=mina]{--app:#ffb36b}
 :is(#phone,#phoneApps *)[data-app=friends]{--app:#ffd36b}
 :is(#phone,#phoneApps *)[data-app=maine]{--app:#e6b8ff}
 :is(#phone,#phoneApps *)[data-app=otsitav]{--app:#ff8f86} /* B2122 */

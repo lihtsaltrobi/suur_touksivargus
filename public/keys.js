@@ -1,6 +1,7 @@
 // The keyboard: the onKey hooks in order (game.js). Each
 // feature registers its own keys; the ones here are shared by many of them.
 import {toast} from './hud.js'
+import {setting} from './settings-list.js'
 import {skiing} from './ski.js'
 import {G,onSetup,onKey,runKey,p,w,net,ui,cab,copter,help,jobs,fares,phoneApp,slope,down} from './game.js'
 import {exit} from './rooms.js'
@@ -36,10 +37,13 @@ onKey(50,function errands(e){
 })
 onKey(60,e=>{
   if(e.code!=='KeyP'||w.game)return
+  calm();return true
+})
+function calm(){
   if(!net.online)toast('Ühendus puudub')
   else if(!p.changing)net.send({toggleChill:true})
-  return true
-})
+}
+setting({id:'calm',tab:'mang',order:10,name:'Rahurežiim',help:'Keegi ei saa sulle viga teha ja sina teistele ka mitte. Lülitub viie sekundiga. Sama teeb klahv P.',now:()=>!!p.chill,pick:calm})
 // From here on the key counts as held.
 onKey(80,e=>{
   if(w.game||G.passenger||G.heli||G.boat||copter.flying||p.seat||G.rescue)keys.add(e.code)

@@ -18,7 +18,8 @@ const kept={ // id: [module, tab, key in the browser]
   gearbox:['cab.js','juhtimine','gearbox'],wheelDevice:['wheel-device.js','pult','wheelDevice'], // B2114
   aids:['driving-aids.js','juhtimine','aids'],lockon:['lockon.js','juhtimine','lockon'],keyScheme:['key-scheme.js','juhtimine','keyScheme'],
   deadZone:['camera-settings.js','pult','deadZone'],rumble:['camera-settings.js','pult','rumble'],assist:['assist.js','pult','assist'],padOrder:['controls.js','pult','padOrder'],
-  keys:['key-scheme.js','klahvid','keyScheme']
+  keys:['key-scheme.js','klahvid','keyScheme'],
+  calm:['keys.js','mang','calm'] // B2436: the server holds it
 }
 const rulesOf={renderer:'renderer-rules.js',padOrder:'pad-buttons.js'}
 test('no setting is lost, none is on another tab, and each is kept under its old name',()=>{

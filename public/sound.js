@@ -83,7 +83,7 @@ export function setVolume(v){
   if(ctx)for(const g of [master,speech])g.gain.setTargetAtTime(LOUD*volume/100,ctx.currentTime,.05)
 }
 const clear=20000,muffled=480
-let ctx=null,wet=null,drowned=false,master,speech,street,noise,engine,screech,cabin,button,next=0,pedalNow=null,fresh=0
+let ctx=null,wet=null,drowned=false,master,speech,street,noise,engine,screech,cabin,next=0,pedalNow=null,fresh=0
 const last={x:NaN,z:NaN,walked:.9}
 // B2212: the ear is under water, or comes up again (deep.js).
 export function drown(on){drowned=!!on;if(wet)wet.frequency.setTargetAtTime(on?muffled:clear,ctx.currentTime,on?.05:.12)}
@@ -676,25 +676,14 @@ export function roar(level){
   }
   jets.gain.gain.setTargetAtTime(.9*level*level,t,.25);jets.low.frequency.setTargetAtTime(260+level*900,t,.3)
 }
-function render(){
-  if(!button)return
-  button.setAttribute('aria-pressed',String(state.muted))
-  button.title=state.muted?'Sound off · V':'Sound on · V'
-}
 export function toggle(){
   state.muted=!state.muted
   try{if(browser)localStorage.setItem('sound',state.muted?'off':'on')}catch{}
   if(state.muted)ctx?.suspend().catch(()=>{})
   else start()
-  render()
 }
 setting({id:'sound',tab:'heli',order:10,name:'Kõik helid',help:'Vaigistab kogu mängu. Sama teeb klahv V.',now:()=>!state.muted,pick:on=>{if(on===state.muted)toggle()},reset:()=>{if(state.muted)toggle()}})
 setting({id:'soundVolume',tab:'heli',order:20,name:'Üldine helitugevus',help:'Kõik koos: mootorid, tänav, hääled ja muusika.',range:[0,100,5],now:()=>volume,pick:setVolume,reset:()=>setVolume(100)})
-// The HUD speaker button; blur after a click so Space does not press it again.
-export function bind(el){
-  button=el;render()
-  el.onclick=()=>{toggle();el.blur()}
-}
 if(browser){
   for(const type of ['pointerdown','keydown'])window.addEventListener(type,start,true)
   document.addEventListener('visibilitychange',()=>{

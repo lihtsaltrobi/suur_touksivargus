@@ -55,8 +55,8 @@ function current(){
     taxi:p.cab&&p.ride==='Car'&&p.wear!==3,fare:fares.phase,
     snack:foot&&stats.snack,parcel:jobs.action,air:foot&&help.ready,pet:w.petAction?.()})
 }
-// B1574: the general street list alone shows no hint on a phone either; it is ☰ → Tegevused there.
-// B1972: with food in hand E still does what is in front of one; a bite has its own key and ☰ → Tegevused.
+// B1574: the general street list alone shows no hint on a phone either.
+// B1972: with food in hand E still does what is in front of one; a bite has its own key.
 export const plain=rows=>rows.length===2&&rows[0].code==='local'&&rows[1].code==='KeyF'?rows.slice(0,1):rows
 // B2140: with the phone in the hand a hint beside it stands for what E (X) does then: a hint of the whole ride (getting out)
 // is no such thing, and while writing every letter is the phone's.
@@ -73,7 +73,7 @@ export function actionHint(){
 }
 // B1759: a hint that stands there for the whole ride: getting out, or a passenger's choices.
 export const briefHint=()=>!!G.action?.brief||!!riding()&&!G.action?.sole
-// B2140: the street's general list alone, with no hint on the screen: □ (X) of a controller leaves it to ☰ and the wheel.
+// B2140: the street's general list alone, with no hint on the screen: □ (X) of a controller leaves it to the wheel.
 export const bare=()=>!w.game&&!actionHint()&&current().length>1
 // B2140, one rule for every yellow hint beside the open phone: its key does it and the phone goes away. Gives the key to
 // press, or false when nothing is offered: then the key is the phone's. The keyboard has only E here, the pad's □ is any.
@@ -129,19 +129,17 @@ function padList(){
   return padRows({mode:pad.mode,room:w.game?p.room:'',foot,ride:!!p.ride,fists:!!w.fists,drone:!!stats.drone,umbrella:G.umbrella||null,
     courier:foot&&jobs.action===null?'Alusta kulleritööd':'',cruise:!!G.cruise,talking:!!G.voiceHeld,more,listed:current().map(r=>r.code)})
 }
-// B1574: ☰ → Tegevused lists what can be done here, a single choice too, and never runs it unasked.
-// B2272: and on a phone what had no room among its buttons.
+// B2436: on a phone what has no button of its own now: what had no room among them (B2272), the gun from a seat, the pet.
+// The button ⋯ (touch.js) is there only while there is something, and opens the list.
 const rest=()=>(touch?.more||[]).filter(b=>b.key).map(b=>({code:b.key,label:b.title||b.label}))
-export function showActions(){
-  const rows=[...current(),...gunRow(),...padList(),...rest()]
-  if(!rows.length)return w.toast('Siin pole praegu midagi teha')
-  open(rows)
-}
+const own=new Set(['Digit7','cancel'])
+export const spare=()=>[...bare()?current().filter(r=>own.has(r.code)):[],...gunRow(),...padList(),...rest()]
+export function showSpare(){const rows=spare();if(rows.length)open(rows)}
 onFrame(309,()=>{if(!menu?.open)return seldom;if(!valid())menu.close()})
 onKey(33,e=>{
   if(e.code!=='KeyE')return
   const rows=plain(current())
-  if(!rows.length)return
+  if(!rows.length||bare())return // B2436: with nothing here E does nothing; the map, the phone and the rest have their own keys
   e.preventDefault()
   if(rows.length===1)perform(rows[0].code)
   else open(rows)

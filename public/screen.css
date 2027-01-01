@@ -315,7 +315,7 @@ body.tv{--z:1.6}
 @media(min-width:2400px) and (min-height:1300px){body.tv{--z:2.2}}
 @media(min-width:3600px) and (min-height:1900px){body.tv{--z:3.2}}
 body.tv :is(#menu,#apt .open,#apt .bar){zoom:var(--z)}
-body.tv #menu :is(small,kbd,h3,#music b span){font-size:15px}
+body.tv #menu :is(small,kbd,h3){font-size:15px}
 body.tv #menu{max-height:calc(94dvh / var(--z))}
 body.tv #apt :is(button,.open){font-size:16px}
 body.tv #mapButton{left:calc(var(--sl) + 1.2em);bottom:calc(var(--sb) + .5em)}

@@ -17,7 +17,7 @@ export function steerVector(dx,radius,dead=.12){
   const reach=Math.max(-1,Math.min(1,dx/radius)),a=Math.abs(reach)
   return a>dead?Math.sign(reach)*(a-dead)/(1-dead):0
 }
-// B2272: at most this many small ones; the rest of what one has is in ☰ → Tegevused (actions.js), in the order below.
+// B2272: at most this many small ones; the rest of what one has is behind ⋯ (actions.js), in the order below.
 export const CHIPS=3
 // s: {mode:'foot'|'drive'|'ski'|'seat'|'drone'|'craft'|'boat', room:'' or the room id, fists, armed (may use a weapon),
 //   weapon (its short label), grenades, drone (owned), empty (the gun has no rounds), snack, passenger (bus or tram),
@@ -68,7 +68,7 @@ export function layout(s){
     if(s.deep||!s.rider)chips.unshift({id:'bino',label:s.post==='lamp'?'Tagasi':s.deep?'Ninaaken':'Periskoop',key:'KeyB'})
   }
   if(city&&!s.passenger&&!s.fists&&s.mode!=='drone'&&s.empty)chips.push({id:'ammo',label:'Padrunid',key:'KeyR',title:'Osta padruneid'})
-  // B1650: with bare hands in a car or a seat there is nothing to pick; ☰ → Tegevused draws the gun.
+  // B1650: with bare hands in a car or a seat there is nothing to pick; ⋯ draws the gun.
   if(city&&!s.wreck&&!s.fence&&(s.mode==='foot'||['drive','seat','ski'].includes(s.mode)&&!s.fists)&&s.weapon)chips.push({id:'weapon',label:s.weapon,step:true,title:'Järgmine relv',...!s.fists&&{count:true}})
   if(city&&s.mode==='foot'&&!s.fence&&s.grenades)chips.push({id:'grenade',label:'Granaat '+s.grenades,key:'KeyQ'})
   if(s.snack&&!s.passenger&&s.mode!=='ski'&&!keys.includes('F'))chips.push({id:'snack',label:'Amps',key:'KeyF'})
@@ -104,9 +104,9 @@ export const moved=[
   ['✊ / 🔫 fists or gun','step','The same weapon chip: fists come after the last weapon, a tap on fists takes the gun.'],
   ['Z (guard with fists)','KeyZ','Keep holding Löö: after a moment it guards until you let go.'],
   ['Z (drone down)','KeyZ','Alla on a drone.'],
-  ['J (courier)','menu','☰ → Tegevused → Alusta or Katkesta kulleritöö; a parcel to pick up or deliver shows as the yellow button.'],
-  ['Q, 6, R, F, ⏩, room keys','chips','Small chips above the buttons, only while you have or need them, at most three; the others in ☰ → Tegevused.'],
+  ['J (courier)','menu','The phone: Tööotsad → the courier job (B2436); ⋯ gives it up; a parcel to pick up or deliver shows as the yellow button.'],
+  ['Q, 6, R, F, ⏩, room keys','chips','Small chips above the buttons, only while you have or need them, at most three; the others behind ⋯.'],
   ['Exit / Leave','exit','Red button under ☰ at the top left; hidden when the yellow button already leaves (E).'],
-  ['Map, Style, Help, Phone, Stats, Sound, Viga','menu','☰ menu: Kaart, Riietus, Seaded, Telefon, Statistika, Heli, Viga (+ Muusika and Tegevused). The minimap still opens the map.'],
-  ['Yellow action (E …)','act','Right side above the chips, only when something can be done here; the general street list is ☰ → Tegevused.']
+  ['Map, Style, Help, Phone, Stats, Sound, Viga','menu','☰ menu: Kaart, Telefon, Seaded, Lahku (B2436). Style: the mirror of a shop, the wardrobe at home. Stats: Mina in the phone. Sound, Viga: Seaded. The minimap still opens the map.'],
+  ['Yellow action (E …)','act','Right side above the chips, only when something can be done here.']
 ]

@@ -4,6 +4,7 @@
 // opened the QR code's link sees whose player it is while the city is still coming.
 // The change of player itself is made at the start of the next page (link-boot.js).
 import {el as made} from './phone-ui.js'
+import {doing} from './settings-list.js'
 import {windowFrame,heading,note as words,entry,fact,actions,action} from './window-ui.js'
 import {TOKEN,ASIDE,SWITCH,NOTE,cleanCode,shown,linkOf,codeIn,deviceName,aside,putAside,forgetAside} from './link-rules.js'
 
@@ -187,8 +188,7 @@ function arrived(){
   openLink(c||'enter')
 }
 arrived();addEventListener('hashchange',arrived)
-const button=document.getElementById('linkDevice')
-if(button)button.onclick=()=>{document.getElementById('menu')?.close();openLink()}
+doing({name:'Mängi sama mängijaga teises seadmes',word:'Seo seade',help:'Telefon, arvuti ja Xbox saavad olla sama mängija.',go:()=>openLink()})
 // This device was removed from a player since the last page.
 try{
   const n=json(sessionStorage.getItem(NOTE));sessionStorage.removeItem(NOTE)

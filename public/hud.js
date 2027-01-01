@@ -20,7 +20,7 @@ import {colors} from './art.js'
 import {clockText} from './clock.js'
 import {distanceText} from './distance-rules.js'
 import {pursuit} from './chase.js'
-import {bind,toggle} from './sound.js'
+import {toggle} from './sound.js'
 import * as music from './music.js'
 import {mapView} from './map-view.js'
 import {purse} from './purse.js'
@@ -191,7 +191,6 @@ export function hud(w,city,plugins){
   let preview
   // B987: the minimap and the M map live in map-view.js.
   const view=mapView(w,city,plugins,toast),center=view.center
-  bind($('sound'));music.bind($('music'))
   for(const b of document.querySelectorAll('.close'))b.onclick=()=>b.parentElement.close()
   // Drawn anew under the focus (a till after a purchase, the next question of an exam), the focus stays on the same place.
   let place=0
@@ -214,7 +213,7 @@ export function hud(w,city,plugins){
   }
   // B2040: the settings; H again, or the entry of the menu, shuts them.
   $('keys').onclick=()=>{shutQuestion();atlas.close();releaseMouse();toggleSettings()}
-  $('looks').onclick=()=>{
+  const outfit=()=>{
     if(!w.game?.canDress?.()&&!w.fitting?.())return toast('Riideid saad vahetada kodus või riidepoes · M → Riidepood')
     if(document.getElementById('robe'))return
     show('Riietus',`<form id="outfit" lang="et">
@@ -240,7 +239,7 @@ export function hud(w,city,plugins){
   // B1967: a window over the game; a question asked in the world is none: one walks and looks on.
   const still=()=>{for(let i=0;i<dialogs.length;i++)if(dialogs[i].open)return true;return false}
   let asked=[null,null],online=null // what the prompt and the light last said
-  return {key(k){if(!still()&&answerKey(k))return true;if(choosing(k))return true;if(k==='KeyM')view.open();if(k==='KeyC')$('looks').click();if(k==='KeyH')$('keys').click();if(k==='KeyV')toggle();if(k==='KeyN')music.cycle()},
+  return {key(k){if(!still()&&answerKey(k))return true;if(choosing(k))return true;if(k==='KeyM')view.open();if(k==='KeyC')outfit();if(k==='KeyH')$('keys').click();if(k==='KeyV')toggle();if(k==='KeyN')music.cycle()},
     get modal(){return still()||asking()},
     get still(){return still()},
     // Shuts a question without an answer, wherever it is shown.

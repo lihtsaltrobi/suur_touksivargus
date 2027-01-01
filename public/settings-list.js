@@ -8,8 +8,11 @@
 // lines(win): for what is no single line: its own elements (win.draw() makes the tab anew, win.fresh() asks now() again).
 // title: a heading over it. kept: what "Taasta vaikimisi" leaves alone, said there.
 // tests/settings-list.test.mjs keeps the list of them all, with their tabs and what they keep in the browser.
-export const tabs=[['graafika','Graafika'],['heli','Heli'],['kaamera','Kaamera'],['juhtimine','Juhtimine'],['pult','Pult ja puude'],['klahvid','Klahvid']]
+export const tabs=[['graafika','Graafika'],['heli','Heli'],['kaamera','Kaamera'],['juhtimine','Juhtimine'],['pult','Pult ja puude'],['klahvid','Klahvid'],['mang','Mäng']]
 const all=new Map()
+// B2436: on the tab Mäng, what is about the game itself and no setting: {name, word (on the button), help, go}.
+export const doings=[]
+export const doing=o=>doings.push(o)
 export function setting(s){all.set(s.id,s)}
 export const settingsOf=tab=>[...all.values()].filter(s=>s.tab===tab).sort((a,b)=>a.order-b.order)
 export const itemsOf=s=>typeof s.items==='function'?s.items():s.items

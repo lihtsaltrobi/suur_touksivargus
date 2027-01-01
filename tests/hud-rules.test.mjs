@@ -146,7 +146,7 @@ test('the page has one place for messages and one for what one is doing, on ever
 })
 test('B2272: the time, the place, the city and what one has are in the menu, not on the screen',()=>{
   const html=src('index.html'),menu=html.slice(html.indexOf('<dialog id="menu"'),html.indexOf('</dialog>',html.indexOf('<dialog id="menu"')))
-  for(const id of ['clock','street','online','mode','nowMoney','nowBody','nowTasks','chatOpen'])assert.ok(menu.includes('id="'+id+'"'),id)
+  for(const id of ['clock','street','online','mode','nowMoney','nowBody','nowTasks'])assert.ok(menu.includes('id="'+id+'"'),id)
 })
 test('B2272: the next message waits for room, what must be done at once goes first, a line of the chat after the toasts',()=>{
   const n=notices()

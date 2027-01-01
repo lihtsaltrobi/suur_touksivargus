@@ -122,9 +122,8 @@ onSetup(()=>{
   net.onTime=o=>{if(!validTime(o))return;aeg=o;if(panelOpen())draw()}
   const was=net.onMaine;net.onMaine=m=>{was?.(m);if(panelOpen())draw()} // the app Maine and the prices listen too (repute.js)
   w.events.addEventListener('deed',e=>{const {kind,...o}=e.detail;note(kind,o)})
-  document.getElementById('statsButton').onclick=open
 })
-// I: the panel, also from the ☰ menu's Statistika (B1574).
+// I: the panel, also from the phone (B2436).
 onKey(15,e=>{if(e.code==='KeyI'){open();return true}})
 onUi(450,()=>load())
 // wake(): the ambulance leaves on the next frame, so a slow test browser need not wait 5 s of frames.

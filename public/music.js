@@ -225,7 +225,7 @@ export function setVolume(v){
   try{if(browser)localStorage.setItem('musicVolume',state.volume)}catch{}
   if(gain&&owner)gain.gain.setTargetAtTime(.35*musicVolume(),owner.currentTime,.05)
 }
-let gain=null,current=null,timer=0,button=null,noiseBuffer=null,owner=null,hushed=false
+let gain=null,current=null,timer=0,noiseBuffer=null,owner=null,hushed=false
 export const status=()=>({style:state.style,live:counts.live,started:counts.started,bar:state.bar,skipped:state.skipped,
   playing:current?.style||'',layers:state.style==='auto'?state.layers:3,feel:state.feel,turns:state.turns})
 // B1336: how tense the game is now, 0–1 (mood.js sets it once a frame).
@@ -272,12 +272,6 @@ function turn(ctx){
   }
   state.layers=layersFor(state.feel,current.style)
 }
-function show(){
-  if(!button)return
-  button.querySelector('span').textContent=labels[state.style]
-  button.title=`Music: ${labels[state.style]} · N`
-  button.setAttribute('aria-pressed',String(state.style!=='off'))
-}
 export function choose(style){
   state.style=known(style)
   try{if(browser)localStorage.setItem('music',state.style)}catch{}
@@ -286,7 +280,6 @@ export function choose(style){
     clearInterval(timer);timer=0
     if(state.style!=='off')timer=setInterval(tick,25)
   }
-  show()
 }
 // A room with its own music (Triinu baar) hushes the chosen style without changing it.
 export function hush(on){hushed=!!on;if(hushed)retire()}
@@ -294,9 +287,4 @@ export const cycle=()=>choose(nextStyle(state.style))
 setting({id:'musicVolume',tab:'heli',order:30,name:'Muusika helitugevus',help:'Taustamuusika, lavad, tänavamuusikud ja lugu katustel.',range:[0,100,5],now:()=>state.volume,pick:setVolume,reset:()=>setVolume(100)})
 setting({id:'music',tab:'heli',order:40,name:'Taustamuusika',help:'Olukorra järgi: rahulikul ajal vaiksem, tagaajamisel kiirem. Sama teeb klahv N.',
   items:styles.map(s=>[s,s==='off'?'Väljas':labels[s]]),now:()=>state.style,pick:choose,reset:()=>choose('off')})
-// The HUD music button shows the style and cycles it on click.
-export function bind(el){
-  button=el;show()
-  el.onclick=()=>{cycle();el.blur()}
-}
 if(browser&&state.style!=='off')timer=setInterval(tick,25)

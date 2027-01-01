@@ -87,7 +87,7 @@ function draw(){
   if(view.streets.length)out.push(heading('Tänavad'),...view.streets.map(s=>card(row({title:s.street,sub:s.have+'/'+s.total+' poodi',value:s.owned&&chip('Sinu tänav','good')||null}),bar(s.have/s.total))))
   if(view.mine.length)out.push(heading('Poed'),list(...view.mine.map(o=>row({lead:'shop',title:o.name,sub:o.street,value:o.stop?'€0':cents(o.premium),under:'veel '+o.days+' p'}))))
   if(view.log.length)out.push(heading('Laekumised'),list(...view.log.map(o=>row({lead:'in',title:o.n+' poepäeva',sub:clock(o.at),value:el('b','ph-good','+€'+o.sum)}))))
-  out.push(card(heading('Kuidas see käib'),!before&&note(terms),!before&&note(risk),note('Leping kehtib '+insure.len+' linnapäeva. Pikendad poes: '+(touch()?'☰ → Tegevused':onWheel('K'))+'.')))
+  out.push(card(heading('Kuidas see käib'),!before&&note(terms),!before&&note(risk),note('Leping kehtib '+insure.len+' linnapäeva. Pikendad poes: '+(touch()?'⋯':onWheel('K'))+'.')))
   box.replaceChildren(...out)
 }
 onSetup(()=>{

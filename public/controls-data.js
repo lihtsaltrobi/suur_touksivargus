@@ -173,7 +173,7 @@ export const touch=[
   ['Suuskadel','Hoia Hüppa ja lase lahti, et hüpata. Juhtkang keerab, uisutab ja pidurdab, õhus pöörab ja teeb saltot. Haare 1 ja 2 haaravad suusast.'],
   ['Droon, kopter','Üles ja Alla; droonil Pomm.'],
   ['Raudkoridor','Kontori arvuti mängus liigub vasak pool, parem pool pöörab, Tuli tulistab, Relv vahetab ja ✕ väljub.'],
-  ['☰','Kaart, Riietus, Telefon, Statistika, Tegevused (sh kullertöö), Heli, Muusika, Viga ja Seaded. Kaart avaneb ka minikaardi puudutusest.'],
+  ['☰','Kaart, Telefon, Seaded ja Lahku. Vestlus ja Mina on telefonis, riided kapi või poe peegli ees. Kaart avaneb ka minikaardi puudutusest.'],
   ['🎙 Räägi','Hoia all ja räägi lähedal olevate mängijatega (kuni 30 m). Ilmub, kui keegi on lähedal.'],
   ['Ainult klaviatuur','G kukkumine ja nooleklahvid.']
 ]

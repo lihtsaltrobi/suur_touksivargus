@@ -68,7 +68,7 @@ export function forPad(text,room,xbox){
 // The mark in front keeps the room's own rules (forPad) off it.
 export const forLayer=(text,name,xbox)=>'🎮 '+text.replace('klõpsa eset ja lohista',layerMark(name,'',xbox)+' hoides liigub ese').replace('klõpsa kohale',layerMark(name,'',xbox)+' paneb paika').replace(/(?<![\p{L}\d])(Enter|Esc|Del|Space|Shift|Q\/E|[A-Z])(?= \p{Ll}|,| 10)/gu,(s,k)=>k==='Q/E'?layerMark(name,'Q',xbox)+'/'+layerMark(name,'E',xbox):layerMark(name,k,xbox)||s)
 
-// What has no button of its own: the wheel (LB held, pad-wheel.js) and ☰ → Tegevused. s: {mode, foot, ride, room (in a
+// What has no button of its own: the wheel (LB held, pad-wheel.js). s: {mode, foot, ride, room (in a
 // mini-game), fists, drone, umbrella ('open', 'shut' or null), courier (what J does now), cruise, talking, listed (codes
 // already in the list), more: rows of other modules (pad-extras.js)}.
 export function padRows(s){

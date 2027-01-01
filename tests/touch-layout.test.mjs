@@ -60,7 +60,7 @@ test('chips show only what you have or need now',()=>{
   assert.deepEqual(layout(base).chips.map(c=>c.id),['weapon'])
   const all=layout({...base,fists:false,grenades:2,drone:true,empty:true,snack:true,skip:true}).chips.map(c=>c.id)
   assert.deepEqual(all,['skip','ammo','weapon'],'B2272: three at most')
-  assert.deepEqual(layout({...base,fists:false,grenades:2,drone:true,empty:true,snack:true,skip:true}).more.map(c=>c.id),['grenade','snack','drone'],'the others are in ☰ → Tegevused')
+  assert.deepEqual(layout({...base,fists:false,grenades:2,drone:true,empty:true,snack:true,skip:true}).more.map(c=>c.id),['grenade','snack','drone'],'the others are behind ⋯')
   assert.deepEqual(layout({...base,room:'blocks',fists:false}).chips.map(c=>c.key),['KeyF','KeyE'],'room keys, and no weapon chip in a room')
   assert.deepEqual(layout({...base,room:'kasiino'}).chips,[])
   assert.equal(keyCode('Shift'),'ShiftLeft','the helicopter prompt key lowers it')
@@ -86,8 +86,9 @@ function before(s){
   for(const k of ['KeyM','KeyC','KeyH','KeyO','KeyI','KeyV','F2'])out.add(k)
   return out
 }
-// What the ☰ menu reaches: its entries, and through Tegevused the courier job (J) on the street.
-const menu=new Set([...entries.map(e=>e.key),'KeyJ'])
+// What the ☰ menu reaches, and since B2436 through the phone (the courier job, oneself, the chat), the settings (sound, music, a
+// fault) and the world (the clothes at a mirror).
+const menu=new Set([...entries.map(e=>e.key),'KeyJ','KeyI','Enter','KeyV','KeyN','F2','KeyC'])
 // Old buttons that did nothing where they showed: the craft and boat hooks eat every key but E
 // (and the boat's B/8), aim and weapon switching are off on a drone, fists cannot hit from a seat
 // or a vehicle, and Z (guard, a held Löö now) does nothing with a crate in hand.
