@@ -13,6 +13,7 @@ import {breakage} from './vehicles-art.js'
 import {dropPatrol} from './police-play.js'
 import {together} from './seats.js'
 import {cabPaint} from './bolt-rules.js'
+import {deckOf} from './ferry-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {WRECKED,state} from './hud-rules.js'
@@ -48,6 +49,8 @@ export function batter(more){
   if(p.wear===3&&was<3){p.speed=0;bang(p);toast(WRECKED)}
   net.update()
 }
+// B2387: a car on a ferry's deck stays on it as a wreck too.
+const aboard=(car,o)=>{const deck=car.aboard&&deckOf(o.at.x,o.at.z,o.a,net.now()/1000);return deck?{deck}:{}}
 // Others' vehicles. A wreck out of the traffic becomes a parked one that anybody can repair.
 function wear(o,more){
   if(!(more>0))return
@@ -64,7 +67,7 @@ function wear(o,more){
   car.wear=wearAfter(car.wear,more)
   if(car.wear<3)return car.wear
   const id='traffic:'+car.id
-  net.change({['ride:'+id]:{type:car.type,id,x:o.at.x,z:o.at.z,a:o.a,wear:3,tyres:car.tyres||0,...car.glass&&{glass:car.glass},...car.lamps&&{lamps:car.lamps},color:car.taxi?cabPaint(car.color):car.color,...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true}}},()=>{
+  net.change({['ride:'+id]:{type:car.type,id,x:o.at.x,z:o.at.z,a:o.a,wear:3,tyres:car.tyres||0,...car.glass&&{glass:car.glass},...car.lamps&&{lamps:car.lamps},color:car.taxi?cabPaint(car.color):car.color,...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true},...aboard(car,o)}},()=>{
     dropPatrol(car);town.steal(car.id);net.emit({stolen:car.id});bang(o.at)
   },()=>{car.wear=2.9})
   return 3

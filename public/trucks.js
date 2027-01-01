@@ -3,7 +3,7 @@
 import {above} from './airborne-rules.js' // B1996: off the ground the lorry lifts the trailer's nose with it
 import {T,vehicle,group,dispose} from './art.js'
 import {lettering,firms} from './trucks-art.js'
-import {tow,follow,boxOf,pieces,shoved,yards,heavy} from './trucks-rules.js'
+import {tow,hook,follow,boxOf,pieces,shoved,yards,heavy} from './trucks-rules.js'
 import {hulls} from './thing-rules.js'
 import {inside,floors} from './city.js'
 import * as sound from './sound.js'
@@ -19,13 +19,14 @@ function* pulling(){ // B2113: without the lorries of the long hauls, whose trai
   // B1982: by number, here and in the hooks like it: code that is not compiled yet makes an object for each step of for-of.
   const cars=town.about.cars
   for(let i=0;i<cars.length;i++){const c=cars[i];if(tow[c.type]&&!c.stolen&&c.actor.visible&&c.actor.position.y>-50)
-    yield [c.id,c.type,c.color,c.actor.position,c.actor.rotation.y]}
+    yield [c.id,c.type,c.color,c.actor.position,c.actor.rotation.y,undefined,c]}
   for(const v of G.rides)if(tow[v.type]&&!isHaul(v.id)){const o=G.parked.get(v.id);if(o)yield ['ride:'+v.id,v.type,v.color,o.position,v.a]}
   for(const [id,{o,r}] of G.rolled)if(tow[r.type]&&!isHaul(r.id))yield ['ride:'+r.id,r.type,r.color,o.position,o.rotation.y,id==='me'] // B1809
   for(const q of everybody())if(tow[q.ride]&&q.room==='city'&&!hauling(q)){
     const o=G.actors.get(q===p?'me':q.id);if(o)yield [q===p?'ride:'+G.rideId:'p'+q.id,q.ride,q.color,o.position,o.rotation.y,q===p]
   }
 }
+const going=(list,v)=>{for(const q of list)q.v=v;return list} // B2388: how fast, for who follows it
 const number=id=>{let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return h}
 function build(id,type,color){
   const g=group(outside);g.name='haagis';g.rotation.order='YXZ';vehicle(g,tow[type].body,color)
@@ -35,13 +36,15 @@ function build(id,type,color){
 // After the traffic and the players (470) have moved.
 onFrame(474,()=>{
   G.trailers=[]
-  if(!w.game&&town&&p.room==='city')for(const [id,type,color,at,a,mine] of pulling()){
+  if(!w.game&&town&&p.room==='city')for(const [id,type,color,at,a,mine,car] of pulling()){
     const d=Math.hypot(camera.position.x-at.x,camera.position.z-at.z);if(d>(G.bino?1200:300))continue
     let o=held.get(id)
     if(!o||o.type!==type||o.color!==color){if(o)dispose(o.g);o={type,color,s:o?.s,g:build(id,type,color)};held.set(id,o)}
+    // B2387: a ferry carries both: the trailer stays as it stood behind the lorry, whichever way the ship goes.
+    if(car?.carried){const [x,z]=hook(type,at.x,at.z,a);o.bend??=o.s?o.s.a-a:0;o.s={x,z,a:a+o.bend}}else o.bend=undefined
     const s=o.s=follow(o.s,type,at.x,at.z,a),{reach}=tow[type],up=mine===undefined?0:at.y-.09-floor(at.x,at.z,at.y-.9),y=floor(s.x,s.z,at.y)+(above(up)?up:0),back=floor(s.x+Math.sin(s.a)*reach,s.z+Math.cos(s.a)*reach,at.y)
     o.g.position.set(s.x,y+.08,s.z);o.g.rotation.set(Math.max(-.4,Math.min(.4,Math.atan2(y-back,reach))),s.a,0);o.seen=G.elapsed
-    if(d<90)G.trailers.push({id,mine:!!mine,box:boxOf(type,s),pieces:pieces(type,s,y+.08)})
+    if(d<90)G.trailers.push({id,mine:!!mine,box:boxOf(type,s),pieces:going(pieces(type,s,y+.08),car?.speed||0)})
   }
   for(const [id,o] of held)if(o.seen!==G.elapsed){dispose(o.g);held.delete(id)}
 })

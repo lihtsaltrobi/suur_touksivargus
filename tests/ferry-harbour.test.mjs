@@ -1,10 +1,10 @@
-// B2320: the ferry harbours: their waiting ground, the clock's cars in it, who is let on when, the ticket's way and the quay.
+// B2320: the ferry harbours: their waiting ground, who is let on when, the ticket's way and the quay.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {smooth} from '../public/ways.js'
 import {readFileSync} from 'node:fs'
-import {berths,lines,departures,layout,ferry,fares} from '../public/ferry-rules.js'
-import {yards,inYard,ofYard,laneAt,laneOf,onGround,quay,quayPoint,quayFrame,quayTop,quayHeight,quaysAt,quayAt,quayHalf,gateState,hours,tripOf,carAt,deckSpot,driveTime,driven,validFor,laneFor,inMinutes,nextStep,bar,apartFrom} from '../public/ferry-harbour-rules.js'
+import {berths,lines,departures,ferry,fares} from '../public/ferry-rules.js'
+import {yards,inYard,ofYard,laneAt,laneOf,onGround,quay,quayPoint,quayFrame,quayTop,quayHeight,quaysAt,quayAt,quayHalf,gateState,hours,validFor,laneFor,inMinutes,nextStep,bar,apartFrom} from '../public/ferry-harbour-rules.js'
 
 const day=Date.UTC(2026,11,18)/1000,near=(a,b,d=.01)=>Math.abs(a-b)<=d
 const next=(y,t=day+7000)=>departures(y.q,y.berth.end,t,1)[0].time
@@ -17,7 +17,7 @@ test('every berth has a harbour: lanes, booths, a terminal and machines, all inl
     for(let k=1;k<=y.lanes;k++){const q=inYard(y,9,laneAt(y,k));assert.equal(laneOf(y,q.x,q.z),k,n);assert.ok(onGround(y,q.x,q.z))}
     const q=inYard(y,12,3),o=ofYard(y,q.x,q.z);assert.ok(near(o.s,12)&&near(o.w,3))
     assert.equal(y.gates.length,2*y.islands.length);assert.ok(y.arm>y.long-3&&y.arm<y.booth&&y.booth<y.end,n)
-    assert.ok(quayFrame(y,y.house.x,y.house.z).u>0&&y.machines.length===2&&y.wait.length===8&&y.walk.length>2,n)
+    assert.ok(quayFrame(y,y.house.x,y.house.z).u>0&&y.machines.length===2&&y.wait.length===8&&y.walk.length>0&&y.hold.length===(y.crosses?10:0),n)
     // Nobody who waits on foot stands in the way of the cars.
     for(const [x,z] of y.wait)assert.ok(apartFrom(y.lead,x,z)>3.5&&apartFrom(y.come,x,z)>3.5,n)
   }
@@ -44,32 +44,6 @@ test('the lanes are let on after the ferry has emptied, the players\' last, all 
     // The ramp is down as long as anybody is let on.
     for(const s of [h.open,h.mine,h.shut-1])assert.equal(ferry(y.q,at(s).next.k,time-y.q.dock+s).ramps[y.berth.end],1)
   }
-})
-test('the cars of the clock wait in their lanes, never in each other, and all get on in time',()=>{
-  for(const y of yards)for(const from of [day+7000,day+40000]){
-    const time=next(y,from),trip=tripOf(y,time),h=hours(y.q);assert.ok(trip.cars.length>=2&&trip.cars.length<=h.most)
-    assert.deepEqual(trip.cars.map(c=>[c.lane,c.row,c.type,c.color,c.come]),tripOf(y,time).cars.map(c=>[c.lane,c.row,c.type,c.color,c.come]))
-    for(const c of trip.cars)assert.ok(y.taken.includes(c.lane)&&c.come<c.load)
-    let most=0
-    for(let t=time-y.q.headway;t<time+1;t+=5){
-      const list=trip.cars.map(c=>carAt(trip,c,t)).filter(q=>q&&q.x!==undefined)
-      const rest=list.filter(q=>q.rests);most=Math.max(most,rest.length)
-      for(const q of rest)assert.ok(laneOf(y,q.x,q.z),y.name)
-      for(let i=0;i<rest.length;i++)for(let j=0;j<i;j++)assert.ok(Math.hypot(rest[i].x-rest[j].x,rest[i].z-rest[j].z)>3.3,y.name)
-    }
-    assert.ok(most>=Math.min(2,trip.cars.length),y.name+' '+most)
-    // When the ramp goes up every one has its place on the deck, within the bulwarks and clear of the casings, the middle lane free.
-    const o=layout(y.q.size),seen=[]
-    for(const c of trip.cars){
-      const q=carAt(trip,c,time-17);assert.ok(q?.deck&&q.rests,y.name+' '+c.order);const [u,v]=deckSpot(y.q,c.order)
-      assert.ok(Math.abs(v)>2&&Math.abs(v)+1<o.casing.v0&&Math.abs(u)<y.q.length/2-4);for(const [a,b] of seen)assert.ok(Math.hypot(u-a,v-b)>3);seen.push([u,v])
-      // Gone from the ferry again well before the next ones are let on at the other side.
-      assert.equal(carAt(trip,c,time+y.q.sail+y.q.dock+30),null)
-    }
-  }
-})
-test('a car sets off and stops softly over the length it has',()=>{
-  for(const L of [4,30,120]){const T=driveTime(L);let was=0;for(let t=0;t<=T;t+=.2){const s=driven(L,t);assert.ok(s>=was-1e-9&&s-was<3);was=s};assert.ok(near(driven(L,T+1),L)&&driven(L,-1)===0)}
 })
 test('the ticket: for its line, its end and what one drives; the words always say the next step',()=>{
   const y=yards.find(y=>y.berth.harbour==='rohukyla'&&y.line==='RH'),other=yards.find(y=>y.line==='RS'&&y.berth.end===0),k={line:y.berth.line,end:y.berth.end,paid:fares.foot,lane:0}

@@ -15,6 +15,7 @@ import {validJack,MOST as jacks} from '../public/carjack-rules.js'
 import {validBroke,MOST as brokenMost} from '../public/breakables-rules.js'
 import {validDoor,MOST as doorsMost} from '../public/door-rules.js'
 import {validMoved,MOST as movedMost} from '../public/grab-rules.js'
+import {validWord,MOST as ferryWords} from '../public/ferry-cars-rules.js' // B2387
 import {validRep} from '../public/stats-rules.js'
 export {validRep}
 import {validWealth,ranking} from '../public/bank-rules.js'
@@ -94,7 +95,7 @@ export function allowGrenade(thrown,{grenade,bomb:dropped,boom},player,now){
 export const validColor=c=>Number.isInteger(c)&&c>=0&&c<=0xffffff
 export function validState(room,v){
   if(!bounded(v)||JSON.stringify(v).length>24000)return false
-  if(room==='city')return Object.keys(v).filter(k=>k.startsWith('horse:')).length<=horsesOut&&Object.keys(v).filter(k=>k.startsWith('crash:')).length<=crashes&&Object.keys(v).filter(k=>k.startsWith('jack:')).length<=jacks&&Object.keys(v).filter(k=>k.startsWith('broke:')).length<=brokenMost&&Object.keys(v).filter(k=>k.startsWith('door:')).length<=doorsMost&&Object.keys(v).filter(k=>k.startsWith('moved:')).length<=movedMost&&Object.entries(v).every(([key,o])=>point(o)&&(
+  if(room==='city')return Object.keys(v).filter(k=>k.startsWith('horse:')).length<=horsesOut&&Object.keys(v).filter(k=>k.startsWith('crash:')).length<=crashes&&Object.keys(v).filter(k=>k.startsWith('jack:')).length<=jacks&&Object.keys(v).filter(k=>k.startsWith('broke:')).length<=brokenMost&&Object.keys(v).filter(k=>k.startsWith('door:')).length<=doorsMost&&Object.keys(v).filter(k=>k.startsWith('moved:')).length<=movedMost&&Object.keys(v).filter(k=>k.startsWith('fc:')).length<=ferryWords&&Object.entries(v).every(([key,o])=>key.startsWith('fc:')?validWord(key,o):point(o)&&(
     /^crate[0-4]$/.test(key)?Number.isFinite(o.y):
     key==='jar:ootesaal'?Number.isSafeInteger(o.sum)&&o.sum>0&&o.sum<1e7: // B1080: the accordion player's hat
     key==='heli'||key==='heli2'||key==='plane'||key==='plane2'||key==='jetpack'?validCraft(o):

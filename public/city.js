@@ -276,7 +276,7 @@ export function passingCars(root,watched){
     move(from,to,rebuilding=false){
       for(const car of from.cars){
         visiting.delete(car.id)
-        if(car.stolen)continue
+        if(car.stolen||car.kept)continue // B2387: kept: whose code it is puts it into another tile itself (ferry-queue.js)
         if(to&&watched(car.actor.position)){
           attach(to,car)
           visiting.set(car.id,{car,tile:to})

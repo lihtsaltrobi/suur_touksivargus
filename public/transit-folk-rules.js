@@ -7,8 +7,8 @@ import {point,timetable,wait,DOORS,laneSide} from './transit.js'
 import {ownTime,stopTimes} from './transit-late.js'
 import {trainSets,car,isTrain,opens} from './trainride-rules.js'
 import {shapes,bodyOf} from './transit-kinds-rules.js'
-import {lower,raise,layout,lines as ferryLines} from './ferry-rules.js'
-import {yards,quayPoint,bar,hours} from './ferry-harbour-rules.js'
+import {lower,raise,layout,toWorld,lines as ferryLines} from './ferry-rules.js'
+import {yards,quayPoint,quayFrame,bar,hours} from './ferry-harbour-rules.js'
 import {OnKey} from './on-key.js'
 
 export const pace=1.3,early=45 // m/s on foot; seconds before the vehicle comes that the first ones wait at the stop
@@ -116,16 +116,22 @@ export function atBerth(s,t){
   if(s.doing!=='kai')return []
   const y=yards.find(y=>y.berth.line===s.line&&y.berth.end===s.at),q=ferryLines[s.line],o=layout(s.size),since=q.dock-s.leaves
   const at=(u,v,deck)=>{const p=quayPoint(y,u,y.foot*v);return [p.x,p.z,deck]}
+  // B2387: on board by the ship's own lines, for she does not lie quite square to her quay; near the ramp far enough out for a car to pass.
+  const e=s.at?1:-1,on=(u,v,deck,out=0)=>{const p=toWorld(s,e*(s.length/2+1+u),e*y.foot*v);if(out){const q=quayFrame(y,p.x,p.z);return at(q.u,Math.max(out,y.foot*q.v),deck)}return [p.x,p.z,deck]}
   const base=mix(s.line,s.k,Math.round(s.departs)),out=[]
   // Along the casing, in between the bulwarks at the end, over the ramp and by the bar.
-  const side=o.casing.v0-.6,mid=Math.min(3.3,o.open/2-1.4),deck=r=>[at(-s.length*.36,side-r,1),at(-o.taper-1,side-r,1),at(-1,mid-r,1),at(7,mid-r,0),at(bar.u+1,3.2-r,0)]
+  // Between the cars and the casing there is a body's width.
+  const side=o.casing.v0-.33,mid=Math.min(3.3,o.open/2-1.1),deck=r=>[on(-s.length*.36,side-r*.35,1),on(-o.taper-1,side-r*.35,1),on(-1,mid-r*.4,1,2.8),on(7,mid-r*.4,0,2.9),at(bar.u+1,3.4-r*.5,0)]
   for(let n=0;n<10;n++){
     const seed=mix(base,n,1),r1=hash(seed)
-    const pts=[...deck(r1*.8),...y.walk.map(([x,z])=>[x+(r1-.5)*.8,z+(r1-.5)*.8,0])]
-    const t0=since-lower-1-n*1.6-r1
-    const s1=t0*(pace+r1*.25)
+    const hold=y.hold[n],way=y.walk.map(([x,z],i)=>i<y.walk.length-1?[x+(r1-.5)*.8,z+(r1-.5)*.8,0]:[x,z,0]),pts=[...deck(r1*.8),...hold?[[...hold,0]]:[],...way],v=pace+r1*.25
+    const t0=since-lower-1-n*1.6-r1,id=`f${s.line}:${s.k}:${Math.round(s.departs)}:off:${n}`;let s1=t0*v
+    if(hold){
+      const to=lineOf([...deck(r1*.8),[...hold,0]]),go=since-hours(q).mine-5-n*.9
+      if(s1>to){if(go<=0){out.push({...still(id,seed,'off',hold,y.berth.a+(r1-.5)),deck:0});continue}s1=to+go*v}
+    }
     if(t0<0||s1>lineOf(pts))continue
-    out.push(walker(`f${s.line}:${s.k}:${Math.round(s.departs)}:off:${n}`,seed,'off',pts,s1,false))
+    out.push(walker(id,seed,'off',pts,s1,false))
   }
   for(let n=0;n<y.wait.length;n++){
     const seed=mix(base,n,2),r1=hash(seed),spot=y.wait[n]

@@ -114,7 +114,7 @@ function finish(rec){
 // B1147: move, when the hit shoved it (shove below): where it slid from, and in how many seconds, to x, z, a.
 // B1807: cop, when it is a police car that minds the hit (police-ram.js); else one is left alone.
 export function crash(car,hard,by=net.id,move=null,cop=false){
-  if(!car||car.crash||car.stolen||car.pursuit||official(car)&&!cop||wrecks.size>=MOST)return null
+  if(!car||car.crash||car.aboard||car.stolen||car.pursuit||official(car)&&!cop||wrecks.size>=MOST)return null
   const {x,z}=car.actor.position,start=now()
   const o={id:car.id,type:car.type,x,z,a:car.actor.rotation.y,at:start,until:start+clearTime(car.id)*1000,hard:!!hard,by,...Number.isInteger(car.color)&&{color:car.color},...move}
   const rec=add(o,true)
@@ -135,6 +135,8 @@ export function shove(car,hit,B,c){
   if(cop&&(verdict(hit.closing-theirs,theirs)||'shout')==='shout')return false
   const h=accident(hit.b.blow)
   let rec=car.crash
+  // B2387: on a ferry's deck or its ramp no driver gets out and no wreck stands: the ship goes on with it. It is pushed, and that is all.
+  if(car.aboard&&!rec){if(car.wheel?.on)nudged(car,hit.b.vx,hit.b.vz,hit.b.w,Math.min(5,hit.b.blow));return true}
   // B2388: too little for an accident: the car is pushed by that much all the same, its tyres hold it, its driver stands a moment and then drives on.
   if(!rec&&!h&&!cop&&car.wheel?.on){nudged(car,hit.b.vx,hit.b.vz,hit.b.w,hit.b.blow);return true}
   if(rec?(!rec.mine||rec.phase!=='stand'||!rec.o):!h)return false

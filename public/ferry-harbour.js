@@ -12,8 +12,9 @@ import {hulls} from './thing-rules.js'
 import {smooth} from './ways.js'
 import {daylightAt} from './clock.js'
 import {lines,harbours} from './ferry-rules.js'
-import {yards,harbourGround,inYard,ofYard,laneAt,onGround,quayPoint,quayFrame,quayHalf,quay,bar,gateState,hours,tripOf,LANE} from './ferry-harbour-rules.js'
+import {yards,harbourGround,inYard,ofYard,laneAt,onGround,quayPoint,quayFrame,quayHalf,quay,bar,gateState,hours,LANE} from './ferry-harbour-rules.js'
 import {terminal,things,lettering,laneBoards,arms,digits} from './ferry-harbour-art.js'
+import {lights} from './ferry-cars-rules.js'
 import {G,p,w,net,town,outside,camera,distance,floor,onFrame,seldom,testApi} from './game.js'
 import {whole} from './ground-plane.js'
 
@@ -157,24 +158,27 @@ function look(){
 // Who may pass: ferry.js tells what the player holds. pass(y): 'none' or 'ticket' ({lane} with a car).
 let pass=()=>null
 export const passes=fn=>{pass=fn}
-// The bars this player meets: down in front of who has no ticket, or before the lanes are let on at the ramp. They never hold anybody who
-// comes from the ferry's side.
+// What of the clock's own cars is at which booth, and whether one is under the ramp's bar (ferry-queue.js).
+let queue=()=>({gates:new Set(),over:false})
+export const queueOf=fn=>{queue=fn}
+// The booths' bars are down in front of this player who has no ticket, and never hold anybody who comes from the ferry's side. B2387: the bar of the
+// ramp is the same for everybody, by the clock: up from when those on board drive off till the ramp goes up; down it stops whoever comes, from either side.
 function gates(s,t){
-  const {y}=s,g=s.state,me=ofYard(y,p.x,p.z),q=quayFrame(y,p.x,p.z),ticket=pass(y),out=[],up=[]
+  const {y}=s,g=s.state,me=ofYard(y,p.x,p.z),ticket=pass(y),out=[],up=[],cars=queue(y)
   // Past a bar with all but its nose or tail, or one coming ashore would have it come down inside the car.
   const clear=p.ride?Math.max(.1,(hulls[p.ride]?.size[1]||1.6)/2-.25):.1
   y.gates.forEach((w,k)=>{
     const wide=y.islands.length>1?3.3:3.5,behind=me.s>y.arm+clear,here=behind&&me.s<y.arm+14&&Math.abs(me.w-w)<wide*.6
     if(behind&&!ticket){const c=inYard(y,y.arm,w),b=slab(c.x,c.z,wide,.25,floor(c.x,c.z)+1.1,y.a);out.push(b)}
-    up.push(here?!!ticket:Math.abs(me.w-w)<wide*.6&&me.s>y.arm-9&&me.s<=y.arm+clear||s.due?.some(c=>c[0]===w&&t>c[1]&&t<c[2]))
+    up.push(here?!!ticket:Math.abs(me.w-w)<wide*.6&&me.s>y.arm-9&&me.s<=y.arm+clear||cars.gates.has(w))
   })
-  const land=q.u>bar.u+clear,may=!!ticket&&g.on,close=land&&q.u<bar.u+22&&Math.abs(q.v)<14
-  if(land&&!may){const c=quayPoint(y,bar.u,0);out.push(slab(c.x,c.z,bar.half*2+.4,.25,floor(c.x,c.z)+1.1,y.berth.a))}
-  up.push(!!g.ferry&&(g.since>hours(y.q).off-3||q.u<bar.u+clear&&q.u>-2)&&g.since<hours(y.q).shut&&!(close&&!may))
+  // It does not come down on whoever is under it.
+  const under=(x,z,r)=>{const q=quayFrame(y,x,z);return Math.abs(q.u-bar.u)<r&&Math.abs(q.v)<bar.half+1}
+  const open=!!g.ferry&&g.since>hours(y.q).off-3&&g.since<hours(y.q).shut||cars.over||under(p.x,p.z,clear)||w.others.some(o=>o.room==='city'&&under(o.x,o.z,hulls[o.ride]?2.2:.4))
+  if(!open){const c=quayPoint(y,bar.u,0);out.push(slab(c.x,c.z,bar.half*2+.4,.25,floor(c.x,c.z)+1.1,y.berth.a))}
+  up.push(open)
   return {out,up}
 }
-// When a car of the clock's comes to which booth, for its bar: [gate, from, to].
-const arrivals=(y,time)=>tripOf(y,time).cars.map(c=>[c.gate,c.come+11,c.come+18])
 let beat=0
 onFrame(205.7,dt=>{
   if(G.elapsed-scan>.5){scan=G.elapsed;look()}
@@ -188,8 +192,9 @@ onFrame(205.7,dt=>{
     for(const s of about.values()){
       if(!s.arms)continue
       s.state=gateState(s.y,t)
-      if(s.dueFor!==s.state.next.time){s.dueFor=s.state.next.time;s.due=[...arrivals(s.y,s.dueFor),...arrivals(s.y,s.dueFor+s.y.q.headway)]}
-      s.lanes.show(s.state.lanes);s.letters.board(t);s.letters.night(lit)
+      // The lanes of the clock's cars are on while those cars have their turn.
+      if(s.dueFor!==s.state.next.time){s.dueFor=s.state.next.time;s.due=lights(s.y,s.dueFor)}
+      s.lanes.show(s.state.lanes.map((on,k)=>s.y.taken.includes(k+1)?!!s.due[k+1]&&t>s.due[k+1][0]&&t<s.due[k+1][1]:on));s.letters.board(t);s.letters.night(lit)
       const {out,up}=gates(s,t);s.want=up
       if(s===mine){const key=s.y.i+':'+out.map(b=>b.x.toFixed(1)).join();if(key!==shut){shut=key;setExtras('ferry-bars',out)}}
     }
