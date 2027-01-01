@@ -3,7 +3,8 @@
 // trip, for the timetable is the clock's.
 //   node dev/ferry-check.mjs --url http://127.0.0.1:8633 [--trip RH|RS|VK|MK] [--end 0|1] [--foot] [--pad] [--sail] [--shots dir]
 //   --sail: rides the whole way over instead of K; --then koguva,angla: then those works of the island (island-work-rules.js) as well;
-//   --ashore: begins over there, without the ferry; --near: some hundred metres from the first work
+//   --ashore: begins over there, without the ferry; --near: some hundred metres from the first work;
+//   --time 05:00: the page's clock, for the quiet roads of the early morning
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
 import {launch,open} from './shots.mjs'
@@ -11,14 +12,14 @@ import {plug,hand as padHand} from './pad-hand.mjs'
 import {along,dense} from './haul-pilot.mjs'
 import {yards,inYard,quayPoint,laneAt,hours} from '../public/ferry-harbour-rules.js'
 
-const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:3000'},trip:{type:'string',default:'RH'},end:{type:'string',default:'0'},foot:{type:'boolean'},pad:{type:'boolean'},sail:{type:'boolean'},trace:{type:'boolean'},then:{type:'string'},ashore:{type:'boolean'},near:{type:'boolean'},shots:{type:'string'}}})
+const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:3000'},trip:{type:'string',default:'RH'},end:{type:'string',default:'0'},foot:{type:'boolean'},pad:{type:'boolean'},sail:{type:'boolean'},trace:{type:'boolean'},then:{type:'string'},ashore:{type:'boolean'},near:{type:'boolean'},time:{type:'string',default:'14:00'},shots:{type:'string'}}})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),t0=Date.now();let bad=0
 const say=(what,ok,more='')=>{if(!ok)bad++;console.log((ok?'ok   ':'VIGA ')+((Date.now()-t0)/1000).toFixed(0).padStart(4)+' s  '+what+(more?'  · '+more:''))}
 const y=yards.find(y=>y.line===o.trip&&y.berth.end===+o.end),over=yards.find(q=>q.line===o.trip&&q.berth.end!==+o.end),P=q=>[q.x,q.z]
 if(o.shots)mkdirSync(o.shots,{recursive:true})
 const {browser}=await launch()
 try{
-  const {page,errors}=await open(browser,o.url,{size:[1280,720],season:'summer',time:'14:00',weather:'clear','no-freeze':true,hud:true,...o.pad&&{init:plug}},o.pad?'Puldi Peeter':'Praami Paul')
+  const {page,errors}=await open(browser,o.url,{size:[1280,720],season:'summer',time:o.time,weather:'clear','no-freeze':true,hud:true,...o.pad&&{init:plug}},o.pad?'Puldi Peeter':'Praami Paul')
   page.setDefaultTimeout(8000)
   await page.evaluate(async()=>{window.g=await import('./game.js');const c=await import('./cutscene.js');setInterval(()=>{if(c.active())c.stop('s');g.stats.health=100;g.stats.money=Math.max(g.stats.money,40);g.p.input=g.net.now()},200)})
   const until=async(e,ms=8000)=>{for(const t=Date.now();Date.now()-t<ms;){if(await page.evaluate(e).catch(()=>false))return true;await sleep(80)}return false}
@@ -54,7 +55,7 @@ try{
   }
   const move=o.foot?walk:drive
   trip:{
-  if(o.ashore||o.near){let l=over.off.slice(-2);if(o.near){const {way}=await import('./road-way.mjs'),{byId}=await import('../public/island-work-rules.js'),q=byId[o.then.split(',')[0]].at;l=(await way({x:q.x+220,z:q.z+220},q)).slice(0,2)}const [x,z]=l.at(-1),[u,v]=l.at(-2),a=Math.atan2(u-x,v-z);await go(x,z,a);await page.evaluate(([x,z,a])=>test.breakables.enter('Car',x,z,a,'praam'+Date.now()%1e5),[x,z,a]);await sleep(1500);break trip}
+  if(o.ashore||o.near){let l=over.off.slice(-2);if(o.near){const {way}=await import('./road-way.mjs'),{byId}=await import('../public/island-work-rules.js'),q=byId[o.then.split(',')[0]].at;l=null;for(let k=0;k<16&&!l;k++){const r=await way({x:q.x+Math.cos(k*2.4)*(160+k*12),z:q.z+Math.sin(k*2.4)*(160+k*12)},q,900);if(r?.length>3)l=r.slice(0,2)}if(!l)throw Error('no road near '+o.then)}const [x,z]=l.at(-1),[u,v]=l.at(-2),a=Math.atan2(u-x,v-z);await go(x,z,a);await page.evaluate(([x,z,a])=>test.breakables.enter('Car',x,z,a,'praam'+Date.now()%1e5),[x,z,a]);await sleep(1500);break trip}
   // ---- To the harbour.
   const start=inYard(y,y.end+(o.foot?3:12),o.foot?y.side*(y.wide-1):y.gates.at(-1)*.6)
   await go(start.x,start.z,y.a);if(!o.foot){await page.evaluate(([x,z,a])=>test.breakables.enter('Car',x,z,a,'praam'+Date.now()%1e5),[start.x,start.z,y.a]);await sleep(1500)}

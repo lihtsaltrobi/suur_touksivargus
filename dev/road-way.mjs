@@ -18,20 +18,21 @@ async function nearest(q,r=400){
   let best=null,d=r;for(let i=Math.round(q.x/300)-1;i<=Math.round(q.x/300)+1;i++)for(let j=Math.round(q.z/300)-1;j<=Math.round(q.z/300)+1;j++)for(const [k] of await tile(i,j)){const [x,z]=k.split(',').map(Number),m=Math.hypot(x-q.x,z-q.z);if(m<d){d=m;best=[x,z]}}
   return best
 }
-export async function way(from,to){
+export async function way(from,to,most=Infinity){ // most: crossings looked at before it gives up
   const a=await nearest(from),b=await nearest(to);if(!a||!b)return null
   const end=key(b),cost=new Map([[key(a),0]]),back=new Map(),done=new Set(),heap=[[0,a]]
   const push=q=>{let i=heap.push(q)-1;while(i){const u=(i-1)>>1;if(heap[u][0]<=q[0])break;heap[i]=heap[u];i=u}heap[i]=q}
   const pop=()=>{const top=heap[0],q=heap.pop();if(heap.length){let i=0;for(;;){let c=i*2+1;if(c>=heap.length)break;if(c+1<heap.length&&heap[c+1][0]<heap[c][0])c++;if(heap[c][0]>=q[0])break;heap[i]=heap[c];i=c}heap[i]=q}return top}
+  const lineTo=q=>{const line=[q];for(let n=key(q);back.has(n);){const o=back.get(n);line.push(o);n=key(o)}return line.reverse()};let close=Infinity,last=null
   while(heap.length){
-    const [,q]=pop(),k=key(q);if(done.has(k))continue;done.add(k)
-    if(k===end){const line=[q];for(let n=k;back.has(n);){const o=back.get(n);line.push(o);n=key(o)}return line.reverse()}
+    const [,q]=pop(),k=key(q);if(done.has(k))continue;done.add(k);if(done.size>most)break;const m=Math.hypot(q[0]-b[0],q[1]-b[1]);if(m<close){close=m;last=q}
+    if(k===end)return lineTo(q)
     for(const t of await around(...q))for(const [o,v] of t.get(k)||[]){
       const c=cost.get(k)+Math.hypot(o[0]-q[0],o[1]-q[1])/v,n=key(o);if(c>=(cost.get(n)??Infinity))continue
       cost.set(n,c);back.set(n,q);push([c+Math.hypot(o[0]-b[0],o[1]-b[1])/19,o])
     }
   }
-  return null
+  return last&&close<300?lineTo(last):null // no road goes all the way (a castle in a park): as near as one comes
 }
 export const long=line=>line.reduce((s,q,i)=>i?s+Math.hypot(q[0]-line[i-1][0],q[1]-line[i-1][1]):0,0)
 // The same line moved to the right of who goes along it, as one drives.
