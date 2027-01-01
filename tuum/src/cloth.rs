@@ -927,7 +927,10 @@ impl Cloth {
         self.taut();
         off(&mut self.at, &self.w, m, up, side, mast, clear, self.size);
         self.taut();
-        off(&mut self.at, &self.w, m, up, side, mast, clear, 0.0);
+        // (A small flag thrown over its own thin staff rather lies in that for a moment than being stretched over it.)
+        if !self.cut.sleeve {
+            off(&mut self.at, &self.w, m, up, side, mast, clear, 0.0);
+        }
         // Nothing has ever made it fail; should something, it hangs anew rather than vanish for good.
         let sum: f32 = self.at.x.iter().chain(&self.at.y).chain(&self.at.z).sum();
         if !sum.is_finite() {
@@ -1306,9 +1309,7 @@ mod tests {
                 let put = k >= 200 && k % 100 < 6;
                 assert!(whole == 1.0 && near > if put { -0.03 } else { -0.01 }, "{size:?} picture {k}: {near} off the mast");
                 // (A tenth of a second after it was put elsewhere or on another grid it may be drawn in from a little more.)
-                // A small flag thrown over its own thin staff has a thread across it, the one end on this side and the other on that.
-                let across = size.0 < 1.0 && (600..800).contains(&k);
-                assert!(long < if across { 0.6 } else if put { 0.08 } else { 0.03 }, "{size:?} picture {k}: stretched {long}");
+                assert!(long < if put { 0.08 } else { 0.03 }, "{size:?} picture {k}: stretched {long}");
                 let c = l.cloths[id as usize].as_ref().unwrap();
                 let now: Vec<V3> = (0..c.at.x.len()).map(|p| c.at.get(p)).collect();
                 if let Some(was) = was.filter(|w| w.len() == now.len() && k > 10 && k != 400 && k != 500 && k != 600 && k != 700 && k != 200) {
