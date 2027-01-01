@@ -293,7 +293,7 @@ const ready=(level,a,b)=>!!squares.get(level+'/'+a+'_'+b)?.there
 function clear(){for(const key of [...files.keys()])drop(key);coming.length=0;stands.fill(0);goal.fill(0);if(shares.value)shares.value.needsUpdate=true}
 
 // B2422: how open the view is round one on the ground, on the two sharpest tiers; on the others it sleeps there as before.
-const ways=new Uint8Array(RAYS);let way=0,open=0
+const ways=new Uint8Array(RAYS);let way=0,open=0,aloft=false
 function lookRound(c){
   if((G.quality||0)>1){open=0;return}
   for(let n=0;n<2;n++,way=(way+1)%RAYS){const free=+freeWay(G.solids||[],c.x,c.y,c.z,...rayOf(way));open+=free-ways[way];ways[way]=free}
@@ -340,8 +340,8 @@ if(middleOn)onFrame(507,()=>{
   if(now-looked>200){under=squares.get('0/'+cellOf(c.x)+'_'+cellOf(c.z));anew=true}
   if(town.current(c.x,c.z)?.built)up=c.y-town.height(c.x,c.z);else if(under)up=c.y-under.y
   if(now-looked>200)lookRound(c)
-  at.x=c.x;at.z=c.z;at.up=Math.max(0,up);on=awake(up,Math.hypot(vx,vz),on,open)
-  if(now-looked>200){looked=now;choose(now,G.quality||0)}
+  at.x=c.x;at.z=c.z;at.up=Math.max(0,up);aloft=awake(up,Math.hypot(vx,vz),aloft);on=aloft||awake(0,0,on,open)
+  if(now-looked>200){looked=now;choose(now,aloft?G.quality||0:'ground')}
   further()
   if(fade(stands,goal,dt))shares.value.needsUpdate=anew=true
   for(const q of fresh)if(settled(q)){fresh.delete(q);anew=true}

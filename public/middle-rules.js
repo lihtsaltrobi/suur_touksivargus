@@ -100,16 +100,18 @@ export function decode(buffer){
 // ---- Which squares ----
 // How far each level is seen, by the graphics tier (quality.js, 0 the sharpest): metres from the camera, height too. Past the last the skyline's boxes stand.
 export const FAR=[[1300,4000],[1300,4000],[1000,3000],[800,2400]]
-export const farOf=(quality=0)=>FAR[Math.max(0,Math.min(FAR.length-1,quality))]
+// B2422: 'ground' for one who is awake on the ground only: what is further off is a line of roofs there, and the boxes do.
+export const LOW=[800,2000]
+export const farOf=(quality=0)=>quality==='ground'?LOW:FAR[Math.max(0,Math.min(FAR.length-1,quality))]
 // Asked for so many seconds before one gets there; let go so many metres past where it is not seen any more; so many files at once.
 export const AHEAD=7,GONE=900,ATONCE=4
 // Not in a street with houses on both sides: from there they hide all of it. Once up it stays till one is well down.
 // B2422: but on the ground too where the view is open (open: of RAYS ways round one, how many run `sight` metres past no house).
-export const AWAKE={up:25,speed:40,open:5,shut:2}
+export const AWAKE={up:25,speed:40,open:10,shut:6}
 export const awake=(up,speed,was=false,open=0)=>{const k=was?.5:1;return up>=AWAKE.up*k||speed>=AWAKE.speed*k||open>=(was?AWAKE.shut+1:AWAKE.open)}
 // Two ways are looked along each time, so that all have been in some two seconds, each time in another part of the round. solids: the houses (shapes.js);
 // y: the eye. One whose top is seen under `over` metres higher for each metre of distance hides nothing worth it.
-export const RAYS=24,OPEN={sight:220,over:.012,stride:7}
+export const RAYS=24,OPEN={sight:300,over:.012,stride:7}
 export const rayOf=k=>{const a=k*OPEN.stride%RAYS/RAYS*Math.PI*2;return [Math.sin(a),Math.cos(a)]}
 export function freeWay(solids,x,y,z,dx,dz,most=OPEN.sight){
   for(let i=0;i<solids.length;i++){

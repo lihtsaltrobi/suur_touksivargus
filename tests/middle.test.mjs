@@ -91,6 +91,8 @@ test('B2422: on the ground it wakes where the view is open, and not in a street'
   assert.equal(open([]),RAYS);assert.ok(!awake(2,5,false,open([...row(-12),...row(12)])),'a street');assert.ok(!awake(2,5,true,open([...row(-12),...row(12)])))
   assert.ok(awake(2,5,false,open(row(-12))),'a shore road: houses on one side');assert.ok(awake(2,5,false,open([...row(-12,1),...row(12,1)])),'over fences')
   for(const a of [0,.4,1.3]){const b=house(0,-50,10,10,9,a);assert.ok(!freeWay([b],0,2,0,0,-1));assert.ok(freeWay([b],0,2,0,0,1));assert.ok(freeWay([b],0,2,0,1,0));assert.ok(freeWay([b],0,2,0,0,-1,30))}
+  const k=(far,level)=>wanted({x:0,z:0,up:0},{x:0,y:0,z:0},far).filter(q=>q[0]===level).length
+  assert.ok(k('ground',1)<k(0,1)/2&&k('ground',0)<=k(0,0)&&k('ground',1)>0,'not as far as from the air')
   const ring={line:[[-5,-60],[5,-60],[5,-50],[-5,-50],[-5,-60]],minX:-5,maxX:5,minZ:-60,maxZ:-50,h:9}
   assert.ok(!freeWay([ring],0,2,0,0,-1));assert.ok(freeWay([ring],0,2,0,0,1))
 })
