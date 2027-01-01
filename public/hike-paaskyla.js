@@ -11,7 +11,7 @@ export default {
   beasts:[['metskits',24.6935,59.3612,15,120],['rebane',24.6985,59.3626,11,300]],
   boards:[
     {at:[-2787,7860],title:'Raba keset linna',text:'Kunagi oli siin lage raba. Linn kasvas ümber ja jäi pidama seal, kus maja vajus. Praegu on see Tallinna viimane suur raba.'},
-    {at:[-2780,8150],title:'Miks siin kased on',text:'Vesi lasti kraavidega minema ja turvas kuivas. Kask ootas seda ammu. Pärisrabas oleks ta kiduras oksaraag, siin on temast saanud mets.'},
+    {at:[-2780,8150],title:'Miks siin kased on',text:'Vesi lasti kraavidega minema ja turvas kuivas. Kask ootas seda ammu. Pärisrabas oleks ta kidur oksaraag, siin on temast saanud mets.'},
     {at:[-2660,8540],title:'Turvas põleb',text:'Kuiv raba põleb ka maa all, nädalaid ja ilma leegita. Kustutada on teda raske, sest tuli on seal, kuhu voolik ei ulatu. Sellepärast ära tee siin lõket. Päriselt.'},
     {at:[-1958,8546],title:'Torn',text:'Ülalt on korraga näha raba, kased ja korstnad. Kevadöösel kuuleb siit ööbikut ja Männiku kandist koera. Kumb on valjem, sõltub koerast.',book:['bird','oobik']},
     {at:[-2011,7999],title:'Öö liblikad',text:'Ööliblikaid on meil mitu korda rohkem kui päevaliblikaid. Nad lendavad lõhna järgi pimedas ega jää hiljaks.'},

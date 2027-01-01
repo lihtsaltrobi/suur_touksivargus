@@ -12,7 +12,7 @@ export default {
   beasts:[['metskits',25.6480,59.4672,15,40]],
   boards:[
     {at:[51449,-3864],title:'Mets enne raba',text:'Siin kasvab mänd kuival liival ja saab kõrgeks. Paarsada meetrit edasi seisab sama liik turbas, jalad märjad, ja jääb põlvekõrguseks. Puu ei ole haige. Koht on.',book:['bird','kirjurahn']},
-    {at:[51790,-4099],title:'Maa, mis on vesi',text:'Turbasammal hoiab kinni kuni kakskümmend korda rohkem vett, kui ta ise kaalub. Raba kasvab umbes millimeetri aastas. Jalajälg laudteest kõrval paraneb kauem, kui sina kooli lõpetasid.'},
+    {at:[51790,-4099],title:'Maa, mis on vesi',text:'Turbasammal hoiab kinni kuni kakskümmend korda rohkem vett, kui ta ise kaalub. Raba kasvab umbes millimeetri aastas. Jalajälg laudtee kõrval kaob aeglasemalt kui mälestus sellest, kes ta jättis.'},
     {at:[52070,-4296],title:'Torn ja laukad',text:'Turvast on siin jala all umbes kuus meetrit. Ülalt on näha, et laukad seisavad ridamisi, risti kallakuga. Nende vesi on pruun nagu tee, sest turvas värvib selle. Suhkrut ei ole.'},
     {at:[52239,-4368],title:'Kanarbik ja sookail',text:'Sookail lõhnab kangelt ja ajab pea valutama. Vanasti pandi teda riidekirstu koide vastu. Kanarbik õitseb augustis ja siis on raba lilla.'},
     {at:[52392,-4437],title:'Huulhein, kes sööb kärbseid',text:'Rabas ei ole taimel midagi süüa, sest vihmavesi on lahja. Huulhein lahendas asja ise: lehel on kleepuvad karvad ja kes peale istub, see jääb. Sõrme ta ei söö, aga proovima ka ei pea.'},

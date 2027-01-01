@@ -26,7 +26,7 @@ try{for(const t of trails.filter(t=>!only||only.includes(t.id))){
       put(land*w.flights.at(-1).dir,0);put(0,-.5,true);route.push(...up,...up.slice(0,-1).reverse(),[q.x,q.z,.8])
     }
     await settle();debug.teleport(route[0][0],route[0][1]);await settle()
-    const out={secs:0,low:0,off:0,top:null,stuck:null,done:false},start=performance.now();let last=[p.x,p.z],moved=start
+    const out={secs:0,low:0,off:0,top:null,stuck:null,done:false},start=performance.now();let last=[p.x,p.z],moved=start,again=start
     key('KeyW',true);key('ShiftLeft',true)
     for(let k=1;k<route.length;){
       const [x,z,near,top]=route[k],d=Math.hypot(x-p.x,z-p.z)
@@ -35,6 +35,8 @@ try{for(const t of trails.filter(t=>!only||only.includes(t.id))){
       p.a=Math.atan2(p.x-x,p.z-z)
       const q=t.near(p.x,p.z);out.off=Math.max(out.off,+q.d.toFixed(1));if(t.kindAt(q.at)==='boards'&&q.d<.4&&p.y<town.height(p.x,p.z)-.12)out.low++
       if(Math.hypot(p.x-last[0],p.z-last[1])>.25){last=[p.x,p.z];moved=performance.now()}
+      // A film or a window that was closed has let the held keys go.
+      else if(performance.now()-Math.max(moved,again)>1200&&performance.now()-moved<6000){again=performance.now();for(const k of ['KeyW','ShiftLeft']){key(k,false);key(k,true)}}
       else if(performance.now()-moved>6000){out.stuck={at:Math.round(q.at),x:+p.x.toFixed(1),z:+p.z.toFixed(1),y:+p.y.toFixed(2),game:g.w.game,dialog:document.querySelector('dialog[open]')?.id};break}
       await sleep(40)
     }

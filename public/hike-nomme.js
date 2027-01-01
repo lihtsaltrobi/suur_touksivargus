@@ -12,7 +12,7 @@ export default {
     {at:[-2450,5350],title:'Liivane Nõmme',text:'See liiv on pärit mere põhjast. Kui vesi taandus, kuhjas tuul selle luideteks ja mänd hoiab neid paigal. Kui mändi ei oleks, oleks sul praegu liiv silmas.'},
     {at:[-2900,5250],title:'Mänd',text:'Mänd heidab alumised oksad ära, sest varjus ei ole neist tulu. Nii jääb tüvi paljaks ja õhtupäike värvib selle oranžiks.',book:['bird','kirjurahn']},
     {at:[-3300,5200],title:'Nõlv',text:'Siin lõpeb kõrge maa järsku. Nõlva all tulevad välja allikad ja seal kasvavad lepad, üleval kasvavad männid. Paarkümmend meetrit vahet ja täiesti teine seltskond.'},
-    {at:[-3700,5180],title:'Händkaku puu',text:'Vana puutüügas ei ole prügi, vaid korter. Alumisel korrusel elavad putukad, keskmisel rähn ja ülemisel händkakk. Üürivõlglasi sööb ülemine korrus.',book:['bird','kakk']},
+    {at:[-3700,5180],title:'Händkaku puu',text:'Vana puutüügas ei ole prügi, vaid korter. Alumisel korrusel elavad putukad, keskmisel rähn ja ülemisel händkakk. Üürivõlglased sööb ära ülemine korrus.',book:['bird','kakk']},
     {at:[-4100,5180],title:'Glehni loss',text:'Nikolai von Glehn rajas Nõmme ja ehitas 1886. aastal siia mäele oma lossi, omaenda jooniste järgi. Parki tegi ta kivist Kalevipoja ja krokodilli. Keegi ei julgenud küsida, miks krokodilli.'}
   ]
 }

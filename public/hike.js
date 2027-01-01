@@ -91,7 +91,7 @@ onPrompt(227.42,()=>{
 const met=(t,what)=>[...new Set((t[what]||[]).map(q=>q[0]))]
 const names=(t,what,book)=>met(t,what).map(k=>books[book].rules.kinds[k].name+(has(book,k)?' (nähtud)':'')).join(', ')
 shelve({title:'Rajad',
-  sub:()=>{load();const n=R.trails.filter(t=>have(t).done).length;return n?'Läbitud '+n+' '+(n===1?'rada':'rada')+', kokku '+km(R.trails.filter(t=>have(t).done).reduce((s,t)=>s+t.length,0)):'Õppe- ja matkarajad üle Eesti'},
+  sub:()=>{load();const n=R.trails.filter(t=>have(t).done).length;return n?'Läbitud '+n+' rada, kokku '+km(R.trails.filter(t=>have(t).done).reduce((s,t)=>s+t.length,0)):'Õppe- ja matkarajad üle Eesti'},
   value:()=>R.trails.filter(t=>have(t).done).length+'/'+R.trails.length,
   page(){
     load()

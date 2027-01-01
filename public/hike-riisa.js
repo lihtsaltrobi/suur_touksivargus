@@ -10,7 +10,7 @@ export default {
   birds:[['kurg',25.0062,58.4755,24],['hallhaigur',24.9843,58.4815,8]],
   beasts:[['poder',24.9905,58.4826,16,200],['kobras',24.9795,58.4797,7]],
   boards:[
-    {at:[15700,105230],title:'Viies aastaaeg',text:'Soomaal on neid viis: kevad, suvi, sügis, talv ja suurvesi. Siis tõusevad jõed üle kallaste ja naabri juurde saab ainult paadiga. Kell ja poolteist meetrit vett ei sega kedagi.'},
+    {at:[15700,105230],title:'Viies aastaaeg',text:'Soomaal on neid viis: kevad, suvi, sügis, talv ja suurvesi. Siis tõusevad jõed üle kallaste ja naabri juurde saab ainult paadiga. Poolteist meetrit vett ei sega siin kedagi.'},
     {at:[15860,104860],title:'Haabjas',text:'Siinkandis tehakse ühest haavapuust paati. Tüvi õõnestatakse, pannakse tule kohale ja küljed painutatakse laiali. Paat tuleb kerge ja õhuke. Mõõdulint jääb taskusse, silm otsustab.'},
     {at:[16085,104843],title:'Lammimets',text:'Kuused ja lepad seisavad siin, kus kevadel käib vesi. Koprale see sobib: tema ei oota suurvett, ta teeb selle ise.',book:['beast','kobras']},
     {at:[16600,104800],title:'Rabaserv',text:'Mets lõpeb ja maa tõuseb. Raba on nagu kummuli taldrik, keskelt mitu meetrit kõrgem kui serv. Sellepärast toidab teda ainult vihm.'},

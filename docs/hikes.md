@@ -29,4 +29,4 @@ What one walks on (`boards`, `steps`, `gravel`, `ground`) comes from the map's t
 
 ## Checking
 
-`tests/hikes.test.mjs`; `dev/hike-walk.mjs --url URL [--only viru] [--tower]` walks each trail with the keyboard from end to end and tells where one got stuck or fell through a deck.
+`tests/hikes.test.mjs`; `dev/hike-walk.mjs --url URL [--only viru] [--no-tower]` walks each trail with the keyboard from end to end and tells where one got stuck or fell through a deck.
