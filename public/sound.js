@@ -26,6 +26,7 @@ export const profiles={
   Quad:{wave:'square',twin:.5,idle:50,top:172,gears:3,cutoff:900,quiet:.06,loud:.16},
   Skate:{wave:'triangle',twin:1.01,idle:60,top:95,gears:1,cutoff:260,q:.7,quiet:.002,loud:.012,electric:1},
   Solo:{wave:'triangle',twin:1.004,idle:95,top:290,gears:1,cutoff:700,q:.7,quiet:.012,loud:.045,electric:1},
+  Sidecar:{wave:'square',twin:.5,idle:42,top:140,gears:4,cutoff:800,quiet:.06,loud:.15}, // B2276
   Moto:{wave:'square',twin:1.01,idle:58,top:235,gears:5,cutoff:1400,quiet:.05,loud:.15},
   ...table(c=>c.sound), // B2127: the cars, car-types.js
   Van:{wave:'sawtooth',twin:.5,idle:36,top:118,gears:4,cutoff:480,quiet:.09,loud:.2},

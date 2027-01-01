@@ -55,7 +55,7 @@ export const SNOWY=[.33,.27]
 // What washboard takes from it: the wheels hop, from a walking pace on, most from 50 km/h.
 export const HOP={most:.38,from:3,full:14}
 // What knobbly or wide tyres and all-wheel drive on long springs win back of what is lost, and what narrow ones lose more.
-const tyres={SUV:.16,Cayenne:.1,Quad:.45,Tractor:.6,Dozer:.8,Tank:.7,Timber:.12,Truck:.05,Sport:-.06,Porsche:-.05}
+const tyres={SUV:.16,Cayenne:.1,Quad:.45,Sidecar:.22,Tractor:.6,Dozer:.8,Tank:.7,Timber:.12,Truck:.05,Sport:-.06,Porsche:-.05}
 export function holdOn(kind,{track=1,wash=0,speed=0,wet=0,snow=false,ride=''}={}){
   const h=snow?SNOWY:HOLD[kind];if(!h)return 1
   let g=h[1]+(h[0]-h[1])*track

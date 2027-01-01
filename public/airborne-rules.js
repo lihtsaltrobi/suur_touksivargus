@@ -11,7 +11,8 @@ import {vehicles} from './motion.js'
 export const gravity=9.81 // as the tyres (motion.js), not the player's own jump
 // How far (m) the wheels follow the ground down before they leave it.
 export const droop={car:.3,heavy:.35,moto:.25,light:.16}
-export const droopOf=type=>{const m=vehicles[type]?.mass;return m>=5000?droop.heavy:m?droop.car:type==='Moto'||type==='Quad'?droop.moto:droop.light}
+const open=new Set(['Moto','Quad','Sidecar'])
+export const droopOf=type=>{const m=vehicles[type]?.mass;return m>=5000?droop.heavy:m?droop.car:open.has(type)?droop.moto:droop.light}
 // The slope it drives on is what the ground did over the last metres: about its wheelbase, so that a kerb is not a ramp.
 export const memory=type=>Math.max(1.6,Math.min(3.2,vehicles[type]?.wheelbase||2))
 export const steepest=.4
@@ -67,7 +68,7 @@ export function drift(p,throttle,steer,dt){
 // speed (rides.js: from 6 m/s a car is dented and a rider thrown). So a car stands a fall of four metres onto level
 // ground, a motorbike as much, a scooter or a bicycle under three; onto a falling slope any of them more.
 export const soft={car:3,moto:3,light:1.5}
-export const landed=(type,hit)=>Math.max(0,hit-(vehicles[type]?.mass?soft.car:type==='Moto'||type==='Quad'?soft.moto:soft.light))
+export const landed=(type,hit)=>Math.max(0,hit-(vehicles[type]?.mass?soft.car:open.has(type)?soft.moto:soft.light))
 
 // The pitch of the ground under it (roadPitch: from the axles' heights), but where one axle is already over an edge the
 // body stands on the other one and the middle, instead of dropping its nose at the lip of a ramp or a quay.

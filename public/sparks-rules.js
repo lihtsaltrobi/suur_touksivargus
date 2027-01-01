@@ -1,7 +1,7 @@
 // B1297: sparks where a vehicle's metal meets a wall, a lamp post or another vehicle. Pure, for sparks.js and the tests.
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v))
 // How much metal scrapes: cars and the heavy ones fully, a motorbike or a quad nearly, the light ones a little.
-export const metal=type=>({Moto:.9,Quad:.9,Bolt:.6,Cargo:.45,Bike:.4,Skate:.3,Solo:.3}[type]??1)
+export const metal=type=>({Moto:.9,Quad:.9,Sidecar:1,Bolt:.6,Cargo:.45,Bike:.4,Skate:.3,Solo:.3}[type]??1)
 // Sparks from one hit, by the speed into the solid and along it (m/s, crash.js split). A tap or a slow brush gives none.
 export const most=48
 export function burst({normal=0,along=0},type){

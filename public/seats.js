@@ -3,6 +3,7 @@
 import {table} from './car-types.js'
 import {validKey,makeKey,driverOf,keep,grace} from './seatkeep-rules.js'
 import {boats} from './boat-rules.js' // B2079
+import {AT,boat} from './sidecar-rules.js'
 import {fromHull} from './own-place-rules.js'
 
 // Seats are [x, z] in metres in the vehicle's frame: +x is the right-hand side,
@@ -27,6 +28,7 @@ export const layouts={
   // B1448: in the box of a cargo bike; behind the driver of a quad.
   Cargo:{seats:[[0,-.58]],y:0,scale:.92,side:1,back:1.7},
   Quad:{seats:[[0,.62]],y:-.02,scale:1,side:1.1,back:1.6},
+  Sidecar:{seats:[[boat.x,boat.z],[AT,.54]],y:0,scale:1,side:1.5,back:1.9}, // B2276: in the boat; behind the rider (sidecar-rules.js, cycle.js poses them)
   Skate:{seats:[],y:0,scale:1,side:1,back:1},
   Solo:{seats:[],y:0,scale:1,side:1,back:1},
   Bolt:{seats:[[0,.38]],y:.23,scale:1,side:.9,back:1.1,pose:'Bolt'},

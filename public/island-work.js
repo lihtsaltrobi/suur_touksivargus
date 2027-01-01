@@ -13,18 +13,23 @@ import * as tale from './tales.js'
 import {taleOf} from './tale-rules.js'
 import {track} from './job-registry.js'
 import {isDown} from './folk.js'
-import {G,w,p,stats,outside,floor,down,onFrame,onKey,onPrompt,ask,testApi,distance,seldom,ui} from './game.js'
-import {looks,person,drop,live} from './vargamae-people.js'
+import {G,w,p,stats,outside,floor,down,net,onFrame,onKey,onPrompt,ask,testApi,distance,seldom,ui} from './game.js'
+import {looks,person,drop,live,dressedOn} from './vargamae-people.js'
 import './vabaohu-people.js' // its country clothes
 import {sails} from './island-art.js'
 import * as P from './island-place.js'
+import {standing as sidecars,paints} from './sidecar-rules.js' // B2276
+import {special} from './hitch.js'
+import {MANNI,freeSeat} from './hitch-rules.js'
+import {capacity} from './seats.js'
 import * as R from './island-work-rules.js'
 
 const clothes={linnus:'endel',angla:'toomas',koguva:'miina',kopu:'arvo',kihnu:'leena',vormsi:'vaike'}
 for(const q of R.works)looks['saar'+q.id]={...looks[clothes[q.id]],name:q.who}
-// What a work needs stands ready beside who asks: a car on Kihnu, a bicycle on Vormsi.
-const ready=[{of:'kihnu',type:'Wagon',color:0x3f6b4c,x:-40902.5,z:144551.7,a:-.541,id:'saar:kihnu'},{of:'vormsi',type:'Bike',color:0x2f6f9a,x:-85015,z:50303.5,a:.4,id:'saar:vormsi'}]
-floors.push(t=>{for(const q of ready)if(P.owns(t,q.x,q.z)){t.rides.push({x:q.x,z:q.z,a:q.a,type:q.type,color:q.color,id:q.id});t.keep.push([q.x,q.z,q.type==='Wagon'?3.4:1.4])}
+special[MANNI]=o=>dressedOn(o,'saarkihnu')
+// What a work needs stands ready beside who asks: a bicycle on Vormsi, and B2276 the sidecar motorcycles of Kihnu for anybody.
+const ready=[...sidecars.map(([id,x,z,a,k])=>({type:'Sidecar',color:paints[k],x,z,a,id})),{type:'Bike',color:0x2f6f9a,x:-85015,z:50303.5,a:.4,id:'saar:vormsi'}]
+floors.push(t=>{for(const q of ready)if(P.owns(t,q.x,q.z)){t.rides.push({x:q.x,z:q.z,a:q.a,type:q.type,color:q.color,id:q.id});t.keep.push([q.x,q.z,q.type==='Sidecar'?2.2:1.4])}
   for(const q of R.works){for(const o of [q.at,q.from,q.to,...(q.mode==='visit'?q.points:[])])if(o&&P.owns(t,o.x,o.z))t.keep.push([o.x,o.z,2])}})
 const near=160,far=210
 let run=null,props=[],check=0,goal=null,beacon=0
@@ -45,8 +50,8 @@ function clear(){for(const o of props)dispose(o);props=[]}
 let load=null
 function carry(on){if(load){dispose(load);load=null}if(!on)return;load=group(outside);if(run.w.id==='kopu')for(let i=0;i<4;i++)cyl(load,0xa5835a,(i%2)*.18-.09,Math.floor(i/2)*.16,0,.15,.8,.15).rotation.z=Math.PI/2;else orb(load,0x8d8a84,0,.05,0,.46,.36,.4)}
 // ---- Begin, give up, finish.
-function start(q){if(run)return;run=R.begin(q);if(taleOf(q.id))tale.begin(q.id);if(q.id==='angla')tended.clear();build();blip();toast(q.title+' · '+(q.mode==='cycle'?'istu rattale':q.mode==='drive'?'võta auto ja peatu kohtades':'E teeb töö ära'))}
-function stop(text){const q=run?.w;if(q&&taleOf(q.id)&&run.phase!=='done')tale.quit(q.id);carry(false);clear();run=null;if(goal&&w.destination===goal)w.destination=null;goal=null;if(text)toast(text);return q}
+function start(q){if(run)return;run=R.begin(q);if(taleOf(q.id))tale.begin(q.id);if(q.id==='angla')tended.clear();build();blip();toast(q.title+' · '+(q.mode==='cycle'?'istu rattale':q.mode==='drive'?'istu külgkorviga rattale, Manni tuleb korvi':'E teeb töö ära'))}
+function stop(text){const q=run?.w;if(run?.aboard){delete p.hitch;net.update()}if(q&&taleOf(q.id)&&run.phase!=='done')tale.quit(q.id);carry(false);clear();run=null;if(goal&&w.destination===goal)w.destination=null;goal=null;if(text)toast(text);return q}
 function talk(q){
   releaseMouse()
   ui.choose(q.who+' · '+q.island,q.ask,[['Aitan · '+(taleOf(q.id)?tale.offered(q.id):'€'+q.pay),()=>start(q),!!run],['Teine kord',()=>{}]],{who:here.get(q.id)?.g})
@@ -80,7 +85,7 @@ onFrame(493.7,dt=>{
   // Who asks is there while one is near; the mills turn in the wind, those of Angla once they are turned into it.
   if((check+=dt)>.5){
     check=0
-    for(const q of R.works){const d=distance(q.at),o=here.get(q.id);if(!o&&d<near&&p.room==='city')here.set(q.id,person('saar'+q.id,{...q.at,a:0},{role:true,talk:false}));else if(o&&(d>far||p.room!=='city')){drop(o);here.delete(q.id)}}
+    for(const q of R.works){const my=run?.w===q&&run.at?run:null,at=my?my.at:q.at,d=my?.aboard?Infinity:distance(at);let o=here.get(q.id);if(o&&my&&!my.aboard&&Math.hypot(o.g.position.x-at.x,o.g.position.z-at.z)>3){drop(o);here.delete(q.id);o=null}if(!o&&d<near&&p.room==='city')here.set(q.id,person('saar'+q.id,{...at,...my&&at!==q.at&&{x:at.x+1.9},a:0},{role:true,talk:false}));else if(o&&(d>far||p.room!=='city')){drop(o);here.delete(q.id)}}
     for(let i=burning.length;i--;)if(burning[i].until<G.elapsed||distance(burning[i].props[0].position)>600){for(const o of burning[i].props)dispose(o);burning.splice(i,1)}
   }
   for(const [id,o] of here){if(isDown(o.g))continue;plan.see=distance(o.g.position)<14?p:null;plan.talk=distance(o.g.position)<4;live(o,dt,plan)}
@@ -89,7 +94,11 @@ onFrame(493.7,dt=>{
   if(!run)return
   if(w.game||p.room!=='city'){stop('Töö jäi pooleli');return}
   if(load){load.position.set(p.x-Math.sin(p.a||0)*.42,p.y+1.02,p.z-Math.cos(p.a||0)*.42);load.rotation.y=p.a||0}
-  const did=R.step(run,dt,p,p.ride||'',p.speed||0)
+  // Who rides along sits in a seat for everybody (p.hitch, hitch.js); a hitchhiker already there keeps it.
+  const seat=run.w.mode==='drive'&&!run.aboard?p.ride&&capacity(p.ride)&&!p.hitch?freeSeat(w.others,net.id,p.ride,!!p.nav):0:1
+  const did=R.step(run,dt,p,p.ride||'',p.speed||0,seat)
+  if(did==='aboard'){p.hitch={at:seat,look:MANNI};net.update();blip();const o=here.get(run.w.id);if(o){drop(o);here.delete(run.w.id)}toast(run.w.who+(p.ride==='Sidecar'&&seat===1?' istub korvis':' istub peal')+' · '+run.w.points[run.n].name)}
+  if(did==='off'){delete p.hitch;net.update();toast(run.w.who+' ootab sõiduki juures')}
   if(did==='late'){stop(run.w.who+': „Aeg sai läbi. Kirjad jõuavad homme, nagu tavaliselt."');return}
   if(did==='point'){blip();if(run.phase==='done'){finish();return}toast(run.w.points[run.n-1].name+' · '+run.n+'/'+R.total(run.w))}
   const to=R.target(run,p);if(!w.destination||w.destination===goal){if(!goal||goal.x!==to.x||goal.z!==to.z)goal={x:to.x,z:to.z};w.destination=goal}

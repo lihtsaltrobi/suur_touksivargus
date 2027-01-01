@@ -22,6 +22,8 @@ export const vehicles={
   Quad:{speed:22,r:.58,length:.46,accel:5.2,wheelbase:1.28,lock:30,brake:9,knobs:true,label:'Sõida ATV-ga'},
   Skate:{speed:7,r:.28,length:.2,accel:2.4,wheelbase:.85,label:'Sõida rulaga'},
   Solo:{speed:8.5,r:.28,length:.2,accel:3,wheelbase:.85,label:'Sõida ühe rattaga laual'},
+  // B2276: a heavy old twin with a boat beside it (sidecar-rules.js): it does not lean, is slow to start and wide; r and length go round all of it.
+  Sidecar:{speed:26,r:.78,length:.44,accel:3.1,wheelbase:1.46,lock:32,brake:6.5,label:'Sõida külgkorviga'},
   Moto:{speed:50,r:.42,length:.74,accel:9,wheelbase:1.5,label:'Ride motorbike'},
   // B954, B1450: the van tops out at 144 km/h, so it too can break the 50, 90 and 110 limits (speeding.js).
   Van:{speed:40,r:1,length:1.41,wheelbase:3,lock:30,mass:2300,power:120,cg:.95,front:.52,grip:.9,drive:'rear',gears:5,brake:9,label:'Drive van'},

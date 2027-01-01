@@ -10,7 +10,7 @@ export const slide=2.5 // m/s sideways slip: a skid switches it off too
 export const blow=.5 // m/s into a wall or a car (physics.js drive()): any real hit switches it off
 // Motor vehicles only: a car, van, lorry or the tank, a motorbike, quad, Bolt scooter or the electric one-wheel board.
 // A bicycle, cargo bike or skateboard has no engine to hold.
-const motorised=new Set(['Bolt','Quad','Solo','Moto'])
+const motorised=new Set(['Bolt','Quad','Sidecar','Solo','Moto'])
 export const fits=(type,spec)=>!!spec&&(!!spec.mass||motorised.has(type))
 // The most a vehicle can be set to: its top speed, down to a whole step.
 export const most=spec=>Math.max(least,Math.floor(spec.speed*KMH/step)*step)

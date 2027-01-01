@@ -6,6 +6,8 @@ import {fit,about} from './goal-rules.js'
 import {group,figure,sign,cyl,orb,dispose} from './art.js'
 import {stand as bystander} from './bystanders.js' // B1528
 import {capacity,sit} from './seats.js'
+import {settle} from './cycle-pose.js'
+import {pose} from './cycle-rules.js'
 import {tartu,canPick,arrived,tip,goalFor,roadside,freeSeat,left,hitchOf} from './hitch-rules.js'
 import {toast} from './hud.js'
 import {folk,isDown} from './folk.js'
@@ -13,6 +15,8 @@ import {inside} from './city.js'
 import {G,onFrame,onPrompt,ask,testApi,deed,p,w,net,town,scene,stats,outside,distance,everybody,seldom} from './game.js'
 import {earn} from './earn.js'
 
+// B2276: a story person in a seat, by look: (o) => the figure on o (island-work.js gives Kihnu Manni).
+export const special={}
 const every=18,wait=150
 let phase='',spot=null,goal=null,look=0,type='',metres=0,next=every,standing=null,flag=null,leaving=[]
 const seated=new Map()
@@ -128,8 +132,9 @@ onFrame(475,()=>{
     if(!car)continue
     const id=q===p?'me':q.id,key=q.ride+h.look
     let o=seated.get(id)
-    if(o?.key!==key){if(o)dispose(o);o=group(scene);o.key=key;o.body=figure(o,h.look,undefined,q.ride==='Bolt');seated.set(id,o)}
+    if(o?.key!==key){if(o)dispose(o);o=group(scene);o.key=key;o.body=special[h.look]?.(o)||figure(o,h.look%4,undefined,q.ride==='Bolt');seated.set(id,o)}
     sit(o,car,q.ride,h.at,G.elapsed);seen.add(id)
+    if(q.ride==='Sidecar'&&h.at===1)settle(o.body.userData.joints,pose('Boat')) // B2276: low in the boat
   }
   for(const [id,o] of seated)if(!seen.has(id)){dispose(o);seated.delete(id)}
 })

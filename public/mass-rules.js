@@ -15,7 +15,7 @@ const post=(kg,strength,hard=1)=>({kg,strength,fixed:true,hard})
 export const masses={
   person:free(75,.3),
   // Bare; with the rider they weigh what B1384 counted (a scooter 95 kg, a motorbike 290 kg).
-  Bolt:free(20),Bike:free(15),Cargo:free(50),Skate:free(3),Solo:free(13),Quad:free(295),Moto:free(215),
+  Bolt:free(20),Bike:free(15),Cargo:free(50),Skate:free(3),Solo:free(13),Quad:free(295),Sidecar:free(345),Moto:free(215),
   // Cars, vans, lorries and the bulldozer: their weight is in motion.js, set below.
   bus:free(12000,1),tram:free(30000,1),
   // A car of 1300 kg carries 125 kJ at 50 km/h: a lamp post stops it, a sign gives way and still dents it.

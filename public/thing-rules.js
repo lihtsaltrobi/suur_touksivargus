@@ -38,6 +38,7 @@ export const hulls={
   Quad:{name:'ATV',holds:17,made:'body',size:[1.17,2.05],high:1.17},
   Skate:{name:'Rula',holds:3,made:'body',size:[.25,.85],high:.2},
   Solo:{name:'Ühe rattaga laud',holds:5,made:'body',size:[.28,.9],high:.35},
+  Sidecar:{name:'Külgkorviga mootorratas',holds:24,made:'body',size:[1.68,2.3],high:1.15}, // B2276
   Moto:{name:'Mootorratas',holds:13,made:'body',size:[.8,2.1],high:1.1},
   ...table(({hull:{name,holds,size,high}})=>({name,holds,made:'body',size,high})), // B2127: the cars, car-types.js
   Van:{name:'Kaubik',holds:62,made:'body',size:[2,4.9],high:2},

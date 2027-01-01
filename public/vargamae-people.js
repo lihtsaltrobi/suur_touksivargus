@@ -48,6 +48,8 @@ function dressed(id,q,j,g){
   for(const [k,o] of Object.entries({head:at.head,body:at.body,...own}))if(o.children.length)bake(o,'vargamae-'+id+'-'+k)
   return own
 }
+// B2276: the same figure on any group, in a seat say.
+export function dressedOn(g,id){const q=looks[id],body=figure(g,q.look,q.at);dressed(id,q,body.userData.joints,g);return body}
 export function person(id,at,options={}){
   const q=looks[id],g=stand(group(outside,at.x,floor(at.x,at.z),at.z),true);g.name=q.name
   const body=figure(g,q.look,q.at),j=body.userData.joints,own=dressed(id,q,j,g)

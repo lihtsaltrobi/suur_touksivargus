@@ -52,13 +52,15 @@ const cycles={
   Bike:[.52,[.1,.55,.85],[...wheels(-.9,.86,.34),...pairs([.33,1.1,-.24],[.15,.2,.05],[.08,.95,.35],[.07,.76,.74])]],
   Cargo:[.5,[.24,.5,1.2],[...wheels(-1.27,1.28,.34),...pairs([.33,1.1,.18],[.25,.1,-.06],[.3,.77,-.82],[.07,.76,1.16])]],
   Moto:[.5,[.24,.6,1.05],[...wheels(-1.1,1.1,.33),...pairs([.49,1.34,-.45],[.42,1.52,-.54],[.26,.1,.08],[.06,.86,.84])]],
-  Quad:[.46,[.5,.42,.95],pairs([.56,.05,-.8],[.56,.05,.83],[.5,.48,-1],[.5,.48,1],[.31,.91,-.93],[.31,.91,.96],[.4,1.15,-.25])]
+  Quad:[.46,[.5,.42,.95],pairs([.56,.05,-.8],[.56,.05,.83],[.5,.48,-1],[.5,.48,1],[.31,.91,-.93],[.31,.91,.96],[.4,1.15,-.25])],
+  // B2276: three wheels, the left one's side much higher than the boat's.
+  Sidecar:[.42,[.8,.5,1.15],[[-.52,0,-.75],[-.42,0,-.75],[-.52,0,.71],[-.42,0,.71],[.64,0,.55],[.74,0,.55],[-.89,1.1,-.29],[-.04,1.1,-.29],[-.84,.4,-.14],[-.47,.76,1.06],[.23,.5,-1.08],[-.02,.98,-.2],[.48,.98,-.2],[.23,1.1,.95],[.77,.72,.55],[-.47,.68,-1.1]]]
 }
 const rides={}
 export function rideForm(type){
   if(rides[type])return rides[type]
   const own=cycles[type]
-  if(own)return rides[type]={com:own[0],half:own[1],points:lifted(own[2],own[0]),stand:type==='Quad'?0:.16} // stand: m, how far out its stand holds it
+  if(own)return rides[type]={com:own[0],half:own[1],points:lifted(own[2],own[0]),stand:type==='Quad'||type==='Sidecar'?0:.16} // stand: m, how far out its stand holds it
   const {size:[w,l],high}=hulls[type],p=[]
   // B2329: what one sits in: on its four tyres, the body over them, and the roof, narrower and farther back in a car; a lorry is a box.
   if(high>1&&w>1.3){

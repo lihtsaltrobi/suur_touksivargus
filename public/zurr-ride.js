@@ -11,7 +11,7 @@ export const seatFor=()=>p.ride&&capacity(p.ride)&&(p.wear||0)<3?freeSeat(w.othe
 // Sits him down: true when he has a seat. His feet are short, so he stands on the seat's cushion of the low cars.
 export function seated(o,at){
   const car=G.actors.get('me');if(!car||!at||at>capacity(p.ride))return false
-  const v=seatPose(poseOf(car),p.ride,at),L=layouts[p.ride],open=['Moto','Bolt','Quad','Bike','Cargo'].includes(p.ride)
+  const v=seatPose(poseOf(car),p.ride,at),L=layouts[p.ride],open=['Moto','Sidecar','Bolt','Quad','Bike','Cargo'].includes(p.ride)
   o.g.position.set(v.x,v.y+(open?.42:.3)+L.y*(open?1:.4),v.z);o.g.rotation.set(car.rotation.x||0,v.a,0,'YXZ');o.g.scale.setScalar(open?.9:.72);return true
 }
 // ---- The grey car. The player's track is a list of points {x,z,s}, s metres from the first.

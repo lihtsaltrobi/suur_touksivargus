@@ -1,5 +1,6 @@
 // B1393: bicycles, skateboards and one-wheeled boards. Pure rules: where they stand, who of the street folk rides
 // one, and how the rider's legs reach the pedals. The speeds are in motion.js and the sizes in thing-rules.js.
+import {sitting,inBoat} from './sidecar-rules.js'
 export const cycles=['Bike','Cargo','Skate','Solo'],boards=type=>type==='Skate'||type==='Solo'
 // Everything on two wheels or fewer that leans into a bend.
 export const leans=type=>type==='Moto'||cycles.includes(type)
@@ -39,6 +40,8 @@ export function pose(type,{turn=0,push=null,time=0,speed=0,bend:into=0}={}){
   // B1448: on a quad bike one sits low with the feet on the rests and leans into the bend; in the box of a cargo bike
   // one sits with the knees up.
   if(type==='Quad')return {body:[-.2,0,into],up:.03,back:.3,legs:[0,1].map(i=>[...reach(.3,.6),(i?1:-1)*.5]),arms:[1.04,.2,.2]}
+  if(type==='Sidecar')return sitting(reach) // B2276
+  if(type==='Boat')return inBoat
   if(type==='Box')return {body:[.1,0,0],up:-.31,back:.22,legs:[0,1].map(i=>[2.3,-2.2,(i?1:-1)*.06]),arms:[.95,.5,.1]}
   if(type==='Bike'||type==='Cargo')return {body:[-.34,0,0],up:seat.up,back:seat.back+(type==='Cargo'?rear:0),
     legs:[0,1].map(i=>[...reach(...pedal(i,turn)),(i?1:-1)*.03]),arms:[1.22,.06,.12]}

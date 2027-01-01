@@ -33,6 +33,9 @@ export const kinds={
   // A four-stroke single (the quad bike): a thump each other turn.
   single:{cylinders:1,strokes:4,pattern:'even',amps:[1],pulse:.32,idleRpm:1300,redline:8500,
     body:[180,520],bodyQ:2,bodyDb:7,cutoff:1500,intake:[1600,.1],clatter:0,turbo:0,mech:.05,lope:.3},
+  // B2276: a flat twin (the sidecar motorcycle): two big slow thumps a cycle, one pot a little the stronger.
+  boxer:{cylinders:2,strokes:4,pattern:'even',amps:[1,.9],pulse:.3,idleRpm:800,redline:5600,
+    body:[120,330],bodyQ:2,bodyDb:8,cutoff:1100,intake:[1100,.1],clatter:.12,knockHz:2600,turbo:0,mech:.07,lope:.6},
   // A two-stroke single (the motorbike): ring-ding-ding, every turn, high revs, the expansion chamber singing.
   twostroke:{cylinders:1,strokes:2,pattern:'even',amps:[1],pulse:.45,idleRpm:1600,redline:10500,
     body:[420,1150],bodyQ:3.5,bodyDb:10,cutoff:2400,intake:[2200,.08],clatter:0,turbo:0,mech:.03,lope:.25},
@@ -48,7 +51,7 @@ export const kinds={
 export const types={
   Bolt:['escooter'],Solo:['escooter',{whine:[160,760]}],
   Bike:['pedal'],Cargo:['pedal',{tick:[2,18]}],Skate:['pedal',{tickLevel:0}],
-  Quad:['single'],Moto:['twostroke'],
+  Quad:['single'],Sidecar:['boxer'],Moto:['twostroke'],
   ...table(c=>c.voice), // B2127: the cars, car-types.js
   Van:['diesel',{body:[80,180]}],
   Truck:['diesel',{cylinders:6,amps:[1,.95,1.03,.96,1.01,.94],idleRpm:600,redline:2600,body:[55,120],turbo:.07,clatter:.6}],

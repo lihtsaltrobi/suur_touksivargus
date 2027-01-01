@@ -53,10 +53,11 @@ export function freeSeat(players,driver,type,nav=false){
   for(let n=1;n<=capacity(type);n++)if(!taken.includes(n))return n
   return 0
 }
-// The broadcast field: {at: seat, look: coat 0–3}, only in a vehicle with that seat.
+// The broadcast field: {at: seat, look: coat 0–3, or a story person of hitch.js special: 4 Kihnu Manni}, only in a vehicle with that seat.
+export const MANNI=4 // B2276
 export function hitchOf(q){
   const h=q?.hitch
-  return h&&Number.isSafeInteger(h.at)&&h.at>=1&&h.at<=capacity(q.ride)&&[0,1,2,3].includes(h.look)?{at:h.at,look:h.look}:undefined
+  return h&&Number.isSafeInteger(h.at)&&h.at>=1&&h.at<=capacity(q.ride)&&[0,1,2,3,MANNI].includes(h.look)?{at:h.at,look:h.look}:undefined
 }
 // Why the hitchhiker gets out with no pay, or '' while the ride goes on.
 export function left(p,type){

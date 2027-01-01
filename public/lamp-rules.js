@@ -16,6 +16,7 @@ export const spots={
   Tank:{front:[1.05,1.25,-3.45],rear:[1.2,1.3,3.45]}, // B1572
   Tractor:{front:[.17,1.13,-2.03],rear:[.9,1.34,1.76]}, // B1563, B1820
   Moto:{front:[0,1.012,-.82],rear:[0,.831,.86]},
+  Sidecar:{front:[.42,.88,-.76],rear:[.42,.62,1.03]}, // B2276: the bike's on the left, the boat's own on the right
   // A bicycle has lamps, a one-wheeled board light bars; dark: a skateboard has none.
   Bike:{front:[0,.9,-.5],rear:[0,.72,.77]},
   Cargo:{front:[0,.62,-.9],rear:[0,.72,1.19]},
