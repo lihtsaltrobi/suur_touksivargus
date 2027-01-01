@@ -50,6 +50,7 @@ import './fish-book.js' // B1943
 import './fish-room.js' // B2105
 import './stats.js'
 import './city-trip.js'
+import './way-chip.js' // B2429
 import './taxi-road.js'
 import './taxi-phone.js' // B1460
 import './chores.js'

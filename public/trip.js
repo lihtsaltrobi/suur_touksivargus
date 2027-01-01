@@ -1,6 +1,5 @@
 // B904: pick a destination anywhere in Estonia and follow the way there on both maps.
 // The search is in trip-rules.js, the known places in spots.js, the hooks in city-trip.js.
-import {fit as fitLine} from './goal-rules.js' // the map's own fit() is below
 import {networking,wayTo,waying,walks,joining,follow,find,goalText,stepScale,stepped,unpack} from './trip-rules.js'
 import {straight,farText,distanceText} from './distance-rules.js'
 import {kinds,spots} from './spots.js'
@@ -465,7 +464,8 @@ export function trips({w,town,plugins,toast,center}){
     load,choose,clear,tap:(x,z,scale,more,name)=>tap(x,z,scale,adding||!!more,name),line,badges,stories,roads,way,loaded,
     // B948: an ordered taxi's ride is the line on the map, followed from where the taxi is.
     show(points){const q=center();track=follow(points);planned={x:q.x,z:q.z,foot:walking()};lost=0;ferry=partial=false},
-    status:()=>goal?points.length>1?fitLine('Mine järgmisse punkti: ',goal.name,' · '+farText(center(),goal)+' · 1/'+points.length):fitLine('Mine kaardil valitud kohta: ',goal.name,summary().slice(goal.name.length)):'',
+    // B2429: for the small sign in the corner (way-chip.js): along the streets where the way is known.
+    from:center,far:()=>goal?distanceText(track&&!partial?left():straight(center(),goal))+(points.length>1?' · 1/'+points.length:''):'',
     open(){load();adding=false;chosen=null;held=null;word='';tell(null);strip();offer([]);input.value='';shown=null;mark_();shut()},
     // Every frame while the big map is open: the list's distances follow the player, who may be riding.
     panel(){

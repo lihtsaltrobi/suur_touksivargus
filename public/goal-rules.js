@@ -59,7 +59,6 @@ export const lines={
   run:{title:'Linnajooks',what:'Jookse jalgsi läbi kõik väravad nii kiiresti kui jõuad.',gets:'Koha edetabelis.',lose:'Selle jooksu aeg ei lähe kirja.'},
   hitch:{title:'Hääletaja',what:'Võtsid tee äärest hääletaja peale. Vii ta sinna, kuhu ta tahab.',gets:'Sõidutasu kohal.'},
   food:{title:'Toidutellimus',what:'Tellisid telefonist toidu. Kuller toob selle sinna, kus sa oled.',gets:'Söögi, mis annab tervist.',lose:'Tellimus tühistatakse. Kui köök on juba alustanud, kõike raha tagasi ei saa.'},
-  trip:{title:'Valitud koht',what:'Valisid selle koha kaardil. Tee sinna on mõlemal kaardil.',gets:seeing,lose:'Koht kaob kaardilt. Midagi muud ei kaota.'},
   camp:{title:'Sõjaväelinnak',what:'Linnakus seisab sõiduk, mille julge hiilija võib endale võtta.',gets:'Sõiduki. Kui valvur sind näeb, tuleb häire.'},
   insure:{title:'Poe kindlustus',what:'Poe omanik on sulle kindlustusmakse võlgu.',gets:'Räägi temaga, siis maksab ta edasi.'},
   witness:{title:'Tunnistaja',what:'Keegi nägi sinu tegu ja helistab politseisse.',gets:'Kui jõuad enne tema juurde, politsei ei tule.'},

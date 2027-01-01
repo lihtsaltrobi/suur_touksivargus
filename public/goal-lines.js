@@ -66,5 +66,4 @@ onSetup(()=>{
 onSetup(()=>$('objective').addEventListener('click',()=>tell($('goal'))))
 offer('',()=>current()?'Mis ülesanne see on?':'',()=>{const el=current();if(el)tell(el)},true)
 about('room',{title:()=>w.game?.manifest?.name,quit:()=>exit(),can:()=>!!w.game&&!cab.riding})
-about('trip',{quit:()=>w.trip?.clear('Koht on kaardilt maas'),to:()=>null})
 testApi({goals:{told,tell,ask,current,get open(){return open},get id(){return G.goalId},get text(){return G.objective},get under(){return G.under},plain}})
