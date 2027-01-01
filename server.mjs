@@ -951,7 +951,7 @@ w.cows=cowDesk({farm:plots,open:!!debug||testClock});w.sightings=sightings // B2
 setInterval(()=>{try{cowTick(w,Date.now())}catch(e){quiet.hit('error','cows',fault(e),'cows')}},250).unref()
 // B2223: the game of number plates; its yards are worked out at the first tip.
 let yards=null
-w.plates=plateDesk({store:plateBook(process.env.GRAFFITI_DB),money:w.money,hunters,yards:(...q)=>(yards??=yardsFrom(yardsOf(carParks,streetSearch().streets)))(...q),rideHome:id=>{const r=w.rides?.record(id);return r&&Number.isFinite(r.x)?{x:r.x,z:r.z}:null},open:!!debug||testClock})
+w.plates=plateDesk({store:plateBook(process.env.GRAFFITI_DB),money:w.money,hunters,yards:(...q)=>(yards??=yardsFrom(yardsOf(carParks,streetSearch().streets)))(...q),rideHome:id=>{const r=w.rides?.record(id);return r&&Number.isFinite(r.x)?{x:r.x,z:r.z}:null},line:drivenLine,open:!!debug||testClock})
 setInterval(()=>w.plates.tick(Date.now()),30000).unref()
 const taleStore=taleBook(process.env.GRAFFITI_DB);w.tales=taleDesk({book:taleStore,money}) // B2249
 w.deals=dealStore(money) // B2317

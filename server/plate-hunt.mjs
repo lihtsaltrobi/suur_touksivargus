@@ -4,8 +4,10 @@
 import {DatabaseSync} from 'node:sqlite'
 import {migrate} from './migrate.mjs'
 import * as R from '../public/plate-hunt-rules.js'
-import {plateOf} from '../public/plates-rules.js'
+import {plateOf,lorryOf} from '../public/plates-rules.js'
 import {carKey} from '../public/stickers-rules.js'
+import {parseId,point} from '../public/transit.js'
+import {tripAt} from '../public/transit-late.js'
 
 export function plateBook(path=':memory:'){
   const db=new DatabaseSync(path);db.exec('PRAGMA busy_timeout=2000')
@@ -24,15 +26,21 @@ export function homeOf(id){
   let m=/^p(-?\d{1,6}\.\d):(-?\d{1,6}\.\d)$/.exec(id);if(m)return {x:+m[1],z:+m[2],r:170,stands:true}
   m=/^(-?\d{1,6}),(-?\d{1,6}),[\w.,:-]{1,24}$/.exec(id);return m?{x:+m[1],z:+m[2],r:1600}:null
 }
+// B2362: where a bus of the timetable is now ('bus:' + its line's index : the departure's number), or null. line(i): as drivenLine in geo.mjs.
+// It may be a minute late (transit-late.js) and its page a little behind.
+export function busHome(id,line,now){
+  const q=/^bus:/.test(id)?parseId(id.slice(4)):null,r=q&&line(q.index);if(!r||r.mode===4)return null
+  const s=tripAt(r,q.k,now/1000),at=s&&point(r,s.d);return at?{x:at.x,z:at.z,r:900}:null
+}
 const holds=45e3,freshly=120e3 // ms: how long a gift waits to be read; how long a car's number is one somebody may have in mind
 
-// money: {once(who,key,euros,now,reason)}. yards(x,z,from,to): places of standing cars out of the way, [{x,z,street}]. hunters: [{town,x,z}]. rideHome(id): where a ride of the shared state is, or null.
-export function plateDesk({store,money,yards=()=>[],hunters=[],rideHome=()=>null,random=Math.random,open=false}){
+// money: {once(who,key,euros,now,reason)}. yards(x,z,from,to): places of standing cars out of the way, [{x,z,street}]. hunters: [{town,x,z}]. rideHome(id): where a ride of the shared state is, or null. line(i): a line of the timetable, or null.
+export function plateDesk({store,money,yards=()=>[],hunters=[],rideHome=()=>null,line=()=>null,random=Math.random,open=false}){
   const given=new Map(),recent=new Map(),mine=new Map() // car or yard → {n, until, for}; car → when somebody read it; uid → {seen, tokens, gift, tip}
   const over=now=>{const out=[];for(const [k,g] of given)if(g.until>now)out.push(g.x===undefined?[k,g.n]:[k,g.n,g.x,g.z]);return out}
   const of=(p,now)=>{let q=mine.get(p.uid);if(!q)mine.set(p.uid,q={seen:new Set(),tokens:R.pace,at:now,gift:null,tip:null,asked:0,took:0,last:now});q.last=now;return q}
   const numberOf=(id,now)=>{const g=given.get(carKey(id));return g&&g.until>now?g.n:plateOf(id).n}
-  const near=(p,id)=>{const h=homeOf(id)||rideHome(id);return !!h&&Math.hypot(p.x-h.x,p.z-h.z)<=(h.r||170)}
+  const near=(p,id,now)=>{const car=lorryOf(id),h=homeOf(car)||rideHome(car)||busHome(id,line,now);return !!h&&Math.hypot(p.x-h.x,p.z-h.z)<=(h.r||170)}
   const free=p=>p.room==='city'&&!!p.uid
   // The yard whose car a standing one is, if a tip told of it.
   const yardOf=(id,n,now)=>{const h=homeOf(id);if(!h?.stands)return null;for(const [k,g] of given)if(g.x!==undefined&&g.until>now&&Math.hypot(g.x-h.x,g.z-h.z)<R.yard&&g.n===n)return k;return null}
@@ -48,7 +56,7 @@ export function plateDesk({store,money,yards=()=>[],hunters=[],rideHome=()=>null
       if(q.town!==town){q.town=town;q.gift=null}
       let {read}=was,due=q.due===town
       for(const id of ids.slice(0,40)){
-        if(typeof id!=='string'||id.length>64||q.seen.has(carKey(id))||q.tokens<1||!near(p,id))continue
+        if(typeof id!=='string'||id.length>64||q.seen.has(carKey(id))||q.tokens<1||!near(p,id,now))continue
         const key=carKey(id);q.tokens--;q.seen.add(key);if(q.seen.size>4000)q.seen.delete(q.seen.values().next().value)
         recent.set(key,now)
         if(q.gift?.key===key){q.gift=null;continue} // there it is; whether they get the picture is up to them
@@ -57,7 +65,7 @@ export function plateDesk({store,money,yards=()=>[],hunters=[],rideHome=()=>null
       }
       if(q.gift&&q.gift.until<now){q.gift=null;due=true} // it drove off unread
       if(due&&!q.gift){
-        const fit=soon.slice(0,12).filter(id=>typeof id==='string'&&id.length<=64&&near(p,id)&&!q.seen.has(carKey(id))&&!given.has(carKey(id))&&now-(recent.get(carKey(id))??-1e12)>freshly)
+        const fit=soon.slice(0,12).filter(id=>typeof id==='string'&&id.length<=64&&near(p,id,now)&&!q.seen.has(carKey(id))&&!given.has(carKey(id))&&now-(recent.get(carKey(id))??-1e12)>freshly)
         if(fit.length){const key=carKey(fit[Math.floor(random()*fit.length)]);q.gift={key,until:now+holds};give(key,{n:was.n+1,until:now+5*60e3,for:p.uid},news);due=false}
       }
       q.due=due?town:null
@@ -66,7 +74,7 @@ export function plateDesk({store,money,yards=()=>[],hunters=[],rideHome=()=>null
     },
     // A picture of the car with this id.
     take(p,id,shown,now){
-      const town=free(p)&&R.townAt(p.x,p.z);if(!town||typeof id!=='string'||id.length>64||!near(p,id))return null
+      const town=free(p)&&R.townAt(p.x,p.z);if(!town||typeof id!=='string'||id.length>64||!near(p,id,now))return null
       const q=of(p,now),was=store.get(p.uid,town),yard=yardOf(id,shown,now),n=yard?given.get(yard).n:numberOf(id,now)
       if(was.n>=R.last)return {error:'Kõik numbrid on '+R.towns[town].inn+' käes'}
       if(n!==was.n+1)return {error:'See on '+R.three(n)+'. Otsid numbrit '+R.three(was.n+1)+'.'}

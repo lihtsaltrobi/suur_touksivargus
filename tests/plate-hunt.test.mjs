@@ -3,7 +3,11 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import * as R from '../public/plate-hunt-rules.js'
 import {plateOf} from '../public/plates-rules.js'
-import {plateBook,plateDesk,homeOf} from '../server/plate-hunt.mjs'
+import {plateBook,plateDesk,homeOf,busHome} from '../server/plate-hunt.mjs'
+import {drivenLine} from '../server/geo.mjs'
+import {running,point,vehicleId} from '../public/transit.js'
+import {tripAt} from '../public/transit-late.js'
+import {trailerId} from '../public/plates-rules.js'
 import {yardsOf,yardsFrom} from '../server/plate-yards.mjs'
 
 const T=R.towns.tallinn,at=(more={})=>({uid:'u1',room:'city',x:T.x,z:T.z,...more})
@@ -53,4 +57,15 @@ test('a tip names a yard, any of its cars that shows the number will do, and pri
 test('yards are small car parks of the towns with the nearest address',()=>{
   const list=yardsOf({'0,0':{b:[0,0,0,8,250,0]},'900,900':{b:[0,0,0,8,250,0]},'1,1':{b:[0,0,0,90,250,0]}},[['Näidise',0,0,T.x,T.z,'2 400 400|4 20 10']])
   assert.deepEqual(list,[{x:9,z:0,n:8,street:'Näidise 4'}])
+})
+test('B2362: trailers and buses count too, where they are; trams and departures that are not do not',()=>{
+  const now=Date.UTC(2027,0,1,10),k=desk(),d=k.make({random:()=>.9999,line:drivenLine,rideHome:id=>id==='haul-3'?{x:T.x,z:T.z}:null})
+  let bus=null;for(let i=0;i<400&&!bus;i++){const r=drivenLine(i);if(r?.mode!==1)continue;for(const n of running(r,now/1000)){const s=tripAt(r,n,now/1000),q=s&&point(r,s.d);if(q&&R.townAt(q.x,q.z)==='tallinn'){bus={id:'bus:'+vehicleId(r,n),x:q.x,z:q.z};break}}}
+  assert.ok(bus);const home=busHome(bus.id,drivenLine,now);assert.ok(Math.hypot(home.x-bus.x,home.z-bus.z)<1)
+  for(const id of ['bus:9999:1','bus:x','bus:1:1:1',bus.id.slice(4)])assert.equal(busHome(id,drivenLine,now),null,id)
+  let tram=0;while(drivenLine(tram)?.mode!==4)tram++
+  assert.equal(busHome('bus:'+vehicleId(drivenLine(tram),running(drivenLine(tram),now/1000)[0]),drivenLine,now),null)
+  const p=at(),near=at({x:bus.x,z:bus.z});d.read(p,[trailerId('haul-3'),trailerId(car(1)),trailerId('haul-4')],[],now);assert.equal(k.store.get('u1','tallinn').read,2)
+  d.read(near,[bus.id],[],now+1e3);assert.equal(k.store.get('u1','tallinn').read,3)
+  assert.match(d.take(near,bus.id,plateOf(bus.id).n,now+2e3).error,/Otsid numbrit 001/)
 })

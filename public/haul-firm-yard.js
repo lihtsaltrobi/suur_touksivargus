@@ -19,11 +19,14 @@ import {swing} from './venue-people.js'
 import {setExtras,slab} from './props-rules.js'
 import {toWorld,headIn} from './haul-rules.js'
 import {releaseMouse} from './input.js'
+import {alsoNear} from './near-cars.js' // B2362
+import {standId} from './car-wear-rules.js'
 import {toast} from './hud.js'
 import {G,w,p,ui,net,town,scene,outside,down,onFrame,onPrompt,ask,testApi,distance,floor,seldom} from './game.js'
 
 const U=16.2,spots=[8.5,18.5,28.5],BOARD={u:13.6,v:1.6} // the lane between the last dock and the fence
 const fascia={y:3.3,z:0,w:5.6,h:.6,both:true},stood=new Map(),sets=[]
+alsoNear((list,near)=>{for(const o of stood.values()){const {x,z}=o.position;if(near(x,z))list.push({o,type:'Rig',id:standId(x,z),long:5})}}) // their number plates
 const paint=c=>new T.Color(colourOf(c)).getHex()
 const plan=(g,b)=>!b||b.rest||!b.garages.includes(g)?[]:b.lorries.filter(l=>l.home===g).map((l,i)=>({...l,i,out:l.out??!!R.tripOf(b,l.i)})).filter(l=>!l.out)
 for(const g of R.garageKeys){

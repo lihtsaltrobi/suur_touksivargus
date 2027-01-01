@@ -9,11 +9,15 @@ import {parkedRow} from './parked-table.js' // B1982
 
 // Metres: how far a standing car is taken in, a driven one 30 more (it may come); through the binoculars a number is read from afar.
 export const reach=()=>G.bino?150:42
+// B2362: what has a number plate and is none of the above, as a lorry's trailer, is added by whoever draws it: fn(list, near(x, z, m more), owners).
+const more=[],plated=new Set([1,2,8]) // the buses, trolleybuses and coaches of the timetable; no trams, no trains
+export const alsoNear=fn=>{more.push(fn)}
 const list=[],owners=new Map(),sharedRides=sharedList('ride:')
 let next=0,wide=0,stamp=0
 // Counts the lists made: another number, another list.
 export const listed=()=>stamp
 // Each: {car} of the traffic, {q} standing in a tile, or {o, type, id, v, q: who drives} for an object of rides.js or sync.js.
+// B2362: long: how far an end of it may be from its middle (m), for what is no car; no stickers go on that.
 export function nearCars(){
   const far=reach()
   if(G.elapsed<next&&G.elapsed>=next-1&&far===wide)return list
@@ -32,6 +36,9 @@ export function nearCars(){
     const id=q===p?G.rideId:owners.get(q.id);if(!q.ride||!id||!by(q.x,q.z,far+30))continue
     const o=G.actors.get(q===p?'me':q.id);if(o)list.push({o,type:q.ride,id,v:q,wear:q.wear||0})
   }
+  // The nose of a bus is on its first section, its tail on the last.
+  for(const v of town.transit?.live||[])if(plated.has(v.kind)&&by(v.x,v.z,far+45)){const {parts}=v;for(let i=0;i<parts.length;i+=parts.length-1||1)list.push({o:parts[i],type:'bus'+v.body,id:'bus:'+v.id,long:9})}
+  for(const fn of more)fn(list,(x,z,r=5)=>by(x,z,far+r),owners)
   return list
 }
 export const untilNext=()=>next-G.elapsed

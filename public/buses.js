@@ -48,6 +48,7 @@ const flown={1:true,2:true,4:true} // B1535: the city's own buses, trolleybuses 
 export function coach(root,kind,ref,to,first,last,i=first?0:last?kinds[kind].sections-1:1){
   const k=kinds[kind],L=k.length,g=group(root),made=built(g,kind,i)
   if(made){
+    g.userData.b1027body=made.mesh // B2362: near-cars.js bodyOf, which would not know it while its doors are open
     g.userData.doors=doorsOn(made.mesh,'transit-doors-'+kind+'-'+i,()=>busDoors(kind,i,true),made.far)
     if(first)display(g,kind,ref,to)
     return g

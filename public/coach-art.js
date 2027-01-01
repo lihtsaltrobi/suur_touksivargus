@@ -128,7 +128,7 @@ export function build(root,ref,to){
   const dress=(front,rear)=>{for(const d of [-1,1])livery(shell,d,o);display(shell,ref+'  '+to,front,Math.PI);display(shell,ref+'  '+to,rear,0)}
   // B1821: from Blender (tools/blender/coach.py); the hand-built one below stands in until its file is there.
   const made=built(shell,8,0,{paint:purple,stripe:lime,glass:0x22303f},'-'+purple+'-'+lime)
-  if(made){g.userData.doors=doorsOn(made.mesh,'intercity-made-'+purple+'-'+lime,()=>coachDoors(true),made.far);dress(-L/2+.21,L/2-.03);return g}
+  if(made){g.userData.b1027body=made.mesh;g.userData.doors=doorsOn(made.mesh,'intercity-made-'+purple+'-'+lime,()=>coachDoors(true),made.far);dress(-L/2+.21,L/2-.03);return g}
   const body=group(shell)
   // Shell: hull, glass band, roof, lime stripes, bumpers.
   box(body,purple,0,1.17,0,2.55,1.5,L)

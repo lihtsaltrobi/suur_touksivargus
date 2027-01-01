@@ -17,6 +17,8 @@ import {toLocal,toWorld as onShip} from './ferry-rules.js'
 import {aid,vehicles,lockAngle} from './motion.js'
 import {inside} from './city.js'
 import {nearby} from './shoulder.js'
+import {alsoNear} from './near-cars.js' // B2362
+import {trailerId} from './plates-rules.js'
 import {knock} from './things.js'
 import {setExtras,slab} from './props-rules.js'
 import {say} from './vargamae-people.js'
@@ -63,6 +65,7 @@ function look(n){view.cam=n;view.on?.(n)}
 
 // ---- What the server says.
 export const others=new Map() // k → {rec: as told, s: where it is now, art, load}: every trailer near, one's own too
+alsoNear((list,near)=>{for(const [k,{art}] of others)if(art&&near(art.g.position.x,art.g.position.z,40))list.push({o:art.g,type:'haagis',id:trailerId('haul-'+k),long:14})}) // its number plate
 let solids=''
 function receive(m){
   if(Array.isArray(m.trailers)){

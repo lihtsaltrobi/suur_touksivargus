@@ -9,6 +9,8 @@ import {inside,floors} from './city.js'
 import * as sound from './sound.js'
 import {parking} from './rides.js'
 import {isHaul,hauling} from './haul-own.js' // B2113
+import {alsoNear} from './near-cars.js'
+import {trailerId} from './plates-rules.js'
 import {G,p,w,net,town,outside,camera,distance,floor,onFrame,onSetup,testApi,seldom,everybody} from './game.js'
 
 const held=new Map() // id → {s: where the trailer is, g: what is drawn}
@@ -43,6 +45,11 @@ onFrame(474,()=>{
   }
   for(const [id,o] of held)if(o.seen!==G.elapsed){dispose(o.g);held.delete(id)}
 })
+// B2362: for their number plates: a parked or one's own lorry's key is 'ride:' and its id, another player's 'p' and theirs.
+alsoNear((list,near,owners)=>{for(const [id,{type,g}] of held){
+  if(!near(g.position.x,g.position.z,40))continue
+  const lorry=id.startsWith('ride:')?id.slice(5):id[0]==='p'?owners.get(id.slice(1)):id;if(lorry)list.push({o:g,type:tow[type].body,id:trailerId(lorry),long:14})
+}})
 onSetup(()=>{
   // The rest of the traffic keeps its distance from a trailer too.
   town.movers.push(()=>G.trailers.flatMap(q=>q.pieces))

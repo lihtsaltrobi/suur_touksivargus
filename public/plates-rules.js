@@ -31,19 +31,31 @@ const wide=.066,gap=.022,start=.046,edge=(size[0]-start-6*wide-gap)/2
 export const slots=[[0,start,0],[start,start+edge,7]]
 for(let i=0;i<6;i++){const x=start+edge+i*wide+(i>2?gap:0);if(i===3)slots.push([x-gap,x,7]);slots.push([x,x+wide,i+1])}
 slots.push([slots.at(-1)[1],size[0],7])
-// The seven cells of a plate as two numbers for the shader: digits, letters.
-export const packed=q=>[q.n,cellOf(q.l[0])*4096+cellOf(q.l[1])*64+cellOf(q.l[2])]
+// B2362: a motorcycle's, nearly square: the digits over the letters. The same ten strips in the same order, each: [from, to, lower edge, upper edge].
+export const small=new Set(['Moto','Sidecar']),smallSize=[.18,.118]
+const row=smallSize[1]/2,own=.039,first=.036,side=(smallSize[0]-3*own)/2
+export const smallSlots=slots.map(([,,which],i)=>{
+  const top=which<4||i===5,x=which===0?[0,first]:which<4?[first+(which-1)*own,first+which*own]:which<7?[side+(which-4)*own,side+(which-3)*own]:i===1?[0,side]:i===5?[first+3*own,smallSize[0]]:[smallSize[0]-side,smallSize[0]]
+  return [...x,top?row:0,top?2*row:row]
+})
+// As wide as a long plate whose letters are as large: for whoever asks how well it is read.
+export const smallReads=size[0]*row/size[1]
+// A trailer has a number of its own, made from the lorry's id.
+export const trailerId=id=>carKey(id)+'+h',lorryOf=id=>id.replace(/\+h$/,'')
+// The seven cells of a plate as two numbers for the shader: digits (1000 more: in two rows), letters.
+export const packed=(q,two=false)=>[q.n+(two?1000:0),cellOf(q.l[0])*4096+cellOf(q.l[1])*64+cellOf(q.l[2])]
 
 // ---- Where a car's plates are: the models have them as empty white sheets of about half a metre by ten centimetres at either end.
 // pos, color: of the baked shape; index: or none. Gives [{x, y, z, w, h, way: -1 the front, 1 the rear, lean: how far z goes with a metre up}].
 const white=[1,.947,.807] // 0xfff9e9 in linear light
-export function platesIn(pos,color,index=null){
-  const n=index?index.length:pos.length/3,at=index?i=>index[i]:i=>i,up=[],key=new Map(),tris=[]
+// two: a motorcycle's small one is looked for, which it has at the rear only.
+export function platesIn(pos,color,index=null,two=false){
+  const n=index?index.length:pos.length/3,end=two?.8:1,at=index?i=>index[i]:i=>i,up=[],key=new Map(),tris=[]
   const root=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i}
   const id=v=>{const k=Math.round(pos[v*3]*500)+','+Math.round(pos[v*3+1]*500)+','+Math.round(pos[v*3+2]*500);let i=key.get(k);if(i===undefined){key.set(k,i=up.length);up.push(i)}return i}
   for(let i=0;i<n;i+=3){
     const a=at(i),b=at(i+1),c=at(i+2),za=pos[a*3+2]
-    if(za>-1&&za<1||Math.abs(color[a*3+1]-white[1])>.02||Math.abs(color[a*3+2]-white[2])>.02)continue
+    if(za>-end&&za<end||Math.abs(color[a*3+1]-white[1])>.02||Math.abs(color[a*3+2]-white[2])>.02)continue
     const r=color[a*3];if(Math.abs(r-2*Math.floor(r*.5)-white[0])>.02&&Math.abs(r-white[0])>.02)continue
     // Facing the front or the rear.
     const ux=pos[b*3]-pos[a*3],uy=pos[b*3+1]-pos[a*3+1],uz=pos[b*3+2]-za,vx=pos[c*3]-pos[a*3],vy=pos[c*3+1]-pos[a*3+1],vz=pos[c*3+2]-za
@@ -57,7 +69,7 @@ export function platesIn(pos,color,index=null){
   }
   const out=[]
   for(const b of boxes.values()){
-    const w=b.x1-b.x0,h=b.y1-b.y0;if(w<.42||w>.6||h<.075||h>.14)continue
+    const w=b.x1-b.x0,h=b.y1-b.y0;if(two?w<.15||w>.24||h<.08||h>.16||b.list[1]<0:w<.42||w>.6||h<.075||h>.14)continue
     // z over y, a straight line through its corners; then forward until no corner stands before it.
     const m=b.list.length/2,way=b.list[1]<0?-1:1;let sy=0,sz=0,yy=0,yz=0
     for(let i=0;i<b.list.length;i+=2){sy+=b.list[i];sz+=b.list[i+1]}sy/=m;sz/=m
