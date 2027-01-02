@@ -226,7 +226,7 @@ export const things=[
     steps:['Leia Treener Välk Otepäält või Tartust ({E}).','Vali superhüpe, välkjooks või kilbinahk.'],docs:[],files:['powers.js','powers-rules.js'],tried:{press:['Treener Välk']}},
 
   // ---- Music and crowds.
-  {id:'band',group:'melu',title:'Oma bänd',line:'Kitarr, bass, trummid ja klahvid. Kuulajaid kohe ei lubata.',plugin:'band',
+  {id:'band',group:'melu',title:'Oma bänd',line:'Kitarr, bass, trummid ja süntesaator. Kuulajaid kohe ei lubata.',plugin:'band',
     steps:['Mine Prooviruumi ja võta pill ({E}).','Alusta lugu ja mängi numbreid rütmis.','Sõbrad võtavad teised pillid.'],docs:[],files:['plugins/band/index.js'],tried:{room:'band'}},
   {id:'triinu',group:'melu',title:'Triinu baar',line:'Teeäärne baar Rimmi külas, kus pidu ei lõpe kunagi.',plugin:'bar',
     steps:['Sõida Võrumaale Rimmi külla.','Mine sisse, tantsi või osta jook ({E}).'],docs:[],files:['plugins/bar/index.js'],tried:{room:'bar'}},
@@ -341,7 +341,7 @@ export const things=[
 
   // ---- Trouble.
   {id:'politsei',group:'jama',title:'Põgene politsei eest',line:'Rohkem tähti, rohkem autosid. Kasuta nurki ja väravaid.',steps:['Tee pahandust, kuni tähed süttivad.','Kao silmist ja oota, kuni tähed kustuvad.','Kinni jäädes rabele käeraudadest lahti.'],docs:['docs/police.md'],files:['police-play.js','chase.js','cuffs.js','record.js'],tried:{deed:['crime','arrest'],did:'police'}},
-  {id:'rusikad',group:'jama',title:'Rusikavõitlus',line:'Löö, tõrju ja tee jalahoop. Vabandada saab pärast.',steps:['Pane relv ära: {0}.','Hiir või suur nupp lööb, {Z} tõrjub.'],docs:[],files:['melee.js','fists.js'],tried:{did:'npc'}},
+  {id:'rusikad',group:'jama',title:'Rusikavõitlus',line:'Löö, tõrju ja tee jalahoop. Vabandada saab pärast.',steps:['Pane relv ära: {0}.','Löömine: {hit}. Tõrje: {Z}.'],docs:[],files:['melee.js','fists.js'],tried:{did:'npc'}},
   {id:'relvapood',group:'jama',title:'Relvapood',line:'Püstolist snaiprini. Kviitungit ei anta.',at:[...all(gunShops,q=>q.name),shop('alma')],
     steps:['Mine relvapoodi ({E}).','Osta relv, padrunid või granaat.','Relva vahetab {1}–{4}.'],docs:[],files:['gear.js','gear-rules.js','weapons.js','weapons-play.js','service-places.js'],tried:{sent:['gear.buy']}},
   {id:'muukimine',group:'jama',title:'Muugi lukk lahti',line:'Ärimees Kõrvits hoiab raha raamatu vahel. Sina seda ei tea.',at:flats.map(f=>spot(f.door,f.name)),

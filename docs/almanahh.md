@@ -37,6 +37,7 @@ Selle faili kirjutab `node tools/almanac.mjs` mängu enda tabelitest. Ära muuda
 | F | Rulahoovis | Y / △ | F |
 | T | jalgsi | X / □ | kollane nupp |
 | 0 | jalgsi | ▲ / ▲ | relvanupp |
+| hit | jalgsi | RT / R2 | suur nupp |
 | Z | jalgsi | ▶ / ▶ | Löö, hoia all |
 | 1 | jalgsi | LB-ratas / L1-ratas | relvanupp |
 
@@ -455,7 +456,7 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
 
 - **Põgene politsei eest.** Tee pahandust, kuni tähed süttivad. Kao silmist ja oota, kuni tähed kustuvad. Kinni jäädes rabele käeraudadest lahti.
   Kood: police-play.js chase.js cuffs.js record.js. Loe: police.md.
-- **Rusikavõitlus.** Pane relv ära: 0. Hiir või suur nupp lööb, Z tõrjub.
+- **Rusikavõitlus.** Pane relv ära: 0. Löömine: hiir. Tõrje: Z.
   Kood: melee.js fists.js.
 - **Relvapood.** Kus: Relvapood, Tallinn (-943, -1541); Padrunipunker · relvad Balti jaama turul, Tallinn (-16, -276); Alma äri, Tallinn (229, -327). Mine relvapoodi (E). Osta relv, padrunid või granaat. Relva vahetab 1–4.
   Kood: gear.js gear-rules.js weapons.js weapons-play.js.

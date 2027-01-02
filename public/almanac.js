@@ -13,7 +13,7 @@ import {missions as played} from './missions.js'
 import {groups as tries,things} from './almanac-list.js'
 
 // ---- Keys as the device has them, from the tables the game itself plays by: the controller's (pad-street-rules.js) and the
-// buttons a phone shows (touch-rules.js). A key stands in the steps as {E}, {seat:K} or, in a room with keys of its own, {skate:Q}.
+// buttons a phone shows (touch-rules.js). A key stands in the steps as {E}, {seat:K} or, in a room with keys of its own, {skate:Q}; {hit} strikes.
 const key=/\{(?:([a-z]+):)?([^}]+)\}/g
 const hinted={foot:'EKTU',drive:'EU'} // what the yellow hint asks for there, so X or the yellow button does it
 const shown={ // what a player has or does in each state, for the buttons it brings
@@ -23,7 +23,8 @@ const shown={ // what a player has or does in each state, for the buttons it bri
 const byHand={W:'pulk ette',S:'pulk taha',Shift:'pulk lõpuni ette',0:'relvanupp',1:'relvanupp',4:'relvanupp',Z:'Löö, hoia all'}
 const shownButton=(code,mode)=>{const {main,chips,more}=layout(shown[mode]||shown.foot);return [...main,...chips,...more].find(b=>b.key===code)?.label.replace(/\u00ad| \d+$/g,'')}
 export function keyOf(k,mode='foot',device='keys',xbox=true){
-  if(Object.hasOwn(rooms,mode))return device==='pad'?roomMark(mode,k,xbox)||keyOf(k,'foot',device,xbox):k==='Space'?keyOf(k,'foot',device):k
+  if(Object.hasOwn(rooms,mode))return device==='pad'?roomMark(mode,k,xbox)||keyOf(k,'foot',device,xbox):k.length>1?keyOf(k,'foot',device):k
+  if(k==='hit')return device==='pad'?mark(B.r2,xbox):device==='touch'?'suur nupp':'hiir'
   const hint=k==='E'||!!hinted[mode]?.includes(k)
   if(device==='pad')return hint?mark(B.square,xbox):streetMark(mode,k,{xbox})||(k==='E'?mark(B.square,xbox):mark(B.l1,xbox)+'-ratas')
   if(device==='touch')return hint?'kollane nupp':shownButton(keyCode(k),mode)||byHand[k]||'⋯'
