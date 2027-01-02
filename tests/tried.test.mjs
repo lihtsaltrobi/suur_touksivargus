@@ -41,6 +41,8 @@ test('the cues are names the game has',()=>{
     if(t.tried.did)assert.ok(counted.includes(t.tried.did),t.id+': no count '+t.tried.did)
     assert.ok(!t.tried.near||t.at||t.plugin,t.id+': near what?')
   }
+  const press=things.flatMap(t=>(t.tried.press||[]).map(l=>[t.id,l])) // a hint marks one thing: 'Istu' was every car and bench
+  for(const [a,l] of press)for(const [b,m] of press)assert.ok(a===b||!m.startsWith(l),a+' is marked by the hint of '+b+': '+m)
   for(const [id,,i] of groups)assert.ok(icons[i],id+': no icon '+i)
 })
 test('three to try next: near ones first, one of a group, nothing tried',()=>{

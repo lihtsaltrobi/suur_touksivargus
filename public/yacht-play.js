@@ -13,7 +13,7 @@ import {heading} from './bench-rules.js'
 import {ready} from './vessel-model.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,onFrame,onUi,onKey,onPrompt,onSetup,ask,testApi,p,w,net,camera,down,phoneApp,seldom} from './game.js'
+import {G,onFrame,onUi,onKey,onPrompt,onSetup,ask,testApi,p,w,net,camera,down,phoneApp,seldom,doHint} from './game.js'
 
 const mine=id=>!!shared.view()?.crafts?.some(c=>c.id===id)
 const send=o=>net.online?net.send({yacht:o}):toast('Ühendus puudub')
@@ -163,7 +163,7 @@ onPrompt(169.4,()=>{
 onKey(26.4,e=>{
   if(!G.wheel||e.code==='Digit8'||e.code==='KeyB')return
   G.keys.add(e.code)
-  if(e.code==='KeyE'&&G.action){e.preventDefault();G.action.fn()}
+  if(e.code==='KeyE'&&G.action){e.preventDefault();doHint()}
   return true
 })
 onFrame(306.5,()=>{

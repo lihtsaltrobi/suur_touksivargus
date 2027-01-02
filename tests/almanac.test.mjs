@@ -47,7 +47,10 @@ test('the entries are whole: ids once, a group, a short line, steps, files and d
   for(const e of all())assert.ok(every.some(g=>g[0]===e.group),e.id+' has no group')
 })
 test('a prompt that marks an entry is still in the code',()=>{
-  for(const t of things)for(const label of t.tried.press||[])assert.ok(t.files.some(f=>read('public/'+f).includes(label))||readdirSync(new URL('public',root)).some(f=>f.endsWith('.js')&&f!=='almanac-list.js'&&read('public/'+f).includes(label)),t.id+': no prompt „'+label+'“')
+  const all=readdirSync(new URL('public',root)).filter(f=>f.endsWith('.js')&&f!=='almanac-list.js').map(f=>read('public/'+f))
+  // whole, or put together there: 'Osta pilet · '+band, 'Istu'+(view?' · '+view:' pingile')
+  const there=(s,label)=>s.includes(label)||s.includes(label.replace(/ · .*$/,' · '))||s.includes("'"+label.replace(/ · .*$/,'')+"'")
+  for(const t of things)for(const label of t.tried.press||[])assert.ok(t.files.some(f=>there(read('public/'+f),label))||all.some(s=>there(s,label)),t.id+': no prompt „'+label+'“')
 })
 test('the files of jobs and areas exist',()=>{
   const there=f=>has('public/'+f)||has(f)

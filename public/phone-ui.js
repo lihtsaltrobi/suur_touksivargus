@@ -194,9 +194,10 @@ export function row({lead:l,title,sub,value,under,fn,cls=''}){
   if(fn){r.type='button';r.onclick=fn}
   return r
 }
-// B2457: what to do, step by step, each [text or {key}…]: a key of the device stands as a cap. And a choice of pictures with a word under each,
+// B2457: what to do, step by step, each [text or {key}…]: a key of the device stands as a cap (no kbd: gamepad.js puts its own
+// marks in those). And a choice of pictures with a word under each,
 // two beside each other: items {id, icon, name, sub}.
-export const steps=(...all)=>el('ol','ph-how',...all.map(s=>el('li','',el('span','',...s.map(q=>typeof q==='string'?q:el('kbd','',q.key))))))
+export const steps=(...all)=>el('ol','ph-how',...all.map(s=>el('li','',el('span','',...s.map(q=>typeof q==='string'?q:el('i','ph-key',q.key))))))
 export const picks=(items,pick)=>el('div','ph-picks',...items.map(q=>keyed(press('',()=>pick(q.id),lead(q.icon),el('b','',q.name),q.sub&&el('small','',q.sub)),'pick:'+q.id)))
 export const list=(...rows)=>el('div','ph-list',...rows)
 // B2361: says what will be here and how it gets here; do is the button that gets it here, where there is one.

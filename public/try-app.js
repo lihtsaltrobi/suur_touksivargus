@@ -23,6 +23,8 @@ export function page(box,{things,groups}){
   }
   const line=(r,had,withGroup)=>keyed(row({lead:groups.find(g=>g[0]===r.t.group)[2],title:r.t.title,sub:[far(r),withGroup?'':r.t.needs&&'vaja '+r.t.needs].filter(Boolean).join(' · ')||r.t.line,
     value:had.has(r.t.id)?el('span','ph-done',icon('check')):null,fn:()=>go(r.t,group)}),'thing:'+r.t.id)
+  // The keys stand as caps, so the brackets the text has round them go.
+  const capped=(s,mode)=>parts(s.replace(/\((\{[^}]+\})\)/g,'$1'),mode,device(),pad.xbox)
   function show(r){
     phoneApp.close(false)
     if(w.trip?.choose){w.trip.load?.();w.trip.choose({kind:'place',name:r.q.label||r.t.title,x:r.q.x,z:r.q.z})}else w.destination={x:r.q.x,z:r.q.z,label:r.t.title}
@@ -30,7 +32,7 @@ export function page(box,{things,groups}){
   }
   const one=(r,had)=>[
     card(row({title:r.t.title,sub:r.t.line,value:had.has(r.t.id)?el('span','ph-done',icon('check')):null,cls:'whole'}),
-      steps(...r.t.steps.map(s=>parts(s,r.t.mode,device(),pad.xbox))),
+      steps(...r.t.steps.map(s=>capped(s,r.t.mode))),
       (r.q||r.t.needs)&&facts(r.q&&['Kaugus',far(r)],r.q?.label&&['Koht',r.q.label],r.t.needs&&['Vaja',r.t.needs]),
       r.q&&actions(keyed(button('Näita kaardil',()=>show(r),'go','route'),'show:'+r.t.id)))]
   const some=(l,had)=>[list(...l.map(near).sort((a,b)=>had.has(a.t.id)-had.has(b.t.id)||a.d-b.d).map(r=>line(r,had)))]
@@ -49,7 +51,7 @@ export function page(box,{things,groups}){
     sig=now
     redraw(box,...thing?one(near(thing),had):group?some(byGroup.get(group),had):all(had))
   }
-  return {draw,title:()=>thing?nameOf(thing.group):group?nameOf(group):'',
+  return {draw,home(){thing=null;group=sig=''},title:()=>thing?nameOf(thing.group):group?nameOf(group):'',
     back(){if(thing)go(null,group,'thing:'+thing.id);else if(group)go(null,'','pick:'+group);else return false;return true},
     at:()=>({group,thing:thing?.id||null})}
 }

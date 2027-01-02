@@ -254,7 +254,7 @@ Kui juhist pole, mine ukse juurde ja vajuta E. Loe: jobs.md.
 - **Oma kopter.** Kus: Kopteriõu Vurr, Tallinn (3823, 2264). Mine lennujaama platsile Kopteriõue. Istu sisse ja vaata ringi (E). Proovi või osta (F). Oma kopteri kutsub telefon: Sõidukid.
   Kood: heli-yard.js sale-yard.js craft-types.js salon-drive.js ja heli-yard-lines.js. Loe: salon.md.
 
-## Merel ja saartel
+## Merel
 
 - **Praamiga saarele.** Kus: Praamisadam · Virtsu, Virtsu alevik, Pärnumaa (-70271, 96300); Praamisadam · Kuivastu, Kuivastu küla, Saaremaa (-76901, 96461); Praamisadam · Rohuküla, Rohuküla, Läänemaa (-74927, 59343) ja veel 5. Hiiumaale ja Vormsile Rohukülast, Saaremaale Virtsust, Kihnu Munalaiust. Osta sadamas pilet putkast või automaadist (E). Oota oma rida. Kui lastakse, mine või sõida rampi mööda peale. K kerib teisele kaldale. Vaja: €3 jala, €10 autoga.
   Kood: ferry.js ferry-rules.js ferry-harbour.js ferry-queue.js ja ferry-*.js. Loe: ferries.md.
@@ -329,7 +329,7 @@ Kui juhist pole, mine ukse juurde ja vajuta E. Loe: jobs.md.
 - **Supervõime pudelist.** Kus: Treener Välk, Otepää, Valgamaa (105653, 151313); Treener Välk, Tartu, Tartumaa (117050, 116225). Leia Treener Välk Otepäält või Tartust (E). Vali superhüpe, välkjooks või kilbinahk. Vaja: €15.
   Kood: powers.js powers-rules.js. Loe: README B1042.
 
-## Muusika ja melu
+## Melu
 
 - **Oma bänd.** Kus: Prooviruum, Tallinn (-114, -224). Mine Prooviruumi ja võta pill (E). Alusta lugu ja mängi numbreid rütmis. Sõbrad võtavad teised pillid.
   Kood: plugins/band/index.js.
@@ -483,7 +483,7 @@ Kui juhist pole, mine ukse juurde ja vajuta E. Loe: jobs.md.
 - **Maksa laksumaks.** Vaata telefonist Pank › e-Laks, palju sa võlgu oled. Maksa seal või räägi ametnikuga (E).
   Kood: elaks.js laks-officer.js laks-job.js. Loe: README B2135.
 
-## Koos teistega
+## Kambas
 
 - **Brigaad.** Ava telefonis Inimesed › Brigaad. Kutsu lähedal olev mängija. Alustage koos missiooni kaardilt.
   Kood: party.js party-rules.js perks.js. Loe: missions.md.
@@ -533,7 +533,7 @@ Iga mängulisa on üks moodul, mis haagib end faili game.js konksudele; kogu loe
 | Uus lisa, tööjaotus, testid | tests/, dev/, tools/ | contributing.md, ai-workflow.md, tour.md, screenshots.md, draws.md, solids.md |
 | Server ja salvestus | server.mjs, server/state.mjs, server/msg/, net.js, progress-rules.js, progress.js, name-store.js | play-time.md |
 | Kaart ja teekond | big-map.js, spots.js, trip.js, trip-rules.js, mission-starts.js | places.md, middle-level.md, far-country.md |
-| Linn: majad, teed, maastik | city.js, townhouse.js, road-art.js, facades.js, server/ | roads.md, roads-etak.md, gravel.md, highways.md, city-model-bridges.md, stations.md, indoor-plans.md, lifts.md |
+| Linn: majad, teed, maastik | city.js, townhouse.js, road-art.js, facades.js, server/ | roads.md, road-section.md, roads-etak.md, gravel.md, highways.md, city-model-bridges.md, stations.md, indoor-plans.md, lifts.md |
 | Liiklus ja sõidukid | road-art.js, motion.js, rides.js, car-models.js, seats.js | driving.md, car-list.md, blender-models.md |
 | Inimesed ja jutud | folk.js, chats.js, talk.js, voice.js | street-people.md, news-talk.md |
 | Liikumine ja füüsika | movement.js, melee.js, airborne-rules.js, fall-core.js | physics.md, physics-core.md |

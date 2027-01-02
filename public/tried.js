@@ -63,7 +63,7 @@ onSetup(()=>{
   w.events.addEventListener('deed',e=>hear('deed '+e.detail.kind))
   ;({box}=mount('proovi','Mida proovida'))
   phoneApp.addApp('proovi',{title:'Mida proovida',el:box,page:()=>page?.title()||'Mida proovida',back:()=>page?.back()||false,show(on){
-    if(!on)return
+    if(!on)return page?.home()
     load();phoneApp.mark('proovi',0)
     if(!state.open){state={...state,open:true};save()}
     if(page)page.draw();else fetchAll()

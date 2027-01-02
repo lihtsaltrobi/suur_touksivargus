@@ -54,7 +54,7 @@ import {venue as techno} from './techno-rules.js'
 import {club} from './concerts.js'
 import {site as rap,hours as rapHours} from './rap-rules.js'
 import {centre as standup} from './standup-rules.js'
-import {gateIn as stadium} from './stadium-rules.js'
+import {gateIn as stadium,band} from './stadium-rules.js'
 import {spots as tv} from './tv-rules.js'
 import {world as anne} from './anne-beach-rules.js'
 import {centre as kaarsild} from './kaarsild-rules.js'
@@ -96,15 +96,15 @@ const craft=k=>({p})=>!!p.heli&&(p.heli.k||0)===k
 
 // [id, its name, its icon in phone-ui.js]
 export const groups=[
-  ['liiklus','Sõida','car'],['ohk','Lenda','heli'],['meri','Merel ja saartel','boat'],['loodus','Loodus','explorer'],['sport','Sport','run'],
-  ['melu','Muusika ja melu','play'],['linn','Linnas','city'],['raha','Kodu ja raha','house'],['jama','Pahandused','jouk'],['koos','Koos teistega','friends']
+  ['liiklus','Sõida','car'],['ohk','Lenda','heli'],['meri','Merel','boat'],['loodus','Loodus','explorer'],['sport','Sport','run'],
+  ['melu','Melu','play'],['linn','Linnas','city'],['raha','Kodu ja raha','house'],['jama','Pahandused','jouk'],['koos','Kambas','friends']
 ]
 
 export const things=[
   // ---- Getting about.
   {id:'kaaperdus',group:'liiklus',title:'Võõras auto',line:'Iga auto on sinu oma, kui omanik parasjagu ei vaata.',
     steps:['Mine pargitud auto kõrvale ja vajuta {E}. Seisev auto on kohe sinu.','Liikluses: astu seisva auto juhiukse juurde ja vali „Varasta auto“ ({E}).','Juht võib vastu hakata ja pealtnägija helistab politseisse.'],
-    docs:[],files:['rides.js','ride-name-rules.js','carjack.js','carjack-rules.js'],tried:{press:['Varasta auto','Istu autosse'],went:{auto:200}}},
+    docs:[],files:['rides.js','ride-name-rules.js','carjack.js','carjack-rules.js'],tried:{press:['Varasta auto','Istu autosse','Istu taksosse'],went:{auto:200}}},
   {id:'ratas',group:'liiklus',title:'Tõuks ja ratas',line:'Linna kiireim viis ummikust mööda. Kiiver on soovituslik.',
     steps:['Leia kõnniteelt tõuks või jalgratas.','Vajuta {E} ja sõida. Maha saab sama nupuga.'],docs:['docs/driving.md'],files:['rides.js','cycle.js','motion.js'],tried:{is:rides('Bolt','Kick','Bike','Cargo'),went:{ratas:200}}},
   {id:'buss',group:'liiklus',title:'Buss, tramm ja troll',line:'Päris liinid ja päris peatused. Piletitädi on ka päris.',
@@ -156,7 +156,7 @@ export const things=[
   // ---- The sea and the islands.
   {id:'praam',group:'meri',title:'Praamiga saarele',line:'Hiiumaa, Saaremaa, Vormsi või Kihnu. Pardal on pallimeri ja pirukad.',needs:'€3 jala, €10 autoga',at:all(berths,q=>'Praamisadam · '+q.name),
     steps:['Hiiumaale ja Vormsile Rohukülast, Saaremaale Virtsust, Kihnu Munalaiust.','Osta sadamas pilet putkast või automaadist ({E}).','Oota oma rida. Kui lastakse, mine või sõida rampi mööda peale.','{K} kerib teisele kaldale.'],docs:['docs/ferries.md'],files:['ferry.js','ferry-rules.js','ferry-harbour.js','ferry-queue.js'],
-    tried:{press:['Osta pilet ','Osta praamipilet pardal'],is:({p})=>!!p.sea}},
+    tried:{press:['Osta praamipilet pardal'],is:({p})=>!!p.sea}},
   {id:'praamielu',group:'meri',title:'Elu praamil',line:'Lase kaptenilt laeva pasunat või hüppa pallimerre.',at:all(berths,q=>'Praamisadam · '+q.name),
     steps:['Sõida praamiga.','Käi pardal ringi: reeling, kiiker, pallimeri, kapteni sild.','Koputa kaptenisillal ja räägi kapteniga ({E}).'],docs:['docs/ferries.md'],files:['ferry-life.js','ferry-life-rules.js','ferry-life-art.js'],
     tried:{press:['Hüppa pallimerre','Lase laeva pasunat','Viska kajakatele saia','Vaata kiikriga merele','Toetu reelingule']}},
@@ -190,7 +190,7 @@ export const things=[
 
   // ---- Nature.
   {id:'matkarada',group:'loodus',title:'Matkarajad',line:'Seitse päris rada: rabad, Nõmme nõlv ja Sääretirp.',at:trails.map(t=>spot(t.head,t.name)),
-    steps:['Mine raja algusesse ja loe rajatahvlit ({E}).','Kõnni rada läbi. Käidud osa jääb meelde.','Ära astu laudteelt kõrvale.'],docs:['docs/hikes.md'],files:['hike.js','hike-rules.js','hike-list.js','hike-ground.js','hike-art.js','hike-plants.js'],tried:{press:['Loe rajatahvlit','Loe tahvlit']}},
+    steps:['Mine raja algusesse ja loe rajatahvlit ({E}).','Kõnni rada läbi. Käidud osa jääb meelde.','Ära astu laudteelt kõrvale.'],docs:['docs/hikes.md'],files:['hike.js','hike-rules.js','hike-list.js','hike-ground.js','hike-art.js','hike-plants.js'],tried:{press:['Loe rajatahvlit']}},
   {id:'zoopark',group:'loodus',title:'Loomaaed',line:'Jääkarust kaljukitseni. Pilet on odavam kui inspektor.',at:spot(zoo,'Tallinna loomaaed'),
     steps:['Osta väravas pilet ({E}).','Vaata plaani ja loe tahvleid.','Söötmise ajad on plaanil.'],docs:['docs/zoo.md'],files:['zoo.js','zoo-rules.js','zoo-place.js','zoo-build.js'],tried:{sent:['zoo.o=ticket'],press:['Vaata loomaaia plaani']}},
   {id:'kassikoer',group:'loodus',title:'Silita kassi',line:'Iga kass ja koer linnas lubab. Mõni nõuab.',steps:['Leia tänavalt kass või koer.','Mine lähedale ja vajuta {E}.'],docs:[],files:['petting.js','animals.js'],tried:{press:['Paita kassi','Paita koera']}},
@@ -236,7 +236,7 @@ export const things=[
   {id:'rapiduell',group:'melu',title:'Räpiduell Linnahallis',line:'Vasta räpparile laval. Publik hääletab.',at:spot(rap,'Linnahalli ees'),needs:'linna kell '+rapHours.join(' või '),
     steps:['Tule õigel tunnil Linnahalli ette.','Ela kaasa ja hääleta ({E}).','Kui lava on vaba, astu ise üles.'],docs:[],files:['rap.js','rap-rules.js'],tried:{press:['Astu lavale','Ela kaasa','Hääleta võitja poolt']}},
   {id:'noep',group:'melu',title:'Staadionikontsert',line:'NOEP Lilleküla staadionil. Värav avatakse kell 19, pill algab 20.',needs:'€25, linna kell 19 kuni 24',at:spot(stadium,'Lilleküla staadion'),
-    steps:['Tule õhtul staadioni väravasse.','Osta pilet ({E}) ja mine lava ette.'],docs:[],files:['stadium.js','stadium-rules.js'],tried:{press:['Osta pilet · ']}},
+    steps:['Tule õhtul staadioni väravasse.','Osta pilet ({E}) ja mine lava ette.'],docs:[],files:['stadium.js','stadium-rules.js'],tried:{press:['Osta pilet · '+band]}},
   {id:'helmi',group:'melu',title:'Helmi Neoon Raplas',line:'Ööklubi kontsert iga tunni kolmveerandil. Kolm minutit kurbust.',at:spot(club,'Ööklubi Madhouse, Rapla'),
     steps:['Sõida Raplasse ööklubisse ({E}).','Kontsert algab iga tunni 45. minutil.'],docs:[],files:['concerts-play.js','concerts.js'],tried:{near:14}},
   {id:'techno',group:'melu',title:'Hard techno Tulikal',line:'Uks on kinni, aga tänav tantsib. Sina ka.',at:spot(techno,'Tulika 9/11'),
@@ -254,7 +254,7 @@ export const things=[
 
   // ---- In town.
   {id:'kaubanduskeskus',group:'linn',title:'Viru keskus',line:'Neli korrust, eskalaatorid ja lift, kuhu kunagi ei mahu.',at:spot({x:1226.3,z:172.4},'Viru keskus'),
-    steps:['Mine uksest sisse ({E}).','Vaata korruste plaani.','Poodi saab lihtsalt sisse jalutada.'],docs:['docs/lifts.md','docs/indoor-plans.md'],files:['mall.js','mall-rules.js','mall-lift.js','malls.js'],tried:{press:['Korruste plaan','Kutsu lift','Istu pingile']}},
+    steps:['Mine uksest sisse ({E}).','Vaata korruste plaani.','Poodi saab lihtsalt sisse jalutada.'],docs:['docs/lifts.md','docs/indoor-plans.md'],files:['mall.js','mall-rules.js','mall-lift.js','malls.js'],tried:{press:['Korruste plaan'],near:60}},
   {id:'riided',group:'linn',title:'Uued riided',line:'Dressid, kleit või talvemantel. Peegel ei valeta.',plugin:'boutique',
     steps:['Mine riidepoodi.','Proovi riideid ({E}).'],docs:[],files:['plugins/boutique/index.js','shop-rooms.js','appearance.js'],tried:{press:['Proovi riideid'],room:'boutique'}},
   {id:'juuksur',group:'linn',title:'Juuksur',line:'Uus soeng viie minutiga. Kahetseda saab kauem.',at:spot({x:0,z:0},'Industry62 maja'),
@@ -282,7 +282,7 @@ export const things=[
     steps:['Mine Tervisekassa ukse juurde.','Anna Mirjamile intervjuu ({E}).'],docs:[],files:['tv.js','tv-rules.js'],tried:{near:5}},
   {id:'eksam',group:'linn',title:'Viktoriin ja eksam',line:'Inimkonna viimane eksam. Kümme küsimust ja kohe süda paha.',steps:['Mine ükskõik millise kooli ukse juurde.','Vali viktoriin või eksam ({E}).'],docs:[],files:['exam.js','exam-rules.js','prompts.js'],tried:{press:['Sisene kooli']}},
   {id:'graffiti',group:'linn',title:'Graffiti',line:'Värvi sein ära, enne kui naaber akna avab.',steps:['Seisa maja seina ees ja vajuta {T}.','Joonista ja salvesta.','Teised näevad seda ka.'],docs:[],files:['graffiti.js','prompts.js'],tried:{press:['Graffiti']}},
-  {id:'pink',group:'linn',title:'Istu pingile',line:'Mitte midagi tegemine on ka tegemine.',steps:['Leia pink, soovitavalt vaatega.','Istu maha ({E}).'],docs:[],files:['benches.js','bench-rules.js'],tried:{press:['Istu']}},
+  {id:'pink',group:'linn',title:'Istu pingile',line:'Mitte midagi tegemine on ka tegemine.',steps:['Leia pink, soovitavalt vaatega.','Istu maha ({E}).'],docs:[],files:['benches.js','bench-rules.js'],tried:{press:['Istu pingile','Istu · ']}},
   {id:'tervisepunkt',group:'linn',title:'Tervisepunkt Kajakas',line:'Koplis seotakse haavad kinni ilma küsimusteta.',at:spot(healthPoint,healthPoint.name),
     steps:['Mine haavatuna Kopli tervisepunkti.','Räägi õega ({E}).'],docs:[],files:['health-point.js','health-point-rules.js'],tried:{near:5}},
   {id:'hommikuring',group:'linn',title:'Arendajate hommikuring',line:'Kaheksa inimest, kohvitassid ja „eile ma tegin…“.',at:spot(standup,'Kontori ees'),
@@ -330,11 +330,11 @@ export const things=[
   {id:'laevatehas',group:'raha',title:'Firma: laevatehas',line:'Noblessneris ehitatakse allveelaevu. Lekked kuuluvad hinda.',plugin:'laevatehas',needs:'suur algkapital',
     steps:['Mine Allveelaevahalli.','Osta tehas kapteni laua juures ({E}).','Keevita ise kaasa.'],docs:['docs/business.md'],files:['yard.js','yard-rules.js','yard-launch.js','plugins/laevatehas/life.js'],tried:{room:'laevatehas'}},
   {id:'lumefirma',group:'raha',title:'Firma: lumesahad',line:'Sahad, liiv ja kliendid, kes helistavad kell viis hommikul.',at:spot(ploughs,ploughs.name),needs:'algkapital',
-    steps:['Mine Mustamäe õue.','Asuta lumefirma ({E}) ja sõida masin välja.'],docs:['docs/business.md'],files:['plough.js','plough-rules.js','plough-street.js'],tried:{press:['Asuta lumefirma','Firma paberid']}},
+    steps:['Mine Mustamäe õue.','Asuta lumefirma ({E}) ja sõida masin välja.'],docs:['docs/business.md'],files:['plough.js','plough-rules.js','plough-street.js'],tried:{press:['Asuta lumefirma']}},
   {id:'veofirma',group:'raha',title:'Firma: veokid',line:'Juhid teel, kütus otsas ja lepingud laual.',at:Object.keys(garages).map(k=>spot(garageAt(k),garages[k].name)),needs:'algkapital',
-    steps:['Mine Muuga, Tartu või Pärnu garaaži.','Asuta veofirma ({E}).'],docs:['docs/business.md'],files:['haul-firm.js','haul-firm-rules.js','haul-firm-yard.js'],tried:{press:['Asuta veofirma','Firma paberid']}},
+    steps:['Mine Muuga, Tartu või Pärnu garaaži.','Asuta veofirma ({E}).'],docs:['docs/business.md'],files:['haul-firm.js','haul-firm-rules.js','haul-firm-yard.js'],tried:{press:['Asuta veofirma']}},
   {id:'prygifirma',group:'raha',title:'Firma: prügivedu',line:'Aus tee või pere tee. Kumbki ei lõhna hästi.',at:spot(bins,bins.name),needs:'algkapital',
-    steps:['Mine Silde tänava õue.','Asuta prügifirma ({E}) ja vali esimesed kliendid.'],docs:['docs/business.md','docs/waste-story.md'],files:['waste-firm.js','waste-firm-rules.js','waste-firm-street.js','waste-story.js'],tried:{press:['Asuta prügifirma','Firma paberid']}},
+    steps:['Mine Silde tänava õue.','Asuta prügifirma ({E}) ja vali esimesed kliendid.'],docs:['docs/business.md','docs/waste-story.md'],files:['waste-firm.js','waste-firm-rules.js','waste-firm-street.js','waste-story.js'],tried:{press:['Asuta prügifirma']}},
   {id:'suurprojekt',group:'raha',title:'Suurprojekt koos teistega',line:'Torn või midagi suuremat. Tulu jagatakse osade järgi.',needs:'osamaks',at:Object.values(projects).filter(k=>k.at).map(k=>spot(k.at,k.first||k.name)),
     steps:['Ava telefonis Töö › Firmad › projektid.','Pane raha sisse ja hääleta.','Käi ehitust vaatamas ({E}).'],docs:['docs/business.md'],files:['project.js','project-rules.js','project-site.js'],tried:{sent:['project.op'],press:['Vaba krunt · alusta projekti','Vaata ehitus üle']}},
   {id:'yyrikodu',group:'raha',title:'Üüri kodu välja',line:'Vali üürnik. Mõni maksab, mõni kasvatab kitse.',needs:'teine kodu',steps:['Ava telefonis Vara › Kodud.','Pane kodu üürile ja vali üürnik.','Käi remonti tegemas ({E}).'],docs:['docs/business.md'],files:['rent.js','rent-rules.js','rent-room.js','rent-page.js'],tried:{sent:['rent.op']}},

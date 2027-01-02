@@ -13,7 +13,7 @@ import {toast,mapMarks} from './hud.js'
 import * as sound from './sound.js'
 import {damage} from './wounds.js'
 import {jetpack,stand,mark,pack,stepJet,lean,canLeave,fuelLeft} from './jetpack-rules.js'
-import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,distance,floor,roof,seldom,everybody} from './game.js'
+import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,distance,floor,roof,seldom,everybody,doHint} from './game.js'
 
 const {keys,actors}=G,name='Tõusik T-1'
 const olive=0x4f5b33,steel=0x6d747c,dark=0x2b3038
@@ -110,7 +110,7 @@ function view(dt){
 onKey(25.7,e=>{
   if(!j)return
   keys.add(e.code)
-  if(e.code==='KeyE'&&G.action){e.preventDefault();G.action.fn()}
+  if(e.code==='KeyE'&&G.action){e.preventDefault();doHint()}
   return true
 })
 onPrompt(6.5,()=>{

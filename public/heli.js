@@ -16,7 +16,7 @@ import {isTrial} from './own-id-rules.js' // B2344
 import {heliModel} from './own-craft-art.js'
 import {mineOf,pilotOf} from './own-craft-state.js'
 import {layouts} from './seats.js'
-import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,wreck,distance,floor,roof,seldom,everybody} from './game.js'
+import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,outside,camera,copter,pad,ui,wreck,distance,floor,roof,seldom,everybody,doHint} from './game.js'
 
 const {keys,actors}=G
 const body=0x1d8a99,stripe=0xffc21a
@@ -203,7 +203,7 @@ const status=()=>{
 onKey(25,e=>{
   if(!h)return
   keys.add(e.code)
-  if(e.code==='KeyE'&&G.action){e.preventDefault();G.action.fn()}
+  if(e.code==='KeyE'&&G.action){e.preventDefault();doHint()}
   return true
 })
 onPrompt(5,()=>{

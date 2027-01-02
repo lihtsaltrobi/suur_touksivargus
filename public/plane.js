@@ -22,7 +22,7 @@ import {warm} from './bit-by-bit.js'
 import {offend} from './police-play.js'
 import {crashed,maker} from './craft-fall.js' // B2332
 import {crimes} from './chase.js'
-import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,town,outside,camera,copter,pad,ui,wreck,distance,floor,roof,seldom,everybody} from './game.js'
+import {G,onFrame,onUi,onKey,onPrompt,ask,testApi,p,w,net,town,outside,camera,copter,pad,ui,wreck,distance,floor,roof,seldom,everybody,doHint} from './game.js'
 
 const {keys,actors}=G,pivot=1.2
 const looks={1:swallow,2:kajakas}
@@ -200,7 +200,7 @@ onFrame(506,dt=>{
 onKey(27,e=>{
   if(!h)return
   keys.add(e.code)
-  if(e.code==='KeyE'&&G.action){e.preventDefault();G.action.fn()}
+  if(e.code==='KeyE'&&G.action){e.preventDefault();doHint()}
   return true
 })
 onPrompt(7,()=>{

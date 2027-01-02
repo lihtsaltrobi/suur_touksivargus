@@ -221,7 +221,7 @@ textarea.ph-input{resize:none;line-height:1.4}
 .ph-sheethead{display:flex;align-items:center;justify-content:space-between}.ph-sheethead>b{font-size:var(--lg);font-weight:700}#phone .ph-sheethead>.ph-btn.plain{margin:0 -10px 0 0;padding:6px 10px}
 .ph-how{display:grid;gap:12px;margin:0;padding:0;list-style:none;counter-reset:how;font-size:var(--md);line-height:22px}
 .ph-how>li{display:flex;align-items:baseline;gap:12px;counter-increment:how}.ph-how>li::before{content:counter(how);flex:none;width:14px;text-align:right;font-weight:650;color:var(--app)}
-.ph-how kbd{min-width:0;margin:0 1px;padding:1px 7px;border-radius:6px;background:var(--s2);color:var(--tx);font:650 var(--sm)/20px inherit;box-shadow:none}
+.ph-key{display:inline-block;margin:0 1px;padding:1px 7px;border-radius:6px;background:var(--s2);color:var(--tx);font-style:normal;font-weight:650;font-size:var(--sm);line-height:20px}
 .ph-picks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ph-picks>button{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 10px;min-height:60px;padding:9px 10px;border-radius:var(--r3);background:var(--s1);text-align:left;font-size:var(--md)}
 .ph-picks .ph-lead{grid-row:1/span 2}.ph-picks b{align-self:end;font-weight:600;line-height:18px}.ph-picks b:last-child{grid-row:1/span 2;align-self:center}.ph-picks small{align-self:start;color:var(--dim);font-size:var(--sm)}.ph-picks>button:hover{background:var(--s2)}

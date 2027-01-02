@@ -28,7 +28,7 @@ import {isTrial} from './own-id-rules.js' // B2345
 import {boatHull} from './own-craft-art.js'
 import {pilotOf} from './own-craft-state.js'
 import {stepFrom,fromHull} from './own-place-rules.js'
-import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,scene,camera,canvas,ui,pad,distance,floor,seldom,everybody} from './game.js'
+import {G,onFrame,onKey,onPrompt,onSetup,onUi,ask,testApi,p,w,net,town,outside,scene,camera,canvas,ui,pad,distance,floor,seldom,everybody,doHint} from './game.js'
 import {show} from './screen.js'
 
 const {keys,actors}=G
@@ -633,7 +633,7 @@ onSetup(()=>{
 onKey(26,e=>{
   if(!b)return
   keys.add(e.code)
-  if(e.code==='KeyE'&&G.action){e.preventDefault();G.action.fn()}
+  if(e.code==='KeyE'&&G.action){e.preventDefault();doHint()}
   if(e.code==='KeyB'||e.code==='Digit8'){if(b.dive)G.sub.look();else binocular(!G.bino)}
   if(e.code==='KeyR'&&!e.repeat)hoist() // B1657
   return true
