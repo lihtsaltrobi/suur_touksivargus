@@ -39,7 +39,7 @@ function written(el,text){
   return el
 }
 // B2444: what somebody says while a thing of the picture stands for it: called like sign() of prims-art.js and taken away like it, by
-// dispose(). x, y, z: where it hangs in g, its tip there. It goes with g, is hidden with it, and is heard in a closed car. far: metres.
+// dispose(). x, y, z: where the middle of that picture hung in g; its tip is a little lower, right over the head. It goes with g, is hidden with it, and is heard in a closed car. far: metres.
 export const FAR=30
 export function sayOver(g,text,x=0,y=2.3,z=0,far=FAR){
   const o=new T.Object3D();o.position.set(x,y,z);o.userData.says=text;g.add(o)
@@ -62,7 +62,7 @@ export function placeBubbles(reach){
     const is=shown(b.actor);b.in=is===2
     // Whoever it hung on is gone from the picture for good: it goes too.
     if(is)b.off=0;else if(now-(b.off||=now)>3){free(b);continue}
-    if(b.in){b.actor.getWorldPosition(hangs);b.x=hangs.x;b.y=hangs.y;b.z=hangs.z;b.d=Math.hypot(b.x-p.x,b.z-p.z)}else b.d=Infinity
+    if(b.in){b.actor.getWorldPosition(hangs);b.x=hangs.x;b.y=hangs.y-.27;b.z=hangs.z;b.d=Math.hypot(b.x-p.x,b.z-p.z)}else b.d=Infinity
   }
   list.sort((a,b)=>a.d-b.d)
   for(const b of list){
