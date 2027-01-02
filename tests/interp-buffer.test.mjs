@@ -169,3 +169,9 @@ test('B1634 the server keeps a replaced snapshot of a moving player for the next
   for(let i=0;i<5;i++)was=missed(was,{t:i*60,x:i,y:0,z:0,a:0},{t:i*60+60,x:i+1,y:0,z:0,a:0})
   assert.deepEqual(was.map(s=>s[0]),[120,180,240])
 })
+
+test('B2453: after a cut the next snapshot is where they are, with the delay learnt so far',()=>{
+  const k=track();for(let i=0;i<20;i++)k.push({t:i*60,x:0,y:0,z:0,a:1.5},i*60+80)
+  k.draw(1200,.016);const was=k.behind;k.cut();assert.equal(k.push({t:1200,x:2,y:0,z:0,a:0},1280),true)
+  const at=k.draw(1216,.016);assert.deepEqual([at.x,at.a],[2,0]);assert.ok(Math.abs(k.behind-was)<5)
+})

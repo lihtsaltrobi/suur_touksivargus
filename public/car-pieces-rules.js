@@ -299,15 +299,14 @@ function* roomIn(lists,d){
   }
 }
 // ---- What one sees inside, in the same triangles: floor, dashboard, wheel, seats, and the body's own skin from within (without its glass, so that one looks out of
-// the windows opposite). It is lit as a saloon is (ROOM of car-shine-rules.js). d: the door, rest: the body without doors (parting), back: z of the seats
+// the windows opposite). Plain stuff: lit as a bus's saloon (ROOM of car-shine-rules.js) it was a white hole in a car at night. d: the door, rest: the body without doors (parting), back: z of the seats
 // behind, or null where a wall stands behind the front ones; x: how far off the middle one sits; look: 0-3, its stuff.
-import {ROOM} from './car-shine-rules.js'
 export const stuffs=[[.075,.075,.085],[.17,.13,.095],[.06,.085,.13],[.2,.19,.175]]
 // How far under their standing height the hips of somebody are who sits in there, so that the head is just under the roof.
 export const sitOf=d=>clamp(1.84-d.top,-2,.64)
 export const seatZ=d=>d.hinge+d.length*.62
 export function* furnished(rest,d,{x=.42,back=null,look=0,wheel=true,rear=-9,skin=[rest.at]}={}){
-  const to=heap(),F=d.sill+.012,z=seatZ(d),front=d.hinge-.1,belt=d.waist,wide=skinAt(d,F)-.1,end=Math.max(back===null?z+.42:back+.42,rear+.06),stuff=stuffs[look],hip=.91-sitOf(d),cushion=Math.max(F+.1,hip-.085),room=c=>[c[0]+2*ROOM,c[1],c[2]],put=(c,...a)=>block(to,room(c),...a)
+  const to=heap(),F=d.sill+.012,z=seatZ(d),front=d.hinge-.1,belt=d.waist,wide=skinAt(d,F)-.1,end=Math.max(back===null?z+.42:back+.42,rear+.06),stuff=stuffs[look],hip=.91-sitOf(d),cushion=Math.max(F+.1,hip-.085),put=(c,...a)=>block(to,c,...a)
   // The skin from within.
   const {at,tint,normal}=rest
   for(let t=0;t<at.length;t+=9){
@@ -315,7 +314,7 @@ export function* furnished(rest,d,{x=.42,back=null,look=0,wheel=true,rear=-9,ski
     if(kindOf(tint[t])===GLASS)continue
     const y=(at[t+1]+at[t+4]+at[t+7])/3,w=(at[t+2]+at[t+5]+at[t+8])/3;if(y<d.sill-.02||w<front-.55||w>end+1)continue
     const up=normal[t+1]>.6;if(up&&y<d.top-.35)continue // the bonnet
-    const col=room(up?[.33,.315,.29]:y>d.waist?[.1,.1,.105]:trim),c=i=>[at[i],at[i+1],at[i+2],-normal[i],-normal[i+1],-normal[i+2],...col]
+    const col=up?[.33,.315,.29]:y>d.waist?[.1,.1,.105]:trim,c=i=>[at[i],at[i+1],at[i+2],-normal[i],-normal[i+1],-normal[i+2],...col]
     lay(to,c(t),c(t+6),c(t+3))
   }
   yield
@@ -333,8 +332,8 @@ export function* furnished(rest,d,{x=.42,back=null,look=0,wheel=true,rear=-9,ski
     // On the left: the clocks under their hood, the wheel on its column.
     put(ink,-x,dash+.02,front+deep*.72,.36,.05,.2,-.1);put([.2,.45,.6],-x,dash+.014,front+deep*.72+.102,.27,.036,.005)
     const r=.175,cy=Math.min(dash+.005,hip+.42),cz=z-.4,lean=-.42
-    for(let k=0;k<12;k++){const a=k*Math.PI/6,u=Math.cos(a)*r,v=Math.sin(a)*r;block(to,room(ink),-x+u,cy+v*Math.cos(lean),cz+v*Math.sin(lean),.026,2*r*Math.sin(Math.PI/12)+.012,.026,lean,a)}
-    block(to,room(trim),-x,cy,cz,r*1.9,.05,.02,lean);block(to,room(ink),-x,cy-.05,cz-.15,.05,.05,.3,lean)
+    for(let k=0;k<12;k++){const a=k*Math.PI/6,u=Math.cos(a)*r,v=Math.sin(a)*r;block(to,ink,-x+u,cy+v*Math.cos(lean),cz+v*Math.sin(lean),.026,2*r*Math.sin(Math.PI/12)+.012,.026,lean,a)}
+    block(to,trim,-x,cy,cz,r*1.9,.05,.02,lean);block(to,ink,-x,cy-.05,cz-.15,.05,.05,.3,lean)
   }
   const high=(w,a,b)=>clamp(Math.min(d.top-.1,roof(w,a,b)-.03)-cushion,.3,.86)
   const tall=high(x+.2,z+.2,z+.42),wideOf=clamp((clear(F+.05,cushion+.3,z-.25,z+.4)-x)*2,.3,.46),chair=(u,w,c)=>{put(c,u,cushion-.055,w-.02,wideOf,.13,.5,-.06);put(c,u,cushion+(tall-.16)/2,w+.27,wideOf-.02,tall-.16,.12,.17);put(c,u,cushion+tall-.06,w+.345,.25,.13,.08,.17);put(ink,u,(F+cushion)/2-.05,w,wideOf-.1,Math.max(.04,cushion-F-.1),.4)}

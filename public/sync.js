@@ -79,8 +79,10 @@ function smoothed(q){
     aboard.set(q.id,l);return at
   }
   if(!k)tracks.set(q.id,k=track())
+  // B2453: whoever gets into a car is at its door one moment and the car itself the next: it would swing there from where they stood.
+  const sat=(q.ride||'')!==(k.ride||'');if(sat){k.ride=q.ride;if(q.ride)k.cut()}
   if(Number.isFinite(q.t)){
-    if(Array.isArray(q.was))for(const [t,x,y,z,a] of q.was)k.push({t,x,y,z,a})
+    if(Array.isArray(q.was)&&!(sat&&q.ride))for(const [t,x,y,z,a] of q.was)k.push({t,x,y,z,a})
     k.push(q,net.clock())
   }
   return remote.on&&k.list.length?k.draw(net.clock(),frame):null

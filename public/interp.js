@@ -96,6 +96,8 @@ export function track({behind,lead=250,tau=.1,fast=160,keep=1000,...opts}={}){
     get ages(){return ages},
     get time(){return lastT},
     count(){frames=0;extrapolated=0},
+    // B2453: what comes next has nothing to do with what was: no way is drawn between the two.
+    cut(){list.length=0;shown=null},
     // s: {t,x,y,z,a}. Duplicates and stale ones are ignored; a teleport restarts the track.
     // now (ms, synced clock): when it arrived; a new snapshot's age then feeds the delay.
     push(s,now){

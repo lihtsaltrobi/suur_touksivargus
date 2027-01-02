@@ -21,7 +21,7 @@ const start=async(name,held_)=>{
   return {page,errors,film}
 }
 try{
-  const one=await start('esimene',!o.other),two=o.other?await start('teine',true):null,eye=two||one
+  const one=await start('esimene',true),two=o.other?await start('teine',true):null,eye=two||one
   // A level place by the road with room round it.
   const q=await one.page.evaluate(()=>{const {G,p,town,floor}=g;for(let r=0;r<90;r+=3)for(let i=0;i<16;i++){const x=p.x+Math.sin(i/16*6.28)*r,z=p.z+Math.cos(i/16*6.28)*r
     if([[0,0],[4,0],[-4,0],[0,5],[0,-5],[7,4],[-7,4],[7,-4],[-7,-4]].every(([a,b])=>!G.walls.some(w=>Math.abs(w.x-x-a)<w.w/2+1.5+Math.abs(w.d)&&Math.abs(w.z-z-b)<w.d/2+1.5+Math.abs(w.w))&&Math.abs(floor(x+a,z+b)-floor(x,z))<.12))return {x:+x.toFixed(2),z:+z.toFixed(2),a:0}}return {x:p.x,z:p.z,a:0}})
@@ -35,20 +35,20 @@ try{
     if(two)await two.page.evaluate(p=>Object.assign(g.p,p),at(where[0]*1.5,where[1]*1.5))
     if(where)await eye.page.evaluate(([cam,mid])=>{const y=g.floor(cam.x,cam.z)+cam.h,ty=g.floor(mid.x,mid.z)+.85,yaw=Math.atan2(-(mid.x-cam.x),-(mid.z-cam.z)),pitch=Math.atan2(y-ty,Math.hypot(mid.x-cam.x,mid.z-cam.z))
       window.__aim=()=>{g.camera.position.set(cam.x,y,cam.z);g.camera.rotation.set(-pitch,yaw,0,'YXZ')};if(!window.__aims){window.__aims=true;g.onFrame(502.1,()=>__aim());g.onFrame(505.9,()=>__aim())}},[{...at(where[0],where[1]),h:where[2]},at(s*.5,.1)])
-    if(going)await eye.page.evaluate(()=>window.__pc.on=true)
-    for(let i=0;i<60;i++){await wait(150);if(going)await eye.page.evaluate(ms=>window.__pc.step(ms),50);if(await eye.page.evaluate(id=>!!g.G.parked.get(id)?.children.length,id))break}
+    if(going)for(const q of [one,two])await q?.page.evaluate(()=>window.__pc.on=true)
+    for(let i=0;i<60;i++){await wait(150);if(going)for(const q of [one,two])await q?.page.evaluate(ms=>window.__pc.step(ms),50);if(await eye.page.evaluate(id=>!!g.G.parked.get(id)?.children.length,id))break}
     await eye.film()
     if(o.hold){
       for(let k=0;k<2;k++){await wait(900);for(const k of o.hold.split(','))console.log(type,k,await eye.page.evaluate(([id,k])=>test.board.hold(id,k[0]==='L'?-1:1,1,k.length>1),[id,k]))}
       await wait(1500);writeFileSync(o.out.replace(/\.\w+$/,'-'+type+'.jpg'),await eye.page.screenshot({type:'jpeg',quality:90}))
       console.log(type,JSON.stringify(await eye.page.evaluate(id=>{let n=0;g.G.parked.get(id).traverse(m=>{if(m.isMesh&&m.visible)n++});return {meshes:n}},id)))
     }else{
-      await wait(1500);if(!going){await held(eye.page);going=true}
+      await wait(1500);if(!going){await held(one.page);if(two)await held(two.page);going=true}
       const still=o.stills?o.stills.split(',').map(Number):[];let k=0,out=false
       for(let t=-.4;t<+o.long;t+=1/fps){
         if(t>=0&&n===0){n=1;await one.page.evaluate(id=>test.board.board(id),id)}
         if(o.exit&&!out&&t>+o.long-1.4){out=true;await one.page.evaluate(()=>{window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE',key:'e'}));setTimeout(()=>window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyE',key:'e'})),60)})}
-        await eye.page.evaluate(ms=>{if(window.__cut?.active?.())window.__cut.stop('film');window.__pc.step(ms)},1000/fps);await wait(two?1000/fps:Math.round(t*fps)%4?0:25)
+        for(const q of [one,two])await q?.page.evaluate(ms=>{if(window.__cut?.active?.())window.__cut.stop('film');window.__pc.step(ms)},1000/fps);await wait(two?25:Math.round(t*fps)%4?0:25)
         const due=k<still.length&&t>=still[k];if(!ff&&!due)continue
         const shot=await eye.page.screenshot({type:'jpeg',quality:88});if(ff&&!ff.stdin.write(shot))await new Promise(r=>ff.stdin.once('drain',r))
         if(due){writeFileSync(o.out.replace(/\.mp4$/,'-'+type+'-'+String(still[k]).replace('.','_')+'.jpg'),shot);k++
