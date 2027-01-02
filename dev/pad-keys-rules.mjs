@@ -62,7 +62,7 @@ export const where={
   'melee.js':walk,'menu.js':any+' ski boat plane heli jet drone rooms','movement.js':{'*':'foot horse',KeyT:'hint',KeyG:walk,KeyQ:'ski',KeyF:'ski',KeyZ:'horse drone',Space:'foot horse ski'},
   'office-core.js':'look','office-errand.js':walk,'pets.js':walk,'phone-view-rules.js':'phone','phone.js':{'*':'window',KeyO:any+' ski boat plane heli jet drone',KeyE:'phone'},
   'plane.js':'plane','portal.js':'window','question-rules.js':'question','rail-wait.js':walk,'sale-yard.js':'foot','shoulder-side.js':walk,'snack.js':walk,'sniper.js':walk,'start-map.js':'join',
-  'station-anthem.js':walk,'stats.js':any,'stroll.js':'-the stick pushed a little walks slowly','takecover.js':walk,'talk.js':'question',
+  'station-anthem.js':walk,'mina.js':any,'stroll.js':'-the stick pushed a little walks slowly','takecover.js':walk,'talk.js':'question',
   'tank.js':'drive','taxi-phone.js':{Enter:'write',KeyK:'seat'},'trainride.js':'seat','trip.js':'write','umbrella.js':{'*':'window',Slash:'foot drive'},'window-ui.js':'window',
   'turniir.js':{'*':'-a bout holds the fists, the guns and the talk back',KeyX:walk,KeyF:'fence',KeyZ:'fence'},'uphill.js':walk,'vabaohu.js':walk,'vilks.js':'phone','voicechat-rules.js':any+' ski boat plane heli jet drone rooms',
   'weapons-play.js':{'*':'foot',KeyR:'foot drive',Digit6:'foot drone',KeyX:'drone',KeyQ:'foot drone',Space:'drone'},'work.js':walk,
