@@ -78,8 +78,13 @@ export function glare(r,q=GLARE){
   if(r>=1)return 0
   return Math.min(1,(1.15*Math.exp(-((r/q.core)**2))+q.haze*Math.exp(-r/q.skirt))*(1-r*r)**2)
 }
-// The tail lamps: a lit red lens and little round it; braking wider (and brighter, glow()). Metres across.
-export const TAIL={size:.36,brakeSize:.6,night:.2}
+// The tail lamps: a lit red lens and little round it. Metres across. B2452: rob (2.01.2027): still odd balls of fire, not light from
+// inside the lamp: braking had blown the glow up to a metre, a round ball before the body. The glass itself is what one sees
+// (light-kit-rules.js glassGlsl), and braking makes the glass brighter, the glow hardly wider. Close by only a breath of it is left round the
+// lens, no larger than the lens; it comes up where the glass gets too small to be seen (BEHIND: from, to, metres; least: its share close by).
+export const TAIL={size:.22,brakeSize:.27,night:.1}
+export const BEHIND={from:12,to:55,least:.22}
+export const behindGlow=d=>{const t=clamp((d-BEHIND.from)/(BEHIND.to-BEHIND.from));return BEHIND.least+(1-BEHIND.least)*t*t*(3-2*t)}
 // The headlights' glow is that much wider than headGlow says: most of what is seen of it is its middle.
 export const FRONT_GLOW=1.7
 export const tailSize=(braked,night)=>(braked?TAIL.brakeSize:TAIL.size)*(1+TAIL.night*clamp(night))
@@ -131,7 +136,7 @@ export function twin(chunk){
 		}`)
 }
 // B2267: an indicator's lamp stands this far outside the headlight's or tail lamp's point; its glow and its patch's strength.
-export const WINK={out:.1,size:.42,pool:.34}
+export const WINK={out:.1,size:.24,pool:.34}
 // Where the indicators of a kind are on its right side, front and rear. B2410: the glass of its model, or, where it has none of its own,
 // beside the lens and as deep in the body's corner as it reaches back there (overtake.js and accident.js hang an amber lamp there: loose).
 export function winkers(kind){

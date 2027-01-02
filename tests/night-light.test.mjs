@@ -7,7 +7,7 @@ import {strength} from '../public/skylight-rules.js'
 import {daylightAt} from '../public/clock.js'
 import {settle,usual} from '../public/exposure-rules.js'
 import {POOL,poolLevel,poolSize,GLOW,glowLevel,FRONT,CROWD,crowd,alone,twinOf,firstOf,lampsOut,lampLevel} from '../public/night-rules.js'
-import {HEAD,HEAD_NEAR,headLeast,nearGlow,headGlow,glare,TAIL,tailSize,FRONT_GLOW,BEAM,beamGain,beamLevel,spots} from '../public/lamp-rules.js'
+import {HEAD,HEAD_NEAR,headLeast,nearGlow,headGlow,glare,TAIL,tailSize,behindGlow,BEHIND,FRONT_GLOW,BEAM,beamGain,beamLevel,spots} from '../public/lamp-rules.js'
 import {FIGURE} from '../public/car-shine-rules.js'
 import {carLight,setLight} from '../public/car-shine.js'
 import {paint,skinPaint} from '../public/weld.js'
@@ -86,6 +86,9 @@ test('a lamp glows from a small burnt-out middle and is gone long before the edg
   for(let r=.1;r<1;r+=.02)assert.ok(glare(r+.02)<=glare(r)+1e-9)
   assert.ok(glare(.3)<.25,'no disc');assert.ok(glare(.6)<.04);assert.ok(glare(.95)<.002,'no edge');assert.equal(glare(1),0)
 })
-test('a tail lamp glows little until the car brakes',()=>{
-  assert.ok(tailSize(true,1)>tailSize(false,1)*1.4);assert.ok(tailSize(false,1)<.5);assert.ok(FRONT_GLOW>1)
+test('B2452: what shines behind is the glass: close by its glow is no wider than a lens and faint, braking is no ball',()=>{
+  for(const on of [false,true])for(const d of [3,6,10])assert.ok(tailSize(on,1)*(1+d*HEAD.grow)<.36,on+' '+d)
+  assert.ok(tailSize(true,1)<tailSize(false,1)*1.3);assert.ok(FRONT_GLOW>1)
+  assert.equal(behindGlow(0),BEHIND.least);assert.ok(behindGlow(10)<.25);assert.equal(behindGlow(80),1)
+  for(let d=0;d<90;d++)assert.ok(behindGlow(d+1)>=behindGlow(d))
 })

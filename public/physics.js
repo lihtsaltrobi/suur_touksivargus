@@ -73,6 +73,7 @@ function spilled(p){
   p.speed=p.side=p.drift=p.skid=p.slip=0
   return landing(v)
 }
+const NUDGE=4 // m/s: a vehicle slower than this is held to a walking pace by whoever stands before it
 // Sweep the body in small steps so a fast car cannot cross a thin wall.
 // Sample the turn as well as the translation, including the rear overhang.
 export function drive(p,throttle,dt,walls,nearby,options={}){
@@ -216,11 +217,13 @@ export function drive(p,throttle,dt,walls,nearby,options={}){
       const impact=contact(p,walker)
       if(!impact)continue
       options.onContact?.(walker,impact)
-      // At walking pace the car keeps rolling and nudges the person along;
-      // a harder hit costs speed.
-      if(p.side)p.side*=impact.strength<3?1:.72
+      // At walking pace the car keeps rolling and nudges the person along. B2451: at more than that it goes on by the one
+      // crash rule: a person weighs little, and one it only brushes past takes nothing of its speed (a car at 50 km/h had
+      // dropped to 9 at the brush of a shoulder, without a blow to be seen).
+      const went=Math.abs(p.speed),nudge=impact.strength<3&&went<NUDGE,left=nudge?1:1-(1-crashRule(weight(p.ride),went,'person').after/(went||1))*Math.min(1,impact.strength/(went||1))
+      if(p.side)p.side*=left
       if(twoWheels(p.ride)&&impact.strength>=3)p.hurl={speed:Math.abs(p.speed),a:p.a+(p.speed<0?Math.PI:0),at:Date.now(),x:p.x,z:p.z}
-      p.speed=impact.strength<3?Math.sign(p.speed)*Math.min(Math.abs(p.speed),2.5):p.speed*(twoWheels(p.ride)?0:.72)
+      p.speed=nudge?Math.sign(p.speed)*Math.min(went,2.5):twoWheels(p.ride)&&impact.strength>=3?0:p.speed*left
       return felt
     }
   }

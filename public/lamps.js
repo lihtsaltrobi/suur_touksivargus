@@ -7,7 +7,7 @@ import {setLight,noteLamps,lampClock} from './car-shine.js'
 import {lampState} from './car-shine-rules.js'
 import {SOURCES,BEAMS,warm,past,hide,hides,stopsAt,fadeTo,turnOver,limitOf} from './light-kit-rules.js' // B2410
 import {daylightAt} from './clock.js'
-import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,darkSpot,BEAM,beamLevel,beamGain,headGlow,HEAD,nearGlow,glare,tailSize,FRONT_GLOW,GRID,COVER,samples,overGround,groundNear,memory,RELAY,split,FAR,LONE,lone,stub,reach,twin,WINK,faceAt} from './lamp-rules.js'
+import {spots,shown,pools,far,fresh,brake,glow,facing,pool,sluggish,pace,darkSpot,BEAM,beamLevel,beamGain,headGlow,HEAD,nearGlow,behindGlow,glare,tailSize,FRONT_GLOW,GRID,COVER,samples,overGround,groundNear,memory,RELAY,split,FAR,LONE,lone,stub,reach,twin,WINK,faceAt} from './lamp-rules.js'
 import {cabBody} from './cab-body.js'
 import {deep} from './light-rules.js'
 import {cover} from './winter.js'
@@ -298,14 +298,15 @@ let bent=null // B1783: the dents of the car in turn: its lamps went in with its
 // B1982: the place, strength, size and growth of the lamp in turn lie in an array (lamp): given one by one, each was an object.
 const lamp=new Float64Array(6),BOTH=[1,-1],ONE=[1]
 const put=(x,y,z,level,scale,grow)=>{lamp[0]=x;lamp[1]=y;lamp[2]=z;lamp[3]=level;lamp[4]=scale;lamp[5]=grow}
-function halo(o,color){
+// own: B2452: a lamp whose glass says enough close by (the tail lamps, the indicators, the reversing lamps).
+function halo(o,color,own=false){
   const z=lamp[2],level=lamp[3],scale=lamp[4],grow=lamp[5]
   if(level<=0||count>=shown*4)return
   placeOn(o,bent,lamp[0],lamp[1],z,at)
   out.set(0,0,Math.sign(z)).transformDirection(o.matrixWorld)
   size.copy(camera.position).sub(at);const d=size.length()
   // B2410: from close by one sees the lamp itself, and less of a haze before it.
-  const k=level*facing(out.dot(size)/(d||1),d)*(.3+.7*Math.min(1,d/16))
+  const k=level*facing(out.dot(size)/(d||1),d)*(own?behindGlow(d):.3+.7*Math.min(1,d/16))
   if(k<.02)return
   glint(at.x,at.y,at.z,road,color,k) // B1262: its streak on a wet road, over the road the vehicle stands on
   // A far lamp keeps a visible size, as a point of light does.
@@ -337,7 +338,7 @@ function shineFrom(o,f,level,s){
   if(!(level>0))return
   o.updateWorldMatrix(true,false);const e=o.matrixWorld.elements,d=Math.hypot(e[12]-camera.position.x,e[13]-camera.position.y,e[14]-camera.position.z);if(d>=far)return
   const [x,y,z]=f.at,hue=f.colour??hues[f.source],ahead=f.beam&&f.beam!=='red';road=e[13];bent=null
-  for(const side of x?BOTH:ONE){put(side*x,y,z,(.12+.88*night)*level*(ahead?nose.level:.52),ahead?nose.size*FRONT_GLOW:f.size??tailSize(false,night),ahead?nose.grow:HEAD.grow);halo(o,hue)}
+  for(const side of x?BOTH:ONE){put(side*x,y,z,(.12+.88*night)*level*(ahead?nose.level:.52),ahead?nose.size*FRONT_GLOW:f.size??tailSize(false,night),ahead?nose.grow:HEAD.grow);halo(o,hue,!ahead)}
   if(!f.beam||night<=.05)return
   const B=BEAMS[f.beam],strong=level*night*B.level*fadeTo(d,110,17)
   if(!ahead){for(const side of x?BOTH:ONE)puddle(rears,pools*4,o,side*x,y,z,B.long,B.wide,strong*.18*BEAM.rear,hue,side>0?s.right??=keeper():s.left??=keeper());return}
@@ -404,14 +405,14 @@ onFrame(505,dt=>{
         const l=out&1?0:1,r=out&2?0:1,n=l+r||1;b.free=l+r?(l*before[0].free+r*before[1].free)/n:1;b.far=(l*stopsAt(before[0])+r*stopsAt(before[1]))/n;beams.push(b)
       }
       for(const q of sides)if(!(out>>(q>0?1:0)&1)||!f[0]){put(q*f[0],f[1],f[2]-h,(q>0?g.front:g.other)*(f[0]?1:ahead)*head.level,head.size*FRONT_GLOW*small,head.grow);halo(v.o,hue)}
-      for(const q of r[0]?BOTH:ONE)if(!(out>>(q>0?3:2)&1)||!r[0]){put(q*r[0],r[1],r[2]+h,g.rear*(r[0]?1:behind),tailSize(on,night)*small,HEAD.grow);halo(v.back||v.o,red)}
+      for(const q of r[0]?BOTH:ONE)if(!(out>>(q>0?3:2)&1)||!r[0]){put(q*r[0],r[1],r[2]+h,g.rear*(r[0]?1:behind),tailSize(on,night)*small,HEAD.grow);halo(v.back||v.o,red,true)}
       // B2267: the indicators' and the reversing lamps' own glow, by day too.
       const wa=face.turnFront?.at,wb=face.turnRear?.at,w=face.back?.at
       if((flashR||flashL)&&f[0])for(const side of BOTH)if(side>0?flashR:flashL){
-        put(side*wa[0],wa[1],wa[2]-h,.55+.45*night,WINK.size,HEAD.grow);halo(v.o,amber)
-        put(side*wb[0],wb[1],wb[2]+h,.55+.45*night,WINK.size,HEAD.grow);halo(v.back||v.o,amber)
+        put(side*wa[0],wa[1],wa[2]-h,.55+.45*night,WINK.size,HEAD.grow);halo(v.o,amber,true)
+        put(side*wb[0],wb[1],wb[2]+h,.55+.45*night,WINK.size,HEAD.grow);halo(v.back||v.o,amber,true)
       }
-      if(backs&&w&&r[0])for(const side of BOTH)if(!(out>>(side>0?3:2)&1)){put(side*w[0],w[1],w[2]+h,.25+.4*night,.34,HEAD.grow);halo(v.back||v.o,white)}
+      if(backs&&w&&r[0])for(const side of BOTH)if(!(out>>(side>0?3:2)&1)){put(side*w[0],w[1],w[2]+h,.25+.4*night,.22,HEAD.grow);halo(v.back||v.o,white,true)}
       if(night>.05&&d<outer){
         // B2410: one patch of both lamps far off, one of each close by; between the two both are drawn, one fading as the other comes.
         const share=fadeTo(d,outer,outer*.15),whole=f[0]?turnOver(d,FAR.front):1,both=turnOver(d,FAR.rear),strong=g.road*BEAM.level*(v.me&&beam&&!tired?.82:1)*small*share

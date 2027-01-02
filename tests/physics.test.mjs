@@ -5,6 +5,7 @@ import {T,person,vehicle,pedestrian} from '../public/art.js'
 import {contact} from '../public/motion.js'
 import {solid} from '../public/city.js'
 import {drive,tumble,vehicles,slide} from '../public/physics.js'
+import {masses} from '../public/mass-rules.js'
 import {validState} from '../server/state.mjs'
 
 test('all vehicle models can be parked and approach a thin wall without crossing it',()=>{
@@ -132,4 +133,17 @@ test('a car at walking pace nudges a pedestrian along instead of stopping',()=>{
   drive(car,0,.05,[],[],{walkers:[{id:'walker',x:0,y:0,z:-1.5}],onContact(){hits++}})
   assert.equal(hits,1)
   assert.ok(car.speed>1.5,'the car stopped at '+car.speed)
+})
+
+// B2451, rob: "the car brakes when there is something in the way".
+test('a car that only brushes past somebody, or past a parked car, keeps its speed',()=>{
+  const past=(person,cars=[])=>{const p={x:0,y:0,z:0,a:0,speed:14,ride:'Car'};let least=14;for(let i=0;i<40;i++){drive(p,0,1/60,[],cars,{walkers:person&&i<20?[person]:[]});least=Math.min(least,p.speed)}return least}
+  const free=past(null),r=vehicles.Car.r
+  assert.ok(past({x:r+.3,y:0,z:-4,id:1})>free-.4,'a shoulder')
+  const kg=vehicles.Car.mass,one={x:0,y:0,z:0,a:0,speed:14,ride:'Car'}
+  drive(one,0,1/60,[],[],{walkers:[{x:0,y:0,z:-vehicles.Car.length-.5,id:1}]})
+  assert.ok(Math.abs(one.speed-14*kg/(kg+masses.person.kg))<.3,'by weight: '+one.speed)
+  for(const gap of [.02,.2])assert.ok(past(null,[{type:'Car',x:2*r+gap,z:-8,a:0}])>free-.01,'gap '+gap)
+  const slow={x:0,y:0,z:0,a:0,speed:2.8,ride:'Car'};drive(slow,0,1/60,[],[],{walkers:[{x:0,y:0,z:-vehicles.Car.length-.5,id:1}]})
+  assert.ok(slow.speed<=2.5,'whoever stands before a crawling car still holds it back')
 })
