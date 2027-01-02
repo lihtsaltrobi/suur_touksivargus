@@ -51,7 +51,7 @@ onSetup(()=>{
   const m=mount('sight','Pildikogu');box=m.box;m.tile.hidden=true // a page of "Mina", not an app of its own
   phoneApp.addApp('sight',{title:'Pildikogu',el:box,up:'mina',page:()=>place?.name||county,back,show(on){if(on){county=place=null;ask();draw();pictures().then(draw)}}})
   // From the camera to the book.
-  document.getElementById('cameraApp').append(button('Pildikogu',()=>phoneApp.use('sight'),'','sight'))
+  document.getElementById('shot').after(button('Pildikogu',()=>phoneApp.use('sight'),'','sight'))
   onSight(draw)
 })
 testApi({sightBook:{go:(c,id)=>go(c,R.sightOf(id)),text:()=>box?.innerText||''}})

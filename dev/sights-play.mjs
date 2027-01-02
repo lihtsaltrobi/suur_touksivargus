@@ -21,30 +21,30 @@ for(const way of ['keys','touch']){
   const snap=async()=>{if(!touch&&await page.evaluate(()=>document.activeElement?.id==='shutter'))await page.keyboard.press('Enter');else await press('#shutter');await sleep(1500);return note()}
   const camera=async()=>{if(!await page.evaluate(()=>g.phoneApp.open)){if(touch)await page.evaluate(()=>g.phoneApp.toggle());else await page.keyboard.press('KeyO');await sleep(700)}if(await page.evaluate(()=>g.phoneApp.app!=='camera'))await press('#phoneApps [data-app=camera]')}
   await page.waitForFunction(()=>test.sights.state().known,null,{timeout:30000})
-  // The name on arrival.
-  await page.evaluate(()=>stand(637.7,104));await page.waitForFunction(()=>test.sights.met.has('raekoda'),null,{timeout:60000}).catch(()=>{})
-  ok('the name of the place on first coming to it',await page.evaluate(()=>test.sights.met.has('raekoda')),await page.evaluate(()=>document.querySelector('#area').innerText));await shot('name')
+  // The name on arrival: at the foot of the tower.
+  await page.evaluate(()=>stand(150,405));await page.waitForFunction(()=>test.sights.met.has('hermann'),null,{timeout:60000}).catch(()=>{})
+  ok('the name of the place on first coming to it',await page.evaluate(()=>test.sights.met.has('hermann')),await page.evaluate(()=>document.querySelector('#area').innerText));await shot('name')
   // Taken.
-  await camera();ok('in the picture',!(await page.evaluate(()=>aim('raekoda'))).find(([k])=>k==='raekoda')?.[1]);await shot('aimed')
-  let said=await snap();ok('taken and counted',await has('raekoda'),said);await shot('taken')
+  await page.evaluate(()=>stand(171.4,484.4));await camera();ok('in the picture',!(await page.evaluate(()=>aim('hermann'))).find(([k])=>k==='hermann')?.[1]);await shot('aimed')
+  let said=await snap();await page.waitForFunction(()=>test.sights.state().has.has('hermann'),null,{timeout:8000}).catch(()=>{});ok('taken and counted',await has('hermann'),said);await shot('taken')
   // It is behind one's back.
-  await page.evaluate(()=>{g.p.a+=Math.PI});await sleep(700);said=await snap();ok('with one\'s back to it nothing is said of it',!/raekoda/i.test(said),said)
+  await page.evaluate(()=>{g.p.a+=Math.PI});await sleep(700);said=await snap();ok('with one\'s back to it nothing is said of it',!/hermann/i.test(said),said)
   // Behind a house: a street of the old town from where only roofs are between.
   let no=null;for(const [x,z] of [[520,60],[700,300],[560,-40],[760,60]]){await page.evaluate(([x,z])=>stand(x,z),[x,z]);await camera();no=(await page.evaluate(()=>aim('niguliste'))).find(([k])=>k==='niguliste')?.[1];if(no==='hidden')break}
   said=await snap();ok('behind a house it is refused',no==='hidden'&&!(await has('niguliste')),[no,said]);await shot('hidden')
   // Too far off.
   await page.evaluate(()=>stand(4088,-360));await camera();no=(await page.evaluate(()=>aim('laulukaar'))).find(([k])=>k==='laulukaar')?.[1];said=await snap();ok('too far off it is refused',['far','small'].includes(no)&&!(await has('laulukaar')),[no,said]);await shot('far')
   // Said by a page that lies: the server looks at where one is.
-  await page.evaluate(()=>{g.net.send({nature:{o:'snap',ids:['kopu','hermann','raekoda']}})});await sleep(1200);ok('the server refuses a place one is not at',!(await has('kopu')))
+  await page.evaluate(()=>{g.net.send({nature:{o:'snap',ids:['kopu','oleviste']}})});await sleep(1200);ok('the server refuses a place one is not at',!(await has('kopu')))
   // The book.
-  await press('#cameraApp button:has-text("Pildikogu")');await sleep(500);await shot('book');await press('.si-tile[data-key=Tallinn]');await shot('county');await press('.si-tile[data-key=raekoda]');await shot('place')
-  ok('the place has its line, one\'s picture and the way',await page.evaluate(()=>/Vana Toomas/.test(test.sightBook.text())&&/Juhata mind/.test(test.sightBook.text())&&!!document.querySelector('.si-pic.big img')))
-  await press('#sightApp .ph-btn');ok('the way there',await page.evaluate(()=>g.w.trip.goal?.name==='Tallinna raekoda'||JSON.stringify(g.w.trip.points||[]).includes('raekoda')))
+  await press('#cameraApp button:has-text("Pildikogu")');await sleep(500);await shot('book');await press('.si-tile[data-key=Tallinn]');await shot('county');await press('.si-tile[data-key=hermann]');await shot('place')
+  ok('the place has its line, one\'s picture and the way',await page.evaluate(()=>/Lipp tõuseb/.test(test.sightBook.text())&&/Juhata mind/.test(test.sightBook.text())&&!!document.querySelector('.si-pic.big img')))
+  await press('#sightApp .ph-btn');ok('the way there',await page.evaluate(()=>g.w.trip.goal?.name==='Pikk Hermann'||JSON.stringify(g.w.trip.points||[]).includes('Hermann')))
   // The map.
-  await page.evaluate(()=>{g.phoneApp.close()});await sleep(300);await page.evaluate(()=>stand(637.7,104))
+  await page.evaluate(()=>{g.phoneApp.close()});await sleep(300);await page.evaluate(()=>stand(171.4,484.4))
   if(touch)await page.evaluate(()=>document.getElementById('map')?.click());else await page.keyboard.press('KeyM')
   await sleep(2500);if(!await page.evaluate(()=>document.getElementById('atlas').open))await page.evaluate(()=>test.atlas?.())
-  for(const [n,z] of [['street',1.2],['town',.25],['country',.0035]]){await page.evaluate(z=>g.w.map.view(700,100,z),z);await sleep(3500);await shot('map-'+n)}
+  for(const [n,z] of [['street',1.2],['town',.25],['country',.0035]]){await page.evaluate(z=>g.w.map.view(400,200,z),z);await sleep(3500);await shot('map-'+n)}
   ok('no page error',!errors.length,errors.slice(0,3));await page.close()
 }
 await browser.close();console.log(bad.length?'VIGU '+bad.length+'\n'+bad.join('\n'):'KORRAS');process.exit(bad.length?1:0)

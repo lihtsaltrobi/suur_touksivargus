@@ -87,9 +87,9 @@
 <div class="top"><button id="phoneBack" class="ph-iconbtn" aria-label="Tagasi"><svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><b id="phoneTitle">Telefon</b><button id="phoneShut" class="ph-iconbtn" aria-label="Sulge telefon"><svg class="ph-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>
 <nav id="phoneApps" lang="et"><button data-app="messages" aria-pressed="false">Sõnumid</button><button data-app="camera" aria-pressed="false">Kaamera</button><button data-app="wall" aria-pressed="false">Pildisein</button><button data-app="math" aria-pressed="false" title="Peastarvutus">Arvuta</button></nav>
 <div id="cameraApp" class="app" lang="et" hidden><div class="ph-seg modes" role="group" aria-label="Kaamera"><button data-mode="normal" aria-pressed="true">Tavaline</button><button data-mode="selfie" aria-pressed="false">Selfie</button></div><button id="snapBlur" class="ph-btn" aria-pressed="false" hidden>Hägune taust</button>
-<button id="shutter" aria-label="Pildista"></button><img id="shot" alt="Viimane foto" hidden>
+<button id="shutter" aria-label="Pildista"></button><p id="snapNote" class="ph-note" aria-live="polite">Pildistab ainult mängu vaadet</p><img id="shot" alt="Viimane foto" hidden>
 <input id="snapCaption" class="ph-input" maxlength="60" autocomplete="off" placeholder="Pealkiri (valikuline)" aria-label="Pealkiri"><select id="snapParty" class="ph-input" aria-label="Valimisreklaam"></select>
-<button id="snapShare" class="ph-btn go" disabled>Jaga seinale</button><p id="snapNote" class="ph-note" aria-live="polite">Pildistab ainult mängu vaadet</p></div>
+<button id="snapShare" class="ph-btn go" disabled>Jaga seinale</button></div>
 <div id="wallApp" class="app" lang="et" hidden><ol id="photoWall"></ol></div>
 <div id="mathApp" class="app" lang="et" hidden><div id="mathHolder" class="ph-card"></div><div id="mathPlay" class="ph-card" hidden><div class="ph-bar"><i id="mathTime"></i></div><b id="mathQ"></b>
 <form id="mathForm" class="ph-inline"><input id="mathInput" class="ph-input" inputmode="numeric" pattern="-?[0-9]*" maxlength="5" autocomplete="off" aria-label="Vastus"><button class="ph-btn go">OK</button></form><p id="mathScore" class="ph-note"></p><button id="mathStop" class="ph-btn" type="button">Lõpeta</button></div>

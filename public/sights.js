@@ -52,11 +52,13 @@ export function eye(){camera.getWorldDirection(look);const c=camera.position;ret
 const ground=(x,z)=>town.height(x,z)
 // What the picture of this moment has: [[place, why not]…], the nearest first; null is in it.
 export const judged=(cam=eye())=>p.room!=='city'||w.game?[]:R.around(p.x,p.z,R.sights,1.5).map(s=>[s,R.missed(s,cam,floor(s.x,s.z)||0,G.walls,ground)])
+// Whether it was what one aimed at: near the middle of the picture, so that nobody hears of a tower behind the cat.
+const meant=s=>{mid.set(s.x,(floor(s.x,s.z)||0)+(s.h+(s.low||0))/2,s.z).project(camera);return Math.abs(mid.x)<.5&&Math.abs(mid.y)<.5}
 const waiting=new Map() // id: what to cut its picture from, until the server has said yes
 onSnap.add(shot=>{
   if(!shot)return
   const all=judged(),got=all.filter(([,no])=>!no).slice(0,4)
-  if(!got.length){const miss=all.find(([s,no])=>no!=='out'&&!has.has(s.id));return miss&&miss[0].name+': '+R.why[miss[1]].toLowerCase()+'.'}
+  if(!got.length){const miss=all.find(([s,no])=>no!=='out'&&!has.has(s.id)&&meant(s));return miss&&miss[0].name+': '+R.why[miss[1]].toLowerCase()+'.'}
   waiting.clear()
   for(const [s] of got){
     const y=(floor(s.x,s.z)||0)+(s.h+(s.low||0))/2;mid.set(s.x,y,s.z);const d=mid.distanceTo(camera.position);mid.project(camera)
