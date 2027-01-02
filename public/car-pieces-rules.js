@@ -65,9 +65,9 @@ export function* seaming(at,tint,own,d,four){
   const whole=i=>{const list=split(i)[0].filter(q=>q[1]>post-d.length*.75);if(!list.length)return null;let [lo,hi]=list.at(-1);for(let k=list.length-2;k>=0;k--)if(lo-list[k][1]<.09)lo=list[k][0];return [lo,hi]}
     const rowAt=(q,y)=>{let i=1;while(i<q.y.length-1&&q.y[i]<y)i++;return mix(q.f[i-1],q.f[i],clamp((y-q.y[i-1])/(q.y[i]-q.y[i-1]),0,1))}
   const shape=(frontAt,rearAt,window_,drawn)=>{
-    const ys=[],f=[],r=[],at=Array(rows+3).fill(null),hole={y:[],f:[],r:[]};let first=null,low=null,was=null
+    const ys=[],f=[],r=[],at=Array(rows+3).fill(null),hole={y:[],f:[],r:[]};let first=null,low=null,was=null,gap=0
     // From the top down the front edge only goes forwards and the back one hardly comes forwards: a belt line that slopes cuts off a part of the pane.
-    for(let i=rows-1;i>=waist-4;i--){const q=window_(i);if(!q){if(was)break;continue}if(!was&&q[1]-q[0]<.08)continue;was=at[i]=was?[Math.min(was[0],q[0]),Math.max(was[1]-.02,q[1])]:q;low=i;first??=i}
+    for(let i=rows-1;i>=waist-4;i--){const q=window_(i);if(!q){if(was&&++gap>3)break;continue}if(!was&&q[1]-q[0]<.08)continue;was=at[i]=was?[Math.min(was[0],q[0]),Math.max(was[1]-.02,q[1])]:q;low=i;first??=i;gap=0}
     const head=first===null?waist:Math.min(first+2,rows-1)
     for(let i=sill;i<=head;i++){
       // The frame round the pane: 3 cm of it, over the pane too.
@@ -75,7 +75,7 @@ export function* seaming(at,tint,own,d,four){
       const pane=i>=waist-1&&q.length?[Math.min(...q.map(v=>v[0])),Math.max(...q.map(v=>v[1]))]:null
       ys.push(y);f.push(pane?Math.max(pane[0],lower-(drawn==='rear'?0:.03)):lower);r.push(rearAt(i,pane))
     }
-    if(low!==null)for(let i=low;i<=first;i++){const q=window_(i)||at[i];hole.y.push(yOf(i));hole.f.push(q[0]);hole.r.push(q[1])}
+    if(low!==null)for(let i=low;i<=first;i++){const q=window_(i)||at[i];if(!q)continue;hole.y.push(yOf(i));hole.f.push(q[0]);hole.r.push(q[1])}
     return {...simpler(ys,f,r),pane:hole.y.length>1?simpler(hole.y,hole.f,hole.r):null,drawn}
   }
   const between=(i,q)=>{if(i<=waist||!q)return bAt(Math.min(i,waist));const next=split(i)[1][0]?.[0]??split(i-2)[1][0]?.[0]??Infinity;return clamp(post,q[1],Math.max(q[1],Math.min(next-.012,q[1]+.08)))}

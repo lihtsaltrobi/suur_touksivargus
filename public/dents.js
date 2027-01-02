@@ -10,7 +10,10 @@ import {begin,finish} from './build-steps.js'
 const made=new Map(),sizes=new WeakMap(),named=new Map()
 export const most=48 // copies kept
 export const kept=()=>made
-export function sizeOf(geo){
+export const knownSize=geo=>sizes.get(geo)
+// as: that of the body it was cut from (car-doors.js).
+export function sizeOf(geo,as){
+  if(as)sizes.set(geo,as)
   if(!sizes.has(geo))sizes.set(geo,measure(geo.attributes.position.array,geo.attributes.color.array,geo.userData.pieces))
   return sizes.get(geo)
 }
@@ -38,6 +41,7 @@ function geometryOf(geo,{names,sizes,moves},out){
   return made
 }
 function* shape(geo,size,crush,burnt){const job=jobOf(geo,size,crush,burnt);return geometryOf(geo,job,yield* bentBody(job))}
+export {shape as bentShape}
 // The same from a tile worker; 'wait' while it is at it.
 function* sent(geo,size,crush,burnt){
   const job=jobOf(geo,size,crush,burnt),work=yield* dents(job)
@@ -95,16 +99,18 @@ export function release(m){const q=m.userData.dent;if(q){q.users--;delete m.user
 // o: the vehicle whose body it is.
 function put(m,geo){if(m.userData.whole?.isBufferGeometry)m.userData.whole=geo;else m.geometry=geo}
 function show(m,size,crush,burnt,o=null){
+  m.userData.ajar?.away() // B2449: its open doors are cut anew
   const apart=m.userData.whole?.isBufferGeometry,geo=m.userData.dent?.base||(apart?m.userData.whole:m.geometry)
   release(m)
   let now=geo
   if(crush){const q=copy(geo,size,crush,burnt);q.users++;m.userData.dent=q;now=q.geometry;if(q.job)q.wait.push({m,o})}
   put(m,now)
 }
-const bodyOf=o=>{let body=null;o.traverse(m=>{if(!body&&m.isMesh&&(m.userData.dent||m.geometry.attributes.color&&(m.geometry.userData.pieces||m.userData.whole?.isBufferGeometry)))body=m});return body}
+const bodyOf=o=>{let body=null;o.traverse(m=>{if(!body&&m.isMesh&&!m.userData.leaf&&(m.userData.dent||m.geometry.attributes.color&&(m.geometry.userData.pieces||m.userData.whole?.isBufferGeometry)))body=m});return body}
 // The dents of a vehicle just made (vehicles-art.js), name: its body's. Answers whether it has a body to bend.
 export function dent(o,name,crush,burnt=false){
   const m=bodyOf(o);if(!m)return false
+  m.userData.ajar?.away()
   const size=sizeOf(m.userData.dent?.base||(m.userData.whole?.isBufferGeometry?m.userData.whole:m.geometry));if(name)named.set(name,size)
   show(m,size,crush,burnt,o)
   o.userData.dents=crush?{size,crush,burnt}:null;o.userData.bent=(o.userData.bent||0)+1
@@ -112,6 +118,7 @@ export function dent(o,name,crush,burnt=false){
 }
 // B2127: another body for a vehicle that stood in with was's (the real one has come), bent as it was. False: it has another by now.
 export function changeBody(o,m,was,geo){
+  m.userData.ajar?.away()
   const apart=m.userData.whole?.isBufferGeometry,q=o.userData.dents
   if((m.userData.dent?.base||(apart?m.userData.whole:m.geometry))!==was)return false
   release(m);put(m,geo);m.userData.model=geo;o.userData.bent=(o.userData.bent||0)+1
@@ -133,7 +140,7 @@ export function dentsOf(o){
   return null
 }
 // Whole again, the body and what lies on it.
-export function undent(o){o.traverse(m=>{if(m.userData.dent)show(m,null,null)});o.userData.dents=null;o.userData.bent=(o.userData.bent||0)+1}
+export function undent(o){bodyOf(o)?.userData.ajar?.away();o.traverse(m=>{if(m.userData.dent)show(m,null,null)});o.userData.dents=null;o.userData.bent=(o.userData.bent||0)+1}
 // The leaf of a door that opens (acts.js), built shut in the car's frame root, bent like the flank it lies on; name: the
 // body's. Its shapes are its own from then on.
 export function dentLeaf(root,name,crush){
