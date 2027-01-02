@@ -51,13 +51,14 @@ function breaking(d){
   const own=[add(geo(pos,{},ix),seaMaterial,0),add(geo(pos,{color:col},ix),flat({polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}),1),add(geo(fpos,{color:fcol,uv},fx),flat({map,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}),2)]
   return {draw(now,y,light){
     const k=(now%B.period)/B.period;let n=0,f=0;map.offset.x=(now/9000)%1
+    // Towards the sand it dives under the game's own water: the shore is low, and a strip of sea would lie on the grass.
     for(let r=0;r<ROWS;r++){
       const V=(r+1-k)*B.long,N=(r+1+Math.floor(now/B.period))%997
       for(let i=0;i<=ALONG;i++){
         const u=(i/ALONG-.5)*440,wob=bend(u,N),off=V-edgeAt(d,u),tall=tallAt(off,V)*lump(u,N),curl=Math.max(0,Math.min(1,(190-off)/120))*Math.min(1,tall*1.5) // it breaks where it gets shallow
         for(let j=0;j<w;j++,n++){
           const x=ACROSS[j],q=ofSea(d,u,V+x+wob),top=profile(x),[dark,lit]=SHADE[j],a=Math.min(1,tall)*(dark+lit)
-          at[n*3]=q.x;at[n*3+1]=y+.02+(j===0||j===w-1?-.14:tall*top);at[n*3+2]=q.z
+          at[n*3]=q.x;at[n*3+1]=y+.02+(j===0||j===w-1?-.14:tall*top)-1.6*Math.max(0,Math.min(1,(7-off-x-wob)/5));at[n*3+2]=q.z
           const g=dark>lit;tone[n*4]=(g?.01:.25)*light;tone[n*4+1]=(g?.08:.62)*light;tone[n*4+2]=(g?.11:.6)*light;tone[n*4+3]=a
         }
         for(let j=0;j<3;j++,f++){const x=-3.9+j*2.9,q=ofSea(d,u,V+x+wob),top=profile(x);fa[f*3]=q.x;fa[f*3+1]=y+.1+tall*top;fa[f*3+2]=q.z;fc[f*4]=.9*light;fc[f*4+1]=.97*light;fc[f*4+2]=light;fc[f*4+3]=curl*(j===2?.55:1);fu[f*2]=i*.52+N*.37%1;fu[f*2+1]=j*.5}
