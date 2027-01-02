@@ -49,13 +49,15 @@ export function along(way,u){
   }
 }
 export const PACE=4.4 // m/s to the door
+// B2453: seconds with the hand on the handle before it opens, and that the door takes: shorter, one standing beside it saw no more than a jump.
+export const HAND=.2,OPEN=.42
 // When what happens, in seconds since E. mood: of the one at that door, null when nobody is left in front; over: whether they sit on the far side and are pulled across.
 // open, opened: the door · grip: hands on them · pull, out: from the seat onto their feet · take: the car is the player's · shove: they push back instead.
 export function times(mood,walk,over=false){
-  if(!mood){const open=walk,opened=open+.28;return {walk,tug:0,open,opened,grip:opened,out:opened,take:opened+.05,end:opened+.05}} // nobody at that door
-  const tug=mood==='holds'?1.1:0,open=walk+tug,opened=open+.28,grip=opened+.04
+  if(!mood){const open=walk+HAND,opened=open+OPEN;return {walk,tug:0,open,opened,grip:opened,out:opened,take:opened+.05,end:opened+.05}} // nobody at that door
+  const tug=mood==='holds'?1.1:0,open=walk+tug+HAND,opened=open+OPEN,grip=opened+.04
   if(mood==='fights')return {walk,tug,open,opened,grip,shove:grip+.28,out:grip+1.15,end:grip+1.2}
-  const pull=grip+(mood==='holds'?.75:.1),out=pull+.55+(over?.3:0)
+  const pull=grip+(mood==='holds'?.75:.14),out=pull+.68+(over?.3:0)
   return {walk,tug,open,opened,grip,pull,out,take:out+.06,end:out+.06}
 }
 // The one who takes it at second t: where, which way they look (a figure's turn in the car's frame), and how far each hold is.
@@ -67,7 +69,7 @@ export function taker(t,T,way,side){
   // Pushed back: off the door, and onto the back foot.
   const back=T.shove?smooth(t,T.shove,T.shove+.3):0
   x+=side*.9*back;z+=.35*back
-  return {x,z,a,walking,reach:smooth(t,T.walk-.1,T.walk+.05)*(1-smooth(t,T.opened,T.grip+.05)),jerk:T.tug&&t>T.walk&&t<T.open?Math.sin((t-T.walk)/T.tug*Math.PI*4):0,
+  return {x,z,a,walking,reach:smooth(t,T.walk-.1,T.walk+.05)*(1-smooth(t,T.opened,T.grip+.05)),jerk:T.tug&&t>T.walk&&t<T.walk+T.tug?Math.sin((t-T.walk)/T.tug*Math.PI*4):0,
     hold:Math.max(pull,grip),pull,reel:back&&back*(1-smooth(t,T.shove+.3,T.shove+.8))}
 }
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))

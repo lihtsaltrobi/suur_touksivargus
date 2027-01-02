@@ -20,7 +20,7 @@ import {pane} from './glass-rules.js'
 // crate, spraying, climbing and stepping into a marker. Every client works most
 // of them out from the usual player snapshots, so they need no extra traffic.
 // Times are in seconds, distances in metres.
-export const lengths={enter:.95,steal:.95,exit:.65,mount:.42,dismount:.38,lift:.5,drop:.42,spray:1.4,pet:stroke.length}
+export const lengths={enter:.95,steal:1.25,exit:.65,mount:.42,dismount:.38,lift:.5,drop:.42,spray:1.4,pet:stroke.length}
 const clamp=u=>Math.max(0,Math.min(1,u))
 const smooth=(t,a,b)=>{const u=clamp((t-a)/(b-a));return u*u*(3-2*u)}
 const mix=(a,b,u)=>a+(b-a)*u
@@ -51,11 +51,11 @@ export function toWorld(car,{x,z}){
 // the wheel, which from the right-hand door is across the other one.
 const turned=a=>a-2*Math.PI*Math.round(a/(2*Math.PI))
 export function boarding(kind,age,start,side,seat,heading,low=.3){
-  const walk=smooth(age,0,.3),inside=smooth(age,.4,.72),over=side>0?smooth(age,.66,.9)*.87:0
+  const walk=smooth(age,0,.3),end=lengths[kind],inside=smooth(age,.4,.72),over=side>0?smooth(age,.66,.9)*.87:0
   return {
     x:mix(mix(start.x,side*1.5,walk),side*.45,inside)-over,z:mix(start.z,seat,walk),y:-low*inside,sit:smooth(age,.45,.75),
-    turn:mix(side*Math.PI/2+(Number.isFinite(heading)?turned(heading-side*Math.PI/2)*(1-smooth(age,0,.22)):0),0,inside),walking:age<.3,visible:age<.94,
-    door:(kind==='steal'?1:smooth(age,.18,.4))*(1-smooth(age,.75,.95))
+    turn:mix(side*Math.PI/2+(Number.isFinite(heading)?turned(heading-side*Math.PI/2)*(1-smooth(age,0,.22)):0),0,inside),walking:age<.3,visible:age<end-.02,
+    door:(kind==='steal'?1:smooth(age,.18,.4))*(1-smooth(age,kind==='steal'?.86:.75,end))
   }
 }
 
@@ -171,7 +171,7 @@ export function acting(world,free=()=>true,standing=()=>null){
     const {kind,from}=o.act,u=clamp(age/lengths[kind])
     if(kind==='enter'||kind==='steal'){
       const {side,seat,figure,heading}=o.act,b=boarding(kind,age,from,side,seat,heading,o.act.low)
-      figure.visible=b.visible;o.act.door.swing(b.door)
+      figure.visible=b.visible;o.act.door.swing(b.door*(o.act.wide||1))
       figure.position.set(b.x,b.y,b.z);figure.rotation.y=b.turn
       figure.userData.animate(age*1.3,b.walking)
       const {arms}=figure.userData.joints
@@ -237,12 +237,13 @@ export function acting(world,free=()=>true,standing=()=>null){
   }
   return {
     // A traffic car was taken by a player out of somebody's hands (carjack.js): the next time they get in, its door stands open.
-    theft(who,now){thefts.set(who,{at:now})},
+    // wide: how far it does (board-rules.js WIDE).
+    theft(who,now,wide=1){thefts.set(who,{at:now,wide})},
     // Call when an actor has been rebuilt. before is what it looked like until now.
     change(o,q,who,previous,now){
       o.who=who
       const before=previous?.snap,theft=now-thefts.get(who)?.at<2,kind=q.fall&&o.pose?null:transition(before,q,theft)
-      if(kind)start(o,q,kind,now,before)
+      if(kind){start(o,q,kind,now,before);o.act.wide=kind==='steal'?thefts.get(who).wide:1}
       else if(previous?.act&&!o.pose&&now-previous.act.at<lengths[previous.act.kind]&&previous.act.source&&before.ride===q.ride){
         // Only the look changed, for example a health tag: carry on with the same scene.
         const {kind,at,source}=previous.act

@@ -36,7 +36,7 @@ let own=null // what this page's player is doing: {id, scene, moved}
 const now=()=>net.now(),city=()=>!w.game&&p.room==='city',key=id=>'jack:'+id,rideKey=id=>'ride:traffic:'+id
 function find(id){for(const t of town.tiles.values())for(const car of t.cars)if(car.id===id&&!car.stolen&&car.actor.parent)return car}
 const ground=(x,z,y)=>town.height(x,z,y)+.08
-const blocked=(x,z,y,r=.28)=>G.walls.some(b=>b.h>y+.32&&!(b.base>y+1.7)&&inside(b,x,z,r))||stops(G.props,inside,x,z,x,z,y)
+export const blocked=(x,z,y,r=.28)=>G.walls.some(b=>b.h>y+.32&&!(b.base>y+1.7)&&inside(b,x,z,r))||stops(G.props,inside,x,z,x,z,y)
 
 // ---- The one who takes it.
 export function begin(car){
@@ -354,13 +354,13 @@ function home(s){
 }
 // Is there a vehicle at x,z: one of the traffic but `own`, a player's or a parked one. from: who is that close to it already may leave.
 const near={cars:[],at:-1}
-function carAt(x,z,own=null,from=null){
+export function carAt(x,z,own=null,from=null){
   if(G.elapsed-near.at>.25||G.elapsed<near.at){near.at=G.elapsed;near.cars=close().cars.filter(c=>!c.stolen&&c.actor.visible)}
   const on=(q,a,type,x,z)=>{const l=R.toLocal({x:q.x,z:q.z,a},{x,z}),[W,L]=hulls[type]?.size||[1.8,4.4];return Math.abs(l.x)<W/2+.22&&Math.abs(l.z)<L/2+.22}
   const met=(q,a,type)=>on(q,a,type,x,z)&&!(from&&on(q,a,type,from.x,from.z))
   for(const c of near.cars)if(c!==own&&met(c.actor.position,c.actor.rotation.y,c.type))return true
   for(const o of everybody())if(hulls[o.ride]&&met(o,o.a,o.ride))return true
-  for(const v of G.rides)if(Math.abs(v.x-x)<12&&Math.abs(v.z-z)<12&&hulls[v.type]&&met(v,v.a,v.type))return true
+  for(const v of G.rides)if(v!==own&&Math.abs(v.x-x)<12&&Math.abs(v.z-z)<12&&hulls[v.type]&&met(v,v.a,v.type))return true
   return false
 }
 // What stands in the way of somebody of ours: a car near them, a player, each other, a wall.
@@ -445,6 +445,11 @@ const walking=onFrame(221,()=>{
   if(s.T.shove&&t>=s.T.shove&&!s.shoved){s.shoved=true;sound.thud(2)}
   if(s.T.take&&t>=s.T.take&&own.ours&&!own.taking)take(s)
 })
+// The hand on the handle. B2453: also of whoever gets into an empty one (board.js).
+export function reaching(o,q,side){
+  const j=o?.body?.userData.joints,mine=side>0?1:0;if(!j||o.act||!(q.reach>0))return
+  j.arms[mine].rotation.x=1.25*q.reach+.15*q.jerk;j.forearms[mine].rotation.x=.2*q.reach
+}
 // 472.5: the arms of whoever does it, once every player has their pose (sync.js 470).
 const arms=onFrame(472.5,()=>{
   if(!scenes.size)return seldom
@@ -456,7 +461,7 @@ const arms=onFrame(472.5,()=>{
     const j=o?.body?.userData.joints
     if(!j||o.act||playerOf(s.o.by===net.id?'me':s.o.by)?.ride)continue
     const q=R.taker(age(s),s.T,s.way,s.o.side),mine=s.o.side>0?1:0;if(age(s)>s.T.end+.3)continue
-    if(q.reach>0){j.arms[mine].rotation.x=1.25*q.reach+.15*q.jerk;j.forearms[mine].rotation.x=.2*q.reach}
+    if(q.reach>0)reaching(o,q,s.o.side)
     if(q.hold>0)for(const i of [0,1]){j.arms[i].rotation.x=1.02*q.hold;j.forearms[i].rotation.x=.3+.35*q.pull}
     if(q.pull||q.reel){j.body.rotation.x=.3*q.pull+.35*q.reel;hinge(j.body);if(q.reel)for(const i of [0,1])j.arms[i].rotation.set(.9*q.reel,0,(i?1:-1)*1.1*q.reel)}
     o.body.userData.outline?.()

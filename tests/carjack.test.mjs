@@ -26,10 +26,10 @@ const every=function*(){
     }
   }
 }
-test('at the door it takes one and a half to two and a half seconds, more only when they hold on, and the walk round the car',()=>{
-  for(const mood of ['scared','angry','pleading']){const T=R.times(mood,.4);assert.ok(T.take+.95>1.5&&T.take+.95<2.7,mood+' '+(T.take+.95))}
+test('at the door it takes two to three seconds, more only when they hold on, and the walk round the car',()=>{
+  for(const mood of ['scared','angry','pleading']){const T=R.times(mood,.4);assert.ok(T.take+1.25>2&&T.take+1.25<3.3,mood+' '+(T.take+1.25))}
   assert.ok(R.times('holds',.4).take>R.times('angry',.4).take+1);assert.equal(R.times('fights',.4).take,undefined)
-  assert.ok(R.times(null,.4).take<1,'nobody in front: open it and sit in')
+  assert.ok(R.times(null,.4).take<1.2,'nobody in front: open it and sit in')
   assert.deepEqual(R.halt(0),{way:0,time:0});assert.ok(R.halt(8).way<6)
 })
 test('whoever takes the car walks round it, stands clear of its door, and nobody meets anybody on the way out',()=>{

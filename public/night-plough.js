@@ -148,7 +148,7 @@ onPrompt(76.365,()=>{
 onPrompt(77.95,()=>{
   if(!near.size||!onFoot())return false
   // One's own tractor comes before the traffic that waits beside it: E there would steal a car.
-  const v=mine&&net.state['ride:'+mine.ride];if(v&&!v.owner&&v.wear!==3&&!v.fell&&!v.sank&&distance(v)<3.4)return ask('E','Istu traktorisse',()=>getIn(v))
+  const v=mine&&net.state['ride:'+mine.ride];if(v&&!v.owner&&v.wear!==3&&!v.fell&&!v.sank&&distance(v)<3.4)return ask('E','Istu traktorisse',()=>(G.board||getIn)(v))
   for(const q of near.values())if(q.boss&&!isDown(q.boss.g)&&distance(q.boss.g.position)<reach.talk)return ask('E','Räägi · '+q.s.who,()=>talk(q))
   return false
 })

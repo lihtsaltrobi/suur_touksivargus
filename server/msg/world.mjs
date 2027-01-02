@@ -25,7 +25,7 @@ export function leaveDiamond(w,p){
 // at its own place again. B1193: an accident set to null is cleared. B2426: so is a car nobody is being pulled out of any more. B2152: a plane of the airport back at its stand. B2387: a ferry's car that is where the clock has it again. Other null values stay invalid, as before.
 function gone(values,room){
   if(room!=='city')return values
-  for(const [key,v] of Object.entries(values))if(v===null&&(key.startsWith('ride:')||key.startsWith('crash:')||key.startsWith('jack:')||key.startsWith('bus:')||key.startsWith('air:')||key.startsWith('fc:')))delete values[key]
+  for(const [key,v] of Object.entries(values))if(v===null&&(key.startsWith('ride:')||key.startsWith('crash:')||key.startsWith('jack:')||key.startsWith('bus:')||key.startsWith('getin:')||key.startsWith('air:')||key.startsWith('fc:')))delete values[key]
   return values
 }
 

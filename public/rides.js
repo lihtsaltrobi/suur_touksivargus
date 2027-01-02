@@ -151,11 +151,12 @@ export function objects(){
     const shared=sharedRides(net.state)
     const place=v=>{
       if(v.deck)Object.assign(v,onBoard(v.deck,net.now()/1000)) // B1512: parked on a ferry's deck
-      if(distance(v)>parking.range||net.players.some(q=>q.id===v.owner)||G.rideId===v.id||rolling.has(v.id))return
+      const held=G.boarding?.(v)
+      if(distance(v)>parking.range||!held&&net.players.some(q=>q.id===v.owner)||G.rideId===v.id||rolling.has(v.id))return
       // B2357: it lies on the bottom, for everybody and for good; where that is too shallow to hide it, it goes down into the mud as before.
       const under=!!v.sank&&(falling.has(v.id)||!!v.fell&&drowned(...laid(v).p)),depth=v.sank&&!under?Math.max(0,(net.now()-Math.max(v.sank,v.fell?v.fell.at+laid(v).way.end*1000:0))/700):0
       if(depth>3)return
-      if(!v.sank)G.rides.push(v)
+      if(!v.sank&&!held)G.rides.push(v)
       live.add(v.id)
       if(v.slid||v.fell||shoving.has(v.id)||falling.has(v.id))glide(v) // B1996, B1997
       const was=parked.get(v.id)
@@ -775,12 +776,13 @@ export function vehicleSolids(){
   return boxes
 }
 // Into a vehicle that stands free in the room state.
-export function getIn(v){
-  net.change({['ride:'+v.id]:{...v,slid:undefined,fell:undefined,owner:net.id}},()=>{
+// B2453: also: what else changes with it, lost: when somebody else was first (board.js).
+export function getIn(v,also={},lost=()=>toast('Keegi jõudis ette')){
+  net.change({['ride:'+v.id]:{...v,slid:undefined,fell:undefined,owner:net.id},...also},()=>{
     trip=v.type==='Bolt'?carefulTrip():null
     p.ride=v.type;G.rideId=v.id;Object.assign(p,{x:v.x,z:v.z,a:v.a,wear:v.wear||0,crush:v.crush,glass:v.glass||0,lamps:v.lamps||0,dirt:v.dirt||0,tyres:v.tyres||0,speed:0,turbo:!!v.turbo,color:v.color,cab:!!v.taxi,patrol:!!v.police,mupo:v.mupo||undefined})
     if(hasBattery(v.type)){p.charge=charged(v,net.now());p.power=power(p.charge,v.type)}
-  },()=>toast('Keegi jõudis ette'))
+  },lost)
 }
 // Prompts for vehicles, buses and crates, in the order prompts.js describes.
 onPrompt(30,()=>p.ride&&p.wear===3&&ask('E','Välju · auto on romu',()=>getOut(),true))
@@ -819,7 +821,8 @@ onPrompt(180,()=>{
   // B2329: one that lies on its side or its roof first has to be on its wheels.
   if(v?.fell&&heavy(v)&&!upright(laid(v).q))return ask('E','Keera auto ratastele',()=>net.change({['ride:'+v.id]:{...v,fell:undefined}},()=>sound.thud(4)))
   // B2224: what the key does; the name comes up once one is in (ride-name.js).
-  if(v)return ask('E',takeLabel(v,{boss:isBoss(v)})+(hasBattery(v.type)?' · '+label(charged(v,net.now())):''),()=>getIn(v))
+  if(v)G.boardSoon?.(v)
+  if(v)return ask('E',takeLabel(v,{boss:isBoss(v)})+(hasBattery(v.type)?' · '+label(charged(v,net.now())):''),()=>(G.board||getIn)(v)) // B2453
 })
 onPrompt(200,()=>[...blocks.values()].some(o=>distance(o.position)<2.7)&&ask('F','Võta kast',pickup))
 // A crashed vehicle and a car taken out of the traffic, as other clients report them.
