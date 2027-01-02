@@ -21,7 +21,7 @@ test('public, server, dev and tools use no undeclared name and import nothing th
   assert.ok(r.files>1500&&r.files===files(root).length)
 })
 test('the police error of 24 December is found: policy used without its import',async()=>{
-  const l=await slip('public/police-play.js',"import {policy} from './policy.js'\n",'')
+  const l=await slip('public/police-play.js',"import {policy} from './policy.js'",'')
   assert.equal(l.length,1);assert.match(l[0],/^public\/police-play\.js:\d+  policy is not declared/)
 })
 test('a renamed export is found at everyone who imports it',async()=>{

@@ -179,7 +179,7 @@ export function bayOf(d,s,parent,halo){
       from.set(cx*.92+1.6,13.5,13.5);dir.set(aim.u*S,.05,-aim.v*S).sub(from);const l=dir.length();dir.multiplyScalar(1/l);back.copy(dir).negate();eye.set(cx,18.5,14.5).sub(from);side3.crossVectors(dir,eye).normalize();up3.crossVectors(side3,dir)
       for(const m of ray){basis.makeBasis(side3,up3,back);m.quaternion.setFromRotationMatrix(basis);m.position.copy(from);m.scale.set(L.spot*S*.95,1,l)}
       drift.offset.set(time*.012,-time*.05);ray[1].material.opacity=.75+.1*Math.sin(time*.9)
-      fire.visible=warm.visible=!!f;if(f){const k=1+.16*Math.sin(time*11)+.1*Math.sin(time*17.3);put(fire,f[0],f[1]-9,.1);flame.scale.set(1+.1*Math.sin(time*13),k,1);flame.rotation.y=time*1.3;blaze.scale.setScalar(2.9+.5*k);put(warm,f[0],f[1]-7,.19);warm.material.opacity=.4+.12*k;put(name,f[0],f[1]-9,1.5)}
+      fire.visible=warm.visible=!!f;if(f){const k=1+.16*Math.sin(time*11)+.1*Math.sin(time*17.3);put(fire,f[0],f[1]-9,.1);flame.scale.set(1+.1*Math.sin(time*13),k,1);flame.rotation.y=time*1.3;blaze.scale.setScalar(2.9+.5*k);put(warm,f[0],f[1]-7,.19);warm.material.opacity=.4+.12*k}
       torch.visible=before.visible=!!keeper;if(keeper){const [u,v]=keeper;put(torch,u,v-9,.34);put(before,u,v-7,.19)}
     },
     // The pictures stay for the next time; only their sliding copies and the meshes go.

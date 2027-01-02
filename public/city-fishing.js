@@ -3,6 +3,7 @@
 // runs, A and D (the stick) keep it out of the reeds. The server says what bites and pays (server/fishing.mjs). The others
 // near by see the rod, the line, where the fish fights and what comes out. The old angler of a place knows what bites now.
 import {T,dispose} from './art.js'
+import {sayOver} from './chats-bubble.js'
 import {catchFish} from './animals.js'
 import {poseResident} from './care-art.js'
 import {folk,isDown} from './folk.js'
