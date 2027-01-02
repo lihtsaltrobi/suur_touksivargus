@@ -4,7 +4,8 @@
 // a car is still big in the picture. The cars on a car park deck (landmark.js, t.decked) take the shapes too, but
 // are never driven off. B1647: the shapes cross-fade into each other instead of swapping in one frame. B1773: for a
 // quarter of a second once a car changes (parked-rules.js shapeShare), not over a band of distance.
-import {G,net,town,p,w,camera,renderer,onFrame,onSetup,testApi} from './game.js'
+import {G,net,town,p,w,camera,onFrame,onSetup,testApi} from './game.js'
+import {drawnRows} from './quality.js' // B2447
 import {show,share,closeUps,wholeShape} from './parked-cars.js'
 import {swap,real,leave,fades,shapeShare} from './parked-rules.js'
 import {range,SWAP} from './lod-rules.js'
@@ -62,7 +63,7 @@ onFrame(199.7,()=>{
   if(fading.length)runFades(now)
   if(moved<1&&now<next)return
   next=now+200;seenAt={x:cx,z:cz}
-  const tall=renderer.domElement.height,upTo=range('parked',G.quality,tall,camera.fov),wholeTo=range('whole',G.quality,tall,camera.fov)
+  const tall=drawnRows(),upTo=range('parked',G.quality,tall,camera.fov),wholeTo=range('whole',G.quality,tall,camera.fov)
   const out=leave(upTo)
   // B1982: a car in its plain shape is left alone while it is out of reach: only its place is read (parked-table.js). When
   // somebody takes one or gives one back, all are asked.

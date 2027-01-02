@@ -95,6 +95,26 @@ export const clamp={gamma:1.25}
 // the pixel against its four neighbours, as sharpen-rules.js's kernel, the result kept between the darkest and the
 // brightest of the five (no light halo round a dark wire). The CSS sharpening (B1317) stays on top.
 export const sharpen=.15
+
+// B2447: a phone draws 1.6 pixels for each of the page's while its screen has 3, and the browser stretched the picture: soft edges
+// with steps in them, blurred ground. The history is finer than the picture now, by as much as the screen has more, up to `most`:
+// the camera's nudge shows another point of each pixel in every frame, and each goes to the fine pixel it lies in. With eight nudges
+// 1.5 times gives each of the fine ones three or four of them in a cycle; more would leave some without.
+export const upscale={most:1.5,least:1.05,near:1.5,mean:2}
+// How many times finer: ratio: the pixels drawn for each of the page's; device: the screen's own (no more than the budget allows).
+export function finer(ratio,device,on=true,u=upscale){
+  const k=on&&ratio>0?Math.min(u.most,device/ratio):1
+  return k>=u.least?k:1
+}
+// Of the picture's pixel that lies nearest to a fine one: which it is and how far its point lies from the fine one's middle, in the
+// picture's pixels. at: the fine one's middle in the picture's pixels, nudge: this frame's (jitter). The shader does the same.
+export const nearest=(at,nudge)=>{const i=Math.floor(at+nudge);return {i,off:i+.5-nudge-at}}
+// The smaller copies of a surface's picture (mipmaps) are chosen for the pixels drawn; the history puts finer ones together, so they are asked
+// for so many steps larger, and `more` besides: the nudge shows what lies between the pixels too. by: now (taa.js), for our own renderer (own/text.js).
+export const mip={by:0,more:.4}
+export const larger=(k,on=true)=>on?-Math.log2(Math.max(1,k))-mip.more:0
+// How much that point tells of the fine pixel, 1 at its middle: its share of the new picture is so much of the usual.
+export const tells=(x,y,k,u=upscale)=>k>1?Math.min(1.6,u.mean*Math.exp(-u.near*k*k*(x*x+y*y))):1
 export const kernel=a=>[0,-a,0,-a,1+4*a,-a,0,-a,0]
 
 // The colour of a pixel in YCoCg (the clamp's space) and back. Pure arithmetic; the shader does the same.

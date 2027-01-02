@@ -10,7 +10,7 @@ import {frameShoulder,measureRoom,nearby} from './shoulder.js'
 import {zoomed,pull} from './aim.js'
 import {weather,today,sight,MORE} from './weather.js'
 import {now as year} from './season.js'
-import {level} from './quality.js'
+import {level,zoom} from './quality.js'
 import {walled} from './shelter-rules.js'
 import {coverGrid,refresh,topAt,bridgesOver} from './roof-rules.js'
 import {daylightAt,sunWay,sunDisc,moonDisc,moonPhase,moonlit,phaseLight,lightShare,roomWay,sunPower,citySeconds} from './clock.js'
@@ -154,7 +154,7 @@ export function view(minutes,dt){
   if(!apart)refresh(roofs,[G.solids||G.walls,G.covers],c.x,c.z,time/1000,w.game?null:bridges)
   const tier=MORE.tiers[Math.min(G.quality||0,MORE.tiers.length-1)];sight.more+=Math.max(-dt/3,Math.min(dt/3,tier-sight.more)) // B2422: another tier: in some seconds, not at once
   renderer.getDrawingBufferSize(full2);rainfall.level=G.quality||0
-  w.weather=updateWeather(seconds,apart,sheltered,dt,c,roofs,2*Math.tan(camera.fov*Math.PI/360)/full2.y,G.cab?.on?1.9:0,floor) // B2114: nor into the cab one sits in
+  w.weather=updateWeather(seconds,apart,sheltered,dt,c,roofs,2*Math.tan(camera.fov*Math.PI/360)/full2.y*zoom.by,G.cab?.on?1.9:0,floor) // B2114: nor into the cab one sits in
   // Shadows fall where the camera is, and on the ground below a flying drone.
   const low=copter.flying?floor(eye.x,eye.z):p.y
   sun.target.position.set(eye.x,low,eye.z);const way=room?roomWay(minutes):sunWay(minutes),box=sunBox(way.y)

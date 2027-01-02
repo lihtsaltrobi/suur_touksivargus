@@ -1,7 +1,7 @@
 // B2154: the city's middle level on the screen (rules and file format: middle-rules.js; made by tools/pack-middle.mjs). From the air the full tiles
 // (city.js) are few and dear and the skyline's boxes (skyline.js) plain: between the two stands this, each square three draws: its ground with
 // the streets, its houses, its trees. It takes over from the full tiles as the skyline does, in the same haze and the same squeezed depth, and gives way to the
-// skyline by shares of the pixels (midShares), so there is always something there. Not on phones so far (middle-switch.js).
+// skyline by shares of the pixels (midShares), so there is always something there. On phones with enough memory (middle-switch.js).
 import {T} from './art.js'
 import {G,onFrame,onSetup,testApi,p,w,town,scene,camera,renderer} from './game.js'
 import {uniforms as far} from './skyline.js'

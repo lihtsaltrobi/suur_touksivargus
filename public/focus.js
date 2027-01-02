@@ -23,6 +23,7 @@ const vertexShader='varying vec2 vUv;\nvoid main(){vUv=position.xy*.5+.5;gl_Posi
 const lin='vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(vec3(.04045),c));}\n'
 const enc='vec3 enc(vec3 c){return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(vec3(.0031308),c));}\n'
 const pass=(fragmentShader,uniforms)=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false})
+const city='ivec2 city(ivec2 q){return q*textureSize(depthMap,0)/textureSize(src,0);}\n' // B2447: the depth and the marks are the city's, which the finished picture may be finer than
 const shared={depthMap:{value:null},clip:{value:new T.Vector2()},lens:{value:null},marks:{value:null},names:{value:0},amount:{value:1},rise:{value:0}}
 const ring=pass(`uniform sampler2D depthMap,last;uniform vec2 point,fixedAt;uniform float ease;${glsl.ahead}
 void main(){
@@ -36,10 +37,10 @@ void main(){
   to=max(to,vec2(${1/FAR}));
   gl_FragColor=vec4(mix(texelFetch(last,ivec2(0),0).rg,to,ease),0.,1.);
 }`,{...shared,last:{value:null},point:{value:new T.Vector2(.5,.5)},fixedAt:{value:new T.Vector2()},ease:{value:1}})
-const half=pass(`uniform sampler2D src,depthMap,lens,marks;uniform float amount,rise,names;${glsl.ahead}${glsl.blur}${lin}
+const half=pass(`uniform sampler2D src,depthMap,lens,marks;uniform float amount,rise,names;${city}${glsl.ahead}${glsl.blur}${lin}
 void main(){
   ivec2 p=ivec2(gl_FragCoord.xy)*2,m=textureSize(src,0)-1;vec2 f=texelFetch(lens,ivec2(0),0).rg;float total=0.,blur=0.;vec3 c=vec3(0.);vec4 four;
-  for(int i=0;i<4;i++){ivec2 q=min(p+ivec2(i&1,i>>1),m);four[i]=names>texelFetch(marks,q,0).a+.25?0.:amount*blurOf(nearness(texelFetch(depthMap,q,0).r),f);}
+  for(int i=0;i<4;i++){ivec2 q=min(p+ivec2(i&1,i>>1),m);four[i]=names>texelFetch(marks,city(q),0).a+.25?0.:amount*blurOf(nearness(texelFetch(depthMap,city(q),0).r),f);}
   // On the edge of a thing in front only that thing: its blur and the background's would cancel out to a sharp pixel.
   bool front=min(min(four.x,four.y),min(four.z,four.w))<-.05;
   for(int i=0;i<4;i++){ivec2 q=min(p+ivec2(i&1,i>>1),m);
@@ -68,17 +69,17 @@ void main(){
   colour/=1.+rise*max(colour.r,max(colour.g,colour.b));
   gl_FragColor=vec4(colour,clamp(cover/${TAPS}.,0.,1.));
 }`,{src:{value:null},radius:{value:1},rise:shared.rise})
-const join=pass(`uniform sampler2D src,depthMap,lens,soft,marks;uniform float radius,amount,names;varying vec2 vUv;${glsl.ahead}${glsl.blur}${lin}${enc}
+const join=pass(`uniform sampler2D src,depthMap,lens,soft,marks;uniform float radius,amount,names;varying vec2 vUv;${city}${glsl.ahead}${glsl.blur}${lin}${enc}
 void main(){
   ivec2 p=ivec2(gl_FragCoord.xy);vec2 o=.5/vec2(textureSize(soft,0));
   // The sharpest of the pixel and its four neighbours: the depth moves with the TAA's nudge while the picture stands, and by the
   // pixel's own the edge of a sharp thing flickered.
   vec2 f=texelFetch(lens,ivec2(0),0).rg;float b=1.;ivec2 m=textureSize(src,0)-1;
   for(int i=0;i<5;i++){ivec2 e=i==0?ivec2(0):i==1?ivec2(1,0):i==2?ivec2(-1,0):i==3?ivec2(0,1):ivec2(0,-1);
-    b=min(b,abs(blurOf(nearness(texelFetch(depthMap,clamp(p+e,ivec2(0),m),0).r),f)));}
+    b=min(b,abs(blurOf(nearness(texelFetch(depthMap,city(clamp(p+e,ivec2(0),m)),0).r),f)));}
   b*=amount*radius;
   vec4 s=(texture2D(soft,vUv+o)+texture2D(soft,vUv-o)+texture2D(soft,vUv+vec2(o.x,-o.y))+texture2D(soft,vUv+vec2(-o.x,o.y)))*.25;
-  vec3 c=enc(mix(lin(texelFetch(src,p,0).rgb),s.rgb,max(smoothstep(.6,1.8,b),s.a)*smoothstep(.5,1.,texelFetch(marks,p,0).a+1.-names)));
+  vec3 c=enc(mix(lin(texelFetch(src,p,0).rgb),s.rgb,max(smoothstep(.6,1.8,b),s.a)*smoothstep(.5,1.,texelFetch(marks,city(p),0).a+1.-names)));
   // A blurred sky has no grain left to hide the steps between its colours.
   gl_FragColor=vec4(c+(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.,1.);
 }`,{...shared,src:{value:null},soft:{value:null},radius:{value:1}})

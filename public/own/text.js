@@ -13,6 +13,7 @@
 //   group 2: binding 0 the draw's own block: the model matrix, the normal's matrix, then what is the material's own
 //   group 3: binding 0 the bones
 import * as T from '../kit/shaded.js'
+import {mip} from '../taa-rules.js'
 import {asks,own as ownMirror,skyGlsl} from '../sky-mirror-rules.js'
 import {cityShader} from '../mirror-rules.js'
 import {backLight} from '../back-light-rules.js'
@@ -29,7 +30,7 @@ export {refit,ROOM}
 
 // ---- the camera block ----
 // In floats. fine: what eye leaves over when it is rounded (B2357: 200 km from the middle of the map the card's numbers step by 1.6 cm, and everything
-// trembled as the camera went). viewport: x, y, width and height in pixels of the whole picture drawn into; eye: w 1 for a perspective; range: near, far.
+// trembled as the camera went); w: by how many steps larger copies of the surfaces' pictures are read (taa-rules.js mip, B2447). viewport: x, y, width and height in pixels of the whole picture drawn into; eye: w 1 for a perspective; range: near, far.
 export const CAMERA={size:64,view:0,projection:16,viewProjection:32,eye:48,viewport:52,range:56,fine:60}
 const both=new T.Matrix4(),round=Math.fround,eye=new T.Vector3()
 export function fillCamera(data,camera,width,height){
@@ -37,11 +38,14 @@ export function fillCamera(data,camera,width,height){
   data.set(v.elements,CAMERA.view);data.set(p.elements,CAMERA.projection);data.set(both.multiplyMatrices(p,v).elements,CAMERA.viewProjection)
   eye.setFromMatrixPosition(camera.matrixWorld)
   data[CAMERA.eye]=eye.x;data[CAMERA.eye+1]=eye.y;data[CAMERA.eye+2]=eye.z;data[CAMERA.eye+3]=p.elements[11]===-1?1:0
-  data[CAMERA.fine]=eye.x-round(eye.x);data[CAMERA.fine+1]=eye.y-round(eye.y);data[CAMERA.fine+2]=eye.z-round(eye.z);data[CAMERA.fine+3]=0
+  data[CAMERA.fine]=eye.x-round(eye.x);data[CAMERA.fine+1]=eye.y-round(eye.y);data[CAMERA.fine+2]=eye.z-round(eye.z);data[CAMERA.fine+3]=mip.by
   data[CAMERA.viewport]=data[CAMERA.viewport+1]=0;data[CAMERA.viewport+2]=width;data[CAMERA.viewport+3]=height
   data[CAMERA.range]=camera.near;data[CAMERA.range+1]=camera.far
   return data
 }
+// B2447: a surface's picture read that much sharper.
+const sharper=`fn sharp_(t:texture_2d<f32>,s:sampler,at:vec2<f32>)->vec4<f32>{return textureSampleBias(t,s,at,camera.fine.w);}
+fn slope_(t:texture_2d<f32>,s:sampler,at:vec2<f32>,x:vec2<f32>,y:vec2<f32>)->vec4<f32>{let k=exp2(camera.fine.w);return textureSampleGrad(t,s,at,x*k,y*k);}`
 const cameraText=`struct Camera{view:mat4x4<f32>,projection:mat4x4<f32>,viewProjection:mat4x4<f32>,eye:vec4<f32>,viewport:vec4<f32>,range:vec4<f32>,fine:vec4<f32>}
 @group(0) @binding(0) var<uniform> camera:Camera;
 @group(0) @binding(1) var<uniform> commons:array<vec4<f32>,${ROOM}>;`
@@ -619,6 +623,8 @@ export function makeText({kept=null}={}){
       `@vertex fn main(${inputs.length?'in:In':''})->Out{\n  var out:Out;\n  ${v.lines.join('\n  ')}\n  return out;\n}`].join('\n')
     let fragment=!f?'':[...f.head,'struct Seen{@builtin(position) place:vec4<f32>'+across.map(s=>','+s).join('')+'}',
       `@fragment fn main(in:Seen${f.front?',@builtin(front_facing) front:bool':''})${f.empty?'':'->@location(0) vec4<f32>'}{\n  ${f.lines.filter(Boolean).join('\n  ')}\n}`].join('\n')
+
+    if(/textureSample(Grad)?\(/.test(fragment))fragment=sharper+'\n'+fragment.replaceAll('textureSample(','sharp_(').replaceAll('textureSampleGrad(','slope_(')
 
     // The draw's own numbers in one order whatever the text's: the longest first, then by name; short ones fill the gaps.
     const wanted=new Map(),both_=vertex+fragment

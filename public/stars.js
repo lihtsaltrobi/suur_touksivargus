@@ -10,6 +10,7 @@ import {lightNow} from './light-now.js'
 import {nearLamps} from './night.js'
 import {now} from './season.js'
 import {onFrame,testApi,G,w,net,scene,camera,renderer} from './game.js'
+import {zoom} from './quality.js' // B2447
 
 function build(){
   const list=stars(),n=list.length,pos=new Float32Array(n*12),spark=new Float32Array(n*16),tint=new Float32Array(n*4),index=new Uint16Array(n*6),corners=[-1,-1,1,-1,1,1,-1,1]
@@ -37,6 +38,6 @@ onFrame(526,dt=>{
   turnAt(G.minutes,now.season,rows)
   u.starX.value.fromArray(rows[0]);u.starY.value.fromArray(rows[1]);u.starZ.value.fromArray(rows[2])
   u.starMoon.value.set(moon.x,moon.y,moon.z,MOON.size*.98);u.starLook.value.set(show,wash,seconds%3600,0)
-  renderer.getDrawingBufferSize(size);u.starPixel.value.set(2/size.x,2/size.y)
+  renderer.getDrawingBufferSize(size);u.starPixel.value.set(2*zoom.by/size.x,2*zoom.by/size.y)
 })
 testApi({starry})

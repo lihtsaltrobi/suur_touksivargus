@@ -7,7 +7,8 @@ import {detailRange,start,follow,steered,roll,blurred,wipe,wipes,sweep} from './
 import {driven,drivenNear,drivenFar} from './lamps.js'
 import {vehicles,lockAngle} from './motion.js'
 import {today} from './weather.js'
-import {G,onFrame,testApi,p,w,net,camera,renderer,floor,town} from './game.js'
+import {G,onFrame,testApi,p,w,net,camera,floor,town} from './game.js'
+import {drawnRows} from './quality.js' // B2447
 import {thin,cycleParts} from './vehicles-art.js'
 import {travels,follow as spring} from './wheel-travel-rules.js'
 import {wheelSpots} from './tyres.js'
@@ -121,7 +122,7 @@ const whole=(v,dt,range)=>{
 onFrame(473,dt=>{
   const own=dt-had;had=0;cutNow=false
   bending(4) // B1732: the dented shapes in the making; a car met with new dents took 45 ms in one frame
-  const range=detailRange(renderer.domElement.height,camera.fov)
+  const range=detailRange(drawnRows(),camera.fov)
   if(!w.game&&p.room==='city'&&dt>0){
     for(const v of drivenNear())if(v.o)whole(v,v.me?own:dt,range)
     // B1982: of those further off only the cycles have something to do, to be plain ones; an eighth of them each time.
@@ -133,6 +134,6 @@ onFrame(473,dt=>{
   if(w.game||p.room!=='city'||!(dt>0)||!p.ride)return
   const v=driven().find(v=>v.me)
   if(!v?.o)return
-  had+=dt;whole(v,dt,detailRange(renderer.domElement.height,camera.fov))
+  had+=dt;whole(v,dt,detailRange(drawnRows(),camera.fov))
 }})
 testApi({parts:{of:id=>{const s=states.get(id);return s?.mesh&&{v:s.v,turn:s.turn,wipe:s.wipe,arm:sweep(s.wipe),gaps:s.gaps,wheels:s.pieces.filter(q=>q.kind==='wheel').map(q=>({travel:q.travel,angle:q.angle,fast:!!q.fast,front:!!q.front})),wipers:s.pieces.filter(q=>q.kind==='wiper').length}},get count(){return states.size},ids:()=>[...states.keys()]}})

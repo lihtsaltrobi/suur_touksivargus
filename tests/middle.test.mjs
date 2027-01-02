@@ -227,6 +227,7 @@ test('on where nothing else is said, but not on a phone; the address goes before
   const {chosen}=await import('../public/middle-switch.js')
   assert.equal(chosen('',null,false),true)
   assert.equal(chosen('',null,true),false)
+  assert.equal(chosen('',null,true,4),false);assert.equal(chosen('',null,true,8),true,'B2447: a phone with memory to spare')
   assert.equal(chosen('?middle=0','1',false),false)
   assert.equal(chosen('?a=1&middle=1','0',true),true)
   assert.equal(chosen('','0',false),false)

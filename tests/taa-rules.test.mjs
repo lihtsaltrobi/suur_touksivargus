@@ -2,6 +2,7 @@
 // pattern, the blend and the neighbourhood clip, when the history is thrown away (taa-rules.js); and the wiring in
 // taa.js, bloom.js, fade-art.js and grove.js.
 import test from 'node:test'
+import {finer,nearest,tells,larger,mip} from '../public/taa-rules.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {modes,labels,storeKey,LOW,known,defaultFor,active,temporal,samplesFor,halton,SAMPLES,sequence,jitter,ndc,
@@ -194,7 +195,7 @@ test('wired: taa.js nudges the camera, resolves against the history, the row in 
   // The sharpening stays within the five pixels' range: no halo round a wire.
   assert.match(taa,/clamp\(c\*\(1\.\+4\.\*amount\)-amount\*\(e\+w\+n\+s\),lo,hi\)/)
   assert.match(bloom,/from '\.\/taa\.js'/)
-  assert.match(bloom,/begin\(size\.x,size\.y\)/)
+  assert.match(bloom,/begin\(size\.x,size\.y,full\.x,full\.y\)/)
   assert.match(bloom,/unjitter\(\)/)
   assert.match(bloom,/resolve\(/)
   // The plain draw stays 4× multisampled (B1316), since B1707 through plain.js rather than the canvas's own.
@@ -209,5 +210,24 @@ test('wired: the fades turn their pattern with the shared uniform; the shadows k
   assert.match(grove,/import \{noise,turning\} from '\.\/fade-art\.js'/)
   assert.match(grove,/turning\(s\)/)
   assert.match(src('taa.js'),/dither\.value=ditherFrame\(/)
-  assert.match(src('taa.js'),/dither\.value=0/)
+  assert.match(src('taa.js'),/dither\.value=mip\.by=0/)
+})
+
+test('B2447: a screen with more pixels than are drawn gets a finer history, and the eight nudges fill it',()=>{
+  assert.equal(finer(1,1),1);assert.equal(finer(1.6,3),1.5);assert.equal(finer(1.6,2),1.25);assert.equal(finer(1.6,1.62),1,'a hair finer is not worth it')
+  assert.equal(finer(1.6,3,false),1,'not without the TAA');assert.equal(finer(1.6,0),1,'an Xbox draws its own pixels already')
+  // Every fine pixel: some nudge shows a point near its middle, and the nearest point is never more than half a pixel off each way.
+  for(let n=0;n<12;n++)for(let m=0;m<12;m++){
+    const at=(n+.5)/1.5,down=(m+.5)/1.5;let most=0,sum=0
+    for(let f=0;f<8;f++){
+      const [x,y]=jitter(f),a=nearest(at,x),b=nearest(down,y)
+      assert.ok(Math.abs(a.off)<=.5&&Math.abs(b.off)<=.5)
+      const k=tells(a.off,b.off,1.5);most=Math.max(most,k);sum+=k
+    }
+    assert.ok(most>.85,`pixel ${n},${m}: ${most}`);assert.ok(sum/8>.5&&sum/8<1.5,`pixel ${n},${m}: mean ${sum/8}`)
+  }
+  assert.equal(tells(.4,.4,1),1,'the same size: as before')
+})
+test('B2447: surfaces are read from larger copies as the history is finer, and from the usual without it',()=>{
+  assert.equal(larger(1,false),0);assert.equal(larger(1),-mip.more);assert.ok(Math.abs(larger(1.5)+mip.more+.585)<.001)
 })

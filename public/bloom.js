@@ -27,7 +27,7 @@ import {early,off} from './precompile.js'
 import {cut,inPieces,forget} from './slices.js'
 import {patience} from './patient-rules.js'
 import {T} from './art.js'
-import {level} from './quality.js'
+import {level,zoom} from './quality.js'
 import {lightNow} from './view.js'
 import {aoMode,occlude,passes as aoPasses,uniforms as aoUniforms,glsl as aoGlsl} from './ao.js'
 import {taaOn,passes as taaPasses,aaSamples,begin,again,unjitter,resolve,composite,idle} from './taa.js'
@@ -88,7 +88,7 @@ const flat=new T.Scene();flat.add(quad)
 const lens=new T.OrthographicCamera(-1,1,1,-1,0,1)
 
 // The targets: the city at full size, then the glow's levels (A going down, B coming back up).
-let city=null,other=null,downs=[],ups=[],size=new T.Vector2()
+let city=null,other=null,downs=[],ups=[],size=new T.Vector2(),full=new T.Vector2()
 const stats={frame:0,calls:0,triangles:0,points:0,lines:0}
 const target=(w,h,type,samples=0,depthBuffer=false)=>new T.WebGLRenderTarget(w,h,{type,samples,depthBuffer,minFilter:T.LinearFilter,magFilter:T.LinearFilter,generateMipmaps:false})
 function release(){
@@ -178,13 +178,14 @@ function drawAll(){
   letGo(renderer) // B1707: plain.js's 4× framebuffer is not needed while the city goes into its own picture
   const s=mode==='off'?null:settings(mode,lightNow.day,lightNow.room||!!w?.game)
   if(s)look.settings=s
-  renderer.getDrawingBufferSize(size)
+  // B2447: the canvas may be finer than what is drawn; the TAA puts it together (taa.js).
+  renderer.getDrawingBufferSize(full);size.copy(full);if(aa&&zoom.by>1)size.multiplyScalar(1/zoom.by).round()
   fit(size.x,size.y,!!s,ao!=='off'||aa||fog||halved||!!soft,aa?aaSamples():4)
   if(halved)deepOf(city.depthTexture)
-  const before=renderer.getRenderTarget(),clear=renderer.autoClear,ends=before===null&&finish.wanted(),end=ends?finish.target(size.x,size.y):before,to=soft?soft.target(size.x,size.y):end
+  const before=renderer.getRenderTarget(),clear=renderer.autoClear,ends=before===null&&finish.wanted(),end=ends?finish.target(full.x,full.y):before,to=soft?soft.target(full.x,full.y):end
   const last=()=>{if(soft)soft.apply(city.depthTexture,end,city.texture);if(ends)finish.apply(before)}
   if(!aa)idle()
-  const jittered=aa&&(going?again():begin(size.x,size.y))
+  const jittered=aa&&(going?again():begin(size.x,size.y,full.x,full.y))
   try{
     renderer.setRenderTarget(city)
     // A scene with a colour behind it is cleared whatever autoClear says, but only of what these three allow.

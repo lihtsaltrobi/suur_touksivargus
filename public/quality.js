@@ -17,6 +17,11 @@ let area=(()=>{try{return recall(localStorage.getItem(gpu),Date.now())}catch{ret
 const device=()=>capped(devicePixelRatio,innerWidth,innerHeight,area),floor=()=>leastFor(innerWidth,innerHeight)
 // B1669: the player's graphics setting (quality-rules.js presets), kept; 'auto' finds the tier as before.
 let choice=(()=>{try{return readPreset(localStorage.getItem('graphics'))}catch{return 'auto'}})()
+// B2447: how many times finer than what is drawn the picture on the canvas is, each way (taa.js shown). drawnRows: the rows drawn: what counts in
+// the pixels of things (the models' distances, the rain) counts in those. screenful: the screen's own pixels for each of the page's, in budget.
+export const zoom={by:1}
+export const drawnRows=()=>renderer.domElement.height/zoom.by
+export const screenful=()=>sharp?0:device()
 export const level=()=>tierOf(choice,state.level)
 const sharp=strong(location.search,globalThis.navigator?.userAgent)
 // B2350: a strong card under WebGPU, which idles for the most part (quality-rules.js fullest).

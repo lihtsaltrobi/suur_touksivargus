@@ -65,7 +65,8 @@ import {receiveContact} from './movement.js'
 import {dismount} from './rides.js'
 import {seatJump} from './rollaway.js' // B1809
 import {damage} from './wounds.js'
-import {pixels,lost} from './quality.js'
+import {pixels,lost,zoom} from './quality.js'
+import {shown as finePixels} from './taa.js' // B2447
 import {show,plan,counts,warming} from './unseen.js'
 import {halving,picture,thought,present} from './between.js' // B1982
 import {cardFree,handed} from './card-lag.js' // B1982
@@ -102,7 +103,7 @@ function gpuNote(text){
 let gpuTimer=0
 canvas.addEventListener('webglcontextlost',e=>{
   e.preventDefault()
-  lost(canvas.width*canvas.height);size()
+  lost(canvas.width*canvas.height/zoom.by**2);size()
   refill() // B1982: the pictures that went to the graphics card go there once more
   gpuNote('Brauser võttis mängult graafika ära (tõenäoliselt sai graafikamälu otsa). Ootan, kuni see tagasi tuleb…')
   clearTimeout(gpuTimer);gpuTimer=setTimeout(()=>{
@@ -136,7 +137,7 @@ scene.background=new T.Color(0x86d6ff);scene.fog=new T.Fog(0xcce6eb,58,365)
 share({canvas,renderer,scene,camera})
 const sun=lights();headlamp()
 function size(){
-  renderer.setPixelRatio(pixels()) // B1385: fewer on a slow graphics card, B1582: and within the pixel budget
+  renderer.setPixelRatio(finePixels(pixels())) // B1385: fewer on a slow graphics card, B1582: and within the pixel budget
   renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
 }
 window.onresize=size;size()

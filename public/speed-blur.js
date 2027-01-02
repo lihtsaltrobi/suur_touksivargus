@@ -38,6 +38,8 @@ const material=new T.ShaderMaterial({depthTest:false,depthWrite:false,toneMapped
   fragmentShader:`uniform sampler2D src,marks;uniform highp sampler2D depthMap;uniform vec2 size,clip;uniform vec3 world;
 uniform int boxes;uniform mat4 toLocal[${MOST}];uniform vec4 hull[${MOST}],about[${MOST}];uniform vec3 go[${MOST}];uniform float farthest;
 ${glsl}
+// B2447: the depth and the marks are the city's, which the finished picture may be finer than.
+ivec2 city(ivec2 q){return q*textureSize(depthMap,0)/textureSize(src,0);}
 // Which box a point lies in, -1: it stands in the world.
 int whose(vec2 at,float d){
   if(d<farthest)for(int i=0;i<boxes;i++){
@@ -51,12 +53,12 @@ void main(){
   ivec2 p=ivec2(gl_FragCoord.xy),hi=ivec2(size)-1;vec4 c=vec4(texelFetch(src,p,0).rgb,1.);gl_FragColor=c;
   // The nearest of the pixel and its four neighbours: the smoothed edge of a post has the post's colour over the sky's
   // depth, and left as it was it stood as a thin sharp line round the streak.
-  float d=texelFetch(depthMap,p,0).x;
-  for(int i=0;i<4;i++)d=min(d,texelFetch(depthMap,clamp(p+(i<2?ivec2(i*2-1,0):ivec2(0,i*2-5)),ivec2(0),hi),0).x);
+  float d=texelFetch(depthMap,city(p),0).x;
+  for(int i=0;i<4;i++)d=min(d,texelFetch(depthMap,city(clamp(p+(i<2?ivec2(i*2-1,0):ivec2(0,i*2-5)),ivec2(0),hi)),0).x);
   vec2 at=gl_FragCoord.xy/size*2.-1.;
   int own=whose(at,d);vec2 v=streak(at,along(d),own<0?world:go[own]);
   // Names and bubbles leave a mark in the alpha of the city's picture (prims-art.js words).
-  if(dot(v,v)<1.||texelFetch(marks,p,0).a<.75)return;
+  if(dot(v,v)<1.||texelFetch(marks,city(p),0).a<.75)return;
   // Whether a box lies on the way at all: most of the picture asks no further.
   bool near=false;vec2 wide=abs(v)/size;
   for(int i=0;i<boxes;i++)near=near||all(greaterThan(at+wide,about[i].xy))&&all(lessThan(at-wide,about[i].zw));
@@ -65,8 +67,8 @@ void main(){
   vec3 sum=c.rgb*c.rgb;float n=1.;
   for(int i=0;i<${TAPS};i++){
     vec2 q=gl_FragCoord.xy+v*((float(i)+turn)/${TAPS}.-.5);ivec2 t=clamp(ivec2(q),ivec2(0),hi);
-    int other=near?whose(q/size*2.-1.,texelFetch(depthMap,t,0).x):-1;
-    if(other>=0&&other!=own||texelFetch(marks,t,0).a<.75)continue;
+    int other=near?whose(q/size*2.-1.,texelFetch(depthMap,city(t),0).x):-1;
+    if(other>=0&&other!=own||texelFetch(marks,city(t),0).a<.75)continue;
     vec3 s=textureLod(src,q/size,0.).rgb;sum+=s*s;n+=1.;
   }
   gl_FragColor=vec4(sqrt(sum/n),1.);

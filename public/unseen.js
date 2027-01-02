@@ -15,6 +15,7 @@ import {standIns as carStandIns} from './far-cars.js'
 import {stands,share as carShare} from './far-cars-rules.js'
 import {fadeActor,restore,faded,EACH} from './fade-art.js'
 import {camera,renderer,scene,town,w,onSetup,G} from './game.js'
+import {drawnRows} from './quality.js' // B2447
 import {kitView} from './facade-kits.js'
 import {range,simpler,layerOf,layerRange,soonDrawn} from './lod-rules.js'
 import {farCarsCast,nearBox,keptFor,lead} from './shadow-rules.js'
@@ -560,7 +561,7 @@ function make(){
     kitRange=kitView(camera.position,G.quality)
     // B1640: the far stand-ins come where they are small in this picture (lod-rules.js).
     // The trees' in 5 m steps, so a view widening with speed does not re-sort every wood each frame.
-    tall=renderer.domElement.height;woodsNear=Math.round(range('tree',G.quality,tall,camera.fov)/5)*5
+    tall=drawnRows();woodsNear=Math.round(range('tree',G.quality,tall,camera.fov)/5)*5
     crowd.far=0;pictures++;clock=performance.now()/1000
     walls.prepare(town.tiles,camera,way)
     const far=deepest[0]=scene.fog.far,petRange=range('animal',G.quality,tall,camera.fov)
