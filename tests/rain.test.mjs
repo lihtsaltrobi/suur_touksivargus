@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {drops,placeOf,amountOf,ROOMS,SPAN,MOST,BELOW,under,dripping,edges,DRIPS,DRY} from '../public/rain-rules.js'
+import {drops,placeOf,amountOf,ROOMS,SNOW,SPAN,MOST,BELOW,under,dripping,edges,DRIPS,DRY} from '../public/rain-rules.js'
 import {coverGrid,fill,topAt,cell,cells} from '../public/roof-rules.js'
 import {forecast,weatherPeriod} from '../public/weather-rules.js'
 import {T} from '../public/art.js'
@@ -73,4 +73,9 @@ test('a picture writes no drop: only a few numbers, and the roofs when they are 
   assert.ok(rainUniforms.rainStreak.value.x<-.4)
   fallIn(20,0,false,1,.4,eye,.016,g,.0011,0,()=>0);assert.equal(rain.visible,false)
   assert.doesNotMatch(readFileSync(new URL('../public/rain.js',import.meta.url),'utf8'),/Math\.random/)
+})
+
+test('the snow lies thicker in smaller rooms that repeat with the rest',()=>{
+  for(const r of SNOW)for(const v of [r.side,r.high])assert.ok(Math.abs(SPAN/v-Math.round(SPAN/v))<1e-9,'a whole number of times in SPAN: '+v)
+  for(let k=0;k<3;k++)assert.ok(SNOW[k].side<=ROOMS[k].side&&SNOW[k].high<=ROOMS[k].high)
 })

@@ -7,7 +7,7 @@ test('what the wheels throw up follows the surface, the weather and the speed',(
   assert.deepEqual(names({speed:20}),[],'a dry street stays clean')
   assert.deepEqual(names({speed:15,skid:.9}),['smoke']);assert.deepEqual(names({speed:15,rain:.8}),['spray'])
   assert.deepEqual(names({speed:15,skid:.9,rain:.9}),['spray'],'a wet tyre does not smoke')
-  assert.deepEqual(names({speed:15,snow:true}),['slush']);assert.deepEqual(names({speed:15,snow:true,road:false}),['snow'])
+  assert.deepEqual(names({speed:15,snow:true}),['slush','powder']);assert.deepEqual(names({speed:15,snow:true,road:false}),['snow'])
   assert.deepEqual(names({speed:12,road:false}),['dust']);assert.deepEqual(names({speed:12,road:false,rain:.6}),[],'wet earth')
   for(const o of [{skid:1},{speed:1,skid:1},{speed:0,road:false}])assert.deepEqual(names(o),[],'standing still')
   const n=v=>wheels({speed:v,rain:.8})[0][1];assert.ok(n(25)>n(8))

@@ -12,6 +12,8 @@ export const kinds={
   // B1717: what a kerb, a landing and a crash knock out of a paved street: grey, not earth.
   grit:{life:1.15,size:[.4,2],alpha:.46,up:.85,back:.12,fall:.3,drag:1.8,color:0xa39f97,wind:true},
   snow:{life:1,size:[.35,1.8],alpha:.7,up:1.5,back:.14,fall:2.2,drag:1.5,color:0xf4f8ff},
+  // B2432: the fine snow a car's wake lifts off a winter road and whirls round; curl: turns a second.
+  powder:{life:1.5,size:[.45,2.5],alpha:.3,up:.9,back:.3,fall:.35,drag:1.2,color:0xf1f6ff,wind:true,curl:2.6},
   spray:{life:.62,size:[.25,1.3],alpha:.5,up:1.9,back:.2,fall:5.5,drag:1.1,color:0xcfdbe6},
   slush:{life:.6,size:[.22,1],alpha:.55,up:2,back:.2,fall:7,drag:1,color:0x9aa0a8},
   mud:{life:.65,size:[.2,.9],alpha:.6,up:1.7,back:.18,fall:6.5,drag:1.1,color:0x5e4a36},
@@ -43,7 +45,7 @@ export function wheels({skid=0,speed=0,road=true,snow=false,rain=0,loose=false,p
     // Water keeps the rubber cool: a wet road sprays instead of smoking.
     const wet=snow?0:clamp((rain-.08)/.3)
     if(slide>0&&wet<.6)out.push(of('smoke',(10+16*slide)*(1-wet)))
-    if(v>6&&snow)out.push(of('slush',clamp((v-5)/13)*22+slide*8))
+    if(v>6&&snow)out.push(of('slush',clamp((v-5)/13)*22+slide*8),of('powder',clamp((v-7)/12)*13))
     else if(v>5&&wet>0)out.push(of('spray',wet*(4+clamp((v-5)/18)*18)*(1+clamp((Math.abs(pull)-2)/6))))
   }else if(snow)out.push(of('snow',clamp((v-1.5)/9)*24+slide*10))
   else if(rain<.15)out.push(of('dust',(clamp((v-2.5)/9)*18+slide*8)*(loose?1.7*dust:1)))
@@ -91,6 +93,7 @@ export function step(q,dt){
   const k=kinds[q.kind];if(k.dt!==dt){k.dt=dt;k.kept=Math.exp(-k.drag*dt)}
   const drag=k.kept,wx=q.wx||0,wz=q.wz||0
   q.age+=dt;q.vx=wx+(q.vx-wx)*drag;q.vz=wz+(q.vz-wz)*drag;q.vy=q.vy*(k.fall>1?1:drag)-k.fall*dt
+  if(k.curl&&q.turn){const a=k.curl*q.turn*dt*(1-q.age/q.life),c=Math.cos(a),s=Math.sin(a),x=q.vx-wx,z=q.vz-wz;q.vx=wx+x*c-z*s;q.vz=wz+x*s+z*c}
   q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt
   if(q.y<q.floor){q.y=q.floor;q.vy=0}
   return q.age<q.life

@@ -3,7 +3,7 @@
 import {T} from './art.js'
 import {period} from './clouds-rules.js'
 import {skyShader} from './sky-rules.js'
-import {ROOMS,EASE,FLAKE,BELOW} from './rain-rules.js'
+import {ROOMS,EASE,FLAKE,BELOW,SPAN,SNOW} from './rain-rules.js'
 import {cells} from './roof-rules.js'
 
 // B1541: the sky's colours this picture (sky-rules.js), shared by the dome and the clouds.
@@ -103,7 +103,7 @@ void main() {
 }`})
 
 // ---- The rain and the snow (rain-rules.js placeOf, the same sum). The mesh stands at the eye, so its numbers are small anywhere on the map.
-const pick=k=>'( drop.z < 0.5 ? '+ROOMS[0][k].toFixed(4)+' : drop.z < 1.5 ? '+ROOMS[1][k].toFixed(4)+' : '+ROOMS[2][k].toFixed(4)+' )'
+const pick=(k,of=ROOMS)=>'( drop.z < 0.5 ? '+of[0][k].toFixed(4)+' : drop.z < 1.5 ? '+of[1][k].toFixed(4)+' : '+of[2][k].toFixed(4)+' )'
 export const LAMPS=6,BEAMS=3
 const v4s=n=>({value:Array.from({length:n},()=>new T.Vector4())})
 // What lights the drops: the sky (rainLight), the lamps near by (rainLamps: from the eye, and how bright) and the headlights (rainBeams, rainWays).
@@ -152,12 +152,15 @@ ${lightGlsl}
 varying vec3 vDrop;
 varying vec3 vDropLight;
 void main() {
-	float L = ${pick('side')}, H = ${pick('high')}, snow = rainLean.w;
+	float snow = rainLean.w, L = mix( ${pick('side')}, ${pick('side',SNOW)}, snow ), H = mix( ${pick('high')}, ${pick('high',SNOW)}, snow );
 	float q = position.y - ( rainEye.w + rainEye.y ) / H, n = floor( q ), up = ( q - n - ${BELOW.toFixed(2)} ) * H;
 	vec2 flat2 = ( fract( fract( position.xz + n * vec2( 0.618034, 0.381966 ) ) - rainEye.xz / L ) - 0.5 ) * L - rainLean.xy * up;
 	// A flake sways and turns on its way down.
 	float own = position.x * 61.0 + position.z * 37.0;
-	flat2 += snow * 0.35 * vec2( sin( rainLook.z * 1.3 + own ) + 0.5 * sin( rainLook.z * 2.9 + own * 1.7 ), cos( rainLook.z * 1.1 + own * 1.3 ) );
+	flat2 += snow * 0.3 * vec2( sin( rainLook.z * 1.3 + own ) + 0.5 * sin( rainLook.z * 2.9 + own * 1.7 ), cos( rainLook.z * 1.1 + own * 1.3 ) );
+	// Eddies that carry the flakes of a place along together, stronger as it blows: waves that fit SPAN, or they would jump where it repeats.
+	vec2 eddy = ( flat2 + rainEye.xz ) * ${(Math.PI*2*3/SPAN).toFixed(5)};
+	flat2 += snow * min( 1.2, 1.6 * length( rainLean.xy ) ) * vec2( sin( eddy.y + rainLook.z * 0.9 + up * 0.5 ), cos( eddy.x - rainLook.z * 1.2 + up * 0.4 ) );
 	vec3 at = vec3( flat2.x, up, flat2.y );
 	vec2 cell = ( flat2 + rainGrid.xy ) / rainGrid.z;
 	float top = cell.x > 0.0 && cell.y > 0.0 && cell.x < 1.0 && cell.y < 1.0 ? textureLod( rainRoofs, cell, 0.0 ).r - rainGrid.w : - 10000.0;
@@ -165,17 +168,24 @@ void main() {
 	float here = smoothstep( drop.w, drop.w + ${EASE.toFixed(3)}, rainLean.z ) * step( top, up + 0.5 * rainStreak.y * ( 1.0 - snow ) ) * step( rainLook.w, out2 );
 	// In its room only: near the edge of it it fades, and so it does before the eye.
 	here *= ( 1.0 - smoothstep( 0.38 * L, 0.5 * L, out2 ) ) * smoothstep( 0.9, 2.4, far );
-	vec3 streak = rainStreak * mix( ${pick('long')}, 1.0, snow );
-	float long2 = max( length( streak ), 0.0001 ), wide = mix( ${pick('wide')}, mix( ${FLAKE[0].toFixed(3)}, ${FLAKE[1].toFixed(3)}, fract( own ) ), snow );
+	// A flake is drawn out only where it flies fast past the eye: in a storm or from a car.
+	vec3 streak = rainStreak * mix( ${pick('long')}, 0.5 * smoothstep( 0.22, 0.6, length( rainStreak ) ), snow );
+	float long2 = max( length( streak ), 0.0001 ), wide = mix( ${pick('wide')}, mix( ${FLAKE[0].toFixed(3)}, ${FLAKE[1].toFixed(3)}, fract( own ) * fract( own ) ), snow );
 	// Never thinner than a pixel: then it is as much fainter.
 	float drawn = max( wide, far * rainLook.y * mix( 0.8, 0.9, snow ) );
-	vec3 along = streak / long2, side = cross( along, at );
+	vec3 along = rainStreak / max( length( rainStreak ), 0.0001 ), side = cross( along, at );
 	side /= max( length( side ), 0.0001 );
 	here *= mix( sqrt( wide / drawn ) * ${pick('light')}, min( 1.0, 0.35 + wide / drawn ), snow );
 	vDrop = vec3( drop.xy, here * rainLook.x );
 	vDropLight = dropLit( at );
 	if ( here <= 0.003 ) drawn = 0.0;
-	at += side * ( drop.x * drawn ) + along * ( drop.y * step( 0.00001, drawn ) * ( 0.5 * long2 + drawn * snow ) );
+	if ( snow > 0.5 ) {
+		// It turns as it falls and shows itself now broad, now half from the side.
+		vec3 over = cross( at, side ) / max( far, 0.001 );
+		float turn = own + rainLook.z * ( 0.6 + 1.6 * fract( own * 1.7 ) ), c = cos( turn ), s = sin( turn ), broad = 0.55 + 0.45 * abs( cos( rainLook.z * ( 0.9 + fract( own * 2.3 ) ) + own * 3.0 ) );
+		vec2 q = drop.xy * vec2( broad, 1.0 ) * drawn;
+		at += side * ( q.x * c - q.y * s ) + over * ( q.x * s + q.y * c ) + along * ( ( q.x * s + q.y * c < 0.0 ? - 0.5 : 0.5 ) * length( streak ) * step( 0.00001, drawn ) );
+	} else at += side * ( drop.x * drawn ) + along * ( drop.y * step( 0.00001, drawn ) * 0.5 * long2 );
 	gl_Position = projectionMatrix * modelViewMatrix * vec4( at, 1.0 );
 }`,
   fragmentShader:`uniform vec4 rainLean;
@@ -216,5 +226,46 @@ void main() {
 varying vec3 vDropLight;
 void main() {
 	gl_FragColor = vec4( vDropLight * vec3( 1.0, 1.06, 1.12 ), min( 0.75, 1.3 * ( 1.0 - vDrop.x * vDrop.x ) * ( 1.0 - vDrop.y * vDrop.y ) * vDrop.z ) );
+	#include <colorspace_fragment>
+}`})
+
+// ---- The snow drifting low over the road (snow-drift-rules.js band): soft streaks that run along a strip of ground.
+export const driftUniforms={...dropLight,driftLook:{value:new T.Vector4(0,3.4,6,32)}} // the time, a wisp's seconds, metres a second, how far they are seen
+export const driftMaterial=new T.ShaderMaterial({uniforms:driftUniforms,transparent:true,...marked,depthWrite:false,fog:false,toneMapped:false,side:T.DoubleSide,
+  // strip: the share along it, the side, when it began, its seed; live: how strong
+  vertexShader:`attribute vec4 strip;
+attribute float live;
+uniform vec4 driftLook;
+${lightGlsl}
+varying vec4 vDrift;
+varying vec3 vDropLight;
+void main() {
+	float since = mod( driftLook.x - strip.z + 3600.0, 3600.0 ), t = clamp( since / driftLook.y, 0.0, 1.0 );
+	vec3 eye = position + modelMatrix[3].xyz - cameraPosition;
+	vDrift = vec4( strip.xy, t, live * ( 1.0 - smoothstep( 0.6 * driftLook.w, 0.95 * driftLook.w, length( eye.xz ) ) ) );
+	vDropLight = dropLit( eye );
+	gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 );
+	if ( live <= 0.0 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
+	vDrift.y += 8.0 * floor( strip.w );
+}`,
+  fragmentShader:`uniform vec4 driftLook;
+varying vec4 vDrift;
+varying vec3 vDropLight;
+float grain( vec2 p ) {
+	vec2 i = floor( p ), f = fract( p );
+	f = f * f * ( 3.0 - 2.0 * f );
+	vec4 h = fract( sin( vec4( dot( i, vec2( 12.7, 31.1 ) ), dot( i + vec2( 1.0, 0.0 ), vec2( 12.7, 31.1 ) ), dot( i + vec2( 0.0, 1.0 ), vec2( 12.7, 31.1 ) ), dot( i + 1.0, vec2( 12.7, 31.1 ) ) ) ) * 437.58 );
+	return mix( mix( h.x, h.y, f.x ), mix( h.z, h.w, f.x ), f.y );
+}
+void main() {
+	float across = mod( vDrift.y + 4.0, 8.0 ) - 4.0, t = vDrift.z, a = vDrift.x - ( - 0.3 + 1.6 * t );
+	// It snakes: its middle sways along the strip.
+	float middle = across + 0.35 * sin( vDrift.x * 5.0 + vDrift.y * 0.7 - across * 0.7 + t * 4.0 );
+	float body = smoothstep( - 0.34, - 0.02, a ) * ( 1.0 - smoothstep( 0.0, 0.26, a ) ) * smoothstep( 0.0, 0.12, vDrift.x ) * ( 1.0 - smoothstep( 0.8, 1.0, vDrift.x ) );
+	float run = vDrift.x * 10.0 - t * driftLook.y * driftLook.z;
+	float streaks = grain( vec2( run * 0.8, vDrift.y * 3.5 ) ) * 0.6 + grain( vec2( run * 2.1, vDrift.y * 8.0 ) ) * 0.4;
+	float alpha = body * max( 0.0, 1.0 - middle * middle ) * smoothstep( 0.25, 0.8, streaks ) * vDrift.w * ( 1.0 - smoothstep( 0.8, 1.0, abs( across ) ) );
+	if ( alpha < 0.004 ) discard;
+	gl_FragColor = vec4( vDropLight * vec3( 0.93, 0.95, 1.0 ), min( 0.6, 0.7 * alpha ) );
 	#include <colorspace_fragment>
 }`})

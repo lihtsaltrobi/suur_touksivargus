@@ -43,7 +43,7 @@ export function puff(kind,x,y,z,vx,vz,scale=1){
   const k=kinds[kind],r=Math.random,loose=k.loose??1
   if(live.length>=most)spare.push(live.shift())
   const q=spare.pop()||{}
-  live.push(Object.assign(q,{kind,x:x+(r()-.5)*.3*loose,y:y+.12,z:z+(r()-.5)*.3*loose,floor:y+.05,age:0,life:k.life*(.75+r()*.5),scale:scale*(.75+r()*.5),
+  live.push(Object.assign(q,{kind,x:x+(r()-.5)*.3*loose,y:y+.12,z:z+(r()-.5)*.3*loose,floor:y+.05,age:0,turn:r()<.5?-1:1,life:k.life*(.75+r()*.5),scale:scale*(.75+r()*.5),
     vx:vx+(r()-.5)*1.3*loose,vy:k.up*(.6+r()*.8),vz:vz+(r()-.5)*1.3*loose,wx:k.wind?breeze[0]:0,wz:k.wind?breeze[1]:0}))
   total[kind]=(total[kind]||0)+1
 }

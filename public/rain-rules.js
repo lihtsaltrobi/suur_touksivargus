@@ -5,12 +5,14 @@ const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),smooth=(a,b,x)=>{const t=clam
 // long: how long a streak is for its speed, wide: metres, light: how much of it one sees, share: of all drops.
 export const SPAN=40
 export const ROOMS=[{side:10,high:10,long:1.5,wide:.0045,light:.75,share:.05},{side:20,high:10,long:1.1,wide:.006,light:.8,share:.2},{side:40,high:20,long:.85,wide:.009,light:.85,share:.75}]
+// The snow's rooms: smaller, so the same list lies thicker round the eye; farther off a flake is less than a pixel. (Each goes a whole number of times into SPAN.)
+export const SNOW=[{side:8,high:10},{side:SPAN/3,high:10},{side:20,high:10}]
 // How much of a room lies under the eye.
 export const BELOW=.35
 // How many there are in the heaviest rain, by the graphics tier (quality.js level 0-4): fewer on a slow device and on a phone.
 export const MOST=[6000,4500,3000,1900,1200]
-// Metres a second down; flakes: how large they are, metres.
-export const FALL={rain:19,snow:1.9},FLAKE=[.011,.021]
+// Metres a second down; flakes: how large they are, metres: many small ones, few large.
+export const FALL={rain:19,snow:1.9},FLAKE=[.007,.022]
 // How much of a second the eye holds on to a drop: its streak. In driving the rain comes to meet one.
 export const HOLD=1/26,FASTEST=32
 function seeded(s){return()=>{s=s+0x6d2b79f5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
