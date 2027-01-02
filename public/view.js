@@ -232,7 +232,9 @@ export function view(minutes,dt){
     }
   }
   // B1115: pulled in at once by a wall, slid back out once clear (not while aiming, which has its own ease).
-  d=arm.d=G.zoom>.01||riding?d:reach(arm.d,d,blocked,dt)
+  // B2453: nor is it slid out from where the car beside the player held it as they get in: too short an arm hides their car.
+  const sat=!!kind&&!arm.kind;arm.kind=kind
+  d=arm.d=G.zoom>.01||riding||sat?d:reach(arm.d,d,blocked,dt)
   const liftOf=G.indoor||w.game||G.tower // B2378: or on a lighthouse's stair
   if(liftOf?.arm)d=arm.d=Math.min(d,liftOf.arm(at,vx,vz)) // B1968: inside the lift with the player
   let y=Math.max(at.y+.44,height+d*Math.tan(G.pitch))

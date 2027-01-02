@@ -30,13 +30,13 @@ try{
   let n=0,going=false
   for(const type of o.types.split(',')){
     const id='film-'+type+'-'+Date.now()%1e6
-    await one.page.evaluate(([id,type,q,paint,kind,crush,p])=>{g.net.change({['ride:'+id]:{id,type,x:q.x,z:q.z,a:q.a,wear:crush.length?Math.max(...crush):0,...crush.length&&{crush},color:paint,owner:null,...kind==='taxi'&&{taxi:true},...kind==='police'&&{police:true}}},()=>{},()=>console.log('NO RIDE'))
-      Object.assign(g.p,{x:p.x,z:p.z,a:p.a,ride:''})},[id,type,q,parseInt(o.paint,16),o.kind,o.crush?o.crush.split(',').map(Number):[],{...at(s*stand[0],stand[1]),a:s*Math.PI/2}])
+    await one.page.evaluate(([id,type,q,paint,kind,crush,p])=>{const put=n=>g.net.change({['ride:'+id]:{id,type,x:q.x,z:q.z,a:q.a,wear:crush.length?Math.max(...crush):0,...crush.length&&{crush},color:paint,owner:null,...kind==='taxi'&&{taxi:true},...kind==='police'&&{police:true}}},()=>{},()=>{if(n)setTimeout(()=>put(n-1),150)});put(20)
+      Object.assign(g.p,{x:p.x,z:p.z,a:p.a,ride:''})},[id,type,q,parseInt(o.paint,16),o.kind,o.crush?o.crush.split(',').map(Number):[],{...at(s*stand[0],stand[1]),a:s*(o.from==='far'?-1:1)*Math.PI/2}])
     if(two)await two.page.evaluate(p=>Object.assign(g.p,p),at(where[0]*1.5,where[1]*1.5))
     if(where)await eye.page.evaluate(([cam,mid])=>{const y=g.floor(cam.x,cam.z)+cam.h,ty=g.floor(mid.x,mid.z)+.85,yaw=Math.atan2(-(mid.x-cam.x),-(mid.z-cam.z)),pitch=Math.atan2(y-ty,Math.hypot(mid.x-cam.x,mid.z-cam.z))
       window.__aim=()=>{g.camera.position.set(cam.x,y,cam.z);g.camera.rotation.set(-pitch,yaw,0,'YXZ')};if(!window.__aims){window.__aims=true;g.onFrame(502.1,()=>__aim());g.onFrame(505.9,()=>__aim())}},[{...at(where[0],where[1]),h:where[2]},at(s*.5,.1)])
     if(going)await eye.page.evaluate(()=>window.__pc.on=true)
-    for(let i=0;i<60;i++){await wait(150);if(going)await eye.page.evaluate(ms=>window.__pc.step(ms),50);if(await eye.page.evaluate(id=>g.G.parked.has(id)&&g.G.parked.get(id).children.length>0,id))break}
+    for(let i=0;i<60;i++){await wait(150);if(going)await eye.page.evaluate(ms=>window.__pc.step(ms),50);if(await eye.page.evaluate(id=>!!g.G.parked.get(id)?.children.length,id))break}
     await eye.film()
     if(o.hold){
       for(let k=0;k<2;k++){await wait(900);for(const k of o.hold.split(','))console.log(type,k,await eye.page.evaluate(([id,k])=>test.board.hold(id,k[0]==='L'?-1:1,1,k.length>1),[id,k]))}

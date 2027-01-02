@@ -55,7 +55,13 @@ test('two at one car: the first one\'s word counts, and the other page shows the
   s.net.change({'getin:a1':o});board(s.v);assert.equal(testObject().board.own,null);let most=0;s.step(1.2,()=>{most|=openDoors(s.actor)});assert.equal(most,1,'the left one')
   s.net.change({'ride:a1':{...s.v,owner:9},'getin:a1':null});s.step(.1);assert.equal(G.boarding(s.net.state['ride:a1']),true,'it stays in sight till they sit in it');s.w.others[0].ride='Car';s.step(.1);assert.equal(testObject().board.scenes.size,0)
   // The server said no: nothing is left of it here.
-  const t=street();t.net.deaf=true;board(t.v);t.step(1.5);assert.equal(t.p.ride,'');assert.equal(testObject().board.scenes.size,0)
+  const t=street();t.net.deaf=true;board(t.v);return new Promise(r=>setTimeout(r,700)).then(()=>{t.step(1.5);assert.equal(t.p.ride,'');assert.equal(testObject().board.scenes.size,0)})
+})
+test('refused because something else in the city changed: asked again, and it goes on',async()=>{
+  const s=street(),real=s.net.change;let no=2;s.net.change=(c,ok,fail)=>no-->0?fail?.():real.call(s.net,c,ok,fail)
+  board(s.v);await new Promise(r=>setTimeout(r,400));assert.ok(s.net.state['getin:a1']);no=0
+  let first=true;s.net.change=(c,ok,fail)=>{if(first&&c['ride:a1']){first=false;return fail()}real.call(s.net,c,ok,fail)}
+  s.step(2);assert.equal(s.p.ride,'');await new Promise(r=>setTimeout(r,200));s.step(.5);assert.equal(s.p.ride,'Car')
 })
 test('someone who left in the middle is tidied away, and the server takes only whole words',()=>{
   const s=street(),o={id:'a1',type:'Car',x:0,z:0,a:0,at:clock,by:9,side:1,from:[3,1,0],wide:1};s.net.change({'getin:a1':o});s.step(14);assert.ok(!s.net.state['getin:a1']);assert.equal(openDoors(s.actor),0)

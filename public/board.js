@@ -31,8 +31,17 @@ export function board(v){
   if(!to)return getIn(v)
   const o={id:v.id,type:v.type,x:v.x,z:v.z,a:v.a,at:Math.round(now()),by:net.id,side:to.side,from:[+p.x.toFixed(2),+p.z.toFixed(2),+p.a.toFixed(3)],wide:to.wide}
   own={s:scene(o),moved:p.moving}
-  net.change({[key(v.id)]:o},()=>{if(own?.s.o===o)own.ours=true;else net.change({[key(v.id)]:null},null,()=>{})},()=>{if(own?.s.o===o){own.lost=true;drop('Keegi jõudis ette')}})
+  // The server refuses a word written over an older state, whatever in the city it was that changed: that is no loss yet, one asks again.
+  const claim=n=>net.change({[key(v.id)]:o},()=>{if(own?.s.o===o)own.ours=true;else forget(v.id,o.at)},()=>{
+    if(own?.s.o!==o)return
+    const q=net.state[key(v.id)]
+    if(n>1&&net.online&&(!q||q.by===net.id||B.stale(q,now())))return setTimeout(()=>claim(n-1),90)
+    own.lost=true;drop('Keegi jõudis ette')
+  })
+  claim(5)
 }
+// The word of this player about a car, taken back.
+function forget(id,at,n=5){if(net.state[key(id)]?.by===net.id&&net.state[key(id)].at===at)net.change({[key(id)]:null},null,()=>{if(n>1)setTimeout(()=>forget(id,at,n-1),150)})}
 function scene(o){
   const v=net.state['ride:'+o.id]||G.rides.find(v=>v.id===o.id)||o,view=viewOf(v),size=hulls[o.type].size,d=B.fit(doorFor(view),size),way=R.wayTo(R.toLocal(o,{x:o.from[0],z:o.from[1]}),d,o.side,size)
   const s={o,view,d,way,T:B.timesOf(way),on:null,leaf:null,u:0};scenes.set(o.id,s);waking();return s
@@ -40,7 +49,7 @@ function scene(o){
 function drop(text){
   if(!own)return
   const {s,lost}=own;own=null;if(text)toast(text)
-  s.back??=age(s);if(!lost&&net.state[key(s.o.id)]?.by===net.id)net.change({[key(s.o.id)]:null},null,()=>{})
+  s.back??=age(s);if(!lost)forget(s.o.id,s.o.at)
 }
 function end(s){s.leaf?.end();if(scenes.get(s.o.id)===s)scenes.delete(s.o.id);if(own?.s===s)own=null}
 function play(s,dt){
@@ -86,7 +95,11 @@ onFrame(221,()=>{
   const at=R.taker(Math.min(t,T.end),T,s.way,o.side),q=R.toWorld(o,at)
   p.x=q.x;p.z=q.z;p.a=Math.atan2(Math.sin(o.a+at.a),Math.cos(o.a+at.a));p.moving=at.walking;p.speed=0
   if(t>=T.take&&own.ours&&!own.taking){
-    own.taking=true;getIn(v,{[key(o.id)]:null},()=>drop('Keegi jõudis ette'))
+    const mine=own;own.taking=true
+    getIn(v,{[key(o.id)]:null},()=>setTimeout(()=>{
+      if(own!==mine)return
+      const q=net.state['ride:'+o.id];if(q?.owner&&q.owner!==net.id||(mine.tries=(mine.tries||0)+1)>5)drop('Keegi jõudis ette');else mine.taking=false
+    },90))
   }
 })
 // 472.6: the hand on the handle, once every player has their pose.
