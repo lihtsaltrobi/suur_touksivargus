@@ -79,8 +79,10 @@ function glow(g,color,x,y,z,w,h,d){
   return own(new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshBasicMaterial({color,fog:false,toneMapped:false})),g).translateX(x).translateY(y).translateZ(z)
 }
 function beamCone(radius,length){
-  return new T.Mesh(new T.ConeGeometry(radius,length,16,1,true).translate(0,-length/2,0),
+  const cone=new T.Mesh(new T.ConeGeometry(radius,length,16,1,true).translate(0,-length/2,0),
     new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.12,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide,fog:false,toneMapped:false}))
+  cone.visible=false // B2432: lit by stadium.js alone, when somebody is near and there is a concert
+  return cone
 }
 // A guitar on a player's body (as the street singer's in concerts-play.js), coloured.
 function guitar(j,color,bass){

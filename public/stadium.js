@@ -110,7 +110,7 @@ onFrame(340,()=>{
   const q=parts.now
   if(!q||!q.g.parent)return
   const near=p.room==='city'&&distance(middle)<450
-  if(!near)return afar(distance(middle),450)
+  if(!near){for(const h of q.heads)h.cone.visible=false;for(const h of q.sky)h.cone.visible=false;return afar(distance(middle),450)} // B2432: or they stood still over the town, by day too
   const e=now()
   animate(q,e,songAt(e),performance.now()/1000)
 })

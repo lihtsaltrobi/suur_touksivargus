@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {stadium,outer,pitch,inside,onPitch,replaced,edge,stands,gate,gateOut,gateIn,fences,fenceHigh,deck,crowd,crowdArea,
   standPoint,rakeAt,evening,concertOn,nextShow,showSeconds,doorsAt,startsAt,songs,songSeconds,songAt,section,beat,stepOf,
   lineOf,level,hear,stageMiddle,buy,price,through,status,band,name} from '../public/stadium-rules.js'
@@ -138,4 +139,9 @@ test('the map and the concert list say what is on',()=>{
     assert.ok(Number.isFinite(r.x)&&Number.isFinite(r.z))
   }
   assert.equal(new Set(regulars.map(r=>r.id)).size,regulars.length)
+})
+
+test('B2432: the light beams are dark as built and whenever nobody is near',()=>{
+  const src=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
+  assert.match(src('stadium-art.js'),/cone\.visible=false/);assert.match(src('stadium.js'),/if\(!near\)\{for\(const h of q\.heads\)h\.cone\.visible=false;for\(const h of q\.sky\)h\.cone\.visible=false/)
 })
