@@ -1,3 +1,4 @@
+import {board as hung} from './boards.js'
 import {way} from './room-door.js'
 import {T,box,cyl,orb,group,sign,batch,batching,parts,dispose,ink,white} from './art.js'
 import {menuFor,meal,label,atCounter} from './eatery.js'
@@ -114,7 +115,7 @@ function* nameplates(at,d){
 }
 function* signed(at,d){
   const place=d.places[0]
-  if(d.info)sign(at,'i',0,2,0,.6,.6,'#125967','#fff',true)
+  if(d.info)hung(at,'i',1.05,2.35,-.5,.6,.6,'#125967','#ffffff',{a:Math.PI/2,post:'',wood:0x103b45})
   else brandSign(at,place,0,place.sign?2.86:2.75,-.81,3.8,place.sign?.74:.53,'#103b45','#b8fff0')
   if(d.places.length>1)yield* nameplates(at,d)
 }

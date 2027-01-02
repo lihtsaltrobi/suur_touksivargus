@@ -1,6 +1,7 @@
 // Kõrvemaa. The same seeded glade borders both the outward and return trips. B962: mixed spruce, pine and
 // birch forest with undergrowth, a stone-ringed fire with seats and a kettle, tents, and a boardwalk on the trail;
 // all of it batched into a few instanced meshes and set on the streamed ground.
+import {halo} from './plea.js'
 import {T,box,cyl,group,orb,spire,batch,sign,ink,white} from './art.js'
 import {coach} from './buses.js'
 import {post,slab,setExtras} from './props-rules.js'
@@ -410,7 +411,7 @@ export function buildCamp(root,parts,height,snow){
     for(let i=-1;i<=1;i++)cyl(stick,bark,i*.16,.23,0,.16,1.45,.16).rotation.x=Math.PI/2
     for(const s of sides)box(stick,amber,0,.22,s*.4,.54,.24,.1)
     batch(stick)
-    sign(stick,'OKSAD',0,1.11,0,1.42,.42,'#ffb637','#372112',true)
+    halo(stick,1.05)
     return stick
   })
   return g

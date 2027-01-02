@@ -2,8 +2,9 @@
 // them in any vehicle with a free seat, E takes them aboard, and at their real
 // destination they get out and tip. E on a stop halfway, a wreck or leaving the
 // vehicle puts them out with nothing. p.hitch seats them for every client.
+import {board} from './boards.js'
 import {fit,about} from './goal-rules.js'
-import {group,figure,sign,cyl,orb,dispose} from './art.js'
+import {group,figure,cyl,orb,dispose} from './art.js'
 import {stand as bystander} from './bystanders.js' // B1528
 import {capacity,sit} from './seats.js'
 import {settle} from './cycle-pose.js'
@@ -40,7 +41,9 @@ function stand(at,to,r=Math.random){
   const {arms,forearms}=body.userData.joints
   arms[1].rotation.set(-.25,0,1.15);forearms[1].rotation.set(0,0,.4)
   orb(forearms[1],0xffc28d,.02,-.36,0,.06,.13,.06)
-  sign(standing,'→ '+to.name,0,2.45,0,Math.min(3.2,.8+to.name.length*.17),.46,'#f4ead2','#2a2014',true)
+  // B2444: the town on a piece of cardboard held before the chest.
+  arms[0].rotation.set(.55,0,-.1);forearms[0].rotation.set(1.05,0,.25)
+  board(standing,to.name,-.04,1.1,-.46,Math.min(.95,.34+to.name.length*.07),.3,'#cfa870','#2a2014',{post:'',deep:.02,wood:0xb98f58})
   folk(standing,{name:'Hääletaja',model:body,role:true,lines:['Kas sõidad '+to.name+' poole?','Autoga oleks kiirem, tead.']}) // B1920
   return spot
 }
@@ -115,7 +118,6 @@ onFrame(245,dt=>{
 function marker(){
   const g=group(outside)
   cyl(g,0xffcf21,0,.19,0,4,.09,4)
-  sign(g,'HÄÄLETAJA · SIHT',0,3.6,0,2.4,.5,'#3a2a08','#ffe27a',true)
   return g
 }
 onFrame(302,()=>{

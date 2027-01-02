@@ -155,7 +155,6 @@ export function* officeSteps(tile,plugins){
   const man=moving(group(g,-14,0,-1)),khb=yield* figureSteps(man,3)
   if(late())yield
   folk(man,{name:'KHB',model:khb,lines:['Ilus Octavia, eks?','Üldiselt ma ei parkinud nii.']})
-  sign(man,'KHB',0,2.46,0,1.1,.42,'#202838','#fff',true)
   for(const {manifest:m} of plugins){
     if(late())yield
     // A door marker opens off the office's own walls; markers() draws the rest.

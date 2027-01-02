@@ -3,10 +3,12 @@
 // upgrade to buy. The upgrade shows on the HUD line and in the pay of the next run. Tiers and
 // cooldowns are kept per player name in localStorage; money stays the client's stats.money.
 // Appearance and the home are bought elsewhere (hair.js, the home plugin).
+import {halo} from './plea.js'
+import {board} from './boards.js'
 import {about} from './goal-rules.js'
 import {quits} from './pad-extras.js'
 import {mailbox} from './task-art.js'
-import {group,box,cyl,sign,bake,dispose} from './art.js'
+import {group,box,cyl,bake,dispose} from './art.js'
 import {jobs,byId,posts,tiers,fresh,revive,buy,next,wait,rested,done,waitText,payText,perkText,perkLine,effect,begin,step,status,target,ring,count,eur} from './work-rules.js'
 import {inside,distance as lineDistance} from './city.js'
 import {onTrack} from './track-way.js' // B2139
@@ -80,8 +82,7 @@ function draw(force){
 function post(id){
   const q=posts[id],g=group(outside,q.x,floor(q.x,q.z),q.z)
   cyl(g,0x3a3f4b,0,1,0,.08,2,.08)
-  sign(g,'€',0,2.5,0,.55,.55,'#59f7ac','#152033',true)
-  sign(g,'TÖÖ · '+byId[id].title,0,1.9,0,2.6,.36,'#152033','#ffffff',true)
+  board(g,'TÖÖ · '+byId[id].title,0,2.2,0,2.6,.4,'#152033','#ffffff',{post:''})
   return g
 }
 function clearApproach(q){
@@ -103,7 +104,6 @@ function washSpot(q){
   cyl(blade,0x536779,0,-.309,.047,.046,.592,.046).rotation.x=-.14
   cyl(blade,0xffc539,0,-.595,.088,.069,.214,.069).rotation.x=-.14
   bake(blade,'window-blade')
-  sign(g,'Vitriin',0,3.28,.04,1.3,.3,'#152033','#ffffff',true)
   return g
 }
 function build(){
@@ -112,7 +112,7 @@ function build(){
     if(q.pane)return washSpot(q)
     const g=group(outside,q.x,floor(q.x,q.z),q.z)
     mailbox(g)
-    sign(g,'Postkast',0,2.3,0,1.3,.3,'#152033','#ffffff',true)
+    halo(g,.8)
     return g
   })
 }

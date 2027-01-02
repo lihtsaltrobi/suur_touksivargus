@@ -46,8 +46,6 @@ function build(){
   }
   const flock=(geo,colour,n)=>{const m=new T.InstancedMesh(geo,plain({color:colour}),n);m.frustumCulled=false;m.userData.tileGeometry=true;g.add(m);return m}
   const up=flock(arrow(false),0xfff3b0,44),side=flock(arrow(true),0x8fe3ff,30)
-  sign(g,'TÕUSEV ÕHK',R.column.x,R.column.top+1,R.column.z,8,1.7,'#7a5a00','#ffffff',true)
-  sign(g,'TUULEIIL',(R.gust.x0+R.gust.x1)/2,29,R.gust.z1-4,8,1.9,'#0b5f86','#ffffff',true)
   // Over the mark a thin post of light, to be found from far.
   const post=new T.Mesh(new T.CylinderGeometry(.35,.35,30,8,1,true),plain({color:orange,transparent:true,opacity:.4,depthWrite:false}));post.position.set(R.mark.x,R.mark.y+17,R.mark.z);post.userData.tileGeometry=true;g.add(post)
   return {g,rings,up,side,post}

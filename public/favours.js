@@ -7,11 +7,13 @@ import {about} from './goal-rules.js'
 import {quits} from './pad-extras.js'
 import {apart} from './turn-rules.js'
 import {sharer,work} from './picture-share.js'
-import {T,group,sign,dispose} from './art.js'
+import {T,group,dispose} from './art.js'
 import {resident,residentSteps,poseResident} from './care-art.js'
 import {folk,isDown} from './folk.js'
+import {caller} from './calling.js'
+import {sayOver} from './chats-bubble.js'
 import {openIn,openWays,doorsOf,helps} from './street-room.js'
-import {kinds,favouring,whoAsks,scene,reach,gone as again} from './favours-rules.js'
+import {kinds,callsOf,favouring,whoAsks,scene,reach,gone as again} from './favours-rules.js'
 import {OFF,seedOf,parse,middle,strolled} from './shared-people-rules.js'
 import {noteOf,mine,busy,known,keysHere,lateFor,tellTaken,whereIs,take,update,letGo,finish,hitBy,lay,tileAt} from './shared-people.js'
 import {shared as climate} from './climate.js'
@@ -89,12 +91,12 @@ function build(plan){
   const c={...plan,K,q,who:q.who,story:tales?tales[plan.seed%tales.length]:0,at:{...plan.at},spot:plan.at,props:[],says:[],end:null,rec:undefined,m:0}
   c.fig=person(kind,K.who,c.at,c.a,{lines:['Ilus ilm täna, kas pole?','Head päeva jätku!'],hit:(...a)=>c.hit(...a)},q.look)
   c.hit=hitBy(k,c.fig)
-  c.mark=sign(c.fig,'!',0,2.5,0,.46,.54,'#ffcf21','#2a2014',true)
+  c.call=caller(c.fig,callsOf[kind],{seed:plan.seed})
   P.scenes[kind]?.(c,api);cast.set(k,c)
 }
 function clear(c){
   if(own===c)leave()
-  for(const s of c.says)dispose(s.o)
+  c.call.clear();for(const s of c.says)dispose(s.o)
   for(const o of c.props)dispose(o)
   dispose(c.fig);cast.set(c.k,null)
 }
@@ -292,7 +294,7 @@ function live(c,dt){
   }else away=0
   if(r!==c.rec){c.rec=r;if(r)lay(c.k,fig)}
   if(r?.gone){
-    if(c.end===null){c.end=r.gone;c.mark.visible=false;if(net.now()-r.gone<3000)sign(fig,'♥',0,2.5,0,.5,.5,'#ff5469','#ffffff',true);c.from={...c.at};P.reset?.(c,api,true)}
+    if(c.end===null){c.end=r.gone;if(net.now()-r.gone<3000)c.call.cheer();c.from={...c.at};P.reset?.(c,api,true)}
     const s=(net.now()-c.end)/1000
     if(s>(c.bye||7))return clear(c)
     if(s>3.5&&!c.stay)c.at=strolled(c.from,c.a+Math.PI/2,(s-3.5)*1000)
@@ -311,12 +313,11 @@ function live(c,dt){
     }
   }
   for(let i=c.says.length;i--;)if(G.elapsed>c.says[i].until){dispose(c.says[i].o);c.says.splice(i,1)}
-  c.mark.visible=!isDown(fig)&&asks(c)
   const was=c.drawn||c.at;let dx=c.at.x-was.x,dz=c.at.z-was.z
   c.drawn={x:c.at.x,z:c.at.z}
   fig.position.set(c.at.x,(c.up||0)+groundUnder(c,c.at.x,c.at.z),c.at.z)
   if(Math.hypot(dx,dz)<1e-4&&!(c.off||c.end!==null)){const q=c.eyes||r?.by&&whereIs(r.by)||p;dx=q.x-c.at.x;dz=q.z-c.at.z;if(!r?.by&&!c.eyes&&distance(c.at)>18){dx=-Math.sin(c.a);dz=-Math.cos(c.a)}}
-  if(distance(c.at)<90){poseResident(fig,G.elapsed,dx,dz);c.pose?.(c,fig.body.userData.joints,G.elapsed)}
+  if(distance(c.at)<90){poseResident(fig,G.elapsed,dx,dz);c.pose?.(c,fig.body.userData.joints,G.elapsed);c.call.live(dt,asks(c))}
   c.live?.(dt)
 }
 onUi(310.5,()=>{

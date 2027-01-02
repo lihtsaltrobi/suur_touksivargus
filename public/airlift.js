@@ -14,7 +14,7 @@ export function airlift(w){
   box(radio,ink,0,.4,0,.65,.82,.48)
   box(radio,0x49ffce,0,.54,.25,.5,.24,.05)
   box(radio,ink,-.22,1.09,0,.06,.65,.06)
-  sign(radio,'SOS',0,1.8,0,1,.48,'#d94f38','#fff',true)
+  for(const d of [-1,1]){const s=sign(radio,'SOS',d*.33,.4,0,.44,.3,'#d94f38','#ffffff');s.rotation.y=d*Math.PI/2}
   let ready=false,next=0
   net.air=({ready:got,flight,heal,reset})=>{
     if(reset){ready=false;next=0;return}

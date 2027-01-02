@@ -117,7 +117,6 @@ function build(){
   sign(s,site.name+' · põllulapid',0,1.5,.06,2.4,.42,'#3f5d2a','#f4ffe8')
   sign(s,'Võta oma lapp posti juures (tasuta)',0,1.08,.06,2.4,.26,'#f4ead4','#3f3020')
   joinSigns(s)
-  sign(g,site.name,0,4.6,0,1.8,.5,'#3f5d2a','#f4ffe8',true)
   return g
 }
 const setName=i=>view?.sets?.[i]?.name||''

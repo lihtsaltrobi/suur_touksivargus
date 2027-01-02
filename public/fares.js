@@ -1,11 +1,12 @@
 // Taxi job: in a stolen green Takso, L starts taking fares. A walker hails
 // from the pavement, gets in when the taxi stops beside them and pays at a
 // street point 300–1500 m away. The rules are pure so node tests can check them.
+import {sayOver} from './chats-bubble.js'
 import {fit} from './goal-rules.js'
 import {distanceText} from './distance-rules.js'
 import {headingTo} from './facing.js'
 import {fare,graph,plan} from './taxi.js'
-import {group,orb,cyl,sign,figure,dispose} from './art.js'
+import {group,cyl,figure,dispose} from './art.js'
 import {folk,isDown} from './folk.js'
 import {deed} from './game.js'
 import {payFor,perkLine} from './work-rules.js'
@@ -48,10 +49,8 @@ export function fares({p,stats,town,root,toast,driving,street,rides=()=>[]}){
   let phase='',who=null,spot=null,goal=null,metres=0,clock=0,started=0,wear=0,crashes=0,scan=0,waited=0,leaving=[]
   const marker=group(root),flag=group(root)
   marker.visible=flag.visible=false
-  orb(marker,0x27c46f,0,2.55,0,.34,.34,.34)
-  sign(marker,'TAKSO!',0,3.05,0,1.25,.36,'#10351f','#ffffff',true)
+  sayOver(marker,'Takso!',0,2.3,0,45)
   const ring=cyl(flag,0x27c46f,0,.19,0,3,.09,3)
-  sign(flag,'L · SÕIT',0,3.6,0,1.9,.5,'#10351f','#9dffc8',true)
   const gap=q=>Math.hypot(q.x-p.x,q.z-p.z)
   const walkers=()=>[...town.tiles.values()].flatMap(t=>t.walkers).filter(o=>!o.mount)
   function release(show){

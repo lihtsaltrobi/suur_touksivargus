@@ -8,15 +8,17 @@ import {about} from './goal-rules.js'
 import {offer} from './pad-extras.js'
 import {apart} from './turn-rules.js'
 import {sharer,work} from './picture-share.js'
-import {T,group,sign,orb,dispose} from './art.js'
+import {T,group,orb,dispose} from './art.js'
 import {resident,residentSteps,poseResident} from './care-art.js'
 import {late} from './build-steps.js'
 import {animal} from './animals.js'
 import {folk,isDown} from './folk.js'
+import {caller} from './calling.js'
+import {lanternAt,glints} from './plea.js'
 import {roomIn,doorsOf,helps} from './street-room.js'
 import {favourOf,onFound} from './favours.js'
 import {placeAt,troublesAt,personAt,stray} from './helper-rules.js'
-import {needs,needOf,begin,accept,step,follow,abandoned,reward,status,place,reach,enter,piggy,canCarry,shoulder,putDown,walks} from './care-rules.js'
+import {needs,callsOf,needOf,begin,accept,step,follow,abandoned,reward,status,place,reach,enter,piggy,canCarry,shoulder,putDown,walks} from './care-rules.js'
 import {OFF,dice,rolls,seedOf,parse,middle,strolled} from './shared-people-rules.js'
 import {noteOf,mine,busy,known,keysHere,lateFor,tellTaken,whereIs,take,update,letGo,finish,hitBy,lay,tileAt} from './shared-people.js'
 import {ping,blip} from './sound.js'
@@ -61,20 +63,20 @@ function build(k,need,{at,goal=null,spots=[]},seed,made){
   c.fig.body=resident(c.fig,need,made)
   // B1920: struck down, they lie there for a while; the help waits until they are up and asked again.
   folk(c.fig,{name:need.who,model:c.fig.body,role:true,lines:['Oh, aitäh küsimast!','Ilus ilm täna, kas pole?','Ole sa tänatud, tubli inimene.'],hit:hitBy(k,c.fig)})
-  c.mark=sign(c.fig,'?',0,2.45,0,.42,.5,'#ff5469','#ffffff',true)
+  c.call=caller(c.fig,callsOf[need.kind],{seed})
   c.props=spots.map((i,m)=>{
     const g=group(outside,i.x,lift3(i),i.z,0)
-    if(need.kind==='cat'){animal(g,'cat',1);sign(g,need.cat,0,.9,0,.7,.24,'#fff3b0','#3a2a08',true)}
+    if(need.kind==='cat')animal(g,'cat',1)
     else orb(g,[0xe23b3b,0xf4f4f0,0xb07a3c][m%3],0,.12,0,.22,.22,.22)
     return g
   })
   return c
 }
-// B1796: the own door is marked, so one sees which house it is. Only for the one who takes him there.
+// B1796, B2444: a lantern burns at the own door and the step shines, so one sees which house it is. Only for the one who takes him there.
 function marked(c,on){
   if(c.need.kind!=='home'||!!c.door===on)return
   if(c.door){dispose(c.door);c.door=null}
-  else{const g=c.door=group(outside,c.goal.x,lift3(c.goal),c.goal.z,0);sign(g,c.need.whose+' kodu',0,2.75,0,1.9,.36,'#122c43','#ffffff',true)}
+  else{const g=c.door=glints([c.goal],1),l=lanternAt({position:{x:c.goal.x,y:lift3(c.goal),z:c.goal.z},rotation:{y:0}},[.9,0]);g.attach(l)}
 }
 function clear(c){
   if(own===c){own=t=null}
@@ -126,13 +128,13 @@ function quit(){
 // Everybody near by sees the thanks; the one who helped, once the note says so, is paid.
 function thank(c,r){
   if(c.end!==null)return
-  c.end=r.gone;c.from=own===c?t.at:{x:r.x,z:r.z};c.mark.visible=false
+  c.end=r.gone;c.from=own===c?t.at:{x:r.x,z:r.z}
   for(const o of c.props)o.visible=false
   if(own===c){
     const sum=reward(t);earn(stats,sum,'care');ping();n++
     toast(say(c,c.need.thanks)+' · +€'+sum);marked(c,false);own=t=null;rested=G.elapsed+rest
   }
-  if(net.now()-r.gone<3000)sign(c.fig,'♥',0,2.45,0,.5,.5,'#ff5469','#ffffff',true)
+  if(net.now()-r.gone<3000)c.call.cheer()
 }
 
 onSetup(()=>{
@@ -241,7 +243,6 @@ function live(c,dt){
     if(net.now()-s>OFF*1000)return clear(c)
     c.at=at
   }
-  c.mark.visible=!isDown(fig)&&asks(c)
   c.props.forEach((o,i)=>{o.visible=c.end===null&&!(c.got>>i&1)})
   const on=own===c?t.carried&&p:r?.by&&!r.gone&&(r.m&1)&&whereIs(r.by)
   fig.userData.carried=!!on // jostle.js: he does not push whoever carries him
@@ -256,7 +257,7 @@ function live(c,dt){
   // Standing they look at whoever helps, or at the nearest player.
   let dx=c.at.x-was.x,dz=c.at.z-was.z
   if(Math.hypot(dx,dz)<1e-4&&c.end===null){const q=r?.by&&whereIs(r.by)||nearest(c.at);dx=q.x-c.at.x;dz=q.z-c.at.z}
-  poseResident(fig,G.elapsed,dx,dz)
+  poseResident(fig,G.elapsed,dx,dz);c.call.live(dt,asks(c))
 }
 // The same player for every page: the nearest of all.
 function nearest(at){

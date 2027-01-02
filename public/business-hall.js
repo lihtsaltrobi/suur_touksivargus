@@ -98,7 +98,8 @@ function scooter(g,x,y,z,a,how){
   box(turn,new T.Color(c).getHex(),0,.62,-.44,.2,.26,.05)
   if(how==='tape')for(const h of [.5,.72,.9])box(turn,0xc9ccd0,0,h,-.47,.12,.09,.12)
   if(how==='broken'||how==='flat'){turn.rotation.z=1.42;turn.position.y=.12}else turn.rotation.z=.09
-  const tag=how==='flat'?sign(o,'0%',0,1.25,0,.8,.36,'#ee5f69','#ffffff',true):null
+  let tag=null // an empty battery beside it, standing on the floor
+  if(how==='flat'){tag=group(o,.62,0,-.1,.5);box(tag,0x2b2f36,0,.2,0,.34,.4,.16);box(tag,0xee5f69,0,.06,.07,.26,.05,.04);for(const d of [0,Math.PI])sign(tag,'0%',0,.25,d?-.085:.085,.3,.17,'#ee5f69','#ffffff').rotation.y=d}
   return {o,turn,tag}
 }
 function rack(){

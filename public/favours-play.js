@@ -13,6 +13,7 @@ import {setExtras,slab,post} from './props-rules.js'
 import * as sound from './sound.js'
 import * as R from './favours-rules.js'
 import * as A from './favours-art.js'
+import {halo,glints,lanternAt} from './plea.js'
 import {now as calendar} from './season.js'
 import {WALK} from './boost.js'
 import {G,p,w,ui,net,pad,camera,outside,distance} from './game.js'
@@ -210,7 +211,7 @@ export const plays={
     }
   },
   door(c,api){
-    const box=A.parcel(outside),tried=new Set(),signs=c.spots.map(q=>{const g=group(outside,q.x,api.lift(q),q.z);g.mark=sign(g,'?',0,2.75,0,.4,.44,'#ffcf21','#2a2014',true);return g})
+    const box=A.parcel(outside),tried=new Set(),signs=c.spots.map(q=>{const g=group(outside,q.x,api.lift(q),q.z);g.mark=halo(g,.8);return g})
     const near=()=>c.spots.findIndex((q,i)=>distance(q)<2.1&&!tried.has(i))
     return {
       // The doors about, on the map as well: which of them it is, the riddle says.
@@ -222,7 +223,7 @@ export const plays={
         const q=c.spots[i];return ask('Koputa · '+q.street+' '+q.no,()=>api.step({i},m=>{
           sound.thud(3)
           if(!m.wrong)return
-          dispose(signs[i].mark);signs[i].mark=sign(signs[i],'✗',0,2.75,0,.4,.44,'#5a6472','#ffffff',true)
+          signs[i].mark.visible=false // that door is done with
           api.bubble(c,signs[i],R.wrongDoor[tried.size%R.wrongDoor.length],5,2.2);tried.add(i)
         }))
       },
@@ -426,7 +427,7 @@ export const plays={
     }
   },
   gossip(c,api){
-    const [q]=c.spots,bag=A.shopping(outside),story=R.stories[c.story],D=gap(c.spot,q),flag=sign(outside,c.who.split(' ')[0]+' '+c.q.g+' kodu',q.x,api.lift(q)+2.8,q.z,1.7,.34,'#122c43','#ffffff',true)
+    const [q]=c.spots,bag=A.shopping(outside),story=R.stories[c.story],D=gap(c.spot,q),flag=glints([q],1),lamp=lanternAt({position:{x:q.x,y:api.lift(q),z:q.z},rotation:{y:0}},[.9,0])
     let told=0,stop=0,home=false,call=0,asked=false;api.goal(q)
     const question=()=>ui.choose(c.who,story.ask,R.answersOf(c.seed,c.story).map((text,i)=>[text,()=>api.step({i})]),{who:c.fig})
     return {
@@ -448,7 +449,7 @@ export const plays={
       late(){inHand(bag,.08)},
       prompt:ask=>home&&distance(c.at)<6&&!ui.modal&&ask('Vasta '+c.q.g+'le',question),
       status:()=>home?'Vasta '+c.q.g+' küsimusele':stop>0?'Seisa ja kuula '+c.q.p:distance(c.at)>7.5?'Oota '+c.q.p+', ta jäi maha':'Vii kott koju, kõnni '+c.q.g+' ees · '+metres(gap(c.at,q)),
-      end(){dispose(bag);dispose(flag)}
+      end(){dispose(bag);dispose(flag);dispose(lamp)}
     }
   },
   queue(c,api){
@@ -491,7 +492,7 @@ export const plays={
     }
   },
   parked(c,api){
-    const right=R.answerOf(c.seed,3),clue=c.cast[right].clue,asked=new Set(),marks=c.folks.map(f=>sign(f,'?',0,2.5,0,.4,.46,'#ffcf21','#2a2014',true));let seen=false,busy=false
+    const right=R.answerOf(c.seed,3),clue=c.cast[right].clue,asked=new Set(),marks=c.folks.map(f=>halo(f,.6));let seen=false,busy=false
     api.goal(to(c.car,-1.6,-1,c),'Piilu sisse')
     return {
       first:'Vaata enne autosse. Siis tead, keda küsida.',thanks:()=>c.K.thanks,bye:11,

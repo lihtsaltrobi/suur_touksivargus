@@ -4,7 +4,7 @@
 // next join, and hands it over: only then does the server open it, once, and the money or the treat is theirs.
 import {headingOf} from './facing.js'
 import {stepNpc} from './npc-motion.js'
-import {box,group,sign,figure,dispose} from './art.js'
+import {box,group,figure,dispose} from './art.js'
 import {folk,isDown} from './folk.js'
 import {gifts,courier,note} from './gift-rules.js'
 import {give} from './snack.js'
@@ -61,7 +61,7 @@ function build(gift){
   const g=group(outside,x,floor(x,z),z);g.name='Kuller'
   const actor=figure(g,gift.n%4,{model:gift.n%2,hair:gift.n%8,hairColor:gift.n%10,skin:gift.n%4,gear:2,fit:[6,6,1,2,0,2],bag:0,jewel:0})
   box(g,0xc8102e,0,1.02,-.4,.42,.32,.32);box(g,0xf2c14e,0,1.02,-.4,.44,.06,.34);box(g,0xf2c14e,0,1.02,-.4,.06,.34,.34)
-  sign(g,'🎁 Kuller · '+(gift.from||'kink'),0,2.15,0,2.2,.28,'#c8102e','#ffffff',true)
+  sayOver(g,gift.from?'Sulle on pakk! Saatis '+gift.from+'.':'Sulle on pakk!')
   folk(g,{name:'Kuller',model:actor,role:true,lines:['Pakk tuleb, pakk tuleb!']}) // B1920: he brings it once he is up
   return {g,actor,gift,x,z,phase:0,asked:false,away:0}
 }

@@ -1,7 +1,8 @@
 // B2031: the islands alive (island-place.js: where, island-art.js: what stands there, island-work-rules.js: the works and their
 // rules): who asks for help stands by the road, the mills turn, the torches and the beacon burn. Only while one is near.
+import {halo} from './plea.js'
 import {quits} from './pad-extras.js'
-import {group,box,orb,cyl,spire,sign,lit,dispose} from './art.js'
+import {group,box,orb,cyl,spire,lit,dispose} from './art.js'
 import {LAMP} from './lit-rules.js'
 import {floors} from './clearings.js'
 import {puff} from './puffs.js'
@@ -43,7 +44,7 @@ function torch(o){const y=floor(o.x,o.z),g=group(outside,o.x,y,o.z);cyl(g,0x4a3b
 function build(){
   clear();const q=run.w
   if(q.id==='linnus')props=q.points.map(torch)
-  if(q.id==='koguva'){const g=group(outside,q.from.x,floor(q.from.x,q.from.z),q.from.z);for(let i=0;i<9;i++)orb(g,i%3?0x8d8a84:0x6f7480,Math.cos(i*2.4)*(.3+i*.08),.18+(i%2)*.14,Math.sin(i*2.4)*(.3+i*.08),.5,.4,.46);const h=group(outside,q.to.x,floor(q.to.x,q.to.z),q.to.z);sign(h,'AUK AIAS',0,1.5,0,1.3,.34,'#3f8f7a','#ffffff',true);props=[g,h]}
+  if(q.id==='koguva'){const g=group(outside,q.from.x,floor(q.from.x,q.from.z),q.from.z);for(let i=0;i<9;i++)orb(g,i%3?0x8d8a84:0x6f7480,Math.cos(i*2.4)*(.3+i*.08),.18+(i%2)*.14,Math.sin(i*2.4)*(.3+i*.08),.5,.4,.46);const h=group(outside,q.to.x,floor(q.to.x,q.to.z),q.to.z);halo(h,1.1);props=[g,h]}
   if(q.id==='kopu'){const g=group(outside,q.from.x,floor(q.from.x,q.from.z),q.from.z);for(let i=0;i<18;i++)cyl(g,i%2?0xa5835a:0x8a6b47,-.75+(i%6)*.3,.16+Math.floor(i/6)*.27,0,.26,1.5,.26).rotation.x=Math.PI/2;const h=group(outside,q.to.x,floor(q.to.x,q.to.z),q.to.z);box(h,0x8a6440,0,.35,0,1,.6,.8);cyl(h,0x9b8f7b,0,4,0,.05,7,.05);props=[g,h]}
 }
 function clear(){for(const o of props)dispose(o);props=[]}

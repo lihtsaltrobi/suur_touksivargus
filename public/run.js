@@ -1,3 +1,4 @@
+import {board} from './boards.js'
 import {T,group,box,cyl,sign,figure,dispose} from './art.js'
 import {flag} from './cloth-flags.js' // B2386
 import {owns} from './venues.js'
@@ -68,7 +69,7 @@ export function running({w,net,toast,ui,sound,release,sprinting,lying=()=>false,
     }
     const cups=R.drinks.map(d=>{
       const o=group(g,d.x,at(d),d.z);cyl(o,0x4fc3f7,0,.95,0,.2,.42,.15);cyl(o,0xffffff,0,1.17,0,.21,.04,.21);cyl(o,0x4fc3f7,0,.12,0,R.drink.reach*1.5,.04,R.drink.reach*1.5)
-      sign(o,'JOOK',0,1.7,0,.9,.32,'#1f86c9','#ffffff',true);return o
+      return o
     })
     // Arrows on the ground every nine metres, both ways of a fork; a board where it splits.
     const seen=new Set()
@@ -87,7 +88,7 @@ export function running({w,net,toast,ui,sound,release,sprinting,lying=()=>false,
     }
     const boards=R.course.flatMap((c,i)=>!c.fork?[]:c.ways.map((way,k)=>{
       const from=R.spotsOf(i-1)[0],to=way[0],n=R.gap(from,to),q={x:from.x+(to.x-from.x)*Math.min(1,7/n),z:from.z+(to.z-from.z)*Math.min(1,7/n)}
-      const o=group(g,q.x,at(q),q.z);sign(o,c.fork[k],0,2.7,0,3,.5,k?'#1f86c9':'#ff5fa2','#ffffff',true);return o
+      const o=group(g,q.x,at(q),q.z,headingTo(from,q));board(o,c.fork[k],0,2.3,0,3,.5,k?'#1f86c9':'#ff5fa2','#ffffff');return o
     }))
     // The gates ahead: two flags at each place.
     const flags=group(g);let flagged=-1
@@ -98,7 +99,7 @@ export function running({w,net,toast,ui,sound,release,sprinting,lying=()=>false,
         for(const q of R.spotsOf(next)){
           const from=next?R.spotsOf(next-1)[0]:R.start,o=group(flags,q.x,at(q),q.z,headingTo(from,q))
           for(const s of [-1,1]){box(o,dark,s*2.4,1.4,0,.1,2.8,.1);flag({on:o,at:[s*2.4,2.74,0],size:[.8,.55],mast:.05,look:pink,high:2.8})}
-          sign(o,next+1===R.gates?'FINIŠ':next+1+' / '+R.gates,0,3.4,0,1.9,.55,'#ff5fa2','#ffffff',true)
+          board(o,next+1===R.gates?'FINIŠ':next+1+' / '+R.gates,0,2.45,0,4.6,.5,'#ff5fa2','#ffffff',{post:'',wood:dark})
         }
       },
       gone(){dispose(g)}}

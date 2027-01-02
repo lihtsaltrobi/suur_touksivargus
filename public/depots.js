@@ -20,7 +20,7 @@ export function fireEngine(parent){
   if(blender.Lorry){g.add(rescueLetters());return {g,lights:bulbs(g,.6,2.885,-3.15)}} // B1820: on the bar of the model
   box(g,0x1d2733,0,2.8,-3.15,1.5,.1,.32)
   const lights=[orb(g,0x3d8bff,-.5,2.92,-3.15,.32,.2,.3),orb(g,0x3d8bff,.5,2.92,-3.15,.32,.2,.3)]
-  sign(g,'PÄÄSTE',0,3.7,.6,2.2,.48,'#ffffff','#c81d25',true)
+  for(const d of [-1,1])sign(g,'PÄÄSTE',d*1.3,1.9,.6,2.2,.48,'#c81d25','#ffffff').rotation.y=d*Math.PI/2
   return {g,lights}
 }
 const makers={

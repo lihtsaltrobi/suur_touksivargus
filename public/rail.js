@@ -1,3 +1,4 @@
+import {board} from './boards.js'
 import {group,box,sign,white} from './art.js'
 import {replaced as modelled} from './jogeva-rules.js'
 import {replaced as tartuJaam} from './tartu-jaam-rules.js'
@@ -22,8 +23,8 @@ function standing(t,stop,solid){
   // B1813: the platform is one plane over the rails with ramps and stairs (platform-rules.js), what stands on it on that plane.
   const {x,z,label,a}=stop,deck=stop!==stops[0]&&t.decks?.find(d=>d.id===stop.name),y=deck?topAt(deck,0):t.height(x,z),g=group(t.g,x,y,z,a)
   if(deck){platforms(t,[deck]);station(t,g,stop,deck,solid)}
-  sign(g,label,0,3.97,-2.14,4.1,.78,'#172233','#fff',true)
-  if(stop.halt||!second.includes(stop))sign(g,'RONG',0,4.65,-2.14,2.27,.64,'#ff681e','#172233',true) // B1875: fast travel is at the first platform; B2160: at a halt at both
+  board(g,label,0,3.97,-2.14,4.1,.78,'#172233','#ffffff',{post:'',wood:0x172233})
+  if(stop.halt||!second.includes(stop))board(g,'RONG',0,4.72,-2.14,2.27,.6,'#ff681e','#172233',{post:'',wood:0x172233}) // B1875: fast travel is at the first platform; B2160: at a halt at both
 }
 
 // A shelter with the station name, name boards at both platform ends and, where OSM maps a
@@ -68,7 +69,7 @@ function station(t,g,{x,z,a,label},deck,solid){
   for(const u of [deck.u0+1,deck.u1-1]){
     const v=1.6+back(u)
     box(g,frame,u,1.3+up(u),v,.12,2.6,.12);stands(u,v,.12,.12,topAt(deck,u)+2.6)
-    sign(g,label,u,2.9+up(u),v,2.8,.6,'#172233','#fff',true).name='station-board'
+    {const o=group(g,0,up(u));board(o,label,u,2.9,v,2.8,.6,'#172233','#ffffff',{post:'',wood:frame}).name='station-board'}
   }
   const house=second.some(s=>s.name===deck.id)?null:t.station?.house // B1875: the name is on it by the first platform
   // B1431: a house built by hand carries its own name board (B1612: Tartu's too).

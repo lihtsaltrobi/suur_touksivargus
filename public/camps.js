@@ -42,8 +42,7 @@ function build(c){
   guards=roster(c).map(r=>{
     const o=figure(outside,3,soldier(r.i));o.name='Sõdur'
     const gun=holdGun(o,1),cone=new T.Mesh(coneGeo,coneMat[0]);cone.renderOrder=2;outside.add(cone)
-    const ask=sign(o,'?',0,2.35,0,.36,.44,'#f2c14e','#1b1b1b',true),bang=sign(o,'!',0,2.35,0,.36,.44,'#e53935','#ffffff',true)
-    const q={...r,o,gun,cone,ask,bang,m:0,seen:0,cap:0,look:0,next:0,fell:0,at:{x:0,z:0,a:0},home:null,local:null}
+    const q={...r,o,gun,cone,mark:'',m:0,seen:0,cap:0,look:0,next:0,fell:0,at:{x:0,z:0,a:0},home:null,local:null}
     q.local={actor:o,name:'Sõdur',down:false,hit:(kind,from)=>fall(q,kind,from)}
     locals.add(q.local)
     return q
@@ -134,7 +133,7 @@ function place(q,dt,alarmed){
 function step(q,dt,alarmed){
   const o=q.o
   if(q.local.down){
-    q.cone.visible=q.ask.visible=q.bang.visible=false
+    q.cone.visible=false;q.mark=''
     if(clock-q.fell>40){q.local.down=false;o.rotation.set(0,q.at.a,0);poseNpc(o.userData.joints,0,0,0)}
     return
   }
@@ -159,7 +158,7 @@ function step(q,dt,alarmed){
   if(alarmed||q.m>=.25)raiseArms(o,true)
   else if(o.userData.joints){const {arms,forearms,body}=o.userData.joints;arms[1].rotation.set(.9,0,-.1);arms[0].rotation.set(.8,0,.4);forearms[1].rotation.set(0,0,0);body.rotation.y=0} // raiseArms turns those too
   const shown=mark(alarmed?1:q.m)
-  q.ask.visible=shown==='?';q.bang.visible=shown==='!'
+  q.mark=shown
   const r=reach({light:daylight(G.minutes),lit:distance(q.at,gate.g)<eye.lit})*(alarmed?1.3:1)
   q.cone.visible=distance(q.at)<80;q.cone.material=coneMat[alarmed?2:q.m>=.25?1:0]
   q.cone.position.set(x,floor(x,z)+.07,z);q.cone.rotation.y=a;q.cone.scale.set(r,1,r)
@@ -300,7 +299,7 @@ onPrompt(38,()=>{
 })
 testApi({camps:{list:camps,get camp(){return camp?.id||''},get alarm(){return {...state,sounding:sounding(state,now()),broken}},
   get shots(){return {shots,hits}},get hidden(){return !!hidden},get truck(){return truck?.at||null},
-  guards:()=>guards.map(q=>({kind:q.kind,x:q.at.x,z:q.at.z,a:q.at.a,m:q.m,seen:q.seen,down:q.local.down,mark:q.bang.visible?'!':q.ask.visible?'?':''})),
+  guards:()=>guards.map(q=>({kind:q.kind,x:q.at.x,z:q.at.z,a:q.at.a,m:q.m,seen:q.seen,down:q.local.down,mark:q.mark})),
   sound(){if(camp)raiseAlarm(lines.alarm);return sounding(state,now())},calm(){state={on:false,since:0,until:0};broken=false;for(const q of guards)q.m=0},
   hide,jumpOut,takeTruck,
   // Where a camp's supply truck is now: the timetable runs on the shared clock, so a test asks rather than sets it.

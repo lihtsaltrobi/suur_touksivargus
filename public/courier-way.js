@@ -2,7 +2,7 @@
 // that runs after the parcel, the second parcel's mark, and the rattle, the crack or the wet bag when the parcel is hurt.
 import {animal} from './animals.js'
 import {parcel} from './task-art.js'
-import {group,cyl,sign,dispose} from './art.js'
+import {group,cyl,dispose} from './art.js'
 import {stage} from './courier-rules.js'
 import {live} from './jobs.js'
 import {toward} from './frame-rules.js'
@@ -49,7 +49,6 @@ function other(at){
   pin.x=at.x;pin.z=at.z;if(i<0)mapMarks.push(pin)
   if(!mark){
     mark=group(outside);cyl(mark,0x59f7ac,0,.19,0,1.7,.09,1.7);parcel(mark)
-    sign(mark,'J · TEINE PAKK',0,3.8,0,2.4,.53,'#152033','#59f7ac',true)
   }
   mark.position.set(at.x,floor(at.x,at.z),at.z)
 }

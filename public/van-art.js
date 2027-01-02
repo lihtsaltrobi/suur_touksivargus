@@ -20,6 +20,6 @@ function picture(){
 export function ambulanceCar(g){
   if(blender.Van){const o=vehicle(g,'Van',ambulancePaint,0,0,'Ambulance');o.add(letters('Ambulance',paint??=picture()));return o}
   const o=vehicle(g,'Van',ambulancePaint)
-  box(o,0xd5262b,0,1.55,-.3,.9,.22,.08);box(o,0xd5262b,0,1.55,-.3,.22,.9,.08);sign(o,'KIIRABI',0,2.6,0,1.9,.45,'#ffffff','#d5262b',true)
+  box(o,0xd5262b,0,1.55,-.3,.9,.22,.08);box(o,0xd5262b,0,1.55,-.3,.22,.9,.08);for(const d of [-1,1])sign(o,'KIIRABI',d*1.01,1.5,.5,1.9,.4,'#ffffff','#d5262b').rotation.y=d*Math.PI/2
   return o
 }

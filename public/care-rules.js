@@ -11,6 +11,13 @@ export const needs=[{kind:'cross',pay:6},{kind:'home',pay:10},{kind:'bags',pay:5
 export function needOf(kind,q){
   return {...needs.find(n=>n.kind===kind),who:q.who,whose:q.title+' '+q.g,look:q.look,sex:q.sex,lines:q.way.lines,later:q.way.later,thanks:q.way.thanks,say:q.way.say,cat:q.way.say.cat||'Miisu'}
 }
+// B2444: what they call to whoever comes near, by what is wrong.
+export const callsOf={
+  cross:['Kas aitad mu üle tee?','Autod muudkui sõidavad…'],
+  home:['Oi, mu jalad on väsinud!','Kas saadad mind koju?'],
+  bags:['Oi, kõik kukkus maha!','Kott läks katki, kas aitad korjata?'],
+  cat:['Kiisu-kiisu-kiisu!','Kas sa kassi oled näinud?'],
+}
 export const bags=['õunad','piim','leib']
 export const reach=2.4,lead=8,keep=1.6,lost=120
 

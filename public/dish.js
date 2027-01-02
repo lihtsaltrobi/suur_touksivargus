@@ -75,7 +75,5 @@ export function* monument(t,solid){ // B1982: in steps
     const s=sign(g,'SEAPRAAD HAPUKAPSAGA',0,.55,d*(r+.42),3.2,.42,'#2a2622','#ffd88a')
     if(d<0)s.rotation.y=Math.PI
   }
-  if(late())yield
-  sign(g,'Legendaarne roog · €'+dish.price,0,h+2.6,0,4.6,.62,'#202838','#ffd88a',true)
   t.solids.push(solid(x,z,r*1.7,r*1.7,h+.5,a))
 }

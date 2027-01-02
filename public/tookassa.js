@@ -92,7 +92,7 @@ extras.push((v,place)=>{
   // The ticket machine.
   v.wall(2.1,5.9,.44,.4,1.25,null)
   box(g,blue,2.1,.55,5.9,.36,1.1,.32);box(g,pale,2.1,1.2,5.9,.44,.26,.38);box(g,0x7fd8e8,2.1,1.23,5.7,.28,.14,.02);box(g,0xffffff,2.1,1.02,5.72,.1,.1,.02)
-  sign(g,'VÕTA NUMBER',2.1,1.56,5.9,1,.2,'#23475c','#ffffff',true)
+  box(g,blue,2.1,1.5,5.95,1,.24,.06);sign(g,'VÕTA NUMBER',2.1,1.5,5.915,.96,.2,'#23475c','#ffffff').rotation.y=Math.PI
   // Forms in a rack on the wall.
   v.wall(-6.5,-3.1,.34,1.5,1.7,null)
   box(g,0xb58a5a,-6.62,.9,-3.1,.1,1.7,1.5)

@@ -32,7 +32,7 @@ function outside(mode){
     if(far)doors.distance=d=>{lod=farther(d,lod);show()}
     // B1821: in the black over the windscreen, along its slope; the hand-built nose has it floating before it as it was.
     if(i===0&&far){const [z,y]=set.look==='skoda'?[2.17,3.54]:[1.18,3.48];sign(g,ref+'  '+to,0,y,-set.L/2+z,1.3,.24,'#101418','#ffb21e').rotation.set(.8,Math.PI,0)}
-    else if(i===0)sign(g,ref+'  '+to,0,3.25,-set.L/2+.4,1.6,.26,'#101418','#ffb21e',true)
+    else if(i===0)sign(g,ref+'  '+to,0,3.25,-set.L/2+.02,1.6,.26,'#101418','#ffb21e').rotation.y=Math.PI
     g.userData.train={skin:s,panes,doors}
     return g
   }

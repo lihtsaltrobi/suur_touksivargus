@@ -41,6 +41,11 @@ function light(g,[u,v,y=0]){
   }
   const m=new T.Mesh(glowing,glow);m.userData.model=glowing;m.position.set(u,y,v);m.visible=false;m.name='latern';g.add(m);return m
 }
+// The same lantern beside somebody who has no scene of their own (calling.js), lit: for the dark only.
+export function lanternAt(fig,at=[-.6,.1]){
+  const o=group(outside,fig.position.x,fig.position.y,fig.position.z,fig.rotation.y);o.name='Latern'
+  baked(o,'latern'+at.join(),g=>lantern(g,at));light(o,at).visible=true;return o
+}
 const seen=new T.Vector3()
 export function* raising(o){
   const {key,x,z,a,who,look,at=[0,0],does=['stand'],sits=false,says=[],seed=0}=o,home={x,z,a}
@@ -108,6 +113,9 @@ export function glints(list,r=.62){
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setIndex(index);geo.computeVertexNormals()
   const m=new T.Mesh(geo,shine);m.userData.tileGeometry=true;m.name='sära';const o=group(outside,list[0].x,town.height(list[0].x,list[0].z),list[0].z);o.name='sära';o.add(m);return o
 }
+// The same ring as a part of o, for a thing that is moved or taken with o.
+export function halo(o,r=.7){const m=new T.Mesh(round(r),shine);m.userData.model=m.geometry;m.position.y=.07;m.name='sära';o.add(m);return m}
+const rounds=new Map(),round=r=>{let g=rounds.get(r);if(!g){rounds.set(r,g=new T.RingGeometry(r-.1,r,28));g.rotateX(-Math.PI/2)}return g}
 export const shimmer=time=>{shine.opacity=.5+.3*Math.sin(time*3.2)}
 // A thing the player carries, on foot, once the figure has its pose: with a handle `hang` metres over its foot in the right hand, else
 // before the chest on both arms.

@@ -32,7 +32,7 @@ function kiosk(s,at){
   const g=group(outside,at.x,at.y,at.z,s.u!=null?Math.PI/4:s.a)
   box(g,0xe8732c,0,.6,0,1.1,1.2,.7);box(g,0x2b2f36,0,1.23,0,1.2,.06,.8)
   box(g,0x2a6fdb,0,1.42,0,.9,.3,.5);box(g,0xf2c12e,0,1.42,0,.92,.08,.52)
-  sign(g,'PARAPLAAN €'+fee,0,1.95,0,1.6,.34,'#e8732c','#fff',true)
+  for(const d of [0,Math.PI])sign(g,'PARAPLAAN €'+fee,0,.8,d?-.362:.362,1,.26,'#2b2f36','#ffffff').rotation.y=d
   return g
 }
 onFrame(216,()=>{

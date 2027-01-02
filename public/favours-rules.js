@@ -29,6 +29,15 @@ export const limits={hour:10,rest:20,longest:15*60}
 // step before; pace: at most so many metres a second on the way there. pay: euros, from what the server itself knows.
 const day=(s,a,b)=>s.h>=a&&s.h<b,dry=s=>s.rain<.12
 const between=(v,a,b)=>Math.max(a,Math.min(b,v))
+// B2444: what the giver calls to whoever comes near, by the favour (calling.js).
+export const callsOf={
+  phone:['Mu telefon on kadunud!','Kas keegi nägi mu telefoni?'],push:['Ei käivitu, pagan!','Kas lükkad korra?'],
+  door:['Kus majas see küll oli?','Kas tunned siinset kanti?'],coffee:['Kohvi oleks nüüd vaja!','Hei, kas käid poes ära?'],
+  scooter:['Tõuks läks vette!','Tule appi, ma üksi ei jaksa!'],photo:['Kas teed meist pilti?','Siit saab ilusa pildi!'],
+  gulls:['Kuss! Minu pirukad!','Kajakad söövad kõik ära!'],ladder:['Redel kõigub!','Kas hoiad korra redelit?'],
+  hat:['Mu kübar!','Tuul viis kübara ära!'],gossip:['Kott on nii raske!','Kas lähed sama teed?'],
+  queue:['Kas hoiad mu kohta?','Ma pean korraks ära käima!'],parked:['Kes siia parkis?','Ma ei pääse välja!'],
+}
 export const kinds={
   phone:{title:'Kadunud telefon',when:()=>true,n:[1,1],far:[18,75],
     steps:[{spot:0,r:6,secs:4},{home:1,r:7,secs:2}],pay:j=>14+far(j,0)/8},

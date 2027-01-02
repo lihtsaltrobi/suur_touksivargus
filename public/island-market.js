@@ -1,5 +1,6 @@
 // B2276: Kuressaare's market (island-market-rules.js): the stalls stand in the tile's one mesh, the sellers are there by day while one is
 // near, the wares and the buying are the kiosks' (shops.js).
+import {board} from './boards.js'
 import {group,box,sign,lit} from './art.js'
 import {floors} from './clearings.js'
 import {late} from './build-steps.js'
@@ -68,7 +69,7 @@ floors.push(function*(t){
   }
   // The gate to the street and a bench.
   const e=S.v1-.6,gu=[S.u0+.5,S.u1-.9];for(const u of gu){const q=M.at(u,e),g=t.height(q.x,q.z);s.frame(q.x,g,q.z,S.a);s.box(dark,0,1.75,0,.2,3.9,.2);s.box(0xb9b2a0,0,.15,0,.46,.5,.46);t.props.push(post(q.x,q.z,.22,g+3.6))}
-  {const q=M.at((gu[0]+gu[1])/2,e),g=group(t.g,q.x,t.height(q.x,q.z),q.z,S.a),l=gu[1]-gu[0];box(g,dark,0,3.62,0,l+.3,.16,.16);sign(g,'KURESSAARE TURG',0,3.2,0,4.6,.62,'#f3e7cf','#a5352f',true)}
+  {const q=M.at((gu[0]+gu[1])/2,e),g=group(t.g,q.x,t.height(q.x,q.z),q.z,S.a),l=gu[1]-gu[0];box(g,dark,0,3.62,0,l+.3,.16,.16);board(g,'KURESSAARE TURG',0,3.18,0,4.4,.62,'#f3e7cf','#a5352f',{post:'',wood:dark})}
   {const q=M.at(2.9,-3),g=t.height(q.x,q.z);s.frame(q.x,g,q.z,S.a-Math.PI/2);for(const z of [-.16,0,.16])s.box(wood,0,.45,z,1.8,.05,.13);for(const x of [-.7,.7])s.box(0x3b3e42,x,.22,0,.07,.44,.42);t.props.push(slab(q.x,q.z,1.8,.5,g+.5,S.a-Math.PI/2))}
   yield
   yield* meshOf(s,t.g,'Kuressaare turg')

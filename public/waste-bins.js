@@ -1,7 +1,8 @@
 // B2107: the bins of the rounds in sight: where they stand, how they roll in somebody's hand, tip over, are hung on the lift and
 // emptied (waste-bin-rules.js, waste-lorry-rules.js). The one in one's own hand moves here at once and the server is told where it was
 // let go; another player's follows their figure by the same rules. waste.js has the round itself and says what goes on at each stop.
-import {T,dispose,sign} from './art.js'
+import {halo} from './plea.js'
+import {T,dispose} from './art.js'
 import {animal} from './animals.js'
 import {puff} from './puffs.js'
 import * as sound from './sound.js'
@@ -160,7 +161,7 @@ onPrompt(76.42,()=>{
 })
 
 // ---- Drawing.
-function drop(k){const q=drawn.get(k);if(!q)return;dispose(q.m.g);for(const g of q.bags)dispose(g);if(q.tag)dispose(q.tag);drawn.delete(k)}
+function drop(k){const q=drawn.get(k);if(!q)return;dispose(q.m.g);for(const g of q.bags)dispose(g);drawn.delete(k)}
 const box=new T.Vector3(),spots=[[.7,.35],[-.55,.7],[.25,-.75]]
 function poseOf(r,q,i,b,dt){
   const id=r.v.id+':'+i,o=drawn.get(id),h=r.v.id===own.id&&own.held?.i===i?own.held:null
@@ -195,10 +196,10 @@ function draw(r,i,dt){
   if(s.cat&&G.elapsed%6.2<dt*1.5&&Math.hypot(p.x-s.x,p.z-s.z)<18)sound.bark(true,Math.hypot(p.x-s.x,p.z-s.z))
   while(o.bags.length>b.bags)dispose(o.bags.pop())
   while(o.bags.length<b.bags){const n=o.bags.length,g=bagModel(outside,n+i),x=b.bx+spots[n%3][0],z=b.bz+spots[n%3][1];g.position.set(x,floor(x,z,p.y),z);g.rotation.y=n*2;o.bags.push(g)}
-  // A name over the ones still to be fetched at this stop.
+  // B2444: a soft ring on the ground round the ones still to be fetched at this stop.
   const want=r.v.id===own.id&&b.st==='home'&&Math.hypot(p.x-s.x,p.z-s.z)<60&&Math.hypot(p.x-s.x,p.z-s.z)>3
-  if(want&&!o.tag){o.tag=sign(outside,r.q.stops[q.stop].address,s.x,y+1.75,s.z,1.9,.32,'#e8842a','#ffffff',true);o.tag.renderOrder=3}
-  if(!want&&o.tag){dispose(o.tag);o.tag=null}
+  if(want&&!o.tag)o.tag=halo(o.m.g,.85)
+  if(o.tag)o.tag.visible=want
 }
 // What falls from an emptied bin into the hopper, or out of the lorry at the tip.
 export function pour(ride,n=4,out=false){

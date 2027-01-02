@@ -93,7 +93,6 @@ function build(){
   sign(s,'Aiataimed',0,2.25,.32,1.8,.36,'#2f7d4a','#f4ffe8')
   for(const x of [-.9,.9])box(g,0x6b4c2e,x,1,-4.6,.1,2,.1)
   sign(g,'Aed · Toompark',0,1.7,-4.6,2.2,.5,'#2f5d33','#f4ffe8')
-  sign(g,'Aed',0,4.2,0,1.2,.5,'#2f7d4a','#f4ffe8',true)
   batch(g) // B1982: the rest of it; a pot is one draw (it rises when looked at, laid-out.js)
   return g
 }

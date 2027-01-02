@@ -1,6 +1,7 @@
 // B882: Rahumäe and Filtri tee cemeteries with low headstones in rows, a fence with a gate and
 // a plain memorial stone. A knocked-out character's game name goes into the session's book;
 // E "Mälesta" at the stone lights a candle everyone sees for ten minutes. Respawn never waits.
+import {board} from './boards.js'
 import {T,box,cyl,group,sign,dispose} from './art.js'
 import {hospital} from './city.js'
 import {cemeteries,memorials,stoneSteps,fence,gates,within,nearMemorial,burning} from './cemetery-rules.js'
@@ -55,7 +56,7 @@ function* build(t){
       yield
       const o=group(g,gate.x,t.height(gate.x,gate.z),gate.z,gate.a)
       box(o,0x9a958a,0,1.1,-2.8,.6,2.2,.6);box(o,0x9a958a,0,1.1,2.8,.6,2.2,.6);box(o,0x26302a,0,2.3,0,.12,.14,6.2)
-      sign(o,'Kalmistu',0,2.75,0,2.6,.5,'#2f3a33','#f2efe6',true)
+      board(o,'Kalmistu',0,2.66,0,2.6,.5,'#2f3a33','#f2efe6',{post:'',wood:0x26302a})
     }
   }
   if(g)outside.add(g)
@@ -65,7 +66,6 @@ function stoneAt(m){
   const g=group(outside,m.x,0,m.z)
   box(g,0x7b7d7a,0,.15,0,2.6,.3,1.4);box(g,0x8f918d,0,.9,-.2,1.9,1.2,.45)
   const plate=sign(g,'Mälestusmärk',0,1,.03,1.5,.34,'#5d605c','#efece4');plate.position.z=.04
-  sign(g,'Mälestusmärk · Mälesta (E)',0,2.4,0,2.6,.42,'#2f3a33','#f2efe6',true)
   return g
 }
 const flameGeo=new T.SphereGeometry(.05,6,4),flameMat=new T.MeshBasicMaterial({color:0xffb347})

@@ -1,10 +1,11 @@
 // B2317: the bank's deals in the city: the owners of three small firms and the people one meets on the way (deal-rules.js people), their
 // talk, the way on the map and the line on the screen. The server decides everything (server/deals.mjs); deal-page.js is the page in Pank.
+import {board} from './boards.js'
 import {about} from './goal-rules.js'
 import {R,firms,ids,people,terms,sums,euro,whom,byCar,there,ending,small,remember,fits} from './deal-rules.js'
 import {view,open,send,busy,changed,told} from './deal-state.js'
 import {openDeals} from './bankapp.js'
-import {group,box,cyl,sign,figure,dispose} from './art.js'
+import {group,box,cyl,figure,dispose} from './art.js'
 import {folk,isDown} from './folk.js'
 import {faceToward} from './facing.js'
 import {lead} from './job-registry.js'
@@ -30,7 +31,7 @@ const stands={
 function build(who){
   const q=people[who],g=group(outside,q.x,floor(q.x,q.z),q.z,q.a),man=figure(group(g),q.look,q.kit);g.name=q.name;g.man=man
   if(q.stand)stands[q.stand](g)
-  const f=firmBy(who);if(f)sign(g,firms[f].name,1.6,2.2,0,2.6,.36,'#152033','#ffffff',true)
+  const f=firmBy(who);if(f)board(g,firms[f].name,1.7,2.1,.75,2.4,.36,'#152033','#ffffff',{a:Math.PI})
   folk(man,{name:q.name,role:true});return g
 }
 // ---- What they say.

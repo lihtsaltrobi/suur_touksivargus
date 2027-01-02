@@ -1,6 +1,6 @@
 import {quits} from './pad-extras.js'
 import {parcel} from './task-art.js'
-import {group,cyl,sign,dispose} from './art.js'
+import {group,cyl,dispose} from './art.js'
 import {deed} from './game.js'
 import {perkLine} from './work-rules.js'
 import {courierBlocked} from './employ.js'
@@ -21,7 +21,6 @@ export function courier(w){
   marker.visible=false
   const ring=cyl(marker,0xffce36,0,.19,0,2.1,.09,2.1)
   let pack=null,look=''
-  sign(marker,'J · PAKK',0,3.8,0,2.1,.53,'#39243e','#ffe468',true)
   // The parcel over the mark looks as the one carried does.
   function dress(){
     const s=run?.picked?stage(run.state):0,key=s+(run?.fragile?'f':'')

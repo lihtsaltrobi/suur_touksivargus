@@ -2,9 +2,10 @@
 // (wounds.js only takes cash). B1496: it and the cash are held by the server per player identity
 // (purse.js, server/money.mjs); every deposit, withdrawal and move is a server operation, so two
 // tabs can never spend one balance twice.
+import {board} from './boards.js'
 import {banks,accrue,euro} from './bank-rules.js'
 import {purse} from './purse.js'
-import {group,sign} from './art.js'
+import {group} from './art.js'
 import {cashMachine} from './atm-art.js'
 import {machine} from './atm.js'
 import {openRich} from './rich-list.js' // B2227
@@ -44,7 +45,7 @@ function show(at){
 function build(){
   machines=banks.map(b=>{
     const g=group(outside,b.x,0,b.z,0),near=cashMachine(g,b)
-    sign(g,'€',0,3.1,0,.8,.8,'#f2c94c','#202838',true)
+    board(g,'€',0,2.9,0,.8,.8,'#f2c94c','#202838',{post:'one',wood:0x2f3a46})
     g.visible=false;freeze(g) // B1703: a machine stays put
     return {g,near}
   })

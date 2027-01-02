@@ -1,6 +1,7 @@
 // B898: Ida-Virumaa's industrial sites. Kohtla-Järve gets the oil plant's tall chimneys and the miners'
 // monument at their mapped spots; a works bus from the Jõhvi platform reaches them, the Estonia mine's
 // lift house (plugins/kaevandus) and the Sillamäe colour works (plugins/varvitehas).
+import {board} from './boards.js'
 import {box,cyl,orb,group,sign,batch,white} from './art.js'
 import {chimneys,plant,monument,busStops,alight} from './idavirumaa-rules.js'
 import {seat,setBenches} from './bench-rules.js'
@@ -26,7 +27,7 @@ function buildStacks(){
     for(let n=0;n<6;n++){const o=orb(g,0xd9dcdf,c.x,y+c.h,c.z,3,3,3);o.userData={c,k,n:n/6+i*.13};puffs.push(o)}
   }
   const mark=group(g,plant.x,floor(plant.x,plant.z),plant.z);cyl(mark,0xff9a3c,0,.1,0,2.1,.08,2.1)
-  sign(mark,plant.name.toUpperCase(),0,3.4,0,4.4,.62,'#3b4048','#ffffff',true)
+  board(mark,plant.name.toUpperCase(),0,2.1,-1.3,4.4,.62,'#3b4048','#ffffff',{wood:0x6b7078})
   bases.push([mark,plant])
   smoke=puffs
   return g
@@ -46,7 +47,6 @@ function buildStatue(){
   box(f,bronze,.78,2.18,0,.16,.26,.16)
   batch(g)
   sign(g,'KAEVURITELE · AU TÖÖLE',0,1.4,-.92,1.6,.32,'#2f2a24','#e7d3b0').rotation.y=Math.PI
-  sign(g,monument.name.toUpperCase(),0,5.4,0,4.4,.62,'#3b4048','#ffffff',true)
   return g
 }
 // A bus stop: a pole with the works-bus sign and a bench.
