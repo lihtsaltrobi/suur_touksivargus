@@ -70,3 +70,22 @@ test('dents, a taxi\'s checks and a police car\'s stripes go with the doors',()=
   }
   assert.equal(hasDoors('Tractor'),false);assert.ok(!doorOn(vehicle(new T.Group(),'Tractor',0xff0000),'Tractor',doorsOf('Tractor'),1))
 })
+test('the inside stays inside: nothing of it sticks out through the skin of any car',()=>{
+  const seats=new Map(cars.map(c=>[c.type,c.seats.seats])),bad=[]
+  for(const [type,four] of all){
+    const o=vehicle(new T.Group(),type,0xb3262b),m=meshOf(o),d=doorsOf(type),g=m.geometry,body=[...g.attributes.position.array],q=finish(R.seaming(body,g.attributes.color.array,g.userData.pieces,d,four)),s=seats.get(type)
+    const {at}=finish(R.furnished({at:[],normal:[],tint:[]},d,{x:s?.[0]?.[0]??(type==='Van'?.5:.42),back:four?s?.[1]?.[1]??.85:null,rear:Math.max(...(q.rear||q.front).r)}))
+    // From the left and from above; z and y as they come.
+    for(const [a,b,c] of [[0,1,2],[1,0,2]]){
+      const top=new Map(),grid=.06,put=(list,into)=>{for(let i=0;i<list.length;i+=9){
+        const p=[0,3,6].map(k=>[a?list[i+k+a]:-list[i+k],list[i+k+b],list[i+k+c]]),lo=j=>Math.ceil(Math.min(p[0][j],p[1][j],p[2][j])/grid),hi=j=>Math.floor(Math.max(p[0][j],p[1][j],p[2][j])/grid)
+        const e=(p[1][1]-p[0][1])*(p[2][2]-p[0][2])-(p[1][2]-p[0][2])*(p[2][1]-p[0][1]);if(Math.abs(e)<1e-12)continue
+        for(let y=lo(1);y<=hi(1);y++)for(let z=lo(2);z<=hi(2);z++){const Y=y*grid-p[0][1],Z=z*grid-p[0][2],u=(Y*(p[2][2]-p[0][2])-Z*(p[2][1]-p[0][1]))/e,v=((p[1][1]-p[0][1])*Z-(p[1][2]-p[0][2])*Y)/e;if(u<0||v<0||u+v>1)continue;into(y+'|'+z,p[0][0]+u*(p[1][0]-p[0][0])+v*(p[2][0]-p[0][0]))}
+      }}
+      put(body,(k,h)=>{if(!(top.get(k)>h))top.set(k,h)});let worst=0,where=''
+      put(at,(k,h)=>{const over=h-(top.get(k)??-9);if(over>worst){worst=over;where=k.split('|').map(v=>(v*grid).toFixed(2)).join()}})
+      if(worst>.015)bad.push(type+(a?' over the top ':' through the side ')+worst.toFixed(2)+' at '+where)
+    }
+  }
+  assert.deepEqual(bad,[])
+})

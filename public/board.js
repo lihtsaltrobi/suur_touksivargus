@@ -101,4 +101,6 @@ onPrompt(29.5,()=>own?true:false)
 // The car stays in sight where it stood until the page has its new driver in it.
 G.boarding=v=>{const s=scenes.get(v.id);return !!s&&s.o.by===v.owner&&s.taken===undefined||!!s&&s.taken!==undefined&&!playerOf(s.o.by)?.ride&&s.o.by!==net.id}
 G.board=board;G.boardSoon=near
-testApi({board:{scenes,board:id=>{const v=G.rides.find(v=>v.id===id);if(v)board(v)},get own(){return own}}})
+testApi({board:{scenes,board:id=>{const v=G.rides.find(v=>v.id===id);if(v)board(v)},get own(){return own},
+  // For pictures (dev/board-film.mjs): a door of a parked one held open by u.
+  hold(id,side,u,rear){const o=G.parked.get(id),v=G.rides.find(v=>v.id===id);if(!o||!v)return false;const d=doorFor(viewOf(v)),l=doorAt(o,viewOf(v),side,rear?R.rearDoor(d):null);l.swing(u);return l.has?.()??true}}})
