@@ -27,7 +27,7 @@ export async function client(url,name,at,{token=null}={}){
     if(o.end)me.ends.push(o.end)
     if(o.cast){hear(me.cast,o.cast);me.casts=(me.casts||0)+1}
     if(o.say)(me.said??=[]).push(o.say[1])
-    if(o.up){if(o.up.hp){me.dead=0;me.hp=o.up.hp}if(o.up.x!==undefined)me.at={x:o.up.x,z:o.up.z,a:o.up.a};send({pos:me.pos()})}
+    if(o.up){if(o.up.hp){me.dead=0;me.hp=o.up.hp}if(o.up.x!==undefined)me.at={x:o.up.x,y:me.at.y,z:o.up.z,a:o.up.a};send({pos:me.pos()})}
     if(o.shot?.to===me.id&&!me.dead&&me.bot)me.hp-=o.shot.dmg
   }
   send({who:token});send({money:{hello:{tab:'tab-'+name.toLowerCase().padEnd(8,'x').replace(/[^a-z0-9]/g,'x')}}});send({pos:me.pos()})
@@ -46,7 +46,7 @@ export async function client(url,name,at,{token=null}={}){
       const mates=new Map(me.party.members.map(q=>[q.m,me.players.get(q.id)]).filter(q=>q[1])),n=next(me.view,me.party.m,{...me.at,boat:me.boat},mates,me.now(),me.cast,me.route)
       aboard(n.cabin)
       me.lift=n.y;me.boat=n.boat;me.ride=n.ride===true?'Car':n.ride||'';me.speed=n.ride?n.speed||14:0
-      if(n.to){const d=Math.hypot(n.to.x-me.at.x,n.to.z-me.at.z);if(d>(n.near||.5)){const k=Math.min(1,(me.ride?me.speed/10:n.boat?(n.speed||12)/10:PACE*(n.slow||1)/10)/d);me.at={x:me.at.x+(n.to.x-me.at.x)*k,z:me.at.z+(n.to.z-me.at.z)*k,a:Math.atan2(me.at.x-n.to.x,me.at.z-n.to.z)};me.moving=true}}
+      if(n.to){const d=Math.hypot(n.to.x-me.at.x,n.to.z-me.at.z);if(d>(n.near||.5)){const k=Math.min(1,(me.ride?me.speed/10:n.boat?(n.speed||12)/10:PACE*(n.slow||1)/10)/d);me.at={x:me.at.x+(n.to.x-me.at.x)*k,y:me.at.y,z:me.at.z+(n.to.z-me.at.z)*k,a:Math.atan2(me.at.x-n.to.x,me.at.z-n.to.z)};me.moving=true}}
       if(n.act&&(me.next||0)<Date.now()){act=n.act;me.next=Date.now()+300}
     }
     send({pos:me.pos(),...act&&{mission:{act}}})

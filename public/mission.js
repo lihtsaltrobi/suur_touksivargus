@@ -131,7 +131,7 @@ function up(o){
   if(o.hp){p.dead=p.fall=0;stats.health=o.hp;G.rescue=null}
   if(Number.isFinite(o.x)){
     if(G.passenger){G.passenger.rider=false;G.passenger=null;G.ticket=null} // B2014: out of the tram
-    if(G.boat?.lent)disembark(o) // B2394
+    if(G.boat?.lent)disembark({...o,y:floor(o.x,o.z)+.1}) // B2394
     Object.assign(p,{x:o.x,z:o.z,a:o.a||0,y:floor(o.x,o.z)+.1});G.vy=0
     town.update(p.x,p.z,net.now()/1000);place()
   }
