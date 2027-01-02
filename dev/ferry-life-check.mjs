@@ -72,6 +72,9 @@ try{
     await a.use();say('up again',await a.until('!test.ferryLife.busy&&!g.p.bench'))
   }
   if(want('rail')){
+    // The prompt of a second ago, as after a picture that took that long: the ship has gone on and the place with it.
+    if(size==='big')await a.put(-3,b2-.9,S,R.facing(0,1));else await a.put(12.9,-3,S,R.facing(1,0));await a.until('/reelingule/.test(g.G.action?.label||"")')
+    const late=await a.page.evaluate(async()=>{const f=g.G.action.fn;await new Promise(r=>setTimeout(r,1100));f();await new Promise(r=>setTimeout(r,200));const l=test.ferryLife.mate()&&test.ferryLife.at(),q=test.ferryLife.busy?.at;return l&&q?Math.hypot(l.u-q.u,l.v-q.v):null});say('an old prompt still leads to the rail',late!=null&&late<.05,String(late))
     const u=size==='big'?-3:0,at=size==='big'?[u,b2-.9,S]:[12.9,-3,S]
     await a.page.evaluate(()=>{g.stats.snack=null});await sleep(300)
     await does('reeling',[...at,size==='big'?R.facing(0,1):R.facing(1,0)],'/reelingule/','test.ferryLife.busy?.w==="lean"',{more:()=>sleep(900)})
@@ -95,6 +98,15 @@ try{
   }
   if(size==='big'&&want('shop')){
     await does('pood',[-4,2.25,H,R.facing(0,-1)],'/€/','!!test.laid.open?.armed||!!g.stats.snack');await a.use();await sleep(700);await a.pic('pood-ostetud')
+  }
+  if(size==='big'&&b&&want('card')){
+    const had=await a.page.evaluate(()=>{g.stats.money=Math.max(g.stats.money,20);return g.stats.money});let seen=false
+    await a.put(-4,2.25,H,R.facing(0,-1));await sleep(700);const way=await a.page.evaluate(()=>g.p.a)
+    for(let i=0;i<60&&!seen;i++){await a.page.evaluate(([a,p])=>{g.p.a=a;g.G.pitch=p},[way+(i%15-7)*.09,[.1,0,.2,-.1][i/15|0]]);await sleep(160);seen=/postkaart/i.test(await a.prompt())}
+    say('the seller is asked for a postcard',seen,await a.prompt());await a.use();await sleep(900);await a.pic('postkaart-kellele')
+    await a.page.getByText('Meri Mari').last().click({timeout:5000}).catch(e=>console.log('pick',String(e).slice(0,200)))
+    say('the postcard is paid',await a.until(`g.stats.money===${had-2}`,9000),JSON.stringify(await a.page.evaluate(()=>g.stats.money)));await a.pic('postkaart-saadetud')
+    say('the other hears of it',await b.until("/Kuller on teel/.test(document.body.textContent)",9000));await b.pic('postkaart-teisel')
   }
   if(want('captain')){
     const c=await a.page.evaluate(()=>{const c=test.ferryLife.rules.captainAt(test.ferryLife.mate());return c})

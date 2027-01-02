@@ -234,8 +234,9 @@ const widths={viirelaid:620,kesselaid:1700,hobulaid:1300,vohilaid:2300,vormsi:52
 export function lands(on,from,sea,lights,light,haze){
   if(!on){if(horizon)horizon.visible=false;return}
   if(!horizon){horizon=group(outside);horizon.name='silmapiir';R.sights.filter(q=>q.far).forEach((q,n)=>{const l=q.tower&&lights.find(k=>'tuli-'+k.id===q.id),m=island({...q,wide:widths[q.id]||600,h:(l?.h||24)+12,r:(l?.r0||3)+1.2,colour:l?.colour??0xe8e4da},n);m.userData.sight=q;horizon.add(m)})}
-  // The drawn sea ends in the haze; from there to the horizon a band stands for the rest of it.
-  horizon.userData.band||=(()=>{const g=new T.CylinderGeometry(stands+90,stands+90,1,72,1,true),c=new Float32Array(g.attributes.position.count*3),far=new T.Color(.78,.87,.93),by=new T.Color(1,1,1);for(let i=0;i<c.length/3;i++)(g.attributes.position.getY(i)>0?far:by).toArray(c,i*3);g.setAttribute('color',new T.Float32BufferAttribute(c,3));const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.BackSide,depthWrite:false}));m.frustumCulled=false;m.renderOrder=-2;m.name='mere serv';horizon.add(m);return m})()
+  // The drawn sea ends in the haze; from there to the horizon a band stands for the rest of it, as dark
+  // against the sky as the drawn sea's last waves, and paler farther off.
+  horizon.userData.band||=(()=>{const g=new T.CylinderGeometry(stands+90,stands+90,1,72,1,true),c=new Float32Array(g.attributes.position.count*3),far=new T.Color(.84,.87,.89),by=new T.Color(.69,.7,.71);for(let i=0;i<c.length/3;i++)(g.attributes.position.getY(i)>0?far:by).toArray(c,i*3);g.setAttribute('color',new T.Float32BufferAttribute(c,3));const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.BackSide,depthWrite:false}));m.frustumCulled=false;m.renderOrder=-2;m.name='mere serv';horizon.add(m);return m})()
   const band=horizon.userData.band;band.scale.y=44;band.position.set(from.x,from.y-22-.4,from.z);band.material.color.copy(haze)
   horizon.visible=true;landMat.color.copy(tint.setScalar(.16+.84*light))
   for(const m of horizon.children){

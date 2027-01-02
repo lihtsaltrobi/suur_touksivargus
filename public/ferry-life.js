@@ -34,7 +34,9 @@ let blown='',trip='',talk={n:0,t:-9},found='',fed=0
 const base=s=>seaLevel()+s.deck,frame=s=>({x:s.x,y:base(s),z:s.z,a:s.a})
 const afoot=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.swimming&&!G.boat&&!G.heli&&!G.passenger&&!G.rescue&&!down()
 export const mate=()=>{const s=aboardNow();return s&&afoot()?s:null}
-const mine=s=>{const l=toShip(frame(s),p.x,p.y,p.z,p.a);return {u:-l.z,v:l.x,y:l.y,a:l.a}}
+// A prompt keeps the ship of the picture it was asked in; a picture that took long (a tile being built) leaves that far behind.
+const fresh=s=>ships().find(q=>q.id===s.id)||s
+const mine=s=>{s=fresh(s);const l=toShip(frame(s),p.x,p.y,p.z,p.a);return {u:-l.z,v:l.x,y:l.y,a:l.a}}
 // B2421: for sync.js, as G.onShip of the yachts: the ship's frame this moment, and the place and name to follow.
 G.ferryOf=q=>{
   if(!q.sea||q.ride)return null
@@ -48,7 +50,7 @@ function taken(s){
   if(s.doing==='merel')list.push(...R.kept(s.size,tripKey(s),lines[s.line].sail))
   return list
 }
-function put(s,at,a){Object.assign(p,toWorld(frame(s),{x:at.v,y:at.y,z:-at.u,a:a??p.a-s.a}));G.vy=0}
+function put(s,at,a){s=fresh(s);Object.assign(p,toWorld(frame(s),{x:at.v,y:at.y,z:-at.u,a:a??p.a-s.a}));G.vy=0}
 function start(s,kind,at,more={}){
   end(false);busy={w:kind,at,ship:s.id,t:G.elapsed,...more}
   put(s,at,more.look??at.a);p.moving=false;feet.carry(q=>{q.x=p.x;q.y=p.y;q.z=p.z});if(G.pitch>.3)G.pitch=.12
