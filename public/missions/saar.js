@@ -14,7 +14,7 @@ const wrong=(who,text,say)=>({text,who,say})
 // The water off the beach, measured as in mission-sea.js: u along the shore the other way, v out.
 const W=(u,v)=>{const q=ofSea({shore},u,v);return P(Math.round(q.x*10)/10,Math.round(q.z*10)/10)}
 const water={shore,coast:[[-220,5],[-180,8],[-140,8],[-120,24],[-100,15],[-80,18],[-60,15],[-40,8],[-20,8],[0,4],[20,7],[40,16],[60,15],[80,12],[100,16],[120,27],[160,24],[200,31],[220,52]],
-  boats:[[-15,11.5],[15,10],[-25,12],[25,13],[-35,12.5],[35,18]].map(([u,v])=>({...W(u,v),a:aimOf({shore})})),foot:S(0,-9,0),home:{...W(0,20),r:10},stones:[[-70,96,6],[58,84,6],[2,150,7],[-130,170,7],[112,160,7],[40,236,8],[-60,250,7]]}
+  boats:[[-15,11.5],[15,10],[-25,12],[25,13],[-35,12.5],[35,18]].map(([u,v])=>({...W(u,v),a:aimOf({shore})})),foot:S(5,-14,.7),home:{...W(0,20),r:10},stones:[[-70,96,6],[58,84,6],[2,150,7],[-130,170,7],[112,160,7],[40,236,8],[-60,250,7]]}
 const crowd=[{who:A,at:S(-13,-22,-.4)},{who:M,at:S(-15.5,-20,-.4)},{who:J,at:S(-17,-24,-.3)},{who:K,at:S(-12,-26,-.5)}]
 const fire={thing:'tulease',fire:true,at:S(-1,-12)},round=[{who:A,at:S(-6,-13,-1.4)},{who:M,at:S(-6,-9.5,-2.1)},{who:J,at:S(-4.5,-16.5,-.7)},{who:K,at:S(-.5,-17.5,0)}] // at the end all stand round a fire
 export const mission={

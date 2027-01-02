@@ -47,7 +47,7 @@ export const wakeArts={wake(o){
         if(!ring){ring=new T.Mesh(new T.RingGeometry(K.near-.35,K.near,56),new T.MeshBasicMaterial({transparent:true,depthWrite:false,depthTest:false,side:T.DoubleSide,fog:false}));ring.rotation.x=-Math.PI/2;ring.renderOrder=8;outside.add(ring)}
         const l=distance(q);ring.visible=!!G.boat&&l<70&&s.n<d.holds;ring.position.set(q.x,y+.4+h*.6,q.z);ring.material.color.setHex(s.grip>0&&l<K.near?0x5ef08a:0xffd34d);ring.material.opacity=.35+.6*s.grip
         // Two hulls cannot be in one place.
-        const mine=G.boat;Object.assign(ahead,mine?{x:mine.x-Math.sin(mine.a)*6,y:y+2.4,z:mine.z-Math.cos(mine.a)*6,foot:y-2,power:26}:{power:0});if(mine?.lent&&l<3.4){const k=3.4/(l||1);shove(q.x+(mine.x-q.x)*k,q.z+(mine.z-q.z)*k)}
+        const mine=G.boat;Object.assign(ahead,mine?{x:mine.x-Math.sin(mine.a)*6,y:y+2.4,z:mine.z-Math.cos(mine.a)*6,foot:y-2,power:26}:{power:0});if(mine?.lent&&l<5.4){const x=mine.x-q.x,z=mine.z-q.z,sa=Math.sin(q.a),ca=Math.cos(q.a),k=Math.hypot((x*sa+z*ca)/5.4,(x*ca-z*sa)/2.5)||.1;if(k<1)shove(q.x+x/k,q.z+z/k)} // long and narrow, as they are
         if(mine?.lent&&s.hit[m]>now){mine.speed=Math.min(6,mine.speed);if(s.hit[m]!==bumped){bumped=s.hit[m];G.shake=.35;sound.thud(2);sound.splash(.7)}}
       }
       const left=new Set(junk.keys())
