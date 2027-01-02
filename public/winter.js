@@ -10,7 +10,7 @@ import {CREASE} from './contact-rules.js'
 import {detail} from './ground-detail.js'
 import {cobbleGLSL} from './cobble-rules.js'
 import {reliefOn} from './relief.js'
-import {DETAIL,LITTER,PAVING,PAVEMENT,SPLIT,COBBLES,KERB_LOOK,SNOW,pulseGLSL,laidGLSL} from './ground-detail-rules.js'
+import {DETAIL,AUTUMN,LITTER,PAVING,PAVEMENT,SPLIT,COBBLES,KERB_LOOK,SNOW,pulseGLSL,laidGLSL} from './ground-detail-rules.js'
 import {LAWN} from './landcover-rules.js'
 import {PAINT,groundLook} from './ground-paint-rules.js'
 import {EDGE,TRACK,WASH,track,glslKinds,glsl as gravelGLSL} from './gravel-rules.js'
@@ -108,7 +108,7 @@ const patches={
       ${photo?`vec3 fresh=vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11)))*vec3(${lawn.map(F).join(',')})*(.84+.36*tuft);
       diffuseColor.rgb=mix(diffuseColor.rgb,fresh,veg*.6*(1.-uAutumn));`:'diffuseColor.rgb*=.94+.12*tuft;'}
       float green=diffuseColor.g-max(diffuseColor.r,diffuseColor.b);
-      diffuseColor.rgb+=uAutumn*max(green,0.)*vec3(1.6,.25,-.2);
+      diffuseColor.rgb+=uAutumn*max(green,0.)*vec3(${AUTUMN.map(F).join(',')});
       // B1644: what the 60 cm texels of the photo cannot show (ground-detail-rules.js): blades and clumps on the grass,
       // grit on bare ground and paving; under snow its ripples and lumps, and the paving's snow trodden greyer.
       // B1775: two readings, each fading out where its patch ends and the next, turned and shifted, begins.
@@ -331,9 +331,11 @@ const patches={
           diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.62,.5),soak*tr*dot(kind,vec4(.35,.4,1.,.8)));
           // The loose stones: paler and greyer than the fines pressed into the tracks, heaped along the tracks' sides.
           float heap=own*(1.-tr)*dot(kind,vec4(.6,1.,.12,0.))*smoothstep(.25,.65,.45*lump+.35*grit+.2*blot);
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.31,.27)*(.62+.6*grit)*(1.-.45*soak),heap*.75);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.31,.27)*(.62+.6*grit)*(1.+2.2*kGrain.y)*(1.-.45*soak),heap*.75);
+          // B2455: and single pale ones on top of it all, strewn wider than the heaps: the map's palest stones.
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.5,.48,.43)*(1.-.4*soak),own*(1.-.7*tr)*dot(kind,vec4(.7,.8,.15,0.))*smoothstep(.2,.3,kGrain.y)*.8);
           if(k>6.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.18,.115),tr*own*.8);
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${verge.map(F).join(',')})*(.72+.1*grit+.2*lump)*(1.+${F(2*DETAIL.grass)}*kGrain.x),tuft*(1.-hole.x)*.92);
+          diffuseColor.rgb=mix(diffuseColor.rgb,(vec3(${verge.map(F).join(',')})+uAutumn*vec3(${AUTUMN.map(v=>F(v*(verge[1]-Math.max(verge[0],verge[2])))).join(',')}))*(.72+.1*grit+.2*lump)*(1.+${F(2*DETAIL.grass)}*kGrain.x),tuft*(1.-hole.x)*.92);
           roadBump+=hole.zw/max(length(hole.zw),.02)*hole.x*(1.-hole.x)*4.*.45*(1.-smoothstep(.05,.2,pix));
           roadBump+=runG/max(runRate,1e-3)*wash*${F(+(WASH.high*Math.PI/WASH.wave).toFixed(4))}*cos(turn);
           roadBump+=(1.-tr)*(1.-smoothstep(.01,.05,pix))*.22*vec2(grit-.5,lump-.5);

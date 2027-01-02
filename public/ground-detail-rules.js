@@ -203,6 +203,8 @@ export function noise(u,v,cells,seed){
   const a=hash(i,j,cells,seed),b=hash(i+1,j,cells,seed),c=hash(i,j+1,cells,seed),d=hash(i+1,j+1,cells,seed)
   return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy
 }
+// What autumn adds to a lawn for each share of green in it (linear r, g, b): a dull olive; it was lemon yellow, and Estonian grass stays green till the snow.
+export const AUTUMN=[.8,-.05,-.1]
 // The needles and old leaves on a forest's floor, linear (B2455).
 export const LITTER=[.17,.115,.055]
 export const GRASS_SPREAD=.18,GRIT_SPREAD=.16

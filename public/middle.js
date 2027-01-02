@@ -18,6 +18,7 @@ import {velocity,full} from './tile-ahead.js'
 import {panes,glsl,HAZE,SQUEEZE,BLUE,BLUE_OVER,GLASS,GLASS_SHARE,WINDOW} from './skyline-rules.js'
 import {far as farSquare} from './tile-pool.js'
 import {FORMAT as COUNTRY,marks,quarterOf,reachOf} from './far-rules.js'
+import {AUTUMN} from './ground-detail-rules.js'
 import {decode,indexes,wanted,spare,awake,RAYS,rayOf,freeWay,aims,fade,fullReach,sharesGLSL,cellOf,slot,nameOf,readable,LEVELS,FILE,TILE,REACH,TURNS,ROOMS,STOREYS,KINDS,WIDE,SHARES,ATONCE,farOf} from './middle-rules.js'
 
 const F=v=>(+v).toFixed(4),V=l=>`vec3(${l.map(F).join(',')})`
@@ -132,7 +133,7 @@ ${glsl}`).replace('#include <clipping_planes_fragment>',`#include <clipping_plan
   }
   float midSea=vMidUv.z*(1.-smoothstep(.03,.085,midGround.a)),midLies=mix(.27,midGround.a,vMidUv.z);
   diffuseColor.rgb=mix(midPaint,midGround.rgb,vMidUv.z);
-  diffuseColor.rgb+=uAutumn*vMidUv.z*max(diffuseColor.g-max(diffuseColor.r,diffuseColor.b),0.)*vec3(1.6,.25,-.2); // winter.js ground
+  diffuseColor.rgb+=uAutumn*vMidUv.z*max(diffuseColor.g-max(diffuseColor.r,diffuseColor.b),0.)*${V(AUTUMN)}; // winter.js ground
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9)*(.86+.3*dot(diffuseColor.rgb,vec3(.3,.59,.11))),uSnow*max(vMidUp,0.)*min(midLies*1.65,.4+midLies*.46)*(1.-midSea));`:houses?`#include <color_fragment>
   float midKind=floor(vMidWall.w*${F(KINDS)}+.5),midPane=0.,midSoft=1.;vec2 midWallAt=vMidWall.xy*${F(TURNS)};
   float midStorey=max(0.,midWallAt.y-1e-3);
