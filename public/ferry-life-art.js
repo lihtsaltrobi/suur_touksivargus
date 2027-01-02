@@ -22,9 +22,10 @@ looks.praamikohvik={look:0,name:'Maire',at:{model:1,hair:3,hairColor:2,skin:0,ge
   dress({body}){box(body,0x1f7f78,0,1.02,-.185,.34,.5,.03);box(body,0x1f7f78,0,1.33,-.19,.22,.16,.03);return {}}}
 looks.praamipood={look:3,name:'Raivo',at:{model:0,hair:1,hairColor:3,skin:0,gear:0,bag:3,tall:6,mass:5,fit:[1,4,1,2,2,2]},
   dress({body}){box(body,0xa8323c,0,1.13,-.02,.47,.52,.33);box(body,white,.12,1.24,-.195,.12,.05,.01);return {}}}
-looks.kapten={look:2,name:'Kapten Leemet',at:{model:0,hair:0,hairColor:6,skin:0,gear:0,bag:3,tall:6,mass:10,fit:[5,3,1,3,2,2]},
+looks.kapten={look:2,name:'Kapten Leemet',at:{model:0,hair:0,hairColor:6,skin:0,gear:5,bag:3,tall:6,mass:10,fit:[5,3,1,3,2,2]},
   dress({head,body}){
-    cyl(head,white,0,1.895,.01,.43,.09,.45);cyl(head,navy,0,1.835,.01,.395,.07,.415);box(head,0x16181d,0,1.81,-.21,.28,.025,.14);orb(head,gold,0,1.85,-.21,.06,.05,.03)
+    // Over a beret, which presses the hair as under any hat (as the school cap of reaalkool.js).
+    cyl(head,navy,0,1.83,0,.49,.13,.48);cyl(head,white,0,1.935,0,.57,.09,.56);box(head,0x16181d,0,1.765,-.26,.34,.022,.17).rotation.x=-.25;orb(head,gold,0,1.84,-.245,.08,.07,.03)
     orb(head,0xd9d6cd,0,1.575,-.13,.25,.17,.16);for(const s of [-1,1])box(body,gold,s*.17,1.455,0,.11,.02,.16);return {}}}
 
 const ballMat=new T.MeshStandardMaterial({roughness:.5}),crumbMat=new T.MeshStandardMaterial({color:0xe7c98f,roughness:.9}),coinMat=new T.MeshStandardMaterial({color:0xe9bd45,roughness:.35,metalness:.4})

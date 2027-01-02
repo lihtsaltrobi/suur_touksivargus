@@ -241,13 +241,13 @@ export function captainLines(o){
 // ---- What they sell. Prices as in the other cafés of the game.
 export const cafe={id:'praam',name:'Laevakohvik',kind:'Kohvik pardal',line:'Supp on kuum ja merehaigus tasuta.',menu:[
   {id:'kohv',name:'Laevakohv',price:2,boost:25,look:'cup'},
-  {id:'kohuke',name:'Vanillikohuke',price:1,heal:5,look:'sweets'},
+  {id:'kohuke',name:'Vanillikohuke',price:1,heal:5,look:'kohuke'},
   {id:'hernesupp',name:'Hernesupp leivaga',price:5,heal:24,look:'bowl'},
-  {id:'wrap',name:'Praelooma wrap',price:6,heal:27,look:'roll'},
+  {id:'wrap',name:'Praelooma wrap',price:6,heal:27,look:'wrap'},
   {id:'pirukas',name:'Lihapirukas',price:2,heal:12,look:'pasty'},
   {id:'limonaad',name:'Kadakalimonaad',price:2,boost:20,look:'soda'}]}
 export const shop={id:'praamipood',name:'Praamipood',kind:'Pood pardal',line:'Kui midagi maha jäi, siis meil on see kallim.',menu:[
-  {id:'krõps',name:'Küüslaugukrõpsud',price:2,heal:8,look:'sweets',i:2},
+  {id:'krõps',name:'Küüslaugukrõpsud',price:2,heal:8,look:'chips'},
   {id:'saareleib',name:'Kadakasuitsujuustu leib',price:3,heal:15,look:'sandwich'},
   {id:'mahl',name:'Astelpajumahl',price:2,boost:20,look:'soda'},
   {id:'praamike',name:'Puust praam riiulile',price:14,curio:'praamike'},
@@ -288,7 +288,7 @@ export function passengers(size,key,sail){
       const [u,v]=s.seat||s.lean,y=s.w.at(-1)[2],seat=s.seat&&seats(size).find(q=>Math.hypot(q.u-u,q.v-v)<.1)
       return {u,v,y:seat?seat.y:y,a:seat?seat.a:Math.abs(u)>Math.abs(v)*2&&Math.abs(Math.abs(u)-(size==='big'?30:14)+off)<.01?facing(Math.sign(u),0):facing(0,Math.sign(v)),seat:!!seat,eats:!!seat?.table&&luck(key,'sööb',i)>.3}
     })
-    list.push({i,seed:Math.floor(luck(key,'kes',i)*1e6),up,legs,places,comes,leaves,turn:picks.length>1?mix(.38,.58,luck(key,'vahetab',i)):1})
+    list.push({i,seed:(Math.floor(luck(key,'kes')*48)+i*7)%48+48*Math.floor(luck(key,'kes',i)*1e4),up,legs,places,comes,leaves,turn:picks.length>1?mix(.38,.58,luck(key,'vahetab',i)):1})
   }
   trips.set(id,list);if(trips.size>12)trips.delete(trips.keys().next().value)
   return list

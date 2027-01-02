@@ -51,8 +51,9 @@ test('without the file the plain shapes stand in',()=>without(()=>{
   const a=person(new T.Group()),g=holdGun(a,2);assert.equal(draws(g),1);assert.equal(triangles(g),288)
 }))
 // B883: the sausage on a stick is drawn from plain shapes, as the market's goods, the plate and the slice of cake (B2088) are.
+// B2421: so are the ferries' wrap, curd bar and crisps, which food-art.js joins itself.
 // How much of the food is there: the volume its corners span, or for a cup how high its drink stands.
-const foods=Object.keys(looks).filter(k=>!['market','plate','vorst','cake'].includes(k))
+const foods=Object.keys(looks).filter(k=>!['market','plate','vorst','cake','wrap','kohuke','chips'].includes(k))
 const spread=(k,f)=>{const g=new T.Group();looks[k](g,f,0);return [...g.children[0].geometry.attributes.position.array].map(v=>v.toFixed(4)).join()+[...g.children[0].geometry.attributes.color.array].map(v=>v.toFixed(2)).join()}
 test('each food is one mesh, and every bite and sip changes it',()=>{
   for(const k of foods){

@@ -4,6 +4,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {layout,floorAt,lines,ferry} from '../public/ferry-rules.js'
 import * as R from '../public/ferry-life-rules.js'
+import {T,painted} from '../public/art.js'
+import {bitesIn} from '../public/bite-rules.js'
 import {looks} from '../public/food-art.js'
 import {foodOf} from '../public/foods.js'
 import {shopOf,buy} from '../public/shop-rules.js'
@@ -95,4 +97,12 @@ test('the server lets only a place on a ferry through',()=>{
   assert.deepEqual(R.validSea(ok),{id:'VK1',x:3,y:5.1,z:-20,a:R.validSea(ok).a,w:'seat',e:'feed',t:12});assert.ok(Math.abs(R.validSea(ok).a)<=Math.PI)
   for(const bad of [null,1,{},{...ok,id:'XX1'},{...ok,x:40},{...ok,y:NaN}])assert.equal(R.validSea(bad),undefined)
   assert.equal(R.validSea({...ok,w:'fly',e:'x'}).w,undefined)
+})
+test('the food of the ferries\' counters is one mesh in the hand, and every bite shows',()=>{
+  for(const [s,q] of [...R.cafe.menu.map(q=>['praam',q]),...R.shop.menu.map(q=>['praamipood',q])]){
+    const f=foodOf(s+':'+q.id);if(!f||!['wrap','kohuke','chips'].includes(f.look))continue
+    const of=bitesIn(f),seen=new Set()
+    for(let left=of;left>0;left--){const g=new T.Group();looks[f.look](g,left/of);assert.equal(g.children.length,1);assert.equal(g.children[0].material,painted);const a=g.children[0].geometry.attributes.position;assert.ok(a.count/3<700,f.look+' '+a.count/3);seen.add([...a.array].map(v=>v.toFixed(4)).join())}
+    assert.equal(seen.size,of,f.look+' in '+of)
+  }
 })

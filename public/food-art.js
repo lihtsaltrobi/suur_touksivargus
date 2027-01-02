@@ -1,6 +1,6 @@
 // B1069: food in the hand. f is the share that is left: it gets shorter, emptier or fewer.
 // One unit is a metre, the origin is the palm and the food stands upright.
-import {group,box,orb,cyl,spire} from './art.js'
+import {T,painted,group,box,orb,cyl,spire} from './art.js'
 import {plate} from './dish.js'
 import {hold} from './market.js'
 import {bottles} from './piro-rules.js'
@@ -105,10 +105,37 @@ const plain={
     orb(g,skin,0,.2-.09*(1-f)+.095*f,0,.07,.06,.07);orb(g,f<1?0xf0c7a6:skin,0,.2-.09*(1-f)-.095*f,0,.07,.06,.07)
     if(i===1||i===2)for(const y of [-.04,.03])box(g,0x6b2c14,0,.2-.09*(1-f)+y*f,-.034,.05,.012,.01)
   },
+  // B2421: from the ferries' counters. A wrap in paper, bitten from the top; a glazed curd bar in its foil; a bag of crisps.
+  wrap(g,f){
+    cyl(g,0xf1ead9,0,-.06,0,.085,.13,.085);cyl(g,0x1f7f78,0,-.06,0,.088,.03,.088)
+    const h=.05+.11*f;cyl(g,0xe6c48c,0,h/2,0,.076,h,.076);for(let i=0;i<4;i++)orb(g,[0x74bf3f,0xa8622c,0xfff2c4,0xd9432a][i],Math.cos(i*1.57)*.019,h+.004,Math.sin(i*1.57)*.019,.03,.02,.03)
+    for(const y of [.03,.075])if(y<h)cyl(g,0xb9823f,0,y,0,.078,.008,.078)
+  },
+  kohuke(g,f){const h=.13*f;box(g,0xd9dfe6,0,-.05,0,.062,.06,.05);box(g,0x3d8fd0,0,-.045,0,.064,.02,.052);box(g,0x4a2716,0,-.02+h/2,0,.05,h,.038);if(f<1)box(g,0xfbf4e2,0,-.02+h+.002,0,.042,.01,.03)},
+  chips(g,f){
+    box(g,0x2f7f4a,0,0,0,.17,.2,.05);box(g,0xf2c14e,0,.01,-.001,.172,.07,.054);box(g,0xe8ecef,0,-.1,0,.17,.012,.02);box(g,0xe8ecef,0,.1,0,.17,.012,.03)
+    for(let i=0;i<few(5,f);i++)orb(g,0xf0cf78,-.055+i*.027,.115+(i%2)*.012,(i%3-1)*.012,.05,.012,.04)
+  },
   // Built-in shapes of other modules: the market's goods and the legendary plate.
   market(g,f,i){const h=hold(g,i);h.position.set(0,0,0);if(i)h.scale.setScalar(.55+.45*f)},
   plate(g,f){const p=plate(g,.42),n=2+Math.ceil((p.children.length-2)*f);p.children.forEach((c,i)=>{c.visible=i<n})},
 }
+// B2421: the plain shapes of these as one mesh, as a model's would be: the same for everybody who holds one, kept for the page.
+const joined=new Map()
+function join(g,k,f,draw){
+  const id=k+Math.round(f*12);let geo=joined.get(id)
+  if(!geo){
+    const h=new T.Group(),pos=[],tint=[],v=new T.Vector3();draw(h,Math.round(f*12)/12);h.updateMatrixWorld(true)
+    h.traverse(o=>{
+      if(!o.isMesh)return
+      const p=o.geometry.attributes.position,ix=o.geometry.index,c=o.material.color
+      for(let i=0;i<(ix?ix.count:p.count);i++){v.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(o.matrixWorld);pos.push(v.x,v.y,v.z);tint.push(c.r,c.g,c.b)}
+    })
+    geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('color',new T.Float32BufferAttribute(tint,3));geo.computeVertexNormals();geo.computeBoundingSphere();joined.set(id,geo)
+  }
+  const o=new T.Mesh(geo,painted);o.castShadow=o.receiveShadow=true;o.userData.hand=k;g.add(o)
+}
+for(const k of ['wrap','kohuke','chips']){const draw=plain[k];plain[k]=(g,f)=>join(g,k,f,draw)}
 // B1826: one mesh of the model with the bites already taken, or the plain shapes.
 const own={beer:i=>{const b=bottles[i]??bottles[0];return {low:b.glass,mid:b.glass,high:b.glass,label:b.label}}}
 export const looks=Object.fromEntries(Object.entries(plain).map(([k,draw])=>[k,(g,f,i)=>{thing(g,k,{f,colours:own[k]?.(i)})||draw(g,f,i)}]))
