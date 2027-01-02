@@ -2,6 +2,7 @@
 // a little to set the season or the weather for the whole of Estonia: the server keeps one climate for everyone
 // (server/climate.mjs), with a wait between changes, and Tõuksi Tõde writes about each. Pure, so node tests and the
 // server use it too.
+import {flicker} from './thunder-rules.js'
 import {project} from './projection.js'
 import {stationList} from './weather-station-list.js'
 import {seasons} from './season.js'
@@ -67,7 +68,8 @@ export function steer(f,kind,mix,season,seconds=0){
   const m=Math.min(1,mix),storm=!!k.storm&&season!=='winter'&&m>=.5
   const age=storm?(seconds+8)%13:Infinity
   return {...f,name:season==='winter'&&k.rain?(k.storm?'Tuisk':'Lumesadu'):k.label,cloud:f.cloud+(k.cloud-f.cloud)*m,rain:f.rain+(k.rain-f.rain)*m,
-    flash:storm?Math.max(f.flash,Math.max(0,1-age/.48)):f.flash*(1-m),thunder:storm?(age>=1&&age<2.8?Math.floor((seconds-age)/13):null):m<.5?f.thunder:null}
+    since:storm?age:f.since,bolt:storm?Math.floor((seconds-age)/13):m<.5?f.bolt:null,
+    flash:storm?Math.max(f.flash,flicker(age,Math.floor((seconds-age)/13))):f.flash*(1-m),thunder:storm?(age>=1&&age<2.8?Math.floor((seconds-age)/13):null):m<.5?f.thunder:null}
 }
 // The story's words: what was set, at which station.
 export const told=w=>w.kind==='season'?seasonLabel(w.value):weathers[w.value].label.toLowerCase()

@@ -51,7 +51,9 @@ void main() {
 // under the eye: small numbers, exact anywhere on the map. Their colours: sky-rules.js cloudsAt.
 export const cloudUniforms={cloudTop:{value:new T.Color()},cloudSide:{value:new T.Color()},cloudUnder:{value:new T.Color()},cloudRim:{value:new T.Color()},cloudLight:{value:new T.Vector4(0,1,0,0)},
   // cloudGrow: cover, full, wide, tall; cloudGone: how far they have gone from the eye's place (x, z), the time
-  cloudGrow:{value:new T.Vector4(.42,.85,1,1)},cloudGone:{value:new T.Vector3()}}
+  cloudGrow:{value:new T.Vector4(.42,.85,1,1)},cloudGone:{value:new T.Vector3()},
+  // cloudFlash: the lightning in them: where from the eye's place (x, z), how far it reaches, how bright
+  cloudFlash:{value:new T.Vector4(0,0,300,0)}}
 const P=period.toFixed(1),END=period/2
 export const cloudMaterial=new T.ShaderMaterial({uniforms:{...skyUniforms,...cloudUniforms},fog:false,toneMapped:false,
   // puff: its place from the cloud's middle and its radius; middle: the cloud's place, the height of its underside, its rank; heap: the puff's height, its seed
@@ -80,6 +82,7 @@ uniform vec3 cloudSide;
 uniform vec3 cloudUnder;
 uniform vec3 cloudRim;
 uniform vec4 cloudLight;
+uniform vec4 cloudFlash;
 varying vec3 vCloudAt;
 varying vec3 vCloudWay;
 varying vec3 vCloudRound;
@@ -97,6 +100,9 @@ void main() {
 	vec3 eye = normalize( vCloudWay );
 	float before = max( dot( eye, cloudLight.xyz ), 0.0 ), thin = 1.0 - abs( dot( n, eye ) );
 	color += cloudRim * before * before * before * before * ( 2.2 * thin * thin + 0.6 );
+	// Lit from inside: brightest where one looks into the thick of it, its edges stay dark against that.
+	vec2 off = ( vCloudAt.xz - cloudFlash.xy ) / cloudFlash.z;
+	color += vec3( 0.78, 0.84, 1.0 ) * ( cloudFlash.w * exp( - dot( off, off ) ) * ( 0.25 + 0.95 * ( 1.0 - thin ) * ( 1.0 - thin ) ) );
 	color = mix( color, skyAt( vCloudWay ), smoothstep( ${(END*.47).toFixed(1)}, ${(END*.93).toFixed(1)}, length( vCloudAt.xz ) ) );
 	gl_FragColor = vec4( color, 1.0 );
 	#include <colorspace_fragment>
@@ -138,6 +144,8 @@ export const rainUniforms={...dropLight,
 // What falls leaves a mark in the alpha of the city's picture, as the names do (prims-art.js words): the temporal anti-aliasing (taa.js) gives
 // a new picture a tenth of the say, and a drop is never twice in one place, so of each only a tenth was seen. falls: whether any does.
 export const falls={value:0}
+// How much the whole picture changes its brightness from one to the next, in a flash of lightning (thunder.js); the TAA's too.
+export const jump={value:0}
 const marked={blending:T.CustomBlending,blendSrc:T.SrcAlphaFactor,blendDst:T.OneMinusSrcAlphaFactor,blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneMinusSrcAlphaFactor}
 export const rainMaterial=new T.ShaderMaterial({uniforms:rainUniforms,transparent:true,...marked,depthWrite:false,fog:false,toneMapped:false,side:T.DoubleSide,
   // position: its place in its room; drop: the corner (x, y), the room, its rank
@@ -267,5 +275,30 @@ void main() {
 	float alpha = body * max( 0.0, 1.0 - middle * middle ) * smoothstep( 0.25, 0.8, streaks ) * vDrift.w * ( 1.0 - smoothstep( 0.8, 1.0, abs( across ) ) );
 	if ( alpha < 0.004 ) discard;
 	gl_FragColor = vec4( vDropLight * vec3( 0.93, 0.95, 1.0 ), min( 0.6, 0.7 * alpha ) );
+	#include <colorspace_fragment>
+}`})
+
+// ---- The lightning (thunder-rules.js boltOf): each piece a band turned to the eye, a white core in a blue glow.
+export const boltUniforms={boltLight:{value:0}}
+export const boltMaterial=new T.ShaderMaterial({uniforms:boltUniforms,transparent:true,...marked,depthWrite:false,fog:false,toneMapped:false,side:T.DoubleSide,
+  // way: along the piece; edge: the side, how thick
+  vertexShader:`uniform float boltLight;
+attribute vec3 way;
+attribute vec2 edge;
+varying vec2 vBolt;
+void main() {
+	vec3 eye = position + modelMatrix[3].xyz - cameraPosition, side = cross( way, eye );
+	// As wide as is seen from afar.
+	float wide = boltLight <= 0.0 ? 0.0 : ( 1.1 + 0.0065 * length( eye ) ) * ( 0.35 + 0.65 * edge.y );
+	side *= edge.x * wide / max( length( side ), 0.0001 );
+	vBolt = edge;
+	gl_Position = projectionMatrix * modelViewMatrix * vec4( position + side, 1.0 );
+	gl_Position.z = min( gl_Position.z, gl_Position.w * 0.9999 ); // (it may strike beyond the farthest thing drawn)
+}`,
+  fragmentShader:`uniform float boltLight;
+varying vec2 vBolt;
+void main() {
+	float a = abs( vBolt.x ), core = 1.0 - smoothstep( 0.16, 0.3, a ), glow = ( 1.0 - a ) * ( 1.0 - a ) * 0.5;
+	gl_FragColor = vec4( mix( vec3( 0.62, 0.72, 1.0 ), vec3( 1.0 ), core ), min( 0.75, max( core, glow ) * ( 0.3 + 0.7 * vBolt.y ) * boltLight ) );
 	#include <colorspace_fragment>
 }`})

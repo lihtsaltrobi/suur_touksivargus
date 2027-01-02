@@ -4,6 +4,7 @@ import {exposure} from './shelter-rules.js'
 import {strength} from './wind-rules.js'
 import {rainfall} from './rain.js'
 import {forecast} from './weather-rules.js'
+import {strikeAt,flicker,nearness,late,sounds} from './thunder-rules.js'
 
 export * from './weather-rules.js'
 
@@ -32,22 +33,25 @@ export const thinner=(rain,clear=40)=>{const was=DRY.far-(DRY.far-160)*rain-clea
 export const today={rain:0,snow:false,cloud:0,flash:0}
 // B2432: how much of the rain one sees, for the splashes (splash.js): it dies away under a roof.
 export const falling={seen:0}
+// B2432: the last strike of lightning near by: its number, place, distance, seed, whether it came down, how bright it is now; storm: whether there is one at all; eye: where it is seen from.
+export const strike={n:NaN,x:0,z:0,d:Infinity,seed:0,ground:false,light:0,storm:false,eye:{x:0,z:0}}
 export function weather(scene,sun,clouds,rumble){
   const rain=rainfall(scene),cold=new T.Color(0xc8dcff)
-  let last,open=1
+  let heard=Infinity,open=1 // heard: when the last strike's thunder comes
   // B1465: drops fall around the camera (eye) and those under a roof (roofs, roof-rules.js) are left out. pixel: the radians of one; hole: metres round the
   // eye with none (B2114: a cab); ground(x, z): its height.
   return (time,indoors,sheltered,dt,eye,roofs,pixel,hole,ground)=>{
     const winter=now.season==='winter',f=forecast(indoors?0:time,now.season)
-    today.rain=indoors?0:f.rain;today.snow=!!f.snow;today.cloud=f.cloud;today.flash=f.flash
+    today.rain=indoors?0:f.rain;today.snow=!!f.snow;today.cloud=f.cloud;today.flash=f.flash*nearness(strike.d)
+    if(f.bolt!=null&&f.bolt!==strike.n){strike.n=f.bolt;strikeAt(f.bolt,eye.x,eye.z,strike);today.flash=f.flash*nearness(strike.d);heard=f.since<3?time-f.since+late(strike.d):Infinity}
+    strike.storm=f.bolt!=null;strike.light=f.bolt===strike.n?flicker(f.since,f.bolt):0;strike.eye.x=clouds.position.x;strike.eye.z=clouds.position.z
     // Low winter sun: colder and weaker light.
     if(winter){sun.color.lerp(cold,.24);sun.intensity*=.82}
     clouds.visible=!indoors
     sun.intensity*=1-.76*f.cloud
     // B1207: the sky's fill (clouds and the lightning's flash too) is skylight.js's.
     visibility(scene.fog,indoors,f.rain)
-    const age=f.thunder
-    if(age!==null&&age!==last){last=age;rumble()}
+    if(time>=heard){if(time-heard<2)rumble(sounds(strike.d));heard=Infinity}
     // B1055: fades out in half a second under a roof or indoors and back outside.
     open=exposure(open,indoors||sheltered,Math.min(dt,.5))
     falling.seen=f.rain>.01?Math.min(1,1.5*f.rain)*open:0

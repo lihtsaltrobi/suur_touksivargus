@@ -267,7 +267,7 @@ Seen next to WebGL at the same frozen moment, in summer and winter, clear and in
 | File | What it does | Under WebGPU |
 | --- | --- | --- |
 | `view.js` | the sky dome (zenith, horizon, sun, moon, glow) | ported |
-| `weather-paint.js` | the stars, the clouds, the rain and the snow, the drips from the eaves, the snow drifting over the road (B2432) | ported |
+| `weather-paint.js` | the stars, the clouds, the rain and the snow, the drips from the eaves, the snow drifting over the road, the lightning (B2432) | ported |
 | `sea.js` | the sea, ponds, canals: waves, bed, surf, mirrored houses, posts and boats, sun and moon glitter | ported |
 | `wet-reflect.js` | lights mirrored as streaks in the wet road | ported |
 | `cover.js` | the protection shield round a new player | ported |

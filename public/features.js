@@ -433,3 +433,4 @@ import './goal-lines.js' // B2290: what a press on the line of the task tells
 import './stars.js' // B2432
 import './rain-light.js' // B2432
 import './snow-drift.js' // B2432
+import './thunder.js' // B2432

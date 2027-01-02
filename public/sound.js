@@ -233,14 +233,22 @@ function envelope(param,t,peak,length,attack=.005){
   param.cancelScheduledValues(t);param.setValueAtTime(0,t)
   param.linearRampToValueAtTime(peak,t+attack);param.exponentialRampToValueAtTime(.0001,t+length)
 }
-export function thunder(){
+// B2432: by how far off it struck (thunder-rules.js sounds): near a crack and a bright roar at once, far off a low roll that swells and comes back.
+export function thunder({level=.6,hz=185,swell=.12,long=3,crack=0}={}){
   if(!live())return
-  const t=ctx.currentTime,filter=ctx.createBiquadFilter(),gain=ctx.createGain(),v=pick('thunder')
-  filter.type='lowpass';filter.frequency.value=185*v.bright
-  envelope(gain.gain,t,.72*v.level,2.1*(2-v.pitch),.12)
+  const t=ctx.currentTime,filter=ctx.createBiquadFilter(),gain=ctx.createGain(),v=pick('thunder'),l=long*(2-v.pitch),g=gain.gain,loud=.85*level*v.level
+  filter.type='lowpass';filter.frequency.setValueAtTime(hz*v.bright,t);filter.frequency.exponentialRampToValueAtTime(Math.max(70,hz*.3),t+l)
+  g.setValueAtTime(0,t);g.linearRampToValueAtTime(loud,t+swell)
+  // It rolls: the far ends of the bolt are heard later than the near one.
+  for(const [at,k] of [[.22,.45],[.34,.75],[.52,.28],[.64,.42]])g.linearRampToValueAtTime(loud*k*(.85+.3*Math.random()),t+swell+(l-swell)*at)
+  g.exponentialRampToValueAtTime(.0001,t+l)
   filter.connect(gain);gain.connect(street)
   const src=ctx.createBufferSource()
-  src.buffer=noise;src.loop=true;src.connect(filter);src.start(t);src.stop(t+2.2)
+  src.buffer=noise;src.loop=true;src.connect(filter);src.start(t);src.stop(t+l+.05)
+  if(crack<.05)return
+  const high=ctx.createBiquadFilter(),snap=ctx.createGain(),s=ctx.createBufferSource()
+  high.type='bandpass';high.frequency.value=1500*v.pitch;high.Q.value=.5;envelope(snap.gain,t,.5*crack*v.level,.35,.004)
+  s.buffer=noise;s.loop=true;s.connect(high);high.connect(snap);snap.connect(street);s.start(t);s.stop(t+.4)
 }
 let lastHorn=-Infinity
 export function horn(distance,at){

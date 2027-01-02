@@ -23,7 +23,7 @@ import {MOVERS,LIGHT} from './taa-movers-rules.js'
 import {uniforms as movers,track} from './taa-movers.js'
 import {level} from './quality.js'
 import {dither} from './fade-art.js'
-import {falls} from './weather-paint.js' // B2432
+import {falls,jump} from './weather-paint.js' // B2432
 import {onSetup,testApi,renderer,camera,canvas,w,p} from './game.js'
 
 let choice=null
@@ -42,7 +42,7 @@ export function choose(m){
 
 const vertexShader='varying vec2 vUv;\nvoid main(){vUv=position.xy*.5+.5;gl_Position=vec4(position.xy,0.,1.);}'
 const pass=(fragmentShader,uniforms)=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,depthTest:false,depthWrite:false,toneMapped:false})
-const resolver=pass(`uniform sampler2D cur,hist,depthMap;uniform mat4 reproj,toLocal[${MOVERS.most}],toPrev[${MOVERS.most}];uniform vec4 hull[${MOVERS.most}];uniform int movers;uniform float farthest,falls;uniform vec2 size,signs;uniform float fresh,perPixel,most,still,moving,gamma,keep;uniform vec4 shares;uniform uint turn,third,lit;uniform int frame;
+const resolver=pass(`uniform sampler2D cur,hist,depthMap;uniform mat4 reproj,toLocal[${MOVERS.most}],toPrev[${MOVERS.most}];uniform vec4 hull[${MOVERS.most}];uniform int movers;uniform float farthest,falls,jump;uniform vec2 size,signs;uniform float fresh,perPixel,most,still,moving,gamma,keep;uniform vec4 shares;uniform uint turn,third,lit;uniform int frame;
 vec3 ycc(vec3 c){return vec3(dot(c,vec3(.25,.5,.25)),dot(c,vec3(.5,0.,-.5)),dot(c,vec3(-.25,.5,-.25)));}
 vec3 rgb(vec3 c){return vec3(c.x+c.y-c.z,c.x+c.z,c.x-c.y-c.z);}
 // Catmull-Rom from five bilinear taps (the corners' weights are small and left out), so the history is not blurred
@@ -98,13 +98,15 @@ void main(){
   a=min(a+perPixel*moved,most);
   // B2432: rain and snow are where they are for one picture (weather-paint.js falls): what they cover is this picture's. Not the names' middles.
   if(falls>.5&&whole.a<.97){float m=1.-whole.a;a=max(a,min(.85,2.5*m)*(1.-smoothstep(.8,1.,m)));seen=0u;calm=0u;}
+  // B2432: in a flash of lightning the whole picture is another from one frame to the next (thunder.js): the last one's share left dark dots along every edge.
+  if(jump>0.){a=max(a,.92*jump);seen=0u;calm=0u;}
   float wc=a/(1.+now.x),wh=(1.-a)/(1.+h.x);
   vec3 o=max(rgb((now*wc+h*wh)/(wc+wh)),vec3(0.));
   // The half floats' steps (1/2048 of the value) are wider than what a small share adds: rounded up or down by chance.
   if(keep>.5)o+=(fract(52.982*fract(dot(floor(gl_FragCoord.xy)+5.588*float(turn),vec2(.06711056,.00583715))))-.5)*exp2(floor(log2(max(o,vec3(1e-4))))-10.);
   gl_FragColor=vec4(max(o,vec3(0.)),pack(seen,calm));
 }`,{cur:{value:null},hist:{value:null},depthMap:{value:null},reproj:{value:new T.Matrix4()},size:{value:new T.Vector2()},
-  fresh:{value:1},shares:{value:new T.Vector4(...blend.shares)},perPixel:{value:blend.perPixel},most:{value:blend.most},still:{value:blend.still},moving:{value:blend.moving},keep:{value:0},turn:{value:0},third:{value:1},frame:{value:0},falls,gamma:{value:clamp.gamma},...movers})
+  fresh:{value:1},shares:{value:new T.Vector4(...blend.shares)},perPixel:{value:blend.perPixel},most:{value:blend.most},still:{value:blend.still},moving:{value:blend.moving},keep:{value:0},turn:{value:0},third:{value:1},frame:{value:0},jump,falls,gamma:{value:clamp.gamma},...movers})
 const output=pass(`uniform sampler2D src;uniform float amount;
 void main(){
   ivec2 p=ivec2(gl_FragCoord.xy),m=textureSize(src,0)-1;

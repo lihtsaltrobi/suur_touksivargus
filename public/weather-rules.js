@@ -6,6 +6,7 @@ const step=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2
 const softer=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*t*(t*(t*6-15)+10)}
 // Shared fourteen minute cycle. B927: the sky changes over half a minute. Rain stops
 // well before the clouds have thinned out and starts only under a dark sky.
+import {flicker} from './thunder-rules.js'
 export const change=32
 // End second, label, cloud and precipitation. A short storm and a separate passing shower.
 const cycle=[
@@ -30,7 +31,7 @@ export function forecast(seconds,season){
 }
 export function seasonal(seconds,season){
   const f=cycleAt(seconds)
-  if(season==='winter')return {...f,name:renamed[f.name]||f.name,cloud:Math.min(1,f.cloud*1.1),flash:0,thunder:null,snow:true}
+  if(season==='winter')return {...f,name:renamed[f.name]||f.name,cloud:Math.min(1,f.cloud*1.1),flash:0,thunder:null,bolt:null,snow:true}
   if(season==='summer')return {...f,cloud:f.cloud*(.7+.3*Math.min(1,f.rain*1.6)),rain:f.rain*.55} // B2432: brighter, but its rainclouds are as dark as any
   if(season==='autumn')return {...f,cloud:Math.min(1,.12+f.cloud),rain:Math.min(1,f.rain*1.3)}
   return f
@@ -43,5 +44,5 @@ function cycleAt(seconds){
   const wet=next[3]<rain?step(t,0,.6):step(t,.4,1)
   const age=name==='Äike'?(phase-cycle[i-1][0]+8)%13:Infinity
   return {name,cloud:cloud+(next[2]-cloud)*mix,rain:rain+(next[3]-rain)*wet,
-    flash:Math.max(0,1-age/.48),thunder:age>=1&&age<2.8?Math.floor((seconds-age)/13):null}
+    flash:flicker(age,Math.floor((seconds-age)/13)),since:age,bolt:age<13?Math.floor((seconds-age)/13):null,thunder:age>=1&&age<2.8?Math.floor((seconds-age)/13):null}
 }

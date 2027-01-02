@@ -31,7 +31,7 @@ function passes(){
   const fogLight={uniforms:{volMap:{value:null},volOn:{value:0},volSize:{value:new T.Vector2(1,1)}}}
   const v=made('volfog.js',{T,camera,...vol,N:vol.MAX_LIGHTS,at:[],way:[],side:[],colour:[],fogLight},'{rays:program(planFor(0)),halos:program({...planFor(0),steps:0}),blur}')
   const b=made('bloom.js',{T,...bloom,aoGlsl:aoMade.glsl,aoUniforms:aoMade.uniforms,volGlsl:vol.joinGlsl,fogLight},'{bright,down,up,join}')
-  const t=made('taa.js',{T,...taa,MOVERS,LIGHT,movers:moved,falls:{value:0}},'{resolver,output}')
+  const t=made('taa.js',{T,...taa,MOVERS,LIGHT,movers:moved,falls:{value:0},jump:{value:0}},'{resolver,output}')
   const f=made('focus.js',{T,...focus},'{ring,half,disc,join}')
   const s=made('speed-blur.js',{T,...speed},'{material}')
   const {uniforms:_,glsl:__,...a}=aoMade,all={}
