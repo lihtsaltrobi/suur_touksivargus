@@ -13,7 +13,7 @@ import {el,button,row,empty} from './phone-ui.js'
 import {G,onSetup,onFrame,onUi,testApi,p,w,net,scene,camera,renderer,outside,phoneApp,town,distance,floor,seldom} from './game.js'
 
 const $=id=>document.getElementById(id)
-// B2223: called with each picture taken.
+// B2223: called with each picture taken. B2411: what one of them answers is said under the shutter.
 export const onSnap=new Set()
 let selfie=false,shot=null,view={list:[],day:null,mine:[]},drawn='',board=null,boardDay=undefined
 const filming=()=>phoneApp.open&&phoneApp.app==='camera'
@@ -44,10 +44,10 @@ async function share(){
   return r
 }
 function take(){
-  shot=shoot();for(const fn of onSnap)fn(shot)
+  let word='';shot=shoot();for(const fn of onSnap){const q=fn(shot);if(typeof q==='string')word=q}
   const img=$('shot');img.src=shot||'';img.hidden=!shot
   $('snapShare').disabled=!shot
-  $('snapNote').textContent=shot?'Klõps! Lisa pealkiri ja jaga.':'Foto jäi liiga suureks'
+  $('snapNote').textContent=shot?word||'Klõps! Lisa pealkiri ja jaga.':'Foto jäi liiga suureks'
   return shot
 }
 function mode(on){
@@ -80,7 +80,7 @@ function drawWall(force){
 onSetup(()=>{
   $('snapParty').append(el('option','','Tavaline foto'),...parties.map(q=>Object.assign(el('option','','Valimisreklaam · '+q.name),{value:q.id})))
   $('snapParty').firstChild.value=''
-  phoneApp.addApp('camera',{title:'Kaamera',el:$('cameraApp'),show:on=>{if(!on){mode(false);blur(false)}else $('snapBlur').hidden=!able()}})
+  phoneApp.addApp('camera',{title:'Kaamera',el:$('cameraApp'),show:on=>{if(!on){mode(false);blur(false)}else{$('snapBlur').hidden=!able();$('shutter').focus({preventScroll:true})}}}) // B2411: Enter, the space bar and the pad's A take the picture at once
   phoneApp.addApp('wall',{title:'Pildisein',el:$('wallApp'),show:on=>on&&drawWall(true)})
   $('cameraApp').querySelector('.modes').onclick=e=>{const b=e.target.closest('button');if(b)mode(b.dataset.mode==='selfie')}
   $('snapBlur').onclick=()=>blur($('snapBlur').getAttribute('aria-pressed')!=='true')

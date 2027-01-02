@@ -6,6 +6,7 @@ import {kinds,spots} from './spots.js'
 import {graphing,holds} from './taxi.js'
 import {begin,finish} from './build-steps.js'
 import {sharer} from './picture-share.js'
+import {cameraMark} from './sight-mark.js' // B2411
 import {plain as plainText} from './address-search.js'
 import {banks,atmName} from './bank-rules.js'
 import * as W from './waypoints-rules.js'
@@ -41,6 +42,7 @@ const roadsOf=async(layer,i,j)=>{
 export function badge(c,u,v,kind,r=9,s=null){
   const [text,fill]=kinds[kind]
   if(kind==='story')return banner(c,u,v,r,s)
+  if(s?.photo)return cameraMark(c,u,v,r,s.taken) // B2411
   c.fillStyle=fill;c.strokeStyle='#152033';c.lineWidth=3;c.beginPath()
   // Jobs are diamonds, shops squares and the rest round, so colour is not the only clue.
   if(kind==='job'){c.moveTo(u,v-r*1.3);c.lineTo(u+r*1.3,v);c.lineTo(u,v+r*1.3);c.lineTo(u-r*1.3,v);c.closePath()}
@@ -283,7 +285,7 @@ export function trips({w,town,plugins,toast,center}){
     front.length=0
     for(const s of known())if(s.badge!==false&&(s.always||Math.hypot(s.x-x,s.z-z)<(s.kind==='story'?300:90))){
       const u=X(s.x,s.z),v=Y(s.x,s.z)
-      if(s.kind==='story')front.push([u,v,s]);else badge(c,u,v,s.kind,11,s)
+      if(s.kind==='story')front.push([u,v,s]);else badge(c,u,v,s.kind,11,s.photo?{photo:s.photo,taken:w.photos?.has(s.photo)}:s)
     }
   }
   // B1882: the country's roads within r metres of x,z on a small map far out, where no streets are bundled.

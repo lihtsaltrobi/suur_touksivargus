@@ -99,11 +99,8 @@ export async function join({p,scene,town,renderer,camera,sun,skip}){
       actor.rotation.y=a+Math.PI-.29+turn+.055*Math.sin(now*.001)
     }
     town.update(p.x,p.z,now/1000)
-    const labels=town.tiles.get('0,0')?.g?.getObjectsByProperty('isSprite',true).filter(o=>o.userData.marker)||[]
-    for(const label of labels)label.visible=false
     welcomeLight();plain(renderer,scene,camera)
     booth?.drawn()
-    for(const label of labels)label.visible=true
     frame=requestAnimationFrame(preview)
   }
   frame=requestAnimationFrame(preview)

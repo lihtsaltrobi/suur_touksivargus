@@ -16,6 +16,7 @@ import {view as natureView} from './nature-book.js'
 import {books,total} from './nature-rules.js'
 import {state as explorer,ask as askExplorer} from './explorer.js'
 import {found as plates} from './plate-hunt.js'
+import {state as sights,onSight} from './sights.js'
 import {el,mount,press,icon,card,heading,list,row,button,note,empty,redraw,keyed,bar} from './phone-ui.js'
 import {toggle} from './window-ui.js'
 import {G,onKey,onSetup,onUi,testApi,p,w,net,ui,cover,phoneApp} from './game.js'
@@ -29,8 +30,8 @@ const app=name=>()=>phoneApp.use(name)
 
 // ---- The collections: [the app that is its page, its name, icon, how many, of how many].
 function collections(){
-  const l=Object.entries(books).map(([k,b])=>{const v=natureView(k);return [k,b.title,k,v?b.rules.names.filter(n=>v.seen[n]).length:0,total(k)]}),e=explorer(),t=plates()
-  return [['explorer','Avastaja','explorer',e?.n||0,e?.total||1],['plates','Numbrijaht','plates',t.n,t.of],...l]
+  const l=Object.entries(books).map(([k,b])=>{const v=natureView(k);return [k,b.title,k,v?b.rules.names.filter(n=>v.seen[n]).length:0,total(k)]}),e=explorer(),t=plates(),s=sights()
+  return [['explorer','Avastaja','explorer',e?.n||0,e?.total||1],['sight','Pildikogu','sight',s.n,s.of],['plates','Numbrijaht','plates',t.n,t.of],...l]
 }
 const ring=(part,name,big)=>{const c=2*Math.PI*16,s=svg('svg',{viewBox:'0 0 40 40',class:'mi-ring'+(big?' big':''),'aria-hidden':'true'});s.append(svg('circle',{cx:20,cy:20,r:16,class:'under'}),svg('circle',{cx:20,cy:20,r:16,class:'on','stroke-dasharray':(part>0?Math.max(.02,Math.min(1,part))*c:0)+' '+c,transform:'rotate(-90 20 20)'}));return el('span','mi-ringbox',s,icon(name))}
 
@@ -99,7 +100,7 @@ onSetup(()=>{
     show(on){if(on){load();page=null;wanted=true;ask();draw()}}})
   net.onTime=o=>{if(validTime(o)){time=o;draw()}}
   for(const k of ['onMaine','onScores','onPlates','onExplorer']){const was=net[k];net[k]=m=>{was?.(m);if(k==='onScores'&&m?.all)boards=m.all;draw()}}
-  onBook(draw)
+  onBook(draw);onSight(draw)
   // The picture of oneself is drawn by the game's own renderer before the world, once each time the page opens.
   const was=ui.preview;ui.preview=r=>{was.call(ui,r);if(!wanted||!canvas||!open())return;wanted=false;try{mirror(canvas,p.look,p.profile||{},r,true,true)}catch(e){console.warn('No picture of oneself:',e)}}
 })

@@ -25,12 +25,13 @@ place in `public/` that makes one (`sign(…)` with its tenth argument true), so
 | names over 20 known people of the town | on the button: „Räägi · …". B2444 |
 | a label over a parcel, a letter box, a stick, a stop, a garden, a bank | the thing itself, a ring on the ground or a real board. B2444 |
 | the names of companions, of those one talks to and of whoever stands guard without a gun in a mission; the gangs' names | the button, the speaker's name on the line, their clothes. Those who shoot keep a name: one must know whom to fight. B2444 |
+| „Pikk Hermann” over the tower, the names over the gates of the mini-games | the flag and the tower themselves, a small board on posts beside each gate (`markers()` of `city.js`). The names of known places are on the map, and are said once at the edge of the screen on first coming there ([sights.md](sights.md)). B2411 |
 | „0471” over a scooter, „KANDI KAST”, „4 km”, „LAHTINE VESI”, „POLITSEI” | plates on the thing and boards on posts. B2444 |
 
 ## What there is
 
-Worked through on 02.01.2027 but for `flag.js` and the gates of `city.js` (the sights, B2411). The points of a ring
-in the sky (`glider-course.js`), a rival's name (`run.js`), a player's pet and the sounds of a fight (KLÕNK!) stay.
+Worked through on 02.01.2027. The points of a ring in the sky (`glider-course.js`), a rival's name (`run.js`), a player's pet and the sounds
+of a fight (KLÕNK!) stay. No place has a name in the air: `tests/labels.test.mjs` takes the kind „place” from `glider-course.js` alone.
 
 | File | Labels | Kind | Words in the code |
 | --- | --- | --- | --- |
@@ -38,16 +39,14 @@ in the sky (`glider-course.js`), a rival's name (`run.js`), a player's pet and t
 | `balta.js` | 2 | speech | `text ; l.text` |
 | `canvass.js` | 2 | name | `t ; '📢 '+s` |
 | `chat.js` | 1 | speech | `b.text` |
-| `city.js` | 1 | name | `m.name` |
 | `crew-job-art.js` | 1 | speech | `text` |
-| `flag.js` | 1 | place | `'Pikk Hermann'` |
 | `glider-course.js` | 1 | place | `'+'+q.points` |
 | `guns.js` | 1 | speech | `'KLÕNK!'` |
 | `kevadtuli-art.js` | 1 | speech | `'VÕTA SÜLETÄIS!'` |
 | `melee.js` | 3 | speech | `'TÕRJE!' ; text ; 'NOKAUT!'` |
 | `mission-tricks-art.js` | 1 | speech | `i%2?'♪':'♫'` |
 | `mob.js` | 2 | name | `lads[i] ; mob.boss.name` |
-| `pets.js` | 2 | place | `n ; '♥ 🎂 ♥'` |
+| `pets.js` | 2 | name | `n ; '♥ 🎂 ♥'` |
 | `pickups.js` | 2 | name | `label(q) ; 'Võetud · '+w.name(by)` |
 | `piro.js` | 1 | speech | `'♪ ♫ ♪'` |
 | `plugins/arena/index.js` | 2 | name, need | `'ARVUTI' ; '!'` |
@@ -58,7 +57,7 @@ in the sky (`glider-course.js`), a rival's name (`run.js`), a player's pet and t
 | `plugins/lembitu/index.js` | 1 | name | `'Lembitu'` |
 | `residents.js` | 1 | speech | `text` |
 | `rob.js` | 1 | speech | `'RÖÖV!  −'+d.n+' €'` |
-| `run.js` | 1 | place | `name` |
+| `run.js` | 1 | name | `name` |
 | `seaboss.js` | 1 | name | `boss.short` |
 | `simulation.js` | 1 | name | `o.name` |
 | `street-side.js` | 1 | speech | `l[0]` |

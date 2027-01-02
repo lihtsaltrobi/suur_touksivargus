@@ -12,6 +12,7 @@ import {kinds} from './spots.js'
 import {guides,seen} from './map-guides.js'
 import {pad as connected} from './rumble.js'
 import {B,mark} from './pad-buttons.js'
+import {cameraMark} from './sight-mark.js'
 import {SIZE,COUNTRY,levelOf,scaleOf,wanted} from './map-ground-rules.js'
 import {scaled,fromCentre,panStep,wheelShift,edgeOf} from './map-rules.js'
 import {speed,grip,nearest as signNear,next as signNext,onward,glide,help,ZOOM as FAST} from './map-pad-rules.js'
@@ -192,6 +193,7 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     const all=w.trip?.known()||[],told=w.trip?.told
     for(const s of zoom<GATHER?gathered(all):all){
       const on=!!told&&(s.mission===told||!!s.group?.some(q=>q.mission===told));if(!on&&!(shows(s.kind)&&zoom>=(near[s.kind]||0)))continue
+      if(s.photo){add(s.kind,s,zoom>=near.photo?short(s.name):'',{full:s.name,photo:true,dot:zoom<near.camera,rank:5+(w.photos?.has(s.photo)?.5:0)});continue} // B2411
       sight?.add(s.mission);add(s.kind,s,s.found===false?'':s.badge?s.name:short(s.name),{full:s.found===false?'':s.name,done:s.done,on,...on&&{rank:-2},...(on||s.badge)&&{top:true},...(on||s.next||s.badge)&&{gap:4}})
     }
     for(const s of w.trip?.nation||[]){
@@ -246,6 +248,7 @@ export function bigMap({w,city,plugins,toast,center,marks:mapMarks,areas:mapArea
     if(t.person){c.fillStyle=t.person.fill;c.strokeStyle=INK;c.lineWidth=6;c.beginPath();c.arc(u,v,9,0,Math.PI*2);c.stroke();c.strokeStyle=WHITE;c.lineWidth=3;c.stroke();c.fill()}
     else if(t.kind==='town'){c.fillStyle=WHITE;c.strokeStyle=INK;c.lineWidth=4;const r=t.s.people>40000?6:4;c.beginPath();c.rect(u-r,v-r,2*r,2*r);c.stroke();c.fill()}
     else if(t.kind==='story')tile(u,v,t.s.found===false?'?':t.s.part==='crew'?'2':t.done?'✓':'✦',{fill:GOLD,r:t.s.next||t.s.badge||t.on?16:13,pale:t.done&&!t.on,ring:t.on||t.s.next&&!t.done}) // B2418: the one to do now stands out, one done is pale
+    else if(t.photo)cameraMark(c,u,v,11,w.photos?.has(t.s.photo))
     else if(t.kind==='hospital')tile(u,v,'+',{ink:'#ee5f69'})
     else if(t.small||t.kind==='stop'||t.kind==='door'||t.kind==='school')tile(u,v,letters[t.kind]||kinds[t.kind]?.[0]||'·',{r:9,fill:'#c3cede'})
     else tile(u,v,t.icon||letters[t.kind]||kinds[t.kind]?.[0]||'·')

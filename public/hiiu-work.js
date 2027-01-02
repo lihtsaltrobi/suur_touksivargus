@@ -12,11 +12,13 @@ import * as F from './old-farm-kit.js'
 import * as P from './hiiu-place.js'
 import * as X from './hiiu-cross-rules.js'
 import {sights} from './hiiu-map-rules.js'
+import {sights as photographed} from './sight-rules.js'
 import {cross,bark} from './hiiu-things.js'
 import {addHerd} from './herds.js'
 
 addHerd(P.flock)
-for(const [x,z,color,icon,label] of P.marks)mapMarks.push({x,z,color,icon,kind:'sight',label})
+// B2411: those one takes a picture of have a mark of their own (spots.js).
+for(const [x,z,color,icon,label] of P.marks)if(!photographed.some(s=>Math.hypot(s.x-x,s.z-z)<60))mapMarks.push({x,z,color,icon,kind:'sight',label})
 const free=()=>p.room==='city'&&!w.game&&!p.seat&&!p.ride&&!down()&&!G.passenger&&!p.carry
 const near=(q,r)=>Math.abs(q.x-p.x)<r&&Math.abs(q.z-p.z)<r&&Math.hypot(q.x-p.x,q.z-p.z)<r
 onPrompt(227.445,()=>{

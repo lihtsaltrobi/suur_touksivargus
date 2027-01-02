@@ -7,7 +7,7 @@ import {toast} from './hud.js'
 import {ping,blip} from './sound.js'
 import {releaseMouse} from './input.js'
 
-const views=new Map(),boxes=new Map()
+export const views=new Map();const boxes=new Map()
 // B2105: what a book has besides (fish-book.js): row(kind) gives {sub, value, under, cls} over the usual ones, page(kind) and foot() lists
 // of elements, page() on a kind's own page and foot() under the book, also under one not bought yet; ask() when it is opened,
 // busy() while the question whether one knows of the book has to wait.

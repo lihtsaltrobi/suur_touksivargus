@@ -1,4 +1,4 @@
-import {group,box,orb,cyl,sign} from './art.js'
+import {group,box,orb,cyl} from './art.js'
 import {owns} from './venues.js'
 import {audio} from './sound.js'
 import {tower,flag as size,state,due,loudness,audible} from './flag-rules.js'
@@ -29,7 +29,6 @@ export function hermann(t){
     w.rotation.y=a
   }
   cyl(g,0xf2f2ee,0,h+pole/2,0,.26,pole,.26);orb(g,0xffcb53,0,h+pole+.15,0,.5,.5,.5)
-  sign(g,'Pikk Hermann',0,h+pole+4,0,17,3.3,'#202838','#ffffff',true)
   const line=Array.from({length:13},(_,i)=>[x+Math.sin(i*Math.PI/6)*(r+.2),z+Math.cos(i*Math.PI/6)*(r+.2)])
   // B1511: its top is the crown's (sniper.js puts the player up there); hermann marks it for the shot from the top.
   t.solids.push({line,x,z,h:y+h+.2,hermann:true,minX:x-r-.2,maxX:x+r+.2,minZ:z-r-.2,maxZ:z+r+.2})

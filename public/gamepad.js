@@ -235,7 +235,9 @@ onFrame(165,dt=>{
   else if(using)still()
   // The view.
   // B1127: with a little weight: the turn gathers speed and coasts briefly to a stop.
-  const turning=!modal&&!wheel.wheel.open
+  // B2411: with the phone's camera up the right stick turns the view as ever, and R2 is the shutter (✕ too: the focus is on it).
+  const framing=modal&&!!phoneApp?.open&&phoneApp.app==='camera'&&top()?.id==='phone'
+  const turning=(!modal||framing)&&!wheel.wheel.open
   const [sx,sy]=turning?turn(rx||0,ry||0,1,zone):[0,0]
   swing[0]=inertia(swing[0],sx,dt);swing[1]=inertia(swing[1],sy,dt)
   if(turning&&(swing[0]||swing[1]))look(swing[0]*dt,swing[1]*dt,'pad')
@@ -274,6 +276,7 @@ onFrame(165,dt=>{
     // B1164: a window lets go of R2 and L2, so neither shoots nor aims by itself once it closes.
     quiet()
     for(let i=0;i<down.length;i++)if(edge(i)&&quick(i)){end();return} // B1982: the letters
+    if(framing&&edge(B.r2))document.getElementById('shutter').click()
     // B2138, B2140: a yellow hint stays by the open phone and says X: then □ (X) does it and the phone goes away, and ✕ goes on
     // choosing in the phone (actions.js handy).
     if(edge(B.square)&&top()?.id==='phone'&&!writes(document.activeElement)){const code=phoneApp.handy?.(false);if(code){hold(B.square,code);end();return}}
@@ -297,7 +300,7 @@ onFrame(165,dt=>{
       if(edge(B.l1))w.map.side?.();else if(edge(B.r1))w.map.bar() // B2418: to the panel beside it, to the bar below it, and back
     }
     else if(panel){if(rx||ry)over.turn?.(stick(rx||0,ry||0,zone).side,stick(rx||0,ry||0,zone).forward,dt);if(edge(B.options))tap(layers[over.name][B.options])}
-    else{const s=stick(rx||0,ry||0,zone),d=(s.forward||s.side)&&top();if(d)scroller(d)?.scrollBy(s.side*900*dt,-s.forward*900*dt)}
+    else if(!framing){const s=stick(rx||0,ry||0,zone),d=(s.forward||s.side)&&top();if(d)scroller(d)?.scrollBy(s.side*900*dt,-s.forward*900*dt)}
     for(const i of [B.cross,B.square,B.circle])if(edge(i)){
       if(free&&menuPress(i)==='take')w.map.mark(i===B.square)
       else menuPress(i)==='take'?take():back()

@@ -358,6 +358,8 @@ import './lighthouse.js' // B2378
 import './series-hint.js' // B2394
 import './hiiu-silt.js'
 import './birds.js' // B2100: with birds-art.js, nature-book.js and nature-room.js
+import './sights.js' // B2411: with sight-book.js and sight-mark.js
+import './sight-book.js'
 import './beasts.js' // B2103: with beasts-art.js and nature-kiosk.js
 import './hike.js' // B2321: with hike-art.js and hike-plants.js
 import './zoo.js' // B2104: with zoo-build.js, zoo-art.js and zoo-people.js

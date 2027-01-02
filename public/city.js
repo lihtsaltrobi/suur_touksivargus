@@ -41,6 +41,8 @@ import {floorAt as onLinnahall} from './linnahall-rules.js'
 import {floorAt as onVabaduse,aisle} from './vabaduse-rules.js' // B2067
 import {floorAt as onViru,replaces as viruPlace,plansOn} from './viru-gate-rules.js' // B2142
 import {viruGate} from './viru-gate-art.js'
+import {board} from './boards.js' // B2411
+import {slab} from './props-rules.js'
 import {replaces as wallPlace,plansOn as wallPlans} from './town-wall-rules.js' // B2193
 import {townWall} from './town-wall-art.js'
 import {openGround,holds as holed} from './vabaduse-art.js'
@@ -71,7 +73,7 @@ import {homeOf} from './depot-rules.js' // B1790
 import {onYard} from './fuel-yard-rules.js'
 import {fleet,platforms} from './buses.js'
 import {spot,owns} from './venues.js'
-import {T,group,cyl,orb,sign,ink,batching,dispose,leave,clearing} from './art.js'
+import {T,group,cyl,orb,ink,batching,dispose,leave,clearing} from './art.js'
 import {serials,changedBy,reachOf,inReach,groundOf,tileKey,recent} from './standing.js'
 import {freezing,hold,clearOut} from './freeze.js'
 import {choose,begun,standing,allowance,spareIn,arrival,roomIn,AHEAD,REACH,THIN,LEAST,WAIT,within,isSlow,paceOf} from './tile-build-rules.js'
@@ -213,21 +215,29 @@ function* markers(t,plugins){
     const name='mängu '+game.id+' koht',job=part(t,name,()=>game.scenery?.(t),{x,z})
     if(job?.next)yield* steps(t,name,job,{where:{x,z}}) // B1982: a large one comes in steps
     yield
-    const g=group(t.g,x,t.height(x,z),z)
+    const g=group(t.g,x,t.height(x,z),z),back=sides(t,{x,z},2.2,FOUR)[0]
     cyl(g,m.color,0,.12,0,2.1,.08,2.1)
     cyl(g,ink,0,.17,0,1.76,.05,1.76)
     const gem=orb(g,m.color,0,1.82,0,.74,1.24,.74)
     gem.rotation.z=.35
-    const label=sign(g,m.name,0,2.94,0,2.65,.53,'#182435','#ffffff',true)
-    label.userData.marker=true
+    // B2411: its name on a board beside it, where the most room is but for the side its scenery stands on.
+    const [u,v]=sides(t,{x,z},2.7,ROUND).find(d=>d[0]*back[0]+d[1]*back[1]<.5)||back,w=Math.max(1.1,Math.min(2.4,.3+m.name.length*.13)),a=Math.atan2(-u,-v)
+    const bx=x+u*2.7,bz=z+v*2.7,y=t.height(bx,bz)
+    board(group(t.g,bx,y,bz,a),m.name,0,1.55,0,w,.42,'#182435','#ffffff')
+    t.props.push(slab(bx,bz,w,.16,y+1.8,a))
   }
 }
 // B925: a group beside a marker on the side farthest from streets and buildings, its +z facing the
 // marker, so a plugin's scenery can show what waits there before anyone joins.
 export function aside(t,{x,z},r=2.2){
-  const room=(u,v)=>Math.min(30,...t.ways.map(w=>distance(w.line,u,v)-w.width/2),...(t.blocks||[]).filter(b=>inside({line:b.line,minX:-Infinity,maxX:Infinity,minZ:-Infinity,maxZ:Infinity},u,v,3)).map(()=>0))
-  const [dx,dz]=[[1,0],[0,1],[-1,0],[0,-1]].map(d=>[d,room(x+d[0]*r,z+d[1]*r)]).sort((a,b)=>b[1]-a[1])[0][0]
+  const [dx,dz]=sides(t,{x,z},r,FOUR)[0]
   return group(t.g,x+dx*r,t.height(x+dx*r,z+dz*r),z+dz*r,Math.atan2(-dx,-dz))
+}
+const FOUR=[[1,0],[0,1],[-1,0],[0,-1]],ROUND=[...FOUR,...[[1,1],[-1,1],[-1,-1],[1,-1]].map(d=>d.map(k=>k*Math.SQRT1_2))]
+// The ways to go from x,z, the one with the most room r metres off first.
+function sides(t,{x,z},r,ways){
+  const room=(u,v)=>Math.min(30,...t.ways.map(w=>distance(w.line,u,v)-w.width/2),...(t.blocks||[]).filter(b=>inside({line:b.line,minX:-Infinity,maxX:Infinity,minZ:-Infinity,maxZ:Infinity},u,v,3)).map(()=>0))
+  return ways.map(d=>[d,room(x+d[0]*r,z+d[1]*r)]).sort((a,b)=>b[1]-a[1]).map(q=>q[0])
 }
 // Footprints from a better source replace only the ones they overlap. A
 // sparse or empty later response must not wipe the buildings already there.

@@ -97,7 +97,7 @@ export const bindings=[
   {keys:['KeyT'],group:K,where:'kaardil',text:'Telli takso kaardile pandud nööpnõela juurde. T tühistab ka ootava takso.'},
   {keys:['KeyK'],group:S,where:'tellitud taksos',text:'Kiirkeri sihtkohta ja maksa sõidu hind. Takso telefonis (O) otsib aadressi, linna või koha.'},
   {keys:['Equal','Minus'],short:['suumi','suumi'],group:K,where:'väike kaart',text:'Suumi väikest kaarti kõndides või sõites.'},
-  {keys:['KeyO'],short:'telefon',group:K,where:'kõikjal',text:'Telefon: tasuta sõnumid, Kaamera ja Pildisein. Esc läheb tagasi, O sulgeb. Arvutis saab telefon käes W A S D-ga edasi kõndida.'},
+  {keys:['KeyO'],short:'telefon',group:K,where:'kõikjal',text:'Telefon: tasuta sõnumid, Kaamera ja Pildisein. Kaameras pildistab Enter või tühik. Esc läheb tagasi, O sulgeb. Arvutis saab telefon käes W A S D-ga edasi kõndida.'},
   {keys:digits(1,9),group:K,where:'telefoni avalehel',text:'Ava rakendus numbriga.'},
   {keys:['KeyI'],short:'näitajad',group:K,where:'kõikjal',text:'Mina: aeg, raha, teekond, maine, kogud ja teod piltidena.'},
   {keys:['KeyH'],short:'seaded',group:K,where:'kõikjal',text:'Seaded: pilt, heli, kaamera, juhtimine, pult ja klahvid.'},

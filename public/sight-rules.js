@@ -142,9 +142,9 @@ export function missed(s,cam,y,walls=[],ground=null){
   const dx=s.x-cam.x,dz=s.z-cam.z,flat=Math.hypot(dx,dz)
   if(flat<s.r*.8&&cam.y<y+s.h&&cam.y>y+(s.low||0))return 'near'
   const mid={x:s.x,y:y+(s.h+(s.low||0))/2,z:s.z},d=Math.hypot(dx,mid.y-cam.y,dz)
-  if(d>farOf(s)+s.h/2)return 'far'
   const see=lens(cam)
   if(!see(mid))return 'out'
+  if(d>farOf(s)+s.h/2)return 'far'
   // What of its height shows from here; of its breadth half from the side, all of it from above.
   const tall=tallOf(s)*flat/d,size=Math.max(tall,s.r*(1+Math.abs(mid.y-cam.y)/d))/(2*d*tanOf(cam.fov))
   if(size<PART)return 'small'
@@ -196,8 +196,8 @@ function lens({x,y,z,fx,fy,fz,fov,aspect}){
   }
 }
 // Of the sights near x,z those that may be in a picture, the nearest first.
-export const around=(x,z,list=sights)=>list.filter(s=>Math.hypot(s.x-x,s.z-z)<farOf(s)+s.h/2).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))
-export const why={near:'Seisad ise pildi sees, mine kaugemale',far:'Liiga kaugel, mine lähemale',out:'Ei mahtunud pildile ära',small:'Jäi liiga väikeseks, mine lähemale',hidden:'Miski on ees'}
+export const around=(x,z,list=sights,more=1)=>list.filter(s=>Math.hypot(s.x-x,s.z-z)<(farOf(s)+s.h/2)*more).sort((a,b)=>Math.hypot(a.x-x,a.z-z)-Math.hypot(b.x-x,b.z-z))
+export const why={near:'Seisad ise pildi sees, mine kaugemale',far:'Jäi liiga kaugeks, mine lähemale',out:'Ei mahtunud pildile ära',small:'Jäi liiga väikeseks, mine lähemale',hidden:'Miski on ees'}
 
 // ---- What a picture brings.
 export const pay=s=>5+Math.min(10,Math.round((Math.hypot(s.x,s.z)>12000?4:0)+(sizeOf(s)<12?4:0)+(s.x<-80000?3:0))) // further off and harder to find is worth more

@@ -73,6 +73,7 @@
 :is(#phone,#phoneApps *)[data-app=maine]{--app:#e6b8ff}
 :is(#phone,#phoneApps *)[data-app=otsitav]{--app:#ff8f86} /* B2122 */
 :is(#phone,#phoneApps *)[data-app=plates]{--app:#f2f2ee} /* B2223 */
+:is(#phone,#phoneApps *)[data-app=sight]{--app:#ffca28} /* B2411 */
 /* B2120: the five directions as a shape. */
 .ph-shape{display:block;width:100%;height:auto;margin:4px 0}
 .ph-shape .edge{fill:none;stroke:var(--dim);stroke-opacity:.45}
@@ -546,3 +547,10 @@ button.ph-row:hover{background:var(--s2)}
 .mi-medals span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font-size:var(--md);font-weight:800;color:#172233;background:#ffca28}
 .mi-medals .p2{background:#d5deea}.mi-medals .p3{background:#e0a070}
 .mi-big{font-size:var(--xl);line-height:1.1;font-variant-numeric:tabular-nums}.mi-dim{color:var(--dim);font-size:var(--sm)}
+/* B2411: the known places: tiles with one's own picture or a grey shape (sight-book.js). */
+.si-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.si-tile{display:grid;grid-template-rows:auto 1fr;align-content:start;gap:4px;padding:0 0 8px;border:0;border-radius:12px;overflow:hidden;background:var(--s1);color:var(--tx);font-size:var(--sm);line-height:1.2;text-align:center}
+.si-tile>b,.si-tile>span:last-child{padding:0 4px;overflow-wrap:anywhere}.si-tile>small{color:var(--dim);font-size:var(--sm)}.si-tile.not>span:last-child{color:var(--dim)}.si-tile.full>small{color:var(--good)}
+.si-pic{display:grid;aspect-ratio:4/3;width:100%;place-items:end center;overflow:hidden;background:var(--s2)}.si-pic.big{border-radius:16px}
+.si-pic img{width:100%;height:100%;object-fit:cover}.si-pic svg{width:64%;fill:var(--s3)}.si-pic.had svg{fill:var(--app)}
+.si-say{margin:0;font-size:var(--md);line-height:1.4}.si-rare{display:flex;flex-wrap:wrap;gap:6px}

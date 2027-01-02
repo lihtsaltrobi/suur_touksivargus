@@ -71,7 +71,8 @@ export function gathered(spots){
 const matter={story:1,game:3,job:2.5,home:3,station:3.5,sight:4,shop:4.5,place:7,hospital:5,health:6,atm:8,hall:6,school:7.5,door:8.5,stop:9}
 export const rankOf=(kind,far,s={})=>(matter[kind]??6)+(s.part==='main'?-1:0)+(s.next||s.badge?-1.5:0)+(s.always?-.5:0)+(s.done?2:0)+Math.min(3,far/320)
 // From what scale on (CSS pixels a metre) the small things are there at all: a street has dozens.
-export const from={atm:.7,school:.7,hall:.7,stop:1.5,door:2.5}
+// photo: the name of a known place, camera: its small camera in place of a dot (B2411).
+export const from={photo:.3,camera:.004,atm:.7,school:.7,hall:.7,stop:1.5,door:2.5}
 // The main button: [its text, whether it can be pressed, a line beside it].
 export function taxiText(cab,goal,note=''){
   if(cab?.riding)return ['Sõidad taksoga',false,note]

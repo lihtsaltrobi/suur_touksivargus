@@ -29,6 +29,7 @@ import {terminals} from './coach-rules.js'
 import {hospitals} from './hospital-rules.js'
 import {banks} from './bank-rules.js'
 import {world as anne} from './anne-beach-rules.js'
+import {sights} from './sight-rules.js' // B2411
 
 // [badge, colour, name of the kind, badge ink where it is not the default]
 export const kinds={
@@ -58,7 +59,8 @@ function listed(plugins,market){
     ...turbo.map(b=>({kind:'shop',name:turboLabel(b),x:b.x,z:b.z})), // B1273
     ...shops.map(s=>({kind:'shop',name:s.name+' · '+s.kind,x:s.x,z:s.z})), // B909
     ...market?[{kind:'shop',name:'Jõuluturg',x:square.x,z:square.z,always:true}]:[],
-    {kind:'sight',name:column.name,x:column.x+Math.sin(column.a)*8,z:column.z+Math.cos(column.a)*8}, // B1004
+    {kind:'sight',name:column.name,x:column.x+Math.sin(column.a)*8,z:column.z+Math.cos(column.a)*8,photo:'voit'}, // B1004
+    ...sights.filter(s=>s.id!=='voit').map(s=>({kind:'sight',name:s.name,x:s.x,z:s.z,photo:s.id})), // B2411: a small camera on the map (sight-mark.js)
     {kind:'sight',name:'Lõõtsamängija · ootepaviljoni ees',x:busker.x,z:busker.z}, // B1080
     {kind:'sight',name:'Rakvere ruupor · '+maestro,x:ruupor.x,z:ruupor.z}, // B1516
     {kind:'sight',name:technoName,x:techno.x,z:techno.z}, // B1660

@@ -116,10 +116,12 @@ export function ride(el,seconds){
 }
 // B1650: the name of the place one came into, once nothing else is said (areas.js).
 // B2225: with the place's own sign when its picture is there (area-signs.js); the name stays for who hears the page.
-export function announce({title,line='',city='',county=''}){
+// B2411: plain: the name of a place in letters, never as a town's plate. naming(): whether a name is being said or something waits for its turn.
+export const naming=()=>notes.shown?.kind==='place'||notes.waiting>0
+export function announce({title,line='',city='',county='',plain:bare=false}){
   if(!title){notes.drop('place',secs());return draw()}
   const el=$('area');area?.cancel();area=null
-  const sign=signFor(title,city,county),img=picture(sign),plate=img&&sign[4],box=el.querySelector('.sign'),name=box.querySelector('strong'),drawn=box.querySelector('img')
+  const sign=bare?null:signFor(title,city,county),img=picture(sign),plate=img&&sign[4],box=el.querySelector('.sign'),name=box.querySelector('strong'),drawn=box.querySelector('img')
   name.textContent=plate?plate.lines.join('\n'):sign?.[1]??title
   box.className='sign'+(plate?' plate':img?' drawn':'')
   box.style.cssText=img?'--shape:'+(sign[2]/sign[3]).toFixed(3)+(plate?';--type:'+plate.type.toFixed(4):''):''
