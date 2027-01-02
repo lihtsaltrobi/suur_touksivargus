@@ -20,17 +20,18 @@ function free(b){b.el.hidden=true;spare.push(b.el);list.splice(list.indexOf(b),1
 // Those of a room (the broker's in a home, B2071) stay when the street's are cleared.
 export function clearBubbles(owner=null){for(const b of [...list])if(owner?b.owner===owner:!b.room)free(b)}
 // Over actor for `long` seconds. owner: a pair has one bubble at a time. voiced: voice.js looks for the words' clip.
-export function bubble(actor,text,long=2.4,owner=actor,voiced=false,room=false){
+// loud: shouted after one who drives off, heard in a closed car too (B2426); it takes the place of the farthest.
+export function bubble(actor,text,long=2.4,owner=actor,voiced=false,room=false,loud=false){
   if(!actor?.visible||typeof document==='undefined')return false
   clearBubbles(owner)
-  if(list.length>=most)return false
+  if(list.length>=most){const far=loud&&list.filter(b=>!b.loud&&!b.room).sort((a,b)=>(b.d||0)-(a.d||0))[0];if(!far)return false;free(far)}
   const el=element();el.textContent=text;el.hidden=true
   // As wide as its rows need: about 32 letters to a row, so a short line leaves no empty sides.
   // Rows of its own (the verses of rap.js) stay whole where the screen has room.
   const rows=text.split('\n'),longest=Math.max(...rows.map(r=>r.length))
   el.classList.toggle('rows',rows.length>1)
   el.style.width=rows.length>1?(longest*.57+3.1).toFixed(1)+'em':text.length>30?(text.length/Math.ceil(text.length/32)*.57+3.1).toFixed(1)+'em':''
-  list.push({el,actor,owner,room,until:performance.now()/1000+long,w:0,h:0,at:''})
+  list.push({el,actor,owner,room,loud,until:performance.now()/1000+long,w:0,h:0,at:''})
   if(voiced)speak(text,actor)
   return true
 }
@@ -46,7 +47,7 @@ export function placeBubbles(reach){
   for(const b of list){
     const q=b.actor.position // over a player's name (B1908)
     v.set(q.x,q.y+(b.actor.tag?.visible?b.actor.tag.position.y+.36:b.actor.userData.over??2.02),q.z).project(camera)
-    let show=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1&&b.d<reach&&!glass&&(b.room||through('chat-text:'+Math.round(q.x)+','+Math.round(q.z),q.x,q.z).level>.9)
+    let show=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1&&b.d<reach&&(b.loud||!glass)&&(b.room||through('chat-text:'+Math.round(q.x)+','+Math.round(q.z),q.x,q.z).level>.9)
     if(show){
       if(!b.w){b.el.hidden=false;b.w=b.el.offsetWidth;b.h=b.el.offsetHeight}
       // B2433: whole on the screen also over one at its edge, as on a phone; its tip stays over them.

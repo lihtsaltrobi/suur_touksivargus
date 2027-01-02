@@ -2,7 +2,7 @@
 // writes jack:<the car's id> into the city's state (one wins), and from then on every page shows the same by the shared clock: the car is held
 // where it stops, its doors open, the people in it (car-people-rules.js: the ones seen behind the glass) get out by them and then do what
 // people do. The record goes when the car becomes the player's (rides.js steal) or when it is broken off, and then everybody gets back in.
-import {T,group,dispose,figure,sign,hinge} from './art.js'
+import {T,group,dispose,figure,hinge} from './art.js'
 import {doorFor,carDoor} from './acts.js'
 import {cabPaint} from './bolt-rules.js'
 import {peopleOf,personOf,glassOf,codeOf,seatsOf,temper} from './car-people-rules.js'
@@ -26,6 +26,7 @@ import {inside} from './city.js'
 import {close} from './near-ones.js'
 import {sharedList} from './shared-list.js'
 import {toast} from './hud.js'
+import {bubble,clearBubbles} from './chats-bubble.js'
 import * as sound from './sound.js'
 import {G,p,w,net,town,acts,onFrame,onEvent,onPrompt,onSetup,ask,testApi,down,everybody,playerOf,seldom,distance} from './game.js'
 
@@ -114,9 +115,9 @@ function person(s,q){
   f.position.copy(a.position);return f
 }
 function say(q,kind,t,k=0){
-  if(q.bubble){dispose(q.bubble);q.bubble=null}
+  clearBubbles(q)
   if(!q.fig||distance(q.fig.position)>45)return
-  const text=said(kind,q.n,k);q.bubble=sign(q.fig,text,0,2.35,0,Math.min(3.6,.16*text.length+.6),.36,'#ffffff','#172537',true);q.hush=t+2.8
+  const text=said(kind,q.n,k);bubble(q.fig,text,2.8,q,false,false,!!q.pulled)
 }
 // The pose of somebody on the way out: sitting, then up, arms at whoever pulls them or at the door frame.
 function rising(q,s,at,t){
@@ -152,8 +153,8 @@ function play(s){
   for(const q of s.people){
     if(q.state==='free')continue
     const u=(v-q.at)/q.lasts
-    if(u<=0){if(q.fig){if(q.bubble)q.bubble=null;dispose(q.fig);q.fig=null;q.state='in'}
-      if(q.pulled&&T.tug&&t>T.walk&&!q.told){q.told=true;if(distance(car.actor.position)<45){sound.thud(1);const text=said('holds',q.n);s.word=sign(car.actor,text,0,2.3,0,Math.min(3.6,.16*text.length+.6),.36,'#ffffff','#172537',true)}}
+    if(u<=0){if(q.fig){dispose(q.fig);q.fig=null;q.state='in'}
+      if(q.pulled&&T.tug&&t>T.walk&&!q.told){q.told=true;if(distance(car.actor.position)<45){sound.thud(1);const text=said('holds',q.n);s.word=bubble(car.actor,text,2.4,s,false,false,true)}}
       continue}
     if(s.back!==undefined&&!q.fig)continue
     if(!q.fig){q.fig=person(s,q);q.state='way';if(q.pulled)say(q,q.role==='officer'||q.role==='mupo'?'officer':q.mood,clock)}
@@ -161,7 +162,7 @@ function play(s){
     if(u>=1&&s.back===undefined&&(s.taken||T.shove||q.role==='officer'||q.role==='mupo')){out(s,q,clock);continue}
     rising(q,s,R.exitAt(u,q.d,q.side,q.over,q.room),clock)
   }
-  if(s.word&&(t>T.grip||s.back!==undefined)){dispose(s.word);s.word=null}
+  if(s.word&&(t>T.grip||s.back!==undefined)){clearBubbles(s);s.word=false}
   glass(s)
   if(s.fight)brawl(s,clock)
   if(s.taken&&t>s.clear+.3&&s.people.every(q=>q.state==='free'))close_(s)
@@ -202,7 +203,7 @@ function finish(s){
 }
 function close_(s){
   for(const g of s.doors.values())dispose(g.root)
-  s.doors.clear();if(s.word){dispose(s.word);s.word=null}
+  s.doors.clear();clearBubbles(s)
   for(const q of s.people)if(q.fig&&q.state!=='free'){dispose(q.fig);q.fig=null}
   if(s.held&&s.car.crash===s.held&&!s.taken){s.car.crash=null;if(s.car.nearest){const j=s.car.nearest();if(j>=0)s.car.joins=j;else s.car.entering=true}}
   if(s.fight?.q.fig)dispose(s.fight.q.fig)
@@ -234,7 +235,7 @@ function out(s,q,clock){
   const cop=q.role==='officer'||q.role==='mupo'
   if(cop){
     // On their feet they are an officer of the chase (police-play.js), on the page of whoever laid hands on them.
-    const {x,z}=q.fig.position;dispose(q.fig);q.fig=null;q.bubble=null;q.state='free'
+    const {x,z}=q.fig.position;dispose(q.fig);q.fig=null;q.state='free'
     if(s.o.by===net.id){robPatrol(x,z,q.n,0);s.car.empty=true;if(s.T.shove)stood(s)}
     return
   }
@@ -316,7 +317,6 @@ function brawl(s,clock){
   if(since>=0){if(since<lead){j.arms[1].rotation.set(-.5*R.smooth(since,0,lead),0,.3);j.forearms[1].rotation.x=1.9*R.smooth(since,0,lead);j.arms[0].rotation.set(1.1,0,-.1);j.forearms[0].rotation.x=1.4}else fightPose(j,{k:'punch'},since-lead)}
   else if(b.reel&&clock-b.reel<.5)fightPose(j,{k:'stagger'},clock-b.reel)
   else if(!b.home)fightPose(j,{k:'block'},0)
-  if(q.bubble&&clock>q.hush){dispose(q.bubble);q.bubble=null}
 }
 function landed(s,f){
   const from={x:f.position.x,y:f.position.y,z:f.position.z,a:f.rotation.y},t=now()
@@ -356,7 +356,6 @@ function env(car,size,gone,f){
 function live(m,clock){
   const {f,q}=m
   if(!f.parent){crowd.delete(m);return}
-  if(q.bubble&&clock>q.hush){dispose(q.bubble);q.bubble=null}
   if(isDown(f)){m.clock=clock;return}
   // Where the car is now: where it stood, or under way with whoever took it.
   const v=net.state[rideKey(m.id)],by=v&&(v.owner===net.id?p:w.others.find(o=>o.id===v.owner))
