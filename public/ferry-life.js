@@ -175,7 +175,7 @@ onFrame(287.9,dt=>{
 })
 // F at the rail: a coin, unless there is something in the hand to bite. (Before the snack's F, 59.)
 const coins=()=>busy?.w==='lean'&&!stats.snack
-onKey(58.6,e=>{if(e.code==='KeyF'&&!e.repeat&&coins()){const s=mate();if(s&&ready())toss(s);return true}})
+onKey(58.65,e=>{if(e.code==='KeyF'&&!e.repeat&&coins()){const s=mate();if(s&&ready())toss(s);return true}})
 offer('KeyF',()=>coins()&&'Viska münt merre · €1',undefined,true)
 onFrame(308.2,()=>{
   if(busy?.w!=='lean'||stats.snack)return seldom
