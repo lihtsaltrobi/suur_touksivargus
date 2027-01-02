@@ -16,6 +16,7 @@ const W=(u,v)=>{const q=ofSea({shore},u,v);return P(Math.round(q.x*10)/10,Math.r
 const water={shore,coast:[[-220,5],[-180,8],[-140,8],[-120,24],[-100,15],[-80,18],[-60,15],[-40,8],[-20,8],[0,4],[20,7],[40,16],[60,15],[80,12],[100,16],[120,27],[160,24],[200,31],[220,52]],
   boats:[[-15,11.5],[15,10],[-25,12],[25,13],[-35,12.5],[35,18]].map(([u,v])=>({...W(u,v),a:aimOf({shore})})),foot:S(0,-9,0),home:{...W(0,20),r:10},stones:[[-70,96,6],[58,84,6],[2,150,7],[-130,170,7],[112,160,7],[40,236,8],[-60,250,7]]}
 const crowd=[{who:A,at:S(-13,-22,-.4)},{who:M,at:S(-15.5,-20,-.4)},{who:J,at:S(-17,-24,-.3)},{who:K,at:S(-12,-26,-.5)}]
+const fire={thing:'tulease',fire:true,at:S(-1,-12)},round=[{who:A,at:S(-6,-13,-1.4)},{who:M,at:S(-6,-9.5,-2.1)},{who:J,at:S(-4.5,-16.5,-.7)},{who:K,at:S(-.5,-17.5,0)}] // at the end all stand round a fire
 export const mission={
   id:'saar',side:'hiiumaa',needs:['ristid'],title:'Saar paneb tuled põlema',line:'Kõpu lamp on pime, praam on merel ja pardal on kakssada inimest.',
   start:{...P(-113690,47625,-.5),label:'Kärdla rand'},minutes:12,people:[1,6],pay:300,gentle:true,hour:21,sky:'aike',
@@ -43,13 +44,13 @@ export const mission={
         quips:{hold1:[{who:k,text:'Ära tule nii lähedale, paat on värskelt värvitud! Päkapikud üle parda!'}],hold2:[{who:k,text:'Kummikud ka! Kõik vasakud! Nüüd olen ma kerge nagu sulg!'}],hold3:[{who:k,text:'Mootor köhib. Selle mootori müüsin ma iseendale. Sain hea hinna.'}],
           bump:[{who:h,text:'See oli päkapikk. Ta naeratas ikka veel.'},{who:h,text:'Sõida nende vahelt läbi, mitte nende otsa!'}],stone:[{who:h,text:'Kivi! Ta on seal jääajast saadik, tema eest ei lähe.'}]}}
     ]},
-    {id:'kand',text:'Keegi jõudis täna viimasena',cp:S(6,-20,0),hour:21.8,sky:'pilves',cars,stand:[{who:h,at:S(12,-14,2.6)},...crowd,{who:k,at:S(4,-5,2.9)},{who:b,at:S(0,-3,2.6)}],show:[{thing:'kohvilaud',at:S(12,-16,.2)},{thing:'rannapaat',at:S(3,2,.3)}],do:[
+    {id:'kand',text:'Keegi jõudis täna viimasena',cp:S(6,-20,0),hour:21.8,sky:'pilves',cars,stand:[{who:h,at:S(12,-14,2.6)},...round,{who:k,at:S(4,-5,2.9)},{who:b,at:S(0,-3,2.6)}],show:[{thing:'kohvilaud',at:S(12,-16,.2)},{thing:'rannapaat',at:S(3,2,.3)},fire],do:[
       {kind:'hold',text:'Mine Kandi juurde ja kuula',r:7,secs:36,n:1,spots:six(S(4,-9)),
         talk:[{who:o,text:'Võti on käes! Kõpu põleb jälle. Ma ei maga enam kunagi.'},{who:k,text:'Mootor jäi pimedas seisma. Siis nägin rida tulesid ja sõudsin nende järgi.'},{who:k,text:'Ma tahtsin ainult üks kord õigel ajal kohal olla.',wait:.6},{who:b,text:'Ma tean. Mina tahtsin sama. Sellest tehti minu kohta legend.',wait:.8},{who:M,text:'Päästjad tulevad hommikul ja politsei ka. Seniks istud sina siin.',wait:.5}]},
       {kind:'carry',text:'Vii Kandile Hilja kohv',name:'kohvitass',thing:'kohvitass',n:1,up:1.05,ahead:.45,items:six(S(10.6,-14.6)),to:{...S(4,-7),r:3},
         talk:[{who:h,text:'Kaks suhkrut. Ta on ikka meie oma loll.'}]}
     ]},
-    {id:'nimi',text:'Hilja tahab sadamasse uut silti',cp:S(6,-18,0),hour:22.1,sky:'selge',stand:[{who:h,at:S(8,-14,2.6)},...crowd,{who:k,at:S(4,-5,2.9)},{who:b,at:S(0,-8,2.6)}],show:[{thing:'kohvilaud',at:S(12,-16,.2)}],do:[
+    {id:'nimi',text:'Hilja tahab sadamasse uut silti',cp:S(6,-18,0),hour:22.1,sky:'selge',cars,stand:[{who:h,at:S(8,-14,2.6)},...round,{who:k,at:S(4,-5,2.9)},{who:b,at:S(0,-8,2.6)}],show:[{thing:'kohvilaud',at:S(12,-16,.2)},{thing:'rannapaat',at:S(3,2,.3)},fire],do:[
       {kind:'choose',id:'silt',text:'Mis kirjutada sadamas paruni nime alla?',secs:40,options:[{id:'kolm',text:'„Laevu oli kolm.“'},{id:'vabandust',text:'„Vabandust kahekümne seitsme eest.“'},{id:'tuli',text:'„Ka tema pani tule põlema.“'}],
         talk:[{who:h,text:'Ma lasen teha sildi. Paruni nimi on ees. Mis selle alla tuleb, ütled sina.'}]},
       {kind:'hold',text:'Joo oma kohv ära',r:8,secs:15,n:1,spots:six(S(7,-12)),

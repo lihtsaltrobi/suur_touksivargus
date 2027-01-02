@@ -203,7 +203,7 @@ More fields, of a mission, a step or a part:
 - B2111: `sky` of a step: its weather (`weather-rules.js`), on the pages of those who play it only. `blink`: `look: 'kast'` (bin lids) and `verb`. `haul`: `top` (the thing on the roof, `''` for none), `roof` and `back` (where), `seat` (its words); `reach` of any part: metres from the straight way within which one still takes part (300), for streets that go far round. `use`: quips `done0`, `done1` …. A line of `quips` may have `when(chose)`.
 - `see: {x, z}` of a part: whoever stands still is turned to it when the part begins. `riders` of a `reach`, `use` or `carry`: who sits in the back of the truck meanwhile. `held` of a `hold`: what the first of the party has in the hand, upside down. `up` of `at`, `to` or an item: how high it is, in a tower or on a table (B2394).
 - `bring: true` of a step: whoever is on foot is at its checkpoint at once, for another hour and place.
-- `when(chose)` of an option of `choose`, of somebody in `stand` and of a thing in `show`: only then there. `sit: true` in `stand`: on a chair.
+- `when(chose)` of an option of `choose`, of somebody in `stand` and of a thing in `show`: only then there. `sit: true` in `stand`: on a chair. `fire: true` of a thing in `show`: a fire burns there and lights who stands round it (B2394).
 - `carry`: `load` (the pace left, 0 to 1), `gentle` (m/s; who is faster drops it), `up` and `ahead` (metres, how something big is held).
 - `hold`: `ride` (only standing in this vehicle), quips `done0`, `done1` … when that place is done.
 - `answer`: `secs` (then the option with `wait` counts: silence), `listen: true` (the first question waits for the part's `talk`).

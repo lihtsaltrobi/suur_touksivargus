@@ -143,7 +143,7 @@ export function withHeld(art,name,over=false){ // over: wrong way up, its foot i
 const light=(t,v,m,body,where)=>{for(const c of v.who){const o=c.in&&body(c.m);if(o&&o.visible!==false&&(c.m===m?!p.ride&&!p.seat:!o.glassOf)&&(!where||where(o.position)))t.carry(o,c.m===m)}t.done()}
 export function withTorch(art){const t=handTorches();return {...art,draw(s,now,time,v,m,body){art.draw(s,now,time,v,m,body);light(t,v,m,body)},clear(){t.clear();art.clear()}}}
 // A fire on the ground at night: flames, what they light, and a glow that is seen through the trees from far off.
-function bonfire(into){
+export function bonfire(into){
   isleThings.tulease(into);const g=group(into,0,.15,0),tongues=[[0,0,.62,1.5],[.22,.14,.4,1],[-.2,.12,.42,1.1],[.04,-.22,.36,.9]].map(([x,z,w,h],i)=>{const m=spire(g,i?0xff8a2b:0xffc04a,x,h/2,z,w,h,w);m.material=flat(i?0xff7a22:0xffc858);m.castShadow=false;return {m,h}})
   const near=halo(0xff9a45);near.position.y=.8;g.add(near);const far=halo(0xff8a3a);far.position.y=1.2;far.material.depthTest=false;g.add(far)
   const lamp={x:0,y:0,z:0,foot:0,r:1,g:.52,b:.2,power:34,reach:16};fires.add(lamp)

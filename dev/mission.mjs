@@ -166,6 +166,7 @@ async function page(i){
     if(t.act.do==='hit')await page.evaluate(a=>test.mission.hit(a.i,a.k),t.act)
     else if(t.act.do==='blame'&&await page.evaluate(()=>!!test.question.open)){await sleep(950);if(pad)await pad.press('X',80,200);else if(real)await me.pick(0);else await page.evaluate(()=>document.querySelector('#askMenu:not([hidden]) li button')?.click());await sleep(400)} // B2394
     else if(pad&&(t.act.do==='choose'||t.act.do==='say')){
+      await page.evaluate(()=>{__pad.axes[0]=__pad.axes[1]=0}) // who walks on, shuts the window
       const n=t.act.do==='say'?t.act.i:place(t.act,s.view);if(!await page.evaluate(()=>!!test.question.open)){await sleep(500);if(!await page.evaluate(()=>!!test.question.open))await pad.press('X',80,500);return s} // the window shuts for who walks on; the button opens it again
       await sleep(950);for(let k=0;k<9&&![n,undefined].includes((await page.evaluate(()=>test.question.open))?.on);k++)await pad.press('down',60,80)
       await pad.press('X',80,200)
