@@ -141,11 +141,11 @@ export const names=['doorL','doorR','doorRL','doorRR'],sideOf=k=>k%2?1:-1
 const ink=[.014,.021,.04],trim=[.022,.024,.029],steel=[.45,.5,.55]
 // The body at, normal, tint (no wheels in it) parted along q (seams) into what stays and the doors, both sides. d: as above. Answers
 // {rest, doors: [{name, side, q, hinge, skin, back, glass, jamb} or null …]}: each a heap of triangles in the car's own frame. skin + glass + the others' + rest is
-// the whole body; back is the door's own inner side and its edge, jamb the edge of the hole in the body; whoever looks in sees no sheet of paper.
+// the whole body (with under: what lies behind the glass, for nobody to see); back is the door's own inner side and its edge, jamb the edge of the hole in the body; whoever looks in sees no sheet of paper.
 export function* parting(at,normal,tint,q,d){
   const rest=heap(),doors=[],outlines=[q.front,q.front,q.rear,q.rear],corner=i=>[at[i],at[i+1],at[i+2],normal[i],normal[i+1],normal[i+2],tint[i],tint[i+1],tint[i+2]]
   const box=outlines.map(o=>o&&[Math.min(...o.f),Math.max(...o.r),o.y[0],o.y.at(-1)])
-  outlines.forEach((o,k)=>doors.push(o&&{name:names[k],side:sideOf(k),q:o,skin:heap(),back:heap(),glass:heap(),jamb:heap(),flank:[],paint:null,most:0}))
+  outlines.forEach((o,k)=>doors.push(o&&{name:names[k],side:sideOf(k),q:o,skin:heap(),back:heap(),glass:heap(),jamb:heap(),under:heap(),flank:[],paint:null,most:0}))
   const mirror=yield* mirrors(at,d,q.front)
   const whole=i=>{for(let j=0;j<9;j++){rest.at.push(at[i+j]);rest.normal.push(normal[i+j]);rest.tint.push(tint[i+j])}}
   for(let t=0;t<at.length;t+=9){
@@ -173,8 +173,27 @@ export function* parting(at,normal,tint,q,d){
     }
     if(!met)whole(t);else for(const p of polys)fan(rest,p)
   }
-  for(const door of doors)if(door){yield;yield* lined(door,d);delete door.flank;delete door.most}
+  for(const door of doors)if(door){yield;if(door.q.pane)clear(door);yield* lined(door,d);delete door.flank;delete door.most}
   return {rest,doors}
+}
+// Under the glass lies the flank or a dark sheet: one would see that and not the seats.
+function clear(door){
+  const {skin,glass,side:s,q:{pane}}=door,panes=[],out=heap()
+  for(let t=0;t<glass.at.length;t+=9)panes.push([0,3,6].map(j=>glass.at.slice(t+j,t+j+3)))
+  const over=p=>{const y=p.reduce((n,a)=>n+a[1],0)/p.length,z=p.reduce((n,a)=>n+a[2],0)/p.length,x=p.reduce((n,a)=>n+a[0],0)/p.length;return panes.some(t=>{const w=onto(t,y,z);return w!==null&&s*(w-x)>-.002})}
+  for(let t=0;t<skin.at.length;t+=9){
+    const poly=[0,3,6].map(j=>[...skin.at.slice(t+j,t+j+3),...skin.normal.slice(t+j,t+j+3),...skin.tint.slice(t+j,t+j+3)]),cut=part(poly,pane)
+    if(!cut||!cut.within.some(over)){fan(out,poly);continue}
+    for(const p of cut.beyond)fan(out,p)
+    for(const p of cut.within)fan(over(p)?door.under:out,p)
+  }
+  door.skin=out
+}
+// Where a triangle is (its x) at a height and a length of the car, or null.
+function onto([a,b,c],y,z){
+  const e=(b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]);if(Math.abs(e)<1e-10)return null
+  const u=((y-a[1])*(c[2]-a[2])-(z-a[2])*(c[1]-a[1]))/e,v=((b[1]-a[1])*(z-a[2])-(b[2]-a[2])*(y-a[1]))/e
+  return u<-.002||v<-.002||u+v>1.002?null:a[0]+(b[0]-a[0])*u+(c[0]-a[0])*v
 }
 // The mirrors hang on the front doors: what sticks out at the foot of the windscreen's post and is not the flank. {first number of a triangle: true}.
 function* mirrors(at,d,q){
@@ -201,11 +220,7 @@ const DEEP=.075,FRAME=.042,HOLE=.11
 function* lined(door,d){
   const {q,side:s,flank,back,jamb}=door,{pane}=q,paint=door.paint||[8,0,0]
   const skin=(y,z)=>{ // how far out the flank is there
-    let x=0;for(const [a,b,c] of flank){
-      const e=(b[1]-a[1])*(c[2]-a[2])-(b[2]-a[2])*(c[1]-a[1]);if(Math.abs(e)<1e-10)continue
-      const u=((y-a[1])*(c[2]-a[2])-(z-a[2])*(c[1]-a[1]))/e,v=((b[1]-a[1])*(z-a[2])-(b[2]-a[2])*(y-a[1]))/e;if(u<-.002||v<-.002||u+v>1.002)continue
-      x=Math.max(x,s*(a[0]+(b[0]-a[0])*u+(c[0]-a[0])*v))
-    }
+    let x=0;for(const t of flank){const w=onto(t,y,z);if(w!==null)x=Math.max(x,s*w)}
     return x||skinAt(d,y)
   }
   // Two triangles a b c d seen from where way points.
@@ -268,15 +283,16 @@ export const stuffs=[[.075,.075,.085],[.17,.13,.095],[.06,.085,.13],[.2,.19,.175
 // How far under their standing height the hips of somebody are who sits in there, so that the head is just under the roof.
 export const sitOf=d=>clamp(1.84-d.top,-2,.64)
 export const seatZ=d=>d.hinge+d.length*.62
-export function* furnished(rest,d,{x=.42,back=null,look=0,wheel=true}={}){
-  const to=heap(),F=d.sill+.012,z=seatZ(d),front=d.hinge-.1,belt=d.waist,wide=skinAt(d,F)-.1,end=back===null?z+.42:back+.42,stuff=stuffs[look],hip=.91-sitOf(d),cushion=Math.max(F+.1,hip-.085),room=c=>[c[0]+2*ROOM,c[1],c[2]],put=(c,...a)=>block(to,room(c),...a)
+export function* furnished(rest,d,{x=.42,back=null,look=0,wheel=true,rear=-9}={}){
+  const to=heap(),F=d.sill+.012,z=seatZ(d),front=d.hinge-.1,belt=d.waist,wide=skinAt(d,F)-.1,end=Math.max(back===null?z+.42:back+.42,rear+.06),stuff=stuffs[look],hip=.91-sitOf(d),cushion=Math.max(F+.1,hip-.085),room=c=>[c[0]+2*ROOM,c[1],c[2]],put=(c,...a)=>block(to,room(c),...a)
   // The skin from within.
   const {at,tint,normal}=rest
   for(let t=0;t<at.length;t+=9){
     if(t%4608===0&&late())yield
     if(kindOf(tint[t])===GLASS)continue
     const y=(at[t+1]+at[t+4]+at[t+7])/3,w=(at[t+2]+at[t+5]+at[t+8])/3;if(y<d.sill-.02||w<front-.55||w>end+1)continue
-    const up=normal[t+1]>.75&&y>d.waist+.2,col=room(up?[.33,.315,.29]:y>d.waist?[.1,.1,.105]:trim),c=i=>[at[i],at[i+1],at[i+2],-normal[i],-normal[i+1],-normal[i+2],...col]
+    const up=normal[t+1]>.6;if(up&&y<d.top-.35)continue // the bonnet
+    const col=room(up?[.33,.315,.29]:y>d.waist?[.1,.1,.105]:trim),c=i=>[at[i],at[i+1],at[i+2],-normal[i],-normal[i+1],-normal[i+2],...col]
     lay(to,c(t),c(t+6),c(t+3))
   }
   yield
