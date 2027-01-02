@@ -178,6 +178,7 @@ import {nowAt} from './public/fish-rules.js'
 import {fishing} from './server/msg/fishing.mjs' // B1943
 import {natureBook,natureDesk} from './server/nature.mjs' // B2100
 import {nature} from './server/msg/nature.mjs' // B2100
+import {sightDesk,sightWorn} from './server/sights.mjs' // B2411
 import {crossHill} from './server/crosses.mjs' // B2378
 import {crosses} from './server/msg/crosses.mjs' // B2378
 import {ferryLife} from './server/msg/ferry-life.mjs' // B2421
@@ -954,6 +955,8 @@ setInterval(()=>liftTick(w,Date.now()),200).unref()
 w.fishery=fishery({book:catches,here:now=>nowAt(now,skies.view(now)),open:!!debug||testClock}) // B1943
 setInterval(()=>w.fishery.tick(Date.now()),60000).unref()
 w.nature=natureDesk({store:sightings,here:now=>nowAt(now,skies.view(now)),money:w.money,open:!!debug||testClock}) // B2100
+const sightTitles=sightWorn(process.env.GRAFFITI_DB);stores.push(sightTitles) // B2411
+w.sights=sightDesk({store:sightings,worn:sightTitles,here:w.nature.here,money:w.money})
 setInterval(()=>w.nature.tick(Date.now()),60000).unref()
 w.crosses=hill // B2378
 w.cows=cowDesk({farm:plots,open:!!debug||testClock});w.sightings=sightings // B2206

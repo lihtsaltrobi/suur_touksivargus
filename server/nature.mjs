@@ -24,6 +24,7 @@ export function natureBook(path=':memory:'){
       const got=have.all(who,book).map(r=>r.what)
       return {own:got.includes('book'),seen:Object.fromEntries(seen.all(who,book).map(r=>[r.kind,{n:r.n,at:r.at}])),hints:got.filter(w=>w.startsWith('hint:')).map(w=>w.slice(5)),steps:got.filter(w=>w.startsWith('step:')).map(w=>+w.slice(5))}
     },
+    got:(who,book)=>have.all(who,book).map(r=>r.what), // B2411: all that is had, as it is written
     see:(who,book,kind,now)=>{put.run(who,book,kind,now)},
     give:(who,book,what,now)=>own.run(who,book,what,now).changes>0,
     close:()=>db.close()
@@ -52,6 +53,7 @@ export function natureDesk({store,here:town,money,random=Math.random,open=false}
     return {book,kind,first,n:1,many,of:N.total(book),pay:paid?.n||0,state:paid?.state,lead:!was.own&&many===1}
   }
   return {
+    here,
     // The hour and the season for a check, on an open server only: {h, season}.
     wish(o){if(open&&Number.isFinite(o.h)&&typeof o.season==='string')set={h:o.h,season:o.season}},
     // What a player saw is seen by who stands beside them too: beside(p) gives those.

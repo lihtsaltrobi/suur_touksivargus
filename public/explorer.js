@@ -36,7 +36,8 @@ const town=k=>typeof got.get(k)==='object'?got.get(k):null
 function sets(k){const t=town(k);if(!t)return null;const list=has(k);if(t.n!==list.length){t.n=list.length;t.has=new Set(list);t.seen=t.not=null}return t}
 
 // The page shows one's own badge from what the server said.
-function own(){if(view&&towns)p.badge=towns[view.worn]?.name}
+// B2411: or a county's title (sights.js); a town's badge put on takes that one off.
+export function own(){if(view?.worn>=0)w.sightTitle='';p.badge=w.sightTitle?'pilt:'+w.sightTitle:view&&towns?towns[view.worn]?.name:undefined}
 function heard(m){
   if(m.view){
     if(view&&view.v!==m.view.v){towns=null;got.clear()} // a new map since

@@ -8,7 +8,7 @@ export const rounds=[10,50,100,250,500,1000,2500,5000,10000,15000,20000] // stre
 
 // linn, alev, alevik or küla: the official names carry the kind, a town's name stands alone.
 export const kindOf=name=>/ (küla|alevik|alev)$/.exec(name)?.[1]||'linn'
-export const shortOf=name=>name.replace(/ (küla|alevik|alev)$/,'')
+export const shortOf=name=>name.replace(/^pilt:| (küla|alevik|alev)$/g,'')
 // Whole per cent, and 100 only when nothing is missing.
 export const part=(n,of)=>!of?0:n>=of?100:Math.min(99,Math.floor(n/of*100))
 // As it is shown: a tenth while it is little, so that the first streets of a big town are seen.
@@ -26,7 +26,8 @@ export const roundAt=n=>rounds.includes(n)?n:0
 // Villages (many of one or two streets) are only told.
 export const prized=name=>kindOf(name)!=='küla'
 export const prizeOf=(name,of)=>prized(name)?Math.max(20,Math.min(1000,2*of)):0
-export const titleOf=name=>'Avastaja · '+shortOf(name)
+// B2411: 'pilt:Saaremaa' is the title of who has a picture of every known place of a county (sight-rules.js).
+export const titleOf=name=>(name.startsWith('pilt:')?'Piltnik · ':'Avastaja · ')+shortOf(name)
 
 // The badge: a shield of the game's own (no town's real arms): two colours, a division and the first letter, all from the name.
 const paints=['#1d4f91','#b3262e','#1f7a4d','#6b3fa0','#c9581c','#0f7c86','#8a1c4a','#36454f'],pales=['#ffffff','#ffca28','#f3e6c4','#bfe3ff']

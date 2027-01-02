@@ -4,9 +4,10 @@
 import {tell as tellPurse} from './money.mjs'
 
 const tabs=(w,uid)=>[...w.peers].filter(([,q])=>q.uid===uid)
-const badge=(w,uid)=>{const k=w.explorer.worn(uid),name=k>=0?w.explorer.map.towns[k].name:undefined;for(const [,q] of tabs(w,uid))if(name)q.badge=name;else delete q.badge}
+// B2411: or the title of a county whose known places one has all taken, 'pilt:Saaremaa' (titleOf in explorer-rules.js); one of the two is worn.
+export const badge=(w,uid)=>{const c=w.sights?.worn(uid),k=w.explorer?.worn(uid)??-1,name=c?'pilt:'+c:k>=0?w.explorer.map.towns[k].name:undefined;for(const [,q] of tabs(w,uid))if(name)q.badge=name;else delete q.badge}
 // A connection has shown who it is: others see the badge it wears.
-export function explorerHello(w,s,p){if(w.explorer)badge(w,p.uid)}
+export function explorerHello(w,s,p){if(w.explorer||w.sights)badge(w,p.uid)}
 export function explorerFound(w,p,id,now){
   const r=w.explorer.found(p.uid,p.name,id,now)
   if(!r)return
@@ -22,6 +23,6 @@ export const explorerField={
     c.nextExplorer=now+120
     if(o.get===true)return void w.send(s,{explorer:{view:book.view(p.uid)}})
     if(Number.isInteger(o.board))return void w.send(s,{explorer:{board:book.board(p.uid,o.board,o.week===true,now)}})
-    if(Number.isInteger(o.wear)&&book.wear(p.uid,o.wear)){badge(w,p.uid);w.send(s,{explorer:{view:book.view(p.uid)}})}
+    if(Number.isInteger(o.wear)&&book.wear(p.uid,o.wear)){if(o.wear>=0)w.sights?.wear(p.uid,'');badge(w,p.uid);w.send(s,{explorer:{view:book.view(p.uid)}})}
   }
 }
