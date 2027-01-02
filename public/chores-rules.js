@@ -63,8 +63,9 @@ export function* generating(tile,i,j,stations=[]){
   // Everyday work where nothing is mapped: farm chores in a hamlet, garden ones in town.
   const trees=(tile.details||[]).filter(d=>d[0]==='tree').length
   const home=()=>centre(blocks[Math.floor(r()*blocks.length)])
-  if(blocks.length<15)add([r()<.5?'hay':'eggs','wood'],home())
-  else add([r()<.5?'apples':'parcel'],home())
+  const other=(i+j)%2!==0 // B2433: the next tile has the other one: two hen houses side by side looked copied
+  if(blocks.length<15)add([other?'hay':'eggs','wood'],home())
+  else add([other?'apples':'parcel'],home())
   if(trees>80&&blocks.length<30)add(['mushrooms'],home())
   // Mapped places first, then one shuffled pick among the rest.
   const tasks=[]

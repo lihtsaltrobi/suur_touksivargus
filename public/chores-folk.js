@@ -1,6 +1,7 @@
 // B2433: who stands in the scene of each chore (chores-rules.js), what they do there and what they say. Pure, no Three.js.
 // look: their clothes (appearance.js; `with`: what they have in their hands or on them, company-art.js) · at: [right, back] metres from
-// the middle of the scene, whose front is where people come from · does: their gestures in turn (plea-rules.js) · sits · left: gestures with the left hand, for the right one holds something · says: one line
+// the middle of the scene, whose front is where people come from · does: their gestures in turn (plea-rules.js) · sits · left: gestures with the left hand, for the right one holds something · lamp: [right, back, up] of the lantern
+// where it is not beside them · says: one line
 // at a time, near by · go: when the player helps · thanks · end: whoever waits at the other end, the same way.
 const man=(hairColor,skin,gear,fit,more={})=>({model:0,skin,hair:0,hairColor,gear,bag:3,jewel:0,fit,...more})
 const woman=(hairColor,skin,hair,gear,fit,more={})=>({model:1,skin,hair,hairColor,gear,bag:3,jewel:1,fit,...more})
@@ -62,7 +63,7 @@ export const folk={
   timetable:{look:man(6,0,3,[5,7,1,10,1,10],{with:'kepp'}),at:[-.35,.12],left:true,does:['spy'],sits:true,
     says:['Tahvel on seal, prillid on kodus.','Kas seal on kolm või kaheksa? Vahe on viis tundi.','Silmad on head. Tähed on väiksemaks läinud.'],
     go:'Loe ja tule ütle. Kõvasti, kõrvad on ka kodus.',thanks:'Kell 14.20? Siis jõuan veel koju prillide järele.'},
-  crates:{look:woman(2,2,1,0,[1,6,4,3,2,10],{with:'poll'}),at:[-.5,1.0],does:['shrug','look'],
+  crates:{look:woman(2,2,1,0,[1,6,4,3,2,10],{with:'poll'}),at:[-.5,1.0],lamp:[1.85,-.35],does:['shrug','look'],
     says:['Kastid läksid jalutama, kliendid jäid ootama.','Turg on lahti. Ainult lett on tühi.','Keegi ütles „võtke lahkesti”. See oli viga.'],
     go:'Kolm kasti. Õunad loen üle.',thanks:'Lett on täis! Võta õun. Ühe.'},
 }

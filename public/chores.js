@@ -209,7 +209,8 @@ function ring({c,bell,t}){
   const n=s<9?Math.floor(s*2.6/Math.PI):-1,st=stands.get(t.id)
   if(n>=0&&n!==st.rung-1){st.rung=n+1;windBell(distance(t),{x:t.x,y:town.height(t.x,t.z)+3,z:t.z},2)}
 }
-onFrame(476.5,()=>{if(hands)inHands(hands.o)}) // once every figure has its pose (sync.js)
+const handle={suitcase:.66,canister:.56,backpack:.62} // these have one to carry them by, metres over the foot
+onFrame(476.5,()=>{if(hands)inHands(hands.o,handle[run?.task.kind])}) // once every figure has its pose (sync.js)
 // B1881: the steps for the phone's Tööotsad. The one picked stays the goal while its task is open.
 let picked=null
 const nearestTask=q=>{let best=null,d=Infinity;for(const t of all(true))if(open(t)){const e=Math.hypot(t.x-q.x,t.z-q.z);if(e<d){d=e;best=t}}return best}

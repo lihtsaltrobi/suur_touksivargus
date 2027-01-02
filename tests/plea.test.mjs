@@ -28,6 +28,13 @@ test('every chore has its scene: a person, what stands there and what it is fill
     if(k.mode==='visit'||k.mode==='goals')assert.ok(A.spots[kind]&&A.spotSolids[kind],kind+': something stands at its points')
   }
 })
+test('a scene stays within 16 draws, with everything out and the work going on (docs/draws.md)',()=>{
+  for(const [kind,k] of Object.entries(kinds)){
+    // the person, the set, what was brought; the things or boards, a picture on each; the ball, the bell; the other end; the shine and the hands, the lanterns
+    const n=1+1+(A.stocks[kind]?1:0)+(k.mode==='collect'||k.mode==='visit'?k.n:k.mode==='goals'?1:0)+(A.done[kind]?k.n:0)+(kind==='goals'||kind==='bell'?1:0)+(k.mode==='carry'?3:0)+2+(k.mode==='carry'?2:1)
+    assert.ok(n<=16,kind+': '+n)
+  }
+})
 test('nobody stands inside what stands there',()=>{
   for(const [kind,f] of Object.entries(folk))for(const [q,solids] of [[f,A.solids[kind]],...f.end?[[f.end,A.endSolids[kind]]]:[]])if(!q.sits)
     for(const [u,v,w,d] of solids)assert.ok(Math.abs(q.at[0]-u)>w/2+.12||Math.abs(q.at[1]-v)>d/2+.12,kind+': '+[q.at,u,v])

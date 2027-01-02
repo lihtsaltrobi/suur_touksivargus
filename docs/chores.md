@@ -55,10 +55,12 @@ house near (18 m for the kinds with `yard`), its front to the nearest street and
 player finds the same place. In the game it also keeps off what the tile has been given by other modules: fences, hedges, glasshouses,
 trees, posts (`t.props`). `tests/chores.test.mjs` walks real tiles for all this.
 
+By night a lantern beside them is lit, so that they are found in the dark.
+
 ## What it costs
 
-Two to eight draws for a whole scene with its things on the ground: the person is one, what stands there one, what was brought one, each thing
-to fetch one. Scenes are made within 220 m, one at a time in steps; beyond 60 m nothing is done for them in a picture.
+Two to nine draws for a whole scene with its things on the ground: the person is one, what stands there one, what was brought one, the
+lantern's light one (by night), each thing to fetch one; while it runs also the shine, what is in the hands and whoever waits at the other end. Scenes are made within 220 m, one at a time in steps; beyond 60 m nothing is done for them in a picture.
 
 ## A new kind
 

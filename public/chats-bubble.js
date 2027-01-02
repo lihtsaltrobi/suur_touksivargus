@@ -49,12 +49,14 @@ export function placeBubbles(reach){
     let show=v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1&&b.d<reach&&!glass&&(b.room||through('chat-text:'+Math.round(q.x)+','+Math.round(q.z),q.x,q.z).level>.9)
     if(show){
       if(!b.w){b.el.hidden=false;b.w=b.el.offsetWidth;b.h=b.el.offsetHeight}
-      const x=(v.x+1)/2*innerWidth,y=(1-v.y)/2*innerHeight,o=box(b,x,y)
+      // B2433: whole on the screen also over one at its edge, as on a phone; its tip stays over them.
+      const at0=(v.x+1)/2*innerWidth,side=b.w/2+6,x=innerWidth>side*2?Math.max(side,Math.min(innerWidth-side,at0)):at0,y=(1-v.y)/2*innerHeight,o=box(b,x,y),tip=Math.round(Math.max(18-b.w/2,Math.min(b.w/2-18,at0-x)))
       if(taken.some(k=>meet(k,o)))show=false
       else{
         taken.push(o)
         const at='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) translate(-50%,-100%)'
         if(at!==b.at)b.el.style.transform=b.at=at
+        if(tip!==b.tip)b.el.style.setProperty('--tip',(b.tip=tip)+'px')
         const see=Math.min(1,(reach-b.d)/5).toFixed(2);if(see!==b.see)b.el.style.opacity=b.see=see
       }
     }
