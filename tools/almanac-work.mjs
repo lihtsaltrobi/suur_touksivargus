@@ -23,7 +23,7 @@ export const areas=[
   ['Server ja salvestus','server.mjs server/state.mjs server/msg/ net.js progress-rules.js progress.js name-store.js','play-time'],
   ['Kaart ja teekond','big-map.js spots.js trip.js trip-rules.js mission-starts.js','places middle-level far-country'],
   ['Linn: majad, teed, maastik','city.js townhouse.js road-art.js facades.js server/','roads road-section roads-etak gravel highways city-model-bridges stations indoor-plans lifts'],
-  ['Liiklus ja sõidukid','road-art.js motion.js rides.js car-models.js seats.js','driving car-list blender-models'],
+  ['Liiklus ja sõidukid','road-art.js motion.js rides.js car-models.js seats.js car-doors.js','driving car-list car-pieces blender-models'],
   ['Inimesed ja jutud','folk.js chats.js talk.js voice.js','street-people news-talk'],
   ['Liikumine ja füüsika','movement.js melee.js airborne-rules.js fall-core.js','physics physics-core'],
   ['Sisend: klahvid, pult, puude','keys.js actions.js gamepad.js touch.js controls-data.js','gamepad'],

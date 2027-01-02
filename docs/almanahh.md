@@ -206,7 +206,7 @@ Kui juhist pole, mine ukse juurde ja vajuta E. Loe: jobs.md.
 
 ## Sõida
 
-- **Võõras auto.** Mine pargitud auto kõrvale ja vajuta E. Seisev auto on kohe sinu. Liikluses: astu seisva auto juhiukse juurde ja vali „Varasta auto“ (E). Juht võib vastu hakata ja pealtnägija helistab politseisse.
+- **Võõras auto.** Mine pargitud auto kõrvale ja vajuta E. Jooksed ukseni ja istud sisse. Liikluses: astu seisva auto juhiukse juurde ja vali „Varasta auto“ (E). Juht võib vastu hakata ja pealtnägija helistab politseisse.
   Kood: rides.js ride-name-rules.js carjack.js carjack-rules.js. Loe: README B1996.
 - **Tõuks ja ratas.** Leia kõnniteelt tõuks või jalgratas. Vajuta E ja sõida. Maha saab sama nupuga.
   Kood: rides.js cycle.js motion.js. Loe: driving.md.
@@ -534,7 +534,7 @@ Iga mängulisa on üks moodul, mis haagib end faili game.js konksudele; kogu loe
 | Server ja salvestus | server.mjs, server/state.mjs, server/msg/, net.js, progress-rules.js, progress.js, name-store.js | play-time.md |
 | Kaart ja teekond | big-map.js, spots.js, trip.js, trip-rules.js, mission-starts.js | places.md, middle-level.md, far-country.md |
 | Linn: majad, teed, maastik | city.js, townhouse.js, road-art.js, facades.js, server/ | roads.md, road-section.md, roads-etak.md, gravel.md, highways.md, city-model-bridges.md, stations.md, indoor-plans.md, lifts.md |
-| Liiklus ja sõidukid | road-art.js, motion.js, rides.js, car-models.js, seats.js | driving.md, car-list.md, blender-models.md |
+| Liiklus ja sõidukid | road-art.js, motion.js, rides.js, car-models.js, seats.js, car-doors.js | driving.md, car-list.md, car-pieces.md, blender-models.md |
 | Inimesed ja jutud | folk.js, chats.js, talk.js, voice.js | street-people.md, news-talk.md |
 | Liikumine ja füüsika | movement.js, melee.js, airborne-rules.js, fall-core.js | physics.md, physics-core.md |
 | Sisend: klahvid, pult, puude | keys.js, actions.js, gamepad.js, touch.js, controls-data.js | gamepad.md |

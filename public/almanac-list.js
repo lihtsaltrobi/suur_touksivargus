@@ -103,7 +103,7 @@ export const groups=[
 export const things=[
   // ---- Getting about.
   {id:'kaaperdus',group:'liiklus',title:'Võõras auto',line:'Iga auto on sinu oma, kui omanik parasjagu ei vaata.',
-    steps:['Mine pargitud auto kõrvale ja vajuta {E}. Seisev auto on kohe sinu.','Liikluses: astu seisva auto juhiukse juurde ja vali „Varasta auto“ ({E}).','Juht võib vastu hakata ja pealtnägija helistab politseisse.'],
+    steps:['Mine pargitud auto kõrvale ja vajuta {E}. Jooksed ukseni ja istud sisse.','Liikluses: astu seisva auto juhiukse juurde ja vali „Varasta auto“ ({E}).','Juht võib vastu hakata ja pealtnägija helistab politseisse.'],
     docs:[],files:['rides.js','ride-name-rules.js','carjack.js','carjack-rules.js'],tried:{press:['Varasta auto','Istu autosse','Istu taksosse'],went:{auto:200}}},
   {id:'ratas',group:'liiklus',title:'Tõuks ja ratas',line:'Linna kiireim viis ummikust mööda. Kiiver on soovituslik.',
     steps:['Leia kõnniteelt tõuks või jalgratas.','Vajuta {E} ja sõida. Maha saab sama nupuga.'],docs:['docs/driving.md'],files:['rides.js','cycle.js','motion.js'],tried:{is:rides('Bolt','Kick','Bike','Cargo'),went:{ratas:200}}},
