@@ -24,7 +24,7 @@ import {shelves} from './pantry.js'
 import {today} from './weather.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
-import {G,p,w,net,camera,stats,ask,onFrame,onPrompt,onKey,onSetup,testApi,seldom,distance,down} from './game.js'
+import {G,p,w,net,camera,scene,stats,ask,onFrame,onPrompt,onKey,onSetup,testApi,seldom,distance,down} from './game.js'
 
 A.useLines(lines)
 const alive=new Map() // ferry id → its life drawn (ferry-life-art.js)
@@ -177,7 +177,7 @@ onKey(58.6,e=>{if(e.code==='KeyF'&&!e.repeat&&coins()){const s=mate();if(s&&read
 offer('KeyF',()=>coins()&&'Viska münt merre · €1',undefined,true)
 onFrame(308.2,()=>{
   if(busy?.w!=='lean'||stats.snack)return seldom
-  if(G.elapsed-busy.t<7)G.goal('reeling','F · viska münt merre · €1')
+  if(G.elapsed-busy.t<7)G.goal('reeling','F viska münt merre · €1')
 })
 
 // ---- Through the glasses: what stands in the middle for a moment is named, and kept in the collection (phone, Kogud).
@@ -216,7 +216,7 @@ onFrame(343.95,dt=>{
   }
   for(const [id,o] of alive)if(!list.some(s=>s.id===id)){A.drop(o);alive.delete(id)}
   const s=mate(),eyes=!!G.bino&&!!s
-  A.lands(eyes,camera.position,seaLevel(),lights,1-litLevel.value)
+  A.lands(eyes,camera.position,seaLevel(),lights,1-litLevel.value,scene.fog.color)
   if(eyes)look(dt,s)
 })
 // The poses, after the figures are posed (sync.js 470).
@@ -234,6 +234,7 @@ onFrame(470.5,()=>{
 // ---- The horn: the server says it blows, to everybody near.
 onSetup(()=>{
   net.onPraam=m=>{
+    if(m.no==='used')blown=trip
     if(m.no)return toast(m.no==='used'?'Pasun on sel reisil juba lastud':'Kapten raputab pead')
     const s=ships().find(q=>q.id===m.horn);if(!s)return
     const on=aboardNow()?.id===s.id,o=alive.get(s.id);if(on)blown=tripKey(s)

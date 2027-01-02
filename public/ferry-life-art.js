@@ -24,7 +24,7 @@ looks.praamipood={look:3,name:'Raivo',at:{model:0,hair:1,hairColor:3,skin:0,gear
   dress({body}){box(body,0xa8323c,0,1.13,-.02,.47,.52,.33);box(body,white,.12,1.24,-.195,.12,.05,.01);return {}}}
 looks.kapten={look:2,name:'Kapten Leemet',at:{model:0,hair:0,hairColor:6,skin:0,gear:0,bag:3,tall:6,mass:10,fit:[5,3,1,3,2,2]},
   dress({head,body}){
-    cyl(head,white,0,1.95,.01,.42,.09,.44);cyl(head,navy,0,1.895,.01,.385,.06,.4);box(head,0x16181d,0,1.875,-.2,.28,.025,.14);orb(head,gold,0,1.92,-.205,.06,.05,.03)
+    cyl(head,white,0,1.895,.01,.43,.09,.45);cyl(head,navy,0,1.835,.01,.395,.07,.415);box(head,0x16181d,0,1.81,-.21,.28,.025,.14);orb(head,gold,0,1.85,-.21,.06,.05,.03)
     orb(head,0xd9d6cd,0,1.575,-.13,.25,.17,.16);for(const s of [-1,1])box(body,gold,s*.17,1.455,0,.11,.02,.16);return {}}}
 
 const ballMat=new T.MeshStandardMaterial({roughness:.5}),crumbMat=new T.MeshStandardMaterial({color:0xe7c98f,roughness:.9}),coinMat=new T.MeshStandardMaterial({color:0xe9bd45,roughness:.35,metalness:.4})
@@ -234,8 +234,8 @@ export function lands(on,from,sea,lights,light,haze){
   if(!on){if(horizon)horizon.visible=false;return}
   if(!horizon){horizon=group(outside);horizon.name='silmapiir';R.sights.filter(q=>q.far).forEach((q,n)=>{const l=q.tower&&lights.find(k=>'tuli-'+k.id===q.id),m=island({...q,wide:widths[q.id]||600,h:(l?.h||24)+12,r:(l?.r0||3)+1.2,colour:l?.colour??0xe8e4da},n);m.userData.sight=q;horizon.add(m)})}
   // The drawn sea ends in the haze; from there to the horizon a band stands for the rest of it.
-  horizon.userData.band||=(()=>{const g=new T.CylinderGeometry(stands+90,stands+90,1,72,1,true),c=new Float32Array(g.attributes.position.count*3),far=new T.Color(0x93b2c2),by=new T.Color(0xbcd2db);for(let i=0;i<c.length/3;i++)(g.attributes.position.getY(i)>0?far:by).toArray(c,i*3);g.setAttribute('color',new T.Float32BufferAttribute(c,3));const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.BackSide,depthWrite:false}));m.frustumCulled=false;m.renderOrder=-2;m.name='mere serv';horizon.add(m);return m})()
-  const band=horizon.userData.band;band.scale.y=44;band.position.set(from.x,from.y-22-.4,from.z);band.material.color.setScalar(.16+.84*light)
+  horizon.userData.band||=(()=>{const g=new T.CylinderGeometry(stands+90,stands+90,1,72,1,true),c=new Float32Array(g.attributes.position.count*3),far=new T.Color(.78,.87,.93),by=new T.Color(1,1,1);for(let i=0;i<c.length/3;i++)(g.attributes.position.getY(i)>0?far:by).toArray(c,i*3);g.setAttribute('color',new T.Float32BufferAttribute(c,3));const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,fog:false,side:T.BackSide,depthWrite:false}));m.frustumCulled=false;m.renderOrder=-2;m.name='mere serv';horizon.add(m);return m})()
+  const band=horizon.userData.band;band.scale.y=44;band.position.set(from.x,from.y-22-.4,from.z);band.material.color.copy(haze)
   horizon.visible=true;landMat.color.copy(tint.setScalar(.16+.84*light))
   for(const m of horizon.children){
     const q=m.userData.sight;if(!q)continue
