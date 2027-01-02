@@ -30,6 +30,7 @@ import * as sound from './sound.js'
 import {offend} from './police-play.js'
 import {G,p,w,net,town,ui,acts,onFrame,onEvent,onKey,onPrompt,onSetup,ask,testApi,down,playerOf,seldom,distance,camera} from './game.js'
 import {firstPerson} from './first-person.js'
+import {headingOf} from './facing.js'
 
 const scenes=new Map(),listed=sharedList('bus:'),outs=new Set()
 let own=null,press=null,stay=null // own: {id, v, scene} of this page's player; press: E going down at a front door; stay: who sits on in the bus they drive
