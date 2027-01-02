@@ -44,6 +44,8 @@ export function mathContest(path=':memory:'){
   }
   return {
     close:()=>db.close(),view,
+    // B2439: this week's table as who sees it (other-boards.mjs).
+    table(who,now){const l=ranked(rows.all(tick(now))),i=l.findIndex(r=>r.who===who);return {n:l.length,top:l.slice(0,10).map(r=>({name:r.name,score:r.score,you:r.who===who})),mine:i<0?null:{value:l[i].score,rank:i+1}}},
     holds:enters,
     shift(ms){skew+=ms},
     start(p,now){

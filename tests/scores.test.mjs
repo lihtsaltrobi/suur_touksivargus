@@ -2,8 +2,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {games,fair,beats,shown,ofPlugin,tidyName,board,signOf,ranked} from '../public/scores-rules.js'
+import {games,fair,beats,shown,ofPlugin,tidyName,board,signOf,ranked,titleOf,others as boards} from '../public/scores-rules.js'
 import {scoreBook} from '../server/scores.mjs'
+import {other,glance,known,others as kinds} from '../server/other-boards.mjs'
+import {mathContest} from '../server/math.mjs'
 import {scoresField} from '../server/msg/scores.mjs'
 
 test('B966 results stand only for known games within bounds; times are better smaller, points bigger',()=>{
@@ -76,6 +78,28 @@ test('B2437 every game at a glance, and far from the top one sees whom one stand
   const a=b.all('p12');assert.deepEqual(Object.keys(a).sort(),['skate','tunnel']);assert.deepEqual(a.skate,{n:14,first:{name:'P0',value:300},mine:{value:288,rank:13}});assert.equal(a.tunnel.first.you,true)
   assert.deepEqual(b.view('skate','p12').near.map(r=>[r.rank,r.name,!!r.you]),[[11,'P10',false],[12,'P11',false],[13,'P12',true],[14,'P13',false]])
   assert.equal(b.view('skate','p3').near,undefined);for(let i=0;i<13;i++)b.put('kala','f'+i,'F',5,i);assert.deepEqual(b.view('kala','f12').near.map(r=>r.rank),[11,12,13],'ties go by time')
-  const {played,others,idle}=ranked(a);assert.deepEqual(played,['tunnel','skate']);assert.deepEqual(others,[]);assert.equal(idle.length,Object.keys(games).length-2)
+  const {played,others,idle}=ranked(a);assert.deepEqual(played,['tunnel','skate']);assert.deepEqual(others,[]);assert.equal(idle.length,Object.keys(games).length-2+Object.keys(boards).length)
   for(const k of Object.keys(games)){const [sign,name]=signOf(k);assert.ok(name.length<=16,name);assert.match(readFileSync(new URL('../public/phone-ui.js',import.meta.url),'utf8'),new RegExp('\\b'+sign+":'M"),sign)}
+})
+
+test('B2439 among those one knows: only they stand in the table, in its order',()=>{
+  const b=scoreBook()
+  for(const [u,v] of [['a',10],['b',30],['c',20]])b.put('skate',u,u.toUpperCase(),v,v)
+  assert.deepEqual(b.view('skate','a',['a','c']).mates,[{name:'C',value:20},{name:'A',value:10,you:true}])
+  assert.equal(b.view('skate','a').mates,undefined)
+})
+test('B2439 the rich, the streets, the investors and the mental arithmetic come as boards; one that fails leaves the rest',()=>{
+  const w={rich:{view:()=>({at:1,count:2,rows:[{n:1,name:'Mari',sum:900},{n:2,name:'Ott',sum:5,me:true}],mine:{n:2,sum:5}})},
+    explorer:{board:()=>{throw Error('no map')}},bourse:{more:{board:()=>({on:false,part:0,place:0,of:1,top:[{name:'Ott',part:.125,me:true}]})}},
+    contest:mathContest()}
+  const g=glance(w,'u',Date.now())
+  assert.deepEqual(Object.keys(g),['rich','invest']);assert.deepEqual(g.rich,{n:2,first:{name:'Mari',value:900},mine:{value:5,rank:2}})
+  assert.equal(g.invest.mine,undefined);assert.equal(shown('invest',g.invest.first.value),'+12,5 %');assert.equal(shown('rich',900),'€900')
+  assert.deepEqual(other(w,'streets','u',0),{});assert.deepEqual(other(w,'toString','u',0),{})
+  assert.deepEqual(Object.keys(boards).sort(),[...kinds].sort(),'the page and the server know the same ones')
+  for(const k of kinds)assert.ok(signOf(k)[1]===titleOf(k),k)
+})
+test('B2439 whom one knows: the crew, the party and who is in the game',()=>{
+  const w={crews:{mine:()=>({crew:4}),members:id=>id===4?[{who:'u'},{who:'c'}]:[]},parties:{of:()=>({members:new Map([['p',{}]])})},peers:new Map([[1,{uid:'o'}],[2,{uid:'old',stale:true}]])}
+  assert.deepEqual(known(w,{uid:'u'}).sort(),['c','o','p','u']);assert.deepEqual(known({},{uid:'u'}),['u'])
 })

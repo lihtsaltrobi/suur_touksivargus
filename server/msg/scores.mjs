@@ -1,6 +1,7 @@
 // B966: {scores:{put:{game,value}}} records a minigame result of this identity, {scores:{get:game}} a board,
 // {scores:{firsts:true}} the leaders of all games. A game with seasons also wants the season the page plays: put:{game,value,season}. A new leader is told to everyone, for the doors' labels.
 import {games,seasonOf} from '../../public/scores-rules.js'
+import {other,glance,known} from '../other-boards.mjs' // B2439
 
 const LOOKS=8
 export const scoresField={
@@ -31,8 +32,8 @@ export const scoresField={
       if(r.first)w.all({scores:{firsts:book.firsts()}})
       return
     }
-    if(typeof o.get==='string'){const r=book.view(o.get,p.uid);if(r.game)w.send(s,{scores:r});return}
-    if(o.all===true)return void w.send(s,{scores:{all:book.all(p.uid)}})
+    if(typeof o.get==='string'){const r=Object.hasOwn(games,o.get)?book.view(o.get,p.uid,known(w,p)):other(w,o.get,p.uid,now);if(r.game)w.send(s,{scores:r});return}
+    if(o.all===true)return void w.send(s,{scores:{all:{...book.all(p.uid),...glance(w,p.uid,now)}}})
     if(o.firsts===true)w.send(s,{scores:{firsts:book.firsts()}})
   }
 }

@@ -285,7 +285,7 @@ export function moreStore(db,i,{now:opened=Date.now()}={}){
   let counted=0,tidied=0
   const said=[]
   return {
-    fundTrade,fundPage,buyBond,ask,vote,join,sums,
+    fundTrade,fundPage,buyBond,ask,vote,join,sums,board,
     prices:()=>({[fundId]:fundCents()}),
     // Every half minute, after the prices have moved. Returns the stories for the paper; what players are told waits for told(). Each part is a write of its
     // own, so that one which fails holds nothing else back.

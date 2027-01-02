@@ -35,17 +35,28 @@ export const games={
   'rekka-terve':{name:'Rekkajuht · tervet vedu järjest',unit:'n',min:1,max:1e6,server:true},
   kohver:{name:'30 päeva kohvriga',unit:'eur',min:1,max:1e9,server:true} // B2117: played by the server (server/kohver.mjs)
 }
+// B2439: the comparisons that are no minigame: each has its own app (app, or the list of the rich) and its own rules; the server hands them on
+// as boards like the others (server/other-boards.mjs).
+export const others={
+  rich:{name:'Rikkamad',unit:'eur',note:'Kogu vara kokku.'},
+  streets:{name:'Avastajad',unit:'n',app:'explorer',note:'Mitmel tänaval on käidud.'},
+  invest:{name:'Investorid',unit:'pct',app:'bourse',note:'Kasum protsentides. Tabelisse saab, kes Börsi äpis liitub.'},
+  math:{name:'Peastarvutus',unit:'p',app:'math',note:'Selle nädala parimad. Võitja saab Prangli maja.'}
+}
+const about=game=>games[game]||others[game]
+export const titleOf=game=>about(game)?.name||game
 // B2437: how a game is drawn on the boards' first page: its sign and its short name.
 const signs={tehvandi:['ski','Tehvandi'],'race-ovaal':['car','Ovaal'],'race-sadam':['car','Sadama ring'],'race-kopli':['car','Kopli kiirrada'],tunnel:['car','Tunnel'],arena:['weapon','Depot 62'],
   skate:['medal','Rulahoov'],varvitehas:['drop','Värvitehas'],raudkoridor:['weapon','Raudkoridor'],'run-park':['run','Hirvepark'],'run-run':['run','Vana jooks'],'run-scooter':['run','Vana tõuks'],
   'gym-squat':['gym','Kükk'],'gym-bench':['gym','Rinnalt'],'gym-curl':['gym','Biitseps'],'gym-run':['gym','Jooksulint'],'blocks-streak':['medal','Klotsisõda'],eksam:['math','Viimane eksam'],
-  singalong:['medal','Ühislaul'],rap:['medal','Räpilahing'],tiibvari:['heli','Tiibvari'],kala:['fish','Suurim kala'],'rekka-km':['route','Rekka km'],'rekka-terve':['route','Terved veod'],kohver:['work','Kohver']}
-export const signOf=game=>signs[game]||['medal',games[game].name]
+  singalong:['medal','Ühislaul'],rap:['medal','Räpilahing'],tiibvari:['heli','Tiibvari'],kala:['fish','Suurim kala'],'rekka-km':['route','Rekka km'],'rekka-terve':['route','Terved veod'],kohver:['work','Kohver'],
+  rich:['coin','Rikkamad'],streets:['towns','Avastajad'],invest:['bourse','Investorid'],math:['math','Peastarvutus']}
+export const signOf=game=>signs[game]||['medal',titleOf(game)]
 // The order of the first page. all: {game: {n, first, mine}} of the server. Those one has played come first, the best place before the
 // others; then those somebody leads; idle are the games nobody has played yet. Pure.
 export function ranked(all){
   const ks=Object.keys(games),played=ks.filter(k=>all[k]?.mine).sort((a,b)=>all[a].mine.rank-all[b].mine.rank||all[b].n-all[a].n)
-  return {played,others:ks.filter(k=>all[k]&&!all[k].mine).sort((a,b)=>all[b].n-all[a].n),idle:ks.filter(k=>!all[k])}
+  return {life:Object.keys(others).filter(k=>all[k]),played,others:ks.filter(k=>all[k]&&!all[k].mine).sort((a,b)=>all[b].n-all[a].n),idle:[...Object.keys(others),...ks].filter(k=>!all[k])}
 }
 export const board={size:10,gap:1000,name:24}
 // Under which name the server's table keeps a game's rows, this season's or an earlier one's (0: there is none). The first
@@ -58,7 +69,7 @@ export const fair=(game,value)=>Object.hasOwn(games,game)&&Number.isFinite(value
 export const beats=(game,a,b)=>b==null||!Number.isFinite(b)||(games[game]?.low?a<b:a>b)
 // A value as the player reads it.
 export function shown(game,v){
-  const u=games[game]?.unit,comma=t=>String(t).replace('.',',')
+  const u=about(game)?.unit,comma=t=>String(t).replace('.',',')
   if(u==='ms'){const t=Math.round(v/100),m=Math.floor(t/600),s=(t%600)/10;return m+':'+comma(s.toFixed(1).padStart(4,'0'))}
   if(u==='s')return comma((Math.round(v*10)/10).toFixed(1))+' s'
   if(u==='kg')return comma((Math.round(v*100)/100).toFixed(2))+' kg'
@@ -66,6 +77,7 @@ export function shown(game,v){
   if(u==='km')return Math.round(v).toLocaleString('et-EE')+' km'
   if(u==='n')return String(Math.round(v))
   if(u==='eur')return '€'+Math.round(v).toLocaleString('et-EE')
+  if(u==='pct')return (v>0?'+':'')+comma((Math.round(v*10)/10).toFixed(1))+' %'
   if(u==='%')return Math.round(v)+' %'
   return Math.round(v)+' p'
 }

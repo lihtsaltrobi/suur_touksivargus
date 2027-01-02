@@ -33,13 +33,16 @@ export function scoreBook(path=':memory:'){
     const of=(q,n)=>({rank:n,name:q.name,value:q.value}),up=above[low].all(key,who,r.value,r.value,r.at).reverse(),down=below[low].all(key,who,r.value,r.value,r.at)
     return [...up.map((q,i)=>of(q,rank-up.length+i)),{...of(r,rank),you:true},...down.map(q=>of(q,rank+1))]
   }
+  // B2439: the same among those one knows (other-boards.mjs known()).
+  const some=Object.fromEntries([true,false].map(low=>[low,db.prepare(`SELECT who,name,value FROM scores WHERE game=? AND who IN (SELECT value FROM json_each(?)) ORDER BY value ${low?'ASC':'DESC'},at ASC LIMIT ${board.size}`)]))
+  const mates=(game,who,known)=>some[!!games[game].low].all(keyOf(game),JSON.stringify(known)).map(r=>({name:r.name,value:r.value,...r.who===who&&{you:true}}))
   const many=db.prepare('SELECT COUNT(*) AS n FROM scores WHERE game=?')
   // This season's board, and in past the season's before it.
-  function view(game,who){
+  function view(game,who,known){
     if(!Object.hasOwn(games,game))return {}
     const season=seasonOf(game)
     const by=who&&near(game,who)
-    return {game,...table(game,who,season),...by&&{near:by},...season>1&&{past:table(game,who,season-1)}}
+    return {game,...table(game,who,season),...by&&{near:by},...known&&{mates:mates(game,who,known)},...season>1&&{past:table(game,who,season-1)}}
   }
   const named=db.prepare('SELECT name FROM scores WHERE who=? ORDER BY at DESC LIMIT 1') // B2227: for one whose look is forgotten
   return {
