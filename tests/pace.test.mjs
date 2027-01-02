@@ -30,3 +30,7 @@ test('the server keeps the last reports, one per visit in twenty seconds, withou
   for(let i=0;i<kept+20;i++)pace.pace({pace:{fps:9}},{now:at,c:{},w})
   assert.equal(list().length,kept)
 })
+test('B2456 a report tells how long plain stand-ins were seen after the start, and only a sensible number', () => {
+  assert.equal(clean({fps:60,plain:31.26}).plain,31.3)
+  assert.equal(clean({fps:60,plain:-1}).plain,undefined)
+})

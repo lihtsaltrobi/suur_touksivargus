@@ -30,7 +30,7 @@ export function card(name){
 const cards=['tarkvara','nvidia','intel','apple','adreno','mali','amd','muu','teadmata']
 // Field: [smallest, largest]. Anything else in a report is dropped.
 const limits={fps:[0,400],ms:[0,1000],slow:[0,1000],worst:[0,1000],long:[0,600],cpu:[0,1000],sharp:[0,4],w:[0,9000],h:[0,9000],dpr:[0,8],
-  froze:[0,600],lag:[0,60000],made:[0,1000],calls:[0,1e5],tri:[0,1e8],tex:[0,1e5],geo:[0,1e6],heap:[0,1e5],cores:[0,512],near:[0,64],x:[-3e5,3e5],z:[-3e5,3e5],room:[0,1],gpu:[0,3],bad:[0,1e4],passed:[0,7200],lost:[0,1]} // gpu: 3 drawn by our own renderer on WebGL2, 2 on WebGPU, 1 by three.js's on WebGPU, 0 with WebGL; bad: how many of our own renderer's programs the card refused
+  froze:[0,600],lag:[0,60000],made:[0,1000],calls:[0,1e5],tri:[0,1e8],tex:[0,1e5],geo:[0,1e6],heap:[0,1e5],cores:[0,512],near:[0,64],x:[-3e5,3e5],z:[-3e5,3e5],room:[0,1],gpu:[0,3],bad:[0,1e4],plain:[0,36000],passed:[0,7200],lost:[0,1]} // gpu: 3 drawn by our own renderer on WebGL2, 2 on WebGPU, 1 by three.js's on WebGPU, 0 with WebGL; bad: how many of our own renderer's programs the card refused
 export function clean(report){
   if(!report||typeof report!=='object')return null
   const out={}
