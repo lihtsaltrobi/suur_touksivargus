@@ -15,6 +15,8 @@ import {doorSide} from './exit-rules.js'
 import {doorOn,foresee,ahead,hasDoors} from './car-doors.js'
 import {sitOf} from './car-pieces-rules.js'
 import {pane} from './glass-rules.js'
+import {drawable} from './precompile.js'
+import {renderer} from './game.js'
 
 // Short acted scenes: getting in and out, lifting a
 // crate, spraying, climbing and stepping into a marker. Every client works most
@@ -92,7 +94,12 @@ export function doorAt(o,q,side,rear=null){
   let leaf=null
   return {swing(u){if(u>.002||leaf)(leaf??=carDoor(o,q,side,rear??undefined)).swing(u)},end(){if(leaf)dispose(leaf.g);leaf=null}}
 }
-export const soonOpen=(o,q)=>foresee(o,coachOf(q)||q.ride,doorFor(q))
+export function soonOpen(o,q){
+  foresee(o,coachOf(q)||q.ride,doorFor(q))
+  // A car in somebody's hands is drawn by itself, a parked one (arrival-fade.js) or one of the traffic otherwise: that program is made now,
+  // or the car would be gone from the picture just as they get in.
+  const pairs=[];o.traverse(m=>{if(m.isMesh&&m.material?.isMaterial)pairs.push([m,m.material.like||m.material])});if(renderer)drawable(pairs)
+}
 // Somebody sits: the legs before them, the hands at the wheel or on their knees.
 export function seated(f,u,hands=1.15){
   const j=f.userData.joints

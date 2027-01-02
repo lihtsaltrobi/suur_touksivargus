@@ -7,7 +7,6 @@ import {blocked,carAt,reaching} from './carjack.js'
 import {hulls} from './thing-rules.js'
 import {getIn} from './rides.js'
 import {enclosed} from './physics.js'
-import {drawable} from './precompile.js'
 import {sharedList} from './shared-list.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
@@ -45,10 +44,7 @@ export function board(v){
 function forget(id,at,n=5){if(net.state[key(id)]?.by===net.id&&net.state[key(id)].at===at)net.change({[key(id)]:null},null,()=>{if(n>1)setTimeout(()=>forget(id,at,n-1),150)})}
 function scene(o){
   const v=net.state['ride:'+o.id]||G.rides.find(v=>v.id===o.id)||o,view=viewOf(v),size=hulls[o.type].size,d=B.fit(doorFor(view),size),way=R.wayTo(R.toLocal(o,{x:o.from[0],z:o.from[1]}),d,o.side,size)
-  const s={o,view,d,way,T:B.timesOf(way),on:null,leaf:null,u:0};scenes.set(o.id,s);waking()
-  // Somebody's car is drawn otherwise than a parked one (arrival-fade.js): that is made now, or the car would be gone while the driver makes it.
-  const pairs=[];G.parked.get(o.id)?.traverse(m=>{if(m.isMesh&&m.material?.like)pairs.push([m,m.material.like])});if(pairs.length)drawable(pairs)
-  return s
+  const s={o,view,d,way,T:B.timesOf(way),on:null,leaf:null,u:0};scenes.set(o.id,s);waking();return s
 }
 function drop(text){
   if(!own)return

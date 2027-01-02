@@ -65,6 +65,8 @@ export function taker(t,T,way,side){
   const on=along(way,smooth(t,0,T.walk)),walking=t<T.walk-.02,face=side*Math.PI/2
   let {x,z}=on,a=walking&&Math.hypot(on.dx,on.dz)>.05?headingOf(on.dx,on.dz):face
   a=face+wrap(a-face)*(1-smooth(t,T.walk-.22,T.walk))
+  // The door open, they turn from its handle to the seat and who is in it.
+  a+=wrap(headingOf(-side,-.75)-face)*smooth(t,T.open+.1,T.opened+.1)
   const act=T.pull??T.shove,pull=T.pull?smooth(t,T.pull-.12,T.pull+.1)*(1-smooth(t,T.out-.1,T.out+.05)):0,grip=act?smooth(t,T.grip-.1,T.grip)*(1-smooth(t,act+.1,act+.3)):0
   // Pushed back: off the door, and onto the back foot.
   const back=T.shove?smooth(t,T.shove,T.shove+.3):0
