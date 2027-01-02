@@ -23,8 +23,13 @@ function standing(t,stop,solid){
   // B1813: the platform is one plane over the rails with ramps and stairs (platform-rules.js), what stands on it on that plane.
   const {x,z,label,a}=stop,deck=stop!==stops[0]&&t.decks?.find(d=>d.id===stop.name),y=deck?topAt(deck,0):t.height(x,z),g=group(t.g,x,y,z,a)
   if(deck){platforms(t,[deck]);station(t,g,stop,deck,solid)}
-  board(g,label,0,3.97,-2.14,4.1,.78,'#172233','#ffffff',{post:'',wood:0x172233})
-  if(stop.halt||!second.includes(stop))board(g,'RONG',0,4.72,-2.14,2.27,.6,'#ff681e','#172233',{post:'',wood:0x172233}) // B1875: fast travel is at the first platform; B2160: at a halt at both
+  // B2444: a post on the platform; its name is on the shelter and at both ends, and where there is no platform on the post too.
+  const call=stop.halt||!second.includes(stop)
+  if(call||!deck){
+    if(call)board(g,'RONG',2.2,3.05,0,1.5,.42,'#ff681e','#172233',{post:'one',wood:0x3c4a57})
+    if(!deck)board(g,label,2.2,call?2.48:3.05,0,2.4,.46,'#172233','#ffffff',{post:'one',wood:0x3c4a57})
+    const [X,Z]=toWorld({x,z,a},2.2,-.08);t.solids.push(solid(X,Z,.14,.14,y+3.2,a))
+  }
 }
 
 // A shelter with the station name, name boards at both platform ends and, where OSM maps a
