@@ -59,6 +59,7 @@ const other={
   'varbola-court-rules.js':[3,'the court, its lines and the parked cars'],
   'vilks-art.js':[1,'the barrier'],
   'waste-firm-street.js':[2,'the way of a lorry and how it leans on a slope'],
+  'bus-take.js':[1,'how far down the camera looks'],
   'yard-rules.js':[1,'the wall of the hall'],
   'zurr-rules.js':[1,'how far round the ring one has walked'],'zurr-art.js':[1,'the straw pressed down along the ring'],
   'vosu.js':[2,'the hand with the ball and the test cameras'],

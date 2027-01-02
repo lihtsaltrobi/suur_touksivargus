@@ -16,7 +16,7 @@ test('a grade of nothing changes nothing, and the corners alone are dark',()=>{
 })
 test('the page lays nothing over the picture where the last pass does it',()=>{
   assert.match(read('grading.js'),/if\(finishing\(\)\)/);assert.match(read('vignette.js'),/if\(finishing\(\)\)/)
-  assert.match(read('finish.js'),/if\(!isWebGPU\(renderer\)\)return\n  begin\(\)/)
+  assert.match(read('finish.js'),/if\(!isWebGPU\(renderer\)\)return\r?\n  begin\(\)/)
 })
 test('the flare\'s round patches fade as the page\'s gradient does, and a lorry\'s mirror is turned in the pass',()=>{
   const r=Math.SQRT1_2;assert.ok(near(patch(0),1)&&near(patch(.35*r),.35)&&near(patch(.7*r),0)&&patch(1)===0)

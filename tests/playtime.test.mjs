@@ -69,7 +69,7 @@ test('the words, and nothing that pays reads the time',()=>{
   const readers=[];for(const d of ['public','server','server/msg'])for(const f of readdirSync(new URL('../'+d+'/',import.meta.url)))if(/\.m?js$/.test(f)&&/playtime(-rules)?\.m?js'/.test(readFileSync(new URL('../'+d+'/'+f,import.meta.url),'utf8')))readers.push(f)
   assert.deepEqual([...new Set(readers)].sort(),['costs.mjs','mina.js','playtime.mjs','rich-list.js'],'costs.mjs only shares who is there')
 })
-test('on a real server: two pages count once, an idle one not at all, a lying one no faster than the clock, and a restart forgets nothing',{timeout:120000},async t=>{
+test('on a real server: two pages count once, an idle one not at all, a lying one no faster than the clock, and a restart forgets nothing',{timeout:120000,skip:process.platform==='win32'&&'Windows kills without a signal the server could hear'},async t=>{
   const dir=mkdtempSync(join(tmpdir(),'playtime-')),env={...process.env,GRAFFITI_DB:join(dir,'g.sqlite'),APARTMENT_DB:':memory:',HOST:'127.0.0.1',PORT:'0',OFFLINE:'1',AWAY_MS:''};let server,port
   const serve=async()=>{server=spawn(process.execPath,['server.mjs'],{cwd:new URL('..',import.meta.url),windowsHide:true,env,stdio:['ignore','pipe','ignore']});port=await serverPort(server)}
   const stop=async()=>{const gone=once(server,'exit');server.kill();await gone}

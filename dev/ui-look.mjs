@@ -2,7 +2,7 @@
 // [windows (the first one is the picture on the sheet), name, one reason]. The first LARGE stand on the sheet for both screens.
 export const LARGE=5
 export const look=[
-  [['kaart','kaart-siht','kaart-missioonid','kaart-alguskaart'],'Suur kaart','26 mängu loend katab kolmandiku kaardist. Telefonis on kaardi kiri 6 px. „Order taxi“ on inglise keeles.'],
+  [['kaart','kaart-siht','kaart-missioonid','kaart-alguskaart','kaart-poed'],'Suur kaart','26 mängu loend katab kolmandiku kaardist. Telefonis on kaardi kiri 6 px. „Order taxi“ on inglise keeles.'],
   [['login-3','login','login-2','login-koht'],'Sisselogimine','Kõik valikud korraga ees: telefonis 30 nuppu 56-st on näpule liiga väikesed ja vorm katab tegelase.'],
   [['hud-jaht','hud-jalgsi','hud-auto','missioon','busted','ko'],'Mänguvaade','Kaheksa kasti korraga, väikseim kiri 9 px, eesti ja inglise keel segamini („Free roam“, „in sight“, „Ride Bolt“).'],
   [['menu'],'Menüü','Emotikonid ühesugustes kastides hägusa pildi ees. Miski ei ütle, mis on tähtis, ja mäng kaob ära.'],
@@ -13,7 +13,7 @@ export const look=[
   [['sahver'],'Köök','Pikk punane loend sellest, mida pole.'],
   [['raudkoridor'],'Raudkoridor','Kiri on telefonis loetamatult väike.'],
   [['skoorike'],'Skoorike','9,6 px kiri aknas, kus ruumi on küll.'],
-  [['statistika'],'Statistika','Paljas tabel nullidega: ei ühtki pilti ega saavutust.'],
+  [['statistika','mina-taidetud','mina-tee','mina-raha','mina-kogud','mina-teod','mina-aeg'],'Mina','B2412: tegelane keskel, üks suur arv ja ribad; enne oli paljas tabel nullidega.'],
   [['relvapood'],'Relvapood','Relvi ei näe, ainult nimed ja hallid nupud.'],
   [['app-vilks'],'Telefon: Vilks','Valge kiri heledal videol, 10 px.'],
   [['viga'],'Vea teatamine','Tehnilised read võtavad rohkem ruumi kui küsimus.'],
@@ -35,7 +35,8 @@ export const look=[
   [['vurr','vurr-kopter'],'Kopteriõue aken','B2344: ühisosadest nagu salongis; valitud kopter ise seisab akna kõrval, ost ja proovilend kohe värvi all.'],
   [['varvas','varvas-paat','varvas-jaht'],'Paadikai aken','B2345: sama aken mis kopteriõuel; valitud paat või jaht ise on akna kõrval vee peal.'],
   [['kassa'],'Kasiino kassa','B2070: ühisosadest, üks kuldne nupp, žetoonid pildina.'],
-  [['seaded','seaded-heli','seaded-kaamera','seaded-juhtimine','seaded-pult','seaded-klahvid'],'Seaded','B2040: kuus sakki, üks rida üks seade. Eeskuju teistele akendele.'],
+  [['seaded','seaded-mang','seaded-heli','seaded-kaamera','seaded-juhtimine','seaded-pult','seaded-klahvid'],'Seaded','B2040: kuus sakki, üks rida üks seade. Eeskuju teistele akendele.'],
+  [['app-proovi','app-proovi-ryhm','app-proovi-asi'],'Mida proovida','B2457: rühmad, linnukesed ja üks nupp, mis paneb koha sihiks.'],
   [['app-home'],'Telefon käes','Oma nägu ja elus käsi. Ainult ikoonide nimed on 10 px.'],
   [['heldur','salavedu','varjupaik'],'Hinne, salakaup, varjupaik','B2361: read ja nupud ühisosadest.'],
   [['ong-viska','ong','ong-naks','kala','teene-pilt','teene-redel','punktilend','punktilend-kaart','linnajooks-kaart','hadaohuteade','mang-laul','mang-trenn'],'Mängu mõõdikud ja tulemused','B2361: üks kaldus pind, üks suur sõna, värv ütleb, mis on hea.'],

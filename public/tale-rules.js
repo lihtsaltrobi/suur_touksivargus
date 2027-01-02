@@ -27,7 +27,7 @@ const kusti=by('kolga',-6,7),jaan={x:-5113.5,z:594},miina=by('sassi',3,9.5)
 const isle=id=>({start:at(island[id].at,30),legs:island[id].points.map(q=>at(q,q.r+15))})
 export const tales={
   vargamae:{title:'Vargamäe',minutes:3.5,afar:true,inside:30,least:[5,5],start:at(V.quarrel.andres,130),legs:[at(V.at(V.ditch,100),95,{secs:60}),at(V.court,14)]},
-  udunefoto:{title:'Udune foto',minutes:15.5,afar:true,least:[0,0],start:at(Z.stop,40),
+  udunefoto:{title:'Udune foto',minutes:16.5,afar:true,least:[0,0],start:at(Z.stop,40),
     legs:[at(Z.photo,16),at(Z.ring,22,{secs:12}),at(Z.silo,30,{secs:4}),at(Z.table,40),at(Z.cellar,45),at(Z.yard,50),at(Z.ship,40,{secs:stand.need/stand.rate})]},
   hobusevaras:{title:'Hobusevaras',minutes:3,afar:true,least:[30,30],start:at(H.client,16),legs:[at(H.stall,34,{secs:2}),at(H.client,16)]},
   kutse:{title:'Ootamatu kutse',minutes:2.5,afar:true,least:[35,35],legs:[{points:K.sticks,r:10},at(K.fire,10),at(K.tent,10),at(K.spring,11),at(K.post,10),at(K.checkpoint,12)]},

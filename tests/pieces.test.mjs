@@ -23,7 +23,7 @@ let n=0;const key=()=>'key-0000-'+(++n)
 const layoutOf=(keys,aside=[])=>({...fresh(),items:keys,aside:aside.map(t=>({t,r:0,x:0,z:0,...['wall','top'].includes(catalog[t].at)?{y:1}:{}}))})
 const sumOf=items=>Object.entries(items).reduce((s,[t,n])=>s+n*priceOf(t),0)
 const purse=st=>st.cash+(st.bank?.balance||0)
-const dirs=[];process.on('exit',()=>{for(const d of dirs)rmSync(d,{recursive:true,force:true})})
+const dirs=[];process.on('exit',()=>{for(const d of dirs)try{rmSync(d,{recursive:true,force:true})}catch{/* Windows holds an open database's file */}})
 function world(){
   const dir=mkdtempSync(join(existsSync('/dev/shm')?'/dev/shm':tmpdir(),'touks-')),file=join(dir,'g.db'),money=moneyStore(file,{},true),pieces=piecesStore(file,money),flats=apartments(':memory:');flats.with(pieces)
   dirs.push(dir);return {file,money,pieces,flats,homes:estateStore(file,money,pieces)}

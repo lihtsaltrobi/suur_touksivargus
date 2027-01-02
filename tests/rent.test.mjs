@@ -20,7 +20,7 @@ import {rentField,rentTick} from '../server/msg/rent.mjs'
 import {estate as estateField} from '../server/msg/estate.mjs'
 
 const T0=Date.UTC(2027,2,1,8),dirs=[],home='ehitajate',spare='paide',l=byId[home]
-after(()=>{for(const d of dirs)rmSync(d,{recursive:true})})
+after(()=>{for(const d of dirs)try{rmSync(d,{recursive:true})}catch{/* Windows holds an open database's file */}})
 let marks=0
 const key=()=>'rent-test-'+String(++marks).padStart(4,'0')
 // A player 'mari' with money and homes; act throws nothing: it gives what the page would get.

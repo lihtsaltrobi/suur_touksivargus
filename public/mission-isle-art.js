@@ -15,6 +15,7 @@ import {shut} from './question.js'
 import * as sound from './sound.js'
 import {G,p,net,ui,w,pad,camera,scene,down,outside,distance,floor,onFrame,testApi} from './game.js'
 import {turned} from './mind-rules.js'
+import {setHead} from './head-turn-rules.js'
 import {board as onPost} from './boards.js'
 const FAR=220
 
@@ -117,9 +118,9 @@ function crewOf({d,def}){
         seated(j,i+3,time);j.arms[1].rotation.set(.38,0,.1);j.forearms[1].rotation.set(.85,0,0) // nobody here eats: a hand at the face means something
         q.g.position.y=SIT
         if(on===q.who&&lies)nose(j,time)
-        if(mood==='glad'){j.arms[0].rotation.set(2.7,0,-.25);j.forearms[0].rotation.set(.25,0,0);j.head.rotation.x=.18*Math.sin(time*9)*k} // a hand up: right you are
-        else if(mood==='laugh'){q.g.position.y+=.05*Math.abs(Math.sin(time*15+i))*k;j.body.rotation.x=-.16*k+.06*Math.sin(time*15+i)*k;j.head.rotation.x=.35*k} // they laugh, all of them
-        else j.head.rotation.x=0
+        if(mood==='glad'){j.arms[0].rotation.set(2.7,0,-.25);j.forearms[0].rotation.set(.25,0,0);setHead(j.head,0,.18*Math.sin(time*9)*k)} // a hand up: right you are
+        else if(mood==='laugh'){q.g.position.y+=.05*Math.abs(Math.sin(time*15+i))*k;j.body.rotation.x=-.16*k+.06*Math.sin(time*15+i)*k;setHead(j.head,0,.35*k)} // they laugh, all of them
+        else setHead(j.head,0,0)
       }
     },
     clear(){dispose(bed)}

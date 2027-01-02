@@ -26,7 +26,7 @@ test('shared points stay shared',()=>{
 })
 test('the worker writes every answer down, the page has it whole before anyone reads it',()=>{
   const text=f=>readFileSync(new URL('../public/'+f,import.meta.url),'utf8')
-  const w=text('tile-worker.js');assert.equal(w.match(/self\.postMessage\(/g).length,3,'only in answer()')
+  const w=text('tile-worker.js');assert.equal(w.match(/self\.postMessage\(/g).length,5,'in answer(), and the far country\'s squares, which are plain lists of numbers (B2422)')
   assert.ok(text('tile-pool.js').includes('m.tape=null;m.data=data;p.resolve(m)'))
 })
 test('all that a message may hold comes over as it was; what holds itself is left to the browser',()=>{

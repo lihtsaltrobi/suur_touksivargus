@@ -15,6 +15,7 @@ import {onLine} from './mission-firm.js'
 import {alongWay} from './mission-isle.js'
 import {turned} from './mind-rules.js'
 import {headingOf} from './facing.js'
+import {setHead} from './head-turn-rules.js'
 import {daylightAt} from './clock.js'
 import * as sound from './sound.js'
 import {G,p,net,ui,town,outside,distance,floor,testApi} from './game.js'
@@ -63,7 +64,7 @@ function crawl(q,o,dt,tall){
   q.bent=true;b.rotation.x=-1.32*k;b.position.y=.44*k;b.position.z=1.05*k
   const j=q.j,w=q.way*4.2,a=l>.002?1:0,s=Math.sin(w)*a
   for(let i=0;i<2;i++){const d=i?1:-1;j.legs[i].rotation.x=(1.3+.34*s*d)*k;j.shins[i].rotation.x=-1.45*k;j.arms[i].rotation.x=(1.36-.36*s*d)*k;j.forearms[i].rotation.x=.08*k}
-  if(j.head)j.head.rotation.x=(l<.002&&Math.sin(q.way+performance.now()/900)>.2?.15:.95)*k
+  if(j.head)setHead(j.head,0,(l<.002&&Math.sin(q.way+performance.now()/900)>.2?.15:.95)*k)
 }
 
 const sees=new Map() // the spots of suspicion, by the part
@@ -175,7 +176,7 @@ export const flockArts={
   }
 }
 let tide=null
-const strip=(o,q)=>{dispose(q.back);dispose(q.cap);if(q.bent){const b=o.body||o;b.rotation.x=0;b.position.y=0;b.position.z=0;for(const l of [...q.j.legs,...q.j.shins,...q.j.arms,...q.j.forearms])l.rotation.x=0;if(q.j.head)q.j.head.rotation.x=0}}
+const strip=(o,q)=>{dispose(q.back);dispose(q.cap);if(q.bent){const b=o.body||o;b.rotation.x=0;b.position.y=0;b.position.z=0;for(const l of [...q.j.legs,...q.j.shins,...q.j.arms,...q.j.forearms])l.rotation.x=0;if(q.j.head)setHead(q.j.head,0,0)}}
 
 // ---- The words.
 const nextWash=(d,l)=>d.washes.find(w=>w.m+w.w/2>l)

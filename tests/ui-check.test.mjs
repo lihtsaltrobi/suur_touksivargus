@@ -9,7 +9,7 @@ import {look} from '../dev/ui-look.mjs'
 
 const files=sources(),css=files['window.css'],known=palette(css.replace(/;/g,';\n'))
 test('no window has more small letters, low buttons, colours, corners or blur of its own than on 28.12.2026',()=>{
-  const text=readFileSync(oldFile,'utf8'),old=JSON.parse(text),{worse,better}=compare(scan(files),old),say=l=>l.map(([w,k,a,b])=>`${w} ${k}: ${a}, allowed ${b}`).join('\n')
+  const text=readFileSync(oldFile,'utf8').replace(/\r\n/g,'\n'),old=JSON.parse(text),{worse,better}=compare(scan(files),old),say=l=>l.map(([w,k,a,b])=>`${w} ${k}: ${a}, allowed ${b}`).join('\n')
   assert.equal(worse.length,0,'Use the parts of public/window-ui.js and the colours of public/window.css (docs/ui.md); `node dev/ui-check.mjs` lists these:\n'+say(worse))
   assert.equal(better.length,0,'Good, fewer than before. Make the list shorter with `node dev/ui-check.mjs --write`:\n'+say(better))
   assert.equal(text,written(old),'dev/ui-old.json is written by the tool')

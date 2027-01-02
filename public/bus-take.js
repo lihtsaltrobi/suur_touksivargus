@@ -173,7 +173,7 @@ function homeward(s,t){
   const d=s.driver,{T}=s;if(!d.fig||d.fig.userData.laid||!d.fig.parent)return false
   if(!d.home){const l=toLocal(s.o,d.fig.position),out=B.driver(T.out,T);if(d.free)callBack(d.fig);d.home={t,l,out,walk:d.free?Math.hypot(l.x-out.x,l.z-out.z)/2:0,u:d.free?T.out:Math.min(t,T.out)}}
   const {l,out,walk,u}=d.home,e=t-d.home.t,f=d.fig
-  if(e<walk){const k=e/walk;put(s,f,{x:l.x+(out.x-l.x)*k,z:l.z+(out.z-l.z)*k,y:0,a:Math.atan2(-(out.x-l.x),-(out.z-l.z))})}
+  if(e<walk){const k=e/walk;put(s,f,{x:l.x+(out.x-l.x)*k,z:l.z+(out.z-l.z)*k,y:0,a:headingOf(out.x-l.x,out.z-l.z)})}
   else{const back=u-(e-walk);if(back<=T.pull){dispose(f);d.fig=null;return false}const at=B.driver(back,T);put(s,f,{...at,a:at.a+Math.PI*(1-at.sit)})}
   stepNpc(f,now()/1000);return true
 }
@@ -268,7 +268,7 @@ onFrame(505.9,dt=>{
   const k=cam.k*cam.k*(3-2*cam.k),e=camera.rotation,c=camera.position,far=7,f=Math.cos(e.x),look={x:c.x-Math.sin(e.y)*f*far,y:c.y+Math.sin(e.x)*far,z:c.z-Math.cos(e.y)*f*far}
   for(const i of ['x','y','z']){c[i]+=(at[i]-c[i])*k;look[i]+=(mid[i]-look[i])*k}
   const dx=look.x-c.x,dy=look.y-c.y,dz=look.z-c.z
-  camera.rotation.set(Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(-dx,-dz),0,'YXZ')
+  camera.rotation.set(Math.atan2(dy,Math.hypot(dx,dz)),headingOf(dx,dz),0,'YXZ')
 })
 
 // ---- At its wheel: the doors, and the one who stayed.
