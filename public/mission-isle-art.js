@@ -15,6 +15,7 @@ import {shut} from './question.js'
 import * as sound from './sound.js'
 import {G,p,net,ui,w,pad,camera,scene,down,outside,distance,floor,onFrame,testApi} from './game.js'
 import {turned} from './mind-rules.js'
+import {board as onPost} from './boards.js'
 const FAR=220
 
 // ---- Things, a line each.
@@ -51,7 +52,7 @@ export const isleThings={
   vanalatern(g){cyl(g,0x8a6a2f,0,.05,0,.36,.1,.36);for(let i=0;i<4;i++)cyl(g,0x8a6a2f,Math.sin(i*1.57+.78)*.14,.28,Math.cos(i*1.57+.78)*.14,.03,.4,.03);cyl(g,0xb7c7bd,0,.28,0,.2,.34,.2);cyl(g,0x8a6a2f,0,.51,0,.36,.08,.36);spire(g,0x8a6a2f,0,.62,0,.28,.18,.28);const h=new T.Mesh(new T.TorusGeometry(.13,.016,6,16),new T.MeshStandardMaterial({color:0x8a6a2f}));h.position.y=.78;g.add(h)},
   // Where the false light stood: a ring of stones, soot, a tripod.
   tulease(g){for(let i=0;i<9;i++)orb(g,i%2?0x7d7f80:0x66686a,Math.sin(i*.7)*.75,.12,Math.cos(i*.7)*.75,.36,.3,.34);cyl(g,0x1d1a18,0,.04,0,1.2,.05,1.2);for(let i=0;i<3;i++){const b=cyl(g,wood,Math.sin(i*2.1)*.34,.95,Math.cos(i*2.1)*.34,.07,1.95,.07);b.rotation.set(-Math.cos(i*2.1)*.35,0,Math.sin(i*2.1)*.35)}},
-  pilet(g){const b=box(g,0xf2c94c,0,.06,0,.5,.02,.26);b.rotation.y=.4;sign(g,'ÕUDNE HIIUMAA',0,.42,0,1,.2,'#20242b','#f2c94c',true)},
+  pilet(g){const b=box(g,0xf2c94c,0,.06,0,.5,.02,.26);b.rotation.y=.4;{const s=sign(b,'ÕUDNE HIIUMAA',0,.0125,0,.46,.2,'#20242b','#f2c94c');s.rotation.x=-Math.PI/2}},
   olipurk(g){cyl(g,0xb23a2f,0,.14,0,.26,.28,.26);cyl(g,0xd7dde0,0,.3,0,.1,.06,.1)},
   jalg(){}, // a trace is what is shown there; it needs no mark of its own
   koiesolm(g){for(let i=0;i<3;i++)cyl(g,0xe8762c,0,.04+i*.06,0,.5-i*.1,.06,.5-i*.1)},
@@ -76,9 +77,9 @@ export const isleThings={
   teine:g=>board(g,'2. KOHT','#e9dcc6','#5a3b00',1.9,'esimest ei nimeta'),
   krahvinna(g){box(g,0xb9b4a6,0,.45,0,1,.9,1);cyl(g,0xd8d4c8,0,1.5,0,.8,1.3,.8);orb(g,0xd8d4c8,0,2.35,0,.5,.6,.5);orb(g,0xc6c1b4,0,2.66,-.03,.56,.3,.5);sign(g,'E. M. S.',0,.5,.51,.8,.3,'#b9b4a6','#2b2620')},
   allee(g){for(const x of [-.9,.9]){cyl(g,0x6b4a2f,x,1.3,0,.34,2.6,.34);for(let i=0;i<6;i++){const a=i*1.05,b=cyl(g,0x7b5839,x+Math.sin(a)*.42,2.8,Math.cos(a)*.42,.1,1,.1);b.rotation.set(Math.cos(a)*.85,0,-Math.sin(a)*.85)}orb(g,0x4b7a3a,x,.12,0,1.3,.4,1.3)}},
-  kraater(g){orb(g,0x4a4340,0,.55,0,1.7,1.4,1.5);orb(g,0x5c534e,.5,.9,.3,.8,.7,.8);for(let i=0;i<3;i++)orb(g,0x2d2826,-.5+i*.45,.75+(i%2)*.3,.62,.3,.28,.16);sign(g,'4 km',0,1.75,0,1,.42,'#20242b','#ffd34d',true)},
+  kraater(g){orb(g,0x4a4340,0,.55,0,1.7,1.4,1.5);orb(g,0x5c534e,.5,.9,.3,.8,.7,.8);for(let i=0;i<3;i++)orb(g,0x2d2826,-.5+i*.45,.75+(i%2)*.3,.62,.3,.28,.16);onPost(g,'4 km',0,2,-1,1,.42,'#20242b','#ffd34d',{post:'one'})},
   merepohi(g){board(g,'MERI','#2f6f8f','#ffffff',1.8,'neljapäeviti');cyl(g,0xd8343a,1.5,.2,.4,.7,.2,.7);cyl(g,0xffffff,1.5,.22,.4,.36,.2,.36)},
-  vanalinn(g){box(g,0x8a6236,0,1.05,0,1.3,2.1,.7);box(g,0x7b5839,-.33,1.05,.37,.6,1.9,.04);box(g,0x7b5839,.33,1.05,.37,.6,1.9,.04);for(const x of [-.08,.08])orb(g,0xc9a13b,x,1.05,.42,.07,.07,.07);sign(g,'TÄHTSAD PABERID',0,2.3,0,1.9,.36,'#f4f1e8','#2b2620',true)},
+  vanalinn(g){box(g,0x8a6236,0,1.05,0,1.3,2.1,.7);box(g,0x7b5839,-.33,1.05,.37,.6,1.9,.04);box(g,0x7b5839,.33,1.05,.37,.6,1.9,.04);for(const x of [-.08,.08])orb(g,0xc9a13b,x,1.05,.42,.07,.07,.07);sign(g,'TÄHTSAD PABERID',0,1.72,.395,1,.2,'#f4efe2','#20242b')},
   kalev(g){for(const [y,c] of [[.25,0x31375a],[.7,0x8a8d96],[1.15,0x7a2f4a]]){const b=cyl(g,c,0,y,0,.46,2,.46);b.rotation.z=Math.PI/2;for(const x of [-1,1]){const e=cyl(g,paper,x,y,0,.16,.06,.16);e.rotation.z=Math.PI/2}}},
   tulelaud(g){cyl(g,dark,0,.9,0,.1,1.8,.1);box(g,0x2b2f33,0,1.95,0,.34,.44,.34);orb(g,0xffd34d,0,1.95,0,.26,.32,.26);const s=halo();s.position.y=1.95;s.scale.setScalar(2.6);g.add(s);sign(g,'?',0,1.1,.07,.5,.5,'#20242b','#ffd34d')}
 }
@@ -100,7 +101,7 @@ function truckOf(v,s,body){
 function crewOf({d,def}){
   const folk=characters(def()),bed=group(outside),men=d.riders.map((who,i)=>{
     const [x,z,a]=seats[i],g=group(bed,x,SIT,z,a),o=figure(g,folk[who].look.index,folk[who].look.profile)
-    return {who,g,o,tag:sign(g,folk[who].name,0,2.05,0,.5+folk[who].name.length*.13,.27,'#122c43','#ffd34d',true)}
+    return {who,g,o}
   })
   bed.userData.aboard=true;bed.visible=false // see-through.js: they belong to the truck one drives
   let cars=null
@@ -114,7 +115,7 @@ function crewOf({d,def}){
       for(let i=0;i<men.length;i++){
         const q=men[i],j=q.o.userData.joints
         seated(j,i+3,time);j.arms[1].rotation.set(.38,0,.1);j.forearms[1].rotation.set(.85,0,0) // nobody here eats: a hand at the face means something
-        q.g.position.y=SIT;q.tag.visible=on===q.who
+        q.g.position.y=SIT
         if(on===q.who&&lies)nose(j,time)
         if(mood==='glad'){j.arms[0].rotation.set(2.7,0,-.25);j.forearms[0].rotation.set(.25,0,0);j.head.rotation.x=.18*Math.sin(time*9)*k} // a hand up: right you are
         else if(mood==='laugh'){q.g.position.y+=.05*Math.abs(Math.sin(time*15+i))*k;j.body.rotation.x=-.16*k+.06*Math.sin(time*15+i)*k;j.head.rotation.x=.35*k} // they laugh, all of them

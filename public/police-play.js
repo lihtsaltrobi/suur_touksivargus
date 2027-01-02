@@ -47,6 +47,7 @@ import {chaser,careful} from './police-care.js' // B2238
 import {runPace} from './cuffs-rules.js' // B1689: a head start after struggling free
 import {noticeBy,seekBy} from './fame-effects.js' // B2119
 import {repute} from './repute.js'
+import {board} from './boards.js'
 // Other players' chases, as the chased client reports them a few times a
 // second: their officers and van are drawn here as mirrors that expire when
 // the reports stop.
@@ -76,7 +77,7 @@ export function showStations(){
       s.marker=group(outside,s.x,0,s.z)
       cyl(s.marker,0x2b3140,0,2,0,.09,4,.09)
       orb(s.marker,0x3d8bff,0,4.5,0,.5,.6,.5)
-      sign(s.marker,'POLITSEI',0,3.6,0,3,.66,'#1851a9','#ffffff',true)
+      board(s.marker,'POLITSEI',0,3.6,0,3,.66,'#1851a9','#ffffff',{post:'',wood:0x2b3140})
     }
     if(!near&&s.marker){dispose(s.marker);s.marker=null}
     if(s.marker)s.marker.position.y=floor(s.x,s.z)
@@ -162,7 +163,7 @@ function backToTraffic(car){empty(car,false);flash(car.actor,car.type,null);car.
 // The dark van of the K-komando and KAPO.
 function squadCar(label){
   const o=group(outside);vehicle(o,'Van',0x15171c);o.userData.hull='Van'
-  sign(o,label,0,2.6,0,2,.45,'#15171c','#ffffff',true)
+  for(const d of [-1,1])sign(o,label,d*1.01,1.5,.4,1.7,.36,'#15171c','#ffffff').rotation.y=d*Math.PI/2
   return o
 }
 export function tidyChases(dt){

@@ -11,6 +11,7 @@ import {seaMaterial} from './sea.js'
 import {daylightAt} from './clock.js'
 import * as sound from './sound.js'
 import {G,p,net,ui,town,outside,distance,floor,down,seldom,onFrame,testApi} from './game.js'
+import {board} from './boards.js'
 // The level of the sea at x,z, or null while the ground under oneself is not loaded: until then the game says 0, which here is fifteen metres up.
 export const seaLevel=(x,z)=>{const t=town.current(p.x,p.z);if(!t?.grid&&!t?.built)return null;const y=deckAt(x,z)-ride+surface;return Number.isFinite(y)?y:null}
 const FAR=420,key=k=>!ui.modal&&!ui.still&&G.keys.has(k)
@@ -121,7 +122,7 @@ export const seaArts={
         }
         // The others: two men in orange and their mother ship.
         if(d.rivals){
-          if(!base){const q=ofSea(d,...d.base);base=group(outside,q.x,y,q.z,2.6);boatModel(base,'kaater',0xe8762c);sign(base,'KANDI KAST ON KINDEL KAST',0,2.6,0,3.6,.5,'#e8762c','#fff9e9',true)}
+          if(!base){const q=ofSea(d,...d.base);base=group(outside,q.x,y,q.z,2.6);boatModel(base,'kaater',0xe8762c);board(base,'KANDI KAST ON KINDEL KAST',0,2.6,0,3.6,.5,'#e8762c','#fff9e9')}
           base.position.y=y+.12+swellOf(d,d.base[0],d.base[1],now)*.7;base.rotation.z=.06*Math.sin(time)
           for(let i=0;i<s.riv;i++){
             const q=sample(i,now,dt);if(!q)continue

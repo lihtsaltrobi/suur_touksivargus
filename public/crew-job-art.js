@@ -107,7 +107,6 @@ export const arts={
       const g=group(outside);g.rotation.order='YXZ'
       const ride=vehicle(g,'Kick',0x5d8f36),a=rival(g,i*2,true),b=rival(g,i*2+1,true)
       a.position.y=b.position.y=.155;a.position.z=-.05;b.position.z=.32
-      label(g,'Kapsad',2.75)
       const d={g,ride,a,b,down:false}
       if(o.mine){d.local={actor:g,name:'Kapsad',lawful:true,hit:kind=>o.hit(i,kind)};locals.add(d.local)}
       return d

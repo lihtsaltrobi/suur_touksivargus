@@ -1,9 +1,10 @@
 // B2394: what whoever holds the lamp of a lighthouse sees (the kind `beam` of mission-isle.js): the bay by moonlight, small, high over the clouds, looked at from above.
 // It is made once for each time the lamp is taken: everything that stands is one mesh with its light painted in, and what moves on the water are drawn
 // textures that slide (sliding(), so no shader of its own). Its measure: S of ours is a metre of the bay; x east, -z out to sea.
-import {T,group,box,cyl,orb,spire,sign,dispose} from './art.js'
+import {T,group,box,cyl,orb,spire,dispose} from './art.js'
 import {treeParts} from './tree-model.js'
 import {coastAt,shoalsOf,L} from './mission-isle.js'
+import {board} from './boards.js'
 export const S=.05
 export const paint=o=>new T.MeshBasicMaterial({vertexColors:true,fog:false,...o}),over=o=>paint({transparent:true,depthWrite:false,...o}),shine=o=>over({blending:T.AdditiveBlending,side:T.DoubleSide,...o})
 const rnd=n=>{const v=Math.sin(n*127.1+11.7)*43758.5453;return v-Math.floor(v)},mix=(a,b,t)=>a+(b-a)*t,step=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
@@ -141,7 +142,7 @@ export function bayOf(d,s,parent,halo){
   const gold=pool(0xffc27a,2.6,3.4,.34)
   // Open water: two lit buoys and their light in it.
   const mid=coastAt({coast:d.way},d.gate),buoys=new T.Group();for(const v of [mid-75,mid+75]){const o=group(buoys,d.gate*S,0,-v*S);cyl(o,0x2f9a5c,0,.12,0,.34,.24,.34);spire(o,0x2f9a5c,0,.5,0,.26,.6,.26);small(0x58e08a,1.9,d.gate*S,.95,-v*S,.9);put(pool(0x3fd07c,1.6,2.6,.3),d.gate,v,.07)}
-  add(meshOf(gather(buoys,list()),paint()));dispose(buoys);sign(g,'LAHTINE VESI',d.gate*S,1.9,-mid*S,3.4,.62,'#123322','#9ff0bd',true)
+  add(meshOf(gather(buoys,list()),paint()));dispose(buoys);board(g,'LAHTINE VESI',d.gate*S,1.9,-mid*S,3.4,.62,'#123322','#9ff0bd',{wood:0x2f9a5c})
   // The course, one mesh: nine dashes laid anew each time.
   const N=9,course=meshOf({at:new Array(N*18).fill(0),tone:new Array(N*18).fill(0),uv:[]},over({opacity:.95,side:T.DoubleSide}))
   add(course)
@@ -152,8 +153,8 @@ export function bayOf(d,s,parent,halo){
   const ray=[shaft(1,.34,null),shaft(1.25,.42,drift)]
   // The false light and the keeper with her torch.
   const fire=group(g),flame=meshOf((()=>{const q=list();for(const [c,w,h] of [[[1,.42,.1],.34,.62],[[1,.8,.36],.2,.42]])for(let i=0;i<5;i++){const a=i*1.257,b=a+1.257;facet(q,[Math.sin(a)*w/2,0,Math.cos(a)*w/2],[Math.sin(b)*w/2,0,Math.cos(b)*w/2],[0,h,0],c,true)}return q})(),paint({side:T.DoubleSide}));fire.add(flame)
-  const blaze=halo(0xff8a3a);blaze.position.y=.4;fire.add(blaze);const warm=pool(0xff8a3a,4.4,3,.5),name=sign(g,'VALE TULI',0,0,0,2.3,.5,'#3a1608','#ffb27a',true)
-  const torch=halo(0xffefc8);torch.scale.setScalar(1.2);add(torch);const before=pool(0xffefc8,1.7,1.7,.55),who=sign(g,'ÕIE',0,0,0,1.1,.46,'#122c43','#ffd34d',true)
+  const blaze=halo(0xff8a3a);blaze.position.y=.4;fire.add(blaze);const warm=pool(0xff8a3a,4.4,3,.5)
+  const torch=halo(0xffefc8);torch.scale.setScalar(1.2);add(torch);const before=pool(0xffefc8,1.7,1.7,.55)
   const eye=new T.Vector3(),from=new T.Vector3(),dir=new T.Vector3(),side3=new T.Vector3(),up3=new T.Vector3(),back=new T.Vector3(),basis=new T.Matrix4()
   return {g,
     // where the camera stands, from this place on; and how the picture is cut
@@ -178,8 +179,8 @@ export function bayOf(d,s,parent,halo){
       from.set(cx*.92+1.6,13.5,13.5);dir.set(aim.u*S,.05,-aim.v*S).sub(from);const l=dir.length();dir.multiplyScalar(1/l);back.copy(dir).negate();eye.set(cx,18.5,14.5).sub(from);side3.crossVectors(dir,eye).normalize();up3.crossVectors(side3,dir)
       for(const m of ray){basis.makeBasis(side3,up3,back);m.quaternion.setFromRotationMatrix(basis);m.position.copy(from);m.scale.set(L.spot*S*.95,1,l)}
       drift.offset.set(time*.012,-time*.05);ray[1].material.opacity=.75+.1*Math.sin(time*.9)
-      fire.visible=name.visible=warm.visible=!!f;if(f){const k=1+.16*Math.sin(time*11)+.1*Math.sin(time*17.3);put(fire,f[0],f[1]-9,.1);flame.scale.set(1+.1*Math.sin(time*13),k,1);flame.rotation.y=time*1.3;blaze.scale.setScalar(2.9+.5*k);put(warm,f[0],f[1]-7,.19);warm.material.opacity=.4+.12*k;put(name,f[0],f[1]-9,1.5)}
-      torch.visible=who.visible=before.visible=!!keeper;if(keeper){const [u,v]=keeper;put(torch,u,v-9,.34);put(before,u,v-7,.19);put(who,u,v-20,.9)}
+      fire.visible=warm.visible=!!f;if(f){const k=1+.16*Math.sin(time*11)+.1*Math.sin(time*17.3);put(fire,f[0],f[1]-9,.1);flame.scale.set(1+.1*Math.sin(time*13),k,1);flame.rotation.y=time*1.3;blaze.scale.setScalar(2.9+.5*k);put(warm,f[0],f[1]-7,.19);warm.material.opacity=.4+.12*k;put(name,f[0],f[1]-9,1.5)}
+      torch.visible=before.visible=!!keeper;if(keeper){const [u,v]=keeper;put(torch,u,v-9,.34);put(before,u,v-7,.19)}
     },
     // The pictures stay for the next time; only their sliding copies and the meshes go.
     clear(){g.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(slid.has(o.material.map))o.material.map.dispose();o.material.dispose()}});dispose(g)}

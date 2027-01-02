@@ -10,6 +10,7 @@ import {level,upstairs} from './office-rules.js'
 import {toast} from './hud.js'
 import {folk,isDown} from './folk.js'
 import {onFrame,onPrompt,testApi,ask,p,w,net,outside,afar} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 const at=local(spot.u,spot.v)
 let crew=null,said=-1,bubble=null,line=''
@@ -37,7 +38,7 @@ onFrame(328,()=>{
   said=k
   const [who,text]=lineAt(t);line=text
   if(bubble)dispose(bubble)
-  bubble=isDown(crew.who[who])?null:sign(crew.who[who],text,0,2.3,0,Math.min(4.4,.14*text.length+.6),.32,'#ffffff','#172537',true)
+  bubble=isDown(crew.who[who])?null:sayOver(crew.who[who],text,0,2.35,0)
 })
 onPrompt(226.95,()=>{
   if(!crew||p.ride||crew.who.some(isDown)||Math.hypot(p.x-at.x,p.z-at.z)>2.6)return false

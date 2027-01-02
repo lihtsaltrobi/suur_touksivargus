@@ -2,7 +2,6 @@
 // from. The server says four times a second where each is and what it does (mind-rules.js row); here they run evenly from one
 // place to the next, BEHIND ms late by the server's clock, so that every player sees them in the same place. The figures,
 // their walk, their falls and the words over the head are the game's own.
-import {tagAt} from './name-tag.js'
 import {crownOf,headOf} from './hat-fit.js'
 import {group,cyl,sign,figure,dispose} from './art.js'
 import {BEHIND,FIRST,states} from './mind-rules.js'
@@ -19,7 +18,7 @@ import {bubble} from './chats-bubble.js'
 import {toast} from './hud.js'
 import {inside} from './city.js'
 import {nearby} from './shoulder.js'
-import {G,p,w,net,town,scene,outside,distance,floor,roof,camera} from './game.js'
+import {G,p,w,net,town,scene,outside,distance,floor,roof} from './game.js'
 
 const FAR=220,feeds=new Map()
 let key='',crew=[],speaks=()=>null
@@ -89,7 +88,6 @@ const open=(x,z,y,l)=>!shut(x,z,y,l)&&Math.abs(floor(x,z,y+.1)-y)<.45
 function companion(who,id){
   const man=personOf(who),g=group(scene);g.name='Kaaslane '+man.name
   const actor=g.body=figure(g,man.look,man.profile),head={yaw:0,pitch:0},base=actor.scale.clone()
-  g.tag=sign(g,man.name,0,2.45,0,.5+man.name.length*.13,.27,'#122c43','#ffd34d',true)
   const pose={position:g.position,userData:actor.userData}
   // Beside the track they walk in, as the server says (more.w), but never through anything: looked at a few times a second.
   const off={x:0,z:0,k:0,n:id}
@@ -99,7 +97,6 @@ function companion(who,id){
     if(G.filming)g.visible=false // B2013: a scene has its own figures
     if(!g.visible)return
     if(!inCar&&c.sat){actor.scale.copy(base);actor.position.set(0,0,0);g.rotation.set(0,q.a,0);c.sat=false}
-    tagAt(g.tag,inCar?0:Math.hypot(q.x+off.x-camera.position.x,q.z+off.z-camera.position.z))
     if(inCar){
       const car=G.actors.get(inCar[0]===net.id?'me':inCar[0])
       g.visible=!!car;c.st='seat';c.sat=true
@@ -172,6 +169,6 @@ export function rival(name,i,{gun,dress='suvi',person=null}={}){
   const actor=person?figure(g,person.look?.index??person.look??0,person.look?.profile??person.profile):figure(g,i%4,{model:i%2,hair:0,hairColor:1,skin:i%4,gear:look.gear||0,fit:look.fits?.[i%look.fits.length]||look.fit,bag:3,jewel:0})
   if(!person)look.hat?.(headOf(actor),crownOf(actor))
   if(gun)holdGun(actor,0)
-  return {g,actor,pose:{position:g.position,userData:actor.userData},tag:sign(g,name,0,2.5,0,1.2,.26,...look.tag,true)}
+  return {g,actor,pose:{position:g.position,userData:actor.userData},tag:gun?sign(g,name,0,2.5,0,1.2,.26,...look.tag,true):group(g)}
 }
 export const near=(q,far=FAR)=>distance(q)<far

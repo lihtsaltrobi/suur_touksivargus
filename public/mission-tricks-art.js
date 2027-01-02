@@ -10,6 +10,7 @@ import {aisleArt} from './mission-tram-art.js'
 import {runner} from './mission-firm-art.js' // B2109
 import {lidBin} from './mission-clean-art.js' // B2111
 import {p,G,outside,distance,floor} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 const FAR=220
 // A soft light round a lamp: one small picture, bright in the middle.
@@ -18,13 +19,14 @@ const glow=()=>{
   if(!soft){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,32);g.addColorStop(0,'rgba(255,214,120,.95)');g.addColorStop(.25,'rgba(255,190,70,.45)');g.addColorStop(1,'rgba(255,170,40,0)');x.fillStyle=g;x.fillRect(0,0,64,64);soft=new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false,blending:T.AdditiveBlending})}
   return new T.Sprite(soft)
 }
-// A scooter with its number over it and a lamp that blinks. draw(time, how): 0 dark, 1 blinks, 2 green.
+// A scooter with its number on plates at its stem and its sides and a lamp that blinks. draw(time, how): 0 dark, 1 blinks, 2 green.
 export function scooter(no='',parent=outside,label=true){
   const g=group(parent),bike=vehicle(g,'Bolt')
   const lamp=group(g);box(lamp,0xffd34d,0,1.43,-.5,.3,.12,.12);box(lamp,0xff5a3d,0,.42,.66,.16,.1,.06)
   const halo=glow();halo.position.set(0,1.4,-.5);halo.scale.setScalar(1.7);lamp.add(halo)
   const ok=group(g);orb(ok,0x35e08a,0,1.56,-.45,.16,.16,.16);lamp.visible=ok.visible=false
-  const tag=no&&label?sign(g,no,0,1.98,-.2,.86,.34,'#10231c','#d9ffe9',true):null
+  const tag=no&&label?group(g):null
+  if(tag){for(const d of [-1,1]){sign(tag,no,0,1.02,-.5+d*.07,.5,.22,'#10231c','#d9ffe9').rotation.y=d<0?Math.PI:0;sign(tag,no,d*.13,.3,0,.56,.2,'#10231c','#d9ffe9').rotation.y=d*Math.PI/2}box(tag,0x10231c,0,1.02,-.5,.5,.22,.12);box(tag,0x10231c,0,.3,0,.24,.2,.56)}
   return {g,bike,lamp,ok,tag,draw(time,how){lamp.visible=how===1&&time%.5<.28;ok.visible=how===2;bike.rotation.z=how===1?Math.sin(time*26)*.02:.09}}
 }
 // What a scooter is hidden behind, each a little too small.
@@ -70,7 +72,7 @@ const snowArts={
     }
   },
   watch({d}){
-    const g=group(outside,d.at.x,floor(d.at.x,d.at.z),d.at.z,d.at.a||0),lamp=group(g),flash=group(g),say=sign(g,'SEISA!',0,3,0,1.5,.5,'#5a0c0c','#ffd9d2',true),cast=[];let last=0,was=0,lit=0
+    const g=group(outside,d.at.x,floor(d.at.x,d.at.z),d.at.z,d.at.a||0),lamp=group(g),flash=group(g),say=sayOver(g,'Seisa paigal!',0,2.9,0),cast=[];let last=0,was=0,lit=0
     snowman(group(g),3,true,true);batch(g.children.at(-1));orb(lamp,0xffd34d,0,.95,-.6,.3,.3,.2);const halo=glow();halo.position.set(0,1,-.6);halo.scale.setScalar(2.6);lamp.add(halo)
     const white_=glow();white_.scale.setScalar(9);white_.position.y=1.4;flash.add(white_);flash.visible=say.visible=false
     speakers(i=>cast[i]?.g);named(who=>{for(const n of cast)if(n?.who===who&&n.g.visible)return n.g;return null})
@@ -79,7 +81,7 @@ const snowArts={
       draw(s,now,time){
         const dt=Math.min(.2,Math.max(0,time-last));last=time
         g.visible=distance(d.at)<FAR;g.position.y=floor(d.at.x,d.at.z);if(s.bad!==was){was=s.bad;lit=time+.25}
-        flash.visible=time<lit;lamp.visible=!!s.blink&&time%.5<.28;g.rotation.z=s.blink?Math.sin(time*24)*.015:0;say.visible=!!s.look&&time%.5<.38
+        flash.visible=time<lit;lamp.visible=!!s.blink&&time%.5<.28;g.rotation.z=s.blink?Math.sin(time*24)*.015:0;say.visible=!!s.look
         const n=s.g.length;let made=false
         for(let k=0;k<n+2;k++){
           const man=k>=n,id=man?W.men+k-n:k,i=man?n+k-n:k,q=sample(id,now,dt)
@@ -237,7 +239,7 @@ const tricks={
   },
   pilt(g){
     const two=[0,1].map(i=>{const n=foe('Turist',i+2,null,false,'suvi');g.add(n.g);n.g.position.set(i?.45:-.45,0,0);n.g.rotation.y=0;n.tag.visible=false;return n})
-    const say=sign(g,'Pilt?',0,2.6,0,1.1,.36,'#3b2f12','#ffeebb',true)
+    const say=sayOver(two[1].g,'Kas teeksite meist pildi?',0,2.5,0)
     return (on,time)=>{say.visible=!on;for(let i=0;i<2;i++){stepNpc(two[i].pose,time,i);const j=two[i].actor.userData.joints;if(on)j.arms[i].rotation.set(0,0,(i?1:-1)*2.6)}}
   },
   uks(g){

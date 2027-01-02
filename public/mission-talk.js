@@ -1,9 +1,8 @@
 // B2013: what a mission's characters say while one walks or drives, and the characters who stand in a step (`stand`).
 // The server says when each line is said (queue in scene-rules.js); here it is shown over the speaker's head, if they are in
 // sight, and always as a subtitle. Nothing here stops the player. A clip is played when there is one (voice.js).
-import {tagAt} from './name-tag.js'
 import {characters,lineOf,personIn} from './scene-rules.js'
-import {group,figure,sign,dispose,box as cube,batch} from './art.js'
+import {group,figure,dispose,box as cube,batch} from './art.js'
 import {pose} from './cutscene.js'
 import {seated} from './venue-people.js' // B2109
 import {folk} from './folk.js'
@@ -16,7 +15,7 @@ import {bodyOf,figureOf} from './mission-cast.js'
 import {thing} from './mission-art.js' // B2014
 import {wearMask} from './mission-mask-art.js' // B2394
 import {ghostly} from './mission-rist-art.js'
-import {G,p,w,net,camera,outside,floor,distance,seldom,onFrame,onUi,onSetup,testApi} from './game.js'
+import {G,p,w,net,outside,floor,distance,seldom,onFrame,onUi,onSetup,testApi} from './game.js'
 import {show} from './screen.js'
 
 const FAR=120
@@ -67,7 +66,7 @@ function stand(d,i){
   for(const {who,at,when,sit,part} of d.steps[i].stand||[]){
     if(when&&!when(now.view.chose))continue // B2109; sit: on a chair
     const g=group(outside,at.x,floor(at.x,at.z)+(at.up||0),at.z,at.a),{look,name,mask,ghost}=cast[who]
-    g.name=name;g.tag=sign(g,name,0,2.45,0,.5+name.length*.13,.27,'#122c43','#ffd34d',true)
+    g.name=name
     const model=figure(g,look.index,look.profile);folk(g,{name,model,role:true,talk:false});if(mask)wearMask(model,mask);if(ghost)ghostly(model)
     if(at.up)balcony(g) // B2014
     stood.push({up:sit?-.34:at.up||0,sit,who,part,g,body:model,head:{yaw:0,pitch:0},to:null,n:0})
@@ -84,7 +83,6 @@ const wake=onFrame(485.6,dt=>{
     if(c.part!==undefined&&c.part!==v.part)see=false // B2394: only during that part of the step
     c.g.visible=see;if(!see)continue
     if(c.show){if(c.n++%30===0)q.y=floor(q.x,q.z,q.y-c.up+.5)+c.up;continue}
-    if(c.g.tag)tagAt(c.g.tag,Math.hypot(q.x-camera.position.x,q.y+1.6-camera.position.y,q.z-camera.position.z))
     pose(c,G.elapsed+i,talking===c.who);if(c.sit&&talking!==c.who)seated(c.body.userData.joints,i+2,G.elapsed);else if(c.sit)legsUnder(c.body.userData.joints)
     if(c.n++%8===0){
       q.y=floor(q.x,q.z,q.y-c.up+.5)+c.up

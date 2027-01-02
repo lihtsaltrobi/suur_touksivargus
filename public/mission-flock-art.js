@@ -18,6 +18,7 @@ import {headingOf} from './facing.js'
 import {daylightAt} from './clock.js'
 import * as sound from './sound.js'
 import {G,p,net,ui,town,outside,distance,floor,testApi} from './game.js'
+import {sayOver} from './chats-bubble.js'
 const wood=0x9a7350,dark=0x5e4632,wool=0xf1ece0,wool2=0xe2dbc9,orange=0xe8762c,FAR=240
 
 // ---- Things.
@@ -86,7 +87,7 @@ export const flockArts={
           }
           if(rx){const h=was[90]??={a:rx.a,way:0,x:rx.x,z:rx.z,v:0,y:null},l=Math.hypot(rx.x-h.x,rx.z-h.z);h.way+=l;h.v+=(l/dt-h.v)*ease;h.x=rx.x;h.z=rx.z;h.a+=turned(rx.a-h.a)*ease;h.y=floor(rx.x,rx.z,h.y==null?undefined:h.y+.5)
             crowd.add('lammas',h.v>.3?step('lammas',h.way,h.v):'stand',rx.x,h.y,rx.z,h.a,1.3,0)
-            if(!ram){ram=group(outside);horns(ram,-1);bake(ram,'flock:horns');ram.scale.setScalar(1.3);tag=sign(ram,'Leiger',0,1.65,0,.9,.22,'#2f6fb5','#ffffff',true)}
+            if(!ram){ram=group(outside);horns(ram,-1);bake(ram,'flock:horns');ram.scale.setScalar(1.3);tag=box(ram,0x2f6fb5,0,.78,-.42,.34,.09,.3);box(ram,0xf2c94c,0,.66,-.58,.1,.12,.08)}
             ram.visible=distance(rx)<FAR;ram.position.set(rx.x,h.y,rx.z);ram.rotation.y=h.a}
           crowd.done()
         }
@@ -97,7 +98,7 @@ export const flockArts={
         let worst=0;eyes.length=0
         for(let i=0;i<d.guards.length;i++){
           const q=sample(i+2,now,dt);if(!q)continue
-          const c=men[i]??=(()=>{const c=rival('Kandi poiss',i,{dress:'suvi'});box(c.actor,orange,0,1.1,0,.56,.56,.36);const mat=new T.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});c.sees=new T.Mesh(new T.CircleGeometry(F.range,20,Math.PI/2-F.half,F.half*2),mat);c.sees.rotation.x=-Math.PI/2;c.sees.position.y=.14;c.sees.renderOrder=3;c.g.add(c.sees);c.what=sign(c.g,'?',0,2.6,0,.5,.6,'#5a3b00','#ffd34d',true);c.stop=sign(c.g,'!',0,2.6,0,.5,.6,'#5a0c0c','#ffd9d2',true);return c})()
+          const c=men[i]??=(()=>{const c=rival('Kandi poiss',i,{dress:'suvi'});box(c.actor,orange,0,1.1,0,.56,.56,.36);const mat=new T.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:.22,depthWrite:false,side:T.DoubleSide});c.sees=new T.Mesh(new T.CircleGeometry(F.range,20,Math.PI/2-F.half,F.half*2),mat);c.sees.rotation.x=-Math.PI/2;c.sees.position.y=.14;c.sees.renderOrder=3;c.g.add(c.sees);c.what=sayOver(c.g,'Mis lammas see on?',0,2.5,0);c.stop=sayOver(c.g,'See ei ole lammas!',0,2.5,0);return c})()
           c.g.visible=distance(q)<FAR;c.st=q.st;c.y=floor(q.x,q.z,c.y==null?undefined:c.y+.5);c.g.position.set(q.x,c.y,q.z);c.g.rotation.y=q.a;stepNpc(c.pose,time,i);posed(c.actor,q,time,now,i,false)
           let hot=0;for(const w of v.who){const o=w.in&&body(w.m);if(o&&canSee({x:q.x,z:q.z,a:q.a},o.position))hot=Math.max(hot,s.sus[w.m]||0)}
           c.sees.material.color.setHex(hot>.6?0xff5a4d:hot>.15?0xffb03d:0xfff2b0);c.sees.material.opacity=hot>.15?.34:.22;c.what.visible=hot>.15&&hot<=.6;c.stop.visible=hot>.6;c.tag.visible=hot<=.15

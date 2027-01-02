@@ -25,6 +25,7 @@ import {G,onFrame,onPrompt,testApi,ask,p,w,stats,ui,net,town,outside,floor,down,
 import {releaseMouse} from './input.js'
 import {earn} from './earn.js'
 import {peaceBy,bruise} from './ties-rules.js' // B2121
+import {sayOver} from './chats-bubble.js'
 
 const see=130,call=45
 let clash=null,line='',look=0
@@ -65,9 +66,8 @@ function build(k,seed,q,mood){
   const g=group(outside,q.x,floor(q.x,q.z),q.z);g.name='Gängisõda';g.rotation.y=q.a
   const sim=meeting(seed);if(mood)sim.mood=mood
   const lads=sim.lads.map(q=>lad(g,q,seed))
-  const tags=['polva','voru'].map(side=>sign(g,sides[side].name,(side==='polva'?-1:1)*2,2.5,0,1.8,.3,'#'+sides[side].jacket.toString(16).padStart(6,'0'),'#ffffff',true))
   const {kind,cx,cz,n}=parse(k),end=endOf(kind,cx,cz,n)
-  return {k,g,lads,tags,sim,first:mood,ev:null,seen:null,near:null,mine:'',paid:false,done:false,cops:0,x:q.x,z:q.z,seed,reason:reasonOf(seed>>>3),t0:end-180e3,bubble:null,said:'',phase:''}
+  return {k,g,lads,sim,first:mood,ev:null,seen:null,near:null,mine:'',paid:false,done:false,cops:0,x:q.x,z:q.z,seed,reason:reasonOf(seed>>>3),t0:end-180e3,bubble:null,said:'',phase:''}
 }
 const secs=(c,now=net.now())=>(now-c.t0)/1000
 // The meeting as it stands by the events so far. New ones: from the start again, so that a late one falls where it belongs.
@@ -86,7 +86,7 @@ function say(c,side,text){
   if(c.said===side+text)return
   if(c.bubble){dispose(c.bubble);c.bubble=null}
   c.said=side+text
-  if(text)c.bubble=sign(c.g,text,(side==='polva'?-1:side==='voru'?1:0)*1.8,3.05,0,Math.min(5,.15*text.length+.6),.34,'#ffffff','#172537',true)
+  if(text)c.bubble=sayOver(c.g,(sides[side]?sides[side].name+': ':'')+text,(side==='polva'?-1:side==='voru'?1:0)*1.8,2.7,0)
 }
 function talk(){
   const c=clash
@@ -175,12 +175,8 @@ onFrame(324,()=>{
   else{
     const second=t-s.ended>(s.winner==='police'?1.2:talked/2),lads=s.lads
     say(c,second?'voru':'polva',s.words[second?1:0]);line=s.words.join(' ')
-    // The names go along with their side; those who leave together need none.
-    for(const [i,side] of sideOf.entries()){
-      const own=lads.filter(q=>q.side===side)
-      c.tags[i].visible=s.winner!=='peace';c.tags[i].position.z=own.reduce((s,q)=>s+q.z,0)/size
-    }
-    if(c.bubble)c.bubble.position.z=s.winner==='peace'?lads.reduce((s,q)=>s+q.z,0)/lads.length:c.tags[second?1:0].position.z
+    // The words go along with who says them; those who leave together have one between them.
+    if(c.bubble){const own=s.winner==='peace'?lads:lads.filter(q=>q.side===sideOf[second?1:0]);c.bubble.position.z=own.reduce((s,q)=>s+q.z,0)/Math.max(1,own.length)}
   }
   const part=s.n<0?1:Math.min(1,Math.max(0,t/STEP-s.n))
   for(const o of c.lads)pose(c,o,t,part)

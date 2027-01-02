@@ -1,6 +1,6 @@
 // B2109: how the waste firm's own kinds of work (mission-firm.js) look in the street, their words and what E does in them, and the small
 // things of its missions. What an art is: mission-art.js; what the words are: mission-tricks-ui.js.
-import {T,group,box,cyl,orb,sign,dispose} from './art.js'
+import {T,group,box,cyl,orb,dispose} from './art.js'
 import {animal} from './animals.js'
 import {breedOf} from './pet-rules.js'
 import {ring,thing,foe,car} from './mission-art.js'
@@ -10,6 +10,7 @@ import {stepNpc} from './npc-motion.js'
 import {fall as goDown} from './falls.js'
 import {onLine,B,hiding} from './mission-firm.js'
 import {p,net,outside,distance,floor} from './game.js'
+import {sayOver} from './chats-bubble.js'
 const FAR=220
 
 // ---- Things: a line each, like the others in mission-art.js.
@@ -65,7 +66,7 @@ export const firmArts={
         if(!c){
           if(!q)return
           c=foe('',0,null,false,'tuhin',[characters(def())[d.who]]);c.sees=new T.Mesh(new T.CircleGeometry(d.range||B.range,20,Math.PI/2-B.half,B.half*2),cone);c.sees.rotation.x=-Math.PI/2;c.sees.position.y=.12;c.sees.renderOrder=3;c.g.add(c.sees)
-          cyl(c.g,0x2b2f33,.3,1.15,-.42,.06,.24,.06).rotation.x=Math.PI/2;orb(c.g,0xfff3c0,.3,1.15,-.56,.09,.09,.05);c.what=sign(c.g,'?',0,2.55,0,.42,.5,'#5a3b00','#ffd34d',true);c.what.visible=false
+          cyl(c.g,0x2b2f33,.3,1.15,-.42,.06,.24,.06).rotation.x=Math.PI/2;orb(c.g,0xfff3c0,.3,1.15,-.56,.09,.09,.05);c.what=sayOver(c.g,'Kes seal on?',0,2.5,0);c.what.visible=false
         }
         if(fell)return
         c.g.visible=!!q&&distance(q)<FAR;if(!c.g.visible)return
@@ -101,7 +102,6 @@ export const firmArts={
 export function runner(parent=outside,name='Kviitung'){
   const g=group(parent),lean=group(g),breed=breedOf('dog',2),o=animal(lean,'dog',0,breed),book=group(g,0,.34,-.66);let way=0,x=0,z=0
   box(book,0x8a8d96,0,0,0,.3,.04,.22);box(book,0xf4f1e8,0,0,.004,.285,.03,.224)
-  sign(g,name,0,1.2,0,1.1,.26,'#fff3b0','#3a2a08',true)
   return {g,draw(time,how){
     const by=Math.min(.6,Math.hypot(g.position.x-x,g.position.z-z));x=g.position.x;z=g.position.z;way+=by
     o.userData.animate(by>.004?way:0);if(how===1&&by<=.004)o.position.y+=Math.abs(Math.sin(time*7))*.05

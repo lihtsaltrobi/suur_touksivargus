@@ -2,6 +2,7 @@
 // baked once and shared. favours.js loads this file only when somebody who needs it stands near.
 import {group,box,orb,cyl,spire,sign,bake,lit,vehicle,ink,white} from './art.js'
 import {LAMP} from './lit-rules.js'
+import {halo} from './plea.js'
 
 const steel=0x9aa6b2,wood=0xa5703d
 const made=(parent,key,draw)=>{const o=group(parent);draw(o);return bake(o,'favour:'+key)}
@@ -86,7 +87,7 @@ export function find(parent,i){
   return g
 }
 export function magnet(parent){return made(parent,'magnet',o=>{cyl(o,0xc02b38,0,.03,0,.2,.06,.2);cyl(o,steel,0,.07,0,.1,.04,.1)})}
-// Where to: a slim post of light with a word over it.
+// Where to: a ring of light on the ground (B2444); the word is on the task's line.
 export function marker(parent,text){
-  const g=group(parent);cyl(g,0xffcf21,0,1.2,0,.05,2.4,.05);sign(g,text,0,2.6,0,Math.max(.9,.4+text.length*.15),.34,'#ffcf21','#2a2014',true);return g
+  const g=group(parent);g.name=text;halo(g,1.1);return g
 }

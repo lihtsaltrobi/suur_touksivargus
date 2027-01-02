@@ -66,7 +66,7 @@ const marks={flame:0xffc04a,seen:0x7fe0b0,cross:0xff6a5a}
 export const maskArts={
   mask({d,def}){
     const own=[],folk=def().folk,lamps=[0,1,2,3].map(()=>light(1,.72,.38,15,9)),green=light(.45,1,.7,26,8);let ghost=null,held=null,last=0,outs=-1,heard=-1
-    const mark=i=>{const g=group(outside),f=spire(g,marks.flame,0,.12,0,.14,.3,.14);f.material=new T.MeshBasicMaterial({color:marks.flame});const o=orb(g,marks.seen,0,.1,0,.15,.15,.15);o.material=new T.MeshBasicMaterial({color:marks.seen});const x=sign(g,'✕',0,.1,0,.34,.34,'#5a0c0c','#ffd9d2',true);return own[i]={g,f,o,x}}
+    const mark=i=>{const g=group(outside),f=spire(g,marks.flame,0,.12,0,.14,.3,.14);f.material=new T.MeshBasicMaterial({color:marks.flame});const o=orb(g,marks.seen,0,.1,0,.15,.15,.15);o.material=new T.MeshBasicMaterial({color:marks.seen});const x=group(g);for(const d of [-1,1]){const b=box(x,marks.cross,0,.1,0,.34,.07,.07);b.rotation.z=d*Math.PI/4;b.material=new T.MeshBasicMaterial({color:marks.cross})};return own[i]={g,f,o,x}}
     return {
       cast:()=>d.guests.map((q,i)=>({i,x:q.x,z:q.z})),
       draw(s,now,time,v,m,body){

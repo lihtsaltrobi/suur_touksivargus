@@ -23,6 +23,7 @@ import {ristThings} from './mission-rist-art.js'
 import {lightsArts} from './mission-lights-art.js'
 import {personOf} from './mission-people.js'
 import {p,net,outside,distance,floor} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 const FAR=220
 const cone=(g,r,h,y,z=0)=>spire(g,0x2f6b3c,0,y+h/2-.1,z,r*2,h,r*2)
@@ -60,7 +61,7 @@ const props={
   vanaema(g){vehicle(g,'Bolt');box(g,0x7a2f4a,0,.86,-.3,.62,.95,.56);box(g,0xd9c27a,0,.86,-.59,.05,.9,.02);orb(g,0xf0d3bd,0,1.55,-.45,.34,.38,.32);orb(g,0xdedede,0,1.62,-.4,.4,.34,.36);cyl(g,0x4a3a6b,0,1.78,-.42,.52,.05,.52);cyl(g,0x5a4a7f,0,1.88,-.42,.3,.18,.3);box(g,0xc0504d,0,1.35,-.42,.46,.12,.44);box(g,0xffd34d,0,1.52,-.63,.1,.04,.03)},
   grill(g){vehicle(g,'Bolt');orb(g,0x2b2f33,0,.95,-.05,.95,.6,.95);cyl(g,0x3a3f45,0,1.06,-.05,.92,.06,.92);for(let i=0;i<5;i++)cyl(g,0x9c4a2f,-.28+i*.14,1.13,-.05,.08,.4,.08).rotation.x=Math.PI/2;box(g,0xaab2b8,.5,1.1,.1,.03,.03,.5)},
   jolupuu(g){vehicle(g,'Bolt');for(let i=0;i<4;i++)cone(g,.8-i*.17,.62,.5+i*.4,-.1);[[.4,.62,.2,0xe04848],[-.45,.7,-.1,0xf2c94c],[.1,.95,.35,0x4a90e2],[-.2,1.3,-.35,0xe04848],[.25,1.35,.05,0x8fd06a],[0,1.62,-.32,0xf2c94c]].forEach(([x,y,z,c])=>orb(g,c,x,y,z,.16,.16,.16));box(g,0xf2c94c,0,2.12,-.1,.26,.26,.06).rotation.z=.78},
-  ratas(g){vehicle(g,'Bike',0xb03a3a);sign(g,'0471',0,1.35,0,.7,.28,'#10231c','#d9ffe9',true)},
+  ratas(g){vehicle(g,'Bike',0xb03a3a);for(const d of [-1,1])sign(g,'0471',d*.07,.66,0,.5,.2,'#10231c','#d9ffe9').rotation.y=d*Math.PI/2},
   stove(g){box(g,0x4a4f55,0,.16,0,.6,.1,.44);for(const x of [-.24,.24])for(const z of [-.16,.16])box(g,0x2b2f33,x,.06,z,.04,.12,.04);cyl(g,0x9aa3a8,0,.38,0,.36,.32,.36)}
 }
 // The lowest `n` balls of a snowman, with its nose, bucket and buttons, round a scooter or without one.
@@ -251,12 +252,12 @@ export function guard(d,i,person){
   // The cone he sees in, over the ground: a sector ahead of him (his -z).
   const mat=new T.MeshBasicMaterial({color:0xfff2b0,transparent:true,opacity:.2,depthWrite:false,side:T.DoubleSide})
   c.sees=new T.Mesh(new T.CircleGeometry(range,20,Math.PI/2-S.half,S.half*2),mat);c.sees.rotation.x=-Math.PI/2;c.sees.position.y=.12;c.sees.renderOrder=3;c.g.add(c.sees)
-  c.what=sign(c.g,'?',0,2.55,0,.42,.5,'#5a3b00','#ffd34d',true);c.stop=sign(c.g,'!',0,2.55,0,.42,.5,'#5a0c0c','#ffd9d2',true);c.what.visible=c.stop.visible=false
+  c.what=sayOver(c.g,'Kes seal on?',0,2.5,0);c.stop=sayOver(c.g,'Hei! Seis!',0,2.5,0);c.what.visible=c.stop.visible=false
   return c
 }
 export function car(d,i){
   const g=group(outside);g.name=d.name||'Jälitaja'
-  vehicle(g,d.car||'Van',d.color??0x2a2d33);sign(g,d.name||'Jälitaja',0,2.75,0,1.5,.3,'#241414','#ffd0c0',true)
+  vehicle(g,d.car||'Van',d.color??0x2a2d33);// whose it is: the map's mark and how it drives
   return {i,g,y:null}
 }
 // B2394: whose truck has people in its back (a part's `riders`), has them while one pushes it or fetches something too.
