@@ -98,7 +98,8 @@ const patches={
       float gSat=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b))-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b));
       // B1573: the photo's olive grass turns a fresh green in two tones, light and dark patches a few metres across;
       // sand (too much blue), bare soil and roofs (too much red) and grey paving keep their colour.
-      float veg=${photo?'smoothstep(0.,.03,diffuseColor.g-max(diffuseColor.r*.82,diffuseColor.b*2.2))':'1.'};
+      float veg=${photo?'smoothstep(0.,.03,diffuseColor.g-max(diffuseColor.r*.82,diffuseColor.b*2.2))':`smoothstep(.86,.95,diffuseColor.g/max(diffuseColor.r,.001))*(1.-smoothstep(.6,.85,diffuseColor.b/max(diffuseColor.g,.001)))`};
+      // B2455: on the painted ground blades stand where it is green or the yellow of a field, stones lie on sand, soil and yards.
       float slow=slushNoise(vSnowAt.xz*.15),tuft=slow*.65+slushNoise(vSnowAt.xz*.7)*.35;
       // B1712: in the lawn's hue (landcover-rules.js LAWN, its linear colour over its lightness). B1714: the painted
       // ground keeps its cover's colour and only its tufts, a few percent lighter and darker.
@@ -114,10 +115,10 @@ const patches={
       vec4 gd=laid(vDetailAt,gPatch.x,${F(DETAIL.near)}*gSize,gX,gY)*gPatch.z+laid(vDetailAt,gPatch.y,${F(DETAIL.far)}*gSize,gX,gY)*(1.-gPatch.z);
       // From a roof or a plane the clumps go to their mean before any of them could be counted.
       gd*=evened(gPatch.z)*(1.-smoothstep(${DETAIL.calm.map(F).join(',')},min(length(dFdx(vSnowAt.xz)),length(dFdy(vSnowAt.xz)))));
-      float blades=gd.r,trod=(1.-veg)*(1.-smoothstep(.05,.14,gSat));
-      diffuseColor.rgb*=1.+2.*(${F(DETAIL.grass)}*veg+${F(DETAIL.grit)}*(1.-veg))*blades*(1.-uSnow)*mix(vec3(1.),vec3(1.12,1.,.7),veg);
+      float trod=(1.-veg)*(1.-smoothstep(.05,.14,gSat));
+      diffuseColor.rgb*=1.+2.*(1.-uSnow)*mix(vec3(${F(DETAIL.grit)}*gd.g),${F(DETAIL.grass)}*gd.r*vec3(1.12,1.,.7),veg);
       float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
-      vec3 snowLies=snowWhite*(.86+.3*lum+.06*slushNoise(vSnowAt.xz*.35))*(1.+2.*${F(DETAIL.snow)}*gd.g);
+      vec3 snowLies=snowWhite*(.86+.3*lum+.06*slushNoise(vSnowAt.xz*.35))*(1.+${F(4*DETAIL.snow)}*(gd.b+gd.a)); // (its slopes: the side towards the light is the paler)
       snowLies*=1.-${F(DETAIL.trodden)}*trod*(.7+.6*slushNoise(vSnowAt.xz*.6+3.));
       diffuseColor.rgb=mix(diffuseColor.rgb,snowLies,uSnow*.86);${photo?'vec2 gTilt=vec2(0.);':stoned}`)
     // B1644: the slopes of the snow's ripples and lumps turn the light, so the snow has relief.
@@ -319,7 +320,7 @@ const patches={
           // B1644: stones and grit from the ground's detail map (ground-detail-rules.js), mipmapped and anisotropic, so
           // the path keeps its grain at walking distance and calms far off instead of going flat at once.
           vec3 kPatch=patches(q,slushNoise(q*.15)); // B1775: in turned patches, like the grass
-          tone*=1.+${F(DETAIL.gravel)}*(1.25-.75*tr)*dot(vec2(laid(q,kPatch.x,${F(DETAIL.stones[0])},snowX.xz,snowY.xz).r,laid(q,kPatch.y,${F(DETAIL.stones[1])},snowX.xz,snowY.xz).r),vec2(kPatch.z,1.-kPatch.z))*evened(kPatch.z);
+          tone*=1.+${F(DETAIL.gravel)}*(1.25-.75*tr)*dot(vec2(laid(q,kPatch.x,${F(DETAIL.stones[0])},snowX.xz,snowY.xz).g,laid(q,kPatch.y,${F(DETAIL.stones[1])},snowX.xz,snowY.xz).g),vec2(kPatch.z,1.-kPatch.z))*evened(kPatch.z);
           // Dry, the tracks are ground to pale dust and the loose stones between are darker; wet, the tracks are the mud.
           tone*=mix(1.,mix(.86,1.1,tr),own)*(1.-.1*side)*(1.+.09*wash*sin(turn))*(1.-.45*hole.x+.5*hole.x*(1.-hole.x));
           diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.62,.5),soak*tr*dot(kind,vec4(.35,.4,1.,.8)));

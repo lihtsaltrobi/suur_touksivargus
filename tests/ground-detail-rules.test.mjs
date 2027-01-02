@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {ANISO,anisotropy,DETAIL,PAVING,PAVEMENT,COBBLES,SPLIT,bikeWidth,OLD_TOWNS,oldTownAt,cobbled,pavementKind,footwayKind,pavementCode,pavementOf,
-  KERB_LOOK,SNOW,pulse,pulseGLSL,laidGLSL,bake,GRASS_SPREAD} from '../public/ground-detail-rules.js'
+  KERB_LOOK,SNOW,pulse,pulseGLSL,laidGLSL,bake,drifts,lawn,gravel,GRASS_SPREAD} from '../public/ground-detail-rules.js'
 import {decode} from '../public/asphalt-rules.js'
 import {walkWidth} from '../public/kerb-rules.js'
 import {classes} from '../public/road-surface.js'
@@ -45,14 +45,15 @@ test('B1644 the baked detail map: tiling, centred, its slopes the height\'s, the
     // Across the wrap the map changes no more than between neighbours inside it.
     assert.ok(edge/n<=2.5*inner/(n*(n-1))+2,'channel '+c+' seam '+edge/n+' vs '+inner/(n*(n-1)))
   }
-  // The grass spreads about GRASS_SPREAD; the slopes follow the height (b along x, a along y).
+  // The grass spreads about GRASS_SPREAD; the slopes follow the snow's height (b along x, a along y), which is worked out at half the size.
   let sq=0;for(let i=0;i<n*n;i++)sq+=((d[i*4]-127.5)/255)**2
   assert.ok(Math.abs(Math.sqrt(sq/(n*n))-GRASS_SPREAD)<.06)
   let agree=0,total=0
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-    const gx=at(x+1,y,1)-at(x-1,y,1),gy=at(x,y+1,1)-at(x,y-1,1)
-    if(Math.abs(gx)>3){total++;if(Math.sign(gx)===Math.sign(at(x,y,2)-127.5))agree++}
-    if(Math.abs(gy)>3){total++;if(Math.sign(gy)===Math.sign(at(x,y,3)-127.5))agree++}
+  const m=n/2,h=drifts(m),high=(x,y)=>h[((y+m)%m)*m+(x+m)%m]*255
+  for(let y=0;y<m;y++)for(let x=0;x<m;x++){
+    const gx=high(x+1,y)-high(x-1,y),gy=high(x,y+1)-high(x,y-1)
+    if(Math.abs(gx)>3){total++;if(Math.sign(gx)===Math.sign(at(2*x,2*y,2)-127.5))agree++}
+    if(Math.abs(gy)>3){total++;if(Math.sign(gy)===Math.sign(at(2*x,2*y,3)-127.5))agree++}
   }
   assert.ok(total>100&&agree/total>.95,agree+'/'+total)
 })
@@ -272,4 +273,15 @@ test('B1668 the bank: white on top, its road side grey-brown, lumpy, lit by its 
   assert.match(w,/else if\(vSlush>9\.5&&vSlush<11\.5\)\{/)
   assert.match(w,/if\(vSlush>9\.5&&vSlush<11\.5\)normal=normalize\(vBankN\);/)
   assert.match(w,/vBankN=normalMatrix\*objectNormal;/)
+})
+test('B2455 the lawn is drawn of blades and the gravel of stones: sharp edges, not soft blots', () => {
+  const n=256
+  for(const [name,g] of [['lawn',lawn(n)],['gravel',gravel(n)]]){
+    let step=0,sum=0,sq=0
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){const v=g[y*n+x];assert.ok(Number.isFinite(v));sum+=v;sq+=v*v;step+=Math.abs(g[y*n+(x+1)%n]-v)}
+    const sd=Math.sqrt(sq/(n*n)-(sum/(n*n))**2)
+    assert.ok(step/(n*n)/sd>.35,name+': neighbours differ by '+step/(n*n)/sd+' of the spread')
+  }
+  const w=read('winter.js')
+  assert.match(w,/DETAIL\.grit\)\}\*gd\.g/,'stones on bare ground');assert.match(w,/snowY\.xz\)\.g/,'stones on a gravel road')
 })
