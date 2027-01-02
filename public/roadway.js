@@ -121,8 +121,30 @@ export function fillers(addresses,ways,names,ok=()=>true){
 }
 
 // Whether a point lies in one of the circles [x,z,r]. B1982: a loop; taken apart in an arrow each made garbage, for thousands of
-// points a tile.
-export function among(circles,x,z){
-  if(circles)for(let i=0;i<circles.length;i++){const c=circles[i];const dx=x-c[0],dz=z-c[1];if(c[2]>0&&dx*dx+dz*dz<c[2]*c[2])return true}
+// points a tile. B2423: a long list (the yards of a town give hundreds, and every tuft of grass asks) is asked by squares of CELL m. Such a
+// list may grow, as a tile's does while it is built, but a circle in it is never moved.
+const FEW=24,CELL=12,WIDE=48,grids=new WeakMap()
+const cellKey=(i,j)=>(i+50000)*100000+j+50000
+function gridOf(circles){
+  let g=grids.get(circles)
+  if(!g||g.n>circles.length)grids.set(circles,g={n:0,cells:new Map(),wide:[]})
+  for(;g.n<circles.length;g.n++){
+    const c=circles[g.n],x=c[0],z=c[1],r=c[2]
+    if(!(r>0))continue
+    if(r>WIDE){g.wide.push(c);continue}
+    for(let i=Math.floor((x-r)/CELL);i<=Math.floor((x+r)/CELL);i++)for(let j=Math.floor((z-r)/CELL);j<=Math.floor((z+r)/CELL);j++){
+      const k=cellKey(i,j),l=g.cells.get(k);if(l)l.push(c);else g.cells.set(k,[c])
+    }
+  }
+  return g
+}
+function inAny(circles,x,z){
+  for(let i=0;i<circles.length;i++){const c=circles[i];const dx=x-c[0],dz=z-c[1];if(c[2]>0&&dx*dx+dz*dz<c[2]*c[2])return true}
   return false
+}
+export function among(circles,x,z){
+  if(!circles)return false
+  if(circles.length<=FEW)return inAny(circles,x,z)
+  const g=gridOf(circles),l=g.cells.get(cellKey(Math.floor(x/CELL),Math.floor(z/CELL)))
+  return l!==undefined&&inAny(l,x,z)||g.wide.length>0&&inAny(g.wide,x,z)
 }
