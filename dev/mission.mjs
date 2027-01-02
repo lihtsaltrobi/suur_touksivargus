@@ -282,6 +282,7 @@ try{
   for(const q of pages)q.bot=true
   let seen='',result='',spoken='';const t0=Date.now()
   let roll=null
+  let high=0;const heights=[]
   if(o.film&&pages[0]){
     const at=await pages[0].page.context().newCDPSession(pages[0].page),ff=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-framerate','15','-c:v','mjpeg','-i','-','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:v','libx264','-pix_fmt','yuv420p','-crf','25','-movflags','+faststart',o.film],{stdio:['pipe','inherit','inherit']})
     let last=null,n=0;at.on('Page.screencastFrame',q=>{last=Buffer.from(q.data,'base64');at.send('Page.screencastFrameAck',{sessionId:q.sessionId}).catch(()=>{})})
@@ -299,8 +300,11 @@ try{
     const k=v.step+'/'+v.part
     if(v.result){result=v.result;break}
     if(k!==seen){seen=k;const d=def.steps[v.step].do[v.part];console.log('     '+((Date.now()-t0)/1000).toFixed(0)+' s  '+def.steps[v.step].id+' '+d.kind+' '+s.line);if(lead&&o.shots){const q=pages[shot%pages.length];await sleep(d.kind==='wave'||d.kind==='escape'?1500:700);if(d.at||d.from)await q.page.evaluate(()=>{const c=test.mission.cast()[0];if(c)g.p.a=Math.atan2(g.p.x-c.x,g.p.z-c.z)});await picture(d.kind,q)}}
+    // B2394: how high the first page sees the others over the ground: nobody may hang in the air.
+    if(lead&&n>1&&Date.now()>high){high=Date.now()+6000;const l=await lead.page.evaluate(()=>g.p.room!=='city'?[]:test.w.others.filter(q=>q.room==='city'&&!q.ride&&!q.boat&&Math.hypot(q.x-g.p.x,q.z-g.p.z)<60).map(q=>[q.name,+(q.y-g.floor(q.x,q.z,q.y+.5)).toFixed(2)]));for(const [name,y] of l)heights.push([name,y,def.steps[v.step].id])}
     await sleep(120)
   }
+  for(const id of new Set(heights.map(q=>q[2])))console.log('     over the ground in '+id+': '+[...new Set(heights.filter(q=>q[2]===id).map(q=>q[0]+' '+q[1]))].join(', '))
   await roll?.()
   say(result==='won','played to the end: '+(result||'no'))
   if(apart.length){const l=apart.map(q=>q[0]).sort((a,b)=>a-b);console.log(`     characters drawn on two pages, ${l.length} pairs: apart p50 ${l[l.length>>1].toFixed(2)} m, p95 ${l[Math.floor(l.length*.95)].toFixed(2)} m, most ${l.at(-1).toFixed(2)} m (asked ${Math.round(apart.map(q=>q[1]).sort((a,b)=>a-b)[apart.length>>1])} ms apart)`)}
