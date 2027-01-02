@@ -49,7 +49,7 @@ const may=()=>city()&&!p.ride&&!p.seat&&!p.carry&&!p.swimming&&!G.passenger&&!G.
 // The prompt's own key goes no further than its action, so what is held is noted here; its keyup lets it go.
 onKey(32.7,e=>{if(e.code==='KeyE'&&G.action?.takes&&!w.game&&!ui.modal)w.keys.add('KeyE')})
 // Before boarding (60): at this one door there are two things to do. A tap gets on.
-onPrompt(59,()=>{
+onPrompt(59.5,()=>{
   if(!may())return false
   const v=atDoor();if(!v)return false
   const on=v.wait>1
@@ -248,7 +248,7 @@ onFrame(472.6,()=>{
     if(q.hold>0){const jerk=s.mood==='holds'&&t<s.T.pull?.12*Math.sin(t*14):0;j.body.rotation.x=(.16+jerk)*q.hold;hinge(j.body)}
   }
 })
-onPrompt(28,()=>own?true:false)
+onPrompt(28.5,()=>own?true:false)
 // Whoever does it sees it from the pavement, past the front corner: behind them the camera would stand in the bus.
 let cam=null
 const views=[[5.4,-9.2,2.1],[4.4,-10.4,2],[3.2,-11.2,2.2],[6.2,-4.6,2.4],[4.6,.4,2.3],[7,-7,2.4],[7.4,-2.5,2.6],[2.6,-12,2.3],[-.4,-12.5,2.4]]

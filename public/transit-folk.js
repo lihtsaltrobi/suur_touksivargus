@@ -19,12 +19,13 @@ let crowd=null,list=[],making=null
 // The pole of stop i of line r, if its tile is in and has one within 18 m of the doors.
 function pole(r,i){
   const key=r.index+':'+i
-  if(poles.has(key))return poles.get(key)
+  const had=poles.get(key),t0=net.now()
+  if(had&&(had.at||t0<had.until))return had.at
   const d=doorsAt(r,i)[0];if(!d)return null
   const t=town.current(d.ox,d.oz);if(!t?.platforms)return null
   let best=null,gap=18
   for(const q of t.platforms){const g=Math.hypot(q.x-d.ox,q.z-d.oz);if(g<gap){gap=g;best={x:q.x,z:q.z}}}
-  poles.set(key,best);return best
+  poles.set(key,{at:best,until:t0+3000});return best // B2443: none yet is asked again: the tile may still be building, and the other pages have it
 }
 // B2443: the people of a bus somebody takes go their own ways from now on (bus-take.js): [{actor, on: who was getting on, out: who came out of it}],
 // out of this crowd for good.

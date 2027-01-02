@@ -23,7 +23,7 @@ export const late={
     const at=point(r,q.d);if(Math.hypot(at.x-p.x,at.z-p.z)>NEAR)return
     // Who is still seen before it by one page keeps it there, whatever another says.
     if(!o.on&&was?.by!==p.id)return
-    const rec=next(r,id.k,was||null,{t,on:!!o.on,until:o.on?t+KEEP*1000:t,hard:!!o.hard,to:share(o.to),car:o.car?1:0})
+    const rec=next(r,id.k,was||null,{t,on:!!o.on,until:o.on?t+KEEP*1000:t,hard:!!o.hard,to:share(o.to),car:o.car===2?2:o.car?1:0})
     if(!rec)return void(was&&w.send(s,{late:[told(o.id,was)]}))
     const e=put(r,id.k,rec);e.by=o.on?p.id:was.by
     w.some([...w.peers].filter(([,q])=>q.room==='city').map(([o])=>o),{late:[told(o.id,e)]})

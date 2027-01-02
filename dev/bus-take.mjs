@@ -55,6 +55,10 @@ async function meet(both){
 try{
   const a=await enter(true),b=!o.film&&+o.players>1?await enter(false):null,both=[a,b].filter(Boolean),h=pad?hand(a):null
   for(const page of both)await calm(page)
+  // The opening film begins at the first sign of a player, and takes every key until it is over.
+  if(pad)await h.stick(0,-1,300);else await a.keyboard.press('KeyW')
+  for(const page of both)for(let i=0;i<40&&!await page.evaluate(()=>{const on=window.__cut?.active?.();if(on)window.__cut.stop('play');return on});i++)await wait(400)
+  for(const page of both)await calm(page)
   await meet(both)
   if(o.film)await filmed(a);else await played(a,b,both,h)
 }catch(e){errors.push(e.stack?.split('\n').slice(0,2).join(' ')||e.message)}
@@ -70,8 +74,10 @@ async function played(a,b,both,h){
     if(touch){const s=await a.locator('#pad .act').first().boundingBox(),cdp=await a.context().newCDPSession(a),t=(type,p)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:p?[{x:s.x+s.width/2,y:s.y+s.height/2}]:[]});await t('touchStart',1);await wait(ms);await t('touchEnd')}
     else if(pad){await h.set('X',1);await wait(ms);await h.set('X',0)}else{await a.keyboard.down('KeyE');await wait(ms);await a.keyboard.up('KeyE')}}
   if(o.tap){await e(90);await wait(900);const on=await a.evaluate(()=>g.G.passenger?.id);must(on===id,'vajutus viib peale, mitte rooli: '+on);await shot(a,'peal');return}
+  await a.evaluate(()=>{window.heard=[];for(const t of ['keydown','keyup'])window.addEventListener(t,e=>heard.push(t+' '+e.code+' · '+(g.G.action?.label||'ei midagi')),true)})
   await e(1300);const began=Date.now(),seen=[]
-  for(const t of [300,1500,2500,3500,4500,6000,8000,10000,13000,16000]){
+  if(!await a.evaluate(()=>!!test.busTake.own||!!g.p.ride))console.log('ei alanud:',JSON.stringify(await a.evaluate(()=>({heard,pad:test.gamepad.using,held:test.gamepad.held,modal:!!g.ui.modal,on:g.G.passenger?.id,label:g.G.action?.label,buttons:window.__pad?.buttons.map(b=>+b.pressed).join('')}))))
+  for(const t of [300,1500,2500,3500,4500,6000,8500]){
     await wait(Math.max(0,began+t-Date.now()));const r=await Promise.all(both.map(p=>read(p,id)));seen.push(r);console.log(t,JSON.stringify(r))
     await shot(a,t);if(b)await shot(b,t+'-teine')
   }
@@ -86,8 +92,8 @@ async function played(a,b,both,h){
   if(pad)await h.wheel('Uksed');else if(touch)await a.evaluate(()=>test.busTake.doors(false));else await a.keyboard.press('KeyL')
   await wait(500);must(!await ends(),'uksed kinni');const p0=await a.evaluate(()=>({x:g.p.x,z:g.p.z}))
   const drive=async ms=>{if(pad){await h.set('RT',1);await wait(ms);await h.set('RT',0)}else if(touch){await a.evaluate(()=>g.w.keys.add('KeyW'));await wait(ms);await a.evaluate(()=>g.w.keys.delete('KeyW'))}else{await a.keyboard.down('KeyW');await wait(ms);await a.keyboard.up('KeyW')}}
-  const stop=async ms=>{if(pad){await h.set('LT',1);await wait(ms);await h.set('LT',0)}else{await a.evaluate(()=>g.w.keys.add('Space'));await wait(ms);await a.evaluate(()=>g.w.keys.delete('Space'))}}
-  await drive(6500);await shot(a,'soidab');if(b)await shot(b,'soidab-teine');await stop(4500);await wait(2600)
+  const stop=async ms=>{if(pad){await h.set('LT',1);for(let i=0;i<ms/100&&await a.evaluate(()=>g.p.speed>.3);i++)await wait(100);await h.set('LT',0)}else{await a.evaluate(()=>g.w.keys.add('Space'));await wait(ms);await a.evaluate(()=>g.w.keys.delete('Space'))}}
+  await drive(6500);await shot(a,'soidab');if(b)await shot(b,'soidab-teine');await stop(4500);for(let i=0;i<25&&await a.evaluate(()=>!!test.busTake.stay);i++)await wait(300);await wait(1500)
   const far=await a.evaluate(b=>Math.hypot(g.p.x-b.x,g.p.z-b.z),p0),s=await a.evaluate(()=>({stay:test.busTake.stay,doors:!!g.p.doors,speed:g.p.speed,x:g.p.x,z:g.p.z,wear:g.p.wear}))
   console.log('sõitis',far.toFixed(0),'m',JSON.stringify(s));must(far>10,'sõidab');if(far>30)must(!s.stay,'viimane väljus järgmises peatuses');await shot(a,'peatub')
   const word=await a.evaluate(([x,z])=>{const r=g.town.transit.network.routes.find(r=>r&&r.index===x),t=g.town.transit.clock();for(const d of r.stops.slice(z+2,z+5)){const q=tr.point(r,d),l=tr.board(g.town.transit.network.routes,q.x,q.z,t).filter(r=>r.lost?.length);if(l.length)return l.map(r=>({ref:r.ref,lost:r.lost,etas:r.etas}))}return []},[+id.split(':')[0],c.i]);must(word.length>0,'järgmiste peatuste tabloo: '+JSON.stringify(word))

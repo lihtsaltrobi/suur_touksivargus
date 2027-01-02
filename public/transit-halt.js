@@ -18,7 +18,7 @@ const say=(v,now,on,hard,to=0,car=0)=>{
   const t=Math.round(now*1000),e=lateOf(v.r,v.dep),rec=next(v.r,v.dep,e||null,{t,on,until:on?t+KEEP*1000:t,hard,to,car})
   if(on&&!rec&&!holding(v.r,v.dep,now))return false
   if(rec)put(v.r,v.dep,rec,now)
-  if(net.online){held.sent++;net.send({late:{id:v.id,t,on:on?1:0,hard:hard?1:0,...to&&{to},...car&&{car:1}}})}
+  if(net.online){held.sent++;net.send({late:{id:v.id,t,on:on?1:0,hard:hard?1:0,...to&&{to},...car&&{car}}})}
   return true
 }
 // One page speaks for the people before a vehicle: the player nearest to it; everybody for themselves too.
@@ -71,7 +71,7 @@ export function heed(obstacles,live){
   for(const v of live){
     if(v.k.rail||v.r.special||!G.busHeld?.(v.id)&&(v.seat+beat)%EVERY||Math.abs(v.x-p.x)>NEAR||Math.abs(v.z-p.z)>NEAR||v.state==='end'||v.state==='wait'&&v.wait>2&&!G.busHeld?.(v.id))continue
     // B2443: this page's player takes it: it goes nowhere.
-    if(G.busHeld?.(v.id)){const h=mine.get(v.id);if(!h?.taken||now-h.said>=4){mine.set(v.id,{seen:now,said:now,rung:now,taken:true});say(v,now,true,v.speed>1)};continue}
+    if(G.busHeld?.(v.id)){const h=mine.get(v.id);if(!h?.taken||now-h.said>=4){const ok=say(v,now,true,v.speed>1,0,2);mine.set(v.id,{seen:now,said:ok?now:now-3.5,rung:now,taken:true})};continue}
     const h=mine.get(v.id),on=holding(v.r,v.dep,now),all=!!h||leads(v)
     const m=before(v,on||v.wait>0?SPACE+2:looks(v.speed),live,obstacles,all)
     if(on){

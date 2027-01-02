@@ -49,6 +49,15 @@ test('never later than the cap: then it drives on, and the line does not stand s
   assert.ok(on&&refused>20);assert.ok(most>L.CAP-8&&most<=L.CAP+6,'late at most '+most)
   const t=s+500;assert.ok(trip(r,t-s-L.CAP-6)?(L.tripAt(r,k,t)?.d??r.length)>=trip(r,t-s-L.CAP-6).d-1:true)
 })
+test('B2443: one that has waited to its cap for somebody in the road still stays for whoever takes it, and then it heeds nobody else',()=>{
+  L.lates.clear();const k=3e6,s=start(r,k);let e=null,t=s+40
+  const on=(t,more)=>L.next(r,k,e,{t:ms(t),on:true,until:ms(t)+8000,...more})
+  for(;t<s+200;t+=.5){const rec=on(t);if(rec)e=L.put(r,k,rec);else if(e?.capped)break}
+  assert.ok(e.capped);assert.equal(on(t),null,'not for a person any more')
+  e=L.put(r,k,on(t,{car:2}));assert.equal(L.wire(e).car,2);assert.ok(L.holding(r,k,t+5))
+  assert.equal(on(t+.5),null);assert.equal(on(t+.5,{to:.5,car:1}),null)
+  for(let n=0;n<4;n++){t+=4;e=L.put(r,k,on(t,{car:2}));assert.ok(L.holding(r,k,t+5),'said again it stays')}
+})
 test('late or not, the doors open long enough at a stop',()=>{
   L.lates.clear();const k=3e6,s=start(r,k)
   L.put(r,k,L.next(r,k,null,{t:ms(s+50),on:true,until:ms(s+50)+30000}))

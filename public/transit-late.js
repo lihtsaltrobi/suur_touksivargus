@@ -73,13 +73,14 @@ export function next(r,k,e,{t,on,until=t,hard=0,to=0,car=0}){
   if(e&&t<e.t)t=e.t
   const held=!!e?.stop&&t<e.goes,s=e&&wire(e)
   if(!on)return held?{...s,until:t}:null
-  const other=held&&(Math.abs((e.to||0)-to)>.01||!car&&!!e.car) // it may go faster now, or has to go slower; or a person is there too
+  if(held&&e.car===2&&car!==2)return null // B2443: car 2: somebody is taking it, which goes before whoever stands in its way, as long as it has waited before
+  const other=held&&(Math.abs((e.to||0)-to)>.01||!car&&!!e.car||car===2&&e.car!==2) // it may go faster now, or has to go slower; or a person is there too
   if(held&&!other&&!(hard&&!e.hard))return e.capped?null:until>e.until?{...s,until}:null
   const own=e?ownAt(e,t/1000):t/1000-start(r,k),lag=t-(start(r,k)+own)*1000,worn=!!e?.capped&&lag>RESTED*1000&&!car
   if(worn||lag>=((car?LONG:CAP)-1)*1000||!trip(r,own)||own>=timetable(r).arrive[r.stops.length])return null
   const {arrive}=timetable(r),past=[]
   for(let i=r.stops.length-1;i>=0&&past.length<2;i--)if(arrive[i]<=own)past.push([i,Math.round(e?came(e,i)*1000:(start(r,k)+arrive[i])*1000)])
-  return {t,lag:Math.max(0,Math.round(lag)),rate:Math.round((e?rateAt(e,t/1000):1)*1000)/1000,stop:1,until,hard:hard?1:0,...to&&{to},...car&&{car:1},past}
+  return {t,lag:Math.max(0,Math.round(lag)),rate:Math.round((e?rateAt(e,t/1000):1)*1000)/1000,stop:1,until,hard:hard?1:0,...to&&{to},...car&&{car},past}
 }
 // The record alone, as it is sent.
 export const wire=({t,lag,rate,stop,until,hard,past,to,car})=>({t,lag,rate,stop,until,hard,past,...to&&{to},...car&&{car}})
