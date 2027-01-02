@@ -1,5 +1,5 @@
 // B2394: „Valetuli“, the story of Hiiumaa: its kinds of work and its missions played by the server's own words.
-import {wake} from '../public/mission-wake.js'
+import {wake,apart} from '../public/mission-wake.js'
 import {cellar,clear,doors,doorAt,roomAt,roomOf,flee,place as cellarPlace,steps as roomSteps} from '../public/mission-cellar.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -239,6 +239,13 @@ test('the ferry shows its side and sails on over deep water; what was won at sea
   const d=missionOf('saar').steps.find(s=>s.id==='tuled').do[0],s=lights.begin(d,{players:1,now:0});s.lit.fill(1);let t=0,r={},low=1e9;for(;!r.done&&t<2e5;){r=lights.tick(s,d,[],t+=100,.1,{});low=Math.min(low,s.v)}
   assert.ok(r.done&&t<7e4,String(t));assert.ok(Math.abs(s.h)>1.5,'broadside');assert.ok(low>60,String(low))
   const w=missionOf('saar').steps.find(s=>s.id==='paat').do[0],o=wake.begin(w,{players:1,now:0});o.n=2;o.f.sp=1;const out=wake.tick(o,w,[],o.until+1,.1,{});assert.ok(out.lost);assert.equal(wake.begin(w,{players:1,now:0,kept:out.keep}).n,2);assert.equal(wake.begin(w,{players:1,now:0}).n,0)
+})
+test('two boats never lie in one another: astern, ahead, beside and crosswise',()=>{
+  const q={x:0,z:0,a:.7};for(const a of [.7,2.3,-.9])for(let i=0;i<24;i++)for(const r of [.5,2,3.5,5]){
+    const o={x:Math.sin(i*.26)*r,z:Math.cos(i*.26)*r,a};for(let n=0;n<8;n++){const [x,z]=apart(o,q);o.x+=x;o.z+=z}
+    assert.ok(Math.hypot(...apart(o,q))<.05,[a,i,r]+'')
+  }
+  assert.deepEqual(apart({x:6.3*-Math.sin(.7),z:6.3*-Math.cos(.7),a:.7},q).map(v=>Math.abs(Math.round(v))),[0,0]);assert.ok(Math.hypot(...apart({x:5*-Math.sin(.7),z:5*-Math.cos(.7),a:.7},q))>1)
 })
 test('lights: what stands lit is lit when the ferry tries again; the distance is counted down for the players',()=>{
   const d=missionOf('saar').steps.find(s=>s.id==='tuled').do[0],s=lights.begin(d,{players:1,now:0}),q={m:1,up:true,ride:'Tractor',speed:0,...markOf(d,0)};let t=0,out={},told=0

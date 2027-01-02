@@ -7,6 +7,16 @@ import {row} from './mind-rules.js'
 import {toSea,ofSea,edgeAt,roundStones} from './mission-sea.js'
 export const K={run:14,far:11,calm:7.5,fast:20,near:9,stay:4800,burst:4600,turn:1.25,drop:620,junk:5,hit:2.7,bump:2400,keep:45e3}
 const pairs=(l,n)=>Array.isArray(l)&&l.length>=n&&l.every(q=>q.length>=2&&q.every(Number.isFinite)),turned=a=>Math.atan2(Math.sin(a),Math.cos(a))
+// How far a boat `o` (4.6 m long) has to give way so that it does not lie in the hull of `q` (7.4 m): both are long and narrow, with round ends.
+const HIS=2.5,OWN=1.25,GAP=2.4
+export function apart(o,q){
+  const s=Math.sin(q.a),c=Math.cos(q.a),x=o.x-q.x,z=o.z-q.z,off=(u,w)=>{const t=Math.max(-HIS,Math.min(HIS,u*s+w*c));return [u-s*t,w-c*t]}
+  const clear=(u,w)=>[-OWN,0,OWN].every(k=>Math.hypot(...off(u-Math.sin(o.a)*k,w-Math.cos(o.a)*k))>=GAP)
+  if(clear(x,z))return [0,0]
+  let [u,w]=off(x,z);const l=Math.hypot(u,w);[u,w]=l>.01?[u/l,w/l]:[c,-s] // straight away from his keel, as far as it takes
+  let n=.1;while(n<5&&!clear(x+u*n,z+w*n))n+=.1
+  return [u*n,w*n]
+}
 export const wake={
   faults(d){
     const o=d.shore?.out;if(!(Math.abs(Math.hypot(...o||[0])-1)<.02&&pairs(d.coast,2)&&pairs(d.stones,1)))return ['shore']
