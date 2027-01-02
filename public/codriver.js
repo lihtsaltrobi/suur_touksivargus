@@ -344,7 +344,7 @@ onSetup(()=>{
   el.innerHTML='<i aria-hidden="true"></i><div><b>Kaardi-Heldur</b><p></p></div><button type="button" title="Ole vait · K" aria-label="Kaardi-Heldur vait">🔇</button>'
   el.querySelector('button').onclick=()=>{if(p.seat)hush=true;else mute();hide()}
   onScreen(el,'speech',{home:'notes'})
-  ;({box}=mount('codriver','Kaardilugeja'));phoneApp.addApp('codriver',{title:'Kaardilugeja',el:box,show:on=>{if(on)draw()}})
+  ;({box}=mount('codriver','Kaardilugeja'));phoneApp.addApp('codriver',{title:'Kaardilugeja',el:box,when:()=>car()||joined||!!run||!!away||!!back,show:on=>{if(on)draw()}})
   w.events.addEventListener('deed',e=>{if(!aboard()||!H)return;const k=e.detail.kind;if(k==='npc'){sense.shock=G.elapsed;did('person')}else if(k==='wreck'){sense.shock=G.elapsed;did('wreck')}})
 })
 let hush=false // a passenger who does not want to read him

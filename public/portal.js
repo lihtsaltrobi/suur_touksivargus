@@ -206,9 +206,10 @@ export function portal(api){
     if(!dialog.open)dialog.showModal()
     draw();dialog.querySelector('[data-key=tab-kodud]')?.focus()
   }
+  let looked=false // B2442: on the phone for those with a home, an appointment or a listing looked at
   function phone(phoneApp){
     ;({box:app}=mount('uksematt',R.name));app.classList.add('um')
-    phoneApp.addApp('uksematt',{title:R.name,el:app,show:on=>{if(on){api.load();draw()}},back})
+    phoneApp.addApp('uksematt',{title:R.name,el:app,when:()=>looked||api.mine().length>0||!!api.booking(),show:on=>{if(on){looked=true;api.load();draw()}},back})
   }
   // B2089: straight to one's own homes; the clock and the server's news on that page.
   let drawn=''

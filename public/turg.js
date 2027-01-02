@@ -47,6 +47,7 @@ function look(){
   if(here){const q=place(here.m);if(d<70&&!here.man)here.man=person('turg-'+here.m,{x:q.x,z:q.z,a:q.a+Math.PI},{role:true,talk:false});if(d>=70&&here.man){gone(here.man);here.man=null}}
 }
 const at=()=>here?.man&&!isDown(here.man.g)&&distance(here.man.g.position)<R.REACH?here.m:''
+export const near=()=>!!here // a market's seller within sight
 export const open=()=>{if(!phoneApp.open)phoneApp.toggle?.();phoneApp.use('kohver')}
 export const guideTo=m=>{w.destination={x:spots[m].x,z:spots[m].z,label:'Salaturg · '+R.markets[m].name};toast('Kaardil: '+R.markets[m].name)}
 let tab=null;export const setTab=f=>{tab=f}

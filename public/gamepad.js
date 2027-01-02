@@ -126,7 +126,7 @@ function menu(g,dt,walks){
   const d=top()
   if(d!==shown){shown=d;if(d&&document.body.classList.contains('padmenu')&&!d.contains(document.activeElement)){const one=choices(d)[0];if(one)show(one)}}
   const by=(down[B.r1]?1:0)-(down[B.l1]?1:0),a=document.activeElement
-  if(by!==pick.dir){pick.dir=by;pick.t=0;if(by&&!d?.win?.tab(by)&&d?.contains(a))adjust(a,by)} // B2050: in a window with tabs, the tab
+  if(by!==pick.dir){pick.dir=by;pick.t=0;if(by&&!d?.win?.tab(by)&&!(d?.id==='phone'&&phoneApp.app!=='vilks'&&!a?.matches('select,input')&&phoneApp.turn(by))&&d?.contains(a))adjust(a,by)} // B2050: in a window with tabs, the tab; B2442: on the phone the page beside it
   else if(by&&!(d?.win?.pages)){const n=steps(pick.t);pick.t+=dt;if(steps(pick.t)>n&&d?.contains(a))adjust(a,by)}
   const dir=(down[B.up]?'up':down[B.down]?'down':down[B.left]?'left':down[B.right]?'right':null)||(walks?null:stickDir(g.axes[0],g.axes[1]))
   if(dir!==way.dir){way.dir=dir;way.t=0;if(dir)move(dir);return}

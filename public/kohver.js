@@ -6,7 +6,7 @@ import {mount,el,card,text,note,facts,bar,heading,actions,button,list,row,segmen
 import {net,onSetup,phoneApp,testApi} from './game.js'
 import {ping,blip} from './sound.js'
 import {page as turgPage,enter as turgEnter,onDraw} from './turg-app.js' // B2324: the real markets
-import {setTab} from './turg.js'
+import {setTab,near} from './turg.js'
 
 let box=null,on=false,me=null,which='week',told='',good='',sent=0,sure=0
 const euro=n=>(n<0?'−€':'€')+Math.abs(Math.round(n)).toLocaleString('et-EE')
@@ -77,5 +77,8 @@ function draw(){
     s?.over&&!week&&actions(button('Uus harjutus',()=>send({start:'practice'}),'go')),
     ...week&&(!s||s.over)?[heading('Selle nädala tabel'),me.top.length?table(me.top):empty('scores','Keegi pole veel lõpetanud','Ole esimene!'),...me.last.length?[heading('Eelmise nädala parimad'),table(me.last)]:[]]:[])
 }
-onSetup(()=>{net.onKohver=heard;({box}=mount('kohver','Kohver','kohverApp','Kohver'));phoneApp.addApp('kohver',{title:'Kohver',el:box,show:v=>{on=v;if(v){send({look:true});if(which==='turg')turgEnter();draw()}}})})
+// B2442: the phone has it by a market and while one's thirty days run; whether they do is asked once.
+let asked=false
+function when(){if(!me&&!asked&&net.online){asked=true;send({look:true})}return near()||!!me?.run||!!me?.practice}
+onSetup(()=>{net.onKohver=heard;({box}=mount('kohver','Kohver','kohverApp','Kohver'));phoneApp.addApp('kohver',{title:'Kohver',el:box,when,show:v=>{on=v;if(v){send({look:true});if(which==='turg')turgEnter();draw()}}})})
 testApi({kohver:{state:()=>me,which:k=>{which=k;good='';draw()},move,send,open:g=>{good=g;draw()},text:()=>box?.textContent||''}})

@@ -1,7 +1,8 @@
 // In-game phone: direct text messages to other players, free of charge.
 // Pure rules come first so the server and tests can use them without a browser.
 import {ping} from './sound.js'
-import {el,icon,icons,row,avatar,empty,button} from './phone-ui.js'
+import {el,icon,icons,row,avatar,empty,button,press} from './phone-ui.js'
+import {groups,groupOf,appsOf,strips,landing,beside} from './phone-groups-rules.js'
 
 export const messageLength=200,threadLength=50
 // Other clients draw the text: drop control and format characters (bidi, zero-width), collapse spaces, keep 200 code points.
@@ -80,9 +81,28 @@ export function phone(w){
     badge.textContent=n?count(n):other?'':'0';badge.hidden=!n&&!other;badge.classList.toggle('soft',!n&&!!other)
     badge.setAttribute('aria-label',n?'Lugemata sõnumid':'Uued teated')
     for(const dot of nav.querySelectorAll('.tile .dot')){
-      const k=dot.parentElement.dataset.app==='messages'?n:marks.get(dot.parentElement.dataset.app)||0
+      const name=dot.parentElement.dataset.app,g=groupOf(name),k=g?appsOf(g).reduce((a,q)=>a+waits(q),0):waits(name) // B2442: a tile counts for all its pages
       dot.textContent=count(k);dot.hidden=!k
     }
+    for(const b of tabs.querySelectorAll('button'))b.classList.toggle('new',b.dataset.all.split(' ').some(q=>q!==app&&waits(q)))
+  }
+  // B2442: the pages of one tile (phone-groups-rules.js). A tile that is hidden by its app is not there yet.
+  const waits=name=>name==='messages'?unreadTotal(unread):marks.get(name)||0
+  const tileOf=name=>nav.querySelector('button[data-app="'+name+'"]')
+  // when: an app that is only needed at times (a market close by, a car under one) says so itself; it stays while it is open or has news.
+  const there=name=>name==='messages'||apps.has(name)&&!tileOf(name)?.hidden&&(name===app||waits(name)>0||(apps.get(name).when?.()??true))
+  const tabs=el('nav','ph-tabs');tabs.lang='et';tabs.hidden=true;box.querySelector('.top').after(tabs)
+  function strip(){
+    const l=app==='home'?[]:strips(app,there),key=JSON.stringify(l)
+    tabs.hidden=!l.length
+    if(key===tabs.dataset.key)return
+    tabs.dataset.key=key
+    tabs.replaceChildren(...l.map(s=>{const row=el('div','ph-tabrow'+(s.length>5?' many':''),...s.map(q=>{
+      const b=press('',()=>use(q.on?app:landing({apps:[[q.all,'']]},there,waits)),q.word||iconLabel(tileOf(q.name).innerText).label)
+      b.setAttribute('aria-pressed',q.on);b.dataset.all=q.all.join(' ');return b
+    }));row.setAttribute('role','group');return row}))
+    tabs.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})
+    badges()
   }
   // Other modules append plain buttons with the app's name (phone-ui.js mount); the home screen draws them as icon tiles.
   // B1839: the icon of that app from phone-ui.js, else the emoji or first letter of the text.
@@ -91,10 +111,19 @@ export function phone(w){
       const t=iconLabel(b.textContent),d=el('b','dot');d.hidden=true
       b.className='tile';b.title||=t.label
       b.replaceChildren(el('i','ico',icons[b.dataset.app]?icon(b.dataset.app):t.icon),el('span','',t.label),d)
+      b.dataset.word=t.label
     }
+    // One tile a group, in the groups' order, what has none after them: the first page that is there lends its tile, the others' stay out of sight.
+    for(const g of groups){
+      const l=appsOf(g).filter(there)
+      for(const name of appsOf(g)){const b=tileOf(name);if(b)b.classList.toggle('in',name!==l[0])}
+      const b=l.length&&tileOf(l[0]);if(!b)continue
+      b.querySelector('span').textContent=b.title=g.name;nav.append(b)
+    }
+    for(const b of [...nav.querySelectorAll('.tile')])if(!groupOf(b.dataset.app))nav.append(b)
     badges()
   }
-  const order=()=>[...nav.querySelectorAll('button:not([hidden])')].map(b=>b.dataset.app) // B1503: a hidden tile has no digit
+  const order=()=>[...nav.querySelectorAll('button:not([hidden],.in)')].map(b=>b.dataset.app) // B1503: a hidden tile has no digit
   function render(force){
     $('phoneClock').textContent=$('clock').textContent
     $('phoneCash').textContent=$('cash').textContent
@@ -154,9 +183,11 @@ export function phone(w){
     if(name==='home')tiles()
     for(const [k,a] of apps){a.el.hidden=k!==name;a.show?.(k===name&&box.open)}
     for(const b of nav.querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.app===name)
-    render(true)
+    strip();render(true)
   }
-  nav.onclick=e=>{const b=e.target.closest('button');if(b)use(b.dataset.app)}
+  // A press on a tile, or its digit: the group's page with something new on it, else its first.
+  function enter(name){const g=groupOf(name),to=g?landing(g,there,waits):name;if(to){use(to);if(to==='messages')select(current)}}
+  nav.onclick=e=>{const b=e.target.closest('button');if(b)enter(b.dataset.app)}
   function open(){
     if(box.open||document.querySelector('dialog[open]'))return
     api.onOpen?.()
@@ -194,7 +225,7 @@ export function phone(w){
     const hint=e.code==='KeyE'&&!e.repeat&&api.handy?.(true)
     if(hint){e.preventDefault();document.body.dispatchEvent(new KeyboardEvent('keydown',{code:hint,key:'',bubbles:true,cancelable:true}));return true}
     const to=app==='home'&&appAt(order(),e.code)
-    if(to){e.preventDefault();use(to);if(to==='messages')select(current);return true}
+    if(to){e.preventDefault();enter(to);return true}
     return false
   }
   // Typing stays in the phone. B1799: W, A, S and D walk on when the phone is in the hand (phone-view.js).
@@ -260,6 +291,6 @@ export function phone(w){
   badges()
   // B1483: the same people as the contact list (online players and past conversations), for the gift counter.
   const people=()=>contacts(net.players,net.pid,threads,unread,names)
-  const api={get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),mark:(name,n)=>{marks.set(name,n);badges()},use,toggle,close,back,refresh:()=>{if(box.open)render(true)},key,threads,unread,people,onOpen:null,onClose:null,onShown:null,onHidden:null,walkKey:null,handy:null}
+  const api={get open(){return box.open},get app(){return app},addApp:(name,o)=>apps.set(name,o),mark:(name,n)=>{marks.set(name,n);badges()},use,toggle,close,back,turn(by){const to=app==='home'?app:beside(app,by,there);if(to===app)return false;use(to);return true},refresh:()=>{if(box.open)render(true)},key,threads,unread,people,onOpen:null,onClose:null,onShown:null,onHidden:null,walkKey:null,handy:null}
   return api
 }

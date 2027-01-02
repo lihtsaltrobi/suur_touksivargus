@@ -73,7 +73,7 @@ function page(){
 }
 onSetup(()=>{
   ;({box}=mount('otsitav','Otsitav'))
-  phoneApp.addApp('otsitav',{title:'Otsitav',el:box,show:v=>{open=v;if(v){onFile.ask();page()}}})
+  phoneApp.addApp('otsitav',{title:'Otsitav',el:box,when:()=>w.wanted>0||any(known())||ownsMask(),show:v=>{open=v;if(v){onFile.ask();page()}}})
   net.onKnown=()=>{at=-1;draw()}
 })
 let next=0
