@@ -9,6 +9,7 @@ import {huts,shows,foodGoods,stage,carousel,train,poles,strings,tables,local,fac
 import {fetchModels,loaded,shared,mesh,sparks,sheetMesh} from './market-art.js'
 import {order,add,addFigure,marketJob,layMarket} from './market-mesh-rules.js'
 import {market as marketWork} from './tile-pool.js'
+import {sayOver} from './chats-bubble.js'
 
 // B887: the Christmas market on Raekoja plats, and buying from its stalls. The rules are in market-rules.js. B1688: where
 // all of it stands is in market-layout.js, how it is drawn in market-art.js; the hour's light and the people who can be
@@ -203,7 +204,7 @@ export function shopping({w,net,toast,stats,ui,world,height,release,offend,give}
   const shouts=[]
   function shout(i){
     const s=shops[i],g=group(world,s.x,height(s.x,s.z),s.z)
-    sign(g,'Varas!',0,3.9,0,2,.62,'#d5262b','#ffffff',true)
+    sayOver(g,'Varas!',0,3.9,0)
     shouts.push({g,until:net.now()+4000})
   }
   function finish(r,s,stolen){

@@ -8,6 +8,7 @@ import {aside} from '../../city.js'
 import {spot,along} from '../../venues.js'
 import {amet,hall,machine,board,counters,chairs,queue,ticket,officials,words} from '../../amet-rules.js'
 import {amet as desk} from '../../tax-state.js'
+import {sayOver} from '../../chats-bubble.js'
 
 export const manifest={name:amet.name,at:along(amet.door.x,amet.door.z),icon:'€',color:0x7fb8ff,peaceful:true}
 const navy=0x1c2a4a,wallC=0xf1efe8,floorC=0xd9d4c7,gold=0xffca28
@@ -26,7 +27,7 @@ function official(i,c){
 function bubble(text,i,ms=6000){
   if(said)said.parent?.remove(said)
   const c=counters[i]
-  said=sign(w.root,text,c.x,2.95,c.z-.4,Math.min(5.4,.12*text.length+.7),.34,'#ffffff','#1c2a4a',true)
+  said=sayOver(w.root,text,c.x,2.95,c.z-.4)
   saidUntil=performance.now()+ms
 }
 function drawBoard(){

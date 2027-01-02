@@ -19,6 +19,7 @@ import * as sound from './sound.js'
 import {awayFrom} from './falls.js' // B1810
 import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,outside,floor,down,distance,afar} from './game.js'
 import {releaseMouse} from './input.js'
+import {sayOver} from './chats-bubble.js'
 
 let c=null,bus=null,last=''
 riders.push(()=>c&&!c.down&&c.rider.visible?[{id:'maestro',type:'Bike',o:c.actor,pos:c.rider.position,a:c.rider.rotation.y,base:1.06}]:[]) // B1822: his wheels, cranks and bar
@@ -50,7 +51,7 @@ function drop(){if(c){locals.delete(c.local);dispose(c.g);c=null}}
 function say(text){
   if(!c)return
   if(c.bubble)dispose(c.bubble)
-  c.bubble=sign(c.over,text,0,2.7,0,Math.min(4.6,.15*text.length+.6),.34,'#ffffff','#172537',true)
+  c.bubble=sayOver(c.over,text,0,2.7,0)
   c.quiet=net.now()+4000;last=text
 }
 function knock(kind,from){

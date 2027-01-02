@@ -6,7 +6,7 @@
 // was due one, once a visit in each tile, at the same metre on every page by the shared clock. Its note (shared-people.js)
 // has when it set off, stopped and went on, who made the guards angry, who lies, and who took the car.
 import {faceToward} from './facing.js'
-import {group,box,vehicle,figure,sign,dispose} from './art.js'
+import {group,box,vehicle,figure,dispose} from './art.js'
 import {patrolCar} from './patrol.js'
 import {inCentre,first,retry,due,speed,stopAt,reach,order,black,flagOf,fight,places,heard,giveUp} from './motorcade-rules.js'
 import {visit,pinned,guests} from './flags-rules.js'
@@ -29,6 +29,7 @@ import {lineOfSight} from './police.js'
 import {fireEvery,hitChance,shotDamage} from './varbola-court-rules.js'
 import {G,onFrame,onPrompt,onSetup,testApi,ask,p,w,ui,net,town,outside,floor,down,seldom,inTime} from './game.js'
 import {releaseMouse} from './input.js'
+import {sayOver} from './chats-bubble.js'
 
 let line=null,nextAt=0,seen=null,last=''
 const SIDE=2.2,at={}
@@ -74,7 +75,7 @@ function guards(c){
     folk(o,{name:'Turvamees',model:body,back:Infinity,lines:['Tagasi! Turvatsoon.','Astuge eemale, palun.'],hit:hitBy(c.k,o,o,[side<0?0:1])})
     faceToward(o,p.x,p.z);out.push(o)
   }
-  out[0].userData.words=sign(out[0],'Tagasi! Turvatsoon.',0,2.5,0,2.6,.34,'#ffffff','#172537',true)
+  out[0].userData.words=sayOver(out[0],'Tagasi! Turvatsoon.',0,2.5,0)
   return out
 }
 const words=(o,on)=>{if(o.userData.words)o.userData.words.visible=on}

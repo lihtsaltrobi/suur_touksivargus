@@ -23,6 +23,7 @@ import {HOT,TOWN,OFF,dice,present,seedOf,parse,middle,strolled} from './shared-p
 import {noteOf,mine,busy,known,keysHere,lateFor,tellTaken,whereIs,take,update,letGo,finish,hitBy,lay,tileAt} from './shared-people.js'
 import {onFrame,onPrompt,testApi,ask,p,w,stats,ui,net,town,outside,floor,down,G,groundUnder,inTime} from './game.js'
 import {releaseMouse} from './input.js'
+import {sayOver} from './chats-bubble.js'
 
 const see=95,keepTo=130,lies=20
 let casting=null // the square whose figure is in the making: {k,steps}
@@ -82,7 +83,7 @@ function say(c,text){
   if(c.said===text)return
   if(c.bubble){dispose(c.bubble);c.bubble=null}
   c.said=text
-  if(text)c.bubble=sign(c.g,text,0,2.6,0,Math.min(4.4,.16*text.length+.6),.34,'#ffffff','#172537',true)
+  if(text)c.bubble=sayOver(c.g,text,0,2.6,0)
 }
 const lineOf=c=>calls[c.kind][(c.seed>>>7)%3]
 // He turns to this player: the others are told, and if he was already after somebody else, this one is not bothered.

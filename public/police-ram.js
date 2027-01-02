@@ -2,7 +2,7 @@
 // (physics.js lastHit), the rules are in police-ram-rules.js. A car of the traffic then stands as in any accident, for
 // every player, with its officer out of the door (accident.js); after a ram it comes after the player itself
 // (police-play.js takeUp). A parked one has no route to leave: its officer gets out here.
-import {figure,sign,dispose} from './art.js'
+import {figure,dispose} from './art.js'
 import {faceToward,headingOf} from './facing.js'
 import {stepNpc} from './npc-motion.js'
 import {folk,isDown} from './folk.js'
@@ -15,6 +15,7 @@ import {verdict,counts,minds,say} from './police-ram-rules.js'
 import {peopleOf,personOf} from './car-people-rules.js' // B2426
 import * as sound from './sound.js'
 import {G,p,w,outside,distance,floor,onFrame,testApi,seldom} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 const last=new Map() // car → the last blow it minded
 let bubble=null,guard=null,said=0
@@ -22,7 +23,7 @@ let bubble=null,guard=null,said=0
 export function officer(root,car){const {look,profile}=personOf(peopleOf(car)[0].n,true),o=figure(root,look,profile);if(car.mupo)uniform(o);else dress(o,'POLITSEI');return o}
 function shout(text,at,high,seconds=2.6){
   if(bubble)dispose(bubble.o)
-  bubble={o:sign(outside,text,0,0,0,Math.min(4.2,.17*text.length+.6),.42,'#ffffff','#1851a9',true),at,high,until:G.elapsed+seconds}
+  bubble={o:sayOver(outside,text,0,0,0),at,high,until:G.elapsed+seconds}
   place();awake()
 }
 function place(){const q=bubble.at();bubble.o.position.set(q.x,(q.y??floor(q.x,q.z))+bubble.high,q.z)}

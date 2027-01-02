@@ -1,13 +1,14 @@
 // B1801: how the people and animals of Vargamäe look and move: Andres (broad, bearded, a black felt hat, a spade), Pearu (thin, his hat askew, a
 // pipe), Krõõt with her yoke and pails, the farm hand, Pearu's pig, a hen. The clothes are ordinary ones of the game with a few pieces of our own hung on
 // the joints; nobody of a film or a stage is copied. vargamae.js says where each is and what they do.
-import {T,group,box,cyl,orb,spire,sign,figure,bake,dispose,hinge} from './art.js'
+import {T,group,box,cyl,orb,spire,figure,bake,dispose,hinge} from './art.js'
 import {folk,isDown} from './folk.js'
 import {stand} from './bystanders.js'
 import {stepNpc,poseNpc} from './npc-motion.js'
 import {headingOf} from './facing.js'
 import {model as farmAnimal} from './farm-animals.js'
 import {G,outside,floor,camera} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 const straw=0xb89b62,felt=0x24211f,wood=0x8f7752
 export function brim(head,color,tilt=0,crown=.13,wide=.68){
@@ -60,12 +61,8 @@ export function drop(o){if(o.bubble)dispose(o.bubble);dispose(o.g)}
 export function say(o,text,long=3.6,color='#172537'){
   if(o.text===text&&o.bubble){o.until=G.elapsed+long;return}
   if(o.bubble)dispose(o.bubble);o.text=text;o.until=G.elapsed+long
-  o.bubble=text?sign(o.g,text,0,o.high||2.62,0,o.wide=Math.min(6,.125*text.length+.6),.38,'#ffffff',color,true):null
-  if(text)fit(o)
+  o.bubble=text?sayOver(o.g,text,0,o.high||2.62,0):null
 }
-// B1781: the words of somebody right before the camera fit on the screen: no wider than half the way to them, a quarter of the picture.
-export function fit(o){const k=Math.min(1,.5*o.bubble.getWorldPosition(at).distanceTo(camera.position)/o.wide);o.bubble.scale.set(o.wide*k,.38*k,1)}
-const at=new T.Vector3()
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a))
 // One frame of a person: on the way to `to` {x,z} at `speed`, else looking at `see`, the arms in `pose`.
 const angles={point:[[.05,0,-.12],[.1,0,0],[1.38,0,.12],[.1,0,0]],fist:[[.05,0,-.15],[.2,0,0],[1.75,0,.25],[1.35,0,0]],fold:[[.3,0,.42],[1.12,0,0],[.36,0,-.42],[1.12,0,0]],shrug:[[.35,0,-.5],[1.15,0,-.5],[.35,0,.5],[1.15,0,.5]],
@@ -73,7 +70,6 @@ const angles={point:[[.05,0,-.12],[.1,0,0],[1.38,0,.12],[.1,0,0]],fist:[[.05,0,-
 export function live(o,dt,{to=null,speed=1.3,see=null,pose='',talk=false,bow=0}={}){
   const q=o.g.position,now=G.elapsed
   if(o.bubble&&now>o.until){dispose(o.bubble);o.bubble=null;o.text=''}
-  if(o.bubble)fit(o)
   if(isDown(o.g))return false
   let want=o.a;o.moving=false
   if(to){const dx=to.x-q.x,dz=to.z-q.z,d=Math.hypot(dx,dz);if(d>.12){const k=Math.min(1,speed*dt/d);q.x+=dx*k;q.z+=dz*k;want=headingOf(dx,dz);o.moving=true}}

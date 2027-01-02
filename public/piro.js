@@ -17,6 +17,7 @@ import {fall as goDown,awayFrom} from './falls.js' // B1810
 import {onPrompt,onFrame,testApi,ask,p,w,ui,net,outside,distance,floor,down,afar} from './game.js'
 import {stepNpc,poseNpc} from './npc-motion.js'
 import {releaseMouse} from './input.js'
+import {sayOver} from './chats-bubble.js'
 
 clearings.push([bust.x,bust.z,8],[fountain.x,fountain.z,5]) // no street trees or scooters on the steps and the fountain
 
@@ -56,7 +57,7 @@ function talkOver(c,text,y){
   if(c.bubble)dispose(c.bubble)
   const flat=c.pose==='down'||c.local.down
   // The size of the street people's bubbles (valka.js, chats.js): at most 3.4 m wide, .38 high.
-  c.bubble=sign(c.g,text,0,flat?1:y,0,Math.min(3.4,.17*text.length+.6),.38,c.s.woman?'#fff4f8':'#f4f8ff','#1d2233',true)
+  c.bubble=sayOver(c.g,text,0,flat?1:y,0)
   c.until=net.now()+4200
   if(text.length>8)said=text
 }

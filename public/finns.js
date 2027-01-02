@@ -19,6 +19,7 @@ import {karaoke,isKaraoke,crowdSize,listeners,member,pole,local,spot,said,toasti
   routes,pullers,shout,fallen,helpReach,helpFor,stray,tip} from './finns-rules.js'
 import {G,onFrame,onPrompt,testApi,ask,p,w,net,stats,outside,floor,seldom} from './game.js'
 import {earn} from './earn.js'
+import {sayOver} from './chats-bubble.js'
 
 const near=150,gone=170,most=6
 const now=()=>net.now()/1000
@@ -62,7 +63,7 @@ function bubble(m,text,parent,y=2.45){
   if(m.said===text)return
   m.said=text
   if(m.bubble){dispose(m.bubble);m.bubble=null}
-  if(text)m.bubble=sign(parent,text,0,y,0,Math.min(4.6,.13*text.length+.7),.34,'#ffffff','#172537',true)
+  if(text)m.bubble=sayOver(parent,text,0,y,0)
 }
 
 // ---- Outside the karaoke bar.

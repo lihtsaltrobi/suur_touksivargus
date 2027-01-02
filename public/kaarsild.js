@@ -3,7 +3,7 @@
 // arch ahead: a word the first time, a small fine for whoever was told a short while ago. As with the MUPO's fines
 // (mupo-fines.js) the walker's own page decides and shows the officer, peaceful mode is left alone, and whoever is gone
 // before the officer reaches them has got away. Rules: kaarsild-rules.js.
-import {figure,sign,dispose} from './art.js'
+import {figure,dispose} from './art.js'
 import {dress} from './patrol.js'
 import {folk,isDown} from './folk.js'
 import {stepNpc} from './npc-motion.js'
@@ -16,6 +16,7 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {G,onFrame,testApi,p,w,stats,net,town,outside,floor,deed,afar} from './game.js'
 import {centre,long,world,onArch,walk,minded,police,words} from './kaarsild-rules.js'
+import {sayOver} from './chats-bubble.js'
 
 const state={from:0,at:0,top:false},half={half:.4,wide:.4,high:1.9},stand=1.9,near=3.5,giveUp=45
 let warned=null,officer=null,due=null,last=''
@@ -24,7 +25,7 @@ let dice=roll
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
 function say(o,text){
   if(o.said)dispose(o.said)
-  o.said=text?sign(o.actor,text,0,2.6,0,3.2,.34,'#1851a9','#ffffff',true):null
+  o.said=text?sayOver(o.actor,text,0,2.6,0):null
 }
 // Where an officer may come from: out of sight, on open ground 30 to 55 m past an end of the bridge, the one ahead first.
 function origin(side){

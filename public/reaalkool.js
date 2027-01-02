@@ -8,6 +8,7 @@ import {folk,isDown} from './folk.js'
 import {nearest,along} from './canvass-rules.js'
 import {toast} from './hud.js'
 import {onFrame,onPrompt,testApi,ask,p,w,net,town,outside,floor,afar} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 export const school={x:868.9,z:499.5} // Estonia pst 6 (projection.js)
 export const lines=['Ma lõpetasin muide reaalkooli, btw.','Reaal, lend 2009. Lihtsalt mainin.','Kas ma juba ütlesin, et ma olen reaali vilistlane?',
@@ -59,7 +60,7 @@ onFrame(326,()=>{
     turn=t;line=lines[t%lines.length]
     if(bubble)dispose(bubble)
     const who=crew.people[t%3]
-    bubble=isDown(who)?null:sign(who,line,0,2.35,0,Math.min(4.6,.15*line.length+.6),.34,'#ffffff','#172537',true)
+    bubble=isDown(who)?null:sayOver(who,line,0,2.35,0)
   }
 })
 onPrompt(226.9,()=>{

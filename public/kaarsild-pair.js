@@ -2,7 +2,7 @@
 // each other, talk, kiss now and then, look up at whoever walks over the arch and share an umbrella in the rain. All of it
 // follows the shared clock (kaarsild-pair-rules.js); that one of them was hit goes through shared-people.js, as with the
 // others on the street. E gets a shy word out of them (folk.js).
-import {T,group,figure,cyl,box,orb,sign,dispose,hinge} from './art.js'
+import {T,group,figure,cyl,box,orb,dispose,hinge} from './art.js'
 import {folk,isDown,entryOf} from './folk.js'
 import {hitBy,lay} from './shared-people.js'
 import {stand} from './bystanders.js'
@@ -17,6 +17,7 @@ import {datum} from './streets.js'
 import {G,onFrame,testApi,p,w,net,outside,floor,afar,everybody} from './game.js'
 import {world,heading,onArch,centre} from './kaarsild-rules.js'
 import {place,people,keys,at,act,remark,worry,wet,here} from './kaarsild-pair-rules.js'
+import {sayOver} from './chats-bubble.js'
 
 const near=130,far=160,step=.08 // step: the walkway's surface over the deck's measured line
 let pair=null,things=null,umbrella=null,held=null // held: a moment the checks hold it at, s
@@ -40,7 +41,7 @@ function words(o,text){
   if(entryOf.get(o.g)?.bubble)text='' // they are answering somebody
   if(text===o.text)return
   o.text=text;if(o.sign)dispose(o.sign)
-  o.sign=text?sign(o.g,text,0,umbrella.visible?2.85:2.35,0,Math.min(4.6,.12*text.length+.6),.32,'#ffffff','#172537',true):null
+  o.sign=text?sayOver(o.g,text,0,umbrella.visible?2.85:2.35,0):null
 }
 // Whoever is up on the arch near them, the same one for every page: {x,y,z} or null.
 function climber(){

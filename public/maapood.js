@@ -1,11 +1,12 @@
 // B1565: the village shop queue (maapoe järjekord), a small joke at Rita pood in Varbola (rita-rules.js, B1402/B1485):
 // four locals wait beside the porch while the first of them counts out the price in cents in the doorway, out loud,
 // and loses count now and then. Only a picture and an E line at the end of the queue; nothing is bought here.
-import {group,orb,sign,dispose,figure} from './art.js'
+import {group,orb,dispose,figure} from './art.js'
 import {door,world as ritaWorld,front} from './rita-rules.js'
 import {toast} from './hud.js'
 import {folk,isDown} from './folk.js'
 import {onFrame,onPrompt,testApi,ask,p,w,outside,distance,floor,afar} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 // The queue: a line out from the door, a little beside the shop's own prompt spot; the first one counts.
 export const queue=Array.from({length:4},(_,j)=>ritaWorld(door.u+.7+j*.85,door.v-.9))
@@ -31,7 +32,7 @@ function build(){
 function talk(){
   bubble&&dispose(bubble)
   const o=people[0]
-  bubble=sign(o,counting[line++%counting.length],0,2.35,0,1.9,.3,'#fff6e0','#3f3020',true)
+  bubble=sayOver(o,counting[line++%counting.length],0,2.35,0)
 }
 onFrame(488.2,()=>{
   if(p.room!=='city'||w.game||distance(queue[0])>140){if(root){dispose(root);root=null;bubble=null}return afar(distance(queue[0]),140)}

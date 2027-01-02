@@ -13,6 +13,7 @@ import * as sound from './sound.js'
 import {onFrame,onSetup,testApi,p,w,stats,ui,net,outside,floor,phoneApp,seldom} from './game.js'
 import {releaseMouse} from './input.js'
 import {earn} from './earn.js'
+import {sayOver} from './chats-bubble.js'
 
 const queue=[],asked=new Map()
 let man=null,last=''
@@ -80,7 +81,7 @@ onFrame(323,()=>{
   else if(d>60){const a=Math.atan2(-dx,-dz);man.x=p.x+Math.sin(a)*courier.from;man.z=p.z+Math.cos(a)*courier.from}
   // He stops a little inside reach, so the hand-over is never left a rounding error away.
   else if(d>courier.reach){const k=Math.min(d-courier.reach+.1,courier.pace*(d>12?1.6:1)*dt)/d;man.x+=dx*k;man.z+=dz*k}
-  else if(!man.asked){man.asked=true;net.send({giftOpen:man.gift.n});sign(man.g,'Häid pühi!',0,2.6,0,1.8,.34,'#ffffff','#172537',true)}
+  else if(!man.asked){man.asked=true;net.send({giftOpen:man.gift.n});sayOver(man.g,'Häid pühi!',0,2.6,0)}
   const moved=Math.hypot(man.x-man.g.position.x,man.z-man.g.position.z)
   man.g.rotation.y=man.away?headingOf(-dx,-dz):headingOf(dx,dz) // B1830: he came backwards, the parcel behind him
   man.g.position.set(man.x,floor(man.x,man.z),man.z);man.g.visible=true

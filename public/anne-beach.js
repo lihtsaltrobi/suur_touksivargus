@@ -2,7 +2,7 @@
 // lifeguard and the bathers who would rather wait. Built when a player comes within 130 m and thrown away beyond 160 m;
 // everybody's place and words follow from the shared clock, so there are no messages. E: a talk with an owner, a pat for
 // an animal. The people are hit like the passers-by (local-npcs.js); the animals cannot be: they dive at a shot (startle.js).
-import {T,group,orb,cyl,pedestrian,hinge,sign,dispose} from './art.js'
+import {T,group,orb,cyl,pedestrian,hinge,dispose} from './art.js'
 import {stand} from './bystanders.js'
 import {locals} from './local-npcs.js'
 import {poseNpc,stepNpc} from './npc-motion.js'
@@ -22,6 +22,7 @@ import {load,crocodile,snake,strands,joints,gap} from './anne-beach-art.js'
 import {origin,world,near,cast,guard,guardAt,queue,stage,ashore,crocAt,boaWay,hole,tub,lineAt,blows,questions,hello,reach,patCroc,patBoa,
   nipHurts,hug,scares,under,hideFor,downFor,name} from './anne-beach-rules.js'
 import {G,onFrame,onPrompt,testApi,ask,p,w,ui,net,town,stats,outside,distance,floor,down,acts,afar,seldom} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 let on=null,wanted=false,ready=false,scared=-1e9,talks={uudo:0,miralda:0},patted={},held=null,shown='',bubble=null,quiet=0,force=null,last=''
 const seconds=()=>force??net.now()/1000
@@ -118,7 +119,7 @@ function say(line){
   shown=key
   if(!line)return
   const c=on.of(line.who);last=line.text
-  bubble=sign(c.body,line.text,0,c.q.sit?2.55:2.5,0,Math.min(4.8,.135*line.text.length+.6),.36,'#ffffff','#172537',true)
+  bubble=sayOver(c.body,line.text,0,c.q.sit?2.55:2.5,0)
 }
 const hand=(c,i,out)=>{const f=c.body.userData.joints.forearms[i];f.updateWorldMatrix(true,false);v3.set(0,-.36,-.08).applyMatrix4(f.matrixWorld);out.x=v3.x-on.middle.x;out.y=v3.y;out.z=v3.z-on.middle.z;return out}
 

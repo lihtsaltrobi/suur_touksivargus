@@ -29,6 +29,7 @@ import * as sound from './sound.js'
 import {toast,mapMarks} from './hud.js'
 import {track} from './job-registry.js'
 import {G,onSetup,onFrame,onPrompt,testApi,ask,deed,p,w,stats,net,ui,town,outside,camera,floor,down,distance,seldom,afar} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 // A polka in G written for this fire, eight bars played twice.
 const polka=tune(126,[
@@ -143,7 +144,7 @@ function people(dt){
   const says=c.phase==='light'&&c.left<=10?K.countdown(c.left):c.phase==='light'?'Kohe süütame!':''
   if(says!==fest.count){
     fest.count=says;if(fest.bubble)dispose(fest.bubble)
-    fest.bubble=says?sign(fest.people[8].o,says,0,2.55,0,Math.max(1,.17*says.length+.5),.5,'#ffffff','#8f2f1c',true):null
+    fest.bubble=says?sayOver(fest.people[8].o,says,0,2.55,0):null
   }
 }
 // The walk of a figure whose place is its holder's: stepNpc measures the metres by the position it is given.

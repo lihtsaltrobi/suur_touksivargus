@@ -3,7 +3,7 @@
 // and she rises out of reach; twice a lap she swoops low, and a player within reach then catches her: the server
 // checks it and pays €50 (server/daam.mjs, once per identity per city day), she spits and says something rude, and
 // she is gone for a few minutes for everyone. Her bubbles are voiced if the clip exists, silent otherwise.
-import {T,sign,dispose} from './art.js'
+import {T,dispose} from './art.js'
 import {name,path,present,night,reach,low,dodge,dodgeAt,haunts,taunts,spits,already,lineAt,yard} from './daam-rules.js'
 import {cityMinutes,daylightAt} from './clock.js'
 import {toast} from './hud.js'
@@ -12,6 +12,7 @@ import {toward,linearRate} from './frame-rules.js'
 // B1636: her dodge eases at the rate of the old min(1,dt*3) at 60 Hz, alike at any frame rate.
 const dodging=linearRate(3)
 import {G,onFrame,onSetup,testApi,p,w,net,outside,floor,down,seldom,afar} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 const seen=320 // drawn within this of the player
 let lady=null,view=null,bubble=null,said='',quiet=0,n=Math.floor(Math.random()*haunts.length),tauntAt=0
@@ -50,7 +51,7 @@ function build(){
 function say(text,ms=5000){
   if(!lady)return
   if(bubble)dispose(bubble)
-  bubble=sign(lady.g,text,0,2.25,0,Math.min(5.4,.13*text.length+.6),.34,'#f4f8ff','#3a4a66',true)
+  bubble=sayOver(lady.g,text,0,2.25,0)
   said=text;quiet=net.now()+ms
 }
 function droplets(){

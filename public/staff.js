@@ -6,7 +6,7 @@
 // and goes with its root on the way out; the figures share their baked shapes (pedestrian, single mesh).
 import {headingTo} from './facing.js'
 import {setHead} from './head-turn-rules.js'
-import {group,box,cyl,sign,dispose,pedestrian} from './art.js'
+import {group,box,cyl,dispose,pedestrian} from './art.js'
 import {serve} from './food-art.js'
 import {wardrobe} from './crowd.js'
 import {TOWEL} from './appearance.js'
@@ -19,6 +19,7 @@ import {typeOf,plan as shopPlan,sizes} from './shop-room-rules.js'
 import {kind as office} from './tookassa-rules.js' // B1698: its counter has a menu of its own (tookassa.js)
 import {releaseMouse} from './input.js'
 import {G,testApi,onSetup,net,ui,w as game} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 const white=0xf4f1ea,blue=0x1b4fa0
 // The room's clerks, one each for most rooms; at Maakler Mõnus there are two (B2134). Who is meant is the nearest to the player.
@@ -204,7 +205,7 @@ function hire(w,who){
     if(m.key===key)return
     m.key=key
     if(m.bubble){dispose(m.bubble);m.bubble=null}
-    if(text){const p=m.o.position;m.bubble=sign(g,text,p.x,y+(m.o.position.y||0),p.z,Math.min(5.2,.12*text.length+.7),.34,'#ffffff','#172537',true)}
+    if(text){const p=m.o.position;m.bubble=sayOver(g,text,p.x,y+(m.o.position.y||0),p.z)}
     room.said=text
   }
   return {

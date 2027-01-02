@@ -6,6 +6,7 @@ import {wardrobe} from '../../crowd.js'
 import * as sound from '../../sound.js'
 import {door,normal,marker,party,green,deep,fee,innocent,hush,says,handover,permits,nextPermit,readHeld} from './rules.js'
 import {logoCanvas} from './logo.js'
+import {sayOver} from '../../chats-bubble.js'
 // B974: Tõukside Liit on Narva maantee, where envelopes change hands day and night. The party is made up.
 const mint=0x59f7ac,dark=0x0b3d2c,wood=0xb98a5e
 export const manifest={name:party+' · kontor',at:along(marker.x,marker.z),icon:'T',color:mint,peaceful:true}
@@ -87,9 +88,7 @@ function speak(pair,text,who){
   if(pair.said===text+who)return
   if(pair.bubble)dispose(pair.bubble)
   const m=pair.two[who];pair.said=text+who
-  const wide=Math.min(4.4,.105*text.length+.5),b=pair.bubble=sign(w.root,text,m.x*.94,2.5,m.z,wide,.36,'#ffffff',deep,true)
-  // Close to the camera a bubble shrinks, so that it never covers the screen.
-  b.onBeforeRender=(r,s,camera)=>{const k=Math.min(1,Math.max(.2,camera.position.distanceTo(b.position)/6.5));b.scale.set(wide*k,.36*k,1)}
+  pair.bubble=sayOver(w.root,text,m.x*.94,2.5,m.z)
 }
 // B1622: the permits held, per identity on the server (progress.js; this browser's copy was 'touksiliit.load.'+name).
 function wall(){

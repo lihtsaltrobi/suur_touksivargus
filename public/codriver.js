@@ -33,6 +33,7 @@ import {releaseMouse} from './input.js'
 import {mount,card,row,list,heading,button,actions,text,chip,note,label} from './phone-ui.js'
 import {G,onFrame,onUi,onKey,onPrompt,onSetup,ask,testApi,p,w,net,ui,town,outside,scene,distance,floor,phoneApp,cab,seldom,everybody} from './game.js'
 import {show as onScreen} from './screen.js'
+import {sayOver} from './chats-bubble.js'
 
 const store='kaardilugeja',$=id=>document.getElementById(id)
 let mem=revive(),memOf=null,H=null
@@ -80,7 +81,7 @@ function step(words){
   if(words)over(o,words)
   walker={o,t:0,a:p.a,out:0}
 }
-function over(o,words){if(o.words)dispose(o.words);o.words=sign(o,words,0,2.4,0,Math.min(5,.115*words.length+.6),.34,'#fff8e8','#1d2a3a',true)}
+function over(o,words){if(o.words)dispose(o.words);o.words=sayOver(o,words,0,2.4,0)}
 function walkOff(dt){
   const {o}=walker,go=1.75*dt;walker.t+=dt
   if(walker.t>16||distance(o.position)>140){dispose(o);walker=null;return}

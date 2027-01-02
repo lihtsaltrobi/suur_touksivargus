@@ -107,12 +107,11 @@ function leave(){
 // ---- What a favour under way (favours-play.js) asks of this module.
 export const api={
   at:null,flag:null,person,lift,
-  // Words over somebody's head, in two lines when they are long, for whoever stands near.
+  // Words over somebody's head, for whoever stands near.
   bubble(c,fig,text,seconds=Math.max(3,1.4+text.length*.06),up=2.62){
     for(const s of c.says)if(s.fig===fig){dispose(s.o);s.until=0}
     c.says=c.says.filter(s=>s.until)
-    const o=group(fig,0,up,0),rows=split(text)
-    rows.forEach((t,i)=>{const s=sign(o,t,0,(rows.length-1-i)*.3,0,Math.min(3.6,.35+t.length*.105),.28,'#ffffff','#1b2433',true);s.renderOrder=5})
+    const o=sayOver(fig,text,0,up-.12,0)
     c.says.push({o,fig,until:G.elapsed+seconds});speak(text,fig)
   },
   note:toast,

@@ -20,6 +20,7 @@ import {now as today} from './season.js'
 import {inParnu,zones,crowd,finnShare,pairShare,promenade,toLine,shore,length,sand,sunbathers,towels,kiosk,kioskOpen,
   owners,moan,lines,chatLines,dress} from './parnu-rules.js'
 import {G,onFrame,testApi,p,w,net,town,outside,floor,talk,afar} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 const now=()=>net.now()/1000
 const reach=100,most=36,perFrame=3,sandNear=320,sandGone=420,chunk=60
@@ -138,7 +139,7 @@ function talkOver(c,text){
   if(c.said===text)return
   c.said=text
   if(c.bubble){dispose(c.bubble);c.bubble=null}
-  if(text)c.bubble=sign(c.o,text,0,2.45,0,Math.min(4.4,.13*text.length+.7),.34,'#ffffff','#172537',true)
+  if(text)c.bubble=sayOver(c.o,text,0,2.45,0)
 }
 let forced=0
 function restaurants(t){

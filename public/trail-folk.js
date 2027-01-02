@@ -1,11 +1,12 @@
 // B1812: skiers (in winter) and joggers on the fitness trails near the player, back and forth along a piece each, and one
 // lad dressed for the other season who says so (trail-folk-rules.js). Local to each browser, like the street walkers.
-import {group,figure,box,sign,dispose} from './art.js'
+import {group,figure,box,dispose} from './art.js'
 import {stand} from './bystanders.js'
 import {folk as real} from './folk.js'
 import {near,snowy} from './trails.js'
 import {folk,seen,speed,kit,boasts,pace,pointAt,length,facing} from './trail-folk-rules.js'
 import {onFrame,testApi,p,w,net,outside,floor,seldom} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 let crowd=[],where=null,season=null,said=0
 function clear(){for(const c of crowd)dispose(c.g);crowd=[];where=null}
@@ -49,7 +50,7 @@ onFrame(327.5,dt=>{
     if(c.wrong&&Math.hypot(at.x-p.x,at.z-p.z)<14&&net.now()>said){
       const lines=boasts[season?'winter':'summer'],text=lines[Math.floor(net.now()/9000)%lines.length]
       if(c.bubble)dispose(c.bubble)
-      c.bubble=sign(c.o,text,0,2.3,0,Math.min(5,.13*text.length+.6),.34,'#ffffff','#172537',true);said=net.now()+9000
+      c.bubble=sayOver(c.o,text,0,2.3,0);said=net.now()+9000
     }else if(c.bubble&&net.now()>said-4000){dispose(c.bubble);c.bubble=null}
   }
 })

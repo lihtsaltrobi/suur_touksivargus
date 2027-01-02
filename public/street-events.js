@@ -26,6 +26,7 @@ import {slab} from './props-rules.js'
 import {thing,stand as stand_,clear} from './thing-rules.js'
 import {again,fell} from './things.js'
 import {specOf} from './drive-rules.js'
+import {sayOver} from './chats-bubble.js'
 
 let root=null,skew=0,pinned=null,lastLook=-1e9,last=''
 const drawn=[],found=[],forced=[],done=new Set(),seen=new Set(),spotCache=new WeakMap()
@@ -108,7 +109,7 @@ function* building(ev){
     muusik:['♪ ♫ ♪',objs[0]],jaatis:['Jäätis! Värske jäätis!',objs[1]],koer:['Muri! Muri, tule siia!',objs[1]],
     film:['Kaamera! Võtame!',objs[2]],kolimine:['Üks, kaks, tõsta!',objs[1]],toru:['Kus see kraan on?',objs[2]],
   }[ev.kind]
-  const cue=sign(lines[1],lines[0],0,2.35,0,Math.min(3.6,.15*lines[0].length+.6),.32,'#ffffff','#172537',true);cue.visible=false
+  const cue=sayOver(lines[1],lines[0],0,2.35,0);cue.visible=false
   return {ev,g,objs,main,cue,feet:objs.map(()=>({x:NaN,z:NaN,y:0,built:-1})),odd:false,hard:[],bubble:null,quiet:0,upset:0,near:0,caught:-1,shouted:0}
 }
 let making=null // {ev,work}: the one being built
@@ -121,7 +122,7 @@ const finish=()=>{while(making)further()}
 function drop(k){const v=drawn[k];dispose(v.g);drawn.splice(k,1)}
 function say(v,o,text){
   if(v.bubble)dispose(v.bubble)
-  v.bubble=sign(o,text,0,2.6,0,Math.min(4.2,.15*text.length+.7),.34,'#ffffff','#172537',true)
+  v.bubble=sayOver(o,text,0,2.6,0)
   v.quiet=performance.now()+3500;last=text
 }
 

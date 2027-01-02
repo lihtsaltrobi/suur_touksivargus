@@ -4,7 +4,7 @@
 // ({laks:{caught:true}}), which alone decides what is taken; then a laks (a slap: the game slows for a moment, a smack, the hat
 // flies, a little health) or a moll (the player falls for a moment). E beside him opens e-Laks: pay or put the bill off there.
 // Run away, and he comes round by car; strike him down, and the next visit is a moll.
-import {sign,pedestrian,dispose,group,box,cyl} from './art.js' // cyl, box: the hat that flies
+import {pedestrian,dispose,group,box,cyl} from './art.js' // cyl, box: the hat that flies
 import {stand} from './bystanders.js'
 import {folk,isDown} from './folk.js'
 import {stepNpc} from './npc-motion.js'
@@ -15,6 +15,7 @@ import {damage} from './wounds.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {onFrame,onPrompt,ask as prompt,testApi,p,w,net,outside,floor,seldom,stats} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 const clock=()=>net?.now?net.now():Date.now()
 let me=null,mode='',until=0,pending=0,said='',quiet=0,n=0,lost=0,visits=0,last=null,struck=false,hat=null
@@ -36,7 +37,7 @@ function say(text,ms=5000){
   said=text;quiet=clock()+ms
   if(!me)return
   if(me.bubble)dispose(me.bubble)
-  me.bubble=sign(me.o,text,0,2.5,0,Math.min(5.2,.12*text.length+.7),.34,'#ffffff','#1c2a4a',true)
+  me.bubble=sayOver(me.o,text,0,2.5,0)
 }
 function remove(){if(me){if(me.bubble)dispose(me.bubble);dispose(me.g);me=null}mode=''}
 function appear(metres=pace.appear){

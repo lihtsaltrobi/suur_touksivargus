@@ -4,9 +4,10 @@
 // (honk). road-art.js runs a frightened animal along its trail by friend.fright. Like the walkers' (B1180), each
 // client frightens its own animals.
 import {G,town,w,onFrame,testApi,everybody,seldom,inTime} from './game.js'
-import {sign,dispose} from './art.js'
+import {dispose} from './art.js'
 import {bark,horn} from './sound.js'
 import {react,speedOf,pace,kinds,carSpeed,barkAgain} from './animal-fear-rules.js'
+import {sayOver} from './chats-bubble.js'
 
 const was=new Map(),movers=[],near=60
 let next=0,runs=0,barks=0
@@ -17,7 +18,7 @@ function scare(f,act,x,z,now){
   f.barked=now;barks++
   const v=f.actor.position,d=Math.hypot(v.x-w.p.x,v.z-w.p.z)
   if(d<40)bark(false,d,v)
-  const h=sign(f.actor,'Auh!',0,1.05,0,.8,.34,'#ffffff','#b3261e',true)
+  const h=sayOver(f.actor,'Auh!',0,1.05,0)
   setTimeout(()=>{h.removeFromParent();dispose(h)},1200)
   return true
 }

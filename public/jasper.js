@@ -20,6 +20,7 @@ import {mount,card,figure as number,bar,note,heading,row,list as rows,empty} fro
 import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,town,outside,distance,floor,down,deed,phoneApp,seldom,afar,inTime} from './game.js'
 import {releaseMouse} from './input.js'
 import {sharedList} from './shared-list.js' // B1732
+import {sayOver} from './chats-bubble.js'
 
 let site=null,man=null,body=null,bubble=null,face=null,canvas=null,texture=null,car=null,next=0,quiet=0,chat=0,said='',n=0,greeted=false
 let mine={done:[],bonus:false},got=false,asked=0,pending=0,sold=0,box=null
@@ -70,7 +71,7 @@ function draw(){
 function say(text,ms=6000){
   if(!man)return
   if(bubble)dispose(bubble)
-  bubble=sign(man,text,0,2.45,0,Math.min(6,.12*text.length+.6),.34,'#fff8e8','#1d2a3a',true)
+  bubble=sayOver(man,text,0,2.45,0)
   said=text;quiet=net.now()+ms
 }
 

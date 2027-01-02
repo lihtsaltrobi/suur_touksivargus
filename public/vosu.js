@@ -21,6 +21,7 @@ import * as sound from './sound.js'
 import * as named from './name-store.js'
 import {G,onPrompt,onFrame,onSetup,testApi,ask,p,w,net,ui,stats,outside,distance,floor,deed,afar} from './game.js'
 import {releaseMouse} from './input.js'
+import {sayOver} from './chats-bubble.js'
 
 const store='vosu'
 let state=fresh(),owner
@@ -60,7 +61,7 @@ function talkOver(q,text,ms=4500){
   if(!q)return
   if(q.bubble)dispose(q.bubble)
   // From inside the house, over the roof (above the words of the song), so it shows from the yard.
-  q.bubble=sign(q.g,text,0,q.where==='in'?house.h+house.ridge+1.2:2.35,0,Math.min(3.6,.16*text.length+.6),.38,q.m.voice==='w'?'#fff4f8':'#f4f8ff','#1d2233',true)
+  q.bubble=sayOver(q.g,text,0,q.where==='in'?house.h+house.ridge+1.2:2.35,0)
   q.until=net.now()+ms;last=text
 }
 let last=''

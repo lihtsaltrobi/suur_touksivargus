@@ -16,6 +16,7 @@ import {musicVolume} from './music.js'
 import {G,onFrame,onPrompt,onSetup,onUi,testApi,ask,p,w,ui,net,outside,floor,down,camera,afar} from './game.js'
 import {releaseMouse} from './input.js'
 import {toward,linearRate} from './frame-rules.js'
+import {sayOver} from './chats-bubble.js'
 
 let view=null,me=null,hits=0,slipUntil=0,pending=0,said='',last=''
 const t=()=>net.now()/1000
@@ -52,7 +53,7 @@ function drop(){if(me){locals.delete(me.local);dispose(me.g);dispose(me.boom);me
 function say(text){
   if(!me)return
   if(me.bubble)dispose(me.bubble)
-  me.bubble=sign(me.g,text,0,2.65,0,Math.min(4.6,.15*text.length+.6),.34,'#ffffff','#172537',true)
+  me.bubble=sayOver(me.g,text,0,2.65,0)
   me.quiet=net.now()+4000
 }
 function send(o){

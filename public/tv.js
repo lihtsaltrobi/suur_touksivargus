@@ -14,6 +14,7 @@ import {show,crew,spots,reach,pace,wait,lines,interview,visitors,visitorRoute,ro
 import {toast,mapMarks} from './hud.js'
 import {onFrame,onPrompt,onSetup,testApi,ask,p,w,ui,net,town,outside,floor,down,seldom,afar} from './game.js'
 import {releaseMouse} from './input.js'
+import {sayOver} from './chats-bubble.js'
 
 let me=null,speed=0,lx=0,lz=0,last='',aired=null
 const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!ui.modal&&!down()&&!(p.dead>0)
@@ -59,7 +60,7 @@ function drop(){if(me){for(const g of me.g)dispose(g);for(const v of me.visitors
 function say(text){
   if(!me)return
   if(me.bubble)dispose(me.bubble)
-  me.bubble=sign(me.r.g,text,0,2.62,0,Math.min(4.8,.15*text.length+.6),.34,'#ffffff','#172537',true)
+  me.bubble=sayOver(me.r.g,text,0,2.62,0)
   me.quiet=net.now()+3500;last=text
 }
 
@@ -117,7 +118,7 @@ function walkerTurn(now){
     q.answered=now
     if(c.answer)dispose(c.answer.mesh)
     const text=pick(lines.answer,q.id+':'+Math.floor(now/60000))
-    c.answer={mesh:sign(a,text,0,2.52,0,Math.min(4.6,.15*text.length+.6),.34,'#ffecb7','#222036',true),until:now+wait.answer}
+    c.answer={mesh:sayOver(a,text,0,2.52,0),until:now+wait.answer}
   }
   if(q.answered&&now>q.answered+wait.answer){release(now);return null}
   // Stand a mic's length from them, on her side.

@@ -17,7 +17,7 @@ import {headingOf} from './facing.js'
 import {stepNpc,poseNpc} from './npc-motion.js'
 import {daylightAt,cityEpoch,dayMs} from './clock.js'
 import {now as season} from './season.js'
-import {say,fit,live as alive} from './vargamae-people.js'
+import {say,live as alive} from './vargamae-people.js'
 import {G,onFrame,onPrompt,testApi,ask,p,w,net,ui,town,outside,canvas,distance,floor,down} from './game.js'
 import * as P from './zurr-place.js'
 import * as R from './zurr-rules.js'
@@ -268,7 +268,6 @@ function alien(dt){
     zurr=A.zurr();A.wear(zurr,run.dressed||state.part>3&&part()!=='bits'||part()==='bits');const s=q.x!==undefined?q:{x:p.x+1.4,z:p.z+1.4};zurr.g.position.set(s.x,floor(s.x,s.z),s.z)
   }
   if(zurr.bubble&&G.elapsed>zurr.until)say(zurr,'')
-  if(zurr.bubble)fit(zurr)
   const g=zurr.g,at=g.position
   if(q.wait&&distance(q)<9&&Math.abs(p.speed||0)<6){run.wait=null;if(part()==='grey'&&run.paused){run.paused=false;const c=pursuit({x:p.x-Math.sin(p.a+Math.PI)*70,z:p.z-Math.cos(p.a+Math.PI)*70,a:p.a});run.chase=c}toast('Zurr on jälle kaasas');lead(target(),R.parts[state.part].name,12)}
   // On a seat, once he has got to the car.

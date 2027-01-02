@@ -2,7 +2,7 @@
 // One walks up to the paddock past the dog and the creaking gate, rides Kuldar away with the neighbour after one on his tractor, and explains to a
 // patrol why a horse has no inspection. Each player has a Kuldar of their own (riding.js singles), so it works alone and beside others.
 import {follow} from './mission-starts.js'
-import {group,box,sign,figure,vehicle,dispose} from './art.js'
+import {group,box,figure,vehicle,dispose} from './art.js'
 import {animal} from './animals.js'
 import {patrolCar,flash,dress} from './patrol.js'
 import {folk,isDown} from './folk.js'
@@ -22,6 +22,7 @@ import {off,riding,singles,onMount,sendHome} from './riding.js'
 import {daylightAt} from './clock.js'
 import {G,onFrame,onPrompt,testApi,ask,p,w,net,stats,ui,outside,distance,floor,down,seldom,afar} from './game.js'
 import * as R from './horse-thief-rules.js'
+import {sayOver} from './chats-bubble.js'
 
 addHerd({...R.paddock,mission:true})
 const gate=gateOf(R.paddock),near=320
@@ -43,7 +44,7 @@ singles.push(()=>{
 })
 // ---- The things of the place, built when one comes near.
 let set=null
-function bubble(o,text,y=2.35,color='#7a4b16'){if(o.bubble)dispose(o.bubble);o.bubble=text?sign(o,text,0,y,0,Math.min(4.4,.16*text.length+.5),.42,'#ffffff',color,true):null;o.until=G.elapsed+3.4}
+function bubble(o,text,y=2.35,color='#7a4b16'){if(o.bubble)dispose(o.bubble);o.bubble=text?sayOver(o,text,0,y,0):null;o.until=G.elapsed+3.4}
 function person(at,look,kit,name,lines){const o=figure(group(outside,at.x,floor(at.x,at.z),at.z,at.a),look,kit);const g=o.parent;g.man=folk(o,{name,role:true,lines});return g}
 function build(){
   const place=(q,name)=>{const g=group(outside,q.x,floor(q.x,q.z),q.z,q.a);g.name=name;return g}

@@ -2,7 +2,7 @@
 // hard words from the pine, a bubble over his head (voiced if the clip exists, silent otherwise); E: a question with
 // one to three answers or a remark. Shots, blows, cars and blasts knock him off onto the sand (local-npcs.js), where
 // he keeps mumbling; a minute later, with no one close, he is back up. Local to each browser.
-import {T,group,cyl,orb,sign,figure,dispose} from './art.js'
+import {T,group,cyl,orb,figure,dispose} from './art.js'
 import {clearings} from './clearings.js'
 import {locals} from './local-npcs.js'
 import {poseNpc} from './npc-motion.js'
@@ -12,6 +12,7 @@ import * as sound from './sound.js'
 import {fall as goDown,stopFall} from './falls.js' // B1810
 import {G,onPrompt,onFrame,testApi,ask,p,w,ui,net,outside,distance,floor,down,afar} from './game.js'
 import {releaseMouse} from './input.js'
+import {sayOver} from './chats-bubble.js'
 
 clearings.push([root.x,root.z,7]) // no street trees or scooters in the pine
 
@@ -48,7 +49,7 @@ function say(text){
   if(!man)return
   if(bubble)dispose(bubble)
   // On the pine the bubble is over his head; down on the sand, just above him.
-  bubble=sign(man,text,0,local.down?1:2.15,0,Math.min(5.4,.13*text.length+.6),.34,'#fff8e8','#2a2118',true)
+  bubble=sayOver(man,text,0,local.down?1:2.15,0)
   said=text
 }
 function knock(){

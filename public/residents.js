@@ -21,6 +21,7 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {people,where,mapOf,setOut,lightOn,lineAt,heed,startle,hold,step,spotOf,scared,calmed,talkFor} from './resident-rules.js'
 import {onFrame,onPrompt,testApi,ask,p,w,town,net,outside,floor,down as playerDown} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 export const near=90,gone=100
 const reach=2.4,named=16,store='residents'
@@ -113,7 +114,7 @@ function over(me,text,name){
   if(me.over){dispose(me.over);me.over=null}
   if(!text)return
   const k=me.o.scale.y
-  me.over=name?sign(me.o,text,0,2.32,0,(.13*text.length+.34)/k*.9,.27/k*.9,'#172537','#ffffff',true):sign(me.o,text,0,2.5,0,Math.min(4.8,.12*text.length+.7)/k*.9,.34/k*.9,'#ffffff','#172537',true)
+  me.over=name?sign(me.o,text,0,2.32,0,(.13*text.length+.34)/k*.9,.27/k*.9,'#172537','#ffffff',true):sayOver(me.o,text,0,2.5,0)
 }
 function say(me,text,secs=5){me.word=text;me.until=now()+secs;if(!text)over(me,'')}
 function talk(me){

@@ -3,7 +3,7 @@
 // gets an officer at the window and a fine the server takes (fines.js), and no star; one who does not is chased as ever
 // (police-play.js). The steps are in the rules (next); the car and the officer are police-play.js's roadside: told to the
 // players near like those of a chase, and going home like them, so neither stays behind.
-import {sign,dispose} from './art.js'
+import {dispose} from './art.js'
 import {faceToward,headingTo} from './facing.js'
 import {stepNpc} from './npc-motion.js'
 import {hulls} from './thing-rules.js'
@@ -20,6 +20,7 @@ import * as sound from './sound.js'
 import {G,p,w,net,stats,town,distance,floor,down,deed,ask,onFrame,onPrompt,onSetup,testApi,seldom} from './game.js'
 import {strictBy} from './fame-effects.js' // B2119
 import {repute} from './repute.js'
+import {sayOver} from './chats-bubble.js'
 
 const WALK=1.7,OUT=11,WAITED=9,ANYWHERE=45,PASS=8,FORGET=8
 let stop=null,said=null,ended=null,nextStop=0
@@ -48,7 +49,7 @@ function window_(){
 }
 function say(text){
   if(said)dispose(said)
-  said=stop?.officer?.parent?sign(stop.officer,text,0,2.35,0,Math.min(4.2,.17*text.length+.6),.42,'#ffffff','#1851a9',true):null
+  said=stop?.officer?.parent?sayOver(stop.officer,text,0,2.35,0):null
 }
 function drive(dt){
   const {car,s}=stop,q=car.actor.position,speed=p.ride?p.speed||0:0,gap=distance(q)

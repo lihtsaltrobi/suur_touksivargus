@@ -5,7 +5,7 @@
 import * as S from './santa-rules.js'
 import {folk} from './folk.js'
 import {solid} from './shapes.js'
-import {sign,group,dispose} from './art.js'
+import {group,dispose} from './art.js'
 import {puff} from './puffs.js'
 import {simple} from './lamps.js'
 import {daylightAt} from './clock.js'
@@ -27,16 +27,10 @@ const free=()=>p.room==='city'&&!w.game&&!p.ride&&!p.seat&&!p.swimming&&!down()&
 const now=()=>net.now()
 
 // ---- What he says: over his head in one or two lines, for whoever is near.
-function split(text){
-  if(text.length<30)return [text]
-  let k=text.length>>1;for(let d=0;d<k;d++){if(text[k-d]===' '){k-=d;break}if(text[k+d]===' '){k+=d;break}}
-  return [text.slice(0,k),text.slice(k+1)]
-}
 function say(text,seconds=6){
   last=text
   if(!m)return
-  hush();const g=group(m.o,0,0,.36),rows=split(text)
-  rows.forEach((s,i)=>sign(g,s,0,2.92+(rows.length-1-i)*.38,0,.155*s.length+.5,.36,'#ffffff','#8f1620',true))
+  hush();const g=sayOver(m.o,text,0,2.75,.36)
   words={g,until:G.elapsed+seconds}
 }
 function hush(){if(words){if(words.g.parent)dispose(words.g);words=null}}

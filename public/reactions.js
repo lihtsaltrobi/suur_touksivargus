@@ -1,4 +1,5 @@
-import {sign,dispose} from './art.js'
+import {dispose} from './art.js'
+import {sayOver} from './chats-bubble.js'
 
 const nice=['Uus soeng? Väga äge!','Su juuksur väärib medalit!','Nii hea värv! Kes tegi?']
 const tease=['Kas juuksuril läks vool ära?','Vähemalt kasvab välja!','Kas sa küsisid üllatust?']
@@ -26,7 +27,7 @@ export function salonReactions(){
       for(const t of town.tiles.values())for(const {actor,id} of t.walkers){
         if(!actor.visible||seen.has(id)||Math.hypot(actor.position.x-w.p.x,actor.position.y-w.p.y,actor.position.z-w.p.z)>8)continue
         const msg=opinion(w.p.profile,id)
-        bubble=sign(actor,msg,0,2.52,0,4.2,.56,'#ffecb7','#222036',true)
+        bubble=sayOver(actor,msg,0,2.52,0)
         bubble.name='Salong';seen.add(id);next=now+8;hide=now+3.6
         return
       }

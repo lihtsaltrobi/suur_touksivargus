@@ -1,6 +1,6 @@
 // B1920: what folk.js promises: the fall of somebody on the street, who lies there and gets up again, and the few words
 // of those without a role.
-import {T,sign,dispose} from './art.js'
+import {T,dispose} from './art.js'
 import {locals} from './local-npcs.js'
 import {groundBy,placeBy,throwTo,throws,awayFrom} from './falls.js'
 import {tumble,stance} from './physics.js'
@@ -8,6 +8,7 @@ import {all,shown,played} from './folk.js'
 import {reach,lying,rising,lineOf,downNote,stageOf} from './folk-rules.js'
 import * as sound from './sound.js'
 import {onFrame,onPrompt,testApi,ask,p,w,net,floor,down as playerDown,seldom,inTime} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 // On demand: modules that build the town (balta.js, mayors.js) make people too, and their tests have no page for the HUD.
 const toast=text=>import('./hud.js').then(m=>m.toast(text)).catch(()=>{})
@@ -95,7 +96,7 @@ function hush(e){if(e.bubble){if(e.bubble.parent)dispose(e.bubble);e.bubble=null
 function say(e){
   hush(e);sound.blip()
   const text=lineOf(e.lines,e.seed??=serial++*7,e.n=(e.n??-1)+1,(net.now()-(e.hurt??-Infinity))/1000)
-  e.bubble=sign(e.body||e.actor,text,0,2.7,0,Math.min(4.6,.15*text.length+.6),.34,'#ffffff','#172537',true)
+  e.bubble=sayOver(e.body||e.actor,text,0,2.7,0)
   e.until=net.now()+4000;speaking.add(e);awake()
   return text
 }

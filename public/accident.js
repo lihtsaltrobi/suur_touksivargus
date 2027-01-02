@@ -6,7 +6,7 @@
 // round it) and stops the passers-by around it to look. Cleared, the driver gets back in, the car drives off slowly
 // along the street and returns to the traffic once nobody sees it.
 import {headingOf,faceToward} from './facing.js'
-import {T,figure,sign,dispose,box,hinge} from './art.js'
+import {T,figure,dispose,box,hinge} from './art.js'
 import {dent,dentTrim,undent} from './dents.js'
 import {wheelSpots} from './tyres.js'
 import {peopleOf,personOf,glassOf} from './car-people-rules.js' // B2426
@@ -32,6 +32,7 @@ import {accident,clearTime,clearing,stage,blink,smoke as smokeOf,dents,calls,rep
 import {push as pushOn} from './drive-rules.js'
 import {G,p,w,net,town,talk,deed,onFrame,onEvent,onUi,testApi,seldom,everybody,inTime} from './game.js'
 import {seatLag} from './view-clock.js'
+import {sayOver} from './chats-bubble.js'
 
 const wrecks=new Map(),lookers=new Map(),flagged=new Set(),done=new Set()
 const lampMat=glassLamp(new T.MeshBasicMaterial({color:0xffa21a}),'beacon'),lampGeo=new T.BoxGeometry(1,1,1)
@@ -246,7 +247,7 @@ onUi(140,()=>{
 function say(rec,text,t){
   if(rec.bubble){dispose(rec.bubble);rec.bubble=null}
   if(!rec.driver||Math.hypot(rec.x-p.x,rec.z-p.z)>60)return
-  rec.bubble=sign(rec.driver,text,0,2.35,0,Math.min(3.4,.17*text.length+.6),.38,'#ffffff','#172537',true)
+  rec.bubble=sayOver(rec.driver,text,0,2.35,0)
   rec.saidAt=t
 }
 // B1807: an officer has words of their own.

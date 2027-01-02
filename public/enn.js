@@ -14,6 +14,7 @@ import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {enn,machine,where,said,lines,litter,lying,pick,drained,hand,revive,words,reach,bag,validView,title} from './enn-rules.js'
 import {onFrame,onPrompt,onSetup,testApi,ask,p,w,ui,net,outside,floor,down,deed,seldom,afar} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 const store='taara'
 const now=()=>net.now()
@@ -72,7 +73,7 @@ function bubble(text){
   if(me.said===text)return
   me.said=text
   if(me.bubble){dispose(me.bubble);me.bubble=null}
-  if(text)me.bubble=sign(me.o,text,0,2.45,0,Math.min(4.8,.12*text.length+.7),.34,'#ffffff','#172537',true)
+  if(text)me.bubble=sayOver(me.o,text,0,2.45,0)
 }
 // A line of his own for a few seconds (thanks, a grumble), over the clock's lines.
 function speakNow(text,secs=5){if(me){me.line=text;me.until=now()+secs*1000}}

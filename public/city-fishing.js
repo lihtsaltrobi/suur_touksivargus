@@ -2,7 +2,7 @@
 // float says when to pull; a small fish comes up at once, a big one is a short fight: E held winds the line in, let go it
 // runs, A and D (the stick) keep it out of the reeds. The server says what bites and pays (server/fishing.mjs). The others
 // near by see the rod, the line, where the fish fights and what comes out. The old angler of a place knows what bites now.
-import {T,group,sign,dispose} from './art.js'
+import {T,dispose} from './art.js'
 import {catchFish} from './animals.js'
 import {poseResident} from './care-art.js'
 import {folk,isDown} from './folk.js'
@@ -262,8 +262,7 @@ function build(id){
 function word(){
   const {man,id}=place,list=F.tips(id,nowThere()),text=list[place.n++%list.length]
   for(const s of place.says)dispose(s.o);place.says=[]
-  const words=text.split(' '),rows=[''];for(const x of words){if((rows.at(-1)+' '+x).length>38&&rows.at(-1))rows.push('');rows[rows.length-1]=(rows.at(-1)+' '+x).trim()}
-  const o=group(man,0,2.62,0);rows.forEach((t,i)=>{sign(o,t,0,(rows.length-1-i)*.3,0,.35+t.length*.085,.27,'#ffffff','#1b2433',true).renderOrder=5})
+  const o=sayOver(man,text,0,2.5,0)
   place.says.push({o,until:G.elapsed+3+text.length*.07});speak(text,man);toast(spots[id].who+': „'+text+'“')
 }
 const askable=()=>place&&!isDown(place.man)&&distance(place.man.position)<2.3

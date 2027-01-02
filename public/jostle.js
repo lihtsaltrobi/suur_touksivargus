@@ -4,7 +4,7 @@
 // players already keep apart in movement.js spacePeople, which never moves a remote avatar. Only the people
 // within a few metres are gathered, five times a second; nothing here runs in a vehicle, a seat, a game room,
 // on the loading screen or while the player is down or away.
-import {sign,dispose} from './art.js'
+import {dispose} from './art.js'
 import {inside} from './city.js'
 import {nearby} from './shoulder.js'
 import {slide} from './physics.js'
@@ -15,6 +15,7 @@ import {gather,near,shoulder,closing,reaction,line,away,SCAN,EVERY,QUIET,WALL} f
 import {loading} from './loading.js'
 import {G,onFrame,testApi,p,w,net,town,copter,floor,roof,down} from './game.js'
 import {toward,linearRate} from './frame-rules.js'
+import {sayOver} from './chats-bubble.js'
 
 const velocityRate=linearRate(12)
 const {chases,reactions}=G
@@ -44,7 +45,7 @@ function collect(){
 // The bubble over someone who calls out, gone after two seconds.
 function call(actor,text,now){
   if(bubbles.length>=3)return
-  const mesh=sign(actor,text,0,2.35,0,Math.min(3,.17*text.length+.6),.38,'#ffffff','#172537',true)
+  const mesh=sayOver(actor,text,0,2.35,0)
   bubbles.push({mesh,actor,until:now+2.2})
   log.push({text,at:now});if(log.length>8)log.shift()
 }

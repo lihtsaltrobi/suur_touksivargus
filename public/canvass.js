@@ -18,6 +18,7 @@ import {policy} from './policy.js'
 import {platforms,partyOf} from './election-rules.js'
 import * as named from './name-store.js'
 import {earn} from './earn.js'
+import {sayOver} from './chats-bubble.js'
 
 const store='libe-angerjas',near=400
 const names={party:['Mati','Kärt','Ülle','Sander','Piret','Rasmus'],pension:['Konsultant Kaido','Nõustaja Merle','Konsultant Tõnis','Nõustaja Ene']}
@@ -96,7 +97,7 @@ function* buildPerson(c){
 }
 function say(c,text){
   if(c.bubble)dispose(c.bubble)
-  c.bubble=sign(c.g,text,0,2.55,0,Math.min(4.2,.16*text.length+.6),.34,'#ffffff','#172537',true)
+  c.bubble=sayOver(c.g,text,0,2.55,0)
   c.quiet=net.now()+3500
 }
 

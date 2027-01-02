@@ -1,6 +1,6 @@
 // B1557: shoppers in a Christmas panic round the shops and the Christmas market in December (xmas-panic-rules.js).
 // Each runs a loop at its own radius with a bag or two, muttering about presents in turn. Local to each browser.
-import {T,box,sign,figureSteps,dispose} from './art.js'
+import {T,box,figureSteps,dispose} from './art.js'
 import {begin} from './build-steps.js'
 import {apart} from './turn-rules.js'
 import {season,near,perPlace,most,lineOf,loop,downFor} from './xmas-panic-rules.js'
@@ -11,6 +11,7 @@ import {square} from './market-rules.js'
 import {stepNpc} from './npc-motion.js'
 import {fall as goDown,awayFrom} from './falls.js' // B1810
 import {G,onFrame,testApi,p,w,net,outside,floor,seldom,inTime} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 // The door spots of the shops built so far (shop-art.js) and the Christmas market.
 const placeList=()=>[...shops.filter(s=>fronts[s.id]).map(s=>({id:s.id,...fronts[s.id]})),{id:'turg',x:square.x,z:square.z}]
@@ -73,7 +74,7 @@ onFrame(327,()=>{
     for(const c of crowd)if(c.bubble){dispose(c.bubble);c.bubble=null}
     const c=crowd[say%crowd.length],line=lineOf(c.seed,say)
     if(c.local.down)return
-    c.bubble=sign(c.g,line,0,2.3,0,Math.min(4.4,.15*line.length+.6),.32,'#ffffff','#172537',true)
+    c.bubble=sayOver(c.g,line,0,2.3,0)
   }
 },{turn:()=>apart(crowd,p.x,p.z)}) // B1982: near the player they walk in every picture
 testApi({xmasPanic:{get crowd(){return crowd.map(c=>({x:c.g.position.x,z:c.g.position.z,a:c.g.rotation.y,down:!!c.local.down}))},season}})

@@ -3,11 +3,12 @@
 // "Tere, naaber!" and hear "Sveiki!" back, one passing the player may say "Labdien!", and the first talk with or
 // bump into one of them brings a toast, once a session. The pairs from Valka on the pavements say their lines in
 // the same bubbles (chats.js). Walkers are looked at only within a few dozen metres, three times a second.
-import {sign,dispose} from './art.js'
+import {dispose} from './art.js'
 import {toast} from './hud.js'
 import {gather} from './jostle-rules.js'
 import {inValga,share,say,notice,line,greets,hash,spell} from './valka-rules.js'
 import {onFrame,testApi,p,w,net,town,talk,seldom} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 const REACH=28,MEET=3.2,PASS=2.6,EVERY=.33,MOST=4,LAST=2.4
 const bubbles=[],later=[],log=[],hailed=new Set(),seen=new Set(),found=[]
@@ -17,7 +18,7 @@ const attached=o=>{while(o.parent)o=o.parent;return !!o.isScene}
 // A bubble over someone's head for a couple of seconds; at most MOST at once.
 export function bubble(actor,text,now=net.now()/1000){
   if(bubbles.length>=MOST||!actor?.visible)return false
-  const mesh=sign(actor,text,0,2.35,0,Math.min(3.4,.17*text.length+.6),.38,'#ffffff','#172537',true)
+  const mesh=sayOver(actor,text,0,2.35,0)
   bubbles.push({mesh,actor,until:now+LAST})
   log.push({text,at:now});if(log.length>12)log.shift()
   return true

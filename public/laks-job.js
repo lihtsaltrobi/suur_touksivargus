@@ -6,7 +6,7 @@
 import {spots,pick,hit,bar,payFor,tries,reach,counter} from './laks-job-rules.js'
 import {counters} from './amet-rules.js'
 import {amet} from './tax-state.js'
-import {pedestrian,group,sign,dispose} from './art.js'
+import {pedestrian,group,dispose} from './art.js'
 import {stand} from './bystanders.js'
 import {folk} from './folk.js'
 import {stepNpc} from './npc-motion.js'
@@ -15,10 +15,11 @@ import * as sound from './sound.js'
 import {earn} from './earn.js'
 import {track} from './job-registry.js'
 import {onFrame,onPrompt,ask as prompt,testApi,p,w,stats,outside,floor,distance,seldom} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 let round=null,n=Math.floor(Math.random()*60),fig=null,bubble=null,quiet=0,done=0
 const now=()=>performance.now()
-function say(text,ms=4000){if(!fig)return;if(bubble)dispose(bubble);bubble=sign(fig.o,text,0,2.4,0,Math.min(5,.12*text.length+.7),.32,'#ffffff','#1c2a4a',true);quiet=now()+ms}
+function say(text,ms=4000){if(!fig)return;if(bubble)dispose(bubble);bubble=sayOver(fig.o,text,0,2.4,0);quiet=now()+ms}
 function build(){
   const s=round.spot,g=group(outside,s.x,floor(s.x,s.z),s.z,Math.PI)
   const o=folk(stand(pedestrian(g,n%4,{model:n%2,hair:n%5,hairColor:n%4,skin:n%3,gear:n%3,fit:[n%4,n%6,n%3,n%5,n%2,n%4]},true)),{name:round.name,role:true})

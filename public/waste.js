@@ -25,6 +25,7 @@ import {dealt} from './waste-firm-places.js'
 import {customers} from './waste-firm-lines.js'
 import {say as euro} from './business-rules.js'
 import {runs,own,mine,row,free,send,pour,catOut,teach} from './waste-bins.js'
+import {sayOver} from './chats-bubble.js'
 
 for(const q of [R.yard,R.tip])for(const u of [-14,0,14])for(const v of [-7,4]){const o=toWorld(q.x,q.z,q.a,u,v);clearings.push([o.x,o.z,9.5])}
 {const o=R.at(R.tip,R.weigh.u,R.weigh.v+9);clearings.push([o.x,o.z,5])} // where one drives onto the bridge
@@ -187,7 +188,7 @@ function stopLife(r,k,dt){
     const [x,z,a]=s.lorry
     if(!o.car){o.car=new T.Group();outside.add(o.car);vehicle(o.car,'Car',0x8a3b3b);o.car.rotation.y=a;o.car.name='Ees seisev auto'}
     const go=v===2?Math.max(0,since-900)/1000:0,m=go*go*1.9;o.car.position.set(x-Math.sin(a)*m,floor(x-Math.sin(a)*m,z-Math.cos(a)*m),z-Math.cos(a)*m)
-    if(v&&!o.words){o.words=sign(o.car,v===2?'Juba lähen!':'Mis? Kell on kuus.',0,2.2,0,2.4,.36,'#ffffff','#172537',true);o.state=v}
+    if(v&&!o.words){o.words=sayOver(o.car,v===2?'Juba lähen!':'Mis? Kell on kuus.',0,2.2,0);o.state=v}
     if(o.state&&o.state!==v&&o.words){dispose(o.words);o.words=null}
   }
   if(t==='naaber'){

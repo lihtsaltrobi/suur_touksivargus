@@ -11,6 +11,7 @@ import {machines,start,advance,input,result,fill,share,keys,loadText,LEVELS,STEP
 import {people,talker} from './talk.js'
 import {speak} from '../../voice-rules.js'
 import {show as onScreen,over as overGame} from '../../screen.js'
+import {sayOver} from '../../chats-bubble.js'
 // Jõusaal (B863, B1940): a gym on the pavement by the station end of Balti Jaama Turg, Kopli side. A series at a machine
 // is set after set, each heavier and faster, until it is racked or fails; the rules are in train.js, the judge and the
 // boards on the server (server/gym.mjs).
@@ -152,8 +153,7 @@ function staff(){
 function utter(kind,seconds=4){
   const {who,text}=say(kind);if(bubble)dispose(bubble.o)
   speak(text,crew[who].g) // B2308: from where they stand; the plate below has the middle of the room
-  const wide=Math.min(4.2,.1*text.length+.5),o=sign(w.root,text,0,2.3,0,wide,.34,'#ffffff','#1d2a1a',true)
-  o.onBeforeRender=(r,s,camera)=>{const f=Math.min(1,Math.max(.15,camera.position.distanceTo(o.position)/9));o.scale.set(wide*f,.34*f,1)}
+  const o=sayOver(w.root,text,0,2.3,0)
   bubble={o,who,until:now()+seconds*1000};return text
 }
 function crowd(dt){

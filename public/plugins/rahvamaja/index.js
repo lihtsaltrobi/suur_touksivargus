@@ -1,6 +1,6 @@
 import {way} from '../../room-door.js'
 import {along} from '../../venues.js'
-import {group,sign,dispose} from '../../art.js'
+import {dispose} from '../../art.js'
 import {rhythmAudio} from '../../rhythm-audio.js'
 import {run as begin,press,letGo,pass,percent} from '../../rhythm.js'
 import {speak} from '../../voice-rules.js'
@@ -115,8 +115,7 @@ function claps(at,n,level){for(let i=0;i<Math.round(Math.min(12,n)/2);i++)audio.
 function speech(kind,seed,seconds){
   if(said.has(kind))return
   said.add(kind);const text=L.of(kind,seed);if(bubble)dispose(bubble.o)
-  const rows=[''];for(const x of text.split(' ')){if((rows.at(-1)+' '+x).length>32&&rows.at(-1))rows.push('');rows[rows.length-1]=(rows.at(-1)+' '+x).trim()}
-  const o=group(w.root,h.host.g.position.x+(leading()?-.9:.9),H.stage.high+2,h.host.g.position.z);rows.forEach((r,i)=>{sign(o,r,0,(rows.length-1-i)*.3,0,.35+r.length*.09,.28,'#ffffff','#2a1030',true).renderOrder=5})
+  const o=sayOver(w.root,text,h.host.g.position.x+(leading()?-.9:.9),H.stage.high+2,h.host.g.position.z)
   bubble={o,text,until:now()+(seconds||2.5+text.length*.065)*1000};speak(text,h.host.g)
 }
 function talk(t){

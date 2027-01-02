@@ -21,6 +21,7 @@ import {tracks} from './sync.js'
 import {task} from './screen.js'
 import {el} from './phone-ui.js'
 import {windowFrame,choice,heading,note,action,actions} from './window-ui.js'
+import {sayOver} from './chats-bubble.js'
 
 const store='pets'
 let owner=null,pet=null,mine=null,line=null,away=true,stuck=0,cheered='',today=()=>new Date()
@@ -67,7 +68,7 @@ function pose(o,moving,sit,phase,act=''){
 function woof(o){
   const d=distance({x:o.position.x,z:o.position.z})
   if(d<40){bark(o.kind==='cat',d,o.position);heard++}
-  const h=sign(o,o.kind==='cat'?'Šššš!':'Auh!',0,(o.kind==='dog'?1.05:.8)*o.size+.6,0,.8,.34,'#ffffff','#b3261e',true)
+  const h=sayOver(o,o.kind==='cat'?'Šššš!':'Auh!',0,(o.kind==='dog'?1.05:.8)*o.size+.6,0)
   setTimeout(()=>{h.removeFromParent();dispose(h)},1200)
 }
 // Other people on foot, city walkers and other pets near the owner, for encounter().

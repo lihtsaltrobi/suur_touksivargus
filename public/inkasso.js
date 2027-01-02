@@ -5,7 +5,7 @@
 // 10 minutes when nobody is caught. With nothing to take, he takes the car the debtor sits in (a city ride set to null
 // is gone, as at Kapajev's). Then he waits a little way off. The loan paid, he says "Meeldiv koostööd teha." and goes.
 // He never strikes anyone. The phone tells about the due time 30 minutes before and when it passes.
-import {sign,pedestrian,dispose,group,box} from './art.js'
+import {pedestrian,dispose,group,box} from './art.js'
 import {stand} from './bystanders.js'
 import {folk,isDown} from './folk.js'
 import {stepNpc} from './npc-motion.js'
@@ -17,6 +17,7 @@ import {enclosed} from './physics.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
 import {onFrame,onSetup,testApi,p,w,G,net,outside,floor,seldom} from './game.js'
+import {sayOver} from './chats-bubble.js'
 
 const clock=()=>net?.now?net.now():Date.now() // the server's clock, which set the due time
 let me=null,mode='',until=0,pending=0,said='',quiet=0,n=0,lost=0,visits=0,last=null
@@ -38,7 +39,7 @@ function say(text,ms=5000){
   said=text;quiet=clock()+ms
   if(!me)return
   if(me.bubble)dispose(me.bubble)
-  me.bubble=sign(me.o,text,0,2.45,0,Math.min(5.2,.12*text.length+.7),.34,'#ffffff','#1a1a1f',true)
+  me.bubble=sayOver(me.o,text,0,2.45,0)
 }
 function remove(){if(me){if(me.bubble)dispose(me.bubble);dispose(me.g);me=null}mode=''}
 function appear(metres=pace.appear){
