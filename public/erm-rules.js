@@ -241,7 +241,7 @@ export function depthAt(u,v){
 // The runway the museum grows out of: past its end the mapped car park lies on it, and past Ermi street it runs on
 // east, left as concrete beside the service way along its middle. Rectangles in the frame.
 export const runway=[
-  {u0:662,u1:1006,v0:6,v1:30.5},{u0:662,u1:1006,v0:37.5,v1:62},
+  {u0:663,u1:1006,v0:6,v1:30.5},{u0:663,u1:1006,v0:37.5,v1:62},
   {u0:1006,u1:1350,v0:6,v1:29.5},{u0:1006,u1:1350,v0:36.5,v1:62}
 ]
 // Its painted threshold at the west end (by Ermi street): stripes along u, [u0,u1,v] 1.8 m wide.
