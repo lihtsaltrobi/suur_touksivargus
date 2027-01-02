@@ -3,12 +3,13 @@
 // where it is (transit-halt.js) and writes bus:<line:departure> into the city's state; from then on every page shows the same by the shared clock: the driver (the one
 // behind the glass) is pulled out, the riders leave by their doors, who waits steps back. Then the bus is a ride like any other, its departure is
 // gone for everybody until its trip is over, and the one who would not get up gets out at the next halt.
-import {dispose,figure,hinge} from './art.js'
+import {T as Three,dispose,figure,hinge} from './art.js'
+import {vehicle} from './vehicles-art.js'
 import {personOf,codeOf,SEATS} from './car-people-rules.js'
 import * as B from './bus-take-rules.js'
 import {toLocal,toWorld} from './carjack-rules.js'
 import {said} from './carjack-lines.js'
-import {walkOff,spots} from './carjack.js'
+import {walkOff,callBack,spots} from './carjack.js'
 import {seatPeople} from './car-shine.js'
 import {busRide,paintOf} from './bus-ride-art.js'
 import {handOver} from './transit-folk.js'
@@ -27,7 +28,8 @@ import {toast} from './hud.js'
 import {bubble,clearBubbles} from './chats-bubble.js'
 import * as sound from './sound.js'
 import {offend} from './police-play.js'
-import {G,p,w,net,town,ui,acts,onFrame,onEvent,onKey,onPrompt,onSetup,ask,testApi,down,playerOf,seldom,distance} from './game.js'
+import {G,p,w,net,town,ui,acts,onFrame,onEvent,onKey,onPrompt,onSetup,ask,testApi,down,playerOf,seldom,distance,camera} from './game.js'
+import {firstPerson} from './first-person.js'
 
 const scenes=new Map(),listed=sharedList('bus:'),outs=new Set()
 let own=null,press=null,stay=null // own: {id, v, scene} of this page's player; press: E going down at a front door; stay: who sits on in the bus they drive
@@ -96,7 +98,8 @@ function take(s){
     toast((kind==='Troll'?'Troll on sinu käes · aku peab 300 m':'Buss on sinu käes')+' · L uksed')
   },()=>{if(own)own.taking=false;if(++s.tries>3)drop('Bussi ei saanud võtta')})
 }
-G.busHeld=id=>own?.id===id&&!own.scene?.taken
+// Whoever sees its driver outside holds it too: the one who began may have left the game.
+G.busHeld=id=>{const s=scenes.get(id);return own?.id===id&&!own.scene?.taken||!!s&&!s.taken&&!!s.driver.fig&&!s.driver.fig.userData.laid}
 
 // ---- A bus being taken, on every page.
 const age=s=>(now()-s.o.at)/1000
@@ -131,7 +134,14 @@ function play(s){
     if(rec&&o.by!==net.id&&B.stale(rec,now())&&clock>(s.tidy||0)){s.tidy=clock+3;net.change({[key(o.id)]:null},null,()=>{})}
   }
   if(v){v.opened=s.back===undefined&&t>=T.open+.1;if(v.parts[0])seatPeople(v.parts[0],codeOf(s.driver.n,t<T.pull||s.back!==undefined?SEATS.driver:0))}
-  if(s.back!==undefined&&!s.taken){if(t>s.back+.2){if(v)v.opened=false;for(const q of [s.driver,...s.people])if(q.fig&&!q.free)walks(s,q,1);scenes.delete(o.id);clearBubbles(s)}return}
+  if(s.back!==undefined&&!s.taken){
+    for(const q of s.people)if(q.fig&&!q.free)walks(s,q,1)
+    if(homeward(s,t)){if(v)v.opened=true;return}
+    if(t>s.back+.2){if(v)v.opened=false;scenes.delete(o.id);clearBubbles(s);unready(s)}
+    return
+  }
+  // The body they will drive, with its doors open, is made while the line's still stands there: nobody gets out through a shut door at the change.
+  if(!s.ready&&t>.25){s.ready=vehicle(new Three.Group(),s.kind,paintOf[s.kind]);busRide(s.ready,true)}
   // Who waits there, and who had just got out, when the first ones run.
   if(!s.around&&t>T.open){s.around=true;round(s)}
   const d=s.driver
@@ -158,11 +168,22 @@ function play(s){
   if(!inside&&t>s.clear-.4&&!s.sat){s.sat=true;const me=s.o.by===net.id?G.actors.get('me'):G.actors.get(s.o.by);if(me&&distance(s.o)<45)bubble(me,said('stays',s.people.find(q=>q.at===null).n),3,s,false,false,true)}
   if(s.taken&&t>s.clear+3.4)close_(s)
 }
+// Nothing came of it: the driver goes back in the way he came out. Whether he is still at it.
+function homeward(s,t){
+  const d=s.driver,{T}=s;if(!d.fig||d.fig.userData.laid||!d.fig.parent)return false
+  if(!d.home){const l=toLocal(s.o,d.fig.position),out=B.driver(T.out,T);if(d.free)callBack(d.fig);d.home={t,l,out,walk:d.free?Math.hypot(l.x-out.x,l.z-out.z)/2:0,u:d.free?T.out:Math.min(t,T.out)}}
+  const {l,out,walk,u}=d.home,e=t-d.home.t,f=d.fig
+  if(e<walk){const k=e/walk;put(s,f,{x:l.x+(out.x-l.x)*k,z:l.z+(out.z-l.z)*k,y:0,a:Math.atan2(-(out.x-l.x),-(out.z-l.z))})}
+  else{const back=u-(e-walk);if(back<=T.pull){dispose(f);d.fig=null;return false}const at=B.driver(back,T);put(s,f,{...at,a:at.a+Math.PI*(1-at.sit)})}
+  stepNpc(f,now()/1000);return true
+}
 function close_(s){
   const v=liveOf(s.o.id);if(v)v.opened=false
   for(const q of [s.driver,...s.people])if(q.fig&&!q.free){dispose(q.fig);q.fig=null}
   if(scenes.get(s.o.id)===s)scenes.delete(s.o.id)
+  unready(s)
 }
+function unready(s){if(s.ready){dispose(s.ready);s.ready=null}}
 function round(s){
   const car=s.o
   for(const {actor:f,on} of handOver(s.o.id)){
@@ -228,6 +249,26 @@ onFrame(472.6,()=>{
   }
 })
 onPrompt(28,()=>own?true:false)
+// Whoever does it sees it from the pavement, past the front corner: behind them the camera would stand in the bus.
+let cam=null
+const views=[[5.4,-9.2,2.1],[4.4,-10.4,2],[3.2,-11.2,2.2],[6.2,-4.6,2.4],[4.6,.4,2.3],[7,-7,2.4],[7.4,-2.5,2.6],[2.6,-12,2.3],[-.4,-12.5,2.4]]
+const sees=(s,c,mid)=>{for(let u=.12;u<=1;u+=.06){const x=mid.x+(c.x-mid.x)*u,z=mid.z+(c.z-mid.z)*u,y=mid.y+(c.y-mid.y)*u;if(G.walls.some(b=>b.h>y&&!(b.base>y)&&inside(b,x,z,.25))||G.props.some(b=>b.h>1.4&&Math.abs(b.x-x)<4&&Math.abs(b.z-z)<4&&inside(b,x,z,.5)))return false}return true}
+onFrame(505.9,dt=>{
+  if(!cam){
+    const s=own?.scene;if(!s||s.back!==undefined||age(s)<s.T.open)return seldom
+    const m=toWorld(s.o,{x:1.5,z:B.DOORS[0]}),mid={x:m.x,y:s.y+1.15,z:m.z}
+    cam={s,mid,k:0,at:views.map(([x,z,h])=>{const q=toWorld(s.o,{x,z});return {x:q.x,y:Math.max(s.y,ground(q.x,q.z,s.y))+h,z:q.z}}).find(c=>sees(s,c,mid))}
+  }
+  const {s,mid,at}=cam,on=s.back===undefined&&!s.lost&&age(s)<s.T.take+.7&&!w.game&&(own||p.ride)
+  cam.k=Math.max(0,Math.min(1,cam.k+(on?dt:-dt)*1.9))
+  if(!on&&!cam.k)return void(cam=null)
+  if(!at||firstPerson()||G.bino)return
+  // Between the player's own view and this one: the place and the point looked at go over together.
+  const k=cam.k*cam.k*(3-2*cam.k),e=camera.rotation,c=camera.position,far=7,f=Math.cos(e.x),look={x:c.x-Math.sin(e.y)*f*far,y:c.y+Math.sin(e.x)*far,z:c.z-Math.cos(e.y)*f*far}
+  for(const i of ['x','y','z']){c[i]+=(at[i]-c[i])*k;look[i]+=(mid[i]-look[i])*k}
+  const dx=look.x-c.x,dy=look.y-c.y,dz=look.z-c.z
+  camera.rotation.set(Math.atan2(dy,Math.hypot(dx,dz)),Math.atan2(-dx,-dz),0,'YXZ')
+})
 
 // ---- At its wheel: the doors, and the one who stayed.
 const driving=()=>isBus(p.ride)&&city()&&!G.passenger&&!p.seat

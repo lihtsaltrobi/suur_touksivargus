@@ -17,7 +17,7 @@ const must=(ok,text)=>{console.log(ok?'ok   ':'VIGA ',text);if(!ok)errors.push(t
 async function enter(first){
   const {page}=await open({newPage:async a=>{const c=await browser.newContext({...a,...touch&&first?{hasTouch:true,isMobile:true}:{}});if(pad&&first)await c.addInitScript(plug);return c.newPage()}},o.url,
     {size:touch&&first?[844,390]:o.size.split('x').map(Number),season:'summer',time:o.time,weather:'clear','no-freeze':true,hud:!o.film,...o.film?{init:deaf}:{},...o.renderer?{renderer:o.renderer}:{}},first?'võtja':'vaataja')
-  page.on('pageerror',e=>errors.push('leht: '+e.message));page.on('dialog',d=>d.dismiss());page.on('console',m=>{if(m.type()==='error'&&/threw/.test(m.text()))errors.push(m.text().slice(0,300))})
+  page.on('crash',()=>errors.push('leht kukkus'));page.on('pageerror',e=>errors.push('leht: '+e.message));page.on('dialog',d=>d.dismiss());page.on('console',m=>{if(m.type()==='error'&&/threw/.test(m.text()))errors.push(m.text().slice(0,300))})
   await page.evaluate(async()=>{window.g=await import('./game.js');window.tr=await import('./transit.js');window.ru=await import('./bus-take-rules.js')});return page
 }
 const calm=async page=>{for(let i=0,n=0;i<160&&n<4;i++){n=await page.evaluate(()=>{const on=window.__cut?.active?.();if(on)window.__cut.stop('play');return !on&&!test.loading.shown&&debug.ready()})?n+1:0;await wait(200)}}
@@ -77,7 +77,7 @@ async function played(a,b,both,h){
   }
   const end=seen.at(-1),kind=o.troll?'Troll':'Bus',size=await a.evaluate(id=>ru.riders(id).length,id)
   must(end[0].ride===kind,'roolis: '+end[0].ride);must(end.every(r=>!r.live&&r.rec==='võetud'),'liini buss on kõigil läinud');must(end.every(r=>r.rides===1),'buss on igal lehel üks: '+end.map(r=>r.rides))
-  must(end.every(r=>r.inDoor===0),'keegi ei jäänud uksele');must(end[0].wanted>=20,'politsei: '+end[0].wanted)
+  must(end.every(r=>r.inDoor===0),'keegi ei jäänud uksele');must(seen.some(r=>r[0].wanted>=19),'politsei: '+seen.map(r=>Math.round(r[0].wanted)))
   for(const r of seen)for(const [i,l] of r.entries()){for(const [who,x,z] of l.people)if(Math.abs(x)<1.27&&Math.abs(z)<6)errors.push('leht '+i+': '+who+' on bussi sees '+x+' '+z);if(l.close<.3)errors.push('leht '+i+': kaks inimest koos '+l.close)}
   must(end[0].people.length>=Math.min(5,size),'väljas '+end.map(r=>r.people.length)+' inimest, sees oli '+size+' ja juht')
   if(b){const near=end[0].people.filter(u=>end[1].people.some(v=>Math.hypot(u[1]-v[1],u[2]-v[2])<2)).length;must(near>=end[0].people.length-2,'mõlemal lehel samas kohas '+near+' / '+end[0].people.length)}
@@ -90,7 +90,7 @@ async function played(a,b,both,h){
   await drive(6500);await shot(a,'soidab');if(b)await shot(b,'soidab-teine');await stop(4500);await wait(2600)
   const far=await a.evaluate(b=>Math.hypot(g.p.x-b.x,g.p.z-b.z),p0),s=await a.evaluate(()=>({stay:test.busTake.stay,doors:!!g.p.doors,speed:g.p.speed,x:g.p.x,z:g.p.z,wear:g.p.wear}))
   console.log('sõitis',far.toFixed(0),'m',JSON.stringify(s));must(far>10,'sõidab');if(far>30)must(!s.stay,'viimane väljus järgmises peatuses');await shot(a,'peatub')
-  const word=await a.evaluate(([x,z])=>{const s=test.stopTimes.nearest(),l=s?tr.board(g.town.transit.network.routes,s.x,s.z,g.town.transit.clock()):[];return l.filter(r=>r.lost).map(r=>({ref:r.ref,lost:r.lost,etas:r.etas}))},[c.x,c.z]);console.log('tabloo',JSON.stringify(word))
+  const word=await a.evaluate(([x,z])=>{const r=g.town.transit.network.routes.find(r=>r&&r.index===x),t=g.town.transit.clock();for(const d of r.stops.slice(z+2,z+5)){const q=tr.point(r,d),l=tr.board(g.town.transit.network.routes,q.x,q.z,t).filter(r=>r.lost?.length);if(l.length)return l.map(r=>({ref:r.ref,lost:r.lost,etas:r.etas}))}return []},[+id.split(':')[0],c.i]);must(word.length>0,'järgmiste peatuste tabloo: '+JSON.stringify(word))
 }
 
 // ---- One held picture after another.

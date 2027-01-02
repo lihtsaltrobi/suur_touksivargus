@@ -274,6 +274,8 @@ function struck(f,q,kind,from){
   if(s.o.by===net.id)hitBack(s,from);else net.emit({jackhit:{id:s.o.id,x:+from.x.toFixed(2),z:+from.z.toFixed(2)}})
 }
 // Whoever was knocked down has had enough, whatever they meant to do.
+// B2443: a figure of walkOff() that its own module moves again.
+export function callBack(f){for(const m of crowd)if(m.f===f){crowd.delete(m);clearBubbles(m.q)}}
 function scare(f){for(const m of crowd)if(m.f===f){m.steps=R.story('scared',{at:m,car:m.car,size:m.size,...spots(m.car,m,m.q.side)}).slice(2);m.i=0;m.since=0}}
 function hitBack(s,from){
   const b=s.fight;b.hits++;b.next=Math.max(b.next,now()/1000+.55);b.blow=null;b.reel=now()/1000
