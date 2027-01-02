@@ -8,7 +8,7 @@ import {show} from '../../screen.js'
 
 // Hill location: https://www.skisprungschanzen.com/EN/Ski%2BJumps/EST-Estonia/Otep%C3%A4%C3%A4/0125-Tehvandi
 const location=project([26.516873,58.04909])
-export const manifest={name:'Tehvandi K90',city:'Otepää',at:along(...location),icon:'⛷',color:0x148cd8,peaceful:true,bus:true}
+export const manifest={named:true,name:'Tehvandi K90',city:'Otepää',at:along(...location),icon:'⛷',color:0x148cd8,peaceful:true,bus:true}
 export const scenery=t=>entrance(t,...location)
 let w,j,hud,lane,record,gear
 function reset(){

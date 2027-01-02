@@ -23,7 +23,7 @@ for(const way of ['keys','touch']){
   await page.waitForFunction(()=>test.sights.state().known,null,{timeout:30000})
   // The name on arrival: at the foot of the tower.
   await page.evaluate(()=>stand(150,405));await page.waitForFunction(()=>test.sights.met.has('hermann'),null,{timeout:60000}).catch(()=>{})
-  ok('the name of the place on first coming to it',await page.evaluate(()=>test.sights.met.has('hermann')),await page.evaluate(()=>document.querySelector('#area').innerText));await shot('name')
+  ok('the name of the place on first coming to it',await page.evaluate(()=>test.sights.met.has('hermann')),await page.evaluate(()=>document.querySelector('#area').innerText));await sleep(700);await shot('name')
   // Taken.
   await page.evaluate(()=>stand(171.4,484.4));await camera();ok('in the picture',!(await page.evaluate(()=>aim('hermann'))).find(([k])=>k==='hermann')?.[1]);await shot('aimed')
   let said=await snap();await page.waitForFunction(()=>test.sights.state().has.has('hermann'),null,{timeout:8000}).catch(()=>{});ok('taken and counted',await has('hermann'),said);await shot('taken')
@@ -42,7 +42,7 @@ for(const way of ['keys','touch']){
   await press('#sightApp .ph-btn');ok('the way there',await page.evaluate(()=>g.w.trip.goal?.name==='Pikk Hermann'||JSON.stringify(g.w.trip.points||[]).includes('Hermann')))
   // The map.
   await page.evaluate(()=>{g.phoneApp.close()});await sleep(300);await page.evaluate(()=>stand(171.4,484.4))
-  if(touch)await page.evaluate(()=>document.getElementById('map')?.click());else await page.keyboard.press('KeyM')
+  if(touch)await page.tap('#mapButton');else await page.keyboard.press('KeyM')
   await sleep(2500);if(!await page.evaluate(()=>document.getElementById('atlas').open))await page.evaluate(()=>test.atlas?.())
   for(const [n,z] of [['street',1.2],['town',.25],['country',.0035]]){await page.evaluate(z=>g.w.map.view(400,200,z),z);await sleep(3500);await shot('map-'+n)}
   ok('no page error',!errors.length,errors.slice(0,3));await page.close()

@@ -6,7 +6,7 @@ import {remont} from '../../repair-rules.js'
 import {build,front} from './room.js'
 import {hall} from './room-rules.js'
 
-export const manifest={name:remont.name,at:along(remont.x,remont.z),icon:'V',color:0xe2852a,peaceful:true}
+export const manifest={named:true,name:remont.name,at:along(remont.x,remont.z),icon:'V',color:0xe2852a,peaceful:true}
 export function* scenery(t){yield* front(t,remont,solid)}
 let life=null
 export const fill=q=>{life=q}

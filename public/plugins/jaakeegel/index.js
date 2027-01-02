@@ -8,7 +8,7 @@ import {earn} from '../../earn.js'
 import {show} from '../../screen.js'
 // B892: curling on the ice of Šnelli tiik in winter. Two teams throw in turn; alone you play the computer.
 const here={x:158.5,z:65}
-export const manifest={name:'Jääkeegel',at:along(here.x,here.z),icon:'◎',color:0x7fd3f2,peaceful:true}
+export const manifest={named:true,name:'Jääkeegel',at:along(here.x,here.z),icon:'◎',color:0x7fd3f2,peaceful:true}
 const colors=[0xd8343d,0xffc61a],shades=['#d8343d','#ffc61a']
 let w,meshes,hud,aim,spin,held,shot,seen,board,shown,paid,busy,melt,leave
 const now=()=>w.now()/1000,game=()=>w.state.curl

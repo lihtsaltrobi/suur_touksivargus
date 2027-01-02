@@ -12,7 +12,7 @@ import {hinge} from '../../hinge.js'
 import {place as piece,glossy} from '../../furniture-model.js'
 import {counter} from '../../furniture-set.js'
 // Triinu baar (B846): a roadside bar in Rimmi küla, Antsla vald (B1601), where the party never stops.
-export const manifest={name:'Triinu baar',at:along(marker.x,marker.z),icon:'♫',color:0xff4fd8,peaceful:true,city:'Rimmi'}
+export const manifest={named:true,name:'Triinu baar',at:along(marker.x,marker.z),icon:'♫',color:0xff4fd8,peaceful:true,city:'Rimmi'}
 const neonPink=0xff4fd8,neonCyan=0x3ff6ff,palette=[0xff2fb4,0x2fd9ff,0xffe23f,0x7a3dff,0x37ff8b,0xff6a2f]
 const tint=new T.Color()
 let w,want,last,pending,wobbleAt,tiles,ball,specks,beams,crowd,staff,timer,girls

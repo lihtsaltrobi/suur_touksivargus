@@ -10,7 +10,7 @@ import {amet,hall,machine,board,counters,chairs,queue,ticket,officials,words} fr
 import {amet as desk} from '../../tax-state.js'
 import {sayOver} from '../../chats-bubble.js'
 
-export const manifest={name:amet.name,at:along(amet.door.x,amet.door.z),icon:'€',color:0x7fb8ff,peaceful:true}
+export const manifest={named:true,name:amet.name,at:along(amet.door.x,amet.door.z),icon:'€',color:0x7fb8ff,peaceful:true}
 const navy=0x1c2a4a,wallC=0xf1efe8,floorC=0xd9d4c7,gold=0xffca28
 let w=null,mine=null,callAt=0,calledTo=0,shown=null,people=[],said=null,saidUntil=0,count=Math.floor(Math.random()*400)
 export function scenery(t){

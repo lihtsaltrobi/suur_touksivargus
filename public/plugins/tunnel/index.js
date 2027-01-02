@@ -10,7 +10,7 @@ import {earn} from '../../earn.js'
 // B885: Balti jaama tunnel. People walk through it from any end to any other, street musicians
 // take turns in it and a dodging run goes against the crowd. The entrances are in tunnel.js.
 const at=outside(jaam)
-export const manifest={name:'Balti jaama tunnel',at:inMarker(at.x,at.z),icon:'∩',color:0x8fa3b8,peaceful:true}
+export const manifest={named:true,name:'Balti jaama tunnel',at:inMarker(at.x,at.z),icon:'∩',color:0x8fa3b8,peaceful:true}
 let w,stage,bus,heard,runs,mine,pools,going,giving,leave
 const now=()=>w.now()/1000,near=(q,r)=>Math.hypot(w.p.x-q.x,w.p.z-q.z)<r
 const opening=8

@@ -12,7 +12,7 @@ import {prizes} from '../../earn-rules.js'
 // in the city, so the duel spot shows before anyone joins. The room keeps the ring's own frame.
 export const ring=frame(-3499,-2568,0)
 const gate=ring.world(GATE.x,GATE.z)
-export const manifest={name:'Kahevõitlus',at:along(gate.x,gate.z),icon:'⚔',color:0xe2473b}
+export const manifest={named:true,name:'Kahevõitlus',at:along(gate.x,gate.z),icon:'⚔',color:0xe2473b}
 // The mat top is the room floor at y 0.
 const MAT=.22
 let w,ground,seen,shown,leaving,full,leave

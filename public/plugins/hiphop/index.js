@@ -9,7 +9,7 @@ import {stage,marker,deck,crowdZone,away,acts,show,beatOf,line,tap,fresh,hype,ve
 // B934: Elva hiphopifestival. An outdoor stage on the Elva station square; every quarter of an
 // hour (B968) three invented acts play for everyone at once. E at the marker, or anywhere in front of the stage while a
 // show is on (hiphop.js), joins the crowd: bounce on the beat, F on the beat raises the shared hype.
-export const manifest={name:'Elva hiphopifestival',at:along(marker.x,marker.z),icon:'♬',color:0xffb020,peaceful:true,city:'Elva'}
+export const manifest={named:true,name:'Elva hiphopifestival',at:along(marker.x,marker.z),icon:'♬',color:0xffb020,peaceful:true,city:'Elva'}
 // What the city tile and the room share: the drawn stage, a test start and the crowd's hype for the screen. Not called live: that name is a
 // function of a room which stands at its real place (live-room.js).
 export const fest={parts:null,forced:null,hype:null,result:null,leave:null}

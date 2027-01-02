@@ -16,7 +16,7 @@ import {pad} from '../../rumble.js'
 import {roomMark} from '../../pad-rules.js'
 // B1928: "Kõik koos ja mööda": the whole hall sings along, the words run on the screen and one taps each syllable in time.
 // The server keeps the evening and judges (server/singalong.mjs); this draws the hall, plays the songs and sends the taps.
-export const manifest={name:R.show,at:along(R.marker.x,R.marker.z),icon:'🎙',color:0xd9366f,peaceful:true}
+export const manifest={named:true,name:R.show,at:along(R.marker.x,R.marker.z),icon:'🎙',color:0xd9366f,peaceful:true}
 export const scenery=H.porch
 let w,h,round,song,mine,buffer,sent,held,voices,best,top,want,hud,pads,shelf,said,bubble,heard,crowdAt,last,card,free,ended,who,applause,howl,asked
 const now=()=>w.now(),into=()=>round?(now()-round.start)/1000:-99

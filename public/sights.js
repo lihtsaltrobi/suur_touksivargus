@@ -54,6 +54,7 @@ const ground=(x,z)=>town.height(x,z)
 export const judged=(cam=eye())=>p.room!=='city'||w.game?[]:R.around(p.x,p.z,R.sights,1.5).map(s=>[s,R.missed(s,cam,floor(s.x,s.z)||0,G.walls,ground)])
 // Whether it was what one aimed at: near the middle of the picture, so that nobody hears of a tower behind the cat.
 const meant=s=>{mid.set(s.x,(floor(s.x,s.z)||0)+(s.h+(s.low||0))/2,s.z).project(camera);return Math.abs(mid.x)<.5&&Math.abs(mid.y)<.5}
+let turn=0
 const waiting=new Map() // id: what to cut its picture from, until the server has said yes
 onSnap.add(shot=>{
   if(!shot)return
@@ -66,7 +67,8 @@ onSnap.add(shot=>{
     const y=(floor(s.x,s.z)||0)+(s.h+(s.low||0))/2;mid.set(s.x,y,s.z);const d=mid.distanceTo(camera.position);mid.project(camera)
     waiting.set(s.id,{shot,x:mid.x*.5+.5,y:.5-mid.y*.5,high:Math.min(1,R.sizeOf(s)/(2*d*Math.tan(camera.fov*Math.PI/360)))})
   }
-  net.send({nature:{o:'snap',ids:got.map(([s])=>s.id)}})
+  // Just after a jump (a taxi, a hospital) the server holds one's position for a moment and does not answer (leap.mjs): once more then.
+  const send=()=>net.send({nature:{o:'snap',ids:got.map(([s])=>s.id)}}),mine=++turn;send();setTimeout(()=>{if(waiting.size&&mine===turn)send()},3000)
   return got.map(([s])=>s.name).join(', ')+(got.every(([s])=>has.has(s.id))&&got.some(([s])=>keeps(s))?' · uus pilt kogusse':'')
 })
 function hear(m){

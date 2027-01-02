@@ -6,7 +6,7 @@ import {yard} from '../../yard-rules.js'
 import {build,front} from './hall.js'
 import {hall,floor} from './hall-rules.js'
 
-export const manifest={name:'Allveelaevahall',at:along(yard.door.x,yard.door.z),icon:'⚓',color:0xffc62b,peaceful:true}
+export const manifest={named:true,name:'Allveelaevahall',at:along(yard.door.x,yard.door.z),icon:'⚓',color:0xffc62b,peaceful:true}
 export {floor}
 export function* scenery(t){yield* front(t,solid)}
 let life=null

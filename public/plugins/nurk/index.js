@@ -6,7 +6,7 @@ import {baar} from '../../bar-rules.js'
 import {build,front} from './room.js'
 import {hall} from './room-rules.js'
 
-export const manifest={name:baar.name,at:along(baar.x,baar.z),icon:'B',color:0x4fae7a,peaceful:true}
+export const manifest={named:true,name:baar.name,at:along(baar.x,baar.z),icon:'B',color:0x4fae7a,peaceful:true}
 export function* scenery(t){yield* front(t,baar,solid)}
 let life=null
 export const fill=q=>{life=q}

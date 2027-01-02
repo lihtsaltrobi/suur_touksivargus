@@ -9,6 +9,7 @@ import {natureBook} from '../server/nature.mjs'
 import {lights,mills,castle} from '../public/island-place.js'
 import {titleOf,badgeOf} from '../public/explorer-rules.js'
 import {solid} from '../public/shapes.js'
+import {alver} from '../public/jogeva-rules.js'
 
 const maakond={Harjumaa:'Harju',Hiiumaa:'Hiiu','Ida-Virumaa':'Ida-Viru',Jõgevamaa:'Jõgeva',Järvamaa:'Järva',Läänemaa:'Lääne','Lääne-Virumaa':'Lääne-Viru',Põlvamaa:'Põlva',Pärnumaa:'Pärnu',Raplamaa:'Rapla',Saaremaa:'Saare',Tartumaa:'Tartu',Valgamaa:'Valga',Viljandimaa:'Viljandi',Võrumaa:'Võru'}
 test('at least sixty places, some in every county, each with a name and a short line',()=>{
@@ -27,6 +28,7 @@ test('at least sixty places, some in every county, each with a name and a short 
 test('the places stand where the things of the game stand',()=>{
   const all=[...lights,...mills,castle],c=JSON.parse(gunzipSync(readFileSync(new URL('../server/churches.json.gz',import.meta.url))))
   for(const [id,x,z] of [['kopu',-145374,57042],['sorve',-156933,168826],['linnus',-130958,131941.7]])assert.ok(all.some(q=>Math.hypot(q.x-x,q.z-z)<3),id)
+  assert.ok(Math.hypot(R.sightOf('alver').x-alver.x,R.sightOf('alver').z-alver.z)<1,'the statue, not the square')
   // Every church of the list has a church of the churches' file, or a hand-built landmark, under it.
   const spots=[],walk=v=>{if(Array.isArray(v)){if(v.length>2&&v.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))spots.push([v.reduce((a,p)=>a+p[0],0)/v.length,v.reduce((a,p)=>a+p[1],0)/v.length]);else v.forEach(walk)}else if(v&&typeof v==='object')Object.values(v).forEach(walk)}
   walk(c);walk(JSON.parse(readFileSync(new URL('../server/landmarks.json',import.meta.url))))
@@ -58,6 +60,8 @@ test('behind a house it is hidden; a house at its foot, its own walls and a low 
   assert.equal(R.missed(church,cam,0,[solid(0,30,60,8,7)]),null,'only its foot is hidden')
   assert.equal(R.missed(church,cam,0,[solid(0,0,20,24,60)]),null,'its own walls')
   assert.equal(R.missed(church,cam,0,[solid(0,70,60,10,13)]),'hidden','a spire over the roof of a house is not a church')
+  const low=solid(0,60,60,10,5);low.roofAt=(x,z)=>5+2*(5-Math.abs(z-60))
+  assert.equal(R.missed(church,cam,0,[low]),'hidden','its roof hides too');assert.equal(R.missed(church,cam,0,[{...low,roofAt:undefined}]),null)
   assert.equal(R.missed({...church,r:3},cam,0,[solid(0,30,60,8,12)]),null,'a slender tower over one is')
   assert.equal(R.missed(church,cam,0,[solid(0,86,60,.3,2)]),null,'one looks over a fence')
   assert.equal(R.missed(church,cam,0,[solid(0,70,60,10,40),{...solid(0,70,60,10,40),base:30}].slice(1)),null,'under a bridge')

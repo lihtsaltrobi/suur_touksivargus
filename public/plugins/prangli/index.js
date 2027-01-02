@@ -8,7 +8,7 @@ import {along,spot} from '../../venues.js'
 // tells others who owns it; this file stays free of browser-only imports for the tests.
 import {house} from '../../math-rules.js'
 export {house}
-export const manifest={name:'Prangli maja',at:along(house.x,house.z),icon:'⌂',color:0xc8402e,peaceful:true,city:'Prangli',island:true}
+export const manifest={named:true,name:'Prangli maja',at:along(house.x,house.z),icon:'⌂',color:0xc8402e,peaceful:true,city:'Prangli',island:true}
 let w,who
 const wood=0xa3362a,trim=0xf2ede2,roof=0x3b4048,pine=0xb88752
 

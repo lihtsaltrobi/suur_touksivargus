@@ -25,8 +25,8 @@ for(const s of list){
     const y=()=>floor(s.x,s.z)||0,mid=()=>y()+(s.h+(s.low||0))/2
     // Round it, at three distances: on dry open ground, and nothing in the way.
     const spots=[]
-    for(const f of [1,1.5,.75])for(let k=0;k<20;k++){
-      const d=Math.min(far*.9,Math.max(s.r*1.5+6,size*2*f)),a=k*Math.PI/10+.15,x=s.x+Math.sin(a)*d,z=s.z+Math.cos(a)*d
+    for(const f of [1,1.5,.75,.5,.3])for(let k=0;k<20;k++){
+      const d=Math.min(far*.9,Math.max(s.r*(f<.6?1.1:1.5)+6,size*2*f)),a=k*Math.PI/10+.15,x=s.x+Math.sin(a)*d,z=s.z+Math.cos(a)*d
       if(town.water(x,z)||S.anyAt(G.walls,x,z,1.5))continue
       const h=floor(x,z)+2.2,dx=s.x-x,dy=mid()-h,dz=s.z-z,l=Math.hypot(dx,dy,dz),no=R.missed(s,{x,y:h,z,fx:dx/l,fy:dy/l,fz:dz/l,fov:59,aspect:16/9},y(),G.walls,(u,v)=>town.height(u,v))
       spots.push({x,z,no})
@@ -46,7 +46,7 @@ for(const s of list){
   let counted=''
   if(o.snap&&!r.no&&!r.error)counted=await page.evaluate(async id=>{
     const {phoneApp}=g;if(!phoneApp.open)phoneApp.toggle();phoneApp.use('camera');await sleep(900);document.getElementById('shutter').click()
-    for(let i=0;i<30&&!test.sights.state().has.has(id);i++)await sleep(150);const note=document.getElementById('snapNote').textContent;phoneApp.close();return test.sights.state().has.has(id)?'':'server ei lugenud: '+note
+    for(let i=0;i<50&&!test.sights.state().has.has(id);i++)await sleep(150);const note=document.getElementById('snapNote').textContent;phoneApp.close();return test.sights.state().has.has(id)?'':'server ei lugenud: '+note
   },s.id)
   const wrong=r.error||r.no||counted;if(wrong)bad++
   console.log((wrong?'VIGA ':'ok   ')+s.id.padEnd(14)+'pildis '+(r.no==='out'||r.no==='small'||r.no==='far'||r.error?'ei':'jah')+' · varjus '+(r.no==='hidden'?'jah':'ei')+' · '+(wrong||r.d+' m, kuni '+r.far+' m, vabu kohti '+r.free))

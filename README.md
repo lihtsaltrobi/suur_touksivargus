@@ -466,7 +466,7 @@ The server draws the fish by its own clock, sky and copy of the player when the 
 
 **Birdwatching** (B2100, [docs/nature.md](docs/nature.md)): thirty kinds of birds live at real places all over the country, each in its season and hours, with a voice of its own (`public/bird-voices.js`, all synthesised). In the binoculars (8, B, or Kiikar on a phone when birds are near) a bird held in the middle for a moment is seen; whoever runs or drives up sends the flock away. Linnusilma Selts in Tartu sells the Linnuraamat for the phone, hints about birds one has not seen yet, and gives prizes at a third, two thirds and all kinds. The server counts, sells and pays.
 
-**Known places** (B2411, [docs/sights.md](docs/sights.md)): ninety-nine of them, some in every county, stand on the map as small cameras. A picture taken with the phone's camera in which one is really seen goes into the Pildikogu, pays once, and a whole county gives a title.
+**Known places** (B2411, [docs/sights.md](docs/sights.md)): ninety-eight of them, some in every county, stand on the map as small cameras. A picture taken with the phone's camera in which one is really seen goes into the Pildikogu, pays once, and a whole county gives a title.
 
 **Learning trails** (B2321, [docs/hikes.md](docs/hikes.md)): five real ones, from the Viru bog with its boardwalk and tower to the Mustamäe slope, each a data file on its true way from OpenStreetMap, with boards to read (E), marks, the plants, birds and animals of the place, and a bog that gives way beside the boards. Walked ones are kept on the page *Rajad* under the books of birds and animals.
 

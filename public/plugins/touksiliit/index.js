@@ -9,7 +9,7 @@ import {logoCanvas} from './logo.js'
 import {sayOver} from '../../chats-bubble.js'
 // B974: Tõukside Liit on Narva maantee, where envelopes change hands day and night. The party is made up.
 const mint=0x59f7ac,dark=0x0b3d2c,wood=0xb98a5e
-export const manifest={name:party+' · kontor',at:along(marker.x,marker.z),icon:'T',color:mint,peaceful:true}
+export const manifest={named:true,name:party+' · kontor',at:along(marker.x,marker.z),icon:'T',color:mint,peaceful:true}
 let w,pairs,held,board,quiet,shown
 
 // A square plate with the logo, both sides readable when asked for.

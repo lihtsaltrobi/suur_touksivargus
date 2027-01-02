@@ -15,7 +15,7 @@ import {sayOver} from '../../chats-bubble.js'
 // Jõusaal (B863, B1940): a gym on the pavement by the station end of Balti Jaama Turg, Kopli side. A series at a machine
 // is set after set, each heavier and faster, until it is racked or fails; the rules are in train.js, the judge and the
 // boards on the server (server/gym.mjs).
-export const manifest={name:'Jõusaal',at:along(134.5,-263.2),icon:'⊶',color:0x9be22d,peaceful:true}
+export const manifest={named:true,name:'Jõusaal',at:along(134.5,-263.2),icon:'⊶',color:0x9be22d,peaceful:true}
 const READY=1500,FAIL=2600
 let w,S,k,tilt,arms2,rec,hud,pads,card,boards,signs,gear,crew,say,bubble,cheers,paper,pending,held,lastBody,greet=0
 const now=()=>performance.now(),rubber=0x2b2f36,steel=0x9aa3ad,red=0xd8343a

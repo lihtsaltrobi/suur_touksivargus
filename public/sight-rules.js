@@ -26,7 +26,6 @@ export const sights=[
   S('lennusadam','Tallinn','Lennusadama angaar',220,-1481,25,45,'Betoonkuplid aastast 1917. Vesilennukid läksid, allveelaev tuli.'),
   S('kumu','Tallinn','Kumu',3521,209,28,45,'Kunst elab paekaldas. Väljast ei arvakski, kui palju seda on.'),
   S('laulukaar','Tallinn','Laululava',4088,-733,26,36,'Siin laulavad kümned tuhanded. Vale noodi võttis alati naaber.'),
-  S('teletorn','Tallinn','Teletorn',8642,-3753,314,12,'314 meetrit. Kõrgemat ehitist Eestis ei ole. Lift õnneks on.'),
   S('vaateratas','Tallinn','T1 vaateratas',3334.5,1571.3,76,19,'Vaateratas kaubamaja katusel. Allahindlust sealt ei paista.',{low:36}),
   S('viruhotell','Tallinn','Hotell Viru',1194,238,74,20,'Liftis oli 22 korrust. 23. korrusel istus KGB ja kuulas.'),
   S('sutlepa','Tallinn','Sutlepa kabel',-5344.3,451.1,8,8,'Puukabel, mis kolis Läänemaalt linna. Nagu paljud.'),
@@ -56,7 +55,7 @@ export const sights=[
   S('laiuse','Jõgevamaa','Laiuse kirik',103100,70895,39,15,'Laiuse linnuses talvitus Karl XII. Ootas kevadet nagu kõik.'),
   S('poltsamaa','Jõgevamaa','Põltsamaa kirik',73168,86345,30,15,'Seisab linnuse müüride vahel. 1941 pommitati puruks, ehitati uuesti üles.'),
   S('torma','Jõgevamaa','Torma kirik',117465,67046,34,15,'Tormas pidas kooli Carl Robert Jakobson. Kirik kuulas pealt.'),
-  S('alver','Jõgevamaa','Betti Alver',97092.5,74768,2.6,1,'Sündis Jõgeval. Ootab pargis riimi, mitte bussi.'),
+  S('alver','Jõgevamaa','Betti Alver',97187.3,74775.3,2.6,1,'Sündis Jõgeval. Ootab pargis riimi, mitte bussi.'),
 
   S('turi','Järvamaa','Türi kirik',41323,69469,37,15,'Kevadpealinna kirik. Kevad algab Türil varem, vähemalt paberil.'),
   S('paide','Järvamaa','Paide kirik',48864,60532,26,14,'Seisab otse keskväljakul. Kohtumist siin juba maha ei maga.'),
@@ -153,15 +152,15 @@ export function missed(s,cam,y,walls=[],ground=null){
   const sx=-dz/(flat||1)*s.r*.6,sz=dx/(flat||1)*s.r*.6
   let seen=0,open=0,body=0,bare=0
   const near=walls.filter(w=>!own(s,w))
-  for(const f of [.15,.45,.75,.97])for(const k of [0,-1,1]){
+  for(const f of [.12,.32,.66,.97])for(const k of [0,-1,1]){
     const q={x:s.x+sx*k,y:y+(s.low||0)+tallOf(s)*f,z:s.z+sz*k}
     if(!see(q))continue
     seen++;if(f<.5)body++
     if(!blocked(cam,q,near,s)&&!(ground&&under(cam,q,ground,s.r))){open++;if(f<.5)bare++}
   }
   if(seen<5)return 'out'
-  // Of a broad one, as a church, something of the lower half too: beside its spire the upper points are sky, and a spire over a roof is not a church.
-  if(s.r>tallOf(s)*.3&&body>2&&bare<2)return 'hidden'
+  // Of all but a lone tower something of the lower half too: beside a spire the upper points are sky, and a spire over a roof is not a church.
+  if(s.r>=9&&body>2&&bare<2)return 'hidden'
   return open<seen*.4?'hidden':null
 }
 // A wall of the sight itself hides nothing of it: one whose middle is within its breadth.
@@ -169,18 +168,19 @@ function own(s,w){
   const x=w.line?(w.minX+w.maxX)/2:w.x,z=w.line?(w.minZ+w.maxZ)/2:w.z
   return Math.hypot(x-s.x,z-s.z)<s.r+1
 }
-// Whether a wall stands in the straight line to q, up to where the sight itself begins.
+const ROOF=12 // no pitched roof goes higher over its eaves
+// Whether a wall or the roof on it stands in the straight line to q, up to where the sight itself begins.
 function blocked(a,q,walls,s){
   const dx=q.x-a.x,dy=q.y-a.y,dz=q.z-a.z,d=Math.hypot(dx,dz),n=Math.ceil(d/.4)
   const on=walls.filter(w=>{
-    if(!(w.h>Math.min(a.y,q.y)))return false
+    if(!(w.h+(w.roofAt?ROOF:0)>Math.min(a.y,q.y)))return false
     const r=w.line?0:Math.hypot(w.w,w.d)/2,x0=w.line?w.minX:w.x-r,x1=w.line?w.maxX:w.x+r,z0=w.line?w.minZ:w.z-r,z1=w.line?w.maxZ:w.z+r
     return x1>=Math.min(a.x,q.x)&&x0<=Math.max(a.x,q.x)&&z1>=Math.min(a.z,q.z)&&z0<=Math.max(a.z,q.z)
   })
   for(let i=1;i<n&&on.length;i++){
     const f=i/n,x=a.x+dx*f,z=a.z+dz*f,y=a.y+dy*f
     if(Math.hypot(x-s.x,z-s.z)<s.r)return false
-    for(const w of on)if(w.h>y&&!(w.base>y)&&inside(w,x,z,.1))return true
+    for(const w of on)if(Math.max(w.h,w.roofAt?w.h+ROOF:0)>y&&!(w.base>y)&&inside(w,x,z,.1)&&(w.roofAt?.(x,z)??w.h)>y)return true
   }
   return false
 }

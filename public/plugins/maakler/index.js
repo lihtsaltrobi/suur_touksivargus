@@ -11,7 +11,7 @@ import {homes as houses} from '../../luxury-rules.js'
 // marker's E), where the desk opens the listings, and a bought home, which estate.js picks with
 // pick(id) at the home's own door before entering. A home reuses the Korter 62 room (plugins/home)
 // with the listing's size and floor plan; its furniture is kept on the server (B1559, estate.js).
-export const manifest={name:agency.name,at:along(agency.x,agency.z),icon:'M',color:0x2f9e6e,peaceful:true}
+export const manifest={named:true,name:agency.name,at:along(agency.x,agency.z),icon:'M',color:0x2f9e6e,peaceful:true}
 let tour=null // B2071: the broker shows this home (showing.js): follows, talks, sells
 let w,mode,next=null,desk,staff=[]
 const board=['Tallinn','Tartu','Pärnu'].flatMap(c=>['luksus','keskmine','peldik'].map(k=>listings.find(l=>l.city===c&&l.cls===k))).filter(Boolean).concat(listings.filter(l=>l.city==='Narva').slice(0,1))

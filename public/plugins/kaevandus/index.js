@@ -6,7 +6,7 @@ import {ride,path,length,at,cart,signs} from './rules.js'
 // B898: Kaevandusrong. A lift house at the Estonia mine's surface site; E takes the cage down to a
 // short on-rails ride through a lit shale tunnel (about 40 s). At the far station E goes back up.
 // Fictional and playful: nobody works here, the train runs for visitors.
-export const manifest={name:'Kaevandusrong',at:along(mine.x,mine.z),icon:'⛏',color:0xffa726,peaceful:true,bus:true,city:'Estonia kaevandus'}
+export const manifest={named:true,name:'Kaevandusrong',at:along(mine.x,mine.z),icon:'⛏',color:0xffa726,peaceful:true,bus:true,city:'Estonia kaevandus'}
 const shale=[0x3d362f,0x4b4339,0x332d27,0x564c40],timber=0x8a6239,lamp=0xfff1b0
 let w,t0,car,gone,leave,skipped=0
 const now=()=>w.now()/1000+skipped

@@ -25,7 +25,7 @@ place in `public/` that makes one (`sign(…)` with its tenth argument true), so
 | names over 20 known people of the town | on the button: „Räägi · …". B2444 |
 | a label over a parcel, a letter box, a stick, a stop, a garden, a bank | the thing itself, a ring on the ground or a real board. B2444 |
 | the names of companions, of those one talks to and of whoever stands guard without a gun in a mission; the gangs' names | the button, the speaker's name on the line, their clothes. Those who shoot keep a name: one must know whom to fight. B2444 |
-| „Pikk Hermann” over the tower, the names over the gates of the mini-games | the flag and the tower themselves, a small board on posts beside each gate (`markers()` of `city.js`). The names of known places are on the map, and are said once at the edge of the screen on first coming there ([sights.md](sights.md)). B2411 |
+| „Pikk Hermann” over the tower, the names over the gates of the mini-games | the flag and the tower themselves, a small board on posts beside a gate (`markers()` of `city.js`), unless the place has a sign of its own (`named:true` in the game's manifest). The names of known places are on the map, and are said once at the edge of the screen on first coming there ([sights.md](sights.md)). B2411 |
 | „0471” over a scooter, „KANDI KAST”, „4 km”, „LAHTINE VESI”, „POLITSEI” | plates on the thing and boards on posts. B2444 |
 
 ## What there is

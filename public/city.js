@@ -220,6 +220,7 @@ function* markers(t,plugins){
     cyl(g,ink,0,.17,0,1.76,.05,1.76)
     const gem=orb(g,m.color,0,1.82,0,.74,1.24,.74)
     gem.rotation.z=.35
+    if(m.named)continue // a sign of its own there says it already
     // B2411: its name on a board beside it, where the most room is but for the side its scenery stands on.
     const [u,v]=sides(t,{x,z},2.7,ROUND).find(d=>d[0]*back[0]+d[1]*back[1]<.5)||back,w=Math.max(1.1,Math.min(2.4,.3+m.name.length*.13)),a=Math.atan2(-u,-v)
     const bx=x+u*2.7,bz=z+v*2.7,y=t.height(bx,bz)

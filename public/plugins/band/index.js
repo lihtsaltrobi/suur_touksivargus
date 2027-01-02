@@ -8,7 +8,7 @@ import {parts,partOf,song,title,lead,begin,press,pass,percent,together,verdict,b
 // B884: a rehearsal room in a painted container at Telliskivi. Four instruments, free playing and
 // one original song that everyone in the room hears together.
 const home=frame(-114,-228,0),door=home.world(0,4.2)
-export const manifest={name:'Prooviruum',at:along(door.x,door.z),icon:'♫',color:0xe94f37,peaceful:true}
+export const manifest={named:true,name:'Prooviruum',at:along(door.x,door.z),icon:'♫',color:0xe94f37,peaceful:true}
 export function scenery(t){
   const y=t.height(-114,-228),g=group(t.g,-114,y,-228)
   box(g,0xe94f37,0,1.4,0,6.1,2.6,2.5);box(g,0x2b2b31,0,.06,0,6.3,.12,2.7);box(g,0x2b2b31,0,2.75,0,6.3,.12,2.7)

@@ -7,7 +7,7 @@ import {spawn,sits} from './room-rules.js'
 
 // The mark stands beside the way to the door of the hall in Tallinn; the one in Tartu has its door and its mark on the map.
 const mark=out(sites[0],-4.5,11.5)
-export const manifest={name,at:along(mark.x,mark.z),icon:'🚗',color:0xf2a900,peaceful:true}
+export const manifest={named:true,name,at:along(mark.x,mark.z),icon:'🚗',color:0xf2a900,peaceful:true}
 let life=null,me=null
 export const fill=q=>{life=q}
 export function enter(w){

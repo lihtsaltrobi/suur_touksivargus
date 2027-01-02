@@ -10,7 +10,7 @@ import {over} from '../../screen.js'
 // B898: Sillamäe värvitehas. An abstract, made-up works in the Sillamäe industrial area: coloured
 // blocks ride a belt and the player sorts each into its bin with 1–4 or a click. The belt speeds up;
 // a finished 45 s shift pays once by its score.
-export const manifest={name:'Värvitehas',at:inMarker(works.x,works.z),icon:'▦',color:0x2fae5c,peaceful:true,bus:true,city:'Sillamäe'}
+export const manifest={named:true,name:'Värvitehas',at:inMarker(works.x,works.z),icon:'▦',color:0x2fae5c,peaceful:true,bus:true,city:'Sillamäe'}
 let w,round=null,blocks=null,pad=null,last='',skipped=0
 const now=()=>w.now()/1000+skipped,t=()=>now()-round.start
 const bins=colors.map((c,k)=>({...c,x:-2.7+k*1.8,z:.4}))

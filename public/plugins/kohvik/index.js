@@ -6,7 +6,7 @@ import {cafe} from '../../cafe-rules.js'
 import {build,front} from './room.js'
 import {hall} from './room-rules.js'
 
-export const manifest={name:cafe.name,at:along(cafe.x,cafe.z),icon:'K',color:0xf0a35e,peaceful:true}
+export const manifest={named:true,name:cafe.name,at:along(cafe.x,cafe.z),icon:'K',color:0xf0a35e,peaceful:true}
 export function* scenery(t){yield* front(t,cafe,solid)}
 let life=null
 export const fill=q=>{life=q}
