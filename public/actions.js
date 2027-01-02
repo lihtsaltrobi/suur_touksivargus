@@ -3,7 +3,7 @@
 import {pad} from './rumble.js'
 import {padRows} from './pad-rules.js'
 import {offers} from './pad-extras.js'
-import {G,w,p,stats,jobs,ui,phoneApp,touch,onSetup,fares,help,copter,cab,down,runKey,onKey,onFrame,seldom} from './game.js'
+import {G,w,p,stats,jobs,ui,phoneApp,touch,onSetup,fares,help,copter,cab,down,runKey,doHint,onKey,onFrame,seldom} from './game.js'
 import {releaseMouse} from './pointer.js'
 import {getOut} from './dismount.js'
 import {cabin} from './buswalk-rules.js'
@@ -94,7 +94,7 @@ export function act(row){
 }
 export const wheelRows=()=>[...current().filter(r=>r.code!=='local'&&r.code!=='KeyO'&&r.code!=='KeyM'),...padList()]
 function perform(code){
-  if(code==='local')return G.action?.fn()
+  if(code==='local')return doHint()
   if(code==='cancel')return jobs.cancel()
   if(code==='exit')return getOut()
   runKey(new KeyboardEvent('keydown',{code}))

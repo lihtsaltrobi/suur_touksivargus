@@ -73,3 +73,17 @@ unread of all its pages and opens the page that has something new. LB and RB go 
 
 An app that is needed only at times gives `when: () => boolean` to `addApp`: the map reader by a car, Kohver by a market or while one's days run,
 Uksematt for those with a home or an appointment, Otsitav for those the police know. It stays while it is open or has something unread.
+
+## Mida proovida (B2457)
+
+The first page of the tile Proovi: everything there is to do beside the paid work, and a tick on what one has tried. Tööotsad stays an app of its
+own: it is paid work with a guide that goes along step by step, this is a list to look through. One button at the end leads there.
+
+- The entries are in `public/almanac-list.js`, the same that [the almanac](almanahh.md) is written from. A new thing to do gets an entry there:
+  a line of at most 90 characters, one to four short steps, its place from the feature's own rules, and `tried`, what marks it.
+  Then `node tools/almanac.mjs`; `tests/almanac.test.mjs` and `tests/tried.test.mjs` say what is missing.
+- A key in a step is written `{E}`, or `{seat:K}` where it is another state's; the page shows the button of the keyboard, the controller or the screen.
+- `tried` (`public/tried-rules.js`): `press` the beginning of a hint that was done, `sent` a message to the server (`zoo.o=ticket`), `room`, `deed`,
+  `paid` the reason of an earning, `app` a page of the phone, `near` metres from its place, `is` a look at the state, `went` and `did` from the book of results.
+- `public/tried.js` only listens and keeps the ticks (progress key `proovitud`). The list and the page (`public/try-app.js`) come when the page is first
+  opened, and a minute into the game for a player who has opened it before.

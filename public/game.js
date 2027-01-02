@@ -181,6 +181,9 @@ export function runPrompt(parts=1,anew=false){
 // Shows a prompt from an onPrompt hook and stops the chain. brief (B1759): it would stand there for the whole ride, so the
 // HUD fades it after a few seconds (hud-rules.js hints); the key works on.
 export const ask=(key,label,fn,brief)=>{w.prompt(key,label,fn,brief);return true}
+// B2457: does what the hint on the screen says; done hears its words (tried.js).
+export const hinted={done:null}
+export function doHint(){const a=G.action;if(!a)return;hinted.done?.(a.label);return a.fn()}
 let pendingUi=false
 export const mapDue=()=>pendingUi // B1982: the small map is drawn at the end of this frame
 let mapTakes

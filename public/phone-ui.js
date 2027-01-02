@@ -77,6 +77,7 @@ export const icons={
   shop:'M5 10.5v9h14v-9M4 10.5l1.5-5.5h13L20 10.5zM10 19.5V15h4v4.5',
   veod:'M3.5 6.5h10.5v9.5H3.5zM14 9.5h3.7l2.8 3.2V16H14M6 19.5a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4zM10 19.5a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4zM17 19.5a1.7 1.7 0 1 0 0-3.4 1.7 1.7 0 0 0 0 3.4z', // B2113
   maine:'M12 3.5l8.5 6.2-3.2 10H6.7l-3.2-10zM12 8.2l4.2 3-1.6 5H9.4l-1.6-5z', // B2120
+  proovi:'M12 3.500l2.500 5.300 5.800.800-4.200 4 1 5.800-5.100-2.800-5.100 2.800 1-5.800-4.200-4 5.800-.800zM12 9.500v3.500M12 15.300v.1', // B2457
   kohver:'M4 8.5h16v10.5H4zM9 8.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v2.5M4 13h16M12 11.8v2.4', // B2117
   snow:'M12 3.5v17M4.6 7.7l14.8 8.6M19.4 7.7L4.6 16.3M9.8 4.8L12 7l2.2-2.2M9.8 19.2L12 17l2.2 2.2', // B2106
   bin:'M4.5 7h15M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5' // B2108
@@ -193,6 +194,10 @@ export function row({lead:l,title,sub,value,under,fn,cls=''}){
   if(fn){r.type='button';r.onclick=fn}
   return r
 }
+// B2457: what to do, step by step, each [text or {key}…]: a key of the device stands as a cap. And a choice of pictures with a word under each,
+// two beside each other: items {id, icon, name, sub}.
+export const steps=(...all)=>el('ol','ph-how',...all.map(s=>el('li','',el('span','',...s.map(q=>typeof q==='string'?q:el('kbd','',q.key))))))
+export const picks=(items,pick)=>el('div','ph-picks',...items.map(q=>keyed(press('',()=>pick(q.id),lead(q.icon),el('b','',q.name),q.sub&&el('small','',q.sub)),'pick:'+q.id)))
 export const list=(...rows)=>el('div','ph-list',...rows)
 // B2361: says what will be here and how it gets here; do is the button that gets it here, where there is one.
 export const empty=(iconName,title,sub,act)=>el('div','ph-empty',lead(iconName),el('b','',title),sub&&el('p','',sub),act)

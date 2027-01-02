@@ -16,7 +16,7 @@ export const groups=[
   {id:'takso',name:'Takso',apps:[['taxi','Takso']]},
   {id:'toit',name:'Toit',apps:[['food-bolt','Bolt Food'],['food-wolt','Wolt']]},
   {id:'post',name:'Post',apps:[['post','Post']]},
-  {id:'mangud',name:'Mängud',apps:[['math','Peastarvutus'],['kohver','Kohver']]}
+  {id:'proovi',name:'Proovi',apps:[['proovi','Mida proovida'],['math','Peastarvutus'],['kohver','Kohver']]}
 ]
 const flat=q=>Array.isArray(q[0])?q[0]:[q[0]]
 export const appsOf=g=>g.apps.flatMap(flat)

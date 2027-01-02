@@ -4,7 +4,7 @@ Selle faili kirjutab `node tools/almanac.mjs` mängu enda tabelitest. Ära muuda
 
 **Kuidas kasutada.** Otsi märksõna (näiteks „praam“ või „takso“). Iga rida ütleb, kus asi on, kuidas alustada ja millistest failidest see koosneb. Sulgudes on mängu koordinaadid x, z meetrites: x kasvab itta, z lõunasse, 0, 0 on kontor Toompuiesteel Tallinnas. Failid on kaustas `public/`, kui kausta pole öeldud; juhendid on kaustas `docs/`. „README B1234“ tähendab: otsi failist README.md seda numbrit. Kui on vaja rohkem, loe ainult nimetatud faile. Muudatuse tegemise reeglid on failis [contributing.md](contributing.md), AI töökord failis [ai-workflow.md](ai-workflow.md).
 
-**Kohale jõudmine.** Ava kaart (M), vali koht ja pane siht. Kaugele viivad takso (telefon, O), rong, kaugbuss ja praam; K kerib sõidu ajal kohale. Mängus on sama nimekiri telefonis: Mängud › Mida proovida. Tasulised tööd on seal: Töö › Tööotsad.
+**Kohale jõudmine.** Ava kaart (M), vali koht ja pane siht. Kaugele viivad takso (telefon, O), rong, kaugbuss ja praam; K kerib sõidu ajal kohale. Mängus on sama nimekiri telefonis: Proovi › Mida proovida. Tasulised tööd on seal: Töö › Tööotsad.
 
 **Klahvid eri seadmetes.** Allpool on arvuti klahvid. E teeb seda, mida kollane vihje pakub: puldil X / □, puuteekraanil kollane nupp. Muud, mis seadmeti erinevad:
 
@@ -418,9 +418,9 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
   Kood: bourse.js bourse-more.js invest-rules.js. Loe: README B1569.
 - **Kindlusta tänav.** Mine poodi sisse. Räägi omanikuga (E või K). Vaata makseid telefonist: Kindlustus.
   Kood: insure.js insure-rules.js. Loe: money.md.
-- **Kohver: 30 päeva.** Ava telefonis Mängud › Kohver. Osta, sõida teise linna ja müü. Nädala parim on edetabelis.
+- **Kohver: 30 päeva.** Ava telefonis Proovi › Kohver. Osta, sõida teise linna ja müü. Nädala parim on edetabelis.
   Kood: kohver.js kohver-rules.js.
-- **Peastarvutus.** Kus: Paat Pranglile, Tallinn (5012, -3302); Prangli maja, Lääneotsa küla, Harjumaa (15240, -20720). Ava telefonis Mängud › Peastarvutus. Arvuta kiiresti ja õigesti. Võitja sõidab Pirita kailt paadiga Pranglile (E).
+- **Peastarvutus.** Kus: Paat Pranglile, Tallinn (5012, -3302); Prangli maja, Lääneotsa küla, Harjumaa (15240, -20720). Ava telefonis Proovi › Peastarvutus. Arvuta kiiresti ja õigesti. Võitja sõidab Pirita kailt paadiga Pranglile (E).
   Kood: math.js math-rules.js plugins/prangli/index.js.
 - **Oma auto.** Kus: Autosalong Neli Ratast, Tallinn (-1477, 910). Mine Autosalongi Neli Ratast. Vali auto ja tee proovisõit (E). Ostetud auto toob telefon: Sõidukid.
   Kood: plugins/salong/life.js salon-rules.js salon-street.js salon-drive.js. Loe: salon.md.
@@ -514,7 +514,7 @@ Telefon avaneb klahviga O. Plaadi sees on lehed, iga lehe taga fail, mis selle j
 - **Takso**: Takso (taxi-phone.js)
 - **Toit**: Bolt Food (foodapp.js), Wolt (foodapp.js)
 - **Post**: Post (kutse.js)
-- **Mängud**: Peastarvutus (math.js), Kohver (kohver.js)
+- **Proovi**: Mida proovida (tried.js), Peastarvutus (math.js), Kohver (kohver.js)
 
 ## Kus mis koodis on
 

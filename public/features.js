@@ -99,6 +99,7 @@ import './simulation.js'
 import './hiphop.js'
 import './work.js'
 import './job-book.js' // B1881: Tööotsad, the paid jobs and missions with guidance
+import './tried.js' // B2457: Mida proovida, what there is to do beside the paid work, and what one has tried
 import './crew.js' // B1740: players' own gangs: the phone app, the chat, the map
 import './crew-hideout.js' // B1740: their hideouts, the signs on doors and walls
 import './business.js' // B2086: a business of one's own: the phone app

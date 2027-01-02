@@ -73,7 +73,7 @@ Selle faili kirjutab \`node tools/almanac.mjs\` mängu enda tabelitest. Ära muu
 
 **Kuidas kasutada.** Otsi märksõna (näiteks „praam“ või „takso“). Iga rida ütleb, kus asi on, kuidas alustada ja millistest failidest see koosneb. Sulgudes on mängu koordinaadid x, z meetrites: x kasvab itta, z lõunasse, 0, 0 on kontor Toompuiesteel Tallinnas. Failid on kaustas \`public/\`, kui kausta pole öeldud; juhendid on kaustas \`docs/\`. „README B1234“ tähendab: otsi failist README.md seda numbrit. Kui on vaja rohkem, loe ainult nimetatud faile. Muudatuse tegemise reeglid on failis [contributing.md](contributing.md), AI töökord failis [ai-workflow.md](ai-workflow.md).
 
-**Kohale jõudmine.** Ava kaart (M), vali koht ja pane siht. Kaugele viivad takso (telefon, O), rong, kaugbuss ja praam; K kerib sõidu ajal kohale. Mängus on sama nimekiri telefonis: Mängud › Mida proovida. Tasulised tööd on seal: Töö › Tööotsad.
+**Kohale jõudmine.** Ava kaart (M), vali koht ja pane siht. Kaugele viivad takso (telefon, O), rong, kaugbuss ja praam; K kerib sõidu ajal kohale. Mängus on sama nimekiri telefonis: Proovi › Mida proovida. Tasulised tööd on seal: Töö › Tööotsad.
 
 **Klahvid eri seadmetes.** Allpool on arvuti klahvid. E teeb seda, mida kollane vihje pakub: puldil X / □, puuteekraanil kollane nupp. Muud, mis seadmeti erinevad:
 

@@ -7,6 +7,7 @@ import {OFF,SWITCH} from './link-rules.js'
 import {purse} from './purse.js'
 import {progress} from './progress.js'
 import {toast} from './hud.js'
+import {deed} from './game.js'
 import {windowFrame,note,actions,action} from './window-ui.js'
 
 const wait=ms=>new Promise(r=>setTimeout(r,ms))
@@ -18,6 +19,7 @@ async function settled(full){
 }
 let over=false
 export async function device(m,net){
+  if(m.linked)deed('linked') // B2457
   if(m.linked)return toast('📲 Uus seade seoti sinu mängijaga: '+m.linked+' · kui see polnud sina, ava ☰ „Seo teine seade“')
   if(over)return
   over=true

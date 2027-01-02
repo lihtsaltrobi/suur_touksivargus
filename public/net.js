@@ -16,7 +16,7 @@ export function connect(player,event,onContact,notice){
     q.at=Math.max(q.at,Date.now()+net.lag.ms+(Math.random()*2-1)*(net.lag.jitter||0))
     setTimeout(fn,q.at-Date.now())
   }
-  const net={id:0,tags:[],players:[],rooms:{},online:false,
+  const net={id:0,heard:null,tags:[],players:[],rooms:{},online:false,
     // B1723: the shared clock the town's traffic, lights and timers run on. It took the offset of every message that
     // carried the server's time (each 66 ms beat), so it stepped back and forth by each one's delay on the way and in
     // this tab's queue and every traffic car jerked with it; now it is the eased offset of the fastest pings
@@ -27,7 +27,7 @@ export function connect(player,event,onContact,notice){
     clock:()=>{const t=Date.now();return t+(synced.offset(t)??offset)},
     synced,
     get state(){return net.rooms[player.room]?.values||{}},
-    send(data){if(hold)return;const text=JSON.stringify(data);later(out,()=>{if(socket.readyState===1&&!hold)socket.send(text)})},
+    send(data){if(hold)return;net.heard?.(data);const text=JSON.stringify(data);later(out,()=>{if(socket.readyState===1&&!hold)socket.send(text)})},
     // B2205: a voice for the server to pass on (voicechat.js), a Uint8Array. Left out while the line is behind: the game's own go first.
     sendVoice(bytes){if(hold||socket.readyState!==1||socket.bufferedAmount>talk.backed)return false;later(out,()=>{if(socket.readyState===1&&!hold)socket.send(bytes)});return true},
     // B1375: a room's state only reaches those inside or at its door; a door prompt calls watch(id) so the room opens current.

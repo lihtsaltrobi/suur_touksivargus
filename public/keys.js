@@ -3,7 +3,7 @@
 import {toast} from './hud.js'
 import {setting} from './settings-list.js'
 import {skiing} from './ski.js'
-import {G,onSetup,onKey,runKey,p,w,net,ui,cab,copter,help,jobs,fares,phoneApp,slope,down} from './game.js'
+import {G,onSetup,onKey,runKey,doHint,p,w,net,ui,cab,copter,help,jobs,fares,phoneApp,slope,down} from './game.js'
 import {exit} from './rooms.js'
 import {pickup} from './rides.js'
 import {getOut} from './dismount.js'
@@ -54,7 +54,7 @@ onKey(85,e=>(e.code==='KeyQ'||e.code==='KeyF')&&!w.game&&skiing(p.ride))
 onKey(90,function leaveRide(e){if(e.code==='KeyX')cab.riding?cab.leave():exit()})
 // The prompt's key, else F for crates or (B1159) to grab a loose thing, else the room's own key handler.
 onKey(1000,e=>{
-  if(G.action&&e.code==='Key'+G.action.key){e.preventDefault();G.action.fn()}
+  if(G.action&&e.code==='Key'+G.action.key){e.preventDefault();doHint()}
   else if(!w.game&&e.code==='KeyF'){if(!grabPress())pickup()}
   else w.game?.key?.(e.code)
 })
