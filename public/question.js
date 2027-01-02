@@ -67,11 +67,14 @@ export function shut(){
   if(!q)return
   back();q=null;says.hidden=menu.hidden=true;menu.replaceChildren();document.body.classList.remove('asking')
 }
+// B2421: the spot where something at hand was asked goes along with the deck under it (ferry.js, yacht.js).
+let spot=null
+export const carry=go=>{if(q&&spot)go(spot)}
 // Returns the buttons, as ui.choose does.
 // here: nobody asks, it is something at hand (a ticket, a counter): the answers alone, and one step away is a no.
 export function ask(title,text,answers,{who,tale=false,sudden=false,here:mine=false,told=false}={}){
   shut();begun=false
-  if(mine){const x=p.x,z=p.z;who=()=>G.passenger||p.seat||p.ride||G.boat||G.heli?p:{x,y:p.y,z};tale=true}
+  if(mine){const o=spot={x:p.x,z:p.z};who=()=>G.passenger||p.seat||p.ride||G.boat||G.heli?p:{x:o.x,y:p.y,z:o.z};tale=true}
   const here=at(who),name=nameOf(title),long=formOf(text,{tale})==='long',said=words(text,name)
   const rows=answers.map(([label,,off])=>({label,off:!!off}))
   const list=document.createElement('ol');list.id='choose'

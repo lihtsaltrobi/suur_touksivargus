@@ -54,12 +54,30 @@ export function pose(j,way,t,deed,age){
 // Where a throw leaves the hand of who leans at l, and where it is now: outwards along the yaw a.
 export function flight(l,e,age){const q=R.thrown(e,age);return q&&{x:l.x-Math.sin(l.a)*q.out,y:l.y+q.up,z:l.z-Math.cos(l.a)*q.out,spin:q.spin||0}}
 
+// What only the ferries sell, as it stands on the counter: the little ferry, the lighthouse in a bottle, the rack of postcards.
+const own={
+  praamike(g){
+    box(g,0xc89a62,0,.045,0,.34,.06,.12);box(g,0x2f6fae,0,.02,0,.345,.03,.125);box(g,0xf1ead9,0,.1,0,.2,.05,.1);box(g,0xf1ead9,.03,.145,0,.07,.04,.09);cyl(g,0xd9432a,-.05,.15,0,.03,.06,.03);for(const s of [-1,1])box(g,0xc89a62,s*.165,.085,0,.02,.04,.11)
+  },
+  majakas(g){ // lying on two blocks, the tower inside at the thick end
+    for(const s of [-1,1])box(g,0x6b4a2e,s*.08,.015,0,.03,.03,.12)
+    box(g,0x3d8fb5,-.02,.055,0,.2,.03,.09);cyl(g,white,-.05,.115,0,.04,.1,.04);cyl(g,0xd9432a,-.05,.13,0,.043,.025,.043);cyl(g,0xd9432a,-.05,.175,0,.03,.025,.03)
+    for(const z of [-1,1])box(g,0xa9d3cf,-.02,.1,z*.06,.24,.012,.008);for(const y of [.045,.19])box(g,0xa9d3cf,-.02,y,0,.24,.008,.1)
+    box(g,0xa9d3cf,.13,.115,0,.07,.05,.05);box(g,0xb98a55,.18,.115,0,.035,.04,.04)
+  },
+  postkaart(g){
+    box(g,0x6b4a2e,0,.015,0,.3,.03,.14)
+    for(const [x,y,z,t] of [[-.07,.12,.03,-.16],[.07,.12,.03,-.16],[0,.2,-.03,-.16]]){const k=group(g,x,y,z);k.rotation.x=t;box(k,white,0,0,0,.14,.1,.006);box(k,0x8cc7e6,0,.014,.004,.124,.054,.004);box(k,0x2d6f9e,0,-.025,.004,.124,.03,.004);box(k,white,x?.01:-.02,-.004,.007,.05,.014,.004)}
+  }
+}
+const shelf=q=>q.id==='cafe'?R.cafe.menu:[...R.shop.menu,{id:'postkaart'}].map(i=>own[i.id]?{...i,draw:g=>{const k=group(g);own[i.id](k);k.scale.setScalar(1.15);bake(k,'praamipood-'+i.id)}}:i)
+
 // ---- One ferry's life.
 export function make(s){
   const g=group(outside);g.name='praami elu '+s.name
   const o={id:s.id,size:s.size,g,folk:group(outside),people:new Map(),making:null,gulls:[],seals:[],goods:{},sellers:{},shots:[],busy:true,key:'',anchors:[]}
   for(const q of R.tills(s.size)){
-    const c=group(g,q.counter.v,q.y,-q.u,Math.PI/2);o.goods[q.id]=lay(c,(q.id==='cafe'?R.cafe:R.shop).menu,{y:q.counter.y,z:-.02,from:q.counter.from,to:q.counter.to-.7,most:.62})
+    const c=group(g,q.counter.v,q.y,-q.u,Math.PI/2);o.goods[q.id]=lay(c,shelf(q),{y:q.counter.y,z:-.02,from:q.counter.from,to:q.counter.to-.7,most:.62})
     o.goods[q.id].talk=group(c,q.counter.to,q.counter.y+.05,0)
     o.sellers[q.id]=worker(o,q.id==='cafe'?'praamikohvik':'praamipood',q.seller.u,q.seller.v,q.y+.1,q.seller.a)
   }

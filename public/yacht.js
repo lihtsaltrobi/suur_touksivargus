@@ -10,6 +10,7 @@ import {water} from './boats.js'
 import {track} from './interp.js'
 import {feet} from './foot-clock.js'
 import {carryView} from './view.js'
+import {carry as carryQuestion} from './question.js'
 import {dispose,litLevel} from './art.js'
 import {levelHorizon} from './camera-settings.js'
 import {toast} from './hud.js'
@@ -193,7 +194,7 @@ onFrame(289,dt=>{
     if(!over(l.x,l.y,l.z,was?.5:.05)||!was&&(l.y<.45||l.y>12))continue
     on=s;const go=along(old,s.pose)
     if(old.x!==s.pose.x||old.z!==s.pose.z||old.a!==s.pose.a||old.y!==s.pose.y){
-      feet.carry(go);go(p);if(G.heli)go(G.heli);carryView(go)
+      feet.carry(go);go(p);if(G.heli)go(G.heli);carryView(go);carryQuestion(go)
       if(G.footHeading!==undefined)G.footHeading+=wrap(s.pose.a-old.a)
     }
   }

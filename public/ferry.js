@@ -27,6 +27,7 @@ import {progress as saved} from './progress.js'
 import {viewNow} from './view-clock.js'
 import {feet} from './foot-clock.js'
 import {carryView} from './view.js'
+import {carry as carryQuestion} from './question.js'
 
 const glow=new T.MeshBasicMaterial({color:0xffdf9e}),drawn=new Map(),seas=new Map(),last=new Map()
 // B1638: for transit-folk.js, the sea level here and the ferries worked out this frame.
@@ -125,7 +126,7 @@ function carry(s,old){
   if(s.departs-old.departs>1&&old.doing==='merel'&&s.doing==='merel')return false // B2320: another crossing: the page slept through a whole one
   // B2421: what smooths the feet and the view goes along too, or the figure trails behind the deck.
   const turn=Math.atan2(Math.sin(s.a-old.a),Math.cos(s.a-old.a)),go=o=>{const {u,v}=toLocal(old,o.x,o.z),q=toWorld(s,u,v);o.x=q.x;o.z=q.z;if(o.a!==undefined)o.a+=turn}
-  go(p);feet.carry(go);carryView(go)
+  go(p);feet.carry(go);carryView(go);carryQuestion(go)
   if(G.footHeading!==undefined)G.footHeading+=turn
   G.tug?.ferried(old,s) // B2113: with the trailer
   return true

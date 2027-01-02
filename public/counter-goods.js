@@ -6,6 +6,7 @@ import {spread} from './laid-out-rules.js'
 
 const packs=[0xe9dcc0,0x5fa8c9,0xd9a24a,0xc8544a,0x7fae6a]
 function one(g,i,n){
+  if(i.draw)return i.draw(g) // B2421: a shop's own things
   if(i.look&&looks[i.look]){const o=group(g,0,lies(i.look)?.05:.12,0);if(lies(i.look))o.rotation.x=Math.PI/2;looks[i.look](o,1,i.art);o.scale.setScalar(1.25);return}
   if(i.gun!==undefined){box(g,0x23252b,0,.05,0,i.gun?.34:.2,.05,.05);box(g,0x6b4a2e,i.gun?-.14:-.07,.03,.03,.1,.05,.09);return}
   if(i.armour){box(g,0x2d3a4f,0,.15,0,.26,.3,.14);box(g,0xd9f24a,0,.17,.075,.2,.04,.01);return}

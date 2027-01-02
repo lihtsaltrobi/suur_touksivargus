@@ -92,7 +92,7 @@ onFrame(288.2,()=>{
 
 // ---- The counters. The seller hands it over; the words are the seller's.
 for(const q of [R.cafe,R.shop])q.here=()=>{const s=mate();return !!s&&R.tills(s.size).some(t=>t.id===(q===R.cafe?'cafe':'shop')&&R.atTill(t,mine(s)))}
-chats.push(s=>s===R.shop&&['Saada postkaart mängijale · €'+gifts.postkaart.price,()=>sendTo('postkaart')])
+chats.push(s=>s===R.shop&&['Saada postkaart mängijale · €'+gifts.postkaart.price,()=>sendTo('postkaart'),'postkaart'])
 const words={cafe:['Hernesupp on täna paks. Lusikas seisab püsti.','Kohvi võib tekile kaasa võtta. Kajakad kohvi ei joo.','Istuge akna alla, sealt näeb merd. Mujalt ka.'],shop:['Puust praam ei upu. Päris praam ka mitte.','Krõpse ostavad need, kes lubasid mitte osta.','Pudelisse mahub terve tuletorn. Ärge küsige, kuidas.']}
 let paid=0,said={cafe:0,shop:0}
 function till(s){

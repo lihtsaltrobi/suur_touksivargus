@@ -72,7 +72,8 @@ export function menu(s){
     s.gifts?[['🎁 Jõulukink teisele mängijale…',()=>{if(at(s))counter(s)}]]:[], // B1483
     chats.map(f=>f(s)).filter(Boolean).map(([label,run])=>[label,()=>{if(at(s))run()}])),{here:true})
 }
-// B1524: more at the counter than the menu: fn(s) gives [label, run] or nothing (staff.js talks with the clerk).
+// B1524: more at the counter than the menu: fn(s) gives [label, run] or nothing (staff.js talks with the clerk). B2421: a
+// third is the name of the thing on the counter it is about; without one it is asked at the clerk.
 export const chats=[]
 // B1387: features furnish a shop's room further, like places.js extras: fn(w,s) gives {tick(now)→text,exit()} or nothing.
 export const extras=[]
@@ -88,7 +89,7 @@ export function onCounter(s,prompt,goods,talk=goods.talk||{x:1.5,y:1.15,z:-3.6})
       return {id:i.id,name:o.name+' · €'+o.price,line:why||o.effect,off:!!why,costs:true,at:goods[i.id],run:()=>{if(at(s))order(s,i.id)}}
     }),
     ...s.gifts?[{id:'gift',name:'Jõulukink',line:'teisele mängijale',at:goods.gift,run:()=>{if(at(s))counter(s)}}]:[],
-    ...chats.map(f=>f(s)).filter(Boolean).map(([label,run],i)=>({id:'chat'+i,name:label,line:'',at:talk,run:()=>{if(at(s))run()}}))
+    ...chats.map(f=>f(s)).filter(Boolean).map(([label,run,on],i)=>({id:'chat'+i,name:label,line:'',at:goods[on]||talk,run:()=>{if(at(s))run()}}))
   ],{title:s.name+' · '+s.kind,text:'„'+s.line+'“ '+have(s)+'.'})
 }
 // The room behind a shop's door; the counter is at -z.
