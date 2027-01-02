@@ -252,7 +252,7 @@ onPrompt(28.5,()=>own?true:false)
 // Whoever does it sees it from the pavement, slanting in through the front door to the driver's seat: behind them the camera would stand in the bus.
 let cam=null
 const views=[[5.3,-3.9,2],[5.9,-4.3,2.2],[4.5,-3.7,2],[5.3,-2.9,2],[5.4,-9.2,2.1],[4.4,-10.4,2],[3.2,-11.2,2.2],[6.2,-4.6,2.4],[4.6,.4,2.3],[7,-7,2.4],[7.4,-2.5,2.6],[2.6,-12,2.3],[-.4,-12.5,2.4]]
-const sees=(s,c,mid)=>{for(let u=.25;u<=1;u+=.06){const x=mid.x+(c.x-mid.x)*u,z=mid.z+(c.z-mid.z)*u,y=mid.y+(c.y-mid.y)*u;if(G.walls.some(b=>b.h>y&&!(b.base>y)&&inside(b,x,z,.25))||G.props.some(b=>b.h>1.4&&Math.abs(b.x-x)<4&&Math.abs(b.z-z)<4&&inside(b,x,z,.5)))return false}return true}
+const sees=(s,c,mid)=>{for(let u=.25;u<=1;u+=.06){const x=mid.x+(c.x-mid.x)*u,z=mid.z+(c.z-mid.z)*u,y=mid.y+(c.y-mid.y)*u;if(town.height(x,z,s.y)>s.y+.9||G.walls.some(b=>b.h>y&&!(b.base>y)&&inside(b,x,z,.25))||G.props.some(b=>b.h>1.4&&Math.abs(b.x-x)<4&&Math.abs(b.z-z)<4&&inside(b,x,z,.5)))return false}return true}
 onFrame(505.9,dt=>{
   if(!cam){
     const s=own?.scene;if(!s||s.back!==undefined||age(s)<s.T.open)return seldom
