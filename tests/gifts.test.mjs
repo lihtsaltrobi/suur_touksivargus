@@ -11,7 +11,7 @@ const anu={id:'aaaaaaaaaaaa',name:'Anu'},mari='bbbbbbbbbbbb',now=1_800_000_000_0
 test('every gift has a price above what it gives and a treat or money inside',()=>{
   for(const [id,g] of Object.entries(gifts)){
     assert.ok(validGift(id));assert.ok(g.price>0&&g.line)
-    assert.ok(g.money?g.money<g.price:foodOf(g.food),id)
+    if(!g.card)assert.ok(g.money?g.money<g.price:foodOf(g.food),id) // B2421: a postcard is only words
   }
   assert.equal(validGift('toString'),false)
   assert.match(note('Anu','ymbrik'),/Anu saatis sulle kingi: Rahaümbrik/)

@@ -33,3 +33,16 @@ Each is one car from the road on one shore to the road on the other. `public/fer
 - **On foot.** `feet` in `ferry-harbour-rules.js` has the way from each ramp to the terminal's door. Where it crosses the cars' way they stand aside (`hold`) until the last car is aboard. The ramp's bar follows the clock for everybody and is solid while it is down.
 
 Run the ferry-cars, ferry-harbour and transit-folk tests. `node dev/ferry-cars-check.mjs --url URL` plays it in a browser.
+
+## Things to do on board (B2421)
+
+`public/ferry-life-rules.js` is pure and has the places and the motion, `public/ferry-life.js` the play, `public/ferry-life-art.js` the drawing, `server/msg/ferry-life.mjs` the horn. Run the ferry-life test and play it all with `node dev/ferry-life-check.mjs --url URL --hand keys|touch|pad [--two] [--line 2] [--only cafe,seat,rail,balls,bino,shop,captain]`; it boards a ferry that is at sea by the real clock.
+
+- **The frame.** Whoever is on a ferry on foot sends `sea: {id, x, y, z, a, w, e, t}`: the place in the ship's own frame (x = v, z = -u, y above the car deck, yaw 0 towards the island), what one is busy with (`ways`) and the last thing done with its time (`deeds`). `G.ferryOf` gives `sync.js` the ship as it is drawn this moment, so the others stand still on a deck that does 30 m/s. `carry` in `ferry.js` takes the feet's clock and the view along.
+- **Busy.** `start(ship, way, place)` holds one at a place of the ship, `end()` lets go. Walking, a jump, another ferry, a car or the water end it.
+- **Places.** `seats(size)` come from the `seat`, `sofa` and `bench` rows of the plan, `rails(size)` from the rails with room before them. `kept(size, trip, sail)` are the places of the passengers; they are never offered to a player. A new fitting in the plan must leave their ways free: the test walks them.
+- **Passengers.** `passengers(size, trip, sail)` follows from the trip, so every page has the same ones: up the stairs in the first minute, one or two places, down before the ferry is in. They are `outside`'s, not the ferry's group's, because blows look for people in the town's frame.
+- **The sellers and the captain** are people of `vargamae-people.js`. The goods lie on the counter by `counter-goods.js`. `cafe` and `shop` are in the rules and found by `shopOf`.
+- **The ball pit.** The model has a box without balls. One instanced mesh has them all and every page rolls its own; only the splash is told.
+- **Glasses.** `sights` are named when they stand in the middle for `hold` seconds and kept under `merevaated` (phone, Kogud). `lands` draws them as low silhouettes of their own, 2600 m off and as much smaller, only while the glasses are up.
+- **The horn.** `{praam: {horn: id}}`. The server asks `mayBlow` and lets it sound once a trip; everybody within 900 m hears it.

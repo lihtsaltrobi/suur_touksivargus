@@ -39,6 +39,11 @@ export function shipSolids(s,sea,feet,tip,lids){
   for(const q of o.walls){
     const top=deck+q.y+q.h
     if(deck+q.y>head||top<feet-1.2)continue
+    // The ball pit is a low box without a lid: one wades in it.
+    if(q.kind==='ballpit'){
+      for(const k of [-1,1]){out.push(box({...q,u:q.u+k*(q.l/2-.11),l:.22},top));out.push(box({...q,v:q.v+k*(q.w/2-.11),w:.22},top))}
+      continue
+    }
     const b=box(q,top)
     if(q.kind==='cheek')b.roofAt=(x,z)=>deck+o.wall+(o.bow-o.wall)*(Math.abs(toLocal(s,x,z).u)-o.hinge+o.taper)/o.taper
     out.push(b)

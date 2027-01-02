@@ -21,9 +21,9 @@ let man=null,last=''
 export function counter(shop){
   releaseMouse()
   ui.choose('Jõulukingid · '+shop.name,'Kuller viib kingi saajale kohale, ka siis, kui ta praegu mängus pole. Sul on €'+stats.money+'.',
-    Object.entries(gifts).map(([id,g])=>[g.name+' · €'+g.price,()=>to(id),stats.money<g.price]),{here:true})
+    Object.entries(gifts).filter(([,g])=>!g.card).map(([id,g])=>[g.name+' · €'+g.price,()=>to(id),stats.money<g.price]),{here:true})
 }
-function to(id){
+export function to(id){
   if(!net.pid)return toast('Telefonil pole levi · proovi hiljem')
   const people=(phoneApp?.people?.()||[]).slice(0,9)
   if(!people.length)return toast('Kontakte pole · saata saab mängus olijatele ja neile, kellega oled telefonis rääkinud')
@@ -81,7 +81,7 @@ onFrame(323,()=>{
   else if(d>60){const a=Math.atan2(-dx,-dz);man.x=p.x+Math.sin(a)*courier.from;man.z=p.z+Math.cos(a)*courier.from}
   // He stops a little inside reach, so the hand-over is never left a rounding error away.
   else if(d>courier.reach){const k=Math.min(d-courier.reach+.1,courier.pace*(d>12?1.6:1)*dt)/d;man.x+=dx*k;man.z+=dz*k}
-  else if(!man.asked){man.asked=true;net.send({giftOpen:man.gift.n});sayOver(man.g,'Häid pühi!',0,2.6,0)}
+  else if(!man.asked){man.asked=true;net.send({giftOpen:man.gift.n});sayOver(man.g,gifts[man.gift.item]?.card?'Tervitus merelt!':'Häid pühi!',0,2.6,0)}
   const moved=Math.hypot(man.x-man.g.position.x,man.z-man.g.position.z)
   man.g.rotation.y=man.away?headingOf(-dx,-dz):headingOf(dx,dz) // B1830: he came backwards, the parcel behind him
   man.g.position.set(man.x,floor(man.x,man.z),man.z);man.g.visible=true

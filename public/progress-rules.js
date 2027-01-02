@@ -22,6 +22,7 @@ import {revive as vargamae} from './vargamae-rules.js'
 import {clean as hikes} from './hike-rules.js'
 import {revive as vabaohu} from './vabaohu-rules.js'
 import {revive as zurr} from './zurr-rules.js'
+import {reviveSights as sights} from './ferry-life-rules.js'
 import {revive as varbola} from './varbola-court-rules.js'
 import {revive as vosu} from './vosu-rules.js'
 import {revive as work} from './work-rules.js'
@@ -55,6 +56,7 @@ export const progressKeys={
   kutse:entry(v=>kutse(v,Infinity)),
   saladus:entry(v=>secret(v)),
   kogud:entry(v=>curios(v)),
+  merevaated:entry(v=>sights(v)), // B2421: what one has seen from the ferries
   salavedu:entry(v=>smuggle(v)),
   hobusevaras:entry(v=>horseThief(v)), // B1800
   vargamae:entry(v=>vargamae(v)), // B1801

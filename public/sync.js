@@ -70,11 +70,11 @@ const aboard=new Map() // B2079: id → the place on the yacht drawn this frame,
 function smoothed(q){
   let k=tracks.get(q.id)
   // B2079: on a yacht the track is of the place on the ship, and what is drawn is that place on the ship as it is drawn here.
-  const ship=G.onShip?.(q),on=ship?q.deck.id:''
+  const ship=G.onShip?.(q)||G.ferryOf?.(q),d=ship&&(ship.at||q.deck),on=ship?d.id:'' // B2421: a ferry's too
   if(k&&(k.deck||'')!==on){tracks.delete(q.id);k=null}
   if(ship){
     if(!k)tracks.set(q.id,k=Object.assign(track(),{deck:on}))
-    const d=q.deck;if(Number.isFinite(q.t))k.push({t:q.t,x:d.x,y:d.y,z:d.z,a:d.a},net.clock())
+    if(Number.isFinite(q.t))k.push({t:q.t,x:d.x,y:d.y,z:d.z,a:d.a},net.clock())
     const l=k.list.length?k.draw(net.clock(),frame):d,at=ship.toWorld(ship.s,l)
     aboard.set(q.id,l);return at
   }
@@ -202,7 +202,7 @@ export function syncActors(dt){
     if(o.bike&&!skiing(q.ride)){o.bike.rotation.z=o.lean=q===p?q.lean||0:follow(o.lean,q.lean||0,dt);if(o.body)o.body.rotation.z=scooter(q.ride)?0:riderLean(q.ride,o.lean)}
     // B2079: aboard a yacht all that goes by how a figure moves is worked out in the ship's own frame, where the deck stands still; at the
     // end of its turn the figure is put onto the ship.
-    const ship=q===p||aboard.has(q.id)?G.onShip?.(q):null,mine=q===p&&feet.pose(p)
+    const ship=q===p||aboard.has(q.id)?G.onShip?.(q)||G.ferryOf?.(q):null,mine=q===p&&feet.pose(p)
     const at=ship?q===p?ship.toShip(ship.s,mine.x,mine.y,mine.z,mine.a):aboard.get(q.id):q===p?mine:poses.has(q.id)?poses.get(q.id):smoothed(q),a=at?at.a:q.a
     o.ship=ship?ship.s.a:0
     // B1096: a sharp turn about on foot is drawn over 0.2-0.3 s through the shorter side, for this player and others.

@@ -163,6 +163,7 @@ export function connect(player,event,onContact,notice){
     if(m.insure)net.onInsure?.(m.insure) // B886: insured shops
     if(m.explorer)net.onExplorer?.(m.explorer) // B2102
     if(m.scores)net.onScores?.(m.scores) // B966: the minigames' leaderboards
+    if(m.praam)net.onPraam?.(m.praam) // B2421: a ferry's horn (ferry-life.js)
     if(m.rist)net.onCross?.(m.rist) // B2378: the crosses on Ristimägi (hiiu-work.js)
     if(m.thief){net.thief=m.thief;net.onThief?.(m.thief)} // B1521: the shared shoplifter
     if(m.kevadtuli){net.kevadtuli=m.kevadtuli;net.onKevadtuli?.(m.kevadtuli)} // B883: the spring bonfire on Stroomi rand

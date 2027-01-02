@@ -266,7 +266,9 @@ def body(size):
     top = d+a['top']
     g.box('white', 0, top+.28, 0, 2.6, .56, 1.8)
     g.tube('white', [(0, top+.5, 0), (0, top+4, 0)], 6, [.14, .06], ends=(1, 1))
-    g.box('white', 0, top+2, 0, 3.4, .18, .32)
+    # The radar low on it and a short spar above: one bar across would make it a cross.
+    g.box('steel', 0, top+1.12, .1, 2.3, .2, .24)
+    for y, l in ((2.3, 1.5), (3, .9)): g.box('white', 0, top+y, 0, l, .09, .12)
     for s in SIDES:
         g.box('red' if s < 0 else 'green', s*(a['v']+.4), top+.16, 0, .24, .32, .62)
     return g
@@ -307,23 +309,26 @@ def swivel(g, x, y, z, sign, mat, helm=False):
 def shop(g, x, y, z, w, h, l, cafe):
     # A kitchen hatch, or shelves behind a short counter.
     g.box('wood', x-.74, y+h/2, z, w-1.48, h, l)
-    g.box('wood', x+.72, y+.48, z, 1.48, .96, l)
-    g.box('cream', x+.76, y+1, z, 1.54, .09, l+.06)
+    # Room for somebody between the back wall and the counter. The wares on it are the game's (ferry-life-art.js).
+    g.box('wood', x+1.17, y+.48, z, .6, .96, l)
+    g.box('cream', x+1.17, y+1, z, .74, .09, l+.06)
     g.box('teal' if cafe else 'berry', x+.72, y+h-.25, z, 1.57, .5, l+.06)
-    for s in SIDES: g.box('teak', x+.68, y+1.72, z+s*(l/2-.14), 1.54, 1.55, .28)
+    for s in SIDES: g.box('teak', x+.68, y+1.25, z+s*(l/2-.14), 1.54, 2.49, .28)
     if cafe:
         g.box('pane', x+.04, y+1.69, z, .08, 1.18, l-.62)
-        g.box('steel', x+.18, y+1.19, z, .5, .08, l-.62)
-        for j in range(4):
-            g.tube('cream', [(x+1, y+1.04, z-1.8+j*.32), (x+1, y+1.28, z-1.8+j*.32)], 8, [.09,.12], ends=(0,1))
+        g.box('steel', x+.14, y+1.05, z, .28, .08, l-.62)
+        # The coffee machine and the soup pots on the shelf behind.
+        g.box('steel', x+.15, y+1.34, z-1.7, .24, .5, .7)
+        g.box('dark', x+.28, y+1.3, z-1.7, .03, .2, .5)
+        for j in range(3): g.tube('steel', [(x+.15, y+1.09, z-.6+j*.42), (x+.15, y+1.33, z-.6+j*.42)], 10, .14, ends=(0,1))
         g.box('dark', x+1, y+1.2, z+1.75, .32, .31, .6)
         g.box('teal', x+1.17, y+1.2, z+1.75, .04, .23, .53)
     else:
         for i in range(3):
             a = y+1.13+.42*i
-            g.box('cream', x+.36, a, z, .68, .06, l-.6)
+            g.box('cream', x+.13, a, z, .26, .06, l-.6)
             for j in range(12):
-                g.box(['berry','yellow','teal','orange'][(j//3+i)%4], x+.44, a+.18, z+(j-5.5)*.34, .27, .32, .29)
+                g.box(['berry','yellow','teal','orange'][(j//3+i)%4], x+.13, a+.18, z+(j-5.5)*.34, .2, .32, .29)
     # The long wall facing the other aisle: stylised coast, lighthouse and pines.
     g.box('cream', x-w/2-.016, y+1.58, z, .03, 1.9, l-.48)
     outline = [(-2,0),(-1.6,.21),(-.95,.32),(-.7,.28),(-.32,.48),(.27,.41),(.56,.26),(1,.3),(1.6,.12),(2,0)]
@@ -361,19 +366,18 @@ def interior(size, lamps=False):
         elif k == 'sofa':
             seat(g, q, d)
         elif k == 'ballpit':
-            colours = ['orange','teal','berry','yellow']
             for i in range(6):
                 for j in range(7):
                     mat = ['ochre', 'sand', 'berry', 'teal'][(i+j*3+i*j)%4]
                     g.box(mat, x+i-2.5, y+.009, z+j-3, .99, .018, .99, skip='lrbkf')
-            g.box('teal', x, y+.24, z, w, .48, l)
+            for a in SIDES:
+                g.box('teal', x+a*(w/2-.11), y+.24, z, .22, .48, l)
+                g.box('teal', x, y+.24, z+a*(l/2-.11), w-.44, .48, .22)
+            g.box('ochre', x, y+.03, z, w-.44, .06, l-.44, skip='lrbkf')
             for a in SIDES:
                 g.box('ochre', x+a*(w/2-.11), y+.59, z, .22, .22, l)
                 g.box('berry', x, y+.59, z+a*(l/2-.11), w-.44, .22, .22)
-            for i in range(11):
-                for j in range(12):
-                    u, v = x+(i-5)*.28, z+(j-5.5)*.29
-                    g.lathe([(y+.45,.15,colours[(i*i+3*j+i*j)%4]),(y+.56,.12,colours[(i*i+3*j+i*j)%4]),(y+.62,.04,None)],6,x=u,z=v,top='cream')
+            # A hollow box: the balls are the game's, they move (ferry-life-art.js).
         elif k == 'wc':
             g.box('wood',x,y+h/2,z,w,h,l)
             for a in SIDES:

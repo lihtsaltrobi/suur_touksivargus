@@ -15,6 +15,7 @@ import {front as rita} from './rita-rules.js'
 import {front as puhvet} from './puhvet-rules.js'
 import {street} from './busstation-hall-rules.js'
 import {address,door,curios,add} from './raeapteek-rules.js'
+import {cafe as praam,shop as praamipood} from './ferry-life-rules.js' // B2421
 import {shop as kolde,door as koldeDoor,inner as koldeAt} from './thief-rules.js'
 
 // B1067: Balti jaam's own frame: u along the tracks, v towards Toompuiestee.
@@ -288,7 +289,7 @@ export const wares={
 }
 // Kinds that sell the Christmas gifts at the till (gifts.js counter, B1483).
 export const giftKinds=['lilled','raamat','ilu','kalts','sisustus']
-export const shopOf=id=>shops.find(s=>s.id===id)||(Object.hasOwn(wares,id)?wares[id]:undefined)
+export const shopOf=id=>shops.find(s=>s.id===id)||(Object.hasOwn(wares,id)?wares[id]:[praam,praamipood].find(s=>s.id===id))
 export const itemOf=(s,id)=>s?.menu.find(i=>i.id===id)
 const MOST=90 // seconds a sprint boost can stack up to, as with drinks (boost.js)
 export const boostUntil=(until,now,seconds)=>Math.min(now+MOST*1000,Math.max(until,now)+seconds*1000)

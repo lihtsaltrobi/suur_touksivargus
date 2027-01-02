@@ -19,6 +19,7 @@ import {transitLines} from '../geo.mjs'
 import {seatOf} from '../../public/seats.js'
 import {isOwn} from '../../public/own-id-rules.js'
 import {validDeck,validShip} from '../../public/yacht-rules.js'
+import {validSea} from '../../public/ferry-life-rules.js' // B2421
 import {validKey} from '../../public/seatkeep-rules.js'
 import {shops} from '../../public/shop-rules.js'
 import {hitchOf} from '../../public/hitch-rules.js'
@@ -148,6 +149,7 @@ export const presence={
       seat:ride?undefined:seatOf(m.pos)||undefined,
       tender:r==='city'&&m.pos.boat==='rib'&&isOwn(m.pos.tender)&&m.pos.tender.length<60?m.pos.tender:undefined, // B2079: a yacht's own boat
       deck:r==='city'&&!ride?validDeck(m.pos.deck):undefined, // B2079: where on a yacht (yacht-rules.js)
+      sea:r==='city'&&!ride?validSea(m.pos.sea):undefined, // B2421: where on a ferry and what one does there (ferry-life-rules.js)
       yacht:shipOf(w,p,r,m.pos.yacht,now), // B2079: the ship this player steers
       rideKey:ride||m.pos.roll||m.pos.heli||m.pos.boat?validKey(m.pos.rideKey):undefined, // B1604, B1809 (jumped out, the car rolls on with them): passengers find this driver again by it after a reconnect
       // B905: the hitchhiker the driver picked up, drawn in that seat for everyone.

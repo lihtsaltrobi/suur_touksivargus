@@ -16,7 +16,8 @@ export const door=(()=>{
 export const museum=95081
 // Curios: things to own and show off, no use beyond that. Kept per player name (name-store.js).
 export const curios={krokodill:{name:'Kuivatatud krokodill',most:99},mesilased:{name:'Põletatud mesilased',most:99},kabjad:{name:'Täku kabjad',most:99},
-  siilid:{name:'Kõrvetatud siilid',most:99},ussiõli:{name:'Vihmaussiõli',most:99},fekaalid:{name:'Valgeks pleegitatud koerafekaalid',most:99}}
+  siilid:{name:'Kõrvetatud siilid',most:99},ussiõli:{name:'Vihmaussiõli',most:99},fekaalid:{name:'Valgeks pleegitatud koerafekaalid',most:99},
+  praamike:{name:'Puust praam',most:99},majakas:{name:'Kõpu tuletorn pudelis',most:99}} // B2421: from the shop on the ferries
 export const fresh=()=>({})
 export function revive(o){
   const out={}

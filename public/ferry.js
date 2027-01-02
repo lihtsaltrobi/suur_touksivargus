@@ -25,10 +25,12 @@ import * as sound from './sound.js'
 import {G,p,w,net,town,outside,camera,distance,floor,stats,down,ask,onFrame,onPrompt,onKey,onUi,testApi,seldom} from './game.js'
 import {progress as saved} from './progress.js'
 import {viewNow} from './view-clock.js'
+import {feet} from './foot-clock.js'
+import {carryView} from './view.js'
 
 const glow=new T.MeshBasicMaterial({color:0xffdf9e}),drawn=new Map(),seas=new Map(),last=new Map()
 // B1638: for transit-folk.js, the sea level here and the ferries worked out this frame.
-export const seaLevel=()=>sea,ships=()=>list
+export const seaLevel=()=>sea,ships=()=>list,aboardNow=()=>aboard // B2421: the one the player is on
 let sea=0,list=[],aboard=null,near=null,lastRide='',horn=''
 // Tickets paid, by trip (the ferry and the moment it leaves): what was paid. Vehicles this player parked on a deck.
 const paid=new Map(),mine=new Set()
@@ -121,8 +123,10 @@ function carry(s,old){
   if(!old||old.x===s.x&&old.z===s.z&&old.a===s.a||p.seat||p.heli||p.boat||G.passenger||down())return false
   if(!onDeck(old,p.x,p.z,0,p.y-sea-old.deck))return false
   if(s.departs-old.departs>1&&old.doing==='merel'&&s.doing==='merel')return false // B2320: another crossing: the page slept through a whole one
-  const {u,v}=toLocal(old,p.x,p.z),q=toWorld(s,u,v)
-  p.x=q.x;p.z=q.z;p.a+=s.a-old.a
+  // B2421: what smooths the feet and the view goes along too, or the figure trails behind the deck.
+  const turn=Math.atan2(Math.sin(s.a-old.a),Math.cos(s.a-old.a)),go=o=>{const {u,v}=toLocal(old,o.x,o.z),q=toWorld(s,u,v);o.x=q.x;o.z=q.z;if(o.a!==undefined)o.a+=turn}
+  go(p);feet.carry(go);carryView(go)
+  if(G.footHeading!==undefined)G.footHeading+=turn
   G.tug?.ferried(old,s) // B2113: with the trailer
   return true
 }
