@@ -3,7 +3,7 @@
 // mention that they finished the Reaalkool, by the way. E talks to them. Local to each browser.
 import {crownOf,headOf} from './hat-fit.js'
 import {faceToward} from './facing.js'
-import {T,group,box,cyl,sign,figure,dispose} from './art.js'
+import {T,group,box,cyl,figure,dispose} from './art.js'
 import {folk,isDown} from './folk.js'
 import {nearest,along} from './canvass-rules.js'
 import {toast} from './hud.js'
@@ -47,7 +47,6 @@ function build(){
     cap(body);faceToward(q,0,0)
     return folk(q,{name:'Reaali vilistlane',model:body,lines:lines.slice(0,3)}) // B1920
   })
-  sign(g,'Reaali vilistlased',0,2.85,0,2.2,.28,'#14161a','#d8b13a',true)
   return {g,people,x:cx,z:cz}
 }
 onFrame(326,()=>{

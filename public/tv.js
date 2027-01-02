@@ -37,7 +37,6 @@ function build(){
   orb(mic,0x2b2e35,0,0,-.25,.11,.11,.12)
   const logo=group(mic,0,0,-.15);box(logo,0xff3f8e,0,0,0,.1,.1,.08)
   for(const s of [-1,1]){const l=sign(logo,'MJ',s*.051,0,0,.08,.08,'#ff3f8e','#ffffff');l.rotation.y=s*Math.PI/2}
-  const tag=sign(r.g,crew.reporter.name+' · '+show.name,0,2.2,0,2.3,.3,'#ff3f8e','#ffffff',true)
   // The camera operator: the camera on the right shoulder, a red light on top.
   const c=person('Operaator',cam,0,{model:0,hair:1,hairColor:1,skin:2,gear:3,fit:[0,2,0,1,0,6],bag:3,jewel:0},facing(cam.x,cam.z,home.x,home.z))
   const rig=group(c.j.body,.29,1.6,-.12)
@@ -52,7 +51,7 @@ function build(){
   // Their arms stay up on the camera and the pole: they stand, so nothing else poses them.
   c.j.arms[1].rotation.set(1,0,.2);c.j.forearms[1].rotation.set(1.9,0,0);c.j.arms[0].rotation.set(1.15,0,-.35);c.j.forearms[0].rotation.set(.7,0,0)
   for(const arm of b.j.arms)arm.rotation.set(2.5,0,0);for(const f of b.j.forearms)f.rotation.set(.3,0,0)
-  const k={g:[r.g,c.g,b.g],r,c,b,mic,rec,tag,bubble:null,quiet:0,mode:'idle',cool:0,askCool:0,target:null,next:0,seen:new Map(),
+  const k={g:[r.g,c.g,b.g],r,c,b,mic,rec,bubble:null,quiet:0,mode:'idle',cool:0,askCool:0,target:null,next:0,seen:new Map(),
     nextPiece:0,scan:0,shot:{},answer:null,visitors:[],nextVisitor:0,serial:1}
   return k
 }

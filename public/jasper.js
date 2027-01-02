@@ -46,7 +46,6 @@ function build(){
   man=group(site,jasper.u,.08,jasper.v);man.name=name
   body=figure(man,3,look)
   folk(man,{name,model:body,role:true}) // B1920
-  sign(man,name,0,2.05,0,1.1,.3,'#2c5d9e','#ffffff',true)
 }
 function draw(){
   if(!canvas)return

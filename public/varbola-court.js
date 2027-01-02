@@ -8,7 +8,7 @@ import {about} from './goal-rules.js'
 import {follow} from './mission-starts.js'
 import {headingTo} from './facing.js'
 import './varbola-court-art.js'
-import {group,sign,figure,dispose} from './art.js'
+import {group,figure,dispose} from './art.js'
 import {folk,isDown} from './folk.js'
 import {holdGun,raiseArms} from './guns.js'
 import {shotLine} from './shot-line.js'
@@ -41,7 +41,7 @@ const people={}
 function build(){
   for(const l of lads){
     const g=group(outside),body=figure(g,l.look,l.profile)
-    g.name=l.name;sign(g,l.name,0,2.05,0,1.2,.3,'#152033','#ffffff',true)
+    g.name=l.name
     // B1920: a match with Andrus ends when he goes down; whoever lies does not shoot.
     folk(g,{name:l.name,model:body,role:true,onDown:()=>{if(l.id==='andrus'&&court.game)stop('Andrus on pikali · viis miinust jäi pooleli')}})
     people[l.id]={l,g,body,gun:null,next:0,mode:'sit',at:{...seatOf(l)}}

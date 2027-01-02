@@ -3,7 +3,7 @@
 // hears the same; both play through the stage bus (V, the music volume in H, N hushed).
 import {headingTo} from './facing.js'
 import {sway} from './hinge.js'
-import {T,box,cyl,orb,group,sign,pedestrian,ink,dispose} from './art.js'
+import {T,box,cyl,orb,group,pedestrian,ink,dispose} from './art.js'
 import {G,w,p,net,scene,town,stats,onFrame,onPrompt,testApi,ask,distance,afar} from './game.js'
 import {toast} from './hud.js'
 import {folk,isDown} from './folk.js'
@@ -105,7 +105,6 @@ function build(r){
   box(guitar,0x9a5a2a,.05,0,0,.42,.5,.12);cyl(guitar,ink,.05,.02,-.07,.12,.02,.12).rotation.x=Math.PI/2
   box(guitar,0x5a3416,-.35,.18,0,.55,.06,.05).rotation.z=.35
   cyl(g,0x3b2a1e,.7,.05,-.5,.24,.1,.24);cyl(g,0x3b2a1e,.7,.02,-.5,.36,.02,.36)
-  sign(g,roamer.name+' · E jootraha',0,2.5,0,2.6,.38,'#3b2a1e','#ffe2b0',true)
   return {g,f,j,town:r.town,start:r.start}
 }
 onFrame(338,()=>{

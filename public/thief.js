@@ -4,7 +4,7 @@
 // a police station and E hands him over. The server checks both from its own copy of your position and pays the
 // reward into the purse itself. His track plays from a boombox at the door when the owner's file is in place.
 import {headingTo,faceToward} from './facing.js'
-import {T,group,box,orb,cyl,sign,figure,dispose} from './art.js'
+import {T,group,box,orb,cyl,figure,dispose} from './art.js'
 import {thief as who,shop,door,out,along,spot,pace,reach,blows,grab,slip,tune,tuneLevel,lines} from './thief-rules.js'
 import {pan,behind} from './tourists-rules.js'
 import {nearestHome} from './police-play.js'
@@ -37,13 +37,12 @@ function build(){
   orb(body,0xffd23f,0,1.36,-.22,.17,.17,.05);orb(body,0xffd23f,0,1.27,-.24,.09,.06,.05) // gold pacifier on the chain
   const bag=group(body,.36,.86,0);box(bag,0xf4f4f4,0,0,0,.22,.34,.3);for(const y of [-.08,.06])box(bag,0x2f6fd6,0,y,0,.23,.04,.31)
   orb(bag,0xffc93c,0,.2,0,.16,.14,.2) // crisps sticking out
-  const tag=sign(g,who.name,0,2.2,0,1.3,.3,'#ff4fa3','#ffffff',true)
   // The boombox stands at the door, where the track comes from.
   const bx=door.x+out.x*.7+along.x*2.1,bz=door.z+out.z*.7+along.z*2.1
   const boom=group(outside,bx,floor(bx,bz),bz,door.a)
   box(boom,0x23252b,0,.22,0,.7,.36,.22);box(boom,0xb8bec8,0,.44,0,.5,.04,.04)
   for(const d of [-1,1]){cyl(boom,0x55585f,d*.2,.22,.115,.13,.02,.13).rotation.x=Math.PI/2;cyl(boom,0x111111,d*.2,.22,.12,.07,.02,.07).rotation.x=Math.PI/2}
-  const c={g,actor,body,tag,boom,bubble:null,quiet:0,phase:0,x:spot.x,z:spot.z}
+  const c={g,actor,body,boom,bubble:null,quiet:0,phase:0,x:spot.x,z:spot.z}
   // Fists, shots and cars meet him like the shady types (local-npcs.js); holding a thief is no assault.
   c.local={actor:g,name:who.name,lawful:true,hit:(kind,from)=>hit(kind,from)}
   locals.add(c.local)

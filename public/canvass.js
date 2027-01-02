@@ -90,7 +90,6 @@ function* buildPerson(c){
   yield
   g.position.set(c.x,floor(c.x,c.z),c.z);outside.add(g);stand(actor,true)
   box(g,c.kind==='party'?0xffffff:0x8b6a43,.28,1.05,-.3,.24,.32,.04).rotation.x=.6 // before the hand, on the face's side
-  sign(g,c.kind==='party'?c.party.name:c.fund.name,0,2.15,0,1.7,.28,c.kind==='party'?c.party.color:'#f2e6c8','#172537',true)
   // B1920: on the ground they neither chase nor count as dodged.
   folk(g,{name:c.name,model:actor,role:true,onDown:()=>talked(c,net.now())})
   return Object.assign(c,{g,actor,phase:0})

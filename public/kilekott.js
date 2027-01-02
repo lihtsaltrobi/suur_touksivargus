@@ -28,7 +28,6 @@ const level=()=>{for(const g of [...Object.values(cast),...things?[things]:[]])g
 function person(k){
   const g=on(places[k]),q=people[k];g.name=q.name;g.rotation.y=headingOf(Math.sin(places[k].a),Math.cos(places[k].a))
   const body=figure(g,...looks[k]);folk(g,{name:q.name,model:body,role:true,talk:false})
-  sign(g,q.name+' · '+q.role,0,2.3,0,2,.24,'#24405c','#ffffff',true)
   if(k==='pidulint'){ // a ribbon over the shoulder and scissors nobody has taken from him
     const s=box(body.userData.joints.body,0x2f7fd6,0,1.12,-.2,.13,.72,.03);s.rotation.z=.6
     box(body.userData.joints.body,0xd9dde2,.36,.82,-.16,.05,.3,.04)

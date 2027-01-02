@@ -8,7 +8,7 @@
 import {apart} from './turn-rules.js'
 import {headingTo,headingOf} from './facing.js'
 import {stepNpc} from './npc-motion.js'
-import {T,box,orb,group,sign,figureSteps,dispose} from './art.js'
+import {T,box,orb,group,figureSteps,dispose} from './art.js'
 import {begin,late,finish as whole} from './build-steps.js'
 import {sharer} from './picture-share.js'
 import {loiters,housesOf,rate,every,kindOf,names,calls,answers,outcome,step,parting,parted,shout} from './shady-rules.js'
@@ -73,10 +73,9 @@ function* build(k,seed,q,kind=kindOf(seed>>>3)){
   const g=group(outside,q.x,floor(q.x,q.z),q.z,headingOf(Math.sin(q.a),Math.cos(q.a)));g.name='Kahtlane tüüp'
   g.add(actor)
   const hood=actor.userData.joints.head||actor.userData.joints.body;orb(hood,0x1d1f24,0,1.7,.09,.47,.56,.42);box(hood,0x1d1f24,0,1.5,-.13,.27,.1,.12) // the hood and a scarf up to the nose: the eyes are seen
-  const tag=sign(g,name,0,2.15,0,1.2,.28,'#3a3d44','#f2f2f2',true)
   // B1504: shots, blows and cars hit him like a passer-by; he goes down and stays down.
   folk(g,{name,model:actor,talk:false,back:Infinity,hit:hitBy(k,g)})
-  return {k,x:q.x,z:q.z,hx:q.x,hz:q.z,a:q.a,mode:'idle',until:0,kind,name,seed,g,actor,tag,bubble:null,said:'',talked:false,told:0}
+  return {k,x:q.x,z:q.z,hx:q.x,hz:q.z,a:q.a,mode:'idle',until:0,kind,name,seed,g,actor,bubble:null,said:'',talked:false,told:0}
 }
 function clear(c){if(own===c)own=null;dispose(c.g);cast.set(c.k,null)}
 function say(c,text){
@@ -152,7 +151,7 @@ function live(c,dt){
     if(c.talked&&!c.settled)ui.hush()
     own=null;c.talked=c.settled=false;c.mode='idle';nextAt=now+wait()
   } // he fell, left, or is somebody else's by now
-  if(isDown(c.g)){c.tag.visible=false;say(c,'');if(r?.gone&&now-r.gone>lies*1000)clear(c);return}
+  if(isDown(c.g)){say(c,'');if(r?.gone&&now-r.gone>lies*1000)clear(c);return}
   if(r?.gone){
     const {a,ran,stays}=parted(r.m||0),s=now-r.gone
     if(s>stays*1000)return clear(c)

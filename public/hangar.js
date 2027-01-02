@@ -1,6 +1,6 @@
 // B2278: the mechanic in the airport's maintenance hangar, and the light its lamps throw on who is in there. The hall itself is
 // drawn with its tile (hangar-art.js), its planes are the airport's (airport.js, plane.js), all numbers are in hangar-rules.js.
-import {group,figure,sign,litLevel} from './art.js'
+import {group,figure,litLevel} from './art.js'
 import {folk,isDown} from './folk.js'
 import {releaseMouse} from './input.js'
 import {clockNow,takenNow} from './airport.js'
@@ -19,7 +19,7 @@ onFrame(206,dt=>{
   if(!tile?.built){if(man){man.g.removeFromParent();man=null}return afar(d,shown)}
   if(!man){
     const g=group(outside,at.x,town.height(at.x,at.z)+.05,at.z,at.a),body=figure(g,person.look,person.profile)
-    g.name=person.name;folk(g,{name:person.name,model:body,role:true});sign(g,person.name,0,2.05,0,1.5,.3,'#2a2118','#ffe9b8',true)
+    g.name=person.name;folk(g,{name:person.name,model:body,role:true})
     man={g,body}
   }
   // He turns to whoever comes up to him, and back to his papers.
@@ -31,7 +31,7 @@ function words(){
   return talk({here,wanted:hot(w.wanted),n:said++,next:next&&{...next,minutes:Math.max(1,Math.round((next.at-time)/60))}})
 }
 function speak(){releaseMouse();ui.choose(person.name,words(),[['Räägi veel',speak],['Selge',()=>{}]])}
-onPrompt(176.7,()=>man&&!p.ride&&!p.heli&&!p.seat&&away()<at.reach&&!isDown(man.g)?ask('E','Räägi mehaanikuga',speak):false)
+onPrompt(176.7,()=>man&&!p.ride&&!p.heli&&!p.seat&&away()<at.reach&&!isDown(man.g)?ask('E','Räägi · '+person.name,speak):false)
 
 // The four lamps nearest to the camera light whoever and whatever is under them (night.js); what the hall is built of has the light of
 // them all in it already.

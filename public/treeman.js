@@ -1,6 +1,6 @@
 // B1025: a made-up driver who crashed into a tree beside the Police and Border Guard Board
 // on Pärnu maantee sits up in it and will not come down. E talks to him.
-import {T,sign,tree,vehicle,dispose} from './art.js'
+import {T,tree,vehicle,dispose} from './art.js'
 import {figureSteps} from './person-art.js'
 import {readyBody} from './vehicles-art.js'
 import {begin} from './build-steps.js'
@@ -39,7 +39,6 @@ function* build(g){
   if(arms){arms[0].rotation.set(1.3,0,-.3);arms[1].rotation.set(1.3,0,.3)}
   if(forearms){forearms[0].rotation.set(.4,0,0);forearms[1].rotation.set(.4,0,0)}
   yield
-  g.words=sign(g,NAME+' · ei tule alla',0,7.6,0,3.6,.5,'#3a1c0c','#ffd9a8',true)
   // B1484: the wreck is solid to walk into.
   const at=toWorld(site.x,site.z,site.a,0,3.1),{size:[cw,cl],high}=hulls.Car
   setExtras('treeman',[slab(at.x,at.z,cw,cl,y+high,site.a+Math.PI)])
@@ -68,7 +67,6 @@ onFrame(241,()=>{
   }
   scene.position.y=town.height(site.x,site.z)
   // He shifts on his branch now and then.
-  scene.words.visible=!isDown(scene.man) // B1920
   scene.man.rotation.z=Math.sin(G.elapsed*.7)*.06
 })
 onPrompt(73,()=>scene&&!isDown(scene.man)&&distance(site)<8&&ask('E','Räägi '+NAME+'ga puu otsas',()=>{toast(NAME+': '+line(asked++))}))

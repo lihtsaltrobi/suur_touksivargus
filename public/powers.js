@@ -1,7 +1,7 @@
 // B1042: Treener Välk (powers-rules.js) stands in Otepää and on Elva street in Tartu. E at him sells the Tähetolm
 // drink and its superpower: a higher jump, a faster run or a tougher skin, for a minute. The jump is lifted after
 // movement.js starts it, the pace multiplies G.pace after uphill.js sets it, the skin is G.toughness for wounds.js.
-import {figure,sign,group,dispose} from './art.js'
+import {figure,group,dispose} from './art.js'
 import {lift} from './jump-rules.js'
 import {toast} from './hud.js'
 import {folk,isDown} from './folk.js'
@@ -15,7 +15,6 @@ let mine=null,lastJump=null,warned=false
 const now=()=>performance.now()
 function build(s){
   const g=group(outside),o=figure(g,0,{model:0,skin:1,hair:0,gear:2,fit:[6,6,1,6,0,4],bag:3})
-  sign(g,coach.name+' · ⚡ '+coach.drink,0,2.55,0,2.6,.5,'#ffd23f','#1a1a2e',true)
   g.position.set(s.x,floor(s.x,s.z),s.z);g.rotation.y=s.a
   folk(g,{name:coach.name,model:o,role:true}) // B1920
   return {g,o}

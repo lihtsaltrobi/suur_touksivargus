@@ -49,7 +49,7 @@ function guitar(body,color){
 function build(){
   for(const m of members){
     const g=group(outside),body=figure(g,m.look,m.profile)
-    g.name=m.name;sign(g,m.name,0,2.05,0,1,.28,'#1b2a44','#ffd36b',true)
+    g.name=m.name
     const inst=inside[m.id].pose==='guitar'?guitar(body,m.id==='liis'?0x1c1c1c:0xc06a22):null
     folk(g,{name:m.name,model:body,role:true,onDown:()=>{if(m.id==='liis'&&court.game)court.stop('Liis on pikali · viis miinust jäi pooleli')}}) // B1920
     people[m.id]={m,g,body,inst,where:'in',at:{...world(inside[m.id].u,inside[m.id].v)},to:null,via:null,face:null,mode:'',bubble:null,until:0}

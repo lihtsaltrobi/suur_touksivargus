@@ -5,7 +5,7 @@
 // through an HRTF panner like the other placed sounds (sound.js, B1320), duller behind houses (hush.js) and from
 // inside a closed vehicle (as the ambience, B1331). E near him: he names the piece and asks for your verdict. A car,
 // a blow or a shot knocks him off (local-npcs.js, B1504); after a while he gets up and calls you a barbarian.
-import {group,box,cyl,spire,sign,pedestrian,vehicle,dispose} from './art.js'
+import {group,box,cyl,spire,pedestrian,vehicle,dispose} from './art.js'
 import {roll} from './cycle-pose.js'
 import {hold} from './hand-place.js'
 import {riders} from './parts.js'
@@ -41,9 +41,9 @@ function build(){
   const boom=group(rider,0,.82,.5) // B1822: on the bicycle's own carrier
   box(boom,0x23252b,0,0,0,.44,.25,.2);box(boom,0xb8bec8,0,.16,0,.3,.03,.03)
   for(const d of [-1,1]){cyl(boom,0x55585f,d*.224,0,0,.17,.02,.17).rotation.z=Math.PI/2;cyl(boom,0x111111,d*.23,0,0,.09,.02,.09).rotation.z=Math.PI/2}
-  // Bubbles and the name stay upright over him even when he lies on the ground.
-  const over=group(g),tag=sign(over,who,0,2.25,0,1.3,.3,'#1f3a5f','#ffe9a8',true)
-  c={g,pole,rider,actor,over,tag,bubble:null,quiet:0,lag:0,lag0:0,since:null,hold:0,down:false,side:1,fell:0,upAt:0,falls:0}
+  // Bubbles stay upright over him even when he lies on the ground.
+  const over=group(g)
+  c={g,pole,rider,actor,over,bubble:null,quiet:0,lag:0,lag0:0,since:null,hold:0,down:false,side:1,fell:0,upAt:0,falls:0}
   c.local={actor:rider,name:who,hit:(kind,from)=>knock(kind,from)}
   locals.add(c.local)
 }

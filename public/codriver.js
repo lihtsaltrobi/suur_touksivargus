@@ -298,7 +298,7 @@ function standing(){
     if(on&&!o){
       if(!town.current(q.x,q.z)?.ways.length)continue
       o=group(outside);o.body=navigator(o);wait(o,q.x,q.z,q.a);stands.set(q.id,o)
-      folk(o,{name,model:o.body,role:true,talk:false});sign(o,'KAARDILUGEJA',0,2.3,0,1.7,.3,'#2f5f4a','#ffffff',true)
+      folk(o,{name,model:o.body,role:true,talk:false})
     }else if(!on&&o){dispose(o);stands.delete(q.id)}
   }
 }

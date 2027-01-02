@@ -5,7 +5,7 @@
 import {about} from './goal-rules.js'
 import {follow} from './mission-starts.js'
 import {headingTo} from './facing.js'
-import {group,cyl,orb,sign,figure,T} from './art.js'
+import {group,cyl,orb,figure,T} from './art.js'
 import {seated,typing} from './desk-pose.js'
 import * as tale from './tales.js'
 import {taleOf} from './tale-rules.js'
@@ -43,7 +43,6 @@ function build(){
   g.name='Kadri'
   g.userData.worker=figure(g,2,{model:1,hair:1,skin:2});seated(g.userData.worker)
   folk(g,{name:colleague.name,model:g.userData.worker,role:true,off:[1,.1]}) // B1920: off the chair, to the side
-  sign(g,colleague.name,0,1.95,0,1.5,.3,'#152033','#ffffff',true)
   return g
 }
 // The fermenting jug sits on the flat's first counter or stove (plugins/home tags them).

@@ -2,7 +2,7 @@
 // come to Varbola at the weekend; E by him gives three answers and he replies to each. Local like the other street
 // people; the house in kaarealune-art.js, the lines and places in kaarealune-rules.js.
 import {built} from './kaarealune-art.js'
-import {group,sign,figure} from './art.js'
+import {group,figure} from './art.js'
 import {frame,seat,talkSpot,reach,talk,answer,greet,seatH} from './kaarealune-rules.js'
 import {toast} from './hud.js'
 import * as sound from './sound.js'
@@ -16,7 +16,6 @@ const ahead=frame.a // the figure's -z to the frame's -v: from the south end ben
 function build(){
   geiro=group(outside);geiro.name='Geiro';geiro.scale.setScalar(.93)
   body=figure(geiro,look.look,look.profile)
-  sign(geiro,talk.name,0,1.5,0,1.2,.3,'#152033','#ffffff',true)
 }
 function sit(t){
   const {body:b,arms,forearms,legs,shins}=body.userData.joints
