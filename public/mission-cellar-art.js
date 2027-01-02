@@ -102,8 +102,8 @@ export const cellarArts={cellar({d}){
 // ---- The words.
 export const cellarDoes=(t,ask)=>({cellar:{
   line(s,d){
-    const left=Math.max(0,Math.ceil((s.until-net.now())/1000)),r=s.r.filter(q=>q[0]<C.grips),on=r.find(q=>q[1]>=0),shut=s.shut.filter(Boolean).length
-    return [s.r.length>1?(s.r.length-r.length)+'/'+s.r.length:'',on?'parun näeb teda '+d.rooms[on[1]]:'',shut?'uksi kinni '+shut:'pane uksi kinni',Math.floor(left/60)+':'+String(left%60).padStart(2,'0')].filter(Boolean).join(' · ')
+    const left=Math.max(0,Math.ceil((s.until-net.now())/1000)),r=s.r.filter(q=>q[0]<C.grips),on=r.find(q=>q[1]>=0),shut=s.shut.some(Boolean)
+    return ['haaratud '+s.r.reduce((n,q)=>n+Math.min(C.grips,q[0]),0)+'/'+s.r.length*C.grips,on?'parun näeb teda '+d.rooms[on[1]]:'',shut?'':'pane uksi kinni',Math.floor(left/60)+':'+String(left%60).padStart(2,'0')].filter(Boolean).join(' · ')
   },
   prompt(s,d){
     const now=net.now();let k=-1,l=C.grip

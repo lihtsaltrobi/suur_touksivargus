@@ -14,12 +14,14 @@
 //                     of the talk spoke at once
 //        [--pad]      the first page plays with a made-up Xbox controller (B2140): the stick walks, X does what the hint says, the
 //                     D-pad and X answer; only the head is turned for it, and rides are moved as before
+//        [--film out.mp4]  the first page from the first part to the last, 15 pictures a second (B2394). Needs ffmpeg; without sound
 // PACE=4.7: how fast they go on foot, m/s (7 unless said).
 // B2012: it also says how far apart the pages draw the same characters, how often one of them stood inside something solid that
 // only the pages know (G.walls), and where: such a thing belongs in the mission's `solid`.
 // The server: DEBUG=1 GRAFFITI_DB=:memory: APARTMENT_DB=:memory:. --phone: the first page is a 390x844 touch screen.
 import {parseArgs} from 'node:util'
 import {mkdirSync} from 'node:fs'
+import {spawn} from 'node:child_process'
 import {launch,open} from './shots.mjs'
 import {gunzipSync} from 'node:zlib'
 import {next,router,pick} from './mission-bot.mjs'
@@ -34,7 +36,7 @@ import {existsSync,readFileSync} from 'node:fs'
 import {voiceId} from '../public/voice-rules.js'
 import {linesOf} from '../public/scene-rules.js'
 import {oggMs} from '../tools/voice-times.mjs'
-const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},pad:{type:'boolean'},tale:{type:'string'},voices:{type:'boolean'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},every:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'},pick:{type:'string',default:''},look:{type:'boolean'},hands:{type:'boolean'}}})
+const {values:o}=parseArgs({options:{url:{type:'string'},mission:{type:'string',default:'proov'},players:{type:'string',default:'1'},pages:{type:'string',default:'1'},pad:{type:'boolean'},tale:{type:'string'},voices:{type:'boolean'},phone:{type:'boolean'},shots:{type:'string'},story:{type:'boolean'},step:{type:'string'},every:{type:'string'},skip:{type:'boolean'},renderer:{type:'string',default:'webgl'},pick:{type:'string',default:''},look:{type:'boolean'},hands:{type:'boolean'},film:{type:'string'}}})
 for(const q of o.pick.split(',').filter(Boolean)){const [k,v]=q.split('=');pick[k]=v} // B2109: kapp=peida,raamat=loe
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),tag=Date.now().toString(36).slice(-3),def=missionOf(o.mission),n=+o.players,real=Math.min(n,3,+o.pages)
 if(!def)throw Error('no mission '+o.mission)
@@ -279,8 +281,15 @@ try{
   // On to the end.
   for(const q of pages)q.bot=true
   let seen='',result='',spoken='';const t0=Date.now()
+  let roll=null
+  if(o.film&&pages[0]){
+    const at=await pages[0].page.context().newCDPSession(pages[0].page),ff=spawn('ffmpeg',['-v','error','-y','-f','image2pipe','-framerate','15','-c:v','mjpeg','-i','-','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:v','libx264','-pix_fmt','yuv420p','-crf','25','-movflags','+faststart',o.film],{stdio:['pipe','inherit','inherit']})
+    let last=null,n=0;at.on('Page.screencastFrame',q=>{last=Buffer.from(q.data,'base64');at.send('Page.screencastFrameAck',{sessionId:q.sessionId}).catch(()=>{})})
+    await at.send('Page.startScreencast',{format:'jpeg',quality:80});const from=Date.now(),beat=setInterval(()=>{for(;last&&n<(Date.now()-from)*.015;n++)ff.stdin.write(last)},30)
+    roll=async()=>{clearInterval(beat);await at.send('Page.stopScreencast').catch(()=>{});await new Promise(ok=>{ff.on('close',ok);ff.stdin.end()});console.log('     film '+o.film)}
+  }
   let next0=Date.now()+(+o.every||1e9)*1000
-  while(Date.now()-t0<900e3){
+  while(Date.now()-t0<1400e3){
     if(Date.now()>next0&&pages.length){next0=Date.now()+o.every*1000;await picture('hetk',pages[shot%pages.length])}
     if(pages.length&&!o.phone)await compare()
     const s=(await Promise.all(pages.map(q=>q.turn())))[0]||{view:bots[0].view,line:''},v=s.view
@@ -292,6 +301,7 @@ try{
     if(k!==seen){seen=k;const d=def.steps[v.step].do[v.part];console.log('     '+((Date.now()-t0)/1000).toFixed(0)+' s  '+def.steps[v.step].id+' '+d.kind+' '+s.line);if(lead&&o.shots){const q=pages[shot%pages.length];await sleep(d.kind==='wave'||d.kind==='escape'?1500:700);if(d.at||d.from)await q.page.evaluate(()=>{const c=test.mission.cast()[0];if(c)g.p.a=Math.atan2(g.p.x-c.x,g.p.z-c.z)});await picture(d.kind,q)}}
     await sleep(120)
   }
+  await roll?.()
   say(result==='won','played to the end: '+(result||'no'))
   if(apart.length){const l=apart.map(q=>q[0]).sort((a,b)=>a-b);console.log(`     characters drawn on two pages, ${l.length} pairs: apart p50 ${l[l.length>>1].toFixed(2)} m, p95 ${l[Math.floor(l.length*.95)].toFixed(2)} m, most ${l.at(-1).toFixed(2)} m (asked ${Math.round(apart.map(q=>q[1]).sort((a,b)=>a-b)[apart.length>>1])} ms apart)`)}
   if(seenBy)console.log(`     inside something solid: ${[...stuck.values()].reduce((a,b)=>a+b,0)} of ${seenBy} looks`+[...stuck].map(([w,n])=>`\n       ${n} × ${w}`).join(''))
