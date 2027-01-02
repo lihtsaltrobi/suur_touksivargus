@@ -85,6 +85,15 @@ export const world={
     }
   },
   // A room's shared values, changed only from the revision the sender saw.
+  // B2387: words about the ferries' cars, {'fc:<number>': word, or null}. Each is of one car by the one page that tells of it, so the newest holds:
+  // no revision is asked for or raised, or two a second would have everybody else's presses refused, and only what is new goes out, not the whole city.
+  fc(m,{p,c,w}){
+    const keys=m.fc&&typeof m.fc==='object'?Object.keys(m.fc):[];c.credits-=1
+    if(p.room!=='city'||!keys.length||keys.length>14||!keys.every(k=>k.startsWith('fc:')))return
+    const state=w.room('city'),values=gone({...state.values,...m.fc},'city')
+    if(!validState('city',values))return
+    state.values=values;w.inRoom('city',{fc:m.fc})
+  },
   change(m,{s,p,id,c,w,now}){
     if(m.change && typeof m.change==='object'){
       const state=w.room(p.room)

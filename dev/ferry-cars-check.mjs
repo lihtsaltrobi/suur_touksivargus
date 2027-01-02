@@ -11,6 +11,7 @@ import {plug,hand as padHand} from './pad-hand.mjs'
 import {yards,inYard,quayPoint,quayFrame,hours,bar} from '../public/ferry-harbour-rules.js'
 import {departures,raise,clock,ferry} from '../public/ferry-rules.js'
 import {atBerth} from '../public/transit-folk-rules.js'
+import {hulls} from '../public/thing-rules.js'
 
 const {values:o}=parseArgs({options:{url:{type:'string',default:'http://127.0.0.1:8688'},only:{type:'string',default:'take,block,round,two,late,walk,fences'},hand:{type:'string',default:'keys'},yard:{type:'string',default:'kuivastu:VK'},shots:{type:'string'}}})
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),t0=Date.now();let bad=0,shot=0
@@ -42,7 +43,7 @@ async function join(name,how='keys'){
 const side=(c,m,f=0)=>[c.x+Math.cos(c.a)*m-Math.sin(c.a)*f,c.z-Math.sin(c.a)*m-Math.cos(c.a)*f],small=c=>!['Van','Truck','Rig'].includes(c.type),shore=quayPoint(y,24,y.foot*9.2)
 // Beside the left door of the car with this id, and then into it.
 async function take(P,id,what){
-  const c=(await P.cars()).find(c=>c.id===id),[x,z]=what==='ashore'?side(c,0,2.9):side(c,-1.45);await P.put(x,z,c.a-Math.PI/2,c.deck?c.y:undefined)
+  const c=(await P.cars()).find(c=>c.id===id),[x,z]=what==='ashore'?side(c,0,hulls[c.type].size[1]/2+.5):side(c,-1.45);await P.put(x,z,c.a-Math.PI/2,c.deck?c.y:undefined)
   const asks=await P.until(()=>/Varasta auto/.test(document.body.innerText),5000);await P.pic('before-'+what);id=await P.ev(id=>{let n=9,best=id;for(const c of test.ferryQueue.cars()){const d=Math.hypot(c.x-g.p.x,c.z-g.p.z);if(d<n){n=d;best=c.id}}return best},id);await P.use()
   const ok=await P.until(id=>g.G.rideId==='traffic:'+id,6000,id),left=!await P.until(id=>!test.ferryQueue.cars().some(c=>c.id===id),1500,id),me=await P.me()
   say(what+': '+(me.ride||c.type)+' is the player\'s, and no more in the queue',!!asks&&!!ok&&!left,{asks:!!asks,ride:me.ride,left});await sleep(1800);return ok&&id

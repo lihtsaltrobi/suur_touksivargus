@@ -7,6 +7,7 @@ import {departures,ferry,layout,raise} from '../public/ferry-rules.js'
 import {atBerth} from '../public/transit-folk-rules.js'
 import {about,box,touches} from '../public/drive-rules.js'
 import {hulls} from '../public/thing-rules.js'
+import {world} from '../server/msg/world.mjs'
 import {validState} from '../server/state.mjs'
 import * as R from '../public/ferry-cars-rules.js'
 
@@ -86,6 +87,13 @@ test('the word: small, only of a car there can be, and no more of them than ther
   assert.ok(!R.validWord('fc:7',w)&&!R.validWord('fc:x',w));assert.ok(JSON.stringify(w).length<120)
   const state={};for(let k=0;k<R.MOST;k++)state['fc:'+(c.n+k*yards.length*32)]=w;assert.ok(validState('city',state));state['fc:'+(c.n+R.MOST*yards.length*32)]=w;assert.ok(!validState('city',state))
   assert.ok(!R.wordOver(w,t+60)&&R.wordOver(w,t+R.KEEP+1))
+})
+test('a word goes past the room\'s revision, so that nobody else\'s change is refused for it, and only what is new is sent',()=>{
+  const y=yards[0],key=R.wordKey(R.tripOf(y,next(y)).cars[0]),t=1.8e9,word={l:2,s:3.5,v:0,t,g:0},out=[],room={rev:7,values:{'ride:x':{type:'Car'}}},w={room:()=>room,inRoom:(k,o)=>out.push([k,o])},c={credits:9},p={room:'city'}
+  room.values={};world.fc({fc:{[key]:word}},{p,c,w});assert.equal(room.rev,7);assert.deepEqual(room.values,{[key]:word});assert.deepEqual(out,[['city',{fc:{[key]:word}}]]);assert.equal(c.credits,8)
+  world.fc({fc:{[key]:null}},{p,c,w});assert.deepEqual(room.values,{});assert.equal(out.length,2)
+  for(const bad of [{},null,5,{'ride:traffic:1':null},{[key]:{...word,l:9}},{[key]:word,'heli':null}])world.fc({fc:bad},{p,c,w})
+  world.fc({fc:{[key]:word}},{p:{room:'arena'},c,w});assert.deepEqual(room.values,{});assert.equal(out.length,2)
 })
 test('who goes ashore or aboard on foot walks beside the cars, and passes the bar only while it is up',()=>{
   for(const y of yards){

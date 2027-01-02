@@ -122,19 +122,19 @@ function leading(c,x,z){
   if(lead)for(const q of w.others)if(q.room==='city'&&!seatOf(q)&&Math.abs(q.x-x)<400&&Math.abs(q.z-z)<400){const d=claim(q,x,z);if(d<mine||d===mine&&q.id<net.id){lead=false;break}}
   return c.lead=lead
 }
-// Words to send: a change of the room's state at a time, twice a second at most, and again when somebody else's came between.
-const due=new Map();let flying=false,sentAt=-9
+// Words to send: twice a second at most, by a message of their own (server/msg/world.mjs fc): as changes of the room's state they had other players'
+// presses refused.
+const due=new Map();let sentAt=-9
 function flush(){
-  if(flying||!due.size||G.elapsed-sentAt<.45&&G.elapsed>=sentAt||!net.online)return
-  const change={},sent=[...due].slice(0,14);for(const [k,v] of sent){due.delete(k);change[k]=v}
-  sentAt=G.elapsed;flying=true
-  net.change(change,()=>{flying=false},()=>{flying=false;for(const [k,v] of sent)if(!due.has(k))due.set(k,v)})
+  if(!due.size||G.elapsed-sentAt<.45&&G.elapsed>=sentAt||!net.online)return
+  const change={};for(const [k,v] of [...due].slice(0,14)){due.delete(k);change[k]=v}
+  sentAt=G.elapsed;net.send({fc:change})
 }
 function tell(o,c,t){
   const {key}=c,g=c.go,a=c.told,st=c.st&&{...c.st,c:c.cap||0}
   if(st){
     let other=!a
-    if(a){onTo(o,c,a.st,t,a.g);other=a.st.l!==st.l||a.st.n!==st.n||a.st.m!==st.m||String(a.st.p)!==String(st.p)||String(a.st.o)!==String(st.o)||Math.abs(a.st.s-st.s)>.7||a.g!==g&&t-c.goAt>.3||t-a.said>KEEP/3}
+    if(a){onTo(o,c,a.st,t,a.g);other=a.st.l!==st.l||a.st.n!==st.n||a.st.m!==st.m||String(a.st.p)!==String(st.p)||String(a.st.o)!==String(st.o)||Math.abs(a.st.s-st.s)>.7||a.g!==g&&t-c.goAt>.3||t-a.said>(words.has(key)?KEEP/3:3)}
     if(!other||t<(c.tellAt||0))return
     if(!words.has(key)&&words.size>=MOST-5)return
     c.tellAt=t+.5;c.told={st,g,said:t};c.mine=wordOf(st,g);due.set(key,c.mine)

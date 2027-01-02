@@ -258,6 +258,7 @@ export function connect(player,event,onContact,notice){
         if(m.key===player.room)(m.retry?q?.fail:q?.ok)?.()
       }
     }
+    if(m.fc&&net.rooms.city){const v=net.rooms.city.values;for(const k in m.fc)if(m.fc[k])v[k]=m.fc[k];else delete v[k]} // B2387: the ferries' cars (ferry-queue.js)
     if(m.dm||m.dmFail!=null||m.phone)net.onDirect?.(m) // B983: m.phone carries the identity and history
     if(m.gifts||m.giftSent||m.giftFail!=null||m.giftOpened||m.giftGone!=null)net.onGift?.(m) // B1483
     if(m.chat)net.onChat?.(m.chat) // B1051: the chat box (chat.js)
