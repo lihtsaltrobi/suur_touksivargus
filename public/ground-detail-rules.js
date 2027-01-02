@@ -31,7 +31,7 @@ export const anisotropy=(level=0)=>ANISO[clamp(Math.floor(Number(level)||0),0,AN
 // B1775: snowSize: how many times larger the map lies under snow, so its ripples keep their size; calm: the metres a
 // pixel spans across the view from which the map fades and where it is gone to its mean; patch: see laidGLSL.
 export const DETAIL={size:512,near:3,far:5,period:60,snowSize:1.25,stones:[1.1,1.7],calm:[.025,.12],
-  patch:{trend:[.19,.115],wave:4.6,even:.72},grass:.72,grit:.42,snow:.12,bump:.7,trodden:.28,gravel:.9}
+  patch:{trend:[.19,.115],wave:4.6,even:.72},grass:.62,grit:.42,snow:.12,bump:.7,trodden:.28,gravel:1.5}
 
 // B1646 (rob): "our pavements are asphalted; wider ones are split in two, for bikes and for people; paved are the old
 // town and the pedestrian streets", and the old towns (Tallinn, Tartu, Pärnu, Viljandi) have cobblestones. So a

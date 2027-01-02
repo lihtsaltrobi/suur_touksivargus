@@ -283,5 +283,5 @@ test('B2455 the lawn is drawn of blades and the gravel of stones: sharp edges, n
     assert.ok(step/(n*n)/sd>.35,name+': neighbours differ by '+step/(n*n)/sd+' of the spread')
   }
   const w=read('winter.js')
-  assert.match(w,/DETAIL\.grit\)\}\*gd\.g/,'stones on bare ground');assert.match(w,/snowY\.xz\)\.g/,'stones on a gravel road')
+  assert.match(w,/DETAIL\.grit\)\}\*gd\.g/,'stones on bare ground');assert.match(w,/snowY\.xz\)\.rg/,'stones on a gravel road')
 })

@@ -117,9 +117,9 @@ const patches={
       vec4 gd=laid(vDetailAt,gPatch.x,${F(DETAIL.near)}*gSize,gX,gY)*gPatch.z+laid(vDetailAt,gPatch.y,${F(DETAIL.far)}*gSize,gX,gY)*(1.-gPatch.z);
       // From a roof or a plane the clumps go to their mean before any of them could be counted.
       gd*=evened(gPatch.z)*(1.-smoothstep(${DETAIL.calm.map(F).join(',')},min(length(dFdx(vSnowAt.xz)),length(dFdy(vSnowAt.xz)))));
-      float litter=wood*(1.-uSnow)*smoothstep(.5,.62,slushNoise(vSnowAt.xz*.9+7.)*.55+tuft*.45+.35*gd.g),trod=(1.-veg)*(1.-smoothstep(.05,.14,gSat));
-      diffuseColor.rgb*=1.+2.*(1.-uSnow)*mix(vec3(${F(DETAIL.grit)}*gd.g),${F(DETAIL.grass)}*gd.r*vec3(1.12,1.,.7),veg*(1.-.6*wood));
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${LITTER.map(F).join(',')})*(1.+1.5*gd.g)*(.85+.3*slow),litter*.72);
+      float litter=wood*(1.-uSnow)*smoothstep(.5,.62,slushNoise(vSnowAt.xz*.9+7.)*.55+tuft*.45+.4*gd.r),trod=(1.-veg)*(1.-smoothstep(.05,.14,gSat));
+      diffuseColor.rgb*=1.+2.*(1.-uSnow)*mix(vec3(${F(DETAIL.grit)}*gd.g),${F(DETAIL.grass)}*gd.r*vec3(1.12,1.,.7)*(1.-.35*wood),veg);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${LITTER.map(F).join(',')})*(1.+2.4*gd.r)*(.85+.3*slow),litter*.72); // the blades' strokes are its needles
       float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
       vec3 snowLies=snowWhite*(.86+.3*lum+.06*slushNoise(vSnowAt.xz*.35))*(1.+${F(4*DETAIL.snow)}*(gd.b+gd.a)); // (its slopes: the side towards the light is the paler)
       snowLies*=1.-${F(DETAIL.trodden)}*trod*(.7+.6*slushNoise(vSnowAt.xz*.6+3.));
@@ -323,7 +323,9 @@ const patches={
           // B1644: stones and grit from the ground's detail map (ground-detail-rules.js), mipmapped and anisotropic, so
           // the path keeps its grain at walking distance and calms far off instead of going flat at once.
           vec3 kPatch=patches(q,slushNoise(q*.15)); // B1775: in turned patches, like the grass
-          tone*=1.+${F(DETAIL.gravel)}*(1.25-.75*tr)*dot(vec2(laid(q,kPatch.x,${F(DETAIL.stones[0])},snowX.xz,snowY.xz).g,laid(q,kPatch.y,${F(DETAIL.stones[1])},snowX.xz,snowY.xz).g),vec2(kPatch.z,1.-kPatch.z))*evened(kPatch.z);
+          // B2455: stones in the channel of the gravel, blades in that of the lawn, for the grass along its middle and sides.
+          vec2 kGrain=(laid(q,kPatch.x,${F(DETAIL.stones[0])},snowX.xz,snowY.xz).rg*kPatch.z+laid(q,kPatch.y,${F(DETAIL.stones[1])},snowX.xz,snowY.xz).rg*(1.-kPatch.z))*evened(kPatch.z);
+          tone*=1.+${F(DETAIL.gravel)}*(1.25-.55*tr)*kGrain.y;
           // Dry, the tracks are ground to pale dust and the loose stones between are darker; wet, the tracks are the mud.
           tone*=mix(1.,mix(.86,1.1,tr),own)*(1.-.1*side)*(1.+.09*wash*sin(turn))*(1.-.45*hole.x+.5*hole.x*(1.-hole.x));
           diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.62,.5),soak*tr*dot(kind,vec4(.35,.4,1.,.8)));
@@ -331,7 +333,7 @@ const patches={
           float heap=own*(1.-tr)*dot(kind,vec4(.6,1.,.12,0.))*smoothstep(.25,.65,.45*lump+.35*grit+.2*blot);
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.33,.31,.27)*(.62+.6*grit)*(1.-.45*soak),heap*.75);
           if(k>6.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.18,.115),tr*own*.8);
-          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${verge.map(F).join(',')})*(.6+.3*grit+.25*lump),tuft*(1.-hole.x)*.85);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${verge.map(F).join(',')})*(.72+.1*grit+.2*lump)*(1.+${F(2*DETAIL.grass)}*kGrain.x),tuft*(1.-hole.x)*.92);
           roadBump+=hole.zw/max(length(hole.zw),.02)*hole.x*(1.-hole.x)*4.*.45*(1.-smoothstep(.05,.2,pix));
           roadBump+=runG/max(runRate,1e-3)*wash*${F(+(WASH.high*Math.PI/WASH.wave).toFixed(4))}*cos(turn);
           roadBump+=(1.-tr)*(1.-smoothstep(.01,.05,pix))*.22*vec2(grit-.5,lump-.5);
