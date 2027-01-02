@@ -53,7 +53,7 @@ import {repute} from './repute.js'
 const {chases}=G
 // B2426: an officer as somebody's number (car-people-rules.js): the one who sat in the car is the one who steps out of it. Without one, as any.
 function cop(n){
-  const known=Number.isInteger(n)&&n>=0&&n<256,{look,profile}=known?personOf(n):{look:3},o=figure(outside,look,profile)
+  const known=Number.isInteger(n)&&n>=0&&n<256,{look,profile}=known?personOf(n,true):{look:3},o=figure(outside,look,profile)
   if(known)o.userData.who=n
   return o
 }

@@ -27,16 +27,21 @@ try{
       list.push({id:c.id,d:Math.hypot(c.actor.position.x-g.p.x,c.actor.position.z-g.p.z)})}
     return list.sort((a,b)=>a.d-b.d)[0]||null},[o.kind==='police'?'':o.mood,o.seats,o.type,o.kind])
   const places=[[700,-500],[-900,300],[1500,500],[300,1300],[-1800,-700],[2600,900],[3800,-300]]
-  let c=null;for(let i=0;i<90&&!c;i++){c=await look();if(!c){if(i%8===7&&places.length)await go(...places.shift());await wait(700)}}
-  if(!c)throw Error('no such car near')
-  // It stands; the player beside it, a little way off.
-  const stand=()=>page.evaluate(([id,side])=>{const c=test.carjack.find(id);if(!c)return null;c.hold=g.net.now()/1000+900;const q=c.actor.position,a=c.actor.rotation.y;return {x:q.x,y:q.y,z:q.z,a,v:c.speed}},[c.id])
-  await stand();await wait(2500);let q=await stand();const s=o.side==='left'?-1:1
-  const at=(r,f)=>({x:q.x+Math.cos(q.a)*r-Math.sin(q.a)*f,z:q.z-Math.sin(q.a)*r-Math.cos(q.a)*f})
-  await page.evaluate(async([x,z])=>{debug.teleport(x,z);for(let i=0;i<200;i++){await new Promise(r=>setTimeout(r,100));if(i>10&&debug.ready())break}},[at(s*2.7,-1.6).x,at(s*2.7,-1.6).z]);await wait(2500);await film()
-  q=await stand();if(!q)throw Error('the car has gone')
+  let c=null,q=null;const s=o.side==='left'?-1:1,at=(r,f)=>({x:q.x+Math.cos(q.a)*r-Math.sin(q.a)*f,z:q.z-Math.sin(q.a)*r-Math.cos(q.a)*f})
+  // It stands; the player beside it, a little way off. One that drives off the map meanwhile is no use: another.
+  const stand=()=>page.evaluate(id=>{const c=test.carjack.find(id);if(!c)return null;c.hold=g.net.now()/1000+900;const q=c.actor.position;return q.y<-50?null:{x:q.x,y:q.y,z:q.z,a:c.actor.rotation.y,v:c.speed}},c.id)
+  for(let n=0;n<5&&!q;n++){
+    c=null;for(let i=0;i<90&&!c;i++){c=await look();if(!c){if(i%8===7&&places.length)await go(...places.shift());await wait(700)}}
+    if(!c)throw Error('no such car near')
+    await stand();await wait(2500);q=await stand();if(!q)continue
+    await go(at(s*2.7,-1.6).x,at(s*2.7,-1.6).z);await wait(2500);await film();q=await stand()
+  }
+  if(!q)throw Error('the car has gone')
   if(o.crash){await page.evaluate(id=>test.accident.crash(id),c.id);await wait(7000)}
-  const where={front:[s*5.2,5,1.9],behind:[s*4.6,-6,2],close:[s*3.6,3.1,1.6],high:[s*7,3,6]}[o.cam]||[0,0,0]
+  // The camera where it was asked for, or where nothing is in between.
+  const cams={front:[s*5.2,5,1.9],behind:[s*4.6,-6,2],close:[s*3.6,3.1,1.6],high:[s*7,3,6]},wish=cams[o.cam]?[cams[o.cam],...Object.values(cams),[s*1.2,7,2],[s*1.2,-7.5,2.2],[s*2.6,5,2.2]]:[[0,0,0]]
+  const clear=await page.evaluate(async([list,mid])=>{const {inside}=await import('./city.js');return list.findIndex(c=>{for(let u=0;u<=1;u+=.05){const x=mid.x+(c.x-mid.x)*u,z=mid.z+(c.z-mid.z)*u;if(g.G.walls.some(b=>b.h>g.p.y+1.5&&inside(b,x,z,.6)))return false}return true})},[wish.map(w=>at(w[0],w[1])),at(s*1.6,0)])
+  const where=wish[Math.max(0,clear)]
   await page.evaluate(([p,cam,mid])=>{g.p.x=p.x;g.p.z=p.z;g.p.a=p.a
     const y=g.floor(cam.x,cam.z)+cam.h,ty=g.floor(mid.x,mid.z)+.9,yaw=Math.atan2(-(mid.x-cam.x),-(mid.z-cam.z)),pitch=Math.atan2(y-ty,Math.hypot(mid.x-cam.x,mid.z-cam.z))
     if(!cam.h)return;const aim=()=>{g.camera.position.set(cam.x,y,cam.z);g.camera.rotation.set(-pitch,yaw,0,'YXZ')};g.onFrame(502.1,aim);g.onFrame(505.9,aim)},

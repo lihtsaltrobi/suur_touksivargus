@@ -15,10 +15,12 @@ export const ROOM=.25,SWING=1.15
 // The back door of a car with one, in the same words as the front one.
 export const rearDoor=d=>({...d,hinge:d.hinge+d.length+.05,length:.8})
 export const seatAt=d=>d.hinge+d.length*.62
-// The places about a door, x for the right-hand side: stand: who opens it; mouth: in the doorway; out: on one's feet outside, past the leaf.
-export function places(d){
+// The places about a door, x for the right-hand side: stand: who opens it; mouth: in the doorway; out: on one's feet outside, past the leaf,
+// `room` metres off the car: FAR, or as much less as another car or a wall leaves, TIGHT at least.
+export const FAR=1.75,TIGHT=1.15
+export function places(d,room=FAR){
   const z=seatAt(d)
-  return {seat:{x:.42,z},stand:{x:d.half+.5,z:z+.8},mouth:{x:d.half+.4,z:z+.1},out:{x:d.half+1.75,z:z+.14}}
+  return {seat:{x:.42,z},stand:{x:d.half+.5,z:z+.8},mouth:{x:d.half+.4,z:z+.1},out:{x:d.half+room,z:z+.14}}
 }
 // The leaf of a door open by u (0-1): from its hinge to its edge.
 export const leaf=(d,side,u=1)=>[{x:side*d.half,z:d.hinge},{x:side*(d.half+Math.sin(SWING*u)*d.length),z:d.hinge+Math.cos(SWING*u)*d.length}]
@@ -75,8 +77,8 @@ export const doorNow=(t,T)=>T.tug&&t<T.open?.07*Math.max(0,taker(t,T,[{x:0,z:0},
 // ---- Who gets out.
 // Where a person is on the way out through a door, u 0-1: in the seat, in the doorway, on their feet past its leaf. over: from the other side.
 // sit: 1 as one sits, 0 upright; y: how far over the road their feet are (a lorry's cab is high).
-export function exitAt(u,d,side,over=false){
-  const q=places(d),k=clamp(u),far=over?.3:0,slide=over?smooth(k,0,far):1,a=smooth(k,far,far+(1-far)*.5),b=smooth(k,far+(1-far)*.4,1),high=Math.max(0,d.sill-.42)
+export function exitAt(u,d,side,over=false,room=FAR){
+  const q=places(d,room),k=clamp(u),far=over?.3:0,slide=over?smooth(k,0,far):1,a=smooth(k,far,far+(1-far)*.5),b=smooth(k,far+(1-far)*.4,1),high=Math.max(0,d.sill-.42)
   return {x:side*(mix(mix(-q.seat.x,q.seat.x,slide),q.mouth.x,a)+(q.out.x-q.mouth.x)*b),z:mix(mix(q.seat.z,q.mouth.z,a),q.out.z,b),sit:1-smooth(k,far+(1-far)*.3,far+(1-far)*.75),y:high*(1-smooth(k,far+(1-far)*.35,far+(1-far)*.8))}
 }
 // Who gets out by which door and when, for the record o {id, type, side, ...} and its times T: [{seat, n, role, mood, side, door, over, at, lasts,
@@ -92,7 +94,7 @@ export function exits(o,d,T,people=inside(o)){
   return people.map(q=>{
     const pulled=q===near,own=pulled?o.side:seatSide[q.seat],rear=q.seat==='left'||q.seat==='right',mood=temper(o.id,q)
     const at=pulled?begin:rear&&own===o.side?(T.take?T.take+.5:T.end+1.5):begin+.2+.18*wait++
-    return {...q,mood,side:own,door:rear?'rear':'front',d:rear?rearDoor(d):d,over:pulled&&seatSide[q.seat]!==o.side,at,lasts:pulled&&T.pull?T.out-T.pull:LASTS,pulled}
+    return {...q,mood,side:own,door:rear?'rear':'front',d:rear?rearDoor(d):d,over:pulled&&seatSide[q.seat]!==o.side,at,lasts:pulled&&T.pull?T.out-T.pull:LASTS,pulled,room:o.room?.[own>0?1:0]??FAR}
   })
 }
 // The mood that counts at the player's door.
@@ -127,6 +129,9 @@ export function crosses(a,b,[wide,long],room=ROOM){
 export function round(a,b,size){
   if(!crosses(a,b,size))return b
   const [wide,long]=size,X=wide/2+ROOM+.12,Z=long/2+ROOM+.12,corners=[[-X,-Z],[X,-Z],[X,Z],[-X,Z]].map(([x,z])=>({x,z})),far=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
+  // Close up against it: a step away from it first.
+  const dx=wide/2+ROOM-Math.abs(a.x),dz=long/2+ROOM-Math.abs(a.z)
+  if(dx>0&&dz>0)return dx<dz?{x:Math.sign(a.x||1)*X,z:a.z}:{x:a.x,z:Math.sign(a.z||1)*Z}
   let best=null,least=Infinity
   for(const c of corners){
     if(crosses(a,c,size))continue
@@ -158,9 +163,11 @@ export function act(m,dt,env){
   for(const turn of [0,.7,-.7,1.3,-1.3]){
     const c=Math.cos(turn),n=Math.sin(turn),x=m.x+(dx*c-dz*n)/left*run,z=m.z+(dx*n+dz*c)/left*run
     if(turn&&env.car&&!env.gone&&crosses(toLocal(env.car,{x,z}),toLocal(env.car,{x,z:z+1e-4}),env.size,ROOM-.03))continue
-    if(env.free(x,z,m)){m.x=x;m.z=z;return {do:'go',speed:s.pace,hands:s.hands,back:s.back}}
+    if(env.free(x,z,m)){m.x=x;m.z=z;m.stuck=0;return {do:'go',speed:s.pace,hands:s.hands,back:s.back}}
   }
-  return {do:s.hands?'hands':'look',speed:0}
+  // Shut in by a wall or a car: what comes next, after a moment.
+  if((m.stuck=(m.stuck||0)+dt)>1.5&&m.i<m.steps.length-1){const at=m.i++;m.since=m.stuck=0;if(m.steps[at].stays)while(m.steps[m.i].stays&&m.steps[m.i].do!=='fist')m.i++}
+  return {do:s.hands?'hands':'look',speed:0,done:m.stuck>1.5}
 }
 
 // ---- The record in the city's state, jack:<the car's id>, from E until the car is the player's (then it is a ride: and everybody hears that it
@@ -170,7 +177,7 @@ const finite=(...v)=>v.every(Number.isFinite)
 export function validJack(key,o){
   return !!o&&typeof o==='object'&&typeof o.id==='string'&&o.id.length<=64&&key==='jack:'+o.id&&typeof o.type==='string'&&Object.hasOwn(hulls,o.type)&&
     finite(o.x,o.z,o.a,o.at,o.v)&&o.v>=0&&o.v<20&&Number.isSafeInteger(o.by)&&(o.side===1||o.side===-1)&&Array.isArray(o.from)&&o.from.length===3&&finite(...o.from)&&Math.hypot(o.from[0]-o.x,o.from[1]-o.z)<12&&
-    (o.color===undefined||Number.isInteger(o.color)&&o.color>=0&&o.color<=0xffffff)&&['taxi','police','mupo','calm','out'].every(k=>o[k]===undefined||o[k]===true)&&(o.fight===undefined||Number.isFinite(o.fight)&&o.fight>=o.at&&o.fight-o.at<3600e3)
+    (o.color===undefined||Number.isInteger(o.color)&&o.color>=0&&o.color<=0xffffff)&&['taxi','police','mupo','calm','out'].every(k=>o[k]===undefined||o[k]===true)&&(o.room===undefined||Array.isArray(o.room)&&o.room.length===2&&o.room.every(r=>r>=TIGHT&&r<=FAR))&&(o.fight===undefined||Number.isFinite(o.fight)&&o.fight>=o.at&&o.fight-o.at<3600e3)
 }
 // Left behind by somebody who is gone.
 export const stale=(o,now)=>now-(o.fight??o.at)>(o.fight?LONG:GRAB)

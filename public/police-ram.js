@@ -19,7 +19,7 @@ import {G,p,w,outside,distance,floor,onFrame,testApi,seldom} from './game.js'
 const last=new Map() // car → the last blow it minded
 let bubble=null,guard=null,said=0
 // The officer of such a car, the one who sits in it (B2426), dressed.
-export function officer(root,car){const {look,profile}=personOf(peopleOf(car)[0].n),o=figure(root,look,profile);if(car.mupo)uniform(o);else dress(o,'POLITSEI');return o}
+export function officer(root,car){const {look,profile}=personOf(peopleOf(car)[0].n,true),o=figure(root,look,profile);if(car.mupo)uniform(o);else dress(o,'POLITSEI');return o}
 function shout(text,at,high,seconds=2.6){
   if(bubble)dispose(bubble.o)
   bubble={o:sign(outside,text,0,0,0,Math.min(4.2,.17*text.length+.6),.42,'#ffffff','#1851a9',true),at,high,until:G.elapsed+seconds}

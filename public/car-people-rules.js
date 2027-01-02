@@ -56,10 +56,11 @@ export const seatsOf=people=>people.reduce((n,q)=>n+SEATS[q.seat],0)
 export const glassOf=(car,inside=peopleOf(car))=>codeOf(peopleOf(car)[0].n+(car.police?VEST:0),seatsOf(inside))
 
 // The figure of a person: look and profile as figure() of person-art.js takes them.
-export function personOf(n){
+// duty: in the trousers and shoes of an officer.
+export function personOf(n,duty=false){
   const {coat,hair,skin,woman}=partsOf(n),draw=draws('keha '+n),pick=list=>list[Math.floor(draw()*list.length)]
-  const top=woman?pick([0,5,7,9]):pick([0,0,5,6,7]),bottom=woman&&top!==9?pick([0,1,3]):pick([0,1])
-  return {look:n&3,profile:{model:woman,hair:woman?pick([1,4]):0,hairColor:dye[hair],skin,gear:0,coat:coats[coat],fit:[top,0,bottom,pick([1,2,3,5,10]),pick([0,1]),pick([2,4,10])],bag:3,jewel:woman,
+  const top=woman?pick([0,5,7,9]):pick([0,0,5,6,7]),bottom=woman&&top!==9?pick([0,1,3]):pick([0,1]),shoes=pick([0,1])
+  return {look:n&3,profile:{model:woman,hair:woman?pick([1,4]):0,hairColor:dye[hair],skin,gear:0,coat:coats[coat],fit:duty?[0,0,0,2,0,2]:[top,0,bottom,pick([1,2,3,5,10]),shoes,pick([2,4,10])],bag:3,jewel:woman,
     ...bodyOf(woman,draw)}}
 }
 function bodyOf(woman,draw){

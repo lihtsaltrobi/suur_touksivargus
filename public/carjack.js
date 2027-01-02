@@ -53,8 +53,12 @@ export function begin(car){
   }
   const o={id:car.id,type:car.type,x:+(q.x-Math.sin(a)*way).toFixed(2),z:+(q.z-Math.cos(a)*way).toFixed(2),a:+a.toFixed(3),at:Math.round(now()),v:+speed.toFixed(1),by:net.id,side:-1,from:[+p.x.toFixed(2),+p.z.toFixed(2),+p.a.toFixed(3)],
     ...Number.isInteger(car.color)&&{color:car.color},...car.taxi&&{taxi:true},...car.police&&{police:true},...car.mupo&&{mupo:true},...p.chill&&{calm:true},...(rec?.driver||car.empty||there?.fight)&&{out:true}}
-  const to=R.toLocal(o,p),free=side=>{const s=R.places(d).stand,at=R.toWorld(o,{x:side*s.x,z:s.z});return !blocked(at.x,at.z,p.y)}
-  o.side=to.x>0&&free(1)||!free(-1)?1:-1
+  // How far off the car there is room on either side; the door that has some, the nearer one first.
+  const taken=(side,q)=>{const at=R.toWorld(o,{x:side*q.x,z:q.z});return blocked(at.x,at.z,p.y)||carAt(at.x,at.z,car)}
+  const room=side=>{let r=0;for(const k of [R.TIGHT,1.35,1.55,R.FAR]){if([d,R.rearDoor(d)].some(d=>taken(side,R.places(d,k).out)))break;r=k}return r},rooms=[room(-1),room(1)]
+  const to=R.toLocal(o,p),free=side=>!taken(side,R.places(d).stand)&&rooms[side>0?1:0]>0
+  o.side=to.x>0&&free(1)||!free(-1)&&free(1)?1:-1;o.room=rooms.map(r=>r||R.TIGHT)
+  if(!free(o.side)&&!o.out)return toast('Ust ei mahu avama')
   own={id:car.id,at:o.at,moved:p.moving,scene:scene(o,car),empty:there?.fight?there:null} // empty: whoever it belongs to stood up to them before and is out
   if(!own.scene){own=null;return}
   const claim=tries=>net.change({[key(car.id)]:o},()=>{if(own?.at===o.at)own.ours=true;else net.change({[key(car.id)]:null},null,()=>{})},()=>{
@@ -119,7 +123,7 @@ function rising(q,s,at,t){
   const f=q.fig,j=f.userData.joints,base=s.car.actor,w=R.toWorld({x:base.position.x,z:base.position.z,a:base.rotation.y},at),low=.58*at.sit,u=1-at.sit
   f.position.set(w.x,base.position.y+at.y-low,w.z);f.rotation.y=base.rotation.y-q.side*Math.PI/2*u
   stepNpc(f,t)
-  if(at.sit>.01)for(let i=0;i<2;i++){j.legs[i].rotation.x=1.45*at.sit;j.shins[i].rotation.x=-1.3*at.sit;j.arms[i].rotation.set(q.pulled?1.3:.7,0,(i?1:-1)*.2);j.forearms[i].rotation.set(.3,0,0)}
+  if(at.sit>.01)for(let i=0;i<2;i++){j.legs[i].rotation.x=1.45*at.sit;j.shins[i].rotation.x=-1.3*at.sit;j.arms[i].rotation.set(.5,0,(i?1:-1)*.1);j.forearms[i].rotation.set(1.5,0,0)} // the hands by the chest: the door is close
   j.body.rotation.x=-.42*Math.sin(Math.PI*Math.min(1,u*1.1))-(q.pulled?.12:0);hinge(j.body)
 }
 function glass(s){
@@ -155,7 +159,7 @@ function play(s){
     if(!q.fig){q.fig=person(s,q);q.state='way';if(q.pulled)say(q,q.role==='officer'||q.role==='mupo'?'officer':q.mood,clock)}
     // The ones who stand there wait till it is settled that the car is gone.
     if(u>=1&&s.back===undefined&&(s.taken||T.shove||q.role==='officer'||q.role==='mupo')){out(s,q,clock);continue}
-    rising(q,s,R.exitAt(u,q.d,q.side,q.over),clock)
+    rising(q,s,R.exitAt(u,q.d,q.side,q.over,q.room),clock)
   }
   if(s.word&&(t>T.grip||s.back!==undefined)){dispose(s.word);s.word=null}
   glass(s)
@@ -328,21 +332,25 @@ function home(s){
   if(s.o.by===net.id)net.change({[key(s.o.id)]:null},null,()=>{})
   finish(s)
 }
-// What stands in the way of somebody of ours: a car near them, a player, each other, a wall.
+// Is there a vehicle at x,z: one of the traffic but `own`, a player's or a parked one. from: who is that close to it already may leave.
 const near={cars:[],at:-1}
+function carAt(x,z,own=null,from=null){
+  if(G.elapsed-near.at>.25||G.elapsed<near.at){near.at=G.elapsed;near.cars=close().cars.filter(c=>!c.stolen&&c.actor.visible)}
+  const on=(q,a,type,x,z)=>{const l=R.toLocal({x:q.x,z:q.z,a},{x,z}),[W,L]=hulls[type]?.size||[1.8,4.4];return Math.abs(l.x)<W/2+.22&&Math.abs(l.z)<L/2+.22}
+  const met=(q,a,type)=>on(q,a,type,x,z)&&!(from&&on(q,a,type,from.x,from.z))
+  for(const c of near.cars)if(c!==own&&met(c.actor.position,c.actor.rotation.y,c.type))return true
+  for(const o of everybody())if(hulls[o.ride]&&met(o,o.a,o.ride))return true
+  for(const v of G.rides)if(Math.abs(v.x-x)<12&&Math.abs(v.z-z)<12&&hulls[v.type]&&met(v,v.a,v.type))return true
+  return false
+}
+// What stands in the way of somebody of ours: a car near them, a player, each other, a wall.
 function env(car,size,gone,f){
-  if(G.elapsed-near.at>.25||G.elapsed<near.at){near.at=G.elapsed;near.cars=[...close().cars.filter(c=>!c.stolen&&c.actor.visible).map(c=>({a:c.actor,type:c.type,id:c.id}))]}
   return {car,size,gone,free(x,z){
     const y=f.position.y
     if(blocked(x,z,y))return false
     for(const o of everybody())if(!o.ride&&!o.seat&&Math.hypot(o.x-x,o.z-z)<.5&&Math.hypot(o.x-f.position.x,o.z-f.position.z)>Math.hypot(o.x-x,o.z-z))return false
     for(const m of crowd)if(m.f!==f&&!m.f.userData.laid&&Math.hypot(m.x-x,m.z-z)<.5&&Math.hypot(m.x-f.position.x,m.z-f.position.z)>Math.hypot(m.x-x,m.z-z))return false
-    const through=(q,a,type)=>{const l=R.toLocal({x:q.x,z:q.z,a},{x,z}),[W,L]=hulls[type]?.size||[1.8,4.4];return Math.abs(l.x)<W/2+.22&&Math.abs(l.z)<L/2+.22}
-    const was=(q,a,type)=>{const l=R.toLocal({x:q.x,z:q.z,a},f.position),[W,L]=hulls[type]?.size||[1.8,4.4];return Math.abs(l.x)<W/2+.22&&Math.abs(l.z)<L/2+.22}
-    for(const c of near.cars)if(through(c.a.position,c.a.rotation.y,c.type)&&!was(c.a.position,c.a.rotation.y,c.type))return false
-    for(const o of everybody())if(hulls[o.ride]&&through(o,o.a,o.ride)&&!was(o,o.a,o.ride))return false
-    for(const v of G.rides)if(Math.abs(v.x-x)<12&&Math.abs(v.z-z)<12&&hulls[v.type]&&through(v,v.a,v.type)&&!was(v,v.a,v.type))return false
-    return true
+    return !carAt(x,z,null,f.position)
   }}
 }
 function live(m,clock){
@@ -443,7 +451,12 @@ const movers=[]
 onSetup(()=>town.movers.push(()=>{
   movers.length=0
   for(const m of crowd)movers.push({x:m.x,y:m.f.position.y,z:m.z,a:m.a,v:m.did?.speed||0})
-  for(const s of scenes.values())if(s.fight?.q.fig){const {x,y,z}=s.fight.q.fig.position;movers.push({x,y,z,a:0,v:0})}
+  for(const s of scenes.values()){
+    const y=s.car.actor.position.y
+    if(s.fight?.q.fig){const {x,z}=s.fight.q.fig.position;movers.push({x,y,z,a:0,v:0})}
+    // Nor does anybody drive through where they are about to get out.
+    else if(!s.fight)for(const q of s.people)if(q.state!=='free'&&s.back===undefined){const o=R.places(q.d,q.room).out,at=R.toWorld(s.o,{x:q.side*o.x,z:o.z});movers.push({x:at.x,y,z:at.z,a:0,v:0})}
+  }
   return movers
 }))
 G.carjack=begin

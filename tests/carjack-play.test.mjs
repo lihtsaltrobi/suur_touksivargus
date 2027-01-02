@@ -20,7 +20,7 @@ function street({by=7}={}){
   const net={id:7,online:true,rooms:{city:{values:state}},players:[],sent:[],delay:0,now:()=>clock,clock:()=>clock,get state(){return this.rooms.city.values},send(){},emit(e){this.sent.push(e)},
     change(c,ok,fail){const v={...this.state};for(const [k,o] of Object.entries(c))if(o===null)delete v[k];else v[k]=JSON.parse(JSON.stringify(o));assert.ok(validState('city',v),'the server takes it: '+JSON.stringify(c));this.rooms.city.values=v;ok?.()}}
   const w={others:[],wanted:0,crime:'',events:new EventTarget(),name:()=>'Mari',game:null}
-  Object.assign(G,{walls:[],props:[],rides:[],officers:[],push:null,rescue:null,elapsed:100,actors:new Map([['me',{}]]),rideId:''})
+  Object.assign(G,{walls:[],props:[],rides:[],officers:[],push:null,rescue:null,elapsed:(clock+=1e4)/1000-1.8e9,actors:new Map([['me',{}]]),rideId:''})
   share({p,net,town,w,stats:{health:100,money:0},scene,outside:root,camera:{position:new T.Vector3()},acts:acting(root),witness:{crime(){}},talk:{held:new Map()},cover:{on:false},seats:{},ui:{},copter:{},pad:{},touch:{}})
   const add=(q,x=0,z=0,a=0)=>{const actor=vehicle(root,q.type,0x336699);actor.position.set(x,.08,z);actor.rotation.y=a;const car={color:0x336699,speed:0,stolen:false,crash:null,nearest:()=>3,joins:-1,...q,actor};seatPeople(actor,glassOf(car));tile.cars.push(car);return car}
   const step=(seconds,each)=>{for(let i=0;i<Math.round(seconds*60);i++){clock+=1000/60;G.elapsed+=1/60;p.moving=!!s.walks;if(G.push&&clock-G.push.at>250)G.push=null;for(const h of hooks)h.fn(1/60);root.updateMatrixWorld(true);each?.()}}
@@ -87,6 +87,11 @@ test('another player\'s page shows the same, from the record alone, and lets it 
 test('of two who grab it the later one gets nothing',()=>{
   const q={type:'Car'},s=street(),car=s.add({id:pick(q,'angry'),...q})
   s.net.change({['jack:'+car.id]:{id:car.id,type:'Car',x:0,z:0,a:0,at:clock,v:0,by:9,side:1,from:[3,1.5,0]}});s.step(.1);begin(car);assert.ok(!testObject().carjack.own)
+})
+test('a car close beside it: who gets out stays off it; no room for the door at all on either side: nothing is begun',()=>{
+  const q={type:'Car'},s=street(),car=s.add({id:pick(q,'angry'),...q}),check=counted(s,car);s.add({id:ids[9],type:'Car'},-3.5)
+  begin(car);s.step(5,()=>{check();for(const f of figures(s.root))assert.ok(Math.abs(f.position.x+3.5)>1.0||Math.abs(f.position.z)>2.3,'in the other car at '+f.position.x.toFixed(2))});assert.ok(car.stolen)
+  const t=street(),shut=t.add({id:pick(q,'angry'),...q});t.add({id:ids[9],type:'Car'},-2.3);t.add({id:ids[10],type:'Car'},2.3);begin(shut);assert.ok(!testObject().carjack.own&&!Object.keys(t.net.state).length)
 })
 test('a moving car stops first, and its driver goes down for a moment',()=>{
   const q={type:'Car'},s=street(),car=s.add({id:pick(q,'angry'),...q,speed:7}),check=counted(s,car);s.p.z=-3

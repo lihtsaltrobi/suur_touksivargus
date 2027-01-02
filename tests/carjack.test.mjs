@@ -18,7 +18,7 @@ const every=function*(){
   for(const t of types){
     const d=doorFor({ride:t.type,cab:t.cab,patrol:t.patrol,color:0x225588}),size=hulls[t.type].size
     for(const side of [-1,1])for(let i=0;i<60;i++)for(const out of [false,true]){
-      const o={id:'300,600,'+i,type:t.type,taxi:t.taxi,police:t.police,x:0,z:0,a:0,side,out},m=R.moodAt(o)
+      const room=i%3?undefined:[R.TIGHT,R.TIGHT],o={id:'300,600,'+i,type:t.type,taxi:t.taxi,police:t.police,x:0,z:0,a:0,side,out,room},m=R.moodAt(o)
       for(const from of [{x:side*3,z:2},{x:-side*2.5,z:1},{x:.4,z:-size[1]/2-1},{x:.3,z:size[1]/2+1}]){
         const way=R.wayTo(from,d,side,size),T=R.times(m?.mood,Math.max(.25,Math.min(1.6,R.lengthOf(way)/R.PACE)),m?.over)
         yield {t,d,size,side,o,m,way,T,people:R.exits(o,d,T)}
@@ -46,7 +46,7 @@ test('whoever takes the car walks round it, stands clear of its door, and nobody
       const out=[]
       for(const q of people){
         const u=(s-q.at)/q.lasts;if(u<=0||u>1)continue
-        const at=R.exitAt(u,q.d,q.side,q.over);at.q=q
+        const at=R.exitAt(u,q.d,q.side,q.over,q.room);at.q=q
         if(Math.abs(at.x)>=q.d.half+.12)out.push(at)
         const leaf=q.door==='front'&&q.side===side?R.leaf(d,side,open):R.leaf(q.d,q.side,1)
         assert.ok(seg(at,leaf)>.16||Math.abs(at.x)<q.d.half-.1,`${what}: ${q.seat} in the door at ${u.toFixed(2)}, ${seg(at,leaf).toFixed(2)} m`)
@@ -84,6 +84,15 @@ test('on the road they keep clear of the car, and every story comes to its end',
     if(mood==='pleading'&&leaves)assert.ok(did.has('plead'))
   }
 })
+test('from wherever they stand beside the car, close up against it too, they get to any other side of it without going through',()=>{
+  const size=[1.9,4.5],car={x:0,z:0,a:0},spots=[[0,-2.35],[.7,-2.4],[-1.05,1],[1.1,-2],[0,2.4],[3,0],[-1,-2.3]],ends=[[1.5,1.8],[-1.5,1.8],[0,-4],[0,5]]
+  const hit=(x,z)=>Math.abs(x)<size[0]/2&&Math.abs(z)<size[1]/2
+  for(const [x,z] of spots)for(const [X,Z] of ends){
+    const m={x,z,a:0,i:0,since:0,steps:[{go:{x:X,z:Z},pace:2},{do:'look',for:1}]}
+    for(let t=0;t<9&&!m.i;t+=1/30){R.act(m,1/30,{car,size,gone:false,free:()=>true});assert.ok(!hit(m.x,m.z),`${x},${z} to ${X},${Z}: in the car at ${m.x.toFixed(2)},${m.z.toFixed(2)}`)}
+    assert.ok(m.i===1&&Math.hypot(m.x-X,m.z-Z)<.1,`${x},${z} gets to ${X},${Z}`)
+  }
+})
 test('they go round whoever stands in the way, or wait',()=>{
   const m={x:0,z:0,a:0,i:0,since:0,steps:[{go:{x:0,z:-6},pace:2},{do:'look',for:1}]},post={x:0,z:-3}
   for(let t=0;t<8;t+=1/30){R.act(m,1/30,{free:(x,z)=>Math.hypot(x-post.x,z-post.z)>.5});assert.ok(Math.hypot(m.x-post.x,m.z-post.z)>.5)}
@@ -93,7 +102,7 @@ const good={id:'300,600,3',type:'Car',x:10,z:20,a:1,at:1e12,v:0,by:4,side:-1,fro
 test('the server takes a proper claim of a car and no other, and only so many',()=>{
   const key='jack:'+good.id,ok=o=>validState('city',{[key]:o})
   assert.ok(ok(good));assert.ok(ok({...good,taxi:true,fight:good.at+1500}))
-  for(const bad of [{id:'x'},{type:'Maja'},{side:0},{v:90},{from:[99,99,0]},{at:'eile'},{by:1.5},{police:'jah'},{fight:good.at-5},{color:-1},{x:NaN}])assert.ok(!ok({...good,...bad}),JSON.stringify(bad))
+  for(const bad of [{id:'x'},{type:'Maja'},{side:0},{v:90},{from:[99,99,0]},{at:'eile'},{by:1.5},{police:'jah'},{room:[9,1]},{room:[1.2]},{fight:good.at-5},{color:-1},{x:NaN}])assert.ok(!ok({...good,...bad}),JSON.stringify(bad))
   const many=n=>Object.fromEntries(Array.from({length:n},(_,i)=>['jack:a'+i,{...good,id:'a'+i}]))
   assert.ok(validState('city',many(R.MOST)));assert.ok(!validState('city',many(R.MOST+1)))
   assert.ok(R.stale(good,good.at+R.GRAB+1));assert.ok(!R.stale({...good,fight:good.at+1000},good.at+R.GRAB+1))
