@@ -69,6 +69,6 @@ export function fill(l,e,colours,P,C,bright,r,g,b){
   }
   filled.rings=most;filled.drops=k
 }
-// How bright the splashes look: the rain's own fade (rain.material.opacity, which falls to 0 under a roof and
+// How bright the splashes look: how much of the rain one sees (weather.js falling, which falls to 0 under a roof and
 // indoors) and the light of the hour, so they do not glow at night.
-export const shine=(opacity,day)=>clamp(opacity/.65)*(.3+.7*clamp(day))
+export const shine=(seen,day)=>clamp(seen)*(.3+.7*clamp(day))

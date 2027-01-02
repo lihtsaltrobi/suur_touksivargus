@@ -1,5 +1,5 @@
 // B1219: the clouds in the sky cast moving shadows on the town (cloudshade-rules.js). Their footprints are baked once
-// into a texture of one cloud period; every lit material looks it up where the sun comes in and takes that much of
+// into a texture of one cloud period (B2432: anew as they grow); every lit material looks it up where the sun comes in and takes that much of
 // the sun away, so the patches drift over streets, roofs, cars and people with the clouds. Off in the minigames.
 import {T} from './art.js'
 import {bake,offset,depth,shadeAt,period,top} from './cloudshade-rules.js'
@@ -8,7 +8,8 @@ import {citySeconds} from './clock.js'
 import {now} from './season.js'
 import {onFrame,testApi,w,net,scene,camera} from './game.js'
 
-const size=256,data=bake(size)
+const size=256,data=bake(size),STEP=.02
+let baked=0
 const map=new T.DataTexture(data,size,size,T.RedFormat,T.UnsignedByteType)
 Object.assign(map,{wrapS:T.RepeatWrapping,wrapT:T.RepeatWrapping,magFilter:T.LinearFilter,minFilter:T.LinearFilter,generateMipmaps:false,needsUpdate:true})
 // x, z: where the town is in the texture, in metres; y: how dark; w: 1 / period. sun: the sun's way in the world, so
@@ -34,8 +35,10 @@ export const cloudShadow={on:true,depth:0,offset:{x:0,z:0},
 onFrame(525,()=>{
   sun??=scene?.children.find(o=>o.isDirectionalLight&&o.castShadow)
   if(!sun||!camera)return
-  const indoors=!!w.game||!cloudShadow.on,seconds=citySeconds(net.now(),net.epoch)
-  cloudShadow.depth=depth({cloud:indoors?0:forecast(seconds,now.season).cloud,indoors})
+  const indoors=!!w.game||!cloudShadow.on,seconds=citySeconds(net.now(),net.epoch),cloud=indoors?0:forecast(seconds,now.season).cloud
+  cloudShadow.depth=depth({cloud,indoors})
+  // (A change of the weather takes half a minute: a new one about each second of it.)
+  if(!indoors&&Math.abs(cloud-baked)>STEP||cloud===0&&baked){baked=cloud;bake(size,cloud,data);map.needsUpdate=true}
   v.subVectors(sun.position,sun.target.position).normalize()
   cloudShadow.offset=offset(seconds,v)
   Object.assign(shade.value,{x:cloudShadow.offset.x,y:cloudShadow.offset.z,z:cloudShadow.depth})

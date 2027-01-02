@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {forecast,change,cloudPeriod,weatherPeriod} from '../public/weather.js'
+import {forecast,change,weatherPeriod} from '../public/weather.js'
 import {cityMinutes,daylightAt,sunPower,sunWay,sunDisc,moonDisc,moonPhase,lightShare,handover,lowest,dayMs} from '../public/clock.js'
 
 // The sun's strength as main.js and weather.js put it together.
@@ -64,7 +64,4 @@ test('B1206: the light passes from the sun to the moon in the dark between them,
   for(let m=0;m<1440;m+=.25)assert.ok(Math.abs(power(m+.25)-power(m))/.25/1.875<sunPower(1)*.05,'at '+m)
   const phases=new Set(Array.from({length:16},(_,d)=>moonPhase(d*dayMs,0)));assert.equal(phases.size,8)
   for(const p of phases)assert.ok(Math.abs(p)<=1.41)
-})
-test('clouds repeat exactly when they are moved by a period',()=>{
-  assert.equal(cloudPeriod,5*340)
 })

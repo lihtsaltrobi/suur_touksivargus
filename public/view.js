@@ -1,6 +1,6 @@
 // The sky, the daylight and the third-person camera behind the player.
 import {onHorse} from './riding-rules.js'
-import {T,orb,group,batch,white} from './art.js'
+import {T} from './art.js'
 import {feet} from './foot-clock.js'
 import {inside,solid} from './city.js'
 import {ceiling} from './office-rules.js'
@@ -12,8 +12,8 @@ import {weather,today,sight,MORE} from './weather.js'
 import {now as year} from './season.js'
 import {level} from './quality.js'
 import {walled} from './shelter-rules.js'
-import {coverGrid,refresh,topAt} from './roof-rules.js'
-import {daylightAt,sunWay,sunDisc,moonDisc,moonPhase,lightShare,roomWay,sunPower,citySeconds} from './clock.js'
+import {coverGrid,refresh,topAt,bridgesOver} from './roof-rules.js'
+import {daylightAt,sunWay,sunDisc,moonDisc,moonPhase,moonlit,phaseLight,lightShare,roomWay,sunPower,citySeconds} from './clock.js'
 import {sunBox} from './shadow-rules.js'
 import {key,evening,afterglow,moonlight,sunColor,shadow} from './light-rules.js'
 import {cascades,redraw} from './csm.js'
@@ -22,11 +22,14 @@ import './slices.js' // B1982: a picture's work in pieces
 import './repeats.js' // B1982: values the graphics card has already are not sent again
 import {exposureFor} from './tone-rules.js'
 import {toneMode} from './tone.js'
+import {cloudLayer} from './clouds.js'
+import {rainfall} from './rain.js'
+import {skyUniforms,cloudUniforms} from './weather-paint.js'
 import {skyAt,cloudsAt,bodiesAt,skyShader,bodiesShader} from './sky-rules.js'
 import {skylit,stats as skyStats} from './skylight.js'
 import {wallLit} from './wall-light.js'
 import * as sound from './sound.js'
-import {G,onFrame,testApi,p,w,net,scene,camera,copter,floor,roof,renderer} from './game.js'
+import {G,onFrame,testApi,p,w,net,town,scene,camera,copter,floor,roof,renderer} from './game.js'
 import {aiming,steady,gun,strayNow,coneNow,sightFov} from './weapons-play.js'
 import {aboard,looking} from './input.js'
 import {wrap,settle,blend,back} from './ride-look.js'
@@ -47,49 +50,14 @@ const {actors}=G
 // B1636: the phases of the shake under way (shake-rules.js), drawn anew when one starts.
 let shook=null
 
-let sky,sun,dome,updateWeather
-// B1541: the sky's colours this frame (sky-rules.js), shared by the dome and the clouds; skyNow for puddle.js.
-const skyUniforms={skyZenith:{value:new T.Color()},skyMid:{value:new T.Color()},skyHorizon:{value:new T.Color()},
-  skyGlow:{value:new T.Color()},skySun:{value:new T.Vector4(0,1,0,0)}}
-const cloudUniforms={cloudTop:{value:new T.Color()},cloudSide:{value:new T.Color()},cloudUnder:{value:new T.Color()},cloudRim:{value:new T.Color()},cloudLight:{value:new T.Vector4(0,1,0,0)}}
+let sky,sun,dome,clouds,updateWeather
 // B1206: the sun and the moon the dome draws: their ways and how much they show, the sun's colour and size, the moon's phase.
-const bodyUniforms={sunAt:{value:new T.Vector4(0,1,0,0)},sunDisc:{value:new T.Vector4()},moonAt:{value:new T.Vector4(0,1,0,0)},moonLook:{value:new T.Vector3(0,1,0)}}
+const bodyUniforms={sunAt:{value:new T.Vector4(0,1,0,0)},sunDisc:{value:new T.Vector4()},moonAt:{value:new T.Vector4(0,1,0,0)},moonLook:{value:new T.Vector4(0,1,0,1)}}
 export const skyNow={zenith:skyUniforms.skyZenith.value}
-const cloudMaterial=new T.MeshBasicMaterial({fog:false,toneMapped:false})
-cloudMaterial.onBeforeCompile=s=>{
-  Object.assign(s.uniforms,skyUniforms,cloudUniforms)
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCloudAt;')
-    .replace('#include <project_vertex>',`#include <project_vertex>
-	vec4 cloudAt = vec4( transformed, 1.0 );
-	#ifdef USE_INSTANCING
-		cloudAt = instanceMatrix * cloudAt;
-	#endif
-	vCloudAt = ( modelMatrix * cloudAt ).xyz;`)
-  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
-${skyShader}
-uniform vec3 cloudTop;
-uniform vec3 cloudSide;
-uniform vec3 cloudUnder;
-uniform vec3 cloudRim;
-uniform vec4 cloudLight;
-varying vec3 vCloudAt;`).replace('#include <opaque_fragment>',`vec3 cloudNormal = normalize( cross( dFdx( vCloudAt ), dFdy( vCloudAt ) ) );
-	vec3 cloudColor = mix( cloudSide, cloudTop, smoothstep( -0.1, 0.7, cloudNormal.y ) );
-	cloudColor = mix( cloudColor, cloudUnder, smoothstep( -0.05, -0.6, cloudNormal.y ) );
-	// B1257: a side turned from the light (the sun's or the moon's way, cloudLight) goes a soft blue-grey, the one towards
-	// it stays bright, and the thin edge of a cloud before the sun shines.
-	vec3 cloudWay = vCloudAt - cameraPosition;
-	float cloudFace = dot( cloudNormal, cloudLight.xyz );
-	cloudColor *= 1.0 - cloudLight.w * vec3( 1.0, 0.8, 0.45 ) * ( 1.0 - smoothstep( -0.55, 0.6, cloudFace ) );
-	cloudColor += cloudRim * max( cloudFace, 0.0 ) * ( 1.0 - max( cloudNormal.y, 0.0 ) );
-	vec3 cloudEye = normalize( cloudWay );
-	float cloudBefore = max( dot( cloudEye, cloudLight.xyz ), 0.0 ), cloudThin = 1.0 - abs( dot( cloudNormal, cloudEye ) );
-	cloudColor += cloudRim * 5.0 * cloudBefore * cloudBefore * cloudBefore * cloudBefore * cloudThin * cloudThin;
-	outgoingLight = mix( cloudColor, skyAt( cloudWay ), smoothstep( 520.0, 1060.0, length( cloudWay ) ) );
-	#include <opaque_fragment>`)
-}
 // B1260: splashes land on the same roofs.
 const roofs=coverGrid()
 export const roofAt=(x,z)=>topAt(roofs,x,z)
+const bridges=(x,z)=>bridgesOver(town.tiles.values(),x,z) // B2432
 export function lights(){
   sky=known(new T.HemisphereLight(0xc6deff,0xd7bfde,1.75))
   sun=known(new T.DirectionalLight(0xfff0cc,2.1))
@@ -124,28 +92,9 @@ void main() {
   // B1916: a clear day until the first frame of play, for the welcome screen.
   const clear=skyAt(),u=skyUniforms
   for(const [k,c] of [[u.skyZenith,clear.zenith],[u.skyMid,clear.mid],[u.skyHorizon,clear.horizon],[u.skyGlow,clear.glow]])k.value.setHex(c)
-  // Clouds stand still over the whole playable area and drift with the wind,
-  // so moving players pass under them instead of carrying them along.
-  const clouds=group(scene)
-  for(let i=0;i<10;i++)for(let j=0;j<10;j++){
-    // The pattern repeats every five cells (cloudPeriod in weather.js).
-    const u=i%5,v=j%5,x=-2300+i*340+(u*37+v*13)%97,z=-1500+j*340+(u*11+v*29)%83,k=u+v*3
-    // Above the tallest landmark, Oleviste at 124 m, so no tower pokes through a cloud.
-    const size=1+(k%4)*.35
-    for(let n=-2;n<=2;n++){
-      const high=n===0?13:n===1?6:n===-1?4:0
-      orb(clouds,white,x+n*13*size,164+k%7*12+high*size*.48,z+(n%2)*6,37*size,(9+high)*size,29*size)
-    }
-  }
-  batch(clouds)
-  // Clouds are beyond the street fog. B1541: each facet takes the colour of the way it faces (sky-rules.js
-  // cloudsAt): white tops by day, at sunset lilac tops, pink undersides lit by the sun from below and a warm rim
-  // on the sun's side, dim at night. Far off they fade into the sky behind them.
-  for(const cloud of clouds.children){
-    cloud.castShadow=cloud.receiveShadow=false
-    cloud.material=cloudMaterial
-  }
-  updateWeather=weather(scene,sky,sun,clouds,sound.thunder)
+  // B2432: the clouds go with the wind over the whole map (clouds.js), so moving players pass under them.
+  clouds=cloudLayer(scene)
+  updateWeather=weather(scene,sun,clouds.mesh,sound.thunder)
   return sun
 }
 // Camera offset to the right: per metre of camera distance, and in metres at the crosshair.
@@ -157,7 +106,7 @@ const anchor={x:0,y:0,z:0,vx:0,vy:0,vz:0,set:false},arm={d:null}
 // B2079: the deck under the walker moved (yacht.js): the soft anchor goes along.
 export const carryView=f=>{if(anchor.set)f(anchor)}
 export const twilightSun=new T.Color(0xffad74)
-const tint=new T.Color()
+const tint=new T.Color(),full2=new T.Vector2()
 // The ring around the crosshair shows how far a shot may stray. It closes while aiming.
 export const cross=document.querySelector('#cross')
 let ring=-1,flies=null,scopes=null
@@ -186,14 +135,14 @@ export function view(minutes,dt){
   // B2074: a live room (live-room.js) has the city's own light, sky and weather.
   const apart=!!w.game&&!live(w),within=G.indoor&&!w.game?G.indoor.lit:0,lit=G.indoor?.f?0:within,outdoors=apart?1:daylightAt(minutes)
   const day=outdoors+(1-outdoors)*lit,seen=outdoors+(1-outdoors)*within
-  const twilight=4*day*(1-day)
+  const twilight=4*day*(1-day),phase=moonPhase(net.now(),net.epoch)
   // B1573: in the city a stronger, golden-afternoon sun as the key and a weaker sky as the fill (light-rules.js);
   // the rooms keep the light and exposure they were made for.
   const room=apart
   lightNow.day=seen;lightNow.sky=day;lightNow.room=room
   renderer.toneMappingExposure=exposureFor(toneMode(),seen,room)*lightNow.eye // B1303, B1304: for the chosen curve (tone.js); B1209: what the eye is used to (exposure.js)
   // B1206: the light dies away as it passes from the sun to the moon (clock.js handover); a lit room keeps its own.
-  sun.intensity=sunPower(day)*(room?1:key(day)*(1+(evening(sunWay(minutes).y)-1)*day*(1-lit))*moonlight(day)*(1-(1-lightShare(minutes))*(1-lit)))
+  sun.intensity=sunPower(day)*(room?1:key(day)*(1+(evening(sunWay(minutes).y)-1)*day*(1-lit))*moonlight(day)*(1-(1-lightShare(minutes)*(moonlit(minutes)?phaseLight(phase):1))*(1-lit))) // B2432: by night as full as the moon
   sun.color.set(room?0xffdfb1:sunColor(minutes,day)).lerp(twilightSun,twilight)
   const eye=copter.at||p
   dome.position.set(eye.x,eye.y,eye.z)
@@ -202,21 +151,26 @@ export function view(minutes,dt){
   // B1083: and in the coach's window seat, which sits under the coach's own roof.
   // B1465: under a roof, canopy or upper storey only the drops below it go, so it still rains past the edge.
   const c=camera.position,sheltered=!!G.cabin||!!w.game?.under?.(c)||walled(nearby(G.solids||G.walls,c.x,c.z,1),c.x,c.y,c.z,inside)
-  if(!apart)refresh(roofs,[G.solids||G.walls,G.covers],c.x,c.z,time/1000)
+  if(!apart)refresh(roofs,[G.solids||G.walls,G.covers],c.x,c.z,time/1000,w.game?null:bridges)
   const tier=MORE.tiers[Math.min(G.quality||0,MORE.tiers.length-1)];sight.more+=Math.max(-dt/3,Math.min(dt/3,tier-sight.more)) // B2422: another tier: in some seconds, not at once
-  w.weather=updateWeather(seconds,p,apart,sheltered,dt,c,G.cab?.on?G.cab.roof:roofAt) // B2114: nor into the cab one sits in
+  renderer.getDrawingBufferSize(full2);rainfall.level=G.quality||0
+  w.weather=updateWeather(seconds,apart,sheltered,dt,c,roofs,2*Math.tan(camera.fov*Math.PI/360)/full2.y,G.cab?.on?1.9:0,floor) // B2114: nor into the cab one sits in
   // Shadows fall where the camera is, and on the ground below a flying drone.
   const low=copter.flying?floor(eye.x,eye.z):p.y
   sun.target.position.set(eye.x,low,eye.z);const way=room?roomWay(minutes):sunWay(minutes),box=sunBox(way.y)
   sun.position.set(eye.x+box.distance*way.x,low+box.distance*way.y,eye.z+box.distance*way.z)
   if(sun.shadow.camera.far!==box.far){sun.shadow.camera.far=box.far;sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=box.bias}
   // B1541: the sky, the fog (the horizon's colour) and the clouds by the daylight and the weather (sky-rules.js).
-  const weathered={day,cloud:today.cloud,flash:today.flash},s=skyAt(weathered),tone=cloudsAt(weathered),u=skyUniforms
+  const weathered={day,cloud:today.cloud,flash:today.flash},s=skyAt(weathered),u=skyUniforms
   u.skyZenith.value.setHex(s.zenith);u.skyMid.value.setHex(s.mid);u.skyHorizon.value.setHex(s.horizon);u.skyGlow.value.setHex(s.glow)
   const disc=sunDisc(minutes),moon=moonDisc(minutes),b=bodiesAt({sunUp:disc.y,moonUp:moon.y,day,cloud:today.cloud,room}),v=bodyUniforms
   u.skySun.value.set(disc.x,disc.y,disc.z,s.glowStrength)
   tint.setHex(b.tone);v.sunDisc.value.set(tint.r,tint.g,tint.b,b.size);v.sunAt.value.set(disc.x,disc.y,disc.z,b.sun);v.moonAt.value.set(moon.x,moon.y,moon.z,b.moon)
-  const phase=moonPhase(time,net.epoch);v.moonLook.value.set(Math.sin(phase),Math.cos(phase),0)
+  v.moonLook.value.set(-Math.sin(phase),Math.cos(phase),b.halo,phaseLight(phase)) // B2432: waxing, its right side is lit
+  // B2432: by night the clouds have the moon's light, as full as it is and as high.
+  weathered.moon=moonlit(minutes)&&!room?phaseLight(phase)*Math.min(1,Math.max(0,moon.y*6)):0
+  const tone=cloudsAt(weathered)
+  clouds.update(seconds,today.cloud,eye)
   scene.fog.color.setHex(s.fog)
   // B1207, B1208: the fill from this sky and the ground below, and the environment map of it on the better tiers
   // (skylight.js); a room keeps its own fill, a lit room in a house as far as its light reaches.

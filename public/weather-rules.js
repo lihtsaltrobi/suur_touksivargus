@@ -7,8 +7,6 @@ const softer=(x,a,b)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*t*
 // Shared fourteen minute cycle. B927: the sky changes over half a minute. Rain stops
 // well before the clouds have thinned out and starts only under a dark sky.
 export const change=32
-// The clouds repeat every five cells of 340 m, so moving them by this much is invisible.
-export const cloudPeriod=1700
 // End second, label, cloud and precipitation. A short storm and a separate passing shower.
 const cycle=[
   [60,'Selge',0,0],[120,'Pilves',.65,0],[180,'Vihm',.8,.57],
@@ -33,7 +31,7 @@ export function forecast(seconds,season){
 export function seasonal(seconds,season){
   const f=cycleAt(seconds)
   if(season==='winter')return {...f,name:renamed[f.name]||f.name,cloud:Math.min(1,f.cloud*1.1),flash:0,thunder:null,snow:true}
-  if(season==='summer')return {...f,cloud:f.cloud*.7,rain:f.rain*.55}
+  if(season==='summer')return {...f,cloud:f.cloud*(.7+.3*Math.min(1,f.rain*1.6)),rain:f.rain*.55} // B2432: brighter, but its rainclouds are as dark as any
   if(season==='autumn')return {...f,cloud:Math.min(1,.12+f.cloud),rain:Math.min(1,f.rain*1.3)}
   return f
 }

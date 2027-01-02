@@ -91,14 +91,14 @@ test('B1206: the disc is white and small up high, red and large at the horizon, 
 })
 test('B1257: by day too a cloud has a side turned from the light, none under an overcast sky',()=>{
   assert.ok(cloudsAt({day:1}).shade>.15&&cloudsAt({day:1}).shade<.35);assert.ok(cloudsAt({day:1,cloud:1}).shade<.05)
-  const view=read('view.js');assert.match(view,/cloudLight\.value\.set\(way\.x,way\.y,way\.z/);assert.match(view,/dot\( cloudNormal, cloudLight\.xyz \)/)
+  const view=read('view.js');assert.match(view,/cloudLight\.value\.set\(way\.x,way\.y,way\.z/);assert.match(read('weather-paint.js'),/dot\( n, cloudLight\.xyz \)/)
 })
 test('the dome and the clouds use the same gradient, the fog follows it and weather.js no longer tints them',()=>{
-  const view=read('view.js'),weather=read('weather.js')
+  const view=read('view.js'),weather=read('weather.js'),paint=read('weather-paint.js')
   assert.match(skyShader,/vec3 skyAt\( vec3 d \)/)
-  assert.ok(view.includes('${skyShader}')&&view.includes('skyAt( vSkyWay )')&&view.includes('skyAt( cloudWay )'))
+  assert.ok(view.includes('${skyShader}')&&view.includes('skyAt( vSkyWay )')&&paint.includes('${skyShader}')&&paint.includes('skyAt( vCloudWay )'))
   assert.match(view,/scene\.fog\.color\.setHex\(s\.fog\)/)
-  assert.match(view,/toneMapped:false/)
+  assert.match(view,/toneMapped:false/);assert.match(paint,/toneMapped:false/)
   assert.doesNotMatch(weather,/dome|fog\.color/)
   assert.match(weather,/today\.cloud=f\.cloud;today\.flash=f\.flash/)
 })

@@ -6,13 +6,13 @@
 import {T} from './art.js'
 import {airAt,stretch,AIR,chunks,patchFog} from './aerial-rules.js'
 import {skyAt,overcastAt} from './sky-rules.js'
-import {sunDisc,moonDisc} from './clock.js'
+import {sunDisc,moonDisc,moonPhase,phaseLight} from './clock.js'
 import {today,visibility,thinner} from './weather.js'
 import {lightNow} from './view.js'
 import {mist} from './mist.js'
 import {now} from './season.js'
 import {seaMaterial,pondMaterial,waterLight,waterLamp,waterState} from './sea.js'
-import {onFrame,testApi,G,w,town,scene,camera} from './game.js'
+import {onFrame,testApi,G,w,net,town,scene,camera} from './game.js'
 
 // Plain objects, shared by reference by every material's copy (as in mist.js); linear colours, as the dome's.
 const v3=()=>({value:{x:0,y:0,z:0}}),v4=()=>({value:{x:0,y:0,z:0,w:0}})
@@ -39,7 +39,7 @@ onFrame(598,()=>{
   const sun=sunDisc(G.minutes);Object.assign(u.aerialSun.value,{x:sun.x,y:sun.y,z:sun.z,w:s.glowStrength})
   // B1206: the glitter lies under the sun in the sky, after dusk under the moon. Clouds hide both.
   const cloud=overcastAt(today.cloud),moon=day<.25,dir=moon?moonDisc(G.minutes):sun
-  const power=moon?.055*(1-4*day):4*T.MathUtils.smoothstep(sun.y,-.05,.06)
+  const power=moon?.055*(1-4*day)*phaseLight(moonPhase(net.now(),net.epoch)):4*T.MathUtils.smoothstep(sun.y,-.05,.06)
   waterLight.value.set(dir.x,dir.y,dir.z,power*(1-cloud)**2)
   waterState.value.set(day,Math.max(cloud,today.rain),G.quality??0,.45+.35*today.rain)
   const lamp=G.streetLight

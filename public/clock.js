@@ -49,6 +49,9 @@ export const moonlit=minutes=>Math.abs(from(minutes,780))>=handover
 // The moon's phase by the city day, over eight days from a little over half through full to half again: the angle of
 // the sun's light on it, 0 when full. It changes at noon.
 export const moonPhase=(now,epoch=cityEpoch)=>+((((Math.floor((now-epoch)/dayMs)%8+8)%8-3.5)*.4).toFixed(2))
+// B2432: how much of its disc is lit, 0 to 1, and its light on the town as a share of the middling moon's: a full one throws nearly twice the half one's.
+export const moonShare=phase=>(1+Math.cos(phase))/2
+export const phaseLight=phase=>.25+1.15*moonShare(phase)**1.5
 
 // B2261: rob: every timetable is told in the city's time, as the clock on the screen, never in the real one. s: server
 // seconds. The time of day then, and a while as "45 min", "2 h 05 min" or "3 p 4 h" (days).

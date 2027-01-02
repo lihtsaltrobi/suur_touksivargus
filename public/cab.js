@@ -36,7 +36,7 @@ setting({id:'gearbox',tab:'juhtimine',order:14,name:'Veoauto käigukast',help:'K
 const own={key:'',gear:0,shiftAt:-9,retard:0,blink:{side:0,turned:0,t:0},high:false,air:{},fuel:.8,glance:0,labour:{},hang:C.hang(),wipe:0,wet:0,a:0,speed:0,lit:false,answered:0,askedAt:0,wide:0}
 // on: one looks out of the cab in this picture; side: the indicator (haul.js: the trailer's too); others ask it as G.cab.
 // hand: the gears are changed by hand; touch(): what a phone's buttons show.
-const cab=G.cab={on:false,at:false,hand:false,wide:0,side:0,lit:false,look,roof,touch:()=>({gears:cab.hand,retard:own.retard,left:own.blink.side>0,right:own.blink.side<0})}
+const cab=G.cab={on:false,at:false,hand:false,wide:0,side:0,lit:false,look,touch:()=>({gears:cab.hand,retard:own.retard,left:own.blink.side>0,right:own.blink.side<0})}
 export const atWheel=()=>C.isLorry(p.ride)&&p.room==='city'&&!w.game&&!G.passenger&&!p.seat&&!G.boat&&!G.heli&&!copter.flying
 export const byHand=()=>box==='hand'&&!G.cruise
 const wants=()=>cab.at&&firstPerson()&&!haulView.cam&&!!G.actors.get('me')&&allowed({passenger:!!G.passenger||aboard(),seated:!!p.seat,drone:copter.flying,bino:!!G.bino})
@@ -150,11 +150,6 @@ function look(camera){
   const g=C.gaze(G.vehicleLook,G.pitch);camera.position.set(g.x,g.y,g.z).applyMatrix4(base)
   camera.quaternion.copy(q).multiply(turned.setFromEuler(turnBy.set(g.pitch,g.yaw,0,'YXZ')))
   return true
-}
-// The rain falls round the camera: not in here (weather.js leaves out what lies under a roof).
-function roof(x,z){
-  if(cab.on){const e=back.elements,h=G.actors.get('me')?.position.y??p.y,a=e[0]*x+e[4]*h+e[8]*z+e[12],b=e[2]*x+e[6]*h+e[10]*z+e[14];if(Math.abs(a)<1.24&&b>-.1&&b<2.6)return h+99}
-  return roofAt(x,z)
 }
 
 // ---- Each picture, once the camera has its last word (camera-blend.js 595).

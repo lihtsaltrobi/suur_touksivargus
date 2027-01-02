@@ -28,7 +28,7 @@ test('a ring widens and fades within a third of a second; droplets fly up and fa
 })
 
 test('dim at night and gone where the rain fades out, wired after the dust', () => {
-  assert.equal(shine(0,1),0);assert.ok(shine(.65,1)>.99);assert.ok(shine(.65,0)<.35)
+  assert.equal(shine(0,1),0);assert.ok(shine(1,1)>.99);assert.ok(shine(1,0)<.35)
   assert.match(readFileSync(new URL('../public/features.js',import.meta.url),'utf8'),/import '\.\/cloudshade\.js' \/\/ B1219\r?\nimport '\.\/splash\.js' \/\/ B1260/)
   assert.match(readFileSync(new URL('../public/view.js',import.meta.url),'utf8'),/export const roofAt=\(x,z\)=>topAt\(roofs,x,z\)/)
 })
