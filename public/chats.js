@@ -395,7 +395,7 @@ onFrame(343,()=>{
   const t=now(),city=p.room==='city',ms=performance.now()
   if(making)stepped()
   if(city&&making?.next().done)making=null
-  if(city&&seeking&&work(seekTurn,seeking,1).done){seeking=null;lookAt=0}
+  if(city&&seeking&&work(seekTurn,seeking,1)){seeking=null;lookAt=0}
   if(city&&ms>=lookAt){
     lookAt=ms+200;watch(ms/1000)
     const want=around(),keep=new Set(want.map(key))
