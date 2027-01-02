@@ -107,7 +107,7 @@ for(const [x,z,a] of q){for(const [u,v] of [[1.6,0],[-1.6,0],[0,1.4]]){await pag
     await shot('aimed');await h.press('RT',90,1500);ok('RT takes it, the server counts it',await has(),await note());await shot('taken')
     await h.press('A',90,1200);ok('A takes one too',/uus pilt/.test(await note()),await note())
     await h.pick('^Pildikogu');await h.pick('Tallinn');await h.pick('Pikk Hermann');const t=await h.top();ok('the book: a place by the pad',/Lipp tõuseb/.test(t.text)&&t.choices.some(c=>/Juhata mind/.test(c)));await shot('book')
-    await h.press('B',80,300);await h.press('B',80,300);await h.press('B',80,300);ok('B goes back a page at a time, to Mina',await page.evaluate(()=>g.phoneApp.app==='mina'))
+    await h.press('B',80,300);await h.press('B',80,300);await h.press('B',80,300);ok('B goes back a page at a time, to the home screen',await page.evaluate(()=>g.phoneApp.open&&g.phoneApp.app==='home'))
   },
   // B2439: a game's board by the pad: the card, the switch to those one knows, and back.
   async scores({h,ok,page,shot}){

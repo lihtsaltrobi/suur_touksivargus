@@ -36,8 +36,8 @@ test('a page that is not there leaves the strip; one page alone has none',()=>{
   const on=n=>!['otsitav','maine'].includes(n)
   assert.ok(!strips('mina',on)[0].some(q=>['otsitav','maine'].includes(q.name)))
   assert.deepEqual(strips('taxi',all),[]);assert.deepEqual(strips('unknown',all),[])
-  assert.equal(strips('beast',all).length,2);assert.deepEqual(strips('beast',all)[1].map(q=>q.on),[false,true,false,false])
-  assert.equal(strips('bird',n=>n!=='beast'&&n!=='fish'&&n!=='wreck').length,1)
+  assert.equal(strips('beast',all).length,2);assert.deepEqual(strips('beast',all)[1].map(q=>q.on),[false,true,false,false,false])
+  assert.equal(strips('bird',n=>n!=='beast'&&n!=='fish'&&n!=='wreck'&&n!=='sight').length,1)
 })
 test('a tile opens what is new, LB and RB go round its pages',()=>{
   const g=groupOf('news');assert.equal(landing(g,all,()=>0),'news');assert.equal(landing(g,all,n=>n==='alerts'?2:0),'alerts')

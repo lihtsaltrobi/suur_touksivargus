@@ -9,7 +9,7 @@ export const groups=[
   {id:'too',name:'Töö',apps:[['work','Tööd'],['jobs','Tööotsad'],['firma','Firmad'],['veod','Veod'],['jasper','Jasper']]},
   {id:'pank',name:'Pank',apps:[['bankapp','Konto'],['kulud','Kulud'],['bourse','Börs'],['insure','Kindlustus'],['elaks','e-Laks']]},
   {id:'mina',name:'Mina',apps:[['mina','Mina'],['maine','Maine'],['scores','Edetabelid'],['explorer','Avastaja'],['towns','Linnad'],['plates','Numbrid'],
-    [['bird','beast','fish','wreck'],'Raamatud'],['otsitav','Otsitav']]},
+    [['bird','beast','fish','wreck','sight'],'Raamatud'],['otsitav','Otsitav']]},
   {id:'vara',name:'Vara',icon:'house',apps:[['autod','Sõidukid'],['uksematt','Kodud'],['codriver','Kaardilugeja']]},
   {id:'kaamera',name:'Kaamera',apps:[['camera','Kaamera'],['wall','Pildisein'],['vilks','Vilks']]},
   {id:'uudised',name:'Uudised',apps:[['news','Uudised'],['events','Sündmused'],['alerts','Hoiatused'],['election','Valimised']]},

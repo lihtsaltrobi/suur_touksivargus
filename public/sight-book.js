@@ -1,4 +1,4 @@
-// B2411: the book of known places in the phone, behind "Mina" > "Kogud": the counties, a county's places as tiles (one's own picture or a grey shape),
+// B2411: the book of known places in the phone, one of the books of "Mina" (phone-groups-rules.js): the counties, a county's places as tiles (one's own picture or a grey shape),
 // and a place: a line about it and the way there. sights.js knows what one has; docs/sights.md.
 import * as R from './sight-rules.js'
 import {titleOf} from './explorer-rules.js'
@@ -48,8 +48,8 @@ function back(){
   box.querySelector('[data-key="'+from+'"]')?.focus();return true
 }
 onSetup(()=>{
-  const m=mount('sight','Pildikogu');box=m.box;m.tile.hidden=true // a page of "Mina", not an app of its own
-  phoneApp.addApp('sight',{title:'Pildikogu',el:box,up:'mina',page:()=>place?.name||county,back,show(on){if(on){county=place=null;ask();draw();pictures().then(draw)}}})
+  box=mount('sight','Pildikogu').box
+  phoneApp.addApp('sight',{title:'Pildikogu',el:box,page:()=>place?.name||county,back,show(on){if(on){county=place=null;ask();draw();pictures().then(draw)}}})
   // From the camera to the book.
   document.getElementById('shot').after(button('Pildikogu',()=>phoneApp.use('sight'),'','sight'))
   onSight(draw)

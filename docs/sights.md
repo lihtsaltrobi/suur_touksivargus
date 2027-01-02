@@ -13,7 +13,7 @@ No place has its name in the air ([labels.md](labels.md)). The known ones are on
 - **`server/sights.mjs`** looks at the player's own position and pays once for each place and identity: €5 to €15 (`pay()`), and €5 more once for each rare
   picture (`rareOf()`: sunset, storm, snow, the flag going up on Pikk Hermann). The prizes at 30 %, 60 % and all come by themselves. It is kept
   in the nature books' tables as the book `sight`. A whole county gives the title „Piltnik · Saaremaa", worn in place of the explorer's.
-- **`public/sight-book.js`** is the book, behind Mina → Kogud and a button in the camera. **`public/sight-mark.js`** is the small camera on the maps, gold
+- **`public/sight-book.js`** is the book, in the phone among the books (Mina › Raamatud, `phone-groups-rules.js`) and behind a button in the camera. **`public/sight-mark.js`** is the small camera on the maps, gold
   once one has the picture; its name shows from a closer zoom (`from.photo` of `big-map-rules.js`).
 - On the first coming to a place its name is said once at the edge of the screen, by the same `announce()` as a town's, and only when nothing else is.
 
