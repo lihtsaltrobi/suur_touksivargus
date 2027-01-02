@@ -30,8 +30,8 @@ export const anisotropy=(level=0)=>ANISO[clamp(Math.floor(Number(level)||0),0,AN
 // grain shows on a gravel, dirt or grass road or path (winter.js road patch, laid at stones metres).
 // B1775: snowSize: how many times larger the map lies under snow, so its ripples keep their size; calm: the metres a
 // pixel spans across the view from which the map fades and where it is gone to its mean; patch: see laidGLSL.
-export const DETAIL={size:512,near:2,far:3,period:60,snowSize:1.9,stones:[1.1,1.7],calm:[.025,.12],
-  patch:{trend:[.19,.115],wave:4.6,even:.72},grass:.46,grit:.42,snow:.12,bump:.7,trodden:.28,gravel:.9}
+export const DETAIL={size:512,near:3,far:5,period:60,snowSize:1.25,stones:[1.1,1.7],calm:[.025,.12],
+  patch:{trend:[.19,.115],wave:4.6,even:.72},grass:.72,grit:.42,snow:.12,bump:.7,trodden:.28,gravel:.9}
 
 // B1646 (rob): "our pavements are asphalted; wider ones are split in two, for bikes and for people; paved are the old
 // town and the pedestrian streets", and the old towns (Tallinn, Tartu, Pärnu, Viljandi) have cobblestones. So a
@@ -203,10 +203,12 @@ export function noise(u,v,cells,seed){
   const a=hash(i,j,cells,seed),b=hash(i+1,j,cells,seed),c=hash(i,j+1,cells,seed),d=hash(i+1,j+1,cells,seed)
   return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy
 }
+// The needles and old leaves on a forest's floor, linear (B2455).
+export const LITTER=[.17,.115,.055]
 export const GRASS_SPREAD=.18,GRIT_SPREAD=.16
 // B2455 (rob: "the textures are poor too"): the map was made of soft noise alone, so the lawn was green blots however sharp the picture. Now it
 // is drawn: tufts of blades, each a tapering stroke from its dark root to its pale tip, and gravel of single stones.
-// grass: tufts a side, blades in each, their length (texels of a 512 map, 4 mm each where it is laid over DETAIL.near metres) and the width at the root;
+// grass: tufts a side, blades in each, their length (texels of a 512 map, 6 mm each where it is laid over DETAIL.near metres) and the width at the root;
 // grit: stones a side in the large and the small layer.
 export const DRAWN={tufts:30,blades:[6,11],long:[13,34],wide:3.2,stones:[26,58]}
 // Something drawn is the same every time: a small generator of its own.

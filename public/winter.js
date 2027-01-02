@@ -10,7 +10,7 @@ import {CREASE} from './contact-rules.js'
 import {detail} from './ground-detail.js'
 import {cobbleGLSL} from './cobble-rules.js'
 import {reliefOn} from './relief.js'
-import {DETAIL,PAVING,PAVEMENT,SPLIT,COBBLES,KERB_LOOK,SNOW,pulseGLSL,laidGLSL} from './ground-detail-rules.js'
+import {DETAIL,LITTER,PAVING,PAVEMENT,SPLIT,COBBLES,KERB_LOOK,SNOW,pulseGLSL,laidGLSL} from './ground-detail-rules.js'
 import {LAWN} from './landcover-rules.js'
 import {PAINT,groundLook} from './ground-paint-rules.js'
 import {EDGE,TRACK,WASH,track,glslKinds,glsl as gravelGLSL} from './gravel-rules.js'
@@ -99,6 +99,8 @@ const patches={
       // B1573: the photo's olive grass turns a fresh green in two tones, light and dark patches a few metres across;
       // sand (too much blue), bare soil and roofs (too much red) and grey paving keep their colour.
       float veg=${photo?'smoothstep(0.,.03,diffuseColor.g-max(diffuseColor.r*.82,diffuseColor.b*2.2))':`smoothstep(.86,.95,diffuseColor.g/max(diffuseColor.r,.001))*(1.-smoothstep(.6,.85,diffuseColor.b/max(diffuseColor.g,.001)))`};
+      // wood: the deeper green of a forest's floor (landcover-rules.js WOODLAND), where needles and old leaves lie between the moss.
+      float wood=${photo?'0.':'smoothstep(1.8,2.,diffuseColor.g/max(diffuseColor.r,.001))*(1.-smoothstep(.6,.85,diffuseColor.b/max(diffuseColor.g,.001)))'};
       // B2455: on the painted ground blades stand where it is green or the yellow of a field, stones lie on sand, soil and yards.
       float slow=slushNoise(vSnowAt.xz*.15),tuft=slow*.65+slushNoise(vSnowAt.xz*.7)*.35;
       // B1712: in the lawn's hue (landcover-rules.js LAWN, its linear colour over its lightness). B1714: the painted
@@ -115,8 +117,9 @@ const patches={
       vec4 gd=laid(vDetailAt,gPatch.x,${F(DETAIL.near)}*gSize,gX,gY)*gPatch.z+laid(vDetailAt,gPatch.y,${F(DETAIL.far)}*gSize,gX,gY)*(1.-gPatch.z);
       // From a roof or a plane the clumps go to their mean before any of them could be counted.
       gd*=evened(gPatch.z)*(1.-smoothstep(${DETAIL.calm.map(F).join(',')},min(length(dFdx(vSnowAt.xz)),length(dFdy(vSnowAt.xz)))));
-      float trod=(1.-veg)*(1.-smoothstep(.05,.14,gSat));
-      diffuseColor.rgb*=1.+2.*(1.-uSnow)*mix(vec3(${F(DETAIL.grit)}*gd.g),${F(DETAIL.grass)}*gd.r*vec3(1.12,1.,.7),veg);
+      float litter=wood*(1.-uSnow)*smoothstep(.5,.62,slushNoise(vSnowAt.xz*.9+7.)*.55+tuft*.45+.35*gd.g),trod=(1.-veg)*(1.-smoothstep(.05,.14,gSat));
+      diffuseColor.rgb*=1.+2.*(1.-uSnow)*mix(vec3(${F(DETAIL.grit)}*gd.g),${F(DETAIL.grass)}*gd.r*vec3(1.12,1.,.7),veg*(1.-.6*wood));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${LITTER.map(F).join(',')})*(1.+1.5*gd.g)*(.85+.3*slow),litter*.72);
       float lum=dot(diffuseColor.rgb,vec3(.3,.59,.11));
       vec3 snowLies=snowWhite*(.86+.3*lum+.06*slushNoise(vSnowAt.xz*.35))*(1.+${F(4*DETAIL.snow)}*(gd.b+gd.a)); // (its slopes: the side towards the light is the paler)
       snowLies*=1.-${F(DETAIL.trodden)}*trod*(.7+.6*slushNoise(vSnowAt.xz*.6+3.));
