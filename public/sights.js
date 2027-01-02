@@ -60,12 +60,14 @@ onSnap.add(shot=>{
   const all=judged(),got=all.filter(([,no])=>!no).slice(0,4)
   if(!got.length){const miss=all.find(([s,no])=>no!=='out'&&!has.has(s.id)&&meant(s));return miss&&miss[0].name+': '+R.why[miss[1]].toLowerCase()+'.'}
   waiting.clear()
-  for(const [s] of got){
+  // One's picture of a place is replaced only by one that was aimed at it, not by its being somewhere behind another.
+  const keeps=s=>!has.has(s.id)||!memory.has(s.id)||meant(s)
+  for(const [s] of got)if(keeps(s)){
     const y=(floor(s.x,s.z)||0)+(s.h+(s.low||0))/2;mid.set(s.x,y,s.z);const d=mid.distanceTo(camera.position);mid.project(camera)
     waiting.set(s.id,{shot,x:mid.x*.5+.5,y:.5-mid.y*.5,high:Math.min(1,R.sizeOf(s)/(2*d*Math.tan(camera.fov*Math.PI/360)))})
   }
   net.send({nature:{o:'snap',ids:got.map(([s])=>s.id)}})
-  return got.map(([s])=>s.name).join(', ')+(got.every(([s])=>has.has(s.id))?' · uus pilt kogusse':'')
+  return got.map(([s])=>s.name).join(', ')+(got.every(([s])=>has.has(s.id))&&got.some(([s])=>keeps(s))?' · uus pilt kogusse':'')
 })
 function hear(m){
   if(m.sights){

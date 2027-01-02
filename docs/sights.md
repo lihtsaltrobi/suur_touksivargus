@@ -3,7 +3,7 @@
 No place has its name in the air ([labels.md](labels.md)). The known ones are on the map, and a picture of one goes into the player's Pildikogu.
 
 - **`public/sight-rules.js`** is the list and the judging, pure. A place: `id`, county (Tallinn is a chapter of its own), name, a true and dry line of at
-  most 90 signs, its middle, height and half breadth, `low` when it stands on a roof. `farOf()` says from how far it may be taken: a tenth of the picture's height at the
+  most 90 signs, its middle, height and half breadth, `low` when it stands on a roof, `far` when it is made of small things and only seen from near. `farOf()` says from how far it may be taken: a tenth of the picture's height at the
   game's own angle, and not past 300 m. A mission that needs a known place takes it from here (`sightOf(id)`).
 - **`missed(s,cam,ground,walls,height)`** answers null or why not: `near` (one stands in it), `out`, `far`, `small`, `hidden`. Twelve points of the place are
   looked at; at least five have to be in the picture and two fifths of those behind no house and no hill. From the air counts too.

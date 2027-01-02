@@ -57,6 +57,8 @@ test('behind a house it is hidden; a house at its foot, its own walls and a low 
   assert.equal(R.missed(church,cam,0,[solid(0,70,60,10,25)]),'hidden')
   assert.equal(R.missed(church,cam,0,[solid(0,30,60,8,7)]),null,'only its foot is hidden')
   assert.equal(R.missed(church,cam,0,[solid(0,0,20,24,60)]),null,'its own walls')
+  assert.equal(R.missed(church,cam,0,[solid(0,70,60,10,13)]),'hidden','a spire over the roof of a house is not a church')
+  assert.equal(R.missed({...church,r:3},cam,0,[solid(0,30,60,8,12)]),null,'a slender tower over one is')
   assert.equal(R.missed(church,cam,0,[solid(0,86,60,.3,2)]),null,'one looks over a fence')
   assert.equal(R.missed(church,cam,0,[solid(0,70,60,10,40),{...solid(0,70,60,10,40),base:30}].slice(1)),null,'under a bridge')
   assert.equal(R.missed(church,look(0,120,90),0,[solid(0,70,60,10,25)]),null,'from over the roofs')

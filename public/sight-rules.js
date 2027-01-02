@@ -42,7 +42,7 @@ export const sights=[
   S('tahkuna','Hiiumaa','Tahkuna tuletorn',-122698,38037,37,3.6,'Malmist torn Hiiumaa põhjatipus. Kohale tuli laevaga, tükkhaaval.'),
   S('pikkmaja','Hiiumaa','Kärdla Pikk maja',-113704,47940,8,20,'Siin elasid kalevivabriku direktorid. Maja on tõesti pikk.'),
   S('suuremoisa','Hiiumaa','Suuremõisa loss',-102526.7,63050,16,20,'Kunagi kutsuti siia ballile, hiljem tundi: lossis on olnud kool.'),
-  S('ristimagi','Hiiumaa','Ristimägi',-119290,47181,3,10,'Esimest korda Hiiumaal? Siis jäta siia omatehtud rist.'),
+  S('ristimagi','Hiiumaa','Ristimägi',-119290,47181,3,10,'Esimest korda Hiiumaal? Siis jäta siia omatehtud rist.',{far:45}),
   S('leiger','Hiiumaa','Leiger',-109131,71891,3,2,'Hiidlaste hiid ja Suure Tõllu sugulane. Kive jätkus mõlemale.'),
   S('kassari','Hiiumaa','Kassari kabel',-107276.5,69644,10,8,'Ainus roogkatusega kivikirik, mis Eestis veel tööl käib.'),
 
@@ -133,7 +133,8 @@ export const total=sights.length
 const PART=.1,FOV=59,HAZE=300,tanOf=fov=>Math.tan(fov*Math.PI/360)
 const tallOf=s=>s.h-(s.low||0)
 export const sizeOf=s=>Math.max(tallOf(s),s.r)
-export const farOf=s=>Math.min(HAZE,Math.round(sizeOf(s)/(2*PART*tanOf(FOV))))+Math.round(s.r)
+// far: of its own where the things are small, as crosses in a wood.
+export const farOf=s=>s.far||Math.min(HAZE,Math.round(sizeOf(s)/(2*PART*tanOf(FOV))))+Math.round(s.r)
 
 // ---- Is it in the picture? cam: {x,y,z, fx,fy,fz (where it looks, a unit), fov (degrees, up and down), aspect}; y: the ground under the sight;
 // walls: what may hide it (shapes.js solids, tops over the sea); ground(x,z): the land's height, or nothing. Answers null, or why not:
@@ -150,15 +151,17 @@ export function missed(s,cam,y,walls=[],ground=null){
   if(size<PART)return 'small'
   // Twelve points of it: four heights, and the middle and both sides of each.
   const sx=-dz/(flat||1)*s.r*.6,sz=dx/(flat||1)*s.r*.6
-  let seen=0,open=0
+  let seen=0,open=0,body=0,bare=0
   const near=walls.filter(w=>!own(s,w))
   for(const f of [.15,.45,.75,.97])for(const k of [0,-1,1]){
     const q={x:s.x+sx*k,y:y+(s.low||0)+tallOf(s)*f,z:s.z+sz*k}
     if(!see(q))continue
-    seen++
-    if(!blocked(cam,q,near,s)&&!(ground&&under(cam,q,ground,s.r)))open++
+    seen++;if(f<.5)body++
+    if(!blocked(cam,q,near,s)&&!(ground&&under(cam,q,ground,s.r))){open++;if(f<.5)bare++}
   }
   if(seen<5)return 'out'
+  // Of a broad one, as a church, something of the lower half too: beside its spire the upper points are sky, and a spire over a roof is not a church.
+  if(s.r>tallOf(s)*.3&&body>2&&bare<2)return 'hidden'
   return open<seen*.4?'hidden':null
 }
 // A wall of the sight itself hides nothing of it: one whose middle is within its breadth.
