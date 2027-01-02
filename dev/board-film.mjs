@@ -34,7 +34,7 @@ try{
       Object.assign(g.p,{x:p.x,z:p.z,a:p.a,ride:''})},[id,type,q,parseInt(o.paint,16),o.kind,o.crush?o.crush.split(',').map(Number):[],{...at(s*stand[0],stand[1]),a:s*(o.from==='far'?-1:1)*Math.PI/2}])
     if(two)await two.page.evaluate(p=>Object.assign(g.p,p),at(where[0]*1.5,where[1]*1.5))
     if(where)await eye.page.evaluate(([cam,mid])=>{const y=g.floor(cam.x,cam.z)+cam.h,ty=g.floor(mid.x,mid.z)+.85,yaw=Math.atan2(-(mid.x-cam.x),-(mid.z-cam.z)),pitch=Math.atan2(y-ty,Math.hypot(mid.x-cam.x,mid.z-cam.z))
-      window.__aim=()=>{g.camera.position.set(cam.x,y,cam.z);g.camera.rotation.set(-pitch,yaw,0,'YXZ')};if(!window.__aims){window.__aims=true;g.onFrame(502.1,()=>__aim());g.onFrame(505.9,()=>__aim())}},[{...at(where[0],where[1]),h:where[2]},at(s*.5,.1)])
+      window.__aim=()=>{g.camera.position.set(cam.x,y,cam.z);g.camera.rotation.set(-pitch,yaw,0,'YXZ')};if(!window.__aims){window.__aims=true;g.onFrame(502.1,()=>__aim());g.onFrame(505.9,()=>__aim());g.onFrame(598,()=>__aim())}},[{...at(where[0],where[1]),h:where[2]},at(s*.5,.1)])
     if(going)for(const q of [one,two])await q?.page.evaluate(()=>window.__pc.on=true)
     for(let i=0;i<60;i++){await wait(150);if(going)for(const q of [one,two])await q?.page.evaluate(ms=>window.__pc.step(ms),50);if(await eye.page.evaluate(id=>!!g.G.parked.get(id)?.children.length,id))break}
     await eye.film()

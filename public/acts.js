@@ -15,6 +15,7 @@ import {doorSide} from './exit-rules.js'
 import {doorOn,foresee,ahead,hasDoors} from './car-doors.js'
 import {sitOf} from './car-pieces-rules.js'
 import {pane} from './glass-rules.js'
+import {clearGlass} from './clear-glass.js'
 import {drawable} from './precompile.js'
 import {renderer} from './game.js'
 
@@ -94,11 +95,12 @@ export function doorAt(o,q,side,rear=null){
   let leaf=null
   return {swing(u){if(u>.002||leaf)(leaf??=carDoor(o,q,side,rear??undefined)).swing(u)},end(){if(leaf)dispose(leaf.g);leaf=null}}
 }
+let clearPane=null
 export function soonOpen(o,q){
   foresee(o,coachOf(q)||q.ride,doorFor(q))
-  // A car in somebody's hands is drawn by itself, a parked one (arrival-fade.js) or one of the traffic otherwise: that program is made now,
-  // or the car would be gone from the picture just as they get in.
-  const pairs=[];o.traverse(m=>{if(m.isMesh&&m.material?.isMaterial)pairs.push([m,m.material.like||m.material])});if(renderer)drawable(pairs)
+  // A car in somebody's hands is drawn by itself, a parked one (arrival-fade.js) or one of the traffic otherwise, and the pane of an open door is
+  // clear: those programs are made now, or the whole car would be gone from the picture until they are there, just as they get in.
+  clearPane??=new T.Mesh(new T.PlaneGeometry(1,1),clearGlass(true));const pairs=[[clearPane,clearPane.material]];o.traverse(m=>{if(m.isMesh&&m.material?.isMaterial)pairs.push([m,m.material.like||m.material])});if(renderer)drawable(pairs)
 }
 // Somebody sits: the legs before them, the hands at the wheel or on their knees.
 export function seated(f,u,hands=1.15){
