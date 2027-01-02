@@ -27,7 +27,7 @@ export const sights=[
   S('kumu','Tallinn','Kumu',3521,209,28,45,'Kunst elab paekaldas. Väljast ei arvakski, kui palju seda on.'),
   S('laulukaar','Tallinn','Laululava',4088,-733,26,36,'Siin laulavad kümned tuhanded. Vale noodi võttis alati naaber.'),
   S('vaateratas','Tallinn','T1 vaateratas',3334.5,1571.3,76,19,'Vaateratas kaubamaja katusel. Allahindlust sealt ei paista.',{low:36}),
-  S('viruhotell','Tallinn','Hotell Viru',1194,238,74,20,'Liftis oli 22 korrust. 23. korrusel istus KGB ja kuulas.'),
+  S('viruhotell','Tallinn','Hotell Viru',1173.5,202.5,68,22,'Liftis oli 22 korrust. 23. korrusel istus KGB ja kuulas.'),
   S('sutlepa','Tallinn','Sutlepa kabel',-5344.3,451.1,8,8,'Puukabel, mis kolis Läänemaalt linna. Nagu paljud.'),
 
   S('keila','Harjumaa','Keila kirik',-17189,14706,49,18,'Põhja-Eesti suurim keskaegne maakirik. Linn kasvas ümber.'),
@@ -104,7 +104,7 @@ export const sights=[
   S('tartujaani','Tartumaa','Tartu Jaani kirik',117412,114607,57,17,'Siin on ligi tuhat savikuju. Igaühel oma nägu, nagu bussis.'),
   S('peetri','Tartumaa','Tartu Peetri kirik',117872,113735,56,17,'Siin lähedal peeti 1869 esimene üldlaulupidu. Kajab siiani.'),
   S('kaarsild','Tartumaa','Kaarsild',117755.3,114803.5,9,30,'Kaarest üle ronida ei tohi. Tudengid õpivad seda esimesena.'),
-  S('erm','Tartumaa','Eesti Rahva Muuseum',118750,113155,15,35,'Katus kasvab välja vanast lennurajast. Õhku ta ei tõuse.'),
+  S('erm','Tartumaa','Eesti Rahva Muuseum',118750,113155,15,35,'Katus kasvab välja vanast lennurajast. Õhku ta ei tõuse.',{wide:200}),
   S('alatskivi','Tartumaa','Alatskivi loss',140830,88577,36,25,'Eeskujuks Balmorali loss Šotimaal. Kuninganna ei ole kurtnud.'),
 
   S('valga','Valgamaa','Valga Jaani kirik',79160,183472,40,16,'Ovaalne kirik. Nurka siin kedagi panna ei saa.'),
@@ -159,14 +159,14 @@ export function missed(s,cam,y,walls=[],ground=null){
     if(!blocked(cam,q,near,s)&&!(ground&&under(cam,q,ground,s.r))){open++;if(f<.5)bare++}
   }
   if(seen<5)return 'out'
-  // Of all but a lone tower something of the lower half too: beside a spire the upper points are sky, and a spire over a roof is not a church.
-  if(s.r>=9&&body>2&&bare<2)return 'hidden'
+  // Of all but a lone tower something of the lower third too: beside a spire the upper points are sky, and a spire over a roof is not a church.
+  if(s.r>=9&&body>2&&!bare)return 'hidden'
   return open<seen*.4?'hidden':null
 }
-// A wall of the sight itself hides nothing of it: one whose middle is within its breadth.
+// A wall of the sight itself hides nothing of it: one whose middle is within its breadth, or wide for a building far longer than what one aims at; or one it stands in, as the hotel in its shopping centre.
 function own(s,w){
   const x=w.line?(w.minX+w.maxX)/2:w.x,z=w.line?(w.minZ+w.maxZ)/2:w.z
-  return Math.hypot(x-s.x,z-s.z)<s.r+1
+  return Math.hypot(x-s.x,z-s.z)<(s.wide||s.r+1)||!!w.line&&inside(w,s.x,s.z,0)
 }
 const ROOF=12 // no pitched roof goes higher over its eaves
 // Whether a wall or the roof on it stands in the straight line to q, up to where the sight itself begins.

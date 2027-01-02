@@ -6,7 +6,8 @@ No place has its name in the air ([labels.md](labels.md)). The known ones are on
   most 90 signs, its middle, height and half breadth, `low` when it stands on a roof, `far` when it is made of small things and only seen from near. `farOf()` says from how far it may be taken: a tenth of the picture's height at the
   game's own angle, and not past 300 m. A mission that needs a known place takes it from here (`sightOf(id)`).
 - **`missed(s,cam,ground,walls,height)`** answers null or why not: `near` (one stands in it), `out`, `far`, `small`, `hidden`. Twelve points of the place are
-  looked at; at least five have to be in the picture and two fifths of those behind no house and no hill. From the air counts too.
+  looked at; at least five have to be in the picture and two fifths of those behind no house and no hill. Of all but a lone tower
+  something of the lower third too: a spire over a roof is not a church. Roofs hide as well, trees and cars do not. From the air counts too.
 - **`public/sights.js`** judges when the phone's camera takes a picture (`onSnap` of `snaps.js`) and tells the server the ids, never the picture. The
   picture stays in this browser (IndexedDB `vaated`, 320 × 240, the newest 120). On another device the place is there without it.
 - **`server/sights.mjs`** looks at the player's own position and pays once for each place and identity: €5 to €15 (`pay()`), and €5 more once for each rare
