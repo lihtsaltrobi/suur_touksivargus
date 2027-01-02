@@ -32,7 +32,7 @@ const name=(x,z)=>{
 const where=q=>{const k=Math.round(q.x)+', '+Math.round(q.z);if(!places.has(k))places.set(k,name(q.x,q.z)+' ('+k+')');return places.get(k)}
 const rooms={}
 for(const id of readdirSync(new URL('public/plugins',root))){const m=(await import('../public/plugins/'+id+'/index.js')).manifest;rooms[id]={...local(...m.at),label:m.name}}
-const most=4
+const most=3
 function at(e){
   const list=e.plugin?[rooms[e.plugin]]:[].concat(e.at||[])
   if(!list.length||!list[0])return ''

@@ -13,6 +13,7 @@
 //     app    the page of the phone that is open
 //     paid   the reason of an earning   deed  of a deed       went, did  what the statistics already count (travel-rules.js)
 // Pure: loaded when the page is opened or the game has been on for a while (tried.js), never with the game's start.
+import {sights} from './sight-rules.js'
 import {quay,aegna} from './boat-rules.js'
 import {berths} from './ferry-rules.js'
 import {gates} from './ice-road-rules.js'
@@ -288,6 +289,8 @@ export const things=[
     steps:['Tule hommikul kontori ette.','Nooguta kaasa või räägi ise ({E}).'],docs:[],files:['standup.js','standup-rules.js'],tried:{press:['Noogutad kaasa','Räägi koosolekul ka ise']}},
   {id:'liit',group:'linn',title:'Tõukside Liit',line:'Kontor, kus load liiguvad kiiremini, kui keegi neid õlitab.',needs:'raha',plugin:'touksiliit',
     steps:['Mine Tõukside Liidu kontorisse ({E}).','Küsi luba või õlita asja ({E}).'],docs:[],files:['plugins/touksiliit/index.js','plugins/touksiliit/rules.js'],tried:{room:'touksiliit'}},
+  {id:'pildikogu',group:'linn',title:'Pildikogu',line:'Kuulsad kohad kuulsast nurgast. Täis maakond annab tiitli.',at:sights.map(s=>({x:s.x,z:s.z,label:s.name})),
+    steps:['Sõida koha juurde. Kaardil on kaamera märk.','Ava telefonis Kaamera ja tee pilt nii, et koht on tervelt näha.','Uus koht läheb Pildikokku ja maksab.'],docs:['docs/sights.md'],files:['sights.js','sight-rules.js','sight-book.js','sight-mark.js'],tried:{sent:['nature.o=snap']}},
   {id:'kaevandus',group:'linn',title:'Kaevandusrong',line:'Estonia kaevanduses sõidetakse maa all. Kiiver on peas.',plugin:'kaevandus',
     steps:['Sõida Jõhvist tööstusbussiga kaevandusse.','Mine liftiga alla ({E}).'],docs:[],files:['plugins/kaevandus/index.js','idavirumaa.js','idavirumaa-rules.js'],tried:{room:'kaevandus'}},
   {id:'avastaja',group:'linn',title:'Avasta Eesti asulad',line:'Iga linn ja küla, kus käid, jääb kaardile sinu nimele.',steps:['Sõida mõnda uude kohta.','Vaata telefonist Avastajat: seal on märgid ja linnad.'],docs:['docs/explorer.md'],files:['explorer.js','explorer-rules.js','town-lore.js'],tried:{app:'explorer'}},

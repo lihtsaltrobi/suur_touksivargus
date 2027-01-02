@@ -136,7 +136,7 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
   Kood: errand.js errand-rules.js office-errand.js. Loe: jobs.md.
 - **Programmeerija.** Lahenda kontoris arvuti taga tööpileteid. Kus: Industry62, Tallinn (1, -3). Mine Industry62 majja. Sõida liftiga 3. korrusele arvuti taha. Võta tööpilet ja lahenda see. Tasu: €5–€32 pilet.
   Kood: desk.js desk-rules.js office-desk.js ja desk-pose.js. Loe: jobs.md.
-- **Kalapüük.** Püüa kala merest, jõest või järvest üle Eesti ja täida raamat. Kus: Šnelli tiik, Tallinn (93, 70); Linnahalli kai, Tallinn (1452, -1201); Emajõgi, Tartu, Tartu, Tartumaa (117715, 114740); Peipsi järv, Mustvee, Mustvee, Jõgevamaa (128612, 62405) ja veel 8. Mine paadisilla, kai või kalda servale. Hoia ja lase lahti: õng lendab märgi peale. Vaata korki ja tõmba kohe, kui kala võtab. Suur kala: keri, ja kui ta jookseb, anna järele. Tasu: €1–€8 kala.
+- **Kalapüük.** Püüa kala merest, jõest või järvest üle Eesti ja täida raamat. Kus: Šnelli tiik, Tallinn (93, 70); Linnahalli kai, Tallinn (1452, -1201); Emajõgi, Tartu, Tartu, Tartumaa (117715, 114740) ja veel 9. Mine paadisilla, kai või kalda servale. Hoia ja lase lahti: õng lendab märgi peale. Vaata korki ja tõmba kohe, kui kala võtab. Suur kala: keri, ja kui ta jookseb, anna järele. Tasu: €1–€8 kala.
   Kood: city-fishing.js fishing.js fish-rules.js fish-book.js. Loe: fishing.md.
 - **Linnuvaatlus.** Leia linnud üle Eesti, vaata kiikriga ja täida raamat. Kus: Linnusilma Selts, Tartu, Tartumaa (116831, 114793). Mine Linnusilma Seltsi Tartus ja osta raamat. Küsi vihjet või leia lind ise. Tõsta kiikar ja hoia lindu hetk pildis. Too täis raamat seltsi ja võta auhind. Tasu: €4–€25 uus lind.
   Kood: birds.js birds-rules.js nature-book.js ja birds-art.js. Loe: nature.md.
@@ -146,7 +146,7 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
   Kood: plate-hunt.js plates.js ja plate-hunt-rules.js. Loe: jobs.md.
 - **Abitöö külas.** Aita kohalikku mõne väikse asjaga. Mine hüüumärgiga postini. Räägi abivajajaga. Tee töö ära. Mine tagasi abivajaja juurde. Tasu: €4–€8.
   Kood: chores.js chores-rules.js chores-folk.js ja chores-art.js. Loe: chores.md.
-- **Sõida kaardilugejaga.** Vii närviline Kaardi-Heldur tervelt kohale. Kus: Pirita tee, Tallinn (3825, -1030); Sõpruse pst, Tallinn (-3160, 4519); Akadeemia tee, Tallinn (-3851, 4660); Haanja tee, Rebäse küla, Võrumaa (136633, 188098). Kutsu telefonist Kaardi-Heldur autosse ja sõida stardi juurde. Peatu ja alusta sõitu, siis kuula teda. Vaja: autot. Tasu: €5–€20.
+- **Sõida kaardilugejaga.** Vii närviline Kaardi-Heldur tervelt kohale. Kus: Pirita tee, Tallinn (3825, -1030); Sõpruse pst, Tallinn (-3160, 4519); Akadeemia tee, Tallinn (-3851, 4660) ja veel 1. Kutsu telefonist Kaardi-Heldur autosse ja sõida stardi juurde. Peatu ja alusta sõitu, siis kuula teda. Vaja: autot. Tasu: €5–€20.
   Kood: codriver.js codriver-rules.js codriver-lines.js ja codriver-art.js. Loe: jobs.md.
 - **Põllumees.** Kasvata Lapitalus köögivilju ja müü need turul. Kus: Lapitalu, Kiili alev, Harjumaa (6650, 13990). Sõida Kiili valda Lapitallu. Võta vaba põllulapp. Vaja: aega, kuni saak valmib. Tasu: €2–€12 tk.
   Kood: farm.js farm-rules.js farm-trade.js farm-animals.js ja farm-*.js. Loe: jobs.md.
@@ -154,7 +154,7 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
   Kood: turniir.js turniir-rules.js ja turniir-*.js. Loe: jobs.md.
 - **Kevadtuli.** Too kevadtulele puid ja tantsi ringis. Kus: Stroomi rand, Tallinn (-2814, -470). Mine Stroomi randa lõkkeplatsile. Vii riidast sületäis puid lõkke juurde. Kui lõke põleb, tantsi ringis kaasa. Tasu: €6–€23 lõke.
   Kood: kevadtuli.js kevadtuli-rules.js ja kevadtuli-art.js. Loe: jobs.md.
-- **Saarte tööd.** Igal suuremal saarel vajab keegi abi. Kus: Saaremaa: Linnuse tõrvikud, Kuressaare, Saaremaa (-130945, 131921); Saaremaa: Tuulikud tuulde, Angla küla, Saaremaa (-117379, 101003); Muhu: Kiviaia auk, Koguva küla, Saaremaa (-94822, 93574); Hiiumaa: Kõpu tuli, Mägipe küla, Hiiumaa (-145378, 57063) ja veel 2. Sõida praamiga saarele ja räägi abi otsijaga. Tee töö ära. Tasu: €9, pikem sõit kuni €250.
+- **Saarte tööd.** Igal suuremal saarel vajab keegi abi. Kus: Saaremaa: Linnuse tõrvikud, Kuressaare, Saaremaa (-130945, 131921); Saaremaa: Tuulikud tuulde, Angla küla, Saaremaa (-117379, 101003); Muhu: Kiviaia auk, Koguva küla, Saaremaa (-94822, 93574) ja veel 3. Sõida praamiga saarele ja räägi abi otsijaga. Tee töö ära. Tasu: €9, pikem sõit kuni €250.
   Kood: island-work.js island-work-rules.js. Loe: jobs.md.
 - **Rekkajuht.** Vea haagisega koormaid üle Eesti. Tagurdada tuleb ka. Kus: Muuga Meretagune, Muuga küla, Harjumaa (12459, -6069). Võta Otse ja Edasi Mallelt või telefoni äpist Veod vedu. Tagurda haagise alla. Ühenda voolikud, keri jalad üles, vaata tuled üle. Vii koorem sihtkoha laadimissillale. Tasu: €41–€106 vedu.
   Kood: haul.js haul-rules.js haul-app.js haul-life.js ja haul-*.js. Loe: jobs.md.
@@ -210,9 +210,9 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
   Kood: busride.js stop-times.js transit-play.js conductor.js ja busride-rules.js.
 - **Võta buss üle.** Mine peatuses seisva bussi esiukse juurde. Hoia E all, kuni juht on väljas. Roolis avab L uksed.
   Kood: bus-take.js bus-take-rules.js buses.js. Loe: driving.md.
-- **Rongisõit.** Kus: Balti jaam, Tallinn (148, -202); Tartu, Tartumaa (116662, 115638); Narva, Ida-Virumaa (196938, 557); Viljandi, Viljandimaa (50443, 119554) ja veel 116. Mine perroonile. K kerib järgmise rongini. Uste avanedes vajuta E. Sees: T valib jaama, K kerib kohale.
+- **Rongisõit.** Kus: Balti jaam, Tallinn (148, -202); Tartu, Tartumaa (116662, 115638); Narva, Ida-Virumaa (196938, 557) ja veel 117. Mine perroonile. K kerib järgmise rongini. Uste avanedes vajuta E. Sees: T valib jaama, K kerib kohale.
   Kood: trainride.js rail-wait.js rail.js trains.js ja trainride-*.js.
-- **Kaugbuss.** Kus: Tallinna bussijaam, Tallinn (2248, 1223); Tartu bussijaam, Tartu, Tartumaa (118134, 115073); Pärnu bussijaam, Pärnu, Pärnumaa (-12124, 117361); Narva bussijaam, Narva, Ida-Virumaa (196842, 461) ja veel 3. Mine bussijaama perroonile. Uste avanedes vajuta E. Sees: K kerib, kohvimasin on ukse juures.
+- **Kaugbuss.** Kus: Tallinna bussijaam, Tallinn (2248, 1223); Tartu bussijaam, Tartu, Tartumaa (118134, 115073); Pärnu bussijaam, Pärnu, Pärnumaa (-12124, 117361) ja veel 4. Mine bussijaama perroonile. Uste avanedes vajuta E. Sees: K kerib, kohvimasin on ukse juures.
   Kood: coach.js coach-inside.js coach-rules.js busstation.js busstation-hall.js ja coach-*.js. Loe: README B1039.
 - **Takso kohale.** Ava telefonis Takso ja vali, kuhu sõita. Oota autot ja istu peale (E). Sõidu ajal kerib K kohale.
   Kood: taxi.js taxi-phone.js taxi-road.js. Loe: README B1460.
@@ -220,13 +220,13 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
   Kood: turbo-rules.js turbo-art.js rides.js. Loe: README B1273.
 - **Uued rehvid.** Kus: Jasperi töökoda, Tallinn (-2956, 2229). Sõida autoga Jasperi töökoja ette. Vajuta U ja vali rehvid. Vaja: auto.
   Kood: tyre-service.js tyre-rules.js jasper-rules.js. Loe: README B2291.
-- **ATV.** Kus: Pirita rand, Tallinn (5196, -3490); Stroomi rand, Tallinn (-2849, -468); Pärnu rand, Pärnu, Pärnumaa (-12484, 118692); Nõmme spordikeskus, Tallinn (-4557, 5505) ja veel 1. Leia ATV rannast, metsast või taluõuest. Vajuta E ja hoia kõvasti kinni.
+- **ATV.** Kus: Pirita rand, Tallinn (5196, -3490); Stroomi rand, Tallinn (-2849, -468); Pärnu rand, Pärnu, Pärnumaa (-12484, 118692) ja veel 2. Leia ATV rannast, metsast või taluõuest. Vajuta E ja hoia kõvasti kinni.
   Kood: quad.js quad-rules.js quad-art.js. Loe: README B1448.
 - **Traktor ja põllutöö.** Leia taluõuest traktor ja istu sisse (E). Tagurda haagise või adra ette. Vali „Haagi külge“ (E).
   Kood: farm-machines.js farm-machines-rules.js farm-yard.js ja farm-machines-art.js. Loe: README B1563.
-- **Ratsutamine.** Kus: Niitvälja, Lehola küla, Harjumaa (-23544, 16536); Arma ratsatalu, Rutja küla, Lääne-Virumaa (92805, -14314); Kuusekännu ratsatalu, Loobu küla, Lääne-Virumaa (68318, -1888); Tori hobusekasvandus, Tori alevik, Pärnumaa (5764, 106656). Leia saduldatud hobune ratsatalust või karjast. Mine kõrvale ja vajuta E. Shift paneb galopeerima, Space hüppab.
+- **Ratsutamine.** Kus: Niitvälja, Lehola küla, Harjumaa (-23544, 16536); Arma ratsatalu, Rutja küla, Lääne-Virumaa (92805, -14314); Kuusekännu ratsatalu, Loobu küla, Lääne-Virumaa (68318, -1888) ja veel 1. Leia saduldatud hobune ratsatalust või karjast. Mine kõrvale ja vajuta E. Shift paneb galopeerima, Space hüppab.
   Kood: riding.js riding-rules.js herds.js herd-rules.js. Loe: README B1800.
-- **Külgkorviga Kihnus.** Kus: Kihnu, Lemsi küla, Pärnumaa (-40903, 144550); Kihnu, Lemsi küla, Pärnumaa (-42664, 145618); Kihnu, Lemsi küla, Pärnumaa (-42557, 145564); Kihnu, Rootsiküla, Pärnumaa (-43347, 149649) ja veel 1. Sõida praamiga Kihnu. Otsi külgkorviga mootorratas ja vajuta E.
+- **Külgkorviga Kihnus.** Kus: Kihnu, Lemsi küla, Pärnumaa (-40903, 144550); Kihnu, Lemsi küla, Pärnumaa (-42664, 145618); Kihnu, Lemsi küla, Pärnumaa (-42557, 145564) ja veel 2. Sõida praamiga Kihnu. Otsi külgkorviga mootorratas ja vajuta E.
   Kood: sidecar-rules.js sidecar-art.js cycle.js. Loe: README B2276.
 - **Ülemuse auto.** Kus: Kontori parkla, Tallinn (-18, 10). Mine kontori ette parklasse. Vali „Võta ülemuse auto“ (E). Uuesti tööle saab kümne minuti pärast.
   Kood: bosscar.js bosscar-rules.js employ.js ride-name-rules.js.
@@ -252,9 +252,9 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
 
 ## Merel ja saartel
 
-- **Praamiga saarele.** Kus: Praamisadam · Virtsu, Virtsu alevik, Pärnumaa (-70271, 96300); Praamisadam · Kuivastu, Kuivastu küla, Saaremaa (-76901, 96461); Praamisadam · Rohuküla, Rohuküla, Läänemaa (-74927, 59343); Praamisadam · Heltermaa, Heltermaa küla, Hiiumaa (-96588, 63571) ja veel 4. Hiiumaale ja Vormsile Rohukülast, Saaremaale Virtsust, Kihnu Munalaiust. Osta sadamas pilet putkast või automaadist (E). Oota oma rida. Kui lastakse, mine või sõida rampi mööda peale. K kerib teisele kaldale. Vaja: €3 jala, €10 autoga.
+- **Praamiga saarele.** Kus: Praamisadam · Virtsu, Virtsu alevik, Pärnumaa (-70271, 96300); Praamisadam · Kuivastu, Kuivastu küla, Saaremaa (-76901, 96461); Praamisadam · Rohuküla, Rohuküla, Läänemaa (-74927, 59343) ja veel 5. Hiiumaale ja Vormsile Rohukülast, Saaremaale Virtsust, Kihnu Munalaiust. Osta sadamas pilet putkast või automaadist (E). Oota oma rida. Kui lastakse, mine või sõida rampi mööda peale. K kerib teisele kaldale. Vaja: €3 jala, €10 autoga.
   Kood: ferry.js ferry-rules.js ferry-harbour.js ferry-queue.js ja ferry-*.js. Loe: ferries.md.
-- **Elu praamil.** Kus: Praamisadam · Virtsu, Virtsu alevik, Pärnumaa (-70271, 96300); Praamisadam · Kuivastu, Kuivastu küla, Saaremaa (-76901, 96461); Praamisadam · Rohuküla, Rohuküla, Läänemaa (-74927, 59343); Praamisadam · Heltermaa, Heltermaa küla, Hiiumaa (-96588, 63571) ja veel 4. Sõida praamiga. Käi pardal ringi: reeling, kiiker, pallimeri, kapteni sild. Koputa kaptenisillal ja räägi kapteniga (E).
+- **Elu praamil.** Kus: Praamisadam · Virtsu, Virtsu alevik, Pärnumaa (-70271, 96300); Praamisadam · Kuivastu, Kuivastu küla, Saaremaa (-76901, 96461); Praamisadam · Rohuküla, Rohuküla, Läänemaa (-74927, 59343) ja veel 5. Sõida praamiga. Käi pardal ringi: reeling, kiiker, pallimeri, kapteni sild. Koputa kaptenisillal ja räägi kapteniga (E).
   Kood: ferry-life.js ferry-life-rules.js ferry-life-art.js. Loe: ferries.md.
 - **Jäätee Hiiumaale.** Kus: Jäätee · Rohuküla, Rohuküla, Läänemaa (-74756, 59713); Jäätee · Heltermaa, Heltermaa küla, Hiiumaa (-96519, 63903). Sõida autoga Rohuküla või Heltermaa jäätee väravasse. Kuula valvuri reegleid. Hoia kiirust ja vaata pragusid. Vaja: talv ja avatud jäätee.
   Kood: ice-road.js ice-road-rules.js ice.js ice-rules.js ja ice-road-art.js. Loe: ice-road.md.
@@ -276,7 +276,7 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
   Kood: island-place.js island-art.js. Loe: README B2031.
 - **Allveelaev.** Kus: Allveelaevahall, Tallinn (-225, -1567). Osta telefonis Sõidukid alt allveelaev. Lase see vette tuua ja astu peale (E). Shift sukeldub, Space tõuseb, B avab periskoobi. Vaja: oma allveelaev.
   Kood: sub.js sub-rules.js deep.js sub-crew-rules.js ja sub-*.js. Loe: README B2092.
-- **Vrakid lahe põhjas.** Kus: Vrakk, Tallinn (-700, -3000); Vrakk, mere ääres, lähim Tallinn (150, -2600); Vrakk, mere ääres, lähim Tallinn (1400, -3600); Vrakk, mere ääres, lähim Tallinn (2300, -6200) ja veel 2. Küsi Meremuheumis Arvo Periskoobilt vrakkide raamatut. Sukeldu vraki juurde. Haarats toob leiu üles. Vaja: allveelaev.
+- **Vrakid lahe põhjas.** Kus: Vrakk, Tallinn (-700, -3000); Vrakk, mere ääres, lähim Tallinn (150, -2600); Vrakk, mere ääres, lähim Tallinn (1400, -3600) ja veel 3. Küsi Meremuheumis Arvo Periskoobilt vrakkide raamatut. Sukeldu vraki juurde. Haarats toob leiu üles. Vaja: allveelaev.
   Kood: wreck-rules.js fish-room.js sonar-rules.js ja wreck-art.js. Loe: fishing.md.
 - **Oma paat või jaht.** Kus: Paadikai Märg Varvas, Tallinn (85, -1661). Mine Lennusadama paadikaile. Istu paati ja vaata ringi (E). Proovi või osta (F).
   Kood: boat-quay.js sale-yard.js yacht.js yacht-play.js ja boat-quay-lines.js. Loe: salon.md.
@@ -285,13 +285,13 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
 
 ## Loodus
 
-- **Matkarajad.** Kus: Viru raba õpperada, Kolga alevik, Harjumaa (51272, -3822); Riisa õpperada, Riisa küla, Pärnumaa (15629, 105587); Pääsküla raba matkarada, Tallinn (-2785, 7687); Mustamäe nõlva rada, Tallinn (-2409, 5363) ja veel 3. Mine raja algusesse ja loe rajatahvlit (E). Kõnni rada läbi. Käidud osa jääb meelde. Ära astu laudteelt kõrvale.
+- **Matkarajad.** Kus: Viru raba õpperada, Kolga alevik, Harjumaa (51272, -3822); Riisa õpperada, Riisa küla, Pärnumaa (15629, 105587); Pääsküla raba matkarada, Tallinn (-2785, 7687) ja veel 4. Mine raja algusesse ja loe rajatahvlit (E). Kõnni rada läbi. Käidud osa jääb meelde. Ära astu laudteelt kõrvale.
   Kood: hike.js hike-rules.js hike-list.js hike-ground.js hike-art.js hike-plants.js ja hike-*.js. Loe: hikes.md.
 - **Loomaaed.** Kus: Tallinna loomaaed, Tallinn (-4224, 1441). Osta väravas pilet (E). Vaata plaani ja loe tahvleid. Söötmise ajad on plaanil.
   Kood: zoo.js zoo-rules.js zoo-place.js zoo-build.js ja zoo-*.js. Loe: zoo.md.
 - **Silita kassi.** Leia tänavalt kass või koer. Mine lähedale ja vajuta E.
   Kood: petting.js animals.js.
-- **Oma lemmikloom.** Kus: Varjupaik · Tallinn, Tallinn (-1100, -3451); Varjupaik · Tartu, Tartu, Tartumaa (118974, 113690); Varjupaik · Haapsalu, Vilkla küla, Läänemaa (-64849, 61489); Varjupaik · Pärnu, Pärnu, Pärnumaa (-11141, 115096) ja veel 5. Mine varjupaika (E). Vali tõug, iseloom ja nimi. Jalutama läheb nupuga 7.
+- **Oma lemmikloom.** Kus: Varjupaik · Tallinn, Tallinn (-1100, -3451); Varjupaik · Tartu, Tartu, Tartumaa (118974, 113690); Varjupaik · Haapsalu, Vilkla küla, Läänemaa (-64849, 61489) ja veel 6. Mine varjupaika (E). Vali tõug, iseloom ja nimi. Jalutama läheb nupuga 7.
   Kood: pets.js pet-rules.js.
 - **Krokodill Muki.** Kus: Anne kanali rand, Tartu, Tartumaa (118704, 115138). Mine Tartus Anne kanali randa. Silita Mukit või boat (E). Aeglaselt.
   Kood: anne-beach.js anne-beach-rules.js ja anne-beach-art.js. Loe: README B1785.
@@ -301,14 +301,14 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
   Kood: garden.js garden-rules.js pantry.js.
 - **Puuvill ja kangas.** Kus: Puuvillapõld Toompargis, Tallinn (83, 222). Korja küpsed tupsud (E). Koo viiest tupsust kuuris kangas.
   Kood: cotton.js cotton-rules.js.
-- **Telli ilma.** Kus: Ilmajaam · Altja, Altja küla, Lääne-Virumaa (77575, -17793); Ilmajaam · Dirhami, Dirhami küla / Derhamn, Läänemaa (-70186, 25423); Ilmajaam · Ellamaa, Ellamaa küla, Harjumaa (-30188, 43486); Ilmajaam · Elu (Karja), Karja küla, Saaremaa (-117716, 102365) ja veel 76. Mine ilmajaama masti juurde (E). Vali ilm või aastaaeg. Kõik mängijad näevad seda. Vaja: €15 ilm, €40 aastaaeg.
+- **Telli ilma.** Kus: Ilmajaam · Altja, Altja küla, Lääne-Virumaa (77575, -17793); Ilmajaam · Dirhami, Dirhami küla / Derhamn, Läänemaa (-70186, 25423); Ilmajaam · Ellamaa, Ellamaa küla, Harjumaa (-30188, 43486) ja veel 77. Mine ilmajaama masti juurde (E). Vali ilm või aastaaeg. Kõik mängijad näevad seda. Vaja: €15 ilm, €40 aastaaeg.
   Kood: climate.js weather-station-rules.js weather.js season.js. Loe: README B1727.
 - **Vabaõhumuuseum.** Kus: Eesti Vabaõhumuuseum, Tallinn (-5463, 838). Osta väravas pilet (E). Mine kiigele või Kuie kooli tundi. Kõht täis: Kolu kõrts.
   Kood: vabaohu.js vabaohu-rules.js vabaohu-place.js vabaohu-school.js ja vabaohu-*.js. Loe: open-air-museum.md.
 
 ## Sport
 
-- **Suusad ja lumelaud.** Kus: Nõmme, Tallinn (-3504, 5458); Viimsi, Lubja küla, Harjumaa (5957, -9015); Väike Munamägi, Nüpli küla, Valgamaa (106416, 153326); Kuutsemägi, Arula küla, Valgamaa (95489, 155322) ja veel 1. Laenuta suusad või lumelaud (E). Sõida tõstukiga üles (E). Õhus teevad Q ja F haaret.
+- **Suusad ja lumelaud.** Kus: Nõmme, Tallinn (-3504, 5458); Viimsi, Lubja küla, Harjumaa (5957, -9015); Väike Munamägi, Nüpli küla, Valgamaa (106416, 153326) ja veel 2. Laenuta suusad või lumelaud (E). Sõida tõstukiga üles (E). Õhus teevad Q ja F haaret.
   Kood: slopes.js ski.js ski-hills.js ja slopes-data.js.
 - **Harju tänava liuväli.** Kus: Harju tänava uisulaenutus, Tallinn (512, 346). Laenuta uisud (E). Uisuta ringi. Järsk pööre lõpeb istuli. Vaja: €4, detsember kuni veebruar.
   Kood: rink.js rink-rules.js.
@@ -362,7 +362,7 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
   Kood: prompts.js office-rules.js hair.js. Loe: README B910.
 - **Avalik saun.** Kus: Kalamaja Leililaev, Tallinn (131, -604). Mine Vana-Kalamaja sauna. Viska kerisele leili (E).
   Kood: shops.js shop-rules.js.
-- **Söök tänavalt.** Kus: Pardiburger, Tallinn (84, 59); Burgerikunn, Tallinn (197, -192); Sõõrikusaar, Tallinn (-312, -93); Kringliklubi, Tallinn (-325, -113). Mine poodi või kioski juurde (E). Vali söök. Ampsu võtab F.
+- **Söök tänavalt.** Kus: Pardiburger, Tallinn (84, 59); Burgerikunn, Tallinn (197, -192); Sõõrikusaar, Tallinn (-312, -93) ja veel 1. Mine poodi või kioski juurde (E). Vali söök. Ampsu võtab F.
   Kood: shops.js shop-rules.js snack.js.
 - **Toit kulleriga.** Ava telefonis Toit. Vali söök ja oota kullerit. Kuller annab toidu kätte, ampsu võtab F.
   Kood: foodapp.js couriers.js couriers-rules.js purse.js.
@@ -394,6 +394,8 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
   Kood: standup.js standup-rules.js ja standup-*.js. Loe: README B1908.
 - **Tõukside Liit.** Kus: Tõukside Liit · kontor, Tallinn (1571, 101). Mine Tõukside Liidu kontorisse (E). Küsi luba või õlita asja (E). Vaja: raha.
   Kood: plugins/touksiliit/index.js plugins/touksiliit/rules.js.
+- **Pildikogu.** Kus: Pikk Hermann, Tallinn (154, 368); Tallinna raekoda, Tallinn (643, 162); Oleviste kirik, Tallinn (742, -328) ja veel 95. Sõida koha juurde. Kaardil on kaamera märk. Ava telefonis Kaamera ja tee pilt nii, et koht on tervelt näha. Uus koht läheb Pildikokku ja maksab.
+  Kood: sights.js sight-rules.js sight-book.js sight-mark.js. Loe: sights.md.
 - **Kaevandusrong.** Kus: Väike-Pungerja küla, Ida-Virumaa (152081, 21709). Sõida Jõhvist tööstusbussiga kaevandusse. Mine liftiga alla (E).
   Kood: plugins/kaevandus/index.js idavirumaa.js idavirumaa-rules.js.
 - **Avasta Eesti asulad.** Sõida mõnda uude kohta. Vaata telefonist Avastajat: seal on märgid ja linnad.
@@ -405,7 +407,7 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
   Kood: plugins/home/index.js plugins/home/use.js home-store.js. Loe: README B2077.
 - **Päris kodu.** Kus: Maakler Mõnus, Tallinn (521, 663). Vaata kuulutusi telefonist: Kodud. Lepi aeg kokku ja mine maja ukse ette. Kauple ja osta (E). Vaja: raha.
   Kood: estate.js portal.js portal-rules.js broker-talk.js plugins/maakler/rules.js homelock.js. Loe: luxury-homes.md.
-- **Luksuskodud.** Kus: Villa Tormilind, Tallinn (-902, -3562); Penthouse Pilvepiir, Tallinn (1374, 407); Katlamaja, Tallinn (-1923, -2504); Klindimaja, Tallinn (4426, -1448) ja veel 3. Mine maja juurde ja vaata aknast sisse. Ostmine käib nagu teistel kodudel: telefonis Kodud. Vaja: väga palju raha.
+- **Luksuskodud.** Kus: Villa Tormilind, Tallinn (-902, -3562); Penthouse Pilvepiir, Tallinn (1374, 407); Katlamaja, Tallinn (-1923, -2504) ja veel 4. Mine maja juurde ja vaata aknast sisse. Ostmine käib nagu teistel kodudel: telefonis Kodud. Vaja: väga palju raha.
   Kood: luxury.js luxury-rules.js luxury-room.js ja luxury-*.js. Loe: luxury-homes.md.
 - **Ehita ise maja.** Kus: Ehitusplats, Rapla, Ülejõe küla, Raplamaa (6300, 49281). Võta krunt (E). Raiu metsatukas palke. Ehita vundament, seinad, katus ja aknad. Vaja: €50 ja palgid.
   Kood: build.js build-rules.js grove.js ja build-steps.js.
@@ -449,7 +451,7 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
   Kood: rent.js rent-rules.js rent-room.js rent-page.js ja rent-*.js. Loe: business.md.
 - **Kaubaturg.** Hoia saak või jupp alles, ära müü kohe. Ava telefonis Töö › Firmad › Kaubaturg. Pane hind ja oota.
   Kood: goods.js market-goods-rules.js. Loe: market.md.
-- **Töötukassa.** Kus: Töötukassa · Tallinn, Tallinn (2598, 1363); Töötukassa · Tartu, Tartu, Tartumaa (118001, 115223); Töötukassa · Pärnu, Pärnu, Pärnumaa (-12284, 117298); Töötukassa · Narva, Narva, Ida-Virumaa (196476, -250). Mine Töötukassasse (E). Räägi nõustajaga.
+- **Töötukassa.** Kus: Töötukassa · Tallinn, Tallinn (2598, 1363); Töötukassa · Tartu, Tartu, Tartumaa (118001, 115223); Töötukassa · Pärnu, Pärnu, Pärnumaa (-12284, 117298) ja veel 1. Mine Töötukassasse (E). Räägi nõustajaga.
   Kood: tookassa.js tookassa-rules.js. Loe: README B1698.
 
 ## Pahandused
@@ -460,7 +462,7 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
   Kood: melee.js fists.js.
 - **Relvapood.** Kus: Relvapood, Tallinn (-943, -1541); Padrunipunker · relvad Balti jaama turul, Tallinn (-16, -276); Alma äri, Tallinn (229, -327). Mine relvapoodi (E). Osta relv, padrunid või granaat. Relva vahetab 1–4.
   Kood: gear.js gear-rules.js weapons.js weapons-play.js service-places.js.
-- **Muugi lukk lahti.** Kus: Vanaproua Sõstrapõõsa korter, Tallinn (-79, 89); Ärimees Kõrvitsa korter, Tallinn (241, 660); Kunstnik Pintslimehe korter, Tallinn (-266, -591); Pensionär Kapsapea korter, Tallinn (-1398, 1243) ja veel 3. Mine korteri ukse juurde (E). Lükka tihvtid õigel hetkel üles: Space. Kui luku rikud, läheb alarm.
+- **Muugi lukk lahti.** Kus: Vanaproua Sõstrapõõsa korter, Tallinn (-79, 89); Ärimees Kõrvitsa korter, Tallinn (241, 660); Kunstnik Pintslimehe korter, Tallinn (-266, -591) ja veel 4. Mine korteri ukse juurde (E). Lükka tihvtid õigel hetkel üles: Space. Kui luku rikud, läheb alarm.
   Kood: burglary.js burglary-rules.js homelock.js. Loe: README B871.
 - **Röövi mängijat.** Mine jalgsi teise mängija kõrvale. Vali „Rööv“ (E). Jookse.
   Kood: rob.js ja rob-rules.js. Loe: README B870.
@@ -472,7 +474,7 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
   Kood: gangs.js gang-rules.js. Loe: README B1494.
 - **Riigivisiidi korteež.** Oota kesklinna suurtel tänavatel korteeži. Mine jalgsi maasturi lähedale (E). Võida ihukaitsjad ja sõida minema.
   Kood: motorcade.js motorcade-rules.js. Loe: README B1476.
-- **Oma jõuk.** Kus: Kopli laoruum, Tallinn (-4527, -3003); Sõjamäe garaaž, Tallinn (5673, 2019); Kadaka töökoda, Tallinn (-4201, 3507); Mänsaku garaaž, Tallinn (-2027, 2818) ja veel 4. Ava telefonis Inimesed › Jõuk ja tee oma jõuk või ühine. Ostke peidik. Peidikust algavad jõugu tööd (E). Vaja: €100.
+- **Oma jõuk.** Kus: Kopli laoruum, Tallinn (-4527, -3003); Sõjamäe garaaž, Tallinn (5673, 2019); Kadaka töökoda, Tallinn (-4201, 3507) ja veel 5. Ava telefonis Inimesed › Jõuk ja tee oma jõuk või ühine. Ostke peidik. Peidikust algavad jõugu tööd (E). Vaja: €100.
   Kood: crew.js crew-rules.js crew-hideout.js crew-job.js ja crew-*.js. Loe: README B1740.
 - **Maksa laksumaks.** Vaata telefonist Pank › e-Laks, palju sa võlgu oled. Maksa seal või räägi ametnikuga (E).
   Kood: elaks.js laks-officer.js laks-job.js. Loe: README B2135.
@@ -508,7 +510,7 @@ Telefon avaneb klahviga O. Plaadi sees on lehed, iga lehe taga fail, mis selle j
 - **Inimesed**: Sõbrad (friends.js), Jõuk (crew.js), Brigaad (party.js)
 - **Töö**: Tööd (work.js), Tööotsad (job-book.js), Firmad (business.js), Veod (haul-app.js), Jasper (jasper.js)
 - **Pank**: Konto (bankapp.js), Kulud (costs.js), Börs (bourse.js), Kindlustus (insure.js), e-Laks (elaks.js)
-- **Mina**: Mina (mina.js), Maine (fame-app.js), Edetabelid (scores.js), Avastaja (explorer.js), Linnad (town-lore.js), Numbrid (plate-hunt.js), Linnud (nature-book.js), Loomad (nature-book.js), Kalad (fish-book.js), Vrakid (fish-room.js), Otsitav (known.js)
+- **Mina**: Mina (mina.js), Maine (fame-app.js), Edetabelid (scores.js), Avastaja (explorer.js), Linnad (town-lore.js), Numbrid (plate-hunt.js), Linnud (nature-book.js), Loomad (nature-book.js), Kalad (fish-book.js), Vrakid (fish-room.js), Pildid (sight-book.js), Otsitav (known.js)
 - **Vara**: Sõidukid (autod.js), Kodud (portal.js), Kaardilugeja (codriver.js)
 - **Kaamera**: Kaamera (snaps.js), Pildisein (snaps.js), Vilks (vilks.js)
 - **Uudised**: Uudised (news.js), Sündmused (events.js), Hoiatused (alarm.js), Valimised (election.js)

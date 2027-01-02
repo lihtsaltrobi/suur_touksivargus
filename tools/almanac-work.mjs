@@ -36,4 +36,4 @@ export const areas=[
   ['Film, treiler, kaanepilt','cover.js cinema.js','film trailer cover']
 ]
 // The pages of the phone whose file the tool cannot find by addApp('name': [file, the page's name].
-export const pages={bird:['nature-book.js','Linnud'],beast:['nature-book.js','Loomad'],fish:['fish-book.js','Kalad'],wreck:['fish-room.js','Vrakid'],messages:['phone.js'],firma:['business.js'],'food-bolt':['foodapp.js'],'food-wolt':['foodapp.js']}
+export const pages={bird:['nature-book.js','Linnud'],beast:['nature-book.js','Loomad'],fish:['fish-book.js','Kalad'],wreck:['fish-room.js','Vrakid'],sight:['sight-book.js','Pildid'],messages:['phone.js'],firma:['business.js'],'food-bolt':['foodapp.js'],'food-wolt':['foodapp.js']}
