@@ -33,6 +33,7 @@ import {aoMode,occlude,passes as aoPasses,uniforms as aoUniforms,glsl as aoGlsl}
 import {taaOn,passes as taaPasses,aaSamples,begin,again,unjitter,resolve,composite,idle} from './taa.js'
 import {joinGlsl as volGlsl} from './volfog-rules.js'
 import {isWebGPU,drawsFloats} from './renderer-rules.js'
+import {falls} from './weather-paint.js' // B2432
 import {plain,letGo} from './plain.js' // B1707: the plain draw, still 4× multisampled (the canvas has none)
 import {G,onSetup,testApi,renderer,scene,camera,canvas,w} from './game.js'
 
@@ -71,12 +72,12 @@ const up=pass(`uniform sampler2D src,fine;uniform vec2 texel;uniform float sprea
 vec3 t(vec2 d){return texture2D(src,vUv+d*texel).rgb;}
 void main(){vec3 c=t(vec2(-1.,0.))+t(vec2(1.,0.))+t(vec2(0.,-1.))+t(vec2(0.,1.))+2.*(t(vec2(-.5,-.5))+t(vec2(.5,-.5))+t(vec2(-.5,.5))+t(vec2(.5,.5)));
 gl_FragColor=vec4(texture2D(fine,vUv).rgb+spread*c/12.,1.);}`,{src:{value:null},fine:{value:null},texel:{value:new T.Vector2()},spread:{value:1}})
-const join=pass(`uniform sampler2D src,glow;uniform float strength;varying vec2 vUv;
-${lin}${enc}${aoGlsl}${volGlsl}void main(){vec3 s=texture2D(src,vUv).rgb;
+const join=pass(`uniform sampler2D src,glow;uniform float strength,marks;varying vec2 vUv;
+${lin}${enc}${aoGlsl}${volGlsl}void main(){vec4 whole=texture2D(src,vUv);vec3 s=whole.rgb;
 if(aoOn>.5&&aoView>.5){gl_FragColor=vec4(vec3(aoRaw(vUv)),1.);return;}
 if(volOn>1.5){gl_FragColor=vec4(enc(clamp(.5+4.*volAt(vUv),0.,1.)),1.);return;}
-vec3 c=lin(s)*(aoOn>.5?aoAt(vUv,s):vec3(1.))+strength*texture2D(glow,vUv).rgb+volAt(vUv);gl_FragColor=vec4(enc(min(c,vec3(1.))),1.);}`,
-{src:{value:null},glow:{value:null},strength:{value:0},...aoUniforms,...fogLight.uniforms})
+vec3 c=lin(s)*(aoOn>.5?aoAt(vUv,s):vec3(1.))+strength*texture2D(glow,vUv).rgb+volAt(vUv);gl_FragColor=vec4(enc(min(c,vec3(1.))),marks>.5?whole.a:1.);}`,
+{src:{value:null},glow:{value:null},strength:{value:0},marks:{value:0},...aoUniforms,...fogLight.uniforms})
 // B1982: each level has its own of these: with one for all of them its numbers and its pictures were others at every step, eight small
 // writes and eight sets of bindings in every picture. They share the program.
 const steps=[],stepOf=(m,i)=>(steps[i]??={down:down.clone(),up:up.clone()})[m]
@@ -217,6 +218,7 @@ function drawAll(){
     }
     join.uniforms.src.value=city.texture;join.uniforms.glow.value=s?(ups[0]||downs[0]).texture:null
     join.uniforms.strength.value=s?s.strength/Math.max(1,downs.length):0
+    join.uniforms.marks.value=jittered?falls.value:0 // B2432: where rain falls, for the TAA
     if(jittered){const whole=composite(size.x,size.y);run(join,whole);resolve(whole.texture,city.depthTexture,to)}
     else run(join,to)
     last()
