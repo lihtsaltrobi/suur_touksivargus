@@ -33,6 +33,7 @@ export async function park(me,d,{cdp,pad,tapAt,middle}){
     const o=await page.evaluate(()=>{g.G.promptAt=0;return {x:g.p.x,z:g.p.z,a:g.p.a,ride:g.p.ride,speed:g.p.speed||0,s:test.mission.view?.s,m:test.party.view?.m||1,label:g.G.action?.label||''}})
     const left=(o.s?.lit||[]).map((on,i)=>on?-1:i).filter(i=>i>=0),i=left[(o.m-1)%left.length]
     if(o.ride){
+      {const q=me.seen;if(q&&-((o.x-q.x)*Math.sin(o.a)+(o.z-q.z)*Math.cos(o.a))<-.01)o.speed=-Math.abs(o.speed);me.seen=o} // the game tells how fast, not whether backwards
       await page.evaluate(()=>{window.goal=null;window.wish=''})
       if(!left.length)return hold(0,0)
       if(o.s.by.includes(o.m)){await tap();return}
