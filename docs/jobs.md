@@ -36,7 +36,7 @@ In the order of `job-list.js`. "Steps" means each step is followed; "place" mean
 | Poeskäik kontorile | Industry62, Toidupood 62 | `errand-rules.js` | money for the goods | steps |
 | Programmeerija | Industry62, 3rd floor | `desk-rules.js`, `standup-rules.js` (the morning ring, B1908) | | steps |
 | Kalapüük | twelve waters all over Estonia (`docs/fishing.md`) | `fish-rules.js` | | steps |
-| Abitöö külas | posts with "!" outside Tallinn, in the loaded tiles | `chores-rules.js` | | steps |
+| Abitöö külas | people in small scenes outside Tallinn, in the loaded tiles ([chores.md](chores.md)) | `chores-rules.js` | | steps |
 | Sõida kaardilugejaga | the starts of the four roads | `codriver-rules.js` | a car | place |
 | Põllumees | Lapitalu | `farm-trade-rules.js` | time | place |
 | Paid games: Teemandirööv, Ringrada, Depot 62, Kahevõitlus, Klotsisõda, Lipuvargus, Viis miinust, Tunnelijooks, Laulupidu, Kõik koos ja mööda, Värvitehas, Lehola linnus, Jääkeegel | their markers | `earn-rules.js` prizes, `plugins/*/rules.js` | some a partner, Jääkeegel winter | place |

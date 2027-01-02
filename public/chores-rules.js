@@ -3,29 +3,33 @@
 // station, street names such as Kiriku or Staadioni, farmsteads). Generation uses
 // only the bundled tile layer and a seed from the tile id, so every client finds the
 // same task at the same spot. Pure rules (no Three.js) so node tests can import them.
-import {still} from './hushed-rules.js' // B2378
+import {finish} from './build-steps.js'
+import {headingOf} from './facing.js'
+import {ground,standing,strewn,atDoor} from './plea-place.js' // B2433
 
 // mode: collect = pick up n items near the giver and come back; carry = take
 // something to a house; visit = reach n points (back = then return); goals = kick a ball in.
+// B2433: r: the metres their scene takes about (chores-art.js draws it, chores-folk.js has who it is and what they say) · yard: in
+// somebody's yard · far: how far off the things lie.
 export const kinds={
-  hay:{who:'Talunik Jaan',title:'Korja heinapallid',mode:'collect',n:5,item:'heinapall',pay:8,color:'#e3b341'},
-  eggs:{who:'Perenaine Liivi',title:'Korja munad',mode:'collect',n:5,item:'muna',pay:6,color:'#f2ead2'},
-  wood:{who:'Peremees Toomas',title:'Too küttepuud',mode:'collect',n:4,item:'puuhalg',pay:6,color:'#a5703d'},
-  apples:{who:'Aednik Ene',title:'Korja õunad',mode:'collect',n:5,item:'õun',pay:5,color:'#e2483b'},
-  mushrooms:{who:'Metsavaht Rein',title:'Korja seened',mode:'collect',n:5,item:'seen',pay:6,color:'#c98a4b'},
-  backpack:{who:'Õpilane Mari',title:'Leia kadunud seljakott',mode:'collect',n:1,item:'seljakott',pay:5,color:'#3f7be0'},
-  goals:{who:'Treener Peeter',title:'Löö 3 väravat',mode:'goals',n:3,pay:7,color:'#ffffff'},
-  books:{who:'Raamatukoguhoidja Anne',title:'Korja tagastamata raamatud',mode:'collect',n:3,item:'raamat',pay:6,color:'#7c4fd0'},
-  exhibits:{who:'Muuseumijuht Kalju',title:'Leia kadunud eksponaadid',mode:'collect',n:3,item:'eksponaat',pay:8,color:'#c7a34a'},
-  posters:{who:'Kultuurijuht Tiina',title:'Kleebi plakatid üles',mode:'visit',n:3,pay:6,color:'#ff5fa2'},
-  delivery:{who:'Kokk Ants',title:'Vii toidupakk kliendile',mode:'carry',pay:7,color:'#ff9a3c'},
-  suitcase:{who:'Külaline Hans',title:'Vii kohver külalistemajja',mode:'carry',pay:7,color:'#3ddc97'},
-  canister:{who:'Tankla Urmas',title:'Vii kütusekanister majja',mode:'carry',pay:6,color:'#e5484d'},
-  parcel:{who:'Postiljon Kati',title:'Vii pakk naabrile',mode:'carry',pay:6,color:'#d9a15a'},
-  flowers:{who:'Köster Mart',title:'Vii kirikulilled koju',mode:'carry',pay:6,color:'#ff7fbf'},
-  bell:{who:'Köster Mart',title:'Helista kirikukella',mode:'visit',n:1,pay:5,color:'#ffd166'},
-  timetable:{who:'Vanaisa Ülo',title:'Loe sõiduplaan ette',mode:'visit',n:1,back:true,pay:4,color:'#ff7827'},
-  crates:{who:'Turumüüja Leida',title:'Korja turukastid kokku',mode:'collect',n:3,item:'kast',pay:6,color:'#b5793c'},
+  hay:{who:'Talunik Jaan',title:'Korja heinapallid',mode:'collect',n:5,item:'heinapall',pay:8,color:'#e3b341',r:3.4,yard:true},
+  eggs:{who:'Perenaine Liivi',title:'Korja munad',mode:'collect',n:5,item:'muna',pay:6,color:'#f2ead2',r:3,yard:true,far:22},
+  wood:{who:'Peremees Toomas',title:'Too küttepuud',mode:'collect',n:4,item:'puuhalg',pay:6,color:'#a5703d',r:3.4,yard:true},
+  apples:{who:'Aednik Ene',title:'Korja õunad',mode:'collect',n:5,item:'õun',pay:5,color:'#e2483b',r:3.4,yard:true,far:22},
+  mushrooms:{who:'Metsavaht Rein',title:'Korja seened',mode:'collect',n:5,item:'seen',pay:6,color:'#c98a4b',r:2.8,far:32},
+  backpack:{who:'Õpilane Mari',title:'Leia kadunud seljakott',mode:'collect',n:1,item:'seljakott',pay:5,color:'#3f7be0',r:2.4,far:40},
+  goals:{who:'Treener Peeter',title:'Löö 3 väravat',mode:'goals',n:3,pay:7,color:'#ffffff',r:2.4},
+  books:{who:'Raamatukoguhoidja Anne',title:'Korja tagastamata raamatud',mode:'collect',n:3,item:'raamat',pay:6,color:'#7c4fd0',r:2.4,far:35},
+  exhibits:{who:'Muuseumijuht Kalju',title:'Leia kadunud eksponaadid',mode:'collect',n:3,item:'eksponaat',pay:8,color:'#c7a34a',r:3,far:35},
+  posters:{who:'Kultuurijuht Tiina',title:'Kleebi plakatid üles',mode:'visit',n:3,pay:6,color:'#ff5fa2',r:2.4},
+  delivery:{who:'Kokk Ants',title:'Vii toidupakk kliendile',mode:'carry',pay:7,color:'#ff9a3c',r:2.8},
+  suitcase:{who:'Külaline Hans',title:'Vii kohver külalistemajja',mode:'carry',pay:7,color:'#3ddc97',r:2.2},
+  canister:{who:'Tankla Urmas',title:'Vii kütusekanister majja',mode:'carry',pay:6,color:'#e5484d',r:2.8},
+  parcel:{who:'Postiljon Kati',title:'Vii pakk naabrile',mode:'carry',pay:6,color:'#d9a15a',r:2.6},
+  flowers:{who:'Köster Mart',title:'Vii kirikulilled koju',mode:'carry',pay:6,color:'#ff7fbf',r:2.4},
+  bell:{who:'Köster Mart',title:'Helista kirikukella',mode:'collect',n:1,item:'kellanöör',pay:5,color:'#ffd166',r:3,far:35},
+  timetable:{who:'Vanaisa Ülo',title:'Loe sõiduplaan ette',mode:'visit',n:1,back:true,pay:4,color:'#ff7827',r:2.2,far:24},
+  crates:{who:'Turumüüja Leida',title:'Korja turukastid kokku',mode:'collect',n:3,item:'kast',pay:6,color:'#b5793c',r:2.8},
 }
 const byPlace={raamatukogu:['books'],muuseum:['exhibits'],kultuurikeskus:['posters'],kino:['posters'],teater:['posters'],toitlustus:['delivery'],majutus:['suitcase']}
 const byStreet=[[/kiriku/i,['bell','flowers']],[/staadioni|spordi/i,['goals']],[/kooli/i,['backpack']],[/jaama/i,['timetable']],[/turu/i,['crates']],[/aia|pargi/i,['apples']],[/veski|talu|põllu|heina|niidu/i,['hay']]]
@@ -36,54 +40,19 @@ export const inTallinn=(x,z)=>x>-10500&&x<11200&&z>-7000&&z<10000
 export function seed(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
 export function rng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-function within(line,x,z){
-  let c=false
-  for(let i=0,j=line.length-1;i<line.length;j=i++){const [a,b]=line[i],[u,v]=line[j];if((b>z)!==(v>z)&&x<(u-a)*(z-b)/(v-b)+a)c=!c}
-  return c
-}
 const centre=b=>{let x=0,z=0;for(const [u,v] of b.line){x+=u;z+=v};return {x:x/b.line.length,z:z/b.line.length}}
-// Walkable points beside the tile's ways: on the verge, every 6 m, clear of buildings.
-function verges(ways,clear){
-  const out=[]
-  for(const w of ways){
-    const line=w.line,off=(w.width||4)/2+1.2
-    for(let i=1;i<line.length;i++){
-      const [ax,az]=line[i-1],[bx,bz]=line[i],len=Math.hypot(bx-ax,bz-az)
-      if(len<1)continue
-      const nx=-(bz-az)/len,nz=(bx-ax)/len
-      for(let s=2;s<len;s+=6)for(const side of [1,-1]){
-        const x=ax+(bx-ax)*s/len+side*nx*off,z=az+(bz-az)*s/len+side*nz*off
-        if(clear(x,z))out.push({x:Math.round(x*10)/10,z:Math.round(z*10)/10})
-      }
-    }
-  }
-  return out
-}
-const nearest=(spots,q,min=0)=>{let best=null,d=Infinity;for(const s of spots){const e=gap(s,q);if(e>=min&&e<d){d=e;best=s}};return best}
-// n spots min..max metres from at, at least 5 m apart, picked by r.
-function scatter(spots,at,n,min,max,r){
-  const ring=spots.filter(s=>{const d=gap(s,at);return d>=min&&d<=max}),out=[]
-  for(let k=0;k<60&&out.length<n&&ring.length;k++){
-    const s=ring.splice(Math.floor(r()*ring.length),1)[0]
-    if(out.every(o=>gap(o,s)>=5))out.push(s)
-  }
-  return out.length===n?out:null
-}
 
-// Tasks of tile i,j from its bundled layer: {ways,blocks,places,details,fuel,labels}.
-// stations are the rail stops [{x,z,name}]. Returns [{id,kind,x,z,points,goal?,place}].
-export function generate(tile,i,j,stations=[]){
+// Tasks of tile i,j from its bundled layer: {ways,blocks,places,details,fuel,labels, reach,over,rails,ponds,parking: plea-place.js}.
+// stations are the rail stops [{x,z,name}]. Returns [{id,kind,x,z,a,points,ball?,street,place}]: a is the heading of the scene and
+// of a point where something stands.
+export const generate=(...args)=>finish(generating(...args))
+// B2433: in steps (build-steps.js): a place for a whole scene is looked for among many.
+export function* generating(tile,i,j,stations=[]){
   const X=i*300,Z=j*300
   if(inTallinn(X,Z))return []
-  const ways=(tile.ways||[]).filter(w=>w.line?.length>1)
-  const blocks=(tile.blocks||[]).filter(b=>b.line?.length>2).map(b=>{
-    const xs=b.line.map(q=>q[0]),zs=b.line.map(q=>q[1])
-    return {line:b.line,x0:Math.min(...xs)-1,x1:Math.max(...xs)+1,z0:Math.min(...zs)-1,z1:Math.max(...zs)+1}
-  })
+  const g=ground(tile,X,Z),blocks=g.own,ways=(tile.ways||[]).filter(w=>w.line?.length>1)
   if(!ways.length||!blocks.length)return []
-  const clear=(x,z)=>!still(x,z)&&Math.abs(x-X)<=150&&Math.abs(z-Z)<=150&&!blocks.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&(within(b.line,x,z)||b.line.some(([u,v])=>Math.hypot(u-x,v-z)<1)))
-  const spots=verges(ways,clear)
-  if(spots.length<12)return []
+  yield
   const r=rng(seed('chore '+i+','+j)),mine=(x,z)=>Math.round(x/300)===i&&Math.round(z/300)===j
   const found=[],add=(list,at)=>{for(const k of list)if(!found.some(f=>f.kind===k))found.push({kind:k,at})}
   for(const [k,x,z] of tile.details||[])if(k==='school'&&mine(x,z))add(['backpack','goals'],{x,z})
@@ -102,28 +71,37 @@ export function generate(tile,i,j,stations=[]){
   const order=found.map((f,k)=>({f,k:k+(byPlace[f.kind]||f.kind==='timetable'?0:100)+r()*50})).sort((a,b)=>a.k-b.k).map(o=>o.f)
   for(const {kind,at:anchor} of order){
     if(tasks.length>=2)break
-    const k=kinds[kind],at=nearest(spots,anchor)
-    if(!at||gap(at,anchor)>80||tasks.some(t=>gap(t,at)<80))continue
-    let points
-    if(k.mode==='collect')points=scatter(spots,at,k.n,8,45,r)
-    else if(k.mode==='visit')points=scatter(spots,at,k.n,15,70,r)
-    else if(k.mode==='goals')points=scatter(spots,at,1,8,12,r)
-    else{
-      const houses=blocks.map(centre).filter(c=>{const d=gap(c,at);return d>=50&&d<=220})
-      const door=houses.length&&nearest(spots,houses[Math.floor(r()*houses.length)])
-      points=door&&gap(door,at)>=40?[door]:scatter(spots,at,1,60,200,r)
+    const k=kinds[kind],at=yield* standing(g,anchor,k.r,{yard:k.yard,lone:kind==='timetable'})
+    if(!at||tasks.some(t=>gap(t,at)<80))continue
+    let points=null,ball
+    if(k.mode==='collect')points=strewn(g,at,k.n,k.r+2,k.far||28,r)
+    else if(k.mode==='visit')points=strewn(g,at,k.n,k.r+5,k.far||45,r,{r:1,apart:8})
+    else if(k.mode==='goals'){
+      ball={x:at.x-Math.sin(at.a)*(k.r+1),z:at.z-Math.cos(at.a)*(k.r+1)}
+      points=strewn(g,{...ball,a:at.a},1,8,12,r,{r:2,ahead:true})
+    }else{
+      // To a door: a house by the lot, the next ones when nobody can stand before it.
+      const houses=blocks.filter(b=>{const d=gap(centre(b),at);return d>=50&&d<=220}),first=Math.floor(r()*houses.length)
+      for(let n=0;n<houses.length&&n<12&&!points;n++){
+        const door=atDoor(g,houses[(first+n)%houses.length],1.6);yield
+        if(door&&gap(door,at)>=40)points=[door]
+      }
     }
     if(!points)continue
+    // What stands at a point looks at whoever comes from the scene.
+    if(k.mode==='visit'||k.mode==='goals')for(const q of points)q.a=Math.round(headingOf((ball||at).x-q.x,(ball||at).z-q.z)*100)/100
     const label=points[0]&&(tile.labels||[]).reduce((b,l)=>!b||Math.hypot(l[0]-points[0].x,l[1]-points[0].z)<Math.hypot(b[0]-points[0].x,b[1]-points[0].z)?l:b,null)
-    tasks.push({id:'L'+i+','+j+':'+kind,kind,x:at.x,z:at.z,points,street:label?.[2]||'',place:anchor.name||''})
+    tasks.push({id:'L'+i+','+j+':'+kind,kind,...at,points,...ball&&{ball},street:label?.[2]||'',place:anchor.name||''})
   }
   return tasks
 }
 
-// A running task from a generated one. got marks reached points; back = returning.
+// A running task from a generated one. got marks reached points; back = returning. B2433: home: how many of them are with the giver
+// already, for what is brought shows there (a rack fills) also halfway.
+const place=task=>({x:(task.ball||task).x,z:(task.ball||task).z}) // where the ball waits
 export function begin(task){
   const k=kinds[task.kind]
-  return {task,k,got:task.points.map(()=>false),score:0,phase:'go',ball:k.mode==='goals'?{x:task.x,z:task.z,vx:0,vz:0}:null}
+  return {task,k,got:task.points.map(()=>false),home:0,score:0,phase:'go',ball:k.mode==='goals'?{...place(task),vx:0,vz:0}:null}
 }
 // One step with the player at q. phase go → back → done.
 export function step(s,q,dt){
@@ -135,14 +113,14 @@ export function step(s,q,dt){
     if(d<.9&&d>1e-6){b.vx=(b.x-q.x)/d*12;b.vz=(b.z-q.z)/d*12}
     b.x+=b.vx*dt;b.z+=b.vz*dt;const f=Math.exp(-.8*dt);b.vx*=f;b.vz*=f
     let score=s.score
-    if(gap(b,goal)<1.6){score++;Object.assign(b,{x:task.x,z:task.z,vx:0,vz:0})}
+    if(gap(b,goal)<1.6){score++;Object.assign(b,{...place(task),vx:0,vz:0})}
     // A ball that rolled far away comes back to the spot.
-    if(gap(b,task)>40)Object.assign(b,{x:task.x,z:task.z,vx:0,vz:0})
+    if(gap(b,place(task))>40)Object.assign(b,{...place(task),vx:0,vz:0})
     return {...s,ball:b,score,phase:score>=k.n?'done':'go'}
   }
   const got=s.got.map((g,n)=>g||gap(task.points[n],q)<reach)
-  const all=got.every(Boolean),back=k.mode==='collect'||k.back
-  return {...s,got,phase:!all?'go':!back?'done':gap(task,q)<reach?'done':'back'}
+  const all=got.every(Boolean),back=k.mode==='collect'||k.back,here=gap(task,q)<k.r+1
+  return {...s,got,home:back&&here?got.filter(Boolean).length:s.home,phase:!all?'go':!back?'done':here?'done':'back'}
 }
 // Where the player should head next: the nearest open point, or the giver.
 export function target(s,q){

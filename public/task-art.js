@@ -1,6 +1,6 @@
 // The same little models recur at several points in a job. Keep labels and
 // animated parts outside each baked mesh. Only the fixed chore types get keys.
-import {group,box,orb,cyl,form,bake,ink,white} from './art.js'
+import {group,box,orb,cyl,form,bake,ink,white} from './prims-art.js'
 import {kinds} from './chores-rules.js'
 
 const wood=0x875034,rim=0xffce73,leaf=0x5c9d43
@@ -70,6 +70,16 @@ const pickups={
       box(g,c,d*.195,.343,0,.045,.143,.06).rotation.z=-d*.56
     }
   },
+  // B2433: the bell's rope, in a coil with its tassel on top.
+  bell(g,c){
+    const hemp=0xe8d3a0
+    for(let j=0;j<4;j++)for(let i=0;i<12;i++){
+      const a=i/12*Math.PI*2,r=.34-.03*(j%2)-j*.015
+      box(g,(i+j)%2?hemp:0xc9ad74,Math.sin(a)*r,.05+j*.085,Math.cos(a)*r,.19,.085,.085).rotation.y=a
+    }
+    box(g,hemp,.12,.37,0,.5,.07,.07).rotation.y=.6
+    orb(g,0xd13f35,.36,.37,-.17,.17,.17,.24);cyl(g,c,.27,.37,-.1,.11,.1,.11)
+  },
   crates(g,c){
     box(g,wood,0,.044,0,.59,.071,.469)
     for(const d of [-1,1]){
@@ -82,9 +92,10 @@ const pickups={
     for(let i=0;i<6;i++)orb(g,i%2?leaf:0xd34239,(i%3-1)*.161,.352,i<3?-.081:.081,.164,.161,.164)
   }
 }
+export const draw=(g,kind)=>pickups[kind](g,parseInt(kinds[kind].color.slice(1),16)) // B2433: as it is where it was brought to
 export function pickup(g,kind){
   const o=group(g)
-  pickups[kind](o,parseInt(kinds[kind].color.slice(1),16))
+  draw(o,kind)
   return bake(o,'chore:'+kind)
 }
 

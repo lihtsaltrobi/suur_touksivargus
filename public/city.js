@@ -481,7 +481,7 @@ export function city(root,plugins,warm=()=>()=>true){
       t.depots=tile.depots?.map(homeOf)||[] // B1790
       t.marks=same?ahead.drawn:marks(tile) // B1414: big buildings drawn from landmarks.json
       t.parking=tile.parking // B959
-      t.station=tile.station;t.sources.tile=tile.blocks;t.sources.over=tile.over;t.sources.ways=tile.ways
+      t.station=tile.station;t.sources.tile=tile.blocks;t.sources.over=tile.over;t.sources.ways=tile.ways;t.sources.reach=tile.reach
       // B1037: rounded street bends. The streets just past the tile (reach) come along, so the join keeps
       // shared nodes put and the traffic network runs on across the seam.
       // B1670: a tile worker has joined them already (tile-prep-rules.js), where the browser has workers.
