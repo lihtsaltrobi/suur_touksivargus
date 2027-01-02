@@ -9,7 +9,7 @@ import {pick} from '../dev/mission-bot.mjs'
 import {alongWay,claimOf,beam,L,sail,steersBy,coastAt,aground,fromBay} from '../public/mission-isle.js'
 import {lineOf,onLine} from '../public/mission-firm.js'
 import {lineOf as said} from '../public/scene-rules.js'
-import {mask,sheets,pickOf} from '../public/mission-mask.js'
+import {mask,meant,sheets,pickOf} from '../public/mission-mask.js'
 import {flock,flood,odd,sheepAt,washAt,W,F,BACK,backAt} from '../public/mission-flock.js'
 import {gap} from '../public/crew-job-common.js'
 import {rist,beds} from '../public/mission-rist.js'
@@ -250,6 +250,34 @@ test('two boats never lie in one another: astern, ahead, beside and crosswise',(
 test('cellar: what he was robbed of in the first try he does not get back in the second',()=>{
   const d=missionOf('linad').steps.find(s=>s.id==='kelder').do[0],s=cellar.begin(d,{players:1,now:0});s.r[0].got=2;const o=cellar.tick(s,d,[],s.until+1,.1,{})
   assert.ok(o.lost);const n=cellar.begin(d,{players:1,now:0,kept:o.keep,ease:1});assert.equal(n.r[0].got,2);assert.equal(cellar.begin(d,{players:2,now:0,kept:{got:[3]}}).r[0].got,2)
+})
+// A slow hand: 4 m/s, a thought every 1.2 s, no door ever shut, straight after the boy of their number.
+function clumsy(d,n,ease,kept,now){
+  const s=cellar.begin(d,{players:n,now,ease,kept}),far=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),men=Array.from({length:n},(_,i)=>({m:i+1,up:true,near:true,room:'city',...cellarPlace(d,...roomAt(10)),think:now+i*100}))
+  for(;;){
+    now+=100;const out=cellar.tick(s,d,men,now,.1,{});if(out.done||out.lost)return out
+    for(const q of men){
+      if(now>=q.think){
+        q.think=now+1200;let i=(q.m-1)%s.r.length;if(s.r[i].got>=3)i=s.r.findIndex(r=>r.got<3);if(i<0)break
+        const r=s.r[i],f=cellarPlace(d,r.u,r.v),here=roomOf(d,q),there=roomOf(d,f);q.to=null
+        if(far(q,f)<2.2&&now>r.slip)cellar.act(s,d,q,{do:'grab',i},now,{})
+        else if(here===there)q.to=f
+        else{
+          const l=roomSteps([there],s.shut,2),e=doors.map(([a,b],k)=>({k,n:a===here?b:b===here?a:-1})).filter(o=>o.n>=0).sort((a,b)=>l[a.n]-l[b.n])[0],at=cellarPlace(d,...doorAt(e.k))
+          if(s.shut[e.k]&&far(q,at)<2)cellar.act(s,d,q,{do:'door',i:e.k},now,{});else q.to=far(q,at)<.9?cellarPlace(d,...roomAt(e.n)):at
+        }
+      }
+      if(q.to){const k=Math.min(1,.4/(far(q,q.to)||1));q.x+=(q.to.x-q.x)*k;q.z+=(q.to.z-q.z)*k}
+    }
+  }
+}
+test('cellar: each lost try gives more time, and who is slow and shuts no door wins the third at the latest',()=>{
+  const d=missionOf('linad').steps.find(s=>s.id==='kelder').do[0];assert.deepEqual([0,1,2,4,9].map(ease=>cellar.begin(d,{players:1,now:0,ease}).until/1000/d.secs),[1,1.25,1.5,2,2])
+  for(const n of [1,2,3,6])for(let g=0;g<4;g++){let out={},k=0,kept;for(;k<3&&!out.done;k++){out=clumsy(d,n,k,kept,1e6+g*7919);kept=out.keep}assert.ok(out.done,n+' players, '+k+' tries')}
+})
+test('mask: E means the nearest not looked at yet; whoever was is blamed when none of those is in reach',()=>{
+  const d={guests:[{x:0},{x:1},{x:9}]},s={out:[0,0,0],seen:[true,false,false]},from=x=>(l,r)=>{let b=-1;l.forEach((q,i)=>{if(q&&Math.abs(q.x-x)<=r){r=Math.abs(q.x-x);b=i}});return b}
+  assert.equal(meant(s,d,from(0)),1);s.seen[1]=true;assert.equal(meant(s,d,from(0)),0);assert.equal(meant(s,d,from(9)),2);s.out[0]=1;assert.equal(meant(s,d,from(0)),1);assert.equal(meant(s,d,from(30)),-1)
 })
 test('lights: what stands lit is lit when the ferry tries again; the distance is counted down for the players',()=>{
   const d=missionOf('saar').steps.find(s=>s.id==='tuled').do[0],s=lights.begin(d,{players:1,now:0}),q={m:1,up:true,ride:'Tractor',speed:0,...markOf(d,0)};let t=0,out={},told=0

@@ -6,7 +6,7 @@ import {rival,sample} from './mission-cast.js'
 import {stepNpc} from './npc-motion.js'
 import {crownOf,headOf} from './hat-fit.js'
 import {fires} from './light-kit.js'
-import {Q,L,lit} from './mission-mask.js'
+import {L,lit,meant} from './mission-mask.js'
 import {headingOf} from './facing.js'
 import {turned} from './mind-rules.js'
 import {shut} from './question.js'
@@ -123,7 +123,7 @@ let words=null
 export function maskDoes(t,ask){
   words=t;let open=false
   const blame=(d,i)=>{const g=d.guests[i],o=t.whose(g.who);open=true;if(o)t.face(o.position);ui.choose(t.name(g.who),'Kas tema oli Ristnal?',[['Süüdista',()=>{open=false;if(t.here(d))t.act({do:'blame',i})}],['Veel mitte',()=>{open=false}]],{here:true})}
-  const at=(s,d)=>t.near(d.guests.map((g,i)=>s.out[i]?null:g),Q.reach)
+  const at=(s,d)=>meant(s,d,t.near)
   return {
     mask:{
       line(s,d){const n=s.out.filter(v=>v===2).length,l=s.seen.filter(Boolean).length;return ['leitud '+n+'/'+d.n,'vaadatud '+l+'/'+d.guests.length,s.bad?'solvunud '+s.bad+'/'+s.most:''].filter(Boolean).join(' · ')},

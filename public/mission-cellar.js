@@ -9,7 +9,7 @@ import {count} from './mission-foes.js'
 import {row} from './mind-rules.js'
 import {headingOf} from './facing.js'
 // The cellar: 5 by 3 rooms, metres. u runs along it, v across; room c+5r. door: the openings, as pairs of rooms.
-export const C={cols:5,rows:3,w:7,h:5.1,high:2.75,wall:.36,gate:1.7,reach:2.3,grip:2.2,fast:7.5,slow:5.3,tire:.016,burst:10.5,slip:2600,grips:3,kick:2300,fear:11,sight:9.5,look:3500,led:4000,in:10,leaf:.5,most:3}
+export const C={cols:5,rows:3,w:7,h:5.1,high:2.75,wall:.36,gate:1.7,reach:2.3,grip:2.2,fast:7.5,slow:5.3,tire:.016,burst:10.5,slip:2600,grips:3,kick:2300,fear:11,sight:9.5,look:3500,led:4000,in:10,breath:9,puff:3000,leaf:.5,most:3}
 export const doors=[[0,1],[1,2],[2,3],[3,4],[5,6],[6,7],[7,8],[8,9],[10,11],[11,12],[12,13],[13,14],[0,5],[2,7],[4,9],[1,6],[5,10],[7,12],[8,13],[9,14]]
 const N=C.cols*C.rows,beside=Array.from({length:N},(_,i)=>doors.map((q,k)=>q[0]===i?{to:q[1],k}:q[1]===i?{to:q[0],k}:null).filter(Boolean))
 export const roomAt=(i)=>[(i%C.cols-(C.cols-1)/2)*C.w,(Math.floor(i/C.cols)-(C.rows-1)/2)*C.h]
@@ -39,10 +39,12 @@ export function clear(d,k,q){
   const o=off<0?-C.leaf:C.leaf;return long?place(d,a+o,v):place(d,u,b+o)
 }
 const many=(d,players)=>Math.min(C.most,count(d.n,players))
+// How fast he still is in the nth try. From the third on he also stops for breath every so often: then slow feet, or a thumb on a glass, catch up with him too.
+const tired=ease=>ease>1?.8:ease?.9:1
 const goal=(f,to,k)=>{f.to=to;f.k=k;f.by=false}
 export const cellar={
   faults:d=>[!(Number.isFinite(d.at?.x)&&Number.isFinite(d.at?.z)&&Number.isFinite(d.at?.a))&&'at',!(d.secs>=90&&d.secs<=600)&&'secs',!(d.from?.length>=many(d,6)&&d.from.every(i=>Number.isInteger(i)&&i>=0&&i<N))&&'from',!(d.names?.length>=many(d,6))&&'names',d.rooms?.length!==N&&'a word for each room'].filter(Boolean),
-  begin:(d,{players,now,ease=0,kept})=>({ease,t:now,until:now+(d.secs+45*Math.min(3,ease))*1000,shut:doors.map(()=>false),told:0,out:{},r:d.from.slice(0,many(d,players)).map((i,n)=>{const [u,v]=roomAt(i);return {u,v,a:0,st:'stand',room:i,to:-1,k:-1,by:false,got:Math.min(kept?.got?.[n]||0,C.grips-1),slip:0,hit:0,door:-1,seen:-1}})}),
+  begin:(d,{players,now,ease=0,kept})=>({ease,t:now,until:now+d.secs*(1+.25*Math.min(4,ease))*1000,shut:doors.map(()=>false),told:0,out:{},r:d.from.slice(0,many(d,players)).map((i,n)=>{const [u,v]=roomAt(i);return {u,v,a:0,st:'stand',room:i,to:-1,k:-1,by:false,got:Math.min(kept?.got?.[n]||0,C.grips-1),slip:0,ran:0,puff:0,hit:0,door:-1,seen:-1}})}),
   act(s,d,q,o,now,env){
     if(!onFoot(q)||!q.near)return 'foot'
     if(o.do==='door'){
@@ -70,6 +72,7 @@ export const cellar={
       const wild=!!r.way?.length,near=men.reduce((n,q)=>Math.min(n,Math.hypot(q.at[0]-r.u,q.at[1]-r.v)),1e9),path=where.length?steps(where,s.shut,2)[r.room]:9
       if(r.to<0){
         if(wild){const n=r.way.shift();if(s.shut[n.k]){s.shut[n.k]=false;env?.quip?.('kick')}goal(r,n.to,n.k)}
+        else if(s.ease>1&&(now<r.puff||r.ran>=C.breath)){if(r.ran>=C.breath){r.ran=0;r.puff=now+C.puff;env?.quip?.('puff')}}
         else if(path<=1||near<C.sight){const n=flee(r.room,where,s.shut);if(n>=0){r.hit=0;goal(r,n,beside[r.room].find(q=>q.to===n).k)}
           else if(!r.hit){ // no way left: at the shut door behind which they are furthest
             const far=steps(where,s.shut,2),k=beside[r.room].filter(q=>s.shut[q.k]&&!where.includes(q.to)).sort((a,b)=>far[b.to]-far[a.to])[0];if(k){r.hit=now+C.kick*(1+.15*s.ease);r.door=k.k}
@@ -77,9 +80,9 @@ export const cellar={
           }else if(now>=r.hit){r.hit=0;if(s.shut[r.door]){s.shut[r.door]=false;news=true;env?.quip?.('kick')}}}
       }else if(!r.by&&!wild&&now>r.slip&&(s.shut[r.k]||where.includes(r.to)))r.to=r.room // shut in his face, or somebody is there: back
       if(r.to<0){{const st=r.hit?'work':'stand';if(r.st!==st){r.st=st;news=true}}const e=men.find(q=>Math.hypot(q.at[0]-r.u,q.at[1]-r.v)===near);if(r.hit){const t=doorAt(r.door),p=place(d,...t),w=place(d,r.u,r.v),x=t[0]-r.u,z=t[1]-r.v,l=Math.hypot(x,z);if(l>.9){const k=Math.min(1,C.slow*dt/l);r.u+=x*k;r.v+=z*k}r.a=headingOf(p.x-w.x,p.z-w.z)}else if(e&&near<12){const p=place(d,r.u,r.v);r.a=headingOf(e.q.x-p.x,e.q.z-p.z)}continue}
-      r.stuck=false
+      r.stuck=false;r.ran+=dt
       const door=r.k>=0&&!r.by&&r.to!==r.room?doorAt(r.k):null,to=door||roomAt(r.to),x=to[0]-r.u,z=to[1]-r.v,l=Math.hypot(x,z),secs=(now-s.t)/1000
-      const sp=(now<r.slip||wild?C.burst:Math.max(C.slow,C.fast-C.tire*secs)/(1+.1*s.ease))*dt,k=Math.min(1,sp/(l||1));r.u+=x*k;r.v+=z*k
+      const sp=(now<r.slip||wild?C.burst:Math.max(C.slow,C.fast-C.tire*secs)*tired(s.ease))*dt,k=Math.min(1,sp/(l||1));r.u+=x*k;r.v+=z*k
       const a=place(d,r.u,r.v),b=place(d,to[0],to[1]);if(l>.05)r.a=headingOf(b.x-a.x,b.z-a.z)
       if(r.st!=='run'){r.st='run';news=true}
       if(l<=sp+.05){if(door){r.by=true;r.room=r.to}else{r.to=-1;r.k=-1}}

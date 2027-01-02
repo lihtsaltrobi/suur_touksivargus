@@ -50,6 +50,7 @@ export const mission={
         rooms:['õunte juures','moosi juures','veini juures','portreede juures','suuskade juures','kapsa juures','sibulate juures','kompoti juures','puude juures','klaveri juures','kartulite juures','seebi juures','laternate juures','lumekelgu juures','nõude juures'],
         talk:[{who:b,text:'Poiss jooksis keldrisse. Tal on Kandi raamat, kus on kirjas laevad ja kellaajad.'},{who:b,text:'Ta teab siin iga nurka. Pane uksi kinni, siis saavad nurgad otsa. Mina vaatan läbi seina.',wait:.4}],
         quips:{corner:[{who:b,text:'Tupik. Nüüd ütle viisakalt tere ja võta kraest.'},{who:k,text:'Siin oli enne uks! Ma tean, et siin oli uks!'}],
+          puff:[{who:k,text:'Oota. Ma hingan. Aus mees laseks hingata!'},{who:b,text:'Ta lõõtsutab! Poiss hingab, sina jookse.'}],
           kick:[{who:b,text:'Ta lõi ukse lahti. See uks oli minust vanem.'},{who:b,text:'Jälle uks. Ma kirjutan Kandile arve.'}],
           slip1:[{who:k,text:'See oli minu kampsun! Hoia endale, seal on külm!'}],slip2:[{who:k,text:'Nüüd müts ka! Varsti jooksen ma paljajalu!'}],
           held0:[{who:k,text:'Hea küll, võta raamat! Seal on kõik laevad. Ka need, mis alles tulevad.'}],held1:[{who:k,text:'Mina ei jooksnudki. Mina otsisin kompotti.'}],held2:[{who:k,text:'Mina olen praktikant. Mulle ei ole midagi seletatud.'}]}}

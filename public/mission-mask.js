@@ -15,6 +15,9 @@ const at=q=>Number.isFinite(q?.x)&&Number.isFinite(q?.z),some=(...l)=>l.filter(B
 export const Q={reach:2.8,lift:5200}
 // Which n of l: by the moment it began, never the same two twice in a row of tries.
 export function pickOf(l,n,seed){const o=[...Array(l).keys()],r=[];let s=Math.abs(Math.floor(seed))%233280;for(let i=0;i<n;i++){s=(s*9301+49297)%233280;r.push(o.splice(Math.floor(s/233280*o.length),1)[0])}return r.sort((a,b)=>a-b)}
+// Whom E means: the nearest not looked at yet, and only with none of them in reach whoever was. Else, where guests stand close together, one already seen hides the next.
+// near(list, r): the nearest of the places that are there, -1: none.
+export function meant(s,d,near){const of=seen=>near(d.guests.map((g,i)=>s.out[i]||s.seen[i]!==seen?null:g),Q.reach),i=of(false);return i<0?of(true):i}
 export const mask={
   faults:d=>some(!(d.guests?.length>=4&&d.guests.every(q=>at(q)&&q.who&&q.tale&&q.fits&&q.slips))&&'guests',!d.seer&&'seer',!(d.n>=1&&d.n<d.guests?.length)&&'n',!(d.most>=1)&&'most'),
   begin:(d,{now,ease=0})=>({two:pickOf(d.guests.length,d.n,now/61+ease*977),heard:d.guests.map(()=>false),seen:d.guests.map(()=>false),out:d.guests.map(()=>0),bad:0,most:d.most+ease,busy:0,lift:null,to:null,say:null}),
