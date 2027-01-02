@@ -2,6 +2,8 @@
 // tools/pack-road-sections.mjs), and changes only where the real one does, over some tens of metres.
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {twins} from '../dev/road-twins.mjs'
+import {RAMP} from '../public/road-section-rules.js'
 process.env.OFFLINE='1'
 const {pack,load,apply,sumOf,sections}=await import('../server/road-sections.mjs')
 const {archiveWays,mapWays}=await import('../server/geo.mjs')
@@ -49,4 +51,29 @@ test('B2448: a highway keeps its width past ramps, drives and settlements',async
 })
 test('B2448: a town\'s street stays what it was',async()=>{
   const list=[];for(let i=-3;i<=5;i++)for(let j=-3;j<=3;j++)list.push(...await mapWays(i,j));assert.ok(list.length>500);assert.ok(list.filter(w=>w.sec).length<3)
+})
+// ETAK says the width of both carriageways for each of them in places; then each lay on the other (Pärnu mnt by Pääsküla: 15 m and 13 m apart).
+test('B2448: the carriageways of a divided road never lie on each other, but where they join',async()=>{
+  for(const [x,z] of [[-5954,9855],[-6733,11011],[10436,4613],[9864,7606],[117499,121308],[-13131,27542],[33737,37114],[36200,40451],[44862,-2785]]){
+    const all=new Map(),[i,j]=[x,z].map(v=>Math.round(v/300));for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++)for(const w of await mapWays(i+u,j+v))if(w.sec&&w.sec!==RAMP)all.set(w.line[0]+';'+w.line.at(-1),w)
+    const r=twins([...all.values()]);assert.ok(r.metres>600,'two lines at '+x+','+z+': '+r.metres)
+    assert.deepEqual(r.on.map(e=>e.name+' '+e.wide+' and '+e.other+', '+e.gap.toFixed(1)+' apart, '+Math.round(e.metres)+' m at '+e.x+','+e.z),[])
+  }
+})
+test('B2448: a slip lane does not take the width of the highway beside it',async()=>{
+  for(const [x,z] of [[54775,-3792],[-53984,53828]]){
+    const [i,j]=[x,z].map(v=>Math.round(v/300)),lanes=(await mapWays(i,j)).filter(w=>!w.name&&w.width>=5&&w.line.some((p,k)=>{if(!k)return false;const [a,b]=w.line[k-1],l=Math.hypot(p[0]-a,p[1]-b)||1,t=Math.max(0,Math.min(1,((x-a)*(p[0]-a)+(z-b)*(p[1]-b))/l/l));return Math.hypot(a+(p[0]-a)*t-x,b+(p[1]-b)*t-z)<14}))
+    assert.ok(lanes.length,'a lane at '+x+','+z);for(const w of lanes)assert.ok(w.width<=8,w.width+' m at '+x+','+z)
+  }
+})
+// The forty places (tiles) where it was worst, all over the country: metres of carriageway on the other one. 54 km of the whole country had it
+// before B2448 and 193 km with the first widths; dev/road-twins.mjs counts all of it, in some minutes.
+const BAD=[[34,22],[392,404],[-44,92],[112,124],[121,135],[103,114],[94,105],[7,33],[18,-23],[377,402],[-36,47],[132,141],[356,370],[383,388],[-42,372],[-69,42],[35,3],[405,385],[163,160],[283,298],[301,312],[170,182],[149,149],[140,226],[-45,79],[-20,33],[452,573],[387,368],[61,-5],[83,100],[-9,46],[480,-8],[-375,224],[-43,104],[329,243],[435,462],[-48,119],[-257,322],[54,215],[381,355]],MOST=2500
+test('B2448: no more carriageway lies on its twin than where the map itself has no room for both',async()=>{
+  let on=0,all=0;const where=[]
+  for(const [i,j] of BAD){
+    const ways=new Map();for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const w of await mapWays(i+u,j+v))if(w.sec&&w.sec!==RAMP)ways.set(w.line[0]+';'+w.line.at(-1),w)
+    const r=twins([...ways.values()]),m=r.on.reduce((s,e)=>s+e.metres,0);all+=r.metres;on+=m;if(m>100)where.push([i,j]+' '+Math.round(m))
+  }
+  assert.ok(all>40000,'carriageways seen '+Math.round(all));assert.ok(on<=MOST,Math.round(on)+' m of '+Math.round(all)+': '+where.join('; '))
 })

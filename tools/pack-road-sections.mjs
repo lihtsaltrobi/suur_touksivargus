@@ -17,6 +17,8 @@ import {SMALL,TOWN} from '../public/place-rules.js'
 import {MAIN,SECOND,SIDE,LOCAL,RAMP,LINED} from '../public/road-section-rules.js'
 import {pairs} from '../server/curves.mjs'
 import {unpack} from '../server/highway-profile.mjs'
+import {stairs,patches} from '../server/stairs.mjs'
+import {corners,lengths,pointAt,onStreet,KERB} from '../server/stair-lay.mjs'
 Object.assign(process.env,{OFFLINE:'1',NO_ROAD_SECTIONS:'1'}) // the streets as they are without what this writes
 const {archiveTiles,ruralTiles,archiveWays,mapWays}=await import('../server/geo.mjs'),{pack,sumOf}=await import('../server/road-sections.mjs')
 
@@ -72,12 +74,14 @@ lines('E_501_tee_j',['tyyp','laius','teekate','tee'],([type,wide,made,no],xy,a,b
   }
 })
 say(about.length+' ETAK roads, '+np+' pieces')
+let etakOff=0 // how far off the last one found was
 function etakAt(x,z,dx,dz){
   let best=REACH,hit=-1
   for(const k of grid.near(x,z)){
     const a=P[4*k],b=P[4*k+1],ux=P[4*k+2]-a,uz=P[4*k+3]-b,l=Math.hypot(ux,uz);if(Math.abs(ux*dx+uz*dz)/l<.9)continue
     const t=Math.max(0,Math.min(1,((x-a)*ux+(z-b)*uz)/l/l)),d=Math.hypot(x-a-ux*t,z-b-uz*t);if(d<best){best=d;hit=who[k]}
   }
+  etakOff=best
   return hit
 }
 
@@ -97,7 +101,7 @@ for await(const [i,j] of archiveTiles(ruralTiles())){
     const a=w.line[0],b=w.line.at(-1),ka=key(a),kb=key(b),id=(ka<kb?ka+';'+kb:kb+';'+ka)+';'+w.line.length
     let q=byId.get(id)
     if(!q){
-      q={n:ways.length,line:w.line.map(p=>p.slice()),base:first[n],wide:w.width,name:w.name||'',made:classes.indexOf(w.surface||'asphalt'),bridge:!!w.bridge,still:!!(w.passage||w.off||w.under),oneway:!!w.oneway,road:w.road,length:0,room:99}
+      q={n:ways.length,line:w.line.map(p=>p.slice()),base:first[n],wide:w.width,name:w.name||'',made:classes.indexOf(w.surface||'asphalt'),bridge:!!w.bridge,still:!!(w.passage||w.off||w.under),oneway:!!w.oneway,lanes:w.lanes||0,road:w.road,length:0,room:99}
       let open=0,small=0,big=0;for(const [f,t,kind] of w.rural||[])if(kind<SMALL)open+=t-f;else if(kind<TOWN)small+=t-f;else big+=t-f
       q.place=!w.rural||big>open&&big>=small?2:open>=small?0:1;q.town=q.place===2 // 2 a town, 1 a small one, 0 the country
       byId.set(id,q);ways.push(q)
@@ -115,6 +119,62 @@ for await(const [i,j] of archiveTiles(ruralTiles())){
   }
   tiles.push([i,j,raw.length,sum,ids]) // sum: from before mapWays() widened them and turned them round
   if(tiles.length%20000===0)say(tiles.length+' tiles')
+}
+// Whose an axis of ETAK is, and the carriageways of divided roads.
+//   A slip lane or a side street a few metres off a highway finds the highway's axis: it belongs to the line that lies nearest to it (borrowed).
+//   Two lines of one name side by side are the carriageways of one road: each has its own asphalt. ETAK often says the width of both for each, or
+//   has one axis for the two: 96 of its 434 km of such axes are wider than they lie apart. twin: how far apart they lie, but for where they fork.
+{
+  const near=new Grid(40),piece=[],APART=40,FORK=40,ends=new Map(),end=(w,p)=>w.name+key(p)
+  for(const w of ways){
+    for(const p of [w.line[0],w.line.at(-1)])ends.set(end(w,p),(ends.get(end(w,p))||0)+1)
+    for(let k=1;k<w.line.length;k++){
+      const [x,z]=w.line[k-1],[u,v]=w.line[k],l=Math.hypot(u-x,v-z);if(l<.1)continue
+      const c=new Set();for(let g=0,n=Math.ceil(l/20);g<=n;g++)for(const p of [-APART,0,APART])for(const q of [-APART,0,APART])c.add(near.cell(x+(u-x)*g/n+p,z+(v-z)*g/n+q))
+      for(const e of c)near.put(e,piece.length);piece.push([x,z,(u-x)/l,(v-z)/l,l,w])
+    }
+  }
+  // put(metres, the other line, how far off, its point) for each line beside w at each 10 m
+  const beside=(w,reach,put)=>sampled(w.line,10,(x,z,dx,dz,l)=>{for(const k of near.near(x,z)){const [a,b,u,v,L,o]=piece[k];if(o===w||Math.abs(u*dx+v*dz)<.94)continue;const t=(x-a)*u+(z-b)*v;if(t<0||t>L)continue;const d=Math.abs((x-a)*v-(z-b)*u);if(d>2.5&&d<reach)put(l,o,d,[x,z],[a+u*t,b+v*t],dx,dz)}})
+  const sums={borrowed:0,km:0,halved:0,lanes:0},lent=[]
+  for(const w of ways)if(w.kind&&w.kind!==RAMP){
+    let of=0,at=null;beside(w,14,(l,o,d,p,q,dx,dz)=>{if(at===p[0]+p[1]*7||w.name&&o.name===w.name)return;const h=etakAt(...p,dx,dz),mine=etakOff;if(h>=0&&h===etakAt(...q,dx,dz)&&etakOff+1.5<mine){of+=l;at=p[0]+p[1]*7}})
+    if(of>w.length*.5)lent.push(w)
+  }
+  for(const w of lent){w.kind=undefined;w.no=0;w.seen=w.base;w.lent=true;sums.borrowed+=w.length}
+  for(const w of ways){
+    if(w.kind===RAMP||w.lent||!w.name||w.place===2)continue
+    const forks=[w.line[0],w.line.at(-1)].filter(p=>ends.get(end(w,p))>2),found=new Map();let same=0
+    beside(w,APART,(l,o,d,p,q,dx,dz)=>{
+      if(o.name!==w.name||o.lent||o.kind===RAMP||forks.some(f=>Math.hypot(f[0]-p[0],f[1]-p[1])<FORK))return
+      const k=p[0]+p[1]*7,was=found.get(k);if(was&&was[0]<=d)return
+      const h=etakAt(...p,dx,dz);found.set(k,[d,l,h>=0&&h===etakAt(...q,dx,dz)])
+    })
+    let all=0;for(const e of found.values()){all+=e[1];if(e[2])same+=e[1]}
+    if(all<Math.max(20,w.length*.3))continue
+    w.twin=middle([...found.values()],.3);sums.km+=w.length
+    if(!w.seen)continue
+    if(same>all*.5){w.seen=Math.max(6,w.seen/2);sums.halved+=w.length}
+    else if(w.seen>w.twin-1){w.seen=Math.min(w.seen,(w.lanes||2)*3.5+2);sums.lanes+=w.length}
+  }
+  say('beside another that the axis belongs to: '+Math.round(sums.borrowed/1000)+' km; carriageways of divided roads: '+Math.round(sums.km/1000)+' km, one axis for both on '+Math.round(sums.halved/1000)+', too wide for the gap on '+Math.round(sums.lanes/1000))
+}
+// A stair and the ground round it are measured (server/stairs.mjs): a road that reached over them is not that wide there. top: how wide it may be.
+{
+  const held=new Set(),near=new Grid(40),at=[];let n=0
+  for(const p of patches)p.h.forEach((h,k)=>{if(h!==null)held.add((p.at[0]+k%p.cols)+','+(p.at[1]+Math.floor(k/p.cols)))})
+  for(const g of stairs){const al=lengths(g.line);for(let v=0;v<=al.at(-1);v+=.3){const p=pointAt(g.line,v,al);near.put(near.cell(p.x,p.z),at.length);at.push(p)}}
+  const free=(w,al,wide)=>{
+    const r=wide/2+KERB
+    for(let v=0;v<=al.at(-1);v+=.65){const p=pointAt(w.line,v,al);for(const c of [-r,-r/2,0,r/2,r])for(const [I,J,s] of corners(p.x-p.dz*c,p.z+p.dx*c))if(s>.05&&held.has(I+','+J))return false}
+    return !w.by.some(p=>onStreet([{line:w.line,width:wide}],p.x,p.z,0))
+  }
+  for(const w of ways)if(w.place<2&&!w.bridge){
+    const by=new Set();sampled(w.line,10,(x,z)=>{for(const p of [-40,0,40])for(const q of [-40,0,40])for(const k of near.near(x+p,z+q))by.add(k)});if(!by.size)continue
+    w.by=[...by].map(k=>at[k]);const al=lengths(w.line);let top=18;while(top>w.wide&&!free(w,al,top))top-=.5
+    if(top<18){w.top=Math.max(top,w.wide);n++};w.by=null
+  }
+  say(n+' roads held in by a stair beside them')
 }
 byId.clear();say(ways.length+' roads, '+ways.filter(w=>w.kind).length+' of them in ETAK')
 
@@ -146,6 +206,8 @@ say(roads.length+' whole roads')
 
 // ---- One answer along each ----
 const unpaved=w=>w.real!==undefined?w.real>0:!surfaces[classes[w.made]].paved
+// The widest a carriageway may be beside its twin: a metre of ground between them, and where there is no room for that, edge to edge.
+const widest=w=>Math.min(w.top||99,!w.twin?99:Math.max(5,Math.floor(2*(w.twin<8?w.twin:w.twin-1))/2))
 const gravel=classes.indexOf('gravel'),dirt=classes.indexOf('dirt'),BLIP=250,SOON=400,CLOSE=.15
 const sums={narrower:0,wider:0,made:0,steps:0}
 for(const road of roads){
@@ -184,7 +246,7 @@ function even(road){
     runs(road,w=>w.width,(a,b,l,v)=>{
       if(!a||b===road.length||l>=SOON)return
       const p=road[a-1][0].width,q=road[b][0].width,to=v>p&&v>q?Math.max(p,q):v<p&&v<q?Math.min(p,q):v
-      if(to===v||road.slice(a,b).some(([w])=>w.still||w.place===2||w.place===1&&(w.base<6&&to>5.5||w.base>=6&&to<6)))return
+      if(to===v||road.slice(a,b).some(([w])=>w.still||to>widest(w)||w.place===2||w.place===1&&(w.base<6&&to>5.5||w.base>=6&&to<6)))return
       for(let k=a;k<b;k++)road[k][0].width=to;done++
     })
     if(!done)break
@@ -195,8 +257,8 @@ function least(road){
   const n=road.length,lo=5,hi=18,m=(hi-lo)*2+1,cost=new Float64Array(m),from=new Int8Array(n*m);let before=null
   const want=road.map(([w])=>{
     if(w.place===2||w.still)return {w:w.wide,k:1,keep:w.still}
-    const street=w.place===1,top=street&&w.base<6?5.5:18,low=street&&w.base>=6?6:5
-    const v=w.seen||(w.loose?5:w.base<6?5:6)
+    const street=w.place===1,high=street&&w.base<6?5.5:18,low=street&&w.base>=6?6:5
+    const v=w.seen||(w.loose?5:w.base<6?5:6),top=Math.max(low,Math.min(high,widest(w)))
     return {w:Math.max(low,Math.min(top,v)),k:w.seen?1:.03,low,top,room:Math.max(w.wide,w.room)} // as wide as it was there is room for it
   })
   for(let i=0;i<n;i++){

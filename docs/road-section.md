@@ -7,6 +7,9 @@ One rule for every road outside the towns: `public/road-section-rules.js`. The s
 `tools/pack-road-sections.mjs` takes each road of the archives once, finds the road axis of ETAK along it (Maa- ja Ruumiamet, open data, layer `E_501_tee_j`: kind, width, surface) and strings the pieces into whole roads as a driver goes on (`pairs()` in `server/curves.mjs`). Then it says one answer for the road:
 
 - **Width**: the one that is right for most of it. A change has a price, so it stays only where the real road is as wide for some hundred metres or more; it is cheaper at a junction and where a settlement begins, and dearer where the middle line would begin or end.
+- **Carriageways** of a divided road, two lines of one name side by side: each has its own asphalt, at most as wide as the lines lie apart less 1 m. ETAK gives some of them the width of both (on 96 of its 434 km of paired axes it is wider than the axes lie apart); there the lanes decide, 9 m for two. One axis for both lines is halved. `dev/road-twins.mjs` counts where they still lie on each other.
+- **Whose an axis is**: the line's that lies nearest to it, so a slip lane does not get the highway's width.
+- **Stairs**: a road is held in where it would reach the measured ground of a stair (`server/stairs.json.gz`).
 - **Surface**: a stretch under 250 m of another kind is none.
 - **Ditches**: the share of each side with a ditch of ETAK (`E_203_vooluveekogu_j`) within 12 m.
 

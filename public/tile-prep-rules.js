@@ -22,5 +22,5 @@ export function prepLayer(layer,d,i,j){
 // Where a tile's layer is asked for. B1743: browsers keep /water for a day, so the answers with levels have an address of
 // their own; count up when what an old answer says would look wrong.  B2060: the ground lies elsewhere, and the water with it.
 // B2067: the ways under Vabaduse väljak are apart from the streets. B2175: the tram tracks with their loops. B2142: the ground at the Viru Gate. B2201: Jaani kirik by its own model.
-const versions={water:3,terrain:2,tile:10} // B2263, B2264, B2448: tile, the highways' heights, town or country, no road twice
+const versions={water:3,terrain:2,tile:11} // B2263, B2264, B2448: tile, the highways' heights, town or country, no road twice
 export const layerUrl=(layer,i,j)=>'/'+layer+'/'+i+'/'+j+(versions[layer]?'?v='+versions[layer]:'')
