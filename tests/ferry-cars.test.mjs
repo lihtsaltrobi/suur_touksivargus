@@ -94,6 +94,8 @@ test('a word goes past the room\'s revision, so that nobody else\'s change is re
   world.fc({fc:{[key]:null}},{p,c,w});assert.deepEqual(room.values,{});assert.equal(out.length,2)
   for(const bad of [{},null,5,{'ride:traffic:1':null},{[key]:{...word,l:9}},{[key]:word,'heli':null}])world.fc({fc:bad},{p,c,w})
   world.fc({fc:{[key]:word}},{p:{room:'arena'},c,w});assert.deepEqual(room.values,{});assert.equal(out.length,2)
+  // A handler the server's order of fields does not name is never called.
+  assert.match(readFileSync(new URL('../server.mjs',import.meta.url),'utf8'),/const fieldOrder=\[[^\]]*'fc'/)
 })
 test('who goes ashore or aboard on foot walks beside the cars, and passes the bar only while it is up',()=>{
   for(const y of yards){
