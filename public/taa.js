@@ -29,9 +29,9 @@ import {onSetup,testApi,renderer,camera,canvas,w,p} from './game.js'
 let choice=null
 try{choice=known(localStorage.getItem(storeKey))}catch{}
 // B1674: under WebGPU another number of samples is another pipeline for everything in the picture: 0.3 to 8 s of standstill in
-// the middle of play, just when it was slow enough for a lower tier. There it stays as the page began; only the row changes it.
-let began=null
-export const aaMode=()=>choice||!isWebGPU(renderer)?active(choice,level()):began??=active(null,level())
+// the middle of play, just when it was slow enough for a lower tier. There it is one on every tier; only the row changes it. B2447: the
+// temporal one: it had stayed as the page began, so a phone that started on a low tier kept the plain one, stepped and stretched, for good.
+export const aaMode=()=>choice||!isWebGPU(renderer)?active(choice,level()):'taa'
 export const taaOn=()=>temporal(aaMode())
 // The samples of bloom.js's picture of the city: none with TAA alone.
 export const aaSamples=()=>samplesFor(aaMode())
