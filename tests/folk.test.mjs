@@ -14,6 +14,7 @@ const room='inside a room (w.game): shots and blows look for no local people the
 // file: [figures built that are not handed over, why]
 const exceptions={
   'accident.js':[1,'one driver, an officer or a civilian: two builders, one folk()'],
+  'bus-take.js':[1,'whoever comes out of a bus: walkOff() of carjack.js hands them to folk() on the pavement (B2443)'],
   'acts.js':[1,'the act itself draws them: it is the player'],
   'busstation-hall.js':[4,room],
   'care-art.js':[1,'builds the resident that care.js hands over'],

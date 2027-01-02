@@ -44,6 +44,10 @@ glass shows (`seatPeople` of `public/car-shine.js`), `temper(id,who)` how they t
 same step: there is never a second driver. When a car is taken, `public/carjack-rules.js` has the times, the ways and what they do afterwards, `public/carjack.js` plays it from the
 record `jack:<id>` in the city's state, and `tests/carjack-play.test.mjs` counts the people of the car at every step.
 
+**A bus of a line** (B2443) has its own people: `public/bus-take-rules.js` makes its driver (`driverOf(id)`) and four to ten riders (`riders(id)`) from the id of the departure, with their moods, doors and times.
+`public/bus-take.js` plays it from the record `bus:<line:departure>`; from the doorway on, `walkOff()` of `public/carjack.js` has them. One rider stays in the seat and gets out at the next halt (the word `busout`).
+Once taken, the record keeps the departure off the timetable for everybody until its trip is over (`goners()` of `public/transit-late.js`), and the stop's board says "jääb ära". `tests/bus-take-play.test.mjs` counts the people.
+
 ## The same person on every page
 
 `public/shared-people.js` (B1922) shares somebody between the players near them. Work out who stands where from a key: `keysHere(kind,metres)` gives the squares about, `seedOf(key)` the dice, `tileAt(x,z)` the tile once it is built from everything it has. Use only what every page has alike: the streets, the houses, the clock. Then:
