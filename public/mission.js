@@ -67,7 +67,7 @@ const does={
       return i>=0&&ask('E','Võta '+(d.items[i].name||d.name),()=>act({do:'take',i}))
     }
   },
-  hold:{line(s,d){const on=s.on.indexOf(m),left=i=>secs(s.full-s.ms[i]-(s.on[i]?net.now()-s.at:0));return on>=0?left(on):s.ms.length>1?s.ms.filter(ms=>ms>=s.full).length+'/'+s.ms.length:secs(s.full-s.ms[0])}},
+  hold:{line(s,d){const on=s.on.indexOf(m),left=i=>secs(s.full-s.ms[i]-(s.on[i]?net.now()-s.at:0));return on>=0?left(on):s.ms.length>1?s.ms.filter(ms=>ms>=s.full).length+'/'+s.ms.length:left(0)}},
   wave:{line:s=>'püsti '+s.hp.filter(h=>h>0).length+'/'+s.hp.length},
   escape:{line:s=>s.free?'veel '+secs(s.secs*1000-(net.now()-s.free)):''},
   // B2012: opponents with minds of their own (mission-foes.js).
