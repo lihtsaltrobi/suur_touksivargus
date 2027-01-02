@@ -98,7 +98,7 @@ export function phone(w){
     if(key===tabs.dataset.key)return
     tabs.dataset.key=key
     tabs.replaceChildren(...l.map(s=>{const row=el('div','ph-tabrow'+(s.length>5?' many':''),...s.map(q=>{
-      const b=press('',()=>use(q.on?app:landing({apps:[[q.all,'']]},there,waits)),q.word||iconLabel(tileOf(q.name).innerText).label)
+      const b=press('',()=>use(q.on?app:landing({apps:[[q.all,'']]},there,waits)),q.word||tileOf(q.name).dataset.word)
       b.setAttribute('aria-pressed',q.on);b.dataset.all=q.all.join(' ');return b
     }));row.setAttribute('role','group');return row}))
     tabs.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})
@@ -118,6 +118,7 @@ export function phone(w){
       const l=appsOf(g).filter(there)
       for(const name of appsOf(g)){const b=tileOf(name);if(b)b.classList.toggle('in',name!==l[0])}
       const b=l.length&&tileOf(l[0]);if(!b)continue
+      if(g.icon)b.querySelector('.ico').replaceChildren(icon(g.icon))
       b.querySelector('span').textContent=b.title=g.name;nav.append(b)
     }
     for(const b of [...nav.querySelectorAll('.tile')])if(!groupOf(b.dataset.app))nav.append(b)

@@ -18,7 +18,7 @@ const made=()=>{
 test('at most twelve tiles, an app in one group only, each tile with an icon',()=>{
   assert.ok(groups.length<=MOST)
   const l=groups.flatMap(appsOf);assert.equal(new Set(l).size,l.length);assert.equal(new Set(groups.map(g=>g.id)).size,groups.length)
-  for(const g of groups)assert.ok(icons[appsOf(g)[0]],g.id)
+  for(const g of groups)assert.ok(icons[g.icon||appsOf(g)[0]],g.id)
 })
 test('every app the game puts on the phone has its place, and no place is for an app that is not there',()=>{
   const l=made();assert.ok(l.length>25)

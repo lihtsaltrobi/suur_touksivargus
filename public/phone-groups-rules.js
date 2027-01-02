@@ -1,16 +1,16 @@
 // B2442 (rob): the phone had some thirty apps on its home screen. Now there are at most MOST tiles: apps that belong together share one, and
 // their pages stand on a strip under the header. An app keeps its name, its screen and phoneApp.use(name): only the way to it is new. Pure.
 // A new app needs a place here (tests/phone-groups.test.mjs). apps: [name, the word on the strip]; the first one is what the tile opens and
-// gives it its icon and colour. More than one book: [[names], word], a strip of their own under the strip. alone: a tile without a strip.
+// gives it its colour and, without one named here (icon), its icon. More than one book: [[names], word], a strip of their own under the strip. alone: a tile without a strip.
 export const MOST=12
 export const groups=[
   {id:'sonumid',name:'Sõnumid',apps:[['messages','Sõnumid'],['chat','Vestlus']]},
-  {id:'inimesed',name:'Inimesed',apps:[['friends','Sõbrad'],['jouk','Jõuk'],['brigaad','Brigaad']]},
+  {id:'inimesed',name:'Inimesed',icon:'friends',apps:[['friends','Sõbrad'],['jouk','Jõuk'],['brigaad','Brigaad']]},
   {id:'too',name:'Töö',apps:[['work','Tööd'],['jobs','Tööotsad'],['firma','Firmad'],['veod','Veod'],['jasper','Jasper']]},
   {id:'pank',name:'Pank',apps:[['bankapp','Konto'],['kulud','Kulud'],['bourse','Börs'],['insure','Kindlustus'],['elaks','e-Laks']]},
   {id:'mina',name:'Mina',apps:[['mina','Mina'],['maine','Maine'],['scores','Edetabelid'],['explorer','Avastaja'],['towns','Linnad'],['plates','Numbrid'],
     [['bird','beast','fish','wreck'],'Raamatud'],['otsitav','Otsitav']]},
-  {id:'vara',name:'Vara',apps:[['autod','Sõidukid'],['uksematt','Kodud'],['codriver','Kaardilugeja']]},
+  {id:'vara',name:'Vara',icon:'house',apps:[['autod','Sõidukid'],['uksematt','Kodud'],['codriver','Kaardilugeja']]},
   {id:'kaamera',name:'Kaamera',apps:[['camera','Kaamera'],['wall','Pildisein'],['vilks','Vilks']]},
   {id:'uudised',name:'Uudised',apps:[['news','Uudised'],['events','Sündmused'],['alerts','Hoiatused'],['election','Valimised']]},
   {id:'takso',name:'Takso',apps:[['taxi','Takso']]},

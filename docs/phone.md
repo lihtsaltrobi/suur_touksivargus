@@ -63,3 +63,13 @@ Key I, and the app "Mina": what one has done, as pictures. `public/mina-rules.js
 - A new figure of `stats-rules.js` or `travel-rules.js` needs a row in `figures`, else the test fails.
 - A theme with nothing in it yet shows its own pale icon, never an empty box.
 - Pictures: `node dev/ui-shots.mjs --only statistika,mina-taidetud,mina-tee,…` (`mina-taidetud`: a made-up player who has played).
+
+## Groups (B2442)
+
+The home screen has at most twelve tiles. `public/phone-groups-rules.js` says which apps share one: each has its place there (`[name, word]`), and
+`tests/phone-groups.test.mjs` fails for an app without one. The first app that is there lends the tile its icon and colour; the pages stand on a strip
+under the header, books on a second one. `phoneApp.use('kulud')` works from anywhere as before and shows the strip of its group. A tile counts the
+unread of all its pages and opens the page that has something new. LB and RB go to the page beside it (in Vilks they change the clip).
+
+An app that is needed only at times gives `when: () => boolean` to `addApp`: the map reader by a car, Kohver by a market or while one's days run,
+Uksematt for those with a home or an appointment, Otsitav for those the police know. It stays while it is open or has something unread.

@@ -82,6 +82,8 @@ for(const [x,z,a] of q){for(const [u,v] of [[1.6,0],[-1.6,0],[0,1.4]]){await pag
       if(!label){note('app gone: '+n);continue}
       try{await h.to('^'+label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').slice(0,30))}catch(e){ok('app '+n,false,e.message);continue}
       await h.press('A',80,900);const s=await page.evaluate(()=>g.phoneApp.app);if(s!==n){ok('app '+n+' opens',false,s);continue}
+      // B2442: RB and LB go to the page beside it and back.
+      if(n==='bankapp'){await h.press('RB',80,500);const r=await page.evaluate(()=>g.phoneApp.app);await h.press('LB',80,500);ok('RB and LB turn the pages of a tile',r==='kulud'&&await page.evaluate(()=>g.phoneApp.app)===n,r)}
       opened++;const t=await h.top(),lost=await h.lost(),letters=await h.letters();if(lost.length)note(n+' lost: '+lost.slice(0,6).join(' | '));if(letters.length)note(n+' letters: '+letters.slice(0,6).join(' | '))
       await h.press('down',60,60);await h.press('down',60,60);const f=(await h.top())?.on;if(t.choices.length&&f<0)ok(n+': the focus is on nothing',false)
       await h.look(0,1,350);await shot('app-'+n)
