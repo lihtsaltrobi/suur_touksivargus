@@ -40,6 +40,8 @@ const blocked=(x,z,y,r=.28)=>G.walls.some(b=>b.h>y+.32&&!(b.base>y+1.7)&&inside(
 // ---- The one who takes it.
 export function begin(car){
   if(own||!car?.actor?.parent||car.stolen)return
+  // B2387: on a ferry at sea its deck moves on under whoever stands there: one sits in and that is all.
+  if(car.adrift)return steal(car,key(car.id),()=>{},()=>toast('Autot ei saanud võtta'))
   const {position:q,rotation:{y:a}}=car.actor,speed=car.crash?0:Math.abs(car.speed||0)
   if(speed>9)return toast('Auto sõidab liiga kiiresti')
   const there=net.state[key(car.id)],before=scenes.get(car.id)

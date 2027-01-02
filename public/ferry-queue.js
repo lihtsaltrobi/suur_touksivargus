@@ -8,7 +8,8 @@ import {vehicle,dispose} from './art.js'
 import {hulls} from './thing-rules.js'
 import {heavy} from './trucks-rules.js'
 import {wornOf,rowOf} from './car-wear-rules.js'
-import {noteWorn} from './car-shine.js'
+import {noteWorn,seatPeople} from './car-shine.js'
+import {glassOf} from './car-people-rules.js'
 import {swapShare} from './lod-rules.js'
 import {mover} from './overtake-rules.js'
 import {wheel} from './traffic-drive.js'
@@ -266,6 +267,14 @@ function against(b,q,c){
 }
 
 // ---- What is drawn. moves: it moves, or is held by something: then it is a body of its own where that is near.
+// B2426: who is in it is seen behind its glass. On the crossing they are upstairs: from when it stands on the deck till shortly before it
+// drives ashore. Nobody gets in or out before the player's eyes. adrift: its deck moves or is about to, so it is taken at once (carjack.js).
+function seat(c,t,near){
+  const {car}=c;car.adrift=!!c.deck&&(c.ship?.doing!=='kai'||c.rests&&t<c.leave-20)
+  const empty=car.adrift&&(car.empty||near>7)
+  if(car.empty===empty)return
+  car.empty=empty;seatPeople(car.actor,empty?0:glassOf(car))
+}
 function show(c,t,moves,done=false,begin=false){
   const d=Math.hypot(c.x-camera.position.x,c.z-camera.position.z),near=Math.hypot(c.x-p.x,c.z-p.z)
   // It comes onto the road where nobody looks, and leaves it so.
@@ -279,6 +288,7 @@ function show(c,t,moves,done=false,begin=false){
   if(real&&!c.car&&made>0){made--;need(c.type);make(c)}else if(!real&&c.car)drop(c)
   const {car}=c
   if(car&&!car.tile)host(car)
+  if(car)seat(c,t,near)
   const body=car&&(big||moves&&(d<BODY[c.is==='real'?1:0]||!!car.crash)||near<BARE[c.is==='real'?1:0]||d<BARE[c.is==='real'?1:0]||c.late&&near<60)
   const is=body?'real':big?null:d<WHOLE[c.is==='whole'||c.is==='real'?1:0]?'whole':'plain'
   if(is!==c.is){c.was=c.is==='real'||is==='real'?null:c.is;c.since=G.elapsed;c.is=is}
