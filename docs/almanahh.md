@@ -109,7 +109,7 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
   Kood: smuggle.js smuggle-rules.js.
 - **Hobusevaras.** Too Vellole naabri hobune. Kus: Vello heinapall, Sookaera-Metsanurga küla, Harjumaa (1676, 17849). Räägi Velloga heinapalli juures. Hiili Heino koplisse ja istu Kuldari selga. Vii Kuldar Vellole. Tasu: esimesel korral €160, edaspidi €30.
   Kood: horse-thief.js horse-thief-rules.js.
-- **Udune foto.** Ülo on kindel, et naabri silos elab tulnukas. Kus: Põllu bussipeatus, Kalevi küla, Raplamaa (3398, 45844). Räägi Üloga bussipeatuses. Leia viljast ring. Vaata, kes silos on. Vii Zurr märkamatult Raplasse. Põgene hallide härrade eest. Too laevale kolm asja. Hoia laeva, kuni tuleb auru. Tasu: esimesel korral €410, edaspidi €100 ja Zurri müts.
+- **Udune foto.** Ülo on kindel, et naabri silos elab tulnukas. Kus: Põllu bussipeatus, Kalevi küla, Raplamaa (3398, 45844). Räägi Üloga bussipeatuses. Leia viljast ring. Vaata, kes silos on. Vii Zurr märkamatult Raplasse. Põgene hallide härrade eest. Too laevale kolm asja. Hoia laeva, kuni tuleb auru. Tasu: esimesel korral €430, edaspidi €105 ja Zurri müts.
   Kood: zurr.js zurr-rules.js zurr-silo.js ja zurr-*.js.
 - **Vargamäe.** Aita Andrest või Pearut piiritülis. Kus: Vetepere küla, Järvamaa (49378, 35549). Sõida Vargamäele ja räägi Andrese või Pearuga. Tee töö ära. Räägi oma peremehega. Tasu: €10 töö, kohtu järel esimesel korral €140, edaspidi €5.
   Kood: vargamae.js vargamae-rules.js ja vargamae-*.js.
