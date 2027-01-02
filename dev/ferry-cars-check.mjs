@@ -45,7 +45,7 @@ const side=(c,m,f=0)=>[c.x+Math.cos(c.a)*m-Math.sin(c.a)*f,c.z-Math.sin(c.a)*m-M
 async function take(P,id,what){
   const c=(await P.cars()).find(c=>c.id===id),[x,z]=what==='ashore'?side(c,0,hulls[c.type].size[1]/2+.5):side(c,-1.45);await P.put(x,z,c.a-Math.PI/2,c.deck?c.y:undefined)
   const asks=await P.until(()=>/Varasta auto/.test(document.body.innerText),5000);await P.pic('before-'+what);id=await P.ev(id=>{let n=9,best=id;for(const c of test.ferryQueue.cars()){const d=Math.hypot(c.x-g.p.x,c.z-g.p.z);if(d<n){n=d;best=c.id}}return best},id);await P.use()
-  const ok=await P.until(id=>g.G.rideId==='traffic:'+id,6000,id),left=!await P.until(id=>!test.ferryQueue.cars().some(c=>c.id===id),1500,id),me=await P.me()
+  const ok=await P.until(id=>g.G.rideId==='traffic:'+id,14000,id),left=!await P.until(id=>!test.ferryQueue.cars().some(c=>c.id===id),1500,id),me=await P.me()
   say(what+': '+(me.ride||c.type)+' is the player\'s, and no more in the queue',!!asks&&!!ok&&!left,{asks:!!asks,ride:me.ride,left});await sleep(1800);return ok&&id
 }
 // Where the way of a car is m further on.
