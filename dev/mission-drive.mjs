@@ -45,7 +45,8 @@ export async function park(me,d,{cdp,pad,tapAt,middle}){
       await hold(steer,gas);await sleep(60);continue
     }
     await hold(0,0);if(!left.length){await page.evaluate(()=>{window.goal=null;window.wish=''});return}
-    const c=d.yard[i];if(Math.hypot(c.x-o.x,c.z-o.z)<OUT&&/^(Istu|Võta)/.test(o.label)){await page.evaluate(()=>{window.goal=null;window.wish=''});await me.walk();await tap();return}
+    const c=d.yard[(i+(me.skip||0))%d.yard.length],at=Math.hypot(c.x-o.x,c.z-o.z)<2;if(!at)me.empty=0;else if(!/^(Istu|Võta)/.test(o.label)&&Date.now()-(me.empty||=Date.now())>2500){me.skip=(me.skip||0)+1;me.empty=0;continue} // it was left somewhere else: the next one
+    if(Math.hypot(c.x-o.x,c.z-o.z)<OUT&&/^(Istu|Võta)/.test(o.label)){await page.evaluate(()=>{window.goal=null;window.wish=''});await me.walk();await tap();return}
     await page.evaluate(c=>{window.goal={...c,near:1,ride:false}},{x:c.x,z:c.z});await me.walk();await sleep(120)
   }
 }
