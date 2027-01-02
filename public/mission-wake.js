@@ -12,7 +12,7 @@ export const wake={
     const o=d.shore?.out;if(!(Math.abs(Math.hypot(...o||[0])-1)<.02&&pairs(d.coast,2)&&pairs(d.stones,1)))return ['shore']
     return [!pairs(d.course,4)&&'course',d.course?.some(([u,v])=>v<edgeAt(d,u)+25||d.stones.some(([x,y,r])=>Math.hypot(u-x,v-y)<r+8))&&'course on a stone or the shore',!(d.holds>=1&&d.holds<=5)&&'holds',!(d.things?.length>=d.holds-1)&&'things',!(d.secs>=90&&d.secs<=600)&&'secs',!(d.boats?.length>=6)&&'six boats',!Number.isFinite(d.foot?.x)&&'foot',!Number.isFinite(d.home?.x)&&'home'].filter(Boolean)
   },
-  begin:(d,{now,ease=0})=>({ease,f:{u:d.course[0][0],v:d.course[0][1],h:0,i:1,sp:0},n:0,grip:0,burst:0,throw:0,left:0,junk:[],id:0,hit:{},until:now+(d.secs+40*Math.min(3,ease))*1000,out:false}),
+  begin:(d,{now,ease=0,kept})=>({ease,f:{u:d.course[0][0],v:d.course[0][1],h:0,i:1,sp:0},n:Math.min(kept?.n||0,d.holds-1),grip:0,burst:0,throw:0,left:0,junk:[],id:0,hit:{},until:now+(d.secs+40*Math.min(3,ease))*1000,out:false}),
   tick(s,d,list,now,dt,env){
     const f=s.f,men=list.filter(q=>!q.ai&&q.up&&q.boat).map(q=>{const [u,v]=toSea(d,q.x,q.z);return {q,u,v}});let news=false,near=1e9
     for(const m of men){
@@ -39,7 +39,7 @@ export const wake={
       if(s.n>=d.holds){s.out=true;return {news:true,done:true,bring:list.filter(q=>!q.ai&&q.boat).map(q=>({m:q.m,to:{...d.foot,x:d.foot.x+((q.m-1)%3-1)*1.4,z:d.foot.z+(q.m>3?1.6:0)}}))}}
       s.burst=now+K.burst;s.left=K.junk;s.throw=now+300
     }
-    if(now>=s.until)return {news:true,lost:d.lost||'Paat kadus silmist.'}
+    if(now>=s.until)return {news:true,lost:d.lost||'Paat kadus silmist.',keep:{n:s.n}} // what was won stays won
     return {news}
   },
   places:(s,d)=>[ofSea(d,s.f.u,s.f.v)],foes:()=>[],

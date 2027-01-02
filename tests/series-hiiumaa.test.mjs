@@ -235,6 +235,11 @@ test('cellar: a door that shuts moves whoever stands in it to their own side',()
     assert.ok(to);assert.ok(Math.abs(Math.hypot(to.x-q.x,to.z-q.z)-(.5-Math.abs(off)))<1e-6);assert.equal(clear(dark,k,to),null);assert.equal(roomOf(dark,to),roomOf(dark,q))
   }})
 })
+test('the ferry shows its side and sails on over deep water; what was won at sea stays won',()=>{
+  const d=missionOf('saar').steps.find(s=>s.id==='tuled').do[0],s=lights.begin(d,{players:1,now:0});s.lit.fill(1);let t=0,r={},low=1e9;for(;!r.done&&t<2e5;){r=lights.tick(s,d,[],t+=100,.1,{});low=Math.min(low,s.v)}
+  assert.ok(r.done&&t<7e4,String(t));assert.ok(Math.abs(s.h)>1.5,'broadside');assert.ok(low>60,String(low))
+  const w=missionOf('saar').steps.find(s=>s.id==='paat').do[0],o=wake.begin(w,{players:1,now:0});o.n=2;o.f.sp=1;const out=wake.tick(o,w,[],o.until+1,.1,{});assert.ok(out.lost);assert.equal(wake.begin(w,{players:1,now:0,kept:out.keep}).n,2);assert.equal(wake.begin(w,{players:1,now:0}).n,0)
+})
 test('lights: what stands lit is lit when the ferry tries again; the distance is counted down for the players',()=>{
   const d=missionOf('saar').steps.find(s=>s.id==='tuled').do[0],s=lights.begin(d,{players:1,now:0}),q={m:1,up:true,ride:'Tractor',speed:0,...markOf(d,0)};let t=0,out={},told=0
   for(let i=0;i<20;i++)lights.tick(s,d,[q],t+=100,.1,{})

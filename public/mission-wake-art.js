@@ -6,11 +6,29 @@ import {toSea,ofSea,swellOf} from './mission-sea.js'
 import {K} from './mission-wake.js'
 import {rival,sample} from './mission-cast.js'
 import {boatModel,shove} from './boats.js'
+import {halo} from './mission-isle-art.js'
+import {fires} from './light-kit.js'
 import * as sound from './sound.js'
 import {G,p,net,outside,distance} from './game.js'
 const none={c:[],need:0,got:0,kand:0,riv:0,hit:{}},FAR=420
+// By night a boat is its lamps and its foam. The lamps: white astern and on the bow, red to port, green to starboard, and a light on him who steers; at: the boat's own frame.
+const LAMPS=[[0xfff2cf,0,1.5,3,2.6],[0xfff2cf,0,1.7,-3.2,1.8],[0xff5a4d,-1.2,1.35,-1.6,1.5],[0x58e08a,1.2,1.35,-1.6,1.5]],TRAIL={n:22,step:1.7,life:3600}
+const lamps=g=>{for(const [c,x,y,z,k] of LAMPS){const h=halo(c);h.position.set(x,y,z);h.scale.setScalar(k);g.add(h)}}
+// The foam: soft patches flat on the water where it has been, that spread and fade.
+function trail(){
+  const l=Array.from({length:TRAIL.n},()=>{const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:halo().material.map,color:0xcfe6ea,transparent:true,depthWrite:false,fog:false,blending:T.AdditiveBlending}));m.rotation.x=-Math.PI/2;m.visible=false;outside.add(m);return {m,t:-1e9,x:0,z:0}});let i=0,at=null
+  return {
+    draw(x,z,a,now,level){
+      const sx=x+Math.sin(a)*3,sz=z+Math.cos(a)*3
+      if(!at||Math.hypot(sx-at.x,sz-at.z)>TRAIL.step){at={x:sx,z:sz};const q=l[i=(i+1)%l.length];Object.assign(q,{t:now,x:sx,z:sz})}
+      for(const q of l){const k=(now-q.t)/TRAIL.life;q.m.visible=k>=0&&k<1;if(!q.m.visible)continue;q.m.position.set(q.x,level(q.x,q.z),q.z);q.m.scale.setScalar(2.6+5.4*k);q.m.material.opacity=.75*(1-k)**1.4}
+    },
+    clear(){for(const q of l){q.m.removeFromParent();q.m.geometry.dispose();q.m.material.dispose()}}
+  }
+}
 export const wakeArts={wake(o){
-  const {d,def}=o,water=seaArts.salvage(o),junk=new Map();let y=null,boat=null,ring=null,last=0,n=-1,bumped=0
+  const {d,def}=o,water=seaArts.salvage(o),junk=new Map();let y=null,boat=null,ring=null,foam=null,last=0,n=-1,bumped=0
+  const glow=reach=>{const q={x:0,y:0,z:0,foot:0,r:1,g:.9,b:.72,power:0,reach};fires.add(q);return q},his=glow(9),ahead=glow(18) // on him, and from the bow of one's own boat: what floats there shows in time
   return {
     cast:()=>boat?[{i:0,x:boat.g.position.x,z:boat.g.position.z,a:boat.g.rotation.y}]:[],from:()=>boat?.g.position,
     draw(s,now,time,v,m,body){
@@ -18,25 +36,26 @@ export const wakeArts={wake(o){
       if(y===null){y=seaLevel(d.home.x,d.home.z);if(y===null)return}
       const q=sample(0,now,dt)
       if(q){
-        boat??=(()=>{const c=rival(d.name,0,{person:def().folk[d.who]});boatModel(c.g,'kaater',0xe8762c);sign(c.g,'KANDI ABI',0,2.5,.6,2.2,.4,'#e8762c','#fff9e9',true);return c})()
+        boat??=(()=>{const c=rival(d.name,0,{person:def().folk[d.who]});boatModel(c.g,'kaater',0xe8762c);sign(c.g,'KANDI ABI',0,2.5,.6,2.2,.4,'#e8762c','#fff9e9',true);lamps(c.g);foam=trail();return c})()
         const [a,b]=toSea(d,q.x,q.z),h=swellOf(d,a,b,now),g=boat.g;g.visible=distance(q)<FAR;g.position.set(q.x,y+.12+h*.9,q.z);g.rotation.set(q.st==='run'?.07:0,q.a,.05*Math.sin(time*2.1),'YXZ')
         const j=boat.actor.userData.joints;j.arms[0].rotation.set(1.1,0,-.2);j.arms[1].rotation.set(1.1,0,.2)
+        foam.draw(q.x,q.z,q.a,now,(x,z)=>{const [u,w]=toSea(d,x,z);return y+.16+swellOf(d,u,w,now)});Object.assign(his,{x:q.x,y:g.position.y+2.6,z:q.z,foot:y-2,power:g.visible?22:0})
         // The ring beside which one has to stay; it fills with green.
         if(!ring){ring=new T.Mesh(new T.RingGeometry(K.near-.35,K.near,56),new T.MeshBasicMaterial({transparent:true,depthWrite:false,depthTest:false,side:T.DoubleSide,fog:false}));ring.rotation.x=-Math.PI/2;ring.renderOrder=8;outside.add(ring)}
         const l=distance(q);ring.visible=!!G.boat&&l<70&&s.n<d.holds;ring.position.set(q.x,y+.4+h*.6,q.z);ring.material.color.setHex(s.grip>0&&l<K.near?0x5ef08a:0xffd34d);ring.material.opacity=.35+.6*s.grip
         // Two hulls cannot be in one place.
-        const mine=G.boat;if(mine?.lent&&l<3.4){const k=3.4/(l||1);shove(q.x+(mine.x-q.x)*k,q.z+(mine.z-q.z)*k)}
+        const mine=G.boat;Object.assign(ahead,mine?{x:mine.x-Math.sin(mine.a)*6,y:y+2.4,z:mine.z-Math.cos(mine.a)*6,foot:y-2,power:26}:{power:0});if(mine?.lent&&l<3.4){const k=3.4/(l||1);shove(q.x+(mine.x-q.x)*k,q.z+(mine.z-q.z)*k)}
         if(mine?.lent&&s.hit[m]>now){mine.speed=Math.min(6,mine.speed);if(s.hit[m]!==bumped){bumped=s.hit[m];G.shake=.35;sound.thud(2);sound.splash(.7)}}
       }
       const left=new Set(junk.keys())
       for(const [id,u,w,k] of s.junk){
-        left.delete(id);let g=junk.get(id);if(!g){g=thing(d.things[k]);junk.set(id,g);if(time-last<1)sound.splash(.3)}
+        left.delete(id);let g=junk.get(id);if(!g){g=thing(d.things[k]);const h=halo(0xfff2cf);h.scale.setScalar(2);h.position.y=.6;h.material.opacity=.5;g.add(h);junk.set(id,g);if(time-last<1)sound.splash(.3)}
         const at=ofSea(d,u,w),h=swellOf(d,u,w,now);g.visible=distance(at)<260;g.position.set(at.x,y-.2+h,at.z);g.rotation.set(.18*Math.sin(now/700+id),id*1.7+.3*Math.sin(now/2300+id),.16*Math.sin(now/900+id*2))
       }
       for(const id of left){dispose(junk.get(id));junk.delete(id)}
       if(n>=0&&s.n>n){sound.ping();sound.beep(true)}n=s.n
     },
-    clear(){water.clear();for(const g of junk.values())dispose(g);if(boat)dispose(boat.g);if(ring){ring.removeFromParent();ring.geometry.dispose();ring.material.dispose()}}
+    clear(){water.clear();fires.delete(his);fires.delete(ahead);foam?.clear();for(const g of junk.values())dispose(g);if(boat)dispose(boat.g);if(ring){ring.removeFromParent();ring.geometry.dispose();ring.material.dispose()}}
   }
 }}
 export const wakeDoes=(t,ask)=>{

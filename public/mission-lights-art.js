@@ -55,7 +55,7 @@ export const lightsArts={lights({d}){
         const mine=on?0:stands(d,i,{up:true,ride:p.ride,x:p.x,z:p.z,a:p.a,speed:p.speed})
         k.g.visible=!on&&distance(q)<220;k.g.mat.color.setHex(mine===2?right:mine===1?near:idle);k.g.arrow.position.z=-3.6-.35*(.5+.5*Math.sin(time*4))
       })
-      const n=s.lit.filter(Boolean).length;if(was>=0&&n>was)sound.ping();was=n
+      const n=s.lit.filter(Boolean).length;if(was>=0&&n>was){sound.ping();if(n===s.lit.length)sound.foghorn(distance(ship.position)*.5)}was=n // the ferry answers
       if(!made&&ready('ships')){made=true;ferry(ship)} // its model comes the first time it is asked for
       const o=sample(0,now,0);if(o&&sea===null)sea=seaLevel(o.x,o.z);ship.visible=!!o&&sea!==null;if(ship.visible){ship.position.set(o.x,sea+.1+.35*Math.sin(time*.8),o.z);ship.rotation.set(.012*Math.sin(time*.7),o.a,.035*Math.sin(time*.9))}
     },clear

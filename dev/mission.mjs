@@ -201,7 +201,7 @@ try{
     if(n>2)await picture('brigaad',lead)
     if(late&&pages[1])await pages[1].go({x:at.x+3000,z:at.z+2600})
     for(const q of pages)await q.page.evaluate(()=>test.party.hide())
-    await sleep(500);say(/^Alusta: /.test(await lead.offer()||''),'at its place E says: '+await lead.offer())
+    await sleep(500);for(let i=0;i<20&&!/^Alusta: /.test(await lead.offer()||'');i++)await sleep(500);say(/^Alusta: /.test(await lead.offer()||''),'at its place E says: '+await lead.offer())
     // B2109: two of an owner's missions begin in the same yard; only one is open there but on a test server.
     if((await lead.offer())==='Alusta: '+def.title)await lead.press();else await lead.page.evaluate(id=>test.mission.start(id),def.id)
     await until('the mission is on',async()=>!!(await lead.state()).view);await sleep(1500);await picture('rida',lead)

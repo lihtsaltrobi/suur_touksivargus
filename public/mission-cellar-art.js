@@ -15,7 +15,6 @@ let here=null // the cellar one is in: its walls, its ceiling
 onFrame(201.4,()=>{
   const inside=!!here&&roomOf(here.d,p)>=0;G.cellar=inside;if(here)here.g.visible=inside // from above there is only the court (prompts.js: nothing is sprayed on these walls)
   if(!inside)return
-  G.quick=G.elapsed
   // The step puts one on the court's ground, and that is lower here and there than the cellar's floor: up onto it, or the floor holds one as a wall does.
   if(p.y<here.y)p.y=here.y
   G.walls.push(...here.walls)
