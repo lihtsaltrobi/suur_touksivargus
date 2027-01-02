@@ -7,14 +7,8 @@ import {covered} from './balta.js'
 import {waterbed} from './sea.js'
 import {special} from './street-side.js'
 import {now} from './season.js'
-import {within} from './roadway.js'
-import {family,areaOf} from './yard-cars-rules.js'
+import {oneFamily} from './yard-cars-rules.js'
 
-// Marks them: a small low house that stands by itself, a home by its address or its look, in no row of houses.
-function oneFamily(t){
-  const list=t.solids.filter(b=>b.line?.length>3&&!b.beyond&&!b.parkHouse)
-  for(const b of list)b.one=family({kind:b.kind,high:b.h-b.y,area:areaOf(b.line),use:t.addresses?.find(q=>within(b.line,q[0],q[1]))?.[4]||''})
-}
 const near=(t,x,z,r)=>Math.abs(x-t.x)<150+r&&Math.abs(z-t.z)<150+r
 export const MASK={cell:6,n:51}
 export function yardData(t){

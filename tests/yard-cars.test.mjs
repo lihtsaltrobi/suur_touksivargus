@@ -5,7 +5,7 @@ process.env.OFFLINE='1'
 const {data}=await import('../server/geo.mjs')
 const {houses}=await import('../public/housing.js')
 const {layYards,HOMES}=await import('../public/country-yard-job.js')
-const {carsOf,family,areaOf,rustic,rusticOf,FIRST}=await import('../public/yard-cars-rules.js')
+const {carsOf,family,oneFamily,rustic,rusticOf,FIRST}=await import('../public/yard-cars-rules.js')
 const {colorsOf}=await import('../public/car-parks-rules.js')
 const {styles}=await import('../public/parked-cars.js')
 const {hulls}=await import('../public/thing-rules.js')
@@ -18,8 +18,10 @@ const bounds=line=>{const xs=line.map(p=>p[0]),zs=line.map(p=>p[1]);return {minX
 async function tileOf(i,j){
   const q=await data('tile',i,j),t={...q,x:i*300,z:j*300,lots:[],ponds:[],props:[],grid:Array.from({length:289},()=>16),lie:null,stops:q.stops||[],rails:q.rails||[],trams:q.trams||[],addresses:[],areas:q.areas||[]}
   const kind=houses({...t,sources:{}})
-  t.solids=(q.blocks||[]).map(b=>({line:b.line,h:b.h,y:0,kind:kind(b,['','','','',''])?.type||'',...bounds(b.line)}))
-  if(!q.settled)for(const b of t.solids)b.one=family({kind:b.kind,high:b.h,area:areaOf(b.line),use:''})
+  t.solids=(q.blocks||[]).map(b=>({line:b.line,h:16+b.h,kind:kind(b,['','','','',''])?.type||'',...bounds(b.line)}))
+  // As the game has them (hangHouses): a solid's h is its top, the block knows the foot.
+  for(const b of t.blocks||[])b.ground=16
+  if(!q.settled)oneFamily(t)
   t.yard={season:'summer',settled:q.settled||null,mask:null,yards:null,keep:[],doors:[],rides:[],boxes:[],beyond:[]}
   return t
 }
@@ -58,4 +60,11 @@ test('the same cars for everybody; one countryside kind to a tile, every kind ca
 test('most are at home at night, half by day; a big house or one with a shop is no home',()=>{
   assert.ok(share('yard',2)>.9&&share('yard',12)<.5&&share('yard',19)>.8);assert.equal(share('yard',0),share('yard',24))
   assert.ok(family({kind:'eramu',high:7,area:120,use:'detached'}));assert.ok(!family({kind:'eramu',high:7,area:120,use:'retail'})&&!family({kind:'eramu',high:7,area:600,use:''})&&!family({kind:'khrushchovka',high:9,area:200,use:''}))
+})
+
+test('B2434: a map knows most homes only as "yes"; a shed, a garage and a block of flats are none',()=>{
+  const line=[[0,0],[10,0],[10,10],[0,10],[0,0]],of=(use,top=22)=>{const b={line,h:top,kind:'woodhouse'};oneFamily({solids:[b],blocks:[{line,ground:16}],addresses:[[5,5,'','',use]]});return b.one}
+  for(const use of ['yes','detached','house',''])assert.equal(of(use),true,use)
+  for(const use of ['apartments','garage','shed','service'])assert.equal(of(use),false,use)
+  assert.equal(of('yes',30),false,'14 m high')
 })
