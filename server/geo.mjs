@@ -52,6 +52,7 @@ import {camerasAt} from './cameras.mjs' // B1695
 import {curves} from './curves.mjs' // B2425
 import {curve} from '../public/curve-rules.js'
 import {thin} from '../public/lane-path.js'
+import {spare,stretch} from './spare-road.mjs' // B2448
 import {settle,highwaysOf,kindsOf} from './settled.mjs' // B2264
 import {greenTiles} from './green-bridges.mjs' // B2284
 import {guessHouses} from './house-guess.mjs' // B2262
@@ -344,20 +345,11 @@ for(const road of nation.roads){
   bucket(highways,unpack(road.slice(4)),3000,160,line=>({line,width:7,oneway:!!road[1]}))
 }
 const highwayAt=highwaysOf(nation.roads) // B2264
-// Most of a national road's run inside the tile at (x,z) lies over 12 m from every other way.
-function uncovered(line,ways,x,z){
-  let out=0,all=0
-  for(let k=1;k<line.length;k++){
-    const [a,b]=line[k-1],[u,v]=line[k],n=Math.ceil(Math.hypot(u-a,v-b)/10)
-    for(let s=0;s<n;s++){
-      const px=a+(u-a)*s/n,pz=b+(v-b)*s/n
-      if(Math.abs(px-x)>150||Math.abs(pz-z)>150)continue
-      all++
-      if(!ways.some(w=>w.line.some((q,m)=>{const r=w.line[m+1];if(!r)return false;const dx=r[0]-q[0],dz=r[1]-q[1],l=dx*dx+dz*dz||1,f=Math.max(0,Math.min(1,((px-q[0])*dx+(pz-q[1])*dz)/l));return Math.hypot(px-q[0]-dx*f,pz-q[1]-dz*f)<12})))out++
-    }
-  }
-  return all>0&&out>all/2
-}
+// The stretches of a national road in and just past the tile at (x,z) that no mapped way lies along within 12 m, each SPARE metres or longer.
+// B2448: it was the whole line, kilometres of it, wherever most of it inside one tile had no street of that tile beside it: so in a tile that
+// the road only brushes, for its street lies in the next one. ways: of the tiles round it as well.
+const SPARE=60
+export const uncovered=(way,ways,x,z)=>spare(way.line,ways,{off:12,along:0,least:SPARE,inside:(a,b)=>Math.abs(a-x)<170&&Math.abs(b-z)<170,beyond:true}).filter(([a,b])=>b-a>=SPARE).map(([a,b])=>stretch(way,a,b))
 // B1460: the taxi's address search (public/address-search.js), loaded at the first search: towns, the
 // street index of tools/pack-street-index.mjs, and the named places.
 let streetIndex=null
@@ -453,6 +445,8 @@ export async function archiveWays(i,j){
 // For reading only, as all of these are kept.
 const roadCurves=curves(latest(600,archiveWays),latest,{houses:async(i,j)=>[...(await archiveBlocks(i,j)).filter(b=>b.h>0&&b.line.length>3).map(b=>b.line),...stairGround(i,j)]})
 export const roadWays=roadCurves.drawn
+// B2448: a tile's streets as they go out, on the map's own lines: for the count over all of Estonia (dev/road-census.mjs).
+export const mapWays=async(i,j,own)=>waysOf(i,j,own??await archiveWays(i,j),undefined,await around(i,j))
 // B2012: the bundled water of a tile, for the ways of the missions' characters (mind-ground.mjs): the sea's strips
 // [x0,x1 from the tile's middle, z0,z1 in the world] and the ponds' rings.
 export const bundledWater=(i,j)=>({sea:seaAt(i,j),ponds:water[i+','+j]||[]})
@@ -554,12 +548,17 @@ const within=(x,z)=>({line,width})=>line.some(([u,v],k)=>{
   return Math.max(u,s)>=x-r&&Math.min(u,s)<=x+r&&Math.max(v,t)>=z-r&&Math.min(v,t)<=z+r
 })
 // The streets of one tile: the archived ones (mapped), else those of the first bundled map.
-function waysOf(i,j,mapped,bent=[]){
+// around: the archived ways of the tiles round it, where a national road comes near.
+const passing=(i,j)=>(highways.get(Math.round(i/10)+','+Math.round(j/10))||[]).filter(within(i*300,j*300))
+async function around(i,j){
+  if(!passing(i,j).length)return []
+  return (await Promise.all([-1,0,1].flatMap(u=>[-1,0,1].map(v=>u||v?archiveWays(i+u,j+v):[])))).flat()
+}
+function waysOf(i,j,mapped,bent=[],beside=[]){
   const x=i*300,z=j*300,near=within(x,z),ways=mapped??roads.filter(near).map(r=>({...r}))
   // B1039: the national roads fill an empty tile, and where the archives stop short (the edge of
   // the belt past Jüri on Tallinn–Tartu mnt) the stretches no mapped street runs along.
-  const cell=(highways.get(Math.round(i/10)+','+Math.round(j/10))||[]).filter(near)
-  const free=ways.length?cell.filter(w=>uncovered(w.line,ways,x,z)):cell
+  const all=[...ways,...beside],free=passing(i,j).flatMap(w=>uncovered(w,all,x,z))
   const from=ways.map(w=>w.line[0])
   if(ways.length)light(cycle(direct(widen(ways)))) // B1447, B1736
   // B2425: bent once the map's own tables have found them where they are mapped; direct() may have turned one round.
@@ -571,7 +570,7 @@ function waysOf(i,j,mapped,bent=[]){
 // copies that may be changed.
 const laidWays=latest(600,async(i,j)=>{
   const entry=archived(i,j)
-  return waysOf(i,j,entry?(await cityTile(...entry)).ways:undefined,entry?await roadCurves.at(i,j):undefined)
+  return waysOf(i,j,entry?(await cityTile(...entry)).ways:undefined,entry?await roadCurves.at(i,j):undefined,await around(i,j))
 })
 const ownWays=async(i,j)=>(await laidWays(i,j)).map(w=>({...w,line:w.line.map(p=>p.slice())}))
 const farther=farStreets(laidWays)

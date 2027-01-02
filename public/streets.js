@@ -860,6 +860,9 @@ export function streetSurface(t,{snow=false,triangulate}={}){
   let pairs
   const pairAll=()=>pairing([...t.ways||[],...t.reach||[]],undefined,[t.x-200,t.z-200,t.x+200,t.z+200])
   const partnersOf=way=>way?(pairs??=finish(pairAll())).get(way):undefined
+  // B2448: whether the lines between the lanes end at this one's asphalt, as where two streets fork. At a drive or a track (under 5 m), which
+  // may run along under a highway's edge for tens of metres before it leaves it, the highway's middle line goes on.
+  const parts=(way,w)=>w.width>=5||way.width<5
   // B1618: the junctions, asphalt and crossings round the tile and the kerb's lift, shared with footing() (kerbs()).
   const shared=kerbs(t),raiseAt=shared.raise
   const near=()=>shared.junctions
@@ -1336,7 +1339,7 @@ export function streetSurface(t,{snow=false,triangulate}={}){
       const next=onward(way),dash=Math.min(4,len*.6),a=Math.max(d-len/2,from),b=Math.min(d+len/2,to),double=!!way&&!way.oneway&&lanesOf(way)>1
       if(edges&16&&b>a&&double)for(const m of [-.11,.11])kerb(point,a,b,m,way,ground,touch,.1,layer.line,true)
       // B981: a dash that would reach into a fork partner's asphalt is left out, so the lanes end before the overlap.
-      const clear=m=>!partners||[-.5,-.25,0,.25,.5].every(f=>{const [x,z]=point(d+f*dash,m);return ![...partners].some(w=>inside(w,x,z))})
+      const clear=m=>!partners||[-.5,-.25,0,.25,.5].every(f=>{const [x,z]=point(d+f*dash,m);return ![...partners].some(w=>parts(way,w)&&inside(w,x,z))})
       if(edges&16&&d-dash/2>=from&&d+dash/2<=to)for(const m of marks)if(!(double&&m===0)&&!under(...point(d,m),way,.3,next)&&clear(m)&&!onZebra(way,...point(d,m),dash/2))strip(point,d,dash,m,.15,layer.line,paint,ground,marking,touch)
       const n=run!=null&&(way.beside||way.joins)?Math.max(1,Math.round(way.beside?.open?len:len/2)):1
       for(const side of [-1,1]){
@@ -1368,15 +1371,15 @@ export function streetSurface(t,{snow=false,triangulate}={}){
         }
       }
     },
-    // B2425: a dash of each of the lanes' lines on pieces that are cut to one another: parts [point, from, to] of it; point and d: its middle.
-    dash(parts,point,d,half,way,marks,edges){
+    // B2425: a dash of each of the lanes' lines on pieces that are cut to one another: pieces [point, from, to] of it; point and d: its middle.
+    dash(pieces,point,d,half,way,marks,edges){
       const made=lookOf(way),{width}=way
       if(width<6||!made.paved||!made.lined||!(edges&16))return
       const next=onward(way),partners=partnersOf(way),double=!way.oneway&&lanesOf(way)>1,ground=on(way),touch=patches(around(near(),way,...point(d),half+width/2))
       for(const m of marks){
         if(double&&m===0||under(...point(d,m),way,.3,next)||onZebra(way,...point(d,m),half))continue
-        if(partners&&parts.some(([at,a,b])=>[a,(a+b)/2,b].some(s=>{const [x,z]=at(s,m);return [...partners].some(w=>inside(w,x,z))})))continue
-        for(const [at,a,b] of parts)strip(at,(a+b)/2,b-a+(parts.length>1?.01:0),m,.15,layer.line,paint,ground,marking,touch)
+        if(partners&&pieces.some(([at,a,b])=>[a,(a+b)/2,b].some(s=>{const [x,z]=at(s,m);return [...partners].some(w=>parts(way,w)&&inside(w,x,z))})))continue
+        for(const [at,a,b] of pieces)strip(at,(a+b)/2,b-a+(pieces.length>1?.01:0),m,.15,layer.line,paint,ground,marking,touch)
       }
     },
     // B1837: the forks found ahead, in steps; else the first street laid finds them in one go.

@@ -30,6 +30,14 @@ On the page nothing knows of curves but the pavement: at a turn of up to 12 degr
 
 A bend is now many pieces of 3 to 10 m, so nothing may count along a street by its straight pieces alone. `bendsOn(line,k)` tells whether the line only bends on at a node; the cars' starts, the places beside the street and the boards go by it.
 
+## One road laid once (B2448)
+
+The archives cut the same road differently: `cities.bin` and `belt.bin` keep a way whole, `rural.bin` in pieces of 100 m, and the country's map (`country.json.gz`) has the highways in lines of its own. Where two of them met, a tile got the road twice, up to some metres apart. The asphalt then grew and shrank by metres, and the page took the two for a fork and left out the middle line. `server/spare-road.mjs` leaves out what another road already lies along: `rest()` in `server/far-streets.mjs` for the streets of the tiles around, `uncovered()` in `server/geo.mjs` for the country's map.
+
+A drive or a track (under 5 m) that runs along under a highway's edge no longer ends the highway's middle line (`streets.js`).
+
+`node dev/road-lines.mjs --tiles 200` lays tiles as the page does and walks along their highways: 40 km had 86 steps of the asphalt's width and 12 gaps of the middle line, and now has none. `node dev/road-census.mjs` counts over all of Estonia's ways where the width, the middle line or the surface changes.
+
 Not bent: the coaches' and buses' own lines (`coach.json`, `transit.json.gz`, to the metre), the big map, the middle level's files of Tallinn (made anew they will be), national roads past the archives only by their own nodes.
 
 `node --test tests/curve-rules.test.mjs tests/road-curves.test.mjs`: the rule, and the tiles of fifteen places all over Estonia.
