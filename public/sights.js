@@ -18,7 +18,7 @@ export const onSight=fn=>{drawing.add(fn)}
 const redraw=()=>{for(const fn of drawing)fn()}
 export const ask=()=>net.send?.({nature:{o:'sights'}})
 export const wear=county=>net.send({nature:{o:'wear',county}})
-export function lead(s){w.trip?.load();w.trip?.choose({kind:'sight',name:s.name,x:s.x,z:s.z});toast('📍 '+s.name)}
+export function lead(s){w.trip?.load();w.trip?.choose({kind:'sight',name:s.name,x:s.x,z:s.z});toast(s.name+' on kaardil')}
 
 // ---- The own pictures: small ones in this browser's own database, the oldest dropped past KEPT.
 const KEPT=120,W=320,H=240,BASE='vaated',memory=new Map()
@@ -76,7 +76,7 @@ function hear(m){
     waiting.clear()
     if(got.length){
       ping();const pay=got.reduce((a,g)=>a+g.pay,0),names=got.map(g=>R.sightOf(g.id).name+(g.rare?' '+R.rare[g.rare]:'')).join(', ')
-      toast('📷 '+names+(pay?' · +€'+pay:'')+(got.some(g=>g.first)?' · '+n+'/'+R.total:''))
+      toast(names+(pay?' · +€'+pay:'')+(got.some(g=>g.first)?' · '+n+'/'+R.total:''))
     }
     if(step)toast(step.n+' paika pildil! Auhind +€'+step.pay)
     for(const c of counties)toast((c==='Tallinn'?'Terve Tallinn':'Kogu '+c)+' on pildil! Tiitel „Piltnik · '+c+'“ ootab pildikogus')

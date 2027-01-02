@@ -18,7 +18,7 @@ export const sights=[
   S('viru','Tallinn','Viru värav',909.5,200.3,23,9,'Kaks torni, kust käib läbi terve linn ja pool Soomet.'),
   S('margareeta','Tallinn','Paks Margareeta',861.7,-464.7,20,12.8,'Müürid on ligi viis meetrit paksud. Nimi ei valeta.'),
   S('kiek','Tallinn','Kiek in de Kök',400.7,415.1,40,9.5,'Tornist nähti vaenlase kööki. Nimi ütlebki: piilu kööki.'),
-  S('kaarli','Tallinn','Kaarli kirik',282,721,46,22,'Altari kohal on Köleri fresko aastast 1879. Valmis kümne päevaga.'),
+  S('kaarli','Tallinn','Kaarli kirik',282,721,46,22,'Altari kohal on Köleri fresko aastast 1879. Käis selleks Saksamaal õppimas.'),
   S('jaani','Tallinn','Tallinna Jaani kirik',638,522,46,18,'Nõukogude ajal taheti lammutada. Seisab ikka ja vaatab väljakut.'),
   S('voit','Tallinn','Vabadussõja võidusammas',502,488.5,23.6,3.3,'Klaasist sammas, mis öösel helendab. Kui just remondis ei ole.'),
   S('estonia','Tallinn','Rahvusooper Estonia',935,407,35,35,'Ühes tiivas ooper, teises kontsert. Vahel eksib mõni ukse taga.'),
@@ -35,7 +35,7 @@ export const sights=[
   S('risti','Harjumaa','Harju-Risti kirik',-41722,23381,30,15,'Päris tornist varises kunagi pool maha. Siin on see veel terve.'),
   S('kose','Harjumaa','Kose kirik',25030,27527,56,17,'Kose kalmistul puhkab Kotzebue, kes purjetas kolm korda ümber ilma.'),
   S('joelahtme','Harjumaa','Jõelähtme kirik',22106,-1134,37,15,'Lähedal on ligi 3000-aastased kivikalmed. Vaiksed naabrid.'),
-  S('kuusalu','Harjumaa','Kuusalu kirik',39838,-1381,40,15,'Lahemaa väravas. Siit edasi on rohkem kive kui inimesi.'),
+  S('kuusalu','Harjumaa','Kuusalu kirik',39838,-1381,32,15,'Lahemaa väravas. Siit edasi on rohkem kive kui inimesi.'),
 
   S('kopu','Hiiumaa','Kõpu tuletorn',-145374,57042,27,7,'Näitab teed 1531. aastast. Vanemaid töötavaid on maailmas vähe.'),
   S('ristna','Hiiumaa','Ristna tuletorn',-153610,54127,24,3.2,'Hiiumaa läänetipp. Edasi tuleb ainult Rootsi.'),
@@ -54,7 +54,7 @@ export const sights=[
 
   S('palamuse','Jõgevamaa','Palamuse kirik',108132,81410,36,15,'„Kevade“ kirik ja koolimaja on kõrvuti. Tootsil oli lühike tee.'),
   S('laiuse','Jõgevamaa','Laiuse kirik',103100,70895,39,15,'Laiuse linnuses talvitus Karl XII. Ootas kevadet nagu kõik.'),
-  S('poltsamaa','Jõgevamaa','Põltsamaa kirik',73168,86345,30,15,'Ehitati linnuse müüri sisse. Kahuritornist sai kooriruum.'),
+  S('poltsamaa','Jõgevamaa','Põltsamaa kirik',73168,86345,30,15,'Seisab linnuse müüride vahel. 1941 pommitati puruks, ehitati uuesti üles.'),
   S('torma','Jõgevamaa','Torma kirik',117465,67046,34,15,'Tormas pidas kooli Carl Robert Jakobson. Kirik kuulas pealt.'),
   S('alver','Jõgevamaa','Betti Alver',97092.5,74768,2.6,1,'Sündis Jõgeval. Ootab pargis riimi, mitte bussi.'),
 
@@ -96,7 +96,7 @@ export const sights=[
   S('angla','Saaremaa','Angla tuulikud',-117380,101030,15,55,'Viis tuulikut ühel künkal. Tuult jätkub kõigile.'),
   S('sorve','Saaremaa','Sõrve tuletorn',-156933,168826,46,4.7,'Selge ilmaga paistab Läti. Lätist paistab Sõrve.'),
   S('vilsandi','Saaremaa','Vilsandi tuletorn',-169592,115724,31,4.2,'Näitab teed 1809. aastast. Linnud leiavad ka ilma.'),
-  S('kihelkonna','Saaremaa','Kihelkonna kirik',-156626,118648,52,17,'Torn tuli alles 1899. Enne helistati kella eraldi künkalt.'),
+  S('kihelkonna','Saaremaa','Kihelkonna kirik',-156626,118648,52,17,'Torn tuli alles 1899. Enne helistati kella eraldi tornist.'),
 
   S('tarturaekoda','Tartumaa','Tartu raekoda',117520,114900,30,14,'Tornikellad mängivad viise. Tudengid magavad edasi.'),
   S('tudengid','Tartumaa','Suudlevad tudengid',117545.6,114888.6,4,3.6,'Suudlevad vihma käes 1998. aastast. Ära sega.'),
