@@ -101,7 +101,7 @@ export function phone(w){
       const b=press('',()=>use(q.on?app:landing({apps:[[q.all,'']]},there,waits)),q.word||tileOf(q.name).dataset.word)
       b.setAttribute('aria-pressed',q.on);b.dataset.all=q.all.join(' ');return b
     }));row.setAttribute('role','group');return row}))
-    tabs.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})
+    for(const b of tabs.querySelectorAll('[aria-pressed=true]'))b.scrollIntoView({block:'nearest',inline:'center'}) // B2411: on both strips
     badges()
   }
   // Other modules append plain buttons with the app's name (phone-ui.js mount); the home screen draws them as icon tiles.
