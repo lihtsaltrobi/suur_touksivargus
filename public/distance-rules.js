@@ -3,7 +3,12 @@
 // all use these, so the map's "110 m" is the HUD's "110 m". A route along the streets is longer and is always
 // named as one ("teed mööda").
 export const straight=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
-export const distanceText=d=>d<995?Math.round(d/10)*10+' m':(d/1000).toFixed(d<19950?1:0).replace('.',',')+' km'
+// B2392: whole numbers put together: toFixed() took a third of a millisecond of each picture on a console, where the way's sign asks every time.
+export function distanceText(d){
+  if(!(d>=995))return Math.round(d/10)*10+' m'
+  if(!(d<19950))return Math.round(d/1000)+' km'
+  const n=Math.round(d/100);return Math.floor(n/10)+','+n%10+' km'
+}
 export const farText=(a,b)=>distanceText(straight(a,b))
 
 // B1321: how loud and how bright a sound arrives over a distance. Pure, for sound.js and the tests.
