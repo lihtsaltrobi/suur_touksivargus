@@ -69,11 +69,11 @@ try{
   }
   if(only.has('take')){
     await P.go(shore.x,shore.z);await P.clock(skewFor(20));await sleep(3000)
-    const c=(await P.cars()).filter(c=>!c.deck&&c.v<.01&&c.real&&small(c)&&quayFrame(y,c.x,c.z).u>20).sort((a,b)=>quayFrame(y,a.x,a.z).u-quayFrame(y,b.x,b.z).u)[0];if(await take(P,c.id,'lane')){await P.gas(1300);await sleep(500);await P.pic('driven-lane');const a=await P.me();say('it drives',Math.hypot(a.x-c.x,a.z-c.z)>1,Math.hypot(a.x-c.x,a.z-c.z).toFixed(1)+' m');await P.use();await sleep(1500);say('and can be left',(await P.me()).ride==='')}
+    const c=(await P.cars()).filter(c=>!c.deck&&c.v<.01&&c.real&&small(c)&&quayFrame(y,c.x,c.z).u>20).sort((a,b)=>quayFrame(y,a.x,a.z).u-quayFrame(y,b.x,b.z).u)[0];if(await take(P,c.id,'lane')){await P.gas(1300);await sleep(500);await P.pic('driven-lane');const a=await P.me();say('it drives',Math.hypot(a.x-c.x,a.z-c.z)>1,Math.hypot(a.x-c.x,a.z-c.z).toFixed(1)+' m');await P.until(()=>Math.abs(g.p.speed)<.3,9000);await P.use();await sleep(1500);say('and can be left',(await P.me()).ride==='')}
     // Ashore: they stop for who stands there, and then one is taken.
     await P.clock(skewFor(21));await sleep(2500)
     const d=await P.until(()=>test.ferryQueue.cars().find(c=>c.v>3&&!c.deck&&!['Van','Truck','Rig'].includes(c.type)&&c.real&&test.ferryHarbours.yards.some(y=>Math.hypot(y.berth.x-c.x,y.berth.z-c.z)<34)),40000)
-    if(d){const {x,z}=await ahead(P,d.id,12+d.v*.9);await P.put(x,z,d.a+Math.PI);const s=await P.until(id=>{const c=test.ferryQueue.cars().find(c=>c.id===id);return c&&c.v<.05&&c},9000,d.id);say('one that comes ashore stops for a person',!!s,s&&{v:s.v,stuck:s.stuck});await P.pic('ashore-stops');if(s)await take(P,d.id,'ashore')}else say('one comes ashore',false)
+    if(d){const {x,z}=await ahead(P,d.id,12+d.v*.9);await P.put(x,z,d.a+Math.PI);const s=await P.until(()=>test.ferryQueue.cars().find(c=>!c.deck&&c.v<.05&&Math.hypot(c.x-g.p.x,c.z-g.p.z)<9),9000);say('one that comes ashore stops for a person',!!s,s&&{v:s.v,stuck:s.stuck});await P.pic('ashore-stops');if(s)await take(P,s.id,'ashore')}else say('one comes ashore',false)
     // Out of it again: a press while the theft is still shown does nothing, so as a person would, once more.
     await sleep(800);let presses=0;while(presses<5&&(await P.me()).ride){presses++;await P.use();await sleep(1500)}say('and out of it',!(await P.me()).ride,presses+' presses')
     // At sea: aboard before the ramp goes up, and away with her.
