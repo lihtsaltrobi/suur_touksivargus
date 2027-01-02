@@ -250,7 +250,8 @@ if(lensOn>.5&&vLens.z>.5){
   if(lensWink>.5)lensLit=vec2(1.4);
   lensLit*=step(.001,carLamps.x)*(.5+.5*lensFace);
   bool lensClear=lensLook<7.5&&lensTail<.5&&lensWink<.5;vec3 lensHue=lensWink>.5?vec3(1.,.33,.02):lensClear?kitTint(lensLook):vColor.rgb;
-  totalEmissiveRadiance+=(lensHue*(min(lensBody*lensLit.y*(lensClear?.42:.44),1.)+lensRing*lensLit.x*.55)+(lensClear?lensHue:mix(lensHue,vec3(1.,.55,.3),.2))*lensSrc*lensLit.x*(lensClear?1.:.42))${lampsOff};
+  // B2452: of a coloured lamp it is the glass that is seen to be lit: no glow stands before it any more (lamp-rules.js TAIL).
+  totalEmissiveRadiance+=(lensHue*(min(lensBody*lensLit.y*(lensClear?.42:.8),1.)+lensRing*lensLit.x*.55)+(lensClear?lensHue:mix(lensHue,vec3(1.,.55,.3),.2))*lensSrc*lensLit.x*(lensClear?1.:.9))${lampsOff};
 }`
 // light: the numbers it reads; a wreck's are dark for good.
 export const darkLamps={...carLight,carLamps:{value:new T.Vector4()}}
