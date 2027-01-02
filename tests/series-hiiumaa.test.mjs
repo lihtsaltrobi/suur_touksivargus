@@ -247,6 +247,10 @@ test('two boats never lie in one another: astern, ahead, beside and crosswise',(
   }
   assert.deepEqual(apart({x:6.3*-Math.sin(.7),z:6.3*-Math.cos(.7),a:.7},q).map(v=>Math.abs(Math.round(v))),[0,0]);assert.ok(Math.hypot(...apart({x:5*-Math.sin(.7),z:5*-Math.cos(.7),a:.7},q))>1)
 })
+test('cellar: what he was robbed of in the first try he does not get back in the second',()=>{
+  const d=missionOf('linad').steps.find(s=>s.id==='kelder').do[0],s=cellar.begin(d,{players:1,now:0});s.r[0].got=2;const o=cellar.tick(s,d,[],s.until+1,.1,{})
+  assert.ok(o.lost);const n=cellar.begin(d,{players:1,now:0,kept:o.keep,ease:1});assert.equal(n.r[0].got,2);assert.equal(cellar.begin(d,{players:2,now:0,kept:{got:[3]}}).r[0].got,2)
+})
 test('lights: what stands lit is lit when the ferry tries again; the distance is counted down for the players',()=>{
   const d=missionOf('saar').steps.find(s=>s.id==='tuled').do[0],s=lights.begin(d,{players:1,now:0}),q={m:1,up:true,ride:'Tractor',speed:0,...markOf(d,0)};let t=0,out={},told=0
   for(let i=0;i<20;i++)lights.tick(s,d,[q],t+=100,.1,{})
