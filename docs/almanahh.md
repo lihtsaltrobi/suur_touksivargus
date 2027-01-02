@@ -88,54 +88,56 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
 - **Saar paneb tuled põlema** (12 min, 1–6 mängijat, €300, hiljem €150). Kõpu lamp on pime, praam on merel ja pardal on kakssada inimest. Kus: Kärdla rand, Kärdla, Hiiumaa (-113690, 47625). Enne tehtud: Ristimägi. Kood: missions/saar.js.
 
 - **Poevaras.** Püüa poevaras kinni ja vii politseisse. Kus: Pelgu Poeke, Tallinn (-1147, -335). Mine Pelgulinna poe juurde. Püüa varas kinni ja vii politseijaoskonda. Tasu: €150.
-  Kood: thief.js thief-rules.js. Loe: jobs.md.
+  Kood: thief.js thief-rules.js.
 - **Valge daam.** Püüa lossihoovis valge daam kinni. Kus: Haapsalu lossihoov, Haapsalu, Läänemaa (-68139, 54880). Mine Haapsalu lossihoovi. Oota, kuni ta madalale laskub, ja püüa kinni. Tasu: €50.
-  Kood: daam.js daam-rules.js. Loe: jobs.md.
+  Kood: daam.js daam-rules.js.
 - **Õhupallid tornist.** Lase Pika Hermanni tipust õhupalle. Kus: Pikk Hermann, Tallinn (148, 373). Mine Pika Hermanni jalamile. Mine trepist üles ja võta relv riiulilt. Tasu: kuni €40 päevas.
-  Kood: sniper.js sniper-rules.js. Loe: jobs.md.
+  Kood: sniper.js sniper-rules.js.
 - **Jasperi nimekiri.** Too Jasperile autosid, mida ta otsib. Kus: Jasperi töökoda, Tallinn (-2956, 2229). Vii auto Jasperi töökotta. Pargi auto töökotta ja räägi Jasperiga. Vaja: autot tema nimekirjast. Tasu: €220–€1900 auto.
-  Kood: jasper.js jasper-rules.js ja jasper-art.js. Loe: jobs.md.
+  Kood: jasper.js jasper-rules.js ja jasper-art.js.
 - **Pink, mida pole.** Uuri, kuhu jäi Leili pink. Kus: Leili, Tallinn (1211, 817). Mine Leili juurde. Küsi pingispetsialist Tempelilt. Otsusta, kes kilekoti saab. Tasu: oleneb valikust.
-  Kood: kilekott.js kilekott-rules.js. Loe: jobs.md.
+  Kood: kilekott.js kilekott-rules.js.
 - **Kapajevi garaaž.** Võta Kapajeviga auto juppideks. Kus: Tartu, Tartumaa (120345, 114327). Vii auto Tartusse Hiinalinna garaaži. Pargi auto boksi ja aita see lahti võtta. Vaja: autot. Tasu: €8–€70 jupp.
-  Kood: kapajev.js kapajev-rules.js ja kapajev-art.js. Loe: jobs.md.
+  Kood: kapajev.js kapajev-rules.js ja kapajev-art.js.
 - **Omatehtud siider.** Tee kolleeg Kadrile siidrit. Kus: Industry62, Tallinn (-11, 10). Mine Industry62 majja. Räägi 3. korrusel kolleeg Kadriga. Tasu: esimesel korral €130, edaspidi €45.
-  Kood: cider.js cider-rules.js. Loe: jobs.md.
+  Kood: cider.js cider-rules.js.
 - **Ootamatu kutse.** Käi ära metsalaagris. Kus: Patarei merevaade, Tallinn (403, -1434). Mine Patarei merevaate juurde. Vaata terrassi postkasti. Vaja: kirja telefoni Postis. Tasu: esimesel korral €150, edaspidi €35.
-  Kood: kutse.js kutse-rules.js. Loe: jobs.md.
+  Kood: kutse.js kutse-rules.js.
 - **Salaturud.** Osta odavalt, sõida teise linna ja müü kallimalt. Kus: Salaturg · Kopli, Tallinn (-3670, -2300). Osta müüja käest kaupa. Sõida teise linna turule. Müü seal, kus on kallim. Vaja: raha kauba ostuks. Tasu: kasum, umbes €200–€350 tunnis.
-  Kood: turg.js turg-rules.js ja turg-*.js. Loe: jobs.md.
+  Kood: turg.js turg-rules.js ja turg-*.js.
 - **Tamsalu garaaž.** Osta kaup ja vii see rongiga teise linna. Kus: Tamsalu, Lääne-Virumaa (79349, 29535). Sõida Tamsallu garaaži juurde. Vali kaup ja sihtlinn. Vaja: raha kauba ostuks. Tasu: oleneb kaubast.
-  Kood: smuggle.js smuggle-rules.js. Loe: jobs.md.
+  Kood: smuggle.js smuggle-rules.js.
 - **Hobusevaras.** Too Vellole naabri hobune. Kus: Vello heinapall, Sookaera-Metsanurga küla, Harjumaa (1676, 17849). Räägi Velloga heinapalli juures. Hiili Heino koplisse ja istu Kuldari selga. Vii Kuldar Vellole. Tasu: esimesel korral €160, edaspidi €30.
-  Kood: horse-thief.js horse-thief-rules.js. Loe: jobs.md.
+  Kood: horse-thief.js horse-thief-rules.js.
 - **Udune foto.** Ülo on kindel, et naabri silos elab tulnukas. Kus: Põllu bussipeatus, Kalevi küla, Raplamaa (3398, 45844). Räägi Üloga bussipeatuses. Leia viljast ring. Vaata, kes silos on. Vii Zurr märkamatult Raplasse. Põgene hallide härrade eest. Too laevale kolm asja. Hoia laeva, kuni tuleb auru. Tasu: esimesel korral €410, edaspidi €100 ja Zurri müts.
-  Kood: zurr.js zurr-rules.js zurr-silo.js ja zurr-*.js. Loe: jobs.md.
+  Kood: zurr.js zurr-rules.js zurr-silo.js ja zurr-*.js.
 - **Vargamäe.** Aita Andrest või Pearut piiritülis. Kus: Vetepere küla, Järvamaa (49378, 35549). Sõida Vargamäele ja räägi Andrese või Pearuga. Tee töö ära. Räägi oma peremehega. Tasu: €10 töö, kohtu järel esimesel korral €140, edaspidi €5.
-  Kood: vargamae.js vargamae-rules.js ja vargamae-*.js. Loe: jobs.md.
+  Kood: vargamae.js vargamae-rules.js ja vargamae-*.js.
 - **Kusti kirves.** Too Vabaõhumuuseumis laenatud kirves koju. Kus: Eesti Vabaõhumuuseum, Tallinn (-5463, 838). Räägi Kolga taluõuel Kustiga ja küsi kirvest Pulga Jaanilt. Küsi kirvest Sassi-Jaani Miinalt. Vii kirves Kolga Kustile. Tasu: esimesel korral €120, edaspidi €40; kogu ring €390, üks kord.
   Kood: vabaohu.js vabaohu-rules.js ja vabaohu-*.js. Loe: open-air-museum.md.
 - **Kes varastas ämbri?.** Leia Tallinna loomaaiast talitaja kadunud ämber. Kus: Tallinna loomaaed, Tallinn (-4224, 1441). Räägi loomaaia köögi juures talitaja Taimoga. Leia ämber aedikust ja paku omanikule tema toitu. Vii ämber Taimole. Tasu: €25–€175.
   Kood: zoo.js zoo-rules.js ja zoo-*.js. Loe: zoo.md.
 - **Varbola plats.** Kaarel ja Andrus kooli platsi pingil. Kus: Varbola, Varbola küla, Raplamaa (-15652, 43882). Mine Varbola kooli platsile. Räägi pingil istujatega. Tasu: €15–€40.
-  Kood: varbola-court.js horse-court.js ja varbola-court-*.js. Loe: jobs.md.
+  Kood: varbola-court.js horse-court.js ja varbola-court-*.js.
 - **Bänd Võsul.** Kutsu Liis korvpalliplatsile. Kus: Võsu suvila, Võsu alevik, Lääne-Virumaa (69074, -16939). Mine Võsule bändi suvila juurde. Kutsu Liis vaheajal mängima. Tasu: €25.
-  Kood: vosu.js vosu-rules.js ja vosu-art.js. Loe: jobs.md.
+  Kood: vosu.js vosu-rules.js ja vosu-art.js.
 
 ## Tasulised tööd
 
+Kõik tööd on ka telefonis: Töö › Tööotsad › Juhata mind. Loe: jobs.md.
+
 - **Kuller.** Vii pakk kohale. Mida kiiremini ja tervemana, seda parem tasu. Kus: Industry62, Tallinn (0, 0). Mine kontori juurde ja võta pakk. Vii pakk enne aja lõppu kohale. Klahv: J. Tasu: €45–€110.
-  Kood: jobs.js courier-rules.js bags.js. Loe: jobs.md.
+  Kood: jobs.js courier-rules.js bags.js.
 - **Taksojuht.** Korja tänavalt sõitjaid ja vii nad kohale. Peata tänaval takso ja istu rooli. Alusta taksotööd. Sõida ringi, kuni keegi viipab. Peata viipaja kõrval. Vii sõitja kohale. Klahv: L taksos. Vaja: taksot liiklusest. Tasu: €6–€27.
-  Kood: fares.js taxi.js cab.js. Loe: jobs.md.
+  Kood: fares.js taxi.js cab.js.
 - **Aknapesija.** Pese turuhoone vitriinid puhtaks. Kus: Balti Jaama Turg, Tallinn (54, -240). Mine turu sisehoovi töösildi juurde. Alusta tööd sildi juures. Seisa iga vitriini ees, kuni see on puhas. Tasu: €30.
-  Kood: work.js ja work-rules.js. Loe: jobs.md.
+  Kood: work.js ja work-rules.js.
 - **Flaierijagaja.** Jaga flaierid postkastidesse enne aja lõppu. Kus: Kalamaja park, Tallinn (273, -552). Mine Kalamaja parki töösildi juurde. Alusta tööd sildi juures. Käi kõik postkastid läbi. Tasu: €25.
-  Kood: work.js ja work-rules.js. Loe: jobs.md.
+  Kood: work.js ja work-rules.js.
 - **Poeskäik kontorile.** Osta kontorile toitu, kontor maksab kauba kinni. Kus: Industry62, Tallinn (-13, 5). Mine Industry62 majja. Sõida liftiga 3. korrusele ja võta külmkapilt nimekiri. Korja Toidupoest nimekirja kaubad. Maksa kassas. Vii kaubad 3. korrusele külmkapi juurde. Vaja: raha kauba ostuks. Tasu: €20–€35.
-  Kood: errand.js errand-rules.js office-errand.js. Loe: jobs.md.
+  Kood: errand.js errand-rules.js office-errand.js.
 - **Programmeerija.** Lahenda kontoris arvuti taga tööpileteid. Kus: Industry62, Tallinn (1, -3). Mine Industry62 majja. Sõida liftiga 3. korrusele arvuti taha. Võta tööpilet ja lahenda see. Tasu: €5–€32 pilet.
-  Kood: desk.js desk-rules.js office-desk.js ja desk-pose.js. Loe: jobs.md.
+  Kood: desk.js desk-rules.js office-desk.js ja desk-pose.js.
 - **Kalapüük.** Püüa kala merest, jõest või järvest üle Eesti ja täida raamat. Kus: Šnelli tiik, Tallinn (93, 70); Linnahalli kai, Tallinn (1452, -1201); Emajõgi, Tartu, Tartu, Tartumaa (117715, 114740) ja veel 9. Mine paadisilla, kai või kalda servale. Hoia ja lase lahti: õng lendab märgi peale. Vaata korki ja tõmba kohe, kui kala võtab. Suur kala: keri, ja kui ta jookseb, anna järele. Tasu: €1–€8 kala.
   Kood: city-fishing.js fishing.js fish-rules.js fish-book.js. Loe: fishing.md.
 - **Linnuvaatlus.** Leia linnud üle Eesti, vaata kiikriga ja täida raamat. Kus: Linnusilma Selts, Tartu, Tartumaa (116831, 114793). Mine Linnusilma Seltsi Tartus ja osta raamat. Küsi vihjet või leia lind ise. Tõsta kiikar ja hoia lindu hetk pildis. Too täis raamat seltsi ja võta auhind. Tasu: €4–€25 uus lind.
@@ -143,62 +145,64 @@ Alusta kaardilt (M, Missioonid) või alguskohast. Juhised annab mäng ise. Loe: 
 - **Loomavaatlus.** Leia metsloomad jälje või hääle järgi, vaata kiikriga ja täida raamat. Kus: Käpajälje Putka, Tallinn (-4218, 1469). Mine Käpajälje Putka juurde Tallinna loomaaia väravas ja osta raamat. Küsi vihjet või leia loom jälje ja hääle järgi. Tõsta kiikar ja hoia looma hetk pildis. Too täis raamat putkasse ja võta auhind. Tasu: €4–€25 uus loom.
   Kood: beasts.js beasts-rules.js nature-kiosk.js ja beasts-art.js. Loe: nature.md.
 - **Numbrijaht.** Kogu linnas autonumbrid 001 kuni 999 järjekorras. Kus: Numbri-Neeme, Tallinn (-694, -796). Alusta telefoni äpis Numbrijaht. Vaata autode numbreid või küsi vihjet teiselt kogujalt. Kui õige number on ees, tee telefoniga pilt. Auhind tuleb 10., 50., 100. ja edasiste numbrite eest. Tasu: €60–€5000 auhind.
-  Kood: plate-hunt.js plates.js ja plate-hunt-rules.js. Loe: jobs.md.
+  Kood: plate-hunt.js plates.js ja plate-hunt-rules.js.
 - **Abitöö külas.** Aita kohalikku mõne väikse asjaga. Mine hüüumärgiga postini. Räägi abivajajaga. Tee töö ära. Mine tagasi abivajaja juurde. Tasu: €4–€8.
   Kood: chores.js chores-rules.js chores-folk.js ja chores-art.js. Loe: chores.md.
 - **Sõida kaardilugejaga.** Vii närviline Kaardi-Heldur tervelt kohale. Kus: Pirita tee, Tallinn (3825, -1030); Sõpruse pst, Tallinn (-3160, 4519); Akadeemia tee, Tallinn (-3851, 4660) ja veel 1. Kutsu telefonist Kaardi-Heldur autosse ja sõida stardi juurde. Peatu ja alusta sõitu, siis kuula teda. Vaja: autot. Tasu: €5–€20.
-  Kood: codriver.js codriver-rules.js codriver-lines.js ja codriver-art.js. Loe: jobs.md.
+  Kood: codriver.js codriver-rules.js codriver-lines.js ja codriver-art.js.
 - **Põllumees.** Kasvata Lapitalus köögivilju ja müü need turul. Kus: Lapitalu, Kiili alev, Harjumaa (6650, 13990). Sõida Kiili valda Lapitallu. Võta vaba põllulapp. Vaja: aega, kuni saak valmib. Tasu: €2–€12 tk.
-  Kood: farm.js farm-rules.js farm-trade.js farm-animals.js ja farm-*.js. Loe: jobs.md.
+  Kood: farm.js farm-rules.js farm-trade.js farm-animals.js ja farm-*.js.
 - **Mõõgaturniir.** Võitle Viru väravate juures rüütli või teise mängijaga. Kus: Viru väravad, Tallinn (934, 204). Mine Viru väravate juurde heeroldi jutule. Vali vastane ja võida ta mõõgaga. Tasu: €15 võit.
-  Kood: turniir.js turniir-rules.js ja turniir-*.js. Loe: jobs.md.
+  Kood: turniir.js turniir-rules.js ja turniir-*.js.
 - **Kevadtuli.** Too kevadtulele puid ja tantsi ringis. Kus: Stroomi rand, Tallinn (-2814, -470). Mine Stroomi randa lõkkeplatsile. Vii riidast sületäis puid lõkke juurde. Kui lõke põleb, tantsi ringis kaasa. Tasu: €6–€23 lõke.
-  Kood: kevadtuli.js kevadtuli-rules.js ja kevadtuli-art.js. Loe: jobs.md.
+  Kood: kevadtuli.js kevadtuli-rules.js ja kevadtuli-art.js.
 - **Saarte tööd.** Igal suuremal saarel vajab keegi abi. Kus: Saaremaa: Linnuse tõrvikud, Kuressaare, Saaremaa (-130945, 131921); Saaremaa: Tuulikud tuulde, Angla küla, Saaremaa (-117379, 101003); Muhu: Kiviaia auk, Koguva küla, Saaremaa (-94822, 93574) ja veel 3. Sõida praamiga saarele ja räägi abi otsijaga. Tee töö ära. Tasu: €9, pikem sõit kuni €250.
-  Kood: island-work.js island-work-rules.js. Loe: jobs.md.
+  Kood: island-work.js island-work-rules.js.
 - **Rekkajuht.** Vea haagisega koormaid üle Eesti. Tagurdada tuleb ka. Kus: Muuga Meretagune, Muuga küla, Harjumaa (12459, -6069). Võta Otse ja Edasi Mallelt või telefoni äpist Veod vedu. Tagurda haagise alla. Ühenda voolikud, keri jalad üles, vaata tuled üle. Vii koorem sihtkoha laadimissillale. Tasu: €41–€106 vedu.
-  Kood: haul.js haul-rules.js haul-app.js haul-life.js ja haul-*.js. Loe: jobs.md.
+  Kood: haul.js haul-rules.js haul-app.js haul-life.js ja haul-*.js.
 - **Lumelükkaja.** Lükka kõnnitee lumest puhtaks. Lumi kaob päriselt, vähemalt siit. Mine lumise kõnnitee juurde ja küsi labidas. Lükka lumi ära, raiu jää ja puista liiv. Vii labidas tagasi. Tasu: kuni €22.
-  Kood: lumi.js lumi-rules.js ja lumi-art.js. Loe: jobs.md.
+  Kood: lumi.js lumi-rules.js ja lumi-art.js.
 - **Öine lumesahk.** Lükka öösel tänav puhtaks. Suurem osa tasust ootab lõpus. Mine kella 22 ja 3 vahel teemeistri juurde. Lase sahk alla ja lükka tänav mõlemalt poolt puhtaks. Vii traktor teemeistrile tagasi. Tasu: €25–€44.
-  Kood: night-plough.js night-plough-rules.js ja night-plough-*.js. Loe: jobs.md.
+  Kood: night-plough.js night-plough-rules.js ja night-plough-*.js.
 - **Prügivedaja.** Tühjenda hoovide kastid enne, kui linn ärkab. Kus: Kolm Kotti, Tallinn (6528, 916). Võta Betooni tänaval Ülo Kolgilt ring. Vii kastid auto taha ja tühjenda need. Sõida jäätmejaama kaalule. Tagurda punkri ette ja tühjenda koorem. Tasu: €35–€120.
-  Kood: waste.js waste-rules.js waste-lorry.js ja waste-*.js. Loe: jobs.md.
+  Kood: waste.js waste-rules.js waste-lorry.js ja waste-*.js.
 - **Laksuametnik.** Leia võlglane üles ja anna õigel hetkel viisakas laks. Kus: Laksu- ja Molliamet, Tallinn (1239, 1034). Võta Laksu- ja Molliameti letist 4 võlglane. Leia võlglane ja anna õigel hetkel laks. Vii kviitung letti 4. Tasu: €20–€45 kviitung.
-  Kood: laks-job.js elaks.js plugins/laksuamet/index.js ja laks-job-rules.js. Loe: jobs.md.
+  Kood: laks-job.js elaks.js plugins/laksuamet/index.js ja laks-job-rules.js.
 - **Jäätmejaama abiline.** Pane naabri haagis õigetesse konteineritesse. Räägi jäätmejaama valvuriga. Võta haagiselt asi. Viska see õigesse konteinerisse. Tasu: €4–€45.
-  Kood: waste-stations.js waste-rules.js. Loe: jobs.md.
+  Kood: waste-stations.js waste-rules.js.
 
 ## Mängud raha eest
 
+Kui juhist pole, mine ukse juurde ja vajuta E. Loe: jobs.md.
+
 - **Punktilend tiibvariga.** Lenda Patkulilt läbi rõngaste ja maandu märgile. Kus: Patkuli vaateplatvorm, Tallinn (377, -6). Mine Patkuli vaateplatvormile kapi juurde. Vali Punktilend ja maandu märgile. Vaja: €5 tiiva eest. Tasu: kuni €19 lend.
-  Kood: glider-course.js glider-course-rules.js. Loe: jobs.md.
-- **Teemandirööv.** Üks valgustab, teine korjab teemandid. Kus: Tallinn (490, 240). Alusta ukse juurest klahviga E. Vaja: kaaslast. Tasu: €45.
-  Kood: plugins/diamond/index.js. Loe: jobs.md.
-- **Ringrada.** Sõida ringrajal võidu. Kus: Tallinn (1342, -705). Alusta ukse juurest klahviga E. Tasu: €10–€50.
-  Kood: plugins/race/index.js. Loe: jobs.md.
-- **Depot 62.** Meeskonnad depoohoovis. Kus: Tallinn (-305, -169). Alusta ukse juurest klahviga E. Tasu: €20 voor.
-  Kood: plugins/arena/index.js. Loe: jobs.md.
-- **Kahevõitlus.** Üks ühe vastu. Kus: Tallinn (-3499, -2562). Alusta ukse juurest klahviga E. Vaja: vastast. Tasu: €30.
-  Kood: plugins/duel/index.js. Loe: jobs.md.
-- **Klotsisõda.** Ehita sild üle vee ja jõua lipuni. Kus: Tallinn (-3, -254). Alusta ukse juurest klahviga E. Tasu: €10–€40.
-  Kood: plugins/blocks/index.js. Loe: jobs.md.
-- **Lipuvargus.** Too vastase lipp koju. Kus: Tallinn (186, -1476). Alusta ukse juurest klahviga E. Tasu: €10–€40.
-  Kood: plugins/ctf/index.js. Loe: jobs.md.
-- **Viis miinust.** Korda vastase viset. Kus: Tallinn (138, -565). Alusta ukse juurest klahviga E. Tasu: €5 võit.
-  Kood: plugins/horse/index.js. Loe: jobs.md.
-- **Tunnelijooks.** Jookse läbi rahvast täis tunneli. Kus: Balti jaama tunnel, Tallinn (242, -194). Alusta ukse juurest klahviga E. Tasu: €5–€10.
-  Kood: plugins/tunnel/index.js. Loe: jobs.md.
-- **Laulupidu.** Laula või tantsi kaasa. Kus: Tallinn (4113, -724). Alusta ukse juurest klahviga E. Tasu: €14–€30.
-  Kood: plugins/laulupidu/index.js. Loe: jobs.md.
-- **Kõik koos ja mööda.** Laula saaliga kaasa ja hoia rütmi. Kus: Tallinn (-294, -681). Alusta ukse juurest klahviga E. Tasu: €5–€10 laul.
-  Kood: plugins/rahvamaja/index.js. Loe: jobs.md.
-- **Värvitehas.** Sorteeri Sillamäel värvipurke. Kus: Sillamäe, Ida-Virumaa (170786, -1773). Alusta ukse juurest klahviga E. Tasu: kuni €30.
-  Kood: plugins/varvitehas/index.js. Loe: jobs.md.
-- **Lehola linnus.** Kaitse muistset linnust. Kus: Lehola linnus · 1217, Suure-Jaani, Viljandimaa (44183, 99469). Alusta ukse juurest klahviga E. Tasu: €30.
-  Kood: plugins/lembitu/index.js. Loe: jobs.md.
-- **Jääkeegel.** Lükka kivi pesa keskele. Kus: Tallinn (158, 65). Alusta ukse juurest klahviga E. Tasu: €6–€15.
-  Kood: plugins/jaakeegel/index.js. Loe: jobs.md.
+  Kood: glider-course.js glider-course-rules.js.
+- **Teemandirööv.** Üks valgustab, teine korjab teemandid. Kus: Tallinn (490, 240). Vaja: kaaslast. Tasu: €45.
+  Kood: plugins/diamond/index.js.
+- **Ringrada.** Sõida ringrajal võidu. Kus: Tallinn (1342, -705). Tasu: €10–€50.
+  Kood: plugins/race/index.js.
+- **Depot 62.** Meeskonnad depoohoovis. Kus: Tallinn (-305, -169). Tasu: €20 voor.
+  Kood: plugins/arena/index.js.
+- **Kahevõitlus.** Üks ühe vastu. Kus: Tallinn (-3499, -2562). Vaja: vastast. Tasu: €30.
+  Kood: plugins/duel/index.js.
+- **Klotsisõda.** Ehita sild üle vee ja jõua lipuni. Kus: Tallinn (-3, -254). Tasu: €10–€40.
+  Kood: plugins/blocks/index.js.
+- **Lipuvargus.** Too vastase lipp koju. Kus: Tallinn (186, -1476). Tasu: €10–€40.
+  Kood: plugins/ctf/index.js.
+- **Viis miinust.** Korda vastase viset. Kus: Tallinn (138, -565). Tasu: €5 võit.
+  Kood: plugins/horse/index.js.
+- **Tunnelijooks.** Jookse läbi rahvast täis tunneli. Kus: Balti jaama tunnel, Tallinn (242, -194). Tasu: €5–€10.
+  Kood: plugins/tunnel/index.js.
+- **Laulupidu.** Laula või tantsi kaasa. Kus: Tallinn (4113, -724). Tasu: €14–€30.
+  Kood: plugins/laulupidu/index.js.
+- **Kõik koos ja mööda.** Laula saaliga kaasa ja hoia rütmi. Kus: Tallinn (-294, -681). Tasu: €5–€10 laul.
+  Kood: plugins/rahvamaja/index.js.
+- **Värvitehas.** Sorteeri Sillamäel värvipurke. Kus: Sillamäe, Ida-Virumaa (170786, -1773). Tasu: kuni €30.
+  Kood: plugins/varvitehas/index.js.
+- **Lehola linnus.** Kaitse muistset linnust. Kus: Lehola linnus · 1217, Suure-Jaani, Viljandimaa (44183, 99469). Tasu: €30.
+  Kood: plugins/lembitu/index.js.
+- **Jääkeegel.** Lükka kivi pesa keskele. Kus: Tallinn (158, 65). Tasu: €6–€15.
+  Kood: plugins/jaakeegel/index.js.
 
 ## Sõida
 
