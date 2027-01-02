@@ -49,13 +49,14 @@ export const rumble=(kind,v)=>(surfaces[kind]||surfaces.asphalt).shake*Math.min(
 // The class under (x,z): the way whose edge (plus its pavement on a carriageway) is closest, or null off them all.
 // B1735: only the pieces of line near the point are measured (near-cells.js), found once for a tile's list of ways: a
 // rebuilt tile brings a new list.
-const pieces=new OnKey()
+const pieces=new OnKey(),WIDEST=6
 function near(ways,x,z){
   let find=pieces.get(ways)
   if(!find){
     const list=[]
-    for(const w of ways)for(let k=1;k<w.line.length;k++)list.push({w,p:w.line[k-1],q:w.line[k],reach:w.width/2+(w.width>=4?3.5:.1)})
-    pieces.set(ways,find=cells(list,({p,q,reach:r})=>[Math.min(p[0],q[0])-r,Math.max(p[0],q[0])+r,Math.min(p[1],q[1])-r,Math.max(p[1],q[1])+r]))
+    for(const w of ways)for(let k=1,s=0;k<w.line.length;k++){const p=w.line[k-1],q=w.line[k];list.push({w,p,q,s,reach:w.width/2+(w.width>=4?3.5:.1)});s+=Math.hypot(q[0]-p[0],q[1]-p[1])}
+    // (WIDEST: the widest pavement, kerb-rules.js WALK.max, for hardAt.)
+    pieces.set(ways,find=cells(list,({w,p,q,reach})=>{const r=Math.max(reach,w.width>=6?w.width/2+WIDEST:0);return [Math.min(p[0],q[0])-r,Math.max(p[0],q[0])+r,Math.min(p[1],q[1])-r,Math.max(p[1],q[1])+r]}))
   }
   return find(x,z)
 }
@@ -70,6 +71,18 @@ export function roadAt(ways,x,z,out={}){
     if(gap<best&&gap<reach-half){best=gap;out.kind=w.surface||'asphalt';out.m=d;out.half=half;const n=Math.sqrt(l);out.dx=dx/n;out.dz=dz/n;if((x-a)*dz-(z-b)*dx>0)out.m=-d}
   }
   return out
+}
+// B2432: whether asphalt, stone or concrete is drawn at (x,z): a way's own width and, beside(way, s, side) metres past it, the street's pavement there (side -1 its
+// right, +1 its left, s metres along it). roadAt() counts some metres beside any street as the street, whatever lies there: a green strip too. inset: this far inside it.
+export function hardAt(ways,x,z,beside=()=>0,inset=0){
+  if(!ways)return false
+  const list=near(ways,x,z)
+  for(let i=0;i<list.length;i++){
+    const {w,p,q,s}=list[i];if(w.tunnel||loose(w.surface))continue
+    const dx=q[0]-p[0],dz=q[1]-p[1],l=Math.sqrt(dx*dx+dz*dz)||1,ux=x-p[0],uz=z-p[1],f=Math.max(0,Math.min(l,(ux*dx+uz*dz)/l)),past=Math.hypot(ux-dx*f/l,uz-dz*f/l)+inset-w.width/2
+    if(past<=0||past<=WIDEST+1&&past<=beside(w,s+f,ux*dz-uz*dx>0?1:-1))return true
+  }
+  return false
 }
 const found={}
 export const surfaceAt=(ways,x,z)=>roadAt(ways,x,z,found).kind

@@ -3,7 +3,8 @@
 import {T} from './art.js'
 import {ground} from './sound.js'
 import {under,prints,leaves} from './surface-rules.js'
-import {surfaceAt as madeOf,roadAt,loose} from './road-surface.js'
+import {surfaceAt as madeOf,roadAt,loose,hardAt} from './road-surface.js'
+import {beside} from './streets.js'
 import {trackAt,washAt} from './gravel-rules.js'
 import {onYard} from './fuel-yard-rules.js'
 import {stoneAt} from './stone-ground-rules.js'
@@ -32,6 +33,12 @@ export function paving(x,z){
   if(look(x,z)&&found.open)return 'paving_stones'
   const t=tileAt(x,z)
   return onYard(t?.yards,x,z)?'asphalt':madeOf(t?.ways,x,z)??(stoneAt(t?.stone,x,z)?'sett':null)
+}
+// B2432: whether the very spot is hard: paving() takes some metres beside a street for the street, grass or not.
+export function hard(x,z,inset=0){
+  if(Math.hypot(x,z)<36||look(x,z)&&found.open)return true
+  const t=tileAt(x,z);if(!t)return false
+  return !!onYard(t.yards,x,z)||!!stoneAt(t.stone,x,z)||hardAt(t.ways,x,z,beside(t),inset)
 }
 // B2265: the loose road under (x,z), into out: kind (null on any other ground), m, half, dx, dz (road-surface.js roadAt), how much
 // of a wheel track lies there and how much washboard (gravel-rules.js).

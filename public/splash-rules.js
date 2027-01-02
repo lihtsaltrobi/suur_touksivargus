@@ -3,8 +3,8 @@
 // out for `long` seconds (a puddle has its own, puddle.js); grass, earth, sand and gravel swallow it.
 export const life=.2,long=.5,radius=8,most=300,droplets=3
 export const SOFT=0,HARD=1,WATER=2
-// What a drop meets: covered: a roof or a car; paved: what paving() says of the spot; loose: gravel or earth.
-export const meets=({covered=false,water=false,paved=false,loose=false})=>covered?HARD:water?WATER:paved&&!loose?HARD:SOFT
+// What a drop meets: covered: a roof or a car; paved: asphalt, stone or concrete (surface.js hard).
+export const meets=({covered=false,water=false,paved=false})=>covered?HARD:water?WATER:paved?HARD:SOFT
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 
 // Drops landing per second within reach: more in a downpour, fewer on a slower device (quality level 0 to 4).

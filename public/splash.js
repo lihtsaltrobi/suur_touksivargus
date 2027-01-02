@@ -8,8 +8,7 @@ import {today,falling} from './weather.js'
 import {level} from './quality.js'
 import {roofAt} from './view.js'
 import {inside} from './shapes.js'
-import {paving} from './surface.js'
-import {loose} from './road-surface.js'
+import {hard} from './surface.js'
 import {texture} from './lamps.js'
 import {onFrame,testApi,G,w,town,scene,camera} from './game.js'
 
@@ -43,13 +42,14 @@ function carTop(x,z){
   }
   return -Infinity
 }
-// What the ground is at a spot, by half metres, kept: it was asked of every road of the tile for each drop.
+// What the ground is at a spot, by half metres, kept: it was asked of every road of the tile for each drop. Hard only where the whole half metre is, so
+// no ring lies over the edge of a lawn.
 const MANY=4096,asked=new Int32Array(MANY*2).fill(1<<30),kinds=new Int8Array(MANY)
 let town0=-1
 function groundAt(x,z){
   const i=Math.floor(x*2),j=Math.floor(z*2),k=(i&63)|(j&63)<<6
   if(town.changes!==town0){town0=town.changes;asked.fill(1<<30)}
-  if(asked[k*2]!==i||asked[k*2+1]!==j){const made=paving(x,z);asked[k*2]=i;asked[k*2+1]=j;kinds[k]=meets({water:town.waterUnder(x,z)?.level>town.height(x,z)+.02,paved:!!made,loose:!!made&&loose(made)})}
+  if(asked[k*2]!==i||asked[k*2+1]!==j){asked[k*2]=i;asked[k*2+1]=j;kinds[k]=meets({water:town.waterUnder(x,z)?.level>town.height(x,z)+.02,paved:hard((i+.5)/2,(j+.5)/2,.35)})}
   return kinds[k]
 }
 export const splashes={get live(){return live.count},made:0,shine:0,on:true}

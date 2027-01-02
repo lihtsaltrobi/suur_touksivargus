@@ -269,6 +269,13 @@ export function kerbs(t){
   if(known&&known.reach===t.reach&&known.mapped===t.crossings&&known.grades===t.grades&&known.areas===t.areas)return known
   return finish(madeKerbs(t,ways))
 }
+// B2432: how far past a way's own width it is paved there: where the street widens, and its pavement (walk()); for road-surface.js hardAt.
+const besides=new WeakMap()
+export function beside(t){
+  const shared=kerbs(t);let f=besides.get(shared)
+  if(!f)besides.set(shared,f=(w,s,side)=>(w.flare?flareAt(w,s,side):0)+(w.width>=6&&!w.passage&&look(w).paved&&edgesAt(w,s)&(side>0?8:4)?shared.width(w):0))
+  return f
+}
 // B1734: the same a step at a time, before a build hands the tile its new streets (city.js): whoever asks for a height
 // on it from then on finds them ready.
 export function* prepareKerbs(t){yield* madeKerbs(t,t.ways)}

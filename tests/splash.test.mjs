@@ -1,7 +1,10 @@
 // B1260: raindrop splashes (splash-rules.js, splash.js).
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,openSync,readSync} from 'node:fs'
+import {inflateRawSync} from 'node:zlib'
+import {hardAt,surfaceAt} from '../public/road-surface.js'
+import {beside} from '../public/streets.js'
 import {life,radius,rate,spot,surface,ring,droplet,fly,shine,pool,SIZE,most,fill,filled,long,meets,FAINT,SOFT,HARD,WATER} from '../public/splash-rules.js'
 
 let r=.42
@@ -21,7 +24,7 @@ test('they land within reach of the eye, on a roof when there is one', () => {
 
 test('B2432: a small faint ring on hard ground and open water, nothing on grass, sand and gravel', () => {
   assert.equal(meets({paved:true}),HARD);assert.equal(meets({covered:true,water:true}),HARD);assert.equal(meets({water:true}),WATER)
-  assert.equal(meets({}),SOFT);assert.equal(meets({paved:true,loose:true}),SOFT)
+  assert.equal(meets({}),SOFT)
   assert.ok(life<=.2&&FAINT<=.15);for(let t=0;t<=life;t+=.01){const c=ring(t);assert.ok(c.r*2>=.1&&c.r*2<=.25&&c.h<=.02,'10 to 25 cm '+c.r+' '+c.h)}
   assert.ok(ring(long,WATER).r*2<=.25&&ring(long*.5,WATER).h<.005)
   const l=pool(9);l.add(0,0,0,rand,WATER);l.add(1,0,0,rand);l.grow(.25)
@@ -75,4 +78,21 @@ test('B1982: what is drawn of the splashes is what ring() and fly() say, the new
     }
   }
   assert.equal(filled.drops,k);assert.ok(k>10)
+})
+
+test('B2432: no ring on a green strip: a street is hard as far as its carriageway and its own pavement go', () => {
+  const {index}=JSON.parse(readFileSync(new URL('../server/cities.json',import.meta.url))),fd=openSync(new URL('../server/cities.bin',import.meta.url))
+  const tile=(i,j)=>{const [o,n]=index[i+','+j],b=Buffer.alloc(n);readSync(fd,b,0,n,o);return {x:i*300,z:j*300,...JSON.parse(inflateRawSync(b))}}
+  const ask=(t,x,z)=>hardAt(t.ways,x,z,beside(t),.35)
+  // Toompuiestee: carriageway and pavement, the strip of grass (which counts as the street for grip and steps), then the path behind it.
+  const street=tile(0,2)
+  for(const z of [508,515,520])assert.ok(ask(street,-20+(z-515)*.5,z),'the carriageway at '+z)
+  assert.equal(surfaceAt(street.ways,-12,515),'asphalt');assert.equal(ask(street,-12,515),false,'the strip');assert.ok(ask(street,-8,515),'the path')
+  // A lawn between blocks of flats beside a drive, which has no pavement.
+  const block=tile(2,5);assert.ok(ask(block,521,1510),'the drive')
+  for(const x of [516,517.5,526])assert.equal(ask(block,x,1510),false,'the lawn at '+x)
+  // A tram's green bed beside a street; a wide pavement, one side only; a road below the ground; a loose one.
+  const way={line:[[0,0],[100,0]],width:7},on=(w,z,walk,inset)=>hardAt([w],50,z,walk,inset),right=(w,s,side)=>side<0?5:0
+  assert.equal(on(way,6.9,()=>2),false);assert.ok(on(way,5.4,()=>2));assert.equal(on(way,5.4,()=>2,.35),false)
+  assert.notEqual(on(way,8,right),on(way,-8,right));assert.equal(on({...way,tunnel:true},0),false);assert.equal(on({...way,surface:'gravel'},0),false)
 })
