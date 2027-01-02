@@ -49,6 +49,8 @@ export function pixels(object,geometry,eye,height){
   return r*Math.sqrt(wide/Math.max(x*x+y*y+z*z,1e-6))*eye.projectionMatrix.elements[5]*height
 }
 export const gpuPatient=(renderer,scene,shadows,stats)=>renderer.city(scene,shadows,stats,{standIn,hasStandIn}) // B2299: it waits by itself (own/frame.js)
+// B2456: of the pipelines one picture asks for, those marked `first` (the ground, the roads) before the rest, each in the order they came.
+export const inTurn=asks=>[...asks.filter(a=>a.first),...asks.filter(a=>!a.first)]
 // The first picture, drawn again and again behind the loading screen until it asks for hardly a new pipeline and has them.
 // add(): the city has got something new. draws(): whether this frame should draw (only once those asked for are there).
 // few: the world moves on, and somebody new walks in at every look; those come into the picture during play.

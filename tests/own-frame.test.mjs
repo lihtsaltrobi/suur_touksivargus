@@ -121,7 +121,7 @@ test('a pass over the picture waits for its own program: no other pass stands in
   for(const [inCity,want] of [[false,0],[true,1]]){
     const {r,log,waits,done}=stage({slow:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,100),o=box(-5);scene.add(o)
     r.city(inCity?scene:new T.Scene(),()=>{},{})
-    r.render(scene,camera);waits.splice(0).forEach(f=>f());await settle();done();r.render(scene,camera);done();log.length=0
+    r.render(scene,camera);await settle();waits.splice(0).forEach(f=>f());await settle();done();r.render(scene,camera);done();log.length=0
     o.material=new T.MeshLambertMaterial();r.render(scene,camera);assert.equal(log.filter(l=>l[0]==='indexed').length,want,'in the city: '+inCity)
   }
 })
@@ -136,7 +136,7 @@ test('B2423: what stands in for a thing is asked for before the thing itself, in
   r.city(scene,()=>{},{},{hasStandIn:m=>m===wall,standIn:m=>m===wall?plain:null})
   const drawn=()=>{log.length=0;r.render(scene,camera);done();return log.filter(l=>l[0]==='indexed').length}
   // Behind the loading screen already: two asked for, the small one first.
-  assert.equal(drawn(),0);assert.equal(waits.length,2);waits[0]();await settle()
+  assert.equal(drawn(),0);await settle();assert.equal(waits.length,2);waits[0]();await settle()
   patience.on=true;assert.equal(drawn(),1);assert.match(log.find(l=>l[0]==='pipeline')[1],/^plain/)
   waits[1]();await settle();assert.equal(drawn(),1);assert.match(log.find(l=>l[0]==='pipeline')[1],/^wall/);assert.equal(waits.length,2)
 })

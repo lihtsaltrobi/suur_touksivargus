@@ -8,7 +8,7 @@ import * as T from '../kit/three.js'
 import {CAMERA,HEAD,ROOM,fillCamera,fillHead,fillOwn,standsSo,refit,sourceOf,squares} from './text.js'
 import {layoutOf,indexFormat} from './store-rules.js'
 import {castSide,farFirst,fixedOf,lightsOf,partOf,solidFirst,stateKey} from './rules.js'
-import {FIRST,firstRoom} from '../gpu-patient.js'
+import {FIRST,firstRoom,inTurn} from '../gpu-patient.js'
 import {standing} from './standing.js'
 import {ahead} from './ahead.js'
 import {caster} from '../shadow-rules.js'
@@ -83,6 +83,14 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
       return {stepMode:a.each?'instance':'vertex',arrayStride:layoutOf(q).stride,attributes:a.parts.map(p=>({format:p.format,offset:p.offset,shaderLocation:p.location}))}
     })
   }
+  // B2456: the driver makes what it is asked for in turn, and a first picture asks for a hundred at once. The ground and the roads, which are
+  // drawn with a plain stand-in until then, came 66th and were plain the longest; of what one picture asks for they go first.
+  let asks=null;const plains=new WeakSet() // (and what stands in for them before them, as in play)
+  function order(what,first){
+    if(!city||patience.on)return device.createRenderPipelineAsync(what) // (in play the stand-in is asked for first, then what it stands for)
+    if(!asks){asks=[];queueMicrotask(()=>{const all=asks;asks=null;for(const a of inTurn(all))try{device.createRenderPipelineAsync(a.what).then(a.done,a.not)}catch(e){a.not(e)}})}
+    return new Promise((done,not)=>asks.push({what,first,done,not}))
+  }
   // The pipeline of a thing; not made yet: {ready:false}. now: it is made here and the picture waits for it (a pass of our own over the whole picture).
   function pipelineOf(program,geometry,material,side,turned,object,to,now){
     // (What casts writes its depth whatever its own material says: a villa's shadow is cast by a mesh that nobody sees.)
@@ -98,7 +106,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     if(now||!device.createRenderPipelineAsync){p.gpu=device.createRenderPipeline(what);p.ready=true;return p}
     counts.waiting++;tell('programs');if(city)city.stats.waiting=counts.waiting
     if(bare){what.beforehand=true;p.what=what}
-    p.promise=device.createRenderPipelineAsync(what).then(g=>{p.gpu=g;p.ready=true},e=>{p.failed=true;stats.failed++;wrong(material,e)}).then(()=>{counts.waiting--;if(city)city.stats.waiting=counts.waiting;if(to.shadow)later(()=>city?.shadows())})
+    p.promise=order(what,!bare&&(plains.has(material)||!!city?.hasStandIn?.(material))).then(g=>{p.gpu=g;p.ready=true},e=>{p.failed=true;stats.failed++;wrong(material,e)}).then(()=>{counts.waiting--;if(city)city.stats.waiting=counts.waiting;if(to.shadow)later(()=>city?.shadows())})
     noted(p.promise);return p
   }
   function wrong(material,e){
@@ -277,7 +285,7 @@ export function makeRenderer({canvas,context,device,store,text,format='bgra8unor
     if(!bare&&!partOf(object,geometry,item.group,drawn)){there=true;return null} // (none of it now: nothing to wait for)
     let s=item.state?.material===material&&item.state.kind===pass.kind?item.state:stateOf(object,material,pass.kind,item.group?item.group.start:-1)
     // B2423: what stands in for it is asked for first, in this thing's own shape: behind all the large programs it came too late on an Xbox, and the houses had no walls.
-    if(!s.drawn&&s.pipes[turn]===null&&!bare&&pass.kind==='colour'&&inCity(scene)&&city.hasStandIn?.(material)){const q=city.standIn(material,info.frame);if(q)readyPipe(stateOf(object,q,pass.kind,-1),object,geometry,q,scene,pass,q.side,turn)}
+    if(!s.drawn&&s.pipes[turn]===null&&!bare&&pass.kind==='colour'&&inCity(scene)&&city.hasStandIn?.(material)){const q=city.standIn(material,info.frame);if(q)plains.add(q);if(q)readyPipe(stateOf(object,q,pass.kind,-1),object,geometry,q,scene,pass,q.side,turn)}
     let p=readyPipe(s,object,geometry,material,scene,pass,side,turn)
     if(bare){there=p!==null||!!s.pipes[turn];return null} // (asked for: the driver makes it by itself)
     let past=false
