@@ -37,7 +37,10 @@ function cut(t){
   }
   return false
 }
+let shown=null
 function frame(on){
+  if(on===shown)return // B2423: asked in every picture; the app's own page model works each write out anew
+  shown=on
   if(!bars){bars=document.createElement('div');bars.id='cinebars';(document.getElementById('game')||document.body.firstChild).after(bars)} // over the picture, under the HUD
   bars.classList.toggle('on',on);document.body.classList.toggle('cinema',on)
 }
