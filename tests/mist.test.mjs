@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import * as T from '../public/kit/shaded.js'
-import {strength,seasons,layer,lowest,ring,hidden,worldY,ease,most} from '../public/mist-rules.js'
+import {strength,seasons,layer,lowest,ring,hidden,worldY,ease,most,mornings,openOf,openness,bedOf} from '../public/mist-rules.js'
 
 test('thickest at dawn in autumn, some at night, none by day, in rain or indoors', () => {
   const at=(minutes,o={})=>strength({minutes,season:'autumn',...o})
@@ -48,4 +48,13 @@ test('the shader carries the same sum and every fog material shares the one unif
   for(const k of ['fog_pars_vertex','fog_vertex','fog_pars_fragment','fog_fragment'])assert.ok(T.ShaderChunk[k].includes('vFogDepth'),k)
   assert.ok(T.ShaderChunk.fog_fragment.includes('\tgl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );'),'the line mist.js hooks onto')
   assert.match(readFileSync(new URL('../public/features.js',import.meta.url),'utf8'),/import '\.\/mist\.js' \/\/ B1255/)
+})
+
+test('B2432: in the morning it lies low and thick over fields and water, thinly in the town, and not alike every day', () => {
+  const at=o=>strength({minutes:350,season:'autumn',...o}),s=at({open:1}),field=layer(s,0,1),town=layer(at({}),0,0)
+  assert.ok(hidden(field,1.7,1,40)>hidden(town,1.7,1,40)*1.5,'at eye height');assert.ok(hidden(field,12,12,40)<hidden(town,12,12,40),'over the trees it is clearer')
+  const days=Array.from({length:40},(_,d)=>mornings(d));assert.ok(Math.min(...days)<.75&&Math.max(...days)>1.1);assert.equal(mornings(7),mornings(7))
+  assert.equal(openOf(5),1);assert.equal(openOf(1),0);assert.equal(openOf(0,true),1);assert.equal(openness([1,NaN,0]),.5);assert.equal(openness([]),0)
+  const beds=[0,0,0,1,4,5,5,6,7,20];assert.equal(bedOf(beds,0),lowest(beds));assert.equal(bedOf(beds,1),5,'on the fields, not in the hollow beside them');assert.equal(bedOf([NaN],1),null)
+  assert.equal(at({open:1,rain:1}),0);assert.equal(strength({minutes:780,season:'autumn',open:1}),0)
 })

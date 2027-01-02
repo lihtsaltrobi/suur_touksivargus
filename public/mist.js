@@ -2,9 +2,10 @@
 // layer whose density falls with height above the lowest ground around the camera; its four numbers and its colour
 // are one shared uniform, set here once a frame. Off indoors and in the minigames (w.game).
 import {T} from './art.js'
-import {strength,layer,lowest,ring,ease} from './mist-rules.js'
+import {strength,layer,bedOf,ring,ease,mornings,openOf,openness} from './mist-rules.js'
 import {forecast} from './weather.js'
-import {citySeconds,daylightAt} from './clock.js'
+import {citySeconds,daylightAt,dayMs,cityEpoch} from './clock.js'
+import {classAt} from './landcover-rules.js'
 import {now} from './season.js'
 import {seaMaterial} from './sea.js'
 import {onFrame,testApi,G,w,net,town,scene,camera} from './game.js'
@@ -27,19 +28,27 @@ T.everywhere(({ShaderChunk:C,ShaderLib,UniformsLib})=>{
 Object.assign(seaMaterial.uniforms,{heightFog:fog,mistColor:tint})
 
 const silver=new T.Color(0xd5dbe2),c=new T.Color()
-export const mist={on:true,strength:0,base:null,want:{strength:0,base:null},uniform:fog.value,color:tint.value,sampled:-1}
+export const mist={on:true,strength:0,base:null,want:{strength:0,base:null,open:0},open:null,uniform:fog.value,color:tint.value,sampled:-1}
 onFrame(524,dt=>{
   if(!scene?.fog||!camera)return
   const indoors=!!w.game||!mist.on,f=indoors?null:forecast(citySeconds(net.now(),net.epoch),now.season)
-  mist.want.strength=indoors?0:strength({minutes:G.minutes,season:now.season,cloud:f.cloud,rain:f.rain,snow:!!f.snow})
+  mist.want.strength=indoors?0:strength({minutes:G.minutes,season:now.season,cloud:f.cloud,rain:f.rain,snow:!!f.snow,
+    open:mist.open??0,morning:mornings(Math.floor((net.now()-(net.epoch??cityEpoch))/dayMs))})
   const t=G.elapsed??0,{x,z}=camera.position
   if(!indoors&&town&&(t-mist.sampled>.5||mist.want.base==null)){
     mist.sampled=t
-    mist.want.base=lowest(ring.map(([dx,dz])=>town.current(x+dx,z+dz)?town.height(x+dx,z+dz):NaN))
+    const open=[]
+    const beds=ring.map(([dx,dz])=>{
+      const t=town.current(x+dx,z+dz);if(!t)return NaN
+      // (Over water it lies on the water, not on the bed.)
+      const h=town.height(x+dx,z+dz),level=town.waterUnder(x+dx,z+dz)?.level,wet=level>h+.05
+      open.push(openOf(classAt(t.cover,t.x-150,t.z-150,x+dx,z+dz),wet));return wet?level:h
+    })
+    mist.want.open=openness(open);mist.want.base=bedOf(beds,mist.want.open)
   }
   mist.strength=indoors?0:ease(mist.strength,mist.want.strength,dt,3)
-  mist.base=ease(mist.base,mist.want.base,dt,8)
-  Object.assign(fog.value,mist.base==null||mist.strength<.002?{x:0,w:0}:layer(mist.strength,mist.base))
+  mist.base=ease(mist.base,mist.want.base,dt,8);mist.open=ease(mist.open,mist.want.open,dt,8)
+  Object.assign(fog.value,mist.base==null||mist.strength<.002?{x:0,w:0}:layer(mist.strength,mist.base,mist.open??0))
   // Paler than the far fog by day and at dawn, a lamp-lit grey at night.
   c.copy(scene.fog.color).lerp(silver,.3-.12*(1-daylightAt(G.minutes)))
   Object.assign(tint.value,{x:c.r,y:c.g,z:c.b})

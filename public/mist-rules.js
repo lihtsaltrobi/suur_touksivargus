@@ -2,22 +2,35 @@
 // It is thickest at the lowest ground around the camera and thins out exponentially with height, so from Toompea
 // the lower town lies in it and a street a few metres higher is clearer than the shore.
 import {daylightAt} from './clock.js'
+import {FIELD,MEADOW,OPEN,WETLAND,BOG,PARK} from './landcover-rules.js'
 
 // How much mist there is now, 0..1: most at dawn (05:30 city time, gone by about 08:00), some all night, none by day;
 // most in autumn, least in summer; thinner under a heavy sky and in snow, none in rain (the rain has its own haze).
 export const seasons={autumn:1,spring:.8,winter:.65,summer:.5}
-export function strength({minutes,season,cloud=0,rain=0,snow=false,indoors=false}){
+// B2432: open: how much open land and water lies around (openness), where the ground cools by night and the mist is thickest in the morning; morning: how
+// foggy this day's is (mornings), some hardly and some so that the trees stand in milk.
+export const mornings=day=>{let h=Math.imul((day|0)+17,0x5bd1e995);h^=h>>>13;h=Math.imul(h,0x2c1b3c6d);return .65+.6*(((h^h>>>15)>>>0)/4294967296)}
+const land={[FIELD]:1,[MEADOW]:.9,[OPEN]:.6,[WETLAND]:1,[BOG]:1,[PARK]:.45}
+export const openOf=(kind,water=false)=>water?1:land[kind]??0
+export const openness=list=>{let n=0,sum=0;for(const v of list)if(v===v){sum+=v;n++}return n?sum/n:0}
+export function strength({minutes,season,cloud=0,rain=0,snow=false,indoors=false,open=0,morning=1}){
   if(indoors)return 0
   const d=((minutes-330)%1440+2160)%1440-720,dawn=Math.exp(-((d/75)**2))
-  const time=Math.max(dawn,.55*(1-daylightAt(minutes)))
+  const time=Math.max(dawn*morning*(1+.45*open),.55*(1-daylightAt(minutes)))
   return +(time*(seasons[season]??.7)*(1-.45*cloud)*(1-Math.min(1,rain))**2*(snow?.6:1)).toFixed(4)
 }
 // What the shader reads: the density at the base (per metre of view), the base height, the height in which the
 // density falls to a third, and the most of a view it may hide.
 export const densest=.018,depth=7,most=.88
-export const layer=(s,base)=>({x:densest*s,y:base,z:depth+3*s,w:s>0?most:0})
+// B2432: over open land and water it lies lower and is thicker: one sees the trees' crowns and the roofs stand out of it.
+export const layer=(s,base,open=0)=>({x:densest*s*(1+1.1*open),y:base,z:(depth+3*s)*(1-open)+(2+1.6*s)*open,w:s>0?most:0})
 // The base: low ground around the camera, the fourth lowest of the points sampled (NaN where no tile is loaded),
 // so one underpass or cutting does not sink the whole layer.
+// B2432: over open land it lies on the fields themselves, whatever hollow there is near by: half of them lie in it.
+export function bedOf(list,open){
+  const low=lowest(list);if(low==null||!(open>0))return low
+  const near=list.filter(Number.isFinite).sort((a,b)=>a-b);return low+Math.max(0,near[near.length>>1]-low)*Math.min(1,open*1.3)
+}
 export function lowest(heights,skip=3){
   const h=heights.filter(Number.isFinite).sort((a,b)=>a-b)
   return h.length?h[Math.min(skip,h.length-1)]:null
