@@ -93,6 +93,20 @@ test('from wherever they stand beside the car, close up against it too, they get
     assert.ok(m.i===1&&Math.hypot(m.x-X,m.z-Z)<.1,`${x},${z} gets to ${X},${Z}`)
   }
 })
+test('the car settles a little after it was taken: whoever goes to its boot gets there without walking on the spot, and shut in they do what comes next',()=>{
+  const size=[1.9,4.5],was={x:0,z:0,a:0}
+  for(const a of [0,.15,-.15,.35])for(const [ox,oz] of [[0,0],[.3,0],[-.3,0],[.6,0],[0,.6],[-.6,.5]])for(const [x,z] of [[-.9,-3.2],[.9,-3.2],[2,-.6],[-2.2,-.6]]){
+    const car={x:ox,z:oz,a},on=q=>{const l=R.toLocal(car,q);return Math.abs(l.x)<size[0]/2+.22&&Math.abs(l.z)<size[1]/2+.22}
+    const steps=R.story('angry',{at:{x,z},car:was,size,kerb:{x:4,z:0},away:{x:4,z:17},off:{x:4,z:60},first:true}),thump=steps.findIndex(s=>s.do==='thump')
+    const m={x,z,a:0,i:2,since:0,steps};let still=0,t=0,from={x,z}
+    for(;t<14&&m.i<thump;t+=1/30){R.act(m,1/30,{car,size,gone:false,free:(x,z)=>!on({x,z})||on(m)});if(Math.hypot(m.x-from.x,m.z-from.z)>.3){from={x:m.x,z:m.z};still=0}else still+=1/30
+      assert.ok(still<.9,`from ${x},${z}, the car at ${ox},${oz},${a}: on the spot at ${m.x.toFixed(2)},${m.z.toFixed(2)}`)}
+    const l=R.toLocal(car,m);assert.ok(m.i===thump&&Math.abs(l.z-1.8)<.1&&Math.abs(Math.abs(l.x)-1.37)<.1,'at the boot')
+  }
+  const m={x:0,z:0,a:0,i:0,since:0,steps:[{go:{x:3,z:0},pace:1.6},{do:'look',for:1}]};let t=0
+  for(;t<9&&!m.i;t+=1/30)R.act(m,1/30,{car:null,size,gone:true,free:(x,z)=>Math.hypot(x,z)<.2})
+  assert.ok(m.i===1&&t<4,'shut in for '+t.toFixed(1)+' s')
+})
 test('they go round whoever stands in the way, or wait',()=>{
   const m={x:0,z:0,a:0,i:0,since:0,steps:[{go:{x:0,z:-6},pace:2},{do:'look',for:1}]},post={x:0,z:-3}
   for(let t=0;t<8;t+=1/30){R.act(m,1/30,{free:(x,z)=>Math.hypot(x-post.x,z-post.z)>.5});assert.ok(Math.hypot(m.x-post.x,m.z-post.z)>.5)}

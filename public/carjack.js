@@ -360,9 +360,11 @@ function live(m,clock){
   if(isDown(f)){m.clock=clock;return}
   // Where the car is now: where it stood, or under way with whoever took it.
   const v=net.state[rideKey(m.id)],by=v&&(v.owner===net.id?p:w.others.find(o=>o.id===v.owner))
-  const at=by?.ride?{x:by.x,z:by.z}:v||m.car;m.gone=m.gone||Math.hypot(at.x-m.car.x,at.z-m.car.z)>1.2
+  const at=by?.ride?{x:by.x,z:by.z,a:by.a}:v||m.car;m.gone=m.gone||Math.hypot(at.x-m.car.x,at.z-m.car.z)>1.2
+  // The way round it is round where it stands now: in the player's hands it settles a little.
+  const car=!m.gone&&Number.isFinite(at.a)?{x:at.x,z:at.z,a:at.a}:m.car
   let did=null
-  for(let n=0;m.clock+STEP<=clock&&n<8;n++,m.clock+=STEP)did=R.act(m,STEP,env(m.car,m.size,m.gone,f))
+  for(let n=0;m.clock+STEP<=clock&&n<8;n++,m.clock+=STEP)did=R.act(m,STEP,env(car,m.size,m.gone,f))
   if(clock-m.clock>1)m.clock=clock
   if(did)m.did=did
   f.position.set(m.x,ground(m.x,m.z,f.position.y),m.z)

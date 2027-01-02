@@ -111,9 +111,10 @@ export function story(mood,{at,turn,car,size,kerb,away,off,first}){
   if(mood==='scared')return [{do:'stumble',for:.55},{go:W({x:s.x+side*.9,z:s.z}),pace:1,back:true,hands:1},{do:'hands',for:.6},{go:kerb,pace:3.6},{go:away,pace:3.6},...end]
   if(mood==='pleading')return [{do:'stumble',for:.55},{do:'plead',for:6,till:'gone'},{do:'despair',for:2.6},{go:kerb,pace:1.5},...end]
   // Angry, and whoever held on to the wheel or came off worse in a fight.
-  const boot=W({x:side*(wide/2+.42),z:long/2-.45}),beside=W({x:s.x,z:long/2-.45})
+  // by: a place beside the car, in its own frame, as it may settle a little in the player's hands.
+  const beside=(x,z)=>({by:{x,z},go:W({x,z}),stays:true})
   return [{do:'stumble',for:.45},{do:'fist',for:first?3.4:5,till:'gone'},
-    ...first?[{go:beside,pace:2.4,stays:true},{go:boot,pace:2,stays:true},{do:'thump',for:1.5,stays:true},{do:'fist',for:20,till:'gone',stays:true},{go:W({x:s.x,z:-8}),pace:4.6,chase:true},{do:'fist',for:3.2}]:[{do:'fist',for:1.5}],
+    ...first?[{...beside(side*Math.max(Math.abs(s.x),wide/2+.42),long/2-.45),pace:2.4},{...beside(side*(wide/2+.42),long/2-.45),pace:2},{do:'thump',for:1.5,stays:true},{do:'fist',for:20,till:'gone',stays:true},{go:W({x:s.x,z:-8}),pace:4.6,chase:true},{do:'fist',for:3.2}]:[{do:'fist',for:1.5}],
     {go:kerb,pace:1.7},...end]
 }
 // Does the way from a to b (in the car's frame) go through its body, `room` metres wider than it is?
@@ -149,12 +150,13 @@ export function act(m,dt,env){
   while(s&&(env.gone&&(s.till==='gone'||s.stays)||s.do&&m.since>=s.for)&&m.i<m.steps.length-1){m.i++;m.since=0;s=m.steps[m.i]}
   if(!s)return {do:'look',speed:0,done:true}
   if(!s.go)return {do:s.do,speed:0,age:m.since,done:m.i===m.steps.length-1&&m.since>=s.for}
-  let to=s.go
+  const goal=s.by&&env.car?toWorld(env.car,s.by):s.go
+  let to=goal
   if(env.car&&!env.gone&&!s.inside){
     const a=toLocal(env.car,m),b=toLocal(env.car,to),n=round(a,b,env.size);if(n!==b)to=toWorld(env.car,n)
   }
   const dx=to.x-m.x,dz=to.z-m.z,left=Math.hypot(dx,dz),run=Math.min(left,s.pace*dt)
-  if(left<.06&&to===s.go||m.since>(s.most??25)){
+  if(left<.06&&to===goal||m.since>(s.most??25)){
     if(m.i===m.steps.length-1)return {do:'look',speed:0,done:true}
     m.i++;m.since=0;return {do:'go',speed:0,hands:s.hands}
   }
@@ -163,10 +165,16 @@ export function act(m,dt,env){
   for(const turn of [0,.7,-.7,1.3,-1.3]){
     const c=Math.cos(turn),n=Math.sin(turn),x=m.x+(dx*c-dz*n)/left*run,z=m.z+(dx*n+dz*c)/left*run
     if(turn&&env.car&&!env.gone&&crosses(toLocal(env.car,{x,z}),toLocal(env.car,{x,z:z+1e-4}),env.size,ROOM-.03))continue
-    if(env.free(x,z,m)){m.x=x;m.z=z;m.stuck=0;return {do:'go',speed:s.pace,hands:s.hands,back:s.back}}
+    if(env.free(x,z,m)){
+      m.x=x;m.z=z;m.stuck=0
+      // To and fro before something is no way on either.
+      const k=m.mark;if(!k||k.i!==m.i||Math.hypot(x-k.x,z-k.z)>.3)m.mark={i:m.i,x,z,at:m.since};else if(m.since-k.at>Math.max(1.5,.6/s.pace))break
+      return {do:'go',speed:s.pace,hands:s.hands,back:s.back}
+    }
   }
   // Shut in by a wall or a car: what comes next, after a moment.
-  if((m.stuck=(m.stuck||0)+dt)>1.5&&m.i<m.steps.length-1){const at=m.i++;m.since=m.stuck=0;if(m.steps[at].stays)while(m.steps[m.i].stays&&m.steps[m.i].do!=='fist')m.i++}
+  const idle=m.mark?.i===m.i&&m.since-m.mark.at>Math.max(1.5,.6/s.pace);m.stuck=idle?9:(m.stuck||0)+dt
+  if(m.stuck>1.5&&m.i<m.steps.length-1){const at=m.i++;m.since=m.stuck=0;if(m.steps[at].stays)while(m.steps[m.i].stays&&m.steps[m.i].do!=='fist')m.i++}
   return {do:s.hands?'hands':'look',speed:0,done:m.stuck>1.5}
 }
 
