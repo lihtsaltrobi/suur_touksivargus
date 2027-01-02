@@ -6,9 +6,9 @@ import {T} from './art.js'
 import {lift,decal} from './road-layers.js'
 import {cell,most,BLOCK,SEEN,wetness,hollow,size,fits,seenTo,blocksAt} from './puddle-rules.js'
 import {forecast,today} from './weather.js'
-import {wetness as soaking} from './grip-rules.js'
 import {wet} from './wet.js'
-import {calm} from './wet-rules.js'
+import {carLight} from './car-shine.js'
+import {calm,soak} from './wet-rules.js'
 import {overcastAt} from './sky-rules.js'
 import {street} from './street-mirror.js'
 import {mirrorGlsl} from './street-mirror-rules.js'
@@ -113,11 +113,12 @@ onFrame(506,dt=>{
   const t=G.elapsed??0,city=!w.game&&p.room==='city'
   const seconds=citySeconds(net.now(),net.epoch)
   if(t-wetAt>1||wetAt<0){wetAt=t;puddles.wet=wetness(seconds,now.season,forecast)}
-  // B1244: the streets, roofs and wall feet themselves (wet.js): the shared wetness, asked four times a city second so
+  // B1244: the streets, roofs and wall feet themselves (wet.js): the shared weather (B2432: soak), asked four times a city second so
   // its steps never show, the sun that dries them, and the sky they mirror, as the puddles do.
-  if(Math.abs(seconds-soakedAt)>=.25){soakedAt=seconds;streets=soaking(seconds,now.season)}
+  if(Math.abs(seconds-soakedAt)>=.25){soakedAt=seconds;streets=soak(seconds,now.season,forecast)}
   const s=wet.state.value;s.x=city?streets:0
   s.y=daylightAt(G.minutes)*(1-today.cloud)
+  carLight.carWet.value=now.season==='winter'?0:s.x // B2432: the clothes with them
   wet.calm.value=calm(daylightAt(G.minutes),overcastAt(today.cloud)) // B1742, B1206
   // B1262: low down the fog's colour, high up the top of the sky, which the wet road mirrors by its angle (wet.js).
   wet.sky.value.copy(scene.fog?.color||wetSky).lerp(skyNow.zenith,.1).multiplyScalar(SKY)

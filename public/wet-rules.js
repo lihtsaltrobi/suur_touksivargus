@@ -16,6 +16,18 @@ export const GROUPS=Object.keys(LOOK)
 // A spot dries once the city's wetness has fallen below SPREAD × its spot value (0 the last to dry, 1 the first); over
 // SOFT more it goes from dry to soaked, so in full rain (wetness 1) every spot is soaked.
 export const SPREAD=.6,SOFT=.4
+// B2432: how wet the streets and roofs look, 0..1, from the shared weather of the last minutes (forecast(seconds, season)): they darken drop by drop as the
+// rain sets in (WETS seconds of heavy rain) and dry for DRIES seconds, longer under clouds, ahead of the puddles (puddle-rules.js dry). Tyres have their grip back sooner
+// (grip-rules.js wetness). The steps lie on fixed seconds of the clock and the last is a part of one, so it never jumps. In winter the salted streets stay damp.
+export const WETS=28,DRIES=240,DAMP=.3
+export function soak(seconds,season,forecast,step=6){
+  let w=0
+  for(let t=Math.floor(seconds/step)*step-Math.ceil(DRIES*1.7/step)*step;t<seconds;t+=step){
+    const f=forecast(Math.max(0,t),season),dt=Math.min(step,seconds-t),rain=clamp(f.rain/.42)
+    w=rain>.06?Math.max(w-dt/DRIES,Math.min(Math.max(w,rain),w+rain*dt/WETS)):Math.max(0,w-dt/DRIES*(1-.35*clamp(f.cloud||0)))
+  }
+  return season==='winter'?DAMP+(1-DAMP)*w:w
+}
 // What makes a spot dry early: its height in the ground's small hills and hollows (a world-placed noise), the sun on
 // it. A gutter by the kerb is the last to dry, whatever else.
 export const HIGH=.62,SUN=.38

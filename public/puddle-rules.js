@@ -21,8 +21,8 @@ export function blocksAt(x,z,r=reach){
   }
   return out.sort((a,b)=>a[0]-b[0]).map(q=>[q[1],q[2]])
 }
-// Seconds of full rain to fill every hollow, and to dry a full puddle.
-export const fill=100,dry=420
+// Seconds of full rain to fill every hollow, and to dry a full puddle (B2432: longer than the streets take, wet-rules.js DRIES).
+export const fill=70,dry=420
 
 // How wet the ground is now, 0 to 1: the last fifteen minutes of the shared weather (forecast(seconds, season)).
 // Snow freezes it over.

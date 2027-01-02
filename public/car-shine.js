@@ -16,7 +16,7 @@ import {coats,hairs,skins,SEATS,TIMES,SOMEBODY} from './car-people-rules.js' // 
 
 // One set of numbers for every car material, so all the programs see the same level.
 // carLamps: lensGlow's core, head, tail and brake.
-export const carLight={carLamps:{value:new T.Vector4()},carSky:{value:new T.Color().fromArray(skyIn(1))},carFigure:{value:new T.Vector4()},carCabin:{value:0}} // B1245: carCabin 1: one sees into the cars (night.js)
+export const carLight={carLamps:{value:new T.Vector4()},carSky:{value:new T.Color().fromArray(skyIn(1))},carFigure:{value:new T.Vector4()},carCabin:{value:0},carWet:{value:0}} // B2432: carWet: how soaked the clothes are (puddle.js); B1245: carCabin 1: one sees into the cars (night.js)
 // B1208: k, how much of the hand-made sky the glass keeps when the environment map mirrors the real one (skylight.js).
 export const mirrored={k:1}
 export function setLight(night,day){
@@ -286,10 +286,11 @@ export function shine(material,decode=plain,key='b1537',light=carLight,broken=nu
     const head=broken?'varying vec3 vSpotN;uniform vec4 carPanes,lampsBroken;':'',lampsOff=broken?'*(1.-lampOut)':'',glassOn=broken?'carGlass>.5&&paneGone<.5':'carGlass>.5'
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens,vPane;varying vec2 vLamp;'+(broken?'varying vec3 vSpotN;':''))
       .replace('#include <color_vertex>',`#include <color_vertex>\n${decode}${lensVertex(lamps,people)}${wornVertex}vSpot=position;${paneVertex}${broken?brokenVertex:''}`)
-    s.fragmentShader='#define SKY_ENV_PAINT\n'+cityShader+s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens,vPane;varying vec2 vLamp;uniform vec3 carSky;uniform vec4 carFigure,carLamps;'+head)
+    s.fragmentShader='#define SKY_ENV_PAINT\n'+cityShader+s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vShine;varying vec3 vSpot,vLens,vPane;varying vec2 vLamp;uniform vec3 carSky;uniform vec4 carFigure,carLamps;uniform float carWet;'+head)
       .replace('void main() {',cabinHead+wornHead+glassGlsl+'void main() {')
       .replace('#include <color_fragment>',`#include <color_fragment>${fragment}${lensFragment}${cabinFragment}${wornFragment}${broken?brokenFragment:''}\ndiffuseColor.rgb*=1.-.5*carGlass;`)
-      .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(carGlass>.5){vec3 pane=normalize(vPane);normal=dot(pane,normal)<0.?-pane:pane;}')
+      // B2432: cloth, hair and fur darken in the rain, first what faces up: the head, the shoulders.
+      .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(carGlass>.5){vec3 pane=normalize(vPane);normal=dot(pane,normal)<0.?-pane:pane;}\nif(carWet>0.&&vShine<.5){float wetUp=(vec4(normal,0.)*viewMatrix).y;diffuseColor.rgb*=1.-.36*smoothstep(0.,1.,1.7*carWet-.35*(1.-wetUp));}')
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(mix(roughnessFactor,.22-.1*carLit,max(carGlass,lensOn)),.5,carPaint);'+(broken?'roughnessFactor=mix(roughnessFactor,1.,paneGone);':''))
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n'+bareMetal(`1.-step(.5,abs(vShine-${METAL}.))`))
       // B1814: the windows mirror the houses and the sky round them, more than plain glass would, as they are dark inside.

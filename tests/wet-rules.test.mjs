@@ -140,3 +140,14 @@ test('B1742 the moon burns no white patch into a wet road; by day the sun still 
   assert.match(src('wet.js'),/skyEnvCalm=\(min\(roughnessFactor,max\(wetRough,uWetCalm\)\)-wetRough\)\*wetFar/)
   assert.match(src('puddle.js'),/wet\.calm\.value=calm\(daylightAt\(G\.minutes\),overcastAt\(today\.cloud\)\)/)
 })
+
+test('B2432: the streets darken and dry by and by, high spots first, puddles last, without a jump', async () => {
+  const {soak,DRIES,local}=await import('../public/wet-rules.js'),{wetness,dry}=await import('../public/puddle-rules.js')
+  const rain=s=>({rain:s>=900&&s<1100?.55:0,cloud:0}),at=s=>soak(s,'summer',rain)
+  assert.equal(at(899),0);assert.ok(at(908)>.1&&at(908)<.6,'darkens by and by '+at(908));assert.equal(at(960),1)
+  let last=at(1099);for(let s=1100;s<1400;s+=.25){const w=at(s);assert.ok(w<=last+1e-9&&last-w<.004,'jump at '+s);last=w}
+  const half=at(1100+DRIES*.35);assert.ok(local(half,.9)<.6&&local(half,0)===1,'the crown of the road is drying, the gutter is not')
+  assert.equal(at(1100+DRIES+6),0);assert.ok(DRIES<dry&&wetness(1100+DRIES+6,'summer',rain)>.2,'the puddles are still there')
+  const grey=s=>({rain:0,cloud:1,...(s>=900&&s<1100?{rain:.55}:{})});assert.ok(soak(1200,'summer',grey)>at(1200)+.05,'slower under clouds')
+  assert.ok(soak(500,'winter',rain)>.25)
+})

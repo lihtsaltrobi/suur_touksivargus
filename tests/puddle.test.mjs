@@ -15,7 +15,7 @@ test('the ground gets wet in rain and dries slowly after; snow freezes it over',
   assert.equal(wetness(220+dry+20,'spring',shower),0);assert.equal(wetness(200,'winter',shower),0)
   assert.ok(fill<dry)
   // The game's own weather: wet some time after its first downpour, dry in the long clear spell.
-  assert.ok(wetness(260,'spring',forecast)>.6);assert.ok(wetness(520,'spring',forecast)<.2);assert.equal(wetness(800,'spring',forecast),0)
+  assert.ok(wetness(260,'spring',forecast)>.6);assert.ok(wetness(520,'spring',forecast)<.4);assert.ok(wetness(800,'spring',forecast)<.15)
 })
 
 test('hollows are the same on every computer, about one cell in three, inside their cell', () => {
