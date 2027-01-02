@@ -45,7 +45,7 @@ export function wheels({skid=0,speed=0,road=true,snow=false,rain=0,loose=false,p
     // Water keeps the rubber cool: a wet road sprays instead of smoking.
     const wet=snow?0:clamp((rain-.08)/.3)
     if(slide>0&&wet<.6)out.push(of('smoke',(10+16*slide)*(1-wet)))
-    if(v>6&&snow)out.push(of('slush',clamp((v-5)/13)*22+slide*8),of('powder',clamp((v-7)/12)*13))
+    if(v>6&&snow)out.push(of('slush',clamp((v-5)/13)*22+slide*8),of('powder',clamp((v-3)/10)*12))
     else if(v>5&&wet>0)out.push(of('spray',wet*(4+clamp((v-5)/18)*18)*(1+clamp((Math.abs(pull)-2)/6))))
   }else if(snow)out.push(of('snow',clamp((v-1.5)/9)*24+slide*10))
   else if(rain<.15)out.push(of('dust',(clamp((v-2.5)/9)*18+slide*8)*(loose?1.7*dust:1)))
