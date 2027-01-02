@@ -93,6 +93,22 @@ for(const [x,z,a] of q){for(const [u,v] of [[1.6,0],[-1.6,0],[0,1.4]]){await pag
     ok('all of them open and shut by the pad',opened===names.length,opened+'/'+names.length)
     for(let i=0;i<3&&(await see()).top;i++)await h.press('B',80,300);ok('B puts the phone away',!(await see()).top)
   },
+  // B2411: a picture of a known place by the pad: the phone's camera, the right stick, R2; then the book, and back.
+  async sight({h,see,ok,page,shot,warp}){
+    await warp(637.7,104,2.2)
+    const has=()=>page.evaluate(()=>test.sights.state().has.has('raekoda')),note=()=>page.evaluate(()=>document.getElementById('snapNote').textContent)
+    await h.press('View',80,900);await h.pick('^Kaamera');ok('the camera is up and the focus on its shutter',await page.evaluate(()=>g.phoneApp.app==='camera'&&document.activeElement?.id==='shutter'))
+    const a=(await see()).a;await h.look(1,0,350);ok('the right stick turns the view with the camera up',Math.abs((await see()).a-a)>.15)
+    for(let i=0;i<60;i++){
+      const [u,v]=await page.evaluate(()=>{const c=test.sights.eye(),s=test.sights.list.find(s=>s.id==='raekoda'),x=s.x-c.x,z=s.z-c.z,d=Math.hypot(x,z);return [Math.atan2(c.fx*z-c.fz*x,c.fx*x+c.fz*z),Math.atan2(g.floor(s.x,s.z)+s.h/2-c.y,d)-Math.asin(c.fy)]})
+      if(Math.abs(u)<.06&&Math.abs(v)<.06)break
+      const push=k=>Math.abs(k)<.03?0:Math.sign(k)*Math.min(1,.42+Math.abs(k)*.7);await h.look(push(u),-push(v),90);await page.waitForTimeout(160)
+    }
+    await shot('aimed');await h.press('RT',90,1500);ok('RT takes it, the server counts it',await has(),await note());await shot('taken')
+    await h.press('A',90,1200);ok('A takes one too',/uus pilt/.test(await note()),await note())
+    await h.pick('^Pildikogu');await h.pick('Tallinn');await h.pick('Tallinna raekoda');const t=await h.top();ok('the book: a place by the pad',/Vana Toomas/.test(t.text)&&t.choices.some(c=>/Juhata mind/.test(c)));await shot('book')
+    await h.press('B',80,300);await h.press('B',80,300);await h.press('B',80,300);ok('B goes back a page at a time, to Mina',await page.evaluate(()=>g.phoneApp.app==='mina'))
+  },
   // B2439: a game's board by the pad: the card, the switch to those one knows, and back.
   async scores({h,ok,page,shot}){
     await page.evaluate(async()=>{test.scores.score('skate',420);await new Promise(r=>setTimeout(r,1500));test.scores.score('tunnel',31.4);await new Promise(r=>setTimeout(r,1500));if(!g.phoneApp.open)g.phoneApp.toggle();g.phoneApp.use('scores')});await sleep(1500);await shot('all')
