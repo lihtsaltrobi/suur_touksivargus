@@ -82,13 +82,13 @@ test('B1244 winter keeps its snow and slush: nothing darkens, only the carriagew
   assert.equal(look('roof',1,{season:'winter'}).colour,1)
   for(const s of ['spring','summer','autumn'])for(const g of GROUPS){assert.equal(gates(s).dark[g],1);assert.equal(gates(s).gloss[g],1)}
 })
-test('B1244 the lamp pools shine brighter and longer on a wet road',()=>{
+test('B1244, B2447: the lamp pools are longer and dimmer on a wet road',()=>{
   assert.deepEqual(pool(0),{boost:1,stretch:1,shift:0})
   const p=pool(1)
-  assert.ok(p.boost>1.2&&p.stretch>1.3&&p.shift>0)
+  assert.ok(p.boost<.6&&p.stretch>1.3&&p.shift>0,'B2447: a wet road is no brighter for the pool')
   // B1641: a light pool, not a smear: at most half as bright again and half as long again in full rain.
-  assert.ok(p.boost<=1.5&&p.stretch<=1.5)
-  assert.ok(pool(.5).boost<p.boost);assert.ok(pool(1,1).boost<1.05&&pool(1,1).stretch<1.1&&pool(1,1).boost>1,'B1716: nearly a dry pool in the deep night')
+  assert.ok(p.boost>=.4&&p.stretch<=1.5)
+  assert.ok(pool(.5).boost>p.boost);assert.ok(pool(1,1).stretch<1.1&&pool(1,1).boost===p.boost,'B1716: hardly stretched in the deep night')
 })
 test('B1244 the shader carries the same numbers and functions',()=>{
   for(const fn of ['wetNoise','wetSpot','wetLocal','wetGlossFade','wetSplash'])assert.match(glsl,new RegExp('float '+fn+'\\('))

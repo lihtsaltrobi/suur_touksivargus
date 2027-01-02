@@ -80,14 +80,16 @@ export function look(group,wet,{season='spring',r=1,d=0,loose=false}={}){
     sheen:k.sheen*shine
   }
 }
-// The street lamps' and headlights' pools of light on a wet road: brighter, and a lamp's drawn out towards the viewer
+// The street lamps' and headlights' pools of light on a wet road: dimmer, and a lamp's drawn out towards the viewer
 // as its reflection is (stretch along the line to the camera, shift metres towards it). B1641: milder (was boost .9,
 // stretch 1.4, shift 3): since B1262 the wet road has the lamps' own streaks (wet-reflect.js), and the pool drawn out
 // on top of them, 2.4 times as long and twice as bright, washed the whole street in a warm smear in the rain.
-export const POOL={boost:.35,stretch:.5,shift:1.5}
+// B2447 (rob, 2.01.2027: the dimmer one is the better): a wet road mirrors the lit street already, and the pool multiplies what is there: with a boost on top
+// of that it burnt yellow under the headlights. Now the wet takes up to `dim` of the pool instead of adding to it.
+export const POOL={dim:.5,stretch:.5,shift:1.5}
 // B1716: in the deep night (deep 0-1, light-rules.js) the pools are strong and wide already and the wet road has its
 // streaks, so they stay nearly as on a dry one; brighter still, the lawns by the kerb went mustard yellow.
-export const pool=(wet,deep=0,w=wet*(1-.9*deep))=>({boost:1+POOL.boost*clamp(w),stretch:1+POOL.stretch*clamp(w),shift:POOL.shift*clamp(w)})
+export const pool=(wet,deep=0,w=wet*(1-.9*deep))=>({boost:1-POOL.dim*clamp(wet),stretch:1+POOL.stretch*clamp(w),shift:POOL.shift*clamp(w)})
 // B1982: the same as the street lamps' pools are laid by. Through dusk and dawn, and while the road gets wet or dries, the strength is
 // another in every picture, and each pool was laid on the ground anew ten times a second. So while it changes it stays until it is off by
 // LAG (some 4 cm at the end of the pool, where it gives no light any more): a pool lies as it did a moment ago. Once it stands still it is the very strength.
