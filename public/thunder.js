@@ -7,7 +7,7 @@ import {strike,today} from './weather.js'
 import {onFrame,testApi,w,p,town,scene,camera} from './game.js'
 
 const SPANS=JOINTS-1+TWIGS*(BENDS-1)
-let mesh=null,built=NaN,was=0
+let mesh=null,built=NaN,where=NaN,was=0
 function make(){
   const g=new T.BufferGeometry(),index=new Uint16Array(SPANS*6)
   for(let k=0;k<SPANS;k++)index.set([0,1,2,1,3,2].map(i=>k*4+i),k*6)
@@ -39,7 +39,7 @@ onFrame(526.6,()=>{
   if(!on)return
   c.x=strike.x-strike.eye.x;c.y=strike.z-strike.eye.z;c.z=300
   if(!strike.ground||!mesh)return
-  if(built!==strike.n){built=strike.n;build()}
+  if(built!==strike.n||where!==strike.x){built=strike.n;where=strike.x;build()}
   boltUniforms.boltLight.value=Math.min(1,strike.light*1.5)
 })
 testApi({strike})
