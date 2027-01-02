@@ -275,6 +275,29 @@ export function block(to,col,x,y,z,w,h,l,rx=0,rz=0){
   }
 }
 
+// How much room there is in a body, from its own triangles in cells of CELL metres: clear(y0, y1, z0, z1): how far out from the middle it is free on both sides;
+// roof(x, z0, z1): how high over the road, that far out. GAP is left to the skin; where there is none to the side (a wheel arch) it is ARCH.
+const CELL=.06,GAP=.035,ARCH=.5
+function* roomIn(lists,d){
+  const side=[new Map(),new Map()],top=new Map(),key=(a,b)=>a*1000+b
+  for(const at of lists)for(let t=0;t<at.length;t+=9){
+    if(t%1152===0&&late())yield
+    for(const flat of [0,1]){ // from the side: y over z; from above: x over z
+      const A=flat?0:1,H=flat?1:0,a0=at[t+A],b0=at[t+2],e=(at[t+3+A]-a0)*(at[t+8]-b0)-(at[t+5]-b0)*(at[t+6+A]-a0);if(Math.abs(e)<1e-9)continue
+      const lo=j=>Math.ceil(Math.min(at[t+j],at[t+3+j],at[t+6+j])/CELL),hi=j=>Math.floor(Math.max(at[t+j],at[t+3+j],at[t+6+j])/CELL),b1=hi(2),a1=hi(A)
+      for(let a=lo(A);a<=a1;a++)for(let b=lo(2);b<=b1;b++){
+        const p=a*CELL-a0,q=b*CELL-b0,u=(p*(at[t+8]-b0)-q*(at[t+6+A]-a0))/e,v=((at[t+3+A]-a0)*q-(at[t+5]-b0)*p)/e;if(u<0||v<0||u+v>1)continue
+        const h=at[t+H]+u*(at[t+3+H]-at[t+H])+v*(at[t+6+H]-at[t+H]),k=key(a,b)
+        if(flat){if(h>d.waist&&!(top.get(k)>h))top.set(k,h)}else{const w=Math.abs(h),m=side[h<0?0:1];if(w<d.half+.02&&!(m.get(k)>w))m.set(k,w)}
+      }
+    }
+  }
+  const over=(a0,a1,b0,b1,f)=>{for(let a=Math.floor(a0/CELL);a<=Math.ceil(a1/CELL);a++)for(let b=Math.floor(b0/CELL);b<=Math.ceil(b1/CELL);b++)f(key(a,b))}
+  return {
+    clear(y0,y1,z0,z1){let w=9;over(y0,y1,z0,z1,k=>{for(const m of side)w=Math.min(w,m.get(k)??ARCH+GAP)});return w-GAP},
+    roof(x,z0,z1){let h=9;over(-x,x,z0,z1,k=>{h=Math.min(h,top.get(k)??9)});return (h===9?d.top:h)-GAP}
+  }
+}
 // ---- What one sees inside, in the same triangles: floor, dashboard, wheel, seats, and the body's own skin from within (without its glass, so that one looks out of
 // the windows opposite). It is lit as a saloon is (ROOM of car-shine-rules.js). d: the door, rest: the body without doors (parting), back: z of the seats
 // behind, or null where a wall stands behind the front ones; x: how far off the middle one sits; look: 0-3, its stuff.
@@ -283,7 +306,7 @@ export const stuffs=[[.075,.075,.085],[.17,.13,.095],[.06,.085,.13],[.2,.19,.175
 // How far under their standing height the hips of somebody are who sits in there, so that the head is just under the roof.
 export const sitOf=d=>clamp(1.84-d.top,-2,.64)
 export const seatZ=d=>d.hinge+d.length*.62
-export function* furnished(rest,d,{x=.42,back=null,look=0,wheel=true,rear=-9}={}){
+export function* furnished(rest,d,{x=.42,back=null,look=0,wheel=true,rear=-9,skin=[rest.at]}={}){
   const to=heap(),F=d.sill+.012,z=seatZ(d),front=d.hinge-.1,belt=d.waist,wide=skinAt(d,F)-.1,end=Math.max(back===null?z+.42:back+.42,rear+.06),stuff=stuffs[look],hip=.91-sitOf(d),cushion=Math.max(F+.1,hip-.085),room=c=>[c[0]+2*ROOM,c[1],c[2]],put=(c,...a)=>block(to,room(c),...a)
   // The skin from within.
   const {at,tint,normal}=rest
@@ -296,20 +319,30 @@ export function* furnished(rest,d,{x=.42,back=null,look=0,wheel=true,rear=-9}={}
     lay(to,c(t),c(t+6),c(t+3))
   }
   yield
-  put([.035,.036,.04],0,F-.01,(front+end)/2,wide*2,.02,end-front);put(trim,0,(F+belt)/2-.04,front,wide*2,belt-F-.06,.03)
+  // Each thing as wide and as high as there is room for it between the wheel arches and under the roof.
+  const {clear,roof}=yield* roomIn(skin,d),fits=(c,y0,y1,z0,z1,most=9,rx=0)=>{const w=Math.min(most,clear(y0,y1,z0,z1)),h=Math.min(y1,roof(w,z0,z1));if(w>.08&&h-y0>.008)put(c,0,(y0+h)/2,(z0+z1)/2,w*2,h-y0,z1-z0,rx)}
+  const rows=(a,b,step,f)=>{const n=Math.max(1,Math.ceil((b-a)/step));for(let i=0;i<n;i++)f(mix(a,b,i/n),mix(a,b,(i+1)/n))}
+  rows(front,end,.15,(a,b)=>fits([.035,.036,.04],F-.02,F,a,b))
+  // By the feet the floor goes on over the wheel arch, or one would see the road between it and the sill.
+  put([.02,.021,.024],0,F-.012,(front+d.hinge+.4)/2,wide*2,.016,d.hinge+.4-front);rows(F,belt-.05,.12,(a,b)=>fits(trim,a,b,front-.015,front+.015))
+  yield
   // The tunnel with the lever, unless the floor is flat (a cab).
   if(x<.6){put(trim,0,F+.09,(front+z)/2+.18,.2,.18,z-front+.1);put(ink,0,F+.3,z-.34,.028,.24,.028,.25);put(steel,0,F+.42,z-.37,.045,.05,.045)}
-  const dash=belt-.03,deep=Math.min(.42,z-.5-front);put(trim,0,dash-.1,front+deep/2,skinAt(d,dash-.1)*2-.16,.2,deep);put(ink,0,dash-.27,front+deep*.35,skinAt(d,dash-.25)*2-.2,.16,deep*.7)
+  const dash=belt-.03,deep=Math.min(.42,z-.5-front);rows(front,front+deep,.14,(a,b)=>fits(trim,dash-.2,dash,a,b));fits(ink,dash-.35,dash-.19,front,front+deep*.7)
   if(wheel){
     // On the left: the clocks under their hood, the wheel on its column.
-    put(ink,-x,dash+.025,front+deep*.72,.36,.06,.2,-.15);put([.2,.45,.6],-x,dash+.018,front+deep*.72+.102,.27,.04,.005)
+    put(ink,-x,dash+.02,front+deep*.72,.36,.05,.2,-.1);put([.2,.45,.6],-x,dash+.014,front+deep*.72+.102,.27,.036,.005)
     const r=.175,cy=Math.min(dash+.005,hip+.42),cz=z-.4,lean=-.42
     for(let k=0;k<12;k++){const a=k*Math.PI/6,u=Math.cos(a)*r,v=Math.sin(a)*r;block(to,room(ink),-x+u,cy+v*Math.cos(lean),cz+v*Math.sin(lean),.026,2*r*Math.sin(Math.PI/12)+.012,.026,lean,a)}
     block(to,room(trim),-x,cy,cz,r*1.9,.05,.02,lean);block(to,room(ink),-x,cy-.05,cz-.15,.05,.05,.3,lean)
   }
-  const tall=clamp(d.top-.1-cushion,.5,.86),chair=(u,w,c)=>{put(c,u,cushion-.055,w-.02,.46,.13,.5,-.06);put(c,u,cushion+(tall-.16)/2,w+.27,.44,tall-.16,.12,.17);put(c,u,cushion+tall-.06,w+.345,.25,.15,.08,.17);put(ink,u,(F+cushion)/2-.05,w,.36,Math.max(.04,cushion-F-.1),.4)}
+  const high=(w,a,b)=>clamp(Math.min(d.top-.1,roof(w,a,b)-.03)-cushion,.3,.86)
+  const tall=high(x+.2,z+.2,z+.42),wideOf=clamp((clear(F+.05,cushion+.3,z-.25,z+.4)-x)*2,.3,.46),chair=(u,w,c)=>{put(c,u,cushion-.055,w-.02,wideOf,.13,.5,-.06);put(c,u,cushion+(tall-.16)/2,w+.27,wideOf-.02,tall-.16,.12,.17);put(c,u,cushion+tall-.06,w+.345,.25,.13,.08,.17);put(ink,u,(F+cushion)/2-.05,w,wideOf-.1,Math.max(.04,cushion-F-.1),.4)}
   for(const s of [-1,1])chair(s*x,z,stuff)
-  if(back!==null){const w=Math.min(wide-.06,x*2+.16);put(stuff,0,cushion-.03,back,w*2*.62+.3,.16,.5);put(stuff,0,cushion+(tall-.1)/2,back+.28,w*2*.62+.3,tall-.1,.13,.2);put(trim,0,(F+cushion)/2,back+.05,w*1.5,cushion-F,.4)}
-  else put([.09,.09,.1],0,(F+d.top)/2,end,wide*1.9,d.top-F-.1,.03)
+  if(back!==null){
+    const a=back-.25,b=back+.25,up=high(x+.2,back+.2,back+.45),n=5
+    fits(stuff,cushion-.11,cushion+.05,a,b,x+.27);fits(trim,F,cushion-.1,back-.15,b,x+.2)
+    for(let i=0;i<n;i++){const y=cushion+up*i/n,w=back+.2+.15*i/n;fits(stuff,y,y+up/n,w,w+.13,x+.27)}
+  }else rows(F,d.top-.05,.14,(a,b)=>fits([.09,.09,.1],a,b,end-.015,end+.015))
   return to
 }

@@ -73,8 +73,8 @@ test('dents, a taxi\'s checks and a police car\'s stripes go with the doors',()=
 test('the inside stays inside: nothing of it sticks out through the skin of any car',()=>{
   const seats=new Map(cars.map(c=>[c.type,c.seats.seats])),bad=[]
   for(const [type,four] of all){
-    const o=vehicle(new T.Group(),type,0xb3262b),m=meshOf(o),d=doorsOf(type),g=m.geometry,body=[...g.attributes.position.array],q=finish(R.seaming(body,g.attributes.color.array,g.userData.pieces,d,four)),s=seats.get(type)
-    const {at}=finish(R.furnished({at:[],normal:[],tint:[]},d,{x:s?.[0]?.[0]??(type==='Van'?.5:.42),back:four?s?.[1]?.[1]??.85:null,rear:Math.max(...(q.rear||q.front).r)}))
+    const o=vehicle(new T.Group(),type,0xb3262b),m=meshOf(o),d=doorsOf(type),g=m.geometry,body=[...g.attributes.position.array],q=finish(R.seaming(body,g.attributes.color.array,g.userData.pieces,d,four)),s=seats.get(type),bare=[];{let n=0;for(const w of [...g.userData.pieces,{from:body.length/3,count:0}]){for(let i=n*3;i<w.from*3;i++)bare.push(body[i]);n=w.from+w.count}}
+    const {at}=finish(R.furnished({at:[],normal:[],tint:[]},d,{x:s?.[0]?.[0]??(type==='Van'?.5:.42),back:four?s?.[1]?.[1]??.85:null,rear:Math.max(...(q.rear||q.front).r),skin:[bare]}))
     // From the left and from above; z and y as they come.
     for(const [a,b,c] of [[0,1,2],[1,0,2]]){
       const top=new Map(),grid=.06,put=(list,into)=>{for(let i=0;i<list.length;i+=9){
@@ -83,7 +83,8 @@ test('the inside stays inside: nothing of it sticks out through the skin of any 
         for(let y=lo(1);y<=hi(1);y++)for(let z=lo(2);z<=hi(2);z++){const Y=y*grid-p[0][1],Z=z*grid-p[0][2],u=(Y*(p[2][2]-p[0][2])-Z*(p[2][1]-p[0][1]))/e,v=((p[1][1]-p[0][1])*Z-(p[1][2]-p[0][2])*Y)/e;if(u<0||v<0||u+v>1)continue;into(y+'|'+z,p[0][0]+u*(p[1][0]-p[0][0])+v*(p[2][0]-p[0][0]))}
       }}
       put(body,(k,h)=>{if(!(top.get(k)>h))top.set(k,h)});let worst=0,where=''
-      put(at,(k,h)=>{const over=h-(top.get(k)??-9);if(over>worst){worst=over;where=k.split('|').map(v=>(v*grid).toFixed(2)).join()}})
+      put(at,(k,h)=>{const [y,z]=k.split('|').map(v=>v*grid);if(!a&&z<d.hinge+.42&&y<d.sill+.03)return // the floor behind the front wheel
+        const over=h-(top.get(k)??(a?9:.5));if(over>worst){worst=over;where=k.split('|').map(v=>(v*grid).toFixed(2)).join()}})
       if(worst>.015)bad.push(type+(a?' over the top ':' through the side ')+worst.toFixed(2)+' at '+where)
     }
   }

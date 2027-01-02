@@ -37,7 +37,7 @@ function* making(base,type,d,dents){
   const row=rows.get(type),seats=row?.seats.seats,q=yield* seaming(A('position'),A('color'),own,d,!two(type))
   const {rest,doors}=yield* parting(body.position,body.normal,body.color,q,d)
   const flat=type==='Van'||type==='PatrolVan'||lorry.has(type)
-  const room=yield* furnished(rest,d,{x:seats?.[0]?.[0]??(flat?.5:.42),back:seats?.[1]?.[1]??(two(type)?null:.85),look:type.charCodeAt(0)%4,rear:Math.max(...(q.rear||q.front).r)})
+  const room=yield* furnished(rest,d,{x:seats?.[0]?.[0]??(flat?.5:.42),back:seats?.[1]?.[1]??(two(type)?null:.85),look:type.charCodeAt(0)%4,rear:Math.max(...(q.rear||q.front).r),skin:[body.position]})
   const put=function*(heap){const from=out.position.length/3;for(const [k,l] of [['position',heap.at],['normal',heap.normal],['color',heap.tint]])for(let i=0;i<l.length;i++){if(i%9000===0&&late())yield;out[k].push(l[i])}return [from,out.position.length/3]}
   yield* put(rest);yield* put(room)
   const parts=[]
