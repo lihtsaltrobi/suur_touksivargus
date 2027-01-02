@@ -300,6 +300,8 @@ try{
     const k=v.step+'/'+v.part
     if(v.result){result=v.result;break}
     if(k!==seen){seen=k;const d=def.steps[v.step].do[v.part];console.log('     '+((Date.now()-t0)/1000).toFixed(0)+' s  '+def.steps[v.step].id+' '+d.kind+' '+s.line);if(lead&&o.shots){const q=pages[shot%pages.length];await sleep(d.kind==='wave'||d.kind==='escape'?1500:700);if(d.at||d.from)await q.page.evaluate(()=>{const c=test.mission.cast()[0];if(c)g.p.a=Math.atan2(g.p.x-c.x,g.p.z-c.z)});await picture(d.kind,q)}}
+    // A connection knows nothing of the ground: the first page tells it, so that it does not hang in the air there.
+    if(lead&&bots.length){const l=await lead.page.evaluate(l=>g.p.room==='city'?l.map(([x,z,y])=>g.floor(x,z,y)):null,bots.map(q=>[q.at.x,q.at.z,(q.at.y||0)+.5]));l?.forEach((y,i)=>{if(Number.isFinite(y))bots[i].at.y=y})}
     // B2394: how high the first page sees the others over the ground: nobody may hang in the air.
     if(lead&&n>1&&Date.now()>high){high=Date.now()+6000;const l=await lead.page.evaluate(()=>g.p.room!=='city'?[]:test.w.others.filter(q=>q.room==='city'&&!q.ride&&!q.boat&&Math.hypot(q.x-g.p.x,q.z-g.p.z)<60).map(q=>[q.name,+(q.y-g.floor(q.x,q.z,q.y+.5)).toFixed(2)]));for(const [name,y] of l)heights.push([name,y,def.steps[v.step].id])}
     await sleep(120)
