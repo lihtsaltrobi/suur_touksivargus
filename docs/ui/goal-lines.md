@@ -71,6 +71,7 @@ B2290. The rule is in [hud.md](hud.md), "The line of the task". N, M and names s
 | Point on the map | Sihtkoht · Koht · 1,2 km | Mine kaardil valitud kohta: Koht · 1,2 km | the point goes from the map |
 | Bus, tram, train | Sihtpeatus N; Sihtpeatus valimata | Väljud: N; Vali peatus, kus väljud | – |
 | Ferry | ⛴ N → M · kohal 14:20 | Oota laeval: M · kohal 14:20 | – |
+| … at the rail | (new, B2410) | Viska münt merre · €1 · F | – |
 | | Pealesõit algab 14:20 | Oota rajal, pealesõit algab 14:20 | – |
 | Ordered food | N · Kuller ootab ukse taga · tule välja · veel 40 s | Tule välja, kuller ootab ukse taga · veel 40 s | the shop's own rule |
 | Snack | F amps · N · 3 jäänud | Söö: N · veel 3 ampsu | – |

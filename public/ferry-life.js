@@ -179,7 +179,7 @@ onKey(58.65,e=>{if(e.code==='KeyF'&&!e.repeat&&coins()){const s=mate();if(s&&rea
 offer('KeyF',()=>coins()&&'Viska münt merre · €1',undefined,true)
 onFrame(308.2,()=>{
   if(busy?.w!=='lean'||stats.snack)return seldom
-  if(G.elapsed-busy.t<7)G.goal('reeling','F viska münt merre · €1')
+  if(G.elapsed-busy.t<7)G.goal('reeling','Viska münt merre · €1 · F')
 })
 
 // ---- Through the glasses: what stands in the middle for a moment is named, and kept in the collection (phone, Kogud).

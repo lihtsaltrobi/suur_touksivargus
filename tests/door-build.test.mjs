@@ -6,6 +6,7 @@ import {fakeCanvas} from './helpers/canvas.mjs'
 globalThis.document=fakeCanvas()
 const {T,group,box,orb,sign,batch,ink}=await import('../public/art.js')
 const {brandSign}=await import('../public/brand-sign.js')
+const {board:hung}=await import('../public/boards.js')
 const {inside}=await import('../public/shapes.js')
 
 const {frontageFor,nearWalls,planDoors,hangDoors,entrances,makeDoors}=await import('../public/places.js')
@@ -22,7 +23,7 @@ function atOnce(plan){
   const all=new T.Group()
   for(const d of plan){
     const g=group(all,d.x,d.y,d.z,d.a||0),q=d.places[0]
-    if(d.info){box(g,ink,0,1,0,.09,2,.09);sign(g,'i',0,2,0,.6,.6,'#125967','#fff',true);continue}
+    if(d.info){hung(g,'i',1.05,2.35,-.5,.6,.6,'#125967','#ffffff',{a:Math.PI/2,post:'',wood:0x103b45});box(g,ink,0,1,0,.09,2,.09);continue}
     box(g,0x125967,0,1.22,-.97,1.56,2.44,.19);box(g,0x56cabb,0,1.25,-.86,1.26,2.23,.064)
     box(g,0x173b4d,0,1.73,-.81,1.06,.98,.06);orb(g,0xffd57a,.41,.92,-.78,.17,.17,.17)
     brandSign(g,q,0,q.sign?2.86:2.75,-.81,3.8,q.sign?.74:.53,'#103b45','#b8fff0')
@@ -39,8 +40,9 @@ test('doors made in pieces are the ones made at once: the same meshes, places, c
   assert.ok(n>=plan.length,'a door a step, and more for the merging on a slow machine (B1837)')
   const got=meshes(g),kind=o=>o.isInstancedMesh?'parts '+o.geometry.type:o.isSprite?'sprite':'signs'
   assert.deepEqual(got.map(kind).sort(),want.map(kind).sort())
+  const which=o=>[kind(o),o.count||o.geometry.attributes?.position?.count,...o.matrixWorld.elements.map(v=>Math.round(v*100)+0)].join()
   for(const a of want){
-    const b=got.find(o=>kind(o)===kind(a))
+    const b=got.find(o=>which(o)===which(a));assert.ok(b,which(a))
     assert.equal(a.material===b.material||a.isSprite,true)
     assert.equal(a.castShadow,b.castShadow);assert.equal(a.receiveShadow,b.receiveShadow)
     const near=(p,q)=>{assert.equal(p.length,q.length);p.forEach((v,i)=>assert.ok(Math.abs(v-q[i])<1e-5,kind(a)+' '+i+': '+v+' '+q[i]))}

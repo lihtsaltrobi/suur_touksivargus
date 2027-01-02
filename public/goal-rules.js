@@ -65,6 +65,7 @@ export const lines={
   stop:{title:'Politsei peatab',what:'Sõitsid liiga kiiresti ja politsei tahab sinuga rääkida.',gets:'Trahvi. Kui sõidad minema, läheb asi hullemaks.'},
   away:{title:'Kaitse',what:'Pärast ootamist või äratust ei saa teised mängijad sulle hetkeks haiget teha.',gets:'Kaitse lõpeb, kui ise ründad või aeg saab täis.'},
   ferry:{title:'Praam',what:'Praam viib sind koos sõidukiga üle mere.',gets:'Kiirkeri (K) viib kohe kohale.'},
+  reeling:{title:'Reelingu juures',what:'Vaatad laeva reelingult merele.',gets:'Kui viskad mündi, öeldakse, et jõuad siia tagasi.'},
   indoor:{title:'Siseruum',what:'Oled majas sees. Rida ütleb, mida siin teha saab.',gets:seeing},
   room:{title:'Mäng',what:'Oled mängu ruumis. Rida ütleb, mis on järgmine samm.',lose:'Pooleli mängu eest tasu ei saa.'},
   snack:{title:'Söök käes',what:'Sul on söök või jook käes.',gets:'Iga amps annab veidi tervist.'},

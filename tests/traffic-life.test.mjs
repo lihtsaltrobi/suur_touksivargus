@@ -48,7 +48,7 @@ test('a main road keeps its cars and its walker past a busy tile, within roomFor
   assert.match(s,/open\|\|roomy\?carsOn\(way\.noise,index\)/)
   assert.match(s,/open\|\|roomy\?needs\.slice\(0,1\)/)
   // A main road cut into 1–2 m pieces still starts its traffic every STRETCH m (it had none on such a curve).
-  assert.match(s,/const due=len>18\|\|cls!=='street'&&width>=5&&run>=STRETCH/)
+  assert.match(s,/const due=len>18\|\|(bent>=STRETCH\*1\.5\|\|)?cls!=='street'&&width>=5&&run>=STRETCH/)
   assert.match(s,/if\(!due\|\|!ownSpot\(t,p,q,len,len\/2\)\)\{t\.jams\?\?=0;continue\}/) // B2302: elsewhere nothing starts
   const pieces=Array(300).fill(1.5)
   let run=0,due=0
