@@ -91,6 +91,14 @@ for(const [x,z,a] of q){for(const [u,v] of [[1.6,0],[-1.6,0],[0,1.4]]){await pag
     ok('all of them open and shut by the pad',opened===names.length,opened+'/'+names.length)
     for(let i=0;i<3&&(await see()).top;i++)await h.press('B',80,300);ok('B puts the phone away',!(await see()).top)
   },
+  // B2439: a game's board by the pad: the card, the switch to those one knows, and back.
+  async scores({h,ok,page,shot}){
+    await page.evaluate(async()=>{test.scores.score('skate',420);await new Promise(r=>setTimeout(r,1500));test.scores.score('tunnel',31.4);await new Promise(r=>setTimeout(r,1500));if(!g.phoneApp.open)g.phoneApp.toggle();g.phoneApp.use('scores')});await sleep(1500);await shot('all')
+    await h.to('Rulahoov');await h.press('A',80,1200);const title=()=>page.evaluate(()=>document.querySelector('#phone').innerText.replace(/\s+/g,' '))
+    ok('one press opens the board',/Tuttavad/.test(await title()));await h.to('^Tuttavad');await h.press('A',80,500)
+    ok('the second press shows those one knows',await page.evaluate(()=>[...document.querySelectorAll('#phone .ph-seg button')].find(b=>b.textContent==='Tuttavad')?.getAttribute('aria-pressed')==='true'));await shot('known')
+    await h.press('B',80,400);ok('B goes back to all the games',/Sinu m\u00e4ngud/.test(await title()));ok('nothing is out of the focus\'s reach',!(await h.lost()).length,await h.lost())
+  },
   async settings({h,ok,page,shot,note}){
     for(let i=0;i<4&&!await h.top();i++)await h.press('Menu',80,1200) // a first press may still belong to the start screen
     await h.pick('Seaded');await sleep(500);await page.evaluate(()=>test.settings.window.win.go('heli'));const val=()=>page.evaluate(()=>document.querySelector('[data-setting=musicVolume] input').value)
