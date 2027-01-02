@@ -1,8 +1,8 @@
 // B2457: what docs/almanahh.md (tools/almanac.mjs) says of the code beside each entry: the files and docs of the paid work and the
 // side missions, whose entries in public/job-list.js have none, and the areas of the code. Files stand as under public/ unless they
-// begin with another folder of the repository. tests/almanac.test.mjs: every one of them exists, every job and every doc is here.
+// begin with another folder of the repository; the third is the key that begins the work, where it has one. tests/almanac.test.mjs: every one of them exists, every job and every doc is here.
 export const work={
-  courier:['jobs.js courier-rules.js bags.js','jobs'],taxi:['fares.js taxi.js cab.js','jobs'],windows:['work.js','jobs'],leaflets:['work.js','jobs'],
+  courier:['jobs.js courier-rules.js bags.js','jobs','J'],taxi:['fares.js taxi.js cab.js','jobs','L taksos'],windows:['work.js','jobs'],leaflets:['work.js','jobs'],
   errand:['errand.js errand-rules.js office-errand.js','jobs'],desk:['desk.js desk-rules.js office-desk.js','jobs'],
   fishing:['city-fishing.js fishing.js fish-rules.js fish-book.js','fishing'],birds:['birds.js birds-rules.js nature-book.js','nature'],beasts:['beasts.js beasts-rules.js nature-kiosk.js','nature'],
   plates:['plate-hunt.js plates.js','jobs'],chores:['chores.js chores-rules.js chores-folk.js','chores'],codriver:['codriver.js codriver-rules.js codriver-lines.js','jobs'],

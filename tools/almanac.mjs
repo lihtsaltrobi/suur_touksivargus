@@ -50,15 +50,18 @@ const row=files=>{
   }
   return ''
 }
-const code=(files,docs)=>'Kood: '+files.slice(0,4).join(' ')+(docs.length?'. Loe: '+docs.join(' '):row(files)?'. Loe: README '+row(files):'')+'.'
+const sources=readdirSync(new URL('public',root))
+// The other files that begin with the same word, as one: hike-*.js.
+function rest(files){const stem=files[0].replace(/(-rules)?\.js$/,''),l=sources.filter(f=>f.startsWith(stem+'-')&&f.endsWith('.js')&&!files.includes(f));return l.length?' ja '+(l.length>1?stem+'-*.js':l[0]):''}
+const code=(files,docs)=>'Kood: '+files.join(' ')+rest(files)+(docs.length?'. Loe: '+docs.join(' '):row(files)?'. Loe: README '+row(files):'')+'.'
 const stop=s=>/[.!?]$/.test(s)?s:s+'.'
 const steps=e=>e.steps.map(s=>stop(said(s,e.mode))).join(' ')
 function entry(e){
   const thing=e.kind==='try'&&things.find(t=>t.id===e.id),w=work[e.id]
   const files=thing?thing.files:w?w[0].split(' '):e.plugin?['plugins/'+e.plugin+'/index.js']:[],docs=thing?thing.docs.map(d=>d.slice(5)):w?w[1].split(' ').map(d=>d+'.md'):['jobs.md']
-  return '- **'+e.title+'.** '+(thing?'':stop(e.line)+' ')+[at(e),(e.plugin&&!thing?'Alusta ukse juurest klahviga E.':steps(e)),e.needs&&'Vaja: '+e.needs+'.',e.pay&&'Tasu: '+e.pay+'.'].filter(Boolean).join(' ')+'\n  '+code(files,docs)
+  return '- **'+e.title+'.** '+(thing?'':stop(e.line)+' ')+[at(e),(e.plugin&&!thing?'Alusta ukse juurest klahviga E.':steps(e)),w?.[2]&&'Klahv: '+w[2]+'.',e.needs&&'Vaja: '+e.needs+'.',e.pay&&'Tasu: '+e.pay+'.'].filter(Boolean).join(' ')+'\n  '+code(files,docs)
 }
-const mission=e=>'- **'+e.title+'** ('+[e.minutes+' min',(e.people[0]===e.people[1]?e.people[0]:e.people.join('–'))+' mängijat',e.pay].join(', ')+'). '+stop(e.line)+' '+at(e)+(e.needs?' '+stop(e.needs[0].toUpperCase()+e.needs.slice(1)):'')+' Kood: missions/'+e.id.slice(8)+'.js.'
+const mission=e=>'- **'+e.title+'** ('+[e.minutes+' min',(e.people[0]===e.people[1]?e.people[0]:e.people.join('–'))+' mängijat',e.pay.replace('esimesel korral igaühele ','').replace('edaspidi','hiljem').replace('omanikule ','')].join(', ')+'). '+stop(e.line)+' '+at(e)+(e.needs?' '+stop(e.needs[0].toUpperCase()+e.needs.slice(1)):'')+' Kood: missions/'+e.id.slice(8)+'.js.'
 
 // ---- The phone: every page and where it is in the code.
 const pages=Object.fromEntries(Object.entries(named).map(([id,[f]])=>[id,f]))
