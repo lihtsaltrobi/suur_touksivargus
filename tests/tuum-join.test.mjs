@@ -41,7 +41,9 @@ async function done(job){for(;;){const {done,value}=job.next();if(done)return va
 const same=(a,b,what)=>{
   assert.equal(!!b,!!a,what);if(!a)return
   assert.equal(b.constructor,a.constructor,what);assert.equal(b.length,a.length,what)
-  for(let i=0;i<a.length;i++)if(!Object.is(a[i],b[i]))assert.fail(what+' '+i+': '+a[i]+' '+b[i])
+  // (Numbers of 24 bits may differ in the last one or two: the engine's own sines round otherwise than the core's. B2459.)
+  const loose=a instanceof Float32Array
+  for(let i=0;i<a.length;i++)if(!Object.is(a[i],b[i])&&!(loose&&Math.abs(a[i]-b[i])<=Math.max(Math.abs(a[i]),.25)*2.4e-7))assert.fail(what+' '+i+': '+a[i]+' '+b[i])
 }
 // g after its joining: the meshes, what is left of the tree, what the things know.
 function told(g,things){

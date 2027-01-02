@@ -89,7 +89,7 @@ function same(a,b){
   assert.deepEqual(b.meshes.map(m=>[m.name,m.count,m.casts,m.takes,m.order]),a.meshes.map(m=>[m.name,m.count,m.casts,m.takes,m.order]))
   a.meshes.forEach((m,i)=>{
     const o=b.meshes[i];assert.deepEqual(o.place,m.place,m.name);assert.deepEqual(o.range,m.range,m.name);assert.deepEqual(o.parts.map(p=>p[0]),m.parts.map(p=>p[0]),m.name)
-    m.parts.forEach(([k,l],j)=>{const r=numbers(o.parts[j][1],m.name+' '+k);assert.equal(r.length,l.length,m.name+' '+k);assert.equal(r.constructor,l.constructor,m.name+' '+k);for(let n=0;n<l.length;n++)if(!Object.is(l[n],r[n]))assert.fail(m.name+' '+k+' '+n+': '+l[n]+' '+r[n])})
+    m.parts.forEach(([k,l],j)=>{const r=numbers(o.parts[j][1],m.name+' '+k);assert.equal(r.length,l.length,m.name+' '+k);assert.equal(r.constructor,l.constructor,m.name+' '+k);for(let n=0;n<l.length;n++)if(!Object.is(l[n],r[n])&&!(l instanceof Float32Array&&Math.abs(l[n]-r[n])<=Math.max(Math.abs(l[n]),.25)*2.4e-7))assert.fail(m.name+' '+k+' '+n+': '+l[n]+' '+r[n])})
   })
 }
 const ask=t=>{const streets=finish(netOf(t)),j=[];return {streets,under:crossingsAt(t).under,sites:[[t.x-30,t.z+7,0],[t.x+30,t.z-7,Math.PI]],junction:j,crossing:[{x:t.x+9,z:t.z+6,a:0}],zebras:null}}

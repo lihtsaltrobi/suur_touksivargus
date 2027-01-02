@@ -34,7 +34,8 @@ test('a tram track crossing under a deck keeps the tram on the ground',()=>{
 
 // The real viaduct: Pärnu mnt over the railway at Tehnika (grades.json parnu-tehnika-viaduct), tiles 1,6 to 2,7 and 1,8.
 const real=async(i,j)=>{const raw=await data('tile',i,j);return {...raw,x:i*300,z:j*300,grid:String(await data('terrain',i,j)).split(',').map(Number),grades:prepare(raw.grades,datum)}}
-test('on the Pärnu mnt viaduct the trams ride at the height of the road beside them',async()=>{
+test('on the Pärnu mnt viaduct the trams ride at the height of the road beside them',async t=>{
+  if(!(await data('terrain',1,7)))return t.skip('no heights without the net')
   let checked=0,high=0
   for(const [i,j] of [[1,7],[1,8],[2,6],[2,7]]){
     const t=await real(i,j),g=t.grades.find(g=>g.id==='parnu-tehnika-viaduct'),pärnu=t.ways.filter(w=>w.name==='Pärnu mnt'&&w.width>=4)
